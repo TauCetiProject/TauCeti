@@ -55,6 +55,8 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   `MvPolynomial σ R` by `(f)` is `AdjoinRoot (uniqueAlgEquiv R σ f)`.
 * `MvPolynomial.optionEquivLeft_rename_some`: singling out the variable `none`, a polynomial in
   the remaining variables becomes a constant polynomial.
+* `MvPolynomial.monomial_optionElim`: the monomial with exponent `Finsupp.optionElim y f` is the
+  monomial with exponent `Finsupp.optionElim 0 f` times `X none ^ y`.
 * `MvPolynomial.optionEquivLeft_aeval_elim`, `MvPolynomial.coeff_optionEquivLeft_aeval_elim`:
   the substitution `X none ↦ e * X none`, `X (some j) ↦ φ (X j)` applies `φ` to the coefficients
   in `X none` and multiplies the coefficient of `X none ^ q` by `e ^ q`.
@@ -368,6 +370,13 @@ theorem optionEquivLeft_rename_some {σ : Type*} (e : MvPolynomial σ R) :
   | C r => simp
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp => simp [hp]
+
+/-- A monomial in the variables `Option σ` whose exponent is `y` at `none` and `f` on the `some`
+variables is the monomial with exponent `f` on the `some` variables times `X none ^ y`. -/
+theorem monomial_optionElim {σ : Type*} (y : ℕ) (f : σ →₀ ℕ) (r : R) :
+    monomial (Finsupp.optionElim y f) r = monomial (Finsupp.optionElim 0 f) r * X none ^ y := by
+  rw [← monomial_add_single, ← Finsupp.optionElim_zero, ← Finsupp.optionElim_add, add_zero,
+    zero_add]
 
 section ChartSubstitution
 

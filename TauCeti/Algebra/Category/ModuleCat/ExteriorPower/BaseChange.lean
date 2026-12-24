@@ -278,31 +278,6 @@ theorem exteriorPowerBaseChange_comp (M : ModuleCat.{u} R) (n : ℕ)
     simp only [P] at *
     simp only [map_smulₛₗ, RingHom.id_apply, RingHom.comp_apply, hb]
 
-/-- The image of a determinant vector under extension of scalars on the unit tensor. -/
-private noncomputable def projectiveDeterminantBaseChangeOne (M : ModuleCat.{u} R)
-    [Module.Finite R M] [Module.Projective R M]
-    (x : projectiveDeterminant R M) : projectiveDeterminant S ((ModuleCat.extendScalars f).obj M) :=
-  (extendScalarsProjectiveDeterminantIso f M).hom ((1 : S) ⊗ₜ[R,f] x)
-
-/-- The degree component of determinant base change is exterior base change. -/
-private theorem projectiveDeterminantComponent_baseChangeOne (M : ModuleCat.{u} R)
-    [Module.Finite R M] [Module.Projective R M]
-    (n : ℕ) (x : projectiveDeterminant R M) :
-    projectiveDeterminantComponent n (projectiveDeterminantBaseChangeOne f M x) =
-    exteriorPowerBaseChange f n M (projectiveDeterminantComponent n x) :=
-  by
-    have h := projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom f n M 1 x
-    have e := exteriorPowerBaseChange_apply f n M (projectiveDeterminantComponent n x)
-    exact h.trans e.symm
-
-private theorem component_map {A B : ModuleCat.{u} T}
-    [Module.Finite T A] [Module.Projective T A] [Module.Finite T B] [Module.Projective T B]
-    (e : A ⟶ B) (h : Module.rankAtStalk (R := T) A = Module.rankAtStalk B)
-    (n : ℕ) (y : projectiveDeterminant T A) :
-    ModuleCat.exteriorPower.map e n (projectiveDeterminantComponent n y) =
-      projectiveDeterminantComponent n (e.hom.projectiveDeterminantMap h y) :=
-  (LinearMap.projectiveDeterminantComponent_projectiveDeterminantMap e.hom h n y).symm
-
 /-- Determinant base change respects composition of ring homomorphisms. -/
 theorem extendScalarsProjectiveDeterminantIso_comp (M : ModuleCat.{u} R)
     [Module.Finite R M] [Module.Projective R M] :
@@ -316,27 +291,18 @@ theorem extendScalarsProjectiveDeterminantIso_comp (M : ModuleCat.{u} R)
           (Module.rankAtStalk_eq_of_equiv
             ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv)) := by
   refine ModuleCat.extendScalarsComp_hom_ext f g _ _ _ _ fun x ↦ ?_
-  let N := (ModuleCat.extendScalars f).obj M
-  refine projectiveDeterminant.ext_component fun n ↦ ?_
-  let e : (ModuleCat.extendScalars (g.comp f)).obj M ⟶
-      (ModuleCat.extendScalars g).obj N := (ModuleCat.extendScalarsComp f g).hom.app M
-  let y := projectiveDeterminantBaseChangeOne (g.comp f) M x
-  refine Eq.trans (projectiveDeterminantComponent_baseChangeOne g N n
-    (projectiveDeterminantBaseChangeOne f M x)) ?_
-  refine Eq.trans ?_ (component_map (A := (ModuleCat.extendScalars (g.comp f)).obj M)
-    (B := (ModuleCat.extendScalars g).obj N) e
-      (Module.rankAtStalk_eq_of_equiv ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv) n y)
-  calc
-    _ = exteriorPowerBaseChange g n N
-        (exteriorPowerBaseChange f n M (projectiveDeterminantComponent n x)) :=
-      congrArg (exteriorPowerBaseChange g n N)
-        (projectiveDeterminantComponent_baseChangeOne f M n x)
-    _ = ModuleCat.exteriorPower.map e n
-        (exteriorPowerBaseChange (g.comp f) n M (projectiveDeterminantComponent n x)) :=
-      exteriorPowerBaseChange_comp f g M n _
-    _ = ModuleCat.exteriorPower.map e n (projectiveDeterminantComponent n y) :=
-      congrArg (ModuleCat.exteriorPower.map e n)
-        (projectiveDeterminantComponent_baseChangeOne (g.comp f) M n x).symm
+  let _ := f.toAlgebra
+  let _ := g.toAlgebra
+  let _ := (g.comp f).toAlgebra
+  have : IsScalarTower R S T := .of_algebraMap_eq fun _ ↦ rfl
+  have h := projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_trans
+    (LinearEquiv.refl S (S ⊗[R] M)) (LinearEquiv.refl T (T ⊗[S] (S ⊗[R] M)))
+    ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv
+    (fun m ↦ (ModuleCat.extendScalarsComp_hom_app_one_tmul f g M m).symm) x
+  rw [LinearEquiv.projectiveDeterminantCongr_refl, LinearEquiv.projectiveDeterminantCongr_refl,
+    LinearEquiv.refl_apply, LinearEquiv.refl_apply] at h
+  -- The isomorphisms of categories of modules unfold to the linear equivalences in `h`.
+  exact h.trans (LinearMap.congr_fun (LinearEquiv.projectiveDeterminantCongr_toLinearMap _) _)
 
 end Composition
 

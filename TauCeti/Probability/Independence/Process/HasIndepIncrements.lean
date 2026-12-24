@@ -12,10 +12,10 @@ public import TauCeti.MeasureTheory.Group.Arithmetic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Process.Basic
 import Mathlib.Probability.IdentDistribIndep
-import Mathlib.Probability.Process.FiniteDimensionalLaws
 import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Finset.Sort
 import TauCeti.Probability.Independence.Sup
+import TauCeti.Probability.Process.FiniteDimensionalLaws
 
 /-!
 # Independent increments and the entire history
@@ -29,8 +29,9 @@ increment is independent of the natural filtration at its starting time
 (`HasIndepIncrements.indep_comap_sub_natural`).
 
 The extension from finite vectors uses Mathlib's `IndepFun.process_indepFun`; equality of
-path laws uses `HasIndepIncrements.identDistrib_finset`, `isProjectiveLimit_map` and uniqueness
-of projective limits. `HasIndepIncrements.shift` preserves independent increments, and so do
+path laws uses `HasIndepIncrements.identDistrib_finset` and
+`identDistrib_iff_forall_finset_map_restrict_eq`. `HasIndepIncrements.shift` preserves
+independent increments, and so do
 monotone and antitone changes of time (`HasIndepIncrements.comp_monotone`,
 `HasIndepIncrements.comp_antitone`; the latter reverses time, as in the duality of a Lévy process
 with its reversal). Also
@@ -404,19 +405,10 @@ theorem HasIndepIncrements.identDistrib {Ω' : Type*} [MeasurableSpace Ω']
     (hlaw : ∀ s t, s ≤ t → IdentDistrib (fun ω ↦ X t ω - X s ω)
       (fun ω ↦ Y t ω - Y s ω) P Q) :
     IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P Q := by
-  classical
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  have : IsProbabilityMeasure Q := hY.isProbabilityMeasure
-  refine ⟨(Measurable.of_eval hmX).aemeasurable, (Measurable.of_eval hmY).aemeasurable, ?_⟩
-  -- Finite-dimensional distributions determine the measure on the product sigma-algebra.
-  have hfin (I : Finset T) : P.map (fun ω (i : I) ↦ X i ω) =
-      Q.map (fun ω (i : I) ↦ Y i ω) :=
-    (hX.identDistrib_finset hY hmX hmY h0X h0Y hlaw I).map_eq
-  have hproj := isProjectiveLimit_map (P := P) (Measurable.of_eval hmX).aemeasurable
-  have hfamily : (fun I : Finset T ↦ P.map (fun ω ↦ I.restrict (X · ω))) =
-      (fun I : Finset T ↦ Q.map (fun ω ↦ I.restrict (Y · ω))) := funext hfin
-  rw [hfamily] at hproj
-  exact hproj.unique (isProjectiveLimit_map (P := Q) (Measurable.of_eval hmY).aemeasurable)
+  exact (identDistrib_iff_forall_finset_map_restrict_eq (Measurable.of_eval hmX).aemeasurable
+    (Measurable.of_eval hmY).aemeasurable).2 fun I ↦
+      (hX.identDistrib_finset hY hmX hmY h0X h0Y hlaw I).map_eq
 
 end ProbabilityTheory
 

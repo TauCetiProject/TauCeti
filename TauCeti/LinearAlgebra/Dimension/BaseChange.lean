@@ -12,6 +12,8 @@ import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Basis.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The dimension of a base change
@@ -21,7 +23,8 @@ free and the target semiring is nontrivial, then the two modules have the same
 natural-number rank (`Module.finrank`), including when their rank is infinite and `finrank` is zero.
 Both statements are about Mathlib's `IsBaseChange` predicate rather than about the concrete tensor
 product `S ⊗[R] M`, so they apply to a model of the base change that is not literally a tensor
-product — the situation the `IsBaseChange` interface exists to serve.
+product — the situation the `IsBaseChange` interface exists to serve. The same holds for the span
+of the image of a free complemented submodule (`IsBaseChange.finrank_span_image`).
 
 Mathlib proves the corresponding facts for the concrete tensor product (`Module.finrank_baseChange`
 and the `Module.Finite` instance on `S ⊗[R] M`); transporting them along
@@ -51,6 +54,23 @@ theorem finrank_eq_of_free (hf : IsBaseChange S f) [Nontrivial S] [Module.Free R
   -- (`CommSemiring.strongRankCondition_of_nontrivial`), and `R` is nontrivial because `S` is.
   have := (algebraMap R S).domain_nontrivial
   rw [← hf.equiv.finrank_eq, Module.finrank_baseChange]
+
+end IsBaseChange
+
+namespace IsBaseChange
+
+variable {R S M N : Type*} [CommRing R] [CommSemiring S] [Algebra R S]
+variable [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N] [Module S N]
+variable [IsScalarTower R S N] {f : M →ₗ[R] N}
+
+/-- Let `f : M →ₗ[R] N` be a base change along `R → S` with `S` nontrivial, and `P` a free
+complemented submodule of `M`. Then the `S`-span of `f(P)` has the same `Module.finrank` as `P`.
+Over a field `R`, each submodule satisfies these conditions. -/
+theorem finrank_span_image (hf : IsBaseChange S f) [Nontrivial S] (P : Submodule R M)
+    [Module.Free R P] (hP : IsComplemented P) :
+    Module.finrank S (Submodule.span S (f '' P)) = Module.finrank R P := by
+  rw [hf.span_image_eq_map_baseChange, LinearEquiv.finrank_map_eq]
+  exact P.finrank_baseChange_of_isComplemented hP
 
 end IsBaseChange
 

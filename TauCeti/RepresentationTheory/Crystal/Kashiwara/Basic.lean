@@ -41,9 +41,12 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 * `TauCeti.KashiwaraCrystal.transport`: the transport of a crystal along a bijection.
 * `TauCeti.KashiwaraCrystal.ofWeight`: the one-element crystal `T_λ = {t_λ}` of weight `λ`, with
   `εᵢ = φᵢ = −∞` and `eᵢ = fᵢ = 0`.
+* `TauCeti.KashiwaraCrystal.trivial`: the one-element crystal of weight `0` with `εᵢ = φᵢ = 0`.
 * `TauCeti.KashiwaraCrystal.elementary`: the elementary crystal `Bᵢ = {bᵢ(n) : n ∈ ℤ}`, with
   `wt bᵢ(n) = n αᵢ`, `εᵢ bᵢ(n) = −n`, `φᵢ bᵢ(n) = n`, `eᵢ bᵢ(n) = bᵢ(n + 1)` and
   `fᵢ bᵢ(n) = bᵢ(n − 1)`, and `εⱼ = φⱼ = −∞`, `eⱼ = fⱼ = 0` for `j ≠ i`.
+* `TauCeti.KashiwaraCrystal.equivWeight`: over a datum with empty index set, a crystal is a set with
+  a weight map.
 
 ## Main results
 
@@ -261,6 +264,40 @@ theorem ofWeight_φ (i : ι) (x : Unit) : (ofWeight D μ).φ i x = ⊥ := (rfl)
 
 end OfWeight
 
+/-! ### The trivial crystal -/
+
+variable (D) in
+/-- The **trivial crystal**: one element of weight `0` with `εᵢ = φᵢ = 0`, killed by all root
+operators. It is seminormal, unlike `TauCeti.KashiwaraCrystal.ofWeight D 0` when the index type is
+nonempty. -/
+def trivial : KashiwaraCrystal D Unit where
+  wt _ := 0
+  e _ _ := none
+  f _ _ := none
+  ε _ _ := 0
+  φ _ _ := 0
+  φ_eq_ε_add _ _ := by simp
+  f_eq_some_iff := by simp
+  wt_of_e_eq_some := by simp
+  ε_of_e_eq_some := by simp
+  e_eq_none_of_ε_eq_bot := by simp
+
+section Trivial
+
+variable (i : ι) (x : Unit)
+
+@[simp] theorem trivial_wt : (trivial D).wt x = 0 := (rfl)
+
+@[simp] theorem trivial_e : (trivial D).e i x = none := (rfl)
+
+@[simp] theorem trivial_f : (trivial D).f i x = none := (rfl)
+
+@[simp] theorem trivial_ε : (trivial D).ε i x = 0 := (rfl)
+
+@[simp] theorem trivial_φ : (trivial D).φ i x = 0 := (rfl)
+
+end Trivial
+
 /-! ### The elementary crystals `Bᵢ` -/
 
 section Elementary
@@ -342,6 +379,37 @@ theorem elementary_φ_of_ne (hj : j ≠ i) (n : ℤ) : (elementary D i).φ j n =
   simp [elementary, hj]
 
 end Elementary
+
+/-! ### Crystals over a datum with no simple root -/
+
+section IsEmpty
+
+variable (D) [IsEmpty ι] (B : Type*)
+
+/-- Over a Cartan datum with empty index set, a crystal is a set with a weight map. -/
+def equivWeight : KashiwaraCrystal D B ≃ (B → X) where
+  toFun c := c.wt
+  invFun wt :=
+    { wt := wt
+      e := isEmptyElim
+      f := isEmptyElim
+      ε := isEmptyElim
+      φ := isEmptyElim
+      φ_eq_ε_add := isEmptyElim
+      f_eq_some_iff := fun {i} => isEmptyElim i
+      wt_of_e_eq_some := fun {i} => isEmptyElim i
+      ε_of_e_eq_some := fun {i} => isEmptyElim i
+      e_eq_none_of_ε_eq_bot := fun {i} => isEmptyElim i }
+  left_inv _ := KashiwaraCrystal.ext rfl (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  right_inv _ := rfl
+
+@[simp]
+theorem equivWeight_apply (c : KashiwaraCrystal D B) : equivWeight D B c = c.wt := (rfl)
+
+@[simp]
+theorem equivWeight_symm_wt (wt : B → X) : ((equivWeight D B).symm wt).wt = wt := (rfl)
+
+end IsEmpty
 
 end KashiwaraCrystal
 

@@ -264,6 +264,14 @@ theorem vectorLength_standard_single {κ : Type*} [Fintype κ] [DecidableEq κ] 
   rw [← Real.sqrt_sq (vectorLength_nonneg _ _), vectorLength_sq_eq_sum_norm_archCoordsAt_sq]
   simp [EuclideanSpace.norm_sq_eq, Pi.single_apply, apply_ite (fun z : ℂ ↦ ‖z‖ ^ 2)]
 
+/-- In the standard space, the squared length of a rational vector `y` is
+`∑_i ∑_w w(y_i)²`, the sum over all coordinates and infinite places. -/
+theorem vectorLength_standard_sq {κ : Type*} [Fintype κ] [DecidableEq κ] (y : κ → E) :
+    (standard E κ).vectorLength y ^ 2 = ∑ i, ∑ w : InfinitePlace E, w (y i) ^ 2 := by
+  rw [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
+  simp [archCoords_apply_eq_embedding _ (congrArg Prod.fst (frame_standard (E := E) (ι := κ))),
+    InfinitePlace.norm_embedding_eq]
+
 /-- Only the zero vector has length zero. -/
 @[simp]
 theorem vectorLength_eq_zero_iff {y : ι → E} : V.vectorLength y = 0 ↔ y = 0 := by

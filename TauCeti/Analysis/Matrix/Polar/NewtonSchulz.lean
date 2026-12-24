@@ -1,0 +1,172 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
+public import TauCeti.Analysis.Matrix.Polar.Rectangular
+import TauCeti.Analysis.Matrix.EuclideanLin
+
+/-!
+# Odd polynomial iterations of Newton–Schulz type on matrices
+
+For real coefficients `c₀, …, cₖ₋₁`, the **odd polynomial step** on a rectangular real or complex
+matrix `X` is
+
+`Matrix.oddStep c X = ∑ⱼ cⱼ X (Xᴴ X)ʲ = ∑ⱼ cⱼ (X Xᴴ)ʲ X`.
+
+With three coefficients `(a, b, c)` it is `a X + b (X Xᴴ) X + c (X Xᴴ)² X`, the form in which the
+Muon optimizer evaluates its quintic step. The cubic and quintic Newton–Schulz iterations for the
+polar factor and Muon's step are the coefficients `TauCeti.cubicCoeffs`,
+`TauCeti.quinticCoeffs` and `TauCeti.muonCoeffs`.
+
+The matrix step is the odd polynomial step `TauCeti.oddStep` of the Euclidean linear map
+`Matrix.toEuclideanLin X` (`Matrix.toEuclideanLin_oddStep`), so the spectral form of the
+iteration transfers to matrices. Write `U` for the canonical polar factor `Matrix.polarFactor X`
+and `p = TauCeti.oddScalar c` for the scalar polynomial `t ↦ ∑ⱼ cⱼ t^(2j+1)`. Then
+
+`(oddStep c)^[i] X = U p^[i](√(Xᴴ X))`,
+
+where the function `t ↦ p^[i](√t)` of the Gram matrix `Xᴴ X` is taken with Mathlib's continuous
+functional calculus of Hermitian matrices. The Gram matrix of the `i`-th iterate is
+`(p^[i](√t))²` of `Xᴴ X`, so its singular values are the values `|p^[i](σⱼ)|` at the singular
+values `σⱼ` of `X`; and when `p^[i]` is positive at every nonzero singular value of `X`, the
+iterate has the same polar factor as `X`. Thus convergence of the matrix iteration to the polar
+factor is a question about the scalar orbits of the singular values, which
+`TauCeti.Analysis.SpecialFunctions.NewtonSchulz` studies.
+
+## Main definitions
+
+* `Matrix.oddStep c X`: the odd polynomial step `∑ⱼ cⱼ X (Xᴴ X)ʲ` on matrices.
+
+## Main statements
+
+* `Matrix.toEuclideanLin_oddStep`, `Matrix.toEuclideanLin_oddStep_iterate`: the matrix step and
+  its iterates are the odd polynomial step and iterates of the Euclidean linear map.
+* `Matrix.oddStep_eq_sum_pow_mul`: `oddStep c X = ∑ⱼ cⱼ (X Xᴴ)ʲ X`.
+* `Matrix.oddStep_fin_three`: the three-term form `a X + b (X Xᴴ) X + c (X Xᴴ)² X`.
+* `Matrix.oddStep_iterate_eq_polarFactor_mul_cfc`: the spectral form `U p^[i](√(Xᴴ X))` of the
+  iterates.
+* `Matrix.conjTranspose_oddStep_iterate_mul_self`: the Gram matrix `(p^[i](√t))²` of `Xᴴ X` of
+  the iterates.
+* `Matrix.polarFactor_oddStep_iterate`: the iterates keep the polar factor when `p^[i]` is
+  positive at the nonzero singular values.
+
+## References
+
+* J. Bernstein and L. Newhouse, *Old optimizer, new norm: an anthology*, 2024,
+  arXiv:2409.20325, Appendix A, for the spectral form of the cubic iteration on invertible
+  matrices.
+* K. Jordan et al., *Muon: an optimizer for hidden layers in neural networks*, 2024,
+  <https://kellerjordan.github.io/posts/muon/>, section *Proving that NS iteration
+  orthogonalizes the update*, for the form `a X + b (X Xᴴ) X + c (X Xᴴ)² X` of the step.
+* A prior formalization of the spectral form for invertible square real matrices, in singular
+  value decomposition coordinates, is in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
+  `LeanMlir/Proofs/Foundation/Muon/SpectralForm.lean`, BSD-3 licensed).
+-/
+
+public section
+
+noncomputable section
+
+namespace Matrix
+
+open TauCeti (oddScalar)
+
+variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
+
+/-- The **odd polynomial step** `X ↦ ∑ⱼ cⱼ X (Xᴴ X)ʲ` on matrices, with real coefficients
+`c₀, …, cₖ₋₁`. It is the odd polynomial step `TauCeti.oddStep` of the Euclidean linear map of
+`X` (`Matrix.toEuclideanLin_oddStep`). -/
+def oddStep {k : ℕ} (c : Fin k → ℝ) (X : Matrix m n 𝕜) : Matrix m n 𝕜 :=
+  ∑ j, (c j : 𝕜) • (X * (Xᴴ * X) ^ (j : ℕ))
+
+/-- The defining formula of `Matrix.oddStep`. -/
+theorem oddStep_def {k : ℕ} (c : Fin k → ℝ) (X : Matrix m n 𝕜) :
+    oddStep c X = ∑ j, (c j : 𝕜) • (X * (Xᴴ * X) ^ (j : ℕ)) :=
+  (rfl)
+
+/-- The matrix odd polynomial step is the odd polynomial step of the Euclidean linear map. -/
+@[simp]
+theorem toEuclideanLin_oddStep {k : ℕ} (c : Fin k → ℝ) (X : Matrix m n 𝕜) :
+    toEuclideanLin (oddStep c X) = TauCeti.oddStep c (toEuclideanLin X) := by
+  simp only [oddStep_def, TauCeti.oddStep_def, map_sum, map_smul, toLpLin_mul_same, toLpLin_pow,
+    toEuclideanLin_conjTranspose_mul]
+
+/-- The iterates of the matrix odd polynomial step are the iterates of the odd polynomial step
+of the Euclidean linear map. -/
+theorem toEuclideanLin_oddStep_iterate {k : ℕ} (c : Fin k → ℝ) (i : ℕ) (X : Matrix m n 𝕜) :
+    toEuclideanLin ((oddStep c)^[i] X) = (TauCeti.oddStep c)^[i] (toEuclideanLin X) :=
+  Function.Semiconj.iterate_right (fun Y ↦ toEuclideanLin_oddStep c Y) i X
+
+/-- The odd polynomial step fixes the zero matrix. -/
+@[simp]
+theorem oddStep_zero {k : ℕ} (c : Fin k → ℝ) : oddStep c (0 : Matrix m n 𝕜) = 0 :=
+  toEuclideanLin.injective <| by simp
+
+/-- The odd polynomial step is an odd function of the matrix. -/
+@[simp]
+theorem oddStep_neg {k : ℕ} (c : Fin k → ℝ) (X : Matrix m n 𝕜) :
+    oddStep c (-X) = -oddStep c X :=
+  toEuclideanLin.injective <| by simp
+
+/-- The odd polynomial step in the form `∑ⱼ cⱼ (X Xᴴ)ʲ X`, with the powers of the row Gram
+matrix `X Xᴴ` on the left. -/
+theorem oddStep_eq_sum_pow_mul [DecidableEq m] {k : ℕ} (c : Fin k → ℝ) (X : Matrix m n 𝕜) :
+    oddStep c X = ∑ j, (c j : 𝕜) • ((X * Xᴴ) ^ (j : ℕ) * X) :=
+  toEuclideanLin.injective <| by
+    simp only [toEuclideanLin_oddStep, TauCeti.oddStep_eq_sum_pow_comp, map_sum, map_smul,
+      toLpLin_mul_same, toLpLin_pow, toEuclideanLin_conjTranspose_eq_adjoint]
+
+/-- The three-term form `a X + b (X Xᴴ) X + c (X Xᴴ)² X` of an odd polynomial step with three
+coefficients, such as the quintic Newton–Schulz step and Muon's step. -/
+theorem oddStep_fin_three (c : Fin 3 → ℝ) (X : Matrix m n 𝕜) :
+    oddStep c X = (c 0 : 𝕜) • X + (c 1 : 𝕜) • (X * Xᴴ * X) +
+      (c 2 : 𝕜) • (X * Xᴴ * (X * Xᴴ) * X) := by
+  classical
+  simp [oddStep_eq_sum_pow_mul, Fin.sum_univ_three, pow_two, add_assoc]
+
+/-! ### The spectral form -/
+
+/-- **Spectral form of the odd polynomial iteration on matrices:**
+`(oddStep c)^[i] X = U p^[i](√(Xᴴ X))`, where `U` is the canonical polar factor of `X`,
+`p = oddScalar c`, and the function `t ↦ p^[i](√t)` of the Gram matrix `Xᴴ X` is taken with the
+continuous functional calculus. -/
+theorem oddStep_iterate_eq_polarFactor_mul_cfc {k : ℕ} (c : Fin k → ℝ) (i : ℕ)
+    (X : Matrix m n 𝕜) :
+    (oddStep c)^[i] X = X.polarFactor * cfc (fun t ↦ (oddScalar c)^[i] √t) (Xᴴ * X) := by
+  apply toEuclideanLin.injective
+  rw [toEuclideanLin_oddStep_iterate, TauCeti.oddStep_iterate_eq_polarFactor_comp_cfc,
+    toLpLin_mul_same, toEuclideanLin_polarFactor,
+    toEuclideanLin_cfc_comp_sqrt_conjTranspose_mul_self]
+
+/-- **The Gram matrix of the odd polynomial iterates.** The Gram matrix of the `i`-th iterate is
+the function `t ↦ (p^[i](√t))²` of the Gram matrix `Xᴴ X`, for `p = oddScalar c`. So the
+singular values of the iterate are the values `|p^[i](σⱼ)|` at the singular values `σⱼ`
+of `X`. -/
+theorem conjTranspose_oddStep_iterate_mul_self {k : ℕ} (c : Fin k → ℝ) (i : ℕ)
+    (X : Matrix m n 𝕜) :
+    ((oddStep c)^[i] X)ᴴ * (oddStep c)^[i] X =
+      cfc (fun t ↦ ((oddScalar c)^[i] √t) ^ 2) (Xᴴ * X) := by
+  apply toEuclideanLin.injective
+  rw [toEuclideanLin_conjTranspose_mul, toEuclideanLin_oddStep_iterate,
+    TauCeti.oddStep_iterate_eq_polarFactor_comp_cfc,
+    LinearMap.adjoint_comp_self_polarFactor_comp_cfc _
+      (Function.iterate_fixed (TauCeti.oddScalar_zero c) i),
+    ← toEuclideanLin_cfc_comp_sqrt_conjTranspose_mul_self]
+  simp only [Pi.pow_apply]
+
+/-- If the scalar iterate `p^[i]` is positive at every nonzero singular value of `X`, for
+`p = oddScalar c`, then the `i`-th odd polynomial iterate of `X` has the same polar factor
+as `X`. -/
+theorem polarFactor_oddStep_iterate {k : ℕ} (c : Fin k → ℝ) (i : ℕ) (X : Matrix m n 𝕜)
+    (h : ∀ j, (toEuclideanLin X).singularValues j ≠ 0 →
+      0 < (oddScalar c)^[i] ((toEuclideanLin X).singularValues j)) :
+    ((oddStep c)^[i] X).polarFactor = X.polarFactor :=
+  toEuclideanLin.injective <| by
+    rw [toEuclideanLin_polarFactor, toEuclideanLin_oddStep_iterate,
+      TauCeti.polarFactor_oddStep_iterate c i _ h, toEuclideanLin_polarFactor]
+
+end Matrix

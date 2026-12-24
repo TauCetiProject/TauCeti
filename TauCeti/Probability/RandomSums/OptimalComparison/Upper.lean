@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Measure.Support
 
 If the `p`-moment of a sum with circular scalar coefficients is at most `K` times its real-sign
 moment in every complex Banach space, then `K ≥ (π / 2) ‖Z‖∞`. It suffices to test finite complex
-supremum-norm spaces, and every positive finite exponent is allowed. In particular, unbounded
+supremum-norm spaces, and every nonzero extended exponent is allowed. In particular, unbounded
 circular laws admit no finite universal upper multiplier.
 
 The tests put roots of unity on disjoint blocks of coordinates. Independent maxima recover the
@@ -66,11 +66,11 @@ private theorem pi_div_two_mul_le_of_forall_nat {t K : ℝ}
 
 /-- A circular scalar law can satisfy a universal upper comparison with real signs only with
 multiplier at least `(π / 2) ‖Z‖∞`. Finite complex supremum-norm spaces already force the bound,
-including for unbounded laws and positive moment exponents below one. -/
+including for unbounded laws, positive moment exponents below one and infinity. -/
 theorem pi_div_two_mul_eLpNorm_top_le_of_forall_lawNorm_le_mul_rademacherMeasure (ν : Measure ℂ)
-    [IsProbabilityMeasure ν] (hν : TauCeti.SymmetricLaw ℂ id ν) {p : ℝ} (hp : 0 < p) {K : ℝ≥0}
+    [IsProbabilityMeasure ν] (hν : TauCeti.SymmetricLaw ℂ id ν) {p : ℝ≥0∞} (hp : p ≠ 0) {K : ℝ≥0}
     (h : ∀ (m n : ℕ) (x : Fin n → Fin m → ℂ),
-      ν.lawNorm (.ofReal p) x ≤ K * rademacherMeasure.lawNorm (.ofReal p) x) :
+      ν.lawNorm p x ≤ K * rademacherMeasure.lawNorm p x) :
     ENNReal.ofReal (π / 2) * eLpNorm id ∞ ν ≤ K := by
   -- test the comparison on `n`-th roots of unity, rotated to a support point `a`
   have hbound (a : ℂ) (ha : a ∈ ν.support) (n : ℕ) :

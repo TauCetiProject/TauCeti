@@ -7,19 +7,24 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Antipode
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Monomial
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Ribbon
 
 /-!
 # The quasisymmetric functions in degrees at most three
 
 Checks of the ring `QSym_R` of quasisymmetric functions over a commutative semiring `R`, of its
 monomial and fundamental bases `M_α` and `F_α`, of the inclusion `ι : Λ_R → QSym_R` and of its
-Hopf structure, on the compositions of `n ≤ 3`. Only the antipode checks are taken over a
-commutative ring.
+Hopf structure, on the compositions of `n ≤ 3`. Only the checks of the Hall inner products and of
+the antipode are taken over a commutative ring.
 
 * `F_(2) = M_(2) + M_(1,1) = ι(h₂)` and `F_(1,1) = M_(1,1) = ι(e₂)`;
+* `⟨h₂, r_(2)⟩ = 1` and `⟨h₂, r_(1,1)⟩ = 0`, the coordinates of `ι(h₂) = F_(2)` at `F_(2)` and at
+  `F_(1,1)`;
 * in two variables, `M_(2,1)` has the monomial `x₀² x₁` with coefficient `1` and not the monomial
-  `x₀ x₁²`, so `M_(2,1)` is not symmetric: it is not in the image of `ι` once `R` is nontrivial.
-  The symmetric function `m_(2,1)` is `ι(m_(2,1)) = M_(2,1) + M_(1,2)`;
+  `x₀ x₁²`;
+* `M_(2,1)` is not symmetric: its coordinates at `M_(2,1)` and `M_(1,2)` are `1` and `0`, so it is
+  not in the image of `ι` once `R` is nontrivial. The symmetric function `m_(2,1)` is
+  `ι(m_(2,1)) = M_(2,1) + M_(1,2)`;
 * the product rules: `M_(1) M_(1) = M_(2) + 2 M_(1,1)`, the two quasi-shuffles of `(1)` and `(1)`
   with weight `(1,1)` giving the coefficient `2`, and `F_(1) F_(1) = F_(2) + F_(1,1)`;
 * `Δ M_(2,1) = M_(2,1) ⊗ 1 + M_(2) ⊗ M_(1) + 1 ⊗ M_(2,1)`, with no term `M_(1) ⊗ M_(2)`, so
@@ -137,7 +142,7 @@ private theorem sum_single_oneTwo :
   rfl
 
 /-- In two variables, `M_(2,1)` has the monomial `x₀² x₁` with coefficient `1`. -/
-private theorem coeff_specialization_twoOne_twoOne :
+example :
     (specialization R 2 (of _ 3 (stableMonomialQuasisymmetric R compositionTwoOne))).coeff
       (Finsupp.single 0 2 + Finsupp.single 1 1) = 1 := by
   rw [specialization_of, stableQuasisymmetricProj_stableMonomialQuasisymmetric,
@@ -145,7 +150,7 @@ private theorem coeff_specialization_twoOne_twoOne :
   exact coeff_sum_single_monomialQuasisymmetric_self compositionTwoOne fun _ _ h => h
 
 /-- In two variables, `M_(2,1)` does not have the monomial `x₀ x₁²`. -/
-private theorem coeff_specialization_twoOne_oneTwo :
+example :
     (specialization R 2 (of _ 3 (stableMonomialQuasisymmetric R compositionTwoOne))).coeff
       (Finsupp.single 0 1 + Finsupp.single 1 2) = 0 := by
   rw [specialization_of, stableQuasisymmetricProj_stableMonomialQuasisymmetric,
@@ -225,27 +230,36 @@ example [Nontrivial R] : ¬ Coalgebra.IsCocomm R (QuasisymmetricFunction R) := b
   simp at h
 
 /-- **`M_(2,1)` is not symmetric**: over a nontrivial `R` it is not in the image of
-`ι : Λ_R → QSym_R`, since the specialization of `ι(f)` to two variables is symmetric while that of
-`M_(2,1)` has the monomial `x₀² x₁` and not `x₀ x₁²`. -/
+`ι : Λ_R → QSym_R`, since its coordinates at `M_(2,1)` and at `M_(1,2)` are `1` and `0`, although
+the compositions `(2,1)` and `(1,2)` have the same parts. -/
 example [Nontrivial R] :
     (of _ 3 (stableMonomialQuasisymmetric R compositionTwoOne) : QuasisymmetricFunction R) ∉
-      Set.range (SymmetricFunction.toQuasisymmetricFunction R) := by
-  rintro ⟨f, hf⟩
-  have hsymm := SymmetricFunction.isSymmetric_specialization 2 f (Equiv.swap 0 1)
-  rw [← SymmetricFunction.specialization_toQuasisymmetricFunction, hf] at hsymm
-  have h := MvPolynomial.coeff_rename_mapDomain (Equiv.swap (0 : Fin 2) 1) (Equiv.injective _)
-    (specialization R 2 (of _ 3 (stableMonomialQuasisymmetric R compositionTwoOne)))
-    (Finsupp.single 0 1 + Finsupp.single 1 2)
-  rw [hsymm, Finsupp.mapDomain_add, Finsupp.mapDomain_single, Finsupp.mapDomain_single,
-    Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm, coeff_specialization_twoOne_twoOne,
-    coeff_specialization_twoOne_oneTwo] at h
-  exact one_ne_zero h
+      (SymmetricFunction.toQuasisymmetricFunction R).range := by
+  rw [SymmetricFunction.mem_range_toQuasisymmetricFunction_iff]
+  intro h
+  have h' := h 3 compositionTwoOne compositionOneTwo
+    (Nat.Partition.ext (by simpa using List.Perm.swap 1 2 []))
+  simp at h'
 
 end CommSemiring
 
 section CommRing
 
 variable (R : Type*) [CommRing R]
+
+/-- `⟨h₂, r_(2)⟩ = 1`, the coordinate of `ι(h₂) = F_(2)` at `F_(2)`. -/
+example : SymmetricFunction.hallInner R (of _ 2 (stableHsymm R 2))
+    (SymmetricFunction.ribbonSchur R (Composition.single 2 two_pos)) = 1 := by
+  rw [← stableFundamentalQuasisymmetricBasis_repr_stableSymmetricToQuasisymmetric,
+    stableSymmetricToQuasisymmetric_stableHsymm two_pos]
+  simp
+
+/-- `⟨h₂, r_(1,1)⟩ = 0`, the coordinate of `ι(h₂) = F_(2)` at `F_(1,1)`. -/
+example : SymmetricFunction.hallInner R (of _ 2 (stableHsymm R 2))
+    (SymmetricFunction.ribbonSchur R (Composition.ones 2)) = 0 := by
+  rw [← stableFundamentalQuasisymmetricBasis_repr_stableSymmetricToQuasisymmetric,
+    stableSymmetricToQuasisymmetric_stableHsymm two_pos]
+  simp [Composition.ext_iff]
 
 /-- **The antipode of `M_(1,1)`**: `S(M_(1,1)) = M_(1,1) + M_(2)`, the sum over all compositions of
 `2`, since every composition of `2` is coarser than `(1,1)`. Under `ι` this is `S(e₂) = h₂`. -/

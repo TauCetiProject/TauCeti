@@ -15,21 +15,23 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalS
 Let `M` be a free `R`-module with a basis `b` indexed by a type `κ`, and let
 `A = Sym M ≅ R[Xᵢ | i ∈ κ]`, so that `Proj A` is projective space over `R`. This file computes
 the zeroth cohomology of the twisting sheaves `𝒪(n)` on `Proj A` as an `R`-module, over any
-commutative ring `R`. When `κ` has at least two elements:
+commutative ring `R`:
 
-* for `j : ℕ`, `H⁰(Proj A, 𝒪(j)) ≅ A_j`, the forms of degree `j`, which is free with the basis of
-  monomials of degree `j` in the coordinates, indexed by the degree-`j` multisets of `κ`;
-* for `n < 0`, `H⁰(Proj A, 𝒪(n)) = 0`.
+* for `j : ℕ` and `κ` nonempty, `H⁰(Proj A, 𝒪(j)) ≅ A_j`, the forms of degree `j`, which is free
+  with the basis of monomials of degree `j` in the coordinates, indexed by the degree-`j` multisets
+  of `κ`;
+* for `n < 0` and `κ` with at least two elements, `H⁰(Proj A, 𝒪(n)) = 0`.
 
-So `H⁰(Proj A, 𝒪(n))` is a free `R`-module for every `n : ℤ`, finitely generated when `κ` is
-finite, of rank `(card κ).multichoose j` for `n = j ≥ 0`. On the projective line this is the
-rank `max (n + 1) 0`. This is the `H⁰` part of Hartshorne, Theorem III.5.1, and follows from the
-computation of global sections (`TauCeti.SymmetricAlgebra.bijective_toTwistingSheaf_top`) through
-the identification of zeroth cohomology with global sections.
+So when `κ` has at least two elements, `H⁰(Proj A, 𝒪(n))` is a free `R`-module for every `n : ℤ`,
+finitely generated when `κ` is finite. If moreover `κ` is finite and `R` is nontrivial, its rank is
+`(card κ).multichoose j` for `n = j ≥ 0`, and on the projective line it is `max (n + 1) 0`. This is
+the `H⁰` part of Hartshorne, Theorem III.5.1, and follows from the computation of global sections
+(`TauCeti.SymmetricAlgebra.bijective_toTwistingSheaf_top`) through the identification of zeroth
+cohomology with global sections.
 
 Projective space of dimension zero, `M` free of rank one, is the exception to the vanishing for
-`n < 0`: the coordinate is invertible there, so every twisting sheaf has a nonzero global section;
-in particular `H⁰(ℙ⁰_R, 𝒪(-1)) ≠ 0`.
+`n < 0`: the coordinate is invertible there, so if `R` is nontrivial, every twisting sheaf has a
+nonzero global section; in particular `H⁰(ℙ⁰_R, 𝒪(-1)) ≠ 0`.
 
 ## Main definitions
 
@@ -41,16 +43,18 @@ in particular `H⁰(ℙ⁰_R, 𝒪(-1)) ≠ 0`.
 ## Main results
 
 * `TauCeti.SymmetricAlgebra.subsingleton_cohomology_zero_twistingSheaf_of_neg`:
-  `H⁰(Proj A, 𝒪(n)) = 0` for `n < 0`.
+  `H⁰(Proj A, 𝒪(n)) = 0` for `n < 0`, when `κ` has at least two elements.
 * `TauCeti.SymmetricAlgebra.free_cohomology_zero_twistingSheaf`,
   `TauCeti.SymmetricAlgebra.finite_cohomology_zero_twistingSheaf`: `H⁰(Proj A, 𝒪(n))` is free for
-  every `n`, and finitely generated when `κ` is finite.
-* `TauCeti.SymmetricAlgebra.finrank_cohomology_zero_twistingSheaf`: its rank is
-  `(card κ).multichoose j` in degree `j : ℕ`.
+  every `n` when `κ` has at least two elements, and finitely generated when `κ` is also finite.
+* `TauCeti.SymmetricAlgebra.finrank_cohomology_zero_twistingSheaf`: the rank of
+  `H⁰(Proj A, 𝒪(j))` is `(card κ).multichoose j` for `j : ℕ`, when `κ` is finite and nonempty and
+  `R` is nontrivial.
 * `TauCeti.SymmetricAlgebra.nontrivial_cohomology_zero_twistingSheaf_of_unique`: on projective
   space of dimension zero over a nonzero ring, `H⁰(Proj A, 𝒪(m)) ≠ 0` for every `m : ℤ`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.finrank_cohomology_zero_twistingSheaf`: on the
-  projective line, `H⁰(ℙ¹_R, 𝒪(n))` is free of rank `max (n + 1) 0` for every `n : ℤ`.
+  projective line over a nontrivial ring `R`, `H⁰(ℙ¹_R, 𝒪(n))` has rank `max (n + 1) 0` for every
+  `n : ℤ`.
 
 ## References
 
@@ -73,16 +77,16 @@ variable {R : Type u} {M : Type u} [CommRing R] [AddCommMonoid M] [Module R M] {
 local notation "𝒜" => homogeneousSubmodule R M
 
 /-- **The zeroth cohomology of `𝒪(j)` on projective space is the module of forms of degree `j`**:
-`H⁰(Proj A, 𝒪(j)) ≃ₗ[R] A_j` for `A = Sym M` and `M` free of rank at least two. The inverse sends
+`H⁰(Proj A, 𝒪(j)) ≃ₗ[R] A_j` for `A = Sym M` and `M` free with a nonempty basis. The inverse sends
 a form `r` to the class of the global section `r / 1`. -/
-def cohomologyZeroTwistingSheafLinearEquiv (j : ℕ) (b : Module.Basis κ R M) [Nontrivial κ] :
+def cohomologyZeroTwistingSheafLinearEquiv (j : ℕ) (b : Module.Basis κ R M) [Nonempty κ] :
     Cohomology (Proj.twistingSheaf 𝒜 j) 0 ≃ₗ[R] 𝒜 j :=
   (cohomologyZeroBaseLinearEquiv R _ _).trans
     (homogeneousSubmoduleLinearEquivTwistingSheafTop j b).symm
 
 @[simp]
 theorem cohomologyZeroTwistingSheafLinearEquiv_symm_apply (j : ℕ) (b : Module.Basis κ R M)
-    [Nontrivial κ] (r : 𝒜 j) :
+    [Nonempty κ] (r : 𝒜 j) :
     (cohomologyZeroTwistingSheafLinearEquiv j b).symm r =
       (cohomologyZeroBaseLinearEquiv R _ _).symm
         (Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤ r) := by
@@ -91,7 +95,7 @@ theorem cohomologyZeroTwistingSheafLinearEquiv_symm_apply (j : ℕ) (b : Module.
 
 /-- The basis of `H⁰(Proj A, 𝒪(j))` given by the monomials of degree `j` in the coordinates,
 indexed by the degree-`j` multisets of basis indices. -/
-def cohomologyZeroTwistingSheafBasis (j : ℕ) (b : Module.Basis κ R M) [Nontrivial κ] :
+def cohomologyZeroTwistingSheafBasis (j : ℕ) (b : Module.Basis κ R M) [Nonempty κ] :
     Module.Basis (Sym κ j) R (Cohomology (Proj.twistingSheaf 𝒜 j) 0) :=
   (b.symmetricAlgebraHomogeneous j).map (cohomologyZeroTwistingSheafLinearEquiv j b).symm
 
@@ -99,7 +103,7 @@ def cohomologyZeroTwistingSheafBasis (j : ℕ) (b : Module.Basis κ R M) [Nontri
 `∏_{i ∈ s} Xᵢ`. -/
 @[simp]
 theorem cohomologyZeroTwistingSheafLinearEquiv_basis (j : ℕ) (b : Module.Basis κ R M)
-    [Nontrivial κ] (s : Sym κ j) :
+    [Nonempty κ] (s : Sym κ j) :
     cohomologyZeroTwistingSheafLinearEquiv j b (cohomologyZeroTwistingSheafBasis j b s) =
       b.symmetricAlgebraHomogeneous j s := by
   rw [cohomologyZeroTwistingSheafBasis, Module.Basis.map_apply, LinearEquiv.apply_symm_apply]
@@ -134,10 +138,11 @@ theorem finite_cohomology_zero_twistingSheaf (n : ℤ) (b : Module.Basis κ R M)
   · lift n to ℕ using hn
     exact .of_basis (cohomologyZeroTwistingSheafBasis n b)
 
-/-- **The rank of `H⁰(Proj A, 𝒪(j))`** on projective space with homogeneous coordinates indexed
-by `κ` is the number `(card κ).multichoose j` of monomials of degree `j`. -/
+/-- **The rank of `H⁰(Proj A, 𝒪(j))`** on projective space over a nontrivial ring `R`, with
+homogeneous coordinates indexed by a finite nonempty type `κ`, is the number
+`(card κ).multichoose j` of monomials of degree `j`. -/
 theorem finrank_cohomology_zero_twistingSheaf [Nontrivial R] (j : ℕ) (b : Module.Basis κ R M)
-    [Nontrivial κ] [Fintype κ] :
+    [Nonempty κ] [Fintype κ] :
     Module.finrank R (Cohomology (Proj.twistingSheaf 𝒜 j) 0) = (Fintype.card κ).multichoose j := by
   classical
   rw [Module.finrank_eq_card_basis (cohomologyZeroTwistingSheafBasis j b),
@@ -189,8 +194,9 @@ instance finite_cohomology_zero_twistingSheaf (n : ℤ) :
     Module.Finite R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) :=
   SymmetricAlgebra.finite_cohomology_zero_twistingSheaf n (Pi.basisFun R (Fin 2))
 
-/-- **The zeroth cohomology of `𝒪(n)` on the projective line** has rank `max (n + 1) 0`: the
-free `R`-module `H⁰(ℙ¹_R, 𝒪(n))` has rank `n + 1` for `n ≥ 0`, and vanishes for `n < 0`. -/
+/-- **The zeroth cohomology of `𝒪(n)` on the projective line** over a nontrivial ring `R` has
+rank `max (n + 1) 0`: the free `R`-module `H⁰(ℙ¹_R, 𝒪(n))` has rank `n + 1` for `n ≥ 0`, and
+vanishes for `n < 0`. -/
 theorem finrank_cohomology_zero_twistingSheaf [Nontrivial R] (n : ℤ) :
     Module.finrank R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) = (n + 1).toNat := by
   rcases lt_or_ge n 0 with hn | hn

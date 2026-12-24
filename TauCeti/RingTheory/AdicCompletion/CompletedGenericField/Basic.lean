@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
@@ -238,10 +239,8 @@ theorem valuation_completedGenericField_algebraMap (hπ : π ∈ nonZeroDivisors
   let := isRegularLocalRing_completedGenericIntegers π hπ
   let := isDiscreteValuationRing_completedGenericIntegers π hπ
   rw [IsScalarTower.algebraMap_apply A (completedGenericIntegers π)]
-  let m := IsDiscreteValuationRing.maximalIdeal (completedGenericIntegers π)
-  exact (m.valuation_of_algebraMap (K := completedGenericField π hπ) _).trans
-    (m.intValuation_singleton (irreducible_completedGenericIntegers π hπ).ne_zero
-      (maximalIdeal_completedGenericIntegers π))
+  exact TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible _
+    (irreducible_completedGenericIntegers π hπ)
 
 /-- The integral completion maps onto the valuation ring of the completed generic field. -/
 theorem completedGenericField_integers (hπ : π ∈ nonZeroDivisors A) :

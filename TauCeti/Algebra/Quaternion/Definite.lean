@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Algebra.Quaternion.BaseChange
 import TauCeti.Algebra.Quaternion.Map
+import TauCeti.Algebra.Quaternion.SquareSplit
 import TauCeti.Algebra.Quaternion.SymbolEquiv
 
 /-!
@@ -32,6 +33,10 @@ each of them (`isHamiltonAtAllRealEmbeddings_iff_forall_neg`), and its norm form
 definite at every real embedding (`IsHamiltonAtAllRealEmbeddings.posDef_normForm`). At a single
 ring homomorphism `σ` making `a` and `b` negative, every nonzero quaternion has reduced norm
 positive under `σ` (`map_normForm_pos_of_neg`).
+
+A real symbol algebra is split when both parameters are nonzero and at least one of them is
+positive. So `ℍ[ℝ,a,b]` and `ℍ[ℝ,c,d]` with nonzero parameters are isomorphic exactly when both or
+neither of them are Hamilton (`nonempty_algEquiv_real_iff`).
 -/
 
 public section
@@ -105,6 +110,38 @@ theorem nonempty_algEquiv_quaternion_iff {x y : ℝ} :
     obtain ⟨v, rfl⟩ := hunit hy
     exact ⟨(QuaternionAlgebra.rescaleIEquiv (-1) _ u).trans
       (QuaternionAlgebra.rescaleJEquiv (-1) 0 (-1) v)⟩
+
+/-- **Classification of quaternion algebras over `ℝ`.** For nonzero real parameters, `ℍ[ℝ,a,b]` and
+`ℍ[ℝ,c,d]` are isomorphic exactly when the parameters `a` and `b` are both negative if and only if
+`c` and `d` are. -/
+theorem nonempty_algEquiv_real_iff {a b c d : ℝˣ} :
+    Nonempty (ℍ[ℝ,(a : ℝ),(b : ℝ)] ≃ₐ[ℝ] ℍ[ℝ,(c : ℝ),(d : ℝ)]) ↔
+      ((a : ℝ) < 0 ∧ (b : ℝ) < 0 ↔ (c : ℝ) < 0 ∧ (d : ℝ) < 0) := by
+  let : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
+  have hsq {x : ℝˣ} (hx : ¬(x : ℝ) < 0) : ∃ u : ℝˣ, x = u ^ 2 :=
+    (Units.isSquare_coe_iff.mp (Real.isSquare_iff.mpr (not_lt.mp hx))).exists_sq
+  -- A parameter that is not negative is a square, so the algebra is split.
+  have hsplit {x y : ℝˣ} (h : ¬((x : ℝ) < 0 ∧ (y : ℝ) < 0)) :
+      Nonempty (ℍ[ℝ,(x : ℝ),(y : ℝ)] ≃ₐ[ℝ] Matrix (Fin 2) (Fin 2) ℝ) := by
+    rcases not_and_or.mp h with hx | hy
+    · obtain ⟨u, rfl⟩ := hsq hx
+      rw [Units.val_pow_eq_pow_val]
+      exact ⟨firstSquareEquivMatrix u y⟩
+    · obtain ⟨u, rfl⟩ := hsq hy
+      rw [Units.val_pow_eq_pow_val]
+      exact ⟨secondSquareEquivMatrix x u⟩
+  constructor
+  · rintro ⟨e⟩
+    rw [← nonempty_algEquiv_quaternion_iff, ← nonempty_algEquiv_quaternion_iff]
+    exact ⟨fun ⟨f⟩ ↦ ⟨e.symm.trans f⟩, fun ⟨f⟩ ↦ ⟨e.trans f⟩⟩
+  · intro h
+    by_cases hab : (a : ℝ) < 0 ∧ (b : ℝ) < 0
+    · obtain ⟨e⟩ := nonempty_algEquiv_quaternion_iff.mpr hab
+      obtain ⟨f⟩ := nonempty_algEquiv_quaternion_iff.mpr (h.mp hab)
+      exact ⟨e.trans f.symm⟩
+    · obtain ⟨e⟩ := hsplit hab
+      obtain ⟨f⟩ := hsplit (mt h.mpr hab)
+      exact ⟨e.trans f.symm⟩
 
 /-- A symbol algebra `ℍ[K,a,b]` is Hamilton at every real embedding exactly when `a` and `b` are
 negative under every real embedding. -/

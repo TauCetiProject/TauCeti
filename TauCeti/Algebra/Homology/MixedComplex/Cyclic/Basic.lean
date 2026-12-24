@@ -48,8 +48,8 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
   of the differential on the column inclusions `TauCeti.MixedComplex.cyclicι`.
 * `TauCeti.MixedComplex.cyclicι_cyclicMap_f`: the components of an induced map.
 * `TauCeti.MixedComplex.toCyclic_naturality`: the inclusion of the `u ^ 0`-column is natural.
-* `TauCeti.MixedComplex.isZero_cyclic_X_of_neg`: if `M` vanishes in negative degrees, so does
-  `CC(M)`.
+* `TauCeti.MixedComplex.isZero_cyclic_X`, `TauCeti.MixedComplex.isZero_cyclic_X_of_neg`: `CC(M)_n`
+  vanishes when its columns do, in particular in negative degrees if `M` does.
 
 ## References
 
@@ -190,11 +190,15 @@ lemma toCyclic_f_cyclicπZero (n : ℤ) : M.toCyclic.f n ≫ M.cyclicπZero n = 
 instance (n : ℤ) : Mono (M.toCyclic.f n) :=
   mono_of_mono_fac (M.toCyclic_f_cyclicπZero n)
 
+/-- `CC(M)_n = ⊕_{i ≥ 0} M_{n - 2 i}` vanishes when each of its columns does. -/
+lemma isZero_cyclic_X {n : ℤ} (h : ∀ i : ℕ, IsZero (M.complex.X (n - 2 * i))) :
+    IsZero (M.cyclic.X n) :=
+  (IsZero.iff_id_eq_zero _).2 (M.cyclic_hom_ext fun i ↦ (h i).eq_of_src _ _)
+
 /-- If `M` vanishes in negative degrees, so does `CC(M)`. -/
 lemma isZero_cyclic_X_of_neg (hM : ∀ n < 0, IsZero (M.complex.X n)) {n : ℤ} (hn : n < 0) :
-    IsZero (M.cyclic.X n) := by
-  rw [IsZero.iff_id_eq_zero]
-  exact M.cyclic_hom_ext fun i ↦ (hM _ (by omega)).eq_of_src _ _
+    IsZero (M.cyclic.X n) :=
+  M.isZero_cyclic_X fun _ ↦ hM _ (by omega)
 
 variable {M} {N P : MixedComplex C}
 

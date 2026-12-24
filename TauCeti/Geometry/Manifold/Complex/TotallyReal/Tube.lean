@@ -207,9 +207,8 @@ theorem isInvertible_mfderiv_normalExp_zeroSection (hn : 1 ≤ n) (hι : ContMDi
       D (e.symm w) = A.coprod (Jy.comp A) w := by
     simpa [A, Jy] using
       J.mfderiv_normalExp_zeroSection_apply ι hn hι hk y w.1 w.2
-  have hA : Injective A := hJι.mfderiv_injective hdim y
-  have hbij := (hJι.isMaximalTotallyReal_range_mfderiv y).bijective_coprod hA
-    ((J.injective (ι y)).comp hA)
+  have hbij := (hJι.isMaximalTotallyReal_range_mfderiv y).bijective_coprod
+    ((J.injective (ι y)).comp (hJι.mfderiv_injective hdim y))
   have hDbij : Bijective D := by
     have hcomp : (D : _ → _) = (A.coprod (Jy.comp A)) ∘ e := by
       funext w

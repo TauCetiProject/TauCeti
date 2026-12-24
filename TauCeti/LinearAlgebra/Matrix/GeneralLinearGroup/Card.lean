@@ -79,6 +79,8 @@ unit, together with an arbitrary lower block, so such matrices number
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.natCard_pow_sub_one_dvd_natCard_GL`: `q ^ d - 1` divides `|GL n 𝔽_q|` for
+  `1 ≤ d ≤ |n|`.
 * `TauCeti.natCast_natCard_GL`: the cast form of `natCard_GL` in any commutative ring.
 * `TauCeti.natCard_GL_fin_succ`: `|GLₙ₊₁(𝔽_q)| = |GLₙ(𝔽_q)| · q ^ n · (q ^ (n + 1) - 1)`.
 * `TauCeti.natCard_linearEquiv_eq_natCard_GL`: two `n`-dimensional spaces have `|GLₙ|` linear
@@ -136,6 +138,17 @@ theorem natCard_GL {n : Type*} [Fintype n] [DecidableEq n] :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- For a field `F` with `q` elements and `1 ≤ d ≤ |n|`, `q ^ d - 1` divides `|GL n F|`: it is
+one of the factors of `natCard_GL`. For an infinite field both sides are `0`. -/
+theorem natCard_pow_sub_one_dvd_natCard_GL {n : Type*} [Fintype n] [DecidableEq n] {d : ℕ}
+    (hd : 1 ≤ d) (hdn : d ≤ Fintype.card n) :
+    Nat.card F ^ d - 1 ∣ Nat.card (GL n F) := by
+  rw [natCard_GL]
+  refine Dvd.dvd.mul_left ?_ _
+  have := Finset.dvd_prod_of_mem (fun i ↦ Nat.card F ^ (i + 1) - 1)
+    (Finset.mem_range.2 (show d - 1 < Fintype.card n by omega))
+  rwa [Nat.sub_add_cancel hd] at this
 
 /-- **The order of `GL n` over a finite field, cast into a commutative ring**:
 `(Nat.card (GL n F) : R) = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)` where

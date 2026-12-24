@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.PicardGroup
+public import TauCeti.Algebra.Module.Generator
 public import TauCeti.RingTheory.Antistructure
 public import TauCeti.RingTheory.RingInvo
 
@@ -57,6 +58,8 @@ and that the second action is a bijection `R → End_R(M)`
   identity involution `R(1)` is `R` with the identity involution and `R(-1)` is its sign twist.
 * `TauCeti.ModuleWithInvolution.isInvertible_trivial`: an invertible module (a line) over a
   commutative ring is invertible with the identity involution.
+* `TauCeti.ModuleWithInvolution.IsInvertible.isGenerator`: an invertible module with involution is
+  a generator of the category of `R`-modules.
 * `TauCeti.ModuleWithInvolution.not_isInvertible_of_subsingleton`: over a nontrivial ring the zero
   module is never invertible.
 * `TauCeti.ModuleWithInvolution.neg_eq_self_of_two_eq_zero`: over a ring in which `2 = 0` the sign
@@ -197,6 +200,25 @@ theorem isInvertible_iff : J.IsInvertible ↔
 does not embed in `End_R(0) = 0`. -/
 theorem not_isInvertible_of_subsingleton [Nontrivial R] [Subsingleton M] : ¬J.IsInvertible :=
   fun h ↦ zero_ne_one <| h.bijective_secondAction.injective <| Subsingleton.elim _ _
+
+variable {J} in
+/-- **An invertible module with involution is a generator** of the category of `R`-modules: `M` is
+a generator over `End_R(M)`, which the second action identifies with `R`, and `J` exchanges the two
+actions. So `R` is a direct summand of a finite power of `M`. -/
+theorem IsInvertible.isGenerator (hJ : J.IsInvertible) : Module.IsGenerator R M := by
+  have := hJ.finite
+  have := hJ.projective
+  obtain ⟨n, φ, m, hφ⟩ := Module.IsGenerator.exists_sum_eq_one (R := Module.End R M) (M := M)
+  let e : R ≃+* Module.End R M := .ofBijective J.secondAction hJ.bijective_secondAction
+  have he (r : R) : e.symm (J.secondAction r) = r :=
+    e.symm_apply_eq.2 (RingEquiv.ofBijective_apply _ _ r).symm
+  let ψ (i : Fin n) : M →ₗ[R] R :=
+    { toFun x := e.symm (φ i (J x))
+      map_add' _ _ := by simp
+      map_smul' r x := by
+        rw [J.apply_smul, ← Module.End.smul_def, map_smul, smul_eq_mul, map_mul, he,
+          RingHom.id_apply, smul_eq_mul] }
+  exact ⟨n, ψ, fun i ↦ J (m i), by simp [ψ, ← map_sum, hφ]⟩
 
 /-! ### Equivalences -/
 

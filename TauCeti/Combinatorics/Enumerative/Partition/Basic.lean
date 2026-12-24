@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Data.Multiset.Filter
 import TauCeti.Data.Multiset.Replicate
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Pow
@@ -32,14 +33,21 @@ have the same parts exactly when their positive-part counts agree
 positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
 partitioning zero (`Nat.Partition.parts_eq_zero_iff`), it has at most one part only when it is the
 coarsest partition (`Nat.Partition.card_parts_le_one_iff`), and every part equals one only when it
-is the finest partition (`Nat.Partition.eq_ones_iff`). Finally, `Nat.Partition.sum_sort_parts` and
-`Nat.Partition.sort_parts_injective` say that the decreasingly sorted parts of a partition of `n`
-sum to `n` and determine the partition, and `Nat.Partition.map_add_map_sub_parts` says that
-lowering every part by `c` and raising it back recovers the parts when every part is at least `c`.
+is the finest partition (`Nat.Partition.eq_ones_iff`). Unless a partition of `n` is the single
+part `(n)`, all of its parts are smaller than `n` (`Nat.Partition.lt_of_mem_parts`). Finally,
+`Nat.Partition.sum_sort_parts` and `Nat.Partition.sort_parts_injective` say that the decreasingly
+sorted parts of a partition of `n` sum to `n` and determine the partition,
+`Nat.Partition.partsEquiv` identifies the partitions of `n` with the multisets of positive
+integers summing to `n`, of which there are therefore only finitely many
+(`Nat.Partition.finite_setOf_forall_pos_sum_eq`), and `Nat.Partition.map_add_map_sub_parts` says
+that lowering every part by `c` and raising it back recovers the parts when every part is at least
+`c`.
 Lowering every part by `c` thus identifies the partitions of `n + c k` into `k` parts larger than
 `l + c` with the partitions of `n` into `k` parts larger than `l`, also when a shift-invariant
 condition is imposed on the parts
 (`Nat.Partition.card_filter_forall_add_lt_eq_card_filter_forall_lt`).
+Removing the first column of the Young diagram, `Nat.Partition.removeFirstColumnEquiv`, identifies
+the partitions of `m + b` into exactly `b` parts with the partitions of `m` into at most `b` parts.
 
 For `k ≠ 1`, the sum of the `k`-th powers of the parts equals `n` exactly for `(1ⁿ)`
 (`Nat.Partition.sum_pow_parts_eq_self_iff`). Away from this partition, the sum is at least
@@ -305,6 +313,42 @@ theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
 
 end PowerSums
 
+/-- A partition of `n` is the same as a multiset of positive integers summing to `n`: the
+equivalence sends a partition to its parts, and its inverse is the structure constructor. -/
+def partsEquiv (n : ℕ) : n.Partition ≃ {s : Multiset ℕ // (∀ i ∈ s, 0 < i) ∧ s.sum = n} where
+  toFun μ := ⟨μ.parts, fun _ => μ.parts_pos, μ.parts_sum⟩
+  invFun s := ⟨s.val, fun hi => s.property.1 _ hi, s.property.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The image of a partition under `Nat.Partition.partsEquiv` is its multiset of parts. -/
+@[simp]
+theorem coe_partsEquiv_apply {n : ℕ} (μ : n.Partition) :
+    (partsEquiv n μ : Multiset ℕ) = μ.parts := (rfl)
+
+/-- The partition with a given multiset of positive parts has these parts. -/
+@[simp]
+theorem parts_partsEquiv_symm_apply {n : ℕ}
+    (s : {s : Multiset ℕ // (∀ i ∈ s, 0 < i) ∧ s.sum = n}) :
+    ((partsEquiv n).symm s).parts = s := (rfl)
+
+/-- There are only finitely many multisets of positive integers with a given sum. -/
+theorem finite_setOf_forall_pos_sum_eq (n : ℕ) :
+    {s : Multiset ℕ | (∀ i ∈ s, 0 < i) ∧ s.sum = n}.Finite :=
+  Set.finite_coe_iff.mp (Finite.of_equiv _ (partsEquiv n))
+
+/-- Every part of a partition of `n` is smaller than `n`, unless the partition is the single
+part `(n)`. -/
+theorem lt_of_mem_parts {n i : ℕ} {μ : n.Partition} (hμ : μ.parts ≠ {n}) (hi : i ∈ μ.parts) :
+    i < n := by
+  refine (le_of_mem_parts hi).lt_of_ne fun hin => hμ ?_
+  subst hin
+  -- Removing the part `i` leaves a partition of `0`, which has no parts.
+  have h0 := (partitionWithPartEquiv (μ.parts_pos hi) le_rfl ⟨μ, hi⟩).parts_eq_zero_iff.mpr
+    (Nat.sub_self _)
+  rw [partitionWithPartEquiv_apply_parts] at h0
+  rw [← Multiset.cons_erase hi, h0, Multiset.cons_zero]
+
 /-- The decreasingly sorted parts of a partition of `n` sum to `n`. -/
 @[simp]
 theorem sum_sort_parts {n : ℕ} (μ : n.Partition) : (μ.parts.sort (· ≥ ·)).sum = n := by
@@ -327,6 +371,64 @@ theorem map_add_map_sub_parts {n c : ℕ} (μ : n.Partition) (h : ∀ i ∈ μ.p
 theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
     (μ.parts.map (· - 1)).map (· + 1) = μ.parts :=
   μ.map_add_map_sub_parts fun _ hi => μ.parts_pos hi
+
+/-- **Removing the first column** of the Young diagram: lowering every part by one and dropping the
+parts that become zero identifies the partitions of `m + b` into exactly `b` parts with the
+partitions of `m` into at most `b` parts. The inverse adds a first column of `b` cells: it pads the
+parts with `b - ℓ` zeros, where `ℓ` is the number of parts, and raises every part by one. -/
+def removeFirstColumnEquiv (m b : ℕ) :
+    {μ : (m + b).Partition // Multiset.card μ.parts = b} ≃
+      {ν : m.Partition // Multiset.card ν.parts ≤ b} where
+  toFun μ := ⟨ofSums m (μ.val.parts.map (· - 1)) (by
+      have h := congrArg Multiset.sum μ.val.map_add_one_map_sub_one_parts
+      simp [Multiset.sum_map_add, μ.val.parts_sum, μ.prop] at h
+      omega), by
+    simpa [μ.prop] using
+      Multiset.card_le_card (Multiset.filter_le (· ≠ 0) (μ.val.parts.map (· - 1)))⟩
+  invFun ν := ⟨⟨(ν.val.parts + Multiset.replicate (b - Multiset.card ν.val.parts) 0).map (· + 1),
+      fun hi => by
+        obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hi
+        omega, by
+        have := ν.prop
+        simp [Multiset.sum_map_add, ν.val.parts_sum]
+        omega⟩, by
+      have := ν.prop
+      simp only [Multiset.card_map, Multiset.card_add, Multiset.card_replicate]
+      omega⟩
+  left_inv μ := by
+    -- The parts of `μ` lowered by one are the nonzero ones together with `b - ℓ` zeros.
+    have hc := congrArg Multiset.card
+      (Multiset.filter_ne_add_replicate_count (μ.val.parts.map (· - 1)) 0)
+    rw [Multiset.card_add, Multiset.card_replicate, Multiset.card_map, μ.prop] at hc
+    refine Subtype.ext (Nat.Partition.ext ?_)
+    conv_rhs => rw [← μ.val.map_add_one_map_sub_one_parts]
+    dsimp only
+    rw [ofSums_parts, show b - Multiset.card ((μ.val.parts.map (· - 1)).filter (· ≠ 0)) =
+      (μ.val.parts.map (· - 1)).count 0 by omega, Multiset.filter_ne_add_replicate_count]
+  right_inv ν := by
+    refine Subtype.ext (Nat.Partition.ext ?_)
+    simp only [ofSums_parts, Multiset.map_map, Function.comp_def, Nat.add_sub_cancel,
+      Multiset.map_id', Multiset.filter_add]
+    rw [Multiset.filter_eq_self.2 fun i hi => (ν.val.parts_pos hi).ne',
+      Multiset.filter_eq_nil.2 fun i hi => by simp [Multiset.eq_of_mem_replicate hi], add_zero]
+
+/-- Removing the first column lowers every part by one and drops the parts that become zero. -/
+@[simp]
+theorem removeFirstColumnEquiv_apply_parts {m b : ℕ}
+    (μ : {μ : (m + b).Partition // Multiset.card μ.parts = b}) :
+    (removeFirstColumnEquiv m b μ : m.Partition).parts =
+      (μ.val.parts.map (· - 1)).filter (· ≠ 0) := by
+  dsimp only [removeFirstColumnEquiv, Equiv.coe_fn_mk]
+  exact ofSums_parts _ _ _
+
+/-- Adding a first column of `b` cells pads the parts with zeros to `b` parts and raises every part
+by one. -/
+@[simp]
+theorem removeFirstColumnEquiv_symm_apply_parts {m b : ℕ}
+    (ν : {ν : m.Partition // Multiset.card ν.parts ≤ b}) :
+    ((removeFirstColumnEquiv m b).symm ν : (m + b).Partition).parts =
+      (ν.val.parts + Multiset.replicate (b - Multiset.card ν.val.parts) 0).map (· + 1) := by
+  dsimp [removeFirstColumnEquiv]
 
 open Finset in
 /-- **Lowering every part by `c`** identifies the partitions of `n + c k` into `k` parts, all

@@ -52,7 +52,8 @@ Counting the basis gives the dimension. Over any commutative semiring with the s
 condition (every field, every nontrivial commutative ring), the equivariant maps are free of rank
 `∑_{j ≤ n} S(k + l, j)`, a truncated row sum of Stirling numbers of the second kind
 (`TauCeti.finrank_equivariantMaps`). This is the Bell number `B(k + l)` exactly when `k + l ≤ n`
-(`TauCeti.finrank_equivariantMaps_eq_bell_iff`).
+(`TauCeti.finrank_equivariantMaps_eq_bell_iff`). For `n < k + l` the partitions with more than `n`
+blocks give zero pattern maps, and the rank is smaller (`TauCeti.finrank_equivariantMaps_lt_bell`).
 
 ## References
 
@@ -384,6 +385,14 @@ theorem finrank_equivariantMaps [StrongRankCondition K] :
       ∑ j ∈ Finset.range (n + 1), Nat.stirlingSecond (k + l) j := by
   rw [Module.finrank_eq_nat_card_basis (patternBasis K n k l),
     Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond, Nat.card_fin]
+
+/-- For `n < k + l` the rank of the permutation-equivariant layers from order-`k` to order-`l`
+tensors over `Fin n` is less than the Bell number `B(k + l)`: the partitions of `Fin (k + l)` into
+more than `n` blocks are not equality patterns of tuples with values in `Fin n`. -/
+theorem finrank_equivariantMaps_lt_bell [StrongRankCondition K] (h : n < k + l) :
+    Module.finrank K (equivariantMaps K n k l) < Nat.bell (k + l) := by
+  rw [finrank_equivariantMaps]
+  exact Nat.sum_range_stirlingSecond_lt_bell h
 
 /-- The dimension of the equivariant tensor layers is the Bell number `B(k + l)`, the value
 claimed by Maron, Ben-Hamu, Shamir and Lipman for every `n`, exactly when `k + l ≤ n`. -/

@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.TensorProduct.Subalgebra
 import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 import Mathlib.RingTheory.HopfAlgebra.Convolution
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 
 /-!
 # Forms of a Hopf algebra over a subring
@@ -121,17 +121,15 @@ variable [FaithfulSMul R K]
 /-- The restriction of the counit of `H` to an `R`-subalgebra stable under the Hopf operations,
 for injective `algebraMap R K`: the unique preimage in `R` of the counit of `H`. -/
 noncomputable def counitAlgHom : A →ₐ[R] R :=
-  (Algebra.botEquivOfInjective (FaithfulSMul.algebraMap_injective R K)).toAlgHom.comp
-    ((((Bialgebra.counitAlgHom K H).restrictScalars R).comp A.val).codRestrict _
-      fun x ↦ hA.counit_mem x.property)
+  (((Bialgebra.counitAlgHom K H).restrictScalars R).comp A.val).codRestrictBase
+    fun x ↦ hA.counit_mem x.property
 
 /-- The restricted counit is the restriction of that of `H`. -/
 @[simp]
 theorem algebraMap_counitAlgHom (x : A) :
     algebraMap R K (hA.counitAlgHom x) = Coalgebra.counit (R := K) (x : H) := by
-  simp only [counitAlgHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    Algebra.algebraMap_botEquivOfInjective]
-  exact AlgHom.coe_codRestrict _ _ _ x
+  rw [counitAlgHom]
+  exact AlgHom.algebraMap_codRestrictBase _ _ x
 
 private theorem coe_lid_rTensor (t : A ⊗[R] A) :
     ((Algebra.TensorProduct.lid R A (Algebra.TensorProduct.map hA.counitAlgHom (.id R A) t) :

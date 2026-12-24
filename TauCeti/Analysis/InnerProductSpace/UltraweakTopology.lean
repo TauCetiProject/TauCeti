@@ -791,7 +791,7 @@ theorem not_continuous_ofPointwiseConvergenceCLM (hE : ¬ FiniteDimensional 𝕜
   set w := InnerProductSpace.gramSchmidtNormed 𝕜 fun n ↦ ζ n
   have hw : Orthonormal 𝕜 w := InnerProductSpace.gramSchmidtNormed_orthonormal hζ
   have hη : Memℓp (fun n ↦ ((2 : 𝕜) ^ n)⁻¹ • w n) 2 :=
-    Memℓp.of_norm_le_geometric (C := 1) (r := 2⁻¹) (by norm_num) (by norm_num)
+    Memℓp.of_norm_le_geometric (C := 1) (r := 2⁻¹) (by norm_num)
       (fun n ↦ by simp [norm_smul, hw.1 n]) (by norm_num)
   let η : ℓ²(ℕ, F) := ⟨_, hη⟩
   -- The matrix coefficient at `(ξ, η)` would be strongly continuous, so it would only see the

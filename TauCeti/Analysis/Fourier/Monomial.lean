@@ -385,6 +385,21 @@ theorem mFourier_apply_sub (n : d → ℤ) (x y : UnitAddTorus d) :
   simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
       neg_smul]
 
+/-- A multivariate Fourier monomial on the integer line `t ↦ (m i • t)ᵢ` through the origin is
+the circle character of the pairing of the two integer vectors:
+`mFourier n (fun i ↦ m i • t) = fourier (∑ i, n i * m i) t`. -/
+theorem mFourier_apply_zsmul (n m : d → ℤ) (t : UnitAddCircle) :
+    mFourier n (fun i ↦ m i • t) = AddCircle.fourier (∑ i, n i * m i) t := by
+  classical
+  simp only [mFourier, ContinuousMap.coe_mk]
+  have he (a b : ℤ) : AddCircle.fourier a (b • t) = AddCircle.fourier (a * b) t := by
+    simp only [AddCircle.fourier_apply, mul_smul]
+  simp_rw [he]
+  induction Finset.univ (α := d) using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, AddCircle.fourier_add, ih]
+
 /-- Multivariate Fourier monomials take values in the unit circle. -/
 @[simp]
 theorem norm_mFourier_apply (n : d → ℤ) (z : UnitAddTorus d) : ‖mFourier n z‖ = 1 := by

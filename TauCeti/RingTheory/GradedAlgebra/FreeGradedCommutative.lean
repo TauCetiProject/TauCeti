@@ -173,9 +173,8 @@ theorem standardMonomial_zero : standardMonomial x 0 = 1 := by
 
 @[simp]
 theorem standardMonomial_single (i : ι) (n : ℕ) : standardMonomial x (single i n) = x i ^ n := by
-  rw [standardMonomial_def, toMultiset_single, Multiset.nsmul_singleton, ← Multiset.coe_replicate,
-    ((Multiset.eq_sort_iff _).2 ⟨List.pairwise_replicate.2 (Or.inr le_rfl), rfl⟩).symm]
-  simp
+  rw [standardMonomial_def, toMultiset_single, Multiset.nsmul_singleton, Multiset.sort_replicate,
+    List.map_replicate, List.prod_replicate]
 
 /-- The standard monomial of the indicator `∑ j ∈ s, single j 1` of a finset `s` is the product of
 the `x j`, `j ∈ s`, in increasing order. -/

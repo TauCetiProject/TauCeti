@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 
 /-!
 # Affine Weyl groups of root pairings that split into orthogonal parts
@@ -59,7 +59,7 @@ structure CorootSplitting (P : RootPairing ι R M N) (s : κ → Set ι)
 
 namespace CorootSplitting
 
-attribute [simp] proj_coroot
+attribute [simp] root'_proj proj_coroot
 
 variable {P : RootPairing ι R M N} {s : κ → Set ι} {Q : ∀ k, RootPairing (s k) R (M' k) (N' k)}
   (S : P.CorootSplitting s Q)

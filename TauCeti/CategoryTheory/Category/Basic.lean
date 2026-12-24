@@ -13,7 +13,8 @@ public import Mathlib.CategoryTheory.Category.Basic
 When a comparison map depends on a chosen composite and a proof of its factorization,
 associativity supplies the fourth factorization from the other three.
 Equality of composites over an intermediate object also implies equality after composing
-to the base.
+to the base. Precomposing both sides of an equality of composites with the same morphism preserves
+it.
 -/
 
 public section
@@ -33,5 +34,11 @@ theorem comp_eq_of_comp_eq_comp {C : Type*} [Category C] {A B S' T S : C}
     {f : B ⟶ S'} (hq : r ≫ q = p) (h : c ≫ r = x ≫ f ≫ r) :
     c ≫ p = x ≫ f ≫ p := by
   simpa only [assoc, hq] using congrArg (fun z ↦ z ≫ q) h
+
+/-- An equality of composites remains valid after composing the first factors with the same
+morphism. -/
+theorem comp_comp_eq_of_eq {C : Type*} [Category C] {T' T Y Z U : C} (g : T' ⟶ T) {a : T ⟶ Y}
+    {b : T ⟶ Z} {f : Y ⟶ U} {f' : Z ⟶ U} (h : a ≫ f = b ≫ f') : (g ≫ a) ≫ f = (g ≫ b) ≫ f' := by
+  rw [assoc, h, assoc]
 
 end CategoryTheory.Category

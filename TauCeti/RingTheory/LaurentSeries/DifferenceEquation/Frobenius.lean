@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.CoefficientFrobenius
-import TauCeti.FieldTheory.IsAlgClosed.Frobenius
-import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Basic
+import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Difference equations for coefficient Frobenius on Laurent series
 
-Dividing the multipliers by their common power of `X` reduces solvability to a residue
-polynomial. Over an algebraically closed field `k`, this makes every nonzero scalar
-twisted polynomial in positive coefficient Frobenius surjective on `k((X))`.
+Over an algebraically closed field `k` of characteristic `p`, every nonzero scalar twisted
+polynomial in positive coefficient Frobenius is surjective on `k((X))`. This is the case `O = k⟦X⟧`
+and `π = X` of the result of `TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation` for a
+complete discrete valuation ring with a lift of a power of Frobenius.
 
 ## References
 
@@ -25,7 +28,7 @@ twisted polynomial in positive coefficient Frobenius surjective on `k((X))`.
 public section
 
 open scoped PowerSeries LaurentSeries
-open Finset Function HahnSeries
+open Finset Function IsLocalRing
 
 namespace TauCeti.LaurentSeries
 
@@ -37,19 +40,20 @@ of the same coefficient automorphism. -/
 theorem surjective_sum_mul_coefficientFrobenius {f : ℕ} (hf : 0 < f) {s : Finset ℕ}
     (a : ℕ → k⸨X⸩) (ha : ∃ i ∈ s, a i ≠ 0) :
     Surjective (fun x : k⸨X⸩ => ∑ i ∈ s, a i * (coefficientFrobenius p f)^[i] x) := by
-  classical
-  obtain ⟨j, hj, hmin⟩ := (s.filter fun i => a i ≠ 0).exists_min_image
-    (fun i => (a i).order) (by
-      obtain ⟨i, hi, hi₀⟩ := ha
-      exact ⟨i, mem_filter.mpr ⟨hi, hi₀⟩⟩)
-  simp_rw [coefficientFrobenius_iterate, coe_coefficientFrobenius]
-  apply surjective_sum_mul_mapRingHom_of_surjective_coeff s a _ (a j).order
-  · intro i hi
-    rcases eq_or_ne (a i) 0 with hz | hn
-    · simp [hz]
-    · rw [← order_eq_orderTop_of_ne_zero hn, WithTop.coe_le_coe]
-      exact hmin i (mem_filter.mpr ⟨hi, hn⟩)
-  · obtain ⟨hjs, hj₀⟩ := mem_filter.mp hj
-    exact surjective_sum_mul_iterateFrobenius s _ hf ⟨j, hjs, coeff_order_eq_zero.not.mpr hj₀⟩
+  let e : k ≃+* ResidueField k⟦X⟧ := PowerSeries.residueFieldOfPowerSeries.symm
+  have : CharP (ResidueField k⟦X⟧) p :=
+    charP_of_injective_ringHom (f := (e : k →+* ResidueField k⟦X⟧)) e.injective p
+  have : IsAlgClosed (ResidueField k⟦X⟧) := .of_ringEquiv k _ e
+  have hσ (x : k⟦X⟧) :
+      (coefficientFrobenius (k := k) p f : k⸨X⸩ →+* k⸨X⸩) (algebraMap k⟦X⟧ k⸨X⸩ x) =
+        algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
+    simpa only [LaurentSeries.coe_algebraMap, RingHom.coe_coe] using coefficientFrobenius_coe p f x
+  have hφ (x : k⟦X⟧) : residue k⟦X⟧ (PowerSeries.map (iterateFrobenius k p f) x) =
+      residue k⟦X⟧ x ^ p ^ f := by
+    rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
+      ← PowerSeries.ker_coeff_eq_max_ideal, RingHom.mem_ker]
+    simp [iterateFrobenius_def]
+  exact IsDiscreteValuationRing.surjective_sum_mul_iterate hσ hf.ne' hφ
+    PowerSeries.irreducible_X (PowerSeries.map_X _) s a ha
 
 end TauCeti.LaurentSeries

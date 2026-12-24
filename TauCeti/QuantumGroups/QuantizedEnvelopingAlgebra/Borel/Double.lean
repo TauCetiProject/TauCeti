@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Pairing
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double.Generators
 
 /-!
 # The double of the Borel pairing
@@ -131,19 +132,6 @@ private def negativeRepr : ∀ x : ι ⊕ Y, Coalgebra.Repr K (negativeGen (D :=
         rw [negativeGen, Sum.elim_inr, comul_negativeBorel_k, Finset.sum_singleton]
         rfl }
 
-private theorem positiveRepr_mem (x : ι ⊕ Y) :
-    ∀ i ∈ (positiveRepr (D := D) (q := q) x).index,
-      (positiveRepr (D := D) (q := q) x).left i ∈ Submodule.span K (Set.range positiveGen) ∧
-        (positiveRepr (D := D) (q := q) x).right i ∈ Submodule.span K (Set.range positiveGen) := by
-  have hk (y : Y) : (⟨k D q y, k_mem_positiveBorel D q y⟩ : positiveBorel D q) ∈
-      Submodule.span K (Set.range positiveGen) := Submodule.subset_span ⟨.inr y, rfl⟩
-  have he (i : ι) : (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q) ∈
-      Submodule.span K (Set.range positiveGen) := Submodule.subset_span ⟨.inl i, rfl⟩
-  have h1 : (1 : positiveBorel D q) ∈ Submodule.span K (Set.range positiveGen) :=
-    Submodule.subset_span ⟨.inr 0, Subtype.ext (k_zero D q)⟩
-  rcases x with i | y <;> intro j _ <;> fin_cases j <;>
-    simp [positiveRepr, hk, he, h1]
-
 private theorem negativeRepr_mem (x : ι ⊕ Y) :
     ∀ i ∈ (negativeRepr (D := D) (q := q) x).index,
       (negativeRepr (D := D) (q := q) x).left i ∈ Submodule.span K (Set.range negativeGen) ∧
@@ -164,26 +152,19 @@ section Cross
 variable {C : Type*} [Ring C] [Algebra K C] (fA : positiveBorel D q →ₐ[K] C)
   (fB : negativeBorel D q →ₐ[K] C)
 
-/-- The left side `Σ φ(a₁, b₁) f₋(b₂) f₊(a₂)` of the cross rule at a pair of generators. -/
-private def crossLeft (x y : ι ⊕ Y) : C :=
-  ∑ a ∈ (positiveRepr (D := D) (q := q) x).index, ∑ b ∈ (negativeRepr (D := D) (q := q) y).index,
-    borelPairing D hq γ β ((positiveRepr x).left a) ((negativeRepr y).left b) •
-      (fB ((negativeRepr y).right b) * fA ((positiveRepr x).right a))
-
-/-- The right side `Σ f₊(a₁) f₋(b₁) φ(a₂, b₂)` of the cross rule at a pair of generators. -/
-private def crossRight (x y : ι ⊕ Y) : C :=
-  ∑ a ∈ (positiveRepr (D := D) (q := q) x).index, ∑ b ∈ (negativeRepr (D := D) (q := q) y).index,
-    borelPairing D hq γ β ((positiveRepr x).right a) ((negativeRepr y).right b) •
-      (fA ((positiveRepr x).left a) * fB ((negativeRepr y).left b))
+local notation "Φ" => borelSkewHopfPairing hq γ β hβl hβr
 
 /-- The cross rule at `(Eᵢ, Fⱼ)` is the commutator relation. -/
 private theorem crossLeft_eq_crossRight_e_f_iff (i j : ι) :
-    crossLeft hq γ β fA fB (.inl i) (.inl j) = crossRight hq γ β fA fB (.inl i) (.inl j) ↔
+    (Φ).crossLeft fA fB (positiveGen (.inl i)) (negativeGen (.inl j)) =
+        (Φ).crossRight fA fB (positiveGen (.inl i)) (negativeGen (.inl j)) ↔
       fA ⟨e D q i, e_mem_positiveBorel D q i⟩ * fB ⟨f D q j, f_mem_negativeBorel D q j⟩ -
           fB ⟨f D q j, f_mem_negativeBorel D q j⟩ * fA ⟨e D q i, e_mem_positiveBorel D q i⟩ =
         if i = j then γ i • (fB ⟨k D q (-D.simpleTorus i), k_mem_negativeBorel D q _⟩ -
           fA ⟨k D q (D.simpleTorus i), k_mem_positiveBorel D q _⟩) else 0 := by
-  simp only [crossLeft, crossRight, positiveRepr, negativeRepr, Fin.sum_univ_two,
+  rw [crossLeft_apply fA fB (positiveRepr _) (negativeRepr _),
+    crossRight_apply fA fB (positiveRepr _) (negativeRepr _)]
+  simp only [borelSkewHopfPairing_apply, positiveRepr, negativeRepr, Fin.sum_univ_two,
     Matrix.cons_val_zero, Matrix.cons_val_one, borelPairing_e_f, borelPairing_k_f,
     borelPairing_e_k, borelPairing_one_left, borelPairing_one_right, counit_positiveBorel_e,
     counit_positiveBorel_k, counit_negativeBorel_f, counit_negativeBorel_k, map_one, mul_one,
@@ -194,37 +175,44 @@ private theorem crossLeft_eq_crossRight_e_f_iff (i j : ι) :
   · simp only [zero_smul, zero_add, add_zero]
     rw [sub_eq_zero, eq_comm]
 
-include hβl in
 /-- The cross rule at `(Eᵢ, K_z)` is the toral conjugation of `Eᵢ`. -/
 private theorem crossLeft_eq_crossRight_e_k_iff (i : ι) (z : Y) :
-    crossLeft hq γ β fA fB (.inl i) (.inr z) = crossRight hq γ β fA fB (.inl i) (.inr z) ↔
+    (Φ).crossLeft fA fB (positiveGen (.inl i)) (negativeGen (.inr z)) =
+        (Φ).crossRight fA fB (positiveGen (.inl i)) (negativeGen (.inr z)) ↔
       fB ⟨k D q z, k_mem_negativeBorel D q z⟩ * fA ⟨e D q i, e_mem_positiveBorel D q i⟩ =
         q ^ D.pairing (D.root i) z •
           (fA ⟨e D q i, e_mem_positiveBorel D q i⟩ * fB ⟨k D q z, k_mem_negativeBorel D q z⟩) := by
-  simp only [crossLeft, crossRight, positiveRepr, negativeRepr, Fin.sum_univ_two,
+  rw [crossLeft_apply fA fB (positiveRepr _) (negativeRepr _),
+    crossRight_apply fA fB (positiveRepr _) (negativeRepr _)]
+  simp only [borelSkewHopfPairing_apply, positiveRepr, negativeRepr, Fin.sum_univ_two,
     Finset.sum_singleton, Matrix.cons_val_zero, Matrix.cons_val_one, borelPairing_e_k,
     borelPairing_k_k, borelPairing_one_left, counit_negativeBorel_k, map_one, mul_one, zero_smul,
     one_smul, zero_add, add_zero, hβl, zpow_neg]
   exact inv_smul_eq_iff₀ (zpow_ne_zero _ hq)
 
-include hβr in
 /-- The cross rule at `(K_y, Fⱼ)` is the toral conjugation of `Fⱼ`. -/
 private theorem crossLeft_eq_crossRight_k_f_iff (y : Y) (j : ι) :
-    crossLeft hq γ β fA fB (.inr y) (.inl j) = crossRight hq γ β fA fB (.inr y) (.inl j) ↔
+    (Φ).crossLeft fA fB (positiveGen (.inr y)) (negativeGen (.inl j)) =
+        (Φ).crossRight fA fB (positiveGen (.inr y)) (negativeGen (.inl j)) ↔
       fB ⟨f D q j, f_mem_negativeBorel D q j⟩ * fA ⟨k D q y, k_mem_positiveBorel D q y⟩ =
         q ^ D.pairing (D.root j) y •
           (fA ⟨k D q y, k_mem_positiveBorel D q y⟩ * fB ⟨f D q j, f_mem_negativeBorel D q j⟩) := by
-  simp only [crossLeft, crossRight, positiveRepr, negativeRepr, Fin.sum_univ_two,
+  rw [crossLeft_apply fA fB (positiveRepr _) (negativeRepr _),
+    crossRight_apply fA fB (positiveRepr _) (negativeRepr _)]
+  simp only [borelSkewHopfPairing_apply, positiveRepr, negativeRepr, Fin.sum_univ_two,
     Finset.sum_singleton, Matrix.cons_val_zero, Matrix.cons_val_one, borelPairing_k_f,
     borelPairing_k_k, borelPairing_one_right, counit_positiveBorel_k, map_one, mul_one, zero_smul,
     one_smul, zero_add, add_zero, AddChar.map_neg_eq_inv, hβr, zpow_neg, inv_inv]
 
 /-- The cross rule at `(K_y, K_z)` says that the two tori commute. -/
 private theorem crossLeft_eq_crossRight_k_k_iff (y z : Y) :
-    crossLeft hq γ β fA fB (.inr y) (.inr z) = crossRight hq γ β fA fB (.inr y) (.inr z) ↔
+    (Φ).crossLeft fA fB (positiveGen (.inr y)) (negativeGen (.inr z)) =
+        (Φ).crossRight fA fB (positiveGen (.inr y)) (negativeGen (.inr z)) ↔
       fB ⟨k D q z, k_mem_negativeBorel D q z⟩ * fA ⟨k D q y, k_mem_positiveBorel D q y⟩ =
         fA ⟨k D q y, k_mem_positiveBorel D q y⟩ * fB ⟨k D q z, k_mem_negativeBorel D q z⟩ := by
-  simp only [crossLeft, crossRight, positiveRepr, negativeRepr, Finset.sum_singleton,
+  rw [crossLeft_apply fA fB (positiveRepr _) (negativeRepr _),
+    crossRight_apply fA fB (positiveRepr _) (negativeRepr _)]
+  simp only [borelSkewHopfPairing_apply, positiveRepr, negativeRepr, Finset.sum_singleton,
     Matrix.cons_val_zero, borelPairing_k_k]
   refine smul_right_inj (left_ne_zero_of_mul_eq_one (b := β y (-z)) ?_)
   rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
@@ -261,26 +249,22 @@ theorem isCompatible_borelSkewHopfPairing_iff {fA : positiveBorel D q →ₐ[K] 
           (fA ⟨k D q y, k_mem_positiveBorel D q y⟩ * fB ⟨f D q j, f_mem_negativeBorel D q j⟩)) ∧
       (∀ y z, fB ⟨k D q z, k_mem_negativeBorel D q z⟩ * fA ⟨k D q y, k_mem_positiveBorel D q y⟩ =
         fA ⟨k D q y, k_mem_positiveBorel D q y⟩ * fB ⟨k D q z, k_mem_negativeBorel D q z⟩) := by
-  -- The cross rule at a pair of generators, computed in `positiveRepr` and `negativeRepr`.
-  have hcross (hc : (borelSkewHopfPairing hq γ β hβl hβr).IsCompatible fA fB) (x y : ι ⊕ Y) :
-      crossLeft hq γ β fA fB x y = crossRight hq γ β fA fB x y :=
-    by simpa only [crossLeft, crossRight, borelSkewHopfPairing_apply] using
-      hc.cross (positiveRepr x) (negativeRepr y)
+  have hcross (hc : (borelSkewHopfPairing hq γ β hβl hβr).IsCompatible fA fB) (x y : ι ⊕ Y) :=
+    LinearMap.congr_fun₂ (isCompatible_iff_crossLeft_eq_crossRight.mp hc)
+      (positiveGen x) (negativeGen y)
   refine ⟨fun hc ↦ ⟨fun i j ↦ ?_, fun i z ↦ ?_, fun y j ↦ ?_, fun y z ↦ ?_⟩, fun ⟨h₁, h₂, h₃, h₄⟩ ↦
     isCompatible_of_adjoin_eq_top adjoin_range_positiveGen adjoin_range_negativeGen positiveRepr
-      negativeRepr positiveRepr_mem negativeRepr_mem fun x y ↦ ?_⟩
-  · exact (crossLeft_eq_crossRight_e_f_iff hq γ β fA fB i j).mp (hcross hc _ _)
-  · exact (crossLeft_eq_crossRight_e_k_iff hq γ β hβl fA fB i z).mp (hcross hc _ _)
-  · exact (crossLeft_eq_crossRight_k_f_iff hq γ β hβr fA fB y j).mp (hcross hc _ _)
-  · exact (crossLeft_eq_crossRight_k_k_iff hq γ β fA fB y z).mp (hcross hc _ _)
-  · simp only [borelSkewHopfPairing_apply]
-    -- The two sides are `crossLeft` and `crossRight` unfolded.
-    change crossLeft hq γ β fA fB x y = crossRight hq γ β fA fB x y
+      negativeRepr negativeRepr_mem fun x y ↦ ?_⟩
+  · exact (crossLeft_eq_crossRight_e_f_iff hq γ β hβl hβr fA fB i j).mp (hcross hc _ _)
+  · exact (crossLeft_eq_crossRight_e_k_iff hq γ β hβl hβr fA fB i z).mp (hcross hc _ _)
+  · exact (crossLeft_eq_crossRight_k_f_iff hq γ β hβl hβr fA fB y j).mp (hcross hc _ _)
+  · exact (crossLeft_eq_crossRight_k_k_iff hq γ β hβl hβr fA fB y z).mp (hcross hc _ _)
+  · rw [← crossLeft_apply, ← crossRight_apply]
     rcases x with i | w <;> rcases y with j | z
-    · exact (crossLeft_eq_crossRight_e_f_iff hq γ β fA fB i j).mpr (h₁ i j)
-    · exact (crossLeft_eq_crossRight_e_k_iff hq γ β hβl fA fB i z).mpr (h₂ i z)
-    · exact (crossLeft_eq_crossRight_k_f_iff hq γ β hβr fA fB w j).mpr (h₃ w j)
-    · exact (crossLeft_eq_crossRight_k_k_iff hq γ β fA fB w z).mpr (h₄ w z)
+    · exact (crossLeft_eq_crossRight_e_f_iff hq γ β hβl hβr fA fB i j).mpr (h₁ i j)
+    · exact (crossLeft_eq_crossRight_e_k_iff hq γ β hβl hβr fA fB i z).mpr (h₂ i z)
+    · exact (crossLeft_eq_crossRight_k_f_iff hq γ β hβl hβr fA fB w j).mpr (h₃ w j)
+    · exact (crossLeft_eq_crossRight_k_k_iff hq γ β hβl hβr fA fB w z).mpr (h₄ w z)
 
 /-! ### The relations in the double -/
 

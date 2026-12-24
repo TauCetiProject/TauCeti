@@ -112,11 +112,7 @@ theorem isLeafwisePath_of_forall_eventuallyEq {c : ℝ → M}
     obtain ⟨γ, hγ, hcγ⟩ := h t ht
     have hct : c t = γ t := hcγ.eq_of_nhdsWithin ht
     refine ⟨(hγ.contMDiffOn t ht).congr_of_eventuallyEq hcγ hct, ?_⟩
-    have hv : curveVelocityWithin I c (Icc 0 1) t = curveVelocityWithin I γ (Icc 0 1) t := by
-      rw [curveVelocityWithin_apply, curveVelocityWithin_apply, hcγ.mfderivWithin_eq hct]
-      -- Both velocities live in the tangent space at `c t = γ t`.
-      rfl
-    rw [hv, hct]
+    rw [hcγ.curveVelocityWithin_eq (I := I) hct, hct]
     exact hγ.curveVelocityWithin_mem ht
   exact .of_contMDiffOn (fun t ht ↦ (key t ht).1) fun t ht ↦ (key t ht).2
 

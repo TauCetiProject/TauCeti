@@ -19,7 +19,7 @@ import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.NumberTheory.LocalField.Monogenic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
-import TauCeti.NumberTheory.LocalField.Unramified.Factorization
+import TauCeti.NumberTheory.LocalField.Unramified.Padic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Chart.Constants
 import TauCeti.RingTheory.Perfectoid.Chart.Existence
@@ -240,11 +240,8 @@ theorem exists_unramified_chart_of_isUnramified [IsUnramified ℚ_[p] K] :
     (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne' hpow 1 (by simp)
   have hθ_int : fontaineTheta 𝓞_ℂ_[p] p c.z = -(p : 𝓞_ℂ_[p]) := by
     rw [c.fontaineTheta_z, TauCeti.Perfectoid.Chart.ofUntiltPowMulEqNeg_uniformizer]; exact hu
-  have hπ : Irreducible (-(p : 𝒪[K])) := by
-    have hpK : Irreducible (p : 𝒪[K]) := by
-      simpa only [map_natCast] using
-        IsUnramified.irreducible_algebraMap (K := ℚ_[p]) (L := K) (Padic.irreducible_natCast_self p)
-    exact Associated.irreducible ⟨-1, by simp⟩ hpK
+  have hπ : Irreducible (-(p : 𝒪[K])) :=
+    Associated.irreducible (.neg_right .rfl) (IsUnramified.prime_natCast p K).irreducible
   have hθ : ((fontaineTheta 𝓞_ℂ_[p] p c.z : 𝓞_ℂ_[p]) : ℂ_[p]) =
       ((algebraMap K (PadicAlgCl p) ((-(p : 𝒪[K]) : 𝒪[K]) : K) : PadicAlgCl p) : ℂ_[p]) := by
     rw [hθ_int]

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.FieldTheory.Kummer.Quotient
 public import TauCeti.NumberTheory.Cyclotomic.Sign
 public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
@@ -30,7 +30,9 @@ The *reflection twist* of `L` is the `F`-algebra of invariants of the twisted ac
 and the reflection restrict to it and satisfy the dihedral relation there, although the rotations
 need not be defined on `L`. For `d ∣ m` and `L' = K(z)` with `z ^ d = a`, the quotient map
 `z ↦ y ^ (m / d)` induces a map from the reflection twist of `L'` to that of `L`, and its image is
-the algebra of invariants of a rotation of order `m / d`.
+the algebra of invariants of a rotation of order `m / d`. The inclusion of `K` induces a map from
+the quadratic twist of `K` by its involution to the reflection twist, whose image is the algebra of
+invariants of all the rotations.
 
 For the cyclic covers of an elliptic curve, `K` is its function field, the involution is pullback
 by negation and `a` is the normalized cover function. This is the descent calculation of
@@ -43,6 +45,7 @@ https://hexagonmath.org/pdf/2610.00156v1), §3.2, equation (9) and Lemma 3.2.
 * `TauCeti.kummerReflectionTwist`: the reflection twist.
 * `TauCeti.kummerTwistRotation`: the rotations of the reflection twist.
 * `TauCeti.kummerTwistQuotient`: the quotient maps between reflection twists.
+* `TauCeti.kummerTwistBase`: the map from the twist of the base.
 
 ## Main results
 
@@ -54,6 +57,10 @@ https://hexagonmath.org/pdf/2610.00156v1), §3.2, equation (9) and Lemma 3.2.
   rotations.
 * `TauCeti.mem_range_kummerTwistQuotient_iff`: the smaller reflection twist is the algebra of
   invariants of a rotation of the larger one.
+* `TauCeti.quadraticTwistInvolution_comp_kummerTwistBase`: the reflection of the twist restricts
+  to the involution of the twist of the base.
+* `TauCeti.mem_range_kummerTwistBase_iff`: the twist of the base is the algebra of invariants of
+  a primitive rotation.
 -/
 
 public section
@@ -484,5 +491,80 @@ theorem mem_range_kummerTwistQuotient_iff [CommRing M] [IsDomain M] [Algebra F M
     (kummerQuotient hz hgen' hd hy hdm).injective
 
 end Quotient
+
+section Base
+
+variable [CommRing M] [Algebra F M] (hσσ : Function.Involutive σ) (δ : (M ≃ₐ[F] M) →* ℤˣ)
+
+/-- The inclusion of the base in a Kummer extension intertwines `σ` with the reflection. -/
+private theorem toAlgHom_eq_kummerReflection_toAlgHom (x : K) :
+    IsScalarTower.toAlgHom F K L (σ x) =
+      kummerReflection hy hgen hm σ hσ (IsScalarTower.toAlgHom F K L x) := by
+  simp
+
+/-- **The twist of the base of a Kummer extension.** The inclusion of `K` in `L = K(y)` intertwines
+`σ` with the reflection, so it induces a map from the quadratic twist of `K` by `σ` to the
+reflection twist of `L`. For a cyclic cover `Y ^ m = f` of a curve on which an involution inverts
+`f`, it is the map of functions induced by the projection of the twisted cover to the twisted
+curve. -/
+noncomputable def kummerTwistBase :
+    σ.quadraticTwist (AlgEquiv.mul_self_eq_one_of_involutive hσσ) δ →ₐ[F]
+      kummerReflectionTwist hy hgen hm σ hσ hσσ δ :=
+  σ.quadraticTwistMap _ δ _ _ (IsScalarTower.toAlgHom F K L)
+    (toAlgHom_eq_kummerReflection_toAlgHom hy hgen hm σ hσ)
+
+/-- The map from the twist of the base is the restriction of the scalar extension of `K → L`. -/
+@[simp]
+theorem coe_kummerTwistBase_apply
+    (x : σ.quadraticTwist (AlgEquiv.mul_self_eq_one_of_involutive hσσ) δ) :
+    (kummerTwistBase hy hgen hm σ hσ hσσ δ x : L ⊗[F] M) =
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom F K L) (AlgHom.id F M) x := by
+  rw [kummerTwistBase, AlgEquiv.coe_quadraticTwistMap_apply]
+
+/-- The reflection of the reflection twist restricts to the involution of the twist of the base. -/
+theorem quadraticTwistInvolution_comp_kummerTwistBase :
+    ((kummerReflection hy hgen hm σ hσ).quadraticTwistInvolution
+          (kummerReflection_mul_self hy hgen hm σ hσ hσσ) δ).toAlgHom.comp
+        (kummerTwistBase hy hgen hm σ hσ hσσ δ) =
+      (kummerTwistBase hy hgen hm σ hσ hσσ δ).comp
+        (σ.quadraticTwistInvolution (AlgEquiv.mul_self_eq_one_of_involutive hσσ) δ).toAlgHom :=
+  AlgEquiv.quadraticTwistInvolution_comp_quadraticTwistMap ..
+
+/-- The quotient maps between reflection twists are maps over the twist of the base. -/
+theorem kummerTwistQuotient_comp_kummerTwistBase {L' : Type*} [Field L'] [Algebra K L']
+    [Algebra F L'] [IsScalarTower F K L'] {d : ℕ} [NeZero d] {z : L'}
+    (hz : z ^ d = algebraMap K L' a) (hgen' : K⟮z⟯ = ⊤) (hd : finrank K L' = d) (hdm : d ∣ m) :
+    (kummerTwistQuotient hy hgen hm σ hσ hz hgen' hd hdm hσσ δ).comp
+        (kummerTwistBase hz hgen' hd σ hσ hσσ δ) = kummerTwistBase hy hgen hm σ hσ hσσ δ := by
+  have h : ((kummerQuotient hz hgen' hd hy hdm).restrictScalars F).comp
+      (IsScalarTower.toAlgHom F K L') = IsScalarTower.toAlgHom F K L := by
+    ext x
+    simp
+  rw [kummerTwistQuotient, kummerTwistBase, AlgEquiv.quadraticTwistMap_comp_quadraticTwistMap]
+  simp only [h, kummerTwistBase]
+
+/-- **The twist of the base is the quotient of the reflection twist by all rotations.** If `ζ` is a
+primitive `m`-th root of unity in `M`, the invariants of the rotation by `ζ` in the reflection
+twist of `K(y)` are the image of the quadratic twist of `K` by `σ`. -/
+theorem mem_range_kummerTwistBase_iff [IsDomain M]
+    (hδ : ∀ (g : M ≃ₐ[F] M) (ζ : rootsOfUnity m M), restrictRootsOfUnity g m ζ = ζ ^ (δ g : ℤ))
+    {ζ : rootsOfUnity m M} (hζ : IsPrimitiveRoot ((ζ : Mˣ) : M) m)
+    (x : kummerReflectionTwist hy hgen hm σ hσ hσσ δ) :
+    x ∈ (kummerTwistBase hy hgen hm σ hσ hσσ δ).range ↔
+      kummerTwistRotation hy hgen hm σ hσ hσσ δ hδ ζ x = x := by
+  -- `K` is itself the Kummer extension of degree one, generated by `a ^ 1 = a`.
+  have hz : a ^ 1 = algebraMap K K a := by simp
+  have hgen' : K⟮a⟯ = ⊤ := Subsingleton.elim _ _
+  have hq : (kummerQuotient hz hgen' (finrank_self K) hy (one_dvd m)).restrictScalars F =
+      IsScalarTower.toAlgHom F K L := by
+    ext x
+    exact AlgHom.commutes _ x
+  rw [kummerTwistBase, AlgEquiv.mem_range_quadraticTwistMap_iff, ← hq,
+    mem_range_map_kummerQuotient_iff hy hgen hm hz hgen' (finrank_self K) (one_dvd m)
+      (by rwa [Nat.div_one]), Subtype.ext_iff, coe_kummerTwistRotation_apply]
+  exact Module.Flat.rTensor_preserves_injective_linearMap
+    (IsScalarTower.toAlgHom F K L).toLinearMap (algebraMap K L).injective
+
+end Base
 
 end TauCeti

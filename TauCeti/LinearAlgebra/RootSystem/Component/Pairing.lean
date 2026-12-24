@@ -40,6 +40,8 @@ holds on the component.
   carries the reflections at roots of `C` to the reflections of the component pairing.
 * `RootPairing.Equiv.componentPairingEquiv_weightMap_componentProj`: the equivalence of component
   pairings intertwines the projections onto the component spaces.
+* `RootPairing.Equiv.componentPairingEquiv_comp`, `RootPairing.Equiv.componentPairingEquiv_mul`:
+  the equivalences of component pairings induced by equivalences compose like the equivalences.
 
 ## References
 
@@ -255,6 +257,28 @@ theorem componentPairingEquiv_weightMap_componentProj (x : M) :
       rw [← componentEquiv_componentOf]
       exact e.componentEquiv.injective.ne h)]
     simp
+
+/-- **The equivalences of component pairings compose**: for equivalences `f : P ≃ Q` and
+`g : Q ≃ S`, the equivalence of component pairings induced by `g.comp f` is the composite of those
+induced by `f` and by `g`. -/
+@[simp]
+theorem componentPairingEquiv_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [Module K M₃]
+    [AddCommGroup N₃] [Module K N₃] {S : RootPairing ι₃ K M₃ N₃} [Finite ι₃] [S.IsRootSystem]
+    (f : P.Equiv Q) (g : Q.Equiv S) {D : Q.Component} {E : S.Component}
+    (hD : f.componentEquiv C = D) (hE : g.componentEquiv D = E) :
+    (g.componentPairingEquiv D hE).comp (f.componentPairingEquiv C hD) =
+      (g.comp f).componentPairingEquiv C (by subst hD hE; exact C.ind fun i ↦ by simp) := by
+  ext <;> simp
+
+/-- The equivalences of component pairings induced by automorphisms `σ` and `τ` compose to the one
+induced by `σ * τ`: the case `Q = S = P` of
+`RootPairing.Equiv.componentPairingEquiv_comp`. -/
+theorem componentPairingEquiv_mul (σ τ : P.Aut) {D E : P.Component} (hD : τ.componentEquiv C = D)
+    (hE : σ.componentEquiv D = E) :
+    (σ.componentPairingEquiv D hE).comp (τ.componentPairingEquiv C hD) =
+      (σ * τ).componentPairingEquiv C
+        (by rw [componentEquiv_mul, Equiv.Perm.mul_apply, hD, hE]) :=
+  componentPairingEquiv_comp C τ σ hD hE
 
 end Equiv
 

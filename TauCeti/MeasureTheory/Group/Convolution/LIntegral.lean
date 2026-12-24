@@ -17,6 +17,8 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
 
 * `MeasureTheory.Measure.mconv_eq_zero_of_not_sfinite_right` and
   `MeasureTheory.Measure.mconv_apply_univ`: zero-on-non-s-finite and total-mass formulas.
+* `MeasureTheory.Measure.mconv_ne_zero`: a convolution of nonzero measures whose right factor is
+  s-finite is nonzero.
 * `MeasureTheory.Measure.lintegral_mconv_dirac`, `MeasureTheory.Measure.lintegral_dirac_mconv`,
   `MeasureTheory.Measure.lintegral_mconv_symm`, `MeasureTheory.Measure.mconv_apply_eq_lintegral`,
   and `MeasureTheory.Measure.mconv_apply_eq_lintegral_left`: noncommutative integration and
@@ -57,6 +59,12 @@ variable {M : Type*} [Monoid M] [MeasurableSpace M] [MeasurableMul₂ M]
 theorem mconv_apply_univ (μ ν : Measure M) [SFinite ν] :
     (μ ∗ₘ ν) Set.univ = μ Set.univ * ν Set.univ := by
   rw [mconv, map_apply measurable_mul .univ, Set.preimage_univ, ← Set.univ_prod_univ, prod_prod]
+
+/-- If `μ` and `ν` are nonzero and `ν` is s-finite, then `μ ∗ₘ ν` is nonzero. -/
+@[to_additive /-- If `μ` and `ν` are nonzero and `ν` is s-finite, then `μ ∗ ν` is nonzero. -/]
+theorem mconv_ne_zero {μ ν : Measure M} [SFinite ν] (hμ : μ ≠ 0) (hν : ν ≠ 0) : μ ∗ₘ ν ≠ 0 := by
+  rw [← measure_univ_ne_zero, mconv_apply_univ]
+  exact mul_ne_zero (measure_univ_ne_zero.2 hμ) (measure_univ_ne_zero.2 hν)
 
 /-- Integrating against `μ ∗ₘ dirac s` shifts the argument on the right by `s`. -/
 @[to_additive /-- Integrating against `μ ∗ dirac s` shifts the argument on the right by `s`. -/]

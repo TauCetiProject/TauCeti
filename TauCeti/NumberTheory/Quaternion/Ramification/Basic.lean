@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.Algebra.Quaternion.BaseChange
 public import TauCeti.NumberTheory.HilbertSymbol.Archimedean
 public import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.NumberTheory.QuadraticForm.Global.ArchimedeanSymbol
 
 /-!
 # Ramification of a quaternion algebra over a number field
@@ -56,6 +59,8 @@ number of ramified places is even.
   `isRamifiedAtReal_iff_isEmpty_algEquiv_matrix` and `isRamifiedAtReal_iff_forall_isUnit`.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtReal_iff`: `B` is ramified at a real place exactly when
   `a` and `b` are both negative there.
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_completion_iff`: the completion of `B` at an
+  infinite place is split unless the place is real and `B` is ramified there.
 * `TauCeti.QuaternionAlgebra.isRamifiedAt_iff_of_nonempty_algEquiv`,
   `TauCeti.QuaternionAlgebra.ramifiedFinitePlaces_eq_of_nonempty_algEquiv`: isomorphic symbol
   algebras have the same ramified places.
@@ -137,6 +142,22 @@ theorem isRamifiedAtReal_iff_forall_isUnit {w : {w : InfinitePlace F // w.IsReal
   rw [← unitAtRealPlace_apply, ← unitAtRealPlace_apply,
     ← hilbertSymbol_eq_neg_one_iff_forall_isUnit,
     isRamifiedAtReal_def]
+
+/-- The completion `ℍ[F_w,a,b]` at an infinite place `w` is isomorphic to `M₂(F_w)` unless `w` is
+a real place at which `ℍ[F,a,b]` is ramified. In particular it is split at every complex place. -/
+theorem nonempty_algEquiv_matrix_completion_iff {w : InfinitePlace F} :
+    Nonempty (ℍ[w.Completion,algebraMap F w.Completion (a : F),algebraMap F w.Completion (b : F)]
+        ≃ₐ[w.Completion] Matrix (Fin 2) (Fin 2) w.Completion) ↔
+      ∀ hw : w.IsReal, ¬IsRamifiedAtReal a b ⟨w, hw⟩ := by
+  let : Invertible (2 : w.Completion) := invertibleOfNonzero two_ne_zero
+  have hcoe (c : Fˣ) : algebraMap F w.Completion (c : F) =
+      (Units.map (algebraMap F w.Completion).toMonoidHom c : w.Completionˣ) := by simp
+  rw [hcoe a, hcoe b, ← hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix]
+  rcases w.isReal_or_isComplex with hw | hw
+  · rw [hilbertSymbol_completion_eq_unitAtRealPlace ⟨w, hw⟩, ← not_isRamifiedAtReal_iff]
+    exact ⟨fun h _ ↦ h, fun h ↦ h hw⟩
+  · exact iff_of_true (hilbertSymbol_completion_eq_one_of_isComplex hw _ _)
+      fun hr ↦ absurd hr (not_isReal_iff_isComplex.mpr hw)
 
 /-- Isomorphic symbol algebras over `F` are ramified at the same real places. -/
 theorem isRamifiedAtReal_iff_of_nonempty_algEquiv {c d : Fˣ}

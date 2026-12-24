@@ -12,8 +12,10 @@ public import Mathlib.Topology.UniformSpace.CompleteSeparated
 # Completeness of subsets and transfer between uniformities
 
 A closed subset of a complete subset of a uniform space is complete
-(`IsComplete.of_isClosed_subset`). A map uniformly continuous on a set, with values in a complete
-space, has a limit within the set at every point of its closure
+(`IsComplete.of_isClosed_subset`), and the closure of a complete subset is complete
+(`IsComplete.closure`). In a Hausdorff space a complete set is closed, so the latter says something
+new only for spaces that are not Hausdorff, such as pseudometric spaces. A map uniformly continuous
+on a set, with values in a complete space, has a limit within the set at every point of its closure
 (`UniformContinuousOn.exists_tendsto_nhdsWithin`).
 
 A continuous identity transfers limits of Cauchy sequences from a complete reference uniformity.
@@ -80,6 +82,16 @@ theorem IsComplete.of_isClosed_subset {α : Type*} [UniformSpace α] {s t : Set 
   obtain ⟨y, -, hfy⟩ := ht f hf (hfs.trans (Filter.principal_mono.2 hst))
   have := hf.1
   exact ⟨y, hs.mem_of_tendsto hfy (Filter.le_principal_iff.1 hfs), hfy⟩
+
+/-- The closure of a complete set is complete. -/
+protected theorem IsComplete.closure {α : Type*} [UniformSpace α] {s : Set α} (hs : IsComplete s) :
+    IsComplete (closure s) := by
+  have := hs.completeSpace_coe
+  have hincl := (isUniformEmbedding_set_inclusion (subset_closure (s := s))).isUniformInducing
+  refine completeSpace_coe_iff_isComplete.1 <| completeSpace_extension hincl
+    ((denseRange_inclusion_iff subset_closure).2 subset_rfl) fun f hf ↦ ?_
+  obtain ⟨a, ha⟩ := CompleteSpace.complete hf
+  exact ⟨_, (Filter.map_mono ha).trans hincl.uniformContinuous.continuous.continuousAt⟩
 
 open scoped Topology in
 /-- A map uniformly continuous on `s`, with values in a complete space, has a limit within `s` at

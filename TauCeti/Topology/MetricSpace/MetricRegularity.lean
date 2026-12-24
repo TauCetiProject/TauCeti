@@ -8,14 +8,20 @@ module
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
-# Metric regularity and the Aubin property
+# Metric regularity, the Aubin property and linear openness
 
 A set-valued map `F : X → Set Y` is *metrically regular* at `x₀` for `y₀ ∈ F x₀` with modulus
 `κ` when, for `(x, y)` near `(x₀, y₀)`, the distance from `x` to the solution set
 `F⁻¹ y = {x' | y ∈ F x'}` is at most `κ` times the residual `d(y, F x)`. A set-valued map
 `S : Y → Set X` has the *Aubin property* at `y₀` for `x₀ ∈ S y₀` with modulus `κ` when there are
 neighbourhoods `U` of `x₀` and `V` of `y₀` such that every point of `S y' ∩ U` lies within
-`κ d(y', y)` of `S y`, for all `y, y' ∈ V`.
+`κ d(y', y)` of `S y`, for all `y, y' ∈ V`. The map `F` is *linearly open* at `x₀` for `y₀` with
+modulus `κ` when, around every point `(x, y)` of its graph near `(x₀, y₀)`, the image under `F` of
+the ball of radius `κ ε` about `x` contains the points near `y₀` of the ball of radius `ε` about
+`y`, for every `ε > 0`. For a positive modulus the three properties are equivalent: metric
+regularity of `F` is a distance estimate for the solutions of `y ∈ F x`, the Aubin property is a
+Lipschitz property of the solution map, and linear openness is the covering form, in which
+openness theorems such as the Robinson–Ursescu theorem produce it.
 
 Distances to sets are the extended distances `Metric.infEDist`, so that the distance to the empty
 set is `⊤`, and the moduli are in `ℝ≥0`. Since `0 * ⊤ = 0` in `ℝ≥0∞`, the modulus `0` is
@@ -28,6 +34,7 @@ property with modulus `0`, but `F` is not metrically regular with modulus `0`.
   modulus `κ`.
 * `TauCeti.HasAubinPropertyAt S y₀ x₀ κ`: the Aubin property of `S` at `y₀` for `x₀` with
   modulus `κ`.
+* `TauCeti.LinearlyOpenAt F x₀ y₀ κ`: linear openness of `F` at `x₀` for `y₀` with modulus `κ`.
 
 ## Main results
 
@@ -37,6 +44,15 @@ property with modulus `0`, but `F` is not metrically regular with modulus `0`.
   property of the inverse gives metric regularity with the same modulus.
 * `TauCeti.metricallyRegularAt_iff_hasAubinPropertyAt`: for `0 < κ`, metric regularity of `F` is
   equivalent to the Aubin property of its inverse, with the same modulus.
+* `TauCeti.LinearlyOpenAt.pos`: the modulus of linear openness is positive.
+* `TauCeti.LinearlyOpenAt.metricallyRegularAt`: linear openness gives metric regularity with the
+  same modulus.
+* `TauCeti.linearlyOpenAt_iff_metricallyRegularAt`,
+  `TauCeti.linearlyOpenAt_iff_hasAubinPropertyAt`: for `0 < κ`, linear openness of `F` is
+  equivalent to its metric regularity and to the Aubin property of its inverse, with the same
+  modulus.
+* `TauCeti.linearlyOpenAt_iff_exists_forall_lt`: linear openness only needs to be checked for
+  radii below some positive bound.
 * `TauCeti.MetricallyRegularAt.exists_dist_lt`: on pseudometric spaces, metric regularity as
   removal of residuals by moving the point less than `k` times the residual, for any `k > κ`.
 
@@ -51,7 +67,7 @@ distances.
 * A. D. Ioffe, *Variational Analysis of Regular Mappings: Theory and Applications*, Springer,
   2017, Proposition 2.10, p. 43.
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer, 1998, Definition 9.36,
-  pp. 376–377.
+  pp. 376–377, and Theorem 9.43(c), p. 386.
 -/
 
 public section
@@ -173,6 +189,111 @@ modulus `κ`. -/
 theorem metricallyRegularAt_iff_hasAubinPropertyAt (hκ : 0 < κ) :
     MetricallyRegularAt F x₀ y₀ κ ↔ HasAubinPropertyAt (fun y => {x | y ∈ F x}) y₀ x₀ κ :=
   ⟨MetricallyRegularAt.hasAubinPropertyAt, fun h => h.metricallyRegularAt hκ⟩
+
+/-! ### Linear openness -/
+
+/-- Linear openness of `F` at `x₀` for `y₀ ∈ F x₀` with modulus `κ`: there are neighbourhoods
+`U` of `x₀` and `V` of `y₀` such that, for every `x ∈ U`, every `y ∈ F x ∩ V` and every
+`ε > 0`, each point of `V` within extended distance `ε` of `y` lies in `F x'` for some `x'`
+within extended distance `κ * ε` of `x`. In other words, the image under `F` of the ball of
+radius `κ * ε` about `x` contains the part in `V` of the ball of radius `ε` about `y`. -/
+def LinearlyOpenAt (F : X → Set Y) (x₀ : X) (y₀ : Y) (κ : ℝ≥0) : Prop :=
+  y₀ ∈ F x₀ ∧ ∃ U ∈ 𝓝 x₀, ∃ V ∈ 𝓝 y₀, ∀ x ∈ U, ∀ y ∈ F x ∩ V, ∀ ε : ℝ≥0∞, 0 < ε →
+    eball y ε ∩ V ⊆ ⋃ x' ∈ eball x (κ * ε), F x'
+
+/-- Unfolding lemma for `LinearlyOpenAt`. -/
+theorem linearlyOpenAt_def :
+    LinearlyOpenAt F x₀ y₀ κ ↔ y₀ ∈ F x₀ ∧ ∃ U ∈ 𝓝 x₀, ∃ V ∈ 𝓝 y₀, ∀ x ∈ U, ∀ y ∈ F x ∩ V,
+      ∀ ε : ℝ≥0∞, 0 < ε → eball y ε ∩ V ⊆ ⋃ x' ∈ eball x (κ * ε), F x' :=
+  Iff.rfl
+
+/-- The reference point of a linearly open map lies on its graph. -/
+theorem LinearlyOpenAt.mem (h : LinearlyOpenAt F x₀ y₀ κ) : y₀ ∈ F x₀ :=
+  h.1
+
+/-- Linear openness with modulus `κ` implies linear openness with every larger modulus. -/
+theorem LinearlyOpenAt.mono (h : LinearlyOpenAt F x₀ y₀ κ) (hκ : κ ≤ κ') :
+    LinearlyOpenAt F x₀ y₀ κ' := by
+  obtain ⟨hy₀, U, hU, V, hV, hUV⟩ := h
+  refine ⟨hy₀, U, hU, V, hV, fun x hx y hy ε hε => (hUV x hx y hy ε hε).trans ?_⟩
+  exact biUnion_subset_biUnion_left (eball_subset_eball (by gcongr))
+
+/-- The modulus of linear openness is positive: with modulus `0` the ball about `x₀` that should
+cover a neighbourhood of `y₀` in the graph is empty. -/
+theorem LinearlyOpenAt.pos (h : LinearlyOpenAt F x₀ y₀ κ) : 0 < κ := by
+  obtain ⟨hy₀, U, hU, V, hV, hUV⟩ := h
+  rw [pos_iff_ne_zero]
+  rintro rfl
+  simpa using hUV x₀ (mem_of_mem_nhds hU) y₀ ⟨hy₀, mem_of_mem_nhds hV⟩ 1 one_pos
+    ⟨mem_eball_self one_pos, mem_of_mem_nhds hV⟩
+
+/-- Linear openness of `F` at `x₀` for `y₀` with modulus `κ` gives the Aubin property of the
+inverse `y ↦ {x | y ∈ F x}` at `y₀` for `x₀` with the same modulus. -/
+theorem LinearlyOpenAt.hasAubinPropertyAt (h : LinearlyOpenAt F x₀ y₀ κ) :
+    HasAubinPropertyAt (fun y => {x | y ∈ F x}) y₀ x₀ κ := by
+  have hκ0 : (κ : ℝ≥0∞) ≠ 0 := by exact_mod_cast h.pos.ne'
+  obtain ⟨hy₀, U, hU, V, hV, hUV⟩ := h
+  refine ⟨hy₀, U, hU, V, hV, fun y hy y' hy' x hx => le_of_forall_gt_imp_ge_of_dense fun c hc => ?_⟩
+  -- The radius `ε = c / κ` exceeds `edist y' y`, so `y` is reached from within `κ ε ≤ c` of `x`.
+  have hε : edist y' y < c / κ := by
+    rwa [ENNReal.lt_div_iff_mul_lt (Or.inl hκ0) (Or.inl ENNReal.coe_ne_top), mul_comm]
+  obtain ⟨x', hx', hyx'⟩ := mem_iUnion₂.1
+    (hUV x hx.2 y' ⟨hx.1, hy'⟩ (c / κ) hε.pos ⟨mem_eball'.2 hε, hy⟩)
+  exact (infEDist_le_edist_of_mem (s := {x | y ∈ F x}) hyx').trans
+    ((mem_eball'.1 hx').le.trans ENNReal.mul_div_le)
+
+/-- A linearly open map is metrically regular with the same modulus. -/
+theorem LinearlyOpenAt.metricallyRegularAt (h : LinearlyOpenAt F x₀ y₀ κ) :
+    MetricallyRegularAt F x₀ y₀ κ :=
+  h.hasAubinPropertyAt.metricallyRegularAt h.pos
+
+/-- For a positive modulus `κ`, a map metrically regular with modulus `κ` is linearly open with
+the same modulus. -/
+theorem MetricallyRegularAt.linearlyOpenAt (h : MetricallyRegularAt F x₀ y₀ κ) (hκ : 0 < κ) :
+    LinearlyOpenAt F x₀ y₀ κ := by
+  have hκ0 : (κ : ℝ≥0∞) ≠ 0 := by exact_mod_cast hκ.ne'
+  obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.1 h.2
+  refine ⟨h.1, U, hU, V, hV, fun x hx y hy ε _ y' hy' => mem_iUnion₂.2 ?_⟩
+  have hlt : infEDist x {x | y' ∈ F x} < κ * ε := calc
+    _ ≤ κ * infEDist y' (F x) := hUV (mk_mem_prod hx hy'.2)
+    _ ≤ κ * edist y' y := by gcongr; exact infEDist_le_edist_of_mem hy.1
+    _ < κ * ε := ENNReal.mul_lt_mul_right hκ0 ENNReal.coe_ne_top (mem_eball.1 hy'.1)
+  obtain ⟨x', hx', hxx'⟩ := infEDist_lt_iff.1 hlt
+  exact ⟨x', mem_eball'.2 hxx', hx'⟩
+
+/-- For a positive modulus `κ`, `F` is linearly open at `x₀` for `y₀` with modulus `κ` if and
+only if it is metrically regular there with modulus `κ`. -/
+theorem linearlyOpenAt_iff_metricallyRegularAt (hκ : 0 < κ) :
+    LinearlyOpenAt F x₀ y₀ κ ↔ MetricallyRegularAt F x₀ y₀ κ :=
+  ⟨LinearlyOpenAt.metricallyRegularAt, fun h => h.linearlyOpenAt hκ⟩
+
+/-- For a positive modulus `κ`, `F` is linearly open at `x₀` for `y₀` with modulus `κ` if and
+only if its inverse `y ↦ {x | y ∈ F x}` has the Aubin property at `y₀` for `x₀` with
+modulus `κ`. -/
+theorem linearlyOpenAt_iff_hasAubinPropertyAt (hκ : 0 < κ) :
+    LinearlyOpenAt F x₀ y₀ κ ↔ HasAubinPropertyAt (fun y => {x | y ∈ F x}) y₀ x₀ κ := by
+  rw [linearlyOpenAt_iff_metricallyRegularAt hκ, metricallyRegularAt_iff_hasAubinPropertyAt hκ]
+
+/-- Linear openness only needs to be checked for small radii: it holds as soon as the covering
+property of `LinearlyOpenAt` holds for all radii `ε` below some `δ > 0`. -/
+theorem linearlyOpenAt_iff_exists_forall_lt :
+    LinearlyOpenAt F x₀ y₀ κ ↔ y₀ ∈ F x₀ ∧ ∃ U ∈ 𝓝 x₀, ∃ V ∈ 𝓝 y₀, ∃ δ > 0, ∀ x ∈ U,
+      ∀ y ∈ F x ∩ V, ∀ ε : ℝ≥0∞, 0 < ε → ε < δ →
+        eball y ε ∩ V ⊆ ⋃ x' ∈ eball x (κ * ε), F x' := by
+  refine ⟨fun ⟨hy₀, U, hU, V, hV, hUV⟩ =>
+    ⟨hy₀, U, hU, V, hV, 1, one_pos, fun x hx y hy ε hε _ => hUV x hx y hy ε hε⟩, ?_⟩
+  rintro ⟨hy₀, U, hU, V, hV, δ, hδ, hUV⟩
+  -- Shrink `V` to diameter less than `δ`; then every radius reduces to one below `δ`.
+  refine ⟨hy₀, U, hU, V ∩ eball y₀ (δ / 2),
+    inter_mem hV (eball_mem_nhds y₀ (ENNReal.half_pos hδ.ne')), fun x hx y hy ε _ y' hy' => ?_⟩
+  have hyy' : edist y' y < δ := calc
+    edist y' y ≤ edist y' y₀ + edist y₀ y := edist_triangle _ _ _
+    _ < δ / 2 + δ / 2 := ENNReal.add_lt_add (mem_eball.1 hy'.2.2) (mem_eball'.1 hy.2.2)
+    _ = δ := ENNReal.add_halves δ
+  obtain ⟨η, hη, hηε⟩ := exists_between (lt_min (mem_eball.1 hy'.1) hyy')
+  rw [lt_min_iff] at hηε
+  have hmem := hUV x hx y ⟨hy.1, hy.2.1⟩ η hη.pos hηε.2 ⟨mem_eball.2 hη, hy'.2.1⟩
+  exact biUnion_subset_biUnion_left (eball_subset_eball (by gcongr; exact hηε.1.le)) hmem
 
 end TauCeti
 

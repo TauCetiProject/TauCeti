@@ -114,7 +114,7 @@ def tensorResidueIso :
 theorem not_isKFlat_complex : ¬ complex.IsKFlat := by
   intro hK
   let N := (single (ModuleCat (ZMod 4)) (.up ℤ) 0).obj residue
-  obtain ⟨P, π, hπ, hP⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat N
+  obtain ⟨P, π, hπ, hP, -⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat N
   have hPK : (P ⊗ complex).Acyclic :=
     CochainComplex.IsKFlat.acyclic_tensor complex acyclic_complex
   have hKP : (complex ⊗ P).Acyclic := fun i ↦

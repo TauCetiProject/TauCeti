@@ -40,7 +40,9 @@ the `0`th are constant at a vertex is compatible on the horn `Λ[n + 2, 0]`
 of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`, `SSet.horn.edge_three_zero_eq_ι_app`).
 The two targets of the span `Λ[2, 0]` and the two sources of the cospan `Λ[2, 2]` include into
 these horns through `SSet.horn₂₀.ιTargets` and `SSet.horn₂₂.ιSources`, which horn reversal
-exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`).
+exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`). The first source of `Λ[2, 2]`, Mathlib's vertex
+`SSet.horn.const 0 2 0`, is the source of its edge from `0` to `2`
+(`SSet.horn₂₂.const_horn_const_zero`).
 -/
 
 public section
@@ -238,6 +240,16 @@ lemma inl_ιSources : coprod.inl ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₀�
 @[reassoc (attr := simp)]
 lemma inr_ιSources : coprod.inr ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₁₂ :=
   coprod.inr_desc _ _
+
+/-- The vertex `0` of `Λ[2, 2]` is the source of its edge from `0` to `2`. -/
+lemma const_horn_const_zero :
+    (const (horn.const 0 2 0 (.op ⦋0⦌)) : Δ[0] ⟶ (Λ[2, 2] : SSet.{u})) =
+      stdSimplex.δ 1 ≫ ι₀₂ := by
+  rw [← yonedaEquiv_symm_zero, Equiv.symm_apply_eq]
+  apply Subtype.ext
+  ext i
+  fin_cases i
+  rfl
 
 /-- Reversal exchanges the vertices `0` and `2` and fixes the vertex `1`, so through
 `SSet.horn.opIso` it carries the two sources of the cospan `Λ[2, 2]` to the two targets of the

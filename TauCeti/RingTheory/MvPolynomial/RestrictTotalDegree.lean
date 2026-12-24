@@ -18,6 +18,7 @@ public import TauCeti.LinearAlgebra.Basis.Pi
 import TauCeti.Algebra.MvPolynomial.Degrees
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.LinearAlgebra.Basis.Submodule
 
 /-!
 # The submodules of polynomials of bounded total degree
@@ -548,12 +549,7 @@ theorem _root_.Submodule.exists_surjective_linearMap_restrictTotalDegree [Finite
   have := Fintype.ofFinite σ
   -- Coordinates `g : Kᵈ ≃ W` on `W`, a linear left inverse `π` of `g`, and the restriction
   -- `R : p ↦ p ∘ g`, which is onto with right inverse `q ↦ q ∘ π`.
-  let g : (Fin (Module.finrank K W) → K) →ₗ[K] σ → K :=
-    W.subtype ∘ₗ (Module.finBasis K W).equivFun.symm.toLinearMap
-  have hg : LinearMap.ker g = ⊥ := by
-    rw [LinearMap.ker_eq_bot]
-    exact Subtype.val_injective.comp (Module.finBasis K W).equivFun.symm.injective
-  obtain ⟨π, hπ⟩ := LinearMap.exists_leftInverse_of_injective g hg
+  obtain ⟨g, π, hgW, hπ⟩ := W.exists_range_eq_and_comp_eq_id
   let R : restrictTotalDegree σ K m →ₗ[K] restrictTotalDegree (Fin (Module.finrank K W)) K m :=
     (aeval (LinearMap.toMatrix' g).toMvPolynomial).toLinearMap.restrict fun p hp ↦
       aeval_mem_restrictTotalDegree p (fun i _ ↦ Matrix.toMvPolynomial_totalDegree_le _ i) hp
@@ -569,10 +565,10 @@ theorem _root_.Submodule.exists_surjective_linearMap_restrictTotalDegree [Finite
       (fun i _ ↦ Matrix.toMvPolynomial_totalDegree_le _ i) hq⟩, Subtype.ext (funext fun x ↦ ?_)⟩
     rw [hR, Matrix.eval_aeval_toMvPolynomial, LinearMap.toMatrix'_mulVec,
       ← LinearMap.comp_apply, hπ, LinearMap.id_apply]
-  · have hw' : g ((Module.finBasis K W).equivFun ⟨w, hw⟩) = w := by simp [g]
-    rw [← hw', ← hR, h, ZeroMemClass.coe_zero, map_zero]
+  · obtain ⟨x, rfl⟩ := LinearMap.mem_range.1 (hgW.ge hw)
+    rw [← hR, h, ZeroMemClass.coe_zero, map_zero]
   · rw [hR, ZeroMemClass.coe_zero, map_zero]
-    exact h _ ((Module.finBasis K W).equivFun.symm x).property
+    exact h _ (hgW.le (LinearMap.mem_range_self g x))
 
 end MvPolynomial
 

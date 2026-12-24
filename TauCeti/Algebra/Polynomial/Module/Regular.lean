@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Module.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.Algebra.Polynomial.Monic
 
 /-!
 # Polynomials acting injectively on polynomial modules
@@ -24,7 +25,8 @@ torsion-freeness assumption on `M` (`PolynomialModule.isSMulRegular_of_isSMulReg
 * `PolynomialModule.isSMulRegular_of_isSMulRegular_leadingCoeff`: a polynomial whose leading
   coefficient is `M`-regular acts injectively on `PolynomialModule R M`.
 * `PolynomialModule.isSMulRegular_of_monic`: a monic polynomial acts injectively on
-  `PolynomialModule R M`.
+  `PolynomialModule R M`. In particular `X ^ m - 1` does for `m ≥ 1`
+  (`PolynomialModule.isSMulRegular_X_pow_sub_one`).
 
 ## Implementation notes
 
@@ -109,5 +111,10 @@ theorem isSMulRegular_of_monic {f : R[X]} (hf : f.Monic) :
   isSMulRegular_of_isSMulRegular_leadingCoeff <| by
     rw [hf.leadingCoeff]
     exact .one M
+
+/-- For `m ≥ 1`, the polynomial `X ^ m - 1` acts injectively on `PolynomialModule R M`. -/
+theorem isSMulRegular_X_pow_sub_one {m : ℕ} (hm : 0 < m) :
+    IsSMulRegular (PolynomialModule R M) (X ^ m - 1 : R[X]) := by
+  simpa using isSMulRegular_of_monic (M := M) (monic_X_pow_sub_C (1 : R) hm.ne')
 
 end PolynomialModule

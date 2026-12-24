@@ -169,6 +169,13 @@ theorem integralProj_integralAdelesEquivPi_symm
     integralProj K v ((integralAdelesEquivPi K).symm x) = x v := by
   rw [← integralAdelesEquivPi_apply, RingEquiv.apply_symm_apply]
 
+/-- Assembling local integers into an integral finite adele is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_integralAdelesEquivPi_symm :
+    Continuous (integralAdelesEquivPi (R := R) K).symm :=
+  -- The inverse has underlying finite adele given by the integral embedding.
+  continuous_induced_rng.mpr continuous_integralEmbedding
+
 /-- Integral adeles are determined by all their integral projections. -/
 @[ext]
 theorem integralAdeles_ext {a b : integralAdeles R K}

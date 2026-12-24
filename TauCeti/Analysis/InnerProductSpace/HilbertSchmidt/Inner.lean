@@ -234,14 +234,8 @@ theorem hilbertSchmidtInner_rankOne_right (A : W →L[ℝ] V) (x : V) (y : W) :
 @[simp]
 theorem hilbertSchmidtInner_self_eq_zero_iff (A : W →L[ℝ] V) :
     A.hilbertSchmidtInner A = 0 ↔ A = 0 := by
-  set b := stdOrthonormalBasis ℝ W
-  rw [hilbertSchmidtInner_self_eq_sq_frobenius,
-    TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply b,
-    Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity]
-  simp only [Finset.mem_univ, true_implies, pow_eq_zero_iff two_ne_zero, norm_eq_zero, coe_coe]
-  refine ⟨fun h ↦ ext fun v ↦ ?_, fun h i ↦ by simp [h]⟩
-  rw [← b.sum_repr' v]
-  simp [h]
+  rw [hilbertSchmidtInner_self_eq_sq_frobenius, sq_eq_zero_iff,
+    TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff, ← toLinearMap_zero, coe_inj]
 
 section Adjoint
 

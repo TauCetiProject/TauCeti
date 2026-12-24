@@ -27,6 +27,8 @@ finitely generated commutative group `M`. In particular, every coordinate ring a
 
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty`: the multiplicative-type object property on
   finite-type commutative Hopf algebras over a field.
+* `TauCeti.multiplicativeTypeCommHopfAlgProperty.span_groupLike_algebraicClosure_eq_top`: the
+  group-like elements span the base change to the algebraic closure.
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty_iff_exists_iso_coordinateRing`: the
   characterization by becoming a diagonalizable coordinate ring over an algebraic closure.
 * `TauCeti.DiagonalizableGroup.multiplicativeType_coordinateRing`: every finite-type
@@ -67,6 +69,18 @@ theorem multiplicativeTypeCommHopfAlgProperty_iff
       DiagonalizableGroup.groupLikeSpannedProperty (AlgebraicClosure k)
         (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H) :=
   Iff.rfl
+
+open scoped TensorProduct in
+/-- The base change of a multiplicative-type coordinate algebra to an algebraic closure is spanned
+by its group-like elements. -/
+theorem multiplicativeTypeCommHopfAlgProperty.span_groupLike_algebraicClosure_eq_top
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : multiplicativeTypeCommHopfAlgProperty k H) :
+    Submodule.span (AlgebraicClosure k) (Set.range (_root_.GroupLike.val
+      (R := AlgebraicClosure k) (A := AlgebraicClosure k ⊗[k] H))) = ⊤ :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
+    ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
+      ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH))
 
 /-- Being of multiplicative type is invariant under isomorphisms of finite-type commutative Hopf
 algebras. -/

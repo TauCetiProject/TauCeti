@@ -56,9 +56,10 @@ Inertia membership is stated in `Gal(Ω/K)`, as in `TauCeti.GaloisRep.inertiaAbo
 generator at `A` over `v ∈ T` lies in `I_T`
 (`TauCeti.GaloisRep.map_inertiaSubgroup_subset_inertiaAbove`). Tame generators are used to prescribe
 the value of a tamely ramified character on inertia. The definition makes sense for any extension
-`Ω` of `K`; tame generators need not exist for a general `Ω`. Their existence when `Ω` is an
-algebraic closure of `K` and `A` lies over `v` (via the transitivity of inertia on the roots of `X ^
-n - π`) is not proved here.
+`Ω` of `K`; tame generators need not exist for a general `Ω`. For a number field `K`,
+`Ω = AlgebraicClosure K` and `A` over `v` they exist
+(`ValuationSubring.LiesOver.exists_isTameGeneratorAt`, in
+`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Tame/Generator.lean`).
 
 ## References
 

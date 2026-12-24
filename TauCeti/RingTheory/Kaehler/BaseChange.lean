@@ -109,6 +109,17 @@ theorem injective_mapBaseChange_of_subsingleton_h1Cotangent
   obtain ⟨y, rfl⟩ := (Algebra.H1Cotangent.exact_δ_mapBaseChange R A B x).mp hx
   rw [Subsingleton.elim y 0, map_zero]
 
+/-- Vanishing of the first cotangent homology over the ground ring and injectivity on
+base-changed differentials imply vanishing over the intermediate algebra. -/
+theorem subsingleton_h1Cotangent_of_injective_mapBaseChange
+    {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra R T]
+    [Algebra S T] [IsScalarTower R S T] [Subsingleton (Algebra.H1Cotangent R T)]
+    (hinj : Function.Injective (mapBaseChange R S T)) :
+    Subsingleton (Algebra.H1Cotangent S T) :=
+  ((LinearMap.surjective_iff_eq_zero_of_exact (Algebra.H1Cotangent.exact_map_δ R S T)).mpr
+    ((LinearMap.injective_iff_eq_zero_of_exact
+      (Algebra.H1Cotangent.exact_δ_mapBaseChange R S T)).mp hinj)).subsingleton
+
 /-- In a tower `R → A → B` where `H¹(L_{B/A}) = 0` and `B` is faithfully flat over `A` (for
 instance, a formally smooth extension of fields), `KaehlerDifferential.map R R A B : Ω[A⁄R] →
 Ω[B⁄R]` is injective. -/

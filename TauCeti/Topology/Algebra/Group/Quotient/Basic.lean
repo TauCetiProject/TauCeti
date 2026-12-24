@@ -15,6 +15,7 @@ public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Discrete
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 
 /-!
 # Quotients of topological groups by subgroups
@@ -402,19 +403,13 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] 
 clopen under separate continuity of multiplication. -/
 theorem isClopen_image_mk (U : OpenSubgroup G) :
     IsClopen ((QuotientGroup.mk : G → G ⧸ N) '' (U : Set G)) := by
-  have hopen : IsOpen ((QuotientGroup.mk : G → G ⧸ N) '' (U : Set G)) :=
-    QuotientGroup.isOpenMap_coe _ U.isOpen'
-  refine ⟨(QuotientGroup.isQuotientMap_mk N).isClosed_preimage.mp ?_, hopen⟩
-  -- the preimage is `U * N`; its complement is a union of the open right cosets `U g`
-  rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
-  intro g hg
-  refine ⟨(fun x ↦ x * g⁻¹) ⁻¹' (U : Set G), fun x hx ↦ ?_, ?_, ?_⟩
-  · rintro ⟨y, hy, hyx⟩
-    refine hg ⟨(x * g⁻¹)⁻¹ * y, U.toSubgroup.mul_mem (U.toSubgroup.inv_mem hx) hy, ?_⟩
-    simp only [QuotientGroup.eq] at hyx ⊢
-    simpa [mul_assoc] using hyx
-  · exact U.isOpen'.preimage (continuous_mul_const _)
-  · simp
+  have h : (QuotientGroup.mk : G → G ⧸ N) '' (U : Set G) =
+      (fun x : G ↦ ((x⁻¹ : G) : G ⧸ N)) '' ((1 * ·) '' (U : Set G)) := by
+    rw [Set.image_image]
+    ext q
+    constructor <;> rintro ⟨u, hu, rfl⟩ <;> exact ⟨u⁻¹, inv_mem hu, by simp⟩
+  rw [h]
+  exact QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup 1 U
 
 end OpenSubgroup
 

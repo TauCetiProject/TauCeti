@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
-public import TauCeti.QuantumGroups.RootOfUnity.Alcove
+public import TauCeti.QuantumGroups.RootOfUnity.Alcove.Basic
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
 import TauCeti.LinearAlgebra.RootSystem.Chamber
 

@@ -190,6 +190,15 @@ theorem projModelZero_projModelOver : W.projModelZero ≫ W.projModelOver = 𝟙
   ext r
   simp [awayYEvalZero, ← HomogeneousLocalization.algebraMap_eq]
 
+-- Not `@[simp]`: `simp` proves it with `eqToHom_naturality`.
+/-- The zero sections of equal Weierstrass curves agree through the identification of their
+projective models. -/
+@[reassoc]
+theorem projModelZero_eqToHom {W₁ W₂ : WeierstrassCurve R} (h : W₁ = W₂) :
+    W₁.projModelZero ≫ eqToHom (congrArg projModel h) = W₂.projModelZero := by
+  subst h
+  simp
+
 /-- Let `F` be a graded ring homomorphism from the homogeneous coordinate ring of `W` over `R` to
 that of `W'` over `R'`, and `φ : R →+* R'`. If, for a unit `c` of `R'` and every homogeneous `a`
 of degree `n`, the value of `F a` at `[0 : 1 : 0]` is `cⁿ` times `φ` of the value of `a` there,

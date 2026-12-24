@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Probability.Distributions.Cauchy
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
 public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.InfinitelyDivisible.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Cauchy.Basic
@@ -42,6 +44,13 @@ reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is 
 * `TauCeti.iidSumLaw_eq_map_mul_add_iff_charFun`, `TauCeti.isStableLaw_iff_charFun`,
   `TauCeti.isStableLawWithIndex_iff_charFun`: the stability relation in terms of the
   characteristic function.
+* `TauCeti.norm_charFun_pow_of_iidSumLaw_eq_map`: the stability relation for the modulus of the
+  characteristic function.
+* `TauCeti.IsStableLaw.one_lt_of_iidSumLaw_eq_map`: the norming factors `a` of a stable law, for
+  `n ≥ 2`, are greater than one.
+* `TauCeti.IsStableLaw.norm_charFun_lt_one`: the characteristic function of a stable law has
+  modulus less than one off `0`; `TauCeti.IsStableLaw.not_isLatticeLaw`: a stable law is not a
+  lattice law.
 * `TauCeti.not_isDegenerate_iidSumLaw`: the sum of `k ≥ 1` independent draws from a
   nondegenerate law is nondegenerate.
 * `TauCeti.isStableLawWithIndex_two_gaussianReal`: a normal law with nonzero variance is stable
@@ -61,9 +70,9 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Complex
+open MeasureTheory ProbabilityTheory Complex Filter
 
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -182,6 +191,74 @@ theorem isStableLawWithIndex_iff_charFun :
         ∀ t : ℝ, charFun μ t ^ n = cexp (b * t * I) * charFun μ ((n : ℝ) ^ α⁻¹ * t) := by
   refine and_congr_right fun _ ↦ ?_
   simp_rw [iidSumLaw_eq_map_mul_add_iff_charFun]
+
+/-- The stability relation for moduli, from which the shift `b` disappears: if the sum of `n`
+independent draws from a σ-finite measure `μ` has the law of `a X + b`, then
+`‖φ(t)‖ ^ n = ‖φ(a t)‖`, where `φ` is the characteristic function of `μ`. -/
+theorem norm_charFun_pow_of_iidSumLaw_eq_map [SigmaFinite μ] {n : ℕ} {a b : ℝ}
+    (h : iidSumLaw μ n = μ.map fun x ↦ a * x + b) (t : ℝ) :
+    ‖charFun μ t‖ ^ n = ‖charFun μ (a * t)‖ := by
+  simp_rw [add_comm (a * _)] at h
+  rw [← norm_pow, ← charFun_iidSumLaw, h, Probability.charFun_map_affine, norm_mul, ← ofReal_mul,
+    norm_exp_ofReal_mul_I, one_mul]
+
+/-- The iterates of `TauCeti.norm_charFun_pow_of_iidSumLaw_eq_map`:
+`‖φ(a ^ k t)‖ = ‖φ(t)‖ ^ (n ^ k)`. -/
+private theorem norm_charFun_pow_mul_of_iidSumLaw_eq_map [SigmaFinite μ] {n : ℕ} {a b : ℝ}
+    (h : iidSumLaw μ n = μ.map fun x ↦ a * x + b) (k : ℕ) (t : ℝ) :
+    ‖charFun μ (a ^ k * t)‖ = ‖charFun μ t‖ ^ n ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', mul_assoc, ← norm_charFun_pow_of_iidSumLaw_eq_map h, ih, ← pow_mul, ← pow_succ]
+
+/-- **The norming factors of a stable law exceed one.** If the sum of `n ≥ 2` independent draws
+from a stable law `μ` has the law of `a X + b` with `a > 0`, then `a > 1`. -/
+theorem IsStableLaw.one_lt_of_iidSumLaw_eq_map (h : IsStableLaw μ) {n : ℕ} (hn : 1 < n) {a b : ℝ}
+    (ha : 0 < a) (hab : iidSumLaw μ n = μ.map fun x ↦ a * x + b) : 1 < a := by
+  have := h.isProbabilityMeasure
+  by_contra! ha1
+  refine h.not_isDegenerate (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
+  by_contra ht
+  -- `‖φ(a ^ k t)‖ = ‖φ(t)‖ ^ (n ^ k)` tends to `0`, while `a ^ k t` stays in a compact set, on
+  -- which the characteristic function `φ` is bounded away from `0`.
+  obtain ⟨m, hm0, hm⟩ := (isCompact_closedBall (0 : ℝ) |t|).exists_forall_le'
+    (f := fun s ↦ ‖charFun μ s‖) continuous_charFun_of_opensMeasurableSpace.norm.continuousOn
+    fun s _ ↦ norm_pos_iff.2 (h.isInfinitelyDivisible.charFun_ne_zero s)
+  refine hm0.not_ge (ge_of_tendsto' ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _)
+    ((norm_charFun_le_one t).lt_of_ne ht)).comp (tendsto_pow_atTop_atTop_of_one_lt hn)) fun k ↦ ?_)
+  rw [Function.comp_apply, ← norm_charFun_pow_mul_of_iidSumLaw_eq_map hab]
+  refine hm _ ?_
+  rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_mul, abs_of_pos (pow_pos ha k)]
+  exact mul_le_of_le_one_left (abs_nonneg t) (pow_le_one₀ ha.le ha1)
+
+/-- The characteristic function of a stable law has modulus less than one at every nonzero
+frequency. -/
+theorem IsStableLaw.norm_charFun_lt_one (h : IsStableLaw μ) {t : ℝ} (ht : t ≠ 0) :
+    ‖charFun μ t‖ < 1 := by
+  have := h.isProbabilityMeasure
+  obtain ⟨a, ha, b, hab⟩ := h.exists_iidSumLaw_eq_map two_pos
+  have ha1 := h.one_lt_of_iidSumLaw_eq_map one_lt_two ha hab
+  refine (norm_charFun_le_one t).lt_of_ne fun h1 ↦ h.not_isDegenerate
+    (isDegenerate_of_frequently_norm_charFun_eq_one μ ?_)
+  -- With `t`, the frequencies `a⁻¹ ^ k t → 0` also have modulus one.
+  have hpow (k : ℕ) : ‖charFun μ (a⁻¹ ^ k * t)‖ = 1 := by
+    have hk := norm_charFun_pow_mul_of_iidSumLaw_eq_map hab k (a⁻¹ ^ k * t)
+    rw [inv_pow, mul_inv_cancel_left₀ (pow_ne_zero k ha.ne'), h1] at hk
+    rw [inv_pow]
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by positivity)).1 hk.symm
+  have hlim : Tendsto (fun k : ℕ ↦ a⁻¹ ^ k * t) atTop (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun k ↦ mul_ne_zero (by positivity) ht⟩
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (inv_nonneg.2 ha.le)
+      (inv_lt_one_of_one_lt₀ ha1)).mul_const t
+  exact hlim.frequently (.of_forall hpow)
+
+/-- A stable law is not a lattice law. -/
+theorem IsStableLaw.not_isLatticeLaw (h : IsStableLaw μ) : ¬ μ.IsLatticeLaw := by
+  have := h.isProbabilityMeasure
+  rw [Measure.isLatticeLaw_iff_exists_norm_charFun_eq_one]
+  rintro ⟨t, ht, h1⟩
+  exact (h.norm_charFun_lt_one ht).ne h1
 
 /-- The sum of `k ≥ 1` independent draws from a nondegenerate σ-finite measure on `ℝ` is
 nondegenerate. -/

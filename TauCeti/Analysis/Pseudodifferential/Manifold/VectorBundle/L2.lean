@@ -62,7 +62,9 @@ extension of `P` applied to `f`. On smooth sections it is `P`
   `g`. These pairings determine the elements of `H^{-m}(M; E)`
   (`TauCeti.eq_of_forall_sectionChartSobolevPairing_eq`), so `Q f = g`, and elliptic regularity
   on the Sobolev scale (`TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`)
-  puts `f` in `H^m(M; F)`.
+  puts `f` in `H^m(M; F)`. So the weak equation `Q f = g` describes the graph of the realization
+  of `Q`
+  (`IsSectionClassicalElliptic.mem_graph_sectionChartSobolevRealization_iff_forall_inner_eq`).
 * **Adjoints.** Consequently the adjoint of the realization of `P` is the realization of its
   elliptic formal adjoint `Q`, with domain `H^m(M; F)`
   (`TauCeti.IsSectionClassicalElliptic.adjoint_sectionChartSobolevRealization`). In particular
@@ -119,6 +121,9 @@ the Laplacians of elliptic complexes, are developed.
   its formal adjoint applied to `v`.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq`:
   weak `L²` solutions of an elliptic equation lie in `H^m(M; F)`.
+* `TauCeti.IsSectionClassicalElliptic.mem_graph_sectionChartSobolevRealization_iff_forall_inner_eq`:
+  the graph of the realization of an elliptic operator consists of the weak solutions `(f, g)` of
+  `Q f = g`.
 * `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`: elliptic
   regularity in `L²`; with
   `ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection` in the same
@@ -838,6 +843,45 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_f
       sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion])
   refine ⟨x, ?_⟩
   rw [sectionChartSobolevToLpSection_apply, hx, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **The graph of the realization of an elliptic operator, by weak equations.** Let `M` be a
+compact manifold modelled on `ℝⁿ`, `μ` a finite measure with a smooth positive density, and `E`,
+`F` bundles with Hermitian fibres, that of `E` smooth. Let `Q : Γ(F) → Γ(E)` be an elliptic
+classical pseudodifferential operator of order `m ≥ 0` with a formal adjoint `P : Γ(E) → Γ(F)` of
+order `m`. Then `(f, g)` lies on the graph of the realization of `Q` from `L²(F, μ)` to `L²(E, μ)`
+with domain `H^m(M; F)` exactly when `f` is a weak solution of `Q f = g`: `⟪f, P u⟫ = ⟪g, u⟫` for
+every smooth section `u` of `E`. -/
+theorem IsSectionClassicalElliptic.mem_graph_sectionChartSobolevRealization_iff_forall_inner_eq
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
+    {f : LpSection ℂ W F 2 μ} {g : LpSection ℂ V E 2 μ} :
+    (f, g) ∈ (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ Q
+        hm).graph ↔
+      ∀ u, ⟪f, ContMDiffSection.toLp 2 μ (P u)⟫_ℂ = ⟪g, ContMDiffSection.toLp 2 μ u⟫_ℂ := by
+  -- The realizations of `Q` and `P` are formally adjoint; that of `P` is `P` on smooth sections.
+  have hadj (y : (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ Q
+      hm).domain) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      ⟪sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ Q hm y,
+        ContMDiffSection.toLp 2 μ u⟫_ℂ = ⟪(y : LpSection ℂ W F 2 μ),
+          ContMDiffSection.toLp 2 μ (P u)⟫_ℂ := by
+    rw [← sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+      hP u]
+    exact (isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b'
+      hφ hχφ hm hP hQ hPQ).symm y ⟨_, _⟩
+  refine ⟨fun h u ↦ ?_, fun hfg ↦ ?_⟩
+  · obtain ⟨y, rfl, rfl⟩ := (LinearPMap.mem_graph_iff _).1 h
+    exact (hadj y u).symm
+  -- A weak solution lies in `H^m(M; F)` by elliptic regularity.
+  have hdom := (mem_domain_sectionChartSobolevRealization_iff hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ
+    hρ b hψ hρψ Q hm).2 <| hQe.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq hμ he' φ
+      t' χ hχ b' hφ hχφ hm hE hQ hPQ hfg
+  -- Both sides have the same inner products with the classes of smooth sections, which are dense.
+  exact (LinearPMap.mem_graph_iff _).2 ⟨⟨f, hdom⟩, rfl,
+    (ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ
+      ENNReal.ofNat_ne_top).eq_of_inner_left ℂ fun u ↦ (hadj ⟨f, hdom⟩ u).trans (hfg u)⟩
 
 /-- **The adjoint of the realization is the realization of the formal adjoint.** Let `M` be a
 compact manifold modelled on `ℝⁿ`, `μ` a finite measure with a smooth positive

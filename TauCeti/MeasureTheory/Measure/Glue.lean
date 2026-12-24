@@ -21,6 +21,8 @@ locally, such as the Riemannian volume, which is given chart by chart.
 
 * `TauCeti.existsUnique_restrict_eq`: compatible measures on a family of measurable
   sets with a countable subcover glue to a unique measure.
+* `TauCeti.restrict_eq_restrict_of_forall_nhds`: on a hereditarily Lindelöf space, two measures that
+  agree near each point of a set agree on the set.
 * `TauCeti.measure_image_eq_of_locally_eq`: on a hereditarily Lindelöf space, if a map carries
   `μ` to `ν` on the measurable subsets of a neighbourhood of each point of a measurable set `s`,
   then it does so on `s`.
@@ -64,6 +66,16 @@ theorem existsUnique_restrict_eq {s : ι → Set α} {μ : ι → Measure α}
     (disjoint_disjointed _).mono fun _ _ hmn ↦ hmn.mono inter_subset_right inter_subset_right
   rw [restrict_sum _ (hs j), funext hpiece, ← restrict_iUnion hdisj fun n ↦ (hs j).inter (hd n),
     ← inter_iUnion, hdcover, inter_univ]
+
+/-- On a hereditarily Lindelöf space, two measures whose restrictions agree on a neighbourhood of
+each point of a set `s` have the same restriction to `s`. The set need not be measurable. -/
+theorem restrict_eq_restrict_of_forall_nhds [TopologicalSpace α] [HereditarilyLindelofSpace α]
+    {μ ν : Measure α} {s : Set α}
+    (h : ∀ x ∈ s, ∃ u ∈ 𝓝 x, μ.restrict u = ν.restrict u) : μ.restrict s = ν.restrict s := by
+  choose! u hu huv using h
+  obtain ⟨t, htc, hts, hst⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_nhds_subcover u hu
+  rw [← restrict_restrict_of_subset hst, ← restrict_restrict_of_subset (μ := ν) hst,
+    (restrict_biUnion_congr htc).2 fun x hx ↦ huv x (hts x hx)]
 
 /-- **Image measures from local pieces.** Let `M` be a hereditarily Lindelöf space in which open
 sets are measurable, `s` a measurable subset of `M` and `Φ : M → Y` a map whose restriction to `s`

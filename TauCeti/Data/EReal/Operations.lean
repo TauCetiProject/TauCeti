@@ -53,6 +53,8 @@ from `x ≤ y + δ` for every positive real `δ`.
   finite extended nonnegative real is the corresponding inequality between reals;
 * `EReal.coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff` — likewise for an inequality
   `x + I ≤ y + J` with `I`, `J` finite extended nonnegative reals;
+* `EReal.coe_add_le_coe_add_add_coe_of_toReal` — a bound `a + b ≤ a' + b' + c` with `a`, `a'`,
+  `c` real follows from the bound on real parts when `b ≠ ⊤` and `b' ≠ ⊥`;
 * `EReal.toENNReal_le_iff` and `EReal.gc_toENNReal_coe` — an extended real is at most
   `a : ℝ≥0∞` exactly when its positive part `EReal.toENNReal` is at most `a`, so `EReal.toENNReal`
   is left adjoint to the coercion from `ℝ≥0∞`;
@@ -290,6 +292,20 @@ theorem coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff {x y : ℝ} {I J : ℝ≥
     (x : EReal) + I ≤ y + J ↔ x + I.toReal ≤ y + J.toReal := by
   rw [← coe_ennreal_toReal hI, ← coe_ennreal_toReal hJ, ← coe_add,
     ← coe_add, EReal.coe_le_coe_iff]
+
+/-- A bound on real parts lifts to sums of a real and an extended real: if `b ≠ ⊤`, `b' ≠ ⊥` and
+`a + b.toReal - (a' + b'.toReal) ≤ c` whenever `b' ≠ ⊤`, then `a + b ≤ a' + b' + c` in `EReal`.
+When `b' = ⊤` the right side is `⊤`, and when `b = ⊥` the left side is `⊥`. -/
+theorem coe_add_le_coe_add_add_coe_of_toReal {a a' c : ℝ} {b b' : EReal} (hb : b ≠ ⊤)
+    (hb' : b' ≠ ⊥) (h : b' ≠ ⊤ → a + b.toReal - (a' + b'.toReal) ≤ c) :
+    (a : EReal) + b ≤ a' + b' + c := by
+  by_cases htop : b' = ⊤
+  · simp [htop]
+  by_cases hbot : b = ⊥
+  · simp [hbot]
+  rw [← coe_toReal hb hbot, ← coe_toReal htop hb']
+  norm_cast
+  linarith [h htop]
 
 /-- The positive part `x.toENNReal` of an extended real is at most `a : ℝ≥0∞` exactly when `x` is
 at most `a` in `EReal`. For a real `x`, `x.toENNReal` is `ENNReal.ofReal x` by

@@ -78,6 +78,9 @@ When the slice over `B` is cartesian closed, base change along `f : A ⟶ B` fol
 forgetful functor is a left adjoint
 (`CategoryTheory.Over.isLeftAdjoint_pullback_comp_forget_of_monoidalClosed`).
 
+A morphism over `S'` to the base change of an object over `S` is determined by its composite with
+the projection (`CategoryTheory.Over.hom_ext_of_isPullback`).
+
 Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Chevalley isomorphism of a
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
 Over.pullback g`. Consequently base change along `fst` is bijective on morphisms `B ⟶ f^* A`
@@ -108,6 +111,13 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+/-- A morphism over `S'` to a base change is determined by its composite with the projection. -/
+theorem hom_ext_of_isPullback {S S' : C} {f : S' ⟶ S} {G : Over S} {G' : Over S'}
+    {g : G'.left ⟶ G.left} (hg : IsPullback g G'.hom G.hom f) {T : Over S'} {x y : T ⟶ G'}
+    (h : x.left ≫ g = y.left ≫ g) : x = y := by
+  ext1
+  exact hg.hom_ext h ((Over.w x).trans (Over.w y).symm)
 
 section PullbackCompMap
 

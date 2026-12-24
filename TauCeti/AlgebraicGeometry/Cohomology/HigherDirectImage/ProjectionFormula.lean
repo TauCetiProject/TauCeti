@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
+import TauCeti.CategoryTheory.Abelian.RightDerived.TensorIdentity
 
 /-!
 # The projection formula for higher direct images
@@ -16,9 +17,9 @@ For any scheme morphism `f : X ⟶ Y` and finite locally free sheaf `E` on `Y`, 
 `Rⁿf_* F` with `E` is naturally isomorphic to `Rⁿf_* (f^*E ⊗ F)`.
 No quasi-coherence condition on `F` or finiteness condition on `f` is needed.
 
-Tensoring by a finite locally free sheaf is exact and preserves injective objects: it is
-right adjoint to the exact functor given by tensoring with its dual. Consequently the
-ordinary projection formula lifts through native right derived functors in every degree.
+This is the tensor identity for right derived functors
+(`CategoryTheory.Adjunction.rightDerivedTensorIdentity`), for the adjunction between pullback and
+direct image. It applies because tensoring by a finite locally free sheaf is exact.
 
 The structure-sheaf specialization computes the higher direct images of `f^*E` from those
 of `𝒪_X`. In particular, vanishing of `Rⁿf_*𝒪_X` implies vanishing of `Rⁿf_*(f^*E)`,
@@ -49,25 +50,17 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
 def higherDirectImageTensorLeftIso (n : ℕ) :
     f.higherDirectImage n ⋙ tensorLeft E.obj ≅
       tensorLeft ((pullback f).obj E).obj ⋙ f.higherDirectImage n := by
+  let F := Scheme.Modules.pullback f
   let := exactPairingObjDual E
-  let P := (pullback f).obj E
-  let := exactPairingObjDual P
-  let := exactPairingDualObj P
-  have : Limits.PreservesLimits (tensorLeft E.obj) :=
-    (tensorLeftAdjunction E.obj (dual E).obj).rightAdjoint_preservesLimits
-  have : Limits.PreservesLimits (tensorLeft P.obj) :=
-    (tensorLeftAdjunction P.obj (dual P).obj).rightAdjoint_preservesLimits
-  have : Limits.PreservesLimits (tensorLeft (dual P).obj) :=
-    (tensorLeftAdjunction (dual P).obj P.obj).rightAdjoint_preservesLimits
-  have : (tensorLeft P.obj).PreservesInjectiveObjects :=
-    Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
-      (tensorLeftAdjunction P.obj (dual P).obj)
+  -- Tensoring with the pulled-back dual preserves monomorphisms, as a right adjoint.
+  let := exactPairingDualObj E
+  let := F.mapExactPairing (dual E).obj E.obj
+  have : Limits.PreservesLimits (tensorLeft (F.obj (dual E).obj)) :=
+    (tensorLeftAdjunction (F.obj (dual E).obj) (F.obj E.obj)).rightAdjoint_preservesLimits
   have := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
-  have := (tensorLeft E.obj).additive_of_preserves_binary_products
-  have := (tensorLeft P.obj).additive_of_preserves_binary_products
-  exact Functor.rightDerivedCompIso (Scheme.Modules.pushforward f)
-    (tensorLeft E.obj) (tensorLeft P.obj) (Scheme.Modules.pushforward f)
-    (pushforwardTensorLeftIso f E) n
+  exact (Scheme.Modules.pullbackPushforwardAdjunction f).rightDerivedTensorIdentity
+      E.obj (dual E).obj n ≪≫
+    eqToIso (congrArg (fun M ↦ tensorLeft M ⋙ f.higherDirectImage n) (pullback_obj_obj f E).symm)
 
 /-- The higher direct images of a pulled-back finite locally free sheaf are obtained by
 tensoring the higher direct images of the structure sheaf with that sheaf. -/

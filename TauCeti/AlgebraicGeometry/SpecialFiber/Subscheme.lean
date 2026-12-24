@@ -379,9 +379,8 @@ theorem
     {x : X} (hx : toBase x = closedPoint R) :
     (reducedSpecialFiberι R toBase).ker ≤
       Scheme.IdealSheafData.vanishingIdeal ⟨closure {x}, isClosed_closure⟩ :=
-  ker_reducedSpecialFiberι_le_vanishingIdeal_iff.mpr <|
-    closure_minimal (Set.singleton_subset_iff.mpr hx)
-      ((isClosed_singleton_closedPoint R).preimage toBase.continuous)
+  ker_reducedSpecialFiberι_le_vanishingIdeal_iff.mpr
+    (toBase.closure_singleton_subset_preimage_closedPoint hx)
 
 /-- The ideal sheaf of the scheme-theoretic special fibre is contained in that of the reduced
 special fibre. -/

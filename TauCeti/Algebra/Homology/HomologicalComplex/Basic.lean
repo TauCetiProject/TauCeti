@@ -181,6 +181,15 @@ lemma iCycles_toCycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     K.iCycles i ≫ K.toCycles i j = 0 := by
   rw [← cancel_mono (K.iCycles j), Category.assoc, toCycles_i, iCycles_d, zero_comp]
 
+/-- Lifting the inclusion of the cycles to the cycles gives the identity. This specialises a
+statement about the class `K.liftCycles z j _ _ ≫ K.homologyπ i` of a cycle `z` to the universal
+cycle `z = K.iCycles i`. -/
+@[simp]
+lemma liftCycles_iCycles (i j : ι) [K.HasHomology i] (hj : c.next i = j) :
+    K.liftCycles (K.iCycles i) j hj (by simp) = 𝟙 _ := by
+  rw [← cancel_mono (K.iCycles i)]
+  simp
+
 /-- The kernel of the corestricted differential `Kᵢ ⟶ Zⱼ` is the cycles in degree `i`,
 when `j` is the next degree. -/
 noncomputable def kernelToCyclesIso (i j : ι) [K.HasHomology i] [K.HasHomology j]

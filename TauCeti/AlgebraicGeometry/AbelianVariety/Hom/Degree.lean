@@ -28,7 +28,9 @@ We extend the degree to all homomorphisms by assigning degree zero to non-isogen
 The resulting degree is multiplicative on isogenies, and more generally on composites
 `A ⟶ B ⟶ C` with `dim B ≤ dim A` (`TauCeti.AlgebraicGeometry.AbelianVariety.deg_comp`), since such
 a composite is an isogeny exactly when both factors are. It is invariant under field extension.
-Isomorphisms are exactly the homomorphisms of degree one. Pointwise inversion preserves degree.
+Isomorphisms are exactly the homomorphisms of degree one. Pointwise inversion preserves degree,
+and the degree of multiplication by `n` is multiplicative in `n`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul`).
 Every endomorphism in dimension zero has degree one, and the zero endomorphism in positive
 dimension has degree zero.
 
@@ -176,6 +178,21 @@ theorem deg_inv (f : A ⟶ B) : deg f⁻¹ = deg f := by
   have hinv : mulBy A (-1) ≫ f = f⁻¹ := by
     rw [mulBy_neg, mulBy_one, Hom.inv_comp, Category.id_comp]
   rw [← hinv, deg_comp _ _ le_rfl, deg_eq_one_of_isIso, one_mul]
+
+/-- The degree of multiplication is multiplicative: `deg [m n] = deg [m] · deg [n]`. It is a
+pre-simp lemma so that it applies before `mulBy_mul` splits `[m n]` into a composite. -/
+@[simp↓]
+theorem deg_mulBy_mul (A : AbelianVariety K) (m n : ℤ) :
+    deg (mulBy A (m * n)) = deg (mulBy A m) * deg (mulBy A n) := by
+  rw [mulBy_mul, deg_comp _ _ le_rfl, mul_comm]
+
+/-- The degree of multiplication by a power is the power of the degree. -/
+@[simp]
+theorem deg_mulBy_pow (A : AbelianVariety K) (n : ℤ) (k : ℕ) :
+    deg (mulBy A (n ^ k)) = deg (mulBy A n) ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, deg_mulBy_mul, ih, pow_succ]
 
 /-- The degree of a homomorphism of abelian varieties is unchanged by any extension of the
 ground field. -/

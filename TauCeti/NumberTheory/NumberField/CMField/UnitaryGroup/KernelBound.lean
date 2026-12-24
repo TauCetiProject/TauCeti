@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.MaxCom
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Product
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -420,18 +421,8 @@ private theorem exists_tsum_majorant_le_of_isLocallyConstant [Nonempty ι] {A : 
           majorant φ A (g⁻¹ * V.rationalEmbedding γ * x) ≤
         C * V.height x ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
   obtain ⟨C, hC, h_le⟩ := V.exists_tsum_ofReal_le hA hφ hφc
-  refine ⟨C, hC, fun g x ↦ ?_⟩
-  have h_nonneg (γ : unitaryGroupOf V.gram) :
-      0 ≤ majorant φ A (g⁻¹ * V.rationalEmbedding γ * x) :=
-    majorant_nonneg _ _ _
-  have h_summable : Summable fun γ : unitaryGroupOf V.gram ↦
-      majorant φ A (g⁻¹ * V.rationalEmbedding γ * x) := by
-    simpa only [ENNReal.toReal_ofReal (h_nonneg _)] using
-      ENNReal.summable_toReal ((h_le g x).trans_lt ENNReal.ofReal_lt_top).ne
-  refine ⟨h_summable, (ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg hC (pow_nonneg (V.height_pos x).le _))).1 ?_⟩
-  rw [ENNReal.ofReal_tsum_of_nonneg h_nonneg h_summable]
-  exact h_le g x
+  exact ⟨C, hC, fun g x ↦ ENNReal.summable_and_tsum_le_of_tsum_ofReal_le
+    (fun _ ↦ majorant_nonneg _ _ _) (mul_nonneg hC (pow_nonneg (V.height_pos x).le _)) (h_le g x)⟩
 
 /-- **The kernel sum of a majorant is bounded by a power of the height.** Let `φ` be a bounded
 compactly supported function on `G_f` and `A > 4 n²`. There is `C ≥ 0` such that for all

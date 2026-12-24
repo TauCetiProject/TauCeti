@@ -53,9 +53,10 @@ is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an 
 `I` over a commutative ring, `I S` is invertible exactly when `S` has no `I`-torsion
 (`Ideal.invertible_map_iff`). For an `S`-module `M`
 with `I ⊗[R] M → M` injective, it follows that `I S ⊗[S] M → M` is injective, that is
-`Tor₁ˢ(S ⧸ I S, M) = 0` (`Ideal.map_subtype_rTensor_injective`); in particular this holds when `M`
-is flat over `R` (`Module.Flat.map_subtype_rTensor_injective`). For an idempotent ideal
-`I`, `I S • (S ⊗[R] I) = S ⊗[R] I` (`Ideal.smul_top_baseChange_eq_top`), and it follows that
+`Tor₁ˢ(S ⧸ I S, M) = 0` (`Ideal.map_subtype_rTensor_injective`,
+`Ideal.map_subtype_lTensor_injective_of_subtype_lTensor_injective`); in particular this holds when
+`M` is flat over `R` (`Module.Flat.map_subtype_rTensor_injective`). For an idempotent ideal `I`,
+`I S • (S ⊗[R] I) = S ⊗[R] I` (`Ideal.smul_top_baseChange_eq_top`), and it follows that
 `S ⊗[R] (I ⊗[R] I) ≅ I S ⊗[S] I S` (`Ideal.baseChangeTensorSelfEquiv`), which is how basic
 setups of almost mathematics base change (Gabber–Ramero, *Almost ring theory*, Remark 2.1.4(ii)).
 For a flat ideal `I`, the elements of `I` killed by a scalar form the product of `I` with the
@@ -505,6 +506,15 @@ theorem _root_.Ideal.map_subtype_rTensor_injective {S : Type*} [CommRing S] [Alg
     exact (TensorProduct.rid R M).injective.comp (hJ.comp e.injective)
   exact (Function.Injective.of_comp hinj).of_comp_right
     (lTensor_surjective M (Ideal.liftBaseChange_idealMap_surjective S J))
+
+/-- If `M ⊗[R] J → M` is injective for an `S`-module `M` and an ideal `J` of `R`, then so is
+`M ⊗[S] J S → M`. This is `Ideal.map_subtype_rTensor_injective` with the factors exchanged. -/
+theorem _root_.Ideal.map_subtype_lTensor_injective_of_subtype_lTensor_injective
+    {S : Type*} [CommRing S] [Algebra R S] [Module S M] [IsScalarTower R S M] {J : Ideal R}
+    (hJ : Function.Injective (J.subtype.lTensor M)) :
+    Function.Injective ((J.map (algebraMap R S)).subtype.lTensor M) :=
+  (lTensor_inj_iff_rTensor_inj _ _).2
+    (Ideal.map_subtype_rTensor_injective ((lTensor_inj_iff_rTensor_inj _ _).1 hJ))
 
 /-- If an `S`-module `M` is flat over `R`, then `Tor₁ˢ(S ⧸ J S, M) = 0` for every ideal `J` of `R`:
 the map `J S ⊗[S] M → M` is injective. -/

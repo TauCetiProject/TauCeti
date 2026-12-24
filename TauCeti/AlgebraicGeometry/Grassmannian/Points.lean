@@ -679,7 +679,7 @@ theorem isIso_toSpec_of_unique
       ← toSchemeHom_map, Category.comp_id, ← toSchemeHom_chartHomEquiv_id x]
     let _ := hU (ChartAlgebra R x)
     exact congrArg toSchemeHom (Subsingleton.elim _ _)
-  · rw [toSchemeHom_toSpec, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+  · rw [toSchemeHom_toSpec, Spec.map_algebraMap_self]
 
 /-- For every module `M`, the structure morphism `G(0, M) ⟶ Spec R` is an isomorphism. -/
 instance isIso_toSpec_zero : IsIso (toSpec R M 0) :=

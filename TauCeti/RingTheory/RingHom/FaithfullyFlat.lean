@@ -50,6 +50,10 @@ faithful flatness of its finite-type stages.
   flatness of the product module.
 * `TauCeti.faithfullyFlat_pi_iff`: a map into a finite product is faithfully flat iff its
   components are flat and every prime lies under a prime of some factor.
+* `TauCeti.faithfullyFlat_pi_finset_iff`, `TauCeti.faithfullyFlat_pi_iff_exists_finset`: the same
+  criterion for a finite subfamily, and its comparison with the full family.
+* `TauCeti.faithfullyFlat_pi_iff_of_unique`: the criterion for a family with one member.
+* `TauCeti.faithfullyFlat_pi_comp_iff_of_surjective`: reindexing the factors along a surjection.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
   localizations away from finitely many elements generating the unit ideal is faithfully flat.
 * `RingHom.FaithfullyFlat.of_flat_of_forall_isMaximal_mem_range_comap`: a flat ring homomorphism
@@ -279,6 +283,44 @@ theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : �
     obtain ⟨i, q, hq⟩ := h ⟨m, hm.isPrime⟩
     refine ⟨i, ne_top_of_le_ne_top q.isPrime.ne_top (Ideal.map_le_iff_le_comap.mpr ?_)⟩
     exact (congrArg PrimeSpectrum.asIdeal hq).ge
+
+/-- For a family with exactly one member, `RingHom.pi f` is faithfully flat iff that member is. -/
+theorem faithfullyFlat_pi_iff_of_unique {ι : Type*} [Unique ι] {A : Type*} {B : ι → Type*}
+    [CommRing A] [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
+    (RingHom.pi f).FaithfullyFlat ↔ (f default).FaithfullyFlat := by
+  rw [faithfullyFlat_pi_iff, RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
+  simp only [Unique.forall_iff, Unique.exists_iff, Function.Surjective]
+
+/-- For a finite subfamily `s` of a family of ring homomorphisms `f i : A →+* B i`, the map
+`A → ∏ i ∈ s, B i` is faithfully flat iff the `f i` with `i ∈ s` are flat and every prime of `A`
+lies under a prime of some `B i` with `i ∈ s`. -/
+theorem faithfullyFlat_pi_finset_iff {ι : Type*} {A : Type*} {B : ι → Type*}
+    [CommRing A] [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) (s : Finset ι) :
+    (RingHom.pi fun i : s ↦ f i).FaithfullyFlat ↔ (∀ i ∈ s, (f i).Flat) ∧
+      ∀ p : PrimeSpectrum A, ∃ i ∈ s, ∃ q : PrimeSpectrum (B i), q.comap (f i) = p :=
+  (faithfullyFlat_pi_iff _).trans <| and_congr Subtype.forall <| forall_congr' fun _ ↦
+    ⟨fun ⟨i, h⟩ ↦ ⟨i, i.property, h⟩, fun ⟨i, hi, h⟩ ↦ ⟨⟨i, hi⟩, h⟩⟩
+
+/-- A map `A → ∏ i, B i` into a finite product is faithfully flat iff all its components are flat
+and `A → ∏ i ∈ s, B i` is faithfully flat for some subfamily `s`. -/
+theorem faithfullyFlat_pi_iff_exists_finset {ι : Type*} [_root_.Finite ι] {A : Type*}
+    {B : ι → Type*} [CommRing A] [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
+    (RingHom.pi f).FaithfullyFlat ↔ (∀ i, (f i).Flat) ∧
+      ∃ s : Finset ι, (RingHom.pi fun i : s ↦ f i).FaithfullyFlat := by
+  have := Fintype.ofFinite ι
+  rw [faithfullyFlat_pi_iff]
+  refine and_congr_right fun h ↦ ⟨fun h' ↦ ⟨Finset.univ, ?_⟩, fun ⟨s, hs⟩ p ↦ ?_⟩
+  · exact (faithfullyFlat_pi_finset_iff f _).mpr ⟨fun i _ ↦ h i, by simpa using h'⟩
+  · exact (((faithfullyFlat_pi_finset_iff f s).mp hs).2 p).imp fun _ ↦ And.right
+
+/-- Faithful flatness of a map into a finite product does not change when the factors are reindexed,
+possibly with repetitions, along a surjection `e`. -/
+theorem faithfullyFlat_pi_comp_iff_of_surjective {ι κ : Type*} [_root_.Finite κ] {A : Type*}
+    {B : ι → Type*} [CommRing A] [∀ i, CommRing (B i)] {e : κ → ι} (he : Function.Surjective e)
+    (f : ∀ i, A →+* B i) :
+    (RingHom.pi fun k ↦ f (e k)).FaithfullyFlat ↔ (RingHom.pi f).FaithfullyFlat := by
+  have := Finite.of_surjective e he
+  simp only [faithfullyFlat_pi_iff, he.forall, he.exists]
 
 end TauCeti
 

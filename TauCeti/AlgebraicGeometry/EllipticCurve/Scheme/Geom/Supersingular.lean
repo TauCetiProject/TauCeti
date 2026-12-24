@@ -119,10 +119,8 @@ over an algebraically closed field `K` is supersingular at `p` if and only if th
 `E[p]` with values in `K` is zero. -/
 theorem isSupersingular_iff_of_isAlgClosed [IsAlgClosed K] {p : ℕ} (hp : p ≠ 0) :
     E.IsSupersingular p ↔ ∀ y : 𝟙_ (Over (Spec (.of K))) ⟶ (E.torsion p).X, y = 1 := by
-  have hq : Spec.map (CommRingCat.ofHom (algebraMap K K)) = 𝟙 _ := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-  exact isSupersingular_iff_of_isPullback (g := 𝟙 _) (by rw [hq]; exact IsPullback.of_id_fst)
-    (by simp) hp
+  exact isSupersingular_iff_of_isPullback (g := 𝟙 _)
+    (by rw [Spec.map_algebraMap_self]; exact IsPullback.of_id_fst) (by simp) hp
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom
 

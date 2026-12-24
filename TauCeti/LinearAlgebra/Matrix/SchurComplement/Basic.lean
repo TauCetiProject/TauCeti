@@ -5,11 +5,11 @@ Authors: Claude
 -/
 module
 
-public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -61,6 +61,15 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
   `det M = det M₁₁ * det (schurCompl M)`.
 * `Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul`: split an orthonormal block off a
   hermitian matrix by a congruence leaving its Schur complement.
+* `Matrix.IsHermitian.isHermitian_toBlocks₁₁_sub_mul_conjTranspose`,
+  `Matrix.IsHermitian.det_toBlocks₁₁_sub_mul_conjTranspose` and
+  `Matrix.IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sumElim`: for a
+  hermitian matrix with lower right block `1`, the Schur complement is hermitian with the same
+  determinant, and a diagonalization of it extends to one of the matrix.
+* `IsHermitian.exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one`
+  (the block step of Gram–Schmidt): if a basis vector has norm `1` for a hermitian `b`, then a
+  diagonalization of a hermitian matrix on its complement with the same determinant extends to a
+  diagonalization of `b`.
 
 * `Matrix.PosSemidef.schur_complement₂₂` and `Matrix.PosSemidef.schur_complement₁₁`:
   positivity of generalized Schur complements, without invertibility of the pivot block.
@@ -114,6 +123,80 @@ theorem conjTranspose_mul_fromBlocks_one₂₂_mul {α m p : Type*} [Ring α] [S
   simp [fromBlocks_conjTranspose, fromBlocks_multiply, Matrix.mul_sub, Matrix.sub_mul,
     Matrix.add_mul, Matrix.mul_assoc]
   abel
+
+/-- **The Schur complement of a hermitian block matrix is hermitian.** For a hermitian `c` on
+`m ⊕ o`, the matrix `c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ` is hermitian. When
+`c.toBlocks₂₂ = 1`, this is the Schur complement of the second block. -/
+theorem IsHermitian.isHermitian_toBlocks₁₁_sub_mul_conjTranspose {α m o : Type*} [Ring α]
+    [StarRing α] [Fintype o] {c : Matrix (m ⊕ o) (m ⊕ o) α} (hc : c.IsHermitian) :
+    (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ).IsHermitian := by
+  rw [toBlocks₁₁_eq_submatrix]
+  exact (hc.submatrix Sum.inl).sub (isHermitian_mul_conjTranspose_self _)
+
+/-- **The Schur complement of a hermitian block matrix has the same determinant.** For a
+hermitian `c` on `m ⊕ o` with `c.toBlocks₂₂ = 1`, the Schur complement
+`c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ` has the determinant of `c`. -/
+theorem IsHermitian.det_toBlocks₁₁_sub_mul_conjTranspose {α m o : Type*} [CommRing α]
+    [Star α] [Fintype m] [DecidableEq m] [Fintype o] [DecidableEq o]
+    {c : Matrix (m ⊕ o) (m ⊕ o) α} (hc : c.IsHermitian) (h22 : c.toBlocks₂₂ = 1) :
+    (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ).det = c.det := by
+  rw [← det_fromBlocks_one₂₂, ← h22, hc.fromBlocks_toBlocks]
+
+/-- **A diagonalization of the Schur complement extends to the block matrix.** For a hermitian
+`c` on `m ⊕ o` with `c.toBlocks₂₂ = 1`, every invertible `kS` that makes the Schur complement
+`c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ` diagonal extends to an invertible `K` that makes
+`c` diagonal, with the entries `1` on the second block. -/
+theorem IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sumElim
+    {α m o : Type*} [CommRing α] [StarRing α] [Fintype m] [DecidableEq m] [Fintype o]
+    [DecidableEq o] {c : Matrix (m ⊕ o) (m ⊕ o) α} (hc : c.IsHermitian) (h22 : c.toBlocks₂₂ = 1)
+    {kS : Matrix m m α} (hkS : IsUnit kS) {d : m → α}
+    (hd : kSᴴ * (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ) * kS = diagonal d) :
+    ∃ K : Matrix (m ⊕ o) (m ⊕ o) α, IsUnit K ∧ Kᴴ * c * K = diagonal (Sum.elim d 1) := by
+  refine ⟨Matrix.fromBlocks kS 0 (-(c.toBlocks₁₂ᴴ * kS)) 1, ?_, ?_⟩
+  · exact isUnit_fromBlocks_zero₁₂.2 ⟨hkS, isUnit_one⟩
+  have hcb : c = Matrix.fromBlocks c.toBlocks₁₁ c.toBlocks₁₂ c.toBlocks₁₂ᴴ 1 := by
+    rw [← h22, hc.fromBlocks_toBlocks]
+  have hK := conjTranspose_mul_fromBlocks_one₂₂_mul c.toBlocks₁₁ c.toBlocks₁₂ kS
+  rw [hd, ← hcb] at hK
+  rw [hK, ← fromBlocks_diagonal, Pi.one_def, diagonal_one]
+
+namespace IsHermitian
+
+/-- **The block step of Gram–Schmidt.** If the `i`-th basis vector has norm `1` for a hermitian
+`b`, then `b` splits as this line plus a hermitian matrix `c` on the complement of `i` with the
+same determinant: every invertible `kS` that makes `c` diagonal extends to an invertible `k` that
+makes `b` diagonal, with the entry `1` at `i`. -/
+theorem exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one
+    {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n] {b : Matrix n n R}
+    (hb : b.IsHermitian) {i : n} (hi : b i i = 1) :
+    ∃ c : Matrix {j // j ≠ i} {j // j ≠ i} R, c.IsHermitian ∧ c.det = b.det ∧
+      ∀ kS : Matrix {j // j ≠ i} {j // j ≠ i} R, IsUnit kS → ∀ d, kSᴴ * c * kS = diagonal d →
+        ∃ k : Matrix n n R, IsUnit k ∧
+          kᴴ * b * k = diagonal fun j ↦ if h : j = i then 1 else d ⟨j, h⟩ := by
+  -- order the basis as the complement of `i`, followed by `i`
+  let e : {j // j ≠ i} ⊕ {j // j = i} ≃ n :=
+    (Equiv.sumComm _ _).trans (Equiv.sumCompl (· = i))
+  set c := b.submatrix e e with hc
+  have h22 : c.toBlocks₂₂ = 1 := by
+    ext ⟨a, rfl⟩ ⟨a', rfl⟩
+    simp [c, e, toBlocks₂₂, hi]
+  have hcH : c.IsHermitian := hb.submatrix e
+  refine ⟨_, hcH.isHermitian_toBlocks₁₁_sub_mul_conjTranspose,
+    by rw [hcH.det_toBlocks₁₁_sub_mul_conjTranspose h22, hc, det_submatrix_equiv_self],
+    fun kS hkS d hd ↦ ?_⟩
+  -- transport the diagonalizing basis of `c` back along `e`
+  obtain ⟨K, hK, hKc⟩ :=
+    hcH.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sumElim h22 hkS hd
+  refine ⟨K.submatrix e.symm e.symm, (isUnit_submatrix_equiv _ _).2 hK, ?_⟩
+  have hbc : b = c.submatrix e.symm e.symm := by
+    rw [hc, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
+  rw [conjTranspose_submatrix, hbc, submatrix_mul_equiv, submatrix_mul_equiv]
+  rw [hKc, submatrix_diagonal_equiv]
+  congr 1
+  funext j
+  by_cases h : j = i <;> simp [e, h]
+
+end IsHermitian
 
 section Generalized
 

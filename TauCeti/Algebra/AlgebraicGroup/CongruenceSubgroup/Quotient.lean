@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.NumberTheory.LocalField.Henselian
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.AdicCompletion
+import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -47,6 +48,8 @@ Over the valuation ring of a nonarchimedean local field with residue field of or
   for formally smooth `H` and `J`-adically complete `R`.
 * `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom`: for `I * I = ⊥`, the isomorphism
   `G(R)_I ≃* Hom_k(ker ε / (ker ε)², I)`.
+* `TauCeti.HopfAlgebra.bijective_pow_congruenceSubgroup_of_isUnit`: for `I * I = ⊥`, the power map
+  of an invertible exponent is bijective on `G(R)_I`.
 * `TauCeti.HopfAlgebra.congruenceQuotientEquiv`: the resulting isomorphism
   `G(R)_I / G(R)_J ≃* Hom_k(ker ε / (ker ε)², I / J)`.
 * `TauCeti.HopfAlgebra.natCard_quotient_congruenceSubgroup_pow_succ`: over a complete discrete
@@ -273,6 +276,16 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
   refine (AlgEquiv.coe_idealMapEquiv_symm_apply (AlgEquiv.quotientBot k R).symm I _).trans ?_
   exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
     (AlgEquiv.quotientBot_mk _)
+
+/-- If `I * I = ⊥` and `n` is a unit in `R`, then each point of `G(R)` over the identity of
+`G(R ⧸ I)` has exactly one `n`-th root among these points. -/
+theorem bijective_pow_congruenceSubgroup_of_isUnit (hI : I * I ≤ ⊥) {n : ℕ}
+    (hn : IsUnit (n : R)) : Function.Bijective fun x : congruenceSubgroup k H I ↦ x ^ n := by
+  refine (congruenceSubgroupEquivCotangentHom k H hI).bijective.bijective_pow_iff.mpr ?_
+  have h := hn.smul_bijective (β := CotangentSpace k H →ₗ[k] I)
+  simp only [Nat.cast_smul_eq_nsmul] at h
+  simpa [Function.comp_def, ofAdd_nsmul] using
+    (Multiplicative.ofAdd.bijective.comp h).comp Multiplicative.toAdd.bijective
 
 variable (k H) in
 /-- **The successive quotients of the congruence filtration.** If `J ≤ I`, `I * I ≤ J` and points

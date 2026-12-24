@@ -26,6 +26,10 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   point `k / n`.
 * `TauCeti.le_interpolate_apply`: a lower bound for `f j, …, f k` bounds the interpolation from
   below between `j / n` and `k / n`.
+* `TauCeti.abs_interpolate_apply_sub_eq`: the distance between the interpolation and the step
+  function `s ↦ f ⌊n s⌋`.
+* `TauCeti.abs_interpolate_apply_sub_le`: the interpolation is within the largest increment
+  `|f (j + 1) - f j|` of the step function `s ↦ f ⌊n s⌋`.
 * `TauCeti.dist_projIcc_div_lt_of_hatFunction_ne_zero`: a grid point whose hat function does not
   vanish at `t` is at distance less than `1 / n` from `t`.
 * `TauCeti.tendsto_interpolate`: the interpolations of a continuous path at the points `k / n`
@@ -131,6 +135,29 @@ theorem le_interpolate_apply {n j k : ℕ} {f : ℕ → ℝ} {c : ℝ} (h : ∀ 
     rw [interpolate_apply_of_mem_Icc f ⟨hl, hl'⟩]
     -- the value is an average of two consecutive terms of `f`
     nlinarith [h _ ⟨hjl.trans (Nat.le_succ _), hlk⟩]
+
+/-- The interpolation at `s` differs from the term `f ⌊n s⌋` at the last grid point up to `s` by the
+fraction `n s - ⌊n s⌋` of the next increment `|f (⌊n s⌋ + 1) - f ⌊n s⌋|`. -/
+theorem abs_interpolate_apply_sub_eq (n : ℕ) (f : ℕ → ℝ) (s : I) :
+    |interpolate n f s - f ⌊(n : ℝ) * s⌋₊| =
+      (n * s - ⌊(n : ℝ) * s⌋₊) * |f (⌊(n : ℝ) * s⌋₊ + 1) - f ⌊(n : ℝ) * s⌋₊| := by
+  have hl := Nat.floor_le (mul_nonneg n.cast_nonneg s.property.1)
+  rw [interpolate_apply_of_mem_Icc f ⟨hl, (Nat.lt_floor_add_one _).le⟩, add_sub_cancel_left,
+    abs_mul, abs_of_nonneg (sub_nonneg.2 hl)]
+
+/-- If consecutive terms of `f 0, …, f n` differ by at most `M`, where `M ≥ 0`, the interpolation at
+`s` differs by at most `M` from the term `f ⌊n s⌋` at the last grid point up to `s`. -/
+theorem abs_interpolate_apply_sub_le {n : ℕ} {f : ℕ → ℝ} {M : ℝ} (hM : 0 ≤ M)
+    (h : ∀ j < n, |f (j + 1) - f j| ≤ M) (s : I) :
+    |interpolate n f s - f ⌊(n : ℝ) * s⌋₊| ≤ M := by
+  have hl := Nat.floor_le (mul_nonneg n.cast_nonneg s.property.1)
+  have hsn : (n : ℝ) * s ≤ n := mul_le_of_le_one_right n.cast_nonneg (le_one s)
+  rw [abs_interpolate_apply_sub_eq]
+  rcases (Nat.floor_le_of_le hsn).eq_or_lt with hn | hn
+  · -- at the last grid point, where `n s = n`, the weight of the increment vanishes
+    rw [hn] at hl ⊢
+    rwa [hsn.antisymm hl, sub_self, zero_mul]
+  · exact (mul_le_of_le_one_left (abs_nonneg _) (Nat.self_sub_floor_lt_one _).le).trans (h _ hn)
 
 /-- If the hat function centred at the grid point `k / n` does not vanish at `t`, then `t` is at
 distance less than `1 / n` from that grid point, projected to `[0, 1]`. -/

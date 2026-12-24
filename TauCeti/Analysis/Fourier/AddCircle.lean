@@ -1043,13 +1043,15 @@ theorem fourierModeLp_eq_smul_fourierLp (n : ℤ) (c : ℂ) :
     ContinuousLinearMap.compLpL_toSpanSingleton (ContinuousLinearMap.id ℂ ℂ) c
       (AddCircle.fourierLp (T := T) p n)
 
-/-- The representative of a finite sum of vector-valued Fourier modes. -/
-theorem coeFn_sum_fourierModeLp (s : Finset ℤ) (c : ℤ → E) :
-    (∑ n ∈ s, fourierModeLp p n (c n) : Lp E p (haarAddCircle (T := T))) =ᵐ[haarAddCircle]
-      fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • c n := by
-  filter_upwards [Lp.coeFn_finsetSum s (fun n ↦ fourierModeLp p n (c n)),
-    ae_all_iff.mpr (fun n ↦ coeFn_fourierModeLp (p := p) n (c n))] with t ht hm
-  simpa only [Finset.sum_apply, hm] using ht
+/-- The representative of a finite sum of vector-valued Fourier modes, indexed by any type and
+possibly with repeated frequencies. -/
+theorem coeFn_sum_fourierModeLp {ι : Type*} (s : Finset ι) (n : ι → ℤ) (c : ι → E) :
+    (∑ b ∈ s, fourierModeLp p (n b) (c b) : Lp E p (haarAddCircle (T := T))) =ᵐ[haarAddCircle]
+      fun t ↦ ∑ b ∈ s, AddCircle.fourier (n b) t • c b := by
+  filter_upwards [Lp.coeFn_finsetSum s (fun b ↦ fourierModeLp p (n b) (c b)),
+    s.eventually_all.mpr fun b _ ↦ coeFn_fourierModeLp (p := p) (n b) (c b)] with t ht hm
+  rw [ht, Finset.sum_apply]
+  exact Finset.sum_congr rfl hm
 
 /-- A Fourier mode has the norm of its amplitude, at every exponent at least one. -/
 @[simp]

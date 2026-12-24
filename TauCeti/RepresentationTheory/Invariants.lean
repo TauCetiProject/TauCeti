@@ -985,6 +985,10 @@ variable {k G : Type*} [CommRing k] [Group G] (S : Subgroup G) [S.Normal]
 short complexes of representations of `G ⧸ S`. -/
 instance : (Rep.quotientToInvariantsFunctor k S).Additive where
 
+/-- The invariants `A^S` of a Noetherian module are a Noetherian module. -/
+instance (A : Rep k G) [IsNoetherian k A] : IsNoetherian k (A.quotientToInvariants S) :=
+  inferInstanceAs (IsNoetherian k (Representation.invariants (A.ρ.comp S.subtype)))
+
 end TauCeti
 
 namespace Rep

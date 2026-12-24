@@ -1,0 +1,435 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.Hermitian.BallPeriod
+public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.AnalyticFamily
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.NegReflection
+import TauCeti.NumberTheory.NumberField.CMType.PolarizedLattice
+
+/-!
+# The theta torus at a point of the positive ball
+
+Let `E` be a CM field with CM type `Φ`, distinguished embedding `φ₀ ∈ Φ` and PEL data `D`
+(`TauCeti.PELData`), whose element `ξ = D.xi` has `φ(ξ)` purely imaginary with positive imaginary
+part for every `φ ∈ Φ`. Let `β` be the matrix of a frame `g` (`TauCeti.IsFrameFor`), so Hermitian,
+and let `e : ℂⁿ ≃ ℂ × ℂᵐ` be linear coordinates. Suppose that `φ(β)` is positive definite for
+`φ ≠ φ₀`, and that `φ₀(β)` is negative at the conjugates of the nonzero vectors of the hyperplane
+`e⁻¹ (0 × ℂᵐ)`. For `b` in the positive ball of `φ₀(β)` (`Matrix.positiveBall`), with
+`x_b = e.symm (1, b)`, `u_b = star x_b` and `a_b = x_b ⬝ᵥ φ₀(β) *ᵥ u_b`, which is nonzero, this
+file builds a theta torus (`TauCeti.PolarizedPeriodMap.IsThetaTorus`) on `V = (E ⊗ ℝ)ⁿ`, in the
+coordinates `Φ → n → ℂ`, for the pair `(g, J_b)`, where `J_b = -R` is the reflection of `φ₀(β)`
+at the line of `u_b`, for `R` the reflection in `u_b` (`Matrix.unitaryGroupOf.reflection`).
+
+* The period map `Q_b` is the period map `P_b` of the ball (`Matrix.ballPeriod`) for `φ₀(β)` in
+  the coordinate `φ₀`, and the identity in the other coordinates. It carries the period structure
+  of `J_b` to multiplication by `i`, as `P_b (i J_b z) = i P_b z`.
+* The fixed form `L (w, v) = Σ_φ κ_φ L_φ (w_φ, v_φ)`, `κ_φ = 2π Im φ(ξ)` with `ξ = D.xi`, sums the
+  fixed form of the ball (`Matrix.ballForm`) in the coordinate `φ₀` and `zᴴ φ(β) z'` in the
+  others; it does not depend on `b`. The form of the torus is `B_b (u, v) = L (Q_b⁻¹ u, v)`, and
+  the stored matrix is `-β`.
+* The Riemann form `E (Q_b y, Q_b z)` of `B_b` on `Eⁿ` is the trace form `Tr_{E/ℚ} (ξ zᴴ (-β) y)`,
+  because `L (w, Q_b w') - L (w', Q_b w)` is `Σ_φ κ_φ (w_φᴴ φ(β) w'_φ - w'_φᴴ φ(β) w_φ)`.
+  Positivity of `E (i u, u)` holds coordinatewise: at `φ₀` by the positivity of the fixed form of
+  the ball, elsewhere as `φ(β)` is positive definite.
+
+These tori are made for the members of an analytic family of theta tori over the positive ball
+(`TauCeti.PolarizedPeriodMap.AnalyticFamily`): `L` does not depend on `b`, and `b ↦ P_b z` is
+analytic (`Matrix.analyticAt_ballPeriod`).
+
+## Main definitions
+
+* `TauCeti.PolarizedPeriodMap.ballPeriodMap`, `TauCeti.PolarizedPeriodMap.ballPeriodMapEquiv`:
+  the period map `Q_b` on `Φ → n → ℂ`, and as an `ℝ`-linear automorphism when `a_b ≠ 0`.
+* `TauCeti.PolarizedPeriodMap.ballFixedForm`: the fixed form `L`.
+* `TauCeti.PolarizedPeriodMap.ballTorusForm`: the form `B_b (u, v) = L (Q_b⁻¹ u, v)`.
+* `TauCeti.PolarizedPeriodMap.ballTorus`: the polarized period map at `b`.
+
+## Main results
+
+* `TauCeti.PolarizedPeriodMap.isPeriodMap_ballPeriodMapEquiv`: `Q_b` is a period map for `J_b`.
+* `TauCeti.PolarizedPeriodMap.riemannForm_ballTorusForm_ballPeriodMap_vecEmbedding`: for Hermitian
+  `β`, the Riemann form of `B_b` on `Eⁿ` is the trace form of `-β`.
+* `TauCeti.PolarizedPeriodMap.hasPositiveRiemannForm_ballTorusForm`: `E (i u, u) > 0` for
+  `u ≠ 0`, for Hermitian `β` with the signature conditions above and `b` in the positive ball.
+* `TauCeti.PolarizedPeriodMap.isThetaTorus_ballTorus`: the torus at `b` is a theta torus.
+
+## References
+
+* C. Birkenhake, H. Lange, *Complex Abelian Varieties*, 2nd ed., Grundlehren der mathematischen
+  Wissenschaften 302, Springer, 2004, Chapter 2 (polarizations and Riemann forms).
+* G. Shimura, *On analytic families of polarized abelian varieties and automorphic functions*,
+  Ann. of Math. (2) 78 (1963), 149–192.
+-/
+
+public section
+
+noncomputable section
+
+open Complex Matrix NumberField
+open scoped NumberField.AdeleRing ComplexOrder Real
+
+namespace TauCeti.PolarizedPeriodMap
+
+/-! ### The period map of the ball on `Φ → n → ℂ` -/
+
+section PeriodMap
+
+variable {E : Type*} [CommRing E] {Φ : CMType E} {φ₀ : Φ} {n m : Type*} [Fintype n]
+  (H : Matrix n n ℂ) (e : (n → ℂ) ≃ₗ[ℂ] ℂ × (m → ℂ))
+
+variable (φ₀) in
+open scoped Classical in
+/-- The **period map of the ball** at `b` on `Φ → n → ℂ` (for a CM field `E`, the space `(E ⊗ ℝ)ⁿ`
+in the coordinates of `TauCeti.CMType.realTensorEquiv`): the period map `P_b` of the ball
+(`Matrix.ballPeriod`) in the coordinate `φ₀`, and the identity in the other coordinates. -/
+def ballPeriodMap (b : m → ℂ) : (Φ → n → ℂ) →ₗ[ℝ] Φ → n → ℂ :=
+  LinearMap.piMap fun φ ↦ if φ = φ₀ then H.ballPeriod e b else LinearMap.id
+
+variable {H e}
+
+/-- In the coordinate `φ₀`, `Q_b` is the period map `P_b` of the ball. -/
+@[simp]
+theorem ballPeriodMap_apply_self (b : m → ℂ) (w : Φ → n → ℂ) :
+    ballPeriodMap φ₀ H e b w φ₀ = H.ballPeriod e b (w φ₀) := by
+  simp [ballPeriodMap]
+
+/-- In a coordinate `φ ≠ φ₀`, `Q_b` is the identity. -/
+@[simp]
+theorem ballPeriodMap_apply_of_ne (b : m → ℂ) (w : Φ → n → ℂ) {φ : Φ} (hφ : φ ≠ φ₀) :
+    ballPeriodMap φ₀ H e b w φ = w φ := by
+  simp [ballPeriodMap, hφ]
+
+variable (φ₀ H e) in
+open scoped Classical in
+/-- For `a_b = x_b ⬝ᵥ H *ᵥ star x_b ≠ 0`, the period map `Q_b` as an `ℝ`-linear automorphism of
+`Φ → n → ℂ`: the automorphism `P_b` of the ball (`Matrix.ballPeriodEquiv`) in the coordinate `φ₀`,
+and the identity in the other coordinates. -/
+def ballPeriodMapEquiv {b : m → ℂ} (hb : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0) :
+    (Φ → n → ℂ) ≃ₗ[ℝ] Φ → n → ℂ :=
+  .piCongrRight fun φ ↦ if φ = φ₀ then H.ballPeriodEquiv e hb else .refl ℝ _
+
+/-- The automorphism `ballPeriodMapEquiv` is the period map `Q_b`. -/
+@[simp]
+theorem coe_ballPeriodMapEquiv {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0) :
+    ⇑(ballPeriodMapEquiv φ₀ H e hb) = ballPeriodMap φ₀ H e b := by
+  ext w φ : 2
+  by_cases hφ : φ = φ₀
+  · subst hφ
+    simp [ballPeriodMapEquiv]
+  · simp [ballPeriodMapEquiv, hφ]
+
+/-- In the coordinate `φ₀`, `Q_b⁻¹` is the inverse of the automorphism `P_b` of the ball. -/
+@[simp]
+theorem ballPeriodMapEquiv_symm_apply_self {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0) (u : Φ → n → ℂ) :
+    (ballPeriodMapEquiv φ₀ H e hb).symm u φ₀ = (H.ballPeriodEquiv e hb).symm (u φ₀) := by
+  simp [ballPeriodMapEquiv]
+
+/-- In a coordinate `φ ≠ φ₀`, `Q_b⁻¹` is the identity. -/
+@[simp]
+theorem ballPeriodMapEquiv_symm_apply_of_ne {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0) (u : Φ → n → ℂ) {φ : Φ}
+    (hφ : φ ≠ φ₀) : (ballPeriodMapEquiv φ₀ H e hb).symm u φ = u φ := by
+  simp [ballPeriodMapEquiv, hφ]
+
+/-- **`Q_b` is a period map** for `J_b = -R`, the negative of the reflection `R` in
+`u_b = star x_b` for a Hermitian `H` (`Matrix.unitaryGroupOf.reflection`): it carries the period
+structure of `J_b` (`i J_b` at `φ₀`, `i` elsewhere) to multiplication by `i`. -/
+theorem isPeriodMap_ballPeriodMapEquiv [DecidableEq n] (hH : H.IsHermitian) {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0) :
+    Φ.IsPeriodMap φ₀ (-((unitaryGroupOf.reflection hH (star (e.symm (1, b))) : GL n ℂ) :
+      Matrix n n ℂ)) (ballPeriodMapEquiv φ₀ H e hb) := by
+  refine ⟨fun w ↦ funext fun φ ↦ ?_⟩
+  by_cases hφ : φ = φ₀
+  · subst hφ
+    rw [coe_ballPeriodMapEquiv, ballPeriodMap_apply_self, CMType.periodStructure_apply_self,
+      Pi.smul_apply, ballPeriodMap_apply_self]
+    exact H.ballPeriod_smul_neg_reflection_mulVec e hH hb (by simp) _
+  · simp [hφ]
+
+end PeriodMap
+
+/-! ### The fixed form -/
+
+section FixedForm
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} [Fintype Φ] {φ₀ : Φ}
+  {n m : Type*} [Fintype n] (D : PELData E Φ φ₀ n) (β : Matrix n n E)
+  (e : (n → ℂ) ≃ₗ[ℂ] ℂ × (m → ℂ))
+
+open scoped Classical in
+/-- The **fixed form** `L` on `Φ → n → ℂ`, real linear in `w` and complex linear in `v`:
+`L (w, v) = Σ_φ κ_φ L_φ (w_φ, v_φ)` with `κ_φ = 2π Im φ(ξ)` for the element `ξ = D.xi` of the PEL
+data, where `L_{φ₀}` is the fixed form of the ball for `φ₀(β)` (`Matrix.ballForm`) and
+`L_φ (z, z') = zᴴ φ(β) z'` for `φ ≠ φ₀`. -/
+def ballFixedForm : (Φ → n → ℂ) →ₗ[ℝ] (Φ → n → ℂ) →ₗ[ℂ] ℂ :=
+  ∑ φ : Φ, (2 * π * ((φ : E →+* ℂ) D.xi).im) • LinearMap.compl₁₂
+    (if φ = φ₀ then (β.map φ₀).ballForm e else
+      ((dotProductBilin ℂ ℂ).compl₂ (β.map φ).mulVecLin).restrictScalars ℝ ∘ₗ
+        (starL' ℝ : (n → ℂ) ≃L[ℝ] n → ℂ).toLinearMap)
+    (LinearMap.proj φ) (LinearMap.proj φ)
+
+open scoped Classical in
+/-- The defining formula of the fixed form: `L (w, v) = Σ_φ κ_φ L_φ (w_φ, v_φ)` with
+`L_{φ₀} = Matrix.ballForm` for `φ₀(β)` and `L_φ (z, z') = zᴴ φ(β) z'` for `φ ≠ φ₀`. -/
+theorem ballFixedForm_apply (w v : Φ → n → ℂ) :
+    ballFixedForm D β e w v =
+      ∑ φ : Φ, ((2 * π * ((φ : E →+* ℂ) D.xi).im : ℝ) : ℂ) * if φ = φ₀ then
+        (β.map φ₀).ballForm e (w φ₀) (v φ₀) else star (w φ) ⬝ᵥ β.map φ *ᵥ v φ := by
+  simp only [ballFixedForm, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.compl₁₂_apply,
+    LinearMap.proj_apply, Complex.real_smul]
+  refine Finset.sum_congr rfl fun φ _ ↦ ?_
+  split_ifs with hφ
+  · subst hφ
+    rfl
+  · simp
+
+open scoped Classical in
+/-- The fixed form on a period: `L (w, Q_b w') = Σ_φ κ_φ G_φ` with
+`G_{φ₀} = L_{φ₀} (w_{φ₀}, P_b w'_{φ₀})` and `G_φ = w_φᴴ φ(β) w'_φ` for `φ ≠ φ₀`. -/
+theorem ballFixedForm_ballPeriodMap (b : m → ℂ) (w w' : Φ → n → ℂ) :
+    ballFixedForm D β e w (ballPeriodMap φ₀ (β.map φ₀) e b w') =
+      ∑ φ : Φ, ((2 * π * ((φ : E →+* ℂ) D.xi).im : ℝ) : ℂ) * if φ = φ₀ then
+        (β.map φ₀).ballForm e (w φ₀) ((β.map φ₀).ballPeriod e b (w' φ₀))
+      else star (w φ) ⬝ᵥ β.map φ *ᵥ w' φ := by
+  rw [ballFixedForm_apply]
+  refine Finset.sum_congr rfl fun φ _ ↦ ?_
+  split_ifs with hφ
+  · rw [ballPeriodMap_apply_self]
+  · rw [ballPeriodMap_apply_of_ne _ _ hφ]
+
+/-- **The swap identity**:
+`L (w, Q_b w') - L (w', Q_b w) = Σ_φ κ_φ (w_φᴴ φ(β) w'_φ - w'_φᴴ φ(β) w_φ)`. -/
+theorem ballFixedForm_ballPeriodMap_sub_swap (b : m → ℂ) (w w' : Φ → n → ℂ) :
+    ballFixedForm D β e w (ballPeriodMap φ₀ (β.map φ₀) e b w') -
+        ballFixedForm D β e w' (ballPeriodMap φ₀ (β.map φ₀) e b w) =
+      ∑ φ : Φ, ((2 * π * ((φ : E →+* ℂ) D.xi).im : ℝ) : ℂ) *
+        (star (w φ) ⬝ᵥ β.map φ *ᵥ w' φ - star (w' φ) ⬝ᵥ β.map φ *ᵥ w φ) := by
+  rw [ballFixedForm_ballPeriodMap, ballFixedForm_ballPeriodMap, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun φ _ ↦ ?_
+  split_ifs with hφ
+  · subst hφ
+    rw [← mul_sub, ballForm_ballPeriod_sub_swap]
+  · rw [mul_sub]
+
+/-- **Multiplication by `c ∈ E` is adjoint to multiplication by `conj c`** for the fixed form on
+periods: `L (c w, Q_b w') = L (w, Q_b (conj c w'))`, where `c` acts on `(E ⊗ ℝ)ⁿ` as the scalar
+matrix `c`. -/
+theorem ballFixedForm_matrixAction_scalar_ballPeriodMap [DecidableEq n] (b : m → ℂ) (c : E)
+    (w w' : Φ → n → ℂ) :
+    ballFixedForm D β e (Φ.matrixAction (scalar n c) w) (ballPeriodMap φ₀ (β.map φ₀) e b w') =
+      ballFixedForm D β e w
+        (ballPeriodMap φ₀ (β.map φ₀) e b (Φ.matrixAction (scalar n (star c)) w')) := by
+  rw [ballFixedForm_ballPeriodMap, ballFixedForm_ballPeriodMap]
+  refine Finset.sum_congr rfl fun φ _ ↦ ?_
+  have hc : (φ : E →+* ℂ) (star c) = star ((φ : E →+* ℂ) c) :=
+    IsCMField.complexEmbedding_complexConj E φ c
+  split_ifs with hφ
+  · subst hφ
+    simp only [CMType.matrixAction_scalar_apply, hc, ballForm_smul_ballPeriod]
+  · simp only [CMType.matrixAction_scalar_apply, hc, star_smul, mulVec_smul, dotProduct_smul,
+      smul_dotProduct]
+
+variable {D β e}
+
+variable (D) in
+/-- The form `B_b (u, v) = L (Q_b⁻¹ u, v)` for `a_b ≠ 0`, real linear in `u` and complex linear in
+`v`. For `b` in the positive ball, under the frame and signature hypotheses of
+`TauCeti.PolarizedPeriodMap.ballTorus`, it is the form of that theta torus at `b`. -/
+def ballTorusForm {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (1, b)) ≠ 0) :
+    (Φ → n → ℂ) →L[ℝ] (Φ → n → ℂ) →L[ℂ] ℂ :=
+  LinearMap.toContinuousLinearMap <|
+    (LinearMap.toContinuousLinearMap.toLinearMap.restrictScalars ℝ ∘ₗ ballFixedForm D β e) ∘ₗ
+      (ballPeriodMapEquiv φ₀ (β.map φ₀) e hb).symm.toLinearMap
+
+/-- The defining formula of `B_b`: `B_b (u, v) = L (Q_b⁻¹ u, v)`. -/
+theorem ballTorusForm_apply {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (1, b)) ≠ 0) (u v : Φ → n → ℂ) :
+    ballTorusForm D hb u v =
+      ballFixedForm D β e ((ballPeriodMapEquiv φ₀ (β.map φ₀) e hb).symm u) v := by
+  simp [ballTorusForm]
+
+/-- `B_b (Q_b w, ·) = L (w, ·)`: through the period map, the form `B_b` is the fixed form, which
+does not depend on `b`. -/
+@[simp]
+theorem ballTorusForm_ballPeriodMap {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (1, b)) ≠ 0) (w : Φ → n → ℂ) :
+    ballTorusForm D hb (ballPeriodMap φ₀ (β.map φ₀) e b w) =
+      LinearMap.toContinuousLinearMap (ballFixedForm D β e w) :=
+  ContinuousLinearMap.ext fun v ↦ by
+    rw [ballTorusForm_apply, ← coe_ballPeriodMapEquiv hb, LinearEquiv.symm_apply_apply,
+      LinearMap.coe_toContinuousLinearMap']
+
+/-- `B_b (Q_b w, v) = L (w, v)`: the form `B_b` through the period map, applied to a vector `v`
+(`TauCeti.PolarizedPeriodMap.ballTorusForm_ballPeriodMap`). -/
+theorem ballTorusForm_ballPeriodMap_apply {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (1, b)) ≠ 0) (w v : Φ → n → ℂ) :
+    ballTorusForm D hb (ballPeriodMap φ₀ (β.map φ₀) e b w) v = ballFixedForm D β e w v := by
+  rw [ballTorusForm_ballPeriodMap, LinearMap.coe_toContinuousLinearMap']
+
+/-- For Hermitian `β`, the real part of `B_b` is symmetric. -/
+theorem re_ballTorusForm_comm (hβ : β.IsHermitian) {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (1, b)) ≠ 0) (u v : Φ → n → ℂ) :
+    (ballTorusForm D hb u v).re = (ballTorusForm D hb v u).re := by
+  obtain ⟨w, rfl⟩ := (ballPeriodMapEquiv φ₀ (β.map φ₀) e hb).surjective u
+  obtain ⟨w', rfl⟩ := (ballPeriodMapEquiv φ₀ (β.map φ₀) e hb).surjective v
+  rw [← sub_eq_zero, ← sub_re]
+  simp only [coe_ballPeriodMapEquiv, ballTorusForm_ballPeriodMap_apply]
+  rw [ballFixedForm_ballPeriodMap_sub_swap, re_sum]
+  refine Finset.sum_eq_zero fun φ _ ↦ ?_
+  have hφ := hβ.map (φ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ)
+  rw [← hφ.star_dotProduct_mulVec_comm (w φ) (w' φ)]
+  simp
+
+/-- **The Riemann form of `B_b` on `Eⁿ`** is the trace form of `-β`:
+`E (Q_b y, Q_b z) = Tr_{E/ℚ} (ξ zᴴ (-β) y)` for Hermitian `β` and `ξ = D.xi`, where
+`E (u, v) = Im (B_b (v, u) - B_b (u, v)) / 2π` (`ContinuousLinearMap.riemannForm`). -/
+theorem riemannForm_ballTorusForm_ballPeriodMap_vecEmbedding (hβ : β.IsHermitian) {b : m → ℂ}
+    (hb : e.symm (1, b) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (1, b)) ≠ 0) (y z : n → E) :
+    (ballTorusForm D hb).riemannForm (ballPeriodMap φ₀ (β.map φ₀) e b (Φ.vecEmbedding y))
+        (ballPeriodMap φ₀ (β.map φ₀) e b (Φ.vecEmbedding z)) =
+      Algebra.trace ℚ E (D.xi * (star z ⬝ᵥ (-β) *ᵥ y)) := by
+  -- the trace form as a sum over `Φ`
+  have htr : (Algebra.trace ℚ E (D.xi * (star z ⬝ᵥ (-β) *ᵥ y)) : ℝ) =
+      ∑ φ : Φ, -(2 * ((φ : E →+* ℂ) D.xi *
+        (star (Φ.vecEmbedding z φ) ⬝ᵥ β.map φ *ᵥ Φ.vecEmbedding y φ)).re) := by
+    rw [neg_mulVec, dotProduct_neg, mul_neg, map_neg, Rat.cast_neg, ← eq_ratCast (algebraMap ℚ ℝ),
+      CMType.algebraMap_trace_mul_star_dotProduct_mulVec Φ
+        (fun φ a ↦ IsCMField.complexEmbedding_complexConj E φ a), finsum_eq_sum_of_fintype,
+      Finset.sum_neg_distrib]
+  rw [ContinuousLinearMap.riemannForm_apply]
+  simp only [ballTorusForm_ballPeriodMap_apply]
+  rw [ballFixedForm_ballPeriodMap_sub_swap, im_sum, Finset.sum_div, htr]
+  refine Finset.sum_congr rfl fun φ _ ↦ ?_
+  have hξ : (φ : E →+* ℂ) D.xi = ((φ : E →+* ℂ) D.xi).im * I :=
+    Complex.ext (by simp [D.re_xi φ]) (by simp)
+  have hφ := hβ.map (φ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ)
+  rw [← hφ.star_dotProduct_mulVec_comm (Φ.vecEmbedding z φ), hξ]
+  simp only [sub_im, im_ofReal_mul, star_def, conj_im, mul_re, ofReal_re, ofReal_im, I_re, I_im]
+  field_simp
+  ring
+
+/-- **Positivity of the Riemann form of `B_b`**: `E (i u, u) > 0` for `u ≠ 0`, for Hermitian `β`
+with `φ(β)` positive definite for `φ ≠ φ₀`, `φ₀(β)` negative at the conjugates of the nonzero
+vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, and `b` in the positive ball of `φ₀(β)`. -/
+theorem hasPositiveRiemannForm_ballTorusForm
+    (hpos : ∀ φ : Φ, φ ≠ φ₀ → (β.map (φ : E →+* ℂ)).PosDef)
+    (hneg : ∀ d : m → ℂ, d ≠ 0 →
+      RCLike.re (e.symm (0, d) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (0, d))) < 0)
+    (hβ : β.IsHermitian) {b : m → ℂ} (hb : b ∈ (β.map φ₀).positiveBall e) :
+    (ballTorusForm D
+      (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb)).HasPositiveRiemannForm := by
+  classical
+  have hb' := dotProduct_mulVec_ne_zero_of_mem_positiveBall hb
+  have hH := hβ.map (φ₀ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ₀)
+  refine ContinuousLinearMap.hasPositiveRiemannForm_iff.2 fun u hu ↦ ?_
+  obtain ⟨w, rfl⟩ := (ballPeriodMapEquiv φ₀ (β.map φ₀) e hb').surjective u
+  obtain ⟨φ₁, hφ₁⟩ : ∃ φ, w φ ≠ 0 := by
+    by_contra! h
+    exact hu (by rw [show w = 0 from funext h, map_zero])
+  -- a sum over `Φ` is positive if its terms vanish where `w φ = 0` and are positive elsewhere
+  have key (f : Φ → ℝ) (hf : ∀ φ, w φ ≠ 0 → 0 < f φ) (hf' : ∀ φ, w φ = 0 → f φ = 0) :
+      0 < ∑ φ, f φ :=
+    Finset.sum_pos' (fun φ _ ↦ (eq_or_ne (w φ) 0).elim (fun h ↦ (hf' φ h).ge) fun h ↦ (hf φ h).le)
+      ⟨φ₁, Finset.mem_univ _, hf φ₁ hφ₁⟩
+  rw [ContinuousLinearMap.riemannForm_apply,
+    ← (isPeriodMap_ballPeriodMapEquiv hH hb').map_periodStructure]
+  simp only [coe_ballPeriodMapEquiv, ballTorusForm_ballPeriodMap_apply,
+    ballFixedForm_ballPeriodMap]
+  rw [← Finset.sum_sub_distrib, im_sum]
+  refine div_pos (key _ (fun φ hw ↦ ?_) fun φ hw ↦ ?_) Real.two_pi_pos
+  · -- the term of `φ` is `κ_φ` times a positive number
+    rw [← mul_sub, im_ofReal_mul]
+    refine mul_pos (by have := D.im_xi_pos φ; positivity) ?_
+    split_ifs with hφ
+    · subst hφ
+      rw [CMType.periodStructure_apply_self,
+        ballPeriod_smul_neg_reflection_mulVec _ e hH hb' (c := I) (by simp)]
+      simpa using hH.im_ballForm_smul_ballPeriod_sub_pos e hb hneg (c := I) (by simp) (by simp) hw
+    · -- `Im (zᴴ M (i z) - (i z)ᴴ M z) = 2 Re (zᴴ M z)` for `M = φ(β)` positive definite
+      have hre := (Complex.pos_iff.mp ((hpos φ hφ).dotProduct_mulVec_pos hw)).1
+      rw [CMType.periodStructure_apply_of_ne _ _ hφ]
+      simp only [mulVec_smul, dotProduct_smul, star_smul, smul_dotProduct, smul_eq_mul, sub_im,
+        mul_im, star_def, conj_re, conj_im, I_re, I_im]
+      linarith
+  · rcases eq_or_ne φ φ₀ with rfl | hφ
+    · simp [hw]
+    · simp [hw, hφ]
+
+end FixedForm
+
+/-! ### The theta torus at a point of the positive ball -/
+
+section Torus
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} [Fintype Φ] {φ₀ : Φ}
+  {n m : Type*} [Fintype n] [DecidableEq n] (D : PELData E Φ φ₀ n) {β : Matrix n n E}
+  {e : (n → ℂ) ≃ₗ[ℂ] ℂ × (m → ℂ)} {g : GL n 𝔸ᶠ[E]} (hβ : IsFrameFor E β g)
+  (hpos : ∀ φ : Φ, φ ≠ φ₀ → (β.map (φ : E →+* ℂ)).PosDef)
+  (hneg : ∀ d : m → ℂ, d ≠ 0 →
+    RCLike.re (e.symm (0, d) ⬝ᵥ β.map φ₀ *ᵥ star (e.symm (0, d))) < 0)
+  {b : m → ℂ} (hb : b ∈ (β.map φ₀).positiveBall e)
+
+/-- **The theta torus at a point `b` of the positive ball** of `φ₀(β)`, for a frame `g` for `β`:
+the polarized period map for `(g, J_b)`, `J_b = -R` the negative of the reflection `R` of
+`φ₀(β)` in `u_b = star x_b`, with stored matrix `-β`, period map `Q_b`
+(`TauCeti.PolarizedPeriodMap.ballPeriodMapEquiv`) and form `B_b (u, v) = L (Q_b⁻¹ u, v)`
+(`TauCeti.PolarizedPeriodMap.ballTorusForm`). Here `φ(β)` is positive definite for `φ ≠ φ₀` and
+`φ₀(β)` is negative at the conjugates of the nonzero vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`. -/
+def ballTorus : PolarizedPeriodMap D g (-((unitaryGroupOf.reflection
+    (hβ.isHermitian.map (φ₀ : E →+* ℂ) (IsCMField.complexEmbedding_complexConj E φ₀))
+    (star (e.symm (1, b))) : GL n ℂ) : Matrix n n ℂ)) (Φ → n → ℂ) where
+  formMatrix := -β
+  isFrameFor := hβ.neg
+  periodMap :=
+    ballPeriodMapEquiv φ₀ (β.map φ₀) e (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb)
+  isPeriodMap := isPeriodMap_ballPeriodMapEquiv _ _
+  form := ballTorusForm D (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb)
+  re_form_comm := re_ballTorusForm_comm hβ.isHermitian _
+  hasPositiveRiemannForm := hasPositiveRiemannForm_ballTorusForm hpos hneg hβ.isHermitian hb
+  riemannForm_periodMap_vecEmbedding y z := by
+    rw [coe_ballPeriodMapEquiv]
+    exact riemannForm_ballTorusForm_ballPeriodMap_vecEmbedding hβ.isHermitian _ y z
+
+/-- The stored matrix of the torus at `b` is `-β`. -/
+@[simp]
+theorem formMatrix_ballTorus : (ballTorus D hβ hpos hneg hb).formMatrix = -β :=
+  (rfl)
+
+/-- The period map of the torus at `b` is the automorphism `Q_b`
+(`TauCeti.PolarizedPeriodMap.ballPeriodMapEquiv`), whose value is given by
+`TauCeti.PolarizedPeriodMap.coe_ballPeriodMapEquiv`. -/
+@[simp]
+theorem periodMap_ballTorus : (ballTorus D hβ hpos hneg hb).periodMap =
+    ballPeriodMapEquiv φ₀ (β.map φ₀) e (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb) :=
+  (rfl)
+
+/-- The form of the torus at `b` is `B_b`. -/
+@[simp]
+theorem form_ballTorus :
+    (ballTorus D hβ hpos hneg hb).form =
+      ballTorusForm D (dotProduct_mulVec_ne_zero_of_mem_positiveBall hb) :=
+  (rfl)
+
+/-- **The torus at `b` is a theta torus**: `J_b = -R` is a negative reflection, and
+multiplication by `c ∈ 𝓞_E` is adjoint to multiplication by `conj c` for `B_b`. -/
+theorem isThetaTorus_ballTorus : (ballTorus D hβ hpos hneg hb).IsThetaTorus where
+  isNegReflection := unitaryGroupOf.isNegReflection_neg_val_reflection _
+    (by rw [star_star]; exact dotProduct_mulVec_ne_zero_of_mem_positiveBall hb)
+  form_scalarAction c u z := by
+    obtain ⟨w, rfl⟩ := (ballTorus D hβ hpos hneg hb).periodMap.surjective u
+    obtain ⟨w', rfl⟩ := (ballTorus D hβ hpos hneg hb).periodMap.surjective z
+    rw [scalarAction_periodMap, scalarAction_periodMap]
+    simp only [periodMap_ballTorus, coe_ballPeriodMapEquiv, form_ballTorus,
+      ballTorusForm_ballPeriodMap_apply]
+    exact ballFixedForm_matrixAction_scalar_ballPeriodMap D β e b _ w w'
+
+end Torus
+
+end TauCeti.PolarizedPeriodMap

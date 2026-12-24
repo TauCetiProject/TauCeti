@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.Zariski.Basic
 import TauCeti.AlgebraicGeometry.Sites.Flat
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Comparison of the affine and scheme fpqc sites
@@ -63,20 +64,9 @@ private theorem fpqcTopology_le_inducedTopology :
       (fun i ↦ (algSpec (CommRingCat.of R)).map (f i).op) ∈
         (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) _ := by
     rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
-    let 𝒰 : (Spec (CommRingCat.of A.unop)).Cover (Scheme.precoverage @Flat.{u}) :=
-      { I₀ := Fin n
-        X i := Spec (CommRingCat.of (B i))
-        f i := Spec.map (CommRingCat.ofHom (f i).hom.toRingHom)
-        mem₀ := (faithfullyFlat_pi_iff_mem_flat_precoverage _).mp hf }
-    have (i : Fin n) : QuasiCompact (𝒰.f i) :=
-      inferInstanceAs (QuasiCompact (Spec.map (CommRingCat.ofHom (f i).hom.toRingHom)))
-    have : Scheme.JointlySurjective (Scheme.precoverage @Flat.{u}) :=
-      Scheme.instJointlySurjectivePrecoverage (P := @Flat.{u})
-    have : QuasiCompactCover 𝒰.toPreZeroHypercover :=
-      QuasiCompactCover.of_finite (𝒰 := 𝒰)
-    have h𝒰 : 𝒰.presieve₀ ∈ Scheme.fpqcPrecoverage _ :=
-      ⟨Scheme.presieve₀_mem_qcPrecoverage_iff.mpr inferInstance, 𝒰.mem₀⟩
-    exact Precoverage.generate_mem_toGrothendieck h𝒰
+    exact Precoverage.generate_mem_toGrothendieck <|
+      (ofArrows_specMap_mem_fpqcPrecoverage_iff fun i ↦
+        CommRingCat.ofHom (f i).hom.toRingHom).mpr ((faithfullyFlat_pi_iff_exists_finset _).mp hf)
   apply GrothendieckTopology.superset_covering _ _ hcover
   rw [← Sieve.functorPushforward_ofArrows]
   exact Sieve.functorPushforward_monotone _ _

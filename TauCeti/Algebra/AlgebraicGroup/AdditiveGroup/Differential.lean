@@ -110,12 +110,7 @@ theorem mapValue_derivationComp_gaTangentLinearEquiv_symm_one
     apply (gaTangentLinearEquiv (R := R) (B := C)).injective
     simp only [gaTangentLinearEquiv_apply, Derivation.mapValue_apply,
       gaTangentLinearEquiv_symm_apply_ι, map_one]
-  ext a
-  simp only [Derivation.mapValue_apply, derivationComp_apply]
-  have ha := DFunLike.congr_fun hga (φ a)
-  simp only [Derivation.mapValue_apply] at ha
-  -- Evaluation erases the counit-algebra indexing introduced by precomposition.
-  exact ha
+  rw [Derivation.mapValue_derivationComp, hga]
 
 /-- The image of the differential of an additive one-parameter subgroup is the line spanned by
 its unit tangent vector, over every commutative coefficient algebra. -/

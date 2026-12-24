@@ -29,14 +29,21 @@ For the J1 topologies, `extendUnit` is continuous, and `restrictUnit t` is conti
 path continuous at `t`. The hypothesis is needed: the paths `1_{[0, 1 - 1/n)}` converge to
 `1_{[0, 1)}`, but their restrictions to `[0,1]` stay at distance `1` from that of the limit, since
 time changes of `[0,1]` fix `1`. The extensions of these restrictions do converge, so the injection
-`extendUnit` is not an embedding. Convergence on the half-line is convergence of all restrictions at
-continuity times of the limit (`TauCeti.Cadlag.tendsto_iff_tendsto_restrictUnit`), which reduces
-functional limit theorems on `[0,∞)` to the unit interval.
+`extendUnit` is not an embedding. For the same reason, when `t > 0` the final value can be
+prescribed separately: the restriction to `[0, t]` of `concat t x y`, whose final value is `y 0`, is
+jointly continuous in `(x, y)` at every `x` continuous at `t`
+(`TauCeti.Cadlag.continuousAt_restrictUnit_concat`).
+
+Convergence on the half-line is convergence of all restrictions at continuity times of the limit
+(`TauCeti.Cadlag.tendsto_iff_tendsto_restrictUnit`), which reduces functional limit theorems on
+`[0,∞)` to the unit interval.
 
 ## Main declarations
 
 * `TauCeti.Cadlag.restrictUnit`, `TauCeti.Cadlag.extendUnit`: the two maps.
 * `TauCeti.Cadlag.continuousAt_restrictUnit`: continuity of the rescaled restriction.
+* `TauCeti.Cadlag.continuousAt_restrictUnit_concat`: joint continuity of the restriction of a
+  concatenation at the end of the interval.
 * `TauCeti.Cadlag.continuous_extendUnit`: continuity of the extension.
 * `TauCeti.Cadlag.tendsto_iff_tendsto_restrictUnit`: J1 convergence through restrictions.
 
@@ -91,6 +98,12 @@ value. -/
   ext s
   simp
 
+/-- The restriction to `[0, t]` depends only on the path up to time `t`. -/
+@[simp] theorem restrictUnit_stop (t : ℝ≥0) (x : Cadlag E) :
+    restrictUnit t (stop t x) = restrictUnit t x := by
+  ext s
+  simp [mul_le_of_le_one_right']
+
 /-- Rescaled restrictions of constant paths are constant. -/
 @[simp] theorem restrictUnit_const (t : ℝ≥0) (e : E) :
     restrictUnit t (const e) = .const e := by
@@ -111,6 +124,17 @@ value. -/
 /-- A path of the unit interval is determined by its extension. -/
 theorem extendUnit_injective : Function.Injective (extendUnit (E := E)) :=
   Function.LeftInverse.injective restrictUnit_one_extendUnit
+
+/-- The extension of a path is continuous at a time of `[0, 1]` exactly when the path is. -/
+@[simp] theorem continuousAt_coe_extendUnit_iff {f : CadlagUnit E} {t : I} :
+    ContinuousAt (extendUnit f) (unitInterval.toNNReal t) ↔ ContinuousAt f t := by
+  constructor <;> intro h
+  · simpa [Function.comp_def] using h.comp unitInterval.toNNReal_continuous.continuousAt
+  · have hproj : projIcc (0 : ℝ) 1 zero_le_one (unitInterval.toNNReal t) = t := by simp
+    have hc : Continuous fun s : ℝ≥0 ↦ projIcc (0 : ℝ) 1 zero_le_one s :=
+      continuous_projIcc.comp NNReal.continuous_coe
+    exact (ContinuousAt.comp (g := f) (by rwa [hproj]) hc.continuousAt).congr
+      (.of_forall fun s ↦ (extendUnit_apply f s).symm)
 
 /-- Extending the rescaled restriction to `[0, t]` and undoing the rescaling stops the path
 at `t`. -/
@@ -156,6 +180,40 @@ theorem continuousAt_restrictUnit {t : ℝ≥0} {x : Cadlag E} (hx : ContinuousA
     have hs : t * unitInterval.toNNReal s ≤ t :=
       mul_le_of_le_one_right' (unitInterval.toNNReal_le_one s)
     exact le_iSup₂ (f := fun u (_ : u ∈ Iic t) ↦ edist (id z (m z u)) (x u)) _ (mem_Iic.2 hs)
+
+/-- The restriction to `[0, t]` of a concatenation at `t` is controlled by the restriction of the
+first path and by the initial value of the second one, which is the value at the final time. -/
+private theorem edist_restrictUnit_concat_le (t : ℝ≥0) (x x' y y' : Cadlag E) :
+    edist (restrictUnit t (concat t x y)) (restrictUnit t (concat t x' y')) ≤
+      max (edist (restrictUnit t x) (restrictUnit t x')) (edist (y 0) (y' 0)) := by
+  rcases eq_zero_or_pos t with rfl | ht
+  · simp
+  have hlt {s : I} (hs : s ≠ 1) : t * unitInterval.toNNReal s < t :=
+    mul_lt_of_lt_one_right ht
+      (unitInterval.toNNReal_lt_one_iff.2 (unitInterval.lt_one_iff_ne_one.2 hs))
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
+  obtain ⟨hx, hy⟩ := max_lt_iff.1 hc
+  obtain ⟨r, hr, hxr⟩ := CadlagUnit.exists_orderIso_of_edist_lt hx
+  have hr1 : r 1 = 1 := r.map_top
+  refine CadlagUnit.edist_le_of_orderIso r (fun s ↦ (hr s).le) fun s ↦ ?_
+  rcases eq_or_ne s 1 with rfl | hs
+  · simpa [hr1] using hy.le
+  · have hrs : r s ≠ 1 := fun h ↦ hs (r.injective (h.trans hr1.symm))
+    simpa [hlt hs, hlt hrs] using (hxr s).le
+
+/-- **Joint continuity of the restriction of a concatenation.** For `t > 0`, the rescaled
+restriction to `[0, t]` of `concat t x y` is that of `x` with its final value replaced by `y 0`; for
+`t = 0` it is the constant path at `y 0`. It is J1 continuous at every pair whose first path is
+continuous at `t`, although the concatenation itself may jump at `t`. -/
+theorem continuousAt_restrictUnit_concat {t : ℝ≥0} {x y : Cadlag E} (hx : ContinuousAt x t) :
+    ContinuousAt (fun p : Cadlag E × Cadlag E ↦ restrictUnit t (concat t p.1 p.2)) (x, y) := by
+  rw [ContinuousAt, tendsto_iff_edist_tendsto_0]
+  have h₁ := tendsto_iff_edist_tendsto_0.1
+    ((continuousAt_restrictUnit hx).comp (continuousAt_fst (p := (x, y))))
+  have h₂ := tendsto_iff_edist_tendsto_0.1
+    ((continuous_eval_zero (E := E)).comp continuous_snd |>.tendsto (x, y))
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by simpa using h₁.max h₂)
+    (fun _ ↦ zero_le) fun p ↦ edist_restrictUnit_concat_le t p.1 x p.2 y
 
 /-- The extension from the unit interval to the half-line is J1 continuous. -/
 theorem continuous_extendUnit : Continuous (extendUnit (E := E)) := by

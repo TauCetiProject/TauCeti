@@ -10,9 +10,10 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 import TauCeti.AlgebraicGeometry.Frobenius.FixedPoints
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.GroupScheme.Etale
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 -- Apply the general étale kernel theorem using the construction of the Lang kernel.
 import all TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
@@ -148,27 +149,13 @@ theorem isIso_sigmaDesc_langKernelLift [LocallyOfFinitePresentation G.X.hom] :
   let s (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) : Spec (.of k) ⟶ H.left :=
     (langKernelLift k a ha x (by simp)).left
   have hsection (x) : s x ≫ H.hom = 𝟙 _ := Over.w (langKernelLift k a ha x (by simp))
-  have : ∀ x, IsOpenImmersion (s x) := by
-    intro x
-    have : IsSplitMono (s x) := ⟨⟨⟨H.hom, hsection x⟩⟩⟩
-    have : Etale (s x ≫ H.hom) := by rw [hsection]; infer_instance
-    have : Etale (s x) := Etale.of_comp _ H.hom
-    exact IsOpenImmersion.of_etale_of_universallyInjective _
-  have hins (x y) (h : s x = s y) : x = y := by
-    have h' : langKernelLift k a ha x (by simp) = langKernelLift k a ha y (by simp) :=
-      Over.OverMorphism.ext h
-    simpa only [langKernelLift_ι] using congrArg (· ≫ langKernelι k a ha G) h'
+  have : ∀ x, IsOpenImmersion (s x) := fun x ↦
+    (s x).isOpenImmersion_of_comp_eq_id (hsection x)
   have hdisj (x y) (hxy : x ≠ y) : Disjoint (Set.range (s x)) (Set.range (s y)) := by
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨t, rfl⟩ ⟨u, hu⟩
-    have hr : Set.range (s x) ⊆ Set.range (s y) := by
-      rintro _ ⟨t', rfl⟩
-      exact ⟨u, (hu.trans (congrArg (s x) (Subsingleton.elim t t')))⟩
-    let l := IsOpenImmersion.lift (s y) (s x) hr
-    have hls : l ≫ s y = s x := IsOpenImmersion.lift_fac _ _ _
-    have hl : l = 𝟙 _ := by
-      rw [← Category.comp_id l, ← hsection y, ← Category.assoc, hls, hsection, hsection]
-    exact hxy (hins x y (by simpa [hl] using hls.symm))
+    refine (AlgebraicGeometry.disjoint_range_left_iff (langKernelLift k a ha x (by simp))
+      (langKernelLift k a ha y (by simp))).mpr fun t ht ↦ hxy ?_
+    simpa only [langKernelLift_ι] using congrArg (· ≫ langKernelι k a ha G)
+      ((AlgebraicGeometry.left_apply_eq_iff_eq _ _ t).mp ht)
   have hF : qPowerFrobenius k H.hom a ha = 𝟙 H.left := by
     simpa only [qPowerFrobeniusOver_left, Over.id_left] using
       congrArg (fun z ↦ z.left) (qPowerFrobeniusOver_langKernel k a ha G)
@@ -191,7 +178,7 @@ instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation
       {y : Spec (.of k) ⟶ G.X.left //
         y ≫ G.X.hom = Spec.map (CommRingCat.ofHom (algebraMap k k))} :=
     ⟨x.left, by
-      rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+      rw [Spec.map_algebraMap_self]
       exact Over.w x⟩
   have : Finite (𝟙_ (Over (Spec (.of k))) ⟶ G.X) :=
     Finite.of_injective toPoint fun _ _ hx ↦ Over.OverMorphism.ext (congrArg Subtype.val hx)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
+import TauCeti.Algebra.Bialgebra.GroupLike.Descent
 
 /-!
 # Geometric characters determine morphisms to groups of multiplicative type
@@ -40,28 +41,10 @@ action on geometric characters. The target coordinate algebra is arbitrary. -/
 theorem geometricCharacterMap_injective (hH : multiplicativeTypeCommHopfAlgProperty k H) :
     Function.Injective (CommHopfAlgCat.geometricCharacterMap (H := H.obj) (K := K)) := by
   intro f g hfg
-  have hspan := (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top
-    (R := AlgebraicClosure k)
-    (C := CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)).mp
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-        ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH))
-  have hlin : (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f).hom.toLinearMap =
-      (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) g).hom.toLinearMap := by
-    apply LinearMap.ext_on_range hspan
-    intro x
-    exact (CommHopfAlgCat.val_geometricCharacterMap f x).symm.trans
-      ((congrArg GroupLike.val (DFunLike.congr_fun hfg x)).trans
-        (CommHopfAlgCat.val_geometricCharacterMap g x))
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.ext
-  intro x
-  apply Algebra.TensorProduct.includeRight_injective
-    (A := AlgebraicClosure k) (RingHom.injective (algebraMap k (AlgebraicClosure k)))
-  have hx : (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f).hom (1 ⊗ₜ[k] x) =
-      (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) g).hom (1 ⊗ₜ[k] x) :=
-    LinearMap.congr_fun hlin (1 ⊗ₜ[k] x)
-  exact (CommHopfAlgCat.baseChangeMap_apply_tmul f 1 x).symm.trans
-    (hx.trans (CommHopfAlgCat.baseChangeMap_apply_tmul g 1 x))
+  simp only [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike,
+    CommHopfAlgCat.hom_baseChangeMap] at hfg
+  exact _root_.CommHopfAlgCat.hom_ext
+    (BialgHom.mapGroupLike_tensorProductMap_injective hH.span_groupLike_algebraicClosure_eq_top hfg)
 
 /-- Equality of the induced Galois-equivariant character maps detects equality of coordinate
 morphisms out of a multiplicative-type Hopf algebra. -/

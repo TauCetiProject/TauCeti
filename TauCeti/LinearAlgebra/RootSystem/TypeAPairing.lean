@@ -51,7 +51,7 @@ variable {n : Type*} [DecidableEq n] {idx : ∀ i j : n, i ≠ j → ι}
 /-- **A root pairing with the pairings of type `A` is reduced**: if every root is some `e_i - e_j`
 and the pairing of `e_i - e_j` with the coroot of `e_k - e_l` is `δ_ik - δ_il - δ_jk + δ_jl`, the
 only roots proportional to a root `α` are `±α`, by `RootPairing.isReduced_of_pairing_comm`. -/
-theorem isReduced_of_pairing_eq_delta [IsDomain R] [NeZero (2 : R)] [IsTorsionFree R M]
+theorem isReduced_of_pairing_eq_delta [IsDomain R] [NeZero (2 : R)]
     (hidx : ∀ μ, ∃ i j, ∃ hij : i ≠ j, μ = idx i j hij)
     (hpair : ∀ i j k l (hij : i ≠ j) (hkl : k ≠ l), P.pairing (idx i j hij) (idx k l hkl) =
       (if i = k then 1 else 0) - (if i = l then 1 else 0) - (if j = k then 1 else 0) +

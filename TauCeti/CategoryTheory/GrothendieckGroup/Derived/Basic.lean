@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
 # Abelian K₀ and the bounded derived category
@@ -209,11 +210,8 @@ private lemma lift_boundedDerivedHomologyEulerChar_comp_toBoundedDerivedK0 :
       AddMonoidHom.id (AbelianK0 A) :=
   hom_ext fun X ↦ by
     have hs : ∀ n ∉ ({0} : Finset ℤ), IsZero ((homologyFunctor A n).obj
-        ((DerivedCategory.Bounded.singleFunctor A 0).obj X).obj) := fun n hn ↦ by
-      rw [Finset.mem_singleton] at hn
-      rcases lt_or_gt_of_ne hn with hn | hn
-      · exact DerivedCategory.isZero_of_isGE ((DerivedCategory.singleFunctor A 0).obj X) 0 n hn
-      · exact DerivedCategory.isZero_of_isLE ((DerivedCategory.singleFunctor A 0).obj X) 0 n hn
+        ((DerivedCategory.Bounded.singleFunctor A 0).obj X).obj) := fun n hn ↦
+      DerivedCategory.isZero_homologyFunctor_obj_singleFunctor_obj X (Finset.notMem_singleton.1 hn)
     rw [AddMonoidHom.comp_apply, toBoundedDerivedK0_of, TriangulatedK0.lift_of,
       boundedDerivedHomologyEulerChar_obj _ hs, Finset.sum_singleton, Int.negOnePow_zero,
       Units.val_one, one_smul, AddMonoidHom.id_apply]

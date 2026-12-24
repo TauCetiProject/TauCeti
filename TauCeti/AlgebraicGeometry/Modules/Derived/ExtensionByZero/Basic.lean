@@ -98,8 +98,7 @@ instance isIso_derivedExtendByZeroAdjunction_unit :
     IsIso (derivedExtendByZeroAdjunction U).unit :=
   (derivedExtendByZeroAdjunction U).isIso_unit_of_iso
     (Functor.mapDerivedCategoryCompIso _ _ ≪≫
-      NatIso.mapDerivedCategory (extendByZeroCompRestrictIso U) ≪≫
-      Functor.mapDerivedCategoryIdIso _)
+      NatIso.mapDerivedCategoryToId (extendByZeroCompRestrictIso U))
 
 /-- Derived extension by zero is fully faithful. -/
 def fullyFaithfulDerivedExtendByZero : (derivedExtendByZero U).FullyFaithful :=
@@ -152,8 +151,7 @@ lemma derivedRestrictCompDerivedExtendByZeroIso_hom_app_Q_obj
 /-- Restriction to the full open followed by extension by zero recovers the original object. -/
 def derivedRestrictExtendByZeroTopIso :
     derivedRestrictExtendByZero (⊤ : X.Opens) ≅ 𝟭 (DerivedCategory X.Modules) :=
-  NatIso.mapDerivedCategory (asIso (extendByZeroAdjunction (⊤ : X.Opens)).counit) ≪≫
-    Functor.mapDerivedCategoryIdIso _
+  NatIso.mapDerivedCategoryToId (asIso (extendByZeroAdjunction (⊤ : X.Opens)).counit)
 
 /-- The full-open isomorphism is induced by the counit of extension by zero from the full open. -/
 lemma derivedRestrictExtendByZeroTopIso_hom :

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Component.Pairing
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 import TauCeti.Algebra.Group.Submonoid.Closure
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 
 /-!
 # Irreducible components from a base
@@ -49,6 +50,8 @@ Heights and positivity of roots of the component are the same for both bases.
   from two bases agree.
 * `RootPairing.Base.cartanMatrixIn_componentBase`: the Cartan matrix of the base of a component is
   the corresponding block of the Cartan matrix of the whole base.
+* `RootPairing.Base.map_componentBase_componentPairingEquiv`: an equivalence of root pairings
+  carries component bases to component bases.
 * `RootPairing.Base.mem_closure_root_componentBase_iff`,
   `RootPairing.Base.height_componentBase`: the base of a component has the positive cone and the
   heights cut out by the whole base.
@@ -407,6 +410,19 @@ theorem cartanMatrix_componentBase [P.IsCrystallographic] (i j : (b.componentBas
       b.cartanMatrix ⟨i, (b.mem_support_componentBase C).mp i.property⟩
         ⟨j, (b.mem_support_componentBase C).mp j.property⟩ :=
   b.cartanMatrixIn_componentBase C ℤ i j
+
+/-- **Component bases are natural.** An equivalence of root pairings `e : P ≃ Q` carries the base
+of `C` cut out by `b` to the base of the corresponding component `D = e.componentEquiv C` cut out by
+the pushed-forward base `b.map e`. -/
+theorem map_componentBase_componentPairingEquiv {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂]
+    [Module K M₂] [AddCommGroup N₂] [Module K N₂] {Q : RootPairing ι₂ K M₂ N₂} [Finite ι₂]
+    [Q.IsRootSystem] (e : P.Equiv Q) {D : Q.Component} (hD : e.componentEquiv C = D) :
+    (b.componentBase C).map (e.componentPairingEquiv C hD) = (b.map e).componentBase D := by
+  classical
+  refine Base.ext (Finset.ext fun i ↦ ?_)
+  obtain ⟨j, rfl⟩ := (e.componentPairingEquiv C hD).indexEquiv.surjective i
+  simp only [support_map_eq, (Equiv.injective _).mem_finset_image, mem_support_componentBase,
+    Equiv.coe_componentPairingEquiv_indexEquiv_apply]
 
 end ComponentPairing
 

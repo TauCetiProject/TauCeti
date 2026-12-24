@@ -30,6 +30,9 @@ characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On 
 this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
 and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
 after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+Multiplying the characteristic function of a measure on `ℝ` by the phase `exp (-(t * m) i)` gives
+that of its translate by `-m`
+(`MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_const`).
 Since `cos x ≥ 1 - x ^ 2 / 2`, a measure carried by `[-a, a]` has
 `(1 - (t * a) ^ 2 / 2) * μ(ℝ) ≤ Re (charFun μ t)` (`TauCeti.one_sub_sq_div_two_mul_le_re_charFun`).
 These facts support integral manipulations in characteristic-function formulas and
@@ -195,6 +198,13 @@ theorem integral_cos_inner_eq_re_charFun (t : E) :
 end InnerProductSpace
 
 section Real
+
+/-- Multiplying the characteristic function of a measure `μ` on `ℝ` by the phase `exp (-(t * m) i)`
+gives the characteristic function of the translate of `μ` by `-m`. -/
+theorem _root_.MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_const (μ : Measure ℝ)
+    (m t : ℝ) : charFun μ t * cexp (-(t * m) * I) = charFun (μ.map (· + -m)) t := by
+  rw [charFun_map_add_const]
+  simp
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 

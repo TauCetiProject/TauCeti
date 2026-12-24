@@ -16,7 +16,9 @@ import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Idempotent
+import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Lifting projective modules from a reduction
@@ -47,6 +49,10 @@ lift to finite projective `R`-modules without a Noetherian hypothesis. The proof
 free presentation and lifts its splitting idempotent; its endomorphism ring is complete because
 it is finite free over `R`, by `IsAdicComplete.of_finite_projective`.
 
+When `I = (r)` is principal, such a lift recognizes finite projective modules by their reduction:
+an `(r)`-adically separated module `M` without `r`-torsion is finite projective as soon as `M ⧸ r M`
+is, because the lift of `M ⧸ r M` maps isomorphically onto `M`.
+
 ## Main results
 
 * `TauCeti.exists_isIdempotentElem_endMapQ_eq`: idempotent endomorphisms of `N ⧸ r • N` lift to
@@ -59,6 +65,8 @@ it is finite free over `R`, by `IsAdicComplete.of_finite_projective`.
   free modules over an adically complete commutative ring.
 * `TauCeti.exists_finite_projective_lift`: finite projective modules over `R ⧸ I` lift over an
   `I`-adically complete commutative ring.
+* `Module.finite_and_projective_of_quotient_smul_top`: over an `(r)`-adically complete ring, a
+  separated module without `r`-torsion is finite projective when its reduction is.
 
 ## References
 
@@ -237,3 +245,28 @@ theorem exists_finite_projective_lift {S : Type u} [CommRing S] (I : Ideal S)
   exact ⟨X, inferInstance, inferInstance, hfin, hproj, f, hf, hkerf⟩
 
 end TauCeti
+
+/-- **Finite projectivity from the reduction modulo `r`.** Let `R` be an `(r)`-adically complete
+commutative ring and `M` an `(r)`-adically separated `R`-module without `r`-torsion. If `M ⧸ r M`
+is finite projective over `R ⧸ (r)`, then `M` is finite projective over `R`. Neither `R` nor `M`
+is assumed Noetherian, and `r` may be a zero divisor in `R`. -/
+theorem Module.finite_and_projective_of_quotient_smul_top {R : Type*} [CommRing R] {r : R}
+    [IsAdicComplete (Ideal.span {r}) R] {M : Type*} [AddCommGroup M] [Module R M]
+    [IsHausdorff (Ideal.span {r}) M] (hr : IsSMulRegular M r)
+    [Module.Finite (R ⧸ Ideal.span {r}) (M ⧸ Ideal.span {r} • (⊤ : Submodule R M))]
+    [Module.Projective (R ⧸ Ideal.span {r}) (M ⧸ Ideal.span {r} • (⊤ : Submodule R M))] :
+    Module.Finite R M ∧ Module.Projective R M := by
+  -- Lift the reduction to a finite projective module `P`, and lift `P → M ⧸ r M` to `g : P → M`.
+  obtain ⟨P, _, _, _, _, f, hf, hker⟩ := TauCeti.exists_finite_projective_lift (Ideal.span {r})
+    (M ⧸ Ideal.span {r} • (⊤ : Submodule R M))
+  obtain ⟨g, hg⟩ := Module.projective_lifting_property
+    (Ideal.span {r} • ⊤ : Submodule R M).mkQ f (Submodule.mkQ_surjective _)
+  have : IsAdicComplete (Ideal.span {r}) P := .of_finite_projective _ _
+  have hsurj : Function.Surjective g := surjective_of_mkQ_comp_surjective (hg ▸ hf)
+  have hinj : Function.Injective g := by
+    refine hr.injective_of_injective_quotSMulTop_map
+      (QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr fun x hx ↦ ?_)
+    rw [← Submodule.ideal_span_singleton_smul] at hx ⊢
+    rwa [← hker, LinearMap.mem_ker, ← hg, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+  exact ⟨.of_surjective g hsurj, .of_equiv (LinearEquiv.ofBijective g ⟨hinj, hsurj⟩)⟩

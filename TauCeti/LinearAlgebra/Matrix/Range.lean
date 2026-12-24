@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Data.Matrix.Composition
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -54,6 +55,8 @@ vanishing on the range is a dot product with such a `z`.
   by applying a ring homomorphism or ring equivalence coordinatewise.
 * `Matrix.rangeVecMulLinearFromBlocksEquiv` and `Matrix.rangeMulVecBilinFromBlocksEquiv`: product
   decompositions for the row and column ranges of `Matrix.fromBlocks e 0 0 f`.
+* `Matrix.rangeMulVecBilinCompEquiv`: the column range of a block matrix with entries in
+  `Matrix κ κ R` is the group of `κ`-tuples in the column range of its flattening.
 * `Matrix.rangeVecMulLinearTransposeMapOpEquiv`: `Rᵐᵒᵖ`-linear isomorphism identifying the row
   range of `eᵀ.map MulOpposite.op` with the column range of `e`.
 * `Matrix.rangeMulVecBilinSubmatrixEquiv`: `Rᵐᵒᵖ`-linear isomorphism of column ranges when both
@@ -871,6 +874,47 @@ theorem coe_rangeMulVecBilinFromBlocksEquiv_symm_apply (e : Matrix ι' ι R) (f 
 
 end FromBlocks
 
+section Comp
+
+variable [Fintype ι] [Fintype κ] [DecidableEq κ]
+
+/-- **Flattening on column ranges.** Let `M` be a matrix with entries in `Matrix κ κ R`. A vector of
+`κ × κ` matrices lies in the column range of `M` exactly when each of its `κ` inner columns lies
+in the column range of the flattening of `M`. So the column range of `M` is the group of `κ`-tuples
+in the column range of the flattening. -/
+def rangeMulVecBilinCompEquiv (M : Matrix ι' ι (Matrix κ κ R)) :
+    (κ → range ((comp ι' ι κ κ R M).mulVecBilin R Rᵐᵒᵖ)) ≃+
+      range (M.mulVecBilin (Matrix κ κ R) (Matrix κ κ R)ᵐᵒᵖ) where
+  toFun v := ⟨fun i ↦ .of fun a b ↦ (v b : ι' × κ → R) (i, a), by
+    choose y hy using fun b ↦ (v b).property
+    refine ⟨fun j ↦ .of fun c b ↦ y b (j, c), ?_⟩
+    ext i a b
+    rw [mulVecBilin_apply, mulVec, dotProduct, Matrix.sum_apply, ← comp_mulVec_apply]
+    exact congrFun (hy b) (i, a)⟩
+  invFun w b := ⟨fun p ↦ (w : ι' → Matrix κ κ R) p.1 p.2 b, by
+    obtain ⟨y, hy⟩ := w.property
+    refine ⟨fun p ↦ y p.1 p.2 b, funext fun p ↦ ?_⟩
+    rw [mulVecBilin_apply, comp_mulVec_apply, ← hy, mulVecBilin_apply, mulVec, dotProduct,
+      Matrix.sum_apply]⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+
+@[simp]
+theorem coe_rangeMulVecBilinCompEquiv_apply (M : Matrix ι' ι (Matrix κ κ R))
+    (v : κ → range ((comp ι' ι κ κ R M).mulVecBilin R Rᵐᵒᵖ)) (i : ι') (a b : κ) :
+    (rangeMulVecBilinCompEquiv M v : ι' → Matrix κ κ R) i a b = (v b : ι' × κ → R) (i, a) :=
+  (rfl)
+
+@[simp]
+theorem coe_rangeMulVecBilinCompEquiv_symm_apply (M : Matrix ι' ι (Matrix κ κ R))
+    (w : range (M.mulVecBilin (Matrix κ κ R) (Matrix κ κ R)ᵐᵒᵖ)) (b : κ) (p : ι' × κ) :
+    ((rangeMulVecBilinCompEquiv M).symm w b : ι' × κ → R) p =
+      (w : ι' → Matrix κ κ R) p.1 p.2 b :=
+  (rfl)
+
+end Comp
+
 end ColumnRange
 
 /-- The column range of `1 : Matrix m m R` is `Rᵐᵒᵖ`-linearly isomorphic to `m → Rᵐᵒᵖ`. -/
@@ -976,9 +1020,9 @@ end Matrix
 
 /-! ### Sums and intersections of column spans -/
 
-namespace TauCeti
-
 open Matrix
+
+namespace TauCeti
 
 section SpanColSupInf
 

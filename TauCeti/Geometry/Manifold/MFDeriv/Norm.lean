@@ -37,6 +37,8 @@ modelled on a Banach space.
   chart expression of `Df`.
 * `ContMDiffAt.continuousAt_mfderivNorm`, `ContMDiff.continuous_mfderivNorm`: for `C¹` maps,
   `x ↦ ‖mfderiv f x‖` is continuous.
+* `ContMDiffAt.continuousAt_norm_mfderiv`, `ContMDiff.continuous_norm_mfderiv`: the same for the
+  operator norms of continuous Riemannian metrics.
 -/
 
 public section
@@ -262,5 +264,28 @@ theorem _root_.ContMDiff.continuous_mfderivNorm (hf : ContMDiff I J 1 f) :
   continuous_iff_continuousAt.2 fun x₀ ↦ (hf x₀).continuousAt_mfderivNorm hν hν'
 
 end Chart
+
+section Riemannian
+
+variable [IsManifold I 1 M] [IsManifold J 1 N]
+  [RiemannianBundle fun x : M ↦ TangentSpace I x]
+  [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x]
+  [RiemannianBundle fun y : N ↦ TangentSpace J y]
+  [IsContinuousRiemannianBundle E' fun y : N ↦ TangentSpace J y]
+
+/-- For continuous Riemannian metrics, the operator norm of the differential of `f` is continuous at
+each point where `f` is `C¹`. -/
+theorem _root_.ContMDiffAt.continuousAt_norm_mfderiv {x₀ : M} (hf : ContMDiffAt I J 1 f x₀) :
+    ContinuousAt (fun x ↦ ‖mfderiv I J f x‖) x₀ :=
+  (hf.continuousAt_mfderivNorm (isContinuousTangentNorm_norm I M)
+    (isContinuousTangentNorm_norm J N)).congr (.of_forall (mfderivNorm_normSeminorm f _))
+
+/-- For continuous Riemannian metrics, the operator norm of the differential of a `C¹` map is
+continuous. -/
+theorem _root_.ContMDiff.continuous_norm_mfderiv (hf : ContMDiff I J 1 f) :
+    Continuous fun x ↦ ‖mfderiv I J f x‖ :=
+  continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt_norm_mfderiv
+
+end Riemannian
 
 end TauCeti

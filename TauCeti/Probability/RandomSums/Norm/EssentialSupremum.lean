@@ -18,11 +18,13 @@ import TauCeti.Probability.RandomSums.UnitRandomization
 For a scalar law invariant under multiplication by every unit scalar, the
 essential supremum of a finite vector sum is the scalar essential supremum times
 the corresponding norm for independent Haar units. This applies to real signs and
-to complex phases, in arbitrary normed spaces.
+to complex phases, in arbitrary normed spaces. In particular a circular law dominates real
+signs, viewed as complex scalars, with multiplier its essential supremum
+(`MeasureTheory.Measure.eLpNorm_mul_lawNorm_rademacherMeasure_top_le`).
 
 Lower semicontinuity of the random supremum norm permits testing it on the support
 of the coefficient law. Constant tuples in that support give the lower estimate;
-contraction gives the upper estimate.
+contraction gives the upper estimate at every exponent at least one, including infinity.
 
 ## References
 
@@ -33,6 +35,7 @@ contraction gives the upper estimate.
 public noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open TauCeti.Probability (rademacherMeasure ae_norm_eq_one_map_ofReal_rademacherMeasure)
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
@@ -64,6 +67,31 @@ theorem eLpNorm_mul_lawNorm_top_le_of_symmetricLaw {g u : Measure 𝕜}
   have hle := TauCeti.le_essSup_of_lowerSemicontinuousAt (hF _) hmem
   simpa only [← Pi.smul_def, lawNorm_smul] using hle
 
+/-- For a field-symmetric scalar law and an exponent at least one, the random norm
+is bounded by the scalar essential supremum times the Haar-unit sum norm.
+The scalar law may be unbounded. -/
+theorem lawNorm_le_eLpNorm_top_mul_of_symmetricLaw {g u : Measure 𝕜}
+    [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
+    (hg : TauCeti.SymmetricLaw 𝕜 id g) (hu : IsUnitLaw u) (hp : 1 ≤ p) (x : ι → E) :
+    g.lawNorm p x ≤ eLpNorm id ∞ g * u.lawNorm p x := by
+  have hb : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ g), ∀ i, ‖z i‖ₑ ≤ eLpNorm id ∞ g :=
+    Measure.ae_pi_of_ae (p := fun _ z ↦ ‖z‖ₑ ≤ eLpNorm id ∞ g) fun _ ↦ by
+      rw [eLpNorm_exponent_top aestronglyMeasurable_id]
+      exact ae_le_eLpNormEssSup
+  rw [g.lawNorm_eq_eLpNorm_lawNorm_smul hg hu.ae_norm_eq_one x]
+  refine (eLpNorm_le_of_ae_eNorm_bound (C := eLpNorm id ∞ g * u.lawNorm p x)
+    (measurable_lawNorm_smul x).aestronglyMeasurable ?_).trans_eq (by simp)
+  filter_upwards [hb] with z hz
+  have hnorm : (‖z‖₊ : ℝ≥0∞) ≤ eLpNorm id ∞ g := by
+    rw [Pi.nnNorm_def, ENNReal.coe_finset_sup]
+    exact Finset.sup_le fun i _ ↦ by simpa only [eNorm_eq_nnNorm] using hz i
+  calc
+    _ ≤ (‖z‖₊ : ℝ≥0∞) * u.lawNorm p x := by
+      rw [eNorm_eq_self]
+      exact lawNorm_smul_le_of_forall_norm_le hu.symmetricLaw hp (M := ‖z‖₊)
+        (fun i ↦ norm_le_pi_norm z i) x
+    _ ≤ eLpNorm id ∞ g * u.lawNorm p x := by gcongr
+
 /-- For a field-symmetric scalar law, the essential supremum of a finite
 random sum is the scalar essential supremum times the Haar-unit sum norm.
 The scalar law may be unbounded. Over `ℂ` the unit law is uniform phase measure;
@@ -72,25 +100,16 @@ theorem lawNorm_top_eq_mul_of_symmetricLaw {g u : Measure 𝕜}
     [IsProbabilityMeasure g] [IsProbabilityMeasure u]
     (hg : TauCeti.SymmetricLaw 𝕜 id g) (hu : IsUnitLaw u)
     (x : ι → E) : g.lawNorm ∞ x = eLpNorm id ∞ g * u.lawNorm ∞ x := by
-  refine le_antisymm ?_ (eLpNorm_mul_lawNorm_top_le_of_symmetricLaw hg hu.ae_norm_eq_one x)
-  have hb : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ g), ∀ i, ‖z i‖ₑ ≤ eLpNorm id ∞ g :=
-    Measure.ae_pi_of_ae (p := fun _ z ↦ ‖z‖ₑ ≤ eLpNorm id ∞ g) fun _ ↦ by
-      rw [eLpNorm_exponent_top aestronglyMeasurable_id]
-      exact ae_le_eLpNormEssSup
-  have hF : LowerSemicontinuous (fun z : ι → 𝕜 ↦ u.lawNorm ∞ (fun i ↦ z i • x i)) :=
-    (lowerSemicontinuous_lawNorm u ∞).comp (by fun_prop)
-  rw [g.lawNorm_eq_eLpNorm_lawNorm_smul hg hu.ae_norm_eq_one x,
-    eLpNorm_exponent_top hF.measurable.aestronglyMeasurable]
-  apply eLpNormEssSup_le_of_ae_eNorm_bound
-  filter_upwards [hb] with z hz
-  have hnorm : (‖z‖₊ : ℝ≥0∞) ≤ eLpNorm id ∞ g := by
-    rw [Pi.nnNorm_def, ENNReal.coe_finset_sup]
-    exact Finset.sup_le fun i _ ↦ by simpa only [eNorm_eq_nnNorm] using hz i
-  calc
-    _ ≤ (‖z‖₊ : ℝ≥0∞) * u.lawNorm ∞ x := by
-      rw [eNorm_eq_self]
-      exact lawNorm_smul_le_of_forall_norm_le hu.symmetricLaw le_top (M := ‖z‖₊)
-        (fun i ↦ norm_le_pi_norm z i) x
-    _ ≤ eLpNorm id ∞ g * u.lawNorm ∞ x := by gcongr
+  exact le_antisymm (lawNorm_le_eLpNorm_top_mul_of_symmetricLaw hg hu le_top x)
+    (eLpNorm_mul_lawNorm_top_le_of_symmetricLaw hg hu.ae_norm_eq_one x)
+
+/-- At the essential-supremum endpoint, a circular law dominates real signs with multiplier
+equal to the scalar essential supremum. No boundedness assumption on the law is needed. -/
+theorem eLpNorm_mul_lawNorm_rademacherMeasure_top_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {ν : Measure ℂ} [IsProbabilityMeasure ν]
+    (hν : TauCeti.SymmetricLaw ℂ id ν) (x : ι → E) :
+    eLpNorm id ∞ ν * rademacherMeasure.lawNorm ∞ x ≤ ν.lawNorm ∞ x := by
+  simpa only [lawNorm_map_ofReal] using
+    eLpNorm_mul_lawNorm_top_le_of_symmetricLaw hν ae_norm_eq_one_map_ofReal_rademacherMeasure x
 
 end MeasureTheory.Measure

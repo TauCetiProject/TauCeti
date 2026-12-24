@@ -42,12 +42,13 @@ primitive element is moreover a unit multiple of some `p + [ϖ] α`.
 Over a perfect ring `S` of characteristic `p`, let `ξ = [ξ₀] + p u` be a distinguished element
 with `ξ₀` in the radical of `(ϖ)`. Modulo `[ϖ]` the relation `ξ x = 0` reads `p u x = -[ξ₀] x`, and
 raising it to a power that puts `[ξ₀]` into `([ϖ])` shows that `[ϖ]` divides `x`, since `p` only
-shifts Teichmüller coordinates. So `ξ` is a nonzerodivisor modulo every power of `[ϖ]`, and, if
-`S` is `ϖ`-adically separated, `ξ` is a nonzerodivisor of `𝕎 S`; no regularity of `ϖ` is needed for
-this. If moreover `ϖ` is a nonzerodivisor, `[ϖ]` is a nonzerodivisor modulo `ξ`. For `S = R⁺`
-the ring of integral elements of a perfectoid Tate ring of characteristic `p` and `ϖ` a
-pseudouniformiser, this applies to every primitive `ξ`. These are the regularity properties used
-to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
+shifts Teichmüller coordinates. So `ξ` is a nonzerodivisor modulo every power of `[ϖ]`; no
+regularity of `ϖ` is needed for this. If moreover `ϖ` is a nonzerodivisor, `[ϖ]` is a nonzerodivisor
+modulo `ξ`. That `ξ` is a nonzerodivisor of `𝕎 S`, whatever `ξ₀` is, is
+`WittVector.IsDistinguished.mem_nonZeroDivisors` in
+`TauCeti.RingTheory.WittVector.Primitive.Torsion`. For `S = R⁺` the ring of integral elements of a
+perfectoid Tate ring of characteristic `p` and `ϖ` a pseudouniformiser, this applies to every
+primitive `ξ`. These are the regularity properties used to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
 
 ## Main definitions
 
@@ -84,9 +85,6 @@ to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
 * `WittVector.IsDistinguished.teichmuller_dvd_of_dvd_mul`,
   `WittVector.IsDistinguished.teichmuller_pow_dvd_of_dvd_mul`: `ξ` is a nonzerodivisor modulo
   `[ϖ]`, and modulo every power of `[ϖ]`.
-* `WittVector.IsDistinguished.mem_nonZeroDivisors`, `WittVector.IsPrimitive.mem_nonZeroDivisors`:
-  distinguished elements with `ξ₀` in the radical of `(ϖ)`, and hence primitive elements, are
-  nonzerodivisors.
 * `WittVector.IsDistinguished.mk_teichmuller_mem_nonZeroDivisors`,
   `WittVector.IsPrimitive.mk_teichmuller_mem_nonZeroDivisors`: `[ϖ]` is a nonzerodivisor in
   `𝕎 S ⧸ (ξ)`.
@@ -438,21 +436,6 @@ theorem IsDistinguished.teichmuller_pow_dvd_of_dvd_mul {ξ : 𝕎 S} (hξ : ξ.I
   rw [pow_mul, ← Ideal.span_singleton_pow]
   exact Ideal.pow_mem_pow hN n
 
-/-- **Distinguished elements are nonzerodivisors.** Over a perfect ring `S` of characteristic `p`
-which is `ϖ`-adically separated, a distinguished Witt vector `ξ` whose zeroth Witt coordinate lies
-in the radical of `(ϖ)` is a nonzerodivisor of `𝕎 S`. Indeed, if `ξ x = 0`, then `[ϖ] ^ n` divides
-`x` for every `n`, so `x = 0` (Scholze, *Étale cohomology of diamonds*, Lemma 3.16;
-Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge theory*, Lemma 3.10). No regularity of `ϖ` is
-needed, so this applies over perfect rings with zero divisors. -/
-theorem IsDistinguished.mem_nonZeroDivisors {ξ : 𝕎 S} (hξ : ξ.IsDistinguished)
-    (hξ₀ : ξ.coeff 0 ∈ (Ideal.span {ϖ}).radical) [IsHausdorff (Ideal.span {ϖ}) S] :
-    ξ ∈ (𝕎 S)⁰ := by
-  refine mem_nonZeroDivisors_iff_left.mpr fun x hx ↦
-    (isHausdorff_span_p_teichmuller (p := p) ϖ).haus x fun n ↦ ?_
-  obtain ⟨y, rfl⟩ := hξ.teichmuller_pow_dvd_of_dvd_mul hξ₀ (n := n) (hx ▸ dvd_zero _)
-  rw [smul_eq_mul, Ideal.mul_top, SModEq.zero]
-  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (Ideal.subset_span (by simp)) n)
-
 /-- **`[ϖ]` is a nonzerodivisor modulo a distinguished element.** Over a perfect ring `S` of
 characteristic `p` and for a nonzerodivisor `ϖ`, if `ξ` is distinguished with zeroth Witt
 coordinate in the radical of `(ϖ)`, then the image of `[ϖ]` in `𝕎 S ⧸ (ξ)` is a nonzerodivisor. -/
@@ -468,17 +451,6 @@ theorem IsDistinguished.mk_teichmuller_mem_nonZeroDivisors {ξ : 𝕎 S} (hξ : 
   obtain ⟨w, rfl⟩ := hξ.teichmuller_dvd_of_dvd_mul hξ₀ ⟨y, hz.symm⟩
   rw [mul_left_comm, mul_cancel_left_mem_nonZeroDivisors hϖ'] at hz
   exact ⟨w, hz⟩
-
-/-- **Primitive elements are nonzerodivisors.** Let `S` be a perfect topological ring of
-characteristic `p` and `ϖ` an element such that `S` is `ϖ`-adically separated and `(ϖ)` is a
-neighbourhood of `0`, for instance `S = R⁺` and `ϖ` a pseudouniformiser of a perfectoid Tate pair
-`(R, R⁺)` of characteristic `p`. Then every primitive `ξ : 𝕎 S` is a nonzerodivisor (Scholze,
-*Étale cohomology of diamonds*, Lemma 3.16). -/
-theorem IsPrimitive.mem_nonZeroDivisors [TopologicalSpace S] {ξ : 𝕎 S} (hξ : ξ.IsPrimitive)
-    [IsHausdorff (Ideal.span {ϖ}) S] (hϖ₀ : (Ideal.span {ϖ} : Set S) ∈ 𝓝 0) :
-    ξ ∈ (𝕎 S)⁰ :=
-  hξ.isDistinguished.mem_nonZeroDivisors
-    (hξ.isTopologicallyNilpotent_coeff_zero.eventually_mem hϖ₀).exists
 
 /-- **`[ϖ]` is a nonzerodivisor modulo a primitive element.** Let `S` be a perfect topological
 ring of characteristic `p`, and `ϖ` a nonzerodivisor of `S` such that `(ϖ)` is a neighbourhood of

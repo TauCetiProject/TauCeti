@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 
@@ -21,7 +22,8 @@ sequences of coefficients `Homₖ(A, N)` along which group cohomology with coeff
 internal hom has its long exact sequence. In particular `Homₖ(A, -)` preserves epimorphisms
 (`Rep.preservesEpimorphisms_ihom`), so its left adjoint `A ⊗ -` preserves projective objects: the
 tensor product `A ⊗ P` of a representation `A` whose underlying module is projective over `k` with
-a projective representation `P` is projective (`Rep.projective_tensorObj`). For instance, twisting
+a projective representation `P` is projective (`Rep.projective_tensorObj`), that is, `tensorLeft A`
+preserves projective objects (`Rep.preservesProjectiveObjects_tensorLeft`). For instance, twisting
 a projective representation by a one-dimensional representation keeps it projective.
 
 For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B`,
@@ -130,6 +132,12 @@ underlying module of `A` is projective over `k` and `P` is a projective represen
 instance projective_tensorObj [Module.Projective k A] (P : Rep.{u} k G) [Projective P] :
     Projective (A ⊗ P) :=
   (ihom.adjunction A).map_projective P inferInstance
+
+/-- Tensoring on the left with a representation whose underlying module is projective over `k`
+preserves projective objects. -/
+instance preservesProjectiveObjects_tensorLeft [Module.Projective k A] :
+    (tensorLeft A).PreservesProjectiveObjects where
+  projective_obj _ := projective_tensorObj A _
 
 /-- Precomposition with a morphism `f : A ⟶ B` of representations, as a morphism from `Homₖ(B, M)`
 to `Homₖ(A, M)`, sends `ℓ` to `ℓ ∘ f`. -/

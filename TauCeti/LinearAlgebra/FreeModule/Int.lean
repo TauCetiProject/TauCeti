@@ -300,11 +300,12 @@ theorem prodIntAddMonoidHomEquiv_symm_apply {A : Type*} [AddCommGroup A] (χ : �
 
 section RankTwo
 
-variable {Λ : Type*} [AddCommGroup Λ] [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+variable {Λ : Type*} [AddCommGroup Λ] [Module.Free ℤ Λ]
 
 /-- A lattice of rank two, such as `H₁` of a torus, has four homomorphisms to `ℤ/2`. -/
 theorem natCard_addMonoidHom_zmod_two_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2) :
     Nat.card (Λ →+ ZMod 2) = 4 := by
+  have : Module.Finite ℤ Λ := Module.finite_of_finrank_eq_succ h
   rw [natCard_addMonoidHom_eq_pow_finrank, h, Nat.card_zmod]
   norm_num
 
@@ -324,6 +325,7 @@ theorem addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two
     (h : Module.finrank ℤ Λ = 2) {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι)
     (ψ : Λ →+ ZMod 2) : ψ = 0 ∨ ψ = ι ∨ ψ = χ ∨ ψ = χ + ι := by
   classical
+  have : Module.Finite ℤ Λ := Module.finite_of_finrank_eq_succ h
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   simpa [univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι] using Finset.mem_univ ψ
 
@@ -332,6 +334,7 @@ than `0` and `ι`, since it has four of them. -/
 theorem exists_ne_zero_ne_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2) (ι : Λ →+ ZMod 2) :
     ∃ χ : Λ →+ ZMod 2, χ ≠ 0 ∧ χ ≠ ι := by
   classical
+  have : Module.Finite ℤ Λ := Module.finite_of_finrank_eq_succ h
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   by_contra! hne
   have hle : (Finset.univ : Finset (Λ →+ ZMod 2)) ⊆ {0, ι} := fun χ _ ↦ by
@@ -350,6 +353,7 @@ theorem finprod_addMonoidHom_zmod_two_eq_of_finrank_eq_two {M : Type*} [CommMono
     (h : Module.finrank ℤ Λ = 2) {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι)
     (f : (Λ →+ ZMod 2) → M) : ∏ᶠ ψ, f ψ = f 0 * f ι * f χ * f (χ + ι) := by
   classical
+  have : Module.Finite ℤ Λ := Module.finite_of_finrank_eq_succ h
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   rw [finprod_eq_prod_of_fintype, univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι]
   simpa [mul_assoc] using List.prod_toFinset f (nodup_addMonoidHom_zmod_two hι hχ₀ hχι)

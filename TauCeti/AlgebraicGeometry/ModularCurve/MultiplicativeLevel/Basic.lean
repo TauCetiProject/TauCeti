@@ -51,6 +51,8 @@ automorphisms (`ModuliProblem.multiplicativeLevelDiamond`).
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_muHomPullback`: the base change of
   `α : μ_{N,S} ⟶ E[N]` is the base change of `α` along `E'[N] ⟶ E[N]`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsPullback_comp_torsionι`: evaluation of `α` at a
+  section of `μ_{N,S}` commutes with base change.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.multiplicativeLevelEquiv_map`: the pull-back of a level
   structure along an arrow of `Ell/B` is its base change.
 
@@ -164,6 +166,14 @@ theorem muHomPullback_muPow (a : ZMod N) :
   ((eq_muHomPullback_iff N hg h0 _ _).mpr (by
     simp [GroupScheme.muPow_def,
       GroupScheme.diagonalizableMap_left_diagonalizableBaseChangeMap_assoc])).symm
+
+/-- Evaluation of a morphism `α : μ_N ⟶ E[N]` at a section `ζ` of `μ_N` commutes with base
+change. -/
+theorem pointsPullback_comp_torsionι (ζ : 𝟙_ (Over S) ⟶ (GroupScheme.mu S N).X) :
+    pointsPullback hg h0 (ζ ≫ α ≫ E.torsionι N) =
+      GroupScheme.muSectionPullback N f ζ ≫ muHomPullback N hg h0 α ≫ E'.torsionι N := by
+  refine ((eq_pointsPullback_iff hg h0).mpr ?_).symm
+  simp [GroupScheme.muSectionPullback_left_comp_assoc]
 
 end Mu
 

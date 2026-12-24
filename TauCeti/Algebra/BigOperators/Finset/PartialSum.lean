@@ -56,8 +56,8 @@ This file contains basic facts about finite partial sums.
   finite sums and differences of tuples, and of a tuple supported at one coordinate.
 * `TauCeti.prefixSum_sum_single_castSucc_sub_single_succ`: prefix sums of a combination
   `∑ᵢ cᵢ (eᵢ - eᵢ₊₁)` of consecutive coordinate differences.
-* `TauCeti.map_prefixSum`, `TauCeti.prefixSum_smul`: additive monoid homomorphisms and
-  distributive scalar actions commute with prefix sums.
+* `TauCeti.map_prefixSum`, `Int.cast_prefixSum`, `TauCeti.prefixSum_smul`: additive monoid
+  homomorphisms, integer casts and distributive scalar actions commute with prefix sums.
 * `TauCeti.sum_smul_by_parts_prefixSum`, `TauCeti.sum_smul_by_parts_prefixSum_extend`: summation
   by parts, writing `∑ᵢ yᵢ • xᵢ` through the prefix sums of `x`.
 * `TauCeti.prefixSum_le_of_sum_le`: a tuple with smaller total sum and larger tail has smaller
@@ -319,6 +319,12 @@ theorem prefixSum_sum_single_castSucc_sub_single_succ {G : Type*} [AddCommGroup 
 theorem map_prefixSum {N F : Type*} [AddCommMonoid N] [FunLike F M N] [AddMonoidHomClass F M N]
     (f : F) (k : ℕ) (x : Fin n → M) : f (prefixSum k x) = prefixSum k fun i ↦ f (x i) :=
   map_sum f x _
+
+/-- The integer cast commutes with prefix sums. -/
+@[simp, norm_cast]
+theorem _root_.Int.cast_prefixSum {R : Type*} [AddCommGroupWithOne R] (k : ℕ) (x : Fin n → ℤ) :
+    ((prefixSum k x : ℤ) : R) = prefixSum k fun i ↦ (x i : R) :=
+  map_prefixSum (Int.castAddHom R) k x
 
 /-- Prefix sums commute with scalar multiplication of the tuple. -/
 @[simp]

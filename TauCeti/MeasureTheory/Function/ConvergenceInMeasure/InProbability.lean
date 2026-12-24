@@ -25,6 +25,7 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 
 ## Main results
 
+* `TauCeti.TendstoInProbability.of_dist_le`: domination by a family that converges in probability.
 * `TauCeti.TendstoInProbability.continuousAt_comp`: continuous mapping at a constant.
 * `TauCeti.TendstoInProbability.prodMk`, `TauCeti.TendstoInProbability.add`,
   `TauCeti.TendstoInProbability.const_smul`: pairs, sums and constant multiples.
@@ -58,6 +59,17 @@ namespace TauCeti
 
 variable {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
   {l : Filter ι}
+
+/-- **Domination.** If `Y i → b` in probability and, eventually along `l`, almost surely `X i` is
+at most as far from `a` as `Y i` is from `b`, then `X i → a` in probability. -/
+theorem TendstoInProbability.of_dist_le {E F : Type*} [Dist E] [Dist F] {X : ∀ i, Ω i → E}
+    {Y : ∀ i, Ω i → F} {a : E} {b : F} (hY : TendstoInProbability μ Y l b)
+    (h : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, dist (X i ω) a ≤ dist (Y i ω) b) :
+    TendstoInProbability μ X l a :=
+  tendstoInProbability_iff_dist.2 fun ε hε ↦
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (tendstoInProbability_iff_dist.1 hY ε hε) (.of_forall fun _ ↦ bot_le)
+      (h.mono fun _ hi ↦ measure_mono_ae (hi.mono fun _ hω hε ↦ hε.trans hω))
 
 section TendstoInProbability
 

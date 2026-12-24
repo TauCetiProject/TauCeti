@@ -81,8 +81,13 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   as in `n⁻¹ ⊗ n • x = 1 ⊗ x`.
 * `Submodule.one_tmul_mem_baseChange_of_smul_mem`: if `a • x ∈ N` and `a` becomes a unit in `A`,
   then `1 ⊗ₜ x` lies in the base change of `N` to `A`.
+* `Submodule.map_baseChange_self`, `Submodule.map_baseChange_baseChange`: the base change of a
+  submodule along the identity and along a tower `R → K → A`, for arbitrary models of the scalar
+  extensions.
 * `Submodule.map_cancelBaseChange_baseChange_baseChange`: along a tower `R → K → A`, cancelling
   the base change carries `(N_K)_A` onto `N_A`.
+* `Submodule.map_cancelBaseChange_baseChange`: along the same tower, for a `K`-submodule `N` of
+  `K ⊗[R] M`, it carries `N_A` onto the `A`-span of the image of `N` in `A ⊗[R] M`.
 * `LinearMap.baseChange_leftInverse`: base change preserves left inverses.
 * `TensorProduct.AlgebraTensorModule.lTensor_comp_lTensor_eq_smul_id`,
   `TensorProduct.AlgebraTensorModule.lTensorEquivOfCompEqSmul`: if `S`-linear maps `f`, `g`
@@ -439,6 +444,27 @@ theorem Submodule.one_tmul_mem_baseChange_of_smul_mem {R A M : Type*} [CommSemir
     ← tmul_smul]
   exact tmul_mem_baseChange_of_mem 1 hx
 
+/-- If `e : R ⊗[R] M → M'` sends `1 ⊗ x` to `f x`, it carries the base change of a submodule along
+the identity of `R` onto its image under `f`. -/
+theorem Submodule.map_baseChange_self {R M M' : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid M'] [Module R M'] (e : R ⊗[R] M →ₗ[R] M') (f : M →ₗ[R] M')
+    (h : ∀ x, e (1 ⊗ₜ x) = f x) (N : Submodule R M) : (N.baseChange R).map e = N.map f := by
+  rw [baseChange_eq_span, map_span, map_coe, Set.image_image, ← span_eq (N.map f), map_coe]
+  simp only [TensorProduct.mk_apply, h]
+
+/-- **Base change of submodules along a tower** `R → K → A`: if `K`-linear and `A`-linear maps
+`e : K ⊗[R] M → M'`, `e' : A ⊗[K] M' → M''` and `e'' : A ⊗[R] M → M''` satisfy
+`e' (1 ⊗ e (1 ⊗ x)) = e'' (1 ⊗ x)`, then the iterated base change of a submodule has the same image
+in `M''` as its base change to `A`. -/
+theorem Submodule.map_baseChange_baseChange {R K A M M' M'' : Type*} [CommSemiring R]
+    [CommSemiring K] [CommSemiring A] [Algebra R K] [Algebra R A] [Algebra K A] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid M'] [Module K M'] [AddCommMonoid M''] [Module A M'']
+    (e : K ⊗[R] M →ₗ[K] M') (e' : A ⊗[K] M' →ₗ[A] M'') (e'' : A ⊗[R] M →ₗ[A] M'')
+    (h : ∀ x, e' (1 ⊗ₜ e (1 ⊗ₜ x)) = e'' (1 ⊗ₜ x)) (N : Submodule R M) :
+    (((N.baseChange K).map e).baseChange A).map e' = (N.baseChange A).map e'' := by
+  rw [baseChange_eq_span K N, map_span, baseChange_span, map_span, baseChange_eq_span A N, map_span]
+  simp only [map_coe, Set.image_image, TensorProduct.mk_apply, h]
+
 /-- Along a tower `R → K → A`, cancelling the base change `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` carries
 `(N_K)_A` onto `N_A`. -/
 @[simp]
@@ -448,14 +474,21 @@ theorem Submodule.map_cancelBaseChange_baseChange_baseChange {R K M : Type*} [Co
     ((N.baseChange K).baseChange A).map
         (TensorProduct.AlgebraTensorModule.cancelBaseChange R K A A M).toLinearMap =
       N.baseChange A := by
-  conv_lhs => rw [← N.span_eq]
-  conv_rhs => rw [← N.span_eq]
-  rw [baseChange_span, baseChange_span, baseChange_span, map_span, Set.image_image,
-    Set.image_image]
-  simp only [mk_apply, LinearEquiv.coe_toLinearMap, AlgebraTensorModule.cancelBaseChange_tmul,
-      one_smul]
-  -- both sides are spanned by the `1 ⊗ₜ x` for `x ∈ N`
-  exact congrArg (span A) (Set.image_congr fun x _ ↦ (mk_apply 1 x).symm)
+  simpa using map_baseChange_baseChange (K := K) (A := A) .id
+    (AlgebraTensorModule.cancelBaseChange R K A A M).toLinearMap .id (by simp) N
+
+/-- Along a tower `R → K → A`, cancelling the base change `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` carries
+the base change of a submodule `N` of `K ⊗[R] M` onto the `A`-span of the image of `N` under
+`K ⊗[R] M → A ⊗[R] M`. -/
+theorem Submodule.map_cancelBaseChange_baseChange {R K M : Type*} [CommSemiring R]
+    [CommSemiring K] [Algebra R K] [AddCommMonoid M] [Module R M] (A : Type*) [CommSemiring A]
+    [Algebra R A] [Algebra K A] [IsScalarTower R K A] (N : Submodule K (K ⊗[R] M)) :
+    (N.baseChange A).map
+        (TensorProduct.AlgebraTensorModule.cancelBaseChange R K A A M).toLinearMap =
+      span A ((IsScalarTower.toAlgHom R K A).toLinearMap.rTensor M '' N) := by
+  rw [baseChange_eq_span, map_span, map_coe, ← Set.image_comp]
+  refine congrArg (span A) (Set.image_congr fun x _ ↦ ?_)
+  simp [AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor]
 
 /-- Base change preserves left inverses: if `f ∘ₗ g = id`, then `f.baseChange A` is a left
 inverse of `g.baseChange A`. -/

@@ -48,8 +48,9 @@ with a map continuous on an open set `W` containing the values of the limit on t
 preserves uniform convergence on `s` (`IsCompact.comp_tendstoUniformlyOn_of_continuousOn`).
 
 The file also records that a constant family converges uniformly
-(`TauCeti.tendstoUniformlyOn_const`), that uniform convergence along a mapped filter `map g l` is
-uniform convergence of the reindexed family `F ∘ g` along `l`
+(`TauCeti.tendstoUniformlyOn_const`), that on a finite set uniform convergence is pointwise
+convergence (`Set.Finite.tendstoUniformlyOn_iff`), that uniform convergence along a mapped filter
+`map g l` is uniform convergence of the reindexed family `F ∘ g` along `l`
 (`TauCeti.tendstoUniformlyOn_map_iff`), and that two families converging uniformly along the same
 filter converge jointly (`TendstoUniformlyOn.prodMk_same`), which is the form needed to compose
 with maps of several variables, and that multiplying by a constant scalar preserves uniform
@@ -127,6 +128,12 @@ theorem tendstoUniformlyOn_map_iff {κ : Type*} {g : κ → ι} {l : Filter κ} 
   forall₂_congr fun _ _ ↦ eventually_map
 
 end TauCeti
+
+/-- On a finite set, uniform convergence is pointwise convergence. -/
+theorem Set.Finite.tendstoUniformlyOn_iff (hs : s.Finite) :
+    TendstoUniformlyOn F f p s ↔ ∀ x ∈ s, Tendsto (F · x) p (𝓝 (f x)) :=
+  ⟨fun h _ hx ↦ h.tendsto_at hx, fun h _ hu ↦
+    hs.eventually_all.2 fun x hx ↦ (Uniform.tendsto_nhds_right.1 (h x hx)).eventually hu⟩
 
 /-- Two families converging uniformly on `s` along the same filter converge jointly. Mathlib's
 `TendstoUniformlyOn.prodMk` gives the joint convergence along the product filter `p ×ˢ p`. -/

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
+import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -49,6 +50,9 @@ free of rank `t`, completion kernel `Div(T)`, a lattice `P ≃ ℤ_(p)ᵗ` of li
   `IsSMulRegular.range_inf_iInf_pow_smul_top_eq_bot`: with a Hausdorff source, the lattice of
   lifts is a copy of the source meeting `⋂ₙ rⁿ M` trivially.
 * `IsSMulRegular.bijective_smul_quotient_range_adicCompletionOf`: `r` is bijective on `M̂ ⧸ M`.
+* `RingHom.bijective_of_bijective_mod_regular`: a ring homomorphism `f : A →+* B` which is bijective
+  modulo `a : A` is bijective, if `A` is `(a)`-adically complete, `B` is `(f a)`-adically separated
+  and `f a` is a nonzerodivisor.
 
 ## References
 
@@ -120,3 +124,21 @@ theorem bijective_smul_quotient_range_adicCompletionOf :
       AdicCompletion.comap_of_smul_top_le (Submodule.fg_span_singleton r) M
 
 end IsSMulRegular
+
+/-- **Bijectivity may be checked modulo a regular element.** Let `f : A →+* B` be a ring
+homomorphism and `a : A` such that `A` is `(a)`-adically complete, `B` is `(f a)`-adically separated
+and `f a` is a nonzerodivisor. If the map `A ⧸ (a) → B ⧸ (f a)` induced by `f` is injective (if
+`f a ∣ f x` then `a ∣ x`) and surjective, then `f` is bijective. -/
+theorem RingHom.bijective_of_bijective_mod_regular {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) {a : A} [IsAdicComplete (Ideal.span {a}) A] [IsHausdorff (Ideal.span {f a}) B]
+    (ha : IsRegular (f a)) (hinj : ∀ x, f a ∣ f x → a ∣ x)
+    (hsurj : Function.Surjective ((Ideal.Quotient.mk (Ideal.span {f a})).comp f)) :
+    Function.Bijective f := by
+  have hmap : (Ideal.span {a}).map f = Ideal.span {f a} := by
+    rw [Ideal.map_span, Set.image_singleton]
+  constructor
+  · refine f.injective_of_ker_le_span_singleton (ϖ := a) ha.left.isSMulRegular fun x hx ↦ ?_
+    exact Ideal.mem_span_singleton.2 <| hinj x <| by simp [RingHom.mem_ker.1 hx]
+  · have : IsHausdorff ((Ideal.span {a}).map f) B := by rwa [hmap]
+    refine surjective_of_mk_map_comp_surjective (I := Ideal.span {a}) f ?_
+    rwa [hmap]

@@ -49,6 +49,8 @@ derivatives.
 * `IsCompact.mem_convexHull_image_iff_forall_exists_apply_le`: a functional lies in the convex hull
   of a compact family of functionals exactly when it is dominated by the family in every
   direction.
+* `IsCompact.mem_convexHull_image_iff_forall_exists_apply_le'`: the same for a compact family of
+  continuous functionals.
 * `IsCompact.mem_convexHull_image_of_dense`: for a topological `V`, domination in a dense set of
   directions suffices.
 * `Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le`: the same characterization for a
@@ -99,6 +101,20 @@ theorem IsCompact.mem_convexHull_image_iff_forall_exists_apply_le (hs : IsCompac
   refine ⟨e (ν x), subset_convexHull ℝ _ (mem_image_of_mem e (mem_image_of_mem ν hx)), ?_⟩
   simpa only [apply_evalEquiv_symm_apply, LinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap] using hle
+
+/-- **Convex hulls of compact families of continuous functionals by support functions.** For a
+compact family `ν` of continuous linear functionals on a finite-dimensional real topological vector
+space whose evaluations are continuous on `s`, a continuous functional `p` lies in the convex hull
+of `ν '' s` exactly when for every vector `v` some `x ∈ s` has `p v ≤ ν x v`. -/
+theorem IsCompact.mem_convexHull_image_iff_forall_exists_apply_le' [TopologicalSpace V]
+    (hs : IsCompact s) {ν : X → StrongDual ℝ V} (hν : ∀ v, ContinuousOn (fun x ↦ ν x v) s)
+    {p : StrongDual ℝ V} : p ∈ convexHull ℝ (ν '' s) ↔ ∀ v, ∃ x ∈ s, p v ≤ ν x v := by
+  let e := topDualPairing ℝ V
+  have he : Function.Injective e := topDualPairing_injective
+  rw [← he.mem_set_image, e.image_convexHull, image_image,
+    hs.mem_convexHull_image_iff_forall_exists_apply_le
+      (fun v ↦ by simpa only [e, topDualPairing_apply] using hν v)]
+  simp only [e, topDualPairing_apply]
 
 /-- **Domination in a dense set of directions.** If `V` is a finite-dimensional Hausdorff real
 topological vector space, `ν` a family of linear functionals on `V` with evaluations continuous

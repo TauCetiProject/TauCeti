@@ -69,6 +69,8 @@ in `TauCeti.RingTheory.Grassmannian.Chart.Transition`.
   kernel of a surjection `A ⊗[R] M → A^k` to the kernel of its base change `B ⊗[R] M → B^k`.
 * `Module.Grassmannian.toSubmodule_chartBasisEquiv_symm`: the point of a basis chart with matrix
   `Φ` is the graph of `-Φ`, spanned by the vectors `Module.Grassmannian.chartGraphVector`.
+* `Module.Grassmannian.ChartAlgebra.subsingleton_of_not_injective`: the coordinate ring of the
+  chart at a family with a repeated vector is zero.
 * `Module.Grassmannian.chartHomEquiv_comp`: `chartHomEquiv` is natural in the algebra.
 * `Module.Grassmannian.chartCorepresentableBy`: the chart subfunctor, on `R`-algebras in the
   universe of `ChartAlgebra R x`, is corepresented by `ChartAlgebra R x`.
@@ -470,6 +472,17 @@ theorem universalLinearMap_apply_self (i : Fin k) :
     Ideal.subset_span ⟨(i, j), rfl⟩
   rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem] at h
   simpa [universalLinearMap, Pi.single_apply, apply_ite (algebraMap R _)] using h
+
+/-- If `x` repeats a vector, the coordinate ring of the chart at `x` is zero: the `x i` are not a
+basis of any quotient over a nonzero ring. -/
+theorem subsingleton_of_not_injective {x : Fin k → M} (hx : ¬ Function.Injective x) :
+    Subsingleton (ChartAlgebra R x) := by
+  by_contra h
+  rw [not_subsingleton_iff_nontrivial] at h
+  refine hx fun i j hij ↦ ?_
+  have hsingle := (universalLinearMap_apply_self R x i).symm.trans <|
+    (congrArg _ hij).trans (universalLinearMap_apply_self R x j)
+  simpa [Pi.single_apply] using congrFun hsingle i
 
 /-- `R`-algebra maps out of `ChartAlgebra R x` are determined by their values on the universal
 point. The target need not be commutative. -/

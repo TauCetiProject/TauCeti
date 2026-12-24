@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Topology.Algebra.Module.Equiv.Fin
 
 /-!
 # Morphisms of variable-rank bundle atlases
@@ -124,6 +125,17 @@ end Hom
 
 @[simp] theorem fiberCLM_comp (f : A ⟶ D) (g : D ⟶ C) (x : X) :
     Hom.fiberCLM (f ≫ g) x = (g.fiberCLM x).comp (f.fiberCLM x) := (rfl)
+
+/-- The bundle map given by an equality of atlases reindexes coordinates along the equality of ranks
+on every fibre. -/
+@[simp] theorem fiberCLM_eqToHom (h : A = D) (x : X) :
+    Hom.fiberCLM (eqToHom h) x =
+      (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ : Fin (D.rank x) ↦ 𝕜)
+        (finCongr (congrArg (fun B ↦ B.rank x) h))).toContinuousLinearMap := by
+  subst h
+  ext v i
+  rw [eqToHom_refl, fiberCLM_id, ContinuousLinearMap.id_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.piCongrLeft_finCongr_apply, Fin.cast_eq_self]
 
 /-- Bundle morphisms are determined by their continuous linear maps on every fibre. -/
 theorem hom_ext_fiberCLM {f g : A ⟶ D} (h : ∀ x, f.fiberCLM x = g.fiberCLM x) : f = g :=

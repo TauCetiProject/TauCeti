@@ -14,10 +14,17 @@ public import TauCeti.Data.Fintype.Fiber
 Each grid node has base indices and two families of added blocks. The added entries are
 positive, so the signature is determined by a parity condition on the base. On the diagonal,
 the enlarged grid has the signature of the ordinary grid plus one line, whose sign alternates.
+At any offset a node has at most as many negative entries as base indices, and around a square
+with corners `(o, j + 1)`, `(o, j + 2)`, `(o + 1, j)`, `(o + 1, j + 1)` (offset, number of down
+blocks) the two diagonals have the same number of negative entries.
 
 The sign convention and the diagonal comparison are those of `New.Data.gridSigns`,
 `New.Data.negCount_gridSigns`, and `New.Data.gridDiagEquiv` in
-`grh/src/New/UpperBound/Objects/Parameters.lean` of lsernau/grh-lean (revision `72fead1`).
+`grh/src/New/UpperBound/Objects/Parameters.lean` of lsernau/grh-lean (revision `72fead1`). The
+count around a square is `New.Data.negCount_gridSigns_add` in
+`src/New/Determinant/Chain/ChainNorms.lean` of leanprover-community/riemann-hypothesis (commit
+`bc0e48a9c6`), and the bound by the number of base indices is `h_neg` in the proof of
+`New.Data.negCount_gridSigns_add_lt` there.
 -/
 
 public section
@@ -127,6 +134,45 @@ theorem gridSign_eq_one_iff {enlarged : Bool} {r t i j k : ℕ} :
       have := n.isLt
       omega
     · exact gridSign_inr k 0 n
+
+/-- The negative entries of a node are counted by the parities of the exponents at its base
+indices. -/
+private theorem occCount_gridSign_neg_one_eq_sum {enlarged : Bool} {r t i j : ℕ} (k o : ℕ) :
+    Function.occCount (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j) k o)
+        (-1) =
+      ∑ b : Fin (r + enlarged.toNat),
+        if (o + (b + 1 - k) + min (b + 1 - k - o) j) % 2 = 1 then 1 else 0 := by
+  rw [Function.occCount_eq_sum, Fintype.sum_sum_type]
+  have h1 : (1 : ℤˣ) ≠ -1 := by decide
+  simp only [gridSign_inl_eq_neg_one_iff, Nat.odd_iff, gridSign_inr, h1, ↓reduceIte,
+    Finset.sum_const_zero, add_zero]
+
+/-- At any offset, a node has at most as many negative entries as base indices. -/
+theorem occCount_gridSign_neg_one_le {enlarged : Bool} {r t i j : ℕ} (k o : ℕ) :
+    Function.occCount (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j) k o)
+      (-1) ≤ r + enlarged.toNat := by
+  rw [occCount_gridSign_neg_one_eq_sum, ← Finset.card_filter]
+  exact (Finset.card_filter_le _ _).trans (by simp)
+
+/-- **The diagonals of a square have equally many negative entries.** At the nodes `(o, j + 1)`,
+`(o + 1, j + 1)` (offset, number of down blocks) there are as many negative entries in total as
+at `(o, j + 2)` and `(o + 1, j)`. -/
+theorem occCount_gridSign_neg_one_add {enlarged : Bool} {r t i : ℕ} (k o j : ℕ) :
+    Function.occCount
+          (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j + 1) k o) (-1) +
+        Function.occCount
+          (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j + 1) k (o + 1))
+          (-1) =
+      Function.occCount
+          (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j + 1 + 1) k o)
+          (-1) +
+        Function.occCount
+          (gridSign (enlarged := enlarged) (r := r) (t := t) (i := i) (j := j) k (o + 1))
+          (-1) := by
+  simp only [occCount_gridSign_neg_one_eq_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  simp only [Nat.sub_sub]
+  split_ifs <;> omega
 
 /-- On the diagonal and at offset zero, the enlarged node has the signature of the ordinary
 node with one additional line of sign `(-1)^j`. The chain length `m` is even,

@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Vervaat
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import Mathlib.Probability.Distributions.Geometric
 public import Mathlib.Probability.UniformOn
+import TauCeti.Probability.Distributions.Geometric.Basic
 
 /-!
 # Size-conditioned Bienaymé–Galton–Watson trees
@@ -275,11 +276,7 @@ theorem sizeConditionedLaw_geometric {p : unitInterval} (hp : p ≠ 0) (hp' : p 
   have hb : ENNReal.ofReal (1 - (p : ℝ)) ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hq_pos
   have hw : (fun k ↦ geometricMeasure p {k}) =
       fun k ↦ ENNReal.ofReal (p : ℝ) * ENNReal.ofReal (1 - (p : ℝ)) ^ k * 1 := by
-    funext k
-    rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq_pos.le k),
-      ENNReal.ofReal_pow hq_pos.le]
-    simp only [mul_one]
-    ac_rfl
+    simp only [geometricMeasure_singleton_eq_ofReal_mul_pow hp, mul_one]
   rw [hw, PlaneTree.simplyGeneratedLaw_tilt (fun _ ↦ 1) ha ENNReal.ofReal_ne_top hb
     ENNReal.ofReal_ne_top n]
   exact PlaneTree.simplyGeneratedLaw_one_singleton t ht

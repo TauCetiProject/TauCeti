@@ -153,6 +153,13 @@ theorem IsSelfDual.isVertex {L : IntegralHermitianLattice R H} (hL : L.IsSelfDua
   rw [isVertex_iff_forall_mem_elementaryDivisors, elementaryDivisors_eq_zero_of_subsingleton]
   simp
 
+/-- A self-dual lattice has type `0`. -/
+theorem IsSelfDual.type_eq_zero {L : IntegralHermitianLattice R H} (hL : L.IsSelfDual) :
+    L.type = 0 := by
+  have := L.isSelfDual_iff_subsingleton.1 hL
+  rw [type_eq_card_elementaryDivisors, elementaryDivisors_eq_zero_of_subsingleton,
+    Multiset.card_zero]
+
 /-- **Transport along an isometry** preserves the fundamental invariants. -/
 @[simp]
 theorem fundamentalInvariants_map {W : Type*} [AddCommGroup W] [Module K W]

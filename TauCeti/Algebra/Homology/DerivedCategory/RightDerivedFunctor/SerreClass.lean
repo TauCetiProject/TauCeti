@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Abelian.SerreClass.Localization
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
 public import TauCeti.Algebra.Homology.ShortComplex.SerreClass
 public import TauCeti.CategoryTheory.Abelian.SerreClass.BoundedTorsion
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Right derived functors modulo Serre classes
@@ -31,6 +33,13 @@ induced maps from the long exact sequences of right derived functors
 the monomorphism vanishes because `R⁰F` preserves monomorphisms
 (`CategoryTheory.Functor.preservesMonomorphisms_rightDerived_zero`).
 
+More precisely, `RⁿF` sends a morphism `φ` to an isomorphism modulo `Q` for all `n` if every `RⁿF`
+sends the kernel and the cokernel of `φ` into `Q`
+(`CategoryTheory.Functor.isoModSerre_rightDerived_map_of_kernel_cokernel`). For objects with finite
+filtrations this can be checked on the factors
+(`TauCeti.ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions`), because the objects that
+`RⁿF` sends into `Q` are closed under extensions.
+
 The hypothesis holds for the Serre classes of objects of bounded torsion, which every additive
 functor, and hence every right derived functor, preserves
 (`CategoryTheory.ObjectProperty.isBoundedTorsion_le_inverseImage`). Thus right derived functors
@@ -47,11 +56,15 @@ defined degree by degree; it is not yet a derived functor on the isogeny categor
 
 ## Main results
 
-* `CategoryTheory.Functor.isoModSerre_rightDerived_map`: if each `RⁿF` maps `P` into `Q`, then
-  each `RⁿF` maps isomorphisms modulo `P` to isomorphisms modulo `Q`.
-* `CategoryTheory.Functor.isoModSerre_isInvertedBy_rightDerived_comp`: under the same
-  hypothesis, `RⁿF ⋙ L` inverts the isomorphisms modulo `P` for any functor `L` inverting the
-  isomorphisms modulo `Q`, such as a localization of `D` at `Q`.
+* `CategoryTheory.Functor.isoModSerre_rightDerived_map`: if `P` is a Serre class and each
+  `RⁿF` maps `P` into `Q`, then each `RⁿF` maps isomorphisms modulo `P` to isomorphisms modulo `Q`.
+* `CategoryTheory.Functor.isoModSerre_rightDerived_map_of_kernel_cokernel`: the version for one
+  morphism, with hypotheses on its kernel and cokernel.
+* `CategoryTheory.Functor.prop_rightDerived_obj_of_hasFiniteFlag_cokernel`: a condition on the
+  objects `V_ν` passes to subobjects `L_ν` whose cokernels are filtered by the `L_ν'`.
+* `CategoryTheory.Functor.isoModSerre_isInvertedBy_rightDerived_comp`: if `P` is a Serre class and
+  each `RⁿF` maps `P` into `Q`, then `RⁿF ⋙ L` inverts the isomorphisms modulo `P` for any functor
+  `L` inverting the isomorphisms modulo `Q`, such as a localization of `D` at `Q`.
 * `CategoryTheory.Functor.isoModSerre_isBoundedTorsion_rightDerived_map`: right derived functors
   preserve isomorphisms up to bounded torsion.
 
@@ -70,45 +83,82 @@ open CategoryTheory Limits ObjectProperty
 namespace CategoryTheory.Functor
 
 variable {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D] [EnoughInjectives C]
-  (F : C ⥤ D) [F.Additive] {P : ObjectProperty C} [P.IsSerreClass] {Q : ObjectProperty D}
-  [Q.IsSerreClass]
+  (F : C ⥤ D) [F.Additive] {Q : ObjectProperty D} [Q.IsSerreClass]
+
+/-- The objects that `RⁿF` sends into a Serre class are closed under extensions. -/
+instance (n : ℕ) : (Q.inverseImage (F.rightDerived n)).IsClosedUnderExtensions where
+  prop_X₂_of_shortExact hS h₁ h₃ := by
+    rw [prop_inverseImage_iff] at h₁ h₃ ⊢
+    exact Q.prop_X₂_of_exact (F.rightDerived_exact₂ hS n) h₁ h₃
+
+/-- Let `(L_ν)` and `(V_ν)` be two families of objects, and let `L_ν ⟶ V_ν` be monomorphisms whose
+cokernels have finite flags with factors among the `L_ν'`. If every `RⁿF` sends every `V_ν` into a
+Serre class `Q`, then every `RⁿF` sends every `L_ν` into `Q`. -/
+theorem prop_rightDerived_obj_of_hasFiniteFlag_cokernel {N : Type*} {L V : N → C}
+    (f : ∀ ν, L ν ⟶ V ν) [∀ ν, Mono (f ν)]
+    (hf : ∀ ν, (TauCeti.ExactStructure.abelian C).hasFiniteFlag
+      (ObjectProperty.ofObj L).isoClosure (Limits.cokernel (f ν)))
+    (hV : ∀ ν n, Q ((F.rightDerived n).obj (V ν))) (ν : N) (n : ℕ) :
+    Q ((F.rightDerived n).obj (L ν)) := by
+  induction n generalizing ν with
+  | zero => exact Q.prop_of_mono ((F.rightDerived 0).map (f ν)) (hV ν 0)
+  | succ n ih =>
+    have hc : Q ((F.rightDerived n).obj (Limits.cokernel (f ν))) := by
+      refine (Q.prop_inverseImage_iff (F.rightDerived n) _).mp
+        (TauCeti.ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions ?_ _ (hf ν))
+      rw [isoClosure_le_iff, ofObj_le_iff]
+      exact fun ν' ↦ (Q.prop_inverseImage_iff (F.rightDerived n) _).mpr (ih ν')
+    have hS := TauCeti.cokernelSequence_shortExact (f ν)
+    exact Q.prop_X₂_of_exact (F.rightDerived_exact₁ hS n (n + 1) rfl) hc (hV ν (n + 1))
+
+/-- The case of an epimorphism `g`: the kernel and cokernel of `RⁿF(g)` are a quotient of
+`RⁿF(ker g)` and a subobject of `Rⁿ⁺¹F(ker g)`. -/
+private lemma isoModSerre_rightDerived_map_of_epi {X Y : C} (g : X ⟶ Y) [Epi g]
+    (hg : ∀ n, Q ((F.rightDerived n).obj (Limits.kernel g))) (n : ℕ) :
+    Q.isoModSerre ((F.rightDerived n).map g) := by
+  have hS := TauCeti.kernelSequence_shortExact g
+  exact ⟨Q.monoModSerre_g_of_exact (F.rightDerived_exact₂ hS n) (hg n),
+    Q.epiModSerre_f_of_exact (F.rightDerived_exact₃ hS n (n + 1) rfl) (hg (n + 1))⟩
+
+/-- The case of a monomorphism `f`: the cokernel of `RⁿF(f)` is a subobject of `RⁿF(coker f)`, and
+its kernel is a quotient of `Rⁿ⁻¹F(coker f)`, or zero when `n = 0`. -/
+private lemma isoModSerre_rightDerived_map_of_mono {X Y : C} (f : X ⟶ Y) [Mono f]
+    (hf : ∀ n, Q ((F.rightDerived n).obj (Limits.cokernel f))) (n : ℕ) :
+    Q.isoModSerre ((F.rightDerived n).map f) := by
+  have hS := TauCeti.cokernelSequence_shortExact f
+  refine ⟨?_, Q.epiModSerre_f_of_exact (F.rightDerived_exact₂ hS n) (hf n)⟩
+  cases n with
+  | zero => exact Q.monoModSerre_of_mono _
+  | succ n => exact Q.monoModSerre_g_of_exact (F.rightDerived_exact₁ hS n (n + 1) rfl) (hf n)
+
+/-- **Right derived functors of one morphism modulo a Serre class.** If every `RⁿF` sends the kernel
+and the cokernel of `φ` into a Serre class `Q`, then every `RⁿF` sends `φ` to an isomorphism modulo
+`Q`. -/
+theorem isoModSerre_rightDerived_map_of_kernel_cokernel {X Y : C} {φ : X ⟶ Y}
+    (hk : ∀ n, Q ((F.rightDerived n).obj (Limits.kernel φ)))
+    (hc : ∀ n, Q ((F.rightDerived n).obj (Limits.cokernel φ))) (n : ℕ) :
+    Q.isoModSerre ((F.rightDerived n).map φ) := by
+  rw [← image.fac φ, Functor.map_comp]
+  exact Q.isoModSerre.comp_mem _ _
+    (F.isoModSerre_rightDerived_map_of_epi _
+      (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso (kernelFactorThruImage φ)).symm (hk m)) n)
+    (F.isoModSerre_rightDerived_map_of_mono _
+      (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso (cokernelImageι φ)).symm (hc m)) n)
 
 section
 
-variable (hPQ : ∀ n, P ≤ Q.inverseImage (F.rightDerived n))
+variable {P : ObjectProperty C} [P.IsSerreClass]
+  (hPQ : ∀ n, P ≤ Q.inverseImage (F.rightDerived n))
 include hPQ
-
-/-- The case of an epimorphism `g` with kernel in `P`: the kernel and cokernel of `RⁿF(g)` are a
-quotient of `RⁿF(ker g)` and a subobject of `Rⁿ⁺¹F(ker g)`. -/
-private lemma isoModSerre_rightDerived_map_of_epi {X Y : C} (g : X ⟶ Y) [Epi g]
-    (hg : P.monoModSerre g) (n : ℕ) : Q.isoModSerre ((F.rightDerived n).map g) := by
-  have : Epi (ShortComplex.kernelSequence g).g := ‹Epi g›
-  have hS : (ShortComplex.kernelSequence g).ShortExact := ⟨ShortComplex.kernelSequence_exact g⟩
-  exact ⟨Q.monoModSerre_g_of_exact (F.rightDerived_exact₂ hS n) (hPQ n _ hg),
-    Q.epiModSerre_f_of_exact (F.rightDerived_exact₃ hS n (n + 1) rfl) (hPQ (n + 1) _ hg)⟩
-
-/-- The case of a monomorphism `f` with cokernel in `P`: the cokernel of `RⁿF(f)` is a subobject
-of `RⁿF(coker f)`, and its kernel is a quotient of `Rⁿ⁻¹F(coker f)`, or zero when `n = 0`. -/
-private lemma isoModSerre_rightDerived_map_of_mono {X Y : C} (f : X ⟶ Y) [Mono f]
-    (hf : P.epiModSerre f) (n : ℕ) : Q.isoModSerre ((F.rightDerived n).map f) := by
-  have : Mono (ShortComplex.cokernelSequence f).f := ‹Mono f›
-  have hS : (ShortComplex.cokernelSequence f).ShortExact :=
-    ⟨ShortComplex.cokernelSequence_exact f⟩
-  refine ⟨?_, Q.epiModSerre_f_of_exact (F.rightDerived_exact₂ hS n) (hPQ n _ hf)⟩
-  cases n with
-  | zero => exact Q.monoModSerre_of_mono _
-  | succ n => exact Q.monoModSerre_g_of_exact (F.rightDerived_exact₁ hS n (n + 1) rfl) (hPQ n _ hf)
 
 /-- **Right derived functors modulo Serre classes.** Let `F` be an additive functor between abelian
 categories, the source having enough injectives, and let `P`, `Q` be Serre classes such that
 every right derived functor `RⁿF` sends the objects of `P` into `Q`. Then every `RⁿF` sends
 isomorphisms modulo `P` to isomorphisms modulo `Q`. -/
 theorem isoModSerre_rightDerived_map {X Y : C} {φ : X ⟶ Y} (hφ : P.isoModSerre φ) (n : ℕ) :
-    Q.isoModSerre ((F.rightDerived n).map φ) := by
-  rw [← Abelian.image.fac φ, Functor.map_comp]
-  exact Q.isoModSerre.comp_mem _ _
-    (F.isoModSerre_rightDerived_map_of_epi hPQ _ (hφ.1.isoModSerre_factorThruImage).1 n)
-    (F.isoModSerre_rightDerived_map_of_mono hPQ _ (hφ.2.isoModSerre_image_ι).2 n)
+    Q.isoModSerre ((F.rightDerived n).map φ) :=
+  F.isoModSerre_rightDerived_map_of_kernel_cokernel (fun m ↦ hPQ m _ hφ.1)
+    (fun m ↦ hPQ m _ hφ.2) n
 
 /-- **Right derived functors descend to Serre quotients.** If every right derived functor `RⁿF`
 sends the objects of `P` into `Q`, then `RⁿF` followed by any functor `L` inverting the

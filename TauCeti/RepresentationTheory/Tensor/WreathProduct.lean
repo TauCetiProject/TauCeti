@@ -1,0 +1,201 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
+public import TauCeti.RepresentationTheory.Tensor.External
+public import TauCeti.RepresentationTheory.Tensor.Induction.Basic
+
+/-!
+# The representation `σ ≀ τ` of a wreath product
+
+Let `σ` be a representation of a group `D` on `M` and `τ` a representation of the symmetric group
+`Equiv.Perm ι` on `N`. The representation `σ ≀ τ` of the permutation wreath product
+`(ι → D) ⋊ Equiv.Perm ι` acts on `(⨂ i : ι, M) ⊗ N` by
+
+```text
+(a, v) • ((⨂ₜ i, m i) ⊗ₜ n) = (⨂ₜ i, σ (a i) (m (v⁻¹ i))) ⊗ₜ τ v n.
+```
+
+It is the tensor product of the wreath tensor power `Representation.wreathTensor` of `σ` with the
+pullback of `τ` along the projection to the top group (`Representation.wreathRep_eq_tprod`). It is
+defined as the restriction along `w ↦ (w, v)`, for `w = (a, v)`, of the external tensor product
+`Representation.externalTensor` of `σ.wreathTensor ι` and `τ`, a representation of
+`((ι → D) ⋊ Equiv.Perm ι) × Equiv.Perm ι`. Its functoriality in `σ` and in `τ`, for intertwining
+maps and for equivalences, is that of the wreath tensor power and of the external tensor product.
+
+For finite-dimensional complex representations `σ` and `τ` and `D = Sₖ`, `ι = Fin m` with `k ≥ 1`,
+inducing `σ ≀ τ` from `Sₖ ≀ Sₘ` to `Sₘₖ` corresponds under the Frobenius characteristic to the
+plethysm of the symmetric function of `τ` with that of `σ`.
+
+For finite `ι` and finite free modules `M` and `N` over a nontrivial commutative semiring, the
+dimension `(dim M) ^ |ι| * dim N` of `(⨂ i : ι, M) ⊗ N` is computed by
+`Module.finrank_tensorProduct` and by `Module.finrank_piTensorProduct`, which is in
+`TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic`.
+
+## Main definitions
+
+* `Representation.wreathRep`: the representation `σ ≀ τ`.
+* `Representation.IntertwiningMap.wreathRep` and `Representation.Equiv.wreathRep`: the
+  intertwining map `σ ≀ τ → σ' ≀ τ'`, or the equivalence, induced by an intertwining map, or an
+  equivalence, in each argument.
+
+## Main results
+
+* `Representation.wreathRep_eq_tprod`: `σ ≀ τ` as a tensor product of two representations of the
+  wreath product.
+* `Representation.character_wreathRep_eq_mul`: for finite `ι` and finite free modules over a
+  commutative ring, the character of `σ ≀ τ` is the product of the character of `σ.wreathTensor ι`
+  and the character of `τ` at the top permutation.
+
+## References
+
+* G. James and A. Kerber, *The Representation Theory of the Symmetric Group*, Encyclopedia of
+  Mathematics and its Applications 16 (1981), Chapter 4.
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed. (1995), Chapter I,
+  Appendices A and B.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace Representation
+
+variable {R D ι M M' N N' : Type*} [CommSemiring R] [Group D]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M']
+  [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
+
+/-- **The representation `σ ≀ τ`** of the wreath product `(ι → D) ⋊ Equiv.Perm ι` on
+`(⨂ i : ι, M) ⊗ N`. The base group acts through `σ` in each tensor factor `M`; the top group
+permutes these factors and acts on `N` through `τ`. -/
+noncomputable def wreathRep (σ : Representation R D M) (τ : Representation R (Equiv.Perm ι) N) :
+    Representation R (TauCeti.WreathProduct D ι) ((⨂[R] _ : ι, M) ⊗[R] N) :=
+  ((σ.wreathTensor ι).externalTensor τ).comp
+    ((MonoidHom.id (TauCeti.WreathProduct D ι)).prod SemidirectProduct.rightHom)
+
+/-- An element of the wreath product acts on `(⨂ i : ι, M) ⊗ N` through the wreath tensor power on
+the first factor and through its top permutation on the second. -/
+@[simp]
+theorem wreathRep_apply (σ : Representation R D M) (τ : Representation R (Equiv.Perm ι) N)
+    (w : TauCeti.WreathProduct D ι) :
+    σ.wreathRep τ w = TensorProduct.map (σ.wreathTensor ι w) (τ w.right) :=
+  externalTensor_apply _ _ _
+
+/-- `σ ≀ τ` is the tensor product of the wreath tensor power of `σ` with the pullback of `τ` along
+the projection of the wreath product to its top group. -/
+theorem wreathRep_eq_tprod (σ : Representation R D M) (τ : Representation R (Equiv.Perm ι) N) :
+    σ.wreathRep τ = (σ.wreathTensor ι).tprod (τ.comp SemidirectProduct.rightHom) :=
+  MonoidHom.ext fun w ↦ by simp
+
+variable {σ : Representation R D M} {σ' : Representation R D M'}
+  {τ : Representation R (Equiv.Perm ι) N} {τ' : Representation R (Equiv.Perm ι) N'}
+
+/-! ### Functoriality -/
+
+namespace IntertwiningMap
+
+/-- **Functoriality of `σ ≀ τ`.** Intertwining maps `f : σ → σ'` and `g : τ → τ'` give the
+intertwining map `σ ≀ τ → σ' ≀ τ'` applying `f` in each tensor factor `M` and `g` on `N`. -/
+noncomputable def wreathRep (f : σ.IntertwiningMap σ') (g : τ.IntertwiningMap τ') :
+    (σ.wreathRep τ).IntertwiningMap (σ'.wreathRep τ') :=
+  ((f.wreathTensor ι).externalTensor g).res
+    ((MonoidHom.id (TauCeti.WreathProduct D ι)).prod SemidirectProduct.rightHom)
+
+/-- The map `σ ≀ τ → σ' ≀ τ'` on a tensor `x ⊗ n`. -/
+@[simp]
+theorem wreathRep_tmul (f : σ.IntertwiningMap σ') (g : τ.IntertwiningMap τ')
+    (x : ⨂[R] _ : ι, M) (n : N) :
+    f.wreathRep g (x ⊗ₜ n) = f.wreathTensor ι x ⊗ₜ g n :=
+  (congrFun (coe_res _ _) _).trans (externalTensor_tmul _ _ x n)
+
+/-- The linear map underlying `f.wreathRep g` is the tensor product of the linear maps underlying
+`f.wreathTensor ι` and `g`. -/
+@[simp]
+theorem toLinearMap_wreathRep (f : σ.IntertwiningMap σ') (g : τ.IntertwiningMap τ') :
+    (f.wreathRep g).toLinearMap =
+      TensorProduct.map (f.wreathTensor ι).toLinearMap g.toLinearMap :=
+  TensorProduct.ext' (wreathRep_tmul f g)
+
+/-- Identity maps in both arguments give the identity map of `σ ≀ τ`. -/
+@[simp]
+theorem wreathRep_id :
+    (IntertwiningMap.id σ).wreathRep (IntertwiningMap.id τ) =
+      IntertwiningMap.id (σ.wreathRep τ) := by
+  simp only [wreathRep, Representation.wreathRep, wreathTensor_id, externalTensor_id, res_id]
+
+/-- Composing in both arguments gives the composite of the maps between the `σ ≀ τ`. -/
+theorem wreathRep_comp {M'' N'' : Type*} [AddCommMonoid M''] [Module R M'']
+    [AddCommMonoid N''] [Module R N''] {σ'' : Representation R D M''}
+    {τ'' : Representation R (Equiv.Perm ι) N''} (f' : σ'.IntertwiningMap σ'')
+    (f : σ.IntertwiningMap σ') (g' : τ'.IntertwiningMap τ'') (g : τ.IntertwiningMap τ') :
+    (f'.comp f).wreathRep (g'.comp g) = (f'.wreathRep g').comp (f.wreathRep g) := by
+  simp only [wreathRep, Representation.wreathRep, wreathTensor_comp, externalTensor_comp, res_comp]
+
+end IntertwiningMap
+
+namespace Equiv
+
+/-- Equivalences `e₁ : σ ≃ σ'` and `e₂ : τ ≃ τ'` give the equivalence `σ ≀ τ ≃ σ' ≀ τ'` applying
+`e₁` in each tensor factor `M` and `e₂` on `N`. -/
+noncomputable def wreathRep (e₁ : σ.Equiv σ') (e₂ : τ.Equiv τ') :
+    (σ.wreathRep τ).Equiv (σ'.wreathRep τ') :=
+  ((e₁.wreathTensor ι).externalTensor e₂).res
+    ((MonoidHom.id (TauCeti.WreathProduct D ι)).prod SemidirectProduct.rightHom)
+
+/-- The equivalence `σ ≀ τ ≃ σ' ≀ τ'` on a tensor `x ⊗ n`. -/
+@[simp]
+theorem wreathRep_tmul (e₁ : σ.Equiv σ') (e₂ : τ.Equiv τ') (x : ⨂[R] _ : ι, M) (n : N) :
+    e₁.wreathRep e₂ (x ⊗ₜ n) = e₁.wreathTensor ι x ⊗ₜ e₂ n :=
+  (res_apply _ _ _).trans (externalTensor_tmul _ _ x n)
+
+/-- The intertwining map underlying `e₁.wreathRep e₂` is given by the intertwining maps underlying
+`e₁` and `e₂`. -/
+@[simp]
+theorem toIntertwiningMap_wreathRep (e₁ : σ.Equiv σ') (e₂ : τ.Equiv τ') :
+    (e₁.wreathRep e₂).toIntertwiningMap =
+      e₁.toIntertwiningMap.wreathRep e₂.toIntertwiningMap := by
+  simp only [wreathRep, IntertwiningMap.wreathRep, Representation.wreathRep,
+    toIntertwiningMap_res, toIntertwiningMap_externalTensor, toIntertwiningMap_wreathTensor]
+
+/-- Identity equivalences in both arguments give the identity equivalence of `σ ≀ τ`. -/
+@[simp]
+theorem wreathRep_refl :
+    (Equiv.refl σ).wreathRep (Equiv.refl τ) = Equiv.refl (σ.wreathRep τ) := by
+  simp only [wreathRep, Representation.wreathRep, wreathTensor_refl, externalTensor_refl, res_refl]
+
+/-- Composing equivalences in both arguments gives the composite of the equivalences. -/
+theorem wreathRep_trans {M'' N'' : Type*} [AddCommMonoid M''] [Module R M'']
+    [AddCommMonoid N''] [Module R N''] {σ'' : Representation R D M''}
+    {τ'' : Representation R (Equiv.Perm ι) N''} (e₁ : σ.Equiv σ') (e₁' : σ'.Equiv σ'')
+    (e₂ : τ.Equiv τ') (e₂' : τ'.Equiv τ'') :
+    (e₁.trans e₁').wreathRep (e₂.trans e₂') =
+      (e₁.wreathRep e₂).trans (e₁'.wreathRep e₂') := by
+  simp only [wreathRep, Representation.wreathRep, wreathTensor_trans, externalTensor_trans,
+    res_trans]
+
+/-- The inverse of `e₁.wreathRep e₂` is given by the inverses of `e₁` and `e₂`. -/
+@[simp]
+theorem wreathRep_symm (e₁ : σ.Equiv σ') (e₂ : τ.Equiv τ') :
+    (e₁.wreathRep e₂).symm = e₁.symm.wreathRep e₂.symm := by
+  simp only [wreathRep, Representation.wreathRep, symm_res, externalTensor_symm, wreathTensor_symm]
+
+end Equiv
+
+/-! ### The character -/
+
+/-- **The character of `σ ≀ τ`** at `w` is the character of the wreath tensor power of `σ` at `w`
+times the character of `τ` at the top permutation of `w`. -/
+@[simp]
+theorem character_wreathRep_eq_mul {R D ι M N : Type*} [CommRing R] [Group D] [Finite ι]
+    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
+    (σ : Representation R D M) (τ : Representation R (Equiv.Perm ι) N)
+    (w : TauCeti.WreathProduct D ι) :
+    (σ.wreathRep τ).character w = (σ.wreathTensor ι).character w * τ.character w.right := by
+  simp only [character, wreathRep_apply, LinearMap.trace_tensorProduct']
+
+end Representation

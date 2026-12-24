@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.RepresentationTheory.Intertwining.Center
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.RelativeNorm
@@ -49,6 +50,8 @@ therefore a section of the projection, and compressing along this retraction giv
 
 ## Main results
 
+* `Representation.cosetProjection_apply_eq_mapDomain`: for normal subgroups, the projection is the
+  map of group algebras of the quotient groups.
 * `Representation.coe_ofMulActionQuotientMapEquiv_comp_cosetProjection`: the projection induces
   the inclusion of invariants.
 * `Representation.coe_ofMulActionQuotientMapEquiv_comp_cosetTransfer`: the transfer induces the
@@ -93,6 +96,18 @@ theorem cosetProjection_single (hU : U' ≤ U) (g : G) (c : A) :
     cosetProjection A hU (MonoidAlgebra.single (g : G ⧸ U') c) =
       MonoidAlgebra.single (g : G ⧸ U) c := by
   simp [cosetProjection, ofMulAction_single]
+
+/-- For normal subgroups `U' ≤ U`, the projection `A[G ⧸ U'] → A[G ⧸ U]` is the map of group
+algebras that the quotient homomorphism `G ⧸ U' → G ⧸ U` induces. -/
+theorem cosetProjection_apply_eq_mapDomain [U'.Normal] [U.Normal] (hU : U' ≤ U)
+    (x : MonoidAlgebra A (G ⧸ U')) :
+    cosetProjection A hU x = MonoidAlgebra.mapDomain (TauCeti.QuotientGroup.mapOfLE hU) x := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [map_add, MonoidAlgebra.mapDomain_add, hx, hy]
+  | single q c =>
+    induction q using QuotientGroup.induction_on with | H g =>
+    rw [cosetProjection_single, MonoidAlgebra.mapDomain_single, TauCeti.QuotientGroup.mapOfLE_mk]
 
 /-- Projections compose: `A[G ⧸ U''] → A[G ⧸ U'] → A[G ⧸ U]` is the projection. -/
 @[simp]

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.Basic
+import Mathlib.Order.SuccPred.Nat
+import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
 # The periodic cyclic complex of a mixed complex
@@ -53,8 +55,12 @@ coefficient `1` in `∏_{i ∈ ℤ} k` is not a Laurent series.
 * `TauCeti.MixedComplex.periodicCyclicStageInclusion_f_π_zero`,
   `TauCeti.MixedComplex.periodicCyclicStageInclusion_f_π_succ`: the coefficients of the stage
   inclusions.
+* `TauCeti.MixedComplex.isIso_periodicCyclicStageInclusion_f`: in degree `n` the inclusion of the
+  stage `r` is an isomorphism when `M_{n - 2 (r + 1)}` is zero.
 * `TauCeti.MixedComplex.periodicCyclicStageInclusion_comp_toPeriodicCyclic`: the maps to `CP(M)` are
   compatible with the stage inclusions.
+* `TauCeti.MixedComplex.isIso_toPeriodicCyclic_f_of_isZero`: if `M` vanishes in negative degrees,
+  the stage `r` already computes `CP(M)` in every degree `n ≤ 2 r + 1`.
 * `TauCeti.MixedComplex.toPeriodicCyclic_comp_periodicCyclicMap`: `CP(f)` restricts to `f` on
   each stage.
 
@@ -163,6 +169,20 @@ lemma periodicCyclicStageInclusion_f_π_succ (r : ℕ) (n : ℤ) (j : ℕ) :
     (M.periodicCyclicStageInclusion r).f n ≫ M.periodicCyclicStageπ (r + 1) n (j + 1) =
       M.periodicCyclicStageπ r n j ≫ (M.complex.XIsoOfEq (by omega)).hom :=
   M.periodicCyclicStageLift_π _ (j + 1)
+
+/-- In degree `n`, the inclusion of the stage `r` into the stage `r + 1` is an isomorphism when
+`M_{n - 2 (r + 1)}`, which holds the new coefficient of `u ^ (-(r + 1))`, is zero: its inverse
+renumbers the remaining coefficients back. -/
+lemma isIso_periodicCyclicStageInclusion_f {r : ℕ} {n : ℤ}
+    (h : IsZero (M.complex.X (n - 2 * (r + 1)))) :
+    IsIso ((M.periodicCyclicStageInclusion r).f n) :=
+  ⟨M.periodicCyclicStageLift fun j ↦
+      M.periodicCyclicStageπ (r + 1) n (j + 1) ≫ (M.complex.XIsoOfEq (by omega)).hom,
+    by ext j; simp,
+    by
+      ext (_ | j)
+      · exact (h.of_iso (M.complex.XIsoOfEq (by omega))).eq_of_tgt _ _
+      · simp⟩
 
 /-- The sequence of stages `CC⁻(M) ⟶ u ^ (-1) CC⁻(M) ⟶ u ^ (-2) CC⁻(M) ⟶ ⋯`. -/
 noncomputable def periodicCyclicDiagram : ℕ ⥤ ChainComplex C ℤ :=
@@ -304,6 +324,25 @@ lemma toPeriodicCyclic_f_periodicCyclicXIso_hom (r : ℕ) (n : ℤ) :
     (M.toPeriodicCyclic r).f n ≫ (M.periodicCyclicXIso n).hom =
       colimit.ι (M.periodicCyclicDiagram ⋙ HomologicalComplex.eval C _ n) r :=
   ι_preservesColimitIso_hom (HomologicalComplex.eval C _ n) M.periodicCyclicDiagram r
+
+/-- If `M` vanishes in negative degrees, the map from the stage `u ^ (-r) CC⁻(M)` to `CP(M)` is an
+isomorphism in every degree `n ≤ 2 r + 1`: from the stage `r` on, the stage inclusions are
+isomorphisms in degree `n`, since the new coefficients lie in negative degrees. -/
+lemma isIso_toPeriodicCyclic_f_of_isZero {r : ℕ} {n : ℤ} (hM : ∀ i < 0, IsZero (M.complex.X i))
+    (hn : n ≤ 2 * r + 1) : IsIso ((M.toPeriodicCyclic r).f n) := by
+  have hF : (M.periodicCyclicDiagram ⋙ HomologicalComplex.eval C _ n).IsEventuallyConstantFrom r :=
+    Functor.isEventuallyConstantFrom_of_isIso_map_succ fun s hs ↦ by
+      -- On `ℕ`, `Order.succ s` is `s + 1` by definition.
+      have e : M.periodicCyclicDiagram.map (homOfLE (Order.le_succ s)) =
+          M.periodicCyclicStageInclusion s :=
+        M.periodicCyclicDiagram_map_succ s
+      have := M.isIso_periodicCyclicStageInclusion_f (r := s) (n := n) (hM _ (by omega))
+      rw [Functor.comp_map, HomologicalComplex.eval_map, e]
+      exact this
+  have : IsIso ((M.toPeriodicCyclic r).f n ≫ (M.periodicCyclicXIso n).hom) := by
+    rw [toPeriodicCyclic_f_periodicCyclicXIso_hom]
+    exact hF.isIso_ι_of_isColimit (colimit.isColimit _)
+  exact IsIso.of_isIso_comp_right _ (M.periodicCyclicXIso n).hom
 
 variable {M} {N P : MixedComplex C}
 

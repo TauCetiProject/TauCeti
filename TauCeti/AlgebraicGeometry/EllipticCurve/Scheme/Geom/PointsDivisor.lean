@@ -173,9 +173,7 @@ theorem mem_support_pointsDivisor_iff {K : Type u} [Field K] {E : EllipticCurveG
   simp only [Set.mem_iUnion, Set.mem_range]
   refine exists_congr fun a ↦ ⟨fun ⟨q, hq⟩ ↦ ?_, fun h ↦ ⟨p, congrArg (fun z ↦ z.left p) h⟩⟩
   rw [Subsingleton.elim (α := Spec (.of K)) q p] at hq
-  exact Over.OverMorphism.ext <| by
-    simpa using (comp_eq_comp_iff_of_section (f := E.structureMap) (s₁ := (x a).left)
-      (s₂ := y.left) (by simp) (by simp) (𝟙 _) p).mpr (by simpa using hq)
+  exact (left_apply_eq_iff_eq _ _ _).mp hq
 
 /-- **The divisor `∑_a [x a]` does not depend on the indexing** of the family of points. -/
 @[simp]

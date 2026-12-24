@@ -17,6 +17,8 @@ back along the inclusions or pushing forward along `MonoidHom.fst` and `MonoidHo
 the factors. The ranges of the factor inclusions are `⊤.prod ⊥` and `⊥.prod ⊤`, the kernels of the
 opposite projections. The components of `Subgroup.prodEquiv` are the components of the pair.
 The kernel of the first coordinate of a product equivalence is equivalent to the second factor.
+For a subgroup `H ≤ G × G'`, the kernel of the second projection on `H` is the subgroup of those
+`g : G` with `(g, 1) ∈ H` (`Subgroup.kerSndEquiv`).
 All statements carry `@[to_additive]` for additive subgroups.
 -/
 
@@ -122,6 +124,43 @@ theorem prodEquiv_apply_snd (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
     (H.prodEquiv K p).2 = ⟨(p : G × G').2, (mem_prod.mp p.property).2⟩ :=
   -- By definition, as in `prodEquiv_apply_fst`.
   (rfl)
+
+section KerSnd
+
+variable {H : Subgroup (G × G')} {L : Subgroup G} {f : H →* G'}
+
+/-- **The kernel of the second projection on a subgroup** `H ≤ G × G'` is the subgroup `L` of those
+`g` with `(g, 1) ∈ H`, by `(g, 1) ↦ g`. The projection is any homomorphism `f` with the values of
+the second projection, so that the equivalence applies to named projections. -/
+@[to_additive /-- **The kernel of the second projection on an additive subgroup** `H ≤ G × G'` is
+the additive subgroup `L` of those `g` with `(g, 0) ∈ H`, by `(g, 0) ↦ g`. The projection is any
+homomorphism `f` with the values of the second projection, so that the equivalence applies to named
+projections. -/]
+def kerSndEquiv (hf : ∀ p, f p = (p : G × G').2) (hL : ∀ g, (g, 1) ∈ H ↔ g ∈ L) : f.ker ≃* L where
+  toFun p := ⟨((p : H) : G × G').1, (hL _).mp <| by
+    rw [← (hf p).symm.trans (MonoidHom.mem_ker.mp p.property)]
+    exact (p : H).property⟩
+  invFun g := ⟨⟨(g, 1), (hL g).mpr g.property⟩, MonoidHom.mem_ker.mpr (hf _)⟩
+  left_inv p := Subtype.ext <| Subtype.ext <|
+    Prod.ext rfl ((hf p).symm.trans (MonoidHom.mem_ker.mp p.property)).symm
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+/-- `Subgroup.kerSndEquiv` sends an element of the kernel to its first component. -/
+@[to_additive (attr := simp) /-- `AddSubgroup.kerSndEquiv` sends an element of the kernel to its
+first component. -/]
+theorem coe_kerSndEquiv_apply (hf : ∀ p, f p = (p : G × G').2) (hL : ∀ g, (g, 1) ∈ H ↔ g ∈ L)
+    (p : f.ker) : (kerSndEquiv hf hL p : G) = ((p : H) : G × G').1 :=
+  (rfl)
+
+/-- The inverse of `Subgroup.kerSndEquiv` sends `g` to `(g, 1)`. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.kerSndEquiv` sends `g` to `(g, 0)`. -/]
+theorem coe_kerSndEquiv_symm_apply (hf : ∀ p, f p = (p : G × G').2)
+    (hL : ∀ g, (g, 1) ∈ H ↔ g ∈ L) (g : L) :
+    (((kerSndEquiv hf hL).symm g : H) : G × G') = ((g : G), 1) :=
+  (rfl)
+
+end KerSnd
 
 end Subgroup
 

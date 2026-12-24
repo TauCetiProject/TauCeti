@@ -36,6 +36,8 @@ uses that ranks are additive over coproducts (`TauCeti.rankInv_sigma`).
 
 * `TauCeti.intervalModule R I hI`: the interval module of an order-connected set `I`.
 * `TauCeti.IntervalDecomposition V`: an interval decomposition of `V`.
+* `TauCeti.intervalModuleFiberHom I J s t`: the partial identity from the space of the interval
+  module of `I` at `s` to that of `J` at `t`.
 
 ## Main results
 
@@ -49,6 +51,11 @@ uses that ranks are additive over coproducts (`TauCeti.rankInv_sigma`).
 * `TauCeti.rankInv_eq_encard_of_decomposition_Ico`: for a decomposition into half-open bars
   `[b j, d j)`, the persistent Betti number at `s ≤ t` counts the bars with `b j ≤ s` and
   `t < d j`.
+* `TauCeti.intervalModuleFiberHom_self`: the partial identity of a fiber to itself is the
+  identity.
+* `TauCeti.intervalModuleFiberHom_comp`: the partial identities `I_s → J_t → K_u` between fibers
+  of interval modules compose to the partial identity `I_s → K_u` when `t ∈ J` whenever `s ∈ I`
+  and `u ∈ K`.
 * `TauCeti.isIso_intervalModule_map`: the structure maps inside the interval are isomorphisms.
 * `TauCeti.intervalModule_comp_eq_zero_of_ne`: an endomorphism factoring through a different
   interval module vanishes.
@@ -157,6 +164,90 @@ theorem intervalModule_map_ne_zero [Nontrivial R] (f : s ⟶ t) (hs : s ∈ I) (
   have := intervalModuleObjEquiv_map_hom_apply (R := R) (hI := hI) f hs ht
     ((intervalModuleObjEquiv hs).symm 1)
   simp [h] at this
+
+section FiberHom
+
+variable {J K : Set ℝ} {hJ : J.OrdConnected} {hK : K.OrdConnected} {u : ℝ}
+
+open scoped Classical in
+/-- The partial identity between fibers of two interval modules: the map from the space of
+`intervalModule R I hI` at `s` to the space of `intervalModule R J hJ` at `t` that is the identity
+of `R` when `s ∈ I` and `t ∈ J`, and zero otherwise. The structure maps of an interval module are
+the partial identities between its own fibers (`TauCeti.intervalModule_map_eq_fiberHom`), and
+partial identities between different interval modules can be used to construct interleavings
+when the endpoints of the intervals are close (`TauCeti.isInterleaved_intervalModule`). -/
+def intervalModuleFiberHom (I J : Set ℝ) {hI : I.OrdConnected} {hJ : J.OrdConnected} (s t : ℝ) :
+    (intervalModule R I hI).obj s ⟶ (intervalModule R J hJ).obj t :=
+  if h : s ∈ I ∧ t ∈ J then
+    ModuleCat.ofHom ((intervalModuleObjEquiv (hI := hJ) h.2).symm.toLinearMap ∘ₗ
+      (intervalModuleObjEquiv (hI := hI) h.1).toLinearMap)
+  else 0
+
+/-- A partial identity out of a point outside the first interval is zero. -/
+@[simp]
+theorem intervalModuleFiberHom_of_notMem_left (hs : s ∉ I) :
+    intervalModuleFiberHom (R := R) (hI := hI) (hJ := hJ) I J s t = 0 :=
+  dite_eq_right fun h ↦ hs h.1
+
+/-- A partial identity into a point outside the second interval is zero. -/
+@[simp]
+theorem intervalModuleFiberHom_of_notMem_right (ht : t ∉ J) :
+    intervalModuleFiberHom (R := R) (hI := hI) (hJ := hJ) I J s t = 0 :=
+  dite_eq_right fun h ↦ ht h.2
+
+/-- Inside both intervals, a partial identity is the identity of `R`. -/
+@[simp]
+theorem intervalModuleObjEquiv_fiberHom_hom_apply (hs : s ∈ I) (ht : t ∈ J)
+    (x : (intervalModule R I hI).obj s) :
+    intervalModuleObjEquiv ht ((intervalModuleFiberHom (hJ := hJ) I J s t).hom x) =
+      intervalModuleObjEquiv hs x := by
+  have key : intervalModuleFiberHom (R := R) (hI := hI) (hJ := hJ) I J s t =
+      ModuleCat.ofHom ((intervalModuleObjEquiv (hI := hJ) ht).symm.toLinearMap ∘ₗ
+        (intervalModuleObjEquiv (hI := hI) hs).toLinearMap) :=
+    dite_eq_left ⟨hs, ht⟩
+  simp [key]
+
+/-- Two maps between fibers of interval modules agree when they agree inside both intervals. -/
+theorem intervalModule_obj_hom_ext {f g : (intervalModule R I hI).obj s ⟶
+      (intervalModule R J hJ).obj t}
+    (h : ∀ (_ : s ∈ I) (ht : t ∈ J) (x : (intervalModule R I hI).obj s),
+      intervalModuleObjEquiv ht (f.hom x) = intervalModuleObjEquiv ht (g.hom x)) : f = g := by
+  by_cases hs : s ∈ I
+  · by_cases ht : t ∈ J
+    · exact ModuleCat.hom_ext (LinearMap.ext fun x ↦ (intervalModuleObjEquiv ht).injective
+        (h hs ht x))
+    · have := subsingleton_intervalModule_obj (R := R) (hI := hJ) ht
+      exact (ModuleCat.isZero_of_subsingleton _).eq_of_tgt _ _
+  · have := subsingleton_intervalModule_obj (R := R) (hI := hI) hs
+    exact (ModuleCat.isZero_of_subsingleton _).eq_of_src _ _
+
+/-- The structure maps of an interval module are the partial identities between its fibers. -/
+theorem intervalModule_map_eq_fiberHom (f : s ⟶ t) :
+    (intervalModule R I hI).map f = intervalModuleFiberHom I I s t := by
+  by_cases hs : s ∈ I
+  · refine intervalModule_obj_hom_ext fun _ ht x ↦ ?_
+    rw [intervalModuleObjEquiv_map_hom_apply f hs ht, intervalModuleObjEquiv_fiberHom_hom_apply hs]
+  · rw [intervalModule_map_of_notMem_left f hs, intervalModuleFiberHom_of_notMem_left hs]
+
+/-- The partial identity of a fiber of an interval module to itself is the identity. -/
+@[simp]
+theorem intervalModuleFiberHom_self :
+    intervalModuleFiberHom (R := R) (hI := hI) (hJ := hI) I I s s = 𝟙 _ := by
+  rw [← intervalModule_map_eq_fiberHom (𝟙 s), CategoryTheory.Functor.map_id]
+
+/-- **Composition of partial identities.** The partial identities `I_s → J_t → K_u` compose to the
+partial identity `I_s → K_u` provided `t ∈ J` whenever `s ∈ I` and `u ∈ K`. -/
+theorem intervalModuleFiberHom_comp (h : s ∈ I → u ∈ K → t ∈ J) :
+    intervalModuleFiberHom (hI := hI) (hJ := hJ) I J s t ≫
+        intervalModuleFiberHom (R := R) (hI := hJ) (hJ := hK) J K t u =
+      intervalModuleFiberHom I K s u := by
+  refine intervalModule_obj_hom_ext fun hs hu x ↦ ?_
+  have ht := h hs hu
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, intervalModuleObjEquiv_fiberHom_hom_apply ht hu,
+    intervalModuleObjEquiv_fiberHom_hom_apply hs ht,
+    intervalModuleObjEquiv_fiberHom_hom_apply hs hu]
+
+end FiberHom
 
 /-- Every interval module is pointwise finitely generated (over a field, pointwise
 finite-dimensional). -/

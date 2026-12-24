@@ -160,7 +160,7 @@ end compactAlong
 
 /-- For the identity functor, `compactAlong` consists of the objects compact for coproducts. -/
 @[simp]
-lemma compactAlong_id_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (L : T) :
+lemma compactAlong_id_iff (L : T) :
     compactAlong (𝟭 T) L ↔ IsCompactForCoproducts L := by
   rw [isCompactForCoproducts_iff_preservesColimitsOfShape]
   refine ⟨fun h J ↦ ?_, fun h n J ↦ ?_⟩
@@ -173,15 +173,14 @@ lemma compactAlong_id_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (L : T) :
 
 variable (T) in
 /-- For the identity functor, `compactAlong` is the class of the objects compact for coproducts. -/
-lemma compactAlong_id [∀ n : ℤ, (shiftFunctor T n).Additive] :
-    compactAlong (𝟭 T) = IsCompactForCoproducts :=
+lemma compactAlong_id : compactAlong (𝟭 T) = IsCompactForCoproducts :=
   funext fun L ↦ propext (compactAlong_id_iff L)
 
 variable {ι} in
 /-- If `ι` preserves coproducts, then each object compact for coproducts lies in
 `TauCeti.compactAlong ι`. -/
 lemma IsCompactForCoproducts.compactAlong_of_preservesColimitsOfShape
-    [∀ n : ℤ, (shiftFunctor T n).Additive] [∀ J : Type v, PreservesColimitsOfShape (Discrete J) ι]
+    [∀ J : Type v, PreservesColimitsOfShape (Discrete J) ι]
     {L : T} (hL : IsCompactForCoproducts L) : compactAlong ι L := fun n J ↦
   have := (isCompactForCoproducts_iff_preservesColimitsOfShape _).1 (hL.shift n) J
   inferInstance

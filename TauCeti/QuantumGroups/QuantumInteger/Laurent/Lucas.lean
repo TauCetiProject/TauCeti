@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
-public import TauCeti.QuantumGroups.QuantumInteger.Lucas
+public import TauCeti.QuantumGroups.QuantumInteger.Lucas.Basic
 
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic

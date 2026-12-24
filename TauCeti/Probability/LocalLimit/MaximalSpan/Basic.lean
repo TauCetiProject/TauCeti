@@ -42,6 +42,8 @@ variable `k ↦ (k - c) / d` reduces maximal span `d` to maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_iff_closure_sub_eq_zmultiples`: `μ` has maximal span `d`
   on `c + dℤ` if and only if its atoms lie in `c + dℤ` and their differences generate `dℤ`.
 * `MeasureTheory.Measure.not_hasMaximalSpan_dirac`: a point mass has no maximal span.
+* `MeasureTheory.Measure.HasMaximalSpan.variance_pos`: an integer random variable whose law has a
+  maximal span and which has a finite second moment has positive variance.
 * `MeasureTheory.Measure.hasMaximalSpan_bernoulliMeasure_iff`: the Bernoulli law `Ber(x, y, p)`
   has maximal span `d` on `c + dℤ` if and only if `x ≠ y`, `0 < p < 1`, `d = |x - y|` and
   `c ≡ x (mod d)`.
@@ -179,6 +181,26 @@ theorem hasMaximalSpan_iff_closure_sub_eq_zmultiples :
       rw [← Int.mem_zmultiples_iff, ← AddSubgroup.zmultiples_le]
       exact hcl ▸ hle hb
     exact absurd (Nat.le_of_dvd hd (Int.natCast_dvd_natCast.1 hdh)) (not_le.2 hh)
+
+/-- An integer random variable whose law has a maximal span and which has a finite second moment
+has positive variance: otherwise it would be almost surely constant, and its law a point mass. -/
+theorem HasMaximalSpan.variance_pos {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {X : Ω → ℤ} (hspan : (P.map X).HasMaximalSpan c d)
+    (hX : MemLp (fun ω ↦ (X ω : ℝ)) 2 P) :
+    0 < Var[fun ω ↦ (X ω : ℝ); P] := by
+  refine (variance_nonneg _ _).lt_of_ne' fun h0 ↦ ?_
+  have hae := ae_eq_integral_of_variance_eq_zero hX h0
+  have hP : P ≠ 0 := fun hP ↦ hspan.ne_zero (by simp [hP])
+  have hXm : AEMeasurable X P := by
+    by_contra hXnm
+    exact not_hasMaximalSpan_dirac (map_of_not_aemeasurable_of_ne_zero hXnm hP ▸ hspan)
+  have : NeZero P := ⟨hP⟩
+  obtain ⟨ω₀, hω₀⟩ := hae.exists
+  -- The law is then carried by `X ω₀ + hℤ` for every `h`.
+  refine hspan.not_ae_dvd_sub (X ω₀) d.lt_succ_self ((ae_map_iff hXm .of_discrete).2 ?_)
+  filter_upwards [hae] with ω hω
+  have hX₀ : X ω = X ω₀ := by exact_mod_cast hω.trans hω₀.symm
+  simp [hX₀]
 
 /-- The Bernoulli law `Ber(x, y, p)` on `ℤ` with `x ≠ y` and `0 < p < 1` has maximal span
 `|x - y|`, carried by `x + |x - y| ℤ`. -/

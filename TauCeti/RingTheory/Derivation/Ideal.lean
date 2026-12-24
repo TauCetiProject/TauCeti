@@ -124,6 +124,29 @@ theorem list_prod_apply_mem_pow {ι : Type*} (D : ι → Derivation R A A) {J : 
     simpa [smul_eq_mul, Ideal.mul_top] using
       (D i).apply_mem_pow_smul_top_of_mem_pow_succ (ih hx)
 
+/-- The derivative of a product with a cofactor belongs to the target submodule generated
+by all products omitting one factor. -/
+theorem apply_mul_prod_mem_span_smul_top {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (δ : Derivation R A M) (u : A) (x : ι → A) :
+    δ (u * ∏ j, x j) ∈ Ideal.span (Set.range fun i ↦ ∏ j ∈ Finset.univ.erase i, x j) •
+      (⊤ : Submodule A M) := by
+  rw [leibniz, leibniz_prod]
+  apply add_mem
+  · apply Submodule.smul_mem
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    exact Submodule.smul_mem_smul (Ideal.subset_span (Set.mem_range_self i)) Submodule.mem_top
+  · obtain ⟨i⟩ := ‹Nonempty ι›
+    apply Submodule.smul_mem_smul _ Submodule.mem_top
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+    exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_range_self i))
+
+/-- Every derivation of the product lies in the same ideal, including derivations
+in directions transverse to the chosen coordinates. -/
+theorem apply_mul_prod_mem_span {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (δ : Derivation R A A) (u : A) (x : ι → A) :
+    δ (u * ∏ j, x j) ∈ Ideal.span (Set.range fun i ↦ ∏ j ∈ Finset.univ.erase i, x j) := by
+  simpa only [smul_eq_mul, Ideal.mul_top] using δ.apply_mul_prod_mem_span_smul_top u x
+
 section Ring
 
 variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M] [Module A M]

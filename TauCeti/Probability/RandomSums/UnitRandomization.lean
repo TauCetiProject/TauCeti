@@ -42,7 +42,10 @@ deterministic unit-coefficient estimates to sums of independent symmetric vector
 
 For a field-symmetric law `g` and `1 ≤ p ≤ ∞`, the contraction principle follows: multiplying
 the vectors by scalars of norm at most `M` multiplies the random norm by at most `M`
-(`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`).
+(`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`). Combined with conditioning, this
+bounds the random norm with law `g` of a weighted tuple `aᵢ • yᵢ` by the `Lᵖ(g)` norm of the
+weighted maximum `maxᵢ |zᵢ aᵢ|` times the random norm of `y` with a field-symmetric unit law
+(`MeasureTheory.Measure.lawNorm_smul_le_eLpNorm_mul_lawNorm`).
 
 ## References
 
@@ -151,6 +154,27 @@ theorem lawNorm_smul_le_of_forall_norm_le (hg : TauCeti.SymmetricLaw 𝕜 id g) 
   exact hind.eLpNorm_sum_smul_le_of_phase_invariant_except_one
     (fun i ↦ (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • y i).aestronglyMeasurable) j
     (fun i _ ↦ hsym i) ha hp
+
+/-- **Contraction with random coefficients.** For a field-symmetric coefficient law `g`, a
+field-symmetric law `u` of scalars of norm one and `1 ≤ p ≤ ∞`, the `g`-random norm of a
+weighted tuple `aᵢ • yᵢ` is at most the `Lᵖ(g)` norm of the weighted maximum `maxᵢ |zᵢ aᵢ|`
+times the `u`-random norm of `y`. No moment of `g` is needed. -/
+theorem lawNorm_smul_le_eLpNorm_mul_lawNorm (hg : TauCeti.SymmetricLaw 𝕜 id g)
+    (hu : ∀ᵐ c ∂u, ‖c‖ = 1) (hus : TauCeti.SymmetricLaw 𝕜 id u) (hp : 1 ≤ p) (a : ι → 𝕜)
+    (y : ι → E) :
+    lawNorm g p (a • y) ≤
+      eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z * a)) p (Measure.pi fun _ ↦ g) *
+        lawNorm u p y := by
+  rw [lawNorm_eq_eLpNorm_lawNorm_smul hg hu, mul_comm]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
+    (measurable_lawNorm_smul _).aestronglyMeasurable (.of_forall fun z ↦ ?_)
+  have hza : (fun i ↦ z i • (a • y) i) = (z * a) • y := by
+    funext i
+    simp only [Pi.smul_apply', Pi.mul_apply, smul_smul]
+  rw [eNorm_eq_self, hza]
+  have hle (i : ι) : ‖(z * a) i‖ ≤ (‖WithLp.toLp ∞ (z * a)‖₊ : ℝ) := by
+    simpa only [PiLp.toLp_apply, coe_nnNorm] using PiLp.norm_apply_le (WithLp.toLp ∞ (z * a)) i
+  exact (lawNorm_smul_le_of_forall_norm_le hus hp hle y).trans_eq (mul_comm _ _)
 
 end MeasureTheory.Measure
 

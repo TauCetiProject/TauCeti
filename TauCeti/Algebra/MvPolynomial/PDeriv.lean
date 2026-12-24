@@ -12,6 +12,7 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
+import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Finsupp.DivMod
 import TauCeti.Data.Finsupp.Pointwise
 
@@ -270,11 +271,7 @@ theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Modu
 theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
     X j * pderiv j (∏ k, X k ^ β k : MvPolynomial σ R) =
       (β j : MvPolynomial σ R) * ∏ k, X k ^ β k := by
-  have hm : (∏ k, X k ^ β k : MvPolynomial σ R) =
-      monomial (Finsupp.equivFunOnFinite.symm β) 1 := by
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (by simp)]
-    simp
-  rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
+  rw [prod_univ_X_pow_eq_monomial, X_mul_pderiv_monomial, nsmul_eq_mul]
   simp
 
 /-- `Xᵢ ^ (k + 1) ∂/∂Xᵢ (r X^m) = mᵢ r X^(m + k eᵢ)`. -/

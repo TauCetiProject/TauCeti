@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 
 /-!
@@ -202,14 +203,9 @@ variable {E} {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
 /-- **The Gram matrix of a space with an adelic frame is hermitian**: by the finite frame equation
 `x* J x = 1_n`, its image over the finite adeles is self-adjoint. -/
-theorem isHermitian_gram : V.gram.IsHermitian := by
-  have h : IsSelfAdjoint
-      (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) * V.frame.2) := by
-    rw [V.star_mul_gram_mul_snd]
-    exact .one _
-  exact (isHermitian_map_iff (fun x ↦ algebraMap_star_comm x)
-    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E))).1
-    (V.frame.2.isUnit.isSelfAdjoint_conjugate_iff'.1 h)
+theorem isHermitian_gram : V.gram.IsHermitian :=
+  IsFrameFor.isHermitian (x := V.frame.2)
+    (isFrameFor_iff.2 ⟨1, by simpa using V.star_mul_gram_mul_snd⟩)
 
 /-- **The Gram matrix of a space with an adelic frame is invertible**: the frame pulls its image
 over the finite adeles back to `1_n`. -/

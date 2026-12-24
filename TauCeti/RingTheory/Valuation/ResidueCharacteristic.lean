@@ -40,6 +40,8 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   contains the constant field of `K`.
 * `ValuationSubring.valuation_natCast_eq_one_iff`: a natural number has valuation `1` at `O`
   exactly when the residue characteristic does not divide it.
+* `Valuation.eq_zero_of_intCast_lt_one`: if the residue characteristic is `0`, then no nonzero
+  integer has valuation less than `1`.
 * `ValuationSubring.ringChar_residueField_of_ringChar_ne_zero`: in positive characteristic the
   residue field always has the characteristic of the field.
 * `ValuationSubring.residue_mem_bot`: the residue of an element of the prime subfield lies in the
@@ -64,6 +66,20 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
 public section
 
 open IsLocalRing
+
+namespace Valuation
+
+/-- If the residue field of a valuation has characteristic zero, then no nonzero integer is in
+the maximal ideal. -/
+theorem eq_zero_of_intCast_lt_one {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+    (v : Valuation K Γ₀) [CharZero (ResidueField v.valuationSubring)] {n : ℤ}
+    (h : v (n : K) < 1) : n = 0 := by
+  have hval : v ((n : v.valuationSubring) : K) < 1 := by simpa using h
+  have h0 : residue v.valuationSubring n = 0 :=
+    (residue_eq_zero_iff _).2 (v.mem_maximalIdeal_iff.2 hval)
+  rwa [map_intCast, Int.cast_eq_zero] at h0
+
+end Valuation
 
 namespace ValuationSubring
 

@@ -28,7 +28,8 @@ underlying a bijective algebra map and its inverse, both written as coerced alge
 automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_apply`,
 `AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
 and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
-`rw` do not identify with those of `A ≃ A`.
+`rw` do not identify with those of `A ≃ A`. An automorphism that is an involution as a function
+squares to the identity (`AlgEquiv.mul_self_eq_one_of_involutive`).
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
@@ -105,6 +106,10 @@ theorem orderOf_toRingEquiv (σ : A ≃ₐ[R] A) : orderOf (σ : A ≃+* A) = or
 /-- Iterating an algebra automorphism by its group-theoretic order gives the identity. -/
 theorem iterate_orderOf_eq_id (σ : A ≃ₐ[R] A) : (σ : A → A)^[orderOf σ] = id :=
   (AlgEquiv.coe_pow σ _).symm.trans (congrArg DFunLike.coe (pow_orderOf_eq_one σ))
+
+/-- An algebra automorphism that is an involution as a function squares to the identity. -/
+theorem mul_self_eq_one_of_involutive {σ : A ≃ₐ[R] A} (hσ : Function.Involutive σ) : σ * σ = 1 :=
+  AlgEquiv.ext fun x ↦ by rw [mul_apply, hσ x, one_apply]
 
 /-- If an algebra `B` has no nontrivial automorphisms, then there is at most one isomorphism from
 any algebra onto `B`. -/

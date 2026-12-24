@@ -131,6 +131,11 @@ theorem α_symm : M.α.symm = M.α := M.α_involutive.symm_eq_self_of_involutive
 @[simp]
 theorem α_inv : M.α⁻¹ = M.α := by rw [Perm.inv_def, α_symm]
 
+/-- There are finitely many maps on a finite type of darts. -/
+instance [Finite D] : Finite (CombinatorialMap D) :=
+  Finite.of_injective (fun M ↦ (M.σ, M.α)) fun _ _ h ↦
+    CombinatorialMap.ext (congrArg Prod.fst h) (congrArg Prod.snd h)
+
 /-! ### Faces and cells -/
 
 /-- The face permutation `φ = σ * α`: from `d`, cross the edge of `d`, then turn around the

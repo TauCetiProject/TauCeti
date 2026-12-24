@@ -22,9 +22,14 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 
 * `IsOpenQuotientMap.isTopologicalGroup`, `IsOpenQuotientMap.isTopologicalAddGroup`: the target
   of an open quotient homomorphism out of a topological group is a topological group.
+* `IsOpenQuotientMap.dense_mul_ker_iff`, `IsOpenQuotientMap.dense_add_ker_iff`: the product of a
+  set with the kernel of an open quotient homomorphism is dense exactly when the image of the set
+  is dense.
 -/
 
 public section
+
+open scoped Pointwise
 
 /-- **An open quotient of a topological group is a topological group.** If `f : G → H` is a
 homomorphism that is an open quotient map and `G` is a topological group, then multiplication and
@@ -46,3 +51,22 @@ theorem IsOpenQuotientMap.isTopologicalGroup {F G H : Type*} [Group G] [Topologi
   have : ContinuousMul H := ⟨hmul⟩
   have : ContinuousInv H := ⟨hinv⟩
   exact {}
+
+/-- For a homomorphism `f` that is an open quotient map, the product of a set `s` with the kernel
+of `f` is dense exactly when the image of `s` is dense. -/
+@[to_additive /-- For a homomorphism `f` of additive groups that is an open
+quotient map, the sum of a set `s` with the kernel of `f` is dense exactly when the image of `s` is
+dense. -/]
+theorem IsOpenQuotientMap.dense_mul_ker_iff {G H : Type*} [Group G] [TopologicalSpace G]
+    [Group H] [TopologicalSpace H] {f : G →* H} (hf : IsOpenQuotientMap f) (s : Set G) :
+    Dense (s * (f.ker : Set G)) ↔ Dense (f '' s) := by
+  have h : s * (f.ker : Set G) = f ⁻¹' (f '' s) := by
+    ext x
+    simp only [Set.mem_mul, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_image]
+    constructor
+    · rintro ⟨a, ha, b, hb, rfl⟩
+      exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩
+    · rintro ⟨a, ha, hax⟩
+      exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel],
+        mul_inv_cancel_left a x⟩
+  rw [h, hf.dense_preimage_iff]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # Equicontinuity and separately continuous bilinear maps on barrelled spaces
@@ -43,6 +44,8 @@ this makes the operator `ψ ↦ K (· ⊗ ψ)` of a Schwartz kernel `K` continuo
 * `Bornology.IsVonNBounded.uniformEquicontinuous`, `Bornology.IsVonNBounded.equicontinuous`: von
   Neumann bounded families of continuous semilinear maps out of a barrelled space into a
   polynormable space are uniformly equicontinuous and equicontinuous.
+* `Bornology.IsVonNBounded.equicontinuous_weakDual`: on a barrelled space, every von Neumann
+  bounded subset of the weak-star dual is equicontinuous.
 * `LinearMap.continuous_uncurry_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a first countable barrelled space and a first countable space is continuous.
 * `LinearMap.continuous_of_barrelledSpace`: a separately continuous bilinear map on the
@@ -99,6 +102,26 @@ protected theorem IsVonNBounded.equicontinuous {S : Set (E →SL[σ₁₂] F)}
   exact hS.uniformEquicontinuous.equicontinuous
 
 end Topological
+
+section WeakDual
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E]
+
+/-- **Banach–Steinhaus theorem for functionals.** On a barrelled space, every bounded subset of the
+weak-star dual is equicontinuous. -/
+theorem IsVonNBounded.equicontinuous_weakDual {s : Set (WeakDual 𝕜 E)} (hs : IsVonNBounded 𝕜 s) :
+    Equicontinuous fun f : s ↦ ((f : WeakDual 𝕜 E) : E → 𝕜) := by
+  let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
+  have _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  have H := (PolynormableSpace.banach_steinhaus
+    (𝓕 := fun f : s ↦ WeakDual.toStrongDual (f : WeakDual 𝕜 E)) fun x ↦ ?_).equicontinuous
+  · simpa only [Function.comp_def, WeakDual.coe_toStrongDual] using H
+  -- Evaluation at `x` is continuous on the weak-star dual, so it maps `s` to a bounded set.
+  simpa only [Set.image_eq_range, LinearMap.IsWeak.eval_apply_apply, WeakDual.pairing_apply_apply,
+    WeakDual.toStrongDual_apply] using hs.image (LinearMap.IsWeak.eval (WeakDual.pairing 𝕜 E) x)
+
+end WeakDual
 
 end Bornology
 

@@ -48,6 +48,8 @@ binomials): in one variable, `[T^d; c choose m]` in the parameter `v^d` is an
 
 ## Main results
 
+* `TauCeti.integralToralSubalgebra_toralBinomial_add`: the quantum Vandermonde identity for
+  `[e_(y+z); c+d choose m]` in `integralToralSubalgebra K Y`.
 * `TauCeti.integralToralSubalgebra_toSubmodule`: `integralToralSubalgebra K Y` is the `A`-span of
   `integralToralFamily b`, and `integralToralFamily_mem_integralToralSpan_of_basis`: the family of
   any other basis is an `A`-combination of it.
@@ -107,6 +109,28 @@ theorem groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (y 
     (m : ℕ) : groupAlgebraEval K y (toralBinomialPolynomial (laurentParameter K) c m) ∈
       integralToralSubalgebra K Y :=
   Algebra.subset_adjoin (Or.inr ⟨(y, c, m), rfl⟩)
+
+/-- **The quantum Vandermonde identity in the toral part of the integral form**, when
+`v^s ≠ v^(-s)` in `K` for `1 ≤ s ≤ m`: the element `[e_(y+z); c+d choose m]` is the sum over
+`a + b = m` of the `v^(cb-da) [e_y; c choose a] e_y^b e_(-z)^a [e_z; d choose b]`. -/
+theorem integralToralSubalgebra_toralBinomial_add {m : ℕ}
+    (hm : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) - laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0)
+    (y z : Y) (c d : ℤ) :
+    (⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (y + z) (c + d) m⟩ :
+      integralToralSubalgebra K Y) = ∑ p ∈ antidiagonal m, (T (c * p.2 - d * p.1) : ℤ[T;T⁻¹]) •
+        (⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c p.1⟩ *
+          ⟨_, single_mem_integralToralSubalgebra y⟩ ^ p.2 *
+          ⟨_, single_mem_integralToralSubalgebra (-z)⟩ ^ p.1 *
+          ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra z d p.2⟩) := by
+  have h := laurentEval_mul_toralBinomialPolynomial_add hm c d (groupAlgebraUnit K y)
+    (groupAlgebraUnit K z)
+  rw [← groupAlgebraUnit_add, ← groupAlgebraUnit_neg] at h
+  refine Subtype.ext (h.trans ?_)
+  rw [AddSubmonoidClass.coe_finsetSum]
+  refine sum_congr rfl fun p _ => ?_
+  rw [Subalgebra.coe_smul, ← algebraMap_smul K (T _ : ℤ[T;T⁻¹]),
+    algebraMap_T_eq_laurentParameter_zpow]
+  simp only [val_groupAlgebraUnit, Subalgebra.coe_mul, Subalgebra.coe_pow]
 
 variable {κ : Type*}
 

@@ -32,6 +32,8 @@ point".
 * `TauCeti.Ring.ord_eq_zero_iff`: `Ring.ord R x = 0` exactly when `x` is a unit;
 * `TauCeti.Ring.ord_prod`: the order of a finite product of non-zero-divisors is the sum of the
   orders;
+* `TauCeti.Ring.log_ordFrac_algebraMap`: the order on the fraction field of an element of `R`, as
+  an integer, is the length of the quotient by it;
 * `TauCeti.Ring.isUnit_iff_ordFrac_one`: `x` is a unit exactly when `Ring.ordFrac R x = 1`; this
   extends Mathlib's `Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing` to Noetherian domains
   of dimension at most one.
@@ -119,6 +121,14 @@ theorem ord_prod {ι : Type*} {s : Finset ι} {d : ι → R} (hd : ∀ i ∈ s, 
 
 variable [IsDomain R] [IsNoetherianRing R] [Ring.KrullDimLE 1 R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- The logarithm of the order of vanishing of a nonzero element of a Noetherian domain of dimension
+at most one is the length of the quotient by it. -/
+theorem log_ordFrac_algebraMap {a : R} (ha : a ≠ 0) :
+    WithZero.log (Ring.ordFrac R (algebraMap R K a)) = ((Ring.ord R a).toNat : ℤ) := by
+  have ha' := mem_nonZeroDivisors_of_ne_zero ha
+  rw [Ring.ordFrac_eq_ord, Ring.ordMonoidWithZeroHom_eq_coe _ ha'
+    (ENat.natCast_toNat (Ring.ord_ne_top ha')).symm, ← WithZero.exp_eq_coe_ofAdd, WithZero.log_exp]
 
 /-- In a Noetherian domain of dimension at most one, an element is a unit exactly when its order
 of vanishing in the fraction field is trivial. This extends Mathlib's

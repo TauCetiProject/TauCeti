@@ -40,6 +40,8 @@ reciprocals of zero are zero.
   `yᵀ H y ≠ 0`.
 * `Matrix.IsSymm.broydenInvUpdate`: the update of a symmetric matrix is symmetric.
 * `Matrix.quadraticStep_def`: the step through `g`, `d` and `s`.
+* `Matrix.quadraticSeq_eq_of_le_of_mulVec_eq_zero`: if `H_j (A x_j - b) = 0`, in particular if
+  `A x_j = b`, the sequence is constant from step `j` on.
 * `Matrix.quadraticSeq_eq_of_mulVec_eq_zero`: if `H₀ (A x₀ - b) = 0`, in particular if
   `A x₀ = b`, the sequence is constant.
 
@@ -147,12 +149,20 @@ theorem quadraticSeq_succ (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (φ : ℕ �
     quadraticSeq A b φ x₀ H₀ (k + 1) = quadraticStep A b (φ k) (quadraticSeq A b φ x₀ H₀ k) :=
   (rfl)
 
+/-- If `H_j (A x_j - b) = 0`, in particular if `A x_j = b`, the sequence is constant from step `j`
+on. -/
+theorem quadraticSeq_eq_of_le_of_mulVec_eq_zero {A : Matrix ι ι 𝕜} {b : ι → 𝕜} (φ : ℕ → 𝕜)
+    {x₀ : ι → 𝕜} {H₀ : Matrix ι ι 𝕜} {j k : ℕ} (hjk : j ≤ k)
+    (hj : (quadraticSeq A b φ x₀ H₀ j).2 *ᵥ (A *ᵥ (quadraticSeq A b φ x₀ H₀ j).1 - b) = 0) :
+    quadraticSeq A b φ x₀ H₀ k = quadraticSeq A b φ x₀ H₀ j := by
+  induction k, hjk using Nat.le_induction with
+  | base => rfl
+  | succ k _ ih => rw [quadraticSeq_succ, ih, quadraticStep_eq_self_of_mulVec_eq_zero _ hj]
+
 /-- If `H₀ (A x₀ - b) = 0`, in particular if `A x₀ = b`, the sequence is constant. -/
 theorem quadraticSeq_eq_of_mulVec_eq_zero {A : Matrix ι ι 𝕜} {b : ι → 𝕜} (φ : ℕ → 𝕜)
     {x₀ : ι → 𝕜} {H₀ : Matrix ι ι 𝕜} (h₀ : H₀ *ᵥ (A *ᵥ x₀ - b) = 0) (k : ℕ) :
     quadraticSeq A b φ x₀ H₀ k = (x₀, H₀) := by
-  induction k with
-  | zero => exact quadraticSeq_zero A b φ x₀ H₀
-  | succ k ih => rw [quadraticSeq_succ, ih, quadraticStep_eq_self_of_mulVec_eq_zero _ h₀]
+  rw [quadraticSeq_eq_of_le_of_mulVec_eq_zero φ k.zero_le (by simpa using h₀), quadraticSeq_zero]
 
 end Matrix

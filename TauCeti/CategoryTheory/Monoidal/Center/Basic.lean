@@ -24,6 +24,8 @@ contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is
   inputs of a half-braiding to the tensor unit removes the half-braiding;
 * `CategoryTheory.HalfBraiding.monoidal_inv`: the inverse of a half-braiding at a tensor product,
   computed from the factors;
+* `CategoryTheory.HalfBraiding.whiskerRight_comp_β_tensor`: a morphism that commutes with
+  half-braidings at `U` and at `U'` does so at `U ⊗ U'`;
 * `CategoryTheory.HalfBraiding.naturality_inv`: naturality of the inverse of a half-braiding;
 * `CategoryTheory.HalfBraiding.inv_whiskerRight_comp_whiskerLeft`: for `g : U ⊗ V ⟶ 𝟙_ C`,
   contracting `U ⊗ X ⊗ V` with `g` after moving `X` to the left of `U` agrees with doing so after
@@ -93,6 +95,18 @@ theorem monoidal_inv (U U' : C) :
         (α_ _ _ _).hom := by
   apply Iso.inv_ext
   simp [b.monoidal]
+
+/-- If a morphism commutes with half-braidings at `U` and at `U'`, then it does so at `U ⊗ U'`. -/
+theorem whiskerRight_comp_β_tensor {X Y : C} (bX : HalfBraiding X) (bY : HalfBraiding Y) (f : X ⟶ Y)
+    {U U' : C} (hU : f ▷ U ≫ (bY.β U).hom = (bX.β U).hom ≫ U ◁ f)
+    (hU' : f ▷ U' ≫ (bY.β U').hom = (bX.β U').hom ≫ U' ◁ f) :
+    f ▷ (U ⊗ U') ≫ (bY.β (U ⊗ U')).hom = (bX.β (U ⊗ U')).hom ≫ (U ⊗ U') ◁ f := by
+  rw [bX.monoidal, bY.monoidal]
+  calc
+    _ = 𝟙 _ ⊗≫ (f ▷ U ≫ (bY.β U).hom) ▷ U' ⊗≫ U ◁ (bY.β U').hom ⊗≫ 𝟙 _ := by monoidal
+    _ = 𝟙 _ ⊗≫ (bX.β U).hom ▷ U' ⊗≫ U ◁ (f ▷ U' ≫ (bY.β U').hom) ⊗≫ 𝟙 _ := by
+      rw [hU]; monoidal
+    _ = _ := by rw [hU']; monoidal
 
 /-- Naturality of the inverse of a half-braiding. -/
 @[reassoc (attr := simp)]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
+public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
@@ -72,10 +73,16 @@ equivalence.
   functor, with evaluation and coevaluation computed by
   `CategoryTheory.Functor.mapExactPairing_evaluation` and
   `CategoryTheory.Functor.mapExactPairing_coevaluation`;
+* `CategoryTheory.Functor.mapExactPairing_unit_coevaluation` and
+  `CategoryTheory.Functor.mapExactPairing_unit_evaluation`: the image of the pairing of the unit
+  with itself, in terms of the unit comparison of `F`;
 * `CategoryTheory.Functor.tensorHom_δ_comp_tensor_evaluation`: `F` carries the evaluation of a
   tensor product pairing to that of the image pairings;
 * `CategoryTheory.Functor.map_tensorLeftAdjunction_counit_app`: `F` carries the counit of the
   adjunction attached to an exact pairing to the counit for the image pairing;
+* `CategoryTheory.Functor.map_inv_tensorHom_map_leftAdjointMate_hom_comp_evaluation`: for
+  `u : R ≅ 𝟙_ C`, the images of `u.inv` and `ᘁu.hom` pair to the identity of `𝟙_ D` under the
+  image of the evaluation of `(ᘁR, R)`;
 * `CategoryTheory.Functor.mapHasLeftDual` and `CategoryTheory.Functor.mapHasRightDual`: the image
   of an object with a left or right dual has the image of that dual as a dual;
 * `CategoryTheory.Functor.mapRightDualIso`: the comparison `F.obj Xᘁ ≅ (F.obj X)ᘁ`, characterized
@@ -96,10 +103,6 @@ equivalence.
 * `CategoryTheory.NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate` and
   `CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom`: the comparison is natural with respect to
   monoidal natural transformations and isomorphisms;
-* `CategoryTheory.NatTrans.tensorHom_app_comp_μ_map_comp_η` and
-  `CategoryTheory.NatTrans.ε_map_comp_δ_comp_tensorHom_app`: a monoidal natural transformation
-  between strong monoidal functors is compatible with the images of morphisms into and out of the
-  unit, such as an evaluation or a coevaluation;
 * `CategoryTheory.NatTrans.app_comp_rightMate_app`, `CategoryTheory.NatTrans.rightMate_app_comp_app`
   and their left-mate counterparts: the component of such a transformation at one member of an
   exact pairing is inverse to the mate of its component at the other member, with respect to the
@@ -181,6 +184,22 @@ theorem mapExactPairing_coevaluation (X Y : C) [ExactPairing X Y] :
       ε F ≫ F.map (η_ X Y) ≫ δ F X Y :=
   (rfl)
 
+/-- The image of the unit pairing `(𝟙_ C, 𝟙_ C)` under `F` has as coevaluation the inverse right
+unitor followed by the tensor square of the unit comparison of `F`. -/
+theorem mapExactPairing_unit_coevaluation :
+    @ExactPairing.coevaluation D _ _ (F.obj (𝟙_ C)) (F.obj (𝟙_ C))
+        (F.mapExactPairing (𝟙_ C) (𝟙_ C)) = (ρ_ (𝟙_ D)).inv ≫ (ε F ⊗ₘ ε F) := by
+  rw [mapExactPairing_coevaluation, TauCeti.ExactPairing.unit_coevaluation, map_rightUnitor_inv]
+  simp [tensorHom_def]
+
+/-- The image of the unit pairing `(𝟙_ C, 𝟙_ C)` under `F` has as evaluation the tensor square of
+the inverse unit comparison of `F` followed by the right unitor. -/
+theorem mapExactPairing_unit_evaluation :
+    @ExactPairing.evaluation D _ _ (F.obj (𝟙_ C)) (F.obj (𝟙_ C))
+        (F.mapExactPairing (𝟙_ C) (𝟙_ C)) = (η F ⊗ₘ η F) ≫ (ρ_ (𝟙_ D)).hom := by
+  rw [mapExactPairing_evaluation, TauCeti.ExactPairing.unit_evaluation, map_rightUnitor]
+  simp [tensorHom_def']
+
 /-- **A strong monoidal functor carries the evaluation of a tensor product pairing to that of the
 image pairings**: if exact pairings `q₁` of `(F.obj X₁, F.obj Y₁)` and `q₂` of
 `(F.obj X₂, F.obj Y₂)` evaluate through the images of the evaluations of `(X₁, Y₁)` and
@@ -215,6 +234,29 @@ theorem map_tensorLeftAdjunction_counit_app (X Y : C) [ExactPairing X Y] (T : C)
   -- Move the image of evaluation through the remaining comparison and apply unit coherence.
   rw [comp_whiskerRight_assoc, δ_natural_left_assoc, left_unitality_hom]
   simp only [Functor.map_comp]
+
+variable (F) in
+/-- For an isomorphism `u : R ≅ 𝟙_ C`, the images of `u.inv : 𝟙_ C ⟶ R` and of the left adjoint
+mate `ᘁu.hom : 𝟙_ C ⟶ ᘁR`, preceded by the unit comparison of `F`, pair to the identity of `𝟙_ D`
+under the image of the evaluation of `(ᘁR, R)`. This is the image under `F` of
+`CategoryTheory.Iso.hom_tensorHom_leftAdjointMate_inv_comp_evaluation` for `u.symm`. -/
+@[reassoc]
+theorem map_inv_tensorHom_map_leftAdjointMate_hom_comp_evaluation {R : C} [HasLeftDual R]
+    (u : R ≅ 𝟙_ C) :
+    (λ_ (𝟙_ D)).inv ≫ ((ε F ≫ F.map u.inv) ⊗ₘ (ε F ≫ F.map (ᘁu.hom))) ≫
+      μ F R (ᘁR : C) ≫ F.map (ε_ (ᘁR : C) R) ≫ η F = 𝟙 (𝟙_ D) := by
+  calc
+    _ = ε F ≫ F.map ((λ_ (𝟙_ C)).inv ≫ (u.inv ⊗ₘ (ᘁu.hom)) ≫ ε_ (ᘁR : C) R) ≫ η F := by
+      simp only [tensorHom_def, Functor.map_comp, map_leftUnitor_inv, map_whiskerRight,
+        map_whiskerLeft, Category.assoc, μ_δ_assoc, comp_whiskerRight,
+        MonoidalCategory.whiskerLeft_comp]
+      rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc, whisker_exchange_assoc]
+    _ = _ := by
+      rw [← u.symm_hom, ← u.symm_inv, u.symm.hom_tensorHom_leftAdjointMate_inv_comp_evaluation]
+      -- The chosen left dual of the unit is the unit itself.
+      dsimp only [HasLeftDual.leftDual]
+      rw [TauCeti.ExactPairing.unit_evaluation]
+      simp [unitors_inv_equal]
 
 variable (F)
 
@@ -568,30 +610,6 @@ universe v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
 variable {F G : C ⥤ D} [F.Monoidal] [G.Monoidal]
-
-/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors is compatible
-with the images of a morphism `f : X ⊗ Y ⟶ 𝟙_ C` into the unit, such as an evaluation:
-`(τ_X ⊗ τ_Y) ≫ μ^G ≫ G f ≫ η^G = μ^F ≫ F f ≫ η^F`. In particular `τ` carries the evaluation of
-the image pairing `F.mapExactPairing` to that of `G.mapExactPairing`. -/
-@[reassoc]
-theorem NatTrans.tensorHom_app_comp_μ_map_comp_η (τ : F ⟶ G) [τ.IsMonoidal] {X Y : C}
-    (f : X ⊗ Y ⟶ 𝟙_ C) :
-    (τ.app X ⊗ₘ τ.app Y) ≫ μ G X Y ≫ G.map f ≫ η G = μ F X Y ≫ F.map f ≫ η F := by
-  have hη : τ.app (𝟙_ C) ≫ η G = η F := by
-    rw [← cancel_epi (ε F), IsMonoidal.unit_assoc, ε_η, ε_η]
-  rw [← IsMonoidal.tensor_assoc, ← τ.naturality_assoc, hη]
-
-/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors is compatible
-with the images of a morphism `g : 𝟙_ C ⟶ X ⊗ Y` out of the unit, such as a coevaluation:
-`ε^F ≫ F g ≫ δ^F ≫ (τ_X ⊗ τ_Y) = ε^G ≫ G g ≫ δ^G`. In particular `τ` carries the coevaluation of
-the image pairing `F.mapExactPairing` to that of `G.mapExactPairing`. -/
-@[reassoc]
-theorem NatTrans.ε_map_comp_δ_comp_tensorHom_app (τ : F ⟶ G) [τ.IsMonoidal] {X Y : C}
-    (g : 𝟙_ C ⟶ X ⊗ Y) :
-    ε F ≫ F.map g ≫ δ F X Y ≫ (τ.app X ⊗ₘ τ.app Y) = ε G ≫ G.map g ≫ δ G X Y := by
-  have hδ : δ F X Y ≫ (τ.app X ⊗ₘ τ.app Y) = τ.app (X ⊗ Y) ≫ δ G X Y := by
-    rw [← cancel_epi (μ F X Y), μ_δ_assoc, IsMonoidal.tensor_assoc, μ_δ, Category.comp_id]
-  rw [hδ, τ.naturality_assoc, IsMonoidal.unit_assoc]
 
 /-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors cancels against
 the mate of its own component at the left member of an exact pairing: for an exact pairing

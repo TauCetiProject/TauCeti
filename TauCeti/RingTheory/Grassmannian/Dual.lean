@@ -60,6 +60,8 @@ functors underlying the isomorphism of Grassmannian schemes `G(k, M) ≅ G(l, M^
 
 * `Module.Grassmannian.eq_orthogonal_iff`: for a perfect pairing, a point of `G(l, P'; A)` is the
   orthogonal of `N` exactly when it is orthogonal to `N`.
+* `Module.Grassmannian.le_orthogonal_iff_eq`: for a perfect bilinear form on a module of rank
+  `k + k`, an isotropic point of `G(k, P; A)` is its own orthogonal.
 * `Module.Grassmannian.mem_baseChangeDualEquiv_iff` and
   `Module.Grassmannian.mem_baseChangeDualEquiv_symm_iff`: `baseChangeDualEquiv` and its inverse on
   points.
@@ -174,6 +176,16 @@ theorem eq_orthogonal_iff (h : ∀ p, rankAtStalk (R := A) P p = k + l)
   · rintro rfl x hx y hy
     exact (mem_toSubmodule_orthogonal h ω N).1 hy x hx
   · exact (mem_toSubmodule_orthogonal h ω N).2 fun x hx ↦ H x hx y hy
+
+/-- **Isotropic points of half the rank are Lagrangian.** For a perfect bilinear form `ω` on a
+module of constant rank `k + k`, a point of `G(k, P; A)` is contained in its orthogonal exactly
+when it is equal to it. -/
+theorem le_orthogonal_iff_eq (h : ∀ p, rankAtStalk (R := A) P p = k + k)
+    (ω : LinearMap.BilinForm A P) [ω.IsPerfPair] (N : G(k, P; A)) :
+    N.toSubmodule ≤ ω.orthogonal N.toSubmodule ↔ N.toSubmodule = ω.orthogonal N.toSubmodule := by
+  refine ⟨fun hN ↦ ?_, fun hN ↦ hN.le⟩
+  rw [← toSubmodule_orthogonal h] at hN ⊢
+  exact congrArg _ (eq_of_le hN)
 
 end Dual
 

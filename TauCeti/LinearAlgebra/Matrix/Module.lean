@@ -25,7 +25,9 @@ statement applies to abstract subquotients without importing them.
 
 The scoped column action on `ι → R` agrees with the matrix-to-endomorphism algebra
 equivalence; in particular its action map is bijective. This identifies the matrix module
-used by matrix Morita equivalence with the usual full endomorphism representation.
+used by matrix Morita equivalence with the usual full endomorphism representation. More generally,
+a matrix over `R` acts on `Sⁿ`, for an `R`-algebra `S`, as its image over `S` acting through
+`Matrix.toLin'`.
 
 The `Mₙ(R)`-linear map `f.mapMatrixModule ι : Mⁿ → Nⁿ` induced by `f : M → N` is, as an
 `R`-linear map, `f.compLeft ι`, so Mathlib's API for `LinearMap.compLeft` (for instance
@@ -45,6 +47,8 @@ multiplication: changing by `A` and then by `B` is changing by `B * A`.
   soon as `1 - B` is a unit.
 * `Matrix.sum_mul_apply_smul`: two successive changes of a family by matrices `A` and then `B`
   are the change by `B * A`.
+* `Matrix.Module.smul_eq_toLin'_map`: a matrix over `R` acts on `Sⁿ`, for an `R`-algebra `S`,
+  as its image over `S`.
 * `LinearMap.restrictScalars_mapMatrixModule`, `LinearMap.mapMatrixModule_injective`: the map
   `f.mapMatrixModule ι` is `f` applied in each coordinate, and is injective when `f` is.
 * `Matrix.piGraph`, `Matrix.mem_piGraph_iff`: the graph of a matrix action over `P^ι`.
@@ -102,6 +106,13 @@ theorem lsmul_bijective :
     Function.Bijective (Algebra.lsmul R R (ι → R) : Matrix ι ι R →ₐ[R] _) := by
   rw [lsmul_eq_toLinAlgEquiv']
   exact Matrix.toLinAlgEquiv'.bijective
+
+/-- For an `R`-algebra `S`, the scoped column action of a matrix `A` over `R` on `Sⁿ` is the action
+of its image over `S`. -/
+theorem smul_eq_toLin'_map {S : Type*} [CommRing S] [Algebra R S] (A : Matrix ι ι R) (m : ι → S) :
+    A • m = Matrix.toLin' (A.map (algebraMap R S)) m := by
+  ext i
+  simp [Matrix.mulVec_apply_eq_sum, Algebra.smul_def]
 
 end Matrix.Module
 

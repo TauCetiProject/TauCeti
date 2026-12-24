@@ -31,6 +31,8 @@ one-sided tensor endomorphism acts componentwise.
   semisimple.
 * `IsNilpotent.tensorProduct_map_sub_one`: `TensorProduct.map f g - 1` is nilpotent when
   `f - 1` and `g - 1` are nilpotent.
+* `Module.End.exists_pow_apply_eq_zero_of_tmul`: an endomorphism of a tensor product is locally
+  nilpotent if every pure tensor is killed by one of its powers.
 * `Module.End.iSup_wordKer_lTensor_eq_top`: the family `1 ⊗ f i` is locally nilpotent when the
   family `f i` is.
 * `LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero`: `1 ⊗ u` is locally unipotent when `u` is.
@@ -194,6 +196,24 @@ theorem _root_.Module.End.IsSemisimple.tensorProduct {f : _root_.Module.End K V}
     (Module.End.IsSemisimple.lTensor hg) (Module.End.IsSemisimple.rTensor hf)
 
 end PerfectField
+
+section LocallyNilpotent
+
+variable [CommSemiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
+
+/-- An endomorphism of a tensor product is locally nilpotent if every pure tensor is killed by one
+of its powers. -/
+theorem _root_.Module.End.exists_pow_apply_eq_zero_of_tmul {D : _root_.Module.End K (V ⊗[K] W)}
+    (hD : ∀ x y, ∃ n, (D ^ n) (x ⊗ₜ[K] y) = 0) (t : V ⊗[K] W) : ∃ n, (D ^ n) t = 0 := by
+  induction t using TensorProduct.inductionOn with
+  | tmul x y => exact hD x y
+  | add a b ha hb =>
+    obtain ⟨n, hn⟩ := ha
+    obtain ⟨m, hm⟩ := hb
+    exact ⟨max n m, by rw [map_add, Module.End.pow_map_zero_of_le (le_max_left n m) hn,
+      Module.End.pow_map_zero_of_le (le_max_right n m) hm, add_zero]⟩
+
+end LocallyNilpotent
 
 section WordKer
 

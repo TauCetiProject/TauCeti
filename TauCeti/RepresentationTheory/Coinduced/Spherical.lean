@@ -33,6 +33,9 @@ vectors.
   `σ.coind H.subtype`, `f (h * k) = σ h (f 1)` for `h ∈ H` and `k ∈ K`.
 * `Representation.coindV_eq_of_val_one_eq`: under `H * K = G`, a `K`-fixed vector of
   `σ.coind H.subtype` is uniquely determined by its value at `1`.
+* `Representation.exists_coindV_le_stabilizer_val_eq`: for any `g : G`, every vector of `W` fixed by
+  `H ∩ g K g⁻¹` is the value at `g` of a `K`-fixed vector of `σ.coind H.subtype` supported on
+  `H g K`.
 * `Representation.exists_coindV_le_stabilizer_val_one_eq`: every `(H ∩ K)`-fixed vector `w : W`
   extends to a `K`-fixed vector of `σ.coind H.subtype`.
 * `Representation.existsUnique_coindV_le_stabilizer_val_one_eq`: under `H * K = G`, every
@@ -84,18 +87,34 @@ theorem coindV_eq_of_val_one_eq (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = 
   rw [σ.coindV_val_mul_of_le_stabilizer hf₁ ⟨h, hh⟩ hk,
     σ.coindV_val_mul_of_le_stabilizer hf₂ ⟨h, hh⟩ hk, h1]
 
+/-- **Existence of a `K`-fixed vector in coinduction with prescribed value at `g`.** Every vector
+`w : W` fixed by `H ∩ g K g⁻¹` is the value at `g` of a `K`-fixed vector of `σ.coind H.subtype`
+supported on `H g K`: its support modulo `H` lies in the image of `g K`. -/
+theorem exists_coindV_le_stabilizer_val_eq (g : G) {w : W}
+    (hw : ∀ h : H, g⁻¹ * h * g ∈ K → σ h w = w) :
+    ∃ f : σ.coindV H.subtype, K ≤ (σ.coind H.subtype).stabilizer f ∧ f.val g = w ∧
+      coindSupport f ⊆ (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)) := by
+  have hcompat : σ.CosetCompatible H.subtype (fun _ : Unit ↦ g) K (fun _ ↦ w) :=
+    (σ.cosetCompatible_iff H.subtype _ K _).2 fun h _ _ hh ↦ hw h hh
+  refine ⟨⟨σ.cosetExtension H.subtype (fun _ : Unit ↦ g) K (fun _ ↦ w),
+      mem_coindV.2 (σ.cosetExtension_mul_left H.subtype _ K _ hcompat)⟩,
+    fun k hk ↦ mem_stabilizer.2 (Subtype.ext (funext fun x ↦
+      σ.cosetExtension_mul_right H.subtype _ K _ x hk)),
+    σ.cosetExtension_apply_map H.subtype _ K _ hcompat (), ?_⟩
+  rw [coindSupport_def]
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨h, -, hh⟩ := not_not.1 (mt (σ.cosetExtension_eq_zero_of_not_exists _ _ _ _) hx)
+  refine ⟨_, ⟨_, QuotientGroup.eq.1 hh, rfl⟩, ?_⟩
+  simp [mul_assoc]
+
 /-- **Existence of a `K`-fixed vector in coinduction with prescribed value at `1`.** Every vector
 `w : W` fixed by `H ∩ K` is the value at `1` of a `K`-fixed vector of `σ.coind H.subtype`. -/
 theorem exists_coindV_le_stabilizer_val_one_eq {w : W}
     (hw : ∀ h : H, (h : G) ∈ K → σ h w = w) :
     ∃ f : σ.coindV H.subtype, K ≤ (σ.coind H.subtype).stabilizer f ∧ f.val 1 = w := by
-  have hcompat : σ.CosetCompatible H.subtype (fun _ : Unit ↦ (1 : G)) K (fun _ ↦ w) :=
-    (σ.cosetCompatible_iff H.subtype _ K _).2 fun h _ _ hh ↦ hw h (by simpa using hh)
-  refine ⟨⟨σ.cosetExtension H.subtype (fun _ : Unit ↦ (1 : G)) K (fun _ ↦ w),
-      mem_coindV.2 (σ.cosetExtension_mul_left H.subtype _ K _ hcompat)⟩,
-    fun k hk ↦ mem_stabilizer.2 (Subtype.ext (funext fun g ↦
-      σ.cosetExtension_mul_right H.subtype _ K _ g hk)),
-    σ.cosetExtension_apply_map H.subtype _ K _ hcompat ()⟩
+  obtain ⟨f, hf, h1, -⟩ := σ.exists_coindV_le_stabilizer_val_eq (K := K) 1
+    fun h hh ↦ hw h (by simpa using hh)
+  exact ⟨f, hf, h1⟩
 
 /-- **Existence and uniqueness of `K`-fixed vectors in coinduction.** Under `H * K = G`, every
 vector `w : W` fixed by `H ∩ K` extends uniquely to a `K`-fixed vector of `σ.coind H.subtype`. -/

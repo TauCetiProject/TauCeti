@@ -54,7 +54,10 @@ Over a strictly linearly ordered commutative ring, `u ⬝ᵥ u ≤ Λ² (v ⬝�
 `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`, and two vectors of squared length two with integral dot product, neither
 equal nor opposite, have dot product `-1`, `0`, or `1`. Over a linearly ordered field, if the form
 of a symmetric matrix `M` is nonpositive at `z` and `(M *ᵥ z) u < 0`, then a small push of `z` at
-the coordinate `u` makes the form negative.
+the coordinate `u` makes the form negative. Lower bounds `λ |ξ|² ≤ ξ ⬝ᵥ A *ᵥ ξ`,
+`|b *ᵥ ξ|² ≤ K² |ξ|²` and `-γ |v|² ≤ v ⬝ᵥ c *ᵥ v` give, for every `ε > 0`, the lower bound
+`(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²` on `ξ ⬝ᵥ A *ᵥ ξ + v ⬝ᵥ b *ᵥ ξ + v ⬝ᵥ c *ᵥ v`, by Young's
+inequality on the cross term.
 
 ## Main results
 
@@ -66,6 +69,8 @@ the coordinate `u` makes the form negative.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
+* `Matrix.conjTranspose_mul_mul_eq_iff_of_unique`: for a single column `X`, the Gram equation
+  `Xᴴ * G * X = B` is the equation `star v ⬝ᵥ G *ᵥ v = b` on the column `v` and entry `b`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of `Aᴴ * M * B`
   pulls back to `M` along `A` and `B`.
 * `Matrix.star_dotProduct_submatrix_mulVec`: the form of a principal submatrix along an injection
@@ -116,6 +121,9 @@ the coordinate `u` makes the form negative.
 * `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: over a linearly ordered field, a
   nonpositive symmetric form at `z` becomes negative after a small push of `z` at a coordinate
   where `M *ᵥ z` is negative.
+* `Matrix.sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mulVec`: over a linearly
+  ordered field, Young's inequality bounds the block quadratic form
+  `ξ ⬝ᵥ A *ᵥ ξ + v ⬝ᵥ b *ᵥ ξ + v ⬝ᵥ c *ᵥ v` below by `(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²`.
 * `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
   one are the signed coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are
   `2 |ι|` of them and they sum to zero.
@@ -184,6 +192,16 @@ theorem Matrix.conjTranspose_mul_mul_apply {k l m n R : Type*} [Fintype k] [Fint
     _ = star (A.col i) ⬝ᵥ (M *ᵥ B.col j) := by
       rw [Matrix.col_mul_eq_mulVec_col]
       rfl
+
+/-- For a singleton column index type, the Gram equation `Xᴴ * G * X = B` is the equation
+`star v ⬝ᵥ G *ᵥ v = B default default` on the column `v` of `X`. -/
+theorem Matrix.conjTranspose_mul_mul_eq_iff_of_unique {m n R : Type*} [Fintype m] [Unique n]
+    [NonUnitalSemiring R] [Star R] (X : Matrix m n R) (G : Matrix m m R) (B : Matrix n n R) :
+    Xᴴ * G * X = B ↔ star (X.col default) ⬝ᵥ G *ᵥ X.col default = B default default := by
+  rw [← conjTranspose_mul_mul_apply]
+  refine ⟨fun h ↦ by rw [h], fun h ↦ ?_⟩
+  ext i j
+  rwa [Unique.eq_default i, Unique.eq_default j]
 
 /-- The sesquilinear form of a framed matrix `Aᴴ * M * B` pulls back the form of `M` along `A` and
 `B`: `star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y)`. -/
@@ -536,6 +554,33 @@ theorem Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg {n R : Type*} 
       _ = ε * (ε * |b|) := by ring
       _ ≤ ε * (-r) := mul_le_mul_of_nonneg_left hεb hε.le
   nlinarith
+
+/-- **Young's inequality for a block quadratic form.** Over a linearly ordered field, if
+`λ |ξ|² ≤ ξ ⬝ A ξ`, `|b ξ|² ≤ K² |ξ|²` and `-γ |v|² ≤ v ⬝ c v`, then for every `ε > 0`
+`(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|² ≤ ξ ⬝ A ξ + v ⬝ b ξ + v ⬝ c v`. This is the pointwise bound on
+the energy integrand in Gårding's inequality for elliptic systems under the Legendre condition. -/
+theorem Matrix.sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mulVec
+    {m n R : Type*} [Fintype m] [Fintype n] [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {A : Matrix m m R} {b : Matrix n m R} {c : Matrix n n R} {lam K γ ε : R} (hε : 0 < ε)
+    {ξ : m → R} {v : n → R}
+    (hA : lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (hb : (b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ) ≤ K ^ 2 * (ξ ⬝ᵥ ξ))
+    (hc : -γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (c *ᵥ v)) :
+    (lam - ε) * (ξ ⬝ᵥ ξ) - (K ^ 2 / (4 * ε) + γ) * (v ⬝ᵥ v) ≤
+      ξ ⬝ᵥ (A *ᵥ ξ) + v ⬝ᵥ (b *ᵥ ξ) + v ⬝ᵥ (c *ᵥ v) := by
+  have hξ := dotProduct_self_nonneg ξ
+  have hv := dotProduct_self_nonneg v
+  -- Young's inequality for the cross term, from Cauchy–Schwarz and `4 ε (K²/(4ε)) = K²`.
+  have hY := two_mul_le_add_of_sq_le_mul (r := -(v ⬝ᵥ (b *ᵥ ξ)))
+    (a := 2 * (ε * (ξ ⬝ᵥ ξ))) (b := 2 * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v)))
+    (by positivity) (by positivity) <| by
+      calc (-(v ⬝ᵥ (b *ᵥ ξ))) ^ 2 ≤ (v ⬝ᵥ v) * ((b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ)) := by
+            rw [neg_sq]
+            exact dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+        _ ≤ (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := mul_le_mul_of_nonneg_left hb hv
+        _ = 2 * (ε * (ξ ⬝ᵥ ξ)) * (2 * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v))) := by
+            field_simp
+            ring
+  linarith
 
 /-! ### Signed coordinate vectors -/
 

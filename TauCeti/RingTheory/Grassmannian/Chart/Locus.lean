@@ -54,6 +54,10 @@ and the cokernel at the corresponding family vanishes at `m`.
   exactly when the chart locus extends to the unit ideal of `B`.
 * `Module.Grassmannian.iSup_chartLocus_eq_top`: the chart loci at the `k`-element subfamilies of a
   family generating `P ⧸ N` generate the unit ideal.
+* `Module.Grassmannian.exists_mem_chart_of_isLocalRing`: over a local ring, a point lies in the
+  chart at some `k` members of any family generating its quotient.
+* `Module.Grassmannian.exists_ofRow_eq`: over a local ring, every point of `G(1, A ⊗[R] R^ι; A)` has
+  homogeneous coordinates.
 * `Module.Grassmannian.iSup_chartLocus_tmul_eq_top`: **the charts cover**; for every
   `N ∈ G(k, A ⊗[R] M; A)` the chart loci at all `x : Fin k → M` generate the unit ideal of `A`.
 
@@ -115,6 +119,17 @@ theorem iSup_chartLocus_eq_top (N : G(k, P; A)) {ι : Type*} (v : ι → P)
   rw [chartLocus_def, TauCeti.fittingIdeal_le_iff_lt_finrank, finrank_pos_iff] at hle'
   exact hle'
 
+/-- Let `v : ι → P` be a family whose images generate `P ⧸ N`. Over a local ring, the images of
+some `k` of the `v i` already form a basis of `P ⧸ N`: the point `N` lies in the chart at one of
+the families `v ∘ y`. -/
+theorem exists_mem_chart_of_isLocalRing [IsLocalRing A] (N : G(k, P; A)) {ι : Type*} (v : ι → P)
+    (hv : N.toSubmodule ⊔ Submodule.span A (Set.range v) = ⊤) :
+    ∃ y : Fin k → ι, N ∈ chart A (v ∘ y) := by
+  by_contra! h
+  refine (IsLocalRing.maximalIdeal.isMaximal A).ne_top (top_le_iff.1 ?_)
+  rw [← iSup_chartLocus_eq_top N v hv]
+  exact iSup_le fun y ↦ IsLocalRing.le_maximalIdeal (chartLocus_eq_top_iff.not.2 (h y))
+
 end ChartLocus
 
 section BaseChange
@@ -155,6 +170,24 @@ theorem map_mem_chart_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (x : Fin
     map f N ∈ chart B (fun i ↦ (1 : B) ⊗ₜ[R] x i) ↔
       (chartLocus N (fun i ↦ (1 : A) ⊗ₜ[R] x i)).map (f : A →+* B) = ⊤ := by
   simpa using map_mem_chart_iff_rTensor f N fun i ↦ (1 : A) ⊗ₜ[R] x i
+
+/-- Over a local ring, every point of the rank-one Grassmannian of a finite free module has
+homogeneous coordinates. -/
+theorem exists_ofRow_eq [IsLocalRing A] {ι : Type*} [Fintype ι] (N : G(1, A ⊗[R] (ι → R); A)) :
+    ∃ (U : ι → A) (hU : Ideal.span (Set.range U) = ⊤), ofRow R U hU = N := by
+  classical
+  obtain ⟨y, hy⟩ := N.exists_mem_chart_of_isLocalRing ((Pi.basisFun R ι).baseChange A) (by
+    rw [Basis.span_eq, sup_top_eq])
+  -- the row of the chart at a basis vector has an entry `1` there
+  let φ : A ⊗[R] (ι → R) →ₗ[A] A := LinearMap.proj 0 ∘ₗ (chartEquiv A _ ⟨N, hy⟩).val
+  have hφ : φ (1 ⊗ₜ Pi.single (y 0) 1) = 1 := by
+    simpa [φ] using congr_fun (chartEquiv_apply_apply_self _ ⟨N, hy⟩ 0) 0
+  refine ⟨fun k ↦ φ (1 ⊗ₜ Pi.single k 1),
+    (Ideal.eq_top_iff_one _).2 (Ideal.subset_span ⟨y 0, hφ⟩), Grassmannian.ext ?_⟩
+  rw [toSubmodule_ofRow, rowForm_fun_apply_tmul_single, ← ker_chartEquiv_apply _ ⟨N, hy⟩]
+  ext x
+  simp only [φ, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.proj_apply, funext_iff,
+    Fin.forall_fin_one, Pi.zero_apply]
 
 /-- **The charts of the Grassmannian cover it.** For every `N ∈ G(k, A ⊗[R] M; A)`, the chart loci
 of `N` at the families `1 ⊗ₜ x`, `x : Fin k → M`, generate the unit ideal of `A`, so the opens

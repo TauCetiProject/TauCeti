@@ -49,11 +49,18 @@ along a surjective homomorphism.
 * `MonoidHom.TwistedConjClasses.lift`: a function constant on `σ`-conjugacy classes descends.
 * `MonoidHom.TwistedConjClasses.map κ hκ`: the map on classes induced by a homomorphism `κ`
   with `κ.comp σ = τ.comp κ`.
+* `MonoidHom.TwistedConjClasses.congr e he`: the bijection induced by an isomorphism `e`.
 * `MonoidHom.TwistedConjClasses.mulRightEquiv σ b`: the twisting bijection.
+* `MonoidHom.TwistedConjClasses.idEquivConjClasses`: for the identity endomorphism the classes
+  are the ordinary conjugacy classes.
 
 ## Main results
 
 * `MonoidHom.TwistedConjClasses.mk_eq_mk_one_iff`: the class of `1` is the image of the Lang map.
+* `MonoidHom.TwistedConjClasses.eq_lift`: a function on classes is determined by its values on
+  representatives.
+* `MonoidHom.TwistedConjClasses.mk_eq_mk_iff_div_mem_range`: in a commutative group, two elements
+  are `σ`-conjugate exactly when their quotient is a value of the Lang map.
 * `MonoidHom.TwistedConjClasses.subsingleton_iff`: there is one class exactly when the Lang map
   is surjective.
 * `MonoidHom.TwistedConjClasses.map_injective_iff` and
@@ -146,6 +153,12 @@ theorem lift_mk (f : G → α) (hf : ∀ x g, f (x * g * (σ x)⁻¹) = f g) (g 
     lift f hf (mk σ g) = f g := by
   simp only [← quotientMk_eq_mk, lift, TauCeti.MulAction.orbitRelQuotientLift_mk]
 
+/-- The descent of `f` is the only function on twisted conjugacy classes whose value on the class
+of `g` is `f g`. -/
+theorem eq_lift (f : G → α) (hf : ∀ x g, f (x * g * (σ x)⁻¹) = f g)
+    {φ : σ.TwistedConjClasses → α} (hφ : ∀ g, φ (mk σ g) = f g) : φ = lift f hf :=
+  (mk_surjective σ).injective_comp_right <| funext fun g ↦ (hφ g).trans (lift_mk f hf g).symm
+
 end Lift
 
 section Map
@@ -154,19 +167,14 @@ section Map
 classes to the `τ`-twisted conjugacy classes. -/
 def map (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) : σ.TwistedConjClasses → τ.TwistedConjClasses :=
   @MulActionHom.orbitRelQuotientMap G G _ σ.twistedConjAction G' G' _ τ.twistedConjAction κ
-    (@MulActionHom.mk G G' κ G σ.twistedConjAction.toSMul G' τ.twistedConjAction.toSMul κ
-      fun x g ↦ by
-        have h : κ (σ x) = τ (κ x) := DFunLike.congr_fun hκ x
-        simp only [twistedConjAction_smul, map_mul, map_inv, h])
+    (twistedConjActionHom κ hκ)
 
 /-- The induced map sends the class of `g` to the class of `κ g`. -/
 @[simp]
 theorem map_mk (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) (g : G) :
     map κ hκ (mk σ g) = mk τ (κ g) := by
-  simp only [← quotientMk_eq_mk, map, MulActionHom.orbitRelQuotientMap_mk]
-  -- The equivariant map in `map` is the structure constructor applied to `κ`, and Mathlib has no
-  -- lemma evaluating the coercion of `MulActionHom.mk`: its value at `g` is `κ g` by `rfl`.
-  rfl
+  simp only [← quotientMk_eq_mk, map, MulActionHom.orbitRelQuotientMap_mk,
+    twistedConjActionHom_apply]
 
 /-- The identity homomorphism induces the identity on twisted conjugacy classes. -/
 @[simp]
@@ -190,7 +198,70 @@ theorem map_surjective {κ : G →* G'} (hκ : κ.comp σ = τ.comp κ) (hs : Fu
   obtain ⟨g, rfl⟩ := hs g'
   exact ⟨mk σ g, map_mk κ hκ g⟩
 
+/-- An isomorphism `e` intertwining `σ` with `τ` induces a bijection from the `σ`-twisted
+conjugacy classes to the `τ`-twisted conjugacy classes. -/
+def congr (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) :
+    σ.TwistedConjClasses ≃ τ.TwistedConjClasses :=
+  @TauCeti.MulAction.orbitRelQuotientCongr G G _ σ.twistedConjAction G' G' _ τ.twistedConjAction
+    e (e : G ≃ G') fun x g ↦ by
+      rw [twistedConjAction_smul, twistedConjAction_smul]
+      simpa using DFunLike.congr_fun he x
+
+/-- The bijection induced by an isomorphism `e` sends the class of `g` to the class of `e g`. -/
+@[simp]
+theorem congr_mk (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (g : G) :
+    congr e he (mk σ g) = mk τ (e g) := by
+  simp only [← quotientMk_eq_mk, congr, TauCeti.MulAction.orbitRelQuotientCongr_mk,
+    MulEquiv.coe_toEquiv]
+
+/-- The inverse of the bijection induced by an isomorphism `e` sends the class of `g` to the
+class of `e.symm g`. -/
+@[simp]
+theorem congr_symm_mk (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G'))
+    (g : G') : (congr e he).symm (mk τ g) = mk σ (e.symm g) := by
+  simp only [← quotientMk_eq_mk, congr, TauCeti.MulAction.orbitRelQuotientCongr_symm_mk,
+    MulEquiv.coe_toEquiv_symm]
+
 end Map
+
+section Special
+
+/-- For the identity endomorphism, two elements have the same twisted conjugacy class exactly
+when they are conjugate. -/
+theorem mk_id_eq_mk_id_iff {a b : G} :
+    mk (MonoidHom.id G) a = mk (MonoidHom.id G) b ↔ IsConj a b := by
+  rw [isConj_comm, isConj_iff, mk_eq_mk_iff]
+  simp only [MonoidHom.id_apply]
+
+variable (G) in
+/-- For the identity endomorphism, the twisted conjugacy classes are the ordinary conjugacy
+classes. -/
+def idEquivConjClasses : (MonoidHom.id G).TwistedConjClasses ≃ ConjClasses G :=
+  Quotient.congrRight fun _ _ ↦ Quotient.eq.symm.trans mk_id_eq_mk_id_iff
+
+/-- For the identity endomorphism, the twisted class of `g` corresponds to its conjugacy
+class. -/
+@[simp]
+theorem idEquivConjClasses_mk (g : G) :
+    idEquivConjClasses G (mk (MonoidHom.id G) g) = ConjClasses.mk g :=
+  -- `mk` and `ConjClasses.mk` are both `Quotient.mk`, on which `Quotient.congrRight` computes.
+  (rfl)
+
+/-- For the identity endomorphism, the conjugacy class of `g` corresponds to its twisted
+class. -/
+@[simp]
+theorem idEquivConjClasses_symm_mk (g : G) :
+    (idEquivConjClasses G).symm (ConjClasses.mk g) = mk (MonoidHom.id G) g :=
+  (Equiv.symm_apply_eq _).mpr (idEquivConjClasses_mk g).symm
+
+/-- In a commutative group, `a` and `b` are `σ`-conjugate exactly when `a / b` is a value
+`x / σ x` of the Lang map. -/
+theorem mk_eq_mk_iff_div_mem_range {A : Type*} [CommGroup A] {σ : A →* A} {a b : A} :
+    mk σ a = mk σ b ↔ a / b ∈ Set.range (commutatorMap σ) := by
+  refine mk_eq_mk_iff.trans (exists_congr fun x ↦ ?_)
+  rw [commutatorMap_apply, eq_div_iff_mul_eq', div_eq_mul_inv, mul_right_comm]
+
+end Special
 
 section Twist
 

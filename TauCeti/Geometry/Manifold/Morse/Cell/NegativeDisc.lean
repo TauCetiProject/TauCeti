@@ -216,8 +216,8 @@ centre, in which `f = c - ‖u‖² + ‖v‖²`, for `p` in a compact space `P`
 of radius `r` about the origin the inverses of `ψ₀ p` are jointly continuous in `p` and the point,
 and the transitions `ψ₀ p ∘ (ψ₁ p)⁻¹` are defined and differentiable with derivatives `D p y`
 jointly continuous in `p` and `y`. Then the polar factor `h p` of the negative block of `D p 0`
-depends continuously on `p`, and for every small `δ > 0` a single homotopy `G`, continuous in
-`p`, deforms the negative discs `w ↦ (ψ₁ p)⁻¹ (w, 0)` of radius `δ` to
+is a linear isometry depending continuously on `p`. For every small `δ > 0` a single homotopy `G`,
+continuous in `p`, deforms the negative discs `w ↦ (ψ₁ p)⁻¹ (w, 0)` of radius `δ` to
 `w ↦ (ψ₀ p)⁻¹ (h p w, 0)` through maps `g` with `f (g w) ≤ c - ‖w‖²`. -/
 theorem exists_negativeDisc_homotopy_family_of_charts {P : Type*} [TopologicalSpace P]
     [CompactSpace P] (ψ₀ ψ₁ : P → OpenPartialHomeomorph M (E × F)) {f : M → ℝ} {c : ℝ}
@@ -230,12 +230,13 @@ theorem exists_negativeDisc_homotopy_family_of_charts {P : Type*} [TopologicalSp
     {D : P → E × F → (E × F) →L[ℝ] E × F}
     (hT : ∀ p, ∀ y ∈ ball (0 : E × F) r, HasFDerivAt (fun z ↦ ψ₀ p ((ψ₁ p).symm z)) (D p y) y)
     (hD : ContinuousOn (Function.uncurry D) (univ ×ˢ ball 0 r)) :
-    Continuous (fun p ↦ ((ContinuousLinearMap.fst ℝ E F).comp
+    ∃ h : P → E →ₗᵢ[ℝ] E,
+      (∀ p, ⇑(h p) = ((ContinuousLinearMap.fst ℝ E F).comp
         ((D p 0).comp (ContinuousLinearMap.inl ℝ E F))).polarFactor) ∧
+      (Continuous fun p ↦ (h p).toContinuousLinearMap) ∧
       ∃ δ₀ > 0, ∀ δ ∈ Ioc 0 δ₀, ∃ G : C(P × I × closedBall (0 : E) δ, M),
         (∀ p w, G (p, 0, w) = (ψ₁ p).symm ((w : E), 0)) ∧
-        (∀ p w, G (p, 1, w) = (ψ₀ p).symm (((ContinuousLinearMap.fst ℝ E F).comp
-          ((D p 0).comp (ContinuousLinearMap.inl ℝ E F))).polarFactor w, 0)) ∧
+        (∀ p w, G (p, 1, w) = (ψ₀ p).symm (h p w, 0)) ∧
         ∀ p t w, f (G (p, t, w)) ≤ c - ‖(w : E)‖ ^ 2 := by
   have h0r : (0 : E × F) ∈ ball 0 r := mem_ball_self hr
   -- Each transition is a change of coordinates fixing the origin and preserving `Q` on the ball.
@@ -247,9 +248,9 @@ theorem exists_negativeDisc_homotopy_family_of_charts {P : Type*} [TopologicalSp
     have h₁' := hf₁ p _ ((ψ₁ p).map_target (h₁ p hy).1)
     rw [(ψ₁ p).right_inv (h₁ p hy).1] at h₁'
     linarith
-  obtain ⟨hh, δ₀, hδ₀, hH⟩ := exists_negativeDisc_homotopy_family
+  obtain ⟨h, hh, hc, δ₀, hδ₀, hH⟩ := exists_negativeDisc_homotopy_family
     (T := fun p z ↦ ψ₀ p ((ψ₁ p).symm z)) hr hT hD hT0 hQ (ball_mem_nhds 0 hr)
-  refine ⟨hh, δ₀, hδ₀, fun δ hδ ↦ ?_⟩
+  refine ⟨h, hh, hc, δ₀, hδ₀, fun δ hδ ↦ ?_⟩
   obtain ⟨hdisc, H, hH0, hH1, hHb⟩ := hH δ hδ
   -- Read the coordinate homotopy through the inverses of the charts `ψ₀ p`.
   refine ⟨⟨fun q ↦ (ψ₀ q.1).symm (H q),
@@ -264,17 +265,9 @@ theorem exists_negativeDisc_homotopy_family_of_charts {P : Type*} [TopologicalSp
     rw [hf₀ p _ ((ψ₀ p).map_target (h₀ p hz)), (ψ₀ p).right_inv (h₀ p hz)]
     linarith
 
-/-- **The small negative discs of two compact families of Euclidean Morse charts are homotopic
-below the critical level, continuously in the parameter.** Let `ψ₀ p` and `ψ₁ p` be charts with
-values in `ℝⁿ` and a common centre, in which `f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`, for `p` in a
-compact space `P`. Suppose that on one ball of radius `r` about the origin the inverses of `ψ₀ p`
-are jointly continuous in `p` and the point, and the transitions `ψ₀ p ∘ (ψ₁ p)⁻¹` are defined and
-differentiable with derivatives `D p y` jointly continuous in `p` and `y`. Let `ι : ℝᵏ → ℝⁿ` be the
-zero extension onto the first `k` coordinates. Then the polar factor `h p` of the negative block
-`ι† (D p 0) ι` depends continuously on `p`, and for every small `δ > 0` a single homotopy `G`,
-continuous in `p`, deforms the negative discs `w ↦ (ψ₁ p)⁻¹ (ι w)` of radius `δ` to
-`w ↦ (ψ₀ p)⁻¹ (ι (h p w))` through maps `g` with `f (g w) ≤ c - ‖w‖²`. -/
-theorem exists_negativeDisc_homotopy_family_of_charts_euclidean {n k : ℕ} {P : Type*}
+section EuclideanFamily
+
+variable {n k : ℕ} {P : Type*}
     [TopologicalSpace P] [CompactSpace P]
     (ψ₀ ψ₁ : P → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n) {f : M → ℝ}
     {c : ℝ}
@@ -289,18 +282,32 @@ theorem exists_negativeDisc_homotopy_family_of_charts_euclidean {n k : ℕ} {P :
     {D : P → EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
     (hT : ∀ p, ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) r,
       HasFDerivAt (fun z ↦ ψ₀ p ((ψ₁ p).symm z)) (D p y) y)
-    (hD : ContinuousOn (Function.uncurry D) (univ ×ˢ ball 0 r)) :
-    Continuous (fun p ↦ (ContinuousLinearMap.adjoint
+    (hD : ContinuousOn (Function.uncurry D) (univ ×ˢ ball 0 r))
+
+include hf₀ hf₁ hp hr h₀ h₁ hs₀ hT hD
+
+/-- **The small negative discs of two compact families of Euclidean Morse charts are homotopic
+below the critical level, continuously in the parameter.** Let `ψ₀ p` and `ψ₁ p` be charts with
+values in `ℝⁿ` and a common centre, in which `f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`, for `p` in a
+compact space `P`. Suppose that on one ball of radius `r` about the origin the inverses of `ψ₀ p`
+are jointly continuous in `p` and the point, and the transitions `ψ₀ p ∘ (ψ₁ p)⁻¹` are defined and
+differentiable with derivatives `D p y` jointly continuous in `p` and `y`. Let `ι : ℝᵏ → ℝⁿ` be the
+zero extension onto the first `k` coordinates. Then the polar factor `h p` of the negative block
+`ι† (D p 0) ι` is an isometry depending continuously on `p`, and
+for every small `δ > 0` a single homotopy `G`,
+continuous in `p`, deforms the negative discs `w ↦ (ψ₁ p)⁻¹ (ι w)` of radius `δ` to
+`w ↦ (ψ₀ p)⁻¹ (ι (h p w))` through maps `g` with `f (g w) ≤ c - ‖w‖²`. -/
+theorem exists_negativeDisc_homotopy_family_of_charts_euclidean :
+    ∃ g : P → EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin k),
+      (∀ p, ⇑(g p) = (ContinuousLinearMap.adjoint
         (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L D p 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).polarFactor) ∧
+      (Continuous fun p ↦ (g p : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ (Fin k))) ∧
       ∃ δ₀ > 0, ∀ δ ∈ Ioc 0 δ₀,
         ∃ G : C(P × I × closedBall (0 : EuclideanSpace ℝ (Fin k)) δ, M),
           (∀ p w, G (p, 0, w) = (ψ₁ p).symm (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk) w)) ∧
           (∀ p w, G (p, 1, w) = (ψ₀ p).symm (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)
-            ((ContinuousLinearMap.adjoint
-              (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L D p 0 ∘L
-                (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).polarFactor
-              w))) ∧
+            (g p w))) ∧
           ∀ p t w, f (G (p, t, w)) ≤ c - ‖(w : EuclideanSpace ℝ (Fin k))‖ ^ 2 := by
   -- Split the coordinates into the negative factor `j < k` and the positive factor.
   have hsplit (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) :=
@@ -322,7 +329,7 @@ theorem exists_negativeDisc_homotopy_family_of_charts_euclidean {n k : ℕ} {P :
         S ∘ (fun z ↦ ψ₀ p ((ψ₁ p).symm z)) ∘ S.symm := by
     funext z
     simp
-  obtain ⟨hh, δ₀, hδ₀, hG⟩ := exists_negativeDisc_homotopy_family_of_charts
+  obtain ⟨h, hh, hc, δ₀, hδ₀, hG⟩ := exists_negativeDisc_homotopy_family_of_charts
     (fun p ↦ (ψ₀ p).transHomeomorph S.toHomeomorph)
     (fun p ↦ (ψ₁ p).transHomeomorph S.toHomeomorph)
     (fun p ↦ hsplit _ (hf₀ p)) (fun p ↦ hsplit _ (hf₁ p))
@@ -334,21 +341,20 @@ theorem exists_negativeDisc_homotopy_family_of_charts_euclidean {n k : ℕ} {P :
     (fun p y hy ↦ hTS p ▸ S.hasFDerivAt.comp y ((hT p _ (hr'r hy)).comp y S.symm.hasFDerivAt))
     (continuousOn_const.clm_comp ((hD.comp (continuous_fst.prodMk
       (S.symm.continuous.comp continuous_snd)).continuousOn hmaps).clm_comp continuousOn_const))
-  -- The polar factor of `ι† A ι` is that of the negative block in split coordinates, read
-  -- through `e`.
-  have hpf (p : P) : (ContinuousLinearMap.adjoint
-      (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L D p 0 ∘L
-        (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).polarFactor =
-      (e.symm : EuclideanSpace ℝ {j : Fin n // j.val < k} →L[ℝ] EuclideanSpace ℝ (Fin k)) ∘L
-        ((ContinuousLinearMap.fst ℝ (EuclideanSpace ℝ {j : Fin n // j.val < k})
-          (EuclideanSpace ℝ {j : Fin n // ¬j.val < k})).comp
-          ((S.toContinuousLinearMap ∘L D p (S.symm 0) ∘L S.symm.toContinuousLinearMap).comp
-            (ContinuousLinearMap.inl ℝ _ _))).polarFactor ∘L
-        (e : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ {j : Fin n // j.val < k}) := by
-    rw [EuclideanSpace.polarFactor_adjoint_comp_comp_piLpExtendByZero, map_zero,
-      LinearIsometryEquiv.symm_symm]
-  refine ⟨(continuous_const.clm_comp (hh.clm_comp continuous_const)).congr fun p ↦ (hpf p).symm,
+  simp only [map_zero] at hh
+  refine ⟨fun p ↦ e.trans (((h p).toLinearIsometryEquiv rfl).trans e.symm), ?_, ?_,
     δ₀, hδ₀, fun δ hδ ↦ ?_⟩
+  · intro p
+    rw [EuclideanSpace.polarFactor_adjoint_comp_comp_piLpExtendByZero]
+    funext w
+    simp only [LinearIsometryEquiv.trans_apply, LinearIsometry.coe_toLinearIsometryEquiv,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.symm_symm, hh, e, S]
+  · exact ((continuous_const (y := e.symm.toContinuousLinearEquiv.toContinuousLinearMap)).clm_comp
+      (hc.clm_comp (continuous_const (y := e.toContinuousLinearEquiv.toContinuousLinearMap)))).congr
+        fun p ↦ by
+          ext w
+          simp
   -- Read the split homotopy through `e`, which preserves norms.
   obtain ⟨G, hG0, hG1, hGf⟩ := hG δ hδ
   have he (w : closedBall (0 : EuclideanSpace ℝ (Fin k)) δ) : e w ∈ closedBall 0 δ := by
@@ -357,9 +363,11 @@ theorem exists_negativeDisc_homotopy_family_of_charts_euclidean {n k : ℕ} {P :
   refine ⟨⟨fun q ↦ G (q.1, q.2.1, ⟨e q.2.2, he q.2.2⟩), by fun_prop⟩, fun p w ↦ ?_,
     fun p w ↦ ?_, fun p t w ↦ ?_⟩
   · simp only [ContinuousMap.coe_mk, hG0, hsymm]
-  · simp only [ContinuousMap.coe_mk, hG1, hpf, ContinuousLinearMap.comp_apply,
-      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+  · simp only [ContinuousMap.coe_mk, hG1, LinearIsometryEquiv.trans_apply,
+      LinearIsometry.coe_toLinearIsometryEquiv]
     rw [← hsymm, LinearIsometryEquiv.apply_symm_apply]
   · simpa using hGf p t ⟨e w, he w⟩
+
+end EuclideanFamily
 
 end TauCeti

@@ -77,6 +77,8 @@ those components.
   `#G • S_χ`.
 * `Representation.charSum_apply_eq_zero_of_mem_invariants`: over a domain, a nontrivial character
   sum kills invariant vectors.
+* `Representation.charSum_apply_mem_of_forall_sub_mem`: over a domain, a nontrivial character sum
+  of `v` lies in every submodule containing all the differences `ρ(g) v - v`.
 * `Representation.charSum_self_apply`, `Representation.charSum_sub_self_inv_apply`: the translation
   law and the Euler-factor identity.
 * `Representation.IntertwiningMap.map_charSum`: intertwining maps commute with character sums.
@@ -307,17 +309,30 @@ theorem charSum_apply_of_mem_invariants {v : V} (hv : v ∈ ρ.invariants) :
   rw [mem_invariants] at hv
   simp [charSum_apply, hv, Finset.sum_smul]
 
+/-- **A nontrivial character sum lands in any submodule containing the differences
+`ρ(g) v - v`** when the coefficients form a domain: since `∑ g, χ(g)⁻¹ = 0`, the character sum is
+`S_χ(v) = ∑ g, χ(g)⁻¹ (ρ(g) v - v)`. For `W = ⊥` this is
+`Representation.charSum_apply_eq_zero_of_mem_invariants`. -/
+theorem charSum_apply_mem_of_forall_sub_mem [IsDomain k] (hχ : χ ≠ 1) {W : Submodule k V}
+    {v : V} (hv : ∀ g, ρ g v - v ∈ W) : ρ.charSum χ v ∈ W := by
+  have hχ' : (Units.coeHom k).comp χ⁻¹ ≠ 1 := fun h ↦ hχ <| MonoidHom.ext fun g ↦ by
+    simpa using DFunLike.congr_fun h g
+  have hsum := sum_hom_units_eq_zero _ hχ'
+  simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
+    inv_apply] at hsum
+  have h : ρ.charSum χ v = ∑ g, (((χ g)⁻¹ : kˣ) : k) • (ρ g v - v) := by
+    simp only [charSum_apply, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum,
+      zero_smul, sub_zero]
+  rw [h]
+  exact W.sum_mem fun g _ ↦ W.smul_mem _ (hv g)
+
 /-- **A nontrivial character sum kills invariant vectors** when the coefficients form a domain,
 since then `∑ g, χ(g)⁻¹ = 0`. Over a ring with zero divisors this fails: for the group of order two
 acting trivially on `ZMod 8` and the character with value `3`, `S_χ(1) = 1 + 3 = 4`. -/
 theorem charSum_apply_eq_zero_of_mem_invariants [IsDomain k] (hχ : χ ≠ 1) {v : V}
     (hv : v ∈ ρ.invariants) : ρ.charSum χ v = 0 := by
-  have hχ' : (Units.coeHom k).comp χ⁻¹ ≠ 1 := fun h ↦ hχ <| MonoidHom.ext fun g ↦ by
-    simpa using DFunLike.congr_fun h g
-  have := sum_hom_units_eq_zero _ hχ'
-  simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
-    inv_apply] at this
-  rw [charSum_apply_of_mem_invariants ρ χ hv, this, zero_smul]
+  rw [mem_invariants] at hv
+  simpa using ρ.charSum_apply_mem_of_forall_sub_mem χ hχ (W := ⊥) fun g ↦ by simp [hv g]
 
 /-- **The character sum squares to the group order times itself**: `S_χ ∘ S_χ = #G • S_χ`. -/
 theorem charSum_comp_charSum : ρ.charSum χ ∘ₗ ρ.charSum χ = Nat.card G • ρ.charSum χ :=

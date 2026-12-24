@@ -27,11 +27,14 @@ of invertible modules along finite projective algebras.
 ## Main results
 
 * `exteriorPower.rankAtStalk_eq_choose`: the rank of `⋀[R]^n M` at a prime.
+* `exteriorPower.finrank_eq_choose`: over a domain, `Module.finrank` of `⋀[R]^n M`, for every
+  module `M`.
 * `exteriorPower.subsingleton_of_rankAtStalk_lt`: the exterior powers of a finite projective
   module above its rank at every prime vanish; `exteriorPower.subsingleton_of_finrank_lt` is the
   case of a domain.
 * `exteriorPower.invertible_of_rankAtStalk_eq`: the top exterior power of a finite projective
-  module of constant rank is invertible.
+  module of constant rank is invertible; `exteriorPower.invertible_of_finrank_eq` is the case of a
+  domain.
 * `exteriorPower.invertible_of_invertible_of_rankAtStalk_eq`: the same holds for an invertible
   module over a finite projective algebra of constant rank.
 
@@ -58,6 +61,24 @@ theorem rankAtStalk_eq_choose [Module.Finite R M] [Module.Flat R M] (n : ℕ)
   rw [rankAtStalk_eq_finrank_tensorProduct, rankAtStalk_eq_finrank_tensorProduct,
     (baseChangeEquiv R M A n).finrank_eq, finrank_eq]
 
+variable (M) in
+/-- Over a domain, `Module.finrank` of the `n`th exterior power of a module `M` is
+`(finrank R M).choose n`. Here `finrank` is `0` when the rank is infinite. For a finite free module
+over any nontrivial ring this is
+`exteriorPower.finrank_eq`. -/
+@[simp]
+theorem finrank_eq_choose [IsDomain R] (n : ℕ) :
+    finrank R (⋀[R]^n M) = (finrank R M).choose n := by
+  classical
+  let K := FractionRing R
+  obtain ⟨I, b⟩ := Module.Free.exists_basis K (K ⊗[R] M)
+  let : LinearOrder I := linearOrderOfSTO WellOrderingRel
+  -- both ranks are dimensions over the fraction field, where a basis computes them
+  have hbc : finrank R (⋀[R]^n M) = finrank K (⋀[K]^n (K ⊗[R] M)) := by
+    rw [← (isBaseChange R (⋀[R]^n M) K).finrank_eq, (baseChangeEquiv R M K n).finrank_eq]
+  rw [hbc, ← (isBaseChange R M K).finrank_eq, finrank_eq_nat_card_basis b,
+    finrank_eq_nat_card_basis (b.exteriorPower n), Set.powersetCard.card]
+
 /-- The exterior powers of a finite projective module vanish in degrees above its rank at every
 prime. -/
 theorem subsingleton_of_rankAtStalk_lt [Module.Finite R M] [Module.Projective R M] {n : ℕ}
@@ -76,6 +97,13 @@ invertible module. -/
 theorem invertible_of_rankAtStalk_eq [Module.Finite R M] [Module.Projective R M] {d : ℕ}
     (hd : ∀ p, rankAtStalk (R := R) M p = d) : Module.Invertible R (⋀[R]^d M) :=
   .of_rankAtStalk_eq_one fun p ↦ by rw [rankAtStalk_eq_choose, hd, Nat.choose_self]
+
+/-- Over a domain, the top exterior power `⋀[R]^d M` of a finite projective module `M` of rank `d`
+is an invertible module. -/
+theorem invertible_of_finrank_eq [IsDomain R] [Module.Finite R M] [Module.Projective R M] {d : ℕ}
+    (hd : finrank R M = d) : Module.Invertible R (⋀[R]^d M) :=
+  invertible_of_rankAtStalk_eq fun p ↦ by
+    rw [rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank, hd]
 
 /-- Let `S` be a finite projective `R`-algebra of constant rank `d`. The top exterior power
 `⋀[R]^d M` of an invertible `S`-module `M`, viewed as an `R`-module, is an invertible `R`-module. -/

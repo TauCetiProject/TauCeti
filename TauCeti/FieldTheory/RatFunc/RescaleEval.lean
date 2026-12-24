@@ -5,22 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.FieldTheory.RatFunc.Specialization
 import TauCeti.FieldTheory.RatFunc.NumDenom
 
 /-!
-# Evaluation, regularity under rational rescaling
+# Evaluation, regularity and leading terms at infinity under rational rescaling
 
 For a field `K` and a unit `q : Kˣ`, the rescaling automorphism `TauCeti.RatFunc.rescale q`
 sends a rational function `f(X)` to `f(q X)`. This file records how rescaling interacts with
 the regular subrings `TauCeti.RationalSpecialization.regularSubring t` and with Mathlib's total
-evaluation `RatFunc.eval (RingHom.id K) t`:
+evaluation `RatFunc.eval (RingHom.id K) t`. It also computes the degree and leading coefficient
+at infinity after rescaling.
 
 * `rescale q f` is regular at `t` if and only if `f` is regular at `q * t`
   (`RatFunc.rescale_mem_regularSubring_iff`).
 * Evaluation satisfies `eval t (rescale q f) = eval (q * t) f` unconditionally, including at
   poles where both sides take the total-evaluation value `0` (`RatFunc.eval_rescale`).
+* The degree at infinity is unchanged (`RatFunc.intDegree_rescale`), and the leading coefficient
+  is multiplied by `q ^ f.intDegree` (`RatFunc.leadingCoeffHom_rescale`).
 -/
 
 public noncomputable section
@@ -76,3 +80,31 @@ theorem eval_comp_rescale (q : Kˣ) (t : K) :
   funext fun f ↦ f.eval_rescale q t
 
 end TauCeti.RatFunc
+
+namespace RatFunc
+
+open TauCeti.RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- At infinity the exponent of the rescaling factor is the degree difference. -/
+@[simp] theorem leadingCoeffHom_rescale (q : Kˣ) (f : RatFunc K) :
+    leadingCoeffHom (rescale q f) = ↑(q ^ f.intDegree) * leadingCoeffHom f := by
+  have hd : (Polynomial.C (q : K) * Polynomial.X).natDegree ≠ 0 := by simp
+  rw [f.rescale_eq_div_comp, leadingCoeffHom_div_algebraMap, Polynomial.leadingCoeff_comp hd,
+    Polynomial.leadingCoeff_comp hd, leadingCoeffHom_apply, intDegree, zpow_sub]
+  simp [Polynomial.leadingCoeff_mul, (monic_denom f).leadingCoeff]
+  ring
+
+/-- Rescaling preserves the pole order at infinity. -/
+@[simp] theorem intDegree_rescale (q : Kˣ) (f : RatFunc K) :
+    (rescale q f).intDegree = f.intDegree := by
+  by_cases hf : f = 0
+  · simp [hf]
+  have hn := (map_ne_zero (rescale q)).mpr hf
+  rw [f.rescale_eq_div_comp] at hn ⊢
+  obtain ⟨hp, hq⟩ := div_ne_zero_iff.mp hn
+  rw [intDegree_div hp hq, intDegree_polynomial, intDegree_polynomial]
+  simp [Polynomial.natDegree_comp, intDegree]
+
+end RatFunc
