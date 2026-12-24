@@ -14,6 +14,7 @@ import TauCeti.Probability.Martingale.PaleyWalsh.SupNorm
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Analysis.Normed.Lp.Dual
+import TauCeti.Analysis.Normed.Operator.LinearIsometry.Pi
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 import Mathlib.Data.Nat.Log
 import Mathlib.Analysis.Normed.Lp.LpEquiv
@@ -72,10 +73,9 @@ theorem log_div_two_le_beta_pi {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {p :
   by_cases hi : Fintype.card ι = 0
   · simp [hi]
   -- The real space embeds isometrically, so it suffices to treat real scalars.
-  let L : (ι → ℝ) →ₗᵢ[ℝ] (ι → 𝕜) :=
-    { LinearMap.piMap (fun _ ↦ (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).toLinearMap) with
-      norm_map' x := by simp [Pi.norm_def, RCLike.ofRealLI_apply] }
-  refine le_trans ?_ ((L.beta_le p).trans beta_real_le)
+  refine le_trans ?_
+    (((LinearIsometry.piMap fun _ : ι ↦ (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜)).beta_le p).trans
+      beta_real_le)
   apply le_beta_iff.mpr
   intro C hC
   have h := hC.div_two_le_of_pow_le_card hp (Nat.pow_log_le_self 2 hi)

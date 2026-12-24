@@ -14,6 +14,10 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.Normed.Module.RademacherSum.Bochner
+import TauCeti.Analysis.Normed.Operator.LinearIsometry.Pi
+import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.Probability.Distributions.Gaussian.Complexification.Embedding
 
 /-!
 # Logarithmic upper bounds for type of finite supremum products
@@ -26,9 +30,11 @@ multiplier `C * √(s - 1) * N ^ (1 / s)`, allowing the moment to be chosen for 
 
 Interpolating this type-two bound with the type-one bound `1` by the Riesz–Thorin theorem
 gives, for `1 ≤ p ≤ 2` and a complex space of type two with constant `C`, the type-`p` bound
-`(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)` for real signs and for complex phases. Over
-the reals, the coordinate inclusion of `ℓ∞_N(ℝ)` into `ℓ∞_N(ℂ)` gives the bound
-`max 2 (2 * exp 1 * log N) ^ (1 - 1 / p)` for the real space `ℓ∞_N`.
+`(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)`. A real space of type two with constant `C`
+embeds real-isometrically into its Gaussian complexification, which has type two with the same
+constant, so the real-sign bound holds for every real space of type two; for complex spaces it
+also holds for complex phases. For the real space `ℓ∞_N` it reads
+`max 2 (2 * exp 1 * log N) ^ (1 - 1 / p)`.
 
 ## References
 
@@ -145,6 +151,8 @@ theorem tau_pi_rademacherMeasure_two_le_sqrt_log (hE : HasType E 2 C) :
 
 end
 
+section
+
 variable [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- If a complex normed space `E` has type two with constant `C`, the phase type-two constant
@@ -157,11 +165,10 @@ theorem tau_pi_phaseLaw_two_le_sqrt_log (hE : HasType E 2 C) :
   tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_two_le_sqrt_log hE)
 
 omit [Fintype ι] [DecidableEq ι] in
-/-- If a complex normed space `E` has type two with constant `C`, then for `1 ≤ p ≤ 2` the
-real-sign type-`p` constant of a finite supremum product of `N` copies of `E` is at most
-`(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)`. -/
-theorem tau_pi_rademacherMeasure_le_rpow_log (hE : HasType E 2 C) {p : ℝ} (hp₁ : 1 ≤ p)
-    (hp₂ : p ≤ 2) :
+/-- The real-sign type-`p` bound for finite supremum products of a complex space of type two,
+by interpolating its type-two bound with the type-one bound `1`. -/
+private theorem tau_pi_rademacherMeasure_le_log_rpow_of_complex (hE : HasType E 2 C) {p : ℝ}
+    (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
     tau (κ → E) Probability.rademacherMeasure (.ofReal p) (.ofReal p) ≤
       ENNReal.ofReal
         ((C ^ 2 * max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^ (1 - p⁻¹)) := by
@@ -169,8 +176,7 @@ theorem tau_pi_rademacherMeasure_le_rpow_log (hE : HasType E 2 C) {p : ℝ} (hp�
   -- The type-one endpoint: signs have norm one.
   have h₀ : tau (κ → E) Probability.rademacherMeasure 1 1 ≤ ((1 : ℝ≥0) : ℝ≥0∞) :=
     tau_one_le_one_of_ae_norm_le_one
-      ((ProbabilityTheory.HasLaw.id (μ := Probability.rademacherMeasure)
-        |>.ae_norm_eq_one_of_rademacherMeasure).mono fun _ h ↦ h.le)
+      (isUnitLaw_rademacherMeasure.ae_norm_eq_one.mono fun _ h ↦ h.le)
   -- The type-two endpoint, with `C * √M = √(C ^ 2 * M)`.
   have hsqrt : (C : ℝ) * Real.sqrt M = Real.sqrt (C ^ 2 * M) := by
     rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq C.coe_nonneg]
@@ -192,42 +198,65 @@ theorem tau_pi_rademacherMeasure_le_rpow_log (hE : HasType E 2 C) {p : ℝ} (hp�
     have h₂' : 2⁻¹ < p⁻¹ := inv_strictAnti₀ hp₀ hp₂
     constructor <;> linarith
   have hinv : (ENNReal.ofReal p)⁻¹ = ENNReal.ofReal (1 - 2 * (1 - p⁻¹)) * 1⁻¹ +
-      ENNReal.ofReal (2 * (1 - p⁻¹)) * 2⁻¹ := by
-    rw [inv_one, mul_one, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
-      ← ENNReal.ofReal_mul hθ.1.le,
-      ← ENNReal.ofReal_add (by linarith [hθ.2]) (mul_nonneg hθ.1.le (by norm_num)),
-      ← ENNReal.ofReal_inv_of_pos hp₀]
-    congr 1
-    ring
+      ENNReal.ofReal (2 * (1 - p⁻¹)) * 2⁻¹ :=
+    inv_eq_of_inv_toReal_eq (ENNReal.ofReal_pos.2 hp₀).ne' one_ne_zero two_ne_zero
+      (Set.Ioo_subset_Icc_self hθ) (by
+        rw [ENNReal.toReal_ofReal hp₀.le, ENNReal.toReal_one, ENNReal.toReal_ofNat]
+        ring)
   refine (tau_le_rpow_mul_rpow le_rfl one_le_two hθ hinv hinv h₀ h₁).trans_eq ?_
   rw [NNReal.one_rpow, one_mul, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_rpow, hM₁,
     Real.sqrt_eq_rpow, ← Real.rpow_mul (by positivity)]
   congr 2
   ring
 
+end
+
+section
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E]
+
 omit [Fintype ι] [DecidableEq ι] in
-/-- If a complex normed space `E` has type two with constant `C`, then for `1 ≤ p ≤ 2` the
-phase type-`p` constant of a finite supremum product of `N` copies of `E` satisfies the same
-bound `(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)` as its real-sign constant. -/
-theorem tau_pi_phaseLaw_le_rpow_log (hE : HasType E 2 C) {p : ℝ} (hp₁ : 1 ≤ p)
+/-- If a real normed space `E` has type two with constant `C`, then for `1 ≤ p ≤ 2` the
+real-sign type-`p` constant of a finite supremum product of `N` copies of `E` is at most
+`(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)`. -/
+theorem tau_pi_rademacherMeasure_le_log_rpow (hE : HasType E 2 C) {p : ℝ} (hp₁ : 1 ≤ p)
     (hp₂ : p ≤ 2) :
-    tau (κ → E) phaseLaw (.ofReal p) (.ofReal p) ≤
+    tau (κ → E) Probability.rademacherMeasure (.ofReal p) (.ofReal p) ≤
       ENNReal.ofReal
-        ((C ^ 2 * max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^ (1 - p⁻¹)) :=
-  tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_le_rpow_log hE hp₁ hp₂)
+        ((C ^ 2 * max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^ (1 - p⁻¹)) := by
+  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
+  -- The Gaussian complexification embeds real-isometrically into an `L²` space of `E`-valued
+  -- functions, so it has type two with the same constant.
+  have hG : HasType (GaussianComplexification 2 E) 2 C := by
+    have h := hE.lp (μ := (ProbabilityTheory.gaussianReal 0 1).prod
+      (ProbabilityTheory.gaussianReal 0 1)) (r := 2) le_rfl
+    rw [min_self] at h
+    exact h.of_linearIsometry GaussianComplexification.toGaussianLpₗᵢ
+  -- The coordinatewise real embedding into the complexification does not increase `τ`.
+  exact (LinearIsometry.piMap fun _ : κ ↦ GaussianComplexification.ofRealLI).tau_le.trans
+    (tau_pi_rademacherMeasure_le_log_rpow_of_complex hG hp₁ hp₂)
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- For `1 ≤ p ≤ 2`, the real-sign type-`p` constant of the real space `ℓ∞_N` is at most
 `max 2 (2 * exp 1 * log N) ^ (1 - 1 / p)`. -/
-theorem tau_pi_real_rademacherMeasure_le_rpow_log {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
+theorem tau_pi_real_rademacherMeasure_le_log_rpow {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
     tau (κ → ℝ) Probability.rademacherMeasure (.ofReal p) (.ofReal p) ≤
       ENNReal.ofReal (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)) ^ (1 - p⁻¹)) := by
-  -- The coordinatewise inclusion `ℓ∞_N(ℝ) → ℓ∞_N(ℂ)` is a real-linear isometry.
-  let f : (κ → ℝ) →ₗᵢ[ℝ] (κ → ℂ) :=
-    { toLinearMap := Complex.ofRealLI.toLinearMap.compLeft κ
-      norm_map' x := by simp [Pi.norm_def, LinearMap.compLeft] }
-  simpa using f.tau_le.trans (tau_pi_rademacherMeasure_le_rpow_log (E := ℂ) (C := 1)
-    (hasType_two_of_innerProductSpace ℝ ℂ) hp₁ hp₂)
+  simpa using tau_pi_rademacherMeasure_le_log_rpow (E := ℝ) (C := 1)
+    (hasType_two_of_innerProductSpace ℝ ℝ) hp₁ hp₂
+
+end
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- If a complex normed space `E` has type two with constant `C`, then for `1 ≤ p ≤ 2` the
+phase type-`p` constant of a finite supremum product of `N` copies of `E` satisfies the same
+bound `(C ^ 2 * max 2 (2 * exp 1 * log N)) ^ (1 - 1 / p)` as its real-sign constant. -/
+theorem tau_pi_phaseLaw_le_log_rpow [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (hE : HasType E 2 C) {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
+    tau (κ → E) phaseLaw (.ofReal p) (.ofReal p) ≤
+      ENNReal.ofReal
+        ((C ^ 2 * max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^ (1 - p⁻¹)) :=
+  tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_le_log_rpow hE hp₁ hp₂)
 
 end TypeCotype
 
