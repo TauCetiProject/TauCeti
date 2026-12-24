@@ -74,9 +74,9 @@ represented by bimodules.
   `Bimod.rightModTensorπ_rightModTensorRegularIso_hom_app_hom` and
   `Bimod.rightModTensorRegularIso_inv_app_hom`: the composition and unit isomorphisms and their
   inverses on representatives.
-* `Bimod.rightModTensorCompIso_hom_leftUnitor` and
-  `Bimod.rightModTensorCompIso_hom_rightUnitor`: the composition comparison is compatible
-  with the regular bimodule on either side.
+* `Bimod.rightModTensorCompIso_hom_rightModTensorMap_leftUnitorBimod_hom` and
+  `Bimod.rightModTensorCompIso_hom_rightModTensorMap_rightUnitorBimod_hom`: the composition
+  comparison is compatible with the regular bimodule on either side.
 * `Bimod.whiskerLeft_rightModTensorπ_rightModTensorLineatorIso_hom_hom`: the lineator on
   representatives, where it is the inverse associator `X ⊗ (M ⊗ V) ≅ (X ⊗ M) ⊗ V`.
 * `Bimod.isLeftLinear_rightModTensorMap`, `Bimod.isLeftLinear_rightModTensorCompIso_hom` and
@@ -296,7 +296,7 @@ agrees with tensoring just with `V`, along either unit comparison. This is the
 unit triangle of Mac Lane, *Categories for the Working Mathematician*, §XII.6, (8),
 with a right module as the first input. -/
 @[reassoc]
-theorem rightModTensorCompIso_hom_leftUnitor :
+theorem rightModTensorCompIso_hom_rightModTensorMap_leftUnitorBimod_hom :
     (rightModTensorCompIso (regular A) V).hom ≫ rightModTensorMap (leftUnitorBimod V).hom =
       Functor.whiskerRight (rightModTensorRegularIso A).hom (rightModTensor V) ≫
         (Functor.leftUnitor (rightModTensor V)).hom := by
@@ -319,7 +319,7 @@ theorem rightModTensorCompIso_hom_leftUnitor :
 /-- Tensoring with a bimodule `V` and then with the regular right bimodule
 agrees with tensoring just with `V`, along either unit comparison. -/
 @[reassoc]
-theorem rightModTensorCompIso_hom_rightUnitor :
+theorem rightModTensorCompIso_hom_rightModTensorMap_rightUnitorBimod_hom :
     (rightModTensorCompIso V (regular B)).hom ≫ rightModTensorMap (rightUnitorBimod V).hom =
       Functor.whiskerLeft (rightModTensor V) (rightModTensorRegularIso B).hom ≫
         (Functor.rightUnitor (rightModTensor V)).hom := by
