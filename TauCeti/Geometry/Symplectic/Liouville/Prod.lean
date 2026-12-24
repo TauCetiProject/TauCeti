@@ -23,8 +23,8 @@ Let `(M, ω = dα)` and `(N, τ = dβ)` be Liouville manifolds, the completions 
 domains `W ⊆ M` and `V ⊆ N` (`TauCeti.IsLiouvilleCompletion`), with Liouville fields `X` and `Y`.
 Then `M × N`, with the product form `ω ⊕ τ = pr₁*ω + pr₂*τ` and its primitive `pr₁*α + pr₂*β`, is
 a Liouville manifold (`TauCeti.IsLiouvilleCompletion.exists_prod`). Its Liouville field is the
-product field `(X, Y)` (`TauCeti.SmoothTwoForm.interior_prodVectorField_prod`), whose flow is the
-product of the Liouville flows, and its skeleton is the product of the skeleta
+product field `(X, Y)` (`TauCeti.SmoothTwoForm.interior_prodVectorField_prod_of_interior_eq`), whose
+flow is the product of the Liouville flows, and its skeleton is the product of the skeleta
 (`TauCeti.liouvilleSkeleton_prodVectorField`).
 
 The product `W × V` of the two domains is not a Liouville domain in the sense of
@@ -37,8 +37,9 @@ kind on `N`; suitable functions of the radial coordinates serve
 a Liouville domain with completion `M × N` (`TauCeti.IsLiouvilleCompletion.prod_setOf_add_le`). The
 domain obtained in `TauCeti.IsLiouvilleCompletion.exists_prod` contains `W × V` in its interior.
 
-The skeleton formula holds for arbitrary `C¹` vector fields, complete or not, since a trajectory
-that stays in a compact set is defined for all forward time. For the product with a symplectic
+The skeleton formula holds for arbitrary `C¹` vector fields, complete or not, on Hausdorff
+boundaryless manifolds modelled on complete spaces, since a trajectory that stays in a compact set
+is defined for all forward time. For the product with a symplectic
 vector space, whose Liouville field `y / 2` has the origin as its skeleton, it says that the
 skeleton of the stabilization of `M` is `𝔠 × {0}`, where `𝔠` is the skeleton of `M`
 (`TauCeti.liouvilleSkeleton_prodVectorField_dilation`).
@@ -83,9 +84,9 @@ section Skeleton
 variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] [CompleteSpace E]
 
 /-- **The skeleton of a product is the product of the skeleta.** For `C¹` vector fields `X` and `Y`
-on Hausdorff boundaryless manifolds, the forward trajectory of the product field through `(x, y)`
-stays in a compact set exactly when those of `X` through `x` and of `Y` through `y` do. The fields
-need not be complete. -/
+on Hausdorff boundaryless manifolds modelled on complete spaces, the forward trajectory of the
+product field through `(x, y)` stays in a compact set exactly when those of `X` through `x` and of
+`Y` through `y` do. The fields need not be complete. -/
 theorem liouvilleSkeleton_prodVectorField [T2Space N] [IsManifold J 1 N] [BoundarylessManifold J N]
     [CompleteSpace F] (hX : ContMDiff I I.tangent 1 (T% X)) (hY : ContMDiff J J.tangent 1 (T% Y)) :
     liouvilleSkeleton (Manifold.prodVectorField X Y) =
@@ -155,7 +156,7 @@ theorem prod_setOf_add_le (h : IsLiouvilleCompletion ω α W) (h' : IsLiouvilleC
         SmoothForm.mpullback Prod.snd contMDiff_snd β) {p | f p.1 + g p.2 ≤ c} := by
   have hfg : ContMDiff (I.prod J) 𝓘(ℝ) (⊤ : ℕ∞) (f ∘ Prod.fst + g ∘ Prod.snd) :=
     (hf.comp contMDiff_fst).add (hg.comp contMDiff_snd)
-  have hXY := SmoothTwoForm.interior_prodVectorField_prod hX hY
+  have hXY := SmoothTwoForm.interior_prodVectorField_prod_of_interior_eq hX hY
   have hXs := h.contMDiff_of_interior_eq hX
   have hYs := h'.contMDiff_of_interior_eq hY
   have hXc := h.isCompleteVectorField hX

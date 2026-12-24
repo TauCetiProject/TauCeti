@@ -316,10 +316,13 @@ theorem mvfderiv_liouvilleSlopeHamiltonian_apply_pos_iff (h : IsLiouvilleComplet
     (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀) (hR : R₀ < R) (ha : 0 < a) :
     0 < mvfderiv I (liouvilleSlopeHamiltonian Z W R₀ R a) x (Z x) ↔
       R₀ < liouvilleRadialCoordinate Z W x := by
-  rw [h.mvfderiv_liouvilleSlopeHamiltonian_apply hZ h₁ hR.le,
-    mul_pos_iff_of_pos_right (liouvilleRadialCoordinate_pos Z W x), mul_pos_iff_of_pos_left ha,
-    (Real.smoothTransition.nonneg _).lt_iff_ne', ne_eq, Real.smoothTransition.zero_iff_nonpos,
-    not_le, div_pos_iff_of_pos_right (sub_pos.2 hR), sub_pos]
+  rw [h.mvfderiv_liouvilleSlopeHamiltonian_apply hZ h₁ hR.le]
+  refine ⟨fun hpos ↦ ?_, fun hx ↦ ?_⟩
+  · by_contra! hx
+    simp [Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx)
+      (sub_pos.2 hR).le)] at hpos
+  · have hσ := Real.smoothTransition.pos_of_pos (div_pos (sub_pos.2 hx) (sub_pos.2 hR))
+    exact mul_pos (mul_pos ha hσ) (liouvilleRadialCoordinate_pos Z W x)
 
 /-- **The sublevel sets of the slope Hamiltonian are compact**, for a positive slope. -/
 theorem isCompact_setOf_liouvilleSlopeHamiltonian_le (h : IsLiouvilleCompletion ω α W)

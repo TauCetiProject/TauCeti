@@ -51,8 +51,9 @@ Neither nondegeneracy nor finite dimensionality is needed.
   respectively symplectic, factors give a closed, respectively symplectic, product.
 * `TauCeti.SmoothTwoForm.mextDeriv_mpullback_fst_add_mpullback_snd`: primitives `α` of `σ` and `β`
   of `τ` give the primitive `pr₁*α + pr₂*β` of the product form.
-* `TauCeti.SmoothTwoForm.interior_prodVectorField_prod`: the interior product of the product form
-  with a product vector field `(X, Y)` is `pr₁*(ι_X σ) + pr₂*(ι_Y τ)`.
+* `TauCeti.SmoothTwoForm.interior_prodVectorField_prod`,
+  `TauCeti.SmoothTwoForm.interior_prodVectorField_prod_of_interior_eq`: the interior product of the
+  product form with a product vector field `(X, Y)` is `pr₁*(ι_X σ) + pr₂*(ι_Y τ)`.
 * `TauCeti.SmoothTwoForm.isClosed_prod_of_finrank_le`: on a product of two surfaces every
   product form is closed.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
@@ -264,21 +265,31 @@ theorem mextDeriv_mpullback_fst_add_mpullback_snd {α : SmoothForm I M ℝ 1} {�
   rw [← mextDerivₗ_apply, map_add, SmoothForm.mextDerivₗ_mpullback,
     SmoothForm.mextDerivₗ_mpullback, hα', hβ', prod_def]
 
-/-- **The interior product of a product form with a product field.** If `ι_X σ = α` and
-`ι_Y τ = β`, then `ι_(X, Y) (pr₁*σ + pr₂*τ) = pr₁*α + pr₂*β`. -/
-theorem interior_prodVectorField_prod {X : (x : M) → TangentSpace I x}
+/-- **The interior product of a product form with a product field** is the sum of the pullbacks of
+the interior products of the factors: `ι_(X, Y) (pr₁*σ + pr₂*τ) = pr₁*(ι_X σ) + pr₂*(ι_Y τ)`, for
+arbitrary vector fields `X` and `Y`. -/
+theorem interior_prodVectorField_prod (X : (x : M) → TangentSpace I x)
+    (Y : (y : N) → TangentSpace J y) (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    RoughForm.interior (Manifold.prodVectorField X Y) (prod σ τ).val =
+      mpullback (I.prod J) I Prod.fst (RoughForm.interior X σ.val) +
+        mpullback (I.prod J) J Prod.snd (RoughForm.interior Y τ.val) := by
+  simp only [prod_def, SmoothForm.add_toRoughForm, RoughForm.interior_add, SmoothForm.coe_mpullback]
+  rw [mpullback_interior Prod.fst (Manifold.prodVectorField X Y) X σ.val fun p ↦ by
+      rw [mfderiv_fst]; exact Manifold.prodVectorField_fst X Y p,
+    mpullback_interior Prod.snd (Manifold.prodVectorField X Y) Y τ.val fun p ↦ by
+      rw [mfderiv_snd]; exact Manifold.prodVectorField_snd X Y p]
+
+/-- If `ι_X σ = α` and `ι_Y τ = β` for smooth one-forms `α` and `β`, then
+`ι_(X, Y) (pr₁*σ + pr₂*τ) = pr₁*α + pr₂*β`. So the Liouville field of `pr₁*α + pr₂*β` is the
+product of the Liouville fields of `α` and `β`. -/
+theorem interior_prodVectorField_prod_of_interior_eq {X : (x : M) → TangentSpace I x}
     {Y : (y : N) → TangentSpace J y} {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1}
     (hX : RoughForm.interior X σ.val = α.val) (hY : RoughForm.interior Y τ.val = β.val) :
     RoughForm.interior (Manifold.prodVectorField X Y) (prod σ τ).val =
       (SmoothForm.mpullback Prod.fst contMDiff_fst α +
         SmoothForm.mpullback Prod.snd contMDiff_snd β).val := by
-  rw [prod_def, SmoothForm.add_toRoughForm, SmoothForm.add_toRoughForm, RoughForm.interior_add,
-    SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
-    SmoothForm.coe_mpullback, ← hX, ← hY,
-    mpullback_interior Prod.fst (Manifold.prodVectorField X Y) X σ.val fun p ↦ by
-      rw [mfderiv_fst]; exact Manifold.prodVectorField_fst X Y p,
-    mpullback_interior Prod.snd (Manifold.prodVectorField X Y) Y τ.val fun p ↦ by
-      rw [mfderiv_snd]; exact Manifold.prodVectorField_snd X Y p]
+  rw [interior_prodVectorField_prod, hX, hY, SmoothForm.add_toRoughForm, SmoothForm.coe_mpullback,
+    SmoothForm.coe_mpullback]
 
 /-- On a product of two surfaces, every product form `pr₁*σ + pr₂*τ` is closed, since every
 two-form on a manifold of dimension at most two is closed, being of top degree. -/
