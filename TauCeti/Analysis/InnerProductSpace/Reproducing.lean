@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Normed.Module.Dual.Interpolation
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Scalar reproducing kernels and minimal-norm interpolation
@@ -40,6 +41,9 @@ For an RKHS `H` of functions `X → V` with values in any Hilbert space `V`, amo
 `H` with prescribed values at finitely many points, a combination
 `∑ᵢ K_{xᵢ} bᵢ` of kernel vectors at these points has the least norm, and it is the only one of that
 norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
+
+An RKHS on a separable space, with values in a separable space and kernel sections continuous in
+the point, is separable (`RKHS.separableSpace_of_continuous_kerFun`).
 -/
 
 public section
@@ -231,5 +235,33 @@ theorem integral_kerFun_apply (hint : Integrable (fun x ↦ kerFun H x 1) μ) (y
   simp only [eval_apply, kerFun_apply]
 
 end Integral
+
+section Separable
+
+open Set Submodule TopologicalSpace
+
+variable {𝕜 H X V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [CompleteSpace V] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [RKHS 𝕜 H X V]
+
+/-- A reproducing kernel Hilbert space on a separable space, with values in a separable space and
+kernel sections `x ↦ kerFun H x v` continuous in `x`, is separable: the kernel sections at a
+countable dense set of points and of values span a dense subspace. For a scalar kernel, continuity
+of `(x, y) ↦ kernel H x y` suffices (`RKHS.continuous_kernel_iff_continuous_kerFun`). -/
+theorem separableSpace_of_continuous_kerFun [TopologicalSpace X] [SeparableSpace X]
+    [SeparableSpace V] (h : ∀ v, Continuous fun x ↦ kerFun H x v) : SeparableSpace H := by
+  obtain ⟨D, hD, hDdense⟩ := exists_countable_dense V
+  have := hD.to_subtype
+  have hs : IsSeparable (⋃ v : D, range fun x ↦ kerFun H x (v : V)) :=
+    .iUnion fun v ↦ isSeparable_range (h v)
+  refine hs.separableSpace_of_dense_span (R := 𝕜) (dense_iff_topologicalClosure_eq_top.2 ?_)
+  -- Restricting the values to `D` keeps the closed span of all kernel sections.
+  rw [hDdense.denseRange_subtypeVal.topologicalClosure_span_iUnion_range_comp_eq
+    (L := fun v x ↦ kerFun H x v) fun x ↦ (kerFun H x).continuous, ← kerFun_dense H]
+  congr 2
+  ext
+  simpa [eq_comm] using exists_comm
+
+end Separable
 
 end RKHS
