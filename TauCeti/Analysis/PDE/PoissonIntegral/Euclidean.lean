@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.LastCoordinate
 public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLast
 import TauCeti.Analysis.PDE.PoissonIntegral.HalfSpace
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # The Euclidean Poisson kernel on `ℝⁿ`
@@ -18,7 +19,9 @@ The **Euclidean Poisson kernel** on `ℝⁿ` at height `t` is
 In coordinates `(x, t) ∈ ℝⁿ × ℝ ≃ ℝⁿ⁺¹`, `P_t(x - y)` is the `(n + 1)`-dimensional half-space
 Poisson kernel `TauCeti.halfSpacePoissonKernel (n + 1)` with inward normal `eₙ`. Transporting
 `TauCeti.integral_halfSpacePoissonKernel` along `OrthonormalBasis.orthogonalLast` gives unit mass
-`∫ P_t = 1` for `t > 0`, from which integrability follows for all `t`.
+`∫ P_t = 1` for `t > 0`, from which integrability follows for all `t`. For `t > 0`, the integral of
+`z ↦ P_t(x - z)` over `B(x, t r)` is `∫_{B(0, r)} P_1`, which does not depend on `t` or `x`
+(`TauCeti.setIntegral_ball_euclideanPoissonKernel_sub`).
 
 ## References
 
@@ -32,7 +35,7 @@ noncomputable section
 
 namespace TauCeti
 
-open MeasureTheory Real
+open MeasureTheory Metric Real
 
 open scoped RealInnerProductSpace
 
@@ -183,5 +186,20 @@ theorem integrable_euclideanPoissonKernel (t : ℝ) :
         (by rw [integral_euclideanPoissonKernel (neg_pos.2 ht)]; exact one_ne_zero)).neg
   · simp [funext euclideanPoissonKernel_zero_left]
   · exact Integrable.of_integral_ne_zero (by simp [integral_euclideanPoissonKernel ht])
+
+/-- For every height `t > 0`, center `x` and real `r`, the integral of `z ↦ P_t(x - z)` over the
+ball `B(x, t r)` is the integral of `P_1` over the ball `B(0, r)`. -/
+theorem setIntegral_ball_euclideanPoissonKernel_sub {t : ℝ} (ht : 0 < t)
+    (x : EuclideanSpace ℝ (Fin n)) (r : ℝ) :
+    ∫ z in ball x (t * r), euclideanPoissonKernel t (x - z) =
+      ∫ w in ball (0 : EuclideanSpace ℝ (Fin n)) r, euclideanPoissonKernel 1 w := by
+  have hscale (w : EuclideanSpace ℝ (Fin n)) :
+      euclideanPoissonKernel t (x - (x + t • w)) = (t ^ n)⁻¹ * euclideanPoissonKernel 1 w := by
+    rw [sub_add_cancel_left, euclideanPoissonKernel_neg_right,
+      euclideanPoissonKernel_eq_inv_pow_mul_inv_smul ht, inv_smul_smul₀ ht.ne']
+  have h := Measure.setIntegral_ball_comp_add_smul volume
+    (fun z => euclideanPoissonKernel t (x - z)) x ht r
+  simp only [hscale, integral_const_mul, finrank_euclideanSpace_fin, smul_eq_mul] at h
+  exact (mul_left_cancel₀ (inv_ne_zero (pow_ne_zero n ht.ne')) h).symm
 
 end TauCeti
