@@ -22,7 +22,9 @@ Over a field `k`, each of them is a projective cover of a simple module: `T E₀
 and `T E₁₁` of `T ⧸ (T E₀₀ + T E₀₁)`, the two simple summands of `T ⧸ J` for the radical
 `J = T E₀₁` (`TauCeti.UpperTriangularTwo.quotientSpanSingletonEquivProd`).
 
-These facts are deduced from the category `Free k (Fin 2)`, the `k`-linear quiver `0 → 1`, whose
+The decomposition uses that `E₀₀` and `E₁₁` are complete orthogonal idempotents
+(`TauCeti.UpperTriangularTwo.completeOrthogonalIdempotents_diagonalUnit`). The remaining facts
+are deduced from the category `Free k (Fin 2)`, the `k`-linear quiver `0 → 1`, whose
 category algebra is `T₂(k)` (`TauCeti.CategoryAlgebraFreeChecks.upperTriangular`), the identity of
 `i` going to `Eᵢᵢ`. The endomorphism ring of each object of `Free k (Fin 2)` is `k`
 (`CategoryTheory.Free.isLocalRing_end`), so for a local ring `k` the corners `Eᵢᵢ T Eᵢᵢ`, which
@@ -40,7 +42,7 @@ local, and `T₂(k)` is semiperfect
 public section
 
 open CategoryTheory Matrix TauCeti.CategoryAlgebraFreeChecks
-open TauCeti.UpperTriangularTwo (diagonalUnit diagonalUnit_add_diagonalUnit
+open TauCeti.UpperTriangularTwo (completeOrthogonalIdempotents_diagonalUnit diagonalUnit
   isIdempotentElem_diagonalUnit upperUnit)
 
 namespace TauCeti.UpperTriangularCoverChecks
@@ -64,20 +66,6 @@ private theorem upperTriangular_single_id (i : Fin 2) :
   Subtype.ext <| by
     rw [← (Free.embedding k (Fin 2)).map_id, ← homOfLE_refl le_rfl, upperTriangular_single]
     exact (UpperTriangularTwo.coe_diagonalUnit k i).symm
-
-/-- *completeOrthogonalIdempotents_diagonalUnit*: the diagonal matrix units `E₀₀` and `E₁₁` are
-orthogonal idempotents with sum `1`, the images of the identities of the objects of
-`Free k (Fin 2)`. -/
-theorem completeOrthogonalIdempotents_diagonalUnit :
-    CompleteOrthogonalIdempotents (diagonalUnit k) := by
-  let : Fintype (Free k (Fin 2)) := Fintype.ofFinite _
-  have h := (CategoryAlgebra.completeOrthogonalIdempotents_single_id
-    (C := Free k (Fin 2))).map (upperTriangular k).toRingHom
-  -- The objects of `Free k (Fin 2)` are the elements of `Fin 2`.
-  have h' :=
-    (CompleteOrthogonalIdempotents.equiv (I := Free k (Fin 2)) (J := Fin 2) (Equiv.refl _)).2 h
-  convert h' using 1
-  exact funext fun i ↦ (upperTriangular_single_id k i).symm
 
 /-- *upperTriangular_linearEquiv_pi*: `T₂(k) = T E₀₀ × T E₁₁` as left modules. -/
 example : Nonempty (T₂ ≃ₗ[T₂] ∀ i, (Ideal.span {diagonalUnit k i} : Ideal T₂)) := by
@@ -133,7 +121,8 @@ example : IsSimpleModule T₂ (T₂ ⧸ Ideal.span {diagonalUnit k 1}) ∧
   refine ⟨hS, (isIdempotentElem_diagonalUnit k 0).isProjectiveCover_of_isLocalRing_corner ?_⟩
   -- The left ideals `T E₀₀` and `T E₁₁` sum to `T`, since `E₀₀ + E₁₁ = 1`.
   refine Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top (d := LinearMap.id) ?_
-  rw [Submodule.map_id, Ideal.eq_top_iff_one, ← diagonalUnit_add_diagonalUnit]
+  rw [Submodule.map_id, Ideal.eq_top_iff_one,
+    ← (completeOrthogonalIdempotents_diagonalUnit k).complete, Fin.sum_univ_two]
   exact Submodule.add_mem_sup (Ideal.mem_span_singleton_self _) (Ideal.mem_span_singleton_self _)
 
 /-- *upperTriangular_isProjectiveCover_one*: the left ideal `T E₁₁` is a projective cover of the
@@ -149,7 +138,8 @@ example : IsSimpleModule T₂ (T₂ ⧸ Ideal.span {diagonalUnit k 0, upperUnit 
   refine ⟨hS, (isIdempotentElem_diagonalUnit k 1).isProjectiveCover_of_isLocalRing_corner ?_⟩
   -- The left ideals `T E₁₁` and `T E₀₀ + T E₀₁` sum to `T`, since `E₁₁ + E₀₀ = 1`.
   refine Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top (d := LinearMap.id) ?_
-  rw [Submodule.map_id, Ideal.eq_top_iff_one, ← diagonalUnit_add_diagonalUnit, add_comm]
+  rw [Submodule.map_id, Ideal.eq_top_iff_one,
+    ← (completeOrthogonalIdempotents_diagonalUnit k).complete, Fin.sum_univ_two, add_comm]
   exact Submodule.add_mem_sup (Ideal.mem_span_singleton_self _)
     (Ideal.subset_span (Set.mem_insert _ _))
 
