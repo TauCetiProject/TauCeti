@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
+import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.EulerHomogeneous
@@ -187,6 +189,17 @@ theorem TauCeti.uniformConvexOn_ciSup {ι : Type*} [Nonempty ι] {f : ι → E �
   have hy' := mul_le_mul_of_nonneg_left (le_ciSup (hbdd y hy) i) hb
   simp only [smul_eq_mul] at h ⊢
   linarith
+
+open scoped BigOperators in
+/-- The average of a nonempty finite family of functions that are uniformly convex on `s` with
+modulus `ψ` is uniformly convex on `s` with modulus `ψ`. -/
+theorem UniformConvexOn.expect {ι : Type*} {t : Finset ι} (ht : t.Nonempty) {f : ι → E → ℝ}
+    (hf : ∀ i ∈ t, UniformConvexOn s ψ (f i)) : UniformConvexOn s ψ fun x ↦ 𝔼 i ∈ t, f i x := by
+  obtain ⟨i₀, hi₀⟩ := ht
+  refine ⟨(hf i₀ hi₀).1, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  refine (Finset.expect_le_expect fun i hi ↦ (hf i hi).2 hx hy ha hb hab).trans_eq ?_
+  rw [Finset.expect_sub_distrib, Finset.expect_add_distrib, Finset.expect_const ⟨i₀, hi₀⟩,
+    ← Finset.smul_expect, ← Finset.smul_expect]
 
 /-- Translating and rescaling a function with modulus `ψ` gives modulus
 `r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`. -/

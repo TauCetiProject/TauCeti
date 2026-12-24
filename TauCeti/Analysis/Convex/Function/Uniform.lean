@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
-import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Algebra.Order.Field.Basic
 
@@ -17,8 +15,7 @@ import TauCeti.Algebra.Order.Field.Basic
 
 The affine-segment inequality gives a lower bound in terms of the modulus at
 a constrained minimizer, and controls the midpoint gap above a lower bound. The minimizer of a
-strongly convex function moves little when the function is perturbed by one that varies slowly.
-Averages of uniformly convex functions are uniformly convex.
+uniformly convex function satisfies a bound in terms of its modulus under Lipschitz perturbations.
 -/
 
 public section
@@ -52,17 +49,17 @@ theorem StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn (hf : StrongConvexOn s 
     μ / 2 * ‖x - y‖ ^ 2 ≤ f y - f x :=
   le_sub_iff_add_le'.2 (UniformConvexOn.add_le_of_isMinOn hf hx hmin hy)
 
-/-- **Perturbation of a minimizer.** Let `f` be `μ`-strongly convex on `s` with minimizer `x` over
+/-- **Perturbation of a minimizer.** Let `f` be `φ`-uniformly convex on `s` with minimizer `x` over
 `s`, and let `y` minimize over `s` a function `g`, which need not be convex. If `f - g` decreases
 from `y` to every point `z` of `s` by at most `C * ‖y - z‖`, for instance because it is
-`C`-Lipschitz on `s`, then `μ * ‖x - y‖ ^ 2 ≤ C * ‖x - y‖`. -/
-theorem StrongConvexOn.mul_norm_sub_sq_le_of_isMinOn_of_isMinOn {g : E → ℝ} {C : ℝ}
-    (hf : StrongConvexOn s μ f) (hx : x ∈ s) (hy : y ∈ s) (hfx : IsMinOn f s x)
+`C`-Lipschitz on `s`, then `2 * φ ‖x - y‖ ≤ C * ‖x - y‖`. -/
+theorem UniformConvexOn.two_mul_modulus_le_of_isMinOn_of_isMinOn {g : E → ℝ} {C : ℝ}
+    (hf : UniformConvexOn s φ f) (hx : x ∈ s) (hy : y ∈ s) (hfx : IsMinOn f s x)
     (hgy : IsMinOn g s y) (hfg : ∀ z ∈ s, f y - g y - (f z - g z) ≤ C * ‖y - z‖) :
-    μ * ‖x - y‖ ^ 2 ≤ C * ‖x - y‖ := by
-  have hgrow := hf.mul_norm_sub_sq_le_sub_of_isMinOn hx hfx hy
+    2 * φ ‖x - y‖ ≤ C * ‖x - y‖ := by
+  have hgrow := hf.add_le_of_isMinOn hx hfx hy
   -- `y` minimizes `f` up to the linear error `C * ‖y - z‖`
-  have hy' : f y + μ / 2 * ‖y - x‖ ^ 2 ≤ f x + C * ‖y - x‖ := by
+  have hy' : f y + φ ‖y - x‖ ≤ f x + C * ‖y - x‖ := by
     refine TauCeti.add_le_of_le_affine_sub fun t ht ↦ ?_
     have ht' := Ioo_subset_Icc_self ht
     have hz := hf.1.lineMap_mem hy hx ht'
@@ -73,16 +70,16 @@ theorem StrongConvexOn.mul_norm_sub_sq_le_of_isMinOn_of_isMinOn {g : E → ℝ} 
   rw [norm_sub_rev y x] at hy'
   linarith
 
-open scoped BigOperators in
-/-- The average of a nonempty finite family of functions that are uniformly convex on `s` with
-modulus `φ` is uniformly convex on `s` with modulus `φ`. -/
-theorem UniformConvexOn.expect {ι : Type*} {t : Finset ι} (ht : t.Nonempty) {f : ι → E → ℝ}
-    (hf : ∀ i ∈ t, UniformConvexOn s φ (f i)) : UniformConvexOn s φ fun x ↦ 𝔼 i ∈ t, f i x := by
-  obtain ⟨i₀, hi₀⟩ := ht
-  refine ⟨(hf i₀ hi₀).1, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  refine (Finset.expect_le_expect fun i hi ↦ (hf i hi).2 hx hy ha hb hab).trans_eq ?_
-  rw [Finset.expect_sub_distrib, Finset.expect_add_distrib, Finset.expect_const ⟨i₀, hi₀⟩,
-    ← Finset.smul_expect, ← Finset.smul_expect]
+/-- **Perturbation of a minimizer.** Let `f` be `μ`-strongly convex on `s` with minimizer `x` over
+`s`, and let `y` minimize over `s` a function `g`, which need not be convex. If `f - g` decreases
+from `y` to every point `z` of `s` by at most `C * ‖y - z‖`, for instance because it is
+`C`-Lipschitz on `s`, then `μ * ‖x - y‖ ^ 2 ≤ C * ‖x - y‖`. -/
+theorem StrongConvexOn.mul_norm_sub_sq_le_of_isMinOn_of_isMinOn {g : E → ℝ} {C : ℝ}
+    (hf : StrongConvexOn s μ f) (hx : x ∈ s) (hy : y ∈ s) (hfx : IsMinOn f s x)
+    (hgy : IsMinOn g s y) (hfg : ∀ z ∈ s, f y - g y - (f z - g z) ≤ C * ‖y - z‖) :
+    μ * ‖x - y‖ ^ 2 ≤ C * ‖x - y‖ := by
+  have h := UniformConvexOn.two_mul_modulus_le_of_isMinOn_of_isMinOn hf hx hy hfx hgy hfg
+  rwa [← mul_assoc, mul_div_cancel₀ _ two_ne_zero] at h
 
 /-- A lower bound at the midpoint gives an upper bound on one quarter of the modulus
 at the distance between the endpoints. -/

@@ -20,8 +20,9 @@ empirical mean `empiricalMean (L S) S` of the loss over the training sample.
 
 The algorithm is `β`-uniformly stable if replacing one training point changes every loss by at most
 `β`: `|L (Function.update S i w) z - L S z| ≤ β` for all `S`, `i`, `w` and `z`. For such an
-algorithm with losses in `[0, M]`, with probability at least `1 - δ` over an i.i.d. sample of size
-`n ≥ 1`, the risk is at most the empirical mean plus `β + (2 n β + M) √(log (1 / δ) / (2 n))`
+algorithm with jointly measurable loss in `[0, M]` and `δ > 0`, with probability at least `1 - δ`
+over an i.i.d. sample of size `n ≥ 1`, the risk is at most the empirical mean plus
+`β + (2 n β + M) √(log (1 / δ) / (2 n))`
 (Bousquet–Elisseeff; Mohri–Rostamizadeh–Talwalkar, Theorem 14.2). Two facts give this bound. The
 expected gap is the average stability, the mean effect on the loss at a fresh point of putting that
 point into the sample (Hardt–Recht, Proposition 7), hence at most `β`. And one training point
@@ -53,21 +54,35 @@ public section
 open MeasureTheory Set Function
 open scoped NNReal BigOperators
 
-namespace TauCeti
-
 variable {Z : Type*} [MeasurableSpace Z] {P : Measure Z} [IsProbabilityMeasure P] {n : ℕ}
   {L : (Fin n → Z) → Z → ℝ} {M β : ℝ}
+
+/-- Average stability (Hardt–Recht, Definition 9) is the expected decrease in loss at a fresh
+point when it replaces a training point, averaged over the training indices. -/
+noncomputable def MeasureTheory.Measure.averageStability (P : Measure Z)
+    (L : (Fin n → Z) → Z → ℝ) : ℝ :=
+  ∫ S, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n
+    ∂(Measure.pi fun _ : Fin n ↦ P) ∂(Measure.pi fun _ : Fin n ↦ P)
+
+theorem MeasureTheory.Measure.averageStability_def (P : Measure Z) (L : (Fin n → Z) → Z → ℝ) :
+    P.averageStability L =
+      ∫ S, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n
+        ∂(Measure.pi fun _ : Fin n ↦ P) ∂(Measure.pi fun _ : Fin n ↦ P) := by rfl
+
+namespace TauCeti
 
 /-- **The expected generalization gap is the average stability.** For an i.i.d. sample `S` of size
 `n ≠ 0` and an independent copy `S'` of it, the expected risk minus the expected empirical mean of
 the loss is the expectation of the average over `i` of `L S (S' i) - L (update S i (S' i)) (S' i)`,
-the decrease of the loss at `S' i` when the `i`-th training point is replaced by `S' i`. -/
+the decrease of the loss at `S' i` when the `i`-th training point is replaced by `S' i`.
+This assumes integrability of the joint loss `(S, z) ↦ L S z` under the product law and of each
+diagonal loss `S ↦ L S (S i)` under the sample law. -/
 theorem integral_integral_sub_empiricalMean_eq_averageStability (hn : n ≠ 0)
     (hL : Integrable (uncurry L) ((Measure.pi fun _ : Fin n ↦ P).prod P))
     (hd : ∀ i, Integrable (fun S ↦ L S (S i)) (Measure.pi fun _ : Fin n ↦ P)) :
     ∫ S, (∫ z, L S z ∂P - empiricalMean (L S) S) ∂(Measure.pi fun _ : Fin n ↦ P) =
-      ∫ S, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n
-        ∂(Measure.pi fun _ : Fin n ↦ P) ∂(Measure.pi fun _ : Fin n ↦ P) := by
+      P.averageStability L := by
+  rw [Measure.averageStability_def]
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
   set Pn := Measure.pi fun _ : Fin n ↦ P
   -- the loss at a fresh point that has been put into the sample at the place `i`
@@ -105,8 +120,8 @@ theorem integral_integral_sub_empiricalMean_eq_averageStability (hn : n ≠ 0)
 /-- The average stability of a `β`-uniformly stable algorithm on samples of size `n ≠ 0` is at most
 `β` in absolute value. -/
 theorem abs_averageStability_le (hn : n ≠ 0) (hβ : ∀ S i w z, |L (update S i w) z - L S z| ≤ β) :
-    |∫ S, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n
-      ∂(Measure.pi fun _ : Fin n ↦ P) ∂(Measure.pi fun _ : Fin n ↦ P)| ≤ β := by
+    |P.averageStability L| ≤ β := by
+  rw [Measure.averageStability_def]
   have hne : Nonempty (Fin n) := Fin.pos_iff_nonempty.1 (Nat.pos_of_ne_zero hn)
   have hpt (S S' : Fin n → Z) :
       ‖(∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n‖ ≤ β := by
@@ -123,12 +138,12 @@ theorem abs_averageStability_le (hn : n ≠ 0) (hβ : ∀ S i w z, |L (update S 
   exact hprob fun S ↦ hprob (hpt S)
 
 /-- **Bounded differences of the generalization gap.** If replacing the `i`-th training point by `w`
-changes every loss by at most `β`, and the losses of the algorithm trained on the new sample take
-values in `[0, M]`, then the replacement changes the risk minus the empirical mean of the loss by
-at most `2 β + M / n`. -/
+changes every loss by at most `β`, both loss sections are integrable, and the updated predictor's
+losses at `w` and `S i` differ by at most `M`, then the replacement changes the gap by at most
+`2 β + M / n`. -/
 theorem abs_integral_sub_empiricalMean_update_sub_le {S : Fin n → Z} {i : Fin n} {w : Z}
     (hS : Integrable (L S) P) (hS' : Integrable (L (update S i w)) P)
-    (hLM : ∀ z, L (update S i w) z ∈ Icc 0 M)
+    (hLM : |L (update S i w) w - L (update S i w) (S i)| ≤ M)
     (hβ : ∀ z, |L (update S i w) z - L S z| ≤ β) :
     |(∫ z, L (update S i w) z ∂P - empiricalMean (L (update S i w)) (update S i w)) -
       (∫ z, L S z ∂P - empiricalMean (L S) S)| ≤ 2 * β + M / n := by
@@ -141,9 +156,7 @@ theorem abs_integral_sub_empiricalMean_update_sub_le {S : Fin n → Z} {i : Fin 
   -- the empirical mean changes through the replaced point and through the predictor
   have hpoint : |empiricalMean (L T) T - empiricalMean (L T) S| ≤ M / n := by
     rw [empiricalMean_update_sub, abs_div, Nat.abs_cast]
-    gcongr
-    exact abs_sub_le_iff.2 ⟨by linarith [(hLM w).2, (hLM (S i)).1],
-      by linarith [(hLM w).1, (hLM (S i)).2]⟩
+    exact div_le_div_of_nonneg_right hLM (Nat.cast_nonneg _)
   have hpred : |empiricalMean (L T) S - empiricalMean (L S) S| ≤ β := by
     rw [empiricalMean_eq_expect, empiricalMean_eq_expect, ← Finset.expect_sub_distrib]
     exact (Finset.abs_expect_le _ _).trans
@@ -151,12 +164,12 @@ theorem abs_integral_sub_empiricalMean_update_sub_le {S : Fin n → Z} {i : Fin 
   rw [abs_le] at hrisk hpoint hpred ⊢
   constructor <;> linarith
 
-/-- **Generalization of uniformly stable algorithms.** Let the losses `L S z` take values in
-`[0, M]`, let replacing one training point change every loss by at most `β`, and let `S` be an
+/-- **Generalization of uniformly stable algorithms.** Let `L S z` be jointly measurable with
+values in `[0, M]`, assume replacing one point changes each loss by at most `β`, and let `S` be an
 i.i.d. sample of size `n ≥ 1`. Then, for `δ > 0`, with probability at least `1 - δ` the risk is at
 most the empirical mean of the loss plus `β + (2 n β + M) √(log (1 / δ) / (2 n))`. For `δ ≥ 1` the
 statement is trivial. -/
-theorem stable_generalization (P : Measure Z) [IsProbabilityMeasure P] (hn : 0 < n)
+theorem stable_generalization (hn : 0 < n)
     (hL : Measurable (uncurry L)) (hLM : ∀ S z, L S z ∈ Icc 0 M)
     (hβ : ∀ S i w z, |L (update S i w) z - L S z| ≤ β) {δ : ℝ} (hδ : 0 < δ) :
     (Measure.pi fun _ : Fin n ↦ P).real {S |
@@ -180,7 +193,8 @@ theorem stable_generalization (P : Measure Z) [IsProbabilityMeasure P] (hn : 0 <
     exact (le_abs_self _).trans (abs_averageStability_le hn.ne' hβ)
   have hsub := Probability.hasSubgaussianMGF_of_bounded_differences_fin (fun _ : Fin n ↦ P) gap
     hgap (2 * β + M / n) fun S i w ↦
-      abs_integral_sub_empiricalMean_update_sub_le (hLS S) (hLS _) (hLM _) (hβ S i w)
+      abs_integral_sub_empiricalMean_update_sub_le (hLS S) (hLS _)
+        (abs_sub_le_of_nonneg_of_le (hLM _ _).1 (hLM _ _).2 (hLM _ _).1 (hLM _ _).2) (hβ S i w)
   obtain ⟨S₀⟩ := nonempty_of_isProbabilityMeasure Pn
   have hβ0 : 0 ≤ β := (abs_nonneg _).trans (hβ S₀ ⟨0, hn⟩ (S₀ ⟨0, hn⟩) (S₀ ⟨0, hn⟩))
   have hM0 : 0 ≤ M := (hLM S₀ (S₀ ⟨0, hn⟩)).1.trans (hLM S₀ (S₀ ⟨0, hn⟩)).2
