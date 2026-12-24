@@ -86,6 +86,23 @@ torsor of `M` on the slice at `T`. -/
   (Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n) T).inverse ⋙
     projection _ n ⋙ frameTorsorOver hJ hZ T.as.unop
 
+/-- `toTorsorPseudofunctorApp` sends a root to the frame torsor of its line bundle. -/
+@[simp]
+lemma toTorsorPseudofunctorApp_obj (T : LocallyDiscrete (Over X)ᵒᵖ)
+    (R : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T) :
+    (toTorsorPseudofunctorApp hJ hZ L n T).obj R = (frameTorsorOver hJ hZ T.as.unop).obj
+      ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n) T).inverse.obj R).left :=
+  (rfl)
+
+/-- `toTorsorPseudofunctorApp` sends an arrow of roots to the map of frame torsors induced by the
+underlying isomorphism of line bundles. -/
+@[simp]
+lemma toTorsorPseudofunctorApp_map (T : LocallyDiscrete (Over X)ᵒᵖ)
+    {R S : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T} (g : R ⟶ S) :
+    (toTorsorPseudofunctorApp hJ hZ L n T).map g = (frameTorsorOver hJ hZ T.as.unop).map
+      ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n) T).inverse.map g).left :=
+  (rfl)
+
 /-- The naturality isomorphism of `toTorsorPseudofunctor` along `f`: the frame torsor of the
 restriction of a root is the restriction of its frame torsor, by `frameTorsorOverRestrictIso`. -/
 def toTorsorPseudofunctorAppRestrictIso {T T' : LocallyDiscrete (Over X)ᵒᵖ} (f : T ⟶ T') :
@@ -98,6 +115,17 @@ def toTorsorPseudofunctorAppRestrictIso {T T' : LocallyDiscrete (Over X)ᵒᵖ} 
     (fun g ↦ frameTorsorOverRestrictIso_hom_naturality hJ hZ f.as.unop
       ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n) T).inverse.map g).left)
 
+/-- The components of `toTorsorPseudofunctorAppRestrictIso` are the comparisons
+`frameTorsorOverRestrictIso`. -/
+@[simp]
+lemma toTorsorPseudofunctorAppRestrictIso_hom_app {T T' : LocallyDiscrete (Over X)ᵒᵖ} (f : T ⟶ T')
+    (R : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T) :
+    (toTorsorPseudofunctorAppRestrictIso hJ hZ L n f).hom.app R =
+      (frameTorsorOverRestrictIso hJ hZ f.as.unop
+        ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n)
+          T).inverse.obj R).left).hom :=
+  (rfl)
+
 /-- The naturality isomorphisms of `toTorsorPseudofunctor` are compatible with identities. -/
 lemma toTorsorPseudofunctorAppRestrictIso_hom_app_comp_overMapPullbackId
     (T : LocallyDiscrete (Over X)ᵒᵖ) (R : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T) :
@@ -106,7 +134,11 @@ lemma toTorsorPseudofunctorAppRestrictIso_hom_app_comp_overMapPullbackId
           ((toTorsorPseudofunctorApp hJ hZ L n T).obj R) =
       (toTorsorPseudofunctorApp hJ hZ L n T).map
         (((pseudofunctor L n).ulift.{u + 1, u + 1}.mapId T).hom.toNatTrans.app R) := by
-  rw [Pseudofunctor.ulift_mapId_hom_toNatTrans_app]
+  rw [Pseudofunctor.ulift_mapId_hom_toNatTrans_app, toTorsorPseudofunctorAppRestrictIso_hom_app]
+  -- The fibre over `T` of the pseudofunctor of roots is the category of roots only by definition.
+  -- So `rw` does not find the lemmas on roots here, and they are applied with `Eq.trans`. Lifting
+  -- the universe of an arrow of roots and going back gives, by definition, the same arrow.
+  refine Eq.trans ?_ (toTorsorPseudofunctorApp_map hJ hZ L n T _).symm
   refine (frameTorsorOverRestrictIso_hom_comp_overMapPullbackId hJ hZ T.as.unop _).trans ?_
   refine congrArg (frameTorsorOver hJ hZ T.as.unop).map (CoreHom.ext ?_)
   exact (restrictionId_hom_app_left_iso T.as.unop.hom L n _).symm
@@ -126,6 +158,10 @@ lemma toTorsorPseudofunctorAppRestrictIso_hom_app_comp_overMapPullbackCompSymm
             ((toTorsorPseudofunctorAppRestrictIso hJ hZ L n f).hom.app R) := by
   rw [← Pseudofunctor.mapComp'_eq_mapComp, Pseudofunctor.ulift_mapComp'_hom_toNatTrans_app,
     Pseudofunctor.mapComp'_eq_mapComp]
+  simp only [toTorsorPseudofunctorAppRestrictIso_hom_app]
+  -- As in `toTorsorPseudofunctorAppRestrictIso_hom_app_comp_overMapPullbackId`. Also, the root over
+  -- `T'` in the comparison for `g` is, by definition, the restriction along `f` of that over `T`.
+  refine Eq.trans ?_ (congrArg (· ≫ _) (toTorsorPseudofunctorApp_map hJ hZ L n T'' _)).symm
   refine (frameTorsorOverRestrictIso_hom_comp_overMapPullbackCompSymm hJ hZ f.as.unop g.as.unop
     _).trans ?_
   refine congrArg (fun k ↦ (frameTorsorOver hJ hZ T''.as.unop).map k ≫ _) (CoreHom.ext ?_)
@@ -177,9 +213,7 @@ variable [∀ T : Over X, HasWeakSheafify ((J.over X).over T) (Type u)]
 /-- Over `T`, the extension along the `n`-th power of the frame torsor of a root `(M, φ)` is the
 restriction of the frame torsor of `L`, by the structure isomorphism of the lift given by the root.
 -/
--- The body is exposed so that its components are, by definition, the structure isomorphisms of the
--- lifts `toLiftingFiberOver`.
-@[expose] def toTorsorPseudofunctorAppCompMapIso (T : LocallyDiscrete (Over X)ᵒᵖ) :
+def toTorsorPseudofunctorAppCompMapIso (T : LocallyDiscrete (Over X)ᵒᵖ) :
     toTorsorPseudofunctorApp hJ hZ L n T ⋙ Torsor.mapFunctor
         (((J.over X).overPullback GrpCat.{u} T.as.unop).map (gmGrpPowHom hJ n)) ≅
       (Functor.const _).obj ((frameTorsor L.obj hJ hZ).restrict ((J.over X).over T.as.unop)
@@ -191,6 +225,17 @@ restriction of the frame torsor of `L`, by the structure isomorphism of the lift
     (fun g ↦ (CostructuredArrow.w ((toLiftingFiberOver hJ hZ T.as.unop L n).map
       ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n) T).inverse.map g))).trans
         (Category.comp_id _).symm)
+
+/-- The components of `toTorsorPseudofunctorAppCompMapIso` are the structure isomorphisms of the
+lifts `toLiftingFiberOver`. -/
+@[simp]
+lemma toTorsorPseudofunctorAppCompMapIso_hom_app (T : LocallyDiscrete (Over X)ᵒᵖ)
+    (R : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T) :
+    (toTorsorPseudofunctorAppCompMapIso hJ hZ L n T).hom.app R =
+      ((toLiftingFiberOver hJ hZ T.as.unop L n).obj
+        ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n)
+          T).inverse.obj R)).hom :=
+  (rfl)
 
 /-- The isomorphisms `toTorsorPseudofunctorAppCompMapIso` are compatible with restriction. -/
 private lemma toTorsorPseudofunctorAppCompMapIso_naturality
@@ -204,7 +249,11 @@ private lemma toTorsorPseudofunctorAppCompMapIso_naturality
             ((toTorsorPseudofunctorApp hJ hZ L n T).obj R) ≫
           (Torsor.overMapPullback f.as.unop).map
             ((toTorsorPseudofunctorAppCompMapIso hJ hZ L n T).hom.app R) := by
-  rw [torsorPseudofunctorMap_naturality_hom_toNatTrans_app]
+  rw [torsorPseudofunctorMap_naturality_hom_toNatTrans_app,
+    toTorsorPseudofunctorAppRestrictIso_hom_app, toTorsorPseudofunctorAppCompMapIso_hom_app,
+    toTorsorPseudofunctorAppCompMapIso_hom_app]
+  -- The root over `T'` on the left is, by definition, the restriction along `f` of that over `T`,
+  -- and `torsorPseudofunctorMap` acts on the fibres by `Torsor.mapFunctor`.
   exact toLiftingFiberOver_obj_restriction_obj_hom hJ hZ f.as.unop
     ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n) T).inverse.obj R)
 
@@ -226,6 +275,15 @@ def toTorsorPseudofunctorCompMapIso :
         (Category.assoc _ _ _).symm)
       exact (frameTorsor L.obj hJ hZ).comp_toTorsorPseudofunctor_map_comp_naturality f _ _ _)
 
+/-- The components of `toTorsorPseudofunctorCompMapIso` are the isomorphisms
+`toTorsorPseudofunctorAppCompMapIso`. -/
+@[simp]
+lemma toTorsorPseudofunctorCompMapIso_hom_as_app_toNatTrans_app (T : LocallyDiscrete (Over X)ᵒᵖ)
+    (R : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T) :
+    ((toTorsorPseudofunctorCompMapIso hJ hZ L n).hom.as.app T).toNatTrans.app R =
+      (toTorsorPseudofunctorAppCompMapIso hJ hZ L n T).hom.app R :=
+  (rfl)
+
 /-- **The pseudofunctor of `n`-th roots of `L` is the pseudofunctor of lifts of the frame torsor of
 `L` along the `n`-th power of `𝔾_m`.** The strong transformation sends a root `(M, φ)` over `T` to
 the frame torsor of `M`, with the isomorphism from its extension to the restriction of the frame
@@ -245,6 +303,26 @@ lemma toLiftingPseudofunctor_app_toFunctor_obj_fst (T : LocallyDiscrete (Over X)
     (R : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T) :
     (((toLiftingPseudofunctor hJ hZ L n).app T).toFunctor.obj R).fst =
       (toTorsorPseudofunctorApp hJ hZ L n T).obj R :=
+  (rfl)
+
+/-- The structure isomorphism of the lift given by a root is that of its image under
+`toLiftingFiberOver`. -/
+@[simp]
+lemma toLiftingPseudofunctor_app_toFunctor_obj_iso_hom (T : LocallyDiscrete (Over X)ᵒᵖ)
+    (R : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T) :
+    (((toLiftingPseudofunctor hJ hZ L n).app T).toFunctor.obj R).iso.hom =
+      ((toLiftingFiberOver hJ hZ T.as.unop L n).obj
+        ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n)
+          T).inverse.obj R)).hom :=
+  (rfl)
+
+/-- On torsors, `toLiftingPseudofunctor` sends an arrow of roots to the map of frame torsors
+induced by the underlying isomorphism of line bundles. -/
+@[simp]
+lemma toLiftingPseudofunctor_app_toFunctor_map_fst (T : LocallyDiscrete (Over X)ᵒᵖ)
+    {R S : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T} (g : R ⟶ S) :
+    (((toLiftingPseudofunctor hJ hZ L n).app T).toFunctor.map g).fst =
+      (toTorsorPseudofunctorApp hJ hZ L n T).map g :=
   (rfl)
 
 /-- On torsors, the naturality isomorphisms of `toLiftingPseudofunctor` are those of

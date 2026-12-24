@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.BaseChange
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.PseudofunctorMap
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.RestrictionComparison
 
 /-!
 # Frame torsors on the slices of a big site
@@ -212,7 +213,9 @@ def frameTorsorOverIso (T : Over X) (L : InvertibleSheaf X) :
         obtain ⟨r, rfl⟩ := (GmGrpObjEquiv (hJ := hJ) W.unop.left).surjective g
         refine (congrArg (frameBaseChange (hJ := hJ) _ L.obj)
           (smul_frameTorsorOverObjEquiv (hZ := hZ) T _ W.unop r p)).trans ?_
-        exact frameBaseChange_smul _ L.obj r p }
+        exact (frameBaseChange_smul _ L.obj r p).trans
+          (Sheaf.Torsor.restrict_smul ((J.over X).over T) (Over.forget T)
+            (frameTorsor L.obj hJ hZ) _ _).symm }
 
 /-- On sections, `frameTorsorOverIso` is the base change of frames. Not `@[simp]`: `simp` rewrites
 the type of the sections with `Torsor.restrict_sheaf`, so the left-hand side is never in simp normal
