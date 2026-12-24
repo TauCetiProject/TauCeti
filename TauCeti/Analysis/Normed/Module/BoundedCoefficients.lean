@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Normed.Group.Pi
-import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
 
 /-!

@@ -10,14 +10,14 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw.Ball
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Localization estimates for random sums
 
 For independent coefficients with a square-integrable law, the variance of the norm of the
 random sum is the difference of the squares of its second and first random norms
-(`MeasureTheory.Measure.integral_norm_sum_smul_sub_sq`).
+by `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`.
 
 For a unit law, a box of radius `π / K` around a prescribed tuple of unit coefficients has
 probability at least `K ^ (-N)`. Localizing the mean deficit or the variance to this box gives:
@@ -44,28 +44,6 @@ open MeasureTheory Real
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
-
-section Variance
-
-variable {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] {ν : Measure 𝕜}
-
-/-- The variance of the norm of a random sum with independent square-integrable coefficients is
-`H₂² - H₁²`, where `Hₛ = (lawNorm ν s x).toReal` is the `Lˢ` norm of the random sum. -/
-theorem integral_norm_sum_smul_sub_sq [IsProbabilityMeasure ν] (hν : MemLp id 2 ν)
-    (x : ι → E) :
-    ∫ u, (‖∑ i, u i • x i‖ - (lawNorm ν 1 x).toReal) ^ 2 ∂Measure.pi (fun _ : ι ↦ ν) =
-      (lawNorm ν 2 x).toReal ^ 2 - (lawNorm ν 1 x).toReal ^ 2 := by
-  have hmem := hν.sum_smul_pi x
-  have hH₁ : (lawNorm ν 1 x).toReal =
-      ∫ u, ‖∑ i, u i • x i‖ ∂Measure.pi (fun _ : ι ↦ ν) := by
-    rw [lawNorm_def, toReal_eLpNorm, lpNorm_one_eq_integral_norm hmem.aestronglyMeasurable]
-  rw [hH₁, ← ProbabilityTheory.variance_eq_integral hmem.norm.aemeasurable,
-    ProbabilityTheory.variance_eq_sub hmem.norm]
-  rw [lawNorm_def, ← integral_norm_sq_eq_toReal_eLpNorm_sq hmem.aestronglyMeasurable]
-  simp only [Pi.pow_apply]
-
-end Variance
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
   [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜}
@@ -146,7 +124,8 @@ theorem norm_sum_smul_le_one_add_mul_lawNorm_one [IsProbabilityMeasure ν] (hν 
   set r : ℝ := π / K
   set μ := Measure.pi fun _ : ι ↦ ν
   have hmem := (hν.memLp_id 2).sum_smul_pi x
-  have hvar := integral_norm_sum_smul_sub_sq (hν.memLp_id 2) x
+  have hvar := hmem.integral_norm_sub_toReal_eLpNorm_one_sq
+  simp only [← lawNorm_def] at hvar
   set H₁ := (lawNorm ν 1 x).toReal
   set D := ‖∑ i, θ i • x i‖ - r * A - H₁
   have hsq : Integrable (fun u ↦ (‖∑ i, u i • x i‖ - H₁) ^ 2) μ := by

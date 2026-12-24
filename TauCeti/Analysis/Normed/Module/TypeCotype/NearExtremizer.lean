@@ -26,13 +26,14 @@ The probabilistic input is a localization: independent unit coefficients fall wi
 `π / K` of any prescribed unit tuple `θ` with probability at least `K ^ (-N)`, and on that event
 the random sum is within `(π / K) ∑ ‖xᵢ‖` of `∑ θᵢ xᵢ`.
 
-* `TauCeti.TypeCotype.exists_mul_sum_norm_le_norm_sum_smul_of_lt_typeAt`: with `0 < ε ≤ 1`,
+* `TauCeti.TypeCotype.exists_continuousLinearMap_l1_of_lt_typeAt`: with `0 < ε ≤ 1`,
   `h = ε / (20 N)` and `δ ≤ h ^ (N + 1)`, the strict inequality `√((1 - δ) N) < typeAt E ν 2 2 N`
-  yields vectors `xᵢ` and a scale `b > 0` with `b ∑ ‖aᵢ‖ ≤ ‖∑ aᵢ xᵢ‖ ≤ (1 + ε) b ∑ ‖aᵢ‖`.
-* `TauCeti.TypeCotype.exists_mul_norm_le_norm_sum_smul_of_lt_cotypeAt`: with
+  yields a bounded linear map `T : ℓ¹_N → E` and `b > 0` with
+  `b ‖a‖ ≤ ‖T a‖ ≤ (1 + ε) b ‖a‖`.
+* `TauCeti.TypeCotype.exists_continuousLinearMap_pi_of_lt_cotypeAt`: with
   `0 ≤ δ ≤ h ^ (2 (N + 1))`, the strict inequality `√(N / (1 + δ)) < cotypeAt E ν 2 2 N` yields
-  vectors `xᵢ` and a scale `b > 0` with `b ‖a‖ ≤ ‖∑ aᵢ xᵢ‖ ≤ (1 + ε) b ‖a‖`, for the supremum
-  norm `‖a‖`.
+  a bounded linear map `T : ℓ∞_N → E` and `b > 0` with
+  `b ‖a‖ ≤ ‖T a‖ ≤ (1 + ε) b ‖a‖`, for the supremum norm `‖a‖`.
 
 The localization estimates are imported from
 `TauCeti.Probability.RandomSums.Norm.Localization`. The deterministic input
@@ -181,7 +182,7 @@ private theorem exists_of_lt_typeAt [IsProbabilityMeasure ν] (hν : IsUnitLaw �
 `δ ≤ h ^ (N + 1)`. If the type-two constant of `N` vectors exceeds `√((1 - δ) N)`, then `E`
 contains `ℓ¹_N` with distortion at most `1 + ε`: there are vectors `xᵢ` and a scale `b > 0` with
 `b ∑ ‖aᵢ‖ ≤ ‖∑ aᵢ xᵢ‖ ≤ (1 + ε) b ∑ ‖aᵢ‖` for all scalars `aᵢ`. -/
-theorem exists_mul_sum_norm_le_norm_sum_smul_of_lt_typeAt [IsProbabilityMeasure ν]
+private theorem exists_mul_sum_norm_le_norm_sum_smul_of_lt_typeAt [IsProbabilityMeasure ν]
     (hν : IsUnitLaw ν) {N : ℕ} {ε δ : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
     (hδ : δ ≤ (ε / (20 * N)) ^ (N + 1))
     (ht : ENNReal.ofReal √((1 - δ) * N) < typeAt E ν 2 2 N) :
@@ -250,7 +251,7 @@ private theorem exists_of_lt_cotypeAt [IsProbabilityMeasure ν] (hν : IsUnitLaw
   have hlt := ENNReal.mul_lt_of_lt_div hx
   rw [← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul (Real.sqrt_nonneg _),
     ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)] at hlt
-  have hle1 (i : Fin N) : ‖x i‖ ≤ (lawNorm ν 1 x).toReal := hν.norm_le_toReal_lawNorm_one x i
+  have hle1 (i : Fin N) : ‖x i‖ ≤ (lawNorm ν 1 x).toReal := hν.norm_le_toReal_lawNorm le_rfl x i
   have hL2 : L ^ 2 = ∑ i, ‖x i‖ ^ 2 := by
     simpa [L] using PiLp.norm_sq_eq_of_L2 (fun _ : Fin N ↦ E) (WithLp.toLp 2 x)
   have hsq : N * (lawNorm ν 2 x).toReal ^ 2 ≤ (1 + δ) * L ^ 2 := by
@@ -317,7 +318,7 @@ private theorem ell_infty_scale {ε H : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (h
 then `E` contains `ℓ∞_N` with distortion at most `1 + ε`: there are vectors `xᵢ` and a scale
 `b > 0` with `b ‖a‖ ≤ ‖∑ aᵢ xᵢ‖ ≤ (1 + ε) b ‖a‖` for all scalars `aᵢ`, where `‖a‖` is the
 supremum norm. -/
-theorem exists_mul_norm_le_norm_sum_smul_of_lt_cotypeAt [IsProbabilityMeasure ν]
+private theorem exists_mul_norm_le_norm_sum_smul_of_lt_cotypeAt [IsProbabilityMeasure ν]
     (hν : IsUnitLaw ν) {N : ℕ} {ε δ : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hδ0 : 0 ≤ δ)
     (hδ : δ ≤ (ε / (20 * N)) ^ (2 * (N + 1)))
     (hd : ENNReal.ofReal √(N / (1 + δ)) < cotypeAt E ν 2 2 N) :
@@ -366,5 +367,37 @@ theorem exists_mul_norm_le_norm_sum_smul_of_lt_cotypeAt [IsProbabilityMeasure ν
       (fun i _ ↦ norm_le_pi_norm a i)).trans_eq (mul_comm _ _)
   exact ⟨x, _, hb0, fun a ↦ ⟨two_mul_sub_mul_norm_le_norm_sum_smul hlen hpoly a,
     (hpoly a).trans (mul_le_mul_of_nonneg_right hb1 (norm_nonneg a))⟩⟩
+
+/-- A type-two constant near `√N` yields a bounded linear embedding of `ℓ¹_N` with
+distortion at most `1 + ε` and a common positive scale. -/
+theorem exists_continuousLinearMap_l1_of_lt_typeAt [IsProbabilityMeasure ν]
+    (hν : IsUnitLaw ν) {N : ℕ} {ε δ : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hδ : δ ≤ (ε / (20 * N)) ^ (N + 1))
+    (ht : ENNReal.ofReal √((1 - δ) * N) < typeAt E ν 2 2 N) :
+    ∃ (T : PiLp 1 (fun _ : Fin N ↦ 𝕜) →L[𝕜] E) (b : ℝ), 0 < b ∧
+      ∀ a, b * ‖a‖ ≤ ‖T a‖ ∧ ‖T a‖ ≤ (1 + ε) * b * ‖a‖ := by
+  obtain ⟨x, b, hb, hx⟩ := exists_mul_sum_norm_le_norm_sum_smul_of_lt_typeAt hν hε hε1 hδ ht
+  let L := (Fintype.linearCombination 𝕜 x).comp (WithLp.linearEquiv 1 𝕜 (Fin N → 𝕜)).toLinearMap
+  have hL (a : PiLp 1 (fun _ : Fin N ↦ 𝕜)) :
+      b * ‖a‖ ≤ ‖L a‖ ∧ ‖L a‖ ≤ (1 + ε) * b * ‖a‖ := by
+    simpa [L, Fintype.linearCombination_apply, PiLp.norm_eq_of_L1] using hx (WithLp.ofLp a)
+  refine ⟨L.mkContinuous ((1 + ε) * b) (fun a ↦ (hL a).2), b, hb, fun a ↦ ?_⟩
+  simpa only [LinearMap.mkContinuous_apply] using hL a
+
+/-- A cotype-two constant near `√N` yields a bounded linear embedding of `ℓ∞_N` with
+distortion at most `1 + ε` and a common positive scale. -/
+theorem exists_continuousLinearMap_pi_of_lt_cotypeAt [IsProbabilityMeasure ν]
+    (hν : IsUnitLaw ν) {N : ℕ} {ε δ : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hδ0 : 0 ≤ δ)
+    (hδ : δ ≤ (ε / (20 * N)) ^ (2 * (N + 1)))
+    (hd : ENNReal.ofReal √(N / (1 + δ)) < cotypeAt E ν 2 2 N) :
+    ∃ (T : (Fin N → 𝕜) →L[𝕜] E) (b : ℝ), 0 < b ∧
+      ∀ a, b * ‖a‖ ≤ ‖T a‖ ∧ ‖T a‖ ≤ (1 + ε) * b * ‖a‖ := by
+  obtain ⟨x, b, hb, hx⟩ :=
+    exists_mul_norm_le_norm_sum_smul_of_lt_cotypeAt hν hε hε1 hδ0 hδ hd
+  let L := Fintype.linearCombination 𝕜 x
+  have hL (a : Fin N → 𝕜) : ‖L a‖ ≤ (1 + ε) * b * ‖a‖ := by
+    simpa only [L, Fintype.linearCombination_apply] using (hx a).2
+  refine ⟨L.mkContinuous ((1 + ε) * b) hL, b, hb, fun a ↦ ?_⟩
+  simpa only [LinearMap.mkContinuous_apply, L, Fintype.linearCombination_apply] using hx a
 
 end TauCeti.TypeCotype
