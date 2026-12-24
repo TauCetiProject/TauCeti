@@ -66,9 +66,7 @@ theorem homMk_comp_bijective (x : Spec (.of Ω) ⟶ S) {y : Spec (.of Ω') ⟶ S
       Over.homMk (U := Over.mk y) (V := Over.mk x) h w ≫ g := by
   refine Function.Injective.bijective_of_nat_card_le (fun g g' hg ↦ ?_) ?_
   · -- `h` is an epimorphism of schemes, so precomposition with it is injective.
-    have hleft := congrArg CommaMorphism.left hg
-    simp only [Over.comp_left, Over.homMk_left, cancel_epi] at hleft
-    exact Over.OverMorphism.ext hleft
+    exact (cancel_epi (Over.homMk (U := Over.mk y) (V := Over.mk x) h w)).mp hg
   · -- Both sets are counted by the rank of `X` at the single image point of `Spec Ω`.
     subst w
     rw [natCard_hom_eq_finrank, natCard_hom_eq_finrank, Scheme.Hom.comp_apply,

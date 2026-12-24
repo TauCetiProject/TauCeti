@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Torsion
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricLift
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -102,10 +101,9 @@ theorem levelMap_geometricPointsBaseChange_bijective (A : AbelianVariety K)
   have hn : (((ℓ : ℤ) ^ n : ℤ) : K) ≠ 0 := by
     simpa only [Int.cast_pow, Int.cast_natCast] using pow_ne_zero n hℓ
   -- The scheme-theoretic `ℓ ^ n`-torsion is finite étale over `K`.
-  let X : FiniteEtaleScheme (Spec (.of K)) :=
-    ⟨(GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X,
-      (finiteEtaleSchemeProperty_iff _).mpr ⟨A.isFinite_torsion_hom_of_intCast_ne_zero hn,
-        GroupScheme.etale_torsion_hom_of_intCast_ne_zero (CommGrp.mk A.toOver) hn⟩⟩
+  have := A.isFinite_torsion_hom_of_intCast_ne_zero hn
+  have := GroupScheme.etale_torsion_hom_of_intCast_ne_zero (CommGrp.mk A.toOver) hn
+  let X := FiniteEtaleScheme.ofOver (GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X
   -- The point of `A` attached to `y` is `ℓ ^ n`-torsion, so it is a point of `A[ℓ ^ n]`.
   let p := (Points.baseChangeEquiv A L _
     (y : (A.baseChange L).Points (SeparableClosure L))).toMul
@@ -114,18 +112,14 @@ theorem levelMap_geometricPointsBaseChange_bijective (A : AbelianVariety K)
       AddSubgroup.torsionBy.nsmul_iff.mp y.property
     rw [← Int.natCast_pow, zpow_natCast, ← toMul_nsmul, ← map_nsmul, hy, map_zero, toMul_zero]
   -- It comes from a point of `A[ℓ ^ n]` with values in `Kˢᵉᵖ`.
-  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.homMk_comp_bijective _ _
-    (Spec.map_algHom_comp_map_algebraMap σ) X).2 (GroupScheme.torsionLift p hp)
-  -- Both sides of `hq'` have underlying scheme morphism `Spec σ ≫ q.left`.
-  have hq' : specOverMap σ ≫ q = GroupScheme.torsionLift p hp := by
-    rw [← hq]
-    ext
-    simp only [Over.comp_left, Over.homMk_left, specOverMap_left, AlgHom.toRingHom_eq_coe]
+  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.homMk_comp_bijective _ (specOverMap σ).left
+    (Over.w (specOverMap σ)) X).2 (GroupScheme.torsionLift p hp)
+  simp only [Over.homMk_eta] at hq
   refine ⟨A.tateModuleLevelEquiv ℓ n (.ofMul q), Subtype.ext ?_⟩
   apply (Points.baseChangeEquiv A L _).injective
   apply Additive.toMul.injective
   rw [TateModule.levelMap_apply, baseChangeEquiv_geometricPointsBaseChange, Points.toMul_map,
-    coe_tateModuleLevelEquiv_apply, toMul_ofMul, ← Category.assoc, hq', GroupScheme.torsionLift_ι]
+    coe_tateModuleLevelEquiv_apply, toMul_ofMul, ← Category.assoc, hq, GroupScheme.torsionLift_ι]
 
 /-- For an integer `ℓ` invertible in `K`, the `ℓ ^ n`-torsion points of `A` over `Kˢᵉᵖ`
 and of the base change `A_L` over `Lˢᵉᵖ` are identified by a `K`-embedding of separable
