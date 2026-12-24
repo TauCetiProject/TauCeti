@@ -132,13 +132,13 @@ public theorem exists_isSelfAdjoint_eq_re_inner (M : VonNeumannAlgebra H) (Ω : 
     obtain ⟨ha, hsa⟩ := mem_selfAdjointTests.mp a.property
     obtain ⟨x, hx, hs, hn, hw⟩ := exists_isSelfAdjoint_re_inner_le Ω y hy μ hμ a.val ha hsa
     have m : x ∈ (selfAdjointTests M : Set (H →L[ℂ] H)) ∩ Metric.closedBall 0 c :=
-      ⟨mem_selfAdjointTests.mpr ⟨hx, hs⟩, by simpa [Metric.mem_closedBall, c] using hn⟩
+      ⟨mem_selfAdjointTests.mpr ⟨hx, hs⟩, mem_closedBall_zero_iff.mpr hn⟩
     refine ⟨_, ⟨x, m, rfl⟩, ?_⟩
     simp only [e, probe_apply, one_mul]
     exact hw
   obtain ⟨x, ⟨ht, hn⟩, he⟩ := mem
   obtain ⟨hx, hs⟩ := mem_selfAdjointTests.mp ht
-  refine ⟨x, hx, hs, by simpa [Metric.mem_closedBall] using hn, ?_⟩
+  refine ⟨x, hx, hs, mem_closedBall_zero_iff.mp hn, ?_⟩
   intro a ha hsa
   let test : selfAdjointTests M := ⟨a, mem_selfAdjointTests.mpr ⟨ha, hsa⟩⟩
   have e := congrArg (fun f : WeakDual ℝ (selfAdjointTests M) => f test) he.symm
