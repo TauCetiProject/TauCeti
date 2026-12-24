@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
 # Intertwiners acting on the coefficients of vector-valued forms
@@ -71,12 +70,6 @@ theorem slash_mulVec {k : ℤ} {γ : SL(2, ℤ)} {A : Matrix ι ι ℂ} {A' : Ma
     rw [← hF τ j, SL_slash_apply, Pi.smul_apply, smul_eq_mul, mul_comm]
   rw [mulVec_mulVec, ← hP, ← mulVec_mulVec, ← h, mulVec_smul, SL_slash_apply, Pi.smul_apply,
     smul_eq_mul, mul_comm]
-
-/-- The slash equation of `T ^ w` is the equation of translation by `w`, in every weight. -/
-theorem forall_slash_T_zpow_eq_mulVec_iff {k w : ℤ} {M : Matrix ι ι ℂ} {F : ℍ → ι → ℂ} :
-    (∀ τ j, ((fun z ↦ F z j) ∣[k] (ModularGroup.T ^ w : SL(2, ℤ))) τ = (M *ᵥ F τ) j) ↔
-      ∀ τ, F ((w : ℝ) +ᵥ τ) = M *ᵥ F τ := by
-  simp only [TauCeti.ModularForm.slash_T_zpow_apply, funext_iff]
 
 variable [DecidableEq ι] [DecidableEq κ]
   {h : ℝ} {M : Matrix ι ι ℂ} {M' : Matrix κ κ ℂ} {E : GL ι ℂ} {E' : GL κ ℂ}

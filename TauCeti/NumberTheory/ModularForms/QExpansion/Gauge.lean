@@ -138,9 +138,8 @@ theorem meromorphicAt_cuspFunction_pnat_mul_exponentGauge (hh : 0 < h)
     (hd : (t : ℂ) * r - s = d) :
     MeromorphicAt (cuspFunction ((t : ℕ) * h) (exponentGauge ((t : ℕ) * h) s f)) 0 := by
   rw [exponentGauge_pnat_mul hd]
-  have hq := analyticAt_cuspFunction_qParam ((t : ℕ) * h)
-  exact meromorphicAt_cuspFunction_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt d)
-    (meromorphicAt_cuspFunction_pnat_mul hh hp hm t)
+  exact meromorphicAt_cuspFunction_qParam_zpow_mul
+    (meromorphicAt_cuspFunction_pnat_mul hh hp hm t) d
 
 /-- The Laurent series after changing width and exponent is obtained by substitution
 `X ↦ X ^ t` followed by multiplication by `X ^ d`. -/
