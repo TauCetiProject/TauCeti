@@ -11,10 +11,8 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
+import TauCeti.NumberTheory.NahmSeries.Potential
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -53,7 +51,7 @@ coordinates carry the Bloch class and the dilogarithm value attached to `A`.
 
 Write `x = exp (-s)` with `s` in the open positive orthant. By
 `TauCeti.nahmEq_iff_log_one_sub_eq` the equations become `A s + log (1 - exp (-s)) = 0`, the
-equations for a critical point of the *Nahm potential*
+equations for a critical point of the *Nahm potential* `TauCeti.nahmPotential`,
 `V(s) = sᵀ A s / 2 + ∑ i, Li₂(exp (-s i))`, whose partial derivatives are
 `(A s) i + log (1 - exp (-s i))`.
 
@@ -114,24 +112,7 @@ theorem NahmEq.unique (hA : A.PosSemidef) (hx : NahmEq A x) (hy : NahmEq A y) : 
   · rw [Pi.sub_apply, ← hx.2 i, ← hy.2 i, sub_eq_zero] at h
     linarith [Real.log_injOn_pos (sub_pos.2 (hx.1 i).2) (sub_pos.2 (hy.1 i).2) h]
 
-/-! ### The one-variable term of the Nahm potential -/
-
-/-- The function `t ↦ Li₂(exp (-t))`, the one-variable term of the Nahm potential. -/
-private noncomputable def dilogExpNeg (t : ℝ) : ℝ :=
-  (polylog 2 (Real.exp (-t) : ℂ)).re
-
-private lemma continuous_dilogExpNeg : Continuous dilogExpNeg :=
-  Complex.continuous_re.comp ((continuous_polylog_ofReal le_rfl).comp (by fun_prop))
-
-private lemma dilogExpNeg_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ dilogExpNeg t :=
-  polylog_ofReal_re_nonneg 2 (Real.exp_pos _).le (Real.exp_le_one_iff.2 (neg_nonpos.2 ht))
-
-/-- For `t > 0` the derivative of `t ↦ Li₂(exp (-t))` is `log (1 - exp (-t))`. -/
-private lemma hasDerivAt_dilogExpNeg {t : ℝ} (ht : 0 < t) :
-    HasDerivAt dilogExpNeg (Real.log (1 - Real.exp (-t))) t := by
-  refine ((hasDerivAt_polylog_two_ofReal_re (sub_pos.1 (Real.one_sub_exp_neg_pos ht))
-    (Real.exp_pos _).ne').comp t (hasDerivAt_neg t).exp).congr_deriv ?_
-  field_simp
+/-! ### The increments of the Nahm potential -/
 
 /-- Where `σ + t > 0`, the increment `t a + t² b / 2 + Li₂(e^{-(σ + t)}) - Li₂(e^{-σ})` of the Nahm
 potential along a coordinate line has derivative `a + t b + log (1 - exp (-(σ + t)))` in `t`. -/
@@ -185,18 +166,7 @@ private lemma add_log_one_sub_exp_neg_eq_zero {a b σ : ℝ} (hσ : 0 < σ)
     simpa using h t (by linarith [mem_Ioi.1 ht])
   simpa using hmin.hasDerivAt_eq_zero (hasDerivAt_increment a b (by simpa using hσ))
 
-/-! ### The Nahm potential and existence -/
-
-/-- The Nahm potential `V(s) = sᵀ A s / 2 + ∑ i, Li₂(exp (-s i))`. Its critical points in the open
-positive orthant are the points `s = -log x` for the solutions `x` of the unsigned Nahm
-equations. -/
-private noncomputable def nahmPotential (A : Matrix ι ι ℝ) (s : ι → ℝ) : ℝ :=
-  s ⬝ᵥ A *ᵥ s / 2 + ∑ i, dilogExpNeg (s i)
-
-private lemma continuous_nahmPotential (A : Matrix ι ι ℝ) : Continuous (nahmPotential A) := by
-  have := continuous_dilogExpNeg
-  unfold nahmPotential
-  fun_prop
+/-! ### Existence -/
 
 /-- The Nahm potential along the line through `s` in the direction of the `i`-th coordinate. -/
 private lemma nahmPotential_add_smul_single [DecidableEq ι] (hA : A.IsSymm) (s : ι → ℝ) (i : ι)
@@ -213,7 +183,7 @@ private lemma nahmPotential_add_smul_single [DecidableEq ι] (hA : A.IsSymm) (s 
     rw [← sub_eq_iff_eq_add', ← Finset.sum_sub_distrib,
       Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
     simp
-  simp only [nahmPotential, hsum, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
+  simp only [nahmPotential_def, hsum, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
     dotProduct_smul, smul_dotProduct, smul_eq_mul, h₁, h₂, h₃]
   ring
 
@@ -229,7 +199,7 @@ private lemma exists_isMinOn_nahmPotential (hA : A.PosDef) :
   refine not_lt.1 fun hlt ↦ hs ?_
   have hq : s ⬝ᵥ A *ᵥ s ≤ 2 * nahmPotential A 0 := by
     have := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ dilogExpNeg_nonneg (hs0 j)
-    rw [nahmPotential] at hlt
+    rw [nahmPotential_def] at hlt
     linarith
   have hqT := mul_le_mul_of_nonneg_right hq hA.inv.posSemidef.trace_nonneg
   have hss := hA.dotProduct_self_le_dotProduct_mulVec_mul_trace_inv s

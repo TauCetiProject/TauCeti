@@ -121,6 +121,20 @@ theorem polylog_ofReal_re_nonneg (n : ℤ) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 
   · obtain ⟨k, rfl⟩ := Int.exists_eq_neg_ofNat hn1
     simp [polylog_neg_nat_eq_div]
 
+/-- For every integer weight `n ≥ 2` and real `0 ≤ r ≤ 1`, the polylogarithm at `r` is at most `r`
+times its value at `1`: this holds for each term `r ^ (k + 1) / (k + 1) ^ n` of the series. -/
+theorem polylog_ofReal_re_le_mul {n : ℤ} (hn : 2 ≤ n) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) :
+    (polylog n r).re ≤ r * (polylog n 1).re := by
+  have hr : ‖(r : ℂ)‖ = r := by rw [Complex.norm_real, Real.norm_of_nonneg h0]
+  have h := hasSum_norm_polylog_of_norm_le_one hn (hr.trans_le h1)
+  have h' := (hasSum_norm_polylog_of_norm_le_one hn (norm_one (α := ℂ)).le).mul_left r
+  rw [hr] at h
+  rw [norm_one, Complex.ofReal_one] at h'
+  refine hasSum_le (fun k ↦ ?_) h h'
+  rw [norm_div, norm_div, norm_pow, hr, one_pow, norm_one, mul_one_div]
+  gcongr
+  exact pow_le_of_le_one h0 h1 k.succ_ne_zero
+
 /-- For every integer weight `n ≥ 2`, the partial sums of the polylogarithm power series converge
 uniformly to `polylog n` on the closed unit disc `Metric.closedBall 0 1`. -/
 theorem tendstoUniformlyOn_polylog_closedBall_one {n : ℤ} (hn : 2 ≤ n) :
