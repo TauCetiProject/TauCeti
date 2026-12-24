@@ -55,7 +55,7 @@ dominance of coweights are those of the flipped pairing `P.flip` and base `b.fli
 * `RootPairing.Base.twistedDual`: the dominant representative `η` of `-σ⁻¹ r`.
 * `RootPairing.Base.doubleFlat`: the coweight `λ^♭♭ = λ -_dom (r + η)`.
 * `RootPairing.Base.doubleFlatOfWeyl`: the coweight `λ_w^♭♭` of `w = x t^λ y`, for
-  `r = ρ_J^∨` and `J` the left descent set of `y` (`RootPairing.Base.leftDescents`).
+  `r = ρ_J^∨` and `J` the left descent set of `y` (`CoxeterSystem.leftDescents`).
 
 ## Main results
 
@@ -303,20 +303,21 @@ variable [P.IsRootSystem] [P.IsReduced] (y : P.weylGroup)
 `r = ρ_J^∨`, the sum of the fundamental coweights of the left descent set `J` of `y`. It does not
 depend on `x`. -/
 noncomputable def doubleFlatOfWeyl (lam : N) : N :=
-  b.doubleFlat σ lam (b.fundamentalCoweightSum (b.leftDescents y))
+  b.doubleFlat σ lam (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y))
 
 /-- The double-flat coweight of `x t^λ y` is the one for `r = ρ_J^∨`, by definition. The general
 lemmas on `RootPairing.Base.doubleFlat` apply after rewriting with this. -/
 theorem doubleFlatOfWeyl_def (lam : N) :
     b.doubleFlatOfWeyl σ y lam =
-      b.doubleFlat σ lam (b.fundamentalCoweightSum (b.leftDescents y)) :=
+      b.doubleFlat σ lam (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) :=
   (rfl)
 
 /-- For `y = 1` and `λ` dominant, `λ_w^♭♭ = λ`. -/
+@[simp]
 theorem doubleFlatOfWeyl_weylGroup_one {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) :
     b.doubleFlatOfWeyl σ 1 lam = lam := by
-  rw [doubleFlatOfWeyl_def, leftDescents_one, fundamentalCoweightSum_empty, doubleFlat_zero,
-    leastDominant_eq_self hlam]
+  rw [doubleFlatOfWeyl_def, CoxeterSystem.leftDescents_one, fundamentalCoweightSum_empty,
+    doubleFlat_zero, leastDominant_eq_self hlam]
 
 /-- The coweight `λ_w^♭♭` is dominant. -/
 theorem doubleFlatOfWeyl_mem_dominantChamber (lam : N) :
@@ -341,8 +342,8 @@ theorem coweightCoinvariantsMk_doubleFlatOfWeyl {Γ : Type*} [Monoid Γ] (μ : �
 /-- The coweight `λ_w^♭♭` lies above `λ - ρ_J^∨ - η_J^∨`. -/
 @[simp]
 theorem sub_sub_twistedDual_rootLE_doubleFlatOfWeyl (lam : N) :
-    P.flip.rootLE b.flip (lam - b.fundamentalCoweightSum (b.leftDescents y) -
-      b.twistedDual σ (b.fundamentalCoweightSum (b.leftDescents y)))
+    P.flip.rootLE b.flip (lam - b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y) -
+      b.twistedDual σ (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)))
       (b.doubleFlatOfWeyl σ y lam) :=
   b.sub_sub_twistedDual_rootLE_doubleFlat σ _ _
 
@@ -351,8 +352,9 @@ variable {b σ y} in
 `λ ≤ z + (ρ_J^∨ + η_J^∨)`. -/
 theorem doubleFlatOfWeyl_rootLE_iff {lam z : N} (hz : z ∈ dominantChamber P.flip b.flip) :
     P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam) z ↔
-      P.flip.rootLE b.flip lam (z + (b.fundamentalCoweightSum (b.leftDescents y) +
-        b.twistedDual σ (b.fundamentalCoweightSum (b.leftDescents y)))) :=
+      P.flip.rootLE b.flip lam
+        (z + (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y) +
+          b.twistedDual σ (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)))) :=
   doubleFlat_rootLE_iff hz
 
 variable {b σ y} in
@@ -360,15 +362,16 @@ variable {b σ y} in
 simple coroots.** -/
 theorem doubleFlatOfWeyl_rootLE_self_iff {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) :
     P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam) lam ↔
-      b.fundamentalCoweightSum (b.leftDescents y) +
-        b.twistedDual σ (b.fundamentalCoweightSum (b.leftDescents y)) ∈
+      b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y) +
+        b.twistedDual σ (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) ∈
           posRootCone P.flip b.flip :=
   doubleFlat_rootLE_self_iff hlam
 
 /-- **`λ_w^♭♭ ≤ λ` if `ρ_J^∨ + η_J^∨` lies in the coroot lattice**, for `λ` dominant. -/
 theorem doubleFlatOfWeyl_rootLE_self {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
-    (h : b.fundamentalCoweightSum (b.leftDescents y) +
-      b.twistedDual σ (b.fundamentalCoweightSum (b.leftDescents y)) ∈ P.corootSpan ℤ) :
+    (h : b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y) +
+      b.twistedDual σ (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) ∈
+        P.corootSpan ℤ) :
     P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam) lam :=
   b.doubleFlat_rootLE_self σ hlam (b.fundamentalCoweightSum_mem_dominantChamber _) h
 
@@ -384,8 +387,9 @@ theorem doubleFlatOfWeyl_rootLE_dominantRepresentative {lam : N} (hlam : lam ∈
     (u : P.flip.weylGroup) :
     P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam)
       (P.flip.dominantRepresentative b.flip
-        (lam - b.fundamentalCoweightSum (b.leftDescents y) +
-          u • σ.coweightEquiv (b.fundamentalCoweightSum (b.leftDescents y)))) :=
+        (lam - b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y) +
+          u • σ.coweightEquiv
+            (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)))) :=
   b.doubleFlat_rootLE_dominantRepresentative σ hlam
     (b.fundamentalCoweightSum_mem_coweightLattice _) u
 

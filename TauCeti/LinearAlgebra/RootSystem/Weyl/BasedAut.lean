@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
@@ -155,6 +156,13 @@ theorem mem_basedAut_iff_image_posRoots [CharZero R] [Finite ι] [IsDomain R]
     rw [posRoots_map, h]
     simpa using hi
   rw [mem_basedAut_iff_map_eq, ← hb, OneMemClass.coe_one, Base.map_one]
+
+/-- A based automorphism preserves integral root dominance. -/
+theorem rootLE_smul_smul_iff_of_mem_basedAut (h : g ∈ b.basedAut) {x y : M} :
+    P.rootLE b (g • x) (g • y) ↔ P.rootLE b x y :=
+  -- `g • x` is `g.weightMap x` by the definition of the action of `P.Aut` on weights.
+  Equiv.rootLE_weightMap_iff g b
+    (b.mem_support_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)) x y
 
 section Chamber
 

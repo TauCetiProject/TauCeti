@@ -278,15 +278,11 @@ variable {P b} in
 weight. -/
 theorem leastDominant_smul_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) (x : M) :
     P.leastDominant b (g • x) = g • P.leastDominant b x := by
-  have hle {g : P.Aut} (hg : g ∈ b.basedAut) (y z : M) :
-      P.rootLE b (g • y) (g • z) ↔ P.rootLE b y z :=
-    Equiv.rootLE_weightMap_iff g b (fun i ↦ by
-      rw [← Finset.mem_coe, ← Base.mem_basedAut_iff.mp hg]
-      exact g.indexEquiv.injective.mem_set_image) y z
   refine (eq_leastDominant_iff.mpr ⟨(Base.smul_mem_dominantChamber_iff_of_mem_basedAut hg).mpr
       (P.leastDominant_mem_dominantChamber b x),
-    (hle hg _ _).mpr (P.rootLE_leastDominant b x), fun y hy hxy ↦ ?_⟩).symm
-  rw [← smul_inv_smul g y, hle hg] at hxy ⊢
+    (Base.rootLE_smul_smul_iff_of_mem_basedAut hg).mpr (P.rootLE_leastDominant b x),
+    fun y hy hxy ↦ ?_⟩).symm
+  rw [← smul_inv_smul g y, Base.rootLE_smul_smul_iff_of_mem_basedAut hg] at hxy ⊢
   exact (leastDominant_rootLE_iff
     ((Base.smul_mem_dominantChamber_iff_of_mem_basedAut (inv_mem hg)).mpr hy)).mpr hxy
 

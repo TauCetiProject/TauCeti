@@ -565,6 +565,14 @@ theorem simple_injective : Function.Injective cs.simple := fun i i' h ↦
   by_contra fun hne ↦ M.off_diagonal i i' hne <| by
     rw [← cs.orderOf_simple_mul_simple, h, cs.simple_mul_simple_self, orderOf_one]
 
+/-- The only left descent of a simple reflection is its own index. -/
+@[simp]
+theorem leftDescents_simple [Finite B] (i : B) : cs.leftDescents (cs.simple i) = {i} := by
+  ext j
+  -- `s j * s i` is shorter than `s i` exactly when it is the identity.
+  rw [mem_leftDescents, IsLeftDescent, length_simple, Nat.lt_one_iff, length_eq_zero_iff,
+    mul_eq_one_iff_eq_inv, inv_simple, cs.simple_injective.eq_iff, Finset.mem_singleton]
+
 variable {cs} in
 /-- The only reduced expression for a simple reflection is its one-letter word. -/
 theorem IsReduced.eq_singleton_of_wordProd_eq_simple {ω : List B} (h : cs.IsReduced ω)

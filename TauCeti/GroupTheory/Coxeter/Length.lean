@@ -37,6 +37,8 @@ two systems. These facts feed the Poincaré polynomial in
   equivalence between the even-length and the odd-length elements.
 * `CoxeterSystem.reducedWord`: a chosen reduced word for each element. The identity has
   the empty word (`CoxeterSystem.reducedWord_one`).
+* `CoxeterSystem.leftDescents`: the set of the left descents of an element, for finitely many simple
+  reflections.
 * `CoxeterSystem.lengthPowHom`: raising an element `a` with `a ^ 2 = 1` to the Coxeter length, as a
   homomorphism `W →* G`.
 
@@ -345,5 +347,28 @@ theorem length_eq_of_simple_eq {M' : CoxeterMatrix B} (cs' : CoxeterSystem M' W)
     (h : ∀ i, cs.simple i = cs'.simple i) (w : W) : cs.length w = cs'.length w :=
   le_antisymm (cs'.length_apply_le_of_map_simple cs (.id W) id (fun i ↦ (h i).symm) w)
     (cs.length_apply_le_of_map_simple cs' (.id W) id h w)
+
+/-! ### Left descent sets -/
+
+section LeftDescents
+
+variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W) [Finite B]
+
+/-- **The left descent set** of `w`: the indices `i` with `ℓ (s i * w) < ℓ w`. -/
+noncomputable def leftDescents (w : W) : Finset B :=
+  (Set.toFinite {i | cs.IsLeftDescent w i}).toFinset
+
+variable {cs} in
+/-- An index lies in the left descent set of `w` exactly when it is a left descent of `w`. -/
+@[simp]
+theorem mem_leftDescents {w : W} {i : B} : i ∈ cs.leftDescents w ↔ cs.IsLeftDescent w i := by
+  rw [leftDescents, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+
+/-- The identity has no left descents. -/
+@[simp]
+theorem leftDescents_one : cs.leftDescents 1 = ∅ :=
+  Finset.eq_empty_of_forall_notMem fun i hi ↦ cs.not_isLeftDescent_one i (mem_leftDescents.mp hi)
+
+end LeftDescents
 
 end CoxeterSystem

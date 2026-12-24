@@ -49,21 +49,12 @@ variable {ι R M N Γ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCo
 /-- The representation of `Γ` on the coweight lattice `P∨` induced by an action `μ` of `Γ` on the
 root pairing. -/
 noncomputable def coweightLatticeRepresentation : Representation ℤ Γ P.coweightLattice :=
-  MonoidHom.comp
-    { toFun g := (g.coweightEquiv.symm.toLinearMap.restrictScalars ℤ).restrict
-        fun _ hx ↦ g.coweightEquiv_symm_apply_mem_coweightLattice hx
-      -- Both laws are statements about the coweight space, where restricting does nothing.
-      map_one' := LinearMap.ext fun x ↦ Subtype.ext
-        ((1 : P.Aut).coweightEquiv.symm_apply_eq.mpr
-          (LinearMap.congr_fun (Equiv.coweightEquiv_one P) x).symm)
-      map_mul' g h := LinearMap.ext fun x ↦ Subtype.ext
-        (by simp : (g * h).coweightEquiv.symm (x : N) =
-          g.coweightEquiv.symm (h.coweightEquiv.symm x)) } μ
+  P.coweightLatticeHom.comp μ
 
-/-- An element `γ` of `Γ` acts on `P∨` as the automorphism `μ γ` acts on the coweight space. -/
+/-- An element `γ` of `Γ` acts on `P∨` as the automorphism `μ γ` does. -/
 @[simp]
-theorem coe_coweightLatticeRepresentation_apply (γ : Γ) (x : P.coweightLattice) :
-    (P.coweightLatticeRepresentation μ γ x : N) = (μ γ).coweightEquiv.symm x :=
+theorem coweightLatticeRepresentation_apply (γ : Γ) (x : P.coweightLattice) :
+    P.coweightLatticeRepresentation μ γ x = P.coweightLatticeHom (μ γ) x :=
   (rfl)
 
 /-- The representation of `Γ` on `P∨ / (P∨ ∩ Q∨)` induced by an action `μ` of `Γ` on the root
@@ -101,7 +92,8 @@ theorem coweightQuotientRepresentation_mk (γ : Γ) (x : P.coweightLattice) :
     P.coweightQuotientRepresentation μ γ (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (P.coweightLatticeRepresentation μ γ x) := by
   rw [coweightQuotientRepresentation_apply, coweightQuotientHom_mk]
-  exact congrArg _ (Subtype.ext (P.coe_coweightLatticeRepresentation_apply μ γ x).symm)
+  exact congrArg _ <| Subtype.ext <| by
+    rw [coweightLatticeRepresentation_apply, coe_coweightLatticeHom_apply]
 
 /-- The action of `Γ` does not change the class of a coweight in the coinvariants. -/
 @[simp]
@@ -120,7 +112,8 @@ theorem ker_coweightCoinvariantsMk :
         Coinvariants.ker (P.coweightLatticeRepresentation μ) := by
   let f :=
     ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ.intertwiningMap_of_isIntertwiningMap
-      (P.coweightLatticeRepresentation μ) (P.coweightQuotientRepresentation μ) fun γ x ↦ (P.coweightQuotientRepresentation_mk μ γ x).symm
+      (P.coweightLatticeRepresentation μ) (P.coweightQuotientRepresentation μ)
+      fun γ x ↦ (P.coweightQuotientRepresentation_mk μ γ x).symm
   have h : (Coinvariants.ker (P.coweightLatticeRepresentation μ)).map
       ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ =
         Coinvariants.ker (P.coweightQuotientRepresentation μ) :=

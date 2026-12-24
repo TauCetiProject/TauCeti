@@ -188,7 +188,8 @@ open _root_.RootPairing in
 /-- **A dominant integral weight dominates its Weyl orbit**: if `x` is dominant and every coroot
 takes an integer value on it, then `w • x ≤ x` for every `w` in the Weyl group. -/
 theorem _root_.RootPairing.rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice
-    (b : P.Base) {x : M} (hx : x ∈ dominantChamber P b) (hint : x ∈ P.flip.coweightLattice) (w : P.weylGroup) :
+    (b : P.Base) {x : M} (hx : x ∈ dominantChamber P b) (hint : x ∈ P.flip.coweightLattice)
+    (w : P.weylGroup) :
     P.rootLE b (w • x) x := by
   rw [rootLE_iff_sub_mem_posRootCone]
   refine sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral (fun i hi ↦ ?_) w
