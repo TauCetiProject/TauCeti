@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
+public import TauCeti.LinearAlgebra.Matrix.NewtonSchulz
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -47,6 +48,7 @@ factor is a question about the scalar orbits of the singular values, which
   its iterates are the odd polynomial step and iterates of the Euclidean linear map.
 * `Matrix.oddStep_eq_sum_pow_mul`: `oddStep c X = ∑ⱼ cⱼ (X Xᴴ)ʲ X`.
 * `Matrix.oddStep_fin_three`: the three-term form `a X + b (X Xᴴ) X + c (X Xᴴ)² X`.
+* `Matrix.oddStep_cubicCoeffs`: over `ℝ`, the cubic step is `Matrix.newtonSchulz`.
 * `Matrix.oddStep_iterate_eq_polarFactor_mul_cfc`: the spectral form `U p^[i](√(Xᴴ X))` of the
   iterates.
 * `Matrix.conjTranspose_oddStep_iterate_mul_self`: the Gram matrix `(p^[i](√t))²` of `Xᴴ X` of
@@ -168,5 +170,15 @@ theorem polarFactor_oddStep_iterate {k : ℕ} (c : Fin k → ℝ) (i : ℕ) (X :
   toEuclideanLin.injective <| by
     rw [toEuclideanLin_polarFactor, toEuclideanLin_oddStep_iterate,
       TauCeti.polarFactor_oddStep_iterate c i _ h, toEuclideanLin_polarFactor]
+
+/-- Over `ℝ`, the odd polynomial step with the cubic coefficients `(3/2, -1/2)` is the
+Newton–Schulz step `A ↦ ½ A (3 - Aᵀ A)`. So the spectral form of the odd polynomial
+iterates describes the iterates of `Matrix.newtonSchulz`. -/
+theorem oddStep_cubicCoeffs :
+    (oddStep TauCeti.cubicCoeffs : Matrix m n ℝ → Matrix m n ℝ) = newtonSchulz := by
+  ext1 A
+  rw [newtonSchulz_eq_add_half_defect, oddStep_def, Fin.sum_univ_two, TauCeti.cubicCoeffs_def]
+  simp [conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, smul_sub]
+  module
 
 end Matrix
