@@ -58,8 +58,7 @@ private theorem integral_exp_neg_mul_exp_mul {c : ℂ} (hc : c = I ∨ c = -I) (
     rcases hc with rfl | rfl
     · push_cast
       exact exp_pi_div_two_mul_I
-    · rw [show ((π / 2 : ℝ) : ℂ) * -I = -(π / 2 * I) by push_cast; ring, Complex.exp_neg,
-        exp_pi_div_two_mul_I, inv_I]
+    · rw [show ((π / 2 : ℝ) : ℂ) * -I = -π / 2 * I by push_cast; ring, exp_neg_pi_div_two_mul_I]
   have hderiv (t : ℝ) : HasDerivAt (fun t : ℝ ↦ expIntegralEin (z * cexp (t * c)))
       (c * (1 - cexp (-(z * cexp (t * c))))) t := by
     have hw : z * cexp (t * c) ≠ 0 := mul_ne_zero hz (Complex.exp_ne_zero _)
