@@ -34,6 +34,8 @@ the arrows of `Reflect V i`, by `TauCeti.Quiver.hom_reflectAt_eq_hom_reflect` �
 * `Quiver.nonempty_reflectList_sum_hom_equiv`: reflecting along any list keeps the arrows
   joining two vertices in either direction, so it changes the orientation of a quiver but not its
   underlying multigraph.
+* `Quiver.isEmpty_reflectList_hom_of_reflectList_hom`: reflection along any list
+  preserves the absence of opposing arrows between two vertices.
 * `TauCeti.Quiver.hom_reflectList` and `TauCeti.Quiver.hom_reflectList_of_not_iff`: reflecting
   along a repetition-free list reverses exactly the arrows joining a vertex of the list to a
   vertex outside it.
@@ -282,3 +284,28 @@ theorem reflectList_eq_self (q : _root_.Quiver.{v} V) {l : List V} (hl : l.Nodup
 end Quiver
 
 end TauCeti
+
+namespace Quiver
+
+open TauCeti.Quiver
+
+/-- Suppose no arrow from `a` to `b` has an opposing arrow in `q`. After reflecting along any
+list, even one with repetitions, an arrow from `a` to `b` rules out every arrow from `b` to `a`. -/
+theorem isEmpty_reflectList_hom_of_reflectList_hom {V : Type*} (q : Quiver V) (l : List V)
+    {a b : V} (h : q.Hom a b → IsEmpty (q.Hom b a)) (x : (reflectList q l).Hom a b) :
+    IsEmpty ((reflectList q l).Hom b a) := by
+  induction l generalizing q with
+  | nil =>
+    rw [reflectList_nil] at x ⊢
+    exact h x
+  | cons i l ih =>
+    rw [reflectList_cons] at x ⊢
+    refine ih _ ?_ x
+    rw [hom_reflectAt, hom_reflectAt]
+    by_cases hinc : a = i ∨ b = i
+    · have hswap : q.Hom b a → IsEmpty (q.Hom a b) := fun y ↦ ⟨fun z ↦ (h z).false y⟩
+      rcases hinc with rfl | rfl <;> simpa only [reflectHom_left, reflectHom_right] using hswap
+    · obtain ⟨ha, hb⟩ := not_or.mp hinc
+      rwa [@reflectHom_of_ne_of_ne V q i a b ha hb, @reflectHom_of_ne_of_ne V q i b a hb ha]
+
+end Quiver

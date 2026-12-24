@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
 
@@ -44,6 +45,8 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   `Valuation.Integers`, and `mem_maximalIdeal_integer_pow_iff` reads the powers of its maximal
   ideal as valuation bounds. `isUnit_natCast_integer_adicCompletion_iff` says a natural number is
   a unit of that ring exactly when it lies outside `v`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_mem_unitGroup_of_zpowers_residue_eq_top`: a unit of
+  `𝒪[K_v]` with generating residue, read in the unit group of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.residueFieldEquivAdicCompletion`: the residue field of the
   valuative relation is `R ⧸ v`; `residueFieldEquivAdicCompletion_apply_mk` describes it on a
   quotient representative.
@@ -58,8 +61,11 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
 * `IsDedekindDomain.HeightOneSpectrum.normalizedValuationWithZero_adicCompletion`: the
   zero-preserving normalized valuation of such a completion is the inverse of its adic valuation;
   consequently a unit of `K_v` is a uniformizer exactly when its adic valuation is `exp (-1)`
-  (`isUniformizer_iff_valued_eq_exp_neg_one`), and the fractional ideal `𝓂 ^ m` of the valuative
-  relation is the ball `Valued.v x ≤ exp (-m)` (`valuation_le_uniformizer_zpow_iff_valued_le`).
+  (`isUniformizer_iff_valued_eq_exp_neg_one`), an element of `K` of valuation `exp (-1)` is a
+  uniformizer of `K_v` (`exists_isUniformizer_coe_eq_algebraMap`), `adicCompletionCongr` preserves
+  uniformizers (`isUniformizer_unitsMap_adicCompletionCongr_iff`), and the fractional ideal `𝓂 ^ m`
+  of the valuative relation is the ball `Valued.v x ≤ exp (-m)`
+  (`valuation_le_uniformizer_zpow_iff_valued_le`).
 * `IsDedekindDomain.HeightOneSpectrum.compactSpace_adicCompletionIntegers`: the local integer ring
   of an adic completion carrying a nonarchimedean local-field structure is compact.
 * `IsDedekindDomain.HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff`: the unit filtration
@@ -153,6 +159,43 @@ instance isDiscreteValuationRing_integer_adicCompletion :
     IsDiscreteValuationRing 𝒪[v.adicCompletion K] :=
   IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
     (v.integerEquivAdicCompletionIntegers (K := K)).symm
+
+/-- **Generating residues in both rings of integers.** A unit `u` of the ring of integers of the
+valuative relation on `K_v` whose residue generates `𝓀[K_v]ˣ` is, read in the canonical ring of
+integers `𝒪_v` through `integer_eq_adicCompletionIntegers`, an element of its unit group whose
+residue generates the units of its residue field. -/
+theorem exists_mem_unitGroup_of_zpowers_residue_eq_top {u : 𝒪[v.adicCompletion K]ˣ}
+    (hu : Subgroup.zpowers (Units.map (IsLocalRing.residue 𝒪[v.adicCompletion K] :
+      𝒪[v.adicCompletion K] →* 𝓀[v.adicCompletion K]) u) = ⊤) :
+    ∃ (w : (v.adicCompletion K)ˣ)
+      (hw : w ∈ (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).valuationSubring.unitGroup),
+      w = Units.map (algebraMap 𝒪[v.adicCompletion K] (v.adicCompletion K) :
+        𝒪[v.adicCompletion K] →* v.adicCompletion K) u ∧
+      ∀ z, z ∈ Subgroup.zpowers ((Valued.v : Valuation (v.adicCompletion K)
+        ℤᵐ⁰).valuationSubring.unitGroupToResidueFieldUnits ⟨w, hw⟩) := by
+  set A := (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).valuationSubring
+  -- the canonical ring of integers is, by definition, the valuation subring `A` of `Valued.v`
+  let f : 𝒪[v.adicCompletion K] ≃+* A := v.integerEquivAdicCompletionIntegers (K := K)
+  have hf (x : 𝒪[v.adicCompletion K]) : ((f x : A) : v.adicCompletion K) = x :=
+    v.coe_integerEquivAdicCompletionIntegers x
+  let w := A.unitGroupMulEquiv.symm (Units.map (f : 𝒪[v.adicCompletion K] →* A) u)
+  -- the residue of `w` is the image of the residue of `u` under the isomorphism of residue fields
+  have hres : A.unitGroupToResidueFieldUnits w = Units.map
+      (IsLocalRing.ResidueField.mapEquiv f : 𝓀[v.adicCompletion K] →* IsLocalRing.ResidueField A)
+      (Units.map (IsLocalRing.residue 𝒪[v.adicCompletion K] :
+        𝒪[v.adicCompletion K] →* 𝓀[v.adicCompletion K]) u) := by
+    ext
+    simp only [w, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
+      MulEquiv.apply_symm_apply, Units.coe_map, MonoidHom.coe_ofClass,
+      IsLocalRing.ResidueField.mapEquiv_apply]
+    -- `IsLocalRing.residue` is the quotient map by the maximal ideal
+    exact (IsLocalRing.ResidueField.map_residue (f : 𝒪[v.adicCompletion K] →+* A)
+      (u : 𝒪[v.adicCompletion K])).symm
+  refine ⟨w, w.property,
+    Units.ext (by simp [w, hf, Algebra.algebraMap_ofSubsemiring_apply]), fun z ↦ ?_⟩
+  rw [Subtype.coe_eta, hres, ← MonoidHom.map_zpowers, hu, Subgroup.map_top_of_surjective]
+  · exact Subgroup.mem_top z
+  · exact (Units.mapEquiv (IsLocalRing.ResidueField.mapEquiv f).toMulEquiv).surjective
 
 /-- An element of the ring of integers of the valuative relation on `K_v` lies in the `n`-th power
 of its maximal ideal exactly when its valuation is at most `exp (-n)`. This is
@@ -296,6 +339,30 @@ theorem isUniformizer_iff_valued_eq_exp_neg_one [Finite (R ⧸ v.asIdeal)]
   -- What remains is a normalization of `ℤᵐ⁰` values.
   rw [TauCeti.isUniformizer_def, ← WithZero.coe_inj, hπ]
   simp [inv_eq_iff_eq_inv, ← WithZero.exp_eq_coe_ofAdd]
+
+/-- An element of `K` with `v`-adic valuation `exp (-1)` is a uniformizer of `K_v`. -/
+theorem exists_isUniformizer_coe_eq_algebraMap [Finite (R ⧸ v.asIdeal)] {ϖ : K}
+    (hϖ : v.valuation K ϖ = WithZero.exp (-1)) :
+    ∃ π : (v.adicCompletion K)ˣ, (π : v.adicCompletion K) = algebraMap K _ ϖ ∧
+      TauCeti.IsUniformizer (v.adicCompletion K) π := by
+  have hval : Valued.v (algebraMap K (v.adicCompletion K) ϖ) = WithZero.exp (-1) :=
+    (v.valuedAdicCompletion_eq_valuation' ϖ).trans hϖ
+  have h0 : algebraMap K (v.adicCompletion K) ϖ ≠ 0 := fun h0 ↦
+    WithZero.exp_ne_zero (hval.symm.trans (by rw [h0, map_zero]))
+  exact ⟨Units.mk0 _ h0, rfl, v.isUniformizer_iff_valued_eq_exp_neg_one.mpr hval⟩
+
+/-- `adicCompletionCongr` preserves uniformizers. -/
+theorem isUniformizer_unitsMap_adicCompletionCongr_iff
+    {R' K' : Type*} [CommRing R'] [IsDedekindDomain R'] [Field K']
+    [Algebra R' K'] [IsFractionRing R' K']
+    (w : HeightOneSpectrum R') [Finite (R ⧸ v.asIdeal)] [Finite (R' ⧸ w.asIdeal)]
+    (σ : K ≃+* K') (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x)
+    {π : (v.adicCompletion K)ˣ} :
+    TauCeti.IsUniformizer (w.adicCompletion K')
+        (Units.map (adicCompletionCongr v w σ hσ).toMonoidHom π) ↔
+      TauCeti.IsUniformizer (v.adicCompletion K) π := by
+  rw [isUniformizer_iff_valued_eq_exp_neg_one, isUniformizer_iff_valued_eq_exp_neg_one]
+  simp [valued_adicCompletionCongr]
 
 /-- **The fractional ideals of `K_v` in terms of the adic valuation.** In the completion `K_v`
 with finite residue field, `x` lies in the fractional ideal `𝓂 ^ m`, the closed ball of radius

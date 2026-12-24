@@ -30,6 +30,8 @@ open CategoryTheory Limits Opposite TopRep
 
 namespace TauCeti.ContinuousCohomology
 
+open _root_.ContinuousCohomology (homogeneousCochainsFunctor)
+
 universe u v
 
 variable {R : Type u} [Ring R] [TopologicalSpace R]
@@ -37,17 +39,19 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
   {X Y : ℕᵒᵖ ⥤ TopRep.{v} R G}
 
 local notation "U" => forget₂ (TopModuleCat R) (ModuleCat R)
-local notation "C" => continuousCochainsFunctor R G ⋙
+local notation "C" => homogeneousCochainsFunctor R G ⋙
   Functor.mapHomologicalComplex U (ComplexShape.up ℕ)
 
-private theorem coeffMap_commSq {A B : TopRep.{v} R G} (g : A ⟶ B) (n : ℕ) :
-    CommSq ((U).map (coeffMap g n))
+/-- The homology comparison for forgetting topology intertwines the continuous cohomology
+map induced by `g` with the homology map of the underlying cochain map. -/
+theorem coeffMap_commSq {A B : TopRep.{v} R G} (g : A ⟶ B) (n : ℕ) :
+    CommSq ((U).map ((continuousCohomologyFunctor _ _ n).map g))
       ((A.homogeneousCochains.sc n).mapHomologyIso U).inv
       ((B.homogeneousCochains.sc n).mapHomologyIso U).inv
       (HomologicalComplex.homologyMap ((C).map g) n) := by
   have h := ShortComplex.mapHomologyIso_inv_naturality
     ((HomologicalComplex.shortComplexFunctor _ _ n).map
-      ((continuousCochainsFunctor R G).map g)) U
+      ((homogeneousCochainsFunctor R G).map g)) U
   rw [homologyMap_shortComplexFunctor_map] at h
   exact ⟨h⟩
 
@@ -81,7 +85,7 @@ theorem cochainLimitIso_hom_naturality (f : X ⟶ Y) :
 intertwines the two maps induced by a morphism of towers. -/
 theorem limitCohomologyEquiv_naturality (f : X ⟶ Y) (n : ℕ)
     (x : continuousCohomology n (limit X)) :
-    limitCohomologyEquiv Y n (coeffMap (limMap f) n x) =
+    limitCohomologyEquiv Y n ((continuousCohomologyFunctor _ _ n).map (limMap f) x) =
       HomologicalComplex.homologyMap
         (ComplexTower.limComplexMap (Functor.whiskerRight f C)) n
         (limitCohomologyEquiv X n x) := by
@@ -99,7 +103,8 @@ variable [∀ i, DiscreteTopology (X.obj i).V] [∀ i, DiscreteTopology (Y.obj i
 /-- The injection from the first derived limit in Tate's inverse-limit sequence is
 natural in maps of surjective towers of discrete coefficients with continuous action. -/
 theorem limOneToCohomology_naturality (f : X ⟶ Y) (n : ℕ) :
-    (coeffMap (limMap f) (n + 1)).hom.toLinearMap ∘ₗ limOneToCohomology X hX hπ n =
+    ((continuousCohomologyFunctor _ _ (n + 1)).map (limMap f)).hom.toLinearMap ∘ₗ
+      limOneToCohomology X hX hπ n =
       limOneToCohomology Y hY hτ n ∘ₗ ModuleTower.limOneMap
         (Functor.whiskerRight f (continuousCohomologyFunctor R G n ⋙ U)) := by
   apply LinearMap.ext

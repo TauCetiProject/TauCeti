@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid
+public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!

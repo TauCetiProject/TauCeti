@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Normalization.Modification
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Birational.KrullDimension
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.Spec
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Finite
@@ -46,14 +47,17 @@ Combining those general results with Čech comparison along the affine morphism 
   admits a finite scheme-theoretically dominant modification from a regular curve
   (`AlgebraicGeometry.Scheme.exists_isRegular_isModification_of_isCurveOver`).
 * **Unconditional vanishing and finiteness of structure-sheaf cohomology on singular curves**:
-  transferring Grothendieck vanishing and finiteness from the regular normalization `X^ν` along the
-  long exact sequence shows that `Hⁿ(X, 𝒪_X) = 0` for `n ≥ 2` and `dim_k Hⁿ(X, 𝒪_X) < ∞` for all
-  `n` on every proper integral curve `X` over `k` (with no smoothness, regularity, perfect-field,
-  or rational-point assumption). Registering `FiniteDimensional k Hⁿ(X, 𝒪_X)` as an instance makes
-  `X.genus k` available on every `X.IsCurveOver k`. Both statements extend to proper integral
-  schemes of dimension at most one, which are curves or points finite over `k`
-  (`Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one` and
-  `Scheme.Modules.subsingleton_cohomology_trivial_of_topologicalKrullDim_le_one`).
+  transferring finiteness from the regular normalization `X^ν` along the long exact sequence shows
+  that `dim_k Hⁿ(X, 𝒪_X) < ∞` for all `n` on every proper integral curve `X` over `k` (with no
+  smoothness, regularity, perfect-field, or rational-point assumption), and `Hⁿ(X, 𝒪_X) = 0` for
+  `n ≥ 2` is the general vanishing of quasi-coherent cohomology above dimension one
+  (`Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one`). Registering
+  `FiniteDimensional k Hⁿ(X, 𝒪_X)` as an instance makes `X.genus k` available on every
+  `X.IsCurveOver k`. Finiteness extends to proper integral schemes of dimension at most one, which
+  are curves or points finite over `k`
+  (`Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one`), and
+  vanishing to every proper scheme of dimension at most one over `k`
+  (`Scheme.Modules.subsingleton_cohomology_trivial_of_topologicalKrullDim_le_one`).
 * **Genus comparison and the `δ`-invariant regularity criterion**: for any finite modification
   `f : Y ⟶ X` of curves over `k`, `H¹(X, 𝒪_X)` surjects onto `H¹(Y, 𝒪_Y)`, giving
   `Y.genus k ≤ X.genus k` (`AlgebraicGeometry.Scheme.genus_le_of_isModification`), and
@@ -118,6 +122,15 @@ theorem IsCurveOver.isRegular_normalization [X.IsCurveOver k] :
   exact isRegular_normalization_fromSpecStalk_genericPoint
     (IsCurveOver.topologicalKrullDim_eq_one k).le
 
+/-- The local rings of the normalization of a curve `X` over `k` in `k(X)` at its codimension-one
+points (its closed points) are discrete valuation rings, since the normalization is regular. -/
+theorem IsCurveOver.isDiscreteValuationRing_stalk_normalization [X.IsCurveOver k]
+    (y : CodimensionOnePoint (X.fromSpecStalk (genericPoint X)).normalization) :
+    IsDiscreteValuationRing
+      ((X.fromSpecStalk (genericPoint X)).normalization.presheaf.stalk (y : _)) :=
+  have := IsCurveOver.isRegular_normalization k (X := X)
+  inferInstance
+
 /-- The normalization of a curve `X` over `k` in its function field, equipped with any structure
 morphism over `Spec k` compatible with `fromNormalization`, is a curve over `k`. -/
 instance IsCurveOver.isCurveOver_normalization [X.IsCurveOver k]
@@ -160,14 +173,12 @@ curve `X` over a field `k` (with no regularity or smoothness hypothesis), `Hⁿ(
 theorem subsingleton_cohomology_unit_of_two_le_of_isCurveOver [X.IsCurveOver k]
     (n : ℕ) (hn : 2 ≤ n) :
     Subsingleton (Cohomology (SheafOfModules.unit X.ringCatSheaf : X.Modules) n) := by
-  obtain ⟨Y, _, _, _, ν, _, _, _, _⟩ := exists_isRegular_isModification_of_isCurveOver k (X := X)
   have := IsCurveOver.isNoetherian k X
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  have : (SheafOfModules.unit Y.ringCatSheaf).IsQuasicoherent :=
-    AlgebraicGeometry.isQuasicoherent_structureSheaf Y
-  rw [subsingleton_cohomology_unit_iff_of_two_le_of_isModification
-    (IsCurveOver.topologicalKrullDim_eq_one k).le ν n hn]
-  exact subsingleton_cohomology_of_two_le_of_isCurveOver k _ n hn
+  have : (SheafOfModules.unit X.ringCatSheaf).IsQuasicoherent :=
+    AlgebraicGeometry.isQuasicoherent_structureSheaf X
+  exact subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _
+    (IsCurveOver.topologicalKrullDim_eq_one k).le n hn
 
 /-- **Grothendieck vanishing for the trivial line bundle on a singular curve.** On every proper
 integral curve `X` over a field `k`, `Hⁿ(X, 𝒪_X) = 0` for all `n ≥ 2`. -/
@@ -211,19 +222,14 @@ theorem finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one
     exact Module.Finite.equiv (trivialCohomologyBaseLinearEquiv k X n).symm
 
 /-- **Grothendieck vanishing for the structure sheaf in dimension at most one.** On any proper
-integral scheme `X` over a field `k` of Krull dimension at most one (covering both reduced points
-of finite residue degree and possibly-singular curves), `Hⁿ(X, 𝒪_X) = 0` for all `n ≥ 2`. -/
+scheme `X` over a field `k` of Krull dimension at most one, possibly reducible or nonreduced,
+`Hⁿ(X, 𝒪_X) = 0` for all `n ≥ 2`. -/
 theorem subsingleton_cohomology_trivial_of_topologicalKrullDim_le_one
-    [IsIntegral X] [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (n : ℕ)
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (n : ℕ)
     (hn : 2 ≤ n) : Subsingleton (Cohomology (InvertibleSheaf.trivial X).obj n) := by
-  rcases isCurveOver_or_isFinite_of_topologicalKrullDim_le_one k hX with _ | _
-  · exact subsingleton_cohomology_trivial_of_two_le_of_isCurveOver k n hn
-  · -- A scheme finite over `k` is affine, so its quasi-coherent sheaves have no higher cohomology.
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    let OX : X.Modules := SheafOfModules.unit X.ringCatSheaf
-    have : OX.IsQuasicoherent := AlgebraicGeometry.isQuasicoherent_structureSheaf X
-    have := subsingleton_cohomology_succ_of_isAffineHom (X ↘ Spec (.of k)) OX m
-    exact (trivialCohomologyBaseLinearEquiv k X (m + 1)).toEquiv.subsingleton
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  exact subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX n hn
 
 end CurveCohomology
 
