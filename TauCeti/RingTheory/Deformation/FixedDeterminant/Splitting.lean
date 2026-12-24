@@ -131,23 +131,24 @@ private theorem bijective_twist_fixedDetStrictClass :
   let d := fixedDetStrictClassEquiv ρbar χ A
   let q := MulAction.orbitRelQuotientSigmaEquiv (G := A.strictKernel n) (Y := fun _ : C ↦ ↥F)
   let orbits := MulAction.orbitRelQuotientCongr (MulEquiv.refl _) e he
+  -- StrictClass is defined as the orbit quotient. Keep this identification at the last step.
+  let classes : MulAction.orbitRel.Quotient (A.strictKernel n) (Lift ρbar A) ≃
+      StrictClass ρbar A := Equiv.refl _
+  have classes_mk (ρ : Lift ρbar A) : classes (Quotient.mk'' ρ) = StrictClass.mk ρ :=
+    (StrictClass.mk_eq_quotient_mk ρ).symm
   let E : (fixedDetStrictClassFunctor Λ ρbar χ).obj A × PrincipalUnitCharacter G A ≃
       StrictClass ρbar A :=
     (Equiv.prodComm _ C).trans <| (Equiv.prodCongr (Equiv.refl C) d.symm).trans <|
-      (Equiv.sigmaEquivProd _ _).symm.trans <| q.symm.trans orbits
+      (Equiv.sigmaEquivProd _ _).symm.trans <| q.symm.trans (orbits.trans classes)
   convert E.bijective using 1
   funext ⟨c, μ⟩
   obtain ⟨u, rfl⟩ := d.surjective c
   obtain ⟨ρ, rfl⟩ := Quotient.mk''_surjective u
   simp only [E, Equiv.trans_apply, Equiv.prodComm_apply, Prod.swap_prod_mk,
     Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, Equiv.sigmaEquivProd_symm_apply]
-  -- Matching the final composition and orbit map requires unfolding StrictClass to its quotient.
-  erw [Equiv.trans_apply]
-  unfold orbits d
-  rw [Equiv.symm_apply_apply, MulAction.orbitRelQuotientSigmaEquiv_symm_mk]
-  erw [MulAction.orbitRelQuotientCongr_mk (MulEquiv.refl _) e he ⟨μ, ρ⟩]
-  rw [coe_fixedDetStrictClassEquiv_mk,
-    StrictClass.twist_mk, StrictClass.mk_eq_quotient_mk, e_mk]
+  rw [Equiv.symm_apply_apply, MulAction.orbitRelQuotientSigmaEquiv_symm_mk,
+    MulAction.orbitRelQuotientCongr_mk (MulEquiv.refl _) e he ⟨μ, ρ⟩, classes_mk, e_mk,
+    coe_fixedDetStrictClassEquiv_mk, StrictClass.twist_mk]
 
 /-- The determinant splitting on strict classes. No scalar centralizer condition is needed. -/
 noncomputable def fixedDetStrictClassTwistEquiv
