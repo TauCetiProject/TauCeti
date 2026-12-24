@@ -138,8 +138,8 @@ theorem koszulFiltration_le_iSup_exteriorPower (N : Submodule R M) (p : ℕ) :
   · exact inf_le_right.trans (le_iSup₂ (f := fun (n : ℕ) (_ : p ≤ n) ↦ ⋀[R]^n M) n h)
 
 /-- `ExteriorAlgebra.map f` commutes with the projections onto the homogeneous components. -/
-private theorem map_homogeneousProj {P : Type*} [AddCommGroup P] [Module R P] (f : M →ₗ[R] P)
-    (n : ℕ) (x : _root_.ExteriorAlgebra R M) :
+private theorem _root_.LinearMap.exteriorPower_map_homogeneousProj {P : Type*} [AddCommGroup P]
+    [Module R P] (f : M →ₗ[R] P) (n : ℕ) (x : _root_.ExteriorAlgebra R M) :
     _root_.exteriorPower.map n f (homogeneousProj (fun k ↦ ⋀[R]^k M) n x) =
       homogeneousProj (fun k ↦ ⋀[R]^k P) n (_root_.ExteriorAlgebra.map f x) := by
   refine Subtype.ext ?_
@@ -164,7 +164,7 @@ theorem koszulFiltration_ker_one {P : Type*} [AddCommGroup P] [Module R P] {f : 
   refine le_antisymm (fun x hx ↦ map_eq_zero_of_mem_koszulFiltration_one le_rfl hx) fun x hx ↦ ?_
   rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply] at hx
   refine mem_koszulFiltration_iff.mpr fun n ↦ ?_
-  rw [← exteriorPower.ker_map_of_surjective hf, LinearMap.mem_ker, map_homogeneousProj, hx,
-    map_zero]
+  rw [← exteriorPower.ker_map_of_surjective hf, LinearMap.mem_ker,
+    f.exteriorPower_map_homogeneousProj, hx, map_zero]
 
 end TauCeti.ExteriorAlgebra
