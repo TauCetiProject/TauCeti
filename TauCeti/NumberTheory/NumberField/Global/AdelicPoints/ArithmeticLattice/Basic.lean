@@ -231,8 +231,14 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
       (ofSurjective H hH f hf hk).hom.toMonoidHom =
         f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype :=
     MonoidHom.ext (coe_ofSurjective_hom_apply H hH f hf hk)
-  rw [image_def, Subgroup.map_map, hcomp, ← Subgroup.map_map]
-  exact congrArg _ (Subgroup.map_subgroupOf_eq_of_le (by simp))
+  have hmap : ((Λ.map (rationalToReal ℚ H)).subgroupOf (connectedComponentOfOne _)).map
+      (f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype) =
+        (Λ.map (rationalToReal ℚ H)).map f.toMonoidHom := by
+    rw [← Subgroup.map_map, Subgroup.map_subgroupOf_eq_of_le (by simp)]
+  -- `Λ` is a subgroup of the rational points of the presentation only because
+  -- `(ofSurjective H hH f hf hk).coord` unfolds to `H`, so `image_def` cannot be a rewrite.
+  exact (congrArg _ (image_def (ofSurjective H hH f hf hk) Λ)).trans <|
+    (Subgroup.map_map _ _ _).trans <| (congrArg (Subgroup.map · _) hcomp).trans hmap
 
 /-- Transport of a rational semisimple presentation along an isomorphism of topological groups. -/
 @[expose] noncomputable def map (e : G ≃ₜ* G') : RationalSemisimplePresentation G' where
@@ -243,9 +249,13 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     rw [ContinuousMonoidHom.coe_comp, ContinuousMonoidHom.coe_ofClass]
     exact e.connectedComponentOfOneCongr.surjective.comp C.surjective_hom
   isCompact_ker_hom := by
-    rw [ContinuousMonoidHom.toMonoidHom_comp, ContinuousMonoidHom.toMonoidHom_ofClass,
-      MonoidHom.ker_comp_of_injective _ _ e.connectedComponentOfOneCongr.injective]
-    exact C.isCompact_ker_hom
+    have h : ((ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp
+        C.hom).toMonoidHom.ker = C.hom.toMonoidHom.ker :=
+      -- The composite of continuous homomorphisms is by definition that of the homomorphisms.
+      MonoidHom.ker_comp_of_injective C.hom.toMonoidHom
+        (ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).toMonoidHom
+        e.connectedComponentOfOneCongr.injective
+    exact h ▸ C.isCompact_ker_hom
 
 /-- The coordinate Hopf algebra of a transported presentation is unchanged. -/
 @[simp]
