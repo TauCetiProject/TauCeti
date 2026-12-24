@@ -24,7 +24,9 @@ import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 An annihilator of either factor annihilates its tensor product with an arbitrary module.
 Similarly, the tensor product of commutative additive monoids is torsion if either factor is
 torsion, and the tensor product of an `S`-torsion module on the left with any module over a
-commuting base semiring is `S`-torsion (`Module.IsTorsion'.tensorProduct_left`).
+commuting base semiring is `S`-torsion (`Module.IsTorsion'.tensorProduct_left`). Extending the
+scalars of an `S`-torsion module to an algebra gives a module that is torsion for the image of `S`
+(`Module.IsTorsion'.baseChange`).
 No flatness or finite generation is required. These facts supply the tensor closure properties
 used in Hurewicz theorems modulo a class of abelian groups.
 
@@ -114,6 +116,18 @@ theorem tensorProduct_left {R R₀ M N : Type*} [CommSemiring R] [CommSemiring R
   obtain ⟨s, hs⟩ := @hM x
   exact ⟨s, by rw [Submonoid.smul_def, TensorProduct.smul_tmul', ← Submonoid.smul_def, hs,
     TensorProduct.zero_tmul]⟩
+
+/-- Extending the scalars of an `S`-torsion module to an algebra `A` gives a module that is torsion
+for the image of `S` in `A`. -/
+theorem baseChange {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {S : Submonoid R}
+    (hM : Module.IsTorsion' M S) (A : Type*) [CommSemiring A] [Algebra R A] :
+    Module.IsTorsion' (A ⊗[R] M) (Algebra.algebraMapSubmonoid A S) := by
+  rw [Submodule.isTorsion'_iff_torsion'_eq_top (R := A), eq_top_iff]
+  refine fun t _ ↦ t.inductionOn (fun a x ↦ ?_) fun _ _ ↦ add_mem
+  obtain ⟨s, hs⟩ := @hM x
+  refine ⟨⟨_, Algebra.mem_algebraMapSubmonoid_of_mem s⟩, ?_⟩
+  rw [Submonoid.mk_smul, algebraMap_smul, ← TensorProduct.tmul_smul, ← Submonoid.smul_def, hs,
+    TensorProduct.tmul_zero]
 
 end Module.IsTorsion'
 

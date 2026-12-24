@@ -19,6 +19,8 @@ one column as the transpose of the row matrix of that column.
 delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A`.
 `Matrix.mul_of_label_eq_of_label_mul` assembles an intertwining identity row by row when the
 left multiplier preserves the row labels.
+`Matrix.transpose_submatrix_id_mul` reads the columns of `A * B` at `f` as the images under `A` of
+the columns of `B` at `f`.
 
 For single columns `uc = replicateCol ι u` and `wc = replicateCol ι w` (`ι` with one element),
 `Matrix.conjTranspose_replicateCol_mul_replicateCol` computes the `1 × 1` matrix `ucᴴ wc` as the
@@ -190,5 +192,20 @@ theorem replicateCol_mul_conjTranspose_replicateCol_mul (v : m → R) (A : Matri
   rw [vecMulVec_eq ι, replicateRow_vecMul, conjTranspose_replicateCol]
 
 end Form
+
+section Columns
+
+variable {l m n p R : Type*} [CommSemiring R] [Fintype m]
+
+/-- The columns of a product at `f` are the images under `A` of the columns of `B` at `f`. -/
+theorem transpose_submatrix_id_mul (A : Matrix l m R) (B : Matrix m n R) (f : p → n) :
+    ((A * B).submatrix id f)ᵀ = A.mulVecLin ∘ (B.submatrix id f)ᵀ := by
+  funext b i
+  -- The left side is the family of columns of `A * B` at `f`; unfold it to the entry at `(i, f b)`
+  -- and the right side to `A` applied to the column of `B` at `f b`.
+  change (A * B) i (f b) = (A *ᵥ fun k ↦ B k (f b)) i
+  simp only [Matrix.mul_apply, mulVec, dotProduct]
+
+end Columns
 
 end Matrix
