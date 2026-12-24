@@ -70,13 +70,18 @@ theorem syncUpdate_def (x : ι → Bool) (i : ι) :
     W.syncUpdate θ x i = if spin x i * W.localField θ x i < 0 then !x i else x i :=
   (rfl)
 
+/-- On a single unit, the synchronous update agrees with the single-unit update of that unit. -/
+theorem asyncUpdate_apply_self_eq_syncUpdate [DecidableEq ι] (i : ι) (x : ι → Bool) :
+    W.asyncUpdate θ i x i = W.syncUpdate θ x i := by
+  rw [asyncUpdate_def, ite_apply, bitFlip_apply_self, syncUpdate_def]
+
 /-- A positive field sets the bit to `false`, a negative field to `true`, and a tie keeps it. -/
 @[simp]
 theorem syncUpdate_apply (x : ι → Bool) (i : ι) :
     W.syncUpdate θ x i =
       if 0 < W.localField θ x i then false else if W.localField θ x i < 0 then true else x i := by
-  rw [syncUpdate_def, spin_def]
-  cases x i <;> grind
+  classical
+  rw [← asyncUpdate_apply_self_eq_syncUpdate, asyncUpdate_apply_self]
 
 /-- After a synchronous update the spin of each unit is the sign of its field, or its old spin
 when the field vanishes. -/
@@ -86,11 +91,6 @@ theorem spin_syncUpdate (x : ι → Bool) (i : ι) :
       if 0 < W.localField θ x i then 1 else if W.localField θ x i < 0 then -1 else spin x i := by
   rw [spin_def, syncUpdate_apply, spin_def]
   split_ifs <;> simp_all
-
-/-- On a single unit, the synchronous update agrees with the single-unit update of that unit. -/
-theorem asyncUpdate_apply_self_eq_syncUpdate [DecidableEq ι] (i : ι) (x : ι → Bool) :
-    W.asyncUpdate θ i x i = W.syncUpdate θ x i := by
-  rw [asyncUpdate_apply_self, syncUpdate_apply]
 
 /-- A configuration is fixed by the synchronous update exactly when every local field vanishes
 or has the sign of the spin. -/
@@ -154,15 +154,6 @@ private theorem spin_syncUpdate_mul_pos {ε : ℝ} (hε : 0 < ε)
   · rw [le_antisymm (not_lt.1 h₁) (not_lt.1 h₂), zero_add, mul_left_comm, spin_mul_spin]
     linarith
 
-omit [Fintype ι] in
-/-- A term with the new spin of `z`: it is nonnegative, and positive when `z` and `x` differ
-at the unit. -/
-private theorem spin_sub_spin_mul_nonneg {z x : ι → Bool} {i : ι} {c : ℝ}
-    (hc : 0 < spin z i * c) :
-    0 ≤ (spin z i - spin x i) * c ∧ (z i ≠ x i → 0 < (spin z i - spin x i) * c) := by
-  simp only [spin_def] at hc ⊢
-  cases hz : z i <;> cases hx : x i <;> simp [hz] at hc ⊢ <;> constructor <;> linarith
-
 /-- Along the synchronous update the perturbed pair energy does not increase, and it strictly
 decreases unless the update of `y` returns the predecessor `x`. -/
 private theorem IsSymm.pairEnergy_syncUpdate_le (hW : W.IsSymm) {ε : ℝ} (hε : 0 < ε)
@@ -171,11 +162,13 @@ private theorem IsSymm.pairEnergy_syncUpdate_le (hW : W.IsSymm) {ε : ℝ} (hε 
     pairEnergy W θ ε (W.syncUpdate θ y) y ≤ pairEnergy W θ ε y x ∧
       (W.syncUpdate θ y ≠ x →
         pairEnergy W θ ε (W.syncUpdate θ y) y < pairEnergy W θ ε y x) := by
-  have hterm (i : ι) := spin_sub_spin_mul_nonneg (x := x) (spin_syncUpdate_mul_pos θ hε hε' y i)
+  have hpos (i : ι) := spin_syncUpdate_mul_pos θ hε hε' y i
+  have hterm (i : ι) := spin_sub_spin_mul_nonneg (y := x) (hpos i)
   rw [← sub_nonpos, ← sub_neg, hW.pairEnergy_sub, neg_nonpos, neg_neg_iff_pos]
-  refine ⟨Finset.sum_nonneg fun i _ ↦ (hterm i).1, fun hne ↦ ?_⟩
+  refine ⟨Finset.sum_nonneg fun i _ ↦ hterm i, fun hne ↦ ?_⟩
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hne
-  exact Finset.sum_pos' (fun i _ ↦ (hterm i).1) ⟨i, Finset.mem_univ i, (hterm i).2 hi⟩
+  exact Finset.sum_pos' (fun i _ ↦ hterm i)
+    ⟨i, Finset.mem_univ i, spin_sub_spin_mul_pos (hpos i) hi⟩
 
 /-- **Goles–Olivos theorem.** For symmetric weights, with any diagonal and any thresholds,
 every orbit of the synchronous update is eventually periodic with period `1` or `2`. -/
@@ -188,8 +181,8 @@ theorem IsSymm.syncUpdate_eventually_period_two (hW : W.IsSymm) (θ : ι → ℝ
     simpa only [hP, iterate_succ_apply'] using
       hW.pairEnergy_syncUpdate_le θ hε hε' (f^[t] x) (f^[t + 1] x)
   have hfin : (Set.range P).Finite :=
-    (Set.finite_range fun p : (ι → Bool) × (ι → Bool) ↦ pairEnergy W θ ε p.1 p.2).subset
-      (by rintro _ ⟨t, rfl⟩; exact ⟨(_, _), rfl⟩)
+    (Set.finite_range _).subset <| Set.range_comp_subset_range (fun t : ℕ ↦ (f^[t + 1] x, f^[t] x))
+      fun p ↦ pairEnergy W θ ε p.1 p.2
   have hanti : Antitone P := antitone_nat_of_succ_le fun n ↦ (hstep n).1
   have := hfin.to_subtype
   obtain ⟨T, hT⟩ := WellFoundedLT.antitone_chain_condition
