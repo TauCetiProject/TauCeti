@@ -381,6 +381,18 @@ theorem quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero {q : K} {n : ℕ
     (h : quantumFactorial q n = 0) (x : A) : quantumDividedPower q x n = 0 := by
   rw [quantumDividedPower_def, h, inv_zero, zero_smul]
 
+/-- Let `x` and `y` be elements of algebras over `K`. Either one of `x^(a)` and `y^(b)` is `0`, or
+`[max a b]_q! ≠ 0`. So an identity for a product of divided powers that is proved for
+`[max a b]_q! ≠ 0` can be used in all cases. -/
+theorem quantumDividedPower_cases {B : Type*} [Semiring B] [Algebra K B] (q : K) (x : A) (y : B)
+    (a b : ℕ) : quantumDividedPower q x a = 0 ∨ quantumDividedPower q y b = 0 ∨
+      quantumFactorial q (max a b) ≠ 0 := by
+  by_cases ha : quantumFactorial q a = 0
+  · exact .inl (quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero ha x)
+  by_cases hb : quantumFactorial q b = 0
+  · exact .inr (.inl (quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hb y))
+  · exact .inr (.inr (by rcases max_choice a b with h | h <;> rwa [h]))
+
 /-- An element of a module killed by the divided power `x^(N)` is killed by the divided powers
 `x^(n)`, `n ≥ N`. This includes the case `[N]_q! = 0`, in which all of them are `0`. -/
 theorem quantumDividedPower_smul_eq_zero_mono {M : Type*} [AddCommMonoid M] [Module K M]

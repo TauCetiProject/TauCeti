@@ -184,7 +184,7 @@ private theorem quantumDividedPower_f_smul_e_smul_mem (i : ι)
     F^(i, n) • E^(i, k) • m ∈ N := by
   induction n using Nat.strong_induction_on generalizing k with
   | _ n ih =>
-  rcases quantumDividedPower_cases D v i k n with h0 | h0 | h0
+  rcases quantumDividedPower_cases (v ^ D.symmetrizer i) (e D v i) (f D v i) k n with h0 | h0 | h0
   · rw [h0, zero_smul, smul_zero]
     exact zero_mem _
   · rw [h0, zero_smul]
@@ -263,7 +263,7 @@ theorem integralFormPositiveSpan_quantumDividedPower_f_smul
     beta_reduce
     rw [← mul_smul]
     rcases eq_or_ne j i with rfl | hji
-    · rcases quantumDividedPower_cases D v j k n with h | h | h
+    · rcases quantumDividedPower_cases (v ^ D.symmetrizer j) (e D v j) (f D v j) k n with h | h | h
       · rw [h, zero_mul, zero_smul]
         exact zero_mem _
       · rw [h, mul_zero, zero_smul]
