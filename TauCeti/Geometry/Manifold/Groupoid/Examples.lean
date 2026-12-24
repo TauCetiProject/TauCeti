@@ -51,6 +51,8 @@ objects and total arrows by pulling charts back along their object and arrow hom
   `TauCeti.PairGroupoid.objectDiffeomorph`, `TauCeti.PairGroupoid.arrowDiffeomorph`,
   `TauCeti.PairGroupoid.isLieGroupoid`: smooth structure and Lie groupoid instance on
   `Codiscrete M`.
+* `TauCeti.PairGroupoid.contMDiff_objects_iff`, `TauCeti.PairGroupoid.contMDiff_arrows_iff`:
+  smoothness of maps into the objects and into the arrows of the pair groupoid.
 * `TauCeti.OneObjectGroupoid.instChartedSpaceObjects`,
   `TauCeti.OneObjectGroupoid.instChartedSpaceArrows`,
   `TauCeti.OneObjectGroupoid.arrowDiffeomorph`, `TauCeti.OneObjectGroupoid.isLieGroupoid`: smooth
@@ -274,6 +276,31 @@ theorem arrowDiffeomorph_symm_apply (I : ModelWithCorners 𝕜 E H) (n : ℕ∞�
 theorem arrowDiffeomorph_toHomeomorph (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) :
     (arrowDiffeomorph I n M).toHomeomorph = arrowHomeomorph M := by
   simp [arrowDiffeomorph]
+
+section Maps
+
+variable {E' H' Y : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace Y] [ChartedSpace H' Y]
+  {I : ModelWithCorners 𝕜 E H} {n : ℕ∞ω}
+
+/-- A map into the objects of the pair groupoid of `M` is `C^n` exactly when the underlying map
+into `M` is. -/
+theorem contMDiff_objects_iff {f : Y → Codiscrete M} :
+    ContMDiff J I n f ↔ ContMDiff J I n fun y ↦ (f y).as := by
+  rw [← (objectDiffeomorph I n M).contMDiff_diffeomorph_comp_iff le_rfl (f := f)]
+  exact contMDiff_congr fun y ↦ by simp
+
+/-- A map into the arrows of the pair groupoid of `M` is `C^n` exactly when its source and its
+target are. -/
+theorem contMDiff_arrows_iff {a : Y → Quiver.Total (Codiscrete M)} :
+    ContMDiff J (I.prod I) n a ↔
+      ContMDiff J I n (fun y ↦ (a y).left) ∧ ContMDiff J I n (fun y ↦ (a y).right) := by
+  rw [← (arrowDiffeomorph I n M).contMDiff_diffeomorph_comp_iff le_rfl, contMDiff_prod_iff,
+    contMDiff_objects_iff (f := fun y ↦ (a y).left),
+    contMDiff_objects_iff (f := fun y ↦ (a y).right), and_comm]
+  exact and_congr (contMDiff_congr fun y ↦ by simp) (contMDiff_congr fun y ↦ by simp)
+
+end Maps
 
 end Smooth
 

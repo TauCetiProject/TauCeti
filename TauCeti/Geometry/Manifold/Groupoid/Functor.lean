@@ -385,11 +385,9 @@ theorem PairGroupoid.contMDiff_totalApp_iff {E'' H'' : Type*} [NormedAddCommGrou
     [NormedSpace 𝕜 E''] [TopologicalSpace H''] {J : ModelWithCorners 𝕜 E'' H''} {C : Type*}
     [Category C] [TopologicalSpace C] [ChartedSpace H'' C] {K L : C ⥤ Codiscrete N}
     (α : K ⟶ L) :
-    ContMDiff J (I'.prod I') n α.totalApp ↔ ContMDiff J I' n K.obj ∧ ContMDiff J I' n L.obj := by
-  rw [← (arrowDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl, contMDiff_prod_iff,
-    ← (objectDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl (f := K.obj),
-    ← (objectDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl (f := L.obj), and_comm]
-  exact and_congr (contMDiff_congr fun x ↦ by simp) (contMDiff_congr fun x ↦ by simp)
+    ContMDiff J (I'.prod I') n α.totalApp ↔ ContMDiff J I' n K.obj ∧ ContMDiff J I' n L.obj :=
+  contMDiff_arrows_iff.trans <| and_congr
+    (contMDiff_congr (NatTrans.totalApp_left α)) (contMDiff_congr (NatTrans.totalApp_right α))
 
 /-- The functor `SingleObj.mapHom f` between one-object groupoids of a monoid homomorphism `f` is
 `C^n` exactly when `f` is `C^n`. -/
