@@ -15,6 +15,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
@@ -40,6 +41,8 @@ read off the second derivative of `f`.
   `C^{m+1}` function of two variables are `Cᵐ` in both variables.
 * `TauCeti.continuous_gradient_slice_right`: the gradients of the second-variable slices of a
   `C¹` function of two variables are continuous in both variables.
+* `TauCeti.contDiffAt_gradient_slice_right`: the field `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` is `Cᵐ`
+  at every point where `f` is `Cⁿ` with `m + 1 ≤ n`.
 * `TauCeti.hasFDerivAt_gradient_slice_right`: the derivative of
   `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` at `p` is `X ↦ (toDual ℝ E).symm (f'' X ∘ inr)`, where `f''`
   is the derivative of `fderiv ℝ f` at `p`.
@@ -148,6 +151,16 @@ theorem hasFDerivAt_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [N
   refine ((toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp p
     hR).congr_of_eventuallyEq (hf.mono fun q hq ↦ ?_)
   simp [R, gradient_slice_right (a := q.1) (b := q.2) hq]
+
+/-- Over `ℝ`, the field `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` of second-variable slice gradients is
+`Cᵐ` at every point where `f` is `Cⁿ` with `m + 1 ≤ n`. -/
+theorem contDiffAt_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {m n : WithTop ℕ∞}
+    {f : D × E → ℝ} {p : D × E} (hf : ContDiffAt ℝ n f p) (hmn : m + 1 ≤ n) :
+    ContDiffAt ℝ m (fun q : D × E ↦ ∇ (fun y ↦ f (q.1, y)) q.2) p := by
+  refine ContDiffAt.gradient (f := fun q y ↦ f (q.1, y)) (g := Prod.snd) ?_ contDiffAt_snd hmn
+  have h : ContDiffAt ℝ n (fun r : (D × E) × E ↦ (r.1.1, r.2)) (p, p.2) := by fun_prop
+  exact hf.comp (p, p.2) h
 
 /-- Over `ℝ`, if `f` is differentiable near `p`, `fderiv ℝ f` has derivative `f''` at `p` and the
 slice gradient `g = ∇ (fun y ↦ f (p.1, y)) p.2` is nonzero, the norm
