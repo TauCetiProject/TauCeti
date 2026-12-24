@@ -525,6 +525,12 @@ theorem bruhatLE_iff_exists_sublist_wordProd_eq {u : W} {ω : List B} (hω : cs.
   · rintro ⟨σ, hσ, rfl⟩
     exact cs.bruhatLE_wordProd_of_sublist hω hσ
 
+/-- The subword criterion as membership in the list of products of subwords. -/
+theorem bruhatLE_wordProd_iff_mem {w : W} {ω : List B} (hω : cs.IsReduced ω) :
+    cs.BruhatLE w (cs.wordProd ω) ↔ w ∈ ω.sublists.map cs.wordProd := by
+  rw [cs.bruhatLE_iff_exists_sublist_wordProd_eq hω]
+  simp only [List.mem_map, List.mem_sublists]
+
 /-- Pushing a Coxeter system through a group isomorphism preserves the Bruhat order. -/
 @[simp]
 theorem bruhatLE_map_iff {H : Type*} [Group H] (e : W ≃* H) {u w : W} :

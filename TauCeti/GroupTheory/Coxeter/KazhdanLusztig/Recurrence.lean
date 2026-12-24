@@ -260,4 +260,55 @@ theorem pPolynomial_eq_of_isRightDescent {v : W} {i : B} (hv : cs.IsRightDescent
     rw [add_comm]
     congr 3 <;> omega
 
+/-- The KL polynomial from the identity to any reduced word `s t s` is one. -/
+theorem pPolynomial_one_simple_mul_simple_mul_simple {i j : B}
+    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
+    cs.pPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) = 1 := by
+  classical
+  have hred : cs.IsReduced [i, j] := by
+    have h : cs.IsReduced [i, j, i] := by
+      simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
+    exact h.take 2
+  have hst : cs.length (cs.simple i * cs.simple j) = 2 := by
+    simpa [wordProd_cons] using hred.eq
+  have hts : cs.length (cs.simple j * cs.simple i) = 2 := by
+    simpa only [mul_inv_rev, cs.inv_simple] using
+      (cs.length_inv (cs.simple i * cs.simple j)).trans hst
+  have hi : cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
+    simp [IsRightDescent, hst, hlen]
+  have hn : ¬cs.IsRightDescent (cs.simple i * cs.simple j) i := by
+    simp [IsRightDescent, hst, hlen]
+  have hjn : ¬cs.IsRightDescent (cs.simple j) i := by
+    simp [IsRightDescent, hts]
+  have hs : cs.BruhatLE (cs.simple i) (cs.simple i * cs.simple j) := by
+    simpa [wordProd_cons] using
+      cs.bruhatLE_wordProd_of_sublist hred (show [i].Sublist [i, j] by simp)
+  have hfilter : ((cs.interval_finite 1 (cs.simple i * cs.simple j)).toFinset.filter
+      (cs.IsRightDescent · i)) = {cs.simple i} := by
+    ext z
+    have hsub : cs.BruhatLE z (cs.simple i * cs.simple j) ↔
+        z = 1 ∨ z = cs.simple i ∨ z = cs.simple j ∨ z = cs.simple i * cs.simple j := by
+      simpa [List.sublists_cons, wordProd_cons] using cs.bruhatLE_wordProd_iff_mem (w := z) hred
+    simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
+      cs.one_bruhatLE, true_and, Finset.mem_singleton]
+    rw [hsub]
+    constructor
+    · rintro ⟨hz, hd⟩
+      rcases hz with rfl | rfl | rfl | rfl
+      · exact (cs.not_isRightDescent_one i hd).elim
+      · rfl
+      · exact (hjn hd).elim
+      · exact (hn hd).elim
+    · rintro rfl
+      simp [IsRightDescent]
+  have hP₁ := hs.pPolynomial_eq_one_of_length_sub_le_two (by simp [hst])
+  have hP₂ := (cs.one_bruhatLE (cs.simple i * cs.simple j)).pPolynomial_eq_one_of_length_sub_le_two
+    (by simp [hst])
+  have hP₃ := (cs.one_bruhatLE (cs.simple i)).pPolynomial_eq_one_of_length_sub_le_two (by simp)
+  have hμ := cs.kazhdanLusztigMu_eq_one hs (by simp [hst])
+  rw [cs.pPolynomial_eq_of_isRightDescent hi, ite_eq_right (cs.not_isRightDescent_one i),
+    one_mul, simple_mul_simple_cancel_right, hfilter, Finset.sum_singleton,
+    hP₁, hP₂, hP₃, hμ]
+  simp [hlen]
+
 end CoxeterSystem
