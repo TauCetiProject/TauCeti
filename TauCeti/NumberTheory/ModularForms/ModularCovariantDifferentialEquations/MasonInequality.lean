@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.Modular.Abelianization
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.ShiftedQExpansion
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 
 /-!
 # A Mason-type cusp-weight inequality for the modular Wronskian
@@ -272,13 +274,7 @@ theorem isBoundedAtImInfty_det_pow_mul_qParam_pow {t N : ℕ} {m : ℤ}
   have hq : IsBoundedAtImInfty fun τ : ℍ ↦ qParam 1 τ ^ (m + N).toNat := by
     refine isBoundedAtImInfty_iff.mpr ⟨1, 0, fun τ _ ↦ ?_⟩
     rw [norm_pow]
-    refine pow_le_one₀ (norm_nonneg _) ?_
-    rw [Function.Periodic.norm_qParam, Real.exp_le_one_iff, UpperHalfPlane.coe_im]
-    have := τ.im_pos
-    have := Real.pi_pos
-    have : 0 ≤ 2 * π * τ.im := by positivity
-    simp only [div_one]
-    linarith
+    exact pow_le_one₀ (norm_nonneg _) (Function.Periodic.norm_qParam_lt_one one_pos τ.im_pos).le
   have hD : IsBoundedAtImInfty fun τ ↦ Matrix.det (E.coreValue τ) ^ t := by
     have h := Filter.BoundedAtFilter.prod (Finset.range t) fun _ _ ↦
       UpperHalfPlane.isBoundedAtImInfty_of_hasSum_qExpansion one_pos E.hasSum_determinantSeries
@@ -400,6 +396,7 @@ theorem coeff_serreJets (k : ℤ) (i j : Fin s) (n : ℕ) :
   (rfl)
 
 /-- The determinant of the Serre jet matrix is the modular Wronskian. -/
+@[simp]
 theorem det_serreJets (k : ℤ) : (E.serreJets k).det = modularWronskian k F := by
   funext τ
   simp only [ShiftedCuspMatrix.det_apply, entry_serreJets, modularWronskian_apply]
@@ -421,13 +418,6 @@ private theorem modularWronskian_pow_slash (ρ : SL(2, ℤ) →* GL (Fin s) ℂ)
   rw [h, modularWronskian_slash hF (hρ γ)]
   funext τ
   simp [mul_pow, ModularGroup.det_apply_pow_twelve_eq_one ρ γ]
-
-private theorem discriminant_pow_slash (N : ℕ) (γ : SL(2, ℤ)) :
-    (_root_.ModularForm.discriminant ^ N) ∣[12 * (N : ℤ)] γ =
-      _root_.ModularForm.discriminant ^ N := by
-  rw [mul_comm, _root_.ModularForm.pow_slash_SL2,
-    SlashInvariantForm.slash_action_generators_SL2Z _root_.ModularForm.discriminant_S_invariant
-      _root_.ModularForm.discriminant_T_invariant γ]
 
 private theorem isBoundedAtImInfty_modularWronskian_pow_mul {F : Fin s → ℍ → ℂ}
     (E : SemisimpleCuspExpansion F) {m : ℤ} (hm : (m : ℂ) = 12 * ∑ i, E.shift i) {N : ℕ}
@@ -454,7 +444,7 @@ private theorem modularWronskian_pow_mul_slash (ρ : SL(2, ℤ) →* GL (Fin s) 
         12 * ((s : ℤ) * (k + s - 1)) + 12 * N] γ =
       modularWronskian k F ^ 12 * _root_.ModularForm.discriminant ^ N := by
   rw [_root_.ModularForm.mul_slash_SL2, modularWronskian_pow_slash ρ hF hρ γ,
-    discriminant_pow_slash N γ]
+    _root_.ModularForm.discriminant_pow_slash N γ]
 
 /-- For a family `F` transforming under a representation `ρ` of `SL(2, ℤ)` with a semisimple cusp
 expansion whose total shift satisfies `12 ∑ rᵢ = m ∈ ℤ`, and for `N` with `m + N ≥ 0`, the function
@@ -507,12 +497,10 @@ theorem exists_intCast_eq_twelve_mul_sum_shift (ρ : SL(2, ℤ) →* GL (Fin s) 
     (E : SemisimpleCuspExpansion F) (hW : modularWronskian k F ≠ 0) :
     ∃ m : ℤ, (m : ℂ) = 12 * ∑ i, E.shift i := by
   have h := ModularGroup.det_apply_pow_twelve_eq_one ρ ModularGroup.T
-  rw [det_apply_T_eq_exp ρ hρ E hW, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff] at h
+  rw [det_apply_T_eq_exp ρ hρ E hW, Complex.exp_two_pi_mul_I_mul_pow, mul_assoc,
+    Complex.exp_two_pi_mul_I_mul_eq_one_iff] at h
   obtain ⟨m, hm⟩ := h
-  refine ⟨m, mul_right_cancel₀ Complex.two_pi_I_ne_zero ?_⟩
-  rw [← hm]
-  push_cast
-  ring
+  exact ⟨m, by exact_mod_cast hm.symm⟩
 
 /-- **A Mason-type cusp-weight inequality.** Let `F : Fin s → ℍ → ℂ` transform in weight `k`
 under a representation `ρ : SL(2, ℤ) →* GL (Fin s) ℂ`, and have a semisimple cusp expansion `E`
