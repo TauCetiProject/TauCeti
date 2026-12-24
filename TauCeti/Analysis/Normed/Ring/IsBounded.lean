@@ -13,7 +13,8 @@ public import Mathlib.Analysis.Normed.Unbundled.IsPowMulFaithful
 Mathlib defines a ring homomorphism `f : α →+* β` between seminormed rings to be bounded,
 `RingHom.IsBounded f`, when `‖f x‖ ≤ C * ‖x‖` for some constant `C > 0`. This file shows that the
 identity is bounded and that bounded homomorphisms compose, so that seminormed rings with bounded
-homomorphisms form a category.
+homomorphisms form a category. Homomorphisms that do not increase the norm are bounded
+(`RingHom.isBounded_of_norm_le`) and continuous (`RingHom.continuous_of_norm_le`).
 
 It also records the effect of the power trick on multiplicative seminorms: a multiplicative
 seminorm `p` on `β` satisfies `p (f a) ≤ C * ‖a‖` for some `C > 0` exactly when it satisfies
@@ -41,6 +42,14 @@ variable [SeminormedRing α] [SeminormedRing β] [SeminormedRing γ]
 /-- The identity homomorphism of a seminormed ring is bounded. -/
 theorem isBounded_id : (RingHom.id α).IsBounded :=
   ⟨1, one_pos, fun x => by simp⟩
+
+/-- A ring homomorphism that does not increase the norm is bounded. -/
+theorem isBounded_of_norm_le {f : α →+* β} (hf : ∀ x, ‖f x‖ ≤ ‖x‖) : f.IsBounded :=
+  ⟨1, one_pos, fun x => by simpa using hf x⟩
+
+/-- A ring homomorphism that does not increase the norm is continuous. -/
+theorem continuous_of_norm_le {f : α →+* β} (hf : ∀ x, ‖f x‖ ≤ ‖x‖) : Continuous f :=
+  AddMonoidHomClass.continuous_of_bound f 1 fun x => by simpa using hf x
 
 /-- A composite of bounded ring homomorphisms is bounded. -/
 theorem IsBounded.comp {g : β →+* γ} {f : α →+* β} (hg : g.IsBounded) (hf : f.IsBounded) :

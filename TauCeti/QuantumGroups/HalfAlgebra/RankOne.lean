@@ -71,6 +71,11 @@ theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
     · simp [mul_comm]
     · simp [Ne.symm h, pairing_eq_zero h]
 
+/-- A power of a simple generator is nonzero when its norm for Lusztig's form is nonzero. -/
+theorem halfGenerator_pow_ne_zero {i : I} {n : ℕ}
+    (h : freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) : halfGenerator χ hχ i ^ n ≠ 0 := fun h0 =>
+  h (by simpa [h0] using (halfPairing_generator_pow_aeval χ hχ i n (X ^ n)).symm)
+
 variable [IsDomain R]
 
 /-- Polynomial evaluation at a simple generator is injective when all its powers have

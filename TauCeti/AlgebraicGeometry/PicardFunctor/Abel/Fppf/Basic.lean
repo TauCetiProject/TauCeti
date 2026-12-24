@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
+import TauCeti.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
+import TauCeti.CategoryTheory.Sites.EpiMono
 
 /-!
 # Abel–Jacobi maps into the degree-zero Picard fppf sheaf
@@ -38,6 +42,9 @@ maps induced by the corresponding morphisms of schemes.
   and on a product of two divisors;
 * `abelJacobiMapOfDegreeToPicZeroFppf_app_prod_graphDivisor` evaluates the normalized map on
   the sum of the graph divisors of an ordered family of sections.
+
+At field-valued points, equality of normalized fppf classes in any degree implies equality
+of the line-bundle classes of the corresponding invertible ideal sheaves.
 
 ## References
 
@@ -109,6 +116,21 @@ lemma relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapOfDegreeToPicZero
     relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app]
   exact (abelJacobiMapOfDegreeToPicZeroFppf_app_apply f hx₀ d (ULift.up D)).symm
 
+/-- The underlying Picard fppf class of a relative effective Cartier divisor of degree `d`
+commutes with pullback. -/
+theorem relativePicardFppfSheaf_map_abelMapOfDegreeToPicardDegreeFppf_app {d : ℕ}
+    {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T) :
+    (relativePicardFppfSheaf f).obj.map φ
+      ((abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up D)).val =
+      ((abelMapOfDegreeToPicardDegreeFppf f d).app T'
+        (ULift.up ((relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.map φ D))).val := by
+  have h := NatTrans.naturality_apply (abelMapOfDegreeToPicardDegreeFppf f d) φ
+    (ULift.up D : ((relativeEffectiveCartierDegreeSubfunctor f d).toFunctor ⋙
+      uliftFunctor.{u + 1}).obj T)
+  simp only [Functor.comp_map, uliftFunctor_map, TypeCat.ofHom_apply] at h
+  exact (congrArg Subtype.val h).symm
+
 /-- In the full relative Picard sheaf, the normalized Abel map is the degree-`d` Abel map
 translated by the negative of the class of the degree-`d` base-point divisor. -/
 theorem relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app {d : ℕ}
@@ -124,6 +146,23 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZe
   rw [abelJacobiMapOfDegreeToPicZero_app_apply_val, abelJacobiMapOfDegree_app_apply,
     relativePicardToFppfSheafOfMul_app_div]
   simp only [abelMapOfDegreeToPicardDegreeFppf_app_val, ← abelMapMonoidHom_apply, map_pow]
+
+/-- An effective divisor whose Picard class is the translate of `σ` by the marked divisor
+has normalized Abel class `σ`. -/
+theorem abelJacobiMapOfDegreeToPicZeroFppf_app_eq_of_translate {d : ℕ} {T : (Over S)ᵒᵖ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T)
+    (σ : (relativePicardDegreeZeroFppfSheaf f).obj.obj T)
+    (h : (abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up D) =
+      relativePicardDegreeTranslateEquiv f 0 d (zero_add _)
+        ((abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up
+          ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj
+            f hx₀ d T⟩)) ((relativePicardDegreeZeroFppfSheafIso f).hom.app T σ)) :
+    (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app T (ULift.up D) = σ := by
+  apply Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafι f) T
+  rw [relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app, h]
+  simp only [relativePicardDegreeTranslateEquiv_apply_val,
+    relativePicardDegreeZeroFppfSheafIso_hom_app_val]
+  exact add_sub_cancel_right _ _
 
 /-- The value of the normalized Abel map depends only on the degree and the underlying divisor. -/
 lemma abelJacobiMapOfDegreeToPicZeroFppf_app_congr {d e : ℕ} (h : d = e) {T : (Over S)ᵒᵖ}
@@ -292,6 +331,35 @@ theorem abelJacobiMapToPicZeroFppf_app_basePoint (T : (Over S)ᵒᵖ) :
       _ = 1 := abelJacobiMapToPicZero_app_basePoint_val f hx₀ T
   rw [h, ofMul_one, map_zero, map_zero]
   rfl
+
+/-- At a field-valued point, two degree-`d` Cartier divisors with equal normalized Picard
+fppf classes have isomorphic invertible ideal sheaves. -/
+theorem lineBundleClass_mk_toInvertibleSheaf_eq_of_abelJacobiMapOfDegreeToPicZeroFppf_eq
+    {d : ℕ} {K : Type u} [Field K] (g : Spec (.of K) ⟶ S)
+    (D E : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op (Over.mk g)))
+    (h : (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app (op (Over.mk g)) (ULift.up D) =
+      (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app (op (Over.mk g)) (ULift.up E)) :
+    LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
+      D.val.property).isEffectiveCartier.toInvertibleSheaf =
+    LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
+      E.val.property).isEffectiveCartier.toInvertibleSheaf := by
+  let T := op (Over.mk g)
+  have hfull := congrArg ((relativePicardDegreeZeroFppfSheafι f).hom.app T) h
+  rw [relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app,
+    relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app] at hfull
+  have hab := sub_left_injective hfull
+  rw [abelMapOfDegreeToPicardDegreeFppf_app_val, abelMapOfDegreeToPicardDegreeFppf_app_val,
+    abelMap_app_apply, abelMap_app_apply, relativePicardToFppfSheafOfMul_app_mk,
+    relativePicardToFppfSheafOfMul_app_mk] at hab
+  have : GeometricallyIntegral f := geometricallyIntegral_of_smoothOfRelativeDimension_one f
+  have : IsIntegral (pullback g f) := GeometricallyIntegral.isIntegral_pullback f g
+  have he := (relativePicardToFppfSheaf_app_injective f g) hab
+  have : Subsingleton (LineBundleClass T.unop.left) :=
+    inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of K))))
+  have hq := (relativePicardAddPresheafMk_eq_iff f T _ _).mp he
+  apply inv_injective
+  simpa only [relativePicardPresheafObjMulEquiv_mk] using
+    congrArg (relativePicardPresheafObjMulEquiv f T) hq
 
 end
 
