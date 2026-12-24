@@ -144,6 +144,18 @@ instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) := by
   rw [he, projectiveMap_preimage_basicOpen]
   exact (nonvanishingLocus_indicator _ i j).trans (ite_eq_right hj)
 
+/-- The pullback of the hyperplane of the distinguished coordinate is empty. -/
+@[simp]
+theorem comap_zeroIdealSheaf_coordinatePoint_self (i : J) :
+    (zeroIdealSheaf ⟨T, inferInstance⟩ (C i)).comap (coordinatePoint (R := R) i) = ⊤ := by
+  obtain ⟨_, he⟩ := coordinatePoint_eq_projectiveMap (R := R) i
+  rw [he, comap_zeroIdealSheaf_projectiveMap_coordinate,
+    ← Scheme.IdealSheafData.support_eq_bot_iff]
+  apply bot_unique
+  intro x hx
+  exact ((notMem_support_zeroIdealSheaf_iff _ _ x).mpr
+    (by rw [nonvanishingLocus_indicator, ite_eq_left rfl]; exact Set.mem_univ _) hx).elim
+
 /-- Every other coordinate vanishes at the coordinate point. -/
 @[simp]
 theorem comap_zeroIdealSheaf_coordinatePoint {i j : J} (hj : j ≠ i) :
