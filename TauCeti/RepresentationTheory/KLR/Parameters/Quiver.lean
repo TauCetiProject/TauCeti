@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Quiver
 
 /-!
 # Quiver parameters for quiver Hecke algebras
@@ -33,44 +34,24 @@ namespace TauCeti.KLR
 
 open _root_.MvPolynomial
 
-variable {I : Type*} [DecidableEq I] (arrow : I → I → Prop) [DecidableRel arrow]
+variable {I : Type*} (arrow : I → I → Prop)
 
-/-- The Cartan datum of a directed adjacency relation. For distinct vertices the entry is
-minus the total number of arrows between them, and the symmetrizer is one. -/
-def quiverDatum : SymmetrizableDatum I where
-  cartan := Matrix.of fun i j => if i = j then 2 else
-    -((if arrow i j then 1 else 0) + (if arrow j i then 1 else 0))
-  isGeneralizedCartan := by
-    refine ⟨fun i => by simp, fun i j h => ?_, fun i j => ?_⟩
-    · by_cases hij : arrow i j <;> by_cases hji : arrow j i <;> simp [h, hij, hji]
-    · simp [eq_comm (a := i) (b := j), add_comm]
-  symmetrizer := fun _ => 1
-  symmetrizer_pos := fun _ => Nat.one_pos
-  symmetrizes := fun i j => by simp [eq_comm (a := i) (b := j), add_comm]
-
-/-- An off-diagonal Cartan entry counts arrows in both directions with a minus sign. -/
-@[simp]
-theorem quiverDatum_cartan_of_ne {i j : I} (h : i ≠ j) :
-    (quiverDatum arrow).cartan i j =
-      -((if arrow i j then 1 else 0) + (if arrow j i then 1 else 0)) := by
-  simp [quiverDatum, h]
-
-@[simp]
-theorem quiverDatum_symmetrizer (i : I) : (quiverDatum arrow).symmetrizer i = 1 := (rfl)
-
+open Classical in
 /-- The leading exponent for distinct colours counts both arrows. -/
 @[simp]
 theorem edgeDegree_quiverDatum {i j : I} (h : i ≠ j) :
     edgeDegree (quiverDatum arrow) i j =
       (if arrow i j then 1 else 0) + (if arrow j i then 1 else 0) := by
+  classical
   rw [edgeDegree_def, quiverDatum_cartan_of_ne arrow h, neg_neg]
   split <;> split <;> rfl
 
 variable (k : Type*) [CommRing k]
 
+open Classical in
 /-- Rouquier's parameters for a directed adjacency relation. The leading unit is negative
 in the direction of an arrow. The mixed coefficient for opposite arrows is two. -/
-def quiverParameters : Parameters (quiverDatum arrow) k where
+noncomputable def quiverParameters : Parameters (quiverDatum arrow) k where
   t i j _ := if arrow i j then -1 else 1
   t_symm i j h hz := by
     rw [quiverDatum_cartan_of_ne arrow h] at hz
@@ -78,11 +59,13 @@ def quiverParameters : Parameters (quiverDatum arrow) k where
   s i j _ p q := if (arrow i j ∧ arrow j i) ∧ (p : ℕ) = 1 ∧ (q : ℕ) = 1 then 2 else 0
   s_symm _ _ _ _ _ := by simp [and_comm]
 
+open Classical in
 /-- The leading unit is the sign determined by the forward arrow. -/
 @[simp]
 theorem quiverParameters_t {i j : I} (h : i ≠ j) :
     (quiverParameters arrow k).t i j h = if arrow i j then -1 else 1 := (rfl)
 
+open Classical in
 /-- A lower coefficient is two at bidegree (1,1) for opposite arrows and zero otherwise. -/
 @[simp]
 theorem quiverParameters_s {i j : I} (h : i ≠ j)
@@ -93,6 +76,7 @@ theorem quiverParameters_s {i j : I} (h : i ≠ j)
 /-- The quiver parameters are homogeneous for the constant symmetrizer one. -/
 @[simp]
 theorem isHomogeneous_quiverParameters : (quiverParameters arrow k).IsHomogeneous := by
+  classical
   rw [Parameters.isHomogeneous_iff]
   intro i j h p q hw
   rw [quiverParameters_s]
@@ -106,6 +90,39 @@ theorem isHomogeneous_quiverParameters : (quiverParameters arrow k).IsHomogeneou
 instance : Fact (quiverParameters arrow k).IsHomogeneous :=
   ⟨isHomogeneous_quiverParameters arrow k⟩
 
+open Classical in
+/-- For distinct vertices, the quadratic polynomial is the product of the factors
+contributed by the two possible arrows. -/
+theorem Q_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
+    (quiverParameters arrow k).Q i j =
+      (if arrow i j then X 1 - X 0 else 1) * (if arrow j i then X 0 - X 1 else 1) := by
+  classical
+  by_cases hij : arrow i j <;> by_cases hji : arrow j i
+  · rw [Parameters.Q_of_cartan_ne_zero _ h]
+    · -- Generalize the Fin bounds so substitution evaluates the dependent sums at degree two.
+      have hsum (m n : ℕ) (hm : m = 2) (hn : n = 2) :
+          (∑ p : Fin m, ∑ q : Fin n,
+            C (if (p : ℕ) = 1 ∧ (q : ℕ) = 1 then (2 : k) else 0) * X (0 : Fin 2) ^ (p : ℕ) *
+              X 1 ^ (q : ℕ)) = 2 * X 0 * X 1 := by
+        subst m n
+        simp [Fin.sum_univ_two, map_ofNat]
+      have hi : edgeDegree (quiverDatum arrow) i j = 2 := by
+        simp [h, hij, hji]
+      have hj : edgeDegree (quiverDatum arrow) j i = 2 := by
+        simp [h.symm, hij, hji]
+      simp only [quiverParameters_t, hij, hji, ite_true, Units.val_neg, Units.val_one,
+        map_neg, map_one, neg_one_mul, quiverParameters_s, true_and]
+      rw [hsum _ _ hi hj, hi, hj]
+      ring
+    · simp [quiverDatum_cartan_of_ne arrow h, hij, hji]
+  · rw [Parameters.Q_of_cartan_ne_zero _ h]
+    · simp [h, h.symm, hij, hji, sub_eq_add_neg, add_comm]
+    · simp [h, hij, hji]
+  · rw [Parameters.Q_of_cartan_ne_zero _ h]
+    · simp [h, h.symm, hij, hji, sub_eq_add_neg]
+    · simp [h, hij, hji]
+  · simp [h, hij, hji]
+
 /-- A single forward arrow gives the quadratic polynomial v - u. -/
 @[simp]
 theorem Q_quiverParameters_of_arrow {i j : I}
@@ -114,53 +131,28 @@ theorem Q_quiverParameters_of_arrow {i j : I}
   have h : i ≠ j := by
     rintro rfl
     exact hji hij
-  rw [Parameters.Q_of_cartan_ne_zero _ h]
-  · simp [quiverParameters_s, h, h.symm, hij, hji, sub_eq_add_neg, add_comm]
-  · simp [quiverDatum_cartan_of_ne arrow h, hij, hji]
+  simpa [hij, hji] using Q_quiverParameters_of_ne arrow k h
 
 /-- A single backward arrow gives the quadratic polynomial u - v. -/
 @[simp]
 theorem Q_quiverParameters_of_reverse_arrow {i j : I}
     (hij : ¬ arrow i j) (hji : arrow j i) :
     (quiverParameters arrow k).Q i j = X 0 - X 1 := by
-  rw [← Parameters.rename_swap_Q, Q_quiverParameters_of_arrow arrow k hji hij]
-  simp
+  have h : i ≠ j := by
+    rintro rfl
+    exact hij hji
+  simpa [hij, hji] using Q_quiverParameters_of_ne arrow k h
 
 /-- Opposite arrows give the negative square of the difference of the dot variables. -/
 @[simp]
-theorem Q_quiverParameters_of_arrows {i j : I} (h : i ≠ j)
+theorem Q_quiverParameters_of_opposite_arrows {i j : I} (h : i ≠ j)
     (hij : arrow i j) (hji : arrow j i) :
     (quiverParameters arrow k).Q i j = -(X 0 - X 1) ^ 2 := by
-  rw [Parameters.Q_of_cartan_ne_zero _ h]
-  · -- Generalize the Fin bounds so substitution evaluates the dependent sums at degree two.
-    have hsum (m n : ℕ) (hm : m = 2) (hn : n = 2) :
-        (∑ p : Fin m, ∑ q : Fin n,
-          C (if (p : ℕ) = 1 ∧ (q : ℕ) = 1 then (2 : k) else 0) * X (0 : Fin 2) ^ (p : ℕ) *
-            X 1 ^ (q : ℕ)) = 2 * X 0 * X 1 := by
-      subst m n
-      simp [Fin.sum_univ_two, map_ofNat]
-    have hi : edgeDegree (quiverDatum arrow) i j = 2 := by
-      simp [h, hij, hji]
-    have hj : edgeDegree (quiverDatum arrow) j i = 2 := by
-      simp [h.symm, hij, hji]
-    simp only [quiverParameters_t, hij, hji, ite_true, Units.val_neg, Units.val_one,
-      map_neg, map_one, neg_one_mul, quiverParameters_s, true_and]
-    rw [hsum _ _ hi hj, hi, hj]
-    ring
-  · simp [quiverDatum_cartan_of_ne arrow h, hij, hji]
+  rw [Q_quiverParameters_of_ne arrow k h]
+  simp only [hij, hji, ite_true]
+  ring
 
-/-- For distinct vertices, the quadratic polynomial is the product of the factors
-contributed by the two possible arrows. -/
-theorem Q_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
-    (quiverParameters arrow k).Q i j =
-      (if arrow i j then X 1 - X 0 else 1) * (if arrow j i then X 0 - X 1 else 1) := by
-  by_cases hij : arrow i j <;> by_cases hji : arrow j i
-  · simp [h, hij, hji]
-    ring
-  · simp [hij, hji]
-  · simp [hij, hji]
-  · simp [h, hij, hji]
-
+open Classical in
 /-- The braid defect for distinct colours in variables u, u', v. With a single arrow it
 is the leading sign, and with opposite arrows it is twice the middle dot minus the outer dots. -/
 @[simp]
@@ -169,6 +161,7 @@ theorem braidPolynomial_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
       if arrow i j then
         if arrow j i then 2 * X 2 - X 0 - X 1 else -1
       else if arrow j i then 1 else 0 := by
+  classical
   rw [Parameters.braidPolynomial_eq_iff, Q_quiverParameters_of_ne arrow k h]
   by_cases hij : arrow i j <;> by_cases hji : arrow j i
   · simp [hij, hji, Matrix.cons_val_zero, Matrix.cons_val_one]
@@ -181,6 +174,7 @@ theorem braidPolynomial_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
 @[simp]
 theorem map_quiverParameters {k' : Type*} [CommRing k'] (f : k →+* k') :
     (quiverParameters arrow k).map f = quiverParameters arrow k' := by
+  classical
   apply Parameters.ext
   · funext i j h
     apply Units.ext
