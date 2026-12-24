@@ -31,7 +31,10 @@ So a polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a fun
 
 Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so it carries `i∞` to `i∞`
 (`TauCeti.UpperHalfPlane.tendsto_coe_T_zpow_smul`): growth conditions at `i∞` may be checked after
-such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`.
+such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`. Likewise,
+for an `h`-periodic function an exponential bound on one vertical half-strip `0 ≤ Re τ ≤ h` is a
+bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`), since every point
+is an integral translate of a point of the strip.
 
 -/
 
@@ -123,5 +126,26 @@ theorem tendsto_coe_T_zpow_smul (m : ℤ) :
     funext fun τ ↦ by rw [UpperHalfPlane.coe_im, ModularGroup.im_T_zpow_smul]
   simp only [Function.comp_def, h]
   exact tendsto_comap
+
+/-- **From a strip bound to a bound at `i∞`.** Let `f` be `h`-periodic with `h > 0`. If
+`‖f τ‖ ≤ A exp (B · Im τ)` on the half-strip `0 ≤ Re τ ≤ h`, `Im τ ≥ C`, then
+`f = O(exp (B · Im τ))` at `i∞`: every point is an integral translate of a point of the strip. -/
+theorem isBigO_exp_of_periodic_of_strip_bound {h : ℝ} {f : ℍ → ℂ} (hh : 0 < h)
+    (hper : Function.Periodic (f ∘ ofComplex) h) {A B C : ℝ}
+    (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ h → C ≤ τ.im → ‖f τ‖ ≤ A * Real.exp (B * τ.im)) :
+    f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
+  refine Asymptotics.IsBigO.of_bound A ?_
+  filter_upwards [(atImInfty_mem {τ : ℍ | C ≤ τ.im}).mpr ⟨C, fun τ hτ ↦ hτ⟩] with τ hτ
+  set n := ⌊τ.re / h⌋
+  -- Translate `τ` by `-n h` into the strip; periodicity leaves the value unchanged.
+  set τ₀ : ℍ := (-(n * h) : ℝ) +ᵥ τ
+  have hfτ : f τ = f τ₀ := by
+    have hτ₀ : (τ₀ : ℂ) + n * h = τ := by simp [τ₀, coe_vadd]
+    simpa only [Function.comp_apply, hτ₀, ofComplex_apply] using hper.int_mul n (τ₀ : ℂ)
+  have h₁ : (n : ℝ) * h ≤ τ.re := (le_div_iff₀ hh).mp (Int.floor_le _)
+  have h₂ : τ.re < (n + 1) * h := (div_lt_iff₀ hh).mp (Int.lt_floor_add_one _)
+  rw [hfτ, Real.norm_of_nonneg (Real.exp_pos _).le]
+  simpa [τ₀] using hbound τ₀ (by simp [τ₀]; linarith) (by simp [τ₀]; linarith)
+    (by simpa [τ₀] using hτ)
 
 end TauCeti.UpperHalfPlane

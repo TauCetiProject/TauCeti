@@ -99,9 +99,9 @@ theorem mdifferentiable_exponentGauge (hf : MDiff f) : MDiff (exponentGauge h r 
 
 /-- A gauge with integral exponent `m` is multiplication by `q ^ (-m)`. -/
 theorem exponentGauge_intCast (h : ℝ) (m : ℤ) (f : ℍ → ℂ) :
-    exponentGauge h m f = fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ (-m) * f τ := by
+    exponentGauge h m f = (fun τ : ℍ ↦ Function.Periodic.qParam h τ) ^ (-m) * f := by
   funext τ
-  rw [exponentGauge_apply, TauCeti.Periodic.qParam_zpow]
+  rw [exponentGauge_apply, Pi.mul_apply, Pi.pow_apply, TauCeti.Periodic.qParam_zpow]
   push_cast
   ring_nf
 
@@ -120,8 +120,7 @@ theorem laurentQExpansion_exponentGauge_intCast (hh : 0 < h)
     laurentQExpansion h (exponentGauge h m f) =
       HahnSeries.single (-m) 1 * laurentQExpansion h f := by
   have hq := analyticAt_cuspFunction_qParam h
-  rw [exponentGauge_intCast, show (fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ (-m) * f τ) =
-      (fun τ : ℍ ↦ Function.Periodic.qParam h τ) ^ (-m) * f from rfl,
+  rw [exponentGauge_intCast,
     laurentQExpansion_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt _) hf,
     laurentQExpansion_zpow hq.meromorphicAt, laurentQExpansion_of_analyticAt hq,
     qExpansion_qParam hh, HahnSeries.ofPowerSeries_X, ← RatFunc.single_zpow]

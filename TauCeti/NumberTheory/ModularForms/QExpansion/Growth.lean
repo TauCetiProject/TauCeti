@@ -33,8 +33,6 @@ parameter.
 * `TauCeti.UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction`: a meromorphic cusp
   function gives exponential growth.
 * `TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_iff_exists_isBigO_exp`: the equivalence.
-* `TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`: for a periodic function, an
-  exponential bound on one vertical half-strip of width a period is a bound at `i∞`.
 
 ## References
 
@@ -111,26 +109,5 @@ theorem meromorphicAt_cuspFunction_iff_exists_isBigO_exp (hh : 0 < h)
       ∃ C : ℝ, f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) :=
   ⟨exists_isBigO_exp_of_meromorphicAt_cuspFunction hh hper, fun ⟨_, hC⟩ ↦
     meromorphicAt_cuspFunction_of_isBigO_exp hh hper hhol hC⟩
-
-/-- **From a strip bound to a bound at `i∞`.** Let `f` be `h`-periodic with `h > 0`. If
-`‖f τ‖ ≤ A exp (B · Im τ)` on the half-strip `0 ≤ Re τ ≤ h`, `Im τ ≥ C`, then
-`f = O(exp (B · Im τ))` at `i∞`: every point is an integral translate of a point of the strip. -/
-theorem isBigO_exp_of_periodic_of_strip_bound (hh : 0 < h) (hper : Periodic (f ∘ ofComplex) h)
-    {A B C : ℝ}
-    (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ h → C ≤ τ.im → ‖f τ‖ ≤ A * Real.exp (B * τ.im)) :
-    f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
-  refine Asymptotics.IsBigO.of_bound A ?_
-  filter_upwards [(atImInfty_mem {τ : ℍ | C ≤ τ.im}).mpr ⟨C, fun τ hτ ↦ hτ⟩] with τ hτ
-  set n := ⌊τ.re / h⌋
-  -- Translate `τ` by `-n h` into the strip; periodicity leaves the value unchanged.
-  set τ₀ : ℍ := (-(n * h) : ℝ) +ᵥ τ
-  have hfτ : f τ = f τ₀ := by
-    have hτ₀ : (τ₀ : ℂ) + n * h = τ := by simp [τ₀, coe_vadd]
-    simpa only [comp_apply, hτ₀, ofComplex_apply] using hper.int_mul n (τ₀ : ℂ)
-  have h₁ : (n : ℝ) * h ≤ τ.re := (le_div_iff₀ hh).mp (Int.floor_le _)
-  have h₂ : τ.re < (n + 1) * h := (div_lt_iff₀ hh).mp (Int.lt_floor_add_one _)
-  rw [hfτ, Real.norm_of_nonneg (Real.exp_pos _).le]
-  simpa [τ₀] using hbound τ₀ (by simp [τ₀]; linarith) (by simp [τ₀]; linarith)
-    (by simpa [τ₀] using hτ)
 
 end TauCeti.UpperHalfPlane
