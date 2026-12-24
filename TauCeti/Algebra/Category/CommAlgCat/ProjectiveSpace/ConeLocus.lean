@@ -14,13 +14,13 @@ import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.LiftNearPri
 /-!
 # The cone locus of linear forms in projective space and its Galois cover
 
-Let `k` be a commutative ring, `g : ι → L` a tuple in a `k`-algebra `L` and `Λ : κ → ι → k`
-linear forms. The *cone locus* `TauCeti.CommAlgCat.projSpace.coneLocus Λ g` is the subfunctor of
-projective space `projSpace k ι` of the points `[v]` such that `v` lies on the cone of `g`, some
-entry of `v` is a unit and the values `TauCeti.evalForms Λ v` of the forms generate the unit
-ideal. It lies in the linear locus of `Λ` (`coneLocus_le_linearLocus`), so the linear projection
-`TauCeti.CommAlgCat.projSpace.linearProjection Λ` restricts to a map `coneProjection Λ g` from the
-cone locus to `projSpace k κ`, `[v] ↦ [Λ v]`.
+Let `k` be a commutative ring, `g : ι → L` a tuple in a `k`-algebra `L` and `Λ : κ → ι → k` linear
+forms. The *cone locus* `TauCeti.CommAlgCat.projSpace.coneLocus Λ g` is the subfunctor of projective
+space `projSpace k ι` of the points `[v]` such that `v` lies on the cone of `g`, some entry of `v`
+is a unit and the values `TauCeti.evalForms Λ v` of the forms generate the unit ideal. It lies in
+the domain of the linear projection of `Λ` (`coneLocus_le_linearProjectionDomain`), so the linear
+projection `TauCeti.CommAlgCat.projSpace.linearProjection Λ` restricts to a map `coneProjection Λ g`
+from the cone locus to `projSpace k κ`, `[v] ↦ [Λ v]`.
 
 A Galois closure `Γ` of `Λ` at `g` (`TauCeti.IsNoetherNormalization.GaloisClosure`) gives the
 *Galois cover* `galoisCover Γ`, with one map `galoisCoverToCone Γ σ` to the cone locus for each
@@ -80,20 +80,22 @@ theorem mk_mem_coneLocus_iff {Λ : κ → ι → k} {g : ι → L} {A : CommAlgC
     · rw [Units.smul_def]
       exact hc.smul_right _
     · simpa [Units.smul_def] using u.isUnit.mul hi
-    · exact (mk_mem_linearLocus_iff _).1 (h ▸ (mk_mem_linearLocus_iff hw).2 hs)
+    · exact (mk_mem_linearProjectionDomain_iff _).1
+        (h ▸ (mk_mem_linearProjectionDomain_iff hw).2 hs)
   · rintro ⟨hc, hu, hs⟩
     exact ⟨v, hv, rfl, hc, hu, hs⟩
 
-/-- The cone locus lies in the linear locus of `Λ`. -/
-theorem coneLocus_le_linearLocus (Λ : κ → ι → k) (g : ι → L) : coneLocus Λ g ≤ linearLocus Λ := by
+/-- The cone locus lies in the domain of the linear projection of `Λ`. -/
+theorem coneLocus_le_linearProjectionDomain (Λ : κ → ι → k) (g : ι → L) :
+    coneLocus Λ g ≤ linearProjectionDomain Λ := by
   rintro A _ ⟨v, hv, rfl, -, -, hs⟩
-  exact (mk_mem_linearLocus_iff hv).2 hs
+  exact (mk_mem_linearProjectionDomain_iff hv).2 hs
 
 /-- The projection `[v] ↦ [Λ v]` from the cone locus of `Λ` and `g` to `projSpace k κ`: the
 restriction of the linear projection of `Λ`. -/
 noncomputable def coneProjection (Λ : κ → ι → k) (g : ι → L) :
     (coneLocus Λ g).toFunctor ⟶ projSpace.{w} k κ :=
-  Subfunctor.homOfLe (coneLocus_le_linearLocus Λ g) ≫ linearProjection Λ
+  Subfunctor.homOfLe (coneLocus_le_linearProjectionDomain Λ g) ≫ linearProjection Λ
 
 /-- The projection of the cone locus sends a point `x = [v]` to `[Λ v]`. -/
 theorem coneProjection_app_of_val_eq {Λ : κ → ι → k} {g : ι → L} {A : CommAlgCat.{w} k}

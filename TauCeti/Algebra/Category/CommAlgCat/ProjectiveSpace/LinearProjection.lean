@@ -18,8 +18,9 @@ projective space `projSpace k ι`, with `ι` finite.
 
 ## Main definitions and statements
 
-* `TauCeti.CommAlgCat.projSpace.linearLocus Λ`: the subfunctor of the points `[v]` at which the
-  values `TauCeti.evalForms Λ v` generate the unit ideal (`mk_mem_linearLocus_iff`).
+* `TauCeti.CommAlgCat.projSpace.linearProjectionDomain Λ`: the subfunctor of the points `[v]` at
+  which the values `TauCeti.evalForms Λ v` generate the unit ideal
+  (`mk_mem_linearProjectionDomain_iff`).
 * `TauCeti.CommAlgCat.projSpace.linearProjection Λ`: the linear projection `[v] ↦ [Λ v]` from it
   to `projSpace k κ` (`linearProjection_app_of_val_eq`); the class `[Λ v]` does not depend on the
   coordinates `v` (`mk_evalForms_eq_of_mk_eq`).
@@ -49,9 +50,9 @@ theorem mk_evalForms_eq_of_mk_eq {Λ : κ → ι → k} {A : _root_.CommAlgCat.{
   refine mk_eq_mk_iff_exists_units.2 ⟨u, ?_⟩
   rw [Units.smul_def, Units.smul_def, evalForms_smul]
 
-/-- The *linear locus* of the forms `Λ`: the points `[v]` of `projSpace k ι` at which the values
-`Λ v` generate the unit ideal. -/
-def linearLocus (Λ : κ → ι → k) : Subfunctor (projSpace.{w} k ι) where
+/-- The *domain of the linear projection* of the forms `Λ`: the points `[v]` of `projSpace k ι` at
+which the values `Λ v` generate the unit ideal. -/
+def linearProjectionDomain (Λ : κ → ι → k) : Subfunctor (projSpace.{w} k ι) where
   obj A := {x | ∃ (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤), mk v hv = x ∧
     Ideal.span (Set.range (evalForms Λ v)) = ⊤}
   map {A B} f := by
@@ -60,40 +61,40 @@ def linearLocus (Λ : κ → ι → k) : Subfunctor (projSpace.{w} k ι) where
     rw [evalForms_comp]
     exact Ideal.span_range_comp_eq_top f.hom hs
 
-/-- Membership in the linear locus of `Λ`. -/
-theorem mem_linearLocus_iff {Λ : κ → ι → k} {A : _root_.CommAlgCat.{w} k}
+/-- Membership in the domain of the linear projection of `Λ`. -/
+theorem mem_linearProjectionDomain_iff {Λ : κ → ι → k} {A : _root_.CommAlgCat.{w} k}
     {x : (projSpace.{w} k ι).obj A} :
-    x ∈ (linearLocus Λ).obj A ↔ ∃ (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤),
+    x ∈ (linearProjectionDomain Λ).obj A ↔ ∃ (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤),
       mk v hv = x ∧ Ideal.span (Set.range (evalForms Λ v)) = ⊤ :=
   Iff.rfl
 
-/-- A point `[v]` lies in the linear locus of `Λ` exactly when the values `Λ v` generate the unit
-ideal. -/
+/-- A point `[v]` lies in the domain of the linear projection of `Λ` exactly when the values `Λ v`
+generate the unit ideal. -/
 @[simp]
-theorem mk_mem_linearLocus_iff {Λ : κ → ι → k} {A : _root_.CommAlgCat.{w} k} {v : ι → A}
+theorem mk_mem_linearProjectionDomain_iff {Λ : κ → ι → k} {A : _root_.CommAlgCat.{w} k} {v : ι → A}
     (hv : Ideal.span (Set.range v) = ⊤) :
-    mk v hv ∈ (linearLocus Λ).obj A ↔ Ideal.span (Set.range (evalForms Λ v)) = ⊤ := by
+    mk v hv ∈ (linearProjectionDomain Λ).obj A ↔ Ideal.span (Set.range (evalForms Λ v)) = ⊤ := by
   refine ⟨fun ⟨w, hw, h, hs⟩ ↦ ?_, fun hs ↦ ⟨v, hv, rfl, hs⟩⟩
   obtain ⟨u, rfl⟩ := mk_eq_mk_iff_exists_units.mp h
   rw [Units.smul_def, evalForms_smul, Pi.smul_def, Set.range_smul, Ideal.span,
     Submodule.span_smul_eq_of_isUnit _ _ u.isUnit]
   exact hs
 
-/-- The point `[Λ v]` of `projSpace k κ` for a point `[v]` of the linear locus; the component of
+/-- The point `[Λ v]` of `projSpace k κ` for a point `[v]` of the domain; the component of
 `linearProjection`. -/
 private noncomputable def linearProjectionApp (Λ : κ → ι → k) (A : _root_.CommAlgCat.{w} k)
-    (x : (linearLocus Λ).toFunctor.obj A) : (projSpace.{w} k κ).obj A :=
+    (x : (linearProjectionDomain Λ).toFunctor.obj A) : (projSpace.{w} k κ).obj A :=
   mk (evalForms Λ x.property.choose) x.property.choose_spec.choose_spec.2
 
 private theorem linearProjectionApp_of_val_eq {Λ : κ → ι → k} {A : _root_.CommAlgCat.{w} k}
-    (x : (linearLocus Λ).toFunctor.obj A) {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
+    (x : (linearProjectionDomain Λ).toFunctor.obj A) {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
     (hx : x.val = mk v hv) (hs : Ideal.span (Set.range (evalForms Λ v)) = ⊤) :
     linearProjectionApp Λ A x = mk (evalForms Λ v) hs :=
   mk_evalForms_eq_of_mk_eq (x.property.choose_spec.choose_spec.1.trans hx) _ _
 
-/-- The *linear projection* `[v] ↦ [Λ v]` from the linear locus of `Λ` to `projSpace k κ`. -/
+/-- The *linear projection* `[v] ↦ [Λ v]` from its domain to `projSpace k κ`. -/
 noncomputable def linearProjection (Λ : κ → ι → k) :
-    (linearLocus Λ).toFunctor ⟶ projSpace.{w} k κ where
+    (linearProjectionDomain Λ).toFunctor ⟶ projSpace.{w} k κ where
   app A := TypeCat.ofHom (linearProjectionApp Λ A)
   naturality A B f := by
     ext ⟨x, hx⟩
@@ -101,7 +102,7 @@ noncomputable def linearProjection (Λ : κ → ι → k) :
     have hs' : Ideal.span (Set.range (evalForms Λ (f.hom ∘ v))) = ⊤ := by
       rw [evalForms_comp]
       exact Ideal.span_range_comp_eq_top f.hom hs
-    have h₁ : linearProjectionApp Λ B ((linearLocus Λ).toFunctor.map f ⟨_, hx⟩) =
+    have h₁ : linearProjectionApp Λ B ((linearProjectionDomain Λ).toFunctor.map f ⟨_, hx⟩) =
         mk (evalForms Λ (f.hom ∘ v)) hs' :=
       linearProjectionApp_of_val_eq _ (map_mk f v hv) hs'
     have h₂ : linearProjectionApp Λ A ⟨_, hx⟩ = mk (evalForms Λ v) hs :=
@@ -112,7 +113,7 @@ noncomputable def linearProjection (Λ : κ → ι → k) :
 
 /-- The linear projection sends a point `x = [v]` to `[Λ v]`. -/
 theorem linearProjection_app_of_val_eq {Λ : κ → ι → k} {A : _root_.CommAlgCat.{w} k}
-    (x : (linearLocus Λ).toFunctor.obj A) {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
+    (x : (linearProjectionDomain Λ).toFunctor.obj A) {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
     (hx : x.val = mk v hv) (hs : Ideal.span (Set.range (evalForms Λ v)) = ⊤) :
     (linearProjection Λ).app A x = mk (evalForms Λ v) hs :=
   linearProjectionApp_of_val_eq x hx hs
