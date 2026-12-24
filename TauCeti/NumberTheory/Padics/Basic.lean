@@ -49,13 +49,14 @@ by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bo
 is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
 map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is its
 `p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`), so `p` itself has norm `p⁻¹`
-(`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers
-`p ^ (-m)` tend to zero by `TauCeti.tendsto_inv_natCast_p_pow`), any element
-of `K` is carried into the closed unit ball by some power of `p`
-(`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
-`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural numbers below `N` are
-at least `1 / N` apart, `TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a
-normed division ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
+(`TauCeti.norm_natCast_p`), less than one (`TauCeti.norm_natCast_p_lt_one`), and satisfies
+`(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers `p ^ (-m)` tend to zero by
+`TauCeti.tendsto_inv_natCast_p_pow`), any element of `K` is carried into the closed unit
+ball by some power of `p` (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer
+`n` has norm at least `1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural
+numbers below `N` are at least `1 / N` apart,
+`TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a normed division ring,
+`TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
 
 In such an algebra a natural number prime to `p` has norm `1`
 (`TauCeti.norm_natCast_eq_one_of_not_dvd`), a nonzero integer `z` has norm `p⁻¹ ^ v_p(z)`
@@ -288,6 +289,11 @@ theorem norm_natCast_eq_norm_padic [NormOneClass K] (m : ℕ) : ‖(m : K)‖ = 
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm `p⁻¹`. -/
 theorem norm_natCast_p [NormOneClass K] : ‖(p : K)‖ = (p : ℝ)⁻¹ := by
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_p]
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm less than one. -/
+theorem norm_natCast_p_lt_one [NormOneClass K] : ‖(p : K)‖ < 1 := by
+  rw [norm_natCast_p]
+  exact inv_lt_one_of_one_lt₀ one_lt_natCast_p
 
 /-- A natural number not divisible by `p` has norm one in a seminormed `ℚ_p`-algebra with
 `‖1‖ = 1`. -/

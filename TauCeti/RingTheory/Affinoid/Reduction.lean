@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Huber.OpenIdeal
 public import TauCeti.RingTheory.Huber.Reduction
 public import TauCeti.RingTheory.Affinoid.PowerBounded
 public import TauCeti.RingTheory.Affinoid.Continuity
@@ -178,18 +179,20 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
     [NormedCommRing B] [NormedAlgebra K B] [IsUltrametricDist B] [CompleteSpace B]
     [NormedCommRing C] [NormedAlgebra K C] [IsUltrametricDist C] [CompleteSpace C]
 
-/-- An affinoid algebra homomorphism restricts to the power-bounded subrings. -/
-def powerBoundedMap (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K A)
+/-- An affinoid algebra homomorphism restricts to the power-bounded subrings. This is
+`RingHom.powerBoundedSubringMap`, whose continuity hypothesis is automatic for affinoid algebras. -/
+noncomputable def powerBoundedMap (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K A)
     (hB : IsAffinoidAlgebra K B) : powerBoundedSubring A →+* powerBoundedSubring B :=
-  f.toRingHom.restrict _ _ fun a ha ↦ mem_powerBoundedSubring.mpr <|
-    hB.isPowerBounded_iff_supSeminorm_le_one.mpr <|
-      (hA.supSeminorm_map_le hB f a).trans
-        (hA.isPowerBounded_iff_supSeminorm_le_one.mp (mem_powerBoundedSubring.mp ha))
+  have := hA.isNoetherianRing
+  have := IsTateRing.of_normedAlgebra K A
+  f.toRingHom.powerBoundedSubringMap (hB.continuous_algHom f)
 
 @[simp]
 theorem coe_powerBoundedMap (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K A)
     (hB : IsAffinoidAlgebra K B) (a : powerBoundedSubring A) :
-    (f.powerBoundedMap hA hB a : B) = f a := (rfl)
+    (f.powerBoundedMap hA hB a : B) = f a :=
+  have := IsTateRing.of_normedAlgebra K A
+  RingHom.coe_powerBoundedSubringMap _ _ a
 
 /-- Restriction of the identity to the power-bounded subring is the identity. -/
 @[simp]
@@ -343,7 +346,7 @@ theorem isIntegral_powerBoundedMap (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K
   refine ⟨q, hq, Subtype.val_injective ?_⟩
   -- In `B`, evaluating `q` along `A° → B°` evaluates its image `p` along `f`.
   have hcomp : (powerBoundedSubring B).subtype.comp (f.powerBoundedMap hA hB) =
-      f.toRingHom.comp (powerBoundedSubring A).subtype := rfl
+      f.toRingHom.comp (powerBoundedSubring A).subtype := RingHom.ext fun a ↦ by simp
   have h := Polynomial.hom_eval₂ q (f.powerBoundedMap hA hB) (powerBoundedSubring B).subtype b
   rw [hcomp, ← Polynomial.eval₂_map, hqp] at h
   exact h.trans hpb
@@ -535,7 +538,7 @@ theorem bijective_reductionMap_of_surjective_of_ker_le_nilradical (f : A →ₐ[
     exact hB.isPowerBounded_iff_supSeminorm_le_one.mp (mem_powerBoundedSubring.mp b.property)
   refine ⟨Ideal.Quotient.mk _ ⟨a, ha'⟩, ?_⟩
   rw [reductionMap_mk]
-  exact congrArg (Ideal.Quotient.mk _) (Subtype.ext ha)
+  exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (by simpa using ha))
 
 /-- A surjective affinoid homomorphism with nilpotent kernel induces a `𝓀[K]`-algebra isomorphism
 on canonical reductions [BGR, 6.3.1/2]. -/
