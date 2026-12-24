@@ -157,10 +157,9 @@ theorem norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow (A Z : Matrix n n 𝕜) 
   have hσ (i : ℕ) : 0 ≤ σ i := LinearMap.singularValues_nonneg _ i
   rw [norm_det_eq_prod_singularValues, Fin.prod_univ_eq_prod_range σ,
     ← Finset.prod_range_mul_prod_Ico σ hk]
-  have hhead : ∏ i ∈ Finset.range k, σ i ≤ ‖A‖ ^ k := calc
-    _ ≤ ∏ _i ∈ Finset.range k, σ 0 := Finset.prod_le_prod₀ (fun i _ ↦ hσ i) fun i _ ↦
-      (toEuclideanLin A).singularValues_antitone (Nat.zero_le i)
-    _ = _ := by rw [Finset.prod_const, Finset.card_range, l2_opNorm_eq_singularValues_zero]
+  have hhead : ∏ i ∈ Finset.range k, σ i ≤ ‖A‖ ^ k := by
+    rw [l2_opNorm_eq_singularValues_zero]
+    exact (toEuclideanLin A).prod_range_singularValues_le_pow k
   have htail : ∏ i ∈ Finset.Ico k (Fintype.card n), σ i ≤ ‖A - Z‖ ^ (Fintype.card n - k) := calc
     _ ≤ ∏ _i ∈ Finset.Ico k (Fintype.card n), ‖A - Z‖ :=
       Finset.prod_le_prod₀ (fun i _ ↦ hσ i) fun i hi ↦

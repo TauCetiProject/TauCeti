@@ -70,20 +70,15 @@ theorem one_le_norm_toComplex {x : GaussianInt} (hx : x ≠ 0) : 1 ≤ ‖(x : �
   have h1 : (1 : ℝ) ≤ x.norm := by
     have := norm_pos.mpr hx
     exact_mod_cast (show (1 : ℤ) ≤ x.norm by omega)
-  rw [intCast_real_norm, Complex.normSq_eq_norm_sq] at h1
-  nlinarith [_root_.norm_nonneg (x : ℂ)]
+  rwa [intCast_real_norm, Complex.one_le_normSq_iff] at h1
 
-/-- **Unit determinants.** A square matrix over `ℤ[i]` that is congruent to the identity modulo a
-non-unit `m`, such as `m = 2`, has a nonzero determinant, of norm at least one in `ℂ`. -/
+/-- A square matrix over `ℤ[i]` that is congruent to the identity modulo a non-unit `m`, such as
+`m = 2`, has a nonzero determinant, of norm at least one in `ℂ`. -/
 theorem one_le_norm_toComplex_det_of_dvd_sub_one {n : Type*} [Fintype n] [DecidableEq n]
     {m : GaussianInt} (hm : ¬IsUnit m) {A : Matrix n n GaussianInt}
-    (hA : ∀ i j, m ∣ (A - 1) i j) : 1 ≤ ‖(A.det : ℂ)‖ := by
-  refine one_le_norm_toComplex fun h0 ↦ hm (isUnit_of_dvd_one ?_)
-  have h := Matrix.det_one_sub_sub_one_mem (I := Ideal.span {m}) (A := 1 - A) fun i j ↦ by
-    rw [Ideal.mem_span_singleton, ← neg_sub, Matrix.neg_apply, dvd_neg]
-    exact hA i j
-  rw [sub_sub_cancel, h0, zero_sub, Ideal.mem_span_singleton, dvd_neg] at h
-  exact h
+    (hA : ∀ i j, m ∣ (A - 1) i j) : 1 ≤ ‖(A.det : ℂ)‖ :=
+  one_le_norm_toComplex <| Matrix.det_ne_zero_of_sub_one_mem (Ideal.span_singleton_ne_top hm)
+    fun i j ↦ Ideal.mem_span_singleton.2 (hA i j)
 
 /-- Every complex number differs from a Gaussian integer by an element of the half-open unit square
 `[0, 1) × [0, 1)`. -/
