@@ -188,7 +188,8 @@ theorem quantumDividedPower_f_smul_tmul {i : ι} {k : ℕ}
   simp [mul_smul]
 
 /-- **Extremal vectors multiply**: let `m` and `n` satisfy `Fᵢʳ⁺¹ m = 0` and `Fᵢˢ⁺¹ n = 0`,
-where `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`. Then `Fᵢ^(r+s) (m ⊗ n) = Fᵢ^(r) m ⊗ Fᵢ^(s) n`. -/
+where `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`. Assuming `q ≠ 0` and `[r+s]_(qᵢ)! ≠ 0`,
+`Fᵢ^(r+s) (m ⊗ n) = Fᵢ^(r) m ⊗ Fᵢ^(s) n`. -/
 theorem quantumDividedPower_f_add_smul_tmul {i : ι} {r s : ℕ}
     (hrs : quantumFactorial (q ^ D.symmetrizer i) (r + s) ≠ 0) (hq : q ≠ 0) {mu : X} {m : M} {n : N}
     (hm : f D q i ^ (r + 1) • m = 0) (hn : f D q i ^ (s + 1) • n = 0)
@@ -210,6 +211,48 @@ theorem quantumDividedPower_f_add_smul_tmul {i : ι} {r s : ℕ}
         (by omega) (by rw [hK, smul_comm, hn, smul_zero])]
       simp
     · rw [quantumDividedPower_smul_eq_zero_of_le h hm]
+      simp
+  · simp
+
+/-- `Eᵢ^(k) (m ⊗ n) = Σ_(a ≤ k) qᵢ^(a(k-a)) Eᵢ^(a) Kᵢ^(k-a) m ⊗ Eᵢ^(k-a) n`,
+when `[k]_(qᵢ)! ≠ 0`. -/
+theorem quantumDividedPower_e_smul_tmul {i : ι} {k : ℕ}
+    (hk : quantumFactorial (q ^ D.symmetrizer i) k ≠ 0) (m : M) (n : N) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) k • tmul K U m n =
+      ∑ a ∈ Finset.range (k + 1), (q ^ D.symmetrizer i) ^ (a * (k - a)) •
+        tmul K U (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+            simpleK D q i ^ (k - a) • m)
+          (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (k - a) • n) := by
+  refine (tensorEquiv K U M N).injective ?_
+  rw [tensorEquiv_smul, tensorEquiv_tmul, tensorAction_apply, ← Bialgebra.comulAlgHom_apply,
+    bialgebra_comulAlgHom, comulAlgHom_quantumDividedPower_e D q hk]
+  simp [mul_smul]
+
+/-- Let `m` and `n` satisfy `Eᵢʳ⁺¹ m = 0` and `Eᵢˢ⁺¹ n = 0`, where `m` has weight `λ` with
+`⟨λ, hᵢ⟩ = -r`. Assuming `q ≠ 0` and `[r+s]_(qᵢ)! ≠ 0`,
+`Eᵢ^(r+s) (m ⊗ n) = Eᵢ^(r) m ⊗ Eᵢ^(s) n`. -/
+theorem quantumDividedPower_e_add_smul_tmul {i : ι} {r s : ℕ}
+    (hrs : quantumFactorial (q ^ D.symmetrizer i) (r + s) ≠ 0) (hq : q ≠ 0)
+    {lam : X} {m : M} {n : N}
+    (hm : e D q i ^ (r + 1) • m = 0) (hn : e D q i ^ (s + 1) • n = 0)
+    (hlam : m ∈ weightSpace D q M lam) (hr : D.coweight lam i = -(r : ℤ)) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (r + s) • tmul K U m n =
+      tmul K U (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) r • m)
+        (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) s • n) := by
+  have hK (a : ℕ) : simpleK D q i ^ a • m = ((q ^ D.symmetrizer i) ^ (-(r : ℤ))) ^ a • m :=
+    pow_smul_eq_of_smul_eq (by rw [simpleK_smul_of_mem_weightSpace hlam, ← D.coweight_def, hr]) a
+  have hc : (q ^ D.symmetrizer i) ^ (r * s) * ((q ^ D.symmetrizer i) ^ (-(r : ℤ))) ^ s = 1 := by
+    rw [zpow_neg, zpow_natCast, inv_pow, ← pow_mul (q ^ D.symmetrizer i) r,
+      mul_inv_cancel₀ (pow_ne_zero _ (pow_ne_zero _ hq))]
+  rw [quantumDividedPower_e_smul_tmul hrs, Finset.sum_eq_single r]
+  · rw [hK, Nat.add_sub_cancel_left, smul_comm (quantumDividedPower _ _ r), smul_tmul', smul_smul,
+      hc, one_smul]
+  · intro a _ har
+    rcases lt_or_gt_of_ne har with h | h
+    · rw [quantumDividedPower_smul_eq_zero_of_le (by omega : s + 1 ≤ r + s - a) hn]
+      simp
+    · rw [quantumDividedPower_smul_eq_zero_of_le (m := simpleK D q i ^ (r + s - a) • m)
+        h (by rw [hK, smul_comm, hm, smul_zero])]
       simp
   · simp
 

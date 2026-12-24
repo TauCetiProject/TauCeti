@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
+import TauCeti.Algebra.Module.SpanAction
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.QuantumGroups.HalfAlgebra.Rename
@@ -97,26 +98,6 @@ private theorem extremal_cons_smul {M : Type*} [AddCommGroup M]
           negativeHalf D q (extremal D q lam w) • m := by
   rw [extremal, map_mul, mul_smul, map_quantumDividedPower, negativeHalf_generator]
 
-/-- Let `x ∈ V(λ)` be nonzero of weight `ν` with `Eᵢ x = 0`. Then `n = ⟨ν, hᵢ⟩ ≥ 0` and
-`Fᵢⁿ⁺¹ x = 0`. -/
-private theorem coweight_nonneg_and_f_pow_smul_eq_zero
-    (hq : IsGenericQuantumParameter q) {lam nu : X} {i : ι}
-    {x : IrreducibleIntegrable D q lam} (hx : x ∈ weightSpace D q _ nu) (hx0 : x ≠ 0)
-    (he : e D q i • x = 0) :
-    0 ≤ D.coweight nu i ∧ f D q i ^ ((D.coweight nu i).toNat + 1) • x = 0 := by
-  have hgen (k : ι) := hq.pow (D.symmetrizer_pos k)
-  have hF : ∃ N : ℕ, f D q i ^ N • x = 0 := by
-    obtain ⟨u, rfl⟩ := exists_smul_highestVector_eq x
-    exact exists_f_pow_smul_smul_eq_zero (fun j _ => quantumFactorial_ne_zero (hgen i) _) u
-      ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero i⟩
-  have h0 : 0 ≤ D.coweight nu i := by
-    by_contra! h
-    exact hx0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i) hx he hF
-      (by rwa [← D.coweight_def]))
-  refine ⟨h0, ?_⟩
-  have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i (hgen i) hx he hF
-  rwa [← D.coweight_def, Int.toNat_add h0 zero_le_one] at h
-
 section Highest
 
 variable (hq : IsGenericQuantumParameter q) {lam mu : X} (hlam : D.IsDominant lam)
@@ -138,9 +119,9 @@ private theorem extremal_smul_highestVector_mem_and_ne_zero {i j : ι} {k : ℕ}
   | succ k ih =>
     rw [D.coxeterMatrix.symmetric] at hk
     obtain ⟨hx, hx0⟩ := ih (i := j) (j := i) (by omega)
-    have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hgen hlam hq
+    have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hlam hq
       (i := j) (j := i) (by omega) hx
-    have h0 := (coweight_nonneg_and_f_pow_smul_eq_zero hq hx hx0 he).1
+    have h0 := (IrreducibleIntegrable.coweight_nonneg_and_f_pow_smul_eq_zero hq hx hx0 he).1
     rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
       List.reverse_singleton, List.singleton_append, extremal_cons_smul]
     set nu := ((alternatingWord j i k).reverse.map D.reflection).prod lam with hnu
@@ -173,8 +154,8 @@ private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxete
     have key {nu : X} (hnu : D.IsDominant nu) := by
       obtain ⟨hx, hx0⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hnu (i := j) (j := i)
         (k := k) (by omega)
-      exact And.intro hx (coweight_nonneg_and_f_pow_smul_eq_zero hq hx hx0
-        (IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hgen hnu hq
+      exact And.intro hx (IrreducibleIntegrable.coweight_nonneg_and_f_pow_smul_eq_zero hq hx hx0
+        (IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hnu hq
           (by omega) hx))
     obtain ⟨-, h0, hF⟩ := key hlam
     obtain ⟨hx', h0', hF'⟩ := key hmu
@@ -183,21 +164,6 @@ private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxete
       extremal_cons_smul, ih (by omega), map_add, D.coweight_add, Int.toNat_add h0 h0']
     exact quantumDividedPower_f_add_smul_tmul (quantumFactorial_ne_zero (hgen j) _) hq.ne_zero
       hF hF' hx' (Int.toNat_of_nonneg h0').symm
-
-omit hq hlam hmu in
-/-- The two reduced words of the longest element of the dihedral group act on the weights by the
-same element. -/
-private theorem prod_map_reflection_reverse_alternatingWord (D : CartanDatum ι X Y) (i j : ι) :
-    ((alternatingWord i j (D.coxeterMatrix i j)).reverse.map D.reflection).prod =
-      ((alternatingWord j i (D.coxeterMatrix i j)).reverse.map D.reflection).prod := by
-  have h := (D.coxeterMatrix.isLiftable_iff.mp D.reflection_mul_reflection_pow_coxeterMatrix).2 i j
-  rw [CoxeterSystem.braidWord, CoxeterSystem.braidWord, D.coxeterMatrix.symmetric j i] at h
-  have hinv (w : List ι) :
-      (w.reverse.map D.reflection).prod = ((w.map D.reflection).prod)⁻¹ := by
-    rw [List.prod_inv_reverse, List.map_map, List.map_reverse]
-    exact congrArg (List.prod ∘ List.reverse) (List.map_congr_left fun k _ =>
-      LinearEquiv.ext fun x => by simp [LinearEquiv.coe_inv])
-  rw [hinv, hinv, h]
 
 open BialgebraModule in
 /-- **The Verma identity is additive in the highest weight**: if the two extremal vectors for the
@@ -241,7 +207,7 @@ private theorem extremal_smul_highestVector_eq_add {i j : ι}
   have h1m := (extremal_smul_highestVector_mem_and_ne_zero hq hmu
     (le_refl (D.coxeterMatrix i j))).2
   rw [← hl, ← hm, ← h1] at h2
-  rw [← prod_map_reflection_reverse_alternatingWord] at hy
+  rw [← D.prod_map_reflection_reverse_alternatingWord] at hy
   rw [IrreducibleIntegrable.weightSpace_list_prod_reflection_eq_span hgen (hlam.add hmu) _ hq]
     at hx hy
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hx
@@ -471,16 +437,24 @@ private theorem prod_exponents_sub_mem_span (hq : IsGenericQuantumParameter q) {
   simpa [List.map_reverse, map_alternatingWord, f] using
     prod_exponents_map_sub_mem_span hf hA hd key
 
-/-! ### The Verma identities -/
+/-- Specialize the recursive exponent formula to explicit lists for the two reduced words. -/
+private theorem prod_sub_mem_span_of_exponents (hq : IsGenericQuantumParameter q) {i j : ι}
+    (hij : i ≠ j) (h4 : D.cartan i j * D.cartan j i < 4) {n a b : ℕ}
+    (hm : D.coxeterMatrix i j = n) {l l' : List (ι × ℕ)}
+    (hl : ∀ c : ι → ℤ, c i = a → c j = b →
+      exponents D.cartan c (alternatingWord i j n).reverse = l ∧
+      exponents D.cartan c (alternatingWord j i n).reverse = l') :
+    (l.map fun p => quantumDividedPower (q ^ D.symmetrizer p.1) (θ p.1) p.2).prod -
+      (l'.map fun p => quantumDividedPower (q ^ D.symmetrizer p.1) (θ p.1) p.2).prod ∈
+        Submodule.span H {θ i ^ (a + 1), θ j ^ (b + 1)} := by
+  let c : ι → ℤ := fun k => if k = i then a else b
+  have ha : c i = a := by simp [c]
+  have hb : c j = b := by simp [c, hij.symm]
+  have h := prod_exponents_sub_mem_span (D := D) hq hij h4 ha hb
+  obtain ⟨hl, hl'⟩ := hl c ha hb
+  rwa [hm, hl, hl'] at h
 
-/-- An identity modulo the left ideal `f x + f y` holds on every vector killed by the images of `x`
-and `y`. -/
-private theorem smul_eq_of_sub_mem_span {A B M : Type*} [Ring A] [Ring B] [AddCommGroup M]
-    [Module B M] (φ : A →+* B) {x y u v : A} (h : u - v ∈ Submodule.span A {x, y}) {m : M}
-    (hx : φ x • m = 0) (hy : φ y • m = 0) : φ u • m = φ v • m := by
-  obtain ⟨c, d, h⟩ := Submodule.mem_span_pair.mp h
-  rw [← sub_eq_zero, ← sub_smul, ← map_sub, ← h]
-  simp [add_smul, mul_smul, hx, hy]
+/-! ### The Verma identities -/
 
 section Identities
 
@@ -505,15 +479,11 @@ theorem vermaIdentity_typeB₂ (hij : D.cartan i j = -2) (hji : D.cartan j i = -
       Submodule.span H {θ i ^ (a + 1), θ j ^ (b + 1)} := by
   have hne : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   have h4 : D.cartan i j * D.cartan j i < 4 := by simp [hij, hji]
-  let c : ι → ℤ := fun k => if k = i then a else b
-  have ha : c i = a := by simp [c]
-  have hb : c j = b := by simp [c, hne.symm]
-  have h := prod_exponents_sub_mem_span (D := D) hq hne h4 ha hb
-  rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four _ hne h4, hij, hji] at h
-  norm_num at h
-  have hexp := exponents_four (D.cartan_apply_self i) (D.cartan_apply_self j) hij hji ha hb
-  rw [hexp.1, hexp.2] at h
-  simpa [mul_assoc] using h
+  have hm : D.coxeterMatrix i j = 4 := by
+    rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four _ hne h4, hij, hji]
+    norm_num
+  simpa [mul_assoc] using prod_sub_mem_span_of_exponents hq hne h4 hm
+    (fun c ha hb => exponents_four (D.cartan_apply_self i) (D.cartan_apply_self j) hij hji ha hb)
 
 /-- **The quantum Verma identity of type `B₂` for the `Fₖ`**: for generic `q` and
 `aᵢⱼ = -2`, `aⱼᵢ = -1`, every vector `m` of a `U`-module with `Fᵢᵃ⁺¹ m = 0` and
@@ -532,8 +502,11 @@ theorem f_smul_vermaIdentity_typeB₂ {M : Type*} [AddCommGroup M]
       quantumDividedPower (q ^ D.symmetrizer j) (f D q j) (a + b) •
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (a + 2 * b) •
       quantumDividedPower (q ^ D.symmetrizer j) (f D q j) b • m := by
-  simpa [mul_smul] using smul_eq_of_sub_mem_span (negativeHalf D q).toRingHom
-    (vermaIdentity_typeB₂ hq hij hji a b) (by simpa using ha) (by simpa using hb)
+  simpa [mul_smul] using (negativeHalf D q).toRingHom.smul_eq_of_sub_mem_span
+    (vermaIdentity_typeB₂ hq hij hji a b) (by
+      rintro x (rfl | rfl)
+      · simpa using ha
+      · simpa using hb)
 
 /-- **The quantum Verma identity of type `B₂` for the `Eₖ`**: for generic `q` and
 `aᵢⱼ = -2`, `aⱼᵢ = -1`, every vector `m` of a `U`-module with `Eᵢᵃ⁺¹ m = 0` and
@@ -552,8 +525,11 @@ theorem e_smul_vermaIdentity_typeB₂ {M : Type*} [AddCommGroup M]
       quantumDividedPower (q ^ D.symmetrizer j) (e D q j) (a + b) •
       quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (a + 2 * b) •
       quantumDividedPower (q ^ D.symmetrizer j) (e D q j) b • m := by
-  simpa [mul_smul] using smul_eq_of_sub_mem_span (positiveHalf D q).toRingHom
-    (vermaIdentity_typeB₂ hq hij hji a b) (by simpa using ha) (by simpa using hb)
+  simpa [mul_smul] using (positiveHalf D q).toRingHom.smul_eq_of_sub_mem_span
+    (vermaIdentity_typeB₂ hq hij hji a b) (by
+      rintro x (rfl | rfl)
+      · simpa using ha
+      · simpa using hb)
 
 /-- **The quantum Verma identity of type `G₂`** in Lusztig's algebra `f`: for generic `q`,
 `aᵢⱼ = -3`, `aⱼᵢ = -1` and `a, b ≥ 0`,
@@ -577,15 +553,11 @@ theorem vermaIdentity_typeG₂ (hij : D.cartan i j = -3) (hji : D.cartan j i = -
       Submodule.span H {θ i ^ (a + 1), θ j ^ (b + 1)} := by
   have hne : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   have h4 : D.cartan i j * D.cartan j i < 4 := by simp [hij, hji]
-  let c : ι → ℤ := fun k => if k = i then a else b
-  have ha : c i = a := by simp [c]
-  have hb : c j = b := by simp [c, hne.symm]
-  have h := prod_exponents_sub_mem_span (D := D) hq hne h4 ha hb
-  rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four _ hne h4, hij, hji] at h
-  norm_num at h
-  have hexp := exponents_six (D.cartan_apply_self i) (D.cartan_apply_self j) hij hji ha hb
-  rw [hexp.1, hexp.2] at h
-  simpa [mul_assoc] using h
+  have hm : D.coxeterMatrix i j = 6 := by
+    rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four _ hne h4, hij, hji]
+    norm_num
+  simpa [mul_assoc] using prod_sub_mem_span_of_exponents hq hne h4 hm
+    (fun c ha hb => exponents_six (D.cartan_apply_self i) (D.cartan_apply_self j) hij hji ha hb)
 
 /-- **The quantum Verma identity of type `G₂` for the `Fₖ`**: for generic `q` and
 `aᵢⱼ = -3`, `aⱼᵢ = -1`, every vector `m` of a `U`-module with `Fᵢᵃ⁺¹ m = 0` and
@@ -608,8 +580,11 @@ theorem f_smul_vermaIdentity_typeG₂ {M : Type*} [AddCommGroup M]
       quantumDividedPower (q ^ D.symmetrizer j) (f D q j) (a + 2 * b) •
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (a + 3 * b) •
       quantumDividedPower (q ^ D.symmetrizer j) (f D q j) b • m := by
-  simpa [mul_smul] using smul_eq_of_sub_mem_span (negativeHalf D q).toRingHom
-    (vermaIdentity_typeG₂ hq hij hji a b) (by simpa using ha) (by simpa using hb)
+  simpa [mul_smul] using (negativeHalf D q).toRingHom.smul_eq_of_sub_mem_span
+    (vermaIdentity_typeG₂ hq hij hji a b) (by
+      rintro x (rfl | rfl)
+      · simpa using ha
+      · simpa using hb)
 
 /-- **The quantum Verma identity of type `G₂` for the `Eₖ`**: for generic `q` and
 `aᵢⱼ = -3`, `aⱼᵢ = -1`, every vector `m` of a `U`-module with `Eᵢᵃ⁺¹ m = 0` and
@@ -632,8 +607,11 @@ theorem e_smul_vermaIdentity_typeG₂ {M : Type*} [AddCommGroup M]
       quantumDividedPower (q ^ D.symmetrizer j) (e D q j) (a + 2 * b) •
       quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (a + 3 * b) •
       quantumDividedPower (q ^ D.symmetrizer j) (e D q j) b • m := by
-  simpa [mul_smul] using smul_eq_of_sub_mem_span (positiveHalf D q).toRingHom
-    (vermaIdentity_typeG₂ hq hij hji a b) (by simpa using ha) (by simpa using hb)
+  simpa [mul_smul] using (positiveHalf D q).toRingHom.smul_eq_of_sub_mem_span
+    (vermaIdentity_typeG₂ hq hij hji a b) (by
+      rintro x (rfl | rfl)
+      · simpa using ha
+      · simpa using hb)
 
 end Identities
 

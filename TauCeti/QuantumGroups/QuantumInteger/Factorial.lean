@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.TensorProduct.Basic
 
 import Mathlib.Tactic
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Algebra.Basic
 
 /-!
@@ -284,6 +285,12 @@ noncomputable def quantumDividedPower (q : K) (x : A) (n : ℕ) : A :=
 
 theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
     quantumDividedPower q x n = (quantumFactorial q n)⁻¹ • x ^ n := (rfl)
+
+/-- A vector killed by `xᵃ` is killed by the divided powers `x^(b)`, `b ≥ a`. -/
+theorem quantumDividedPower_smul_eq_zero_of_le {M : Type*} [AddCommMonoid M] [Module K M]
+    [Module A M] [IsScalarTower K A M] {x : A} {m : M}
+    {a b : ℕ} (hab : a ≤ b) (hx : x ^ a • m = 0) (d : K) : quantumDividedPower d x b • m = 0 := by
+  rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le hab hx, smul_zero]
 
 @[simp] theorem quantumDividedPower_zero (q : K) (x : A) : quantumDividedPower q x 0 = 1 := by
   simp [quantumDividedPower_def]

@@ -253,11 +253,6 @@ theorem quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ 
   rw [quantumDividedPower_def, smul_assoc]
   exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
 
-/-- A vector killed by `xᵃ` is killed by the divided powers `x^(b)`, `b ≥ a`. -/
-theorem quantumDividedPower_smul_eq_zero_of_le {x : QuantizedEnvelopingAlgebra D q} {m : M}
-    {a b : ℕ} (hab : a ≤ b) (hx : x ^ a • m = 0) (d : K) : quantumDividedPower d x b • m = 0 := by
-  rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le hab hx, smul_zero]
-
 /-- A vector killed by `Eᵢ` is killed by `Eᵢ^(r)` for `r > 0`. -/
 theorem quantumDividedPower_e_succ_smul_eq_zero {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ)
     (d : K) : quantumDividedPower d (e D q i) (r + 1) • m = 0 := by
