@@ -73,18 +73,26 @@ private theorem conjTranspose_one_add_mul_mul_self {R : Type*} [CommRing R] [Sta
 
 variable {E : Type*} [Field E] [StarRing E]
 
-/-- Let `J` be hermitian, `e* = e` nonzero, `w* (e⁻¹ J) w = 1`, and `J'` the projection of `J` to
+/-- Let `J` be hermitian, `w* (e⁻¹ J) w = 1` for some `e ∈ E`, and `J'` the projection of `J` to
 the orthogonal complement of `w`. For every `A` there is `A'`, namely `A` with its columns projected
 to that complement and `w` added to column `j`, with `A'* J A' = A* J' A + e eⱼ eⱼᵀ`. -/
 private theorem exists_gram_eq_gram_compl_add_single {J : Matrix n n E} (hJ : Jᴴ = J) {e : E}
-    (he_star : star e = e) (he : e ≠ 0) {w : Matrix n Unit E} (hw : wᴴ * (e⁻¹ • J) * w = 1)
-    (A : Matrix n n E) (j : n) :
+    {w : Matrix n Unit E} (hw : wᴴ * (e⁻¹ • J) * w = 1) (A : Matrix n n E) (j : n) :
     ∃ A' : Matrix n n E,
       A'ᴴ * J * A' = Aᴴ * (J - e⁻¹ • J * w * wᴴ * J) * A + single j j e := by
+  -- `e` is nonzero, as `hw` fails for `e⁻¹ = 0`, and self-adjoint, as `w* J w = e` is.
+  have he : e ≠ 0 := by
+    rintro rfl
+    simpa using congrFun₂ hw () ()
   let J' : Matrix n n E := J - e⁻¹ • J * w * wᴴ * J
   let β : Matrix Unit n E := -e⁻¹ • wᴴ * J * A + single () j 1
   have hw_norm : wᴴ * J * w = e • 1 := by
     rw [← hw, Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_inv_cancel₀ he, one_smul]
+  have he_star : star e = e := by
+    have h := congrFun₂ (congrArg conjTranspose hw_norm) () ()
+    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hJ, ← Matrix.mul_assoc,
+      hw_norm] at h
+    simpa using h.symm
   have hJ'_w : J' * w = 0 := by
     simp [J', Matrix.sub_mul, Matrix.mul_assoc, hw_norm, smul_smul, he]
   have hw_J' : wᴴ * J' = 0 := by
@@ -211,7 +219,7 @@ private theorem exists_conjTranspose_mul_mul_eq_sum_single
         simp [Algebra.algebraMap_eq_smul_one])
     obtain ⟨A, hA⟩ := ih (by simp [hd_star, hJ, Matrix.mul_assoc]) hX'
     rw [Finset.sum_insert hj, add_comm, ← hA]
-    exact exists_gram_eq_gram_compl_add_single hJ (hd_star j) (hd j) hw A j
+    exact exists_gram_eq_gram_compl_add_single hJ hw A j
 
 end Core
 
