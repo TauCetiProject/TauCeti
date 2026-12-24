@@ -10,7 +10,7 @@ public import Mathlib.Probability.Independence.Basic
 import TauCeti.MeasureTheory.Integral.LayerCake.QuadraticTail
 import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.FirstPassage
 import TauCeti.Probability.IndependentSeries.PartialSum
 
 /-!
@@ -31,8 +31,9 @@ Event probabilities are outer measures. Expectations in the moment form are lowe
 in `ℝ≥0∞`. No integrability is assumed. The bound is `∞` when `t₀ = ∞` or `E Y ^ p = ∞`.
 Only the summands `X i` with `i < N` need to be (almost everywhere) measurable.
 
-The tail form splits the event `M > t` at the first time `j ≤ N` with `‖S j‖ > t` (Mathlib's
-`disjointed`). On the event `M > 3 t + s` with `Y ≤ s`, the triangle inequality
+The tail form splits the event `M > t` at the first time `j ≤ N` with `‖S j‖ > t` using
+`ProbabilityTheory.iIndepFun.mul_measureReal_biUnion_le`. On the event `M > 3 t + s` with `Y ≤ s`,
+the triangle inequality
 `‖S k‖ ≤ ‖S (j - 1)‖ + ‖X (j - 1)‖ + ‖S k - S j‖` gives an increment `‖S k - S j‖ > 2 t` with
 `j ≤ k ≤ N`; this increment event depends only on `X j, X (j + 1), …`, so it is independent of
 the first-passage event, and it is contained in `M > t`. The moment form feeds the tail form
@@ -59,7 +60,7 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 open TauCeti.Probability (partialSum partialSum_apply partialSum_zero partialSum_succ
   partialSum_sub_partialSum measurable_partialSum ae_forall_le_partialSum_eq blockSigma
-  measurable_blockSigma_of_mem blockSigma_le indep_blockSigma_of_disjoint)
+  measurable_blockSigma_of_mem blockSigma_le)
 
 namespace TauCeti
 
@@ -81,19 +82,16 @@ and let `j` be the first time at which the partial sums have norm greater than `
 `‖S k‖ > 3 t + s` for some `k ≤ N`, then `j ≤ k` and the increment `S k - S j` has norm greater
 than `2 t`. -/
 private theorem le_and_two_mul_lt_norm_sub {N j k : ℕ} {s t : ℝ} {ω : Ω} (hs : 0 ≤ s)
-    (hX : ∀ i < N, ‖X i ω‖ ≤ s) (hj : ω ∈ disjointed (fun j ↦ {ω | t < ‖partialSum X j ω‖}) j)
+    (hX : ∀ i < N, ‖X i ω‖ ≤ s) (hj : t < ‖partialSum X j ω‖)
+    (hbefore : ∀ m < j, ‖partialSum X m ω‖ ≤ t)
     (hkN : k ≤ N) (hk : 3 * t + s < ‖partialSum X k ω‖) :
     j ≤ k ∧ 2 * t < ‖partialSum X k ω - partialSum X j ω‖ := by
-  rw [disjointed_eq_inter_compl] at hj
-  have hbefore (m : ℕ) (hm : m < j) : ‖partialSum X m ω‖ ≤ t :=
-    not_lt.1 (Set.mem_iInter₂.1 hj.2 m hm)
   have hjk : j ≤ k := not_lt.1 fun hkj ↦ by
     linarith [hbefore k hkj, norm_nonneg (partialSum X k ω)]
   refine ⟨hjk, ?_⟩
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · -- `t < ‖S 0‖ = 0`.
-    have := Set.mem_ofPred.1 hj.1
-    simp only [partialSum_zero, Pi.zero_apply, norm_zero] at this
+    simp only [partialSum_zero, Pi.zero_apply, norm_zero] at hj
     linarith [norm_nonneg (partialSum X k ω - partialSum X 0 ω)]
   obtain ⟨m, rfl⟩ : ∃ m, j = m + 1 := ⟨j - 1, by omega⟩
   have htri : ‖partialSum X k ω‖ ≤
@@ -113,37 +111,20 @@ private theorem lt_sup_of_two_mul_lt_norm_sub {N j k : ℕ} {t : ℝ≥0} {ω : 
   · exact ⟨j, Finset.mem_range.2 (Nat.lt_succ_of_le (hjk.trans hkN)),
       by linarith [norm_sub_le (partialSum X k ω) (partialSum X j ω)]⟩
 
-/-- The first-passage times `j ≤ N` at which `‖S j‖` first exceeds `t` partition the event that
-the maximum of `‖S k‖₊` over `k ≤ N` exceeds `t`. -/
-private theorem biUnion_range_disjointed_eq (X : ℕ → Ω → E) (N : ℕ) (t : ℝ≥0) :
-    ⋃ j ∈ Finset.range (N + 1), disjointed (fun j ↦ {ω | (t : ℝ) < ‖partialSum X j ω‖}) j =
-      {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} := by
-  rw [biUnion_range_succ_disjointed, partialSups_eq_biSup]
-  ext ω
-  simp only [Set.mem_ofPred_eq, lt_sup_nnnorm_sum_range_iff, Finset.mem_range, Nat.lt_succ_iff]
-  simp
-
-/-- The covering step of the tail form: if `max_{k ≤ N} ‖S k‖ > 3 t + s`, then either
-`max_{i < N} ‖X i‖ > s`, or, at the first time `j ≤ N` at which `‖S j‖ > t`, some increment
-`S k - S j = ∑_{j ≤ i < k} X i` with `j ≤ k ≤ N` has norm greater than `2 t`. -/
-private theorem lt_sup_or_exists_two_mul_lt_norm_sum_Ico {N : ℕ} {s t : ℝ≥0} {ω : Ω}
-    (hω : 3 * t + s < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) :
-    s < (Finset.range N).sup (fun i ↦ ‖X i ω‖₊) ∨ ∃ j ∈ Finset.range (N + 1),
-      ω ∈ disjointed (fun j ↦ {ω | (t : ℝ) < ‖partialSum X j ω‖}) j ∧
-        ∃ k ∈ Finset.Icc j N, 2 * (t : ℝ) < ‖∑ i ∈ Finset.Ico j k, X i ω‖ := by
-  refine or_iff_not_imp_left.2 fun hY ↦ ?_
+/-- At the first passage of `t` at time `j`, if `M > 3 t + s` and `Y ≤ s`, some increment
+`S k - S j` with `j ≤ k ≤ N` has norm greater than `2 t`. -/
+private theorem exists_two_mul_lt_norm_sum_Ico {N j : ℕ} {s t : ℝ≥0} {ω : Ω}
+    (hj : (t : ℝ) < ‖partialSum X j ω‖) (hbefore : ∀ m < j, ‖partialSum X m ω‖ ≤ t)
+    (hω : 3 * t + s < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊)
+    (hY : (Finset.range N).sup (fun i ↦ ‖X i ω‖₊) ≤ s) :
+    ∃ k ∈ Finset.Icc j N, 2 * (t : ℝ) < ‖∑ i ∈ Finset.Ico j k, X i ω‖ := by
   have hXs (i : ℕ) (hi : i < N) : ‖X i ω‖ ≤ s := by
-    exact_mod_cast Finset.sup_le_iff.1 (not_lt.1 hY) i (Finset.mem_range.2 hi)
+    exact_mod_cast Finset.sup_le_iff.1 hY i (Finset.mem_range.2 hi)
   obtain ⟨k, hk, hlt⟩ := (lt_sup_nnnorm_sum_range_iff X N (3 * t + s) ω).1 hω
   push_cast at hlt
   have hkN := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-  have hωM : ω ∈ {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} :=
-    (lt_sup_nnnorm_sum_range_iff X N t ω).2 ⟨k, hk, by linarith [t.zero_le_coe, s.zero_le_coe]⟩
-  rw [← biUnion_range_disjointed_eq] at hωM
-  simp only [Set.mem_iUnion, exists_prop] at hωM
-  obtain ⟨j, hj, hDj⟩ := hωM
-  obtain ⟨hjk, hlt'⟩ := le_and_two_mul_lt_norm_sub s.zero_le_coe hXs hDj hkN hlt
-  exact ⟨j, hj, hDj, k, Finset.mem_Icc.2 ⟨hjk, hkN⟩, by rwa [← partialSum_sub_partialSum X hjk ω]⟩
+  obtain ⟨hjk, hlt'⟩ := le_and_two_mul_lt_norm_sub s.zero_le_coe hXs hj hbefore hkN hlt
+  exact ⟨k, Finset.mem_Icc.2 ⟨hjk, hkN⟩, by rwa [← partialSum_sub_partialSum X hjk ω]⟩
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableAdd₂ E]
 
@@ -153,47 +134,53 @@ private theorem hoffmannJorgensen_goodLambda_of_measurable (hX : ∀ i, Measurab
     μ {ω | 3 * t + s < ((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) ∧
       ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) ≤ s} ≤
       μ {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ^ 2 := by
-  -- `D j = disjointed F j`: the norm of the partial sums exceeds `t` for the first time at `j`.
+  have := h_indep.isProbabilityMeasure
+  set D := {ω | 3 * t + s < ((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) ∧
+    ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) ≤ s}
   set F : ℕ → Set Ω := fun j ↦ {ω | (t : ℝ) < ‖partialSum X j ω‖}
   -- `B j`: some increment after time `j` has norm greater than `2 t`.
   let B (j : ℕ) : Set Ω := ⋃ k ∈ Finset.Icc j N, {ω | 2 * (t : ℝ) < ‖∑ i ∈ Finset.Ico j k, X i ω‖}
   set M := {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊}
-  have hF (i j : ℕ) (hij : i ≤ j) : MeasurableSet[blockSigma X (Set.Iio j)] (F i) :=
+  have hF (j : ℕ) : MeasurableSet[blockSigma X (Set.Iio j)] (F j) :=
     measurableSet_lt measurable_const (continuous_norm.measurable.comp (measurable_partialSum
-      fun l hl ↦ measurable_blockSigma_of_mem (Set.mem_Iio.2 (hl.trans_le hij))))
-  have hD (j : ℕ) : MeasurableSet[blockSigma X (Set.Iio j)] (disjointed F j) := by
-    rw [disjointed_eq_inter_compl]
-    exact (hF j j le_rfl).inter
-      (MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun hi ↦ (hF i j hi.le).compl)
+      fun l hl ↦ measurable_blockSigma_of_mem (Set.mem_Iio.2 hl)))
   have hB (j : ℕ) : MeasurableSet[blockSigma X (Set.Ici j)] (B j) :=
     Finset.measurableSet_biUnion _ fun k _ ↦ measurableSet_lt measurable_const
       (continuous_norm.measurable.comp (Finset.measurable_sum _ fun i hi ↦
         measurable_blockSigma_of_mem (Set.mem_Ici.2 (Finset.mem_Ico.1 hi).1)))
-  have hprod (j : ℕ) : μ (disjointed F j ∩ B j) = μ (disjointed F j) * μ (B j) :=
-    ((indep_blockSigma_of_disjoint h_indep hX
-      (Set.Iio_disjoint_Ici le_rfl)).indepSet_of_measurableSet (hD j) (hB j)).measure_inter_eq_mul
-  have hM : M = ⋃ j ∈ Finset.range (N + 1), disjointed F j :=
-    (biUnion_range_disjointed_eq X N t).symm
+  have hM : (⋃ j ∈ Finset.range (N + 1), F j) = M := by
+    ext ω
+    simp only [F, M, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop, lt_sup_nnnorm_sum_range_iff]
   have hBM (j : ℕ) : B j ⊆ M := by
     simp only [B, Set.iUnion_subset_iff]
     intro k hk ω hω
     obtain ⟨hjk, hkN⟩ := Finset.mem_Icc.1 hk
     exact lt_sup_of_two_mul_lt_norm_sub hjk hkN
       (by rwa [partialSum_sub_partialSum X hjk ω])
-  calc
-    _ ≤ μ (⋃ j ∈ Finset.range (N + 1), disjointed F j ∩ B j) := by
-        refine measure_mono fun ω hω ↦ ?_
-        obtain ⟨j, hj, hDj, k, hk, hlt⟩ :=
-          (lt_sup_or_exists_two_mul_lt_norm_sum_Ico hω.1).resolve_left (not_lt.2 hω.2)
-        exact Set.mem_biUnion hj ⟨hDj, Set.mem_biUnion hk hlt⟩
-    _ ≤ ∑ j ∈ Finset.range (N + 1), μ (disjointed F j) * μ M := by
-        refine (measure_biUnion_finset_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-        rw [hprod j]
-        gcongr
-        exact hBM j
-    _ = _ := by
-        rw [← Finset.sum_mul, ← measure_biUnion_finset ((disjoint_disjointed F).set_pairwise _)
-          fun j _ ↦ blockSigma_le _ (fun i _ ↦ hX i) _ (hD j), ← hM, sq]
+  -- At first passage, absence of a large subsequent increment rules out D.
+  have key := h_indep.mul_measureReal_biUnion_le hX (s := Finset.range (N + 1))
+    (A := F) (B := fun j ↦ (B j)ᶜ) (T := M \ D) (c := 1 - μ.real M)
+    (fun j _ ↦ hF j) (fun j _ ↦ (hB j).compl) (by
+      intro j _
+      rw [probReal_compl_eq_one_sub (blockSigma_le _ (fun i _ ↦ hX i) _ (hB j))]
+      exact sub_le_sub_left (measureReal_mono (hBM j)) _) (by
+      intro j hj ω hω hbefore hcomp
+      refine ⟨hM ▸ Set.mem_biUnion hj hω, fun hD ↦ hcomp ?_⟩
+      obtain ⟨k, hk, hlt⟩ := exists_two_mul_lt_norm_sum_Ico (X := X) (j := j) (t := t)
+        hω (fun m hm ↦ not_lt.1 (hbefore m (Finset.mem_range.2
+          (hm.trans (Finset.mem_range.1 hj))) hm)) hD.1 hD.2
+      exact Set.mem_biUnion hk hlt)
+  have hD : MeasurableSet D :=
+    (measurableSet_lt measurable_const (Finset.measurable_sup_apply _ fun k _ ↦
+      continuous_nnNorm.measurable.comp (Finset.measurable_sum _ fun i _ ↦ hX i))).inter
+      (measurableSet_le (Finset.measurable_sup_apply _ fun i _ ↦
+        continuous_nnNorm.measurable.comp (hX i)) measurable_const)
+  have hDM : D ⊆ M := fun ω hω ↦ lt_of_le_of_lt
+    ((le_mul_of_one_le_left (zero_le : 0 ≤ t) (by norm_num : (1 : ℝ≥0) ≤ 3)).trans le_self_add) hω.1
+  rw [hM, measureReal_sdiff hDM hD] at key
+  rw [← ENNReal.toReal_le_toReal (measure_ne_top μ D) (by finiteness), ENNReal.toReal_pow]
+  simp only [measureReal_def] at key
+  linarith
 
 /-- For an almost everywhere measurable independent family,
 `P(M > 3 t + s, Y ≤ s) ≤ P(M > t) ^ 2`. -/
@@ -264,7 +251,7 @@ theorem hoffmannJorgensen_lintegral_rpow_le {N : ℕ} (hX : ∀ i < N, AEMeasura
     (Finset.aemeasurable_sup_apply _ hS).coe_nnreal_ennreal
     (Finset.aemeasurable_sup_apply _ fun i hi ↦ continuous_nnNorm.measurable.comp_aemeasurable
       (hX i (Finset.mem_range.1 hi))).coe_nnreal_ennreal hp (by norm_num) (by norm_num)
-    (fun v ↦ ?_) fun hy ↦ ?_
+    (fun v _ ↦ ?_) fun hy ↦ ?_
   · have h4 : (4 : ℝ≥0∞) * v = ↑(3 * v + v) := by push_cast; ring
     simp only [h4, ENNReal.coe_lt_coe, ENNReal.coe_le_coe]
     exact hoffmannJorgensen_goodLambda hX h_indep v v

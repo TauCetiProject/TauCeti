@@ -37,8 +37,8 @@ then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`.
 almost every path of a family `f t` is bounded above, the set where the whole path lies below `n`
 has measure tending to the total mass.
 
-At and above the infimum of the positive levels `t` with `μ {y | t < A y} ≤ δ`, the superlevel
-set still has measure at most `δ`; this follows from `exists_lt_lt_measure_setOf_lt`.
+In a densely ordered target, a uniform bound on the distribution function over a set of levels
+also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
 
 ## Main statements
 
@@ -46,8 +46,8 @@ set still has measure at most `δ`; this follows from `exists_lt_lt_measure_setO
   `s ↦ μ {y | s < f y}`.
 * `MeasureTheory.Measure.exists_lt_lt_measure_setOf_lt`: if `c < μ {y | t < f y}`, then
   `c < μ {y | s < f y}` for some `s > t`, when the order is dense.
-* `MeasureTheory.Measure.measure_lt_le_of_sInf_le`: at and above the infimum of the positive
-  levels `t` with `μ {y | t < A y} ≤ δ`, the superlevel set still has measure at most `δ`.
+* `MeasureTheory.Measure.measure_setOf_lt_le_of_isGLB`: a bound on `μ {y | s < f y}` for all
+  `s ∈ S` holds at the greatest lower bound of `S` when the order is dense.
 * `MeasureTheory.Measure.tendsto_measure_inter_setOf_lt_nhdsGT`: if `t < f` on a set `s` of
   finite measure, the measure of `s ∩ {y | f y < r}` tends to `0` as `r` decreases to `t`, when
   these sets are null measurable.
@@ -103,15 +103,15 @@ theorem exists_lt_lt_measure_setOf_lt [DenselyOrdered β] {c : ℝ≥0∞} (h : 
     (t := t))).tendsto.eventually_const_lt h
   exact (hc.and self_mem_nhdsWithin).exists.imp fun s hs ↦ ⟨hs.2, hs.1⟩
 
-/-- The outer measure of a strict superlevel set is at most `δ` at and above the infimum
-of the positive levels whose superlevel sets have outer measure at most `δ`. -/
-theorem measure_lt_le_of_sInf_le {A : α → ℝ≥0∞} {δ T : ℝ≥0∞}
-    (hT : sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ δ} ≤ T) :
-    μ {ω | T < A ω} ≤ δ := by
+/-- In a densely ordered target, if the strict superlevel sets at all levels in `S` have outer
+measure at most `δ`, so does the strict superlevel set at the greatest lower bound of `S`. -/
+theorem measure_setOf_lt_le_of_isGLB [DenselyOrdered β] {S : Set β} {δ : ℝ≥0∞}
+    (hS : ∀ s ∈ S, μ {y | s < f y} ≤ δ) (ht : IsGLB S t) :
+    μ {y | t < f y} ≤ δ := by
   by_contra! h
-  obtain ⟨u, hTu, hu⟩ := μ.exists_lt_lt_measure_setOf_lt h
-  obtain ⟨t, ⟨-, ht⟩, htu⟩ := sInf_lt_iff.1 (hT.trans_lt hTu)
-  exact hu.not_ge ((measure_mono fun ω hω ↦ htu.trans hω).trans ht)
+  obtain ⟨u, htu, hu⟩ := μ.exists_lt_lt_measure_setOf_lt h
+  obtain ⟨s, hs, -, hsu⟩ := ht.exists_between htu
+  exact hu.not_ge ((measure_mono fun y hy ↦ hsu.trans hy).trans (hS s hs))
 
 /-- **Continuity from above at a strict lower bound.** If `t < f` on a set `s` of finite measure
 and the sets `s ∩ {y | f y < r}`, `r > t`, are null measurable, then their measure tends to `0` as
