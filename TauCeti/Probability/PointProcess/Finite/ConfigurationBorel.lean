@@ -27,8 +27,8 @@ laws and Markov kernels. Throughout, configurations carry `TauCeti.configMeasura
 activated by the scope `TauCeti.FiniteConfiguration`, rather than the σ-algebra generated only
 by individual membership tests.
 
-On a countably separated point space, a function of a point and a configuration is jointly
-measurable exactly when it is measurable in the point and the tuple on every tuple space
+On a countably separated point space, joint measurability in a parameter and a configuration
+is equivalent to joint measurability in the parameter and the tuple on every tuple space
 (`TauCeti.measurable_uncurry_iff_comp_toConfig`); the proof enumerates each configuration in
 increasing order.
 -/
@@ -180,16 +180,19 @@ theorem standardBorelSpace_finset [StandardBorelSpace S] : StandardBorelSpace (F
 
 scoped[TauCeti.FiniteConfiguration] attribute [instance] TauCeti.standardBorelSpace_finset
 
-/-- On a countably separated point space, a function of a point and a finite configuration is
-jointly measurable exactly when it is measurable on every tuple space, as a function of a point
-and a tuple. -/
-theorem measurable_uncurry_iff_comp_toConfig [MeasurableSpace.CountablySeparated S] {β : Type*}
-    [MeasurableSpace β] {g : S → Finset S → β} :
+/-- On a countably separated point space, a function of a parameter and a finite configuration
+is jointly measurable exactly when it is jointly measurable in the parameter and the tuple
+on every tuple space. -/
+theorem measurable_uncurry_iff_comp_toConfig [MeasurableSpace.CountablySeparated S]
+    {T β : Type*} [MeasurableSpace T] [MeasurableSpace β] {g : T → Finset S → β} :
     Measurable (uncurry g) ↔
-      ∀ n : ℕ, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2) := by
+      ∀ n : ℕ, Measurable fun z : T × (Fin n → S) ↦ g z.1 (toConfig z.2) := by
   refine ⟨fun hg ↦ hg.comp_toConfig_snd, fun hg ↦ ?_⟩
   obtain hS | ⟨⟨ξ₀⟩⟩ := isEmpty_or_nonempty S
-  · exact Subsingleton.measurable
+  · have he : uncurry g = fun p : T × Finset S ↦ g p.1 (toConfig (Fin.elim0 : Fin 0 → S)) :=
+      funext fun p ↦ congrArg (g p.1) (Subsingleton.elim _ _)
+    rw [he]
+    exact (hg 0).comp (measurable_fst.prodMk measurable_const)
   -- An injective measurable real-valued map orders the points, and the increasing enumeration
   -- `E x` of a configuration `x` is measurable in `x`.
   obtain ⟨φ, hφ, hφi⟩ := MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated S
@@ -216,7 +219,7 @@ theorem measurable_uncurry_iff_comp_toConfig [MeasurableSpace.CountablySeparated
     congr 1
     funext i
     simp [pad]
-  have h := (measurable_from_prod_countable_right (f := fun p : ℕ × (S × Finset S) ↦
+  have h := (measurable_from_prod_countable_right (f := fun p : ℕ × (T × Finset S) ↦
     g p.2.1 (toConfig (pad p.1 (E.symm p.2.2).val))) fun n ↦ (hg n).comp
       (measurable_fst.prodMk ((hpad n).comp
         (measurable_subtypeVal.comp (E.symm.measurable.comp measurable_snd))))).comp

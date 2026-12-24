@@ -269,11 +269,11 @@ theorem measurable_card_filter_mem [MeasurableEq S] {A : Set S} (hA : Measurable
   classical
   simpa using measurable_card_filter_mem (S := S) MeasurableSet.univ
 
-/-- A jointly measurable function of a point and a configuration is measurable on every tuple
-space, as a function of a point and a tuple. -/
-theorem _root_.Measurable.comp_toConfig_snd {β : Type*} [MeasurableSpace β]
-    {g : S → Finset S → β} (hg : Measurable (uncurry g)) (n : ℕ) :
-    Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2) :=
+/-- A jointly measurable function of a parameter and a configuration remains measurable
+when the configuration is obtained from a tuple. -/
+theorem _root_.Measurable.comp_toConfig_snd {T β : Type*} [MeasurableSpace T] [MeasurableSpace β]
+    {g : T → Finset S → β} (hg : Measurable (uncurry g)) (n : ℕ) :
+    Measurable fun z : T × (Fin n → S) ↦ g z.1 (toConfig z.2) :=
   hg.comp (measurable_fst.prodMk ((measurable_toConfig n).comp measurable_snd))
 
 /-- Inserting a point into the configuration of a tuple is measurable in the point and the

@@ -50,6 +50,14 @@ theorem configLaw_def (μ : Measure S) (W : Set S) (h : Finset S → ℝ≥0) :
       fun x => (h x : ℝ≥0∞) / ∫⁻ y, h y ∂poissonConfigLaw μ W :=
   (rfl)
 
+/-- When the normalising constant is nonzero, the configuration law is the measure with
+density `h` against the Poisson law scaled by the reciprocal of that constant. -/
+theorem configLaw_eq_smul (hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W ≠ 0) :
+    configLaw μ W h = (∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W)⁻¹ •
+      (poissonConfigLaw μ W).withDensity fun x ↦ (h x : ℝ≥0∞) := by
+  rw [← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 hZ), configLaw_def]
+  simp only [div_eq_mul_inv, mul_comm, Pi.smul_def, smul_eq_mul]
+
 /-- The mass that `configLaw μ W h` gives a null-measurable set `s` is the integral of `h` over `s`
 divided by the normalising constant, when that constant is not `0`. -/
 theorem configLaw_apply (hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W ≠ 0) {s : Set (Finset S)}

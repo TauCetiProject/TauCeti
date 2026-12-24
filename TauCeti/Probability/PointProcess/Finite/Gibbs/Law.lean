@@ -248,9 +248,9 @@ density `z^{n(x)} e^{-β H x}` against the Poisson reference law. -/
 theorem gibbsLaw_eq_smul (hZ : partitionFunction μ Λ z β H ≠ 0) :
     gibbsLaw μ Λ z β H = (partitionFunction μ Λ z β H)⁻¹ • (poissonConfigLaw μ Λ).withDensity
       fun x ↦ ((z ^ x.card * gibbsWeight β H x : ℝ≥0) : ℝ≥0∞) := by
-  rw [← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 hZ), gibbsLaw_def, configLaw_def,
-    partitionFunction_def]
-  simp only [div_eq_mul_inv, mul_comm, Pi.smul_def, smul_eq_mul]
+  rw [gibbsLaw_def, partitionFunction_def]
+  rw [partitionFunction_def] at hZ
+  exact configLaw_eq_smul hZ
 
 /-- **The Poisson case.** At `β = 0` the Gibbs measure is the Poisson law of intensity `z μ`, for
 every energy, on a window of finite mass on which `μ` has no atoms, in a space with measurable
