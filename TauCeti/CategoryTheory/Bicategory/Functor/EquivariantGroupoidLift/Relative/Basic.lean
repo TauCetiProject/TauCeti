@@ -312,7 +312,7 @@ noncomputable def totalMapIso {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) :
   letI := L.isEquivalence_comparison
   -- On the prescribed arrows, `L.total` is the transport of the restriction of `L.joint`, by
   -- definition.
-  Pseudofunctor.transportMapIso L.comparison φ.toLoc
+  Pseudofunctor.StrongTrans.transportMapIso L.comparison φ.toLoc
 
 @[simp]
 theorem totalMapIso_hom_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M : P.obj ⟨X⟩) :
@@ -321,7 +321,7 @@ theorem totalMapIso_hom_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M 
           ((L.fiberEquivalence X.obj).inverse.obj M) ≫
         (P.map φ.toLoc).toFunctor.map ((L.fiberEquivalence X.obj).counit.app M) :=
   have := L.isEquivalence_comparison
-  Pseudofunctor.transportMapIso_hom_app L.comparison φ.toLoc M
+  Pseudofunctor.StrongTrans.transportMapIso_hom_app L.comparison φ.toLoc M
 
 @[simp]
 theorem totalMapIso_inv_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M : P.obj ⟨X⟩) :
@@ -330,7 +330,7 @@ theorem totalMapIso_inv_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M 
         (L.comparison.naturality φ.toLoc).inv.toNatTrans.app
           ((L.fiberEquivalence X.obj).inverse.obj M) :=
   have := L.isEquivalence_comparison
-  Pseudofunctor.transportMapIso_inv_app L.comparison φ.toLoc M
+  Pseudofunctor.StrongTrans.transportMapIso_inv_app L.comparison φ.toLoc M
 
 /-- The isomorphisms `totalMapIso` are compatible with the unit isomorphisms of the total
 pseudofunctor and of `P`. -/
@@ -343,7 +343,7 @@ theorem totalMapIso_hom_app_comp_mapId'_hom_app {X : PrescribedParameters Γ H} 
         (congrArg (fun f ↦ f.hom.toLoc) hφ)).hom.toNatTrans.app M := by
   have := L.isEquivalence_comparison
   -- `L.fiberEquivalence` is given by the components of `L.comparison`, by definition.
-  exact (Pseudofunctor.transportMapIso_hom_app_comp_mapId'_hom_app L.comparison φ.toLoc
+  exact (Pseudofunctor.StrongTrans.transportMapIso_hom_app_comp_mapId'_hom_app L.comparison φ.toLoc
     (congrArg Quiver.Hom.toLoc hφ) M).trans (congrArg (fun t ↦ t.hom.toNatTrans.app M)
       (Pseudofunctor.toPseudofunctor_comp_transport_mapId' L.joint L.fiberEquivalence
         (wideSubcategoryInclusion (parameterTrivial Γ H)) φ hφ))
@@ -361,8 +361,9 @@ theorem totalMapIso_hom_app_comp_mapComp'_hom_app {X Y Z : PrescribedParameters 
           (P.map ψ.toLoc).toFunctor.map ((L.totalMapIso φ).hom.app M) := by
   have := L.isEquivalence_comparison
   -- As above.
-  exact (Pseudofunctor.transportMapIso_hom_app_comp_mapComp'_hom_app L.comparison φ.toLoc ψ.toLoc
-    χ.toLoc (congrArg Quiver.Hom.toLoc h) M).trans (congrArg (fun t ↦ t.hom.toNatTrans.app M ≫ _)
+  exact (Pseudofunctor.StrongTrans.transportMapIso_hom_app_comp_mapComp'_hom_app L.comparison
+    φ.toLoc ψ.toLoc χ.toLoc (congrArg Quiver.Hom.toLoc h) M).trans
+    (congrArg (fun t ↦ t.hom.toNatTrans.app M ≫ _)
       (Pseudofunctor.toPseudofunctor_comp_transport_mapComp' L.joint L.fiberEquivalence
         (wideSubcategoryInclusion (parameterTrivial Γ H)) φ ψ χ h))
 

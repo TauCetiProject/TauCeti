@@ -40,11 +40,11 @@ when `F` is, is `CategoryTheory.Pseudofunctor.isStack_transport_iff`, in
 * `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapId'` and
   `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapComp'`: transport commutes with
   pullback along a functor.
-* `CategoryTheory.Pseudofunctor.transportMapIso`: for a strong transformation `η : F ⟶ G` whose
-  components are equivalences, the functors of the transport of `F` along them are isomorphic to
-  those of `G`, compatibly with the unit and composition isomorphisms
-  (`CategoryTheory.Pseudofunctor.transportMapIso_hom_app_comp_mapId'_hom_app`,
-  `CategoryTheory.Pseudofunctor.transportMapIso_hom_app_comp_mapComp'_hom_app`).
+* `CategoryTheory.Pseudofunctor.StrongTrans.transportMapIso`: for a strong transformation
+  `η : F ⟶ G` whose components are equivalences, the functors of the transport of `F` along them
+  are isomorphic to those of `G`, compatibly with the unit and composition isomorphisms
+  (`CategoryTheory.Pseudofunctor.StrongTrans.transportMapIso_hom_app_comp_mapId'_hom_app`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.transportMapIso_hom_app_comp_mapComp'_hom_app`).
 -/
 
 public section
@@ -262,29 +262,29 @@ noncomputable abbrev StrongTrans.appEquivalence (b : B₀) :
 
 /-- If the components of `η : F ⟶ G` are equivalences, the functors of the transport of `F` along
 them are isomorphic to those of `G`. -/
-noncomputable def transportMapIso {b b' : LocallyDiscrete B₀} (f : b ⟶ b') :
+noncomputable def StrongTrans.transportMapIso {b b' : LocallyDiscrete B₀} (f : b ⟶ b') :
     ((F.transport (StrongTrans.appEquivalence η)).map f).toFunctor ≅ (G.map f).toFunctor :=
   Functor.isoWhiskerLeft (StrongTrans.appEquivalence η b.as).inverse
       (Cat.Hom.toNatIso (η.naturality f)) ≪≫
     (StrongTrans.appEquivalence η b.as).invFunIdAssoc (G.map f).toFunctor
 
 @[simp]
-lemma transportMapIso_hom_app {b b' : LocallyDiscrete B₀} (f : b ⟶ b') (x : G.obj b) :
-    (transportMapIso η f).hom.app x =
+lemma StrongTrans.transportMapIso_hom_app {b b' : LocallyDiscrete B₀} (f : b ⟶ b') (x : G.obj b) :
+    (StrongTrans.transportMapIso η f).hom.app x =
       (η.naturality f).hom.toNatTrans.app ((StrongTrans.appEquivalence η b.as).inverse.obj x) ≫
         (G.map f).toFunctor.map ((StrongTrans.appEquivalence η b.as).counit.app x) := by
-  rw [transportMapIso]
+  rw [StrongTrans.transportMapIso]
   -- The first factor is a whiskering of the naturality isomorphism, with these components by
   -- definition.
   exact congrArg (_ ≫ ·) (Equivalence.invFunIdAssoc_hom_app ..)
 
 @[simp]
-lemma transportMapIso_inv_app {b b' : LocallyDiscrete B₀} (f : b ⟶ b') (x : G.obj b) :
-    (transportMapIso η f).inv.app x =
+lemma StrongTrans.transportMapIso_inv_app {b b' : LocallyDiscrete B₀} (f : b ⟶ b') (x : G.obj b) :
+    (StrongTrans.transportMapIso η f).inv.app x =
       (G.map f).toFunctor.map ((StrongTrans.appEquivalence η b.as).counitInv.app x) ≫
         (η.naturality f).inv.toNatTrans.app
           ((StrongTrans.appEquivalence η b.as).inverse.obj x) := by
-  rw [transportMapIso]
+  rw [StrongTrans.transportMapIso]
   -- The last factor is a whiskering of the naturality isomorphism, with these components by
   -- definition.
   exact congrArg (· ≫ _) (Equivalence.invFunIdAssoc_inv_app ..)
@@ -292,9 +292,9 @@ lemma transportMapIso_inv_app {b b' : LocallyDiscrete B₀} (f : b ⟶ b') (x : 
 /-- The isomorphisms `transportMapIso` are compatible with the unit isomorphisms of the transport of
 `F` and of `G`. -/
 @[reassoc]
-lemma transportMapIso_hom_app_comp_mapId'_hom_app {b : LocallyDiscrete B₀} (f : b ⟶ b)
+lemma StrongTrans.transportMapIso_hom_app_comp_mapId'_hom_app {b : LocallyDiscrete B₀} (f : b ⟶ b)
     (hf : f = 𝟙 b) (x : G.obj b) :
-    (transportMapIso η f).hom.app x ≫ (G.mapId' f hf).hom.toNatTrans.app x =
+    (StrongTrans.transportMapIso η f).hom.app x ≫ (G.mapId' f hf).hom.toNatTrans.app x =
       ((F.transport (StrongTrans.appEquivalence η)).mapId' f hf).hom.toNatTrans.app x := by
   have hn := StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app η f hf
     ((StrongTrans.appEquivalence η b.as).inverse.obj x)
@@ -302,7 +302,7 @@ lemma transportMapIso_hom_app_comp_mapId'_hom_app {b : LocallyDiscrete B₀} (f 
     ((StrongTrans.appEquivalence η b.as).counit.app x)
   -- The equations are composed as terms, because the objects in them are written through `F`,
   -- through its transport and through `G`, and agree only after unfolding.
-  refine (congrArg (· ≫ _) (transportMapIso_hom_app η f x)).trans (Eq.trans ?_
+  refine (congrArg (· ≫ _) (StrongTrans.transportMapIso_hom_app η f x)).trans (Eq.trans ?_
     (transport_mapId'_hom_toNatTrans_app (e := StrongTrans.appEquivalence η) f hf
       x).symm)
   refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hε).trans ?_)
@@ -311,13 +311,13 @@ lemma transportMapIso_hom_app_comp_mapId'_hom_app {b : LocallyDiscrete B₀} (f 
 /-- The isomorphisms `transportMapIso` are compatible with the composition isomorphisms of the
 transport of `F` and of `G`. -/
 @[reassoc]
-lemma transportMapIso_hom_app_comp_mapComp'_hom_app {b₀ b₁ b₂ : LocallyDiscrete B₀} (f : b₀ ⟶ b₁)
-    (g : b₁ ⟶ b₂) (fg : b₀ ⟶ b₂) (h : f ≫ g = fg) (x : G.obj b₀) :
-    (transportMapIso η fg).hom.app x ≫ (G.mapComp' f g fg h).hom.toNatTrans.app x =
+lemma StrongTrans.transportMapIso_hom_app_comp_mapComp'_hom_app {b₀ b₁ b₂ : LocallyDiscrete B₀}
+    (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (fg : b₀ ⟶ b₂) (h : f ≫ g = fg) (x : G.obj b₀) :
+    (StrongTrans.transportMapIso η fg).hom.app x ≫ (G.mapComp' f g fg h).hom.toNatTrans.app x =
       ((F.transport (StrongTrans.appEquivalence η)).mapComp' f g fg h).hom.toNatTrans.app x ≫
-        (transportMapIso η g).hom.app
+        (StrongTrans.transportMapIso η g).hom.app
             (((F.transport (StrongTrans.appEquivalence η)).map f).toFunctor.obj x) ≫
-          (G.map g).toFunctor.map ((transportMapIso η f).hom.app x) := by
+          (G.map g).toFunctor.map ((StrongTrans.transportMapIso η f).hom.app x) := by
   -- The cancellation of the unit and the counit of the fibre equivalence at `b₁`.
   have cancel {𝒞 𝒟 : Type u'} [Category.{v'} 𝒞] [Category.{v'} 𝒟] (G : 𝒞 ⥤ 𝒟) {c₀ c₁ c₂ c₃ : 𝒞}
       {d₀ d₁ d₂ d₃ : 𝒟} {n : d₀ ⟶ d₁} {e : d₁ ⟶ d₂} {k : d₂ ⟶ G.obj c₃} {k' : d₁ ⟶ G.obj c₂}
@@ -331,11 +331,11 @@ lemma transportMapIso_hom_app_comp_mapComp'_hom_app {b₀ b₁ b₂ : LocallyDis
   let y := (F.map f).toFunctor.obj x'
   have hn := StrongTrans.naturality_comp'_hom_app_comp_mapComp'_hom_app η f g fg h x'
   -- As above, the equations are composed as terms.
-  refine (congrArg (· ≫ _) (transportMapIso_hom_app η fg x)).trans (Eq.trans ?_
+  refine (congrArg (· ≫ _) (StrongTrans.transportMapIso_hom_app η fg x)).trans (Eq.trans ?_
     (congrArg₂ (· ≫ ·) ((transport_mapComp'_hom_toNatTrans_app
         (e := StrongTrans.appEquivalence η) f g fg h x).trans (Functor.map_comp _ _ _))
-      (congrArg₂ (· ≫ ·) (transportMapIso_hom_app η g _)
-        (congrArg (G.map g).toFunctor.map (transportMapIso_hom_app η f x)))).symm)
+      (congrArg₂ (· ≫ ·) (StrongTrans.transportMapIso_hom_app η g _)
+        (congrArg (G.map g).toFunctor.map (StrongTrans.transportMapIso_hom_app η f x)))).symm)
   exact cancel (G.map g).toFunctor
     ((G.mapComp' f g fg h).hom.toNatTrans.naturality
       ((StrongTrans.appEquivalence η b₀.as).counit.app x)) hn
