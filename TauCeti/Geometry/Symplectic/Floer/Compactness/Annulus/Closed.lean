@@ -144,9 +144,14 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus
         ω.floerEnergyDensity (Ks p) (Kt p) u (equivRealProdCLM w) < δ → b ^ 2 < δ →
       ∀ w ∈ {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2},
         ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u (equivRealProdCLM w) < η := by
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨δ, hδ, hsmall⟩ :=
-    hω.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt he he_inj hW hC
-      hD hCDW hJ hXs hXt hJt hc hJc hBs hBt (by positivity : 0 < η / 64)
+    hω.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt isCompact_univ
+      (fun x _ ↦ he x) he_inj.injOn hW hC hD hCDW hJ hXs hXt
+      (fun p hp z hz x _ ↦ hJt p hp z hz x) hc (fun p hp z hz x _ ↦ hJc p hp z hz x)
+      (fun p hp z hz x _ ↦ hBs p hp z hz x) (fun p hp z hz x _ ↦ hBt p hp z hz x)
+      (by positivity : 0 < η / 64)
   refine ⟨δ / 2, by positivity, fun p u Ω w₀ a b hp hΩ hΩD hu hfl hAU hE hb w hw ↦ ?_⟩
   set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
   set A := {w : ℂ | a / 4 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 2 * b}
@@ -175,7 +180,7 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus
       floerEnergyDensity_nonneg hω (hJt p hp _ (hΩD (hAΩ hz)) _) (hfl z (hAΩ hz))).trans_lt hE
   have ht8 : (t / 8) ^ 2 < δ / 2 := by
     nlinarith [mul_self_le_mul_self ht.le hw.2]
-  have h := hsmall hp hΩ hΩD hu hfl (by positivity) hcU (by linarith)
+  have h := hsmall hp hΩ hΩD (mapsTo_univ _ _) hu hfl (by positivity) hcU (by linarith)
   calc t ^ 2 * ρ (L' w) = 64 * ((t / 8) ^ 2 * ρ (L' w)) := by ring
     _ < 64 * (η / 64) := by gcongr
     _ = η := by ring
