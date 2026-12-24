@@ -34,8 +34,8 @@ This file defines the shells, the shell sums and their limit, and proves the fac
 that need only one shell at a time. For a Poisson random measure of intensity `Leb ⊗ ν`, the shell
 sum `M^n_t` has mean `0` and characteristic function `exp (t ∫_{S_n} (e^{iur} - 1 - iur) dν)`
 whenever `ν (S_n) < ∞`. When `∫_{|r| ≤ 1} r² dν < ∞`, every shell has finite measure, the
-exponents converge to `t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν`, and so wherever the shell sums
-converge almost surely the limit `M_t` has the corresponding characteristic function.
+exponents converge to `t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν`, so the characteristic functions of
+the shell sums converge to `exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)`.
 
 ## Main definitions
 
@@ -53,9 +53,9 @@ converge almost surely the limit `M_t` has the corresponding characteristic func
   characteristic function of `M^n_t`.
 * `TauCeti.Probability.tendsto_setIntegral_smallJumpShell`: integrals over the shells tend to the
   integral over `{|r| ≤ 1}` for an integrand vanishing at `0`.
-* `TauCeti.Probability.IsPoissonRandomMeasure.charFun_map_compensatedSmallJumps_of_ae_tendsto`:
-  the characteristic function `exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)` of `M_t`, when the
-  shell sums converge almost surely.
+* `TauCeti.Probability.IsPoissonRandomMeasure.tendsto_charFun_map_compensatedShellSum`: the
+  characteristic functions of the shell sums `M^n_t` tend to
+  `exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)`.
 
 ## References
 
@@ -422,43 +422,17 @@ private theorem integrableOn_cexp_sub_one_sub
         rw [sub_sub]; exact h
     _ = u ^ 2 / 2 * r ^ 2 := by ring
 
-/-- **The characteristic function of the compensated sum of the small marks.** For a Poisson
-random measure `N` of intensity `Leb ⊗ ν` with `∫_{|r| ≤ 1} r² dν < ∞`, if the shell sums `M^n_t`
-converge almost surely, then `E e^{iuM_t} = exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)`. -/
-theorem IsPoissonRandomMeasure.charFun_map_compensatedSmallJumps_of_ae_tendsto [SFinite ν]
+/-- **The limit of the characteristic functions of the shell sums.** For a Poisson random measure
+`N` of intensity `Leb ⊗ ν` with `∫_{|r| ≤ 1} r² dν < ∞`, the characteristic functions of the shell
+sums `M^n_t` converge to `exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)` as `n → ∞`. -/
+theorem IsPoissonRandomMeasure.tendsto_charFun_map_compensatedShellSum [SFinite ν]
     [MeasurableSpace Ω] {P : Measure Ω} (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
-    (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞)
-    (hconv : ∀ᵐ ω ∂P, ∃ c, Tendsto (fun n : ℕ ↦ compensatedShellSum N ν n t ω) atTop (𝓝 c))
-    (u : ℝ) :
-    charFun (P.map (compensatedSmallJumps N ν t)) u =
-      cexp ((t : ℂ) *
-        ∫ r in {r : ℝ | |r| ≤ 1}, (cexp ((u * r : ℝ) * I) - 1 - (u * r : ℝ) * I) ∂ν) := by
-  have := hN.isProbabilityMeasure
-  -- `charFun` of a measurable real random variable as an expectation.
-  have hchar {Y : Ω → ℝ} (hY : Measurable Y) :
-      charFun (P.map Y) u = ∫ ω, cexp ((u : ℂ) * Y ω * I) ∂P := by
-    rw [charFun_apply, integral_map hY.aemeasurable (by fun_prop)]
-    simp [RCLike.inner_apply]
-  -- The characteristic functions of the shell sums converge to that of `M_t`.
-  have hlim : Tendsto (fun n ↦ charFun (P.map (compensatedShellSum N ν n t)) u) atTop
-      (𝓝 (charFun (P.map (compensatedSmallJumps N ν t)) u)) := by
-    simp_rw [hchar (measurable_compensatedShellSum hN.measurable ν _ t),
-      hchar (measurable_compensatedSmallJumps hN.measurable ν t)]
-    refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
-      (fun n ↦ ?_) (integrable_const 1) (fun n ↦ ae_of_all _ fun ω ↦ ?_) ?_
-    · have := measurable_compensatedShellSum hN.measurable ν n t
-      fun_prop
-    · rw [← ofReal_mul, norm_exp_ofReal_mul_I]
-    filter_upwards [hconv] with ω hω
-    exact ((((continuous_ofReal.tendsto _).comp
-      (tendsto_compensatedShellSum hω)).const_mul (u : ℂ)).mul_const I).cexp
-  -- The characteristic functions of the shell sums converge to the claimed limit.
-  have hlim' : Tendsto (fun n ↦ charFun (P.map (compensatedShellSum N ν n t)) u) atTop
+    (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) (u : ℝ) :
+    Tendsto (fun n ↦ charFun (P.map (compensatedShellSum N ν n t)) u) atTop
       (𝓝 (cexp ((t : ℂ) *
         ∫ r in {r : ℝ | |r| ≤ 1}, (cexp ((u * r : ℝ) * I) - 1 - (u * r : ℝ) * I) ∂ν))) := by
-    simp_rw [hN.charFun_map_compensatedShellSum (measure_smallJumpShell_lt_top hν _) t u]
-    exact ((tendsto_setIntegral_smallJumpShell (integrableOn_cexp_sub_one_sub hν u)
-      (by simp)).const_mul _).cexp
-  exact tendsto_nhds_unique hlim hlim'
+  simp_rw [hN.charFun_map_compensatedShellSum (measure_smallJumpShell_lt_top hν _) t u]
+  exact ((tendsto_setIntegral_smallJumpShell (integrableOn_cexp_sub_one_sub hν u)
+    (by simp)).const_mul _).cexp
 
 end TauCeti.Probability
