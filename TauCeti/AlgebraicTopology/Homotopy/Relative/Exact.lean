@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Compression
 public import TauCeti.Topology.Homotopy.Cube.Basic
+import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
 /-!
 # The exact homotopy sequence of a based pair
@@ -59,6 +60,8 @@ Theorem 4.3.
 * `TauCeti.RelHomotopyGroup.mem_range_homotopyGroupMap_iff`: exactness at `π_{n+1}(X, a₀)`.
 * `TauCeti.RelHomotopyGroup.mem_range_ofHomotopyGroup_iff`: exactness at `π_{n+1}(X, A, a₀)`.
 * `TauCeti.RelHomotopyGroup.mem_range_boundary_iff`: exactness at `π_n(A, a₀)`.
+* `TauCeti.RelHomotopyGroup.joined_of_joined_map_of_subsingleton`: exactness at `π₀(A, a₀)` when
+  `π₁(X, A, a₀)` is trivial, in terms of paths.
 * `TauCeti.RelHomotopyGroup.subsingleton_of_injective_of_surjective`: `π_{n+1}(X, A, a₀)` is
   trivial when `π_n(A, a₀) → π_n(X, a₀)` is injective and `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)` is
   surjective, and `TauCeti.RelHomotopyGroup.subsingleton_of_subsingleton_homotopyGroup` in
@@ -389,6 +392,18 @@ theorem mem_range_boundary_iff {b : HomotopyGroup N X.pair.snd X.basepoint} :
   induction b using Quotient.inductionOn with | h β => ?_
   obtain ⟨p, hp⟩ := RelGenLoop.exists_boundary_eq (Quotient.exact h)
   exact ⟨mk p, by rw [boundary_mk, hp]⟩
+
+/-- **Exactness at `π₀(A)`.** If `π₁(X, A, a₀)` is trivial, then a point of `A` that is joined to
+`a₀` by a path in `X` is joined to `a₀` by a path in `A`. -/
+theorem joined_of_joined_map_of_subsingleton [IsEmpty N] (h : Subsingleton (RelHomotopyGroup N X))
+    {a : X.pair.snd} (ha : Joined (X.pair.map a) (X.pair.map X.basepoint)) :
+    Joined a X.basepoint := by
+  let p := (genLoopHomeoOfIsEmpty N X.basepoint).symm a
+  obtain ⟨c, hc⟩ := mem_range_boundary_iff.2 <|
+    (HomotopyGroup.map_mk X.pair.map.hom rfl p).trans <|
+      HomotopyGroup.mk_eq_mk_iff_joined.2 (by simpa [p] using ha)
+  rw [Subsingleton.elim c default, boundary_default] at hc
+  simpa [p] using HomotopyGroup.mk_eq_mk_iff_joined.1 hc.symm
 
 /-- If the inclusion `A ↪ X` induces an injection `π_n(A, a₀) → π_n(X, a₀)` and a surjection
 `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)`, then the relative homotopy set `π_{n+1}(X, A, a₀)` is

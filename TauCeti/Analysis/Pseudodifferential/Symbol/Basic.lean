@@ -194,13 +194,13 @@ theorem IsUniform.exists_norm_iteratedFDeriv_le {a : Symbol n V W m} (ha : a.IsU
     Finset.single_le_sum (fun q _ ↦ hS0 q) (Finset.mem_range.2 (Nat.lt_succ_of_le hp))
   constructor
   · refine (norm_iteratedFDeriv_le_sum_coordinateDeriv
-      (contDiff_infty.1 (a.contDiff_coefficient_slice ξ) p) x).trans
+      (contDiff_infty.1 (a.contDiff_coefficient_slice ξ) p).contDiffAt).trans
       (le_trans (Finset.sum_le_sum fun r _ ↦ ?_) hle)
     have h := hB' (List.ofFn r) [] x ξ
     simp only [mixedDeriv_def, coordinateDeriv_nil] at h
     exact h.trans (le_add_of_nonneg_right (hB0 _ _))
   · refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (contDiff_infty.1
-      (a.contDiff_coefficient.comp (contDiff_const.prodMk contDiff_id)) p) ξ).trans
+      (a.contDiff_coefficient.comp (contDiff_const.prodMk contDiff_id)) p).contDiffAt).trans
       (le_trans (Finset.sum_le_sum fun r _ ↦ ?_) hle)
     have h := hB' [] (List.ofFn r) x ξ
     simp only [mixedDeriv_def, coordinateDeriv_nil] at h
@@ -214,7 +214,7 @@ theorem IsUniform.hasTemperateGrowth_coefficient_slice {a : Symbol n V W m} (ha 
   choose B _ hB using isUniform_iff.1 ha
   refine ⟨∑ r : Fin p → Fin n, B (List.ofFn r) [] * (1 + ‖ξ‖ ^ 2) ^ (m / 2), fun x ↦ ?_⟩
   refine (norm_iteratedFDeriv_le_sum_coordinateDeriv
-    (contDiff_infty.1 (a.contDiff_coefficient_slice ξ) p) x).trans
+    (contDiff_infty.1 (a.contDiff_coefficient_slice ξ) p).contDiffAt).trans
     (Finset.sum_le_sum fun r _ ↦ ?_)
   simpa only [mixedDeriv_def, coordinateDeriv_nil, List.length_nil, CharP.cast_eq_zero,
     sub_zero] using hB (List.ofFn r) [] x ξ

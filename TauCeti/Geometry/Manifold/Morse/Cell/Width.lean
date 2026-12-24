@@ -289,7 +289,7 @@ private theorem stageParam_zero_annulusParam {m : ℕ} {w : TopCat.disk.{u} m}
     stageParam d (0, TopCat.annulusParam ((d : ℝ) / 2) w) =
       projIcc 0 1 zero_le_one
         (max (2 - 2 * ‖w.down.val‖ / d) ((‖w.down.val‖ - d) / (1 - d))) := by
-  have hρ := TopCat.add_one_sub_mul_annulusParam ((half_le_self d.property.1).trans d.property.2) hw
+  have hρ := TopCat.add_one_sub_mul_annulusParam hw
   simp only [stageParam, ContinuousMap.coe_mk, Icc.coe_zero, sub_zero, one_mul, add_zero, hρ]
 
 variable (hd₀ : 0 < (d : ℝ))
@@ -322,7 +322,7 @@ private theorem stageParam_radius_of_ge {m : ℕ} {w : TopCat.disk.{u} m}
     exact mul_le_mul_of_nonneg_left hw zero_le_two
   rw [stageParam_zero_annulusParam d ((half_le_self hd₀.le).trans hw),
     max_eq_right (h₀.trans (div_nonneg (sub_nonneg.mpr hw) (sub_nonneg.mpr d.property.2)))]
-  simpa only [TopCat.annulusParam_def] using TopCat.add_one_sub_mul_annulusParam d.property.2 hw
+  simpa only [TopCat.annulusParam_def] using TopCat.add_one_sub_mul_annulusParam hw
 
 end RadialMaps
 
@@ -705,10 +705,9 @@ private theorem stageOneMap_zero (i : ι) (w : TopCat.disk.{u} (k i)) :
     rw [widthChangeInverse_morseCellAttachmentCell_of_le_norm (hR := hR) (hg := hg) (hw := hwd)]
     congr 2
     refine Subtype.ext ?_
-    have hhalf := (half_le_self hd₀.le).trans d.property.2
     rw [coe_morseAnnulusMap_eq, stageParam_radius_of_ge d hd₀ hwd,
-      ← TopCat.add_one_sub_mul_annulusParam hhalf hw,
-      TopCat.add_one_sub_mul_annulusParam_smul_annulusDir (half_pos hd₀) hhalf ⟨w, hw⟩]
+      ← TopCat.add_one_sub_mul_annulusParam hw,
+      TopCat.add_one_sub_mul_annulusParam_smul_annulusDir (half_pos hd₀) ⟨w, hw⟩]
 
 /-- The first stage ends where the second begins. -/
 private theorem stageOneMap_one (i : ι) (w : TopCat.disk.{u} (k i)) :

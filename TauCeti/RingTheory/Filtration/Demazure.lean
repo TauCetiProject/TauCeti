@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Grassmannian
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.RingTheory.Filtration.AssociatedGraded
+public import TauCeti.RingTheory.Filtration.ReducedSubquotient
 public import TauCeti.RingTheory.Grassmannian.SMulTop
 import Mathlib.Data.Nat.Count
 import Mathlib.RingTheory.Ideal.Colon
@@ -104,6 +105,8 @@ itself.
   type `μ - 1` on `x.comapMkQ`.
 * `Ideal.DemazureFiltration.equivSigma`: Demazure filtrations of type `μ` as pairs of a
   Grassmannian point and a filtration of type `μ - 1` on its kernel.
+* `Ideal.DemazureFiltration.congr`: transport along an equality of ideals and a linear equivalence
+  of modules.
 * `Ideal.DemazureFiltration.ofStableFiltration`: the `I`-adic filtration of a module of exact type
   `μ` over an arbitrary base, whose `I`-adic graded pieces are finite locally free over `A ⧸ I` of
   the column ranks.
@@ -115,6 +118,13 @@ itself.
 ## Main results
 
 * `Ideal.DemazureFiltration.pow_smul_top_le`: `I ^ i • ⊤ ≤ N i`.
+* `Ideal.DemazureFiltration.N_sup_eq_bot`: the filtration vanishes at the largest part of `μ`.
+* `Ideal.DemazureFiltration.hasFiniteProjectiveGradedPieces`: the graded pieces are finite
+  projective over `A ⧸ I`, as an instance of `Ideal.Filtration.HasFiniteProjectiveGradedPieces`.
+* `Ideal.DemazureFiltration.isTorsion'_powers`: every vector of `M` is killed by a power of each
+  element of `I`.
+* `Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece`: the graded pieces are finite
+  projective of rank `#{j | i < μ j}` over every `A`-algebra in which `I` becomes zero.
 * `Ideal.DemazureFiltration.toGrassmannian_eq_iff`: the first step is `x` exactly when
   `N 1 = x.comapMkQ`.
 * `Ideal.DemazureFiltration.subsingleton_of_forall_eq_zero`: a filtration of type zero forces
@@ -133,6 +143,9 @@ itself.
   whenever `M ⧸ I ^ i • ⊤` has length `∑ j, min i (μ j)`.
 * `Ideal.DemazureFiltration.N_eq_maximalIdeal_pow_smul_top`: over a discrete valuation ring, every
   Demazure filtration of a module of exact type `μ` is the `𝔪`-adic filtration.
+* `Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff`: over a discrete
+  valuation ring, the `𝔪`-adic filtration of `M` is a Demazure filtration of type `μ` exactly when
+  `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j`.
 * `Ideal.DemazureFiltration.sum_min_le_length_quotient_pow_smul_top`: for maximal `I`,
   `∑ j, min k (μ j)` is at most the length of `M ⧸ I ^ k • ⊤`.
 * `Ideal.DemazureFiltration.nonempty_iff_sum_min_le`: over a discrete valuation ring,
@@ -159,22 +172,6 @@ namespace Ideal
 variable {A : Type*} [CommRing A] (I : Ideal A) {ι : Type*} [Fintype ι] (μ : ι → ℕ)
   (M : Type*) [AddCommGroup M] [Module A M]
 
-namespace Filtration
-
-variable {I M}
-
-/-- `I` kills every graded piece `N i ⧸ N (i + 1)` of an `I`-filtration. -/
-theorem smul_top_gr_eq_bot (F : I.Filtration M) (i : ℕ) :
-    I • (⊤ : Submodule A (↥(F.N i) ⧸ (F.N (i + 1)).comap (F.N i).subtype)) = ⊥ := by
-  refine eq_bot_iff.2 (Submodule.smul_le.2 fun r hr x _ ↦ ?_)
-  induction x using Submodule.Quotient.induction_on with
-  | H x =>
-    rw [Submodule.mem_bot, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_comap]
-    exact F.smul_le i (Submodule.smul_mem_smul hr x.property)
-
-end Filtration
-
 /-- A **Demazure filtration of type `μ`** on an `A`-module `M`: an `I`-filtration
 `M = N 0 ⊇ N 1 ⊇ ⋯` that reaches `0` at every index bounding all parts of `μ`, whose graded
 pieces `N i ⧸ N (i + 1)` are finite locally free over `A ⧸ I` of rank `#{j | i < μ j}`. Local
@@ -185,12 +182,8 @@ structure DemazureFiltration extends I.Filtration M where
   N_zero : N 0 = ⊤
   /-- The filtration ends at zero once the index bounds every part of the type. -/
   N_eq_bot_of_forall_le : ∀ i, (∀ j, μ j ≤ i) → N i = ⊥
-  /-- The graded pieces are finite over `A ⧸ I`. -/
-  finite_gr : ∀ i,
-    Module.Finite (A ⧸ I) ((A ⧸ I) ⊗[A] (↥(N i) ⧸ (N (i + 1)).comap (N i).subtype))
-  /-- The graded pieces are projective over `A ⧸ I`. -/
-  projective_gr : ∀ i,
-    Module.Projective (A ⧸ I) ((A ⧸ I) ⊗[A] (↥(N i) ⧸ (N (i + 1)).comap (N i).subtype))
+  /-- The graded pieces are finite projective over `A ⧸ I`. -/
+  hasFiniteProjectiveGradedPieces : toFiltration.HasFiniteProjectiveGradedPieces
   /-- The `i`-th graded piece has rank `#{j | i < μ j}` at every prime of `A ⧸ I`. -/
   rankAtStalk_gr : ∀ i 𝔭, rankAtStalk (R := A ⧸ I)
     ((A ⧸ I) ⊗[A] (↥(N i) ⧸ (N (i + 1)).comap (N i).subtype)) 𝔭 = #{j | i < μ j}
@@ -200,6 +193,8 @@ namespace DemazureFiltration
 variable {I μ M}
 
 attribute [simp] N_zero
+
+attribute [instance] hasFiniteProjectiveGradedPieces
 
 /-- A Demazure filtration is determined by its underlying `I`-filtration. -/
 theorem toFiltration_injective :
@@ -217,6 +212,35 @@ variable (F : I.DemazureFiltration μ M)
 /-- The `I`-adic filtration lies below every Demazure filtration. -/
 theorem pow_smul_top_le (i : ℕ) : I ^ i • (⊤ : Submodule A M) ≤ F.N i := by
   simpa [F.N_zero] using F.pow_smul_le i 0
+
+/-- A Demazure filtration of type `μ` vanishes at the largest part of `μ`. -/
+theorem N_sup_eq_bot : F.N (univ.sup μ) = ⊥ :=
+  F.N_eq_bot_of_forall_le _ fun j ↦ le_sup (mem_univ j)
+
+include F in
+/-- If `M` carries a Demazure filtration for `I`, every vector of `M` is killed by a power of each
+element of `I`. -/
+theorem isTorsion'_powers {x : A} (hx : x ∈ I) : Module.IsTorsion' M (Submonoid.powers x) := by
+  refine (Submodule.isTorsion'_powers_iff x).mpr fun m ↦
+    ⟨Finset.univ.sup μ, (Submodule.mem_bot A).mp ?_⟩
+  rw [← F.N_eq_bot_of_forall_le _ fun j ↦ Finset.le_sup (Finset.mem_univ j)]
+  exact F.pow_smul_top_le _ (Submodule.smul_mem_smul (Ideal.pow_mem_pow hx _) trivial)
+
+/-- **The graded pieces over an algebra killed by `I`.** For every commutative `A`-algebra `S` in
+which `I` becomes zero, the base change to `S` of the `i`-th graded piece of a Demazure filtration
+of type `μ` is a finite projective `S`-module of rank `#{j | i < μ j}`. For instance, `A = W(R)`
+and `I = (p)` for a perfect ring `R` of characteristic `p`, and `S = R` through the zeroth Witt
+coefficient, so that `S = A ⧸ I`. -/
+theorem finite_projective_rankAtStalk_gradedPiece (S : Type*) [CommRing S] [Algebra A S]
+    (hS : I ≤ RingHom.ker (algebraMap A S)) (i : ℕ) :
+    Module.Finite S (S ⊗[A] F.GradedPiece i) ∧ Module.Projective S (S ⊗[A] F.GradedPiece i) ∧
+      ∀ q, rankAtStalk (R := S) (S ⊗[A] F.GradedPiece i) q = #{j | i < μ j} := by
+  -- `S` is an algebra over `A ⧸ I`, over which the graded pieces are finite projective.
+  let : Algebra (A ⧸ I) S := (Ideal.Quotient.lift I (algebraMap A S) hS).toAlgebra
+  have : IsScalarTower A (A ⧸ I) S := .of_algebraMap_eq fun x ↦ (Ideal.Quotient.lift_mk I _ hS).symm
+  let e := AlgebraTensorModule.cancelBaseChange A (A ⧸ I) S S (F.GradedPiece i)
+  refine ⟨.equiv e, .of_equiv' e, fun q ↦ ?_⟩
+  rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_baseChange, F.rankAtStalk_gr]
 
 /-- A Demazure filtration of type zero exists only on the zero module. -/
 theorem subsingleton_of_forall_eq_zero (F : I.DemazureFiltration μ M) (hμ : ∀ j, μ j = 0) :
@@ -246,8 +270,6 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
     have h₁ : F.N 1 = ⊥ := F.N_eq_bot_of_forall_le 1 hμ
     let e := (Submodule.subquotientEquivOfEqTop _ F.N_zero ≪≫ₗ
       Submodule.quotEquivOfEqBot _ h₁).baseChange A (A ⧸ I)
-    have := F.finite_gr 0
-    have := F.projective_gr 0
     refine ⟨eq_bot_iff.2 ?_, Module.Finite.equiv e, Module.Projective.of_equiv' e, fun 𝔭 ↦ ?_⟩
     · simpa [h₁] using F.pow_smul_top_le 1
     · rw [← rankAtStalk_eq_of_equiv e, F.rankAtStalk_gr]
@@ -264,8 +286,7 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
       smul_le := fun i ↦ by split_ifs <;> simp [hI]
       N_zero := ite_eq_left rfl
       N_eq_bot_of_forall_le := fun i hi ↦ ?_
-      finite_gr := fun i ↦ ?_
-      projective_gr := fun i ↦ ?_
+      hasFiniteProjectiveGradedPieces := ⟨fun i ↦ ?_, fun i ↦ ?_⟩
       rankAtStalk_gr := fun i 𝔭 ↦ ?_ }⟩
     · rcases eq_or_ne i 0 with rfl | hi0
       · -- Type zero: the rank condition forces `M = 0`.
@@ -279,10 +300,10 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
       · exact ite_eq_right hi0
     · rcases i with _ | i
       · exact Module.Finite.equiv e.symm
-      · exact (gr_of_eq_bot (ite_eq_right i.succ_ne_zero)).1
+      · exact (gr_of_eq_bot (ite_eq_right (t := ⊤) i.succ_ne_zero)).1
     · rcases i with _ | i
       · exact Module.Projective.of_equiv' e.symm
-      · exact (gr_of_eq_bot (ite_eq_right i.succ_ne_zero)).2.1
+      · exact (gr_of_eq_bot (ite_eq_right (t := ⊤) i.succ_ne_zero)).2.1
     · rcases i with _ | i
       · exact (congrFun (rankAtStalk_eq_of_equiv e) 𝔭).trans (hrank 𝔭)
       · rw [(gr_of_eq_bot (ite_eq_right i.succ_ne_zero)).2.2, eq_comm, card_eq_zero,
@@ -328,8 +349,6 @@ noncomputable def toGrassmannian :
         ((F.N 1).map (I • ⊤ : Submodule A M).mkQ)) (by
       rw [← Submodule.orderIsoOfAlgebraMapSurjective_apply Ideal.Quotient.mk_surjective]
       exact OrderIso.apply_symm_apply _ _)
-  have := F.finite_gr 0
-  have := F.projective_gr 0
   { toSubmodule := (Submodule.orderIsoOfAlgebraMapSurjective Ideal.Quotient.mk_surjective).symm
       ((F.N 1).map (I • ⊤ : Submodule A M).mkQ)
     finite_quotient := Module.Finite.equiv e
@@ -370,8 +389,6 @@ private theorem gr_tail {P : Submodule A M} (hP : F.N 1 = P) (i : ℕ) :
     ∀ 𝔭, rankAtStalk (R := A ⧸ I) ((A ⧸ I) ⊗[A] (↥((F.N (i + 1)).comap P.subtype) ⧸
       ((F.N (i + 1 + 1)).comap P.subtype).comap ((F.N (i + 1)).comap P.subtype).subtype)) 𝔭 =
       #{j | i < (μ - 1) j} := by
-  have := F.finite_gr (i + 1)
-  have := F.projective_gr (i + 1)
   refine gr_of_linearEquiv (fun 𝔭 ↦ (F.rankAtStalk_gr (i + 1) 𝔭).trans
       (card_filter_lt_sub_one i).symm)
     (((P.subtype.mapSubquotientEquivOfInjective P.injective_subtype _ _).symm ≪≫ₗ
@@ -391,8 +408,8 @@ noncomputable def tail {P : Submodule A M} (hP : F.N 1 = P) : I.DemazureFiltrati
   N_eq_bot_of_forall_le i hi := by
     rw [F.N_eq_bot_of_forall_le (i + 1) ((forall_sub_one_le_iff i).1 hi), Submodule.comap_bot,
       Submodule.ker_subtype]
-  finite_gr i := (gr_tail F hP i).1
-  projective_gr i := (gr_tail F hP i).2.1
+  hasFiniteProjectiveGradedPieces :=
+    ⟨fun i ↦ (gr_tail F hP i).1, fun i ↦ (gr_tail F hP i).2.1⟩
   rankAtStalk_gr i := (gr_tail F hP i).2.2
 
 @[simp]
@@ -428,9 +445,7 @@ private theorem gr_cons (i : ℕ) :
       ((Submodule.subquotientEquivOfEqTop (consN x G 1) rfl ≪≫ₗ
         Submodule.quotEquivOfEq _ _ h).baseChange A (A ⧸ I) ≪≫ₗ
       quotTensorQuotEquivQuotQuot x.smul_top_le_comapMkQ x.toSubmodule x.map_mkQ_comapMkQ.symm)
-  · have := G.finite_gr i
-    have := G.projective_gr i
-    exact gr_of_linearEquiv (fun 𝔭 ↦ (G.rankAtStalk_gr i 𝔭).trans (card_filter_lt_sub_one i))
+  · exact gr_of_linearEquiv (fun 𝔭 ↦ (G.rankAtStalk_gr i 𝔭).trans (card_filter_lt_sub_one i))
       ((x.comapMkQ.subtype.mapSubquotientEquivOfInjective x.comapMkQ.injective_subtype
         (G.N (i + 1)) (G.N i)).baseChange A (A ⧸ I))
 
@@ -465,8 +480,8 @@ noncomputable def cons : I.DemazureFiltration μ M where
       exact htop.symm.trans Submodule.eq_bot_of_subsingleton
     | i + 1, hi => by
       rw [consN, G.N_eq_bot_of_forall_le i ((forall_sub_one_le_iff i).2 hi), Submodule.map_bot]
-  finite_gr i := (gr_cons x G i).1
-  projective_gr i := (gr_cons x G i).2.1
+  hasFiniteProjectiveGradedPieces :=
+    ⟨fun i ↦ (gr_cons x G i).1, fun i ↦ (gr_cons x G i).2.1⟩
   rankAtStalk_gr i := (gr_cons x G i).2.2
 
 @[simp]
@@ -536,6 +551,67 @@ theorem equivSigma_symm_apply
 
 end Grassmannian
 
+section Congr
+
+variable {J K : Ideal A} {M' M'' : Type*} [AddCommGroup M'] [Module A M'] [AddCommGroup M'']
+  [Module A M'']
+
+/-- The image of a Demazure filtration under a linear equivalence, for an ideal equal to `I`. -/
+private noncomputable def congrAux (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M) :
+    J.DemazureFiltration μ M' :=
+  -- The graded pieces of the image are those of `F`.
+  have hgr i := by
+    exact gr_of_linearEquiv (F.rankAtStalk_gr i)
+      ((e.toLinearMap.mapSubquotientEquivOfInjective e.injective (F.N (i + 1)) (F.N i)).baseChange
+        A (A ⧸ I))
+  { N i := (F.N i).map e.toLinearMap
+    mono i := Submodule.map_mono (F.mono i)
+    smul_le i := by
+      rw [← h, ← Submodule.map_smul'']
+      exact Submodule.map_mono (F.smul_le i)
+    N_zero := by rw [F.N_zero, Submodule.map_top, LinearEquiv.range]
+    N_eq_bot_of_forall_le i hi := by rw [F.N_eq_bot_of_forall_le i hi, Submodule.map_bot]
+    hasFiniteProjectiveGradedPieces := by
+      subst h
+      exact ⟨fun i ↦ (hgr i).1, fun i ↦ (hgr i).2.1⟩
+    rankAtStalk_gr i := by subst h; exact (hgr i).2.2 }
+
+/-- **Transport of Demazure filtrations.** An equality `I = J` of ideals and a linear equivalence
+`e : M ≃ₗ[A] M'` identify the Demazure filtrations of type `μ` on `M` for `I` with those on `M'`
+for `J`, by taking images of the steps under `e`. -/
+noncomputable def congr (h : I = J) (e : M ≃ₗ[A] M') :
+    I.DemazureFiltration μ M ≃ J.DemazureFiltration μ M' where
+  toFun := congrAux h e
+  invFun := congrAux h.symm e.symm
+  left_inv F := ext fun i ↦ by simp [congrAux, ← Submodule.map_comp]
+  right_inv F := ext fun i ↦ by simp [congrAux, ← Submodule.map_comp]
+
+/-- The steps of the transported filtration are the images of the steps. -/
+@[simp]
+theorem congr_N (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M) (i : ℕ) :
+    (congr h e F).N i = (F.N i).map e.toLinearMap :=
+  (rfl)
+
+/-- The inverse of transport is transport along the inverse. -/
+@[simp]
+theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
+    (congr h e : I.DemazureFiltration μ M ≃ _).symm = congr h.symm e.symm :=
+  (rfl)
+
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem congr_refl : (congr rfl (.refl A M) : I.DemazureFiltration μ M ≃ _) = .refl _ :=
+  Equiv.ext fun F ↦ ext fun i ↦ by simp
+
+/-- Transport along a composite is the composite of the transports. -/
+theorem congr_trans (h : I = J) (h' : J = K) (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'') :
+    (congr h e : I.DemazureFiltration μ M ≃ _).trans (congr h' e') =
+      congr (h.trans h') (e.trans e') :=
+  Equiv.ext fun F ↦ ext fun i ↦ by
+    simp [← LinearEquiv.comp_coe, Submodule.map_comp]
+
+end Congr
+
 section ExactType
 
 /-- **Rigidity of a step.** If two Demazure filtrations of type `μ` agree at step `i` and
@@ -545,12 +621,8 @@ theorem N_succ_eq_of_le (F G : I.DemazureFiltration μ M) {i : ℕ} (hi : F.N i 
   -- The quotient map between the `i`-th graded pieces is a surjection of finite locally free
   -- `A ⧸ I`-modules of the same rank `#{j | i < μ j}`, hence injective. First, the `i`-th graded
   -- piece of `F`, read on `G.N i`.
-  have := F.finite_gr i
-  have := F.projective_gr i
   obtain ⟨_, _, hF⟩ := gr_of_linearEquiv (F.rankAtStalk_gr i)
     ((Submodule.subquotientEquivOfEq _ _ _ _ rfl hi.symm).baseChange A (A ⧸ I))
-  have := G.finite_gr i
-  have := G.projective_gr i
   have hle' : (G.N (i + 1)).comap (G.N i).subtype ≤ (F.N (i + 1)).comap (G.N i).subtype :=
     Submodule.comap_mono hle
   have hinj := (Module.bijective_of_surjective_of_rankAtStalk_quotient_tensorProduct_eq
@@ -608,8 +680,7 @@ noncomputable def ofStableFiltration
   toFiltration := I.stableFiltration ⊤
   N_zero := by simp
   N_eq_bot_of_forall_le := hbot
-  finite_gr := hfin
-  projective_gr := hproj
+  hasFiniteProjectiveGradedPieces := ⟨hfin, hproj⟩
   rankAtStalk_gr := hrank
 
 @[simp]
@@ -646,11 +717,12 @@ noncomputable def ofLength (F : I.Filtration M) (h₀ : F.N 0 = ⊤)
   toFiltration := F
   N_zero := h₀
   N_eq_bot_of_forall_le := hbot
-  finite_gr i := TauCeti.finite_quotient_tensor_of_length_ne_top I
-    ((hlen i).trans_ne (ENat.natCast_ne_top _))
-  projective_gr _ := by
-    let := Ideal.Quotient.field I
-    exact Module.Projective.of_free
+  hasFiniteProjectiveGradedPieces :=
+    { finite_reducedSubquotient_succ i := TauCeti.finite_quotient_tensor_of_length_ne_top I
+        ((hlen i).trans_ne (ENat.natCast_ne_top _))
+      projective_reducedSubquotient_succ _ := by
+        let := Ideal.Quotient.field I
+        exact Module.Projective.of_free }
   rankAtStalk_gr i 𝔭 := by
     have := TauCeti.finite_quotient_tensor_of_length_ne_top I
       ((hlen i).trans_ne (ENat.natCast_ne_top _))
@@ -672,7 +744,6 @@ variable (F : I.DemazureFiltration μ M)
 rank conditions are exactly these length conditions. -/
 theorem length_gr (i : ℕ) :
     Module.length A (↥(F.N i) ⧸ (F.N (i + 1)).comap (F.N i).subtype) = #{j | i < μ j} := by
-  have := F.finite_gr i
   have : Nontrivial (A ⧸ I) := Ideal.Quotient.nontrivial_iff.2 (Ideal.IsMaximal.ne_top ‹_›)
   rw [← TauCeti.rankAtStalk_quotient_tensor_eq_length I (F.toFiltration.smul_top_gr_eq_bot i)
     (Classical.arbitrary _), F.rankAtStalk_gr]
@@ -697,8 +768,7 @@ theorem sum_min_le_length_quotient_pow_smul_top (F : I.DemazureFiltration μ M) 
 `∑ j, μ j`. -/
 theorem length_eq_sum (F : I.DemazureFiltration μ M) : Module.length A M = (∑ j, μ j : ℕ) := by
   have h := F.length_quotient_N (univ.sup μ)
-  rw [F.N_eq_bot_of_forall_le _ fun j ↦ le_sup (mem_univ j),
-    (Submodule.quotEquivOfEqBot _ rfl).length_eq] at h
+  rw [F.N_sup_eq_bot, (Submodule.quotEquivOfEqBot _ rfl).length_eq] at h
   rw [h, sum_congr rfl fun j _ ↦ min_eq_right (le_sup (mem_univ j))]
 
 /-- For a maximal ideal `I`, the `i`-th step of a Demazure filtration of type `μ` is the `I`-adic
@@ -765,6 +835,17 @@ exactly one Demazure filtration of type `μ`, the `𝔪`-adic one. -/
 noncomputable def uniqueOfLinearEquiv (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) :
     Unique ((maximalIdeal A).DemazureFiltration μ M) :=
   uniqueOfForallNEqPowSmulTop (adic f) (adic_N f)
+
+/-- **The exact type over a discrete valuation ring.** The `𝔪`-adic filtration of `M` is a Demazure
+filtration of type `μ` exactly when `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j`. -/
+theorem exists_forall_N_eq_maximalIdeal_pow_smul_top_iff :
+    (∃ F : (maximalIdeal A).DemazureFiltration μ M, ∀ i, F.N i = maximalIdeal A ^ i • ⊤) ↔
+      Nonempty (M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) := by
+  refine ⟨fun ⟨F, hF⟩ ↦ ?_, fun ⟨f⟩ ↦ ⟨adic f, adic_N f⟩⟩
+  have hM : IsFiniteLength A M :=
+    Module.length_ne_top_iff.1 (F.length_eq_sum.trans_ne (ENat.natCast_ne_top _))
+  exact (TauCeti.IsDiscreteValuationRing.nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq
+    hM).2 fun k ↦ hF k ▸ F.length_quotient_N k
 
 variable {κ : Type*} [Fintype κ] {ν : κ → ℕ}
 

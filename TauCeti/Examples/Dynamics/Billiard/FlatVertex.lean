@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.PolygonalTable
+public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Analysis.Complex.Rectangle
 import TauCeti.Analysis.Complex.PlaneSeparation.Convex
 
@@ -21,7 +21,8 @@ it bounds a polygonal table (`TauCeti.Examples.FlatVertex.flatVertexTable`) with
 as carrier (`TauCeti.Examples.FlatVertex.carrier_flatVertexTable`), `h = 0` holes, and `n = 5`
 vertices, the flat vertex `1` among them
 (`TauCeti.Examples.FlatVertex.one_mem_vertexSet_flatVertexTable`,
-`TauCeti.Examples.FlatVertex.ncard_vertexSet_flatVertexTable`).
+`TauCeti.Examples.FlatVertex.ncard_vertexSet_flatVertexTable`). The interior angle of the table at
+this vertex is `π` (`TauCeti.Examples.FlatVertex.interiorAngle_flatVertexTable_one`).
 -/
 
 open Complex Set
@@ -137,5 +138,20 @@ theorem ncard_vertexSet_flatVertexTable : flatVertexTable.vertexSet.ncard = 5 :=
     fin_cases i <;> fin_cases j <;>
       first | rfl | norm_num [flatPolygon, Complex.ext_iff] at h
   rw [ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_fin]
+
+/-- **The interior angle at the flat vertex is `π`.** -/
+theorem interiorAngle_flatVertexTable_one : flatVertexTable.interiorAngle 1 = Real.pi := by
+  have h := PolygonalTable.interiorAngle_ofSimplePolygon_eq_pi_iff flatSimplePolygon (0 : Fin 5)
+  -- As in `carrier_flatVertexTable`, `flatSimplePolygon.toPolygon` is `flatPolygon`, and
+  -- `flatSimplePolygon.numVertices` is `5`.
+  change flatVertexTable.interiorAngle (flatPolygon (finRotate 5 0)) = Real.pi ↔
+    Sbtw ℝ (flatPolygon 0) (flatPolygon (finRotate 5 0))
+      (flatPolygon (finRotate 5 (finRotate 5 0))) at h
+  have h₁ : finRotate 5 0 = 1 := by decide
+  have h₂ : finRotate 5 1 = 2 := by decide
+  rw [h₁, h₂, flatPolygon_zero, flatPolygon_one, flatPolygon_two] at h
+  refine h.2 ⟨?_, by simp, by norm_num⟩
+  simpa using mem_segment_iff_wbtw.1 (openSegment_subset_segment ℝ _ _
+    flatPolygon_one_mem_openSegment)
 
 end TauCeti.Examples.FlatVertex
