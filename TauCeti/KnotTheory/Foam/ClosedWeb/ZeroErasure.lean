@@ -285,7 +285,7 @@ theorem chainEnd_chainEnd (b : Bool)
     (e : {e : W.Edge // W.IsNonzeroVertex (W.incident (e, b))}) :
     (W.chainEnd (!b) ⟨(W.chainEnd b e).val, (W.chainEnd b e).property⟩).val = e.val := by
   have h := (W.leftInvOn_stepEdge (!b)).firstExit (W.mapsTo_stepEdge (!b))
-    (fun _ h ↦ h.edgeLabel_ne_zero) (Set.toFinite _) (by simpa using e.property)
+    (fun _ h ↦ h.edgeLabel_ne_zero) (by simpa using e.property)
   simpa only [chainEnd_coe, Set.mem_ofPred_eq, Bool.not_not] using h
 
 variable (W)
@@ -655,7 +655,8 @@ theorem chainEnd_edge (b : Bool) (e : {e : W.Edge // W.IsNonzeroVertex (W.incide
       f.edge (W.chainEnd b e).val := by
   have h : Function.Semiconj f.edge (W.stepEdge (!b)) (V.stepEdge (!b)) :=
     fun e ↦ (f.stepEdge_edge (!b) e).symm
-  simpa [chainEnd_coe] using h.firstExit (fun e ↦ V.IsNonzeroVertex (V.incident (e, !b))) e.val
+  simpa [chainEnd_coe] using
+    (h.firstExit (fun e ↦ V.IsNonzeroVertex (V.incident (e, !b))) e.val).symm
 
 theorem chainEquiv_symm_edge (e : {e : W.Edge // W.IsNonzeroVertex (W.target e)}) :
     (V.chainEquiv.symm ⟨f.edge e.val, by simpa using e.property⟩).val =

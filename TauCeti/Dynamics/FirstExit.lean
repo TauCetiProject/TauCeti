@@ -17,7 +17,8 @@ For a map `φ : α → α` and a predicate `p` on `α`, the first exit `Function
 first point of the forward orbit `a, φ a, φ (φ a), …` that satisfies `p`, or `a` itself if there is
 none. Mathlib's `Function.hittingAfter` is the analogue for times: it returns an index of a
 sequence, and here the first exit is a point. The orbit is followed from time `0`, so a point
-satisfying `p` is its own first exit.
+satisfying `p` is its own first exit; the first-return map `TauCeti.inducedMap` of ergodic theory
+follows it from time `1`.
 
 The main result is the bijection behind the Garsia–Milne involution principle and Gordon's sieve
 equivalence. Let `A` and `E` be subsets of a set `S`, and let `φ` map `S \ E` bijectively onto
@@ -108,10 +109,10 @@ theorem firstExit_apply (ha : ¬p a) (h : ∃ n, p (φ^[n] a)) :
     rw [← iterate_succ_apply]
     exact hlt (k + 1) (by lia)
 
-/-- A map `f` that semiconjugates `φ` to `φ'` sends first exits under `φ` to first exits under
-`φ'`. -/
-theorem Semiconj.firstExit {f : α → β} {φ' : β → β} (h : Semiconj f φ φ') (p : β → Prop) (a : α) :
-    firstExit φ' p (f a) = f (firstExit φ (fun x ↦ p (f x)) a) := by
+/-- A map `f` that semiconjugates `φ` to `φ'` sends first exits under `φ`, for the predicate
+`p ∘ f`, to first exits under `φ'`, for the predicate `p`. -/
+theorem Semiconj.firstExit {f : α → β} {φ' : β → β} (h : Semiconj f φ φ') (p : β → Prop) :
+    Semiconj f (firstExit φ fun x ↦ p (f x)) (firstExit φ' p) := fun a ↦ by
   simp only [Function.firstExit, (h.iterate_right _).eq]
 
 end Function
@@ -140,14 +141,17 @@ theorem MapsTo.exists_iterate_mem (hφ : MapsTo φ (S \ E) (S \ A)) (hinj : InjO
     (mapsTo_forwardOrbit φ a)).1 (hinj.mono hsub)).surjOn (self_mem_forwardOrbit φ a)
   exact (hφ (hsub hb)).2 ha
 
-/-- Let `φ` map `S \ E` into `S \ A`, where `A ⊆ S` and `S \ E` is finite, and let `ψ` be a left
-inverse of `φ` on `S \ E`. Then first exit into `A` under `ψ` is a left inverse on `A` of first exit
-into `E` under `φ`. -/
+/-- Let `φ` map `S \ E` into `S \ A`, where `A ⊆ S`, and let `ψ` be a left inverse of `φ` on
+`S \ E`. Then first exit into `A` under `ψ` is a left inverse on `A` of first exit into `E` under
+`φ`. This needs no finiteness: a point of `A` whose orbit does not meet `E` is fixed by both. -/
 theorem LeftInvOn.firstExit (hψ : LeftInvOn ψ φ (S \ E)) (hφ : MapsTo φ (S \ E) (S \ A))
-    (hA : A ⊆ S) (hfin : (S \ E).Finite) :
+    (hA : A ⊆ S) :
     LeftInvOn (firstExit ψ (· ∈ A)) (firstExit φ (· ∈ E)) A := by
   intro a ha
-  obtain ⟨n, hn, -, hlt⟩ := exists_firstExit_eq_iterate (hφ.exists_iterate_mem hψ.injOn hA hfin ha)
+  by_cases h : ∃ n, φ^[n] a ∈ E
+  swap
+  · rw [firstExit_of_forall_not (not_exists.1 h), firstExit_of_apply ha]
+  obtain ⟨n, hn, -, hlt⟩ := exists_firstExit_eq_iterate h
   rw [hn]
   -- Every point of the orbit up to the exit returns to `a` under `ψ`.
   suffices ∀ k ≤ n, φ^[k] a ∈ S ∧ (∃ m, ψ^[m] (φ^[k] a) ∈ A) ∧
@@ -171,8 +175,8 @@ theorem BijOn.firstExit (hφ : BijOn φ (S \ E) (S \ A)) (hA : A ⊆ S) (hE : E 
   · simp [Subsingleton.elim A E, Subsingleton.elim E ∅]
   have hinv := hφ.invOn_invFunOn
   have hψ : BijOn (invFunOn φ (S \ E)) (S \ A) (S \ E) := hφ.symm hinv.symm
-  have hfin' : (S \ A).Finite := hφ.image_eq ▸ hfin.image φ
-  exact InvOn.bijOn ⟨hinv.1.firstExit hφ.mapsTo hA hfin, hinv.2.firstExit hψ.mapsTo hE hfin'⟩
+  have hfin' : (S \ A).Finite := hφ.finite_iff_finite.1 hfin
+  exact InvOn.bijOn ⟨hinv.1.firstExit hφ.mapsTo hA, hinv.2.firstExit hψ.mapsTo hE⟩
     (fun a ha ↦ apply_firstExit_iff.2 (hφ.mapsTo.exists_iterate_mem hφ.injOn hA hfin ha))
     fun a ha ↦ apply_firstExit_iff.2 (hψ.mapsTo.exists_iterate_mem hψ.injOn hE hfin' ha)
 

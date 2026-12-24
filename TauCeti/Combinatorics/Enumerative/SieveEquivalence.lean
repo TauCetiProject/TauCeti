@@ -123,13 +123,11 @@ noncomputable def sieveEquiv [Finite Y] : ↥(Yᶜ) ≃ ↥(Y'ᶜ) :=
     simp only [f.image_compl, sdiff_compl, univ_inter]
     rintro _ ⟨x, hx, rfl⟩
     simp [sieveReturn_of_mem _ _ hx]
-  have hfin : (univ \ (f '' Yᶜ)).Finite := by
-    simpa [f.image_compl, sdiff_compl] using Y.toFinite.image f
   have h := LeftInvOn.firstExit (fun z hz ↦ (hψ z hz).2) (fun z hz ↦ (hψ z hz).1) (subset_univ _)
-    hfin y.property
+    y.property
   have hexit := (f.semiconj_conj (f.symm.sieveReturn g.symm)).firstExit (· ∈ f '' Yᶜ) (f.symm y)
   rw [f.apply_symm_apply] at hexit
-  rw [hexit] at h
+  rw [← hexit] at h
   simpa using h.symm
 
 /-- If the image of `Y` under `f` is disjoint from `Y'`, the first exit from `Y'` is reached after
