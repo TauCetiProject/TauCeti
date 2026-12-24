@@ -36,6 +36,9 @@ hold for every choice of it.
 
 * A. Berenstein and A. Zelevinsky, *Quantum cluster algebras*, Advances in Mathematics
   195 (2005), §4, for quantum seeds and quasi-commuting frozen variables.
+* @yuma-mizuno, [Tau Ceti PR #57377](https://github.com/TauCetiProject/TauCeti/pull/57377) and
+  [Tau Ceti PR #62241](https://github.com/TauCetiProject/TauCeti/pull/62241), for the derivation
+  of the Ore conditions from conjugation by frozen monomials.
 -/
 
 public section
