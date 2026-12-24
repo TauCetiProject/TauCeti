@@ -97,42 +97,6 @@ theorem mdifferentiable_exponentGauge (hf : MDiff f) : MDiff (exponentGauge h r 
   have he : Differentiable ℂ fun z : ℂ ↦ Complex.exp (-(2 * π * I * r * z / h)) := by fun_prop
   exact (he.mdifferentiable.comp mdifferentiable_coe).mul hf
 
-/-- A gauge with integral exponent `m` is multiplication by `q ^ (-m)`. -/
-theorem exponentGauge_intCast (h : ℝ) (m : ℤ) (f : ℍ → ℂ) :
-    exponentGauge h m f = (fun τ : ℍ ↦ Function.Periodic.qParam h τ) ^ (-m) * f := by
-  funext τ
-  rw [exponentGauge_apply, Pi.mul_apply, Pi.pow_apply, TauCeti.Periodic.qParam_zpow]
-  push_cast
-  ring_nf
-
-/-- A gauge with integral exponent preserves meromorphy at the cusp. -/
-theorem meromorphicAt_cuspFunction_exponentGauge_intCast
-    (hf : MeromorphicAt (cuspFunction h f) 0) (m : ℤ) :
-    MeromorphicAt (cuspFunction h (exponentGauge h m f)) 0 := by
-  rw [exponentGauge_intCast]
-  exact meromorphicAt_cuspFunction_mul
-    (meromorphicAt_cuspFunction_zpow (analyticAt_cuspFunction_qParam h).meromorphicAt _) hf
-
-/-- The Laurent expansion of a gauge with integral exponent `m` is the original expansion
-multiplied by `X ^ (-m)`. No periodicity is needed. -/
-theorem laurentQExpansion_exponentGauge_intCast (hh : 0 < h)
-    (hf : MeromorphicAt (cuspFunction h f) 0) (m : ℤ) :
-    laurentQExpansion h (exponentGauge h m f) =
-      HahnSeries.single (-m) 1 * laurentQExpansion h f := by
-  have hq := analyticAt_cuspFunction_qParam h
-  rw [exponentGauge_intCast,
-    laurentQExpansion_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt _) hf,
-    laurentQExpansion_zpow hq.meromorphicAt, laurentQExpansion_of_analyticAt hq,
-    qExpansion_qParam hh, HahnSeries.ofPowerSeries_X, ← RatFunc.single_zpow]
-
-/-- A gauge with integral exponent `m` moves the coefficient at `n + m` to `n`. -/
-theorem laurentQExpansion_coeff_exponentGauge_intCast (hh : 0 < h)
-    (hf : MeromorphicAt (cuspFunction h f) 0) (m n : ℤ) :
-    (laurentQExpansion h (exponentGauge h m f)).coeff n =
-      (laurentQExpansion h f).coeff (n + m) := by
-  rw [laurentQExpansion_exponentGauge_intCast hh hf, HahnSeries.coeff_single_mul, one_mul,
-    sub_neg_eq_add]
-
 /-- At nonzero width, the gauge is periodic exactly when translation by `h`
 multiplies `f` by `exp (2πi r)`. -/
 theorem periodic_exponentGauge_comp_ofComplex_iff (hh : h ≠ 0) :
@@ -161,6 +125,42 @@ theorem exponentGauge_pnat_mul (hd : (t : ℂ) * r - s = d) :
   have ht : (t : ℂ) ≠ 0 := by positivity
   rw [← mul_div_mul_left (2 * π * I * r * τ) (h : ℂ) ht]
   ring
+
+/-- A gauge with integral exponent `m` is multiplication by `q ^ (-m)`. -/
+theorem exponentGauge_intCast (h : ℝ) (m : ℤ) (f : ℍ → ℂ) :
+    exponentGauge h m f = (fun τ : ℍ ↦ Function.Periodic.qParam h τ) ^ (-m) * f := by
+  funext τ
+  simpa only [PNat.one_coe, Nat.cast_one, one_mul, exponentGauge_zero_exponent, Pi.mul_apply,
+    Pi.pow_apply] using congrFun
+      (exponentGauge_pnat_mul (t := 1) (h := h) (r := 0) (s := m) (d := -m) (f := f) (by simp)) τ
+
+/-- A gauge with integral exponent preserves meromorphy at the cusp. -/
+theorem meromorphicAt_cuspFunction_exponentGauge_intCast
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m : ℤ) :
+    MeromorphicAt (cuspFunction h (exponentGauge h m f)) 0 := by
+  rw [exponentGauge_intCast]
+  exact meromorphicAt_cuspFunction_mul
+    (meromorphicAt_cuspFunction_zpow (analyticAt_cuspFunction_qParam h).meromorphicAt _) hf
+
+/-- The Laurent expansion of a gauge with integral exponent `m` is the original expansion
+multiplied by `X ^ (-m)`. No periodicity is needed. -/
+theorem laurentQExpansion_exponentGauge_intCast (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m : ℤ) :
+    laurentQExpansion h (exponentGauge h m f) =
+      HahnSeries.single (-m) 1 * laurentQExpansion h f := by
+  have hq := analyticAt_cuspFunction_qParam h
+  rw [exponentGauge_intCast,
+    laurentQExpansion_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt _) hf,
+    laurentQExpansion_zpow hq.meromorphicAt, laurentQExpansion_of_analyticAt hq,
+    qExpansion_qParam hh, HahnSeries.ofPowerSeries_X, ← RatFunc.single_zpow]
+
+/-- A gauge with integral exponent `m` moves the coefficient at `n + m` to `n`. -/
+theorem laurentQExpansion_coeff_exponentGauge_intCast (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (m n : ℤ) :
+    (laurentQExpansion h (exponentGauge h m f)).coeff n =
+      (laurentQExpansion h f).coeff (n + m) := by
+  rw [laurentQExpansion_exponentGauge_intCast hh hf, HahnSeries.coeff_single_mul, one_mul,
+    sub_neg_eq_add]
 
 /-- The gauge at the enlarged width has period `t * h`. -/
 theorem periodic_pnat_mul_exponentGauge (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
