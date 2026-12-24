@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Distribution.Constancy.Measure
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.LocallyClosed
+import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Measurable
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormDet
 import TauCeti.Geometry.MeasureTheory.Rectifiable.EmbeddedSubmanifold
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Immersion
@@ -299,22 +300,6 @@ private theorem IsStationary.integral_inv_normDet_mul_fderiv_eq_zero [IsFiniteMe
     (hg.aestronglyMeasurable hOm)), integral_congr_ae hdiv, ← firstVariation_apply,
     isStationary_iff.1 hV]
 
-/-- A weight carried by `S` over `O` is carried on `O` by `S ∩ O`. -/
-private theorem ae_restrict_mem_inter (hO : IsOpen O) (hS : ∀ᵐ x ∂weight V, x ∈ O → x ∈ S) :
-    ∀ᵐ x ∂(weight V).restrict O, x ∈ S ∩ O :=
-  (ae_restrict_iff' hO.measurableSet).2 (hS.mono fun _ hx hxO ↦ ⟨hx hxO, hxO⟩)
-
-/-- The retraction of a local parametrization is measurable for the weight on `O`. -/
-private theorem aemeasurable_retraction (h : IsLocalParametrization ℝ 2 ψ ρ T O S) :
-    AEMeasurable ρ ((weight V).restrict O) :=
-  h.contDiffOn_retraction.continuousOn.aemeasurable h.isOpen_target.measurableSet
-
-/-- The image of the weight in the coordinates is carried by the parameter domain. -/
-private theorem ae_map_retraction_mem (h : IsLocalParametrization ℝ 2 ψ ρ T O S) :
-    ∀ᵐ t ∂((weight V).restrict O).map ρ, t ∈ T :=
-  (ae_map_iff (aemeasurable_retraction h) h.isOpen_source.measurableSet).2
-    ((ae_restrict_mem h.isOpen_target.measurableSet).mono fun _ hx ↦ h.mapsTo_retraction hx)
-
 /-- The image of `w⁻¹ ‖V‖` in the coordinates of a local parametrization, `w = normDet (dψ)`, is
 finite on the compact subsets of the parameter domain. -/
 private theorem withDensity_inv_normDet_map_retraction_lt_top [IsFiniteMeasureOnCompacts V]
@@ -324,14 +309,13 @@ private theorem withDensity_inv_normDet_map_retraction_lt_top [IsFiniteMeasureOn
       (fun t ↦ (ENNReal.ofReal (fderiv ℝ ψ t).toLinearMap.normDet)⁻¹) K < ⊤ := by
   set m := (weight V).restrict O
   set w := fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet
-  have hmS : ∀ᵐ x ∂m, x ∈ S ∩ O := ae_restrict_mem_inter h.isOpen_target hS
-  have hρm : AEMeasurable ρ m := aemeasurable_retraction h
+  have hψρ : ∀ᵐ x ∂m, ψ (ρ x) = x := h.ae_apply_retraction hS
+  have hρm : AEMeasurable ρ m := h.aemeasurable_retraction _
   have hψK : IsCompact (ψ '' K) :=
     hK.image_of_continuousOn (h.contDiffOn.continuousOn.mono hKT)
   have hnK : m.map ρ K < ⊤ := calc
     m.map ρ K = m (ρ ⁻¹' K) := Measure.map_apply_of_aemeasurable hρm hK.measurableSet
-    _ ≤ m (ψ '' K) := measure_mono_ae <| hmS.mono fun y hy hyK ↦
-      ⟨ρ y, hyK, h.apply_retraction hy⟩
+    _ ≤ m (ψ '' K) := measure_mono_ae <| hψρ.mono fun y hy hyK ↦ ⟨ρ y, hyK, hy⟩
     _ ≤ weight V (ψ '' K) := Measure.restrict_apply_le _ _
     _ < ⊤ := weight_lt_top_of_isCompact hψK <| image_subset_iff.2 fun t ht ↦
       hOW (h.apply_mem (hKT ht)).2
@@ -357,11 +341,11 @@ private theorem restrict_weight_eq_smul_of_withDensity (h : IsLocalParametrizati
   set m := (weight V).restrict O
   set w := fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet
   have hwm : Measurable fun t ↦ ENNReal.ofReal (w t) := (measurable_normDet_fderiv ψ).ennreal_ofReal
-  have hmS : ∀ᵐ x ∂m, x ∈ S ∩ O := ae_restrict_mem_inter h.isOpen_target hS
-  have hρm : AEMeasurable ρ m := aemeasurable_retraction h
+  have hψρ : ∀ᵐ x ∂m, ψ (ρ x) = x := h.ae_apply_retraction hS
+  have hρm : AEMeasurable ρ m := h.aemeasurable_retraction _
   -- `n` is the weight in the coordinates `t`, and `ν = w⁻¹ n`.
   set n := m.map ρ
-  have hnT : ∀ᵐ t ∂n, t ∈ T := ae_map_retraction_mem h
+  have hnT : ∀ᵐ t ∂n, t ∈ T := h.ae_map_retraction_mem _
   set ν := n.withDensity fun t ↦ (ENNReal.ofReal (w t))⁻¹
   have hn : n = c • (volume.restrict T).withDensity fun t ↦ ENNReal.ofReal (w t) := by
     have hinv : ν.withDensity (fun t ↦ ENNReal.ofReal (w t)) = n := by
@@ -384,7 +368,7 @@ private theorem restrict_weight_eq_smul_of_withDensity (h : IsLocalParametrizati
   rw [finrank_euclideanSpace_fin, h.image_eq] at harea
   calc m = m.map (ψ ∘ ρ) := by
         conv_lhs => rw [← Measure.map_id (μ := m)]
-        exact Measure.map_congr (hmS.mono fun x hx ↦ (h.apply_retraction hx).symm)
+        exact Measure.map_congr (hψρ.mono fun _ hx ↦ hx.symm)
     _ = n.map ψ := (AEMeasurable.map_map_of_aemeasurable hψm hρm).symm
     _ = c • μHE[k].restrict (S ∩ O) := by
         rw [hn, Measure.map_smul _ hψm', harea]
@@ -400,10 +384,10 @@ theorem IsStationary.exists_restrict_weight_eq_smul [IsFiniteMeasureOnCompacts V
   set m := (weight V).restrict O
   set w := fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet
   have hwm : Measurable fun t ↦ ENNReal.ofReal (w t) := (measurable_normDet_fderiv ψ).ennreal_ofReal
-  have hρm : AEMeasurable ρ m := aemeasurable_retraction h
+  have hρm : AEMeasurable ρ m := h.aemeasurable_retraction _
   -- `n` is the weight in the coordinates `t`, and `ν = w⁻¹ n`.
   set n := m.map ρ
-  have hnT : ∀ᵐ t ∂n, t ∈ T := ae_map_retraction_mem h
+  have hnT : ∀ᵐ t ∂n, t ∈ T := h.ae_map_retraction_mem _
   set ν := n.withDensity fun t ↦ (ENNReal.ofReal (w t))⁻¹
   have hzero (φ : EuclideanSpace ℝ (Fin k) → ℝ) (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
       (hφT : tsupport φ ⊆ T) (v) : ∫ t, fderiv ℝ φ t v ∂ν = 0 := by
@@ -476,10 +460,8 @@ theorem IsStationary.exists_weight_eq_smul [IsFiniteMeasureOnCompacts V] (hV : I
       (measure_mono (inter_subset_inter_right S (inter_subset_left.trans interior_subset))).trans_lt
         hNfin
     have hval (z : S) (hz : A ⊆ O z) : weight V A = c z * μHE[k] (S ∩ A) := by
-      have := congr($(hc z) A)
-      rwa [Measure.restrict_apply hAo.measurableSet, inter_eq_left.2 hz,
-        Measure.restrict_apply hAo.measurableSet, inter_eq_left.2 hz, Measure.coe_nnreal_smul_apply,
-        Measure.restrict_apply hAo.measurableSet, inter_comm A S] at this
+      simpa only [Measure.restrict_apply hAo.measurableSet, inter_eq_left.2 hz,
+        Measure.coe_nnreal_smul_apply, inter_comm A S] using congr($(hc z) A)
     have := (hval y (inter_subset_right.trans inter_subset_right)).symm.trans
       (hval x (inter_subset_right.trans inter_subset_left))
     exact_mod_cast (ENNReal.mul_left_inj hpos.ne' hlt.ne).1 this

@@ -140,9 +140,10 @@ theorem ker_one_sub_fderiv_comp_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ 
     (1 - fderiv 𝕜 ψ t ∘L fderiv 𝕜 ρ (ψ t)).ker = (fderiv 𝕜 ψ t).range := by
   have hinv : LeftInverse (fderiv 𝕜 ρ (ψ t)).toLinearMap (fderiv 𝕜 ψ t).toLinearMap := fun u ↦
     congr($(h.fderiv_retraction_comp_fderiv hr ht) u)
-  rw [LinearMap.range_eq_ker_of_leftInverse hinv, ← LinearMap.ker_neg (_ - LinearMap.id), neg_sub,
-    ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_comp,
-    ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id]
+  rw [LinearMap.range_eq_ker_of_leftInverse hinv, ← LinearMap.ker_neg]
+  congr 1
+  ext v
+  simp
 
 /-- The range of the derivative of a local parametrization consists of tangent directions
 of `A`. -/
