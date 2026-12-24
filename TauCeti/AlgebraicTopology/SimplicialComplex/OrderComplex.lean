@@ -48,6 +48,9 @@ functoriality are not taken from that source.
   vertex.
 * `TauCeti.AbstractSimplicialComplex.toFinset_mem_orderComplex`: the entries of a nonempty
   decreasing list span a face.
+* `Equiv.map_orderComplex`: a bijection that preserves and reflects comparability identifies the
+  order complexes. In particular this holds for order isomorphisms (`OrderIso.map_orderComplex`)
+  and for reversing the order (`TauCeti.AbstractSimplicialComplex.map_toDual_orderComplex`).
 * `TauCeti.AbstractSimplicialComplex.orderComplex_eq_top`: the order complex of a total preorder is
   the full simplicial complex.
 * `TauCeti.AbstractSimplicialComplex.orderComplexMap_id` and
@@ -144,6 +147,32 @@ theorem orderComplex_eq_top (P : Type*) [Preorder P]
   intro σ hσ
   exact mem_orderComplex_iff.mpr
     ⟨mem_top_iff.mp hσ, fun p _ q _ _ => total_of (· ≤ ·) p q⟩
+
+/-- The order complex depends only on which elements are comparable: a bijection that preserves
+and reflects comparability carries the order complex of `P` onto that of `Q`. -/
+theorem _root_.Equiv.map_orderComplex [DecidableEq Q] (e : P ≃ Q)
+    (he : ∀ p q, e p ≤ e q ∨ e q ≤ e p ↔ p ≤ q ∨ q ≤ p) :
+    (orderComplex P).toPreAbstractSimplicialComplex.map e =
+      (orderComplex Q).toPreAbstractSimplicialComplex := by
+  refine SetLike.ext fun τ => ?_
+  obtain ⟨σ, rfl⟩ := e.finsetCongr.surjective τ
+  rw [Equiv.finsetCongr_apply, Finset.map_eq_image, Equiv.coe_toEmbedding,
+    PreAbstractSimplicialComplex.image_mem_map_iff e.injective]
+  simp [mem_orderComplex_iff', -mem_orderComplex_iff, he]
+
+/-- An order isomorphism carries the order complex of its source onto that of its target. -/
+@[simp]
+theorem _root_.OrderIso.map_orderComplex [DecidableEq Q] (e : P ≃o Q) :
+    (orderComplex P).toPreAbstractSimplicialComplex.map e =
+      (orderComplex Q).toPreAbstractSimplicialComplex :=
+  e.toEquiv.map_orderComplex (by simp)
+
+/-- Reversing the order does not change the faces of the order complex. -/
+@[simp]
+theorem map_toDual_orderComplex [DecidableEq Pᵒᵈ] :
+    (orderComplex P).toPreAbstractSimplicialComplex.map OrderDual.toDual =
+      (orderComplex Pᵒᵈ).toPreAbstractSimplicialComplex :=
+  OrderDual.toDual.map_orderComplex fun _ _ => by simp [or_comm]
 
 /-- A monotone map induces a simplicial map between order complexes. -/
 def orderComplexMap [DecidableEq Q] (f : P →o Q) :
