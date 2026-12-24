@@ -401,25 +401,19 @@ variable (E : FilteredHomotopyEquiv d e F G) (hd : d ∘ₗ d = 0) (he : e ∘�
 square-zero endomorphisms: the maps induced by the two chain maps are mutually inverse, since the
 chain homotopies make their composites homotopic to the identities. -/
 noncomputable def homologyEquiv : d.homology hd ≃ₗ[S] e.homology he :=
-  LinearEquiv.ofLinearMap (homologyMap E.hom hd he E.hom_comm) (homologyMap E.inv he hd E.inv_comm)
-    (by
-      rw [homologyMap_comp_homologyMap,
-        homologyMap_eq_of_sub_eq _ _ _ he he _ (by simp) E.homotopyInvHomId_comm, homologyMap_id])
-    (by
-      rw [homologyMap_comp_homologyMap,
-        homologyMap_eq_of_sub_eq _ _ _ hd hd _ (by simp) E.homotopyHomInvId_comm, homologyMap_id])
+  E.toLinearHomotopyEquiv.homologyEquiv hd he
 
 /-- The isomorphism of homologies is the map induced by the chain map `hom`. -/
 @[simp]
 theorem homologyEquiv_apply (c : d.homology hd) :
     E.homologyEquiv hd he c = homologyMap E.hom hd he E.hom_comm c :=
-  (rfl)
+  E.toLinearHomotopyEquiv.homologyEquiv_apply hd he c
 
 /-- The inverse isomorphism of homologies is the map induced by the chain map `inv`. -/
 @[simp]
 theorem homologyEquiv_symm_apply (c : e.homology he) :
     (E.homologyEquiv hd he).symm c = homologyMap E.inv he hd E.inv_comm c :=
-  (rfl)
+  E.toLinearHomotopyEquiv.homologyEquiv_symm_apply hd he c
 
 /-- The inverse equivalence induces the inverse isomorphism of homologies. -/
 @[simp]

@@ -39,8 +39,9 @@ region to the right of the `β`-arc ending at `P.betaStart`.
 These coefficients are the part of the hat complex of the new diagram among old generators. The
 new generators, which use the two new intersection points, are joined by the tip of the finger,
 and cancelling them is what identifies the hat homology of the two diagrams in the isotopy
-invariance of Ozsváth and Szabó and in the nice-move invariance of Ozsváth, Stipsicz and Szabó;
-neither the new generators nor that cancellation are treated here.
+invariance of Ozsváth and Szabó and in the nice-move invariance of Ozsváth, Stipsicz and Szabó.
+This is done in the modules `TauCeti.LowDimTopology.Heegaard.FingerMove.Cancellation` and
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Invariance`.
 
 ## Main results
 

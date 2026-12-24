@@ -331,6 +331,19 @@ theorem hatDifferential_apply (c : H.Generator →₀ ZMod 2) (y : H.Generator) 
     H.hatDifferential χ c y = c.sum fun x a => a * H.hatCoefficient χ x y :=
   Finsupp.linearCombination_equivFunOnFinite_symm_apply _ c y
 
+/-- A bijection between the generators of two diagrams which preserves the coefficients of the hat
+differentials intertwines the hat differentials. -/
+theorem domLCongr_comp_hatDifferential {n' : ℕ} {Point' Region' Basepoint' : Type*}
+    [Fintype Point'] [DecidableEq Region'] [Fintype Region']
+    {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {χ' : Region' → ℤ}
+    (E : H.Generator ≃ H'.Generator)
+    (hE : ∀ x y, H'.hatCoefficient χ' (E x) (E y) = H.hatCoefficient χ x y) :
+    (Finsupp.domLCongr E).toLinearMap ∘ₗ H.hatDifferential χ =
+      H'.hatDifferential χ' ∘ₗ (Finsupp.domLCongr (R := ZMod 2) (M := ZMod 2) E).toLinearMap := by
+  ext x g
+  obtain ⟨y, rfl⟩ := E.surjective g
+  simp [Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply, hE]
+
 /-- The hat differential vanishes exactly when all of its coefficients vanish. -/
 theorem hatDifferential_eq_zero_iff :
     H.hatDifferential χ = 0 ↔ ∀ x y, H.hatCoefficient χ x y = 0 :=

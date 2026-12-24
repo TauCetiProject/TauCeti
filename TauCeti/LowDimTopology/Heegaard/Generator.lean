@@ -213,6 +213,17 @@ theorem exists_point_iff (g : D.Generator) (q : Point) :
   · intro h
     exact ⟨_, h⟩
 
+/-- **Moving one point of a generator.** If the generator `g` matches the `α`-curve of `q` with the
+`β`-curve of `q`, then replacing its point on that `α`-curve by `q` gives a generator. -/
+theorem exists_point_eq_update (g : D.Generator) {q : Point} (hq : g.1 (D.alpha q) = D.beta q) :
+    ∃ g' : D.Generator, D.point g' = Function.update (D.point g) (D.alpha q) q := by
+  refine ⟨D.generatorOf g.1 (Function.update (D.point g) (D.alpha q) q) (fun i => ?_) fun i => ?_,
+    funext fun i => by simp⟩ <;>
+  · by_cases hi : i = D.alpha q
+    · subst hi
+      simp [hq]
+    · simp [hi]
+
 /-- The `0`-chain of a generator: the indicator function of its intersection points. -/
 noncomputable def generatorChain (g : D.Generator) : Point → ℤ :=
   (Set.range (D.point g)).indicator 1
