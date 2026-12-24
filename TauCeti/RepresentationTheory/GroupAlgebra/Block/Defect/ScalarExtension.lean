@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.CenterMap
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Class
+public import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.ScalarExtension
 
 /-!
 # Defect classes under scalar extension
@@ -36,6 +38,13 @@ public section
 namespace TauCeti
 
 open MonoidAlgebra
+
+/-- **The defect is invariant under scalar extension.** For injective `f : R →+* S`, the image in
+`S[G]` of `e ∈ R[G]` has the defect of `e`, since the two have the same defect groups. -/
+theorem blockDefect_mapRingHom {R S G : Type*} [CommSemiring R] [CommSemiring S] [Group G]
+    {f : R →+* S} (hf : Function.Injective f) (p : ℕ) (e : MonoidAlgebra R G) :
+    blockDefect p (mapRingHom G f e) = blockDefect p e := by
+  simp only [blockDefect_def, isDefectGroup_mapRingHom_iff hf]
 
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
 

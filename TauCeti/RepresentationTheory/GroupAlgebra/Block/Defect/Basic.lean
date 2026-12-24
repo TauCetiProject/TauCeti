@@ -41,11 +41,15 @@ and defect `1`, where `|C_p| = p`.
   order `p ^ blockDefect p e`.
 * `TauCeti.blockDefect_eq_zero_iff`: the defect is `0` exactly when `1` is a defect group.
 * `TauCeti.blockDefect_le`: the defect of any `e ∈ R[G]` is at most the exponent of `p` in `|G|`.
+* `TauCeti.blockDefect_eq_of_forall_brauerProjection_ne_zero`: the defect is that exponent if
+  `Br_S(e) ≠ 0` at every Sylow `p`-subgroup `S`; `TauCeti.blockDefect_one`: this holds for `e = 1`.
 * `TauCeti.blockDefect_eq_iff_forall_sylow`: the defect is that exponent exactly when every Sylow
   `p`-subgroup is a defect group.
 * `TauCeti.IsBlockIdempotent.card_eq_pow_blockDefect`,
   `TauCeti.IsBlockIdempotent.blockDefect_eq_zero_iff`,
   `TauCeti.IsBlockIdempotent.blockDefect_eq_iff_forall_sylow`: the same for a block idempotent.
+* `TauCeti.IsBlockIdempotent.blockDefect_domCongr`: the defect of a block idempotent is invariant
+  under isomorphisms of groups.
 
 ## References
 
@@ -113,6 +117,28 @@ theorem blockDefect_le [Finite G] {p : ℕ} [hp : Fact p.Prime] (e : MonoidAlgeb
     rw [hn, hp.out.factorization_pow, Finsupp.single_eq_same]
     exact (Nat.pow_dvd_pow_iff_le_right hp.out.one_lt).1 hdvd
   · exact Nat.zero_le _
+
+/-- **Full defect from the Sylow subgroups.** If `Br_S(e) ≠ 0` at every Sylow `p`-subgroup `S` of
+the finite group `G`, then `e` has defect `a`, where `|G|_p = p ^ a`. -/
+theorem blockDefect_eq_of_forall_brauerProjection_ne_zero [Finite G] {p : ℕ} [Fact p.Prime]
+    {e : MonoidAlgebra R G} (he : ∀ S : Sylow p G, brauerProjection (S : Subgroup G) e ≠ 0) :
+    blockDefect p e = (Nat.card G).factorization p := by
+  obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := G)
+  refine blockDefect_eq_of_forall_card
+    ((isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero he).2 ⟨S, rfl⟩) fun D hD ↦ ?_
+  obtain ⟨T, rfl⟩ := (isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero he).1 hD
+  exact T.card_eq_multiplicity
+
+variable (R G) in
+/-- The element `1` of `R[G]`, `G` finite, has defect `a`, where `|G|_p = p ^ a`. In characteristic
+`p`, if `G` is a `p`-group, `1` is the only block idempotent
+(`TauCeti.isBlockIdempotent_iff_eq_one_of_isPGroup`). -/
+@[simp]
+theorem blockDefect_one [Nontrivial R] [Finite G] (p : ℕ) [Fact p.Prime] :
+    blockDefect p (1 : MonoidAlgebra R G) = (Nat.card G).factorization p :=
+  blockDefect_eq_of_forall_brauerProjection_ne_zero fun _ ↦ by
+    rw [brauerProjection_one]
+    exact one_ne_zero
 
 end Def
 
@@ -189,6 +215,19 @@ theorem blockDefect_eq_iff_forall_sylow (hb : IsBlockIdempotent b) :
     blockDefect p (b : MonoidAlgebra R G) = (Nat.card G).factorization p ↔
       ∀ S : Sylow p G, IsDefectGroup R p (b : MonoidAlgebra R G) S :=
   TauCeti.blockDefect_eq_iff_forall_sylow hb.isPrimitiveIdempotent_conjInvariants
+
+/-- **The defect is invariant under group isomorphisms.** For a block idempotent `b` of `R[G]`,
+`R` Artinian of characteristic `p`, and an isomorphism `σ : G ≃* G'`, the image of `b` in `R[G']`
+has the defect of `b`. -/
+theorem blockDefect_domCongr {G' : Type*} [Group G'] (hb : IsBlockIdempotent b) (σ : G ≃* G') :
+    blockDefect p (domCongr R R σ (b : MonoidAlgebra R G)) =
+      blockDefect p (b : MonoidAlgebra R G) := by
+  obtain ⟨D, hD⟩ := hb.exists_isDefectGroup p
+  refine blockDefect_eq_of_forall_card (hD.domCongr_map σ) fun D' hD' ↦ ?_
+  -- A defect group of `σ b` is the image of one of `b`.
+  rw [← Subgroup.map_comap_eq_self_of_surjective (f := σ.toMonoidHom) σ.surjective D'] at hD' ⊢
+  rw [isDefectGroup_domCongr_map_iff] at hD'
+  rw [Subgroup.card_map_of_injective σ.injective, hb.card_eq_pow_blockDefect hD']
 
 end IsBlockIdempotent
 
