@@ -35,6 +35,12 @@ For an RKHS `H` of functions `X → V` with values in any Hilbert space `V`, amo
 `H` with prescribed values at finitely many points, a combination
 `∑ᵢ K_{xᵢ} bᵢ` of kernel vectors at these points has the least norm, and it is the only one of that
 norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
+
+For a real RKHS on `ℝ` with the linear kernel `K(x, y) = xy`, every kernel vector is a multiple
+of `e = K(·, 1)`, namely `K(·, x) = x • e` (`RKHS.kerFun_eq_smul_kerFun_one_of_kernel_eq_mul`),
+`‖e‖ = 1` (`RKHS.norm_kerFun_one_one_of_kernel_eq_mul`), and the distance between two kernel
+vectors is the distance between their centres
+(`RKHS.norm_kerFun_sub_kerFun_one_of_kernel_eq_mul`).
 -/
 
 public section
@@ -176,5 +182,35 @@ theorem integral_kerFun_apply (hint : Integrable (fun x ↦ kerFun H x 1) μ) (y
   simp only [eval_apply, kerFun_apply]
 
 end Integral
+
+section LinearKernel
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [RKHS ℝ H ℝ ℝ]
+
+/-- For a real RKHS on `ℝ` with the linear kernel `K(x, y) = xy`, every kernel vector is a
+multiple of `K(·, 1)`: `K(·, x) = x • K(·, 1)`. -/
+theorem kerFun_eq_smul_kerFun_one_of_kernel_eq_mul (hK : ∀ x y : ℝ, kernel H x y 1 = x * y)
+    (x : ℝ) : kerFun H x 1 = x • kerFun H 1 1 := by
+  ext z
+  simp [coe_smul, kerFun_apply, hK, mul_comm]
+
+/-- For a real RKHS on `ℝ` with the linear kernel `K(x, y) = xy`, the kernel vector `K(·, 1)` has
+norm `1`. -/
+theorem norm_kerFun_one_one_of_kernel_eq_mul (hK : ∀ x y : ℝ, kernel H x y 1 = x * y) :
+    ‖kerFun H (1 : ℝ) 1‖ = 1 := by
+  have h := kernel_self_one_eq_norm_sq (H := H) (1 : ℝ)
+  simp only [hK, one_mul, RCLike.ofReal_real_eq_id, id_eq] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h.symm
+
+/-- For a real RKHS on `ℝ` with the linear kernel `K(x, y) = xy`, the distance between two kernel
+vectors is the distance between their centres: `‖K(·, x) - K(·, x')‖ = |x - x'|`. -/
+theorem norm_kerFun_sub_kerFun_one_of_kernel_eq_mul (hK : ∀ x y : ℝ, kernel H x y 1 = x * y)
+    (x x' : ℝ) : ‖kerFun H x 1 - kerFun H x' 1‖ = |x - x'| := by
+  rw [kerFun_eq_smul_kerFun_one_of_kernel_eq_mul hK x,
+    kerFun_eq_smul_kerFun_one_of_kernel_eq_mul hK x', ← sub_smul, norm_smul,
+    norm_kerFun_one_one_of_kernel_eq_mul hK, mul_one, Real.norm_eq_abs]
+
+end LinearKernel
 
 end RKHS

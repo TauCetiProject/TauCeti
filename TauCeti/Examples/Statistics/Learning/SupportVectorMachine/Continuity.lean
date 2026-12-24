@@ -22,7 +22,8 @@ This file computes both sides exactly on small samples for the linear kernel `K(
 `ℝ`, whose reproducing-kernel Hilbert space consists of the functions `x ↦ w x`; every kernel
 section is a multiple of `e = K(·, 1)`, `‖e‖ = 1` and `‖K(·, x) - K(·, x')‖ = |x - x'|`. Each
 machine is identified by a maximizer of the dual objective `TauCeti.kernelDual` on the box
-`[0, C]ⁿ`, `C = (2λn)⁻¹`, through `TauCeti.isMaxOn_kernelDual_iff`.
+`[0, C]ⁿ`, `C = (2λn)⁻¹`, through `TauCeti.svm_eq_kernelExpansion_of_margin`; for one point `x`
+and `0 < λ ≤ x²/2` the machine is `(y/x) • e` (`TauCeti.Examples.KernelSVM.svm_singleton`).
 
 * `S = ((3, true))` and `S' = ((-3, true))`, for `0 < λ ≤ 9/2`: the machines are `e/3` and
   `-e/3` (the functions `x/3` and `-x/3`); the left side is `(4/9) λ √λ`, the right side `6`, and
@@ -45,67 +46,50 @@ which shows that the kernel hypothesis can be met.
 
 public section
 
-open Set
-
 namespace TauCeti.Examples.KernelSVM
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-
-/-! ### Certifying the machine -/
-
-section Certificate
-
-variable {X ι : Type*} [Fintype ι] [RKHS ℝ H X ℝ]
-
-/-- For `λ > 0`, a point `α` of the box `[0, (2λn)⁻¹]ⁿ` whose margins satisfy complementary
-slackness has the machine as its kernel expansion. -/
-private theorem svm_eq_kernelExpansion_of_margins (S : ι → X × Bool) {lam : ℝ} (hlam : 0 < lam)
-    (α : ι → ℝ) (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹)
-    (hs : ∀ i, (0 < α i → labelSign (S i).2 * kernelExpansion H S α (S i).1 ≤ 1) ∧
-      (α i < (2 * lam * Fintype.card ι)⁻¹ →
-        1 ≤ labelSign (S i).2 * kernelExpansion H S α (S i).1)) :
-    svm H lam S = kernelExpansion H S α := by
-  rw [kernelExpansion_def]
-  exact (((isMaxOn_kernelDual_iff lam hlam S).2 α hα).2
-    ((isMaxOn_kernelDual_iff_of_mem_Icc S hα).2 hs)).1
-
-end Certificate
+  [RKHS ℝ H ℝ ℝ]
 
 /-! ### The linear kernel on `ℝ` -/
 
 section Linear
 
-variable [RKHS ℝ H ℝ ℝ]
-
-/-- For the linear kernel `K(x, y) = xy` on `ℝ`, every kernel section is a multiple of `K(·, 1)`:
-`K(·, x) = x • K(·, 1)`. -/
-private theorem kerFun_eq_smul_kerFun_one (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) (x : ℝ) :
-    RKHS.kerFun H x 1 = x • RKHS.kerFun H 1 1 := by
-  ext z
-  simp [RKHS.coe_smul, RKHS.kerFun_apply, hK, mul_comm]
-
-/-- For the linear kernel on `ℝ`, the section `K(·, 1)` has norm `1`. -/
-private theorem norm_kerFun_one (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) :
-    ‖RKHS.kerFun H (1 : ℝ) 1‖ = 1 := by
-  have h := RKHS.kernel_self_one_eq_norm_sq (H := H) (1 : ℝ)
-  simp only [hK, one_mul, RCLike.ofReal_real_eq_id, id_eq] at h
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h.symm
-
-/-- For the linear kernel on `ℝ`, the distance between two kernel sections is the distance
-between their centres: `‖K(·, x) - K(·, x')‖ = |x - x'|`. -/
-private theorem norm_kerFun_sub_kerFun_eq_abs (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y)
-    (x x' : ℝ) : ‖RKHS.kerFun H x 1 - RKHS.kerFun H x' 1‖ = |x - x'| := by
-  rw [kerFun_eq_smul_kerFun_one hK x, kerFun_eq_smul_kerFun_one hK x', ← sub_smul, norm_smul,
-    norm_kerFun_one hK, mul_one, Real.norm_eq_abs]
-
+open RKHS in
 /-- For the linear kernel on `ℝ`, the kernel expansion of a dual point `α` is the multiple
 `(∑ⱼ αⱼ yⱼ xⱼ) • K(·, 1)`, the function `z ↦ (∑ⱼ αⱼ yⱼ xⱼ) z`. -/
-private theorem kernelExpansion_eq_smul_kerFun_one (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y)
+private theorem kernelExpansion_eq_smul_kerFun_one (hK : ∀ x y : ℝ, kernel H x y 1 = x * y)
     {ι : Type*} [Fintype ι] (S : ι → ℝ × Bool) (α : ι → ℝ) :
-    kernelExpansion H S α = (∑ j, α j * labelSign (S j).2 * (S j).1) • RKHS.kerFun H 1 1 := by
+    kernelExpansion H S α = (∑ j, α j * labelSign (S j).2 * (S j).1) • kerFun H 1 1 := by
   rw [kernelExpansion_def, Finset.sum_smul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [kerFun_eq_smul_kerFun_one hK (S j).1, smul_smul]
+  rw [kerFun_eq_smul_kerFun_one_of_kernel_eq_mul hK (S j).1, smul_smul]
+
+/-! #### One sample point -/
+
+/-- For the linear kernel on `ℝ`, a point `x ≠ 0` with label `b` (of sign `y`) and
+`0 < λ ≤ x²/2`, the machine is `(y/x) • K(·, 1)`, the function `z ↦ y z / x`. Its dual point is
+`1/x²`, which lies in the box `[0, (2λ)⁻¹]` exactly when `λ ≤ x²/2`. -/
+theorem svm_singleton (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ} (hlam : 0 < lam)
+    {x : ℝ} (hx : x ≠ 0) (hlam' : lam ≤ x ^ 2 / 2) (b : Bool) :
+    svm H lam ![(x, b)] = (labelSign b / x) • RKHS.kerFun H 1 1 := by
+  have hx2 : 0 < x ^ 2 := by positivity
+  have hb := labelSign_mul_self b
+  have hC : (x ^ 2)⁻¹ ≤ (2 * lam * Fintype.card (Fin 1))⁻¹ := by
+    rw [Fintype.card_fin, Nat.cast_one, mul_one]
+    exact inv_anti₀ (by positivity) (by linarith)
+  have hm : labelSign b * kernelExpansion H ![(x, b)] ![(x ^ 2)⁻¹] x = 1 := by
+    simp only [kernelExpansion_apply, hK, Finset.univ_unique, Finset.sum_singleton,
+      Fin.default_eq_zero, Matrix.cons_val_zero]
+    field_simp
+    linear_combination hb
+  rw [(svm_eq_kernelExpansion_of_margin hlam ![(x, b)] (α := ![(x ^ 2)⁻¹])
+    ⟨fun i ↦ by fin_cases i; exact (inv_pos.2 hx2).le, fun i ↦ by fin_cases i; exact hC⟩
+    fun i ↦ by fin_cases i; exact ⟨fun _ ↦ hm.le, fun _ ↦ hm.ge⟩).1,
+    kernelExpansion_eq_smul_kerFun_one hK]
+  congr 1
+  simp only [Finset.univ_unique, Finset.sum_singleton, Fin.default_eq_zero, Matrix.cons_val_zero]
+  field_simp
 
 /-! #### Two samples of one point with the same label -/
 
@@ -114,28 +98,15 @@ labelled `true` is `K(·, 1)/3`, the function `x ↦ x/3`. -/
 theorem svm_three_true (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ} (hlam : 0 < lam)
     (hlam' : lam ≤ 9 / 2) :
     svm H lam ![((3 : ℝ), true)] = (1 / 3 : ℝ) • RKHS.kerFun H 1 1 := by
-  have hC : (1 / 9 : ℝ) ≤ (2 * lam * 1)⁻¹ := by
-    rw [mul_one, le_inv_comm₀ (by norm_num) (by positivity)]
-    linarith
-  rw [svm_eq_kernelExpansion_of_margins ![((3 : ℝ), true)] hlam ![1 / 9]
-    ⟨fun i ↦ by fin_cases i; norm_num, fun i ↦ by fin_cases i; simpa using hC⟩
-    fun i ↦ by fin_cases i; norm_num [kernelExpansion_apply, hK, labelSign_true],
-    kernelExpansion_eq_smul_kerFun_one hK]
-  norm_num [labelSign_true]
+  rw [svm_singleton hK hlam three_ne_zero (by linarith), labelSign_true]
 
 /-- For the linear kernel on `ℝ` and `0 < λ ≤ 9/2`, the machine trained on the point `-3`
 labelled `true` is `-K(·, 1)/3`, the function `x ↦ -x/3`. -/
 theorem svm_neg_three_true (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ}
     (hlam : 0 < lam) (hlam' : lam ≤ 9 / 2) :
     svm H lam ![((-3 : ℝ), true)] = (-1 / 3 : ℝ) • RKHS.kerFun H 1 1 := by
-  have hC : (1 / 9 : ℝ) ≤ (2 * lam * 1)⁻¹ := by
-    rw [mul_one, le_inv_comm₀ (by norm_num) (by positivity)]
-    linarith
-  rw [svm_eq_kernelExpansion_of_margins ![((-3 : ℝ), true)] hlam ![1 / 9]
-    ⟨fun i ↦ by fin_cases i; norm_num, fun i ↦ by fin_cases i; simpa using hC⟩
-    fun i ↦ by fin_cases i; norm_num [kernelExpansion_apply, hK, labelSign_true],
-    kernelExpansion_eq_smul_kerFun_one hK]
-  norm_num [labelSign_true]
+  rw [svm_singleton hK hlam (by norm_num) (by linarith), labelSign_true]
+  norm_num
 
 /-- For the linear kernel on `ℝ` and `0 < λ ≤ 9/2`, the samples `((3, true))` and `((-3, true))`
 give `λ √λ ‖h_S - h_S'‖² = (4/9) λ √λ`, while the average distance of their kernel sections is
@@ -150,10 +121,10 @@ theorem mul_sqrt_mul_norm_svm_sub_sq_three_neg_three
       4 / 9 * (lam * √lam) ≤ 6 := by
   refine ⟨?_, ?_, ?_⟩
   · rw [svm_three_true hK hlam hlam', svm_neg_three_true hK hlam hlam', ← sub_smul, norm_smul,
-      norm_kerFun_one hK]
+      RKHS.norm_kerFun_one_one_of_kernel_eq_mul hK]
     norm_num
     ring
-  · simp [norm_kerFun_sub_kerFun_eq_abs hK]
+  · simp [RKHS.norm_kerFun_sub_kerFun_one_of_kernel_eq_mul hK]
     norm_num
   · have hs : √lam ≤ 3 := by
       rw [Real.sqrt_le_left (by norm_num)]
@@ -180,47 +151,47 @@ abbrev pairTwo : Fin 2 → ℝ × Bool := ![(2, true), (-1, false)]
 
 /-- For the linear kernel on `ℝ` and `0 < λ ≤ 1/4`, the machines trained on `pairOne` and on
 `pairTwo` are both `K(·, 1)`, the identity function. -/
-theorem svm_pairOne_eq_svm_pairTwo (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ}
+theorem svm_pairOne_and_svm_pairTwo (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ}
     (hlam : 0 < lam) (hlam' : lam ≤ 1 / 4) :
     svm H lam pairOne = RKHS.kerFun H 1 1 ∧ svm H lam pairTwo = RKHS.kerFun H 1 1 := by
   have hC : (1 : ℝ) ≤ (2 * lam * 2)⁻¹ := by
     rw [le_inv_comm₀ one_pos (by positivity)]
     linarith
   constructor
-  · rw [svm_eq_kernelExpansion_of_margins pairOne hlam ![1 / 2, 1 / 2]
+  · rw [(svm_eq_kernelExpansion_of_margin hlam pairOne (α := ![1 / 2, 1 / 2])
       ⟨fun i ↦ by fin_cases i <;> norm_num,
         fun i ↦ by fin_cases i <;> simpa using (show (1 / 2 : ℝ) ≤ 1 by norm_num).trans hC⟩
       fun i ↦ by
-        fin_cases i <;> norm_num [kernelExpansion_apply, hK, labelSign_true, labelSign_false],
+        fin_cases i <;> norm_num [kernelExpansion_apply, hK, labelSign_true, labelSign_false]).1,
       kernelExpansion_eq_smul_kerFun_one hK]
     norm_num [labelSign_true, labelSign_false]
-  · rw [svm_eq_kernelExpansion_of_margins pairTwo hlam ![0, 1]
+  · rw [(svm_eq_kernelExpansion_of_margin hlam pairTwo (α := ![0, 1])
       ⟨fun i ↦ by fin_cases i <;> norm_num,
         fun i ↦ by
           fin_cases i
           · simpa using hlam.le
           · simpa using hC⟩
       fun i ↦ by
-        fin_cases i <;> norm_num [kernelExpansion_apply, hK, labelSign_true, labelSign_false],
+        fin_cases i <;> norm_num [kernelExpansion_apply, hK, labelSign_true, labelSign_false]).1,
       kernelExpansion_eq_smul_kerFun_one hK]
     norm_num [labelSign_true, labelSign_false]
 
 /-- For the linear kernel on `ℝ` and `λ = 1`, the machines trained on `pairOne` and on `pairTwo`
 are both `K(·, 1)/2`, the function `x ↦ x/2`. -/
-theorem svm_pairOne_eq_svm_pairTwo_one (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) :
+theorem svm_one_pairOne_and_svm_one_pairTwo (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) :
     svm H 1 pairOne = (1 / 2 : ℝ) • RKHS.kerFun H 1 1 ∧
       svm H 1 pairTwo = (1 / 2 : ℝ) • RKHS.kerFun H 1 1 := by
   constructor
-  · rw [svm_eq_kernelExpansion_of_margins pairOne one_pos ![1 / 4, 1 / 4]
+  · rw [(svm_eq_kernelExpansion_of_margin one_pos pairOne (α := ![1 / 4, 1 / 4])
       ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩
       fun i ↦ by
-        fin_cases i <;> norm_num [kernelExpansion_apply, hK, labelSign_true, labelSign_false],
+        fin_cases i <;> norm_num [kernelExpansion_apply, hK, labelSign_true, labelSign_false]).1,
       kernelExpansion_eq_smul_kerFun_one hK]
     norm_num [labelSign_true, labelSign_false]
-  · rw [svm_eq_kernelExpansion_of_margins pairTwo one_pos ![1 / 8, 1 / 4]
+  · rw [(svm_eq_kernelExpansion_of_margin one_pos pairTwo (α := ![1 / 8, 1 / 4])
       ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩
       fun i ↦ by
-        fin_cases i <;> norm_num [kernelExpansion_apply, hK, labelSign_true, labelSign_false],
+        fin_cases i <;> norm_num [kernelExpansion_apply, hK, labelSign_true, labelSign_false]).1,
       kernelExpansion_eq_smul_kerFun_one hK]
     norm_num [labelSign_true, labelSign_false]
 
@@ -236,12 +207,12 @@ theorem mul_sqrt_mul_norm_svm_sub_sq_pairOne_pairTwo
   refine ⟨?_, ?_⟩
   · have h : svm H lam pairOne = svm H lam pairTwo := by
       rcases hlam with ⟨h0, h1⟩ | rfl
-      · obtain ⟨e1, e2⟩ := svm_pairOne_eq_svm_pairTwo hK h0 h1
+      · obtain ⟨e1, e2⟩ := svm_pairOne_and_svm_pairTwo hK h0 h1
         rw [e1, e2]
-      · obtain ⟨e1, e2⟩ := svm_pairOne_eq_svm_pairTwo_one hK
+      · obtain ⟨e1, e2⟩ := svm_one_pairOne_and_svm_one_pairTwo hK
         rw [e1, e2]
     simp [h]
-  · simp [Fin.sum_univ_two, norm_kerFun_sub_kerFun_eq_abs hK]
+  · simp [Fin.sum_univ_two, RKHS.norm_kerFun_sub_kerFun_one_of_kernel_eq_mul hK]
     norm_num
 
 /-! #### The labels must agree -/
@@ -253,20 +224,9 @@ theorem svm_one_true_and_svm_one_false (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 
     (hlam : 0 < lam) (hlam' : lam ≤ 1 / 2) :
     svm H lam ![((1 : ℝ), true)] = RKHS.kerFun H 1 1 ∧
       svm H lam ![((1 : ℝ), false)] = -RKHS.kerFun H 1 1 := by
-  have hC : (1 : ℝ) ≤ (2 * lam * 1)⁻¹ := by
-    rw [mul_one, le_inv_comm₀ one_pos (by positivity)]
-    linarith
-  constructor
-  · rw [svm_eq_kernelExpansion_of_margins ![((1 : ℝ), true)] hlam ![1]
-      ⟨fun i ↦ by fin_cases i; norm_num, fun i ↦ by fin_cases i; simpa using hC⟩
-      fun i ↦ by fin_cases i; norm_num [kernelExpansion_apply, hK, labelSign_true],
-      kernelExpansion_eq_smul_kerFun_one hK]
-    norm_num [labelSign_true]
-  · rw [svm_eq_kernelExpansion_of_margins ![((1 : ℝ), false)] hlam ![1]
-      ⟨fun i ↦ by fin_cases i; norm_num, fun i ↦ by fin_cases i; simpa using hC⟩
-      fun i ↦ by fin_cases i; norm_num [kernelExpansion_apply, hK, labelSign_false],
-      kernelExpansion_eq_smul_kerFun_one hK]
-    norm_num [labelSign_false]
+  rw [svm_singleton hK hlam one_ne_zero (by linarith), svm_singleton hK hlam one_ne_zero
+    (by linarith), labelSign_true, labelSign_false, div_one, div_one, one_smul, neg_one_smul]
+  exact ⟨rfl, rfl⟩
 
 /-- **The labels must agree.** For the linear kernel on `ℝ` and `0 < λ ≤ 1/2`, the samples
 `((1, true))` and `((1, false))` have the same point, so the average distance of their kernel
@@ -285,7 +245,8 @@ theorem not_mul_sqrt_mul_norm_svm_sub_sq_le_one_true_one_false
   have hl : lam * √lam * ‖svm H lam ![((1 : ℝ), true)] - svm H lam ![((1 : ℝ), false)]‖ ^ 2 =
       4 * (lam * √lam) := by
     obtain ⟨e1, e2⟩ := svm_one_true_and_svm_one_false hK hlam hlam'
-    rw [e1, e2, sub_neg_eq_add, ← two_smul ℝ, norm_smul, norm_kerFun_one hK]
+    rw [e1, e2, sub_neg_eq_add, ← two_smul ℝ, norm_smul,
+      RKHS.norm_kerFun_one_one_of_kernel_eq_mul hK]
     norm_num
     ring
   have hr : (∑ i, ‖RKHS.kerFun H (![((1 : ℝ), true)] i).1 1 -

@@ -45,6 +45,8 @@ over `h : H`. Its dual objective is
   conditions; for every maximizer, `svm H λ S = h_α` and the least value of the objective is
   `2λ` times the largest dual value.
 * `TauCeti.isMinOn_svmObjective_iff`: for `λ > 0`, `svm H λ S` is the unique minimizer.
+* `TauCeti.svm_eq_kernelExpansion_of_margin`: for `λ > 0`, a box point satisfying the
+  complementary slackness conditions certifies `svm H λ S = h_α` and the least objective value.
 
 The proof is self-contained: the identity above gives weak duality and identifies `h_α` as the
 unique minimizer at a dual point satisfying the complementary slackness conditions, and the
@@ -423,5 +425,20 @@ theorem isMaxOn_kernelDual_iff (lam : ℝ) (hlam : 0 < lam) (S : ι → X × Boo
       · exact (h3 hpos hlt).ge
   · have hsvm := svm_eq_kernelExpansion hlam S hα hmax
     exact ⟨hsvm, by rw [hsvm, svmObjective_kernelExpansion hlam S hα hmax]⟩
+
+/-- **A certificate for the machine.** For `λ > 0`, a point `α` of the box `[0, C]ⁿ`,
+`C = (2λn)⁻¹`, satisfying the complementary slackness conditions (`mᵢ ≤ 1` where `αᵢ > 0` and
+`mᵢ ≥ 1` where `αᵢ < C`, for the margins `mᵢ = yᵢ h_α(xᵢ)`) gives the machine as its kernel
+expansion `h_α`, with least objective value `2λ` times the dual value at `α`. -/
+theorem svm_eq_kernelExpansion_of_margin (hlam : 0 < lam) (S : ι → X × Bool) {α : ι → ℝ}
+    (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹)
+    (hs : ∀ i, (0 < α i → labelSign (S i).2 * kernelExpansion H S α (S i).1 ≤ 1) ∧
+      (α i < (2 * lam * Fintype.card ι)⁻¹ →
+        1 ≤ labelSign (S i).2 * kernelExpansion H S α (S i).1)) :
+    svm H lam S = kernelExpansion H S α ∧
+      svmObjective H lam S (svm H lam S) = 2 * lam * kernelDual H S α := by
+  have h := ((isMaxOn_kernelDual_iff lam hlam S).2 α hα).2
+    ((isMaxOn_kernelDual_iff_of_mem_Icc S hα).2 hs)
+  rwa [← kernelExpansion_def] at h
 
 end TauCeti
