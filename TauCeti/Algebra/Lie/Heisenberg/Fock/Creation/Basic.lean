@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import Mathlib.RingTheory.PowerSeries.Exp
-public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The full creation exponential on Heisenberg Fock space
@@ -16,9 +16,13 @@ The positive-power factor of the charged field is the genuine formal exponential
 of the series whose coefficient at `j > 0` is `ι (single (j-1) h) / j`.
 Its definition uses `PowerSeries.exp` and admissible power-series substitution,
 without a rank bound or a truncation of the exponential.
+For the rank-one complex lattice construction, see Frenkel, *Vertex Algebras and
+Algebraic Curves*, arXiv:math/0007054v4, §3.3, printed page 875-13, in the displayed
+formula for the charged field. Its negative modes give this factor after reindexing
+by `j = -n`.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.HeisenbergFockSpace
 
@@ -55,6 +59,11 @@ theorem hasSubst_creationExponent (h : H) :
 noncomputable def creationExponential (h : H) : PowerSeries (HeisenbergFockSpace R H) :=
   (PowerSeries.exp R).subst (creationExponent h)
 
+/-- The creation exponential is the formal exponential substituted at its exponent. -/
+theorem creationExponential_def (h : H) :
+    creationExponential (R := R) h = (PowerSeries.exp R).subst (creationExponent h) :=
+  (rfl)
+
 /-- Every coefficient of the full exponential is the finite formal substitution sum. -/
 theorem coeff_creationExponential (h : H) (j : ℕ) :
     PowerSeries.coeff j (creationExponential (R := R) h) =
@@ -62,14 +71,6 @@ theorem coeff_creationExponential (h : H) (j : ℕ) :
         PowerSeries.coeff j (creationExponent (R := R) h ^ d) := by
   rw [creationExponential, PowerSeries.coeff_subst' (hasSubst_creationExponent h)]
   simp only [PowerSeries.coeff_exp]
-
-/-- At every degree only finitely many exponential summands contribute. -/
-theorem creationExponential_coefficient_finite (h : H) (j : ℕ) :
-    (fun d : ℕ ↦ algebraMap ℚ R (1 / (d.factorial : ℚ)) •
-      PowerSeries.coeff j (creationExponent (R := R) h ^ d)).HasFiniteSupport := by
-  simpa only [PowerSeries.coeff_exp] using
-    PowerSeries.coeff_subst_finite' (hasSubst_creationExponent (R := R) h)
-      (PowerSeries.exp R) j
 
 /-- The creation exponential has vacuum coefficient one. -/
 @[simp]
@@ -94,27 +95,6 @@ theorem coeff_one_creationExponential (h : H) :
     · simp
     · simp [zero_pow hz]
 
-
-/-- Exponential summands above the requested degree vanish, uniformly for arbitrary `H`. -/
-theorem coeff_creationExponent_pow_eq_zero (h : H) (j d : ℕ) (hjd : j < d) :
-    PowerSeries.coeff j (creationExponent (R := R) h ^ d) = 0 := by
-  apply PowerSeries.coeff_of_lt_order
-  exact lt_of_lt_of_le (by exact_mod_cast hjd)
-    (PowerSeries.le_order_pow_of_constantCoeff_eq_zero d (constantCoeff_creationExponent h))
-
-/-- A degree-`j` coefficient is explicitly a sum over the finite range `0, …, j`. -/
-theorem coeff_creationExponential_eq_sum (h : H) (j : ℕ) :
-    PowerSeries.coeff j (creationExponential (R := R) h) =
-      ∑ d ∈ Finset.range (j + 1), algebraMap ℚ R (1 / (d.factorial : ℚ)) •
-        PowerSeries.coeff j (creationExponent (R := R) h ^ d) := by
-  rw [coeff_creationExponential]
-  apply finsum_eq_sum_of_support_subset
-  intro d hd
-  apply Finset.mem_range.mpr
-  by_contra hlt
-  have hz := coeff_creationExponent_pow_eq_zero (R := R) h j d (by omega)
-  exact hd (by simp [hz])
-
 /-- The second coefficient includes both the square and the next creation generator. -/
 @[simp]
 theorem coeff_two_creationExponential (h : H) :
@@ -122,8 +102,11 @@ theorem coeff_two_creationExponential (h : H) :
       algebraMap ℚ R (1 / 2) •
         (ι R (ℕ →₀ H) (Finsupp.single 0 h)) ^ 2 +
       algebraMap ℚ R (1 / 2) • ι R (ℕ →₀ H) (Finsupp.single 1 h) := by
-  rw [coeff_creationExponential_eq_sum]
+  rw [creationExponential_def,
+    PowerSeries.coeff_subst_eq_sum_range _ (constantCoeff_creationExponent h)]
+  simp only [PowerSeries.coeff_exp]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  -- The degree-two antidiagonal computes to the three pairs with sum two.
   have ha : Finset.antidiagonal 2 = {(0, 2), (1, 1), (2, 0)} := rfl
   simp [pow_two, PowerSeries.coeff_mul, ha, add_comm]
 

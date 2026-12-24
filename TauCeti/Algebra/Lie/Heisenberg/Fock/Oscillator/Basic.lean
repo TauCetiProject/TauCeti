@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Basic
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.PositiveLaurent
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Laurent.Basic
 
 /-!
 # The ordered oscillator exponential field
@@ -21,7 +21,7 @@ namespace TauCeti.HeisenbergFockSpace
 variable {R H : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] [Module R H]
 
 /-- The complete ordered oscillator factor on every polynomial Fock state. -/
-@[expose] noncomputable def oscillatorExponentialField (B : LinearMap.BilinForm R H) (h : H) :
+noncomputable def oscillatorExponentialField (B : LinearMap.BilinForm R H) (h : H) :
     HeisenbergFockSpace R H →ₗ[R] HahnSeries ℤ (HeisenbergFockSpace R H) :=
   (LinearMap.mulLeft R
     (HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h))).comp
@@ -39,22 +39,10 @@ theorem oscillatorExponentialField_apply (B : LinearMap.BilinForm R H) (h : H)
     AlgHom.toLinearMap_apply]
 
 /-- Every state gives a lower Laurent bound for the complete oscillator factor. -/
-theorem oscillatorExponentialField_lower_bound (B : LinearMap.BilinForm R H) (h : H)
+theorem exists_coeff_oscillatorExponentialField_eq_zero (B : LinearMap.BilinForm R H) (h : H)
     (p : HeisenbergFockSpace R H) :
     ∃ N : ℕ, ∀ n : ℤ, n < -(N : ℤ) → (oscillatorExponentialField B h p).coeff n = 0 := by
-  obtain ⟨N, hN⟩ := positiveExponentialLaurent_finite_interval B h p
-  refine ⟨N, fun n hn ↦ ?_⟩
-  simp only [oscillatorExponentialField_apply, HahnSeries.coeff_mul]
-  apply Finset.sum_eq_zero
-  intro ij hij
-  have hi := (Finset.mem_antidiagonal.mp hij).2.2
-  by_cases hneg : ij.1 < 0
-  · have hc :
-        (HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h)).coeff
-          ij.1 = 0 := by
-      exact (PowerSeries.coeff_coe (creationExponential h) ij.1).trans (ite_eq_left hneg)
-    rw [hc, zero_mul]
-  · have hj : ij.2 < -(N : ℤ) := by omega
-    rw [hN ij.2 (Or.inl hj), mul_zero]
+  refine ⟨(-(oscillatorExponentialField B h p).order).toNat, fun n hn ↦ ?_⟩
+  exact HahnSeries.coeff_eq_zero_of_lt_order (by omega)
 
 end TauCeti.HeisenbergFockSpace

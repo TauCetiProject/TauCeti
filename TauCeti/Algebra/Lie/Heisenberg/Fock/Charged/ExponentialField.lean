@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Product
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.PositiveLaurent
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
+import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Sector
 public import TauCeti.Algebra.Vertex.VertexOperator
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
@@ -37,25 +38,11 @@ open Classical in
 /-- The complete ordered exponential expression, with a supplied integral sector exponent. -/
 def chargedExponentialField (B : LinearMap.BilinForm R H) (h : H) (w : L → ℤ)
     : VertexOperator R (ChargeCarrier R H L) :=
-  ({ toFun := HahnModule.of R
-     map_add' := HahnModule.of_add
-     map_smul' := HahnModule.of_smul } :
-    HahnSeries ℤ (ChargeCarrier R H L) →ₗ[R] HahnModule ℤ R (ChargeCarrier R H L)) ∘ₗ
   (Finsupp.lsum R fun mu =>
-    { toFun := fun p =>
-        (((HahnSeries.single (w mu) 1 *
-          HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h)) *
-          positiveExponentialLaurent B h p).map (chargeSector mu))
-      map_add' := by
-        intro p q
-        apply HahnSeries.ext
-        funext k
-        simp [map_add, mul_add]
-      map_smul' := by
-        intro r p
-        apply HahnSeries.ext
-        funext k
-        simp [map_smul] }) ∘ₗ
+    (chargeSector mu).hahnModuleMap.toLinearMap ∘ₗ
+      (HahnModule.ofLinearEquiv R).toLinearMap ∘ₗ
+      LinearMap.mulLeft R (HahnSeries.single (w mu) 1) ∘ₗ
+      oscillatorExponentialField B h) ∘ₗ
     (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L).toLinearMap
 
 /-- Every oscillator state at a fixed charge is acted on by the ordered three factors. -/
@@ -67,14 +54,15 @@ theorem chargedExponentialField_chargeSector (B : LinearMap.BilinForm R H) (h : 
         positiveExponentialLaurent B h p).map (chargeSector mu)) := by
   classical
   simp only [chargedExponentialField, LinearMap.comp_apply, chargeSector_apply,
-    LinearEquiv.coe_toLinearMap, TensorProduct.finsuppScalarRight_apply_tmul,
-    Finsupp.lsum_apply, zero_smul, Finsupp.single_zero, Finsupp.sum_single_index,
-    one_smul, map_zero]
-  -- The outer linear map has HahnModule.of R as its declared function.
-  rfl
+    LinearEquiv.coe_toLinearMap, TensorProduct.finsuppScalarRight_apply_tmul, Finsupp.lsum_apply,
+    zero_smul, Finsupp.single_zero, Finsupp.sum_single_index, one_smul, map_zero,
+    ContinuousLinearMap.coe_coe, LinearMap.hahnModuleMap_apply, HahnModule.ofLinearEquiv_apply,
+    Equiv.symm_apply_apply, LinearMap.mulLeft_apply, oscillatorExponentialField_apply, mul_assoc]
+
 
 open scoped VertexOperator in
 /-- All normalized coefficients retain the original exponent and the original sector. -/
+@[simp↓]
 theorem ncoeff_chargedExponentialField_chargeSector (B : LinearMap.BilinForm R H) (h : H)
     (w : L → ℤ) (mu : L) (p : HeisenbergFockSpace R H) (n : ℤ) :
     ((chargedExponentialField B h w)[[n]]) (chargeSector mu p) =

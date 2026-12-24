@@ -42,7 +42,6 @@ iterated Hahn series without requiring finitely many nonzero coefficients.
 * `HahnSeries.weightDerivation w`: the derivation scaling the coefficient of `t ^ g` by `w g`.
 * `TauCeti.ratHahnSeriesDerivation R`: the derivative `d/dt` on `HahnSeries ℚ R`.
 * `Derivation.mapCoeffsHahnSeries D`: coefficient differentiation with values in a Hahn module.
-* `Derivation.mapCoeffsHahnSeriesSelf D`: the self-valued specialization.
 
 ## Main results
 
@@ -271,7 +270,9 @@ def mapCoeffsHahnSeries (D : Derivation R A M) :
       have had (x y : HahnSeries Γ A) :
           Finset.VAddAntidiagonal k
             (Set.VAddAntidiagonal.finite_of_isPWO x.isPWO_support y.isPWO_support k) =
-          Finset.antidiagonal x.isPWO_support y.isPWO_support k := rfl
+          Finset.antidiagonal x.isPWO_support y.isPWO_support k := by
+        ext ij
+        simp only [Finset.mem_vaddAntidiagonal, Finset.mem_antidiagonal, vadd_eq_add]
       rw [had, had, hswap, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun ij _ ↦ D.leibniz (f.coeff ij.1) (g.coeff ij.2) }
 
@@ -293,32 +294,25 @@ theorem support_mapCoeffsHahnSeries_subset (D : Derivation R A M) (f : HahnSerie
     ((HahnModule.of A).symm (D.mapCoeffsHahnSeries (Γ := Γ) f)).support ⊆ f.support :=
   HahnSeries.support_map_subset f (⟨D, map_zero D⟩ : ZeroHom A M)
 
-/-- The coefficient derivation on Hahn series induced by a derivation of the coefficient ring. -/
-abbrev mapCoeffsHahnSeriesSelf (D : Derivation R A A) :
-    Derivation R (HahnSeries Γ A) (HahnSeries Γ A) :=
-  D.mapCoeffsHahnSeries (Γ := Γ)
-
-
-/-- The self-valued coefficient derivation is the ordinary coefficientwise linear map. -/
-@[simp]
-theorem mapCoeffsHahnSeriesSelf_apply (D : Derivation R A A) (f : HahnSeries Γ A) :
-    D.mapCoeffsHahnSeriesSelf f = f.map D.toLinearMap := by
-  ext k
-  rw [HahnSeries.map_coeff]
-  exact coeff_mapCoeffsHahnSeries D f k
-
 /-- Coefficient differentiation of a Hahn product satisfies the self-valued Leibniz formula. -/
 theorem map_mul_derivation (D : Derivation R A A) (f g : HahnSeries Γ A) :
     (f * g).map D.toLinearMap = f.map D.toLinearMap * g + f * g.map D.toLinearMap := by
-  rw [← mapCoeffsHahnSeriesSelf_apply, Derivation.leibniz]
-  simp only [smul_eq_mul, mapCoeffsHahnSeriesSelf_apply]
-  rw [add_comm, mul_comm g]
+  have hmap (x : HahnSeries Γ A) :
+      D.mapCoeffsHahnSeries (Γ := Γ) x = HahnModule.of A (x.map D.toLinearMap) := by
+    apply (HahnModule.of A).symm.injective
+    ext k
+    simp only [coeff_mapCoeffsHahnSeries, Equiv.symm_apply_apply, HahnSeries.map_coeff,
+      Derivation.coeFn_coe]
+  have h := congrArg (HahnModule.of A).symm (D.mapCoeffsHahnSeries.leibniz f g)
+  simp only [hmap, Equiv.symm_apply_apply, HahnModule.of_symm_add,
+    HahnSeries.of_symm_smul_of_eq_mul] at h
+  rw [h, add_comm, mul_comm g]
 
 end Derivation
 
 namespace Derivation
 
-variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- Coefficient differentiation commutes with embedding power series into integer Hahn series. -/
 theorem ofPowerSeries_mapCoeffsPowerSeries (D : Derivation R A A) (f : PowerSeries A) :

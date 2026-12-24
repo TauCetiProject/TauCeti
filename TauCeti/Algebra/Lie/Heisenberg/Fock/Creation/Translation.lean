@@ -13,7 +13,9 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Derivative
 # Coefficientwise translation of the creation exponent
 
 Translation shifts each creation generator to the next mode. Applied coefficientwise to the
-full creation exponent, it gives the formal derivative with its constant generator removed.
+full creation exponent, it gives the formal derivative with its constant coefficient
+`ι (single 0 h)` removed. This generator acts by multiplication as the mode `h(-1)`.
+The mode `h(0)` acts by zero on this Fock space.
 The coefficientwise action is packaged by `Derivation.mapCoeffsPowerSeries`.
 -/
 
@@ -25,7 +27,8 @@ open PowerSeries _root_.SymmetricAlgebra
 
 variable {R H : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] [Module R H]
 
-/-- Every coefficient of the translated exponent is the next creation mode, except at zero. -/
+/-- Every coefficient of the translated exponent is the next creation generator, except
+at power-series degree zero, where the translated coefficient vanishes. -/
 theorem translation_coeff_creationExponent (h : H) (n : ℕ) :
     translation (coeff n (creationExponent (R := R) h)) =
       if n = 0 then 0 else ι R (ℕ →₀ H) (Finsupp.single n h) := by
@@ -35,13 +38,12 @@ theorem translation_coeff_creationExponent (h : H) (n : ℕ) :
     rw [coeff_creationExponent, ite_eq_right (Nat.succ_ne_zero n), Derivation.map_smul,
       translation_ι_single]
     simp only [Nat.add_sub_cancel, ite_eq_right (Nat.succ_ne_zero n)]
-    have hs : algebraMap ℚ R (1 / ((n + 1 : ℕ) : ℚ)) * ((n + 1 : ℕ) : R) = 1 := by
-      rw [mul_comm]
-      simpa only [one_div] using TauCeti.natCast_mul_algebraMap_inv
-        (K := ℚ) (A := R) (m := n + 1) (by positivity)
-    rw [smul_smul, ← Nat.cast_add_one, hs, one_smul]
+    rw [one_div, ← Nat.cast_add_one, Nat.cast_smul_eq_nsmul R]
+    exact TauCeti.algebraMap_inv_natCast_smul_nsmul
+      (m := n + 1) (by positivity : ((n + 1 : ℕ) : ℚ) ≠ 0) _
 
-/-- Coefficientwise translation of the full exponent removes the derivative's constant mode. -/
+/-- Coefficientwise translation of the full exponent removes the derivative's constant
+coefficient `ι (single 0 h)`, the creation generator for the mode `h(-1)`. -/
 theorem translation_creationExponent (h : H) :
     mk (fun n ↦ translation (coeff n (creationExponent (R := R) h))) =
       derivative (creationExponent h) - C (ι R (ℕ →₀ H) (Finsupp.single 0 h)) := by

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.PositiveExponential
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Basic
 public import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!

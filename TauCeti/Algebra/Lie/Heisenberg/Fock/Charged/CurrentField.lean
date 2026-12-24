@@ -7,13 +7,18 @@ module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Creation
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.PositiveMode
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.WeightedFieldCharge
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Weighted.FieldCharge
 
 /-!
 # Integer current covariance of the full weighted charged field
 
 For a symmetric pairing `B` and charge weight `q lam = B.flip h`, the commutator of the
 current mode `u(m)` with `Y[[n]]` is `B u h • Y[[m + n]]` on the entire charged carrier.
+
+This is the mode form of Bakalov and Kac, *Twisted Modules over Lattice Vertex Algebras*,
+arXiv:math/0402315v3, §4.1, printed page 9, equation (4.13). Here the pairing `B`,
+charge weight `q`, and scalar shift weights `χ` are algebraic data; the statement
+concerns the current commutator, independently of charged-field locality.
 -/
 
 public section

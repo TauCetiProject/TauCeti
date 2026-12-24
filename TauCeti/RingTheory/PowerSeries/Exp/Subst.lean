@@ -236,7 +236,7 @@ theorem eq_subst_exp_of_derivative_eq_mul {f g : S⟦X⟧} (hg : constantCoeff g
     (by rw [one_mul, derivative_subst_exp hsub])
 
 /-- A coefficient derivation differentiates a substituted exponential by the chain rule. -/
-theorem mapCoeffsPowerSeries_subst_exp {R : Type*} [CommSemiring R] [Algebra R S]
+theorem _root_.Derivation.mapCoeffsPowerSeries_subst_exp {R : Type*} [CommSemiring R] [Algebra R S]
     (D : Derivation R S S) {g : S⟦X⟧} (hg : constantCoeff g = 0) :
     D.mapCoeffsPowerSeries ((exp A).subst g) =
       D.mapCoeffsPowerSeries g * (exp A).subst g := by

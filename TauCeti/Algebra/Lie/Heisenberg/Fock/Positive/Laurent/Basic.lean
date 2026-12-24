@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.PositiveExponential
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Basic
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -20,6 +20,9 @@ noncomputable section
 attribute [local instance 2000] HahnSeries.instAlgebra
 
 namespace TauCeti.HeisenbergFockSpace
+
+open Polynomial _root_.SymmetricAlgebra
+
 variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
 /-- Interpret the full annihilation polynomial at the inverse Laurent variable. -/
@@ -59,18 +62,51 @@ theorem positiveExponentialLaurent_coeff (B : LinearMap.BilinForm R H) (h : H)
       LaurentPolynomial.coeff_toLaurent_natCast (positiveExponential B h p) (-n).toNat
   · rw [ite_eq_right hn, LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg _ (by omega)]
 
+/-- At exponent `-m`, the Laurent coefficient is the polynomial coefficient of degree `m`. -/
+@[simp]
+theorem positiveExponentialLaurent_coeff_neg_natCast (B : LinearMap.BilinForm R H) (h : H)
+    (p : HeisenbergFockSpace R H) (m : ℕ) :
+    (positiveExponentialLaurent B h p).coeff (-(m : ℤ)) =
+      (positiveExponential B h p).coeff m := by
+  simp [positiveExponentialLaurent_coeff]
+
 /-- Every state has a finite interval of possibly nonzero Laurent coefficients. -/
-theorem positiveExponentialLaurent_finite_interval (B : LinearMap.BilinForm R H)
+theorem exists_coeff_positiveExponentialLaurent_eq_zero (B : LinearMap.BilinForm R H)
     (h : H) (p : HeisenbergFockSpace R H) :
     ∃ N : ℕ, ∀ n : ℤ, n < -(N : ℤ) ∨ 0 < n →
       (positiveExponentialLaurent B h p).coeff n = 0 := by
-  obtain ⟨N, hN⟩ := positiveExponential_coeff_eq_zero B h p
-  refine ⟨N, fun n hn ↦ ?_⟩
+  refine ⟨(positiveExponential B h p).natDegree, fun n hn ↦ ?_⟩
   rw [positiveExponentialLaurent_coeff]
   by_cases h0 : n ≤ 0
   · rw [ite_eq_left h0]
-    apply hN
+    apply Polynomial.coeff_eq_zero_of_natDegree_lt
     omega
   · exact ite_eq_right h0
+
+/-- The canonical contraction polynomial becomes a finite sum of inverse Laurent monomials. -/
+theorem positiveExponentialContraction_eval_inverse (B : LinearMap.BilinForm R H)
+    (h : H) (v : ℕ →₀ H) :
+    (positiveExponentialContraction B h v).eval₂ HahnSeries.C (HahnSeries.single (-1) 1) =
+      v.sum (fun j k ↦
+        HahnSeries.single (-((j + 1 : ℕ) : ℤ))
+          (algebraMap R (HeisenbergFockSpace R H) (B h k))) := by
+  classical
+  rw [positiveExponentialContraction_apply]
+  simp [
+    Finsupp.sum, eval₂_finsetSum, HahnSeries.C_apply, HahnSeries.single_pow,
+    HahnSeries.single_mul_single]
+
+/-- Multiplication by any generator vector has its full positive Laurent contraction. -/
+theorem positiveExponentialLaurent_creation (B : LinearMap.BilinForm R H)
+    (h : H) (v : ℕ →₀ H) (p : HeisenbergFockSpace R H) :
+    HahnSeries.C (ι R (ℕ →₀ H) v) * positiveExponentialLaurent B h p -
+        positiveExponentialLaurent B h (ι R (ℕ →₀ H) v * p) =
+      (positiveExponentialContraction B h v).eval₂ HahnSeries.C
+          (HahnSeries.single (-1) 1) * positiveExponentialLaurent B h p := by
+  have he := congrArg
+    (fun f : Polynomial (HeisenbergFockSpace R H) ↦
+      f.eval₂ HahnSeries.C (HahnSeries.single (-1) 1))
+    (positiveExponential_creation B h v p)
+  simpa only [eval₂_sub, eval₂_mul, eval₂_C, ← positiveExponentialLaurent_apply] using he
 
 end TauCeti.HeisenbergFockSpace

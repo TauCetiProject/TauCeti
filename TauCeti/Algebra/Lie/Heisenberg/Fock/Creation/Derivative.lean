@@ -30,7 +30,7 @@ variable {R H : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] [Module R H
 theorem derivative_creationExponential (h : H) :
     derivative (creationExponential (R := R) h) =
       derivative (creationExponent h) * creationExponential h := by
-  unfold creationExponential
+  simp only [creationExponential_def]
   exact derivative_subst_exp (hasSubst_creationExponent h)
 
 /-- Every coefficient of the differentiated exponent is the corresponding creation generator. -/
@@ -40,10 +40,8 @@ theorem coeff_derivative_creationExponent (h : H) (n : ℕ) :
       ι R (ℕ →₀ H) (Finsupp.single n h) := by
   rw [coeff_derivative, coeff_creationExponent, ite_eq_right (Nat.succ_ne_zero n)]
   simp only [Nat.add_sub_cancel]
-  have hs : ((n + 1 : ℕ) : R) * algebraMap ℚ R (1 / ((n + 1 : ℕ) : ℚ)) = 1 := by
-    simpa only [one_div] using TauCeti.natCast_mul_algebraMap_inv
-      (K := ℚ) (A := R) (m := n + 1) (by positivity)
-  simp only [← Nat.cast_add_one]
-  rw [mul_comm, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul R, smul_smul, hs, one_smul]
+  rw [← Nat.cast_add_one, mul_comm, ← nsmul_eq_mul, one_div]
+  exact TauCeti.nsmul_algebraMap_inv_natCast_smul
+    (m := n + 1) (by positivity : ((n + 1 : ℕ) : ℚ) ≠ 0) _
 
 end TauCeti.HeisenbergFockSpace

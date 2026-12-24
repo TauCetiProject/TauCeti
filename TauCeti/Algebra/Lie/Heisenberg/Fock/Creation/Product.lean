@@ -16,7 +16,7 @@ are equalities of genuine power series over the full symmetric algebra, with no 
 restriction or truncation.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.HeisenbergFockSpace
 
@@ -25,7 +25,7 @@ variable {R H : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] [Module R H
 /-- The full creation exponential takes vector addition to power-series multiplication. -/
 theorem creationExponential_add (h k : H) :
     creationExponential (R := R) (h + k) = creationExponential h * creationExponential k := by
-  unfold creationExponential
+  simp only [creationExponential_def]
   rw [creationExponent_add]
   exact PowerSeries.subst_exp_add (hasSubst_creationExponent h)
     (hasSubst_creationExponent k)
@@ -36,7 +36,7 @@ theorem creationExponential_zero : creationExponential (R := R) (0 : H) = 1 := b
   have hz : creationExponent (R := R) (0 : H) = 0 := by
     ext j
     simp
-  simp [creationExponential, hz, PowerSeries.subst_zero_eq_C_constantCoeff]
+  simp [creationExponential_def, hz, PowerSeries.subst_zero_eq_C_constantCoeff]
 
 /-- Opposite Heisenberg vectors give mutually inverse creation series. -/
 @[simp]
@@ -51,7 +51,7 @@ theorem creationExponential_nsmul (n : ℕ) (h : H) :
     ext j
     simp only [coeff_creationExponent, map_nsmul]
     split_ifs <;> simp [← Finsupp.smul_single, map_nsmul, smul_comm]
-  unfold creationExponential
+  simp only [creationExponential_def]
   rw [he]
   exact TauCeti.subst_exp_nsmul (hasSubst_creationExponent h) n
 

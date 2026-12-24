@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.TranslationExponential
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.PositiveLaurentTranslation
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Laurent.Translation
 public import TauCeti.RingTheory.HahnSeries.Derivation
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.HasseDeriv
@@ -16,7 +16,9 @@ public import TauCeti.RingTheory.LaurentSeries.HasseDeriv
 # Translation of the complete oscillator exponential factor
 
 The ordered creation and annihilation factors act on every oscillator state. Their
-translation comparison retains the zero creation correction in the full Laurent series.
+translation comparison retains the correction given by multiplication by the creation
+generator `ι (single 0 h)`, i.e. the mode `h(-1)`, in the full Laurent series.
+The mode `h(0)` acts by zero on this Fock space.
 -/
 
 public section
@@ -53,7 +55,9 @@ private theorem translation_positive_laurent (B : LinearMap.BilinForm R H) (h : 
     LaurentSeries.derivative_apply, LaurentSeries.hasseDeriv_coeff, Ring.choose_one_right,
     Nat.cast_one] using positiveExponentialLaurent_translation_coeff B h p n
 
-/-- Translation of the full oscillator factor has exactly the zero creation correction. -/
+/-- Translation of the full oscillator factor is its formal derivative minus
+multiplication by the creation generator `ι (single 0 h)`, i.e. the mode `h(-1)`,
+after subtracting the oscillator factor applied to the translated state. -/
 theorem oscillatorExponentialField_translation (B : LinearMap.BilinForm R H) (h : H)
     (p : HeisenbergFockSpace R H) :
     (oscillatorExponentialField B h p).map translation.toLinearMap -
@@ -66,7 +70,9 @@ theorem oscillatorExponentialField_translation (B : LinearMap.BilinForm R H) (h 
   linear_combination
     (HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h)) * ht
 
-/-- Every integer oscillator coefficient satisfies translation with the zero creation correction. -/
+/-- Every integer oscillator coefficient satisfies the translation identity with the
+correction given by multiplication by `ι (single 0 h)`, the creation generator for
+the mode `h(-1)`. -/
 theorem oscillatorExponentialField_translation_coeff (B : LinearMap.BilinForm R H) (h : H)
     (p : HeisenbergFockSpace R H) (n : ℤ) :
     translation ((oscillatorExponentialField B h p).coeff n) -

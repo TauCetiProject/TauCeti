@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.WeightedExponentialField
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Weighted.ExponentialField
 
 /-!
 # Charge-zero-mode covariance of the full weighted exponential field

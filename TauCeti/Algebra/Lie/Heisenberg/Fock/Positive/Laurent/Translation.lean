@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.PositiveLaurent
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.PositiveTranslation
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Laurent.Basic
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Translation
 
 /-!
 # Inverse-variable transport of the positive factor
@@ -21,12 +21,6 @@ namespace TauCeti.HeisenbergFockSpace
 
 variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
-private theorem coeff_laurent_neg (B : LinearMap.BilinForm R H) (h : H)
-    (p : HeisenbergFockSpace R H) (m : ℕ) :
-    (positiveExponentialLaurent B h p).coeff (-(m : ℤ)) =
-      (positiveExponential B h p).coeff m := by
-  simp [positiveExponentialLaurent_coeff]
-
 /-- Oscillator translation transports every integer coefficient with the variable derivative. -/
 theorem positiveExponentialLaurent_translation_coeff (B : LinearMap.BilinForm R H)
     (h : H) (p : HeisenbergFockSpace R H) (n : ℤ) :
@@ -37,13 +31,13 @@ theorem positiveExponentialLaurent_translation_coeff (B : LinearMap.BilinForm R 
   · have hn1 : ¬ n + 1 ≤ 0 := by omega
     simp [positiveExponentialLaurent_coeff, not_le.mpr hn, hn1]
   · obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -(m : ℤ) := ⟨(-n).toNat, by omega⟩
-    rw [coeff_laurent_neg, coeff_laurent_neg]
+    rw [positiveExponentialLaurent_coeff_neg_natCast, positiveExponentialLaurent_coeff_neg_natCast]
     have hc := positiveExponential_translation_coeff B h p m
     cases m with
     | zero => simp [positiveExponentialLaurent_coeff]
     | succ m =>
       have hi : -((m + 1 : ℕ) : ℤ) + 1 = -(m : ℤ) := by omega
-      rw [hi, coeff_laurent_neg]
+      rw [hi, positiveExponentialLaurent_coeff_neg_natCast]
       cases m with
       | zero => simpa using hc
       | succ k =>

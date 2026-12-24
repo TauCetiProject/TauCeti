@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.NatCast
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Annihilation
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
 public import TauCeti.RingTheory.HahnSeries.Derivation
-public import TauCeti.RingTheory.PowerSeries.Exp.Subst
-public import TauCeti.RingTheory.Derivation.MapCoeffs
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Laurent.Annihilation
 
 /-!
 # Strictly positive modes of the complete oscillator factor
@@ -24,82 +23,7 @@ attribute [local instance 2000] HahnSeries.instAlgebra
 
 namespace TauCeti.HeisenbergFockSpace
 
-open Polynomial _root_.SymmetricAlgebra
-
-variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H]
-
-/-- Every positive mode commutes with the entire positive exponential polynomial on all states. -/
-theorem annihilation_positiveExponential (B : LinearMap.BilinForm R H) (n : ℕ) (u h : H)
-    (p : HeisenbergFockSpace R H) :
-    (annihilation B n u).mapCoeffsToPolynomial (positiveExponential B h p) =
-      positiveExponential B h (annihilation B n u p) := by
-  let D := (annihilation B n u).mapCoeffsToPolynomial
-  have hgen (v : ℕ →₀ H) : D (positiveExponential B h (ι R (ℕ →₀ H) v)) =
-      positiveExponential B h (annihilation B n u (ι R (ℕ →₀ H) v)) := by
-    induction v using Finsupp.induction_linear with
-    | zero => simp [D]
-    | add v w hv hw => simp only [map_add, hv, hw]
-    | single j v =>
-      simp only [D, positiveExponential_ι_single, map_sub, Derivation.leibniz,
-        Derivation.mapCoeffsToPolynomial_C,
-        annihilation_ι_single, Derivation.map_algebraMap, Derivation.leibniz_pow,
-        Derivation.mapCoeffsToPolynomial_X, smul_zero]
-      split_ifs <;> simp
-  -- Use the local name D for the canonical polynomial coefficient derivation.
-  change D (positiveExponential B h p) = _
-  induction p using SymmetricAlgebra.induction with
-  | algebraMap r => simp [D]
-  | ι v => exact hgen v
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul p q hp hq =>
-    simp only [map_mul, Derivation.leibniz, map_add, hp, hq, smul_eq_mul]
-
-/-- Every positive mode commutes with every coefficient of the full positive Laurent factor. -/
-theorem annihilation_positiveExponentialLaurent (B : LinearMap.BilinForm R H)
-    (n : ℕ) (u h : H) (p : HeisenbergFockSpace R H) :
-    (positiveExponentialLaurent B h p).map (annihilation B n u).toLinearMap =
-      positiveExponentialLaurent B h (annihilation B n u p) := by
-  ext k
-  simp only [HahnSeries.map_coeff, Derivation.coeFn_coe]
-  rw [positiveExponentialLaurent_coeff, positiveExponentialLaurent_coeff]
-  split_ifs with hk
-  · have he := congrArg (fun f : Polynomial (HeisenbergFockSpace R H) ↦ f.coeff (-k).toNat)
-      (annihilation_positiveExponential B n u h p)
-    simpa only [Derivation.coeff_mapCoeffsToPolynomial] using he
-  · exact map_zero _
-
-variable [Algebra ℚ R]
-
-private theorem annihilation_creationExponent (B : LinearMap.BilinForm R H)
-    (n : ℕ) (u h : H) :
-    (annihilation B n u).mapCoeffsPowerSeries (creationExponent h) =
-      PowerSeries.monomial (n + 1) (algebraMap R (HeisenbergFockSpace R H) (B u h)) := by
-  ext k
-  rw [Derivation.coeff_mapCoeffsPowerSeries, coeff_creationExponent,
-    PowerSeries.coeff_monomial]
-  cases k with
-  | zero => simp
-  | succ k =>
-    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.succ_sub_one]
-    rw [(annihilation B n u).map_smul, annihilation_ι_single]
-    by_cases hk : k = n
-    · subst k
-      simp only [↓reduceIte]
-      have hc : algebraMap ℚ R (1 / ((n + 1 : ℕ) : ℚ)) * ((n : R) + 1) = 1 := by
-        rw [mul_comm]
-        simpa only [one_div, Nat.cast_add, Nat.cast_one] using
-          TauCeti.natCast_mul_algebraMap_inv (K := ℚ) (A := R) (m := n + 1) (by positivity)
-      rw [Algebra.smul_def, ← map_mul, ← mul_assoc, hc, one_mul]
-    · simp [hk]
-
-/-- The complete creation exponential has the scalar correction for each strictly positive mode. -/
-theorem annihilation_creationExponential (B : LinearMap.BilinForm R H)
-    (n : ℕ) (u h : H) :
-    (annihilation B n u).mapCoeffsPowerSeries (creationExponential h) =
-      PowerSeries.monomial (n + 1) (algebraMap R (HeisenbergFockSpace R H) (B u h)) *
-        creationExponential h := by
-  rw [creationExponential, PowerSeries.mapCoeffsPowerSeries_subst_exp
-    (annihilation B n u) (constantCoeff_creationExponent h), annihilation_creationExponent]
+variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H] [Algebra ℚ R]
 
 private theorem annihilation_creation_laurent (B : LinearMap.BilinForm R H)
     (n : ℕ) (u h : H) :

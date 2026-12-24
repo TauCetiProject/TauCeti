@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 
 A coefficient derivation satisfies the creation exponential chain rule by the canonical
 uniqueness theorem for formal differential equations. Fock translation then gives the
-formal derivative minus the zero-mode creation contribution, in every coefficient.
+formal derivative minus multiplication by the creation generator `ι (single 0 h)`,
+i.e. the mode `h(-1)`, in every coefficient. The mode `h(0)` acts by zero on this
+Fock space.
 -/
 
 public section
@@ -24,7 +26,8 @@ open PowerSeries _root_.SymmetricAlgebra
 
 variable {R H : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] [Module R H]
 
-/-- Translation of every creation coefficient is its formal derivative with zero-mode correction. -/
+/-- Coefficientwise translation is the formal derivative minus multiplication by the
+`h(-1)` creation generator `ι (single 0 h)`. -/
 theorem translation_creationExponential (h : H) :
     (translation (R := R) (H := H)).mapCoeffsPowerSeries (creationExponential h) =
       derivative (creationExponential h) -
@@ -34,9 +37,9 @@ theorem translation_creationExponential (h : H) :
     rw [← translation_creationExponent]
     ext n
     simp only [Derivation.coeff_mapCoeffsPowerSeries, coeff_mk]
-  rw [creationExponential, PowerSeries.mapCoeffsPowerSeries_subst_exp translation
+  rw [creationExponential_def, Derivation.mapCoeffsPowerSeries_subst_exp translation
     (constantCoeff_creationExponent h), ht]
-  rw [← creationExponential, derivative_creationExponential]
+  rw [← creationExponential_def, derivative_creationExponential]
   ring
 
 end TauCeti.HeisenbergFockSpace

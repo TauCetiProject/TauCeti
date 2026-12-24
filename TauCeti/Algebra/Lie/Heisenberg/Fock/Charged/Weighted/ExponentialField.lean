@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.ExponentialField
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.WeightedCarrierShift
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.Weighted.CarrierShift
+import TauCeti.RingTheory.LaurentSeries.Lattice
 
 /-!
 # Weighted charged exponential fields on the complete carrier
@@ -34,24 +34,8 @@ variable {R H L : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] [Module R
 
 /-- Apply the weighted shift to every coefficient of the full unshifted exponential field. -/
 def weightedChargedExponentialField (χ : L → L → R) (B : LinearMap.BilinForm R H)
-    (h : H) (w : L → ℤ) (lam : L) : VertexOperator R (ChargeCarrier R H L) where
-  toFun x := HahnModule.of R
-    (((HahnModule.of R).symm (chargedExponentialField B h w x)).map
-      (weightedCarrierShift χ lam))
-  map_add' x y := by
-    apply HahnModule.ext
-    funext k
-    simp
-  map_smul' r x := by
-    apply HahnModule.ext
-    funext k
-    simp only [map_smul, RingHom.id_apply]
-    -- Expose the identity HahnModule coefficient wrapper so the shift map_smul law applies.
-    change (weightedCarrierShift χ lam)
-      (r • ((HahnModule.of R).symm (chargedExponentialField B h w x)).coeff k) =
-        r • (weightedCarrierShift χ lam)
-          (((HahnModule.of R).symm (chargedExponentialField B h w x)).coeff k)
-    exact map_smul (weightedCarrierShift χ lam) r _
+    (h : H) (w : L → ℤ) (lam : L) : VertexOperator R (ChargeCarrier R H L) :=
+  (weightedCarrierShift χ lam).hahnModuleMap.toLinearMap ∘ₗ chargedExponentialField B h w
 
 open scoped VertexOperator in
 /-- Every normalized coefficient is the weighted shift of the unshifted field coefficient. -/
@@ -63,11 +47,9 @@ theorem ncoeff_weightedChargedExponentialField (χ : L → L → R)
   intro x
   rw [VertexOperator.ncoeff_apply, HVertexOperator.coeff_apply_apply,
     LinearMap.comp_apply, VertexOperator.ncoeff_apply, HVertexOperator.coeff_apply_apply]
-  -- HahnModule.of is the coefficient wrapper; its inverse cancels before the map coefficient law.
-  change (((HahnModule.of R).symm (HahnModule.of R
-    (((HahnModule.of R).symm (chargedExponentialField B h w x)).map
-      (weightedCarrierShift χ lam)))).coeff (-n - 1)) = _
-  rw [Equiv.symm_apply_apply, HahnSeries.map_coeff]
+  simpa only [weightedChargedExponentialField, LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
+    using LinearMap.coeff_hahnModuleMap (weightedCarrierShift χ lam)
+      (chargedExponentialField B h w x) (-n - 1)
 
 open scoped VertexOperator in
 /-- The pure-sector coefficient has the input weight and the ordered three-factor coefficient. -/
@@ -84,6 +66,7 @@ theorem ncoeff_weightedChargedExponentialField_chargeSector (χ : L → L → R)
 
 open scoped VertexOperator in
 /-- The coefficient in a pure charge sector is a weighted oscillator coefficient. -/
+@[simp↓]
 theorem ncoeff_weightedChargedExponentialField_chargeSector_oscillator (χ : L → L → R)
     (B : LinearMap.BilinForm R H) (h : H) (w : L → ℤ) (lam mu : L)
     (p : HeisenbergFockSpace R H) (n : ℤ) :

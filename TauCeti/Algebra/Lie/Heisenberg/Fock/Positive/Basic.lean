@@ -91,11 +91,6 @@ theorem positiveExponential_creation (B : LinearMap.BilinForm R H) (h : H)
   rw [map_mul, positiveExponential_ι, sub_mul]
   ring
 
-/-- Every positive factor fixes the vacuum. -/
-@[simp]
-theorem positiveExponential_one (B : LinearMap.BilinForm R H) (h : H) :
-    positiveExponential B h 1 = 1 := map_one _
-
 /-- The zero charge leaves each oscillator state as a constant polynomial. -/
 @[simp]
 theorem positiveExponential_zero (B : LinearMap.BilinForm R H) :
@@ -140,12 +135,13 @@ theorem positiveExponential_eval_zero (B : LinearMap.BilinForm R H) (h : H)
     (p : HeisenbergFockSpace R H) :
     (positiveExponential B h p).eval 0 = p := by
   have heq :
-      (Polynomial.eval₂AlgHom (AlgHom.id R (HeisenbergFockSpace R H)) 0
-        (fun _ => Commute.all _ _)).comp (positiveExponential B h) = AlgHom.id R _ := by
+      ((Polynomial.aeval (0 : HeisenbergFockSpace R H)).restrictScalars R).comp
+        (positiveExponential B h) = AlgHom.id R _ := by
     apply SymmetricAlgebra.algHom_ext
     ext j v : 2
-    simp [Polynomial.eval₂AlgHom]
-  exact congrArg (fun f => f p) heq
+    simp [Polynomial.coe_aeval_eq_eval]
+  simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, Polynomial.coe_aeval_eq_eval,
+    AlgHom.id_apply] using DFunLike.congr_fun heq p
 
 /-- The constant coefficient is the original oscillator state. -/
 @[simp]
@@ -153,20 +149,5 @@ theorem positiveExponential_coeff_zero (B : LinearMap.BilinForm R H) (h : H)
     (p : HeisenbergFockSpace R H) :
     (positiveExponential B h p).coeff 0 = p := by
   rw [Polynomial.coeff_zero_eq_eval_zero, positiveExponential_eval_zero]
-
-/-- The coefficient support is finite on every oscillator state. -/
-theorem positiveExponential_finite_support (B : LinearMap.BilinForm R H)
-    (h : H) (p : HeisenbergFockSpace R H) :
-    {n : ℕ | (positiveExponential B h p).coeff n ≠ 0}.Finite := by
-  exact (positiveExponential B h p).support.finite_toSet.subset
-    fun _ hn => Polynomial.mem_support_iff.mpr hn
-
-/-- Each state has its own finite bound on inverse powers, hence a finite Laurent action
-with exponents `-n` after interpreting the polynomial variable as `z⁻¹`. -/
-theorem positiveExponential_coeff_eq_zero (B : LinearMap.BilinForm R H)
-    (h : H) (p : HeisenbergFockSpace R H) :
-    ∃ N : ℕ, ∀ n : ℕ, N < n → (positiveExponential B h p).coeff n = 0 := by
-  exact ⟨(positiveExponential B h p).natDegree, fun _ hn =>
-    Polynomial.coeff_eq_zero_of_natDegree_lt hn⟩
 
 end TauCeti.HeisenbergFockSpace
