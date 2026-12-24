@@ -12,9 +12,9 @@ public import TauCeti.KnotTheory.PDCode.Planar
 /-!
 # Reflecting the plane of a PD-code
 
-A PD-code lists the four half-edges at each crossing counterclockwise. Reflecting the plane of the
-diagram in a line reverses this cyclic order while keeping which strand passes over, so it is
-recorded by reading every crossing clockwise: `TauCeti.PDCode.reflectPlane D` has in slot `k` of
+A PD-code lists the four half-edges at each crossing counterclockwise (the convention of
+`TauCeti.PDCode`). Reflecting the plane of the diagram in a line reverses this cyclic order while
+keeping which strand passes over, so it is recorded by reading every crossing clockwise: `TauCeti.PDCode.reflectPlane D` has in slot `k` of
 crossing `i` the half-edge in slot `-k` of `D`. The opposite-slot strands, and so the over-pair
 indicator, are unchanged.
 
@@ -55,8 +55,6 @@ inverted, and with the writhe the normalized bracket, agree with those of the mi
 
 ## References
 
-* M. Mastin, *Links and Planar Diagram Codes*, Definitions 2-3 (the PD convention, reading each
-  crossing counterclockwise).
 * M. Goussarov, M. Polyak, O. Viro, *Finite type invariants of classical and virtual knots*,
   Topology 39 (2000), 1045-1068, Section 1.5 (turning a classical diagram over reverses every
   arrow of its Gauss diagram and keeps the signs; a virtual knot cannot be turned over).
