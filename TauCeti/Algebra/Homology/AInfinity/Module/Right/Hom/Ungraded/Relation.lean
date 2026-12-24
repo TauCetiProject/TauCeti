@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # The relation of families of components is a differential
@@ -27,7 +27,7 @@ The proof separates the terms of the relation which involve the operations of `M
 those which involve only `A` (`TauCeti.UngradedAInfinityRightModuleHom.relation_eq_compMap_add`).
 The latter are the relation of `F` between the zero structures, which squares to zero by the
 axioms of a differential algebra, and the relations of a module say that this differential sends
-the operations `m` to `m ∘ m` (`TauCeti.UngradedAInfinityRightModuleHom.relation_zero_act`).
+the operations `m` to `m ∘ m` (`TauCeti.UngradedAInfinityRightModuleHom.relation_zero_zero_act`).
 
 ## Main results
 
@@ -61,30 +61,7 @@ variable {R A M M' : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M]
   {Mm' : UngradedAInfinityRightModule d M'}
   (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
 
-/-! ### The composite terms -/
-
 variable {N N' : Type*} [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N']
-
-/-- The composite terms are additive in the family applied last. -/
-theorem compMap_add_left
-    (ψ ψ' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] N)) (n : ℕ) :
-    compMap (fun k => ψ k + ψ' k) F n = compMap ψ F n + compMap ψ' F n :=
-  MultilinearMap.ext fun a => LinearMap.ext fun m => by
-    simp [compMap_apply, sum_add_distrib]
-
-/-- The composite terms are additive in the family applied first. -/
-theorem compMap_add_right
-    (ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] N))
-    (F' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (n : ℕ) :
-    compMap ψ (fun k => F k + F' k) n = compMap ψ F n + compMap ψ F' n :=
-  MultilinearMap.ext fun a => LinearMap.ext fun m => by
-    simp [compMap_apply, sum_add_distrib]
-
-/-- The composite terms with the zero structure applied last vanish. -/
-theorem compMap_zero_act_left (n : ℕ) :
-    compMap (0 : UngradedAInfinityRightModule d M').act F n = 0 :=
-  MultilinearMap.ext fun a => LinearMap.ext fun m => by
-    simp [compMap_apply, UngradedAInfinityRightModule.zero_act]
 
 /-! ### The relation between zero structures -/
 
@@ -197,7 +174,7 @@ private theorem relation_zero_relation_zero [CharP R 2] (hd : IsUngradedDGAlgebr
 
 /-- The relation of the operations of a module, between zero structures, is their composite: these
 are the `A∞` relations. -/
-theorem relation_zero_act [CharP R 2] (Mm : UngradedAInfinityRightModule d M) (n : ℕ) :
+theorem relation_zero_zero_act [CharP R 2] (Mm : UngradedAInfinityRightModule d M) (n : ℕ) :
     relation (0 : UngradedAInfinityRightModule d M) (0 : UngradedAInfinityRightModule d M) Mm.act
         n =
       compMap Mm.act Mm.act n := by
@@ -220,8 +197,8 @@ theorem relation_relation [CharP R 2] (hd : IsUngradedDGAlgebra d) (n : ℕ) :
     compMap_add_right, relation_add, relation_add, relation_zero_relation_zero F hd,
     relation_compMap (Mm' := (0 : UngradedAInfinityRightModule d M)),
     relation_compMap (Mm' := (0 : UngradedAInfinityRightModule d M')),
-    funext (relation_zero_act Mm), funext (relation_zero_act Mm'),
-    compMap_compMap, compMap_compMap, compMap_compMap]
+    funext (relation_zero_zero_act Mm), funext (relation_zero_zero_act Mm'),
+    compMap_assoc, compMap_assoc, compMap_assoc]
   -- Every composite now occurs twice.
   linear_combination (norm := abel) h2 (compMap F (compMap Mm.act Mm.act) n) +
     h2 (compMap Mm'.act (compMap F Mm.act) n) + h2 (compMap Mm'.act (compMap Mm'.act F) n) +
@@ -248,7 +225,10 @@ theorem relation_eq_relation_zero_add {M₁ M₂ : Type*} [AddCommGroup M₁] [M
     (M₂m : UngradedAInfinityRightModule d M₂)
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M₁ →ₗ[R] M₂)) (n : ℕ) :
     relation M₁m M₂m φ n = relation M₁m 0 φ n + compMap M₂m.act φ n := by
-  rw [relation_eq_compMap_add, relation_eq_compMap_add M₁m 0, compMap_zero_act_left]
+  rw [relation_eq_compMap_add, relation_eq_compMap_add M₁m 0,
+    show (0 : UngradedAInfinityRightModule d M₂).act = 0 from
+      funext UngradedAInfinityRightModule.zero_act,
+    compMap_zero_left]
   abel
 
 /-! ### Composite terms with a differential module -/
@@ -272,9 +252,7 @@ theorem _root_.TauCeti.IsUngradedDGRightModule.compMap_act_left_succ
         (Nat.sub_self _) (b' := b) (i' := 0) (by omega), hP.toUngradedAInfinityRightModule_act_zero]
     · rw [multilinearFamily_congr_seqBlock hP.toUngradedAInfinityRightModule.act
         (Nat.add_sub_cancel_left n 1) (b' := b) (i' := i + n) (fun _ _ => rfl),
-        hP.toUngradedAInfinityRightModule_act_one,
-        seqBlock_apply]
-      rfl
+        hP.toUngradedAInfinityRightModule_act_one, seqBlock_apply, Fin.val_zero, add_zero]
   · intro k hk
     have := mem_range.mp hk
     rw [hP.toUngradedAInfinityRightModule_act_eq_zero_of_two_le (by omega)]
@@ -299,10 +277,9 @@ theorem _root_.TauCeti.IsUngradedDGRightModule.compMap_act_right_succ
         φ n (seqBlock b (i + 1) n) (op (b i) • y) := by
   rw [compMap_seqBlock, sum_range_succ', sum_range_succ', sum_eq_zero, zero_add, add_comm]
   · congr 1
-    · rw [hP.toUngradedAInfinityRightModule_act_zero]
-      rfl
-    · rw [hP.toUngradedAInfinityRightModule_act_one, seqBlock_apply]
-      rfl
+    · rw [hP.toUngradedAInfinityRightModule_act_zero, Nat.sub_zero, add_zero]
+    · rw [hP.toUngradedAInfinityRightModule_act_one, seqBlock_apply, Fin.val_zero, add_zero,
+        zero_add, Nat.add_sub_cancel]
   · intro k _
     simp
 

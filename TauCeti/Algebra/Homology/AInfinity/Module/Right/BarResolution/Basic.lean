@@ -9,7 +9,9 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Multilinear.Curry
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.Relation
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # The bar resolution of an ungraded `A∞` right module
@@ -20,8 +22,10 @@ characteristic two. Its **bar resolution** is the right `A`-module
 `B M = ⨁ₙ M ⊗ A^{⊗ n} ⊗ A`,
 
 with `A` acting on the last factor. It is a differential right module, and when `1 ∈ A` is a strict
-unit of `M` it is homotopy equivalent to `M` as an `A∞` module. So a strictly unital `A∞` module is,
-up to homotopy, a differential module.
+unit of `M` and `m₂(m, 1) = m` it is homotopy equivalent to `M` as an `A∞` module. So an `A∞`
+module on which `1` is a strict unit, with `m₂(m, 1) = m`, is, up to homotopy, a differential
+module. Strict unitality alone (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital`) does not
+suffice, since it does not constrain `m₂`.
 
 We write the carrier as `A ⊗ ⨁ₙ (A^{⊗ n} ⊗ M)` (`TauCeti.UngradedBarCarrier`), for which Mathlib
 provides the right action of `A`. Its generators `[m | a₀ | … | aₙ]`, with `aₙ` the coefficient on
@@ -37,8 +41,11 @@ generators, with values in the zero structure
 does (`TauCeti.UngradedAInfinityRightModuleHom.relation_relation`).
 
 A family `φ` of components on `M` extends to the family `E φ` on `B M` which appends its inputs to
-the word (`TauCeti.UngradedBarCarrier.extend`). Writing `∂` for the relation and `m` for the
-operations of `M`, one has `∂ (E φ) = E (∂ φ) + φ ∘ E m`. This gives the homotopy equivalence:
+the word (`TauCeti.UngradedBarCarrier.extend`). Writing `∂` for the relation with values in the
+zero structure and `m` for the operations of `M`, one has `∂ (E φ) = E (∂ φ) + φ ∘ E m`. The
+relation with values in a module `M'` adds the composite terms `m' ∘ E φ` of its operations
+(`TauCeti.UngradedAInfinityRightModuleHom.relation_eq_relation_zero_add`). This gives the homotopy
+equivalence:
 
 * the section `s : M → B M`, `s_{n+1}(m, a₁, …, aₙ) = [m | a₁ | … | aₙ | 1]`;
 * the augmentation `ε = E m : B M → M`,
@@ -133,22 +140,9 @@ variable {V : Type*} [AddCommGroup V] [Module R V]
 theorem hom_ext {f g : UngradedBarCarrier R A M →ₗ[R] V}
     (h : ∀ n (a : Fin (n + 1) → A) (m : M), f (gen R A M (n + 1) a m) = g (gen R A M (n + 1) a m)) :
     f = g := by
-  refine TensorProduct.ext' fun x w => ?_
-  induction w using DirectSum.induction_on with
-  | zero => simp
-  | add w w' hw hw' => simp only [TensorProduct.tmul_add, map_add, hw, hw']
-  | of n w =>
-    induction w using TensorProduct.inductionOn with
-    | add w w' hw hw' => simp only [map_add, TensorProduct.tmul_add, hw, hw']
-    | tmul t m =>
-      induction t using PiTensorProduct.induction_on with
-      | smul_tprod r a =>
-        have h' := h n (Fin.snoc a x) m
-        simp only [gen_succ_apply, Fin.snoc_last, Fin.init_snoc] at h'
-        rw [← TensorProduct.smul_tmul', ← DirectSum.lof_eq_of R, map_smul, TensorProduct.tmul_smul,
-          map_smul, map_smul, h']
-      | add t t' ht ht' =>
-        simp only [TensorProduct.add_tmul, map_add, TensorProduct.tmul_add, ht, ht']
+  refine TensorProduct.ext (LinearMap.ext fun x => DirectSum.linearMap_ext R fun n =>
+    TensorProduct.ext (PiTensorProduct.ext (MultilinearMap.ext fun a => LinearMap.ext fun m => ?_)))
+  simpa [gen_succ_apply] using h n (Fin.snoc a x) m
 
 /-- The linear map out of the bar resolution with prescribed values `φ (n + 1) a m` on the
 generators `[m | a₀ | … | aₙ]`. -/
@@ -224,6 +218,10 @@ theorem barDifferential_barDifferential [CharP R 2] (hd : IsUngradedDGAlgebra d)
   rw [LinearMap.comp_apply, Mm.barDifferential_gen]
   exact h.symm
 
+/-- The generator of the empty word, of length `n - n`, is zero. -/
+private theorem gen_sub_self (n : ℕ) : gen R A M (n - n) = 0 := by
+  rw [Nat.sub_self, gen_zero]
+
 /-- The right action on a generator, on a block. -/
 private theorem op_smul_gen_seqBlock (c : A) (b : ℕ → A) (i n : ℕ) (m : M) :
     op c • gen R A M (n + 1) (seqBlock b i (n + 1)) m =
@@ -258,8 +256,7 @@ private theorem sum_gen_update_act (b : ℕ → A) (n : ℕ) (c : A) (m : M) :
       multilinearFamily_congr_seqBlock (gen R A M) h1 (b := b) (b' := b) (fun _ _ => rfl),
       op_smul_gen_seqBlock,
       hb', hr]
-  · have h0 : gen R A M (n + 1 - (n + 1)) = 0 := by rw [Nat.sub_self, gen_zero]
-    simp [h0]
+  · simp [gen_sub_self]
 
 /-- The differential terms of the Leibniz rule on a block. -/
 private theorem sum_gen_update_differential (hd : IsUngradedDGAlgebra d) (b : ℕ → A) (n : ℕ)
@@ -305,13 +302,10 @@ theorem barDifferential_op_smul (hd : IsUngradedDGAlgebra d) (c : A)
     | zero => simp at hl
     | succ n =>
       have hl : l < n + 1 := by simpa using hl
-      refine Eq.trans ?_ (op_smul_gen_seqBlock c (seqContract b l) 0 n m).symm
-      rw [zero_add]
+      rw [Nat.add_sub_cancel, op_smul_gen_seqBlock, zero_add]
       rcases Nat.lt_succ_iff_lt_or_eq.mp hl with hl | rfl
       · rw [hb', seqContract_update_of_gt _ hl, seqContract_of_gt hl]
-        rfl
       · rw [hb', seqContract_update_succ, seqContract_self, mul_assoc]
-        rfl
   rw [sum_gen_update_act, sum_gen_update_differential hd, hmul, smul_add, smul_add]
   abel
 
@@ -360,21 +354,15 @@ private theorem sum_gen_contract_update_one [CharP R 2] (b : ℕ → A) (n : ℕ
   cases n with
   | zero => simp
   | succ n =>
-    simp only [Nat.add_sub_cancel]
-    have h : gen R A M (n + 1 + 1 - 1)
-          (seqBlock (seqContract (Function.update b (n + 1) 1) n) 0 (n + 1 + 1 - 1)) m =
-        gen R A M (n + 1) (seqBlock b 0 (n + 1)) m := by
-      change gen R A M (n + 1) _ m = _
-      congr 2
-      funext l
-      rw [seqContract_update_succ, mul_one, seqBlock_apply, seqBlock_apply, zero_add]
-      rcases Nat.lt_succ_iff_lt_or_eq.mp l.isLt with hl | hl
-      · rw [Function.update_of_ne hl.ne, seqContract_of_lt hl]
-      · rw [hl, Function.update_self]
-    rw [sum_range_succ, h, add_assoc, add_self_eq_zero_of_charTwo R, add_zero]
+    -- The last product multiplies the last entry by the coefficient `1`, returning the block.
+    rw [Nat.add_sub_cancel, Nat.add_sub_cancel, sum_range_succ,
+      seqBlock_seqContract_of_le_succ (p := n) (i := 0) (j := n + 1) (by omega),
+      Function.update_self, Function.update_of_ne (by omega : n ≠ n + 1), mul_one,
+      Function.update_comm (by omega : n + 1 ≠ n), Function.update_eq_self,
+      seqBlock_update_of_le (i := 0) (j := n + 1) _ (by omega), add_assoc,
+      add_self_eq_zero_of_charTwo R, add_zero]
     refine sum_congr rfl fun l hl => ?_
     rw [seqContract_update_of_gt _ (mem_range.mp hl)]
-    rfl
 
 /-- Without the operations of the bar resolution, the relation of the section is `D ∘ s + gen`: the
 extra term is the product of the last input with the coefficient `1`. -/
@@ -392,8 +380,7 @@ private theorem relation_sectionMap [CharP R 2] (hd : IsUngradedDGAlgebra d) (n 
       ∑ k ∈ range (n + 1), gen R A M (n - k + 1)
         (seqBlock (Function.update b (k + (n - k)) 1) k (n - k + 1))
           (Mm.act k (seqBlock b 0 k) m) := by
-    have h0 : gen R A M (n + 1 - (n + 1)) = 0 := by rw [Nat.sub_self, gen_zero]
-    rw [sum_range_succ, h0, _root_.zero_apply, LinearMap.zero_apply, add_zero]
+    rw [sum_range_succ, gen_sub_self, _root_.zero_apply, LinearMap.zero_apply, add_zero]
     refine sum_congr rfl fun k hk => ?_
     have hk := mem_range.mp hk
     have h0 : seqBlock b' 0 k = seqBlock b 0 k := seqBlock_update_of_le _ (by omega)
@@ -414,13 +401,6 @@ private theorem relation_sectionMap [CharP R 2] (hd : IsUngradedDGAlgebra d) (n 
   abel
 
 /-! ### The relation of an extension -/
-
-/-- Two tuples are adjacent blocks of one sequence. -/
-private theorem exists_eq_seqBlock_of_adjacent {p q : ℕ} (a : Fin p → A) (c : Fin q → A) :
-    ∃ b : ℕ → A, a = seqBlock b 0 p ∧ c = seqBlock b p q := by
-  obtain ⟨b, hb⟩ := exists_eq_seqBlock (Fin.append a c)
-  exact ⟨b, funext fun l => by simpa using congrFun hb (Fin.castAdd q l),
-    funext fun l => by simpa using congrFun hb (Fin.natAdd p l)⟩
 
 variable {V : Type*} [AddCommGroup V] [Module R V]
 
@@ -447,8 +427,7 @@ private theorem extend_barDifferential_gen
   rw [barDifferential_gen_seqBlock, map_add, map_add, map_sum, map_sum, map_sum]
   congr 1
   · congr 1
-    · have h0 : gen R A M (n + 1 - (n + 1)) = 0 := by rw [Nat.sub_self, gen_zero]
-      rw [sum_range_succ, h0, _root_.zero_apply, LinearMap.zero_apply, map_zero, add_zero]
+    · rw [sum_range_succ, gen_sub_self, _root_.zero_apply, LinearMap.zero_apply, map_zero, add_zero]
       refine sum_congr rfl fun j hj => ?_
       have hj := mem_range.mp hj
       have h := extend_gen_seqBlock φ b j (n + 1 - j) (by omega) k (Mm.act j (seqBlock b 0 j) m)
@@ -472,13 +451,7 @@ private theorem extend_op_smul_gen
       φ (n + 1 + k) (seqBlock (seqContract b n) 0 (n + 1 + k)) m := by
   have h := extend_gen_seqBlock φ (seqContract b n) 0 (n + 1) (by omega) k m
   rw [zero_add, seqBlock_seqContract_of_lt _ (Nat.lt_succ_self n)] at h
-  rw [← h, op_smul_gen_seqBlock]
-  congr 3
-  funext l
-  rw [seqBlock_apply, seqBlock_apply, zero_add, zero_add]
-  rcases Nat.lt_succ_iff_lt_or_eq.mp l.isLt with hl | hl
-  · rw [Function.update_of_ne hl.ne, seqContract_of_lt hl]
-  · rw [hl, Function.update_self, seqContract_self]
+  rw [← h, op_smul_gen_seqBlock, zero_add, seqBlock_seqContract_of_le_succ (by omega)]
 
 variable [CharP R 2] (hd : IsUngradedDGAlgebra d)
 
@@ -533,8 +506,9 @@ private theorem relation_extend_seqBlock
     rw [Nat.add_sub_cancel, hmul]
     abel
 
-/-- **The relation of an extension**, `∂ (E φ) = E (∂ φ) + φ ∘ E m`. The terms of `E (∂ φ)` missing
-from `∂ (E φ)` are those in which an operation of `M` takes the whole word. -/
+/-- **The relation of an extension**, `∂ (E φ) = E (∂ φ) + φ ∘ E m`, writing `∂` for the relation
+with values in the zero structure. The terms of `E (∂ φ)` missing from `∂ (E φ)` are those in which
+an operation of `M` takes the whole word. -/
 private theorem relation_extend
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] V)) (k : ℕ) :
     relation (Mm.barResolution hd) 0 (extend φ) k =
@@ -562,8 +536,8 @@ private theorem relation_extend
   have h2 := add_self_eq_zero_of_charTwo R (∑ j ∈ range (k + 1), φ (n + 1 + k - (n + 1 + j))
         (seqBlock b (n + 1 + j) (n + 1 + k - (n + 1 + j)))
           (Mm.act (n + 1 + j) (seqBlock b 0 (n + 1 + j)) m))
-  rw [← sub_eq_zero, ← neg_eq_zero, ← h2]
-  abel
+  -- The terms in which an operation of `M` takes the whole word occur twice.
+  linear_combination (norm := abel) -h2
 
 omit [CharP R 2] in
 /-- Acting on the section replaces the coefficient `1` by the element acting. -/
@@ -591,7 +565,10 @@ private theorem relation_barSection (n : ℕ) :
 private theorem relation_barAugmentation (n : ℕ) :
     relation (Mm.barResolution hd) Mm (extend Mm.act) n = 0 := by
   have h : relation Mm 0 Mm.act = 0 := funext fun n => by
-    rw [relation_eq_compMap_add, relation_zero_act, compMap_zero_act_left, add_zero]
+    rw [relation_eq_compMap_add, relation_zero_zero_act,
+      show (0 : UngradedAInfinityRightModule d M).act = 0 from
+        funext UngradedAInfinityRightModule.zero_act,
+      compMap_zero_left, add_zero]
     exact add_self_eq_zero_of_charTwo R _
   have h' : extend (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A)
       (M →ₗ[R] M)) n = 0 := MultilinearMap.ext fun c => hom_ext fun n a m => by simp
@@ -618,6 +595,12 @@ noncomputable def barAugmentation :
   map := extend Mm.act
   stasheff n a m := by
     rw [← relation_apply, relation_barAugmentation, _root_.zero_apply, LinearMap.zero_apply]
+
+private theorem barSection_map : (Mm.barSection hd).map = sectionMap :=
+  rfl
+
+private theorem barAugmentation_map : (Mm.barAugmentation hd).map = extend Mm.act :=
+  rfl
 
 /-- The components of the augmentation on generators. -/
 @[simp]
@@ -654,7 +637,7 @@ private theorem relation_barHomotopy (n : ℕ) :
   have hcomp : ((Mm.barSection hd).comp (Mm.barAugmentation hd)).map n =
       compMap sectionMap (extend Mm.act) n :=
     MultilinearMap.ext fun a => LinearMap.ext fun m => by
-      rw [comp_map_apply, compMap_apply]; rfl
+      rw [comp_map_apply, compMap_apply, barSection_map, barAugmentation_map]
   rw [hcomp, relation_eq_relation_zero_add, relation_extend, add_right_comm, add_comm]
   congr 1
   refine MultilinearMap.ext fun c => hom_ext fun p a m => ?_

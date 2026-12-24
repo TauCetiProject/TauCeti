@@ -92,16 +92,18 @@ theorem typeABoxTensorEquivBalancedTensor_apply [DecidableEq X]
     (hidem : ∀ s, IsIdempotentElem (ι s))
     (φ : N.typeABoxTensor hP.toUngradedAInfinityRightModule) :
     N.typeABoxTensorEquivBalancedTensor hP hidem φ =
-      ∑ x, BalancedTensorProduct.tmul R A ((φ : X → P) x) (N.generator hidem x) :=
-  balancedTensorEquiv_symm_apply hidem _
+      ∑ x, BalancedTensorProduct.tmul R A ((φ : X → P) x) (N.generator hidem x) := by
+  rw [typeABoxTensorEquivBalancedTensor, LinearEquiv.trans_apply, balancedTensorEquiv_symm_apply,
+    LinearEquiv.coe_ofEq_apply]
 
 /-- The inverse of the identification on pure tensors, `p ⊗ ψ ↦ (x ↦ p * ψ x)`. -/
 @[simp]
 theorem coe_typeABoxTensorEquivBalancedTensor_symm_tmul (hidem : ∀ s, IsIdempotentElem (ι s))
     (p : P) (ψ : N.inducedModule) :
     ((N.typeABoxTensorEquivBalancedTensor hP hidem).symm (BalancedTensorProduct.tmul R A p ψ) :
-        X → P) = fun x => op ((ψ : X → A) x) • p :=
-  coe_balancedTensorEquiv_tmul hidem p ψ
+        X → P) = fun x => op ((ψ : X → A) x) • p := by
+  rw [typeABoxTensorEquivBalancedTensor, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coe_balancedTensorEquiv_tmul]
 
 /-- The identification of `P ⊠ N` with `P ⊗_A (A ⊠ N)` is an isomorphism of complexes. -/
 theorem typeABoxTensorEquivBalancedTensor_comp_typeABoxTensorDifferential [DecidableEq X]

@@ -40,7 +40,8 @@ product (`TauCeti.seqContract_eq_replaceBlock`).
 ## Main results
 
 * `TauCeti.exists_eq_seqBlock`: every tuple is the initial block of a sequence.
-* `TauCeti.append_seqBlock`: two consecutive blocks append to one block.
+* `TauCeti.append_seqBlock` and `TauCeti.exists_eq_seqBlock_of_adjacent`: two consecutive blocks
+  append to one block, and any two tuples are consecutive blocks of one sequence.
 * `TauCeti.seqBlock_update` and `TauCeti.seqContract_seqContract`: updating an entry inside a block,
   and contracting twice.
 -/
@@ -79,6 +80,13 @@ theorem append_seqBlock (b : ℕ → X) (i j k : ℕ) :
     Fin.append (seqBlock b i j) (seqBlock b (i + j) k) = seqBlock b i (j + k) := by
   funext l
   refine Fin.addCases (fun l => ?_) (fun l => ?_) l <;> simp [Nat.add_assoc]
+
+/-- Any two tuples are adjacent blocks of one sequence. -/
+theorem exists_eq_seqBlock_of_adjacent [Nonempty X] {p q : ℕ} (a : Fin p → X) (c : Fin q → X) :
+    ∃ b : ℕ → X, a = seqBlock b 0 p ∧ c = seqBlock b p q := by
+  obtain ⟨b, hb⟩ := exists_eq_seqBlock (Fin.append a c)
+  exact ⟨b, funext fun l => by simpa using congrFun hb (Fin.castAdd q l),
+    funext fun l => by simpa using congrFun hb (Fin.natAdd p l)⟩
 
 /-- Changing an entry of a sequence inside a block changes that entry of the block. -/
 theorem seqBlock_update {b : ℕ → X} {i j : ℕ} (l : Fin j) (x : X) :
@@ -244,6 +252,15 @@ theorem seqBlock_seqContract_of_le {b : ℕ → X} {p i j : ℕ} (hp : i + j ≤
     seqBlock (seqContract b p) i j = seqBlock b i j :=
   funext fun l => by
     rw [seqBlock_apply, seqBlock_apply, seqContract_of_lt (by have := l.isLt; omega)]
+
+/-- Contracting a sequence at the last entry of a block replaces that entry by the product. -/
+theorem seqBlock_seqContract_of_le_succ {b : ℕ → X} {p i j : ℕ} (hp : i + j ≤ p + 1) :
+    seqBlock (seqContract b p) i j = seqBlock (Function.update b p (b p * b (p + 1))) i j :=
+  funext fun l => by
+    rw [seqBlock_apply, seqBlock_apply]
+    rcases Nat.lt_or_eq_of_le (show i + l ≤ p by omega) with h | h
+    · rw [seqContract_of_lt h, Function.update_of_ne h.ne]
+    · rw [h, seqContract_self, Function.update_self]
 
 /-- Contracting two adjacent entries commutes with changing an earlier entry. -/
 theorem seqContract_update_of_lt {b : ℕ → X} {p l : ℕ} (x : X) (h : l < p) :

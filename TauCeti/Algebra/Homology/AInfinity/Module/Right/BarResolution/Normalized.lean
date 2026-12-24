@@ -34,6 +34,9 @@ homotopy.
 
 * `TauCeti.UngradedAInfinityRightModule.normalizedBarDifferential` and
   `TauCeti.UngradedAInfinityRightModule.normalizedBarResolution`: the normalized bar resolution.
+* `TauCeti.UngradedAInfinityRightModule.normalizedBarLift` and
+  `TauCeti.UngradedAInfinityRightModule.normalizedBarLiftFamily`: the maps and families induced on
+  the normalized bar resolution by those vanishing on the degenerate submodule.
 * `TauCeti.UngradedAInfinityRightModule.normalizedBarSection`,
   `TauCeti.UngradedAInfinityRightModule.normalizedBarAugmentation` and
   `TauCeti.UngradedAInfinityRightModule.normalizedBarHomotopy`: the comparison with `M`.
@@ -81,6 +84,12 @@ def degenerate : Set (UngradedBarCarrier R A M) :=
   {x | ∃ (n : ℕ) (a : Fin (n + 1) → A) (i : Fin n) (s : S) (m : M),
     a i.castSucc = ι s ∧ gen R A M (n + 1) a m = x}
 
+/-- Membership in the degenerate generators. -/
+theorem mem_degenerate_iff {x : UngradedBarCarrier R A M} :
+    x ∈ degenerate R M ι ↔ ∃ (n : ℕ) (a : Fin (n + 1) → A) (i : Fin n) (s : S) (m : M),
+      a i.castSucc = ι s ∧ gen R A M (n + 1) a m = x :=
+  (Iff.rfl)
+
 /-- A generator with a unit before its coefficient is degenerate. -/
 theorem gen_mem_degenerate {n : ℕ} {a : Fin (n + 1) → A} {i : Fin n} {s : S}
     (h : a i.castSucc = ι s) (m : M) : gen R A M (n + 1) a m ∈ degenerate R M ι :=
@@ -105,7 +114,7 @@ differentials. -/
 noncomputable def barDegenerate : Submodule Aᵐᵒᵖ (UngradedBarCarrier R A M) :=
   Submodule.span Aᵐᵒᵖ (degenerate R M ι ∪ Mm.barDifferential '' degenerate R M ι)
 
-/-- The degenerate generators lie in the submodule they generate. -/
+/-- The degenerate generators lie in the degenerate submodule `barDegenerate`. -/
 theorem mem_barDegenerate_of_mem_degenerate {x : UngradedBarCarrier R A M}
     (hx : x ∈ degenerate R M ι) : x ∈ Mm.barDegenerate ι :=
   Submodule.subset_span (.inl hx)
@@ -168,6 +177,16 @@ theorem normalizedBarMk_smul (c : Aᵐᵒᵖ) (x : UngradedBarCarrier R A M) :
     Mm.normalizedBarMk ι (c • x) = c • Mm.normalizedBarMk ι x :=
   map_smul (Mm.barDegenerate ι).mkQ c x
 
+/-- Linear maps out of the normalized bar resolution agree when they agree on the projections of the
+generators. -/
+theorem normalizedBar_hom_ext {f g : Mm.NormalizedBarCarrier ι →ₗ[R] W}
+    (h : ∀ n (a : Fin (n + 1) → A) (m : M), f (Mm.normalizedBarMk ι (gen R A M (n + 1) a m)) =
+      g (Mm.normalizedBarMk ι (gen R A M (n + 1) a m))) : f = g := by
+  have hfg : f ∘ₗ Mm.normalizedBarMk ι = g ∘ₗ Mm.normalizedBarMk ι := hom_ext h
+  refine LinearMap.ext fun z => ?_
+  obtain ⟨x, rfl⟩ := Mm.normalizedBarMk_surjective z
+  exact congr($hfg x)
+
 /-- The kernel of the projection is the degenerate submodule. -/
 theorem normalizedBarMk_eq_zero {x : UngradedBarCarrier R A M} :
     Mm.normalizedBarMk ι x = 0 ↔ x ∈ Mm.barDegenerate ι :=
@@ -180,20 +199,21 @@ theorem normalizedBarMk_eq_zero_of_mem_degenerate {x : UngradedBarCarrier R A M}
 
 /-- The linear map induced on the normalized bar resolution by one vanishing on the degenerate
 submodule. -/
-private noncomputable def normalizedBarLift (L : UngradedBarCarrier R A M →ₗ[R] W)
+noncomputable def normalizedBarLift (L : UngradedBarCarrier R A M →ₗ[R] W)
     (hL : ∀ x ∈ Mm.barDegenerate ι, L x = 0) : Mm.NormalizedBarCarrier ι →ₗ[R] W :=
   ((Mm.barDegenerate ι).restrictScalars R).liftQ L (fun x hx => hL x hx) ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv R (Mm.barDegenerate ι)).symm.toLinearMap
 
+/-- The induced linear map on the projection of an element. -/
 @[simp]
-private theorem normalizedBarLift_mk (L : UngradedBarCarrier R A M →ₗ[R] W)
+theorem normalizedBarLift_mk (L : UngradedBarCarrier R A M →ₗ[R] W)
     (hL : ∀ x ∈ Mm.barDegenerate ι, L x = 0) (x : UngradedBarCarrier R A M) :
     Mm.normalizedBarLift L hL (Mm.normalizedBarMk ι x) = L x :=
-  rfl
+  (rfl)
 
 /-- The family induced on the normalized bar resolution by one vanishing on the degenerate
 submodule. -/
-private noncomputable def normalizedBarLiftFamily
+noncomputable def normalizedBarLiftFamily
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A)
       (UngradedBarCarrier R A M →ₗ[R] W))
     (hφ : ∀ n a, ∀ x ∈ Mm.barDegenerate ι, φ n a x = 0) (n : ℕ) :
@@ -206,14 +226,15 @@ private noncomputable def normalizedBarLiftFamily
       obtain ⟨z, rfl⟩ := Mm.normalizedBarMk_surjective z
       simp)
 
+/-- The induced family on the projection of an element. -/
 @[simp]
-private theorem normalizedBarLiftFamily_mk
+theorem normalizedBarLiftFamily_mk
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A)
       (UngradedBarCarrier R A M →ₗ[R] W))
     (hφ : ∀ n a, ∀ x ∈ Mm.barDegenerate ι, φ n a x = 0) (n : ℕ) (a : Fin n → A)
     (x : UngradedBarCarrier R A M) :
     Mm.normalizedBarLiftFamily φ hφ n a (Mm.normalizedBarMk ι x) = φ n a x :=
-  rfl
+  (rfl)
 
 variable [CharP R 2] (hd : IsUngradedDGAlgebra d)
 
@@ -357,17 +378,12 @@ theorem normalizedBarAugmentation_map_mk (n : ℕ) (a : Fin n → A) (x : Ungrad
 /-- The augmentation of the normalized bar resolution is strictly unital. -/
 theorem isStrictlyUnital_normalizedBarAugmentation :
     (normalizedBarAugmentation hd hMm).IsStrictlyUnital ι :=
-  UngradedAInfinityRightModuleHom.isStrictlyUnital_iff.mpr fun n a i s h => by
-    have hL : (normalizedBarAugmentation hd hMm).map n a ∘ₗ Mm.normalizedBarMk ι = 0 :=
-      hom_ext fun p b m => by
-        have := i.isLt
-        rw [LinearMap.comp_apply, normalizedBarAugmentation_map_mk, barAugmentation_map_gen,
-          hMm.act_eq_zero (by omega) (i := Fin.natAdd (p + 1) i) (s := s)
-            (by rw [Fin.append_right, h])]
-        rfl
-    refine LinearMap.ext fun z => ?_
-    obtain ⟨x, rfl⟩ := Mm.normalizedBarMk_surjective z
-    exact congr($hL x)
+  UngradedAInfinityRightModuleHom.isStrictlyUnital_iff.mpr fun n a i s h =>
+    Mm.normalizedBar_hom_ext fun p b m => by
+      have := i.isLt
+      rw [normalizedBarAugmentation_map_mk, barAugmentation_map_gen,
+        hMm.act_eq_zero (by omega) (i := Fin.natAdd (p + 1) i) (s := s)
+          (by rw [Fin.append_right, h]), LinearMap.zero_apply, LinearMap.zero_apply]
 
 /-- **The augmentation retracts the section** when `1` lies in the span of the units, for example
 when these are idempotents with sum `1`, and acts on `M` as the identity. -/
@@ -447,15 +463,11 @@ theorem normalizedBarHomotopy_map_mk (n : ℕ) (a : Fin n → A) (x : UngradedBa
 /-- The homotopy of the normalized bar resolution is strictly unital. -/
 theorem isStrictlyUnital_normalizedBarHomotopy :
     (normalizedBarHomotopy hd hMm).IsStrictlyUnital ι :=
-  Homotopy.isStrictlyUnital_iff.mpr fun n a i s h => by
-    have hL : (normalizedBarHomotopy hd hMm).map n a ∘ₗ Mm.normalizedBarMk ι = 0 :=
-      hom_ext fun p b m => by
-        rw [LinearMap.comp_apply, normalizedBarHomotopy_map_mk, barHomotopy_map_gen]
-        exact Mm.normalizedBarMk_eq_zero_of_mem_degenerate (gen_mem_degenerate
-          (i := Fin.natAdd (p + 1) i) (by rw [Fin.snoc_castSucc, Fin.append_right, h]) m)
-    refine LinearMap.ext fun z => ?_
-    obtain ⟨x, rfl⟩ := Mm.normalizedBarMk_surjective z
-    exact congr($hL x)
+  Homotopy.isStrictlyUnital_iff.mpr fun n a i s h =>
+    Mm.normalizedBar_hom_ext fun p b m => by
+      rw [normalizedBarHomotopy_map_mk, barHomotopy_map_gen, LinearMap.zero_apply]
+      exact Mm.normalizedBarMk_eq_zero_of_mem_degenerate (gen_mem_degenerate
+        (i := Fin.natAdd (p + 1) i) (by rw [Fin.snoc_castSucc, Fin.append_right, h]) m)
 
 end UngradedAInfinityRightModule
 

@@ -764,6 +764,28 @@ theorem compMap_apply (n : ℕ) (a : Fin n → A) (m : M) :
       (φ k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) := by
   simp only [compMap, _root_.sum_apply, LinearMap.sum_apply, MultilinearMap.compSplit_apply]
 
+/-- The composite terms with the zero family applied last vanish. -/
+theorem compMap_zero_left (n : ℕ) :
+    compMap (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] M''))
+      φ n = 0 := by ext; simp [compMap_apply]
+
+/-- The composite terms with the zero family applied first vanish. -/
+theorem compMap_zero_right (n : ℕ) :
+    compMap ψ (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+      n = 0 := by ext; simp [compMap_apply]
+
+/-- The composite terms are additive in the family applied last. -/
+theorem compMap_add_left
+    (ψ' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] M'')) (n : ℕ) :
+    compMap (fun k => ψ k + ψ' k) φ n = compMap ψ φ n + compMap ψ' φ n := by
+  ext; simp [compMap_apply, sum_add_distrib]
+
+/-- The composite terms are additive in the family applied first. -/
+theorem compMap_add_right
+    (φ' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (n : ℕ) :
+    compMap ψ (fun k => φ k + φ' k) n = compMap ψ φ n + compMap ψ φ' n := by
+  ext; simp [compMap_apply, sum_add_distrib]
+
 private theorem segOp_compMap (b : ℕ → A) (i n : ℕ) (m : M) :
     segOp (compMap ψ φ) b i n m =
       ∑ k ∈ range (n + 1), segOp ψ b (i + k) (n - k) (segOp φ b i k m) := by
@@ -892,7 +914,7 @@ theorem relation_compMap [CharP R 2] (n : ℕ) :
   simp only [segOp, zero_add]
 
 /-- The composition of families is associative. -/
-theorem compMap_compMap {P : Type*} [AddCommGroup P] [Module R P]
+theorem compMap_assoc {P : Type*} [AddCommGroup P] [Module R P]
     (χ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M'' →ₗ[R] P)) (n : ℕ) :
     compMap (compMap χ ψ) φ n = compMap χ (compMap ψ φ) n := by
   refine MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
@@ -907,14 +929,13 @@ end CompMap
 
 variable (g : UngradedAInfinityRightModuleHom Mm' Mm'') (f : UngradedAInfinityRightModuleHom Mm Mm')
 
-/-- The relations of a composite vanish: on blocks, they are sums of the relations of `f` followed
-by `g` and of the relations of `g` following `f`. -/
+/-- The relations of a composite vanish by the Leibniz rule, as those of `f` and `g` do. -/
 private theorem compMap_stasheff [CharP R 2] (n : ℕ) (a : Fin n → A) (m : M) :
     relation Mm Mm'' (compMap g.map f.map) n a m = 0 := by
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  rw [relation_compMap_seqBlock (Mm' := Mm')]
-  simp only [relation_eq_zero, _root_.zero_apply, LinearMap.zero_apply, map_zero, sum_const_zero,
-    add_zero]
+  have hf : relation Mm Mm' f.map = 0 := funext (relation_eq_zero f)
+  have hg : relation Mm' Mm'' g.map = 0 := funext (relation_eq_zero g)
+  rw [relation_compMap (Mm' := Mm'), hf, hg, compMap_zero_left, compMap_zero_right, add_zero,
+    _root_.zero_apply, LinearMap.zero_apply]
 
 /-- The **composite** `g ∘ f` of morphisms of ungraded `A∞` right modules, over a ring of
 characteristic two. Its components are
@@ -997,22 +1018,19 @@ theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' �
 theorem comp_assoc [CharP R 2] {Q : Type*} [AddCommGroup Q] [Module R Q]
     {Mq : UngradedAInfinityRightModule d Q} (h : UngradedAInfinityRightModuleHom Mm'' Mq) :
     (h.comp g).comp f = h.comp (g.comp f) :=
-  UngradedAInfinityRightModuleHom.ext <| funext <| compMap_compMap g.map f.map h.map
+  UngradedAInfinityRightModuleHom.ext <| funext <| compMap_assoc g.map f.map h.map
 
 /-- Composition distributes over the sum of the morphisms composed after. -/
 @[simp]
 theorem add_comp [CharP R 2] (g₁ g₂ : UngradedAInfinityRightModuleHom Mm' Mm'') :
-    (g₁ + g₂).comp f = g₁.comp f + g₂.comp f := by
-  ext n a m
-  simp only [comp_map_apply, add_map, _root_.add_apply, LinearMap.add_apply, sum_add_distrib]
+    (g₁ + g₂).comp f = g₁.comp f + g₂.comp f :=
+  UngradedAInfinityRightModuleHom.ext <| funext <| compMap_add_left g₁.map f.map g₂.map
 
 /-- Composition distributes over the sum of the morphisms composed first. -/
 @[simp]
 theorem comp_add [CharP R 2] (f₁ f₂ : UngradedAInfinityRightModuleHom Mm Mm') :
-    g.comp (f₁ + f₂) = g.comp f₁ + g.comp f₂ := by
-  ext n a m
-  simp only [comp_map_apply, add_map, _root_.add_apply, LinearMap.add_apply, map_add,
-    sum_add_distrib]
+    g.comp (f₁ + f₂) = g.comp f₁ + g.comp f₂ :=
+  UngradedAInfinityRightModuleHom.ext <| funext <| compMap_add_right g.map f₁.map f₂.map
 
 end Comp
 
