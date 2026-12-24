@@ -11,13 +11,14 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 /-!
 # The modular Wronskian
 
-For a family `F = (f₁, …, f_s)` of holomorphic functions on `ℍ` and an integral weight `k`, the
+For a family `F = (f₁, …, f_s)` of holomorphic functions on `ℍ` and a complex weight `k`, the
 modular Wronskian is the determinant
 
 `W(τ) = det (∂_k^[j] f_i (τ))_{i, j < s}`
 
 whose rows are indexed by the functions and whose columns are their iterated Serre derivatives
-`∂_k^[j]` of `TauCeti.serreIter`, with changing weights `k + 2j`. If the `f_i` are the components
+`∂_k^[j]` of `TauCeti.serreIter`, with changing weights `k + 2j`. For integral `k`, if the
+`f_i` are the components
 of a vector-valued modular form of weight `k` for a representation `ρ`, i.e.
 `f_i ∣[k] γ = ∑ₗ ρ(γ)_{il} f_l`, then column `j` transforms with weight `k + 2j` and the
 determinant picks up the factor `det ρ(γ)` once, so `W` transforms like a scalar modular form of
@@ -90,22 +91,22 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix
 whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j] (F i)`. -/
-def modularWronskian {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) : ℍ → ℂ :=
+def modularWronskian {s : ℕ} (k : ℂ) (F : Fin s → ℍ → ℂ) : ℍ → ℂ :=
   fun τ ↦ (of fun i j : Fin s ↦ serreIter k j (F i) τ).det
 
-theorem modularWronskian_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) (τ : ℍ) :
+theorem modularWronskian_apply {s : ℕ} (k : ℂ) (F : Fin s → ℍ → ℂ) (τ : ℍ) :
     modularWronskian k F τ = (of fun i j : Fin s ↦ serreIter k j (F i) τ).det :=
   (rfl)
 
 /-- The modular Wronskian of the empty family is the constant `1`. -/
 @[simp]
-theorem modularWronskian_fin_zero (k : ℤ) (F : Fin 0 → ℍ → ℂ) : modularWronskian k F = 1 := by
+theorem modularWronskian_fin_zero (k : ℂ) (F : Fin 0 → ℍ → ℂ) : modularWronskian k F = 1 := by
   ext τ
   simp [modularWronskian_apply]
 
 /-- The modular Wronskian of a single function is the function itself. -/
 @[simp]
-theorem modularWronskian_fin_one (k : ℤ) (F : Fin 1 → ℍ → ℂ) : modularWronskian k F = F 0 := by
+theorem modularWronskian_fin_one (k : ℂ) (F : Fin 1 → ℍ → ℂ) : modularWronskian k F = F 0 := by
   ext τ
   simp [modularWronskian_apply]
 
@@ -113,7 +114,7 @@ theorem modularWronskian_fin_one (k : ℤ) (F : Fin 1 → ℍ → ℂ) : modular
 Wronskian by `det P`. In particular, up to a nonzero constant the modular Wronskian of the
 coordinates of a vector-valued function does not depend on the chosen basis. -/
 theorem modularWronskian_sum_smul {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
-    (P : Matrix (Fin s) (Fin s) ℂ) (k : ℤ) :
+    (P : Matrix (Fin s) (Fin s) ℂ) (k : ℂ) :
     modularWronskian k (fun i ↦ ∑ l, P i l • F l) = P.det • modularWronskian k F := by
   ext τ
   have h : (of fun i j : Fin s ↦ serreIter k j (∑ l, P i l • F l) τ) =
@@ -124,7 +125,7 @@ theorem modularWronskian_sum_smul {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : �
 
 /-- The modular Wronskian of a holomorphic family is holomorphic. -/
 theorem mdifferentiable_modularWronskian {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
-    (k : ℤ) : MDiff (modularWronskian k F) := by
+    (k : ℂ) : MDiff (modularWronskian k F) := by
   have h : modularWronskian k F = ∑ σ : Equiv.Perm (Fin s),
       (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) * ∏ i : Fin s, serreIter k i (F (σ i)) := by
     ext τ
