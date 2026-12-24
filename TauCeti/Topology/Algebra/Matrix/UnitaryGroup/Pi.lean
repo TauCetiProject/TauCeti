@@ -44,18 +44,15 @@ def piContinuousMulEquiv (e : R ≃+* ∀ i, S i) (hc : Continuous e) (hc' : Con
     exact (hf.generalLinearGroup_map.comp continuous_subtypeVal).congr fun g ↦
       Units.ext <| Matrix.ext fun a b ↦ by simp
   continuous_invFun := by
-    refine continuous_induced_rng.2 (Units.continuous_iff.2
-      ⟨continuous_matrix fun a b ↦ ?_, continuous_matrix fun a b ↦ ?_⟩)
-    · exact (hc'.comp (continuous_pi fun i ↦ (continuous_val.matrix_elem a b).comp
-        (continuous_apply i))).congr fun u ↦ (coe_piEquiv_symm_apply he hJ u a b).symm
-    · -- The inverse of the matrix at `u` is the matrix at `u⁻¹`.
-      have h_inv (i : ι) : Continuous fun u : ∀ i, unitaryGroupOf (J' i) ↦
-          (((u i)⁻¹ : unitaryGroupOf (J' i)) : GL n (S i)).val a b :=
-        (Units.continuous_coe_inv.comp (continuous_subtypeVal.comp
-          (continuous_apply i))).matrix_elem a b
-      refine (hc'.comp (continuous_pi h_inv)).congr fun u ↦ ?_
-      simpa only [Function.comp_apply, Pi.inv_apply, map_inv, Subgroup.coe_inv,
-        MulEquiv.invFun_eq_symm] using (coe_piEquiv_symm_apply he hJ u⁻¹ a b).symm
+    -- The inverse is `piEquiv` of `GL`, then `e.symm` entrywise; both are continuous.
+    have hE : Continuous fun u : ∀ i, GL n (S i) ↦
+        GeneralLinearGroup.map (n := n) e.symm.toRingHom ((GeneralLinearGroup.piEquiv S).symm u) :=
+      (hc'.generalLinearGroup_map (f := e.symm.toRingHom)).comp
+        ((Continuous.units_map _ (continuous_matrix fun a b ↦ continuous_pi fun i ↦
+          (continuous_apply i).matrix_elem a b)).comp ContinuousMulEquiv.piUnits.symm.continuous)
+    refine continuous_induced_rng.2 ((hE.comp (continuous_pi fun i ↦
+      continuous_subtypeVal.comp (continuous_apply i))).congr fun u ↦ ?_)
+    exact Units.ext <| Matrix.ext fun a b ↦ by simp
 
 /-- As a function, `piContinuousMulEquiv` is `piEquiv`. -/
 @[simp]

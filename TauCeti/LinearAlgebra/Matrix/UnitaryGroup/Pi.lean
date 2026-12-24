@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+public import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.Data.Matrix.Basic
 
 /-!
@@ -69,13 +70,17 @@ def piEquiv (e : R ≃+* ∀ i, S i) (he : ∀ r i, e (star r) i = star (e r i))
     (hJ : ∀ i, J.map (fun r ↦ e r i) = J' i) :
     unitaryGroupOf J ≃* ∀ i, unitaryGroupOf (J' i) :=
   let E := (GeneralLinearGroup.mapEquiv n e).trans (GeneralLinearGroup.piEquiv S)
-  { toFun g i := ⟨E g i, (mem_unitaryGroupOf_iff_forall_piEquiv he hJ).1 g.property i⟩
-    invFun u := ⟨E.symm fun i ↦ u i, (mem_unitaryGroupOf_iff_forall_piEquiv he hJ).2 fun i ↦ by
-      rw [← MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
-      exact (u i).property⟩
-    left_inv g := Subtype.ext (E.symm_apply_apply g)
-    right_inv u := funext fun i ↦ Subtype.ext (congrFun (E.apply_symm_apply _) i)
-    map_mul' g h := funext fun i ↦ Subtype.ext (congrFun (map_mul E g.val h.val) i) }
+  have hmap : (unitaryGroupOf J).map (E : GL n R →* ∀ i, GL n (S i)) =
+      Subgroup.pi Set.univ fun i ↦ unitaryGroupOf (J' i) := by
+    ext u
+    simp only [Subgroup.mem_map, Subgroup.mem_pi, Set.mem_univ, true_imp_iff, MonoidHom.coe_ofClass]
+    refine ⟨?_, fun hu ↦ ⟨E.symm u, (mem_unitaryGroupOf_iff_forall_piEquiv he hJ).2 ?_,
+      E.apply_symm_apply u⟩⟩
+    · rintro ⟨g, hg, rfl⟩
+      exact (mem_unitaryGroupOf_iff_forall_piEquiv he hJ).1 hg
+    · rw [← MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
+      exact hu
+  (E.subgroupMap _).trans ((MulEquiv.subgroupCongr hmap).trans (Subgroup.piEquiv _))
 
 /-- The entries of a component of `piEquiv` are the components of the entries. -/
 @[simp]
@@ -83,7 +88,9 @@ theorem coe_piEquiv_apply {e : R ≃+* ∀ i, S i} (he : ∀ r i, e (star r) i =
     (hJ : ∀ i, J.map (fun r ↦ e r i) = J' i) (g : unitaryGroupOf J) (i : ι) (a b : n) :
     ((piEquiv e he hJ g i : GL n (S i)) : Matrix n n (S i)) a b =
       e (((g : GL n R) : Matrix n n R) a b) i := by
-  simp [piEquiv]
+  rw [piEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, Subgroup.coe_piEquiv_apply,
+    MulEquiv.subgroupCongr_apply, MulEquiv.coe_subgroupMap_apply]
+  simp
 
 /-- The entries of the inverse of `piEquiv` are the preimages under `e` of the families of
 entries. -/
