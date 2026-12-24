@@ -78,9 +78,9 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
   the denominator companion matrix is invertible over a domain.
 * `LinearMap.toMatrix_eq_companion_of_basis_shift`: an endomorphism that shifts each basis vector
   to the next has the companion matrix of its characteristic polynomial in that basis.
-* `LinearMap.exists_charpoly_eq_and_apply_basis_eq`: conversely, for every ordered basis and every
-  monic polynomial of the right degree there is an endomorphism that shifts the basis vectors and
-  has this characteristic polynomial.
+* `Module.Basis.exists_charpoly_eq_and_apply_basis_eq`: conversely, for every ordered basis and
+  every monic polynomial of the right degree there is an endomorphism that shifts the basis vectors
+  and has this characteristic polynomial.
 * `Matrix.exists_mul_mul_inv_eq_reindex_companion`: over a field, a matrix with a cyclic vector is
   conjugate to the companion matrix of its characteristic polynomial.
 
@@ -371,6 +371,15 @@ theorem toMatrix_eq_companion_of_basis_shift (A : Module.End R V) {d : ℕ}
     simpa only [horbit_fin] using eq_neg_of_add_eq_zero_right hc
   simp [hcol, hlast, hd, i.isLt.ne, Finsupp.single_apply]
 
+end LinearMap
+
+namespace Module.Basis
+
+open Polynomial
+
+variable {R V : Type*} [CommRing R]
+  [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
+
 /-- For every ordered basis `b` of length `d` and every monic polynomial `p` of degree `d` there is
 an endomorphism with characteristic polynomial `p` that sends each basis vector, up to the last
 one, to its successor. -/
@@ -387,7 +396,7 @@ theorem exists_charpoly_eq_and_apply_basis_eq {d : ℕ} (b : Basis (Fin d) R V) 
       simp [Fin.ext_iff.not.1 hi, hj.ne]
     · simp
 
-end LinearMap
+end Module.Basis
 
 namespace Matrix
 
