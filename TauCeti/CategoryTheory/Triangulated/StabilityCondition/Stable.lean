@@ -9,16 +9,16 @@ public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
 import Mathlib.CategoryTheory.Preadditive.Schur
-import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SliceAbelian
+import TauCeti.CategoryTheory.Triangulated.Slicing.Kernels
 
 /-!
 # Stable objects of a pre-stability condition
 
-Let `σ` be a pre-stability condition on a triangulated category `C`, with slicing `P`. An object
+Let `σ` be a pre-stability condition on a pretriangulated category `C`, with slicing `P`. An object
 `E` of `C` is *stable* when it is a simple object of the slice `P(φ)` for some `φ` (Bridgeland,
 the paragraph after Lemma 5.2). The slice is the full subcategory of `C` on the semistable objects
-of phase `φ` and the zero objects, and it is abelian (Bridgeland, Lemma 5.2;
-`TauCeti.PreStabilityCondition.instAbelianFullSubcategoryP`).
+of phase `φ` and the zero objects. It has kernels, and it is abelian when `C` is triangulated
+(Bridgeland, Lemma 5.2; `TauCeti.PreStabilityCondition.instAbelianFullSubcategoryP`).
 
 A stable object is nonzero, so it lies in one slice only, that of the phase
 `φ = σ.slicing.phiPlus E = σ.slicing.phiMinus E`. Hence an object `X` of a given slice `P(φ)` is
@@ -91,13 +91,13 @@ theorem IsStable.not_isZero (hE : σ.IsStable E) : ¬ IsZero E := by
     (IsZero.of_full_of_faithful_of_isZero (σ.slicing.P φ).ι ⟨E, h⟩ h0)
 
 /-- A stable object is semistable: `E` lies in the slice of the phase `φ⁺(E)`. -/
-theorem IsStable.mem_phiPlus (hE : σ.IsStable E) : σ.slicing.P (σ.slicing.phiPlus E) E := by
+theorem IsStable.P_phiPlus (hE : σ.IsStable E) : σ.slicing.P (σ.slicing.phiPlus E) E := by
   obtain ⟨φ, h, -⟩ := id hE
   rwa [σ.slicing.phiPlus_eq_of_mem hE.not_isZero h]
 
 /-- **The phase of a stable object is unique**: it lies in exactly one slice. -/
 theorem IsStable.existsUnique_mem (hE : σ.IsStable E) : ∃! φ, σ.slicing.P φ E :=
-  ⟨_, hE.mem_phiPlus, fun _ h ↦ (σ.slicing.phiPlus_eq_of_mem hE.not_isZero h).symm⟩
+  ⟨_, hE.P_phiPlus, fun _ h ↦ (σ.slicing.phiPlus_eq_of_mem hE.not_isZero h).symm⟩
 
 /-- **The stable objects of phase `φ` are the simple objects of `P(φ)`.** -/
 @[simp]
@@ -115,36 +115,31 @@ instance : ObjectProperty.IsClosedUnderIsomorphisms σ.IsStable where
     exact ⟨φ, (σ.slicing.P φ).prop_of_iso e h,
       Simple.of_iso (Y := ⟨E, h⟩) ((σ.slicing.P φ).isoMk e.symm)⟩
 
-/-- Stability is invariant under shifts: the shift by `n` is an equivalence between the slices
-`P(φ)` and `P(φ + n)`. -/
+/-- Stability is invariant under shifts: `E⟦n⟧` is stable exactly when `E` is. -/
 @[simp]
 theorem isStable_shift_iff {n : ℤ} : σ.IsStable (E⟦n⟧) ↔ σ.IsStable E := by
   have key (φ : ℝ) (h : σ.slicing.P φ E) : σ.IsStable (E⟦n⟧) ↔ σ.IsStable E := by
     let e := (shiftEquiv C n).congrFullSubcategory (P := σ.slicing.P φ)
       (Q := σ.slicing.P (φ + n)) (by ext X; exact σ.slicing.shift_int_iff φ n X)
     simpa [← isStable_obj_iff_simple, e] using simple_obj_iff e.functor ⟨E, h⟩
-  refine ⟨fun hE ↦ ?_, fun hE ↦ (key _ hE.mem_phiPlus).2 hE⟩
+  refine ⟨fun hE ↦ ?_, fun hE ↦ (key _ hE.P_phiPlus).2 hE⟩
   refine (key (σ.slicing.phiPlus (E⟦n⟧) - n) ?_).1 hE
   rw [← σ.slicing.shift_int_iff _ n, sub_add_cancel]
-  exact hE.mem_phiPlus
-
-variable [IsTriangulated C]
+  exact hE.P_phiPlus
 
 /-- **Schur's lemma for stable objects.** A morphism `E ⟶ E'` of stable objects, with the phase of
 `E'` at most that of `E`, is an isomorphism exactly when it is nonzero. -/
 theorem IsStable.isIso_iff_ne_zero (hE : σ.IsStable E) (hE' : σ.IsStable E')
     (h : σ.slicing.phiPlus E' ≤ σ.slicing.phiPlus E) (f : E ⟶ E') : IsIso f ↔ f ≠ 0 := by
   refine ⟨fun _ hf ↦ hE.not_isZero (IsZero.of_mono_eq_zero f hf), fun hf ↦ ?_⟩
+  obtain ⟨φ, hφ, _⟩ := id hE
+  obtain ⟨ψ, hψ, _⟩ := id hE'
+  rw [σ.slicing.phiPlus_eq_of_mem hE.not_isZero hφ,
+    σ.slicing.phiPlus_eq_of_mem hE'.not_isZero hψ] at h
   -- A nonzero morphism does not lower the phase, so `E` and `E'` lie in the same slice.
-  have hmem := hE'.mem_phiPlus
-  rw [h.antisymm (not_lt.1 fun hlt ↦
-    hf (σ.slicing.hom_eq_zero hlt hE.mem_phiPlus hE'.mem_phiPlus f))] at hmem
-  let X : (σ.slicing.P (σ.slicing.phiPlus E)).FullSubcategory := ⟨E, hE.mem_phiPlus⟩
-  let Y : (σ.slicing.P (σ.slicing.phiPlus E)).FullSubcategory := ⟨E', hmem⟩
-  have : Simple X := isStable_obj_iff_simple.1 hE
-  have : Simple Y := isStable_obj_iff_simple.1 hE'
-  have : IsIso (homMk f : X ⟶ Y) := isIso_of_hom_simple fun h0 ↦ hf congr(($h0).hom)
-  exact inferInstanceAs (IsIso (homMk f : X ⟶ Y).hom)
+  obtain rfl := h.antisymm (not_lt.1 fun hlt ↦ hf (σ.slicing.hom_eq_zero hlt hφ hψ f))
+  exact (isIso_hom_iff (homMk f : (⟨E, hφ⟩ : (σ.slicing.P ψ).FullSubcategory) ⟶ ⟨E', hψ⟩)).2
+    (isIso_of_hom_simple fun h0 ↦ hf congr(($h0).hom))
 
 /-- Two stable objects of the same phase are isomorphic or have no nonzero morphisms between
 them, in either direction. -/
