@@ -21,7 +21,7 @@ cell attachment of an ordinary Morse function at an isolated critical point.
 
 On the negative normal space at `s` the form `-½ Hessₛ` is positive definite, so it is the
 squared norm of a Euclidean space of dimension `λ`
-(`IsNondegenerateCriticalSubmanifold.exists_linearEquiv_negativeNormalSpace`). Reading this
+(`IsCriticalSubmanifold.exists_linearEquiv_negativeNormalSpace`). Reading this
 linear equivalence in the fibre over `s` of the normal bundle gives a closed embedding
 `x ↦ (s, L x)` of `ℝ^λ` into the total space which carries the closed ball of radius `√ε` onto
 the fibre of `D_ε` over `s`.
@@ -36,13 +36,14 @@ along its boundary sphere.
 
 ## Main results
 
-In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
+In the namespace `TauCeti.SmoothEmbedding`:
 
-* `exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter`: each fibre of the
-  negative disc bundle of size `ε ≥ 0` is the image of the closed ball of radius `√ε` in a
-  Euclidean space whose dimension is the Morse index.
-* `exists_sublevel_union_image_closedBall_deformation`: crossing the level of a Morse–Bott
-  critical point attaches a cell whose dimension is its Morse index.
+* `IsCriticalSubmanifold.exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter`:
+  each fibre of the negative disc bundle of size `ε ≥ 0` is the image of the closed ball of radius
+  `√ε` in a Euclidean space whose dimension is the Morse index.
+* `IsNondegenerateCriticalSubmanifold.exists_sublevel_union_image_closedBall_deformation`:
+  crossing the level of a Morse–Bott critical point attaches a cell whose dimension is its Morse
+  index.
 
 ## References
 
@@ -62,7 +63,7 @@ namespace TauCeti
 
 namespace SmoothEmbedding
 
-namespace IsNondegenerateCriticalSubmanifold
+namespace IsCriticalSubmanifold
 
 section Fibre
 
@@ -70,18 +71,17 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I 2 M] {E' H' S P : Type*} [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S]
-  [ChartedSpace H' S] [TopologicalSpace P] {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M}
+  [ChartedSpace H' S] {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M}
   (hn : n ≠ 0)
 
 /-- **The fibres of the negative disc bundle are discs whose dimension is the Morse index.** For a
-Morse–Bott submanifold and a point `s`, there is an injective linear map `L` from the Euclidean
+critical submanifold and a point `s`, there is an injective linear map `L` from the Euclidean
 space whose dimension is the Morse index at `i s` to the normal space at `s`, along which
 `-½ Hessₛ (v, v)` is the squared norm, such that `x ↦ (s, L x)` is a closed embedding into the
 normal bundle carrying the closed ball of radius `√ε` onto the fibre over `s` of the negative disc
 bundle of size `ε`, for every `ε ≥ 0`. -/
 theorem exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter
-    [FiberBundle P fun s ↦ i.isImmersion.NormalSpace s hn]
-    (h : i.IsNondegenerateCriticalSubmanifold f)
+    (h : i.IsCriticalSubmanifold f)
     (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) (s : S) :
     ∃ L : EuclideanSpace ℝ
         (Fin (manifoldMorseIndex I f (i s))) →ₗ[ℝ] i.isImmersion.NormalSpace s hn,
@@ -91,10 +91,9 @@ theorem exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter
         (fun x ↦
             (⟨s, L x⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)) '' closedBall 0 √ε =
           h.negativeDiscBundle hn P g ε ∩ π P (fun s ↦ i.isImmersion.NormalSpace s hn) ⁻¹' {s} := by
-  have := J.t1Space S
   obtain ⟨e, he⟩ := h.exists_linearEquiv_negativeNormalSpace hn g s
   refine ⟨(h.negativeNormalSpace hn g s).subtype ∘ₗ e.toLinearMap,
-    (FiberBundle.totalSpaceMk_isClosedEmbedding P _ s).comp
+    (i.isClosedEmbedding_normalBundle_mk hn s).comp
       (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2
         (Subtype.val_injective.comp e.injective))), he, fun ε hε ↦ ?_⟩
   set k := TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) s
@@ -123,6 +122,10 @@ theorem exists_isClosedEmbedding_image_closedBall_eq_negativeDiscBundle_inter
     exact hq
 
 end Fibre
+
+end IsCriticalSubmanifold
+
+namespace IsNondegenerateCriticalSubmanifold
 
 section Attachment
 

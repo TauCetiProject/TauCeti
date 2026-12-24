@@ -338,8 +338,7 @@ theorem negativeNormalSpace_criticalCircle_one_eq_top
   refine Submodule.eq_top_of_finrank_eq ?_
   rw [Manifold.IsImmersion.finrank_normalSpace_eq_one (criticalCircle 1 (.inl rfl)).isImmersion
       hn (by simp) s,
-    SmoothEmbedding.IsNondegenerateCriticalSubmanifold.finrank_negativeNormalSpace _
-      (isNondegenerateCriticalSubmanifold_criticalCircle (.inl rfl))]
+    (isNondegenerateCriticalSubmanifold_criticalCircle (.inl rfl)).finrank_negativeNormalSpace]
   exact manifoldMorseIndex_height_criticalCircle_one s
 
 /-- **The seam of the maximum circle.** At `[1, 1] = [0, conj 1]` the vertical vector `d[1, ·]₁ w`
