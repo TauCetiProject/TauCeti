@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -20,8 +21,9 @@ subspace of the positive middle block.
 
 The frame is also given as the matrix `TauCeti.besselFrameMatrix`, whose columns are orthonormal
 (`TauCeti.besselFrameMatrix_conjTranspose_mul_self`). Multiplying by it on the right selects the
-frame columns (`TauCeti.mul_besselFrameMatrix`), and multiplying by its conjugate transpose on the
-left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`).
+frame columns (`TauCeti.mul_besselFrameMatrix`), a diagonal matrix on the left rescales the
+frame columns (`TauCeti.diagonal_mul_besselFrameMatrix`), and multiplying by its conjugate
+transpose on the left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`).
 
 The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 (`New.Filling.disjoint_colSpan_frameImage`, `New.Filling.finrank_linkedX₀_add_one`) in
@@ -30,6 +32,7 @@ The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 The coordinates of the combinations of the frame and of its image, read through the frame Gram
 matrix (`TauCeti.besselFrameMatrix_mulVec_apply_besselFrame`,
 `TauCeti.besselFrameMatrix_mulVec_comp_besselFrame`, `TauCeti.frameGram_mulVec_apply`,
+`Matrix.frameGram_mulVec_eq_single_of_mulVec_eq`,
 `TauCeti.star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero`), are adapted from
 `New.frameImage_one_mulVec`, `New.Filling.frameImage_one_conjTranspose_mulVec_ratGram`,
 `New.Filling.form_frameImage_one` and `New.Filling.frameProducts_mulVec`
@@ -97,6 +100,15 @@ theorem mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ] {p :
   rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one, Equiv.refl_symm, Equiv.coe_refl,
     Function.id_comp]
 
+/-- Rescaling the coordinates by a diagonal matrix `diagonal d` rescales the coefficients of the
+frame vectors `f_b` by `d (f_b)`. -/
+theorem diagonal_mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ]
+    (d : BesselIndex ϱ κ → R) :
+    diagonal d * besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) =
+      besselFrameMatrix * diagonal (d ∘ besselFrame) := by
+  ext i j
+  by_cases h : i = besselFrame j <;> simp [h]
+
 /-- Multiplying by the standard frame places the coefficients in the `e` and `z` coordinates
 and fills the remaining coordinates with zeros. -/
 @[simp] theorem besselFrameMatrix_mulVec {K : Type*} [NonAssocSemiring K] (a : Fin (ϱ + 1) → K) :
@@ -139,6 +151,25 @@ theorem apply_eStar_eq_zero_of_frameGram_mulVec_eq_single {K : Type*} [Semiring 
   rw [hc, Pi.single_eq_of_ne (Fin.castSucc_ne_last a), besselFrame_castSucc,
     splitGram_mulVec_apply_inl] at h
   exact h.symm
+
+/-- If a combination `f x` of the frame equals a combination `γ f x'` of its image, the frame Gram
+matrix of `γ` maps `x'` to `T z z * x_z` at the last index and to `0` elsewhere. -/
+theorem _root_.Matrix.frameGram_mulVec_eq_single_of_mulVec_eq {K : Type*} [Semiring K]
+    [Fintype κ]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    {x x' : Fin (ϱ + 1) → K}
+    (h : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ x =
+      γ.submatrix id besselFrame *ᵥ x') :
+    frameGram T γ *ᵥ x' = Pi.single (Fin.last ϱ) (T (.inr ()) (.inr ()) * x (Fin.last ϱ)) := by
+  have hγ : γ *ᵥ (besselFrameMatrix *ᵥ x') =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ (besselFrameMatrix *ᵥ x) := by
+    rw [mulVec_mulVec, one_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
+    simpa using h.symm
+  -- Both sides are the products of the frame with the vector `f x = γ f x'`.
+  have hZ : frameGram T γ *ᵥ x' = frameGram T 1 *ᵥ x := by
+    ext a
+    rw [frameGram_mulVec_apply, frameGram_mulVec_apply, hγ]
+  rw [hZ, frameGram_one, single_mulVec_eq, Pi.smul_single_one]
 
 /-- The norm of a vector without `e*`-coordinates, for the split form of `diag(1_κ, -N)`, is
 the norm of its part in `X₀` minus `N` times the norm of its `z`-coordinate. -/
