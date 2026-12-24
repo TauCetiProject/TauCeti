@@ -110,13 +110,11 @@ private lemma zpow_eq_one_of_lift {X : Over S} (x : X ⟶ A.toOver)
 invertible on `S`. -/
 private noncomputable def torsionFiniteEtale (A : AbelianScheme S) (hn : IsUnit (n : Γ(S, ⊤))) :
     FiniteEtaleScheme S :=
-  ⟨Over.mk (pullback.snd (A.mulBy n).left A.zeroSection), by
-    have hA (s : S) : (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0 :=
-      .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
-    have := etale_pullback_snd_mulBy_left_zeroSection hA
-    have := isFinite_pullback_snd_mulBy_left_zeroSection hA
-    exact (finiteEtaleSchemeProperty_iff _).mpr
-      ⟨inferInstanceAs (IsFinite (pullback.snd _ _)), inferInstanceAs (Etale (pullback.snd _ _))⟩⟩
+  have hA (s : S) : (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0 :=
+    .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
+  have := etale_pullback_snd_mulBy_left_zeroSection hA
+  have := isFinite_pullback_snd_mulBy_left_zeroSection hA
+  FiniteEtaleScheme.ofHom (pullback.snd (A.mulBy n).left A.zeroSection)
 
 /-- Over a connected base on which `n` is invertible, the restriction `A[n] ⟶ B[n]` of a
 homomorphism `ψ` is zero once it is zero after base change along a morphism `p : T ⟶ S` from a
