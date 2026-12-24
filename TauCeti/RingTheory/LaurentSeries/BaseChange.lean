@@ -35,8 +35,6 @@ noncomputable section
 
 attribute [local instance] HahnSeries.coefficientAlgebra
 
-section CommSemiring
-
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- Extending the coefficients of Laurent series is compatible with the power-series action. -/
@@ -49,17 +47,23 @@ local instance isScalarTower_powerSeries_baseChange : IsScalarTower R⟦X⟧ R�
       Algebra.algebraMap_self_apply] using
       (HahnSeries.map_ofPowerSeries (Γ := ℤ) (algebraMap R A) p).symm)
 
-end CommSemiring
-
-variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-
 /-- Laurent series over the extended coefficient ring are the localization at the image of the
 powers of the original power-series variable. -/
 local instance isLocalization_algebraMapSubmonoid_powers_X : IsLocalization
     (Algebra.algebraMapSubmonoid A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))) A⸨X⸩ := by
-  simpa only [Algebra.algebraMapSubmonoid_powers, PowerSeries.algebraMap_apply'',
-    PowerSeries.map_X] using
-    (inferInstance : IsLocalization.Away (PowerSeries.X : A⟦X⟧) A⸨X⸩)
+  rw [Algebra.algebraMapSubmonoid_powers, PowerSeries.algebraMap_apply'', PowerSeries.map_X]
+  refine ⟨?_, fun z ↦ ?_, fun {x y} h ↦ ⟨1, ?_⟩⟩
+  · rintro ⟨_, n, rfl⟩
+    refine .of_mul_eq_one (single (-n : ℤ) 1) ?_
+    simp [LaurentSeries.coe_algebraMap]
+  · refine ⟨⟨PowerSeries.X ^ (z.order + z.order.natAbs).toNat * z.powerSeriesPart,
+      _, z.order.natAbs, rfl⟩, ?_⟩
+    rw [LaurentSeries.coe_algebraMap, map_mul, ofPowerSeries_X_pow, ofPowerSeries_X_pow,
+      Int.toNat_of_nonneg (by lia), LaurentSeries.ofPowerSeries_powerSeriesPart, ← mul_assoc,
+      single_mul_single, mul_comm z, one_mul]
+    congr 3
+    lia
+  · rw [ofPowerSeries_injective h]
 
 end
 

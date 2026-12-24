@@ -38,13 +38,20 @@ open Polynomial
 
 noncomputable section
 
-variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-
 attribute [local instance] Polynomial.algebra AddMonoidAlgebra.algebraAddMonoidAlgebra
+
+section Semiring
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- The scalar map from polynomials to Laurent polynomials over the new coefficient ring. -/
 local instance (priority := low) algebraPolynomialBaseChange : Algebra R[X] A[T;T⁻¹] :=
-  (Polynomial.toLaurent.comp (Polynomial.mapRingHom (algebraMap R A))).toAlgebra
+  (Polynomial.toLaurent.comp (Polynomial.mapRingHom (algebraMap R A))).toAlgebra' fun p f ↦ by
+    obtain ⟨n, g, hg⟩ := LaurentPolynomial.exists_T_pow f
+    have h := congrArg toLaurent (Algebra.commutes p g)
+    rw [map_mul, map_mul, hg, Polynomial.algebraMap_def, mul_assoc, T_mul, ← mul_assoc,
+      ← mul_assoc] at h
+    exact (isUnit_T (n : ℤ)).mul_right_cancel h
 
 /-- The base-change algebra map extends the coefficients and includes the resulting polynomial
 into Laurent polynomials. -/
@@ -54,12 +61,19 @@ theorem algebraMap_polynomialBaseChange (p : R[X]) :
   (rfl)
 
 /-- Extending coefficients and then inverting the variable defines the scalar tower. -/
-local instance isScalarTower_polynomial_baseChange : IsScalarTower R[X] A[X] A[T;T⁻¹] :=
-  IsScalarTower.of_algebraMap_eq' (by
-    apply RingHom.ext
-    intro p
-    simp only [algebraMap_polynomialBaseChange, RingHom.comp_apply, Polynomial.algebraMap_def,
-      LaurentPolynomial.algebraMap_eq_toLaurent])
+local instance isScalarTower_polynomial_baseChange : IsScalarTower R[X] A[X] A[T;T⁻¹] where
+  smul_assoc p q f := by
+    rw [Algebra.smul_def, Algebra.smul_def, algebraMap_polynomialBaseChange,
+      Polynomial.algebraMap_def]
+    -- Mathlib defines the action of `A[X]` by restriction along `toLaurent`, without a lemma.
+    change toLaurent _ * f = _ * (toLaurent q * f)
+    rw [map_mul, mul_assoc]
+
+end Semiring
+
+attribute [local instance low] algebraPolynomialBaseChange
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- Inverting the variable and then extending coefficients gives the same scalar map. -/
 local instance isScalarTower_laurentPolynomial_baseChange : IsScalarTower R[X] R[T;T⁻¹] A[T;T⁻¹] :=
