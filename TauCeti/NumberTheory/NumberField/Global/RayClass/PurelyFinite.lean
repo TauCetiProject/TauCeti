@@ -30,10 +30,7 @@ Using the purely finite moduli `Modulus.ofIdeal` and `Modulus.spanNat` from
 `residueUnitsQuotientEquivKerRayClassToClassGroup` between `(𝓞 K ⧸ 𝔪.finitePart)ˣ` modulo the image
 of `(𝓞 K)ˣ` and `(rayClassToClassGroup 𝔪).ker` via `residueRayClass`. On a principal ideal `(α)`
 prime to `𝔪`, `residueRayClass` at the reduction of `α` is the ray class of `(α)`
-(`idealClass_eq_residueRayClass_of_infinitePart_eq_empty`). For `𝔪 ∣ 𝔫` with
-`𝔫.infinitePart = ∅`, the kernel of `classMap : Cl_𝔫 → Cl_𝔪` consists of the residue ray classes of
-the residue units congruent to one modulo `𝔪.finitePart`
-(`map_ker_finiteUnitsMap_residueRayClass_of_infinitePart_eq_empty`).
+(`idealClass_eq_residueRayClass_of_infinitePart_eq_empty`).
 
 For purely finite moduli `𝔮 i` with pairwise coprime finite parts dividing `𝔫`,
 `exists_mem_ker_rayClassToClassGroup_forall_classMap_eq` lifts a family of classes in the kernels
@@ -138,40 +135,6 @@ theorem range_residueRayClass_of_infinitePart_eq_empty {𝔪 : Modulus K} (h : �
   · rwa [← residueRayClass_apply]
   · rw [residueRayClass_apply, ← eq_one_of_infinitePart_eq_empty h a.2, Prod.mk.eta, ha]
 
-/-- **The relative ray classes are residue classes of units congruent to one.** For `𝔪 ∣ 𝔫`
-with `𝔫.infinitePart = ∅`, the kernel of the transition map `classMap h : Cl_𝔫 → Cl_𝔪` is the
-image under `residueRayClass 𝔫` of the residue units modulo `𝔫.finitePart` that reduce to one
-modulo `𝔪.finitePart`. -/
-theorem map_ker_finiteUnitsMap_residueRayClass_of_infinitePart_eq_empty {𝔪 𝔫 : Modulus K}
-    (h : 𝔪 ∣ 𝔫) (h𝔫 : 𝔫.infinitePart = ∅) :
-    (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker.map (residueRayClass 𝔫) =
-      (classMap h).ker := by
-  have h𝔪 : 𝔪.infinitePart = ∅ :=
-    Finset.subset_empty.mp (h𝔫 ▸ (Modulus.dvd_iff.mp h).2)
-  refine le_antisymm ?_ fun x hx ↦ ?_
-  · rintro _ ⟨u, hu, rfl⟩
-    rw [MonoidHom.mem_ker, classMap_residueRayClass, MonoidHom.mem_ker.mp hu, map_one]
-  -- A class in the kernel is trivial in the class group, hence a residue ray class.
-  have hx₁ : x ∈ (rayClassToClassGroup 𝔫).ker := by
-    rw [ker_rayClassToClassGroup_eq_ker_classMap_one_dvd, MonoidHom.mem_ker,
-      ← classMap_classMap (Modulus.one_dvd 𝔪) h, MonoidHom.mem_ker.mp hx, map_one]
-  rw [← range_residueRayClass_of_infinitePart_eq_empty h𝔫] at hx₁
-  obtain ⟨u, rfl⟩ := hx₁
-  -- Its reduction modulo `𝔪` is the residue of a global unit `ε`; dividing by `ε` keeps the class.
-  have hu : finiteUnitsMap (Modulus.dvd_iff.mp h).1 u ∈ (residueRayClass 𝔪).ker := by
-    rw [MonoidHom.mem_ker, ← classMap_residueRayClass h, MonoidHom.mem_ker.mp hx]
-  rw [ker_residueRayClass_of_infinitePart_eq_empty h𝔪] at hu
-  obtain ⟨ε, hε⟩ := hu
-  have hε𝔫 : Units.map (Ideal.Quotient.mk 𝔫.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔫.finitePart) ε ∈
-      (residueRayClass 𝔫).ker := by
-    rw [ker_residueRayClass_of_infinitePart_eq_empty h𝔫]
-    exact ⟨ε, rfl⟩
-  refine ⟨u * (Units.map (Ideal.Quotient.mk 𝔫.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔫.finitePart) ε)⁻¹,
-    ?_, ?_⟩
-  · rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, finiteUnitsMap_unitsMap_mk, ← hε,
-      mul_inv_cancel]
-  · rw [map_mul, map_inv, MonoidHom.mem_ker.mp hε𝔫, inv_one, mul_one]
-
 /-- **Kernel classes at coprime purely finite moduli lift together.** Let the moduli `𝔮 i` have
 empty infinite parts and pairwise coprime finite parts, and let each divide `𝔫`. Then every family
 of classes in the kernels of `Cl_{𝔮 i} → Cl` is the image under `classMap` of one class in the
@@ -192,8 +155,8 @@ theorem exists_mem_ker_rayClassToClassGroup_forall_classMap_eq {ι : Type*} [Fin
   refine ⟨residueRayClass 𝔫 v, ?_, fun i ↦ ?_⟩
   · rw [← range_residueSignRayClass]
     exact ⟨(v, 1), (residueRayClass_apply 𝔫 v).symm⟩
-  · rw [← hu i, residueRayClass_apply, classMap_residueSignRayClass, residueRayClass_apply]
-    refine congrArg (residueSignRayClass (𝔮 i)) (Prod.ext (Units.ext ?_) rfl)
+  · rw [← hu i, classMap_residueRayClass]
+    refine congrArg (residueRayClass (𝔮 i)) (Units.ext ?_)
     rw [coe_finiteUnitsMap, ← hv i, Units.coe_map, RingHom.toMonoidHom_eq_coe,
       MonoidHom.coe_ofClass]
 

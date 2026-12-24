@@ -60,6 +60,9 @@ the input to the ray class number formula.
 * `TauCeti.GlobalNumberFields.classMap_residueSignRayClass` and
   `TauCeti.GlobalNumberFields.classMap_residueRayClass`: reducing residue units and restricting
   signs commutes with transition of ray class groups.
+* `TauCeti.GlobalNumberFields.map_ker_finiteUnitsMap_residueRayClass`: when `𝔪 ∣ 𝔫` have the same
+  real places, the kernel of `classMap : Cl_𝔫 → Cl_𝔪` consists of the residue ray classes of the
+  residue units congruent to one modulo `𝔪.finitePart`.
 * `TauCeti.GlobalNumberFields.unitsResidueSignHom_fst`: the finite component of
   `unitsResidueSignHom` is reduction modulo `𝔪.finitePart`.
 * `TauCeti.GlobalNumberFields.ker_unitsResidueSignHom`,
@@ -413,6 +416,49 @@ theorem mulExact_unitsResidueSignHom_residueSignRayClass (𝔪 : Modulus K) :
 theorem mulExact_residueSignRayClass_rayClassToClassGroup (𝔪 : Modulus K) :
     Function.MulExact (residueSignRayClass 𝔪) (rayClassToClassGroup 𝔪) :=
   MonoidHom.mulExact_iff.mpr (range_residueSignRayClass 𝔪).symm
+
+/-- **The relative ray classes are residue classes of units congruent to one.** For `𝔪 ∣ 𝔫` with
+the same real places, the kernel of the transition map `classMap h : Cl_𝔫 → Cl_𝔪` is the image under
+`residueRayClass 𝔫` of the residue units modulo `𝔫.finitePart` that reduce to one modulo
+`𝔪.finitePart`. -/
+theorem map_ker_finiteUnitsMap_residueRayClass {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (hinf : 𝔫.infinitePart ⊆ 𝔪.infinitePart) :
+    (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker.map (residueRayClass 𝔫) =
+      (classMap h).ker := by
+  refine le_antisymm ?_ fun x hx ↦ ?_
+  · rintro _ ⟨u, hu, rfl⟩
+    rw [MonoidHom.mem_ker, classMap_residueRayClass, MonoidHom.mem_ker.mp hu, map_one]
+  -- A class in the kernel is trivial in the class group, hence a residue and sign class.
+  have hx₁ : x ∈ (rayClassToClassGroup 𝔫).ker := by
+    rw [ker_rayClassToClassGroup_eq_ker_classMap_one_dvd, MonoidHom.mem_ker,
+      ← classMap_classMap (Modulus.one_dvd 𝔪) h, MonoidHom.mem_ker.mp hx, map_one]
+  rw [← range_residueSignRayClass] at hx₁
+  obtain ⟨⟨u, s⟩, rfl⟩ := hx₁
+  -- Its residue and signs modulo `𝔪` are those of a global unit `ε`. Dividing by `ε` keeps the
+  -- class, and kills the signs since `𝔪` and `𝔫` have the same real places.
+  have hε : _ ∈ (residueSignRayClass 𝔪).ker :=
+    (classMap_residueSignRayClass h _).symm.trans (MonoidHom.mem_ker.mp hx)
+  rw [ker_residueSignRayClass] at hε
+  obtain ⟨ε, hε⟩ := hε
+  have hε𝔫 : unitsResidueSignHom 𝔫 ε ∈ (residueSignRayClass 𝔫).ker := by
+    rw [ker_residueSignRayClass]
+    exact ⟨ε, rfl⟩
+  have hfst : finiteUnitsMap (Modulus.dvd_iff.mp h).1 (unitsResidueSignHom 𝔫 ε).1 =
+      finiteUnitsMap (Modulus.dvd_iff.mp h).1 u := by
+    rw [unitsResidueSignHom_fst, finiteUnitsMap_unitsMap_mk, ← unitsResidueSignHom_fst, hε]
+  have hsnd : (unitsResidueSignHom 𝔫 ε).2 = s := funext fun w ↦ by
+    simpa only [unitsResidueSignHom_apply, residueSignHom_snd, modulusSignHom_apply,
+      coe_unitsToPrimeToSubgroup] using
+      congrFun (congrArg Prod.snd hε) ⟨w.val, hinf w.property⟩
+  refine ⟨u * (unitsResidueSignHom 𝔫 ε).1⁻¹, ?_, ?_⟩
+  · rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, hfst, mul_inv_cancel]
+  · calc residueRayClass 𝔫 (u * (unitsResidueSignHom 𝔫 ε).1⁻¹)
+        = residueSignRayClass 𝔫 ((u, s) * (unitsResidueSignHom 𝔫 ε)⁻¹) := by
+          rw [residueRayClass_apply]
+          exact congrArg (residueSignRayClass 𝔫)
+            (Prod.ext rfl (by rw [Prod.snd_mul, Prod.snd_inv, hsnd, mul_inv_cancel]))
+      _ = residueSignRayClass 𝔫 (u, s) := by
+          rw [map_mul, map_inv, MonoidHom.mem_ker.mp hε𝔫, inv_one, mul_one]
 
 /-- The residue and signs of the unit `-1`: residue `-1` and sign `-1` at every real place of the
 modulus. -/

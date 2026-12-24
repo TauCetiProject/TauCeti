@@ -249,15 +249,21 @@ theorem unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_factor {R : Type*} [C
           (Nat.cast_dvd_cast h))).toMonoidHom u) =
       periodMatrixGroupMap (ZMod.castHom h (ZMod N)) (map_intCast _ a) (map_intCast _ b)
         (unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N' u) := by
-  apply Subtype.ext
-  apply Units.ext
-  obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (u : R ⧸ Ideal.span {(N' : R)})
-  simp only [coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, coe_periodMatrixGroupMap,
-    coe_periodUnitMatrix, Units.coe_map]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [GeneralLinearGroup.map_apply, periodMulMatrix_eq, ← hx, Ideal.quotientMap_mk,
-      ZMod.cast_add h, ZMod.cast_mul h, ZMod.cast_intCast h]
+  -- Transport along `e` commutes with change of level; on the bottom row the change of level is
+  -- then `quotientSpanNatCastEquiv_factor`.
+  have hc : Ideal.quotientEquiv _ (Ideal.span {(N : QuadraticAlgebra ℤ a b)}) e
+      (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
+      (Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast h))
+        (u : R ⧸ Ideal.span {(N' : R)})) =
+      Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast h))
+        (Ideal.quotientEquiv _ (Ideal.span {(N' : QuadraticAlgebra ℤ a b)}) e
+          (by rw [Ideal.map_span, Set.image_singleton, map_natCast]) u) := by
+    obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (u : R ⧸ Ideal.span {(N' : R)})
+    rw [← hx, Ideal.Quotient.factor_mk, Ideal.quotientEquiv_mk, Ideal.quotientEquiv_mk,
+      Ideal.Quotient.factor_mk]
+  refine periodMatrixGroup.ext ?_ ?_ <;>
+    simp [coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, GeneralLinearGroup.map_apply,
+      periodMulMatrix_eq, hc, quotientSpanNatCastEquiv_factor h]
 
 /-- Under `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv`, the image of `Rˣ` in `(R ⧸ (N))ˣ`
 maps onto `unitPeriodMatrixSubgroup a b N`. -/

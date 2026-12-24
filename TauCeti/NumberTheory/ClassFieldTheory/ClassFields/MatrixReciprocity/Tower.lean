@@ -170,6 +170,20 @@ def kerPeriodMatrixGroupMapArtinHom
       (Subgroup.subtype _)).codRestrict _
         (mem_ker_finiteUnitsMap_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm e h))
 
+/-- `kerPeriodMatrixGroupMapArtinHom e h M` is the relative Artin symbol
+`kerFiniteUnitsMapArtinHom` of the residue unit modulo `N'` with multiplication matrix `M`. -/
+private theorem kerPeriodMatrixGroupMapArtinHom_eq
+    [Algebra (rayClassField (Modulus.spanNat K N)) (rayClassField (Modulus.spanNat K N'))]
+    [IsScalarTower K (rayClassField (Modulus.spanNat K N))
+      (rayClassField (Modulus.spanNat K N'))]
+    (M : (periodMatrixGroupMap (ZMod.castHom h (ZMod N)) (map_intCast _ a)
+      (map_intCast _ b)).ker) :
+    kerPeriodMatrixGroupMapArtinHom e h M =
+      kerFiniteUnitsMapArtinHom (Modulus.spanNat_dvd_spanNat_iff (K := K).mpr h)
+        ⟨(unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N').symm M,
+          mem_ker_finiteUnitsMap_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm e h M⟩ :=
+  rfl
+
 /-- Restricting scalars of `kerPeriodMatrixGroupMapArtinHom e h M` to `K` gives the Artin symbol
 of the residue unit with multiplication matrix `M`. -/
 @[simp]
@@ -182,8 +196,10 @@ theorem restrictScalars_kerPeriodMatrixGroupMapArtinHom
     (kerPeriodMatrixGroupMapArtinHom e h M).restrictScalars K =
       rayClassArtinEquiv (Modulus.spanNat K N')
         (residueRayClass (Modulus.spanNat K N')
-          ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N').symm M)) :=
-  restrictScalars_kerFiniteUnitsMapArtinHom _ _
+          ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N').symm M)) := by
+  rw [kerPeriodMatrixGroupMapArtinHom_eq]
+  -- The finite part of `Modulus.spanNat K N'` is `Ideal.span {(N' : 𝓞 K)}` by definition.
+  exact restrictScalars_kerFiniteUnitsMapArtinHom _ _
 
 /-- **The relative action is the multiplication-matrix action**: on `K_(N')`, the automorphism
 `kerPeriodMatrixGroupMapArtinHom e h M` over `K_(N)` is `periodMatrixArtinHom e N' M`. -/
@@ -208,14 +224,15 @@ theorem kerPeriodMatrixGroupMapArtinHom_surjective
     Function.Surjective (kerPeriodMatrixGroupMapArtinHom e h) := by
   intro σ
   obtain ⟨⟨u, hu⟩, rfl⟩ := kerFiniteUnitsMapArtinHom_surjective
-    (Modulus.spanNat_dvd_spanNat_iff (K := K).mpr h) (Modulus.spanNat_infinitePart N') σ
+    (Modulus.spanNat_dvd_spanNat_iff (K := K).mpr h)
+    (Modulus.spanNat_infinitePart (K := K) N' ▸ Finset.empty_subset _) σ
   have hM : unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N' u ∈
       (periodMatrixGroupMap (ZMod.castHom h (ZMod N)) (map_intCast _ a) (map_intCast _ b)).ker :=
     MonoidHom.mem_ker.mpr
       ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_finiteUnitsMap e h u).symm.trans
         ((congrArg _ (MonoidHom.mem_ker.mp hu)).trans (map_one _)))
-  exact ⟨⟨_, hM⟩, congrArg (kerFiniteUnitsMapArtinHom _)
-    (Subtype.ext ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N').symm_apply_apply u))⟩
+  exact ⟨⟨_, hM⟩, (kerPeriodMatrixGroupMapArtinHom_eq e h _).trans (congrArg _
+    (Subtype.ext ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N').symm_apply_apply u)))⟩
 
 /-- **The kernel of the relative action is the image of the actual units**: a level-`N'`
 multiplication matrix congruent to `1` modulo `N` acts trivially on `K_(N')` exactly when it is the
@@ -229,13 +246,12 @@ theorem ker_kerPeriodMatrixGroupMapArtinHom
         (periodMatrixGroupMap (ZMod.castHom h (ZMod N)) (map_intCast _ a)
           (map_intCast _ b)).ker := by
   ext M
-  have hM := SetLike.ext_iff.mp (ker_kerFiniteUnitsMapArtinHom
-    (Modulus.spanNat_dvd_spanNat_iff (K := K).mpr h) (Modulus.spanNat_infinitePart N'))
-    ⟨_, mem_ker_finiteUnitsMap_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm e h M⟩
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf] at hM
-  rw [Subgroup.mem_subgroupOf, ← map_range_units_eq_unitPeriodMatrixSubgroup e N',
-    Subgroup.mem_map_equiv, MonoidHom.mem_ker]
-  exact hM
+  rw [MonoidHom.mem_ker, kerPeriodMatrixGroupMapArtinHom_eq, ← MonoidHom.mem_ker,
+    ker_kerFiniteUnitsMapArtinHom _ (Modulus.spanNat_infinitePart N'), Subgroup.mem_subgroupOf,
+    Subgroup.mem_subgroupOf, ← map_range_units_eq_unitPeriodMatrixSubgroup e N',
+    Subgroup.mem_map_equiv]
+  -- The finite part of `Modulus.spanNat K N'` is `Ideal.span {(N' : 𝓞 K)}` by definition.
+  exact Iff.rfl
 
 /-- **Relative multiplication-matrix reciprocity**: for `N ∣ N'`, the level-`N'` multiplication
 matrices congruent to `1` modulo `N`, modulo the reductions of the units of `𝓞 K`, are isomorphic

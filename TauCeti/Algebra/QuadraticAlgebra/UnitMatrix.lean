@@ -200,15 +200,6 @@ theorem coe_periodMatrixGroupMap {S : Type*} [CommRing S] (f : R →+* S) {a' b'
     (periodMatrixGroupMap f ha hb M : GL (Fin 2) S) = GeneralLinearGroup.map f M :=
   (rfl)
 
-/-- `periodMatrixGroupMap` corresponds to coefficient change on units under
-`periodUnitMatrixEquiv`. -/
-theorem periodMatrixGroupMap_periodUnitMatrixEquiv {S : Type*} [CommRing S] (f : R →+* S)
-    {a' b' : S} (ha : f a = a') (hb : f b = b') (u : (QuadraticAlgebra R a b)ˣ) :
-    (periodMatrixGroupMap f ha hb (periodUnitMatrixEquiv u) : GL (Fin 2) S) =
-      periodUnitMatrix (Units.map (mapRingHom f a b :
-        QuadraticAlgebra R a b →* QuadraticAlgebra S (f a) (f b)) u) :=
-  (periodUnitMatrix_mapRingHom f u).symm
-
 /-- Counting the matrix group is the same as counting units in the actual quadratic algebra. -/
 theorem card_periodMatrixGroup :
     Nat.card (periodMatrixGroup a b) = Nat.card (QuadraticAlgebra R a b)ˣ :=
