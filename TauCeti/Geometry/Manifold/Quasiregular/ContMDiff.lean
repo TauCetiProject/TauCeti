@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
+public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Geometry.Manifold.Orientation.Pullback
@@ -45,6 +46,8 @@ it need not be.
   `α ‖v‖ ≤ ‖df v‖ ≤ β ‖v‖`, then `f` is `(β / α)ⁿ`-quasiregular.
 * `ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt`: a `C¹` map of a compact manifold
   that preserves orientations at every point is quasiregular.
+* `LinearIsometryEquiv.isKQuasiregularMap_one_neg_right`: a reflection of a Euclidean space is
+  `1`-quasiregular from any orientation to the opposite one.
 
 ## References
 
@@ -279,3 +282,22 @@ theorem ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt [CompactSpace M
   let := oN.fact_finrank_tangentSpace (f x)
   rw [(hpres x).orientedJacobian_eq_normDet]
   exact (div_le_iff₀ (hJ x)).mp ((hK ⟨x, rfl⟩).trans (le_max_right _ _))
+
+/-- **Reflections are quasiregular for opposite orientations.** A linear isometric automorphism of
+negative determinant of a Euclidean space, such as the reflection in a hyperplane, is
+`1`-quasiregular from any orientation of the space to the opposite one. -/
+theorem LinearIsometryEquiv.isKQuasiregularMap_one_neg_right {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    (L : V ≃ₗᵢ[ℝ] V) (hL : LinearMap.det L.toLinearMap < 0)
+    (o : TauCeti.Manifold.Orientation 𝓘(ℝ, V) V (Fin n)) :
+    IsKQuasiregularMap o (-o) 1 L := by
+  have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := 1)
+  have hnorm (x : V) (v : TangentSpace 𝓘(ℝ, V) x) :
+      ‖mfderiv 𝓘(ℝ, V) 𝓘(ℝ, V) L x v‖ = ‖v‖ := by
+    rw [mfderiv_eq_fderiv, L.fderiv, norm_tangentSpace_vectorSpace, norm_tangentSpace_vectorSpace]
+    exact L.norm_map v
+  simpa using L.contDiff.contMDiff.isKQuasiregularMap_of_isOrientationPreservingAt
+    (fun x ↦ (isOrientationPreservingAt_neg_right o o L x).mpr
+      (isOrientationReversingAt_of_det_neg o L.toContinuousLinearEquiv hL x))
+    one_pos le_rfl (fun x v ↦ by rw [one_mul, hnorm]) (fun x v ↦ by rw [one_mul, hnorm])

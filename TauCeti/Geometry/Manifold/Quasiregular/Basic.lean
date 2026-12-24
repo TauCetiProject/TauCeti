@@ -19,7 +19,8 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 A continuous Sobolev map of exponent `n` between oriented manifolds of dimension `n ≥ 1` is
 `K`-quasiregular if `K ≥ 1` and the operator norm of its weak differential satisfies
 `‖Df‖ⁿ ≤ K J(Df)` almost everywhere. The Jacobian is signed, so reversing the target
-orientation can destroy quasiregularity even for the identity.
+orientation can destroy quasiregularity even for the identity. Reversing the orientations of both
+manifolds changes nothing (`TauCeti.isKQuasiregularMap_neg_neg_iff`).
 
 `TauCeti.isKQuasiregularMap_iff` tests any given weak differential. When `0 < n`, the
 equivalent pointwise outer distortion bound uses the chartwise almost-everywhere filter,
@@ -270,6 +271,31 @@ theorem isKQuasiregularMap_id_iff (oM : Manifold.Orientation I M (Fin n)) :
   simp only [id_eq, ContinuousLinearMap.coe_id, Orientation.orientedJacobian_id,
     one_mul]
   exact pow_le_one₀ (ContinuousLinearMap.opNorm_nonneg _) ContinuousLinearMap.norm_id_le
+
+/-- Reversing the orientations of both manifolds does not change `K`-quasiregularity. -/
+@[simp]
+theorem isKQuasiregularMap_neg_neg_iff :
+    IsKQuasiregularMap (-oM) (-oN) K f ↔ IsKQuasiregularMap oM oN K f := by
+  simp only [isKQuasiregularMap_iff_exists, Manifold.Orientation.orientationAt_neg,
+    Orientation.orientedJacobian_neg_left, Orientation.orientedJacobian_neg_right, neg_neg]
+
+/-- Reversing the source orientation has the same effect on `K`-quasiregularity as reversing the
+target orientation. -/
+theorem isKQuasiregularMap_neg_left_iff :
+    IsKQuasiregularMap (-oM) oN K f ↔ IsKQuasiregularMap oM (-oN) K f := by
+  rw [← isKQuasiregularMap_neg_neg_iff, neg_neg]
+
+/-- Reversing the orientations of both manifolds does not change quasiregularity. -/
+@[simp]
+theorem isQuasiregularMap_neg_neg_iff :
+    IsQuasiregularMap (-oM) (-oN) f ↔ IsQuasiregularMap oM oN f := by
+  simp only [isQuasiregularMap_iff, isKQuasiregularMap_neg_neg_iff]
+
+/-- Reversing the source orientation has the same effect on quasiregularity as reversing the
+target orientation. -/
+theorem isQuasiregularMap_neg_left_iff :
+    IsQuasiregularMap (-oM) oN f ↔ IsQuasiregularMap oM (-oN) f := by
+  simp only [isQuasiregularMap_iff, isKQuasiregularMap_neg_left_iff]
 
 /-- Reversing the target orientation rules out every finite bound for the identity
 of a nonempty manifold. -/
