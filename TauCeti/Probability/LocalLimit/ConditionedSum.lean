@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 import TauCeti.Analysis.SpecificLimits.NatSub
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Independence.ConditionedSum
@@ -16,10 +17,10 @@ import TauCeti.Probability.LocalLimit.Lattice
 /-!
 # The Gaussian limit of the likelihood ratio of a conditioned walk
 
-Let `S n` be the sum of `n` independent integer steps of maximal span one with a finite second
-moment, mean `m` and variance `σ²`. Condition the walk on `S n = b n`, where
-`(b n - n m) / √n → y`, and look at its first `k n` steps, where `k n / n → a < 1`. Their law under
-the conditioning has with respect to their free law the density
+Let `S n` be the sum of `n` independent identically distributed integer steps, whose common law has
+maximal span one, a finite second moment, mean `m` and variance `σ²`. Condition the walk on
+`S n = b n`, where `(b n - n m) / √n → y`, and look at its first `k n` steps, where
+`k n / n → a < 1`. Their law under the conditioning has with respect to their free law the density
 `P(S (n - k n) = b n - z) / P(S n = b n)` at a word of sum `z`
 (`MeasureTheory.Measure.integral_cond_pi_sum_eq_of_dependsOn`). This file shows that this ratio is
 close, uniformly in `z`, to
@@ -206,19 +207,20 @@ theorem localLimit_lattice_likelihoodRatio (hspan : μ.HasMaximalSpanOne)
 end IntegerLaw
 
 /-- **The first steps of a conditioned walk, compared with a weighted free walk.** Let `μ` be a
-probability measure and `f` a measurable integer function of a letter, square integrable with mean
-`m` and variance `σ²`, whose law has maximal span one. Let `k n / n → a < 1` and
-`(b n - n m) / √n → y`. For large `n`, for every measurable `G` with `|G| ≤ 1` that depends only on
-the first `k n` of `n` independent letters `x i` of law `μ`, the mean of `G` conditioned on
+probability measure and `f` an integer function of a letter, square integrable with mean `m` and
+variance `σ²`, whose law has maximal span one. Let `k n / n → a < 1` and `(b n - n m) / √n → y`. For
+large `n`, for every almost everywhere measurable `G` with `|G| ≤ 1` that depends only on the first
+`k n` of `n` independent letters `x i` of law `μ`, the mean of `G` conditioned on
 `∑ i, f (x i) = b n` differs by at most `ε` from the free mean of `G` weighted by
 `p_{(1 - a) σ²}(w, y) / p_{σ²}(0, y)`, where `w = (∑ i < k n, f (x i) - k n m) / √n` and `p_t(x, y)`
 is `gaussianPDFReal x t y`. -/
 theorem eventually_abs_integral_cond_sum_eq_sub_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsProbabilityMeasure μ] {f : α → ℤ} (hspan : (μ.map f).HasMaximalSpanOne) (hf : Measurable f)
+    [IsProbabilityMeasure μ] {f : α → ℤ} (hspan : (μ.map f).HasMaximalSpanOne)
     (hμ : MemLp (fun x ↦ (f x : ℝ)) 2 μ) {k : ℕ → ℕ} {b : ℕ → ℤ} {a y : ℝ} (ha : a < 1)
     (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a))
     (hb : Tendsto (fun n : ℕ ↦ (b n - n * ∫ x, (f x : ℝ) ∂μ) / √(n : ℝ)) atTop (𝓝 y)) :
-    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ G : (Fin n → α) → ℝ, Measurable G → (∀ x, |G x| ≤ 1) →
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ G : (Fin n → α) → ℝ,
+      AEMeasurable G (Measure.pi fun _ ↦ μ) → (∀ x, |G x| ≤ 1) →
       DependsOn G {i | (i : ℕ) < k n} →
       |∫ x, G x ∂(Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) = b n}] -
         ∫ x, G x * (gaussianPDFReal
@@ -228,13 +230,18 @@ theorem eventually_abs_integral_cond_sum_eq_sub_le {α : Type*} [MeasurableSpace
           gaussianPDFReal 0 (Var[fun x ↦ (f x : ℝ); μ]).toNNReal y)
           ∂Measure.pi fun _ : Fin n ↦ μ| ≤ ε := by
   have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
-  have := (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 ‹IsProbabilityMeasure μ›
+  -- Otherwise `μ.map f` is a point mass by convention, which does not have maximal span one.
+  have hf : AEMeasurable f μ := by
+    by_contra hf
+    rw [Measure.map_of_not_aemeasurable_of_ne_zero hf (NeZero.ne μ)] at hspan
+    exact Measure.not_hasMaximalSpanOne_dirac _ hspan
+  have := (Measure.isProbabilityMeasure_map_iff hf).2 ‹IsProbabilityMeasure μ›
   have hmean : ∫ z : ℤ, (z : ℝ) ∂μ.map f = ∫ x, (f x : ℝ) ∂μ :=
-    integral_map hf.aemeasurable hcast.aestronglyMeasurable
+    integral_map hf hcast.aestronglyMeasurable
   have hvar : Var[fun z : ℤ ↦ (z : ℝ); μ.map f] = Var[fun x ↦ (f x : ℝ); μ] :=
-    variance_map hcast.aemeasurable hf.aemeasurable
+    variance_map hcast.aemeasurable hf
   have hL := localLimit_lattice_likelihoodRatio hspan
-    ((memLp_map_measure_iff hcast.aestronglyMeasurable hf.aemeasurable).2 hμ) ha hk
+    ((memLp_map_measure_iff hcast.aestronglyMeasurable hf).2 hμ) ha hk
     (by simpa only [hmean] using hb)
   rw [hmean, hvar] at hL
   intro ε hε
@@ -247,29 +254,22 @@ theorem eventually_abs_integral_cond_sum_eq_sub_le {α : Type*} [MeasurableSpace
     ((μ.map f).convolutionPower n).real {b n}
   set D : ℤ → ℝ := fun z ↦ gaussianPDFReal ((z - k n * m) / √(n : ℝ)) ((1 - a) * v).toNNReal y /
     gaussianPDFReal 0 v.toNNReal y
-  have hS : Measurable S := by fun_prop
-  have hD1 (z : ℤ) : ‖D z‖ ≤ (√(2 * π * ((1 - a) * v).toNNReal))⁻¹ /
-      gaussianPDFReal 0 v.toNNReal y := by
-    rw [Real.norm_of_nonneg (div_nonneg (gaussianPDFReal_nonneg _ _ _)
-      (gaussianPDFReal_nonneg _ _ _))]
-    exact div_le_div_of_nonneg_right (gaussianPDFReal_le _ _ _) (gaussianPDFReal_nonneg _ _ _)
-  have hint {H : ℤ → ℝ} {C : ℝ} (hH : ∀ z, ‖H z‖ ≤ C) :
-      Integrable (fun x ↦ G x * H (S x)) (Measure.pi fun _ : Fin n ↦ μ) :=
-    .of_bound (hG.mul ((measurable_of_countable H).comp hS)).aestronglyMeasurable C
-      (.of_forall fun x ↦ (norm_mul_le _ _).trans
-        ((mul_le_mul (hG1 x) (hH _) (norm_nonneg _) zero_le_one).trans_eq (one_mul C)))
-  have hR1 (z : ℤ) : ‖R z‖ ≤ ε + (√(2 * π * ((1 - a) * v).toNNReal))⁻¹ /
-      gaussianPDFReal 0 v.toNNReal y :=
-    (norm_le_norm_sub_add _ (D z)).trans (add_le_add (hn z) (hD1 z))
+  have hS : AEMeasurable S (Measure.pi fun _ : Fin n ↦ μ) :=
+    Finset.aemeasurable_fun_sum _ fun i _ ↦
+      hf.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval _ i)
+  have hmeas (H : ℤ → ℝ) :
+      AEStronglyMeasurable (fun x ↦ G x * H (S x)) (Measure.pi fun _ : Fin n ↦ μ) :=
+    (hG.mul ((measurable_of_countable H).comp_aemeasurable hS)).aestronglyMeasurable
   have hcond : ∫ x, G x ∂(Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) = b n}] =
       ∫ x, G x * R (S x) ∂Measure.pi fun _ : Fin n ↦ μ := by
-    simp only [μ.integral_cond_pi_sum_eq_of_dependsOn hf (b n) hG.stronglyMeasurable hdep,
+    simp only [μ.integral_cond_pi_sum_eq_of_dependsOn hf (b n) hG.aestronglyMeasurable hdep,
       smul_eq_mul, R, S, mul_comm]
   have hcastS (x : Fin n → α) :
       ∑ i : Fin n with i.val < k n, (f (x i) : ℝ) = (S x : ℝ) := by simp [S]
   simp only [hcastS]
-  rw [hcond, ← integral_sub (hint hR1) (hint hD1), ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le_const (C := ε) (.of_forall fun x ↦ ?_)).trans_eq (by simp)
+  rw [hcond, ← Real.norm_eq_abs]
+  refine ((hmeas R).norm_integral_sub_integral_le_of_norm_sub_le (hmeas D) (integrable_const ε)
+    (.of_forall fun x ↦ ?_)).trans_eq (by simp)
   rw [← mul_sub, norm_mul]
   exact (mul_le_mul (hG1 x) (hn _) (abs_nonneg _) zero_le_one).trans_eq (one_mul ε)
 

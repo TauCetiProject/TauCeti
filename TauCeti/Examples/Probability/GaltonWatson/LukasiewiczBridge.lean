@@ -19,8 +19,8 @@ The Łukasiewicz bridge is the path of `n` independent offspring numbers conditi
   conditioned law is the zero measure. With `a = 0` and `F = 1` the two means compared in
   `TauCeti.Probability.eventually_abs_integral_stopAt_lukasiewiczPath_sub_le` are then `0` and `1`,
   so its hypothesis of span `1` is needed.
-* For geometric offspring of parameter `0 < p < 1` the conditioned word is uniform on the words of
-  length `n` and sum `n - 1`.
+* For geometric offspring of parameter `p ≠ 0`, any two words of length `n` and sum `n - 1` have the
+  same mass under the conditioned law.
 -/
 
 public section

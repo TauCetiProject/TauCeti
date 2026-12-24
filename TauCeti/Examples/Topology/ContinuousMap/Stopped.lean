@@ -25,25 +25,21 @@ open unitInterval (half)
 
 namespace TauCeti.Examples.StoppedInterpolation
 
-/-- The time `3 / 2` of the unscaled path lies between the grid points `1` and `2`. -/
-theorem natCast_three_mul_half_mem_Icc :
-    ((3 : ℕ) : ℝ) * half ∈ Set.Icc ((1 : ℕ) : ℝ) ((1 : ℕ) + 1) := by
-  norm_num [half]
-
 /-- The two paths agree up to time `1 = ⌊3 / 2⌋`. -/
 example : ⌊((3 : ℕ) : ℝ) * half⌋₊ = 1 ∧
     ∀ k ≤ 1, [1, 0, 1].lukasiewiczPath k = [1, 1, 0].lukasiewiczPath k := by
   refine ⟨(Nat.floor_eq_iff (by norm_num [half])).2
-    ⟨natCast_three_mul_half_mem_Icc.1, by norm_num [half]⟩, fun k hk ↦ ?_⟩
+    ⟨by norm_num [half], by norm_num [half]⟩, fun k hk ↦ ?_⟩
   interval_cases k <;> simp
 
 /-- The interpolations stopped at `½` differ at time `½`. -/
 example :
     stopAt half (interpolate 3 fun k ↦ [1, 0, 1].lukasiewiczPath k) half = -1 / 2 ∧
       stopAt half (interpolate 3 fun k ↦ [1, 1, 0].lukasiewiczPath k) half = 0 := by
-  rw [stopAt_apply, stopAt_apply, min_self,
-    interpolate_apply_of_mem_Icc _ natCast_three_mul_half_mem_Icc,
-    interpolate_apply_of_mem_Icc _ natCast_three_mul_half_mem_Icc]
+  -- The time `3 / 2` of the unscaled path lies between the grid points `1` and `2`.
+  have h : ((3 : ℕ) : ℝ) * half ∈ Set.Icc ((1 : ℕ) : ℝ) ((1 : ℕ) + 1) := by norm_num [half]
+  rw [stopAt_apply, stopAt_apply, min_self, interpolate_apply_of_mem_Icc _ h,
+    interpolate_apply_of_mem_Icc _ h]
   norm_num [half]
 
 end TauCeti.Examples.StoppedInterpolation

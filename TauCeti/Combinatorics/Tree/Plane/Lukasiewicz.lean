@@ -346,15 +346,8 @@ theorem lukasiewiczPath_eq_sum_range {w : List ℕ} {j : ℕ} (hj : j ≤ w.leng
 the letters `i < j`. For `j ≥ n` this is the sum over all letters. -/
 theorem lukasiewiczPath_ofFn {n : ℕ} (x : Fin n → ℕ) (j : ℕ) :
     (ofFn x).lukasiewiczPath j = ∑ i : Fin n with i.val < j, ((x i : ℤ) - 1) := by
-  induction n generalizing j with
-  | zero => simp
-  | succ n ih =>
-    cases j with
-    | zero => simp
-    | succ j =>
-      rw [ofFn_succ, lukasiewiczPath_cons_succ, ih, Finset.sum_filter, Finset.sum_filter,
-        Fin.sum_univ_succ]
-      simp
+  rw [lukasiewiczPath_def, map_take, map_ofFn, sum_take_ofFn]
+  rfl
 
 /-- Up to time `w.length`, the path of the rotation `w.rotate i` at time `s` is the sum of the
 steps `w.getD m 0 - 1` of `w` over the indices `m = (i + j) % w.length` for `j < s`, read

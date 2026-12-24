@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
+import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
@@ -21,6 +22,7 @@ import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IntInversion
 import TauCeti.Probability.LocalLimit.Analytic
 import TauCeti.Probability.LocalLimit.CharFun
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -382,23 +384,17 @@ theorem localLimit_lattice_convolutionPower {μ : Measure ℤ} [IsProbabilityMea
       |√(n : ℝ) * (μ.convolutionPower n).real {k} -
           gaussianPDFReal 0 (Var[fun k : ℤ ↦ (k : ℝ); μ]).toNNReal
             ((k - n * ∫ k : ℤ, (k : ℝ) ∂μ) / √(n : ℝ))| ≤ ε := by
-  -- Realize `μ` as the law of the coordinates of an infinite product.
-  have hlaw (i : ℕ) : HasLaw (fun x : ℕ → ℤ ↦ x i) μ (Measure.infinitePi fun _ : ℕ ↦ μ) :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μ) i).hasLaw
-  have hindep : iIndepFun (fun (i : ℕ) (x : ℕ → ℤ) ↦ x i) (Measure.infinitePi fun _ : ℕ ↦ μ) :=
-    iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
+  obtain ⟨Ω, _, P, X, -, hlaw, hindep, _⟩ := exists_iid ℕ μ
   intro ε hε
-  filter_upwards [localLimit_lattice (fun i (x : ℕ → ℤ) ↦ x i) hindep
+  filter_upwards [localLimit_lattice X hindep
     (fun i ↦ (hlaw i).identDistrib (hlaw 0)) (by rwa [(hlaw 0).map_eq]) ε hε] with n hn k
   have hsum := (hindep.hasLaw_finset_sum_convolutionPower hlaw (Finset.range n)).measureReal_eq
     (p := (· = k)) (measurableSet_singleton k)
   simp only [Finset.card_range, Finset.sum_apply, Set.ofPred_eq_eq_singleton] at hsum
   have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
-  have hvar := variance_map (μ := Measure.infinitePi fun _ : ℕ ↦ μ) hcast.aemeasurable
-    (hlaw 0).aemeasurable
+  have hvar := (hlaw 0).variance_comp hcast.aemeasurable
   have hmean := (hlaw 0).integral_comp (f := (Int.cast : ℤ → ℝ)) hcast.aestronglyMeasurable
-  rw [(hlaw 0).map_eq] at hvar
-  rw [← hsum, hvar, ← hmean]
+  rw [← hsum, ← hvar, ← hmean]
   exact hn k
 
 /-- **The span hypothesis of the lattice local limit theorem is necessary.** Let `X 0, X 1, …` be

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Take
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.ConvolutionPower
 
 /-!
@@ -53,13 +55,9 @@ namespace MeasureTheory.Measure
 
 variable {α M : Type*} [MeasurableSpace α] [MeasurableSpace M] [AddCommMonoid M] [MeasurableAdd₂ M]
 
-/-- **The first letters of a word conditioned on its sum.** Let `x` be a word of `n` independent
-letters of law `μ`, conditioned on `∑ i, f (x i) ∈ A`. For `k ≤ n` the law of its first `k` letters
-has, with respect to the law of `k` independent letters, the density
-`y ↦ P(∑ i, f (y i) + S (n - k) ∈ A) / P(S n ∈ A)`, where `S j` has law
-`(μ.map f).convolutionPower j`. When the conditioning event is null both sides are `0`. -/
-theorem map_take_cond_pi_sum_mem (μ : Measure α) [IsFiniteMeasure μ] {f : α → M}
-    (hf : Measurable f) {k n : ℕ} (hk : k ≤ n) {A : Set M} (hA : MeasurableSet A) :
+/-- `map_take_cond_pi_sum_mem` for an everywhere measurable `f`. -/
+private theorem map_take_cond_pi_sum_mem_of_measurable (μ : Measure α) [IsFiniteMeasure μ]
+    {f : α → M} (hf : Measurable f) {k n : ℕ} (hk : k ≤ n) {A : Set M} (hA : MeasurableSet A) :
     ((Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) ∈ A}]).map (Fin.take k hk) =
       (Measure.pi fun _ : Fin k ↦ μ).withDensity fun y ↦
         (μ.map f).convolutionPower (n - k) {z | ∑ i, f (y i) + z ∈ A} /
@@ -102,17 +100,59 @@ theorem map_take_cond_pi_sum_mem (μ : Measure α) [IsFiniteMeasure μ] {f : α 
     Nat.add_sub_cancel_left, ← withDensity_smul _ hsecm]
   simp only [Pi.smul_def, smul_eq_mul, div_eq_mul_inv, mul_comm]
 
+/-- **The first letters of a word conditioned on its sum.** Let `x` be a word of `n` independent
+letters of law `μ`, conditioned on `∑ i, f (x i) ∈ A`. For `k ≤ n` the law of its first `k` letters
+has, with respect to the law of `k` independent letters, the density
+`y ↦ P(∑ i, f (y i) + S (n - k) ∈ A) / P(S n ∈ A)`, where `S j` has law
+`(μ.map f).convolutionPower j`. When the conditioning event is null both sides are `0`. -/
+theorem map_take_cond_pi_sum_mem (μ : Measure α) [IsFiniteMeasure μ] {f : α → M}
+    (hf : AEMeasurable f μ) {k n : ℕ} (hk : k ≤ n) {A : Set M} (hA : MeasurableSet A) :
+    ((Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) ∈ A}]).map (Fin.take k hk) =
+      (Measure.pi fun _ : Fin k ↦ μ).withDensity fun y ↦
+        (μ.map f).convolutionPower (n - k) {z | ∑ i, f (y i) + z ∈ A} /
+          (μ.map f).convolutionPower n A := by
+  -- Replace `f` by a measurable function equal to it almost everywhere.
+  have hsum (j : ℕ) : ∀ᵐ x ∂Measure.pi fun _ : Fin j ↦ μ,
+      ∑ i, f (x i) = ∑ i, hf.mk f (x i) := by
+    filter_upwards [ae_pi_of_ae fun _ : Fin j ↦ hf.ae_eq_mk] with x hx
+    exact Finset.sum_congr rfl fun i _ ↦ hx i
+  have hE : {x : Fin n → α | ∑ i, f (x i) ∈ A} =ᵐ[Measure.pi fun _ ↦ μ]
+      {x | ∑ i, hf.mk f (x i) ∈ A} := by
+    filter_upwards [hsum n] with x hx
+    exact iff_of_eq (congrArg (· ∈ A) hx)
+  rw [cond_congr_ae hE, map_take_cond_pi_sum_mem_of_measurable μ hf.measurable_mk hk hA,
+    ← map_congr hf.ae_eq_mk]
+  refine withDensity_congr_ae ?_
+  filter_upwards [hsum k] with y hy
+  rw [hy]
+
+/-- A function of the first `k` of `n` independent letters is almost everywhere strongly measurable
+on the words of length `k` if it is so on the words of length `n`. -/
+private theorem aestronglyMeasurable_of_comp_take {X : Type*} [TopologicalSpace X] {μ : Measure α}
+    [IsProbabilityMeasure μ] {k n : ℕ} (hk : k ≤ n) {H : (Fin k → α) → X}
+    (hH : AEStronglyMeasurable (fun x ↦ H (Fin.take k hk x)) (Measure.pi fun _ : Fin n ↦ μ)) :
+    AEStronglyMeasurable H (Measure.pi fun _ : Fin k ↦ μ) := by
+  -- Under the splitting of a word into prefix and suffix, this is a function of the prefix.
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
+  refine .of_comp_fst (ν := Measure.pi fun _ : Fin m ↦ μ) ?_ (NeZero.ne _)
+  convert hH.comp_measurePreserving (measurePreserving_finAppend (m := k) (k := m) fun _ ↦ μ)
+    using 1
+  funext z
+  exact congrArg H ((Fin.take_append_left k le_rfl z.1 z.2).trans (Fin.take_eq_self z.1)).symm
+
 /-- **The Markov property of a conditioned walk, for integrals.** Let `x` be a word of `n`
-independent letters of law `μ`, and let `G` be a strongly measurable function of the word that
-depends only on the letters `x i` with `i < k`. Its mean under the law conditioned on
-`∑ i, f (x i) ∈ A` is its mean under the unconditioned law, weighted by the density
+independent letters of law `μ`, and let `G` be a function of the word, almost everywhere strongly
+measurable for the unconditioned law, that depends only on the letters `x i` with `i < k`. Its mean
+under the law conditioned on `∑ i, f (x i) ∈ A` is its mean under the unconditioned law, weighted by
+the density
 `P(∑ i < k, f (x i) + S (n - k) ∈ A) / P(S n ∈ A)` of `map_take_cond_pi_sum_mem`. When the
 conditioning event is null both sides are `0`. For `k ≥ n` the density is the one of the
 conditioned word itself. -/
 theorem integral_cond_pi_sum_mem_of_dependsOn {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (μ : Measure α) [IsProbabilityMeasure μ] {f : α → M} (hf : Measurable f) {k n : ℕ}
+    (μ : Measure α) [IsProbabilityMeasure μ] {f : α → M} (hf : AEMeasurable f μ) {k n : ℕ}
     {A : Set M} (hA : MeasurableSet A) {G : (Fin n → α) → E}
-    (hG : StronglyMeasurable G) (hdep : DependsOn G {i | (i : ℕ) < k}) :
+    (hG : AEStronglyMeasurable G (Measure.pi fun _ : Fin n ↦ μ))
+    (hdep : DependsOn G {i | (i : ℕ) < k}) :
     ∫ x, G x ∂(Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) ∈ A}] =
       ∫ x, (((μ.map f).convolutionPower (n - k)).real
           {z | ∑ i : Fin n with i.val < k, f (x i) + z ∈ A} /
@@ -121,51 +161,52 @@ theorem integral_cond_pi_sum_mem_of_dependsOn {E : Type*} [NormedAddCommGroup E]
   · have hlt (i : Fin n) : (i : ℕ) < k := i.isLt.trans (not_le.1 hk)
     simpa [hlt, Nat.sub_eq_zero_of_le (not_le.1 hk).le] using
       this (k := n) (by simpa [hlt] using hdep) le_rfl
-  have := (isProbabilityMeasure_map_iff hf.aemeasurable).2 ‹IsProbabilityMeasure μ›
+  have := (isProbabilityMeasure_map_iff hf).2 ‹IsProbabilityMeasure μ›
   obtain ⟨a⟩ := μ.nonempty_of_neZero
   -- Complete a prefix by the constant letter `a`; since `G` ignores the added letters, it is a
   -- function of the prefix.
   set e : (Fin k → α) → Fin n → α := fun y i ↦ if h : (i : ℕ) < k then y ⟨i, h⟩ else a
-  have he : Measurable e := .of_eval fun i ↦ by
-    by_cases h : (i : ℕ) < k <;> simp [e, h, measurable_pi_apply]
   have hGe (x : Fin n → α) : G (e (Fin.take k hk x)) = G x :=
     hdep fun i (hi : (i : ℕ) < k) ↦ by simp [e, hi, Fin.take]
   have htake : MeasurePreserving (Fin.take k hk) (Measure.pi fun _ : Fin n ↦ μ)
       (Measure.pi fun _ : Fin k ↦ μ) :=
     TauCeti.measurePreserving_pi_comp_embedding (fun _ ↦ μ) (Fin.castLEEmb hk)
   have hsum (x : Fin n → α) :
-      ∑ i, f (Fin.take k hk x i) = ∑ i : Fin n with i.val < k, f (x i) := by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-    simp [Finset.sum_filter, Fin.sum_univ_add, Fin.take_apply, Fin.castAdd]
-  have hdens : Measurable fun y : Fin k → α ↦
+      ∑ i, f (Fin.take k hk x i) = ∑ i : Fin n with i.val < k, f (x i) :=
+    (TauCeti.prefixSum_eq_sum_castLE hk fun i ↦ f (x i)).symm.trans (TauCeti.prefixSum_def _ _)
+  have hdens : AEMeasurable (fun y : Fin k → α ↦
       (μ.map f).convolutionPower (n - k) {z | ∑ i, f (y i) + z ∈ A} /
-        (μ.map f).convolutionPower n A := by
-    have hS : Measurable fun y : Fin k → α ↦ ∑ i, f (y i) := by fun_prop
+        (μ.map f).convolutionPower n A) (Measure.pi fun _ ↦ μ) := by
+    have hS : AEMeasurable (fun y : Fin k → α ↦ ∑ i, f (y i)) (Measure.pi fun _ ↦ μ) :=
+      Finset.aemeasurable_fun_sum _ fun i _ ↦
+        hf.comp_quasiMeasurePreserving (quasiMeasurePreserving_eval _ i)
     exact ((measurable_measure_prodMk_left (ν := (μ.map f).convolutionPower (n - k))
-      (measurable_add hA)).comp hS).div_const _
-  have hGm : StronglyMeasurable (G ∘ e) := hG.comp_measurable he
+      (measurable_add hA)).comp_aemeasurable hS).div_const _
+  have hGm : AEStronglyMeasurable (G ∘ e) (Measure.pi fun _ : Fin k ↦ μ) :=
+    aestronglyMeasurable_of_comp_take hk (by simpa only [Function.comp_apply, hGe] using hG)
+  have hmap := map_take_cond_pi_sum_mem μ hf hk hA
   have hfin : ∀ᵐ y ∂(Measure.pi fun _ : Fin k ↦ μ),
       (μ.map f).convolutionPower (n - k) {z | ∑ i, f (y i) + z ∈ A} /
         (μ.map f).convolutionPower n A < ∞ := by
-    refine ae_lt_top hdens ?_
-    rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← map_take_cond_pi_sum_mem μ hf hk hA]
+    refine ae_lt_top' hdens ?_
+    rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← hmap]
     exact measure_ne_top _ _
   calc ∫ x, G x ∂(Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) ∈ A}]
       = ∫ y, (G ∘ e) y ∂((Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) ∈ A}]).map
           (Fin.take k hk) := by
-        rw [integral_map htake.measurable.aemeasurable hGm.aestronglyMeasurable]
+        rw [integral_map htake.measurable.aemeasurable
+          (hGm.mono_ac (hmap ▸ withDensity_absolutelyContinuous _ _))]
         simp only [Function.comp_apply, hGe]
     _ = ∫ y, (((μ.map f).convolutionPower (n - k)).real {z | ∑ i, f (y i) + z ∈ A} /
             ((μ.map f).convolutionPower n).real A) • (G ∘ e) y ∂Measure.pi fun _ : Fin k ↦ μ := by
-        rw [map_take_cond_pi_sum_mem μ hf hk hA,
-          integral_withDensity_eq_integral_toReal_smul hdens hfin]
+        rw [hmap, integral_withDensity_eq_integral_toReal_smul₀ hdens hfin]
         simp only [ENNReal.toReal_div, measureReal_def]
     _ = _ := by
-        have hm := hdens.ennreal_toReal.stronglyMeasurable.smul hGm
+        have hm := hdens.ennreal_toReal.aestronglyMeasurable.smul hGm
         simp only [ENNReal.toReal_div, ← measureReal_def] at hm
         rw [← htake.map_eq]
-        refine (integral_map htake.measurable.aemeasurable hm.aestronglyMeasurable).trans ?_
-        simp only [Pi.smul_apply', Function.comp_apply, hGe, hsum]
+        refine (integral_map htake.measurable.aemeasurable (htake.map_eq.symm ▸ hm)).trans ?_
+        simp only [Function.comp_apply, hGe, hsum]
 
 /-- **The Markov property of a walk conditioned on its endpoint.** This is
 `integral_cond_pi_sum_mem_of_dependsOn` for steps in a commutative group, conditioned on
@@ -174,8 +215,9 @@ sum of the first `k` steps. When the conditioning event is null both sides are `
 theorem integral_cond_pi_sum_eq_of_dependsOn {E M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace M] [AddCommGroup M] [MeasurableAdd₂ M]
     [MeasurableSingletonClass M] (μ : Measure α) [IsProbabilityMeasure μ] {f : α → M}
-    (hf : Measurable f) {k n : ℕ} (b : M) {G : (Fin n → α) → E}
-    (hG : StronglyMeasurable G) (hdep : DependsOn G {i | (i : ℕ) < k}) :
+    (hf : AEMeasurable f μ) {k n : ℕ} (b : M) {G : (Fin n → α) → E}
+    (hG : AEStronglyMeasurable G (Measure.pi fun _ : Fin n ↦ μ))
+    (hdep : DependsOn G {i | (i : ℕ) < k}) :
     ∫ x, G x ∂(Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) = b}] =
       ∫ x, (((μ.map f).convolutionPower (n - k)).real
           {b - ∑ i : Fin n with i.val < k, f (x i)} /

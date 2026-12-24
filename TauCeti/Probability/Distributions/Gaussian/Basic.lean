@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Closed forms for the real Gaussian density
@@ -301,8 +302,6 @@ theorem lipschitzWith_gaussianPDFReal (m : ℝ) (v : ℝ≥0) :
     norm_of_nonneg (gaussianPDFReal_nonneg m v x), norm_of_nonneg v.coe_nonneg, norm_eq_abs]
   -- With `t = |x - m| / √v`, the claim is `t exp (-t ^ 2 / 2) ≤ exp (-1 / 2)`.
   set t := |x - m| / √(v : ℝ)
-  have ht : t ≤ rexp ((t ^ 2 - 1) / 2) :=
-    (by nlinarith [sq_nonneg (t - 1)] : t ≤ (t ^ 2 - 1) / 2 + 1).trans (add_one_le_exp _)
   have hx : |x - m| = t * √(v : ℝ) := (div_mul_cancel₀ _ (sqrt_pos.2 hv').ne').symm
   have hexp : -(x - m) ^ 2 / (2 * v) = -(t ^ 2 / 2) := by
     rw [← sq_abs, hx, mul_pow, sq_sqrt hv'.le]
@@ -311,10 +310,10 @@ theorem lipschitzWith_gaussianPDFReal (m : ℝ) (v : ℝ≥0) :
       = (√(2 * π) * v)⁻¹ * (t * rexp (-(t ^ 2 / 2))) := by
         rw [gaussianPDFReal, hexp, hx, sqrt_mul (by positivity) (v : ℝ)]
         field_simp
-    _ ≤ (√(2 * π) * v)⁻¹ * (rexp ((t ^ 2 - 1) / 2) * rexp (-(t ^ 2 / 2))) := by gcongr
+    _ ≤ (√(2 * π) * v)⁻¹ * rexp (-(1 / 2)) :=
+        mul_le_mul_of_nonneg_left (mul_exp_neg_sq_div_two_le t) (by positivity)
     _ = (√(2 * π * rexp 1) * v)⁻¹ := by
-        rw [← Real.exp_add, sqrt_mul (by positivity) (rexp 1), ← Real.exp_half,
-          show (t ^ 2 - 1) / 2 + -(t ^ 2 / 2) = -(1 / 2) by ring, Real.exp_neg]
+        rw [sqrt_mul (by positivity) (rexp 1), ← Real.exp_half, Real.exp_neg]
         field_simp
 
 /-- At positive variance, a function is integrable against `gaussianReal μ v` if and only if its

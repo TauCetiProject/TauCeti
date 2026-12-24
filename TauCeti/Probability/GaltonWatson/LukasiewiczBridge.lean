@@ -9,7 +9,10 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Topology.ContinuousMap.Stopped
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.GaltonWatson.LocalLimit
 import TauCeti.Probability.LocalLimit.ConditionedSum
 
 /-!
@@ -60,38 +63,6 @@ namespace TauCeti.Probability
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
-/-- The steps `k - 1` of the Łukasiewicz path of a critical offspring law of positive variance and
-span `1` have maximal span one: such a law charges `0`, so a common divisor of the differences of
-its atoms divides the atoms. -/
-private theorem hasMaximalSpanOne_map_sub_one (hmean : ∫ k : ℕ, (k : ℝ) ∂ν = 1)
-    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hspan : ν.offspringSpan = 1) :
-    (ν.map fun k : ℕ ↦ (k : ℤ) - 1).HasMaximalSpanOne := by
-  have hint : Integrable (fun k : ℕ ↦ (k : ℝ)) ν := .of_integral_ne_zero (by simp [hmean])
-  -- If `ν {0} = 0` then `k ≥ 1` almost surely, and the mean `1` forces `k = 1` almost surely.
-  have h0 : ν {0} ≠ 0 := by
-    intro h0
-    have hpos : 0 ≤ᵐ[ν] fun k : ℕ ↦ (k : ℝ) - 1 := by
-      filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with k hk
-      exact sub_nonneg.2 (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hk))
-    have hzero : ∫ k : ℕ, ((k : ℝ) - 1) ∂ν = 0 := by
-      rw [integral_sub hint (integrable_const 1), hmean]
-      simp
-    have hae : (fun k : ℕ ↦ (k : ℝ)) =ᵐ[ν] fun _ ↦ 1 := by
-      filter_upwards [(integral_eq_zero_iff_of_nonneg_ae hpos
-        (hint.sub (integrable_const 1))).1 hzero] with k hk
-      exact sub_eq_zero.1 hk
-    rw [variance_congr hae, variance_eq_integral aemeasurable_const] at hvar
-    simp at hvar
-  refine Measure.hasMaximalSpanOne_iff.2 fun b h hh hnull ↦ ?_
-  rw [Measure.map_apply .of_discrete .of_discrete] at hnull
-  have hatom {k : ℕ} (hk : ν {k} ≠ 0) : (h : ℤ) ∣ (k : ℤ) - 1 - b := by
-    by_contra hdvd
-    exact hk (measure_mono_null (Set.singleton_subset_iff.2 hdvd) hnull)
-  have hdvd : h ∣ ν.offspringSpan := Measure.dvd_offspringSpan_iff.2 fun k hk ↦
-    Int.natCast_dvd_natCast.1 (by simpa using dvd_sub (hatom hk) (hatom h0))
-  rw [hspan, Nat.dvd_one] at hdvd
-  omega
-
 /-- Between two grid points `j ≤ k ≤ j + 1` the Łukasiewicz path of `n` independent letters moves by
 at most `∫ |k - 1| dν` in mean. -/
 private theorem integrable_abs_lukasiewiczPath_sub_and_integral_le
@@ -106,8 +77,9 @@ private theorem integrable_abs_lukasiewiczPath_sub_and_integral_le
   obtain rfl : k = j + 1 := hkj.antisymm hlt
   rcases le_or_gt n j with hjn | hkn
   · -- The path is constant from time `n` on.
-    have hlt' (i : Fin n) : (i : ℕ) < j ∧ (i : ℕ) < j + 1 := by omega
-    simpa [List.lukasiewiczPath_ofFn, hlt'] using integral_nonneg fun _ ↦ abs_nonneg _
+    simp only [List.lukasiewiczPath_ofFn, ← prefixSum_def, prefixSum_of_le hjn,
+      prefixSum_of_le (hjn.trans j.le_succ)]
+    simpa using integral_nonneg fun _ ↦ abs_nonneg _
   have hstep (x : Fin n → ℕ) : ((List.ofFn x).lukasiewiczPath (j + 1) : ℝ) -
       (List.ofFn x).lukasiewiczPath j = (x ⟨j, hkn⟩ : ℝ) - 1 := by
     rw [List.lukasiewiczPath_succ (by simpa using hkn)]
@@ -130,33 +102,20 @@ private theorem abs_integral_mul_lukasiewiczPath_sub_le
           ∂Measure.pi (fun _ : Fin n ↦ ν)| ≤ L * ((∫ k : ℕ, |(k : ℝ) - 1| ∂ν) / c) := by
   obtain ⟨hWint, hW⟩ := integrable_abs_lukasiewiczPath_sub_and_integral_le (n := n) hint
     (Nat.floor_le_ceil ((n : ℝ) * a)) (Nat.ceil_le_floor_add_one _)
-  set g₁ : (Fin n → ℕ) → ℝ := fun x ↦
-    G x * D ((List.ofFn x).lukasiewiczPath ⌈(n : ℝ) * a⌉₊ / c)
-  set g₂ : (Fin n → ℕ) → ℝ := fun x ↦
-    G x * D (interpolate n (fun j ↦ (List.ofFn x).lukasiewiczPath j / c) a)
-  have hbound (x : Fin n → ℕ) : ‖(g₁ - g₂) x‖ ≤
+  have hbound (x : Fin n → ℕ) : ‖G x * D ((List.ofFn x).lukasiewiczPath ⌈(n : ℝ) * a⌉₊ / c) -
+      G x * D (interpolate n (fun j ↦ (List.ofFn x).lukasiewiczPath j / c) a)‖ ≤
       L * (|((List.ofFn x).lukasiewiczPath ⌈(n : ℝ) * a⌉₊ : ℝ) -
         (List.ofFn x).lukasiewiczPath ⌊(n : ℝ) * a⌋₊| / c) := by
-    rw [Pi.sub_apply, ← mul_sub, norm_mul]
+    rw [← mul_sub, norm_mul]
     refine (mul_le_mul (hG x) (hL.norm_sub_le _ _) (norm_nonneg _) zero_le_one).trans ?_
     rw [one_mul, Real.norm_eq_abs, abs_sub_comm]
     refine mul_le_mul_of_nonneg_left ((abs_interpolate_apply_sub_ceil_le _ _ _).trans_eq ?_)
       L.coe_nonneg
     rw [← sub_div, abs_div, abs_of_nonneg hc]
-  have hdom := (hWint.div_const c).const_mul (L : ℝ)
-  have hdiff : Integrable (g₁ - g₂) (Measure.pi fun _ : Fin n ↦ ν) :=
-    hdom.mono' .of_discrete (.of_forall hbound)
-  by_cases h₁ : Integrable g₁ (Measure.pi fun _ : Fin n ↦ ν)
-  · have h₂ : Integrable g₂ (Measure.pi fun _ : Fin n ↦ ν) := by simpa using h₁.sub hdiff
-    rw [← integral_sub h₁ h₂, ← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le hdom (.of_forall hbound)).trans ?_
-    rw [integral_const_mul, integral_div]
-    gcongr
-  · have h₂ : ¬Integrable g₂ (Measure.pi fun _ : Fin n ↦ ν) := fun h₂ ↦
-      h₁ (by simpa using hdiff.add h₂)
-    rw [integral_undef h₁, integral_undef h₂, sub_zero, abs_zero]
-    have := integral_nonneg (μ := ν) fun k : ℕ ↦ abs_nonneg ((k : ℝ) - 1)
-    positivity
+  refine (AEStronglyMeasurable.norm_integral_sub_integral_le_of_norm_sub_le .of_discrete
+    .of_discrete ((hWint.div_const c).const_mul (L : ℝ)) (.of_forall hbound)).trans ?_
+  rw [integral_const_mul, integral_div]
+  gcongr
 
 /-- **The Łukasiewicz bridge before time `a < 1`, with the density at a grid point.** Let `ν` be a
 probability measure on `ℕ` of mean `1`, finite variance `σ² > 0` and span `1`, and let
@@ -182,6 +141,8 @@ theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le_ceil (hmean : ν.o
   have hmean' : ∫ k : ℕ, (k : ℝ) ∂ν = 1 := by
     rw [Measure.offspringMean_eq_ofReal_integral hint] at hmean
     simpa using hmean
+  have h0 : ν {0} ≠ 0 := fun h0 ↦ hvar.ne' <| by
+    rw [Measure.eq_dirac_one_of_offspringMean_le_one hmean.le h0, variance_dirac]
   have hstep : ∫ k : ℕ, (((k : ℤ) - 1 : ℤ) : ℝ) ∂ν = 0 := by
     simp only [Int.cast_sub, Int.cast_natCast, Int.cast_one]
     rw [integral_sub hint (integrable_const 1), hmean']
@@ -197,7 +158,7 @@ theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le_ceil (hmean : ν.o
     simp only [hstep, mul_zero, sub_zero]
     exact (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_div_atTop _
   have hcmp := eventually_abs_integral_cond_sum_eq_sub_le
-    (hasMaximalSpanOne_map_sub_one hmean' hvar hspan) .of_discrete
+    (Measure.hasMaximalSpanOne_map_natCast_sub h0 hspan 1)
     (by simpa only [Int.cast_sub, Int.cast_natCast, Int.cast_one, Pi.sub_def] using
       hL2.sub (memLp_const (1 : ℝ))) ha hceil hend
   simp only [hstep, hstepvar, mul_zero, sub_zero] at hcmp
@@ -207,9 +168,8 @@ theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le_ceil (hmean : ν.o
   have hdep : DependsOn (fun x ↦ F (stopAt a (interpolate n (W x))))
       {i : Fin n | (i : ℕ) < ⌈(n : ℝ) * a⌉₊} :=
     fun x x' hx ↦ congrArg F <| stopAt_interpolate_congr fun j hj ↦ by
-      simp only [W, List.lukasiewiczPath_ofFn]
-      rw [Finset.sum_congr rfl fun i hi ↦ by
-        rw [hx i ((Finset.mem_filter_univ i).1 hi |>.trans_le hj)]]
+      simp only [W, List.lukasiewiczPath_ofFn, ← prefixSum_def]
+      rw [prefixSum_congr fun i hi ↦ by rw [hx i (hi.trans_le hj)]]
   have hevent : {x : Fin n → ℕ | ∑ i, ((x i : ℤ) - 1) = -1} = {x | ∑ i, x i + 1 = n} := by
     ext x
     simp only [Set.mem_ofPred_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
