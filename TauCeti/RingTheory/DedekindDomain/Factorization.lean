@@ -460,6 +460,14 @@ theorem count_spanSingleton_eq_neg_log_valuation (v : HeightOneSpectrum A) (a : 
   · simpa [coe_toPrincipalIdeal] using
       count_toPrincipalIdeal_eq_neg_log_valuation K v (Units.mk0 a ha)
 
+/-- Division by `x` lowers the multiplicity of `v` in a nonzero fractional ideal by the order of
+`x`. -/
+theorem count_spanSingleton_inv_mul (v : HeightOneSpectrum A) {I : FractionalIdeal A⁰ K}
+    (hI : I ≠ 0) {x : K} (hx : x ≠ 0) :
+    count K v (spanSingleton A⁰ x⁻¹ * I) = WithZero.log (v.valuation K x) + count K v I := by
+  rw [count_mul K v (spanSingleton_ne_zero_iff.2 (inv_ne_zero hx)) hI,
+    count_spanSingleton_eq_neg_log_valuation, map_inv₀, WithZero.log_inv, neg_neg]
+
 end PrincipalIdeal
 
 /-- **Every element of a fractional ideal `I` has valuation at most `exp (-count K v I)` at `v`.**
