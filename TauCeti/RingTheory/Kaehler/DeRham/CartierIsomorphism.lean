@@ -547,9 +547,8 @@ private theorem top_le_span_inverseCartier_formBasis :
     (IsDGAlgebra.mem_cycles _).mpr (extDeriv_eq_zero_of_mem_span p hz')
   -- `z` and `z'` differ by a boundary, so they have the same class.
   have heq : Ideal.Quotient.mk (isDGAlgebra A (MvPolynomial σ A)).boundaries.asIdeal ⟨z, hz⟩ =
-      Ideal.Quotient.mk _ ⟨z', hcz'⟩ := by
-    rw [Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal, IsDGAlgebra.mem_boundaries]
-    exact hzz'
+      Ideal.Quotient.mk _ ⟨z', hcz'⟩ :=
+    (IsDGAlgebra.quotientMk_eq_quotientMk_iff _).mpr hzz'
   rw [heq]
   exact quotientMk_mem_span_inverseCartier_formBasis p (c := ⟨z', hcz'⟩) hz'
 

@@ -11,8 +11,8 @@ public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.CompletelyMonotone.Composition
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
-import TauCeti.Analysis.InnerProductSpace.RegularSimplex
 import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
+import TauCeti.Analysis.PositiveDefinite.RealValued
 
 /-!
 # Isotropic correlation functions
@@ -25,10 +25,10 @@ functions valid in every dimension is the intersection of the `Φ_d`, `d ≥ 1`.
 A function `φ` with `φ(0) = 1` for which `t ↦ φ(√t)` is continuous and completely monotone on
 `[0, ∞)` lies in `Φ_∞`: by Bernstein's theorem `φ(√t)` is a mixture of the exponentials `e^{-rt}`,
 so `φ(‖x‖)` is a mixture of the Gaussians `e^{-r‖x‖²}`, positive definite in every dimension.
-This applies to every continuous completely monotone `φ` with `φ(0) = 1`, since `√·` is a
-Bernstein function, and to the powered exponential `e^{-c|t|^α}` (`c ≥ 0`) and the generalized
-Cauchy family `(1 + |t|^α)^{-β/α}` (`β ≥ 0`) for `0 < α ≤ 2`, since `t^{α/2}` is a Bernstein
-function for `α ≤ 2`.
+By Schoenberg's theorem these are all the members of `Φ_∞`. The condition holds for every
+continuous completely monotone `φ` with `φ(0) = 1`, since `√·` is a Bernstein function, and for the
+powered exponential `e^{-c|t|^α}` (`c ≥ 0`) and the generalized Cauchy family
+`(1 + |t|^α)^{-β/α}` (`β ≥ 0`) for `0 < α ≤ 2`, since `t^{α/2}` is a Bernstein function for `α ≤ 2`.
 
 In a fixed dimension, positive definiteness on finitely many points already bounds a member of
 `Φ_d` from below. The `d + 1` vertices of a regular simplex with edge `t` give `φ(t) ≥ -1/d`. A
@@ -46,6 +46,8 @@ to every distance, so `φ ≡ 1`. The correlation `cos ∈ Φ_1` shows that `d �
 * `TauCeti.mem_isotropicClass_of_completelyMonotone_sqrt`,
   `TauCeti.mem_isotropicClassInf_of_completelyMonotone_sqrt`: `φ(0) = 1` and `t ↦ φ(√t)`
   continuous completely monotone give `φ ∈ Φ_d` for every `d`, and `φ ∈ Φ_∞`.
+* `TauCeti.mem_isotropicClassInf_iff_completelyMonotone_sqrt`: Schoenberg's characterization of
+  `Φ_∞` by the complete monotonicity of `t ↦ φ(√t)`.
 * `TauCeti.mem_isotropicClassInf_of_completelyMonotone`: every continuous completely monotone `φ`
   with `φ(0) = 1` lies in `Φ_∞`.
 * `TauCeti.exp_neg_rpow_mem_isotropicClassInf`: the powered exponential family.
@@ -62,6 +64,8 @@ to every distance, so `φ ≡ 1`. The correlation `cos ∈ Φ_1` shows that `d �
   the American Statistical Association 97 (2002), (9), p. 593.
 * J.-P. Chilès and P. Delfiner, *Geostatistics: Modeling Spatial Uncertainty*, 2nd ed., Wiley,
   2012, pp. 72–73.
+* I. J. Schoenberg, *Metric spaces and completely monotone functions*, Annals of Mathematics 39
+  (1938), 811–841.
 * B. Matérn, *Spatial Variation*, 2nd ed., Lecture Notes in Statistics 36, Springer, 1986, p. 13.
 * R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer, 2007, Theorem 5.7.1,
   p. 115.
@@ -94,6 +98,12 @@ theorem mem_isotropicClass {d : ℕ} {φ : ℝ → ℝ} :
       IsPositiveDefiniteSub fun x : EuclideanSpace ℝ (Fin d) ↦ (φ ‖x‖ : ℂ) :=
   Iff.rfl
 
+/-- A member `φ` of `Φ_d` gives the positive semidefinite real kernel `φ (‖x - y‖)` on `ℝ^d`. -/
+theorem posSemidef_of_mem_isotropicClass {d : ℕ} {φ : ℝ → ℝ} (hφ : φ ∈ isotropicClass d) :
+    Matrix.PosSemidef fun x y : EuclideanSpace ℝ (Fin d) ↦ φ ‖x - y‖ :=
+  (isPositiveDefiniteSub_ofReal_iff_posSemidef
+    (C := fun x : EuclideanSpace ℝ (Fin d) ↦ φ ‖x‖)).1 hφ.2.2
+
 /-- The class `Φ_∞ = ⋂_{d ≥ 1} Φ_d` of the isotropic correlation functions valid in every
 dimension. -/
 def isotropicClassInf : Set (ℝ → ℝ) :=
@@ -124,6 +134,28 @@ theorem mem_isotropicClassInf_of_completelyMonotone_sqrt {φ : ℝ → ℝ}
     (hφ : IsContinuousCompletelyMonotoneOnIoi fun t ↦ φ (Real.sqrt t)) (h0 : φ 0 = 1) :
     φ ∈ isotropicClassInf :=
   mem_isotropicClassInf.2 fun d ↦ mem_isotropicClass_of_completelyMonotone_sqrt hφ h0 (d + 1)
+
+/-- **The completely monotone criterion** (Schoenberg): `φ ∈ Φ_∞` exactly when `φ(0) = 1` and
+`t ↦ φ(√t)` is continuous on `[0, ∞)` and completely monotone on `(0, ∞)`. -/
+theorem mem_isotropicClassInf_iff_completelyMonotone_sqrt {φ : ℝ → ℝ} :
+    φ ∈ isotropicClassInf ↔
+      φ 0 = 1 ∧ IsContinuousCompletelyMonotoneOnIoi fun t ↦ φ (Real.sqrt t) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ mem_isotropicClassInf_of_completelyMonotone_sqrt h.2 h.1⟩
+  rw [mem_isotropicClassInf] at h
+  have hc : ContinuousWithinAt (fun t ↦ φ (Real.sqrt t)) (Ici 0) 0 :=
+    (h 0).1.comp Real.continuous_sqrt.continuousOn (fun t _ ↦ mem_Ici.2 (Real.sqrt_nonneg t))
+      0 self_mem_Ici
+  refine ⟨(h 0).2.1,
+    ((posSemidef_sq_norm_iff _ hc).1 fun d ↦ ?_).isContinuousCompletelyMonotoneOnIoi hc⟩
+  simp only [Real.sqrt_sq (norm_nonneg _)]
+  cases d with
+  | zero =>
+    -- `ℝ^0` is a single point, which embeds isometrically in `ℝ^1`
+    refine (congrArg Matrix.PosSemidef ?_).mp
+      ((posSemidef_of_mem_isotropicClass (h 0)).submatrix fun _ : EuclideanSpace ℝ (Fin 0) ↦ 0)
+    ext x y
+    simp [Matrix.submatrix, Subsingleton.elim x y]
+  | succ d => exact posSemidef_of_mem_isotropicClass (h d)
 
 /-- **Completely monotone correlations lie in `Φ_∞`.** A function that is continuous and
 completely monotone on `[0, ∞)` with `φ(0) = 1` lies in `Φ_∞`, since `t ↦ φ(√t)` is the
@@ -174,25 +206,10 @@ theorem cauchyType_mem_isotropicClassInf {α β : ℝ} (hα₀ : 0 ≤ α) (hα�
 in `ℝ^d` give `(d + 1)(1 + d φ(t)) ≥ 0`. -/
 theorem neg_inv_le_of_mem_isotropicClass {d : ℕ} (hd : 1 ≤ d) {φ : ℝ → ℝ}
     (hφ : φ ∈ isotropicClass d) {t : ℝ} (ht : 0 ≤ t) : -(d : ℝ)⁻¹ ≤ φ t := by
-  obtain ⟨x, hx⟩ := EuclideanSpace.exists_pairwise_dist_eq d ht
-  have hdist (i j : Fin (d + 1)) :
-      (φ ‖x i - x j‖ : ℂ) = φ t + if i = j then 1 - (φ t : ℂ) else 0 := by
-    split_ifs with hij
-    · simp [hij, hφ.2.1]
-    · rw [← dist_eq_norm, hx hij, add_zero]
-  -- With all coefficients `1`, the quadratic form at the vertices is `(d + 1)(1 + d φ(t))`.
-  have hsum : (0 : ℂ) ≤ (((d + 1) * (1 + d * φ t) : ℝ) : ℂ) := by
-    convert hφ.2.2.sum_nonneg (fun _ ↦ (1 : ℂ)) x using 1
-    simp only [hdist, map_one, mul_one, one_mul, Finset.sum_add_distrib, Finset.sum_ite_eq,
-      Finset.mem_univ, ite_true, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul]
-    push_cast
-    ring
-  have h₁ : 0 ≤ 1 + d * φ t :=
-    (mul_nonneg_iff_of_pos_left (by positivity : (0 : ℝ) < d + 1)).1
-      (Complex.zero_le_real.1 hsum)
-  calc -(d : ℝ)⁻¹ = -1 / d := by rw [neg_div, one_div]
-    _ ≤ φ t := (div_le_iff₀' (by exact_mod_cast hd)).2 (by linarith)
+  have h := neg_div_le_of_posSemidef_sq_norm hd (ψ := fun s ↦ φ √s) (t := t ^ 2)
+    (by simpa only [Real.sqrt_sq (norm_nonneg _)] using posSemidef_of_mem_isotropicClass hφ)
+    (sq_nonneg t)
+  simpa [hφ.2.1, Real.sqrt_sq ht] using h
 
 /-- Perfect correlation at distance `a` in dimension `d ≥ 2` gives `φ = 1` on `[0, 2a]`:
 every `y` with `‖y‖ = a` is a period of `φ(‖·‖)`, and the isosceles triangle with legs `a` and base

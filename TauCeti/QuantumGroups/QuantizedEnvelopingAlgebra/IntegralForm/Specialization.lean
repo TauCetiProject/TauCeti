@@ -160,7 +160,7 @@ theorem specializedK_add (y z : Y) :
   exact congrArg _ (Subtype.ext (quantumDividedPower_zero _ _))
 
 /-- `[K_y; c + 1 choose t + 1] = v^(t+1) [K_y; c choose t + 1] + v^(t-c) K_y⁻¹ [K_y; c choose t]` in
-the specialized integral form. -/
+the specialized integral form. This is the base change of `toralBinomial_add_one`. -/
 theorem specializedToralBinomial_add_one (y : Y) (c : ℤ) (t : ℕ) :
     specializedToralBinomial D R y (c + 1) (t + 1) =
       algebraMap ℤ[T;T⁻¹] R (T ((t : ℤ) + 1)) • specializedToralBinomial D R y c (t + 1) +
