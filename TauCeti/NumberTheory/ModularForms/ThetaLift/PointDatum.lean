@@ -9,7 +9,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Diagonal
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.Vec
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 
 /-!
 # The point datum of a map of index types
@@ -87,20 +87,14 @@ theorem pointDatum_kronecker_mulVec (f : a → a') {u : GL a R} {u' : GL a' R}
       (1 : Matrix a' a' R).submatrix id f * (u : Matrix a a R)) (r : a' × a → R) :
     pointDatum R f (((u'⁻¹ : GL a' R) : Matrix a' a' R) ⊗ₖ (u : Matrix a a R)ᵀ *ᵥ r) =
       pointDatum R f r := by
-  set M := (1 : Matrix a' a' R).submatrix id f
-  -- `x ↦ u'⁻¹ x u` fixes `M` and is injective.
-  have hM : ((u'⁻¹ : GL a' R) : Matrix a' a' R) * M * (u : Matrix a a R) = M := by
-    rw [Matrix.mul_assoc, ← h, ← Matrix.mul_assoc, u'.inv_mul, Matrix.one_mul]
+  -- `x ↦ u'⁻¹ x u` sends exactly the matrix of `f` to itself.
+  have key (X : Matrix a' a R) :=
+    Matrix.GeneralLinearGroup.inv_mul_mul_eq_iff_eq_of_mul_eq_mul (X := X) u' u h
   obtain ⟨X, rfl⟩ : ∃ X : Matrix a' a R, Function.uncurry X = r := ⟨Function.curry r, rfl⟩
   rw [Matrix.kronecker_mulVec_uncurry, Matrix.transpose_transpose]
-  by_cases hX : X = M
-  · rw [hX, hM]
-  · have hX' : ((u'⁻¹ : GL a' R) : Matrix a' a' R) * X * (u : Matrix a a R) ≠ M := by
-      intro hc
-      have key := Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv u' u X
-      rw [hc, h, Matrix.mul_assoc, u.mul_inv, Matrix.mul_one] at key
-      exact hX key.symm
-    rw [pointDatum_of_ne f fun hc ↦ hX' (Function.uncurry_injective hc),
+  by_cases hX : X = (1 : Matrix a' a' R).submatrix id f
+  · rw [hX, (key _).2 rfl]
+  · rw [pointDatum_of_ne f fun hc ↦ hX ((key X).1 (Function.uncurry_injective hc)),
       pointDatum_of_ne f fun hc ↦ hX (Function.uncurry_injective hc)]
 
 end TauCeti.ThetaLift
