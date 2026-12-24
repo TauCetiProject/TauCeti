@@ -35,8 +35,8 @@ parts, which raises the order by one.
 
 ## Main results
 
-* `Complex.integral_struveH_mul_sin_mul_cpow_mul_cpow`: Sonine's integral.
-* `Complex.tendsto_integral_cpow_mul_struveH_atTop`: the integral of `t^{−ν−1} 𝐇_ν(t)`.
+* `Complex.integral_struveH_mul_sin_mul_sin_cpow_mul_cos_cpow`: Sonine's integral.
+* `Complex.tendsto_integral_cpow_neg_sub_one_mul_struveH_atTop`: the integral of `t^{−ν−1} 𝐇_ν(t)`.
 * `Complex.tendsto_integral_struveH_zero_div_atTop`,
   `Complex.tendsto_integral_struveH_one_div_sq_atTop`: the integrals of `𝐇₀(t) / t` and
   `𝐇₁(t) / t²`.
@@ -69,15 +69,15 @@ namespace Complex
 
 /-! ### Sonine's integral -/
 
-/-- The cosine series without its first term, divided by `-(z/2)²`. -/
+/-- The cosine series without its first term, divided by `-(z/2)² √π`. -/
 private theorem hasSum_one_sub_cos {z : ℂ} (hz : z ≠ 0) :
     HasSum (fun k : ℕ => (-(z / 2) ^ 2) ^ k / (Gamma (k + 3 / 2) * (k + 1)!))
       (4 * (1 - cos z) / (√π * z ^ 2)) := by
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   have h := ((hasSum_nat_add_iff' 1).2 (hasSum_cos z)).mul_left (-4 / (√π * z ^ 2))
-  rw [Finset.sum_range_one, mul_zero, pow_zero, pow_zero, Nat.factorial_zero, Nat.cast_one,
-    one_mul, div_one, show -4 / (√π * z ^ 2) * (cos z - 1) = 4 * (1 - cos z) / (√π * z ^ 2) by
-      ring] at h
+  simp only [Finset.sum_range_one, mul_zero, pow_zero, Nat.factorial_zero, Nat.cast_one,
+    one_mul, div_one] at h
+  rw [show -4 / (√π * z ^ 2) * (cos z - 1) = 4 * (1 - cos z) / (√π * z ^ 2) by ring] at h
   refine h.congr_fun fun k => ?_
   have : ((2 * (k + 1))! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
   have : ((k + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
@@ -86,8 +86,9 @@ private theorem hasSum_one_sub_cos {z : ℂ} (hz : z ≠ 0) :
     push_cast
     ring_nf
   have h4 : (4 : ℂ) ^ (k + 1) = 2 ^ (2 * k) * 4 := by rw [pow_succ, pow_mul]; norm_num
-  rw [hΓ, h4, neg_pow, div_pow, div_pow, ← pow_mul,
-    ← pow_mul, mul_add, pow_add z, pow_succ (-1 : ℂ)]
+  rw [hΓ, h4, neg_pow]
+  simp only [div_pow, ← pow_mul, mul_add, mul_one, pow_add z,
+    pow_succ (-1 : ℂ)]
   field_simp
 
 /-- The moments of the weight in Sonine's integral:
@@ -118,7 +119,8 @@ private theorem integral_sin_pow_mul_sin_cpow_mul_cos_cpow {ν : ℂ} (hν : -3 
 
 /-- On `(0, π/2)` the integrand of Sonine's integral is `(z/2)^{ν+1}` times the weight
 `(sin θ)^{2ν+2} (cos θ)^{−2ν}` times an entire function of `z sin θ`. -/
-private theorem struveH_mul_sin_mul_cpow_mul_cpow_eq (ν z : ℂ) {θ : ℝ} (hθ : 0 < Real.sin θ) :
+private theorem struveH_mul_sin_mul_sin_cpow_mul_cos_cpow_eq (ν z : ℂ) {θ : ℝ}
+    (hθ : 0 < Real.sin θ) :
     struveH ν (z * Real.sin θ) * (Real.sin θ : ℂ) ^ (ν + 1) * (Real.cos θ : ℂ) ^ (-2 * ν) =
       (z / 2) ^ (ν + 1) *
         ((Real.sin θ : ℂ) ^ (2 * (ν + 3 / 2) - 1) * (Real.cos θ : ℂ) ^ (2 * (1 / 2 - ν) - 1) *
@@ -137,7 +139,7 @@ private theorem struveH_mul_sin_mul_cpow_mul_cpow_eq (ν z : ℂ) {θ : ℝ} (h�
 `z ≠ 0`, with principal powers,
 `∫₀^{π/2} 𝐇_ν(z sin θ) (sin θ)^{ν+1} (cos θ)^{−2ν} dθ`
 `  = 2^{−ν} π^{−1/2} Γ(1/2 − ν) z^{ν−1} (1 − cos z)`. -/
-theorem integral_struveH_mul_sin_mul_cpow_mul_cpow {ν z : ℂ} (hν : -3 / 2 < ν.re)
+theorem integral_struveH_mul_sin_mul_sin_cpow_mul_cos_cpow {ν z : ℂ} (hν : -3 / 2 < ν.re)
     (hν' : ν.re < 1 / 2) (hz : z ≠ 0) :
     ∫ θ in (0 : ℝ)..π / 2, struveH ν (z * Real.sin θ) * (Real.sin θ : ℂ) ^ (ν + 1) *
         (Real.cos θ : ℂ) ^ (-2 * ν) =
@@ -164,7 +166,7 @@ theorem integral_struveH_mul_sin_mul_cpow_mul_cpow {ν z : ℂ} (hν : -3 / 2 < 
   have hsum := hser.unique (((hasSum_one_sub_cos hz).mul_left (Gamma (1 / 2 - ν) / 2)).congr_fun
     fun k => ?_)
   · rw [intervalIntegral.integral_congr_Ioo_of_le (by positivity) fun θ hθ =>
-      struveH_mul_sin_mul_cpow_mul_cpow_eq ν z
+      struveH_mul_sin_mul_sin_cpow_mul_cos_cpow_eq ν z
         (Real.sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2, Real.pi_pos])),
       intervalIntegral.integral_const_mul, hsum, hhalf, cpow_add _ _ hz,
       cpow_sub _ _ hz, cpow_add _ _ two_ne_zero, cpow_neg, cpow_one, cpow_one]
@@ -179,13 +181,6 @@ theorem integral_struveH_mul_sin_mul_cpow_mul_cpow {ν z : ℂ} (hν : -3 / 2 < 
     field_simp
 
 /-! ### The integral of `t^{−ν−1} 𝐇_ν(t)` -/
-
-/-- The branch powers in `t^{−ν−1} 𝐇_ν(t)` cancel for `t ≠ 0`, giving an entire function. -/
-private theorem cpow_neg_sub_one_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    z ^ (-ν - 1) * struveH ν z =
-      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) / 2 ^ (ν + 1) := by
-  rw [cpow_sub _ _ hz, cpow_one, div_mul_eq_mul_div, cpow_neg_mul_struveH]
-  field_simp
 
 /-- For every `ν` the function `t^{−ν−1} 𝐇_ν(t)` is integrable on every bounded interval of the
 real line: away from `t = 0` it agrees with an entire function. -/
@@ -292,7 +287,8 @@ private theorem mul_smul_integral_sign_smul_poissonDensity {ν : ℂ} (hν : -1 
   field_simp
 
 /-- The case `Re ν > −1/2`, where `t^{−ν} 𝐇_ν(t)` is a sine transform. -/
-private theorem tendsto_integral_cpow_mul_struveH_atTop_aux {ν : ℂ} (hν : -1 / 2 < ν.re) :
+private theorem tendsto_integral_cpow_neg_sub_one_mul_struveH_atTop_aux {ν : ℂ}
+    (hν : -1 / 2 < ν.re) :
     Tendsto (fun R : ℝ => ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-ν - 1) * struveH ν t) atTop
       (𝓝 (π / (2 ^ (ν + 1) * Gamma (ν + 1)))) := by
   have h := ((integrable_poissonDensity hν).tendsto_integral_inv_smul_integral_sin_smul_atTop
@@ -307,8 +303,9 @@ private theorem tendsto_integral_cpow_mul_struveH_atTop_aux {ν : ℂ} (hν : -1
     cpow_neg_mul_struveH_eq_integral hν t, real_smul, ofReal_inv]
   ring
 
-/-- `integral_cpow_mul_struveH_eq_add` for `R ≥ 0`. -/
-private theorem integral_cpow_mul_struveH_eq_add_of_nonneg (ν : ℂ) {R : ℝ} (hR : 0 ≤ R) :
+/-- `integral_cpow_neg_sub_one_mul_struveH_eq_add` for `R ≥ 0`. -/
+private theorem integral_cpow_neg_sub_one_mul_struveH_eq_add_of_nonneg (ν : ℂ) {R : ℝ}
+    (hR : 0 ≤ R) :
     ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-ν - 1) * struveH ν t =
       (R : ℂ) ^ (-(ν + 1)) * struveH (ν + 1) R +
         2 * (ν + 1) * ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-(ν + 1) - 1) * struveH (ν + 1) t := by
@@ -349,14 +346,14 @@ private theorem integral_cpow_neg_sub_one_mul_struveH_neg (ν : ℂ) (R : ℝ) :
   rw [h, intervalIntegral.integral_symm]
 
 /-- Integration by parts: raising the order by one in the integral of `t^{−ν−1} 𝐇_ν(t)`. -/
-private theorem integral_cpow_mul_struveH_eq_add (ν : ℂ) (R : ℝ) :
+private theorem integral_cpow_neg_sub_one_mul_struveH_eq_add (ν : ℂ) (R : ℝ) :
     ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-ν - 1) * struveH ν t =
       (R : ℂ) ^ (-(ν + 1)) * struveH (ν + 1) R +
         2 * (ν + 1) * ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-(ν + 1) - 1) * struveH (ν + 1) t := by
   rcases le_total 0 R with hR | hR
-  · exact integral_cpow_mul_struveH_eq_add_of_nonneg ν hR
+  · exact integral_cpow_neg_sub_one_mul_struveH_eq_add_of_nonneg ν hR
   -- both sides are odd in `R`
-  have h := integral_cpow_mul_struveH_eq_add_of_nonneg ν (neg_nonneg.2 hR)
+  have h := integral_cpow_neg_sub_one_mul_struveH_eq_add_of_nonneg ν (neg_nonneg.2 hR)
   have hodd : ((-R : ℝ) : ℂ) ^ (-(ν + 1)) * struveH (ν + 1) (-R : ℝ) =
       -((R : ℂ) ^ (-(ν + 1)) * struveH (ν + 1) R) := by
     simp only [ofReal_neg, cpow_neg_mul_struveH, neg_div, neg_sq]
@@ -368,14 +365,14 @@ private theorem integral_cpow_mul_struveH_eq_add (ν : ℂ) (R : ℝ) :
 /-- For `Re ν > −3/2`, as an improper integral,
 `∫₀^∞ t^{−ν−1} 𝐇_ν(t) dt = π / (2^{ν+1} Γ(ν + 1))` (DLMF 11.7.10). At `ν = −1`, a pole of
 `Γ(ν + 1)`, the integral is `0`, and so is the right side with Mathlib's `Γ(0) = 0`. -/
-theorem tendsto_integral_cpow_mul_struveH_atTop {ν : ℂ} (hν : -3 / 2 < ν.re) :
+theorem tendsto_integral_cpow_neg_sub_one_mul_struveH_atTop {ν : ℂ} (hν : -3 / 2 < ν.re) :
     Tendsto (fun R : ℝ => ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (-ν - 1) * struveH ν t) atTop
       (𝓝 (π / (2 ^ (ν + 1) * Gamma (ν + 1)))) := by
   have hν1 : -1 / 2 < (ν + 1).re := by
     rw [add_re, one_re]
     linarith
   have h := (tendsto_cpow_neg_mul_struveH_atTop hν1).add
-    ((tendsto_integral_cpow_mul_struveH_atTop_aux hν1).const_mul (2 * (ν + 1)))
+    ((tendsto_integral_cpow_neg_sub_one_mul_struveH_atTop_aux hν1).const_mul (2 * (ν + 1)))
   have hlim : 0 + 2 * (ν + 1) * (π / (2 ^ (ν + 1 + 1) * Gamma (ν + 1 + 1))) =
       π / (2 ^ (ν + 1) * Gamma (ν + 1)) := by
     rcases eq_or_ne (ν + 1) 0 with h0 | h0
@@ -384,18 +381,18 @@ theorem tendsto_integral_cpow_mul_struveH_atTop {ν : ℂ} (hν : -3 / 2 < ν.re
       field_simp
       ring
   rw [hlim] at h
-  exact h.congr fun R => (integral_cpow_mul_struveH_eq_add ν R).symm
+  exact h.congr fun R => (integral_cpow_neg_sub_one_mul_struveH_eq_add ν R).symm
 
 /-- As an improper integral, `∫₀^∞ 𝐇₀(t) t⁻¹ dt = π/2` (DLMF 11.7.8). -/
 theorem tendsto_integral_struveH_zero_div_atTop :
     Tendsto (fun R : ℝ => ∫ t in (0 : ℝ)..R, struveH 0 t / t) atTop (𝓝 (π / 2)) := by
-  have h := tendsto_integral_cpow_mul_struveH_atTop (ν := 0) (by norm_num)
+  have h := tendsto_integral_cpow_neg_sub_one_mul_struveH_atTop (ν := 0) (by norm_num)
   simpa [cpow_neg_one, div_eq_inv_mul] using h
 
 /-- As an improper integral, `∫₀^∞ 𝐇₁(t) t⁻² dt = π/4` (DLMF 11.7.8). -/
 theorem tendsto_integral_struveH_one_div_sq_atTop :
     Tendsto (fun R : ℝ => ∫ t in (0 : ℝ)..R, struveH 1 t / (t : ℂ) ^ 2) atTop (𝓝 (π / 4)) := by
-  have h := tendsto_integral_cpow_mul_struveH_atTop (ν := 1) (by norm_num)
+  have h := tendsto_integral_cpow_neg_sub_one_mul_struveH_atTop (ν := 1) (by norm_num)
   have h2 : (-1 - 1 : ℂ) = -(2 : ℕ) := by norm_num
   have h3 : (2 : ℂ) ^ (1 + 1 : ℂ) * Gamma (1 + 1) = 4 := by
     rw [show (1 + 1 : ℂ) = (2 : ℕ) by norm_num, cpow_natCast, Nat.cast_ofNat,

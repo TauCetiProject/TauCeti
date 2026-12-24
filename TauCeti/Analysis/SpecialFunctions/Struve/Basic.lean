@@ -490,6 +490,13 @@ theorem cpow_neg_mul_struveH (ν z : ℂ) :
       regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) := by
   rw [struveH_eq_struveAux, cpow_neg_mul_struveAux_self, neg_one_mul]
 
+/-- The branch powers in `z^{−ν−1} 𝐇_ν(z)` cancel for `z ≠ 0`, giving an entire function. -/
+theorem cpow_neg_sub_one_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    z ^ (-ν - 1) * struveH ν z =
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) / 2 ^ (ν + 1) := by
+  rw [cpow_sub _ _ hz, cpow_one, div_mul_eq_mul_div, cpow_neg_mul_struveH]
+  field_simp
+
 /-- The branch powers in `z^{−ν} 𝐋_ν(z)` cancel, including at zero, giving an entire function. -/
 theorem cpow_neg_mul_struveL (ν z : ℂ) :
     z ^ (-ν) * struveL ν z = z / 2 ^ (ν + 1) *
