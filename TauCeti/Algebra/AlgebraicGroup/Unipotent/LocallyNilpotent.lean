@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
@@ -214,35 +215,18 @@ theorem exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero
     (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) (x : A ⊗[k] K) :
     ∃ n, (Bialgebra.leftInvariantDerivation
       (tangentBaseChangeLieEquiv (derivationComp f d)))^[n] x = 0 := by
-  let : Comodule k H K := Corestrict (M := K) f.toCoalgHom
-  let := Comodule.baseChange (R := k) (H := H) (M := K) A
-  let φ : A ⊗[k] H →ₗ[A] A := (Bialgebra.CounitAlgebra.algEquivSelf A (A ⊗[k] H) A).toLinearMap ∘ₗ
-    (tangentBaseChangeLieEquiv d).toLinearMap
-  have hφ : φ 1 = 0 := by
-    rw [LinearMap.comp_apply, Derivation.coeFn_coe, Derivation.map_one_eq_zero, map_zero]
-  have hX : (Bialgebra.leftInvariantDerivation
-      (tangentBaseChangeLieEquiv (derivationComp f d))).toLinearMap =
-      convolutionAction (R := A) (C := A ⊗[k] H) (M := A ⊗[k] K) (toConv φ) := by
-    refine LinearMap.ext fun y ↦ ?_
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => rw [map_add, map_add, hy, hz]
-    | tmul a h =>
-      rw [Derivation.coeFn_coe, Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
-        convolutionAction_apply, baseChange_coact, baseChangeCoact_tmul, corestrict_coact_apply,
-        instSelf_coact, ofConv_toConv]
-      induction Coalgebra.comul (R := k) h using TensorProduct.inductionOn with
-      | add y z hy hz => simp only [tmul_add, map_add, smul_add, hy, hz]
-      | tmul y z =>
-        -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
-        simp only [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-          LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
-          AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
-          algEquivSelf_derivationComp_apply, TensorProduct.map_tmul, LinearMap.id_apply, one_mul,
-          LinearMap.lTensor_tmul, TensorProduct.comm_tmul, TensorProduct.smul_tmul', smul_eq_mul,
-          mul_comm a, CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom, BialgHom.coe_toAlgHom, φ]
-  obtain ⟨n, hn⟩ := exists_pow_convolutionAction_baseChange_apply_eq_zero hH A
-    (f := toConv φ) hφ x
-  exact ⟨n, by rwa [← hX, pow_apply_eq_iterate] at hn⟩
+  -- The vector field of the image of `d` is the differentiated action of `d` on the coordinate ring
+  -- of `Spec K`, corestricted along the base change `F` of `f`.
+  let F := Bialgebra.TensorProduct.map (BialgHom.id A A) f
+  let : Comodule A (A ⊗[k] H) (A ⊗[k] K) := Corestrict F.toCoalgHom
+  obtain ⟨n, hn⟩ :=
+    exists_pow_differential_apply_eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+      (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hH A (tangentBaseChangeLieEquiv d))
+      x
+  rw [LinearMap.ext (differential_corestrict (A ⊗[k] K) F (tangentBaseChangeLieEquiv d)),
+    ← f.tangentBaseChangeLieEquiv_derivationComp, ← Bialgebra.toLinearMap_leftInvariantDerivation,
+    pow_apply_eq_iterate] at hn
+  exact ⟨n, hn⟩
 
 /-- **The tangent vectors of a unipotent subgroup are `ad`-nilpotent.** Let `f : K → H` be the
 comorphism of a homomorphism from a unipotent group `Spec H` to an affine monoid `Spec K` with
