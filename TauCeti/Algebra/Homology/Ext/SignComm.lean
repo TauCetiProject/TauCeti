@@ -25,9 +25,7 @@ in `TotalExt`.
 
 * `CategoryTheory.Abelian.Ext.extClass_sign_comm_mk₀`: degree-zero base case for `Ext.mk₀ f`.
 * `CategoryTheory.Abelian.Ext.extClass_sign_comm`: sign commutation in `Ext`.
-* `CategoryTheory.Abelian.TotalExt.extClass_sign_comm_of_ext`,
-  `CategoryTheory.Abelian.TotalExt.extClass_sign_comm`: corresponding sign commutation formulas in
-  `TotalExt`.
+* `CategoryTheory.Abelian.TotalExt.extClass_sign_comm`: sign commutation in `TotalExt`.
 * `CategoryTheory.Abelian.TotalExt.comp_degreeTwo_comm`: naturality of a degree-two `Ext` family
   factored through two objectwise short exact sequences of functors and a natural transformation
   with respect to `TotalExt` classes from `𝒜` mapped along `F₄` and `G`.
@@ -99,23 +97,14 @@ theorem Ext.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
           rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass,
             Ext.comp_assoc _ _ _ (add_comm 1 n) rfl (by omega)]
 
-/-- Transport a homogeneous `Ext` sign commutation identity for `x` to `TotalExt`. -/
-theorem TotalExt.extClass_sign_comm_of_ext {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a)
-    (hx : (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
-      (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a)) :
+/-- Sign commutation in `TotalExt` for `S`. -/
+theorem TotalExt.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
     TotalExt.comp (TotalExt.map S.X₃ (DirectSum.of _ a x)) (DirectSum.of _ 1 (hS Y).extClass) =
       (-1 : ℤ) ^ a • TotalExt.comp (DirectSum.of _ 1 (hS X).extClass)
         (TotalExt.map S.X₁ (DirectSum.of _ a x)) := by
   dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₃, evaluation_obj_obj]
   rw [TotalExt.map_of, TotalExt.map_of, TotalExt.comp_of_of _ _ rfl,
-    TotalExt.comp_of_of _ _ (add_comm 1 a), hx, map_zsmul]
-
-/-- Sign commutation in `TotalExt` for `S`. -/
-theorem TotalExt.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
-    TotalExt.comp (TotalExt.map S.X₃ (DirectSum.of _ a x)) (DirectSum.of _ 1 (hS Y).extClass) =
-      (-1 : ℤ) ^ a • TotalExt.comp (DirectSum.of _ 1 (hS X).extClass)
-        (TotalExt.map S.X₁ (DirectSum.of _ a x)) :=
-  TotalExt.extClass_sign_comm_of_ext S hS x (Ext.extClass_sign_comm S hS x)
+    TotalExt.comp_of_of _ _ (add_comm 1 a), Ext.extClass_sign_comm S hS x, map_zsmul]
 
 /-- For `y : TotalExt X Y`, the degree-two family `ξ Z : Ext (F₄.obj Z) (G.obj Z) 2` factored
 through two objectwise short exact sequences of functors and a natural transformation `u : F₀ ⟶ G`
