@@ -65,6 +65,13 @@ def IsHarmonic (f : Plane → ℝ) : Prop :=
   ∀ (m : ℕ) (x : ↥(vertices m)), x.val ∉ vertices 0 →
     (levelNetwork m).HarmonicAt (fun y ↦ f y) x
 
+/-- Unfolding `IsHarmonic`: harmonicity in `levelNetwork m` at every non-corner vertex of every
+level `m`. -/
+theorem isHarmonic_def {f : Plane → ℝ} :
+    IsHarmonic f ↔ ∀ (m : ℕ) (x : ↥(vertices m)), x.val ∉ vertices 0 →
+      (levelNetwork m).HarmonicAt (fun y ↦ f y) x :=
+  Iff.rfl
+
 open Classical in
 /-- **Harmonicity in a level network.** Since every edge of level `m` has the same conductance,
 a function is harmonic in `levelNetwork m` at a vertex `x` exactly when the differences
@@ -126,7 +133,7 @@ theorem IsHarmonic.eqOn_vertices {f g : Plane → ℝ} (hf : IsHarmonic f) (hg :
   intro x hx
   have hB : EqOn (fun y : ↥(vertices m) ↦ f y) (fun y ↦ g y) {y | y.val ∈ vertices 0} := by
     intro y hy
-    obtain ⟨i, hi⟩ := mem_vertices_zero.1 hy
+    obtain ⟨i, hi⟩ := mem_vertices_zero.1 (Set.mem_ofPred.1 hy)
     simp only [← hi, h]
   exact congrFun ((levelNetwork m).eq_of_eqOn_of_harmonicAt hB (hf m) (hg m)
     (exists_corner_reachable m)) ⟨x, hx⟩
@@ -155,7 +162,7 @@ theorem IsHarmonic.exists_le_corner {f : Plane → ℝ} (hf : IsHarmonic f) {x :
   obtain ⟨m, hm⟩ := mem_vertexSet.1 hx
   obtain ⟨b, hb, -, hle⟩ := (levelNetwork m).exists_mem_le_of_harmonicAt (f := fun y ↦ f y)
     ⟨x, hm⟩ (exists_corner_reachable m _) fun v _ hv ↦ hf m v hv
-  obtain ⟨i, hi⟩ := mem_vertices_zero.1 (show b.val ∈ vertices 0 from hb)
+  obtain ⟨i, hi⟩ := mem_vertices_zero.1 (Set.mem_ofPred.1 hb)
   exact ⟨i, hi ▸ hle⟩
 
 /-- **The minimum principle on the vertices.** At every vertex a harmonic function is at least
@@ -188,23 +195,6 @@ theorem inf'_le_and_le_sup'_of_isHarmonic {K : Set Plane} (hK : sierpinskiIFS.Is
   rwa [isClosed_Icc.closure_eq] at h
 
 /-! ### The first coordinate is not harmonic -/
-
-open Classical in
-/-- A sum over the neighbours `y` of a vertex `x` in the level-`m` graph is a sum over the edges
-of level `m` through `x`. -/
-private theorem sum_neighbours_eq_sum_edges {m : ℕ} (x : ↥(vertices m)) (g : Plane → ℝ) :
-    ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, g y.val =
-      ∑ e ∈ edges m with x.val ∈ e,
-        Sym2.lift ⟨fun a b ↦ g a + g b - g x.val, fun _ _ ↦ by ring⟩ e := by
-  refine Finset.sum_bij (fun y _ ↦ s(x.val, y.val)) (fun y hy ↦ ?_) (fun y _ z _ h ↦ ?_)
-    (fun e he ↦ ?_) (fun y _ ↦ ?_)
-  · exact Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hy).2, Sym2.mem_mk_left _ _⟩
-  · exact Subtype.ext (Sym2.congr_right.1 h)
-  · obtain ⟨he, hx⟩ := Finset.mem_filter.1 he
-    obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.1 hx
-    exact ⟨⟨b, mem_vertices_of_mem_edges he (Sym2.mem_mk_right _ _)⟩,
-      Finset.mem_filter.2 ⟨Finset.mem_univ _, he⟩, rfl⟩
-  · simp
 
 /-- The first coordinate of the midpoint of two corners. -/
 private theorem midpoint_corner_apply_zero (i j : Fin 3) :
@@ -241,16 +231,11 @@ theorem not_isHarmonic_coord_zero : ¬IsHarmonic fun x : Plane ↦ x 0 := by
   have hq₀ : q ∉ vertices 0 := by
     rw [mem_vertices_zero]
     rintro ⟨i, hi⟩
-    have h₀ := congrArg (fun x : Plane ↦ x 0) hi
-    simp only [hq, midpoint_corner_apply_zero, corner_apply_zero] at h₀
-    fin_cases i <;> norm_num at h₀
+    rcases (midpoint_corner_one_two_eq_iff i i).1 (hi.symm.trans (midpoint_self ℝ _).symm) with
+      ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> simp at h
   have hsum := harmonicAt_levelNetwork_iff.1 (h 1 ⟨q, hq₁⟩ hq₀)
-  have he : edges 0 = Finset.univ.image fun i : Fin 3 ↦ s(corner i, corner (i + 1)) := by
-    ext e
-    simp
-  rw [sum_neighbours_eq_sum_edges ⟨q, hq₁⟩ fun y ↦ y 0 - q 0, Finset.sum_filter,
-    sum_edges_succ, Finset.sum_congr rfl fun i _ ↦ by
-      rw [he, Finset.sum_image mk_corner_corner_add_one_injective.injOn]] at hsum
+  rw [sum_neighbors_eq_sum_edges ⟨q, hq₁⟩ fun y ↦ y 0 - q 0, Finset.sum_filter] at hsum
+  simp only [sum_edges_succ, sum_edges_zero] at hsum
   simp only [Fin.sum_univ_three, Sym2.map_mk, Sym2.mem_iff, cellMap_apply, hq,
     midpoint_corner_one_two_eq_iff, Sym2.lift_mk, Fin.isValue] at hsum
   simp only [midpoint_corner_apply_zero, corner_apply_zero, midpoint_self] at hsum
