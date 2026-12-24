@@ -15,16 +15,17 @@ import TauCeti.NumberTheory.ZetaValues
 
 The signed Euler numbers `𝐄ₙ` (`TauCeti.eulerNumber`) and the Bernoulli numbers `Bₙ` (with
 `B₁ = -1/2`) determine each other by finite sums, and together give the values of the Bernoulli
-polynomials at `1/4`.
+polynomials at `1/4`. Every identity is over `ℚ`.
 
 For the value at `1/4`, the multiplication theorem of the Bernoulli polynomials at `m = 2` gives
 `Bₙ(1/4) + Bₙ(3/4)` and the expression of the Euler polynomials through the Bernoulli polynomials
-gives `Bₙ(3/4) - Bₙ(1/4)`. The two sums are the expansions of the Euler polynomials at `0` and at
-`1/2`, evaluated at `1/2` and at `0` respectively. Every identity is over `ℚ`.
+gives `Bₙ(3/4) - Bₙ(1/4)`.
+
+To express Euler numbers through Bernoulli numbers, we evaluate the expansion of `Eₙ` about `0`
+at `1/2`. For the reverse identity, we evaluate the expansion about `1/2` at `0`.
 
 ## Main statements
 
-* `Polynomial.euler_eval_zero_of_even`: `Eₙ(0) = 0` for even `n ≠ 0`.
 * `TauCeti.bernoulli_eval_inv_four`: `Bₙ(1/4) = -((2ⁿ - 2) Bₙ + n 𝐄_{n-1})/4ⁿ` for every `n`
   (DLMF 24.4.31).
 * `TauCeti.bernoulli_eval_inv_four_of_odd`: `Bₙ(1/4) = -n 𝐄_{n-1}/4ⁿ` for odd `n`.
@@ -44,11 +45,6 @@ gives `Bₙ(3/4) - Bₙ(1/4)`. The two sums are the expansions of the Euler poly
 public section
 
 open Finset
-
-/-- The Euler polynomials of even nonzero degree vanish at `0`. -/
-theorem Polynomial.euler_eval_zero_of_even {n : ℕ} (hn : Even n) (h0 : n ≠ 0) :
-    (euler n).eval 0 = 0 := by
-  rw [euler_eval_zero, bernoulli_eq_zero_of_odd hn.add_one (by omega), mul_zero]
 
 namespace TauCeti
 
