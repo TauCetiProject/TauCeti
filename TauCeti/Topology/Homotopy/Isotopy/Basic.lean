@@ -489,6 +489,7 @@ def ofContinuousFamily
     (h0 : F 0 = Homeomorph.refl Y) : AmbientIsotopy Y where
   toContinuousMap := ⟨fun p => F p.1 p.2, hF⟩
   isHomeomorph_total' :=
+    -- By prodShear_apply, refl/toEquiv reduce this to (t, y) ↦ (t, F t y).
     (Homeomorph.prodShear (Homeomorph.refl I) (fun t ↦ (F t).toEquiv) hF hFs).isHomeomorph
   map_zero_left' y := by
     simpa using congrArg (fun f : Y ≃ₜ Y => f y) h0
