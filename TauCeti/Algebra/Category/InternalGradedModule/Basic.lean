@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Shift
 
 /-!
@@ -70,6 +69,16 @@ abbrev shiftFunctor [AddGroup ι] (c : ι) :
   map f := ⟨f.hom, fun p x hx ↦ by
     rw [InternalGrading.shift_piece] at hx ⊢
     exact f.map_mem _ hx⟩
+
+/-- Shifting the grading keeps the underlying module. -/
+@[simp] theorem shiftFunctor_obj_toModuleCat [AddGroup ι] (c : ι)
+    (X : InternalGradedModule.{u, v, w} R ι) :
+    ((shiftFunctor R c).obj X).toModuleCat = X.toModuleCat := (rfl)
+
+/-- The grading of the shifted module is the shift by `c` of the original grading. -/
+@[simp] theorem shiftFunctor_obj_grading [AddGroup ι] (c : ι)
+    (X : InternalGradedModule.{u, v, w} R ι) :
+    ((shiftFunctor R c).obj X).grading = X.grading.shift c := (rfl)
 
 /-- Shifting the gradings keeps the underlying linear map of a morphism. -/
 @[simp] theorem shiftFunctor_map_hom [AddGroup ι] (c : ι) {X Y : InternalGradedModule.{u, v, w} R ι}

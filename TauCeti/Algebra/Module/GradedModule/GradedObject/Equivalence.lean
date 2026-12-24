@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.InternalGradedModule.Basic
-public import TauCeti.Algebra.Module.GradedModule.GradedObject
 public import TauCeti.Algebra.Module.GradedModule.GradedObject.Shift
 
 /-!

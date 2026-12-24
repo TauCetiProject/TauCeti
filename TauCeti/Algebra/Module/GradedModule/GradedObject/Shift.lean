@@ -62,15 +62,15 @@ def toGradedObjectShiftIso (G : InternalGrading R M ι) {s c : ι} {n : ℤ} (h 
 @[simp↓]
 theorem coe_toGradedObjectShiftIso_hom_apply (G : InternalGrading R M ι) {s c : ι} {n : ℤ}
     (h : n • s = c) (p : ι) (x : (G.shift c).piece p) :
-    Subtype.val ((G.toGradedObjectShiftIso h).hom p x) = (x : M) :=
-  (rfl)
+    Subtype.val ((G.toGradedObjectShiftIso h).hom p x) = (x : M) := by
+  simp [toGradedObjectShiftIso]
 
 /-- The inverse shift comparison keeps the underlying homogeneous element. -/
 @[simp↓]
 theorem coe_toGradedObjectShiftIso_inv_apply (G : InternalGrading R M ι) {s c : ι} {n : ℤ}
     (h : n • s = c) (p : ι) (x : G.piece (p + n • s)) :
-    Subtype.val ((G.toGradedObjectShiftIso h).inv p x) = (x : M) :=
-  (rfl)
+    Subtype.val ((G.toGradedObjectShiftIso h).inv p x) = (x : M) := by
+  simp [toGradedObjectShiftIso]
 
 /-- The shift comparison is natural: for a linear map which preserves the homogeneous pieces, it
 intertwines the restrictions to the pieces of the shifted gradings with the shift of the

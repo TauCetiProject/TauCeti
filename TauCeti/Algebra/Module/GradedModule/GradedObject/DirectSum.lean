@@ -50,6 +50,16 @@ abbrev directSumCofan : Cofan fun j ↦ (G j).toGradedObject :=
       rw [directSum_piece]
       exact lof_mem_directSumPiece G p j ⟨x, hx⟩
 
+/-- The point of the cofan is the graded object of homogeneous pieces of the direct sum. -/
+@[simp]
+theorem directSumCofan_pt : (directSumCofan G).pt = (directSum G).toGradedObject := (rfl)
+
+/-- On underlying elements, the injections of the cofan are the inclusions of the summands in the
+direct sum. -/
+theorem coe_directSumCofan_inj_apply (j : J) (p : ι) (x : (G j).piece p) :
+    Subtype.val ((directSumCofan G).inj j p x) = DirectSum.lof R J M j x := by
+  rw [cofan_mk_inj, ModuleCat.ofHom_apply, LinearMap.coe_restrict_apply]
+
 /-- In each degree, the homogeneous piece of a direct sum of internal gradings is the coproduct of
 the homogeneous pieces of the summands. -/
 noncomputable def directSumCofanEvalIsColimit (p : ι) :
@@ -63,7 +73,7 @@ noncomputable def directSumCofanEvalIsColimit (p : ι) :
 /-- **The homogeneous pieces of a direct sum of internal gradings are the coproduct, in the category
 of graded objects, of the homogeneous pieces of the summands.** -/
 noncomputable def directSumCofanIsColimit : IsColimit (directSumCofan G) :=
-  Pi.isColimitOfEval (C := fun _ ↦ ModuleCat R) _ fun p ↦
+  Cocone.isColimitOfPiEval (C := fun _ ↦ ModuleCat R) _ fun p ↦
     (Cofan.isColimitMapCoconeEquiv _ _ _).symm (directSumCofanEvalIsColimit G p)
 
 end TauCeti.InternalGrading

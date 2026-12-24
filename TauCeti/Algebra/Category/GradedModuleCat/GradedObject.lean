@@ -349,9 +349,9 @@ theorem ι_toGradedObjectFunctorCoproductIso_hom {J : Type w}
   apply ConcreteCategory.hom_ext
   intro x
   apply Subtype.ext
-  simp only [Cofan.mk_ι_app, cofan_mk_inj]
-  rw [ModuleCat.ofHom_apply, LinearMap.coe_restrict_apply, toGradedObjectFunctor_map_apply,
-    hom_coproductCofan_inj, DirectSum.lof_eq_of R, DirectSum.lof_eq_of A]
+  rw [Cofan.mk_ι_app, InternalGrading.coe_directSumCofan_inj_apply,
+    toGradedObjectFunctor_map_apply, hom_coproductCofan_inj, DirectSum.lof_eq_of R,
+    DirectSum.lof_eq_of A]
 
 end Coproduct
 
