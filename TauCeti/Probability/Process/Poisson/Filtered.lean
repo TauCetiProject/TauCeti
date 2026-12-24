@@ -14,6 +14,7 @@ public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Distributions.Poisson.Tail
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
@@ -42,9 +43,9 @@ The rate may be zero, in which case the process vanishes almost surely at every 
 * `IsFilteredPoissonProcess.hasLaw_eval`, `integral_eval`, `variance_eval`, `memLp_eval`: `N t`
   has the Poisson law of parameter `α * t`, hence every finite moment, mean `α * t` and variance
   `α * t`.
-* `IsFilteredPoissonProcess.measureReal_sub_eq_zero`, `measure_eval_ne_le`, `ae_exists_nat_eq`,
-  `ae_le`: elementary zero-increment probabilities, deviation bounds, integer-valuedness, and
-  pairwise almost-sure monotonicity.
+* `IsFilteredPoissonProcess.measureReal_sub_eq_zero`, `measureReal_one_le_sub`,
+  `measure_eval_ne_le`, `ae_exists_nat_eq`, `ae_le`: elementary increment probabilities, deviation
+  bounds, integer-valuedness, and pairwise almost-sure monotonicity.
 * `IsFilteredPoissonProcess.adapted_nat`, `measurable_eval_nat`, `hasLaw_eval_nat`,
   `hasLaw_sub_nat`: adaptedness and native `ℕ`-valued Poisson laws for counting processes whose
   real cast is a filtered Poisson process.
@@ -164,6 +165,17 @@ theorem measureReal_sub_eq_zero (h : IsFilteredPoissonProcess ℱ α N P) {s t :
     simp
   rw [hpre, poissonMeasure_real_singleton, NNReal.coe_mul, NNReal.coe_sub hst]
   simp
+
+/-- For `s ≤ t`, the increment `N t - N s` is at least `1` with probability
+`1 - exp (-(α * (t - s)))`. -/
+theorem measureReal_one_le_sub (h : IsFilteredPoissonProcess ℱ α N P) {s t : ℝ≥0}
+    (hst : s ≤ t) :
+    P.real {ω | 1 ≤ N t ω - N s ω} = 1 - exp (-(α * (t - s) : ℝ)) := by
+  -- The floor of the increment is a Poisson variable, positive when the increment is at least `1`.
+  have hlaw := (h.hasLaw_sub hst).natFloor_of_map_natCast.measureReal_eq
+    (p := fun k ↦ 0 < k) .of_discrete
+  rw [poissonMeasure_real_tail_zero] at hlaw
+  simpa [Nat.floor_pos, NNReal.coe_sub hst] using hlaw
 
 /-- The measure of the event `{N t ≠ N s}` for `s ≤ t` is bounded by `α * (t - s)`. -/
 theorem measure_eval_ne_le (h : IsFilteredPoissonProcess ℱ α N P) {s t : ℝ≥0} (hst : s ≤ t) :

@@ -156,7 +156,7 @@ theorem listRemainderLabels_divisors_three :
   simp [Finset.sort_insert, Nat.totient_prime Nat.prime_three, List.range_succ]
 
 /-- The remainder matrix of `E_1` is `[1]`. -/
-example : simultaneousRemainderMatrix ℤ 1 = !![1] := by
+theorem simultaneousRemainderMatrix_one : simultaneousRemainderMatrix ℤ 1 = !![1] := by
   refine Eq.trans ?_ remainderMatrix_one_X_sub_one
   ext r k
   fin_cases r
@@ -165,7 +165,8 @@ example : simultaneousRemainderMatrix ℤ 1 = !![1] := by
   exact (remainderMatrix_natAdd (1 : ℤ[X]) (X - 1) (0 : Fin 1) k).symm
 
 /-- The remainder matrix of `E_2` has rows `[1, 1]` and `[1, -1]`. -/
-example : simultaneousRemainderMatrix ℤ 2 = !![1, 1; 1, -1] := by
+theorem simultaneousRemainderMatrix_two :
+    simultaneousRemainderMatrix ℤ 2 = !![1, 1; 1, -1] := by
   refine Eq.trans ?_ remainderMatrix_X_sub_one_X_add_one
   ext r k
   fin_cases r
@@ -177,7 +178,8 @@ example : simultaneousRemainderMatrix ℤ 2 = !![1, 1; 1, -1] := by
     exact (remainderMatrix_natAdd (X - 1 : ℤ[X]) (X + 1) (0 : Fin 1) k).symm
 
 /-- The remainder matrix of `E_3` has rows `[1, 1, 1]`, `[1, 0, -1]` and `[0, 1, -1]`. -/
-example : simultaneousRemainderMatrix ℤ 3 = !![1, 1, 1; 1, 0, -1; 0, 1, -1] := by
+theorem simultaneousRemainderMatrix_three :
+    simultaneousRemainderMatrix ℤ 3 = !![1, 1, 1; 1, 0, -1; 0, 1, -1] := by
   refine Eq.trans ?_ remainderMatrix_X_sub_one_X_sq_add_X_add_one
   have h3 : cyclotomic 3 ℤ = X ^ 2 + X + 1 := by simp [cyclotomic_three]
   ext r k
