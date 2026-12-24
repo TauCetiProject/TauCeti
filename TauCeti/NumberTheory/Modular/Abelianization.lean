@@ -53,6 +53,8 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
   `9`, `1` and `6` of `S`, `T` and `-1`.
 * `TauCeti.ModularGroup.hom_ext_T`: a homomorphism from `SL(2, ℤ)` to a commutative group
   is determined by its value at `T`.
+* `TauCeti.ModularGroup.apply_neg_one_eq_apply_T_pow_six`: such a homomorphism sends `-1` to the
+  sixth power of its value at `T`.
 * `TauCeti.ModularGroup.sl2zAbelianization_pow_twelve_eq_one`, `apply_pow_twelve_eq_one`: every
   element of the abelianization of `SL(2, ℤ)`, and so every value of a homomorphism from
   `SL(2, ℤ)` to a commutative group, has order dividing `12`.
@@ -307,6 +309,18 @@ theorem hom_ext_T {G : Type*} [CommGroup G] {f g : SL(2, ℤ) →* G} (h : f T =
   obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 (mem_zpowers_of_T (Group.Abelianization.of γ))
   rw [← Group.Abelianization.lift_apply_of f, ← Group.Abelianization.lift_apply_of g, ← hn,
     map_zpow, map_zpow, Group.Abelianization.lift_apply_of, Group.Abelianization.lift_apply_of, h]
+
+/-- **A character of `SL(2, ℤ)` at `-1`.** A homomorphism from `SL(2, ℤ)` to a commutative group
+sends `-1` to the sixth power of its value at `T`, since the classes of `-1` and `T` in the
+abelianization `ℤ/12` are `6` and `1`. -/
+theorem apply_neg_one_eq_apply_T_pow_six {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* G) :
+    f (-1) = f T ^ 6 := by
+  have h : Group.Abelianization.of (-1 : SL(2, ℤ)) = Group.Abelianization.of T ^ 6 := by
+    refine sl2zAbelianizationMulEquiv.injective ?_
+    rw [map_pow, sl2zAbelianizationMulEquiv_of_neg_one, sl2zAbelianizationMulEquiv_of_T,
+      ← ofAdd_nsmul]
+    decide
+  rw [← Group.Abelianization.lift_apply_of f, h, map_pow, Group.Abelianization.lift_apply_of]
 
 /-- Every element of the abelianization of `SL(2, ℤ)` has order dividing `12`. -/
 theorem sl2zAbelianization_pow_twelve_eq_one (x : Group.Abelianization SL(2, ℤ)) :
