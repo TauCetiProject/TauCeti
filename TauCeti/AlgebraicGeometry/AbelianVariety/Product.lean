@@ -300,11 +300,7 @@ composites of the projections with the inclusions `x ↦ (x, 0)` and `y ↦ (0, 
 binary analogue of `TauCeti.AlgebraicGeometry.AbelianVariety.finset_prod_π_comp_piι`. -/
 lemma fst_comp_lift_mul_snd_comp_lift (A B : AbelianVariety K) :
     fst A B ≫ lift (𝟙 A) 1 * snd A B ≫ lift 1 (𝟙 B) = 𝟙 (prod A B) := by
-  refine hom_ext ?_ ?_
-  · rw [Hom.mul_comp, Category.assoc, Category.assoc, lift_fst, lift_fst, Category.comp_id,
-      Hom.comp_one, _root_.mul_one, Category.id_comp]
-  · rw [Hom.mul_comp, Category.assoc, Category.assoc, lift_snd, lift_snd, Category.comp_id,
-      Hom.comp_one, _root_.one_mul, Category.id_comp]
+  apply hom_ext <;> simp
 
 /-- The automorphism of `prod A A` that fixes the first coordinate and adds it to the second. -/
 def shearMulRight (A : AbelianVariety K) : prod A A ≅ prod A A :=
