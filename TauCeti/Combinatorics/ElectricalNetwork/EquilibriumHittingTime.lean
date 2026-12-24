@@ -20,12 +20,12 @@ mass `c x * P_x(τ_B < τ_A⁺) / cap(A, B)`, the random walk hits `B` in mean t
 where `c y` is the weight of `y` and `h = P_·(τ_A < τ_B)` is the equilibrium potential. For a single
 starting vertex `x ∉ B` the equilibrium measure is the point mass at `x`, so
 
-`E_x τ_B = (∑ y, c y * P_y(τ_x < τ_B)) / cap({x}, B)`.
+`E_x τ_B = (∑ y, c y * P_y(τ_x < τ_B)) / cap({x}, B)`,
 
-This expresses a mean hitting time through one capacity and one equilibrium potential, both of which
-have variational descriptions or bounds, and it is how mean exit times of metastable chains are
-estimated. When `B = {z}` as well, the normalized potential `P_y(τ_x < τ_z) / cap({x}, {z})` is the
-voltage of a unit current from `x` to `z`
+and for `x ∈ B` both sides are `0`. This expresses a mean hitting time through one capacity and one
+equilibrium potential, both of which have variational descriptions or bounds, and it is how mean
+exit times of metastable chains are estimated. When `B = {z}` as well, the normalized potential
+`P_y(τ_x < τ_z) / cap({x}, {z})` is the voltage of a unit current from `x` to `z`
 (`TauCeti.ElectricalNetwork.hitBefore_singleton_div_capacity`) and the formula is the hitting time
 identity `TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum`.
 
@@ -128,22 +128,31 @@ theorem meanHittingTime_equilibriumMeasure_of_union_eq_univ [DecidableEq V] (hAB
     sum_eq_zero (s := B) fun x hx => by rw [hitBefore_eq_zero_of_mem (mem_coe.2 hx), mul_zero],
     add_zero]
 
-/-- **The mean hitting time formula from a vertex, before division.** If every vertex can reach `B`
-and `x ∉ B`, then `cap({x}, B) * E_x τ_B = ∑ y, c y * P_y(τ_x < τ_B)`. -/
-theorem capacity_mul_toReal_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) {x : V}
-    (hx : x ∉ B) :
+/-- **The mean hitting time formula from a vertex, before division.** If every vertex can reach `B`,
+then `cap({x}, B) * E_x τ_B = ∑ y, c y * P_y(τ_x < τ_B)` for every vertex `x`. For `x ∈ B` both
+sides are `0`. -/
+theorem capacity_mul_toReal_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (x : V) :
     N.capacity {x} B * (N.walk.meanHittingTime (Measure.dirac x) B).toReal =
       ∑ y, N.weight y * N.hitBefore {x} B y := by
-  simpa [capacity_singleton_left] using
-    sum_weight_mul_escapeProb_mul_toReal_meanHittingTime (disjoint_singleton_left.2 hx) hB
+  by_cases hx : x ∈ B
+  · -- The walk cannot enter `{x} ⊆ B` strictly before `B`, and from `x` it is in `B` at time zero.
+    have hle (ω : ℕ → V) : Function.hittingAfter ω B 0 ≤ Function.hittingAfter ω {x} 0 :=
+      ω.hittingAfter_set_antitone 0 (Set.singleton_subset_iff.2 (mem_coe.2 hx))
+    have h0 (y : V) : N.hitBefore {x} B y = 0 := by simp [hitBefore_def, (hle _).not_gt]
+    simp [h0, Kernel.meanHittingTime_dirac_of_mem B.measurableSet (mem_coe.2 hx)]
+  · simpa [capacity_singleton_left] using
+      sum_weight_mul_escapeProb_mul_toReal_meanHittingTime (disjoint_singleton_left.2 hx) hB
 
 /-- **The mean hitting time formula from a vertex** (Bovier–Eckhoff–Gayrard–Klein, (3.26)). If every
-vertex can reach `B`, as on a connected network with `B` nonempty, the walk started at `x ∉ B` hits
-`B` in mean time `(∑ y, c y * P_y(τ_x < τ_B)) / cap({x}, B)`. -/
+vertex can reach `B`, as on a connected network with `B` nonempty, the walk started at `x` hits `B`
+in mean time `(∑ y, c y * P_y(τ_x < τ_B)) / cap({x}, B)`. For `x ∈ B` both sides are `0`. -/
 theorem meanHittingTime_walk_eq_sum_hitBefore_div_capacity
-    (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) {x : V} (hx : x ∉ B) :
+    (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (x : V) :
     N.walk.meanHittingTime (Measure.dirac x) B =
       ENNReal.ofReal ((∑ y, N.weight y * N.hitBefore {x} B y) / N.capacity {x} B) := by
+  by_cases hx : x ∈ B
+  · simp [← capacity_mul_toReal_meanHittingTime hB x,
+      Kernel.meanHittingTime_dirac_of_mem B.measurableSet (mem_coe.2 hx)]
   obtain ⟨b, hb, hxb⟩ := hB x
   have hxB : Disjoint {x} B := disjoint_singleton_left.2 hx
   have hcap := capacity_pos_of_reachable hxB (mem_singleton_self x) hb hxb

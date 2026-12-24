@@ -10,6 +10,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Capacity
+import TauCeti.Examples.Combinatorics.ElectricalNetwork.Thomson
 
 /-!
 # Mean hitting times on a weighted triangle
@@ -42,17 +43,8 @@ theorem weight_triangle : triangle.weight = ![3, 4, 6] := by
 
 /-- The equilibrium potential `P_·(τ_0 < τ_2)` on the weighted triangle is `(1, 1/4, 0)`. -/
 theorem hitBefore_triangle_zero_two : triangle.hitBefore {0} {2} = ![1, 1 / 4, 0] := by
-  have h0 : triangle.hitBefore {0} {2} 0 = 1 := by simp
-  have h2 : triangle.hitBefore {0} {2} 2 = 0 := by simp
-  have h1 := sum_cond_mul_hitBefore_sub_eq_zero (N := triangle) (A := {0}) (B := {2}) (x := 1)
-    (by simp) (by simp)
-  simp only [Fin.sum_univ_three, h0, h2, triangle_cond] at h1
   funext x
-  fin_cases x
-  · exact h0
-  · simp at h1 ⊢
-    linarith
-  · exact h2
+  fin_cases x <;> simp [ElectricalNetworkThomson.hitBefore_triangle_zero_two]
 
 /-- The equilibrium potential `P_·(τ_2 < τ_0)` on the weighted triangle is `(0, 3/4, 1)`, the
 complement of `P_·(τ_0 < τ_2)`. -/
@@ -71,7 +63,7 @@ theorem hitBefore_triangle_two_zero : triangle.hitBefore {2} {0} = ![0, 3 / 4, 1
 theorem meanHittingTime_triangle_zero_two :
     triangle.walk.meanHittingTime (Measure.dirac 0) {2} = ENNReal.ofReal (16 / 11) := by
   have h := meanHittingTime_walk_eq_sum_hitBefore_div_capacity (N := triangle) (B := {2})
-    (fun v => ⟨2, by simp, preconnected_triangle v 2⟩) (x := 0) (by simp)
+    (fun v => ⟨2, by simp, preconnected_triangle v 2⟩) 0
   rw [capacity_triangle_zero_two, Finset.coe_singleton, hitBefore_triangle_zero_two,
     weight_triangle] at h
   rw [h]
@@ -81,7 +73,7 @@ theorem meanHittingTime_triangle_zero_two :
 theorem meanHittingTime_triangle_two_zero :
     triangle.walk.meanHittingTime (Measure.dirac 2) {0} = ENNReal.ofReal (36 / 11) := by
   have h := meanHittingTime_walk_eq_sum_hitBefore_div_capacity (N := triangle) (B := {0})
-    (fun v => ⟨0, by simp, preconnected_triangle v 0⟩) (x := 2) (by simp)
+    (fun v => ⟨0, by simp, preconnected_triangle v 0⟩) 2
   rw [capacity_triangle_two_zero, Finset.coe_singleton, hitBefore_triangle_two_zero,
     weight_triangle] at h
   rw [h]
