@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Tame.InertiaCharacter
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
 import TauCeti.FieldTheory.Kummer.Continuous
-import TauCeti.GroupTheory.Exponent
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
@@ -63,8 +63,9 @@ theorem isCyclic_map_inertiaSubgroup {A : Type*} [Group A] [TopologicalSpace A]
   let f : Field.absoluteGaloisGroup Kᵥ →* R := F'.rangeRestrict
   have hf : Continuous f := hF'.subtype_mk _
   have hcard : (Nat.card R).Coprime (ringChar 𝓀[Kᵥ]) :=
-    (CharP.prime_ringChar 𝓀[Kᵥ]).coprime_card_of_pow_eq_one
-      (fun ⟨_, ⟨τ, rfl⟩⟩ ↦ Subtype.ext (by simpa [F'] using hm (j τ))) hp
+    (((CharP.prime_ringChar 𝓀[Kᵥ]).coprime_iff_not_dvd).mpr
+      (Group.not_dvd_natCard_of_pow_eq_one (CharP.prime_ringChar 𝓀[Kᵥ]) hp
+        fun ⟨_, ⟨τ, rfl⟩⟩ ↦ Subtype.ext (by simpa [F'] using hm (j τ)))).symm
   have hcyc := LocalFieldsRamification.isCyclic_map_inertiaSubgroup_of_coprime_card hf hcard
   -- local inertia is the preimage of `I_A` under `j`
   have hI : inertiaSubgroup Kᵥ =
