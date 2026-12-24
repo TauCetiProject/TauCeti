@@ -52,6 +52,8 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
 * `TauCeti.positionSum`, `TauCeti.lowersFlag_positionSum`, `TauCeti.positionSum_eq`: the
   superdiagonal flag-lowering sum on `positionGroup J v`, additive when the columns of `v` are
   linearly independent (`positionSum_one`, `positionSum_mul`, `positionSum_inv`).
+* `TauCeti.exists_positionSum_eq_linearMap_add`: over a field and for every `v`, `positionSum g` is
+  an affine function of `(g - 1) * v`.
 * `TauCeti.IsUnitaryPosition.inducesModFlag`, `TauCeti.IsUnitaryPosition.inducedHom`,
   `TauCeti.IsUnitaryPosition.exists_inducedHom_eq`,
   `TauCeti.IsUnitaryPosition.inducedHom_surjective`: the induced surjective homomorphism
@@ -317,6 +319,45 @@ noncomputable def positionSum (g : positionGroup J v) : K :=
 theorem lowersFlag_positionSum (g : positionGroup J v) :
     LowersFlag v (((g.val : GL n K) : Matrix n n K) - 1) (positionSum g) :=
   (mem_positionGroup_iff.mp g.property).choose_spec
+
+/-- For every `v`, `positionSum g` is an affine function of the matrix `(g - 1) * v`. If the sums
+with which `0` lowers the flag of `v` are all zero, the sum of `g - 1` is unique and linear in
+`(g - 1) * v`; otherwise every `σ` is a sum of every `g - 1`, and `positionSum` is constant. -/
+theorem exists_positionSum_eq_linearMap_add (J : Matrix n n K) (v : Matrix n (Fin (d + 1)) K) :
+    ∃ (ψ : Matrix n (Fin (d + 1)) K →ₗ[K] K) (c : K), ∀ g : positionGroup J v,
+      positionSum g = ψ ((((g.val : GL n K) : Matrix n n K) - 1) * v) + c := by
+  let P : Submodule K (Matrix (Fin d) (Fin (d + 1)) K) :=
+    { carrier := {N | ∀ a b, b.val ≤ a.val → N a b = 0}
+      zero_mem' := fun _ _ _ ↦ rfl
+      add_mem' := fun hM hN a b hab ↦ by simp [hM a b hab, hN a b hab]
+      smul_mem' := fun c N hN a b hab ↦ by simp [hN a b hab] }
+  let f : P →ₗ[K] Matrix n (Fin (d + 1)) K :=
+    (mulLeftLinearMap (Fin (d + 1)) K (v.submatrix id Fin.castSucc)).comp P.subtype
+  let φ : P →ₗ[K] K := (∑ a : Fin d, entryLinearMap K K a a.succ).comp P.subtype
+  have hφ (N : P) : φ N = ∑ a : Fin d, N.val a a.succ := by simp [φ]
+  by_cases hker : f.ker ≤ φ.ker
+  · obtain ⟨ψ, hψ⟩ : φ ∈ f.dualMap.range := by
+      rw [LinearMap.range_dualMap_eq_dualAnnihilator_ker, Submodule.mem_dualAnnihilator]
+      exact fun N hN ↦ hker hN
+    refine ⟨ψ, 0, fun g ↦ ?_⟩
+    obtain ⟨N, hN, hmul, hσ⟩ := lowersFlag_iff.mp (lowersFlag_positionSum g)
+    rw [← hσ, hmul, add_zero, ← hφ ⟨N, hN⟩, ← hψ]
+    rfl
+  · obtain ⟨M, hM, hM0⟩ := not_le_iff_exists_mem_notMem.mp hker
+    have hall (g : positionGroup J v) (σ : K) :
+        LowersFlag v (((g.val : GL n K) : Matrix n n K) - 1) σ := by
+      obtain ⟨N, hN, hmul, hσ⟩ := lowersFlag_iff.mp (lowersFlag_positionSum g)
+      let t := (σ - positionSum g) / φ M
+      refine lowersFlag_iff.mpr ⟨N + t • M.val, (P.add_mem hN (P.smul_mem t M.property)), ?_, ?_⟩
+      · have hM' : v.submatrix id Fin.castSucc * M.val = 0 := hM
+        rw [hmul, Matrix.mul_add, Matrix.mul_smul, hM', smul_zero, add_zero]
+      · have ht : t * φ M = σ - positionSum g := div_mul_cancel₀ _ hM0
+        simp [Finset.sum_add_distrib, ← Finset.mul_sum, ← hφ, hσ, ht]
+    refine ⟨0, positionSum (1 : positionGroup J v), fun g ↦ ?_⟩
+    rw [LinearMap.zero_apply, zero_add]
+    unfold positionSum
+    congr 1
+    exact funext fun σ ↦ propext (iff_of_true (hall g σ) (hall 1 σ))
 
 /-- When the columns of `v` are linearly independent, `positionSum g` is the unique sum `σ` with
 which `g - 1` lowers the flag of `v`. -/
