@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Basic.Real.Sign
 import TauCeti.Topology.MetricSpace.Holder
@@ -30,6 +31,13 @@ of the cusp `|x| ^ β` (`TauCeti.holderWith_norm_rpow`), and across it both valu
 `TauCeti.Analysis.SpecialFunctions.Pow.PowSign`). For `j = 1` this is the odd power
 `sign(x) |x| ^ β`. When `0 < β ≤ 1` it is the derivative of `|x| ^ (β + 1) / (β + 1)`, which is
 therefore `C^{1,β}`; at `β = 0` that primitive is `|x|`, which is not differentiable at `0`.
+
+The logarithm and the reciprocal are not Hölder on `(0, ∞)`, but their increments are bounded by a
+power of the increment of the variable times a negative power of the smaller point
+(`Real.abs_log_sub_log_le_rpow`, `Real.abs_inv_sub_inv_le_rpow`):
+`|log a - log b| ≤ β⁻¹ |a - b|^β min(a, b)^(-β)` and
+`|a⁻¹ - b⁻¹| ≤ |a - b|^β min(a, b)^(-(1 + β))`. For the radii `a = ‖x - z‖`, `b = ‖y - z‖` these
+are the increments of the fundamental solutions of the Laplace equation in the plane and in space.
 
 Conversely, on a nontrivial real normed space no exponent `β > s` works for `‖x‖ ^ s`, `s ≠ 0`,
 near the origin: a function equal to `k + c ‖x‖ ^ s` with `c ≠ 0` on a neighbourhood of the
@@ -54,6 +62,43 @@ theorem abs_rpow_sub_rpow_le {a b p : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hp : 0
   rw [abs_of_nonneg (sub_nonneg.mpr (rpow_le_rpow hb hab hp)),
     abs_of_nonneg (sub_nonneg.mpr hab)]
   linarith
+
+/-- For `0 < β ≤ 1` the increments of the logarithm on `(0, ∞)` satisfy
+`|log a - log b| ≤ |a - b| ^ β / β * min a b ^ (-β)`. -/
+theorem abs_log_sub_log_le_rpow {a b β : ℝ} (ha : 0 < a) (hb : 0 < b) (hβ : 0 < β)
+    (hβ1 : β ≤ 1) : |log a - log b| ≤ |a - b| ^ β / β * min a b ^ (-β) := by
+  wlog hab : b ≤ a generalizing a b
+  · rw [abs_sub_comm, abs_sub_comm a, min_comm]
+    exact this hb ha (le_of_not_ge hab)
+  have hab' := sub_nonneg.2 hab
+  rw [min_eq_right hab, abs_of_nonneg (sub_nonneg.2 (log_le_log hb hab)), abs_of_nonneg hab',
+    ← log_div ha.ne' hb.ne']
+  calc log (a / b) = log ((a - b) / b + 1) := by rw [sub_div, div_self hb.ne', sub_add_cancel]
+    _ ≤ ((a - b) / b) ^ β / β := log_add_one_le_rpow_div (by positivity) hβ hβ1
+    _ = (a - b) ^ β / β * b ^ (-β) := by
+        rw [div_rpow hab' hb.le, rpow_neg hb.le]
+        ring
+
+/-- For `0 ≤ β ≤ 1` the increments of the reciprocal on `(0, ∞)` satisfy
+`|a⁻¹ - b⁻¹| ≤ |a - b| ^ β * min a b ^ (-(1 + β))`. -/
+theorem abs_inv_sub_inv_le_rpow {a b β : ℝ} (ha : 0 < a) (hb : 0 < b) (hβ : 0 ≤ β)
+    (hβ1 : β ≤ 1) : |a⁻¹ - b⁻¹| ≤ |a - b| ^ β * min a b ^ (-(1 + β)) := by
+  wlog hab : b ≤ a generalizing a b
+  · rw [abs_sub_comm, abs_sub_comm a, min_comm]
+    exact this hb ha (le_of_not_ge hab)
+  have hab' := sub_nonneg.2 hab
+  -- `t = (a - b) / a ≤ 1` is at most `t ^ β ≤ ((a - b) / b) ^ β`.
+  have ht : (a - b) / a ≤ ((a - b) / b) ^ β :=
+    calc (a - b) / a ≤ ((a - b) / a) ^ β :=
+          self_le_rpow_of_le_one (by positivity) ((div_le_one ha).2 (by linarith)) hβ1
+      _ ≤ ((a - b) / b) ^ β := by gcongr
+  rw [min_eq_right hab, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (inv_anti₀ hb hab)),
+    abs_of_nonneg hab']
+  calc b⁻¹ - a⁻¹ = (a - b) / a * b⁻¹ := by field_simp
+    _ ≤ ((a - b) / b) ^ β * b⁻¹ := by gcongr
+    _ = (a - b) ^ β * b ^ (-(1 + β)) := by
+        rw [div_rpow hab' hb.le, neg_add, rpow_add hb, rpow_neg_one, rpow_neg hb.le]
+        ring
 
 end Real
 
