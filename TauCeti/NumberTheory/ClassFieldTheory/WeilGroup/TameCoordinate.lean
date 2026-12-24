@@ -35,7 +35,6 @@ representations, `ρ(w) = exp (τ_Φ(w) N) r(w)`.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.coe_localCyclotomicCharacter_weilToAbsolute`: `χ(w) = q ^ deg w`.
 * `TauCeti.ClassFieldTheory.weilTameCoordinate_mul`: the cocycle relation.
 * `TauCeti.ClassFieldTheory.continuous_weilTameCoordinate`: continuity for the Weil topology.
 * `TauCeti.ClassFieldTheory.exists_weilTameCoordinate_ne_zero`: each open subgroup contains an
@@ -64,23 +63,6 @@ open PadicTateTwist _root_.ValuativeRel
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {ℓ : ℕ} [Fact ℓ.Prime]
-
-/-! ### The cyclotomic character -/
-
-/-- **The cyclotomic character on the Weil group**: `χ(w) = q ^ deg w` in `ℚ_ℓ`, for `ℓ` different
-from the residue characteristic. -/
-theorem coe_localCyclotomicCharacter_weilToAbsolute (hℓ : ℓ.Coprime (ringChar 𝓀[K]))
-    (w : WeilGroup K) :
-    ((localCyclotomicCharacter ℓ K (weilToAbsolute K w) : ℤ_[ℓ]) : ℚ_[ℓ]) =
-      (Nat.card 𝓀[K] : ℚ_[ℓ]) ^ (weilDegree K w).toAdd := by
-  obtain ⟨Φ, hΦ⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
-  -- `χ` is trivial on inertia, so it is the unramified character with value `χ(Φ) = q` at `Φ`.
-  have h := DFunLike.congr_fun (GaloisRep.eq_weilUnramifiedCharacter _
-    ((localCyclotomicCharacter ℓ K : _ →* ℤ_[ℓ]ˣ).comp (weilToAbsolute K))
-    (fun _ hw ↦ localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hw) hΦ rfl) w
-  have h' := congrArg (Units.map (PadicInt.Coe.ringHom (p := ℓ) : ℤ_[ℓ] →* ℚ_[ℓ])) h
-  simpa [map_zpow, Units.val_zpow_eq_zpow_val, Units.ext_iff,
-    -localCyclotomicCharacter_apply, hΦ.coe_localCyclotomicCharacter ℓ hℓ] using h'
 
 /-! ### The tame coordinate -/
 
@@ -202,7 +184,7 @@ theorem coe_weilTameCoordinate_eq_add {Φ' : WeilGroup K} (hΦ' : weilDegree K �
       map_mul, map_mul]
     exact mul_inv_eq_one.2 (mul_comm _ _)
   have hw : w * Φ = inertiaToWeil K σ * (Φ * w) := by rw [hσ, inv_mul_cancel_right]
-  have hχ (x : WeilGroup K) := coe_localCyclotomicCharacter_weilToAbsolute hℓ x
+  have hχ (x : WeilGroup K) := GaloisRep.coe_localCyclotomicCharacter_weilToAbsolute hℓ x
   -- Expand `τ(w Φ) = τ(σ Φ w)` by the cocycle relation, for both coordinates.
   have h {Ψ : WeilGroup K} (hΨ : weilDegree K Ψ = .ofAdd 1) :
       (weilTameCoordinate hℓ T hΨ w : ℚ_[ℓ]) +
@@ -231,7 +213,8 @@ theorem algebraMap_weilTameCoordinate_mul (E : Type*) [Field E] [Algebra ℚ_[�
         (Nat.card 𝓀[K] : E) ^ (weilDegree K w).toAdd *
           algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w') := by
   simp only [weilTameCoordinate_mul, PadicInt.coe_add, PadicInt.coe_mul,
-    coe_localCyclotomicCharacter_weilToAbsolute hℓ, map_add, map_mul, map_zpow₀, map_natCast]
+    GaloisRep.coe_localCyclotomicCharacter_weilToAbsolute hℓ, map_add, map_mul, map_zpow₀,
+    map_natCast]
 
 /-- Each open subgroup of the Weil group has an element of inertia at which the tame coordinate with
 values in a commutative `ℚ_ℓ`-algebra `E` is a unit. -/

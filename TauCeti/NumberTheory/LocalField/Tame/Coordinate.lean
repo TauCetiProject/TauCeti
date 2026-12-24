@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.LocalField.Tame.PadicCharacter
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
@@ -27,9 +26,8 @@ times the coordinate of `σ`.
 ## Main results
 
 * `TauCeti.inertiaTameCoordinate_surjective`: the tame coordinate is surjective.
-* `TauCeti.inertiaPadicTameCharacter_conjNormal`, `TauCeti.toAdd_inertiaTameCoordinate_conjNormal`:
-  conjugation multiplies the `ℓ`-adic tame character and the tame coordinate by the cyclotomic
-  character.
+* `TauCeti.toAdd_inertiaTameCoordinate_conjNormal`: conjugation multiplies the tame coordinate by
+  the cyclotomic character.
 * `TauCeti.exists_toAdd_inertiaTameCoordinate_ne_zero`: each open subgroup of inertia contains an
   element at which it is not zero.
 * `TauCeti.exists_isUnit_algebraMap_inertiaTameCoordinate`: in a commutative `ℚ_ℓ`-algebra, its
@@ -79,20 +77,6 @@ theorem inertiaTameCoordinate_surjective : Function.Surjective (inertiaTameCoord
   rw [inertiaTameCoordinate, ContinuousMonoidHom.coe_comp]
   exact ((ContinuousAddMonoidHom.surjective_toMultiplicative_iff _).2 <| by
     simpa using T.surjective).comp (inertiaPadicTameCharacter_surjective K hℓ)
-
-variable {hℓ} in
-/-- Conjugation by `w ∈ G_K` multiplies the `ℓ`-adic tame character, with values in the
-`ℤ_ℓ`-module `ℤ_ℓ(1)`, by the cyclotomic character of `w`. -/
-theorem inertiaPadicTameCharacter_conjNormal (w : Field.absoluteGaloisGroup K)
-    (σ : inertiaSubgroup K) :
-    inertiaPadicTameCharacter K hℓ (MulAut.conjNormal w σ) =
-      .ofAdd ((localCyclotomicCharacter ℓ K w : ℤ_[ℓ]) •
-        (inertiaPadicTameCharacter K hℓ σ).toAdd) := by
-  rw [localCyclotomicCharacter_apply]
-  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
-  exact (congrArg _ (Subtype.ext (MulAut.conjNormal_apply w σ))).trans <|
-    (inertiaPadicTameCharacter_conj w σ.property).trans <|
-      congrArg Multiplicative.ofAdd (galoisRepresentation_apply_eq_smul (F := K) _ _)
 
 /-- **Conjugation by `w ∈ G_K` multiplies the tame coordinate by the cyclotomic character** of
 `w`. -/

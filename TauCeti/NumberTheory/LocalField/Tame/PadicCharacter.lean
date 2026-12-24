@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Nat.Prime.Basic
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
@@ -54,6 +55,8 @@ generator of each `ℤ_ℓ(1)`; the Frobenius twist is not visible in it.
   inertia.
 * `TauCeti.inertiaPadicTameCharacter_conj`: it is equivariant for conjugation by `G_K` and the
   Galois action on `ℤ_ℓ(1)`, for a prime `ℓ`.
+* `TauCeti.inertiaPadicTameCharacter_conjNormal`: the same result with `MulAut.conjNormal` and the
+  cyclotomic character, which gives the Galois action on `ℤ_ℓ(1)`.
 * `TauCeti.IsArithFrobeniusLift.inertiaPadicTameCharacter_conj`: conjugation by an arithmetic
   Frobenius lift raises it to the `q`-th power.
 * `TauCeti.IsArithFrobeniusLift.inertiaPadicTameCharacter_conjNormal`: the same result, for the
@@ -168,6 +171,19 @@ theorem inertiaPadicTameCharacter_conj [Fact ℓ.Prime] (g : Gal(AlgebraicClosur
       .ofAdd (galoisRepresentation g (inertiaPadicTameCharacter K hℓ ⟨σ, hσ⟩).toAdd) := by
   rw [inertiaPadicTameCharacter_apply, inertiaTameCharacter_conj,
     PrimeToPTateModule.toPadicTateTwist_smul, inertiaPadicTameCharacter_apply]
+
+/-- Conjugation by `w ∈ G_K` multiplies the `ℓ`-adic tame character, with values in the
+`ℤ_ℓ`-module `ℤ_ℓ(1)`, by the cyclotomic character of `w`. -/
+theorem inertiaPadicTameCharacter_conjNormal [Fact ℓ.Prime]
+    (w : Field.absoluteGaloisGroup K) (σ : inertiaSubgroup K) :
+    inertiaPadicTameCharacter K hℓ (MulAut.conjNormal w σ) =
+      .ofAdd ((localCyclotomicCharacter ℓ K w : ℤ_[ℓ]) •
+        (inertiaPadicTameCharacter K hℓ σ).toAdd) := by
+  rw [localCyclotomicCharacter_apply]
+  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
+  exact (congrArg _ (Subtype.ext (MulAut.conjNormal_apply w σ))).trans <|
+    (inertiaPadicTameCharacter_conj w σ.property).trans <|
+      congrArg Multiplicative.ofAdd (galoisRepresentation_apply_eq_smul (F := K) _ _)
 
 /-- **Conjugation by a Frobenius lift is the `q`-th power on the `ℓ`-adic tame character**: for an
 arithmetic Frobenius lift `φ` and `σ ∈ I_K`, `t_ℓ(φ σ φ⁻¹) = t_ℓ(σ) ^ q`, since `φ` raises every
