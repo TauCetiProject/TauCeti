@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.Algebra.BigOperators.Group.Finset.Attach
 
 /-!
@@ -225,6 +226,18 @@ noncomputable def toInvertibleSheafCongr {X : Scheme.{u}} {I J : X.IdealSheafDat
 theorem toInvertibleSheafCongr_refl {X : Scheme.{u}} {I : X.IdealSheafData}
     (hI hI' : I.IsEffectiveCartier) :
     toInvertibleSheafCongr hI hI' rfl = Iso.refl _ := (rfl)
+
+open MonoidalCategory TauCeti.AlgebraicGeometry
+
+/-- The ideal of a Cartier divisor cancels its associated line bundle. -/
+theorem nonempty_tensor_sheaf_iso_unit
+    (I : X.IdealSheafData)
+    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
+    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
+    Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
+  rw [← hI.toInvertibleSheaf_obj,
+    ← ObjectProperty.tensorObj_obj (SheafOfModules.isInvertible X) L hI.toInvertibleSheaf,
+    ← LineBundleClass.mk_eq_one_iff, LineBundleClass.mk_tensorObj, hL, mul_inv_cancel]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 
