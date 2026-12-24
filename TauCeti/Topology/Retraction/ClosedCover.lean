@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.LocallyFinite
 public import TauCeti.Topology.Coherent
 
 /-!
@@ -17,46 +16,21 @@ pointwise and these maps agree on overlaps, then `X` retracts continuously onto 
 pointwise.
 
 The pieces are glued with `ContinuousMap.liftCoherent` on the cover indexed by `Option ι`, whose
-`none` member is `L` with the identity map. The closed-cover continuity argument is isolated in
-`continuous_of_continuousOn_locallyFinite_closed`.
+`none` member is `L` with the identity map. The ambient space carries the topology coherent with
+this cover by `Topology.IsCoherentWith.of_locallyFinite_closed_cover`.
 
 ## Main results
 
 * `IsClosed.exists_retraction_of_locallyFinite_closed_cover`: assembly from a locally finite closed
-  cover with compatible retractions.
+  cover by compatible continuous maps into `L`, each fixing `Z i ∩ L` pointwise.
 * `IsClosed.exists_retraction_of_locallyFinite_closed_cover_of_inter_subset`: the variant in which
-  distinct pieces meet inside `L`, so compatibility follows from the retraction equations.
+  distinct pieces meet inside `L`, so compatibility of the maps follows from their fixing
+  `Z i ∩ L` pointwise.
 -/
 
 public section
 
 open Set Topology
-
-/-- **Closed-cover continuity.** A map on `X` which is continuous on a closed set `L` and on each
-member of a locally finite family of closed sets `Z i`, and whose domain is covered by `L` and the
-`Z i`, is continuous. -/
-private theorem continuous_of_continuousOn_locallyFinite_closed {X Y : Type*}
-    [TopologicalSpace X] [TopologicalSpace Y] {ι : Type*} {L : Set X} (hL : IsClosed L)
-    {Z : ι → Set X} (hZclosed : ∀ i, IsClosed (Z i)) (hfin : LocallyFinite Z) {g : X → Y}
-    (hgL : ContinuousOn g L) (hgZ : ∀ i, ContinuousOn g (Z i))
-    (hcover : ∀ x : X, x ∈ L ∨ ∃ i, x ∈ Z i) : Continuous g := by
-  let S : Option ι → Set X := Option.elim' L Z
-  have hfinS : LocallyFinite S := hfin.option_elim' L
-  have hcoverS : ⋃ o, S o = univ := by
-    apply Set.eq_univ_of_univ_subset
-    intro x _
-    rcases hcover x with hxL | ⟨i, hxi⟩
-    · exact Set.mem_iUnion.mpr ⟨none, hxL⟩
-    · exact Set.mem_iUnion.mpr ⟨some i, hxi⟩
-  have hclosedS : ∀ o, IsClosed (S o) := fun o => by
-    cases o with
-    | none => exact hL
-    | some i => exact hZclosed i
-  have hcontS : ∀ o, ContinuousOn g (S o) := fun o => by
-    cases o with
-    | none => exact hgL
-    | some i => exact hgZ i
-  exact hfinS.continuous hcoverS hclosedS hcontS
 
 /-- **Assembly of a retraction from a locally finite closed cover.** Let `L ⊆ X` be closed, and
 let `Z i` be a locally finite family of closed sets covering `X` together with `L`. If each `Z i`
@@ -82,10 +56,12 @@ theorem IsClosed.exists_retraction_of_locallyFinite_closed_cover {X : Type*}
     rcases hcover x with hxL | ⟨i, hxi⟩
     · exact Set.mem_iUnion.mpr ⟨none, hxL⟩
     · exact Set.mem_iUnion.mpr ⟨some i, hxi⟩
-  have hcoh : Topology.IsCoherentWith (range S) := by
-    refine Topology.IsCoherentWith.of_continuous_prop fun f hf => ?_
-    exact continuous_of_continuousOn_locallyFinite_closed hL hZclosed hfin
-      (hf L (mem_range_self none)) (fun i => hf (Z i) (mem_range_self (some i))) hcover
+  have hclosedS : ∀ o, IsClosed (S o) := fun o => by
+    cases o with
+    | none => exact hL
+    | some i => exact hZclosed i
+  have hcoh : Topology.IsCoherentWith (range S) :=
+    Topology.IsCoherentWith.of_locallyFinite_closed_cover (hfin.option_elim' L) hcoverS hclosedS
   have hφ : ∀ (o p : Option ι) (x : X) (hxo : x ∈ S o) (hxp : x ∈ S p),
       φ o ⟨x, hxo⟩ = φ p ⟨x, hxp⟩ := by
     intro o p x hxo hxp

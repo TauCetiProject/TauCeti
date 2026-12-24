@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Incompressible
-public import Mathlib.Topology.Compactness.SigmaCompact
 
 /-!
 # Exhaustions by retracts and the topological A3 exhaustion interface
@@ -21,13 +20,15 @@ This file records the topological core of that construction:
 * `TauCeti.A3RetractionExhaustion`: the Anghel–Stan output shape, with **closed compact** stages
   `L n` and retractions of the ambient space onto `L n` fixing `L n`, stored on top of Mathlib's
   `CompactExhaustion`;
+* `TauCeti.A3RetractionExhaustion.isPreconnected`: in a preconnected space, every closed stage of
+  a retraction exhaustion is preconnected, being a retract of the ambient space;
 * `TauCeti.A3RetractionExhaustion.isSimplyConnected_stage`: in a simply connected space, every
   closed stage of a retraction exhaustion is simply connected, using
   `TauCeti.simplyConnectedSpace_of_leftInverse`;
-* `TauCeti.A3RetractionExhaustion.toA3Exhaustion`: passing to the open stages `interior (L n)`
-  requires one explicit bridge hypothesis on the interiors: simple connectivity of the interior
-  from simple connectivity of the closed stage. Preconnectedness of the stages is automatic from
-  simple connectivity.
+* `TauCeti.A3RetractionExhaustion.toA3Exhaustion`: passing to the open stages `interior (L n)` in
+  a simply connected noncompact space requires one explicit bridge hypothesis on the interiors:
+  simple connectivity of the interior from simple connectivity of the closed stage. Preconnectedness
+  of the stages is automatic from simple connectivity.
 
 In a Hausdorff space, a retraction of the space onto a proper open subset with nonempty frontier is
 impossible: by continuity such a retraction would fix every frontier point, which lies outside the
@@ -40,8 +41,10 @@ the open analytic stages are their interiors `interior (L n)`.
   preconnected) stages, with a base point in the first stage.
 * `TauCeti.A3Exhaustion.exists_superset_of_isCompact`: every compact subset of the ambient
   space is contained in some stage (a consumer of the exhaustion contract).
-* `TauCeti.A3RetractionExhaustion`: a compact exhaustion by closed preconnected stages together
-  with retractions of the ambient space onto the stages.
+* `TauCeti.A3RetractionExhaustion`: a compact exhaustion by closed stages together with
+  retractions of the ambient space onto the stages.
+* `TauCeti.A3RetractionExhaustion.isPreconnected`: in a preconnected space, every stage of a
+  retraction exhaustion is preconnected.
 * `TauCeti.A3RetractionExhaustion.toA3Exhaustion`: a retraction exhaustion in a simply connected
   noncompact space, together with the interior simple-connectivity bridge, gives an
   `A3Exhaustion`.
@@ -112,8 +115,6 @@ structure A3RetractionExhaustion (X : Type*) [TopologicalSpace X] where
   exhaustion : CompactExhaustion X
   /-- Every stage is closed. -/
   isClosed : ∀ n, IsClosed (exhaustion n)
-  /-- Every stage is preconnected. -/
-  isPreconnected : ∀ n, IsPreconnected (exhaustion n)
   /-- A continuous retraction of the ambient space onto the `n`-th stage. -/
   retract : ∀ n, C(X, exhaustion n)
   /-- Each retraction fixes its stage pointwise. -/
@@ -132,6 +133,15 @@ attribute [simp] retract_apply
 /-- The stages of a retraction exhaustion. -/
 abbrev stage (E : A3RetractionExhaustion X) (n : ℕ) : Set X := E.exhaustion n
 
+/-- In a preconnected space, every stage of a retraction exhaustion is preconnected, being a
+retract of the ambient space. -/
+theorem isPreconnected [PreconnectedSpace X] (E : A3RetractionExhaustion X) (n : ℕ) :
+    IsPreconnected (E.stage n) := by
+  have hsurj : Function.Surjective (E.retract n) := fun x => ⟨x, E.retract_apply n x⟩
+  refine isPreconnected_iff_preconnectedSpace.mpr ⟨?_⟩
+  rw [← hsurj.range_eq]
+  exact isPreconnected_range (E.retract n).continuous
+
 /-- In a simply connected space, every stage of a retraction exhaustion is simply connected. -/
 theorem isSimplyConnected_stage [SimplyConnectedSpace X] (E : A3RetractionExhaustion X) (n : ℕ) :
     IsSimplyConnected (E.stage n) := by
@@ -147,12 +157,13 @@ theorem basepoint_mem_interior (E : A3RetractionExhaustion X) (n : ℕ) :
     E.basepoint ∈ interior (E.stage n) :=
   interior_mono (E.exhaustion.subset (Nat.zero_le n)) E.basepoint_mem
 
-/-- Passing from a closed-stage retraction exhaustion to the open-stage topological A3
-exhaustion. The open stages are `interior (E.stage n)`; the only bridge not supplied by the
-closed-stage data is simple connectivity of the interiors from simple connectivity of the closed
-stages (`hIntSimplyConnected`). Openness, simple connectivity (hence preconnectedness),
-compactness of closures, nonempty frontiers, strict nestedness, coverage and the base point are
-inherited or derived from `E` and its `CompactExhaustion`. -/
+/-- Passing from a closed-stage retraction exhaustion to the open-stage topological A3 exhaustion
+in a simply connected noncompact ambient space. The open stages are `interior (E.stage n)`. Each
+closed stage is simply connected because the ambient space is (`isSimplyConnected_stage`); the
+simple connectivity of each open stage then comes from the bridge hypothesis `hIntSimplyConnected`,
+the only data not supplied by the closed stages, and nonempty frontiers rest on the noncompactness
+of the ambient space. Openness, compactness of closures, strict nestedness and coverage are
+inherited from `E` and its `CompactExhaustion`, and the base point is that of `E`. -/
 def toA3Exhaustion [SimplyConnectedSpace X] [NoncompactSpace X]
     (E : A3RetractionExhaustion X)
     (hIntSimplyConnected : ∀ n, IsSimplyConnected (E.stage n) →
@@ -167,15 +178,13 @@ def toA3Exhaustion [SimplyConnectedSpace X] [NoncompactSpace X]
   frontier_nonempty := fun n => by
     refine nonempty_frontier_iff.mpr ⟨⟨E.basepoint, E.basepoint_mem_interior n⟩, ?_⟩
     intro hUniv
-    exact (E.exhaustion.isCompact n).ne_univ
-      (Set.eq_univ_of_univ_subset (hUniv ▸ interior_subset))
+    exact (E.exhaustion.isCompact n).ne_univ (interior_eq_univ.mp hUniv)
   nested := fun n => by
     have hsub : closure (interior (E.stage n)) ⊆ E.stage n :=
       (E.isClosed n).closure_interior_subset
     exact hsub.trans (E.exhaustion.subset_interior_succ n)
-  covering := fun x => by
-    obtain ⟨m, hm⟩ := E.exhaustion.exists_mem x
-    exact ⟨m + 1, E.exhaustion.subset_interior_succ m hm⟩
+  covering := fun x =>
+    (E.exhaustion.exists_mem_nhds x).imp fun _ h => mem_interior_iff_mem_nhds.mpr h
   basepoint := E.basepoint
   basepoint_mem := E.basepoint_mem
 

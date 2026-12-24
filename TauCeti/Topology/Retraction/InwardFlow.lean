@@ -19,8 +19,8 @@ homotopy data that discharges it: an **inward flow** on a set `L` consists of a 
 data are produced by a boundary collar or by an inward gradient flow of a defining function of a
 compact regular domain.
 
-From inward-flow data we construct a homotopy equivalence `interior L ≃ₕ L`, hence transfer
-simple connectivity by `IsSimplyConnected.interior_of_homotopyEquiv`.
+From inward-flow data we construct a homotopy equivalence `interior L ≃ₕ L` and transfer simple
+connectivity along it by `ContinuousMap.HomotopyEquiv.simplyConnectedSpace_iff`.
 
 ## Main results
 
@@ -29,8 +29,6 @@ simple connectivity by `IsSimplyConnected.interior_of_homotopyEquiv`.
   map is the inclusion of the interior and whose inverse is `push`.
 * `TauCeti.InwardFlowData.isSimplyConnected_interior`: simple connectivity passes from `L` to
   `interior L` under inward-flow data.
-* `IsSimplyConnected.interior_of_homotopyEquiv`: simple connectivity passes from `L` to
-  `interior L` when `interior L` is homotopy equivalent to `L`.
 -/
 
 public section
@@ -66,9 +64,11 @@ noncomputable def homotopyEquiv : ContinuousMap.HomotopyEquiv (↥(interior L)) 
     interior_subset (fun p => (h.homotopy p : X))
     (continuous_subtypeVal.comp h.homotopy.continuous)
     (fun p => (h.homotopy p).property)
-    (fun x => congrArg Subtype.val (h.homotopy.map_zero_left x))
     (fun x => by
-      rw [h.homotopy.apply_one]
+      simp only [ContinuousMap.Homotopy.apply_zero, ContinuousMap.id_apply])
+    (fun x => by
+      simp only [ContinuousMap.Homotopy.apply_one, ContinuousMap.comp_apply,
+        ContinuousMap.inclusion_apply_coe]
       exact (h.push x).property)
     (fun t x hx => h.homotopy_mapsTo x t hx)
 
@@ -77,15 +77,15 @@ noncomputable def homotopyEquiv : ContinuousMap.HomotopyEquiv (↥(interior L)) 
 theorem homotopyEquiv_apply (x : ↥(interior L)) :
     h.homotopyEquiv x = ContinuousMap.inclusion interior_subset x := by
   apply Subtype.ext
-  simp only [homotopyEquiv, ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_apply]
-  rfl
+  simp only [homotopyEquiv, ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_apply,
+    ContinuousMap.inclusion_apply_coe]
 
 /-- The inverse of `homotopyEquiv` is the inward push. -/
 @[simp]
 theorem homotopyEquiv_symm_apply (x : ↥L) : h.homotopyEquiv.symm x = h.push x := by
   apply Subtype.ext
-  simp only [homotopyEquiv, ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_symm_apply]
-  exact congrArg (fun y : ↥L => (y : X)) (h.homotopy.apply_one x)
+  simp only [homotopyEquiv, ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_symm_apply,
+    ContinuousMap.Homotopy.apply_one, ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe]
 
 /-- Simple connectivity passes from `L` to `interior L` under inward-flow data. -/
 theorem isSimplyConnected_interior (h : InwardFlowData L) (hL : IsSimplyConnected L) :
@@ -95,14 +95,3 @@ theorem isSimplyConnected_interior (h : InwardFlowData L) (hL : IsSimplyConnecte
 end InwardFlowData
 
 end TauCeti
-
-/-- Simple connectivity passes from a set `L` to its interior when the interior is homotopy
-equivalent to `L`. This isolates the topological transfer from the geometric task of producing a
-homotopy equivalence `interior L ≃ₕ L` (a collar or inward-flow statement for compact regular
-domains). -/
-theorem IsSimplyConnected.interior_of_homotopyEquiv {X : Type*} [TopologicalSpace X] {L : Set X}
-    (hL : IsSimplyConnected L)
-    (h : Nonempty (ContinuousMap.HomotopyEquiv (↥(interior L)) (↥L))) :
-    IsSimplyConnected (interior L) := by
-  obtain ⟨e⟩ := h
-  exact e.simplyConnectedSpace_iff.mpr hL
