@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 public import TauCeti.GroupTheory.Perm.LevelMatrix
 public import TauCeti.GroupTheory.Perm.Parabolic
+import TauCeti.Data.Fintype.Fin
 
 /-!
 # Strand counts for two parabolic blocks
@@ -149,26 +150,18 @@ theorem strandCount_wordProd_le_of_sublist {source target : ℕ} {w p q : Perm (
 
 /-! ## Classification of the two-block double cosets -/
 
-private def blockIndex (cut : ℕ) (x : Fin n) : Fin 2 :=
-  if cut ≤ (x : ℕ) then 1 else 0
-
-private theorem monotone_blockIndex (cut : ℕ) : Monotone (blockIndex (n := n) cut) := by
-  intro a b hab
-  dsimp only [blockIndex]
-  split_ifs <;> simp_all
-  omega
-
-private theorem levelParabolicSet_blockIndex (cut : ℕ) :
-    levelParabolicSet (blockIndex (n := n) cut) = levelParabolicSet fun x => cut ≤ (x : ℕ) := by
+private theorem levelParabolicSet_twoBlockPartition (cut : ℕ) :
+    levelParabolicSet (twoBlockPartition n cut) = levelParabolicSet fun x => cut ≤ (x : ℕ) := by
   ext i
-  simp only [mem_levelParabolicSet, blockIndex]
-  split_ifs <;> simp_all
-  omega
+  rw [mem_levelParabolicSet, twoBlockPartition_eq_twoBlockPartition_iff, mem_levelParabolicSet]
+  simp only [eq_iff_iff, ← not_lt, not_iff_not]
 
-private theorem levelMatrix_blockIndex_apply_one_zero (w : Perm (Fin n)) (source target : ℕ) :
-    levelMatrix (blockIndex source) (blockIndex target) w 1 0 = w.strandCount source target := by
+private theorem levelMatrix_twoBlockPartition_apply_one_zero (w : Perm (Fin n))
+    (source target : ℕ) :
+    levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) w 1 0 =
+      w.strandCount source target := by
   rw [levelMatrix_apply, strandCount_def]
-  simp [blockIndex]
+  simp [twoBlockPartition_apply]
 
 private theorem eq_of_strandCount_eq_of_minimal {source target : ℕ} {u v : Perm (Fin n)}
     (hu : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet fun x => source ≤ (x : ℕ)) u)
@@ -181,24 +174,26 @@ private theorem eq_of_strandCount_eq_of_minimal {source target : ℕ} {u v : Per
   have increasing (cut : ℕ) (w : Perm (Fin n))
       (hw : (permCoxeterSystem n).IsMinimalCosetRep
         (levelParabolicSet fun x => cut ≤ (x : ℕ)) w)
-      {a b : Fin n} (hab : a < b) (he : blockIndex cut a = blockIndex cut b) : w a < w b :=
-    (isMinimalCosetRep_levelParabolicSet_iff (monotone_blockIndex cut)).mp
-      ((levelParabolicSet_blockIndex cut).symm ▸ hw) hab he
-  refine eq_of_levelMatrix_eq (monotone_blockIndex source) (monotone_blockIndex target)
+      {a b : Fin n} (hab : a < b)
+      (he : twoBlockPartition n cut a = twoBlockPartition n cut b) : w a < w b :=
+    (isMinimalCosetRep_levelParabolicSet_iff (monotone_twoBlockPartition cut)).mp
+      ((levelParabolicSet_twoBlockPartition cut).symm ▸ hw) hab he
+  refine eq_of_levelMatrix_eq (monotone_twoBlockPartition source)
+    (monotone_twoBlockPartition target)
     (fun _ _ => increasing source u hu) (fun _ _ => increasing target u⁻¹ hu')
     (fun _ _ => increasing source v hv) (fun _ _ => increasing target v⁻¹ hv') ?_
-  let U := levelMatrix (blockIndex source) (blockIndex target) u
-  let V := levelMatrix (blockIndex source) (blockIndex target) v
+  let U := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) u
+  let V := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) v
   have h10 : U 1 0 = V 1 0 := by
-    simpa only [U, V, levelMatrix_blockIndex_apply_one_zero] using h
+    simpa only [U, V, levelMatrix_twoBlockPartition_apply_one_zero] using h
   have hrow (i : Fin 2) : U i 0 + U i 1 = V i 0 + V i 1 := by
     simpa only [Fin.sum_univ_two, U, V] using
-      (sum_levelMatrix_right (blockIndex source) (blockIndex target) u i).trans
-        (sum_levelMatrix_right (blockIndex source) (blockIndex target) v i).symm
+      (sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) u i).trans
+        (sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) v i).symm
   have hcol (j : Fin 2) : U 0 j + U 1 j = V 0 j + V 1 j := by
     simpa only [Fin.sum_univ_two, U, V] using
-      (sum_levelMatrix_left (blockIndex source) (blockIndex target) u j).trans
-        (sum_levelMatrix_left (blockIndex source) (blockIndex target) v j).symm
+      (sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) u j).trans
+        (sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) v j).symm
   have h00 : U 0 0 = V 0 0 := by
     have := hcol 0
     omega
@@ -233,34 +228,32 @@ theorem mem_doubleCoset_parabolic_iff_strandCount_eq {u v : Perm (Fin n)} (sourc
     refine ⟨p * p'⁻¹, mul_mem hp (inv_mem hp'), q'⁻¹ * q, mul_mem (inv_mem hq') hq, ?_⟩
     group
 
-private theorem card_blockIndex_zero (cut : ℕ) :
-    #{x : Fin n | blockIndex cut x = 0} = min n cut := by
-  simpa [blockIndex] using (Fin.card_filter_val_lt (n := n) (m := cut))
+private theorem card_twoBlockPartition_zero (cut : ℕ) :
+    #{x : Fin n | twoBlockPartition n cut x = 0} = min n cut := by
+  simpa [twoBlockPartition_apply] using (Fin.card_filter_val_lt (n := n) (m := cut))
 
-private theorem card_blockIndex_one (cut : ℕ) :
-    #{x : Fin n | blockIndex cut x = 1} = n - min n cut := by
-  have h := (univ : Finset (Fin n)).card_filter_add_card_filter_not
-    (fun x => (x : ℕ) < cut)
-  simp only [card_univ, Fintype.card_fin, Fin.card_filter_val_lt, not_lt] at h
-  simpa [blockIndex] using (show #{x : Fin n | cut ≤ (x : ℕ)} = n - min n cut by omega)
+private theorem card_twoBlockPartition_one (cut : ℕ) :
+    #{x : Fin n | twoBlockPartition n cut x = 1} = n - min n cut := by
+  simpa [twoBlockPartition_apply] using
+    (Fin.card_filter_le_val n cut).trans (Nat.sub_eq_sub_min n cut)
 
 /-- The count lies between the excess of target initial positions over source initial
 positions and the smaller of the source final and target initial block sizes. -/
 theorem strandCount_mem_Icc (w : Perm (Fin n)) (source target : ℕ) :
     w.strandCount source target ∈
       Set.Icc (min n target - min n source) (min (n - min n source) (min n target)) := by
-  let M := levelMatrix (blockIndex source) (blockIndex target) w
+  let M := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) w
   have hrow₀ : M 0 0 + M 0 1 = min n source := by
-    simpa only [Fin.sum_univ_two, card_blockIndex_zero, M] using
-      sum_levelMatrix_right (blockIndex source) (blockIndex target) w 0
+    simpa only [Fin.sum_univ_two, card_twoBlockPartition_zero, M] using
+      sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) w 0
   have hrow₁ : M 1 0 + M 1 1 = n - min n source := by
-    simpa only [Fin.sum_univ_two, card_blockIndex_one, M] using
-      sum_levelMatrix_right (blockIndex source) (blockIndex target) w 1
+    simpa only [Fin.sum_univ_two, card_twoBlockPartition_one, M] using
+      sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) w 1
   have hcol₀ : M 0 0 + M 1 0 = min n target := by
-    simpa only [Fin.sum_univ_two, card_blockIndex_zero, M] using
-      sum_levelMatrix_left (blockIndex source) (blockIndex target) w 0
+    simpa only [Fin.sum_univ_two, card_twoBlockPartition_zero, M] using
+      sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) w 0
   have hcount : M 1 0 = w.strandCount source target :=
-    levelMatrix_blockIndex_apply_one_zero w source target
+    levelMatrix_twoBlockPartition_apply_one_zero w source target
   rw [Set.mem_Icc, ← hcount]
   exact ⟨by omega, le_min (by omega) (by omega)⟩
 
@@ -280,26 +273,29 @@ theorem existsUnique_isMinimalCosetRep_strandCount (source target c : ℕ)
   let s := min n source
   let t := min n target
   let M : Matrix (Fin 2) (Fin 2) ℕ := !![t - c, s + c - t; c, n - s - c]
-  have hM : M.HasMarginals (fun i => #{x : Fin n | blockIndex source x = i})
-      (fun j => #{x : Fin n | blockIndex target x = j}) := by
+  have hM : M.HasMarginals (fun i => #{x : Fin n | twoBlockPartition n source x = i})
+      (fun j => #{x : Fin n | twoBlockPartition n target x = j}) := by
     rw [Matrix.hasMarginals_def]
     constructor
     · intro i
       fin_cases i <;>
-        simp [Fin.sum_univ_two, M, card_blockIndex_zero, card_blockIndex_one] <;> omega
+        simp [Fin.sum_univ_two, M, card_twoBlockPartition_zero, card_twoBlockPartition_one] <;>
+        omega
     · intro j
       fin_cases j <;>
-        simp [Fin.sum_univ_two, M, card_blockIndex_zero, card_blockIndex_one] <;> omega
-  let E := levelMatrixEquiv (monotone_blockIndex (n := n) source) (monotone_blockIndex target)
+        simp [Fin.sum_univ_two, M, card_twoBlockPartition_zero, card_twoBlockPartition_one] <;>
+        omega
+  let E := levelMatrixEquiv (monotone_twoBlockPartition (m := n) source)
+    (monotone_twoBlockPartition target)
   obtain ⟨⟨w, hw, hw'⟩, he⟩ := E.surjective ⟨M, hM⟩
-  have hm : levelMatrix (blockIndex source) (blockIndex target) w = M := by
+  have hm : levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) w = M := by
     simpa only [E, coe_levelMatrixEquiv_apply] using congrArg Subtype.val he
   have hs : w.strandCount source target = c := by
-    rw [← levelMatrix_blockIndex_apply_one_zero, hm]
+    rw [← levelMatrix_twoBlockPartition_apply_one_zero, hm]
     simp [M]
-  have h₁ := (isMinimalCosetRep_levelParabolicSet_iff (monotone_blockIndex source)).mpr hw
-  have h₂ := (isMinimalCosetRep_levelParabolicSet_iff (monotone_blockIndex target)).mpr hw'
-  rw [levelParabolicSet_blockIndex] at h₁ h₂
+  have h₁ := (isMinimalCosetRep_levelParabolicSet_iff (monotone_twoBlockPartition source)).mpr hw
+  have h₂ := (isMinimalCosetRep_levelParabolicSet_iff (monotone_twoBlockPartition target)).mpr hw'
+  rw [levelParabolicSet_twoBlockPartition] at h₁ h₂
   refine ⟨w, ⟨h₁, h₂, hs⟩, ?_⟩
   rintro v ⟨hv, hv', hvcount⟩
   exact eq_of_strandCount_eq_of_minimal hv hv' h₁ h₂ (hvcount.trans hs.symm)
