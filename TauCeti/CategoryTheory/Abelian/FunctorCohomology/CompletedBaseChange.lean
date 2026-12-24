@@ -60,8 +60,6 @@ whenever `ker (Extⁿ(N, j))` is `π`-divisible, then `j` induces bijections
 `Extⁿ(N, S ⊗[W] Φ) → Extⁿ(N, Ψ)` in every degree `n`. -/
 theorem HasFlatBaseChange.isExtComparisonBijective_of_isSMulReductionMod
     {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-    [HasColimitsOfShape (Discrete C) AddCommGrpCat.{w}]
-    [∀ a b : C, HasCoproductsOfShape (a ⟶ b) AddCommGrpCat.{w}]
     {W S : Type w} [CommRing W] [IsDomain W] [IsDiscreteValuationRing W]
     [CommRing S] [Algebra W S] [Module.Flat W S] {π : W}
     {N : C ⥤ AddCommGrpCat.{w}} (hN : HasFlatBaseChange.{t} N)
