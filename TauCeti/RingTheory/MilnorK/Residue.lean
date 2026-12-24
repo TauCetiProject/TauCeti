@@ -296,16 +296,14 @@ symbol `(-1) ^ ord_v f = -1` of `{-1, f}` is not one, since `-1 ≠ 1` in the re
 element `t` of order one serves to define the residue `∂_v`. -/
 theorem ofUnit_neg_one_mul_ofUnit_ne_zero (h2 : v 2 = 1) {f : Fˣ} (hf : Odd (v.ord (f : F))) :
     ofUnit (-1) * ofUnit f ≠ 0 := fun h ↦ by
-  have := v.milnorResidue_ofUnit_mul_ofUnit t ht (-1) f
-  -- the residue `-1` would be one, so `-1 - 1 = -2` would lie in the maximal ideal
-  rw [h, map_zero, eq_comm, ofUnit_eq_zero, tameSymbol_neg_one_left, hf.neg_one_zpow,
-    ← ValuationSubring.unitGroupToResidueFieldUnits_neg_one, ← MonoidHom.mem_ker,
-    ValuationSubring.ker_unitGroupToResidueFieldUnits, Subgroup.mem_comap,
-    Subgroup.coe_subtype, ValuationSubring.mem_principalUnitGroup_iff,
-    ← map_one v.valuationSubring.valuation,
-    ← v.isEquiv_valuation_valuationSubring.lt_iff_lt, Units.val_neg, Units.val_one, ← neg_add',
-    one_add_one_eq_two, Valuation.map_neg, h2, map_one] at this
-  exact this.false
+  -- `2` is a unit of the valuation ring, so `-1 ≠ 1` in the residue field
+  have hk : (2 : IsLocalRing.ResidueField v.valuationSubring) ≠ 0 := by
+    rw [← map_ofNat (IsLocalRing.residue _) 2, IsLocalRing.residue_ne_zero_iff_isUnit,
+      (Valuation.valuationSubring.integers v).isUnit_iff_valuation_eq_one]
+    exact_mod_cast h2
+  have hf' := v.milnorResidue_ofUnit_mul_ofUnit t ht (-1) f
+  rw [h, map_zero, eq_comm, ofUnit_eq_zero, tameSymbol_neg_one_left, hf.neg_one_zpow] at hf'
+  exact neg_one_ne_one_of_two_ne_zero hk (by simpa using congrArg Units.val hf')
 
 /-- The residue of a symbol of units of the valuation ring vanishes: `∂_v{u₁, …, uₙ} = 0`. -/
 theorem milnorResidue_symbol_of_forall_ord_eq_zero {l : List Fˣ}

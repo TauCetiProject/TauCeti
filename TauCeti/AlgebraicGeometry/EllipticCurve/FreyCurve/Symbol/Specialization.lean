@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Symbol.Certificate
+public import TauCeti.FieldTheory.FunctionField.Place.MilnorK
 -- Proof-only: `{-1, 5} ≠ 0` is read off from the `5`-adic valuation.
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
@@ -22,8 +23,8 @@ constants, but `w = h = 1` at `(0, 0)` gives `λ(α) = 0` there, while `w = 1` a
 
 ## Main results
 
-* `TauCeti.FreySymbol.map_milnorSpecialization_zeroPoint`,
-  `TauCeti.FreySymbol.map_milnorSpecialization_negSqPoint`: the two specializations.
+* `TauCeti.FreySymbol.map_milnorSpecialization_pointZero`,
+  `TauCeti.FreySymbol.map_milnorSpecialization_pointNegSq`: the two specializations.
 * `TauCeti.FreySymbol.toK2_candidate_notMem_range`: the class of the candidate is not a constant
   when `{-1, 1 + u} ≠ 0`.
 * `TauCeti.FreySymbol.toK2_candidate_four_notMem_range`: the case `u = 4` over `ℚ`.
@@ -82,36 +83,36 @@ private theorem map_milnorSpecialization_toK2_candidate {a : F} (hab : (curve u)
   simp
 
 /-- **The candidate specializes to zero at `(0, 0)`**, where `w` and `h` both take the value `1`. -/
-theorem map_milnorSpecialization_zeroPoint {t : (curve u).FunctionFieldˣ}
-    (ht : ((curve u).pointEquivDegreeOnePlace (zeroPoint u)).val.ord
+theorem map_milnorSpecialization_pointZero {t : (curve u).FunctionFieldˣ}
+    (ht : ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.ord
       (t : (curve u).FunctionField) = 1) :
     MilnorK.map
-        (((curve u).pointEquivDegreeOnePlace (zeroPoint u)).val
+        (((curve u).pointEquivDegreeOnePlace (pointZero u)).val
             |>.residueFieldEquivValuationSubring.symm :
-          _ →+* ((curve u).pointEquivDegreeOnePlace (zeroPoint u)).val.ResidueField)
-      ((((curve u).pointEquivDegreeOnePlace (zeroPoint u)).val.valuation.milnorSpecialization t
+          _ →+* ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.ResidueField)
+      ((((curve u).pointEquivDegreeOnePlace (pointZero u)).val.valuation.milnorSpecialization t
         (by rwa [Place.ord_valuation])) (SymbolCandidate.toK2 (candidate u))) = 0 := by
   obtain ⟨-, h0, -⟩ := parameter_ne u
   rw [map_milnorSpecialization_toK2_candidate u (nonsingular_of_sq_eq u (a := 0) (by ring))
-    (by simp) (by simpa using h0) (c := 1) (by simp [h0]) (by rw [zeroPoint_eq_some]) ht]
+    (by simp) (by simpa using h0) (c := 1) (by simp [h0]) (by rw [pointZero_eq_some]) ht]
   simp
 
 /-- **The candidate specializes to `{-1, 1 + u}` at `(-u², 0)`**, where `w` takes the value `1`
 and `h` the value `1 + u`. -/
-theorem map_milnorSpecialization_negSqPoint {t : (curve u).FunctionFieldˣ}
-    (ht : ((curve u).pointEquivDegreeOnePlace (negSqPoint u)).val.ord
+theorem map_milnorSpecialization_pointNegSq {t : (curve u).FunctionFieldˣ}
+    (ht : ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.ord
       (t : (curve u).FunctionField) = 1) {c : Fˣ} (hc : (c : F) = 1 + u) :
     MilnorK.map
-        (((curve u).pointEquivDegreeOnePlace (negSqPoint u)).val
+        (((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val
             |>.residueFieldEquivValuationSubring.symm :
-          _ →+* ((curve u).pointEquivDegreeOnePlace (negSqPoint u)).val.ResidueField)
-      ((((curve u).pointEquivDegreeOnePlace (negSqPoint u)).val.valuation.milnorSpecialization t
+          _ →+* ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.ResidueField)
+      ((((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.valuation.milnorSpecialization t
         (by rwa [Place.ord_valuation])) (SymbolCandidate.toK2 (candidate u))) =
       MilnorK.map (algebraMap F _) (ofUnit (-1) * ofUnit c) := by
   have hu := parameter_ne u
   have hu' : -u ^ 2 + u ≠ 0 := by grind
   exact map_milnorSpecialization_toK2_candidate u (nonsingular_of_sq_eq u (a := -u ^ 2) (by ring))
-    (by grind) hu' (by rw [hc, eq_div_iff hu']; ring) (by rw [negSqPoint_eq_some]) ht
+    (by grind) hu' (by rw [hc, eq_div_iff hu']; ring) (by rw [pointNegSq_eq_some]) ht
 
 /-- **The candidate is not a constant**: if `{-1, 1 + u} ≠ 0` in `K₂ᴹ(F)`, the class of
 `{v, w} + {-1, h}` does not come from `K_*ᴹ(F)`. The specializations at `(0, 0)` and `(-u², 0)`
@@ -122,17 +123,17 @@ theorem toK2_candidate_notMem_range {c : Fˣ} (hc : (c : F) = 1 + u)
       Set.range (MilnorK.map (algebraMap F (curve u).FunctionField)) := by
   rintro ⟨x, hx⟩
   obtain ⟨t₀, ht₀0, ht₀⟩ :=
-    ((curve u).pointEquivDegreeOnePlace (zeroPoint u)).val.exists_ne_zero_ord_eq 1
+    ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.exists_ne_zero_ord_eq 1
   obtain ⟨t₁, ht₁0, ht₁⟩ :=
-    ((curve u).pointEquivDegreeOnePlace (negSqPoint u)).val.exists_ne_zero_ord_eq 1
-  have h₀ := map_milnorSpecialization_zeroPoint u (t := .mk0 t₀ ht₀0) ht₀
+    ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.exists_ne_zero_ord_eq 1
+  have h₀ := map_milnorSpecialization_pointZero u (t := .mk0 t₀ ht₀0) ht₀
   rw [← hx, Place.map_milnorSpecialization_map_algebraMap _ ht₀,
     ← map_zero (MilnorK.map (algebraMap F _))] at h₀
-  have h₁ := map_milnorSpecialization_negSqPoint u (t := .mk0 t₁ ht₁0) ht₁ hc
+  have h₁ := map_milnorSpecialization_pointNegSq u (t := .mk0 t₁ ht₁0) ht₁ hc
   rw [← hx, Place.map_milnorSpecialization_map_algebraMap _ ht₁,
-    Place.injective_milnorK_map_algebraMap _
+    Place.milnorK_map_algebraMap_injective _
       ((curve u).pointEquivDegreeOnePlace _).prop h₀] at h₁
-  exact h (Place.injective_milnorK_map_algebraMap _
+  exact h (Place.milnorK_map_algebraMap_injective _
     ((curve u).pointEquivDegreeOnePlace _).prop h₁).symm
 
 /-! ### The curve `y² = x (x + 1) (x + 16)` over `ℚ` -/

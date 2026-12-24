@@ -33,8 +33,8 @@ denominator.
 
 * `TauCeti.FreySymbol.curve u`: the curve `y² = x (x + 1) (x + u²)`.
 * `TauCeti.FreySymbol.v`, `TauCeti.FreySymbol.w`, `TauCeti.FreySymbol.h`: the three units.
-* `TauCeti.FreySymbol.zeroPoint`, `TauCeti.FreySymbol.negOnePoint`, `TauCeti.FreySymbol.negSqPoint`,
-  `TauCeti.FreySymbol.posPoint`, `TauCeti.FreySymbol.negPoint`: the points `(0, 0)`, `(-1, 0)`,
+* `TauCeti.FreySymbol.pointZero`, `TauCeti.FreySymbol.pointNegOne`, `TauCeti.FreySymbol.pointNegSq`,
+  `TauCeti.FreySymbol.pointU`, `TauCeti.FreySymbol.pointNegU`: the points `(0, 0)`, `(-1, 0)`,
   `(-u², 0)`, `(u, u² + u)` and `(-u, u² - u)`.
 
 ## Main results
@@ -49,7 +49,7 @@ denominator.
   `(h) = ((-1, 0)) + ((u, -(u² + u))) - ((-u, -(u² - u))) - (O)`.
 * `TauCeti.FreySymbol.valuation_v_sub_lt_one`, `TauCeti.FreySymbol.valuation_w_sub_lt_one`,
   `TauCeti.FreySymbol.valuation_h_sub_lt_one`: the values at the points where numerator and
-  denominator do not both vanish, and `TauCeti.FreySymbol.valuation_negOnePoint_w_add_one_lt_one`:
+  denominator do not both vanish, and `TauCeti.FreySymbol.valuation_pointNegOne_w_add_one_lt_one`:
   `w(-1, 0) = -1`.
 * `TauCeti.FreySymbol.map_v`, `TauCeti.FreySymbol.map_w`, `TauCeti.FreySymbol.map_h`: an extension
   of the base field carries the three functions to the same expressions.
@@ -64,7 +64,8 @@ denominator.
 
 public section
 
-open WeierstrassCurve WeierstrassCurve.Affine TauCeti.AlgebraicGeometry
+open Polynomial WeierstrassCurve WeierstrassCurve.Affine TauCeti.AlgebraicGeometry
+open scoped Polynomial.Bivariate
 
 namespace TauCeti.FreySymbol
 
@@ -176,49 +177,49 @@ theorem nonsingular_of_sq_eq {a b : F} (h : b ^ 2 = a * (a + 1) * (a + u ^ 2)) :
   equation_iff_nonsingular.1 ((equation_iff u a b).2 h)
 
 /-- The point `(0, 0)`, of order two. -/
-def zeroPoint : (curve u).Point := .some 0 0 (nonsingular_of_sq_eq u (by ring))
+def pointZero : (curve u).Point := .some 0 0 (nonsingular_of_sq_eq u (by ring))
 
 /-- The point `(-1, 0)`, of order two. -/
-def negOnePoint : (curve u).Point := .some (-1) 0 (nonsingular_of_sq_eq u (by ring))
+def pointNegOne : (curve u).Point := .some (-1) 0 (nonsingular_of_sq_eq u (by ring))
 
 /-- The point `(-u², 0)`, of order two. -/
-def negSqPoint : (curve u).Point := .some (-u ^ 2) 0 (nonsingular_of_sq_eq u (by ring))
+def pointNegSq : (curve u).Point := .some (-u ^ 2) 0 (nonsingular_of_sq_eq u (by ring))
 
 /-- The point `(u, u² + u)`. -/
-def posPoint : (curve u).Point := .some u (u ^ 2 + u) (nonsingular_of_sq_eq u (by ring))
+def pointU : (curve u).Point := .some u (u ^ 2 + u) (nonsingular_of_sq_eq u (by ring))
 
 /-- The point `(-u, u² - u)`. -/
-def negPoint : (curve u).Point := .some (-u) (u ^ 2 - u) (nonsingular_of_sq_eq u (by ring))
+def pointNegU : (curve u).Point := .some (-u) (u ^ 2 - u) (nonsingular_of_sq_eq u (by ring))
 
-/-- Unfolding of `TauCeti.FreySymbol.zeroPoint`. -/
-theorem zeroPoint_eq_some : zeroPoint u = .some 0 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
+/-- Unfolding of `TauCeti.FreySymbol.pointZero`. -/
+theorem pointZero_eq_some : pointZero u = .some 0 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
 
-/-- Unfolding of `TauCeti.FreySymbol.negOnePoint`. -/
-theorem negOnePoint_eq_some :
-    negOnePoint u = .some (-1) 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
+/-- Unfolding of `TauCeti.FreySymbol.pointNegOne`. -/
+theorem pointNegOne_eq_some :
+    pointNegOne u = .some (-1) 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
 
-/-- Unfolding of `TauCeti.FreySymbol.negSqPoint`. -/
-theorem negSqPoint_eq_some :
-    negSqPoint u = .some (-u ^ 2) 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
+/-- Unfolding of `TauCeti.FreySymbol.pointNegSq`. -/
+theorem pointNegSq_eq_some :
+    pointNegSq u = .some (-u ^ 2) 0 (nonsingular_of_sq_eq u (by ring)) := (rfl)
 
-/-- Unfolding of `TauCeti.FreySymbol.posPoint`. -/
-theorem posPoint_eq_some :
-    posPoint u = .some u (u ^ 2 + u) (nonsingular_of_sq_eq u (by ring)) := (rfl)
+/-- Unfolding of `TauCeti.FreySymbol.pointU`. -/
+theorem pointU_eq_some :
+    pointU u = .some u (u ^ 2 + u) (nonsingular_of_sq_eq u (by ring)) := (rfl)
 
-/-- Unfolding of `TauCeti.FreySymbol.negPoint`. -/
-theorem negPoint_eq_some :
-    negPoint u = .some (-u) (u ^ 2 - u) (nonsingular_of_sq_eq u (by ring)) := (rfl)
+/-- Unfolding of `TauCeti.FreySymbol.pointNegU`. -/
+theorem pointNegU_eq_some :
+    pointNegU u = .some (-u) (u ^ 2 - u) (nonsingular_of_sq_eq u (by ring)) := (rfl)
 
 /-- The point `-(u, u² + u) = (u, -(u² + u))`. -/
-theorem neg_posPoint_eq_some :
-    -posPoint u = .some u (-(u ^ 2 + u)) (nonsingular_of_sq_eq u (by ring)) := by
-  rw [posPoint, Point.neg_some, Point.some.injEq]
+theorem neg_pointU_eq_some :
+    -pointU u = .some u (-(u ^ 2 + u)) (nonsingular_of_sq_eq u (by ring)) := by
+  rw [pointU, Point.neg_some, Point.some.injEq]
   simp [negY]
 
 /-- The point `-(-u, u² - u) = (-u, -(u² - u))`. -/
-theorem neg_negPoint_eq_some :
-    -negPoint u = .some (-u) (-(u ^ 2 - u)) (nonsingular_of_sq_eq u (by ring)) := by
-  rw [negPoint, Point.neg_some, Point.some.injEq]
+theorem neg_pointNegU_eq_some :
+    -pointNegU u = .some (-u) (-(u ^ 2 - u)) (nonsingular_of_sq_eq u (by ring)) := by
+  rw [pointNegU, Point.neg_some, Point.some.injEq]
   simp [negY]
 
 /-- The divisor `(P)` of a rational point `P`. -/
@@ -241,14 +242,14 @@ private theorem principal_X_add (c : F) {a b : F} (hab : (curve u).Nonsingular a
 /-- The divisor of `y` is `((0, 0)) + ((-1, 0)) + ((-u², 0)) - 3(O)`. -/
 private theorem principal_Y :
     Divisor.principal (isFunctionField _) (.mk0 _ (genericY_ne_zero (curve u))) =
-      pointDivisor u (zeroPoint u) + pointDivisor u (negOnePoint u) +
-        pointDivisor u (negSqPoint u) - (3 : ℤ) • pointDivisor u 0 := by
+      pointDivisor u (pointZero u) + pointDivisor u (pointNegOne u) +
+        pointDivisor u (pointNegSq u) - (3 : ℤ) • pointDivisor u 0 := by
   classical
   have hx : (0 : F) ≠ -1 := by simp
-  have hadd : -(zeroPoint u + negOnePoint u) = negSqPoint u := by
-    rw [zeroPoint, negOnePoint, negSqPoint, Point.add_of_X_ne hx, Point.neg_some, Point.some.injEq]
+  have hadd : -(pointZero u + pointNegOne u) = pointNegSq u := by
+    rw [pointZero, pointNegOne, pointNegSq, Point.add_of_X_ne hx, Point.neg_some, Point.some.injEq]
     constructor <;> simp [addX, addY, negAddY, negY]
-  rw [← hadd, zeroPoint, negOnePoint, Point.zero_def, pointDivisor, pointDivisor, pointDivisor,
+  rw [← hadd, pointZero, pointNegOne, Point.zero_def, pointDivisor, pointDivisor, pointDivisor,
     pointDivisor,
     coe_pointEquivDegreeOnePlace_zero]
   exact principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hx h.1) (by simp)
@@ -258,7 +259,7 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
     (hz : (z : (curve u).FunctionField) = algebraMap F _ m * (genericX _ + 1) + genericY _)
     (h₁ : (curve u).Nonsingular m (-(m ^ 2 + m))) (h₂ : (curve u).Nonsingular (-m) (m ^ 2 - m)) :
     Divisor.principal (isFunctionField _) z =
-      pointDivisor u (negOnePoint u) + pointDivisor u (.some _ _ h₁) +
+      pointDivisor u (pointNegOne u) + pointDivisor u (.some _ _ h₁) +
         pointDivisor u (.some _ _ h₂) - (3 : ℤ) • pointDivisor u 0 := by
   classical
   have hu := parameter_ne u
@@ -268,14 +269,14 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
     rw [slope_of_X_ne hx]
     field_simp
     ring
-  have hadd : -(negOnePoint u + .some _ _ h₁) = .some _ _ h₂ := by
-    rw [negOnePoint, Point.add_of_X_ne hx, Point.neg_some, Point.some.injEq, hs]
+  have hadd : -(pointNegOne u + .some _ _ h₁) = .some _ _ h₂ := by
+    rw [pointNegOne, Point.add_of_X_ne hx, Point.neg_some, Point.some.injEq, hs]
     constructor
     · simp only [addX, freyCurve_a₁, freyCurve_a₂]
       linear_combination hm
     · simp only [addX, addY, negAddY, negY, freyCurve_a₁, freyCurve_a₂, freyCurve_a₃]
       linear_combination -m * hm
-  rw [← hadd, negOnePoint, Point.zero_def, pointDivisor, pointDivisor, pointDivisor, pointDivisor,
+  rw [← hadd, pointNegOne, Point.zero_def, pointDivisor, pointDivisor, pointDivisor, pointDivisor,
     coe_pointEquivDegreeOnePlace_zero]
   refine principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hx h.1) ?_
   rw [hz, hs]
@@ -284,94 +285,73 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
 
 /-- **The divisor of `v`** is `((-u², 0)) - ((0, 0)) - ((-1, 0)) + (O)`. -/
 theorem principal_v : Divisor.principal (isFunctionField _) (v u) =
-    pointDivisor u (negSqPoint u) - pointDivisor u (zeroPoint u) - pointDivisor u (negOnePoint u) +
+    pointDivisor u (pointNegSq u) - pointDivisor u (pointZero u) - pointDivisor u (pointNegOne u) +
       pointDivisor u 0 := by
-  have hneg : -negSqPoint u = negSqPoint u := by
-    rw [negSqPoint, Point.neg_some, Point.some.injEq]
+  have hneg : -pointNegSq u = pointNegSq u := by
+    rw [pointNegSq, Point.neg_some, Point.some.injEq]
     simp [negY]
   rw [v, Divisor.principal_div, principal_Y, principal_X_add u (u ^ 2)
-    (nonsingular_of_sq_eq u (a := -u ^ 2) (b := 0) (by ring)) (by ring), ← negSqPoint, hneg]
+    (nonsingular_of_sq_eq u (a := -u ^ 2) (b := 0) (by ring)) (by ring), ← pointNegSq, hneg]
   module
 
 /-- **The divisor of `h`**. -/
 theorem principal_h : Divisor.principal (isFunctionField _) (h u) =
-    pointDivisor u (negOnePoint u) + pointDivisor u (-posPoint u) - pointDivisor u (-negPoint u) -
+    pointDivisor u (pointNegOne u) + pointDivisor u (-pointU u) - pointDivisor u (-pointNegU u) -
       pointDivisor u 0 := by
   rw [h, Divisor.principal_div, principal_line u rfl rfl
     (nonsingular_of_sq_eq u (by ring)) (nonsingular_of_sq_eq u (by ring)),
     principal_X_add u u (nonsingular_of_sq_eq u (a := -u) (b := u ^ 2 - u) (by ring)) (by ring),
-    ← negPoint, ← neg_posPoint_eq_some]
+    ← pointNegU, ← neg_pointU_eq_some]
   module
 
 /-- **The divisor of `w`**. -/
 theorem principal_w : Divisor.principal (isFunctionField _) (w u) =
-    pointDivisor u (posPoint u) + pointDivisor u (-negPoint u) - pointDivisor u (-posPoint u) -
-      pointDivisor u (negPoint u) := by
-  have hneg : Divisor.principal (isFunctionField _)
-      (.mk0 _ (right_ne_zero_of_mul (line_mul_line_ne_zero u))) =
-      Divisor.principal (isFunctionField _)
-        (-.mk0 _ (right_ne_zero_of_mul (line_mul_line_ne_zero u))) := by
-    ext Q
-    rw [Divisor.coeff_principal, Divisor.coeff_principal, Units.val_neg, Place.ord_neg]
-  rw [w, Divisor.principal_div, hneg, principal_line u (m := -u) (neg_sq u)
+    pointDivisor u (pointU u) + pointDivisor u (-pointNegU u) - pointDivisor u (-pointU u) -
+      pointDivisor u (pointNegU u) := by
+  rw [w, Divisor.principal_div, ← Divisor.principal_neg, principal_line u (m := -u) (neg_sq u)
     (by simp; ring) (nonsingular_of_sq_eq u (by ring)) (nonsingular_of_sq_eq u (by ring)),
     principal_line u rfl rfl (nonsingular_of_sq_eq u (by ring)) (nonsingular_of_sq_eq u (by ring)),
-    ← negPoint, ← neg_posPoint_eq_some]
+    ← pointNegU, ← neg_pointU_eq_some]
   have h₁ : Point.some (-u) (-((-u) ^ 2 + -u)) (nonsingular_of_sq_eq u (by ring)) =
-      -negPoint u := by
-    rw [neg_negPoint_eq_some, Point.some.injEq]
+      -pointNegU u := by
+    rw [neg_pointNegU_eq_some, Point.some.injEq]
     exact ⟨rfl, by ring⟩
   have h₂ : Point.some (- -u) ((-u) ^ 2 - -u) (nonsingular_of_sq_eq u (by ring)) =
-      posPoint u := by
-    rw [posPoint, Point.some.injEq]
+      pointU u := by
+    rw [pointU, Point.some.injEq]
     exact ⟨by ring, by ring⟩
   rw [h₁, h₂]
   module
 
 /-- The eight points carrying the divisors of `v`, `w` and `h` are distinct. -/
-theorem nodup_points : [0, zeroPoint u, negOnePoint u, negSqPoint u, posPoint u, -posPoint u,
-    negPoint u, -negPoint u].Nodup := by
+theorem nodup_points : [0, pointZero u, pointNegOne u, pointNegSq u, pointU u, -pointU u,
+    pointNegU u, -pointNegU u].Nodup := by
   have hu := parameter_ne u
-  rw [neg_posPoint_eq_some, neg_negPoint_eq_some]
-  simp only [zeroPoint, negOnePoint, negSqPoint, posPoint, negPoint, List.nodup_cons,
+  rw [neg_pointU_eq_some, neg_pointNegU_eq_some]
+  simp only [pointZero, pointNegOne, pointNegSq, pointU, pointNegU, List.nodup_cons,
     List.mem_cons, Point.some.injEq, List.not_mem_nil, or_false, not_or, List.nodup_nil,
     not_false_eq_true, and_true, Point.zero_def, reduceCtorEq]
   and_intros <;> grind
 
-/-- A quotient of two linear functions takes at a point the quotient of their values. -/
-private theorem valuation_div_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b)
-    {z₁ z₂ : (curve u).FunctionFieldˣ} (l₁ m₁ n₁ l₂ m₂ n₂ : F)
-    (hz₁ : (z₁ : (curve u).FunctionField) =
-      algebraMap F _ l₁ * genericX _ + algebraMap F _ m₁ * genericY _ + algebraMap F _ n₁)
-    (hz₂ : (z₂ : (curve u).FunctionField) =
-      algebraMap F _ l₂ * genericX _ + algebraMap F _ m₂ * genericY _ + algebraMap F _ n₂) (c : F)
-    (h₂ : l₂ * a + m₂ * b + n₂ ≠ 0)
-    (h₁ : l₁ * a + m₁ * b + n₁ = c * (l₂ * a + m₂ * b + n₂)) :
+/-- The value at a point `(a, b)` of a function given as a quotient of polynomials in `x` and `y`
+whose denominator does not vanish there. -/
+private theorem valuation_sub_lt_one_of_eq_div {a b : F} (hab : (curve u).Nonsingular a b)
+    {z : (curve u).FunctionField} (p q : F[X][Y])
+    (hz : z = algebraMap (curve u).CoordinateRing _ (CoordinateRing.mk (curve u) p) /
+      algebraMap (curve u).CoordinateRing _ (CoordinateRing.mk (curve u) q))
+    (hq : q.evalEval a b ≠ 0) {c : F} (hc : p.evalEval a b = c * q.evalEval a b) :
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
-      ((z₁ / z₂ : (curve u).FunctionFieldˣ) - algebraMap F _ c) < 1 := by
-  rw [coe_pointEquivDegreeOnePlace_some]
-  set P := Place.ofPrime F (curve u).FunctionField (CoordinateRing.pointPlace hab.1)
-  -- `z₁ - c z₂` is linear with value zero, and `z₂` is a unit
-  have hnum := valuation_pointPlace_linear_sub_lt_one (curve u) hab.1 (l₁ - c * l₂) (m₁ - c * m₂)
-    (n₁ - c * n₂)
-  have hden := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one (.mk0 _ h₂)
-    (hz₂ ▸ valuation_pointPlace_linear_sub_lt_one (curve u) hab.1 l₂ m₂ n₂)
-  have hden' : P.valuation z₂ = 1 := by
-    rw [P.valuation_eq_exp_neg_ord z₂.ne_zero, hden, neg_zero, WithZero.exp_zero]
-  rw [show (l₁ - c * l₂) * a + (m₁ - c * m₂) * b + (n₁ - c * n₂) = 0 by linear_combination h₁,
-    map_zero, sub_zero] at hnum
-  rw [Units.val_div_eq_div_val, div_sub' z₂.ne_zero, map_div₀, hden', div_one]
-  convert hnum using 2
-  rw [hz₁, hz₂]
-  simp only [map_sub, map_mul]
-  ring
+      (z - algebraMap F _ c) < 1 := by
+  rw [coe_pointEquivDegreeOnePlace_some, Place.valuation_ofPrime, hz, ← (div_eq_iff hq).2 hc]
+  exact CoordinateRing.valuation_pointPlace_div_sub_lt_one _ hab.1 hq
 
 /-- **The value of `v`** at a point `(a, b)` with `b ≠ 0` is `(a + u²) / b`. -/
 theorem valuation_v_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b) (hb : b ≠ 0) :
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
       ((v u : (curve u).FunctionField) - algebraMap F _ ((a + u ^ 2) / b)) < 1 :=
-  valuation_div_sub_lt_one u hab 1 0 (u ^ 2) 0 1 0 (by simp) (by simp) _ (by simpa using hb)
-    (by field_simp; ring)
+  valuation_sub_lt_one_of_eq_div u hab (C X + C (C (u ^ 2))) Y
+    (by simp only [coe_v, map_add, ← genericX_def, ← genericY_def, algebraMap_mk_C_C])
+    (by simpa [evalEval_C] using hb) (by simp [evalEval_C, hb])
 
 /-- **The value of `w`** at a point `(a, b)` with `u (a + 1) + b ≠ 0` is
 `(u (a + 1) - b) / (u (a + 1) + b)`. -/
@@ -380,57 +360,39 @@ theorem valuation_w_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b)
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
       ((w u : (curve u).FunctionField) -
         algebraMap F _ ((u * (a + 1) - b) / (u * (a + 1) + b))) < 1 :=
-  valuation_div_sub_lt_one u hab u (-1) u u 1 u (by simp; ring) (by simp; ring) _
-    (by convert hb using 1; ring) (by field_simp; ring)
+  valuation_sub_lt_one_of_eq_div u hab (C (C u) * (C X + 1) - Y) (C (C u) * (C X + 1) + Y)
+    (by simp only [coe_w, map_sub, map_add, map_mul, map_one, ← genericX_def, ← genericY_def,
+      algebraMap_mk_C_C])
+    (by simpa [evalEval_C] using hb) (by simp [evalEval_C, hb])
 
 /-- **The value of `h`** at a point `(a, b)` with `a ≠ -u` is `(u (a + 1) + b) / (a + u)`. -/
 theorem valuation_h_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b) (ha : a + u ≠ 0) :
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
       ((h u : (curve u).FunctionField) - algebraMap F _ ((u * (a + 1) + b) / (a + u))) < 1 :=
-  valuation_div_sub_lt_one u hab u 1 u 1 0 u (by simp; ring) (by simp) _ (by simpa using ha)
-    (by field_simp; ring)
+  valuation_sub_lt_one_of_eq_div u hab (C (C u) * (C X + 1) + Y) (C X + C (C u))
+    (by simp only [coe_h, map_add, map_mul, map_one, ← genericX_def, ← genericY_def,
+      algebraMap_mk_C_C])
+    (by simpa [evalEval_C] using ha) (by simp [evalEval_C, ha])
 
 /-- `w = -1` at `(-1, 0)`, where numerator and denominator of `w` both vanish. -/
-theorem valuation_negOnePoint_w_add_one_lt_one :
-    ((curve u).pointEquivDegreeOnePlace (negOnePoint u)).val.valuation
+theorem valuation_pointNegOne_w_add_one_lt_one :
+    ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val.valuation
       ((w u : (curve u).FunctionField) + 1) < 1 := by
-  classical
-  have hne := nodup_points u
-  obtain ⟨h2, h0, -⟩ := parameter_ne u
-  set P := ((curve u).pointEquivDegreeOnePlace (negOnePoint u)).val with hP
-  have hx : P.ord ((curve u).genericX + algebraMap F _ 1) = 2 := by
-    have hneg : -negOnePoint u = negOnePoint u := by
-      rw [negOnePoint, Point.neg_some, Point.some.injEq]
-      simp [negY]
-    have := congrArg (WeilDivisor.coeff · P) (principal_X_add u 1
-      (nonsingular_of_sq_eq u (a := -1) (b := 0) (by ring)) (by ring))
-    rw [← negOnePoint, hneg] at this
-    simp only [Divisor.coeff_principal, Units.val_mk0, WeilDivisor.coeff_add,
-      WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul, hP,
-      coeff_ofPoint_pointEquivDegreeOnePlace] at this
-    grind
-  have hl : P.ord (algebraMap F _ u * ((curve u).genericX + 1) + genericY _) = 1 := by
-    have := congrArg (WeilDivisor.coeff · P) (principal_line u rfl
-      (z := .mk0 _ (left_ne_zero_of_mul (line_mul_line_ne_zero u))) rfl
-      (nonsingular_of_sq_eq u (by ring)) (nonsingular_of_sq_eq u (by ring)))
-    rw [← negPoint, ← neg_posPoint_eq_some] at this
-    simp only [Divisor.coeff_principal, Units.val_mk0, WeilDivisor.coeff_add,
-      WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul, hP,
-      coeff_ofPoint_pointEquivDegreeOnePlace] at this
-    grind
-  have hw : (w u : (curve u).FunctionField) + 1 = algebraMap F _ (2 * u) *
-      ((curve u).genericX + algebraMap F _ 1) /
-        (algebraMap F _ u * ((curve u).genericX + 1) + genericY _) := by
-    rw [coe_w, div_add_one (left_ne_zero_of_mul (line_mul_line_ne_zero u))]
-    simp only [map_mul, map_one, map_ofNat]
-    ring
-  have hc : algebraMap F (curve u).FunctionField (2 * u) ≠ 0 := by simp [h2, h0]
-  have hne' := mul_ne_zero hc (X_add_ne_zero u 1)
-  rw [hw, P.valuation_lt_one_iff_ord_pos (div_ne_zero hne'
-    (left_ne_zero_of_mul (line_mul_line_ne_zero u))),
-    P.ord_div hne' (left_ne_zero_of_mul (line_mul_line_ne_zero u)),
-    P.ord_mul hc (X_add_ne_zero u 1), P.ord_algebraMap, hx, hl]
-  norm_num
+  have hu := parameter_ne u
+  -- multiplying `w = (u - x v) / (u + x v)` through by `y` gives a quotient with value `-1`
+  have hw : (w u : (curve u).FunctionField) =
+      (algebraMap F _ u * genericY _ - genericX _ * (genericX _ + algebraMap F _ (u ^ 2))) /
+        (algebraMap F _ u * genericY _ + genericX _ * (genericX _ + algebraMap F _ (u ^ 2))) := by
+    have hy := genericY_ne_zero (curve u)
+    rw [coe_w_eq_div, ← mul_div_mul_right _ _ hy, sub_mul, add_mul, mul_assoc, coe_v,
+      div_mul_cancel₀ _ hy]
+  have h := valuation_sub_lt_one_of_eq_div u (z := w u)
+    (nonsingular_of_sq_eq u (a := -1) (b := 0) (by ring))
+    (C (C u) * Y - C X * (C X + C (C (u ^ 2)))) (C (C u) * Y + C X * (C X + C (C (u ^ 2))))
+    (by simp only [hw, map_sub, map_add, map_mul, ← genericX_def, ← genericY_def,
+      algebraMap_mk_C_C])
+    (by simp [evalEval_C]; grind) (c := -1) (by simp [evalEval_C])
+  rwa [← pointNegOne, map_neg, map_one, sub_neg_eq_add] at h
 
 end Points
 

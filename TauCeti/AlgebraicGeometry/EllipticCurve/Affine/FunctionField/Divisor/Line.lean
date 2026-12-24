@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 -- Proof-only: the divisor of a prime of the coordinate ring, in terms of multiplicities.
 import TauCeti.FieldTheory.FunctionField.Divisor.AffineModel
--- Proof-only: `x - a` and `y - b` vanish at the place of the point `(a, b)`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Reduction
 
 /-!
 # The divisor of a line on an elliptic curve
@@ -35,8 +33,6 @@ A line meets an elliptic curve in three points, counted with multiplicity, whose
   line through `P` and `Q` is the product of the maximal ideals of `P`, `Q` and `-(P + Q)`.
 * `WeierstrassCurve.Affine.principal_eq_of_eq_genericY_sub_line`: the divisor of
   `y - (ℓ (x - x₁) + y₁)`.
-* `WeierstrassCurve.Affine.valuation_pointPlace_linear_sub_lt_one`: at the place of a point
-  `(x₀, y₀)`, the function `a x + b y + c` has value `a x₀ + b y₀ + c`.
 
 ## References
 
@@ -161,27 +157,5 @@ theorem principal_eq_of_eq_genericY_sub_line [DecidableEq F] {x₁ y₁ x₂ y�
       multiplicity_mul q.prime (FiniteMultiplicity.mul_left (hI ▸ hfin))]
     simp only [CoordinateRing.pointPlace_asIdeal, addY, negY_negY, ← hℓ, Nat.cast_add, mul_zero,
       sub_zero]
-
-/-- **The value of a linear function at a point**: at the place of the point `(x₀, y₀)`, the
-function `a x + b y + c` agrees with the constant `a x₀ + b y₀ + c` to first order. -/
-theorem valuation_pointPlace_linear_sub_lt_one {x y : F}
-    (h : W.Equation x y) (a b c : F) :
-    (Place.ofPrime F W.FunctionField (CoordinateRing.pointPlace h)).valuation
-      (algebraMap F W.FunctionField a * W.genericX + algebraMap F W.FunctionField b * W.genericY +
-        algebraMap F W.FunctionField c - algebraMap F W.FunctionField (a * x + b * y + c)) < 1 := by
-  set P := Place.ofPrime F W.FunctionField (CoordinateRing.pointPlace h)
-  have hx := valuation_pointPlace_genericX_sub_lt_one W h
-  have hy := valuation_pointPlace_genericY_sub_lt_one W h
-  have hc (c : F) : P.valuation (algebraMap F W.FunctionField c) ≤ 1 :=
-    Valuation.IsTrivialOn.valuation_algebraMap_le_one _ c
-  rw [show algebraMap F W.FunctionField a * W.genericX + algebraMap F W.FunctionField b *
-      W.genericY + algebraMap F W.FunctionField c -
-        algebraMap F W.FunctionField (a * x + b * y + c) =
-      algebraMap F W.FunctionField a * (W.genericX - algebraMap F W.FunctionField x) +
-        algebraMap F W.FunctionField b * (W.genericY - algebraMap F W.FunctionField y) by
-    simp only [map_add, map_mul]; ring]
-  refine P.valuation.map_add_lt ?_ ?_ <;> rw [map_mul]
-  · exact (mul_le_of_le_one_left' (hc a)).trans_lt hx
-  · exact (mul_le_of_le_one_left' (hc b)).trans_lt hy
 
 end WeierstrassCurve.Affine

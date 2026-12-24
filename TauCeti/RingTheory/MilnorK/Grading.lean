@@ -192,9 +192,8 @@ theorem degreeMap_algebraMap_degreeMap_algebraMap (S : Type v) {T : Type w} [Com
 induces an injection `K_nᴹ(R) → K_nᴹ(A)`. -/
 theorem degreeMap_algebraMap_injective_of_algHom {A : Type w} [CommRing A] [Algebra R A]
     (φ : A →ₐ[R] R) (n : ℕ) : Function.Injective (degreeMap (algebraMap R A) n) :=
-  Function.LeftInverse.injective (g := degreeMap (φ : A →+* R) n) fun x ↦ Subtype.ext (by
-    rw [coe_degreeMap, coe_degreeMap, map_map, AlgHom.comp_algebraMap, Algebra.algebraMap_self,
-      map_id, RingHom.id_apply])
+  fun x y h ↦ Subtype.ext (map_algebraMap_injective_of_algHom φ (by
+    simpa only [coe_degreeMap] using congrArg Subtype.val h))
 
 /-- `MilnorK.degreeMap` fixes the integers in degree zero (`MilnorK.degreeZeroEquiv`). -/
 @[simp]

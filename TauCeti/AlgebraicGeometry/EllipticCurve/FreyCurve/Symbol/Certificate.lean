@@ -33,7 +33,7 @@ follows from the other seven by Weil reciprocity.
 
 * `TauCeti.FreySymbol.tame_candidate_eq_one`: the tame value of the candidate is one at every
   place.
-* `TauCeti.FreySymbol.tameValue_zeroPoint` and the other `tameValue` lemmas: the tame values of
+* `TauCeti.FreySymbol.tameValue_pointZero` and the other `tameValue` lemmas: the tame values of
   `{v, w}` at the eight points.
 
 ## References
@@ -74,24 +74,24 @@ variable [DecidableEq (curve u).Point]
 /-- The order of `v` at a rational point, read off from its divisor. -/
 private theorem ord_v (P : (curve u).Point) :
     ((curve u).pointEquivDegreeOnePlace P).val.ord (v u : (curve u).FunctionField) =
-      (if P = negSqPoint u then 1 else 0) - (if P = zeroPoint u then 1 else 0) -
-        (if P = negOnePoint u then 1 else 0) + if P = 0 then 1 else 0 := by
+      (if P = pointNegSq u then 1 else 0) - (if P = pointZero u then 1 else 0) -
+        (if P = pointNegOne u then 1 else 0) + if P = 0 then 1 else 0 := by
   rw [← Divisor.coeff_principal (isFunctionField _), principal_v]
   simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, coeff_ofPoint_pointEquivDegreeOnePlace]
 
 /-- The order of `w` at a rational point, read off from its divisor. -/
 private theorem ord_w (P : (curve u).Point) :
     ((curve u).pointEquivDegreeOnePlace P).val.ord (w u : (curve u).FunctionField) =
-      (if P = posPoint u then 1 else 0) + (if P = -negPoint u then 1 else 0) -
-        (if P = -posPoint u then 1 else 0) - if P = negPoint u then 1 else 0 := by
+      (if P = pointU u then 1 else 0) + (if P = -pointNegU u then 1 else 0) -
+        (if P = -pointU u then 1 else 0) - if P = pointNegU u then 1 else 0 := by
   rw [← Divisor.coeff_principal (isFunctionField _), principal_w]
   simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, coeff_ofPoint_pointEquivDegreeOnePlace]
 
 /-- The order of `h` at a rational point, read off from its divisor. -/
 private theorem ord_h (P : (curve u).Point) :
     ((curve u).pointEquivDegreeOnePlace P).val.ord (h u : (curve u).FunctionField) =
-      (if P = negOnePoint u then 1 else 0) + (if P = -posPoint u then 1 else 0) -
-        (if P = -negPoint u then 1 else 0) - if P = 0 then 1 else 0 := by
+      (if P = pointNegOne u then 1 else 0) + (if P = -pointU u then 1 else 0) -
+        (if P = -pointNegU u then 1 else 0) - if P = 0 then 1 else 0 := by
   rw [← Divisor.coeff_principal (isFunctionField _), principal_h]
   simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, coeff_ofPoint_pointEquivDegreeOnePlace]
 
@@ -109,96 +109,94 @@ private theorem tameValue_of_w_eq_one {a b : F} (hab : (curve u).Nonsingular a b
     rw [Units.val_one, eq_div_iff ha', hb]
     ring
 
+/-- Where `v` has a value `c ≠ 0`, the tame value of `{v, w}` is `c ^ ord w`. -/
+private theorem tameValue_of_v_eq {P : (curve u).Point} {a b : F} {hab : (curve u).Nonsingular a b}
+    (hP : P = .some a b hab) (hb : b ≠ 0) (c : Fˣ) (hc : a + u ^ 2 = c * b) :
+    ((curve u).pointEquivDegreeOnePlace P).val.tameValue (v u) (w u) =
+      Units.map
+          (algebraMap F ((curve u).pointEquivDegreeOnePlace P).val.ResidueField : F →* _) c ^
+        ((curve u).pointEquivDegreeOnePlace P).val.ord (w u : (curve u).FunctionField) := by
+  subst hP
+  exact Place.tameValue_of_valuation_sub_algebraMap_lt_one_left _ c
+    ((div_eq_iff hb).2 hc ▸ valuation_v_sub_lt_one u hab hb) _
+
 /-- The tame value of `{v, w}` at `(0, 0)` is `1`. -/
 @[simp]
-theorem tameValue_zeroPoint :
-    ((curve u).pointEquivDegreeOnePlace (zeroPoint u)).val.tameValue (v u) (w u) = 1 := by
-  rw [zeroPoint_eq_some]
+theorem tameValue_pointZero :
+    ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.tameValue (v u) (w u) = 1 := by
+  rw [pointZero_eq_some]
   exact tameValue_of_w_eq_one u _ rfl (by simp)
 
 /-- The tame value of `{v, w}` at `(-u², 0)` is `1`. -/
 @[simp]
-theorem tameValue_negSqPoint :
-    ((curve u).pointEquivDegreeOnePlace (negSqPoint u)).val.tameValue (v u) (w u) = 1 := by
+theorem tameValue_pointNegSq :
+    ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.tameValue (v u) (w u) = 1 := by
   have hu := parameter_ne u
-  rw [negSqPoint_eq_some]
+  rw [pointNegSq_eq_some]
   exact tameValue_of_w_eq_one u _ rfl (by grind)
 
 /-- The tame value of `{v, w}` at `(-1, 0)` is `-1`. -/
 @[simp]
-theorem tameValue_negOnePoint :
-    ((curve u).pointEquivDegreeOnePlace (negOnePoint u)).val.tameValue (v u) (w u) = -1 := by
+theorem tameValue_pointNegOne :
+    ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val.tameValue (v u) (w u) = -1 := by
   classical
   have hne := nodup_points u
-  have hv := ord_v u (negOnePoint u)
+  have hv := ord_v u (pointNegOne u)
   rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_right _ _ (-1)
-    (by simpa using valuation_negOnePoint_w_add_one_lt_one u),
+    (by simpa using valuation_pointNegOne_w_add_one_lt_one u),
     show Place.ord _ (v u : (curve u).FunctionField) = -1 by grind]
   simp
 
 /-- The tame value of `{v, w}` at `(u, u² + u)` is `1`. -/
 @[simp]
-theorem tameValue_posPoint :
-    ((curve u).pointEquivDegreeOnePlace (posPoint u)).val.tameValue (v u) (w u) = 1 := by
+theorem tameValue_pointU :
+    ((curve u).pointEquivDegreeOnePlace (pointU u)).val.tameValue (v u) (w u) = 1 := by
   have hb : u ^ 2 + u ≠ 0 := by have := parameter_ne u; grind
-  rw [posPoint_eq_some, Place.tameValue_of_valuation_sub_algebraMap_lt_one_left _ 1]
-  · simp
-  · convert valuation_v_sub_lt_one u _ hb using 4
-    rw [Units.val_one, eq_div_iff hb]
-    ring
+  rw [tameValue_of_v_eq u (pointU_eq_some u) hb 1 (by simp; ring)]
+  simp
 
 /-- The tame value of `{v, w}` at `(-u, u² - u)` is `1`. -/
 @[simp]
-theorem tameValue_negPoint :
-    ((curve u).pointEquivDegreeOnePlace (negPoint u)).val.tameValue (v u) (w u) = 1 := by
+theorem tameValue_pointNegU :
+    ((curve u).pointEquivDegreeOnePlace (pointNegU u)).val.tameValue (v u) (w u) = 1 := by
   have hb : u ^ 2 - u ≠ 0 := by have := parameter_ne u; grind
-  rw [negPoint_eq_some, Place.tameValue_of_valuation_sub_algebraMap_lt_one_left _ 1]
-  · simp
-  · convert valuation_v_sub_lt_one u _ hb using 4
-    rw [Units.val_one, eq_div_iff hb]
-    ring
+  rw [tameValue_of_v_eq u (pointNegU_eq_some u) hb 1 (by simp; ring)]
+  simp
 
 /-- The tame value of `{v, w}` at `(u, -(u² + u))` is `-1`. -/
 @[simp]
-theorem tameValue_neg_posPoint :
-    ((curve u).pointEquivDegreeOnePlace (-posPoint u)).val.tameValue (v u) (w u) = -1 := by
+theorem tameValue_neg_pointU :
+    ((curve u).pointEquivDegreeOnePlace (-pointU u)).val.tameValue (v u) (w u) = -1 := by
   classical
   have hne := nodup_points u
-  have hw := ord_w u (-posPoint u)
+  have hw := ord_w u (-pointU u)
   have hb : -(u ^ 2 + u) ≠ 0 := by have := parameter_ne u; grind
-  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_left _ (-1),
+  rw [tameValue_of_v_eq u (neg_pointU_eq_some u) hb (-1) (by simp; ring),
     show Place.ord _ (w u : (curve u).FunctionField) = -1 by grind]
-  · simp
-  · simp only [neg_posPoint_eq_some]
-    convert valuation_v_sub_lt_one u _ hb using 4
-    rw [Units.val_neg, Units.val_one, eq_div_iff hb]
-    ring
+  simp
 
 /-- The tame value of `{v, w}` at `(-u, -(u² - u))` is `-1`. -/
 @[simp]
-theorem tameValue_neg_negPoint :
-    ((curve u).pointEquivDegreeOnePlace (-negPoint u)).val.tameValue (v u) (w u) = -1 := by
+theorem tameValue_neg_pointNegU :
+    ((curve u).pointEquivDegreeOnePlace (-pointNegU u)).val.tameValue (v u) (w u) = -1 := by
   classical
   have hne := nodup_points u
-  have hw := ord_w u (-negPoint u)
+  have hw := ord_w u (-pointNegU u)
   have hb : -(u ^ 2 - u) ≠ 0 := by have := parameter_ne u; grind
-  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_left _ (-1),
+  rw [tameValue_of_v_eq u (neg_pointNegU_eq_some u) hb (-1) (by simp; ring),
     show Place.ord _ (w u : (curve u).FunctionField) = 1 by grind]
-  · simp
-  · simp only [neg_negPoint_eq_some]
-    convert valuation_v_sub_lt_one u _ hb using 4
-    rw [Units.val_neg, Units.val_one, eq_div_iff hb]
-    ring
+  simp
 
 open scoped Classical in
 /-- The eight points at which `v`, `w` or `h` has a zero or a pole. -/
 noncomputable def points : Finset (curve u).Point :=
-  {0, zeroPoint u, negOnePoint u, negSqPoint u, posPoint u, -posPoint u, negPoint u, -negPoint u}
+  {0, pointZero u, pointNegOne u, pointNegSq u, pointU u, -pointU u, pointNegU u, -pointNegU u}
 
 /-- Membership in the eight points. -/
+@[simp]
 theorem mem_points_iff {P : (curve u).Point} : P ∈ points u ↔
-    P = 0 ∨ P = zeroPoint u ∨ P = negOnePoint u ∨ P = negSqPoint u ∨ P = posPoint u ∨
-      P = -posPoint u ∨ P = negPoint u ∨ P = -negPoint u := by
+    P = 0 ∨ P = pointZero u ∨ P = pointNegOne u ∨ P = pointNegSq u ∨ P = pointU u ∨
+      P = -pointU u ∨ P = pointNegU u ∨ P = -pointNegU u := by
   simp [points]
 
 /-- Away from the eight points `v`, `w` and `h` have order zero. -/
@@ -207,14 +205,8 @@ theorem ord_eq_zero_of_forall_ne {Q : Place F (curve u).FunctionField}
     Q.ord (v u : (curve u).FunctionField) = 0 ∧ Q.ord (w u : (curve u).FunctionField) = 0 ∧
       Q.ord (h u : (curve u).FunctionField) = 0 := by
   simp only [mem_points_iff, forall_eq_or_imp, forall_eq] at hQ
-  simp only [← Divisor.coeff_principal (isFunctionField (curve u)), principal_v, principal_w,
-    principal_h, WeilDivisor.coeff_add, WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_of_ne hQ.1,
-    WeilDivisor.coeff_ofPoint_of_ne hQ.2.1, WeilDivisor.coeff_ofPoint_of_ne hQ.2.2.1,
-    WeilDivisor.coeff_ofPoint_of_ne hQ.2.2.2.1, WeilDivisor.coeff_ofPoint_of_ne hQ.2.2.2.2.1,
-    WeilDivisor.coeff_ofPoint_of_ne hQ.2.2.2.2.2.1,
-    WeilDivisor.coeff_ofPoint_of_ne hQ.2.2.2.2.2.2.1,
-    WeilDivisor.coeff_ofPoint_of_ne hQ.2.2.2.2.2.2.2]
-  simp
+  simp [← Divisor.coeff_principal (isFunctionField (curve u)), principal_v, principal_w,
+    principal_h, WeilDivisor.coeff_ofPoint_of_ne, hQ]
 
 /-- Away from the eight points every function of the candidate has order zero. -/
 private theorem ord_eq_zero_of_mem_support {Q : Place F (curve u).FunctionField}
