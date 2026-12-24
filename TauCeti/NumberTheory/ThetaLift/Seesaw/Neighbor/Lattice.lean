@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import Mathlib.Tactic.LinearCombination
 
@@ -40,6 +41,12 @@ representatives are not treated here.
 * `TauCeti.ThetaLift.star_one_add_neighborScale_mul`: `conj (1 + A) * (1 + A) = 1`.
 * `TauCeti.ThetaLift.neighborMatrix_mem_unitaryGroup`: `γ* γ = 1`.
 * `TauCeti.ThetaLift.neighborMatrix_mulVec`: `γ x = x + A ⟨ρ, x⟩ ρ`.
+* `TauCeti.ThetaLift.neighborMatrix_mulVec_neighborAxis` and
+  `TauCeti.ThetaLift.neighborMatrix_mulVec_of_star_dotProduct_eq_zero`: `γ` scales `ρ` by `1 + A`
+  and fixes the vectors orthogonal to `ρ`.
+* `TauCeti.ThetaLift.mul_one_add_neighborScale`, `star_mul_one_add_neighborScale` and
+  `one_sub_sub_mul_one_add_neighborScale`: `1 + A` is `π` on `j`, `(conj π)⁻¹` on `conj j` and
+  `1` elsewhere.
 
 ## Provenance
 
@@ -161,27 +168,61 @@ theorem neighborMatrix_mulVec (j η : R) (π : Rˣ) (x : PairIndex X X'' → R)
     star_neighborAxis_dotProduct, op_smul_eq_mul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- When `j * conj j = 0`, the neighbour matrix `γ = 1 + A ρ ρ*` scales `ρ` by `1 + A`. -/
+theorem neighborMatrix_mulVec_neighborAxis {j : R} (hjj : j * star j = 0) (η : R) (π : Rˣ) :
+    neighborMatrix j η π *ᵥ neighborAxis (X := X) (X'' := X'') j η =
+      (1 + neighborScale j π) • neighborAxis j η := by
+  rw [neighborMatrix_def, add_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec,
+    star_neighborAxis_dotProduct_self hjj, MulOpposite.op_one, one_smul, add_smul, one_smul]
+
+/-- The neighbour matrix `γ = 1 + A ρ ρ*` fixes every vector orthogonal to `ρ`. -/
+theorem neighborMatrix_mulVec_of_star_dotProduct_eq_zero (j η : R) (π : Rˣ)
+    {x : PairIndex X X'' → R} (hx : star (neighborAxis j η) ⬝ᵥ x = 0) :
+    neighborMatrix j η π *ᵥ x = x := by
+  rw [neighborMatrix_def, add_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec, hx,
+    MulOpposite.op_zero, zero_smul, smul_zero, add_zero]
+
+/-- For an idempotent `j` with `j * conj j = 0`, the scalar `1 + A`, with `A = neighborScale j π`,
+is the product of the cuts of `π` along `j` and of `(conj π)⁻¹` along `conj j`. -/
+theorem one_add_neighborScale_eq_cut_mul_cut {j : R} (hj : IsIdempotentElem j)
+    (hjj : j * star j = 0) (π : Rˣ) :
+    1 + neighborScale j π = hj.cut (π : R) * hj.star.cut (star (↑π⁻¹ : R)) := by
+  simp only [IsIdempotentElem.cut_apply, smul_eq_mul, neighborScale_def]
+  linear_combination -((π : R) - 1) * (star (↑π⁻¹ : R) - 1) * hjj
+
+/-- For an idempotent `j` with `j * conj j = 0`, the scalar `1 + A` is `π` on `j`. -/
+theorem mul_one_add_neighborScale {j : R} (hj : IsIdempotentElem j) (hjj : j * star j = 0)
+    (π : Rˣ) : j * (1 + neighborScale j π) = j * π := by
+  rw [neighborScale_def]
+  linear_combination ((π : R) - 1) * hj.eq + (star (↑π⁻¹ : R) - 1) * hjj
+
+/-- For an idempotent `j` with `j * conj j = 0`, the scalar `1 + A` is `(conj π)⁻¹` on `conj j`. -/
+theorem star_mul_one_add_neighborScale {j : R} (hj : IsIdempotentElem j)
+    (hjj : j * star j = 0) (π : Rˣ) :
+    star j * (1 + neighborScale j π) = star j * star (↑π⁻¹ : R) := by
+  rw [neighborScale_def]
+  linear_combination ((π : R) - 1) * hjj + (star (↑π⁻¹ : R) - 1) * hj.star.eq
+
+/-- For an idempotent `j` with `j * conj j = 0`, the scalar `1 + A` is `1` off `j` and `conj j`. -/
+theorem one_sub_sub_mul_one_add_neighborScale {j : R} (hj : IsIdempotentElem j)
+    (hjj : j * star j = 0) (π : Rˣ) :
+    (1 - j - star j) * (1 + neighborScale j π) = 1 - j - star j := by
+  rw [neighborScale_def]
+  linear_combination (-((π : R) - 1)) * hj.eq - (star (↑π⁻¹ : R) - 1) * hj.star.eq -
+    ((π : R) - 1 + (star (↑π⁻¹ : R) - 1)) * hjj
+
 /-- For an idempotent `j` with `j * conj j = 0` the scalar `1 + A`, with `A = neighborScale j π`,
 has norm one. -/
 theorem star_one_add_neighborScale_mul {j : R} (hj : IsIdempotentElem j) (hjj : j * star j = 0)
     (π : Rˣ) : star (1 + neighborScale j π) * (1 + neighborScale j π) = 1 := by
-  -- For an idempotent `e`, the map `u ↦ 1 + e (u - 1)` takes inverses to inverses.
-  have h_inv {e u u' : R} (he : e * e = e) (hu : u * u' = 1) :
-      (1 + e * (u - 1)) * (1 + e * (u' - 1)) = 1 := by
-    linear_combination (u - 1) * (u' - 1) * he + e * hu
   have hπ : star (π : R) * star (↑π⁻¹ : R) = 1 := by rw [← star_mul', π.mul_inv, star_one]
-  have hj' : star j * star j = star j := by rw [← star_mul', hj.eq]
-  have h_factor : 1 + neighborScale j π =
-      (1 + j * ((π : R) - 1)) * (1 + star j * (star (↑π⁻¹ : R) - 1)) := by
-    rw [neighborScale_def]
-    linear_combination -((π : R) - 1) * (star (↑π⁻¹ : R) - 1) * hjj
-  calc star (1 + neighborScale j π) * (1 + neighborScale j π)
-    _ = (1 + j * ((π : R) - 1)) * (1 + j * ((↑π⁻¹ : R) - 1)) *
-        ((1 + star j * (star (π : R) - 1)) * (1 + star j * (star (↑π⁻¹ : R) - 1))) := by
-      rw [h_factor]
-      simp only [star_add, star_sub, star_mul', star_one, star_star]
-      ring
-    _ = 1 := by rw [h_inv hj.eq π.mul_inv, h_inv hj' hπ, one_mul]
+  have h_star : star (1 + neighborScale j π) = hj.cut (↑π⁻¹ : R) * hj.star.cut (star (π : R)) := by
+    rw [one_add_neighborScale_eq_cut_mul_cut hj hjj]
+    simp only [IsIdempotentElem.cut_apply, smul_eq_mul, star_mul', star_add, star_sub, star_one,
+      star_star]
+    ring
+  rw [h_star, one_add_neighborScale_eq_cut_mul_cut hj hjj,
+    mul_mul_mul_comm, ← map_mul, ← map_mul, π.inv_mul, hπ, map_one, map_one, one_mul]
 
 /-- For an idempotent `j` with `j * conj j = 0` the neighbour matrix `γ = 1 + A ρ ρ*` is unitary. -/
 theorem neighborMatrix_mem_unitaryGroup {j : R} (hj : IsIdempotentElem j) (hjj : j * star j = 0)
