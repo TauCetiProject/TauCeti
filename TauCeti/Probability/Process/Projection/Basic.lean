@@ -59,10 +59,10 @@ the class. They are the main tool for constructing compensators.
   setting, a measure which is σ-finite on the σ-algebras `S.past τ` and processes with integrable
   values at the times of `S`, characterization by the expectations
   `E[Y_τ 1_{τ < ∞}] = E[X_τ 1_{τ < ∞}]` for `τ ∈ S.times`.
-* `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection`: for a finite measure and a
-  compatible setting with measurable times, if the indicators of the rectangles `[a, b] × G` have
-  projections, then every bounded strongly measurable process with values in a Banach space has a
-  projection.
+* `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection`: let `ι` be a linear order with
+  a second-countable order topology and its Borel σ-algebra. For a finite measure and a compatible
+  setting with measurable times, if the indicators of the rectangles `[a, b] × G` have projections,
+  then every bounded strongly measurable process with values in a Banach space has a projection.
 
 ## Implementation notes
 
@@ -251,9 +251,8 @@ theorem IsProjection.limUnder {X Y : ℕ → ι → Ω → E} {Z : ι → Ω →
     by_cases hP : SigmaFinite (P.trim hm)
     swap; · simp [condExp_of_not_sigmaFinite hm hP]
     have hZ : Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ)) P :=
-      hbound.mono' (aestronglyMeasurable_of_tendsto_ae _ (hX · τ hτ) (hlim τ hτ)) <| by
-        filter_upwards [ae_all_iff.2 hle, hlim τ hτ] with ω hω hlimω
-        exact le_of_tendsto' hlimω.norm hω
+      ⟨aestronglyMeasurable_of_tendsto_ae _ (hX · τ hτ) (hlim τ hτ),
+        hasFiniteIntegral_of_dominated_convergence hbound.hasFiniteIntegral hle (hlim τ hτ)⟩
     exact (hZ.isRelativeCondExp_condExp (hm := hm)).ae_tendsto_of_dominated_convergence
       (fun n ↦ (hbound.mono' (hX n τ hτ) (hle n)).isRelativeCondExp_condExp) (hX · τ hτ)
       hbound.sigmaIntegrable hle (hlim τ hτ)
@@ -341,14 +340,6 @@ section Compatible
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The value at `τ` of a product of processes, set to `0` where `τ` is infinite, is the product of
-the values. -/
-private theorem indicator_stoppedValue_smul (Z : ι → Ω → ℝ) (W : ι → Ω → E) (τ : Ω → WithTop ι) :
-    {ω | τ ω ≠ ⊤}.indicator (stoppedValue (Z • W) τ) =
-      {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) • {ω | τ ω ≠ ⊤}.indicator (stoppedValue W τ) := by
-  ext ω
-  by_cases hω : τ ω = ⊤ <;> simp [hω, stoppedValue]
-
 /-- *Pull-out property of the projection*: for a compatible setting `S` and a real process `Z`
 strongly measurable for `S.measurableSpace`, if `Y` is a projection of `X`, then `Z Y` is a
 projection of `Z X`, provided that the values of `X` and of `Z X` at the times of `S` are
@@ -362,7 +353,7 @@ theorem IsProjection.smul_left [CompleteSpace E] {X Y : ι → Ω → E} (hY : I
   rw [indicator_stoppedValue_smul, indicator_stoppedValue_smul]
   exact (EventuallyEq.rfl.smul (hY.indicator_stoppedValue_ae_eq τ hτ)).trans
     (condExp_smul_of_aestronglyMeasurable_left
-      (hS.stronglyMeasurable_indicator_stoppedValue hZ hτ).aestronglyMeasurable 
+      (hS.stronglyMeasurable_indicator_stoppedValue hZ hτ).aestronglyMeasurable
       (indicator_stoppedValue_smul Z X τ ▸ hZX τ hτ)
       (hX τ hτ)).symm
 
@@ -426,9 +417,10 @@ theorem isProjection_iff_integral_eq [CompleteSpace E] (hS : S.IsCompatible)
 variable [IsFiniteMeasure P] [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
 
-/-- For a compatible setting with measurable times and a finite measure, if the indicators of the
-rectangles `[a, b] × G` have projections, then the indicator of every measurable set of `ι × Ω` has
-a projection. -/
+/-- Let `ι` be a linear order with a second-countable order topology and its Borel σ-algebra. For a
+compatible setting with measurable times and a finite measure, if the indicators of the rectangles
+`[a, b] × G` have projections, then the indicator of every measurable set of `ι × Ω` has a
+projection. -/
 theorem exists_isProjection_indicator (hS : S.IsCompatible) (hτ : ∀ τ ∈ S.times, Measurable τ)
     (h_Icc : ∀ (a b : ι) {G : Set Ω}, a ≤ b → MeasurableSet G →
       ∃ Y, IsProjection S P (curry ((Icc a b ×ˢ G).indicator fun _ ↦ (1 : ℝ))) Y)
@@ -479,9 +471,10 @@ theorem exists_isProjection_indicator (hS : S.IsCompatible) (hτ : ∀ τ ∈ S.
       fun t ω ↦ ((tendsto_indicator_biUnion_finset f _ (t, ω)).comp tendsto_finset_range).mono_right
         (pure_le_nhds _)⟩
 
-/-- *Existence of the projection.* For a compatible setting with measurable times and a finite
-measure, if the indicators of the rectangles `[a, b] × G` have projections, then every bounded
-strongly measurable process with values in a Banach space has a projection. -/
+/-- *Existence of the projection.* Let `ι` be a linear order with a second-countable order topology
+and its Borel σ-algebra. For a compatible setting with measurable times and a finite measure, if the
+indicators of the rectangles `[a, b] × G` have projections, then every bounded strongly measurable
+process with values in a Banach space has a projection. -/
 theorem exists_isProjection [CompleteSpace E] (hS : S.IsCompatible)
     (hτ : ∀ τ ∈ S.times, Measurable τ)
     (h_Icc : ∀ (a b : ι) {G : Set Ω}, a ≤ b → MeasurableSet G →

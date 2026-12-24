@@ -75,11 +75,18 @@ the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
 (`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
 
 A random time may be infinite, and then `X_τ 1_{τ < ∞}` is the meaningful value of a process `X` at
-`τ`. For a bounded strongly measurable process and a finite measure this variable is integrable
-(`MeasureTheory.integrable_indicator_stoppedValue_of_norm_le`). Restricting `τ` to an event `A`
-multiplies it by the indicator of `A` (`MeasureTheory.indicator_stoppedValue_piecewise_top`). At a
-stopping time with countable range, its conditional expectation given `𝓕_τ` is the value at `τ` of
-any process `Y` with `Y_t = E[X_t | 𝓕_t]` almost surely for every value `t` of `τ`
+`τ`. For a measurable `τ`, a bounded strongly measurable process and a finite measure this variable
+is integrable (`MeasureTheory.integrable_indicator_stoppedValue_of_norm_le`). Restricting `τ` to an
+event `A` multiplies it by the indicator of `A`
+(`MeasureTheory.indicator_stoppedValue_piecewise_top`). For the product of a scalar process and a
+process, it is the product of the two values (`MeasureTheory.indicator_stoppedValue_smul`).
+
+Let the measure be σ-finite on every σ-algebra of a filtration `𝓕`. Then it is σ-finite on `𝓕_τ` for
+every stopping time `τ` with countable range
+(`MeasureTheory.IsStoppingTime.sigmaFinite_stopping_time_of_countable_range`). If moreover
+`X_τ 1_{τ < ∞}` and, for every finite value `t` of `τ`, the variables `X_t` are integrable, then the
+conditional expectation of `X_τ 1_{τ < ∞}` given `𝓕_τ` is `Y_τ 1_{τ < ∞}` for any process `Y` with
+`Y_t = E[X_t | 𝓕_t]` almost surely for every finite value `t` of `τ`
 (`MeasureTheory.IsStoppingTime.indicator_stoppedValue_ae_eq_condExp_of_countable_range`).
 
 ## Provenance
@@ -117,6 +124,40 @@ theorem IsStoppingTime.measurableSet_eq_top_of_countable_range {Ω ι : Type*} [
     | coe i => simpa [h] using (⟨ω, h⟩ : ∃ y, τ y = (i : WithTop ι))
   rw [htop]
   exact (MeasurableSet.biUnion hR fun i _ ↦ hmeas i).compl
+
+/-- For a σ-finite filtration, the measure restricted to the σ-algebra of a stopping time with
+countable range is σ-finite. The stopping time may be unbounded or take the value `⊤`. -/
+theorem IsStoppingTime.sigmaFinite_stopping_time_of_countable_range {Ω ι : Type*}
+    [PartialOrder ι] [Nonempty ι] {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ι m}
+    [SigmaFiniteFiltration μ ℱ] {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ)
+    (hc : (Set.range τ).Countable) : SigmaFinite (μ.trim hτ.measurableSpace_le) := by
+  -- cut the spanning sets at time `i` by `{τ = i}`; on `{τ = ⊤}` any time will do
+  let S (v : WithTop ι) (n : ℕ) : Set Ω :=
+    spanningSets (μ.trim (ℱ.le v.untopA)) n ∩ {ω | τ ω = v}
+  have hS (v : WithTop ι) (n : ℕ) : MeasurableSet[ℱ v.untopA]
+      (spanningSets (μ.trim (ℱ.le v.untopA)) n) := measurableSet_spanningSets _ n
+  have hmeas (v : WithTop ι) (n : ℕ) : MeasurableSet[hτ.measurableSpace] (S v n) := by
+    induction v using WithTop.recTopCoe with
+    | top =>
+      refine ⟨(le_iSup ℱ _ _ (hS ⊤ n)).inter
+        (hτ.measurableSpace_le' _ (hτ.measurableSet_eq_top_of_countable_range hc)), fun i ↦ ?_⟩
+      convert @MeasurableSet.empty _ (ℱ i)
+      ext ω
+      simp only [S, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+      rintro ⟨⟨-, h⟩, h'⟩
+      simp [h] at h'
+    | coe i =>
+      exact (hτ.measurableSet_inter_eq_iff _ i).2
+        ((hS i n).inter (hτ.measurableSet_eq_of_countable_range hc i))
+  refine Measure.sigmaFinite_of_countable (S := ⋃ v ∈ Set.range τ, Set.range (S v))
+    (hc.biUnion fun v _ ↦ Set.countable_range _) ?_ ?_
+  · simp only [Set.mem_iUnion, Set.mem_range]
+    rintro _ ⟨v, -, n, rfl⟩
+    rw [trim_measurableSet_eq _ (hmeas v n)]
+    exact (measure_mono Set.inter_subset_left).trans_lt
+      (measure_spanningSets_trim_lt_top (ℱ.le v.untopA) μ n)
+  · exact Set.eq_univ_of_forall fun ω ↦ ⟨S (τ ω) (spanningSetsIndex _ ω),
+      Set.mem_biUnion (Set.mem_range_self ω) (Set.mem_range_self _), mem_spanningSetsIndex _ ω, rfl⟩
 
 variable {Ω ι β : Type*} [Nonempty ι] {m : MeasurableSpace Ω} {u : ι → Ω → β}
   {τ : Ω → WithTop ι}
@@ -555,6 +596,15 @@ theorem indicator_stoppedValue_piecewise_top [Zero E] (X : ι → Ω → E) (τ 
   ext ω
   by_cases hω : ω ∈ A <;> by_cases hτω : τ ω = ⊤ <;> simp [hω, hτω, stoppedValue]
 
+/-- The value at a random time `τ` of the product of a scalar process and a process, set to `0`
+where `τ` is infinite, is the product of the values, set to `0` where `τ` is infinite. -/
+theorem indicator_stoppedValue_smul {R : Type*} [Zero R] [Zero E] [SMulZeroClass R E]
+    (Z : ι → Ω → R) (X : ι → Ω → E) (τ : Ω → WithTop ι) :
+    {ω | τ ω ≠ ⊤}.indicator (stoppedValue (Z • X) τ) =
+      {ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) • {ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) := by
+  ext ω
+  by_cases hω : τ ω = ⊤ <;> simp [hω, stoppedValue]
+
 variable [NormedAddCommGroup E] {P : Measure Ω}
 
 /-- The value at a measurable random time `τ` of a bounded strongly measurable process, set to `0`
@@ -567,26 +617,28 @@ theorem integrable_indicator_stoppedValue_of_norm_le [LinearOrder ι] [Topologic
   (Integrable.of_bound (hX.comp_measurable (hτ.untopA.prodMk measurable_id)).aestronglyMeasurable C
     (ae_of_all _ fun _ ↦ hC _ _)).indicator (hτ (measurableSet_singleton ⊤).compl)
 
-/-- Let `τ` be a stopping time with countable range, and let `Y t` be a version of the conditional
-expectation of the integrable variable `X t` given `𝓕 t` for every value `t` of `τ`. If the value of
-`X` at `τ`, set to `0` where `τ` is infinite, is integrable, then the value of `Y` at `τ`, set to
-`0` where `τ` is infinite, is a version of its conditional expectation given `𝓕_τ`. -/
+/-- Let `τ` be a stopping time with countable range for a filtration `𝓕` on whose σ-algebras the
+measure is σ-finite, and let `Y t` be a version of the conditional expectation of the integrable
+variable `X t` given `𝓕 t` for every finite value `t` of `τ`. If the value of `X` at `τ`, set to `0`
+where `τ` is infinite, is integrable, then the value of `Y` at `τ`, set to `0` where `τ` is
+infinite, is a version of its conditional expectation given `𝓕_τ`. -/
 theorem IsStoppingTime.indicator_stoppedValue_ae_eq_condExp_of_countable_range [LinearOrder ι]
     [NormedSpace ℝ E] [CompleteSpace E] {𝓕 : Filtration ι m} [SigmaFiniteFiltration P 𝓕]
-    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) [SigmaFinite (P.trim hτ.measurableSpace_le)]
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ)
     (hc : (Set.range τ).Countable) {X Y : ι → Ω → E}
     (hX : Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P)
     (hXt : ∀ t : ι, (t : WithTop ι) ∈ Set.range τ → Integrable (X t) P)
     (hY : ∀ t : ι, (t : WithTop ι) ∈ Set.range τ → Y t =ᵐ[P] P[X t | 𝓕 t]) :
     {ω | τ ω ≠ ⊤}.indicator (stoppedValue Y τ) =ᵐ[P]
       P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | hτ.measurableSpace] := by
+  have := hτ.sigmaFinite_stopping_time_of_countable_range (μ := P) hc
   have htop := hτ.measurableSet_eq_top_of_countable_range hc
   -- on `{τ = ⊤}` both sides vanish
   have h_top : P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | hτ.measurableSpace]
       =ᵐ[P.restrict {ω | τ ω = ⊤}] 0 :=
-    condExp_ae_eq_restrict_zero htop <|
-      (ae_restrict_iff' (hτ.measurableSpace_le _ htop)).2 <| ae_of_all _ fun ω hω ↦ by
-        simp [Set.mem_ofPred_eq.mp hω]
+    condExp_ae_eq_restrict_zero htop <| by
+      simpa [Set.compl_ofPred] using indicator_ae_eq_restrict_compl
+        (f := stoppedValue X τ) (hτ.measurableSpace_le _ htop).compl.nullMeasurableSet
   -- on `{τ = t}` both sides are the conditional expectation of `X t` given `𝓕 t`
   have h_coe (t : ι) (ht : (t : WithTop ι) ∈ Set.range τ) :
       P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | hτ.measurableSpace]
