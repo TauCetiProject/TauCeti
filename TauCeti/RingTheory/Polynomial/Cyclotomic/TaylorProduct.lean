@@ -77,6 +77,8 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_algebraMap`,
   `TauCeti.TaylorProduct.map_id`, `TauCeti.TaylorProduct.map_comp`,
   `TauCeti.TaylorProduct.map_map`: coefficient naturality and functoriality.
+* `TauCeti.TaylorProduct.map_apply_inj`: an injective coefficient change is injective on each
+  component.
 * `TauCeti.TaylorProduct.mem_weightIdeal_iff_coeff_eq_zero`: the weight condition.
 * `TauCeti.TaylorProduct.weightIdeal_eq_span`, `TauCeti.TaylorProduct.weightIdeal_antitone`,
   `TauCeti.TaylorProduct.weightIdeal_zero`, `TauCeti.TaylorProduct.weightIdeal_one`,
@@ -251,6 +253,13 @@ theorem map_comp (g : S →+* T) (f : R →+* S) : map (g.comp f) = (map g).comp
 theorem map_map (g : S →+* T) (f : R →+* S) (x : TaylorProduct R) :
     map g (map f x) = map (g.comp f) x :=
   (RingHom.congr_fun (map_comp g f) x).symm
+
+/-- An injective coefficient change is injective on each component. -/
+theorem map_apply_inj {f : R →+* S} (hf : Function.Injective f) {x y : TaylorProduct R} {m : ℕ+} :
+    map f x m = map f y m ↔ x m = y m := by
+  rw [map_apply, map_apply]
+  exact (PowerSeries.map_injective _ (AdjoinRoot.map_injective hf (cyclotomic.monic _ R)
+    (Polynomial.map_cyclotomic (m : ℕ) f).symm)).eq_iff
 
 end Map
 
