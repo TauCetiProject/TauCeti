@@ -21,7 +21,9 @@ import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 # Base change of linear characters and their eigenspaces
 
 The base change of the line `Representation.ofLinearCharacter χ` of a linear character
-`χ : G →* kˣ` along a field extension `L / k` is again a line, so it stays irreducible.
+`χ : G →* Rˣ` to an `R`-algebra `A` is the line of the character `G →* Aˣ` obtained by mapping the
+values of `χ` to `A`. Along a field extension it is again a line over a field, so it stays
+irreducible.
 
 For a representation `ρ` over a commutative ring `R`, a linear character `χ : G →* Rˣ` and an
 `R`-algebra `A`, write `χ_A : G →* Aˣ` for the composite of `χ` with `Rˣ → Aˣ`. The `χ_A`-eigenspace
@@ -47,6 +49,8 @@ group modulo `p` with its multiplicity in characteristic zero.
 
 * `Representation.isIrreducible_baseChange_ofLinearCharacter`: the base change of the line of a
   linear character to any field extension is irreducible.
+* `Representation.nonempty_equiv_baseChange_ofLinearCharacter`: the base change to `A` of the line
+  of `χ` is the line of `χ` with values mapped to `A`.
 * `Representation.finrank_charEigenspace_baseChange`: for a finitely generated group, the rank of an
   eigenspace is unchanged by an injective extension of domains;
   `Representation.finrank_charEigenspace_baseChange_tower` is the form for a tower `R → A → B` and a
@@ -74,6 +78,18 @@ instance isIrreducible_baseChange_ofLinearCharacter {G k L : Type*} [Monoid G] [
     [Algebra k L] (χ : G →* kˣ) :
     ((ofLinearCharacter χ).baseChange L).IsIrreducible :=
   isIrreducible_of_finrank_eq_one _ (by simp)
+
+/-- The base change to an `R`-algebra `A` of the line of a linear character `χ : G →* Rˣ` is the
+line of the character `G →* Aˣ` obtained by mapping the values of `χ` to `A`. In particular it is
+the trivial representation when all values of `χ` map to `1`, by
+`Representation.ofLinearCharacter_one`. -/
+theorem nonempty_equiv_baseChange_ofLinearCharacter {G R A : Type*} [Monoid G] [CommRing R]
+    [CommRing A] [Algebra R A] (χ : G →* Rˣ) :
+    Nonempty (((ofLinearCharacter χ).baseChange A).Equiv
+      (ofLinearCharacter ((Units.map (algebraMap R A : R →* A)).comp χ))) :=
+  ⟨.mk (TensorProduct.AlgebraTensorModule.rid R A A) fun g ↦ by
+    ext
+    simp [baseChange_apply, Algebra.smul_def]⟩
 
 section Eigenspace
 
