@@ -40,6 +40,10 @@ address `2 z + 1`, which reads the input inside the join.
   relative to its own value.
 * `TauCeti.TypeTwo.Type2Computable.type2ComputableIn`: relativization, a Type-2 computable map is
   computable relative to every advice.
+* `TauCeti.TypeTwo.join_turingReducible_iff`: the join of two streams is Turing reducible to an
+  oracle exactly when both streams are.
+* `TauCeti.TypeTwo.Type2ComputableIn.turingReducible_apply`: for a map `F` computable relative to
+  `p`, the stream `F x` is Turing reducible to the join of `p` and `x`.
 * `TauCeti.TypeTwo.Type2ComputableIn.turingReducible`: a map computable relative to `p` sends
   streams reducible to `p` to streams reducible to `p`.
 * `TauCeti.TypeTwo.type2ComputableIn_const_iff`, `TauCeti.TypeTwo.type2Computable_const_iff`: the
@@ -126,6 +130,18 @@ theorem Type2Computable.type2ComputableIn {F : (ℕ → ℕ) → ℕ → ℕ} (h
   exact type2ComputableIn_iff.2
     ⟨e.subst d, computesIn_iff.2 fun x n => by rw [Code.eval_subst, hjoin x, he x n]⟩
 
+/-- The first stream of a join is Turing reducible to it: read the join at `2 n`. -/
+theorem turingReducible_join_left {p x : ℕ → ℕ} : (p : ℕ →. ℕ) ≤ᵀ (join p x : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := exists_forall_computesIn_const
+  exact Code.turingReducible_iff_exists_code.2
+    ⟨e, funext fun n => (computesIn_iff.1 (he p) x n).trans (PFun.coe_val p n).symm⟩
+
+/-- The second stream of a join is Turing reducible to it: read the join at `2 n + 1`. -/
+theorem turingReducible_join_right {p x : ℕ → ℕ} : (x : ℕ →. ℕ) ≤ᵀ (join p x : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := exists_forall_computesIn_id
+  exact Code.turingReducible_iff_exists_code.2
+    ⟨e, funext fun n => (computesIn_iff.1 (he p) x n).trans (PFun.coe_val x n).symm⟩
+
 /-- The join of two streams reducible to `f` is reducible to `f`. -/
 theorem join_turingReducible {p x : ℕ → ℕ} {f : ℕ →. ℕ} (hp : (p : ℕ →. ℕ) ≤ᵀ f)
     (hx : (x : ℕ →. ℕ) ≤ᵀ f) : (join p x : ℕ →. ℕ) ≤ᵀ f := by
@@ -135,15 +151,26 @@ theorem join_turingReducible {p x : ℕ → ℕ} {f : ℕ →. ℕ} (hp : (p : �
       (Primrec.nat_iff.1 Primrec.nat_div2)).of_eq fun z => ?_
   obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z <;> simp [PFun.coe_val]
 
+/-- The join of two streams is Turing reducible to `f` exactly when both streams are. -/
+theorem join_turingReducible_iff {p x : ℕ → ℕ} {f : ℕ →. ℕ} :
+    (join p x : ℕ →. ℕ) ≤ᵀ f ↔ (p : ℕ →. ℕ) ≤ᵀ f ∧ (x : ℕ →. ℕ) ≤ᵀ f :=
+  ⟨fun h => ⟨turingReducible_join_left.trans h, turingReducible_join_right.trans h⟩,
+    fun h => join_turingReducible h.1 h.2⟩
+
+/-- Relative to the advice `p`, each output stream `F x` is Turing reducible to the join of `p`
+and the input `x`. -/
+theorem Type2ComputableIn.turingReducible_apply {p : ℕ → ℕ} {F : (ℕ → ℕ) → ℕ → ℕ}
+    (hF : Type2ComputableIn p F) (x : ℕ → ℕ) : (F x : ℕ →. ℕ) ≤ᵀ (join p x : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := type2ComputableIn_iff.1 hF
+  exact Code.turingReducible_iff_exists_code.2
+    ⟨e, funext fun n => (computesIn_iff.1 he x n).trans (PFun.coe_val _ n).symm⟩
+
 /-- **Computable maps preserve reducibility to the advice.** A map computable relative to `p` sends
 each stream reducible to `p`, in particular each computable stream, to a stream reducible to `p`. -/
 theorem Type2ComputableIn.turingReducible {p : ℕ → ℕ} {F : (ℕ → ℕ) → ℕ → ℕ} {x : ℕ → ℕ}
     (hF : Type2ComputableIn p F) (hx : (x : ℕ →. ℕ) ≤ᵀ (p : ℕ →. ℕ)) :
-    (F x : ℕ →. ℕ) ≤ᵀ (p : ℕ →. ℕ) := by
-  obtain ⟨e, he⟩ := type2ComputableIn_iff.1 hF
-  exact (Code.turingReducible_iff_exists_code.2
-    ⟨e, funext fun n => (computesIn_iff.1 he x n).trans (PFun.coe_val _ n).symm⟩).trans
-    (join_turingReducible .rfl hx)
+    (F x : ℕ →. ℕ) ≤ᵀ (p : ℕ →. ℕ) :=
+  (hF.turingReducible_apply x).trans (join_turingReducible .rfl hx)
 
 /-- The constant map at `a` is computable relative to `p` exactly when `a` is Turing reducible to
 `p`. -/
