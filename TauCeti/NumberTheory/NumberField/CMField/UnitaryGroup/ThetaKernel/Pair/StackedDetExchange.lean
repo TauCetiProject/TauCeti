@@ -72,40 +72,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {θ : W.spaceOfData (pairSigns (1 : a → ℤˣ) (blockSigns j)) →L[ℂ] ℂ}
   {θ' : W.spaceOfData (pairSigns (blockSigns j) (blockSigns f)) →L[ℂ] ℂ}
 
-omit [Fintype l] [DecidableEq l] [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p] in
-/-- Twisting `(β, α′)` to `(1, α′ β)` multiplies both sides of the exchange identity at `y` by
-`β(det y)`. -/
-private theorem thetaIntegral_eq_integral_modKernel_twist_iff
-    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
-    [MeasurableSpace (adelicUnitaryGroup E (1 : a → ℤˣ))]
-    {μ : Measure (adelicUnitaryGroup E (1 : a → ℤˣ))}
-    {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree) [MeasurableSpace (adelicUnitaryGroup E (blockSigns f))]
-    (μ' : Measure (adelicUnitaryGroup E (blockSigns f)))
-    {α β α' β' : normOneAutomorphicCharacters E}
-    (Ψ₁ : (n × b → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) (c κ' : ℂ)
-    (F : W.spaceOfData (pairSigns (1 : a → ℤˣ) (blockSigns j)))
-    (Q : MvPolynomial (InfinitePlace E × n × b) ℂ) (y : adelicUnitaryGroup E (blockSigns j)) :
-    κ' * (W.pairThetaKernel α β h₄ h₇ hθ).thetaIntegral (V.rationalPoints.cutoffMeasure μ) F y =
-        c * ∫ x, W.modKernel α' β' h₄ h₇ θ' h𝔪 Ψ₁ Q (x, y) ∂μ' ↔
-      κ' * (W.pairThetaKernel α 1 h₄ h₇ hθ).thetaIntegral (V.rationalPoints.cutoffMeasure μ) F y =
-        c * ∫ x, W.modKernel (α' * β) β' h₄ h₇ θ' h𝔪 Ψ₁ Q (x, y) ∂μ' := by
-  have hL := W.thetaIntegral_pairThetaKernel_twist_right α 1 h₄ h₇ hθ
-    (V.rationalPoints.cutoffMeasure μ) β F y
-  have hR (x : adelicUnitaryGroup E (blockSigns f)) :=
-    W.modKernel_twist (a := α') (b := β') h₄ h₇ θ' h𝔪 Ψ₁ Q β 1 (x, y)
-  simp only [one_mul, mul_one, pairCharacter_apply, Units.val_inv_eq_inv_val] at hL hR
-  simp only [hL, hR, OneMemClass.coe_one, FunLike.coe_one, Pi.one_apply, inv_one, mul_one,
-    integral_const_mul]
-  set u : ℂ := ((β.val (det E (blockSigns j) y) : ℂˣ) : ℂ)
-  set I := (W.pairThetaKernel α 1 h₄ h₇ hθ).thetaIntegral (V.rationalPoints.cutoffMeasure μ) F y
-  set J := ∫ x, W.modKernel α' β' h₄ h₇ θ' h𝔪 Ψ₁ Q (x, y) ∂μ'
-  have hu : u ≠ 0 := Units.ne_zero _
-  constructor <;> intro h
-  · calc κ' * I = u * (κ' * (u⁻¹ * I)) := by field_simp
-      _ = c * (u * J) := by rw [h]; ring
-  · calc κ' * (u⁻¹ * I) = u⁻¹ * (κ' * I) := by ring
-      _ = c * J := by rw [h]; field_simp
-
 /-- **Transfer of an exchange identity to explicit products of determinants.** Let `ι τ` index
 `p × m` matrices at each infinite place `τ`, and let `Q₀` be the matched polynomial of the standard
 frame `(1 0)`. Let `μ` be a right invariant measure on `U(V)` whose cutoff measure is finite and
@@ -160,16 +126,21 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
         c * ∫ x, W.modKernel α' β' h₄ h₇ θ' h𝔪 Ψ₁ (matchedPoly j f η) (x, g) ∂μ' := by
   obtain ⟨κ, hκ⟩ := exists_forall_mul_apply_stackedDetProd_eq_apply_matchedPoly hγ j f e v
   refine ⟨κ, fun {𝔪} h𝔪 h𝔪_ne {α β α' β'} hα hβα' Φ₁ {Ψ₁} hΨ₁ c h_exch η g ↦ ?_⟩
-  -- Twisting `(β, α′)` to `(1, α′ β)` multiplies both sides at `y` by `β(det y)`, so it suffices to
-  -- treat `β = 1`, of weight `0`, and `α′ β`, of weight `γ`.
-  rw [thetaIntegral_eq_integral_modKernel_twist_iff]
-  replace h_exch (y) := (thetaIntegral_eq_integral_modKernel_twist_iff (W := W) h₄ h₇ hθ h𝔪 μ' Ψ₁ c
-      1 _ _ y).1 (by rw [one_mul]; exact h_exch y)
+  -- The identity depends only on `β α′`, so it suffices to treat `(1, β α′)`, of weights `0`
+  -- and `γ`.
+  have h_tw (κ' F Q y) := W.mul_thetaIntegral_pairThetaKernel_eq_mul_iff_of_mul_eq h₄ h₇ hθ hθ'
+    (V.rationalPoints.cutoffMeasure μ) μ' (γ := α) (γ' := β') (one_mul (β * α')).symm F
+    (W.modDatum h𝔪 Ψ₁ (polyVector _ Q)) κ' c y
+  simp only [ThetaKernel.thetaIntegral_def _ μ', ThetaKernel.swap_omega_apply,
+    ThetaKernel.swap_theta, pairThetaKernel_omega, pairThetaKernel_theta, ← pairTheta_apply,
+    ← modKernel_apply] at h_tw
+  rw [h_tw]
+  replace h_exch (y) := (h_tw 1 _ _ y).1 (by rw [one_mul]; exact h_exch y)
   simp only [one_mul] at h_exch
   obtain ⟨L, hL⟩ := W.exists_continuousLinearMap_thetaIntegral_modDatum h₄ h₇ α 1 hθ h𝔪
     (V.rationalPoints.cutoffMeasure μ) (hasRapidDecay_iff_of_definite.2 ⟨1, by simp⟩) Φ₁
   obtain ⟨ℓ', hℓ'⟩ :=
-    W.exists_linearMap_eq_integral_modKernel h₄ h₇ (α' * β) β' hθ' h𝔪 h𝔪_ne hΨ₁ μ' g
+    W.exists_linearMap_eq_integral_modKernel h₄ h₇ (β * α') β' hθ' h𝔪 h𝔪_ne hΨ₁ μ' g
   -- The family of functionals `x ↦ L (g x)`, for `x` in the real points of `U(X)`.
   let r : (InfinitePlace E → unitaryGroup (blockSigns j)) → adelicUnitaryGroup E (blockSigns j) :=
     fun x ↦ ofInfinite E _ ((fockUnitaryEquiv Φ (blockSigns j)).symm x)
@@ -178,17 +149,14 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
         (InfinitePlace E → unitaryGroup (blockSigns j))) (w) :
       L (g * r x) (piPairWeil 1 (blockSigns j) (InfinitePlace E) γ 0 z w) =
         L (g * r (x * z.2)) w := by
-    have hz : piPairWeil 1 (blockSigns j) (InfinitePlace E) γ 0 z =
-        realPairWeil Φ (blockSigns j) 1 γ 0 ((fockUnitaryEquiv Φ (blockSigns j)).symm z.2,
-          (fockUnitaryEquiv Φ (1 : a → ℤˣ)).symm z.1) := by
-      rw [realPairWeil_fockUnitaryEquiv_symm, neg_zero]
+    have hz := realPairWeil_fockUnitaryEquiv_symm Φ (blockSigns j) 1 γ 0 z.2 z.1
+    rw [neg_zero] at hz
     have hI := (W.pairThetaKernel α 1 h₄ h₇ hθ).thetaIntegral_omega (μ := μ)
       (W.modDatum h𝔪 Φ₁ w) (ofInfinite E _ ((fockUnitaryEquiv Φ (blockSigns j)).symm z.2))
       (ofInfinite E _ ((fockUnitaryEquiv Φ (1 : a → ℤˣ)).symm z.1)) (g * r x)
     rw [pairThetaKernel_omega] at hI
-    rw [hz, ← hL, ← W.pairWeilRep_ofInfinite_modDatum (h₄ := h₄) (h₇ := h₇) (b := 1) h𝔪 hα
-      (fun _ _ ↦ by simp), hI,
-      hL]
+    rw [← hz, ← hL, ← W.pairWeilRep_ofInfinite_modDatum (h₄ := h₄) (h₇ := h₇) (b := 1) h𝔪 hα
+      (fun _ _ ↦ by simp), hI, hL]
     simp only [r, map_mul, mul_assoc]
   -- If `x` carries the Fock vector of `Q₀` to that of `Q`, the hypothesis at `g x` is the identity.
   have h_match (x : InfinitePlace E → unitaryGroup (blockSigns j))
@@ -199,9 +167,8 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
       L (g * r x) v = (c • ℓ') Q := by
     rw [← hL, h_exch, LinearMap.smul_apply, hℓ', smul_eq_mul]
     congr 1
-    refine integral_congr_ae (.of_forall fun y ↦ ?_)
-    refine W.modKernel_mul_ofInfinite_right_of_realPairWeil_eq h𝔪
-      (fun u hu ↦ by rw [mul_comm]; exact hβα' u hu) Ψ₁ _ ?_ y g
+    refine integral_congr_ae (.of_forall fun y ↦
+      W.modKernel_mul_ofInfinite_right_of_realPairWeil_eq h𝔪 hβα' Ψ₁ _ ?_ y g)
     rw [← map_one (fockUnitaryEquiv Φ (blockSigns f)).symm, realPairWeil_fockUnitaryEquiv_symm,
       neg_zero, hQ]
   have h := hκ (fun x ↦ L (g * r x)) (c • ℓ') h_equiv h_match η
