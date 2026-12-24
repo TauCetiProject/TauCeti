@@ -56,6 +56,7 @@ def tensorPowToSymmetricPower (M : SheafOfModules.{u} (ringCatSheaf R)) :
         eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) (add_comm 1 n))
 
 /-- In degree zero, `M^{⊗0} ⟶ Sym⁰ M` is the unit `R ≅ Sym⁰ M`. -/
+@[simp]
 theorem tensorPowToSymmetricPower_zero (M : SheafOfModules.{u} (ringCatSheaf R)) :
     tensorPowToSymmetricPower M 0 = (symmetricPowerZeroIso R).inv.app M :=
   (rfl)
