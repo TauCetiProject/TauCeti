@@ -27,10 +27,11 @@ converge at infinity, and the *Gromov boundary* is the set of its classes.
 
 * `Metric.IsGromovHyperbolic.equivalence_equivalentAtInfinity`: in a Gromov hyperbolic space,
   equivalence at infinity is an equivalence relation on the sequences converging at infinity.
-* `Metric.GromovBoundary.mk_eq_mk_iff`: two sequences have the same class if and only if they are
-  equivalent at infinity.
-* `Metric.EquivalentAtInfinity.tendsto_prod`: for equivalent sequences `x` and `y` that converge at
-  infinity, `(x m | y n)_p` tends to infinity as `m` and `n` do so independently.
+* `Metric.GromovBoundary.mk_eq_mk_iff`: in a Gromov hyperbolic space, two sequences have the same
+  class if and only if they are equivalent at infinity.
+* `Metric.EquivalentAtInfinity.tendsto_prod`: in a Gromov hyperbolic space, if `x` converges at
+  infinity and `y` is equivalent to `x`, then `(x m | y n)_p` tends to infinity as `m` and `n` do so
+  independently.
 * `Metric.GromovBoundary.instIsEmpty`: a bounded space has empty boundary.
 
 ## References
@@ -113,17 +114,6 @@ theorem ConvergesAtInfinity.tendsto_dist (hx : ConvergesAtInfinity x) (p : X) :
 theorem not_convergesAtInfinity [BoundedSpace X] : ¬ ConvergesAtInfinity x := fun hx ↦ by
   obtain ⟨n, hn⟩ := ((hx.tendsto_dist (x 0)).eventually_gt_atTop (diam (Set.univ : Set X))).exists
   exact hn.not_ge (dist_le_diam_of_mem (Bornology.isBounded_univ.2 ‹_›) trivial trivial)
-
-/-- In a Gromov hyperbolic space, if `(f | g)_p` and `(g | k)_p` tend to infinity along a filter,
-then so does `(f | k)_p`. -/
-theorem IsGromovHyperbolic.tendsto_gromovProduct_trans (h : IsGromovHyperbolic X) {ι : Type*}
-    {l : Filter ι} {f g k : ι → X} {p : X}
-    (hfg : Tendsto (fun i ↦ gromovProduct p (f i) (g i)) l atTop)
-    (hgk : Tendsto (fun i ↦ gromovProduct p (g i) (k i)) l atTop) :
-    Tendsto (fun i ↦ gromovProduct p (f i) (k i)) l atTop := by
-  obtain ⟨δ, h⟩ := isGromovHyperbolic_iff.1 h
-  exact tendsto_atTop_mono (fun i ↦ h.min_gromovProduct_sub_le (f i) (g i) (k i) p)
-    (tendsto_atTop_add_const_right l (-δ) (tendsto_inf_atTop _ hfg hgk))
 
 /-- In a Gromov hyperbolic space, equivalence at infinity is transitive. -/
 theorem EquivalentAtInfinity.trans (hxy : EquivalentAtInfinity x y) (h : IsGromovHyperbolic X)

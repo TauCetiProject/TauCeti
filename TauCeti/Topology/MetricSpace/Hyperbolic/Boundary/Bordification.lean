@@ -26,15 +26,17 @@ bordification is the infimum of `liminf (x n | y n)_p` over the sequences `x` an
 
 ## Main results
 
-* `Metric.extGromovProduct_of_of`: the extended product restricts to the Gromov product on `X`.
+* `Metric.extGromovProduct_ofSpace_ofSpace`: the extended product restricts to the Gromov product on
+  `X`.
 * `Metric.extGromovProduct_ofBoundary_eq_top_iff`: in a Gromov hyperbolic space, the product of two
   boundary points is infinite if and only if they are equal.
-* `Metric.extGromovProduct_le_add_edist_basepoint`, `Metric.extGromovProduct_of_le_add_edist`: the
-  extended product is `1`-Lipschitz in the base point and in points of `X`.
+* `Metric.extGromovProduct_le_add_edist_basepoint`, `Metric.extGromovProduct_ofSpace_le_add_edist`:
+  the extended product is `1`-Lipschitz in the base point and in points of `X`.
 * `Metric.IsHyperbolicWith.min_extGromovProduct_le`: Gromov's inequality on the bordification, with
   the constant of `X`.
-* `Metric.IsHyperbolicWith.liminf_le_extGromovProduct_add`: along any two representing sequences the
-  lower limit of the Gromov products exceeds the extended product by at most `2δ`.
+* `Metric.IsHyperbolicWith.liminf_le_extGromovProduct_add`: in a `δ`-hyperbolic space, along
+  any two representing sequences the lower limit of the Gromov products exceeds the extended product
+  by at most `2δ`.
 * `Metric.extGromovProduct_eq_iInf_liminf_prod`: the lower limit over pairs of indices `(m, n)`
   gives the same infimum.
 
@@ -55,32 +57,32 @@ variable {X : Type*} [PseudoMetricSpace X] {δ : ℝ} {p q : X} {x y : ℕ → X
 /-- The *Gromov bordification* of `X`: the disjoint union of `X` and its Gromov boundary. -/
 inductive GromovBordification (X : Type*) [PseudoMetricSpace X]
   /-- A point of the space, as a point of its bordification. -/
-  | of (x : X)
+  | ofSpace (x : X)
   /-- A point of the Gromov boundary, as a point of the bordification. -/
   | ofBoundary (ξ : GromovBoundary X)
 
 namespace GromovBordification
 
-theorem of_injective : Function.Injective (of : X → GromovBordification X) :=
-  fun _ _ ↦ of.inj
+theorem ofSpace_injective : Function.Injective (ofSpace : X → GromovBordification X) :=
+  fun _ _ ↦ ofSpace.inj
 
 theorem ofBoundary_injective : Function.Injective (ofBoundary (X := X)) :=
   fun _ _ ↦ ofBoundary.inj
 
 /-- The points of the bordification that are not in the space are the boundary points. -/
-theorem compl_range_of :
-    (Set.range (of : X → GromovBordification X))ᶜ = Set.range ofBoundary := by
+theorem compl_range_ofSpace :
+    (Set.range (ofSpace : X → GromovBordification X))ᶜ = Set.range ofBoundary := by
   ext a
   cases a <;> simp
 
 /-- The sequences that represent a point of the bordification: those converging to a point of the
 space, and the members of a point of the boundary. -/
 def IsRepresentedBy : GromovBordification X → (ℕ → X) → Prop
-  | of y, x => Tendsto x atTop (𝓝 y)
+  | ofSpace y, x => Tendsto x atTop (𝓝 y)
   | ofBoundary ξ, x => ∃ hx : ConvergesAtInfinity x, GromovBoundary.mk x hx = ξ
 
 @[simp]
-theorem isRepresentedBy_of {y : X} : (of y).IsRepresentedBy x ↔ Tendsto x atTop (𝓝 y) :=
+theorem isRepresentedBy_ofSpace {y : X} : (ofSpace y).IsRepresentedBy x ↔ Tendsto x atTop (𝓝 y) :=
   Iff.rfl
 
 theorem isRepresentedBy_ofBoundary {ξ : GromovBoundary X} : (ofBoundary ξ).IsRepresentedBy x ↔
@@ -94,8 +96,8 @@ theorem isRepresentedBy_ofBoundary_mk (h : IsGromovHyperbolic X) {hy : Converges
       ConvergesAtInfinity x ∧ EquivalentAtInfinity x y := by
   simp [isRepresentedBy_ofBoundary, GromovBoundary.mk_eq_mk_iff h]
 
-theorem isRepresentedBy_const (y : X) : (of y).IsRepresentedBy fun _ ↦ y :=
-  isRepresentedBy_of.2 tendsto_const_nhds
+theorem isRepresentedBy_const (y : X) : (ofSpace y).IsRepresentedBy fun _ ↦ y :=
+  isRepresentedBy_ofSpace.2 tendsto_const_nhds
 
 /-- A sequence that converges at infinity represents its class. -/
 theorem isRepresentedBy_mk (hx : ConvergesAtInfinity x) :
@@ -105,14 +107,14 @@ theorem isRepresentedBy_mk (hx : ConvergesAtInfinity x) :
 /-- Every point of the bordification is represented by a sequence. -/
 theorem exists_isRepresentedBy (a : GromovBordification X) : ∃ x, a.IsRepresentedBy x := by
   cases a with
-  | of y => exact ⟨_, isRepresentedBy_const y⟩
+  | ofSpace y => exact ⟨_, isRepresentedBy_const y⟩
   | ofBoundary ξ => cases ξ with | mk x hx => exact ⟨x, isRepresentedBy_mk hx⟩
 
 /-- Subsequences of a sequence that represents a point represent the same point. -/
 theorem IsRepresentedBy.comp_tendsto {a : GromovBordification X} (hx : a.IsRepresentedBy x)
     {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) : a.IsRepresentedBy (x ∘ φ) := by
   cases a with
-  | of y => exact isRepresentedBy_of.2 ((isRepresentedBy_of.1 hx).comp hφ)
+  | ofSpace y => exact isRepresentedBy_ofSpace.2 ((isRepresentedBy_ofSpace.1 hx).comp hφ)
   | ofBoundary ξ =>
     obtain ⟨hx', rfl⟩ := isRepresentedBy_ofBoundary.1 hx
     exact isRepresentedBy_ofBoundary.2 ⟨hx'.comp_tendsto hφ,
@@ -162,20 +164,20 @@ theorem extGromovProduct_comm (p : X) (a b : GromovBordification X) :
 
 /-- On the space itself, the extended Gromov product is the Gromov product. -/
 @[simp]
-theorem extGromovProduct_of_of (p y z : X) :
-    extGromovProduct p (of y) (of z) = ENNReal.ofReal (gromovProduct p y z) := by
+theorem extGromovProduct_ofSpace_ofSpace (p y z : X) :
+    extGromovProduct p (ofSpace y) (ofSpace z) = ENNReal.ofReal (gromovProduct p y z) := by
   refine le_antisymm ?_ (le_extGromovProduct_iff.2 fun x x' hx hx' ↦ ?_)
   · simpa using extGromovProduct_le_liminf (p := p) (isRepresentedBy_const y)
       (isRepresentedBy_const z)
   · have hcont : Continuous fun w : X × X ↦ ENNReal.ofReal (gromovProduct p w.1 w.2) :=
       ENNReal.continuous_ofReal.comp (by fun_prop)
     exact ((hcont.tendsto (y, z)).comp
-      ((isRepresentedBy_of.1 hx).prodMk_nhds (isRepresentedBy_of.1 hx'))).liminf_eq.ge
+      ((isRepresentedBy_ofSpace.1 hx).prodMk_nhds (isRepresentedBy_ofSpace.1 hx'))).liminf_eq.ge
 
 /-- The extended Gromov product with a point of the space is at most the distance of that point from
 the base point. -/
-theorem extGromovProduct_of_le_edist (p : X) (a : GromovBordification X) (y : X) :
-    extGromovProduct p a (of y) ≤ edist p y := by
+theorem extGromovProduct_ofSpace_le_edist (p : X) (a : GromovBordification X) (y : X) :
+    extGromovProduct p a (ofSpace y) ≤ edist p y := by
   obtain ⟨x, hx⟩ := a.exists_isRepresentedBy
   refine (extGromovProduct_le_liminf hx (isRepresentedBy_const y)).trans ?_
   refine liminf_le_of_frequently_le' (.of_forall fun n ↦ ?_)
@@ -183,9 +185,9 @@ theorem extGromovProduct_of_le_edist (p : X) (a : GromovBordification X) (y : X)
   exact ENNReal.ofReal_le_ofReal (gromovProduct_le_dist_right p (x n) y)
 
 /-- The extended Gromov product with a point of the space is finite. -/
-theorem extGromovProduct_of_ne_top (p : X) (a : GromovBordification X) (y : X) :
-    extGromovProduct p a (of y) ≠ ∞ :=
-  ne_top_of_le_ne_top (edist_ne_top p y) (extGromovProduct_of_le_edist p a y)
+theorem extGromovProduct_ofSpace_ne_top (p : X) (a : GromovBordification X) (y : X) :
+    extGromovProduct p a (ofSpace y) ≠ ∞ :=
+  ne_top_of_le_ne_top (edist_ne_top p y) (extGromovProduct_ofSpace_le_edist p a y)
 
 /-- The extended Gromov product is `1`-Lipschitz in the base point. -/
 theorem extGromovProduct_le_add_edist_basepoint (p q : X) (a b : GromovBordification X) :
@@ -196,12 +198,12 @@ theorem extGromovProduct_le_add_edist_basepoint (p q : X) (a b : GromovBordifica
   exact ENNReal.ofReal_le_ofReal (gromovProduct_le_dist_add_gromovProduct p q (x n) (y n))
 
 /-- The extended Gromov product is `1`-Lipschitz in points of the space. -/
-theorem extGromovProduct_of_le_add_edist (p : X) (a : GromovBordification X) (y z : X) :
-    extGromovProduct p a (of y) ≤ extGromovProduct p a (of z) + edist y z := by
+theorem extGromovProduct_ofSpace_le_add_edist (p : X) (a : GromovBordification X) (y z : X) :
+    extGromovProduct p a (ofSpace y) ≤ extGromovProduct p a (ofSpace z) + edist y z := by
   refine le_extGromovProduct_add_iff.2 fun x z' hx hz' ↦ ?_
   -- Compare `(x n | y)` with `(x n | z' n)`, where `z' n` tends to `z`.
   have hz : Tendsto (fun n ↦ edist z (z' n)) atTop (𝓝 0) := by
-    simpa only [edist_comm z] using tendsto_iff_edist_tendsto_0.1 (isRepresentedBy_of.1 hz')
+    simpa only [edist_comm z] using tendsto_iff_edist_tendsto_0.1 (isRepresentedBy_ofSpace.1 hz')
   rw [← ENNReal.liminf_add_of_right_tendsto_zero hz]
   refine (extGromovProduct_le_liminf hx (isRepresentedBy_const y)).trans
     (liminf_le_liminf (.of_forall fun n ↦ ?_))
@@ -212,10 +214,10 @@ theorem extGromovProduct_of_le_add_edist (p : X) (a : GromovBordification X) (y 
     (sub_le_iff_le_add'.1 (abs_le.1 (abs_gromovProduct_sub_gromovProduct_le_dist_right ..)).2)
 
 /-- The extended Gromov product is continuous in points of the space. -/
-theorem continuous_extGromovProduct_of (p : X) (a : GromovBordification X) :
-    Continuous fun y ↦ extGromovProduct p a (of y) :=
+theorem continuous_extGromovProduct_ofSpace (p : X) (a : GromovBordification X) :
+    Continuous fun y ↦ extGromovProduct p a (ofSpace y) :=
   continuous_of_le_add_edist 1 ENNReal.one_ne_top fun y z ↦ by
-    simpa using extGromovProduct_of_le_add_edist p a y z
+    simpa using extGromovProduct_ofSpace_le_add_edist p a y z
 
 /-- If the extended Gromov product of two boundary points is infinite, they are equal. -/
 theorem eq_of_extGromovProduct_ofBoundary_eq_top {ξ η : GromovBoundary X}
@@ -269,11 +271,11 @@ theorem IsGromovHyperbolic.liminf_le_extGromovProduct_self (h : IsGromovHyperbol
       extGromovProduct p a a := by
   cases a with
   | ofBoundary ξ => simp [extGromovProduct_ofBoundary_self h]
-  | of z =>
+  | ofSpace z =>
     have hlim : Tendsto (fun n ↦ ENNReal.ofReal (dist p (x n))) atTop
         (𝓝 (ENNReal.ofReal (dist p z))) :=
-      ENNReal.tendsto_ofReal (tendsto_const_nhds.dist (isRepresentedBy_of.1 hx))
-    rw [extGromovProduct_of_of, gromovProduct_self, ← hlim.liminf_eq]
+      ENNReal.tendsto_ofReal (tendsto_const_nhds.dist (isRepresentedBy_ofSpace.1 hx))
+    rw [extGromovProduct_ofSpace_ofSpace, gromovProduct_self, ← hlim.liminf_eq]
     exact liminf_le_liminf (.of_forall fun n ↦
       ENNReal.ofReal_le_ofReal (gromovProduct_le_dist_left p (x n) (y n)))
 
