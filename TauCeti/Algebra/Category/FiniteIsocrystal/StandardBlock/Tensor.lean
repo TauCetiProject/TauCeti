@@ -40,7 +40,7 @@ with `k` algebraically closed and `σ` raising each coefficient to the power `p 
 `f > 0` and fixing `π`, that splitting is `TauCeti.FiniteIsocrystal.standardBlockReducedPiIso`,
 and the resulting tensor product formula is
 `TauCeti.FiniteIsocrystal.standardBlockTensorReducedIso`, both in
-`TauCeti.Algebra.Category.FiniteIsocrystal.EqualCharacteristic`.
+`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced`.
 
 ## Main definitions
 

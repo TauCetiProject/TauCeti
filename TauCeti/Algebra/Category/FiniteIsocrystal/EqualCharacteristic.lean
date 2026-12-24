@@ -9,9 +9,8 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Splitting
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
-import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.RingTheory.LaurentSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Matrix.Frobenius
+import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 
 /-!
 # Equal-characteristic isocrystals
@@ -28,26 +27,9 @@ For perfect `k`, the standard block `D(s, r)` with `π = X` and `r > 0` is simpl
 and `r` are coprime: the `X`-adic valuation supplies the hypotheses of
 `TauCeti.FiniteIsocrystal.simple_standardBlock_iff`.
 
-For algebraically closed `k`, `f > 0` and `π` fixed by Frobenius, the block `D(g s, g r)` is the
-direct sum of `g` copies of `D(s, r)`. The input of
-`TauCeti.FiniteIsocrystal.standardBlockPiIsoOfMatrix` is an invertible matrix `B` over `k((X))`
-with `B (m + 1) j = σ ^ r (B m j)`, indices modulo `g`. Lang's theorem over `k⟦X⟧`
-(`PowerSeries.exists_isUnit_mul_map_iterateFrobenius_eq`), applied to the matrix of the cyclic
-permutation, gives such a `B` with entries in `k⟦X⟧`. In particular, with `q = s / r`, the block
-`D(s, r)` is the direct sum of `r / q.den` copies of `D(q.num, q.den)`, whose parameters are
-coprime (`Rat.reduced`): for `π = X` this is a simple block. The same matrices give the tensor
-product of the blocks `D_a = D(a.num, a.den)` and `D_b` of slopes `a` and `b` as the direct sum of
-`a.den * b.den / (a + b).den` copies of `D_(a + b)`. Both isomorphisms are those of
-`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced` for these matrices.
-
-## Main definitions
-
-* `TauCeti.FiniteIsocrystal.standardBlockPiIso`: the isomorphism from `g` copies of `D(s, r)` to
-  `D(g s, g r)`.
-* `TauCeti.FiniteIsocrystal.standardBlockReducedPiIso`: the isomorphism from `r / q.den` copies of
-  `D(q.num, q.den)` to `D(s, r)`, for `q = s / r`.
-* `TauCeti.FiniteIsocrystal.standardBlockTensorReducedIso`: the isomorphism from
-  `a.den * b.den / (a + b).den` copies of `D_(a + b)` to `D_a ⊗ D_b`.
+For algebraically closed `k` and `f > 0`, every `n ≠ 0` is the minimal period under `σ` of some
+constant. So the decompositions of
+`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced` apply over `k((X))`.
 
 ## Main results
 
@@ -55,12 +37,8 @@ product of the blocks `D_a = D(a.num, a.den)` and `D_b` of slopes `a` and `b` as
   and `f > 0`.
 * `TauCeti.FiniteIsocrystal.splittingOfShortExact`: short exact sequences split under the same
   hypotheses.
-* `TauCeti.FiniteIsocrystal.exists_isUnit_apply_finRotate_eq`: over `k((X))` there is an invertible
-  matrix `B` with `B (m + 1) j = σ ^ r (B m j)`, indices modulo `g`.
-* `TauCeti.FiniteIsocrystal.exists_standardBlockPiIso_eq`,
-  `TauCeti.FiniteIsocrystal.exists_standardBlockReducedPiIso_eq` and
-  `TauCeti.FiniteIsocrystal.exists_standardBlockTensorReducedIso_eq`: the three isomorphisms above
-  are the `...OfMatrix` isomorphisms of such matrices.
+* `TauCeti.FiniteIsocrystal.exists_minimalPeriod_eq_of_coefficientFrobenius`: every `n ≠ 0` is a
+  minimal period under `σ`, for algebraically closed `k` and `f > 0`.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFrobenius`: for perfect `k`,
   `D(s, r)` with `r > 0` is simple iff `s` and `r` are coprime.
 -/
@@ -120,115 +98,23 @@ theorem simple_standardBlock_iff_of_coefficientFrobenius
 
 end Simple
 
-/-! ### The block `D(g s, g r)` as `g` copies of `D(s, r)` -/
+/-! ### Elements of every period -/
 
-section Multiple
-
-variable (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f) (hf : 0 < f)
-
-include hσ hf in
-/-- Lang's theorem over `k⟦X⟧` for the cyclic permutation: there is an invertible matrix `B` over
-`k((X))` with `B (m + 1) j = σ ^ r (B m j)`, indices modulo `g`. -/
-theorem exists_isUnit_apply_finRotate_eq (g r : ℕ) [NeZero r] :
-    ∃ B : Matrix (Fin g) (Fin g) k⸨X⸩, IsUnit B ∧
-      ∀ m j, B (finRotate g m) j = (σ ^ r) (B m j) := by
-  have hA : IsUnit ((finRotate g).symm.toPEquiv.toMatrix : Matrix (Fin g) (Fin g) k⟦X⟧) := by
-    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_permutation]
-    exact (Units.isUnit _).map (Int.castRingHom _)
-  obtain ⟨B, hB, hAB⟩ := PowerSeries.exists_isUnit_mul_map_iterateFrobenius_eq (p := p)
-    (Nat.mul_ne_zero hf.ne' (NeZero.ne r)) hA
-  rw [PEquiv.toMatrix_toPEquiv_mul] at hAB
-  have hσx : ⇑σ = ⇑(LaurentSeries.coefficientFrobenius p f) := by
-    rw [← hσ, AlgEquiv.coe_toRingEquiv]
-  refine ⟨B.map (HahnSeries.ofPowerSeries ℤ k),
-    hB.map (HahnSeries.ofPowerSeries ℤ k).mapMatrix, fun m j => ?_⟩
-  have h := congrFun (congrFun hAB (finRotate g m)) j
-  simp only [Matrix.submatrix_apply, Equiv.symm_apply_apply, id, Matrix.map_apply] at h
-  rw [Matrix.map_apply, Matrix.map_apply, ← h, AlgEquiv.coe_pow, hσx,
-    LaurentSeries.coefficientFrobenius_iterate, LaurentSeries.coefficientFrobenius_coe]
-
-/-- **`D(g s, g r)` is `g` copies of `D(s, r)`.** Over `k((X))` with `k` algebraically closed,
-let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. Then for `r > 0` the
-block `D(g s, g r)` is the direct sum of `g` copies of `D(s, r)`. -/
-noncomputable def standardBlockPiIso {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ)
-    (g r : ℕ) [NeZero r] :
-    pi (fun _ : Fin g => standardBlock σ hπ s r) ≅ standardBlock σ hπ (g * s) (g * r) :=
-  standardBlockPiIsoOfMatrix hσπ _ (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.1
-    (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.2
-
-include hσ hf in
-/-- `standardBlockPiIso` is `standardBlockPiIsoOfMatrix` for some matrix `B`, so the formulas for
-the latter apply to it. -/
-theorem exists_standardBlockPiIso_eq {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ)
-    (g r : ℕ) [NeZero r] :
-    ∃ (B : Matrix (Fin g) (Fin g) k⸨X⸩) (hB : IsUnit B)
-      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ r) (B m j)),
-      standardBlockPiIso hσ hf hπ hσπ s g r =
-        standardBlockPiIsoOfMatrix hσπ B hB hBσ :=
-  ⟨_, (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.1,
-    (exists_isUnit_apply_finRotate_eq hσ hf g r).choose_spec.2, (rfl)⟩
-
-/-- **Reduction to a block with coprime parameters.** Over `k((X))` with `k` algebraically
-closed, let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. For `r > 0` and
-`q = s / r`, the block `D(s, r)` is the direct sum of `r / q.den` copies of `D(q.num, q.den)`,
-whose parameters are coprime (`Rat.reduced`). For `π = X` this block is simple
-(`simple_standardBlock_iff_of_coefficientFrobenius`). -/
-noncomputable def standardBlockReducedPiIso {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ)
-    (r : ℕ) [NeZero r] :
-    pi (fun _ : Fin (r / ((s : ℚ) / r).den) =>
-        standardBlock σ hπ ((s : ℚ) / r).num ((s : ℚ) / r).den) ≅
-      standardBlock σ hπ s r :=
-  haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
-  standardBlockReducedPiIsoOfMatrix hσπ rfl _
-    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1
-    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2
-
-include hσ hf in
-/-- `standardBlockReducedPiIso` is
-`standardBlockReducedPiIsoOfMatrix` for some matrix `B`, so the formulas for the latter
-apply to it. -/
-theorem exists_standardBlockReducedPiIso_eq {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π)
-    (s : ℤ) (r : ℕ) [NeZero r] :
-    ∃ (B : Matrix (Fin (r / ((s : ℚ) / r).den))
-        (Fin (r / ((s : ℚ) / r).den)) k⸨X⸩) (hB : IsUnit B)
-      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ ((s : ℚ) / r).den) (B m j)),
-      standardBlockReducedPiIso hσ hf hπ hσπ s r =
-        standardBlockReducedPiIsoOfMatrix hσπ rfl B hB hBσ :=
-  haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
-  ⟨_, (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1,
-    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2, (rfl)⟩
-
-/-- **Tensor products of standard blocks with coprime parameters.** Over `k((X))` with `k`
-algebraically closed, let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. For a
-rational `a`, write `D_a = D(a.num, a.den)`, the block of slope `a` with coprime parameters; for
-`π = X` these blocks are simple (`simple_standardBlock_iff_of_coefficientFrobenius`). Then
-`D_a ⊗ D_b` is the direct sum of `a.den * b.den / (a + b).den` copies of `D_(a + b)`. -/
-noncomputable def standardBlockTensorReducedIso {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π)
-    (a b : ℚ) :
-    pi (fun _ : Fin (a.den * b.den / (a + b).den) =>
-        standardBlock σ hπ (a + b).num (a + b).den) ≅
-      standardBlock σ hπ a.num a.den ⊗ standardBlock σ hπ b.num b.den :=
-  haveI : NeZero (a + b).den := ⟨(a + b).den_ne_zero⟩
-  standardBlockTensorReducedIsoOfMatrix hσπ _
-    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1
-    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2
-
-include hσ hf in
-/-- `standardBlockTensorReducedIso` is
-`standardBlockTensorReducedIsoOfMatrix` for some matrix `B`, so the formulas for the latter
-apply to it. -/
-theorem exists_standardBlockTensorReducedIso_eq {π : k⸨X⸩} (hπ : π ≠ 0) (hσπ : σ π = π)
-    (a b : ℚ) :
-    ∃ (B : Matrix (Fin (a.den.lcm b.den / (a + b).den))
-        (Fin (a.den.lcm b.den / (a + b).den)) k⸨X⸩)
-      (hB : IsUnit B)
-      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ (a + b).den) (B m j)),
-      standardBlockTensorReducedIso hσ hf hπ hσπ a b =
-        standardBlockTensorReducedIsoOfMatrix hσπ B hB hBσ :=
-  haveI : NeZero (a + b).den := ⟨(a + b).den_ne_zero⟩
-  ⟨_, (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1,
-    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2, (rfl)⟩
-
-end Multiple
+/-- Over `k((X))` with `k` algebraically closed, let `σ` raise each coefficient to `p ^ f` for
+`f > 0`. Then every `n ≠ 0` is the minimal period under `σ` of some element, a constant. So the
+decompositions `TauCeti.FiniteIsocrystal.standardBlockPiIso`, `standardBlockReducedPiIso` and
+`standardBlockTensorReducedIso` apply to `σ`. -/
+theorem exists_minimalPeriod_eq_of_coefficientFrobenius
+    (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f) (hf : 0 < f) (n : ℕ)
+    (hn : n ≠ 0) : ∃ c : k⸨X⸩, Function.minimalPeriod σ c = n := by
+  obtain ⟨x, hx⟩ := IsSepClosed.exists_minimalPeriod_pow_eq k (q := p ^ f)
+    (Nat.one_lt_pow hf.ne' (Fact.out : p.Prime).one_lt)
+    (by rw [Nat.cast_pow, CharP.cast_eq_zero, zero_pow hf.ne']) hn
+  have h : Function.Semiconj (HahnSeries.single (0 : ℤ)) (fun y : k => y ^ p ^ f) σ := fun y => by
+    rw [← AlgEquiv.coe_toRingEquiv, hσ, LaurentSeries.coefficientFrobenius_single]
+  refine ⟨HahnSeries.single 0 x, (Function.minimalPeriod_eq_minimalPeriod_iff.2 fun m => ?_).trans
+    hx⟩
+  unfold Function.IsPeriodicPt Function.IsFixedPt
+  rw [← (h.iterate_right m).eq x, (HahnSeries.single_injective (0 : ℤ)).eq_iff]
 
 end TauCeti.FiniteIsocrystal

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Multiple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Tensor
 import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Standard blocks and their tensor products in terms of blocks with coprime parameters
@@ -19,15 +20,19 @@ of `D_(a + b)`.
 
 Both decompositions need one input on the pair `(L, σ)`: an invertible `g × g` matrix `B` over `L`
 with `B (m + 1) j = σ ^ r (B m j)`, indices `m` taken modulo `g`, for the number `g` and the
-denominator `r` that occur (see `TauCeti.FiniteIsocrystal.standardBlockPiIsoOfMatrix`). The
-isomorphisms are used for two pairs `(L, σ)` that have such matrices:
+denominator `r` that occur (see `TauCeti.FiniteIsocrystal.standardBlockPiIsoOfMatrix`). Such
+matrices exist if every `n ≠ 0` is the minimal period under `σ` of some element of `L`: take the
+Vandermonde matrix of the conjugates of such an element. This covers the following pairs.
 
 * `L = k((X))` with `k` algebraically closed of characteristic `p`, where `σ` raises each
-  coefficient to the power `p ^ f` for some `f > 0`; the matrix comes from Lang's theorem
-  (`TauCeti.Algebra.Category.FiniteIsocrystal.EqualCharacteristic`);
+  coefficient to the power `p ^ f` for some `f > 0`
+  (`TauCeti.FiniteIsocrystal.exists_minimalPeriod_eq_of_coefficientFrobenius`).
 * `L` the completion of the maximal unramified extension of a nonarchimedean local field `E`, where
-  `σ` is the arithmetic Frobenius over `E`; the matrix is the Vandermonde matrix of the conjugates
-  of a root of unity (`TauCeti.Algebra.Category.FiniteIsocrystal.MaxUnramifiedCompletion`).
+  `σ` is the arithmetic Frobenius
+  (`TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`).
+
+For example, for `g = 2`, `r = 1` and `s = 0`, take `x` with `σ x ≠ x` and `σ (σ x) = x`. The
+vectors `e_0 + e_1` and `x • e_0 + σ x • e_1` of `D(0, 2)` are fixed by `Φ` and form a basis.
 
 ## Main definitions
 
@@ -36,8 +41,18 @@ isomorphisms are used for two pairs `(L, σ)` that have such matrices:
 * `TauCeti.FiniteIsocrystal.standardBlockTensorReducedIsoOfMatrix`: the isomorphism from
   `a.den * b.den / (a + b).den` copies of `D_(a + b)` to `D_a ⊗ D_b`.
 
+* `TauCeti.FiniteIsocrystal.standardBlockPiIso`,
+  `TauCeti.FiniteIsocrystal.standardBlockReducedPiIso` and
+  `TauCeti.FiniteIsocrystal.standardBlockTensorReducedIso`: the three decompositions when every
+  `n ≠ 0` is a minimal period under `σ`.
+
 ## Main results
 
+* `TauCeti.FiniteIsocrystal.exists_isUnit_apply_finRotate_eq`: the matrices exist in that case.
+* `TauCeti.FiniteIsocrystal.exists_standardBlockPiIso_eq`,
+  `TauCeti.FiniteIsocrystal.exists_standardBlockReducedPiIso_eq` and
+  `TauCeti.FiniteIsocrystal.exists_standardBlockTensorReducedIso_eq`: the three decompositions are
+  the `...OfMatrix` isomorphisms of such matrices.
 * `TauCeti.FiniteIsocrystal.standardBlockReducedPiIsoOfMatrix_hom_hom_single_single_zero` and
   `TauCeti.FiniteIsocrystal.standardBlockTensorReducedIsoOfMatrix_hom_hom_single_single_zero`: the
   images of the generators `e_0` of the summands under these isomorphisms, in terms of `B`.
@@ -178,5 +193,106 @@ theorem standardBlockTensorReducedIsoOfMatrix_hom_hom_single_single_zero (hσπ 
   have hi' : (i : ℕ) = j / (a.den.lcm b.den / (a + b).den) := rfl
   rw [map_smul, ← hι, standardBlockTensorIso_hom_hom_single, Fin.val_natCast,
     Nat.mod_eq_of_lt hlt, hi', hj]
+
+/-! ### Blocks over a field with elements of every period -/
+
+section MinimalPeriod
+
+variable (hσ : ∀ n : ℕ, n ≠ 0 → ∃ c : L, Function.minimalPeriod σ c = n)
+
+include hσ in
+/-- Suppose that every `n ≠ 0` is the minimal period under `σ` of some element of `L`. Then there is
+an invertible matrix `B` over `L` with `B (m + 1) j = σ ^ r (B m j)`, indices modulo `g`: the
+Vandermonde matrix of the conjugates under `σ ^ r` of an element with minimal period `g r`. -/
+theorem exists_isUnit_apply_finRotate_eq (g r : ℕ) [NeZero r] :
+    ∃ B : Matrix (Fin g) (Fin g) L, IsUnit B ∧ ∀ m j, B (finRotate g m) j = (σ ^ r) (B m j) := by
+  rcases eq_or_ne g 0 with rfl | hg
+  · exact ⟨1, isUnit_one, fun m => m.elim0⟩
+  obtain ⟨x, hx⟩ := hσ _ (mul_ne_zero hg (NeZero.ne r))
+  have hxg : Function.minimalPeriod (σ ^ r) x = g := by
+    rw [AlgEquiv.coe_pow, Function.minimalPeriod_iterate_eq_div_gcd (NeZero.ne r), hx,
+      Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero (NeZero.ne r))]
+  exact ⟨_, Matrix.isUnit_vandermonde_iterate hxg.ge,
+    Matrix.vandermonde_iterate_finRotate (σ ^ r) hxg⟩
+
+/-- **`D(g s, g r)` is `g` copies of `D(s, r)`**, for `r > 0` and `π ≠ 0` fixed by `σ`. -/
+noncomputable def standardBlockPiIso {π : L} (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ)
+    (g r : ℕ) [NeZero r] :
+    pi (fun _ : Fin g => standardBlock σ hπ s r) ≅
+      standardBlock σ hπ (g * s) (g * r) :=
+  standardBlockPiIsoOfMatrix hσπ _ (exists_isUnit_apply_finRotate_eq hσ g r).choose_spec.1
+    (exists_isUnit_apply_finRotate_eq hσ g r).choose_spec.2
+
+include hσ in
+/-- `standardBlockPiIso` is `standardBlockPiIsoOfMatrix` for some matrix `B`, so the formulas for
+the latter apply to it. -/
+theorem exists_standardBlockPiIso_eq {π : L} (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ)
+    (g r : ℕ) [NeZero r] :
+    ∃ (B : Matrix (Fin g) (Fin g) L) (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ r) (B m j)),
+      standardBlockPiIso hσ hπ hσπ s g r =
+        standardBlockPiIsoOfMatrix hσπ B hB hBσ :=
+  ⟨_, (exists_isUnit_apply_finRotate_eq hσ g r).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq hσ g r).choose_spec.2, (rfl)⟩
+
+/-- **Reduction to a block with coprime parameters.** For `π ≠ 0` fixed by `σ`,
+`r > 0` and `q = s / r`, the block `D(s, r)` is the direct sum of `r / q.den` copies of
+`D(q.num, q.den)`, whose parameters are coprime (`Rat.reduced`). -/
+noncomputable def standardBlockReducedPiIso {π : L} (hπ : π ≠ 0) (hσπ : σ π = π)
+    (s : ℤ) (r : ℕ) [NeZero r] :
+    pi (fun _ : Fin (r / ((s : ℚ) / r).den) =>
+        standardBlock σ hπ ((s : ℚ) / r).num ((s : ℚ) / r).den) ≅
+      standardBlock σ hπ s r :=
+  haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
+  standardBlockReducedPiIsoOfMatrix hσπ rfl _
+    (exists_isUnit_apply_finRotate_eq hσ _ _).choose_spec.1
+    (exists_isUnit_apply_finRotate_eq hσ _ _).choose_spec.2
+
+include hσ in
+/-- `standardBlockReducedPiIso` is
+`standardBlockReducedPiIsoOfMatrix` for some matrix `B`, so the formulas for the latter
+apply to it. -/
+theorem exists_standardBlockReducedPiIso_eq {π : L} (hπ : π ≠ 0) (hσπ : σ π = π)
+    (s : ℤ) (r : ℕ) [NeZero r] :
+    ∃ (B : Matrix (Fin (r / ((s : ℚ) / r).den))
+        (Fin (r / ((s : ℚ) / r).den)) L) (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ ((s : ℚ) / r).den) (B m j)),
+      standardBlockReducedPiIso hσ hπ hσπ s r =
+        standardBlockReducedPiIsoOfMatrix hσπ rfl B hB hBσ :=
+  haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
+  ⟨_, (exists_isUnit_apply_finRotate_eq hσ _ _).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq hσ _ _).choose_spec.2, (rfl)⟩
+
+/-- **Tensor products of standard blocks with coprime parameters.** Let `π ≠ 0` be
+fixed by `σ`, and for a rational `a` write `D_a = D(a.num, a.den)`, the block of slope `a`
+with coprime parameters. Then `D_a ⊗ D_b` is the direct sum of `a.den * b.den / (a + b).den` copies
+of `D_(a + b)`. For example, `D_(1/2) ⊗ D_(1/2)` is the direct sum of four copies of `D_1`. -/
+noncomputable def standardBlockTensorReducedIso {π : L} (hπ : π ≠ 0)
+    (hσπ : σ π = π) (a b : ℚ) :
+    pi (fun _ : Fin (a.den * b.den / (a + b).den) =>
+        standardBlock σ hπ (a + b).num (a + b).den) ≅
+      standardBlock σ hπ a.num a.den ⊗ standardBlock σ hπ b.num b.den :=
+  haveI : NeZero (a + b).den := ⟨(a + b).den_ne_zero⟩
+  standardBlockTensorReducedIsoOfMatrix hσπ _
+    (exists_isUnit_apply_finRotate_eq hσ _ _).choose_spec.1
+    (exists_isUnit_apply_finRotate_eq hσ _ _).choose_spec.2
+
+include hσ in
+/-- `standardBlockTensorReducedIso` is
+`standardBlockTensorReducedIsoOfMatrix` for some matrix `B`, so the formulas for the latter
+apply to it. -/
+theorem exists_standardBlockTensorReducedIso_eq {π : L} (hπ : π ≠ 0) (hσπ : σ π = π)
+    (a b : ℚ) :
+    ∃ (B : Matrix (Fin (a.den.lcm b.den / (a + b).den))
+        (Fin (a.den.lcm b.den / (a + b).den)) L)
+      (hB : IsUnit B)
+      (hBσ : ∀ m j, B (finRotate _ m) j = (σ ^ (a + b).den) (B m j)),
+      standardBlockTensorReducedIso hσ hπ hσπ a b =
+        standardBlockTensorReducedIsoOfMatrix hσπ B hB hBσ :=
+  haveI : NeZero (a + b).den := ⟨(a + b).den_ne_zero⟩
+  ⟨_, (exists_isUnit_apply_finRotate_eq hσ _ _).choose_spec.1,
+    (exists_isUnit_apply_finRotate_eq hσ _ _).choose_spec.2, (rfl)⟩
+
+end MinimalPeriod
 
 end TauCeti.FiniteIsocrystal

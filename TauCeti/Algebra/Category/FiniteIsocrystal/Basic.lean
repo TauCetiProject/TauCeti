@@ -527,21 +527,25 @@ def piIsoPiPi (hn : n = g * k) :
       exact (piFrobenius_apply (fun _ : Fin n => D) x _).trans
         (h.trans (piFrobenius_apply (fun _ : Fin k => D) (y i) j)).symm
 
+/-- The coordinate `(i, j)` of the image of `x` under `piIsoPiPi` is the coordinate of `x` with
+index `finProdFinEquiv (i, j)`. -/
+@[simp]
+theorem piIsoPiPi_hom_hom_apply (hn : n = g * k) (x : Fin n → D) (i : Fin g) (j : Fin k) :
+    (piIsoPiPi D hn).hom.hom x i j = x (Fin.cast hn.symm (finProdFinEquiv (i, j))) := by
+  rw [piIsoPiPi, isoMk_hom_hom]
+  rfl
+
 /-- `piIsoPiPi` sends `x` in the summand `j` to `x` in the summand `j % k` of the group `j / k`. -/
 theorem piIsoPiPi_hom_hom_single (hn : n = g * k) (j : Fin n) (x : D) :
     (piIsoPiPi D hn).hom.hom (Pi.single j x) =
       Pi.single (Fin.cast hn j).divNat (Pi.single (Fin.cast hn j).modNat x : Fin k → D) := by
-  subst hn
-  obtain ⟨⟨i, l⟩, rfl⟩ := finProdFinEquiv.surjective j
-  rw [Fin.cast_eq_self, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, piIsoPiPi,
-    isoMk_hom_hom]
-  funext i' l'
-  change (Pi.single (finProdFinEquiv (i, l)) x : Fin (g * k) → D) (finProdFinEquiv (i', l')) = _
-  rcases eq_or_ne i' i with rfl | hi'
-  · rcases eq_or_ne l' l with rfl | hl'
-    · simp
-    · simp [hl']
-  · simp [hi']
+  let e := finProdFinEquiv.trans (finCongr hn.symm)
+  have h : (piIsoPiPi D hn).hom.hom (Pi.single j x) =
+      Function.curry ((Pi.single j x : Fin n → D) ∘ e) := by
+    funext i l
+    exact piIsoPiPi_hom_hom_apply D hn _ i l
+  rw [h, Pi.single_comp_equiv e j x, Pi.curry_single]
+  rfl
 
 variable {D}
 
@@ -549,6 +553,15 @@ variable {D}
 noncomputable def piMapIso (g : ℕ) (R : D ≅ D') :
     pi (fun _ : Fin g => D) ≅ pi (fun _ : Fin g => D') :=
   (biproductIsoPi _).symm ≪≫ Limits.biproduct.mapIso (fun _ => R) ≪≫ biproductIsoPi _
+
+/-- `piMapIso g R` applies `R` in each coordinate. -/
+@[simp]
+theorem piMapIso_hom_hom_apply (R : D ≅ D') (x : Fin g → D) (i : Fin g) :
+    (piMapIso g R).hom.hom x i = R.hom.hom (x i) := by
+  have h : (piMapIso g R).hom ≫ piπ (fun _ : Fin g => D') i =
+      piπ (fun _ : Fin g => D) i ≫ R.hom := by
+    simp [piMapIso]
+  simpa using congrArg (fun f => f.hom x) h
 
 /-- `piMapIso g R` applies `R` in each summand. -/
 @[simp]
