@@ -37,9 +37,9 @@ measurable `A` and `C` (`TauCeti.gromovProkhorovEDist_le_of_isMetricCoupling`), 
 For a fixed metric coupling, the glued Lévy–Prokhorov edistance is bounded by the two set
 inequalities (`TauCeti.levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling`), and conversely the
 set inequalities follow from a strict glued-distance bound
-(`TauCeti.measure_le_of_levyProkhorovEDist_map_inl_inr_lt`). Isometric embeddings give a
-glued-distance bound by the Lévy–Prokhorov edistance in their common space
-(`TauCeti.levyProkhorovEDist_map_inl_inr_le_of_isometry`). When the open sets of the middle space
+(`TauCeti.measure_le_of_levyProkhorovEDist_map_inl_inr_lt`). For the coupling induced by two
+isometric embeddings, it is the Lévy–Prokhorov edistance in their common space
+(`TauCeti.levyProkhorovEDist_map_inl_inr_of_isometry`). When the open sets of the middle space
 are measurable, the glued distance for a composite coupling is at most the sum of those for the
 two couplings (`TauCeti.IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le`). The distance
 coupling of a space with itself makes the glued Lévy–Prokhorov edistance equal to the original one
@@ -119,6 +119,14 @@ def gromovProkhorovEDist (μ : Measure X) (ν : Measure Y) : ℝ≥0∞ :=
     letI := hf.pseudoEMetricSpace
     levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)
 
+/-- Every metric coupling bounds the Gromov–Prokhorov distance by the Lévy–Prokhorov edistance
+between the two embedded measures in the space it glues. -/
+theorem gromovProkhorovEDist_le_levyProkhorovEDist_map_inl_inr (hf : IsMetricCoupling f)
+    (μ : Measure X) (ν : Measure Y) :
+    letI := hf.pseudoEMetricSpace
+    gromovProkhorovEDist μ ν ≤ levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) :=
+  iInf₂_le f hf
+
 /-- In the glued space of a metric coupling `f`, the Lévy–Prokhorov edistance between the two
 embedded measures is at most `δ` as soon as `f` moves every measurable set `A ⊆ X` into the set of
 points of `Y` at cross distance less than `δ` from `A` up to mass `δ`, and symmetrically. -/
@@ -128,21 +136,8 @@ theorem levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (hf : IsMetricCoup
     letI := hf.pseudoEMetricSpace
     levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) ≤ δ := by
   let := hf.pseudoEMetricSpace
-  refine levyProkhorovEDist_le_of_forall _ _ δ fun ε B hδε hε hB ↦ ⟨?_, ?_⟩
-  · rw [MeasurableEmbedding.inl.map_apply, MeasurableEmbedding.inr.map_apply]
-    refine (h₁ _ (measurable_inl hB)).trans (add_le_add (measure_mono ?_) hδε.le)
-    rintro y ⟨x, hx, hxy⟩
-    rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
-    refine ⟨.inl x, hx, ?_⟩
-    rw [hf.pseudoEMetricSpace_edist_inr_inl, ENNReal.ofReal_toReal hε.ne]
-    exact hxy.trans hδε
-  · rw [MeasurableEmbedding.inl.map_apply, MeasurableEmbedding.inr.map_apply]
-    refine (h₂ _ (measurable_inr hB)).trans (add_le_add (measure_mono ?_) hδε.le)
-    rintro x ⟨y, hy, hxy⟩
-    rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
-    refine ⟨.inr y, hy, ?_⟩
-    rw [hf.pseudoEMetricSpace_edist_inl_inr, ENNReal.ofReal_toReal hε.ne]
-    exact hxy.trans hδε
+  exact levyProkhorovEDist_map_le_of_forall measurable_inl.aemeasurable
+    measurable_inr.aemeasurable (by simpa using h₁) (by simpa using h₂)
 
 /-- **Upper bounds.** If some metric coupling `f` moves every measurable set `A ⊆ X` into the set
 of points of `Y` at cross distance less than `δ` from `A` up to mass `δ`, and symmetrically, then
@@ -236,22 +231,24 @@ section Embedding
 variable [OpensMeasurableSpace Z]
 
 /-- The Lévy–Prokhorov edistance in the space glued by the metric coupling induced by two
-a.e.-measurable isometric embeddings is at most the Lévy–Prokhorov edistance of their pushed
-measures in the common space. -/
-theorem levyProkhorovEDist_map_inl_inr_le_of_isometry {T : X → Z} {S : Y → Z}
+a.e.-measurable isometric embeddings is the Lévy–Prokhorov edistance of their pushed measures in
+the common space. -/
+theorem levyProkhorovEDist_map_inl_inr_of_isometry {T : X → Z} {S : Y → Z}
     (hT : Isometry T) (hS : Isometry S) (hTm : AEMeasurable T μ) (hSm : AEMeasurable S ν) :
     letI := (IsMetricCoupling.of_isometry hT hS).pseudoEMetricSpace
-    levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) ≤
+    levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) =
       levyProkhorovEDist (μ.map T) (ν.map S) := by
-  refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_
-  refine levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling
-    (IsMetricCoupling.of_isometry hT hS)
-    (fun A _ ↦ measure_le_of_levyProkhorovEDist_map_lt hTm hSm hδ A) fun C _ ↦ ?_
-  rw [levyProkhorovEDist_comm] at hδ
-  refine (measure_le_of_levyProkhorovEDist_map_lt hSm hTm hδ C).trans
-    (add_le_add_left (measure_mono ?_) _)
-  rintro x ⟨y, hy, hxy⟩
-  exact ⟨y, hy, edist_comm (S y) (T x) ▸ hxy⟩
+  apply le_antisymm
+  · refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_
+    refine levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling
+      (IsMetricCoupling.of_isometry hT hS)
+      (fun A _ ↦ measure_le_of_levyProkhorovEDist_map_lt hTm hSm hδ A) fun C _ ↦ ?_
+    rw [levyProkhorovEDist_comm] at hδ
+    simpa only [edist_comm] using measure_le_of_levyProkhorovEDist_map_lt hSm hTm hδ C
+  · refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_
+    obtain ⟨h₁, h₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt
+      (IsMetricCoupling.of_isometry hT hS) hδ
+    exact levyProkhorovEDist_map_le_of_forall hTm hSm h₁ (by simpa only [edist_comm] using h₂)
 
 /-- **Common isometric embeddings.** The Gromov–Prokhorov distance is at most the Lévy–Prokhorov
 distance between the images of `μ` and `ν` under a.e.-measurable isometric embeddings into any
@@ -259,7 +256,7 @@ common space whose open sets are measurable. -/
 theorem gromovProkhorovEDist_le_levyProkhorovEDist_map {T : X → Z} {S : Y → Z}
     (hT : Isometry T) (hS : Isometry S) (hTm : AEMeasurable T μ) (hSm : AEMeasurable S ν) :
     gromovProkhorovEDist μ ν ≤ levyProkhorovEDist (μ.map T) (ν.map S) :=
-  (iInf₂_le _ _).trans (levyProkhorovEDist_map_inl_inr_le_of_isometry hT hS hTm hSm)
+  (iInf₂_le _ _).trans_eq (levyProkhorovEDist_map_inl_inr_of_isometry hT hS hTm hSm)
 
 end Embedding
 
