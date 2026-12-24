@@ -6,12 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.AssociationScheme.ClassGraph
-public import TauCeti.Combinatorics.AssociationScheme.Delsarte
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Topology.Order.Compact
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Schrijver's semidefinite form of Delsarte's linear-programming bound
@@ -47,6 +43,7 @@ public section
 noncomputable section
 
 open Finset Matrix
+open scoped RealInnerProductSpace Matrix.Norms.Frobenius
 
 namespace TauCeti
 
@@ -89,243 +86,18 @@ private def delsarteMatrix (rel : X → X → Fin (d + 1)) (a : Fin (d + 1) → 
   (Fintype.card X : ℝ)⁻¹ • ∑ i, (a i / valency rel i) • adjMat rel i
 
 omit [DecidableEq X] in
-/-- A constant factor can be pulled out of a double sum. -/
-private theorem sum_sum_const_mul (c : ℝ) (F : X → X → ℝ) :
-    ∑ x, ∑ y, c * F x y = c * ∑ x, ∑ y, F x y := by
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro x _
-  rw [Finset.mul_sum]
-
-omit [DecidableEq X] in
-/-- A sum over classes can be moved inside a double sum over pairs. -/
-private theorem sum_sum_smul_eq (c : Fin (d + 1) → ℝ) (M : Fin (d + 1) → X → X → ℝ) :
-    ∑ x, ∑ y, ∑ i, c i * M i x y = ∑ i, c i * ∑ x, ∑ y, M i x y := by
-  calc
-    ∑ x, ∑ y, ∑ i, c i * M i x y
-        = ∑ x, ∑ i, ∑ y, c i * M i x y := by
-          apply Finset.sum_congr rfl
-          intro x _
-          rw [Finset.sum_comm]
-    _ = ∑ i, ∑ x, ∑ y, c i * M i x y := by rw [Finset.sum_comm]
-    _ = ∑ i, c i * ∑ x, ∑ y, M i x y := by
-          apply Finset.sum_congr rfl
-          intro i _
-          rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
-          intro x _
-          rw [Finset.mul_sum]
-
-omit [DecidableEq X] in
-/-- If `M` is a symmetric idempotent and `B` is positive semidefinite, then the entrywise
-pairing `∑ x, ∑ y, M x y * B x y` is nonnegative: it is the trace of the positive semidefinite
-matrix `M B M`. -/
-private theorem nonneg_sum_mul_of_posSemidef {M B : Matrix X X ℝ}
-    (hM_symm : Mᵀ = M) (hM_idem : M * M = M) (hB : B.PosSemidef) :
-    0 ≤ ∑ x, ∑ y, M x y * B x y := by
-  have hBpsd : (M * B * M).PosSemidef := by
-    have h := hB.conjTranspose_mul_mul_same M
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial, hM_symm] using h
-  refine hBpsd.trace_nonneg.trans_eq ?_
-  have hBsymm : Bᵀ = B := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hB.isHermitian.eq
-  calc
-    (M * B * M).trace = (M * (M * B)).trace := by
-      rw [Matrix.trace_mul_comm (M * B) M]
-    _ = (M * B).trace := by rw [← Matrix.mul_assoc, hM_idem]
-    _ = ∑ x, ∑ y, M x y * B x y := by
-      simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
-      refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-      have hxy : B y x = B x y := by
-        simpa [Matrix.transpose_apply] using congrFun (congrFun hBsymm x) y
-      rw [hxy]
-
-/-- The coefficient identity in the expansion of `B = |X|⁻¹ ∑_i (a_i / v_i) A_i` in the
-primitive idempotents. -/
-private theorem delsarteMatrix_coeff {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) (a : Fin (d + 1) → ℝ) (j : Fin (d + 1)) :
-    (Fintype.card X : ℝ)⁻¹ * ∑ i,
-        (a i / valency rel i) * eigenmatrix rel E j i =
-      (∑ i, a i * dualEigenmatrix rel E i j) /
-        ((Fintype.card X : ℝ) * (E j).trace) := by
-  have hcard := h.natCast_card_ne_zero
-  have hterm (i : Fin (d + 1)) :
-      (a i / valency rel i) * eigenmatrix rel E j i =
-        a i * dualEigenmatrix rel E i j / (E j).trace := by
-    rw [div_mul_eq_mul_div, div_eq_div_iff (h.valency_ne_zero i) (hE.trace_ne_zero j)]
-    calc
-      a i * eigenmatrix rel E j i * (E j).trace
-          = a i * ((E j).trace * eigenmatrix rel E j i) := by ring
-      _ = a i * (valency rel i * dualEigenmatrix rel E i j) := by
-            rw [trace_mul_eigenmatrix_apply h hE j i]
-      _ = a i * dualEigenmatrix rel E i j * valency rel i := by ring
-  simp_rw [hterm]
-  rw [← Finset.sum_div]
-  field_simp [hcard]
-
-/-- Expansion of `delsarteMatrix rel a` in the primitive idempotents, with coefficients
-`(aQ)_j / (|X| m_j)`. -/
-private theorem delsarteMatrix_eq_sum_E {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) (a : Fin (d + 1) → ℝ) :
-    delsarteMatrix rel a =
-      ∑ j, ((∑ i, a i * dualEigenmatrix rel E i j) /
-          ((Fintype.card X : ℝ) * (E j).trace)) • E j := by
-  classical
-  have hadj (i : Fin (d + 1)) : adjMat rel i =
-      ∑ j, eigenmatrix rel E j i • E j :=
-    (adjMat_eq_sum_and_eq_sum_adjMat h hE i).1
-  rw [delsarteMatrix, Finset.smul_sum]
-  simp_rw [hadj]
-  calc
-    ∑ i, (Fintype.card X : ℝ)⁻¹ •
-        ((a i / valency rel i) • ∑ j, eigenmatrix rel E j i • E j)
-      = ∑ i, ∑ j, ((Fintype.card X : ℝ)⁻¹ *
-          ((a i / valency rel i) * eigenmatrix rel E j i)) • E j := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [smul_smul, Finset.smul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [smul_smul, mul_assoc]
-    _ = ∑ j, ∑ i, ((Fintype.card X : ℝ)⁻¹ *
-          ((a i / valency rel i) * eigenmatrix rel E j i)) • E j := by
-        rw [Finset.sum_comm]
-    _ = ∑ j, ((∑ i, a i * dualEigenmatrix rel E i j) /
-          ((Fintype.card X : ℝ) * (E j).trace)) • E j := by
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [← Finset.sum_smul]
-        congr 1
-        calc
-          ∑ i, (Fintype.card X : ℝ)⁻¹ *
-              ((a i / valency rel i) * eigenmatrix rel E j i)
-              = (Fintype.card X : ℝ)⁻¹ * ∑ i,
-                  (a i / valency rel i) * eigenmatrix rel E j i := by
-                rw [Finset.mul_sum]
-          _ = _ := delsarteMatrix_coeff h hE a j
-
-/-- The trace of `delsarteMatrix rel a` is `a 0` for every Delsarte-feasible vector `a`. -/
-private theorem delsarteMatrix_trace {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) {R : Finset (Fin (d + 1))}
-    {a : Fin (d + 1) → ℝ} (ha : IsDelsarteFeasible rel E R a) :
-    (delsarteMatrix rel a).trace = 1 := by
-  classical
-  have hcard := h.natCast_card_ne_zero
-  rw [delsarteMatrix_eq_sum_E h hE a]
-  simp only [Matrix.trace_sum, Matrix.trace_smul, smul_eq_mul]
-  calc
-    ∑ j, ((∑ i, a i * dualEigenmatrix rel E i j) /
-          ((Fintype.card X : ℝ) * (E j).trace)) * (E j).trace
-        = ∑ j, (∑ i, a i * dualEigenmatrix rel E i j) / (Fintype.card X : ℝ) := by
-          refine Finset.sum_congr rfl fun j _ => ?_
-          field_simp [hcard, hE.trace_ne_zero j]
-    _ = (Fintype.card X : ℝ)⁻¹ * ∑ j, ∑ i,
-          a i * dualEigenmatrix rel E i j := by
-          rw [← Finset.sum_div, div_eq_inv_mul]
-    _ = (Fintype.card X : ℝ)⁻¹ * ∑ i, ∑ j,
-          a i * dualEigenmatrix rel E i j := by rw [Finset.sum_comm]
-    _ = (Fintype.card X : ℝ)⁻¹ * ∑ i,
-          a i * (∑ j, dualEigenmatrix rel E i j) := by
-          simp_rw [Finset.mul_sum]
-    _ = 1 := by
-          simp_rw [sum_dualEigenmatrix_apply h hE]
-          have hsum : ∑ i, a i * (if i = 0 then (Fintype.card X : ℝ) else 0) =
-              a 0 * (Fintype.card X : ℝ) := by
-            rw [Finset.sum_eq_single 0]
-            · simp
-            · intro i _ hne
-              simp [hne]
-            · intro h0
-              exact (h0 (Finset.mem_univ 0)).elim
-          rw [hsum, ha.1, one_mul, inv_mul_cancel₀ hcard]
-
-omit [DecidableEq X] in
-/-- Every entry of `delsarteMatrix rel a` is nonnegative when `a` is Delsarte-feasible. -/
-private theorem delsarteMatrix_entry_nonneg {rel : X → X → Fin (d + 1)}
-    {E : Fin (d + 1) → Matrix X X ℝ}
-    {R : Finset (Fin (d + 1))}
-    {a : Fin (d + 1) → ℝ} (ha : IsDelsarteFeasible rel E R a) (x y : X) :
-    0 ≤ delsarteMatrix rel a x y := by
-  rw [delsarteMatrix]
-  simp only [Matrix.smul_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-    adjMat_apply]
-  have hv (i : Fin (d + 1)) : 0 ≤ valency rel i := by
-    rw [valency_def]
-    positivity
-  have hsum : 0 ≤ ∑ i, (a i / valency rel i) * (if rel x y = i then (1 : ℝ) else 0) := by
-    refine Finset.sum_nonneg fun i _ => ?_
-    refine mul_nonneg (div_nonneg (ha.2.1 i) (hv i)) ?_
-    split_ifs <;> norm_num
-  exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) hsum
-
-omit [DecidableEq X] in
-/-- A Delsarte-feasible vector produces a matrix vanishing on the edges of the class graph. -/
-private theorem delsarteMatrix_entry_eq_zero_of_adj {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    {R : Finset (Fin (d + 1))}
-    {a : Fin (d + 1) → ℝ} (ha : IsDelsarteFeasible rel E R a) {x y : X}
-    (hxy : (classGraph rel (R : Set (Fin (d + 1)))).Adj x y) :
-    delsarteMatrix rel a x y = 0 := by
-  classical
-  obtain ⟨hne, hmem⟩ := (h.classGraph_adj (R : Set (Fin (d + 1))) x y).1 hxy
-  have hmemR : rel x y ∈ R := by simpa using hmem
-  have hk0 : rel x y ≠ 0 := fun h0 => hne ((h.rel_eq_zero_iff x y).1 h0)
-  have haz : a (rel x y) = 0 := ha.2.2.1 (rel x y) hmemR hk0
-  rw [delsarteMatrix]
-  simp only [Matrix.smul_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-    adjMat_apply]
-  rw [Finset.sum_eq_single (rel x y)]
-  · simp [haz]
-  · intro i _ hnei
-    have hri : rel x y ≠ i := fun h => hnei h.symm
-    simp [hri]
-  · intro h
-    exact (h (Finset.mem_univ _)).elim
-
-omit [DecidableEq X] in
-/-- The entry sum of `delsarteMatrix rel a` is `∑ i, a i`. -/
-private theorem delsarteMatrix_sum_entries {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) (a : Fin (d + 1) → ℝ) :
-    ∑ x, ∑ y, delsarteMatrix rel a x y = ∑ i, a i := by
-  classical
-  have hcard := h.natCast_card_ne_zero
-  have hv (i : Fin (d + 1)) : valency rel i ≠ 0 := h.valency_ne_zero i
-  have hA (i : Fin (d + 1)) :
-      ∑ x, ∑ y, adjMat rel i x y = (Fintype.card X : ℝ) * valency rel i := by
-    simp_rw [h.sum_adjMat_apply_eq_valency i]
-    simp [Finset.sum_const]
-  rw [delsarteMatrix]
-  simp only [Matrix.smul_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
-  rw [sum_sum_const_mul]
-  rw [sum_sum_smul_eq (fun i => a i / valency rel i) (fun i x y => adjMat rel i x y)]
-  calc
-    (Fintype.card X : ℝ)⁻¹ * ∑ i,
-        (a i / valency rel i) * ∑ x, ∑ y, adjMat rel i x y
-        = (Fintype.card X : ℝ)⁻¹ * ∑ i,
-            (a i / valency rel i) * ((Fintype.card X : ℝ) * valency rel i) := by
-          congr 1
-          exact Finset.sum_congr rfl fun i _ => by rw [hA i]
-    _ = ∑ i, a i := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          field_simp [hcard, hv i]
-
-/-- The matrix `delsarteMatrix rel a` is positive semidefinite for Delsarte-feasible `a`. -/
-private theorem delsarteMatrix_posSemidef {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) {R : Finset (Fin (d + 1))}
-    {a : Fin (d + 1) → ℝ} (ha : IsDelsarteFeasible rel E R a) :
-    (delsarteMatrix rel a).PosSemidef := by
-  classical
-  have hcard : 0 ≤ (Fintype.card X : ℝ) := Nat.cast_nonneg _
-  rw [delsarteMatrix_eq_sum_E h hE a]
-  refine posSemidef_sum Finset.univ fun j _ => ?_
-  refine (hE.posSemidef h j).smul ?_
-  have hm : 0 ≤ (E j).trace := (hE.posSemidef h j).trace_nonneg
-  exact div_nonneg (ha.2.2.2 j) (mul_nonneg hcard hm)
+/-- The entry of `delsarteMatrix rel a` at `(x, y)` is `|X|⁻¹ (a_i / v_i)`, where `i` is the class
+of `(x, y)`. -/
+private theorem delsarteMatrix_apply (rel : X → X → Fin (d + 1)) (a : Fin (d + 1) → ℝ)
+    (x y : X) :
+    delsarteMatrix rel a x y =
+      (Fintype.card X : ℝ)⁻¹ * (a (rel x y) / valency rel (rel x y)) := by
+  rw [delsarteMatrix, sum_smul_adjMat rel fun i => a i / valency rel i]
+  simp
 
 /-- Any Delsarte-feasible `a` yields a feasible point of the `thetaPrime` program with the same
-objective value. -/
+objective value. It is positive semidefinite because it lies in the Bose–Mesner algebra and its
+coefficient at `E j` is `(aQ)_j / (|X| m_j)`. -/
 private theorem delsarteMatrix_feasible {rel : X → X → Fin (d + 1)}
     (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
     (hE : IsPrimitiveIdempotents rel E) {R : Finset (Fin (d + 1))}
@@ -334,130 +106,67 @@ private theorem delsarteMatrix_feasible {rel : X → X → Fin (d + 1)}
       (∀ x y, (classGraph rel (R : Set (Fin (d + 1)))).Adj x y →
         delsarteMatrix rel a x y = 0) ∧
       (∀ x y, 0 ≤ delsarteMatrix rel a x y) ∧
-      ∑ x, ∑ y, delsarteMatrix rel a x y = ∑ i, a i :=
-  ⟨delsarteMatrix_posSemidef h hE ha, delsarteMatrix_trace h hE ha,
-    fun _ _ hxy => delsarteMatrix_entry_eq_zero_of_adj h ha hxy,
-    fun x y => delsarteMatrix_entry_nonneg ha x y,
-    delsarteMatrix_sum_entries h a⟩
-
-/-- Pairing `E j` with `B` expands in the second eigenmatrix as
-`∑ x, ∑ y, E j x y * B x y = |X|⁻¹ ∑ i, Q_i j * ∑ x, ∑ y, A_i x y * B x y`. -/
-private theorem sum_E_mul_eq {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) (j : Fin (d + 1)) (B : Matrix X X ℝ) :
-    ∑ x, ∑ y, E j x y * B x y =
-      (Fintype.card X : ℝ)⁻¹ * ∑ i, dualEigenmatrix rel E i j *
-        (∑ x, ∑ y, adjMat rel i x y * B x y) := by
-  classical
-  have hpoint (x y : X) :
-      ∑ i, dualEigenmatrix rel E i j * (adjMat rel i x y * B x y) =
-        dualEigenmatrix rel E (rel x y) j * B x y := by
-    rw [Finset.sum_eq_single (rel x y)]
-    · simp [adjMat_apply]
-    · intro i _ hne
-      have hri : rel x y ≠ i := fun h => hne h.symm
-      simp [adjMat_apply, hri]
-    · intro h
-      exact (h (Finset.mem_univ _)).elim
-  calc
-    ∑ x, ∑ y, E j x y * B x y
-        = ∑ x, ∑ y, (Fintype.card X : ℝ)⁻¹ *
-            (dualEigenmatrix rel E (rel x y) j * B x y) := by
-          refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-          rw [hE.apply_eq_dualEigenmatrix h j x y]
-          ring
-    _ = (Fintype.card X : ℝ)⁻¹ *
-          ∑ x, ∑ y, dualEigenmatrix rel E (rel x y) j * B x y :=
-          sum_sum_const_mul _ _
-    _ = (Fintype.card X : ℝ)⁻¹ *
-          ∑ x, ∑ y, ∑ i, dualEigenmatrix rel E i j *
-            (adjMat rel i x y * B x y) := by
-          congr 1
-          refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-          exact (hpoint x y).symm
-    _ = (Fintype.card X : ℝ)⁻¹ * ∑ i, dualEigenmatrix rel E i j *
-          (∑ x, ∑ y, adjMat rel i x y * B x y) := by
-          congr 1
-          exact sum_sum_smul_eq (fun i => dualEigenmatrix rel E i j)
-            (fun i x y => adjMat rel i x y * B x y)
-
-/-- The transform of `a i = ∑ x, ∑ y, A_i x y * B x y` is nonnegative when `B` is positive
-semidefinite. -/
-private theorem sum_dualEigenmatrix_nonneg_of_posSemidef {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) {B : Matrix X X ℝ} (hBpsd : B.PosSemidef)
-    (j : Fin (d + 1)) :
-    0 ≤ ∑ i, (∑ x, ∑ y, adjMat rel i x y * B x y) * dualEigenmatrix rel E i j := by
-  have hp := nonneg_sum_mul_of_posSemidef (hE.transpose_eq_self h j)
-    (hE.complete.idem j).eq hBpsd
-  rw [sum_E_mul_eq h hE j B] at hp
-  have hsum : ∑ i, (∑ x, ∑ y, adjMat rel i x y * B x y) * dualEigenmatrix rel E i j =
-      ∑ i, dualEigenmatrix rel E i j *
-        (∑ x, ∑ y, adjMat rel i x y * B x y) := by
-    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
-  rw [hsum]
-  have hcardpos : 0 < (Fintype.card X : ℝ) :=
-    lt_of_le_of_ne (Nat.cast_nonneg _) (Ne.symm h.natCast_card_ne_zero)
-  exact nonneg_of_mul_nonneg_right hp (inv_pos.mpr hcardpos)
-
-omit [DecidableEq X] in
-/-- The zero entry of the vector `a i = ∑ x, ∑ y, A_i x y * B x y` is the trace of `B`. -/
-private theorem zero_eq_trace_of_matrix {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) (B : Matrix X X ℝ) :
-    (∑ x, ∑ y, adjMat rel 0 x y * B x y) = B.trace := by
-  classical
-  simp only [h.adjMat_zero, Matrix.trace, Matrix.diag]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  simp [Matrix.one_apply]
-
-omit [DecidableEq X] in
-/-- The entry sum of a matrix is the sum over classes of its entries weighted by the class
-adjacency matrices. -/
-private theorem sum_entries_eq_sum_classes (rel : X → X → Fin (d + 1))
-    (B : Matrix X X ℝ) :
-    (∑ x, ∑ y, B x y) = ∑ i, ∑ x, ∑ y, adjMat rel i x y * B x y := by
-  calc
-    ∑ x, ∑ y, B x y = ∑ x, ∑ y, ∑ i, adjMat rel i x y * B x y := by
-      refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-      have h1 : ∑ i, adjMat rel i x y = 1 := by
-        simp
-      rw [← Finset.sum_mul, h1, one_mul]
-    _ = ∑ i, ∑ x, ∑ y, adjMat rel i x y * B x y := by
-      simpa using (sum_sum_smul_eq (fun _ : Fin (d + 1) => (1 : ℝ))
-        (fun i x y => adjMat rel i x y * B x y))
+      ∑ x, ∑ y, delsarteMatrix rel a x y = ∑ i, a i := by
+  have hcard := h.natCast_card_ne_zero
+  refine ⟨?_, ?_, fun x y hxy => ?_, fun x y => ?_, ?_⟩
+  · have hmem : delsarteMatrix rel a ∈ bmAlgebra rel :=
+      Submodule.smul_mem _ _ <| Submodule.sum_mem _ fun i _ =>
+        Submodule.smul_mem _ _ (adjMat_mem_bmAlgebra rel i)
+    have htrace (j : Fin (d + 1)) : (E j * delsarteMatrix rel a).trace =
+        (Fintype.card X : ℝ)⁻¹ * ∑ i, a i * dualEigenmatrix rel E i j := by
+      simp only [Matrix.trace_mul_comm (E j), delsarteMatrix, Matrix.smul_mul, Finset.sum_mul,
+        Matrix.trace_smul, Matrix.trace_sum, smul_eq_mul,
+        trace_adjMat_mul_eq_valency_mul_dualEigenmatrix h, ← mul_assoc,
+        div_mul_cancel₀ _ (h.valency_ne_zero _)]
+    rw [← Submodule.starProjection_eq_self_iff.2 hmem,
+      starProjection_bmAlgebra_eq_sum_idempotents h hE]
+    refine posSemidef_sum _ fun j _ =>
+      (hE.posSemidef h j).smul (div_nonneg ?_ (hE.posSemidef h j).trace_nonneg)
+    rw [htrace]
+    exact mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (ha.2.2.2 j)
+  · simp [Matrix.trace, delsarteMatrix_apply, h.rel_self, h.valency_zero, ha.1, hcard]
+  · obtain ⟨hne, hR⟩ := (h.classGraph_adj _ x y).1 hxy
+    simp [delsarteMatrix_apply, ha.2.2.1 _ hR (mt (h.rel_eq_zero_iff x y).1 hne)]
+  · rw [delsarteMatrix_apply, h.valency_eq_card _ x]
+    have := ha.2.1 (rel x y)
+    positivity
+  · simp_rw [delsarteMatrix_apply, ← Finset.mul_sum]
+    rw [sum_sum_comp_rel rel fun i => a i / valency rel i, inv_mul_cancel_left₀ hcard]
+    exact Finset.sum_congr rfl fun i _ => mul_div_cancel₀ _ (h.valency_ne_zero i)
 
 /-- For a matrix `B` that is positive semidefinite, has trace one, vanishes on the edges of the
-class graph and has nonnegative entries, the vector `a i = ∑ x, ∑ y, A_i x y * B x y` is
-Delsarte-feasible and has the same objective value as `B`. -/
+class graph and has nonnegative entries, the vector of Frobenius inner products
+`a i = ⟪A_i, B⟫` is Delsarte-feasible and has the same objective value as `B`. -/
 private theorem feasible_of_matrix {rel : X → X → Fin (d + 1)}
     (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
     (hE : IsPrimitiveIdempotents rel E) {R : Finset (Fin (d + 1))}
     {B : Matrix X X ℝ} (hBpsd : B.PosSemidef) (hBtr : B.trace = 1)
     (hBedge : ∀ x y, (classGraph rel (R : Set (Fin (d + 1)))).Adj x y → B x y = 0)
     (hBnonneg : ∀ x y, 0 ≤ B x y) :
-    let a : Fin (d + 1) → ℝ := fun i => ∑ x, ∑ y, adjMat rel i x y * B x y
-    IsDelsarteFeasible rel E R a ∧ ∑ i, a i = ∑ x, ∑ y, B x y := by
-  classical
-  intro a
-  refine ⟨⟨?_, ?_, ?_, sum_dualEigenmatrix_nonneg_of_posSemidef h hE hBpsd⟩, ?_⟩
-  · exact (zero_eq_trace_of_matrix h B).trans hBtr
-  · intro i
-    refine Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => ?_
-    have hA : 0 ≤ adjMat rel i x y := by
-      rw [adjMat_apply]
-      split_ifs <;> norm_num
-    exact mul_nonneg hA (hBnonneg x y)
-  · intro i hi hi0
+    IsDelsarteFeasible rel E R (fun i => ⟪adjMat rel i, B⟫) ∧
+      ∑ i, ⟪adjMat rel i, B⟫ = ∑ x, ∑ y, B x y := by
+  refine ⟨⟨?_, fun i => ?_, fun i hi hi0 => ?_, fun j => ?_⟩, ?_⟩
+  · simp only [h.adjMat_zero, real_inner_comm B, Matrix.frobenius_real_inner_one_right, hBtr,
+      RCLike.one_re]
+  · simp only [Matrix.frobenius_real_inner_eq_sum_mul]
+    refine Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => mul_nonneg ?_ (hBnonneg x y)
+    rw [adjMat_apply]
+    positivity
+  · simp only [Matrix.frobenius_real_inner_eq_sum_mul]
     refine Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun y _ => ?_
-    by_cases hxy : rel x y = i
-    · have hne : x ≠ y := by
-        intro hEq
-        exact hi0 (by rw [← hxy, hEq, h.rel_self])
-      have hadj : (classGraph rel (R : Set (Fin (d + 1)))).Adj x y :=
-        (h.classGraph_adj (R : Set (Fin (d + 1))) x y).2 ⟨hne, by rw [hxy]; exact hi⟩
-      simp [adjMat_apply, hxy, hBedge x y hadj]
-    · simp [adjMat_apply, hxy]
-  · exact (sum_entries_eq_sum_classes rel B).symm
+    obtain rfl | hxy := eq_or_ne (rel x y) i
+    · rw [hBedge x y ((h.classGraph_adj _ x y).2 ⟨mt (h.rel_eq_zero_iff x y).2 hi0, hi⟩),
+        mul_zero]
+    · rw [adjMat_apply, ite_eq_right hxy, zero_mul]
+  · have hp : 0 ≤ ⟪E j, B⟫ := by
+      rw [Matrix.frobenius_real_inner_eq_sum_mul]
+      exact (hE.posSemidef h j).sum_sum_mul_nonneg hBpsd
+    rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).2, real_inner_smul_left, sum_inner] at hp
+    simp_rw [real_inner_smul_left, mul_comm (dualEigenmatrix rel E _ j)] at hp
+    exact nonneg_of_mul_nonneg_right hp
+      (inv_pos.2 ((Nat.cast_nonneg _).lt_of_ne' h.natCast_card_ne_zero))
+  · rw [← sum_inner, sum_adjMat, Matrix.frobenius_real_inner_eq_sum_mul]
+    simp
 
 /-- The total mass of a Delsarte-feasible vector is at most `|X|`. -/
 private theorem sum_le_card_of_isDelsarteFeasible {rel : X → X → Fin (d + 1)}
@@ -465,30 +174,8 @@ private theorem sum_le_card_of_isDelsarteFeasible {rel : X → X → Fin (d + 1)
     (hE : IsPrimitiveIdempotents rel E) {R : Finset (Fin (d + 1))}
     {a : Fin (d + 1) → ℝ} (ha : IsDelsarteFeasible rel E R a) :
     ∑ i, a i ≤ (Fintype.card X : ℝ) := by
-  classical
-  have h0 : ∑ i, a i = ∑ i, a i * dualEigenmatrix rel E i 0 := by
-    simp [dualEigenmatrix_apply_zero_right h hE]
-  have hsumQ : ∑ j, ∑ i, a i * dualEigenmatrix rel E i j =
-      (Fintype.card X : ℝ) := by
-    calc
-      ∑ j, ∑ i, a i * dualEigenmatrix rel E i j
-          = ∑ i, a i * ∑ j, dualEigenmatrix rel E i j := by
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [Finset.mul_sum]
-      _ = ∑ i, a i * (if i = 0 then (Fintype.card X : ℝ) else 0) := by
-            simp_rw [sum_dualEigenmatrix_apply h hE]
-      _ = a 0 * (Fintype.card X : ℝ) := by
-            rw [Finset.sum_eq_single 0]
-            · simp
-            · intro i _ hi
-              simp [hi]
-            · intro h0
-              exact (h0 (Finset.mem_univ 0)).elim
-      _ = (Fintype.card X : ℝ) := by rw [ha.1, one_mul]
-  have hle := Finset.single_le_sum (s := Finset.univ)
-    (fun j _ => ha.2.2.2 j) (Finset.mem_univ 0)
-  rwa [← h0, hsumQ] at hle
+  obtain ⟨hpsd, htr, -, -, hsum⟩ := delsarteMatrix_feasible h hE ha
+  simpa [htr, hsum] using hpsd.sum_sum_le_card_mul_trace
 
 omit [DecidableEq X] in
 /-- The Delsarte feasible set is closed. -/
@@ -506,19 +193,11 @@ private theorem isClosed_delsarteFeasible {rel : X → X → Fin (d + 1)}
 private theorem isCompact_delsarteFeasible {rel : X → X → Fin (d + 1)}
     (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
     (hE : IsPrimitiveIdempotents rel E) (R : Finset (Fin (d + 1))) :
-    IsCompact {a : Fin (d + 1) → ℝ | IsDelsarteFeasible rel E R a} := by
-  classical
-  let S : Set (Fin (d + 1) → ℝ) := {a | IsDelsarteFeasible rel E R a}
-  have hclosed : IsClosed S := by
-    simpa [S] using isClosed_delsarteFeasible (rel := rel) (E := E) R
-  have hsub : S ⊆ Set.Icc (fun _ : Fin (d + 1) => (0 : ℝ))
-      (fun _ : Fin (d + 1) => (Fintype.card X : ℝ)) := by
-    intro a ha
-    refine ⟨fun i => ha.2.1 i, fun i => ?_⟩
-    exact (Finset.single_le_sum (s := Finset.univ) (fun k _ => ha.2.1 k)
-      (Finset.mem_univ i)).trans (sum_le_card_of_isDelsarteFeasible h hE ha)
-  exact (isCompact_Icc (a := fun _ : Fin (d + 1) => (0 : ℝ))
-    (b := fun _ : Fin (d + 1) => (Fintype.card X : ℝ))).of_isClosed_subset hclosed hsub
+    IsCompact {a : Fin (d + 1) → ℝ | IsDelsarteFeasible rel E R a} :=
+  (isCompact_Icc (a := 0) (b := fun _ => (Fintype.card X : ℝ))).of_isClosed_subset
+    (isClosed_delsarteFeasible R) fun _ ha => ⟨ha.2.1, fun i =>
+      (Finset.single_le_sum (fun k _ => ha.2.1 k) (Finset.mem_univ i)).trans
+        (sum_le_card_of_isDelsarteFeasible h hE ha)⟩
 
 /-- The Delsarte linear program attains its maximum. -/
 private theorem exists_isGreatest_delsarteFeasible {rel : X → X → Fin (d + 1)}
@@ -526,33 +205,13 @@ private theorem exists_isGreatest_delsarteFeasible {rel : X → X → Fin (d + 1
     (hE : IsPrimitiveIdempotents rel E) (R : Finset (Fin (d + 1))) :
     ∃ v : ℝ, IsGreatest {s : ℝ | ∃ a : Fin (d + 1) → ℝ,
       IsDelsarteFeasible rel E R a ∧ ∑ i, a i = s} v := by
-  classical
-  let S : Set (Fin (d + 1) → ℝ) := {a | IsDelsarteFeasible rel E R a}
-  have hScompact : IsCompact S := isCompact_delsarteFeasible h hE R
-  have hSnonempty : S.Nonempty := by
-    refine ⟨fun i : Fin (d + 1) => if i = 0 then (1 : ℝ) else 0, ?_, ?_, ?_, ?_⟩
-    · simp
-    · intro i
-      dsimp only
-      split_ifs <;> norm_num
-    · intro i _ hi0
-      simp [hi0]
-    · intro j
-      have hsum : ∑ i : Fin (d + 1),
-          (if i = 0 then (1 : ℝ) else 0) * dualEigenmatrix rel E i j =
-            dualEigenmatrix rel E 0 j := by
-        rw [Finset.sum_eq_single 0]
-        · simp
-        · intro i _ hne
-          simp [hne]
-        · intro h0
-          exact (h0 (Finset.mem_univ 0)).elim
-      rw [hsum, dualEigenmatrix_apply_zero_left (E := E) h j]
-      exact (hE.posSemidef h j).trace_nonneg
-  have hobj : Continuous (fun a : Fin (d + 1) → ℝ => ∑ i, a i) :=
-    continuous_finsetSum Finset.univ fun i _ => continuous_apply i
-  obtain ⟨a₀, ha₀, hmax⟩ := hScompact.exists_isMaxOn hSnonempty hobj.continuousOn
-  exact ⟨∑ i, a₀ i, ⟨a₀, ha₀, rfl⟩, fun _ ⟨a, ha, hs⟩ => hs ▸ hmax ha⟩
+  have hfeasible : IsDelsarteFeasible rel E R (Pi.single 0 1) := by
+    refine ⟨by simp, Pi.single_nonneg.2 zero_le_one, fun i _ hi0 => by simp [hi0], fun j => ?_⟩
+    simpa [Pi.single_apply, dualEigenmatrix_apply_zero_left h] using
+      (hE.posSemidef h j).trace_nonneg
+  have hobj : Continuous fun a : Fin (d + 1) → ℝ => ∑ i, a i := by fun_prop
+  exact ((isCompact_delsarteFeasible h hE R).image hobj).exists_isGreatest
+    (Set.Nonempty.image _ ⟨_, hfeasible⟩)
 
 /-- **Schrijver's theorem.** For a symmetric association scheme, a family of primitive
 idempotents and any set `R` of classes, the semidefinite program defining `ϑ′` of the graph of
@@ -568,31 +227,15 @@ theorem isGreatest_thetaPrime_classGraph {rel : X → X → Fin (d + 1)} (h : Is
       IsGreatest {s : ℝ | ∃ a : Fin (d + 1) → ℝ,
           IsDelsarteFeasible rel E R a ∧ ∑ i, a i = s}
         (thetaPrime (classGraph rel (R : Set (Fin (d + 1))))) := by
-  classical
-  let G : SimpleGraph X := classGraph rel (R : Set (Fin (d + 1)))
-  let T : Set ℝ := {s : ℝ | ∃ B : Matrix X X ℝ, B.PosSemidef ∧ B.trace = 1 ∧
-    (∀ x y, G.Adj x y → B x y = 0) ∧ (∀ x y, 0 ≤ B x y) ∧
-      ∑ x, ∑ y, B x y = s}
-  obtain ⟨v, hLP⟩ := exists_isGreatest_delsarteFeasible h hE R
-  obtain ⟨a₀, ha₀, hv⟩ := hLP.1
-  subst v
-  let B₀ : Matrix X X ℝ := delsarteMatrix rel a₀
-  have hf := delsarteMatrix_feasible h hE ha₀
-  have hB₀ : B₀.PosSemidef ∧ B₀.trace = 1 ∧
-      (∀ x y, G.Adj x y → B₀ x y = 0) ∧ (∀ x y, 0 ≤ B₀ x y) ∧
-      ∑ x, ∑ y, B₀ x y = ∑ i, a₀ i := by
-    refine ⟨hf.1, hf.2.1, hf.2.2.1, hf.2.2.2.1, ?_⟩
-    simpa [B₀] using hf.2.2.2.2
-  have hT : IsGreatest T (∑ i, a₀ i) := by
-    refine ⟨⟨B₀, hB₀.1, hB₀.2.1, hB₀.2.2.1, hB₀.2.2.2.1, hB₀.2.2.2.2⟩, ?_⟩
-    rintro s ⟨B, hBpsd, hBtr, hBedge, hBnonneg, rfl⟩
-    obtain ⟨haB, hsumB⟩ :=
-      feasible_of_matrix h hE hBpsd hBtr (fun x y => hBedge x y) hBnonneg
-    rw [← hsumB]
-    exact hLP.2 ⟨fun i => ∑ x, ∑ y, adjMat rel i x y * B x y, haB, rfl⟩
-  have htheta : thetaPrime (classGraph rel (R : Set (Fin (d + 1)))) = ∑ i, a₀ i := by
-    simpa [thetaPrime, T, G] using hT.csSup_eq
-  rw [htheta]
-  exact ⟨hT, hLP⟩
+  obtain ⟨_, hLP⟩ := exists_isGreatest_delsarteFeasible h hE R
+  obtain ⟨a, ha, rfl⟩ := hLP.1
+  have hSDP : IsGreatest {s : ℝ | ∃ B : Matrix X X ℝ, B.PosSemidef ∧ B.trace = 1 ∧
+      (∀ x y, (classGraph rel (R : Set (Fin (d + 1)))).Adj x y → B x y = 0) ∧
+        (∀ x y, 0 ≤ B x y) ∧ ∑ x, ∑ y, B x y = s} (∑ i, a i) := by
+    refine ⟨⟨_, delsarteMatrix_feasible h hE ha⟩, ?_⟩
+    rintro _ ⟨B, hBpsd, hBtr, hBedge, hBnonneg, rfl⟩
+    exact hLP.2 ⟨_, feasible_of_matrix h hE hBpsd hBtr hBedge hBnonneg⟩
+  rw [thetaPrime_def, hSDP.csSup_eq]
+  exact ⟨hSDP, hLP⟩
 
 end TauCeti
