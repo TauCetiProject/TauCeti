@@ -45,6 +45,9 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   `TauCeti.Topology.Homotopy.AmbientIsotopic.Basic`.
 * `TauCeti.AmbientIsotopy Y`: a homotopy of `Y` from the identity whose total
   level-preserving map is a homeomorphism.
+* `TauCeti.AmbientIsotopy.ofContinuousFamily`: the ambient isotopy built from a family of
+  homeomorphisms `F : I → Y ≃ₜ Y` whose forward and inverse evaluations are jointly continuous
+  and whose time-zero slice is the identity.
 * `TauCeti.AmbientIsotopy.toHomotopy`: an ambient isotopy as a homotopy from the identity to
   its final map.
 * `TauCeti.AmbientIsotopy.reparamHomeomorph`: the level-preserving self-homeomorphism
@@ -245,6 +248,10 @@ noncomputable def finalHomeomorph : Y ≃ₜ Y :=
 @[simp]
 theorem finalHomeomorph_apply (y : Y) : Φ.finalHomeomorph y = Φ.final y :=
   (rfl)
+
+/-- The time-one slice is the final homeomorphism. -/
+@[simp]
+theorem homeomorph_one : Φ.homeomorph 1 = Φ.finalHomeomorph := (rfl)
 
 /-- The continuous map underlying the final homeomorphism is the final map. -/
 @[simp]
@@ -505,6 +512,28 @@ theorem homeomorph_ofContinuousFamily
     (ofContinuousFamily F hF hFs h0).homeomorph t = F t := by
   ext y
   rw [homeomorph_apply, ofContinuousFamily_apply]
+
+/-- The final homeomorphism of a continuous family is its time-one slice. -/
+@[simp]
+theorem finalHomeomorph_ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) :
+    (ofContinuousFamily F hF hFs h0).finalHomeomorph = F 1 := by
+  rw [finalHomeomorph, homeomorph_ofContinuousFamily]
+
+/-- Inverting the ambient isotopy of a continuous family inverts each homeomorphism. -/
+@[simp]
+theorem symm_ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) :
+    (ofContinuousFamily F hF hFs h0).symm =
+      ofContinuousFamily (fun t ↦ (F t).symm) hFs (by simpa using hF) (by simp [h0]) := by
+  ext ⟨t, y⟩
+  simp only [← homeomorph_apply, homeomorph_symm, homeomorph_ofContinuousFamily]
 
 end AmbientIsotopy
 

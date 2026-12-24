@@ -66,8 +66,10 @@ of `g`. -/
 @[simp]
 theorem finalHomeomorph_ofPath {g : G} (γ : Path 1 g) :
     (ofPath γ : AmbientIsotopy Y).finalHomeomorph = Homeomorph.smul g := by
-  ext y
-  simp [finalHomeomorph_apply, final_apply]
+  calc
+    (ofPath γ : AmbientIsotopy Y).finalHomeomorph = Homeomorph.smul (γ 1) :=
+      finalHomeomorph_ofContinuousFamily _ _ _ _
+    _ = Homeomorph.smul g := congrArg Homeomorph.smul γ.target
 
 end AmbientIsotopy
 

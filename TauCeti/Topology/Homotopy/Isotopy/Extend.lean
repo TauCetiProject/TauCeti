@@ -115,6 +115,17 @@ theorem homeomorph_extendClosedBall
         (by simpa only [homeomorph_apply] using hΦ t) :=
   homeomorph_ofContinuousFamily _ _ _ _ t
 
+/-- The final homeomorphism of the ambient extension is the static extension of the final slice. -/
+@[simp]
+theorem finalHomeomorph_extendClosedBall
+    (Φ : AmbientIsotopy (closedBall (0 : E) 1))
+    (hΦ : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
+      Φ.toContinuousMap (t, x) = x) :
+    (Φ.extendClosedBall hΦ).finalHomeomorph =
+      Φ.finalHomeomorph.extendClosedBall
+        (by simpa only [finalHomeomorph_apply, final_apply] using hΦ 1) := by
+  simp only [extendClosedBall, finalHomeomorph_ofContinuousFamily, homeomorph_one]
+
 /-- Extending the inverse ambient isotopy gives the inverse ambient extension. -/
 @[simp]
 theorem symm_extendClosedBall
@@ -124,9 +135,8 @@ theorem symm_extendClosedBall
     (Φ.extendClosedBall hΦ).symm =
       Φ.symm.extendClosedBall
         (fun t x hx => Φ.symm_apply_eq_self_iff.mpr (hΦ t x hx)) := by
-  ext ⟨t, x⟩
-  simp only [← homeomorph_apply, homeomorph_symm, homeomorph_extendClosedBall,
-    Homeomorph.symm_extendClosedBall]
+  simp only [extendClosedBall, symm_ofContinuousFamily,
+    Homeomorph.symm_extendClosedBall, homeomorph_symm]
 
 /-- On the closed ball the ambient extension recovers the given isotopy at every time. -/
 @[simp]

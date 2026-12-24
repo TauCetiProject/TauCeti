@@ -91,8 +91,8 @@ theorem homeomorph_ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) (t : I) :
 /-- The final homeomorphism of the ambient isotopy of a path from `1` to `f` is `f`. -/
 @[simp]
 theorem finalHomeomorph_ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) :
-    (ofPathHomeomorph γ).finalHomeomorph = f :=
-  Homeomorph.ext fun y ↦ by simp
+    (ofPathHomeomorph γ).finalHomeomorph = f := by
+  rw [ofPathHomeomorph, finalHomeomorph_ofContinuousFamily, Path.target]
 
 /-- The ambient isotopy of the path of slices of `Φ` is `Φ`. -/
 @[simp]
