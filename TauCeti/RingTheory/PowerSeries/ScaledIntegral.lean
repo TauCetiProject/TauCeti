@@ -495,19 +495,19 @@ private theorem mem_scaledIntegralSeries_sq_of_integralSeries_pow {s : K⟦X⟧}
   obtain ⟨Y, hY_def⟩ : ∃ Y, C n₀⁻¹ * (a - 1) = Y := ⟨_, rfl⟩
   have ha : a = C n₀ * Y + 1 := by simp [← hY_def, ← mul_assoc, ← map_mul, hn₀0]
   have hY₀ : constantCoeff Y = 0 := by simp [← hY_def, ← ha_def, hs]
-  -- `Y + ∑ᵢ (N choose (i + 2)) Nⁱ Y^(i + 2) = N⁻² (sᴺ (N² X) - 1)` is integral
-  have hsum : ∀ n, coeff n (Y + ∑ i ∈ Finset.range (L + 1 - 1),
-      C (((L + 1).choose (i + 2) * (L + 1) ^ (i * (0 + 1) + 0) : ℕ) : K) * Y ^ (i + 2)) ∈
-        (algebraMap A K).range := by
+  have hN₀ : ((L + 1 : ℕ) : K⟦X⟧) = C n₀ := by rw [← map_natCast C, hn₀]
+  have hreg : IsLeftRegular ((L + 1 : ℕ) : K⟦X⟧) := by
+    rw [hN₀]
+    exact ((Ne.isUnit hn₀0).map C).isRegular.left
+  -- `(1 + N Y)ᴺ = 1 + N² H` with `H = N⁻² (sᴺ (N² X) - 1)` integral
+  have hpow : (1 + ((L + 1 : ℕ) : K⟦X⟧) ^ (0 + 1) * Y) ^ (L + 1) =
+      1 + ((L + 1 : ℕ) : K⟦X⟧) ^ (0 + 2) * (C (n₀ ^ 2)⁻¹ * (a ^ (L + 1) - 1)) := by
+    have hinv : C n₀ ^ 2 * C (n₀ ^ 2)⁻¹ = (1 : K⟦X⟧) := by
+      rw [← map_pow, ← map_mul, mul_inv_cancel₀ (pow_ne_zero 2 hn₀0), map_one]
+    rw [hN₀, ha]
+    linear_combination (1 - (C n₀ * Y + 1) ^ (L + 1)) * hinv
+  have hH : ∀ n, coeff n (C (n₀ ^ 2)⁻¹ * (a ^ (L + 1) - 1)) ∈ (algebraMap A K).range := by
     intro n
-    have hexp := one_add_pow_mul_pow_eq (L + 1) 0 Y
-    rw [← map_natCast (C (R := K)), hn₀, show 1 + C n₀ ^ (0 + 1) * Y = a by rw [ha]; ring] at hexp
-    have hinv : C (n₀ ^ 2)⁻¹ * C n₀ ^ 2 = (1 : K⟦X⟧) := by
-      rw [← map_pow, ← map_mul]
-      simp [hn₀0]
-    rw [show Y + _ = C (n₀ ^ 2)⁻¹ * (a ^ (L + 1) - 1) by
-      linear_combination -(C (n₀ ^ 2)⁻¹ * hexp) - (Y + ∑ i ∈ Finset.range (L + 1 - 1),
-        C (((L + 1).choose (i + 2) * (L + 1) ^ (i * (0 + 1) + 0) : ℕ) : K) * Y ^ (i + 2)) * hinv]
     obtain ⟨b, hb⟩ := integralSeries_iff.mp h n
     rw [coeff_C_mul, map_sub, ← ha_def, ← map_pow, coeff_rescale, ← hb, coeff_one]
     rcases n with _ | m
@@ -516,7 +516,7 @@ private theorem mem_scaledIntegralSeries_sq_of_integralSeries_pow {s : K⟦X⟧}
       exact zero_mem _
     · convert mul_mem (pow_mem (pow_mem hn₀R 2) m) ⟨b, rfl⟩ using 1
       simp [pow_succ' (n₀ ^ 2) m, mul_assoc, hn₀0]
-  have hY := coeff_mem_of_coeff_add_sum_C_mul_pow_mem hY₀ (fun i _ ↦ natCast_mem _ _) hsum
+  have hY := coeff_mem_of_one_add_pow_mul_pow_eq hreg hY₀ hpow hH
   intro n
   rw [← coeff_rescale, ha_def, ha, map_add, coeff_C_mul, coeff_one]
   refine add_mem (mul_mem hn₀R (hY n)) ?_

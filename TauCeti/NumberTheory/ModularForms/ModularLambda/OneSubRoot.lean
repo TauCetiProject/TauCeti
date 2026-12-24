@@ -97,21 +97,18 @@ theorem constantCoeff_oneSubModularLambdaRoot (n : ℕ) :
 /-- **The defining identity of the branch**: `vⁿ = 1 - 16 x`. -/
 theorem oneSubModularLambdaRoot_pow (n : ℕ) [NeZero n] :
     oneSubModularLambdaRoot n ^ n =
-      map (Int.castRingHom ℚ) (1 - 16 * modularLambdaCoordinate.toPowerSeries) := by
-  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
-  rw [oneSubModularLambdaRoot_def, pow_binomialPow constantCoeff_one_sub_sixteen_mul, nsmul_eq_mul,
-    mul_inv_cancel₀ hn, binomialPow_one constantCoeff_one_sub_sixteen_mul]
+      map (Int.castRingHom ℚ) (1 - 16 * modularLambdaCoordinate.toPowerSeries) :=
+  binomialPow_pow_of_nsmul_eq_one constantCoeff_one_sub_sixteen_mul <| by
+    rw [nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (NeZero.ne n))]
 
 /-- **Uniqueness of the branch**: for `n ≥ 1`, the branch `v = (1 - 16 x) ^ (1 / n)` is the only
 series with constant coefficient `1` whose `n`-th power is `1 - 16 x`. -/
 theorem pow_eq_iff_eq_oneSubModularLambdaRoot (n : ℕ) [NeZero n] {u : ℚ⟦X⟧}
     (hu : constantCoeff u = 1) :
     u ^ n = map (Int.castRingHom ℚ) (1 - 16 * modularLambdaCoordinate.toPowerSeries) ↔
-      u = oneSubModularLambdaRoot n := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ oneSubModularLambdaRoot_pow n⟩
-  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
-  rw [oneSubModularLambdaRoot_def, ← h, binomialPow_pow hu, nsmul_eq_mul, mul_inv_cancel₀ hn,
-    binomialPow_one hu]
+      u = oneSubModularLambdaRoot n :=
+  pow_eq_iff_eq_binomialPow_of_nsmul_eq_one constantCoeff_one_sub_sixteen_mul hu <| by
+    rw [nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (NeZero.ne n))]
 
 /-- At `n = 1` the branch is `1 - 16 x` itself. -/
 @[simp]

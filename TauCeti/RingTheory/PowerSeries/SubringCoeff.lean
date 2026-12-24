@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.PowerSeries.Expand
+import TauCeti.Algebra.Ring.TruncatedBinomial
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -57,9 +58,9 @@ of `u` lies in `R` (`PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`).
   coefficients in a subring `R`, then all coefficients of `u` lie in `R`.
 * `PowerSeries.coeff_mem_of_coeff_add_sum_C_mul_pow_mem`: if `Y` has no constant term and
   `Y + ∑ aᵢ Y^(i + 2)` has coefficients in a subring containing every `aᵢ`, then so does `Y`.
-* `PowerSeries.one_add_pow_mul_pow_eq`: the binomial expansion `(1 + n ^ (j + 1) Y) ^ n =
-  1 + n ^ (j + 2) (Y + ∑ᵢ C(n, i + 2) n ^ (i (j + 1) + j) Y^(i + 2))`, whose bracket has the shape
-  of the previous result.
+* `PowerSeries.coeff_mem_of_one_add_pow_mul_pow_eq`: if `Y` has no constant term and
+  `(1 + n ^ (j + 1) Y) ^ n = 1 + n ^ (j + 2) g` with `g` having coefficients in `R`, then so
+  does `Y`.
 -/
 
 public section
@@ -188,31 +189,23 @@ theorem coeff_mem_of_coeff_add_sum_C_mul_pow_mem {S : Type*} [CommRing S] {A : S
   exact A.sub_mem (h n) (A.sum_mem fun i hi ↦
     A.mul_mem (ha i hi) (coeff_pow_mem_of_two_le hY₀ ih (by omega)))
 
-/-- The binomial expansion of `(1 + n ^ (j + 1) Y) ^ n` with the factor `n ^ (j + 2)` of every
-nonconstant term pulled out: `(1 + n ^ (j + 1) Y) ^ n = 1 + n ^ (j + 2) B` with
-`B = Y + ∑_{i < n - 1} C(n, i + 2) n ^ (i (j + 1) + j) Y ^ (i + 2)`. The bracket `B` has the
-shape of `PowerSeries.coeff_mem_of_coeff_add_sum_C_mul_pow_mem`, which is how `n`-th roots
-of `1 + n ^ (j + 2) g` are shown to have coefficients in a subring. -/
-theorem one_add_pow_mul_pow_eq {S : Type*} [CommRing S] (n j : ℕ) (Y : S⟦X⟧) :
-    (1 + (n : S⟦X⟧) ^ (j + 1) * Y) ^ n = 1 + (n : S⟦X⟧) ^ (j + 2) *
-      (Y + ∑ i ∈ Finset.range (n - 1),
-        C ((n.choose (i + 2) * n ^ (i * (j + 1) + j) : ℕ) : S) * Y ^ (i + 2)) := by
-  rcases n with _ | k
-  · simp
-  rw [add_comm, add_pow, Finset.sum_range_succ', Finset.sum_range_succ', Nat.add_sub_cancel,
-    mul_add, Finset.mul_sum]
-  have hterm : ∀ i ∈ Finset.range k, (((k + 1 : ℕ) : S⟦X⟧) ^ (j + 1) * Y) ^ (i + 1 + 1) *
-      1 ^ (k + 1 - (i + 1 + 1)) * ((k + 1).choose (i + 1 + 1) : S⟦X⟧) =
-      ((k + 1 : ℕ) : S⟦X⟧) ^ (j + 2) *
-        (C (((k + 1).choose (i + 2) * (k + 1) ^ (i * (j + 1) + j) : ℕ) : S) * Y ^ (i + 2)) := by
-    intro i _
-    rw [map_natCast, Nat.cast_mul, Nat.cast_pow, one_pow, mul_one]
-    generalize ((k + 1 : ℕ) : S⟦X⟧) = m
-    ring
-  rw [Finset.sum_congr rfl hterm]
-  simp only [one_pow, mul_one, pow_zero, Nat.choose_zero_right, Nat.choose_one_right, zero_add,
-    pow_one, Nat.cast_one]
-  ring
+/-- **Integrality of an `n`-th root of `1 + n ^ (j + 2) g`.** Let `Y` have no constant term and
+satisfy `(1 + n ^ (j + 1) Y) ^ n = 1 + n ^ (j + 2) g`, where multiplication by `n` is injective.
+If `g` has coefficients in a subring `R`, then so does `Y`: dividing the binomial expansion
+`TauCeti.one_add_pow_mul_pow_eq` by `n ^ (j + 2)` gives
+`Y + ∑_{i < n - 1} C(n, i + 2) n ^ (i (j + 1) + j) Y ^ (i + 2) = g`, which determines the
+coefficients of `Y` recursively without any division. -/
+theorem coeff_mem_of_one_add_pow_mul_pow_eq {S : Type*} [CommRing S] {R : Subring S} {n j : ℕ}
+    (hn : IsLeftRegular (n : S⟦X⟧)) {Y g : S⟦X⟧} (hY₀ : constantCoeff Y = 0)
+    (h : (1 + (n : S⟦X⟧) ^ (j + 1) * Y) ^ n = 1 + (n : S⟦X⟧) ^ (j + 2) * g)
+    (hg : ∀ k, coeff k g ∈ R) (k : ℕ) : coeff k Y ∈ R := by
+  rw [TauCeti.one_add_pow_mul_pow_eq] at h
+  have hsum := hn.pow (j + 2) (add_left_cancel h)
+  refine coeff_mem_of_coeff_add_sum_C_mul_pow_mem hY₀ (s := Finset.range (n - 1))
+    (a := fun i ↦ ((n.choose (i + 2) * n ^ (i * (j + 1) + j) : ℕ) : S))
+    (fun i _ ↦ natCast_mem R _) (fun m ↦ ?_) k
+  simp only [map_natCast]
+  exact hsum ▸ hg m
 
 /-- If `u ∈ S⟦X⟧` satisfies `u = X * P(X, u)` for a bivariate polynomial `P ∈ S[X][Y]` whose
 coefficients all lie in a subring `R ⊆ S`, then every coefficient of `u` lies in `R`. -/

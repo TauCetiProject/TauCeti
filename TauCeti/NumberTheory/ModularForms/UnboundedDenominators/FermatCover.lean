@@ -49,18 +49,29 @@ open PowerSeries
 
 namespace TauCeti.ModularForm
 
+/-- The root property over `ℤ ⊆ ℚ`, stated with `Int.castRingHom`: a rational power series `f`
+some power `f ^ n`, `n ≠ 0`, of which has integer coefficients has bounded denominators exactly
+when it has integer coefficients. -/
+private theorem hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map {f : ℚ⟦X⟧} {g : ℤ⟦X⟧}
+    {n : ℕ} (hn : n ≠ 0) (hfg : f ^ n = map (Int.castRingHom ℚ) g) :
+    (HahnSeries.ofPowerSeries ℤ ℚ f).HasBoundedDenominators ℤ ↔
+      ∀ k, coeff k f ∈ (Int.castRingHom ℚ).range := by
+  -- `IsInteger ℤ x` is membership in the range of `algebraMap ℤ ℚ = Int.castRingHom ℚ`
+  have hint (x : ℚ) : IsLocalization.IsInteger ℤ x ↔ x ∈ (Int.castRingHom ℚ).range := by
+    rw [IsLocalization.IsInteger, algebraMap_int_eq, RingHom.mem_rangeS, RingHom.mem_range]
+  refine (HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow hn
+    fun k ↦ ?_).trans (forall_congr' fun k ↦ hint _)
+  rw [hint, hfg, coeff_map]
+  exact RingHom.mem_range_self _ _
+
 /-- **Bounded denominators of the branch `v`**: for `n ≥ 1`, the branch
 `v = (1 - 16 x) ^ (1 / n)` of `(1 - λ) ^ (1 / n)` has bounded denominators exactly when `n ∣ 8`.
 Since `vⁿ` is integral, bounded denominators force `v` to be integral. -/
 theorem hasBoundedDenominators_oneSubModularLambdaRoot_iff (n : ℕ) [NeZero n] :
     (HahnSeries.ofPowerSeries ℤ ℚ (oneSubModularLambdaRoot n)).HasBoundedDenominators ℤ ↔
       n ∣ 8 := by
-  have hpow (j : ℕ) : IsLocalization.IsInteger ℤ (coeff j (oneSubModularLambdaRoot n ^ n)) := by
-    rw [oneSubModularLambdaRoot_pow, coeff_map]
-    exact RingHom.mem_rangeS_self _ _
-  rw [HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow (NeZero.ne n) hpow,
-    ← forall_coeff_oneSubModularLambdaRoot_mem_range_iff]
-  simp [IsLocalization.IsInteger]
+  rw [hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
+    (oneSubModularLambdaRoot_pow n), forall_coeff_oneSubModularLambdaRoot_mem_range_iff]
 
 /-- **Bounded denominators of the branch `u`**: for `n ≥ 1`, the Kummer coordinate `x_n`, with
 `x_n(t) ^ n = x(t ^ n)`, has bounded denominators exactly when `n ∣ 8`. Since `x_n ^ n` is
@@ -68,12 +79,8 @@ integral, bounded denominators force `x_n` to be integral. -/
 theorem hasBoundedDenominators_modularLambdaKummerCoordinate_iff (n : ℕ) [NeZero n] :
     (HahnSeries.ofPowerSeries ℤ ℚ (modularLambdaKummerCoordinate n)).HasBoundedDenominators ℤ ↔
       n ∣ 8 := by
-  have hpow (j : ℕ) :
-      IsLocalization.IsInteger ℤ (coeff j (modularLambdaKummerCoordinate n ^ n)) := by
-    rw [modularLambdaKummerCoordinate_pow, ← map_expand, coeff_map]
-    exact RingHom.mem_rangeS_self _ _
-  rw [HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow (NeZero.ne n) hpow,
-    ← forall_coeff_modularLambdaKummerCoordinate_mem_range_iff]
-  simp [IsLocalization.IsInteger]
+  rw [hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
+    ((modularLambdaKummerCoordinate_pow n).trans (map_expand _ _ _ _).symm),
+    forall_coeff_modularLambdaKummerCoordinate_mem_range_iff]
 
 end TauCeti.ModularForm

@@ -32,7 +32,7 @@ becomes, after division by `n ^ (j + 2)`,
   `Y + ∑_{i < n - 1} C(n, i + 2) n ^ (i (j + 1) + j) Y ^ (i + 2) = g`,
 
 whose coefficients determine those of `Y` recursively without any division
-(`PowerSeries.coeff_mem_of_coeff_add_sum_C_mul_pow_mem`). The general case follows by taking `n`-th
+(`PowerSeries.coeff_mem_of_one_add_pow_mul_pow_eq`). The general case follows by taking `n`-th
 roots `a` times.
 
 ## Main results
@@ -44,8 +44,6 @@ roots `a` times.
 -/
 
 public section
-
-open Finset
 
 namespace PowerSeries
 
@@ -70,15 +68,14 @@ private theorem exists_binomialPow_inv_eq_one_add_pow_mul {g : S⟦X⟧} (hg₀ 
     rw [hcast, smul_smul, mul_inv_cancel₀ (hne _), one_smul, add_sub_cancel]
   have hY₀ : constantCoeff Y = 0 := by
     simp [Y, w, constantCoeff_binomialPow hf]
-  -- the `n`-th power of the root, expanded binomially, recovers `1 + n ^ (j + 2) g`
-  have hpow : w ^ n = 1 + (n : S⟦X⟧) ^ (j + 2) * g := by
-    rw [pow_binomialPow hf, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn),
-      binomialPow_one hf]
-  rw [hwY, one_add_pow_mul_pow_eq, hcast, hcast] at hpow
-  have hsum := smul_right_injective _ (hne (j + 2)) (add_left_cancel hpow)
-  refine ⟨Y, hY₀, coeff_mem_of_coeff_add_sum_C_mul_pow_mem hY₀ (s := range (n - 1))
-    (a := fun i ↦ ((n.choose (i + 2) * n ^ (i * (j + 1) + j) : ℕ) : S))
-    (fun i _ ↦ natCast_mem R _) (hsum ▸ hg), hwY⟩
+  -- `w` is an `n`-th root of `1 + n ^ (j + 2) g`, so `Y` is integral
+  have hpow : w ^ n = 1 + (n : S⟦X⟧) ^ (j + 2) * g :=
+    binomialPow_pow_of_nsmul_eq_one hf (by rw [nsmul_eq_mul, mul_inv_cancel₀ (by simpa using hn)])
+  have hreg : IsLeftRegular (n : S⟦X⟧) := fun A B h ↦ by
+    have h' : (n : S⟦X⟧) ^ 1 * A = (n : S⟦X⟧) ^ 1 * B := by simpa using h
+    rw [hcast, hcast] at h'
+    exact smul_right_injective _ (hne 1) h'
+  exact ⟨Y, hY₀, coeff_mem_of_one_add_pow_mul_pow_eq hreg hY₀ (hwY ▸ hpow) hg, hwY⟩
 
 /-- **Integrality of iterated binomial roots.** If `g ∈ X R⟦X⟧`, then for all `a, j : ℕ` the
 binomial root `(1 + n ^ (a + j + 1) g) ^ (1 / n ^ a)` is `1 + n ^ (j + 1) Y` for some
