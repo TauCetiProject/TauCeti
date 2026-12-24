@@ -17,8 +17,9 @@ import TauCeti.Topology.Order.LeftRightLim
 # Càdlàg paths on the half-line
 
 We bundle paths on `ℝ≥0` satisfying `IsCadlag` as `TauCeti.Cadlag` and define their
-jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.const_apply` and
-`TauCeti.Cadlag.jumpSize_const` compute the values and jump sizes of constant paths.
+jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.coe_const`,
+`TauCeti.Cadlag.const_apply` and `TauCeti.Cadlag.jumpSize_const` compute the underlying functions,
+values and jump sizes of constant paths.
 
 `TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
 it is càdlàg and the constant path at its initial value otherwise.
@@ -85,6 +86,10 @@ protected theorem isCadlag [TopologicalSpace E] (x : Cadlag E) : IsCadlag ⇑x :
 /-- The constant càdlàg path with value `e`. -/
 def const [TopologicalSpace E] (e : E) : Cadlag E :=
   ⟨fun _ ↦ e, IsCadlag.const⟩
+
+/-- The function underlying the constant path at `e` is the constant function with value `e`. -/
+@[simp] theorem coe_const [TopologicalSpace E] (e : E) : ⇑(const e) = fun _ ↦ e := by
+  rfl
 
 /-- The constant path at `e` takes the value `e` at each time. -/
 @[simp] theorem const_apply [TopologicalSpace E] (e : E) (t : ℝ≥0) : const e t = e := by
