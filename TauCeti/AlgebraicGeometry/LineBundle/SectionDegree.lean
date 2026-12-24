@@ -40,8 +40,6 @@ universe u
 section
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 0)]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 1)]
   (L : InvertibleSheaf X)
 
 /-- A nonzero section on a proper integral curve gives an effective Cartier ideal of inverse
@@ -53,6 +51,8 @@ theorem exists_isEffectiveCartier_eulerDegree_eq_of_ne_zero
       LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ ∧
         L.eulerDegree k = (I.subschemeι ≫ X ↘ Spec (.of k)).finrank default := by
   obtain ⟨I, hI, hclass⟩ := L.exists_isEffectiveCartier_of_ne_zero s hs
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   have := hI.isFinite_subschemeι_comp (f := X ↘ Spec (.of k))
   have hdegree := hI.eulerDegree_inv_mk_toInvertibleSheaf k I default
   rw [hclass, inv_inv, LineBundleClass.eulerDegree_mk] at hdegree
@@ -70,6 +70,8 @@ bundle of lower degree is zero. -/
 theorem subsingleton_hom_of_eulerDegree_lt {A B : InvertibleSheaf X}
     (h : B.eulerDegree k < A.eulerDegree k) : Subsingleton (A.obj ⟶ B.obj) := by
   let T := tensorProduct B A.dual
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   have hT : T.eulerDegree k < 0 := by
     simpa only [T, eulerDegree_tensorProduct, eulerDegree_dual, ← sub_eq_add_neg] using
       sub_neg.mpr h
@@ -81,6 +83,8 @@ theorem subsingleton_hom_of_eulerDegree_lt {A B : InvertibleSheaf X}
 zero exactly when it is trivial. No genus, smoothness, or rational-point assumption is needed. -/
 theorem eulerDegree_eq_zero_iff_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
     L.eulerDegree k = 0 ↔ LineBundleClass.mk L = 1 := by
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   constructor
   · intro hdeg
     obtain ⟨I, hI, hclass, hdegree⟩ :=
@@ -99,20 +103,11 @@ theorem eulerDegree_eq_zero_iff_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
   · intro hclass
     rw [← LineBundleClass.eulerDegree_mk, hclass, LineBundleClass.eulerDegree_one]
 
-end
-
-section
-variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
-  [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
-  (L : InvertibleSheaf X)
-
 /-- On a proper integral curve a section of a line bundle of nonpositive degree
 vanishes everywhere or nowhere. -/
 theorem nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos
     (hd : L.eulerDegree k ≤ 0) (s : Γ(L.obj, ⊤)) :
     L.obj.nonvanishingLocus s = ⊥ ∨ L.obj.nonvanishingLocus s = ⊤ := by
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   by_cases hs : s = 0
   · rw [hs, Scheme.Modules.nonvanishingLocus_zero]
     exact Or.inl rfl

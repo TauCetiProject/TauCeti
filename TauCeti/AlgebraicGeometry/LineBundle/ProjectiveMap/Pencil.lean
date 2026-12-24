@@ -41,10 +41,10 @@ theorem exists_projectiveMap_of_sup_eq_top (u z : Γ(L.obj, ⊤))
   intro s
   have hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤ := by
     refine top_unique (hz.ge.trans (sup_le ?_ ?_))
-    · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 0)
-    · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
+    · simpa [s] using le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 0)
+    · simpa [s] using le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
   refine ⟨hc, L.projectiveMap_appTop_toSpecCoeff s hc f, ?_⟩
   rw [Proj.ker_coordinatePoint_one, comap_zeroIdealSheaf_projectiveMap_coordinate]
-  rfl
+  simp [s]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

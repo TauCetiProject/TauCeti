@@ -33,8 +33,8 @@ variable (k : Type u) [Field k]
   [∀ i, IsProper (Y i ↘ Spec (.of k))] [∀ i, RelativeDimensionLE 1 (Y i ↘ Spec (.of k))]
 
 /-- A nonzero global section is nowhere zero on a reduced preconnected scheme
-covered by proper integral curves on which it has nonpositive degree. The morphisms need
-only have closed images forming a locally finite cover. -/
+covered by proper integral curves on which the line bundle has nonpositive degree. The morphisms
+need only have closed images forming a locally finite cover. -/
 theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
     [PreconnectedSpace X] [IsReduced X]
     (hc : ∀ i, IsClosed (Set.range (f i))) (hl : LocallyFinite fun i ↦ Set.range (f i))
@@ -48,8 +48,8 @@ theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
     (hd i) ((f i).pullbackSectionsLE L.obj ⊤ ⊤ (f i).preimage_top.ge s)
 
 /-- A nonzero global section trivializes a line bundle on a reduced preconnected scheme
-covered by proper integral curves on which it has nonpositive degree. The morphisms need
-only have closed images forming a locally finite cover. -/
+covered by proper integral curves on which the line bundle has nonpositive degree. The morphisms
+need only have closed images forming a locally finite cover. -/
 theorem mk_eq_one_of_ne_zero_of_eulerDegree_pullback_nonpos
     [PreconnectedSpace X] [IsReduced X]
     (hc : ∀ i, IsClosed (Set.range (f i))) (hl : LocallyFinite fun i ↦ Set.range (f i))

@@ -92,6 +92,7 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
   obtain ⟨u, z, hu, hz⟩ :=
     (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
   obtain ⟨hc, hg, hk⟩ := L.exists_projectiveMap_of_sup_eq_top u z hz f
-  exact ⟨_, hc, hu, hg, hk.trans hu⟩
+  refine ⟨_, hc, ?_, hg, hk.trans hu⟩
+  simpa using hu
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

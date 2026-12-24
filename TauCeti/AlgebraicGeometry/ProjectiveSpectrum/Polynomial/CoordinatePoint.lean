@@ -73,6 +73,7 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
           L.obj.unitHomEquivTop.apply_symm_apply (s i)
         rw [Scheme.Modules.unitHomEquivTop_apply] at h1
         rw [← h1]
+        -- tensorUnit_obj is rfl, so the eqToIso factor in e.inv acts as the identity.
         exact a.modules_hom_inv_id_app_apply ⊤ _
     · next hj => exact (congrArg (e.inv.app ⊤) (hz j hj)).trans (map_zero _)
   -- Here e.symm has the module pullback as domain by the same unfolding of L.
@@ -94,18 +95,37 @@ noncomputable def coordinatePoint (i : J) : Spec (.of R) ⟶ Proj 𝒜 := by
   let c := ((Scheme.ΓSpecIso (.of R)).inv ≫ Scheme.Hom.appTop (𝟙 S)).hom
   exact L.projectiveMap s c hc
 
+open scoped Classical in
+/-- The coordinate point is the projective map of the indicator sections of the unit bundle. -/
+theorem coordinatePoint_eq_projectiveMap (i : J) :
+    let S := Spec (.of R)
+    ∃ hc, coordinatePoint (R := R) i = (𝟙_ (InvertibleSheaf S)).projectiveMap
+      (fun j ↦ if j = i then (1 : Γ(S, ⊤)) else 0)
+      ((Scheme.ΓSpecIso (.of R)).inv ≫ Scheme.Hom.appTop (𝟙 S)).hom hc := by
+  intro S
+  unfold coordinatePoint
+  exact ⟨_, rfl⟩
+
+/-- The coordinate point is a section of the structure morphism to the coefficient scheme. -/
 @[reassoc (attr := simp)]
 theorem coordinatePoint_toSpecCoeff (i : J) :
     coordinatePoint (R := R) i ≫ Proj.toSpecCoeff 𝒜 = 𝟙 _ := by
-  unfold coordinatePoint
+  obtain ⟨hc, he⟩ := coordinatePoint_eq_projectiveMap (R := R) i
+  rw [he]
   exact projectiveMap_appTop_toSpecCoeff _ _ _ (𝟙 _)
 
-private theorem le_ker_coordinatePoint (i j : J) (hj : j ≠ i) :
-    zeroIdealSheaf ⟨T, inferInstance⟩ (C j) ≤ (coordinatePoint (R := R) i).ker := by
-  rw [Scheme.IdealSheafData.le_ker_iff_comap_eq_bot]
-  unfold coordinatePoint
-  rw [comap_zeroIdealSheaf_projectiveMap_coordinate, zeroIdealSheaf_eq_bot_iff]
+/-- Every other coordinate vanishes at the coordinate point. -/
+@[simp]
+theorem comap_zeroIdealSheaf_coordinatePoint {i j : J} (hj : j ≠ i) :
+    (zeroIdealSheaf ⟨T, inferInstance⟩ (C j)).comap (coordinatePoint (R := R) i) = ⊥ := by
+  obtain ⟨hc, he⟩ := coordinatePoint_eq_projectiveMap (R := R) i
+  rw [he, comap_zeroIdealSheaf_projectiveMap_coordinate, zeroIdealSheaf_eq_bot_iff]
   exact ite_eq_right hj
+
+private theorem le_ker_coordinatePoint (i j : J) (hj : j ≠ i) :
+    zeroIdealSheaf ⟨T, inferInstance⟩ (C j) ≤ (coordinatePoint (R := R) i).ker :=
+  (Scheme.IdealSheafData.le_ker_iff_comap_eq_bot _ _).mpr
+    (comap_zeroIdealSheaf_coordinatePoint hj)
 
 /-- A morphism with all coordinates except `i` vanishing factors through the coordinate
 point via its structure morphism to the base. -/
@@ -125,6 +145,14 @@ theorem eq_comp_coordinatePoint (i : J) (g : X ⟶ Proj 𝒜)
   obtain ⟨_, h₂⟩ := eq_single i (b ≫ σ) hb d
     (by unfold σ; rw [Category.assoc, coordinatePoint_toSpecCoeff, Category.comp_id]; exact hd)
   exact h₁.trans h₂.symm
+
+/-- Vanishing of the other coordinates characterizes factorization through the point. -/
+theorem comap_zeroIdealSheaf_eq_bot_iff_eq_comp_coordinatePoint (i : J) (g : X ⟶ Proj 𝒜) :
+    (∀ j ≠ i, (zeroIdealSheaf ⟨T, inferInstance⟩ (C j)).comap g = ⊥) ↔
+      g = (g ≫ Proj.toSpecCoeff 𝒜) ≫ coordinatePoint i := by
+  refine ⟨eq_comp_coordinatePoint i g, fun he j hj ↦ ?_⟩
+  rw [he, ← Scheme.IdealSheafData.le_ker_iff_comap_eq_bot]
+  exact (le_ker_coordinatePoint i j hj).trans ((g ≫ Proj.toSpecCoeff 𝒜).le_ker_comp _)
 
 /-- All other coordinate hyperplanes cut out the coordinate point scheme-theoretically. -/
 theorem ker_coordinatePoint (i : J) :
