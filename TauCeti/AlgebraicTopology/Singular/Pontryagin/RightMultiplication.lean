@@ -99,39 +99,6 @@ lemma pontryaginRightMul_ι_tmul (p q : ℕ) (h : p + q = n)
   rw [pontryaginMul_apply]
   exact ConcreteCategory.congr_hom (ι_pontryaginRightMul k g n p q h) (b ⊗ₜ a)
 
-/-! ### The cross product with coefficients in the ring -/
-
-/-- The homology cross product with coefficients in the ring `k`, that is, followed by the map
-induced by the unitor `k ⊗ k ≅ k`. -/
-private def crossUnit (A B : TopCat.{w}) (p q : ℕ) (h : p + q = n) :
-    ((singularHomologyFunctor (ModuleCat.{w} k) p).obj (𝟙_ _)).obj A ⊗
-        ((singularHomologyFunctor (ModuleCat.{w} k) q).obj (𝟙_ _)).obj B ⟶
-      ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ _)).obj (A ⊗ B) :=
-  singularHomologyCross A B _ _ p q n h ≫
-    ((singularHomologyFunctor _ n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (A ⊗ B)
-
-private lemma crossUnit_naturality {A B B' : TopCat.{w}} (f : B ⟶ B')
-    (p q : ℕ) (h : p + q = n) :
-    crossUnit k n A B p q h ≫
-        ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ _)).map (A ◁ f) =
-      (_ ◁ ((singularHomologyFunctor (ModuleCat.{w} k) q).obj (𝟙_ _)).map f) ≫
-        crossUnit k n A B' p q h := by
-  have := singularHomologyCross_naturality (𝟙 A) f (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) p q n h
-  rw [CategoryTheory.Functor.map_id, id_tensorHom, id_tensorHom] at this
-  rw [crossUnit, crossUnit, Category.assoc, ← NatTrans.naturality, reassoc_of% this]
-
-/-- The cross product followed by `(a, y) ↦ a * g y` is the Pontryagin product with the image of the
-second factor under `g`. -/
-private lemma crossUnit_comp_map_mul (p q : ℕ) (h : p + q = n) :
-    crossUnit k n G Y p q h ≫
-        ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ _)).map (G ◁ g ≫ μ[G]) =
-      (_ ◁ ((singularHomologyFunctor (ModuleCat.{w} k) q).obj (𝟙_ _)).map g) ≫
-        pontryaginProduct G (𝟙_ (ModuleCat.{w} k)) p q n h := by
-  rw [Functor.map_comp, reassoc_of% (crossUnit_naturality k n g p q h), pontryaginProduct_def,
-    crossUnit, Category.assoc]
-  -- the multiplication of the unit `𝟙_ (ModuleCat k)` is its left unitor
-  rfl
-
 /-! ### The criterion -/
 
 /-- Let `f` and `m` be linear maps `B ⟶ H` which together identify `B` with two copies of `H`, and
@@ -170,40 +137,39 @@ private lemma isIso_pontryaginRightMul_of_point (y₀ : Y)
   let s : G ⟶ G ⊗ Y := CartesianMonoidalCategory.lift (𝟙 G) (ofHom (ContinuousMap.const G y₀))
   -- both maps send `(a, y)` to `(a, y₀)`, by definition
   have hc : G ◁ c = CartesianMonoidalCategory.fst G Y ≫ s := rfl
-  -- the Künneth isomorphism with coefficients in the ring
-  let K := singularHomologyKunneth G Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n ≫
-    ((singularHomologyFunctor _ n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (G ⊗ Y)
-  have hK (p q : ℕ) (h : p + q = n) : GradedObject.Monoidal.ιTensorObj _ _ p q n h ≫ K =
-      crossUnit k n G Y p q h := by
-    simp [K, crossUnit]
+  -- the Künneth isomorphism with coefficients in the ring, natural in the second factor
+  let K := (singularHomologyKunnethUnitIso (k := k) G Y n).hom
+  let e (p : ℕ) := 𝟙 (((singularHomologyFunctor (ModuleCat.{w} k) p).obj (𝟙_ _)).obj G)
+  let C := GradedObject.Monoidal.tensorHom e
+    (fun q ↦ ((singularHomologyFunctor (ModuleCat.{w} k) q).obj (𝟙_ _)).map c) n
+  have hK : C ≫ K = K ≫ H.map (G ◁ c) := by
+    simpa only [CategoryTheory.Functor.map_id, id_tensorHom] using
+      singularHomologyKunnethUnitIso_hom_naturality (k := k) (𝟙 G) c n
   -- the inclusion of the reduced homology of `Y` and the projection onto it, tensored with the
   -- homology of `G`
-  let e (p : ℕ) := 𝟙 (((singularHomologyFunctor (ModuleCat.{w} k) p).obj (𝟙_ _)).obj G)
   let J := GradedObject.Monoidal.tensorHom e ι n
   let P := GradedObject.Monoidal.tensorHom e π n
   have hJP : J ≫ P = 𝟙 _ := by
     refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    rw [GradedObject.Monoidal.ι_tensorHom_assoc, GradedObject.Monoidal.ι_tensorHom, id_tensorHom,
-      id_tensorHom, ← whiskerLeft_comp_assoc, TauCeti.reducedSingularHomologyι_comp_π,
-      whiskerLeft_id, Category.id_comp, Category.comp_id]
+    simp [J, P, e, ι, π, ← whiskerLeft_comp_assoc]
+  have hJC : J ≫ C = 0 := by
+    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+    simp [J, C, e, ι, c, ← whiskerLeft_comp_assoc]
+  have hPJ : P ≫ J = 𝟙 _ - C := by
+    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+    simp [J, P, C, e, ι, π, c, ← whiskerLeft_comp_assoc, whiskerLeft_sub, Preadditive.comp_sub,
+      Preadditive.sub_comp]
   have hJmul : (J ≫ K) ≫ H.map (G ◁ g ≫ μ[G]) = pontryaginRightMul k g n := by
     refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    rw [Category.assoc, GradedObject.Monoidal.ι_tensorHom_assoc, id_tensorHom,
-      reassoc_of% (hK p q h), ι_pontryaginRightMul, crossUnit_comp_map_mul, whiskerLeft_comp_assoc]
+    have := map_tensorHom_map_pontryaginProduct (𝟙 G) g (𝟙_ (ModuleCat.{w} k)) p q n h
+    rw [CategoryTheory.Functor.map_id, id_tensorHom, id_tensorHom] at this
+    simp [H, J, K, e, ι, this]
   have hJfst : (J ≫ K) ≫ H.map (CartesianMonoidalCategory.fst G Y) = 0 := by
-    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    rw [Category.assoc, GradedObject.Monoidal.ι_tensorHom_assoc, id_tensorHom,
-      reassoc_of% (hK p q h), ← CartesianMonoidalCategory.whiskerLeft_fst G c, Functor.map_comp,
-      reassoc_of% (crossUnit_naturality k n c p q h), ← whiskerLeft_comp_assoc,
-      TauCeti.reducedSingularHomologyι_app_comp_map_const, MonoidalPreadditive.whiskerLeft_zero,
-      zero_comp, comp_zero]
+    rw [← CartesianMonoidalCategory.whiskerLeft_fst G c, Functor.map_comp, Category.assoc,
+      ← reassoc_of% hK, reassoc_of% hJC, zero_comp]
   have hP : P ≫ J ≫ K = K ≫ (𝟙 _ - H.map (G ◁ c)) := by
-    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    rw [GradedObject.Monoidal.ι_tensorHom_assoc, id_tensorHom,
-      GradedObject.Monoidal.ι_tensorHom_assoc, id_tensorHom, ← whiskerLeft_comp_assoc,
-      TauCeti.reducedSingularHomologyπ_comp_ι, hK, reassoc_of% (hK p q h), Preadditive.comp_sub,
-      Category.comp_id, crossUnit_naturality, whiskerLeft_sub, whiskerLeft_id,
-      Preadditive.sub_comp, Category.id_comp]
+    rw [reassoc_of% hPJ, Preadditive.sub_comp, Preadditive.comp_sub, hK, Category.id_comp,
+      Category.comp_id]
   rw [← hJmul]
   refine isIso_comp_of_bijective_prod k (J ≫ K) (inv K ≫ P) _ _ (H.map s) ?_ hJfst ?_ hbij
   · rw [Category.assoc, IsIso.hom_inv_id_assoc, hJP]

@@ -215,10 +215,8 @@ theorem reducedSingularHomologyπ_naturality {X Y : TopCat.{w}} (f : X ⟶ Y) (x
   -- both composites are constant with value `f x`, by definition
   have h : f ≫ TopCat.ofHom (ContinuousMap.const Y (f x)) =
       TopCat.ofHom (ContinuousMap.const X x) ≫ f := rfl
-  rw [← cancel_mono ((reducedSingularHomologyι R n).app Y), Category.assoc, Category.assoc,
-    reducedSingularHomologyπ_comp_ι, (reducedSingularHomologyι R n).naturality,
-    reducedSingularHomologyπ_comp_ι_assoc, Preadditive.comp_sub, Preadditive.sub_comp,
-    Category.comp_id, Category.id_comp, ← Functor.map_comp, ← Functor.map_comp, h]
+  rw [← cancel_mono ((reducedSingularHomologyι R n).app Y)]
+  simp [Preadditive.comp_sub, Preadditive.sub_comp, ← Functor.map_comp, h]
 
 end Contractible
 

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesMap
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import TauCeti.AlgebraicTopology.Singular.Pontryagin.RightMultiplication
+public import TauCeti.Topology.Constructions.ReducedSuspension
 public import TauCeti.Topology.Homotopy.Extension.Basic
+public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ContractibleCover
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.Topology.Constructions.UnreducedSuspension.Cones
@@ -105,11 +106,6 @@ private theorem upperConePaths_mk (p : X × I) (hp) :
       ((meridian p.1).toMoorePath.drop (toNNReal p.2)).symm :=
   UnreducedSuspension.upperConeLift_mk _ _ p hp
 
-private theorem meridian_toMoorePath_apply (x : X) (t : I) :
-    (meridian x : Path (basepoint : ReducedSuspension X x₀) basepoint).toMoorePath (toNNReal t) =
-      mk (x, t) := by
-  simp [Path.toMoorePath_apply]
-
 private theorem source_lowerConePaths (y : UnreducedSuspension.lowerCone X) :
     (lowerConePaths x₀ y).source = basepoint := by
   obtain ⟨y, hy⟩ := y
@@ -120,8 +116,8 @@ private theorem target_lowerConePaths (y : UnreducedSuspension.lowerCone X) :
     (lowerConePaths x₀ y).target = UnreducedSuspension.toReduced x₀ y := by
   obtain ⟨y, hy⟩ := y
   induction y using UnreducedSuspension.induction with
-  | h p => rw [lowerConePaths_mk, MoorePath.target_truncate, meridian_toMoorePath_apply,
-      UnreducedSuspension.toReduced_mk]
+  | h p => rw [lowerConePaths_mk, MoorePath.target_truncate, Path.toMoorePath_apply_toNNReal,
+      meridian_apply, UnreducedSuspension.toReduced_mk]
 
 private theorem source_upperConePaths (y : UnreducedSuspension.upperCone X) :
     (upperConePaths x₀ y).source = basepoint := by
@@ -134,7 +130,7 @@ private theorem target_upperConePaths (y : UnreducedSuspension.upperCone X) :
   obtain ⟨y, hy⟩ := y
   induction y using UnreducedSuspension.induction with
   | h p => rw [upperConePaths_mk, MoorePath.target_symm, MoorePath.source_drop,
-      meridian_toMoorePath_apply, UnreducedSuspension.toReduced_mk]
+      Path.toMoorePath_apply_toNNReal, meridian_apply, UnreducedSuspension.toReduced_mk]
 
 variable (x₀) in
 /-- The meridians, as a family of Moore loops of length one over the intersection of the cones. -/
@@ -146,7 +142,7 @@ private def interConesLoops :
 
 private theorem interConesLoops_mk (p : X × I) (hp) :
     interConesLoops x₀ ⟨UnreducedSuspension.mk X p, hp⟩ = (meridian p.1).toMooreLoop := by
-  simp [interConesLoops, UnreducedSuspension.interConesHomeomorph_symm_mk]
+  simp [interConesLoops]
 
 /-- The path to `[x, t]` along the meridian through `x`, followed by the rest of that meridian, is
 the whole meridian. -/
@@ -201,7 +197,8 @@ theorem bijective_singularHomologyMap_fst_prod_mul_meridian
   simp only [Function.comp_apply]
   rw [← singularHomologyMap_comp, ← singularHomologyMap_comp]
   refine Prod.ext ?_ ?_
-  · rfl
+  · refine DFunLike.congr_fun (congrArg _ (ContinuousMap.ext fun z ↦ ?_)) z
+    simp [e]
   · refine (DFunLike.congr_fun (singularHomologyMap_eq_of_homotopic k (n + 1) ?_) z).symm
     convert (Homotopic.refl ContinuousMap.fst).mul (hloops.comp (.refl ContinuousMap.snd)) using 1
     · ext z : 1
@@ -217,7 +214,8 @@ with the reduced classes of `X` is an isomorphism
 
 The Künneth map of `Ω ΣX` and `X` has to be an isomorphism in degree `n + 1`, as it is when the
 homology of `Ω ΣX` is flat (`TopCat.isIso_singularHomologyKunneth_of_flat`) or `k` is semisimple
-(`TauCeti.ReducedSuspension.isIso_pontryaginRightMul_meridian`). -/
+(`TopCat.isIso_singularHomologyKunneth`). The semisimple case is
+`TauCeti.ReducedSuspension.isIso_pontryaginRightMul_meridian`. -/
 theorem isIso_pontryaginRightMul_meridian_of_isIso_singularHomologyKunneth
     (h : HasHomotopyExtensionProperty ({x₀} : Set X)) (hx₀ : IsClosed ({x₀} : Set X))
     (μ : C(X, MooreLoopSpace (ReducedSuspension X x₀) basepoint))
@@ -226,7 +224,10 @@ theorem isIso_pontryaginRightMul_meridian_of_isIso_singularHomologyKunneth
       (TopCat.of (MooreLoopSpace (ReducedSuspension X x₀) basepoint)) (TopCat.of X)
       (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) (n + 1))] :
     IsIso (TopCat.pontryaginRightMul k (TopCat.ofHom μ) (n + 1)) :=
-  -- `ContinuousMap.singularHomologyMap` is by definition the map of the singular homology functor
+  -- Three identifications hold by definition: `ContinuousMap.singularHomologyMap` is the map of the
+  -- singular homology functor; the projection `CartesianMonoidalCategory.fst` of `TopCat` is
+  -- `ContinuousMap.fst`; and `Ω ◁ μ ≫ μ[Ω]`, whiskering followed by the multiplication of the
+  -- monoid object of a topological monoid, is `(ω, x) ↦ ω * μ x`.
   TopCat.isIso_pontryaginRightMul k _ _
     (bijective_singularHomologyMap_fst_prod_mul_meridian h hx₀ μ hμ k n)
 

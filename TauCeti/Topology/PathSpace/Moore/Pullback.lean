@@ -228,13 +228,18 @@ theorem range_paramMap : Set.range (paramMap (b := b) (f := f) g) = point ⁻¹'
     exact ⟨x.point, rfl⟩
   · exact ext hd' rfl
 
+/-- The map induced by an embedding of parameter spaces is an embedding. -/
+theorem isEmbedding_paramMap (hg : Topology.IsEmbedding g) :
+    Topology.IsEmbedding (paramMap (b := b) (f := f) g) :=
+  Topology.IsEmbedding.subtypeVal.of_comp_iff.1
+    ((hg.prodMap Topology.IsEmbedding.id).comp Topology.IsEmbedding.subtypeVal)
+
 /-- The map induced by an open embedding of parameter spaces is an open embedding. -/
 theorem isOpenEmbedding_paramMap (hg : Topology.IsOpenEmbedding g) :
     Topology.IsOpenEmbedding (paramMap (b := b) (f := f) g) := by
-  refine ⟨Topology.IsEmbedding.subtypeVal.of_comp_iff.1 ?_, ?_⟩
-  · exact (hg.isEmbedding.prodMap Topology.IsEmbedding.id).comp Topology.IsEmbedding.subtypeVal
-  · rw [range_paramMap]
-    exact hg.isOpen_range.preimage continuous_point
+  refine ⟨isEmbedding_paramMap g hg.isEmbedding, ?_⟩
+  rw [range_paramMap]
+  exact hg.isOpen_range.preimage continuous_point
 
 end ParamMap
 
@@ -243,35 +248,44 @@ theorem point_mem_of_preimage_proj {S : Set D} (x : ↥(proj f b ⁻¹' S)) : x.
   x.property
 
 /-- The part of the pullback along `f` lying over a subset `S` of the parameter space is the
-pullback along the restriction of `f` to `S`. -/
+pullback along the restriction of `f` to `S`: the map induced by the inclusion of `S` is an
+embedding whose image is this part. -/
 def restrictHomeomorph (f : C(D, X)) (b : X) (S : Set D) :
-    MoorePathPullback (f.restrict S) b ≃ₜ ↥(proj f b ⁻¹' S) where
-  toFun x := ⟨⟨(x.point, x.val.2), x.property⟩, x.point.property⟩
-  invFun x := ⟨(⟨x.val.point, point_mem_of_preimage_proj x⟩, x.val.val.2), x.val.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun :=
-    (((continuous_subtypeVal.comp continuous_point).prodMk
-      toMoorePathFrom.continuous).subtype_mk _).subtype_mk _
-  continuous_invFun :=
-    (((continuous_point.comp continuous_subtypeVal).subtype_mk _).prodMk
-      (toMoorePathFrom.continuous.comp continuous_subtypeVal)).subtype_mk _
+    MoorePathPullback (f.restrict S) b ≃ₜ ↥(proj f b ⁻¹' S) :=
+  -- `f.restrict S` is by definition `f` composed with the inclusion of `S`
+  (isEmbedding_paramMap (f := f) (b := b) (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, D))
+    Topology.IsEmbedding.subtypeVal).toHomeomorph.trans
+      (Homeomorph.setCongr (by
+        rw [range_paramMap, ContinuousMap.coe_mk, Subtype.range_coe]
+        exact Set.preimage_congr fun x ↦ (proj_apply x).symm))
+
+/-- The inclusion of the part of the pullback over `S` is the map induced by the inclusion of
+`S`. -/
+theorem coe_restrictHomeomorph (S : Set D) (x : MoorePathPullback (f.restrict S) b) :
+    (restrictHomeomorph f b S x : MoorePathPullback f b) =
+      paramMap (f := f) (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, D)) x := (rfl)
 
 @[simp]
 theorem point_restrictHomeomorph (S : Set D) (x : MoorePathPullback (f.restrict S) b) :
-    (restrictHomeomorph f b S x).val.point = x.point := (rfl)
+    (restrictHomeomorph f b S x).val.point = x.point := by
+  rw [coe_restrictHomeomorph]
+  exact point_paramMap (f := f) (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, D)) x
 
 @[simp]
 theorem path_restrictHomeomorph (S : Set D) (x : MoorePathPullback (f.restrict S) b) :
-    (restrictHomeomorph f b S x).val.path = x.path := (rfl)
+    (restrictHomeomorph f b S x).val.path = x.path := by
+  rw [coe_restrictHomeomorph]
+  exact path_paramMap (f := f) (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, D)) x
 
 @[simp]
 theorem point_restrictHomeomorph_symm (S : Set D) (x : ↥(proj f b ⁻¹' S)) :
-    (((restrictHomeomorph f b S).symm x).point : D) = x.val.point := (rfl)
+    (((restrictHomeomorph f b S).symm x).point : D) = x.val.point := by
+  rw [← point_restrictHomeomorph, Homeomorph.apply_symm_apply]
 
 @[simp]
 theorem path_restrictHomeomorph_symm (S : Set D) (x : ↥(proj f b ⁻¹' S)) :
-    ((restrictHomeomorph f b S).symm x).path = x.val.path := (rfl)
+    ((restrictHomeomorph f b S).symm x).path = x.val.path := by
+  rw [← path_restrictHomeomorph, Homeomorph.apply_symm_apply]
 
 /-- Append the reversed chosen path to recover a loop, retaining the parameter. -/
 def trivializationInverse (τ : C(D, MoorePath X)) (h₀ : ∀ d, (τ d).source = b)
@@ -466,9 +480,13 @@ def preimageLoopHomotopyEquiv [ContractibleSpace S] :
 @[simp]
 theorem toMoorePath_preimageLoopHomotopyEquiv [ContractibleSpace S] (x : ↥(proj f b ⁻¹' S)) :
     (preimageLoopHomotopyEquiv τ h₀ h₁ x).toMoorePath =
-      x.val.path.trans (τ ⟨x.val.point, point_mem_of_preimage_proj x⟩).symm (by simp [h₁]) :=
-  (congrArg MooreLoopSpace.toMoorePath (loopHomotopyEquiv_apply τ h₀ h₁ _)).trans
-    (toMoorePath_trivializationInverse_snd τ h₀ h₁ _)
+      x.val.path.trans (τ ⟨x.val.point, point_mem_of_preimage_proj x⟩).symm (by simp [h₁]) := by
+  have hx : ((restrictHomeomorph f b S).symm x).point =
+      ⟨x.val.point, point_mem_of_preimage_proj x⟩ :=
+    Subtype.ext (point_restrictHomeomorph_symm S x)
+  refine (congrArg MooreLoopSpace.toMoorePath (loopHomotopyEquiv_apply τ h₀ h₁
+    ((restrictHomeomorph f b S).symm x))).trans ?_
+  simp only [toMoorePath_trivializationInverse_snd, path_restrictHomeomorph_symm, hx]
 
 end Preimage
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Between
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Trans
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Homotopy classes of reparametrized Moore paths between two points
@@ -120,13 +121,8 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x : X}
 interval are**, since `TauCeti.MooreLoopSpace.toPath` is a homotopy equivalence. -/
 theorem homotopic_iff_toPath {g g' : C(Y, MooreLoopSpace X x)} :
     g.Homotopic g' ↔
-      ((homotopyEquivPath x).toFun.comp g).Homotopic ((homotopyEquivPath x).toFun.comp g') := by
-  refine ⟨(ContinuousMap.Homotopic.refl _).comp, fun h ↦ ?_⟩
-  have key (g : C(Y, MooreLoopSpace X x)) :
-      ((homotopyEquivPath x).invFun.comp ((homotopyEquivPath x).toFun.comp g)).Homotopic g := by
-    simpa only [ContinuousMap.comp_assoc, ContinuousMap.id_comp] using
-      (homotopyEquivPath x).left_inv.comp (.refl g)
-  exact (key g).symm.trans (((ContinuousMap.Homotopic.refl _).comp h).trans (key g'))
+      ((homotopyEquivPath x).toFun.comp g).Homotopic ((homotopyEquivPath x).toFun.comp g') :=
+  (homotopyEquivPath x).comp_homotopic_comp_iff.symm
 
 /-- Two families of Moore loops with the same reparametrizations to the unit interval are
 homotopic. -/

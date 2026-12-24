@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Constructions.UnreducedSuspension.Basic
 public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
-import Mathlib.Analysis.Convex.Contractible
+import TauCeti.Topology.UnitInterval.Contractible
 import Mathlib.Topology.Algebra.Algebra
 
 /-!
@@ -18,9 +18,10 @@ The unreduced suspension `SX` is covered by two open cones: the **lower cone** o
 cover from which the homology of a suspension, and of the total space of a fibration over a
 suspension, are computed. This file provides what such computations use.
 
-* Continuous maps out of the lower cone are the continuous maps out of `X × I` which are constant
-  on `X × {0}`, restricted to `t ≠ 1`, and similarly for the upper cone. No condition is needed at
-  the end that is left out.
+* A continuous map out of `X × I` which is constant on `X × {0}` descends to the lower cone
+  (`TauCeti.UnreducedSuspension.lowerConeLift`), and one which is constant on `X × {1}` to the upper
+  cone (`TauCeti.UnreducedSuspension.upperConeLift`). No condition is needed at the end that is left
+  out.
 * When `X` is nonempty both cones are contractible: `[x, t] ↦ [x, s t]` contracts the lower cone to
   its vertex, and the reversal of the suspension exchanges the two cones.
 * The intersection of the two cones is the cylinder `X × (0, 1)`, so it is homotopy equivalent to
@@ -206,26 +207,10 @@ def interConesHomeomorph :
 theorem coe_interConesHomeomorph (p : X × {t : I // t ≠ 1 ∧ t ≠ 0}) :
     (interConesHomeomorph X p : UnreducedSuspension X) = mk X (p.1, p.2) := (rfl)
 
+@[simp]
 theorem interConesHomeomorph_symm_mk (p : X × I) (hp : mk X p ∈ lowerCone X ∩ upperCone X) :
     (interConesHomeomorph X).symm ⟨mk X p, hp⟩ = (p.1, ⟨p.2, by simpa using hp⟩) :=
   (interConesHomeomorph X).symm_apply_eq.2 (Subtype.ext (by simp))
-
-/-- The open unit interval, as the points of the unit interval other than its ends, is
-contractible. -/
-private theorem contractibleSpace_ne_one_ne_zero :
-    ContractibleSpace {t : I // t ≠ 1 ∧ t ≠ 0} := by
-  have e : {t : I // t ≠ 1 ∧ t ≠ 0} ≃ₜ Ioo (0 : ℝ) 1 :=
-    { toFun t := ⟨t, unitInterval.pos_iff_ne_zero.2 t.property.2,
-        unitInterval.lt_one_iff_ne_one.2 t.property.1⟩
-      invFun t := ⟨⟨t, t.property.1.le, t.property.2.le⟩,
-        unitInterval.lt_one_iff_ne_one.1 t.property.2,
-        unitInterval.pos_iff_ne_zero.1 t.property.1⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-  have := (convex_Ioo (0 : ℝ) 1).contractibleSpace (nonempty_Ioo.2 zero_lt_one)
-  exact e.contractibleSpace
 
 private theorem half_ne : (⟨1 / 2, by norm_num, by norm_num⟩ : I) ≠ 1 ∧
     (⟨1 / 2, by norm_num, by norm_num⟩ : I) ≠ 0 := by
@@ -235,7 +220,6 @@ variable (X) in
 /-- The intersection of the two cones is homotopy equivalent to `X`, by `x ↦ [x, 1 / 2]`. -/
 def interConesHomotopyEquiv :
     ContinuousMap.HomotopyEquiv X ↥(lowerCone X ∩ upperCone X) :=
-  have := contractibleSpace_ne_one_ne_zero
   (ContinuousMap.HomotopyEquiv.prodContractibleAt X ⟨_, half_ne⟩).trans
     (interConesHomeomorph X).toHomotopyEquiv
 
