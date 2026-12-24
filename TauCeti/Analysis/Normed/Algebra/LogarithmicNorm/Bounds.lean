@@ -153,9 +153,10 @@ theorem isUnit_one_sub_smul_and_norm_inverse_le (a : A) {τ σ : ℝ} (hτ : 0 �
     simp only [u, Units.coe_map_inv, RingHom.coe_toMonoidHom, Units.val_inv_eq_inv_val,
       Units.val_mk0, norm_algebraMap', norm_inv, Real.norm_eq_abs,
       abs_of_pos (div_pos hst hσ), inv_div]
+  have hnt : ‖t‖ = τ / σ * n := by
+    simp only [t, n, norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (div_nonneg hτ hσ.le)]
   have ht : ‖(↑u⁻¹ : A)‖ * ‖t‖ = τ * n / (σ + τ) := by
-    rw [hu, norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (div_nonneg hτ hσ.le)]
-    change σ / (σ + τ) * (τ / σ * n) = _
+    rw [hu, hnt]
     field_simp
   have hsmall : ‖(↑u⁻¹ : A)‖ * ‖t‖ < 1 := by rwa [ht, div_lt_one hst]
   rw [hid]
