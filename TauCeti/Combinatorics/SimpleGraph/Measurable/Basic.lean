@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.MeasureTheory.Order.Lattice
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.MeasureTheory.PiSystem
 
@@ -42,8 +43,12 @@ its cylinder masses are.
 * `SimpleGraph.measurable_comap` — pulling back along a map of vertex types is measurable;
 * `SimpleGraph.measurable_restrictFin` — taking a window is measurable;
 * `SimpleGraph.measurable_compl` — taking the complement is measurable;
+* `SimpleGraph.instMeasurableSup₂` and `SimpleGraph.instMeasurableInf₂` — the union and the
+  intersection of two graphs depend measurably on the pair;
 * `SimpleGraph.measurable_mem_edgeSet_apply` and `SimpleGraph.measurable_mem_edgeSet` — reading
   the edge indicator of one pair, or of all pairs, is measurable;
+* `SimpleGraph.measurableSet_setOf_subset_edgeSet` — on a countable vertex type, the graphs
+  containing a prescribed set of pairs as edges form a measurable set;
 * `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
   indexed by the pairs depends measurably on the family;
 * `SimpleGraph.isPiSystem_restrictFinCylinders` and
@@ -113,6 +118,20 @@ theorem measurable_compl : Measurable (compl : SimpleGraph V → SimpleGraph V) 
     simp only [compl_adj]
     exact measurable_const.and (measurable_iff_adj.1 measurable_id v w).not
 
+/-- The union of two simple graphs depends measurably on the pair: each adjacency coordinate of
+the union is the disjunction of the two coordinates. -/
+instance instMeasurableSup₂ : MeasurableSup₂ (SimpleGraph V) where
+  measurable_sup := measurable_iff_adj.2 fun v w => by
+    simp only [sup_adj]
+    exact (measurable_iff_adj.1 measurable_fst v w).or (measurable_iff_adj.1 measurable_snd v w)
+
+/-- The intersection of two simple graphs depends measurably on the pair: each adjacency
+coordinate of the intersection is the conjunction of the two coordinates. -/
+instance instMeasurableInf₂ : MeasurableInf₂ (SimpleGraph V) where
+  measurable_inf := measurable_iff_adj.2 fun v w => by
+    simp only [inf_adj]
+    exact (measurable_iff_adj.1 measurable_fst v w).and (measurable_iff_adj.1 measurable_snd v w)
+
 /-- Reading the membership of a pair in the edge set is measurable. -/
 @[fun_prop]
 theorem measurable_mem_edgeSet_apply (e : Sym2 V) :
@@ -124,6 +143,13 @@ theorem measurable_mem_edgeSet_apply (e : Sym2 V) :
 theorem measurable_mem_edgeSet :
     Measurable fun (G : SimpleGraph V) (e : Sym2 V) => e ∈ G.edgeSet :=
   measurable_pi_iff.2 measurable_mem_edgeSet_apply
+
+/-- On a countable vertex type, the graphs containing every pair of a prescribed set `S` as an
+edge form a measurable set: the condition reads countably many edge indicators. -/
+theorem measurableSet_setOf_subset_edgeSet [Countable V] (S : Set (Sym2 V)) :
+    MeasurableSet {G : SimpleGraph V | S ⊆ G.edgeSet} :=
+  measurableSet_setOfPred.2 <| Measurable.forall fun e =>
+    measurable_const.imp (measurable_mem_edgeSet_apply e)
 
 /-- The graph spanned by a family of truth values indexed by the pairs of vertices depends
 measurably on the family. -/
