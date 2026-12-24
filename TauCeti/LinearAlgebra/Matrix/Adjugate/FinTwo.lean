@@ -27,7 +27,7 @@ Taking traces of `adj M * N` gives `tr (adj M * N) = tr M * tr N - tr (M * N)`, 
 
 Polarizing `adj M * M = det M • 1` gives `adj M * N + adj N * M = tr (adj M * N) • 1`
 (`Matrix.adjugate_mul_add_adjugate_mul_fin_two`). It is used to solve `N * Y = X`, `N * X = 0` for
-matrices `X`, `Y` whose columns together span the plane
+matrices `X`, `Y` with `det X = 0` and `tr (adj X * Y) = 0` whose columns together span the plane
 (`Matrix.exists_mul_eq_and_mul_eq_zero_of_mulVec_surjective`).
 
 For complex matrices, composing adjugation with conjugate transpose gives a real-algebra

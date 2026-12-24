@@ -190,7 +190,8 @@ variable {v v' : Fin 3 → R} {X : Matrix (Fin 2) (Fin 2) (WittVector p R)}
 /-- **Divisibility by the matrix of a cone point.** The matrix `A` of a cone point divides
 `X ≡ [X₀] + p [X₁]` on the left exactly when `N * X₀ = 0` and `N * X₁ = X₀`, where `N` is the
 nilpotent matrix of the cone point. -/
-theorem exists_quadraticConeMatrix_mul_eq_iff (hv : v ∈ quadraticCone R) :
+theorem exists_quadraticConeMatrix_mul_eq_iff_quadraticConeNilpotent_mul_eq
+    (hv : v ∈ quadraticCone R) :
     (∃ G, quadraticConeMatrix p v * G = X) ↔
       quadraticConeNilpotent v * X.map (teichmullerCoeff · 0) = 0 ∧
         quadraticConeNilpotent v * X.map (teichmullerCoeff · 1) = X.map (teichmullerCoeff · 0) := by
@@ -263,8 +264,10 @@ theorem eq_zero_of_vecMul_teichmullerCoeff_eq_zero (G : GL (Fin 2) (𝕎 R))
 theorem eq_of_quadraticConeMatrix_mul_eq_mul (hv : v ∈ quadraticCone R) (hv' : v' ∈ quadraticCone R)
     {G : Matrix (Fin 2) (Fin 2) (WittVector p R)} (g : GL (Fin 2) (𝕎 R))
     (h : quadraticConeMatrix p v * G = quadraticConeMatrix p v' * g) : v = v' := by
-  obtain ⟨h₀, h₁⟩ := (exists_quadraticConeMatrix_mul_eq_iff hv).mp ⟨G, h⟩
-  obtain ⟨h₀', h₁'⟩ := (exists_quadraticConeMatrix_mul_eq_iff hv').mp ⟨g, rfl⟩
+  obtain ⟨h₀, h₁⟩ :=
+    (exists_quadraticConeMatrix_mul_eq_iff_quadraticConeNilpotent_mul_eq hv).mp ⟨G, h⟩
+  obtain ⟨h₀', h₁'⟩ :=
+    (exists_quadraticConeMatrix_mul_eq_iff_quadraticConeNilpotent_mul_eq hv').mp ⟨g, rfl⟩
   -- The rows of the difference of the two nilpotent matrices kill `X₀` and `X₁`.
   have h₀ := (Matrix.sub_mul _ _ _).trans (sub_eq_zero.mpr (h₀.trans h₀'.symm))
   have h₁ := (Matrix.sub_mul _ _ _).trans (sub_eq_zero.mpr (h₁.trans h₁'.symm))
@@ -375,7 +378,8 @@ theorem exists_quadraticConeMatrix_mul_eq_iff_teichmullerMinorsIdeal_eq_top
       obtain ⟨T, hT⟩ := mulVec_surjective_iff_exists_right_inverse.mp h
       rw [← Matrix.mul_one (N * N), ← hT, ← Matrix.mul_assoc, mul_fromCols, Matrix.mul_assoc,
         Matrix.mul_assoc, hN₀, hN₁, hN₀, Matrix.mul_zero, fromCols_zero, Matrix.zero_mul]
-    obtain ⟨G, hG⟩ := (exists_quadraticConeMatrix_mul_eq_iff hv).mpr ⟨hN₀, hN₁⟩
+    obtain ⟨G, hG⟩ :=
+      (exists_quadraticConeMatrix_mul_eq_iff_quadraticConeNilpotent_mul_eq hv).mpr ⟨hN₀, hN₁⟩
     exact ⟨v, hv, GeneralLinearGroup.mk'' G (isUnit_det_of_mul_mem_detLocus p_mem_nonZeroDivisors
       (quadraticConeMatrix_mem_detLocus hv) (hG ▸ hX)), hG⟩
 
