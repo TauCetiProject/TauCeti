@@ -10,6 +10,8 @@ public import Mathlib.Topology.UniformSpace.Cauchy
 /-!
 # Totally bounded sets from Cauchy subsequences
 
+The product of two totally bounded sets is totally bounded (`TotallyBounded.prod`).
+
 A subset `s` of a uniform space is totally bounded as soon as every sequence in `s` has a Cauchy
 subsequence (`TauCeti.totallyBounded_of_forall_exists_cauchySeq`). In a complete space this gives a
 sequential criterion for relative compactness in which the limits of the subsequences need not lie
@@ -19,6 +21,15 @@ in `s`; compare `IsSeqCompact.totallyBounded`, which asks for subsequences conve
 public section
 
 open Filter Set
+
+/-- The product of two totally bounded sets is totally bounded. -/
+theorem TotallyBounded.prod {α β : Type*} [UniformSpace α] [UniformSpace β] {s : Set α}
+    {t : Set β} (hs : TotallyBounded s) (ht : TotallyBounded t) : TotallyBounded (s ×ˢ t) := by
+  refine totallyBounded_iff_ultrafilter.2 fun f hf ↦ ?_
+  rw [← prod_principal_principal, le_prod] at hf
+  exact ((totallyBounded_iff_ultrafilter.1 hs (f.map Prod.fst) hf.1).prod
+    (totallyBounded_iff_ultrafilter.1 ht (f.map Prod.snd) hf.2)).mono
+      (le_prod.2 ⟨tendsto_map, tendsto_map⟩)
 
 namespace TauCeti
 
