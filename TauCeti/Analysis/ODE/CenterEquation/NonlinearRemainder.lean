@@ -173,13 +173,6 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_le {σ₀ M K : �
 
 /-! ### The nonlinear pointwise operator -/
 
-/-- An element of the ball of radius `σ₀^{1/2} r` of `W_u` takes values in the ball of
-radius `r`. -/
-theorem norm_evalCLM_le_of_norm_le {σ₀ r : ℝ} (hσ₀ : 0 < σ₀) (hσ : ∀ s, σ₀ ≤ w.weight s)
-    {x : w.weightedSobolev q} (hx : ‖x‖ ≤ √σ₀ * r) (s : ℝ) : ‖w.evalCLM q s x‖ ≤ r :=
-  (w.norm_evalCLM_le_inv_sqrt_mul q hσ₀ hσ s x).trans <| by
-    rwa [inv_mul_le_iff₀ (Real.sqrt_pos.2 hσ₀)]
-
 /-- For `N` jointly continuous on `ℝ × closedBall 0 r` and `x` in the ball of radius `σ₀^{1/2} r` of
 `W_u`, the section `s ↦ N s (x(s))` is continuous. -/
 private theorem continuous_apply_evalCLM {σ₀ r : ℝ} (hσ₀ : 0 < σ₀) (hσ : ∀ s, σ₀ ≤ w.weight s)

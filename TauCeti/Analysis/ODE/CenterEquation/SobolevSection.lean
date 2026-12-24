@@ -36,6 +36,10 @@ section `s ↦ x(s)` of an element `x` of `W_u` is its value under these maps.
 
 * `TauCeti.DegenerateEndWeight.sqrt_weight_mul_norm_evalCLM_le`: the supremum bound
   `σ(s)^{1/2} ‖x(s)‖ ≤ ‖x‖_{W_u}`.
+* `TauCeti.DegenerateEndWeight.norm_evalCLM_le_inv_sqrt_mul`,
+  `TauCeti.DegenerateEndWeight.norm_evalCLM_le_of_norm_le`: if `σ ≥ σ₀ > 0`, then
+  `‖x(s)‖ ≤ σ₀^{-1/2} ‖x‖_{W_u}`, so the ball of radius `σ₀^{1/2} r` of `W_u` consists of sections
+  with values in the ball of radius `r`.
 * `TauCeti.DegenerateEndWeight.continuous_evalCLM_apply`: the section of an element of `W_u` is
   continuous.
 * `TauCeti.DegenerateEndWeight.tendsto_sqrt_weight_smul_evalCLM_cocompact`: the weighted section
@@ -140,6 +144,13 @@ theorem norm_evalCLM_le_inv_sqrt_mul {σ₀ : ℝ} (hσ₀ : 0 < σ₀) (hσ : �
   rw [le_inv_mul_iff₀ (Real.sqrt_pos.2 hσ₀)]
   exact (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (hσ s)) (norm_nonneg _)).trans
     (w.sqrt_weight_mul_norm_evalCLM_le q s x)
+
+/-- An element of the ball of radius `σ₀^{1/2} r` of `W_u` takes values in the ball of
+radius `r`. -/
+theorem norm_evalCLM_le_of_norm_le {σ₀ r : ℝ} (hσ₀ : 0 < σ₀) (hσ : ∀ s, σ₀ ≤ w.weight s)
+    {x : w.weightedSobolev q} (hx : ‖x‖ ≤ √σ₀ * r) (s : ℝ) : ‖w.evalCLM q s x‖ ≤ r :=
+  (w.norm_evalCLM_le_inv_sqrt_mul q hσ₀ hσ s x).trans <| by
+    rwa [inv_mul_le_iff₀ (Real.sqrt_pos.2 hσ₀)]
 
 /-! ### The section of an element of `W_u` -/
 
