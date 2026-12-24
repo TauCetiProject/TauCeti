@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Quotient
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
-public import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
+public import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Noetherian
 import TauCeti.Algebra.Category.FGModuleCat.Zero
@@ -54,28 +54,6 @@ theorem hasHNProperty_rank : (rank k).HasHNProperty := by
   refine (rank k).hasHNProperty_of_isNoetherianObject_of_isWF fun E ↦ hN.mono
     (Set.range_subset_iff.2 fun A ↦ ⟨Module.finrank k[X] (A : FGModuleCat.{u} k[X]), ?_⟩)
   simp [rank_centralCharge_of]
-
-/-- The modules of slope `+∞` are the torsion modules. -/
-theorem slope_rank_eq_top_iff {M : FGModuleCat.{u} k[X]} :
-    (rank k).slope M = ⊤ ↔ Module.IsTorsion k[X] M := by
-  rw [(rank k).slope_eq_top_iff, ← Module.finrank_eq_zero_iff_isTorsion]
-  simp [rank_centralCharge_of]
-
-/-- A nonzero torsion-free module has slope `0`. -/
-theorem slope_rank_of_isTorsionFree {N : FGModuleCat.{u} k[X]} [Module.IsTorsionFree k[X] N]
-    (hN : ¬ IsZero N) : (rank k).slope N = 0 := by
-  have : Nontrivial N :=
-    not_subsingleton_iff_nontrivial.1 (mt FGModuleCat.isZero_iff_subsingleton.2 hN)
-  exact slope_rank_of_finrank_ne_zero k Module.finrank_pos.ne'
-
-/-- A nonzero torsion-free module is semistable. -/
-theorem isSemistable_rank_of_isTorsionFree {N : FGModuleCat.{u} k[X]} [Module.IsTorsionFree k[X] N]
-    (hN : ¬ IsZero N) : (rank k).IsSemistable N :=
-  WeakStabilityFunction.isSemistable_iff.2 ⟨hN, fun Y i _ hY ↦ by
-    have : Module.IsTorsionFree k[X] Y :=
-      ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree
-        i.hom.hom (map_smul _)
-    rw [slope_rank_of_isTorsionFree k hY, slope_rank_of_isTorsionFree k hN]⟩
 
 section Torsion
 
