@@ -116,7 +116,7 @@ theorem isRadical_modelBoundaryIdeal : (modelBoundaryIdeal K n r hr).IsRadical :
 
 /-- On the closed polydisc the complement is where each of the first `r` variables is
 outside the support of the valuation. -/
-theorem mem_model_complement_iff (x : closedPolydisc n K) :
+theorem mem_compl_spaZeroLocus_modelBoundaryIdeal_iff (x : closedPolydisc n K) :
     (Pair.polydisc.closedPolydiscHomeomorph (K := K) n).symm x ∈
         (spaZeroLocus _ (modelBoundaryIdeal K n r hr))ᶜ ↔
       ∀ i : Fin r, weightedX _ isWeightFamily_one_weight (Fin.castLE hr i) ∉ x.val.supp := by
@@ -131,29 +131,30 @@ theorem mem_model_complement_iff (x : closedPolydisc n K) :
 /-- A classical point is off the model boundary iff all its boundary entries are nonzero. -/
 -- Apply before membership in a complement simplifies to nonmembership.
 @[simp↓]
-theorem normClassicalPoint_mem_model_complement_iff (a : Fin n → powerBoundedSubring K) :
+theorem normClassicalPoint_mem_compl_spaZeroLocus_modelBoundaryIdeal_iff
+    (a : Fin n → powerBoundedSubring K) :
     (Pair.polydisc.closedPolydiscHomeomorph (K := K) n).symm (normClassicalPoint a) ∈
         (spaZeroLocus _ (modelBoundaryIdeal K n r hr))ᶜ ↔
       ∀ i : Fin r, a (Fin.castLE hr i) ≠ 0 := by
-  rw [mem_model_complement_iff]
+  rw [mem_compl_spaZeroLocus_modelBoundaryIdeal_iff]
   simp only [mem_supp_iff, normClassicalPoint_vle, evalAtPowerBoundedHom_weightedX, map_zero,
     norm_zero, norm_le_zero_iff, ZeroMemClass.coe_eq_zero]
 
 /-- The model complement for the origin in the closed disc is the punctured disc. -/
-theorem preimage_model_complement_eq_puncturedDisc :
+theorem preimage_compl_spaZeroLocus_modelBoundaryIdeal_eq_puncturedDisc :
     (Pair.polydisc.closedPolydiscHomeomorph (K := K) 1).symm ⁻¹'
       (spaZeroLocus _ (modelBoundaryIdeal K 1 1 le_rfl))ᶜ = puncturedDisc K := by
   ext x
-  simp only [Set.mem_preimage, mem_model_complement_iff, Fin.forall_fin_one, Fin.castLE_rfl,
-    id_eq, mem_puncturedDisc, mem_supp_iff]
+  simp only [Set.mem_preimage, mem_compl_spaZeroLocus_modelBoundaryIdeal_iff,
+    Fin.forall_fin_one, Fin.castLE_rfl, id_eq, mem_puncturedDisc, mem_supp_iff]
 
 /-- The complement of the origin divisor in the completed model is not quasi-compact. -/
-theorem not_isCompact_model_complement :
+theorem not_isCompact_compl_spaZeroLocus_modelBoundaryIdeal :
     ¬ IsCompact (spaZeroLocus (Pair.powerBounded (restrictedMvPowerSeriesCompletion 1 K)).plus
       (modelBoundaryIdeal K 1 1 le_rfl))ᶜ := by
   rw [Pair.powerBounded_plus, ← Pair.polydiscPlus_powerBounded,
     ← (Pair.polydisc.closedPolydiscHomeomorph (K := K) 1).symm.isCompact_preimage,
-    preimage_model_complement_eq_puncturedDisc]
+    preimage_compl_spaZeroLocus_modelBoundaryIdeal_eq_puncturedDisc]
   exact not_isCompact_puncturedDisc
 
 end TauCeti.SmoothPair

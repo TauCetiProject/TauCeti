@@ -119,7 +119,7 @@ theorem mem_complement_iff (c : AffinoidChart K S I) (v : Spv A) :
 
 /-- The boundary complement is the intersection of the nonvanishing loci of the
 boundary coordinates. -/
-theorem complement_eq_iInter (c : AffinoidChart K S I) :
+theorem compl_spaZeroLocus_eq_iInter (c : AffinoidChart K S I) :
     (spaZeroLocus S.plus I)ᶜ = ⋂ i, {v : spa S.plus | c.boundaryCoord i ∉ v.val.supp} := by
   ext v
   simp [c.mem_complement_iff]
