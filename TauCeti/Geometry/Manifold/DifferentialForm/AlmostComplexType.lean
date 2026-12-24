@@ -666,12 +666,13 @@ namespace SmoothForm
 
 variable {J : SmoothAlmostComplexStructure I M} {φ : SmoothForm I M F k} {p q P Q : ℕ}
 
-/-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` satisfies the type
-equation for the almost complex structure read in the chart. -/
-private theorem IsOfType.fderivCompContinuousLinearMap_inChartAt (hφ : φ.IsOfType J p q)
+/-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` has type `(p,q)`
+for the almost complex structure read in that chart. -/
+theorem IsOfType.inChartAt (hφ : φ.IsOfType J p q)
     (x : M) {z : E} (hz : z ∈ (extChartAt I x).target) :
-    (RoughForm.inChartAt φ.val x z).fderivCompContinuousLinearMap (.id ℝ E) (J.inChart x z) =
-      (((p : ℂ) - q) * Complex.I) • RoughForm.inChartAt φ.val x z := by
+    (RoughForm.inChartAt φ.val x z).IsOfType (J.inChart x z) p q := by
+  refine ContinuousAlternatingMap.isOfType_iff.2 ⟨hφ.1, ?_⟩
+  rw [ContinuousLinearMap.alternatingDerivation_eq_fderivCompContinuousLinearMap]
   have hy := (extChartAt I x).map_target hz
   have hy' := TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
   have h₁ := inCoordinates_alternatingDerivation (fun y ↦ J.toEndomorphism y) x _ (φ.val _) hy'
@@ -684,15 +685,6 @@ private theorem IsOfType.fderivCompContinuousLinearMap_inChartAt (hφ : φ.IsOfT
   rw [h₃] at h₁
   rw [J.inChart_def]
   exact h₁.symm.trans h₂
-
-/-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` has type `(p,q)`
-for the almost complex structure read in that chart. -/
-theorem IsOfType.inChartAt (hφ : φ.IsOfType J p q) (x : M) {z : E}
-    (hz : z ∈ (extChartAt I x).target) :
-    (RoughForm.inChartAt φ.val x z).IsOfType (J.inChart x z) p q := by
-  refine ContinuousAlternatingMap.isOfType_iff.2 ⟨hφ.1, ?_⟩
-  rw [ContinuousLinearMap.alternatingDerivation_eq_fderivCompContinuousLinearMap]
-  exact hφ.fderivCompContinuousLinearMap_inChartAt x hz
 
 /-- **Differentiating the type equation in a chart.** The coordinate expression `φ'` of a form of
 type `(p,q)` in the chart at `x` and the almost complex structure `J'` read in that chart satisfy
@@ -715,8 +707,10 @@ theorem IsOfType.alternatingDerivation_fderivWithin_inChartAt (hφ : φ.IsOfType
     (ContinuousLinearMap.id ℝ E) (ι := Fin k)
   have heq : (fun z ↦ G (RoughForm.inChartAt φ.val x z) (J.inChart x z)) =ᶠ[𝓝[Set.range I] z₀]
       fun z ↦ (((p : ℂ) - q) * Complex.I) • RoughForm.inChartAt φ.val x z := by
-    filter_upwards [extChartAt_target_mem_nhdsWithin x] with z hz using
-      hφ.fderivCompContinuousLinearMap_inChartAt x hz
+    filter_upwards [extChartAt_target_mem_nhdsWithin x] with z hz
+    have h := (hφ.inChartAt x hz).alternatingDerivation_eq
+    rw [ContinuousLinearMap.alternatingDerivation_eq_fderivCompContinuousLinearMap] at h
+    simpa only [G, ContinuousAlternatingMap.fderivCompContinuousLinearMapCLM_apply] using h
   have h := (I.uniqueDiffOn.uniqueDiffWithinAt (Set.mem_range_self _)).eq
     ((G.hasFDerivWithinAt_of_bilinear hd.hasFDerivWithinAt
       (J.differentiableWithinAt_inChart x).hasFDerivWithinAt).congr_of_eventuallyEq heq.symm
