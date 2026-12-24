@@ -53,6 +53,7 @@ the currents of high order are not two-sided.
 * `TauCeti.ModuleTower.limAlgebra`: the `R`-algebra structure of `lim A ⧸ Jₙ`, for an `R`-algebra
   `A`.
 * `TauCeti.ModuleTower.toLimRingHom`: the canonical ring homomorphism `A → lim A ⧸ Jₙ`.
+* `TauCeti.ModuleTower.toLimAlgHom`: the same map as a homomorphism of `R`-algebras.
 * `TauCeti.ModuleTower.limModule`: the module structure over `lim A ⧸ Jₙ` of a smooth `A`-module.
 
 ## Main results
@@ -439,6 +440,35 @@ theorem isScalarTower_limAlgebra :
   letI := limRing (hJ := hJ) hJr
   letI := limAlgebra (hJ := hJ) hJr R
   .of_algebraMap_smul fun r x ↦ (limAlgebra_smul_def hJr r x).symm
+
+/-- **The canonical algebra homomorphism** `A → lim A ⧸ Jₙ` of an `R`-algebra `A` into its
+completion, for the algebra structure `TauCeti.ModuleTower.limAlgebra`. -/
+def toLimAlgHom :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    A →ₐ[R] (quotients J hJ).lim :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  { toLimRingHom hJr with
+    commutes' r := (congrFun (coe_toLimRingHom hJr) (algebraMap R A r)).trans
+      (limAlgebra_algebraMap_apply hJr r).symm }
+
+/-- The canonical algebra homomorphism is the canonical map `A → lim A ⧸ Jₙ`. -/
+@[simp]
+theorem coe_toLimAlgHom :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    ⇑(toLimAlgHom (hJ := hJ) hJr R) = toLimQuotients J hJ :=
+  coe_toLimRingHom hJr
+
+/-- The canonical algebra homomorphism is the canonical ring homomorphism
+`TauCeti.ModuleTower.toLimRingHom`. -/
+@[simp]
+theorem toRingHom_toLimAlgHom :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    (toLimAlgHom (hJ := hJ) hJr R : A →+* (quotients J hJ).lim) = toLimRingHom hJr :=
+  (rfl)
 
 variable {R} in
 /-- On a smooth module, a scalar of `R` acts through the completion as it does through `A`. -/

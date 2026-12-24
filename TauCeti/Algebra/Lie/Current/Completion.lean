@@ -218,15 +218,13 @@ instance : IsScalarTower R UK (CompletedEnveloping Φ hΦ hΦs a) :=
 /-- **The canonical algebra map** `U → Û` from the enveloping algebra at a fixed level to its
 completion, sending an element to the family of its classes modulo the left ideals `I_n`. -/
 def toCompletedEnveloping : UK →ₐ[R] CompletedEnveloping Φ hΦ hΦs a :=
-  { ModuleTower.toLimRingHom (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) with
-    commutes' r := (congrFun (ModuleTower.coe_toLimRingHom _) (algebraMap R UK r)).trans
-      (ModuleTower.limAlgebra_algebraMap_apply _ r).symm }
+  ModuleTower.toLimAlgHom (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 @[simp]
 theorem coe_toCompletedEnveloping :
     ⇑(toCompletedEnveloping Φ hΦ hΦs a) =
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) :=
-  ModuleTower.coe_toLimRingHom _
+  ModuleTower.coe_toLimAlgHom _ R
 
 /-- The canonical algebra map `U → Û` is the canonical ring homomorphism
 `TauCeti.ModuleTower.toLimRingHom` into the completion. -/
@@ -234,7 +232,7 @@ theorem coe_toCompletedEnveloping :
 theorem toRingHom_toCompletedEnveloping :
     (toCompletedEnveloping Φ hΦ hΦs a : UK →+* CompletedEnveloping Φ hΦ hΦs a) =
       ModuleTower.toLimRingHom (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) :=
-  (rfl)
+  ModuleTower.toRingHom_toLimAlgHom _ R
 
 /-- The canonical map from the enveloping algebra to its completion has dense range. -/
 theorem denseRange_toCompletedEnveloping : DenseRange (toCompletedEnveloping Φ hΦ hΦs a) := by

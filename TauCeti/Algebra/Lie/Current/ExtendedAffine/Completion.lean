@@ -81,16 +81,13 @@ instance : IsScalarTower R UK' Û' :=
 
 /-- **The canonical algebra map** `U' →ₐ[R] Û'` into the completed extended enveloping algebra. -/
 def toExtendedCompletedEnveloping : UK' →ₐ[R] Û' :=
-  { ModuleTower.toLimRingHom
-      (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) with
-    commutes' r := (congrFun (ModuleTower.coe_toLimRingHom _) (algebraMap R UK' r)).trans
-      (ModuleTower.limAlgebra_algebraMap_apply _ r).symm }
+  ModuleTower.toLimAlgHom (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 local notation "ι'" => toExtendedCompletedEnveloping Φ hΦ hΦs a
 
 @[simp]
 theorem coe_toExtendedCompletedEnveloping : ⇑ι' = ModuleTower.toLimQuotients _ eAnti :=
-  ModuleTower.coe_toLimRingHom _
+  ModuleTower.coe_toLimAlgHom _ R
 
 theorem denseRange_toExtendedCompletedEnveloping : DenseRange ι' := by
   simpa only [coe_toExtendedCompletedEnveloping] using ModuleTower.denseRange_toLimQuotients _ eAnti
