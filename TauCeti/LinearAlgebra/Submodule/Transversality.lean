@@ -130,7 +130,7 @@ theorem injective_subquotientProjection_iff (hF : F' ≤ F) (hG : G ≤ G') (h :
     Function.Injective (subquotientProjection (F' := F') (G' := G') h) ↔ Disjoint F' G' := by
   rw [subquotientProjection, Subquotient.map_injective_iff, disjoint_def]
   refine ⟨fun H x hxF' hxG' ↦ ?_, fun H x hx ↦ ?_⟩
-  · refine disjoint_def.mp h.disjoint x (hF hxF') (H ⟨hxG', ?_⟩)
+  · refine disjoint_def.mp h.disjoint x (hF hxF') (H (mem_inf.mpr ⟨hxG', ?_⟩))
     rwa [mem_comap, projection_apply_of_mem_left h (hF hxF')]
   · -- The projection of `x` lies in `F'` and in `G'`, so it vanishes and `x ∈ G`.
     obtain ⟨hxG', hxF'⟩ := mem_inf.mp hx
