@@ -113,8 +113,7 @@ theorem exists_lineDerivOp_add_bilinLeftCLM_eq_iff (hB : ContDiff ℝ ∞ B)
   have hξ : HasDerivAt ξ (-(B s (ξ s)) + dysonSeriesLeft (-B) s (deriv g s)) s :=
     (hasDerivAt_dysonSeriesLeft hB.continuous.neg s).clm_apply
       ((hg'.differentiable (by simp)) s).hasDerivAt
-  rw [lineDerivOp_add_bilinLeftCLM_apply, hξ.deriv, hgd, neg_add_cancel_comm,
-    ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, hinv,
-    ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
+  rw [lineDerivOp_add_bilinLeftCLM_apply, hξ.deriv, hgd, neg_add_cancel_comm]
+  simpa using DFunLike.congr_fun (hinv s) (η s)
 
 end TauCeti

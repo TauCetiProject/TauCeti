@@ -20,14 +20,22 @@ Let `W_u` and `L_u` be the weighted spaces of a degenerate end
 (`TauCeti.DegenerateEndWeight.weightedSobolev`, `TauCeti.DegenerateEndWeight.weightedLp`) for
 sections with values in a finite-dimensional space `E`, and let `B` be a smooth family of operators
 on `E`. This file bounds the dimension of the kernel and the codimension of the closure of the
-range of the linearized operator `D = ∂_s + B : W_u → L_u` by the dimension of `E`, for every weight
-and without any hypothesis on the behaviour of `B` at the two ends:
+range of the linearized operator `D = ∂_s + B : W_u → L_u` by the dimension of `E`. The bounds hold
+for any continuous operator `D : W_u → L_u` that is `ξ ↦ ξ' + B ξ` on test functions, with no
+further condition on `B` or on the weight:
 
 * the kernel of `D` has dimension at most `dim E`;
 * the closure of the range of `D` has codimension at most `dim E`.
 
-So `D` is Fredholm if and only if its range is closed, and then `|ind D| ≤ dim E`. The estimates at
-the two ends are needed only for the closedness of the range.
+So `D` is Fredholm if and only if its range is closed, and then `|ind D| ≤ dim E`.
+
+The operator `TauCeti.DegenerateEndWeight.linearizedCLM` is known to be such a `D` when the weight
+data vary slowly, `|(σ^{1/2})'| ≤ K σ^{1/2}` and `σ ‖P'‖ ≤ K σ^{1/2}`, and `‖B‖ ≤ K` and
+`σ ‖P B‖ ≤ K σ^{1/2}`, where `σ` is the weight and `P` its operator family
+(`TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev`). Along a trajectory with a
+degenerate end, these bounds follow from the fold estimates when `B` is bounded and symmetric and
+`v' + B v = 0` for the velocity `v`
+(`TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev_ofVelocity`).
 
 Both bounds use the Dyson series `Ψ` of `B`, the solution of `Ψ' = Ψ B` with `Ψ(0) = 1`, for which
 `(Ψ ξ)' = Ψ (ξ' + B ξ)`.
@@ -44,10 +52,6 @@ weak derivative zero, so it is constant, and `x₀` is determined by this vector
 of `W_u` is in turn determined by its first component
 (`TauCeti.DegenerateEndWeight.injective_weightedSobolev_apply_zero`), since the other two are
 weak derivatives.
-
-The bounds are stated for a continuous operator `T : W_u → L_u` that is `ξ ↦ ξ' + B ξ` on test
-functions. They apply to `TauCeti.DegenerateEndWeight.linearizedCLM` whenever it is given by this
-formula, in particular along a trajectory with a degenerate end.
 
 ## Main results
 
@@ -125,17 +129,13 @@ private theorem integral_deriv_smul_dysonSeries_eq_zero (hB : ContDiff ℝ ∞ B
     TestFunction.lpPairingCLM_apply _ _ f
   have hcancel (φ : 𝓓ℝ) (c : ℝ) (s : ℝ) : ((c * (√(w.weight s))⁻¹) • dysonSeries B s)
       (w.sqrtWeightSMul φ s) = c • dysonSeries B s (φ s) := by
-    rw [sqrtWeightSMul_apply, smul_apply, map_smul, smul_smul, mul_assoc,
-      inv_mul_cancel₀ (w.sqrt_weight_pos s).ne', mul_one]
-  have key (x : w.weightedSobolev q) : L ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0) =
-      -M ((T x : PiLp 1 fun _ : Fin 2 ↦ Lqℝ) 0) := by
-    refine congrFun ((w.denseRange_toWeightedSobolev q).equalizer
-      (g := fun x : w.weightedSobolev q ↦ L ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0))
-      (h := fun x : w.weightedSobolev q ↦ -M ((T x : PiLp 1 fun _ : Fin 2 ↦ Lqℝ) 0))
-      (L.continuous.comp ((PiLp.continuous_apply 1 _ 0).comp continuous_subtypeVal))
-      (M.continuous.comp ((PiLp.continuous_apply 1 _ 0).comp
-        (continuous_subtypeVal.comp T.continuous))).neg (funext fun ξ ↦ ?_)) x
-    simp only [Function.comp_apply, hT, coe_toWeightedSobolev, coe_toWeightedLp,
+    rw [smul_apply, mul_smul, ← map_smul, inv_sqrt_weight_smul_sqrtWeightSMul_apply]
+  -- the integration by parts passes from the test functions to `W_u`
+  have key : L ∘L PiLp.proj 1 (fun _ : Fin 3 ↦ Lqℝ) 0 ∘L (w.weightedSobolev q).subtypeL =
+      -(M ∘L PiLp.proj 1 (fun _ : Fin 2 ↦ Lqℝ) 0 ∘L (w.weightedLp q).subtypeL ∘L T) := by
+    refine w.weightedSobolev_clm_ext q fun ξ ↦ ?_
+    simp only [neg_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+      PiLp.proj_apply, hT, coe_toWeightedSobolev, coe_toWeightedLp,
       weightedSobolevEmbedding_apply_zero, weightedLpEmbedding_apply_zero, hL, hM]
     refine Eq.trans (integral_congr_ae ?_)
       ((integral_deriv_smul_dysonSeries_eq_neg hB (hψ.of_le (by simp)) ξ).trans
@@ -147,9 +147,7 @@ private theorem integral_deriv_smul_dysonSeries_eq_zero (hB : ContDiff ℝ ∞ B
         (w.sqrtWeightSMul (∂_{(1 : ℝ)} ξ +
           TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ))] with s hs
       rw [hs, hcancel]
-  have h := key x
-  rw [hx, hL] at h
-  simpa [mul_smul] using h
+  simpa [hL, hx, mul_smul] using DFunLike.congr_fun key x
 
 /-- There is a continuous linear map `W_u → E` that is injective on the kernel of `∂_s + B`. -/
 private theorem exists_clm_injective_on_ker (hB : ContDiff ℝ ∞ B)

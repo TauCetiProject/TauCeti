@@ -94,6 +94,8 @@ loops, so `W^{1,q}` measures the derivative in `s` only.
   of `W_u` and `L_u`.
 * `TauCeti.DegenerateEndWeight.weightedSobolevEmbedding_injective`,
   `TauCeti.DegenerateEndWeight.weightedLpEmbedding_injective`: these norms are norms.
+* `TauCeti.DegenerateEndWeight.weightedSobolev_clm_ext`: a continuous linear map on `W_u` is
+  determined by its values on the test functions.
 * `TauCeti.DegenerateEndWeight.injective_weightedSobolev_apply_zero`: `W_u` embeds in `L^q(ℝ, E)`,
   since the other two components of an element are weak derivatives computed from the first.
 * `TauCeti.DegenerateEndWeight.norm_weightedLpEmbedding_lineDerivOp_le`: the derivative is bounded
@@ -183,6 +185,11 @@ def projApply : 𝓓ℝ →L[ℝ] 𝓓ℝ :=
 @[simp]
 theorem sqrtWeightSMul_apply (ξ : 𝓓ℝ) (s : ℝ) : w.sqrtWeightSMul ξ s = √(w.weight s) • ξ s :=
   TestFunction.smulLeftCLM_apply_apply w.contDiff_sqrt_weight _ _
+
+/-- Multiplication by `σ^{-1/2}` undoes multiplication by `σ^{1/2}`. -/
+theorem inv_sqrt_weight_smul_sqrtWeightSMul_apply (ξ : 𝓓ℝ) (s : ℝ) :
+    (√(w.weight s))⁻¹ • w.sqrtWeightSMul ξ s = ξ s := by
+  rw [sqrtWeightSMul_apply, inv_smul_smul₀ (w.sqrt_weight_pos s).ne']
 
 /-- The value of `σ ξ`. -/
 @[simp]
@@ -401,6 +408,13 @@ theorem denseRange_toWeightedSobolev : DenseRange (w.toWeightedSobolev q) := by
   rw [← Set.range_comp]
   exact (w.mem_weightedSobolev_iff q).1 hx
 
+/-- Continuous linear maps on `W_u` that agree on the test functions are equal. -/
+theorem weightedSobolev_clm_ext {F : Type*} [AddCommMonoid F] [Module ℝ F] [TopologicalSpace F]
+    [T2Space F] {S T : w.weightedSobolev q →L[ℝ] F}
+    (h : ∀ ξ : 𝓓ℝ, S (w.toWeightedSobolev q ξ) = T (w.toWeightedSobolev q ξ)) : S = T :=
+  DFunLike.coe_injective <|
+    (w.denseRange_toWeightedSobolev q).equalizer S.continuous T.continuous (funext h)
+
 /-- The test functions are dense in `L_u`. -/
 theorem denseRange_toWeightedLp : DenseRange (w.toWeightedLp q) := by
   rw [DenseRange, Subtype.dense_iff]
@@ -426,15 +440,12 @@ private theorem integral_apply_eq_of_forall_testFunction {A C : 𝓓((⊤ : Open
       ∫ s, C s ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) j s) := by
   let pairing := TestFunction.lpPairingCLM (Ω := (⊤ : Opens ℝ)) (n := ⊤)
     (ContinuousLinearMap.id ℝ (E →L[ℝ] E)) q volume
-  have key := congrFun ((w.denseRange_toWeightedSobolev q).equalizer
-    (g := fun x : w.weightedSobolev q ↦ pairing A ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) i))
-    (h := fun x : w.weightedSobolev q ↦ pairing C ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) j))
-    ((pairing A).continuous.comp
-      ((PiLp.continuous_apply 1 _ i).comp continuous_subtypeVal))
-    ((pairing C).continuous.comp
-      ((PiLp.continuous_apply 1 _ j).comp continuous_subtypeVal))
-    (funext fun ξ ↦ by simpa [pairing] using h ξ)) x
-  simpa [pairing] using key
+  let component (k : Fin 3) : w.weightedSobolev q →L[ℝ] Lqℝ :=
+    PiLp.proj 1 (fun _ : Fin 3 ↦ Lqℝ) k ∘L (w.weightedSobolev q).subtypeL
+  have key := DFunLike.congr_fun (w.weightedSobolev_clm_ext q
+    (S := pairing A ∘L component i) (T := pairing C ∘L component j)
+    fun ξ ↦ by simpa [pairing, component] using h ξ) x
+  simpa [pairing, component] using key
 
 /-- The second component of an element of `W_u` is the weak derivative of the first. -/
 private theorem integral_smul_apply_one_eq (x : w.weightedSobolev q) {ζ : ℝ → ℝ}
@@ -490,10 +501,9 @@ private theorem exists_integral_smul_apply_two_eq {ζ : ℝ → ℝ} (hζ : Cont
     simp [smul_smul, mul_comm]
   · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
       (w.sqrtWeightSMul ξ)] with s hs
-    rw [weightedSobolevEmbedding_apply_zero, hs, sqrtWeightSMul_apply, projApply_apply]
-    simp only [TestFunction.coe_mk]
-    rw [smul_apply, map_smul, smul_smul, neg_mul, mul_assoc,
-      inv_mul_cancel₀ (w.sqrt_weight_pos s).ne', mul_one, neg_smul]
+    simp only [weightedSobolevEmbedding_apply_zero, hs, projApply_apply, TestFunction.coe_mk]
+    rw [neg_smul, neg_apply, smul_apply, mul_smul,
+      ← map_smul _ (√(w.weight s))⁻¹, inv_sqrt_weight_smul_sqrtWeightSMul_apply]
 
 /-- **`W_u` embeds in `L^q(ℝ, E)`.** An element of `W_u` is determined by its first component
 `σ^{1/2} ξ`: the other two, `(σ^{1/2} ξ)'` and `σ (P ξ)'`, are weak derivatives computed from it. -/
