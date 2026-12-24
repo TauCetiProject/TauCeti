@@ -104,17 +104,25 @@ theorem fenchelConjugate_add_le_infConv [AddCommGroup F] [Module ℝ F] (B : E �
   fun u => le_infConv_iff.2 fun v => by
     simpa using fenchelConjugate_add_le_add B hf hg v (u - v)
 
-/-- If neither function is identically `⊤` and at every `u` the conjugate of the sum is
-`f⋆ v + g⋆ (u - v)` for some `v`, then the conjugate of the sum is the infimal convolution of the
-conjugates. -/
+/-- If at every `u` the conjugate of the sum is `f⋆ v + g⋆ (u - v)` for some `v`, then the conjugate
+of the sum is the infimal convolution of the conjugates. -/
 theorem fenchelConjugate_add_eq_infConv_of_forall_exists [AddCommGroup F] [Module ℝ F]
-    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) {f g : E → EReal} (hf : ∃ x, f x ≠ ⊤) (hg : ∃ x, g x ≠ ⊤)
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) {f g : E → EReal}
     (h : ∀ u, ∃ v, fenchelConjugate B (f + g) u =
       fenchelConjugate B f v + fenchelConjugate B g (u - v)) :
     fenchelConjugate B (f + g) = infConv (fenchelConjugate B f) (fenchelConjugate B g) := by
-  refine le_antisymm (fenchelConjugate_add_le_infConv B hf hg) fun u => ?_
-  obtain ⟨v, hv⟩ := h u
-  exact hv ▸ infConv_le_add_sub _ _ u v
+  refine le_antisymm (fun u => ?_) fun u => ?_
+  · obtain ⟨v, hv⟩ := h u
+    -- If `f` or `g` is identically `⊤`, its conjugate is `⊥`, and so is the value `hv`.
+    by_cases hf : ∃ x, f x ≠ ⊤
+    · by_cases hg : ∃ x, g x ≠ ⊤
+      · exact fenchelConjugate_add_le_infConv B hf hg u
+      · push Not at hg
+        simp [hv, (fenchelConjugate_eq_bot_iff B).2 hg]
+    · push Not at hf
+      simp [hv, (fenchelConjugate_eq_bot_iff B).2 hf]
+  · obtain ⟨v, hv⟩ := h u
+    exact hv ▸ infConv_le_add_sub _ _ u v
 
 end Pairing
 
@@ -203,7 +211,7 @@ theorem fenchelConjugate_add_of_continuousAt [IsTopologicalAddGroup E] [Continuo
     refine ⟨u - v, ?_⟩
     simpa only [ContinuousLinearMap.coe_id', Function.comp_id, ContinuousLinearMap.comp_id,
       sub_sub_cancel] using hv
-  exact ⟨fenchelConjugate_add_eq_infConv_of_forall_exists _ ⟨x₀, hfx₀⟩ ⟨x₀, hgx₀⟩ hex, hex⟩
+  exact ⟨fenchelConjugate_add_eq_infConv_of_forall_exists _ hex, hex⟩
 
 end ContinuityQualification
 
@@ -265,8 +273,7 @@ theorem _root_.Convex.fenchelConjugate_topDualPairing_flip_add_of_intrinsicInter
     refine ⟨u - v, ?_⟩
     simpa only [ContinuousLinearMap.coe_id', Function.comp_id, ContinuousLinearMap.comp_id,
       sub_sub_cancel] using hv
-  exact ⟨fenchelConjugate_add_eq_infConv_of_forall_exists _ ⟨x₀, intrinsicInterior_subset hfx₀⟩
-    ⟨x₀, intrinsicInterior_subset hgx₀⟩ hex, hex⟩
+  exact ⟨fenchelConjugate_add_eq_infConv_of_forall_exists _ hex, hex⟩
 
 end IntrinsicInterior
 
@@ -321,8 +328,7 @@ theorem _root_.Convex.fenchelConjugate_add_of_intrinsicInterior {f g : E → ERe
     obtain ⟨v, hv⟩ := hf.exists_fenchelConjugate_innerₗ_add_comp_eq_of_intrinsicInterior hg
       (ContinuousLinearMap.id ℝ E) hfx₀ hgx₀ u
     exact ⟨u - v, by simpa using hv⟩
-  exact ⟨fenchelConjugate_add_eq_infConv_of_forall_exists _ ⟨x₀, intrinsicInterior_subset hfx₀⟩
-    ⟨x₀, intrinsicInterior_subset hgx₀⟩ hex, hex⟩
+  exact ⟨fenchelConjugate_add_eq_infConv_of_forall_exists _ hex, hex⟩
 
 end InnerProduct
 
