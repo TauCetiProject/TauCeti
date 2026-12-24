@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.FactorsThrough
 public import TauCeti.Probability.Bandit.Policy
 
 /-!
@@ -121,17 +122,13 @@ theorem subsingleton_policy (hm : m = ⊥) : Subsingleton (Policy ι) := by
       rcases MeasurableSpace.measurableSet_bot_iff.1 (hm ▸ hs) with rfl | rfl <;> simp
   exact ⟨fun π π' ↦ Policy.ext (h _ _) fun n ↦ Kernel.ext fun x ↦ h _ _⟩
 
-/-- For the trivial σ-algebra on the arms, every policy plays in the constant sets `{a}`: the only
-measurable superset of `{a}` is everything, so `{a}` has outer measure one for every probability
-measure. -/
+/-- For the trivial σ-algebra on the arms, every policy plays in the constant sets `{a}`: there is
+only one policy, so it is the deterministic policy that always plays `a`. -/
 theorem playsIn_singleton_of_eq_bot (hm : m = ⊥) (π : Policy ι) (a : ι) :
     π.PlaysIn fun _ _ ↦ {a} := by
-  have h (μ : Measure ι) [IsProbabilityMeasure μ] : μ {a} = 1 := by
-    have hs : MeasurableSet[⊥] (toMeasurable μ {a}) := hm ▸ measurableSet_toMeasurable μ {a}
-    rcases MeasurableSpace.measurableSet_bot_iff.1 hs with h | h
-    · simpa [h] using subset_toMeasurable μ {a}
-    · rw [← measure_toMeasurable, h, measure_univ]
-  exact Policy.playsIn_iff.2 ⟨fun _ ↦ h _, fun _ _ ↦ h _⟩
+  have := subsingleton_policy hm
+  rw [Subsingleton.elim π (Policy.deterministic a (fun _ _ ↦ a) fun _ ↦ measurable_const)]
+  exact Policy.deterministic_playsIn (fun _ ↦ rfl) fun _ _ ↦ rfl
 
 /-- For the trivial σ-algebra on the arms, a measurable set of trajectories cannot distinguish two
 trajectories with the same rewards. -/
@@ -147,10 +144,9 @@ theorem mem_of_measurableSet_of_forall_snd_eq (hm : m = ⊥) {T : Set (ℕ → �
       ((measurable_pi_apply n).comp (comap_measurable R))
     rw [hm, MeasurableSpace.comap_bot]
     exact bot_le
-  obtain ⟨T', -, hT'⟩ := MeasurableSpace.measurableSet_comap.1 (hle T hT)
-  have hR : R ω = R ω' := funext h
-  rw [← hT'] at hω ⊢
-  rwa [mem_preimage, ← hR]
+  have hT' : Measurable[MeasurableSpace.comap R MeasurableSpace.pi] (· ∈ T) :=
+    @MeasurableSet.mem _ _ (MeasurableSpace.comap R MeasurableSpace.pi) (hle T hT)
+  exact (hT'.factorsThrough (funext h)).mp hω
 
 /-- For the trivial σ-algebra on the arms, the event that the arm of round `t` is `b` has the mass
 of the whole space for every measure on trajectories: its only measurable superset is
