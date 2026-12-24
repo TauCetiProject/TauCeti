@@ -54,7 +54,10 @@ Over a strictly linearly ordered commutative ring, `u ⬝ᵥ u ≤ Λ² (v ⬝�
 `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`, and two vectors of squared length two with integral dot product, neither
 equal nor opposite, have dot product `-1`, `0`, or `1`. Over a linearly ordered field, if the form
 of a symmetric matrix `M` is nonpositive at `z` and `(M *ᵥ z) u < 0`, then a small push of `z` at
-the coordinate `u` makes the form negative.
+the coordinate `u` makes the form negative. Lower bounds `λ |ξ|² ≤ ξ ⬝ᵥ A *ᵥ ξ`,
+`|b *ᵥ ξ|² ≤ K² |ξ|²` and `-γ |v|² ≤ v ⬝ᵥ c *ᵥ v` give, for every `ε > 0`, the lower bound
+`(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²` on `ξ ⬝ᵥ A *ᵥ ξ + v ⬝ᵥ b *ᵥ ξ + v ⬝ᵥ c *ᵥ v`, by Young's
+inequality on the cross term.
 
 ## Main results
 
@@ -66,8 +69,12 @@ the coordinate `u` makes the form negative.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
+* `Matrix.conjTranspose_mul_mul_eq_iff_of_unique`: for a single column `X`, the Gram equation
+  `Xᴴ * G * X = B` is the equation `star v ⬝ᵥ G *ᵥ v = b` on the column `v` and entry `b`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of `Aᴴ * M * B`
   pulls back to `M` along `A` and `B`.
+* `Matrix.star_dotProduct_submatrix_mulVec`: the form of a principal submatrix along an injection
+  is the form on the extensions by zero.
 * `Matrix.star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one`: if
   `c • (Aᴴ * diagonal m * A) = 1` (a scaled tight frame), the standard form is the weighted sum of
   the row-wise forms.
@@ -90,6 +97,7 @@ the coordinate `u` makes the form negative.
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 * `Matrix.bijective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
   invertible matrix is bijective.
+* `Matrix.isUnit_of_anisotropic`: a matrix with no nonzero isotropic vector is invertible.
 * `Matrix.apply_last_eq_of_dotProduct_eq_zero`: if `w ⬝ᵥ v = 0` and the last coordinate of `w` is
   a unit, then the last coordinate of `v` is determined by its other coordinates.
 * `Module.Dual.apply_prod_eq_dotProduct_add_mul`: a linear functional on `(ι → R) × R` is
@@ -113,6 +121,9 @@ the coordinate `u` makes the form negative.
 * `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: over a linearly ordered field, a
   nonpositive symmetric form at `z` becomes negative after a small push of `z` at a coordinate
   where `M *ᵥ z` is negative.
+* `Matrix.sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mulVec`: over a linearly
+  ordered field, Young's inequality bounds the block quadratic form
+  `ξ ⬝ᵥ A *ᵥ ξ + v ⬝ᵥ b *ᵥ ξ + v ⬝ᵥ c *ᵥ v` below by `(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²`.
 * `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
   one are the signed coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are
   `2 |ι|` of them and they sum to zero.
@@ -182,6 +193,16 @@ theorem Matrix.conjTranspose_mul_mul_apply {k l m n R : Type*} [Fintype k] [Fint
       rw [Matrix.col_mul_eq_mulVec_col]
       rfl
 
+/-- For a singleton column index type, the Gram equation `Xᴴ * G * X = B` is the equation
+`star v ⬝ᵥ G *ᵥ v = B default default` on the column `v` of `X`. -/
+theorem Matrix.conjTranspose_mul_mul_eq_iff_of_unique {m n R : Type*} [Fintype m] [Unique n]
+    [NonUnitalSemiring R] [Star R] (X : Matrix m n R) (G : Matrix m m R) (B : Matrix n n R) :
+    Xᴴ * G * X = B ↔ star (X.col default) ⬝ᵥ G *ᵥ X.col default = B default default := by
+  rw [← conjTranspose_mul_mul_apply]
+  refine ⟨fun h ↦ by rw [h], fun h ↦ ?_⟩
+  ext i j
+  rwa [Unique.eq_default i, Unique.eq_default j]
+
 /-- The sesquilinear form of a framed matrix `Aᴴ * M * B` pulls back the form of `M` along `A` and
 `B`: `star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y)`. -/
 theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k₁ k₂ l₁ l₂ α : Type*}
@@ -189,6 +210,20 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k₁ k₂ l₁ l₂
     (A : Matrix k₁ l₁ α) (M : Matrix k₁ k₂ α) (B : Matrix k₂ l₂ α) (x : l₁ → α) (y : l₂ → α) :
     star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
+
+/-- The form of a principal submatrix `M.submatrix e e`, along an injective `e`, is the form of `M`
+on the extensions by zero: `star v ⬝ᵥ M.submatrix e e *ᵥ v = star v' ⬝ᵥ M *ᵥ v'` for
+`v' = Function.extend e v 0`. -/
+theorem Matrix.star_dotProduct_submatrix_mulVec {p q α : Type*} [Fintype p] [Fintype q]
+    [Semiring α] [StarRing α] {e : q → p} (he : Function.Injective e) (M : Matrix p p α)
+    (v : q → α) :
+    star v ⬝ᵥ M.submatrix e e *ᵥ v =
+      star (Function.extend e v 0) ⬝ᵥ M *ᵥ Function.extend e v 0 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id (1 : Matrix p p α) M e
+  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
+  rw [← one_mulVec (Function.extend e v 0), mulVec_extend_zero he,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, h]
 
 /-- **The weighted frame identity.** If `c • (Aᴴ * diagonal m * A) = 1`, so that the rows of `A`
 form a scaled tight frame with weights `m`, then
@@ -306,6 +341,15 @@ theorem Matrix.bijective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] [
   exact Function.bijective_iff_has_inverse.mpr ⟨M⁻¹.mulVec,
     fun v ↦ by rw [hT, mulVec_mulVec, nonsing_inv_mul _ hdetM.1, one_mulVec],
     fun ζ ↦ by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩
+
+/-- **An anisotropic form is nondegenerate**: a square matrix `J` over a field with involution such
+that `x* J x = 0` only for `x = 0` is invertible. -/
+theorem Matrix.isUnit_of_anisotropic {K n : Type*} [Field K] [StarRing K] [Fintype n]
+    [DecidableEq n] {J : Matrix n n K} (hJa : ∀ x : n → K, star x ⬝ᵥ J *ᵥ x = 0 → x = 0) :
+    IsUnit J := by
+  -- `J x = J y` makes `x - y` isotropic.
+  refine Matrix.mulVec_injective_iff_isUnit.1 fun x y hxy ↦ sub_eq_zero.1 (hJa _ ?_)
+  rw [Matrix.mulVec_sub, hxy, sub_self, dotProduct_zero]
 
 /-! ### Linear forms, spans, and orthogonality -/
 
@@ -510,6 +554,33 @@ theorem Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg {n R : Type*} 
       _ = ε * (ε * |b|) := by ring
       _ ≤ ε * (-r) := mul_le_mul_of_nonneg_left hεb hε.le
   nlinarith
+
+/-- **Young's inequality for a block quadratic form.** Over a linearly ordered field, if
+`λ |ξ|² ≤ ξ ⬝ A ξ`, `|b ξ|² ≤ K² |ξ|²` and `-γ |v|² ≤ v ⬝ c v`, then for every `ε > 0`
+`(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|² ≤ ξ ⬝ A ξ + v ⬝ b ξ + v ⬝ c v`. This is the pointwise bound on
+the energy integrand in Gårding's inequality for elliptic systems under the Legendre condition. -/
+theorem Matrix.sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mulVec
+    {m n R : Type*} [Fintype m] [Fintype n] [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {A : Matrix m m R} {b : Matrix n m R} {c : Matrix n n R} {lam K γ ε : R} (hε : 0 < ε)
+    {ξ : m → R} {v : n → R}
+    (hA : lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (hb : (b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ) ≤ K ^ 2 * (ξ ⬝ᵥ ξ))
+    (hc : -γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (c *ᵥ v)) :
+    (lam - ε) * (ξ ⬝ᵥ ξ) - (K ^ 2 / (4 * ε) + γ) * (v ⬝ᵥ v) ≤
+      ξ ⬝ᵥ (A *ᵥ ξ) + v ⬝ᵥ (b *ᵥ ξ) + v ⬝ᵥ (c *ᵥ v) := by
+  have hξ := dotProduct_self_nonneg ξ
+  have hv := dotProduct_self_nonneg v
+  -- Young's inequality for the cross term, from Cauchy–Schwarz and `4 ε (K²/(4ε)) = K²`.
+  have hY := two_mul_le_add_of_sq_le_mul (r := -(v ⬝ᵥ (b *ᵥ ξ)))
+    (a := 2 * (ε * (ξ ⬝ᵥ ξ))) (b := 2 * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v)))
+    (by positivity) (by positivity) <| by
+      calc (-(v ⬝ᵥ (b *ᵥ ξ))) ^ 2 ≤ (v ⬝ᵥ v) * ((b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ)) := by
+            rw [neg_sq]
+            exact dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+        _ ≤ (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := mul_le_mul_of_nonneg_left hb hv
+        _ = 2 * (ε * (ξ ⬝ᵥ ξ)) * (2 * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v))) := by
+            field_simp
+            ring
+  linarith
 
 /-! ### Signed coordinate vectors -/
 

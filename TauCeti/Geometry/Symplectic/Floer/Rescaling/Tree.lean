@@ -100,7 +100,11 @@ no energy is lost on the necks between consecutive levels, or that the bubbles a
 bubbling points. Under the soft rescaling hypotheses on the neck between two consecutive levels, a
 child level is attached to its parent at its bubbling point
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`, in
-`TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`).
+`TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`). When the neck between a level and
+its parent carries little energy, no energy is lost there: the mass of the parent's bubbling point
+is the area of the sphere of the level plus the masses of its own bubbling points
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel`,
+in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Energy`).
 
 ## Main definitions
 

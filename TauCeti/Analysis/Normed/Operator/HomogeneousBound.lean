@@ -16,11 +16,26 @@ on a space of `Lq` functions. This file records the rescaling argument showing t
 still homogeneous: if `T` is a linear map over `𝕜 = ℝ` or `ℂ` and `N`, `N'` are absolutely
 homogeneous `ℝ≥0∞`-valued functionals, `N` definite, then a bound `N' (T x) ≤ S` on the unit ball
 of `N` gives `N' (T x) ≤ S * N x` whenever `N x` is finite (`LinearMap.le_mul_of_forall_le_one`).
+The rescaling step itself is `ENNReal.le_mul_of_forall_enorm_mul_le`: a value `e` is at most `D s`
+once `‖c‖ₑ e ≤ D` for every scalar `c` normalizing a nonzero finite `s` to `‖c‖ₑ s = 1`.
 -/
 
 public section
 
 open scoped ENNReal
+
+/-- **Rescaling to norm one.** Let `s` be a nonzero finite element of `ℝ≥0∞`. If `‖c‖ₑ e ≤ D`
+for every scalar `c` of `𝕜 = ℝ` or `ℂ` with `‖c‖ₑ s = 1`, then `e ≤ D s`. -/
+theorem ENNReal.le_mul_of_forall_enorm_mul_le (𝕜 : Type*) [RCLike 𝕜] {s e D : ℝ≥0∞}
+    (h0 : s ≠ 0) (hs : s ≠ ∞) (h : ∀ c : 𝕜, ‖c‖ₑ * s = 1 → ‖c‖ₑ * e ≤ D) : e ≤ D * s := by
+  have ht : ‖((s.toReal⁻¹ : ℝ) : 𝕜)‖ₑ = s⁻¹ := by
+    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+      ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos h0 hs), ENNReal.ofReal_toReal hs]
+  have h1 := h _ (by rw [ht, ENNReal.inv_mul_cancel h0 hs])
+  rw [ht] at h1
+  calc e = s * (s⁻¹ * e) := by rw [← mul_assoc, ENNReal.mul_inv_cancel h0 hs, one_mul]
+    _ ≤ s * D := by gcongr
+    _ = D * s := mul_comm _ _
 
 /-- **Unit-ball bounds of linear maps are homogeneous.** Let `T : E → F` be a linear map over
 `𝕜 = ℝ` or `ℂ`, and measure `E` and `F` by absolutely homogeneous `ℝ≥0∞`-valued functionals `N`
@@ -36,14 +51,7 @@ theorem LinearMap.le_mul_of_forall_le_one {𝕜 E F : Type*} [RCLike 𝕜] [AddC
   · have h0 : N' 0 = 0 := by simpa using hN' 0 0
     rw [hN0 x hc, map_zero, h0]
     exact zero_le
-  -- Rescale `x` by `t = 1 / N x` into the unit ball.
-  set t : 𝕜 := ((((N x).toReal)⁻¹ : ℝ) : 𝕜)
-  have ht : ‖t‖ₑ = (N x)⁻¹ := by
-    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-      ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hc hx), ENNReal.ofReal_toReal hx]
-  have h1 := hS (t • x) (by rw [hN, ht, ENNReal.inv_mul_cancel hc hx])
-  rw [map_smul, hN', ht] at h1
-  calc N' (T x) = N x * ((N x)⁻¹ * N' (T x)) := by
-        rw [← mul_assoc, ENNReal.mul_inv_cancel hc hx, one_mul]
-    _ ≤ N x * S := by gcongr
-    _ = S * N x := mul_comm _ _
+  -- Rescale `x` into the unit ball of `N`.
+  refine ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 hc hx fun t ht ↦ ?_
+  rw [← hN', ← map_smul]
+  exact hS _ (by rw [hN, ht])

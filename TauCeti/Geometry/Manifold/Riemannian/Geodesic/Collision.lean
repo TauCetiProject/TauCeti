@@ -188,7 +188,7 @@ theorem norm_eq_and_mfderiv_eq_neg_of_minimal_riemannianExp_collision
   let g := RiemannianBundle.g (E := fun x : M ↦ TangentSpace I x)
   refine ⟨hnorm, hm.eq_neg_of_max_hasFDerivAt_bilin
     (g.inner (riemannianExp I M p v)).toLinearMap
-    (fun a b ↦ g.symm _ a b) (fun a ha ↦ g.pos _ a ha) hdv hdw ?_⟩
+    (fun a ha ↦ (g.pos _ a ha).ne') hdv hdw ?_⟩
   have hgv := inner_mfderiv_riemannianExp_radial hvd (w := v)
   have hgw := inner_mfderiv_riemannianExp_radial hwd (w := w)
   rw [← heq] at hgw

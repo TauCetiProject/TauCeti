@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Group.Action.Defs
+import TauCeti.Combinatorics.Enumerative.Inversion
 
 /-!
 # Flag f-vectors and flag h-vectors of graded posets
@@ -20,6 +22,12 @@ Let `P` be a poset graded by `ℕ`. For a finite set `S : Finset ℕ` of grades,
 
 * `TauCeti.flagF P S`: the flag f-vector of `P` at `S`.
 * `TauCeti.flagH P S`: the flag h-vector of `P` at `S`.
+
+## Main results
+
+* `TauCeti.flagH_eq_of_forall_flagF_eq_sum`: if `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`,
+  then `flagH P S = γ S`. A count `flagF P T` of objects whose descent set lies in `T` thus
+  makes `flagH P S` the count of those whose descent set is exactly `S`.
 
 ## References
 
@@ -66,6 +74,13 @@ theorem flagF_empty : flagF P ∅ = 1 := by
 @[simp]
 theorem flagH_empty : flagH P ∅ = 1 := by
   simp [flagH_def]
+
+/-- **The flag h-vector inverts the flag f-vector over subsets.** If `γ` is a function of finite
+sets of grades with `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`, then `flagH P S = γ S`. -/
+theorem flagH_eq_of_forall_flagF_eq_sum {S : Finset ℕ} (γ : Finset ℕ → ℤ)
+    (h : ∀ T ⊆ S, (flagF P T : ℤ) = ∑ U ∈ T.powerset, γ U) : flagH P S = γ S := by
+  rw [flagH_def, (sum_subset_eq_iff γ fun T => ∑ U ∈ T.powerset, γ U).1 (fun _ => rfl) S]
+  exact sum_congr rfl fun T hT => by rw [h T (mem_powerset.1 hT), smul_eq_mul]
 
 end FlagVectors
 

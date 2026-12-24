@@ -16,7 +16,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 For `1 ≤ p < ∞`, the Fourier coefficients of the translation orbit of a Banach-valued
 `Lᵖ` function on the circle are its individual Fourier modes. In the scalar case, a closed
 translation-invariant subspace contains every character that occurs with nonzero coefficient
-in one of its elements.
+in one of its elements, and a function whose translates are its multiples by a character is a
+multiple of that character.
 This isolates the rotation weights in circle models of group representations.
 -/
 
@@ -53,6 +54,18 @@ theorem fourierCoeff_translateLp {E : Type*} [NormedAddCommGroup E] [NormedSpace
   · simp [h]
   · simp [h, Ne.symm h]
 
+/-- **Joint eigenvectors of the translations.** For `1 ≤ p < ∞`, an `Lᵖ` function whose
+translates are its multiples by the character of index `n`, `f(· + θ) = e_n(θ) f` for every
+`θ`, is the multiple `f̂(n) e_n` of that character. -/
+theorem eq_fourierCoeff_smul_fourierLp_of_translateLp_eq (hp : p ≠ ∞)
+    {f : Lp ℂ p (haarAddCircle (T := T))} {n : ℤ}
+    (hf : ∀ θ, Measure.translateLp haarAddCircle p θ f = AddCircle.fourier n θ • f) :
+    f = AddCircle.fourierCoeff f n • AddCircle.fourierLp p n := by
+  have h := fourierCoeff_translateLp hp f n
+  rw [funext hf, fourierModeLp_eq_smul_fourierLp, AddCircle.fourierCoeff] at h
+  simp only [smul_smul, fourier_neg_mul_fourier, one_smul, integral_const, probReal_univ] at h
+  exact (one_smul ℝ f).symm.trans h
+
 end TauCeti
 
 /-- A closed translation-invariant subspace contains the character at every frequency
@@ -63,13 +76,6 @@ theorem Submodule.fourierLp_mem_of_translateLp_mem (V : Submodule ℂ
     (hp : p ≠ ∞) {f : Lp ℂ p (haarAddCircle (T := T))}
     (hf : ∀ θ, Measure.translateLp haarAddCircle p θ f ∈ V) {n : ℤ}
     (hn : AddCircle.fourierCoeff f n ≠ 0) : AddCircle.fourierLp p n ∈ V := by
-  have hmode : TauCeti.fourierModeLp (T := T) p n (AddCircle.fourierCoeff f n) =
-      AddCircle.fourierCoeff f n • AddCircle.fourierLp p n := by
-    simpa only [TauCeti.fourierModeLp_apply, ContinuousLinearMap.id_compLpL,
-      ContinuousLinearMap.id_apply, ContinuousLinearMap.compLpL_apply] using
-      ContinuousLinearMap.compLpL_toSpanSingleton (ContinuousLinearMap.id ℂ ℂ)
-        (AddCircle.fourierCoeff f n) (AddCircle.fourierLp (T := T) p n)
-  rw [← V.smul_mem_iff hn, ← hmode, ← TauCeti.fourierCoeff_translateLp hp, AddCircle.fourierCoeff]
-  refine integral_mem_of_isClosed hV ?_ (.of_forall fun θ ↦ V.smul_mem _ (hf θ))
-  exact ((Measure.continuous_translateLp hp f).integrable_of_hasCompactSupport
-    (μ := haarAddCircle) (HasCompactSupport.of_compactSpace _)).fourier_smul _
+  rw [← V.smul_mem_iff hn, ← TauCeti.fourierModeLp_eq_smul_fourierLp,
+    ← TauCeti.fourierCoeff_translateLp hp, AddCircle.fourierCoeff]
+  exact integral_mem_of_isClosed hV (.of_forall fun θ ↦ V.smul_mem _ (hf θ))
