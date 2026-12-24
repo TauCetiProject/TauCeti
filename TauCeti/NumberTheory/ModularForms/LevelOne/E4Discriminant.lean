@@ -42,8 +42,10 @@ tends to `1` and `Δ` to `0`, so the quotient tends to the coefficient of the un
 
 ## Main statements
 
+* `ModularForm.linearIndepOn_E₄_pow_mul_E₆_pow_mul_discriminant_pow`: for a fixed exponent of
+  `E₆`, the functions `E₄ ^ a * E₆ ^ b * Δ ^ c` with `4 a + 12 c = k` are linearly independent.
 * `ModularForm.linearIndepOn_E₄_pow_mul_discriminant_pow`: the functions `E₄ ^ a * Δ ^ b` with
-  `4 a + 12 b = k` are linearly independent.
+  `4 a + 12 b = k` are linearly independent; this is the `E₆`-exponent-zero specialization.
 * `ModularForm.existsUnique_finsupp_E₄_discriminant`: a level-one modular form of weight `k` with
   `4 ∣ k` is a unique combination of the `E₄ ^ a * Δ ^ b` with `4 a + 12 b = k`.
 * `ModularForm.existsUnique_finsupp_E₄_discriminant_of_qExpansion_mem_range`: if the
@@ -62,19 +64,23 @@ open scoped MatrixGroups ArithmeticFunction.sigma
 
 namespace ModularForm
 
-/-- As `im τ → ∞`, `E₄ τ ^ a * Δ τ ^ b` tends to `1` if `b = 0` and to `0` otherwise. -/
-private theorem tendsto_E₄_pow_mul_discriminant_pow (a b : ℕ) :
-    Tendsto (fun τ : ℍ ↦ E₄ τ ^ a * discriminant τ ^ b) atImInfty
-      (𝓝 (if b = 0 then 1 else 0)) := by
+/-- As `im τ → ∞`, `E₄ τ ^ a * E₆ τ ^ b * Δ τ ^ c` tends to `1` if `c = 0` and to `0`
+otherwise. -/
+private theorem tendsto_E₄_pow_mul_E₆_pow_mul_discriminant_pow (a b c : ℕ) :
+    Tendsto (fun τ : ℍ ↦ E₄ τ ^ a * E₆ τ ^ b * discriminant τ ^ c) atImInfty
+      (𝓝 (if c = 0 then 1 else 0)) := by
   have hΔ : Tendsto discriminant atImInfty (𝓝 0) := discriminant_isZeroAtImInfty
-  simpa [zero_pow_eq] using ((tendsto_E_atImInfty (k := 4)).pow a).mul (hΔ.pow b)
+  simpa [zero_pow_eq] using
+    (((tendsto_E_atImInfty (k := 4)).pow a).mul
+      ((tendsto_E_atImInfty (k := 6)).pow b)).mul (hΔ.pow c)
 
 /-- A combination of the `E₄ τ ^ a * Δ τ ^ b` over pairs `(a, b)` of a single weight
 `4 a + 12 b = k` that vanishes at every `τ` has zero coefficients. -/
-private theorem eq_zero_of_forall_linearCombination_eq_zero {k : ℤ} {l : ℕ × ℕ →₀ ℂ}
+private theorem eq_zero_of_forall_linearCombination_eq_zero (b : ℕ)
+    {k : ℤ} {l : ℕ × ℕ →₀ ℂ}
     (hl : ∀ ab ∈ l.support, 4 * (ab.1 : ℤ) + 12 * ab.2 = k)
     (h : ∀ τ : ℍ, Finsupp.linearCombination ℂ
-      (fun ab : ℕ × ℕ ↦ E₄ τ ^ ab.1 * discriminant τ ^ ab.2) l = 0) :
+      (fun ab : ℕ × ℕ ↦ E₄ τ ^ ab.1 * E₆ τ ^ b * discriminant τ ^ ab.2) l = 0) :
     l = 0 := by
   by_contra hne
   -- `b₀` is the smallest power of `Δ` occurring in `l`, attained at the pair `(a₀, b₀)`.
@@ -85,7 +91,8 @@ private theorem eq_zero_of_forall_linearCombination_eq_zero {k : ℤ} {l : ℕ �
     hb₀.trans_le (Finset.min'_le _ _ (Finset.mem_image_of_mem _ hab))
   -- Dividing the combination by `Δ ^ b₀` gives a function `T` that vanishes identically.
   let T : ℍ → ℂ := fun τ ↦
-    ∑ ab ∈ l.support, l ab * (E₄ τ ^ ab.1 * discriminant τ ^ (ab.2 - b₀))
+    ∑ ab ∈ l.support,
+      l ab * (E₄ τ ^ ab.1 * E₆ τ ^ b * discriminant τ ^ (ab.2 - b₀))
   have hT (τ : ℍ) : T τ = 0 := by
     have hτ : discriminant τ ^ b₀ * T τ = 0 := by
       rw [← h τ, Finsupp.linearCombination_apply, Finsupp.sum, Finset.mul_sum]
@@ -96,7 +103,8 @@ private theorem eq_zero_of_forall_linearCombination_eq_zero {k : ℤ} {l : ℕ �
   -- At `i∞` the function `T` tends to the coefficient of `(a₀, b₀)`, which therefore vanishes.
   have hlim : Tendsto T atImInfty
       (𝓝 (∑ ab ∈ l.support, l ab * if ab.2 - b₀ = 0 then 1 else 0)) :=
-    tendsto_finsetSum _ fun ab _ ↦ (tendsto_E₄_pow_mul_discriminant_pow _ _).const_mul _
+    tendsto_finsetSum _ fun ab _ ↦
+      (tendsto_E₄_pow_mul_E₆_pow_mul_discriminant_pow _ _ _).const_mul _
   have hsum := tendsto_nhds_unique (tendsto_const_nhds.congr fun τ ↦ (hT τ).symm) hlim
   rw [Finset.sum_eq_single (a₀, b₀) (fun ab hab hne ↦ ?_) (fun h ↦ absurd h₀ h)] at hsum
   · exact Finsupp.mem_support_iff.1 h₀ (by simpa using hsum.symm)
@@ -109,15 +117,23 @@ private theorem eq_zero_of_forall_linearCombination_eq_zero {k : ℤ} {l : ℕ �
     have : ab.2 - b₀ ≠ 0 := by have := hle ab hab; omega
     simp [this]
 
+/-- For a fixed exponent `b` of `E₆`, the functions `E₄ ^ a * E₆ ^ b * Δ ^ c` with
+`4 a + 12 c = k` are linearly independent over `ℂ`. -/
+theorem linearIndepOn_E₄_pow_mul_E₆_pow_mul_discriminant_pow (b : ℕ) (k : ℤ) :
+    LinearIndepOn ℂ (fun ac : ℕ × ℕ ↦ fun τ : ℍ ↦
+      E₄ τ ^ ac.1 * E₆ τ ^ b * discriminant τ ^ ac.2)
+      {ab | 4 * (ab.1 : ℤ) + 12 * ab.2 = k} := by
+  refine linearIndepOn_iff.2 fun l hl h ↦ eq_zero_of_forall_linearCombination_eq_zero b
+    (fun ab hab ↦ hl hab) fun τ ↦ ?_
+  have := congrFun h τ
+  simpa [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply] using this
+
 /-- The functions `E₄ ^ a * Δ ^ b` with `4 a + 12 b = k`, the products of a single weight `k`,
 are linearly independent over `ℂ`. -/
 theorem linearIndepOn_E₄_pow_mul_discriminant_pow (k : ℤ) :
     LinearIndepOn ℂ (fun ab : ℕ × ℕ ↦ fun τ : ℍ ↦ E₄ τ ^ ab.1 * discriminant τ ^ ab.2)
       {ab | 4 * (ab.1 : ℤ) + 12 * ab.2 = k} := by
-  refine linearIndepOn_iff.2 fun l hl h ↦ eq_zero_of_forall_linearCombination_eq_zero
-    (fun ab hab ↦ hl hab) fun τ ↦ ?_
-  have := congrFun h τ
-  simpa [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply] using this
+  simpa using linearIndepOn_E₄_pow_mul_E₆_pow_mul_discriminant_pow 0 k
 
 /-! ### Coefficients in a subfield -/
 
@@ -198,10 +214,11 @@ theorem existsUnique_finsupp_E₄_discriminant_of_qExpansion_mem_range (φ : K �
           (d.mapRange φ φ.map_zero) := by
     simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, mul_assoc]
   refine Finsupp.mapRange_injective φ φ.map_zero φ.injective <| sub_eq_zero.1 <|
-    eq_zero_of_forall_linearCombination_eq_zero (k := k) (fun ab hab ↦ ?_) fun τ ↦ ?_
+    eq_zero_of_forall_linearCombination_eq_zero 0 (k := k) (fun ab hab ↦ ?_) fun τ ↦ ?_
   · rcases Finset.mem_union.1 (Finsupp.support_sub hab) with hab | hab
     exacts [hc' ab (Finsupp.support_mapRange hab), hc ab (Finsupp.support_mapRange hab)]
-  · rw [map_sub, ← hsum, ← hsum, ← congrFun hfc' τ, ← hfc τ, sub_self]
+  · simp only [pow_zero, mul_one]
+    rw [map_sub, ← hsum, ← hsum, ← congrFun hfc' τ, ← hfc τ, sub_self]
 
 /-- **Level-one forms of weight divisible by `4` are polynomials in `E₄` and `Δ`.** A level-one
 modular form `f` of weight `k` with `4 ∣ k` is
