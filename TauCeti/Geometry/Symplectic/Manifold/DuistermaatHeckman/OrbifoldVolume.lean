@@ -132,7 +132,7 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
         (C := InducedCategory (ActionCategory G Z) fun y : Y ↦ ActionCategory.objEquiv G Z (s y))
         (hα.volumeOrientation Fact.out) (α.volumeForm r).val) := by
   let _ := ProperSMul.orbitRelQuotientChartedSpace I G IZ (freeLocusOpens I G IZ Z)
-  have hiso := isotropy_eq_bot_of_isLocalDiffeomorph_smul hs hsurj
+  have hiso z := isotropy_eq_bot_of_isLocalDiffeomorph_smul hs (hsurj z)
   have h0 : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hid := hi.contMDiff.mdifferentiable h0
   have hker z :=

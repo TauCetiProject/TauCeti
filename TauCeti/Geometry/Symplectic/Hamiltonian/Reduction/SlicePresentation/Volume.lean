@@ -185,7 +185,7 @@ theorem IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_
       rw [hα.volumeOrientation_eq_ofTopForm, RoughForm.toDensity_ofTopForm_apply]
       exact abs_nonneg _) ⟨c, hc, hcs.continuous⟩
     (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul hs.isLocalHomeomorph)
-    (InducedCategory.continuous_target_of_isLocalDiffeomorph_smul hs)
+    (InducedCategory.continuous_target _)
     (hL.image continuous_snd)
     (fun y ↦ by
       obtain ⟨⟨g, a⟩, ha, hg⟩ := hLs (mem_univ (s y))
