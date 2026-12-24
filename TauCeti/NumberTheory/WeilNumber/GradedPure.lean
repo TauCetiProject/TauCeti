@@ -34,9 +34,10 @@ weight `w` on the filtration `a ↦ ⨆_{k ≤ w + a} Vₖ`. When moreover the `
 the grading by two and `N ^ j` maps `V_{w + j}` isomorphically onto `V_{w - j}`, this filtration is
 the monodromy filtration of `N`
 (`Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le`), so `φ` is pure of weight `w` on
-the graded pieces of the monodromy filtration. Conversely, a filtration running from `0` to `V` on
-which `φ` is graded-pure is the filtration by the weights of `φ`, and purity on the graded pieces of
-the monodromy filtration forces the weight parts of `φ` to be such a grading.
+the graded pieces of the monodromy filtration. Conversely, an increasing filtration running from `0`
+to `V` on which `φ` is graded-pure is the filtration by the weights of `φ`, and if `N` is nilpotent
+and lowers the weights of `φ` by two, purity on the graded pieces of its monodromy filtration forces
+the weight parts of `φ` to be such a grading.
 
 ## Main definitions
 
@@ -51,8 +52,8 @@ the monodromy filtration forces the weight parts of `φ` to be such a grading.
   degree `0`, purity on the graded pieces is purity.
 * `TauCeti.IsGradedPure.unique`: on a nonzero space, for a filtration running from `0` to
   everything, the weight is unique.
-* `TauCeti.IsGradedPure.eq_biSup_weightPart`: a filtration running from `0` to everything on whose
-  graded pieces `φ` is pure of weight `w` is `a ↦ ⨆_{k ≤ w + a} weightPart q k φ`.
+* `TauCeti.IsGradedPure.eq_biSup_weightPart`: an increasing filtration running from `0` to everything
+  on whose graded pieces `φ` is pure of weight `w` is `a ↦ ⨆_{k ≤ w + a} weightPart q k φ`.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
@@ -62,9 +63,9 @@ the monodromy filtration forces the weight parts of `φ` to be such a grading.
 * `TauCeti.isGradedPure_monodromyFiltration_of_iSup_eq_top`: purity on the graded pieces of the
   monodromy filtration from a decomposition by weights on which `N ^ j : V_{w + j} → V_{w - j}` is
   an isomorphism.
-* `TauCeti.isGradedPure_monodromyFiltration_iff_isMonodromyGrading`: if `N` lowers the weights of
-  `φ` by two, purity on the graded pieces of the monodromy filtration of `N` is equivalent to the
-  weight parts of `φ` being a monodromy grading of `N`.
+* `TauCeti.isGradedPure_monodromyFiltration_iff_isMonodromyGrading`: if `N` is nilpotent and
+  lowers the weights of `φ` by two, purity on the graded pieces of the monodromy filtration of `N`
+  is equivalent to the weight parts of `φ` being a monodromy grading of `N`.
 
 ## References
 
