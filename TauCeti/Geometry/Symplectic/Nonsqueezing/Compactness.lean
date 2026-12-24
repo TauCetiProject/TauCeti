@@ -28,8 +28,8 @@ structures through this space.
 
 The area of a sphere in `S²(a) × T` is `a` times the degree of its sphere component, so the spheres
 of degree one are those of area `a`
-(`TauCeti.degreeOneMarkedSphereModuli_eq_areaMarkedSphereModuli`), and `a` is the least area of a
-nonconstant `J`-holomorphic sphere
+(`TauCeti.degreeOneMarkedSphereModuli_eq_areaMarkedSphereModuli`), and every nonconstant
+`J`-holomorphic sphere has area at least `a`
 (`TauCeti.le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm`). So the compactness of
 the moduli spaces of spheres of minimal area applies.
 
@@ -80,10 +80,10 @@ theorem degreeOneMarkedSphereModuli_eq_areaMarkedSphereModuli {ι : Type*} [Fint
   refine ⟨fun hdeg ↦ h.trans (by rw [hdeg, Int.cast_one, one_mul]), fun harea ↦ ?_⟩
   exact_mod_cast mul_right_cancel₀ ha ((h.symm.trans harea).trans (one_mul a).symm)
 
-variable {ι : Type} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i)] {a : ℝ}
+variable {ι : Type*} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i)] {a : ℝ}
 
 /-- **Compactness of the class-`A` moduli spaces over a compact family.** Let `J q` be almost
-complex structures on `S²(a) × T`, `a > 0`, which are `C²` jointly in the point and a parameter `q`
+complex structures on `S²(a) × T`, `a ≠ 0`, which are `C²` jointly in the point and a parameter `q`
 in an open subset `U` of a finite-dimensional space, and tamed by the product form for `q` in a
 compact set `K ⊆ U`. Then the space of pairs of `q ∈ K` and a one-marked unparametrized
 `J q`-holomorphic sphere of the class `[S² × pt]` is compact. -/
@@ -94,28 +94,28 @@ theorem isCompact_setOf_mem_degreeOneMarkedSphereModuli {Q : Type*} [NormedAddCo
       (OnePoint ℂ × ∀ i, AddCircle (p i))} {U K : Set Q} (hU : IsOpen U)
     (hJ : ∀ α, ContDiffOn ℝ 2 (fun q : Q × (ℂ × (ι ⊕ ι → ℝ)) ↦ (J q.1).inChart α q.2)
       (U ×ˢ (extChartAt (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ))) α).target))
-    (hK : IsCompact K) (hKU : K ⊆ U) (ha : 0 < a)
+    (hK : IsCompact K) (hKU : K ⊆ U) (ha : a ≠ 0)
     (hJt : ∀ q ∈ K, ((a • OnePoint.fubiniStudyForm).prod (torusSymplecticForm p)).Tames (J q)) :
     IsCompact {q : Q × MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ)
       (OnePoint ℂ × ∀ i, AddCircle (p i)) |
         q.1 ∈ K ∧ q.2 ∈ degreeOneMarkedSphereModuli (J q.1)} := by
-  simp only [degreeOneMarkedSphereModuli_eq_areaMarkedSphereModuli ha.ne']
+  simp only [degreeOneMarkedSphereModuli_eq_areaMarkedSphereModuli ha]
   exact SmoothTwoForm.isCompact_setOf_mem_areaMarkedSphereModuli
-    (isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm a p) hU hJ hK hKU hJt ha
+    (isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm a p) hU hJ hK hKU hJt
     fun q hq _ hv hhol hnc ↦
       le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm (hJt q hq) hv hhol hnc
 
-/-- **Compactness of the class-`A` moduli space.** For `a > 0` and every almost complex structure
+/-- **Compactness of the class-`A` moduli space.** For `a ≠ 0` and every almost complex structure
 `J` on `S²(a) × T` tamed by the product form, the space of one-marked unparametrized `J`-holomorphic
 spheres of the class `[S² × pt]` is compact. -/
 theorem isCompact_degreeOneMarkedSphereModuli
     {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)))
-      (OnePoint ℂ × ∀ i, AddCircle (p i))} (ha : 0 < a)
+      (OnePoint ℂ × ∀ i, AddCircle (p i))} (ha : a ≠ 0)
     (hJ : ((a • OnePoint.fubiniStudyForm).prod (torusSymplecticForm p)).Tames J) :
     IsCompact (degreeOneMarkedSphereModuli J) := by
-  rw [degreeOneMarkedSphereModuli_eq_areaMarkedSphereModuli ha.ne']
+  rw [degreeOneMarkedSphereModuli_eq_areaMarkedSphereModuli ha]
   exact SmoothTwoForm.isCompact_areaMarkedSphereModuli
-    (isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm a p) hJ ha fun _ hv hhol hnc ↦
+    (isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm a p) hJ fun _ hv hhol hnc ↦
       le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm hJ hv hhol hnc
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.MeasureTheory.Integral.BallRadius
@@ -41,7 +42,7 @@ continuity of the energy `∫_{B_r(x) ∩ s} g` of a ball in its radius and cent
   which some ball centred in `K` carries energy `a`: below `ε` every ball centred in `K` carries
   less, at `ε` every ball centred in `K` carries at most `a`, and one of them, centred at `c`,
   carries exactly `a`.
-* **The first radius in the whole space**
+* **A ball of given energy, maximal among balls of its radius**
   (`TauCeti.exists_setIntegral_ball_eq_and_forall_le`). For an integrable density of energy more
   than `a` on a proper space, there is a ball of energy exactly `a` such that every ball of the same
   radius carries energy at most `a`.
@@ -131,14 +132,14 @@ theorem exists_setIntegral_ball_inter_eq_and_forall_lt (hμ : ∀ x r, μ (spher
   exact ⟨sInf S, ⟨hε0, hεη⟩, c, hcK, hc.trans hGε, fun x hx ↦ (hle _ hx).trans hGε.le,
     fun r hr x hx ↦ (hle r hx).trans_lt (hlt r hr)⟩
 
-/-- **The first radius capturing a given energy in the whole space.** Let the spheres of the proper
-space `X` be `μ`-null, `g ≥ 0` be integrable and `0 < a < ∫ g`. Then there are a radius `ε > 0` and
-a centre `c` such that `B_ε(c)` carries energy exactly `a` and every ball of radius `ε` carries
-energy at most `a`. For the energy density of a finite-energy pseudoholomorphic plane, the plane
-rescaled by `w ↦ c + ε • w` carries energy `a` on the unit disc about the origin and at most `a` on
-every unit disc. -/
+/-- **A ball of given energy that is maximal among balls of its radius.** Let the spheres of the
+proper space `X` be `μ`-null, `g` be integrable and nonnegative almost everywhere, and
+`0 < a < ∫ g`. Then there are a radius `ε > 0` and a centre `c` such that `B_ε(c)` carries energy
+exactly `a` and every ball of radius `ε` carries energy at most `a`. For the energy density of a
+finite-energy pseudoholomorphic plane, the plane rescaled by `w ↦ c + ε • w` carries energy `a` on
+the unit disc about the origin and at most `a` on every unit disc. -/
 theorem exists_setIntegral_ball_eq_and_forall_le [ProperSpace X]
-    (hμ : ∀ x r, μ (sphere x r) = 0) {g : X → ℝ} (hg : Integrable g μ) (hg0 : ∀ y, 0 ≤ g y) {a : ℝ}
+    (hμ : ∀ x r, μ (sphere x r) = 0) {g : X → ℝ} (hg : Integrable g μ) (hg0 : 0 ≤ᵐ[μ] g) {a : ℝ}
     (ha : 0 < a) (hag : a < ∫ y, g y ∂μ) :
     ∃ ε > 0, ∃ c, ∫ y in ball c ε, g y ∂μ = a ∧ ∀ x, ∫ y in ball x ε, g y ∂μ ≤ a := by
   have : Nonempty X := by
@@ -147,11 +148,8 @@ theorem exists_setIntegral_ball_eq_and_forall_le [ProperSpace X]
     exact ha.not_gt (hag.trans_eq integral_of_isEmpty)
   let x₀ : X := Classical.arbitrary X
   -- All but less than `a` of the energy, and more than `a` of it, lies in a ball `B_R(x₀)`.
-  have hlim : Tendsto (fun n : ℕ ↦ ∫ y in ball x₀ n, g y ∂μ) atTop (𝓝 (∫ y, g y ∂μ)) := by
-    have h := tendsto_setIntegral_of_monotone (μ := μ) (f := g) (s := fun n : ℕ ↦ ball x₀ n)
-      (fun _ ↦ measurableSet_ball) (fun m n hmn ↦ ball_subset_ball (by exact_mod_cast hmn))
-      hg.integrableOn
-    rwa [iUnion_ball_nat, setIntegral_univ] at h
+  have hlim : Tendsto (fun n : ℕ ↦ ∫ y in ball x₀ n, g y ∂μ) atTop (𝓝 (∫ y, g y ∂μ)) :=
+    (aecover_ball tendsto_natCast_atTop_atTop).integral_tendsto_of_countably_generated hg
   obtain ⟨n, hna, hnE⟩ := ((hlim.eventually (lt_mem_nhds hag)).and
     (hlim.eventually (lt_mem_nhds (sub_lt_self (∫ y, g y ∂μ) ha)))).exists
   set R : ℝ := (n : ℝ)
@@ -166,7 +164,7 @@ theorem exists_setIntegral_ball_eq_and_forall_le [ProperSpace X]
   have hsub : ball x ε ⊆ (ball x₀ R)ᶜ := fun y hy hyR ↦ hx <| mem_closedBall.2 <| by
     linarith [dist_triangle_left x x₀ y, mem_ball.1 hy, mem_ball.1 hyR, hε.2]
   have hcompl := integral_add_compl (μ := μ) (measurableSet_ball (x := x₀) (ε := R)) hg
-  linarith [setIntegral_mono_set hg.integrableOn (ae_of_all _ hg0) hsub.eventuallySubset]
+  linarith [setIntegral_mono_set hg.integrableOn (ae_restrict_of_ae hg0) hsub.eventuallySubset]
 
 end MovingBalls
 

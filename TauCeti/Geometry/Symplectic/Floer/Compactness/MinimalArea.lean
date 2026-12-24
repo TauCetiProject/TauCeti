@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.OnePoint.UnparametrizedMap
+public import TauCeti.Geometry.Manifold.Instances.OnePoint.ContinuousSMul
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
+import TauCeti.Geometry.Manifold.Instances.OnePoint.Moebius
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
@@ -21,6 +22,7 @@ import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.OnePoint
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.SoftRescaling
 
 /-!
@@ -62,8 +64,6 @@ not depend on the embedding.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.sphereIntegral_comp_smul`: a Möbius reparametrization of a sphere preserves
-  its area.
 * `TauCeti.SmoothTwoForm.exists_strictMono_tendsto_comp_smul_of_forall_le_sphereIntegral`: the
   compactness theorem.
 
@@ -108,14 +108,11 @@ private theorem contDiffOn_almostComplexInChartAt_uncurry_fst
       (U ×ˢ (extChartAt I α).target)) (α : M) :
     ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α
         (uncurry fun p (_ : ℝ × ℝ) ↦ (J p).almostComplexStructureAt))
-      ((U ×ˢ univ) ×ˢ (extChartAt I α).target) := by
-  have hf : ContDiff ℝ 2 fun q : (P × (ℝ × ℝ)) × E ↦ (q.1.1, q.2) := by fun_prop
-  have hmaps : MapsTo (fun q : (P × (ℝ × ℝ)) × E ↦ (q.1.1, q.2))
-      ((U ×ˢ univ) ×ˢ (extChartAt I α).target) (U ×ˢ (extChartAt I α).target) :=
-    fun q hq ↦ ⟨hq.1.1, hq.2⟩
-  refine ((hJ α).comp hf.contDiffOn hmaps).congr fun q _ ↦ ?_
-  rw [Floer.almostComplexInChartAt_uncurry]
-  exact Floer.almostComplexInChartAt_almostComplexStructureAt (fun _ : ℝ × ℝ ↦ J q.1.1) α _
+      ((U ×ˢ univ) ×ˢ (extChartAt I α).target) :=
+  Floer.contDiffOn_almostComplexInChartAt_comp (J := fun p ↦ (J p).almostComplexStructureAt)
+    (f := Prod.fst)
+    ((hJ α).congr fun q _ ↦ Floer.almostComplexInChartAt_almostComplexStructureAt J α q)
+    contDiff_fst fun _ hq ↦ ⟨hq.1.1, hq.2⟩
 
 /-- **Small energy bounds the energy density, uniformly over a compact family.** For structures
 `J p` tamed by `ω` for `p` in a compact set `C`, there is a threshold `δ > 0` such that a
@@ -226,58 +223,6 @@ private theorem IsNondegenerate.exists_strictMono_tendsto_of_floerEnergyDensity_
 
 end Plane
 
-/-! ### Limits of energy densities on the plane -/
-
-section Density
-
-variable {f : ℕ → ℝ × ℝ → ℝ} {ρ : ℝ × ℝ → ℝ} {a : ℝ}
-
-/-- Nonnegative densities on the plane, at most `1`, whose energies tend to `a` and which converge
-pointwise to `ρ`: the limit `ρ` is integrable, its energy is at most `a`, and the energies on every
-disc converge. -/
-private theorem integrable_and_integral_le_of_tendsto_of_le_one (hf : ∀ n, Integrable (f n))
-    (hf0 : ∀ n y, 0 ≤ f n y) (hf1 : ∀ n y, f n y ≤ 1)
-    (hfa : Tendsto (fun n ↦ ∫ y, f n y) atTop (𝓝 a))
-    (hlim : ∀ y, Tendsto (fun n ↦ f n y) atTop (𝓝 (ρ y))) :
-    Integrable ρ ∧ ∫ y, ρ y ≤ a ∧
-      ∀ R, Tendsto (fun n ↦ ∫ y in ball 0 R, f n y) atTop (𝓝 (∫ y in ball 0 R, ρ y)) := by
-  -- The energy of the limit is at most `a`, by Fatou's lemma.
-  have hfatou (ε : ℝ) (hε : 0 < ε) : IntegrableOn ρ univ ∧ ∫ y in univ, ρ y ≤ a + ε :=
-    TauCeti.integrableOn_and_setIntegral_le_of_tendsto (U := fun _ ↦ univ)
-      (.of_forall fun _ ↦ MeasurableSet.univ) (.of_forall fun n ↦ (hf n).integrableOn)
-      (.of_forall fun n ↦ ae_of_all _ (hf0 n))
-      (((hfa.eventually (gt_mem_nhds (by linarith : a < a + ε))).mono fun n hn ↦ by
-        rw [setIntegral_univ]; exact hn.le).frequently)
-      (ae_of_all _ fun y ↦ ⟨.of_forall fun _ ↦ mem_univ _, hlim y⟩)
-  refine ⟨integrableOn_univ.1 (hfatou 1 one_pos).1, le_of_forall_pos_le_add fun ε hε ↦ by
-    simpa only [setIntegral_univ] using (hfatou ε hε).2, fun R ↦ ?_⟩
-  exact tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
-    (fun n ↦ (hf n).aestronglyMeasurable.restrict) (integrableOn_const measure_ball_lt_top.ne)
-    (fun n ↦ ae_of_all _ fun y ↦ by rw [Real.norm_of_nonneg (hf0 n y)]; exact hf1 n y)
-    (ae_of_all _ hlim)
-
-/-- If densities have energies tending to `a`, converge in energy on every disc to `ρ`, and `ρ` has
-energy `a`, then no energy escapes to infinity: outside a large disc the energy is eventually as
-small as desired. -/
-private theorem exists_pos_eventually_setIntegral_compl_ball_lt (hf : ∀ n, Integrable (f n))
-    (hfa : Tendsto (fun n ↦ ∫ y, f n y) atTop (𝓝 a)) (hρ : Integrable ρ) (hρa : ∫ y, ρ y = a)
-    (hball : ∀ R, Tendsto (fun n ↦ ∫ y in ball 0 R, f n y) atTop (𝓝 (∫ y in ball 0 R, ρ y)))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ R > 0, ∀ᶠ n in atTop, ∫ y in (ball 0 R)ᶜ, f n y < ε := by
-  -- A large disc carries energy more than `a - ε / 2` in the limit, hence eventually.
-  have hmono := tendsto_setIntegral_of_monotone (μ := volume) (f := ρ)
-    (s := fun n : ℕ ↦ ball (0 : ℝ × ℝ) n) (fun _ ↦ measurableSet_ball)
-    (fun m n hmn ↦ ball_subset_ball (by exact_mod_cast hmn)) hρ.integrableOn
-  rw [iUnion_ball_nat, setIntegral_univ, hρa] at hmono
-  obtain ⟨k, hk, hk0⟩ := ((hmono.eventually (lt_mem_nhds (by linarith : a - ε / 2 < a))).and
-    (eventually_gt_atTop 0)).exists
-  refine ⟨k, by exact_mod_cast hk0, ?_⟩
-  filter_upwards [(hball k).eventually (lt_mem_nhds hk),
-    hfa.eventually (gt_mem_nhds (by linarith : a < a + ε / 2))] with n h1 h2
-  linarith [integral_add_compl (measurableSet_ball (x := (0 : ℝ × ℝ)) (ε := k)) (hf n)]
-
-end Density
-
 /-! ### Pseudoholomorphic spheres read on the plane -/
 
 section Sphere
@@ -333,22 +278,6 @@ private theorem integral_planeDensity [T2Space M] (hω : ω.IsClosed)
     simp only [onPlane, ContinuousLinearEquiv.symm_apply_apply]]
   exact integral_congr_ae (ae_of_all _ fun y ↦ ω.floerEnergyDensity_zero _ y)
 
-/-- **A Möbius reparametrization preserves the area of a sphere.** For a closed two-form `ω` and a
-smooth map `u` of the Riemann sphere, the integral of `ω` over the class of `u ∘ (g • ·)` is that
-over the class of `u`, for `g ∈ PSL(2, ℂ)`: the map `g • ·` has degree one. -/
-theorem sphereIntegral_comp_smul [T2Space M] (hω : ω.IsClosed)
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) u) (g : PSL(2, ℂ)) :
-    sphereIntegral ω.val ((u ∘ (g • ·)) ∞) (HomotopyGroup.map
-        ⟨u ∘ (g • ·), (hu.comp (contMDiff_const_smul g)).continuous⟩ rfl ⟦riemannSphereSquare⟧) =
-      sphereIntegral ω.val (u ∞)
-        (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
-  have h := Matrix.ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_comp_smul
-    ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-    (contMDiff_id (I := 𝓘(ℝ, ℂ)) (M := OnePoint ℂ)) g
-  rw [id_comp, degree_id] at h
-  rw [sphereIntegral_comp_eq_degree_mul hω hu (contMDiff_const_smul g), h, Int.cast_one, one_mul]
-
 omit [TopologicalSpace M] [CompactSpace M] in
 /-- The affine maps of the plane are Möbius transformations. -/
 private theorem exists_psl_forall_onPlane_comp_smul {r : ℝ} (hr : r ≠ 0) (c : ℝ × ℝ) :
@@ -376,7 +305,7 @@ private theorem exists_psl_setIntegral_planeDensity_eq (hJ₀ : ω.Tames J₀)
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   obtain ⟨r, hr, c, hc, hle⟩ := exists_setIntegral_ball_eq_and_forall_le (μ := volume)
     (fun x s ↦ Measure.addHaar_sphere _ x s) (integrable_planeDensity hu)
-    (planeDensity_nonneg hJ₀ hhol) hm hmu
+    (ae_of_all _ (planeDensity_nonneg hJ₀ hhol)) hm hmu
   obtain ⟨g, hg⟩ := exists_psl_forall_onPlane_comp_smul (M := M) hr.ne' c
   have hball (x : ℝ × ℝ) : ∫ y in ball x 1, ω.planeDensity (u ∘ (g • ·)) y =
       ∫ y in ball (c + r • x) r, ω.planeDensity u y := by
@@ -396,12 +325,10 @@ private theorem exists_psl_inversion : ∃ g : PSL(2, ℂ), g • ((0 : ℂ) : O
       onPlane (u ∘ (g • ·)) y = onPlane u (realChart (fun ζ ↦ ζ⁻¹) y) := by
   obtain ⟨g, hg⟩ := Matrix.GeneralLinearGroup.exists_psl_forall_smul_eq_smul
     (Matrix.GeneralLinearGroup.mkOfDetNeZero (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℂ) (by simp))
-  refine ⟨g, by simp [hg], fun u y hy ↦ ?_⟩
+  refine ⟨g, by rw [hg, ← invChart_symm_eq_smul, invChart_symm_zero], fun u y hy ↦ ?_⟩
   have hy' : equivRealProdCLM.symm y ≠ 0 := by simpa using hy
   simp only [onPlane, comp_apply, hg, realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
-  congr 1
-  rw [OnePoint.smul_some_eq_ite]
-  simp [Matrix.GeneralLinearGroup.mkOfDetNeZero, hy']
+  rw [← invChart_symm_eq_smul, invChart_symm_of_ne_zero hy']
 
 /-- **The sphere in the limit and the energy near infinity.** Let `uₙ` be spheres whose planes have
 nonnegative energy densities at most `1`, energy `m > 0` on the unit disc and total energies
@@ -435,7 +362,21 @@ private theorem exists_sphere_of_tendsto_planeDensity [T2Space M] (hω : ω.IsCl
       ∀ ε > 0, ∃ R > 0, ∀ᶠ n in atTop, ∫ y in (ball 0 R)ᶜ, ω.planeDensity (u n) y < ε := by
   set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w
   have hui (n : ℕ) := integrable_planeDensity (ω := ω) (hu n)
-  obtain ⟨hρi, hρa, hball⟩ := integrable_and_integral_le_of_tendsto_of_le_one hui hu0 hu1 hua hlim
+  -- By Fatou's lemma the limit is integrable, of energy at most `a`.
+  have hfreq {D : ℝ} (hD : a < D) : ∃ᶠ n in atTop, ∫ y, ω.planeDensity (u n) y ≤ D :=
+    ((hua.eventually (gt_mem_nhds hD)).mono fun _ h ↦ h.le).frequently
+  have hρi : Integrable ρ := integrable_of_tendsto_of_integral_le (.of_forall hui)
+    (.of_forall fun n ↦ ae_of_all _ (hu0 n)) (ae_of_all _ hlim) (hfreq (lt_add_one a))
+  have hρa : ∫ y, ρ y ≤ a := le_of_forall_pos_le_add fun ε hε ↦
+    integral_le_of_tendsto_of_integral_le (.of_forall hui) (.of_forall fun n ↦ ae_of_all _ (hu0 n))
+      (ae_of_all _ hlim) (hfreq (lt_add_of_pos_right a hε))
+  -- The densities are at most `1`, so their energies on every disc converge.
+  have hball (R : ℝ) : Tendsto (fun n ↦ ∫ y in ball 0 R, ω.planeDensity (u n) y) atTop
+      (𝓝 (∫ y in ball 0 R, ρ y)) :=
+    tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
+      (fun n ↦ (hui n).aestronglyMeasurable.restrict) (integrableOn_const measure_ball_lt_top.ne)
+      (fun n ↦ ae_of_all _ fun y ↦ by rw [Real.norm_of_nonneg (hu0 n y)]; exact hu1 n y)
+      (ae_of_all _ hlim)
   have hρ0 (y : ℝ × ℝ) : 0 ≤ ρ y := ge_of_tendsto' (hlim y) fun n ↦ hu0 n y
   have hρm : ∫ y in ball 0 1, ρ y = m :=
     tendsto_nhds_unique (hball 1) (by simp only [hum, tendsto_const_nhds])
@@ -459,7 +400,7 @@ private theorem exists_sphere_of_tendsto_planeDensity [T2Space M] (hω : ω.IsCl
     linarith
   have hS := le_antisymm hρa haS
   exact ⟨v, hvw', ⟨hv, hvh, hvS.symm.trans hS⟩, fun ε hε ↦
-    exists_pos_eventually_setIntegral_compl_ball_lt hui hua hρi hS hball hε⟩
+    exists_pos_eventually_setIntegral_compl_ball_lt hui hρi (by rwa [hS]) 0 hball hε⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **Bounded densities near infinity.** Let `g` be a Möbius transformation acting on the plane as
@@ -531,7 +472,7 @@ private theorem tendsto_uniformity_of_tendstoLocallyUniformlyOn_onPlane {e : M �
     have h' := equivRealProdCLM.symm.toHomeomorph.map_nhds_eq y
     rw [ContinuousLinearEquiv.coe_toHomeomorph] at h'
     rw [OnePoint.nhds_coe_eq, ← h', map_map, map_map] at h
-    exact h.symm
+    simpa only [Function.comp_def, Homeomorph.smul_apply] using h.symm
   rw [hnhds, ← map_id (f := (atTop : Filter ℕ)), prod_map_map_eq, tendsto_map'_iff]
   exact hΩ.tendstoLocallyUniformlyOn_iff_forall_tendsto.1 h y hy
 

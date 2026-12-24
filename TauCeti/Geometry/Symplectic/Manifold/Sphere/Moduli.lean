@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.MinimalArea
 public import TauCeti.Topology.ContinuousMap.UnparametrizedMap
+import Mathlib.Topology.Compactness.CountablyCompact
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Manifold.Energy.Sphere
@@ -25,7 +26,7 @@ defines the moduli spaces of unparametrized `J`-holomorphic spheres of area `a`
 `TauCeti.UnparametrizedMap` and `TauCeti.MarkedUnparametrizedMap` of continuous spheres, with the
 quotient of the topology of uniform convergence.
 
-These spaces are not compact in general, because spheres can bubble. If `ω` tames `J` and `a > 0` is
+These spaces are not compact in general, because spheres can bubble. If `ω` tames `J` and `a` is
 at most the area of every nonconstant `J`-holomorphic sphere, they are compact
 (`TauCeti.SmoothTwoForm.isCompact_areaMarkedSphereModuli`), and so are the corresponding spaces for
 a compact family of structures
@@ -44,6 +45,8 @@ spaces are second countable, so sequences suffice.
 * `TauCeti.SmoothTwoForm.mk_mem_areaMarkedSphereModuli_iff`,
   `TauCeti.SmoothTwoForm.mk_mem_areaSphereModuli_iff`: membership is a condition on any
   representative.
+* `TauCeti.SmoothTwoForm.forget_mem_areaSphereModuli_iff`: the one-marked moduli space is the full
+  preimage of the unmarked one under forgetting the marked point.
 * `TauCeti.SmoothTwoForm.exists_strictMono_tendsto_mem_areaMarkedSphereModuli`: sequential
   compactness, for a convergent sequence of structures.
 * `TauCeti.SmoothTwoForm.isCompact_setOf_mem_areaMarkedSphereModuli`,
@@ -116,15 +119,31 @@ theorem mk_mem_areaMarkedSphereModuli_iff (hω : ω.IsClosed) {u : NonconstantMa
   exact ⟨hv.comp (contMDiff_const_smul g), hhol.comp_smul g,
     (sphereIntegral_comp_smul hω hv g).trans ha⟩
 
+/-- **The one-marked moduli space is the full preimage of the unmarked one.** A one-marked
+unparametrized sphere lies in `ω.areaMarkedSphereModuli J a` exactly when the unparametrized sphere
+obtained by forgetting its marked point lies in `ω.areaSphereModuli J a`. -/
+@[simp]
+theorem forget_mem_areaSphereModuli_iff
+    {x : MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) M} :
+    MarkedUnparametrizedMap.forget x ∈ ω.areaSphereModuli J a ↔
+      x ∈ ω.areaMarkedSphereModuli J a := by
+  induction x using Quotient.inductionOn with | h x =>
+  obtain ⟨v, z⟩ := x
+  rw [MarkedUnparametrizedMap.forget_mk]
+  constructor
+  · rintro ⟨u, hu, h⟩
+    obtain ⟨g, hg⟩ : u ∈ MulAction.orbit PSL(2, ℂ) v := Quotient.exact hu
+    exact ⟨u, g • z, Quotient.sound ⟨g, Prod.ext hg rfl⟩, h⟩
+  · rintro ⟨u, w, huw, h⟩
+    refine ⟨u, ?_, h⟩
+    rw [← MarkedUnparametrizedMap.forget_mk u w, huw, MarkedUnparametrizedMap.forget_mk]
+
 /-- Forgetting the marked point carries the one-marked moduli space onto the unmarked one. -/
+@[simp]
 theorem image_forget_areaMarkedSphereModuli :
     MarkedUnparametrizedMap.forget '' ω.areaMarkedSphereModuli J a = ω.areaSphereModuli J a := by
-  ext x
-  constructor
-  · rintro ⟨_, ⟨u, z, rfl, h⟩, rfl⟩
-    exact ⟨u, (MarkedUnparametrizedMap.forget_mk u z).symm, h⟩
-  · rintro ⟨u, rfl, h⟩
-    exact ⟨_, ⟨u, ∞, rfl, h⟩, MarkedUnparametrizedMap.forget_mk u ∞⟩
+  rw [← image_preimage_eq (ω.areaSphereModuli J a) MarkedUnparametrizedMap.forget_surjective]
+  exact congrArg _ (ext fun _ ↦ forget_mem_areaSphereModuli_iff.symm)
 
 /-- **Membership in the moduli space is a condition on any representative.** For a closed form `ω`,
 the class of a nonconstant sphere `u` lies in `ω.areaSphereModuli J a` exactly when `u` itself is
@@ -147,14 +166,17 @@ section Compactness
 variable [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {J : P → SmoothAlmostComplexStructure I M} {U K : Set P}
 
-/-- **Sequential compactness of the one-marked moduli spaces of minimal area.** Marked
-`J (p n)`-holomorphic spheres of area `a > 0`, with `p n → p₀`, have a subsequence converging in the
-space of one-marked unparametrized maps to a marked `J p₀`-holomorphic sphere of area `a`, if every
-nonconstant `J p₀`-holomorphic sphere has area at least `a`. -/
+/-- **Sequential compactness of the one-marked moduli spaces of minimal area.** Let `J p` be almost
+complex structures on a closed manifold `M`, `C²` jointly in the point of `M` and a parameter `p`
+in an open subset `U` of a finite-dimensional space, let `p n → p₀ ∈ U`, and let the closed
+two-form `ω` tame every `J (p n)` and `J p₀`. If every nonconstant `J p₀`-holomorphic sphere has
+area at least `a`, then marked `J (p n)`-holomorphic spheres of area `a` have a subsequence
+converging in the space of one-marked unparametrized maps to a marked `J p₀`-holomorphic sphere of
+area `a`. -/
 theorem exists_strictMono_tendsto_mem_areaMarkedSphereModuli (hω : ω.IsClosed) (hU : IsOpen U)
     (hJ : ∀ α : M, ContDiffOn ℝ 2 (fun q : P × E ↦ (J q.1).inChart α q.2)
       (U ×ˢ (extChartAt I α).target)) {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀))
-    (hp₀ : p₀ ∈ U) (hJt : ∀ n, ω.Tames (J (p n))) (hJt₀ : ω.Tames (J p₀)) (ha : 0 < a)
+    (hp₀ : p₀ ∈ U) (hJt : ∀ n, ω.Tames (J (p n))) (hJt₀ : ω.Tames (J p₀))
     (hmin : ∀ (v : OnePoint ℂ → M) (hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v),
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
         (J p₀) v → (¬ ∀ z z', v z = v z') → a ≤ sphereIntegral ω.val (v ∞)
@@ -164,6 +186,12 @@ theorem exists_strictMono_tendsto_mem_areaMarkedSphereModuli (hω : ω.IsClosed)
     ∃ (φ : ℕ → ℕ) (y : MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) M), StrictMono φ ∧
       Tendsto (x ∘ φ) atTop (𝓝 y) ∧ y ∈ ω.areaMarkedSphereModuli (J p₀) a := by
   choose u z hxu hu hhol hua using hx
+  -- The area `a` is positive, since it is that of the nonconstant sphere `u 0`.
+  have ha : 0 < a := by
+    obtain ⟨y, y', hy⟩ := (u 0).exists_apply_ne
+    rw [← hua 0]
+    exact ((hJt 0).sphereIntegral_nonneg hω (hu 0) (hhol 0)).lt_of_ne fun h ↦
+      hy (((hJt 0).sphereIntegral_eq_zero_iff hω (hu 0) (hhol 0)).1 h.symm y y')
   obtain ⟨φ, g, v, hφ, hconv, hv, hvh, hva⟩ :=
     exists_strictMono_tendsto_comp_smul_of_forall_le_sphereIntegral hω hU hJ hp hp₀ hJt hJt₀ ha
       hmin (u := fun n ↦ (u n).toContinuousMap) hu hhol
@@ -179,7 +207,8 @@ theorem exists_strictMono_tendsto_mem_areaMarkedSphereModuli (hω : ω.IsClosed)
   have hgu : Tendsto (fun n ↦ (g n)⁻¹ • u (φ n)) atTop (𝓝 ⟨v, hnc⟩) := by
     rw [NonconstantMap.isEmbedding_toContinuousMap.tendsto_nhds_iff]
     refine hconv.congr fun n ↦ ContinuousMap.ext fun y ↦ ?_
-    exact (NonconstantMap.smul_apply (g n)⁻¹ (u (φ n)) y).trans (by rw [inv_inv]; rfl) |>.symm
+    simp only [Function.comp_apply, NonconstantMap.toContinuousMap_smul, ContinuousMap.comp_apply,
+      ContinuousMap.coe_mk, inv_inv]
   refine ((continuous_quotient_mk'.tendsto _).comp
     ((hgu.comp hψ.tendsto_atTop).prodMk_nhds hz)).congr fun n ↦ ?_
   refine Eq.trans (Quotient.sound ?_) (hxu (φ (ψ n)))
@@ -189,12 +218,12 @@ theorem exists_strictMono_tendsto_mem_areaMarkedSphereModuli (hω : ω.IsClosed)
 `J p` be almost complex structures on a closed manifold `M`, `C²` jointly in the point of `M` and a
 parameter `p` in an open subset `U` of a finite-dimensional space, and let `K ⊆ U` be compact. If
 the closed two-form `ω` tames `J p` for `p ∈ K` and every nonconstant `J p`-holomorphic sphere has
-area at least `a > 0`, then the space of pairs of `p ∈ K` and a one-marked unparametrized
+area at least `a`, then the space of pairs of `p ∈ K` and a one-marked unparametrized
 `J p`-holomorphic sphere of area `a` is compact. -/
 theorem isCompact_setOf_mem_areaMarkedSphereModuli (hω : ω.IsClosed) (hU : IsOpen U)
     (hJ : ∀ α : M, ContDiffOn ℝ 2 (fun q : P × E ↦ (J q.1).inChart α q.2)
       (U ×ˢ (extChartAt I α).target)) (hK : IsCompact K) (hKU : K ⊆ U)
-    (hJt : ∀ p ∈ K, ω.Tames (J p)) (ha : 0 < a)
+    (hJt : ∀ p ∈ K, ω.Tames (J p))
     (hmin : ∀ p ∈ K, ∀ (v : OnePoint ℂ → M) (hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v),
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
         (J p) v → (¬ ∀ z z', v z = v z') → a ≤ sphereIntegral ω.val (v ∞)
@@ -212,7 +241,7 @@ theorem isCompact_setOf_mem_areaMarkedSphereModuli (hω : ω.IsClosed) (hU : IsO
   refine (IsSeqCompact.isCountablyCompact fun q hq ↦ ?_).isCompact
   obtain ⟨p₀, hp₀, φ, hφ, hp⟩ := hK.tendsto_subseq fun n ↦ (hq n).1
   obtain ⟨ψ, y, hψ, hy, hym⟩ := exists_strictMono_tendsto_mem_areaMarkedSphereModuli hω hU hJ hp
-    (hKU hp₀) (fun n ↦ hJt _ (hq (φ n)).1) (hJt _ hp₀) ha (hmin _ hp₀) fun n ↦ (hq (φ n)).2
+    (hKU hp₀) (fun n ↦ hJt _ (hq (φ n)).1) (hJt _ hp₀) (hmin _ hp₀) fun n ↦ (hq (φ n)).2
   exact ⟨(p₀, y), ⟨hp₀, hym⟩, φ ∘ ψ, hφ.comp hψ, (hp.comp hψ.tendsto_atTop).prodMk_nhds hy⟩
 
 /-- **Compactness of the moduli spaces of minimal area over a compact family.** Under the hypotheses
@@ -221,14 +250,14 @@ and an unparametrized `J p`-holomorphic sphere of area `a` is compact. -/
 theorem isCompact_setOf_mem_areaSphereModuli (hω : ω.IsClosed) (hU : IsOpen U)
     (hJ : ∀ α : M, ContDiffOn ℝ 2 (fun q : P × E ↦ (J q.1).inChart α q.2)
       (U ×ˢ (extChartAt I α).target)) (hK : IsCompact K) (hKU : K ⊆ U)
-    (hJt : ∀ p ∈ K, ω.Tames (J p)) (ha : 0 < a)
+    (hJt : ∀ p ∈ K, ω.Tames (J p))
     (hmin : ∀ p ∈ K, ∀ (v : OnePoint ℂ → M) (hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v),
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
         (J p) v → (¬ ∀ z z', v z = v z') → a ≤ sphereIntegral ω.val (v ∞)
           (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧)) :
     IsCompact {q : P × UnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) M |
       q.1 ∈ K ∧ q.2 ∈ ω.areaSphereModuli (J q.1) a} := by
-  convert (isCompact_setOf_mem_areaMarkedSphereModuli hω hU hJ hK hKU hJt ha hmin).image
+  convert (isCompact_setOf_mem_areaMarkedSphereModuli hω hU hJ hK hKU hJt hmin).image
     (continuous_id.prodMap MarkedUnparametrizedMap.continuous_forget) using 1
   ext ⟨p, x⟩
   constructor
@@ -242,9 +271,9 @@ theorem isCompact_setOf_mem_areaSphereModuli (hω : ω.IsClosed) (hU : IsOpen U)
 end Compactness
 
 /-- **Compactness of the one-marked moduli space of minimal area.** If the closed two-form `ω` on a
-closed manifold tames `J` and every nonconstant `J`-holomorphic sphere has area at least `a > 0`,
-then the space of one-marked unparametrized `J`-holomorphic spheres of area `a` is compact. -/
-theorem isCompact_areaMarkedSphereModuli (hω : ω.IsClosed) (hJ : ω.Tames J) (ha : 0 < a)
+closed manifold tames `J` and every nonconstant `J`-holomorphic sphere has area at least `a`, then
+the space of one-marked unparametrized `J`-holomorphic spheres of area `a` is compact. -/
+theorem isCompact_areaMarkedSphereModuli (hω : ω.IsClosed) (hJ : ω.Tames J)
     (hmin : ∀ (v : OnePoint ℂ → M) (hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v),
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J v →
         (¬ ∀ z z', v z = v z') → a ≤ sphereIntegral ω.val (v ∞)
@@ -252,22 +281,22 @@ theorem isCompact_areaMarkedSphereModuli (hω : ω.IsClosed) (hJ : ω.Tames J) (
     IsCompact (ω.areaMarkedSphereModuli J a) := by
   convert (isCompact_setOf_mem_areaMarkedSphereModuli (P := ℝ) (J := fun _ ↦ J) (K := {0}) hω
     isOpen_univ (fun α ↦ ((J.contDiffOn_inChart α).of_le (by simp)).comp contDiff_snd.contDiffOn
-      fun _ h ↦ h.2) isCompact_singleton (subset_univ _) (fun _ _ ↦ hJ) ha
+      fun _ h ↦ h.2) isCompact_singleton (subset_univ _) (fun _ _ ↦ hJ)
     fun _ _ ↦ hmin).image continuous_snd using 1
   ext x
   simp
 
 /-- **Compactness of the moduli space of minimal area.** If the closed two-form `ω` on a closed
-manifold tames `J` and every nonconstant `J`-holomorphic sphere has area at least `a > 0`, then the
+manifold tames `J` and every nonconstant `J`-holomorphic sphere has area at least `a`, then the
 space of unparametrized `J`-holomorphic spheres of area `a` is compact. -/
-theorem isCompact_areaSphereModuli (hω : ω.IsClosed) (hJ : ω.Tames J) (ha : 0 < a)
+theorem isCompact_areaSphereModuli (hω : ω.IsClosed) (hJ : ω.Tames J)
     (hmin : ∀ (v : OnePoint ℂ → M) (hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v),
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J v →
         (¬ ∀ z z', v z = v z') → a ≤ sphereIntegral ω.val (v ∞)
           (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧)) :
     IsCompact (ω.areaSphereModuli J a) := by
   rw [← image_forget_areaMarkedSphereModuli]
-  exact (isCompact_areaMarkedSphereModuli hω hJ ha hmin).image
+  exact (isCompact_areaMarkedSphereModuli hω hJ hmin).image
     MarkedUnparametrizedMap.continuous_forget
 
 end TauCeti.SmoothTwoForm
