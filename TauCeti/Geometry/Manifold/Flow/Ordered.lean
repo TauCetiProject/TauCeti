@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Ordered compositions of flows
@@ -208,7 +208,7 @@ theorem apply_orderedFlowOf_of_mfderiv_apply_eq_zero {F H' N : Type*}
     -- The first flow moves `y` along an integral curve, along which `g` is constant.
     have h (y : M) : g (flowOf (v 0) (s 0) y) = g y := by
       simpa using (((hc 0).isMIntegralCurve_flowOf (hv 0) y).isMIntegralCurveOn
-        Set.univ).apply_eq_of_mfderiv_apply_eq_zero isOpen_univ isPreconnected_univ
+        Set.univ).apply_eq_of_mfderiv_apply_eq_zero isPreconnected_univ
         (fun _ _ ↦ hg _) (fun _ _ ↦ hvg 0 _) (Set.mem_univ 0) (Set.mem_univ (s 0))
     rw [orderedFlowOf_succ, Function.comp_apply, h]
     exact ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ hvg i.succ) _

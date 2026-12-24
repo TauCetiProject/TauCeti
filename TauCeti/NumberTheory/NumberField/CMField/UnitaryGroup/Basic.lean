@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -825,12 +826,6 @@ inside `GL_n(E_∞) × GL_n(𝔸_f) ≅ GL_n(𝔸)`: the adelic matrices preserv
 identifies it with the product of `G_∞(s)` and `G_f`. -/
 abbrev adelicUnitaryGroup (s : ι → ℤˣ) : Subgroup (GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) :=
   (infiniteAdelicUnitaryGroup E s).prod (finiteAdelicUnitaryGroup E ι)
-
-variable {E} in
-/-- The archimedean adelic unitary group is locally compact, as a closed subset of the matrices over
-`E_∞`. -/
-instance {s : ι → ℤˣ} : LocallyCompactSpace (infiniteAdelicUnitaryGroup E s) :=
-  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).locallyCompactSpace
 
 /-- The finite component `G(s) → G_f`, `(g_∞, g_f) ↦ g_f`. -/
 def adelicUnitaryGroup.finitePart (s : ι → ℤˣ) :

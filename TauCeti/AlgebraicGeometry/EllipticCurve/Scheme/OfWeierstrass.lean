@@ -90,24 +90,7 @@ noncomputable def toEllipticCurveGeom : EllipticCurveGeom (Spec (.of R)) where
   zero := W.projModelZero
   localModel := ⟨{
     index := PUnit
-    chart _ := {
-      base := Spec (.of R)
-      baseMap := 𝟙 _
-      baseMap_open := inferInstance
-      ring := .of R
-      baseIso := Iso.refl _
-      equation := W
-      equation_elliptic := inferInstance
-      pullbackCarrier := W.projModel
-      toTotal := 𝟙 _
-      toBase := W.projModelOver
-      isPullback := .of_id_fst
-      modelIso := Iso.refl _
-      modelIso_over := by simp
-      pulledZero := W.projModelZero
-      pulledZero_toBase := W.projModelZero_projModelOver
-      pulledZero_toTotal := by simp
-      modelIso_zero := by simp }
+    chart _ := .ofIsPullback (𝟙 _) W (𝟙 _) .of_id_fst (by simp)
     covers s := ⟨PUnit.unit, s, rfl⟩ }⟩
 
 /-- The isomorphism identifying the total space of `toEllipticCurveGeom W` with the projective model

@@ -84,27 +84,9 @@ private lemma isCategoricalEquivalence_lift_precomp (h₁ : IsLocalization f₁ 
   let k := Subcomplex.isoOfPreimageEq (Iso.refl ((ihom Y).obj E))
     (A := functorsInverting V₂ E) (by rw [Iso.refl_inv, Subcomplex.preimage_id, hsrc])
   let j := functorsInverting.unionIso V₁ V E
-  have heq : Subcomplex.lift _ hle =
-      k.hom ≫ fullEnhancedSubcategory.map F (fun _ h ↦ h) ≫ j.hom := by
-    rw [← cancel_mono (functorsInverting (V₁ ∪ V) E).ι]
-    simp [k, j, F, P]
-  -- The `1`-morphisms of the bicategory of quasicategories compose as maps of simplicial sets.
-  let Q₂ : QCat.{u} := ⟨functorsInverting V₂ E, inferInstance⟩
-  let QA : QCat.{u} := ⟨((ihom Y).obj E).fullEnhancedSubcategory fun a ↦ P (F.app _ a),
-    inferInstance⟩
-  let QB : QCat.{u} := ⟨(functorsInverting V₁ E).toSSet.fullEnhancedSubcategory P, inferInstance⟩
-  let Q : QCat.{u} := ⟨functorsInverting (V₁ ∪ V) E, inferInstance⟩
-  have hcomp : ObjectProperty.homMk (Subcomplex.lift _ hle) =
-      ObjectProperty.homMk (X := Q₂) (Y := QA) k.hom ≫
-      ObjectProperty.homMk (Y := QB) (fullEnhancedSubcategory.map F (fun _ h ↦ h)) ≫
-      ObjectProperty.homMk (Y := Q) j.hom := by
-    ext1
-    exact heq
-  rw [hcomp]
-  exact (QCat.IsCategoricalEquivalence.of_isIso
-    (ObjectProperty.isoMk (P := Quasicategory) (X := Q₂) (Y := QA) k).hom).comp
-    (hR.comp (QCat.IsCategoricalEquivalence.of_isIso
-      (ObjectProperty.isoMk (P := Quasicategory) (X := QB) (Y := Q) j).hom))
+  refine (QCat.IsCategoricalEquivalence.iff_of_comm_iso k j.symm ?_).2 hR
+  rw [← cancel_mono j.hom, ← cancel_mono (functorsInverting (V₁ ∪ V) E).ι]
+  simp [k, j, F, P]
 
 /-- **Composites of localizations.** Let `f₁ : X ⟶ Y` be a localization at `V₁` and
 `f₂ : Y ⟶ Z` a localization at `V₂`. If `f₁` sends the edges of `V` into `V₂`, and every map
