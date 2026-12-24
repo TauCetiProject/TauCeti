@@ -9,7 +9,11 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.TensorProduct.Free
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.LinearAlgebra.TensorProduct.Hom
+import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 
 /-!
 # Residually absolutely irreducible representations
@@ -27,7 +31,10 @@ and Urban's polarizations of the middle constituent of their lattice constructio
 a scalar and symmetric or skew-symmetric
 (`Representation.IsPolarization.exists_eq_smul_of_isIntertwiningMap`,
 `Representation.IsPolarization.flip_eq_or_flip_eq_neg`), which take the surjectivity of
-`algebraMap A (IntertwiningMap ρ ρ)` as a hypothesis.
+`algebraMap A (IntertwiningMap ρ ρ)` as a hypothesis. The same argument applies to finitely many
+residually absolutely irreducible representations on free modules (necessarily of finite rank)
+whose reductions are pairwise inequivalent: Jacobson density over `κ` and Nakayama's lemma show
+that `A[G]` maps onto the product of their endomorphism algebras.
 
 The remaining results drop freeness. The reduction still controls `V` modulo `𝔪 V`. If
 `κ ⊗_A V` is irreducible and `V` is finite, a subrepresentation not contained in `𝔪 V` reduces to
@@ -46,11 +53,16 @@ irreducible, every endomorphism of `V` commuting with `ρ` agrees with a scalar 
 * `Representation.algebraMap_intertwiningMap_surjective_of_isAbsolutelyIrreducible_baseChange`:
   every endomorphism commuting with a residually absolutely irreducible representation is a
   scalar.
+* `Representation.exists_forall_asAlgebraHom_eq_of_isAbsolutelyIrreducible_baseChange`: `A[G]`
+  maps onto `∏ i, End_A(W i)` for residually absolutely irreducible representations on free
+  modules with pairwise inequivalent reductions.
 
 ## References
 
 * C. Skinner, E. Urban, *The Iwasawa main conjectures for GL₂*, Invent. Math. 195 (2014), §4.2.2
   and §4.2.3(3).
+* G. Chenevier, *The p-adic analytic space of pseudocharacters of a profinite group, and
+  pseudorepresentations over arbitrary rings*, arXiv:0809.0415v2, proof of Theorem 2.22, p. 34.
 -/
 
 public section
@@ -150,5 +162,69 @@ theorem algebraMap_intertwiningMap_surjective_of_isAbsolutelyIrreducible_baseCha
     fun g ↦ f.isIntertwining' g
   refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)⟩
   simpa using congr($ha v)
+
+open scoped MonoidAlgebra in
+/-- The `i`-th coordinate of the lift of `MonoidHom.pi σ` is the action of `R[G]` through `σ i`. -/
+private theorem lift_pi_apply {R ι : Type*} [CommRing R] {U : ι → Type*}
+    [∀ i, AddCommGroup (U i)] [∀ i, Module R (U i)] (σ : ∀ i, Representation R G (U i)) (a : R[G])
+    (i : ι) :
+    MonoidAlgebra.lift R (∀ i, Module.End R (U i)) G (MonoidHom.pi σ) a i =
+      (σ i).asAlgebraHom a := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g => simp
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | smul r x hx => simp only [map_smul, Pi.smul_apply, hx]
+
+open scoped MonoidAlgebra in
+/-- **Jacobson density for residually absolutely irreducible representations.** Let `ρ i` be
+finitely many representations of a monoid `G` on free modules over a local ring `A`, whose
+reductions to the residue field are absolutely irreducible and pairwise inequivalent. Then the
+monoid algebra `A[G]` maps onto `∏ i, End_A(W i)`: every family of endomorphisms is the action of
+one element of `A[G]`. -/
+theorem exists_forall_asAlgebraHom_eq_of_isAbsolutelyIrreducible_baseChange {ι : Type*}
+    [Finite ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module A (W i)]
+    [∀ i, Module.Free A (W i)] (ρ : ∀ i, Representation A G (W i))
+    (hρ : ∀ i, ((ρ i).baseChange (ResidueField A)).IsAbsolutelyIrreducible)
+    (h : Pairwise fun i j ↦
+      IsEmpty (((ρ i).baseChange (ResidueField A)).Equiv ((ρ j).baseChange (ResidueField A))))
+    (f : ∀ i, Module.End A (W i)) :
+    ∃ a : A[G], ∀ i, (ρ i).asAlgebraHom a = f i := by
+  -- Each `W i` has finite rank, since a basis of `W i` gives one of `κ ⊗_A W i`.
+  have (i : ι) : Module.Finite A (W i) := by
+    have := (hρ i).finiteDimensional
+    have := Module.Finite.finite_basis
+      (Algebra.TensorProduct.basis (ResidueField A) (Module.Free.chooseBasis A (W i)))
+    exact Module.Finite.of_basis (Module.Free.chooseBasis A (W i))
+  suffices hspan : Submodule.span A (Set.range (MonoidHom.pi ρ)) = ⊤ by
+    have hf : f ∈ Subalgebra.toSubmodule
+        (MonoidAlgebra.lift A (∀ i, Module.End A (W i)) G (MonoidHom.pi ρ)).range := by
+      rw [MonoidAlgebra.toSubmodule_range_lift, hspan]
+      exact Submodule.mem_top
+    obtain ⟨a, ha⟩ := hf
+    exact ⟨a, fun i ↦ (lift_pi_apply ρ a i).symm.trans congr($ha i)⟩
+  -- Over the residue field, the reductions of the `ρ i` span `∏ i, End(κ ⊗_A W i)`.
+  have hspanκ : Submodule.span (ResidueField A)
+      (Set.range (MonoidHom.pi fun i ↦ (ρ i).baseChange (ResidueField A))) = ⊤ := by
+    rw [← MonoidAlgebra.toSubmodule_range_lift, Algebra.toSubmodule_eq_top, AlgHom.range_eq_top]
+    intro T
+    obtain ⟨a, ha⟩ := exists_forall_asAlgebraHom_eq_of_isAbsolutelyIrreducible _ hρ h T
+    exact ⟨a, funext fun i ↦ (lift_pi_apply _ a i).trans (ha i)⟩
+  -- Nakayama's lemma lifts this to `A`, through `κ ⊗_A ∏ i, End_A(W i) ≃ ∏ i, End(κ ⊗_A W i)`.
+  rw [← map_tensorProduct_mk_eq_top, Submodule.map_span, ← Set.range_comp,
+    ← Submodule.restrictScalars_span A (ResidueField A) residue_surjective,
+    Submodule.restrictScalars_eq_top_iff]
+  let e := (IsBaseChange.pi _ fun i ↦
+    LinearMap.isBaseChange_baseChangeHom A (ResidueField A) (W i) (W i)).equiv
+  have hrange : TensorProduct.mk A (ResidueField A) (∀ i, Module.End A (W i)) 1 ∘
+      MonoidHom.pi ρ = e.symm ∘ MonoidHom.pi fun i ↦ (ρ i).baseChange (ResidueField A) := by
+    funext g
+    rw [Function.comp_apply, Function.comp_apply, eq_comm, LinearEquiv.symm_apply_eq]
+    ext i : 1
+    simp [e, IsBaseChange.equiv_tmul, baseChange_apply]
+  have key := Submodule.map_span e.symm.toLinearMap
+    (Set.range (MonoidHom.pi fun i ↦ (ρ i).baseChange (ResidueField A)))
+  rw [hspanκ, Submodule.map_top, LinearEquiv.range] at key
+  rw [hrange, Set.range_comp]
+  exact key.symm
 
 end Representation
