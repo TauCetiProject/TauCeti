@@ -16,8 +16,8 @@ Let `θ` be a lattice-invariant form on the standard space of data with `W.entir
 injective, let `c` be a scale at which the values `θ(ϱ(finVec x) vac°)` of the integral vacuum
 `vac° = c ^ #n • vac` are `v`-integral, and let `b` be a natural number with `v b = 1`. Let `F`
 satisfy `θ F = 1`, with entire theta function `Θ_F` fixed by the signed translations along
-`b • 𝔞₀ⁿ`. Then `vac°` is a combination of translates `ϱ(finVec y_j) F`, with coefficients of
-valuation at most `1` and points `y_j` with `b y_j ∈ 𝔞₀ⁿ`.
+`b • 𝔞₀ⁿ`. Then `vac°` is a combination of translates `ϱ(finVec (α⁻¹ y_j)) F`, with
+coefficients of valuation at most `1` and rational points `y_j ∈ Eⁿ` with `b y_j ∈ 𝔞₀ⁿ`.
 
 ## Main results
 

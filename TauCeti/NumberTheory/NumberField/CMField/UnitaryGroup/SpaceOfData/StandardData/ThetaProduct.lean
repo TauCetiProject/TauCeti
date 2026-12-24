@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.StandardData.VacuumExpansion
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.StandardData
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
+import TauCeti.RingTheory.MvPowerSeries.Subst.Subring
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Jets of standard data as theta products
@@ -16,10 +18,10 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImag
 The jet series of a standard datum of level `δ₀`, read through `ι`, is a power of a product of
 copies of `Θ` along linear forms times a series in the substituted coordinates `Y`, where `Θ` and
 `Y` are the Taylor series at `0` of the translated theta function and of the translated `y` of a CM
-lattice, read through `ι`. The series with this property form a
-submodule over the valuation ring (`TauCeti.WeilData.jetMultiples`), which contains the
-translates of the integral vacuum by points made integral by `δ₀` once the vacuum is expanded in
-translates of a resolution product.
+lattice, read through `ι`. The data whose jet series are multiples of a fixed series in this sense
+form a submodule over the valuation ring (`TauCeti.WeilData.jetMultiples`), which contains the
+translates of the integral vacuum by points `x` with `δ₀ x` integral outside `S`, once the vacuum
+is expanded in translates of a resolution product.
 
 ## Main definitions and results
 
@@ -57,26 +59,20 @@ def jetMultiples (hvι : ∀ z, v z ≤ 1 → ‖ι z‖ ≤ 1) (θ : W.spaceOfD
     (a : ℂ) (P : MvPowerSeries (InfinitePlace E × n) K) {σ : Type*}
     {Ys : σ → MvPowerSeries (InfinitePlace E × n) K} (hYs : MvPowerSeries.HasSubst Ys) :
     Submodule v.valuationSubring (W.spaceOfData (1 : n → ℤˣ)) where
-  carrier := {g | ∃ H : MvPowerSeries σ (Subring.unitClosedBall K),
-    (W.jetSeries θ a g).map ι = P * MvPowerSeries.subst Ys H}
-  zero_mem' := ⟨0, by
-    rw [← MvPowerSeries.coe_substAlgHom hYs]
-    simp only [map_zero, mul_zero]⟩
+  carrier := {g | ∃ G ∈ MvPowerSeries.substSubring (Subring.unitClosedBall K) Ys hYs,
+    (W.jetSeries θ a g).map ι = P * G}
+  zero_mem' := ⟨0, zero_mem _, by simp only [map_zero, mul_zero]⟩
   add_mem' := by
-    rintro g g' ⟨H, hH⟩ ⟨H', hH'⟩
-    refine ⟨H + H', ?_⟩
-    rw [map_add, map_add, hH, hH', ← MvPowerSeries.coe_substAlgHom hYs, map_add, mul_add]
+    rintro g g' ⟨G, hG, hg⟩ ⟨G', hG', hg'⟩
+    exact ⟨G + G', add_mem hG hG', by rw [map_add, map_add, hg, hg', mul_add]⟩
   smul_mem' := by
-    rintro r g ⟨H, hH⟩
-    have hr : ι r ∈ Subring.unitClosedBall K :=
-      Subring.mem_unitClosedBall.2 (hvι r ((Valuation.mem_valuationSubring_iff v r).1 r.property))
-    refine ⟨(⟨ι r, hr⟩ : Subring.unitClosedBall K) • H, ?_⟩
+    rintro r g ⟨G, hG, hg⟩
+    refine ⟨ι r • G, MvPowerSeries.smul_mem_substSubring (Subring.mem_unitClosedBall.2
+      (hvι r ((Valuation.mem_valuationSubring_iff v r).1 r.property))) hG, ?_⟩
     -- `r` acts on the space of data through its image `(r : ℂ)`.
     change (W.jetSeries θ a ((r : ℂ) • g)).map ι = _
-    rw [map_smul, MvPowerSeries.smul_eq_C_mul, map_mul, MvPowerSeries.map_C, hH,
-      ← MvPowerSeries.coe_substAlgHom hYs, map_smul]
-    simp only [Algebra.smul_def, MvPowerSeries.algebraMap_apply, Algebra.algebraMap_ofSubring,
-      Subring.subtype_apply]
+    rw [map_smul, MvPowerSeries.smul_eq_C_mul, map_mul, MvPowerSeries.map_C, hg,
+      MvPowerSeries.smul_eq_C_mul]
     ring
 
 /-- Membership in `jetMultiples`: the jet series at `a`, read through `ι`, is `P` times a series
@@ -87,8 +83,18 @@ over the unit ball `𝒪` of `K` in the series `Ys`. -/
     {g : W.spaceOfData (1 : n → ℤˣ)} :
     g ∈ W.jetMultiples v ι hvι θ a P hYs ↔
       ∃ H : MvPowerSeries σ (Subring.unitClosedBall K),
-        (W.jetSeries θ a g).map ι = P * MvPowerSeries.subst Ys H :=
-  Iff.rfl
+        (W.jetSeries θ a g).map ι = P * MvPowerSeries.subst Ys H := by
+  have hsub (H : MvPowerSeries σ (Subring.unitClosedBall K)) :
+      MvPowerSeries.subst Ys H = (H.map (Subring.unitClosedBall K).subtype).subst Ys := by
+    rw [← MvPowerSeries.coe_substAlgHom hYs, MvPowerSeries.substAlgHom_apply_eq_subst_map,
+      Algebra.algebraMap_ofSubring]
+  simp only [jetMultiples, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
+    Set.mem_ofPred_eq, MvPowerSeries.mem_substSubring_iff, hsub]
+  constructor
+  · rintro ⟨_, ⟨H, rfl⟩, hg⟩
+    exact ⟨H, hg⟩
+  · rintro ⟨H, hH⟩
+    exact ⟨_, ⟨H, rfl⟩, hH⟩
 
 section Resolution
 
