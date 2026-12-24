@@ -21,7 +21,7 @@ of the Dedekind zeta function as a finite divisor sum,
 term of Hirzebruch's formulas for the Euler number and the self-intersection of the canonical
 class of a Hilbert modular surface.
 
-This file defines the two sides of the arithmetic half of that formula: the natural number
+This file defines the arithmetic side of that formula: the natural number
 `TauCeti.HilbertModular.siegelDivisorSum D` and the rational number
 `TauCeti.HilbertModular.siegelZetaMinusOne D`, which is that sum divided by `60`. It proves that
 the divisor sum is positive exactly when `D ≥ 4`, so the Siegel value is positive for every
@@ -31,11 +31,9 @@ sum for the first fourteen real quadratic discriminants.
 For a discriminant `D ≡ 0, 1 mod 4` the integer division in `(D - b²) / 4` is exact, since
 `b² ≡ D mod 4` when `b ≡ D mod 2`.
 
-The identification of `siegelZetaMinusOne D` with `ζ_F(-1)` is the theorem of Siegel and
-Zagier, which is not proved here. Its analytic side is
-`TauCeti.LFunctions.dedekindZetaC_neg_one`, which computes `ζ_F(-1) = B₂,χ_D / 24` through the
-generalized Bernoulli number of the quadratic character of `F`; what remains is the identity
-`B₂,χ_D / 24 = siegelZetaMinusOne D`.
+Siegel's formula itself, the identification of `siegelZetaMinusOne D` with `ζ_F(-1)`, is
+`TauCeti.HilbertModular.dedekindZetaC_neg_one_eq_siegelZetaMinusOne` in
+`TauCeti.NumberTheory.HilbertModular.Siegel.Formula`.
 
 ## Main definitions
 
