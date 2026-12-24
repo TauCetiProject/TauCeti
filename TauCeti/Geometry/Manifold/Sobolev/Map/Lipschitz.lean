@@ -69,6 +69,8 @@ theorem hasWeakMFDerivMap_mfderiv (hf : ContMDiffHolder I J 0 1 f) :
   filter_upwards [hd] with y hy hyΩ
   rw [SetLike.mem_coe, mem_chartDomain, extChartAt_source] at hyΩ
   have h := interior_subset hyΩ
+  -- By definition, `extChartAt I x` is `(chartAt H x).extend I`, so the preferred charts
+  -- give `writtenInExtChartAt I J x f` as the representative in `chartTangentHom_mfderiv`.
   exact (chartTangentHom_mfderiv (IsManifold.chart_mem_maximalAtlas x)
     (IsManifold.chart_mem_maximalAtlas (f x)) (interior_mono inter_subset_left hyΩ)
     h.2 (hy h.1)).symm
