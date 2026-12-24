@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Continuous-time Cesàro means
@@ -222,8 +223,7 @@ theorem tendsto_of_tendsto_average_of_slowlyOscillating {E : Type*} [NormedAddCo
     (hA : Tendsto (fun T : ℝ => T⁻¹ • ∫ t in (0 : ℝ)..T, φ t) atTop (𝓝 A)) :
     Tendsto φ atTop (𝓝 A) := by
   have hint {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : IntervalIntegrable φ volume a b :=
-    (hφ.integrableOn_compact_subset (Set.Icc_subset_Ici_self.trans
-      (Set.Ici_subset_Ici.2 (le_min ha hb))) isCompact_uIcc).intervalIntegrable
+    hφ.intervalIntegrable (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.2 (le_min ha hb)))
   rw [Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨c, hc, hosc⟩ := hosc (ε / 2) (half_pos hε)

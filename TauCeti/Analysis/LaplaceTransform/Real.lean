@@ -8,9 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Convolution
+import TauCeti.MeasureTheory.Integral.Exp.Damped
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -38,6 +41,11 @@ Lebesgue-measure (`volume`) result for a Banach target space `E`.
   measure `volume` and a real Banach space `E`, if `h : ℝ → E` is locally integrable on `[0, ∞)`
   and `h t → L` as `t → ∞`, then
   `p ^ (j + 1) • ∫ t in Ioi 0, (exp (-(p * t)) * t ^ j) • h t → j ! • L` as `p → 0⁺`.
+* `IntervalIntegrable.tendsto_intervalIntegral_exp_neg_mul_smul`: for any measure `μ`, the Laplace
+  integral of an interval integrable function over a bounded interval tends to its integral as
+  `p → 0⁺`.
+* `TauCeti.integral_exp_neg_mul_smul_eq_smul_integral_primitive`: the Laplace integral of `f` at
+  `x > 0` is `x` times that of the primitive `t ↦ ∫ u in 0..t, f u`.
 -/
 
 public section
@@ -137,7 +145,8 @@ theorem tendsto_pow_succ_smul_integral_exp_neg_mul_mul_pow_smul_nhdsGT_zero [Com
   filter_upwards [hsmall, self_mem_nhdsWithin] with p hpK (hp : 0 < p)
   obtain ⟨hint_sub, hnorm⟩ := integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le
     (h := fun t ↦ h t - L) hp (le_max_right T₀ 0) j (hh.sub (locallyIntegrableOn_const L))
-    fun t ht ↦ by simpa [dist_eq_norm] using hT₀ t ((le_max_left T₀ 0).trans (mem_Ioi.mp ht).le)
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
+      simpa [dist_eq_norm] using hT₀ t ((le_max_left T₀ 0).trans (mem_Ioi.mp ht).le))
   have hw : IntegrableOn (fun t : ℝ ↦ Real.exp (-(p * t)) * t ^ j) (Ioi 0) :=
     (integrableOn_pow_mul_exp_neg_mul_Ioi j hp).congr_fun
       (fun t _ ↦ mul_comm (t ^ j) (Real.exp (-(p * t)))) measurableSet_Ioi
@@ -162,5 +171,49 @@ theorem tendsto_pow_succ_smul_integral_exp_neg_mul_mul_pow_smul_nhdsGT_zero [Com
     _ = p ^ (j + 1) * K + δ / 2 := by
         rw [mul_add]; congr 1; simp only [c]; field_simp [hp.ne', hj_pos.ne']
     _ < δ := by linarith
+
+/-- **Abelian limit over a bounded interval.** If `f` is interval integrable between `a` and `b`
+with respect to `μ`, then `∫ t in a..b, exp (-(x * t)) • f t ∂μ → ∫ t in a..b, f t ∂μ` as
+`x → 0⁺`. -/
+theorem _root_.IntervalIntegrable.tendsto_intervalIntegral_exp_neg_mul_smul {μ : Measure ℝ}
+    {f : ℝ → E} {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
+    Tendsto (fun x : ℝ ↦ ∫ t in a..b, Real.exp (-(x * t)) • f t ∂μ) (𝓝[>] 0)
+      (𝓝 (∫ t in a..b, f t ∂μ)) := by
+  have hIoc {c d : ℝ} (hcd : IntegrableOn f (Ioc c d) μ) :
+      Tendsto (fun x : ℝ ↦ ∫ t in Ioc c d, Real.exp (-(x * t)) • f t ∂μ) (𝓝[>] 0)
+        (𝓝 (∫ t in Ioc c d, f t ∂μ)) := by
+    have hr : (μ.restrict (Iic d)).restrict (Ioi c) = μ.restrict (Ioc c d) := by
+      rw [Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Iic]
+    have h : IntegrableOn f (Ioi c) (μ.restrict (Iic d)) := by rwa [IntegrableOn, hr]
+    simpa only [hr, neg_mul] using h.tendsto_setIntegral_Ioi_exp_neg_mul_smul
+  exact (hIoc hf.1).sub (hIoc hf.2)
+
+/-- If `e^{-xt} f(t)` is integrable on `(0, ∞)` for a real `x > 0`, then the primitive
+`Φ(t) = ∫₀^t f` satisfies `∫₀^∞ e^{-xt} f(t) dt = x ∫₀^∞ e^{-xt} Φ(t) dt`. -/
+theorem integral_exp_neg_mul_smul_eq_smul_integral_primitive {f : ℝ → E} {x : ℝ}
+    (hx : 0 < x) (hf : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0)) :
+    ∫ t in Ioi 0, Real.exp (-(x * t)) • f t =
+      x • ∫ t in Ioi 0, Real.exp (-(x * t)) • ∫ u in (0 : ℝ)..t, f u := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  have hg : IntegrableOn (fun t ↦ Real.exp (-(x * t))) (Ioi 0) := by
+    simpa only [neg_mul] using exp_neg_integrableOn_Ioi 0 hx
+  have hconv := integral_posConvolution hf hg (ContinuousLinearMap.lsmul ℝ ℝ).flip
+  have hval : ∫ t in Ioi 0, Real.exp (-(x * t)) = x⁻¹ := by
+    simpa only [neg_mul, neg_div_neg_eq, mul_zero, Real.exp_zero, one_div] using
+      integral_exp_mul_Ioi (neg_lt_zero.2 hx) 0
+  have hint (t : ℝ) : ∫ u in (0 : ℝ)..t, (ContinuousLinearMap.lsmul ℝ ℝ).flip
+      (Real.exp (-(x * u)) • f u) (Real.exp (-(x * (t - u)))) =
+      Real.exp (-(x * t)) • ∫ u in (0 : ℝ)..t, f u := by
+    rw [← intervalIntegral.integral_smul]
+    refine intervalIntegral.integral_congr fun u _ ↦ ?_
+    simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]
+    rw [smul_smul, ← Real.exp_add]
+    congr 2
+    ring
+  simp_rw [hint] at hconv
+  rw [hconv, hval, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, smul_smul,
+    mul_inv_cancel₀ hx.ne', one_smul]
 
 end TauCeti

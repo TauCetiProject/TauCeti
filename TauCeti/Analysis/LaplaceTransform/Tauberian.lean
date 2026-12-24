@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Convolution
+import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.LaplaceTransform.ExponentialDensity
+import TauCeti.Analysis.LaplaceTransform.Real
+import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Analysis.SpecificLimits.Cesaro.Integral
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Tauberian theorems for Laplace integrals at the origin
@@ -40,15 +41,19 @@ bounded `f`, convergence of the Abel means to `A` gives `∫₀^∞ h(u) f(αu) 
 
 ## Main results
 
-* `TauCeti.integrableOn_exp_neg_mul_smul_of_ae_norm_le`: the absolute convergence of `F(x)`.
 * `TauCeti.tendsto_integral_smul_comp_mul_of_tendsto_smul_integral_exp_neg_mul_smul`: the statement
   for a general kernel.
 * `TauCeti.tendsto_average_of_tendsto_smul_integral_exp_neg_mul_smul`: from Abel to Cesàro means
   for bounded functions.
-* `TauCeti.integral_exp_neg_mul_smul_eq_smul_integral_primitive`: `F(x) = x ∫₀^∞ e^{-xt} Φ(t) dt`
-  for the primitive `Φ(t) = ∫₀^t f`.
 * `TauCeti.tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul`: the Hardy–Littlewood
   theorem.
+
+The absolute convergence of `F(x)` for `x > 0` is
+`TauCeti.integrableOn_exp_neg_mul_smul_of_ae_norm_le`, in
+`TauCeti.MeasureTheory.Integral.Exp.Decay`. The identity `F(x) = x ∫₀^∞ e^{-xt} Φ(t) dt` for the
+primitive `Φ(t) = ∫₀^t f`, which reduces the second theorem to the first, is
+`TauCeti.integral_exp_neg_mul_smul_eq_smul_integral_primitive`, in
+`TauCeti.Analysis.LaplaceTransform.Real`.
 
 ## References
 
@@ -60,47 +65,13 @@ bounded `f`, convergence of the Abel means to `A` gives `∫₀^∞ h(u) f(αu) 
 public section
 
 open Filter MeasureTheory Set
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {τ M x : ℝ} {A : E}
-
-/-! ### Absolute convergence -/
-
-/-- If `f` is locally integrable on `[0, ∞)` and bounded almost everywhere on `[τ, ∞)`, then its
-Laplace integral converges absolutely at every real `x > 0`. -/
-theorem integrableOn_exp_neg_mul_smul_of_ae_norm_le (hf : LocallyIntegrableOn f (Ici 0))
-    (hM : ∀ᵐ t ∂volume.restrict (Ici τ), ‖f t‖ ≤ M) (hx : 0 < x) :
-    IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0) := by
-  have hc : Continuous fun t ↦ Real.exp (-(x * t)) := by fun_prop
-  have ha : 0 ≤ max τ 0 := le_max_right _ _
-  rw [← Ioc_union_Ioi_eq_Ioi ha]
-  refine IntegrableOn.union ?_ ?_
-  · exact ((hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).continuousOn_smul
-      hc.continuousOn isCompact_Icc).mono_set Ioc_subset_Icc_self
-  · refine Integrable.mono' ((exp_neg_integrableOn_Ioi (max τ 0) hx).const_mul M)
-      (hc.aestronglyMeasurable.smul
-        (hf.aestronglyMeasurable.mono_set ((Ioi_subset_Ioi ha).trans Ioi_subset_Ici_self))) ?_
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset
-      ((Ioi_subset_Ioi (le_max_left τ 0)).trans Ioi_subset_Ici_self) hM] with t ht
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm, neg_mul]
-    gcongr
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {τ M : ℝ} {A : E}
 
 /-! ### From Abel to Cesàro means -/
-
-/-- Dilation by `c > 0` preserves null sets of `(0, ∞)`. -/
-private theorem quasiMeasurePreserving_mul_left_Ioi {c : ℝ} (hc : 0 < c) :
-    QuasiMeasurePreserving (c * ·) (volume.restrict (Ioi (0 : ℝ))) (volume.restrict (Ioi 0)) :=
-  (Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) hc.ne').restrict
-    fun _ hu ↦ mul_pos hc hu
-
-/-- The integrals defining the dilation means of a bounded function converge absolutely. -/
-private theorem integrable_smul_comp_mul (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0)))
-    (hM : ∀ᵐ t ∂volume.restrict (Ioi 0), ‖f t‖ ≤ M) {c : ℝ} (hc : 0 < c) {k : ℝ → ℝ}
-    (hk : IntegrableOn k (Ioi 0)) : IntegrableOn (fun u ↦ k u • f (c * u)) (Ioi 0) :=
-  hk.smul_bdd M (hf.comp_quasiMeasurePreserving (quasiMeasurePreserving_mul_left_Ioi hc))
-    ((quasiMeasurePreserving_mul_left_Ioi hc).ae hM)
 
 /-- The dilation means of `f` against the kernel `u ↦ e^{-βu}` are `β⁻¹` times its Abel means. -/
 private theorem tendsto_integral_exp_neg_mul_smul_comp_mul
@@ -122,77 +93,29 @@ private theorem tendsto_integral_exp_neg_mul_smul_comp_mul
   congr 1
   field_simp
 
-/-- For bounded `f`, the kernels in `L¹(0, ∞)` whose dilation means converge to their integral
-times `A` form a closed set. -/
-private theorem isClosed_setOf_tendsto_integral_smul_comp_mul
+/-- For bounded `f` with values in a Banach space, the dilation means of `f` against `k ∈ L¹(0, ∞)`
+are given, for `α ≥ 1`, by a uniformly bounded family of operators on `L¹(0, ∞)`. -/
+private theorem exists_clm_apply_eq_integral_smul_comp_mul [CompleteSpace E]
     (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0)))
-    (hM : ∀ᵐ t ∂volume.restrict (Ioi 0), ‖f t‖ ≤ M) (A : E) :
-    IsClosed {k : Lp ℝ 1 (volume.restrict (Ioi (0 : ℝ))) |
-      Tendsto (fun α : ℝ ↦ ∫ u in Ioi 0, k u • f (α * u)) atTop
-        (𝓝 ((∫ u in Ioi 0, k u) • A))} := by
+    (hM : ∀ᵐ t ∂volume.restrict (Ioi 0), ‖f t‖ ≤ M) :
+    ∃ (T : ℝ → Lp ℝ 1 (volume.restrict (Ioi (0 : ℝ))) →L[ℝ] E) (C : ℝ), (∀ α, ‖T α‖ ≤ C) ∧
+      ∀ α ≥ 1, ∀ k, T α k = ∫ u in Ioi 0, k u • f (α * u) := by
   -- `max α 1` in place of `α` makes the bound hold for every member of the family.
   have hpos (α : ℝ) : 0 < max α 1 := lt_max_of_lt_right one_pos
-  let T : ℝ → Lp ℝ 1 (volume.restrict (Ioi (0 : ℝ))) → E :=
-    fun α k ↦ ∫ u in Ioi 0, k u • f (max α 1 * u)
-  have hT : Equicontinuous T := by
-    refine (LipschitzWith.uniformEquicontinuous T M.toNNReal fun α ↦
-      LipschitzWith.of_dist_le_mul fun k l ↦ ?_).equicontinuous
-    rw [dist_eq_norm, dist_eq_norm, L1.norm_eq_integral_norm,
-      ← integral_sub (integrable_smul_comp_mul hf hM (hpos α) (L1.integrable_coeFn k))
-        (integrable_smul_comp_mul hf hM (hpos α) (L1.integrable_coeFn l)),
-      ← integral_const_mul]
-    refine norm_integral_le_of_norm_le ((L1.integrable_coeFn (k - l)).norm.const_mul _) ?_
-    filter_upwards [(quasiMeasurePreserving_mul_left_Ioi (hpos α)).ae hM, Lp.coeFn_sub k l]
-      with u hu hkl
-    rw [← sub_smul, norm_smul, hkl, Pi.sub_apply, mul_comm]
-    gcongr
-    exact hu.trans (Real.le_coe_toNNReal M)
-  convert hT.isClosed_setOfPred_tendsto (l := atTop)
-    (continuous_integral.smul (continuous_const (y := A))) using 3 with k
-  refine tendsto_congr' ((eventually_ge_atTop 1).mono fun α hα ↦ ?_)
-  simp only [T, max_eq_left hα]
-
-/-- For bounded `f`, the dilation means of `f` converge for every kernel in the span of the
-exponentials. -/
-private theorem tendsto_integral_smul_comp_mul_of_mem_span
-    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0)))
-    (hM : ∀ᵐ t ∂volume.restrict (Ioi 0), ‖f t‖ ≤ M)
-    (hA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • f t) (𝓝[>] 0) (𝓝 A))
-    {k : Lp ℝ 1 (volume.restrict (Ioi (0 : ℝ)))}
-    (hk : k ∈ Submodule.span ℝ {g : Lp ℝ 1 (volume.restrict (Ioi (0 : ℝ))) | ∃ β : ℝ, 0 < β ∧
-      (g : ℝ → ℝ) =ᵐ[volume.restrict (Ioi 0)] fun u ↦ Real.exp (-β * u)}) :
-    Tendsto (fun α : ℝ ↦ ∫ u in Ioi 0, k u • f (α * u)) atTop
-      (𝓝 ((∫ u in Ioi 0, k u) • A)) := by
-  induction hk using Submodule.span_induction with
-  | mem k hk =>
-    obtain ⟨β, hβ, hk⟩ := hk
-    have hval : ∫ u in Ioi 0, k u = β⁻¹ := by
-      rw [integral_congr_ae hk, integral_exp_mul_Ioi (neg_lt_zero.2 hβ)]
-      simp
-    rw [hval]
-    refine (tendsto_integral_exp_neg_mul_smul_comp_mul hA hβ).congr fun α ↦ ?_
-    exact integral_congr_ae (hk.mono fun u hu ↦ by simp only [hu])
-  | zero =>
-    have h0 := Lp.coeFn_zero ℝ 1 (volume.restrict (Ioi (0 : ℝ)))
-    have hT0 (α : ℝ) : ∫ u in Ioi 0,
-        (0 : Lp ℝ 1 (volume.restrict (Ioi (0 : ℝ)))) u • f (α * u) = 0 :=
-      integral_eq_zero_of_ae (h0.mono fun u hu ↦ by simp only [hu, Pi.zero_apply, zero_smul])
-    simp only [hT0, integral_congr_ae h0, Pi.zero_apply, integral_zero, zero_smul,
-      tendsto_const_nhds]
-  | add k l _ _ hk hl =>
-    simp only [integral_congr_ae (Lp.coeFn_add k l), Pi.add_apply,
-      integral_add (L1.integrable_coeFn k) (L1.integrable_coeFn l), add_smul]
-    refine (Tendsto.add hk hl).congr' ((eventually_gt_atTop 0).mono fun α hα ↦ ?_)
-    rw [← integral_add (integrable_smul_comp_mul hf hM hα (L1.integrable_coeFn k))
-      (integrable_smul_comp_mul hf hM hα (L1.integrable_coeFn l))]
-    exact integral_congr_ae ((Lp.coeFn_add k l).mono fun u hu ↦ by
-      simp only [hu, Pi.add_apply, add_smul])
-  | smul c k _ hk =>
-    simp only [integral_congr_ae (Lp.coeFn_smul c k), Pi.smul_apply, integral_smul, smul_assoc]
-    refine (Tendsto.const_smul hk c).congr fun α ↦ ?_
-    rw [← integral_smul]
-    exact integral_congr_ae ((Lp.coeFn_smul c k).mono fun u hu ↦ by
-      simp only [hu, Pi.smul_apply, smul_assoc])
+  have hq (α : ℝ) := Measure.quasiMeasurePreserving_smul_restrict (volume : Measure ℝ) (hpos α).ne'
+    (s := Ioi 0) (t := Ioi 0) fun _ hu ↦ mul_pos (hpos α) hu
+  have hmem (α : ℝ) : MemLp (fun u ↦ f (max α 1 * u)) ∞ (volume.restrict (Ioi 0)) :=
+    memLp_top_of_bound (hf.comp_quasiMeasurePreserving (hq α)) M ((hq α).ae hM)
+  let B := (ContinuousLinearMap.lsmul ℝ ℝ (E := E)).lpPairing (volume.restrict (Ioi (0 : ℝ))) 1 ∞
+  refine ⟨fun α ↦ B.flip (hmem α).toLp, ‖B.flip‖ * max M 0, fun α ↦ ?_, fun α hα k ↦ ?_⟩
+  · refine B.flip.le_opNorm_of_le (Lp.norm_le_of_ae_bound_top (le_max_right M 0) ?_)
+    filter_upwards [(hmem α).coeFn_toLp, (hq α).ae hM] with u hu huM
+    rw [hu]
+    exact huM.trans (le_max_left M 0)
+  · rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lpPairing_eq_integral]
+    refine integral_congr_ae ((hmem α).coeFn_toLp.mono fun u hu ↦ ?_)
+    simp only [ContinuousLinearMap.lsmul_apply, hu]
+    rw [max_eq_left hα]
 
 /-- **Abel means determine all dilation means of a bounded function.** Let `f` be bounded almost
 everywhere on `(0, ∞)`, and let `x ∫₀^∞ e^{-xt} f(t) dt → A` as `x → 0+`. Then
@@ -203,34 +126,38 @@ theorem tendsto_integral_smul_comp_mul_of_tendsto_smul_integral_exp_neg_mul_smul
     (hA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • f t) (𝓝[>] 0) (𝓝 A))
     {h : ℝ → ℝ} (hh : IntegrableOn h (Ioi 0)) :
     Tendsto (fun α : ℝ ↦ ∫ u in Ioi 0, h u • f (α * u)) atTop (𝓝 ((∫ u in Ioi 0, h u) • A)) := by
-  have hall : Tendsto (fun α : ℝ ↦ ∫ u in Ioi 0, hh.toL1 h u • f (α * u)) atTop
-      (𝓝 ((∫ u in Ioi 0, hh.toL1 h u) • A)) := by
-    refine closure_minimal
-      (fun k hk ↦ tendsto_integral_smul_comp_mul_of_mem_span hf hM hA (SetLike.mem_coe.1 hk))
-      (isClosed_setOf_tendsto_integral_smul_comp_mul hf hM A) ?_
-    rw [← Submodule.topologicalClosure_coe, topologicalClosure_span_exp_neg_mul_eq_top]
-    exact Submodule.mem_top
-  rw [integral_congr_ae hh.coeFn_toL1] at hall
-  exact hall.congr fun α ↦ integral_congr_ae (hh.coeFn_toL1.mono fun u hu ↦ by simp only [hu])
-
-/-- The Laplace integral of `f` over a bounded interval is continuous from the right at the
-origin. -/
-private theorem tendsto_intervalIntegral_exp_neg_mul_smul {a : ℝ} (ha : 0 ≤ a)
-    (hf : IntervalIntegrable f volume 0 a) :
-    Tendsto (fun x : ℝ ↦ ∫ t in (0 : ℝ)..a, Real.exp (-(x * t)) • f t) (𝓝[>] 0)
-      (𝓝 (∫ t in (0 : ℝ)..a, f t)) := by
-  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun t ↦ ‖f t‖)
-    (.of_forall fun x ↦ ?_) ?_ hf.norm (.of_forall fun t _ ↦ ?_)
-  · exact (by fun_prop : Continuous fun t ↦ Real.exp (-(x * t))).aestronglyMeasurable.smul
-      hf.def'.aestronglyMeasurable
-  · filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-    refine .of_forall fun t ht ↦ ?_
-    rw [uIoc_of_le ha] at ht
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact mul_le_of_le_one_left (norm_nonneg _)
-      (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_pos hx ht.1).le))
-  · have h : Continuous fun x : ℝ ↦ Real.exp (-(x * t)) • f t := by fun_prop
-    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [integral_of_not_completeSpace hE, smul_zero, tendsto_const_nhds_iff] at hA ⊢
+    rw [← hA, smul_zero]
+  obtain ⟨T, C, hC, hT⟩ := exists_clm_apply_eq_integral_smul_comp_mul hf hM
+  have hdense := Submodule.dense_iff_topologicalClosure_eq_top.2
+    topologicalClosure_span_exp_neg_mul_eq_top
+  -- On the exponentials the operators converge to `k ↦ (∫ k) • A`.
+  have hexp : ∀ k ∈ {g : Lp ℝ 1 (volume.restrict (Ioi (0 : ℝ))) | ∃ β : ℝ, 0 < β ∧
+      (g : ℝ → ℝ) =ᵐ[volume.restrict (Ioi 0)] fun u ↦ Real.exp (-β * u)},
+      Tendsto (fun α ↦ T α k) atTop (𝓝 (L1.integralCLM.smulRight A k)) := by
+    rintro k ⟨β, hβ, hk⟩
+    have hval : L1.integralCLM k = β⁻¹ := by
+      rw [← L1.integral_eq, L1.integral_eq_integral, integral_congr_ae hk,
+        integral_exp_mul_Ioi (neg_lt_zero.2 hβ)]
+      simp
+    rw [ContinuousLinearMap.smulRight_apply, hval]
+    refine (tendsto_integral_exp_neg_mul_smul_comp_mul hA hβ).congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with α hα
+    rw [hT α hα]
+    exact integral_congr_ae (hk.mono fun u hu ↦ by simp only [hu])
+  obtain ⟨S, hS⟩ := ContinuousLinearMap.exists_tendsto_apply_of_dense_span hdense (.of_forall hC)
+    fun k hk ↦ ⟨_, hexp k hk⟩
+  have hSA : S = L1.integralCLM.smulRight A :=
+    ContinuousLinearMap.ext_on hdense fun k hk ↦ tendsto_nhds_unique (hS k) (hexp k hk)
+  have h := hS (hh.toL1 h)
+  rw [hSA, ContinuousLinearMap.smulRight_apply, ← L1.integral_eq, L1.integral_eq_integral,
+    integral_congr_ae hh.coeFn_toL1] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with α hα
+  rw [hT α hα]
+  exact integral_congr_ae (hh.coeFn_toL1.mono fun u hu ↦ by simp only [hu])
 
 /-- From Abel to Cesàro means, for a function bounded on all of `(0, ∞)`: the kernel is the
 indicator function of `(0, 1]`. -/
@@ -278,7 +205,7 @@ theorem tendsto_average_of_tendsto_smul_integral_exp_neg_mul_smul
   have hgA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • (Ioi a).indicator f t)
       (𝓝[>] 0) (𝓝 A) := by
     have hid : Tendsto (fun x : ℝ ↦ x) (𝓝[>] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
-    have h := hA.sub (hid.smul (tendsto_intervalIntegral_exp_neg_mul_smul ha hfa))
+    have h := hA.sub (hid.smul hfa.tendsto_intervalIntegral_exp_neg_mul_smul)
     rw [zero_smul, sub_zero] at h
     refine h.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
@@ -306,34 +233,6 @@ theorem tendsto_average_of_tendsto_smul_integral_exp_neg_mul_smul
     intervalIntegral.integral_add_adjacent_intervals hfa hfT]
 
 /-! ### The Hardy–Littlewood theorem -/
-
-/-- If `e^{-xt} f(t)` is integrable on `(0, ∞)` for a real `x > 0`, then the primitive
-`Φ(t) = ∫₀^t f` satisfies `∫₀^∞ e^{-xt} f(t) dt = x ∫₀^∞ e^{-xt} Φ(t) dt`. -/
-theorem integral_exp_neg_mul_smul_eq_smul_integral_primitive (hx : 0 < x)
-    (hf : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0)) :
-    ∫ t in Ioi 0, Real.exp (-(x * t)) • f t =
-      x • ∫ t in Ioi 0, Real.exp (-(x * t)) • ∫ u in (0 : ℝ)..t, f u := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
-  have hg : IntegrableOn (fun t ↦ Real.exp (-(x * t))) (Ioi 0) := by
-    simpa only [neg_mul] using exp_neg_integrableOn_Ioi 0 hx
-  have hconv := integral_posConvolution hf hg (ContinuousLinearMap.lsmul ℝ ℝ).flip
-  have hval : ∫ t in Ioi 0, Real.exp (-(x * t)) = x⁻¹ := by
-    simpa only [neg_mul, neg_div_neg_eq, mul_zero, Real.exp_zero, one_div] using
-      integral_exp_mul_Ioi (neg_lt_zero.2 hx) 0
-  have hint (t : ℝ) : ∫ u in (0 : ℝ)..t, (ContinuousLinearMap.lsmul ℝ ℝ).flip
-      (Real.exp (-(x * u)) • f u) (Real.exp (-(x * (t - u)))) =
-      Real.exp (-(x * t)) • ∫ u in (0 : ℝ)..t, f u := by
-    rw [← intervalIntegral.integral_smul]
-    refine intervalIntegral.integral_congr fun u _ ↦ ?_
-    simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]
-    rw [smul_smul, ← Real.exp_add]
-    congr 2
-    ring
-  simp_rw [hint] at hconv
-  rw [hconv, hval, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, smul_smul,
-    mul_inv_cancel₀ hx.ne', one_smul]
 
 /-- The indicator function of `[0, 1]` and `e^{-r}` differ by at most `r e^{1 - r}` for `r ≥ 0`. -/
 private theorem abs_ite_sub_exp_neg_le {r : ℝ} (hr : 0 ≤ r) :
