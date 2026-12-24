@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.Reflection
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
+import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 
 /-!
 # Symmetrizable Cartan data on full lattices
@@ -360,6 +361,15 @@ lemma pairing_root_simpleTorus_comm (i j : ι) :
     D.pairing (D.root i) (D.simpleTorus j) = D.pairing (D.root j) (D.simpleTorus i) := by
   rw [pairing_root_simpleTorus, pairing_root_simpleTorus, D.symmetrizer_mul_cartan]
 
+/-- `⟨αᵢ, ∑ cⱼdⱼhⱼ⟩ = ⟨∑ cⱼαⱼ, dᵢhᵢ⟩`: the symmetry of the pairing of simple roots with simple toral
+directions, for an integral combination of simple roots. -/
+lemma pairing_root_linearCombination (i : ι) (c : ι →₀ ℤ) :
+    D.pairing (D.root i) (Finsupp.linearCombination ℤ D.simpleTorus c) =
+      D.pairing (Finsupp.linearCombination ℤ D.root c) (D.simpleTorus i) := by
+  have h : D.pairing (D.root i) ∘ D.simpleTorus = D.pairing.flip (D.simpleTorus i) ∘ D.root :=
+    funext fun j => D.pairing_root_simpleTorus_comm i j
+  rw [Finsupp.apply_linearCombination, h, ← Finsupp.apply_linearCombination, LinearMap.flip_apply]
+
 /-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
   Finsupp.linearCombination ℕ D.simpleTorus ν
@@ -379,6 +389,16 @@ lemma degreeTorus_add (μ ν : ι →₀ ℕ) : D.degreeTorus (μ + ν) = D.degr
 lemma degreeTorus_single (i : ι) (n : ℕ) :
     D.degreeTorus (Finsupp.single i n) = n • D.simpleTorus i :=
   Finsupp.linearCombination_single _ _ _
+
+/-- `⟨Σ νⱼ αⱼ, dᵢ hᵢ⟩ = ⟨αᵢ, Σ νⱼ dⱼ hⱼ⟩`. -/
+lemma pairing_linearCombination_root_simpleTorus (ν : ι →₀ ℕ) (i : ι) :
+    D.pairing (Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.simpleTorus i) =
+      D.pairing (D.root i) (D.degreeTorus ν) := by
+  induction ν using Finsupp.induction_linear with
+  | zero => simp
+  | add μ ν hμ hν => simp only [map_add, LinearMap.add_apply, hμ, hν, degreeTorus_add]
+  | single j n => simp [D.pairing_root_simpleTorus_comm i j]
 
 /-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
 `⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
@@ -506,6 +526,13 @@ theorem list_sum_map_root_ne_zero {w : List ι} (hw : w ≠ []) :
   have := linearIndependent_iff'.mp D.linearIndependent_root w.toFinset _ h i
     (List.mem_toFinset.mpr hi)
   exact (List.count_pos_iff.mpr hi).ne' (by exact_mod_cast this)
+
+/-- The cone of nonnegative integral combinations of the simple roots is pointed. -/
+theorem eq_zero_of_mem_closure_of_neg_mem {x : X}
+    (h : x ∈ AddSubmonoid.closure (Set.range D.root))
+    (h' : -x ∈ AddSubmonoid.closure (Set.range D.root)) : x = 0 := by
+  rw [← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid] at h h'
+  exact (D.linearIndependent_root.restrict_scalars' ℕ).eq_zero_of_mem_natSpan_of_neg_mem h h'
 
 /-! ### Braid lengths -/
 
