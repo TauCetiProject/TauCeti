@@ -46,6 +46,8 @@ The **close positions** of a gauge are the positions `z` of `F` for which `(z - 
 * `TauCeti.PlaceData.Gauge.exists_unit_mem_stableProducts`: over heads, the sets of stable products
   contain units with inverses of bounded size.
 * `TauCeti.PlaceData.Gauge.measurableSet_closePositions`: the close positions form a measurable set.
+* `TauCeti.PlaceData.Gauge.measurableSet_vecsOfSize`: the vectors of size `j` form a measurable
+  set.
 
 ## Attribution
 
@@ -220,6 +222,11 @@ theorem isCompact_vecsOfSize {n : Type*} (j : ℕ) :
   have h : (Γ.vecsOfSize j : Set (n → A)) = {v | ∀ k, v k ∈ Γ.ofSize j} :=
     Set.ext fun _ ↦ Γ.mem_vecsOfSize
   exact h ▸ isCompact_pi_infinite fun _ ↦ Γ.isCompact_ofSize j
+
+/-- The vectors of size `j` form a measurable set. -/
+theorem measurableSet_vecsOfSize [T2Space A] [SecondCountableTopology A] [BorelSpace A]
+    {n : Type*} [Finite n] (j : ℕ) : MeasurableSet (Γ.vecsOfSize j : Set (n → A)) :=
+  (Γ.isCompact_vecsOfSize j).isClosed.measurableSet
 
 /-- The matrices of size `j` form a compact set. -/
 theorem isCompact_matsOfSize {n n' : Type*} (j : ℕ) :

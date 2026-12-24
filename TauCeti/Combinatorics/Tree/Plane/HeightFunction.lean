@@ -297,6 +297,15 @@ theorem forestHeight_degrees (f : PlaneForest α) {n : ℕ} (hn : n < f.size) :
   rw [heights_getD_eq f hn, forestHeight_eq_card_filter_lukasiewiczPath
     (fun _ _ ↦ rfl) (by simpa using hn.le)]
 
+/-- The term of index `n` of the height function of a forest is at most `n`; past the end the terms
+are read as `0`. -/
+theorem heights_getD_le (f : PlaneForest α) (n : ℕ) : (heights f).getD n 0 ≤ n := by
+  rcases lt_or_ge n f.size with hn | hn
+  · rw [← forestHeight_degrees f hn]
+    exact forestHeight_le _ n
+  · rw [List.getD_eq_default _ _ (by rwa [length_heights])]
+    exact n.zero_le
+
 end PlaneForest
 
 /-- **The height function of a tree from its Łukasiewicz path** (Le Gall, Proposition 1.2): for
@@ -316,11 +325,7 @@ theorem PlaneTree.forestHeight_degrees (t : PlaneTree α) {n : ℕ} (hn : n < t.
 /-- The term of index `n` of the height function of a tree is at most `n`; past the end the terms
 are read as `0`. -/
 theorem PlaneTree.heights_getD_le (t : PlaneTree α) (n : ℕ) : t.heights.getD n 0 ≤ n := by
-  rcases lt_or_ge n t.size with hn | hn
-  · rw [t.heights_getD_eq hn]
-    exact (Finset.card_filter_le _ _).trans_eq (Finset.card_range n)
-  · rw [List.getD_eq_default _ _ (by rwa [PlaneTree.length_heights])]
-    exact n.zero_le
+  simpa using PlaneForest.heights_getD_le [t] n
 
 /-! ### Coding by the height function -/
 

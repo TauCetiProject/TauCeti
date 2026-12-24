@@ -175,13 +175,12 @@ theorem TendstoInDistribution.continuous_comp_of_measurable {F : Type*} [Topolog
     [MeasurableSpace F] [OpensMeasurableSpace F] {l : Filter ι} {X : ∀ i, Ω i → E} {Z : Ω' → E}
     {g : E → F} (hg : Continuous g) (hgm : Measurable g) (h : TendstoInDistribution X l Z μ μ') :
     TendstoInDistribution (fun i ω ↦ g (X i ω)) l (fun ω ↦ g (Z ω)) μ μ' := by
-  have hX := h.forall_aemeasurable
-  have hZ := h.aemeasurable_limit
-  have hgX (i : ι) : AEMeasurable (fun ω ↦ g (X i ω)) (μ i) := hgm.comp_aemeasurable (hX i)
-  have hgZ : AEMeasurable (fun ω ↦ g (Z ω)) μ' := hgm.comp_aemeasurable hZ
-  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hgX hgZ]
-  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hX hZ] at h
-  exact fun f ↦ h (f.compContinuous ⟨g, hg⟩)
+  refine ⟨fun i ↦ hgm.comp_aemeasurable (h.forall_aemeasurable i),
+    hgm.comp_aemeasurable h.aemeasurable_limit, ?_⟩
+  simpa only [Function.comp_def, Measure.toProbabilityMeasure_map_map hgm.aemeasurable
+    (h.forall_aemeasurable _), Measure.toProbabilityMeasure_map_map hgm.aemeasurable
+    h.aemeasurable_limit] using
+    ((ProbabilityMeasure.continuous_map_of_measurable hg hgm).tendsto _).comp h.tendsto
 
 /-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
 varying spaces. If every `Y i` and `Z` are almost everywhere measurable and the integrals of every
