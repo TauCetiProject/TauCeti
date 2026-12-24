@@ -194,9 +194,10 @@ private lemma measure_tent_le_of_measure_carlesonBox_four_mul_le {ν : Measure (
     _ ≤ μ O := hsum
 
 /-- **Carleson's tent bound**, from a bound on Carleson boxes. Let open subsets of `X` be
-measurable, let `μ` be a doubling measure with constant `D`, and let `ν` be a measure on `X × ℝ` whose value on the Carleson box over each ball
-`B(x, r)`, `r > 0`, is at most `C * μ (B(x, r))`. Then `ν (T(O)) ≤ D² * C * μ O` for every set
-`O ⊆ X`, open or not. The measure `μ` may be zero, and it may be infinite on balls. -/
+measurable, let `μ` be a doubling measure with constant `D`, and let `ν` be a measure on `X × ℝ`
+whose value on the Carleson box over each ball `B(x, r)`, `r > 0`, is at most `C * μ (B(x, r))`.
+Then `ν (T(O)) ≤ D² * C * μ O` for every set `O ⊆ X`, open or not. The measure `μ` may be zero, and
+it may be infinite on balls. -/
 theorem measure_tent_le_of_forall_measure_carlesonBox_le (hD : IsDoubling μ D)
     {ν : Measure (X × ℝ)} {C : ℝ≥0∞}
     (hν : ∀ (x : X) (r : ℝ), 0 < r → ν (carlesonBox x r) ≤ C * μ (ball x r)) (O : Set X) :
@@ -234,9 +235,10 @@ theorem measure_tent_le_of_forall_measure_carlesonBox_le (hD : IsDoubling μ D)
   exact measure_mono_null (carlesonBox_mono hR)
     (nonpos_iff_eq_zero.1 ((hbox x hr k).trans_eq (by rw [h0, mul_zero])))
 
-/-- **Carleson's tent bound.** Let open subsets of `X` be measurable, and let `μ` be a locally finite
-doubling measure with constant `D` that is positive on nonempty open sets. Then `ν (T(O)) ≤ D² ‖ν‖_C μ(O)` for every measure `ν` on `X × ℝ`
-and every set `O ⊆ X`, where `‖ν‖_C` is the Carleson norm of `ν` with respect to `μ`. -/
+/-- **Carleson's tent bound.** Let open subsets of `X` be measurable, and let `μ` be a locally
+finite doubling measure with constant `D` that is positive on nonempty open sets. Then
+`ν (T(O)) ≤ D² ‖ν‖_C μ(O)` for every measure `ν` on `X × ℝ` and every set `O ⊆ X`, where `‖ν‖_C` is
+the Carleson norm of `ν` with respect to `μ`. -/
 theorem measure_tent_le_carlesonNorm_mul [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
     (hD : IsDoubling μ D) (ν : Measure (X × ℝ)) (O : Set X) :
     ν O.tent ≤ D ^ 2 * ν.carlesonNorm μ * μ O :=
