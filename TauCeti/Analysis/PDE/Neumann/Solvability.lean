@@ -9,8 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
-public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
@@ -30,7 +29,9 @@ problem
 asks for `u ∈ H¹(Ω)` with `∫_Ω ⟨a ∇u, ∇v⟩ = ∫_Ω f v` for **every** `v ∈ H¹(Ω)`. Testing against all
 of `H¹(Ω)`, rather than `H¹₀(Ω)` as for the Dirichlet problem, is what imposes the natural
 boundary condition; no trace and no boundary regularity is needed to state it. More generally the
-right-hand side is any `ℓ ∈ H¹(Ω)*`.
+right-hand side is any `ℓ ∈ H¹(Ω)*`. On a bounded Lipschitz domain, with `T` the trace on `∂Ω`
+(`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`) and `σ` the surface measure, the functional
+`ℓ v = ∫_Ω f v + ∫_{∂Ω} h · T v dσ` prescribes the conormal derivative `aⁱʲ ∂ⱼu νᵢ = h`.
 
 Testing with the constant `1`, whose gradient vanishes, shows that a solution can only exist when
 `ℓ(1) = 0`; for `ℓ = ∫_Ω f ·` this is the compatibility condition `∫_Ω f = 0`. When the value map
@@ -263,6 +264,59 @@ theorem exists_forall_energyFormH1_eq_setIntegral_iff
 
 end FiniteMeasure
 
+section ConormalDatum
+
+variable [Nonempty ι] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The Neumann problem with a boundary datum.** Let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded
+connected Lipschitz domain and `μ` an additive Haar measure. Let
+`σ = μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]` be the codimension-one Hausdorff (surface) measure and
+`T` the trace on `∂Ω` (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`). Let `a` have essentially
+bounded energy density and satisfy `λ‖ξ‖² ≤ ξ ⬝ a(x) ξ` almost everywhere on `Ω`, with `λ > 0`. For
+`f ∈ L²(Ω, μ)` and `h ∈ L²(∂Ω, σ)` the problem
+
+`∫_Ω ⟨a ∇u, ∇v⟩ dμ = ∫_Ω f v dμ + ∫_{∂Ω} h · T v dσ` for every `v ∈ H¹(Ω)`
+
+has a solution `u ∈ H¹(Ω)` exactly when `∫_Ω f dμ + ∫_{∂Ω} h dσ = 0`; by
+`TauCeti.PDE.exists_eq_add_const_of_forall_energyFormH1_eq` it is then unique up to an additive
+constant. For Lebesgue measure `μ` this is the weak form of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω` with conormal
+derivative `aⁱʲ ∂ⱼu νᵢ = h` on `∂Ω`, for the outer normal `ν`. -/
+theorem exists_forall_energyFormH1_eq_setIntegral_add_frontierTrace_iff
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega)) (hlam : 0 < lam)
+    (ha : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
+    (f : Lp ℝ 2 (mu.restrict Omega))
+    (h : Lp ℝ 2 ((μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι)).restrict
+      (frontier (Omega : Set (EuclideanSpace ℝ ι))))) :
+    (∃ u : W1p mu Omega 2, ∀ v : W1p mu Omega 2,
+        energyFormH1 a 0 0 u v = (∫ x in Omega, f x * W1p.value v x ∂mu) +
+          ∫ y in frontier (Omega : Set (EuclideanSpace ℝ ι)), h y *
+            W1p.frontierTraceOfIsLipschitzDomain ENNReal.ofNat_ne_top hΩ hb v y
+              ∂μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]) ↔
+      (∫ x in Omega, f x ∂mu) + ∫ y in frontier (Omega : Set (EuclideanSpace ℝ ι)), h y
+        ∂μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] = 0 := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  let T := W1p.frontierTraceOfIsLipschitzDomain (mu := mu) (p := 2) ENNReal.ofNat_ne_top hΩ hb
+  -- The constant `1` has trace `1`, which gives the boundary term of the compatibility condition.
+  have hT1 : T (W1p.const 1) =ᵐ[(μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] :
+      Measure (EuclideanSpace ℝ ι)).restrict (frontier (Omega : Set (EuclideanSpace ℝ ι)))]
+      fun _ => 1 :=
+    W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn ENNReal.ofNat_ne_top hΩ hb
+      continuousOn_const (W1p.value_const_ae 1)
+  have h1 : Lp.pairingL h T (W1p.const 1) = ∫ y in frontier (Omega : Set (EuclideanSpace ℝ ι)), h y
+      ∂μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] := by
+    rw [Lp.pairingL_apply]
+    exact integral_congr_ae (hT1.mono fun y hy => by simp only [hy, mul_one])
+  have key := exists_forall_energyFormH1_eq_iff (W1p.isCompactOperator_value_of_isLipschitzDomain
+    hΩ hb) hconn hcoeff hlam ha (Lp.pairingL f W1p.value + Lp.pairingL h T)
+  rw [add_apply, pairingL_valueL_const_one, h1] at key
+  simpa only [add_apply, Lp.pairingL_apply] using key
+
+end ConormalDatum
+
 section LipschitzDomain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -306,67 +360,6 @@ theorem exists_forall_energyFormH1_eq_setIntegral_iff_of_isLipschitzDomainWith
   have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
     (p := 2) hV hVb e hVΩ
   exact exists_forall_energyFormH1_eq_setIntegral_iff hK hconn hcoeff hlam ha f
-
-/-- **The Neumann problem with a boundary datum.** Under the hypotheses of
-`TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_iff_of_isLipschitzDomainWith`, let
-`f ∈ L²(Ω)` and let `h ∈ L²(∂V)` for the surface measure `μHE` of the frontier of `V`. Writing `T`
-for the trace on `∂V` (`TauCeti.W1p.frontierTrace`), the problem
-
-`∫_Ω ⟨a ∇u, ∇v⟩ = ∫_Ω f v + ∫_{∂V} h · T(v ∘ e⁻¹) dμHE` for every `v ∈ H¹(Ω)`,
-
-the weak form of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω` with conormal derivative `aⁱʲ ∂ⱼu νᵢ = h ∘ e` on `∂Ω`
-for the outer normal `ν`, has a solution `u ∈ H¹(Ω)` exactly when
-`∫_Ω f + ∫_{∂V} h dμHE = 0`. The constant `1` has trace `1`, which gives the boundary term. -/
-theorem exists_forall_energyFormH1_eq_setIntegral_add_frontierTrace_iff
-    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Ω)
-    (hconn : IsPreconnected (Ω : Set (EuclideanSpace ℝ ι)))
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict Ω))
-    (hlam : 0 < lam)
-    (ha : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
-    (f : Lp ℝ 2 (volume.restrict Ω))
-    (h : Lp ℝ 2 ((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
-      (frontier (V : Set (WithLp 2 (ℝ × E)))))) :
-    (∃ u : W1p volume Ω 2, ∀ v : W1p volume Ω 2,
-        energyFormH1 a 0 0 u v = (∫ x in Ω, f x * W1p.value v x) +
-          ∫ y in frontier (V : Set (WithLp 2 (ℝ × E))), h y *
-            W1p.frontierTrace ENNReal.ofNat_ne_top hV hVb
-              (W1p.compAffineIsometryEquivL e.symm hVΩ v) y ∂μHE[finrank ℝ E]) ↔
-      (∫ x in Ω, f x) +
-        ∫ y in frontier (V : Set (WithLp 2 (ℝ × E))), h y ∂μHE[finrank ℝ E] = 0 := by
-  have := isFiniteMeasure_volume_restrict_of_eq_symm_preimage hVb e hVΩ
-  have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
-    (p := 2) hV hVb e hVΩ
-  let ℓ : StrongDual ℝ (W1p volume Ω 2) := Lp.pairingL f W1p.value +
-    Lp.pairingL h ((W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hV hVb).comp
-      (W1p.compAffineIsometryEquivL e.symm hVΩ))
-  have hℓ (v : W1p volume Ω 2) : ℓ v = (∫ x in Ω, f x * W1p.value v x) +
-      ∫ y in frontier (V : Set (WithLp 2 (ℝ × E))), h y *
-        W1p.frontierTrace ENNReal.ofNat_ne_top hV hVb
-          (W1p.compAffineIsometryEquivL e.symm hVΩ v) y ∂μHE[finrank ℝ E] := by
-    simp only [ℓ, add_apply, Lp.pairingL_apply, ContinuousLinearMap.comp_apply]
-  -- The constant `1` has value `1` on `V` after the change of coordinates, hence trace `1`.
-  have hv1 : W1p.value (W1p.compAffineIsometryEquivL e.symm hVΩ (W1p.const 1 : W1p volume Ω 2))
-      =ᵐ[volume.restrict (V : Set (WithLp 2 (ℝ × E)))] fun _ => (1 : ℝ) := by
-    have hmp : MeasurePreserving e.symm (volume.restrict (V : Set (WithLp 2 (ℝ × E))))
-        (volume.restrict (Ω : Set (EuclideanSpace ℝ ι))) :=
-      hVΩ ▸ e.symm.measurePreserving.restrict_preimage Ω.isOpen.measurableSet
-    filter_upwards [W1p.value_compAffineIsometryEquivL_ae e.symm hVΩ
-      (W1p.const 1 : W1p volume Ω 2),
-      hmp.quasiMeasurePreserving.ae (W1p.value_const_ae (Omega := Ω) (p := 2) 1)] with y h1 h2
-    rw [h1, h2]
-  have hT1 := W1p.frontierTrace_ae_eq_of_continuousOn ENNReal.ofNat_ne_top hV hVb
-    continuousOn_const hv1
-  have h1 : ℓ (W1p.const 1) = (∫ x in Ω, f x) +
-      ∫ y in frontier (V : Set (WithLp 2 (ℝ × E))), h y ∂μHE[finrank ℝ E] := by
-    rw [add_apply, pairingL_valueL_const_one, Lp.pairingL_apply]
-    exact congrArg _ (integral_congr_ae (hT1.mono fun y hy => by
-      simp only [ContinuousLinearMap.comp_apply, hy, mul_one]))
-  have key := exists_forall_energyFormH1_eq_iff hK hconn hcoeff hlam ha ℓ
-  rw [h1] at key
-  simpa only [hℓ] using key
 
 end LipschitzDomain
 
