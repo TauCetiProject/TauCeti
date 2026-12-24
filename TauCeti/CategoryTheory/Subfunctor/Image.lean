@@ -79,6 +79,13 @@ theorem preimageιIso_hom_ι {G U V : Subfunctor F} (h : G ⊓ U = V) :
     (preimageιIso h).hom ≫ V.ι = (U.preimage G.ι).ι ≫ G.ι :=
   isoOfRangeEq_hom_ι _ _
 
+/-- The canonical map from the preimage of `G` along `p` to `G` acts on elements as `p`. -/
+@[simp]
+theorem coe_fromPreimage_app_apply (G : Subfunctor F) (p : F' ⟶ F) {X : C}
+    (x : (G.preimage p).toFunctor.obj X) :
+    dsimp% ((G.fromPreimage p).app X x).val = p.app X x.val := by
+  simp [fromPreimage]
+
 /-- Along an isomorphism `p`, the canonical map from the preimage of `G` to `G` is an
 isomorphism. -/
 instance isIso_fromPreimage (G : Subfunctor F) (p : F' ⟶ F) [IsIso p] :
