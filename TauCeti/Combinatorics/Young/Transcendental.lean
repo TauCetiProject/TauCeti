@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Algebraic.Basic
 public import TauCeti.Combinatorics.Young.BetaNumbers
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Young diagrams determined by sums of powers of a transcendental element
@@ -65,15 +66,10 @@ theorem eq_of_sum_pow_rowLen_eq [CharZero S] (hq : Transcendental S q)
   -- The coefficient of `X^j` counts the rows of length `j`.
   have hcount (j : ℕ) := congrArg (fun p ↦ p.coeff j) (transcendental_iff_injective.1 hq h)
   simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow, sum_boole, Nat.cast_inj] at hcount
-  have hperm :
-      (List.ofFn fun i : Fin r ↦ μ.rowLen i).Perm (List.ofFn fun i : Fin r ↦ ν.rowLen i) := by
-    rw [List.perm_iff_count]
-    intro j
-    simpa [List.count_ofFn, eq_comm] using hcount j
   have hanti (lam : YoungDiagram) : Antitone fun i : Fin r ↦ lam.rowLen i :=
     fun i j hij ↦ lam.rowLen_anti i j hij
-  have hrow := List.ofFn_injective
-    (hperm.eq_of_pairwise' (hanti μ).sortedGE_ofFn.pairwise (hanti ν).sortedGE_ofFn.pairwise)
+  have hrow : (fun i : Fin r ↦ μ.rowLen i) = fun i : Fin r ↦ ν.rowLen i :=
+    (hanti μ).eq_of_card_filter_eq (hanti ν) fun j ↦ by simpa [eq_comm] using hcount j
   refine rowLen_injective (funext fun i ↦ ?_)
   by_cases hi : i < r
   · exact congrFun hrow ⟨i, hi⟩
