@@ -14,12 +14,11 @@ public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
 
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Jacobson.Radical
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 import TauCeti.CategoryTheory.Preadditive.Radical.SingleObj
 import TauCeti.CategoryTheory.SingleObj
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.LinearAlgebra.Finsupp.Supported
 import TauCeti.RingTheory.Semisimple.Regular
 
 /-!
@@ -175,22 +174,9 @@ through a finite free module `Fin n → A` in the universe of the ring. -/
 private theorem exists_comp_subtype_eq_id {P : Type v} [AddCommGroup P] [Module A P]
     [Module.Projective A P] {N : Submodule A P} (hN : N.FG) :
     ∃ r : P →ₗ[A] N, r ∘ₗ N.subtype = LinearMap.id := by
-  classical
-  -- `P` is a retract of `P →₀ A`, and `N` lands in the part supported on a finite set `T`.
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective A P›
   have : Module.Finite A N := Module.Finite.iff_fg.mpr hN
-  obtain ⟨T, hT⟩ := (s ∘ₗ N.subtype).exists_finset_support_subset
-  let e := T.equivFin
-  let σ : P →ₗ[A] Fin T.card → A :=
-    LinearMap.pi fun i ↦ FunLike.evalLinearMap A (P →₀ A) (e.symm i : P) ∘ₗ s
-  let τ : (Fin T.card → A) →ₗ[A] P := Fintype.linearCombination A fun i ↦ (e.symm i : P)
-  have hστ (x : P) (hx : x ∈ N) : τ (σ x) = x := by
-    calc τ (σ x) = ∑ t : T, s x t • (t : P) := by
-          simpa [τ, σ, Fintype.linearCombination_apply] using
-            e.symm.sum_comp fun t : T ↦ s x t • (t : P)
-      _ = Finsupp.linearCombination A id (s x) :=
-          (Finsupp.linearCombination_eq_sum_coe_of_support_subset (v := id) (hT ⟨x, hx⟩)).symm
-      _ = x := LinearMap.congr_fun hs x
+  obtain ⟨n, σ, τ, hτσ⟩ := N.subtype.exists_comp_comp_eq_self_of_projective
+  have hστ (x : P) (hx : x ∈ N) : τ (σ x) = x := LinearMap.congr_fun hτσ ⟨x, hx⟩
   -- Split `N` off `Fin n → A` and carry the retraction back along `σ` and `τ`.
   obtain ⟨ρ, hρ⟩ := exists_comp_subtype_eq_id_aux (hN.map σ)
   have hτ : ∀ y ∈ N.map σ, τ y ∈ N := by
