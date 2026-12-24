@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.Cdf.KolmogorovDist
 public import TauCeti.Statistics.Resampling.Bootstrap.Basic
 import Mathlib.Probability.Independence.Integrable
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.Cesaro.FiniteMean
 import TauCeti.Probability.Cdf.Polya
 import TauCeti.Probability.CentralLimitTheorem.KolmogorovDist
@@ -94,9 +95,9 @@ private theorem sum_variance_inv_sqrt_mul_sub {n : ℕ} (x : Fin n → ℝ) :
     rw [variance_of_integral_eq_zero (aemeasurable_bootstrapKernel n n x _)
       (integral_inv_sqrt_mul_sub x i),
       integral_eval_bootstrapKernel x i fun t ↦ ((√n)⁻¹ * (t - finiteMean ℝ x)) ^ 2]
-    simp only [mul_pow, inv_pow, Real.sq_sqrt n.cast_nonneg, ← Finset.mul_sum,
-      finiteMean_eq_inv_smul_sum (R := ℝ) fun i ↦ (x i - finiteMean ℝ x) ^ 2, Fintype.card_fin,
-      smul_eq_mul]
+    simp only [Real.inv_sqrt_mul_sq n.cast_nonneg]
+    rw [← Finset.sum_div, finiteMean_eq_inv_smul_sum (R := ℝ) fun i ↦ (x i - finiteMean ℝ x) ^ 2,
+      Fintype.card_fin, smul_eq_mul, smul_eq_mul, div_eq_inv_mul]
   rw [Finset.sum_congr rfl fun i _ ↦ hvar i, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
   simpa only [sq] using finiteMean_sub_mul_sub x x
@@ -116,8 +117,11 @@ theorem tendstoInDistribution_bootstrap_mean
       (fun (n : ℕ) (y : Fin (n + 1) → ℝ) ↦
         √(n + 1 : ℕ) * (finiteMean ℝ y - finiteMean ℝ fun i : Fin (n + 1) ↦ x i)) atTop Z
       (fun n ↦ bootstrapKernel (n + 1) (n + 1) fun i ↦ x i) μ' := by
-  simp only [← smul_eq_mul, sqrt_smul_finiteMean_sub_eq_sum]
-  simp only [smul_eq_mul]
+  have hsum (n : ℕ) (y : Fin n → ℝ) (c : ℝ) :
+      √(n : ℝ) * (finiteMean ℝ y - c) = ∑ i, (√(n : ℝ))⁻¹ * (y i - c) := by
+    rw [finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul, Real.sqrt_mul_inv_mul_sum_sub,
+      Finset.mul_sum]
+  simp only [hsum]
   refine hZ.tendstoInDistribution_sum_of_lindeberg (fun n ↦ ?_)
     (fun n _ ↦ memLp_bootstrapKernel _ _ 2) (fun n i ↦ integral_inv_sqrt_mul_sub _ i) ?_ ?_
   · exact (isIndependentIdenticallyDistributed_eval_bootstrapKernel (n + 1) _).iIndepFun.comp

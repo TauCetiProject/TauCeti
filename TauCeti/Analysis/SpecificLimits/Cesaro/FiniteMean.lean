@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.Order.Filter.AtTopBot.Archimedean
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Topology.Order.PartialSups
 
@@ -44,7 +46,7 @@ theorem abs_inv_sqrt_mul_le_sqrt_div {s t B : ℝ} (h : t ^ 2 ≤ B) :
   · simp [Real.sqrt_eq_zero'.2 hs]
   replace hs := hs.le
   refine Real.abs_le_sqrt ?_
-  rw [mul_pow, inv_pow, Real.sq_sqrt hs, inv_mul_eq_div]
+  rw [Real.inv_sqrt_mul_sq hs]
   exact div_le_div_of_nonneg_right h hs
 
 /-- If the averages of the squares of a real sequence converge, then the running maxima of the

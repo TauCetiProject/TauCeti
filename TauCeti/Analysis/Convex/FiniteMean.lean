@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Convex.Jensen
-public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Tactic.Field
@@ -38,8 +38,7 @@ of the mean. Its unbiasedness and strong consistency are proved in
 `TauCeti.Probability.Moments.Sample.Variance`.
 
 For real families, the square of the mean is at most the mean of the squares (Jensen's
-inequality), and `√n` times the deviation of the mean of `n` vectors from a point `c` is the sum
-of the deviations `(√n)⁻¹ (yᵢ - c)`, the form in which central limit theorems for means are stated.
+inequality).
 
 ## Main declarations
 
@@ -57,7 +56,6 @@ of the deviations `(√n)⁻¹ (yᵢ - c)`, the form in which central limit theo
 * `TauCeti.card_sub_one_mul_sampleVariance`: the sum of the squared deviations from the mean.
 * `TauCeti.sampleVariance_eq_mul_finiteMean_sub`: `s² = r / (r - 1) (mean of x² - m²)`.
 * `TauCeti.sq_finiteMean_le`: `m² ≤` the mean of the squares, for a real family.
-* `TauCeti.sqrt_smul_finiteMean_sub_eq_sum`: `√n (m - c) = ∑ i, (√n)⁻¹ (yᵢ - c)` over `ℝ`.
 
 ## References
 
@@ -248,17 +246,6 @@ theorem sq_finiteMean_le (x : ι → ℝ) :
     finiteMean ℝ x ^ 2 ≤ finiteMean ℝ fun i ↦ x i ^ 2 := by
   simpa only [finiteMean_eq_inv_smul_sum, smul_eq_mul, inv_mul_eq_div, Finset.card_univ] using
     (sum_div_card_sq_le_sum_sq_div_card (s := Finset.univ) (f := x))
-
-/-- The scaled deviation of a finite mean from a constant is the sum of the scaled deviations
-of the individual terms. -/
-theorem sqrt_smul_finiteMean_sub_eq_sum [Module ℝ E] {n : ℕ} (y : Fin n → E) (c : E) :
-    √n • (finiteMean ℝ y - c) = ∑ i, (√n)⁻¹ • (y i - c) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  rw [← finiteMean_sub_const, ← Finset.smul_sum,
-    sum_eq_card_smul_finiteMean (R := ℝ) fun i ↦ y i - c, Fintype.card_fin,
-    smul_smul, inv_mul_eq_div, Real.div_sqrt]
 
 end TauCeti
 
