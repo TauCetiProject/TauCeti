@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
-import TauCeti.Data.Int.Progression
+import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
 # The strict form of Wohlfahrt's theorem
