@@ -35,7 +35,7 @@ with pairwise distinct ideals. Assume each summand is a proper curve over k on
 which L = 𝒪_X(D) has nonpositive degree. If h⁰(X, 𝒪_X) < h⁰(X, L), there is a morphism
 over k from X to the projective line with D as its scheme-theoretic fibre over
 `[0:1]`. -/
-theorem exists_comap_ker_eq_prod_of_finrank_lt
+theorem exists_projectiveMap_prod_of_finrank_lt
     (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (L : InvertibleSheaf X) {ι : Type v} [Fintype ι] (J : ι → X.IdealSheafData)
     (hJ : ∀ i, (J i).IsEffectiveCartier) (hn : Pairwise fun i j ↦ J i ≠ J j)
@@ -64,7 +64,7 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
       (fun i _ ↦ (hJ i).locallyPrincipal) (fun i _ j _ hij hle ↦
         hn hij ((hJ i).eq_of_le_of_isIntegral (hJ j).locallyPrincipal hle))
   let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))
-  exact exists_comap_ker_eq_of_finrank_lt_of_cover k L hD hL
+  exact exists_projectiveMap_of_finrank_lt_of_cover k L hD hL
     (Y := fun i ↦ (J i).subscheme) f
     (fun i ↦ (f i).isClosedEmbedding.isClosed_range) (locallyFinite_of_finite _)
     (exists_mem_range_inclusion_prod J) hd h

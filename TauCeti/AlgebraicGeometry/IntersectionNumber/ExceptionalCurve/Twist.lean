@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
-import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
+import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
 

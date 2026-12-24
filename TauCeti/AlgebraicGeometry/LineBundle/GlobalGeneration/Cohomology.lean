@@ -7,8 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Basic
@@ -92,22 +91,6 @@ theorem exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one (M :
   exact I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE M
     (I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
       ((toFiniteLocallyFree X).obj M) hvan) g
-
-/-- If restriction is surjective, triviality on the closed subscheme cut out by `I` gives
-a single global section generating at every point of the subscheme. -/
-theorem exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one
-    (L : InvertibleSheaf X) (I : X.IdealSheafData)
-    (hs : Function.Surjective (I.subschemeι.pullbackSectionsLE
-      L.obj ⊤ ⊤ I.subschemeι.preimage_top.ge))
-    (h : LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1) :
-    ∃ z : Γ(L.obj, ⊤), (I.support : Set X) ⊆ L.obj.nonvanishingLocus z := by
-  obtain ⟨g, hg⟩ := (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mp h
-  obtain ⟨z, hz⟩ :=
-    I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE L hs g
-  rw [hg] at hz
-  refine ⟨z, ?_⟩
-  rw [← I.range_subschemeι]
-  exact (Scheme.Hom.preimage_eq_top_iff_range_subset _ _).mp hz
 
 /-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
 ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of
@@ -221,20 +204,5 @@ theorem isGloballyGenerated_tensorObj_of_subsingleton_cohomology_one {B M : Inve
   have hx : x ∈ U ⊔ M.obj.nonvanishingLocus s := by rw [hUs]; exact Opens.mem_top x
   exact exists_mem_nonvanishingLocus_tensorObj_of_notMem s hU hUs
     ((Opens.mem_sup.mp hx).resolve_right hxs) hxs
-
-variable (L : InvertibleSheaf X)
-
-/-- A section can be completed to a base-point-free pair precisely when the bundle
-restricts trivially to its zero scheme, assuming surjective restriction. -/
-theorem mk_pullback_zeroIdealSheaf_eq_one_iff (s : Γ(L.obj, ⊤))
-    (hs : Function.Surjective ((L.zeroIdealSheaf s).subschemeι.pullbackSectionsLE L.obj ⊤ ⊤
-      (L.zeroIdealSheaf s).subschemeι.preimage_top.ge)) :
-    LineBundleClass.mk ((pullback (L.zeroIdealSheaf s).subschemeι).obj L) = 1 ↔
-      ∃ z : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
-  simp only [sup_nonvanishingLocus_eq_top_iff]
-  refine ⟨L.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one _ hs, ?_⟩
-  rintro ⟨z, hz⟩
-  apply L.mk_pullback_eq_one_of_range_subset_nonvanishingLocus _ z
-  rwa [Scheme.IdealSheafData.range_subschemeι]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

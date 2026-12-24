@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
-public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
+public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 

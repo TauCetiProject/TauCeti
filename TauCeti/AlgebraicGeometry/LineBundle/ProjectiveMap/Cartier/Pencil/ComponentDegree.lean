@@ -35,7 +35,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 /-- A reduced, preconnected effective Cartier divisor is a fibre of a pencil if the
 space of sections grows and the associated line bundle has nonpositive degree on a
 locally finite closed cover of the divisor by proper integral curves. -/
-theorem exists_comap_ker_eq_of_finrank_lt_of_cover
+theorem exists_projectiveMap_of_finrank_lt_of_cover
     (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (L : InvertibleSheaf X) {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
