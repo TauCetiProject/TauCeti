@@ -11,6 +11,7 @@ public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.OmegaLimit
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Convergence of the orbits of a flow with a Lyapunov function

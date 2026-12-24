@@ -19,8 +19,9 @@ for instance the values of an energy along `u`. The *sufficient decrease conditi
 constant `c` is
 `e (n + 1) + c * dist (u (n + 1)) (u n) ^ 2 ≤ e n` for every `n`.
 It holds for many descent methods: proximal and gradient steps, and fixed-point iterations of a
-map whose energy drops by at least half the squared step. Under it the squared steps are summable,
-with `c * ∑ n, dist (u (n + 1)) (u n) ^ 2 ≤ e 0 - m`, and for `c > 0` the steps tend to `0`.
+map whose energy drops by at least half the squared step. Under it
+`c * ∑' n, dist (u (n + 1)) (u n) ^ 2 ≤ e 0 - m`, and for `c > 0` the squared steps are summable
+and the steps tend to `0`.
 
 For `c ≥ 0` the sequence `e` is antitone and bounded below, so it converges to its infimum.
 If `e` is the composite of an energy with `u`, then at a cluster point of `u` where the energy is
@@ -30,10 +31,10 @@ cluster points of `u`.
 
 ## Main declarations
 
-* `TauCeti.summable_dist_sq_of_add_mul_dist_sq_le`: the squared steps are summable.
+* `TauCeti.summable_dist_sq_of_add_mul_dist_sq_le`: for `c > 0`, the squared steps are summable.
 * `TauCeti.mul_tsum_dist_sq_le_of_add_mul_dist_sq_le`: the bound
-  `c * ∑ n, dist (u (n + 1)) (u n) ^ 2 ≤ e 0 - m`.
-* `TauCeti.tendsto_dist_of_add_mul_dist_sq_le`: the steps tend to `0`.
+  `c * ∑' n, dist (u (n + 1)) (u n) ^ 2 ≤ e 0 - m`, for every `c`.
+* `TauCeti.tendsto_dist_of_add_mul_dist_sq_le`: for `c > 0`, the steps tend to `0`.
 
 ## References
 
