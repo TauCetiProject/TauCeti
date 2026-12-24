@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Topology
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
@@ -38,9 +36,11 @@ containing the facet would both lie on the side of its hyperplane opposite to `i
 cells would meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`).
 Conformity is what lets the neighbour be characterised by containment of the closed facet
 (`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`).
-In dimension one it also makes any two distinct cells with a common point neighbours across that
-point (`TauCeti.SimplicialMesh.exists_neighbor_eq_some_of_dim_eq_one`); in higher dimensions two
-cells may meet in a face of lower dimension only.
+It also makes two cells with exactly `d` common vertices neighbours across the facet in which they
+meet (`TauCeti.SimplicialMesh.SharesFacet.exists_neighbor_eq_some`). In dimension one this applies
+to any two distinct cells with a common point
+(`TauCeti.SimplicialMesh.exists_neighbor_eq_some_of_dim_eq_one`); in higher dimensions two cells may
+meet in a face of lower dimension only.
 
 ## References
 
@@ -220,34 +220,39 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
       j ≠ i ∧ ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior := by
   rw [neighbor_eq_some_iff, closedInterior_faceOpposite_subset_iff]
 
+/-- Two cells that share a facet are neighbours across it, and the facet is the intersection of
+the two closed cells. -/
+theorem SharesFacet.exists_neighbor_eq_some {M : SimplicialMesh d} {i j : Fin M.numCells}
+    (h : M.SharesFacet i j) :
+    ∃ a, M.neighbor i a = some j ∧ ((M.cell i).faceOpposite a).closedInterior =
+      (M.cell i).closedInterior ∩ (M.cell j).closedInterior := by
+  classical
+  have hcard : (range (M.cell i).points ∩ range (M.cell j).points).ncard = d := by
+    rw [← M.coe_cellVertices i, ← M.coe_cellVertices j, ← Finset.coe_inter, ncard_coe_finset,
+      (M.sharesFacet_iff_card_inter i j).1 h]
+  obtain ⟨a, ha⟩ :=
+    (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq inter_subset_left hcard
+  refine ⟨a, M.neighbor_eq_some_iff.2 ⟨h.ne.symm, ha ▸ inter_subset_right⟩, ?_⟩
+  rw [← convexHull_eq_closedInterior, ha, M.conforming]
+
 /-- In dimension one, two distinct closed cells meet only in a common vertex: a common point lies
 in a facet of the first cell across which the second one lies. -/
 theorem exists_neighbor_eq_some_of_dim_eq_one (hd : d = 1) {i j : Fin M.numCells} (hij : j ≠ i)
     {x : EuclideanSpace ℝ (Fin d)} (hi : x ∈ (M.cell i).closedInterior)
     (hj : x ∈ (M.cell j).closedInterior) :
     ∃ a, M.neighbor i a = some j ∧ x ∈ ((M.cell i).faceOpposite a).closedInterior := by
-  set S := range (M.cell i).points ∩ range (M.cell j).points
-  have hx : x ∈ convexHull ℝ S := M.conforming i j ▸ ⟨hi, hj⟩
-  have hcard (l : Fin M.numCells) : (range (M.cell l).points).ncard = d + 1 := by
-    rw [← M.coe_cellVertices, ncard_coe_finset, M.card_cellVertices]
-  have hpos : 0 < S.ncard := (ncard_pos ((finite_range _).inter_of_left _)).2
+  have hx : x ∈ convexHull ℝ (range (M.cell i).points ∩ range (M.cell j).points) :=
+    M.conforming i j ▸ ⟨hi, hj⟩
+  have hpos := (ncard_pos ((finite_range (M.cell i).points).inter_of_left _)).2
     (convexHull_nonempty_iff.1 ⟨x, hx⟩)
-  have hlt : S.ncard < d + 1 := by
-    -- Otherwise the two cells have the same vertices, so their open cells are not disjoint.
-    refine lt_of_le_of_ne (hcard i ▸ ncard_le_ncard inter_subset_left) fun h ↦ ?_
-    have h₁ : S = range (M.cell i).points :=
-      eq_of_subset_of_ncard_le inter_subset_left (by rw [h, hcard])
-    have h₂ : S = range (M.cell j).points :=
-      eq_of_subset_of_ncard_le inter_subset_right (by rw [h, hcard])
-    have hcell : (M.cell j).closedInterior = (M.cell i).closedInterior := by
-      simpa only [convexHull_eq_closedInterior] using congrArg (convexHull ℝ) (h₂.symm.trans h₁)
-    have hdisj := M.disjoint_interior_closedInterior hij
-    rw [hcell, disjoint_self] at hdisj
-    exact ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin).ne_empty hdisj
-  obtain ⟨a, ha⟩ := (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq
-    (S := S) inter_subset_left (by omega)
-  refine ⟨a, M.neighbor_eq_some_iff.2 ⟨hij, ha ▸ inter_subset_right⟩, ?_⟩
-  rwa [← convexHull_eq_closedInterior, ha]
+  have hlt := M.ncard_range_inter_range_lt hij.symm
+  have hij' : M.SharesFacet i j := by
+    classical
+    rw [sharesFacet_iff_card_inter, ← ncard_coe_finset, Finset.coe_inter, M.coe_cellVertices,
+      M.coe_cellVertices]
+    omega
+  obtain ⟨a, ha, hfacet⟩ := hij'.exists_neighbor_eq_some
+  exact ⟨a, ha, hfacet ▸ ⟨hi, hj⟩⟩
 
 end SimplicialMesh
 

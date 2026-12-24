@@ -13,6 +13,7 @@ import TauCeti.Analysis.BoundedVariation.Simplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Lipschitz
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.NumericalAnalysis.FiniteElement.Conformity
 
@@ -137,13 +138,8 @@ private theorem hasWeakDivergenceOn_of_dim_eq_one (hd : d = 1)
     (hh : ∀ i, h =ᵐ[volume.restrict (M.cell i).closedInterior] fun x ↦
       LinearMap.trace ℝ (EuclideanSpace ℝ (Fin d)) (fderiv ℝ (w i) x)) :
     HasWeakDivergenceOn volume M.domainOpens g h := by
-  classical
-  let G (x : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
-    if hx : ∃ i, x ∈ (M.cell i).closedInterior then w hx.choose x else 0
-  have hG (i) : EqOn G (w i) (M.cell i).closedInterior := fun x hx ↦ by
-    have hx' : ∃ i, x ∈ (M.cell i).closedInterior := ⟨i, hx⟩
-    simp only [G, dite_eq_left hx']
-    exact M.eq_of_mem_of_mem hd hn hx'.choose_spec hx
+  obtain ⟨G, hG, -⟩ := M.exists_eqOn_closedInterior_of_compatible (f := w)
+    (fun _ _ _ hx ↦ M.eq_of_mem_of_mem hd hn hx.1 hx.2) 0
   obtain ⟨K, hK⟩ := M.exists_lipschitzOnWith_of_contDiffOn (f := G) (n := 1)
     (fun i ↦ ContDiffOn.congr (fun x hx ↦ (hw i x hx).contDiffWithinAt) (hG i)) one_ne_zero
   have hloc : LocallyLipschitzOn M.domainOpens G := by
@@ -189,13 +185,11 @@ theorem hasWeakDivergenceOn_of_inner_facetNormal_eq
   have hgl := (hgi.mono_set M.domainOpens_subset_domain).locallyIntegrableOn
   have hhl := (hhi.mono_set M.domainOpens_subset_domain).locallyIntegrableOn
   refine hasWeakDivergenceOn_iff.2 ⟨hgl, hhl, fun φ ↦ ?_⟩
-  have hφg : Continuous (∇ (φ : EuclideanSpace ℝ (Fin d) → ℝ)) := by
-    simpa using (TestFunction.gradientCLM φ).continuous
-  have hI₁ : IntegrableOn (fun x ↦ ⟪g x, ∇ φ x⟫) M.domain := M.integrableOn_domain_iff.2 fun i ↦
-    (((hwc i).inner hφg.continuousOn).integrableOn_compact (hcpt i)).congr
-      ((hg i).mono fun x hx ↦ by simp only [hx])
-  have hI₂ : IntegrableOn (fun x ↦ φ x * h x) M.domain :=
-    hhi.continuousOn_mul φ.continuous.continuousOn M.isCompact_domain
+  have hI₁ : IntegrableOn (fun x ↦ ⟪g x, ∇ φ x⟫) M.domain := by
+    simpa only [real_inner_comm, TestFunction.gradientCLM_apply] using
+      ((TestFunction.gradientCLM φ).integrable_inner hgl).integrableOn
+  have hI₂ : IntegrableOn (fun x ↦ φ x * h x) M.domain := by
+    simpa only [smul_eq_mul] using (φ.integrable_smul hhl).integrableOn
   have hoff {x} (hx : x ∉ M.domain) : x ∉ M.domainOpens := fun h ↦
     hx (M.domainOpens_subset_domain h)
   -- Both integrals live on the mesh region, and their sum is computed cell by cell.
