@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.Resolvent.PopulationCovariance
+public import TauCeti.Probability.Moments.HansonWright
+import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.Matrix.SampleCovariance.Measurable
+import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.Probability.Independence.Matrix
+
+/-!
+# Column errors of a sample covariance with a population covariance
+
+Let `X` be a `p × n` matrix with independent directionally sub-Gaussian entries of unit second
+moment, let `A` be a deterministic `p × p` matrix, and let `Y = A X`, whose columns have
+population covariance `T = A Aᴴ`. For a deterministic test matrix `C`, the column error
+`n⁻¹ (yₖᴴ Rₖ C yₖ - tr (T Rₖ C))` (`Matrix.populationCovarianceColumnError`) is a centered
+quadratic form in the column `xₖ`, with the matrix `n⁻¹ Aᴴ Rₖ C A` independent of `xₖ`. The
+Hanson–Wright inequality and a union bound over the columns show that all errors are small at the
+same time, up to a probability which is exponentially small in `n` when `‖A‖`, `‖C‖` and `p / n` are
+bounded. So along a sequence of growing dimensions the largest error tends to zero almost surely.
+
+## Main results
+
+* `ProbabilityTheory.iIndepFun.measureReal_exists_norm_populationCovarianceColumnError_gt_le`: the
+  tail bound for the largest column error.
+* `TauCeti.Probability.ae_tendsto_norm_populationCovarianceColumnError`: almost sure convergence of
+  the largest column error to zero.
+
+## References
+
+* Z. D. Bai, J. W. Silverstein, *Spectral Analysis of Large Dimensional Random Matrices*, 2nd ed.,
+  Springer, 2010, Chapter 4.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Matrix MeasureTheory ProbabilityTheory
+open scoped Matrix.Norms.L2Operator NNReal Topology
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω p n : Type*} [MeasurableSpace Ω] [Fintype p] [Fintype n] [DecidableEq p]
+  [DecidableEq n] {P : Measure Ω} {X : Ω → Matrix p n ℂ} {K : ℝ≥0}
+
+omit [Fintype n] [DecidableEq n] in
+/-- The operator norm of the matrix `c Aᴴ R C A` of the quadratic form in a column. -/
+private lemma norm_smul_conjTranspose_mul_mul_mul_le {A R C : Matrix p p ℂ} {c : ℂ} {b r : ℝ}
+    (hR : ‖R‖ ≤ r) (hb : ‖A‖ ^ 2 * ‖C‖ * r ≤ b) : ‖c • (Aᴴ * R * C * A)‖ ≤ ‖c‖ * b := by
+  rw [norm_smul]
+  refine mul_le_mul_of_nonneg_left (le_trans ?_ hb) (norm_nonneg _)
+  calc _ ≤ ‖Aᴴ‖ * ‖R‖ * ‖C‖ * ‖A‖ :=
+        (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ((norm_mul_le _ _).trans
+          (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))) (norm_nonneg _))
+    _ ≤ ‖A‖ * r * ‖C‖ * ‖A‖ := by
+        rw [l2_opNorm_conjTranspose]
+        gcongr
+    _ = _ := by ring
+
+/-- The tail bound for one column error of `Y = A X`. -/
+private lemma measureReal_norm_populationCovarianceColumnError_gt_le
+    (hind : iIndepFun (fun ij : p × n ↦ fun ω ↦ X ω ij.1 ij.2) P) (hm : AEMeasurable X P)
+    (hX : ∀ i j (u : ℂ), HasSubgaussianMGF (fun ω ↦ (star u * X ω i j).re) (‖u‖₊ ^ 2 * K) P)
+    (hunit : ∀ i j, ∫ ω, ‖X ω i j‖ ^ 2 ∂P = 1) (A C : Matrix p p ℂ) {z : ℂ} (hz : z.im ≠ 0)
+    {b d : ℝ} (hb : ‖A‖ ^ 2 * ‖C‖ * |z.im|⁻¹ ≤ b) (hd : (Fintype.card p : ℝ) ≤ d) (k : n) {t : ℝ} :
+    P.real {ω | t < ‖populationCovarianceColumnError (A * Aᴴ) (A * X ω) C z k‖} ≤
+      2 * Real.exp (-(1 / 150528) * min (t ^ 2 / ((K : ℝ) ^ 2 *
+        (d * ((Fintype.card n : ℝ)⁻¹ * b) ^ 2))) (t / (K * ((Fintype.card n : ℝ)⁻¹ * b)))) := by
+  -- The matrix of the quadratic form, as a function of the data without the column `k`.
+  let M (W : Matrix p n ℂ) : Matrix p p ℂ :=
+    (Fintype.card n : ℂ)⁻¹ • (Aᴴ * (sampleCovariance (A * W) - z • 1)⁻¹ * C * A)
+  have hM : Measurable M := by fun_prop
+  have hop (W : Matrix p n ℂ) : ‖M W‖ ≤ (Fintype.card n : ℝ)⁻¹ * b := by
+    simpa only [norm_inv, Complex.norm_natCast] using
+      norm_smul_conjTranspose_mul_mul_mul_le (c := (Fintype.card n : ℂ)⁻¹)
+        ((isHermitian_sampleCovariance (A * W)).l2_opNorm_inv_sub_smul_one_le hz) hb
+  have hF (W : Matrix p n ℂ) :
+      ∑ i, ∑ j, ‖M W i j‖ ^ 2 ≤ d * ((Fintype.card n : ℝ)⁻¹ * b) ^ 2 :=
+    (sum_sum_norm_sq_le_card_mul_l2_opNorm_sq _).trans
+      (mul_le_mul hd (pow_le_pow_left₀ (norm_nonneg _) (hop W) 2) (by positivity)
+        ((Nat.cast_nonneg _).trans hd))
+  have hup : Measurable (fun W : Matrix p n ℂ ↦ W.updateCol k 0) := by
+    apply Measurable.of_eval_matrix
+    intro i j
+    simp only [Matrix.updateCol_apply]
+    split_ifs <;> fun_prop
+  have hcol := hind.precomp (g := fun i : p ↦ (i, k)) fun i j h ↦ congrArg Prod.fst h
+  have h := hcol.measureReal_norm_star_dotProduct_mulVec_sub_sum_diag_gt_le_of_ae_bound
+    (fun i ↦ hX i k) ((hM.comp hup).comp_aemeasurable hm)
+    ((hind.indepFun_updateCol_zero hm k).comp hM measurable_id)
+    (.of_forall fun ω ↦ hF _) (.of_forall fun ω ↦ hop _) (t := t)
+  -- The centered quadratic form is the column error.
+  have hform (ω : Ω) : star (fun i ↦ X ω i k) ⬝ᵥ M ((X ω).updateCol k 0) *ᵥ (fun i ↦ X ω i k) -
+      ∑ i, M ((X ω).updateCol k 0) i i * ((∫ ω', ‖X ω' i k‖ ^ 2 ∂P : ℝ) : ℂ) =
+        populationCovarianceColumnError (A * Aᴴ) (A * X ω) C z k := by
+    simp only [hunit, Complex.ofReal_one, mul_one]
+    exact (populationCovarianceColumnError_mul_conjTranspose_mul A (X ω) C z k).symm
+  simpa only [hform, Function.comp_def] using h
+
+/-- **Tail bound for the largest column error.** Let the entries of the `p × n` matrix `X` be
+independent, of unit second moment and directionally sub-Gaussian with proxy `K`, and let `A` and
+`C` be deterministic. If `‖A‖² ‖C‖ / |Im z| ≤ b` and `p ≤ d`, then the probability that some column
+error of `Y = A X` for the population covariance `A Aᴴ` and the test matrix `C` exceeds `t` is at
+most `2 n exp (-c min (n² t² / (K² b² d)) (n t / (K b)))` with an absolute constant `c`. -/
+theorem measureReal_exists_norm_populationCovarianceColumnError_gt_le
+    (hind : iIndepFun (fun ij : p × n ↦ fun ω ↦ X ω ij.1 ij.2) P)
+    (hX : ∀ i j (u : ℂ), HasSubgaussianMGF (fun ω ↦ (star u * X ω i j).re) (‖u‖₊ ^ 2 * K) P)
+    (hunit : ∀ i j, ∫ ω, ‖X ω i j‖ ^ 2 ∂P = 1) (A C : Matrix p p ℂ) {z : ℂ} (hz : z.im ≠ 0)
+    {b d : ℝ} (hb : ‖A‖ ^ 2 * ‖C‖ * |z.im|⁻¹ ≤ b) (hd : (Fintype.card p : ℝ) ≤ d) {t : ℝ} :
+    P.real {ω | ∃ k, t < ‖populationCovarianceColumnError (A * Aᴴ) (A * X ω) C z k‖} ≤
+      2 * Fintype.card n * Real.exp (-(1 / 150528) * min (t ^ 2 / ((K : ℝ) ^ 2 *
+        (d * ((Fintype.card n : ℝ)⁻¹ * b) ^ 2))) (t / (K * ((Fintype.card n : ℝ)⁻¹ * b)))) := by
+  have : IsProbabilityMeasure P := hind.isProbabilityMeasure
+  have hm : AEMeasurable X P := .of_eval fun i ↦ .of_eval fun j ↦
+    (integrable_of_hasSubgaussianMGF_re_star_mul (hX i j)).aemeasurable
+  rw [Set.ofPred_exists]
+  refine (measureReal_iUnion_fintype_le _).trans ((Finset.sum_le_sum fun k _ ↦
+    hind.measureReal_norm_populationCovarianceColumnError_gt_le hm hX hunit A C hz hb hd k
+      (t := t)).trans_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  ring
+
+end ProbabilityTheory.iIndepFun
+
+namespace TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p : ℕ → ℕ}
+  {X : (n : ℕ) → Ω → Matrix (Fin (p n)) (Fin n) ℂ} {K : ℝ≥0}
+
+/-- **Uniform concentration of the column errors.** Let `Xₙ` be `p(n) × n` matrices, each with
+independent entries of unit second moment which are directionally sub-Gaussian with a common proxy,
+and let `Aₙ` and `Cₙ` be deterministic. If `‖Aₙ‖`, `‖Cₙ‖` and `p(n) / n` are eventually bounded,
+then almost surely the largest column error of `Aₙ Xₙ` for the population covariance `Aₙ Aₙᴴ` and
+the test matrix `Cₙ` tends to zero. The matrices of different sizes may have any coupling. -/
+theorem ae_tendsto_norm_populationCovarianceColumnError
+    (hind : ∀ n, iIndepFun (fun ij : Fin (p n) × Fin n ↦ fun ω ↦ X n ω ij.1 ij.2) P)
+    (hX : ∀ n i j (u : ℂ), HasSubgaussianMGF (fun ω ↦ (star u * X n ω i j).re) (‖u‖₊ ^ 2 * K) P)
+    (hunit : ∀ n i j, ∫ ω, ‖X n ω i j‖ ^ 2 ∂P = 1)
+    {A C : (n : ℕ) → Matrix (Fin (p n)) (Fin (p n)) ℂ}
+    {a c κ : ℝ} (hA : ∀ᶠ n in atTop, ‖A n‖ ≤ a) (hC : ∀ᶠ n in atTop, ‖C n‖ ≤ c)
+    (hp : ∀ᶠ n : ℕ in atTop, (p n : ℝ) ≤ κ * n) {z : ℂ} (hz : z.im ≠ 0) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦
+      ‖populationCovarianceColumnError (A n * (A n)ᴴ) (A n * X n ω) (C n) z‖) atTop (𝓝 0) := by
+  have : IsProbabilityMeasure P := (hind 0).isProbabilityMeasure
+  -- Replace the bounds by positive ones.
+  let L : ℝ≥0 := max K 1
+  have hL : 0 < (L : ℝ) := lt_of_lt_of_le zero_lt_one (by exact_mod_cast le_max_right K 1)
+  have hXL n i j u := (hX n i j u).mono
+    (mul_le_mul_of_nonneg_left (le_max_left K 1) (by positivity))
+  set b := a ^ 2 * |c| * |z.im|⁻¹ + 1
+  have hb : 0 < b := by positivity
+  set κ' := |κ| + 1
+  have hκ : 0 < κ' := by positivity
+  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top fun ε hε ↦ ?_
+  set r := 1 / 150528 * min ((ε / 2) ^ 2 / ((L : ℝ) ^ 2 * (κ' * b ^ 2))) (ε / 2 / (L * b))
+  have hr : 0 < r := by positivity
+  have hs : Summable fun n : ℕ ↦ 2 * (n : ℝ) * Real.exp (-r * n) := by
+    simpa only [pow_one, mul_assoc] using
+      (Real.summable_pow_mul_exp_neg_nat_mul 1 hr).mul_left 2
+  have hsum : Summable fun n ↦ P.real {ω | ε ≤ dist
+      ‖populationCovarianceColumnError (A n * (A n)ᴴ) (A n * X n ω) (C n) z‖ 0} := by
+    refine hs.of_norm_bounded_eventually_nat ?_
+    filter_upwards [hA, hC, hp, eventually_gt_atTop 0] with n hAn hCn hpn hn
+    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+    rw [Real.norm_of_nonneg measureReal_nonneg]
+    have hbn : ‖A n‖ ^ 2 * ‖C n‖ * |z.im|⁻¹ ≤ b := by
+      have : ‖A n‖ ^ 2 * ‖C n‖ * |z.im|⁻¹ ≤ a ^ 2 * |c| * |z.im|⁻¹ := by
+        gcongr
+        exact hCn.trans (le_abs_self c)
+      linarith
+    have hdn : (Fintype.card (Fin (p n)) : ℝ) ≤ κ' * n := by
+      rw [Fintype.card_fin]
+      refine hpn.trans (mul_le_mul_of_nonneg_right ?_ hn'.le)
+      linarith [le_abs_self κ]
+    refine (measureReal_mono fun ω hω ↦ ?_).trans
+      (((hind n).measureReal_exists_norm_populationCovarianceColumnError_gt_le (hXL n) (hunit n)
+        (A n) (C n) hz hbn hdn (t := ε / 2)).trans_eq ?_)
+    · rw [Set.mem_ofPred_eq, dist_zero_right, norm_norm] at hω
+      by_contra h
+      simp only [Set.mem_ofPred_eq, not_exists, not_lt] at h
+      linarith [(pi_norm_le_iff_of_nonneg (by positivity)).2 h]
+    · have h₁ : (ε / 2) ^ 2 / ((L : ℝ) ^ 2 * (κ' * n * ((n : ℝ)⁻¹ * b) ^ 2)) =
+          n * ((ε / 2) ^ 2 / ((L : ℝ) ^ 2 * (κ' * b ^ 2))) := by
+        field_simp
+      have h₂ : ε / 2 / (L * ((n : ℝ)⁻¹ * b)) = n * (ε / 2 / (L * b)) := by
+        field_simp
+      rw [Fintype.card_fin, h₁, h₂, ← mul_min_of_nonneg _ _ hn'.le]
+      congr 2
+      ring
+  refine ne_top_of_le_ne_top hsum.tsum_ofReal_ne_top (tsum_le_tsum fun n ↦ ?_)
+  rw [ofReal_measureReal]
+
+end TauCeti.Probability

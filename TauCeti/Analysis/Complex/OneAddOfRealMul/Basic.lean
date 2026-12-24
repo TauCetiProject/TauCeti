@@ -21,6 +21,10 @@ the kernels of Silverstein's equation for the companion transform of a populatio
 spectrum. Also `|Im m| ≤ |m| |1 + t m|`, which bounds the kernel in terms of `t` and `m`:
 `|Im m| |t / (1 + t m)| ≤ |m| |t|`, and `|t / (1 + t m)| ≤ |t| + t² / s` when `s |m|² ≤ Im m`
 for some `s > 0`. In that region also `|m| ≤ s⁻¹`.
+
+For `t ≥ 0` the factor is also bounded below on the region `0 ≤ Im (z m)`, where `Im z > 0`, which
+contains real `m`: there `Im z ≤ |z| |1 + t m|`. So `(1 + t m)⁻¹` has modulus at most `|z| / Im z`,
+and it is Lipschitz in `m` with constant `(|z| / Im z)² t`.
 -/
 
 public section
@@ -104,5 +108,41 @@ theorem norm_ofReal_div_one_add_ofReal_mul_le_abs_add {m : ℂ} {s : ℝ} (hs : 
         gcongr
     _ = |t| + t ^ 2 / s := by
         rw [Complex.norm_real, Real.norm_eq_abs, mul_div_assoc', ← sq, sq_abs]
+
+/-- For `t ≥ 0` and `0 ≤ Im (z m)`, `Im z ≤ |z| |1 + t m|`. -/
+theorem im_le_norm_mul_norm_one_add_ofReal_mul {z m : ℂ} (hm : 0 ≤ (z * m).im) {t : ℝ}
+    (ht : 0 ≤ t) : z.im ≤ ‖z‖ * ‖1 + (t : ℂ) * m‖ := by
+  have him : (z * (1 + t * m)).im = z.im + t * (z * m).im := by
+    rw [mul_add, mul_one, mul_left_comm, add_im, im_ofReal_mul]
+  calc z.im ≤ z.im + t * (z * m).im := le_add_of_nonneg_right (mul_nonneg ht hm)
+    _ ≤ ‖z * (1 + t * m)‖ := him ▸ im_le_norm _
+    _ = _ := norm_mul _ _
+
+/-- For `t ≥ 0`, `Im z > 0` and `0 ≤ Im (z m)`, the factor `1 + t m` does not vanish. -/
+theorem one_add_ofReal_mul_ne_zero {z m : ℂ} (hz : 0 < z.im) (hm : 0 ≤ (z * m).im) {t : ℝ}
+    (ht : 0 ≤ t) : 1 + (t : ℂ) * m ≠ 0 := fun h ↦ by
+  have := im_le_norm_mul_norm_one_add_ofReal_mul hm ht
+  rw [h, norm_zero, mul_zero] at this
+  exact hz.not_ge this
+
+/-- For `t ≥ 0`, `Im z > 0` and `0 ≤ Im (z m)`, `|(1 + t m)⁻¹| ≤ |z| / Im z`. -/
+theorem norm_inv_one_add_ofReal_mul_le {z m : ℂ} (hz : 0 < z.im) (hm : 0 ≤ (z * m).im) {t : ℝ}
+    (ht : 0 ≤ t) : ‖(1 + (t : ℂ) * m)⁻¹‖ ≤ ‖z‖ / z.im := by
+  rw [norm_inv, le_div_iff₀ hz,
+    inv_mul_le_iff₀ (norm_pos_iff.2 (one_add_ofReal_mul_ne_zero hz hm ht)), mul_comm]
+  exact im_le_norm_mul_norm_one_add_ofReal_mul hm ht
+
+/-- For `t ≥ 0` and `Im z > 0`, the kernel `(1 + t m)⁻¹` is Lipschitz in `m` on the region
+`0 ≤ Im (z m)`, with constant `(|z| / Im z)² t`. -/
+theorem norm_inv_one_add_ofReal_mul_sub_le {z m₁ m₂ : ℂ} (hz : 0 < z.im) (hm₁ : 0 ≤ (z * m₁).im)
+    (hm₂ : 0 ≤ (z * m₂).im) {t : ℝ} (ht : 0 ≤ t) :
+    ‖(1 + (t : ℂ) * m₁)⁻¹ - (1 + (t : ℂ) * m₂)⁻¹‖ ≤ (‖z‖ / z.im) ^ 2 * (t * ‖m₁ - m₂‖) := by
+  have h : (1 + (t : ℂ) * m₁)⁻¹ - (1 + (t : ℂ) * m₂)⁻¹ =
+      (1 + (t : ℂ) * m₁)⁻¹ * (1 + (t : ℂ) * m₂)⁻¹ * (t * (m₂ - m₁)) := by
+    rw [inv_sub_inv' (one_add_ofReal_mul_ne_zero hz hm₁ ht) (one_add_ofReal_mul_ne_zero hz hm₂ ht)]
+    ring
+  rw [h, norm_mul, norm_mul, norm_mul, norm_real, Real.norm_of_nonneg ht, norm_sub_rev, sq]
+  gcongr
+  exacts [norm_inv_one_add_ofReal_mul_le hz hm₁ ht, norm_inv_one_add_ofReal_mul_le hz hm₂ ht]
 
 end Complex
