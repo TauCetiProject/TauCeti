@@ -106,9 +106,7 @@ form `x t_λ y` of a translation, dominant or not, `x` is the inverse of `y`. -/
 @[simp high]
 theorem finiteFactor_one_cocharacterTranslation (x : N) :
     b.finiteFactor 1 (P.cocharacterTranslation (.ofAdd x)) = 1 := by
-  have h := b.normalFormLeft_mul_normalFormRight 1 x
-  rw [map_one, one_mul] at h
-  rw [finiteFactor_one, mul_eq_one_comm, h]
+  rw [finiteFactor_one, mul_eq_one_comm, normalFormLeft_mul_normalFormRight_cocharacterTranslation]
 
 /-- The finite factor of an element of `W` is the element itself. -/
 @[simp]
@@ -160,7 +158,7 @@ theorem iwahoriWeylLength_finiteFactor_mul (f : P.extendedAffineWeylGroup) :
         P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) =
       (inversions P b (b.finiteFactor σ f)).ncard +
         b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) :=
-  b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem
+  b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber
     (b.normalFormCocharacter_mem_dominantChamber f) _
 
 /-- **The `σ`-conjugate `η_σ(f) t_λ` of `f` is at least as long as `f`.** -/

@@ -47,7 +47,7 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
   length of `w tₓ` as a sum over the positive roots.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine`: the length restricts to the
   number of inversions on the Weyl group.
-* `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_add`:
+* `iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_add_ncard_inversions`:
   the length of `w tₓ` in terms of the element whose inversions are the positive roots that are
   negative on `x`.
 * `RootPairing.Base.iwahoriWeylLength_mul_le` and
@@ -338,7 +338,7 @@ open scoped symmDiff in
 the Weyl group whose inversions are the positive roots that are negative on `x`
 (`TauCeti.existsUnique_inversions_eq_setOf_isPos_and_root'_neg`). Then
 `ℓ(w tₓ) + ℓ(v) = ℓ(w v⁻¹) + ℓ(tₓ)`. -/
-theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_add
+theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_add_ncard_inversions
     {v : P.weylGroup} {x : N} (hv : inversions P b v = {i | b.IsPos i ∧ P.root' i x < 0})
     (w : P.weylGroup) :
     b.iwahoriWeylLength (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd x)) +

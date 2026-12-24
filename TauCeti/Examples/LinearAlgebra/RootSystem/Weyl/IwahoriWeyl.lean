@@ -159,7 +159,7 @@ example (μ : ULift.{0} (Fin 2) → ℤ) (hμ : μ = fun i ↦ ![1, 0] i.down)
       exact hroot.ge.trans' zero_le_one
     · rw [mem_singleton_iff.mp hi, hroot]
       exact one_ne_zero
-  have hlen := hmin.iwahoriWeylLength_mul_add s
+  have hlen := hmin.iwahoriWeylLength_mul_add_ncard_inversions s
   refine ⟨hmin, hmin.normalForm_eq s, ?_, ?_⟩
   · rw [iwahoriWeylLength_diagonalRootBase_one_cocharacterTranslation] at hlen
     have h : (μ (.up 0) - μ (.up 1)).natAbs = 1 := by simp [hμ]
