@@ -26,7 +26,9 @@ onto the actual reduced unit subgroup `unitPeriodMatrixSubgroup a b N`.
 For any commutative ring `R` equipped with a ring isomorphism `e : R ≃+* QuadraticAlgebra ℤ a b`,
 this induces a canonical group isomorphism (`residueUnitsQuotientPeriodMatrixEquiv`) between
 `(R ⧸ (N))ˣ` modulo the image of `Rˣ` and the matrix quotient
-`periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`.
+`periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`. For `N ∣ N'` it
+intertwines reduction of residue units modulo `N` with reduction of matrices modulo `N`
+(`unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_factor`).
 
 When `discr a b < -4`, the only integral units of `ℤ[ω]` are `±1`
 (Mathlib's `QuadraticAlgebra.Int.isUnit_iff_eq_one_or_neg_one`), so
@@ -234,6 +236,27 @@ theorem unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_mk {R : Type*} [CommR
   rw [← unitsQuotientSpanNatCastPeriodEquiv_map_mk]
   dsimp only [unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, MulEquiv.trans_apply]
   congr 1
+
+/-- **Change of level.** For `N ∣ N'`, `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv`
+intertwines reduction of residue units from `R ⧸ (N')` to `R ⧸ (N)` with reduction of
+multiplication matrices from `ZMod N'` to `ZMod N` (`periodMatrixGroupMap`). -/
+theorem unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_factor {R : Type*} [CommRing R]
+    {a b : ℤ} (e : R ≃+* QuadraticAlgebra ℤ a b) {N N' : ℕ} (h : N ∣ N')
+    (u : (R ⧸ Ideal.span {(N' : R)})ˣ) :
+    unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N
+        (Units.map (Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr
+          (Nat.cast_dvd_cast h))).toMonoidHom u) =
+      periodMatrixGroupMap (ZMod.castHom h (ZMod N)) (map_intCast _ a) (map_intCast _ b)
+        (unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N' u) := by
+  apply Subtype.ext
+  apply Units.ext
+  obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (u : R ⧸ Ideal.span {(N' : R)})
+  simp only [coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, coe_periodMatrixGroupMap,
+    coe_periodUnitMatrix, Units.coe_map]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [GeneralLinearGroup.map_apply, periodMulMatrix_eq, ← hx, Ideal.quotientMap_mk,
+      ZMod.cast_add h, ZMod.cast_mul h, ZMod.cast_intCast h]
 
 /-- Under `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv`, the image of `Rˣ` in `(R ⧸ (N))ˣ`
 maps onto `unitPeriodMatrixSubgroup a b N`. -/
