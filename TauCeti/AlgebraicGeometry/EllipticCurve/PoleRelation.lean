@@ -157,6 +157,13 @@ theorem weierstrassCurveOfPoleRelation_a₆ :
     (weierstrassCurveOfPoleRelation c).a₆ = c 5 ^ 2 * c 0 :=
   (rfl)
 
+/-- Applying a ring homomorphism to the coefficients of a pole relation applies it to the
+coefficients of its curve, so the curve of a pole relation commutes with base change. -/
+@[simp]
+theorem map_weierstrassCurveOfPoleRelation (φ : R →+* A) :
+    (weierstrassCurveOfPoleRelation c).map φ = weierstrassCurveOfPoleRelation (φ ∘ c) := by
+  ext <;> simp
+
 /-- **A relation in pole order six gives a Weierstrass equation.** If
 `y² = Σ φ(cᵢ) mᵢ(z, x, y)` in a `R`-algebra `A`, then `(c₅ x z : c₅ y : z³)` satisfies the
 homogeneous equation of `weierstrassCurveOfPoleRelation c` over `A`. -/
@@ -164,15 +171,14 @@ theorem weierstrassCurveOfPoleRelation_toProjective_equation (φ : R →+* A) (z
     (h : y ^ 2 = ∑ i, φ (c i) * weierstrassWeightedMonomials z x y i) :
     ((weierstrassCurveOfPoleRelation c).map φ).toProjective.Equation
       ![φ (c 5) * x * z, φ (c 5) * y, z ^ 3] := by
-  rw [WeierstrassCurve.Projective.equation_iff]
+  rw [map_weierstrassCurveOfPoleRelation, WeierstrassCurve.Projective.equation_iff]
   simp only [Fin.sum_univ_six, weierstrassWeightedMonomials_zero, weierstrassWeightedMonomials_one,
     weierstrassWeightedMonomials_two, weierstrassWeightedMonomials_three,
     weierstrassWeightedMonomials_four, weierstrassWeightedMonomials_five] at h
-  simp only [WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃,
-    WeierstrassCurve.map_a₄, WeierstrassCurve.map_a₆, weierstrassCurveOfPoleRelation_a₁,
-    weierstrassCurveOfPoleRelation_a₂, weierstrassCurveOfPoleRelation_a₃,
-    weierstrassCurveOfPoleRelation_a₄, weierstrassCurveOfPoleRelation_a₆, map_neg, map_mul,
-    map_pow, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  simp only [weierstrassCurveOfPoleRelation_a₁, weierstrassCurveOfPoleRelation_a₂,
+    weierstrassCurveOfPoleRelation_a₃, weierstrassCurveOfPoleRelation_a₄,
+    weierstrassCurveOfPoleRelation_a₆, Function.comp_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val]
   linear_combination φ (c 5) ^ 2 * z ^ 3 * h
 
 /-- **A relation in pole order six gives an affine Weierstrass equation.** If

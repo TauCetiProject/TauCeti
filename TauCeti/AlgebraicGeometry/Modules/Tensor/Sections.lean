@@ -576,6 +576,15 @@ theorem mulTensorPowSections_zero_right (s : Γ(tensorPow L m, U)) :
     mulTensorPowSections s (0 : Γ(tensorPow L n, U)) = 0 := by
   simp only [mulTensorPowSections_def, tmulRight_zero, map_zero]
 
+/-- The product with a section of degree zero, that is a regular function `r`, is multiplication
+by `r`. -/
+theorem mulTensorPowSections_degree_zero_left (r : Γ(X, U)) (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (L := L) (m := 0) r t = r • t :=
+  -- `tensorPow L 0` is the monoidal unit by definition, so the left unitor applies to `r`.
+  ((mulTensorPowSections_def (L := L) (m := 0) r t).trans
+    (congrArg (fun e ↦ e.hom.app U (tmulRight (tensorPow L 0) t r))
+      (tensorPowAddIso_zero L n))).trans (leftUnitor_hom_app_tmulRight r t)
+
 /-- The product of the powers `eᵐ` and `eⁿ` of a section is `eⁿ⁺ᵐ`. -/
 @[simp]
 theorem mulTensorPowSections_tensorPowSection (e : Γ(L, U)) (m n : ℕ) :

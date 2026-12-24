@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FromSections
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Equation
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Independence
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -20,15 +21,20 @@ and `y` of `L ^ 3`. Suppose they satisfy a weight-six pole relation
 sections `c₅ x z, c₅ y, z³` of `L ^ 3` then satisfy the homogeneous Weierstrass equation of
 `weierstrassCurveOfPoleRelation c` on the chart of each of them. Nothing is assumed about `X`:
 the equation is checked near each point, in a local trivialization of `L`, by the algebraic
-lemma `weierstrassCurveOfPoleRelation_toProjective_equation`.
+lemma `weierstrassCurveOfPoleRelation_toProjective_equation`. If moreover `z` and `y` have no
+common zero, the three sections generate `L ^ 3`, so they define a morphism to the cubic
+(`WeierstrassCurve.projModelMapOfSections`).
 
 ## Main definitions and results
 
 * `TauCeti.AlgebraicGeometry.weierstrassPoleCoordinates`: the three weight-three sections.
+* `TauCeti.AlgebraicGeometry.map_weierstrassPoleCoordinates`: they commute with restriction.
 * `TauCeti.AlgebraicGeometry.map_weierstrassPoleCoordinates_of_frame`: their restrictions in
   a local frame of `L`.
 * `TauCeti.AlgebraicGeometry.sectionEquation_weierstrassPoleCoordinates`: the pole relation
   gives the Weierstrass equation on every ratio chart.
+* `TauCeti.AlgebraicGeometry.iSup_nonvanishingLocus_weierstrassPoleCoordinates`: under the pole
+  relation the three sections generate `L ^ 3` when `z` and `y` have no common zero.
 
 ## References
 
@@ -71,6 +77,19 @@ theorem weierstrassPoleCoordinates_two :
     weierstrassPoleCoordinates u z x y 2 = tensorPowSection z 3 :=
   (rfl)
 
+/-- The three weight-three coordinates are compatible with restriction to smaller opens. -/
+@[simp]
+theorem map_weierstrassPoleCoordinates {V : X.Opens} (j : V ⟶ U) (i : Fin 3) :
+    (tensorPow L 3).presheaf.map j.op (weierstrassPoleCoordinates u z x y i) =
+      weierstrassPoleCoordinates (X.presheaf.map j.op u) (L.presheaf.map j.op z)
+        ((tensorPow L 2).presheaf.map j.op x) ((tensorPow L 3).presheaf.map j.op y) i := by
+  -- As in `map_weierstrassPoleMonomials`, the restriction lemmas are instantiated at their degrees.
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+    weierstrassPoleCoordinates_zero, weierstrassPoleCoordinates_one,
+    weierstrassPoleCoordinates_two, AlgebraicGeometry.Scheme.Modules.map_smul,
+    map_mulTensorPowSections (m := 2) (n := 1), map_tensorPowSection j z 1,
+    map_tensorPowSection j z 3]
+
 end Coordinates
 
 variable {X : Scheme.{u}}
@@ -87,17 +106,9 @@ theorem map_weierstrassPoleCoordinates_of_frame (L : X.Modules) (u : Γ(X, ⊤))
     (tensorPow L 3).presheaf.map V.leTop.op (weierstrassPoleCoordinates u z x y i) =
       ![X.presheaf.map V.leTop.op u * b * a, X.presheaf.map V.leTop.op u * d, a ^ 3] i •
         tensorPowSection e 3 := by
-  fin_cases i
-  · simp only [Fin.zero_eta, weierstrassPoleCoordinates_zero, Matrix.cons_val_zero]
-    rw [AlgebraicGeometry.Scheme.Modules.map_smul, map_mulTensorPowSections V.leTop x _,
-      map_tensorPowSection V.leTop z 1, ← ha, ← hb, tensorPowSection_smul,
-      mulTensorPowSections_smul_tensorPowSection e b (a ^ 1) 2 1, pow_one, smul_smul,
-      mul_assoc]
-  · simp only [Fin.mk_one, weierstrassPoleCoordinates_one, Matrix.cons_val_one,
-      Matrix.cons_val_zero]
-    rw [AlgebraicGeometry.Scheme.Modules.map_smul, ← hd, smul_smul]
-  · simp only [Fin.reduceFinMk, weierstrassPoleCoordinates_two, Matrix.cons_val]
-    rw [map_tensorPowSection V.leTop z 3, ← ha, tensorPowSection_smul]
+  rw [map_weierstrassPoleCoordinates, ← ha, ← hb, ← hd]
+  fin_cases i <;> simp [tensorPowSection_smul, mulTensorPowSections_smul_tensorPowSection e _ _ 2 1,
+    smul_smul, mul_assoc]
 
 variable {R : Type u} [CommRing R]
 
@@ -128,5 +139,28 @@ theorem sectionEquation_weierstrassPoleCoordinates (c : Fin 6 → R) (φ : R →
   rw [WeierstrassCurve.Projective.map, WeierstrassCurve.map_map, ← RingHom.comp_assoc, hφ]
   exact WeierstrassCurve.Projective.equation_sectionRatio_of_frame (L.objTensorPow 3) _ i hVU _ _
     (map_weierstrassPoleCoordinates_of_frame L.obj (φ (c 5)) z x y e a b d ha hb hd) _ hP
+
+/-- **The weight-three coordinates generate.** Under a weighted pole relation, if `z` and `y` have
+no common zero, then the sections `c₅ x z`, `c₅ y` and `z³` have none either: where `z` vanishes
+and `y` does not, `c₅` is a unit. This is the hypothesis under which
+`WeierstrassCurve.projModelMapOfSections` maps `X` to the cubic. -/
+theorem iSup_nonvanishingLocus_weierstrassPoleCoordinates (c : Fin 6 → R) (φ : R →+* Γ(X, ⊤))
+    (L : InvertibleSheaf X) (z : Γ(L.obj, ⊤)) (x : Γ(tensorPow L.obj 2, ⊤))
+    (y : Γ(tensorPow L.obj 3, ⊤))
+    (h : mulTensorPowSections y y = ∑ i, φ (c i) • weierstrassPoleMonomials z x y i)
+    (hzy : L.obj.nonvanishingLocus z ⊔ (tensorPow L.obj 3).nonvanishingLocus y = ⊤) :
+    ⨆ i, (L.objTensorPow 3).obj.nonvanishingLocus
+      (weierstrassPoleCoordinates (φ (c 5)) z x y i) = ⊤ := by
+  refine top_unique fun p _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ?_
+  by_cases hpz : p ∈ L.obj.nonvanishingLocus z
+  · refine ⟨2, ?_⟩
+    rw [weierstrassPoleCoordinates_two]
+    exact (nonvanishingLocus_tensorPowSection z (by decide)).ge hpz
+  · have hpy : p ∈ (tensorPow L.obj 3).nonvanishingLocus y :=
+      (hzy.ge (TopologicalSpace.Opens.mem_top p)).resolve_left hpz
+    refine ⟨1, ?_⟩
+    rw [weierstrassPoleCoordinates_one]
+    exact (nonvanishingLocus_smul (φ (c 5)) y).ge
+      ⟨mem_basicOpen_of_weierstrassPoleRelation L p z x y (φ ∘ c) h hpz hpy, hpy⟩
 
 end TauCeti.AlgebraicGeometry

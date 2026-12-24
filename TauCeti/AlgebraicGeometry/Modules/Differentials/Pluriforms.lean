@@ -169,11 +169,8 @@ function. -/
 lemma pluriformMul_pluriformSectionsZeroEquiv_symm {n : ℕ} (r : Γ(X, ⊤))
     (t : pluriformSections R X hE n) :
     pluriformMul R X hE 0 n ((pluriformSectionsZeroEquiv R X hE).symm r) t = r • t := by
-  rw [pluriformMul_apply, mulTensorPowSections_def, pluriformSectionsZeroEquiv_symm_apply,
-    TauCeti.tensorPowAddIso_zero]
-  -- The zeroth tensor power `TauCeti.tensorPow ω 0` is the monoidal unit by definition, so `r`
-  -- is a section of `𝟙_ X.Modules` and the left unitor applies.
-  exact leftUnitor_hom_app_tmulRight r t
+  rw [pluriformMul_apply, pluriformSectionsZeroEquiv_symm_apply]
+  exact mulTensorPowSections_degree_zero_left r t
 
 end Sections
 
