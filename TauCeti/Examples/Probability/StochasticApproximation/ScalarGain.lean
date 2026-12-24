@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.PSeries
 import Mathlib.Probability.BorelCantelli
@@ -24,16 +23,17 @@ variances `v t = Var[x t]` satisfy
 `v (t + 1) = (1 - c a / (t + 1)) ^ 2 * v t + c ^ 2 σ ^ 2 / (t + 1) ^ 2`.
 
 When `2 c a > 1`, the scaled variance `t * v t` tends to `V = c ^ 2 σ ^ 2 / (2 c a - 1)`, which is
-the solution of the scalar Lyapunov equation `(c a - 1/2) V + V (c a - 1/2) = c σ ^ 2 c`. When
+then the solution of the scalar Lyapunov equation `(c a - 1/2) V + V (c a - 1/2) = c σ ^ 2 c`. When
 `2 c a ≤ 1` (and `c σ ≠ 0`), the scaled variance tends to infinity instead; for `2 c a < 1` the
 Lyapunov equation still has the solution `V`, which is then negative.
 
-The averaged iterate of Polyak and Juditsky, run with steps decreasing more slowly than `1 / t`
-or with a small constant step, has asymptotic variance `σ ^ 2 / a ^ 2` at the same rate, and `V`
-is never smaller: `V - σ ^ 2 / a ^ 2` equals
-`σ ^ 2 (c a - 1) ^ 2 / (a ^ 2 (2 c a - 1))`, which vanishes exactly at the gain `c = a⁻¹`. In
-dimension one this is the statement that no gain of the form `c / (t + 1)` beats averaging, and
-that only the gain tuned to the unknown slope `a` matches it.
+For a stable slope `a > 0`, the averaged iterate of Polyak and Juditsky, run with steps
+decreasing more slowly than `1 / t` or with a small constant step, has asymptotic variance
+`σ ^ 2 / a ^ 2` at the same rate. Whenever `2 c a > 1`, so that `V` is the limit of the scaled
+variance, `V` is never smaller: `V - σ ^ 2 / a ^ 2` equals
+`σ ^ 2 (c a - 1) ^ 2 / (a ^ 2 (2 c a - 1))`, which for `σ ≠ 0` vanishes exactly at the gain
+`c = a⁻¹`. In dimension one this is the statement that no gain of the form `c / (t + 1)` beats
+averaging, and that, for nonzero noise, only the gain tuned to the unknown slope `a` matches it.
 
 ## Main results
 
@@ -86,7 +86,7 @@ private theorem scaled_step_eq {s k t w α : ℝ} (ht : 0 < t)
 /-- Bounds on the averaging step `α = (t (2 s - 1) - (1 - s) ^ 2) / (t (t + 1))` of the scaled
 variance, once `t` is large enough that `2 (1 - s) ^ 2 ≤ t (2 s - 1)`: it lies between
 `(2 s - 1) / (2 (t + 1))` and `1`, and `(t + 1) α = 2 s - 1 - (1 - s) ^ 2 / t`. -/
-private theorem step_bounds {s t : ℝ} (hs : 0 < 2 * s - 1) (ht : 1 ≤ t)
+private theorem step_bounds {s t : ℝ} (ht : 1 ≤ t)
     (hts : 2 * (1 - s) ^ 2 ≤ t * (2 * s - 1)) :
     (2 * s - 1) / 2 * (1 / (t + 1)) ≤ (t * (2 * s - 1) - (1 - s) ^ 2) / (t * (t + 1)) ∧
       (t * (2 * s - 1) - (1 - s) ^ 2) / (t * (t + 1)) ≤ 1 ∧
@@ -116,16 +116,13 @@ theorem tendsto_natCast_mul_nhds_of_succ_eq {s k : ℝ} {v : ℕ → ℝ} (hs : 
     exact ⟨by linarith, (div_le_iff₀ hs0).1 (by linarith)⟩
   set α : ℕ → ℝ := fun n ↦ (((n + T : ℕ) : ℝ) * (2 * s - 1) - (1 - s) ^ 2) /
     (((n + T : ℕ) : ℝ) * (((n + T : ℕ) : ℝ) + 1))
-  have hb := fun n ↦ step_bounds hs0 (hnT n).1 (hnT n).2
+  have hb := fun n ↦ step_bounds (hnT n).1 (hnT n).2
   have hpos : ∀ n, 0 < α n := fun n ↦ lt_of_lt_of_le (by positivity) (hb n).1
   have hsum : ¬Summable α := by
     intro h
     refine Real.not_summable_one_div_natCast ((summable_nat_add_iff (T + 1)).1 ?_)
-    refine ((h.of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ (hb n).1).mul_left
-      (2 / (2 * s - 1))).congr fun n ↦ ?_
-    push_cast
-    field_simp
-    ring
+    simpa [add_assoc] using (summable_mul_left_iff (show (2 * s - 1) / 2 ≠ 0 by positivity)).mp
+      (h.of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ (hb n).1)
   have hr : Tendsto (fun n : ℕ ↦ k / ((((n + T : ℕ) : ℝ) + 1) * α n) - k / (2 * s - 1)) atTop
       (𝓝 0) := by
     have hlim : Tendsto (fun n : ℕ ↦ 2 * s - 1 - (1 - s) ^ 2 / ((n + T : ℕ) : ℝ)) atTop
@@ -206,11 +203,13 @@ private theorem measurable_natural (hξ : ∀ t, StronglyMeasurable (ξ t))
     exact measurable_step hx (ih.mono ((Filtration.natural ξ hξ).mono t.le_succ) le_rfl)
       (hadapt (t + 1)).measurable
 
-/-- The iterate `x t` is independent of the noise term `ξ t` that drives the next step. -/
-private theorem indepFun_iterate [IsProbabilityMeasure P] (hξ : ∀ t, Measurable (ξ t))
+/-- The iterate `x t` is independent of the noise term `ξ t` that drives the next step, for
+everywhere measurable noise. -/
+private theorem indepFun_iterate_of_measurable (hξ : ∀ t, Measurable (ξ t))
     (hind : iIndepFun ξ P) (hx0 : ∀ ω, x 0 ω = x₀)
     (hx : ∀ t ω, x (t + 1) ω = x t ω - c / (t + 1) * (a * (x t ω - θ) + ξ t ω)) (t : ℕ) :
     x t ⟂ᵢ[P] ξ t := by
+  have := hind.isProbabilityMeasure
   cases t with
   | zero =>
     rw [show x 0 = fun _ ↦ x₀ from funext hx0]
@@ -220,6 +219,26 @@ private theorem indepFun_iterate [IsProbabilityMeasure P] (hξ : ∀ t, Measurab
     rw [IndepFun_iff_Indep]
     exact indep_of_indep_of_le_left (hind.indep_comap_natural_of_lt hsm t.lt_succ_self).symm
       (measurable_natural hsm hx0 hx t).comap_le
+
+/-- The iterate `x t` is independent of the noise term `ξ t` that drives the next step. The noise
+is replaced by measurable versions, which drive an iteration almost everywhere equal to `x`. -/
+private theorem indepFun_iterate (hξ : ∀ t, AEMeasurable (ξ t) P)
+    (hind : iIndepFun ξ P) (hx0 : ∀ ω, x 0 ω = x₀)
+    (hx : ∀ t ω, x (t + 1) ω = x t ω - c / (t + 1) * (a * (x t ω - θ) + ξ t ω)) (t : ℕ) :
+    x t ⟂ᵢ[P] ξ t := by
+  set η : ℕ → Ω → ℝ := fun t ↦ (hξ t).mk (ξ t)
+  have hη : ∀ t, ξ t =ᵐ[P] η t := fun t ↦ (hξ t).ae_eq_mk
+  let y : ℕ → Ω → ℝ := fun t ↦ Nat.rec (motive := fun _ ↦ Ω → ℝ) (fun _ ↦ x₀)
+    (fun t yt ω ↦ yt ω - c / (t + 1) * (a * (yt ω - θ) + η t ω)) t
+  have hxy : ∀ t, x t =ᵐ[P] y t := by
+    intro t
+    induction t with
+    | zero => exact .of_forall hx0
+    | succ t ih =>
+      filter_upwards [ih, hη t] with ω h1 h2
+      rw [hx, h1, h2]
+  exact (indepFun_iterate_of_measurable (fun t ↦ (hξ t).measurable_mk) (hind.congr hη)
+    (fun _ ↦ rfl) (fun _ _ ↦ rfl) t).congr (hxy t).symm (hη t).symm
 
 /-- The iterates are square-integrable when the noise is. -/
 private theorem memLp_iterate [IsFiniteMeasure P] (hL2 : ∀ t, MemLp (ξ t) 2 P)
@@ -238,11 +257,11 @@ private theorem memLp_iterate [IsFiniteMeasure P] (hL2 : ∀ t, MemLp (ξ t) 2 P
 /-- **The variance recursion.** For the iteration `x (t + 1) = x t - c / (t + 1) * (a * (x t - θ)
 + ξ t)` from a deterministic start, with independent square-integrable noise terms,
 `Var[x (t + 1)] = (1 - c a / (t + 1)) ^ 2 Var[x t] + (c / (t + 1)) ^ 2 Var[ξ t]`. -/
-theorem variance_succ_eq [IsProbabilityMeasure P] (hξ : ∀ t, Measurable (ξ t))
-    (hind : iIndepFun ξ P) (hL2 : ∀ t, MemLp (ξ t) 2 P) (hx0 : ∀ ω, x 0 ω = x₀)
+theorem variance_succ_eq (hind : iIndepFun ξ P) (hL2 : ∀ t, MemLp (ξ t) 2 P) (hx0 : ∀ ω, x 0 ω = x₀)
     (hx : ∀ t ω, x (t + 1) ω = x t ω - c / (t + 1) * (a * (x t ω - θ) + ξ t ω)) (t : ℕ) :
     Var[x (t + 1); P] =
       (1 - c * a / (t + 1)) ^ 2 * Var[x t; P] + (c / (t + 1)) ^ 2 * Var[ξ t; P] := by
+  have := hind.isProbabilityMeasure
   set q : ℝ := 1 - c * a / (t + 1)
   set p : ℝ := -(c / (t + 1))
   have hxt := memLp_iterate hL2 hx0 hx t
@@ -253,7 +272,8 @@ theorem variance_succ_eq [IsProbabilityMeasure P] (hξ : ∀ t, Measurable (ξ t
     simp only [Pi.add_apply, q, p]
     ring
   have hindep : (fun ω ↦ q * x t ω) ⟂ᵢ[P] (fun ω ↦ p * ξ t ω) :=
-    (indepFun_iterate hξ hind hx0 hx t).comp (measurable_const_mul q) (measurable_const_mul p)
+    (indepFun_iterate (fun t ↦ (hL2 t).aestronglyMeasurable.aemeasurable) hind hx0 hx t).comp
+      (measurable_const_mul q) (measurable_const_mul p)
   rw [hsplit, variance_add_const ((hxt.const_mul q).add ((hL2 t).const_mul p)).aestronglyMeasurable,
     hindep.variance_add (hxt.const_mul q) ((hL2 t).const_mul p), variance_const_mul,
     variance_const_mul, neg_sq]
@@ -261,31 +281,33 @@ theorem variance_succ_eq [IsProbabilityMeasure P] (hξ : ∀ t, Measurable (ξ t
 /-- **The scaled variance with the gains `c / (t + 1)`.** If `2 c a > 1`, the variance of the
 iterate, scaled by `t`, tends to `c ^ 2 σ ^ 2 / (2 c a - 1)`, where `σ ^ 2` is the common variance
 of the independent noise terms. -/
-theorem tendsto_natCast_mul_variance [IsProbabilityMeasure P] {σ : ℝ} (hca : 1 < 2 * (c * a))
-    (hξ : ∀ t, Measurable (ξ t)) (hind : iIndepFun ξ P) (hL2 : ∀ t, MemLp (ξ t) 2 P)
+theorem tendsto_natCast_mul_variance {σ : ℝ} (hca : 1 < 2 * (c * a))
+    (hind : iIndepFun ξ P) (hL2 : ∀ t, MemLp (ξ t) 2 P)
     (hvar : ∀ t, Var[ξ t; P] = σ ^ 2) (hx0 : ∀ ω, x 0 ω = x₀)
     (hx : ∀ t ω, x (t + 1) ω = x t ω - c / (t + 1) * (a * (x t ω - θ) + ξ t ω)) :
     Tendsto (fun t : ℕ ↦ t * Var[x t; P]) atTop (𝓝 (c ^ 2 * σ ^ 2 / (2 * (c * a) - 1))) :=
   tendsto_natCast_mul_nhds_of_succ_eq hca fun t ↦ by
-    rw [variance_succ_eq hξ hind hL2 hx0 hx, hvar, div_pow, div_mul_eq_mul_div]
+    rw [variance_succ_eq hind hL2 hx0 hx, hvar, div_pow, div_mul_eq_mul_div]
 
 /-- **The scaled variance diverges for small gains.** If `2 c a ≤ 1`, `c ≠ 0` and the independent
 noise terms have a common variance `σ ^ 2 > 0`, the variance of the iterate, scaled by `t`, tends
 to infinity. -/
-theorem tendsto_natCast_mul_variance_atTop [IsProbabilityMeasure P] {σ : ℝ}
-    (hca : 2 * (c * a) ≤ 1) (hc : c ≠ 0) (hσ : σ ≠ 0)
-    (hξ : ∀ t, Measurable (ξ t)) (hind : iIndepFun ξ P) (hL2 : ∀ t, MemLp (ξ t) 2 P)
+theorem tendsto_natCast_mul_variance_atTop {σ : ℝ}
+    (hca : 2 * (c * a) ≤ 1) (hc : c ≠ 0) (hσ : σ ≠ 0) (hind : iIndepFun ξ P)
+    (hL2 : ∀ t, MemLp (ξ t) 2 P)
     (hvar : ∀ t, Var[ξ t; P] = σ ^ 2) (hx0 : ∀ ω, x 0 ω = x₀)
     (hx : ∀ t ω, x (t + 1) ω = x t ω - c / (t + 1) * (a * (x t ω - θ) + ξ t ω)) :
     Tendsto (fun t : ℕ ↦ t * Var[x t; P]) atTop atTop :=
   tendsto_natCast_mul_atTop_of_succ_eq hca (mul_pos (sq_pos_of_ne_zero hc) (sq_pos_of_ne_zero hσ))
     (variance_nonneg _ _) fun t ↦ by
-      rw [variance_succ_eq hξ hind hL2 hx0 hx, hvar, div_pow, div_mul_eq_mul_div]
+      rw [variance_succ_eq hind hL2 hx0 hx, hvar, div_pow, div_mul_eq_mul_div]
 
 /-! ### Comparison with averaging -/
 
-/-- The limit `c ^ 2 σ ^ 2 / (2 c a - 1)` of the scaled variance solves the scalar Lyapunov
-equation `(c a - 1/2) V + V (c a - 1/2) = c σ ^ 2 c`. -/
+/-- For `2 c a ≠ 1`, the value `c ^ 2 σ ^ 2 / (2 c a - 1)` is the algebraic solution of the scalar
+Lyapunov equation `(c a - 1/2) V + V (c a - 1/2) = c σ ^ 2 c`. It is the limit of the scaled
+variance only when `2 c a > 1` (`tendsto_natCast_mul_variance`); for `2 c a < 1` it is negative
+and the scaled variance diverges. -/
 theorem lyapunov_sq_mul_sq_div {σ : ℝ} (hca : 2 * (c * a) ≠ 1) :
     (c * a - 1 / 2) * (c ^ 2 * σ ^ 2 / (2 * (c * a) - 1)) +
       c ^ 2 * σ ^ 2 / (2 * (c * a) - 1) * (c * a - 1 / 2) = c * σ ^ 2 * c := by
@@ -295,8 +317,8 @@ theorem lyapunov_sq_mul_sq_div {σ : ℝ} (hca : 2 * (c * a) ≠ 1) :
   ring
 
 /-- **Averaging beats the gains `c / (t + 1)`.** If `2 c a > 1`, the limit
-`c ^ 2 σ ^ 2 / (2 c a - 1)` of the scaled variance is at least `σ ^ 2 / a ^ 2`, the asymptotic
-variance of the averaged iterate. -/
+`c ^ 2 σ ^ 2 / (2 c a - 1)` of the scaled variance is at least `σ ^ 2 / a ^ 2`, which for a stable
+slope `a > 0` is the asymptotic variance of the averaged iterate. -/
 theorem sq_div_sq_le_sq_mul_sq_div {σ : ℝ} (hca : 1 < 2 * (c * a)) :
     σ ^ 2 / a ^ 2 ≤ c ^ 2 * σ ^ 2 / (2 * (c * a) - 1) := by
   have ha : a ≠ 0 := by rintro rfl; simp at hca; linarith
@@ -305,14 +327,13 @@ theorem sq_div_sq_le_sq_mul_sq_div {σ : ℝ} (hca : 1 < 2 * (c * a)) :
   nlinarith [mul_nonneg (sq_nonneg σ) (sq_nonneg (c * a - 1))]
 
 /-- **Only the tuned gain matches averaging.** For `σ ≠ 0`, the value `c ^ 2 σ ^ 2 / (2 c a - 1)`
-equals the averaged variance `σ ^ 2 / a ^ 2` exactly when `c = a⁻¹`. -/
+equals `σ ^ 2 / a ^ 2` exactly when `c = a⁻¹`. For `a > 0` and `2 c a > 1` these are the
+asymptotic variances of the gains `c / (t + 1)` and of the averaged iterate. -/
 theorem sq_mul_sq_div_eq_sq_div_sq_iff {σ : ℝ} (hσ : σ ≠ 0) :
     c ^ 2 * σ ^ 2 / (2 * (c * a) - 1) = σ ^ 2 / a ^ 2 ↔ c = a⁻¹ := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp [hσ]
-  have key : c = a⁻¹ ↔ c * a = 1 :=
-    ⟨by rintro rfl; exact inv_mul_cancel₀ ha, eq_inv_of_mul_eq_one_left⟩
-  rw [key]
+  rw [← mul_eq_one_iff_eq_inv₀ ha]
   rcases eq_or_ne (2 * (c * a) - 1) 0 with h | h
   · have hca : c * a ≠ 1 := by intro h'; rw [h'] at h; norm_num at h
     rw [h, div_zero, eq_comm, div_eq_zero_iff]
