@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.PartialTrace
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
 /-!
 # Pivotal traces and dimensions of tensor products
@@ -39,6 +40,8 @@ traces and dimensions are therefore multiplicative without further hypotheses.
   `TauCeti.leftTrace_tensorHom` and `TauCeti.rightTrace_tensorHom`: the traces of endomorphisms of
   `X ⊗ Y` via partial trace, iterated left partial trace over `X₁ ⊗ X₂`, and traces of `f ⊗ₘ g` as
   nested loops;
+* `TauCeti.leftPartialTraceIterate`: successive single-factor contractions along a tensor power
+  with an open boundary;
 * `TauCeti.leftTrace_whiskerLeft_comp` and `TauCeti.rightTrace_whiskerRight_comp`: tracing out
   the whiskering factor of `(W ◁ f) ≫ g` or `(f ▷ W) ≫ g`;
 * `TauCeti.leftTrace_tensorHom_eq_comp`, `TauCeti.rightTrace_tensorHom_eq_comp`,
@@ -48,6 +51,9 @@ traces and dimensions are therefore multiplicative without further hypotheses.
   braided pivotal category.
 
 ## References
+
+* M. Bärenz, J. Barrett, *Dichromatic State Sum Models for Four-Manifolds from Pivotal Functors*,
+  [doi:10.1007/s00220-017-3012-9](https://doi.org/10.1007/s00220-017-3012-9), pp. 667–670
 
 * A. Henriques, D. Penneys, J. Tener, *Categorified trace for module tensor categories over
   braided tensor categories*, [arXiv:1509.02937](https://arxiv.org/abs/1509.02937), §2.1
@@ -194,6 +200,39 @@ theorem leftPartialTrace_tensorObj {X₁ X₂ Y Z : C} (h : (X₁ ⊗ X₂) ⊗ 
         ← rightDualTensorIso_hom_whiskerRight_evaluation, inv_hom_whiskerRight_assoc,
         ExactPairing.tensor_evaluation]
       monoidal
+
+/-- Close the leading `n` copies of `X` one at a time, leaving the boundary open. Each step
+reassociates the input and output to expose the first copy of `X`. -/
+noncomputable def leftPartialTraceIterate (X : C) {Y Z : C} :
+    (n : ℕ) → (tensorPow X n ⊗ Y ⟶ tensorPow X n ⊗ Z) → (Y ⟶ Z)
+  | 0, h => (λ_ Y).inv ≫ h ≫ (λ_ Z).hom
+  | n + 1, h => leftPartialTraceIterate X n
+      (leftPartialTrace (X := X)
+        ((α_ X (tensorPow X n) Y).inv ≫ h ≫ (α_ X (tensorPow X n) Z).hom))
+
+/-- A zero-length contraction removes the tensor unit using the boundary unitors. -/
+@[simp]
+theorem leftPartialTraceIterate_zero (X : C) {Y Z : C} (h : 𝟙_ C ⊗ Y ⟶ 𝟙_ C ⊗ Z) :
+    leftPartialTraceIterate X 0 h = (λ_ Y).inv ≫ h ≫ (λ_ Z).hom :=
+  (rfl)
+
+/-- A successor-length contraction first closes the exposed copy of `X`. -/
+theorem leftPartialTraceIterate_succ (X : C) {Y Z : C} (n : ℕ)
+    (h : tensorPow X (n + 1) ⊗ Y ⟶ tensorPow X (n + 1) ⊗ Z) :
+    leftPartialTraceIterate X (n + 1) h =
+      leftPartialTraceIterate X n
+        (leftPartialTrace (X := X)
+          ((α_ X (tensorPow X n) Y).inv ≫ h ≫ (α_ X (tensorPow X n) Z).hom)) :=
+  (rfl)
+
+/-- Successive single-factor contractions agree with closing the whole tensor power. -/
+theorem leftPartialTraceIterate_eq_leftPartialTrace (X : C) {Y Z : C} (n : ℕ)
+    (h : tensorPow X n ⊗ Y ⟶ tensorPow X n ⊗ Z) :
+    leftPartialTraceIterate X n h = leftPartialTrace h := by
+  induction n with
+  | zero => rw [leftPartialTraceIterate_zero, leftPartialTrace_unit]
+  | succ n ih =>
+    rw [leftPartialTraceIterate_succ, ih, leftPartialTrace_tensorObj h]
 
 /-- **Partial-trace decomposition of the right trace**: the right trace of `h : X ⊗ Y ⟶ X ⊗ Y` is
 the right trace on `X` of the right partial trace of `h` over `Y`. -/
