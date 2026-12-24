@@ -123,7 +123,9 @@ theorem functor_comp_liftSupQuotQuotMk :
 /-- Imposing the equations `r` and then the equations `s` on a monoidal category `C` gives the
 same category as imposing `r ⊔ s` at once: the iterated quotient is equivalent to the quotient by
 the join, through the comparison functors `quotQuotToQuotSup` and `liftSupQuotQuotMk`. -/
-def quotQuotEquivalenceQuotSup :
+-- The body is exposed so that the components of the unit and of the counit, which are identities,
+-- can be stated as such outside this module: their objects agree only after unfolding.
+@[expose] def quotQuotEquivalenceQuotSup :
     Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r)))) ≌
       Quotient (MonoidalClosure (r ⊔ s)) where
   functor := quotQuotToQuotSup r s
@@ -148,6 +150,34 @@ theorem quotQuotEquivalenceQuotSup_functor :
 @[simp]
 theorem quotQuotEquivalenceQuotSup_inverse :
     (quotQuotEquivalenceQuotSup r s).inverse = liftSupQuotQuotMk r s :=
+  (rfl)
+
+/-- The components of the unit of `quotQuotEquivalenceQuotSup r s` are identities. -/
+@[simp]
+theorem quotQuotEquivalenceQuotSup_unitIso_hom_app
+    (X : Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r))))) :
+    (quotQuotEquivalenceQuotSup r s).unitIso.hom.app X = 𝟙 _ :=
+  (rfl)
+
+/-- The components of the inverse of the unit of `quotQuotEquivalenceQuotSup r s` are
+identities. -/
+@[simp]
+theorem quotQuotEquivalenceQuotSup_unitIso_inv_app
+    (X : Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r))))) :
+    (quotQuotEquivalenceQuotSup r s).unitIso.inv.app X = 𝟙 _ :=
+  (rfl)
+
+/-- The components of the counit of `quotQuotEquivalenceQuotSup r s` are identities. -/
+@[simp]
+theorem quotQuotEquivalenceQuotSup_counitIso_hom_app (X : Quotient (MonoidalClosure (r ⊔ s))) :
+    (quotQuotEquivalenceQuotSup r s).counitIso.hom.app X = 𝟙 _ :=
+  (rfl)
+
+/-- The components of the inverse of the counit of `quotQuotEquivalenceQuotSup r s` are
+identities. -/
+@[simp]
+theorem quotQuotEquivalenceQuotSup_counitIso_inv_app (X : Quotient (MonoidalClosure (r ⊔ s))) :
+    (quotQuotEquivalenceQuotSup r s).counitIso.inv.app X = 𝟙 _ :=
   (rfl)
 
 /-! ### Monoidal and braided structure -/
@@ -187,19 +217,26 @@ theorem liftSupQuotQuotMk_ε : Functor.LaxMonoidal.ε (liftSupQuotQuotMk r s) = 
 
 @[simp]
 theorem liftSupQuotQuotMk_η : Functor.OplaxMonoidal.η (liftSupQuotQuotMk r s) = 𝟙 _ :=
-  -- The counit morphism of the factorization is that of the composite of the quotient functors.
+  -- The counit morphism of the factorization is that of the composite of the quotient functors,
+  -- which `simp` reduces to an identity. That identity is stated at the class of the class of
+  -- `𝟙_ C`, the goal's at the image of `𝟙_ _` under `liftSupQuotQuotMk r s`: the same object once
+  -- the lift is unfolded (`liftSupQuotQuotMk_obj`), which `rfl` does. The objects cannot be
+  -- rewritten, since the identities depend on them.
   (lift_η (functor _ ⋙ functor _) _).trans (by simp; rfl)
 
 @[simp]
 theorem liftSupQuotQuotMk_μ (X Y : Quotient (MonoidalClosure (r ⊔ s))) :
     Functor.LaxMonoidal.μ (liftSupQuotQuotMk r s) X Y = 𝟙 _ :=
-  -- The tensorator of the factorization is that of the composite of the quotient functors.
+  -- The tensorator of the factorization is that of the composite of the quotient functors. As for
+  -- `liftSupQuotQuotMk_η`, `rfl` matches the identity `simp` leaves, at the tensor product of the
+  -- classes of the classes of `X.as` and `Y.as`, with the goal's by unfolding the lift.
   (lift_μ (functor _ ⋙ functor _) _ X.as Y.as).trans (by simp; rfl)
 
 @[simp]
 theorem liftSupQuotQuotMk_δ (X Y : Quotient (MonoidalClosure (r ⊔ s))) :
     Functor.OplaxMonoidal.δ (liftSupQuotQuotMk r s) X Y = 𝟙 _ :=
   -- The inverse tensorator of the factorization is that of the composite of the quotient functors.
+  -- As for `liftSupQuotQuotMk_μ`, `rfl` unfolds the lift in the objects of the remaining identity.
   (lift_δ (functor _ ⋙ functor _) _ X.as Y.as).trans (by simp; rfl)
 
 instance : (quotQuotEquivalenceQuotSup r s).functor.Monoidal :=
@@ -271,31 +308,20 @@ comparison between the image of a left dual and the left dual of the image is th
 @[simp]
 theorem quotQuotToQuotSup_mapLeftDualIso
     (X : Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r))))) :
-    (quotQuotToQuotSup r s).mapLeftDualIso X = Iso.refl _ := by
-  ext
-  refine ExactPairing.leftDualHom_ext (Y := (quotQuotToQuotSup r s).obj X) ?_
-  rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation]
-  simp only [quotQuotToQuotSup_μ, quotQuotToQuotSup_η, Iso.refl_hom]
-  -- The identity component of the comparison is typed from the image of the left dual to the left
-  -- dual of the image. These objects agree only after unfolding the comparison functor, so the
-  -- unit laws below are matched up to that unfolding.
-  erw [MonoidalCategory.whiskerLeft_id, Category.id_comp, Category.id_comp, Category.comp_id]
-  rfl
+    (quotQuotToQuotSup r s).mapLeftDualIso X = Iso.refl _ :=
+  (lift_mapLeftDualIso _ _ X).trans ((lift_mapLeftDualIso _ _ X.as).trans
+    (functor_mapLeftDualIso X.as.as))
 
 /-- The comparison functor `liftSupQuotQuotMk` preserves chosen left duals on the nose: its
 comparison between the image of a left dual and the left dual of the image is the identity. -/
 @[simp]
 theorem liftSupQuotQuotMk_mapLeftDualIso (X : Quotient (MonoidalClosure (r ⊔ s))) :
     (liftSupQuotQuotMk r s).mapLeftDualIso X = Iso.refl _ := by
+  refine (lift_mapLeftDualIso _ _ X).trans ((Functor.mapLeftDualIso_comp _ X.as).trans ?_)
   ext
-  refine ExactPairing.leftDualHom_ext (Y := (liftSupQuotQuotMk r s).obj X) ?_
-  rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation]
-  simp only [liftSupQuotQuotMk_μ, liftSupQuotQuotMk_η, Iso.refl_hom]
-  -- The identity component of the comparison is typed from the image of the left dual to the left
-  -- dual of the image. These objects agree only after unfolding the comparison functor, so the
-  -- unit laws below are matched up to that unfolding.
-  erw [MonoidalCategory.whiskerLeft_id, Category.id_comp, Category.id_comp, Category.comp_id]
-  rfl
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.refl_hom]
+  rw [functor_mapLeftDualIso_hom, Functor.map_id, Category.id_comp]
+  exact functor_mapLeftDualIso_hom ((functor _).obj X.as)
 
 end LeftRigid
 

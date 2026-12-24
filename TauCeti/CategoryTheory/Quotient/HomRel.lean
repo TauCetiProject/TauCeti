@@ -21,7 +21,9 @@ relation that a second family of equations induces on the first quotient.
 ## Main definitions and results
 
 * the instance `CompleteLattice (HomRel C)`: the pointwise order, characterized by
-  `HomRel.le_iff` and `HomRel.sup_iff`;
+  `HomRel.le_iff`, with its operations computed pointwise by `HomRel.sup_iff`, `HomRel.inf_iff`,
+  `HomRel.top_iff`, `HomRel.bot_iff`, `HomRel.sSup_iff`, `HomRel.sInf_iff`, `HomRel.iSup_iff` and
+  `HomRel.iInf_iff`;
 * `HomRel.map F s`: the image of `s` along the functor `F`, with its universal property
   `HomRel.map_le_iff`.
 -/
@@ -51,6 +53,49 @@ theorem le_iff {r s : HomRel C} :
 @[simp]
 theorem sup_iff {r s : HomRel C} {X Y : C} {f g : X ⟶ Y} : (r ⊔ s) f g ↔ r f g ∨ s f g :=
   Iff.rfl
+
+/-- The meet of two relations relates the pairs related by both of them. -/
+@[simp]
+theorem inf_iff {r s : HomRel C} {X Y : C} {f g : X ⟶ Y} : (r ⊓ s) f g ↔ r f g ∧ s f g :=
+  Iff.rfl
+
+/-- The top relation relates every pair of parallel morphisms. -/
+@[simp]
+theorem top_iff {X Y : C} {f g : X ⟶ Y} : (⊤ : HomRel C) f g ↔ True :=
+  Iff.rfl
+
+/-- The bottom relation relates no pair of parallel morphisms. -/
+@[simp]
+theorem bot_iff {X Y : C} {f g : X ⟶ Y} : (⊥ : HomRel C) f g ↔ False :=
+  Iff.rfl
+
+/-- The supremum of a set of relations relates the pairs related by one of its members. -/
+@[simp]
+theorem sSup_iff {S : Set (HomRel C)} {X Y : C} {f g : X ⟶ Y} :
+    (sSup S) f g ↔ ∃ r ∈ S, r f g :=
+  ⟨fun h ↦ le_iff.1 (sSup_le (a := fun ⦃_ _⦄ f g ↦ ∃ r ∈ S, r f g)
+    fun r hr ↦ le_iff.2 fun _ _ _ _ h ↦ ⟨r, hr, h⟩) h,
+    fun ⟨_, hr, h⟩ ↦ le_iff.1 (le_sSup hr) h⟩
+
+/-- The infimum of a set of relations relates the pairs related by all of its members. -/
+@[simp]
+theorem sInf_iff {S : Set (HomRel C)} {X Y : C} {f g : X ⟶ Y} :
+    (sInf S) f g ↔ ∀ r ∈ S, r f g :=
+  ⟨fun h _ hr ↦ le_iff.1 (sInf_le hr) h,
+    fun h ↦ le_iff.1 (le_sInf (a := fun ⦃_ _⦄ f g ↦ ∀ r ∈ S, r f g)
+      fun r hr ↦ le_iff.2 fun _ _ _ _ h ↦ h r hr) h⟩
+
+/-- The supremum of a family of relations relates the pairs related by one of its members. -/
+@[simp]
+theorem iSup_iff {ι : Sort*} {r : ι → HomRel C} {X Y : C} {f g : X ⟶ Y} :
+    (⨆ i, r i) f g ↔ ∃ i, r i f g := by
+  simp [iSup, sSup_iff]
+
+/-- The infimum of a family of relations relates the pairs related by all of its members. -/
+@[simp]
+theorem iInf_iff {ι : Sort*} {r : ι → HomRel C} {X Y : C} {f g : X ⟶ Y} :
+    (⨅ i, r i) f g ↔ ∀ i, r i f g := by
+  simp [iInf, sInf_iff]
 
 variable {D : Type u'} [Category.{v'} D]
 
