@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Basic
 public import Mathlib.LinearAlgebra.RootSystem.BaseExists
 import TauCeti.Algebra.Lie.Sl2.Basic
-import TauCeti.LinearAlgebra.RootSystem.TypeAPairing
+import TauCeti.LinearAlgebra.RootSystem.TypeA.Pairing
 
 /-!
 # The restricted root system of `𝔰𝔩_n(ℝ)` has type `A`
@@ -30,7 +30,7 @@ root pairing `LieEquiv.IsCartanInvolution.restrictedRootPairing` of this example
 
 The reducedness, the base and the Cartan type depend only on the pairing formula, and are read off
 it by the general results `RootPairing.isReduced_of_pairing_eq_delta`, `RootPairing.typeABase` and
-`RootPairing.hasCartanType_typeABase` of `TauCeti.LinearAlgebra.RootSystem.TypeAPairing`.
+`RootPairing.hasCartanType_typeABase` of `TauCeti.LinearAlgebra.RootSystem.TypeA.Pairing`.
 
 ## Main definitions
 
