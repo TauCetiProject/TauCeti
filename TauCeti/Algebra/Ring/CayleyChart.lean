@@ -154,12 +154,24 @@ lemma one_add_mul_cayleyParam (hη : IsUnit (1 + η)) :
     (1 + η) * cayleyParam j η = j * (1 + η) :=
   ((cayleyParam_eq_iff hη).1 rfl).symm
 
+variable (j) in
+/-- The Cayley parametrization is `0` where `1 + η` is not invertible. -/
+lemma cayleyParam_of_not_isUnit (hη : ¬IsUnit (1 + η)) : cayleyParam j η = 0 := by
+  simp [cayleyParam_def, Ring.inverse_non_unit _ hη]
+
+/-- The Cayley coordinate vanishes when its denominator is not a unit. -/
+lemma cayleyCoord_of_not_isUnit (hJ : ¬IsUnit (j + J)) : cayleyCoord j J = 0 := by
+  simp [cayleyCoord_def, Ring.inverse_non_unit _ hJ]
+
+variable (j η) in
 /-- The parametrization conjugates `j` by `1 + η`:
-`cayleyParam j η * (1 + η)⁻¹ = (1 + η)⁻¹ * j`. -/
-lemma cayleyParam_mul_inverse (hη : IsUnit (1 + η)) :
+`cayleyParam j η * (1 + η)⁻¹ = (1 + η)⁻¹ * j`. When `1 + η` is not invertible, both sides are
+`0`. -/
+lemma cayleyParam_mul_inverse :
     cayleyParam j η * Ring.inverse (1 + η) = Ring.inverse (1 + η) * j := by
-  obtain ⟨u, hu⟩ := hη
-  rw [cayleyParam_def, ← hu, Ring.inverse_unit, Units.mul_inv_cancel_right]
+  by_cases hη : IsUnit (1 + η)
+  · rw [cayleyParam_def, mul_assoc, Ring.mul_inverse_cancel _ hη, mul_one]
+  · simp [Ring.inverse_non_unit _ hη]
 
 /-- **The Cayley parametrization gives square roots of `-1`.** -/
 theorem cayleyParam_mul_self (hj : j * j = -1) (hη : IsUnit (1 + η)) :
@@ -180,10 +192,14 @@ lemma isUnit_two_mul_of_mul_self_eq_neg_one (h2 : IsUnit (2 : A)) (hj : j * j = 
     IsUnit (2 * j) :=
   h2.mul (isUnit_mul_self_iff.mp (hj.symm ▸ isUnit_neg_one))
 
-/-- For a square root `j` of `-1` in a ring in which `2` is a unit, and `j`-antilinear `η` with
-`1 + η` invertible, the sum `j + cayleyParam j η` is invertible. -/
+/-- For a square root `j` of `-1` in a ring in which `2` is a unit, and `j`-antilinear `η`, the
+sum `j + cayleyParam j η` is invertible. When `1 + η` is not invertible, the sum is `j`. -/
 lemma isUnit_add_cayleyParam (h2 : IsUnit (2 : A)) (hj : j * j = -1)
-    (hη' : η * j = -(j * η)) (hη : IsUnit (1 + η)) : IsUnit (j + cayleyParam j η) := by
+    (hη' : η * j = -(j * η)) : IsUnit (j + cayleyParam j η) := by
+  by_cases hη : IsUnit (1 + η)
+  swap
+  · simpa [cayleyParam_of_not_isUnit j hη] using
+      isUnit_mul_self_iff.mp (hj.symm ▸ isUnit_neg_one)
   have h := one_add_mul_add_cayleyParam hη' hη
   obtain ⟨u, hu⟩ := hη
   rw [← hu] at h
@@ -221,10 +237,14 @@ lemma add_mul_cayleyCoord (hJj : J * J = j * j) (hJ : IsUnit (j + J)) :
     abel
   rw [cayleyCoord_def, ← mul_assoc, h, mul_assoc, Ring.mul_inverse_cancel _ hJ, mul_one]
 
-/-- For a square root `j` of `-1` in a ring in which `2` is a unit, and `j + J` invertible,
-`1 + cayleyCoord j J` is invertible. -/
-lemma isUnit_one_add_cayleyCoord (h2 : IsUnit (2 : A)) (hj : j * j = -1)
-    (hJ : IsUnit (j + J)) : IsUnit (1 + cayleyCoord j J) := by
+variable (J) in
+/-- For a square root `j` of `-1` in a ring in which `2` is a unit, `1 + cayleyCoord j J` is
+invertible. When `j + J` is not invertible, it is `1`. -/
+lemma isUnit_one_add_cayleyCoord (h2 : IsUnit (2 : A)) (hj : j * j = -1) :
+    IsUnit (1 + cayleyCoord j J) := by
+  by_cases hJ : IsUnit (j + J)
+  swap
+  · simp [cayleyCoord_of_not_isUnit hJ]
   have h := one_add_cayleyCoord_mul_add hJ
   obtain ⟨u, hu⟩ := hJ
   rw [← hu] at h
@@ -263,7 +283,7 @@ theorem cayleyCoord_mul_eq_neg_mul (hj : j * j = -1) (hJJ : J * J = -1) :
 @[simp]
 theorem cayleyParam_cayleyCoord (h2 : IsUnit (2 : A)) (hj : j * j = -1) (hJJ : J * J = -1)
     (hJ : IsUnit (j + J)) : cayleyParam j (cayleyCoord j J) = J := by
-  rw [cayleyParam_eq_iff (isUnit_one_add_cayleyCoord h2 hj hJ)]
+  rw [cayleyParam_eq_iff (isUnit_one_add_cayleyCoord J h2 hj)]
   have h := one_add_cayleyCoord_mul_add hJ
   obtain ⟨u, hu⟩ := hJ
   -- Multiply by the unit `j + J` on the right: both sides become `2 * j * j`.
@@ -277,7 +297,7 @@ theorem cayleyParam_cayleyCoord (h2 : IsUnit (2 : A)) (hj : j * j = -1) (hJJ : J
 @[simp]
 theorem cayleyCoord_cayleyParam (h2 : IsUnit (2 : A)) (hj : j * j = -1)
     (hη' : η * j = -(j * η)) (hη : IsUnit (1 + η)) : cayleyCoord j (cayleyParam j η) = η := by
-  rw [cayleyCoord_eq_iff (isUnit_add_cayleyParam h2 hj hη' hη)]
+  rw [cayleyCoord_eq_iff (isUnit_add_cayleyParam h2 hj hη')]
   have h := one_add_mul_cayleyParam (j := j) hη
   rw [add_mul, one_mul, mul_add, mul_one, neg_eq_iff_eq_neg.mp hη'.symm] at h
   -- `h` says `J + η * J = j - η * j` for `J = cayleyParam j η`.
@@ -293,9 +313,9 @@ roots `J` of `-1` with `j + J` invertible, with inverse `cayleyCoord j`. -/
 def cayleyEquiv (h2 : IsUnit (2 : A)) (hj : j * j = -1) :
     {η : A // η * j = -(j * η) ∧ IsUnit (1 + η)} ≃ {J : A // J * J = -1 ∧ IsUnit (j + J)} where
   toFun η := ⟨cayleyParam j η, cayleyParam_mul_self hj η.property.2,
-    isUnit_add_cayleyParam h2 hj η.property.1 η.property.2⟩
+    isUnit_add_cayleyParam h2 hj η.property.1⟩
   invFun J := ⟨cayleyCoord j J, cayleyCoord_mul_eq_neg_mul hj J.property.1,
-    isUnit_one_add_cayleyCoord h2 hj J.property.2⟩
+    isUnit_one_add_cayleyCoord J.val h2 hj⟩
   left_inv η := Subtype.ext (cayleyCoord_cayleyParam h2 hj η.property.1 η.property.2)
   right_inv J := Subtype.ext (cayleyParam_cayleyCoord h2 hj J.property.1 J.property.2)
 
@@ -370,10 +390,6 @@ theorem map_cayleyCoord {S F : Type*} [Ring S] [FunLike F A S] [RingHomClass F A
 @[simp]
 lemma cayleyCoord_one_zero : cayleyCoord (1 : A) 0 = 1 := by
   simp [cayleyCoord_def]
-
-/-- The Cayley coordinate vanishes when its denominator is not a unit. -/
-lemma cayleyCoord_of_not_isUnit (hJ : ¬IsUnit (j + J)) : cayleyCoord j J = 0 := by
-  simp [cayleyCoord_def, Ring.inverse_non_unit _ hJ]
 
 /-- The two factors of the Cayley coordinate relative to `1` commute. -/
 lemma cayleyCoord_one_eq_ringInverse_mul (x : A) :

@@ -255,15 +255,15 @@ theorem isUnit_add_cayleyParam
     (hη : ∀ x, IsUnit (1 + η x)) (x : M) :
     IsUnit (J₀.toEndomorphism x + (J₀.cayleyParam η hη).toEndomorphism x) :=
   TauCeti.isUnit_add_cayleyParam (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.toEndomorphism_mul_self x) (hη' x) (hη x)
+    (J₀.toEndomorphism_mul_self x) (hη' x)
 
 /-- The Cayley coordinate lies in the domain of the Cayley parametrization: `1 + J₀.cayleyCoord J`
 is invertible at every point. -/
 theorem isUnit_one_add_cayleyCoord
     (hJ : ∀ x, IsUnit (J₀.toEndomorphism x + J.toEndomorphism x)) (x : M) :
     IsUnit (1 + J₀.cayleyCoord J hJ x) :=
-  TauCeti.isUnit_one_add_cayleyCoord (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.toEndomorphism_mul_self x) (hJ x)
+  TauCeti.isUnit_one_add_cayleyCoord (J.toEndomorphism x)
+    (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit) (J₀.toEndomorphism_mul_self x)
 
 /-- **The Cayley coordinate inverts the Cayley parametrization** on the `J₀`-antilinear sections. -/
 @[simp]

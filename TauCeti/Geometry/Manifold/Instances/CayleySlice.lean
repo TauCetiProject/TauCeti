@@ -115,7 +115,7 @@ theorem coe_coord (h : IsCayleySlice j W ι) (t : T) : (h.coord t : A) = cayleyC
 
 /-- The coordinates lie in the domain of the Cayley parametrization. -/
 theorem isUnit_one_add_coord (h : IsCayleySlice j W ι) (t : T) : IsUnit (1 + (h.coord t : A)) :=
-  isUnit_one_add_cayleyCoord isUnit_two h.base_mul_self (h.isUnit_add t)
+  isUnit_one_add_cayleyCoord (ι t) isUnit_two h.base_mul_self
 
 /-- The Cayley parametrization inverts the coordinate. -/
 theorem cayleyParam_coord (h : IsCayleySlice j W ι) (t : T) : cayleyParam j (h.coord t) = ι t :=
@@ -197,7 +197,7 @@ theorem isOpenEmbedding_coord (h : IsCayleySlice j W ι) : IsOpenEmbedding h.coo
     · have hanti := h.mul_eq_neg_mul η.property
       have hcc := cayleyCoord_cayleyParam isUnit_two h.base_mul_self hanti hη
       obtain ⟨t, ht⟩ := hrange _ hηO (cayleyParam_mul_self h.base_mul_self hη)
-        (isUnit_add_cayleyParam isUnit_two h.base_mul_self hanti hη)
+        (isUnit_add_cayleyParam isUnit_two h.base_mul_self hanti)
         (by rw [hcc]; exact η.property)
       exact ⟨t, Subtype.ext <| by rw [h.coe_coord, ht, hcc]⟩
   refine ⟨hcoord ▸ hemb.codRestrict _ _, ?_⟩
