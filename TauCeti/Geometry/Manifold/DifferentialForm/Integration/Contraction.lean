@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 import TauCeti.Geometry.Manifold.DeRham.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ByParts
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
-import TauCeti.Topology.Algebra.Module.Alternating.Wedge.VerticalDegree
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Covector
 
 /-!
 # Integration by parts along a Hamiltonian direction
@@ -58,26 +58,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- Two top forms of degrees `k = m` that agree up to the canonical identification `Fin k ≃ Fin m`
-have the same integral, for an orientation and its reindexing. This is the pointwise form of
-`TauCeti.integralTopForm_reindex_finCongr`. -/
-private theorem integralTopForm_reindex_finCongr_eq {k m : ℕ} (h : k = m)
-    (o : Manifold.Orientation I M (Fin k))
-    {φ : RoughForm I M ℝ m} {ψ : RoughForm I M ℝ k} (H : ∀ x v, ψ x v = φ x (v ∘ Fin.cast h.symm)) :
-    integralTopForm (o.reindex (finCongr h)) φ = integralTopForm o ψ := by
-  rw [integralTopForm_reindex_finCongr]
-  subst h
-  exact congrArg _ (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ (H x v).symm)
-
-omit [FiniteDimensional ℝ E] in
-/-- The value of a wedge of smooth real forms at a point is the wedge of the values. -/
-private theorem wedge_val_apply [IsManifold I 1 M] {k l : ℕ} (φ : SmoothForm I M ℝ k)
-    (ψ : SmoothForm I M ℝ l) (x : M) :
-    (SmoothForm.wedge φ ψ).val x =
-      ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (φ.val x) (ψ.val x) := by
-  rw [SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply']
-
 omit [FiniteDimensional ℝ E] in
 /-- If `θ` is closed and `ι_X σ = df` at `x`, then `d(f θ) = ι_X σ ∧ θ` at `x`. -/
 private theorem mextDeriv_funSMul_val_apply [IsManifold I ∞ M] {k : ℕ} {σ : SmoothForm I M ℝ 2}
@@ -92,7 +72,7 @@ private theorem mextDeriv_funSMul_val_apply [IsManifold I ∞ M] {k : ℕ} {σ :
   have hdf : mextDeriv (RoughForm.ofFunction I f) x =
       ContinuousAlternatingMap.curryLeftTopological (n := 1) (σ.val x) X := by
     ext u
-    have hu : u = ![u 0] := List.ofFn_inj.mp rfl
+    have hu : u = ![u 0] := (FinVec.etaExpand_eq u).symm
     rw [hu, mextDeriv_ofFunction_apply, ContinuousAlternatingMap.curryLeftTopological_apply_apply]
     exact (hX (u 0)).symm
   have h := SmoothForm.mextDerivₗ_funSMulₗ_apply f θ x v
@@ -145,10 +125,10 @@ theorem integralTopForm_apply_smul_wedgePow_succ_wedge_eq {m q : ℕ}
     have hr := ContinuousAlternatingMap.pairedWedge_apply_of_right_eq_smul_cast
       (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂
       (show 1 + (2 * m + q) = 2 * m + q + 1 by omega) 1 (hd x) (α.val x) (v ∘ Fin.cast h₁.symm)
-    rw [wedge_val_apply, SmoothForm.wedgePow_apply, Pi.smul_apply, _root_.smul_apply,
+    rw [SmoothForm.wedge_val_apply, SmoothForm.wedgePow_apply, Pi.smul_apply, _root_.smul_apply,
       _root_.smul_apply, RoughForm.wedge_def, RoughForm.wedgeWith_apply', smul_eq_mul, smul_eq_mul]
     refine h.trans (congrArg _ ?_)
-    rw [one_smul, wedge_val_apply, SmoothForm.wedgePow_apply] at hr
+    rw [one_smul, SmoothForm.wedge_val_apply, SmoothForm.wedgePow_apply] at hr
     exact hr.symm
   rw [ho, hleft, integralTopForm_smul,
     integralTopForm_wedge_mextDeriv o₁ (α.isSmoothForm.of_le (by simp))
@@ -161,9 +141,9 @@ theorem integralTopForm_apply_smul_wedgePow_succ_wedge_eq {m q : ℕ}
   · have h := ContinuousAlternatingMap.pairedWedge_wedgePow_pairedWedge_left_comm (m := m)
       ((mextDerivₗ I 1 α).val x) (σ.val x) (κ.val x) v
     rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', SmoothForm.coe_funSMulₗ,
-      ContinuousAlternatingMap.pairedWedge_smul_right, wedge_val_apply, wedge_val_apply,
-      wedge_val_apply, SmoothForm.wedgePow_apply, _root_.smul_apply, _root_.smul_apply,
-      ← mextDerivₗ_apply]
+      ContinuousAlternatingMap.pairedWedge_smul_right, SmoothForm.wedge_val_apply,
+      SmoothForm.wedge_val_apply, SmoothForm.wedge_val_apply, SmoothForm.wedgePow_apply,
+      _root_.smul_apply, _root_.smul_apply, ← mextDerivₗ_apply]
     exact congrArg _ h
 
 end TauCeti

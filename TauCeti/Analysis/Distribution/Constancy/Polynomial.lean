@@ -40,11 +40,8 @@ finite-dimensional real vector space, in the coordinates of a basis
 
 ## Main results
 
-* `Distribution.lineDerivOp_comm`: directional derivatives of a distribution commute.
 * `Distribution.lineDerivOp_ofFun_of_contDiffOn`: the distributional derivative of a `C¹` function
   is its classical derivative.
-* `Distribution.lineDerivOp_eq_zero_of_basis`: vanishing of all directional derivatives can be
-  checked on a basis.
 * `Distribution.exists_mem_polynomialsDegLE_eq_ofFun_of_forall_iteratedLineDerivOp_eq_zero`: a
   distribution with vanishing derivatives of order `m + 1` is a polynomial of degree at most `m`.
 * `MeasureTheory.Measure.exists_mem_polynomialsDegLE_restrict_eq_withDensity`: the same for
@@ -71,11 +68,6 @@ section General
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E}
 
-/-- Directional derivatives of a distribution commute. -/
-theorem lineDerivOp_comm (T : 𝓓'(Ω, F)) (v w : E) : ∂_{v} (∂_{w} T) = ∂_{w} (∂_{v} T) := by
-  ext φ
-  simp only [lineDerivOp_apply_apply, map_neg, neg_neg, TestFunction.lineDerivOp_comm φ w v]
-
 /-- **Classical derivatives are distributional derivatives.** For a function `f` of class `C¹` on
 `Ω`, the derivative along `v` of the distribution `f` is the distribution `x ↦ f'(x) v`. -/
 theorem lineDerivOp_ofFun_of_contDiffOn [FiniteDimensional ℝ E] [CompleteSpace F]
@@ -87,16 +79,6 @@ theorem lineDerivOp_ofFun_of_contDiffOn [FiniteDimensional ℝ E] [CompleteSpace
   ext φ
   rw [lineDerivOp_apply_apply, map_neg, ofFun_apply h₁, ofFun_apply h₂, neg_eq_iff_eq_neg, ← h]
   simp only [TestFunction.lineDerivOp_apply]
-
-/-- A distribution whose derivatives along the vectors of a basis vanish has vanishing directional
-derivatives. -/
-theorem lineDerivOp_eq_zero_of_basis {ι : Type*} (b : Module.Basis ι ℝ E) {T : 𝓓'(Ω, F)}
-    (h : ∀ i, ∂_{b i} T = 0) (v : E) : ∂_{v} T = 0 := by
-  let D : E →ₗ[ℝ] 𝓓'(Ω, F) :=
-    { toFun := fun v ↦ ∂_{v} T
-      map_add' := fun v w ↦ lineDerivOp_left_add v w T
-      map_smul' := fun c v ↦ lineDerivOp_left_smul c v T }
-  exact LinearMap.congr_fun (b.ext (f₁ := D) (f₂ := 0) h) v
 
 end General
 
@@ -160,43 +142,6 @@ namespace MeasureTheory.Measure
 open TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-/-- A locally finite measure whose integrals of test functions on `Ω` are those of a continuous
-density `q`, nonnegative on `Ω`, has density `q` on `Ω`. -/
-private theorem restrict_eq_withDensity_of_forall_integral_eq
-    {μ ν : Measure (EuclideanSpace ℝ ι)} [IsLocallyFiniteMeasure μ] [IsLocallyFiniteMeasure ν]
-    {Ω : Set (EuclideanSpace ℝ ι)} (hΩ : IsOpen Ω) {q : EuclideanSpace ℝ ι → ℝ} (hq : Continuous q)
-    (hq0 : ∀ x ∈ Ω, 0 ≤ q x)
-    (h : ∀ φ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ω →
-      ∫ x, φ x ∂ν = ∫ x, φ x * q x ∂μ) :
-    ν.restrict Ω = (μ.restrict Ω).withDensity fun x ↦ ENNReal.ofReal (q x) := by
-  let U : Opens (EuclideanSpace ℝ ι) := ⟨Ω, hΩ⟩
-  -- Two measures on `Ω` with the same integrals of test functions agree.
-  have hofReal : Measurable fun x ↦ ENNReal.ofReal (q x) :=
-    ENNReal.measurable_ofReal.comp hq.measurable
-  have : IsLocallyFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (q x)) :=
-    IsLocallyFiniteMeasure.withDensity_ofReal hq
-  have hemb : MeasurableEmbedding ((↑) : U → EuclideanSpace ℝ ι) := .subtypeVal hΩ.measurableSet
-  have := hΩ.locallyCompactSpace
-  have hfin (ρ : Measure (EuclideanSpace ℝ ι)) [IsLocallyFiniteMeasure ρ] :
-      IsFiniteMeasureOnCompacts (ρ.comap ((↑) : U → EuclideanSpace ℝ ι)) :=
-    IsFiniteMeasureOnCompacts.comap' ρ continuous_subtypeVal hemb
-  have := hfin ν
-  have := hfin (μ.withDensity fun x ↦ ENNReal.ofReal (q x))
-  rw [← restrict_withDensity hΩ.measurableSet, ← map_comap_subtypeVal hΩ.measurableSet,
-    ← map_comap_subtypeVal hΩ.measurableSet]
-  refine congrArg _ (ext_of_integral_eq_on_testFunction (Ω := U) fun φ ↦ ?_)
-  have hoff (x) (hx : x ∉ Ω) : φ x = 0 := φ.zero_on_compl hx
-  refine (integral_subtype_comap hΩ.measurableSet φ).trans (Eq.trans ?_
-    (integral_subtype_comap hΩ.measurableSet φ).symm)
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero hoff,
-    setIntegral_eq_integral_of_forall_compl_eq_zero hoff,
-    h φ φ.contDiff φ.hasCompactSupport φ.tsupport_subset,
-    integral_withDensity_eq_integral_toReal_smul hofReal (by simp)]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  by_cases hx : x ∈ Ω
-  · simp [ENNReal.toReal_ofReal (hq0 x hx), mul_comm]
-  · simp [hoff x hx]
 
 /-- **Measures with vanishing derivatives of order `m + 1` have polynomial density.** Let `ν` be a
 locally finite measure on Euclidean space and `Ω` a preconnected open set such that

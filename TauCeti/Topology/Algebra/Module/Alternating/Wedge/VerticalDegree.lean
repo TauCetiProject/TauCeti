@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
-import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Covector
 
 /-!
 # The degree of an alternating form along a subspace
@@ -30,17 +29,6 @@ other hand a nonzero form of top degree does not vanish on a basis extending one
 vertical degree is `dim V` (`ContinuousAlternatingMap.VerticalDegreeLT.eq_zero`). Hence
 `ω ^ m ∧ κ = 0` in top degree when `m < dim V`.
 
-The file also computes the contraction of `ω ^ (m + 1) ∧ κ` with a vector `X` killed by `κ`,
-
-`ι_X (ω ^ (m + 1) ∧ κ) = (m + 1) ι_X ω ∧ (ω ^ m ∧ κ)`
-
-(`ContinuousAlternatingMap.wedgePow_succ_pairedWedge_apply_vecCons`), and its consequence in top
-degree, for a covector `a`,
-
-`a(X) ω ^ (m + 1) ∧ κ = (m + 1) a ∧ (ι_X ω ∧ (ω ^ m ∧ κ))`
-
-(`ContinuousAlternatingMap.apply_mul_wedgePow_succ_pairedWedge_apply`).
-
 ## Main definitions
 
 * `ContinuousAlternatingMap.VerticalDegreeLT`: a form vanishes when at least `p` of its arguments
@@ -48,12 +36,15 @@ degree, for a covector `a`,
 
 ## Main results
 
+* `ContinuousAlternatingMap.VerticalDegreeLT.add`, `ContinuousAlternatingMap.VerticalDegreeLT.smul`
+  and `ContinuousAlternatingMap.verticalDegreeLT_zero_iff`: each step of the filtration is a
+  subspace, and the step `0` is trivial.
+* `ContinuousAlternatingMap.verticalDegreeLT_one_iff_fin_two` and
+  `ContinuousAlternatingMap.verticalDegreeLT_two_iff_fin_two`: horizontal and isotropic two-forms.
 * `ContinuousAlternatingMap.VerticalDegreeLT.pairedWedge` and
   `ContinuousAlternatingMap.VerticalDegreeLT.wedgePow`: vertical degrees add under wedge products.
 * `ContinuousAlternatingMap.VerticalDegreeLT.eq_zero`: a form of top degree and vertical degree less
   than `dim V` vanishes.
-* `ContinuousAlternatingMap.apply_mul_wedgePow_succ_pairedWedge_apply`: a multiple of a top-degree
-  form `ω ^ (m + 1) ∧ κ` as a wedge with a covector.
 
 ## References
 
@@ -89,6 +80,30 @@ theorem VerticalDegreeLT.mono (h : φ.VerticalDegreeLT V p) (hpq : p ≤ q) :
     φ.VerticalDegreeLT V q :=
   fun v hv ↦ h v (hpq.trans hv)
 
+/-- The zero form has every vertical degree. -/
+theorem VerticalDegreeLT.zero : (0 : E [⋀^ι]→L[ℝ] F).VerticalDegreeLT V p :=
+  fun _ _ ↦ rfl
+
+/-- A form has vertical degree less than `0` only if it is zero. -/
+theorem verticalDegreeLT_zero_iff : φ.VerticalDegreeLT V 0 ↔ φ = 0 :=
+  ⟨fun h ↦ ext fun v ↦ h v (Nat.zero_le _), fun h ↦ h ▸ VerticalDegreeLT.zero⟩
+
+/-- Forms of vertical degree less than `p` are closed under sums. -/
+theorem VerticalDegreeLT.add [ContinuousAdd F] {ψ : E [⋀^ι]→L[ℝ] F}
+    (hφ : φ.VerticalDegreeLT V p) (hψ : ψ.VerticalDegreeLT V p) :
+    (φ + ψ).VerticalDegreeLT V p := fun v hv ↦ by
+  rw [add_apply, hφ v hv, hψ v hv, add_zero]
+
+/-- Forms of vertical degree less than `p` are closed under scalar multiples. -/
+theorem VerticalDegreeLT.smul [ContinuousConstSMul ℝ F] (hφ : φ.VerticalDegreeLT V p) (c : ℝ) :
+    (c • φ).VerticalDegreeLT V p := fun v hv ↦ by
+  rw [smul_apply, hφ v hv, smul_zero]
+
+/-- Forms of vertical degree less than `p` are closed under negation. -/
+theorem VerticalDegreeLT.neg [IsTopologicalAddGroup F] (hφ : φ.VerticalDegreeLT V p) :
+    (-φ).VerticalDegreeLT V p := fun v hv ↦ by
+  rw [neg_apply, hφ v hv, neg_zero]
+
 /-- A form has vertical degree less than one exactly when it vanishes as soon as one of its
 arguments lies in `V`, that is, when it is horizontal with respect to `V`. -/
 theorem verticalDegreeLT_one_iff [Finite ι] :
@@ -99,11 +114,11 @@ theorem verticalDegreeLT_one_iff [Finite ι] :
 
 /-- A two-form is horizontal with respect to `V` exactly when inserting a vector of `V` in its
 first argument gives zero. -/
-theorem verticalDegreeLT_one_iff_two {ω : E [⋀^Fin 2]→L[ℝ] F} :
+theorem verticalDegreeLT_one_iff_fin_two {ω : E [⋀^Fin 2]→L[ℝ] F} :
     ω.VerticalDegreeLT V 1 ↔ ∀ x ∈ V, ∀ y, ω ![x, y] = 0 := by
   rw [verticalDegreeLT_one_iff]
   refine ⟨fun h x hx y ↦ h _ 0 hx, fun h v i hi ↦ ?_⟩
-  have hv : v = ![v 0, v 1] := List.ofFn_inj.mp rfl
+  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
   fin_cases i
   · rw [hv]
     exact h _ hi _
@@ -113,7 +128,7 @@ theorem verticalDegreeLT_one_iff_two {ω : E [⋀^Fin 2]→L[ℝ] F} :
     exact neg_eq_zero.1 (hs.symm.trans (h _ hi _))
 
 /-- A two-form has vertical degree less than two exactly when `V` is isotropic for it. -/
-theorem verticalDegreeLT_two_iff_two {ω : E [⋀^Fin 2]→L[ℝ] F} :
+theorem verticalDegreeLT_two_iff_fin_two {ω : E [⋀^Fin 2]→L[ℝ] F} :
     ω.VerticalDegreeLT V 2 ↔ ∀ x ∈ V, ∀ y ∈ V, ω ![x, y] = 0 := by
   refine ⟨fun h x hx y hy ↦ h _ ?_, fun h v hv ↦ ?_⟩
   · have : {i | ![x, y] i ∈ V} = univ := eq_univ_of_forall fun i ↦ by
@@ -121,7 +136,7 @@ theorem verticalDegreeLT_two_iff_two {ω : E [⋀^Fin 2]→L[ℝ] F} :
     simp [this]
   · have hu : {i | v i ∈ V} = univ :=
       eq_of_subset_of_ncard_le (subset_univ _) (by simpa using hv)
-    have hv : v = ![v 0, v 1] := List.ofFn_inj.mp rfl
+    have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
     rw [hv]
     exact h _ (hu.symm.subset (mem_univ 0)) _ (hu.symm.subset (mem_univ 1))
 
@@ -196,114 +211,6 @@ theorem VerticalDegreeLT.wedgePow {φ : E [⋀^Fin k]→L[ℝ] ℝ} (hφ : φ.Ve
     rw [wedgePow_succ, add_mul, one_mul]
     exact ih.pairedWedge _ _ hφ
 
-/-- **Transporting the right factor along an equality of degrees.** If `A`, of degree `b`, agrees
-with `c • B`, of degree `a`, up to the canonical identification `Fin a → Fin b`, then the wedge of
-`φ` and `A` is `c •` the wedge of `φ` and `B`, evaluated on the correspondingly transported
-tuple. -/
-theorem pairedWedge_apply_of_right_eq_smul_cast (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
-    (hμ : Continuous (Function.uncurry fun x y ↦ μ x y)) (h : a = b)
-    {A : E [⋀^Fin b]→L[ℝ] F₂} {B : E [⋀^Fin a]→L[ℝ] F₂} (c : ℝ)
-    (hAB : ∀ w, A w = c • B (w ∘ Fin.cast h)) (φ : E [⋀^Fin k]→L[ℝ] F₁) (x : Fin (k + b) → E) :
-    pairedWedge μ hμ φ A x = c • pairedWedge μ hμ φ B (x ∘ Fin.cast (by rw [h])) := by
-  subst h
-  simp only [pairedWedge_apply, hAB, map_smul, smul_comm _ c, Finset.smul_sum]
-  rfl
-
 end Wedge
-
-section Contraction
-
-variable {m q : ℕ}
-
-local notation:70 φ " ⋏ " ψ:71 =>
-  pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-    (ContinuousLinearMap.continuous₂ (ContinuousLinearMap.mul ℝ ℝ)) φ ψ
-
-/-- **Contracting `ω ^ (m + 1) ∧ κ` with a vector killed by `κ`.** If `κ` vanishes as soon as one
-of its arguments is `X`, then `ι_X (ω ^ (m + 1) ∧ κ) = (m + 1) ι_X ω ∧ (ω ^ m ∧ κ)`. -/
-theorem wedgePow_succ_pairedWedge_apply_vecCons (ω : E [⋀^Fin 2]→L[ℝ] ℝ)
-    (κ : E [⋀^Fin q]→L[ℝ] ℝ) {X : E} (hκ : ∀ v i, v i = X → κ v = 0)
-    (w : Fin (2 * m + 1 + q) → E) :
-    (ω.wedgePow (m + 1) ⋏ κ) (Matrix.vecCons X w ∘ Fin.cast (by omega)) =
-      (m + 1) * (curryLeftTopological (n := 1) ω X ⋏ (ω.wedgePow m ⋏ κ))
-        (w ∘ Fin.cast (by omega)) := by
-  have h : (ω.wedgePow (m + 1) ⋏ κ) (Matrix.vecCons X w ∘ Fin.cast (by omega)) =
-      (curryLeftTopological (n := 2 * m + 1) (ω.wedgePow (m + 1)) X ⋏ κ) w := by
-    cases q with
-    | zero =>
-      rw [pairedWedge_apply_zero_right, pairedWedge_apply_zero_right,
-        curryLeftTopological_apply_apply]
-      rfl
-    | succ q =>
-      have hz : curryLeftTopological κ X = 0 := by
-        ext u
-        rw [curryLeftTopological_apply_apply]
-        exact hκ (Matrix.vecCons X u) 0 rfl
-      have := curryLeftTopological_pairedWedge (k := 2 * m + 1) (l := q)
-        (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂
-        (ω.wedgePow (m + 1)) κ X (w ∘ Fin.cast (by omega))
-      rw [hz, pairedWedge_zero_right, FunLike.coe_zero, Pi.zero_apply, smul_zero, add_zero,
-        curryLeftTopological_apply_apply] at this
-      refine Eq.trans ?_ (this.trans ?_)
-      · congr 1
-        funext i
-        exact Fin.cases rfl (fun j ↦ rfl) i
-      · rfl
-  rw [h, pairedWedge_apply_of_left_eq_smul_cast _ _ (Nat.add_comm 1 (2 * m)) ((m : ℝ) + 1)
-    (fun w ↦ by rw [curryLeftTopological_apply_apply, wedgePow_succ_apply_vecCons, smul_eq_mul]),
-    smul_eq_mul, pairedWedge_mul_assoc]
-  rfl
-
-/-- **A multiple of a top-degree form as a wedge with a covector.** Let `ω` be a two-form, `κ` a
-form vanishing as soon as one of its arguments is `X`, and `a` a covector. If `ω ^ (m + 1) ∧ κ` has
-degree at least the dimension of the space, then
-`a(X) ω ^ (m + 1) ∧ κ = (m + 1) a ∧ (ι_X ω ∧ (ω ^ m ∧ κ))`: contract the vanishing form
-`a ∧ ω ^ (m + 1) ∧ κ` with `X`. -/
-theorem apply_mul_wedgePow_succ_pairedWedge_apply [FiniteDimensional ℝ E]
-    (a : E [⋀^Fin 1]→L[ℝ] ℝ) (ω : E [⋀^Fin 2]→L[ℝ] ℝ) (κ : E [⋀^Fin q]→L[ℝ] ℝ) {X : E}
-    (hκ : ∀ v i, v i = X → κ v = 0) (hE : finrank ℝ E ≤ 2 * (m + 1) + q)
-    (w : Fin (2 * (m + 1) + q) → E) :
-    a ![X] * (ω.wedgePow (m + 1) ⋏ κ) w =
-      (m + 1) * (a ⋏ (curryLeftTopological (n := 1) ω X ⋏ (ω.wedgePow m ⋏ κ)))
-        (w ∘ Fin.cast (by omega)) := by
-  -- Read `ω ^ (m + 1) ∧ κ` in degree `(2 m + 1 + q) + 1`.
-  have hcast {b c : ℕ} (e : b = c) (θ : E [⋀^Fin b]→L[ℝ] ℝ) :
-      ∃ ψ : E [⋀^Fin c]→L[ℝ] ℝ, ∀ u, ψ u = θ (u ∘ Fin.cast e) := by
-    subst e
-    exact ⟨θ, fun _ ↦ rfl⟩
-  obtain ⟨ψ, hψ⟩ := hcast (show 2 * (m + 1) + q = 2 * m + 1 + q + 1 by omega)
-    (ω.wedgePow (m + 1) ⋏ κ)
-  have h := curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological a ψ X
-    (w ∘ Fin.cast (by omega))
-  rw [(a ⋏ ψ).eq_zero_of_finrank_lt (by simp; omega), curryLeftTopological_zero,
-    LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply, zero_add, hψ] at h
-  refine Eq.trans ?_ (h.symm.trans ?_)
-  · rfl
-  · have := pairedWedge_apply_of_right_eq_smul_cast
-      (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂
-      (show 1 + (2 * m + q) = 2 * m + 1 + q by omega) ((m : ℝ) + 1)
-      (A := curryLeftTopological ψ X)
-      (B := curryLeftTopological (n := 1) ω X ⋏ (ω.wedgePow m ⋏ κ))
-      (fun u ↦ by
-        rw [curryLeftTopological_apply_apply, hψ, wedgePow_succ_pairedWedge_apply_vecCons ω κ hκ,
-          smul_eq_mul]) a (w ∘ Fin.cast (by omega))
-    exact this
-
-/-- **Moving a two-form past a wedge power.** Two-forms commute with every form, so
-`β ∧ (ω ^ m ∧ κ) = ω ^ m ∧ (β ∧ κ)`, up to the canonical identification of the degrees. -/
-theorem pairedWedge_wedgePow_pairedWedge_left_comm (β ω : E [⋀^Fin 2]→L[ℝ] ℝ)
-    (κ : E [⋀^Fin q]→L[ℝ] ℝ) (w : Fin (2 + (2 * m + q)) → E) :
-    (β ⋏ (ω.wedgePow m ⋏ κ)) w =
-      (ω.wedgePow m ⋏ (β ⋏ κ)) (w ∘ Fin.cast (by omega)) := by
-  have h₁ := pairedWedge_mul_assoc β (ω.wedgePow m) κ (w ∘ Fin.cast (Nat.add_assoc ..))
-  have h₂ := pairedWedge_mul_assoc (ω.wedgePow m) β κ (w ∘ Fin.cast (by omega))
-  have hcomm : ∀ v, (β ⋏ ω.wedgePow m) v =
-      (1 : ℝ) • (ω.wedgePow m ⋏ β) (v ∘ Fin.cast (Nat.add_comm (2 * m) 2)) := fun v ↦ by
-    rw [pairedWedge_comm _ (fun a b ↦ mul_comm a b) β (ω.wedgePow m),
-      Even.neg_one_pow ⟨2 * m, by ring⟩]
-  rw [pairedWedge_apply_of_left_eq_smul_cast _ _ _ 1 hcomm, one_smul] at h₁
-  exact h₁.symm.trans h₂
-
-end Contraction
 
 end ContinuousAlternatingMap
