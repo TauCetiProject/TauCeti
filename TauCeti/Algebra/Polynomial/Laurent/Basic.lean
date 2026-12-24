@@ -330,6 +330,8 @@ theorem _root_.LaurentPolynomial.algHom_ext {f g : R[T;T⁻¹] →ₐ[R] A} (h :
 
 /-- Ring homomorphisms out of `R[T;T⁻¹]` that agree on constants and at `T` are equal. This is the
 Laurent analogue of `Polynomial.ringHom_ext'`. -/
+-- The priority is that of `Polynomial.ringHom_ext'`, above `AddMonoidAlgebra.ringHom_ext'`.
+@[ext high + 1]
 theorem _root_.LaurentPolynomial.ringHom_ext' {R A : Type*} [Semiring R] [Semiring A]
     {f g : R[T;T⁻¹] →+* A} (hC : f.comp C = g.comp C) (hT : f (T 1) = g (T 1)) : f = g :=
   -- `C` is by definition the inclusion of the monomials of exponent zero.

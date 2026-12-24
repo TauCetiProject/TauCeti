@@ -11,10 +11,12 @@ public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.LaurentExterior
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Module.ZMod.SMulCommClass
+import TauCeti.Algebra.Module.ZMod.Val
 import TauCeti.Algebra.Polynomial.Laurent.Power.Basic
-import TauCeti.Algebra.Ring.Action.Invariant
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.MulAut
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Automorphism
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Linear
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
 
 /-!
@@ -226,15 +228,15 @@ theorem TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators {g' : G}
     -- `p` kills the Tate ring, which is therefore an `𝔽_p`-vector space.
     let := AddCommGroup.zmodModule (TateRing.nsmul_eq_zero (k := ℤ) (G := G) (R := ZMod p)
       (CharP.cast_eq_zero _ p))
-    rw [zmodPeriodicityClassInv_pow_val hg c hg', map_nsmul, smul_pow,
-      ← Nat.cast_smul_eq_nsmul (ZMod p), Nat.cast_pow, ZMod.natCast_val, ← ZMod.unitsMap_val hn,
-      ZMod.pow_card_sub_one_eq_one (ZMod.unitsMap hn c).ne_zero, one_smul]
-  · -- `p` and the order of `G` kill the Tate ring and are coprime, so the Tate ring is zero.
-    have hzero (r : ℤ) (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) r) : TateRing.of r x = 0 :=
-      (nsmul_eq_zero_iff_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hn)).1
-        ⟨TateRing.nsmul_eq_zero (CharP.cast_eq_zero _ p) _, by
-          rw [← map_nsmul, natCard_nsmul_eq_zero, map_zero]⟩
-    rw [hzero, hzero]
+    have : IsScalarTower (ZMod p) (TateRing ℤ G (ZMod p)) (TateRing ℤ G (ZMod p)) :=
+      ⟨fun a x y ↦ ZMod.map_smul (AddMonoidHom.mulRight y) a x⟩
+    rw [zmodPeriodicityClassInv_pow_val hg c hg', map_nsmul,
+      ZMod.val_nsmul_eq_unitsMap_smul hn, smul_pow, ZMod.units_pow_card_sub_one_eq_one, one_smul]
+  · -- `p` kills the Tate groups and is prime to the order of `G`, so they are zero.
+    have hzero (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) (-2)) : x = 0 :=
+      eq_zero_of_nsmul_eq_zero_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hn)
+        (by rw [← Nat.cast_smul_eq_nsmul ℤ, smul_eq_zero_of_forall_smul_eq_zero (by simp)])
+    rw [hzero (zmodPeriodicityClassInv hg), hzero (zmodPeriodicityClassInv hg')]
 
 /-- **The coordinates on the invariant subring do not depend on the generator of `G`.** Another
 generator multiplies `t` by a unit of `𝔽_p`, which does not change `t ^ (p - 1)`. -/

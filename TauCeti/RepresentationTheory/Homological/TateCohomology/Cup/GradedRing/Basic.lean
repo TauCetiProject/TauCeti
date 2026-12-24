@@ -10,6 +10,7 @@ public import Mathlib.Algebra.DirectSum.Algebra
 public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.RingCoefficients
 import TauCeti.Algebra.Ring.Action.Invariant
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Linear
 
 /-!
 # The Tate cohomology ring `Ĥ*(G, R)`
@@ -183,10 +184,10 @@ theorem TateRing.algebraMap_apply (c : k) :
 /-- A natural number that is zero in the coefficients `R` kills the Tate cohomology ring. In
 particular `p` kills `Ĥ*(G, 𝔽_p)`. -/
 theorem TateRing.nsmul_eq_zero {n : ℕ} (hn : (n : R) = 0) (x : TateRing k G R) : n • x = 0 := by
-  have h : n • (⟨1, fun _ ↦ rfl⟩ : (Rep.trivial k G R).ρ.invariants) = 0 :=
-    Subtype.ext (by simpa using hn)
-  rw [← one_mul x, ← smul_mul_assoc, ← TateRing.of_trivialOne, ← map_nsmul, trivialOne_def,
-    ← map_nsmul, h, map_zero, map_zero, zero_mul]
+  refine DFinsupp.ext fun r ↦ ?_
+  rw [DFinsupp.smul_apply, DFinsupp.zero_apply, ← Nat.cast_smul_eq_nsmul k]
+  exact smul_eq_zero_of_forall_smul_eq_zero (fun a : R ↦ by
+    rw [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, hn, zero_mul]) (x r)
 
 /-! ### Functoriality along isomorphisms of groups -/
 

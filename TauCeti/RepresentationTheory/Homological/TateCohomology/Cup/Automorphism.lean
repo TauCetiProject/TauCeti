@@ -278,8 +278,8 @@ theorem zmodCoeff_map {n : ℕ} (hn : n ∣ Nat.card G) (α : G ≃* G) (c : (ZM
       (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)).toRes r x) =
       (((ZMod.unitsMap hn c)⁻¹ ^ ((r + 1) / 2) : (ZMod n)ˣ) : ZMod n) * zmodCoeff hg hn r x := by
   have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
-  rw [map_trivial_eq_nsmul hg _ α c hα, map_nsmul, nsmul_eq_mul, ZMod.natCast_val,
-    ← ZMod.unitsMap_val hn, map_zpow, map_inv]
+  rw [map_trivial_eq_nsmul hg _ α c hα, map_nsmul, ZMod.val_nsmul_eq_unitsMap_smul hn,
+    map_zpow, map_inv, Units.smul_def, smul_eq_mul]
 
 /-! ### Changing the generator -/
 
@@ -381,8 +381,8 @@ theorem forall_map_trivial_eq_self_iff {p : ℕ} [Fact p.Prime] {r : ℤ}
     have hw (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ) (hα : α g = g ^ (c : ZMod (Nat.card G)).val) :
         TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r v =
           ((ZMod.unitsMap hpG c)⁻¹ ^ ((r + 1) / 2) • v : AddSubgroup.torsionBy _ (p : ℤ)) := by
-      rw [map_trivial_eq_nsmul hg A α c hα, ← map_inv, ← map_zpow, Units.smul_def,
-        ZMod.unitsMap_val, ← ZMod.natCast_val, Nat.cast_smul_eq_nsmul, AddSubgroup.coe_nsmul]
+      rw [map_trivial_eq_nsmul hg A α c hα, ← map_inv, ← map_zpow,
+        ← ZMod.val_nsmul_eq_unitsMap_smul, AddSubgroup.coe_nsmul]
     -- Every unit of `ℤ/p` is the reduction of the exponent `c` of an automorphism.
     have hfix : (∀ α : G ≃* G, TateCohomology.map α
         (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r v = v) ↔
@@ -399,8 +399,7 @@ theorem forall_map_trivial_eq_self_iff {p : ℕ} [Fact p.Prime] {r : ℤ}
     rw [hfix, FiniteField.forall_zpow_smul_eq_self_iff, Nat.card_zmod, ZeroMemClass.coe_eq_zero]
   · -- The order of `G` also kills `x` and is prime to `p`, so `x = 0`.
     obtain rfl : x = 0 :=
-      (nsmul_eq_zero_iff_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hpG)).1
-        ⟨hx, natCard_nsmul_eq_zero x⟩
+      eq_zero_of_nsmul_eq_zero_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hpG) hx
     simp
 
 end Prime
