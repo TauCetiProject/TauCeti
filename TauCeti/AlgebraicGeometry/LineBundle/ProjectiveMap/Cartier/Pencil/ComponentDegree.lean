@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem.ComponentDegree
+public import TauCeti.AlgebraicGeometry.LineBundle.ComponentDegree
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Cartier.Pencil
 
 /-!
