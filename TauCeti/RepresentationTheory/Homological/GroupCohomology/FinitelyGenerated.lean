@@ -40,16 +40,14 @@ theorem subsingleton_H1_finsupp {k G V : Type u} [CommRing k] [Group G] [Group.F
   refine subsingleton_of_forall_eq 0 fun x => ?_
   induction x using H1_induction_on with
   | h f =>
-    rw [H1π_eq_zero_iff]
-    have hf (g h : G) : f (g * h) = ρ.finsupp ι g (f h) + f g :=
-      (mem_cocycles₁_iff (A := Rep.of (ρ.finsupp ι)) f).1 f.property g h
+    rw [H1π_eq_zero_iff_exists_forall]
     -- Each coordinate of `f` is a cocycle with values in `V`, hence a coboundary.
     let z (i : ι) : cocycles₁ (Rep.of ρ) := ⟨fun g => f g i, (mem_cocycles₁_iff (A := Rep.of ρ) _).2
-      fun g h => show f (g * h) i = ρ g (f h i) + f g i by
-        rw [hf, add_apply, Representation.finsupp_apply_apply]⟩
-    have h1 (i : ι) : ∃ a : V, ∀ g, f g i = ρ g a - a := by
-      obtain ⟨a, ha⟩ := (H1π_eq_zero_iff (z i)).1 (Subsingleton.elim _ _)
-      exact ⟨a, fun g => (congrFun ha g).symm⟩
+      fun g h => by
+        rw [cocycles₁_map_mul f g h, Rep.of_ρ, Rep.of_ρ, add_apply,
+          Representation.finsupp_apply_apply]⟩
+    have h1 (i : ι) : ∃ a : V, ∀ g, ρ g a - a = f g i :=
+      (H1π_eq_zero_iff_exists_forall (z i)).1 (Subsingleton.elim _ _)
     choose a ha using h1
     -- Outside the finite set `S`, the coordinates vanish on generators, hence everywhere.
     obtain ⟨T, hT, hTf⟩ := Group.fg_iff.1 (inferInstance : Group.FG G)
@@ -58,15 +56,11 @@ theorem subsingleton_H1_finsupp {k G V : Type u} [CommRing k] [Group G] [Group.F
       have hz : z i = 0 := cocycles₁_ext_of_closure_eq_top hT fun t ht => by_contra fun h =>
         hi (Finset.mem_biUnion.2 ⟨t, hTf.mem_toFinset.2 ht, Finsupp.mem_support_iff.2 h⟩)
       exact DFunLike.congr_fun hz g
-    let b : ι →₀ V := Finsupp.onFinset S (fun i => if i ∈ S then a i else 0) fun i hi => by
-      by_contra h
-      exact hi (by simp [h])
-    refine ⟨b, funext fun g => Finsupp.ext fun i => ?_⟩
-    change ρ.finsupp ι g b i - b i = f g i
-    rw [Representation.finsupp_apply_apply]
+    refine ⟨Finsupp.indicator S fun i _ => a i, fun g => Finsupp.ext fun i => ?_⟩
+    rw [Rep.of_ρ, sub_apply, Representation.finsupp_apply_apply]
     by_cases hi : i ∈ S
-    · simp [b, hi, ha]
-    · simp [b, hi, hS i hi]
+    · rw [Finsupp.indicator_of_mem hi, ha]
+    · rw [Finsupp.indicator_of_notMem hi, map_zero, sub_zero, hS i hi]
 
 /-- Let `G` be finitely generated with `H¹(G, V) = 0`, and let `f · i` be a family of cocycles of
 `G` with values in `V` such that, for each `g`, only finitely many `f g i` are nonzero. Then there
@@ -83,10 +77,9 @@ theorem exists_finsupp_eq_sub_of_subsingleton_H1 {k G V ι : Type u} [CommRing k
     exact hf g h i
   let z : cocycles₁ (Rep.of (ρ.finsupp ι)) :=
     ⟨F, (mem_cocycles₁_iff (A := Rep.of (ρ.finsupp ι)) F).2 hF⟩
-  obtain ⟨(a : ι →₀ V), ha⟩ := (H1π_eq_zero_iff z).1 (Subsingleton.elim _ _)
+  obtain ⟨a, ha⟩ := (H1π_eq_zero_iff_exists_forall z).1 (Subsingleton.elim _ _)
   refine ⟨a, fun g i => ?_⟩
-  have h : ρ.finsupp ι g a - a = F g := congrFun ha g
-  have hi : ρ.finsupp ι g a i - a i = f g i := DFunLike.congr_fun h i
-  rw [← hi, Representation.finsupp_apply_apply]
+  have h : ρ.finsupp ι g a i - a i = f g i := DFunLike.congr_fun (ha g) i
+  rw [← h, Representation.finsupp_apply_apply]
 
 end groupCohomology

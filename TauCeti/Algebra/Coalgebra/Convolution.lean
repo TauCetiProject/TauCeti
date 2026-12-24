@@ -57,6 +57,9 @@ injective.
 * `LinearMap.id_mul_algebraLinearMap_comp`: the convolution of the identity with a functional is
   the contraction of the comultiplication with that functional.
 * `LinearMap.algebraLinearMap_comp_mul_id`: the mirror statement, contracting on the left.
+* `LinearMap.comp_algebraLinearMap_comp_convMul` and
+  `LinearMap.comp_convMul_algebraLinearMap_comp`: a linear map between algebras commutes with
+  convolution by a functional on the left and on the right.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
@@ -163,6 +166,37 @@ theorem algebraLinearMap_comp_mul_id {A : Type*} [Semiring A] [Algebra R A]
   induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul b c => simp [Algebra.smul_def]
+
+section LinearCoefficients
+
+variable {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- A linear map `L : A → B` of algebras commutes with convolution on the left by a functional `φ`:
+`L ∘ (φ * f) = φ * (L ∘ f)`, where `φ` takes values in the base ring. The map `L` need not be
+multiplicative. For an algebra map see `LinearMap.algHom_comp_convMul_distrib`. -/
+theorem comp_algebraLinearMap_comp_convMul (L : A →ₗ[R] B) (φ : C →ₗ[R] R)
+    (f : WithConv (C →ₗ[R] A)) :
+    L ∘ₗ (toConv (Algebra.linearMap R A ∘ₗ φ) * f).ofConv =
+      (toConv (Algebra.linearMap R B ∘ₗ φ) * toConv (L ∘ₗ f.ofConv)).ofConv := by
+  ext c
+  simp only [convMul_apply, comp_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => simp [← Algebra.smul_def]
+
+/-- A linear map `L : A → B` of algebras commutes with convolution on the right by a functional `φ`:
+`L ∘ (f * φ) = (L ∘ f) * φ`, where `φ` takes values in the base ring. -/
+theorem comp_convMul_algebraLinearMap_comp (L : A →ₗ[R] B) (f : WithConv (C →ₗ[R] A))
+    (φ : C →ₗ[R] R) :
+    L ∘ₗ (f * toConv (Algebra.linearMap R A ∘ₗ φ)).ofConv =
+      (toConv (L ∘ₗ f.ofConv) * toConv (Algebra.linearMap R B ∘ₗ φ)).ofConv := by
+  ext c
+  simp only [convMul_apply, comp_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => simp [← Algebra.commutes, ← Algebra.smul_def]
+
+end LinearCoefficients
 
 end LinearMap
 
