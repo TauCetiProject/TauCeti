@@ -93,8 +93,7 @@ theorem intCast_add_intCast_mul_toInteger_inj (hn : 2 ≤ n.totient) {a b c d : 
     (a : 𝓞 K) + b * hζ.toInteger = c + d * hζ.toInteger ↔ a = c ∧ b = d := by
   have h := hζ.intCast_dvd_intCast_add_intCast_mul_toInteger_iff hn
     (m := 0) (a := a - c) (b := b - d)
-  rw [Int.cast_zero, zero_dvd_iff, zero_dvd_iff, zero_dvd_iff, sub_eq_zero, sub_eq_zero,
-    Int.cast_sub, Int.cast_sub, sub_mul, sub_add_sub_comm, sub_eq_zero] at h
-  exact h
+  simpa only [Int.cast_zero, zero_dvd_iff, Int.cast_sub, sub_mul, sub_add_sub_comm, sub_eq_zero]
+    using h
 
 end IsPrimitiveRoot

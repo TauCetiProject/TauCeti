@@ -240,7 +240,8 @@ private theorem one_sub_coordinates {d : 𝓞 K} (hd : IsOneModThree d) :
     refine ⟨m + r - 3 * (m * r - n * s), n + s - 3 * (m * s + n * r - n * s), ?_, ?_⟩
     · rw [show -(p * y) = -((-p) * (-y)) by ring, ep, ey]
       push_cast
-      have hw : hζ.toInteger ^ 2 = -hζ.toInteger - 1 := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+      have hw := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+      rw [IsCyclotomicExtension.Rat.Three.coe_eta] at hw
       linear_combination -9 * (n : 𝓞 K) * s * hw
     · rw [← span_singleton_mul_span_singleton,
         powerResidueSymbolIdeal_mul_right (span_singleton_eq_bot.not.mpr hp.ne_zero)

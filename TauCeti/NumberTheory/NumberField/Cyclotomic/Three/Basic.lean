@@ -68,10 +68,12 @@ variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
 /-- The Eisenstein parameter `λ` is the associate `ζ(1 - ζ)` of `1 - ζ`. -/
 theorem one_add_two_mul_toInteger_eq :
     1 + 2 * hζ.toInteger = hζ.toInteger * (1 - hζ.toInteger) := by
-  have hw : hζ.toInteger ^ 2 = -hζ.toInteger - 1 := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+  have hw := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+  rw [IsCyclotomicExtension.Rat.Three.coe_eta] at hw
   linear_combination hw
 
 /-- The Eisenstein parameter `λ = 1 + 2ζ` squares to `-3`. -/
+@[simp]
 theorem one_add_two_mul_toInteger_sq : (1 + 2 * hζ.toInteger) ^ 2 = -3 := by
   linear_combination 4 * hζ.one_add_two_mul_toInteger_eq
 

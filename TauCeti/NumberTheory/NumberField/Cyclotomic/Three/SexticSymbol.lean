@@ -42,6 +42,6 @@ theorem IsOneModThree.sexticResidueSymbol_four
   have hr := hc.cubic_reciprocity h2
   rw [map_neg, powerResidueSymbolIdeal_neg (by decide), powerResidueSymbolIdeal_span_singleton_neg]
     at hr
-  rw [Ideal.sexticResidueSymbol_four ι, hr]
+  rw [(span {c}).sexticResidueSymbol_four ι, hr]
 
 end TauCeti
