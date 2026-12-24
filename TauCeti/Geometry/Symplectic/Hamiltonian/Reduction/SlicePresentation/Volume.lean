@@ -10,11 +10,12 @@ public import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Etale.Proper.Slice.Cutoff
-import TauCeti.Geometry.Manifold.GroupAction.Slice.FreeLocus
 import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral.FreePart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.Measure.Submersion
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 import TauCeti.Geometry.Symplectic.Manifold.Opens
+import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -110,15 +111,14 @@ private theorem isLocalDiffeomorph_comp_slice_and_mpullback_volumeForm_eq
   have hqα' : SmoothForm.mpullback (π ∘ k) hq τ =
       SmoothForm.mpullback (Subtype.val : U → Y) contMDiff_subtypeVal α :=
     Subtype.ext (by rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, hqα])
-  refine ⟨fun y ↦ ?_, funext fun y ↦ ?_⟩
+  refine ⟨fun y ↦ ?_, ?_⟩
   · -- The pullback `(π ∘ k)^* τ` is nondegenerate, so `π ∘ k` has injective differentials.
     exact isLocalDiffeomorphAt_of_injective_mfderiv hq.contMDiffOn isOpen_univ (mem_univ y)
       BoundarylessManifold.isInteriorPoint (by simp)
       (injective_mfderiv_of_isNondegenerate_mpullback hq (hqα' ▸ hα.mpullback_subtype_val U) y)
       ((Fact.out : finrank ℝ F = 2 * r).trans (Fact.out : finrank ℝ F' = 2 * r).symm)
-  · exact (mpullback_volumeForm_apply τ _ r y).trans
-      ((congrArg (fun β ↦ ((r.factorial : ℝ)⁻¹) • ContinuousAlternatingMap.wedgePow β r)
-        (congrFun hqα y)).trans (mpullback_volumeForm_apply α _ r y).symm)
+  · exact (mpullback_volumeForm (hqα.trans (SmoothForm.coe_mpullback ..).symm)).trans
+      (mpullback_volumeForm (SmoothForm.coe_mpullback _ contMDiff_subtypeVal α).symm).symm
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -159,16 +159,17 @@ theorem IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_
   have hs' : ContMDiff J IZ ∞ s := contMDiff_of_contMDiff_smul_slice hs.contMDiff
   -- The slice points with trivial stabilizer, and the map from them to the free part `X`.
   let U : Opens Y := ⟨s ⁻¹' P, P.isOpen.preimage hs'.continuous⟩
-  let q : U → X := fun y ↦ π ⟨s y, y.property⟩
+  have hU {y : Y} : y ∈ U ↔ s y ∈ P := by simp [U]
+  let q : U → X := fun y ↦ π ⟨s y, hU.1 y.property⟩
   have hP' {g : G} {z : Z} : g • z ∈ P ↔ z ∈ P :=
     (hP _).trans ((mem_freeLocus G Z).symm.trans
       (((freeLocus G Z).smul_mem_iff' g).trans ((mem_freeLocus G Z).trans (hP z).symm)))
   obtain ⟨hq, hvol⟩ := isLocalDiffeomorph_comp_slice_and_mpullback_volumeForm_eq (r := r) hs' hα
-    hαη hπ hτ (U := U) fun _ hy ↦ hy
+    hαη hπ hτ (U := U) fun _ ↦ hU.1
   have hqsurj : range q = univ := eq_univ_of_forall fun x ↦ by
     obtain ⟨p, rfl⟩ := hπsurj x
     obtain ⟨g, y, hy⟩ := hsurj p
-    exact ⟨⟨y, hP'.1 (hy ▸ p.property)⟩, (hfib _ p).2 ⟨g, hy⟩⟩
+    exact ⟨⟨y, hU.2 (hP'.1 (hy ▸ p.property))⟩, (hfib _ p).2 ⟨g, hy⟩⟩
   -- Compactness of `Z` provides a compact set of slice points meeting every orbit.
   have : LocallyCompactSpace Y := Manifold.locallyCompact_of_finiteDimensional J
   obtain ⟨L, hL, hLs⟩ := hs.isLocalHomeomorph.isOpenMap.exists_isCompact_subset_image isCompact_univ
@@ -191,9 +192,9 @@ theorem IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_
       exact ⟨a, ⟨_, ha, rfl⟩, ActionCategory.nonempty_hom_inducedCategory_iff.2 ⟨g, hg⟩⟩)
     (RoughForm.measure_eq_zero_of_isNullSet _ hUnull) one_ne_zero
     (fun y hy ↦ by
-      rw [ActionCategory.natCard_aut_inducedCategory, (hP _).1 hy, Subgroup.card_bot])
+      rw [ActionCategory.natCard_aut_inducedCategory, (hP _).1 (hU.1 hy), Subgroup.card_bot])
     (fun y y' hy a ↦ (ActionCategory.nonempty_hom_inducedCategory_iff.1 ⟨a⟩).elim fun g hg ↦
-      show s y' ∈ P from hg ▸ hP'.2 hy)
+      hU.2 (hg ▸ hP'.2 (hU.1 hy)))
     hq.isLocalHomeomorph (hq.mdifferentiable (by simp))
     (fun y y' ↦ (hfib _ _).trans
       (ActionCategory.nonempty_hom_inducedCategory_iff (σ := s) (y := y.val) (y' := y'.val)).symm)

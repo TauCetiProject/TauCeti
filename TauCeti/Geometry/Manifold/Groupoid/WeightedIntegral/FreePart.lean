@@ -24,7 +24,7 @@ free part of the coarse space.
 Precisely, let `U` be an open set of objects whose automorphism groups all have `m ≠ 0` elements,
 closed under isomorphism, whose complement is null for the measure `|φ|`, and let `q : U → X` be a
 local homeomorphism to a manifold `X` whose fibres are the isomorphism classes. If `θ` is a top form
-on `X` with `q^* θ = φ` on `U`, then `∫ c d|φ| = |θ| (q(U)) / m` for every continuous cutoff
+on `X` with `q^* θ = φ` on `U`, then `∫ c d|φ| = |θ| (q(U)) / m` for every measurable cutoff
 function `c` (`TauCeti.Quiver.lintegral_ofReal_measure_eq_inv_mul_measure_range`). This is the
 change of variables for the local homeomorphism `q`, which sums over its fibres
 (`IsLocalHomeomorph.lintegral_measure_mpullback`), together with the normalization `∑ c = 1 / m` on
@@ -70,7 +70,7 @@ space.** Let the source map of a groupoid `C` be a local homeomorphism, let `U` 
 objects whose automorphism groups all have `m ≠ 0` elements, closed under isomorphism, whose
 complement is null for `|φ|`, and let `q : U → X` be a differentiable local homeomorphism whose
 fibres are the isomorphism classes. If `θ` pulls back along `q` to the restriction of `φ`, then
-the integral of every continuous cutoff function against `|φ|` is `1 / m` times the volume of the
+the integral of every measurable cutoff function against `|φ|` is `1 / m` times the volume of the
 image of `q` for `|θ|`. -/
 theorem lintegral_ofReal_measure_eq_inv_mul_measure_range {φ : RoughForm I C ℝ k} {U : Opens C}
     (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C))
@@ -80,12 +80,12 @@ theorem lintegral_ofReal_measure_eq_inv_mul_measure_range {φ : RoughForm I C �
     (hqd : MDifferentiable I J q) (hqU : ∀ x y : U, q x = q y ↔ Nonempty ((x : C) ⟶ y))
     {θ : RoughForm J X ℝ k}
     (hθ : mpullback I J q θ = mpullback I I (Subtype.val : U → C) φ)
-    {c : C → ℝ} (hc : IsCutoff c) (hcc : Continuous c) :
+    {c : C → ℝ} (hc : IsCutoff c) (hcm : Measurable c) :
     ∫⁻ x, ENNReal.ofReal (c x) ∂φ.measure = (m : ℝ≥0∞)⁻¹ * θ.measure (range q) := by
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_lindelof H C
   have hg : Measurable fun x : U ↦ ENNReal.ofReal (c x) :=
-    (hcc.comp continuous_subtypeVal).measurable.ennreal_ofReal
+    (hcm.comp measurable_subtypeVal).ennreal_ofReal
   have hval : MeasurableEmbedding (Subtype.val : U → C) := .subtypeVal U.isOpen.measurableSet
   have hvald : MDifferentiable I I (Subtype.val : U → C) :=
     (contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero
@@ -135,7 +135,8 @@ theorem measure_range_lt_top_and_weightedIntegral_eq
     θ.measure (range q) < ⊤ ∧
       weightedIntegral o φ = (m : ℝ)⁻¹ * θ.measure.real (range q) := by
   have hlin {c : C → ℝ} (hc : IsCutoff c) (hcc : Continuous c) :=
-    lintegral_ofReal_measure_eq_inv_mul_measure_range hs hU hm0 hm hinv hq hqd hqU hθ hc hcc
+    lintegral_ofReal_measure_eq_inv_mul_measure_range hs hU hm0 hm hinv hq hqd hqU hθ hc
+      hcc.measurable
   have hcs {c : C → ℝ} (hc : IsCutoff c) := hc.hasCompactSupport ht hK hKC
   refine ⟨?_, weightedIntegral_eq_of_forall_isCutoff o hcut fun c hc hcc ↦ ?_⟩
   · obtain ⟨c, hc, hcc⟩ := hcut
@@ -146,7 +147,7 @@ theorem measure_range_lt_top_and_weightedIntegral_eq
   rw [RoughForm.integralTopForm_fun_smul_eq_integral_measure o hφ hpos hcc
     (hcs hc), integral_eq_lintegral_of_nonneg_ae
       (Filter.Eventually.of_forall hc.nonneg) hcc.aestronglyMeasurable,
-    hlin hc hcc, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast]
-  rfl
+    hlin hc hcc, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast,
+    measureReal_def]
 
 end TauCeti.Quiver

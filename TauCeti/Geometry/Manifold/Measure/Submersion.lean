@@ -50,6 +50,8 @@ constant map `ℝ → ℝ` has the non-null preimage `ℝ` of a point.
   one carries it to that of the target.
 * `TauCeti.isNullSet_preimage_snd_iff`: for `M` nonempty, a subset of `N` is null exactly when its
   preimage under the projection `M × N → N` is null.
+* `TauCeti.IsNullSet.preimage_of_isLocalDiffeomorph_smul`: a null set invariant under a group
+  action is null in a family of slices of the action.
 
 ## References
 
@@ -215,5 +217,36 @@ theorem _root_.IsLocalDiffeomorph.map_ae [I.Boundaryless] (hf : IsLocalDiffeomor
   rintro _ ⟨hzt, z, hz, rfl⟩
   exact ⟨extChartAt I x z, mem_image_of_mem _ ⟨hzt, hz⟩,
     congrArg f ((extChartAt I x).left_inv hz)⟩
+
+section Slice
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [IsManifold I 1 G] [Group G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [MeasurableSpace E']
+  [BorelSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' 1 M] [MulAction G M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K} [J.Boundaryless]
+  {X : Type*} [TopologicalSpace X] [ChartedSpace K X] [IsManifold J 1 X]
+
+/-- **Invariant null sets are null in slices.** Let `σ : X → M` be a family of slices of an action
+of `G` on `M`: its slice map `(g, x) ↦ g • σ x` is a local diffeomorphism `G × X → M`. If `s ⊆ M`
+is null and invariant under `G`, then `σ ⁻¹' s` is null in `X`, although the image of `σ` may
+itself be null in `M`. -/
+theorem IsNullSet.preimage_of_isLocalDiffeomorph_smul {s : Set M} (hs : IsNullSet I' s)
+    (hsG : ∀ (g : G) (y : M), g • y ∈ s ↔ y ∈ s) {σ : X → M} {n : ℕ∞ω} (hn : 1 ≤ n)
+    (hσ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
+    IsNullSet J (σ ⁻¹' s) := by
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  -- The preimage of `s` under the slice map is `G × σ ⁻¹' s`.
+  refine (isNullSet_preimage_snd_iff (I := I) (M := G)).1 ?_
+  convert hσ.isNullSet_preimage hn hs using 1
+  ext p
+  exact (hsG p.1 (σ p.2)).symm
+
+end Slice
 
 end TauCeti

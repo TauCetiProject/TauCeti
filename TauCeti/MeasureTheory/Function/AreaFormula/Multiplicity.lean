@@ -130,14 +130,8 @@ theorem measurable_tsum_fiber_of_injective_fderiv
       (fun x hx y hy hxy ↦ congrArg Subtype.val
         ((hp n).2.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) hxy))
   have hsum (n : ℕ) (y : V) : (∑' x : ↥(p n ∩ f ⁻¹' {y}), g x) =
-      extend ((p n).domRestrict f) (fun x ↦ g x) 0 y := by
-    let e : ↥(p n ∩ f ⁻¹' {y}) ≃ ((p n).domRestrict f ⁻¹' {y}) :=
-      { toFun := fun x ↦ ⟨⟨x, x.property.1⟩, x.property.2⟩
-        invFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl }
-    exact (e.tsum_eq (fun x ↦ g x.val.val)).trans
-      ((he n).injective.tsum_fiber_eq_extend (fun x ↦ g x) y)
+      extend ((p n).domRestrict f) (fun x ↦ g x) 0 y :=
+    (injOn_iff_injective.2 (he n).injective).tsum_fiber_eq_extend g y
   have hfiber (y : V) : (∑' x : ↥(s ∩ f ⁻¹' {y}), g x) =
       ∑' n, extend ((p n).domRestrict f) (fun x ↦ g x) 0 y := by
     rw [← hcover, tsum_fiber_iUnion f g p hpd y]

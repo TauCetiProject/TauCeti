@@ -73,55 +73,12 @@ public section
 noncomputable section
 
 open CategoryTheory Function MeasureTheory Module MulAction Set TopologicalSpace
+open ProperSMul (freeLocusOpens)
 open scoped ContDiff Manifold
 
 namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-section FreePart
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [I.Boundaryless]
-  (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [CompactSpace G] {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
-  {HZ : Type*} [TopologicalSpace HZ] (IZ : ModelWithCorners ℝ EZ HZ) [IZ.Boundaryless]
-  (Z : Type*) [TopologicalSpace Z] [ChartedSpace HZ Z] [IsManifold IZ ∞ Z]
-  [MulAction G Z] [ContMDiffSMul I IZ ∞ G Z] [ProperSMul G Z]
-
-/-- The points of `Z` with trivial stabilizer, as an open submanifold on which `G` acts. It is
-written as an invariant core to inherit the smooth action. -/
-private abbrev freePart : Opens Z :=
-  (⟨freeLocus G Z, ProperSMul.isOpen_freeLocus I IZ⟩ : Opens Z).invariantCore G
-
-/-- The free part consists of the points with trivial stabilizer. -/
-private theorem mem_freePart {z : Z} : z ∈ freePart I G IZ Z ↔ stabilizer G z = ⊥ := by
-  rw [← mem_freeLocus G Z]
-  exact Opens.mem_invariantCore.trans
-    ⟨fun h ↦ by simpa using h 1, fun h g ↦ (freeLocus G Z).smul_mem g h⟩
-
-/-- The action on the free part is free. -/
-private theorem isCancelSMul_freePart : IsCancelSMul G (freePart I G IZ Z) := by
-  refine isCancelSMul_iff_stabilizer_eq_bot.2 fun z ↦ ?_
-  refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ ?_
-  have := (mem_freePart I G IZ Z).1 z.property
-  rw [← Subgroup.mem_bot, ← this, mem_stabilizer_iff, ← Opens.coe_smul_invariantCore, hg]
-
-/-- An injective equivariant map carries the free part onto the points of its image with trivial
-stabilizer. -/
-private theorem range_comp_val_freePart {M : Type*} [MulAction G M] {i : Z → M}
-    (hi : Injective i) (hiG : ∀ (g : G) z, i (g • z) = g • i z) :
-    range (fun p : freePart I G IZ Z ↦ i p) = range i ∩ {x | stabilizer G x = ⊥} := by
-  have hstab (z : Z) : stabilizer G (i z) = stabilizer G z :=
-    TauCeti.MulAction.stabilizer_eq_of_injective i hi (hiG · z)
-  ext x
-  refine ⟨?_, ?_⟩
-  · rintro ⟨p, rfl⟩
-    exact ⟨mem_range_self _, (hstab _).trans ((mem_freePart I G IZ Z).1 p.property)⟩
-  · rintro ⟨⟨z, rfl⟩, hz⟩
-    exact ⟨⟨z, (mem_freePart I G IZ Z).2 ((hstab z).symm.trans hz)⟩, rfl⟩
-
-end FreePart
 
 namespace SmoothTwoForm.HamiltonianTorusData
 
@@ -144,30 +101,6 @@ variable {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z] [IsManifold IZ ∞
   [CompactSpace Z] [MulAction G Z] [ContMDiffSMul I IZ ∞ G Z] {i : Z → M}
   {Y : Type*} [TopologicalSpace Y] [ChartedSpace K Y] [IsManifold J ∞ Y] {s : Y → Z}
 
-omit [I.Boundaryless] [IsTopologicalGroup G] [T2Space G] [CompactSpace G] [IZ.Boundaryless]
-  [T2Space Z] [CompactSpace Z] in
-/-- The tangent spaces of a locally free level are the kernels of the differential of the moment
-map, read in the continuous dual `𝔤*`. -/
-private theorem range_mfderiv_eq_ker_mfderiv (h : σ.HamiltonianTorusData μ)
-    (hσ : σ.IsNondegenerate) (hdim : finrank ℝ EZ + finrank ℝ E = finrank ℝ E')
-    (hi : Manifold.IsSmoothEmbedding IZ 𝓘(ℝ, E') ∞ i) (hiG : ∀ (g : G) z, i (g • z) = g • i z)
-    {c : StrongDual ℝ E}
-    (hμi : ∀ z, (LinearMap.toContinuousLinearMap (μ (i z)) : StrongDual ℝ E) = c) {z : Z}
-    (hz : (InfinitesimalAction.fundamental I G IZ Z).isotropy z = ⊥) :
-    (mfderiv IZ 𝓘(ℝ, E') i z).range = (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
-      (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) (i z)).ker := by
-  have : CompleteSpace EZ := FiniteDimensional.completeSpace ℝ EZ
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  have hinj := hi.isImmersion.mfderiv_injective (by simp) z
-  have hiso := (isotropy_fundamental_eq_of_map_smul (I := I)
-    (hi.contMDiff.mdifferentiable (by simp) z) (hiG · z) hinj).symm.trans hz
-  have hreg := (h.toIsMomentMap.surjective_mfderiv_toContinuousLinearMap_iff
-    (hσ.nondegenerate_bilinFormAt (i z))).2 hiso
-  exact IsRegularPoint.range_mfderiv_eq_ker_mfderiv (y := c) (.of_forall hμi)
-    (isRegularPoint_iff.2 hreg) hinj
-    (by rw [← hdim, ← (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).finrank_eq,
-      Subspace.dual_finrank_eq])
-
 /-- **The reduced form of the free part of a locally free level and its volume.** Let `i : Z → M` be
 an equivariant smooth embedding of a compact manifold into the level of `μ` over `c`, of the
 dimension of a regular level, and let `s : Y → Z` be a family of slices meeting every orbit. The
@@ -184,27 +117,37 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
     (hs : IsLocalDiffeomorph (I.prod J) IZ ∞ fun p : G × Y ↦ p.1 • s p.2)
     (hsurj : ∀ z, ∃ g : G, ∃ y, g • s y = z) {α : SmoothTwoForm J Y} (hα : α.IsNondegenerate)
     (hασ : α.val = TauCeti.mpullback J 𝓘(ℝ, E') (i ∘ s) σ.val) [ProperSMul G Z]
-    [ProperSMul G (freePart I G IZ Z)] [IsCancelSMul G (freePart I G IZ Z)]
-    [MeasurableSpace (orbitRel.Quotient G (freePart I G IZ Z))]
-    [BorelSpace (orbitRel.Quotient G (freePart I G IZ Z))]
-    [LindelofSpace (orbitRel.Quotient G (freePart I G IZ Z))] :
-    letI := ProperSMul.orbitRelQuotientChartedSpace I G IZ (freePart I G IZ Z)
+    [ProperSMul G (freeLocusOpens I G IZ Z)]
+    [IsCancelSMul G (freeLocusOpens I G IZ Z)]
+    [MeasurableSpace (orbitRel.Quotient G (freeLocusOpens I G IZ Z))]
+    [BorelSpace (orbitRel.Quotient G (freeLocusOpens I G IZ Z))]
+    [LindelofSpace (orbitRel.Quotient G (freeLocusOpens I G IZ Z))] :
+    letI := ProperSMul.orbitRelQuotientChartedSpace I G IZ (freeLocusOpens I G IZ Z)
     ∃ τ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace E EZ)
-        (orbitRel.Quotient G (freePart I G IZ Z)),
+        (orbitRel.Quotient G (freeLocusOpens I G IZ Z)),
       TauCeti.mpullback IZ 𝓘(ℝ, ProperSMul.QuotientModelSpace E EZ)
-          (Quotient.mk (orbitRel G (freePart I G IZ Z))) τ.val =
-        TauCeti.mpullback IZ 𝓘(ℝ, E') (fun p : freePart I G IZ Z ↦ i p) σ.val ∧
+          (Quotient.mk (orbitRel G (freeLocusOpens I G IZ Z))) τ.val =
+        TauCeti.mpullback IZ 𝓘(ℝ, E') (fun p : freeLocusOpens I G IZ Z ↦ i p) σ.val ∧
       τ.liouvilleMeasure r univ = ENNReal.ofReal (Quiver.weightedIntegral
         (C := InducedCategory (ActionCategory G Z) fun y : Y ↦ ActionCategory.objEquiv G Z (s y))
         (hα.volumeOrientation Fact.out) (α.volumeForm r).val) := by
-  let _ := ProperSMul.orbitRelQuotientChartedSpace I G IZ (freePart I G IZ Z)
+  let _ := ProperSMul.orbitRelQuotientChartedSpace I G IZ (freeLocusOpens I G IZ Z)
   have hiso := isotropy_eq_bot_of_isLocalDiffeomorph_smul hs hsurj
-  have hker z := h.range_mfderiv_eq_ker_mfderiv hσ.isNondegenerate hdim hi hiG hμi (hiso z)
+  have h0 : (∞ : ℕ∞ω) ≠ 0 := by simp
+  have hid := hi.contMDiff.mdifferentiable h0
+  have hker z :=
+    have hinj := hi.isImmersion.mfderiv_injective h0 z
+    h.toIsMomentMap.range_mfderiv_eq_ker_mfderiv_toContinuousLinearMap
+      (hσ.isNondegenerate.nondegenerate_bilinFormAt (i z))
+      ((isotropy_fundamental_eq_of_map_smul (I := I) (hid z) (hiG · z) hinj).symm.trans (hiso z))
+      (.of_forall hμi) hinj hdim
   let T : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
     LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
   -- The reduced form of the free part of the level.
-  have hval : ContMDiff IZ IZ ∞ (Subtype.val : freePart I G IZ Z → Z) := contMDiff_subtypeVal
-  have hiP : Manifold.IsImmersion IZ 𝓘(ℝ, E') ∞ (i ∘ (Subtype.val : freePart I G IZ Z → Z)) :=
+  have hval : ContMDiff IZ IZ ∞ (Subtype.val : freeLocusOpens I G IZ Z → Z) :=
+    contMDiff_subtypeVal
+  have hiP : Manifold.IsImmersion IZ 𝓘(ℝ, E') ∞
+      (i ∘ (Subtype.val : freeLocusOpens I G IZ Z → Z)) :=
     hi.isImmersion.comp (Manifold.IsImmersion.of_opens _) (by simp)
   obtain ⟨τ, ⟨-, hτ⟩, -⟩ :=
     h.existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback_of_isImmersion hσ hiP
@@ -219,8 +162,6 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
   rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback] at hτ'
   refine ⟨τ, hτ', ?_⟩
   have hs' : ContMDiff J IZ ∞ s := contMDiff_of_contMDiff_smul_slice hs.contMDiff
-  have h0 : (∞ : ℕ∞ω) ≠ 0 := by simp
-  have hid := hi.contMDiff.mdifferentiable h0
   let : MeasurableSpace EZ := borel EZ
   have : BorelSpace EZ := ⟨rfl⟩
   have := ChartedSpace.secondCountable_of_lindelof E' M
@@ -234,8 +175,8 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
       fun z ↦ (hker z).ge
   obtain ⟨hfin, hvol⟩ := hα.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_eq
     (r := r) hs hsurj hnull (hασ.trans (mpullback_comp (hs'.mdifferentiable h0) hid _))
-    (fun z ↦ mem_freePart I G IZ Z) (ProperSMul.contMDiff_quotientMk (I := I) (I' := IZ))
-    Quotient.mk_surjective (fun p p' ↦ by
+    (fun _ ↦ ProperSMul.mem_freeLocusOpens I IZ)
+    (ProperSMul.contMDiff_quotientMk (I := I) (I' := IZ)) Quotient.mk_surjective (fun p p' ↦ by
       rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
       exact exists_congr fun g ↦ Subtype.ext_iff)
     (hτ'.trans (mpullback_comp (hval.mdifferentiable h0) hid _))
@@ -293,9 +234,9 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_weightedIntegral 
   have (c : StrongDual ℝ E) : SecondCountableTopology (Z c) :=
     ChartedSpace.secondCountable_of_sigmaCompact HZ (Z c)
   -- The free parts of the levels, and their quotient manifolds.
-  let P (c : StrongDual ℝ E) := freePart I G IZ (Z c)
+  let P (c : StrongDual ℝ E) := freeLocusOpens I G IZ (Z c)
   have (c : StrongDual ℝ E) : ProperSMul G (P c) := properSMul_of_compactSpace G (P c)
-  have (c : StrongDual ℝ E) : IsCancelSMul G (P c) := isCancelSMul_freePart I G IZ (Z c)
+  have (c : StrongDual ℝ E) : IsCancelSMul G (P c) := ProperSMul.isCancelSMul_freeLocusOpens I IZ
   let _ (c : StrongDual ℝ E) := ProperSMul.orbitRelQuotientChartedSpace I G IZ (P c)
   let _ (c : StrongDual ℝ E) : MeasurableSpace (orbitRel.Quotient G (P c)) := borel _
   have (c : StrongDual ℝ E) : BorelSpace (orbitRel.Quotient G (P c)) := ⟨rfl⟩
@@ -315,8 +256,10 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_weightedIntegral 
     (i := fun c p ↦ i c p) (π := fun c ↦ Quotient.mk (orbitRel G (P c))) (τ := τ)
     (fun c hc ↦ (hi c hc).comp (Manifold.IsSmoothEmbedding.of_opens _) (by simp))
     (fun c hc ↦ by
-      rw [← hrange c hc, range_comp_val_freePart I G IZ _ (hi c hc).isEmbedding.injective
-        (hiG c hc)])
+      refine (image_eq_range (i c) (freeLocusOpens I G IZ (Z c))).symm.trans ?_
+      rw [ProperSMul.coe_freeLocusOpens,
+        image_freeLocus_of_injective G _ (hi c hc).isEmbedding.injective (hiG c hc), hrange c hc]
+      exact congrArg _ (Set.ext fun _ ↦ mem_freeLocus G M))
     (fun c _ ↦ (ProperSMul.contMDiff_quotientMk (I := I) (I' := IZ)).mdifferentiable (by simp))
     (fun c _ ↦ Quotient.mk_surjective) (fun c hc p p' ↦ ?_) hτ]
   · congr 2

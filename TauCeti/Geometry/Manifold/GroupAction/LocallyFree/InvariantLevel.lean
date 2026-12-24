@@ -125,15 +125,18 @@ theorem smul_eq_self_of_eventually_smul_eq_of_ker_mfderiv_le_range [LieGroup I �
   have hρ (v : TangentSpace I' (i z)) :
       T v = mfderiv I' I' (fun y : M ↦ g • y) (i z) v :=
     congr($(tangentRepresentation_apply (fun h _ ↦ hd h (i z)) g₀) v)
-  refine ContinuousLinearMap.ext fun (v : E') ↦ ?_
-  rw [← tangentRepresentation_apply (fun h _ ↦ hd h (i z)) g₀]
-  refine smul_eq_of_smul_sub_eq_of_isBounded (k := T) (e := v) (hT v) ?_
-  change T (T v - v) = T v - v
-  obtain ⟨w, hw⟩ : (T v - v : E') ∈ (mfderiv IZ I' i z).range := by
-    refine hker <| (map_sub (mfderiv I' IP f (i z)) _ _).trans (sub_eq_zero.2 ?_)
-    exact (congrArg _ (hρ v)).trans (hinv v)
-  rw [← hw]
-  exact (hρ _).trans (hfix w)
+  -- Hence `T - 1` maps into the vectors fixed by `T`, and `T` is the identity.
+  have hTv (v : E') : T v = v := by
+    refine (ContinuousLinearMap.smul_def T v).symm.trans
+      (smul_eq_of_smul_sub_eq_of_isBounded (hT v) ?_)
+    rw [ContinuousLinearMap.smul_def, ContinuousLinearMap.smul_def]
+    obtain ⟨w, hw⟩ : (T v - v : E') ∈ (mfderiv IZ I' i z).range := by
+      refine hker <| (map_sub (mfderiv I' IP f (i z)) _ _).trans (sub_eq_zero.2 ?_)
+      exact (congrArg _ (hρ v)).trans (hinv v)
+    rw [← hw]
+    exact (hρ _).trans (hfix w)
+  exact ContinuousLinearMap.ext fun v ↦
+    (hρ v).symm.trans ((hTv v).trans (ContinuousLinearMap.id_apply v).symm)
 
 include I in
 variable (I) in

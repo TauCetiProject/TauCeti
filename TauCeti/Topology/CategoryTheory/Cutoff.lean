@@ -191,10 +191,8 @@ continuous, then every cutoff function has compact support. -/
 theorem hasCompactSupport (hc : IsCutoff c)
     (ht : Continuous (Quiver.Total.right : Quiver.Total C → C)) {K : Set C} (hK : IsCompact K)
     (hKC : ∀ y, ∃ x ∈ K, Nonempty (x ⟶ y)) : HasCompactSupport c := by
-  refine ((hc.isCompact_preimage_inter hK).image ht).of_isClosed_subset (isClosed_tsupport _)
-    fun y hy ↦ ?_
-  obtain ⟨x, hx, ⟨a⟩⟩ := hKC y
-  exact ⟨⟨x, y, a⟩, ⟨hx, hy⟩, rfl⟩
+  simpa [HasCompactSupport] using hc.isCompact_tsupport_smul ht hK (ω := fun _ ↦ (1 : ℝ))
+    fun y _ ↦ let ⟨x, hx, ⟨a⟩⟩ := hKC y; ⟨⟨x, y, a⟩, hx, rfl⟩
 
 end IsCutoff
 
