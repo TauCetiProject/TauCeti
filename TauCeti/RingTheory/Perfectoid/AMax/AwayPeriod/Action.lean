@@ -31,6 +31,8 @@ cyclotomic character, so the condition holds
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mulSemiringAction`: the same action as a `MulSemiringAction`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mulSemiringActionComp`: the action of a monoid `Γ` through a
   homomorphism `j : Γ →* G`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.frobeniusPowMapMonoidHom`: the action of `ℕ × G` on `B_max`,
+  `(n, g) ↦ φ ^ n ∘ g`, as a monoid homomorphism to its ring endomorphisms.
 
 ## Main results
 
@@ -123,20 +125,31 @@ theorem frobenius_mapMonoidHom (g : G) (x : BMaxAwayPeriod p ε) :
   exact IsLocalization.ringHom_ext (Submonoid.powers (toBMaxPlus p ε (bCrisPlusPeriod p ε)))
     (RingHom.ext fun y ↦ by simp)
 
+/-- **The action of `ℕ × G` on `B_max`**: the monoid `ℕ × G`, with `ℕ` written multiplicatively,
+acts on `B_max` by ring endomorphisms, `(n, g)` acting by `φ ^ n ∘ g` with `φ` the Frobenius. This
+is an action because `φ` commutes with the action of `G`. -/
+noncomputable def frobeniusPowMapMonoidHom :
+    Multiplicative ℕ × G →* (BMaxAwayPeriod p ε →+* BMaxAwayPeriod p ε) :=
+  MonoidHom.noncommCoprod (powersHom _ (frobenius p ε)) (mapMonoidHom hG ht) fun n g ↦ by
+    rw [powersHom_apply]
+    exact Commute.pow_left (RingHom.ext (frobenius_mapMonoidHom hG ht g)) n.toAdd
+
+/-- `(n, g) ∈ ℕ × G` acts on `B_max` by `φ ^ n ∘ g`. -/
+@[simp]
+theorem frobeniusPowMapMonoidHom_apply (x : Multiplicative ℕ × G) :
+    frobeniusPowMapMonoidHom hG ht x =
+      (frobenius p ε ^ x.1.toAdd).comp (mapMonoidHom hG ht x.2) := by
+  rw [frobeniusPowMapMonoidHom, MonoidHom.noncommCoprod_apply, powersHom_apply, RingHom.mul_def]
+
 /-- On the localized period ring, maps given by a group action followed by a Frobenius power
-compose by multiplying the group elements and adding the Frobenius exponents. -/
+compose by multiplying the group elements and adding the Frobenius exponents. This is
+multiplicativity of `frobeniusPowMapMonoidHom`, stated for composition of ring homomorphisms. -/
 theorem frobenius_pow_comp_mapMonoidHom_comp (s t : G) (m n : ℕ) :
     ((frobenius p ε ^ m).comp (mapMonoidHom hG ht s)).comp
         ((frobenius p ε ^ n).comp (mapMonoidHom hG ht t)) =
       (frobenius p ε ^ (m + n)).comp (mapMonoidHom hG ht (s * t)) := by
-  let F := frobenius p ε
-  let a := mapMonoidHom hG ht
-  have h : Commute F (a s) := RingHom.ext (frobenius_mapMonoidHom hG ht s)
-  simp only [← RingHom.mul_def]
-  -- Refold the scalar Frobenius and the group action through the local names F and a.
-  change (F ^ m * a s) * (F ^ n * a t) = F ^ (m + n) * a (s * t)
-  rw [map_mul, pow_add]
-  exact (h.symm.pow_right n).mul_mul_mul_comm _ _
+  simpa [RingHom.mul_def] using
+    (map_mul (frobeniusPowMapMonoidHom hG ht) (.ofAdd m, s) (.ofAdd n, t)).symm
 
 /-- The action on `B_max` fixes the image of `ℤ_p`. -/
 @[simp]
