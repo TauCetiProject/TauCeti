@@ -9,11 +9,11 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -30,10 +30,11 @@ For `f(t) = t^ν` the identity `s^{ν + 1} F(s) = Γ(ν + 1)` holds exactly on t
 the theorem says that only the behaviour of `f` at infinity matters for the behaviour of `F` at
 the origin. The case `ν = 0` reads `s F(s) → lim_{t → ∞} f(t)`.
 
-Some restriction to a sector is needed: for `f = 1` the integral `∫₀^∞ e^{-iyt} dt` diverges for
-every real `y`, so the imaginary axis must be avoided. The hypothesis `Re ν > -1` cannot be
-dropped either: `f(t) = (1 + t)⁻¹` has `t f(t) → 1`, but `F(s) → ∞` as `s → 0+`, while
-`Γ(0) = 0` in Mathlib.
+The limit is stated in sectors, as in Doetsch's Theorem 34.1: the proof bounds the tail of the
+integral through `|s| ≤ Re s / δ`. The variable `s` must in any case stay in the open right
+half-plane, since for `f = 1` the integral `∫₀^∞ e^{-iyt} dt` diverges for every real `y`. The
+hypothesis `Re ν > -1` cannot be dropped: `f(t) = (1 + t)⁻¹` has `t f(t) → 1`, but `F(s) → ∞` as
+`s → 0+`, while `Γ(0) = 0` in Mathlib.
 
 ## Main results
 
@@ -48,6 +49,9 @@ dropped either: `f(t) = (1 + t)⁻¹` has `t f(t) → 1`, but `F(s) → ∞` as 
   (1974), Theorem 34.1, pp. 231–232.
 * W. Arendt, C. J. K. Batty, M. Hieber and F. Neubrander, *Vector-Valued Laplace Transforms and
   Cauchy Problems*, 2nd ed., Birkhäuser (2011), Proposition 4.1.4(a), p. 246, for real `s`.
+* The absolute convergence on `Re s > 0` is also proved in B. Braams, `lean-SFIT`
+  (<https://github.com/bjbraams/lean-SFIT>, commit `33d8c89`), file `SFIT/Laplace/Abelian.lean`.
+  That file was not used for the statements or the proofs here.
 -/
 
 public section
@@ -61,12 +65,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- For `t > 0`, `‖x‖ = t^{Re ν} ‖t^{-ν} x‖`. -/
-private theorem norm_eq_rpow_mul_norm_cpow_neg_smul {ν : ℂ} {t : ℝ} (ht : 0 < t) (x : E) :
-    ‖x‖ = t ^ ν.re * ‖(t : ℂ) ^ (-ν) • x‖ := by
-  rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.neg_re, Real.rpow_neg ht.le,
-    mul_inv_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
-
 /-- If `f` is locally integrable on `[0, ∞)` and `t^{-ν} f(t)` converges as `t → ∞`, for any
 complex `ν`, then the Laplace integrand `t ↦ e^{-st} f(t)` is integrable on `(0, ∞)` for every `s`
 with `Re s > 0`. -/
@@ -79,17 +77,12 @@ theorem integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul {f : ℝ → E} 
     refine IsBigO.of_bound (‖A‖ + 1) ?_
     filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), eventually_gt_atTop 0]
       with t hbound ht
-    rw [norm_eq_rpow_mul_norm_cpow_neg_smul (ν := ν) ht, Real.norm_of_nonneg (by positivity),
-      mul_comm]
+    rw [Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul (ν := ν) ht,
+      Real.norm_of_nonneg (by positivity), mul_comm]
     gcongr
-  have hexp := ho.trans (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO
-  have hnorm : ∀ t : ℝ, ‖Complex.exp (-s * t) • f t‖ = ‖Real.exp (-s.re * t) • f t‖ := fun t ↦ by
-    rw [norm_smul, norm_smul, neg_mul, Complex.norm_exp_neg_mul_ofReal, ← neg_mul,
-      Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact IntegrableOn.mono_set ((integrableOn_exp_neg_smul_of_isBigO_exp hf hexp
-    (half_lt_self hs)).norm.mono'
-      ((by fun_prop : Continuous fun t : ℝ ↦ Complex.exp (-s * t)).aestronglyMeasurable.smul
-        hf.aestronglyMeasurable) (ae_of_all _ fun t ↦ (hnorm t).le)) Ioi_subset_Ici_self
+  exact (integrableOn_cexp_neg_mul_smul_of_isBigO_exp hf
+    (ho.trans (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO)
+    (half_lt_self hs)).mono_set Ioi_subset_Ici_self
 
 /-- The error estimate behind the Abelian theorem: if `‖r(t)‖ ≤ ε t^{Re ν}` for `t > T ≥ 0`, then
 for `Re s > 0` the Laplace integral of `r` is at most
@@ -191,7 +184,7 @@ private theorem tendsto_cpow_smul_setIntegral_of_tendsto_zero {r : ℝ → E} {�
   obtain ⟨T₀, hT₀⟩ := eventually_atTop.mp (h0.eventually (Metric.closedBall_mem_nhds 0 hε0))
   have hbound : ∀ t ∈ Ioi (max T₀ 0), ‖r t‖ ≤ ε * t ^ ν.re := fun t ht ↦ by
     have ht0 : 0 < t := (le_max_right T₀ 0).trans_lt ht
-    rw [norm_eq_rpow_mul_norm_cpow_neg_smul (ν := ν) ht0, mul_comm]
+    rw [Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul (ν := ν) ht0, mul_comm]
     gcongr
     simpa [dist_eq_norm] using hT₀ t ((le_max_left T₀ 0).trans ht.le)
   set K := ∫ t in Ioc 0 (max T₀ 0), ‖r t‖
@@ -208,10 +201,10 @@ private theorem tendsto_cpow_smul_setIntegral_of_tendsto_zero {r : ℝ → E} {�
     _ < η / 2 + η / 2 := by linarith
     _ = η := add_halves η
 
-/-- Subtracting the power `t^ν A` from `f` leaves `Γ(ν + 1) A`: for `s ≠ 0` with `Re s > 0`,
+/-- Subtracting the power `t^ν A` from `f` leaves `Γ(ν + 1) A`: for `Re s > 0`,
 `s^{ν + 1} F(s) = Γ(ν + 1) A + s^{ν + 1} ∫₀^∞ e^{-st} (f(t) - t^ν A) dt`. -/
 private theorem cpow_smul_setIntegral_cexp_neg_mul_smul_eq_add [CompleteSpace E] {f : ℝ → E}
-    {ν s : ℂ} (A : E) (hν : -1 < ν.re) (hs0 : s ≠ 0) (hs : 0 < s.re)
+    {ν s : ℂ} (A : E) (hν : -1 < ν.re) (hs : 0 < s.re)
     (hf : IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • f t) (Ioi 0)) :
     s ^ (ν + 1) • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • f t =
       Complex.Gamma (ν + 1) • A +
@@ -226,7 +219,7 @@ private theorem cpow_smul_setIntegral_cexp_neg_mul_smul_eq_add [CompleteSpace E]
   have hcancel : s ^ (ν + 1) * s ^ (-(ν + 1)) = 1 := by
     rw [Complex.cpow_neg, mul_inv_cancel₀]
     exact (Complex.cpow_ne_zero_iff_of_exponent_ne_zero
-      fun h ↦ by simp [h] at hν').mpr hs0
+      fun h ↦ by simp [h] at hν').mpr fun h ↦ by simp [h] at hs
   rw [hr.integral_eq, smul_sub, smul_smul, mul_left_comm, hcancel, mul_one, add_sub_cancel]
 
 /-- **The Abelian theorem for the Laplace transform at the origin** (Doetsch, Theorem 34.1). Let
@@ -259,7 +252,7 @@ theorem tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero [CompleteSpace 
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s ⟨hs0, hsδ⟩
   have hs : 0 < s.re := (mul_pos hδ (norm_pos_iff.mpr hs0)).trans_le hsδ
-  exact (cpow_smul_setIntegral_cexp_neg_mul_smul_eq_add A hν hs0 hs
+  exact (cpow_smul_setIntegral_cexp_neg_mul_smul_eq_add A hν hs
     (integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul hf hA hs)).symm
 
 end TauCeti
