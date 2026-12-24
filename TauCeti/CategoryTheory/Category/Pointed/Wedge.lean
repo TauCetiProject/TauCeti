@@ -65,6 +65,7 @@ lemma wedgeSummand_map_toFun_val (l : L) {c d : C} (f : c ⟶ d) (a : (wedgeSumm
   rfl
 
 /-- The inclusion of the summand with label `l`. -/
+-- The body is exposed because `simps` proves its lemmas by `rfl`.
 @[expose, simps]
 def wedgeSummandι (l : L) : wedgeSummand ℓ hℓ l ⟶ X where
   app c := ⟨Subtype.val, rfl⟩

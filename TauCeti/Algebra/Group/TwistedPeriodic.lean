@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Algebra.NeZero
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Algebra.Order.Ring.Int
-import TauCeti.Data.Int.Periodic
+import TauCeti.Data.Int.DivMod
 
 /-!
 # Bilateral sequences that are periodic up to an automorphism

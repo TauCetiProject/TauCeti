@@ -657,6 +657,7 @@ variable {X Y : ConnesCyclicObject C}
 open ParacyclicCategory Opposite in
 /-- A morphism of cyclic objects from its components. It suffices to check naturality on the images
 in `Λ` of the morphisms of `Λ_∞`. -/
+-- The body is exposed because `simps` proves its lemmas by `rfl`.
 @[expose, simps]
 def homMk (α : ∀ a, X.obj a ⟶ Y.obj a)
     (h : ∀ ⦃a b : ParacyclicCategory⦄ (f : a ⟶ b), X.map (toCyclic.map f).op ≫ α _ =
@@ -670,6 +671,7 @@ def homMk (α : ∀ a, X.obj a ⟶ Y.obj a)
 open ParacyclicCategory Opposite in
 /-- An isomorphism of cyclic objects from its components. It suffices to check naturality on the
 images in `Λ` of the morphisms of `Λ_∞`. -/
+-- The body is exposed because `simps` proves its lemmas by `rfl`.
 @[expose, simps!]
 def isoMk (e : ∀ a, X.obj a ≅ Y.obj a)
     (h : ∀ ⦃a b : ParacyclicCategory⦄ (f : a ⟶ b), X.map (toCyclic.map f).op ≫ (e _).hom =

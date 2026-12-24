@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Data.Int.Range
 
 /-!
 # Lists of consecutive integers
 
 Mathlib's `Int.range a b` is the list `[a, a + 1, …, b - 1]`. This file splits such a list at an
-intermediate integer and translates it.
+intermediate integer, translates it, and compares products over it with products over
+`Finset.Ico`.
 
 ## Main results
 
 * `Int.range_append_range`: `[a, b)` followed by `[b, c)` is `[a, c)`.
 * `Int.map_add_right_range`: translating `[a, b)` by `c` gives `[a + c, b + c)`.
+* `Int.prod_map_range_natCast`: a product over `[k, l)` as a product over `Finset.Ico k l`.
 -/
 
 public section
@@ -45,5 +48,14 @@ theorem range_append_range {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
 /-- Translating the integers in `[a, b)` by `c` gives those in `[a + c, b + c)`. -/
 theorem map_add_right_range (a b c : ℤ) : (range a b).map (· + c) = range (a + c) (b + c) := by
   simp [range, Function.comp_def, add_right_comm]
+
+/-- The product of the values of `f` over the integers in `[k, l)`, for natural numbers `k` and
+`l`, as a product over `Finset.Ico k l`. -/
+@[to_additive /-- The sum of the values of `f` over the integers in `[k, l)`, for natural numbers
+`k` and `l`, as a sum over `Finset.Ico k l`. -/]
+theorem prod_map_range_natCast {M : Type*} [CommMonoid M] (f : ℤ → M) (k l : ℕ) :
+    ((range k l).map f).prod = ∏ i ∈ Finset.Ico k l, f i := by
+  rw [Finset.prod_Ico_eq_prod_range, ← List.toFinset_range, List.prod_toFinset _ List.nodup_range]
+  simp [range, Function.comp_def]
 
 end Int

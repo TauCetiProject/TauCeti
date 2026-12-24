@@ -120,8 +120,9 @@ def cyclicBarMap (φ : M →* N) : cyclicBar M ⟶ cyclicBar N :=
 
 @[simp]
 lemma cyclicBarMap_app_apply (φ : M →* N) (a : CyclicCategoryᵒᵖ) (x : Fin (a.unop.len + 1) → M) :
-    (cyclicBarMap φ).app a x = φ ∘ x :=
-  (rfl)
+    (cyclicBarMap φ).app a x = φ ∘ x := by
+  rw [cyclicBarMap, ConnesCyclicObject.homMk_app]
+  exact TypeCat.ofHom_apply _ x
 
 @[simp]
 lemma cyclicBarMap_id : cyclicBarMap (.id M) = 𝟙 (cyclicBar M) :=

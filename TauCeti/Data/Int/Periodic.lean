@@ -27,42 +27,15 @@ For functions which change by a constant after a period, see `AddConstMap.extend
 
 ## Main results
 
-* `TauCeti.periodicExtension_comp_natCast`: a function of period `d` is the periodic extension of
+* `Function.Periodic.periodicExtension_eq`: a function of period `d` is the periodic extension of
   its values at `0, …, d - 1`.
-* `Int.divModEquiv_natCast`, `Int.divModEquiv_add_natCast`: quotient and remainder by `d` of `r < d`
-  and of `i + d`.
-* `Int.prod_map_range_natCast`: a product over `Int.range` as a product over `Finset.Ico`.
 * `Function.Periodic.map_intRange_add_add`: translating an interval by a period does not change the
   list of values.
-* `Function.Periodic.prod_map_intRange_add`: in a commutative monoid, the product over any interval of
-  length `d` is the product over `0, …, d - 1`.
+* `Function.Periodic.prod_map_intRange_add`: in a commutative monoid, the product over any interval
+  of length `d` is the product over `0, …, d - 1`.
 -/
 
 public section
-
-namespace Int
-
-/-- The quotient of `r < d` by `d` is `0` and its remainder is `r`. -/
-lemma divModEquiv_natCast {d : ℕ} [NeZero d] (r : Fin d) : divModEquiv d (r : ℕ) = (0, r) := by
-  rw [← Equiv.eq_symm_apply, divModEquiv_symm_apply, zero_mul, zero_add]
-
-/-- Adding `d` to an integer raises its quotient by `d` by one and keeps its remainder. -/
-lemma divModEquiv_add_natCast {d : ℕ} [NeZero d] (i : ℤ) :
-    divModEquiv d (i + d) = ((divModEquiv d i).1 + 1, (divModEquiv d i).2) := by
-  have h := (divModEquiv d).symm_apply_apply i
-  rw [divModEquiv_symm_apply] at h
-  rw [← Equiv.eq_symm_apply, divModEquiv_symm_apply, add_one_mul, add_right_comm, h]
-
-/-- The product of the values of `f` over the integers in `[k, l)`, for natural numbers `k` and `l`,
-as a product over `Finset.Ico k l`. -/
-@[to_additive /-- The sum of the values of `f` over the integers in `[k, l)`, for natural numbers `k`
-and `l`, as a sum over `Finset.Ico k l`. -/]
-lemma prod_map_range_natCast {M : Type*} [CommMonoid M] (f : ℤ → M) (k l : ℕ) :
-    ((range k l).map f).prod = ∏ i ∈ Finset.Ico k l, f i := by
-  rw [Finset.prod_Ico_eq_prod_range, ← List.toFinset_range, List.prod_toFinset _ List.nodup_range]
-  simp [range, Function.comp_def]
-
-end Int
 
 namespace TauCeti
 
@@ -95,14 +68,6 @@ lemma periodicExtension_neg_one {n : ℕ} (x : Fin (n + 1) → M) :
   rw [← periodic_periodicExtension x, ← periodicExtension_natCast x]
   simp
 
-/-- A function on `ℤ` of period `d` is the periodic extension of its values at `0, …, d - 1`. -/
-lemma periodicExtension_comp_natCast {f : ℤ → M} (hf : Function.Periodic f (d : ℤ)) :
-    periodicExtension (fun r : Fin d ↦ f (r : ℕ)) = f := by
-  ext i
-  have h := (Int.divModEquiv d).symm_apply_apply i
-  rw [Int.divModEquiv_symm_apply, add_comm] at h
-  rw [periodicExtension_apply, ← hf.int_mul (Int.divModEquiv d i).1, Int.cast_id, h]
-
 /-- Applying a map to every entry commutes with the periodic extension. -/
 lemma comp_periodicExtension (φ : M → N) (x : Fin d → M) :
     φ ∘ periodicExtension x = periodicExtension (φ ∘ x) := (rfl)
@@ -112,6 +77,14 @@ end TauCeti
 namespace Function.Periodic
 
 variable {M : Type*}
+
+/-- A function on `ℤ` of period `d` is the periodic extension of its values at `0, …, d - 1`. -/
+lemma periodicExtension_eq {f : ℤ → M} {d : ℕ} [NeZero d] (hf : Periodic f (d : ℤ)) :
+    TauCeti.periodicExtension (fun r : Fin d ↦ f (r : ℕ)) = f := by
+  ext i
+  have h := (Int.divModEquiv d).symm_apply_apply i
+  rw [Int.divModEquiv_symm_apply, add_comm] at h
+  rw [TauCeti.periodicExtension_apply, ← hf.int_mul (Int.divModEquiv d i).1, Int.cast_id, h]
 
 /-- Translating an interval of integers by a period of `f` does not change the list of values of
 `f`. -/

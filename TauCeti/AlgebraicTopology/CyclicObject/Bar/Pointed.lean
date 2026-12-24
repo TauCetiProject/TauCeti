@@ -211,8 +211,9 @@ def reducedCyclicBarMap (φ : P →*₀ Q) : reducedCyclicBar P ⟶ reducedCycli
 
 @[simp]
 lemma reducedCyclicBarMap_app_mk (φ : P →*₀ Q) {a : CyclicCategory} (x : Fin (a.len + 1) → P) :
-    ((reducedCyclicBarMap φ).app (op a)).toFun (mk x) = mk (φ ∘ x) :=
-  reducedCyclicBarMapApp_mk φ x
+    ((reducedCyclicBarMap φ).app (op a)).toFun (mk x) = mk (φ ∘ x) := by
+  rw [reducedCyclicBarMap, ConnesCyclicObject.homMk_app]
+  exact reducedCyclicBarMapApp_mk φ x
 
 @[simp]
 lemma reducedCyclicBarMap_id : reducedCyclicBarMap (.id P) = 𝟙 (reducedCyclicBar P) := by
@@ -236,16 +237,16 @@ power of `M₊`. -/
 private def cyclicBarWithZeroApp (a : CyclicCategory) :
     typeToPointed.obj ((cyclicBar M).obj (op a)) ⟶ (reducedCyclicBar (WithZero M)).obj (op a) where
   toFun y := Option.elim y (Pointed.point _) fun x : Fin (a.len + 1) → M ↦
-    mk (WithZero.coeMonoidHom ∘ x)
+    mk fun i ↦ (x i : WithZero M)
   map_point := rfl
 
 private lemma cyclicBarWithZeroApp_some {a : CyclicCategory} (x : Fin (a.len + 1) → M) :
-    (cyclicBarWithZeroApp M a).toFun (some x) = mk (WithZero.coeMonoidHom ∘ x) :=
+    (cyclicBarWithZeroApp M a).toFun (some x) = mk fun i ↦ (x i : WithZero M) :=
   rfl
 
 private lemma cyclicBarWithZeroApp_bijective (a : CyclicCategory) :
     Function.Bijective (cyclicBarWithZeroApp M a).toFun := by
-  have h₀ (x : Fin (a.len + 1) → M) : mk (P := WithZero M) (WithZero.coeMonoidHom ∘ x) ≠
+  have h₀ (x : Fin (a.len + 1) → M) : mk (fun i ↦ (x i : WithZero M)) ≠
       ((reducedCyclicBar (WithZero M)).obj (op a)).point := by simp
   constructor
   · rintro (_ | x) (_ | y) h
@@ -273,24 +274,32 @@ def cyclicBarWithZeroIso :
     (fun a ↦ Pointed.Iso.mk (Equiv.ofBijective _ (cyclicBarWithZeroApp_bijective M a.unop)) rfl)
     fun a b f ↦ Pointed.Hom.ext (funext fun y ↦ by
       rcases y with _ | x
-      · exact (((reducedCyclicBar (WithZero M)).map (toCyclic.map f).op).map_point).symm
+      · -- Both `typeToPointed.map g` and `cyclicBarWithZeroApp` send `none` to the basepoint by
+        -- definition.
+        exact (((reducedCyclicBar (WithZero M)).map (toCyclic.map f).op).map_point).symm
       · -- `typeToPointed.map g` sends `some x` to `some (g x)` by definition.
+        have h (x : Fin (b.len + 1) → M) :
+            (fun i ↦ ((barMap f x i : M) : WithZero M)) = barMap f fun i ↦ (x i : WithZero M) :=
+          ParacyclicCategory.comp_barMap WithZero.coeMonoidHom f x
         exact (cyclicBarWithZeroApp_some M (barMap f x)).trans <|
-          (congrArg mk (ParacyclicCategory.comp_barMap WithZero.coeMonoidHom f x)).trans <|
+          (congrArg mk (h x)).trans <|
             (map_toCyclic_map_mk f _).symm.trans
               (congrArg _ (cyclicBarWithZeroApp_some M x).symm))
 
 @[simp]
 lemma cyclicBarWithZeroIso_hom_app_some (a : CyclicCategory) (x : Fin (a.len + 1) → M) :
-    ((cyclicBarWithZeroIso M).hom.app (op a)).toFun (some x) = mk fun i ↦ (x i : WithZero M) :=
-  (rfl)
+    ((cyclicBarWithZeroIso M).hom.app (op a)).toFun (some x) = mk fun i ↦ (x i : WithZero M) := by
+  rw [cyclicBarWithZeroIso, ConnesCyclicObject.isoMk_hom_app]
+  exact cyclicBarWithZeroApp_some M x
 
 @[simp]
 lemma cyclicBarWithZeroIso_inv_app_mk (a : CyclicCategory) (x : Fin (a.len + 1) → M) :
-    ((cyclicBarWithZeroIso M).inv.app (op a)).toFun (mk fun i ↦ (x i : WithZero M)) = some x :=
-  (congrArg _ (cyclicBarWithZeroIso_hom_app_some M a x).symm).trans
-    (congrFun (congrArg Pointed.Hom.toFun ((cyclicBarWithZeroIso M).hom_inv_id_app (op a)))
-      (some x))
+    ((cyclicBarWithZeroIso M).inv.app (op a)).toFun (mk fun i ↦ (x i : WithZero M)) = some x := by
+  have h := congrFun (congrArg Pointed.Hom.toFun
+    ((cyclicBarWithZeroIso M).hom_inv_id_app (op a))) (some x)
+  rw [Pointed.Hom.comp_toFun', Pointed.Hom.id_toFun'] at h
+  -- It remains to evaluate the composite and `id` at `some x`, which is by definition.
+  exact (congrArg _ (cyclicBarWithZeroIso_hom_app_some M a x).symm).trans h
 
 /-- **`B^cy({0, 1}) ≅ S⁰`.** The reduced cyclic bar construction of the monoid with zero `{0, 1}` is
 the constant cyclic pointed set on the pointed set with two elements. -/
