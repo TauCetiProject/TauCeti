@@ -287,10 +287,18 @@ theorem mapIso_hom (f : Γ → (F ≅ G)) : (mapIso f).hom = map (fun i ↦ (f i
 theorem mapIso_inv (f : Γ → (F ≅ G)) : (mapIso f).inv = map (fun i ↦ (f i).inv) := by rfl
 
 /-- On a quasi-compact open the functor acts by the ordinary Hahn series map. -/
+@[simp↓]
 theorem equiv_map (hU : IsCompact (U : Set X)) (f : F ⟶ G) (s : sections F.obj Γ U) :
-    equiv G hU (((functor Γ).map f).hom.app (op U) s) =
+    equiv G hU ((map (fun _ : Γ ↦ f)).hom.app (op U) s) =
       (equiv F hU s).map (f.hom.app (op U)).hom := by
   ext
   rfl
+
+-- Simplify before functor_map changes the bundled source and target of the morphism.
+@[simp↓]
+theorem equiv_functor_map (hU : IsCompact (U : Set X)) (f : F ⟶ G) (s : sections F.obj Γ U) :
+    equiv G hU (((functor Γ).map f).hom.app (op U) s) =
+      (equiv F hU s).map (f.hom.app (op U)).hom :=
+  equiv_map hU f s
 
 end TauCeti.Topology.HahnSeriesSheaf
