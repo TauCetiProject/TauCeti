@@ -41,6 +41,8 @@ affine group acting on its coordinate ring, which is not finite-dimensional.
 * `Module.End.locallyUnipotentLog_eq_log`: for unipotent `u` the logarithm is `IsNilpotent.log u`.
 * `Module.End.map_locallyUnipotentLog`: an additive map intertwining two locally unipotent
   endomorphisms intertwines their logarithms.
+* `Module.End.comp_log_eq_log_comp` and `Module.End.comp_exp_eq_exp_comp_iff`: linear maps which
+  intertwine unipotent endomorphisms, and their logarithms.
 * `Module.End.locallyUnipotentLog_apply_eq_log_restrict`: on a `u`-stable subspace where `u - 1`
   is nilpotent, the logarithm is `IsNilpotent.log` of the restriction.
 * `Module.End.exists_pow_locallyUnipotentLog_apply_eq_zero`: the logarithm is locally nilpotent.
@@ -223,6 +225,37 @@ theorem locallyUnipotentLog_locallyNilpotentExp (f : Module.End R M)
     _ = f x := by
         rw [locallyUnipotentLog_eq_log _ hnil, IsNilpotent.log_exp ⟨n, hnV⟩]
         simp
+
+/-- A linear map which intertwines two unipotent endomorphisms intertwines their logarithms. -/
+theorem comp_log_eq_log_comp {R M M' : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    [Module ℚ M] [AddCommGroup M'] [Module R M'] [Module ℚ M'] {f : M →ₗ[R] M'}
+    {a : Module.End R M} {b : Module.End R M'} (ha : IsNilpotent (a - 1))
+    (hb : IsNilpotent (b - 1)) (h : f ∘ₗ a = b ∘ₗ f) :
+    f ∘ₗ IsNilpotent.log a = IsNilpotent.log b ∘ₗ f := by
+  rw [← locallyUnipotentLog_eq_log (u := a) ha, ← locallyUnipotentLog_eq_log (u := b) hb]
+  exact LinearMap.ext (map_locallyUnipotentLog (u := a) ha.exists_pow_apply_eq_zero
+    hb.exists_pow_apply_eq_zero f (LinearMap.congr_fun h))
+
+/-- The logarithm undoes the exponential of a nilpotent endomorphism. The coefficient semiring `R`
+needs no rational scalars; only `M` is a `ℚ`-module. -/
+@[simp]
+theorem log_exp {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] [Module ℚ M]
+    {N : Module.End R M} (hN : IsNilpotent N) : IsNilpotent.log (IsNilpotent.exp N) = N := by
+  -- `IsNilpotent.log_exp` applies to the rational algebra of the endomorphisms.
+  let : Algebra ℚ (Module.End R M) := Algebra.ofModule smul_mul_assoc mul_smul_comm
+  exact IsNilpotent.log_exp hN
+
+/-- For nilpotent `N` and `N'`, a linear map intertwines `exp N` and `exp N'` exactly when it
+intertwines `N` and `N'`. -/
+theorem comp_exp_eq_exp_comp_iff {R M M' : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M] [Module ℚ M] [AddCommGroup M'] [Module R M'] [Module ℚ M']
+    {f : M →ₗ[R] M'} {N : Module.End R M} {N' : Module.End R M'}
+    (hN : IsNilpotent N) (hN' : IsNilpotent N') :
+    f ∘ₗ IsNilpotent.exp N = IsNilpotent.exp N' ∘ₗ f ↔ f ∘ₗ N = N' ∘ₗ f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ LinearMap.ext (map_exp _ hN hN' f (LinearMap.congr_fun h))⟩
+  have h1 := comp_log_eq_log_comp (IsNilpotent.isNilpotent_exp_sub_one hN)
+    (IsNilpotent.isNilpotent_exp_sub_one hN') h
+  rwa [log_exp hN, log_exp hN'] at h1
 
 end Module.End
 

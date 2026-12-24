@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Algebra.Equiv
@@ -56,7 +57,9 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   `K ≃+* K'` and `L ≃+* L'` compatible with the algebra maps is continuous; the isomorphism of `L`
   need not be `K`-linear.
 * `RingEquiv.algAutCongrContinuousMulEquiv`: that conjugation, as an isomorphism of topological
-  groups `Gal(L/K) ≃ₜ* Gal(L'/K')`, and
+  groups `Gal(L/K) ≃ₜ* Gal(L'/K')`, with
+  `RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply` for its action on
+  `Field.absoluteGaloisGroup K`, and
   `RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk` for its action on
   classes in the topological abelianization.
 * `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
@@ -241,6 +244,19 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_apply {K' L' : Type*} [Field K']
     [Algebra K' L'] (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (g : Gal(L/K)) :
     algAutCongrContinuousMulEquiv e eL heL g = algAutCongr e eL heL g :=
+  (rfl)
+
+/-- `RingEquiv.algAutCongrContinuousMulEquiv_apply` for `σ : Field.absoluteGaloisGroup K`. The type
+`Field.absoluteGaloisGroup K` is a plain definition, definitionally `Gal(AlgebraicClosure K/K)`, so
+the general lemma does not match when the conjugation is coerced to a function on `G_K`. -/
+@[simp]
+theorem RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply {K' : Type*} [Field K']
+    (e : K ≃+* K') (eL : AlgebraicClosure K ≃+* AlgebraicClosure K')
+    (heL : ∀ c : K, eL (algebraMap K (AlgebraicClosure K) c) =
+      algebraMap K' (AlgebraicClosure K') (e c)) (σ : Field.absoluteGaloisGroup K) :
+    DFunLike.coe (F := Field.absoluteGaloisGroup K ≃ₜ* Field.absoluteGaloisGroup K')
+        (algAutCongrContinuousMulEquiv e eL heL) σ =
+      algAutCongr e eL heL σ :=
   (rfl)
 
 /-- The underlying `MulEquiv` of `RingEquiv.algAutCongrContinuousMulEquiv` is

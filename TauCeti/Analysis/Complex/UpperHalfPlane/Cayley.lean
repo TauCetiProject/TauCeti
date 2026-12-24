@@ -83,8 +83,9 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
 * `TauCeti.boundaryCayley`: the boundary Cayley map from `ℝ` to `Circle`.
 * `TauCeti.cayleyAngle`: the angle `θ = π + 2 arctan x`, with `e^{iθ} = (x - i) / (x + i)`
   (`TauCeti.exp_cayleyAngle` in `Circle`, `TauCeti.exp_cayleyAngle_mul_I` in `ℂ`), derivative
-  `2 / (1 + x ^ 2)` (`TauCeti.hasDerivAt_cayleyAngle`) and range `(0, 2π)`
-  (`TauCeti.range_cayleyAngle`).
+  `2 / (1 + x ^ 2)` (`TauCeti.hasDerivAt_cayleyAngle`), range `(0, 2π)`
+  (`TauCeti.range_cayleyAngle`) and chordal distances in
+  `TauCeti.norm_exp_cayleyAngle_mul_I_sub_sq`.
 * `TauCeti.I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I` and
   `TauCeti.re_I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I`: the inverse transform on the
   radius `r ↦ r (x - i) / (x + i)` of the disc, in closed form, and its real part in terms of its
@@ -567,6 +568,20 @@ theorem exp_cayleyAngle (x : ℝ) : Circle.exp (cayleyAngle x) = boundaryCayley 
 theorem exp_cayleyAngle_mul_I (x : ℝ) :
     exp (cayleyAngle x * I) = ((x : ℂ) - I) / ((x : ℂ) + I) := by
   rw [← Circle.coe_exp, exp_cayleyAngle, coe_boundaryCayley]
+
+/-- **The chordal distance in Cayley angles**: the points `e^{iθ}` and `e^{iψ}` of the circle at the
+Cayley angles `θ` of `x` and `ψ` of `y` satisfy
+`|e^{iθ} - e^{iψ}|² = 4 (x - y)² / ((1 + x²) (1 + y²))`. -/
+theorem norm_exp_cayleyAngle_mul_I_sub_sq (x y : ℝ) :
+    ‖exp (cayleyAngle x * I) - exp (cayleyAngle y * I)‖ ^ 2 =
+      4 * (x - y) ^ 2 / ((1 + x ^ 2) * (1 + y ^ 2)) := by
+  have hx : (x : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  have hy : (y : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  rw [exp_cayleyAngle_mul_I, exp_cayleyAngle_mul_I, sub_I_div_add_I_sub_sub_I_div_add_I hx hy,
+    ← ofReal_sub]
+  simp only [norm_div, norm_mul, norm_ofNat, norm_I, norm_real, Real.norm_eq_abs, div_pow, mul_pow,
+    sq_abs, norm_ofReal_add_I_sq]
+  norm_num
 
 /-- The derivative of the Cayley angle `π + 2 arctan x` is `2 / (1 + x ^ 2)`. -/
 theorem hasDerivAt_cayleyAngle (x : ℝ) : HasDerivAt cayleyAngle (2 * (1 + x ^ 2)⁻¹) x := by

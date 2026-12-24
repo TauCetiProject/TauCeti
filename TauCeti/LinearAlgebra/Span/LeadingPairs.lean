@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Leading coefficient pairs of two flags
@@ -17,8 +18,24 @@ consecutive steps, those linear forms kill every term in a shifted relation exce
 leading terms. This permits lifting coefficient pairs without choosing bases for the flag
 intersections.
 
+A relation between the two families with nonzero coefficients has a leading pair, at the largest
+index where a coefficient is nonzero (`TauCeti.exists_pairOccursInColumnsAt_of_sum_eq`). Over `Fin`,
+a pair that passes from each index to the next occurs at every later index: this is
+`Fin.monotone_iff_le_succ` for the predicate `fun i ↦ PairOccursInColumnsAt v w i a b`.
+
+If pairs with unit leading coefficients occur at every index from `j` on, descending induction
+prescribes the coefficients of a common vector from `j` on
+(`TauCeti.exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt`). This induction is adapted from
+`New.Filling.exists_frameImage_eq_of_pairOccursAt` in `src/New/Spanning/Unfolding/Link.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean.
+
 The dual test and shift are the algebraic steps in `pairOccursInColumnsAt_of_forall_mul_vecMul_eq`
 and `pairOccursAt_succ` in lsernau/grh-lean, `New/Spanning/Unfolding/Climbing.lean` at `72fead1`.
+The leading pair of a relation is adapted from `New.IsTopIndex`, `New.exists_isTopIndex` and
+`New.IsTopIndex.ne_zero_or_ne_zero` in `src/New/Spanning/Unfolding/Climbing.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean.
 -/
 
 public section
@@ -45,6 +62,21 @@ theorem pairOccursInColumnsAt_iff {v w : ι → V} {j : ι} {a b : K} :
     PairOccursInColumnsAt v w j a b ↔
       ∃ x y : ι → K,
         (∑ i ∈ Iio j, x i • v i) + a • v j = (∑ i ∈ Iio j, y i • w i) + b • w j := .rfl
+
+/-- A common vector of the two flags is one of the flags read in the other order. -/
+theorem PairOccursInColumnsAt.symm {v w : ι → V} {j : ι} {a b : K}
+    (h : PairOccursInColumnsAt v w j a b) :
+    PairOccursInColumnsAt w v j b a :=
+  let ⟨x, y, hxy⟩ := pairOccursInColumnsAt_iff.1 h
+  pairOccursInColumnsAt_iff.2 ⟨y, x, hxy.symm⟩
+
+/-- A linear map carries a common vector of two flags to a common vector of their images. -/
+theorem PairOccursInColumnsAt.map {W : Type*} [AddCommMonoid W] [Module K W] {v w : ι → V}
+    {j : ι} {a b : K} (L : V →ₗ[K] W) (h : PairOccursInColumnsAt v w j a b) :
+    PairOccursInColumnsAt (L ∘ v) (L ∘ w) j a b := by
+  obtain ⟨x, y, hxy⟩ := pairOccursInColumnsAt_iff.1 h
+  exact pairOccursInColumnsAt_iff.2 ⟨x, y, by
+    simpa only [Function.comp_apply, map_add, map_sum, map_smul] using congrArg L hxy⟩
 
 end Semiring
 
@@ -78,6 +110,24 @@ theorem pairOccursInColumnsAt_iff_sub_mem_span {v w : ι → V} {j : ι} {a b : 
     obtain ⟨x, hx⟩ := (hspan v _).1 (neg_mem hu)
     obtain ⟨y, hy⟩ := (hspan w _).1 ht
     exact ⟨x, y, by rw [hx, hy, eq_add_of_sub_eq he.symm]; abel⟩
+
+/-- A common vector of two flags survives a unitriangular change of the first family: if each
+`v i - v' i` with `i ≤ j` lies in the span of the earlier `v'`, a pair occurring for `v` and `w`
+occurs for `v'` and `w`. -/
+theorem PairOccursInColumnsAt.of_sub_mem_span {v v' w : ι → V} {j : ι} {a b : K}
+    (h : PairOccursInColumnsAt v w j a b)
+    (hv : ∀ i ≤ j, v i - v' i ∈ span K (v' '' Set.Iio i)) :
+    PairOccursInColumnsAt v' w j a b := by
+  rw [pairOccursInColumnsAt_iff_sub_mem_span, span_union] at h ⊢
+  -- The earlier vectors of `v` and of `v'` span the same submodule.
+  have hspan := Submodule.span_image_Iio_eq_span_image_Iio (R := K) j
+    fun i hi ↦ hv i hi.le
+  rw [hspan] at h
+  have hsub : a • v' j - b • w j = (a • v j - b • w j) - a • (v j - v' j) := by
+    rw [smul_sub]
+    abel
+  rw [hsub]
+  exact sub_mem h (smul_mem _ _ (mem_sup_left (hv j le_rfl)))
 
 end Ring
 
@@ -170,5 +220,100 @@ theorem PairOccursInColumnsAt.succ_of_forall_dual_apply_shift_eq {j : Fin n}
     hs w y (fun i hi ↦ (hz i hi.not_ge).2) hw, hx, hy] at htest
 
 end Field
+
+section Prescribe
+
+variable {K V : Type*} [Ring K] [AddCommGroup V] [Module K V] {n : ℕ} {v w : Fin n → V}
+
+/-- If at every index `k ≥ j` a pair occurs for `v` and `w` whose leading coefficient on the side
+of `w` is a unit, then a common vector of the spans of `v` and `w` can be found whose coefficients
+in `w` are prescribed from `j` on. If the prescribed coefficients vanish from some index `m` on, so
+do the coefficients of this vector in both families. -/
+theorem exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt {j : ℕ} {a b : Fin n → K}
+    (h : ∀ k : Fin n, j ≤ k → PairOccursInColumnsAt v w k (a k) (b k))
+    (hb : ∀ k : Fin n, j ≤ k → IsUnit (b k)) (z : Fin n → K) :
+    ∃ x y : Fin n → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
+      (∀ k : Fin n, j ≤ k → y k = z k) ∧
+      ∀ m : ℕ, (∀ k : Fin n, m ≤ k → z k = 0) →
+        ∀ k : Fin n, m ≤ k → x k = 0 ∧ y k = 0 := by
+  -- Descending induction on `k`: the coefficients at the indices `i ≥ k` are corrected one by one
+  -- by a multiple of the pair at `i`, which has no coefficients above `i`. The multiple is `0` as
+  -- long as the prescribed coefficients vanish.
+  suffices H : ∀ k : Fin (n + 1), ∃ x y : Fin n → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
+      (∀ i : Fin n, k ≤ i.castSucc → j ≤ i → y i = z i) ∧
+      ∀ m : ℕ, (∀ i : Fin n, m ≤ i → z i = 0) →
+        ∀ i : Fin n, m ≤ i → x i = 0 ∧ y i = 0 by
+    obtain ⟨x, y, hxy, H, H0⟩ := H 0
+    exact ⟨x, y, hxy, fun i hi ↦ H i (Fin.zero_le _) hi, H0⟩
+  intro k
+  induction k using Fin.reverseInduction with
+  | last => exact ⟨0, 0, by simp, fun i hi ↦ absurd hi (not_le.2 i.castSucc_lt_last), by simp⟩
+  | cast k ih =>
+    obtain ⟨x, y, hxy, H, H0⟩ := ih
+    by_cases hk : j ≤ k
+    · obtain ⟨X, Y, hXY, -, hYk, habove⟩ := pairOccursInColumnsAt_iff_exists_sum_eq.1 (h k hk)
+      set t := (z k - y k) * ↑(hb k hk).unit⁻¹
+      refine ⟨x + t • X, y + t • Y, ?_, fun i hki hi ↦ ?_, fun m hm i hi ↦ ?_⟩
+      · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, mul_smul, sum_add_distrib,
+          ← smul_sum, hxy, hXY]
+      · obtain rfl | hlt := eq_or_lt_of_le (Fin.castSucc_le_castSucc_iff.1 hki)
+        · simp [t, hYk, mul_assoc]
+        · simp [H i (Fin.succ_le_castSucc_iff.2 hlt) hi, (habove i (not_le.2 hlt)).2]
+      · by_cases hik : i ≤ k
+        · have hmk : m ≤ k := hi.trans hik
+          simp [t, H0 m hm i hi, hm k hmk, (H0 m hm k hmk).2]
+        · simp [H0 m hm i hi, habove i hik]
+    · refine ⟨x, y, hxy, fun i hki hi ↦ H i (Fin.succ_le_castSucc_iff.2 ?_) hi, H0⟩
+      refine lt_of_le_of_ne (Fin.castSucc_le_castSucc_iff.1 hki) ?_
+      rintro rfl
+      exact hk hi
+
+end Prescribe
+
+end TauCeti
+
+namespace TauCeti
+
+open Finset
+
+variable {K V ι : Type*}
+
+section Semiring
+
+variable [Semiring K] [AddCommMonoid V] [Module K V]
+
+/-- Scaling a common vector of two flags by `c` multiplies both leading coefficients by `c` on the
+left. -/
+theorem PairOccursInColumnsAt.mul_left [PartialOrder ι] [LocallyFiniteOrderBot ι] {v w : ι → V}
+    {j : ι} {a b : K} (c : K) (h : PairOccursInColumnsAt v w j a b) :
+    PairOccursInColumnsAt v w j (c * a) (c * b) := by
+  obtain ⟨x, y, hxy⟩ := pairOccursInColumnsAt_iff.1 h
+  refine pairOccursInColumnsAt_iff.2 ⟨fun i ↦ c * x i, fun i ↦ c * y i, ?_⟩
+  simpa only [mul_smul, ← smul_sum, ← smul_add] using congrArg (c • ·) hxy
+
+/-- A relation `∑ x i • v i = ∑ y i • w i` with `x` or `y` nonzero has a leading pair: at the
+largest index `j` where `x` or `y` is nonzero, the pair `(x j, y j)` occurs, and both vanish above
+`j`. -/
+theorem exists_pairOccursInColumnsAt_of_sum_eq [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    [Fintype ι] {v w : ι → V} {x y : ι → K} (h : ∑ i, x i • v i = ∑ i, y i • w i)
+    (hxy : x ≠ 0 ∨ y ≠ 0) :
+    ∃ j, (x j ≠ 0 ∨ y j ≠ 0) ∧ (∀ i, j < i → x i = 0 ∧ y i = 0) ∧
+      PairOccursInColumnsAt v w j (x j) (y j) := by
+  classical
+  set s := univ.filter fun i ↦ x i ≠ 0 ∨ y i ≠ 0
+  have hs : s.Nonempty := by
+    obtain hx | hy := hxy
+    · obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
+      exact ⟨i, mem_filter.2 ⟨mem_univ i, .inl hi⟩⟩
+    · obtain ⟨i, hi⟩ := Function.ne_iff.1 hy
+      exact ⟨i, mem_filter.2 ⟨mem_univ i, .inr hi⟩⟩
+  have habove (i : ι) (hi : s.max' hs < i) : x i = 0 ∧ y i = 0 := by
+    by_contra hne
+    exact hi.not_ge (le_max' s i (mem_filter.2 ⟨mem_univ i, not_and_or.1 hne⟩))
+  exact ⟨s.max' hs, (mem_filter.1 (max'_mem s hs)).2, habove,
+    pairOccursInColumnsAt_iff_exists_sum_eq.2
+      ⟨x, y, h, rfl, rfl, fun i hi ↦ habove i (not_le.1 hi)⟩⟩
+
+end Semiring
 
 end TauCeti

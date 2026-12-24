@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FiniteConvolution
 
 /-!
 # Finite Gelfand pairs
 
-For a subgroup `K` of a finite group `G`, a function `f : G → k` is `K`-bi-invariant if
-`f (a * x * b) = f x` for all `a b ∈ K`. Counting convolution
+For a subgroup `K` of a finite group `G`, a function `f : G → k` is `K`-bi-invariant
+(`Subgroup.BiInvariant`) if `f (a * x * b) = f x` for all `a b ∈ K`. Counting convolution
 `(f ⋆ g) x = ∑ y, f (x * y⁻¹) * g y` preserves bi-invariance in every characteristic, and
 `(G, K)` is a **Gelfand pair** over `k` if counting convolution is commutative on the
 bi-invariant functions. When the order of `G` is nonzero in `k`, this is the same as
@@ -28,7 +29,6 @@ functions are the constants, and `(G, G)` is a Gelfand pair over every commutati
 
 ## Main definitions
 
-* `Subgroup.BiInvariant`: invariance under left and right translation by `K`.
 * `Subgroup.IsGelfandPair`: commutativity of counting convolution on the bi-invariant functions.
 
 ## Main results
@@ -60,33 +60,11 @@ open TauCeti
 
 namespace Subgroup
 
-variable {k G : Type*} [Group G]
-
-/-- A function is `K`-bi-invariant if it is invariant under left and right translation by
-elements of `K`. -/
-def BiInvariant (K : Subgroup G) (f : G → k) : Prop :=
-  ∀ a b : K, ∀ x : G, f (a * x * b) = f x
-
-/-- The defining property of `Subgroup.BiInvariant`. -/
-theorem biInvariant_iff {K : Subgroup G} {f : G → k} :
-    K.BiInvariant f ↔ ∀ a b : K, ∀ x : G, f (a * x * b) = f x :=
-  Iff.rfl
-
-variable {K : Subgroup G} {f g : G → k}
-
-/-- A bi-invariant function is left `K`-invariant. -/
-theorem BiInvariant.mul_left (hf : K.BiInvariant f) (x : G) {a : G} (ha : a ∈ K) :
-    f (a * x) = f x := by
-  simpa using hf ⟨a, ha⟩ 1 x
-
-/-- A bi-invariant function is right `K`-invariant. -/
-theorem BiInvariant.mul_right (hf : K.BiInvariant f) (x : G) {b : G} (hb : b ∈ K) :
-    f (x * b) = f x := by
-  simpa using hf 1 ⟨b, hb⟩ x
+variable {k G : Type*} [Group G] {K : Subgroup G} {f g : G → k}
 
 /-- A Hecke function is bi-invariant. -/
 theorem IsHeckeFunction.biInvariant [CommSemiring k] (hf : K.IsHeckeFunction f) :
-    K.BiInvariant f := fun a b x => by
+    K.BiInvariant f := biInvariant_iff.2 fun a b x => by
   rw [hf.mul_right _ b.property, hf.mul_left _ a.property]
 
 /-- On a finite group, a bi-invariant function is a Hecke function. -/
@@ -98,16 +76,6 @@ theorem BiInvariant.isHeckeFunction [CommSemiring k] [Finite G] (hf : K.BiInvari
 theorem biInvariant_iff_isHeckeFunction [CommSemiring k] [Finite G] :
     K.BiInvariant f ↔ K.IsHeckeFunction f :=
   ⟨BiInvariant.isHeckeFunction, IsHeckeFunction.biInvariant⟩
-
-/-- Every function is bi-invariant for the trivial subgroup. -/
-@[simp] theorem biInvariant_bot (f : G → k) : (⊥ : Subgroup G).BiInvariant f := fun a b x => by
-  rw [(mem_bot.1 a.property : (a : G) = 1), (mem_bot.1 b.property : (b : G) = 1), one_mul,
-    mul_one]
-
-/-- The functions that are bi-invariant for the full subgroup are the constant functions. -/
-@[simp] theorem biInvariant_top_iff : (⊤ : Subgroup G).BiInvariant f ↔ ∀ x, f x = f 1 := by
-  refine ⟨fun hf x => by simpa using hf.mul_right 1 (mem_top x), fun hf _ _ x => ?_⟩
-  rw [hf, hf x]
 
 section Fintype
 
@@ -136,7 +104,7 @@ theorem IsGelfandPair.countingConvolution_comm [AddCommMonoid k] [Mul k] (h : K.
 /-- Counting convolution preserves bi-invariance, in every characteristic. -/
 theorem convolution_biinvariant [AddCommMonoid k] [Mul k] (K : Subgroup G) (f g : G → k)
     (hf : K.BiInvariant f) (hg : K.BiInvariant g) :
-    K.BiInvariant (countingConvolution f g) := fun a b x => by
+    K.BiInvariant (countingConvolution f g) := biInvariant_iff.2 fun a b x => by
   rw [countingConvolution_apply, countingConvolution_apply]
   refine Fintype.sum_equiv (Equiv.mulRight (b : G)⁻¹) _ _ fun y => ?_
   rw [Equiv.coe_mulRight, mul_inv_rev, inv_inv, hg.mul_right y (inv_mem b.property), mul_assoc,
@@ -144,9 +112,10 @@ theorem convolution_biinvariant [AddCommMonoid k] [Mul k] (K : Subgroup G) (f g 
 
 /-- Normalized convolution preserves bi-invariance. -/
 theorem BiInvariant.normalizedConvolution [DivisionSemiring k] (hf : K.BiInvariant f)
-    (hg : K.BiInvariant g) : K.BiInvariant (normalizedConvolution f g) := fun a b x => by
-  rw [normalizedConvolution_apply, normalizedConvolution_apply,
-    convolution_biinvariant K f g hf hg a b x]
+    (hg : K.BiInvariant g) : K.BiInvariant (normalizedConvolution f g) :=
+  biInvariant_iff.2 fun a b x => by
+    rw [normalizedConvolution_apply, normalizedConvolution_apply,
+      biInvariant_iff.1 (convolution_biinvariant K f g hf hg) a b x]
 
 /-- If the order of `G` is nonzero in `k`, the counting and the normalized convolution give the
 same Gelfand condition. -/

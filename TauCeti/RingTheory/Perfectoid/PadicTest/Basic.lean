@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.TestRing
+public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 public import TauCeti.RingTheory.TestRing
 
 import Mathlib.Algebra.Regular.Pi
+import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.RingTheory.AdicCompletion.Principal
 
 /-!
@@ -24,7 +30,7 @@ nonempty family of cells together with a ring map from `R` to their product `S`.
 base is the ring of integers of `ℂ_p`. Morphisms of tests are `R`-algebra maps between the
 products.
 
-Three functors describe the rings attached to a test.
+Functors describe the rings attached to a test.
 
 * `TauCeti.PadicTest.algFunctor` sends a test to its product ring `S`. Each cell is a test
   ring and integral perfectoid, so the product is too.
@@ -35,6 +41,14 @@ Three functors describe the rings attached to a test.
   ring by `TauCeti.IsTestRing.localization`. Since `p` is regular on `S`, the localization maps
   form a natural transformation `TauCeti.PadicTest.algToGeneric` with injective components.
   The base map extends to `R[1/p] → S[1/p]` via `TauCeti.PadicTest.genericStructureMap`.
+  A cell has characteristic zero (`TauCeti.IsCell.charZero`), so the generic ring is flat
+  over `ℤ` (`TauCeti.PadicTest.flat_int_genericRing`).
+* `TauCeti.PadicTest.genericAlgFunctor ψ` sends a test to `S[1/p]` as a `k`-algebra through
+  `ψ : k → R[1/p] → S[1/p]`, and `TauCeti.PadicTest.genericAddCommGrp` sends it to the additive
+  group of `S[1/p]`.
+* `TauCeti.PadicTest.genericRingFunctor`, `TauCeti.PadicTest.genericTest` and
+  `TauCeti.PadicTest.genericTestOver ψ` send a test to `S[1/p]` as a commutative ring, as a test
+  ring and, through `ψ`, as a test `k`-algebra.
 
 ## References
 
@@ -48,6 +62,11 @@ Three functors describe the rings attached to a test.
 * `grh-lean`, https://github.com/lsernau/grh-lean, `src/Lib/PadicComparison/HodgeTate/GenericFibre`
   (declaration `New.Variety.PadicTest.GenericRing`); Apache 2.0, Copyright 2026 Anthropic, PBC.
   The generic ring `S[1/p]` of a test is adapted from there.
+* `leanprover-community/riemann-hypothesis` at `bc0e48a9c6` (Apache 2.0, descended from
+  `lsernau/grh-lean`), `src/Lib/PadicComparison/HodgeTate/GenericFibre.lean`
+  (`New.Variety.PadicTest.genericTest`) and
+  `src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean` (`New.Variety.genericTestOver`). The
+  functors `genericTest` and `genericTestOver` are adapted from there.
 -/
 
 public section
@@ -87,6 +106,13 @@ theorem not_isUnit_p : ¬IsUnit (p : V) :=
 
 /-- `p` is not a unit in a cell, as a `Fact`. -/
 instance fact_not_isUnit_p : Fact ¬IsUnit (p : V) := ⟨not_isUnit_p⟩
+
+/-- A cell at `p` has characteristic zero, by `TauCeti.charZero_of_natCast_ne_zero_of_not_isUnit`:
+it is a domain in which the image of `p` is neither zero nor a unit. -/
+theorem charZero {p : ℕ} [Fact p.Prime] {V : Type*} [CommRing V] [IsCell p V] : CharZero V :=
+  have : IsDomain V := IsCell.toIsDomain (p := p)
+  charZero_of_natCast_ne_zero_of_not_isUnit (IsCell.p_ne_zero (p := p))
+    (IsCell.not_isUnit_p (p := p))
 
 /-- A cell is integral perfectoid: it is a domain, absolutely integrally closed and
 `p`-adically complete, so
@@ -204,6 +230,12 @@ theorem algFunctor_obj : algFunctor.obj c = CommAlgCat.of R c.ProdRing :=
 theorem algFunctor_map (f : c ⟶ d) :
     algFunctor.map f = CommAlgCat.ofHom f :=
   rfl
+
+variable {c} in
+/-- A map of tests carries the structure map of the source to that of the target. -/
+theorem toRingHom_comp_structureMap (f : c ⟶ d) :
+    f.toRingHom.comp c.structureMap = d.structureMap := by
+  rw [← algebraMap_prodRing, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, algebraMap_prodRing]
 
 end Category
 
@@ -349,6 +381,13 @@ theorem algebraMap_genericRing_injective :
     Function.Injective (algebraMap c.ProdRing c.GenericRing) :=
   IsLocalization.injective c.GenericRing
     (Submonoid.powers_le.mpr c.natCast_mem_nonZeroDivisors_prodRing)
+
+/-- The generic ring `S[1/p]` of a `p`-adic test is flat over `ℤ`: its cells are domains of
+characteristic zero, so `S` is torsion-free, and `S[1/p]` is a localization of `S`. -/
+instance flat_int_genericRing : Module.Flat ℤ c.GenericRing := by
+  have (i : c.Index) : IsDomain (c.Cell i) := IsCell.toIsDomain (p := p)
+  have (i : c.Index) : CharZero (c.Cell i) := IsCell.charZero (p := p)
+  exact Module.Flat.trans ℤ c.ProdRing c.GenericRing
 
 /-- A map of tests sends `p` to `p`, so the generic ring of the target is also the
 localization of its ring away from the image of `p`. -/
@@ -503,6 +542,150 @@ theorem genericRingMap_genericStructureMap (f : c ⟶ d)
     ext r
     simp [AlgHom.commutes]
   exact RingHom.congr_fun h x
+
+variable {c} in
+/-- The map of generic rings induced by a map of tests is `Localization.awayNatCastMap`. -/
+theorem genericRingMap_toRingHom_eq_awayNatCastMap (f : c ⟶ d) :
+    (genericRingMap (c := c) f).toRingHom = Localization.awayNatCastMap p f.toRingHom := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing))
+  ext x
+  simp
+
+/-- The map `R[1/p] → S[1/p]` of a test is `Localization.awayNatCastMap` of its structure map. -/
+theorem genericStructureMap_eq_awayNatCastMap :
+    c.genericStructureMap = Localization.awayNatCastMap p c.structureMap := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : R))
+  ext r
+  rw [RingHom.comp_apply, RingHom.comp_apply, genericStructureMap_algebraMap,
+    IsScalarTower.algebraMap_apply R c.ProdRing, algebraMap_prodRing,
+    Localization.awayNatCastMap_algebraMap]
+
+/-- The generic-ring functor from `p`-adic tests to commutative rings, sending a test to
+`S[1/p]`. -/
+noncomputable abbrev genericRingFunctor : PadicTest p R ⥤ CommRingCat.{u} :=
+  genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}
+
+/-- The generic ring `S[1/p]` of a `p`-adic test as an object of the category of test rings. -/
+-- Exposed so that `(genericTest.obj c).obj` is definitionally `CommRingCat.of c.GenericRing` in the
+-- statement of `genericTest_map_hom`.
+@[expose]
+noncomputable def genericTest : PadicTest p R ⥤ TestRingCat.{u} :=
+  ObjectProperty.lift _ genericRingFunctor fun c ↦
+    (CommRingCat.isTestRing_iff _).2 (inferInstanceAs (IsTestRing c.GenericRing))
+
+/-- The underlying ring of `genericTest.obj c` is `S[1/p]`. -/
+@[simp]
+theorem genericTest_obj_obj : (genericTest.obj c).obj = CommRingCat.of c.GenericRing :=
+  (rfl)
+
+/-- The underlying ring map of `genericTest.map f` is `genericRingMap f`. -/
+@[simp]
+theorem genericTest_map_hom (f : c ⟶ d) :
+    (genericTest.map f).hom = CommRingCat.ofHom (genericRingMap (c := c) f).toRingHom :=
+  (rfl)
+
+/-- Forgetting that `S[1/p]` is a test ring turns `genericTest` into `genericRingFunctor`. -/
+@[simp]
+theorem genericTest_comp_ι :
+    genericTest (p := p) (R := R) ⋙ ObjectProperty.ι _ = genericRingFunctor :=
+  (rfl)
+
+section GenericAlgFunctor
+
+variable {k : Type u} [CommRing k]
+
+/-- The functor `S ↦ T = S[1/p]` from `p`-adic tests to `k`-algebras, for the `k`-algebra
+structures `k → R[1/p] → T` induced by `ψ`. -/
+@[expose]
+noncomputable def genericAlgFunctor (ψ : k →+* Localization.Away (p : R)) :
+    PadicTest p R ⥤ CommAlgCat.{u} k where
+  obj c :=
+    let : Algebra k c.GenericRing := (c.genericStructureMap.comp ψ).toAlgebra
+    CommAlgCat.of k c.GenericRing
+  map {c d} f :=
+    let : Algebra k c.GenericRing := (c.genericStructureMap.comp ψ).toAlgebra
+    letI : Algebra k d.GenericRing := (d.genericStructureMap.comp ψ).toAlgebra
+    CommAlgCat.ofHom
+      { (genericRingMap (c := c) f).toRingHom with
+        commutes' := fun r ↦ c.genericRingMap_genericStructureMap f (ψ r) }
+  map_id c := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    exact DFunLike.congr_fun (genericRingMap_id (c := c)) x
+  map_comp f g := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    exact DFunLike.congr_fun (genericRingMap_comp (c := _) f g) x
+
+/-- The object of `genericAlgFunctor ψ` at `c` is `T` with the `k`-algebra structure
+`k → R[1/p] → T`. -/
+theorem genericAlgFunctor_obj (ψ : k →+* Localization.Away (p : R)) :
+    (genericAlgFunctor ψ).obj c =
+      let : Algebra k c.GenericRing := (c.genericStructureMap.comp ψ).toAlgebra
+      CommAlgCat.of k c.GenericRing :=
+  (rfl)
+
+/-- On elements, `genericAlgFunctor ψ` acts by `genericRingMap`. -/
+@[simp]
+theorem genericAlgFunctor_map_apply (ψ : k →+* Localization.Away (p : R)) (f : c ⟶ d)
+    (x : c.GenericRing) :
+    ((genericAlgFunctor ψ).map f).hom x = genericRingMap (c := c) f x :=
+  (rfl)
+
+/-- The `k`-algebra structure of `(genericAlgFunctor ψ).obj c` is `k → R[1/p] → T`. -/
+@[simp]
+theorem algebraMap_genericAlgFunctor_obj (ψ : k →+* Localization.Away (p : R)) (t : k) :
+    algebraMap k ((genericAlgFunctor ψ).obj c) t = c.genericStructureMap (ψ t) :=
+  (rfl)
+
+/-- The generic ring `S[1/p]` of a `p`-adic test as a test algebra over a ring `k` mapping to
+`R[1/p]`. -/
+-- Exposed so that `((genericTestOver ψ).obj c).obj` is definitionally `(genericAlgFunctor ψ).obj c`
+-- in the statement of `genericTestOver_map_hom`.
+@[expose]
+noncomputable def genericTestOver (ψ : k →+* Localization.Away (p : R)) :
+    PadicTest p R ⥤ TestRingOver.{u} k :=
+  ObjectProperty.lift _ (genericAlgFunctor ψ) fun c ↦
+    (CommAlgCat.isTestRing_iff _ _).2 (inferInstanceAs (IsTestRing c.GenericRing))
+
+/-- The underlying `k`-algebra of `(genericTestOver ψ).obj c` is `(genericAlgFunctor ψ).obj c`. -/
+@[simp]
+theorem genericTestOver_obj_obj (ψ : k →+* Localization.Away (p : R)) :
+    ((genericTestOver ψ).obj c).obj = (genericAlgFunctor ψ).obj c :=
+  (rfl)
+
+/-- The underlying `k`-algebra map of `(genericTestOver ψ).map f` is `(genericAlgFunctor ψ).map f`.
+-/
+@[simp]
+theorem genericTestOver_map_hom (ψ : k →+* Localization.Away (p : R)) (f : c ⟶ d) :
+    ((genericTestOver ψ).map f).hom = (genericAlgFunctor ψ).map f :=
+  (rfl)
+
+/-- Forgetting that `S[1/p]` is a test ring turns `genericTestOver ψ` into `genericAlgFunctor ψ`. -/
+@[simp]
+theorem genericTestOver_comp_ι (ψ : k →+* Localization.Away (p : R)) :
+    genericTestOver ψ ⋙ ObjectProperty.ι _ = genericAlgFunctor ψ :=
+  (rfl)
+
+end GenericAlgFunctor
+
+variable (p R) in
+/-- The functor `S ↦ T = S[1/p]` from `p`-adic tests to abelian groups. -/
+@[expose]
+noncomputable def genericAddCommGrp : PadicTest p R ⥤ AddCommGrpCat.{u} :=
+  genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} ⋙
+    forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat.{u} AddCommGrpCat.{u}
+
+/-- The object of `genericAddCommGrp` at a test is its generic ring `S[1/p]`. -/
+@[simp]
+theorem genericAddCommGrp_obj : (genericAddCommGrp p R).obj c = AddCommGrpCat.of c.GenericRing :=
+  (rfl)
+
+/-- On elements, `genericAddCommGrp` sends a map of tests to the map of generic rings. -/
+@[simp]
+theorem genericAddCommGrp_map_apply (f : c ⟶ d) (x : c.GenericRing) :
+    (genericAddCommGrp p R).map f x = genericRingMap (c := c) f x :=
+  (rfl)
 
 end GenericRing
 
