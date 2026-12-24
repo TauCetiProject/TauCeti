@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 public import TauCeti.NumberTheory.Cyclotomic.OddLevel
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
 
 /-!
 # The ramified primes of a rational cyclotomic field
@@ -153,11 +154,9 @@ theorem mem_primesOver_span_zeta_sub_one_iff (hζ : IsPrimitiveRoot ζ (p ^ (k +
     simpa only [map_natCast] using (Ideal.mem_of_liesOver P (Ideal.span {hζ.toInteger - 1})
       (p : 𝓞 K)).mp (p_mem_span_zeta_sub_one p k hζ)
   · rintro ⟨hP, hpP⟩
-    -- The prime of `𝓞 K` below `P` contains `p`, so it is `(ζ - 1)`.
-    have : (P.under (𝓞 K)).LiesOver (Ideal.span {(p : ℤ)}) := by
-      rw [Ideal.liesOver_span_iff (inferInstance : (P.under (𝓞 K)).IsPrime).ne_top
-        (Nat.prime_iff_prime_int.mp hp.out)]
-      simpa [Ideal.mem_under] using hpP
+    -- `P` lies over `p`, hence so does the prime of `𝓞 K` below it, which is therefore `(ζ - 1)`.
+    have : P.LiesOver (Ideal.span {(p : ℤ)}) :=
+      (TauCeti.NumberField.liesOver_span_natCast_iff hP.ne_top).mpr hpP
     exact ⟨hP, ⟨(eq_span_zeta_sub_one_of_liesOver p k K hζ (P.under (𝓞 K))).symm⟩⟩
 
 end IsPrimitiveRoot
