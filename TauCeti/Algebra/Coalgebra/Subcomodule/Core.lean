@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 
@@ -42,6 +43,8 @@ For the kernel of a linear map `ξ` this says that the core of `ker ξ` consists
   the kernel of `ξ` exactly when `(ξ ⊗ id)` kills its coaction.
 * `TauCeti.Subcomodule.mem_core_iff_coact_mem_range`: over a flat coalgebra, a vector lies in
   the core of `p` exactly when its coaction lies in the image of `p ⊗ C`.
+* `TauCeti.Subcomodule.exists_fg_mem_core`: over a flat coalgebra, every vector lies in the core of
+  a finitely generated submodule.
 
 ## References
 
@@ -163,6 +166,17 @@ theorem mem_core_iff_coact_mem_range (p : Submodule R M) {m : M} :
   have h := mem_core_ker_iff (C := C) p.mkQ (m := m)
   rw [Submodule.ker_mkQ] at h
   rw [h, ← LinearMap.mem_ker, rTensor_mkQ, LinearMap.rTensor_def]
+
+variable (R C) in
+/-- Over a flat coalgebra, every vector lies in the core of a finitely generated submodule: the
+span of the left factors of its coaction. Over a noetherian ring the core is then finitely generated
+as well (`TauCeti.Subcomodule.exists_finite_subcomodule_mem_of_flat`). -/
+theorem exists_fg_mem_core (m : M) :
+    ∃ p : Submodule R M, p.FG ∧ m ∈ (core p : Subcomodule R C M) := by
+  obtain ⟨p, hp, hmp⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite
+    {Comodule.coact (R := R) (C := C) (M := M) m} (Set.finite_singleton _)
+  exact ⟨p, Module.Finite.iff_fg.mp hp, (mem_core_iff_coact_mem_range p).mpr
+    (by simpa only [LinearMap.rTensor_def, SetLike.mem_coe] using hmp rfl)⟩
 
 end Subcomodule
 
