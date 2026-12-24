@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Data.Nat.Choose.Dvd
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.CharP.Basic
@@ -279,17 +278,3 @@ theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {
   exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
 
 end TauCeti
-
-/-- In any additive commutative monoid `M`, if `p` is prime and `p • f j = 0` for all `j`, then
-`∑ j ∈ Finset.range (p + 1), p.choose j • f j = f 0 + f p`. -/
-theorem Nat.sum_range_choose_nsmul_eq_add {M : Type*} [AddCommMonoid M] {p : ℕ} (hp : p.Prime)
-    {f : ℕ → M} (hf : ∀ j, p • f j = 0) :
-    ∑ j ∈ Finset.range (p + 1), p.choose j • f j = f 0 + f p := by
-  rw [Finset.sum_eq_add 0 p hp.ne_zero.symm]
-  · simp
-  · intro j hj ⟨hj0, hjp⟩
-    have hlt : j < p := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) hjp
-    obtain ⟨q, hq⟩ := hp.dvd_choose_self hj0 hlt
-    rw [hq, mul_nsmul, hf j, smul_zero]
-  · simp
-  · simp

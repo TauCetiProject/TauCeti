@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Connection.Contraction
 public import TauCeti.RingTheory.Connection.DeRham
+public import TauCeti.RingTheory.Connection.Flat
 
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -57,6 +57,10 @@ structure on modules with connection.
 * `TauCeti.ModuleConnection.contract_tensor_tmul`,
   `TauCeti.ModuleConnection.contract_tensor_pow_tmul`: contraction of a tensor product connection
   obeys the Leibniz rule and iterated Leibniz rule on pure tensors.
+* `TauCeti.ModuleConnection.evalDerivation_tensor_tmul`,
+  `TauCeti.ModuleConnection.evalDerivation_tensor_pow_tmul`: the same rules for the covariant
+  derivative along a derivation, when `d` is the universal derivation `KaehlerDifferential.D R A`.
+* `TauCeti.ModuleConnection.IsFlat.tensor`: the tensor product of flat connections is flat.
 
 ## References
 
@@ -381,5 +385,61 @@ theorem IsIntegrable.tensor {c : ModuleConnection d M} {c' : ModuleConnection d 
   exact (isIntegrable_iff_tmul _ hD).2 fun m n ↦ by simp [curvature_tensor_tmul, hc, hc']
 
 end Ring
+
+/-! ### Covariant derivatives and flatness -/
+
+section Eval
+
+variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- Directional covariant derivative of `c₁.tensor c₂` on a pure tensor `m ⊗ₜ[A] n`:
+`∇_D (m ⊗ n) = ∇_D(m) ⊗ n + m ⊗ ∇_D(n)`. -/
+@[simp]
+theorem evalDerivation_tensor_tmul (c₁ : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c₂ : ModuleConnection (KaehlerDifferential.D R A) N) (D : Derivation R A A) (m : M) (n : N) :
+    (c₁.tensor c₂).evalDerivation D (m ⊗ₜ[A] n) =
+      c₁.evalDerivation D m ⊗ₜ[A] n + m ⊗ₜ[A] c₂.evalDerivation D n := by
+  simpa only [evalDerivation_eq_contract] using
+    contract_tensor_tmul c₁ c₂ D.liftKaehlerDifferential m n
+
+/-- Iterated Leibniz formula for `(c₁.tensor c₂).evalDerivation D ^ k` on a pure tensor. -/
+theorem evalDerivation_tensor_pow_tmul (c₁ : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c₂ : ModuleConnection (KaehlerDifferential.D R A) N) (D : Derivation R A A) (k : ℕ)
+    (m : M) (n : N) :
+    ((c₁.tensor c₂).evalDerivation D ^ k) (m ⊗ₜ[A] n) =
+      ∑ j ∈ Finset.range (k + 1),
+        (k.choose j) •
+          (((c₁.evalDerivation D ^ j) m) ⊗ₜ[A] ((c₂.evalDerivation D ^ (k - j)) n)) := by
+  simpa only [evalDerivation_eq_contract] using
+    contract_tensor_pow_tmul c₁ c₂ D.liftKaehlerDifferential k m n
+
+end Eval
+
+section Flat
+
+variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- The tensor product of two flat connections is flat. -/
+theorem IsFlat.tensor {c₁ : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c₂ : ModuleConnection (KaehlerDifferential.D R A) N}
+    (h₁ : c₁.IsFlat) (h₂ : c₂.IsFlat) : (c₁.tensor c₂).IsFlat := by
+  rw [isFlat_iff]
+  intro D E
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul m n =>
+    have hm := LinearMap.congr_fun (h₁.evalDerivation_lie D E) m
+    have hn := LinearMap.congr_fun (h₂.evalDerivation_lie D E) n
+    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp] at hm hn ⊢
+    simp only [evalDerivation_tensor_tmul, map_add, hm, hn, sub_tmul, tmul_sub]
+    abel
+  | add x y ihx ihy =>
+    simp only [map_add, ihx, ihy]
+
+end Flat
 
 end TauCeti.ModuleConnection
