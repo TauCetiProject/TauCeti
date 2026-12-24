@@ -22,7 +22,7 @@ time term after centering the quadratic increments.
 The left Riemann sums `δ ∑_{i < ⌊s/δ⌋} f (i δ)` on the uniform grid of step `δ` are the special
 case `ContinuousOn.tendsto_smul_sum_range_floor`; they arise when a lattice approximation with
 mesh `δ → 0` is summed along a coordinate direction. Uniformly vanishing errors in the summands
-do not change the limit (`TauCeti.tendsto_smul_sum_range_floor_of_norm_lt`).
+do not change the limit (`TauCeti.tendsto_smul_sum_range_floor_nhds_zero_of_norm_lt`).
 -/
 
 public section
@@ -169,7 +169,7 @@ namespace TauCeti
 uniformly small, then `δ ∑_{i < ⌊s/δ⌋} e k i → 0`, since `|δ| ⌊s/δ⌋₊ ≤ |s|` for every step `δ`.
 Together with `ContinuousOn.tendsto_smul_sum_range_floor` this lets a Riemann sum be perturbed by
 uniformly vanishing errors. -/
-theorem tendsto_smul_sum_range_floor_of_norm_lt {E ι : Type*} [SeminormedAddCommGroup E]
+theorem tendsto_smul_sum_range_floor_nhds_zero_of_norm_lt {E ι : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {s : ℝ} {l : Filter ι} {δ : ι → ℝ} {e : ι → ℕ → E}
     (he : ∀ ε > 0, ∀ᶠ k in l, ∀ i < ⌊s / δ k⌋₊, ‖e k i‖ < ε) :
     Tendsto (fun k ↦ δ k • ∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i) l (𝓝 0) := by

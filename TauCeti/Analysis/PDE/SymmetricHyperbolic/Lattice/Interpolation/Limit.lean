@@ -204,7 +204,7 @@ private theorem sub_eq_integral_of_nonneg [l.NeBot] (hh : ∀ᶠ a in l, 0 < h a
   have herr : Tendsto (fun a ↦ h a • ∑ j ∈ range ⌊s / h a⌋₊,
       (timeInterp (h a) (k a) (M a) (fun m ↦ fwdQuotFun (h a) (Pi.single i 1) (v a m)) t
         (x + (j * h a) • e) - w t (x + (j * h a) • e))) l (𝓝 0) :=
-    tendsto_smul_sum_range_floor_of_norm_lt fun ε hε ↦
+    tendsto_smul_sum_range_floor_nhds_zero_of_norm_lt fun ε hε ↦
       (Metric.tendstoUniformlyOn_iff.1 hW ε hε).mono fun a ha j _ ↦ by
         rw [← dist_eq_norm, dist_comm]
         exact ha _ (hmem _)

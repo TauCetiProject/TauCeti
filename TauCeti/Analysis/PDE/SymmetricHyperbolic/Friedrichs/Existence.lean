@@ -86,8 +86,9 @@ coefficients, sources and initial values sampled at the lattice points from cont
 their forward difference quotients converge uniformly on `[0, T + 1] × ℝⁿ` to `u` and `wᵢ`, then
 `u` is a classical solution of `L u = F` on `[0, T]` with `u(0) = u₀`. This identifies every
 subsequential limit given by `exists_strictMono_tendstoUniformlyOn_friedrichsIter`. -/
-theorem isClassicalSolution_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
-    (hn : n ≠ 0) {S : LinearSystem n N} (hA0 : ∀ t x, S.A0 t x = 1)
+theorem isClassicalSolution_and_apply_zero_of_tendstoUniformlyOn_friedrichsIter
+    {ι : Type*} {l : Filter ι} [l.NeBot] (hn : n ≠ 0) {S : LinearSystem n N}
+    (hA0 : ∀ t x, S.A0 t x = 1)
     {F u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {u₀ : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
     {w : Fin n → ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {μ T : ℝ} (hμ : 0 < μ) (hT : 0 ≤ T)
     {h : ι → ℝ} (hh : ∀ c, 0 < h c) (hh0 : Tendsto h l (𝓝 0))
@@ -180,8 +181,8 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
       Continuous (uncurry P) := continuous_matrix fun p q ↦ by
     simpa only [Function.comp_def, of_symm_apply, uncurry_def] using
       (continuous_apply q).comp ((continuous_apply p).comp hP)
-  obtain ⟨hcl, hu0⟩ := isClassicalSolution_of_tendstoUniformlyOn (l := atTop) hn hA0 hμ hT
-    (h := fun c ↦ h (φ c)) (fun c ↦ (hh (φ c)).1)
+  obtain ⟨hcl, hu0⟩ := isClassicalSolution_and_apply_zero_of_tendstoUniformlyOn_friedrichsIter
+    (l := atTop) hn hA0 hμ hT (h := fun c ↦ h (φ c)) (fun c ↦ (hh (φ c)).1)
     (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop)
     (fun _ _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
     (fun _ _ _ ↦ by simp only [Finsupp.ofSupportFinite_coe, Function.comp_apply])
