@@ -67,6 +67,9 @@ both sides, in order to apply the rule to `e.symm` as well.
 * `Manifold.IsImmersionAtOfComplement.mem_codChart_source_and_extend_eq`: in the charts of
   immersion data, a point `b` of the source chart is sent by `f` to the point read as
   `h.equiv (b, 0)` in the target chart.
+* `Manifold.IsImmersionAtOfComplement.fst_equiv_symm_codChart_extend`: in the charts of immersion
+  data, applying `h.equiv.symm` to the target-chart image of `f z` recovers the source-chart
+  coordinate of `z` in its first component.
 * `Manifold.IsImmersionAt.exists_chart_eq_linearMap`: a continuous immersion of a manifold
   modelled on `E` into a manifold with boundaryless model reads as an injective continuous linear
   map in a chart of its source and a chart of its target of class `C^n` with inverse of class
@@ -84,6 +87,9 @@ both sides, in order to apply the rule to `e.symm` as well.
   `tangentMap I J f` is injective if and only if `f` is injective.
 * `Manifold.IsImmersionAtOfComplement.completeSpace`, `Manifold.IsImmersionAt.completeSpace`:
   completeness of the target model space transfers to the source model space of an immersion.
+* `Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse_domChart`: a `C^n` immersion at
+  `x` (possibly with boundary) admits a `C^n` left inverse on a subset of the target containing
+  `f '' h.domChart.source`, open whenever `(h.domChart.extend I).target` is open.
 * `Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse`,
   `Manifold.IsImmersionAt.exists_contMDiffOn_leftInverse`: a `C^n` immersion at `x` from a
   boundaryless manifold admits a `C^n` left inverse on an open neighbourhood of `f x`.
@@ -475,6 +481,17 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.mem_codChart_source_and_extend
   refine ⟨hy, hw, ?_, h.target_subset_preimage_target hb⟩
   rw [← hw, (h.codChart.extend J).left_inv (by simpa using hy)]
 
+/-- In the charts of immersion data `h` of `f` at `x`, applying `h.equiv.symm` to the target-chart
+image of `f z` for `z ∈ h.domChart.source` recovers the source-chart coordinate of `z` in its first
+component. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.fst_equiv_symm_codChart_extend {x z : M}
+    (h : IsImmersionAtOfComplement F I J n f x) (hz : z ∈ h.domChart.source) :
+    (h.equiv.symm (h.codChart.extend J (f z))).1 = h.domChart.extend I z := by
+  have hz' : z ∈ (h.domChart.extend I).source := by rwa [h.domChart.extend_source]
+  have hw := h.writtenInCharts ((h.domChart.extend I).map_source hz')
+  simp only [Function.comp_apply, (h.domChart.extend I).left_inv hz'] at hw
+  simp only [hw, ContinuousLinearEquiv.symm_apply_apply]
+
 /-! ### Injectivity of `tangentMap` -/
 
 /-- For a `C^n` immersion (`n ≠ 0`), the induced map `tangentMap I J f` on tangent bundles is
@@ -635,19 +652,9 @@ theorem _root_.ContMDiffWithinAt.iff_comp_isImmersionAtOfComplement {φ : N → 
   let proj : E'' →L[𝕜] E' :=
     (ContinuousLinearMap.fst 𝕜 E' F).comp hφ.equiv.symm.toContinuousLinearMap
   have hproj := proj.contDiff.contDiffWithinAt.comp (extChartAt I x x) h'u.2 (Set.mapsTo_univ _ _)
-  have key {z : M} (hz : f z ∈ hφ.domChart.source) :
-      proj (hφ.codChart.extend J' (φ (f z))) = hφ.domChart.extend J (f z) := by
-    have hb : hφ.domChart.extend J (f z) ∈ (hφ.domChart.extend J).target :=
-      (hφ.domChart.extend J).map_source (by simpa using hz)
-    have hinv : (hφ.domChart.extend J).symm (hφ.domChart.extend J (f z)) = f z :=
-      (hφ.domChart.extend J).left_inv (by simpa using hz)
-    have hw := hφ.writtenInCharts hb
-    simp only [Function.comp_apply, hinv] at hw
-    rw [hw]
-    simp [proj]
-  refine hproj.congr (fun y hy ↦ (key hy.1.2).symm) ?_
-  simpa [(extChartAt I x).left_inv (mem_extChartAt_source x)] using
-    (key hφ.mem_domChart_source).symm
+  refine hproj.congr (fun y hy ↦ (hφ.fst_equiv_symm_codChart_extend hy.1.2).symm) ?_
+  simpa [proj, (extChartAt I x).left_inv (mem_extChartAt_source x)] using
+    (hφ.fst_equiv_symm_codChart_extend hφ.mem_domChart_source).symm
 
 /-- A function `f : M → N` is `C^n` within `s` at `x` if and only if it is continuous within `s` at
 `x` and its composite `φ ∘ f` with a `C^n` immersion `φ : N → N'` at `f x` is `C^n` within `s` at
@@ -694,6 +701,39 @@ theorem _root_.Manifold.IsImmersionAt.completeSpace [CompleteSpace E'] {x : M}
     (h : IsImmersionAt I J n f x) : CompleteSpace E :=
   h.isImmersionAtOfComplement_complement.completeSpace
 
+/-- **Local left inverse of an immersion on its domain chart.** A `C^n` immersion `f : M → N` at
+`x` (with source possibly having boundary) admits a `C^n` left inverse `r : N → M` defined on a
+set `W ⊆ N` into which `f` maps `h.domChart.source`, satisfying `r (f z) = z` for all
+`z ∈ h.domChart.source`. Moreover, `W` is open whenever `(h.domChart.extend I).target` is open
+(in particular when `I` is boundaryless). -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse_domChart
+    {x : M} (h : IsImmersionAtOfComplement F I J n f x) :
+    ∃ (W : Set N) (r : N → M), (IsOpen (h.domChart.extend I).target → IsOpen W) ∧
+      Set.MapsTo f h.domChart.source W ∧ ContMDiffOn J I n r W ∧
+      Set.EqOn (r ∘ f) id h.domChart.source := by
+  let proj : E' →L[𝕜] E :=
+    (ContinuousLinearMap.fst 𝕜 E F).comp h.equiv.symm.toContinuousLinearMap
+  let W : Set N :=
+    h.codChart.source ∩ (h.codChart.extend J) ⁻¹' (proj ⁻¹' (h.domChart.extend I).target)
+  let r : N → M := (h.domChart.extend I).symm ∘ proj ∘ h.codChart.extend J
+  refine ⟨W, r, fun hT ↦
+    (h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).continuousOn.isOpen_inter_preimage
+      h.codChart.open_source (hT.preimage proj.continuous),
+    fun z hz ↦ ⟨h.source_subset_preimage_source hz, by
+      rw [Set.mem_preimage, Set.mem_preimage]
+      change (h.equiv.symm (h.codChart.extend J (f z))).1 ∈ (h.domChart.extend I).target
+      rw [h.fst_equiv_symm_codChart_extend hz]
+      exact (h.domChart.extend I).map_source (by simpa using hz)⟩,
+    (h.domChart.extend_target' (I := I) ▸
+      contMDiffOn_extend_symm h.domChart_mem_maximalAtlas).comp
+      (proj.contDiff.contMDiff.comp_contMDiffOn
+        ((h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).mono Set.inter_subset_left))
+      fun _ hw ↦ hw.2,
+    fun z hz ↦ by
+      change (h.domChart.extend I).symm (h.equiv.symm (h.codChart.extend J (f z))).1 = z
+      rw [h.fst_equiv_symm_codChart_extend hz]
+      exact (h.domChart.extend I).left_inv (by simpa using hz)⟩
+
 /-- **Local left inverse of an immersion.** A `C^n` immersion `f : M → N` at `x` from a
 boundaryless manifold admits a `C^n` left inverse `r : N → M` defined on an open neighbourhood
 `W` of `f x` and satisfying `r (f z) = z` for all `z` in an open neighbourhood `U` of `x` with
@@ -702,36 +742,9 @@ theorem _root_.Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse
     [I.Boundaryless] {x : M} (h : IsImmersionAtOfComplement F I J n f x) :
     ∃ (U : Set M) (W : Set N) (r : N → M), IsOpen U ∧ x ∈ U ∧ IsOpen W ∧ Set.MapsTo f U W ∧
       ContMDiffOn J I n r W ∧ Set.EqOn (r ∘ f) id U := by
-  let proj : E' →L[𝕜] E :=
-    (ContinuousLinearMap.fst 𝕜 E F).comp h.equiv.symm.toContinuousLinearMap
-  let W : Set N :=
-    h.codChart.source ∩ (h.codChart.extend J) ⁻¹' (proj ⁻¹' (h.domChart.extend I).target)
-  let r : N → M := (h.domChart.extend I).symm ∘ proj ∘ h.codChart.extend J
-  have hWo : IsOpen W :=
-    (h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).continuousOn.isOpen_inter_preimage
-      h.codChart.open_source (h.domChart.isOpen_extend_target.preimage proj.continuous)
-  have hkey {z : M} (hz : z ∈ h.domChart.source) :
-      proj (h.codChart.extend J (f z)) = h.domChart.extend I z := by
-    have hb : h.domChart.extend I z ∈ (h.domChart.extend I).target :=
-      (h.domChart.extend I).map_source (by simpa using hz)
-    have hinv : (h.domChart.extend I).symm (h.domChart.extend I z) = z :=
-      (h.domChart.extend I).left_inv (by simpa using hz)
-    have hw := h.writtenInCharts hb
-    simp only [Function.comp_apply, hinv] at hw
-    rw [hw]
-    simp [proj]
-  refine ⟨h.domChart.source, W, r, h.domChart.open_source, h.mem_domChart_source, hWo,
-    fun z hz ↦ ⟨h.source_subset_preimage_source hz, by
-      rw [Set.mem_preimage, Set.mem_preimage, hkey hz]
-      exact (h.domChart.extend I).map_source (by simpa using hz)⟩, ?_,
-    fun z hz ↦ by
-      simp only [Function.comp_apply, id_eq, r, hkey hz]
-      exact (h.domChart.extend I).left_inv (by simpa using hz)⟩
-  exact (h.domChart.extend_target' (I := I) ▸
-    contMDiffOn_extend_symm h.domChart_mem_maximalAtlas).comp
-      (proj.contDiff.contMDiff.comp_contMDiffOn
-        ((h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).mono Set.inter_subset_left))
-      fun _ hw ↦ hw.2
+  obtain ⟨W, r, hWo, hUW, hr, hrι⟩ := h.exists_contMDiffOn_leftInverse_domChart
+  exact ⟨h.domChart.source, W, r, h.domChart.open_source, h.mem_domChart_source,
+    hWo h.domChart.isOpen_extend_target, hUW, hr, hrι⟩
 
 /-- **Local left inverse of an immersion.** A `C^n` immersion `f : M → N` at `x` from a
 boundaryless manifold admits a `C^n` left inverse `r : N → M` defined on an open neighbourhood

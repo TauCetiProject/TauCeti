@@ -50,7 +50,6 @@ neighbourhood of `ι (f x)` (`Manifold.IsImmersionAt.exists_contMDiffOn_leftInve
 is continuous, `f = r ∘ (ι ∘ f)` on an open neighbourhood of `x`, so the postcomposition chain rule
 (`TauCeti.IsSobolevMap.contMDiffOn_comp`, `TauCeti.HasWeakMFDerivMap.contMDiffOn_comp`) and
 locality (`TauCeti.isSobolevMap_of_forall_exists_opens`,
-`TauCeti.hasWeakMFDerivMap_of_forall_exists_opens`,
 `TauCeti.exists_hasWeakMFDerivMap_of_iSup_eq_top`) yield the converse statements.
 
 ## References
@@ -93,20 +92,6 @@ private theorem continuous_comp_of_isImmersionAt (hf : Continuous f)
     (hι : ∀ x, IsImmersionAt J K n ι (f x)) : Continuous (ι ∘ f) :=
   continuous_iff_continuousAt.2 fun x ↦ (hι x).continuousAt.comp hf.continuousAt
 
-omit [TopologicalSpace M] [J.Boundaryless] [IsManifold J 1 N] [K.Boundaryless]
-  [IsManifold K 1 P] in
-private theorem mfderiv_comp_mfderiv_eq_id {U : Set N} {W : Set P} {r : P → N}
-    {x : M} (hxU : f x ∈ U) (hUo : IsOpen U) (hWo : IsOpen W) (hUW : MapsTo ι U W)
-    (hr : ContMDiffOn K J n r W) (hι : IsImmersionAt J K n ι (f x))
-    (hrι : EqOn (r ∘ ι) id U) (hn : 1 ≤ n) :
-    (mfderiv K J r (ι (f x))).comp (mfderiv J K ι (f x)) = ContinuousLinearMap.id ℝ _ := by
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hcomp := mfderiv_comp (f x)
-    ((hr.contMDiffAt (hWo.mem_nhds (hUW hxU))).mdifferentiableAt hn0)
-    (hι.contMDiffAt.mdifferentiableAt hn0)
-  rw [(Filter.eventuallyEq_of_mem (hUo.mem_nhds hxU) hrι).mfderiv_eq, mfderiv_id] at hcomp
-  exact hcomp.symm
-
 /-- If `ι` is a `C^n` split immersion (`1 ≤ n`) along the image of a continuous map `f : M → N`
 and `ι ∘ f` lies in `W^{1,p}_loc(M, P)`, then `f` lies in `W^{1,p}_loc(M, N)`. -/
 theorem IsSobolevMap.of_comp_of_isImmersionAt (h : IsSobolevMap I K p (ι ∘ f))
@@ -131,47 +116,6 @@ theorem isSobolevMap_iff_comp_of_isImmersionAt [CompleteSpace E'']
     (hf : Continuous f) (hι : ∀ x, IsImmersionAt J K n ι (f x)) (hn : 1 ≤ n) :
     IsSobolevMap I J p f ↔ IsSobolevMap I K p (ι ∘ f) :=
   ⟨fun h ↦ h.contMDiffOn_comp (t := {y | IsImmersionAt J K n ι y})
-      (fun _ hy ↦ hy.contMDiffAt.contMDiffWithinAt) hn IsOpen.isImmersionAt hι,
-    fun h ↦ h.of_comp_of_isImmersionAt hf hι hn⟩
-
-/-- If `ι` is a `C^n` split immersion (`1 ≤ n`) along the image of a continuous map `f : M → N`
-and `dι_f ∘ Df` is a weak differential of `ι ∘ f`, then `Df` is a weak differential of `f`. -/
-theorem HasWeakMFDerivMap.of_comp_of_isImmersionAt
-    (h : HasWeakMFDerivMap I K (ι ∘ f) fun x ↦ (mfderiv J K ι (f x)).comp (Df x))
-    (hf : Continuous f) (hι : ∀ x, IsImmersionAt J K n ι (f x)) (hn : 1 ≤ n) :
-    HasWeakMFDerivMap I J f Df := by
-  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · exact hasWeakMFDerivMap_iff.2 isEmptyElim
-  have : CompleteSpace E'' := (hasWeakMFDerivMap_iff.1 h x₀).completeSpace
-  have : CompleteSpace E' := (hι x₀).completeSpace
-  have hιf : Continuous (ι ∘ f) := continuous_comp_of_isImmersionAt hf hι
-  refine hasWeakMFDerivMap_of_forall_exists_opens hf fun x ↦ ?_
-  obtain ⟨U, W, r, hUo, hxU, hWo, hUW, hr, hrι⟩ := (hι x).exists_contMDiffOn_leftInverse
-  let V : Opens M := ⟨f ⁻¹' U, hUo.preimage hf⟩
-  have hcomp := (h.comp_subtypeVal V).contMDiffOn_comp (hιf.comp continuous_subtypeVal) hr hn hWo
-    fun z ↦ hUW z.property
-  have heq : r ∘ (ι ∘ f) ∘ ((↑) : V → M) = f ∘ ((↑) : V → M) := funext fun z ↦ hrι z.property
-  refine ⟨V, hxU, ?_⟩
-  rw [heq] at hcomp
-  dsimp only [Function.comp_apply] at hcomp
-  have hD : (fun z : V ↦ (mfderiv K J r (ι (f z))).comp
-      (((mfderiv J K ι (f z)).comp (Df z)).comp (mfderiv I I ((↑) : V → M) z))) =
-      fun z : V ↦ (Df z).comp (mfderiv I I ((↑) : V → M) z) := funext fun z ↦ by
-    have hinv := mfderiv_comp_mfderiv_eq_id (U := U) z.property hUo hWo hUW hr (hι z) hrι hn
-    ext v
-    simp only [ContinuousLinearMap.comp_apply]
-    exact DFunLike.congr_fun hinv (Df z (mfderiv I I ((↑) : V → M) z v))
-  rw [hD] at hcomp
-  exact hcomp
-
-/-- For a `C^n` split immersion `ι : N → P` (`1 ≤ n`) along the image of a continuous map
-`f : M → N`, `Df` is a weak differential of `f` if and only if `dι_f ∘ Df` is a weak differential of
-`ι ∘ f`. -/
-theorem hasWeakMFDerivMap_iff_comp_of_isImmersionAt [CompleteSpace E'']
-    (hf : Continuous f) (hι : ∀ x, IsImmersionAt J K n ι (f x)) (hn : 1 ≤ n) :
-    HasWeakMFDerivMap I J f Df ↔
-      HasWeakMFDerivMap I K (ι ∘ f) fun x ↦ (mfderiv J K ι (f x)).comp (Df x) :=
-  ⟨fun h ↦ h.contMDiffOn_comp hf (t := {y | IsImmersionAt J K n ι y})
       (fun _ hy ↦ hy.contMDiffAt.contMDiffWithinAt) hn IsOpen.isImmersionAt hι,
     fun h ↦ h.of_comp_of_isImmersionAt hf hι hn⟩
 
@@ -202,7 +146,33 @@ theorem HasWeakMFDerivMap.exists_of_comp_of_isImmersionAt
       funext fun z ↦ hrι x z.property
     rwa [heq] at hcomp
   obtain ⟨Df, hDf, -⟩ := exists_hasWeakMFDerivMap_of_iSup_eq_top hf hV_top hD_loc
-  exact ⟨Df, hDf, h.ae_eq hιf ((hasWeakMFDerivMap_iff_comp_of_isImmersionAt hf hι hn).1 hDf)⟩
+  have hDf_comp := hDf.contMDiffOn_comp hf (t := {y | IsImmersionAt J K n ι y})
+    (fun _ hy ↦ hy.contMDiffAt.contMDiffWithinAt) hn IsOpen.isImmersionAt hι
+  exact ⟨Df, hDf, h.ae_eq hιf hDf_comp⟩
+
+/-- If `ι` is a `C^n` split immersion (`1 ≤ n`) along the image of a continuous map `f : M → N`
+and `dι_f ∘ Df` is a weak differential of `ι ∘ f`, then `Df` is a weak differential of `f`. -/
+theorem HasWeakMFDerivMap.of_comp_of_isImmersionAt
+    (h : HasWeakMFDerivMap I K (ι ∘ f) fun x ↦ (mfderiv J K ι (f x)).comp (Df x))
+    (hf : Continuous f) (hι : ∀ x, IsImmersionAt J K n ι (f x)) (hn : 1 ≤ n) :
+    HasWeakMFDerivMap I J f Df := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  obtain ⟨Df', hDf', hae⟩ := h.exists_of_comp_of_isImmersionAt hf hι hn
+  refine hDf'.congr_ae_deriv ?_
+  filter_upwards [hae] with x hx
+  ext v
+  exact (hι x).mfderiv_injective hn0 (DFunLike.congr_fun hx.symm v)
+
+/-- For a `C^n` split immersion `ι : N → P` (`1 ≤ n`) along the image of a continuous map
+`f : M → N`, `Df` is a weak differential of `f` if and only if `dι_f ∘ Df` is a weak differential of
+`ι ∘ f`. -/
+theorem hasWeakMFDerivMap_iff_comp_of_isImmersionAt [CompleteSpace E'']
+    (hf : Continuous f) (hι : ∀ x, IsImmersionAt J K n ι (f x)) (hn : 1 ≤ n) :
+    HasWeakMFDerivMap I J f Df ↔
+      HasWeakMFDerivMap I K (ι ∘ f) fun x ↦ (mfderiv J K ι (f x)).comp (Df x) :=
+  ⟨fun h ↦ h.contMDiffOn_comp hf (t := {y | IsImmersionAt J K n ι y})
+      (fun _ hy ↦ hy.contMDiffAt.contMDiffWithinAt) hn IsOpen.isImmersionAt hι,
+    fun h ↦ h.of_comp_of_isImmersionAt hf hι hn⟩
 
 end ManifoldTarget
 
