@@ -133,9 +133,6 @@ theorem exists_surjective_ker_natCard_eq [SeparatelyContinuousMul G] [Nonempty X
       exact ⟨_, rfl⟩⟩) fun _ _ ↦ rfl
   -- the value of `p` is its underlying cocycle, by definition of `p`
   have hp_coe (P : K) : (p P : G → M) = P.val.val.2 := rfl
-  -- on the kernel of `p` the cocycle is zero
-  have h0 (P : p.ker) : P.val.val.val.2 = 0 := by
-    rw [← hp_coe, AddMonoidHom.mem_ker.1 P.property, ZeroMemClass.coe_zero]
   refine ⟨p, hp_coe, ?_, ?_⟩
   · rintro ⟨_, a, rfl⟩
     have hP : ((fun _ ↦ a, d0 G M a) : (X → M) × (G → M)) ∈ trivializedCocycles X I M :=
@@ -144,11 +141,10 @@ theorem exists_surjective_ker_natCard_eq [SeparatelyContinuousMul G] [Nonempty X
         fun g _ ↦ by simp only [d0_apply, add_sub_cancel]⟩
     exact ⟨⟨⟨_, hP⟩, (hK _).2 fun u hu ↦ by simp [d0_apply, hUM u hu a]⟩, rfl⟩
   · -- the kernel of `p` consists of the trivialised cocycles with zero cocycle
-    refine Nat.card_congr (Equiv.trans
-      { toFun P := ⟨P.val.val, h0 P⟩
-        invFun P := ⟨⟨P.val, (hK _).2 fun u _ ↦ congrFun P.property u⟩, ?_⟩
-        left_inv _ := rfl
-        right_inv _ := rfl } (sndEqZeroEquiv X I M))
-    exact AddMonoidHom.mem_ker.2 (Subtype.ext ((hp_coe _).trans P.property))
+    refine Nat.card_congr (((Equiv.subtypeEquivRight (q := fun P : K ↦ P.val.val.2 = 0)
+      fun P ↦ ?_).trans (Equiv.subtypeSubtypeEquivSubtype
+        (q := fun P : trivializedCocycles X I M ↦ P.val.2 = 0)
+        fun h ↦ (hK _).2 fun u _ ↦ congrFun h u)).trans (sndEqZeroEquiv X I M))
+    rw [AddMonoidHom.mem_ker, Subtype.ext_iff, hp_coe, ZeroMemClass.coe_zero]
 
 end TauCeti.ContCohomology.TrivializedCocycles
