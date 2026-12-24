@@ -69,14 +69,6 @@ variable (R V V' W W' : Type*) [CommRing R]
   [AddCommGroup V'] [Module R V'] [TopologicalSpace V']
   [AddCommGroup W'] [Module R W'] [TopologicalSpace W']
 
-/-- The symmetry of the algebraic tensor product is continuous. -/
-theorem continuous_tensorComm : Continuous (TensorProduct.comm R V W) := by
-  refine (continuous_tensorProduct_iff
-    (f := (TensorProduct.comm R V W).toLinearMap)).2 fun P hP ↦ ?_
-  obtain ⟨T, U, hT, hU, hTP, hUP⟩ := isOpen_tensorProduct_iff.1 hP
-  exact ⟨U, T, hU, hT, fun u hu w ↦ by simpa using hUP w u hu,
-    fun v t ht ↦ by simpa using hTP t ht v⟩
-
 /-- The symmetry isomorphism `V ⊗^! W ≃ W ⊗^! V`. -/
 noncomputable def comm : ShriekTensorCompletion R V W ≃L[R] ShriekTensorCompletion R W V :=
   ContinuousLinearEquiv.completion
