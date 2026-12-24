@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The unitary subgroup of the general linear group
@@ -26,6 +27,8 @@ subgroup is the orthogonal group: these are the matrices whose transpose is a tw
   membership of the underlying matrix in `Matrix.unitaryGroup`.
 * `TauCeti.coe_inv_eq_star_of_mem_unitarySubgroup`: a unitary invertible matrix is inverted by its
   star.
+* `Matrix.GeneralLinearGroup.map_mem_unitarySubgroup_iff`: change of scalars along an injective
+  homomorphism of star rings preserves and reflects unitarity.
 * `TauCeti.toGL_mem_unitarySubgroup_iff`: a determinant-one matrix is unitary exactly when it is
   special unitary, so the unitary subgroup cuts out `SO(n)` in `SL n ℝ`.
 * `TauCeti.mem_unitarySubgroup_GL_iff`: over a ring with trivial star, `g` is unitary exactly when
@@ -123,6 +126,16 @@ theorem mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup
     commute_iff_eq]
 
 end TauCeti
+
+/-- An injective map `f` commuting with the involutions sends an invertible matrix to a unitary one
+exactly when the matrix is unitary. -/
+theorem Matrix.GeneralLinearGroup.map_mem_unitarySubgroup_iff {n R S : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [StarRing R] [CommRing S] [StarRing S] {f : R →+* S}
+    (hf_inj : Function.Injective f) (hf : ∀ x, f (star x) = star (f x)) {g : GL n R} :
+    map f g ∈ unitarySubgroup (GL n S) ↔ g ∈ unitarySubgroup (GL n R) := by
+  rw [TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup,
+    TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup, val_map_apply]
+  exact Matrix.map_mem_unitary_iff hf_inj hf
 
 namespace Equiv
 

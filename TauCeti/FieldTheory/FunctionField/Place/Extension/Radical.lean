@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
+import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Ramification in a radical extension `y ^ n = u`
@@ -41,6 +45,11 @@ This covers, for instance, the places of `k(x)` at the simple zeros of a squaref
   `TauCeti.Place.ramificationIdx_eq_of_pow_eq_of_gcd_ord_eq_one`: if `[F' : F] = n` and
   `gcd(n, ord_P u) = 1`, then `P'` is totally ramified over `F` with `e(P' ∣ P) = n`.
 * `TauCeti.Place.ord_eq_of_pow_eq_of_gcd_ord_eq_one`: in that case `ord_{P'} y = ord_P u`.
+* `TauCeti.Place.existsUnique_restrict_eq_and_valuation_sub_one_lt_one_of_pow_eq` and
+  `TauCeti.Place.relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one`: if `F' = F(y)`
+  and `n` is invertible in `k`, a place with `y ≡ 1` has relative degree one; if moreover
+  `[F' : F] = n` and `u ≡ 1` at `P`, exactly one place over `P` has `y ≡ 1` (Kummer's theorem for
+  the factor `X - 1` of `X ^ n - 1`).
 
 ## References
 
@@ -189,6 +198,88 @@ theorem ord_eq_of_pow_eq_of_gcd_ord_eq_one {y : F'} {n : ℕ} {u : F}
   have hkey := natCast_mul_ord_eq_ramificationIdx_mul_ord_of_pow_eq k F (P' := P') hy
   rw [ramificationIdx_eq_of_pow_eq_of_gcd_ord_eq_one k F hfr hy hn h] at hkey
   exact mul_left_cancel₀ (by exact_mod_cast hn) hkey
+
+section ResidueOne
+
+variable {k F} [Algebra.IsIntegral k k']
+
+omit [Algebra k F'] [IsScalarTower k F F'] [Algebra.IsIntegral F F'] in
+/-- When `u ≡ 1` at `P` and `n` is invertible, `F' / F` is finite, and the minimal polynomial of
+`y`, a factor of `X ^ n - u`, lifts to `𝒪_P[X]` with squarefree reduction dividing `X ^ n - 1`.
+The reduction of `X - 1` is irreducible. -/
+private theorem exists_map_eq_minpoly_of_pow_eq_of_valuation_sub_one_lt_one (P : Place k F)
+    {y : F'} {n : ℕ} {u : F} (hgen : F⟮y⟯ = ⊤) (hy : y ^ n = algebraMap F F' u)
+    (hn : (n : k) ≠ 0) (hu : P.valuation (u - 1) < 1) :
+    FiniteDimensional F F' ∧ ∃ φ : P.integers[X],
+      φ.map (algebraMap P.integers F) = minpoly F y ∧
+      Squarefree (φ.map (IsLocalRing.residue P.integers)) ∧
+      φ.map (IsLocalRing.residue P.integers) ∣ X ^ n - C 1 ∧
+      Irreducible ((X - C 1 : P.integers[X]).map (IsLocalRing.residue P.integers)) := by
+  have hn0 : n ≠ 0 := fun h ↦ hn (by rw [h, Nat.cast_zero])
+  have : FiniteDimensional F F' := finiteDimensional_of_pow_eq_of_adjoin_eq_top hn0 hy hgen
+  set res := IsLocalRing.residue P.integers
+  have hint : u ∈ P.integers :=
+    P.mem_integers_iff.mpr (P.valuation.map_eq_one_of_sub_one_lt_one hu).le
+  set u₀ : P.integers := ⟨u, hint⟩
+  have hres : res u₀ = 1 := by
+    rw [← sub_eq_zero, ← map_one res, ← map_sub, residue_eq_zero_iff_valuation_lt_one]
+    exact_mod_cast hu
+  have hred : (X ^ n - C u₀).map res = X ^ n - C 1 := by simp [hres]
+  have hn' : (n : P.ResidueField) ≠ 0 := by
+    rw [← map_natCast (algebraMap k P.ResidueField)]
+    exact (_root_.map_ne_zero _).mpr hn
+  have hmap : (X ^ n - C u₀).map (algebraMap P.integers F) = X ^ n - C u := by simp [u₀]
+  -- By Gauss's lemma the monic factor `minpoly F y` of `X ^ n - u` has coefficients in `𝒪_P`.
+  obtain ⟨φ, hφ⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd F (monic_X_pow_sub_C u₀ hn0)
+    (g := minpoly F y) (hmap ▸ minpoly.dvd F y (by simp [hy]))
+  rw [(minpoly.monic (IsIntegral.of_finite F y)).leadingCoeff, C_1, mul_one] at hφ
+  have hdvd : φ.map res ∣ X ^ n - C 1 := hred ▸ Polynomial.map_dvd res
+    (dvd_of_integersEval_eq_zero (monic_of_map_eq_minpoly hφ) hφ (by simp [hy, u₀]))
+  exact ⟨this, φ, hφ, (separable_X_pow_sub_C 1 hn' one_ne_zero).squarefree.squarefree_of_dvd hdvd,
+    hdvd, by simpa using irreducible_X_sub_C (1 : P.ResidueField)⟩
+
+/-- **The places of a radical extension where the radical is `1`.** Let `y` generate `F'` over
+`F` with `y ^ n = u` and `[F' : F] = n`, for `n` invertible in `k`. If `u ≡ 1` at a place `P` of
+`F`, then exactly one place of `F' / k'` over `P` has `y ≡ 1`. Its relative degree is one
+(`TauCeti.Place.relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one`). -/
+theorem existsUnique_restrict_eq_and_valuation_sub_one_lt_one_of_pow_eq
+    (hF : IsFunctionField k F) (P : Place k F) {y : F'} {n : ℕ} {u : F} (hgen : F⟮y⟯ = ⊤)
+    (hy : y ^ n = algebraMap F F' u) (hfr : Module.finrank F F' = n) (hn : (n : k) ≠ 0)
+    (hu : P.valuation (u - 1) < 1) :
+    ∃! P' : Place k' F', P'.restrict k F = P ∧ P'.valuation (y - 1) < 1 := by
+  obtain ⟨_, φ, hmin, hsq, hdvd, hirr⟩ :=
+    exists_map_eq_minpoly_of_pow_eq_of_valuation_sub_one_lt_one P hgen hy hn hu
+  have hφ : φ.Monic := monic_of_map_eq_minpoly hmin
+  -- The reduction of `φ` has degree `n`, so it is all of `X ^ n - 1`, which `X - 1` divides.
+  have hred : X ^ n - C 1 = φ.map (IsLocalRing.residue P.integers) :=
+    eq_of_monic_of_dvd_of_natDegree_le (hφ.map _)
+      (monic_X_pow_sub_C 1 fun h ↦ hn (by rw [h, Nat.cast_zero])) hdvd <| by
+        rw [natDegree_X_pow_sub_C, hφ.natDegree_map,
+          natDegree_eq_finrank_of_map_eq_minpoly hgen hmin, hfr]
+  simpa using existsUnique_restrict_eq_and_valuation_integersEval_lt_one (k' := k') hF P hgen
+    hmin hsq hirr (hred ▸ by simpa using sub_dvd_pow_sub_pow (X : P.ResidueField[X]) 1 n)
+
+/-- **The places of a radical extension where the radical is `1` have relative degree one.** Let
+`y` generate `F'` over `F` with `y ^ n = u`, for `n` invertible in `k`. A place of `F' / k'` at
+which `y ≡ 1` has relative degree one over `F`. When `[F' : F] = n`, there is exactly one such
+place over each place of `F` at which `u ≡ 1`
+(`TauCeti.Place.existsUnique_restrict_eq_and_valuation_sub_one_lt_one_of_pow_eq`). -/
+theorem relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one (hF : IsFunctionField k F)
+    {y : F'} {n : ℕ} {u : F} (hgen : F⟮y⟯ = ⊤) (hy : y ^ n = algebraMap F F' u)
+    (hn : (n : k) ≠ 0) {P' : Place k' F'} (hv : P'.valuation (y - 1) < 1) :
+    relativeDegree k F P' = 1 := by
+  -- `u = y ^ n ≡ 1` at `P'`, hence also at the place below it.
+  have hu : (P'.restrict k F).valuation (u - 1) < 1 := by
+    have h := P'.valuation.map_pow_sub_one_lt_one hv n
+    rwa [hy, ← map_one (algebraMap F F'), ← map_sub,
+      Valuation.HasExtension.val_map_lt_one_iff (P'.restrict k F).valuation] at h
+  obtain ⟨_, φ, hmin, hsq, -, hirr⟩ :=
+    exists_map_eq_minpoly_of_pow_eq_of_valuation_sub_one_lt_one _ hgen hy hn hu
+  rw [relativeDegree_eq_of_valuation_integersEval_lt_one hF hgen hmin hsq hirr rfl
+    (by simpa using hv), Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
+    natDegree_X_sub_C]
+
+end ResidueOne
 
 end Place
 
