@@ -16,7 +16,7 @@ matrix `Qᴴ A Q`, where `Q = H₀ H₁ ⋯ H_{n-3}` is a product of `n - 2` Hou
 when `n ≤ 2`) and the `k`-th reflector `H_k` fixes the coordinates `0, …, k`. If `A` is Hermitian,
 then so is `Qᴴ A Q`, which is then tridiagonal. This reduction is the first stage of the dense
 eigenvalue algorithms: the QR algorithm is run on the Hessenberg (or, in the Hermitian case,
-tridiagonal) matrix, whose shape every shifted QR step keeps.
+tridiagonal) matrix.
 
 The reflectors are chosen one column at a time. Let `B = H_{k-1} ⋯ H₀ A H₀ ⋯ H_{k-1}`, and
 suppose that its columns `0, …, k - 1` vanish below the subdiagonal. The reflector `H_k` in a
