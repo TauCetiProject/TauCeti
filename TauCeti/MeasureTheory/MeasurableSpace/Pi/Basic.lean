@@ -53,9 +53,9 @@ The coordinate disagreement event is measurable when singletons in that coordina
 condition as well (`TauCeti.measurableSet_setOf_forall_eq`).
 For a countable index type and a codomain with a measurable diagonal, the event that a measurable
 family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
-When `α` carries the trivial σ-algebra, a measurable set of families `ι → α × β` containing every
-family whose first component at one index is a given point contains every family
-(`TauCeti.eq_univ_of_setOf_fst_apply_eq_subset`).
+When `α` carries the trivial σ-algebra, a measurable set of families `ι → α × β` sees only the
+second components: two families with the same second components both lie in it or both lie
+outside it (`TauCeti.mem_iff_of_forall_snd_eq`).
 
 ## Main definitions
 
@@ -96,11 +96,12 @@ theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [C
   exact .iInter fun x => .iInter fun y =>
     measurableSet_eq_fun ((measurable_pi_apply x).comp hF) ((measurable_pi_apply y).comp hF)
 
-/-- When `α` carries the trivial σ-algebra, a measurable set of families `ι → α × β` containing
-every family whose first component at `i` is `b` contains every family. -/
-theorem eq_univ_of_setOf_fst_apply_eq_subset {ι α β : Type*} [mα : MeasurableSpace α]
-    [MeasurableSpace β] (hm : mα = ⊥) {i : ι} {b : α} {T : Set (ι → α × β)}
-    (hT : MeasurableSet T) (hbT : {ω | (ω i).1 = b} ⊆ T) : T = Set.univ := by
+/-- When `α` carries the trivial σ-algebra, a measurable set of families `ι → α × β` sees only the
+second components: two families with the same second components both lie in it or both lie
+outside it. -/
+theorem mem_iff_of_forall_snd_eq {ι α β : Type*} [mα : MeasurableSpace α] [MeasurableSpace β]
+    (hm : mα = ⊥) {T : Set (ι → α × β)} (hT : MeasurableSet T) {ω ω' : ι → α × β}
+    (h : ∀ t, (ω t).2 = (ω' t).2) : ω ∈ T ↔ ω' ∈ T := by
   -- Every measurable set of families is a preimage under the family of second components.
   have hpi : (MeasurableSpace.pi : MeasurableSpace (ι → α × β)) =
       MeasurableSpace.pi.comap (Pi.map fun _ ↦ (Prod.snd : α × β → β)) := by
@@ -108,11 +109,8 @@ theorem eq_univ_of_setOf_fst_apply_eq_subset {ι α β : Type*} [mα : Measurabl
     congr 1
     funext
     rw [Prod.instMeasurableSpace, MeasurableSpace.prod, hm, MeasurableSpace.comap_bot, bot_sup_eq]
-  obtain ⟨N, -, hN⟩ := hpi ▸ hT
-  refine Set.eq_univ_of_forall fun ω ↦ ?_
-  have hω : (fun t ↦ (b, (ω t).2)) ∈ T := hbT rfl
-  rw [← hN] at hω ⊢
-  exact hω
+  obtain ⟨N, -, rfl⟩ := hpi ▸ hT
+  exact Iff.of_eq (congrArg (· ∈ N) (funext h))
 
 namespace MeasureTheory
 
