@@ -70,6 +70,9 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
 * `TauCeti.sum_charIdempotent`: for a finite commutative group with enough roots of unity, the
   character idempotents sum to `1`.
 * `TauCeti.completeOrthogonalIdempotents_charIdempotent`: they form a complete orthogonal family.
+* `TauCeti.MonoidAlgebra.completeOrthogonalIdempotents_mapAlgHom_charIdempotent`: the family
+  stays complete and orthogonal after extending coefficients to any `O`-algebra. Its sum is
+  still `1` (`IsUnit.sum_mapAlgHom_charIdempotent`).
 * `TauCeti.mem_charIdempotent_smul_top_iff`: the eigencharacter criterion for the isotypic
   component `e_χ M`.
 * `TauCeti.isInternal_charIdempotent_smul_top`: the isotypic decomposition `M = ⨁_χ e_χ M`.
@@ -293,6 +296,24 @@ unit. -/
 theorem completeOrthogonalIdempotents_charIdempotent (hH : IsUnit (Nat.card H : O)) :
     CompleteOrthogonalIdempotents (charIdempotent : (H →* Oˣ) → MonoidAlgebra O H) :=
   ⟨orthogonalIdempotents_charIdempotent, sum_charIdempotent hH⟩
+
+/-- For a finite abelian group split over a domain in which its order is a unit, the character
+idempotents remain a complete orthogonal family after extending coefficients to any algebra. -/
+theorem MonoidAlgebra.completeOrthogonalIdempotents_mapAlgHom_charIdempotent
+    (A : Type*) [Semiring A] [Algebra O A] (hH : IsUnit (Nat.card H : O)) :
+    CompleteOrthogonalIdempotents fun χ : H →* Oˣ ↦
+      mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) := by
+  simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
+    (completeOrthogonalIdempotents_charIdempotent hH).map (mapAlgHom H (Algebra.ofId O A)).toRingHom
+
+/-- After extending coefficients to any `O`-algebra `A`, the character idempotents still sum
+to `1` when the finite abelian group splits over the domain `O` and its order is a unit. -/
+theorem _root_.IsUnit.sum_mapAlgHom_charIdempotent {O A H : Type*} [CommRing O] [Semiring A]
+    [Algebra O A] [CommGroup H] [Fintype H] [IsDomain O]
+    [HasEnoughRootsOfUnity O (Monoid.exponent H)]
+    (hH : IsUnit (Nat.card H : O)) :
+    ∑ χ : H →* Oˣ, mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) = 1 :=
+  (MonoidAlgebra.completeOrthogonalIdempotents_mapAlgHom_charIdempotent A hH).complete
 
 /-- **The isotypic decomposition**: for a finite commutative group `H` and a domain `O` with enough
 roots of unity in which `#H` is a unit, every `O[H]`-module is the internal direct sum of its
