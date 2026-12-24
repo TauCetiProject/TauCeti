@@ -12,6 +12,7 @@ public import Mathlib.Analysis.RCLike.Basic
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
@@ -29,6 +30,10 @@ algebra, so it is analytic there too.
 It supplies the local logarithm needed to define the Baker–Campbell–Hausdorff map near the
 origin.
 
+In a complete normed algebra over a normed field of characteristic zero, the series for
+`log (1 + z)` converges uniformly on each closed ball `‖z‖ ≤ r` with `r < 1`, even when
+the scalar norm is trivial.
+
 ## Main results
 
 * `NormedSpace.logSeries_apply`: the homogeneous terms of `NormedSpace.logSeries`.
@@ -36,6 +41,8 @@ origin.
 * `NormedSpace.one_le_logSeries_radius`: the radius of convergence is at least one.
 * `NormedSpace.hasSum_log_of_norm_sub_one_lt_one`: the series converges to `NormedSpace.log y`
   for `‖y - 1‖ < 1`.
+* `NormedSpace.tendstoUniformlyOn_logSeries`: in characteristic zero the series for
+  `log (1 + z)` converges uniformly on each closed ball `‖z‖ ≤ r` with `r < 1`.
 * `NormedSpace.log_hasFPowerSeriesOnBall`: the series represents `NormedSpace.log` on the
   unit ball about one.
 * `NormedSpace.analyticOnNhd_log_ball_one`: `NormedSpace.log` is analytic on `Metric.ball 1 1`.
@@ -80,6 +87,32 @@ theorem logSeries_partialSum_three (u : A) :
   norm_num [neg_div, neg_smul, sub_eq_add_neg]
 
 end Algebra
+
+variable (𝕂 A : Type*) [NormedField 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A]
+  [CompleteSpace A] [CharZero 𝕂] in
+/-- In a complete normed algebra over a normed field of characteristic zero, the partial sums
+of the logarithm series converge uniformly to `log (1 + z)` on `‖z‖ ≤ r` for `0 ≤ r < 1`. -/
+theorem tendstoUniformlyOn_logSeries {r : ℝ≥0} (hr : r < 1) :
+    TendstoUniformlyOn (fun n (z : A) ↦ ∑ k ∈ Finset.range n,
+      ((-1) ^ (k + 1) / k : 𝕂) • z ^ k) (fun z ↦ log (1 + z)) atTop
+      (Metric.closedBall 0 r) := by
+  -- For r < s < 1, the factor (r / s)ⁿ absorbs the growth of ‖n⁻¹‖.
+  obtain ⟨s, hrs, hs⟩ := exists_between (NNReal.coe_lt_one.mpr hr)
+  have hs₀ := r.coe_nonneg.trans_lt hrs
+  have hcoeff := NormedField.tendsto_norm_inv_natCast_mul_pow 𝕂
+    (div_nonneg r.coe_nonneg hs₀.le) ((div_lt_one hs₀).mpr hrs)
+  simp only [log_eq_tsum 𝕂, add_sub_cancel_left]
+  refine tendstoUniformlyOn_tsum_nat_eventually (summable_geometric_of_lt_one hs₀.le hs) ?_
+  filter_upwards [eventually_gt_atTop 0, hcoeff.eventually_lt_const zero_lt_one] with n hn hc z hz
+  calc
+    _ = ‖(n : 𝕂)⁻¹‖ * ‖z ^ n‖ := by simp [norm_smul, norm_div]
+    _ ≤ ‖(n : 𝕂)⁻¹‖ * (r : ℝ) ^ n := by
+      gcongr
+      exact (norm_pow_le' z hn).trans
+        (pow_le_pow_left₀ (norm_nonneg _) (mem_closedBall_zero_iff.mp hz) n)
+    _ ≤ s ^ n := by
+      apply (div_le_one (pow_pos hs₀ n)).mp
+      simpa only [mul_div_assoc, ← div_pow] using hc.le
 
 section Normed
 
