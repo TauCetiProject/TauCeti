@@ -16,7 +16,8 @@ The Gromov product `(y | z)_x = (d(x, y) + d(x, z) - d(y, z)) / 2` of a pseudome
 continuous in its three arguments, and `1`-Lipschitz in each of them separately. In one-sided form,
 the bound for the base point is `(y | z)_x ≤ d(x, w) + (y | z)_w`. When `w` lies between `y` and
 `z`, that is when `(y | z)_w = 0`, it says that the Gromov product `(y | z)_x` is at most the
-distance from `x` to `w`.
+distance from `x` to `w`. In particular, whether a family of Gromov products tends to infinity does
+not depend on the base point.
 
 ## References
 
@@ -26,6 +27,8 @@ distance from `x` to `w`.
 public section
 
 namespace Metric
+
+open Filter
 
 variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
@@ -67,6 +70,17 @@ theorem abs_gromovProduct_sub_gromovProduct_le_dist_basepoint (x w y z : X) :
   grind [gromovProduct_le_dist_add_gromovProduct x w y z,
     gromovProduct_le_dist_add_gromovProduct w x y z, dist_comm]
 
+/-- Whether the Gromov products of two families of points tend to infinity does not depend on the
+base point. -/
+theorem tendsto_gromovProduct_atTop_iff {ι : Type*} {l : Filter ι} {f g : ι → X} (p q : X) :
+    Tendsto (fun i ↦ gromovProduct p (f i) (g i)) l atTop ↔
+      Tendsto (fun i ↦ gromovProduct q (f i) (g i)) l atTop := by
+  suffices H : ∀ p q : X, Tendsto (fun i ↦ gromovProduct p (f i) (g i)) l atTop →
+      Tendsto (fun i ↦ gromovProduct q (f i) (g i)) l atTop from ⟨H p q, H q p⟩
+  exact fun p q h ↦ tendsto_atTop_mono
+    (fun i ↦ neg_add_le_iff_le_add.2 (gromovProduct_le_dist_add_gromovProduct p q (f i) (g i)))
+    (tendsto_atTop_add_const_left l (-dist p q) h)
+
 /-- The Gromov product is `1`-Lipschitz in its last argument. By `Metric.gromovProduct_comm` it is
 also `1`-Lipschitz in its second argument. -/
 theorem abs_gromovProduct_sub_gromovProduct_le_dist_right (x y z z' : X) :
@@ -74,5 +88,10 @@ theorem abs_gromovProduct_sub_gromovProduct_le_dist_right (x y z z' : X) :
   rw [abs_sub_le_iff]
   grind [gromovProduct_eq, dist_comm, dist_triangle x z z', dist_triangle x z' z,
     dist_triangle y z z', dist_triangle y z' z]
+
+/-- The Gromov product of two real numbers at `0`. -/
+theorem gromovProduct_real_zero (s t : ℝ) :
+    gromovProduct 0 s t = max (max (min s t) (min (-s) (-t))) 0 := by
+  grind [gromovProduct_eq, Real.dist_eq]
 
 end Metric
