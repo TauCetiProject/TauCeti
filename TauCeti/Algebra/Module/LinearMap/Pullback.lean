@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Fibre products of modules
@@ -190,8 +191,8 @@ theorem surjective_pullbackLift_iff {a : P →ₗ[R] M₁} {b : P →ₗ[R] M₂
     obtain ⟨y, hy⟩ := hs ⟨(a x, 0), (mem_pullback_iff).mpr hx'⟩
     have he := congrArg Subtype.val hy
     simp only [coe_pullbackLift_apply, Prod.mk.injEq] at he
-    refine Submodule.mem_sup.mpr ⟨x - y, ?_, y, mem_ker.mpr he.2, sub_add_cancel x y⟩
-    rw [mem_ker, sub_eq_add_neg, map_add, ← he.1, ← map_add, add_neg_cancel, map_zero]
+    exact Submodule.mem_sup.mpr
+      ⟨x - y, a.sub_mem_ker_iff_eq.mpr he.1.symm, y, mem_ker.mpr he.2, sub_add_cancel x y⟩
   · intro hker x
     obtain ⟨u, hu⟩ := ha x.val.1
     obtain ⟨v, hv⟩ := hb x.val.2
@@ -201,8 +202,7 @@ theorem surjective_pullbackLift_iff {a : P →ₗ[R] M₁} {b : P →ₗ[R] M₂
         _ = g x.val.2 := pullback_comm_sq_apply f g x
         _ = (g.comp b) v := (congrArg g hv).symm
         _ = (f.comp a) v := (DFunLike.congr_fun h v).symm
-    have hp : u - v ∈ (f.comp a).ker := by
-      rw [mem_ker, sub_eq_add_neg, map_add, huv, ← map_add, add_neg_cancel, map_zero]
+    have hp : u - v ∈ (f.comp a).ker := (f.comp a).sub_mem_ker_iff_eq.mpr huv
     obtain ⟨s, hs, t, ht, hst⟩ := Submodule.mem_sup.mp (hker hp)
     have hst' : u = v + t + s := by
       calc

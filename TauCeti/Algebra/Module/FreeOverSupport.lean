@@ -345,7 +345,7 @@ theorem isFreeOverSupport_pullback_of_span_eq_top (h₁ : IsFreeOverSupport A M�
       rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, hu]
     have hw' : Function.Surjective (Fintype.linearCombination A w) := by
       rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, hw]
-    change Function.Surjective (f.pullbackLift g _ _ hcomm)
+    dsimp only [Φ]
     rw [LinearMap.surjective_pullbackLift_iff hcomm hu' hw',
       (isFreeOverSupport_iff_ker_eq_annihilator_smul_top (hf.comp hu')).mp h,
       (isFreeOverSupport_iff_ker_eq_annihilator_smul_top hu').mp h₁,

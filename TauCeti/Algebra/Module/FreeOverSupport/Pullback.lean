@@ -18,8 +18,9 @@ supports, the fibre product is free of that rank over its support if and only if
 `Ann M = Ann M₁ + Ann M₂`, provided the target annihilator lies in the Jacobson radical.
 For nonzero common targets this generalizes the local-ring criterion in
 `Module.isFreeOverSupport_pullback_iff_annihilator_le`.
-The proof lifts a presentation of the target and uses superfluous kernels to show the lifts
-are surjective.
+The proof composes a presentation of the first factor with its surjection to the common target.
+It lifts this composite to the second factor and uses the superfluous kernel of the second
+surjection to show that the lift is surjective.
 
 ## References
 
@@ -54,20 +55,18 @@ theorem IsFreeOverSupport.pullback_iff_annihilator_le_of_le_jacobson
     obtain ⟨p, hp⟩ := hP.exists_span_eq_top
     exact annihilator_le_sup_of_span_pullback_eq_top h₁ h₂ hf hp
   · intro hann
-    obtain ⟨c, hc⟩ := hM.exists_surjective
-    obtain ⟨a, ha⟩ := Module.projective_lifting_property f c hf
-    obtain ⟨b, hb⟩ := Module.projective_lifting_property g c hg
-    obtain ⟨u, hu⟩ := h₁.exists_span_eq_top
+    obtain ⟨a, ha⟩ := h₁.exists_surjective
+    obtain ⟨b, hb⟩ := Module.projective_lifting_property g (f.comp a) hg
     obtain ⟨w, hw⟩ := h₂.exists_span_eq_top
-    have ha' := (hM.isSuperfluous_ker hu hf hI).surjective_of_surjective_comp (ha.symm ▸ hc)
-    have hb' := (hM.isSuperfluous_ker hw hg hI).surjective_of_surjective_comp (hb.symm ▸ hc)
+    have hb' : Function.Surjective b :=
+      (hM.isSuperfluous_ker hw hg hI).surjective_of_surjective_comp (by rw [hb]; exact hf.comp ha)
     refine isFreeOverSupport_pullback_of_span_eq_top h₁ h₂ hM hf
       (u := a ∘ Pi.basisFun R (Fin r)) (w := b ∘ Pi.basisFun R (Fin r)) ?_ ?_ ?_ hann
     · rw [Set.range_comp]
-      exact span_image_eq_top_of_surjective (Pi.basisFun R (Fin r)).span_eq ha'
+      exact span_image_eq_top_of_surjective (Pi.basisFun R (Fin r)).span_eq ha
     · rw [Set.range_comp]
       exact span_image_eq_top_of_surjective (Pi.basisFun R (Fin r)).span_eq hb'
-    · exact funext fun i ↦ DFunLike.congr_fun (ha.trans hb.symm) (Pi.basisFun R (Fin r) i)
+    · exact funext fun i ↦ (DFunLike.congr_fun hb (Pi.basisFun R (Fin r) i)).symm
 
 /-- Under the same Jacobson radical hypothesis, freeness over the support of
 the pullback is characterized by equality of the target annihilator and the sum of the two
