@@ -112,12 +112,9 @@ theorem modularCharacter_eq_one_of_discreteTopology_stabilizer (x : X)
 include μ in
 /-- A group acting transitively with discrete stabilizers on a space of
 finite invariant volume is unimodular. -/
-theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer [m.Regular] (x : X)
-    [DiscreteTopology (MulAction.stabilizer G x)] : m.IsMulRightInvariant := by
-  have hm := modularCharacter_eq_one_of_discreteTopology_stabilizer (G := G) μ x
-  constructor
-  intro g
-  rw [Measure.map_right_mul_eq_modularCharacter_smul_of_regular m, hm,
-    one_apply, one_smul]
+theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer (x : X)
+    [DiscreteTopology (MulAction.stabilizer G x)] : m.IsMulRightInvariant :=
+  (Measure.modularCharacter_eq_one_iff_isMulRightInvariant m).mp
+    (modularCharacter_eq_one_of_discreteTopology_stabilizer μ x)
 
 end MeasureTheory

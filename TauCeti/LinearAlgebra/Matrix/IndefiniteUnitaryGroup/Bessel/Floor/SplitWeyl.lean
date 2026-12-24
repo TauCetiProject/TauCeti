@@ -32,7 +32,7 @@ decomposition of `G_T` rests on.
 
 * `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading principal
   minors of the frame Gram matrix of `w_p`, and `w_p` commutes with `H_l`;
-  `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`;
+  `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`; `TauCeti.splitWeylElement_zero`: `w_0 = 1`;
   `TauCeti.splitWeylElement_congr`: `w_p` depends only on the `p_a` with `a < l`;
   `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup`,
   `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl`: the quotient of the
@@ -47,6 +47,7 @@ decomposition of `G_T` rests on.
   `e_c` to `p_c e*_c` for `c < l`.
 * `TauCeti.det_submatrix_mul_splitWeylElement`: for `s ∈ Q_j` and `a < j`, the minor of `s w_p`
   on the rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a` is `p₀ ⋯ p_a s_{i, e*_a}`.
+* `TauCeti.splitWeylElement_mulVec_apply_eStar`: the coordinate of `w_p v` at `e*_a`, `a < l`.
 
 ## References
 
@@ -66,7 +67,8 @@ rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a` follows a step o
 `New.Floors.Size.head_prod_mul_dual_mem_ofSize` in the file
 `src/New/Spanning/Frames/TwoGauges.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0) at commit `bc0e48a9c6`,
-which descends from grh-lean.
+which descends from grh-lean. That `w_0 = 1` is used there in
+`New.Floors.FloorGroups.weylElem_succ` (`src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`).
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -317,6 +319,16 @@ theorem splitWeylElement_inv : (splitWeylElement l p T)⁻¹ = splitWeylElement 
     simpa only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, Subgroup.coe_one,
       Units.val_one] using splitWeylMatrix_mul_splitWeylMatrix_star l p
 
+/-- The Weyl element of no hyperbolic pair is `1`. -/
+@[simp]
+theorem splitWeylElement_zero : splitWeylElement 0 p T = 1 := by
+  refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
+  rw [coe_splitWeylElement, Subgroup.coe_one, Units.val_one]
+  rcases j with b | j | b
+  · exact splitWeylMatrix_apply_inl_of_not_lt 0 p (Nat.not_lt_zero _) i
+  · exact splitWeylMatrix_apply_middle 0 p i j
+  · exact splitWeylMatrix_apply_eStar_of_not_lt 0 p (Nat.not_lt_zero _) i
+
 /-- The quotient `w_q⁻¹ w_p` of two Weyl elements of the first `l` hyperbolic pairs is the
 diagonal isometry with entries `p_a / q_a` at `e_a` and `star (q_a / p_a)` at `e*_a` for `a < l`,
 and `1` elsewhere. -/
@@ -462,6 +474,14 @@ theorem splitWeylElement_mul_apply_inl {l : ℕ} (p : Fin ϱ → Rˣ)
   · obtain rfl | hdc := eq_or_ne d c
     · simp [hc]
     · simp [hdc]
+
+/-- The coordinate of `w_p v` at `e*_a`, `a < l`, is `p_a` times that of `v` at `e_a`. -/
+theorem splitWeylElement_mulVec_apply_eStar {l : ℕ} (p : Fin ϱ → Rˣ) {a : Fin ϱ} (ha : (a : ℕ) < l)
+    (v : BesselIndex ϱ κ → R) :
+    (((splitWeylElement l p T : GL (BesselIndex ϱ κ) R) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ v) (.inr (.inr a)) = p a * v (.inl a) := by
+  rw [coe_splitWeylElement]
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, diagonal_apply, ha]
 
 /-- The quotient `w_p⁻¹ w'_p` of the Weyl elements of the first `a` and `a + 1` pairs fixes the
 basis vectors of floor below `a`. -/

@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Perfectoid.AMax.Theta
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
+import TauCeti.Algebra.Divisibility.Hom
+import TauCeti.RingTheory.Perfectoid.AMax.Reduction
+
+/-!
+# Frobenius descent of divisibility by `τ = φ⁻¹(μ)` in `B⁺_max`
+
+Let `C` be a complete perfectoid nonarchimedean field with valuation ring `𝒪[C]`, `ε` an element of
+its tilt with `μ = [ε] - 1`, `τ = φ⁻¹(μ)` and `B⁺_max = BMaxPlus p ε`, and let the untilt of
+`ε ^ (1 / p)` be a primitive `p`-th root of unity. Then divisibility by powers of `τ` descends
+along Frobenius: if `φ(τ) ^ n ∣ φ(b)` in `B⁺_max`, then `τ ^ n ∣ b`. The case `n = 1` transfers
+the description of `(τ) ⊆ A_inf` by the vanishing of `θ ∘ φ ^ (j + 1)`
+(`PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero`) to `B⁺_max`,
+using `TauCeti.Perfectoid.BMaxPlus.dvd_of_forall_theta_iterate_frobenius_eq_zero`; the general case
+follows by `TauCeti.pow_dvd_of_map_pow_dvd`, since `φ(τ) = μ` is a nonzerodivisor
+(`TauCeti.Perfectoid.BMaxPlus.algebraMap_mu_mem_nonZeroDivisors`).
+
+## Main results
+
+* `TauCeti.Perfectoid.BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_dvd_of_frobenius_dvd_frobenius`
+  and its power version
+  `BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_pow_dvd_of_frobenius_pow_dvd_frobenius`:
+  `φ(τ) ^ n ∣ φ(b)` implies `τ ^ n ∣ b`.
+
+## Provenance
+
+Adapted from the community Riemann Hypothesis project
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descending from `grh-lean`, https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean`
+(`New.Lift.Chart.tau_pow_dvd_of_frobEnd_tau_pow_dvd`), where `C = ℂ_p` and `τ ≠ 0` gives the
+nonzerodivisor property in a domain. Here the statements are made for any complete perfectoid
+field, without assuming that `B⁺_max` is a domain.
+-/
+
+public section
+
+open _root_.WittVector
+open scoped NormedField Valued
+
+namespace TauCeti.Perfectoid.BMaxPlus
+
+variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
+  [CompleteSpace C] [IsPerfectoidTateRing p C] [Fact ¬IsUnit (p : 𝒪[C])]
+  [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) 𝒪[C]]
+  (ε : PreTilt 𝒪[C] p)
+  (hε : IsPrimitiveRoot (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p)
+
+include hε in
+/-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity and `φ(τ)` divides `φ(b)` in
+`B⁺_max`, then `τ = φ⁻¹(μ)` divides `b`. -/
+theorem algebraMap_frobeniusEquiv_symm_mu_dvd_of_frobenius_dvd_frobenius {b : BMaxPlus p ε}
+    (h : frobenius p ε (algebraMap (WittVector p (PreTilt 𝒪[C] p)) (BMaxPlus p ε)
+        ((frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε))) ∣ frobenius p ε b) :
+    algebraMap (WittVector p (PreTilt 𝒪[C] p)) (BMaxPlus p ε)
+      ((frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε)) ∣ b := by
+  have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
+  have hθ := PreTilt.fontaineTheta_xi_eq_zero ε hε
+  obtain ⟨q, hq⟩ := h
+  refine dvd_of_forall_theta_iterate_frobenius_eq_zero p ε hξ hθ ?_ (s := fun j ↦ j + 1)
+    (fun a ha ↦ PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero
+      ε hε ha) fun j ↦ ?_
+  · have := hε.neZero'
+    exact mem_nonZeroDivisors_of_ne_zero (NeZero.ne _)
+  · rw [Function.iterate_succ_apply, hq, frobenius_algebraMap_wittVector,
+      RingEquiv.apply_symm_apply, iterate_map_mul, iterate_frobenius_algebraMap_wittVector,
+      map_mul, theta_algebraMap_wittVector, PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero
+        ε (PreTilt.untilt_eq_one_of_isPrimitiveRoot ε hε) j, map_zero, zero_mul]
+
+include hε in
+/-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity and `φ(τ) ^ n` divides `φ(b)`
+in `B⁺_max`, then `τ ^ n` divides `b`, for `τ = φ⁻¹(μ)`. -/
+theorem algebraMap_frobeniusEquiv_symm_mu_pow_dvd_of_frobenius_pow_dvd_frobenius
+    {b : BMaxPlus p ε} {n : ℕ}
+    (h : frobenius p ε (algebraMap (WittVector p (PreTilt 𝒪[C] p)) (BMaxPlus p ε)
+        ((frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε))) ^ n ∣ frobenius p ε b) :
+    algebraMap (WittVector p (PreTilt 𝒪[C] p)) (BMaxPlus p ε)
+      ((frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε)) ^ n ∣ b := by
+  have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
+  have hμ : frobenius p ε (algebraMap (WittVector p (PreTilt 𝒪[C] p)) (BMaxPlus p ε)
+      ((frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε))) ∈ nonZeroDivisors (BMaxPlus p ε) := by
+    rw [frobenius_algebraMap_wittVector, RingEquiv.apply_symm_apply]
+    exact algebraMap_mu_mem_nonZeroDivisors p ε hξ
+  exact pow_dvd_of_map_pow_dvd (frobenius p ε) (isRegular_iff_mem_nonZeroDivisors.mpr hμ)
+    (fun _ ↦ algebraMap_frobeniusEquiv_symm_mu_dvd_of_frobenius_dvd_frobenius ε hε) h
+
+end TauCeti.Perfectoid.BMaxPlus

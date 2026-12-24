@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.ModularCharacter.DiscreteStabilizer
 public import TauCeti.Topology.Algebra.GroupAction.ThickPart
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
@@ -58,6 +59,24 @@ variable [LocallyCompactSpace G] [LocallyCompactSpace X] [SecondCountableTopolog
   [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [NeZero μ]
   [SMulInvariantMeasure G X μ]
 
+omit [LocallyCompactSpace G] [MeasurableSpace X] [BorelSpace X] in
+private theorem secondCountableTopology_of_injOn_smul {V : Set G} (x : X)
+    (hV : IsOpen V) (h1 : 1 ∈ V) (hi : InjOn (fun g : G ↦ g • x) V) :
+    SecondCountableTopology G := by
+  have he : Topology.IsOpenEmbedding ((fun g : G ↦ g • x) ∘ (Subtype.val : V → G)) :=
+    Topology.isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr
+      ⟨continuous_subtypeVal.smul continuous_const, hi.injective,
+        (isOpenMap_smul_of_sigmaCompact x).comp hV.isOpenMap_subtypeVal⟩
+  have : SecondCountableTopology V := he.isEmbedding.secondCountableTopology
+  obtain ⟨S, hS, hcov⟩ : ∃ S : Set G, S.Countable ∧ ⋃ g ∈ S, g • V = univ :=
+    countable_cover_nhds_of_sigmaCompact fun g ↦ (hV.smul g).mem_nhds
+      ⟨1, h1, mul_one g⟩
+  let := hS.to_subtype
+  have : ∀ g : S, SecondCountableTopology (g.val • V : Set G) := fun g ↦
+    ((Homeomorph.mulLeft g.val).image V).symm.isEmbedding.secondCountableTopology
+  exact TopologicalSpace.secondCountableTopology_of_countable_cover (U := fun g : S ↦ g.val • V)
+    (fun g ↦ hV.smul g.val) (by rw [iUnion_subtype]; exact hcov)
+
 variable [IsFiniteMeasure μ]
 
 include μ in
@@ -75,17 +94,12 @@ theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     discreteTopology_of_isOpen_singleton_one (hu ▸ ho.preimage continuous_subtypeVal)
   borelize G
   let m : Measure G := Measure.haar
-  have hm := modularCharacter_eq_one_of_discreteTopology_stabilizer (G := G) μ x
-  have : m.IsInvInvariant := by
-    constructor
-    rw [Measure.inv_eq_withDensity_modularCharacter_of_regular, hm]
-    simp only [one_apply, ENNReal.coe_one]
-    exact withDensity_one
-  have : m.IsMulRightInvariant := by
-    rw [← Measure.inv_eq_self m]
-    infer_instance
+  have : m.IsMulRightInvariant := Measure.isMulRightInvariant_of_discreteTopology_stabilizer m μ x
   obtain ⟨K, hK, hK1, hinj⟩ :=
     exists_isCompact_forall_mem_compl_thinPart_injOn_smul (X := X) (ho.mem_nhds h1)
+  have : SecondCountableTopology G :=
+    secondCountableTopology_of_injOn_smul x isOpen_interior hK1 (hinj x hx)
+  have : m.IsInvInvariant := Measure.isInvInvariant_of_isMulRightInvariant m
   have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'
   have hf : m (interior K) ≠ ∞ := (measure_mono interior_subset |>.trans_lt hK.measure_lt_top).ne
   let A := (fun g : G ↦ g • x) '' interior K
