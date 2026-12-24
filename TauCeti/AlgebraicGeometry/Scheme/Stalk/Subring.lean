@@ -86,9 +86,9 @@ theorem algebraMap_stalkSubringEquiv_symm (x : X) [IsDomain (X.presheaf.stalk x)
 @[simp↓] theorem coe_stalkSubringEquiv_genericPoint
     [IsDomain (X.presheaf.stalk (genericPoint X))] (a : X.functionField) :
     ((X.stalkSubringEquiv (genericPoint X) a : X.stalkSubring _) : X.functionField) = a := by
-  obtain ⟨U, hU, s, hs⟩ := X.presheaf.exists_germ_eq (x := genericPoint X) a
-  have : Nonempty U := ⟨⟨_, hU⟩⟩
-  rw [← hs, Scheme.coe_stalkSubringEquiv_germ]
+  rw [coe_stalkSubringEquiv_apply, RingHom.algebraMap_toAlgebra,
+    TopCat.Presheaf.stalkSpecializes_refl]
+  rfl
 
 end
 

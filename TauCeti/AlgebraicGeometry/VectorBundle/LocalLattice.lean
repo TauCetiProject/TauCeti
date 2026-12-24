@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Module.Lattice.Full
@@ -226,11 +226,10 @@ def genericStalkEquiv :
   LinearEquiv.ofBijective (genericStalkLinear E) (by
     rw [genericStalkLinear, LinearMap.coe_toLinearMapOfCompHom]
     refine ⟨E.stalkToGenericFiber_injective _, ?_⟩
-    intro v
-    exact (E.mem_localLattice_iff _ _).mp (by
-      rw [E.localLattice_eq_top_of_coheight_eq_zero (Order.coheight_eq_zero.mpr
-        TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint)]
-      exact Submodule.mem_top))
+    apply LinearMap.range_eq_top.mp
+    rw [← localLattice_def]
+    exact E.localLattice_eq_top_of_coheight_eq_zero (Order.coheight_eq_zero.mpr
+      TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint))
 
 @[simp] theorem genericStalkEquiv_apply (v : E.obj.presheaf.stalk (genericPoint X)) :
     E.genericStalkEquiv v = E.stalkToGenericFiber (genericPoint X) v := by
