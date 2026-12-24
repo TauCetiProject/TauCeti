@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
+import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
 # Semi-invariant vectors of a comodule
@@ -22,6 +24,10 @@ be an element of `D`. A vector `m` of a comodule `V` with coaction `ρ` is semi-
 * `LinearMap.semiInvariants`: the submodule of the semi-invariant vectors.
 * `LinearMap.semiInvariants_id` and `LinearMap.semiInvariants_corestrict`: the comparisons with
   group-like weight spaces before and after corestriction.
+* `LinearMap.semiInvariants_one_corestrict`: along a morphism of coalgebras, the semi-invariant
+  vectors for `g = 1` are the fixed vectors of the corestricted comodule.
+* `LinearMap.mem_range_lTensor_subtype_semiInvariants_iff`: tensoring with a flat module commutes
+  with taking semi-invariant vectors.
 * `TauCeti.Comodule.Hom.map_mem_semiInvariants`: morphisms of comodules preserve semi-invariant
   vectors.
 -/
@@ -72,6 +78,43 @@ theorem semiInvariants_corestrict [Coalgebra R D] (f : C →ₗc[R] D) (g : Grou
   ext m
   rw [mem_semiInvariants, GroupLike.mem_weightSpace, Comodule.corestrict_coact,
     Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
+
+/-- Along a coalgebra morphism `f : C → D`, the semi-invariant vectors for the element `1` of `D`
+are the fixed vectors of the corestricted comodule: the vectors `m` with `(id ⊗ f)(ρ m) = m ⊗ 1`. -/
+theorem semiInvariants_one_corestrict [Coalgebra R D] [One D] (f : C →ₗc[R] D)
+    (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V] :
+    letI : Comodule R D V := Comodule.Corestrict f
+    f.toLinearMap.semiInvariants 1 V = (Comodule.fixedSubcomodule R D V).toSubmodule := by
+  let _ : Comodule R D V := Comodule.Corestrict f
+  ext m
+  rw [mem_semiInvariants, Subcomodule.mem_toSubmodule, Comodule.mem_fixedSubcomodule,
+    Comodule.corestrict_coact, Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
+
+/-- Tensoring with a flat module commutes with taking semi-invariant vectors: an element `z` of
+`N ⊗ V` lies in the image of `N ⊗ S`, for `S` the semi-invariant vectors of `V`, exactly when
+applying `(id ⊗ f) ∘ ρ` to its second factor gives `z ⊗ g`. -/
+theorem mem_range_lTensor_subtype_semiInvariants_iff {R C D N V : Type*} [CommRing R]
+    [AddCommGroup C] [Module R C] [Coalgebra R C] [AddCommGroup D] [Module R D] [AddCommGroup N]
+    [Module R N] [Module.Flat R N] [AddCommGroup V] [Module R V] [Comodule R C V]
+    (f : C →ₗ[R] D) (g : D) {z : N ⊗[R] V} :
+    z ∈ LinearMap.range ((f.semiInvariants g V).subtype.lTensor N) ↔
+      (TensorProduct.assoc R N V D).symm
+        ((f.lTensor V ∘ₗ coact (R := R) (C := C)).lTensor N z) = z ⊗ₜ[R] g := by
+  have hS : f.semiInvariants g V = LinearMap.eqLocus (f.lTensor V ∘ₗ coact (R := R) (C := C))
+      ((TensorProduct.mk R V D).flip g) := by
+    ext m
+    simp
+  have hg : TensorProduct.assoc R N V D (z ⊗ₜ[R] g) =
+      ((TensorProduct.mk R V D).flip g).lTensor N z := by
+    induction z using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+    | tmul n m => simp
+  have hrange : LinearMap.range ((f.semiInvariants g V).subtype.lTensor N) =
+      LinearMap.eqLocus ((f.lTensor V ∘ₗ coact (R := R) (C := C)).lTensor N)
+        (((TensorProduct.mk R V D).flip g).lTensor N) := by
+    rw [hS]
+    exact (Module.Flat.eqLocus_lTensor_eq R N _ _).symm
+  rw [hrange, LinearMap.mem_eqLocus, LinearEquiv.symm_apply_eq, hg]
 
 end LinearMap
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Classification
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.PeterWeyl
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.SemiInvariant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.AbsolutelySimple
 
 /-!
@@ -51,6 +52,13 @@ This file proves the following about it.
   (`TauCeti.GeneralLinear.biregularCoact_peterWeylEquiv`), for the action
   `((a, b) · f)(g) = f(a⁻¹ g b)` on functions, the first factor acting on the `L(d)*` and the
   second on the `L(d)`.
+* For a closed subgroup `N` of a linearly reductive `GLₙ`, the functions on `GLₙ` invariant under
+  right translation by `N` are the direct sum of the `L(d)* ⊗ L(d)^N` over the dominant weights
+  `d`, and the functions on which `N` acts through a character `χ` are the direct sum of the
+  `L(d)* ⊗ L(d)_χ` (`TauCeti.GeneralLinear.semiInvariantsPeterWeylEquiv`). The invariants are
+  those of the coaction: `f` is invariant when `(id ⊗ res)(Δ f) = f ⊗ 1`, for the restriction
+  `res` of functions to `N`. They are the fixed vectors of the comodule corestricted along `res`
+  (`LinearMap.semiInvariants_one_corestrict`).
 
 No surjectivity is asserted when `GLₙ` is not linearly reductive.
 
@@ -70,6 +78,8 @@ No surjectivity is asserted when `GLₙ` is not linearly reductive.
   ring is the internal direct sum of the coefficient spaces of the `L(d)`.
 * `TauCeti.GeneralLinear.biregularCoact_peterWeylEquiv`: the two-sided equivariance of the
   Peter–Weyl isomorphism.
+* `TauCeti.GeneralLinear.semiInvariantsPeterWeylEquiv`: the decomposition of the functions
+  that are semi-invariant under right translation.
 
 ## References
 
@@ -208,5 +218,35 @@ theorem biregularCoact_peterWeylEquiv
           (fun d : DominantWeight n ↦
             Module.Dual k (simpleSubcomodule k d) ⊗[k] simpleSubcomodule k d) x) :=
   Coalgebra.IsLinearlyReductive.biregularCoact_peterWeylEquivOfForallExistsEqSmulId ..
+
+variable {D : Type*} [AddCommGroup D] [Module k D] (f : coordinateHopfAlgebra k n →ₗ[k] D) (g : D)
+
+/-- **The semi-invariant functions on a linearly reductive `GLₙ`.** If `GLₙ` is linearly reductive
+over the field `k`, as it is in characteristic zero, then for every linear map `f` from the
+coordinate ring to a vector space `D` and every element `g` of `D`, the space of the functions
+`c` with `(id ⊗ f)(Δ c) = c ⊗ g` is the direct sum, over the dominant weights `d`, of the spaces
+`L(d)* ⊗ S(d)`, where `S(d)` is the space of the vectors `v` of the simple representation `L(d)`
+with `(id ⊗ f)(ρ v) = v ⊗ g`. The isomorphism sends `φ ⊗ v` to the matrix coefficient
+`x ↦ φ(x v)`. For `f` the restriction of functions to a closed subgroup `N` and `g = 1` it reads
+`⨁ L(d)* ⊗ L(d)^N ≃ O(GLₙ)^N`, for the invariants under right translation by `N`. -/
+def semiInvariantsPeterWeylEquiv :
+    (⨁ d : DominantWeight n, Module.Dual k (simpleSubcomodule k d) ⊗[k]
+        f.semiInvariants g (simpleSubcomodule k d)) ≃ₗ[k]
+      f.semiInvariants g (coordinateHopfAlgebra k n) :=
+  Comodule.matrixCoefficientSemiInvariantsEquiv _ f g
+    (coe_peterWeylEquiv h ▸ (peterWeylEquiv h).bijective)
+
+/-- The decomposition of the semi-invariant functions on `GLₙ` is the Peter–Weyl isomorphism on
+the image of `⨁ L(d)* ⊗ S(d)` in `⨁ L(d)* ⊗ L(d)`. -/
+@[simp]
+theorem coe_semiInvariantsPeterWeylEquiv_apply
+    (x : ⨁ d : DominantWeight n, Module.Dual k (simpleSubcomodule k d) ⊗[k]
+      f.semiInvariants g (simpleSubcomodule k d)) :
+    (semiInvariantsPeterWeylEquiv h f g x : coordinateHopfAlgebra k n) =
+      peterWeylEquiv h (DirectSum.lmap (fun d : DominantWeight n ↦
+        (f.semiInvariants g (simpleSubcomodule k d)).subtype.lTensor
+          (Module.Dual k (simpleSubcomodule k d))) x) := by
+  rw [coe_peterWeylEquiv]
+  exact Comodule.coe_matrixCoefficientSemiInvariantsEquiv_apply ..
 
 end TauCeti.GeneralLinear
