@@ -488,6 +488,18 @@ theorem coe_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
         (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [coe_finitePart, coe_onHom_snd, coe_ofFinite, coe_ofFinite, InvMemClass.coe_inv]
 
+/-- The finite part of `x ↦ x σ⁻¹` for the finite point `σ` of `G(s)` with `σ` the scalar `z` is
+the scalar `z⁻¹`. -/
+theorem coe_finitePart_onHom_ofFinite_of_eq_scalar {σ : finiteAdelicUnitaryGroup E n}
+    {z : (𝔸ᶠ[E])ˣ} (hσ : (σ : GL n 𝔸ᶠ[E]) = GeneralLinearGroup.scalar n z) :
+    (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s σ, ofFinite E s' 1)) :
+        GL (n' × n) 𝔸ᶠ[E]) = GeneralLinearGroup.scalar (n' × n) z⁻¹ := by
+  refine Units.ext ?_
+  rw [coe_finitePart_onHom_ofFinite, InvMemClass.coe_inv, hσ, ← map_inv, OneMemClass.coe_one,
+    Units.val_one, GeneralLinearGroup.coe_scalar, GeneralLinearGroup.coe_scalar, scalar_apply,
+    scalar_apply, diagonal_transpose, ← diagonal_one, diagonal_kronecker_diagonal]
+  simp only [one_mul]
+
 /-- The finite part of `x ↦ h x g⁻¹` at the finite points `g = (1, k)`, `h = (1, k′)` is
 `k′ ⊗ (k⁻¹)ᵀ`. -/
 theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGroup E n)
