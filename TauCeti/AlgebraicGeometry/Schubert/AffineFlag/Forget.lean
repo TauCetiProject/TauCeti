@@ -39,6 +39,8 @@ proper.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.isClosedImmersion_flagGrassmannianProductMap_left`: reindexing the
+  ambient products along a surjective `e`, which only repeats factors, is a closed immersion.
 * `TauCeti.AlgebraicGeometry.comap_flagIncidence_le`: forgetting steps preserves the incidence
   equations.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv_comp_flagSchemeForget`: on points the forgetful
@@ -98,6 +100,43 @@ theorem flagGrassmannianProductMap_comp {l : ℕ} (e : Fin m → Fin n) (e' : Fi
   flagGrassmannianProduct_hom_ext R M _ fun i ↦
     (by simp : _ = flagGrassmannianProductπ R M q (e (e' i))).trans
       (flagGrassmannianProductMap_π R M q (e ∘ e') i).symm
+
+/-- The product of the Grassmannians of a module is separated over the base. -/
+instance isSeparated_flagGrassmannianProduct_hom :
+    IsSeparated (flagGrassmannianProduct R M q).hom := by
+  rw [flagGrassmannianProduct_def]
+  -- Instance search cannot unify the class `@IsSeparated` with a `MorphismProperty Scheme`
+  -- metavariable, so the closure instance is supplied by name.
+  have := Over.isClosedUnderFiniteProducts @IsSeparated (X := Spec (.of R))
+  exact (MorphismProperty.overObj @IsSeparated).prop_product fun i ↦
+    inferInstanceAs (IsSeparated (toSpec R M (q i)))
+
+/-- **Repeating factors is a closed immersion.** If `e` is surjective, reindexing the ambient
+product along `e` is a closed immersion: its image is the locus where the factors with the same
+image under `e` agree. -/
+theorem isClosedImmersion_flagGrassmannianProductMap_left {e : Fin m → Fin n}
+    (he : Function.Surjective e) :
+    IsClosedImmersion (flagGrassmannianProductMap R M q e).left := by
+  -- projecting to one factor in each fibre of `e` is a retraction, and the target is separated
+  have h (j : Fin n) : ∃ p : (flagGrassmannianProduct R M (q ∘ e)).left ⟶ scheme R M (q j),
+      p ≫ toSpec R M (q j) = (flagGrassmannianProduct R M (q ∘ e)).hom ∧
+        (flagGrassmannianProductMap R M q e).left ≫ p = flagGrassmannianProductπ R M q j := by
+    obtain ⟨i, rfl⟩ := he j
+    exact ⟨flagGrassmannianProductπ R M (q ∘ e) i, flagGrassmannianProductπ_toSpec R M (q ∘ e) i,
+      flagGrassmannianProductMap_π R M q e i⟩
+  choose p hp hmap using h
+  let ρ := flagGrassmannianProductLift R M q p hp
+  have hρ : flagGrassmannianProductMap R M q e ≫ ρ = 𝟙 _ :=
+    flagGrassmannianProduct_hom_ext R M q fun j ↦ by simp [ρ, hmap]
+  have hsep : IsSeparated ρ.left := by
+    have : IsSeparated (ρ.left ≫ (flagGrassmannianProduct R M q).hom) := by
+      rw [Over.w]
+      infer_instance
+    exact IsSeparated.of_comp _ (flagGrassmannianProduct R M q).hom
+  have : IsClosedImmersion ((flagGrassmannianProductMap R M q e).left ≫ ρ.left) := by
+    rw [← Over.comp_left, hρ]
+    exact inferInstanceAs (IsClosedImmersion (𝟙 _))
+  exact IsClosedImmersion.of_comp _ ρ.left
 
 variable {R M q}
 variable {A : Type u} [CommRing A] [Algebra R A]

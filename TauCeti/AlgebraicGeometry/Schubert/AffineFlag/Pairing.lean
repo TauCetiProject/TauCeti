@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 public import TauCeti.RingTheory.Grassmannian.Isotropic
 
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+
 /-!
 # Orthogonality conditions on transition schemes
 
@@ -51,6 +53,8 @@ each other under the perfect pairing `Λ × Λ^∨ → R`.
   pairing condition.
 * `TauCeti.AlgebraicGeometry.transitionSchemeHomEquiv_comp_pairingSchemeι`: forgetting the
   pairing conditions keeps the family of points.
+* `TauCeti.AlgebraicGeometry.pairingIncidence_le_of_range_subset`: the pairing incidence is monotone
+  in the set of pairing conditions.
 * `TauCeti.AlgebraicGeometry.pairingScheme_hom_ext`: a morphism into the pairing scheme is
   determined by its structure map and its projections to the Grassmannians.
 
@@ -164,6 +168,29 @@ theorem comap_pairingIncidence
   Scheme.Hom.comap_idealSheafOfAffinePoints (transitionScheme R M q s t α).hom
     (fun p ↦ pairingPointIdeal u v ω (Over.homMk p.val p.property))
     (fun f _ _ h ↦ pairingPointIdeal_map f h) ⟨g.left, Over.w g⟩
+
+/-- **More pairing conditions give a larger incidence ideal.** If every condition
+`(u' c, v' c, ω' c)` is one of the conditions `(u b, v b, ω b)`, the pairing incidence of the former
+is contained in that of the latter. In particular the pairing incidence depends only on the set of
+pairing conditions. -/
+theorem pairingIncidence_le_of_range_subset {κ' : Type*} {u' v' : κ' → Fin n}
+    {ω' : κ' → LinearMap.BilinForm R M}
+    (h : Set.range (fun c ↦ (u' c, v' c, ω' c)) ⊆ Set.range fun b ↦ (u b, v b, ω b)) :
+    pairingIncidence R M q s t α u' v' ω' ≤ pairingIncidence R M q s t α u v ω := by
+  refine Scheme.IdealSheafData.le_of_comap_Spec_isLocalRing fun S _ _ φ ↦ ?_
+  let _ : Algebra R S := (Spec.preimage (φ ≫ (transitionScheme R M q s t α).hom)).hom.toAlgebra
+  let g : affineOver (R := R) S ⟶ transitionScheme R M q s t α :=
+    Over.homMk φ (Spec.map_preimage _).symm
+  have hle : pairingPointIdeal u' v' ω' g ≤ pairingPointIdeal u v ω g := iSup_le fun c ↦ by
+    obtain ⟨b, hb⟩ := h ⟨c, rfl⟩
+    obtain ⟨hu, hv, hω⟩ : u b = u' c ∧ v b = v' c ∧ ω b = ω' c := by simpa using hb
+    rw [← hu, ← hv, ← hω]
+    exact le_iSup_of_le b le_rfl
+  have key : (pairingIncidence R M q s t α u' v' ω').comap g.left ≤
+      (pairingIncidence R M q s t α u v ω).comap g.left := by
+    rw [comap_pairingIncidence, comap_pairingIncidence]
+    exact fun U ↦ Ideal.map_mono (Ideal.map_mono hle)
+  exact key
 
 /-- A morphism into the pairing scheme is determined by its structure map to the base and its
 projections to the Grassmannians. -/

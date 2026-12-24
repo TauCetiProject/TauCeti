@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Pi
+public import TauCeti.LinearAlgebra.BilinearForm.TwistedPi
 public import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.Grassmannian.Basic
+public import TauCeti.RingTheory.Grassmannian.Isotropic
 public import TauCeti.RingTheory.Grassmannian.RankLocus
 public import TauCeti.RingTheory.Grassmannian.StableLocus
 
@@ -37,6 +39,14 @@ the rank of the image of the axis `i` in the quotient. Its formation commutes wi
 quotient of that axis by its intersection with `T`, a finite projective module whose minors detect
 its rank, and upper bounds `k i` on ranks adding up to `∑ i, k i` are equalities.
 
+Conditions relating the summands are conditions on the direct sum. A map `f : M i → M j` carries
+the `i`th summand into the `j`th one exactly when the direct sum is stable under the block operator
+`single j ∘ f ∘ proj i` (`Module.Grassmannian.stableLocus_piBaseChange_eq_bot_iff`). If all `M i`
+are the same module `N` and `B i` are bilinear forms on `N`, the `i`th and the `σ i`th summands are
+orthogonal for `B i`, for every `i`, exactly when the direct sum is isotropic for the twisted
+orthogonal sum `LinearMap.BilinForm.twistedPi B σ`, and the ideals of the two conditions agree
+(`Module.Grassmannian.isotropicLocus_piBaseChange_twistedPi`).
+
 ## Main definitions
 
 * `Module.Grassmannian.pi`, `Module.Grassmannian.piBaseChange`: the direct sum of a finite family
@@ -49,6 +59,10 @@ its rank, and upper bounds `k i` on ranks adding up to `∑ i, k i` are equaliti
   image of the direct sum.
 * `Module.Grassmannian.piLocus_map`: the formation of `piLocus` commutes with base change.
 * `Module.Grassmannian.piLocus_eq_bot_iff`: `piLocus` vanishes exactly on the direct sums.
+* `Module.Grassmannian.stableLocus_piBaseChange_eq_bot_iff`: a direct sum is stable under a block
+  operator exactly when the block carries one summand into the other.
+* `Module.Grassmannian.isotropicLocus_piBaseChange_twistedPi`: the isotropic locus of a direct sum
+  for a twisted orthogonal sum of forms is the sum of the pairing loci of its summands.
 
 ## References
 
@@ -378,5 +392,66 @@ theorem piLocus_eq_bot_iff (T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A)) :
     (sum_rankAtStalk_quotient_comap_single hs p) i (Finset.mem_univ i)
 
 end Locus
+
+/-! ### Conditions relating the summands -/
+
+/-- A vector of the axis `i` lies in a direct sum exactly when it lies in the `i`th summand. -/
+theorem baseChange_single_mem_piBaseChange_iff {P : ∀ i, G(k i, A ⊗[R] M i; A)} {i : ι}
+    {x : A ⊗[R] M i} : (LinearMap.single R M i).baseChange A x ∈ (piBaseChange P).toSubmodule ↔
+      x ∈ (P i).toSubmodule := by
+  have h (j : ι) : (LinearMap.proj j).lTensor A ((LinearMap.single R M i).baseChange A x) =
+      (LinearMap.proj j ∘ₗ LinearMap.single R M i).lTensor A x := by
+    rw [LinearMap.lTensor_comp_apply, LinearMap.baseChange_eq_lTensor]
+  simp only [mem_piBaseChange_iff, h]
+  refine ⟨fun hx ↦ by simpa [LinearMap.proj_comp_single_same] using hx i, fun hx j ↦ ?_⟩
+  obtain rfl | hij := eq_or_ne j i
+  · simpa [LinearMap.proj_comp_single_same] using hx
+  · simp [LinearMap.proj_comp_single_ne R M _ _ hij]
+
+/-- **Stability of a direct sum under a block operator.** For a map `f : M i → M j`, a direct sum is
+stable under the endomorphism `single j ∘ f ∘ proj i` of the product exactly when the base change of
+`f` carries the `i`th summand into the `j`th summand. -/
+theorem stableLocus_piBaseChange_eq_bot_iff (P : ∀ i, G(k i, A ⊗[R] M i; A)) {i j : ι}
+    (f : M i →ₗ[R] M j) :
+    (piBaseChange P).stableLocus (LinearMap.single R M j ∘ₗ f ∘ₗ LinearMap.proj i) = ⊥ ↔
+      (P i).toSubmodule.map (f.baseChange A) ≤ (P j).toSubmodule := by
+  have h (x : A ⊗[R] (∀ i, M i)) :
+      (LinearMap.single R M j ∘ₗ f ∘ₗ LinearMap.proj i).baseChange A x ∈
+          (piBaseChange P).toSubmodule ↔
+        f.baseChange A ((LinearMap.proj i).baseChange A x) ∈ (P j).toSubmodule := by
+    rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp, LinearMap.comp_apply,
+      baseChange_single_mem_piBaseChange_iff, LinearMap.comp_apply]
+  rw [stableLocus_eq_bot_iff, Module.End.mem_invtSubmodule, Submodule.map_le_iff_le_comap]
+  refine ⟨fun H x hx ↦ ?_, fun H x hx ↦ (h x).2 (H (mem_piBaseChange_iff.1 hx i))⟩
+  have := (h _).1 (H (baseChange_single_mem_piBaseChange_iff.2 hx))
+  rwa [← LinearMap.comp_apply (LinearMap.baseChange A (LinearMap.proj i)),
+    ← LinearMap.baseChange_comp, LinearMap.proj_comp_single_same, LinearMap.baseChange_id,
+    LinearMap.id_apply] at this
+
+/-- **The isotropic locus of a direct sum.** For bilinear forms `B i` on a module `N` and a self-map
+`σ` of the index set, the isotropic locus of the direct sum of a family of points for the twisted
+orthogonal sum `∑ i, B i (x i) (y (σ i))` is the sum of the pairing loci of the `i`th and `σ i`th
+summands for `B i`. In particular the direct sum is isotropic exactly when, for every `i`, the
+`i`th and the `σ i`th summands are orthogonal for `B i`. -/
+theorem isotropicLocus_piBaseChange_twistedPi {N : Type*} [AddCommGroup N] [Module R N]
+    (P : ∀ i, G(k i, A ⊗[R] N; A)) (B : ι → LinearMap.BilinForm R N) (σ : ι → ι) :
+    (piBaseChange (M := fun _ ↦ N) P).isotropicLocus (LinearMap.BilinForm.twistedPi B σ) =
+      ⨆ i, (P i).pairingLocus (B i) (P (σ i)) := by
+  rw [isotropicLocus_eq_pairingLocus]
+  refine le_antisymm ((pairingLocus_le_iff _ _ _ _).2 fun x hx y hy ↦ ?_)
+    (iSup_le fun i ↦ (pairingLocus_le_iff _ _ _ _).2 fun x hx y hy ↦ ?_)
+  · rw [LinearMap.BilinForm.baseChange_twistedPi_apply]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i
+      (baseChange_apply_mem_pairingLocus _ _ _ (mem_piBaseChange_iff.1 hx i)
+        (mem_piBaseChange_iff.1 hy (σ i)))
+  · have hB : (LinearMap.BilinForm.twistedPi B σ).compl₁₂ (LinearMap.single R (fun _ ↦ N) i)
+        (LinearMap.single R (fun _ ↦ N) (σ i)) = B i := by
+      ext x y
+      rw [LinearMap.compl₁₂_apply, LinearMap.single_apply, LinearMap.single_apply,
+        LinearMap.BilinForm.twistedPi_apply_single_left, Pi.single_eq_same]
+    rw [← hB, LinearMap.BilinForm.baseChange_compl₁₂]
+    exact baseChange_apply_mem_pairingLocus _ _ _
+      (baseChange_single_mem_piBaseChange_iff (M := fun _ ↦ N).2 hx)
+      (baseChange_single_mem_piBaseChange_iff (M := fun _ ↦ N).2 hy)
 
 end Module.Grassmannian
