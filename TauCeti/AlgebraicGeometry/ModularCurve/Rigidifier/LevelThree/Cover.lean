@@ -166,10 +166,11 @@ theorem isFppfLocallyPullback_gammaOneLevelThreeCyclic
   have hk : (gammaZero B N).map k.op (gammaOneLevelThreeCyclic B N) =
       (gammaZero B N).map (f ≫ X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a := by
     rw [← gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst,
-      Equiv.apply_symm_apply, NatTrans.naturality_apply, hb, map_op_comp_apply]
+      Equiv.apply_symm_apply, NatTrans.naturality_apply, hb, op_comp, Functor.map_comp_apply]
   rw [← hq]
   refine ⟨(EllObj.isoBaseChange q).inv ≫ k, ?_⟩
-  rw [map_op_comp_apply, hk, ← map_op_comp_apply, EllObj.isoBaseChange_inv_comp]
+  rw [op_comp, Functor.map_comp_apply, hk, ← Functor.map_comp_apply, ← op_comp,
+    EllObj.isoBaseChange_inv_comp]
 
 /-- Two scheme-valued invariants of cyclic subgroups, natural under change of families,
 agree everywhere if they agree on the universal pointed curve with full level three. -/

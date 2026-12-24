@@ -157,7 +157,8 @@ theorem exists_cover_gammaOneToGammaZero {X : EllObj B} (a : (gammaZero B N).obj
     rw [gammaZeroEquiv_gammaOneToGammaZero_app, gammaZeroEquiv_map]
     simpa only [b, Equiv.apply_symm_apply] using hI.symm
   refine ⟨(gammaOne B N).map (EllObj.isoBaseChange p).inv.op b, ?_⟩
-  rw [NatTrans.naturality_apply, hb, ← map_op_comp_apply, EllObj.isoBaseChange_inv_comp]
+  rw [NatTrans.naturality_apply, hb, ← Functor.map_comp_apply, ← op_comp,
+    EllObj.isoBaseChange_inv_comp]
 
 /-- Forgetting the generator is invariant under the diamond operators:
 `P` and `aP` generate the same cyclic subgroup. -/

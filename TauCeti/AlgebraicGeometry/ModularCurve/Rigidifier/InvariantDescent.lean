@@ -70,8 +70,8 @@ private theorem comp_eq_of_lifts {X Y Z : EllObj B} {a : P.obj (op X)}
   have hw : w ≫ q = v ≫ p := EllObj.Hom.lift_comp _ _ _ _
   -- `v ≫ k` and `w ≫ l` pull `s` back to the pull-backs of `a` along `v ≫ p = w ≫ q`
   have hs : P.map (v ≫ k).op s = P.map (w ≫ l).op s := by
-    rw [map_op_comp_apply, hk, ← map_op_comp_apply, ← hw, map_op_comp_apply, ← hl,
-      ← map_op_comp_apply]
+    simp only [op_comp, Functor.map_comp_apply, hk, hl]
+    simp only [← Functor.map_comp_apply, ← op_comp, hw]
   have he := hu (v ≫ k) (w ≫ l) hs
   have hvb : v.base = f := EllObj.baseChangeFunctorHom_base _
   have hwb : w.base = g := EllObj.Hom.lift_base _ _ _ _
@@ -142,7 +142,7 @@ theorem descInvariant_naturality {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X
   intro Y f k hk
   rw [← Category.assoc, ← EllObj.comp_base]
   apply base_comp_descInvariant u hu cover (f ≫ p) k
-  rw [hk, map_op_comp_apply]
+  rw [hk, op_comp, Functor.map_comp_apply]
 
 /-- The descended invariant of `s` itself is `u`. -/
 @[simp]

@@ -93,12 +93,6 @@ namespace ModuliProblem
 
 variable {B : Scheme.{u}} (P Q : ModuliProblem B) {X Y : EllObj B}
 
-variable {P} in
-/-- The pull-back of a level structure along a composite is the successive pull-back. -/
-theorem map_op_comp_apply {Z : EllObj B} (f : X ⟶ Y) (g : Y ⟶ Z) (a : P.obj (op Z)) :
-    P.map (f ≫ g).op a = P.map f.op (P.map g.op a) := by
-  rw [op_comp, Functor.map_comp_apply]
-
 /-- The **fibre** of a moduli problem `𝒫` over an object `X = (E/S)` of `Ell/B`: the functor
 `T ↦ 𝒫(E_T/T)` on schemes over `S`, where `E_T` is the base change of `E` along `T ⟶ S`. -/
 @[expose, simps!]
