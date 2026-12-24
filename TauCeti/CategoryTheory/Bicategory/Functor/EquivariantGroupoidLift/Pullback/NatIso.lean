@@ -39,12 +39,22 @@ two quasi-inverses `e.inverse` and `e'.inverse` of the same functor are isomorph
 (`CategoryTheory.Iso.isoInverseOfIsoFunctor`), and the two descents are equivalent up to
 this change of prescribed actions: the descent is independent of the choice of quasi-inverse.
 
+These comparisons are compatible with composition. For a second isomorphism `β : ψ' ≅ ψ''`, moving
+the prescribed actions along `α` and then along `β` agrees with moving them along `α ≪≫ β`, by the
+composition isomorphisms of the transport of `L` (`L.pullbackMapActionsTransHom α β`), and
+`L.pullbackMapActionsCompIso α β` identifies the comparison for `α` followed by that for `β` with
+the comparison for `α ≪≫ β`. Applied to three quasi-inverses, this says that the identifications of
+the three descents are coherent, and not only that the descents are pairwise equivalent.
+
 ## Main declarations
 
 * `TauCeti.EquivariantGroupoidLift.pullbackMapActions`: the pullback along `ψ`, with prescribed
   actions moved along the transport of `L` to those of the pullback along `ψ'`;
 * `TauCeti.EquivariantGroupoidLift.pullbackMapActionsHom`: the morphism of lifts from it to the
-  pullback along `ψ'`.
+  pullback along `ψ'`;
+* `TauCeti.EquivariantGroupoidLift.pullbackMapActionsTransHom`,
+  `TauCeti.EquivariantGroupoidLift.pullbackMapActionsCompIso`: the compatibility of these with
+  composites of natural isomorphisms.
 
 ## References
 
@@ -80,10 +90,7 @@ at `l` is the fiber comparison of `L` at `ψ l` followed by `L.transport (α.hom
     EquivariantGroupoidLift Λ (fun l ↦ actions (ψ'.obj l)) :=
   (L.pullback ψ).mapActions
     (fun l ↦ L.normalizedTransport.transportStrongTrans (α.hom.app l))
-    (fun l ↦ by
-      rw [NormalizedTransport.transportStrongTrans_app, Functor.toCatHom_toFunctor,
-        normalizedTransport_transport]
-      infer_instance)
+    (fun _ ↦ inferInstance)
 
 @[simp]
 lemma pullbackMapActions_joint :
@@ -267,5 +274,170 @@ lemma pullbackMapActionsHom_fiberIso_inv_as_app_toNatTrans_app (l : Λ)
       (L.fiberEquivalence (ψ'.obj l)).functor.map
         ((L.jointMap (α.hom.app l)).map ((L.fiberEquivalence (ψ.obj l)).unitInv.app Y)) :=
   (rfl)
+
+lemma pullbackMapActionsHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :
+    ((L.pullbackMapActionsHom α).fiberFunctorIso l).hom.app Y =
+      (L.fiberEquivalence (ψ'.obj l)).functor.map
+        ((L.jointMap (α.hom.app l)).map ((L.fiberEquivalence (ψ.obj l)).unit.app Y)) :=
+  -- The fiber of `L.pullbackMapActions α` at `l` is that of `L` at `ψ l` by definition.
+  ((L.pullbackMapActionsHom α).fiberFunctorIso_hom_app l Y).trans
+    (L.pullbackMapActionsHom_fiberIso_hom_as_app_toNatTrans_app α l _ Y)
+
+lemma pullbackMapActionsHom_fiberFunctorIso_inv_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :
+    ((L.pullbackMapActionsHom α).fiberFunctorIso l).inv.app Y =
+      (L.fiberEquivalence (ψ'.obj l)).functor.map
+        ((L.jointMap (α.hom.app l)).map ((L.fiberEquivalence (ψ.obj l)).unitInv.app Y)) :=
+  -- As for `pullbackMapActionsHom_fiberFunctorIso_hom_app`.
+  ((L.pullbackMapActionsHom α).fiberFunctorIso_inv_app l Y).trans
+    (L.pullbackMapActionsHom_fiberIso_inv_as_app_toNatTrans_app α l _ Y)
+
+/-! ### Composites of natural isomorphisms -/
+
+section Trans
+
+variable {ψ'' : Λ ⥤ Γ} (β : ψ' ≅ ψ'')
+
+/-- Moving the prescribed actions of the pullback along `ψ` first along `α` and then along `β`
+agrees with moving them along `α ≪≫ β`: the morphism of lifts with identity joint transformation
+whose fiber isomorphisms are the composition isomorphisms of the transport of `L`. -/
+-- Exposed so that the joint transformation is definitionally an identity, which the statement of
+-- `pullbackMapActionsCompIso` requires.
+@[expose] noncomputable def pullbackMapActionsTransHom :
+    ((L.pullbackMapActions α).mapActions
+      (fun l ↦ L.normalizedTransport.transportStrongTrans (β.hom.app l))
+      (fun _ ↦ inferInstance)).Hom (L.pullbackMapActions (α ≪≫ β)) :=
+  (L.pullback ψ).mapActionsCompHom _ _ _ _ _ _ fun l ↦
+    L.normalizedTransport.transportStrongTransComp (α.hom.app l) (β.hom.app l)
+      ((α ≪≫ β).hom.app l) rfl
+
+@[simp]
+lemma pullbackMapActionsTransHom_joint :
+    (L.pullbackMapActionsTransHom α β).joint = 𝟙 (L.pullback ψ).joint :=
+  (rfl)
+
+@[simp]
+lemma pullbackMapActionsTransHom_fiberIso_hom_as_app (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
+    ((L.pullbackMapActionsTransHom α β).fiberIso l).hom.as.app a =
+      (λ_ _).hom ≫ ((L.pullback ψ).comparison l).app a ◁
+          (L.normalizedTransport.transportStrongTransComp (α.hom.app l) (β.hom.app l)
+            ((α ≪≫ β).hom.app l) rfl).hom.as.app a ≫
+        (α_ (((L.pullback ψ).comparison l).app a)
+          ((L.normalizedTransport.transportStrongTrans (α.hom.app l)).app a)
+          ((L.normalizedTransport.transportStrongTrans (β.hom.app l)).app a)).inv :=
+  -- This is an instance of the lemma for `mapActionsCompHom`, since `L.pullbackMapActions` is
+  -- defined by `mapActions`.
+  (L.pullback ψ).mapActionsCompHom_fiberIso_hom_as_app _ _ _ _ _ _ _ l a
+
+@[simp]
+lemma pullbackMapActionsTransHom_fiberIso_inv_as_app (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
+    ((L.pullbackMapActionsTransHom α β).fiberIso l).inv.as.app a =
+      ((α_ (((L.pullback ψ).comparison l).app a)
+          ((L.normalizedTransport.transportStrongTrans (α.hom.app l)).app a)
+          ((L.normalizedTransport.transportStrongTrans (β.hom.app l)).app a)).hom ≫
+        ((L.pullback ψ).comparison l).app a ◁
+          (L.normalizedTransport.transportStrongTransComp (α.hom.app l) (β.hom.app l)
+            ((α ≪≫ β).hom.app l) rfl).inv.as.app a) ≫ (λ_ _).inv :=
+  -- As for `pullbackMapActionsTransHom_fiberIso_hom_as_app`.
+  (L.pullback ψ).mapActionsCompHom_fiberIso_inv_as_app _ _ _ _ _ _ _ l a
+
+lemma pullbackMapActionsTransHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :
+    ((L.pullbackMapActionsTransHom α β).fiberFunctorIso l).hom.app Y =
+      (L.transportComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).inv.app
+        ((L.fiberEquivalence (ψ.obj l)).functor.obj Y) := by
+  refine ((L.pullback ψ).mapActionsCompHom_fiberFunctorIso_hom_app _ _ _ _ _ _ _ l Y).trans ?_
+  -- The composition isomorphisms of `L.normalizedTransport` are those of `L` by definition.
+  exact NormalizedTransport.transportStrongTransComp_hom_as_app_toNatTrans_app _ _ _ _ _ _ _
+
+lemma pullbackMapActionsTransHom_fiberFunctorIso_inv_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :
+    ((L.pullbackMapActionsTransHom α β).fiberFunctorIso l).inv.app Y =
+      (L.transportComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).hom.app
+        ((L.fiberEquivalence (ψ.obj l)).functor.obj Y) := by
+  refine ((L.pullback ψ).mapActionsCompHom_fiberFunctorIso_inv_app _ _ _ _ _ _ _ l Y).trans ?_
+  -- As for `pullbackMapActionsTransHom_fiberFunctorIso_hom_app`.
+  exact NormalizedTransport.transportStrongTransComp_inv_as_app_toNatTrans_app _ _ _ _ _ _ _
+
+/-- The joint modification of `pullbackMapActionsCompIso`: the composition comparisons of the
+joint pseudofunctor of `L`, followed by the inverse left unitor. -/
+private noncomputable def pullbackMapActionsJointCompIso :
+    L.pullbackMapActionsJoint α ≫ L.pullbackMapActionsJoint β ≅
+      𝟙 (L.pullback ψ).joint ≫ L.pullbackMapActionsJoint (α ≪≫ β) :=
+  (L.joint.mapNatTransComp' _ _ _ (by simp)).symm ≪≫ (λ_ _).symm
+
+private lemma pullbackMapActionsJointCompIso_hom_as_app_toNatTrans_app (l : Λ)
+    (Y : L.jointFiber (ψ.obj l)) :
+    ((L.pullbackMapActionsJointCompIso α β).hom.as.app ⟨(l, SingleObj.star H)⟩).toNatTrans.app Y =
+      (L.jointMapComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).inv.app Y :=
+  -- The left unitor of `Cat` has identity components.
+  (Category.comp_id _).trans ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
+    (L.joint.mapNatTransComp'_inv_as_app _ _ _ _ ⟨(l, SingleObj.star H)⟩)).trans
+        (L.jointMapComp_inv_app (α.hom.app l) (β.hom.app l) _ rfl Y).symm)
+
+private lemma pullbackMapActionsJointCompIso_inv_as_app_toNatTrans_app (l : Λ)
+    (Y : L.jointFiber (ψ.obj l)) :
+    ((L.pullbackMapActionsJointCompIso α β).inv.as.app ⟨(l, SingleObj.star H)⟩).toNatTrans.app Y =
+      (L.jointMapComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).hom.app Y :=
+  -- As for `pullbackMapActionsJointCompIso_hom_as_app_toNatTrans_app`.
+  (Category.id_comp _).trans ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
+    (L.joint.mapNatTransComp'_hom_as_app _ _ _ _ ⟨(l, SingleObj.star H)⟩)).trans
+        (L.jointMapComp_hom_app (α.hom.app l) (β.hom.app l) _ rfl Y).symm)
+
+/-- The comparisons `pullbackMapActionsHom` of the pullbacks along isomorphic functors are
+compatible with composition: passing from `ψ` to `ψ'` along `α` and then to `ψ''` along `β` is
+isomorphic to passing from `ψ` to `ψ''` along `α ≪≫ β`. The joint modification is given by the
+composition comparisons of the joint pseudofunctor of `L`. Since the categories of morphisms of
+lifts are thin, this isomorphism is the only one, and it satisfies every coherence condition. -/
+noncomputable def pullbackMapActionsCompIso :
+    ((L.pullbackMapActionsHom α).mapActions
+        (fun l ↦ L.normalizedTransport.transportStrongTrans (β.hom.app l))
+        (fun _ ↦ inferInstance)).comp (L.pullbackMapActionsHom β) ≅
+      (L.pullbackMapActionsTransHom α β).comp (L.pullbackMapActionsHom (α ≪≫ β)) :=
+  Hom.isoMkOfFiberFunctorIso (L.pullbackMapActionsJointCompIso α β) (fun l Y ↦ by
+    let T l := L.normalizedTransport.transportStrongTrans (β.hom.app l)
+    have h₁ := (Hom.comp_fiberFunctorIso_hom_app (L.pullbackMapActionsTransHom α β)
+      (L.pullbackMapActionsHom (α ≪≫ β)) l Y).trans
+        (congrArg₂ (· ≫ ·) (L.pullbackMapActionsHom_fiberFunctorIso_hom_app (α ≪≫ β) l Y)
+          (L.pullbackMapActionsTransHom_fiberFunctorIso_hom_app α β l Y))
+    have h₂ := (Hom.comp_fiberFunctorIso_hom_app
+      ((L.pullbackMapActionsHom α).mapActions T (fun _ ↦ inferInstance))
+      (L.pullbackMapActionsHom β) l Y).trans
+        (congrArg₂ (· ≫ ·) (L.pullbackMapActionsHom_fiberFunctorIso_hom_app β l
+            ((L.jointMap (α.hom.app l)).obj Y))
+          (((L.pullbackMapActionsHom α).mapActions_fiberFunctorIso_hom_app T _ l Y).trans
+            (congrArg (L.transport (β.hom.app l)).map
+              (L.pullbackMapActionsHom_fiberFunctorIso_hom_app α l Y))))
+    -- The fibers of the pullbacks are those of `L` only up to unfolding, so the computed
+    -- components are combined by terms rather than by rewriting.
+    exact (congrArg₂ (· ≫ ·) (congrArg (L.fiberEquivalence (ψ''.obj l)).functor.map
+      (L.pullbackMapActionsJointCompIso_hom_as_app_toNatTrans_app α β l Y)) h₁).trans
+        ((L.map_jointMapComp_inv_app_comp_map_unit_comp_transportComp_inv_app (α.hom.app l)
+          (β.hom.app l) ((α ≪≫ β).hom.app l) rfl Y).trans h₂.symm))
+
+@[simp]
+lemma pullbackMapActionsCompIso_hom_joint_as_app_toNatTrans_app (l : Λ)
+    (Y : L.jointFiber (ψ.obj l)) :
+    ((L.pullbackMapActionsCompIso α β).hom.joint.as.app
+        ⟨(l, SingleObj.star H)⟩).toNatTrans.app Y =
+      (L.jointMapComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).inv.app Y := by
+  have h : (L.pullbackMapActionsCompIso α β).hom.joint =
+      (L.pullbackMapActionsJointCompIso α β).hom := by
+    unfold pullbackMapActionsCompIso
+    exact Hom.isoMkOfFiberFunctorIso_hom_joint _ _
+  rw [h]
+  exact L.pullbackMapActionsJointCompIso_hom_as_app_toNatTrans_app α β l Y
+
+@[simp]
+lemma pullbackMapActionsCompIso_inv_joint_as_app_toNatTrans_app (l : Λ)
+    (Y : L.jointFiber (ψ.obj l)) :
+    ((L.pullbackMapActionsCompIso α β).inv.joint.as.app
+        ⟨(l, SingleObj.star H)⟩).toNatTrans.app Y =
+      (L.jointMapComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).hom.app Y := by
+  have h : (L.pullbackMapActionsCompIso α β).inv.joint =
+      (L.pullbackMapActionsJointCompIso α β).inv := by
+    unfold pullbackMapActionsCompIso
+    exact Hom.isoMkOfFiberFunctorIso_inv_joint _ _
+  rw [h]
+  exact L.pullbackMapActionsJointCompIso_inv_as_app_toNatTrans_app α β l Y
+
+end Trans
 
 end TauCeti.EquivariantGroupoidLift
