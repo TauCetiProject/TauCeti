@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.W1p.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
-import TauCeti.Analysis.Sobolev.W1p.Convex
+import TauCeti.Analysis.Sobolev.Wkp.ContinuousRepresentative.Boundary
 import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Continuity up to the boundary on a mesh with connected stars
@@ -23,8 +22,10 @@ values in a Hausdorff space, do fit together when the stars of the mesh are conn
 shared facets, whose relative interiors lie in the open region, and any two cells containing a
 point are joined by a chain of cells containing it and sharing facets.
 
-On a convex cell a function of class `W^{1,∞}` is Lipschitz up to the boundary, so on such a mesh
-every element of `W^{1,∞}(Ω)` has a representative continuous on the closed region
+Let `d < r p`, or `p = 1` and `d ≤ r` (`1 ≤ p ≤ ∞`). On a convex cell the continuous representative
+of a function of class `W^{r,p}` extends continuously to the closed cell
+(`TauCeti.Wkp.exists_continuousOn_closure_eqOn_preciseRepresentative`), so on such a mesh every
+element of `W^{r,p}(Ω)` has a representative continuous on the closed region
 (`TauCeti.SimplicialMesh.HasConnectedStars.exists_continuousOn_domain_value_ae_eq`). It therefore
 has values at all nodes of a finite element, including those on the boundary.
 -/
@@ -79,41 +80,42 @@ theorem HasConnectedStars.exists_continuousOn_domain_eqOn (hM : M.HasConnectedSt
   obtain ⟨i, hi⟩ := M.mem_domain.1 (M.domainOpens_subset_domain hx)
   exact (hF i hi).trans (hin i ⟨hi, hx⟩).symm
 
-/-- **Continuity up to the boundary of `W^{1,∞}` functions.** On a mesh with connected stars, every
-element of `W^{1,∞}` of the open mesh domain is represented by a function continuous on the closed
-mesh region. On two triangles meeting only at a vertex this fails for the function equal to `0` on
-one and to `1` on the other. -/
+/-- **Continuity up to the boundary above the critical exponent.** On a mesh with connected stars,
+let `d < r p`, or `p = 1` and `d ≤ r` (`1 ≤ p ≤ ∞`). Then every element of `W^{r,p}` of the open
+mesh domain is represented by a function continuous on the closed mesh region. On two triangles
+meeting only at a vertex this fails for the function equal to `0` on one and to `1` on the other. -/
 theorem HasConnectedStars.exists_continuousOn_domain_value_ae_eq (hM : M.HasConnectedStars)
-    (u : W1p volume M.domainOpens ∞) :
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {r : ℕ} (hsob : (d : ℝ≥0∞) < r * p ∨ (p = 1 ∧ d ≤ r))
+    (u : Wkp volume M.domainOpens p r) :
     ∃ f : EuclideanSpace ℝ (Fin d) → ℝ, ContinuousOn f M.domain ∧
-      W1p.value u =ᵐ[volume.restrict M.domainOpens] f := by
+      Wkp.value r u =ᵐ[volume.restrict M.domainOpens] f := by
   rcases eq_or_ne d 0 with rfl | hd
-  · exact ⟨W1p.value u, continuous_of_discreteTopology.continuousOn, .rfl⟩
+  · exact ⟨Wkp.value r u, continuous_of_discreteTopology.continuousOn, .rfl⟩
   have : NeZero d := ⟨hd⟩
+  have hsob' : (Fintype.card (Fin d) : ℝ≥0∞) < r * p ∨ (p = 1 ∧ Fintype.card (Fin d) ≤ r) := by
+    simpa only [Fintype.card_fin] using hsob
   set f : EuclideanSpace ℝ (Fin d) → ℝ :=
-    MeasureTheory.preciseRepresentative volume (W1p.value u)
-  have hf : ContinuousOn f (M.domainOpens : Set _) :=
-    (W1p.locallyLipschitzOn_preciseRepresentative u).continuousOn
-  have hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] f := W1p.ae_eq_preciseRepresentative u
-  -- On each cell the restriction is Lipschitz up to the boundary, since the cell is convex.
+    MeasureTheory.preciseRepresentative volume (Wkp.value r u)
+  have hf : ContinuousOn f M.domainOpens :=
+    Wkp.continuousOn_preciseRepresentative_of_card_lt_mul hsob' u
+  -- The open cells are convex, so the representative extends continuously to each closed cell.
   have hcell (i : Fin M.numCells) : ∃ g : EuclideanSpace ℝ (Fin d) → ℝ,
       ContinuousOn g (M.cell i).closedInterior ∧ EqOn f g (M.cell i).cellOpen := by
+    set K := M.cell i
+    have hspan := M.affineSpan_cell_eq_top i
     have hle := M.cellOpen_le_domainOpens i
-    set w := W1p.restrictL hle u
-    have hgrad : ∀ᵐ x ∂volume.restrict ((M.cell i).cellOpen : Set _),
-        ‖W1p.gradient w x‖ ≤ ‖W1p.gradient w‖₊ := Lp.ae_norm_le_norm_top _
-    obtain ⟨g, hg, hwg⟩ := W1p.exists_lipschitzOnWith_closure_ae_eq_of_ae_norm_gradient_le
-      (M.cell i).convex_cellOpen w hgrad
-    rw [(M.cell i).closure_cellOpen
-      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))] at hg
-    refine ⟨g, hg.continuousOn, ?_⟩
-    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ (M.cell i).cellOpen.isOpen
-      (hf.mono hle) (hg.continuousOn.mono (M.cell i).cellOpen_subset_closedInterior)
-    have hfu : f =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] W1p.value u :=
-      Filter.EventuallyEq.symm (ae_restrict_of_ae_restrict_of_subset hle hu)
-    exact (hfu.trans (W1p.value_restrictL_ae hle u).symm).trans hwg
+    obtain ⟨g, hg, hgf⟩ := Wkp.exists_continuousOn_closure_eqOn_preciseRepresentative
+      (x₀ := K.incenter) (ρ := K.inradius)
+      (by simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior) K.inradius_pos
+      (fun y hy => K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hy))
+      hsob' (Wkp.restrictL hle r u)
+    rw [K.closure_cellOpen (K.cellOpen_nonempty hspan)] at hg
+    refine ⟨g, hg, fun x hx => .trans ?_ (hgf hx).symm⟩
+    exact (MeasureTheory.preciseRepresentative_congr_ae_nhds (K.cellOpen.isOpen.mem_nhds hx)
+      (Wkp.value_restrictL_ae hle r u)).symm
   choose g hg hfg using hcell
   obtain ⟨F, hF, hFf⟩ := hM.exists_continuousOn_domain_eqOn hf hg hfg
-  exact ⟨F, hF, hu.trans (hFf.symm.aeEq_restrict M.domainOpens.isOpen.measurableSet)⟩
+  exact ⟨F, hF, (Wkp.ae_eq_preciseRepresentative r u).trans
+    (hFf.symm.aeEq_restrict M.domainOpens.isOpen.measurableSet)⟩
 
 end TauCeti.SimplicialMesh

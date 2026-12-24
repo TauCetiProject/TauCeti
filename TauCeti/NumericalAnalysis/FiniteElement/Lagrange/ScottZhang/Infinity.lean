@@ -237,9 +237,10 @@ private theorem exists_norm_sub_le_of_le (hp : p ≠ ⊤) (hk : 0 < k) (hs : s �
           (Wkp.firstOrder s u - (M.lagrangeEquivW1p k ∞ v : W1p volume M.domainOpens ∞))
         ‖W1p.value w‖ + (M.cell i).cellDiam * ‖W1p.gradient w‖ ≤
           C * (M.cell i).cellDiam ^ (s + 1) * B := by
+  have hsob : ((n + 1 : ℕ) : ℝ≥0∞) < (s + 1 : ℕ) * ∞ ∨ ((∞ : ℝ≥0∞) = 1 ∧ n + 1 ≤ s + 1) :=
+    .inl (by rw [ENNReal.mul_top (by simp)]; exact ENNReal.natCast_lt_top _)
   obtain ⟨C₁, hC₁, hnodal⟩ := exists_globalInterpolation_norm_value_add_mul_norm_gradient_le
-    (d := n + 1) (p := ∞) σ hk hs
-    (.inl (by rw [ENNReal.mul_top (by simp)]; exact ENNReal.natCast_lt_top _))
+    (d := n + 1) (p := ∞) σ hk hs hsob
   obtain ⟨C₂, hC₂, hpoly⟩ :=
     exists_norm_value_add_mul_norm_gradient_le_of_forall_abs_node_le (d := n + 1) (p := ∞) σ k
   obtain ⟨C₃, hC₃, hnode⟩ := exists_abs_apply_sub_le (n := n) (k := k) hp hs σ
@@ -248,8 +249,7 @@ private theorem exists_norm_sub_le_of_le (hp : p ≠ ⊤) (hk : 0 < k) (hs : s �
   intro w
   have hh := (M.cell i).cellDiam_nonneg
   -- Compare with the nodal interpolant `v₀` of the continuous representative `f` of `u`.
-  obtain ⟨f, hf, huf⟩ := hM.exists_continuousOn_domain_value_ae_eq (Wkp.firstOrder s u)
-  rw [Wkp.value_firstOrder] at huf
+  obtain ⟨f, hf, huf⟩ := hM.exists_continuousOn_domain_value_ae_eq hsob u
   obtain ⟨v₀, hv₀, hv₀f⟩ := M.exists_mem_lagrangeSpace_eqOn_nodes hk f
   set y := W1p.restrictL hle (Wkp.firstOrder s u -
     (M.lagrangeEquivW1p k ∞ ⟨v₀, hv₀⟩ : W1p volume M.domainOpens ∞))
