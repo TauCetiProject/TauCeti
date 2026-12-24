@@ -46,6 +46,8 @@ constructions on Laurent series are natural.
   with another power series inside Hahn series, coefficient by coefficient.
 * `HahnSeries.map_aeval`: coefficientwise algebra maps commute with evaluating multivariate
   polynomials at Hahn series.
+* `HahnSeries.exists_map_eq_iff`: a series is in the image of a coefficientwise map exactly when
+  all its coefficients are in the range of the coefficient map.
 * `HahnSeries.mem_map_rangeS`: the range of a coefficientwise map consists of the series
   with all coefficients in the range of the coefficient map.
 * `HahnSeries.eqLocusS_mapRingHom`: coefficientwise maps preserve equalizers; for a faithfully
@@ -159,6 +161,16 @@ theorem exists_map_eq_of_coeff_mem_range (f : F) (y : HahnSeries Γ S)
   change f (c i) = y.coeff i
   by_cases hi : y.coeff i = 0 <;> simp [c, hi, hv]
 
+/-- A Hahn series is the image of a series under a coefficientwise map exactly when all its
+coefficients are in the range of the coefficient map. -/
+theorem exists_map_eq_iff {f : F} {x : S⟦Γ⟧} :
+    (∃ y : R⟦Γ⟧, y.map f = x) ↔ ∀ g, x.coeff g ∈ Set.range f := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨y, rfl⟩ g
+    exact ⟨y.coeff g, (map_coeff y f g).symm⟩
+  obtain ⟨y, -, hy⟩ := exists_map_eq_of_coeff_mem_range f x h
+  exact ⟨y, hy⟩
+
 end Zero
 
 section NonAssocSemiring
@@ -250,11 +262,7 @@ theorem mapRingHom_single (f : R →+* S) (a : Γ) (r : R) :
 in the range of the coefficient map. Compare `Polynomial.mem_map_rangeS`. -/
 theorem mem_map_rangeS {f : R →+* S} {x : S⟦Γ⟧} :
     x ∈ (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧).rangeS ↔ ∀ g, x.coeff g ∈ f.rangeS := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨y, rfl⟩ g
-    exact ⟨y.coeff g, rfl⟩
-  obtain ⟨y, -, hy⟩ := exists_map_eq_of_coeff_mem_range f x h
-  exact ⟨y, hy⟩
+  simp only [RingHom.mem_rangeS, mapRingHom_apply, exists_map_eq_iff, Set.mem_range]
 
 /-- **Coefficientwise maps preserve equalizers.** If `f : R →+* S` maps onto the equalizer of
 `g₁ g₂ : S →+* T`, then `mapRingHom f` maps onto the equalizer of `mapRingHom g₁` and

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Operations
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MixedPoint
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -45,6 +47,7 @@ basis matters only up to isomorphism.
 * `TauCeti.WeilDeligneParameter.algebraicComp_algebraicComp`: associativity.
 * `TauCeti.WeilDeligneParameter.IsFrobeniusSemisimple.algebraicComp`: composition preserves
   Frobenius semisimplicity.
+* `TauCeti.WeilDeligneParameter.isGeometric_algebraicComp_r`: composition preserves geometricity.
 * `TauCeti.WeilDeligneParameter.algebraicComp_prod`, `.algebraicComp_tensor`, `.algebraicComp_dual`:
   composition with a direct sum, a tensor product or a dual of representations.
 
@@ -153,6 +156,19 @@ theorem IsFrobeniusSemisimple.algebraicComp [PerfectField E]
       (LinearMap.ext fun v ↦ ?_)).1 (h.isSemisimple hw))
     rw [coe_matrixHom]
     exact (LinearMap.toMatrix_mulVec_repr b b (D.r w) v).symm
+
+/-- **Composition preserves geometricity.** For `q' > 1`, if every eigenvalue of every `r(w)` is a
+Weil `q'`-number of some integer weight, then so is every eigenvalue of every `ρ(r(w))`, for every
+algebraic representation `ρ` of `GLₙ`. -/
+theorem isGeometric_algebraicComp_r [FiniteDimensional E V] [Algebra ℚ E]
+    {D : WeilDeligneParameter E W V deg q} {q' : ℝ} (hq : 1 < q') (h : D.r.IsGeometric q') :
+    (D.algebraicComp b M).r.IsGeometric q' :=
+  Representation.isGeometric_iff.mpr fun w ↦ by
+    rw [algebraicComp_r, matrixAction_apply, Comodule.isMixed_basePointsRepresentation_iff]
+    refine ((isMixedPoint_iff_isMixed_mulVecLin hq).mpr ?_).isMixed_endOfPoint M
+    refine (isMixed_iff_of_charpoly_eq ?_).mpr (h.isMixed w)
+    rw [pointToGeneralLinear_generalLinearToPoint, coe_matrixHom, Matrix.charpoly_mulVecLin,
+      LinearMap.charpoly_toMatrix]
 
 end Composition
 

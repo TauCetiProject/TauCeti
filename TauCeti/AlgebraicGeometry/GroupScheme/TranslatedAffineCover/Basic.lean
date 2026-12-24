@@ -148,7 +148,7 @@ theorem mem_translatedFiberSubsetOpen_iff_forall_rationalPoint
   have heval (c : 𝟙_ (Over (Spec (.of k))) ⟶ C) :
       (i ≫ (TauCeti.leftTranslation a).hom).left (c.left pt) =
         (mulRight (c ≫ i)).hom.left (a.left pt) := by
-    rw [← Over.Hom.point_comp_apply, ← Category.assoc, Over.Hom.point_comp_apply]
+    rw [← Over.pointValue_comp, ← Category.assoc, Over.pointValue_comp]
     exact Over.Hom.leftTranslation_apply_point a (c ≫ i)
   rw [← a.point_lift_const_right_apply q, ← Scheme.Hom.mem_preimage,
     mem_preimage_translatedFiberSubsetOpen_iff_mem_fiberSubsetOpen,
@@ -201,10 +201,7 @@ theorem isAffineOpen_preimage_translatedFiberSubsetOpen
     {U : G.left.Opens} (hU : IsAffineOpen U) (q : 𝟙_ (Over (Spec (.of k))) ⟶ T) :
     IsAffineOpen ((lift (𝟙 G) (toUnit G ≫ q)).left ⁻¹ᵁ translatedFiberSubsetOpen G i p U) := by
   have := p.left.isFinite_pullback_snd_of_field q.left
-  have hq : q.left pt ∈ p.left '' (Set.univ : Set C.left) := by
-    rw [Set.image_univ, Set.range_eq_univ.mpr p.left.surjective]
-    trivial
-  obtain ⟨c, hc, -⟩ := p.exists_point_comp_eq_of_mem_image isClosed_univ.isLocallyClosed q hq
+  obtain ⟨c, hc⟩ := p.exists_point_comp_eq_of_surjective q
   let : Nonempty {c : 𝟙_ (Over (Spec (.of k))) ⟶ C // c ≫ p = q} := ⟨⟨c, hc⟩⟩
   have := Scheme.IsSeparated.of_isSeparated G.hom
   rw [preimage_translatedFiberSubsetOpen_eq_iInf]
