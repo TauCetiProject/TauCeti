@@ -23,15 +23,13 @@ at `T = ∞`. Both are `K`-algebras, `T` is a uniformizer of `A₀` and `T⁻¹`
 
 ## Main results
 
-* `TauCeti.exists_eq_algebraMap_add_X_sub_C_mul`: a function regular at `T = t` is a constant plus
-  `T - t` times a function regular at `T = t`.
 * `TauCeti.exists_eq_algebraMap_add_X_mul` and `TauCeti.exists_eq_algebraMap_add_X_inv_mul`: the
   decompositions `A₀ = K + T A₀` and `A_∞ = K + T⁻¹ A_∞`.
 -/
 
 public section
 
-open Equiv Polynomial
+open Equiv
 
 namespace TauCeti
 
@@ -76,23 +74,6 @@ theorem inftyUniformizer_smul (x : V) :
   rw [← algebraMap_smul (RatFunc K), ValuationSubring.algebraMap_apply, coe_inftyUniformizer]
 
 end SMul
-
-/-- **The residue field at `t` is `K`.** Every function regular at `T = t` is a constant plus
-`T - t` times a function regular at `T = t`. -/
-theorem exists_eq_algebraMap_add_X_sub_C_mul {t : K} {f : RatFunc K} (hf : f ∈ regularSubring t) :
-    ∃ c : K, ∃ g ∈ regularSubring t,
-      f = algebraMap K (RatFunc K) c + algebraMap K[X] (RatFunc K) (X - C t) * g := by
-  let r : regularSubring t := ⟨f, hf⟩
-  let c := regularEval t r
-  have h : r - ⟨_, algebraMap_mem_regularSubring t (C c)⟩ ∈ RingHom.ker (regularEval t) := by
-    rw [RingHom.mem_ker, map_sub, regularEval_algebraMap, eval_C, sub_self]
-  rw [ker_regularEval, Ideal.mem_span_singleton'] at h
-  obtain ⟨g, hg⟩ := h
-  have hg' := congrArg Subtype.val hg
-  refine ⟨c, g, g.property, ?_⟩
-  simp only [Subring.coe_mul, AddSubgroupClass.coe_sub, r] at hg'
-  rw [mul_comm, hg']
-  simp
 
 /-- **The residue field at zero is `K`.** Every function regular at `T = 0` is a constant plus `T`
 times a function regular at `T = 0`. -/
