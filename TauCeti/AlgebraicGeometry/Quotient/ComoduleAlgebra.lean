@@ -405,7 +405,7 @@ theorem isClosed_singleton_projection {k H A : Type u} [Field k] [CommRing H] [B
   obtain rfl : a = IsLocalRing.closedPoint k := Subsingleton.elim _ _
   have h : (x ≫ overProjection k H A).left (IsLocalRing.closedPoint k) =
       projection k H A (x.left (IsLocalRing.closedPoint k)) :=
-    (Over.Hom.point_comp_apply _ x).trans
+    (Over.pointValue_comp x _).trans
       (congrArg (fun f : (𝐗[k, A]).left ⟶ (𝐗[k, coinvariants k H A]).left ↦ f (x.left _))
         overProjection_left)
   rw [← h]

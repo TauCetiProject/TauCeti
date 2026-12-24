@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
 public import TauCeti.Combinatorics.TreeWalk.Leading
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
+import TauCeti.Data.List.DropLastEdge
 
 /-!
 # Plane trees and closed tree walks
@@ -31,6 +32,11 @@ counted by `catalan n`, every closed tree walk of length `2 * n` comes from a pl
 * `TauCeti.PlaneTree.toClosedTreeWalk_eq_iff`: the coincidences of the closed tree walk.
 * `TauCeti.PlaneTree.length_contourAddr_add_one_eq_iff`: the steps away from the root are those that
   discover a vertex.
+* `TauCeti.PlaneTree.card_filter_sym2_contourAddr_eq`: the depth-first walk crosses each edge
+  exactly twice.
+* `TauCeti.PlaneTree.card_mul_le_card_filter_contourAddr_mul`: the proportion of the steps of the
+  walk that start or end in a set of vertices is at least the proportion of vertices in the set, for
+  a tree with at least one edge.
 * `TauCeti.PlaneTree.toClosedTreeWalk_inj`: the closed tree walk determines an unlabelled plane
   tree.
 
@@ -132,6 +138,56 @@ theorem length_contourAddr_add_one_eq_iff {t : PlaneTree α} (ht : t.size = n + 
     have := List.length_pos_of_ne_nil hne
     rw [hdrop, List.length_dropLast]
     omega
+
+/-- **The depth-first walk crosses each edge exactly twice.** The edge is the one between a vertex
+`u` other than the root and its parent `u.dropLast`. -/
+theorem card_filter_sym2_contourAddr_eq {t : PlaneTree α} (ht : t.size = n + 1) {u : List ℕ}
+    (hu : u ∈ t.vertices) (hne : u ≠ []) :
+    #{i : Fin (2 * n) | s(t.contourAddr i, t.contourAddr (i + 1)) = s(u, u.dropLast)} = 2 := by
+  obtain ⟨j, hj, h₁, h₂⟩ := exists_contourAddr_eq_and_contourAddr_add_one_eq_dropLast hu hne
+  refine Eq.trans ?_ ((t.toClosedTreeWalk ht).property.1.card_edge j (by omega))
+  rw [← image_fin_univ, filter_image, card_image_of_injective _ Fin.val_injective]
+  refine congrArg card (filter_congr fun i _ ↦ ?_)
+  simp only [Sym2.eq_iff, toClosedTreeWalk_eq_iff, h₁, h₂]
+
+/-- For a proper set `A` of vertices, at least `2 * #A` steps of the depth-first walk start or end
+in `A`. For the set of all vertices of a tree with `n` edges, there are only `2 * n` steps. -/
+theorem two_mul_card_le_card_filter_contourAddr {t : PlaneTree α} (ht : t.size = n + 1)
+    {A : Finset (List ℕ)} (hA : A ⊂ t.vertices.toFinset) :
+    2 * #A ≤ #{i : Fin (2 * n) | t.contourAddr i ∈ A ∨ t.contourAddr (i + 1) ∈ A} := by
+  -- `E` is the set of edges that touch `A`, and `F v` is the set of the two steps that cross `v`.
+  let E := {v ∈ t.vertices.toFinset | v ≠ [] ∧ (v ∈ A ∨ v.dropLast ∈ A)}
+  let F (v : List ℕ) : Finset (Fin (2 * n)) :=
+    {i | s(t.contourAddr i, t.contourAddr (i + 1)) = s(v, v.dropLast)}
+  have hF : (E : Set (List ℕ)).PairwiseDisjoint F := fun v _ w _ hvw ↦
+    disjoint_filter.2 fun i _ hi hi' ↦ hvw (List.sym2_dropLast_injective (hi.symm.trans hi'))
+  have hV : ∀ ⦃u⦄, u ∈ t.vertices.toFinset → ∀ ⦃v⦄, v <+: u → v ∈ t.vertices.toFinset := by
+    rintro _ hu v ⟨w, rfl⟩
+    exact List.mem_toFinset.2 (mem_vertices_of_append_mem (List.mem_toFinset.1 hu))
+  calc 2 * #A ≤ 2 * #E :=
+        Nat.mul_le_mul_left 2 (List.card_le_card_filter_mem_or_dropLast_mem hV hA)
+    _ = ∑ v ∈ E, #(F v) := by
+      rw [mul_comm, sum_const_nat fun v hv ↦ ?_]
+      rw [mem_filter, List.mem_toFinset] at hv
+      exact card_filter_sym2_contourAddr_eq ht hv.1 hv.2.1
+    _ = #(E.biUnion F) := (card_biUnion hF).symm
+    _ ≤ _ := card_le_card fun i hi ↦ ?_
+  simp only [mem_biUnion, F, E, mem_filter, mem_univ, true_and] at hi ⊢
+  obtain ⟨v, ⟨-, -, hv⟩, h⟩ := hi
+  rcases Sym2.eq_iff.1 h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> rw [h₁, h₂]
+  exacts [hv, hv.symm]
+
+/-- **The depth-first walk sees every set of vertices at least in its proportion**: in a tree with
+`n > 0` edges, the proportion of the `2 * n` steps that start or end in `A` is at least the
+proportion of the `n + 1` vertices that are in `A`. For `n = 0` both sides are `0`. -/
+theorem card_mul_le_card_filter_contourAddr_mul {t : PlaneTree α} (ht : t.size = n + 1)
+    {A : Finset (List ℕ)} (hA : A ⊆ t.vertices.toFinset) :
+    #A * (2 * n) ≤
+      #{i : Fin (2 * n) | t.contourAddr i ∈ A ∨ t.contourAddr (i + 1) ∈ A} * (n + 1) := by
+  rcases hA.eq_or_ssubset with rfl | hA
+  · simp [ht, mul_comm]
+  · calc #A * (2 * n) = 2 * #A * n := by ring
+      _ ≤ _ := Nat.mul_le_mul (two_mul_card_le_card_filter_contourAddr ht hA) n.le_succ
 
 /-- **An unlabelled plane tree is determined by its closed tree walk.** -/
 @[simp]
