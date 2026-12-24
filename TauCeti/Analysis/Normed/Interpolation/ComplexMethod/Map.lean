@@ -33,7 +33,9 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   through `TauCeti.CompatibleCouple.ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces`.
   Finite combinations `z ↦ ∑ i ∈ s, φ i z • K i` of maps of sum spaces restricting to the
   endpoints, with entire coefficients bounded on the closed strip, are bounded analytic families
-  (`IsBoundedAnalyticFamily.sum_smul`).
+  (`IsBoundedAnalyticFamily.sum_smul`); in particular so are the families
+  `z ↦ (λ ↦ λ ∑ i ∈ s, φ i z • x i)` out of the trivial couple `(ℂ, ℂ)` through elements `x i` of
+  the intersection (`isBoundedAnalyticFamily_toSpanSingletonFamily`).
 * `ComplexMethodSpace.map`: the constant families (`IsBoundedAnalyticFamily.const`). Continuous
   linear maps `T₀ : X₀ → Y₀`, `T₁ : X₁ → Y₁` that agree on the intersection, with norms at most
   `M₀, M₁ ≥ 0`, induce a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `M₀ ^ (1 - θ) * M₁ ^ θ`
@@ -307,6 +309,48 @@ theorem stripEval_stripTracesMap (hT : IsBoundedAnalyticFamily T T₀ T₁) (z :
   · simp [D.stripEval_eq_zero hz, C.stripEval_eq_zero hz]
 
 end IsBoundedAnalyticFamily
+
+section ToSpanSingletonFamily
+
+variable (C) {ι : Type*} (S : Finset ι) (φ : ι → ℂ → ℂ) (x : ι → C.inter)
+
+/-- The family `z ↦ (λ ↦ λ ∑ i ∈ S, φ i z • x i)` of operators from the trivial couple `(ℂ, ℂ)` to
+`C`, for elements `x i` of the intersection. With entire coefficients `φ i` bounded on the closed
+strip it is a bounded analytic family
+(`TauCeti.CompatibleCouple.isBoundedAnalyticFamily_toSpanSingletonFamily`). -/
+def toSpanSingletonFamily (z : ℂ) : (refl ℂ ℂ).SumSpace →L[ℂ] C.SumSpace :=
+  (refl ℂ ℂ).sumSpaceEmbed.smulRight (∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)))
+
+omit [T1Space V] in
+theorem toSpanSingletonFamily_apply_fstToSum (z c : ℂ) :
+    toSpanSingletonFamily C S φ x z ((refl ℂ ℂ).fstToSum c) =
+      c • ∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)) := by
+  simp [toSpanSingletonFamily, sumSpaceEmbed_fstToSum]
+
+omit [T1Space V] in
+/-- If the coefficients `φ i` are entire and bounded on the closed strip, `toSpanSingletonFamily`
+is a bounded analytic family, with boundary operators `λ ↦ λ ∑ i ∈ S, φ i (i t) • x i` into `X₀`
+and `λ ↦ λ ∑ i ∈ S, φ i (1 + i t) • x i` into `X₁`. -/
+theorem isBoundedAnalyticFamily_toSpanSingletonFamily (hφ : ∀ i, Differentiable ℂ (φ i))
+    (hb : ∀ i, ∃ K, ∀ z ∈ verticalClosedStrip 0 1, ‖φ i z‖ ≤ K) :
+    IsBoundedAnalyticFamily (toSpanSingletonFamily C S φ x)
+      (fun t => ContinuousLinearMap.toSpanSingleton ℂ
+        (∑ i ∈ S, φ i (t * I) • C.interFst (x i)))
+      (fun t => ContinuousLinearMap.toSpanSingleton ℂ
+        (∑ i ∈ S, φ i (1 + t * I) • C.interSnd (x i))) := by
+  -- the operators `λ ↦ λ x i` combined with the coefficients `φ i`
+  have h := IsBoundedAnalyticFamily.sum_smul S hφ hb
+    (fun i => (refl ℂ ℂ).sumSpaceEmbed.smulRight (C.fstToSum (C.interFst (x i))))
+    (fun i => ContinuousLinearMap.toSpanSingleton ℂ (C.interFst (x i)))
+    (fun i => ContinuousLinearMap.toSpanSingleton ℂ (C.interSnd (x i)))
+    (fun i c => by simp [sumSpaceEmbed_fstToSum])
+    (fun i c => by
+      simp only [ContinuousLinearMap.smulRight_apply, sumSpaceEmbed_sndToSum,
+        ContinuousLinearMap.toSpanSingleton_apply, map_smul, fstToSum_interFst]
+      simp)
+  convert h using 1 <;> funext z <;> ext <;> simp [toSpanSingletonFamily, Finset.smul_sum]
+
+end ToSpanSingletonFamily
 
 namespace ComplexMethodSpace
 

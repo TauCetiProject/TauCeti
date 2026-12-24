@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.Schatten
-import TauCeti.Analysis.Complex.VerticalStrip.Basic
+import TauCeti.Analysis.Complex.VerticalStrip.PowerBounds
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bilinear
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
-import TauCeti.Analysis.Normed.Lp.PiLp.Rpow
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Complex interpolation of Schatten classes in finite dimension
@@ -37,10 +38,11 @@ the exponents in between.
   element of `S_{p₀} ∩ S_{p₁}`.
 * `TauCeti.CompatibleCouple.norm_ofInter_schattenInter`: `‖X‖_{[S_{p₀}, S_{p₁}]_θ} = ‖X‖_p`.
 * `TauCeti.CompatibleCouple.schattenComplexMethodEquiv`: the linear isometric equivalence
-  `S_p(E, F) ≃ₗᵢ[ℂ] [S_{p₀}(E, F), S_{p₁}(E, F)]_θ`, lying over the identity of `E →L[ℂ] F`
-  (`TauCeti.CompatibleCouple.sumSpaceEmbed_toSum_schattenComplexMethodEquiv`).
-* `TauCeti.CompatibleCouple.norm_eq_toReal_schattenGauge`: the norm of `[S_{p₀}, S_{p₁}]_θ` is the
-  Schatten `p` gauge of the represented operator.
+  `[S_{p₀}(E, F), S_{p₁}(E, F)]_θ ≃ₗᵢ[ℂ] S_p(E, F)`, lying over the identity of `E →L[ℂ] F`
+  (`TauCeti.CompatibleCouple.toContinuousLinearMap_schattenComplexMethodEquiv_apply`,
+  `TauCeti.CompatibleCouple.sumSpaceEmbed_toSum_schattenComplexMethodEquiv_symm_apply`).
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_eq_toReal_schattenGauge`: the norm of
+  `[S_{p₀}, S_{p₁}]_θ` is the Schatten `p` gauge of the represented operator.
 
 ## The argument
 
@@ -49,8 +51,10 @@ and put `r(z) = 1 + (z - θ) k`, where the slope `k` is chosen so that `1 / pⱼ
 family `X_z = ∑ᵢ σᵢ ^ ((z - θ) k) X Pᵢ`, with `Pᵢ` the projection onto `vᵢ`, is a finite sum of
 entire functions times fixed operators with `X_θ = X`, and `X_{j + i t}` has the singular values
 `σᵢ ^ r(j)` (`TauCeti.schattenGauge_toContinuousLinearMap_comp_toLin_diagonal_rightSingularBasis`),
-so `‖X_{j + i t}‖_{pⱼ} ≤ ‖X‖_p ^ r(j)` (`PiLp.norm_toLp_le_norm_toLp_rpow`). Stein's interpolation
-theorem for the analytic family `λ ↦ λ X_z` out of the trivial couple `(ℂ, ℂ)` gives the bound. For
+so `‖X_{j + i t}‖_{pⱼ} ≤ ‖X‖_p ^ r(j)` (`TauCeti.eLpNorm_le_eLpNorm_rpow` for the counting
+measure). Stein's interpolation theorem for the analytic family `λ ↦ λ X_z` out of the trivial
+couple `(ℂ, ℂ)` (`TauCeti.CompatibleCouple.isBoundedAnalyticFamily_toSpanSingletonFamily`) gives
+the bound. For
 `p = ∞`, every endpoint with a positive weight is `∞`, and the log-convexity bound
 `‖X‖_θ ≤ ‖X‖_{p₀} ^ (1 - θ) ‖X‖_{p₁} ^ θ` on the intersection suffices.
 
@@ -71,10 +75,12 @@ first inequality for `Y` then give `‖X‖_p ≤ ‖X‖_θ ‖Y‖_{[S_{p₀'}
 
 public noncomputable section
 
-open Complex Set Module
+open Complex Set Module MeasureTheory
 open scoped ENNReal
 
 namespace TauCeti.CompatibleCouple
+
+open TauCeti.Complex.HadamardThreeLines
 
 /-! ### Operators into a finite-dimensional space as elements of the intersection -/
 
@@ -160,29 +166,6 @@ section Family
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The scalar `σ ^ ((z - θ) k)`, written as an exponential so that it is entire in `z`. -/
-private def coeff (θ k σ : ℝ) (z : ℂ) : ℂ :=
-  exp ((z - θ) * ((k * Real.log σ : ℝ) : ℂ))
-
-private theorem coeff_self (θ k σ : ℝ) : coeff θ k σ θ = 1 := by
-  simp [coeff]
-
-private theorem differentiable_coeff (θ k σ : ℝ) : Differentiable ℂ (coeff θ k σ) := by
-  unfold coeff
-  fun_prop
-
-/-- For `σ ≥ 0` and `r = 1 + (re z - θ) k ≥ 0`, `‖σ ^ ((z - θ) k)‖ σ ≤ σ ^ r`, with equality for
-`σ > 0`. -/
-private theorem norm_coeff_mul_le {θ k σ : ℝ} (hσ : 0 ≤ σ) (z : ℂ) :
-    ‖coeff θ k σ z‖ * σ ≤ σ ^ (1 + (z.re - θ) * k) := by
-  rcases hσ.eq_or_lt with rfl | hpos
-  · simpa using Real.rpow_nonneg le_rfl _
-  refine le_of_eq ?_
-  simp only [coeff, norm_exp, Real.rpow_add hpos, Real.rpow_def_of_pos hpos, mul_re, sub_re,
-    ofReal_re, sub_im, ofReal_im, mul_zero, sub_zero]
-  rw [mul_one, Real.exp_log hpos]
-  ring_nf
-
 /-- `X D`, where `D` is the diagonal operator with entries `c` in the right singular basis of
 `X`. -/
 private def diagOp (X : E →L[ℂ] F) (c : Fin (finrank ℂ E) → ℂ) : E →L[ℂ] F :=
@@ -219,63 +202,60 @@ variable {E F : Type*}
 /-- On a line where `1 / q = r / p` with `r = 1 + (re z - θ) k ≥ 0`, the member
 `X D_z` of the analytic family, `D_z` diagonal with entries `σᵢ ^ ((z - θ) k)`, has
 `‖X D_z‖_q ≤ ‖X‖_p ^ r`. -/
-private theorem toReal_schattenGauge_diagOp_coeff_le {k : ℝ} {z : ℂ}
+private theorem toReal_schattenGauge_diagOp_expSubMulLog_le {k : ℝ} {z : ℂ}
     {q : ℝ≥0∞} [Fact (1 ≤ q)] (hr : 0 ≤ 1 + (z.re - θ) * k)
     (hq : q⁻¹ = ENNReal.ofReal (1 + (z.re - θ) * k) * p⁻¹) (X : E →L[ℂ] F) :
-    (schattenGauge q (diagOp X fun i ↦ coeff θ k ((X : E →ₗ[ℂ] F).singularValues i) z)).toReal ≤
+    (schattenGauge q
+      (diagOp X fun i ↦ expSubMulLog θ k ((X : E →ₗ[ℂ] F).singularValues i) z)).toReal ≤
       (schattenGauge p X).toReal ^ (1 + (z.re - θ) * k) := by
   rw [diagOp, schattenGauge_toContinuousLinearMap_comp_toLin_diagonal_rightSingularBasis,
     ENNReal.toReal_ofReal (norm_nonneg _), toReal_schattenGauge_eq_norm_toLp p X]
-  refine PiLp.norm_toLp_le_norm_toLp_rpow (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hr hq
-    fun i ↦ ?_
-  have hσ := LinearMap.singularValues_nonneg (X : E →ₗ[ℂ] F) i
-  rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) hσ), Real.norm_of_nonneg hσ]
-  exact norm_coeff_mul_le hσ z
+  set σ : Fin (finrank ℂ E) → ℝ := fun i ↦ (X : E →ₗ[ℂ] F).singularValues i
+  -- the bound for the counting measure on the index set
+  have h := eLpNorm_le_eLpNorm_rpow (μ := Measure.count) hr (f := σ)
+    (u := fun i ↦ ‖expSubMulLog θ k (σ i) z‖ * σ i) .of_discrete hq (.of_forall fun i ↦ by
+      have hσ := LinearMap.singularValues_nonneg (X : E →ₗ[ℂ] F) i
+      rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) hσ), Real.norm_of_nonneg hσ]
+      exact norm_expSubMulLog_mul_le θ k hσ z)
+  rw [eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_enorm_toLp, ← ofReal_norm, ← ofReal_norm,
+    ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
 
 omit [FiniteDimensional ℂ E] in
 /-- The boundary operators `λ ↦ λ ∑ᵢ aᵢ Yᵢ` of an analytic family into `S_{p₀}` have norm
 `‖∑ᵢ aᵢ Yᵢ‖_{p₀}`. -/
-private theorem norm_sum_smul_toSpanSingleton_interFst_apply {ι : Type*} [Fintype ι]
+private theorem norm_toSpanSingleton_sum_smul_interFst_apply {ι : Type*} [Fintype ι]
     (a : ι → ℂ) (Y : ι → E →L[ℂ] F) (c : ℂ) :
-    ‖(∑ i, a i • ContinuousLinearMap.toSpanSingleton ℂ
-      ((schatten ℂ E F p₀ p₁).interFst (schattenInter p₀ p₁ (Y i)))) c‖ =
+    ‖ContinuousLinearMap.toSpanSingleton ℂ
+      (∑ i, a i • (schatten ℂ E F p₀ p₁).interFst (schattenInter p₀ p₁ (Y i))) c‖ =
       (schattenGauge p₀ (∑ i, a i • Y i)).toReal * ‖c‖ := by
-  rw [← norm_interFst_schattenInter (p₁ := p₁), mul_comm, ← norm_smul]
-  simp [map_sum, map_smul, Finset.smul_sum, smul_comm c]
+  rw [← norm_interFst_schattenInter (p₁ := p₁), ContinuousLinearMap.toSpanSingleton_apply,
+    norm_smul, mul_comm]
+  simp [map_sum, map_smul]
 
 omit [FiniteDimensional ℂ E] in
 /-- The boundary operators `λ ↦ λ ∑ᵢ aᵢ Yᵢ` of an analytic family into `S_{p₁}` have norm
 `‖∑ᵢ aᵢ Yᵢ‖_{p₁}`. -/
-private theorem norm_sum_smul_toSpanSingleton_interSnd_apply {ι : Type*} [Fintype ι]
+private theorem norm_toSpanSingleton_sum_smul_interSnd_apply {ι : Type*} [Fintype ι]
     (a : ι → ℂ) (Y : ι → E →L[ℂ] F) (c : ℂ) :
-    ‖(∑ i, a i • ContinuousLinearMap.toSpanSingleton ℂ
-      ((schatten ℂ E F p₀ p₁).interSnd (schattenInter p₀ p₁ (Y i)))) c‖ =
+    ‖ContinuousLinearMap.toSpanSingleton ℂ
+      (∑ i, a i • (schatten ℂ E F p₀ p₁).interSnd (schattenInter p₀ p₁ (Y i))) c‖ =
       (schattenGauge p₁ (∑ i, a i • Y i)).toReal * ‖c‖ := by
-  rw [← norm_interSnd_schattenInter (p₀ := p₀), mul_comm, ← norm_smul]
-  simp [map_sum, map_smul, Finset.smul_sum, smul_comm c]
+  rw [← norm_interSnd_schattenInter (p₀ := p₀), ContinuousLinearMap.toSpanSingleton_apply,
+    norm_smul, mul_comm]
+  simp [map_sum, map_smul]
 
-/-- The bounded analytic family `λ ↦ λ X D_z` out of the trivial couple `(ℂ, ℂ)`, where `D_z` is
-diagonal with entries `σᵢ ^ ((z - θ) k)` in the right singular basis of `X`. -/
-private theorem isBoundedAnalyticFamily_diagOp (hθ : θ ∈ Icc (0 : ℝ) 1) (k : ℝ)
-    (X : E →L[ℂ] F) :
-    IsBoundedAnalyticFamily
-      (fun z ↦ ∑ i : Fin (finrank ℂ E), coeff θ k ((X : E →ₗ[ℂ] F).singularValues i) z •
-        (refl ℂ ℂ).sumSpaceEmbed.smulRight ((schatten ℂ E F p₀ p₁).fstToSum
-          ((schatten ℂ E F p₀ p₁).interFst (schattenInter p₀ p₁ (diagOp X (Pi.single i 1))))))
-      (fun t ↦ ∑ i : Fin (finrank ℂ E), coeff θ k ((X : E →ₗ[ℂ] F).singularValues i) (t * I) •
-        ContinuousLinearMap.toSpanSingleton ℂ
-          ((schatten ℂ E F p₀ p₁).interFst (schattenInter p₀ p₁ (diagOp X (Pi.single i 1)))))
-      (fun t ↦ ∑ i : Fin (finrank ℂ E),
-        coeff θ k ((X : E →ₗ[ℂ] F).singularValues i) (1 + t * I) •
-        ContinuousLinearMap.toSpanSingleton ℂ
-          ((schatten ℂ E F p₀ p₁).interSnd (schattenInter p₀ p₁ (diagOp X (Pi.single i 1))))) :=
-  IsBoundedAnalyticFamily.sum_smul Finset.univ (fun i ↦ differentiable_coeff θ k _)
-    (fun i ↦ ⟨_, fun z hz ↦ TauCeti.Complex.HadamardThreeLines.norm_exp_sub_mul_le hθ _ hz⟩)
-    _ _ _ (fun i c ↦ by simp [sumSpaceEmbed_fstToSum])
-    (fun i c ↦ by
-      simp only [ContinuousLinearMap.smulRight_apply, sumSpaceEmbed_sndToSum,
-        ContinuousLinearMap.toSpanSingleton_apply, map_smul, fstToSum_interFst]
-      simp)
+/-- At `z = θ` the analytic family `λ ↦ λ X D_z`, `D_z` diagonal with entries `σᵢ ^ ((z - θ) k)`,
+takes `1` to `X`. -/
+private theorem toSpanSingletonFamily_diagOp_self_apply_fstToSum_one (k : ℝ) (X : E →L[ℂ] F) :
+    toSpanSingletonFamily (schatten ℂ E F p₀ p₁) Finset.univ
+      (fun i : Fin (finrank ℂ E) ↦ expSubMulLog θ k ((X : E →ₗ[ℂ] F).singularValues i))
+      (fun i ↦ schattenInter p₀ p₁ (diagOp X (Pi.single i 1))) θ ((refl ℂ ℂ).fstToSum 1) =
+      (schatten ℂ E F p₀ p₁).fstToSum
+        ((schatten ℂ E F p₀ p₁).interFst (schattenInter p₀ p₁ X)) := by
+  rw [toSpanSingletonFamily_apply_fstToSum, one_smul]
+  conv_rhs => rw [← diagOp_one X, ← sum_smul_diagOp_single]
+  simp [map_sum]
 
 /-- `‖X‖_{[S_{p₀}, S_{p₁}]_θ} ≤ ‖X‖_p` for `0 ≤ θ ≤ 1` and a finite interpolated exponent `p`. -/
 private theorem norm_ofInter_schattenInter_le_of_ne_top (hθ : θ ∈ Icc (0 : ℝ) 1)
@@ -289,41 +269,41 @@ private theorem norm_ofInter_schattenInter_le_of_ne_top (hθ : θ ∈ Icc (0 : �
   have hre₀ (t : ℝ) : ((t : ℂ) * I).re = 0 := by simp
   have hre₁ (t : ℝ) : (1 + (t : ℂ) * I).re = 1 := by simp
   rw [show 1 - θ * k = 1 + (0 - θ) * k by ring] at hr₀ hq₀
-  have hT := isBoundedAnalyticFamily_diagOp (p₀ := p₀) (p₁ := p₁) hθ k X
   set C := schatten ℂ E F p₀ p₁
-  set φ : Fin (finrank ℂ E) → ℂ → ℂ := fun i ↦ coeff θ k ((X : E →ₗ[ℂ] F).singularValues i)
+  set φ : Fin (finrank ℂ E) → ℂ → ℂ :=
+    fun i ↦ expSubMulLog θ k ((X : E →ₗ[ℂ] F).singularValues i)
   set x : Fin (finrank ℂ E) → C.inter := fun i ↦ schattenInter p₀ p₁ (diagOp X (Pi.single i 1))
+  -- the bounded analytic family `λ ↦ λ X D_z`, `D_z` diagonal with entries `σᵢ ^ ((z - θ) k)`
+  have hT := isBoundedAnalyticFamily_toSpanSingletonFamily C Finset.univ φ x
+    (fun i ↦ differentiable_expSubMulLog θ k _)
+    (fun i ↦ ⟨_, fun z hz ↦ norm_expSubMulLog_le hθ k _ hz⟩)
   set N := (schattenGauge p X).toReal
   have hN : 0 ≤ N := ENNReal.toReal_nonneg
-  have h₀ (t : ℝ) (c : ℂ) : ‖(∑ i, φ i (t * I) •
-      ContinuousLinearMap.toSpanSingleton ℂ (C.interFst (x i))) c‖ ≤
+  have h₀ (t : ℝ) (c : ℂ) : ‖ContinuousLinearMap.toSpanSingleton ℂ
+      (∑ i, φ i (t * I) • C.interFst (x i)) c‖ ≤
         N ^ (1 + (0 - θ) * k) * ‖c‖ := by
-    have h := toReal_schattenGauge_diagOp_coeff_le (z := t * I) (by rwa [hre₀])
+    have h := toReal_schattenGauge_diagOp_expSubMulLog_le (z := t * I) (by rwa [hre₀])
       (by rwa [hre₀]) X
     rw [hre₀] at h
-    rw [norm_sum_smul_toSpanSingleton_interFst_apply, sum_smul_diagOp_single]
+    rw [norm_toSpanSingleton_sum_smul_interFst_apply, sum_smul_diagOp_single]
     exact mul_le_mul_of_nonneg_right h (norm_nonneg c)
-  have h₁ (t : ℝ) (c : ℂ) : ‖(∑ i, φ i (1 + t * I) •
-      ContinuousLinearMap.toSpanSingleton ℂ (C.interSnd (x i))) c‖ ≤
+  have h₁ (t : ℝ) (c : ℂ) : ‖ContinuousLinearMap.toSpanSingleton ℂ
+      (∑ i, φ i (1 + t * I) • C.interSnd (x i)) c‖ ≤
         N ^ (1 + (1 - θ) * k) * ‖c‖ := by
-    have h := toReal_schattenGauge_diagOp_coeff_le (z := 1 + t * I) (by rwa [hre₁])
+    have h := toReal_schattenGauge_diagOp_expSubMulLog_le (z := 1 + t * I) (by rwa [hre₁])
       (by rwa [hre₁]) X
     rw [hre₁] at h
-    rw [norm_sum_smul_toSpanSingleton_interSnd_apply, sum_smul_diagOp_single]
+    rw [norm_toSpanSingleton_sum_smul_interSnd_apply, sum_smul_diagOp_single]
     exact mul_le_mul_of_nonneg_right h (norm_nonneg c)
   -- at `z = θ` the family takes `1` to `X`
   set one : (refl ℂ ℂ).inter := ⟨(1, 1), by simp [mem_inter_iff]⟩
   have hv : ComplexMethodSpace.analyticFamilyMap θ hT (ComplexMethodSpace.ofInter θ one) =
       ComplexMethodSpace.ofInter θ (schattenInter p₀ p₁ X) := by
-    have hX : ∑ i, φ i θ • diagOp X (Pi.single i 1) = X := by
-      have h := sum_smul_diagOp_single X 1
-      simp only [Pi.one_apply, one_smul, diagOp_one] at h
-      simpa only [φ, coeff_self, one_smul] using h
+    have hone : (refl ℂ ℂ).interFst one = 1 := by rw [interFst_apply]
     ext1
     rw [ComplexMethodSpace.toSum_analyticFamilyMap, ComplexMethodSpace.toSum_ofInter hθ,
-      ComplexMethodSpace.toSum_ofInter hθ]
-    conv_rhs => rw [← hX]
-    simp [interFst_apply, one, φ, sumSpaceEmbed_fstToSum, map_sum, map_smul]
+      ComplexMethodSpace.toSum_ofInter hθ, hone]
+    exact toSpanSingletonFamily_diagOp_self_apply_fstToSum_one k X
   rw [← hv]
   refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT hθ (by positivity) (by positivity) h₀ h₁
     _).trans ?_
@@ -500,11 +480,11 @@ variable (p₀ p₁) in
 `1 / p = (1 - θ) / p₀ + θ / p₁`, the complex interpolation space of the Schatten couple is
 `S_p` with equal norms, `[S_{p₀}(E, F), S_{p₁}(E, F)]_θ = S_p(E, F)`. The equivalence lies over
 the identity of `E →L[ℂ] F`
-(`TauCeti.CompatibleCouple.sumSpaceEmbed_toSum_schattenComplexMethodEquiv`). -/
+(`TauCeti.CompatibleCouple.toContinuousLinearMap_schattenComplexMethodEquiv_apply`). -/
 def schattenComplexMethodEquiv (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
-    SchattenClass ℂ p E F ≃ₗᵢ[ℂ] (schatten ℂ E F p₀ p₁).ComplexMethodSpace θ :=
-  LinearIsometryEquiv.ofSurjective
+    (schatten ℂ E F p₀ p₁).ComplexMethodSpace θ ≃ₗᵢ[ℂ] SchattenClass ℂ p E F :=
+  (LinearIsometryEquiv.ofSurjective
     { toLinearMap := (ComplexMethodSpace.ofInter θ).toLinearMap ∘ₗ schattenInter p₀ p₁ ∘ₗ
         (OperatorGauge.Carrier.toContinuousLinearMapL _).toLinearMap
       norm_map' := fun A ↦ by
@@ -513,29 +493,45 @@ def schattenComplexMethodEquiv (hθ : θ ∈ Icc (0 : ℝ) 1)
           OperatorGauge.Carrier.norm_def, schattenOperatorGauge_apply] }
     fun u ↦ by
       obtain ⟨X, rfl⟩ := ofInter_schattenInter_surjective p₀ p₁ θ u
-      exact ⟨⟨X, mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional p X⟩, by simp⟩
+      exact ⟨⟨X, mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional p X⟩, by simp⟩).symm
 
+/-- The element of `[S_{p₀}, S_{p₁}]_θ` corresponding to `A ∈ S_p` is `A`, as an element of
+`S_{p₀} ∩ S_{p₁}`. -/
 @[simp]
-theorem schattenComplexMethodEquiv_apply (hθ : θ ∈ Icc (0 : ℝ) 1)
+theorem schattenComplexMethodEquiv_symm_apply (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (A : SchattenClass ℂ p E F) :
-    schattenComplexMethodEquiv p₀ p₁ hθ hp A =
-      ComplexMethodSpace.ofInter θ (schattenInter p₀ p₁ A.toContinuousLinearMap) :=
-  (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) A).trans (by simp)
+    (schattenComplexMethodEquiv p₀ p₁ hθ hp).symm A =
+      ComplexMethodSpace.ofInter θ (schattenInter p₀ p₁ A.toContinuousLinearMap) := by
+  rw [schattenComplexMethodEquiv, LinearIsometryEquiv.symm_symm]
+  exact (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) A).trans (by simp)
 
 /-- The element of `[S_{p₀}, S_{p₁}]_θ` corresponding to `A ∈ S_p` represents the same operator. -/
-theorem sumSpaceEmbed_toSum_schattenComplexMethodEquiv (hθ : θ ∈ Icc (0 : ℝ) 1)
+theorem sumSpaceEmbed_toSum_schattenComplexMethodEquiv_symm_apply (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (A : SchattenClass ℂ p E F) :
     (schatten ℂ E F p₀ p₁).sumSpaceEmbed
-      (ComplexMethodSpace.toSum (schattenComplexMethodEquiv p₀ p₁ hθ hp A)) =
+      (ComplexMethodSpace.toSum ((schattenComplexMethodEquiv p₀ p₁ hθ hp).symm A)) =
       A.toContinuousLinearMap := by
-  rw [schattenComplexMethodEquiv_apply, ComplexMethodSpace.toSum_ofInter hθ,
+  rw [schattenComplexMethodEquiv_symm_apply, ComplexMethodSpace.toSum_ofInter hθ,
     sumSpaceEmbed_fstToSum_interFst_schattenInter]
+
+/-- The element of `S_p` corresponding to `u ∈ [S_{p₀}, S_{p₁}]_θ` is the operator that `u`
+represents in the sum space. -/
+@[simp]
+theorem toContinuousLinearMap_schattenComplexMethodEquiv_apply (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (u : (schatten ℂ E F p₀ p₁).ComplexMethodSpace θ) :
+    (schattenComplexMethodEquiv p₀ p₁ hθ hp u).toContinuousLinearMap =
+      (schatten ℂ E F p₀ p₁).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
+  have h := sumSpaceEmbed_toSum_schattenComplexMethodEquiv_symm_apply hθ hp
+    (schattenComplexMethodEquiv p₀ p₁ hθ hp u)
+  rw [LinearIsometryEquiv.symm_apply_apply] at h
+  exact h.symm
 
 /-- The norm of `[S_{p₀}, S_{p₁}]_θ` is the Schatten `p` gauge of the represented operator, for
 `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`. -/
-theorem norm_eq_toReal_schattenGauge (hθ : θ ∈ Icc (0 : ℝ) 1)
+theorem ComplexMethodSpace.norm_eq_toReal_schattenGauge (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (u : (schatten ℂ E F p₀ p₁).ComplexMethodSpace θ) :
     ‖u‖ = (schattenGauge p

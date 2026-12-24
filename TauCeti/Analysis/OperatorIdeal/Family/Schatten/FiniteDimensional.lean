@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
-import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Analysis.InnerProductSpace.KyFan
+import TauCeti.Analysis.InnerProductSpace.SingularValues.RightSingularDiagonal
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
@@ -90,52 +90,7 @@ section RightSingularDiagonal
 variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
-
-/-- The right singular vector `vᵢ` of `A` is a Gram eigenvector of `A D`, for the diagonal
-operator `D` with entries `c` in the right singular basis, with eigenvalue `(‖cᵢ‖ σᵢ)²`. -/
-private theorem adjoint_comp_self_comp_toLin_diagonal_rightSingularBasis (A : E →ₗ[𝕜] F)
-    (c : Fin (finrank 𝕜 E) → 𝕜) (i : Fin (finrank 𝕜 E)) :
-    (LinearMap.adjoint (A ∘ₗ Matrix.toLin A.rightSingularBasis.toBasis
-        A.rightSingularBasis.toBasis (Matrix.diagonal c)) ∘ₗ
-      (A ∘ₗ Matrix.toLin A.rightSingularBasis.toBasis A.rightSingularBasis.toBasis
-        (Matrix.diagonal c))) (A.rightSingularBasis i) =
-      (((‖c i‖ * A.singularValues i) ^ 2 : ℝ) : 𝕜) • A.rightSingularBasis i := by
-  set v := A.rightSingularBasis
-  have hD : LinearMap.adjoint (Matrix.toLin v.toBasis v.toBasis (Matrix.diagonal c)) =
-      Matrix.toLin v.toBasis v.toBasis (Matrix.diagonal (star c)) := by
-    rw [← Matrix.toLin_conjTranspose, Matrix.diagonal_conjTranspose]
-  have hA : LinearMap.adjoint A (A (v i)) = ((A.singularValues i ^ 2 : ℝ) : 𝕜) • v i :=
-    A.adjoint_comp_self_rightSingularBasis i
-  simp only [LinearMap.adjoint_comp, hD, LinearMap.comp_apply, Matrix.toLin_diagonal_apply_self,
-    map_smul, hA, smul_smul]
-  congr 1
-  simp only [Pi.star_apply, RCLike.star_def, mul_pow, RCLike.ofReal_mul, RCLike.ofReal_pow]
-  rw [← RCLike.mul_conj]
-  ring
-
-/-- **Singular values of a diagonal modification.** Let `(vᵢ)` be the right singular basis of `A`
-and `D` the diagonal operator with entries `cᵢ` in it. Then the singular values of `A D` are the
-numbers `‖cᵢ‖ σᵢ(A)`, listed in nonincreasing order by a permutation `π`. -/
-theorem _root_.LinearMap.exists_equiv_singularValues_comp_toLin_diagonal_rightSingularBasis
-    (A : E →ₗ[𝕜] F) (c : Fin (finrank 𝕜 E) → 𝕜) :
-    ∃ π : Fin (finrank 𝕜 E) ≃ Fin (finrank 𝕜 E), ∀ k : Fin (finrank 𝕜 E),
-      (A ∘ₗ Matrix.toLin A.rightSingularBasis.toBasis A.rightSingularBasis.toBasis
-        (Matrix.diagonal c)).singularValues k = ‖c (π k)‖ * A.singularValues (π k) := by
-  set y : Fin (finrank 𝕜 E) → ℝ := fun i ↦ ‖c i‖ * A.singularValues i
-  set π := Tuple.sortDesc y
-  refine ⟨π, fun k ↦ ?_⟩
-  have hy (i : Fin (finrank 𝕜 E)) : 0 ≤ y i :=
-    mul_nonneg (norm_nonneg _) (A.singularValues_nonneg _)
-  have h := (A ∘ₗ Matrix.toLin A.rightSingularBasis.toBasis A.rightSingularBasis.toBasis
-    (Matrix.diagonal c)).sq_singularValues_eq_of_adjoint_comp_self_eigenbasis
-    (A.rightSingularBasis.reindex π.symm) (μ := fun k ↦ y (π k) ^ 2)
-    (fun i j hij ↦ pow_le_pow_left₀ (hy _) (Tuple.antitone_sortDesc y hij) 2)
-    (fun k ↦ by
-      simpa only [OrthonormalBasis.reindex_apply, Equiv.symm_symm] using
-        adjoint_comp_self_comp_toLin_diagonal_rightSingularBasis A c (π k)) k
-  exact (sq_eq_sq₀ (LinearMap.singularValues_nonneg _ _) (hy _)).mp h
-
-variable [CompleteSpace E] [CompleteSpace F] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+  [CompleteSpace E] [CompleteSpace F] (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 /-- **The Schatten gauge of a diagonal modification.** Let `(vᵢ)` be the right singular basis of
 `X` and `D` the diagonal operator with entries `cᵢ` in it. Then `‖X D‖_p` is the `ℓᵖ` norm of the
@@ -173,15 +128,10 @@ theorem norm_trace_comp_le_schattenGauge_mul_schattenGauge (hpq : p.HolderConjug
       (schattenGauge p X).toReal * (schattenGauge q Y).toReal := by
   set t := LinearMap.trace 𝕜 E ((Y : F →ₗ[𝕜] E) ∘ₗ (X : E →ₗ[𝕜] F))
   -- Rotate `Y` by a unimodular scalar `ζ` with `ζ t = ‖t‖`.
-  obtain ⟨ζ, hζ, hζt⟩ : ∃ ζ : 𝕜, ‖ζ‖ = 1 ∧ ζ * t = ‖t‖ := by
-    rcases eq_or_ne t 0 with ht | ht
-    · exact ⟨1, norm_one, by simp [ht]⟩
-    · refine ⟨(starRingEnd 𝕜 t) / ‖t‖, by simp [ht], ?_⟩
-      rw [div_mul_eq_mul_div, RCLike.conj_mul, ← RCLike.ofReal_pow, sq, RCLike.ofReal_mul,
-        mul_div_assoc, div_self (RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr ht)), mul_one]
+  obtain ⟨ζ, hζ, hζt⟩ := RCLike.exists_norm_eq_mul_self t
   have hvN := (ζ • (Y : F →ₗ[𝕜] E)).re_trace_comp_le_sum_singularValues_mul_singularValues
     (X : E →ₗ[𝕜] F)
-  rw [LinearMap.smul_comp, map_smul, smul_eq_mul, hζt, RCLike.ofReal_re,
+  rw [LinearMap.smul_comp, map_smul, smul_eq_mul, ← hζt, RCLike.ofReal_re,
     LinearMap.singularValues_smul, hζ, one_smul,
     ← LinearMap.singularValues_adjoint (Y : F →ₗ[𝕜] E)] at hvN
   have : p.HolderConjugate q := hpq
@@ -214,7 +164,8 @@ theorem schattenGauge_toContinuousLinearMap_toLin_diagonal_comp_adjoint (p : ℝ
     rw [ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint,
       ← LinearMap.adjoint_toContinuousLinearMap, ← Matrix.toLin_conjTranspose,
       Matrix.diagonal_conjTranspose]
-    rfl
+    ext x
+    simp
   rw [← schattenGauge_adjoint, hadj,
     schattenGauge_toContinuousLinearMap_comp_toLin_diagonal_rightSingularBasis]
   simp only [Pi.star_apply, norm_star]

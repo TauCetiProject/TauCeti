@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Lebesgue
 public import TauCeti.Analysis.Normed.Interpolation.Lebesgue
 import Mathlib.Analysis.Complex.Hadamard
+import TauCeti.Analysis.Complex.VerticalStrip.PowerBounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Holder
@@ -79,6 +80,8 @@ open MeasureTheory Complex Complex.HadamardThreeLines Set
 open scoped ENNReal ZeroAtInfty
 
 namespace TauCeti.CompatibleCouple
+
+open TauCeti.Complex.HadamardThreeLines
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
@@ -154,73 +157,47 @@ section Family
 
 variable {θ κ : ℝ}
 
-/-- The coefficient of the analytic family: `a ^ ((z - θ) κ)` for `a > 0`, written with the
-exponential so that it is entire in `z`. For `a = 0` it is `1`, since `Real.log 0 = 0`; it is only
-used to multiply a test function that vanishes there. -/
-private def coeff (θ κ a : ℝ) (z : ℂ) : ℂ :=
-  exp ((z - θ) * κ * Real.log a)
+/-- On the vertical line `re z = t`, the test function `‖g x‖ ^ ((z - θ) κ) • g x` has norm at
+most `‖g x‖ ^ (1 + (t - θ) κ)`, with equality where `g x ≠ 0`. -/
+private theorem norm_expSubMulLog_smul_le (w : StrongDual ℂ E) (z : ℂ) :
+    ‖expSubMulLog θ κ ‖w‖ z • w‖ ≤ ‖w‖ ^ (1 + (z.re - θ) * κ) := by
+  rw [norm_smul]
+  exact norm_expSubMulLog_mul_le θ κ (norm_nonneg w) z
 
-private theorem norm_coeff (a : ℝ) (z : ℂ) :
-    ‖coeff θ κ a z‖ = Real.exp ((z.re - θ) * κ * Real.log a) := by
-  rw [coeff, norm_exp]
-  congr 1
-  simp
-
-private theorem differentiable_coeff (a : ℝ) : Differentiable ℂ (coeff θ κ a) := by
-  unfold coeff
-  fun_prop
-
-/-- On the vertical line `re z = t`, the test function `coeff ‖g x‖ z • g x` has norm at most
-`‖g x‖ ^ (1 + (t - θ) κ)`, with equality where `g x ≠ 0`. -/
-private theorem norm_coeff_smul_le (w : StrongDual ℂ E) (z : ℂ) :
-    ‖coeff θ κ ‖w‖ z • w‖ ≤ ‖w‖ ^ (1 + (z.re - θ) * κ) := by
-  rcases eq_or_ne w 0 with rfl | hw
-  · rw [norm_smul, norm_zero, mul_zero]
-    exact Real.rpow_nonneg le_rfl _
-  · rw [norm_smul, norm_coeff, add_comm, Real.rpow_add_one (norm_ne_zero_iff.2 hw),
-      Real.rpow_def_of_pos (norm_pos_iff.2 hw), mul_comm (Real.log ‖w‖)]
-
-/-- On the closed strip the coefficients are bounded by `exp |κ log a|`. -/
-private theorem norm_coeff_le (hθ : θ ∈ Icc (0 : ℝ) 1) (a : ℝ) {z : ℂ}
-    (hz : z ∈ verticalClosedStrip 0 1) :
-    ‖coeff θ κ a z‖ ≤ Real.exp |κ * Real.log a| := by
-  rw [coeff, mul_assoc, ← ofReal_mul]
-  exact Complex.HadamardThreeLines.norm_exp_sub_mul_le hθ _ hz
-
-/-- The scalar analytic family `Φ z = ∑_w coeff θ κ ‖w‖ z ∫ g_w (F z)` over the restrictions
+/-- The scalar analytic family `Φ z = ∑_w expSubMulLog θ κ ‖w‖ z ∫ g_w (F z)` over the restrictions
 `g_w` of an integrable simple function `g` with values in `E⋆` to its fibres `g = w`, for a family
 `F` in `L¹ + L^∞`. For `w ≠ 0` the coefficient is `‖w‖ ^ ((z - θ) κ)`; the fibre `w = 0`
 contributes nothing, since `g_0 = 0`. -/
 private def pairingFamily {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ) (θ κ : ℝ)
     (F : ℂ → L1AddLinfty ℂ E μ) (z : ℂ) : ℂ :=
-  ∑ w ∈ g.range, coeff θ κ ‖w‖ z *
+  ∑ w ∈ g.range, expSubMulLog θ κ ‖w‖ z *
     pairSumCLM (g.restrict (g ⁻¹' {w}))
       (SimpleFunc.integrable_restrict hg (g.measurableSet_fiber w)) (F z)
 
-/-- The family is the pairing of `F z` with the test function `coeff θ κ ‖g‖ z • g`, which is zero
-where `g` is zero and equals `‖g‖ ^ ((z - θ) κ) g` elsewhere. -/
+/-- The family is the pairing of `F z` with the test function `expSubMulLog θ κ ‖g‖ z • g`, which
+is zero where `g` is zero and equals `‖g‖ ^ ((z - θ) κ) g` elsewhere. -/
 private theorem pairingFamily_eq {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ)
     (F : ℂ → L1AddLinfty ℂ E μ) (z : ℂ) :
     pairingFamily hg θ κ F z =
-      ∫ x, (coeff θ κ ‖g x‖ z • g x) (L1AddLinfty.toAEEqFun ℂ (F z) x) ∂μ :=
-  sum_mul_pairSumCLM_restrict hg (fun w => coeff θ κ ‖w‖ z) _
+      ∫ x, (expSubMulLog θ κ ‖g x‖ z • g x) (L1AddLinfty.toAEEqFun ℂ (F z) x) ∂μ :=
+  sum_mul_pairSumCLM_restrict hg (fun w => expSubMulLog θ κ ‖w‖ z) _
 
 /-- At `θ` the coefficients are `1`, so the family is the pairing of `F θ` with `g`. -/
 private theorem pairingFamily_ofReal {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ)
     (F : ℂ → L1AddLinfty ℂ E μ) :
     pairingFamily hg θ κ F θ = ∫ x, g x (L1AddLinfty.toAEEqFun ℂ (F θ) x) ∂μ := by
   rw [pairingFamily_eq]
-  simp [coeff]
+  simp
 
 /-- For `F` holomorphic in the strip and continuous on its closure, so is the family. -/
 private theorem diffContOnCl_pairingFamily {g : SimpleFunc α (StrongDual ℂ E)} (hg : Integrable g μ)
     {F : ℂ → L1AddLinfty ℂ E μ} (hF : DiffContOnCl ℂ F (verticalStrip 0 1)) :
     DiffContOnCl ℂ (pairingFamily hg θ κ F) (verticalStrip 0 1) := by
-  have hw (w : StrongDual ℂ E) : DiffContOnCl ℂ (fun z => coeff θ κ ‖w‖ z *
+  have hw (w : StrongDual ℂ E) : DiffContOnCl ℂ (fun z => expSubMulLog θ κ ‖w‖ z *
       pairSumCLM (g.restrict (g ⁻¹' {w}))
         (SimpleFunc.integrable_restrict hg (g.measurableSet_fiber w)) (F z))
       (verticalStrip 0 1) :=
-    (differentiable_coeff ‖w‖).diffContOnCl.smul
+    (differentiable_expSubMulLog θ κ ‖w‖).diffContOnCl.smul
       ((pairSumCLM (g.restrict (g ⁻¹' {w}))
         (SimpleFunc.integrable_restrict hg (g.measurableSet_fiber w))).differentiable
         |>.comp_diffContOnCl hF)
@@ -238,7 +215,7 @@ private theorem bddAbove_pairingFamily (hθ : θ ∈ Icc (0 : ℝ) 1)
   rintro _ ⟨z, hz, rfl⟩
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun w _ => ?_)
   rw [norm_mul]
-  exact mul_le_mul (norm_coeff_le hθ ‖w‖ hz)
+  exact mul_le_mul (norm_expSubMulLog_le hθ κ ‖w‖ hz)
     (((pairSumCLM _ _).le_opNorm _).trans (mul_le_mul_of_nonneg_left (hM z hz) (norm_nonneg _)))
     (norm_nonneg _) (Real.exp_pos _).le
 
@@ -252,12 +229,12 @@ private theorem norm_pairingFamily_le {g : SimpleFunc α (StrongDual ℂ E)} (hg
     (hFz : F z = L1AddLinfty.ofLp f) :
     ‖pairingFamily hg θ κ F z‖ ≤ M * (eLpNorm g q μ).toReal ^ β := by
   have : r.HolderConjugate r.conjExponent := .conjExponent Fact.out
-  set u : α → StrongDual ℂ E := fun x => coeff θ κ ‖g x‖ z • g x
+  set u : α → StrongDual ℂ E := fun x => expSubMulLog θ κ ‖g x‖ z • g x
   have hu : AEStronglyMeasurable u μ :=
-    (g.map fun w => coeff θ κ ‖w‖ z • w).aestronglyMeasurable
+    (g.map fun w => expSubMulLog θ κ ‖w‖ z • w).aestronglyMeasurable
   have hule : eLpNorm u r.conjExponent μ ≤ eLpNorm g q μ ^ β :=
     eLpNorm_le_eLpNorm_rpow hβ hu hr (ae_of_all _ fun x => by
-      simpa [u, hzβ] using norm_coeff_smul_le (θ := θ) (κ := κ) (g x) z)
+      simpa [u, hzβ] using norm_expSubMulLog_smul_le (θ := θ) (κ := κ) (g x) z)
   have hΦz : ‖pairingFamily hg θ κ F z‖ₑ ≤ eLpNorm g q μ ^ β * eLpNorm f r μ := by
     rw [pairingFamily_eq, hFz, L1AddLinfty.toAEEqFun_ofLp]
     exact enorm_integral_clm_apply_le.trans (mul_le_mul_left hule _)

@@ -16,8 +16,8 @@ and `S_{p₁}(E, F)` (`TauCeti.SchattenClass`) are both normed spaces of bounded
 their inclusions into `E →L[𝕜] F` are continuous and injective. They form the compatible couple
 `TauCeti.CompatibleCouple.schatten`, whose intersection consists of the pairs of Schatten
 operators with the same underlying operator
-(`TauCeti.CompatibleCouple.mem_schatten_inter_iff`). Its complex interpolation spaces are the
-Schatten classes in between; see
+(`TauCeti.CompatibleCouple.mem_schatten_inter_iff`). When `E` and `F` are finite-dimensional
+complex Hilbert spaces, its complex interpolation spaces are the Schatten classes in between; see
 `TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Schatten`.
 
 ## References
