@@ -308,7 +308,6 @@ private theorem withDensity_inv_normDet_map_retraction_lt_top [IsFiniteMeasureOn
     (((weight V).restrict O).map ρ).withDensity
       (fun t ↦ (ENNReal.ofReal (fderiv ℝ ψ t).toLinearMap.normDet)⁻¹) K < ⊤ := by
   set m := (weight V).restrict O
-  set w := fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet
   have hψρ : ∀ᵐ x ∂m, ψ (ρ x) = x := h.ae_apply_retraction hS
   have hρm : AEMeasurable ρ m := h.aemeasurable_retraction _
   have hψK : IsCompact (ψ '' K) :=
@@ -327,7 +326,7 @@ private theorem withDensity_inv_normDet_map_retraction_lt_top [IsFiniteMeasureOn
     ((setLIntegral_const K (ENNReal.ofReal C)).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hnK))
   rw [← ENNReal.ofReal_inv_of_pos (h.normDet_pos two_ne_zero (hKT ht))]
-  exact ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (hC t ht))
+  exact ENNReal.ofReal_le_ofReal ((Real.le_norm_self _).trans (hC t ht))
 
 /-- If the image of `w⁻¹ ‖V‖` in the coordinates of a local parametrization is `c` times Lebesgue
 measure, then `‖V‖` is `c μHE[k]⌞S` on the domain of the parametrization, by the area formula. -/
