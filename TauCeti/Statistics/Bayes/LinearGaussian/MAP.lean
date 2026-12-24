@@ -36,6 +36,11 @@ and this is `K y` with the Kalman gain `K = C Aᵀ (A C Aᵀ + Γ)⁻¹`: the mi
 * `TauCeti.gaussianPotential_eq_dotProduct`, `TauCeti.gaussianPotential_nonneg`,
   `TauCeti.gaussianPotential_apply_self`: the potential as a quadratic form of the matrix `Γ⁻¹`,
   its sign and its value at exact data.
+* `TauCeti.continuous_gaussianPotential`: for a continuous observation map the potential is
+  continuous in the unknown.
+* `TauCeti.exists_inner_div_two_add_gaussianPotential_eq`: completion of the square; for positive
+  definite `C` and `Γ`, `½ ⟪u - m, C⁻¹ (u - m)⟫ + Φ(u; y)` is, up to a constant, the quadratic form
+  of the inverse of the measurement update `P⁺` at `u` minus the filtered mean `m + K (y - A m)`.
 * `TauCeti.minimizer_generalizedTikhonov_iff`: `u` minimizes the generalized Tikhonov functional
   exactly when `u = K y`.
 * `TauCeti.kalmanGain_smul_one_eq_tikhonov`: for `C = c I` and `Γ = γ I` with `c ≠ 0` and
@@ -98,6 +103,14 @@ theorem gaussianPotential_nonneg (hΓ : Γ.PosSemidef) : 0 ≤ gaussianPotential
 
 end GaussianPotential
 
+/-- The Gaussian potential of a continuous observation map is continuous in the unknown. -/
+theorem continuous_gaussianPotential {X : Type*} [TopologicalSpace X] (Γ : Matrix κ κ ℝ)
+    {G : X → EuclideanSpace ℝ κ} (hG : Continuous G) (y : EuclideanSpace ℝ κ) :
+    Continuous fun u ↦ gaussianPotential Γ G u y := by
+  have hΓ : Continuous (Γ⁻¹).toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
+  simp only [gaussianPotential_def]
+  fun_prop
+
 section MAP
 
 variable [DecidableEq ι]
@@ -133,6 +146,40 @@ theorem minimizer_generalizedTikhonov_iff (A : Matrix κ ι ℝ) (Γ : Matrix κ
         rw [← Matrix.ofLp_toLpLin 2 2, (WithLp.ofLp_injective 2).eq_iff]
   simp only [hJ, add_le_add_iff_right, (WithLp.toLp_surjective 2).forall]
   exact (hM.posSemidef.forall_dotProduct_mulVec_div_two_sub_le_iff _ _).trans hsol
+
+variable {Γ : Matrix κ κ ℝ} {C : Matrix ι ι ℝ} in
+/-- **Completion of the square.** For positive definite `C` and `Γ`, the negative log-density of the
+prior `N(m, C)` plus the Gaussian potential of `A` is, up to an additive constant, the negative
+log-density of the Gaussian law with the filtered mean `m + K (y - A m)` and the covariance
+`P⁺`. -/
+theorem exists_inner_div_two_add_gaussianPotential_eq (hΓ : Γ.PosDef) (hC : C.PosDef)
+    (A : Matrix κ ι ℝ) (m : EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ κ) :
+    ∃ c : ℝ, ∀ u, ⟪u - m, (C⁻¹).toEuclideanLin (u - m)⟫ / 2 +
+        gaussianPotential Γ A.toEuclideanLin u y =
+      ⟪u - (m + (kalmanGain A Γ C).toEuclideanLin (y - A.toEuclideanLin m)),
+        ((measurementUpdate A Γ C)⁻¹).toEuclideanLin
+          (u - (m + (kalmanGain A Γ C).toEuclideanLin (y - A.toEuclideanLin m)))⟫ / 2 + c := by
+  have hΓs : (Γ⁻¹).IsSymm := by simpa using hΓ.inv.isHermitian
+  have hMs : ((measurementUpdate A Γ C)⁻¹).IsSymm := by
+    simpa using (hC.measurementUpdate hΓ A).inv.isHermitian
+  -- With `v = u - m` and `r = y - A m`, the sum is `½ v·M v - (Aᵀ Γ⁻¹ r)·v + const`, where `M` is
+  -- the inverse of the measurement update, and `w = K r` solves `M w = Aᵀ Γ⁻¹ r`.
+  set r : κ → ℝ := ofLp y - A *ᵥ ofLp m with hr
+  have hw := inv_measurementUpdate_mulVec_add_kalmanGain (C := A) hC hΓ 0 r
+  simp only [mulVec_zero, sub_zero, zero_add] at hw
+  set M := (measurementUpdate A Γ C)⁻¹ with hM
+  set w := kalmanGain A Γ C *ᵥ r
+  refine ⟨w ⬝ᵥ M *ᵥ w / 2 - ((Aᵀ * Γ⁻¹) *ᵥ r) ⬝ᵥ w + r ⬝ᵥ Γ⁻¹ *ᵥ r / 2, fun u ↦ ?_⟩
+  have h1 := hΓs.dotProduct_sub_mulVec_div_two_add A C⁻¹ r (ofLp u - ofLp m)
+  have h2 := hMs.dotProduct_mulVec_div_two_sub_sub hw (ofLp u - ofLp m)
+  have h3 : r - A *ᵥ (ofLp u - ofLp m) = ofLp y - A *ᵥ ofLp u := by
+    rw [mulVec_sub, hr]
+    abel
+  rw [← inv_measurementUpdate hC hΓ, ← hM, h3] at h1
+  simp only [gaussianPotential_eq_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
+    star_trivial, Matrix.ofLp_toLpLin, ofLp_sub, ← sub_sub]
+  rw [dotProduct_comm (C⁻¹ *ᵥ _), dotProduct_comm (M *ᵥ _)]
+  linarith
 
 end MAP
 
