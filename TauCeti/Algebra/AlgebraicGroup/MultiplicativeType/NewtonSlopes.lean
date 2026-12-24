@@ -1,0 +1,186 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
+public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.ScalarAut
+public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
+
+/-!
+# Slopes of representations and Newton cocharacters
+
+Let `L / k` be an extension of fields with an automorphism `σ`, and let `T = Spec H` be an affine
+group over `k` which splits over `L`, with finitely generated group `X` of characters over `L`. For
+a representation `V` of `T`, a point `b` of `T` with values in `L` makes `L ⊗[k] V` into an
+isocrystal, with the `σ`-semilinear endomorphism `Φ_b = b ∘ (σ ⊗ id)`.
+
+Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism such that, for every `n ≠ 0`, each element of its
+kernel has the form `z / σⁿ z`, and let `π` in `Lˣ` satisfy `o π = 1`. If `χ₁, χ₂, …` are the
+weights of `T` on `L ⊗[k] V`, with multiplicities, this file shows that `Φ_b` has the Newton slopes
+`⟨ν, χᵢ⟩`, where `ν` is the Newton cocharacter of the class of `b`. So the average of the
+cocharacter of `b` over the powers of `σ` is the slope homomorphism of `b`.
+
+For the proof, let `w` be a weight vector of weight `χ`. Then `σʲ w` has weight `σʲ χ`, and
+`Φ_b ^ i w = N • σⁱ w` for a scalar `N` such that `o N` is the sum of the `o ((σʲ χ)(b))` for
+`1 ≤ j ≤ i`. If `σⁿ` fixes `X`, then `L ⊗[k] V` has a basis of weight vectors which are fixed by
+`σⁿ`, so that `Φ_b ^ n` is diagonal in it. With the hypothesis on `o`, the basis can be rescaled so
+that the diagonal entries are powers of `π`.
+
+## Main definitions
+
+* `TauCeti.MultiplicativeType.IsSlopeCocharacter V σ π b ν`: the pairings of the rational
+  cocharacter `ν` with the weights of `V` are the Newton slopes of `Φ_b`.
+
+## Main results
+
+* `TauCeti.MultiplicativeType.exists_iterate_endOfPoint_semilinearMap_eq_smul`: the iterates of
+  `Φ_b` on weight vectors.
+* `TauCeti.MultiplicativeType.isSlopeCocharacter_newtonCocharacter`: the Newton cocharacter of the
+  class of `b` gives the slopes of `Φ_b` on every representation.
+
+## References
+
+* R. E. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), 201–220,
+  Sections 2 and 4.
+* R. E. Kottwitz, *Isocrystals with additional structure. II*, Compositio Math. 109 (1997),
+  255–339, Section 4.
+-/
+
+public section
+
+open Function WithConv
+open MonoidHom (commutatorMap)
+open scoped TensorProduct
+
+namespace TauCeti.MultiplicativeType
+
+variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
+  (V : Type*) [AddCommGroup V] [Module k V] [Comodule k H V]
+
+/-- The rational cocharacter `ν` over `L` is a **slope cocharacter** of the point `b` on the
+representation `V`, with respect to `π`: the scalar extension `L ⊗[k] V` has a basis of weight
+vectors, of weights `χᵢ`, such that the pairings `⟨ν, χᵢ⟩` are the Newton slopes of the
+`σ`-semilinear map `b ∘ (σ ⊗ id)`. -/
+def IsSlopeCocharacter (σ : L ≃ₐ[k] L) (π : L) (b : WithConv (H →ₐ[k] L))
+    (ν : RationalCocharacterGroup k L H) : Prop :=
+  letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+  ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H),
+    (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
+    (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ).HasNewtonSlopes π
+      fun i ↦ dualTensorHom ℤ _ ℚ ν (.ofMul (χ i))
+
+/-- The defining property of a slope cocharacter. -/
+theorem isSlopeCocharacter_iff {σ : L ≃ₐ[k] L} {π : L} {b : WithConv (H →ₐ[k] L)}
+    {ν : RationalCocharacterGroup k L H} :
+    IsSlopeCocharacter V σ π b ν ↔
+      letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+      ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H),
+        (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
+        (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ).HasNewtonSlopes π
+          fun i ↦ dualTensorHom ℤ _ ℚ ν (.ofMul (χ i)) :=
+  Iff.rfl
+
+variable {V} (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
+
+/-- On the weight space of `χ`, the `i`-th iterate of `b ∘ (σ ⊗ id)` is `w ↦ N • σⁱ w` for a scalar
+`N` such that `o N` is the sum of the values of the cocharacter of `b` at the `σʲ χ` for
+`1 ≤ j ≤ i`. -/
+theorem exists_iterate_endOfPoint_semilinearMap_eq_smul
+    (ho : o.comp (Units.map (σ : L →* L)) = o) (b : WithConv (H →ₐ[k] L))
+    (χ : CharacterGroup k L H) (i : ℕ) :
+    ∃ N : Lˣ, (o N).toAdd = ∑ j ∈ Finset.range i,
+        (cocharacterOfPoint hsplit o b).toAdd (.ofMul (σ ^ (j + 1) • χ)) ∧
+      ∀ w : L ⊗[k] V, (letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+          w ∈ GroupLike.weightSpace (M := L ⊗[k] V) χ) →
+        (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[i] w =
+          (N : L) • σ ^ i • w := by
+  let _ := Comodule.baseChange (R := k) (H := H) (M := V) L
+  induction i with
+  | zero =>
+    refine ⟨1, by simp, fun w _ ↦ ?_⟩
+    rw [iterate_zero_apply, Units.val_one, one_smul, pow_zero]
+    exact (one_smul (L ≃ₐ[k] L) w).symm
+  | succ i ih =>
+    obtain ⟨N, hN, h⟩ := ih
+    refine ⟨Units.map (σ : L →* L) N * splitPointsMulEquiv L hsplit b (σ ^ (i + 1) • χ), ?_,
+      fun w hw ↦ ?_⟩
+    · rw [map_mul, ← MonoidHom.comp_apply, ho, toAdd_mul, hN, Finset.sum_range_succ,
+        toAdd_cocharacterOfPoint_apply_ofMul]
+    · have hsucc : σ • σ ^ i • w = σ ^ (i + 1) • w := by
+        rw [pow_succ']
+        exact (mul_smul σ (σ ^ i) w).symm
+      rw [iterate_succ_apply', h w hw, LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
+        ScalarAut.smul_smulₛₗ, map_smul, hsucc, Comodule.endOfPoint_eq_smul_of_mem_weightSpace _
+          (Comodule.smul_mem_groupLikeWeightSpace (σ ^ (i + 1)) hw), smul_smul, Units.val_mul,
+        val_splitPointsMulEquiv_apply, Units.coe_map]
+      -- `σ N` involves a ring homomorphism on the left and a monoid homomorphism on the right
+      rfl
+
+/-- If `σⁿ` fixes the characters, the average of a cocharacter `λ` is computed by the values of `λ`
+at the `σʲ χ` for `1 ≤ j ≤ n`. -/
+private theorem sum_pow_smul_eq_mul_dualTensorHom_cocharacterAverage {n : ℕ} (hn : n ≠ 0)
+    (hσ : ∀ χ : CharacterGroup k L H,
+      IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ)
+    (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
+    ((∑ j ∈ Finset.range n, l (.ofMul (σ ^ (j + 1) • χ)) : ℤ) : ℚ) =
+      n * dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul χ) := by
+  rw [MulEquiv.dualTensorHom_cocharacterAverage_apply _ hn hσ,
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn), ← Finset.sum_range_reflect]
+  -- reversing the sum over a period turns `σ` into `σ⁻¹`
+  refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ congrArg (fun x ↦ l (.ofMul x)) ?_)
+  have hj' : n - 1 - j + 1 + j = n := by grind
+  have h := LeftInverse.iterate
+    (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).apply_symm_apply j χ
+  replace h := (smul_iterate_apply σ _ _).symm.trans h
+  nth_rewrite 1 [← h]
+  rw [smul_smul, ← pow_add, hj']
+  exact (smul_iterate_apply σ n _).symm.trans (hσ _)
+
+/-- **The Newton cocharacter gives the slopes of all representations.** Let `T = Spec H` be an
+affine group over `k` which splits over `L`, with finitely generated group of characters over `L`.
+Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism such that, for every `n ≠ 0`, each element of its
+kernel has the form `z / σⁿ z`, and let `o π = 1`. Then the Newton cocharacter of the class of a
+point `b` of `T` with values in `L` is a slope cocharacter of `b` on every representation of `T`. -/
+theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
+    (ho : o.comp (Units.map (σ : L →* L)) = o)
+    (hlang : ∀ n ≠ 0, (o.ker : Set Lˣ) ⊆ Set.range (commutatorMap (Units.map (σ : L →* L))^[n]))
+    {π : Lˣ} (hπ : o π = .ofAdd 1) (b : WithConv (H →ₐ[k] L)) :
+    IsSlopeCocharacter V σ (π : L) b (newtonCocharacter hsplit ho (.mk _ b)) := by
+  let _ := Comodule.baseChange (R := k) (H := H) (M := V) L
+  obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
+  obtain ⟨s, e, χ, he⟩ := Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq (M := V)
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit) (σ := σ ^ n)
+    fun χ ↦ (smul_iterate_apply σ n χ).symm.trans (hσ χ)
+  choose N hN h using fun i ↦
+    exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit ho b (χ i) n
+  let a (i : s) : ℤ := (o (N i)).toAdd
+  -- rescale `e i` by `z i`, where `N i / π ^ a i = z i / σⁿ (z i)`
+  have hker (i : s) : N i / π ^ a i ∈ o.ker := by
+    rw [MonoidHom.mem_ker, map_div, map_zpow, hπ, ← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd,
+      div_self']
+  choose z hz using fun i ↦ hlang n hn (hker i)
+  refine ⟨s, e.unitsSMul z, χ, fun i ↦ ?_, LinearMap.hasNewtonSlopes_iff.mpr ⟨e.unitsSMul z, n, a,
+    Nat.pos_of_ne_zero hn, fun i ↦ ?_, fun i ↦ ?_⟩⟩
+  · rw [Module.Basis.unitsSMul_apply]
+    exact Submodule.smul_mem _ _ (he i).1
+  · rw [newtonCocharacter_mk, ← sum_pow_smul_eq_mul_dualTensorHom_cocharacterAverage hn hσ, ← hN i]
+  · have hw : e.unitsSMul z i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i) := by
+      rw [Module.Basis.unitsSMul_apply]
+      exact Submodule.smul_mem _ _ (he i).1
+    rw [h i _ hw, Module.Basis.unitsSMul_apply, Units.smul_def, ScalarAut.smul_smulₛₗ, (he i).2,
+      smul_smul, smul_smul]
+    have hzi : N i * (Units.map (σ : L →* L))^[n] (z i) = π ^ a i * z i := by
+      have := hz i
+      rw [MonoidHom.commutatorMap_apply, div_eq_div_iff_mul_eq_mul] at this
+      rw [← this, mul_comm]
+    have hval : (((Units.map (σ : L →* L))^[n] (z i) : Lˣ) : L) = (σ ^ n) (z i) := by
+      rw [AlgEquiv.coe_pow]
+      exact Semiconj.iterate_right (f := Units.val) (fun _ ↦ rfl) n (z i)
+    rw [← hval, ← Units.val_mul, hzi, Units.val_mul, Units.val_zpow_eq_zpow_val]
+
+end TauCeti.MultiplicativeType

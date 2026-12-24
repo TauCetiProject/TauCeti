@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Dynamics.PeriodicPts.Defs
+public import Mathlib.GroupTheory.Finiteness
+import Mathlib.GroupTheory.Index
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 
 /-!
 # The period of a group element along its orbit
@@ -24,6 +27,10 @@ For a point fixed by `g ^ 2`, `MulAction.zpow_smul_eq_ite_of_sq_smul_eq` reads t
 point off the parity of the exponent. The product version
 `MulAction.mul_zpow_smul_eq_ite_of_smul_eq` applies when the second factor fixes the point and
 its translate by the first factor, whose square fixes the point.
+
+Every period is positive at a point with finite orbit (`MulAction.period_pos_of_finite_orbit`). If
+`G` acts by automorphisms on a finitely generated group with finite orbits, then every `g : G` has a
+power which acts trivially (`MulDistribMulAction.exists_forall_pow_smul_eq`).
 -/
 
 public section
@@ -74,4 +81,26 @@ theorem mul_zpow_smul_eq_ite_of_smul_eq {G α : Type*} [Group G] [MulAction G α
     simpa only [pow_two, mul_smul, hfix, hconj] using hc
   rw [zpow_smul_eq_ite_of_sq_smul_eq _ hsq, mul_smul, hfix]
 
+/-- Every group element has a positive period at a point with finite orbit. -/
+theorem period_pos_of_finite_orbit {G α : Type*} [Group G] [MulAction G α] {a : α}
+    (ha : (orbit G a).Finite) (g : G) : 0 < period g a := by
+  have hindex : (stabilizer G a).index ≠ 0 := by
+    rw [index_stabilizer]
+    exact ((Set.ncard_pos ha).mpr (nonempty_orbit a)).ne'
+  obtain ⟨n, hn, -, h⟩ := Subgroup.exists_pow_mem_of_index_ne_zero hindex g
+  exact Nat.pos_of_dvd_of_pos (pow_smul_eq_iff_period_dvd.mp h) hn
+
 end MulAction
+
+/-- **Finite orbits on a finitely generated group.** If `G` acts by automorphisms on a finitely
+generated group `X` and the orbits of the elements of `X` are finite, then every element of `G` has
+a power, with nonzero exponent, which acts trivially on `X`. -/
+theorem MulDistribMulAction.exists_forall_pow_smul_eq {G X : Type*} [Group G] [Group X]
+    [Group.FG X] [MulDistribMulAction G X] (h : ∀ x : X, (MulAction.orbit G x).Finite) (g : G) :
+    ∃ n ≠ 0, ∀ x : X, g ^ n • x = x := by
+  obtain ⟨S, hS, hfin⟩ := Group.fg_iff.mp ‹Group.FG X›
+  refine ⟨∏ x ∈ hfin.toFinset, MulAction.period g x, Finset.prod_ne_zero_iff.mpr fun x _ ↦
+    (MulAction.period_pos_of_finite_orbit (h x) g).ne', DFunLike.congr_fun
+      (f := toMonoidHom X _) (g := MonoidHom.id X) (MonoidHom.eq_of_eqOn_dense hS fun y hy ↦ ?_)⟩
+  rw [toMonoidHom_apply, MonoidHom.id_apply, MulAction.pow_smul_eq_iff_period_dvd]
+  exact Finset.dvd_prod_of_mem _ (hfin.mem_toFinset.mpr hy)

@@ -56,6 +56,8 @@ periodic under `σ` and the linear parts form a finite group
 * `MonoidHom.newtonPoint_map_of_injective`: invariance under isomorphism.
 * `MonoidHom.newtonPoint_eq_zero_iff`: the Newton point of an element with an admissible exponent
   vanishes exactly when `N_n(w)` acts trivially for some `n ≠ 0` with `σⁿ w = w`.
+* `MonoidHom.newtonPoint_constVAddHom`: for the action of `N` on itself by translations and an
+  additive endomorphism `τ`, the Newton point of `y` is the average of the `τⁱ y` over a period.
 
 ## References
 
@@ -354,5 +356,49 @@ theorem newtonPoint_mul_mul_inv {g : G} (hg : g ∈ periodicPts σ) :
     exact hw ⟨_, _, h'⟩
 
 end Group
+
+/-! ### Translations -/
+
+section Translation
+
+variable {τ : N →+ N}
+
+private theorem iterate_toMultiplicative_ofAdd (i : ℕ) (y : N) :
+    (AddMonoidHom.toMultiplicative τ)^[i] (.ofAdd y) = .ofAdd (τ^[i] y) :=
+  (Semiconj.iterate_right (fun _ ↦ rfl :
+    Semiconj Multiplicative.ofAdd τ (AddMonoidHom.toMultiplicative τ)) i y).symm
+
+/-- For the action of `N` on itself by translations, the `n`-th twisted norm of `y` for an additive
+endomorphism `τ` with `τⁿ y = y` is the translation by the sum of the `τⁱ y` for `i < n`. -/
+theorem isNormTranslation_constVAddHom (hn : n ≠ 0) {y : N} (hy : IsPeriodicPt τ n y) :
+    (AffineEquiv.constVAddHom ℤ N).IsNormTranslation τ.toMultiplicative (.ofAdd y) n
+      (∑ i ∈ Finset.range n, τ^[i] y) where
+  ne_zero := hn
+  isPeriodicPt := (iterate_toMultiplicative_ofAdd n y).trans (congrArg Multiplicative.ofAdd hy)
+  map_twistedNorm_eq := by
+    simp only [twistedNorm_eq_prod_iterate, iterate_toMultiplicative_ofAdd, ← ofAdd_sum,
+      AffineEquiv.constVAddHom_apply, toAdd_ofAdd]
+
+/-- **The Newton point of a translation is an average**: if `τⁿ y = y` with `n ≠ 0`, the Newton
+point of the translation by `y` is the average of the `τⁱ y` for `i < n`. -/
+theorem newtonPoint_constVAddHom (hn : n ≠ 0) {y : N} (hy : IsPeriodicPt τ n y) :
+    (AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd y) =
+      (n : ℚ)⁻¹ ⊗ₜ ∑ i ∈ Finset.range n, τ^[i] y :=
+  (isNormTranslation_constVAddHom hn hy).newtonPoint_eq
+
+/-- The Newton points of the translations by `y` and by `c + y - τ c` agree if `c` is periodic
+under `τ`. -/
+theorem newtonPoint_constVAddHom_add_sub {c : N} (hc : c ∈ periodicPts τ) (y : N) :
+    (AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd (c + y - τ c)) =
+      (AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd y) := by
+  have hc' : Multiplicative.ofAdd c ∈ periodicPts (AddMonoidHom.toMultiplicative τ) := by
+    obtain ⟨n, hn, h⟩ := hc
+    exact ⟨n, hn, (isNormTranslation_constVAddHom hn.ne' h).isPeriodicPt⟩
+  have h := newtonPoint_mul_mul_inv (AffineEquiv.constVAddHom ℤ N) (.ofAdd y) hc'
+  rwa [AffineEquiv.constVAddHom_apply, AffineEquiv.linear_constVAdd, LinearEquiv.refl_toLinearMap,
+    LinearMap.baseChange_id, LinearMap.id_apply, AddMonoidHom.toMultiplicative_apply_apply,
+    toAdd_ofAdd, ← ofAdd_add, ← ofAdd_neg, ← ofAdd_add, ← sub_eq_add_neg] at h
+
+end Translation
 
 end MonoidHom
