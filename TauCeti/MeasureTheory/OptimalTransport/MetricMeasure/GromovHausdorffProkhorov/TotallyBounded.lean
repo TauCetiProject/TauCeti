@@ -149,11 +149,10 @@ private theorem exists_finite_forall_exists_ghpEDist_le_of_fin {M : ℝ≥0} (hM
       simpa only [F, Prod.snd_zero, Pi.zero_apply, dist_zero_right, Real.norm_eq_abs,
         abs_of_nonneg measureReal_nonneg] using h
   obtain ⟨c, hc, hcδ⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := 2 + n) (by finiteness) hδ
-  obtain ⟨t, -, ht, hcov⟩ := exists_subset_image_finite_and.1 <|
-    finite_approx_of_totallyBounded (image_univ (f := F) ▸ hF) c hc
+  obtain ⟨t, ht, hcov⟩ := totallyBounded_range_iff.1 hF c hc
   refine ⟨t, ht, fun i ↦ ?_⟩
-  obtain ⟨_, ⟨j, hj, rfl⟩, hij⟩ := mem_iUnion₂.1 (hcov (mem_image_of_mem F (mem_univ i)))
-  rw [mem_ball, Prod.dist_eq] at hij
+  obtain ⟨j, hj, hij⟩ := hcov i
+  rw [Prod.dist_eq] at hij
   obtain ⟨hd, hw⟩ := max_lt_iff.1 hij
   refine ⟨j, hj, ((ha i).ghpEDist_le_of_forall_abs_le (c := c) (ha j)
     (fun x ↦ mem_closedEBall.1 (hpa i x)) (fun x ↦ mem_closedEBall.1 (hpa j x))
