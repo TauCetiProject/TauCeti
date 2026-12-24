@@ -25,6 +25,7 @@ import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.LocallyConstant.Preconnected
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -407,17 +408,15 @@ theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y Z : Type*}
     have h₂ : ContinuousAt (fun q : X × (X × U) ↦ F q.2) (0, p) :=
       (hF p hp).comp_of_eq continuousAt_snd rfl
     exact (h₁.sub h₂).norm (Iio_mem_nhds (by simpa using hc))
-  obtain ⟨δ, hδ, hδF⟩ := Metric.eventually_nhds_iff.1
-    ((hS.prod (isCompact_iff_isCompact_univ.1 hU)).eventually_forall_of_forall_eventually
-      (P := fun h p ↦ ‖F (p.1 + h, p.2) - F p‖ < c) hFe)
+  obtain ⟨δ, hδ, hδF⟩ := (hS.prod (isCompact_iff_isCompact_univ.1 hU)).exists_pos_forall_norm_lt
+    (Q := fun h p ↦ ‖F (p.1 + h, p.2) - F p‖ < c) hFe
   refine ⟨min δ r, lt_min hδ hr, fun x hx u hu x' hx' ↦ ?_⟩
   have hball : ball x (min δ r) ⊆ O := fun z hz ↦
     hrO (mem_thickening_iff.2 ⟨x, hx, (mem_ball.1 hz).trans_le (min_le_right _ _)⟩)
   refine (convex_ball x (min δ r)).norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := (G · u))
     (fun z hz ↦ (hG u hu z (hball hz)).hasFDerivWithinAt) (fun z hz ↦ ?_)
     (mem_ball_self (lt_min hδ hr)) (mem_ball_iff_norm.2 hx')
-  have hz : dist (z - x) 0 < δ := by
-    simpa [dist_eq_norm] using (mem_ball_iff_norm.1 hz).trans_le (min_le_left _ _)
+  have hz : ‖z - x‖ < δ := (mem_ball_iff_norm.1 hz).trans_le (min_le_left _ _)
   simpa [F] using (hδF hz (x, ⟨u, hu⟩) ⟨hx, trivial⟩).le
 
 end IsCompact
