@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+public import TauCeti.LinearAlgebra.Charpoly.Finrank.Two
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DiscriminantEigenform
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.EichlerSelberg

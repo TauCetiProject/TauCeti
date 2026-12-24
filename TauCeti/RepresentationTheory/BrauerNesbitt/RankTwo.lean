@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.BrauerNesbitt
-import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Finrank.Two
 
 /-!
 # The trace form of Brauer–Nesbitt in dimension two

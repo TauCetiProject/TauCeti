@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.RepresentationTheory.SymmetricPower
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Finrank.Two
 import TauCeti.LinearAlgebra.Charpoly.TensorProduct
 import TauCeti.LinearAlgebra.SymmetricPower.Charpoly
 import TauCeti.RepresentationTheory.BrauerNesbitt

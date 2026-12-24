@@ -9,6 +9,9 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.AsModule
+public import Mathlib.RepresentationTheory.Character
+import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.LinearAlgebra.Charpoly.Finrank.One
 import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Charpoly.Inverse
@@ -72,6 +75,23 @@ public section
 open Module Polynomial
 
 namespace Representation
+
+/-- For a degree-one representation with character `χ`, the sum of its operators over `S`
+has characteristic polynomial `X - C (∑ s ∈ S, χ s)`. -/
+theorem charpoly_sum_of_finrank_eq_one {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V]
+    [Module k V] [Module.Free k V] [Module.Finite k V]
+    (ρ : Representation k G V) (h : finrank k V = 1) (S : Finset G) :
+    (∑ s ∈ S, ρ s).charpoly = X - C (∑ s ∈ S, ρ.character s) := by
+  rw [LinearMap.charpoly_of_finrank_eq_one h, map_sum]
+  simp only [Representation.character]
+
+/-- For the trivial representation on `k`, the sum of its operators over `S` has
+characteristic polynomial `X - C (S.card : k)`. -/
+@[simp]
+theorem _root_.Finset.charpoly_sum_trivial {k G : Type*} [CommRing k] [Monoid G] (S : Finset G) :
+    (∑ s ∈ S, Representation.trivial k G k s).charpoly = X - C (S.card : k) := by
+  nontriviality k
+  simp [charpoly_sum_of_finrank_eq_one _ (finrank_self k)]
 
 /-- Isomorphic representations have the same determinants. -/
 theorem Equiv.det_apply_eq {R G V W : Type*} [CommRing R] [Monoid G] [AddCommGroup V] [Module R V]

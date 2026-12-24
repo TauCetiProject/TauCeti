@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import TauCeti.Algebra.MonoidAlgebra.Basis
 
 /-!
-# Characters as eigenvectors of group matrices
+# Eigenvectors and characteristic polynomials of group matrices
 
 For a finite group `G` and a function `g : G → R`, the *group matrix*
 `(g(t / s))_{s,t}` has every homomorphism `χ : G →* R` as an eigenvector, with eigenvalue
 `∑ᵤ χ(u) g(u)`. By the adjugate, each such eigenvalue divides the group determinant.
+
+For the convention `f(x⁻¹ y)`, the group matrix represents left multiplication in the group
+algebra in the basis indexed by inverses.
 
 ## Main results
 
@@ -65,3 +70,22 @@ theorem sum_mul_dvd_det_of_div [DecidableEq G] (g : G → R) (χ : G →* R) :
   exact ⟨_, h⟩
 
 end TauCeti.Matrix
+
+open scoped MonoidAlgebra
+
+namespace TauCeti
+
+/-- The group matrix `(f(x⁻¹ y))` has the characteristic polynomial of left multiplication by
+`∑_g f(g) e_g` on the group algebra: it is the matrix of that map in the basis of the inverses of
+the group elements. -/
+theorem charpoly_of_inv_mul_eq_charpoly_mulLeft {k : Type*} {G : Type*} [CommRing k] [Group G]
+    [Fintype G] [DecidableEq G] (f : G → k) :
+    (Matrix.of fun x y : G ↦ f (x⁻¹ * y)).charpoly =
+      (LinearMap.mulLeft k (∑ g, MonoidAlgebra.single g (f g) : k[G])).charpoly := by
+  rw [← LinearMap.charpoly_toMatrix _ ((MonoidAlgebra.basis G k).reindex (Equiv.inv G))]
+  congr 1
+  ext x y
+  simp [LinearMap.toMatrix_apply, MonoidAlgebra.basis_repr, MonoidAlgebra.coeff_mul_single_apply,
+    Finsupp.single_apply]
+
+end TauCeti

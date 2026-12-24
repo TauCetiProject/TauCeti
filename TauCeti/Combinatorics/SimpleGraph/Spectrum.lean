@@ -240,6 +240,13 @@ theorem adjSpectrum_eq_roots :
     G.adjSpectrum = ((G.adjMatrix ℤ).charpoly.map (Int.castRingHom ℝ)).roots := by
   rw [← charpoly_map, adjMatrix_map, adjSpectrum_eq_roots_charpoly]
 
+/-- The image of the adjacency spectrum in an integral domain `R` under a ring homomorphism `ℝ → R`
+is the multiset of roots of the characteristic polynomial of the adjacency matrix over `R`. -/
+theorem map_adjSpectrum_eq_roots {R : Type*} [CommRing R] [IsDomain R] (f : ℝ →+* R) :
+    G.adjSpectrum.map f = (G.adjMatrix R).charpoly.roots := by
+  rw [adjSpectrum_eq_roots_charpoly, ← G.adjMatrix_map f, Matrix.charpoly_map,
+    (G.isHermitian_adjMatrix ℝ).splits_charpoly.roots_map]
+
 /-- The multiplicity of `θ` in the adjacency spectrum is the dimension of the eigenspace of `A`
 at `θ`. -/
 theorem count_adjSpectrum (θ : ℝ) :

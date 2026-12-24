@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Reverse
-import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Finrank.Two
 import TauCeti.LinearAlgebra.Charpoly.Trace
 
 /-!
