@@ -112,16 +112,12 @@ theorem exists_isUnit_one_add_mul_and_piCoprod_ne_one {ψ : ∀ i, (k i)ˣ →* 
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 (hψ i)
   -- `u` at `i` and `1` elsewhere is the unit `x` with `x_i = u` and `x_j = 1` for `j ≠ i`.
   have hx : (RingEquiv.refl (∀ j, k j)).symm (Pi.mulSingle i (u : k i)) =
-      ((MulEquiv.piUnits.symm (Pi.mulSingle i u) : (∀ j, k j)ˣ) : ∀ j, k j) := by
-    funext j
-    by_cases hj : j = i
-    · subst hj
-      simp [MulEquiv.piUnits]
-    · simp [MulEquiv.piUnits, Pi.mulSingle_eq_of_ne hj]
+      ((MulEquiv.piUnits.symm (Pi.mulSingle i u) : (∀ j, k j)ˣ) : ∀ j, k j) :=
+    Pi.mulSingle_op (fun j (x : (k j)ˣ) ↦ (x : k j)) (fun _ ↦ Units.val_one) i u
   refine ⟨u, ?_⟩
-  rw [hx, piCoprod_apply_units, MulEquiv.apply_symm_apply, Finset.prod_eq_single i
-    (fun j _ hj ↦ by rw [Pi.mulSingle_eq_of_ne hj, map_one, Units.val_one]) (by simp),
-    Pi.mulSingle_eq_same]
+  rw [hx, piCoprod_apply_units, MulEquiv.apply_symm_apply, Finset.prod_congr rfl fun j _ ↦
+    Pi.apply_mulSingle (fun j (y : (k j)ˣ) ↦ ((ψ j y : Rˣ) : R)) (fun j ↦ by simp) i u j,
+    Fintype.prod_pi_mulSingle']
   exact fun h ↦ hu (Units.val_eq_one.1 h)
 
 /-- A product of nontrivial characters of the units of fields has a primitive inverse: for every

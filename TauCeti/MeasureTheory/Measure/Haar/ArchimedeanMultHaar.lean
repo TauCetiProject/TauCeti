@@ -39,7 +39,8 @@ The normalizations are fixed by masses: for `0 < a ≤ b`, `dx / |x|` gives `[a,
 the annulus `a ≤ |z| ≤ b` mass `2 · 2π · (log b - log a)`
 (`TauCeti.complexMultHaar_setOf_norm_mem_Icc`). In particular `[1, e]` has mass one
 (`TauCeti.realMultHaar_Icc_one_exp_one`) and the annulus `1 ≤ |z| ≤ e` has mass `4π`
-(`TauCeti.complexMultHaar_setOf_norm_mem_Icc_one_exp_one`).
+(`TauCeti.complexMultHaar_setOf_norm_mem_Icc_one_exp_one`), and so do its units for
+`TauCeti.complexUnitsMultHaar` (`TauCeti.complexUnitsMultHaar_setOf_norm_mem_Icc_one_exp_one`).
 
 Their pullbacks along `Units.val` are the Haar measures `TauCeti.realUnitsMultHaar` on `ℝˣ` and
 `TauCeti.complexUnitsMultHaar` on `ℂˣ`. Since `0` is null, integrals of functions of `x : ℝ` or
@@ -284,6 +285,14 @@ theorem complexUnitsMultHaar_def : complexUnitsMultHaar = complexMultHaar.comap 
 /-- The pushforward of `2 dx dy / |z|_ℂ` on `ℂˣ` to `ℂ` is `TauCeti.complexMultHaar`. -/
 theorem map_val_complexUnitsMultHaar : complexUnitsMultHaar.map Units.val = complexMultHaar :=
   Units.map_val_comap_val
+
+/-- The units in the annulus `1 ≤ |z| ≤ e` have `d^×z` mass
+`4π`. -/
+theorem complexUnitsMultHaar_setOf_norm_mem_Icc_one_exp_one :
+    complexUnitsMultHaar {z : ℂˣ | ‖(z : ℂ)‖ ∈ Icc 1 (Real.exp 1)} = ENNReal.ofReal (4 * π) := by
+  rw [← complexMultHaar_setOf_norm_mem_Icc_one_exp_one, ← map_val_complexUnitsMultHaar]
+  exact (Measure.map_apply Units.continuous_val.measurable
+    (measurableSet_Icc.preimage continuous_norm.measurable)).symm
 
 /-- The product of the measures `2 dx dy / (x² + y²)` on `ℂ^Φ` is carried by its units
 `(ℂ^Φ)ˣ = (ℂˣ)^Φ`. -/

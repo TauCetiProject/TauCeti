@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TamePart
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.LineTerm.Tame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.DualLineTerm
-import Mathlib.NumberTheory.MulChar.Lemmas
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted.IntegralBox
 
 /-!
 # The dual term along a line on the plane datum of a character with a tame part
@@ -20,7 +17,8 @@ containing no place together with its conjugate, nontrivial at every place of `P
 evaluates the dual term `λ₋(α, x k)` along the line on the plane datum of `ν`, at a finite idele
 `x` shifted by `k = α_W conj(ϖ_P)⁻¹`: it is `c₁ c₂ γ λ_fin(x)` times the local datum of the real
 dual line term and the standard row datum, for the line factor `λ_fin` of `ν` at `P` and a
-constant `γ` with `‖γ‖² = 1 / #(𝒪_P / ϖ)`. At `x = 0` the dual term vanishes. The computation is
+constant `γ` with `‖γ‖² = 1 / #(𝒪_P / ϖ_P)`. If `P` is nonempty, the dual term at the adeles
+`(α, 0)` vanishes. The computation is
 that of `TauCeti.IsotropicSplitting.exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul`, starting
 from `TauCeti.IsotropicSplitting.exists_dualLineTerm_planeDatum_eq`.
 
@@ -60,53 +58,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
   {D : IsotropicSplitting S'.gram S.gram Unit} (hD : IsBaseAdapted S' S D)
   {X : IsotropicSplitting T'.gram T.gram Unit} (hX : IsBaseAdapted T' T X)
 
-include hD in
-/-- For a base-adapted splitting `D` along a line, `κ⁻¹ t lCoord_D` is integral at the places of
-`Q` exactly when `κ⁻¹ t` is: the row `lCoord_D = k_D^*` is integral, with integral right inverse
-`l_D`. -/
-theorem IsBaseAdapted.smul_vec_scalar_mul_lCoord_mem_integralBox_iff (u : (𝔸ᶠ[E])ˣ)
-    (t₀ : 𝔸ᶠ[E]) (Q : Set (HeightOneSpectrum (𝓞 E))) :
-    u⁻¹ • vec (scalar Unit t₀ * D.finiteSplitting.lCoord)ᵀ ∈ integralBox (K := E) Q ↔
-      ∀ w ∈ Q, (↑u⁻¹ * t₀ : 𝔸ᶠ[E]) w ∈ w.adicCompletionIntegers E := by
-  set a : 𝔸ᶠ[E] := ↑u⁻¹ * t₀
-  have hz : u⁻¹ • vec (scalar Unit t₀ * D.finiteSplitting.lCoord)ᵀ =
-      fun q ↦ a * D.finiteSplitting.lCoord () q.2 := by
-    ext ⟨⟨⟩, j⟩
-    rw [Pi.smul_apply, Units.smul_def, smul_eq_mul]
-    simp only [vec, transpose_apply, Matrix.mul_apply, Finset.univ_unique, Finset.sum_singleton,
-      scalar_apply, diagonal_apply_eq, a]
-    exact (mul_assoc _ _ _).symm
-  have hbox : (fun _ : Unit ↦ a) ∈ integralBox (K := E) Q ↔
-      ∀ w ∈ Q, a w ∈ w.adicCompletionIntegers E := by
-    rw [mem_integralBox_iff_forall_mem]
-    exact ⟨fun h ↦ h (), fun h _ ↦ h⟩
-  rw [hz, ← hbox, mem_integralBox_iff, mem_integralBox_iff]
-  simp only [projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul]
-  -- `k^* l = 1`, as the Gram matrix of the finite splitting is `1`
-  have hkl : ∑ j, D.finiteSplitting.lCoord () j * D.finiteSplitting.l j () = 1 := by
-    have := congrFun (congrFun D.finiteSplitting.lCoord_mul_l ()) ()
-    simp only [Matrix.mul_apply, Matrix.one_apply_eq] at this
-    exact this
-  have hlc (j : n') : D.finiteSplitting.lCoord () j ∈ integralAdeles (𝓞 E) E := by
-    simp only [lCoord_def, Matrix.mul_one, conjTranspose_apply]
-    exact star_mem_integralAdeles_iff.2 ((hD.finiteSplitting_mem_integralAdeles j).1 ())
-  constructor
-  · intro h _
-    have heq : indicatorOne (K := E) Q * a = ∑ j : n',
-        indicatorOne (K := E) Q * (a * D.finiteSplitting.lCoord () j) *
-          D.finiteSplitting.l j () := by
-      rw [← mul_one (indicatorOne (K := E) Q * a), ← hkl, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [heq]
-    exact sum_mem fun j _ ↦ mul_mem (h ((), j)) ((hD.finiteSplitting_mem_integralAdeles j).2.2 ())
-  · intro h q
-    rw [← mul_assoc]
-    exact mul_mem (h ()) (hlc q.2)
-
 variable (σ : b ⊕ m' ≃ n') {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
   (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {P : Finset (HeightOneSpectrum (𝓞 E))}
-  (hc : indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E))) *
-    star (indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E)))) = 0)
   {μ : Measure (((Unit × n' → InfiniteAdeleRing E) × (Unit × n' → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E (Unit × n')).rationalVectors.range)}
   {μ' : Measure (((m × Unit → InfiniteAdeleRing E) × (m × Unit → 𝔸ᶠ[E])) ⧸
@@ -117,73 +70,67 @@ variable (σ : b ⊕ m' ≃ n') {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ :
 include hD hX in
 /-- **The dual term along a line on the plane datum of a character with a tame part.** Let `D` and
 `X` split `S′` over `S` and `T′` over `T` along lines, both base-adapted, with slices of the
-splittings of `Hom(S′, T)` and `Hom(S′, T′)` induced by `X` and `D` of the mixed law, nonzero at
-`0` and sending the vacuum to `c₁ vac` and `c₂ vac`. Let `P` be a finite set of
-finite places containing no place together with its conjugate, `ν` a character of the norm-one
-ideles with a tame part on `P` that is nontrivial at every place, `χ` its integral character on
-`𝒪_P = ∏_{v ∈ P} 𝒪_v` and `ϖ` uniformizers. There are a finite idele `k` and `γ` with
-`‖γ‖² = 1 / #(𝒪_P / ϖ)` such that for every integral `y`, real `α` and finite idele `x`, the term
-`λ₋(α, x k)` sends the plane datum of `v` and `y` to `c₁ c₂ γ λ_fin(x)` times the local datum of
-`λ^ℝ₋(α) v` and the standard row datum of `y`, for the line factor `λ_fin` of `ν` at `P`; if
-`P` is nonempty, `λ₋(α, 0)` sends the plane datum to `0`. -/
+splittings of `Hom(S′, T′)` and `Hom(S′, T)` induced by `X` and `D` respectively of the mixed law,
+nonzero at `0` and sending the vacuum to `c₁ vac` and `c₂ vac`. Let `P` be a finite set of finite
+places containing no place together with its conjugate, `ν` a character of the norm-one ideles
+with a tame part on `P` that is nontrivial at every place, `χ` its integral character on
+`𝒪_P = ∏_{v ∈ P} 𝒪_v` and `ϖ_P` uniformizers at `P`. There is `γ` with `‖γ‖² = 1 / #(𝒪_P / ϖ_P)`
+such that, for `k = α_W conj(ϖ_P)⁻¹` (with `ϖ_P` extended by `1` off `P`), every integral `y`,
+real `α` and finite idele `x`, the dual term `λ₋(α, x k)` sends the plane datum of `v` and `y` to
+`c₁ c₂ γ λ_fin(x)` times the local datum of `λ^ℝ₋(α) v` and the standard row datum of `y`, for the
+line factor `λ_fin` of `ν` at `P`; if `P` is nonempty, `λ₋(α, 0)` sends the plane datum to `0`. -/
 theorem exists_dualLineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (InfinitePlace E)]
     {Φ' : CMType E} {e : InfinitePlace E → ℤ}
     {ψ : (v : P) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
     {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (hν : Φ'.HasWeightTamePart e ψ ν)
-    (hψ : ∀ v, ψ v ≠ 1) (χ : MulChar (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) ℂ)
-    (hχ : IsLocallyConstant χ)
-    (hχν : χ = semilocalIntegerCharacter P.finite_toSet ν)
-    {ϖ : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ}
-    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = exp (-1)) (σX : b ⊕ m ≃ n)
+    (hψ : ∀ v, ψ v ≠ 1) (hS : ∀ v ∈ P, v.conjPlace ∉ P)
+    {ϖP : (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ}
+    (hϖP : ∀ v, Valued.v (ϖP.val v) = exp (-1)) (σX : b ⊕ m ≃ n)
     (hT₃ : (X.homTarget S').IsMixedLaw W ((X.homTarget S').slice W μ θ θ₂))
     (hT₃0 : (X.homTarget S').slice W μ θ θ₂ 0 ≠ 0)
     (hT₄ : (D.homSource T).IsMixedLaw W ((D.homSource T).slice W μ' θ₂ θ₀))
     (hT₄0 : (D.homSource T).slice W μ' θ₂ θ₀ 0 ≠ 0) {c₁ c₂ : ℂ}
     (hc₁ : (X.homTarget S').slice W μ θ θ₂ 0 (W.dataVacuum _) = c₁ • W.dataVacuum _)
     (hc₂ : (D.homSource T).slice W μ' θ₂ θ₀ 0 (W.dataVacuum _) = c₂ • W.dataVacuum _) :
-    ∃ (k : (𝔸ᶠ[E])ˣ) (γ : ℂ), k = W.α * (star (extendByOneUnits P.finite_toSet
-        (MulEquiv.piUnits.symm fun v : (P : Set (HeightOneSpectrum (𝓞 E))) ↦ ϖ v.val)))⁻¹ ∧
-      ‖γ‖ ^ 2 = (Nat.card (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))),
+    ∃ γ : ℂ, ‖γ‖ ^ 2 = (Nat.card (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))),
         IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)) : ℝ)⁻¹ ∧
       (∀ (y : Matrix b n (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))))
         (α : Matrix Unit Unit (InfiniteAdeleRing E))
         (x : (𝔸ᶠ[E])ˣ) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))),
-        D.dualLineTerm X W μ μ' θ θ₂ θ₀ (α, scalar Unit ((x * k : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]))
-            (W.planeDatum hD hc (readsAt_restrictAt P.finite_toSet) σ y χ hχ v) =
+        D.dualLineTerm X W μ μ' θ θ₂ θ₀ (α, scalar Unit
+            ((x * (W.α * (star (extendByOneUnits P.finite_toSet ϖP))⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]))
+            (W.planeDatum hD (indicatorOne_mul_star_eq_zero_iff.2 hS)
+              (readsAt_restrictAt P.finite_toSet) σ y _
+              (hν.isLocallyConstant_semilocalIntegerCharacter hS) v) =
           (c₁ * c₂ * γ * lineFiniteFactor P ν x) •
-            W.localDatum _ hc (readsAt_restrictAt P.finite_toSet)
-              ((readsAt_restrictAt P.finite_toSet).standardRowSchwartzBruhat χ hχ σX y)
+            W.localDatum _ (indicatorOne_mul_star_eq_zero_iff.2 hS)
+              (readsAt_restrictAt P.finite_toSet)
+              ((readsAt_restrictAt P.finite_toSet).standardRowSchwartzBruhat _
+                (hν.isLocallyConstant_semilocalIntegerCharacter hS) σX y)
               (D.realDualLineTerm X W h₄ h₇ hD hX hT₃ hT₃0 hT₄ hT₄0 α v)) ∧
       (P.Nonempty → ∀ (y : Matrix b n (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))))
         (α : Matrix Unit Unit (InfiniteAdeleRing E))
         (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))),
         D.dualLineTerm X W μ μ' θ θ₂ θ₀ (α, 0)
-          (W.planeDatum hD hc (readsAt_restrictAt P.finite_toSet) σ y χ hχ v) = 0) := by
-  have hS : ∀ v ∈ P, v.conjPlace ∉ P := by
-    simpa using (indicatorOne_mul_star_eq_zero_iff (E := E)).1 hc
-  subst hχν
-  -- the tame data of `χ`: the reduction of `𝒪_P` to the product of the residue fields
+          (W.planeDatum hD (indicatorOne_mul_star_eq_zero_iff.2 hS)
+            (readsAt_restrictAt P.finite_toSet) σ y _
+            (hν.isLocallyConstant_semilocalIntegerCharacter hS) v) = 0) := by
+  -- the tame data of `ν`: the reduction of `𝒪_P` to the product of the residue fields
   let R := ∀ v : P, IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)
   let : Fintype R := Fintype.ofFinite R
   have : IsLocalHom (piIntegersResidue E (P : Set (HeightOneSpectrum (𝓞 E))) :
       piIntegers E (P : Set (HeightOneSpectrum (𝓞 E))) →+* R) :=
-    ⟨fun _ ↦ isUnit_of_isUnit_piIntegersResidue⟩
-  let ϖP : (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ :=
-    MulEquiv.piUnits.symm fun v ↦ ϖ v.val
-  have hϖP (v : (P : Set (HeightOneSpectrum (𝓞 E)))) : Valued.v (ϖP.val v) = exp (-1) :=
-    hϖ v.val
+    inferInstanceAs (IsLocalHom (piIntegersResidue E (P : Set (HeightOneSpectrum (𝓞 E)))))
+  obtain ⟨hϖ, hker, hη, hχη⟩ := hν.tameReduction hψ hS hϖP
   obtain ⟨γ, hγ, h_term⟩ := exists_dualLineTerm_planeDatum_eq hD hX
-    (readsAt_restrictAt P.finite_toSet) σ _ hχ W h₄ h₇ hc (mem_piIntegers_of_valued_eq hϖP)
-    (R := R) piIntegersResidue_surjective (ker_piIntegersResidue hϖP)
-    (fun _ ↦ MulChar.exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one fun v ↦
-      Circle.toUnits_comp_ne_one (hψ v))
-    (fun x _ ↦ hν.inv_piCoprod_piIntegersResidue hS x) σX hT₃ hT₃0 hT₄ hT₄0 hc₁ hc₂
-  set c := extendByOneUnits P.finite_toSet ϖP
-  refine ⟨W.α * (star c)⁻¹, γ, rfl, by rw [hγ, ← Nat.card_eq_fintype_card]; rfl, fun y α x v ↦ ?_,
+    (readsAt_restrictAt P.finite_toSet) σ _ (hν.isLocallyConstant_semilocalIntegerCharacter hS) W
+    h₄ h₇ (indicatorOne_mul_star_eq_zero_iff.2 hS) hϖ (R := R) piIntegersResidue_surjective hker
+    hη hχη σX hT₃ hT₃0 hT₄ hT₄0 hc₁ hc₂
+  refine ⟨γ, by rw [hγ, ← Nat.card_eq_fintype_card]; rfl, fun y α x v ↦ ?_,
     fun ⟨w, hw⟩ y α v ↦ ?_⟩
   · rw [h_term]
     congr 1
-    exact ite_mul_invExtend_mul_dite_eq_lineFiniteFactor ν hS hϖP W.α x
+    exact ite_mul_invExtend_mul_dite_eq_lineFiniteFactor ν hS ϖP W.α x
       (hD.smul_vec_scalar_mul_lCoord_mem_integralBox_iff W.α _ _) _ γ
   · simp only [h_term, Matrix.zero_apply, mul_zero,
       map_zero (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))),

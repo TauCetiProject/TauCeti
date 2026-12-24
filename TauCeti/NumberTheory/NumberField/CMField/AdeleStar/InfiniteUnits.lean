@@ -5,28 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
-public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
-public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
-public import TauCeti.MeasureTheory.Constructions.Polish.Units
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
+public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 
 /-!
 # The infinite ideles in the coordinates of a CM type
 
-A CM type `Φ` of a CM field `E` identifies the completion `E_w` with `ℂ` at every infinite place
-`w`, through `Φ_w`. This file reads the units of the infinite adeles `E_∞` through these
-coordinates, and computes the idele norm and the base change of a character of weight `μ` at an
-idele with trivial finite part in them: the norm of `x` is `∏_w |x_w|²` and the base change is
-`∏_w (x_w / |x_w|)^{2 μ_w}`. Read in these coordinates, the Haar measure `d^×x_∞` on `E_∞ˣ`
-(`TauCeti.GlobalNumberFields.infiniteIdeleHaar`) is the product of the multiplicative Haar
-measures `d^×z` of the copies of `ℂˣ`.
+A CM type `Φ` of a totally complex field `E` identifies the completion `E_w` with `ℂ` at every
+infinite place `w`, through `Φ_w`. This file reads the units of the infinite adeles `E_∞` through
+these coordinates, and computes the idele norm and, for a CM field, the base change of a character
+of weight `μ` at an idele with trivial finite part in them: the norm of `x` is `∏_w |x_w|²` and the
+base change is `∏_w (x_w / |x_w|)^{2 μ_w}`. Read in these coordinates, the Haar measure `d^×x_∞`
+on `E_∞ˣ` (`TauCeti.GlobalNumberFields.infiniteIdeleHaar`) is the product of the multiplicative
+Haar measures `d^×z` of the copies of `ℂˣ`.
 
 ## Main definitions
 
@@ -34,6 +28,10 @@ measures `d^×z` of the copies of `ℂˣ`.
 
 ## Main results
 
+* `TauCeti.CMType.coe_infiniteAdeleUnitsEquiv_apply`,
+  `TauCeti.CMType.infiniteAdeleToComplex_infiniteAdeleUnitsEquiv_symm`: the coordinates of the
+  equivalence and of its inverse (the simp form of the latter is
+  `TauCeti.CMType.completionEmbedding_infiniteAdeleUnitsEquiv_symm_apply`).
 * `TauCeti.CMType.coe_ideleNorm_ofInfiniteIdele`: the idele norm of an infinite idele.
 * `TauCeti.CMType.coe_ofNormOneHom_mk_ofInfiniteIdele`: the base change of a character of weight
   `μ` at an infinite idele.
@@ -51,7 +49,7 @@ integrates the cone kernel `New.Exchange.coneKernel` over `(InfinitePlace E → 
 group is identified with the units of the infinite adeles.
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open NumberField
@@ -68,27 +66,39 @@ def infiniteAdeleUnitsEquiv : (InfiniteAdeleRing E)ˣ ≃ₜ* (InfinitePlace E �
   (Units.mapContinuousMulEquiv
     { Φ.infiniteAdeleHomeomorphPi with
       map_mul' := fun a b ↦ funext fun w ↦ by
-        change Φ.infiniteAdeleHomeomorphPi (a * b) w =
-          Φ.infiniteAdeleHomeomorphPi a w * Φ.infiniteAdeleHomeomorphPi b w
-        simp only [infiniteAdeleHomeomorphPi_apply, map_mul] }).trans
+        simp only [Equiv.toFun_as_coe, Homeomorph.coe_toEquiv, infiniteAdeleHomeomorphPi_apply,
+          Pi.mul_apply, map_mul] }).trans
     ContinuousMulEquiv.piUnits
 
 @[simp]
 theorem coe_infiniteAdeleUnitsEquiv_apply (x : (InfiniteAdeleRing E)ˣ) (w : InfinitePlace E) :
     (Φ.infiniteAdeleUnitsEquiv x w : ℂ) = Φ.infiniteAdeleToComplex w x := by
-  change Φ.infiniteAdeleHomeomorphPi x w = _
-  rw [infiniteAdeleHomeomorphPi_apply]
+  simp [infiniteAdeleUnitsEquiv, infiniteAdeleHomeomorphPi_apply]
+
+/-- The coordinates of `Φ⁻¹(a)` are the `a_w`. -/
+theorem infiniteAdeleToComplex_infiniteAdeleUnitsEquiv_symm (a : InfinitePlace E → ℂˣ)
+    (w : InfinitePlace E) :
+    Φ.infiniteAdeleToComplex w (Φ.infiniteAdeleUnitsEquiv.symm a : InfiniteAdeleRing E) = a w := by
+  rw [← coe_infiniteAdeleUnitsEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+
+/-- The coordinates of `Φ⁻¹(a)` are the `a_w`, in the simp normal form of the coordinates. -/
+@[simp]
+theorem completionEmbedding_infiniteAdeleUnitsEquiv_symm_apply (a : InfinitePlace E → ℂˣ)
+    (w : InfinitePlace E) :
+    Φ.completionEmbedding w ((Φ.infiniteAdeleUnitsEquiv.symm a : InfiniteAdeleRing E) w) = a w := by
+  rw [← infiniteAdeleToComplex_apply, infiniteAdeleToComplex_infiniteAdeleUnitsEquiv_symm]
 
 section Values
 
 open GlobalNumberFields
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] (Φ : CMType E)
+variable {E : Type} [Field E] [NumberField E] (Φ : CMType E)
 
-/-- The idele norm of an infinite idele `x` of a CM field is `∏_w |Φ_w(x_w)|²`. -/
+/-- The idele norm of an infinite idele `x` of a field with a CM type is `∏_w |Φ_w(x_w)|²`. -/
 theorem coe_ideleNorm_ofInfiniteIdele (x : (InfiniteAdeleRing E)ˣ) :
     ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E x) : NNReal) : ℝ) =
       ∏ w, ‖Φ.infiniteAdeleToComplex w x‖ ^ 2 := by
+  have := nonempty_iff_isTotallyComplex.1 ⟨Φ⟩
   have hfin (v : IsDedekindDomain.HeightOneSpectrum (𝓞 E)) :
       ‖(v.ideleFiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E x) : v.adicCompletion E)‖ = 1 := by
     rw [IsDedekindDomain.HeightOneSpectrum.coe_ideleFiniteCoord, IdeleGroup.coe_ofInfiniteIdele]
@@ -98,13 +108,14 @@ theorem coe_ideleNorm_ofInfiniteIdele (x : (InfiniteAdeleRing E)ˣ) :
     IsTotallyComplex.mult_eq, InfinitePlace.coe_ideleInfiniteCoord, IdeleGroup.coe_ofInfiniteIdele,
     infiniteAdeleToComplex_apply, norm_completionEmbedding]
 
-/-- **The base change of a character of weight `μ` at an infinite idele**: for `ν` of weight `μ`
-and any tame part, trivial on the principal norm-one ideles, the base change `ν(x / conj x)` at an
-idele `x` with trivial finite part is `∏_w (Φ_w(x_w) / |Φ_w(x_w)|)^{2 μ_w}`. -/
-theorem coe_ofNormOneHom_mk_ofInfiniteIdele {μ : InfinitePlace E → ℤ}
-    {Q : Finset (IsDedekindDomain.HeightOneSpectrum (𝓞 E))}
-    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
-    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (h : Φ.HasWeightTamePart μ ψ ν)
+/-- **The base change of a character of weight `μ` at an infinite idele**: for `ν` trivial on
+the principal norm-one ideles and equal to the weight character of `μ` on the norm-one ideles with
+trivial finite part, the base change `ν(x / conj x)` at an idele `x` with trivial finite part is
+`∏_w (Φ_w(x_w) / |Φ_w(x_w)|)^{2 μ_w}`. -/
+theorem coe_ofNormOneHom_mk_ofInfiniteIdele [IsCMField E] {μ : InfinitePlace E → ℤ}
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (h : ∀ u : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → ν u = Φ.normOneWeightCharacter μ u)
     (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
     (x : (InfiniteAdeleRing E)ˣ) :
@@ -117,12 +128,12 @@ theorem coe_ofNormOneHom_mk_ofInfiniteIdele {μ : InfinitePlace E → ℤ}
     rw [GlobalNumberFields.coe_ideleDivConj_apply, ← ofInfiniteIdele_star, ← map_div]
   rw [GlobalNumberFields.HeckeCharacter.ofNormOneHom_apply_mk,
     GlobalNumberFields.HeckeCharacter.coe_circleNormOneAutomorphicCharacter_apply,
-    h.apply_of_toFiniteIdele_eq_one _ (by rw [hdiv, IdeleGroup.toFiniteIdele_ofInfiniteIdele]),
+    h _ (by rw [hdiv, IdeleGroup.toFiniteIdele_ofInfiniteIdele]),
     coe_normOneWeightCharacter_apply]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   have hc := InfinitePlace.extensionEmbedding_ideleInfiniteCoord_ideleDivConj w
     (IdeleGroup.ofInfiniteIdele (𝓞 E) E x)
-  rw [zpow_mul, show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, zpow_natCast, infiniteAdeleToComplex_apply]
+  rw [zpow_mul, zpow_ofNat, infiniteAdeleToComplex_apply]
   congr 1
   simp only [InfinitePlace.coe_ideleInfiniteCoord, IdeleGroup.coe_ofInfiniteIdele] at hc ⊢
   rw [Φ.completionEmbedding_def]
@@ -137,17 +148,9 @@ section Measure
 
 open MeasureTheory GlobalNumberFields
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] (Φ : CMType E)
+variable {E : Type} [Field E] [NumberField E] (Φ : CMType E)
 
-omit [IsCMField E] in
-/-- The units of `ℂ` in the annulus `1 ≤ |z| ≤ e` have `d^×z` mass `4π`. -/
-theorem complexUnitsMultHaar_setOf_norm_mem_Icc_one_exp_one :
-    complexUnitsMultHaar {z : ℂˣ | ‖(z : ℂ)‖ ∈ Set.Icc 1 (Real.exp 1)} =
-      ENNReal.ofReal (4 * Real.pi) := by
-  rw [← complexMultHaar_setOf_norm_mem_Icc_one_exp_one, ← map_val_complexUnitsMultHaar]
-  exact (Measure.map_apply Units.continuous_val.measurable
-    (measurableSet_Icc.preimage continuous_norm.measurable)).symm
-
+omit [NumberField E] in
 /-- The units of `E_∞` with `1 ≤ |Φ_w(x_w)| ≤ e` at every infinite place are the units of the unit
 box of the mixed space. -/
 theorem infiniteAdeleUnitsEquiv_preimage_box :
@@ -156,6 +159,7 @@ theorem infiniteAdeleUnitsEquiv_preimage_box :
       (fun x : (InfiniteAdeleRing E)ˣ ↦ InfiniteAdeleRing.ringEquiv_mixedSpace E x) ⁻¹'
         (Set.univ.pi (fun _ ↦ Set.Icc 1 (Real.exp 1)) ×ˢ
           Set.univ.pi fun _ ↦ {z : ℂ | ‖z‖ ∈ Set.Icc 1 (Real.exp 1)}) := by
+  have := nonempty_iff_isTotallyComplex.1 ⟨Φ⟩
   have hn (x : (InfiniteAdeleRing E)ˣ) (w : InfinitePlace E) :
       ‖Φ.infiniteAdeleToComplex w x‖ =
         ‖InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing E) w)‖ := by
@@ -175,6 +179,7 @@ theorem infiniteAdeleUnitsEquiv_preimage_box :
 theorem map_infiniteIdeleHaar_infiniteAdeleUnitsEquiv :
     (infiniteIdeleHaar E).map Φ.infiniteAdeleUnitsEquiv =
       Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar := by
+  have := nonempty_iff_isTotallyComplex.1 ⟨Φ⟩
   have : ((infiniteIdeleHaar E).map Φ.infiniteAdeleUnitsEquiv).IsHaarMeasure :=
     ContinuousMulEquiv.isHaarMeasure_map _ _
   set B := Set.univ.pi fun _ : InfinitePlace E ↦ {z : ℂˣ | ‖(z : ℂ)‖ ∈ Set.Icc 1 (Real.exp 1)}
@@ -196,19 +201,15 @@ theorem map_infiniteIdeleHaar_infiniteAdeleUnitsEquiv :
       (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar) : ENNReal) = 1 := by
     have h1 := congrArg (fun m : Measure _ ↦ m B) h
     simp only [smul_apply, ENNReal.smul_def, smul_eq_mul, hπ, hρ] at h1
-    calc _ = _ * (a / a) := by rw [ENNReal.div_self ha ha', mul_one]
-      _ = a / a := by rw [← mul_div_assoc, ← h1]
-      _ = 1 := ENNReal.div_self ha ha'
+    exact (ENNReal.mul_eq_right ha ha').mp h1.symm
   rw [h, ENNReal.coe_eq_one.1 hc, one_smul]
 
 /-- Pushing the product of the measures `d^×z` back to `E_∞ˣ` gives `d^×x_∞`. -/
 theorem map_pi_infiniteAdeleUnitsEquiv_symm :
     (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar).map
         Φ.infiniteAdeleUnitsEquiv.symm = infiniteIdeleHaar E := by
-  rw [← Φ.map_infiniteIdeleHaar_infiniteAdeleUnitsEquiv,
-    Measure.map_map (map_continuous Φ.infiniteAdeleUnitsEquiv.symm).measurable
-      (map_continuous Φ.infiniteAdeleUnitsEquiv).measurable]
-  simp
+  rw [← Φ.map_infiniteIdeleHaar_infiniteAdeleUnitsEquiv]
+  exact Φ.infiniteAdeleUnitsEquiv.toHomeomorph.toMeasurableEquiv.map_symm_map
 
 /-- For every `s`, the map `a ↦ Φ⁻¹(s a)` carries the product of the measures `d^×z` to
 `d^×x_∞`. -/
@@ -218,7 +219,6 @@ theorem measurePreserving_infiniteAdeleUnitsEquiv_symm_mul (s : InfinitePlace E 
   (MeasurePreserving.mk (map_continuous Φ.infiniteAdeleUnitsEquiv.symm).measurable
     Φ.map_pi_infiniteAdeleUnitsEquiv_symm).comp (measurePreserving_mul_left _ s)
 
-omit [IsCMField E] in
 theorem measurableEmbedding_infiniteAdeleUnitsEquiv_symm_mul (s : InfinitePlace E → ℂˣ) :
     MeasurableEmbedding fun a ↦ Φ.infiniteAdeleUnitsEquiv.symm (s * a) :=
   (Φ.infiniteAdeleUnitsEquiv.symm.toHomeomorph.toMeasurableEquiv.measurableEmbedding).comp
@@ -235,7 +235,7 @@ theorem measurePreserving_prodMap_infiniteAdeleUnitsEquiv_symm_mul (s : Infinite
   (MeasurePreserving.id m).prod
     ((MeasurePreserving.id κ).prod (Φ.measurePreserving_infiniteAdeleUnitsEquiv_symm_mul s))
 
-omit [IsCMField E] [SFinite m] [SFinite κ] in
+omit [SFinite m] [SFinite κ] in
 theorem measurableEmbedding_prodMap_infiniteAdeleUnitsEquiv_symm_mul (s : InfinitePlace E → ℂˣ) :
     MeasurableEmbedding
       (Prod.map (id : X → X) (Prod.map (id : Y → Y) fun a ↦

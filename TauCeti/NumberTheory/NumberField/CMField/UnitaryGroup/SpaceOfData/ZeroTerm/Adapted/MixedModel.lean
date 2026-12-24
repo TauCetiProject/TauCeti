@@ -47,6 +47,8 @@ a real part, read in the mixed model, and a finite part.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_realIntegrated`,
   `TauCeti.IsotropicSplitting.IsAdapted.apply_zero_dataWeilRep_realIntegrated`: the slices and the
   zero point of `v ⊗ f` in the real mixed model.
+* `TauCeti.IsotropicSplitting.IsAdapted.mixedModel_congr`: the real mixed model does not depend on
+  the family with the mixed law.
 * `TauCeti.IsotropicSplitting.IsAdapted.projReal_apply_dataWeilRep_projReal`: the slices of a real
   projection at points with zero real part are fixed by the real projection.
 * `TauCeti.IsotropicSplitting.IsAdapted.realSliceZeroTerm_eq_trans_slice`: a real slice followed by
@@ -431,6 +433,53 @@ theorem IsAdapted.projReal_apply_dataWeilRep_projReal (hT : D.IsMixedLaw W T)
   exact h.symm
 
 /-! ### Real mixed models in stages -/
+
+/-- The real mixed model does not see the scale of the family: if `S = c • T` with `c ≠ 0`, both
+with the mixed law of `D` and nonzero at `0`, their real mixed models at an adapted point agree. -/
+private theorem IsAdapted.mixedModel_eq_of_eq_smul (hT : D.IsMixedLaw W T)
+    {S : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hS : D.IsMixedLaw W S) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) (hS0 : S 0 ≠ 0) {c : ℂ}
+    (hc : c ≠ 0) (hST : S = c • T) :
+    hg.mixedModel W h₄ h₇ hS hS0 = hg.mixedModel W h₄ h₇ hT hT0 := by
+  have hS0' : S 0 = c • T 0 := by rw [hST, Pi.smul_apply]
+  -- every operator satisfying the defining equation for `S` is the operator of the model of `T`
+  have key : ∀ LS : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s) →L[ℂ]
+      Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀),
+      (∀ v f, S 0 (W.dataWeilRep s h₄ h₇ g (W.realIntegrated s v f)) =
+        W.realIntegrated s₀ (LS v) (S 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f)))) →
+      LS = (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT).choose := by
+    intro LS hLS
+    refine ContinuousLinearMap.ext fun v ↦
+      hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 ?_
+    obtain ⟨-, hLT⟩ := (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT).choose_spec
+    have h := hLS v (W.dataVacuum s)
+    rw [hS0', _root_.smul_apply, _root_.smul_apply, map_smul, hLT] at h
+    exact (smul_right_injective _ hc h).symm
+  have hL := key _ (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hS).choose_spec.2
+  have h_slice : (hg.mixedModel W h₄ h₇ hS hS0).slice = (hg.mixedModel W h₄ h₇ hT hT0).slice := by
+    funext a
+    rw [IsAdapted.mixedModel_slice, IsAdapted.mixedModel_slice, hL]
+  -- the other fields of the two models are the same terms
+  generalize hM : hg.mixedModel W h₄ h₇ hS hS0 = M at h_slice
+  generalize hN : hg.mixedModel W h₄ h₇ hT hT0 = N at h_slice
+  have hML : M.L = N.L := by rw [← hM, ← hN, IsAdapted.mixedModel_L, IsAdapted.mixedModel_L]
+  have hMK : M.K = N.K := by rw [← hM, ← hN, IsAdapted.mixedModel_K, IsAdapted.mixedModel_K]
+  have hMI : M.I = N.I := by rw [← hM, ← hN, IsAdapted.mixedModel_I, IsAdapted.mixedModel_I]
+  cases M
+  cases N
+  simp only at hML hMK hMI h_slice
+  subst hML hMK hMI h_slice
+  rfl
+
+/-- The real mixed model at an adapted point does not depend on the family with the mixed law:
+two such families nonzero at `0` are proportional (`IsMixedLaw.exists_ne_zero_eq_smul`), and the
+model does not see the scale. -/
+theorem IsAdapted.mixedModel_congr (hT : D.IsMixedLaw W T)
+    {S : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hS : D.IsMixedLaw W S) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) (hS0 : S 0 ≠ 0) :
+    hg.mixedModel W h₄ h₇ hS hS0 = hg.mixedModel W h₄ h₇ hT hT0 := by
+  obtain ⟨c, hc, hST⟩ := IsMixedLaw.exists_ne_zero_eq_smul W h₄ h₇ hT hT0 hS hS0
+  exact hg.mixedModel_eq_of_eq_smul W h₄ h₇ hT hS hT0 hS0 hc hST
 
 section Stages
 

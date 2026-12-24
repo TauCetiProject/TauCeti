@@ -40,6 +40,8 @@ by `ω_{a,b}(k, k′)` for `k`, `k′` in open subgroups of the finite unitary g
 * `TauCeti.WeilData.pairWeilRep_ofFinite_realIntegrated`,
   `TauCeti.WeilData.pairWeilRep_ofInfinite_realIntegrated`: finite points act on `f`, and real
   points act on `v` by `ω_∞`.
+* `TauCeti.WeilData.pairWeilRep_ofInfinite_one_realIntegrated`: the same for real points of the
+  second group alone, without a weight of `b`.
 * `TauCeti.WeilData.pairWeilRep_realIntegrated`: the tensor law above.
 * `TauCeti.WeilData.pairWeilRep_projOn`: `ω_{a,b}(g, h)` commutes with `P^A` when `g_f` and `h_f`
   are integral on `A`.
@@ -166,6 +168,35 @@ theorem pairWeilRep_ofInfinite_realIntegrated
   -- The finite part of `x ↦ h x g⁻¹` is `1`, so `ω_{a,b}` acts on `v` alone.
   rw [pairWeilRep_apply, dataWeilRep_realIntegrated, hop, hχ, realPairWeil_apply,
     Fock.piPairWeil_def]
+  simp
+
+/-- **Real points of the second group act through the Fock vector**: suppose `a` has weight `γ`.
+Then for a real point `y`, `ω_{a,b}((1, 1), (y, 1))(v ⊗ f) = (ω_∞(1, y) v) ⊗ f`, with `ω_∞` the
+real Weil action of the pair with weights `γ` and any `γ′`: the character `b` and its weight do
+not see the trivial first point. -/
+theorem pairWeilRep_ofInfinite_one_realIntegrated
+    (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (a.val u : ℂ) = Φ.normOneWeightCharacter γ u)
+    (γ' : InfinitePlace E → ℤ) (y : infiniteAdelicUnitaryGroup E s')
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
+    (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' a b h₄ h₇ (ofInfinite E s 1, ofInfinite E s' y)
+        (W.realIntegrated (pairSigns s' s) v f) =
+      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' γ γ' (1, y) v) f := by
+  have hop : fockBlockUnitary Φ (pairSigns s' s)
+      (infinitePart E _ (onHom E s s' (ofInfinite E s 1, ofInfinite E s' y))) =
+        Fock.piPairHom s' s (InfinitePlace E)
+          (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s 1) := by
+    simp [fockBlockUnitary_infinitePart_onHom]
+  -- the scalar: `b` is evaluated at the determinant of the trivial point
+  have hχ : (pairCharacter s s' a b (ofInfinite E s 1, ofInfinite E s' y) : ℂ) =
+      Fock.piPairCharacter s' s (InfinitePlace E) γ (-γ')
+        (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s 1) := by
+    rw [pairCharacter_apply, Units.val_mul, Units.val_inv_eq_inv_val, ha _ (by simp),
+      CMType.coe_normOneWeightCharacter_det_ofInfinite]
+    simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply, coe_fockUnitaryAt, _root_.zpow_neg]
+  rw [pairWeilRep_apply, dataWeilRep_realIntegrated, hop, hχ, realPairWeil_apply,
+    Fock.piPairWeil_def, finitePart_onHom_ofInfinite]
   simp
 
 /-- **The tensor law of the Weil representation of a pair**: suppose `a` has weight `γ` and `b` has

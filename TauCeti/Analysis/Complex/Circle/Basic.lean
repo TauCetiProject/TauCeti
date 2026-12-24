@@ -112,6 +112,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.coe_mem_unitary` and `TauCeti.circleEquivUnitary`: inclusion of `Circle` into
   `unitary ℂ` and the topological group isomorphism `Circle ≃ₜ* unitary ℂ`.
 * `Circle.continuous_toUnits`: the inclusion `Circle →* ℂˣ` is continuous.
+* `Circle.toUnits_comp_ne_one`: a nontrivial circle-valued homomorphism stays nontrivial in `ℂˣ`.
 * `TauCeti.hasDerivAt_coe_circleExp`: the velocity of `t ↦ exp (t i)` at `t` is `i exp (t i)`.
 * `TauCeti.hasFDerivAt_circleExp_mul_ofReal` and `TauCeti.fderiv_circleExp_mul_ofReal_apply`: the
   differential of a map `e^{iθ} r` in polar form, with real-valued angle `θ` and radius `r`, is
@@ -748,3 +749,12 @@ theorem fderiv_circleExp_mul_ofReal_apply (hθ : HasFDerivAt θ θ' x) (hr : Has
   ring
 
 end TauCeti
+
+namespace Circle
+
+/-- A circle-valued homomorphism is trivial as soon as its composite with `Circle.toUnits` is. -/
+theorem toUnits_comp_ne_one {G : Type*} [Group G] {f : G →* Circle} (hf : f ≠ 1) :
+    toUnits.comp f ≠ 1 := fun h ↦ hf (MonoidHom.ext fun u ↦ Circle.ext (by
+  simpa using congrArg Units.val (DFunLike.congr_fun h u)))
+
+end Circle

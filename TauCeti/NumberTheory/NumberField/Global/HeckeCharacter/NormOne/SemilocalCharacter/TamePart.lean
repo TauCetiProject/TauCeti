@@ -35,6 +35,8 @@ particular it is locally constant. Both hypotheses hold for a split tame charact
   the reduction.
 * `TauCeti.CMType.HasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter`: it is locally
   constant.
+* `TauCeti.CMType.HasWeightTamePart.inv_piCoprod_piIntegersResidue`: the same for the inverse
+  characters.
 * `TauCeti.CMType.HasWeightTamePart.apply_eq_mul_semilocalCharacter`: at a norm-one idele `x` with
   integral finite part, `ν(x)` is the value of the weight character times the semilocal character
   at the components of `x` at `S`.
@@ -157,6 +159,16 @@ theorem isLocallyConstant_semilocalIntegerCharacter (h : Φ.HasWeightTamePart e 
     funext (h.semilocalIntegerCharacter_apply hS)
   rw [heq]
   exact (isLocallyConstant_piIntegersResidue S.finite_toSet).comp _
+
+/-- On `∏_{v ∈ S} 𝒪_v`, the inverse of the integral character of a character `ν` with tame part
+`ψ` on `S`, where `S` contains no place together with its conjugate, is the inverse of the
+character `∏_{v ∈ S} ψ_v` at the reduction. -/
+theorem inv_piCoprod_piIntegersResidue (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (x : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) :
+    (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v))⁻¹
+        (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) x) =
+      (semilocalIntegerCharacter S.finite_toSet ν)⁻¹ x := by
+  rw [MulChar.inv_apply_eq_inv', MulChar.inv_apply_eq_inv', h.semilocalIntegerCharacter_apply hS]
 
 /-- Let `ν` have weight `e` and tame part `ψ` on `S`, where `S` contains no place together with its
 conjugate. At a norm-one idele `x` with integral finite part, `ν(x)` is the value at `x` of the

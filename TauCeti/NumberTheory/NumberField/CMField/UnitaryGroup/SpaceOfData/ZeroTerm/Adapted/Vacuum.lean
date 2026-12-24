@@ -207,6 +207,16 @@ theorem IsMixedLaw.exists_eq_smul (hT : D.IsMixedLaw W T)
   refine ⟨c / c', hT.eq_smul_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hS (g := g) fun x ↦ ?_⟩
   rw [hc, hc', smul_smul, ← mul_assoc, div_mul_cancel₀ _ hc'0]
 
+include h₄ h₇ in
+/-- A family with the mixed law of `D` that is nonzero at `0` is a nonzero multiple of any other
+such family. -/
+theorem IsMixedLaw.exists_ne_zero_eq_smul (hT : D.IsMixedLaw W T) (hT0 : T 0 ≠ 0)
+    {S : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hS : D.IsMixedLaw W S) (hS0 : S 0 ≠ 0) : ∃ c : ℂ, c ≠ 0 ∧ S = c • T := by
+  obtain ⟨c, hc⟩ := hS.exists_eq_smul W h₄ h₇ hT hT0
+  refine ⟨c, fun h0 ↦ hS0 ?_, hc⟩
+  rw [hc, h0, zero_smul, Pi.zero_apply]
+
 /-- **The mixed model of a moved vector.** Let `E` contain primitive fourth and seventh roots of
 unity, let `T` obey the law of a mixed model for `D`, let `T_x(ω(g) vac) = c |vac(t* x)|² vac₀`
 for all `x`, and write `g y = x⁻¹(l a_y + ι x₀ w_y + k b_y)` in the coordinates of the splitting,

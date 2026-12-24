@@ -38,7 +38,10 @@ its entries has modulus at most `1 / √2`.
   `TauCeti.IsotropicSplitting.continuous_realDualLineEmbedding`: both are continuous.
 * `TauCeti.IsotropicSplitting.norm_le_sqrt_card_mul_norm_realLineEmbedding`,
   `TauCeti.IsotropicSplitting.norm_le_sqrt_card_mul_norm_realDualLineEmbedding`: the norm of `a` is
-  at most a constant times that of its image.
+  at most a constant times that of its image;
+  `TauCeti.IsotropicSplitting.enorm_le_sqrt_card_mul_enorm_realLineEmbedding` and
+  `TauCeti.IsotropicSplitting.enorm_le_sqrt_card_mul_enorm_realDualLineEmbedding` are the same
+  bounds for extended norms.
 
 ## References
 
@@ -232,6 +235,24 @@ theorem norm_le_sqrt_card_mul_norm_realDualLineEmbedding (hD : IsBaseAdapted S' 
   exact (EuclideanSpace.norm_eq _).symm.trans_le (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le
     (x := WithLp.toLp 2 fun i ↦ (D.realDualLineEmbedding W a : _ ⊕ q → ℂ) (.inl (w, j, i)))
     fun i ↦ norm_le_pi_norm (D.realDualLineEmbedding W a : _ ⊕ q → ℂ) (.inl (w, j, i)))
+
+/-- The bound `norm_le_sqrt_card_mul_norm_realLineEmbedding` for extended norms. -/
+theorem enorm_le_sqrt_card_mul_enorm_realLineEmbedding (hD : IsBaseAdapted S' S D)
+    (a : InfinitePlace E → ℂ) :
+    ‖a‖ₑ ≤ NNReal.sqrt (Fintype.card n') * ‖(D.realLineEmbedding W a : _ ⊕ q → ℂ)‖ₑ := by
+  rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
+    ← NNReal.coe_le_coe, NNReal.coe_mul, Real.coe_sqrt, coe_nnNorm, coe_nnNorm,
+    NNReal.coe_natCast]
+  exact norm_le_sqrt_card_mul_norm_realLineEmbedding W hD a
+
+/-- The bound `norm_le_sqrt_card_mul_norm_realDualLineEmbedding` for extended norms. -/
+theorem enorm_le_sqrt_card_mul_enorm_realDualLineEmbedding (hD : IsBaseAdapted S' S D)
+    (a : InfinitePlace E → ℂ) :
+    ‖a‖ₑ ≤ NNReal.sqrt (Fintype.card n') * ‖(D.realDualLineEmbedding W a : _ ⊕ q → ℂ)‖ₑ := by
+  rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
+    ← NNReal.coe_le_coe, NNReal.coe_mul, Real.coe_sqrt, coe_nnNorm, coe_nnNorm,
+    NNReal.coe_natCast]
+  exact norm_le_sqrt_card_mul_norm_realDualLineEmbedding W hD a
 
 end IsotropicSplitting
 
