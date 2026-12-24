@@ -101,8 +101,8 @@ modelled on the half-space, `TauCeti.boundaryChartedSpace` in
 `TauCeti.Geometry.Manifold.Boundary.Charts`: an ambient chart is restricted to a coordinate face
 with `OpenPartialHomeomorph.subtypeCoord` and composed with the deletion of the vanishing
 coordinates, and the transition maps are ambient transition maps precomposed with a coordinate
-insertion and followed by a coordinate deletion. Here the face is cut out by the `k` coordinates
-vanishing at the base point rather than by the zeroth coordinate of the half-space.
+insertion and followed by a coordinate deletion. Here the face is cut out by the `k` coordinates of
+`S` vanishing at the base point rather than by the zeroth coordinate of the half-space.
 -/
 
 public section
@@ -272,13 +272,13 @@ private def stratumAmbientChart (x : M) : OpenPartialHomeomorph M H :=
 
 variable (J S k) in
 /-- The parametrization of the stratum through `x` near `x`: insert a vector outside the
-coordinates vanishing at `x`, clamp it into the region, and read it in the model space. -/
+coordinates of `S` vanishing at `x`, clamp it into the region, and read it in the model space. -/
 private def stratumParam (x : M) (hx : #(zeroCoords J S x) = k)
     (w : EuclideanSpace ℝ (Fin (n - k))) : H :=
   J.symm (regionClamp S ((finsetComplEquivProd ℝ (zeroCoords J S x) hx).symm (w, 0)))
 
 variable (J S) in
-/-- The coordinates of a point of the model space outside those vanishing at `x`. -/
+/-- The coordinates of a point of the model space outside those of `S` vanishing at `x`. -/
 private def stratumProj (x : M) (hx : #(zeroCoords J S x) = k) (h : H) :
     EuclideanSpace ℝ (Fin (n - k)) :=
   (finsetComplEquivProd ℝ (zeroCoords J S x) hx (J h)).1
@@ -415,7 +415,7 @@ private theorem card_zeroCoords_eq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
   (card_zeroCoords hJ p.val).trans p.prop
 
 /-- The chart of the depth-`k` stratum at `p`: the ambient chart at `p`, restricted to the stratum
-near `p`, with the coordinates vanishing at `p` deleted. -/
+near `p`, with the coordinates of `S` vanishing at `p` deleted. -/
 private def stratumChart (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (p : J.depthStratum M k) :
     OpenPartialHomeomorph (J.depthStratum M k) (EuclideanSpace ℝ (Fin (n - k))) :=
   (stratumAmbientChart J S p.val).subtypeCoord _ ⟨p⟩
@@ -507,7 +507,7 @@ variable (M k) in
 /-- The charted-space structure on the depth-`k` stratum of a `C^1` manifold over a model `J` on
 `ℝⁿ` whose range is cut out by the nonnegativity of the coordinates of `S`, modelled on `ℝⁿ⁻ᵏ`.
 The chart at `p` is the preferred ambient chart at `p`, restricted to the points near `p` where the
-coordinates of `S` positive at `p` stay positive, with the `k` coordinates vanishing at `p`
+coordinates of `S` positive at `p` stay positive, with the `k` coordinates of `S` vanishing at `p`
 deleted. The implementation is opaque; use `TauCeti.depthStratumChartedSpaceOfRangeEq_atlas`,
 `TauCeti.depthStratumChartedSpaceOfRangeEq_chartAt_source` and its companions. -/
 @[irreducible] def depthStratumChartedSpaceOfRangeEq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) :
@@ -571,8 +571,8 @@ theorem depthStratumChartedSpaceOfRangeEq_chartAt_source (hJ : range J = {z | �
 
 open scoped Classical in
 /-- The target of the preferred chart of the depth-`k` stratum at `p`: the vectors whose insertion
-outside the `k` coordinates vanishing at `p` is positive on the other coordinates of `S` and lies,
-read through `J`, in the target of the preferred ambient chart at `p`. -/
+outside the `k` coordinates of `S` vanishing at `p` is positive on the other coordinates of `S`
+and lies, read through `J`, in the target of the preferred ambient chart at `p`. -/
 theorem depthStratumChartedSpaceOfRangeEq_chartAt_target (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
     (p : J.depthStratum M k) :
     letI := depthStratumChartedSpaceOfRangeEq k M hJ
@@ -602,7 +602,7 @@ theorem depthStratumChartedSpaceOfRangeEq_chartAt_target (hJ : range J = {z | �
     exact hpos i hiS hiZ
 
 /-- The preferred chart of the depth-`k` stratum at `p` reads a point through the preferred
-ambient chart at `p` and `J`, and deletes the `k` coordinates vanishing at `p`. -/
+ambient chart at `p` and `J`, and deletes the `k` coordinates of `S` vanishing at `p`. -/
 theorem depthStratumChartedSpaceOfRangeEq_chartAt_apply (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
     (p q : J.depthStratum M k) :
     letI := depthStratumChartedSpaceOfRangeEq k M hJ
@@ -614,7 +614,7 @@ theorem depthStratumChartedSpaceOfRangeEq_chartAt_apply (hJ : range J = {z | ∀
     finsetComplEquivProd_congr (zeroCoords_eq J S p.val)]
 
 /-- On its target, the inverse of the preferred chart of the depth-`k` stratum at `p` inserts zeros
-at the `k` coordinates vanishing at `p` and applies the inverses of `J` and of the preferred
+at the `k` coordinates of `S` vanishing at `p` and applies the inverses of `J` and of the preferred
 ambient chart at `p`. -/
 theorem depthStratumChartedSpaceOfRangeEq_chartAt_symm_apply
     (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (p : J.depthStratum M k)
