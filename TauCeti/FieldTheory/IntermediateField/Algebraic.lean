@@ -38,5 +38,5 @@ intermediate field, also with respect to another base field. -/
 theorem IsAlgebraic.tower_top_of_subset {F F' E : Type*} [Field F] [Field F'] [Field E]
     [Algebra F E] [Algebra F' E] {A : IntermediateField F E} {A' : IntermediateField F' E}
     (h : (A : Set E) ⊆ A') {x : E} (hx : IsAlgebraic A x) : IsAlgebraic A' x :=
-  hx.ringHom_of_comp_eq (Subfield.inclusion (S := A.toSubfield) (T := A'.toSubfield) h)
-    (RingHom.id E) (RingHom.injective _) (RingHom.ext fun _ ↦ rfl)
+  hx.ringHom_of_comp_eq ((algebraMap A E).codRestrict A' fun a ↦ h a.property)
+    (RingHom.id E) (RingHom.injective _) (RingHom.ext fun _ ↦ by simp)

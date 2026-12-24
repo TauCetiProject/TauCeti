@@ -128,7 +128,7 @@ theorem isAlgebraic_adjoin_preimage_val {A : IntermediateField F E} {T : Set E} 
     rw [adjoin_map, coe_val, image_preimage_eq_of_subset (by simpa using hT)]
   exact ⟨fun y ↦ (h y y.property).of_ringHom_of_comp_eq
     ((equivMap (adjoin F _) A.val).trans (equivOfEq hT')) A.val
-    (AlgEquiv.surjective _) A.val.injective (RingHom.ext fun _ ↦ rfl)⟩
+    (AlgEquiv.surjective _) A.val.injective (RingHom.ext fun _ ↦ by simp)⟩
 
 /-- If the elements of an intermediate field `A` are algebraic over `F(T)` for a subset `T` of `A`,
 then `A` has a transcendence basis over `F` contained in `T`. -/

@@ -195,6 +195,7 @@ private theorem exists_glue [IsAlgClosed Ω] {W T : Set Ω} (ψ : Ω →ₐ[k] �
     ((intermediateFieldMap f A).trans (equivOfEq hfA)).toRingEquiv
   let f' : extendScalars hCA ≃ₐ[C] extendScalars hCA :=
     .ofCommutes e fun c ↦ Subtype.ext (hfC c c.property)
+  -- by definition, since `extendScalars hCA` has the same elements as `A`, and `e` restricts `f`
   have hf' (x : extendScalars hCA) : algebraMap _ Ω (f' x) = f x := rfl
   obtain ⟨σ, hσA, hσW⟩ := exists_algEquiv_of_productMap_injective
     (hs.productMap_injective_of_isAlgClosed hsW) f' .refl
@@ -222,10 +223,11 @@ private theorem mem_acl_range_iff {K : Type*} [Field K] [Algebra k K] (f : K →
   let _ : Algebra K Ω := (f : K →+* Ω).toAlgebra
   rw [mem_acl, h]
   let g : K →+* f.fieldRange := (f : K →+* Ω).rangeRestrictField
+  have hg (y : K) : (g y : Ω) = f y := (f : K →+* Ω).coe_rangeRestrictField y
   exact ⟨fun hx ↦ (hx.of_ringHom_of_comp_eq g (RingHom.id Ω) (by rintro ⟨_, y, rfl⟩; exact ⟨y, rfl⟩)
-      injective_id (RingHom.ext fun _ ↦ rfl)).isIntegral,
+      injective_id (RingHom.ext fun _ ↦ by simp [hg, RingHom.algebraMap_toAlgebra])).isIntegral,
     fun hx ↦ (IsIntegral.isAlgebraic (R := K) hx).ringHom_of_comp_eq g (RingHom.id Ω) g.injective
-      (RingHom.ext fun _ ↦ rfl)⟩
+      (RingHom.ext fun _ ↦ by simp [hg, RingHom.algebraMap_toAlgebra])⟩
 
 omit [Finite k] in
 /-- An algebraically closed subfield is relatively algebraically closed. -/
@@ -476,7 +478,7 @@ private theorem coe_acl_coord (L : CoordinateLift k F κ Q Ω E) (i : ι) :
     rw [hg, SetLike.mem_coe, mem_acl_range_iff]
     let _ : Algebra (F i) Ω := (g : F i →+* Ω).toAlgebra
     exact (Algebra.IsIntegral.isIntegral (R := F i) y).map_of_comp_eq (RingHom.id _)
-      (f : E i →+* Ω) rfl
+      (f : E i →+* Ω) (RingHom.ext fun _ ↦ by simp [g, RingHom.algebraMap_toAlgebra])
 
 omit [Finite ι] [IsFractionRing ((⨂[k] i, F i) ⊗[k] κ) Q] [IsAlgClosed κ] in
 /-- The composite of an automorphism of `E i` of Weil degree `n` with the `n`-th power of the
@@ -498,7 +500,7 @@ private theorem exists_extension_of_hasWeilDegree (L : CoordinateLift k F κ Q �
     simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
     rw [← IsScalarTower.algebraMap_apply]
     exact φ.commutes ⟨c, c, rfl⟩
-  have he (y : E i) : e y = φ (w y) := rfl
+  have he (y : E i) : e y = φ (w y) := by simp [e]
   obtain ⟨f, hf⟩ := e.exists_algEquiv_apply_algebraMap (Ω := Ω)
   have hrange (y : E i) : L.toRingHom i y ∈ acl k (coord k F κ Q Ω i) :=
     (coe_acl_coord L i).ge ⟨y, rfl⟩
@@ -544,7 +546,7 @@ private theorem exists_toWeilGroup_eq_mulSingle (L : CoordinateLift k F κ Q Ω 
     (T := coord k F κ Q Ω i) (Set.empty_subset _) (Set.empty_subset _) (subset_acl _)
     (Set.subset_union_right.trans (subset_acl _)) f hfA hf0
   let σ' : Ω ≃ₐ[κ] Ω := .ofCommutes σ.toRingEquiv fun c ↦ hσ _ (subset_acl _ (.inl ⟨c, rfl⟩))
-  have hσ' (x : Ω) : σ' x = σ x := rfl
+  have hσ' (x : Ω) : σ' x = σ x := by simp [σ']
   have hσ'i (y : E i) : σ' (L.toRingHom i y) =
       (FiniteField.frobeniusAlgEquivFieldRange k κ Ω ^ n.toAdd) (L.toRingHom i (w.val y)) :=
     (hσ' _).trans ((hσi _ ((coe_acl_coord L i).ge ⟨y, rfl⟩)).trans (hf y))
@@ -576,7 +578,8 @@ omit [Fintype k] [IsAlgClosed κ] [IsAlgClosed Ω] [∀ i, Infinite (F i)] in
 private theorem mem_acl_gen_univ {x : Ω} (hx : IsAlgebraic Q x) :
     x ∈ acl k (gen (Set.range (algebraMap κ Ω)) (coord k F κ Q Ω) Set.univ) :=
   mem_acl.2 <| hx.ringHom_of_comp_eq ((algebraMap Q Ω).codRestrict _ fun q ↦
-    (adjoin_gen_univ k F κ Q Ω).ge ⟨q, rfl⟩) (RingHom.id Ω) (RingHom.injective _) rfl
+    (adjoin_gen_univ k F κ Q Ω).ge ⟨q, rfl⟩) (RingHom.id Ω) (RingHom.injective _)
+    (RingHom.ext fun _ ↦ by simp)
 
 omit [Algebra k Ω] [IsScalarTower k κ Ω] in
 /-- **Drinfeld's lemma for finite extensions.** Let `M` be a finite extension of `Q` in `Ω` that is
@@ -599,7 +602,7 @@ theorem apply_eq_of_toWeilGroup_ofGeometric_eq_one (L : CoordinateLift k F κ Q 
       ∃ σ' : Ω ≃ₐ[κ] Ω, σ'.restrictScalars k = σ ∧
         HasPartialFrobeniusDegree k F Q σ' (Pi.mulSingle i (.ofAdd 1)) := by
     let σ' : Ω ≃ₐ[κ] Ω := .ofCommutes σ.toRingEquiv fun c ↦ h.1 _ ⟨c, rfl⟩
-    have hσ' : σ'.restrictScalars k = σ := AlgEquiv.ext fun _ ↦ rfl
+    have hσ' : σ'.restrictScalars k = σ := AlgEquiv.ext fun _ ↦ by simp [σ']
     exact ⟨σ', hσ', isPartialFrob_iff.1 (hσ' ▸ h)⟩
   obtain ⟨Z, hZ, hZM⟩ := fg_def.1 (essFiniteType_iff.1 (inferInstance : Algebra.EssFiniteType Q M))
   have hMZ : (M : Set Ω) ⊆ adjoin k (gen P A Set.univ ∪ Z) := by
@@ -636,21 +639,11 @@ private theorem isSeparable_symm_pow {i : ι} {σ : Ω ≃ₐ[κ] Ω}
   let _ : Algebra k Ω := Algebra.compHom Ω (algebraMap k κ)
   let ψ : Ω →+* Ω := (σ.symm : Ω →+* Ω).comp (FiniteField.frobeniusAlgHom k Ω : Ω →+* Ω)
   have hψ (x : Ω) : ψ x = σ.symm (x ^ Fintype.card k) := by simp [ψ]
-  rw [hasPartialFrobeniusDegree_iff] at hσ
   have hQ (y : Q) : ψ (algebraMap Q Ω y) ∈ (algebraMap Q Ω).fieldRange := by
-    refine Subfield.mem_comap.1 ((subfield_eq_top_of_coordinateEmbedding_mem (k := k) (F := F)
-      (κ := κ) (S := ((algebraMap Q Ω).fieldRange.comap ψ).comap (algebraMap Q Ω)) (fun c ↦ ?_)
-        fun j x ↦ ?_).ge (Subfield.mem_top y))
-    · refine ⟨algebraMap κ Q (c ^ Fintype.card k), ?_⟩
-      rw [hψ, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, ← map_pow,
-        AlgEquiv.commutes]
-    · obtain rfl | hj := eq_or_ne j i
-      · refine ⟨coordinateEmbedding k F κ Q j x, ?_⟩
-        rw [hψ, eq_comm, σ.symm_apply_eq]
-        simpa using (hσ j x).symm
-      · refine ⟨coordinateEmbedding k F κ Q j x ^ Fintype.card k, ?_⟩
-        rw [hψ, eq_comm, σ.symm_apply_eq, map_pow, map_pow, hσ j x]
-        simp [hj]
+    obtain ⟨z, hz⟩ := exists_partialFrobenius_eq_pow k F κ Q i y
+    refine ⟨z, ?_⟩
+    rw [hψ, eq_comm, σ.symm_apply_eq, ← map_pow, ← hz]
+    simpa using (hasPartialFrobeniusDegree_def.1 hσ (algebraMap Q (perfectClosure Q Ω) z)).symm
   let χ : Q →+* Q := (algebraMap Q Ω).rangeRestrictFieldEquiv.symm.toRingHom.comp
     ((ψ.comp (algebraMap Q Ω)).codRestrict _ hQ)
   have hχ : (algebraMap Q Ω).comp χ = ψ.comp (algebraMap Q Ω) := RingHom.ext fun y ↦ by simp [χ]
