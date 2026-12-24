@@ -21,7 +21,7 @@ the line with unit tangents on `[a, b]`. The curvature may be unbounded near the
 
 ## Main results
 
-* `DifferentiableOn.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one`: `γ''` is interval
+* `TauCeti.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one`: `γ''` is interval
   integrable if `k` is.
 * `ContinuousOn.exists_contDiff_one_eqOn_Icc_of_norm_deriv_eq_one`: the `C¹` extension.
 -/
