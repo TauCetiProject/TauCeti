@@ -217,7 +217,8 @@ theorem exists_common_familyCoefficient_lowerBound [Finite I]
 
 omit [FiniteDimensional ℂ E] in
 /-- Coefficients above a common lower bound have no common kernel other than zero. -/
-theorem iInf_ker_familyCoefficientDualOfLE (H : IsShiftedMeromorphicFamily w r E) (L : ℤ)
+theorem iInf_ker_familyCoefficientLinearMap_eq_bot
+    (H : IsShiftedMeromorphicFamily w r E) (L : ℤ)
     (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) :
     (⨅ p : {p : I × ℤ // L ≤ p.2},
       LinearMap.ker (familyCoefficientLinearMap H p.val.1 p.val.2)) = ⊥ := by
@@ -244,7 +245,7 @@ theorem exists_injective_familyCoefficient_positions
   obtain ⟨c, hcinj, hc⟩ := Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot
     (K := ℂ) (V := E) (ι := {p : I × ℤ // L ≤ p.2})
     (fun p ↦ familyCoefficientLinearMap H p.val.1 p.val.2)
-    (iInf_ker_familyCoefficientDualOfLE H L hL)
+    (iInf_ker_familyCoefficientLinearMap_eq_bot H L hL)
   refine ⟨fun j ↦ (c j).val, Subtype.val_injective.comp hcinj,
     fun j ↦ (c j).property, ?_⟩
   intro F G hFG

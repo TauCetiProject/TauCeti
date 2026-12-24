@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.RingTheory.LaurentSeries.BoundedDenominators
 public import TauCeti.RingTheory.LaurentSeries.Ramified
-import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
@@ -648,50 +647,35 @@ theorem eq_zero_of_laurentQExpansion_eq_zero (hh : 0 < h)
     (hz : laurentQExpansion h f = 0) : f = 0 := by
   have hzero : ∀ᶠ q in 𝓝[≠] (0 : ℂ), cuspFunction h f q = 0 :=
     (laurentQExpansion_eq_zero_iff hf).mp hz
-  have hzero_nhds : ∀ᶠ q in 𝓝 (0 : ℂ), q ≠ 0 → cuspFunction h f q = 0 := by
-    filter_upwards [eventually_nhdsWithin_iff.mp hzero] with q hq hq0
-    exact hq (Set.mem_compl_singleton_iff.mpr hq0)
-  obtain ⟨ε, hε, hεzero⟩ := Metric.eventually_nhds_iff.mp hzero_nhds
-  let r : ℝ := min ε 1 / 2
-  let q : ℂ := r
-  have hr : 0 < r := div_pos (lt_min hε zero_lt_one) zero_lt_two
-  have hrε : r < ε := by
-    dsimp only [r]
-    nlinarith [min_le_left ε 1, lt_min hε zero_lt_one]
-  have hr1 : r < 1 := by
-    dsimp only [r]
-    nlinarith [min_le_right ε 1, lt_min hε zero_lt_one]
-  have hq0 : q ≠ 0 := by simpa only [q, Complex.ofReal_ne_zero] using hr.ne'
-  have hq1 : ‖q‖ < 1 := by
-    simpa only [q, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr] using hr1
-  have hqball : q ∈ Metric.ball (0 : ℂ) ε := by
-    rw [Metric.mem_ball, dist_zero_right]
-    simpa only [q, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr] using hrε
-  have hqslit : q ∈ Complex.slitPlane := by
-    simpa only [q] using Complex.ofReal_mem_slitPlane.mpr hr
-  have hcusp : cuspFunction h f =ᶠ[𝓝 q] 0 := by
-    filter_upwards [Metric.isOpen_ball.mem_nhds hqball, eventually_ne_nhds hq0]
-      with q' hq' hq'0
-    exact hεzero (by simpa only [Metric.mem_ball, dist_zero_right] using hq') hq'0
-  let z₀ := Periodic.invQParam h q
+  have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr hzero
+  have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
+    exact mem_ball_zero_iff.mp hq
+  have ht : Tendsto Complex.ofReal (𝓝[>] 0) (𝓝[≠] 0) :=
+    Complex.continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
+      fun r hr ↦ by simpa using hr.ne'
+  obtain ⟨r, ⟨hcusp, hq1⟩, hr⟩ :=
+    ((ht.eventually (hnear.and hball)).and self_mem_nhdsWithin).exists
+  have hq0 : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hqslit : (r : ℂ) ∈ Complex.slitPlane := Complex.ofReal_mem_slitPlane.mpr hr
+  let z₀ := Periodic.invQParam h (r : ℂ)
   have hz₀pos : 0 < z₀.im := Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 hq0
-  have hcomp : ∀ᶠ q' in 𝓝 q, (f ∘ ofComplex) (Periodic.invQParam h q') = 0 := by
+  have hcomp : ∀ᶠ q' in 𝓝 (r : ℂ), (f ∘ ofComplex) (Periodic.invQParam h q') = 0 := by
     filter_upwards [hcusp, Complex.isOpen_slitPlane.mem_nhds hqslit]
       with q' hq' hqslit'
     have hq0' := Complex.slitPlane_ne_zero hqslit'
-    rw [Function.comp_apply, ← cuspFunction_of_ne_zero (h := h) hq0' f,
-      hq', Pi.zero_apply]
+    rw [Function.comp_apply, ← cuspFunction_of_ne_zero (h := h) hq0' f, hq']
   have hlocal : f ∘ ofComplex =ᶠ[𝓝 z₀] 0 := by
     rw [← UpperHalfPlane.map_invQParam_nhds h hh.ne' hqslit]
     exact hcomp
   let τ₀ : ℍ := ⟨z₀, hz₀pos⟩
-  apply UpperHalfPlane.eq_of_eventuallyEq (τ := τ₀)
-    ((UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet)
-    analyticOnNhd_const
   have hcoe : Tendsto ((↑·) : ℍ → ℂ) (𝓝 τ₀) (𝓝 z₀) := by
     simpa only [τ₀, UpperHalfPlane.coe_mk] using UpperHalfPlane.continuous_coe.tendsto τ₀
-  filter_upwards [hcoe.eventually hlocal] with τ hτ
-  simpa only [Function.comp_apply, ofComplex_apply, Pi.zero_apply] using hτ
+  have hτ : f =ᶠ[𝓝 τ₀] 0 := by
+    filter_upwards [hcoe.eventually hlocal] with τ hτ
+    simpa only [Function.comp_apply, ofComplex_apply, Pi.zero_apply] using hτ
+  exact _root_.UpperHalfPlane.eq_zero_of_frequently hfhol
+    (hτ.filter_mono nhdsWithin_le_nhds).frequently
 
 /-- Holomorphic functions meromorphic at their native cusp germs are equal on the whole upper
 half-plane when their Laurent expansions agree. No periodicity assumption is required. -/
