@@ -76,11 +76,8 @@ private theorem HasIndepIncrements.iIndepFun_finset_window (hX : HasIndepIncreme
   have hex (x : T) (hx : x ∈ F) : ∃ k ∈ Iic (#F - 1), τ k = x := hτF.superset (Finset.mem_coe.2 hx)
   choose! idx hidx_le hidx using hex
   -- The position of a point of `F` in the sequence is monotone in the point.
-  have hidx_mono {x y : T} (hx : x ∈ F) (hy : y ∈ F) (hxy : x ≤ y) : idx x ≤ idx y := by
-    by_contra! h
-    have hlt := hτs (hidx_le y hy) (hidx_le x hx) h
-    rw [hidx y hy, hidx x hx] at hlt
-    exact hlt.not_ge hxy
+  have hidx_mono {x y : T} (hx : x ∈ F) (hy : y ∈ F) (hxy : x ≤ y) : idx x ≤ idx y :=
+    (hτs.le_iff_le (hidx_le x hx) (hidx_le y hy)).1 (by rwa [hidx x hx, hidx y hy])
   -- The increments of `X` along `τ` are independent, and so are their disjoint blocks.
   let D : ℕ → Ω → E := fun k ω ↦ X (τ (k + 1)) ω - X (τ k) ω
   have hD : iIndepFun D P := hX.nat hτ
@@ -89,9 +86,7 @@ private theorem HasIndepIncrements.iIndepFun_finset_window (hX : HasIndepIncreme
     apply Pairwise.of_lt
     intro i i' hii'
     have h := hidx_mono (htF _) (htF _) (ht (Fin.succ_le_castSucc_iff.mpr hii'))
-    exact Set.disjoint_left.2 fun k hk hk' ↦ by
-      simp only [B, Set.mem_Ico] at hk hk'
-      omega
+    exact Set.Ico_disjoint_Ico.2 ((min_le_left _ _).trans (h.trans (le_max_right _ _)))
   have hblock := hD.iIndep_blockSigma (fun _ _ _ ↦ (hm _).sub (hm _)) hB
   refine iIndep_of_iIndep_of_le hblock fun i ↦ Measurable.comap_le ?_
   let : MeasurableSpace Ω := blockSigma D (B i)
