@@ -165,13 +165,12 @@ theorem exists_isThetaFunctional_of_ne_zero [Subsingleton W] {θ : ReproducingMo
     (hθ : θ ≠ 0) :
     ∃ ν : Measure (W ⧸ φ.range),
       IsFiniteMeasure ν ∧ ν.IsAddRightInvariant ∧ IsThetaFunctional φ ν θ := by
-  have hvac : ‖θ vacuum‖ ^ 2 ≠ 0 := pow_ne_zero _ <| norm_ne_zero_iff.2 fun h ↦
-    hθ <| ContinuousLinearMap.ext fun v ↦ by
-      rw [eq_apply_zero_smul_vacuum v, map_smul, h, smul_zero, _root_.zero_apply]
+  have hvac : ‖θ vacuum‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 (apply_vacuum_ne_zero hθ))
   refine ⟨ENNReal.ofReal (‖θ vacuum‖ ^ 2)⁻¹ • Measure.dirac 0,
     Measure.smul_finite _ ENNReal.ofReal_ne_top, ⟨fun g ↦ ?_⟩,
     isLatticeInvariant_iff.2 fun γ v ↦ ?_, ?_⟩
-  · have hg : g = 0 := Quotient.inductionOn g fun x ↦ by rw [Subsingleton.elim x 0]; rfl
+  · have hg : g = 0 := QuotientAddGroup.induction_on g fun x ↦ by
+      rw [Subsingleton.elim x 0, QuotientAddGroup.mk_zero]
     simp [hg]
   · rw [Subsingleton.elim (φ γ) 0, HeisenbergDatum.Representation.zero_apply]
   · simp only [Subsingleton.elim (Quotient.out _) (0 : W),
