@@ -146,7 +146,8 @@ theorem semidirectAdjoint_inr (ρ : Θ →* Aut H) (θ : Θ) :
 
 /-- The adjoint representation of the semidirect product is natural in the coefficient algebra. -/
 theorem _root_.AlgHom.rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebra R B]
-    (f : A →ₐ[R] B) (ρ : Θ →* Aut H) (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ) (z : A ⊗[R] 𝔤) :
+    (f : A →ₐ[R] B) (ρ : Θ →* Aut H) (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
+    (z : A ⊗[R] 𝔤) :
     f.toLinearMap.rTensor 𝔤 (semidirectAdjoint ρ A x z) =
       semidirectAdjoint ρ B ⟨AlgHom.mapValue f x.left, x.right⟩ (f.toLinearMap.rTensor 𝔤 z) := by
   simp only [semidirectAdjoint_apply, LinearMap.baseChange_eq_lTensor]

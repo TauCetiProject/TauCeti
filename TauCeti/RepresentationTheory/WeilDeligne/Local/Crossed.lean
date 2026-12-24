@@ -24,10 +24,10 @@ trivial on an open subgroup of inertia, and a `Λ`-point `N` of the nilpotent co
   `Ad (c w) (w • N) = q ^ (-deg w) • N`
 
 for the geometric degree `deg`, which is the negative of the arithmetic degree
-`TauCeti.ClassFieldTheory.weilDegree`. The file `TauCeti.RepresentationTheory.WeilDeligne.Crossed` defines
-such pairs for an arbitrary representation, cone and character. Here these data are the actual ones:
-the adjoint representation of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic nilpotent
-cone and the Tate character `w ↦ q ^ (-deg w)` of `W_K`, which is
+`TauCeti.ClassFieldTheory.weilDegree`. The file `TauCeti.RepresentationTheory.WeilDeligne.Crossed`
+defines such pairs for an arbitrary representation, cone and character. Here these data are the
+actual ones: the adjoint representation of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic
+nilpotent cone and the Tate character `w ↦ q ^ (-deg w)` of `W_K`, which is
 `TauCeti.GaloisRep.weilUnramifiedHom K q`. So the hypotheses of the general constructions hold. If
 `Q` is discrete, then `G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
 
@@ -325,6 +325,7 @@ theorem mapAlgHom_mapAlgHom (f : Λ →ₐ[k] Λ') (g : Λ' →ₐ[k] Λ'')
   ext <;> simp [LinearMap.rTensor_comp_apply]
 
 /-- Change of coefficients commutes with gauge. -/
+@[simp]
 theorem mapAlgHom_smul [DiscreteTopology Q] (f : Λ →ₐ[k] Λ') (h : WithConv (H →ₐ[k] Λ))
     (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
     (h • D).mapAlgHom f = AlgHom.mapValue f h • D.mapAlgHom f :=
