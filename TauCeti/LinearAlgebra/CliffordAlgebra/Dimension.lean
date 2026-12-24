@@ -9,9 +9,9 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 public import Mathlib.Algebra.Module.Projective
--- Private: `CliffordAlgebra.exists_map_comp_map_eq_id_of_projective` proves
+-- Private: `QuadraticMap.exists_isometry_comp_eq_id_of_projective` proves
 -- `CliffordAlgebra.instProjective`.
-import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Projective
 -- Private: `CliffordAlgebra.nonempty_evenOddEquivAddOne` is used only inside the proof that the
 -- two halves of the `ℤ/2`-grading are equidimensional, and
 -- `CliffordAlgebra.even_eq_top_of_subsingleton` handles the zero-dimensional case of
@@ -143,9 +143,9 @@ instance instFree [Module.Free R M] : Module.Free R (CliffordAlgebra Q) := by
 ring. -/
 instance instProjective [Module.Projective R M] : Module.Projective R (CliffordAlgebra Q) := by
   -- It is a retract of the Clifford algebra of a form on a free module.
-  obtain ⟨Q', i, s, h⟩ := exists_map_comp_map_eq_id_of_projective Q
+  obtain ⟨Q', i, s, h⟩ := Q.exists_isometry_comp_eq_id_of_projective
   exact .of_split (map i).toLinearMap (map s).toLinearMap
-    (by rw [← AlgHom.comp_toLinearMap, h, AlgHom.toLinearMap_id])
+    (by rw [← AlgHom.comp_toLinearMap, map_comp_map, h, map_id, AlgHom.toLinearMap_id])
 
 /-- The Clifford algebra of a finite module is a finite module, over every commutative ring. -/
 instance instFinite [Module.Finite R M] : Module.Finite R (CliffordAlgebra Q) := by

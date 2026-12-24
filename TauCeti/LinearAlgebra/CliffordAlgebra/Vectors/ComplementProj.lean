@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
-public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.Projection.LeftInverse
@@ -15,10 +15,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 /-!
 # The vectors of a Clifford algebra as the kernel of a projection
 
-For a quadratic form `Q` on a free module `M`, in every characteristic, the vectors `ι(M)` form a
-direct summand of the Clifford algebra `C(Q)`, as `ι` has a linear left inverse
-(`CliffordAlgebra.exists_leftInverse_ι_of_free`). The projection of `C(Q)` onto a complement of
-`ι(M)` describes the vectors by a linear equation, which stays valid after extension of scalars.
+For a quadratic form `Q` on a projective module `M`, in every characteristic, the vectors `ι(M)`
+form a direct summand of the Clifford algebra `C(Q)`, as `ι` has a linear left inverse
+(`CliffordAlgebra.exists_leftInverse_ι_of_projective`). The projection of `C(Q)` onto a complement
+of `ι(M)` describes the vectors by a linear equation, which stays valid after extension of scalars.
 
 ## Main declarations
 
@@ -37,18 +37,19 @@ open scoped TensorProduct
 
 namespace CliffordAlgebra
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Projective R M]
   (Q : QuadraticForm R M)
 
 /-- The chosen linear left inverse of `ι`, as an equality of linear maps. -/
-private theorem choose_comp_ι : (exists_leftInverse_ι_of_free Q).choose ∘ₗ ι Q = LinearMap.id :=
-  LinearMap.ext (exists_leftInverse_ι_of_free Q).choose_spec
+private theorem choose_comp_ι :
+    (exists_leftInverse_ι_of_projective Q).choose ∘ₗ ι Q = LinearMap.id :=
+  LinearMap.ext (exists_leftInverse_ι_of_projective Q).choose_spec
 
-/-- A projection of `C(Q)` onto a complement of the vectors `ι(M)`, for a form on a free module:
-`x ↦ x - ι (f x)` for a chosen linear left inverse `f` of `ι`. The complement depends on this
-choice, but the kernel is `ι(M)` (`CliffordAlgebra.vectorComplementProj_eq_zero_iff`). -/
+/-- A projection of `C(Q)` onto a complement of the vectors `ι(M)`, for a form on a projective
+module: `x ↦ x - ι (f x)` for a chosen linear left inverse `f` of `ι`. The complement depends on
+this choice, but the kernel is `ι(M)` (`CliffordAlgebra.vectorComplementProj_eq_zero_iff`). -/
 noncomputable def vectorComplementProj : CliffordAlgebra Q →ₗ[R] CliffordAlgebra Q :=
-  LinearMap.id - ι Q ∘ₗ (exists_leftInverse_ι_of_free Q).choose
+  LinearMap.id - ι Q ∘ₗ (exists_leftInverse_ι_of_projective Q).choose
 
 variable {Q}
 
