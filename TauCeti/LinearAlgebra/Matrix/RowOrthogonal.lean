@@ -12,8 +12,8 @@ import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 /-!
 # Matrices with orthogonal rows of common squared length
 
-A matrix `S` satisfies `S * Sᴴ = c • 1` exactly when its rows are pairwise orthogonal for the
-sesquilinear pairing `(u, v) ↦ ∑ k, u k * star (v k)` and each row pairs with itself to `c`.
+A rectangular matrix `S` satisfies `S * Sᴴ = c • 1` exactly when its rows are pairwise
+orthogonal for the pairing `(u, v) ↦ ∑ k, u k * star (v k)` and each row pairs with itself to `c`.
 This file records the entrywise form of this condition and its first consequences.
 
 ## Main results
@@ -42,8 +42,10 @@ section Semiring
 
 variable [NonAssocSemiring α] [Star α]
 
+omit [Fintype ι] in
 /-- Row orthogonality: the `(m, l)` entry of `S * Sᴴ = c • 1`. -/
-theorem sum_mul_star_eq_of_mul_conjTranspose_eq_smul_one (hS : S * Sᴴ = c • 1) (m l : ι) :
+theorem sum_mul_star_eq_of_mul_conjTranspose_eq_smul_one {κ : Type*} [Fintype κ]
+    {S : Matrix ι κ α} (hS : S * Sᴴ = c • 1) (m l : ι) :
     ∑ k, S m k * star (S l k) = if m = l then c else 0 := by
   have h : (S * Sᴴ) m l = (c • (1 : Matrix ι ι α)) m l := by rw [hS]
   rw [Matrix.mul_apply] at h
@@ -79,9 +81,11 @@ section RCLike
 
 variable {𝕜 : Type*} [RCLike 𝕜] {S : Matrix ι ι 𝕜} {c : 𝕜}
 
+omit [Fintype ι] in
 /-- If `S * Sᴴ = c • 1` over `ℝ` or `ℂ`, every row `S m` has squared length
 `c = ∑ k, ‖S m k‖ ^ 2`. -/
-theorem ofReal_sum_norm_sq_eq_of_mul_conjTranspose_eq_smul_one (hS : S * Sᴴ = c • 1) (m : ι) :
+theorem ofReal_sum_norm_sq_eq_of_mul_conjTranspose_eq_smul_one {κ : Type*} [Fintype κ]
+    {S : Matrix ι κ 𝕜} (hS : S * Sᴴ = c • 1) (m : ι) :
     ((∑ k, ‖S m k‖ ^ 2 : ℝ) : 𝕜) = c := by
   simpa [RCLike.star_def, RCLike.mul_conj] using
     sum_mul_star_eq_of_mul_conjTranspose_eq_smul_one hS m m
