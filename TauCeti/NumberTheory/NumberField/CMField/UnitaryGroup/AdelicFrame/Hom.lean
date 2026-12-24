@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Kronecker
 
@@ -495,16 +494,13 @@ theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGr
 `x ↦ k′ x k⁻¹`. -/
 theorem finitePart_onHom_ofFinite_smul (k : finiteAdelicUnitaryGroup E n)
     (k' : finiteAdelicUnitaryGroup E n') (x : n' × n → 𝔸ᶠ[E]) :
-    finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) • x =
-      Function.uncurry (((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
-        Matrix.of (Function.curry x) *
-          (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
-  have hx : Function.uncurry (Matrix.of (Function.curry x)) = x := Function.uncurry_curry x
-  have h := kronecker_mulVec_uncurry ((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E])
-    (Matrix.of (Function.curry x))
-    ((((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ)
-  rw [hx, transpose_transpose] at h
-  rw [Subgroup.smul_def, Units.smul_def, coe_finitePart_onHom_ofFinite, Matrix.smul_eq_mulVec, h]
+    Matrix.of (Function.curry
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) • x)) =
+      ((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * Matrix.of (Function.curry x) *
+        (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
+  rw [Subgroup.smul_def, coe_finitePart_onHom_ofFinite_eq_kroneckerHom,
+    GeneralLinearGroup.of_curry_kroneckerHom_smul, GeneralLinearGroup.coe_inverseTranspose,
+    transpose_transpose, Subgroup.coe_inv]
 
 /-- At a finite place `w`, the action of the finite points `(1, k)`, `(1, k′)` on `n′ × n` matrices
 is `x_w ↦ k′_w x_w k_w⁻¹`, where `x_w` is the component at `w` of the matrix of `x`. -/
@@ -518,11 +514,7 @@ theorem map_of_curry_finitePart_onHom_ofFinite_smul (w : HeightOneSpectrum (𝓞
         (Matrix.of (Function.curry x)).map
           (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) *
           (finiteAdelicUnitaryGroup.proj E n w k⁻¹ : Matrix n n (w.adicCompletion E)) := by
-  have hof (M : Matrix n' n 𝔸ᶠ[E]) :
-      Matrix.of (Function.curry (Function.uncurry M : n' × n → 𝔸ᶠ[E])) = M :=
-    -- Entrywise, `curry (uncurry M) i j` reduces to `M i j`.
-    Matrix.ext fun _ _ ↦ (rfl)
-  rw [finitePart_onHom_ofFinite_smul, hof, Matrix.map_mul, Matrix.map_mul,
+  rw [finitePart_onHom_ofFinite_smul, Matrix.map_mul, Matrix.map_mul,
     finiteAdelicUnitaryGroup.proj_eq_map, finiteAdelicUnitaryGroup.proj_eq_map,
     GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply]
 
