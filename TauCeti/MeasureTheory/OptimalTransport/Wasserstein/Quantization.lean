@@ -87,30 +87,36 @@ theorem eLpNorm_infEDist_le_wassersteinEDist {s : Set X} (hν : ∀ᵐ y ∂ν, 
   exact eLpNorm_mono_eNorm_ae (hm.comp_measurePreserving hπ.measurePreserving_fst)
     (hs.mono fun z hz ↦ by simpa using infEDist_le_edist_of_mem hz)
 
-/-- Pushing a measure along a measurable nearest-point selection attains the distance
-to its carrier in every extended Wasserstein exponent. -/
-theorem wassersteinEDist_map_eq_eLpNorm_infEDist
-    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) {T : X → X} (hT : AEMeasurable T μ)
-    {s : Set X} (hs : MeasurableSet s) (hTs : ∀ x, T x ∈ s)
+/-- Pushing a measure along a nearest-point selection `T` onto a set `s` attains the distance to
+`s` in every extended Wasserstein exponent. Here `T` is almost everywhere measurable, takes values
+in `s` and realises the distance to `s` at every point, and the ground distance is almost
+everywhere strongly measurable for the graph plan of `T`. The set `s` need not be measurable. -/
+theorem wassersteinEDist_map_eq_eLpNorm_infEDist {T : X → X}
+    (hd : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) (graphPlan T μ))
+    (hT : AEMeasurable T μ) {s : Set X} (hTs : ∀ x, T x ∈ s)
     (hTd : ∀ x, edist x (T x) = infEDist x s) (p : ℝ≥0∞) :
     wassersteinEDist p μ (μ.map T) = eLpNorm (fun x ↦ infEDist x s) p μ := by
-  refine le_antisymm ?_ (eLpNorm_infEDist_le_wassersteinEDist ?_ p)
-  · simpa only [hTd] using wassersteinEDist_map_le hd hT p
-  · exact (ae_map_iff hT hs).2 (.of_forall hTs)
+  refine le_antisymm (by simpa only [hTd] using wassersteinEDist_map_le hd hT p) ?_
+  -- The law of `T` is carried by the closure of `s`, which is measurable.
+  simpa only [infEDist_closure] using eLpNorm_infEDist_le_wassersteinEDist (s := closure s)
+    ((ae_map_iff hT measurableSet_closure).2 (.of_forall fun x ↦ subset_closure (hTs x))) p
 
-/-- **The Voronoi quantizer.** For a nonempty finite set `s`, pushing `μ` forward along a
-measurable nearest-point projection `T` onto `s` gives the law carried by `s` closest to `μ`: its
-Wasserstein distance to `μ` is exactly the `L^p (μ)` seminorm of the distance to `s`, the lower
-bound `TauCeti.eLpNorm_infEDist_le_wassersteinEDist` for every law carried by `s`. The ground
-distance need not be jointly measurable, nor the points of `s` measurable. -/
+/-- **The Voronoi quantizer.** For a nonempty finite set `s`, there is a measurable nearest-point
+projection `T` onto `s` for which the Wasserstein distance from `μ` to `μ.map T` is exactly the
+`L^p (μ)` seminorm of the distance to `s`, the lower bound
+`TauCeti.eLpNorm_infEDist_le_wassersteinEDist` for every law carried by `s`. Neither joint
+measurability of the ground distance nor measurability of the points of `s` is assumed. If the
+points of `s` are measurable, then `μ.map T` is carried by `s`, so it is a closest such law. In
+general it is carried by the closure of `s`. -/
 theorem exists_map_wassersteinEDist_eq_eLpNorm_infEDist {s : Finset X} (hs : s.Nonempty)
     (μ : Measure X) (p : ℝ≥0∞) :
     ∃ T : X → X, Measurable T ∧ (∀ x, T x ∈ s) ∧
       wassersteinEDist p μ (μ.map T) = eLpNorm (fun x ↦ infEDist x s) p μ := by
   obtain ⟨T, hT, hTs, hTd⟩ := exists_measurable_edist_eq_infEDist hs
-  have hcl (a : X) : MeasurableSet (closure {a}) := isClosed_closure.measurableSet
+  have hcl (a : X) : MeasurableSet (closure {a}) := measurableSet_closure
   -- `(x, T x)` lies in finitely many rectangles, on which the distance is that from `x` to `s`.
-  have hmeas : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) (μ.map fun x ↦ (x, T x)) := by
+  have hmeas : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) (graphPlan T μ) := by
+    rw [graphPlan_def]
     refine ⟨fun z ↦ infEDist z.1 s,
       (continuous_infEDist.measurable.comp measurable_fst).stronglyMeasurable, ?_⟩
     have hG : ∀ᵐ z ∂μ.map fun x ↦ (x, T x),
@@ -122,14 +128,7 @@ theorem exists_map_wassersteinEDist_eq_eLpNorm_infEDist {s : Finset X} (hs : s.N
     obtain ⟨a, -, hx, hy⟩ := mem_iUnion₂.1 hxy
     simp only [mem_preimage, mem_closure_iff_infEDist_zero, infEDist_singleton] at hx hy
     rw [← hTd x, edist_congr_left hy, edist_congr_left hx]
-  refine ⟨T, hT, hTs, le_antisymm ?_ ?_⟩
-  · refine (wassersteinEDist_le (isCoupling_graphPlan_map hT.aemeasurable) p).trans_eq ?_
-    rw [graphPlan_def, eLpNorm_map_measure hmeas (measurable_id.prodMk hT).aemeasurable]
-    exact eLpNorm_congr_ae (.of_forall hTd)
-  · -- The law of `T` is carried by the closure of `s`, which is measurable.
-    simpa only [infEDist_closure] using eLpNorm_infEDist_le_wassersteinEDist (s := closure ↑s)
-      ((ae_map_iff hT.aemeasurable isClosed_closure.measurableSet).2
-        (.of_forall fun x ↦ subset_closure (hTs x))) p
+  exact ⟨T, hT, hTs, wassersteinEDist_map_eq_eLpNorm_infEDist hmeas hT.aemeasurable hTs hTd p⟩
 
 /-- **The quantization error as a problem on finite sets.** For a probability measure `μ`, the
 `N`-point quantization error is the infimum, over the nonempty sets `s` of at most `N` points, of
