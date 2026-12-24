@@ -52,17 +52,35 @@ namespace HahnSeries
 variable {Γ R A : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [CommSemiring R] [Semiring A]
   [Algebra R A]
 
+variable {V : Type*} [AddCommMonoid V] [Module R V]
+
 /-- The coefficientwise twist of a Hahn series by `χ`, before bundling: its coefficient of `t ^ g`
 is `χ g` times that of `x`. -/
-private def twistFun (χ : Multiplicative Γ →* R) (x : HahnSeries Γ A) : HahnSeries Γ A where
+private def twistFun (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) : HahnSeries Γ V where
   coeff g := χ (.ofAdd g) • x.coeff g
   isPWO_support' :=
     x.isPWO_support.mono (Function.support_smul_subset_right (fun g ↦ χ (.ofAdd g)) x.coeff)
 
 /-- The coefficient equation of `twistFun`, from which `HahnSeries.coeff_twist` is derived. -/
-private theorem coeff_twistFun (χ : Multiplicative Γ →* R) (x : HahnSeries Γ A) (g : Γ) :
+private theorem coeff_twistFun (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) (g : Γ) :
     (twistFun χ x).coeff g = χ (.ofAdd g) • x.coeff g :=
   rfl
+
+/-- Coefficientwise twisting only needs a module of coefficients. -/
+noncomputable def twistLinear (χ : Multiplicative Γ →* R) :
+    HahnSeries Γ V →ₗ[R] HahnSeries Γ V where
+  toFun := twistFun χ
+  map_add' x y := by
+    ext g
+    rw [coeff_twistFun, coeff_add, coeff_add, coeff_twistFun, coeff_twistFun, smul_add]
+  map_smul' r x := by
+    ext g
+    rw [coeff_twistFun, coeff_smul, coeff_smul, coeff_twistFun, RingHom.id_apply, smul_comm]
+
+@[simp]
+theorem coeff_twistLinear (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) (g : Γ) :
+    (twistLinear χ x).coeff g = χ (.ofAdd g) • x.coeff g :=
+  coeff_twistFun χ x g
 
 /-- The support inclusion for `twistFun`, from which `HahnSeries.support_twist_subset` is
 derived. -/
@@ -99,12 +117,8 @@ noncomputable def twist (χ : Multiplicative Γ →* R) : HahnSeries Γ A →ₐ
         smul_mul_smul_comm]
     · simp only [Finset.mem_antidiagonal, mem_support, ne_eq, not_and] at hij hij'
       rw [not_not.1 fun h ↦ hij' hij.1 h hij.2.2, mul_zero]
-  map_zero' := by
-    ext g
-    rw [coeff_twistFun, coeff_zero, smul_zero]
-  map_add' x y := by
-    ext g
-    rw [coeff_twistFun, coeff_add, coeff_add, coeff_twistFun, coeff_twistFun, smul_add]
+  map_zero' := (twistLinear χ).map_zero
+  map_add' := (twistLinear χ).map_add
   commutes' r := by
     rw [algebraMap_apply, C_apply, twistFun_single, ofAdd_zero, map_one, one_smul]
 
