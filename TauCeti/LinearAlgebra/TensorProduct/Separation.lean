@@ -56,8 +56,8 @@ theorem tensor_eq_zero_of_forall_rTensor_eq_zero
 with a torsion-free module, when the targets of the detecting maps are flat. -/
 theorem tensor_eq_zero_of_forall_rTensor_eq_zero_of_isTorsionFree
     {R M N ι : Type*} {P : ι → Type*} [CommRing R] [IsDomain R] [IsPruferDomain R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.IsTorsionFree R N]
-    [∀ i, AddCommGroup (P i)] [∀ i, Module R (P i)] [∀ i, Module.Flat R (P i)]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module.IsTorsionFree R N]
+    [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)] [∀ i, Module.Flat R (P i)]
     (f : ∀ i, M →ₗ[R] P i)
     (hf : ∀ m, (∀ i, f i m = 0) → m = 0)
     (x : M ⊗[R] N) (hx : ∀ i, (f i).rTensor N x = 0) :
