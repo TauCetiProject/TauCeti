@@ -86,27 +86,9 @@ theorem SatisfiesWeightLaws.toralBinomial_pow_smul (h : SatisfiesWeightLaws D M 
     specializedToralBinomialPow D k d y c t • m =
       laurentEval (R := ℤ) (laurentParameterUnit k ^ d)
         (signedLaurentQuantumBinomial (D.pairing μ y + c) t) • m := by
-  have hv := isGenericQuantumParameter_laurentParameter K₀
-  have hval : (D.pairing μ).toAddMonoidHom.integralToralCharacter ⟨_,
-      groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra hv d y c t⟩ =
-      laurentEval (R := ℤ) (genericUnit ℤ ^ d)
-        (signedLaurentQuantumBinomial (D.pairing μ y + c) t) := by
-    refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K₀ ?_
-    have hu : Units.map ((laurentEval (laurentParameterUnit K₀) : K₀[T;T⁻¹] →ₐ[K₀] K₀) :
-        AddMonoidAlgebra K₀ ℤ →* K₀) (groupAlgebraUnit K₀ (D.pairing μ (d • y))) =
-          laurentParameterUnit K₀ ^ D.pairing μ (d • y) :=
-      Units.ext (by simp)
-    rw [AddMonoidHom.algebraMap_integralToralCharacter, ← groupAlgebraEval_map,
-      LinearMap.toAddMonoidHom_coe, algebraMap_laurentEval_genericUnit_pow, ← AlgHom.comp_apply,
-      comp_laurentEval, hu]
-    have h1 := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K₀ ^ d)
-      (D.pairing μ y) c (m := t) (by
-        rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit]
-        exact quantumFactorial_ne_zero (hv.pow hd) t)
-    rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at h1
-    rw [← h1, map_nsmul, nsmul_eq_mul, zpow_mul, zpow_natCast]
-  rw [← specializedTorusHom_toralBinomial_pow, h.torus_smul hm, hval,
-    algebraMap_laurentEval_genericUnit_pow]
+  rw [← specializedTorusHom_toralBinomial_pow, h.torus_smul hm,
+    AddMonoidHom.integralToralCharacter_toralBinomial_pow _ hd,
+    algebraMap_laurentEval_genericUnit_pow, LinearMap.toAddMonoidHom_coe]
 
 end QuantizedEnvelopingAlgebra
 
