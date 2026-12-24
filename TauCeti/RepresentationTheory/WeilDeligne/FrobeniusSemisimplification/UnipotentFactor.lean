@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
+import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 import TauCeti.LinearAlgebra.JordanChevalley.Commuting
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
@@ -88,7 +89,8 @@ theorem unipotentPart_r_of_deg_eq_zpow {Φ : W} (hΦ : deg.range = Subgroup.zpow
     (D.commute_unipotentPart_r_of_range_eq_zpowers hI hΦ w).zpow_left m
   -- `r(w)` and `r(Φ) ^ m = s ^ m * u ^ m` have a common power, so a power of `r(w) * u ^ (-m)` is a
   -- power of `s`.
-  obtain ⟨n, hn, hpow⟩ := D.exists_pow_r_eq_pow_r_of_deg_eq hI (w' := Φ ^ m) (hw.trans (by simp))
+  obtain ⟨n, hn, hpow⟩ := D.r.exists_pow_eq_pow_of_finite_image_ker deg hI (y := Φ ^ m)
+    (hw.trans (by simp))
   have hpow' : D.r.toHomUnits w ^ n = (s ^ m * u ^ m) ^ n := by
     rw [← hsu.mul_zpow, semisimplePart_mul_unipotentPart, ← map_zpow]
     exact Units.ext (by simpa only [Units.val_pow_eq_pow_val, MonoidHom.coe_toHomUnits] using hpow)

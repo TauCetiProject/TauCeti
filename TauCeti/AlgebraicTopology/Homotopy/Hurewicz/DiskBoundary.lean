@@ -37,10 +37,16 @@ shows that `h` is null-homotopic exactly when `h_*[Sⁿ⁺²] = 0`
 the disk exactly when it is null-homologous, which is how maps are extended over cells attached
 along spheres.
 
+A based map `Sⁿ⁺² → Z` into such a space induces an isomorphism on integral `Hₙ₊₂` exactly
+when the image of the tautological class freely generates `πₙ₊₂(Z)`
+(`TopCat.Hom.isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom`). If integral
+homology vanishes above degree `n + 2` in `Z`, the same test detects isomorphisms in every
+degree (`TopCat.Hom.forall_isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom`).
+
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 4.2, the Hurewicz map.
+  Section 4.2, the Hurewicz map, Theorem 4.32 and Corollary 4.33.
 -/
 
 public section
@@ -172,3 +178,55 @@ theorem _root_.TopCat.Hom.nullhomotopic_iff_singularHomologyMap_eq_zero {n : ℕ
     (ofMul_eq_zero (A := HomotopyGroup (Fin (n + 2)) Z z')).symm
 
 end TauCeti
+
+namespace TopCat.Hom
+
+open CategoryTheory.Limits
+
+universe u
+
+variable {X : TopCat.{u}} {x : X} {n : ℕ}
+
+/-- A based sphere map into an `(n + 1)`-connected space is an integral homology isomorphism
+in degree `n + 2` exactly when the image of the tautological loop freely generates `πₙ₊₂`. -/
+theorem isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom
+    (f : TopCat.sphere (n + 2) ⟶ X) (hf : f (diskBoundaryNorthPole (n + 2)) = x)
+    (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X x)) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} ℤ) (n + 2)).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).map f) ↔
+      Function.Bijective (zmultiplesHom (Additive (HomotopyGroup (Fin (n + 2)) X x))
+        (Additive.ofMul (HomotopyGroup.map f.hom hf ⟦diskBoundaryGenLoop (n + 2)⟧))) := by
+  -- The tautological loop is typed on the disk boundary, the definition of `TopCat.sphere`.
+  unfold TopCat.sphere at f hf ⊢
+  rw [HomotopyGroup.map_mk, ← HomotopyGroup.isIso_hurewicz_ulift_iff_bijective_zmultiplesHom hX]
+  rw [GenLoop.hurewicz_map, TopCat.ofHom_hom, isIso_comp_left_iff]
+
+/-- If `X` is `(n + 1)`-connected with no integral homology above degree `n + 2`, a sphere
+map into `X` is an integral homology isomorphism in all degrees exactly when its based class
+freely generates `πₙ₊₂(X, x)`. -/
+theorem forall_isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom
+    (f : TopCat.sphere (n + 2) ⟶ X) (hf : f (diskBoundaryNorthPole (n + 2)) = x)
+    (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X x))
+    (hgt : ∀ k > n + 2, IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) k).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X)) :
+    (∀ k, IsIso (((singularHomologyFunctor (ModuleCat.{u} ℤ) k).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).map f)) ↔
+      Function.Bijective (zmultiplesHom (Additive (HomotopyGroup (Fin (n + 2)) X x))
+        (Additive.ofMul (HomotopyGroup.map f.hom hf ⟦diskBoundaryGenLoop (n + 2)⟧))) := by
+  rw [← f.isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom hf hX]
+  refine ⟨fun h ↦ h _, fun h k ↦ ?_⟩
+  cases k with
+  | zero =>
+    have : PathConnectedSpace X :=
+      (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).2 (hX 0 (by omega))
+    exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε _ f)
+  | succ k =>
+    by_cases hk : k + 1 = n + 2
+    · rwa [hk]
+    refine (isZero_singularHomologyFunctor_topCatSphere_of_ne _ hk).isIso ?_ _
+    rcases lt_or_gt_of_ne hk with hlt | hgt'
+    · exact isZero_singularHomologyFunctor_ulift_of_subsingleton_homotopyGroup hX ℤ
+        k.succ_ne_zero hlt
+    · exact hgt _ hgt'
+
+end TopCat.Hom

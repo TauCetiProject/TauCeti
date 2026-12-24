@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cyclotomic
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
-public import TauCeti.RepresentationTheory.Matrix.Lattice
+public import TauCeti.RepresentationTheory.Matrix.Lattice.Basic
 
 /-!
 # Twisted lattices
