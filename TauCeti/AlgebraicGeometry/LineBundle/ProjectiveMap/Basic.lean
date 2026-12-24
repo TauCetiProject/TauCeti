@@ -170,7 +170,7 @@ theorem coordinateRingHom_C (i : I) (r : R) :
   simp [coordinateRingHom]
 
 /-- On a chart whose coordinate homomorphism is surjective, every function is a polynomial in the
-section ratios, with coefficients pulled back from `k`. -/
+section ratios, with coefficients pulled back from `R`. -/
 theorem exists_eq_eval₂_sectionRatio {j : I}
     (hj : Function.Surjective (L.coordinateRingHom s c j))
     (f : Γ(X, L.obj.nonvanishingLocus (s j))) :
