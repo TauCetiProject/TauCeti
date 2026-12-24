@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.GlobalSections
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Functor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 public import Mathlib.CategoryTheory.Core
@@ -41,8 +43,10 @@ commutes with tensor powers by the specified isomorphism
 `CategoryTheory.Functor.mapTensorPowIso`. It is natural in `L`
 (`CategoryTheory.Functor.mapTensorPowIso_hom_naturality`), and compatible with the identity and
 composition comparisons `InvertibleSheaf.pullbackId` and `InvertibleSheaf.pullbackComp`, because
-these are monoidal natural isomorphisms. These naturality and coherence results here concern the
-natural-power comparison; the integer-power pullback comparison is specified by its two cases.
+these are monoidal natural isomorphisms. An identification `e : f^*L ≅ M` of line bundles then
+gives `f^*(L^{⊗m}) ≅ M^{⊗m}` on underlying sheaves (`pullbackTensorPowIsoOfIso`). These
+naturality and coherence results here concern the natural-power comparison; the integer-power
+pullback comparison is specified by its two cases.
 
 Ported from `roed-math/TauCeti-w2-fresh`, branch
 `lookahead/StableReduction/relative-ampleness`, commit `efa6fc8f3735`.
@@ -56,10 +60,14 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   power in `InvertibleSheaf X`.
 * `TauCeti.AlgebraicGeometry.LineBundle.powerFunctor`: tensor powers as a functor on the core
   of invertible sheaves.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorPowMap_hom_eq_globalSectionsSmul`: the `n`-th
+  tensor power of multiplication by a global function `r` is multiplication by `r ^ n`.
 * `TauCeti.AlgebraicGeometry.LineBundle.pullbackCompPowerFunctorIso`: the tensor-power functors
   commute with pullback of line bundles.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_tensorPow`: the class of `L^{⊗n}` is the `n`-th
   power of the class of `L` in the Picard group.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_pow_eq_mk_iff`: a power relation in the
+  Picard group is equivalent to the existence of an isomorphism of line bundles.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.nonempty_tensorPow_obj_iso`: tensor powers of
   isomorphic line bundles are isomorphic, via `TauCeti.tensorPowMapIso`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorPowTrivialIso X n`: the isomorphism
@@ -75,6 +83,8 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   equalities of isomorphisms.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.mapTensorPowIso_trivial_trans_tensorPowTrivialIso`:
   pullback carries `tensorPowTrivialIso Y n` to `tensorPowTrivialIso X n`.
+* `TauCeti.AlgebraicGeometry.pullbackTensorPowIsoOfIso`: the isomorphism
+  `f^*(L^{⊗m}) ≅ M^{⊗m}` induced by an identification `f^*L ≅ M` of line bundles.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorZPow`: integer tensor powers as line bundles.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorZPowMapIso`: functorial transport of integer
   powers through isomorphisms.
@@ -99,6 +109,25 @@ namespace AlgebraicGeometry
 universe u
 
 variable {X Y Z : Scheme.{u}}
+
+namespace InvertibleSheaf
+
+open MonoidalCategory in
+/-- If an endomorphism of a line bundle is multiplication by the global function `r`, then its
+`n`-th tensor power is multiplication by `r ^ n`. -/
+lemma tensorPowMap_hom_eq_globalSectionsSmul {M : InvertibleSheaf X} {f : M ⟶ M} {r : Γ(X, ⊤)}
+    (h : f.hom = M.obj.globalSectionsSmul r) (n : ℕ) :
+    (TauCeti.tensorPowMap f n).hom =
+      (TauCeti.tensorPow M n).obj.globalSectionsSmul (r ^ n) := by
+  -- The inclusion into `X.Modules` is monoidal, so it carries tensor powers of line bundles to
+  -- tensor powers of the underlying modules.
+  let c : (TauCeti.tensorPow M n).obj ≅ TauCeti.tensorPow M.obj n :=
+    (SheafOfModules.isInvertible X).ι.mapTensorPowIso M n
+  rw [← cancel_mono c.hom, Scheme.Modules.globalSectionsSmul_naturality,
+    ← Scheme.Modules.tensorPowMap_globalSectionsSmul, ← h]
+  exact (SheafOfModules.isInvertible X).ι.mapTensorPowIso_hom_naturality f n
+
+end InvertibleSheaf
 
 namespace LineBundle
 
@@ -127,6 +156,22 @@ lemma powerFunctor_map_iso (n : ℕ) {M N : Core (InvertibleSheaf X)} (e : M ⟶
   apply (conj_eqToHom_iff_heq' ..).mpr
   · simpa only [TauCeti.tensorPowMapIso_hom, Functor.pi', Functor.id_map, Functor.id_obj] using
       ((𝟭 (InvertibleSheaf X)).tensorPow_map_const e.iso.hom n).symm
+
+/-- The power functor on automorphisms of a line bundle is the power map on global units. -/
+@[simp]
+lemma powerFunctor_mapAut_unitsGlobalSectionsMulEquivCoreAut (M : InvertibleSheaf X)
+    (a : Γ(X, ⊤)ˣ) (n : ℕ) :
+    (powerFunctor X n).mapAut (Core.mk M) (M.unitsGlobalSectionsMulEquivCoreAut a) =
+      (TauCeti.tensorPow M n).unitsGlobalSectionsMulEquivCoreAut (a ^ n) := by
+  apply Aut.ext
+  apply Iso.ext
+  apply Core.hom_ext
+  apply ObjectProperty.hom_ext
+  simp only [Functor.mapAut_apply_asIso, Functor.mapIso_hom, powerFunctor_map_iso,
+    TauCeti.tensorPowMapIso_hom, InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut_apply_hom,
+    Units.val_pow_eq_pow_val]
+  exact InvertibleSheaf.tensorPowMap_hom_eq_globalSectionsSmul
+    (InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut_apply_hom M a) n
 
 /-- Pullback of line bundles commutes with the tensor-power functors on the cores, by the
 specified comparison `(f^*M)^{⊗n} ≅ f^*(M^{⊗n})`, the inverse of
@@ -226,6 +271,14 @@ lemma mk_objTensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (L.objTensorPow n) 
 end LineBundleClass
 
 namespace InvertibleSheaf
+
+/-- The class of `M` raised to the `n`-th power is the class of `L` exactly when
+the `n`-th tensor power of `M` is isomorphic to `L`. -/
+theorem mk_pow_eq_mk_iff {n : ℕ} (M L : InvertibleSheaf X) :
+    LineBundleClass.mk M ^ n = LineBundleClass.mk L ↔ Nonempty (tensorPow M n ≅ L) := by
+  rw [← LineBundleClass.mk_tensorPow, LineBundleClass.mk_eq_mk_iff]
+  exact ((SheafOfModules.isInvertible X).fullyFaithfulι.isoEquiv
+    (X := tensorPow M n) (Y := L)).symm.nonempty_congr
 
 /-- The underlying sheaves of `L^{⊗n}` and `K^{⊗n}` are isomorphic whenever the underlying sheaves
 of `L` and `K` are. -/
@@ -383,9 +436,7 @@ def tensorZPowSuccIso (L : InvertibleSheaf X) :
   | (n : ℕ) => Iso.refl _
   | Int.negSucc n =>
     (α_ L L.dual (TauCeti.tensorPow L.dual n)).symm ≪≫
-      whiskerRightIso
-        ((tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫
-          trivialIsoTensorUnit X) _ ≪≫
+      whiskerRightIso (tensorDualUnitIso L) _ ≪≫
       λ_ _ ≪≫ eqToIso (tensorZPow_neg_natCast L n).symm ≪≫
         eqToIso (congrArg L.tensorZPow (by omega))
 
@@ -398,9 +449,7 @@ theorem tensorZPowSuccIso_natCast (L : InvertibleSheaf X) (n : ℕ) :
 theorem tensorZPowSuccIso_negSucc (L : InvertibleSheaf X) (n : ℕ) :
     tensorZPowSuccIso L (Int.negSucc n) =
       (α_ L L.dual (TauCeti.tensorPow L.dual n)).symm ≪≫
-        whiskerRightIso
-          ((tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫
-            trivialIsoTensorUnit X) _ ≪≫
+        whiskerRightIso (tensorDualUnitIso L) _ ≪≫
         λ_ _ ≪≫ eqToIso (tensorZPow_neg_natCast L n).symm ≪≫
           eqToIso (congrArg L.tensorZPow (by omega)) := (rfl)
 
@@ -411,9 +460,7 @@ def tensorZPowPredIso (L : InvertibleSheaf X) :
   | (0 : ℕ) => Iso.refl _
   | ((n + 1 : ℕ) : ℤ) =>
     (α_ L.dual L (TauCeti.tensorPow L n)).symm ≪≫
-      whiskerRightIso
-        (β_ L.dual L ≪≫ (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫
-          trivialIsoTensorUnit X) _ ≪≫
+      whiskerRightIso (dualTensorUnitIso L) _ ≪≫
       λ_ _ ≪≫ eqToIso (by rw [Nat.cast_add, Nat.cast_one, add_sub_cancel_right])
   | Int.negSucc n => Iso.refl _
 
@@ -426,9 +473,7 @@ theorem tensorZPowPredIso_zero (L : InvertibleSheaf X) :
 theorem tensorZPowPredIso_natCast_add_one (L : InvertibleSheaf X) (n : ℕ) :
     tensorZPowPredIso L ((n + 1 : ℕ) : ℤ) =
       (α_ L.dual L (TauCeti.tensorPow L n)).symm ≪≫
-        whiskerRightIso
-          (β_ L.dual L ≪≫ (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫
-            trivialIsoTensorUnit X) _ ≪≫
+        whiskerRightIso (dualTensorUnitIso L) _ ≪≫
         λ_ _ ≪≫ eqToIso (by rw [Nat.cast_add, Nat.cast_one, add_sub_cancel_right]) := (rfl)
 
 /-- On negative powers, the predecessor comparison is the identity. -/
@@ -504,6 +549,36 @@ theorem pullbackTensorZPowIso_negSucc (f : X ⟶ Y) (L : InvertibleSheaf Y) (n :
 end
 
 end InvertibleSheaf
+
+section TensorPowPullback
+
+variable (f : X ⟶ Y) {L : InvertibleSheaf Y} {M : InvertibleSheaf X}
+  (e : (InvertibleSheaf.pullback f).obj L ≅ M)
+
+/-- The `m`-th tensor power of an identification `e : f^* L ≅ M` of line bundles, as an isomorphism
+`f^* (L^{⊗m}) ≅ M^{⊗m}`: pullback of line bundles commutes with tensor powers
+(`CategoryTheory.Functor.mapTensorPowIso`), and carries `L` to `M` by `e`. -/
+noncomputable def pullbackTensorPowIsoOfIso (m : ℕ) :
+    (Scheme.Modules.pullback f).obj (TauCeti.tensorPow L.obj m) ≅ TauCeti.tensorPow M.obj m :=
+  (SheafOfModules.isInvertible X).ι.mapIso
+    ((InvertibleSheaf.pullback f).mapIso (InvertibleSheaf.objTensorPowIso _ m) ≪≫
+      (InvertibleSheaf.pullback f).mapTensorPowIso _ m ≪≫
+      TauCeti.tensorPowMapIso e m ≪≫
+      (InvertibleSheaf.objTensorPowIso _ m).symm)
+
+/-- `pullbackTensorPowIsoOfIso f e m` commutes pullback with the `m`-th tensor power and then
+applies the `m`-th tensor power of `e`, read through the identifications
+`InvertibleSheaf.objTensorPowIso`. -/
+lemma pullbackTensorPowIsoOfIso_def (m : ℕ) :
+    pullbackTensorPowIsoOfIso f e m =
+      (SheafOfModules.isInvertible X).ι.mapIso
+        ((InvertibleSheaf.pullback f).mapIso (InvertibleSheaf.objTensorPowIso _ m) ≪≫
+          (InvertibleSheaf.pullback f).mapTensorPowIso _ m ≪≫
+          TauCeti.tensorPowMapIso e m ≪≫
+          (InvertibleSheaf.objTensorPowIso _ m).symm) :=
+  (rfl)
+
+end TensorPowPullback
 
 namespace LineBundleClass
 

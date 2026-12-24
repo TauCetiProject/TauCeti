@@ -19,10 +19,11 @@ involving sums of principal roots. The file also records the values `√i = e^{�
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
-half-power `x ^ (1 / 2)` (also for numerals, `Complex.ofNat_cpow_one_half`), records that the
-real square root of a nonnegative real, cast to `ℂ`, squares back to it, proves the negation
-law `Complex.sqrt_neg` and inversion product law `Complex.sqrt_inv_mul_sqrt`, and packages the
-principal square root of a nonzero complex number as a unit, `Complex.sqrtUnit`. On the open
+half-power `x ^ (1 / 2)` (also for natural numbers and numerals, `Complex.natCast_cpow_one_half`,
+`Complex.ofNat_cpow_one_half`), records that the real square root of a nonnegative real, cast to
+`ℂ`, squares back to it, proves the negation law `Complex.sqrt_neg` and inversion product law
+`Complex.sqrt_inv_mul_sqrt`, and packages the principal square root of a nonzero complex number as
+a unit, `Complex.sqrtUnit`. On the open
 upper half-plane the principal square root lies in the open first quadrant
 (`Complex.sqrt_re_pos_iff`, `Complex.sqrt_im_pos`). A complex unit of absolute value one has a
 square root of absolute value one, `Complex.exists_sq_eq_and_star_mul_self_eq_one`.
@@ -65,6 +66,10 @@ theorem sqrt_eq_zero_iff {z : ℂ} : sqrt z = 0 ↔ z = 0 := by
 theorem ofReal_sqrt_eq_cpow {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) = (x : ℂ) ^ (1 / 2 : ℂ) := by
   rw [Real.sqrt_eq_rpow, ofReal_cpow hx]
   norm_num
+
+/-- For a natural number `n`, `n ^ (1 / 2) = √n` as complex numbers. -/
+theorem natCast_cpow_one_half (n : ℕ) : (n : ℂ) ^ (1 / 2 : ℂ) = ((√(n : ℝ) : ℝ) : ℂ) := by
+  rw [ofReal_sqrt_eq_cpow n.cast_nonneg, ofReal_natCast]
 
 /-- For a numeral `n`, `n ^ (1 / 2) = √n` as complex numbers, for instance
 `(3 : ℂ) ^ (1 / 2 : ℂ) = √3`. -/
@@ -234,6 +239,15 @@ theorem sq_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) ^ 2 = x := by
 theorem sq_ofReal_sqrt_two : (√2 : ℂ) ^ 2 = 2 := by
   rw [sq_ofReal_sqrt zero_le_two, ofReal_ofNat]
 
+/-- Scaling by `√2` cancels the denominator in a quadratic exponent. -/
+theorem sq_ofReal_sqrt_two_mul_div_two (z : ℂ) : (√2 * z) ^ 2 / 2 = z ^ 2 := by
+  rw [mul_pow, sq_ofReal_sqrt_two, mul_div_cancel_left₀ _ two_ne_zero]
+
+/-- Scaling by `√2` halves the denominator in a quadratic exponent. -/
+theorem sq_ofReal_sqrt_two_mul_div_four (z : ℂ) : (√2 * z) ^ 2 / 4 = z ^ 2 / 2 := by
+  rw [← sq_ofReal_sqrt_two_mul_div_two z, div_div]
+  norm_num
+
 /-- `(√3)² = 3` in `ℂ`. -/
 theorem sq_ofReal_sqrt_three : (√3 : ℂ) ^ 2 = 3 := by
   rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
@@ -266,3 +280,21 @@ theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
   simpa using congrArg re h
 
 end Complex
+
+namespace Nat
+
+open Complex
+
+/-- The half-integral powers of `2`: `2^{−m/2} = √2⁻ᵐ`. -/
+theorem two_cpow_neg_natCast_div_two (m : ℕ) :
+    (2 : ℂ) ^ (-(m / 2 : ℂ)) = ((√2 : ℂ) ^ m)⁻¹ := by
+  rw [ofReal_sqrt_eq_cpow zero_le_two, ofReal_ofNat, ← cpow_nat_mul, ← cpow_neg]
+  congr 1
+  ring
+
+/-- The product of two copies of the `n`th power of a real square root in `ℂ`. -/
+theorem ofReal_sqrt_pow_mul_self (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    (√x : ℂ) ^ n * (√x : ℂ) ^ n = (x : ℂ) ^ n := by
+  rw [← mul_pow, mul_self_ofReal_sqrt hx]
+
+end Nat

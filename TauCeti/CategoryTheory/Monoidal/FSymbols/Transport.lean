@@ -20,22 +20,28 @@ F-symbols and R-symbols can be transported in two independent directions.
   F-symbols for `N` along `σ` gives F-symbols for `N'` whose entries at `σa, σb, σc, σd` are those
   of the original ones at `a, b, c, d`; likewise for R-symbols. Relabelings of `N` by itself are
   the symmetries of the fusion rules, such as inversion of an abelian group.
-* **Base change.** A ring homomorphism `f : R →+* S` applied entrywise sends F-symbols over `R` to
-  F-symbols over `S`, and R-symbols to R-symbols. The inverse laws, the pentagon, the triangle and
-  the hexagons are polynomial identities in the entries, so they are preserved. Base change to a
-  quotient ring is how one reduces a presentation modulo a prime, and base change to an extension
-  can create R-symbols: the F-symbols of `ℤ/2` with `F^{111}_1 = -1` carry no R-symbols over `ℤ`,
-  but carry `R^{11}_0 = ±i` over `ℤ[i]`.
+* **Base change.** A ring homomorphism `f : R →+* S` applied entrywise sends pre-F-symbols over
+  `R` to pre-F-symbols over `S`, preserving the inverse laws and the triangle. Base change of
+  F-symbols extends this by preserving the pentagon, and base change of R-symbols also preserves
+  the hexagons. Base change to a quotient ring is how one reduces a presentation modulo a prime,
+  and base change to an extension can create R-symbols: the F-symbols of `ℤ/2` with
+  `F^{111}_1 = -1` carry no R-symbols over `ℤ`, but carry `R^{11}_0 = ±i` over `ℤ[i]`.
 
 ## Main definitions
 
 * `TauCeti.FusionRules.Equiv N N'`: isomorphisms of fusion rules, with `refl`, `symm` and `trans`
   and their groupoid laws.
+* `TauCeti.FusionRules.Equiv.instGroup`: the group of automorphisms of fusion rules, with `σ * τ`
+  the relabeling by `τ` followed by `σ`.
 * `TauCeti.FusionRules.Equiv.finCongr`, `TauCeti.FusionRules.Equiv.leftCongr` and
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
 * `TauCeti.FSymbols.reindex σ P` and `TauCeti.RSymbols.reindex σ Q`: relabeling.
-* `TauCeti.FSymbols.map f P` and `TauCeti.RSymbols.map f Q`: base change.
+* `TauCeti.FSymbols.instMulActionEquiv`: the action of the automorphisms of `N` on the F-symbols
+  with fusion rules `N`.
+* `TauCeti.PreFSymbols.map f P`: base change of pre-F-symbols, preserving the inverse laws and the
+  triangle; `TauCeti.FSymbols.map f P` extends it by preserving the pentagon, and
+  `TauCeti.RSymbols.map f Q` base-changes R-symbols.
 
 ## Main results
 
@@ -44,7 +50,8 @@ F-symbols and R-symbols can be transported in two independent directions.
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
   for inverse F-matrices, R-matrices and inverse R-matrices.
 * Functoriality: `TauCeti.FSymbols.reindex_refl`, `TauCeti.FSymbols.reindex_reindex`,
-  `TauCeti.FSymbols.map_id` and `TauCeti.FSymbols.map_map`. The corresponding laws
+  `TauCeti.PreFSymbols.map_id`, `TauCeti.PreFSymbols.map_map`, `TauCeti.FSymbols.map_id` and
+  `TauCeti.FSymbols.map_map`. The corresponding laws
   `TauCeti.RSymbols.reindex_refl`, `TauCeti.RSymbols.reindex_reindex`, `TauCeti.RSymbols.map_id`
   and `TauCeti.RSymbols.map_map` are equalities of R-symbols after transport along these
   F-symbol equalities.
@@ -184,6 +191,34 @@ theorem self_trans_symm (σ : N.Equiv N') : σ.trans σ.symm = Equiv.refl N :=
 theorem symm_trans_self (σ : N.Equiv N') : σ.symm.trans σ = Equiv.refl N' :=
   ext σ.apply_symm_apply
 
+/-- The automorphisms of fusion rules form a group; `σ * τ` is `τ` followed by `σ`. -/
+instance instGroup : Group (N.Equiv N) where
+  mul σ τ := τ.trans σ
+  one := Equiv.refl N
+  inv σ := σ.symm
+  mul_assoc σ τ ρ := (trans_assoc ρ τ σ).symm
+  one_mul σ := trans_refl σ
+  mul_one σ := refl_trans σ
+  inv_mul_cancel σ := self_trans_symm σ
+
+theorem mul_def (σ τ : N.Equiv N) : σ * τ = τ.trans σ := (rfl)
+
+theorem one_def : (1 : N.Equiv N) = Equiv.refl N := (rfl)
+
+theorem inv_def (σ : N.Equiv N) : σ⁻¹ = σ.symm := (rfl)
+
+@[simp]
+theorem mul_apply (σ τ : N.Equiv N) (a : ι) : (σ * τ) a = σ (τ a) := by
+  rw [mul_def, trans_apply]
+
+@[simp]
+theorem one_apply (a : ι) : (1 : N.Equiv N) a = a := by
+  rw [one_def, refl_apply]
+
+@[simp]
+theorem inv_apply (σ : N.Equiv N) (a : ι) : σ⁻¹ a = σ.symm a := by
+  rw [inv_def]
+
 /-- The identification `Fin N_{ab}^c ≃ Fin N'_{σa σb}^{σc}` of the index sets of the fusion
 spaces induced by an isomorphism of fusion rules. -/
 def finCongr (σ : N.Equiv N') (a b c : ι) : Fin (N.N a b c) ≃ Fin (N'.N (σ a) (σ b) (σ c)) :=
@@ -207,6 +242,11 @@ theorem leftCongr_mk (σ : N.Equiv N') {a b c d e : ι} (i : Fin (N.N a b e))
     (j : Fin (N.N e c d)) :
     σ.leftCongr a b c d ⟨e, i, j⟩ = ⟨σ e, σ.finCongr a b e i, σ.finCongr e c d j⟩ := (rfl)
 
+/-- `leftCongr` acts on the internal label by `σ` and on the two fusion spaces by `finCongr`. -/
+theorem coe_leftCongr (σ : N.Equiv N') (a b c d : ι) :
+    ⇑(σ.leftCongr a b c d) =
+      Sigma.map σ fun e ↦ Prod.map (σ.finCongr a b e) (σ.finCongr e c d) := (rfl)
+
 /-- The identification of the column index types
 `N.Right a b c d ≃ N'.Right (σ a) (σ b) (σ c) (σ d)` of the F-matrices induced by an isomorphism
 of fusion rules. -/
@@ -218,6 +258,11 @@ def rightCongr (σ : N.Equiv N') (a b c d : ι) :
 theorem rightCongr_mk (σ : N.Equiv N') {a b c d f : ι} (k : Fin (N.N b c f))
     (l : Fin (N.N a f d)) :
     σ.rightCongr a b c d ⟨f, k, l⟩ = ⟨σ f, σ.finCongr b c f k, σ.finCongr a f d l⟩ := (rfl)
+
+/-- `rightCongr` acts on the internal label by `σ` and on the two fusion spaces by `finCongr`. -/
+theorem coe_rightCongr (σ : N.Equiv N') (a b c d : ι) :
+    ⇑(σ.rightCongr a b c d) =
+      Sigma.map σ fun f ↦ Prod.map (σ.finCongr b c f) (σ.finCongr a f d) := (rfl)
 
 section ofMul
 
@@ -238,6 +283,43 @@ end ofMul
 end Equiv
 
 end FusionRules
+
+namespace PreFSymbols
+
+variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} {S : Type v'} {T : Type v''}
+  [CommSemiring R] [CommSemiring S] [CommSemiring T] {N : FusionRules ι}
+
+/-- **Base change** of pre-F-symbols along a ring homomorphism, applied entrywise. -/
+def map (f : R →+* S) (P : PreFSymbols R N) : PreFSymbols S N where
+  F a b c d := (P.F a b c d).map f
+  Finv a b c d := (P.Finv a b c d).map f
+  F_mul_Finv a b c d := by
+    rw [← Matrix.map_mul, P.F_mul_Finv, Matrix.map_one _ (map_zero f) (map_one f)]
+  Finv_mul_F a b c d := by
+    rw [← Matrix.map_mul, P.Finv_mul_F, Matrix.map_one _ (map_zero f) (map_one f)]
+  triangle a c d j l := by
+    simp [P.triangle, apply_ite f]
+
+@[simp]
+theorem map_F (f : R →+* S) (P : PreFSymbols R N) (a b c d : ι) :
+    (P.map f).F a b c d = (P.F a b c d).map f := (rfl)
+
+@[simp]
+theorem map_Finv (f : R →+* S) (P : PreFSymbols R N) (a b c d : ι) :
+    (P.map f).Finv a b c d = (P.Finv a b c d).map f := (rfl)
+
+@[simp]
+theorem map_id (P : PreFSymbols R N) : P.map (RingHom.id R) = P := by
+  ext
+  simp
+
+@[simp]
+theorem map_map (f : R →+* S) (g : S →+* T) (P : PreFSymbols R N) :
+    (P.map f).map g = P.map (g.comp f) := by
+  ext
+  simp
+
+end PreFSymbols
 
 namespace FSymbols
 
@@ -349,6 +431,11 @@ theorem reindex_refl (P : FSymbols R N) : P.reindex (FusionRules.Equiv.refl N) =
   ext a b c d ⟨e, i, j⟩ ⟨f, k, l⟩
   rfl
 
+/-- Relabeling along the identity, as the unit of the group of automorphisms, does nothing. -/
+@[simp]
+theorem reindex_one (P : FSymbols R N) : P.reindex (1 : N.Equiv N) = P := by
+  rw [FusionRules.Equiv.one_def, reindex_refl]
+
 /-- Relabeling along a composite is the composite of the relabelings. -/
 @[simp]
 theorem reindex_reindex (σ : N.Equiv N') (τ : N'.Equiv N'') (P : FSymbols R N) :
@@ -365,41 +452,40 @@ theorem reindex_reindex_symm (σ : N.Equiv N') (P : FSymbols R N') :
     (P.reindex σ.symm).reindex σ = P := by
   simp
 
+/-- Automorphisms of the fusion rules act on F-symbols by relabeling. -/
+instance instMulActionEquiv : MulAction (N.Equiv N) (FSymbols R N) where
+  smul σ P := P.reindex σ
+  one_smul P := P.reindex_one
+  mul_smul σ τ P := (P.reindex_reindex τ σ).symm
+
+/-- The action of an automorphism of the fusion rules is relabeling along it. -/
+@[simp]
+theorem smul_eq_reindex (σ : N.Equiv N) (P : FSymbols R N) : σ • P = P.reindex σ := (rfl)
+
 /-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. -/
 def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
-  F a b c d := (P.F a b c d).map f
-  Finv a b c d := (P.Finv a b c d).map f
-  F_mul_Finv a b c d := by
-    rw [← Matrix.map_mul, P.F_mul_Finv, Matrix.map_one _ (map_zero f) (map_one f)]
-  Finv_mul_F a b c d := by
-    rw [← Matrix.map_mul, P.Finv_mul_F, Matrix.map_one _ (map_zero f) (map_one f)]
+  toPreFSymbols := P.toPreFSymbols.map f
   pentagon A B C D E := by
     rw [PreFSymbols.pentagonAt_iff]
     intro p q r s i₁ i₂ i₃ k m n
     have h := P.pentagon A B C D E
     rw [PreFSymbols.pentagonAt_iff] at h
     simpa [map_sum, map_mul] using congrArg f (h p q r s i₁ i₂ i₃ k m n)
-  triangle a c d j l := by
-    simp [P.triangle, apply_ite f]
 
 @[simp]
-theorem map_F (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
-    (P.map f).F a b c d = (P.F a b c d).map f := (rfl)
-
-@[simp]
-theorem map_Finv (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
-    (P.map f).Finv a b c d = (P.Finv a b c d).map f := (rfl)
+theorem toPreFSymbols_map (f : R →+* S) (P : FSymbols R N) :
+    (P.map f).toPreFSymbols = P.toPreFSymbols.map f := (rfl)
 
 @[simp]
 theorem map_id (P : FSymbols R N) : P.map (RingHom.id R) = P := by
-  ext
-  simp
+  apply toPreFSymbols_injective
+  simpa only [toPreFSymbols_map] using PreFSymbols.map_id P.toPreFSymbols
 
 @[simp]
 theorem map_map (f : R →+* S) (g : S →+* T) (P : FSymbols R N) :
     (P.map f).map g = P.map (g.comp f) := by
-  ext
-  simp
+  apply toPreFSymbols_injective
+  simpa only [toPreFSymbols_map] using PreFSymbols.map_map f g P.toPreFSymbols
 
 /-- Relabeling commutes with base change. -/
 theorem map_reindex (f : R →+* S) (σ : N.Equiv N') (P : FSymbols R N) :

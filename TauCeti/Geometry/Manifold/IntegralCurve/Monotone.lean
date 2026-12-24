@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -12,9 +13,11 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Monotonicity of functions along integral curves
@@ -31,7 +34,8 @@ If instead `df(v) = 0` along an integral curve defined on a preconnected set of 
 `f` is constant along it. This is the conservation statement behind first integrals of a vector
 field. More generally, a map `g` into a normed space with `dg(v)` equal to a constant vector
 `c` along the curve moves affinely, `g (γ t) = g (γ t₀) + (t - t₀) • c`: in coordinates
-straightening `v` to a constant field, its integral curves are straight lines. The same constancy
+straightening `v` to a constant field, its integral curves are straight lines. If instead
+`dg(v) = a • g`, then `g` grows like `e^(a t)` along the curve. The constancy statement also
 holds for a map `g` into another manifold with `dg(v) = 0` along an integral curve on an open
 preconnected set of times: the curve then stays in one fibre of `g`. Conversely, if `g` is
 constant along an integral curve near a time, then `dg(v) = 0` at the point of the curve at that
@@ -63,12 +67,17 @@ including those with an endpoint such as `[0, ∞)`, without a Hausdorff assumpt
 * `IsMIntegralCurve.antitone_comp_of_ne_zero`,
   `IsMIntegralCurve.lt_of_mvfderiv_apply_lt_zero_of_ne_zero`: the same when the field is
   `C¹` at its zeros on `γ` and `f` is differentiable with `df(v) ≤ 0` elsewhere on `γ`.
+* `IsMIntegralCurve.strictAnti_comp_of_ne_zero`: `f` strictly decreases along `γ` when the field is
+  `C¹` at its zeros on `γ`, `df(v) < 0` elsewhere on `γ`, and the field does not vanish at some
+  point of `γ`.
 * `IsMIntegralCurveOn.strictAntiOn_comp`: `f` strictly decreases along an integral curve on a
   convex set of times when `df(v) < 0` along `γ` at its interior times.
 * `IsMIntegralCurveOn.apply_eq_add_smul_of_mvfderiv_apply_eq`: a map `g` into a normed space
   moves affinely along `γ` when `dg(v)` is constant along it.
 * `IsMIntegralCurveOn.apply_eq_of_mvfderiv_apply_eq_zero`: `f` is constant along `γ` when
   `df(v) = 0` along it.
+* `IsMIntegralCurveOn.apply_eq_exp_smul_of_mvfderiv_apply_eq_smul`: a map `g` into a normed space
+  grows exponentially along `γ` when `dg(v) = a • g` along it.
 * `IsMIntegralCurveOn.apply_eq_of_mfderiv_apply_eq_zero`: a manifold-valued map `g` is constant
   along `γ` when `dg(v) = 0` along it.
 * `IsMIntegralCurveAt.mfderiv_apply_eq_zero_of_eventuallyEq_const`: `dg(v) = 0` along `γ` where
@@ -164,6 +173,20 @@ theorem lt_of_mvfderiv_apply_lt_zero_of_ne_zero [IsManifold I 1 M]
     exact hvs hu
   exact hγ.lt_of_mvfderiv_apply_lt_zero (fun u ↦ hf _ (h u)) (fun u ↦ hvf _ (h u)) hs hst
 
+/-- **A strict Lyapunov function strictly decreases along nonconstant integral curves.** Let `v` be
+`C¹` at the zeros it has on its integral curve `γ`, and let `df(v) < 0` elsewhere on `γ`. If `v`
+does not vanish at some point of `γ`, then `f` strictly decreases along `γ`. -/
+theorem strictAnti_comp_of_ne_zero [IsManifold I 1 M]
+    (hv : ∀ t, v (γ t) = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
+    (hγ : IsMIntegralCurve γ v) (hvf : ∀ t, v (γ t) ≠ 0 → mvfderiv I f (γ t) (v (γ t)) < 0)
+    {t₀ : ℝ} (ht₀ : v (γ t₀) ≠ 0) : StrictAnti (f ∘ γ) := by
+  -- A curve through a zero of `v` is constant, so `γ` avoids the zeros of `v`.
+  have hne (t : ℝ) : v (γ t) ≠ 0 := fun ht ↦ ht₀ <| by
+    rwa [hγ.apply_eq_of_eq_zero (hv _ ht) ht t₀]
+  exact fun s t hst ↦ hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hv
+    (fun u hu ↦ TauCeti.mdifferentiableAt_of_mvfderiv_apply_ne_zero (hvf u hu).ne)
+    (fun u hu ↦ (hvf u hu).le) (hvf s (hne s)) hst
+
 end IsMIntegralCurve
 
 namespace IsMIntegralCurveOn
@@ -197,6 +220,22 @@ theorem apply_eq_of_mvfderiv_apply_eq_zero {s : Set ℝ} (hγ : IsMIntegralCurve
     (hvf : ∀ t ∈ s, mvfderiv I f (γ t) (v (γ t)) = 0) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     f (γ t) = f (γ t₀) := by
   simpa using hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hs' hf hvf ht₀ ht
+
+/-- **Exponential growth along an integral curve.** If a map `g` into a normed space is
+differentiable along an integral curve `γ` of `v` on a preconnected set of times `s`, such as an
+interval, and `dg(v) = a • g` along `γ` on `s`, then `g` grows exponentially along `γ` on `s`:
+`g (γ t) = e^(a (t - t₀)) • g (γ t₀)`. -/
+theorem apply_eq_exp_smul_of_mvfderiv_apply_eq_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : M → F} {s : Set ℝ} {a : ℝ} (hγ : IsMIntegralCurveOn γ v s)
+    (hs' : IsPreconnected s) (hg : ∀ t ∈ s, MDifferentiableAt I 𝓘(ℝ, F) g (γ t))
+    (hvg : ∀ t ∈ s, mvfderiv I g (γ t) (v (γ t)) = a • g (γ t)) {t₀ t : ℝ} (ht₀ : t₀ ∈ s)
+    (ht : t ∈ s) : g (γ t) = Real.exp (a * (t - t₀)) • g (γ t₀) := by
+  -- Restrict to the times between `t₀` and `t`, and solve `(g ∘ γ)' = a • (g ∘ γ)` there.
+  have hsub := (isPreconnected_iff_ordConnected.1 hs').uIcc_subset ht₀ ht
+  exact TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul (v := g ∘ γ) (c := a) fun u hu ↦ by
+    rw [Function.comp_apply, ← hvg u (hsub hu)]
+    exact (TauCeti.Manifold.hasDerivWithinAt_comp_curve (hg u (hsub hu))
+      (hγ u (hsub hu))).mono hsub
 
 /-- **Strict decrease along an integral curve on a set of times.** If `f` is differentiable along
 an integral curve `γ` of `v` on a convex set of times `s`, such as `[0, ∞)`, and `df(v) < 0` at the

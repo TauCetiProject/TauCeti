@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Changing scalars on projective modules
@@ -20,6 +23,12 @@ Projectivity also descends along surjective scalar maps, without assuming commut
 if the `R`-action on an `S`-module factors through a surjection `R → S`, a splitting over
 `R` is automatically `S`-linear.
 
+Projectivity descends along an algebra `S` over `R` that has an `R`-linear retraction `S → R`:
+if `S ⊗[R] M` is projective over `S`, then `M` is projective over `R`. No flatness is needed.
+
+An `R`-algebra `S` which is projective over `R` is projective for the module structure given by
+`algebraMap R S` (`RingHom.projective_toModule_algebraMap`).
+
 ## References
 
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
@@ -28,7 +37,29 @@ if the `R`-action on an `S`-module factors through a surjection `R → S`, a spl
 
 public section
 
+open scoped TensorProduct
+
 namespace Module.Projective
+
+/-- Let `S` be an algebra over `R` with an `R`-linear map `r : S → R` such that `r 1 = 1`. If
+`S ⊗[R] M` is a projective `S`-module, then `M` is a projective `R`-module. The algebra `S` need
+not be flat over `R`, and `M` need not be finite. -/
+theorem of_projective_tensorProduct_of_retraction {R S M : Type*} [CommSemiring R]
+    [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M] (h : ∃ r : S →ₗ[R] R, r 1 = 1)
+    [Module.Projective S (S ⊗[R] M)] : Module.Projective R M := by
+  obtain ⟨r, hr⟩ := h
+  refine .of_lifting_property'' fun q hq ↦ ?_
+  obtain ⟨t, ht⟩ := Module.projective_lifting_property (q.baseChange S) LinearMap.id
+    (q.baseChange_surjective S hq)
+  refine ⟨(TensorProduct.lid R (M →₀ R)).toLinearMap ∘ₗ r.rTensor (M →₀ R) ∘ₗ
+    t.restrictScalars R ∘ₗ TensorProduct.mk R S M 1, LinearMap.ext fun m ↦ ?_⟩
+  have h : q.lTensor S (t (1 ⊗ₜ m)) = 1 ⊗ₜ m := by
+    rw [← LinearMap.baseChange_eq_lTensor]
+    exact LinearMap.congr_fun ht (1 ⊗ₜ m)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply,
+    TensorProduct.mk_apply, LinearMap.id_apply, ← LinearMap.lid_lTensor_apply,
+    LinearMap.lTensor_rTensor_comm, h]
+  simp [hr]
 
 variable {R S P : Type*} [Semiring R] [Semiring S] [Module R S] [IsScalarTower R S S]
   [AddCommMonoid P] [Module S P] [Module R P] [IsScalarTower R S P]
@@ -66,3 +97,10 @@ theorem of_surjective_smul [Projective R P]
   exact ⟨j, LinearMap.ext fun x => LinearMap.congr_fun hi x⟩
 
 end Module.Projective
+
+/-- An `R`-algebra `S` which is projective over `R` is projective for the module structure given by
+`algebraMap R S`. -/
+theorem RingHom.projective_toModule_algebraMap (R S : Type*) [CommSemiring R] [Semiring S]
+    [Algebra R S] [Module.Projective R S] :
+    letI := (algebraMap R S).toModule; Module.Projective R S := by
+  rwa [Module.ext' (algebraMap R S).toModule Algebra.toModule fun r s ↦ (Algebra.smul_def r s).symm]

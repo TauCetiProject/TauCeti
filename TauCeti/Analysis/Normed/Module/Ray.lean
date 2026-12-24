@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.Normed.Module.Ray
 public import TauCeti.LinearAlgebra.Ray
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Norm estimates and partitions of rays
@@ -25,12 +28,18 @@ sum of the coefficients, with a constant depending only on the two vectors.
 In a real normed space, the segment between two points of a ray keeps any lower bound on the norm
 of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
 
+Near its endpoint `c`, a segment `[c, a]` coincides with the ray from `c` through `a`.
+
 ## Main results
 
 * `TauCeti.sameRay_of_partition_of_monotoneOn_norm`: rays chain through a partition when the norm
   is nondecreasing.
 * `TauCeti.exists_mul_add_le_norm_sub_of_not_sameRay`: distinct rays have a uniform
   lower bound for differences of nonnegative multiples.
+* `TauCeti.eventually_mem_segment_iff_sameRay`: near its endpoint `c`, a segment from `c` is the ray
+  from `c` through its other endpoint.
+* `TauCeti.not_sameRay_of_segment_inter_subset`: two segments from `c` meeting only at `c` have
+  different directions.
 * `SameRay.le_norm_smul_add_smul`: a convex combination of two points of a ray of norm at least
   `r` has norm at least `r`.
 -/
@@ -88,6 +97,35 @@ theorem exists_mul_add_le_norm_sub_of_not_sameRay {v₁ v₂ : E} (h : ¬ SameRa
   exact (mul_comm _ _).trans_le (mul_le_mul_of_nonneg_left (hmin hv) hab.le)
 
 end Separation
+
+section Germ
+
+open Filter Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a c : E}
+
+/-- **Near its endpoint `c`, the segment `[c, a]` is the ray from `c` through `a`.** -/
+theorem eventually_mem_segment_iff_sameRay (ha : a ≠ c) :
+    ∀ᶠ z in 𝓝 c, z ∈ segment ℝ c a ↔ SameRay ℝ (z - c) (a - c) := by
+  filter_upwards [Metric.ball_mem_nhds c (norm_pos_iff.2 (sub_ne_zero.2 ha))] with z hz
+  rw [← mem_segment_translate ℝ (-c), neg_add_cancel, neg_add_eq_sub, neg_add_eq_sub,
+    mem_segment_zero_left_iff_sameRay_and_norm_le, and_iff_left (mem_ball_iff_norm.1 hz).le]
+
+/-- Two segments from `c` meeting only at `c` have different directions. -/
+theorem not_sameRay_of_segment_inter_subset {b : E} (ha : a ≠ c) (hb : b ≠ c)
+    (hab : segment ℝ c a ∩ segment ℝ c b ⊆ {c}) : ¬ SameRay ℝ (a - c) (b - c) := by
+  intro h
+  have hT := tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := c) (sub_ne_zero.2 ha)
+  have hT' := hT.mono_right nhdsWithin_le_nhds
+  obtain ⟨t, h₁, h₂, h₃, ht⟩ := ((hT'.eventually (eventually_mem_segment_iff_sameRay ha)).and
+    ((hT'.eventually (eventually_mem_segment_iff_sameRay hb)).and ((hT.eventually
+      self_mem_nhdsWithin).and self_mem_nhdsWithin))).exists
+  have hray : SameRay ℝ (c + t • (a - c) - c) (a - c) := by
+    rw [add_sub_cancel_left]
+    exact SameRay.sameRay_nonneg_smul_left _ (le_of_lt ht)
+  exact h₃ (hab ⟨h₁.2 hray, h₂.2 (hray.trans h fun h0 => absurd h0 (sub_ne_zero.2 ha))⟩)
+
+end Germ
 
 end TauCeti
 

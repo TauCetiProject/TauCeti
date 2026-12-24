@@ -22,10 +22,10 @@ public import TauCeti.Analysis.ODE.Complex.LinearSystem
 public import TauCeti.Data.Nat.Choose.Sum
 /-!
 # Nilpotent-indicial analytic gauges
-Constructs arbitrary-rank nilpotent regular-singular matrix gauges.
-Primary roadmap: `TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md`;
-accepted PR `5007`.
-Accepted source packet SHA-256: `a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`.
+Constructs the normalized analytic gauge for a matrix regular-singular system with
+a single residue eigenvalue. The gauge supplies the local monodromy calculation for
+ComplexComparisonPartII C5.6.
+
 For `A ^ k = 0`, the inverse is `∑ j ∈ Finset.range k, (n⁻¹) ^ (j + 1) • A ^ j`.
 For `A = ad N`, use `k = 2 * ℓ - 1`. -/
 open scoped BigOperators ENNReal NNReal Matrix Matrix.Norms.Operator Topology
@@ -35,13 +35,14 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
 @[expose] public section
 section FiniteInverse
-variable {E : Type*} [AddCommGroup E] [Module ℂ E]
+variable {𝕜 E : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E]
+
 /-- The finite geometric inverse polynomial for `n • 1 - A`, evaluated at `x`. -/
-noncomputable def finiteNilpotentInverseApply (n : ℂ) (A : Module.End ℂ E) (k : ℕ) (x : E) : E :=
+noncomputable def finiteNilpotentInverseApply (n : 𝕜) (A : Module.End 𝕜 E) (k : ℕ) (x : E) : E :=
   ∑ j ∈ Finset.range k, (n⁻¹) ^ (j + 1) • (A ^ j) x
-theorem finiteNilpotentInverseApply_zero (n : ℂ) (A : Module.End ℂ E) (x : E) :
+theorem finiteNilpotentInverseApply_zero (n : 𝕜) (A : Module.End 𝕜 E) (x : E) :
     finiteNilpotentInverseApply n A 0 x = 0 := by simp [finiteNilpotentInverseApply]
-private theorem finiteNilpotentInverseApply_eq_geom_sum (n : ℂ) (A : Module.End ℂ E)
+private theorem finiteNilpotentInverseApply_eq_geom_sum (n : 𝕜) (A : Module.End 𝕜 E)
     (k : ℕ) (x : E) :
     finiteNilpotentInverseApply n A k x =
       n⁻¹ • (∑ j ∈ Finset.range k, (n⁻¹ • A) ^ j) x := by
@@ -49,7 +50,7 @@ private theorem finiteNilpotentInverseApply_eq_geom_sum (n : ℂ) (A : Module.En
     Finset.smul_sum, smul_smul, pow_succ']
 
 /-- The telescoping identity behind the exact finite inverse polynomial. -/
-theorem smul_sub_apply_finiteNilpotentInverse (n : ℂ) (hn : n ≠ 0) (A : Module.End ℂ E)
+theorem smul_sub_apply_finiteNilpotentInverse (n : 𝕜) (hn : n ≠ 0) (A : Module.End 𝕜 E)
     (k : ℕ) (x : E) :
     n • finiteNilpotentInverseApply n A k x -
         A (finiteNilpotentInverseApply n A k x) =
@@ -57,25 +58,25 @@ theorem smul_sub_apply_finiteNilpotentInverse (n : ℂ) (hn : n ≠ 0) (A : Modu
   rw [finiteNilpotentInverseApply_eq_geom_sum, smul_smul, mul_inv_cancel₀ hn, one_smul, map_smul]
   simpa only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self,
     LinearMap.smul_apply, smul_pow] using
-    congrArg (fun f : Module.End ℂ E ↦ f x) (mul_neg_geom_sum (n⁻¹ • A) k)
+    congrArg (fun f : Module.End 𝕜 E ↦ f x) (mul_neg_geom_sum (n⁻¹ • A) k)
 
 /-- If `A` is nilpotent, the finite polynomial is a left inverse of `n • 1 - A`. -/
-theorem smul_sub_apply_finiteNilpotentInverse_of_pow_eq_zero (n : ℂ) (hn : n ≠ 0)
-    (A : Module.End ℂ E) (k : ℕ) (hA : A ^ k = 0) (x : E) :
+theorem smul_sub_apply_finiteNilpotentInverse_of_pow_eq_zero (n : 𝕜) (hn : n ≠ 0)
+    (A : Module.End 𝕜 E) (k : ℕ) (hA : A ^ k = 0) (x : E) :
     n • finiteNilpotentInverseApply n A k x - A (finiteNilpotentInverseApply n A k x) = x := by
   rw [smul_sub_apply_finiteNilpotentInverse n hn A k x, hA]; simp
 /-- The same telescoping polynomial is also a right inverse, making the recursion unique. -/
-theorem finiteNilpotentInverseApply_smul_sub_apply (n : ℂ) (hn : n ≠ 0) (A : Module.End ℂ E)
+theorem finiteNilpotentInverseApply_smul_sub_apply (n : 𝕜) (hn : n ≠ 0) (A : Module.End 𝕜 E)
     (k : ℕ) (x : E) :
     finiteNilpotentInverseApply n A k (n • x - A x) = x - (n⁻¹) ^ k • (A ^ k) x := by
   rw [finiteNilpotentInverseApply_eq_geom_sum, ← map_smul, smul_sub, smul_smul,
     inv_mul_cancel₀ hn, one_smul]
   simpa only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self,
     LinearMap.smul_apply, smul_pow] using
-    congrArg (fun f : Module.End ℂ E ↦ f x) (geom_sum_mul_neg (n⁻¹ • A) k)
+    congrArg (fun f : Module.End 𝕜 E ↦ f x) (geom_sum_mul_neg (n⁻¹ • A) k)
 
-theorem finiteNilpotentInverseApply_smul_sub_apply_of_pow_eq_zero (n : ℂ) (hn : n ≠ 0)
-    (A : Module.End ℂ E) (k : ℕ) (hA : A ^ k = 0) (x : E) :
+theorem finiteNilpotentInverseApply_smul_sub_apply_of_pow_eq_zero (n : 𝕜) (hn : n ≠ 0)
+    (A : Module.End 𝕜 E) (k : ℕ) (hA : A ^ k = 0) (x : E) :
     finiteNilpotentInverseApply n A k (n • x - A x) = x := by
   rw [finiteNilpotentInverseApply_smul_sub_apply n hn A k x, hA]; simp
 end FiniteInverse
@@ -96,24 +97,6 @@ theorem matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero {N : Matrix d d ℂ} {�
     (LinearMap.commute_mulLeft_right (R := ℂ) N N).neg_right.add_pow_add_eq_zero_of_pow_eq_zero
       hleft hright
 
-/-- The exact finite inverse of `n I - ad N`, once commutator nilpotence is known. -/
-theorem matrix_finite_commutator_inverse (n : ℕ) (hn : 0 < n) (N X : Matrix d d ℂ)
-    (k : ℕ) (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
-    (n : ℂ) • finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) k X -
-        LieAlgebra.ad ℂ _ N
-          (finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) k X) = X := by
-  apply smul_sub_apply_finiteNilpotentInverse_of_pow_eq_zero
-  · exact_mod_cast hn.ne'
-  · exact hN
-/-- The finite inverse with the exponent derived directly from `N ^ ℓ = 0`. -/
-theorem matrix_finite_commutator_inverse_of_pow_eq_zero (n : ℕ) (hn : 0 < n)
-    (N X : Matrix d d ℂ) (ℓ : ℕ) (hN : N ^ ℓ = 0) :
-    (n : ℂ) •
-          finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) (2 * ℓ - 1) X -
-        LieAlgebra.ad ℂ _ N
-          (finiteNilpotentInverseApply (n : ℂ) (LieAlgebra.ad ℂ _ N) (2 * ℓ - 1) X) = X := by
-  exact matrix_finite_commutator_inverse n hn N X (2 * ℓ - 1)
-    (matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero hN)
 section NormBounds
 open scoped Matrix.Norms.Operator
 /-- The elementary operator bound for one commutator. -/
@@ -208,15 +191,6 @@ omit [DecidableEq d] in
 theorem analyticMatrixTaylorCoeff_zero (Bfun : ℂ → Matrix d d ℂ) :
     analyticMatrixTaylorCoeff Bfun 0 = Bfun 0 := by
   simp [analyticMatrixTaylorCoeff]
-/-- An analytic coefficient matrix is represented by its normalized Taylor coefficients. -/
-theorem hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff
-    {Bfun : ℂ → Matrix d d ℂ} {R : ℝ≥0∞}
-    (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R) :
-    HasFPowerSeriesOnBall Bfun
-      (TauCeti.mkPiRingSeries ℂ (analyticMatrixTaylorCoeff Bfun)) 0 R := by
-  change HasFPowerSeriesOnBall Bfun
-    (TauCeti.mkPiRingSeries ℂ (fun n ↦ (n.factorial : ℂ)⁻¹ • iteratedDeriv n Bfun 0)) 0 R
-  exact hB.hasFPowerSeriesOnBall_eball hR
 end AnalyticInput
 section GaugeCoefficients
 variable {d : Type*} [Fintype d] [DecidableEq d]
@@ -246,8 +220,9 @@ theorem nilpotentGaugeCoeff_equation (B : ℕ → Matrix d d ℂ) (N : Matrix d 
         LieAlgebra.ad ℂ _ N (nilpotentGaugeCoeff B N k (n + 1)) =
       ∑ m ∈ Finset.range (n + 1), B (m + 1) * nilpotentGaugeCoeff B N k (n - m) := by
   rw [nilpotentGaugeCoeff_succ]
-  simpa [Nat.cast_add, Nat.cast_one] using
-    matrix_finite_commutator_inverse (n + 1) (Nat.succ_pos n) N _ k hN
+  refine smul_sub_apply_finiteNilpotentInverse_of_pow_eq_zero (n + 1 : ℂ) ?_ _ k hN _
+  exact_mod_cast Nat.succ_ne_zero n
+
 /-- The first gauge coefficient has the trace prescribed by the first input coefficient. -/
 theorem trace_nilpotentGaugeCoeff_one (B : ℕ → Matrix d d ℂ) (N : Matrix d d ℂ) (k : ℕ)
     (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
@@ -257,15 +232,7 @@ theorem trace_nilpotentGaugeCoeff_one (B : ℕ → Matrix d d ℂ) (N : Matrix d
   simp only [Matrix.trace_sub] at h
   rw [Matrix.trace_mul_comm N (nilpotentGaugeCoeff B N k 1)] at h
   simpa using h
-/-- The coefficient equation with the commutator exponent constructed from matrix nilpotence. -/
-theorem nilpotentGaugeCoeff_equation_of_pow_eq_zero (B : ℕ → Matrix d d ℂ)
-    (N : Matrix d d ℂ) (ℓ n : ℕ) (hN : N ^ ℓ = 0) :
-    (n + 1 : ℂ) • nilpotentGaugeCoeff B N (2 * ℓ - 1) (n + 1) -
-        LieAlgebra.ad ℂ _ N (nilpotentGaugeCoeff B N (2 * ℓ - 1) (n + 1)) =
-      ∑ m ∈ Finset.range (n + 1),
-        B (m + 1) * nilpotentGaugeCoeff B N (2 * ℓ - 1) (n - m) := by
-  exact nilpotentGaugeCoeff_equation B N (2 * ℓ - 1) n
-    (matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero hN)
+
 /-- The coefficient equation in the unreduced form from `q H' = B H - H (r I + N)`. -/
 theorem nilpotentGaugeCoeff_full_equation_succ
     (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k n : ℕ)
@@ -305,16 +272,7 @@ theorem nilpotentGaugeCoeff_full_equation
   | succ n =>
       simpa [Nat.cast_add, Nat.cast_one, Nat.add_assoc] using
         nilpotentGaugeCoeff_full_equation_succ B r N k n hB0 hN
-theorem nilpotentGaugeCoeff_full_equation_of_pow_eq_zero
-    (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (ℓ : ℕ)
-    (hB0 : B 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : N ^ ℓ = 0) (n : ℕ) :
-    (n : ℂ) • nilpotentGaugeCoeff B N (2 * ℓ - 1) n =
-      (∑ m ∈ Finset.range (n + 1),
-          B m * nilpotentGaugeCoeff B N (2 * ℓ - 1) (n - m)) -
-        nilpotentGaugeCoeff B N (2 * ℓ - 1) n * (r • (1 : Matrix d d ℂ) + N) := by
-  exact nilpotentGaugeCoeff_full_equation B r N (2 * ℓ - 1) hB0
-    (matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero hN) n
+
 /-- At each positive index, the coefficient equation uniquely gives the constructed coefficient. -/
 theorem nilpotentGaugeCoeff_succ_unique (B : ℕ → Matrix d d ℂ) (N : Matrix d d ℂ)
     (k n : ℕ) (hN : LieAlgebra.ad ℂ _ N ^ k = 0) (X : Matrix d d ℂ)
@@ -554,11 +512,6 @@ theorem le_radius_mkPiRingSeries_nilpotentGaugeCoeff
 noncomputable def nilpotentAnalyticGauge (B : ℕ → Matrix d d ℂ)
     (N : Matrix d d ℂ) (k : ℕ) (q : ℂ) : Matrix d d ℂ :=
   (mkPiRingSeries ℂ (nilpotentGaugeCoeff B N k)).sum q
-/-- Coefficients of every ordinary derivative of the constructed gauge. -/
-noncomputable def nilpotentGaugeDerivCoeff (B : ℕ → Matrix d d ℂ)
-    (N : Matrix d d ℂ) (k : ℕ) : ℕ → ℕ → Matrix d d ℂ
-  | 0 => nilpotentGaugeCoeff B N k
-  | m + 1 => fun n ↦ ((n : ℂ) + 1) • nilpotentGaugeDerivCoeff B N k m (n + 1)
 /-- The constructed gauge is represented by its power series on the entire input disc. -/
 theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
@@ -573,44 +526,6 @@ theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge
     (mkPiRingSeries ℂ (nilpotentGaugeCoeff B N k)) 0 R
   exact ((mkPiRingSeries ℂ (nilpotentGaugeCoeff B N k)).hasFPowerSeriesOnBall
     (hB.r_pos.trans_le hr)).mono hB.r_pos hr
-/-- Every iterated derivative has its termwise differentiated series on the full input disc. -/
-theorem hasFPowerSeriesOnBall_iterate_deriv_nilpotentAnalyticGauge
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k m : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
-    HasFPowerSeriesOnBall
-      ((deriv : (ℂ → Matrix d d ℂ) → ℂ → Matrix d d ℂ)^[m]
-        (nilpotentAnalyticGauge B N k))
-      (mkPiRingSeries ℂ (nilpotentGaugeDerivCoeff B N k m)) 0 R := by
-  induction m with
-  | zero =>
-      simpa [nilpotentGaugeDerivCoeff] using
-        hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
-  | succ m ih =>
-      simpa [Function.iterate_succ_apply', nilpotentGaugeDerivCoeff] using ih.deriv
-/-- Every derivative coefficient series converges normally on each strict compact subdisc. -/
-theorem summable_norm_nilpotentGaugeDerivCoeff_mul_pow
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k m : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    {ρ : ℝ≥0} (hρ : (ρ : ℝ≥0∞) < R) :
-    Summable fun n ↦ ‖nilpotentGaugeDerivCoeff B N k m n‖ * (ρ : ℝ) ^ n := by
-  have hm := hasFPowerSeriesOnBall_iterate_deriv_nilpotentAnalyticGauge
-    (N := N) (k := k) (m := m) hB; simpa only [norm_mkPiRingSeries] using
-    (mkPiRingSeries ℂ (nilpotentGaugeDerivCoeff B N k m)).summable_norm_mul_pow
-      (hρ.trans_le hm.r_le)
-/-- Every derivative of the gauge constructed directly from an analytic `Bfun` converges
-normally on each strict compact subdisc. -/
-theorem summable_norm_analytic_nilpotentGaugeDerivCoeff_mul_pow
-    {Bfun : ℂ → Matrix d d ℂ} {N : Matrix d d ℂ}
-    {k m : ℕ} {R : ℝ≥0∞}
-    (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
-    {ρ : ℝ≥0} (hρ : (ρ : ℝ≥0∞) < R) :
-    Summable fun n ↦
-      ‖nilpotentGaugeDerivCoeff (analyticMatrixTaylorCoeff Bfun) N k m n‖ *
-        (ρ : ℝ) ^ n := by
-  exact summable_norm_nilpotentGaugeDerivCoeff_mul_pow
-    (hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR) hρ
 theorem nilpotentAnalyticGauge_zero
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
     {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
@@ -618,78 +533,14 @@ theorem nilpotentAnalyticGauge_zero
     nilpotentAnalyticGauge B N k 0 = 1 := by
   have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
   simpa using (hH.coeff_zero 1).symm
-/-- The constructed holomorphic gauge tends to the identity at the cusp. -/
-theorem tendsto_nilpotentAnalyticGauge_zero
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
-    Filter.Tendsto (nilpotentAnalyticGauge B N k) (𝓝 0) (𝓝 1) := by
-  have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
-  rw [← nilpotentAnalyticGauge_zero hB]
-  exact (hH.analyticAt_of_mem (mem_eball_self hB.r_pos)).continuousAt
-/-- Near the cusp, the constructed gauge has an explicit uniform bound. -/
-theorem exists_norm_nilpotentAnalyticGauge_lt
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ q : ℂ, ‖q‖ < δ →
-      ‖nilpotentAnalyticGauge B N k q‖ < ‖(1 : Matrix d d ℂ)‖ + 1 := by
-  have ht := tendsto_nilpotentAnalyticGauge_zero (N := N) (k := k) hB
-  rw [Metric.tendsto_nhds_nhds] at ht
-  obtain ⟨δ, hδ, hclose⟩ := ht 1 zero_lt_one
-  refine ⟨δ, hδ, fun q hq ↦ ?_⟩
-  have hdist : dist (nilpotentAnalyticGauge B N k q) 1 < 1 :=
-    hclose (by simpa [dist_eq_norm] using hq)
-  have hsub : ‖nilpotentAnalyticGauge B N k q - 1‖ < 1 := by
-    simpa [dist_eq_norm] using hdist
-  calc
-    ‖nilpotentAnalyticGauge B N k q‖ =
-        ‖(nilpotentAnalyticGauge B N k q - 1) + 1‖ := by rw [sub_add_cancel]
-    _ ≤ ‖nilpotentAnalyticGauge B N k q - 1‖ + ‖(1 : Matrix d d ℂ)‖ := norm_add_le _ _
-    _ < ‖(1 : Matrix d d ℂ)‖ + 1 := by
-      simpa [add_comm] using add_lt_add_right hsub ‖(1 : Matrix d d ℂ)‖
-
-/-- A left-half-plane cutoff makes the holomorphic gauge uniformly bounded. -/
-theorem exists_log_cutoff_norm_nilpotentAnalyticGauge_lt
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
-    ∃ a : ℝ, ∀ z : ℂ, z.re < a →
-      ‖nilpotentAnalyticGauge B N k (Complex.exp z)‖ <
-        ‖(1 : Matrix d d ℂ)‖ + 1 := by
-  obtain ⟨δ, hδ, hH⟩ := exists_norm_nilpotentAnalyticGauge_lt
-    (N := N) (k := k) hB
-  refine ⟨Real.log δ, fun z hz ↦ hH (Complex.exp z) ?_⟩
-  simpa [Complex.norm_exp] using (Real.lt_log_iff_exp_lt hδ).1 hz
-
 /-- The derivative at the origin is the first recursively constructed coefficient. -/
 theorem deriv_nilpotentAnalyticGauge_zero
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ} {N : Matrix d d ℂ}
     {k : ℕ} {R : ℝ≥0∞} (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
     deriv (nilpotentAnalyticGauge B N k) 0 = nilpotentGaugeCoeff B N k 1 := by
-  simpa [nilpotentGaugeDerivCoeff] using
-    ((hasFPowerSeriesOnBall_iterate_deriv_nilpotentAnalyticGauge
-      (N := N) (k := k) (m := 1) hB).coeff_zero 1).symm
-/-- The constructed gauge is invertible near zero, the base of the determinant argument. -/
-theorem eventually_isUnit_nilpotentAnalyticGauge
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
-    ∀ᶠ q in 𝓝 0, IsUnit (nilpotentAnalyticGauge B N k q) := by
   have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
-  have hdet : ContinuousAt (fun q ↦ (nilpotentAnalyticGauge B N k q).det) 0 :=
-    continuous_id.matrix_det.continuousAt.comp
-      (hH.analyticAt_of_mem (mem_eball_self hB.r_pos)).continuousAt
-  change Filter.Tendsto (fun q ↦ (nilpotentAnalyticGauge B N k q).det) (𝓝 0)
-    (𝓝 ((nilpotentAnalyticGauge B N k 0).det)) at hdet
-  rw [nilpotentAnalyticGauge_zero hB, Matrix.det_one] at hdet
-  have hopen : {z : ℂ | z ≠ 0} ∈ 𝓝 1 :=
-    isOpen_compl_singleton.mem_nhds one_ne_zero
-  have hne : ∀ᶠ q in 𝓝 0, (nilpotentAnalyticGauge B N k q).det ≠ 0 :=
-    hdet.eventually_mem hopen
-  filter_upwards [hne] with q hq
-  exact (Matrix.isUnit_iff_isUnit_det (nilpotentAnalyticGauge B N k q)).mpr
-    (isUnit_iff_ne_zero.mpr hq)
+  simpa using (hH.deriv.coeff_zero 1).symm
+
 omit [DecidableEq d] in
 /-- The right-hand side of the gauge equation for an arbitrary analytic matrix function. -/
 theorem _root_.HasFPowerSeriesOnBall.gaugeEquationRhs
@@ -737,20 +588,6 @@ theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs
   have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
   have hrhs := hB.gaugeEquationRhs hH (A := r • (1 : Matrix d d ℂ) + N)
   simpa only [← nilpotentGaugeCoeff_full_equation B r N k hB0 hN] using hrhs
-
-theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs_of_pow_eq_zero
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {r : ℂ} {N : Matrix d d ℂ} {ℓ : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    (hB0 : B 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : N ^ ℓ = 0) :
-    HasFPowerSeriesOnBall
-      (fun q ↦ Bfun q * nilpotentAnalyticGauge B N (2 * ℓ - 1) q -
-        nilpotentAnalyticGauge B N (2 * ℓ - 1) q * (r • (1 : Matrix d d ℂ) + N))
-      (mkPiRingSeries ℂ fun n ↦
-        (n : ℂ) • nilpotentGaugeCoeff B N (2 * ℓ - 1) n) 0 R := by
-  exact hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs hB hB0
-    (matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero hN)
 
 /-- Multiplication by the coordinate turns the derivative coefficients `(n + 1) C_(n+1)`
 into the Euler-derivative coefficients `n C_n`. -/
@@ -883,7 +720,9 @@ theorem analytic_nilpotentAnalyticGauge_zero_and_ode
           nilpotentAnalyticGauge (analyticMatrixTaylorCoeff Bfun) N k q *
             (r • (1 : Matrix d d ℂ) + N))
         (Metric.eball 0 R) := by
-  have hBps := hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR
+  have hBps : HasFPowerSeriesOnBall Bfun
+      (mkPiRingSeries ℂ (analyticMatrixTaylorCoeff Bfun)) 0 R :=
+    hB.hasFPowerSeriesOnBall_eball hR
   refine ⟨nilpotentAnalyticGauge_zero hBps, fun q hq ↦ ?_⟩
   exact nilpotentAnalyticGauge_smul_deriv_eq_rhs hBps
     (by simpa using hB0) hN (mem_eball_zero_iff.mp hq)
@@ -904,25 +743,17 @@ theorem eqOn_nilpotentAnalyticGauge_of_analytic_ode
       (nilpotentAnalyticGauge (analyticMatrixTaylorCoeff Bfun) N k)
       (Metric.eball 0 R) := by
   let C := analyticMatrixTaylorCoeff G
-  have hBps := hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR
+  have hBps : HasFPowerSeriesOnBall Bfun
+      (mkPiRingSeries ℂ (analyticMatrixTaylorCoeff Bfun)) 0 R :=
+    hB.hasFPowerSeriesOnBall_eball hR
   have hGps : HasFPowerSeriesOnBall G (mkPiRingSeries ℂ C) 0 R := by
-    simpa [C] using hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hG hR
+    exact hG.hasFPowerSeriesOnBall_eball hR
   apply eqOn_nilpotentAnalyticGauge_of_coeff_equation hBps hGps
   · simpa [C] using hG0
   · exact hN
   · intro (n : ℕ)
     exact gaugeCoeff_equation_of_ode hBps hGps (by simpa using hB0) hode n
 
-/-- Absolute normal convergence of the coefficient series throughout the input disc. -/
-theorem summable_norm_nilpotentGaugeCoeff_mul_pow
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    {q : ℂ} (hq : ‖q‖ₑ < R) :
-    Summable fun n ↦ ‖nilpotentGaugeCoeff B N k n‖ * ‖q‖ ^ n := by
-  simpa only [norm_mkPiRingSeries, coe_nnNorm] using
-    (mkPiRingSeries ℂ (nilpotentGaugeCoeff B N k)).summable_norm_mul_pow
-      (hq.trans_le (le_radius_mkPiRingSeries_nilpotentGaugeCoeff B N k hB.r_le))
 end GaugeCoefficients
 end
 end TauCeti

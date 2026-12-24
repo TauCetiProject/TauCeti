@@ -20,7 +20,11 @@ cotype tests. A finite scalar moment makes every finite-vector test finite
 (`MeasureTheory.MemLp.lawNorm_ne_top`), a tuple supported at one coordinate has the scalar
 moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`), and a tuple of
 multiples of one vector has the random norm of its scalar coefficients times the norm of that
-vector (`MeasureTheory.Measure.lawNorm_smul_const`).
+vector (`MeasureTheory.Measure.lawNorm_smul_const`). Keeping the entries of one fiber of a map
+and replacing the others by zero leaves the random sum over that fiber
+(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). Pushing a real coefficient law into
+`ℂ` leaves the random norm in a complex space unchanged
+(`MeasureTheory.Measure.lawNorm_map_ofReal`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -53,6 +57,14 @@ def lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) : ℝ≥0∞ :=
 theorem lawNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) :
     lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s
       (Measure.pi fun _ : ι ↦ ν) := (rfl)
+
+/-- Keeping the entries of one fiber of a map `σ : ι → κ` and replacing the others by zero
+leaves the random sum over that fiber. -/
+theorem lawNorm_ite_eq_eLpNorm_sum_fiber {κ : Type*} [DecidableEq κ] (σ : ι → κ) (y : ι → E)
+    (j : κ) :
+    lawNorm ν s (fun i ↦ if σ i = j then y i else 0) =
+      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i with σ i = j, z i • y i) s (Measure.pi fun _ ↦ ν) := by
+  simp only [lawNorm_def, Finset.sum_filter, smul_ite_zero]
 
 end
 
@@ -159,5 +171,20 @@ theorem lawNorm_smul_const (a : ι → 𝕜) (v : E) :
   have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • a i) (Measure.pi fun _ : ι ↦ ν) :=
     (by fun_prop : StronglyMeasurable _).aestronglyMeasurable
   rw [lawNorm_def, lawNorm_def, hsum, hm.eLpNorm_smul_const v s]
+
+/-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
+complex seminormed space. -/
+@[simp]
+theorem lawNorm_map_ofReal {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    (μ : Measure ℝ) [SigmaFinite μ] (x : ι → E) :
+    (μ.map Complex.ofReal).lawNorm s x = μ.lawNorm s x := by
+  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
+  have : SigmaFinite (μ.map Complex.ofReal) :=
+    Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
+  have hsum : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
+  have hcast : Measurable (fun z : ι → ℝ ↦ fun i ↦ (z i : ℂ)) := by fun_prop
+  rw [lawNorm_def, lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
+    eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
+  simp only [Function.comp_def, Complex.coe_smul]
 
 end MeasureTheory.Measure

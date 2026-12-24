@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 
 /-!
 # Truncated moments
@@ -18,6 +21,24 @@ For a real integrable function `g`, the excess `∫ (|g| - K)⁺` of `|g|` over 
 zero as `K → ∞`. Since `|g| ≤ (|g| - K)⁺ + K`, it controls the integral of `|g ∘ φ|` over a set
 `B` by `∫ (|g| - K)⁺ + K P(B)` when `φ` carries `P` to the law of `g`: the integrals of a fixed
 law over sets of vanishing mass are uniformly small.
+
+The *truncated second moment* of a measure `μ` on `ℝ` is `L₀ x = ∫_{[-x, x]} y² dμ`. When `μ`
+is finite on compacts, it is nondecreasing and increases to the second moment `∫⁻ y² dμ`, which
+may be infinite. Without that hypothesis it still tends to the second moment when that is finite.
+
+## Main definitions
+
+* `TauCeti.truncSecondMoment μ x`: the truncated second moment `∫_{[-x, x]} y² dμ`.
+
+## Main results
+
+* `TauCeti.monotone_truncSecondMoment`, `TauCeti.tendsto_ofReal_truncSecondMoment`: for `μ`
+  finite on compacts, the truncated second moment is nondecreasing and increases to the second
+  moment `∫⁻ y² dμ`.
+* `TauCeti.tendsto_truncSecondMoment_of_lintegral_ne_top`,
+  `TauCeti.tendsto_truncSecondMoment_atTop`: the truncated second moment tends to the second
+  moment when that is finite, and, for `μ` finite on compacts, to `∞` otherwise.
+* `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
 -/
 
 public section
@@ -72,19 +93,9 @@ the level `K` tends to zero as `K → ∞`. -/
 theorem Integrable.tendsto_integral_max_abs_sub {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {g : α → ℝ} (hg : Integrable g μ) :
     Tendsto (fun K : ℝ ↦ ∫ x, max (|g x| - K) 0 ∂μ) atTop (𝓝 0) := by
-  -- For `K ≥ 0` this is the real form of the Lebesgue excess of `|g|` over the level `K`.
-  have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-    ((TauCeti.tendsto_lintegral_tsub_atTop hg.abs.lintegral_lt_top.ne).comp
-      Real.tendsto_toNNReal_atTop)
-  rw [ENNReal.toReal_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with K hK
-  rw [integral_eq_lintegral_of_nonneg_ae (f := fun x ↦ max (|g x| - K) 0)
-    (.of_forall fun _ ↦ le_max_right _ _)
-    ((hg.abs.aestronglyMeasurable.sub aestronglyMeasurable_const).sup aestronglyMeasurable_const)]
-  refine congrArg ENNReal.toReal (lintegral_congr fun x ↦ ?_)
-  rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le, ENNReal.ofReal_sub _ hK,
-    ENNReal.ofNNReal_toNNReal]
+  simpa only [ENNReal.toReal_one, Real.rpow_one, Real.norm_eq_abs] using
+    (memLp_one_iff_integrable.2 hg).tendsto_integral_max_norm_sub_rpow one_ne_zero
+      ENNReal.one_ne_top
 
 /-- **Integral over a set, bounded by the excess over a level.** If `φ` carries a finite measure
 `P` to `ν` and `g` is `ν`-integrable, then the integral of `|g ∘ φ|` over a set `B` is at most
@@ -113,3 +124,94 @@ theorem MeasurePreserving.setIntegral_abs_comp_le {Ω α : Type*} [MeasurableSpa
           (by rw [hφ.map_eq]; exact hex.aestronglyMeasurable)]
 
 end MeasureTheory
+
+namespace TauCeti
+
+open Set MeasureTheory
+
+open scoped ENNReal
+
+/-- The **truncated second moment** `x ↦ ∫_{[-x, x]} y² dμ` of a measure `μ` on `ℝ`; it is `0`
+for `x < 0`. -/
+noncomputable def truncSecondMoment (μ : Measure ℝ) (x : ℝ) : ℝ :=
+  ∫ y in Icc (-x) x, y ^ 2 ∂μ
+
+variable {μ : Measure ℝ}
+
+/-- Unfolding `TauCeti.truncSecondMoment`. -/
+theorem truncSecondMoment_def (μ : Measure ℝ) (x : ℝ) :
+    truncSecondMoment μ x = ∫ y in Icc (-x) x, y ^ 2 ∂μ :=
+  (rfl)
+
+/-- The truncated second moment vanishes at negative levels, where the window is empty. -/
+@[simp]
+theorem truncSecondMoment_of_neg (μ : Measure ℝ) {x : ℝ} (hx : x < 0) :
+    truncSecondMoment μ x = 0 := by
+  rw [truncSecondMoment_def, Icc_eq_empty_of_lt (by linarith), Measure.restrict_empty,
+    integral_zero_measure]
+
+/-- The truncated second moment is nonnegative. -/
+theorem truncSecondMoment_nonneg (μ : Measure ℝ) (x : ℝ) : 0 ≤ truncSecondMoment μ x :=
+  integral_nonneg fun y ↦ sq_nonneg y
+
+/-- A positive truncated second moment at `b` is the integral of an integrable function: `y²` is
+integrable on `[-b, b]`. -/
+theorem integrableOn_sq_Icc_of_truncSecondMoment_pos {b : ℝ} (hb : 0 < truncSecondMoment μ b) :
+    IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-b) b) μ :=
+  Integrable.of_integral_ne_zero (by rw [← truncSecondMoment_def]; exact hb.ne')
+
+/-- The truncated second moment is nondecreasing up to any `b` at which `y²` is integrable on
+`[-b, b]`. -/
+theorem truncSecondMoment_le_of_integrableOn {a b : ℝ} (hab : a ≤ b)
+    (hb : IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-b) b) μ) :
+    truncSecondMoment μ a ≤ truncSecondMoment μ b :=
+  setIntegral_mono_set hb (Eventually.of_forall fun y ↦ sq_nonneg y)
+    (Eventually.of_forall fun _ hy ↦ Icc_subset_Icc (neg_le_neg hab) hab hy)
+
+/-- The truncated second moment is nondecreasing. -/
+theorem monotone_truncSecondMoment [IsFiniteMeasureOnCompacts μ] :
+    Monotone (truncSecondMoment μ) := fun _ _ hab ↦
+  truncSecondMoment_le_of_integrableOn hab
+    ((by fun_prop : Continuous fun y : ℝ ↦ y ^ 2).integrableOn_Icc)
+
+/-- The truncated second moment as a lower Lebesgue integral. -/
+theorem ofReal_truncSecondMoment [IsFiniteMeasureOnCompacts μ] (x : ℝ) :
+    ENNReal.ofReal (truncSecondMoment μ x) = ∫⁻ y in Icc (-x) x, ENNReal.ofReal (y ^ 2) ∂μ :=
+  ofReal_integral_eq_lintegral_ofReal
+    ((by fun_prop : Continuous fun y : ℝ ↦ y ^ 2).integrableOn_Icc)
+    (Eventually.of_forall fun y ↦ sq_nonneg y)
+
+/-- The truncated second moment increases to the second moment `∫⁻ y² dμ`, which may be
+infinite. -/
+theorem tendsto_ofReal_truncSecondMoment [IsFiniteMeasureOnCompacts μ] :
+    Tendsto (fun x ↦ ENNReal.ofReal (truncSecondMoment μ x)) atTop
+      (𝓝 (∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ)) := by
+  have hcover := aecover_Icc (μ := μ) tendsto_neg_atTop_atBot tendsto_id
+  simpa only [ofReal_truncSecondMoment, id] using
+    hcover.lintegral_tendsto_of_countably_generated (f := fun y ↦ ENNReal.ofReal (y ^ 2))
+      (by fun_prop)
+
+/-- With finite second moment, the truncated second moment converges to the second moment. -/
+theorem tendsto_truncSecondMoment_of_lintegral_ne_top
+    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ ≠ ∞) :
+    Tendsto (truncSecondMoment μ) atTop (𝓝 (∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ).toReal) := by
+  have h0 : 0 ≤ᵐ[μ] fun y : ℝ ↦ y ^ 2 := Eventually.of_forall fun y ↦ sq_nonneg y
+  have hi : Integrable (fun y : ℝ ↦ y ^ 2) μ :=
+    ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal h0).2 h2.lt_top⟩
+  rw [← integral_eq_lintegral_of_nonneg_ae h0 (by fun_prop)]
+  exact (aecover_Icc tendsto_neg_atTop_atBot tendsto_id).integral_tendsto_of_countably_generated hi
+
+/-- With infinite second moment, the truncated second moment tends to `∞`. -/
+theorem tendsto_truncSecondMoment_atTop [IsFiniteMeasureOnCompacts μ]
+    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ = ∞) : Tendsto (truncSecondMoment μ) atTop atTop :=
+  ENNReal.tendsto_ofReal_nhds_top.1 (h2 ▸ tendsto_ofReal_truncSecondMoment)
+
+/-- The truncated second moment of a translate: the image of `μ` under `y ↦ y - c` has truncated
+second moment `∫_{[c - x, c + x]} (y - c)² dμ`. -/
+theorem truncSecondMoment_map_sub (μ : Measure ℝ) (c x : ℝ) :
+    truncSecondMoment (μ.map (· - c)) x = ∫ y in Icc (c - x) (c + x), (y - c) ^ 2 ∂μ := by
+  have he : MeasurableEmbedding (· - c : ℝ → ℝ) := (MeasurableEquiv.subRight c).measurableEmbedding
+  rw [truncSecondMoment_def, he.setIntegral_map, preimage_sub_const_Icc, neg_add_eq_sub,
+    add_comm x c]
+
+end TauCeti

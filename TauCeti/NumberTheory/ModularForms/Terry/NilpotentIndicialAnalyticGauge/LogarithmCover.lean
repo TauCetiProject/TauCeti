@@ -6,19 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.NilpotentIndicialAnalyticGauge.Construction
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.Calculus.Deriv.Matrix
-public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+public import TauCeti.Analysis.Complex.Conformal.Continuation.Log
 public import TauCeti.Analysis.ODE.Complex.ScalarLinear
 public import TauCeti.Topology.Algebra.Module.Matrix
 
-/-! # Logarithm-cover and cusp-coordinate nilpotent fundamental matrices -/
+/-!
+# Normalized logarithmic gauges and local monodromy
+
+For a holomorphic coefficient matrix whose residue has one eigenvalue, the normalized
+holomorphic gauge gives a fundamental matrix on the logarithm cover. This file continues the
+horizontal solutions around a positive circle and computes the induced map on initial values.
+
+This is the single-eigenvalue local case of Deligne, *Équations différentielles à points
+singuliers réguliers*, LNM 163 (1970), II.5.6, p. 96. For the horizontal equation with coefficient
+matrix B(z)/z, the connection is d − B(z) dz/z and its residue is −B(0).
+-/
 
 open scoped BigOperators ENNReal NNReal Matrix Matrix.Norms.Operator Topology
-open Filter Metric
+open Filter Metric Set unitInterval Matrix
 attribute [-instance] instTopologicalSpaceMatrix
 attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
@@ -207,31 +217,6 @@ theorem isUnit_nilpotentAnalyticGauge {Bfun : ℂ → Matrix d d ℂ}
   rw [show (nilpotentAnalyticGauge B N k q).det = nilpotentDetFormula B q from hdet]
   exact (nilpotentDetFormula_ne_zero B q).isUnit
 
-/-- Determinant formula specialized directly to the Taylor coefficients of an analytic `Bfun`. -/
-theorem det_analytic_nilpotentAnalyticGauge_eq_nilpotentDetFormula
-    {Bfun : ℂ → Matrix d d ℂ} {r : ℂ} {N : Matrix d d ℂ}
-    {k : ℕ} {R : ℝ≥0∞}
-    (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
-    (hB0 : Bfun 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0) :
-    Set.EqOn
-      (fun q ↦ (nilpotentAnalyticGauge (analyticMatrixTaylorCoeff Bfun) N k q).det)
-      (nilpotentDetFormula (analyticMatrixTaylorCoeff Bfun)) (Metric.eball 0 R) := by
-  exact det_nilpotentAnalyticGauge_eq_nilpotentDetFormula
-    (hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR) (by simpa using hB0) hN
-
-/-- The gauge constructed directly from an analytic `Bfun` is invertible on its whole disc. -/
-theorem isUnit_analytic_nilpotentAnalyticGauge
-    {Bfun : ℂ → Matrix d d ℂ} {r : ℂ} {N : Matrix d d ℂ}
-    {k : ℕ} {R : ℝ≥0∞}
-    (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
-    (hB0 : Bfun 0 = r • (1 : Matrix d d ℂ) + N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {q : ℂ} (hq : ‖q‖ₑ < R) :
-    IsUnit (nilpotentAnalyticGauge (analyticMatrixTaylorCoeff Bfun) N k q) := by
-  exact isUnit_nilpotentAnalyticGauge
-    (hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR) (by simpa using hB0) hN hq
-
 end Determinant
 section LogarithmCover
 variable {d : Type*} [Fintype d] [DecidableEq d]
@@ -239,50 +224,9 @@ section OperatorNorm
 open scoped Matrix.Norms.Operator
 /-- The constant indicial matrix `r I + N`. -/
 def nilpotentIndicialMatrix (r : ℂ) (N : Matrix d d ℂ) : Matrix d d ℂ := r • 1 + N
-/-- The indicial exponential splits into its scalar and finite nilpotent factors. -/
-theorem exp_smul_nilpotentIndicialMatrix_eq
-    (r z : ℂ) (N : Matrix d d ℂ) (hN : N ^ ℓ = 0) :
-    NormedSpace.exp (z • nilpotentIndicialMatrix r N) =
-      Complex.exp (z * r) •
-        ∑ j ∈ Finset.range ℓ, (((j.factorial : ℂ)⁻¹ * z ^ j) • N ^ j) := by
-  have hcomm : Commute
-      ((z * r) • (1 : Matrix d d ℂ)) (z • N) := by
-    exact (Commute.one_left (z • N)).smul_left (z * r)
-  have hscalar :
-      NormedSpace.exp ((z * r) • (1 : Matrix d d ℂ)) =
-        Complex.exp (z * r) • (1 : Matrix d d ℂ) := by
-    have hmap := NormedSpace.map_exp (algebraMap ℂ (Matrix d d ℂ))
-      (continuous_algebraMap ℂ (Matrix d d ℂ)) (z * r)
-    simpa [Algebra.algebraMap_eq_smul_one, ← Complex.exp_eq_exp_ℂ] using hmap.symm
-  rw [nilpotentIndicialMatrix, smul_add, smul_smul]
-  calc
-    NormedSpace.exp ((z * r) • (1 : Matrix d d ℂ) + z • N) =
-        NormedSpace.exp ((z * r) • (1 : Matrix d d ℂ)) * NormedSpace.exp (z • N) :=
-      NormedSpace.exp_add_of_commute hcomm
-    _ = _ := by
-      have hn : (z • N) ^ ℓ = 0 := by rw [smul_pow, hN, smul_zero]
-      rw [hscalar, NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ hn]
-      simp [smul_pow, smul_smul]
-/-- The last permitted nonzero nilpotent power has a nonzero polynomial coefficient. -/
-theorem nilpotentLogPolynomial_top_coeff_ne_zero
-    (N : Matrix d d ℂ) (hℓ : 0 < ℓ) (hN : N ^ (ℓ - 1) ≠ 0) :
-    ℓ - 1 ∈ Finset.range ℓ ∧
-      ((ℓ - 1 : ℕ).factorial : ℂ)⁻¹ • N ^ (ℓ - 1) ≠ 0 := by
-  exact ⟨by simp [hℓ], smul_ne_zero (inv_ne_zero (Nat.cast_ne_zero.mpr
-    (Nat.factorial_ne_zero _))) hN⟩
 /-- The exact local monodromy determined by the indicial matrix. -/
 noncomputable def nilpotentLocalMonodromy (r : ℂ) (N : Matrix d d ℂ) : Matrix d d ℂ :=
   NormedSpace.exp ((2 * Real.pi * Complex.I) • nilpotentIndicialMatrix r N)
-/-- Local monodromy is automatically invertible; this uses no hypothesis on the nilpotent part. -/
-theorem isUnit_nilpotentLocalMonodromy (r : ℂ) (N : Matrix d d ℂ) :
-    IsUnit (nilpotentLocalMonodromy r N) := by
-  exact Matrix.isUnit_exp ((2 * Real.pi * Complex.I) • nilpotentIndicialMatrix r N)
-/-- Logarithm-cover coordinate attached to a strict cusp width. -/
-noncomputable def cuspLogCoordinate (w : ℝ) (τ : ℂ) : ℂ := ((2 * Real.pi * Complex.I) / w) * τ
-private theorem exp_cuspLogCoordinate (w : ℝ) (τ : ℂ) :
-    Complex.exp (cuspLogCoordinate w τ) = Function.Periodic.qParam w τ := by
-  rw [Function.Periodic.qParam, cuspLogCoordinate, div_mul_eq_mul_div₀]
-
 /-- The fundamental matrix constructed on the universal logarithm cover. -/
 noncomputable def nilpotentLogFundamentalMatrix
     (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k : ℕ) (z : ℂ) : Matrix d d ℂ :=
@@ -300,154 +244,6 @@ theorem isUnit_nilpotentLogFundamentalMatrix
     IsUnit (nilpotentLogFundamentalMatrix B r N k z) :=
   (isUnit_nilpotentAnalyticGauge hB
     (by simpa [nilpotentIndicialMatrix] using hB0) hN hz).mul (Matrix.isUnit_exp _)
-/-- Full logarithmic polynomial expansion of the constructed fundamental matrix. -/
-theorem nilpotentLogFundamentalMatrix_eq_sum_range
-    (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k ℓ : ℕ)
-    (hN : N ^ ℓ = 0) (z : ℂ) :
-    nilpotentLogFundamentalMatrix B r N k z =
-      Complex.exp (z * r) •
-        (nilpotentAnalyticGauge B N k (Complex.exp z) *
-          ∑ j ∈ Finset.range ℓ, (((j.factorial : ℂ)⁻¹ * z ^ j) • N ^ j)) := by
-  rw [nilpotentLogFundamentalMatrix,
-    exp_smul_nilpotentIndicialMatrix_eq r z N hN]; simp
-/-- The logarithm-cover solution has an explicit exponential times polynomial norm bound. -/
-theorem norm_nilpotentLogFundamentalMatrix_le
-    (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k ℓ : ℕ)
-    (hN : N ^ ℓ = 0) (z : ℂ) :
-    ‖nilpotentLogFundamentalMatrix B r N k z‖ ≤
-      ‖Complex.exp (z * r)‖ *
-        (‖nilpotentAnalyticGauge B N k (Complex.exp z)‖ *
-          ∑ j ∈ Finset.range ℓ, ‖((j.factorial : ℂ)⁻¹)‖ * ‖z‖ ^ j * ‖N ^ j‖) := by
-  rw [nilpotentLogFundamentalMatrix_eq_sum_range B r N k ℓ hN, norm_smul]
-  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-  calc
-    ‖nilpotentAnalyticGauge B N k (Complex.exp z) *
-        ∑ j ∈ Finset.range ℓ, (((j.factorial : ℂ)⁻¹ * z ^ j) • N ^ j)‖
-        ≤ ‖nilpotentAnalyticGauge B N k (Complex.exp z)‖ *
-          ‖∑ j ∈ Finset.range ℓ, (((j.factorial : ℂ)⁻¹ * z ^ j) • N ^ j)‖ := norm_mul_le _ _
-    _ ≤ ‖nilpotentAnalyticGauge B N k (Complex.exp z)‖ *
-        ∑ j ∈ Finset.range ℓ, ‖((j.factorial : ℂ)⁻¹)‖ * ‖z‖ ^ j * ‖N ^ j‖ := by
-      gcongr
-      refine (norm_sum_le _ _).trans ?_
-      apply Finset.sum_le_sum
-      intro j _hj
-      simp [norm_smul, norm_pow, mul_assoc]
-/-- The growth bound has an explicit exponential factor and a polynomial of degree below `ℓ`.
-On every fixed period strip, the remaining gauge factor is the constructed holomorphic one. -/
-theorem norm_nilpotentLogFundamentalMatrix_le_exp_re
-    (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k ℓ : ℕ)
-    (hN : N ^ ℓ = 0) (z : ℂ) :
-    ‖nilpotentLogFundamentalMatrix B r N k z‖ ≤
-      Real.exp (z * r).re *
-        (‖nilpotentAnalyticGauge B N k (Complex.exp z)‖ *
-          ∑ j ∈ Finset.range ℓ, ‖((j.factorial : ℂ)⁻¹)‖ * ‖z‖ ^ j * ‖N ^ j‖) := by
-  simpa [Complex.norm_exp] using norm_nilpotentLogFundamentalMatrix_le B r N k ℓ hN z
-
-/-- On each fixed horizontal period strip, a left-half-plane cutoff removes the holomorphic
-gauge factor and leaves an explicit exponential times polynomial bound. -/
-theorem exists_cutoff_norm_nilpotentLogFundamentalMatrix_le_on_strip
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {r : ℂ} {N : Matrix d d ℂ} {k ℓ : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    (hN : N ^ ℓ = 0) (T : ℝ) :
-    ∃ a : ℝ, ∀ z : ℂ, z.re < a → |z.im| ≤ T →
-      ‖nilpotentLogFundamentalMatrix B r N k z‖ ≤
-        Real.exp (z * r).re *
-          ((‖(1 : Matrix d d ℂ)‖ + 1) *
-            ∑ j ∈ Finset.range ℓ,
-              ‖((j.factorial : ℂ)⁻¹)‖ * (|z.re| + T) ^ j * ‖N ^ j‖) := by
-  obtain ⟨a, ha⟩ := exists_log_cutoff_norm_nilpotentAnalyticGauge_lt
-    (N := N) (k := k) hB
-  refine ⟨a, fun z hz him ↦ ?_⟩
-  calc
-    ‖nilpotentLogFundamentalMatrix B r N k z‖ ≤
-        Real.exp (z * r).re *
-          (‖nilpotentAnalyticGauge B N k (Complex.exp z)‖ *
-            ∑ j ∈ Finset.range ℓ,
-              ‖((j.factorial : ℂ)⁻¹)‖ * ‖z‖ ^ j * ‖N ^ j‖) :=
-      norm_nilpotentLogFundamentalMatrix_le_exp_re B r N k ℓ hN z
-    _ ≤ Real.exp (z * r).re *
-        ((‖(1 : Matrix d d ℂ)‖ + 1) *
-          ∑ j ∈ Finset.range ℓ,
-            ‖((j.factorial : ℂ)⁻¹)‖ * (|z.re| + T) ^ j * ‖N ^ j‖) := by
-      gcongr
-      · exact (ha z hz).le
-      · exact (Complex.norm_le_abs_re_add_abs_im z).trans (by
-          simpa [add_comm] using add_le_add_left him |z.re|)
-
-/-- Fixed-strip cusp growth specialized directly to an analytic coefficient function. -/
-theorem exists_cutoff_norm_analytic_nilpotentLogFundamentalMatrix_le_on_strip
-    {Bfun : ℂ → Matrix d d ℂ} {r : ℂ} {N : Matrix d d ℂ}
-    {k ℓ : ℕ} {R : ℝ≥0∞}
-    (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
-    (hN : N ^ ℓ = 0) (T : ℝ) :
-    ∃ a : ℝ, ∀ z : ℂ, z.re < a → |z.im| ≤ T →
-      ‖nilpotentLogFundamentalMatrix (analyticMatrixTaylorCoeff Bfun) r N k z‖ ≤
-        Real.exp (z * r).re *
-          ((‖(1 : Matrix d d ℂ)‖ + 1) *
-            ∑ j ∈ Finset.range ℓ,
-              ‖((j.factorial : ℂ)⁻¹)‖ * (|z.re| + T) ^ j * ‖N ^ j‖) := by
-  exact exists_cutoff_norm_nilpotentLogFundamentalMatrix_le_on_strip
-    (hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR) hN T
-
-/-- After multiplication by the constructed gauge, the top logarithmic coefficient stays nonzero. -/
-theorem nilpotentLogFundamentalMatrix_maximal_log_degree
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {r : ℂ} {N : Matrix d d ℂ} {k ℓ : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    (hB0 : B 0 = nilpotentIndicialMatrix r N)
-    (hcomm : LieAlgebra.ad ℂ _ N ^ k = 0)
-    (hℓ : 0 < ℓ) (hN : N ^ ℓ = 0) (htop : N ^ (ℓ - 1) ≠ 0)
-    {z : ℂ} (hz : ‖Complex.exp z‖ₑ < R) :
-    ℓ - 1 ∈ Finset.range ℓ ∧
-      (∀ j, ℓ ≤ j →
-        (j.factorial : ℂ)⁻¹ •
-          (nilpotentAnalyticGauge B N k (Complex.exp z) * N ^ j) = 0) ∧
-      ((ℓ - 1).factorial : ℂ)⁻¹ •
-        (nilpotentAnalyticGauge B N k (Complex.exp z) * N ^ (ℓ - 1)) ≠ 0 := by
-  refine ⟨by simp [hℓ], fun j hj ↦ by simp [pow_eq_zero_of_le hj hN], ?_⟩
-  have hH := isUnit_nilpotentAnalyticGauge hB
-    (by simpa [nilpotentIndicialMatrix] using hB0) hcomm hz
-  apply smul_ne_zero (inv_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)))
-  intro hzero
-  apply htop
-  apply hH.mul_left_cancel
-  simpa using hzero
-omit [DecidableEq d] in
-/-- The pulled-back coefficient matrix acts analytically by left multiplication. -/
-theorem analyticAt_matrixLeftMulCLM_comp_exp
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    {z : ℂ} (hz : ‖Complex.exp z‖ₑ < R) :
-    AnalyticAt ℂ (fun u ↦
-      letI : DecidableEq d := Classical.decEq d
-      ContinuousLinearMap.mul ℂ (Matrix d d ℂ) (Bfun (Complex.exp u))) z := by
-  classical
-  have hexp : AnalyticAt ℂ (fun u : ℂ ↦ Complex.exp u) z := by
-    simpa [← Complex.exp_eq_exp_ℂ] using (NormedSpace.exp_analytic z)
-  have hcomp := (hB.analyticAt_of_mem (mem_eball_zero_iff.mpr hz)).comp hexp
-  simpa [Function.comp_def] using
-    ((ContinuousLinearMap.mul ℂ (Matrix d d ℂ)).analyticAt _).comp hcomp
-omit [DecidableEq d] in
-/-- The pulled-back coefficient matrix acts analytically on column vectors. -/
-theorem analyticAt_matrixMulVecCLM_comp_exp
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    {z : ℂ} (hz : ‖Complex.exp z‖ₑ < R) :
-    AnalyticAt ℂ (fun u ↦ (Bfun (Complex.exp u)).mulVecCLM) z := by
-  classical
-  have hexp : AnalyticAt ℂ (fun u : ℂ ↦ Complex.exp u) z := by
-    simpa [← Complex.exp_eq_exp_ℂ] using (NormedSpace.exp_analytic z)
-  have hcomp := (hB.analyticAt_of_mem (mem_eball_zero_iff.mpr hz)).comp hexp
-  let M : Matrix d d ℂ →L[ℂ] ((d → ℂ) →L[ℂ] (d → ℂ)) :=
-    (Matrix.mulVecBilin ℂ ℂ).toContinuousBilinearMap
-  have hM (A : Matrix d d ℂ) : M A = A.mulVecCLM := by
-    ext v i
-    simp only [M, LinearMap.toContinuousBilinearMap_apply, Matrix.mulVecBilin_apply,
-      Matrix.mulVecCLM_apply]
-  have hp := (M.analyticAt _).comp hcomp
-  change AnalyticAt ℂ (fun u ↦ M (Bfun (Complex.exp u))) z at hp
-  simpa only [hM] using hp
 /-- The logarithm-cover fundamental matrix solves the pulled-back regular system. -/
 theorem hasDerivAt_nilpotentLogFundamentalMatrix
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
@@ -479,22 +275,6 @@ theorem hasDerivAt_nilpotentLogFundamentalMatrix
     (Bfun (Complex.exp z) * (H (Complex.exp z) * NormedSpace.exp (z • A))) z
   convert hcomp.mul hexp using 1; rw [hgauge]; noncomm_ring
 
-/-- The logarithm-cover equation specialized directly to an analytic coefficient function. -/
-theorem hasDerivAt_analytic_nilpotentLogFundamentalMatrix
-    {Bfun : ℂ → Matrix d d ℂ} {r : ℂ} {N : Matrix d d ℂ}
-    {k : ℕ} {R : ℝ≥0∞}
-    (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
-    (hB0 : Bfun 0 = nilpotentIndicialMatrix r N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {z : ℂ} (hz : ‖Complex.exp z‖ₑ < R) :
-    HasDerivAt
-      (nilpotentLogFundamentalMatrix (analyticMatrixTaylorCoeff Bfun) r N k)
-      (Bfun (Complex.exp z) *
-        nilpotentLogFundamentalMatrix (analyticMatrixTaylorCoeff Bfun) r N k z) z := by
-  exact hasDerivAt_nilpotentLogFundamentalMatrix
-    (hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR)
-    (by simpa using hB0) hN hz
-
 /-- Every column of the fundamental matrix solves the pulled-back vector system. -/
 theorem hasDerivAt_nilpotentLogFundamentalVec
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
@@ -512,121 +292,6 @@ theorem hasDerivAt_nilpotentLogFundamentalVec
     (Bfun (Complex.exp z) *ᵥ (nilpotentLogFundamentalMatrix B r N k z *ᵥ c)) z
   simpa [L, Matrix.mulVec_mulVec, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.toSpanSingleton_apply] using hcomp
-/-- A solution agreeing once with a constant right multiple of the fundamental matrix agrees on
-the whole connected logarithm-cover domain. -/
-theorem eqOn_nilpotentLogFundamentalMatrix_mul_const
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    (hB0 : B 0 = nilpotentIndicialMatrix r N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {U : Set ℂ} (hU : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hdom : ∀ z ∈ U, ‖Complex.exp z‖ₑ < R)
-    {X : ℂ → Matrix d d ℂ}
-    (hXode : ∀ z ∈ U, HasDerivAt X (Bfun (Complex.exp z) * X z) z)
-    {C : Matrix d d ℂ}
-    (hX₀ : X z₀ = nilpotentLogFundamentalMatrix B r N k z₀ * C) :
-    Set.EqOn X (fun z ↦ nilpotentLogFundamentalMatrix B r N k z * C) U := by
-  let A := fun z ↦ ContinuousLinearMap.mul ℂ (Matrix d d ℂ) (Bfun (Complex.exp z))
-  let Y := nilpotentLogFundamentalMatrix B r N k
-  have hYode : ∀ z ∈ U, HasDerivAt (fun u ↦ Y u * C) (A z (Y z * C)) z := by
-    intro z hz
-    simpa [A, Y, Matrix.mul_assoc] using
-      (hasDerivAt_nilpotentLogFundamentalMatrix hB hB0 hN (hdom z hz)).mul_const C
-  have hnhds : U ∈ 𝓝 z₀ := hU.mem_nhds hz₀
-  apply eqOn_of_hasDerivAt_clm_apply_add (A := A)
-    (b := fun _ : ℂ ↦ (0 : Matrix d d ℂ)) hU hUconn hz₀
-    (by simpa [A] using analyticAt_matrixLeftMulCLM_comp_exp hB (hdom z₀ hz₀))
-    (fun z hz ↦ (hXode z hz).differentiableAt.differentiableWithinAt)
-    (fun z hz ↦ (hYode z hz).differentiableAt.differentiableWithinAt)
-  · filter_upwards [hnhds] with z hz
-    simpa [A] using hXode z hz
-  · filter_upwards [hnhds] with z hz
-    simpa using hYode z hz
-  · simpa [Y] using hX₀
-/-- Every holomorphic matrix solution on a connected logarithm-cover domain is a unique constant
-right multiple of the constructed fundamental matrix. -/
-theorem existsUnique_eqOn_nilpotentLogFundamentalMatrix_mul_const
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    (hB0 : B 0 = nilpotentIndicialMatrix r N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {U : Set ℂ} (hU : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hdom : ∀ z ∈ U, ‖Complex.exp z‖ₑ < R)
-    {X : ℂ → Matrix d d ℂ}
-    (hXode : ∀ z ∈ U, HasDerivAt X (Bfun (Complex.exp z) * X z) z) :
-    ∃! C : Matrix d d ℂ,
-      Set.EqOn X (fun z ↦ nilpotentLogFundamentalMatrix B r N k z * C) U := by
-  let Y := nilpotentLogFundamentalMatrix B r N k
-  have hYunit := isUnit_nilpotentLogFundamentalMatrix hB hB0 hN (hdom z₀ hz₀)
-  have hYdet : IsUnit (Y z₀).det := (Matrix.isUnit_iff_isUnit_det _).mp hYunit
-  let C := (Y z₀)⁻¹ * X z₀
-  have hX₀ : X z₀ = Y z₀ * C := by
-    change X z₀ = Y z₀ * ((Y z₀)⁻¹ * X z₀)
-    rw [Matrix.mul_nonsing_inv_cancel_left (Y z₀) (X z₀) hYdet]
-  refine ⟨C, eqOn_nilpotentLogFundamentalMatrix_mul_const hB hB0 hN hU hUconn hz₀ hdom
-    hXode hX₀, fun D hD ↦ ?_⟩
-  apply hYunit.mul_left_cancel
-  exact (hD hz₀).symm.trans hX₀
-/-- Every vector solution on a connected logarithm-cover domain is a unique constant column of the
-constructed fundamental matrix. -/
-theorem existsUnique_eqOn_nilpotentLogFundamentalMatrix_mulVec
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    (hB0 : B 0 = nilpotentIndicialMatrix r N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {U : Set ℂ} (hU : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hdom : ∀ z ∈ U, ‖Complex.exp z‖ₑ < R)
-    {v : ℂ → d → ℂ}
-    (hv : ∀ z ∈ U, HasDerivAt v (Bfun (Complex.exp z) *ᵥ v z) z) :
-    ∃! c : d → ℂ,
-      Set.EqOn v (fun z ↦ nilpotentLogFundamentalMatrix B r N k z *ᵥ c) U := by
-  let A := fun z ↦ (Bfun (Complex.exp z)).mulVecCLM
-  let Y := nilpotentLogFundamentalMatrix B r N k
-  have hYunit := isUnit_nilpotentLogFundamentalMatrix hB hB0 hN (hdom z₀ hz₀)
-  have hYdet : IsUnit (Y z₀).det := (Matrix.isUnit_iff_isUnit_det _).mp hYunit
-  let c := (Y z₀)⁻¹ *ᵥ v z₀
-  have hv₀ : v z₀ = Y z₀ *ᵥ c := by
-    change v z₀ = Y z₀ *ᵥ ((Y z₀)⁻¹ *ᵥ v z₀)
-    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv (Y z₀) hYdet, Matrix.one_mulVec]
-  have hfund : Set.EqOn v (fun z ↦ Y z *ᵥ c) U := by
-    have hnhds : U ∈ 𝓝 z₀ := hU.mem_nhds hz₀
-    apply eqOn_of_hasDerivAt_clm_apply_add (A := A)
-      (b := fun _ : ℂ ↦ (0 : d → ℂ)) hU hUconn hz₀
-      (by simpa [A] using analyticAt_matrixMulVecCLM_comp_exp hB (hdom z₀ hz₀))
-      (fun z hz ↦ (hv z hz).differentiableAt.differentiableWithinAt)
-      (fun z hz ↦ (hasDerivAt_nilpotentLogFundamentalVec hB hB0 hN c (hdom z hz))
-        |>.differentiableAt.differentiableWithinAt)
-    · filter_upwards [hnhds] with z hz
-      simpa [A] using hv z hz
-    · filter_upwards [hnhds] with z hz
-      simpa [A, Y] using hasDerivAt_nilpotentLogFundamentalVec hB hB0 hN c (hdom z hz)
-    · simpa [Y] using hv₀
-  refine ⟨c, by simpa [Y] using hfund, fun e he ↦ ?_⟩
-  apply Matrix.mulVec_injective_iff_isUnit.mpr hYunit
-  exact (he hz₀).symm.trans hv₀
-
-/-- Every vector solution for an analytic `Bfun` has unique coordinates in the directly
-constructed logarithm-cover fundamental matrix. -/
-theorem existsUnique_eqOn_analytic_nilpotentLogFundamentalMatrix_mulVec
-    {Bfun : ℂ → Matrix d d ℂ} {r : ℂ} {N : Matrix d d ℂ}
-    {k : ℕ} {R : ℝ≥0∞}
-    (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
-    (hB0 : Bfun 0 = nilpotentIndicialMatrix r N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {U : Set ℂ} (hU : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hdom : ∀ z ∈ U, ‖Complex.exp z‖ₑ < R)
-    {v : ℂ → d → ℂ}
-    (hv : ∀ z ∈ U, HasDerivAt v (Bfun (Complex.exp z) *ᵥ v z) z) :
-    ∃! c : d → ℂ,
-      Set.EqOn v (fun z ↦
-        nilpotentLogFundamentalMatrix (analyticMatrixTaylorCoeff Bfun) r N k z *ᵥ c) U := by
-  exact existsUnique_eqOn_nilpotentLogFundamentalMatrix_mulVec
-    (hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR)
-    (by simpa using hB0) hN hU hUconn hz₀ hdom hv
-
 /-- Advancing once around the puncture acts by the exact right local monodromy. -/
 theorem nilpotentLogFundamentalMatrix_add_two_pi_mul_I
     (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k : ℕ) (z : ℂ) :
@@ -641,73 +306,138 @@ theorem nilpotentLogFundamentalMatrix_add_two_pi_mul_I
     nilpotentLocalMonodromy, Complex.exp_periodic z, add_smul,
     NormedSpace.exp_add_of_commute hcomm, mul_assoc]
   rw [Matrix.mul_assoc]
-/-- The same constructed fundamental matrix in a cusp coordinate of strict width `w`. -/
-noncomputable def nilpotentCuspFundamentalMatrix
-    (B : ℕ → Matrix d d ℂ) (r : ℂ) (N : Matrix d d ℂ) (k : ℕ)
-    (w : ℝ) (τ : ℂ) : Matrix d d ℂ :=
-  nilpotentLogFundamentalMatrix B r N k (cuspLogCoordinate w τ)
-/-- The cusp-coordinate derivative equation has exact factor `2πi / w`. -/
-theorem hasDerivAt_nilpotentCuspFundamentalMatrix
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    (hB0 : B 0 = nilpotentIndicialMatrix r N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {w : ℝ} {τ : ℂ} (hτ : ‖Function.Periodic.qParam w τ‖ₑ < R) :
-    HasDerivAt (nilpotentCuspFundamentalMatrix B r N k w)
-      (((2 * Real.pi * Complex.I) / w) •
-        (Bfun (Function.Periodic.qParam w τ) * nilpotentCuspFundamentalMatrix B r N k w τ)) τ := by
-  have hlog := hasDerivAt_nilpotentLogFundamentalMatrix hB hB0 hN
-    (z := cuspLogCoordinate w τ) (by simpa only [exp_cuspLogCoordinate] using hτ)
-  have hcoord : HasDerivAt (cuspLogCoordinate w) ((2 * Real.pi * Complex.I) / w) τ := by
-    change HasDerivAt (fun y : ℂ ↦ ((2 * Real.pi * Complex.I) / w) * y)
-      ((2 * Real.pi * Complex.I) / w) τ
-    exact hasDerivAt_const_mul (x := τ) ((2 * Real.pi * Complex.I) / w)
-  have hcomp := hlog.hasFDerivAt.comp τ hcoord.hasFDerivAt
-  change HasDerivAt
-    (nilpotentLogFundamentalMatrix B r N k ∘ cuspLogCoordinate w)
-    (((2 * Real.pi * Complex.I) / w) •
-      (Bfun (Function.Periodic.qParam w τ) * nilpotentCuspFundamentalMatrix B r N k w τ)) τ
-  simpa [nilpotentCuspFundamentalMatrix, exp_cuspLogCoordinate,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply] using
-    hcomp.hasDerivAt
-/-- The normalized cusp derivative carries exactly the factor `1 / w`. -/
-theorem inv_two_pi_I_smul_deriv_nilpotentCuspFundamentalMatrix
-    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
-    {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
-    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
-    (hB0 : B 0 = nilpotentIndicialMatrix r N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {w : ℝ} {τ : ℂ} (hτ : ‖Function.Periodic.qParam w τ‖ₑ < R) :
-    (2 * Real.pi * Complex.I)⁻¹ • deriv (nilpotentCuspFundamentalMatrix B r N k w) τ =
-      (w : ℂ)⁻¹ •
-        (Bfun (Function.Periodic.qParam w τ) * nilpotentCuspFundamentalMatrix B r N k w τ) := by
-  rw [(hasDerivAt_nilpotentCuspFundamentalMatrix hB hB0 hN hτ).deriv, smul_smul]
-  by_cases hw0 : w = 0
-  · simp [hw0]
-  · congr 1
-    have hw0' : (w : ℂ) ≠ 0 := by exact_mod_cast hw0
-    field_simp [Complex.two_pi_I_ne_zero, hw0']
-
-/-- The exact normalized cusp derivative for a directly supplied analytic coefficient matrix. -/
-theorem inv_two_pi_I_smul_deriv_analytic_nilpotentCuspFundamentalMatrix
-    {Bfun : ℂ → Matrix d d ℂ} {r : ℂ} {N : Matrix d d ℂ}
-    {k : ℕ} {R : ℝ≥0∞}
-    (hB : DifferentiableOn ℂ Bfun (Metric.eball 0 R)) (hR : 0 < R)
-    (hB0 : Bfun 0 = nilpotentIndicialMatrix r N)
-    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
-    {w : ℝ} {τ : ℂ} (hτ : ‖Function.Periodic.qParam w τ‖ₑ < R) :
-    (2 * Real.pi * Complex.I)⁻¹ • deriv
-        (nilpotentCuspFundamentalMatrix
-          (analyticMatrixTaylorCoeff Bfun) r N k w) τ =
-      (w : ℂ)⁻¹ •
-        (Bfun (Function.Periodic.qParam w τ) *
-          nilpotentCuspFundamentalMatrix
-            (analyticMatrixTaylorCoeff Bfun) r N k w τ) := by
-  exact inv_two_pi_I_smul_deriv_nilpotentCuspFundamentalMatrix
-    (hasFPowerSeriesOnBall_analyticMatrixTaylorCoeff hB hR)
-    (by simpa using hB0) hN hτ
-
 end LogarithmCover
+
+private theorem exists_logContinuation_with_exp {ρ : ℝ} (hρ : 0 < ρ) :
+    let γ : I → ℂ := fun t ↦ circleMap 0 ρ (2 * Real.pi * t)
+    ∃ L : I → ℂ → ℂ, IsAnalyticContinuationAlong L γ univ ∧
+      L 0 = Complex.log ∧ (∀ z, L 1 z = Complex.log z + 2 * Real.pi * Complex.I) ∧
+      ∀ t, (Complex.exp ∘ L t) =ᶠ[𝓝 (γ t)] id := by
+  let γ : I → ℂ := fun t ↦ circleMap 0 ρ (2 * Real.pi * t)
+  obtain ⟨L, hL, hL0, hL1⟩ := exists_isAnalyticContinuationAlong_log_circleMap hρ
+  have hExp : IsAnalyticContinuationAlong (fun t ↦ Complex.exp ∘ L t) γ univ :=
+    hL.analyticAt_comp (Φ := Complex.exp) (fun _ _ ↦ analyticAt_cexp)
+  have h0 : (Complex.exp ∘ L 0) =ᶠ[𝓝 (γ 0)] id := by
+    rw [hL0]
+    filter_upwards [eventually_ne_nhds
+      (circleMap_ne_center hρ.ne' : γ 0 ≠ 0)] with z hz
+    exact Complex.exp_log hz
+  exact ⟨L, hL, hL0, hL1, fun _ ↦ hExp.eventuallyEq_of_mapsTo
+    (U := univ) isPreconnected_univ isOpen_univ differentiableOn_id (by simp)
+    (mem_univ 0) (mem_univ _) h0⟩
+
+private theorem hasDerivAt_nilpotentFundamental_log_branch
+    {d : Type*} [Fintype d] [DecidableEq d]
+    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
+    {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
+    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
+    (hB0 : B 0 = nilpotentIndicialMatrix r N)
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0) (c : d → ℂ)
+    {q : ℂ} (hq : ‖q‖ₑ < R) {L : ℂ → ℂ} (hL : AnalyticAt ℂ L q)
+    (hExp : (Complex.exp ∘ L) =ᶠ[𝓝 q] id) :
+    let f : ℂ → d → ℂ := fun z ↦ nilpotentLogFundamentalMatrix B r N k (L z) *ᵥ c
+    HasDerivAt f ((q⁻¹ • Bfun q) *ᵥ f q) q := by
+  have heq : Complex.exp (L q) = q := hExp.eq_of_nhds
+  have hcover := hasDerivAt_nilpotentLogFundamentalVec hB hB0 hN c
+    (show ‖Complex.exp (L q)‖ₑ < R by rwa [heq])
+  have hlog : HasDerivAt L (Complex.exp (L q))⁻¹ q :=
+    HasDerivAt.of_local_left_inverse hL.continuousAt (Complex.hasDerivAt_exp (L q))
+      (Complex.exp_ne_zero _) hExp
+  rw [heq] at hlog
+  have hchain := hcover.scomp q hlog
+  rw [congrArg Bfun heq] at hchain
+  simpa only [Function.comp_def, Matrix.smul_mulVec] using hchain
+
+/-- A positive meridian acts on the initial-value fibre by the residue exponential
+conjugated through the normalized logarithm-cover fundamental matrix. The equation
+downstairs is the horizontal equation for the connection d − B(z) dz/z. -/
+private theorem exists_nilpotent_regularSingular_meridian_continuation
+    {d : Type*} [Fintype d] [DecidableEq d]
+    {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
+    {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
+    (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
+    (hB0 : B 0 = nilpotentIndicialMatrix r N)
+    (hN : LieAlgebra.ad ℂ _ N ^ k = 0)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρR : ‖(ρ : ℂ)‖ₑ < R) (a : d → ℂ) :
+    let γ : I → ℂ := fun t ↦ circleMap 0 ρ (2 * Real.pi * t)
+    let Y₀ := nilpotentLogFundamentalMatrix B r N k (Complex.log (ρ : ℂ))
+    ∃ f : I → ℂ → d → ℂ, IsAnalyticContinuationAlong f γ univ ∧
+      (∀ t, ∀ᶠ z in 𝓝 (γ t), HasDerivAt (f t) ((z⁻¹ • Bfun z) *ᵥ f t z) z) ∧
+      f 0 ρ = a ∧ f 1 ρ = Y₀ *ᵥ (nilpotentLocalMonodromy r N *ᵥ (Y₀⁻¹ *ᵥ a)) := by
+  let γ : I → ℂ := fun t ↦ circleMap 0 ρ (2 * Real.pi * t)
+  let Y := nilpotentLogFundamentalMatrix B r N k
+  let Y₀ := Y (Complex.log (ρ : ℂ))
+  let c := Y₀⁻¹ *ᵥ a
+  let Φ : ℂ → d → ℂ := fun w ↦ Y w *ᵥ c
+  obtain ⟨L, hL, hL0, hL1, hExp⟩ := exists_logContinuation_with_exp hρ
+  have hγR (t : I) : ‖γ t‖ₑ < R := by
+    have hn : ‖γ t‖ = ‖(ρ : ℂ)‖ := by simp [γ, norm_circleMap_zero]
+    have hnₑ : ‖γ t‖ₑ = ‖(ρ : ℂ)‖ₑ := by simpa only [ofReal_norm] using congrArg ENNReal.ofReal hn
+    rwa [hnₑ]
+  have hΦ : AnalyticOnNhd ℂ Φ {w : ℂ | ‖Complex.exp w‖ₑ < R} := by
+    have hopen : IsOpen {w : ℂ | ‖Complex.exp w‖ₑ < R} :=
+      isOpen_lt (continuous_eNorm.comp Complex.continuous_exp) continuous_const
+    have hD : DifferentiableOn ℂ Φ {w : ℂ | ‖Complex.exp w‖ₑ < R} :=
+      fun _ hw ↦
+        DifferentiableAt.differentiableWithinAt
+          (hasDerivAt_nilpotentLogFundamentalVec hB hB0 hN c hw).differentiableAt
+    exact hD.analyticOnNhd hopen
+  refine ⟨fun t z ↦ Φ (L t z), hL.analyticAt_comp (Φ := Φ) (fun t _ ↦ ?_),
+    ?_, ?_, ?_⟩
+  · have heq : Complex.exp (L t (γ t)) = γ t := (hExp t).eq_of_nhds
+    exact hΦ _ (show ‖Complex.exp (L t (γ t))‖ₑ < R by rw [heq]; exact hγR t)
+  · intro t
+    have hopen : IsOpen {z : ℂ | ‖z‖ₑ < R} := isOpen_lt continuous_eNorm continuous_const
+    filter_upwards [hopen.mem_nhds (hγR t),
+      (hL.analyticAt t (mem_univ _)).eventually_analyticAt,
+      (hExp t).eventuallyEq_nhds] with z hzR hzL hzExp
+    exact hasDerivAt_nilpotentFundamental_log_branch hB hB0 hN c hzR hzL hzExp
+  · have hunit := isUnit_nilpotentLogFundamentalMatrix hB hB0 hN
+      (show ‖Complex.exp (Complex.log (ρ : ℂ))‖ₑ < R by
+        rwa [Complex.exp_log (by exact_mod_cast hρ.ne')])
+    have hdet : IsUnit Y₀.det := (Matrix.isUnit_iff_isUnit_det _).mp hunit
+    change Y (L 0 ρ) *ᵥ c = a
+    rw [hL0, show Y (Complex.log (ρ : ℂ)) = Y₀ from rfl]
+    dsimp only [c]
+    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv Y₀ hdet, Matrix.one_mulVec]
+  · change Y (L 1 ρ) *ᵥ c = Y₀ *ᵥ (nilpotentLocalMonodromy r N *ᵥ c)
+    rw [hL1]
+    simp only [Y, Y₀, nilpotentLogFundamentalMatrix_add_two_pi_mul_I, Matrix.mulVec_mulVec]
+
+/-- For the horizontal equation with coefficient B(z)/z and a single residue eigenvalue, a
+positive meridian acts on initial values at a positive real basepoint by the residue exponential,
+conjugated by a fixed invertible matrix. The continued functions solve the horizontal equation on
+a neighborhood of each point of the meridian. -/
+theorem exists_meridian_continuation_of_nilpotent_residue
+    {d : Type*} [Fintype d] [DecidableEq d] {B : ℂ → Matrix d d ℂ}
+    {r : ℂ} {N : Matrix d d ℂ} {R : ℝ≥0∞}
+    (hB : DifferentiableOn ℂ B (Metric.eball 0 R))
+    (hB0 : B 0 = r • (1 : Matrix d d ℂ) + N) (hN : IsNilpotent N)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρR : ‖(ρ : ℂ)‖ₑ < R) :
+    ∃ P : Matrix d d ℂ, IsUnit P ∧ ∀ a : d → ℂ,
+      let γ : I → ℂ := fun t ↦ circleMap 0 ρ (2 * Real.pi * t)
+      ∃ f : I → ℂ → d → ℂ, IsAnalyticContinuationAlong f γ univ ∧
+        (∀ t, ∀ᶠ z in 𝓝 (γ t), HasDerivAt (f t) ((z⁻¹ • B z) *ᵥ f t z) z) ∧
+        f 0 ρ = a ∧
+        f 1 ρ = P *ᵥ (NormedSpace.exp ((2 * Real.pi * Complex.I) • B 0) *ᵥ (P⁻¹ *ᵥ a)) := by
+  obtain ⟨ℓ, hpow⟩ := hN
+  let k := 2 * ℓ - 1
+  let C := analyticMatrixTaylorCoeff B
+  have hR : 0 < R := lt_of_le_of_lt bot_le hρR
+  have hseries : HasFPowerSeriesOnBall B (mkPiRingSeries ℂ C) 0 R :=
+    hB.hasFPowerSeriesOnBall_eball hR
+  have hC0 : C 0 = nilpotentIndicialMatrix r N := by
+    simpa [C, nilpotentIndicialMatrix] using hB0
+  have had : LieAlgebra.ad ℂ _ N ^ k = 0 :=
+    matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero hpow
+  let P := nilpotentLogFundamentalMatrix C r N k (Complex.log (ρ : ℂ))
+  have hP : IsUnit P := isUnit_nilpotentLogFundamentalMatrix hseries hC0 had
+    (by rwa [Complex.exp_log (by exact_mod_cast hρ.ne')])
+  refine ⟨P, hP, fun a ↦ ?_⟩
+  obtain ⟨f, hf, hsol, h0, h1⟩ :=
+    exists_nilpotent_regularSingular_meridian_continuation hseries hC0 had hρ hρR a
+  refine ⟨f, hf, hsol, h0, ?_⟩
+  simpa only [P, hB0, nilpotentLocalMonodromy, nilpotentIndicialMatrix] using h1
+
 end
 end TauCeti

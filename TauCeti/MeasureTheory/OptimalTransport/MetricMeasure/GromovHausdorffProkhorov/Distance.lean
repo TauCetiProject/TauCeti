@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Realization
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.MeasuredIsometric
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 
 /-!
 # The Gromov–Hausdorff–Prokhorov distance
@@ -27,14 +29,15 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   sets of the middle space are measurable (`TauCeti.ghpEDist_triangle`), by gluing two metric
   couplings along the middle space (Abraham–Delmas–Hoscheit, Lemma 4.2).
 * On a single space it is at most the Lévy–Prokhorov edistance
-  (`TauCeti.ghpEDist_le_levyProkhorovEDist`). Between nonempty spaces carrying measures of equal
-  mass it is at most the larger of the two diameters (`TauCeti.ghpEDist_le_max_ediam`,
-  `TauCeti.ghpEDist_le_max_diam`), so it is finite when both spaces are moreover bounded
-  (`TauCeti.ghpEDist_ne_top`).
-* For metric spaces whose open sets are measurable, it only depends on the measured-isometry
-  classes of the two spaces (`TauCeti.ghpEDist_congr`): measured-isometric spaces are at distance
-  `0` (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`), and the triangle inequality transports
-  the distance along such identifications.
+  (`TauCeti.ghpEDist_le_levyProkhorovEDist`), so a self-map moving almost every point by at most
+  `r` moves a measure by at most `r` (`MeasureTheory.Measure.ghpEDist_map_le_of_edist_le`).
+  Between nonempty spaces carrying measures of equal mass it is at most the larger of the two
+  diameters (`TauCeti.ghpEDist_le_max_ediam`, `TauCeti.ghpEDist_le_max_diam`), so it is finite when
+  both spaces are moreover bounded (`TauCeti.ghpEDist_ne_top`).
+* Measured-isometric metric spaces are at distance `0`
+  (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`). Hence, by the triangle inequality, the distance
+  between metric spaces only depends on their measured-isometry classes, when the open sets of the
+  spaces that replace them are measurable (`TauCeti.ghpEDist_congr`).
 
 ## Main definitions
 
@@ -131,6 +134,15 @@ theorem ghpEDist_le_levyProkhorovEDist (μ ν : Measure X) :
     ghpEDist μ ν ≤ levyProkhorovEDist μ ν :=
   (ghpEDist_le_ghpCost isMetricCoupling_edist μ ν).trans_eq (ghpCost_isMetricCoupling_edist μ ν)
 
+/-- A measure is at distance at most `r` from its image under an a.e.-measurable self-map that moves
+almost every point by at most `r`. -/
+theorem _root_.MeasureTheory.Measure.ghpEDist_map_le_of_edist_le (μ : Measure X) {g : X → X}
+    (hg : AEMeasurable g μ) {r : ℝ≥0∞} (h : ∀ᵐ x ∂μ, edist x (g x) ≤ r) :
+    ghpEDist μ (μ.map g) ≤ r := by
+  refine (ghpEDist_le_levyProkhorovEDist _ _).trans ?_
+  simpa only [Measure.map_id] using
+    μ.levyProkhorovEDist_map_le_of_edist_le aemeasurable_id hg h
+
 /-- The distance from a measure to itself vanishes. -/
 @[simp]
 theorem ghpEDist_self (μ : Measure X) : ghpEDist μ μ = 0 :=
@@ -214,45 +226,47 @@ section Invariance
 variable {X' : Type*} {Y' : Type*} [MetricSpace X] [MeasurableSpace X] [MetricSpace X']
   [MeasurableSpace X'] [MetricSpace Y] [MeasurableSpace Y] [MetricSpace Y'] [MeasurableSpace Y']
 
-/-- **Measured-isometric spaces are at distance zero**, when the open sets of the second space are
-measurable: the measured isometry and the identity embed both spaces onto the second one. -/
-theorem AreMeasuredIsometric.ghpEDist_eq_zero [OpensMeasurableSpace Y] {μ : Measure X}
-    {ν : Measure Y} (h : AreMeasuredIsometric μ ν) : ghpEDist μ ν = 0 := by
+/-- **Measured-isometric spaces are at distance zero**: the measured isometry and the identity embed
+both spaces onto the second one. -/
+theorem AreMeasuredIsometric.ghpEDist_eq_zero {μ : Measure X} {ν : Measure Y}
+    (h : AreMeasuredIsometric μ ν) : ghpEDist μ ν = 0 := by
   obtain ⟨e, he⟩ := areMeasuredIsometric_iff.1 h
-  refine nonpos_iff_eq_zero.1 <| (ghpEDist_le_of_isometry e.isometry isometry_id
-    he.measurable.aemeasurable aemeasurable_id).trans_eq ?_
-  rw [e.surjective.range_eq, range_id, hausdorffEDist_self, he.map_eq, Measure.map_id,
-    levyProkhorovEDist_self, add_zero]
+  exact nonpos_iff_eq_zero.1 <| (ghpEDist_le_ghpCost _ μ ν).trans_eq (e.ghpCost_eq_zero he)
 
-/-- **Invariance in the first space.** Replacing `μ` by a measured-isometric measure does not
-change its distance to any measure, when the open sets of both spaces are measurable. -/
-theorem ghpEDist_congr_left [OpensMeasurableSpace X] [OpensMeasurableSpace X'] {μ : Measure X}
-    {μ' : Measure X'} (h : AreMeasuredIsometric μ μ') [PseudoEMetricSpace Z]
-    [MeasurableSpace Z] (ρ : Measure Z) : ghpEDist μ ρ = ghpEDist μ' ρ := by
+/-- **Invariance in the first space.** Replacing `μ` by a measured-isometric measure `μ'` does not
+change its distance to any measure, when the open sets of the space of `μ'` are measurable. -/
+theorem ghpEDist_congr_left [OpensMeasurableSpace X'] {μ : Measure X} {μ' : Measure X'}
+    (h : AreMeasuredIsometric μ μ') [PseudoEMetricSpace Z] [MeasurableSpace Z] (ρ : Measure Z) :
+    ghpEDist μ ρ = ghpEDist μ' ρ := by
+  obtain ⟨e, he⟩ := areMeasuredIsometric_iff.1 h
+  have : OpensMeasurableSpace X :=
+    e.isometry.isUniformInducing.isInducing.opensMeasurableSpace he.measurable
   refine le_antisymm ?_ ?_
   · calc ghpEDist μ ρ ≤ ghpEDist μ μ' + ghpEDist μ' ρ := ghpEDist_triangle μ μ' ρ
       _ = ghpEDist μ' ρ := by rw [h.ghpEDist_eq_zero, zero_add]
   · calc ghpEDist μ' ρ ≤ ghpEDist μ' μ + ghpEDist μ ρ := ghpEDist_triangle μ' μ ρ
       _ = ghpEDist μ ρ := by rw [ghpEDist_comm, h.ghpEDist_eq_zero, zero_add]
 
-/-- **Invariance in the second space.** Replacing `ν` by a measured-isometric measure does not
-change its distance to any measure, when the open sets of both spaces are measurable. -/
-theorem ghpEDist_congr_right [OpensMeasurableSpace Y] [OpensMeasurableSpace Y'] {ν : Measure Y}
-    {ν' : Measure Y'} (h : AreMeasuredIsometric ν ν') [PseudoEMetricSpace Z]
-    [MeasurableSpace Z] (ρ : Measure Z) : ghpEDist ρ ν = ghpEDist ρ ν' := by
+/-- **Invariance in the second space.** Replacing `ν` by a measured-isometric measure `ν'` does not
+change its distance to any measure, when the open sets of the space of `ν'` are measurable. -/
+theorem ghpEDist_congr_right [OpensMeasurableSpace Y'] {ν : Measure Y} {ν' : Measure Y'}
+    (h : AreMeasuredIsometric ν ν') [PseudoEMetricSpace Z] [MeasurableSpace Z] (ρ : Measure Z) :
+    ghpEDist ρ ν = ghpEDist ρ ν' := by
   rw [ghpEDist_comm, ghpEDist_congr_left h, ghpEDist_comm]
 
 /-- **Invariance.** The distance only depends on the measured-isometry classes of the two spaces,
-which may lie in other universes, when the open sets of all four spaces are measurable. -/
-theorem ghpEDist_congr [OpensMeasurableSpace X] [OpensMeasurableSpace X'] [OpensMeasurableSpace Y]
-    [OpensMeasurableSpace Y'] {μ : Measure X} {μ' : Measure X'} {ν : Measure Y} {ν' : Measure Y'}
+which may lie in other universes, when the open sets of the spaces of `μ'` and `ν'` are
+measurable. -/
+theorem ghpEDist_congr [OpensMeasurableSpace X'] [OpensMeasurableSpace Y'] {μ : Measure X}
+    {μ' : Measure X'} {ν : Measure Y} {ν' : Measure Y'}
     (hμ : AreMeasuredIsometric μ μ') (hν : AreMeasuredIsometric ν ν') :
     ghpEDist μ ν = ghpEDist μ' ν' :=
   (ghpEDist_congr_left hμ ν).trans (ghpEDist_congr_right hν μ')
 
-/-- **Invariance** of the real distance. -/
-theorem ghpDist_congr [OpensMeasurableSpace X] [OpensMeasurableSpace X'] [OpensMeasurableSpace Y]
-    [OpensMeasurableSpace Y'] {μ : Measure X} {μ' : Measure X'} {ν : Measure Y} {ν' : Measure Y'}
+/-- **Invariance** of the real distance, when the open sets of the spaces of `μ'` and `ν'` are
+measurable. -/
+theorem ghpDist_congr [OpensMeasurableSpace X'] [OpensMeasurableSpace Y'] {μ : Measure X}
+    {μ' : Measure X'} {ν : Measure Y} {ν' : Measure Y'}
     (hμ : AreMeasuredIsometric μ μ') (hν : AreMeasuredIsometric ν ν') :
     ghpDist μ ν = ghpDist μ' ν' := by
   rw [ghpDist_def, ghpDist_def, ghpEDist_congr hμ hν]

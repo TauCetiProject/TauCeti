@@ -8,9 +8,9 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Berge
 
 import TauCeti.Combinatorics.SetFamily.SetPairs
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
 
 /-!
@@ -315,22 +315,8 @@ vertex leaves a path, which is bipartite. -/
 theorem isMinimalImperfect_cycleGraph_of_odd {n : ℕ} (hn : 5 ≤ n) (ho : Odd n) :
     (cycleGraph n).IsMinimalImperfect := by
   refine isMinimalImperfect_iff_forall_compl_singleton.2
-    ⟨not_isPerfect_cycleGraph_of_odd hn ho, fun v ↦ IsBipartite.isPerfect ?_⟩
-  -- a vertex below `v` gets the parity of its value, a vertex above `v` the other parity; as `n`
-  -- is odd, the colours alternate along the path `v + 1, …, n - 1, 0, …, v - 1`
-  let f : ({v}ᶜ : Set (Fin n)) → Bool := fun a ↦
-    decide ((if (a : Fin n).val < v.val then (a : Fin n).val else (a : Fin n).val + 1) % 2 = 0)
-  refine (Coloring.mk f fun {a b} hab ↦ ?_).colorable.mono (by simp)
-  have ha : (a : Fin n) ≠ v := a.property
-  have hb : (b : Fin n) ≠ v := b.property
-  rw [induce_adj, TauCeti.cycleGraph_adj_iff_val (by omega)] at hab
-  rw [Fin.ne_iff_vne] at ha hb
-  obtain ⟨k, hk⟩ := ho
-  have := (a : Fin n).isLt
-  have := (b : Fin n).isLt
-  have := v.isLt
-  simp only [f, ne_eq, decide_eq_decide]
-  split_ifs <;> omega
+    ⟨not_isPerfect_cycleGraph_of_odd hn ho,
+      fun v ↦ IsBipartite.isPerfect (colorable_induce_compl_singleton_cycleGraph v)⟩
 
 /-! ### Minimum imperfect graphs -/
 

@@ -30,8 +30,10 @@ whose integrals converge.
 * `TauCeti.IsQuasilocalFun.tendsto_integral`: integrals of a bounded measurable quasilocal
   function converge along measures whose masses of cylinder events converge to those of a finite
   measure.
-* `TauCeti.Specification.isGibbs_of_tendsto`: for a uniformly quasilocal specification, a local
-  limit of measures each of which is eventually invariant under every kernel `γ_Λ` is Gibbs.
+* `TauCeti.Specification.isGibbs_of_tendsto_toReal_bind_sub`: for a uniformly quasilocal
+  specification, a local limit of measures that are asymptotically invariant under every kernel
+  `γ_Λ` on cylinder events is Gibbs; `TauCeti.Specification.isGibbs_of_tendsto` is the case of
+  measures each of which is eventually invariant.
 * `TauCeti.Specification.isGibbs_of_tendsto_bind`: a local limit of measures `ν i γ_{Λ i}`,
   with `Λ i` tending to `I`, is Gibbs (Georgii, Theorem (4.17)).
 * `TauCeti.Specification.isGibbs_of_mapClusterPt_bind`: for probability measures `ν i`, every
@@ -94,14 +96,18 @@ variable {Γ : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace S]
 
 variable {γ : Specification (⊤ : Subshift Γ I S)}
 
-/-- **Local limits of eventually invariant measures are Gibbs.** Let `γ` be a uniformly
+/-- **Local limits of asymptotically invariant measures are Gibbs.** Let `γ` be a uniformly
 quasilocal specification on the full shift, and let measures `μs i` be such that, for every
-finite `Λ`, eventually along a nontrivial filter `μs i γ_Λ = μs i`. If the masses of all
-measurable cylinder events under `μs i` converge to those under a finite measure `μ`, then `μ` is
-Gibbs. -/
-theorem isGibbs_of_tendsto (hγ : γ.IsUniformlyQuasilocal) {ι : Type*} {l : Filter ι} [l.NeBot]
-    {μs : ι → Measure (⊤ : Subshift Γ I S)} {μ : Measure (⊤ : Subshift Γ I S)}
-    [IsFiniteMeasure μ] (hμs : ∀ Λ : Finset I, ∀ᶠ i in l, (μs i).bind (γ.kernel Λ) = μs i)
+finite `Λ` and every measurable cylinder event `C`, the real masses `(μs i γ_Λ)(C)` and
+`(μs i)(C)` (in `ENNReal.toReal`, so `0` where infinite) differ by a quantity tending to `0` along
+a nontrivial filter. If the masses of all measurable cylinder events under `μs i` converge to
+those under a finite measure `μ`, then `μ` is Gibbs. -/
+theorem isGibbs_of_tendsto_toReal_bind_sub (hγ : γ.IsUniformlyQuasilocal) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {μs : ι → Measure (⊤ : Subshift Γ I S)}
+    {μ : Measure (⊤ : Subshift Γ I S)} [IsFiniteMeasure μ]
+    (hμs : ∀ (Λ : Finset I), ∀ A ∈ measurableCylinders (fun _ : I ↦ S),
+      Tendsto (fun i ↦ ((μs i).bind (γ.kernel Λ) ((↑) ⁻¹' A)).toReal -
+        (μs i ((↑) ⁻¹' A)).toReal) l (𝓝 0))
     (h : ∀ A ∈ measurableCylinders (fun _ : I ↦ S),
       Tendsto (fun i ↦ μs i ((↑) ⁻¹' A)) l (𝓝 (μ ((↑) ⁻¹' A)))) :
     γ.IsGibbs μ := by
@@ -117,24 +123,39 @@ theorem isGibbs_of_tendsto (hγ : γ.IsUniformlyQuasilocal) {ι : Type*} {l : Fi
   have hfC (ω : I → S) : |f ω| ≤ 1 := by
     rw [abs_of_nonneg ENNReal.toReal_nonneg]
     exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using prob_le_one)
-  -- For a finite measure `ν`, the integral of `f` is the real part of `∫⁻ γ_Λ (C | ·) dν`.
+  -- the integral of `f` is the real part of `∫⁻ γ_Λ (C | ·)`
   have hreal (ν : Measure (⊤ : Subshift Γ I S)) :
       ∫ ω, f ω.val ∂ν =
         (∫⁻ ω, γ.kernel Λ ω ((↑) ⁻¹' cylinder (α := fun _ : I ↦ S) s t) ∂ν).toReal :=
-    integral_toReal (γ.measurable_kernel_apply Λ hC).aemeasurable
-      (ae_of_all _ fun _ ↦ measure_lt_top _ _)
+    γ.integral_kernel_real Λ hC ν
   have hlim := (isUniformlyQuasilocal_iff.1 hγ Λ s t ht).tendsto_integral hfm hfC h
   have hlim' : Tendsto (fun i ↦ ∫ ω, f ω.val ∂μs i) l
       (𝓝 (μ ((↑) ⁻¹' cylinder (α := fun _ : I ↦ S) s t)).toReal) := by
-    refine ((ENNReal.tendsto_toReal (measure_ne_top μ _)).comp
-      (h _ (cylinder_mem_measurableCylinders s t ht))).congr' ?_
-    filter_upwards [hμs Λ] with i hi
-    rw [Function.comp_apply, hreal, ← Measure.bind_apply hC
-      (γ.measurable_kernel Λ).aemeasurable, hi]
+    have hsum := ((ENNReal.tendsto_toReal (measure_ne_top μ _)).comp
+      (h _ (cylinder_mem_measurableCylinders s t ht))).add
+        (hμs Λ _ (cylinder_mem_measurableCylinders s t ht))
+    rw [add_zero] at hsum
+    refine hsum.congr fun i ↦ ?_
+    rw [Function.comp_apply, hreal, ← Measure.bind_apply hC (γ.measurable_kernel Λ).aemeasurable,
+      add_sub_cancel]
   rw [← ENNReal.toReal_eq_toReal_iff' ?_ (measure_ne_top μ _), ← hreal]
   · exact tendsto_nhds_unique hlim hlim'
   · exact ne_top_of_le_ne_top (measure_ne_top μ univ)
       ((lintegral_mono fun _ ↦ prob_le_one).trans_eq lintegral_one)
+
+/-- **Local limits of eventually invariant measures are Gibbs.** Let `γ` be a uniformly
+quasilocal specification on the full shift, and let measures `μs i` be such that, for every
+finite `Λ`, eventually along a nontrivial filter `μs i γ_Λ = μs i`. If the masses of all
+measurable cylinder events under `μs i` converge to those under a finite measure `μ`, then `μ` is
+Gibbs. -/
+theorem isGibbs_of_tendsto (hγ : γ.IsUniformlyQuasilocal) {ι : Type*} {l : Filter ι} [l.NeBot]
+    {μs : ι → Measure (⊤ : Subshift Γ I S)} {μ : Measure (⊤ : Subshift Γ I S)}
+    [IsFiniteMeasure μ] (hμs : ∀ Λ : Finset I, ∀ᶠ i in l, (μs i).bind (γ.kernel Λ) = μs i)
+    (h : ∀ A ∈ measurableCylinders (fun _ : I ↦ S),
+      Tendsto (fun i ↦ μs i ((↑) ⁻¹' A)) l (𝓝 (μ ((↑) ⁻¹' A)))) :
+    γ.IsGibbs μ :=
+  isGibbs_of_tendsto_toReal_bind_sub hγ (fun Λ _ _ ↦ tendsto_const_nhds.congr' <|
+    (hμs Λ).mono fun i hi ↦ by simp only [hi, sub_self]) h
 
 /-- **Local limits are Gibbs** (Georgii, Theorem (4.17)). Let `γ` be a uniformly quasilocal
 specification on the full shift, let finite volumes `Λ i` tend to `I` along a nontrivial filter,
