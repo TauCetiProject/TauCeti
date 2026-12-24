@@ -85,13 +85,24 @@ local notation "F₀" => vF.valuationSubring
 local notation "L₀" => vL.valuationSubring
 local notation "M₀" => vM.valuationSubring
 
+/-- If `a · x · (b · y) ≤ a · b` with `a · x` and `b · y` positive, then `x = y = 1`. -/
+private theorem eq_one_and_eq_one_of_mul_mul_le {a b x y : ℕ} (h₁ : 0 < a * x) (h₂ : 0 < b * y)
+    (h : a * x * (b * y) ≤ a * b) : x = 1 ∧ y = 1 := by
+  obtain ⟨ha, hx⟩ := CanonicallyOrderedAdd.mul_pos.1 h₁
+  obtain ⟨hb, hy⟩ := CanonicallyOrderedAdd.mul_pos.1 h₂
+  refine mul_eq_one.1 (le_antisymm ?_ (Nat.mul_pos hx hy))
+  exact Nat.le_of_mul_le_mul_left (by linarith) (Nat.mul_pos ha hb)
+
 include hF hFres hM
 
 /-- The chain of inequalities `e(M/F) · f(M/F) ≤ [M : F] ≤ e(L/K) · f(L/K)` collapses: `M / L`
-has `e = f = 1`, and `[M : F] = e(L/K) · f(L/K)`. -/
+has `e = f = 1`, `[M : F] = e(L/K) · f(L/K)`, `e(M/F) = e(L/K)` and `f(M/F) = f(L/K)`. -/
 private theorem ramificationIdx_eq_one_and_finrank_residueField_eq_one_of_finrank_le :
     vM.ramificationIdx L = 1 ∧ finrank (ResidueField L₀) (ResidueField M₀) = 1 ∧
-      finrank F M = vL.ramificationIdx K * finrank (ResidueField K₀) (ResidueField L₀) := by
+      finrank F M = vL.ramificationIdx K * finrank (ResidueField K₀) (ResidueField L₀) ∧
+      vM.ramificationIdx F = vL.ramificationIdx K ∧
+      finrank (ResidueField F₀) (ResidueField M₀) =
+        finrank (ResidueField K₀) (ResidueField L₀) := by
   have := HasExtension.comp vK vF vM
   have hfF : finrank (ResidueField K₀) (ResidueField F₀) = 1 :=
     Algebra.finrank_eq_one_iff_bijective_algebraMap.2
@@ -103,29 +114,16 @@ private theorem ramificationIdx_eq_one_and_finrank_residueField_eq_one_of_finran
       finrank (ResidueField K₀) (ResidueField L₀) *
         finrank (ResidueField L₀) (ResidueField M₀) := by
     rw [← finrank_residueField_tower vK vL vM, finrank_residueField_tower vK vF vM, hfF, one_mul]
-  -- The fundamental inequality for `M / F`, with positive factors on the left.
+  -- The fundamental inequality for `M / F`, whose factors on the left are positive.
   have hfund := ramificationIdx_mul_finrank_residueField_le_finrank vF vM
   have he0 : 0 < vM.ramificationIdx F := vM.ramificationIdx_pos
   have hf0 : 0 < finrank (ResidueField F₀) (ResidueField M₀) := finrank_pos
-  rw [he, hf] at hfund
   rw [he] at he0
   rw [hf] at hf0
-  -- Write `e(L/K) = a`, `f(L/K) = b`, `e(M/L) = x`, `f(M/L) = y`: then `a x b y ≤ [M : F] ≤ a b`.
-  generalize vL.ramificationIdx K = a at *
-  generalize finrank (ResidueField K₀) (ResidueField L₀) = b at *
-  generalize vM.ramificationIdx L = x at *
-  generalize finrank (ResidueField L₀) (ResidueField M₀) = y at *
-  have hab : 0 < a * b :=
-    Nat.mul_pos (Nat.pos_of_mul_pos_right he0) (Nat.pos_of_mul_pos_right hf0)
-  have hxy : x * y ≤ 1 := Nat.le_of_mul_le_mul_left
-    (calc a * b * (x * y) = a * x * (b * y) := by ring
-      _ ≤ a * b * 1 := by rw [mul_one]; exact hfund.trans hM) hab
-  have hx : x = 1 := le_antisymm ((Nat.le_mul_of_pos_right x (Nat.pos_of_mul_pos_left hf0)).trans
-    hxy) (Nat.pos_of_mul_pos_left he0)
-  have hy : y = 1 := le_antisymm ((Nat.le_mul_of_pos_left y (Nat.pos_of_mul_pos_left he0)).trans
-    hxy) (Nat.pos_of_mul_pos_left hf0)
-  subst hx hy
-  exact ⟨rfl, rfl, le_antisymm hM (by simpa using hfund)⟩
+  rw [he, hf] at hfund ⊢
+  obtain ⟨hx, hy⟩ := eq_one_and_eq_one_of_mul_mul_le he0 hf0 (hfund.trans hM)
+  rw [hx, hy, mul_one, mul_one] at hfund ⊢
+  exact ⟨rfl, rfl, le_antisymm hM hfund, rfl, rfl⟩
 
 /-- If `F / K` is immediate and `[M : F] ≤ e(L/K) · f(L/K)`, then `e(M/L) = 1`: the value group
 of `M` is that of `L`. -/
@@ -144,24 +142,18 @@ include vM in
 /-- If `F / K` is immediate and `[M : F] ≤ e(L/K) · f(L/K)`, then `[M : F] = e(L/K) · f(L/K)`. -/
 theorem finrank_eq_ramificationIdx_mul_finrank_residueField_of_finrank_le :
     finrank F M = vL.ramificationIdx K * finrank (ResidueField K₀) (ResidueField L₀) :=
-  (ramificationIdx_eq_one_and_finrank_residueField_eq_one_of_finrank_le vL vM hF hFres hM).2.2
+  (ramificationIdx_eq_one_and_finrank_residueField_eq_one_of_finrank_le vL vM hF hFres hM).2.2.1
 
 /-- If `F / K` is immediate and `[M : F] ≤ e(L/K) · f(L/K)`, then `e(M/F) = e(L/K)`. -/
-theorem ramificationIdx_eq_of_finrank_le : vM.ramificationIdx F = vL.ramificationIdx K := by
-  rw [← mul_one (vL.ramificationIdx K), ← ramificationIdx_eq_one_of_finrank_le vL vM hF hFres hM,
-    ← ramificationIdx_tower K vL vM, ramificationIdx_tower K vF vM, hF, one_mul]
+theorem ramificationIdx_eq_of_finrank_le : vM.ramificationIdx F = vL.ramificationIdx K :=
+  (ramificationIdx_eq_one_and_finrank_residueField_eq_one_of_finrank_le
+    vL vM hF hFres hM).2.2.2.1
 
 /-- If `F / K` is immediate and `[M : F] ≤ e(L/K) · f(L/K)`, then `f(M/F) = f(L/K)`. -/
 theorem finrank_residueField_eq_of_finrank_le :
-    finrank (ResidueField F₀) (ResidueField M₀) = finrank (ResidueField K₀) (ResidueField L₀) := by
-  have := HasExtension.comp vK vF vM
-  have hfF : finrank (ResidueField K₀) (ResidueField F₀) = 1 :=
-    Algebra.finrank_eq_one_iff_bijective_algebraMap.2
-      ⟨(algebraMap (ResidueField K₀) (ResidueField F₀)).injective, hFres⟩
-  rw [← mul_one (finrank (ResidueField K₀) (ResidueField L₀)),
-    ← (ramificationIdx_eq_one_and_finrank_residueField_eq_one_of_finrank_le
-      vL vM hF hFres hM).2.1, ← finrank_residueField_tower vK vL vM,
-    finrank_residueField_tower vK vF vM, hfF, one_mul]
+    finrank (ResidueField F₀) (ResidueField M₀) = finrank (ResidueField K₀) (ResidueField L₀) :=
+  (ramificationIdx_eq_one_and_finrank_residueField_eq_one_of_finrank_le
+    vL vM hF hFres hM).2.2.2.2
 
 /-- **Equality in the fundamental inequality after an immediate base change**: if `F / K` is
 immediate and `[M : F] ≤ e(L/K) · f(L/K)`, then `e(M/F) · f(M/F) = [M : F]`. -/

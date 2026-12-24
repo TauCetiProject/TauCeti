@@ -27,6 +27,8 @@ when the residue extension `k_M / k_K` is infinite.
 
 * `Valuation.HasExtension.comap_algebraMap`: restrictions of a valuation along a scalar tower are
   extensions of each other.
+* `Valuation.HasExtension.isScalarTower_integer`: the valuation integers of a tower of valued
+  rings form a scalar tower.
 * `Valuation.HasExtension.isScalarTower_valuationSubring`: the valuation rings of a tower of
   valued fields form a scalar tower.
 * `Valuation.HasExtension.finrank_residueField_tower`: the residue degree is multiplicative in
@@ -52,6 +54,17 @@ instance comap_algebraMap {A B Ω Γ : Type*} [CommRing A] [CommRing B] [Ring Ω
     (w.comap (algebraMap A Ω)).HasExtension (w.comap (algebraMap B Ω)) :=
   ⟨by rw [← comap_comp, ← IsScalarTower.algebraMap_eq]⟩
 
+/-- **The valuation integers of a tower of valued rings form a scalar tower** `R₀ → A₀ → B₀`. -/
+instance isScalarTower_integer {R A B Γ₀ Γ₁ Γ₂ : Type*} [CommRing R] [CommRing A] [Ring B]
+    [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
+    [LinearOrderedCommGroupWithZero Γ₂]
+    (vR : Valuation R Γ₀) (vA : Valuation A Γ₁) (vB : Valuation B Γ₂)
+    [vR.HasExtension vA] [vA.HasExtension vB] [vR.HasExtension vB] :
+    IsScalarTower vR.integer vA.integer vB.integer :=
+  .of_algebraMap_eq fun x ↦ Subtype.ext <| by
+    simp only [val_algebraMap, ← IsScalarTower.algebraMap_apply]
+
 variable {K L M Γ₀ Γ₁ Γ₂ : Type*} [Field K] [Field L] [Field M]
   [Algebra K L] [Algebra L M] [Algebra K M] [IsScalarTower K L M]
   [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
@@ -62,8 +75,7 @@ variable {K L M Γ₀ Γ₁ Γ₂ : Type*} [Field K] [Field L] [Field M]
 /-- **The valuation rings of a tower of valued fields form a scalar tower** `K₀ → L₀ → M₀`. -/
 instance isScalarTower_valuationSubring :
     IsScalarTower vK.valuationSubring vL.valuationSubring vM.valuationSubring :=
-  .of_algebraMap_eq fun x ↦ Subtype.ext <| by
-    simp only [coe_algebraMap_valuationSubring_eq, ← IsScalarTower.algebraMap_apply]
+  inferInstanceAs (IsScalarTower vK.integer vL.integer vM.integer)
 
 /-- **The residue degree is multiplicative in towers**:
 `[k_M : k_K] = [k_L : k_K] · [k_M : k_L]`, with both sides `0` when `k_M / k_K` is infinite. -/
