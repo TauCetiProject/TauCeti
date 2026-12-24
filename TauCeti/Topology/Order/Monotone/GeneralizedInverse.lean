@@ -10,15 +10,14 @@ public import Mathlib.Topology.Order.Cadlag
 /-!
 # Generalized inverses of monotone functions
 
-The left-continuous generalized inverse of a monotone function `f` sends a level `a` to the infimum
-`sInf {s | a ≤ f s}` of the points at which `f` has reached `a`. If `f` is right-continuous, reaches
-`a`, and the set of points where it has done so is bounded below, then this infimum is at most `t`
-exactly when `a ≤ f t` (`Monotone.csInf_setOf_le_le_iff`).
+The generalized inverse of a monotone function `f` sends a level `a` to the infimum
+`sInf {s | a ≤ f s}` of an upper level set of `f`. If `f` is right-continuous and this set is
+nonempty and bounded below, then the infimum is at most `t` exactly when `a ≤ f t`
+(`Monotone.csInf_setOf_le_le_iff`); in particular the infimum then belongs to the set.
 
-Convergence of monotone functions at the points of a dense set passes to the points at which they
-reach a level that the limit crosses strictly (`TauCeti.tendsto_csInf_setOf_le`). For nondecreasing
-càdlàg clocks converging at the continuity times of the limit, this gives the convergence of the
-times at which they reach such a level.
+Convergence of monotone functions at the points of a dense set passes to the infima of their upper
+level sets, for a level that the limit crosses strictly (`Dense.tendsto_csInf_setOf_le`). This
+applies to nondecreasing càdlàg clocks converging at the continuity times of the limit.
 -/
 
 public section
@@ -26,9 +25,9 @@ public section
 open Filter Set
 open scoped Topology
 
-/-- **Galois property of the generalized inverse.** If a monotone right-continuous function `f`
-reaches the level `a`, and the set of points where it has done so is bounded below, then the infimum
-of that set is at most `t` exactly when `a ≤ f t`. -/
+/-- **Galois property of the generalized inverse.** Let `f` be monotone and right-continuous. If the
+upper level set `{s | a ≤ f s}` is nonempty and bounded below, then its infimum is at most `t`
+exactly when `a ≤ f t`. -/
 theorem Monotone.csInf_setOf_le_le_iff {X Y : Type*} [ConditionallyCompleteLinearOrder X]
     [TopologicalSpace X] [OrderTopology X] [Preorder Y] [TopologicalSpace Y] [ClosedIciTopology Y]
     {f : X → Y} (hf : Monotone f) {a : Y} (hr : IsRightContinuous f)
@@ -38,13 +37,11 @@ theorem Monotone.csInf_setOf_le_le_iff {X Y : Type*} [ConditionallyCompleteLinea
   exact isClosed_Ici.closure_subset <| (isRightContinuous_iff_continuousWithinAt_Ici.1 hr _ |>.mono
     fun s hs ↦ csInf_le hb hs).mem_closure (csInf_mem_closure hne hb) fun _ hs ↦ hs
 
-namespace TauCeti
-
 /-- **Convergence of generalized inverses.** Let monotone functions `f i` converge to `g` at the
 points of a dense set, where `g` is below the level `a` before `u` and above it after `u`. If the
-`f i` eventually reach `a`, then the infima of the points where they have reached `a` converge to
-`u`. If `u` is not a greatest element, the `f i` eventually reach `a` automatically. -/
-theorem tendsto_csInf_setOf_le {ι X Y : Type*} [ConditionallyCompleteLinearOrder X]
+upper level sets `{s | a ≤ f i s}` are eventually nonempty, then their infima converge to `u`. If
+`u` is not a greatest element, these sets are eventually nonempty automatically. -/
+theorem Dense.tendsto_csInf_setOf_le {ι X Y : Type*} [ConditionallyCompleteLinearOrder X]
     [TopologicalSpace X] [OrderTopology X] [DenselyOrdered X] [LinearOrder Y] [TopologicalSpace Y]
     [OrderClosedTopology Y] {l : Filter ι} {f : ι → X → Y} {g : X → Y} {a : Y} {u : X}
     {S : Set X} (hS : Dense S) (hfg : ∀ t ∈ S, Tendsto (fun i ↦ f i t) l (𝓝 (g t)))
@@ -52,7 +49,7 @@ theorem tendsto_csInf_setOf_le {ι X Y : Type*} [ConditionallyCompleteLinearOrde
     (hlt : ∀ s < u, g s < a) (hgt : ∀ s, u < s → a < g s)
     (hne : ∀ᶠ i in l, {s | a ≤ f i s}.Nonempty) :
     Tendsto (fun i ↦ sInf {s | a ≤ f i s}) l (𝓝 u) := by
-  -- Points before `u` are eventually lower bounds of the sets of points where the level is reached.
+  -- Points before `u` are eventually lower bounds of the upper level sets.
   have hlb (c : X) (hcS : c ∈ S) (hc : c < u) : ∀ᶠ i in l, c ∈ lowerBounds {s | a ≤ f i s} := by
     filter_upwards [hf, (hfg c hcS).eventually_lt_const (hlt c hc)] with i hi hic s hs
     exact (hi.reflect_lt (hic.trans_le hs)).le
@@ -69,5 +66,3 @@ theorem tendsto_csInf_setOf_le {ι X Y : Type*} [ConditionallyCompleteLinearOrde
   · obtain ⟨c, hcS, huc, hcb⟩ := hS.exists_between hub
     filter_upwards [hb, (hfg c hcS).eventually_const_lt (hgt c huc)] with i hi hc
     exact (csInf_le hi hc.le).trans_lt hcb
-
-end TauCeti

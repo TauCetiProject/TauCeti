@@ -149,6 +149,13 @@ theorem comp_comp (x : Cadlag E) {y z : Cadlag ℝ≥0} (hy : Monotone y) (hz : 
   rw [coe_comp_of_monotone x (by simpa using c.monotone)]
   simp
 
+/-- Rescaling the time and the values of a càdlàg path gives a càdlàg function. The speed `a = 0` is
+allowed. -/
+theorem isCadlag_smul_comp_mul {M : Type*} [SMul M E] [ContinuousConstSMul M E] (x : Cadlag E)
+    (c : M) (a : ℝ≥0) : IsCadlag fun t ↦ c • x (a * t) :=
+  (x.isCadlag.comp_monotone (fun _ _ h ↦ mul_le_mul_right h a)
+    (continuous_const_mul a)).fun_continuous_comp (continuous_const_smul c)
+
 end Defs
 
 /-! ### Continuity -/
@@ -175,32 +182,11 @@ theorem _root_.Filter.Tendsto.cadlagComp_of_forall_continuousAt (hx : Tendsto x 
   exact (continuousAt_eval₂_iff.2 (hcont T s hs)).tendsto.comp
     ((hx.comp tendsto_fst).prodMk_nhds tendsto_snd)
 
-/-- Let monotone functions `z i` converge pointwise to a strictly increasing `g`. On any finite set
-`F` of positive times, time changes of vanishing log-slope can be chosen to send each `u ∈ F` to the
-time at which `z i` reaches the level `g u`. -/
-private theorem exists_tendsto_logSlope_apply_eq_csInf {z : ι → ℝ≥0 → ℝ≥0} {g : ℝ≥0 → ℝ≥0}
-    (hz : ∀ᶠ i in l, Monotone (z i)) (hzg : ∀ t, Tendsto (fun i ↦ z i t) l (𝓝 (g t)))
-    (hg : StrictMono g) (F : Finset ℝ≥0) :
-    ∃ m : ι → ℝ≥0 ≃o ℝ≥0, Tendsto (fun i ↦ (m i).logSlope) l (𝓝 0) ∧
-      ∀ᶠ i in l, ∀ u ∈ F, u ≠ 0 → m i u = sInf {s | g u ≤ z i s} := by
-  let f (i : ι) (u : ℝ≥0) : ℝ≥0 := if u = 0 then 0 else sInf {s | g u ≤ z i s}
-  have hf (u : ℝ≥0) : Tendsto (fun i ↦ f i u) l (𝓝 u) := by
-    rcases eq_or_ne u 0 with rfl | hu
-    · simpa [f] using tendsto_const_nhds
-    simp only [f, hu, ite_false]
-    refine tendsto_csInf_setOf_le dense_univ (fun t _ ↦ hzg t) hz (fun s hs ↦ hg hs)
-      (fun s hs ↦ hg hs) ?_
-    filter_upwards [(hzg (u + 1)).eventually_const_lt (hg (lt_add_one u))] with i hi
-    exact ⟨u + 1, hi.le⟩
-  obtain ⟨m, hm, he⟩ := F.exists_tendsto_logSlope_eventually_eqOn (f := f) (l := l)
-    (.of_forall fun i ↦ by simp [f]) fun u _ ↦ hf u
-  refine ⟨m, hm, he.mono fun i hi u hu hu0 ↦ ?_⟩
-  simpa only [f, hu0, ite_false] using hi hu
-
 /-- Let `x₀ ∘ g` vary by less than `ε` on `[a, b)`, and let the time change `m` send `a` and `b` to
-the times at which `z` reaches `g a` and `g b`. Then on `[a, b)` the values `z (m t)` and `g t` lie
-between the same levels, so `x₀` takes close values at them. For `a = 0`, where `m a = 0`, the
-values of `z` below `g 0` are controlled by the values of `x₀` just before `g 0`. -/
+the infima of the times at which `z` is at least `g a` and at least `g b`. Then on `[a, b)` the
+values `z (m t)` and `g t` lie between the same levels, so `x₀` takes close values at them. For
+`a = 0`, where `m a = 0`, the values of `z` below `g 0` are controlled by the values of `x₀` just
+before `g 0`. -/
 private theorem edist_apply_le_of_mem_Ico {x₀ : ℝ≥0 → E} {z g : ℝ≥0 → ℝ≥0} (hz : Monotone z)
     (hzr : IsRightContinuous z) (hg : Continuous g) (hgm : Monotone g) {m : ℝ≥0 ≃o ℝ≥0}
     {a b t : ℝ≥0} {ε : ℝ≥0∞}
@@ -253,7 +239,8 @@ theorem _root_.Filter.Tendsto.cadlagComp_of_strictMono (hx : Tendsto x l (𝓝 x
   obtain ⟨v, p, hp0, hpT, hp, hosc⟩ :=
     (x₀.isCadlag.comp_strictMono hsm hy₀).exists_partition_edist_lt hδ3 (T + 1)
   rw [bot_eq_zero'] at hp0
-  obtain ⟨m, hm, he⟩ := exists_tendsto_logSlope_apply_eq_csInf hz hzy hsm (Finset.univ.image p)
+  obtain ⟨m, hm, he⟩ := (Finset.univ.image p).exists_tendsto_logSlope_apply_eq_csInf hz dense_univ
+    (fun t _ ↦ hzy t) hsm
   have hinit : ∀ᶠ i in l, Icc (z i 0) (y₀ 0) ⊆ {s | edist (x₀ s) (x₀ (y₀ 0)) < δ / 3} :=
     ((hzy 0).Icc tendsto_const_nhds).eventually
       (eventually_smallSets_subset.2 (hx₀.eventually (Metric.eball_mem_nhds _ hδ3)))
@@ -293,13 +280,6 @@ theorem continuousWithinAt_comp {x : Cadlag E} {y : Cadlag ℝ≥0}
   · exact hfst.cadlagComp_of_forall_continuousAt hsnd self_mem_nhdsWithin
       fun _ _ _ ↦ hx.continuousAt
   · exact hfst.cadlagComp_of_strictMono hsnd self_mem_nhdsWithin hy hsm hx
-
-/-- Rescaling the time and the values of a càdlàg path gives a càdlàg function. The speed `a = 0` is
-allowed. -/
-theorem isCadlag_smul_comp_mul {M : Type*} [SMul M E] [ContinuousConstSMul M E] (x : Cadlag E)
-    (c : M) (a : ℝ≥0) : IsCadlag fun t ↦ c • x (a * t) :=
-  (x.isCadlag.comp_monotone (fun _ _ h ↦ mul_le_mul_right h a)
-    (continuous_const_mul a)).fun_continuous_comp (continuous_const_smul c)
 
 /-- **Continuity of scaling.** The path `t ↦ c • x (a * t)` depends continuously on the path `x`,
 the scalar `c` and the speed `a`, for the J1 topology on paths. The speed `a = 0` is allowed. By

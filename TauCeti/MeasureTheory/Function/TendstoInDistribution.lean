@@ -247,8 +247,8 @@ provided that these maps are almost everywhere measurable. For `D = univ` this i
 `TauCeti.TendstoInOuterDistribution.comp_of_tendsto`, which is about sequences and assumes a
 separable set carrying the limit. -/
 theorem TendstoInDistribution.comp_of_ae_continuousWithinAt [HasOuterApproxClosed E] {F : Type*}
-    [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] {l : Filter ι} [l.IsCountablyGenerated]
-    {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F} {D : Set E}
+    [TopologicalSpace F] [MeasurableSpace F] [OpensMeasurableSpace F] {l : Filter ι}
+    [l.IsCountablyGenerated] {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F} {D : Set E}
     (h : TendstoInDistribution X l Z μ μ') (hD : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, X i ω ∈ D)
     (hmeas : ∀ i, AEMeasurable (g ∘ X i) (μ i)) (hmeasZ : AEMeasurable (g ∘ Z) μ')
     (hcont : ∀ᵐ ω ∂μ', ContinuousWithinAt g D (Z ω)) :

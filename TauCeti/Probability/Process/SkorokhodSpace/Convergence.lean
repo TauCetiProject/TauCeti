@@ -264,12 +264,8 @@ theorem exists_orderIso_tendstoLocallyUniformly_of_tendsto (h : Tendsto x l (�
     simpa only [OrderIso.apply_symm_apply, id_eq] using
       (le_iSup (fun s ↦ edist (r i s) s) ((r i).symm t)).trans_lt hi
   · refine tendstoLocallyUniformly_of_forall_exists_nhds fun t ↦
-      ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t), ?_⟩
-    rw [EMetric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [(hx (t + 1)).eventually_lt_const hε] with i hi s hs
-    rw [edist_comm]
-    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hi
+      ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t),
+        tendstoUniformlyOn_iff_tendsto_iSup_edist.2 (hx (t + 1))⟩
 
 /-- The monotone càdlàg paths form a closed set in the J1 topology. -/
 theorem isClosed_setOf_monotone [Preorder E] [OrderClosedTopology E] :

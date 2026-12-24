@@ -90,7 +90,7 @@ def const [TopologicalSpace E] (e : E) : Cadlag E :=
   rfl
 
 /-- Every càdlàg path is continuous at time `0`, where right-continuity is continuity. -/
-theorem continuousAt_zero [TopologicalSpace E] (x : Cadlag E) : ContinuousAt x 0 :=
+@[simp] theorem continuousAt_zero [TopologicalSpace E] (x : Cadlag E) : ContinuousAt x 0 :=
   (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
 
 section OfFun

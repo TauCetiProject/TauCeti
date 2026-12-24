@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.ENorm
 
 /-!
 # Continuous paths in the half-line Skorokhod space
@@ -72,12 +73,7 @@ theorem tendsto_of_tendstoLocallyUniformly
     fun T ↦ ?_
   have hT : IsCompact (Iic T) := (Icc_bot (a := T)) ▸ isCompact_Icc
   have hu := tendstoLocallyUniformly_iff_forall_isCompact.1 h _ hT
-  rw [ENNReal.tendsto_nhds_zero]
-  intro ε hε
-  filter_upwards [EMetric.tendstoUniformlyOn_iff.1 hu ε hε] with i hi
-  refine iSup₂_le fun t ht ↦ ?_
-  rw [OrderIso.refl_apply, edist_comm]
-  exact (hi t ht).le
+  simpa only [OrderIso.refl_apply] using tendstoUniformlyOn_iff_tendsto_iSup_edist.1 hu
 
 /-- J1 convergence to a continuous path is equivalent to locally uniform convergence.
 The approximating paths need only be càdlàg. -/

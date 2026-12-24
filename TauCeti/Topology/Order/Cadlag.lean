@@ -56,24 +56,6 @@ theorem ContinuousWithinAt.continuousAt_of_isBot {α β : Type*} [PartialOrder �
 
 namespace Monotone
 
-/-- Let `g` be monotone with `g s → a` as `s ↑ t` and `g s ≤ a` for `s < t`. If `f` has a left limit
-at `a`, then `f ∘ g` has a left limit at `t`. -/
-theorem exists_tendsto_comp_nhdsLT {α β Y : Type*} [LinearOrder α] [TopologicalSpace α]
-    [ClosedIicTopology α] [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
-    {f : β → Y} {g : α → β} (hg : Monotone g) {t : α} {a : β} (hga : Tendsto g (𝓝[<] t) (𝓝 a))
-    (hle : ∀ s < t, g s ≤ a) (hf : ∃ l, Tendsto f (𝓝[<] a) (𝓝 l)) :
-    ∃ l, Tendsto (f ∘ g) (𝓝[<] t) (𝓝 l) := by
-  by_cases h : ∃ s < t, g s = a
-  · -- `g` is constant just before `t`.
-    obtain ⟨s, hst, hs⟩ := h
-    refine ⟨f a, tendsto_const_nhds.congr' ?_⟩
-    filter_upwards [Ioo_mem_nhdsLT hst] with u hu
-    exact congrArg f ((hs ▸ hg hu.1.le).antisymm (hle u hu.2))
-  · push Not at h
-    obtain ⟨l, hl⟩ := hf
-    exact ⟨l, hl.comp (tendsto_nhdsWithin_iff.2 ⟨hga, eventually_nhdsWithin_of_forall fun s hs ↦
-      (hle s hs).lt_of_ne (h s hs)⟩)⟩
-
 /-- Every monotone right-continuous function from a linear order into a conditionally complete
 linear order (both with the order topology) is càdlàg. -/
 theorem isCadlag {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]

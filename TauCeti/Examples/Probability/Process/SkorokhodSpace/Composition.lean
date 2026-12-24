@@ -60,7 +60,7 @@ example : Continuous fun x : Cadlag ℝ ↦ x.comp doubleClock := by
   refine (tendsto_id (x := 𝓝 x)).cadlagComp_of_strictMono tendsto_const_nhds
     (.of_forall fun _ ↦ strictMono_doubleClock.monotone) ?_ strictMono_doubleClock ?_
   · exact (continuous_const_mul 2).congr fun t ↦ (doubleClock_apply t).symm
-  · simpa using x.continuousAt_zero
+  · simp
 
 /-! ### A limit clock which is not strictly increasing -/
 
