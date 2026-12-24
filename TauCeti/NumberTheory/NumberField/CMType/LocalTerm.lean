@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
 # Lie roots and local terms
@@ -52,6 +53,8 @@ with multiplicity; when `r_j` is repeated, `L_j` is `0`.
 * `TauCeti.localTerm_def`: the local term written out with the numbered roots.
 * `TauCeti.eval_localTerm`: the value of the local term at any point.
 * `TauCeti.eval_one_localTerm`: for distinct numbered roots, the value of the local term at `1`.
+* `TauCeti.eval_one_localTerm_charpoly`: for a matrix `z` with separable characteristic polynomial,
+  the value at `1` of its local term is a product of the `σ(det (1 - α_i z))`.
 * `TauCeti.eval_zero_localTerm`: the constant term of the local term, a product over the roots
   that are not Lie roots.
 
@@ -62,7 +65,8 @@ with multiplicity; when `r_j` is repeated, `L_j` is `0`.
   `New.Variety.IsLieRoot`, `New.Variety.lieRoots`, `New.Variety.localTerm`); Apache 2.0,
   descended from https://github.com/lsernau/grh-lean. The numbering of roots is Tau Ceti's
   `Polynomial.rootEnumeration`, and the infinite places are replaced by the embeddings of a CM
-  type.
+  type. `TauCeti.eval_one_localTerm_charpoly` is adapted from `New.Variety.eval_one_localTerm` in
+  `src/Lib/Shimura/Transfer/Lefschetz.lean` of the same repository and commit.
 -/
 
 public section
@@ -212,6 +216,29 @@ theorem eval_one_localTerm [NumberField E] {ι : Type*} [Fintype ι] (α : ι �
       ∏ i, ∏ σ : E →+* ℂ, ((P.map σ).roots.map fun r ↦ 1 - σ (α i) * r).prod := by
   rw [eval_localTerm, mul_one, Lagrange.eval_basis_self hr.injOn (mem_univ j), one_mul]
   simp only [mul_one, ite_self]
+
+/-- **The local term of a matrix at `1`**: for `z` with separable characteristic polynomial, the
+value at `1` of the local term is `∏ i, ∏ σ, σ (det (1 - α_i z))`. -/
+theorem eval_one_localTerm_charpoly [NumberField E] {ι : Type*} [Fintype ι] (α : ι → 𝓞 E)
+    {n : Type*} [Fintype n] [DecidableEq n] {z : Matrix n n E} (hz : z.charpoly.Separable)
+    (j : n) :
+    (localTerm Φ φ₀ α z.charpoly j).eval 1 = ∏ i, ∏ σ : E →+* ℂ, σ (1 - (α i : E) • z).det := by
+  rw [eval_one_localTerm α _ (Matrix.injective_rootEnumeration_charpoly_map
+    (IsAlgClosed.splits _) (hz.map (f := (φ₀ : E →+* ℂ)))) j]
+  refine prod_congr rfl fun i _ ↦ prod_congr rfl fun σ _ ↦ ?_
+  have h : σ.mapMatrix (1 - (α i : E) • z) = 1 - σ (α i) • z.map σ := by
+    rw [map_sub, map_one]
+    congr 1
+    ext a b
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, map_mul]
+  -- `det (1 - c M)` is the product of `1 - c r` over the characteristic roots `r` of `M`
+  have h_det (M : Matrix n n ℂ) (c : ℂ) :
+      (M.charpoly.roots.map fun r ↦ 1 - c * r).prod = (1 - c • M).det := by
+    have h_aeval : aeval M (1 - C c * X) = 1 - c • M := by
+      simp [Algebra.smul_def]
+    rw [← h_aeval, Matrix.det_aeval_eq_prod_roots_charpoly]
+    simp
+  rw [← Matrix.charpoly_map, h_det, RingHom.map_det, h]
 
 open scoped Classical in
 /-- **The local term at `0`**: with `r` the numbered roots of `φ₀(P)` and
