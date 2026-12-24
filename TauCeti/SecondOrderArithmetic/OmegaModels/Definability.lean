@@ -184,15 +184,6 @@ theorem IsSetQF.exists_isSigma_realize {φ : BareFormula L2 n s} (hφ : φ.IsAri
   ⟨φ.prenexLevel, (hφ.isSigma0_toPrenex.isSigma_realize hY).of_eq fun _ => by
     simp [BareFormula.Realize]⟩
 
-/-- Specialization of `IsSetQF.exists_isSigma_realize` to the last bound number variable with
-fixed preceding number parameters `ρ`. -/
-theorem IsSetQF.exists_isSigma_realize_snoc {φ : BareFormula L2 (n + 1) s}
-    (hφ : φ.IsArithmetical) (ρ : Fin n → ℕ)
-    (hY : ∀ j : Fin s, TuringReducible (Xs j : Set ℕ).oracle Y.oracle) :
-    ∃ k : ℕ, IsSigma Y k (fun x : ℕ => φ.Realize M (Fin.snoc ρ x) Xs) :=
-  let ⟨k, hk⟩ := hφ.exists_isSigma_realize hY
-  ⟨k, hk.preimage (Primrec.fin_snoc.comp (Primrec.const ρ) Primrec.id).computableIn⟩
-
 end Soundness
 
 end TauCeti.SecondOrder.BoundedFormula
