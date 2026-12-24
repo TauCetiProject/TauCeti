@@ -16,6 +16,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
+import TauCeti.Order.Grade
 
 /-!
 # The toric h-polynomial of an Eulerian poset
@@ -43,6 +44,8 @@ equations. The Eulerian condition cannot be dropped: for the three-element chain
 
 ## Main results
 
+* `OrderIso.toricG_eq_toricG_of_Iic`, `OrderIso.toricH_eq_toricH_of_Iic`: the toric polynomials
+  only depend on the isomorphism type of the interval `[⊥, t]`.
 * `TauCeti.monic_toricH`, `TauCeti.natDegree_toricH`: `h(t)` is monic of degree `ρ(t) - 1`.
 * `TauCeti.reflect_toricH`, `TauCeti.coeff_toricH_eq_coeff_sub`: in an Eulerian poset, the
   coefficients of `h(t)` satisfy `h_i = h_{n - i}`, where `n = ρ(t) - 1`.
@@ -53,8 +56,9 @@ equations. The Eulerian condition cannot be dropped: for the three-element chain
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.16, (3.74)–(3.79),
   Example 3.16.8 and Theorem 3.16.9.
-* The statements and proofs, except for the example of the lattice of finite sets, are adapted from
-  the files `EnumerativeCombinatorics/Definitions.lean`,
+* The statements and proofs, except for the invariance under order isomorphisms and the example of
+  the lattice of finite sets, are adapted from the files
+  `EnumerativeCombinatorics/Definitions.lean`,
   `EnumerativeCombinatorics/Poset/Eulerian/ToricH.lean` and
   `EnumerativeCombinatorics/Poset/Eulerian/EulerianPoset.lean` of
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
@@ -131,6 +135,70 @@ theorem coeff_succ_toricG {t : P} {i : ℕ} (hi : 2 * (i + 1) < grade ℕ t) :
   simp [coeff_toricG ht, hi, sub_mul, coeff_X_mul]
 
 end Defs
+
+section OrderIso
+
+variable {Q : Type*} [PartialOrder Q] [OrderBot Q] [LocallyFiniteOrder Q] [GradeMinOrder ℕ Q]
+  {t : P} {t' : Q}
+
+omit [LocallyFiniteOrder P] [LocallyFiniteOrder Q] in
+private theorem apply_eq_bot_iff_of_Iic (e : Set.Iic t ≃o Set.Iic t') (s : Set.Iic t) :
+    (e s : Q) = ⊥ ↔ (s : P) = ⊥ := by
+  rw [← grade_eq_bot_iff (𝕆 := ℕ), e.grade_apply_of_Iic, grade_eq_bot_iff]
+
+/-- An order isomorphism between `[⊥, t]` and `[⊥, t']` preserves `toricH` at `s` if it preserves
+`toricG` below `s`. -/
+private theorem toricH_apply_of_forall_lt (e : Set.Iic t ≃o Set.Iic t') (s : Set.Iic t)
+    (h : ∀ u < s, toricG (e u : Q) = toricG (u : P)) :
+    toricH (e s : Q) = toricH (s : P) := by
+  by_cases hs : (s : P) = ⊥
+  · rw [(apply_eq_bot_iff_of_Iic e s).2 hs, hs, toricH_bot, toricH_bot]
+  rw [toricH_of_ne_bot hs, toricH_of_ne_bot (mt (apply_eq_bot_iff_of_Iic e s).1 hs)]
+  symm
+  refine sum_bij' (fun u hu => (e ⟨u, (mem_Ico.1 hu).2.le.trans s.property⟩ : Q))
+    (fun v hv => (e.symm ⟨v, (mem_Ico.1 hv).2.le.trans (e s).property⟩ : P))
+    (fun u hu => mem_Ico.2 ⟨bot_le, e.strictMono (mem_Ico.1 hu).2⟩)
+    (fun v hv => mem_Ico.2 ⟨bot_le, e.symm_apply_lt.2 (mem_Ico.1 hv).2⟩)
+    (by simp) (by simp) fun u hu => ?_
+  rw [h _ (mem_Ico.1 hu).2, e.grade_apply_of_Iic, e.grade_apply_of_Iic]
+
+/-- An order isomorphism between `[⊥, t]` and `[⊥, t']` preserves `toricG` at every point. -/
+private theorem toricG_apply_of_Iic (e : Set.Iic t ≃o Set.Iic t') (s : Set.Iic t) :
+    toricG (e s : Q) = toricG (s : P) := by
+  induction hn : grade ℕ (s : P) using Nat.strong_induction_on generalizing s with
+  | _ n ih =>
+  by_cases hs : (s : P) = ⊥
+  · rw [(apply_eq_bot_iff_of_Iic e s).2 hs, hs, toricG_bot, toricG_bot]
+  rw [toricG_of_ne_bot hs, toricG_of_ne_bot (mt (apply_eq_bot_iff_of_Iic e s).1 hs),
+    e.grade_apply_of_Iic, toricH_apply_of_forall_lt e s fun u hu =>
+      ih _ (hn ▸ grade_strictMono hu) u rfl]
+
+/-- The toric g-polynomial only depends on the isomorphism type of the interval: if the intervals
+`[⊥, t]` of `P` and `[⊥, t']` of `Q` are order-isomorphic, then `toricG t = toricG t'`. -/
+theorem _root_.OrderIso.toricG_eq_toricG_of_Iic (e : Set.Iic t ≃o Set.Iic t') :
+    toricG t = toricG t' := by
+  simpa [e.map_top] using (toricG_apply_of_Iic e ⊤).symm
+
+/-- The toric h-polynomial only depends on the isomorphism type of the interval: if the intervals
+`[⊥, t]` of `P` and `[⊥, t']` of `Q` are order-isomorphic, then `toricH t = toricH t'`. -/
+theorem _root_.OrderIso.toricH_eq_toricH_of_Iic (e : Set.Iic t ≃o Set.Iic t') :
+    toricH t = toricH t' := by
+  simpa [e.map_top] using
+    (toricH_apply_of_forall_lt e ⊤ fun u _ => toricG_apply_of_Iic e u).symm
+
+/-- The toric g-polynomials are invariant under order isomorphisms. -/
+@[simp]
+theorem _root_.OrderIso.toricG_map (e : P ≃o Q) (t : P) : toricG (e t) = toricG t :=
+  (OrderIso.toricG_eq_toricG_of_Iic
+    ⟨e.toEquiv.subtypeEquiv fun _ => e.le_iff_le.symm, e.le_iff_le⟩).symm
+
+/-- The toric h-polynomials are invariant under order isomorphisms. -/
+@[simp]
+theorem _root_.OrderIso.toricH_map (e : P ≃o Q) (t : P) : toricH (e t) = toricH t :=
+  (OrderIso.toricH_eq_toricH_of_Iic
+    ⟨e.toEquiv.subtypeEquiv fun _ => e.le_iff_le.symm, e.le_iff_le⟩).symm
+
+end OrderIso
 
 section Degree
 
