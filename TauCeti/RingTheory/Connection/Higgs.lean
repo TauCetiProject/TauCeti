@@ -16,8 +16,8 @@ Let `c : ModuleConnection d M` be a connection on an `A`-module `M`, and let
 
 Although `c` itself is only `R`-linear, the Leibniz correction `m ⊗ₜ d a` for `m` in a submodule `N`
 lies in `range (N.subtype.rTensor Ω)`. Passing to the quotient by this range therefore gives an
-**`A`-linear** map `c.secondFundamentalForm N` from `N` to `(M ⊗[A] Ω) ⧸ range (N.subtype.rTensor Ω)`,
-the **second fundamental form** of `N`, which vanishes if and only if `N` is horizontal.
+**`A`-linear** map `c.secondFundamentalForm N` from `N` to
+`(M ⊗[A] Ω) ⧸ range (N.subtype.rTensor Ω)`, the **second fundamental form** of `N`, which vanishes if and only if `N` is horizontal.
 
 For `N = F i`, Griffiths transversality at `i + 1` shows that it also kills `F (i + 1)`. It
 therefore induces the graded Higgs component `c.grHiggs hc i` from `F i ⧸ F (i + 1)` to
