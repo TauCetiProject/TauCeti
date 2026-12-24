@@ -26,8 +26,8 @@ sets up the losses of the margin bound for real-valued classifiers.
   grows and increases with `ρ`.
 * The empirical margin loss `empiricalMarginLoss ρ h z` is the average ramp loss of the margins
   of `h` on a sample `z : Fin n → X × Bool`. For `ρ ≥ 0` it is at least the empirical error of the
-  sign rule. For `ρ > 0` it is at most the fraction of sample margins at most `ρ`, and it vanishes
-  exactly when every sample margin is at least `ρ`.
+  sign rule. For `ρ > 0` it is at most the fraction of sample margins at most `ρ`, it vanishes
+  exactly when every sample margin is at least `ρ`, and it increases with `ρ`.
 
 `TauCeti.marginError_le_integral_rampLoss` bounds the margin error by the expected ramp loss.
 Together with the contraction of the class of ramp losses (in
@@ -53,6 +53,8 @@ ramp losses becomes a margin bound for the misclassification risk.
 * `TauCeti.lipschitzWith_rampLoss`, `TauCeti.antitone_rampLoss`,
   `TauCeti.monotoneOn_rampLoss_left`.
 * `TauCeti.marginError_le_integral_rampLoss`: the margin error is at most the expected ramp loss.
+* `TauCeti.monotoneOn_empiricalMarginLoss_left`: on a fixed sample the empirical margin loss
+  increases with the margin parameter `ρ > 0`.
 * `TauCeti.empiricalError_le_empiricalMarginLoss`,
   `TauCeti.empiricalMarginLoss_le_card_filter_div`,
   `TauCeti.empiricalMarginLoss_eq_zero_iff`, `TauCeti.empiricalMarginLoss_eq_zero_of_le`,
@@ -326,6 +328,12 @@ theorem empiricalMarginLoss_le_one (ρ : ℝ) (h : X → ℝ) (z : Fin n → X �
   calc ∑ i, rampLoss ρ (labelSign (z i).2 * h (z i).1) ≤ ∑ _i : Fin n, (1 : ℝ) :=
         sum_le_sum fun i _ ↦ rampLoss_le_one _ _
     _ = n := by simp
+
+/-- On a fixed sample, the empirical margin loss increases with the margin parameter `ρ > 0`. -/
+theorem monotoneOn_empiricalMarginLoss_left (h : X → ℝ) (z : Fin n → X × Bool) :
+    MonotoneOn (fun ρ ↦ empiricalMarginLoss ρ h z) (Ioi 0) := fun ρ hρ ρ' hρ' hle ↦ by
+  simp only [empiricalMarginLoss_eq_empiricalMean, empiricalMean_eq_expect]
+  exact expect_le_expect fun i _ ↦ monotoneOn_rampLoss_left _ hρ hρ' hle
 
 /-- For a nonnegative margin parameter, the empirical error of the sign rule
 `x ↦ decide (0 < h x)` is at most the empirical margin loss of the score. -/
