@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Product
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # The kernel of a transition map between ray class groups
@@ -38,16 +37,16 @@ the pairs of a residue unit of `𝔮` and one of `𝔪`, so the kernel of `finit
 1 → (𝓞 K ⧸ 𝔮.finitePart)ˣ / (image of U_𝔪) → Cl_{𝔮𝔪} → Cl_𝔪 → 1.
 ```
 
-Its left map `coprimeResidueRayClass` sends the class of `u` to the ray class of the principal
-ideal `(α)`, for any `α` in `𝓞 K` that is `u` modulo `𝔮.finitePart`, is `1` modulo `𝔪.finitePart`,
+Its left map `coprimeResidueRayClass` sends the class of `u` to the ray class of the principal ideal
+`(α)`, for any nonzero `α` in `𝓞 K` that is `u` modulo `𝔮.finitePart`, is `1` modulo `𝔪.finitePart`,
 and is positive at the real places of `𝔮 * 𝔪`, and it is natural in `𝔮`. For `𝔮 = (pⁿ)` and `𝔪 = 𝔣`
 prime to `p` this is the unit kernel at level `n` of the ray class tower of `𝔣 p^∞`.
 
 ## Main definitions
 
-* `TauCeti.GlobalNumberFields.coprimeResidueRayClass`: the homomorphism
+* `IsCoprime.coprimeResidueRayClass`: the homomorphism
   `(𝓞 K ⧸ 𝔮.finitePart)ˣ →* RayClassGroup (𝔮 * 𝔪)` for `𝔮` and `𝔪` with coprime finite parts.
-* `TauCeti.GlobalNumberFields.residueUnitsQuotientEquivKerClassMap`: the induced isomorphism from
+* `IsCoprime.residueUnitsQuotientEquivKerClassMap`: the induced isomorphism from
   `(𝓞 K ⧸ 𝔮.finitePart)ˣ` modulo the image of `unitsCongruenceSubgroup 𝔪` onto the kernel of
   `classMap : Cl_{𝔮𝔪} → Cl_𝔪`, when every real place of `𝔮` is a real place of `𝔪`.
 
@@ -60,16 +59,16 @@ prime to `p` this is the unit kernel at level `n` of the ray class tower of `�
   `TauCeti.GlobalNumberFields.ker_residueRayClass_inf_ker_finiteUnitsMap`: the descriptions of the
   kernel of `classMap` and of its trivial classes without signs, when every real place of `𝔫` is a
   real place of `𝔪`.
-* `TauCeti.GlobalNumberFields.range_coprimeResidueRayClass` and
-  `TauCeti.GlobalNumberFields.ker_coprimeResidueRayClass`: exactness of the sequence of coprime
+* `IsCoprime.range_coprimeResidueRayClass` and
+  `IsCoprime.ker_coprimeResidueRayClass`: exactness of the sequence of coprime
   moduli at `Cl_{𝔮𝔪}` and at `(𝓞 K ⧸ 𝔮.finitePart)ˣ`, when every real place of `𝔮` is a real place
   of `𝔪`; exactness at `Cl_𝔪` is `classMap_surjective`.
-* `TauCeti.GlobalNumberFields.idealClass_eq_coprimeResidueRayClass` and
-  `exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq`: the left map on
-  the class of `u` is the ray class of `(α)` for every `α` that is `u` modulo `𝔮.finitePart`, is `1`
-  modulo `𝔪.finitePart` and is positive at the real places of `𝔮 * 𝔪`, and such `α` exist, even
-  totally positive.
-* `TauCeti.GlobalNumberFields.classMap_coprimeResidueRayClass`: the left maps commute with the
+* `IsCoprime.idealClass_eq_coprimeResidueRayClass` and
+  `IsCoprime.exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq`: the left
+  map on the class of `u` is the ray class of `(α)` for every nonzero `α` that is `u` modulo
+  `𝔮.finitePart`, is `1` modulo `𝔪.finitePart` and is positive at the real places of `𝔮 * 𝔪`, and
+  such `α` exist, even totally positive.
+* `IsCoprime.classMap_coprimeResidueRayClass`: the left maps commute with the
   transition maps as `𝔮` shrinks.
 
 ## References
@@ -159,16 +158,22 @@ theorem ker_residueRayClass_inf_ker_finiteUnitsMap (h : 𝔪 ∣ 𝔫)
     · rw [← unitsResidueSignHom_fst, finiteUnitsMap_unitsResidueSignHom_fst,
         (MonoidHom.mem_ker.mp ((ker_unitsResidueSignHom 𝔪).ge hu) :), Prod.fst_one]
 
+end TauCeti.GlobalNumberFields
+
 /-! ### Coprime moduli: the exact sequence -/
 
-variable {𝔮 : Modulus K}
+open TauCeti.GlobalNumberFields
+
+namespace IsCoprime
+
+variable {K : Type*} [Field K] [NumberField K] {𝔪 𝔮 : Modulus K}
 
 /-- **The ray class of a residue unit at a coprime factor of the modulus.** For moduli `𝔮` and `𝔪`
 with coprime finite parts, the class of a residue unit `u` of `𝔮` is `residueRayClass (𝔮 * 𝔪)` at
 the extension of `u` by one, that is, at the residue unit of `𝔮 * 𝔪` that reduces to `u` for `𝔮` and
-to one for `𝔪`. It is the ray class of `(α)` for any `α` that is `u` modulo `𝔮.finitePart`, is `1`
-modulo `𝔪.finitePart` and is positive at the real places of `𝔮 * 𝔪`
-(`idealClass_eq_coprimeResidueRayClass`). -/
+to one for `𝔪`. It is the ray class of `(α)` for any nonzero `α` that is `u` modulo `𝔮.finitePart`,
+is `1` modulo `𝔪.finitePart` and is positive at the real places of `𝔮 * 𝔪`
+(`IsCoprime.idealClass_eq_coprimeResidueRayClass`). -/
 noncomputable def coprimeResidueRayClass (hc : IsCoprime 𝔮.finitePart 𝔪.finitePart) :
     (𝓞 K ⧸ 𝔮.finitePart)ˣ →* RayClassGroup (𝔮 * 𝔪) :=
   (residueRayClass (𝔮 * 𝔪)).comp hc.extendResidueUnit
@@ -251,27 +256,6 @@ theorem classMap_coprimeResidueRayClass {𝔮' : Modulus K}
 
 /-! ### Coprime moduli: the left map on principal ideals -/
 
-/-- **Generators with a prescribed residue exist.** If `𝔮` and `𝔪` have coprime finite parts, every
-residue unit `u` of `𝔮` is the residue of some totally positive `α` in `𝓞 K` congruent to one modulo
-`𝔪.finitePart` and generating a nonzero ideal prime to `𝔮 * 𝔪`. -/
-theorem exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq
-    (hc : IsCoprime 𝔮.finitePart 𝔪.finitePart) (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
-    ∃ (J : integralIdealsPrimeTo (𝔮 * 𝔪)) (α : 𝓞 K), (J : Ideal (𝓞 K)) = Ideal.span {α} ∧
-      IsTotallyPositive (α : K) ∧ α - 1 ∈ 𝔪.finitePart ∧
-        Ideal.Quotient.mk 𝔮.finitePart α = u := by
-  -- A nonzero totally positive representative of the extension of `u` by one.
-  obtain ⟨β, hβ⟩ :=
-    Ideal.Quotient.mk_surjective (hc.extendResidueUnit u : 𝓞 K ⧸ (𝔮 * 𝔪).finitePart)
-  obtain ⟨α, hα0, hαβ, hpos⟩ := exists_isTotallyPositive_sub_mem (𝔮 * 𝔪).finitePart_ne_bot β
-  have hα : Ideal.Quotient.mk (𝔮 * 𝔪).finitePart α = hc.extendResidueUnit u :=
-    (Ideal.Quotient.eq.mpr hαβ).trans hβ
-  have hprime : (𝔮 * 𝔪).IsCoprimeTo (Ideal.span {α}) :=
-    Modulus.isCoprimeTo_iff_sup_eq_top.mpr ⟨by rwa [Ne, Ideal.span_singleton_eq_bot],
-      Ideal.Quotient.isUnit_mk_iff.mp (hα ▸ (hc.extendResidueUnit u).isUnit)⟩
-  obtain ⟨hu, hα₁⟩ := (hc.mk_eq_extendResidueUnit_iff u α).mp hα
-  exact ⟨⟨_, Modulus.mem_integralIdealsPrimeTo.mpr hprime⟩, α, rfl, hpos,
-    (Ideal.Quotient.mk_eq_one_iff_sub_mem α).mp hα₁, hu⟩
-
 /-- **The left map is the ray class of a principal ideal.** Let `𝔮` and `𝔪` have coprime finite
 parts. If an integral ideal prime to `𝔮 * 𝔪` is generated by some `α` that is `1` modulo
 `𝔪.finitePart` and positive at the real places of `𝔮 * 𝔪`, its ray class is `coprimeResidueRayClass`
@@ -287,4 +271,4 @@ theorem idealClass_eq_coprimeResidueRayClass (hc : IsCoprime 𝔮.finitePart �
   exact idealClass_eq_residueRayClass hJ hpos ((hc.mk_eq_extendResidueUnit_iff u α).mpr
     ⟨hu, (Ideal.Quotient.mk_eq_one_iff_sub_mem α).mpr hα⟩)
 
-end TauCeti.GlobalNumberFields
+end IsCoprime
