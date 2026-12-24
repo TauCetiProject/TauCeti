@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.WildInertialParameter.EnhancementGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.EnhancementGroup
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
-public import TauCeti.Topology.Algebra.Group.EnhancementGroup
 
 /-!
 # Restriction of enhancements to wild inertia
@@ -76,8 +76,9 @@ def centerToCentralizer :
   ((Subgroup.subtype _).comp (Subgroup.subtype _)).codRestrict _ fun z ↦
     ⟨by
       rintro _ ⟨d, rfl⟩
-      exact congrArg Subtype.val (Subgroup.mem_center_iff.mp z.property ⟨ψ d, hψ ⟨d, rfl⟩⟩),
-    MonoidHom.mem_ker.mpr (ρ.apply_eq_one_of_mem_center hW z)⟩
+      simpa using
+        congrArg Subtype.val (Subgroup.mem_center_iff.mp z.property ⟨ψ d, hψ ⟨d, rfl⟩⟩),
+    ρ.coe_mem_ker_of_mem_center hW z.property⟩
 
 @[simp]
 theorem coe_centerToCentralizer_apply
@@ -104,7 +105,9 @@ inclusion of the centre of the twisted centralizer in the centralizer of `ψ` in
 from the wild enhancement group of `ρ` to the enhancement group of `ψ`. -/
 def toEnhancementGroup : ρ.WildEnhancementGroup →* ψ.EnhancementGroup π :=
   QuotientGroup.map _ _ (ρ.centerToCentralizer hW hψ) fun _ hz ↦
-    MonoidHom.mem_enhancementKernel_of_mem_center (mem_dualCenter.mp hz).1
+    Subgroup.mem_comap.mpr <| MonoidHom.mem_enhancementKernel_of_mem_center <| by
+      rw [coe_centerToCentralizer_apply]
+      exact (mem_dualCenter.mp hz).1
 
 @[simp]
 theorem toEnhancementGroup_mk (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
@@ -127,8 +130,9 @@ noncomputable abbrev restrictEnhancement (k : Type u) [Semiring k] :
     Rep.{v} k (ψ.EnhancementGroup π) ⥤ Rep.{v} k ρ.WildEnhancementGroup :=
   Rep.resFunctor (ρ.toEnhancementGroup hW hψ)
 
-/-- Restriction of enhancements is inflation from the enhancement group of `ψ` to the centralizer of
-`ψ`, followed by restriction to the centre of the twisted centralizer of `ρ`. -/
+/-- After inflation to the centre of the twisted centralizer of `ρ`, restriction of enhancements
+agrees with inflation from the enhancement group of `ψ` to the centralizer of `ψ` followed by
+restriction along `TauCeti.WildInertialParameter.centerToCentralizer`. -/
 theorem restrictEnhancement_comp_resFunctor_mk' (k : Type u) [Semiring k] :
     ρ.restrictEnhancement hW hψ k ⋙ Rep.resFunctor (QuotientGroup.mk' ρ.dualCenter) =
       (Rep.resFunctor (QuotientGroup.mk' (ψ.enhancementKernel π)) ⋙

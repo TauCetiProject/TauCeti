@@ -51,8 +51,9 @@ group is attached to the conjugacy class of `ρ`, up to a unique isomorphism of 
 
 * `TauCeti.WildInertialParameter.mem_dualCenter_iff_exists_inl`: for a semidirect product, the
   elements of `dualCenter` are the invariant central elements of the normal factor.
-* `TauCeti.WildInertialParameter.subsingleton_wildEnhancementGroup_ofSection_inr`: if `P` acts
-  trivially on `H`, the wild enhancement group of `p ↦ (1, p)` is trivial.
+* `TauCeti.WildInertialParameter.subsingleton_wildEnhancementGroup_ofSection_inr`: if `W` has
+  trivial centre and `P` acts trivially on `H`, the wild enhancement group of `p ↦ (1, p)` is
+  trivial.
 * `TauCeti.WildInertialParameter.wildEnhancementGroupConj_eq`: the isomorphism `S_ρ ≃* S_ρ'` does
   not depend on the conjugating element.
 
@@ -92,9 +93,9 @@ theorem map_dualCenter :
     ρ.dualCenter.map ((Subgroup.subtype _).comp (Subgroup.subtype _)) =
       Subgroup.center L ⊓ π.ker := by
   refine Subgroup.map_comap_eq_self fun z hz ↦ ?_
-  have hzC := ρ.center_inf_ker_le_twistedCentralizer hz
+  have hzC := MonoidHom.center_inf_ker_le_twistedCentralizer (ρ := ρ.toMonoidHom) hz
   exact ⟨⟨⟨z, hzC⟩, Subgroup.mem_center_iff.mpr fun y ↦
-    Subtype.ext (Subgroup.mem_center_iff.mp hz.1 y)⟩, rfl⟩
+    Subtype.ext (by simpa using Subgroup.mem_center_iff.mp hz.1 y)⟩, rfl⟩
 
 /-- For `L = H ⋊[α] W`, the elements of `TauCeti.WildInertialParameter.dualCenter` are the `(h, 1)`
 with `h` central in `H` and fixed by `W`. -/
@@ -106,6 +107,7 @@ theorem mem_dualCenter_iff_exists_inl {H : Type*} [Group H] {α : W →* MulAut 
   rw [mem_dualCenter]
   constructor
   · rintro ⟨hz, hz1⟩
+    rw [rightHom_eq_right] at hz1
     have h := inl_left_of_right_eq_one hz1
     rw [← h, inl_mem_center_iff] at hz
     exact ⟨_, hz.1, hz.2, h⟩
@@ -124,9 +126,10 @@ theorem subsingleton_wildEnhancementGroup_of_twistedCentralizer_eq_top
     (h : ρ.toMonoidHom.twistedCentralizer π = ⊤) (hW : Subgroup.center W = ⊥) :
     Subsingleton ρ.WildEnhancementGroup := by
   rw [QuotientGroup.subsingleton_iff, eq_top_iff]
-  exact fun z _ ↦ mem_dualCenter.mpr ⟨Subgroup.mem_center_iff.mpr fun x ↦
-    congrArg Subtype.val (Subgroup.mem_center_iff.mp z.property ⟨x, h ▸ Subgroup.mem_top x⟩),
-      ρ.apply_eq_one_of_mem_center hW z⟩
+  refine fun z _ ↦ mem_dualCenter.mpr ⟨Subgroup.mem_center_iff.mpr fun x ↦ ?_,
+    MonoidHom.mem_ker.mp (ρ.coe_mem_ker_of_mem_center hW z.property)⟩
+  simpa using
+    congrArg Subtype.val (Subgroup.mem_center_iff.mp z.property ⟨x, h ▸ Subgroup.mem_top x⟩)
 
 /-- If `P` acts trivially on `H` and `W` has trivial centre, then the wild enhancement group of the
 parameter `p ↦ (1, p)` of `H ⋊[α] W` is trivial. -/
@@ -187,6 +190,15 @@ theorem wildEnhancementGroupMulEquiv_mk
       (ρ.centerMulEquiv hφ hρ hW z : _ ⧸ (Subgroup.center L ⊓ π.ker).subgroupOf _) :=
   (rfl)
 
+@[simp]
+theorem wildEnhancementGroupMulEquiv_symm_mk
+    (z : ↥((Subgroup.center ↥(Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker)).map
+      (Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker).subtype ⊓
+        Subgroup.centralizer (Set.range φ))) :
+    (ρ.wildEnhancementGroupMulEquiv hφ hρ hW).symm (z : _ ⧸ _) =
+      ((ρ.centerMulEquiv hφ hρ hW).symm z : ρ.WildEnhancementGroup) := by
+  rw [MulEquiv.symm_apply_eq, wildEnhancementGroupMulEquiv_mk, MulEquiv.apply_symm_apply]
+
 end Extension
 
 /-! ### Conjugation -/
@@ -216,7 +228,7 @@ theorem centerConj_self (x : π.ker) (h : x • ρ = ρ) : centerConj x h = MulE
   have hz := Subgroup.mem_center_iff.mp z.property
     ⟨x, smul_eq_self_iff_mem_twistedCentralizer.mp h⟩
   rw [coe_centerConj_apply, MulEquiv.refl_apply, mul_inv_eq_iff_eq_mul]
-  exact congrArg Subtype.val hz
+  simpa using congrArg Subtype.val hz
 
 theorem centerConj_trans (x y : π.ker) (h : x • ρ = ρ') (h' : y • ρ' = ρ'') :
     (centerConj x h).trans (centerConj y h') =
@@ -229,6 +241,13 @@ theorem centerConj_symm (x : π.ker) (h : x • ρ = ρ') :
   MulEquiv.ext fun z ↦ (centerConj x h).injective <| by
     ext
     simp [mul_assoc]
+
+@[simp]
+theorem coe_centerConj_symm_apply (x : π.ker) (h : x • ρ = ρ')
+    (z : Subgroup.center (ρ'.toMonoidHom.twistedCentralizer π)) :
+    (((centerConj x h).symm z : ρ.toMonoidHom.twistedCentralizer π) : L) =
+      (x : L)⁻¹ * (z : ρ'.toMonoidHom.twistedCentralizer π) * x := by
+  simp [centerConj_symm]
 
 /-- The isomorphism between the centres of the twisted centralizers of two conjugate parameters does
 not depend on the conjugating element. -/

@@ -126,6 +126,12 @@ theorem centralizer_inf_ker_le_twistedCentralizer :
     Subgroup.centralizer (Set.range ρ) ⊓ π.ker ≤ ρ.twistedCentralizer π :=
   twistedCentralizer_inf_ker (ρ := ρ).ge.trans inf_le_left
 
+/-- The central elements of `L` in the kernel of `π` lie in the twisted centralizer of `ρ`. -/
+theorem center_inf_ker_le_twistedCentralizer :
+    Subgroup.center L ⊓ π.ker ≤ ρ.twistedCentralizer π :=
+  (inf_le_inf_right _ (Subgroup.center_le_centralizer _)).trans
+    centralizer_inf_ker_le_twistedCentralizer
+
 /-- Let `ψ : D →* L` be a homomorphism over `δ : D →* W` which restricts to `ρ` along a
 homomorphism `j : P →* D`. If conjugation by `d : D` acts on `j` as conjugation by `δ d` on `P`,
 then the values of `ψ` lie in the twisted centralizer of `ρ`. -/
@@ -140,7 +146,7 @@ theorem apply_mem_twistedCentralizer_of_comp {D : Type*} [Group D] {ψ : D →* 
 /-- The values of a section of `π` extending `ρ` lie in the twisted centralizer of `ρ`. -/
 theorem apply_mem_twistedCentralizer {φ : W →* L} (hφ : π.comp φ = MonoidHom.id W)
     (hρ : φ.comp P.subtype = ρ) (w : W) : φ w ∈ ρ.twistedCentralizer π :=
-  apply_mem_twistedCentralizer_of_comp hφ hρ (fun _ _ ↦ (MulAut.conjNormal_apply _ _).symm) w
+  apply_mem_twistedCentralizer_of_comp hφ hρ (fun _ _ ↦ by simp [MulAut.conjNormal_apply]) w
 
 /-- Let `ψ : W × S →* L` be a homomorphism over the first projection, such as a Langlands
 parameter of `W × SL₂(ℂ)`. If `ψ` restricts to `ρ` on `P`, its values lie in the twisted
@@ -151,7 +157,7 @@ theorem range_le_twistedCentralizer_of_prod {S : Type*} [Group S] {ψ : W × S �
     ψ.range ≤ ρ.twistedCentralizer π := by
   rintro _ ⟨d, rfl⟩
   exact apply_mem_twistedCentralizer_of_comp hψ hρ
-    (fun d p ↦ Prod.ext (MulAut.conjNormal_apply _ _).symm (by simp)) d
+    (fun d p ↦ Prod.ext (by simp [MulAut.conjNormal_apply]) (by simp)) d
 
 /-- Conjugating `ρ` by an element `x` of the kernel of `π` conjugates its twisted centralizer
 by `x`. -/
@@ -253,18 +259,11 @@ theorem coe_twistedCentralizerExtension_conjAct_apply (x : ρ.toMonoidHom.twiste
 
 /-- If `W` has trivial centre, the centre of the twisted centralizer of `ρ` lies in the kernel of
 `π`. -/
-theorem apply_eq_one_of_mem_center (hW : Subgroup.center W = ⊥)
-    (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
-    π (z : ρ.toMonoidHom.twistedCentralizer π) = 1 := by
-  rw [← ρ.twistedCentralizerExtension_rightHom_apply]
+theorem coe_mem_ker_of_mem_center (hW : Subgroup.center W = ⊥)
+    {z : ρ.toMonoidHom.twistedCentralizer π} (hz : z ∈ Subgroup.center _) : (z : L) ∈ π.ker := by
+  rw [mem_ker, ← ρ.twistedCentralizerExtension_rightHom_apply, ← mem_ker]
   exact ρ.twistedCentralizerExtension.rightHom.center_le_ker
-    ρ.twistedCentralizerExtension.rightHom_surjective hW z.property
-
-/-- The central elements of `L` in the kernel of `π` lie in the twisted centralizer of `ρ`. -/
-theorem center_inf_ker_le_twistedCentralizer :
-    Subgroup.center L ⊓ π.ker ≤ ρ.toMonoidHom.twistedCentralizer π :=
-  (inf_le_inf_right _ (Subgroup.center_le_centralizer _)).trans
-    MonoidHom.centralizer_inf_ker_le_twistedCentralizer
+    ρ.twistedCentralizerExtension.rightHom_surjective hW hz
 
 section Conj
 
