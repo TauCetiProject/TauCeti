@@ -41,9 +41,10 @@ finitely generated terms, which replaces that hypothesis.
 
 ## Main results
 
-* `TauCeti.PathAlgebra.subsingleton_gradedExt_gradedVertexSimple_of_ne` and
-  `TauCeti.PathAlgebra.subsingleton_gradedExt_gradedVertexSimple_of_two_le`: the vanishing of
-  `Extⁿ(Sᵢ, Sⱼ{d})` for `n ≠ d` and for `n ≥ 2`.
+* `TauCeti.PathAlgebra.subsingleton_gradedExt_gradedVertexSimple_of_ne`: the vanishing of
+  `Extⁿ(Sᵢ, Sⱼ{d})` for `n ≠ d`. For `n ≥ 2` and any graded module in place of `Sⱼ`, it vanishes by
+  `TauCeti.PathAlgebra.hasProjectiveDimensionLT_two_gradedVertexSimple` and
+  `CategoryTheory.HasProjectiveDimensionLT.subsingleton`.
 * `TauCeti.PathAlgebra.finrank_gradedExt_zero_gradedVertexSimple` and
   `TauCeti.PathAlgebra.finrank_gradedExt_one_gradedVertexSimple`: the ranks for `n = 0` and
   `n = 1` in every internal degree, with their sums over `d` in
@@ -99,16 +100,6 @@ theorem subsingleton_gradedExt_gradedVertexSimple_of_ne (i j : Q) [Finite ((l : 
       (gradedVertexSimple k Q i) (gradedVertexSimple k Q j) n d) :=
   (isLinear_gradedVertexSimpleProjectiveResolution k Q i).subsingleton_gradedExt_of_ne
     (fun _ hp => gradedVertexSimple_piece_eq_bot k Q j hp) hnd
-
-/-- `Extⁿ(Sᵢ, M{d})` vanishes for `n ≥ 2` and every graded module `M`, since `Sᵢ` has projective
-dimension at most one. -/
-theorem subsingleton_gradedExt_gradedVertexSimple_of_two_le (i : Q)
-    [Finite ((l : Q) × (i ⟶ l))] (M : GradedModuleCat.{max u v w} (integerGrade k Q)) {n : ℕ}
-    (hn : 2 ≤ n) (d : ℤ) :
-    Subsingleton (GradedExt.{t} (GradedModuleCat.shift (integerGrade k Q))
-      (gradedVertexSimple k Q i) M n d) :=
-  have := hasProjectiveDimensionLT_two_gradedVertexSimple k Q i
-  HasProjectiveDimensionLT.subsingleton _ 2 n hn _
 
 /-- `Ext⁰(Sᵢ, Sⱼ{d})` vanishes in every internal degree `d` when `i ≠ j`. -/
 theorem subsingleton_gradedExt_zero_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) (d : ℤ) :
