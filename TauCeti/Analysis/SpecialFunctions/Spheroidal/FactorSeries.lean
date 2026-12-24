@@ -94,15 +94,11 @@ theorem factorCoeff_add_two (k : ℕ) :
         if 2 ≤ k then c2 * factorCoeff m lam c2 j (k - 2) else 0 := by
   match k with
   | 0 =>
-    have h : factorCoeff m lam c2 j (0 + 2) =
-        ((m : ℂ) * (m + 1) - c2 - lam) * factorCoeff m lam c2 j 0 / 2 := rfl
-    rw [h, ite_eq_right (by lia)]
+    rw [factorCoeff.eq_3, ite_eq_right (by lia)]
     push_cast
     ring
   | 1 =>
-    have h : factorCoeff m lam c2 j (1 + 2) =
-        (((m : ℂ) + 1) * (m + 2) - c2 - lam) * factorCoeff m lam c2 j 1 / 6 := rfl
-    rw [h, ite_eq_right (by lia)]
+    rw [factorCoeff.eq_4, ite_eq_right (by lia)]
     push_cast
     ring
   | k + 2 =>
@@ -140,15 +136,6 @@ theorem factorCoeff_eq_zero_of_odd_add {k : ℕ} (hk : Odd (k + j)) :
         · exact_mod_cast k.succ_ne_zero
         · exact_mod_cast (k + 1).succ_ne_zero
       · rw [ih (k - 2) (by lia) (by grind), mul_zero]
-
-/-- The recurrence of the binomial coefficients `choose (i + K) K` in `i`. -/
-private theorem add_one_mul_choose_add (K i : ℕ) :
-    ((i : ℝ) + 1) * ((i + 1 + K).choose K : ℝ) = (i + 1 + K) * ((i + K).choose K : ℝ) := by
-  have h := Nat.add_one_mul_choose_eq (i + K) i
-  rw [Nat.choose_symm_add, add_right_comm, Nat.choose_symm_add] at h
-  have h' := congrArg (Nat.cast (R := ℝ)) h
-  push_cast at h'
-  linarith
 
 /-- The norm of the right side of the recurrence, when `g_k` and `g_{k-2}` are bounded by `B`. -/
 private theorem norm_recurrence_le {k : ℕ} {B : ℝ} (hk : ‖factorCoeff m lam c2 j k‖ ≤ B)
@@ -203,10 +190,16 @@ theorem norm_factorCoeff_le {K : ℕ} (hm : m ≤ K) (hK : ‖lam‖ + 2 * ‖c2
             nlinarith [mul_le_mul hmK hmK m.cast_nonneg K.cast_nonneg,
               mul_le_mul_of_nonneg_left hmK (k.cast_nonneg (α := ℝ))]
         _ = ((k : ℝ) + 1) * (k + 2) * ((k + 2 + K).choose K : ℝ) := by
-            have h1 := add_one_mul_choose_add K k
-            have h2 := add_one_mul_choose_add K (k + 1)
+            have step (i : ℕ) :
+                ((i : ℝ) + 1 + K) * ((i + K).choose K : ℝ) =
+                  ((i + 1 + K).choose K : ℝ) * (i + 1) := by
+              have h := Nat.add_one_mul_choose_eq (i + K) i
+              rw [Nat.choose_symm_add, add_right_comm, Nat.choose_symm_add] at h
+              exact_mod_cast h
+            have h1 := step k
+            have h2 := step (k + 1)
             push_cast at h2
-            linear_combination (-(k + 2 + K : ℝ)) * h1 - ((k : ℝ) + 1) * h2
+            linear_combination (k + 2 + K : ℝ) * h1 + ((k : ℝ) + 1) * h2
 
 /-! ### The power series -/
 
@@ -229,23 +222,20 @@ theorem hasFPowerSeriesOnBall_factorSeries :
     (by exact_mod_cast (le_max_left _ _).trans hK) ((le_max_right _ _).trans hK)
   have hrad : 1 ≤ (FormalMultilinearSeries.ofScalars ℂ (factorCoeff m lam c2 j)).radius := by
     refine FormalMultilinearSeries.le_radius_ofScalars_of_summable _ fun z _ hz ↦ ?_
-    have hz' : ‖z‖ < 1 := by simpa using (eNorm_lt_ofReal_iff (r := 1)).1 (by simpa using hz)
+    rw [← ENNReal.ofReal_one, eNorm_lt_ofReal_iff] at hz
     refine .of_norm_bounded (g := fun k ↦ ((k + K).choose K : ℝ) * ‖z‖ ^ k)
-      (summable_choose_mul_geometric_of_norm_lt_one K (by simpa using hz')) fun k ↦ ?_
+      (summable_choose_mul_geometric_of_norm_lt_one K (by simpa using hz)) fun k ↦ ?_
     rw [norm_mul, norm_pow]
     gcongr
     exact hle k
-  convert (FormalMultilinearSeries.hasFPowerSeriesOnBall _ (one_pos.trans_le hrad)).mono one_pos
-    hrad using 1
-  ext z
-  simp [factorSeries_def, FormalMultilinearSeries.sum, mul_comm]
+  exact hasFPowerSeriesOnBall_tsum_mul_pow _ one_pos hrad
 
 variable {m lam c2 j} in
 /-- The power series `∑ g_k z ^ k` converges to `TauCeti.factorSeries` for `‖z‖ < 1`. -/
 theorem hasSum_factorSeries {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun k ↦ factorCoeff m lam c2 j k * z ^ k) (factorSeries m lam c2 j z) :=
   (hasFPowerSeriesOnBall_factorSeries m lam c2 j).hasSum_ofScalars
-    (by simpa using eNorm_lt_ofReal_iff.2 hz)
+    (by rwa [← ENNReal.ofReal_one, eNorm_lt_ofReal_iff])
 
 /-- The value at `0`: `1` for the even solution, and `0` otherwise. -/
 @[simp]
@@ -278,7 +268,7 @@ theorem factorSeries_ode {z : ℂ} (hz : ‖z‖ < 1) :
         2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 := by
   have hf := hasFPowerSeriesOnBall_factorSeries m lam c2 j
-  have hz' : ‖z‖ₑ < 1 := by simpa using eNorm_lt_ofReal_iff.2 hz
+  have hz' : ‖z‖ₑ < 1 := by rwa [← ENNReal.ofReal_one, eNorm_lt_ofReal_iff]
   have h0 := hasSum_factorSeries (m := m) (lam := lam) (c2 := c2) (j := j) hz
   have h1 := hf.hasSum_mul_deriv_ofScalars hz'
   have h2 := hf.hasSum_sq_mul_deriv_deriv_ofScalars hz'
