@@ -238,32 +238,15 @@ theorem lintegral_eq_tsum_dyadicCube [Finite ι] {μ : Measure (ι → ℝ)} (k 
 
 /-- In positive dimension, a dyadic cube contained in another one has at most its level. -/
 theorem le_of_dyadicCube_subset [Nonempty ι] (h : dyadicCube j m ⊆ dyadicCube k m') : j ≤ k := by
-  classical
-  by_contra! hkj
   obtain ⟨i⟩ := ‹Nonempty ι›
   have h2j : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
-  have h2k : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
-  have hkj' : (2 : ℝ) ^ k < 2 ^ j := zpow_lt_zpow_right₀ one_lt_two hkj
-  set x : ι → ℝ := fun l => (m l : ℝ) * 2 ^ j
-  set y : ι → ℝ := Function.update x i ((m i : ℝ) * 2 ^ j + 2 ^ k)
-  have hxi (l : ι) : ⌊x l / 2 ^ j⌋ = m l := by
-    simp [x, mul_div_cancel_right₀ _ h2j.ne']
-  have hx : x ∈ dyadicCube j m := mem_dyadicCube.2 (funext hxi)
-  have hy : y ∈ dyadicCube j m := by
-    refine mem_dyadicCube.2 (funext fun l => ?_)
-    rw [dyadicIndex_apply, ← hxi l]
-    rcases eq_or_ne l i with rfl | hl
-    · simp only [y, Function.update_self, x, add_div, mul_div_cancel_right₀ _ h2j.ne']
-      rw [Int.floor_intCast_add, Int.floor_eq_zero_iff.2 ⟨(div_pos h2k h2j).le,
-        (div_lt_one h2j).2 hkj'⟩, add_zero, Int.floor_intCast]
-    · simp [y, Function.update_of_ne hl]
-  have hidx : dyadicIndex k x ≠ dyadicIndex k y := by
-    intro he
-    have hi := congrFun he i
-    simp only [dyadicIndex_apply, y, Function.update_self, x] at hi
-    rw [add_div, div_self h2k.ne', Int.floor_add_one] at hi
-    omega
-  exact hidx ((mem_dyadicCube.1 (h hx)).trans (mem_dyadicCube.1 (h hy)).symm)
+  have hne := dyadicCube_nonempty j m
+  rw [dyadicCube_eq_pi] at hne
+  rw [dyadicCube_eq_pi, dyadicCube_eq_pi] at h
+  obtain ⟨ha, hb⟩ := (Ico_subset_Ico_iff (by nlinarith)).1
+    ((pi_subset_pi_iff.1 h).resolve_right hne.ne_empty i (mem_univ i))
+  rw [← zpow_le_zpow_iff_right₀ (one_lt_two (α := ℝ))]
+  nlinarith
 
 /-- The dyadic cubes of all levels form a π-system: two dyadic cubes that meet are nested, so
 their intersection is one of them. -/
