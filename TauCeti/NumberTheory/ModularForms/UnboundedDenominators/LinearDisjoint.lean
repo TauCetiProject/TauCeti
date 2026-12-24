@@ -152,8 +152,7 @@ private theorem isCongruenceGenerator_of_eq_sum_mul {d : ℕ+} {ι : Type*} {s :
   have h1 : F ∣[(0 : ℤ)] γ = ∑ j ∈ s, (g j ∣[(0 : ℤ)] γ) * f j := by
     rw [h, SlashAction.sum_slash]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [← (hHf j hj).slash_eq γ hγ, ← ModularForm.mul_slash_SL2, add_zero,
-      (hHf j hj).slash_eq γ hγ]
+    simpa only [add_zero, (hHf j hj).slash_eq γ hγ] using ModularForm.mul_slash_SL2 0 0 γ (g j) (f j)
   refine sub_eq_zero.mp (eq_zero_of_sum_mul_eq_zero (N := d * N)
     (u := fun j ↦ g j ∣[(0 : ℤ)] γ - g j)
     (fun j hj ↦ ((hgw j hj).slash_of_normal γ).sub (hgw j hj))
@@ -300,6 +299,7 @@ theorem map_expand_boundedDenominatorField_inf_congruenceField (N d : ℕ+) :
     (IntermediateField.mem_inf.mpr ⟨(Subfield.mem_extendScalars _).mpr hx.1,
       (Subfield.mem_extendScalars _).mpr hx.2⟩)
   obtain ⟨y, rfl⟩ := IntermediateField.mem_bot.mp h
+  rw [Subfield.algebraMap_ofSubfield, Subfield.subtype_apply]
   exact y.property
 
 /-- **Base change from `M₂N` to `M₂dN` preserves the degree of `R₂N`**: `[R₂N M₂dN : M₂dN]` equals
@@ -324,6 +324,7 @@ theorem relrank_congruenceField_sup (N d : ℕ+) :
     have hx := (Algebra.IsIntegral.isIntegral (R := lambdaField (d * N : ℕ+))
       (⟨x, (Subfield.mem_extendScalars _).mp x.property⟩ : congruenceField (d * N))).algebraMap
         (B := LaurentSeries ℂ)
+    -- both composites in the `rfl` are the inclusion of `ℚ(λ)` into the Laurent series
     exact (hx.map_of_comp_eq (Subfield.inclusion hle) (RingHom.id _) rfl).isAlgebraic
   have h := A.relrank_sup_sup_eq_relrank_of_linearDisjoint B ⊥ bot_le
     (linearDisjoint_boundedDenominatorField_congruenceField N d).symm
@@ -344,7 +345,8 @@ theorem relfinrank_congruenceField_sup (N d : ℕ+) :
     Subfield.relfinrank (congruenceField (d * N)).toSubfield
         ((congruenceField (d * N)).toSubfield ⊔
           (boundedDenominatorField N).toSubfield.map (LaurentSeries.expand ℂ d).toRingHom) =
-      Subfield.relfinrank (congruenceField N).toSubfield (boundedDenominatorField N).toSubfield :=
-  congrArg Cardinal.toNat (relrank_congruenceField_sup N d)
+      Subfield.relfinrank (congruenceField N).toSubfield (boundedDenominatorField N).toSubfield := by
+  rw [Subfield.relfinrank_eq_toNat_relrank, Subfield.relfinrank_eq_toNat_relrank,
+    relrank_congruenceField_sup]
 
 end TauCeti.ModularForm
