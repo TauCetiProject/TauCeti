@@ -11,9 +11,9 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.KnotTheory.Grid.Grading.Complex
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Homology.Basic
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # The bigrading of fully blocked grid homology

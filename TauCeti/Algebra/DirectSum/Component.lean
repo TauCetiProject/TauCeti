@@ -6,7 +6,7 @@ Authors: Kimi K3, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
-import TauCeti.RingTheory.Idempotents.Module
+import Mathlib.Algebra.DirectSum.Module
 
 /-!
 # Homogeneous piece projections on an internally decomposed module
@@ -23,9 +23,6 @@ contains a homogeneous element outside that submonoid. We also record the subtyp
 Adapted from `yuma-mizuno-lean/Mei`, commit
 `bac6f02d25746bc1c2ec808601d4e9284911c475` (Apache 2.0),
 `Mei/Algebra/DirectSum/Component.lean`.
-
-Conversely, the ranges of pairwise orthogonal endomorphisms adding up to the identity, which are
-then idempotent, form an internal direct sum (`TauCeti.DirectSum.isInternal_range_of_sum_eq`).
 
 When a family of homogeneous elements spans the module, each piece is spanned by the members of
 the family of its own degree (`TauCeti.span_image_eq_of_span_range_eq_top`).
@@ -186,19 +183,6 @@ theorem homogeneousComponent_comp_of_ne {i j : ι} (h : i ≠ j) :
   ext a
   simp only [LinearMap.comp_apply, LinearMap.zero_apply]
   exact homogeneousComponent_apply_of_mem_ne ℳ (homogeneousComponent_mem ℳ j a) (Ne.symm h)
-
-omit ℳ [DirectSum.Decomposition ℳ] in
-/-- **Orthogonal idempotents adding up to the identity split a module.** If the endomorphisms `p i`
-satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up to the identity
-(so that each `p i` is idempotent), then the ranges of the `p i` form an internal direct sum. This
-is `TauCeti.isInternal_smul_top_of_sum_eq_one` for the action of the endomorphisms on `M`. -/
-theorem DirectSum.isInternal_range_of_sum_eq {p : ι → M →ₗ[R] M} (s : Finset ι)
-    (hpq : ∀ i j, i ≠ j → ∀ y, p i (p j y) = 0)
-    (hsum : ∀ y, ∑ i ∈ s, p i y = y) : DirectSum.IsInternal fun i => LinearMap.range (p i) := by
-  simp_rw [← Module.End.smul_top_eq_range]
-  exact isInternal_smul_top_of_sum_eq_one (R := Module.End R M) s
-    (fun i j hij => LinearMap.ext (hpq i j hij))
-    (LinearMap.ext fun y => by rw [LinearMap.sum_apply, hsum, one_apply_eq_self])
 
 end TauCeti
 

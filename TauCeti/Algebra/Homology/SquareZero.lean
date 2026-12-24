@@ -17,9 +17,9 @@ public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Quotient.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
+import TauCeti.RingTheory.Idempotents.Module
 
 import TauCeti.LinearAlgebra.Prod
 

@@ -76,7 +76,8 @@ hypothesis in the intended applications.
 * `TauCeti.isInternal_smul_top`: **the decomposition** `M = ⨁ᵢ eᵢ M`, with the component of `x` at
   `i` being `eᵢ • x` (`TauCeti.coe_ofBijective_coeLinearMap_symm_apply_smul_top`).
   `TauCeti.isInternal_smul_top_of_sum_eq_one` is the form for an arbitrary index type, where the
-  `eᵢ` over a finite set add up to `1`.
+  `eᵢ` over a finite set add up to `1`, and `TauCeti.DirectSum.isInternal_range_of_sum_eq` its
+  case of endomorphisms, whose pieces are their ranges.
 * `TauCeti.smul_coeLinearMap_smul_top`: multiplying by `eᵢ` reads off the `i`-th component of a
   sum. This is what makes the sum direct.
 * `IsIdempotentElem.isCompl_smul_top_one_sub_smul_top`: a single idempotent splits `M` as
@@ -322,6 +323,18 @@ theorem isInternal_smul_top_of_sum_eq_one (s : Finset ι) (ho : Pairwise (e · *
         = DirectSum.coeLinearMap (fun i => e i • (⊤ : Submodule S M)) w := hzw
     rw [← smul_coeLinearMap_smul_top he z j, ← smul_coeLinearMap_smul_top he w j, hzw]
   · simp_rw [map_sum, DirectSum.coeAddMonoidHom_of, ← Finset.sum_smul, hs, one_smul]
+
+/-- **Orthogonal idempotents adding up to the identity split a module.** If the endomorphisms `p i`
+satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up to the identity
+(so that each `p i` is idempotent), then the ranges of the `p i` form an internal direct sum. This
+is `TauCeti.isInternal_smul_top_of_sum_eq_one` for the action of the endomorphisms on `M`. -/
+theorem DirectSum.isInternal_range_of_sum_eq {p : ι → M →ₗ[S] M} (s : Finset ι)
+    (hpq : ∀ i j, i ≠ j → ∀ y, p i (p j y) = 0)
+    (hsum : ∀ y, ∑ i ∈ s, p i y = y) : DirectSum.IsInternal fun i => LinearMap.range (p i) := by
+  simp_rw [← Module.End.smul_top_eq_range]
+  exact isInternal_smul_top_of_sum_eq_one (R := Module.End S M) s
+    (fun i j hij => LinearMap.ext (hpq i j hij))
+    (LinearMap.ext fun y => by rw [LinearMap.sum_apply, hsum, one_apply_eq_self])
 
 variable [Fintype ι]
 
