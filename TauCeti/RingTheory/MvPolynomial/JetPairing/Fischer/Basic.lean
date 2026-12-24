@@ -25,7 +25,7 @@ only if every `Q` does.
 ## Main results
 
 * `MvPolynomial.fischerRe_eq_sum`, `MvPolynomial.fischerRe_comm`: the coefficient formula and
-  symmetry.
+  symmetry; `MvPolynomial.fischerRe_smul_right` moves a scalar across the pairing.
 * `MvPolynomial.fischerRe_X_mul_left`, `MvPolynomial.fischerRe_X_mul_right`: `X i` is adjoint to
   `∂ / ∂ X i`.
 * `MvPolynomial.fischerRe_self_nonneg`, `MvPolynomial.fischerRe_self_eq_zero`: positivity.
@@ -90,6 +90,17 @@ theorem fischerRe_comm (P Q : MvPolynomial σ K) : fischerRe P Q = fischerRe Q P
   refine sum_congr rfl fun d _ ↦ ?_
   rw [← RCLike.conj_re (starRingEnd K (P.coeff d) * Q.coeff d), map_mul, RCLike.conj_conj,
     mul_comm (P.coeff d)]
+
+/-- Multiplication by `c` is adjoint to multiplication by `conj c` for the real Fischer pairing:
+`fischerRe Q (c • P) = fischerRe (conj c • Q) P`. -/
+theorem fischerRe_smul_right (c : K) (Q P : MvPolynomial σ K) :
+    fischerRe Q (c • P) = fischerRe (starRingEnd K c • Q) P := by
+  classical
+  rw [fischerRe_eq_sum Q _ subset_rfl,
+    fischerRe_eq_sum _ P (s := Q.support) (support_smul.trans subset_rfl)]
+  refine sum_congr rfl fun d _ ↦ ?_
+  simp only [smul_eq_C_mul, coeff_C_mul, map_mul, RCLike.conj_conj]
+  ring_nf
 
 /-- The Fischer pairing of a polynomial with itself is `∑ d, d! ‖P_d‖²`. -/
 theorem fischerRe_self (P : MvPolynomial σ K) :
