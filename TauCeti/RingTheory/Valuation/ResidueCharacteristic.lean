@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Field.Subfield.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
@@ -105,20 +106,14 @@ theorem ringChar_residueField_eq_iff_valuation_lt_one {q : ℕ} (hq : q.Prime) :
   rw [ringChar.eq_iff, charP_residueField_iff hq, O.valuation_lt_one_iff, SubringClass.coe_natCast]
 
 /-- **Fixed points of `x ↦ x ^ q` are congruent to integers.** If the prime `q` lies in the maximal
-ideal of a valuation subring `O`, every `x` with `x ^ q = x`, which lies in `O` as `0` or a root of
-unity, is congruent to an integer modulo the maximal ideal: its residue is fixed by the Frobenius
+ideal of a valuation subring `O`, every `x` with `x ^ q = x`, which lies in `O` as it is integral
+over `ℤ`, is congruent to an integer modulo the maximal ideal: its residue is fixed by the Frobenius
 map, so it lies in the prime field. -/
 theorem exists_valuation_sub_intCast_lt_one_of_pow_eq_self {q : ℕ} (hq : q.Prime)
     (hqO : O.valuation q < 1) {x : K} (hxq : x ^ q = x) :
     ∃ n : ℤ, O.valuation (x - n) < 1 := by
   have : Fact q.Prime := ⟨hq⟩
-  -- `x` is `0` or a root of unity, so it lies in `O`
-  have hx : x ∈ O := by
-    rcases eq_or_ne x 0 with rfl | h0
-    · exact O.zero_mem
-    · refine (O.valuation_le_one_iff x).1 (O.valuation.map_eq_one_of_pow_eq_one
-        (Nat.sub_ne_zero_of_lt hq.one_lt) (mul_right_cancel₀ h0 ?_)).le
-      rw [pow_sub_one_mul hq.ne_zero, one_mul, hxq]
+  have hx : x ∈ O := O.mem_of_isIntegral_int (TauCeti.isIntegral_of_pow_eq_self hq.one_lt.ne' hxq)
   have : CharP (ResidueField O) q :=
     ringChar.eq_iff.1 ((O.ringChar_residueField_eq_iff_valuation_lt_one hq).2 hqO)
   have ha : residue O ⟨x, hx⟩ ^ q = residue O ⟨x, hx⟩ := by

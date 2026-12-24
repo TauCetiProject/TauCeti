@@ -91,6 +91,12 @@ theorem nsmul_toRatAddCircle (K a : ℕ) (t : ZMod K) :
     a • ZMod.toRatAddCircle K t = ZMod.toRatAddCircle K (a * t) := by
   rw [← map_nsmul, nsmul_eq_mul]
 
+/-- `M` kills `x + b / r` when it kills `x` and `r ∣ M`. -/
+theorem nsmul_add_toRatAddCircle_eq_zero {r : ℕ} (hrM : r ∣ M) {x : AddCircle (1 : ℚ)}
+    (hx : M • x = 0) (b : ZMod r) : M • (x + ZMod.toRatAddCircle r b) = 0 := by
+  rw [nsmul_add, hx, zero_add, nsmul_toRatAddCircle, (ZMod.natCast_eq_zero_iff _ _).mpr hrM,
+    zero_mul, map_zero]
+
 /-- **Equivariance.** Let `K ∣ M`, `N ∣ K` and `k ∣ K`, let every prime of `S` divide `M`, and let
 `c` be a unit mod `K`, represented by the natural number `a`. If `G x = G' (a x)` on the
 `M`-torsion of `ℚ/ℤ` and `f q = L q v + d q` with `v ≡ a` mod `q` for each `q ∈ S`, then
@@ -123,11 +129,8 @@ theorem natCast_pow_mul_mul_kolyvaginDerivativeSum (hM : K ∣ M) (hN : N ∣ K)
   | insert q S hq ih =>
     obtain ⟨hqM, hS⟩ := Finset.forall_mem_insert q S _ |>.mp hS
     obtain ⟨⟨v, hv_shift, hv⟩, hf⟩ := Finset.forall_mem_insert q S _ |>.mp hf
-    have q_zero : (M : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff M q).mpr hqM
     rw [kolyvaginDerivativeSum_insert hq, kolyvaginDerivativeSum_insert hq]
     refine ih hS hf fun {x} hx ↦ Fintype.sum_equiv (.mulLeft v) _ _ fun u ↦ ?_
-    have h_tors : M • (x + ZMod.toRatAddCircle q u) = 0 := by
-      rw [nsmul_add, hx, nsmul_toRatAddCircle, q_zero, zero_mul, map_zero, add_zero]
     have h_shift : (L q (v * u)).toAdd - f q = (L q u).toAdd - d q := by
       rw [map_mul, toAdd_mul, hv_shift]
       abel
@@ -135,7 +138,7 @@ theorem natCast_pow_mul_mul_kolyvaginDerivativeSum (hM : K ∣ M) (hN : N ∣ K)
         a • x + ZMod.toRatAddCircle q ((v * u : (ZMod q)ˣ) : ZMod q) := by
       rw [nsmul_add, nsmul_toRatAddCircle, Units.val_mul, hv]
     simp only [Equiv.coe_mulLeft]
-    rw [hG h_tors, h_arg, h_shift]
+    rw [hG (nsmul_add_toRatAddCircle_eq_zero hqM hx _), h_arg, h_shift]
 
 omit [NeZero K] in
 /-- For `r ≡ 1 mod K` with `N ∣ K` and `k ∣ K`, the scalar `rᵉ ψ(r)` is `1`. -/

@@ -71,14 +71,13 @@ namespace TauCeti.GaloisRep.Kolyvagin
 
 local notation "Ω" => AlgebraicClosure ℚ
 
-/-- The cyclotomic character mod `M` on `Gal(Ω/ℚ)`. -/
-noncomputable abbrev cycMod (M : ℕ) [NeZero M] : Gal(Ω/ℚ) →* (ZMod M)ˣ :=
-  localModularCyclotomicCharacter ℚ M
+/-- `χ M` is the cyclotomic character mod `M` on `Gal(Ω/ℚ)`. -/
+local notation "χ" => localModularCyclotomicCharacter ℚ
 
 /-- On the `M`-torsion of `Ωˣ`, `g` acts as the power `χ_M(g)`. -/
-theorem smul_eq_val_cycMod_nsmul {M : ℕ} [NeZero M] (g : Gal(Ω/ℚ)) {u : Additive Ωˣ}
-    (hu : M • u = 0) :
-    g • u = (cycMod M g : ZMod M).val • u := by
+theorem smul_eq_val_localModularCyclotomicCharacter_nsmul {M : ℕ} [NeZero M]
+    (g : Gal(Ω/ℚ)) {u : Additive Ωˣ} (hu : M • u = 0) :
+    g • u = (χ M g : ZMod M).val • u := by
   have hmem : u.toMul ∈ rootsOfUnity M Ω := by
     rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
   apply Additive.toMul.injective
@@ -89,8 +88,11 @@ theorem smul_eq_val_cycMod_nsmul {M : ℕ} [NeZero M] (g : Gal(Ω/ℚ)) {u : Add
 /-- Roots of unity of order `m` moved alike by `γ` and by its conjugate `g γ g⁻¹`. -/
 theorem smul_eq_conj_smul {m : ℕ} [NeZero m] (γ g : Gal(Ω/ℚ)) {u : Additive Ωˣ}
     (hu : m • u = 0) : γ • u = (g * γ * g⁻¹) • u := by
-  rw [smul_eq_val_cycMod_nsmul γ hu, smul_eq_val_cycMod_nsmul (g * γ * g⁻¹) hu, map_mul, map_mul,
-    map_inv, mul_comm (cycMod m g), mul_assoc, mul_inv_cancel, mul_one]
+  have h (γ g : Field.absoluteGaloisGroup ℚ) : χ m (g * γ * g⁻¹) = χ m γ := by
+    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
+  rw [smul_eq_val_localModularCyclotomicCharacter_nsmul γ hu,
+    smul_eq_val_localModularCyclotomicCharacter_nsmul (g * γ * g⁻¹) hu]
+  exact congrArg (fun a : (ZMod m)ˣ ↦ (a : ZMod m).val • u) (h γ g).symm
 
 variable {m : ℕ} [NeZero m] {ζ : Ωˣ} (hζ : IsPrimitiveRoot ζ m)
 
@@ -147,7 +149,7 @@ theorem isLocallyConstant_commutatorLog (γ : Gal(Ω/ℚ)) (y : Additive Ωˣ) :
 `g y / y'` be an `m`-th root of unity. If `ζᵗ = γ y / (g' γ g'⁻¹) y`,
 `ζˢ = γ y' / (g g' γ (g g')⁻¹) y'` and `ζ^{s'} = γ y' / (g γ g⁻¹) y'`, then `a t = s - s'`. -/
 theorem nsmul_exponent_eq_sub {γ g g' : Gal(Ω/ℚ)} {y y' : Additive Ωˣ}
-    {a : ℕ} {t s s' : ZMod m} (hg : (cycMod m g : ZMod m) = a)
+    {a : ℕ} {t s s' : ZMod m} (hg : (χ m g : ZMod m) = a)
     (hgy : m • (g • y - y') = 0)
     (ht : rootHom hζ t = γ • y - (g' * γ * g'⁻¹) • y)
     (hs : rootHom hζ s = γ • y' - (g * g' * γ * (g * g')⁻¹) • y')
@@ -155,7 +157,8 @@ theorem nsmul_exponent_eq_sub {γ g g' : Gal(Ω/ℚ)} {y y' : Additive Ωˣ}
     a • t = s - s' := by
   apply rootHom_injective hζ
   have g_pow : g • rootHom hζ t = a • rootHom hζ t := by
-    rw [smul_eq_val_cycMod_nsmul g (nsmul_rootHom hζ t), hg, val_natCast_nsmul (nsmul_rootHom hζ t)]
+    rw [smul_eq_val_localModularCyclotomicCharacter_nsmul g (nsmul_rootHom hζ t), hg,
+      val_natCast_nsmul (nsmul_rootHom hζ t)]
   set w := g • y - y' with hw
   have hy' : y' = g • y - w := by rw [hw]; abel
   have c1 := smul_eq_conj_smul γ g hgy
@@ -198,14 +201,15 @@ theorem sub_nsmul_mem_principal_of_isFrob {A : ValuationSubring Ω} {a k : ℕ} 
 /-- **Inertia and the roots of unity.** Let `g` lie in the inertia group of `A` and fix the
 `m`-th roots of unity, and let `a` be a unit at `A`. Then `g` fixes the `(m a)`-th roots of
 unity. -/
-theorem cycMod_mul_eq_one_of_mem_inertiaGroup {A : ValuationSubring Ω} {g : Gal(Ω/ℚ)}
-    (hg : g ∈ A.inertiaGroup Gal(Ω/ℚ)) {m a : ℕ} [NeZero m] [NeZero a]
-    (ha : A.valuation (a : Ω) = 1) (hgm : cycMod m g = 1) : cycMod (m * a) g = 1 := by
+theorem localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup
+    {A : ValuationSubring Ω} {g : Gal(Ω/ℚ)} (hg : g ∈ A.inertiaGroup Gal(Ω/ℚ))
+    {m a : ℕ} [NeZero m] [NeZero a] (ha : A.valuation (a : Ω) = 1) (hgm : χ m g = 1) :
+    χ (m * a) g = 1 := by
   have hfix {u : Additive Ωˣ} (hu : (m * a) • u = 0) : g • u = u := by
     have hau : m • a • u = 0 := by rw [smul_smul, hu]
     have h_fix : g • a • u = a • u := by
-      rw [smul_eq_val_cycMod_nsmul g hau, hgm, Units.val_one, ← Nat.cast_one,
-        val_natCast_nsmul hau, one_nsmul]
+      rw [smul_eq_val_localModularCyclotomicCharacter_nsmul g hau, hgm, Units.val_one,
+        ← Nat.cast_one, val_natCast_nsmul hau, one_nsmul]
     have hu1 : A.valuation (u.toMul : Ω) = 1 :=
       A.valuation.map_eq_one_of_pow_eq_one (NeZero.ne (m * a))
         (by rw [← Units.val_pow_eq_pow_val, ← toMul_nsmul, hu, toMul_zero, Units.val_one])
@@ -228,19 +232,9 @@ theorem cycMod_mul_eq_one_of_mem_inertiaGroup {A : ValuationSubring Ω} {g : Gal
   rw [ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod _ hζ', pow_one]
   exact h
 
-/-- A Frobenius element for `q` at a place `A` where `M` is a unit acts on the `M`-th roots of
-unity as the power `q`. -/
-theorem coe_cycMod_eq_of_isFrob {A : ValuationSubring Ω} {q M : ℕ} [NeZero M]
-    {σ : Gal(Ω/ℚ)} (h : A.IsFrob Gal(Ω/ℚ) q σ) (hM : A.valuation (M : Ω) = 1) :
-    (cycMod M σ : ZMod M) = q := by
-  exact (congrArg Units.val (localModularCyclotomicCharacter_apply ℚ M σ)).trans
-    (h.coe_modularCyclotomicCharacter_eq (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω M) hM)
-
 /-- Reducing the cyclotomic character mod `M` to a divisor `N` of `M`. -/
-theorem coe_cycMod_eq_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (h : N ∣ M)
-    {σ : Gal(Ω/ℚ)} {a : ℕ} (ha : (cycMod M σ : ZMod M) = a) : (cycMod N σ : ZMod N) = a := by
-  change ((localModularCyclotomicCharacter ℚ M σ : (ZMod M)ˣ) : ZMod M) = a at ha
-  change ((localModularCyclotomicCharacter ℚ N σ : (ZMod N)ˣ) : ZMod N) = a
+theorem coe_localModularCyclotomicCharacter_eq_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (h : N ∣ M)
+    {σ : Gal(Ω/ℚ)} {a : ℕ} (ha : (χ M σ : ZMod M) = a) : (χ N σ : ZMod N) = a := by
   rw [← unitsMap_localModularCyclotomicCharacter ℚ h σ, ZMod.unitsMap_val, ha,
     ZMod.cast_natCast h]
 
@@ -251,7 +245,7 @@ theorem exists_mem_inertiaGroup_nsmul_add_eq {A : ValuationSubring Ω} {q : ℕ}
     [Fact q.Prime] {M : ℕ} [NeZero M] (hq : A.valuation (q : Ω) < 1) (hM : A.valuation (M : Ω) = 1)
     (v : (ZMod q)ˣ) :
     ∃ τ ∈ A.inertiaGroup Gal(Ω/ℚ), ∀ x : AddCircle (1 : ℚ), M • x = 0 → ∀ u : ZMod q,
-      (cycMod (q * M) τ : ZMod (q * M)).val • (x + ZMod.toRatAddCircle q (v * u)) =
+      (χ (q * M) τ : ZMod (q * M)).val • (x + ZMod.toRatAddCircle q (v * u)) =
         x + ZMod.toRatAddCircle q u := by
   have hq1 : ¬(q : ℤ) ∣ ((v⁻¹ : (ZMod q)ˣ) : ZMod q).val := by
     rw [Int.natCast_dvd_natCast, ← ZMod.natCast_eq_zero_iff, ZMod.natCast_val, ZMod.cast_id]
@@ -262,24 +256,25 @@ theorem exists_mem_inertiaGroup_nsmul_add_eq {A : ValuationSubring Ω} {q : ℕ}
   refine ⟨τ, hτ, fun x hx u ↦ ?_⟩
   obtain ⟨b, rfl⟩ := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero _ hx
   -- the character of `τ` is `1` mod `M` and `v⁻¹` mod `q`
-  have cyc_M : (cycMod M τ : ZMod M) = (1 : ℕ) := by
+  have cyc_M : (χ M τ : ZMod M) = (1 : ℕ) := by
     rw [Nat.cast_one]
     exact congrArg Units.val ((localModularCyclotomicCharacter_apply ℚ M τ).trans
       (ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_inertiaGroup hτ
         (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω M) hM))
-  have cyc_q : (cycMod q τ : ZMod q) = ((v⁻¹ : (ZMod q)ˣ) : ZMod q).val := by
-    have h1 : (cycMod (q ^ 1) τ : ZMod (q ^ 1)) = ((v⁻¹ : (ZMod q)ˣ) : ZMod q).val := by
+  have cyc_q : (χ q τ : ZMod q) = ((v⁻¹ : (ZMod q)ˣ) : ZMod q).val := by
+    have h1 : (χ (q ^ 1) τ : ZMod (q ^ 1)) = ((v⁻¹ : (ZMod q)ˣ) : ZMod q).val := by
       have hc := (congrArg Units.val (localCyclotomicCharacter_apply q ℚ τ)).trans hτc
       refine (toZModPow_localCyclotomicCharacter ℚ (k := 1) τ).symm.trans ?_
       exact (congrArg _ hc).trans (by rw [map_intCast, Int.cast_natCast])
-    exact coe_cycMod_eq_of_dvd (dvd_pow_self q one_ne_zero) h1
-  set c := (cycMod (q * M) τ : ZMod (q * M)).val
+    exact coe_localModularCyclotomicCharacter_eq_of_dvd (dvd_pow_self q one_ne_zero) h1
+  set c := (χ (q * M) τ : ZMod (q * M)).val
   have hcM : (c : ZMod M) = 1 := by
-    rw [← Nat.cast_one, ← coe_cycMod_eq_of_dvd (dvd_mul_left M q) (σ := τ)
+    rw [← Nat.cast_one, ← coe_localModularCyclotomicCharacter_eq_of_dvd (dvd_mul_left M q) (σ := τ)
       (ZMod.natCast_zmod_val _).symm]
     exact cyc_M
   have hcq : (c : ZMod q) = ((v⁻¹ : (ZMod q)ˣ) : ZMod q) := by
-    rw [coe_cycMod_eq_of_dvd (dvd_mul_right q M) (σ := τ) (ZMod.natCast_zmod_val _).symm] at cyc_q
+    rw [coe_localModularCyclotomicCharacter_eq_of_dvd (dvd_mul_right q M) (σ := τ)
+      (ZMod.natCast_zmod_val _).symm] at cyc_q
     rw [cyc_q, ZMod.natCast_zmod_val]
   rw [nsmul_add, nsmul_toRatAddCircle, nsmul_toRatAddCircle, hcM, one_mul, hcq, ← mul_assoc,
     ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
@@ -439,7 +434,7 @@ theorem sum_sub_mem_principal (γ : Gal(Ω/ℚ)) (hq : A.valuation (q : Ω) < 1)
       ← Finset.sum_nsmul, Finset.sum_eq_zero fun u _ ↦ hz u,
       add_zero, mul_comm k m, mul_nsmul, ← h_diff]
   have γ_mem : γ • telescopingQuotient τ φ Y v lg 1 ∈ principal A := by
-    rw [smul_eq_val_cycMod_nsmul γ root]
+    rw [smul_eq_val_localModularCyclotomicCharacter_nsmul γ root]
     exact AddSubgroup.nsmul_mem _ (by simpa using W_mem 1) _
   rw [sum_sub_eq_sub_telescopingQuotient γ hφY hτY]
   exact sub_mem γ_mem (W_mem γ⁻¹)
