@@ -199,6 +199,7 @@ powers of the two inclusions. -/
   rw [exteriorPowerWhitneySumι, fiberCLM_comp, fiberCLM_exteriorPowerWedge,
     fiberCLM_tensorHom_monoidal, CoordinateFunctor.fiberCLM_mapAtlasHom,
     CoordinateFunctor.fiberCLM_mapAtlasHom]
+  -- What is left is the definitional equality `CoordinateFunctor.map_exteriorPower`.
   rfl
 
 private instance isIso_biproductDesc_exteriorPowerWhitneySumι :
@@ -208,11 +209,10 @@ private instance isIso_biproductDesc_exteriorPowerWhitneySumι :
         (((whitneyInl A D).fiberCLM x).coprod ((whitneyInr A D).fiberCLM x)) := by
       rw [fiberCLM_whitneyInl_coprod_fiberCLM_whitneyInr]
       exact (whitneySumFiberEquiv A D x).symm.bijective
-    -- This map is the coordinate decomposition for the two inclusions.
-    refine cast (congrArg Function.Bijective (funext fun w ↦ Finset.sum_congr rfl fun i _ ↦ ?_))
-      (exteriorPower.bijective_sum_wedgeCoords_kronecker n _ _ hs)
-    exact (DFunLike.congr_fun (fiberCLM_exteriorPowerWhitneySumι n A D i x) (w i)).symm.trans
-      (Hom.fiberCLM_apply _ x (w i))
+    simp only [← Hom.fiberCLM_apply, fiberCLM_exteriorPowerWhitneySumι]
+    -- This is the coordinate decomposition for the two inclusions, since the fibre of a tensor
+    -- product of exterior powers is by definition the coordinate space of its rank.
+    exact exteriorPower.bijective_sum_wedgeCoords_kronecker n _ _ hs
 
 /-- **The exterior powers of a Whitney sum**: `⨁ᵢ ⋀ⁱ A ⊗ ⋀ⁿ⁻ⁱ D ≅ ⋀ⁿ (A ⊕ D)`, given on
 the `i`th summand by the wedge product. -/
@@ -238,11 +238,8 @@ theorem exteriorPowerWhitneySumι_naturality (f : A ⟶ A') (g : D ⟶ D') (i : 
           exteriorPowerWhitneySumι n A' D' i =
       exteriorPowerWhitneySumι n A D i ≫
         (CoordinateFunctor.exteriorPower 𝕜 n).mapAtlasHom (whitneyMap f g) := by
-  rw [exteriorPowerWhitneySumι, exteriorPowerWhitneySumι, Category.assoc,
-    ← exteriorPowerWedge_naturality, MonoidalCategory.tensorHom_comp_tensorHom_assoc,
-    MonoidalCategory.tensorHom_comp_tensorHom_assoc, ← CoordinateFunctor.mapAtlasHom_comp,
-    ← CoordinateFunctor.mapAtlasHom_comp, ← CoordinateFunctor.mapAtlasHom_comp,
-    ← CoordinateFunctor.mapAtlasHom_comp, whitneyInl_map, whitneyInr_map]
+  simp [exteriorPowerWhitneySumι, ← exteriorPowerWedge_naturality,
+    ← CoordinateFunctor.mapAtlasHom_comp]
 
 /-- The decomposition `exteriorPowerWhitneySumIso` is natural in both summands. -/
 @[reassoc]

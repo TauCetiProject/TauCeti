@@ -75,10 +75,8 @@ theorem coe_piEquiv_symm_wedgeCoords (h : p + q = n) (x : ⋀[𝕜]^p (Fin m →
   have hxy : (tensorCoords 𝕜 m m p q).symm
       (piTensorEquiv 𝕜 _ _ (piEquiv 𝕜 m p x ⊗ₜ piEquiv 𝕜 m q y)) = x ⊗ₜ y :=
     (LinearEquiv.symm_apply_eq _).2 (by simp [tensorCoords])
-  rw [wedgeCoords_apply, hxy, LinearEquiv.symm_apply_apply, coe_map,
-    TauCeti.exteriorPower.coe_wedgeTensor_tmul, map_mul, ← AlgHom.comp_apply, ← AlgHom.comp_apply,
-    ExteriorAlgebra.map_comp_map, ExteriorAlgebra.map_comp_map, LinearMap.coprod_inl,
-    LinearMap.coprod_inr, ExteriorAlgebra.map_id, AlgHom.id_apply, AlgHom.id_apply]
+  simp [wedgeCoords_apply, hxy, coe_map, TauCeti.exteriorPower.coe_wedgeTensor_tmul,
+    ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
 
 private theorem tensorCoords_symm_kronecker (f : (Fin a → 𝕜) →L[𝕜] (Fin m → 𝕜))
     (g : (Fin b → 𝕜) →L[𝕜] (Fin m' → 𝕜)) (v : Fin (a.choose p * b.choose q) → 𝕜) :

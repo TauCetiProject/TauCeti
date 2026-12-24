@@ -49,8 +49,8 @@ nontrivially normed field, so the operations are defined on real and on complex 
 
 * `TauCeti.TopologicalKZero.exteriorLambda_lambda_of`: `λⁿ [E] = [⋀ⁿ E]`.
 * `TauCeti.TopologicalKZero.eq_exteriorLambda`: this determines the pre-λ structure.
-* `TauCeti.TopologicalKZero.exteriorLambda_lambda_of_eq_zero`: `λⁿ [E] = 0` when `n` exceeds the
-  rank of `E` at every point.
+* `TauCeti.TopologicalKZero.exteriorLambda_lambda_of_eq_zero_of_rank_lt`: `λⁿ [E] = 0` when
+  `n` exceeds the rank of `E` at every point.
 * `TauCeti.TopologicalKZero.isLine_exteriorLambda_of_rank_le_one`: classes of bundles of rank at
   most one are line elements.
 * `TauCeti.TopologicalKZero.pullback_exteriorLambda_lambda`: `f* (λⁿ a) = λⁿ (f* a)`.
@@ -127,7 +127,7 @@ theorem eq_exteriorLambda {Λ : PreLambdaStructure (TopologicalKZero 𝕜 X)}
 
 /-- The exterior operations vanish above the rank: `λⁿ [E] = 0` when `n` exceeds the rank of `E` at
 every point. -/
-theorem exteriorLambda_lambda_of_eq_zero {n : ℕ} {A : FiniteRankAtlas 𝕜 X}
+theorem exteriorLambda_lambda_of_eq_zero_of_rank_lt {n : ℕ} {A : FiniteRankAtlas 𝕜 X}
     (h : ∀ x, A.rank x < n) : (exteriorLambda 𝕜 X).lambda n (SplitK0.of A) = 0 := by
   rw [exteriorLambda_lambda_of]
   exact SplitK0.of_eq_zero_of_isZero (isZero_mapAtlas_exteriorPower_iff.2 h)
@@ -137,7 +137,7 @@ theorem exteriorLambda_lambda_of_eq_zero {n : ℕ} {A : FiniteRankAtlas 𝕜 X}
 theorem isLine_exteriorLambda_of_rank_le_one {A : FiniteRankAtlas 𝕜 X} (h : ∀ x, A.rank x ≤ 1) :
     (exteriorLambda 𝕜 X).IsLine (SplitK0.of A) :=
   (PreLambdaStructure.isLine_iff _).2 fun _ hn ↦
-    exteriorLambda_lambda_of_eq_zero fun x ↦ (h x).trans_lt hn
+    exteriorLambda_lambda_of_eq_zero_of_rank_lt fun x ↦ (h x).trans_lt hn
 
 variable (𝕜 X) in
 /-- The unit of `K⁰(X)`, the class of the trivial line, is a line element: `λ_t 1 = 1 + t`. -/
