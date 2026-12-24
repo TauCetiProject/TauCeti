@@ -278,8 +278,7 @@ theorem CurvatureDimensionInfinity.exists_dist_sq_add_dist_sq_le
   have hν₀ := hmid x₀ μ₀ hW₀ (hγ.dist_source_apply ht)
   have hν₁ := hmid x₁ μ₁ hW₁ (by rw [dist_comm, hγ.dist_apply_target ht]; norm_num)
   obtain ⟨z, -, hle⟩ :=
-    exists_notMem_dist_sq_add_dist_sq_le_of_wassersteinEDist_le measurable_edist ν
-      measure_empty (by positivity) hν₀ hν₁
+    exists_notMem_dist_sq_add_dist_sq_le_of_wassersteinEDist_le ν measure_empty hν₀ hν₁
   exact ⟨z, hle.trans (by nlinarith)⟩
 
 /-- **Two-point supports violate `CD(K, ∞)`.** A metric-measure space whose reference measure is
