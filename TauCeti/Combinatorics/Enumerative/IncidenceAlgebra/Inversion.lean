@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+import Mathlib.Algebra.Module.BigOperators
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
@@ -21,6 +22,9 @@ implication for orders with a bottom element.
 * `IncidenceAlgebra.sum_Iic_eq_iff`: `g x = ∑_{y ≤ x} f y` for all `x` if and only if
   `f x = ∑_{y ≤ x} μ(y, x) g y` for all `x`.
 * `IncidenceAlgebra.sum_Ici_eq_iff`: the dual form, for finite principal order filters `Ici x`.
+* `IncidenceAlgebra.sum_Ico_mu_smul_sum_Icc`: Möbius inversion on an interval `[a, b]` with the term
+  of the greatest element `b` removed:
+  `∑_{a ≤ t < b} μ(t, b) • ∑_{a ≤ s ≤ t} f s = -∑_{a ≤ s < b} f s`.
 
 ## References
 
@@ -59,5 +63,20 @@ theorem sum_Ici_eq_iff [LocallyFiniteOrderTop α] (f g : α → 𝕜) :
     (∀ x, g x = ∑ y ∈ Ici x, f y) ↔ ∀ x, f x = ∑ y ∈ Ici x, mu 𝕜 x y * g y := by
   simpa [OrderDual.forall, Iic_toDual] using
     sum_Iic_eq_iff (f ∘ OrderDual.ofDual) (g ∘ OrderDual.ofDual)
+
+/-- **Möbius inversion** on an interval of a locally finite partial order, with the term of the
+greatest element `b` removed: the sums `∑_{a ≤ s ≤ t} f s` for `t ∈ [a, b)`, weighted by `μ(t, b)`,
+add up to `-∑_{a ≤ s < b} f s`. -/
+theorem sum_Ico_mu_smul_sum_Icc {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (f : α → M) (a b : α) :
+    ∑ t ∈ Ico a b, mu R t b • ∑ s ∈ Icc a t, f s = -∑ s ∈ Ico a b, f s := by
+  simp_rw [smul_sum]
+  rw [sum_comm' (t' := Ico a b) (s' := fun s ↦ Ico s b) (by grind [le_trans, lt_of_le_of_lt]),
+    ← sum_neg_distrib]
+  refine sum_congr rfl fun s hs ↦ ?_
+  have hsb : s < b := (mem_Ico.1 hs).2
+  have h := sum_Icc_mu_left (𝕜 := R) s b
+  rw [← insert_right_Ico hsb.le, sum_insert right_notMem_Ico, mu_self, ite_eq_right hsb.ne] at h
+  rw [← sum_smul, eq_neg_of_add_eq_zero_right h, neg_one_smul]
 
 end IncidenceAlgebra
