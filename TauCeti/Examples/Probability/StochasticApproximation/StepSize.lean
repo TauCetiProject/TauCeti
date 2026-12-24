@@ -99,33 +99,32 @@ theorem isAdmissibleStepSize_rotationDominated_rpow :
 
 /-! ## The rotation generator -/
 
-/-- The rotation generator `!![0, 1; -1, 0]`, the infinitesimal generator of the plane
-rotations. -/
-abbrev rotationGenerator : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -1, 0]
-
-/-- The complex eigenvalues of the rotation generator are `± i`. -/
+/-- The complex eigenvalues of the rotation generator `!![0, 1; -1, 0]`, the infinitesimal
+generator of the plane rotations, are `± i`. -/
 theorem spectrum_rotationGenerator :
-    spectrum ℂ (rotationGenerator.map (algebraMap ℝ ℂ)) = {I, -I} := by
+    spectrum ℂ ((!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map (algebraMap ℝ ℂ)) = {I, -I} := by
   refine spectrum_eq_pair_fin_two ?_ ?_
   · simp [trace_fin_two]
   · simp [det_fin_two]
 
 /-- The rotation generator has no real eigenvalue. -/
-theorem spectrum_real_rotationGenerator : spectrum ℝ rotationGenerator = ∅ := by
+theorem spectrum_real_rotationGenerator :
+    spectrum ℝ (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ) = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun z hz ↦ ?_
   rw [mem_spectrum_iff_fin_two] at hz
   simp [trace_fin_two, det_fin_two] at hz
   nlinarith [sq_nonneg z]
 
 /-- The rotation generator is not positively stable. -/
-theorem not_isPositivelyStable_rotationGenerator : ¬ rotationGenerator.IsPositivelyStable := by
+theorem not_isPositivelyStable_rotationGenerator :
+    ¬ (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ).IsPositivelyStable := by
   rw [isPositivelyStable_iff, spectrum_rotationGenerator]
   simp
 
 /-- No constant step is admissible for the rotation generator: `|1 ∓ η i| > 1` for every
 `η > 0`. -/
 theorem not_isAdmissibleStepSize_rotationGenerator_const (η : ℝ) :
-    ¬ rotationGenerator.IsAdmissibleStepSize (fun _ ↦ η) := fun h ↦
+    ¬ (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ).IsAdmissibleStepSize (fun _ ↦ η) := fun h ↦
   not_isPositivelyStable_rotationGenerator h.isPositivelyStable_of_const
 
 /-! ## Diagonal matrices -/

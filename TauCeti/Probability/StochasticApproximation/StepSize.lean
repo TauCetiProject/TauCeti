@@ -346,6 +346,7 @@ theorem not_isAdmissibleStepSize_div_add_one {c : ℝ} :
 /-- A constant step `η` is admissible for a real diagonal matrix `diagonal d` exactly when
 `η > 0` and `0 < η d i < 2` for every `i`, that is, when `η > 0` and `|1 - η d i| < 1` for every
 `i`. -/
+@[simp]
 theorem isAdmissibleStepSize_const_diagonal_iff {d : n → ℝ} {η : ℝ} :
     (diagonal d).IsAdmissibleStepSize (fun _ ↦ η) ↔ 0 < η ∧ ∀ i, 0 < d i ∧ η * d i < 2 := by
   rw [isAdmissibleStepSize_const_iff, spectrum_map_algebraMap_diagonal, Set.forall_mem_range]
@@ -361,6 +362,7 @@ theorem isAdmissibleStepSize_const_diagonal_iff {d : n → ℝ} {η : ℝ} :
 
 /-- A constant step `η` is admissible for the `1 × 1` matrix `[a]` exactly when `η > 0` and
 `0 < η a < 2`, that is, when `η > 0` and `|1 - η a| < 1`. -/
+@[simp]
 theorem isAdmissibleStepSize_const_fin_one_iff {a η : ℝ} :
     (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsAdmissibleStepSize (fun _ ↦ η) ↔
       0 < η ∧ 0 < a ∧ η * a < 2 := by
