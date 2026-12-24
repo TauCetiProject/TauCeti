@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 
 /-!
 # Rational points as Frobenius fixed points over `Breve E`
@@ -46,6 +47,9 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 * `TauCeti.MaxUnramifiedCompletion.rationalPointsContinuousMulEquiv`: `G(E) ≃ G(Breve E)^σ` as
   topological groups, with `coe_rationalPointsContinuousMulEquiv` and
   `algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply` describing it and its inverse.
+* `TauCeti.MaxUnramifiedCompletion.fixedSubgroup_map_frobenius`,
+  `TauCeti.MaxUnramifiedCompletion.comap_range_map_algebraMap_integer`: the same for matrices,
+  `GL_n(Breve E)^σ = GL_n(E)` and `GL_n(E) ∩ GL_n(𝒪[Breve E]) = GL_n(𝒪[E])`.
 
 ## References
 
@@ -56,7 +60,7 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 
 public section
 
-open ValuativeRel AlgHom
+open ValuativeRel AlgHom Matrix
 
 namespace TauCeti.MaxUnramifiedCompletion
 
@@ -150,5 +154,28 @@ theorem algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply
   conv_rhs => rw [← (rationalPointsContinuousMulEquiv E H).apply_symm_apply y]
   rw [coe_rationalPointsContinuousMulEquiv, mapValue_apply, WithConv.ofConv_toConv,
     AlgHom.comp_apply, Algebra.ofId_apply]
+
+/-! ### Invertible matrices -/
+
+variable (ι : Type*) [Fintype ι] [DecidableEq ι]
+
+/-- **`GL_n(E) = GL_n(Breve E)^σ`.** An invertible matrix over `Breve E` is fixed by the arithmetic
+Frobenius, acting entrywise, exactly when it comes from `GL_n(E)`. -/
+theorem fixedSubgroup_map_frobenius :
+    fixedSubgroup (GeneralLinearGroup.map (n := ι) (frobenius E : Breve E →+* Breve E)) =
+      (GeneralLinearGroup.map (n := ι) (algebraMap E (Breve E))).range :=
+  RingHom.fixedSubgroup_map_eq_range_map _ (algebraMap E (Breve E)).injective _
+    (fixedPoints_frobenius E).symm
+
+/-- An invertible matrix over `E` comes from `GL_n(𝒪[E])` exactly when its image over `Breve E`
+comes from `GL_n(𝒪[Breve E])`. -/
+theorem comap_range_map_algebraMap_integer :
+    (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[Breve E] (Breve E))).range.comap
+        (GeneralLinearGroup.map (algebraMap E (Breve E))) =
+      (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[E] E)).range := by
+  ext g
+  exact GeneralLinearGroup.map_mem_range_map_subtype_iff (r := 𝒪[E]) (s := 𝒪[Breve E])
+    (f := algebraMap E (Breve E)) fun x ↦
+      Valuation.HasExtension.val_map_le_one_iff (valuation E) (valuation (Breve E)) x
 
 end TauCeti.MaxUnramifiedCompletion

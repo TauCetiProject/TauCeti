@@ -210,7 +210,7 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes [FiniteDimensional L V]
     ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hs' ht.1.antitone
       (Tuple.antitone_sortDesc s)⟩
 
-omit [IsFractionRing O L] in
+omit [Fact p.Prime] [IsFractionRing O L] in
 /-- **Newton slopes do not depend on the uniformizer.** Let `O` be a complete discrete valuation
 ring with algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of
 `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be an extension of `φ` to a
