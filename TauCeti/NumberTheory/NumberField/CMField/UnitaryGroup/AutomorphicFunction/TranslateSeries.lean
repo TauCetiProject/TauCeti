@@ -256,4 +256,62 @@ theorem exists_mem_formsOfTypeOfLevel_eq_rallisSeries
 
 end FramedHermitianSpace
 
+/-! ### Preservation of forms of type `e`
+
+The two preservation results for `rallisSeriesAutomorphic` are stated here, rather than in
+`Vacuum/Series.lean` with the construction itself, because their proof goes through
+`infiniteConv_rallisSeries` above, and `Vacuum/Series.lean` cannot import this file (this
+file imports it). -/
+
+namespace finiteAdelicUnitaryGroup
+
+variable (hc : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ ‖c (cosetRep q)‖)
+
+/-- **Preservation of forms of type `e`.** If `F` is a form of type `e` fixed by `K₀ ∩ G_f^A`,
+then `rallisSeriesAutomorphic` produces a form of type `e`. -/
+theorem rallisSeriesAutomorphic_mem_formsOfType (V : FramedHermitianSpace E s)
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    (hc_left : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (k * u) = c u)
+    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
+    {F : V.BoundedAutomorphicFunction}
+    (hF_inv : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g)
+    (hF : F ∈ V.formsOfType μ e) :
+    rallisSeriesAutomorphic hc V hc_left hc_right F hF_inv ∈ V.formsOfType μ e := by
+  refine (V.mem_formsOfType_iff _).2 fun he g ↦ ?_
+  borelize ↥(adelicUnitaryGroup E s)
+  rw [coe_rallisSeriesAutomorphic, infiniteConv_rallisSeries hc F.val.norm_coe_le_norm
+    F.continuous.measurable he]
+  exact congrArg (rallisSeries c A · g) (funext fun x ↦ (V.mem_formsOfType_iff F).1 hF he x)
+
+/-- **Preservation of forms of type `e` and level `J`.** If `K₀ ∩ G_f^A ≤ J ≤ K_A` and `F` is a
+form of type `e` fixed by `J`, then `rallisSeriesAutomorphic` produces a form of type `e` fixed by
+`J`. -/
+theorem rallisSeriesAutomorphic_mem_formsOfTypeOfLevel (V : FramedHermitianSpace E s)
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    (hc_left : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (k * u) = c u)
+    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
+    {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hJ₁ : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ≤ J)
+    (hJ₂ : J ≤ integralOn E ι A) {F : V.BoundedAutomorphicFunction}
+    (hF : F ∈ V.formsOfTypeOfLevel μ e J) :
+    rallisSeriesAutomorphic hc V hc_left hc_right F
+        (fun k hk g ↦ ((V.mem_formsOfTypeOfLevel_iff J F).1 hF).2 k (hJ₁ hk) g) ∈
+      V.formsOfTypeOfLevel μ e J := by
+  obtain ⟨hF_form, hF_J⟩ := (V.mem_formsOfTypeOfLevel_iff J F).1 hF
+  refine (V.mem_formsOfTypeOfLevel_iff J _).2
+    ⟨rallisSeriesAutomorphic_mem_formsOfType hc V μ e hc_left hc_right _ hF_form, fun j hj g ↦ ?_⟩
+  rw [coe_rallisSeriesAutomorphic]
+  exact rallisSeries_mul_ofFinite_of_mem hc_left hc_right hJ₁ hJ₂ hF_J hj g
+
+end finiteAdelicUnitaryGroup
+
 end TauCeti
