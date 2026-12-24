@@ -185,9 +185,11 @@ theorem fibrationUmkehrMap_naturality (n n' : ℕ) (hn : (n' : ℤ) + s = n)
 
 /-- **The transfer law.** Suppose that `u` has degree `s = 0`, that `d` is a cochain map back, from
 the twisted complex over `B` with coefficients in `g^* C_*(F'_{p'})` to the one over `B'` with
-coefficients in `C_*(F'_{p'})`, which is the map `k_*` on total spaces, as the direct map of the
-square is, and that `u` followed by `d` is multiplication by `r` in homology. Then the Umkehr map of
-`u` followed by `k_*` is multiplication by `r` on `H_n(Z')`. -/
+coefficients in `C_*(F'_{p'})`, which is the map `k_*` on total spaces (`hd`), and that `u` followed
+by `d` is multiplication by `r` in homology. Then the Umkehr map of `u` followed by `k_*` is
+multiplication by `r` on `H_n(Z')`. The direct map of a continuation cocycle satisfies `hd` when the
+cocycle preserves the augmentations of the comparisons of the Brown models at the generators of
+index `0` (`homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq`). -/
 @[reassoc]
 theorem fibrationUmkehrMap_comp_homologyMap_eq_smul (n : ℕ) (hs : s = 0)
     (d : m.coefficientCochainComplex ((DGLocalSystem.pullback R g hg).obj

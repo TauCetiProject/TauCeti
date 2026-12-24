@@ -59,7 +59,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   isomorphisms, the Umkehr map of the square is the DG Morse Umkehr map in homology.
 * `fibrationUmkehrMap_naturality` and `pullbackFibrationUmkehrMap_naturality`: it is natural in maps
   of squares, and of Hurewicz fibrations over `Y`.
-* `fibrationUmkehrMap_eq`: it does not depend on the continuation chain system along `φ`.
+* `fibrationUmkehrMap_eq`: two continuation chain systems along `φ` joined by a parametrized chain
+  system on the constant homotopy at `φ` give the same map.
 * `IsMorseSmale.fibrationUmkehrMap_id_of_augment_eq`: along the identity it is the identity, given a
   cell chain system `Γ` on the Latour cells which makes the DG Morse complex a Brown model (`hε`),
   and the augmentation identity `ε(Γ(x)) = ∑ r, ε(T(x, r)) ε(Γ(r))` at the critical points `x` of
@@ -480,12 +481,16 @@ theorem fibrationUmkehrMap_id_of_augment_eq
   rw [fibrationUmkehrMap_def (hθφ := hθ)]
   refine BrownModel.fibrationUmkehrMap_id hM₀ (sub_self _) _ j ?_
   rw [rowFiniteMorseUmkehrHom_def (hθφ := hθ)]
+  -- The identity law is stated through the DG Morse complexes, the goal through the twisted
+  -- complexes they unfold to, so `dgMorseComplexFunctor_map` and the conjugation lemma are applied
+  -- as terms rather than rewritten with.
+  have hU := (homologyMap_dgMorseComplexUmkehrHom_id_of_augment_eq h hf hc hdense hθ H Tm T K Γ hε
+    hnorm (fibrationLocalSystem R p y₀) (-j)).trans
+      (congrArg (fun w ↦ homologyMap (w ≫ _) (-j : ℤ)) (dgMorseComplexFunctor_map ..))
   exact CochainComplex.homologyMap_conj_eq_of_shiftFunctorZero' _ _ (sub_self _) _ _ _
     ((hX.negBarraudCorneaCocycle hf hdense hθ hc S)
       |>.twistedCochainComplexIsoToRowFinite_hom_coefficientCochainComplexMap _ _
-        ((DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p y₀))) (-j)
-    (homologyMap_dgMorseComplexUmkehrHom_id_of_augment_eq h hf hc hdense hθ H Tm T K Γ hε hnorm
-      (fibrationLocalSystem R p y₀) (-j))
+        ((DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p y₀))) (-j) hU
 
 end IsMorseSmale
 
@@ -629,7 +634,9 @@ theorem fibrationUmkehrMap_comp_homologyMap_eq_smul
       hθφ hθ g hg H Tm' T').directMap (fibrationLocalSystem R p' y₀))
     (BrownModel.homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq hM₀ hM₁
       _ hε k hsq j) r ?_
-  -- Conjugate `hr` by the identification with the row-finite twisted complex.
+  -- Conjugate `hr` by the identification with the row-finite twisted complex. The DG Morse
+  -- complexes in `hr` and in the direct map agree with the twisted complexes of the identification
+  -- only up to unfolding, so the conjugation lemma is applied as a term.
   rw [rowFiniteMorseUmkehrHom_def]
   exact CochainComplex.homologyMap_conj_comp_eq_smul_of_shiftFunctorZero' _ _ _ _ _ _ ((hX₀.neg
     hf₀).dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ (hX₁.neg hf₁) _ _ _ _ _
