@@ -9,11 +9,11 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ArgumentPrinciple
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Complex.Polynomial.ProdSub
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Logarithm
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -31,14 +31,14 @@ the errors of its moments are bounded by integrals over the core `{|α|² ≤ c}
 (`TauCeti.SeibergWitten.integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_le`,
 `TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le`). This file bounds these
 core integrals by `O(ρ²)` when the core lies within distance `ρ` of the zeros, the curvature
-satisfies `i F_a(1, i) = -db(1, i) ≤ κ` with `κ ρ²` bounded, and `|α|²` is bounded.
+satisfies `i F_a(1, i) = -db(1, i) ≤ κ` with `κ ρ²` bounded, and `|α|² ≤ M` with `M / c` bounded.
 
 In Taubes's analysis of the Seiberg–Witten equations at large parameter, near a pseudoholomorphic
 curve, the slices of a solution have curvature `O(ε⁻²)` and core within `K ε` of the zeros, where
 `ε` is the ratio of the vortex scale to the size of the zero set in the normal direction. So `ρ = K
 ε`, and for holomorphic pairs the moments of the slices are those of the zeros up to `O(ε²)`. The
 constants depend on the degree, the radius of the disc containing the core and the bounds for `κ ρ²`
-and `|α|²`, but not on the distances between the zeros: collisions, clusters and every intermediate
+and `M / c`, but not on the distances between the zeros: collisions, clusters and every intermediate
 scale of separation are included.
 
 **The core integral.** Off the zeros `Δ log |α|² = 2 db(1, i) ≥ -2κ`, and the zeros of `α` only help
@@ -49,9 +49,10 @@ in the mean-value inequality
 
 for every `p` with `α(p) ≠ 0`
 (`TauCeti.SeibergWitten.mul_log_norm_sq_sub_le_setIntegral_ball_of_covariantDBar_eq_zero`). The core
-is covered by `m` discs of radius `ρ`, whose total area is less than that of a disc of radius
-`(m + 1) ρ`. So each of them is contained in a disc of radius `(m + 2) ρ` whose centre `p` is off
-the core, and there `log |α(p)|² > log c`. Summing over the discs gives
+is covered by `m` discs of radius `ρ`, which do not cover any disc of radius `(m + 1) ρ`
+(`TauCeti.exists_mem_ball_forall_lt_dist`). So each of them is contained in a disc of radius
+`(m + 2) ρ` whose centre `p` is off the core, and there `log |α(p)|² > log c`. Summing over the
+discs gives
 
 `∫_{|α|² ≤ c} w (log c - log |α|²) ≤ B m π ((m + 2) ρ)² (log (M / c) + κ ((m + 2) ρ)² / 4)`
 
@@ -207,25 +208,14 @@ private theorem setIntegral_inter_ball_sub_log_norm_sq_le (hα : ContDiff ℝ 2 
         nlinarith [mul_le_mul_of_nonneg_left hle (by positivity : 0 ≤ π * R ^ 2)]
 
 /-- A section whose core is covered by `m` discs of radius `ρ` leaves the core within distance
-`(m + 1) ρ` of every point, because the disc of that radius has a larger area. -/
+`(m + 1) ρ` of every point, because `m` such discs do not cover the disc of that radius. -/
 private theorem exists_mem_ball_lt_normSq (hρ : 0 < ρ) {D : Multiset ℂ}
     (hcore : ∀ z, normSq (α z) ≤ c → ∃ a ∈ D, dist z a ≤ ρ) (a : ℂ) :
     ∃ q ∈ ball a ((Multiset.card D + 1) * ρ), c < normSq (α q) := by
-  by_contra! h
-  have hsub : ball a ((Multiset.card D + 1) * ρ) ⊆ ⋃ a ∈ D.toFinset, closedBall a ρ := fun z hz ↦ by
-    simpa using hcore z (h z hz)
-  have hr : 0 ≤ (Multiset.card D + 1) * ρ := by positivity
-  have h₁ := (measureReal_mono (μ := volume) hsub
-    (measure_biUnion_lt_top D.toFinset.finite_toSet
-      fun a _ ↦ measure_closedBall_lt_top).ne).trans (measureReal_biUnion_finset_le _ _)
-  simp only [Complex.volume_real_ball _ hr, Complex.volume_real_closedBall _ hρ.le,
-    Finset.sum_const, nsmul_eq_mul] at h₁
-  have hcard : (D.toFinset.card : ℝ) ≤ Multiset.card D := by exact_mod_cast D.toFinset_card_le
-  have h₂ : π * ((Multiset.card D + 1) * ρ) ^ 2 ≤ Multiset.card D * (π * ρ ^ 2) :=
-    h₁.trans (by gcongr)
-  rw [mul_pow, mul_left_comm] at h₂
-  have h₃ := le_of_mul_le_mul_right h₂ (by positivity : 0 < π * ρ ^ 2)
-  nlinarith [(Multiset.card D).cast_nonneg (α := ℝ)]
+  obtain ⟨q, hq, hqD⟩ := exists_mem_ball_forall_lt_dist D.toFinset a hρ
+  refine ⟨q, ball_subset_ball (by gcongr; exact D.toFinset_card_le) hq, not_le.1 fun h ↦ ?_⟩
+  obtain ⟨b, hb, hqb⟩ := hcore q h
+  exact (hqD b (Multiset.mem_toFinset.2 hb)).not_ge hqb
 
 /-- A core covered by `m` discs of radius `ρ` is covered by `m` discs of radius `(m + 2) ρ` whose
 centres lie off the core. -/
@@ -311,14 +301,6 @@ section CutoffCurrent
 
 variable {D : Multiset ℂ}
 
-/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`. -/
-private theorem pos_of_cutoff (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : EqOn χ 1 (Ioi c)) : 0 < c := by
-  refine (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).lt_of_ne fun h ↦ ?_
-  subst h
-  obtain ⟨t, ht, ht₀⟩ := ((hχ₀.filter_mono nhdsWithin_le_nhds).and
-    (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
-  exact zero_ne_one (ht.symm.trans (hχ₁ ht₀))
-
 /-- A core within distance `ρ` of points `a` with `‖a‖ + ρ ≤ R` lies in the disc of radius `R`
 about `0`. -/
 private theorem norm_le_of_core (hDR : ∀ a ∈ D, ‖a‖ + ρ ≤ R)
@@ -359,7 +341,8 @@ theorem norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul (hb : ContDiff �
     (eventually_cocompact_lt_normSq hDR hcore) hχI hh).trans <|
     mul_le_mul_of_nonneg_left (setIntegral_mul_log_sub_log_norm_sq_le
       (contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD) hdbar hκ
-      (pos_of_cutoff hχ₀ hχ₁) hM hρ hcore hB (fun _ _ ↦ norm_nonneg _) hhB) (by norm_num)
+      (pos_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) hM hρ hcore hB
+      (fun _ _ ↦ norm_nonneg _) hhB) (by norm_num)
 
 /-- **The mixed-moment errors of a holomorphic section are `O(ρ²)`.** Under the hypotheses of
 `TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul`, for every `l`,
@@ -384,7 +367,8 @@ theorem norm_integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_sub_le_mul
   have h {B : ℝ} (hB : 0 ≤ B) (hwB : ∀ z, normSq (α z) ≤ c → ‖z‖ ^ (l - 1) ≤ B) :=
     setIntegral_mul_log_sub_log_norm_sq_le
       (contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD) hdbar hκ
-      (pos_of_cutoff hχ₀ hχ₁) hM hρ hcore hB (fun _ _ ↦ by positivity) hwB
+      (pos_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) hM hρ hcore hB
+      (fun _ _ ↦ by positivity) hwB
   rcases D.empty_or_exists_mem with rfl | ⟨a, ha⟩
   · -- Without zeros the core is empty.
     simpa using h le_rfl fun z hz ↦ by simpa using hcore z hz
@@ -413,8 +397,8 @@ theorem integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_le_mul (hb : Co
     (eventually_cocompact_lt_normSq hDR hcore) hχI).trans ?_
   refine mul_le_mul_of_nonneg_left (setIntegral_mul_log_sub_log_norm_sq_le
     (contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD) hdbar hκ
-    (pos_of_cutoff hχ₀ hχ₁) hM hρ hcore (sq_nonneg _) (fun _ _ ↦ sq_nonneg _) fun z hz ↦ ?_)
-    zero_le_two
+    (pos_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) hM hρ hcore (sq_nonneg _)
+    (fun _ _ ↦ sq_nonneg _) fun z hz ↦ ?_) zero_le_two
   -- On the core, `z` lies within `2R` of every zero, and Cauchy's estimate bounds `P'`.
   obtain ⟨a, ha, -⟩ := hcore z hz
   have hR : 0 < R := by linarith [hDR a ha, norm_nonneg a]
@@ -584,8 +568,8 @@ theorem exists_forall_abs_integral_cutoffCurrent_mul_sub_sum_le (m : ℕ) (R A Q
       (Real.log (M / c) + κ * ((m + 2) * ρ) ^ 2 / 4)))) ≤ K₁ * ρ ^ 2 := by
     obtain ⟨q, -, hq⟩ := exists_mem_ball_lt_normSq (α := α) hρ hcore 0
     refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (core_bound_le
-      (pos_of_cutoff hχ₀ hχ₁) (hq.trans_le (hM q)) hMQ hκρ m) (by positivity))
-        (by positivity)).trans_eq ?_
+      (pos_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) (hq.trans_le (hM q)) hMQ
+        hκρ m) (by positivity)) (by positivity)).trans_eq ?_
     rw [hK₁_def]
     ring
   set δ := min (min 1 δ₀) (δ₀ / (K₁ + K₂ + 1))

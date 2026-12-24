@@ -130,12 +130,15 @@ private theorem mul_log_le_setIntegral_ball_add_aux [Nontrivial E] (hU : IsOpen 
   have hn : 0 < (Module.finrank ℝ E : ℝ) := Nat.cast_pos.2 Module.finrank_pos
   set c : ℝ := K / (2 * Module.finrank ℝ E) with hc
   set q : E → ℝ := fun x ↦ c * ‖x - x₀‖ ^ 2
-  have hq : ContDiff ℝ 2 q :=
-    contDiff_const.mul ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const))
+  have hsq : ContDiff ℝ 2 fun x : E ↦ ‖x - x₀‖ ^ 2 :=
+    (contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)
+  have hq : ContDiff ℝ 2 q := contDiff_const.mul hsq
   have hqΔ (x : E) : Δ q x = K := by
-    rw [show Δ q x = c * Δ (fun x : E ↦ ‖x - x₀‖ ^ 2) x from laplacian_smul c
-      ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contDiffAt,
-      laplacian_norm_sub_sq, hc, div_mul_cancel₀ _ (by positivity)]
+    have hqs : q = c • fun x : E ↦ ‖x - x₀‖ ^ 2 := by
+      ext y
+      simp [q]
+    rw [hqs, laplacian_smul c hsq.contDiffAt, smul_eq_mul, laplacian_norm_sub_sq, hc,
+      div_mul_cancel₀ _ (by positivity)]
   have hlog {x : E} (hx : 0 < f x) : log (f x * exp (q x)) = log (f x) + q x := by
     rw [log_mul hx.ne' (exp_ne_zero _), log_exp]
   obtain ⟨hpos, hint, hle⟩ := mul_log_le_setIntegral_ball_aux (f := fun x ↦ f x * exp (q x)) hU hR
