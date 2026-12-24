@@ -29,8 +29,7 @@ chart-by-chart gluing along a proper embedded ray:
 * the cut boundary is `B = q ⁻¹' (θ ⁻¹' {0} ∪ boundary)`, and the cut-open boundary coordinate
   `theta : B → I` is simply the interval coordinate `t`. When a boundary loop `γ : C(I, boundary)`
   satisfies `θ ∘ γ = slitCircleMap`, the boundary data `AngleSlitData.boundaryData` of
-  `TauCeti.BoundaryCoordinateData` is assembled, giving an `IntervalRaySlitModel` and hence, when
-  the cut space is normal, a retraction of `X` onto the boundary.
+  `TauCeti.BoundaryCoordinateData` is assembled, giving an `IntervalRaySlitModel`.
 
 Only this fibre structure of the cut is established here in general. The local topology of the cut
 space is *not* identified with the local slit models: fibre counts alone do not determine the local
@@ -43,11 +42,22 @@ is the homeomorphism `TauCeti.cylinderCutStripHomeomorph` below with the strip. 
 surface such identifications would need surface-chart and two-sided angle hypotheses, which this
 file does not assume.
 
-Beyond the boundary loop, the only geometric input is the angle map `θ` (equivalently an unwrapped
-angle / cut function); the quotient, fibre, boundary-coordinate and compatibility properties are
-all proved here unconditionally. The infinite cylinder model of `TauCeti/CylinderSlit.lean` is the
-special case `X = S¹ × [0, ∞)`, `θ = projection` to `S¹`, `γ = cylinderSlitGamma`; the cylinder cut
-space is shown to be homeomorphic to the strip `SlitStrip = I × [0, ∞)`.
+The angle map `θ` together with the compatible boundary loop `γ` is not weaker input than the
+existence of a retraction: the datum directly determines the retraction `φ⁻¹ ∘ θ` of `X` onto its
+boundary (`TauCeti.AngleSlitData.exists_retraction`), where `φ` is the homeomorphism from the
+compact boundary onto the circle induced by `θ`; conversely, a retraction onto a simple boundary
+loop in a Hausdorff space determines such an angle datum (`TauCeti.AngleSlitData.ofRetraction`).
+For a simple boundary loop in a Hausdorff space, the angle-map datum is therefore equivalent to a
+boundary retraction. In particular this file does not construct a retraction of a general surface
+from weaker geometric data, and it does not
+produce `θ` from a proper embedded ray plus surface charts: that geometric input belongs to the
+exhaustion step and is not carried out here. What is proved here is the quotient, fibre,
+boundary-coordinate and compatibility structure of the angle cut, and that structure is what an
+angle datum packages for a general space `X`. The infinite cylinder model of
+`TauCeti/CylinderSlit.lean` is the special case `X = S¹ × [0, ∞)`, `θ = projection` to `S¹`,
+`γ = cylinderSlitGamma`; the cylinder cut space is shown to be homeomorphic to the strip
+`SlitStrip = I × [0, ∞)`, and the cylinder retraction itself is proved there directly from the
+cut-open strip (`TauCeti.cylinderSlit_exists_retraction`), not from the angle datum.
 
 ## Main results
 
@@ -59,15 +69,19 @@ space is shown to be homeomorphic to the strip `SlitStrip = I × [0, ∞)`.
 * `TauCeti.AngleSlitData.boundaryData`: the assembled `TauCeti.BoundaryCoordinateData`.
 * `TauCeti.AngleSlitData.intervalRaySlitModel`: the assembled `TauCeti.IntervalRaySlitModel`,
   for a slit ray of the datum.
-* `TauCeti.AngleSlitData.exists_retraction`: the retraction `X → boundary` fixing the boundary.
+* `TauCeti.AngleSlitData.boundaryAngleHomeomorph`: the restriction of `θ` to the boundary is a
+  homeomorphism `boundary ≃ₜ S¹`, because the boundary is compact and `S¹` is Hausdorff.
+* `TauCeti.AngleSlitData.exists_retraction`: the retraction `X → boundary` fixing the boundary,
+  directly `φ⁻¹ ∘ θ` with no normality assumption. This is the converse of
+  `TauCeti.AngleSlitData.ofRetraction`.
 * `TauCeti.AngleSlitData.ofBoundaryParametrization`: build a datum from an angle map extending a
   `TauCeti.BoundaryParametrization`.
 * `TauCeti.AngleSlitData.IsSlitRay`: the exact compatibility between the angle map and a simple
   proper ray (finite range equal to the zero fibre); such a ray meets the boundary only at its
   base point, and the cut follows it.
-* `TauCeti.AngleSlitData.ofRetraction`: conversely, a retraction onto a parametrized boundary loop
-  produces an angle slit datum, so for a parametrized boundary loop the angle-map bridge and the
-  boundary retraction are equivalent.
+* `TauCeti.AngleSlitData.ofRetraction`: a retraction onto a simple parametrized boundary loop in a
+  Hausdorff space produces an angle slit datum; with `exists_retraction` this shows that for such
+  a boundary the angle-map datum is equivalent to the boundary retraction.
 * `TauCeti.cylinderCutStripHomeomorph`: the cylinder cut space is the strip model `I × [0, ∞)`.
 -/
 
@@ -350,7 +364,12 @@ theorem boundaryAngle_comp_gamma {X : Type*} [TopologicalSpace X] [T2Space X] {b
   (boundaryParam_isQuotientMap P).lift_comp slitCircleMap (boundaryParam_factorsThrough P hinj)
 
 /-- The angle slit gluing together with a compatible boundary loop: the boundary loop
-`γ : C(I, boundary)` is surjective, closed (`γ 0 = γ 1`), and `θ ∘ γ = slitCircleMap`. -/
+`γ : C(I, boundary)` is surjective, closed (`γ 0 = γ 1`), and `θ ∘ γ = slitCircleMap`. For a
+boundary parametrized by a simple loop in a Hausdorff space, such a datum is equivalent to a
+boundary retraction: it directly determines the retraction `φ⁻¹ ∘ θ` (`exists_retraction`, with no
+normality assumption), and conversely a retraction onto a simple boundary loop in a Hausdorff space
+determines a datum (`ofRetraction`). Thus the angle map is not weaker geometric input than the
+retraction; producing it from a proper embedded ray and surface charts is a separate task. -/
 structure AngleSlitData (X : Type*) [TopologicalSpace X] where
   /-- The original boundary set. -/
   boundary : Set X
@@ -581,29 +600,103 @@ def intervalRaySlitModel {ray : Path (D.basePoint : OnePoint X) ∞} (h : D.IsSl
     D.gamma_zero_eq_gamma_one ray h.1 (IsSlitRay.ray_mem_boundary_iff D h)
     (IsSlitRay.cut_doubled_iff D h) (IsSlitRay.theta_bank_iff D h) (IsSlitRay.theta_bank_mem D h)
 
-/-- **Retraction of the space `X` of an angle slit datum onto its boundary**, assuming the angle cut
-space is normal: a continuous retraction of `X` onto `boundary` fixing the boundary pointwise,
-constructed on the cut space and descended along the gluing map. -/
-theorem exists_retraction [NormalSpace (AngleCut X D.angle)] :
-    ∃ r : C(X, D.boundary), ∀ x : D.boundary, r x = x :=
-  D.gluing.exists_retraction D.boundaryData
+/-- The boundary angle of an angle slit datum: the restriction of the global angle map `θ` to the
+original boundary. -/
+@[expose]
+def boundaryAngleMap : C(D.boundary, AddCircle (2 * Real.pi)) where
+  toFun b := D.angle (b : X)
+  continuous_toFun := D.angle.continuous.comp continuous_subtypeVal
 
-/-- **Retraction of the space `X` of an angle slit datum onto its boundary**, assuming `X × I` is
-normal (for instance when `X` is a subspace of a metrizable space, e.g. a surface). -/
-theorem exists_retraction_of_normalSpace_prod [NormalSpace (X × I)] :
-    ∃ r : C(X, D.boundary), ∀ x : D.boundary, r x = x :=
-  D.exists_retraction
+@[simp]
+lemma boundaryAngleMap_apply (b : D.boundary) : D.boundaryAngleMap b = D.angle (b : X) := rfl
+
+/-- The boundary angle of an angle slit datum is a bijection onto the circle: it is surjective
+because `θ ∘ γ = slitCircleMap` and `γ` covers the boundary, and injective because `θ` is
+compatible with the boundary loop (`compatible_boundary_apply`). -/
+theorem boundaryAngleMap_bijective : Function.Bijective D.boundaryAngleMap := by
+  constructor
+  · intro b₁ b₂ h
+    have h' : D.angle (b₁ : X) = D.angle (b₂ : X) := h
+    obtain ⟨t, ht⟩ := slitCircleMap_surjective (D.angle (b₁ : X))
+    have hb₁ : (D.gamma t : X) = (b₁ : X) :=
+      D.compatible_boundary_apply ht.symm b₁.property
+    have hb₂ : (D.gamma t : X) = (b₂ : X) :=
+      D.compatible_boundary_apply (by rw [← h']; exact ht.symm) b₂.property
+    exact Subtype.ext (hb₁.symm.trans hb₂)
+  · intro z
+    obtain ⟨t, rfl⟩ := slitCircleMap_surjective z
+    exact ⟨D.gamma t, D.angle_gamma t⟩
+
+/-- The boundary angle of an angle slit datum is a homeomorphism onto the circle: it is a
+continuous bijection from the compact boundary (a continuous image of `I` under `γ`) to the
+Hausdorff circle. -/
+def boundaryAngleHomeomorph : D.boundary ≃ₜ AddCircle (2 * Real.pi) := by
+  haveI : CompactSpace D.boundary := by
+    have hrange : Set.range (D.gamma : I → D.boundary) = Set.univ :=
+      Set.range_eq_univ.mpr D.gamma_surjective
+    have hcompact : IsCompact (Set.univ : Set D.boundary) := by
+      rw [← hrange]
+      exact isCompact_range D.gamma.continuous
+    exact isCompact_univ_iff.mp hcompact
+  exact Continuous.homeoOfEquivCompactToT2
+    (f := Equiv.ofBijective D.boundaryAngleMap D.boundaryAngleMap_bijective)
+    D.boundaryAngleMap.continuous
+
+/-- The retraction `X → boundary` determined by an angle slit datum: `φ⁻¹ ∘ θ`, where `φ` is the
+boundary angle homeomorphism `boundary ≃ₜ S¹`. -/
+@[expose]
+def retraction : C(X, D.boundary) :=
+  D.boundaryAngleHomeomorph.symm.toContinuousMap.comp D.angle
+
+@[simp]
+lemma retraction_apply (x : X) :
+    D.retraction x = D.boundaryAngleHomeomorph.symm (D.angle x) := rfl
+
+/-- The retraction determined by an angle slit datum fixes the boundary pointwise. -/
+theorem retraction_eq_self (x : D.boundary) : D.retraction x = x := by
+  change D.boundaryAngleHomeomorph.symm (D.angle (x : X)) = x
+  rw [← D.boundaryAngleMap_apply x]
+  exact D.boundaryAngleHomeomorph.symm_apply_apply x
+
+/-- **The retraction determined by an angle slit datum.** The angle map already determines a
+continuous retraction of `X` onto its boundary fixing the boundary pointwise: restricting `θ` to
+the boundary gives a continuous bijection `φ : boundary → S¹` from the compact boundary (compact
+because `γ` is a surjective loop on `I`) to the Hausdorff circle, hence a homeomorphism, and
+`φ⁻¹ ∘ θ` is the retraction. No normality of the cut space or of `X × I`, and no Tietze
+extension, is needed.
+
+This is the converse direction of `TauCeti.AngleSlitData.ofRetraction`: together they show that,
+for a simple boundary loop in a Hausdorff space, the angle-map datum is equivalent to a boundary
+retraction. It does not construct a retraction from weaker geometric data. In particular,
+obtaining `θ` from a proper embedded ray and surface charts (and hence the exhaustion retraction)
+is a separate task not carried out here. -/
+theorem exists_retraction : ∃ r : C(X, D.boundary), ∀ x : D.boundary, r x = x :=
+  ⟨D.retraction, D.retraction_eq_self⟩
 
 /-- **A retraction onto a parametrized boundary loop gives an angle slit datum.** The angle map is
-the boundary angle composed with the retraction. Together with
-`AngleSlitData.exists_retraction`, this shows that for a parametrized boundary loop the angle-map
-bridge is equivalent to the boundary retraction itself. -/
-def ofRetraction {X : Type*} [TopologicalSpace X] [T2Space X] {bd : Set X} (hbd : IsClosed bd)
+the boundary angle composed with the retraction. This is the converse direction of
+`TauCeti.AngleSlitData.exists_retraction`, which needs no extra hypotheses beyond the datum.
+The hypotheses here are those of the construction: `[T2Space X]` makes the boundary
+parametrization a quotient map (used in `TauCeti.boundaryAngle`) and ensures that the compact
+boundary is closed, while `hinj` says the loop is injective on `[0, 1)` so that `slitCircleMap`
+factors through it. Thus, for a simple boundary loop in a Hausdorff space, the angle-map datum
+and the boundary retraction are equivalent. -/
+def ofRetraction {X : Type*} [TopologicalSpace X] [T2Space X] {bd : Set X}
     (P : BoundaryParametrization X bd)
     (hinj : ∀ s t : I, (s : ℝ) < 1 → (t : ℝ) < 1 → P.gamma s = P.gamma t → s = t)
     (r : C(X, bd)) (hr : ∀ x : bd, r x = x) : AngleSlitData X where
   boundary := bd
-  isClosed_boundary := hbd
+  isClosed_boundary := by
+    have hrange : Set.range (fun t : I => (P.gamma t : X)) = bd := by
+      ext x
+      constructor
+      · rintro ⟨t, rfl⟩
+        exact (P.gamma t).property
+      · intro hx
+        obtain ⟨t, ht⟩ := P.surjective ⟨x, hx⟩
+        exact ⟨t, congrArg Subtype.val ht⟩
+    rw [← hrange]
+    exact (isCompact_range (continuous_subtypeVal.comp P.gamma.continuous)).isClosed
   angle := (boundaryAngle P hinj).comp r
   gamma := P.gamma
   gamma_loop := Subtype.ext P.gamma_zero_eq_one
@@ -615,14 +708,16 @@ def ofRetraction {X : Type*} [TopologicalSpace X] [T2Space X] {bd : Set X} (hbd 
     exact DFunLike.congr_fun (boundaryAngle_comp_gamma P hinj) t
 
 /-- Existence of a retraction onto a parametrized boundary loop yields an angle slit datum with
-that boundary set. -/
+that boundary set, under the hypotheses of `ofRetraction`: Hausdorff `X` and a boundary loop
+injective on `[0, 1)`. The boundary set is closed automatically, as the compact image of the
+boundary loop. -/
 theorem exists_angleSlitData_of_retraction {X : Type*} [TopologicalSpace X] [T2Space X]
-    {bd : Set X} (hbd : IsClosed bd) (P : BoundaryParametrization X bd)
+    {bd : Set X} (P : BoundaryParametrization X bd)
     (hinj : ∀ s t : I, (s : ℝ) < 1 → (t : ℝ) < 1 → P.gamma s = P.gamma t → s = t)
     (h : ∃ r : C(X, bd), ∀ x : bd, r x = x) :
     ∃ D : AngleSlitData X, D.boundary = bd := by
   obtain ⟨r, hr⟩ := h
-  exact ⟨ofRetraction hbd P hinj r hr, rfl⟩
+  exact ⟨ofRetraction P hinj r hr, rfl⟩
 
 end AngleSlitData
 
@@ -751,11 +846,5 @@ angle slit construction (with `θ` the projection to `S¹` and the cylinder ray)
 def cylinderIntervalAngleSlitModel :
     IntervalRaySlitModel SlitCylinder (AngleCut SlitCylinder cylinderAngleMap) :=
   cylinderSlitData.intervalRaySlitModel cylinderSlitData_isSlitRay
-
-/-- The retraction of the infinite cylinder onto its boundary, recovered from the general angle
-slit retraction theorem (with `θ` the projection to `S¹`). -/
-theorem cylinderSlit_exists_retraction_of_angle :
-    ∃ r : C(SlitCylinder, cylinderOrigBoundary), ∀ x : cylinderOrigBoundary, r x = x :=
-  cylinderSlitData.exists_retraction
 
 end TauCeti
