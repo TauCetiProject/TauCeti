@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
+import TauCeti.GroupTheory.QuotientGroup.Congr
 
 /-!
 # The locus without modification
@@ -168,8 +169,16 @@ noncomputable def quotientComapEquiv (hι : ι.range = fixedSubgroup σ)
 @[simp]
 theorem coe_quotientComapEquiv_mk (hι : ι.range = fixedSubgroup σ)
     (hLang : Set.SurjOn (fun x ↦ x⁻¹ * σ x) (I : Set H) I) (x : G) :
-    (quotientComapEquiv hι hLang (x : G ⧸ I.comap ι) : H ⧸ I) = (ι x : H ⧸ I) :=
-  QuotientGroup.mapComap_mk ι I x
+    (quotientComapEquiv hι hLang (x : G ⧸ I.comap ι) : H ⧸ I) = (ι x : H ⧸ I) := by
+  simp [quotientComapEquiv]
+
+/-- The bijection intertwines left translation by `x` with left translation by `ι x`. -/
+@[simp]
+theorem coe_quotientComapEquiv_smul (hι : ι.range = fixedSubgroup σ)
+    (hLang : Set.SurjOn (fun x ↦ x⁻¹ * σ x) (I : Set H) I) (x : G) (q : G ⧸ I.comap ι) :
+    (quotientComapEquiv hι hLang (x • q) : H ⧸ I) =
+      ι x • (quotientComapEquiv hι hLang q : H ⧸ I) := by
+  simp [quotientComapEquiv]
 
 end Rational
 

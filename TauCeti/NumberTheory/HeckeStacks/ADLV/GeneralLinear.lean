@@ -8,9 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Unramified.Points
-import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
 # Lattices without modification over the completed maximal unramified extension
@@ -21,8 +19,9 @@ extension and `σ` the arithmetic Frobenius of `Breve E`, acting entrywise on `G
 `𝒪[Breve E]`-lattices `Λ` in `Breve E ^ n` with `b σ(Λ) = Λ`. It is the set of points of the moduli
 space of local shtukas for `GL_n` without legs.
 
-By Lang's theorem for `GL_n` over the complete local ring `𝒪[Breve E]`, every element of
-`GL_n(𝒪[Breve E])` is of the form `x⁻¹ σ(x)`. So the locus is empty unless `b` is `σ`-conjugate to
+By Lang's theorem for `GL_n` over the complete local ring `𝒪[Breve E]`
+(`TauCeti.MaxUnramifiedCompletion.surjOn_inv_mul_map_frobenius_range_map_algebraMap`), every element
+of `GL_n(𝒪[Breve E])` is of the form `x⁻¹ σ(x)`. So the locus is empty unless `b` is `σ`-conjugate to
 `1`, and in particular when `det b` is not a unit; the `σ`-centralizer of `b` acts transitively on
 it; and for `b = 1` it is `GL_n(E) ⧸ GL_n(𝒪[E])`, the set of `𝒪[E]`-lattices in `E ^ n`. This holds
 in both characteristics.
@@ -34,7 +33,6 @@ in both characteristics.
 
 ## Main results
 
-* `TauCeti.ADLV.surjOn_inv_mul_map_frobenius_integralGL`: Lang's theorem for `GL_n(𝒪[Breve E])`.
 * `TauCeti.ADLV.nonempty_affineDeligneLusztigPoints_integralGL_one_iff`: the locus is nonempty
   exactly when `b` is `σ`-conjugate to `1`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_integralGL_one_eq_empty`: the locus is empty when
@@ -63,31 +61,13 @@ local notation "Φ" => GeneralLinearGroup.map (n := ι) (frobenius E : Breve E �
 /-- The level `GL_n(𝒪[Breve E])`. -/
 local notation "K₀" => integralGL 𝒪[Breve E] (Breve E) ι
 
-variable (E ι) in
-/-- The arithmetic Frobenius maps `GL_n(𝒪[Breve E])` into itself. -/
-theorem mapsTo_map_frobenius_integralGL : Set.MapsTo Φ K₀ K₀ := by
-  rintro _ ⟨g, rfl⟩
-  exact ⟨_, map_algebraMap_map_integerFrobenius E ι g⟩
-
-variable (E ι) in
-/-- **Lang's theorem for `GL_n(𝒪[Breve E])`.** Every element of `GL_n(𝒪[Breve E])` is of the form
-`x⁻¹ * σ x` with `x ∈ GL_n(𝒪[Breve E])`, for the arithmetic Frobenius `σ`. -/
-theorem surjOn_inv_mul_map_frobenius_integralGL :
-    Set.SurjOn (fun x ↦ x⁻¹ * Φ x) (K₀ : Set (GL ι (Breve E))) K₀ := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, -, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  exact surjOn_inv_mul_map_range Φ _ _
-    (fun g ↦ (map_algebraMap_map_integerFrobenius E ι g).symm)
-    (IsLocalRing.surjective_commutatorMap_generalLinearGroup_map ι (IsNoetherian.noetherian _)
-      hf hφ)
-
 /-- The locus for `b`, `w = 1` and the level `GL_n(𝒪[Breve E])` is nonempty exactly when `b` is
 `σ`-conjugate to `1` in `GL_n(Breve E)`. -/
 theorem nonempty_affineDeligneLusztigPoints_integralGL_one_iff {b : GL ι (Breve E)} :
     (affineDeligneLusztigPoints Φ K₀ b 1).Nonempty ↔
       TwistedConjClasses.mk Φ b = TwistedConjClasses.mk Φ 1 :=
-  nonempty_affineDeligneLusztigPoints_one_iff (surjOn_inv_mul_map_frobenius_integralGL E ι)
+  nonempty_affineDeligneLusztigPoints_one_iff
+    (surjOn_inv_mul_map_frobenius_range_map_algebraMap E ι)
 
 /-- The locus for `b`, `w = 1` and the level `GL_n(𝒪[Breve E])` is empty when the determinant of `b`
 is not a unit of `𝒪[Breve E]`. -/
@@ -110,7 +90,7 @@ theorem isPretransitive_affineDeligneLusztigSubMulAction_integralGL_one (b : GL 
     MulAction.IsPretransitive (@MulAction.stabilizer _ _ _ (MonoidHom.twistedConjAction Φ) b)
       (affineDeligneLusztigSubMulAction Φ K₀ b 1) :=
   isPretransitive_affineDeligneLusztigSubMulAction_one
-    (surjOn_inv_mul_map_frobenius_integralGL E ι) b
+    (surjOn_inv_mul_map_frobenius_range_map_algebraMap E ι) b
 
 variable (E ι) in
 /-- **The locus for `b = w = 1`** and the level `GL_n(𝒪[Breve E])` is `GL_n(E) ⧸ GL_n(𝒪[E])`: a
@@ -119,13 +99,24 @@ noncomputable def quotientIntegralGLEquiv :
     GL ι E ⧸ integralGL 𝒪[E] E ι ≃ affineDeligneLusztigPoints Φ K₀ 1 1 :=
   (Subgroup.quotientEquivOfEq (comap_range_map_algebraMap_integer E ι).symm).trans
     (quotientComapEquiv (fixedSubgroup_map_frobenius E ι).symm
-      (surjOn_inv_mul_map_frobenius_integralGL E ι))
+      (surjOn_inv_mul_map_frobenius_range_map_algebraMap E ι))
 
 /-- The bijection sends the coset of `g ∈ GL_n(E)` to the coset of `g` in `GL_n(Breve E)`. -/
 @[simp]
 theorem coe_quotientIntegralGLEquiv_mk (g : GL ι E) :
     (quotientIntegralGLEquiv E ι g : GL ι (Breve E) ⧸ K₀) =
-      (GeneralLinearGroup.map (algebraMap E (Breve E)) g : GL ι (Breve E)) :=
-  coe_quotientComapEquiv_mk _ _ g
+      (GeneralLinearGroup.map (algebraMap E (Breve E)) g : GL ι (Breve E)) := by
+  rw [quotientIntegralGLEquiv, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
+    coe_quotientComapEquiv_mk]
+
+/-- The bijection intertwines left translation by `g ∈ GL_n(E)` with left translation by the image
+of `g` in `GL_n(Breve E)`. -/
+@[simp]
+theorem coe_quotientIntegralGLEquiv_smul (g : GL ι E) (q : GL ι E ⧸ integralGL 𝒪[E] E ι) :
+    (quotientIntegralGLEquiv E ι (g • q) : GL ι (Breve E) ⧸ K₀) =
+      GeneralLinearGroup.map (algebraMap E (Breve E)) g •
+        (quotientIntegralGLEquiv E ι q : GL ι (Breve E) ⧸ K₀) := by
+  induction q using QuotientGroup.induction_on with | H h =>
+  simp only [MulAction.Quotient.smul_mk, coe_quotientIntegralGLEquiv_mk, smul_eq_mul, map_mul]
 
 end TauCeti.ADLV

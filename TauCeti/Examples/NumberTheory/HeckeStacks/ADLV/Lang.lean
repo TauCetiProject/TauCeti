@@ -50,6 +50,10 @@ variable {T : Type*} [Group T] (φ : T →* T) (ε : T →* Multiplicative (ZMod
 def swapEnd : T × T →* T × T :=
   (φ.comp (MonoidHom.snd T T)).prod (φ.comp (MonoidHom.fst T T))
 
+@[simp]
+theorem swapEnd_apply (g : T × T) : swapEnd φ g = (φ g.2, φ g.1) := by
+  simp [swapEnd]
+
 /-- The homomorphism `(x, y) ↦ ε x / ε y`. -/
 noncomputable def diffHom : T × T →* Multiplicative (ZMod 2) :=
   ε.comp (MonoidHom.fst T T) / ε.comp (MonoidHom.snd T T)
@@ -63,7 +67,7 @@ theorem diffHom_swapEnd (hε : ε.comp φ = ε) (g : T × T) :
     diffHom ε (swapEnd φ g) = diffHom ε g := by
   have h (x : T) : ε (φ x) = ε x := DFunLike.congr_fun hε x
   have key : ∀ a b : Multiplicative (ZMod 2), b / a = a / b := by decide
-  simpa [diffHom, swapEnd, h] using key _ _
+  simpa [diffHom, h] using key _ _
 
 theorem mapsTo_swapEnd (hε : ε.comp φ = ε) :
     Set.MapsTo (swapEnd φ) (diagLevel ε) (diagLevel ε) := fun g hg ↦ by
@@ -74,7 +78,7 @@ theorem mapsTo_swapEnd (hε : ε.comp φ = ε) :
 theorem fixedSubgroup_swapEnd_le (hε : ε.comp φ = ε) :
     fixedSubgroup (swapEnd φ) ≤ diagLevel ε := by
   rintro ⟨x, y⟩ h
-  have hy : φ x = y := congrArg Prod.snd (mem_fixedSubgroup.mp h)
+  have hy : φ x = y := by simpa using congrArg Prod.snd (mem_fixedSubgroup.mp h)
   have hx : ε (φ x) = ε x := DFunLike.congr_fun hε x
   simp [mem_ker, diffHom, ← hy, hx]
 
@@ -107,8 +111,8 @@ theorem not_isPretransitive (hε : ε.comp φ = ε) (hs : Function.Surjective ε
       (q : affineDeligneLusztigSubMulAction (swapEnd φ) (diagLevel ε) 1 1) : j • q = q := by
     obtain ⟨j, hj⟩ := j
     refine Subtype.ext ?_
-    have hjI : j ∈ diagLevel ε := fixedSubgroup_swapEnd_le hε (by
-      simpa [mul_inv_eq_one, eq_comm (a := swapEnd φ j)] using hj)
+    rw [mem_stabilizer_twistedConjAction_iff, mul_one, mul_inv_eq_one] at hj
+    have hjI : j ∈ diagLevel ε := fixedSubgroup_swapEnd_le hε (mem_fixedSubgroup.mpr hj.symm)
     rw [SubMulAction.val_smul, Subgroup.mk_smul, smul_quotient_eq_self_of_mem hjI]
   have hsub : Subsingleton (affineDeligneLusztigPoints (swapEnd φ) (diagLevel ε) 1 1) := by
     rw [← coe_affineDeligneLusztigSubMulAction]

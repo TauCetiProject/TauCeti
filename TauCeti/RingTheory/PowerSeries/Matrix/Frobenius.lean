@@ -8,12 +8,10 @@ module
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Algebra.CharP.Algebra
-import Mathlib.RingTheory.AdicCompletion.Completeness
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
-import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
+import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 /-!
 # Lang's theorem over formal power series
@@ -53,7 +51,7 @@ public section
 
 namespace PowerSeries
 
-open IsLocalRing Matrix
+open Matrix
 
 variable {k n : Type*} [Field k] [Fintype n] [DecidableEq n]
   {p f : ℕ} [Fact p.Prime] [CharP k p] [IsAlgClosed k]
@@ -65,22 +63,10 @@ matrix `B` over `k⟦X⟧`: `A σ(B) = B`. -/
 theorem exists_isUnit_mul_map_iterateFrobenius_eq (hf : f ≠ 0) {A : Matrix n n k⟦X⟧}
     (hA : IsUnit A) :
     ∃ B : Matrix n n k⟦X⟧, IsUnit B ∧ A * B.map (map (iterateFrobenius k p f)) = B := by
-  -- `k⟦X⟧` is a complete local ring with residue field `k`
-  have : IsAdicComplete (maximalIdeal k⟦X⟧) k⟦X⟧ := by
-    rw [maximalIdeal_eq_span_X]
-    infer_instance
-  have : CharP (ResidueField k⟦X⟧) p :=
-    charP_of_injective_algebraMap (algebraMap k _).injective p
-  have : IsAlgClosed (ResidueField k⟦X⟧) := .of_ringEquiv k _ residueFieldOfPowerSeries.symm
-  -- and `σ` lifts the Frobenius of `k`
-  have hσ (x : k⟦X⟧) :
-      residue _ (map (iterateFrobenius k p f) x) = residue _ x ^ p ^ f := by
-    rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← ker_coeff_eq_max_ideal,
-      RingHom.mem_ker]
-    simp [iterateFrobenius_def]
   obtain ⟨A, rfl⟩ := hA
   obtain ⟨B, hB⟩ := TauCeti.IsLocalRing.exists_generalLinearGroup_map_eq_mul
-    (IsNoetherian.noetherian _) hf hσ A⁻¹
+    (IsNoetherian.noetherian _) hf
+    (TauCeti.PowerSeries.residue_map_iterateFrobenius p f) A⁻¹
   refine ⟨B, B.isUnit, ?_⟩
   rw [← GeneralLinearGroup.val_map_apply, hB, ← Units.val_mul, mul_inv_cancel_left]
 

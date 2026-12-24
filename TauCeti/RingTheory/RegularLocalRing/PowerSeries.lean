@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Frobenius
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 public import Mathlib.RingTheory.PowerSeries.Ideal
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.PowerSeries.Ideal
+import Mathlib.Algebra.CharP.Algebra
 import TauCeti.RingTheory.KrullDimension.PowerSeries
 
 /-!
@@ -32,6 +35,8 @@ completeness of `O` and no finiteness of its residue field is needed for this.
   of the series whose constant coefficient lies in `𝔪`.
 * `TauCeti.PowerSeries.maximalIdeal_eq_span_insert_X`: generators of `𝔪` together with `X`
   generate the maximal ideal of `R⟦X⟧`.
+* `TauCeti.PowerSeries.residue_map_iterateFrobenius`: the coefficientwise Frobenius of `R⟦X⟧` lifts
+  the Frobenius of the residue field.
 * `TauCeti.PowerSeries.bijective_algebraMap_residueField` and
   `TauCeti.PowerSeries.finrank_residueField`: `R` and `R⟦X⟧` have the same residue field.
 * `TauCeti.PowerSeries.isRegularLocalRing`: power series over a regular local ring form a regular
@@ -113,6 +118,22 @@ coefficient. -/
 theorem _root_.PowerSeries.residueFieldEquiv_residue (f : R⟦X⟧) :
     residueFieldEquiv (residue R⟦X⟧ f) = residue R (constantCoeff f) := by
   rw [residueFieldEquiv, RingEquiv.ofBijective_apply, IsLocalRing.ResidueField.map_residue]
+
+/-- Over a local ring of characteristic `p`, the `p ^ f`-power Frobenius of the coefficients lifts
+the `p ^ f`-power Frobenius of the residue field of `R⟦X⟧`. -/
+theorem residue_map_iterateFrobenius (p f : ℕ) [ExpChar R p] (x : R⟦X⟧) :
+    residue R⟦X⟧ (map (iterateFrobenius R p f) x) = residue R⟦X⟧ x ^ p ^ f :=
+  residueFieldEquiv.injective (by simp [iterateFrobenius_def])
+
+/-- The residue field of `k⟦X⟧` over a field `k` of characteristic `p` has characteristic `p`. -/
+instance charP_residueField {k : Type*} [Field k] (p : ℕ) [CharP k p] :
+    CharP (ResidueField k⟦X⟧) p :=
+  charP_of_injective_algebraMap (algebraMap k _).injective p
+
+/-- The residue field of `k⟦X⟧` over an algebraically closed field `k` is algebraically closed. -/
+instance isAlgClosed_residueField {k : Type*} [Field k] [IsAlgClosed k] :
+    IsAlgClosed (ResidueField k⟦X⟧) :=
+  .of_ringEquiv k _ residueFieldOfPowerSeries.symm
 
 /-- The inverse of the residue field equivalence takes the residue class of `r` to that of the
 constant series `C r`. -/
