@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Fourier.STFT.Moyal
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
+import TauCeti.Analysis.Fourier.STFT.Symplectic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 
@@ -71,24 +72,18 @@ private theorem conj_stft_mul_ae_eq_zero {F : K} (g f : H)
   have hp := WithLp.volume_preserving_ofLp E E
   have hG' : Integrable (G ∘ WithLp.ofLp : WithLp 2 (E × E) → ℂ) :=
     hp.integrable_comp_of_integrable hG
+  -- the Fourier transform at `phaseRotation z` is the symplectic Fourier integral at `z`, which is
+  -- the inner product with the transform of the common shifts by `z`
   have h0 : 𝓕 (G ∘ WithLp.ofLp : WithLp 2 (E × E) → ℂ) = 0 := by
     funext ξ
-    let φ : E × E → ℂ := fun w ↦
-      (Real.fourierChar (-(⟪w.1, ξ.ofLp.1⟫_ℝ + ⟪w.2, ξ.ofLp.2⟫_ℝ)) : ℂ) * G w
-    calc 𝓕 (G ∘ WithLp.ofLp : WithLp 2 (E × E) → ℂ) ξ
-        = ∫ v : WithLp 2 (E × E), φ (WithLp.ofLp v) := by
-          simp only [Real.fourier_eq, WithLp.prod_inner_apply, Circle.smul_def, smul_eq_mul, φ,
-            Function.comp_apply]
-      _ = ∫ w, φ w := hp.integral_comp (MeasurableEquiv.toLp 2 (E × E)).symm.measurableEmbedding φ
-      _ = ⟪analysis (shift (-ξ.ofLp.2, ξ.ofLp.1) g) (shift (-ξ.ofLp.2, ξ.ofLp.1) f), F⟫_ℂ := by
-          rw [L2.inner_def]
-          refine integral_congr_ae ?_
-          filter_upwards [coeFn_analysis (shift (-ξ.ofLp.2, ξ.ofLp.1) g)
-            (shift (-ξ.ofLp.2, ξ.ofLp.1) f)] with w hw
-          simp only [hw, stft_shift_shift, RCLike.inner_apply', map_mul, φ, G]
-          rw [← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, inner_neg_left, sub_neg_eq_add,
-            real_inner_comm ξ.ofLp.2, mul_assoc]
-      _ = 0 := hF _
+    obtain ⟨z, rfl⟩ := phaseRotation.surjective ξ
+    rw [Pi.zero_apply, ← WithLp.toLp_ofLp 2 z, ← symplecticFourierIntegral_eq_fourier,
+      symplecticFourierIntegral_apply, ← hF z.ofLp, L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [coeFn_analysis (shift z.ofLp g) (shift z.ofLp f)] with w hw
+    simp only [hw, stft_shift_shift, RCLike.inner_apply', map_mul, sigma_apply, G]
+    rw [← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, real_inner_comm w.1, mul_comm,
+      mul_assoc]
   have hae := hG'.ae_eq_zero_of_fourier_eq_zero h0
   exact (WithLp.volume_preserving_toLp E E).quasiMeasurePreserving.ae hae
 
