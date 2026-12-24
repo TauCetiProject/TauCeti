@@ -9,11 +9,13 @@ public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.Moments.ConvolutionPower
 public import TauCeti.Probability.Moments.Mixture
 public import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.HasLaw
 
 /-!
 # Absolute moments, means and covariances of compound Poisson laws
 
-A compound Poisson sum of rate `r` and jump law `μ` has mean `r • ∫ x, x ∂μ`.
+The integral of the identity against the compound Poisson law of rate `r` and jump law `μ` is
+`r • ∫ x, x ∂μ`; this is the mean when the jump mean exists.
 Its covariance is `r` times the jump's uncentered second moment: the randomness of the
 number of jumps contributes the product of the jump means in addition to the jump covariance.
 In particular, its scalar variance is `r * ∫ x, x ^ 2 ∂μ`.
@@ -144,22 +146,14 @@ theorem memLp_two_id_compoundPoissonMeasure (hμ : MemLp id 2 μ) (r : ℝ≥0) 
 variable [NormedSpace ℝ E]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → E} {r : ℝ≥0}
 
-/-- A compound Poisson random variable has mean equal to the rate times the jump mean. No
-integrability of the jump law is assumed: without it both sides are `0` or the rate is `0`. -/
+/-- The integral of a compound Poisson random variable is the rate times the integral of the
+identity against the jump law. When the jump mean exists, this says that the mean of the variable is
+the rate times the jump mean. No integrability is assumed: the Bochner integral of a non-integrable
+function is `0`. -/
 theorem integral_of_hasLaw_compoundPoissonMeasure
     (hX : HasLaw X (compoundPoissonMeasure r μ) P) :
     ∫ ω, X ω ∂P = (r : ℝ) • ∫ x, x ∂μ := by
-  rw [← integral_id_compoundPoissonMeasure]
-  by_cases hm : AEStronglyMeasurable id (compoundPoissonMeasure r μ)
-  · exact hX.integral_comp hm
-  -- If the identity is not almost everywhere strongly measurable, then neither is `X`.
-  rw [integral_undef (f := fun x : E ↦ x) fun h ↦ hm h.aestronglyMeasurable]
-  refine integral_undef fun h ↦ hm ?_
-  obtain ⟨t, ht, hXt⟩ := h.aestronglyMeasurable.isSeparable_ae_range
-  refine aestronglyMeasurable_id_of_isSeparable ht.closure (ae_iff.1 ?_)
-  rw [← hX.map_eq]
-  exact (ae_map_iff hX.aemeasurable isClosed_closure.measurableSet).2
-    (hXt.mono fun ω hω ↦ subset_closure hω)
+  rw [hX.integral_eq_of_opensMeasurableSpace, integral_id_compoundPoissonMeasure]
 
 end Normed
 
