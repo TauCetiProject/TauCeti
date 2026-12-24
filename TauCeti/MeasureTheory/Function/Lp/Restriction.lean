@@ -342,22 +342,17 @@ everywhere strongly measurable on `s`, the integral is `0`. -/
 theorem eNorm_setIntegral_le_rpow_mul_eLpNorm [NormedSpace ℝ F] (hp : 1 ≤ p) (s : Set α)
     (g : α → F) :
     ‖∫ x in s, g x ∂μ‖ₑ ≤ μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s) := by
-  by_cases hg : AEStronglyMeasurable g (μ.restrict s)
-  swap
-  · rw [integral_non_aestronglyMeasurable hg, eNorm_zero]
-    exact zero_le
-  calc ‖∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g 1 (μ.restrict s) := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hg]
-        exact eNorm_integral_le_lintegral_eNorm _
+  calc ‖∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g 1 (μ.restrict s) :=
+        (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
     _ ≤ eLpNorm g p (μ.restrict s) * μ.restrict s univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
-        eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hg
+        eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hp one_pos
     _ = _ := by
         rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
 
 /-- **Hölder's inequality on one cell, rescaled.** If `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1` for a set `s`
 of finite measure and `1 ≤ p`, then `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}`. -/
-theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 F] (hp : 1 ≤ p) {s : Set α} (hμs : μ s ≠ ∞) {c : 𝕜}
+theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [SeminormedRing 𝕜]
+    [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (hp : 1 ≤ p) {s : Set α} (hμs : μ s ≠ ∞) {c : 𝕜}
     (hc : μ.real s ^ (1 - p.toReal⁻¹) * ‖c‖ ≤ 1) (g : α → F) :
     ‖c • ∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g p (μ.restrict s) := by
   have hexp : 0 ≤ 1 - p.toReal⁻¹ := by
@@ -367,7 +362,7 @@ theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedFiel
       ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg hexp,
       ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_one.2 hc
-  rw [eNorm_smul]
+  refine eNorm_smul_le.trans ?_
   calc ‖c‖ₑ * ‖∫ x in s, g x ∂μ‖ₑ
       ≤ ‖c‖ₑ * (μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s)) :=
         mul_le_mul_right (eNorm_setIntegral_le_rpow_mul_eLpNorm hp s g) _

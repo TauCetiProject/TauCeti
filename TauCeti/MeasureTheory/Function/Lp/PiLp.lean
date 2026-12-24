@@ -424,8 +424,8 @@ rescaled by scalars with `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`, form a family 
 most `‖f‖_p`, for `1 ≤ p ≤ ∞`. For `c i = μ(A i) ^ (1 / p - 1)` the coordinate on a cell of
 positive measure is the weighted average `μ(A i) ^ (1 / p) ⨍_{A i} f`; on a null cell the set
 integral, and hence the coordinate, is zero. -/
-theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 F] [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {A : ι → Set α}
+theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [SeminormedRing 𝕜]
+    [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {A : ι → Set α}
     (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
     (hd : Pairwise (Function.onFun Disjoint A)) {c : ι → 𝕜}
     (hc : ∀ i, μ.real (A i) ^ (1 - p.toReal⁻¹) * ‖c i‖ ≤ 1) (f : Lp F p μ) :
