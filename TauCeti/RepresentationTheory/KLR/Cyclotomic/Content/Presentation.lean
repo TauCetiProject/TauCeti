@@ -34,7 +34,7 @@ namespace TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
 
 open QuiverHeckeAlgebra
 open CyclotomicQuiverHeckeAlgebra (isIdempotentElem_mkAlgHom_contentIdempotent
-  isMulCentral_mkAlgHom_contentIdempotent)
+  isMulCentral_mkAlgHom_contentIdempotent compress_mkAlgHom_e_eq_zero_of_content_ne)
 
 variable {I k : Type*} [DecidableEq I] [CommRing k] {A : SymmetrizableDatum I}
   {P : Parameters A k} {Λ : I → ℕ} {ν : I →₀ ℕ}
@@ -48,7 +48,6 @@ def strandProjection (P : Parameters A k) (Λ : I → ℕ) (ν : I →₀ ℕ) :
     (isMulCentral_mkAlgHom_contentIdempotent _)).comp CyclotomicQuiverHeckeAlgebra.mkAlgHom
 
 /-- On a strand-algebra element the projection takes its cyclotomic image and compresses it. -/
-@[simp]
 theorem strandProjection_apply (x :
     QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
     strandProjection P Λ ν x =
@@ -63,33 +62,6 @@ theorem strandProjection_surjective :
   ((isIdempotentElem_mkAlgHom_contentIdempotent _).compressAlgHom_surjective k
     (isMulCentral_mkAlgHom_contentIdempotent _)).comp
       CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective
-
-/-- Sequence idempotents of other contents vanish under the projection. -/
-@[simp]
-theorem compress_mkAlgHom_e_eq_zero_of_content_ne (i : Fin ν.degree → ν.support)
-    (hi : content i ≠ ν.subtypeDomain (· ∈ ν.support)) :
-    (isIdempotentElem_mkAlgHom_contentIdempotent (P :=
-      P.restrict (Function.Embedding.subtype (· ∈ ν.support))) (Λ := fun c => Λ c)
-      (ν.subtypeDomain (· ∈ ν.support))).compress
-        (CyclotomicQuiverHeckeAlgebra.mkAlgHom (e i)) = 0 := by
-  apply Subtype.ext
-  rw [IsIdempotentElem.val_compress_of_commute _
-    ((isMulCentral_mkAlgHom_contentIdempotent _).comm _), ← map_mul,
-    contentIdempotent_mul_e, ite_eq_right hi, map_zero, IsIdempotentElem.Corner.val_zero]
-
-/-- The projected generators satisfy the cyclotomic relation on the first strand. -/
-@[simp]
-theorem compress_mkAlgHom_y_pow_mul_compress_mkAlgHom_e (r : Fin ν.degree) (hr : (r : ℕ) = 0)
-    (i : Fin ν.degree → ν.support) :
-    (isIdempotentElem_mkAlgHom_contentIdempotent (P :=
-      P.restrict (Function.Embedding.subtype (· ∈ ν.support))) (Λ := fun c => Λ c)
-      (ν.subtypeDomain (· ∈ ν.support))).compress
-        (CyclotomicQuiverHeckeAlgebra.mkAlgHom (y r)) ^ Λ (i r) *
-      (isIdempotentElem_mkAlgHom_contentIdempotent _).compress
-        (CyclotomicQuiverHeckeAlgebra.mkAlgHom (e i)) = 0 := by
-  rw [← strandProjection_apply, ← strandProjection_apply, strandProjection, AlgHom.comp_apply,
-    AlgHom.comp_apply, ← map_pow, ← map_mul,
-    CyclotomicQuiverHeckeAlgebra.mkAlgHom_y_pow_mul_mkAlgHom_e r hr, map_zero]
 
 variable {B : Type*} [Ring B] [Algebra k B]
   {E : (Fin ν.degree → ν.support) → B} {Y : Fin ν.degree → B} {Ψ : Fin (ν.degree - 1) → B}
@@ -116,14 +88,36 @@ def lift : ContentCyclotomicQuiverHeckeAlgebra P Λ ν →ₐ[k] B := by
 
 /-- On strand-algebra representatives, the cyclotomic lift agrees with the ordinary
 quiver Hecke lift. Together with the ordinary lift simp rules, this also simplifies the
-images of projected sequence idempotents, dots and crossings. -/
-@[simp]
+images of projected sequence idempotents, dots and crossings. The simplifier applies this
+rule before simplifying the representative, so quotient maps do not expand its products. -/
+@[simp↓]
 theorem lift_compress_mkAlgHom (x :
     QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
     lift h hE hΛ ((isIdempotentElem_mkAlgHom_contentIdempotent _).compress
       (CyclotomicQuiverHeckeAlgebra.mkAlgHom x)) = QuiverHeckeAlgebra.lift E Y Ψ h x := by
   rw [← strandProjection_apply, lift, strandProjection, AlgHom.comp_apply,
     IsIdempotentElem.restrictCorner_compressAlgHom, CyclotomicQuiverHeckeAlgebra.lift_mkAlgHom]
+
+/-- The lift computes on the bundled strand projection. -/
+@[simp]
+theorem lift_strandProjection (x :
+    QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
+    lift h hE hΛ (strandProjection P Λ ν x) = QuiverHeckeAlgebra.lift E Y Ψ h x := by
+  rw [strandProjection_apply, lift_compress_mkAlgHom]
+
+/-- Composing the fixed-content lift with the strand projection recovers the ordinary lift. -/
+@[simp]
+theorem lift_comp_strandProjection :
+    (lift h hE hΛ).comp (strandProjection P Λ ν) = QuiverHeckeAlgebra.lift E Y Ψ h :=
+  AlgHom.ext fun x ↦ lift_strandProjection h hE hΛ x
+
+/-- A map agreeing with the ordinary lift after the strand projection is the fixed-content
+lift. -/
+theorem lift_unique (g : ContentCyclotomicQuiverHeckeAlgebra P Λ ν →ₐ[k] B)
+    (hg : g.comp (strandProjection P Λ ν) = QuiverHeckeAlgebra.lift E Y Ψ h) :
+    g = lift h hE hΛ :=
+  (AlgHom.cancel_right strandProjection_surjective).mp
+    (hg.trans (lift_comp_strandProjection h hE hΛ).symm)
 
 /-- Maps out of the fixed-content cyclotomic quotient agree if they agree on the projected
 idempotents of the chosen content, the projected dots and the projected crossings. -/
@@ -143,7 +137,7 @@ theorem hom_ext {B : Type*} [Semiring B] [Algebra k B]
     · by_cases hi : content i = ν.subtypeDomain (· ∈ ν.support)
       · simpa only [AlgHom.coe_toRingHom, AlgHom.comp_apply, Equiv.apply_symm_apply] using
           he ((Seq.supportSeqEquiv ν).symm ⟨i, hi⟩)
-      · simp [hi]
+      · simp [strandProjection_apply, hi]
   exact (AlgHom.cancel_right strandProjection_surjective).mp hfg
 
 end TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
