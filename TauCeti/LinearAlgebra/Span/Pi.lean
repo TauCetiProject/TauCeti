@@ -13,6 +13,9 @@ public import Mathlib.LinearAlgebra.Span.Basic
 
 In a module with an injective evaluation map to a finite product, it suffices to lift
 one-coordinate families to turn coordinatewise span membership into global span membership.
+
+For a singleton index type, a family of vectors spans the product exactly when its coordinates span
+the factor (`Submodule.span_range_eq_top_iff_of_unique`).
 -/
 
 public section
@@ -37,3 +40,11 @@ theorem LinearMap.mem_span_of_forall_apply_mem_span {R M ι : Type*} [Semiring R
     exact subset_span (hlift i v hv)
   rw [← comap_map_eq_of_injective hE (span R T)]
   exact hle (mem_pi.mpr fun i _ ↦ hx i)
+
+/-- For a singleton index type `ι`, a family of vectors `v k : ι → M` spans `ι → M` exactly when
+the family of their coordinates spans `M`. -/
+theorem Submodule.span_range_eq_top_iff_of_unique {R M ι κ : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Unique ι] {v : κ → ι → M} :
+    span R (Set.range v) = ⊤ ↔ span R (Set.range fun k ↦ v k default) = ⊤ := by
+  rw [← Submodule.map_eq_top_iff (e := LinearEquiv.funUnique ι R M), map_span, ← Set.range_comp]
+  simp [Function.comp_def]

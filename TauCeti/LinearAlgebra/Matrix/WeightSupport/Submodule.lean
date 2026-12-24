@@ -27,6 +27,8 @@ submodules form a graded monoid.
 ## Main results
 
 * `Matrix.weightSubmodule.gradedMonoid`: `1` has weight `0`, and weights add under multiplication.
+* `Matrix.pow_mem_weightSubmodule_natCast`: the `m`th power of a matrix of weight `1` has weight
+  `m`.
 * `Matrix.diagonal_mul_mul_diagonal_of_mem_weightSubmodule`: conjugation by the diagonal matrix with
   entries `q^(p (μ a))` scales a matrix of weight `β` by `q^(p β)`.
 * `Matrix.eq_zero_of_mem_weightSubmodule`: a matrix of weight `β` is zero if no two weights differ
@@ -145,6 +147,13 @@ instance weightSubmodule.gradedMonoid [AddGroup X] [Fintype n] [DecidableEq n] (
   mul_mem β γ M N hM hN := mem_weightSubmodule.mpr <|
     mul_apply_eq_zero_of_sub_ne_add μ β γ M N (mem_weightSubmodule.mp hM)
       (mem_weightSubmodule.mp hN)
+
+/-- The `m`th power of a matrix of weight `1` has weight `m`. For a matrix of any weight `β`, the
+`m`th power has weight `m • β` by `SetLike.pow_mem_graded`. -/
+theorem pow_mem_weightSubmodule_natCast [AddGroupWithOne X] [Fintype n] [DecidableEq n]
+    {μ : n → X} {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ 1) (m : ℕ) :
+    M ^ m ∈ weightSubmodule R μ m := by
+  simpa using SetLike.pow_mem_graded m hM
 
 /-- The inverse of a matrix of weight `0` has weight `0`. -/
 theorem inv_mem_weightSubmodule_zero {S : Type*} [CommRing S] [AddGroup X] [Fintype n]

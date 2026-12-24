@@ -37,6 +37,8 @@ public import Mathlib.GroupTheory.Perm.Fin
 * `ZMod.val_add_one_of_lt`: the representative of `a + 1` is `a.val + 1` below the modulus.
 * `ZMod.natCast_sub_one_add_one`: `((n - 1 : ℕ) : ZMod n) + 1 = 0` for `0 < n`, the wraparound
   step from the last residue to `0` with the last residue written as a cast from `ℕ`.
+* `ZMod.natCast_fin_val_injective`: distinct elements of `Fin n` have distinct residues.
+* `ZMod.natCast_finRotate`: the cyclic permutation `finRotate n` adds one to the residue.
 -/
 
 public section
@@ -114,5 +116,20 @@ theorem val_add_one_of_lt {n : ℕ} {a : ZMod n} (h : a.val + 1 < n) : (a + 1).v
 /-- For `0 < n`, the cast of `n - 1` into `ZMod n` is followed by `0`. -/
 theorem natCast_sub_one_add_one {n : ℕ} (hn : 0 < n) : ((n - 1 : ℕ) : ZMod n) + 1 = 0 := by
   rw [← Nat.cast_add_one, Nat.sub_add_cancel hn, natCast_self]
+
+/-- Distinct elements of `Fin n` have distinct residues modulo `n`. -/
+theorem natCast_fin_val_injective {n : ℕ} : Function.Injective fun i : Fin n ↦ ((i : ℕ) : ZMod n) :=
+  fun i j hij ↦ Fin.ext (CharP.natCast_injOn_Iio (ZMod n) n i.isLt j.isLt hij)
+
+/-- The residue of the cyclic successor of `i : Fin n` is the residue of `i` plus one. -/
+theorem natCast_finRotate {n : ℕ} (i : Fin n) :
+    ((finRotate n i : ℕ) : ZMod n) = ((i : ℕ) : ZMod n) + 1 := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    rcases eq_or_ne i (Fin.last n) with rfl | hi
+    · rw [finRotate_last, Fin.val_zero, Nat.cast_zero, Fin.val_last, ← Nat.cast_add_one,
+        ZMod.natCast_self]
+    · rw [coe_finRotate_of_ne_last hi, Nat.cast_add_one]
 
 end ZMod

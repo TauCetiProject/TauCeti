@@ -64,6 +64,8 @@ the clockwise position `TauCeti.Grid.cyclicPosition` measured from a basepoint.
 * `TauCeti.Grid.cIco_eq_insert_cIco_finRotate`, `TauCeti.Grid.cIco_finRotate_self`: moving the
   initial endpoint of a half-open arc to its cyclic successor removes that endpoint, and the arc
   from the successor of a point around to the point misses only the point.
+* `TauCeti.Grid.card_cIco_finRotate_add_one`, `TauCeti.Grid.card_cIco_finRotate_self_add_one`: the
+  numbers of squares of these arcs.
 * `TauCeti.Grid.natCast_add_card_cIco`: modulo `n`, the number of squares of the half-open arc from
   `a` to `b` is the difference `b - a`.
 * `TauCeti.Grid.self_mem_cIco_finRotate`: a point always lies in a nondegenerate half-open arc
@@ -489,6 +491,17 @@ theorem cIco_finRotate_self (a : Fin n) : cIco (finRotate n a) a = Finset.univ.e
     have ha := val_finRotate_cases a
     simp only [Finset.mem_erase, Finset.mem_univ, and_true, mem_cIco, ne_eq, Fin.ext_iff]
     split_ifs <;> omega
+
+/-- Moving the initial endpoint of a half-open arc to its cyclic successor removes one point. -/
+theorem card_cIco_finRotate_add_one {a b : Fin n} (h : a ≠ b) :
+    (cIco (finRotate n a) b).card + 1 = (cIco a b).card := by
+  rw [cIco_eq_insert_cIco_finRotate h, Finset.card_insert_of_notMem (by simp)]
+
+/-- The half-open arc from the cyclic successor of a point around to the point has `n - 1`
+points. -/
+theorem card_cIco_finRotate_self_add_one (a : Fin n) :
+    (cIco (finRotate n a) a).card + 1 = n := by
+  rw [cIco_finRotate_self, Finset.card_erase_add_one (Finset.mem_univ a), Finset.card_fin]
 
 /-- The number of points of the half-open arc from `a` to `b` is the difference `b - a`
 modulo `n`. -/

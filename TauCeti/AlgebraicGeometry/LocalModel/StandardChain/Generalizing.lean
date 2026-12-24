@@ -8,13 +8,14 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
+import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Columns
 import TauCeti.AlgebraicGeometry.Morphisms.LocalLift
 import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.SpecialFiber.Flat
+import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.CyclicLift
-import TauCeti.RingTheory.Grassmannian.Chart.Columns
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Topology.Sober
 
@@ -73,7 +74,6 @@ public section
 universe u
 
 open CategoryTheory Limits _root_.AlgebraicGeometry TensorProduct Matrix
-open Module.Grassmannian (ofColumns columnMap)
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -90,8 +90,7 @@ private def chainDegree (r q : ℕ) (p : Fin r × Fin q) : ZMod r := -((p.1 : �
 private theorem card_chainDegree_fiber [NeZero r] (i : ZMod r) :
     Fintype.card {p : Fin r × Fin q // chainDegree r q p = i} = q := by
   have h1 : Fintype.card {s : Fin r // -((s : ℕ) : ZMod r) = i} = 1 := by
-    rw [Fintype.card_congr (((ZMod.finEquiv r).toEquiv.trans (.neg _)).subtypeEquiv
-      (q := (· = i)) fun s ↦ by simp [ZMod.finEquiv_apply]), Fintype.card_subtype_eq]
+    simp only [neg_eq_iff_eq_neg, ZMod.card_subtype_natCast_fin_val_eq]
   exact (Fintype.card_congr (Equiv.prodSubtypeFstEquivSubtypeProd
     (p := fun s : Fin r ↦ -((s : ℕ) : ZMod r) = i))).trans
       (by rw [Fintype.card_prod, h1, one_mul, Fintype.card_fin])
@@ -124,10 +123,6 @@ private theorem cyclicMatrix_mem (C : Fin r → Matrix (Fin q) (Fin q) A) :
     refine ite_eq_right fun hp ↦ hpp ?_
     rw [chainDegree, chainDegree, hp, ZMod.natCast_finRotate]
     ring
-
-private theorem cyclicMatrix_pow_mem (C : Fin r → Matrix (Fin q) (Fin q) A) (n : ℕ) :
-    cyclicMatrix C ^ n ∈ weightSubmodule A (chainDegree r q) n := by
-  simpa using SetLike.pow_mem_graded n (cyclicMatrix_mem C)
 
 private theorem cyclicMatrix_mulVec_apply (C : Fin r → Matrix (Fin q) (Fin q) A)
     (v : Fin r × Fin q → A) (i : Fin r) (x : Fin q) :
@@ -164,12 +159,10 @@ private theorem smul_chainColumn (hs : ∀ i k, k ∈ standardChainStep a i ↔ 
   refine Eq.trans ?_ (mulVec_apply_of_mem hT _ i x)
   rw [mulVec_mulVec, ← pow_succ', Pi.smul_apply, chainColumn]
   by_cases hik : i = s k
-  · rw [standardChainDiag_of_mem π ((hs i k).2 hik), ← hik, Grid.cIco_self, Finset.card_empty,
-      Grid.cIco_finRotate_self, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ,
-      Fintype.card_fin, Nat.sub_add_cancel i.pos, hTr, smul_mulVec, one_mulVec, pow_zero,
-      one_mulVec, Pi.smul_apply]
+  · rw [standardChainDiag_of_mem π ((hs i k).2 hik), ← hik, Grid.card_cIco_finRotate_self_add_one,
+      hTr, Grid.cIco_self, Finset.card_empty, pow_zero, smul_mulVec, Pi.smul_apply]
   · rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul,
-      Grid.cIco_eq_insert_cIco_finRotate hik, Finset.card_insert_of_notMem (by simp)]
+      Grid.card_cIco_finRotate_add_one hik]
 
 variable {U : Fin r → Fin h → Fin q → A} {C : Fin r → Matrix (Fin q) (Fin q) A}
 
@@ -185,14 +178,14 @@ private theorem chainColumn_cyclicMatrix (hs : ∀ i k, k ∈ standardChainStep 
     rw [chainColumn, hn, pow_zero, one_mulVec]
   | succ n ih =>
     have hik : i ≠ s k := by rintro rfl; simp at hn
-    have hn' := hn
-    rw [Grid.cIco_eq_insert_cIco_finRotate hik, Finset.card_insert_of_notMem (by simp)] at hn'
-    have hi := ih _ (Nat.succ_injective hn')
+    have hn' : (Grid.cIco (finRotate r i) (s k)).card = n :=
+      Nat.succ_injective ((Grid.card_cIco_finRotate_add_one hik).trans hn)
+    have hi := ih _ hn'
     have h1 := hU i k
     rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← hi] at h1
     ext x
     rw [chainColumn, hn, pow_succ', ← mulVec_mulVec, cyclicMatrix_mulVec_apply, h1,
-      ← Nat.succ_injective hn']
+      ← hn']
     -- both sides are now `C i` applied to the column at `finRotate r i`, by definition
     rfl
 
@@ -211,13 +204,13 @@ private theorem cyclicMatrix_pow_mulVec (hs : ∀ i k, k ∈ standardChainStep a
     rw [standardChainDiag_of_mem π ((hs _ _).2 rfl), ← key (finRotate r _)] at h2
     have h3 : cyclicMatrix C ^ r =
         cyclicMatrix C * cyclicMatrix C ^ (Grid.cIco (finRotate r (s k)) (s k)).card := by
-      rw [← pow_succ', Grid.cIco_finRotate_self, Finset.card_erase_of_mem (Finset.mem_univ _),
-        Finset.card_univ, Fintype.card_fin, Nat.sub_add_cancel (s k).pos]
+      rw [← pow_succ', Grid.card_cIco_finRotate_self_add_one]
     rw [h3, ← mulVec_mulVec]
     exact (cyclicMatrix_mulVec_apply C _ _ _).trans h2.symm
   rw [mulVec_mulVec, ← pow_add, add_comm, pow_add, ← mulVec_mulVec, ← key i k, chainColumn,
     ← smul_eq_mul, ← Pi.smul_apply, ← mulVec_smul]
-  refine mulVec_congr_of_mem_weightSubmodule (cyclicMatrix_pow_mem C _) fun ⟨j, z⟩ hj ↦ ?_
+  refine mulVec_congr_of_mem_weightSubmodule
+    (pow_mem_weightSubmodule_natCast (cyclicMatrix_mem C) _) fun ⟨j, z⟩ hj ↦ ?_
   obtain rfl : j = s k := ZMod.natCast_fin_val_injective <| by
     simp only [chainDegree] at hj
     beta_reduce
@@ -244,7 +237,8 @@ private theorem cyclicMatrix_pow (hs : ∀ i k, k ∈ standardChainStep a i ↔ 
     exact Finset.sum_congr rfl fun k _ ↦
       congrArg (c k * ·) (congr_fun (chainColumn_cyclicMatrix π hs hU i k) z).symm
   have hvw : (cyclicMatrix C ^ r *ᵥ v) (i, x) = (cyclicMatrix C ^ r *ᵥ w) (i, x) := by
-    refine mulVec_congr_of_mem_weightSubmodule (cyclicMatrix_pow_mem C r) fun ⟨j, z⟩ hj ↦ ?_
+    refine mulVec_congr_of_mem_weightSubmodule
+      (pow_mem_weightSubmodule_natCast (cyclicMatrix_mem C) r) fun ⟨j, z⟩ hj ↦ ?_
     obtain rfl : i = j := ZMod.natCast_fin_val_injective <| by
       rw [ZMod.natCast_self, sub_eq_zero, chainDegree, chainDegree, neg_inj] at hj
       exact hj
@@ -278,10 +272,7 @@ private theorem exists_lift_columns (ha : StrictMono a) {A k : Type u} [CommRing
           C *ᵥ V (finRotate r i) j := by
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · -- for the empty chain there are no equations, and any local domain with the given kernel works
-    obtain ⟨R, _, _, _, _, f, -, hf, hker, -⟩ :=
-      exists_isLocalRing_map_eq_of_pow_eq_smul_one (π := (0 : A)) h𝔮 (r := 1) (J := PEmpty.{1})
-        (d := nofun) (q := 0) (fun _ ↦ Fintype.card_eq_zero) (T := 0) (zero_mem _)
-        (Subsingleton.elim _ _)
+    obtain ⟨R, _, _, _, _, f, hf, hker⟩ := Ideal.exists_isLocalRing_ker_algebraMap_eq h𝔮
     exact ⟨R, _, inferInstance, inferInstance, _, f, nofun, hf, hker, nofun, nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
   let : Algebra O k := ((algebraMap A k).comp (algebraMap O A)).toAlgebra
@@ -297,71 +288,12 @@ private theorem exists_lift_columns (ha : StrictMono a) {A k : Type u} [CommRing
   let y (j : Fin h) (p : Fin r × Fin q) : R := Function.surjInv hf (U p.1 j p.2)
   refine ⟨R, _, inferInstance, inferInstance, _, f, chainColumn T s y, hf, hker, fun i j x ↦ ?_,
     fun i ↦ ⟨_, smul_chainColumn π hs' hT hTr y i⟩⟩
-  rw [← chainColumn_cyclicMatrix π hs' hC i j, chainColumn, chainColumn, ← hfT]
   have hy : f ∘ y j = fun p ↦ U p.1 j p.2 := funext fun p ↦ Function.surjInv_eq hf _
-  rw [← hy]
-  refine ((f : R →+* k).map_mulVec _ _ _).trans ?_
-  rw [← RingHom.mapMatrix_apply, map_pow]
-  rfl
+  rw [← chainColumn_cyclicMatrix π hs' hC i j, chainColumn, chainColumn, ← hfT, ← hy,
+    ← AlgHom.mapMatrix_apply, ← map_pow, AlgHom.mapMatrix_apply]
+  exact (f : R →+* k).map_mulVec _ _ _
 
 end Lift
-
-/-! ### Families of points given by columns -/
-
-section ColumnFamily
-
-variable {O A : Type u} [CommRing O] [CommRing A] [Algebra O A] (π : O) {a : Fin r → Fin h}
-
-/-- The `i`th transition carries the point with columns `V` into the point with columns `U` exactly
-when the rescaled columns `U` are the images of the columns `V` under a square matrix. -/
-private theorem map_transition_ofColumns_le_iff (i : Fin r) {U V : Fin h → Fin q → A}
-    (hU : Submodule.span A (Set.range U) = ⊤) (hV : Submodule.span A (Set.range V) = ⊤) :
-    (ofColumns O V hV).toSubmodule.map ((standardChainTransition O π a i).baseChange A) ≤
-        (ofColumns O U hU).toSubmodule ↔
-      ∃ C : Matrix (Fin q) (Fin q) A, ∀ k,
-        algebraMap O A (standardChainDiag π a i k) • U k = C *ᵥ V k := by
-  have (k : Fin h) : standardChainTransition O π a i (Pi.single k 1) =
-      standardChainDiag π a i k • Pi.single k 1 := by
-    ext l
-    rcases eq_or_ne l k with rfl | hl <;> simp [*]
-  simp_rw [Module.Grassmannian.map_toSubmodule_ofColumns_le_iff, LinearMap.baseChange_tmul, this,
-    TensorProduct.tmul_smul, ← algebraMap_smul A (standardChainDiag π a i _), map_smul,
-    Module.Grassmannian.columnMap_tmul_single, one_smul]
-
-/-- The point of the incidence scheme given by columns satisfying the equations of the chain. -/
-private noncomputable def columnFamily (U : Fin r → Fin h → Fin q → A)
-    (hU : ∀ i, Submodule.span A (Set.range (U i)) = ⊤)
-    (hc : ∀ i, ∃ C : Matrix (Fin q) (Fin q) A, ∀ k,
-      algebraMap O A (standardChainDiag π a i k) • U i k = C *ᵥ U (finRotate r i) k) :
-    Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O A))) ⟶ standardChainScheme O π q a :=
-  transitionSchemeHomEquiv.symm ⟨fun i ↦ ofColumns O (U i) (hU i), fun i ↦
-    (map_transition_ofColumns_le_iff π i _ _).2 (hc i)⟩
-
-/-- Over a local ring, every point of the incidence scheme is given by columns. -/
-private theorem exists_columnFamily_eq [IsLocalRing A]
-    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O A))) ⟶
-      standardChainScheme O π q a) : ∃ U hU hc, columnFamily π (a := a) U hU hc = g := by
-  obtain ⟨⟨N, hN⟩, rfl⟩ := transitionSchemeHomEquiv.symm.surjective g
-  choose U hU hUN using fun i ↦ Module.Grassmannian.exists_ofColumns_eq (N i)
-  obtain rfl : (fun i ↦ ofColumns O (U i) (hU i)) = N := funext hUN
-  exact ⟨U, hU, fun i ↦ (map_transition_ofColumns_le_iff π i _ _).1 (hN i), rfl⟩
-
-/-- Base change of a point given by columns applies the ring map to the entries. -/
-private theorem specMap_comp_columnFamily {B : Type u} [CommRing B] [Algebra O B] (f : A →ₐ[O] B)
-    {U : Fin r → Fin h → Fin q → A} {hU : ∀ i, Submodule.span A (Set.range (U i)) = ⊤} {hc}
-    {V : Fin r → Fin h → Fin q → B} {hV : ∀ i, Submodule.span B (Set.range (V i)) = ⊤} {hc'}
-    (hf : ∀ i k x, f (U i k x) = V i k x) :
-    Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ (columnFamily π (a := a) U hU hc).left =
-      (columnFamily π V hV hc').left := by
-  refine transitionScheme_hom_ext ?_ fun i ↦ ?_
-  · rw [Category.assoc, Over.w, Over.w]
-    simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, f.comp_algebraMap]
-  · rw [Category.assoc, columnFamily, columnFamily, transitionSchemeHomEquiv_symm_apply_π,
-      transitionSchemeHomEquiv_symm_apply_π]
-    exact (Module.Grassmannian.toSchemeHom_map f _).symm.trans congr(Module.Grassmannian.toSchemeHom
-      $(Module.Grassmannian.map_ofColumns f (hU i) (hV i) (hf i)))
-
-end ColumnFamily
 
 /-! ### The incidence scheme is universally generalizing -/
 
@@ -383,7 +315,7 @@ private theorem exists_lift (ha : StrictMono a) {A : CommRingCat.{u}} {k : Type 
   let : Algebra O A := α.hom.toAlgebra
   let : Algebra A k := κ.hom.toAlgebra
   let : Algebra O k := (κ.hom.comp α.hom).toAlgebra
-  obtain ⟨U, hU, hc, hUg⟩ := exists_columnFamily_eq π (A := k)
+  obtain ⟨U, hU, hc, hUg⟩ := exists_standardChainSchemeOfColumns_eq π (A := k)
     (Over.homMk (V := standardChainScheme O π q a) g (by
       simp only [hg, Over.mk_hom, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
         CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]))
@@ -398,8 +330,9 @@ private theorem exists_lift (ha : StrictMono a) {A : CommRingCat.{u}} {k : Type 
       exact hfV i j x
   let f' : R →ₐ[O] k := { (f : R →+* k) with commutes' := fun x ↦ f.commutes (α.hom x) }
   refine ⟨.of R, inferInstance, CommRingCat.ofHom (algebraMap A R), CommRingCat.ofHom f,
-    (columnFamily π V hspan hV).left, hker, CommRingCat.hom_ext f.comp_algebraMap, ?_, ?_⟩
-  · exact (specMap_comp_columnFamily π f' hfV).trans congr(($hUg).left)
+    (standardChainSchemeOfColumns π V hspan hV).left, hker,
+    CommRingCat.hom_ext f.comp_algebraMap, ?_, ?_⟩
+  · exact (SpecMap_comp_standardChainSchemeOfColumns_left π f' hfV).trans congr(($hUg).left)
   · exact (Over.w _).trans (Spec.map_comp α (CommRingCat.ofHom (algebraMap A R)))
 
 /-- **The incidence scheme is universally generalizing.** For a strictly increasing lattice chain
@@ -442,8 +375,8 @@ theorem generalizingMap_standardChainScheme_hom (ha : StrictMono a) :
     GeneralizingMap (standardChainScheme O π q a).hom :=
   universally_generalizingMap_standardChainScheme_hom π ha _ _ _ IsPullback.of_id_snd
 
-/-- **The generic fibre is dense.** Over a domain, every point of the incidence scheme of a strictly
-increasing lattice chain is a specialization of a point of the generic fibre. -/
+/-- **The generic fibre is dense.** Over a domain, the generic fibre of the incidence scheme of a
+strictly increasing lattice chain is dense. -/
 theorem dense_preimage_genericPoint_standardChainScheme [IsDomain O] (ha : StrictMono a) :
     Dense ((standardChainScheme O π q a).hom ⁻¹' {genericPoint (Spec (.of O))}) :=
   (generalizingMap_standardChainScheme_hom π ha).dense_preimage_genericPoint

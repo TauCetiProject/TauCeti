@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.Grassmannian.Chart.Basic
 import TauCeti.RingTheory.Grassmannian.Chart.Locus
 
@@ -14,10 +15,11 @@ import TauCeti.RingTheory.Grassmannian.Chart.Locus
 Let `A` be an algebra over the commutative ring `R` and let `ι` be a finite type. A family
 `U : ι → Fin k → A` of vectors that spans `A^k`, the columns of a matrix with `k` rows, defines a
 surjection `A ⊗[R] R^ι → A^k` and hence a point `Module.Grassmannian.ofColumns` of
-`G(k, A ⊗[R] R^ι; A)`. For `k = 1` these are the homogeneous coordinates
-`Module.Grassmannian.ofRow` of a point of a projective space. Over a local ring every point has
-such coordinates, base change applies the ring map to the coordinates, and a linear map carries
-one point into another exactly when the coordinates differ by a square matrix.
+`G(k, A ⊗[R] R^ι; A)`. For `k = 1` these are homogeneous coordinates of a point of a projective
+space. Over a local ring every point has such coordinates, base change applies the ring map to the
+coordinates, and a linear map `α` carries one point into another exactly when the coordinates of the
+second, composed with `α`, are the images of those of the first under a square matrix. In
+particular, the coordinates of a point are unique up to an invertible matrix.
 
 ## Main definitions
 
@@ -30,6 +32,8 @@ one point into another exactly when the coordinates differ by a square matrix.
 * `Module.Grassmannian.exists_ofColumns_eq`: over a local ring, every point is given by columns.
 * `Module.Grassmannian.map_toSubmodule_ofColumns_le_iff`: a linear map `α` carries the point with
   columns `V` into the point with columns `U` exactly when `U ∘ α = c V` for a square matrix `c`.
+* `Module.Grassmannian.ofColumns_eq_ofColumns_iff`: two families of columns give the same point
+  exactly when they differ by an invertible matrix.
 -/
 
 public section
@@ -152,5 +156,23 @@ theorem map_toSubmodule_ofColumns_le_iff [DecidableEq κ] {l : ℕ}
           LinearMap.comp_apply, columnMap_tmul_single, one_smul, Matrix.mulVecLin_apply]
     rw [this]
     exact LinearMap.ker_le_ker_comp _ _
+
+/-- **Coordinates are unique up to an invertible matrix.** Two families of columns give the same
+point exactly when an invertible matrix carries one to the other. -/
+theorem ofColumns_eq_ofColumns_iff {U V : ι → Fin k → A}
+    {hU : Submodule.span A (Set.range U) = ⊤} {hV : Submodule.span A (Set.range V) = ⊤} :
+    ofColumns R U hU = ofColumns R V hV ↔
+      ∃ g : Matrix.GeneralLinearGroup (Fin k) A, ∀ i, g.val.mulVec (U i) = V i := by
+  classical
+  have key : (ofColumns R U hU).toSubmodule ≤ (ofColumns R V hV).toSubmodule ↔
+      ∃ c : Matrix (Fin k) (Fin k) A, ∀ i, V i = c.mulVec (U i) := by
+    simpa using map_toSubmodule_ofColumns_le_iff (R := R) .id hV hU
+  refine ⟨fun H ↦ ?_, fun ⟨g, hg⟩ ↦ eq_of_le (key.2 ⟨g, fun i ↦ (hg i).symm⟩)⟩
+  obtain ⟨c, hc⟩ := key.1 (H ▸ le_rfl)
+  have hsurj : Function.Surjective c.mulVec := by
+    rw [← Matrix.coe_mulVecLin, ← LinearMap.range_eq_top, ← top_le_iff, ← hV, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact ⟨U i, (hc i).symm⟩
+  exact ⟨(Matrix.mulVec_surjective_iff_isUnit.1 hsurj).unit, fun i ↦ (hc i).symm⟩
 
 end Module.Grassmannian

@@ -10,9 +10,11 @@ public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 
 import Mathlib.Algebra.Group.Submonoid.Operations
+import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Jacobson.Basic
@@ -55,6 +57,12 @@ surjection onto a field, whose kernel can only be the maximal ideal.
 
 A surjective unit-reflecting map `R → S` detects whether a family of vectors spans `R^n`: this
 holds as soon as their images span `S^n` (`IsLocalHom.span_range_eq_top_of_span_range_comp_eq_top`).
+
+A homomorphism from a domain to a local ring extends to a local domain that contains the domain, its
+localization at the preimage of the maximal ideal (`AlgHom.exists_isLocalRing_comp_eq`). Every prime
+ideal in the kernel of a homomorphism `A → k` to a local ring is the kernel of a homomorphism from
+`A` to a local domain that surjects onto `k` over `A`
+(`Ideal.exists_isLocalRing_ker_algebraMap_eq`).
 -/
 
 public section
@@ -205,6 +213,40 @@ theorem IsLocalHom.of_forall_exists_sub_mem_maximalIdeal {R S : Type*} [CommRing
     refine ⟨r, (sub_eq_zero.1 ?_).symm⟩
     rwa [RingHom.comp_apply, ← map_sub, IsLocalRing.residue_eq_zero_iff]
   exact isLocalHom_of_comp f (IsLocalRing.residue S)
+
+universe u
+
+/-- A homomorphism of algebras from a domain `R` to a local ring `k` extends to a local domain that
+contains `R`: the localization of `R` at the preimage of the maximal ideal of `k`. -/
+theorem AlgHom.exists_isLocalRing_comp_eq {A k : Type*} {R : Type u} [CommRing A] [CommRing R]
+    [IsDomain R] [CommRing k] [IsLocalRing k] [Algebra A R] [Algebra A k] (f : R →ₐ[A] k) :
+    ∃ (L : Type u) (_ : CommRing L) (_ : IsDomain L) (_ : IsLocalRing L) (_ : Algebra A L)
+      (i : R →ₐ[A] L) (g : L →ₐ[A] k), Function.Injective i ∧ g.comp i = f := by
+  let P : Ideal R := (IsLocalRing.maximalIdeal k).comap f
+  let g : Localization.AtPrime P →ₐ[A] k :=
+    IsLocalization.liftAlgHom (M := P.primeCompl) (f := f) fun y ↦
+      IsLocalRing.notMem_maximalIdeal.1 y.property
+  exact ⟨Localization.AtPrime P, inferInstance,
+    IsLocalization.isDomain_localization P.primeCompl_le_nonZeroDivisors, inferInstance,
+    inferInstance, IsScalarTower.toAlgHom A R _, g,
+    IsLocalization.injective _ P.primeCompl_le_nonZeroDivisors, AlgHom.ext fun x ↦ by simp [g]⟩
+
+/-- Let `k` be a local ring over `A`. Every prime ideal `𝔮` of `A` in the kernel of `A → k` is the kernel
+of the structure map of a local domain over `A` that surjects onto `k`. -/
+theorem Ideal.exists_isLocalRing_ker_algebraMap_eq {A k : Type u} [CommRing A] [CommRing k]
+    [IsLocalRing k] [Algebra A k] {𝔮 : Ideal A} [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k)) :
+    ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : IsLocalRing R) (_ : Algebra A R)
+      (f : R →ₐ[A] k), Function.Surjective f ∧ RingHom.ker (algebraMap A R) = 𝔮 := by
+  -- localize the polynomial ring over `A ⧸ 𝔮` in one variable for each element of `k`
+  let f : MvPolynomial k (A ⧸ 𝔮) →ₐ[A] k :=
+    MvPolynomial.aevalTower (Ideal.Quotient.liftₐ 𝔮 (Algebra.ofId A k) h𝔮) id
+  obtain ⟨L, _, _, _, _, i, g, hi, hg⟩ := f.exists_isLocalRing_comp_eq
+  refine ⟨L, _, inferInstance, inferInstance, _, g, fun x ↦ ⟨i (.X x), ?_⟩, ?_⟩
+  · rw [← AlgHom.comp_apply, hg]
+    simp [f]
+  · rw [← i.comp_algebraMap, IsScalarTower.algebraMap_eq A (A ⧸ 𝔮)]
+    exact (RingHom.ker_comp_of_injective _ hi).trans
+      ((RingHom.ker_comp_of_injective _ (MvPolynomial.C_injective _ _)).trans 𝔮.mk_ker)
 
 open Matrix in
 /-- Let `f : R → S` be a surjective homomorphism of commutative rings that reflects units, for
