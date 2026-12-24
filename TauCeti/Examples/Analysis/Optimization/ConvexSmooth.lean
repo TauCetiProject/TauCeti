@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Optimization.ConvexSmooth
+import TauCeti.Analysis.SpecialFunctions.Log.Softplus
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 
 /-!
@@ -53,8 +54,7 @@ example : ConvexOn ℝ Set.univ (fun x ↦ log (1 + exp x)) ∧
   have hg : ∇ (fun x ↦ log (1 + exp x)) = sigmoid :=
     funext fun x ↦ (hd x).hasGradientAt'.gradient
   have hc : ConvexOn ℝ Set.univ (fun x ↦ log (1 + exp x)) :=
-    Monotone.convexOn_univ_of_deriv (fun x ↦ (hd x).differentiableAt)
-      (deriv_log_one_add_exp ▸ sigmoid_strictMono.monotone)
+    strictConvexOn_log_one_add_exp.convexOn
   have hs : LipschitzSmoothWith ℝ 4⁻¹ (fun x ↦ log (1 + exp x)) :=
     .of_lipschitzWith_gradient (fun x ↦ (hd x).differentiableAt) (hg ▸ lipschitzWith_sigmoid)
   refine ⟨hc, hs, fun x y ↦ ?_⟩
