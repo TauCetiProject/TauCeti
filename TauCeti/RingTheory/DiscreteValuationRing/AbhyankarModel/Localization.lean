@@ -60,20 +60,7 @@ namespace TauCeti
 
 variable {B S : Type*} [CommRing B] [CommRing S] [Algebra B S] {ϖ u : B} {e d : ℕ} {β : S}
 
-/-- If `ϖ` is irreducible and `e ≠ 0`, then `u ϖ ^ e` is not a unit. -/
-private theorem not_isUnit_mul_pow (hϖ : Irreducible ϖ) (he : e ≠ 0) : ¬IsUnit (u * ϖ ^ e) :=
-  fun h ↦ hϖ.not_isUnit ((isUnit_pow_iff he).mp (isUnit_of_mul_isUnit_right h))
-
 variable [IsDomain B] [IsDiscreteValuationRing B]
-
-/-- If a power `β ^ (e d)` is the image of `u ϖ ^ e` for a uniformizer `ϖ` of `B` and an invertible
-`e`, then `d ≠ 0`, since `u ϖ ^ e` is not a unit. -/
-private theorem ne_zero_of_pow_eq_unit_mul_pow [FaithfulSMul B S]
-    (hϖ : Irreducible ϖ) (he : IsUnit (e : B))
-    (hβ : β ^ (e * d) = algebraMap B S (u * ϖ ^ e)) : d ≠ 0 :=
-  right_ne_zero_of_mul (Algebra.ne_zero_of_pow_eq_algebraMap_of_injective
-    (FaithfulSMul.algebraMap_injective B S)
-    (fun h ↦ not_isUnit_mul_pow hϖ he.neZero_natCast.out (h ▸ isUnit_one)) hβ)
 
 /-- The local ring of the Abhyankar model at a maximal ideal is a discrete valuation ring with
 uniformizer `x`. -/
@@ -141,7 +128,8 @@ theorem exists_algEquiv_localization_abhyankarModel (hϖ : Irreducible ϖ) (hu :
       (σ : Localization.AtPrime M ≃ₐ[B] S),
       σ (algebraMap _ _ (abhyankarModelRoot ϖ u e d)) = β := by
   have he₀ : e ≠ 0 := he.neZero_natCast.out
-  have hd := ne_zero_of_pow_eq_unit_mul_pow hϖ he hβ
+  have hd := Algebra.ne_zero_of_pow_mul_eq_algebraMap_mul_pow_of_injective
+    (FaithfulSMul.algebraMap_injective B S) hϖ.not_isUnit he₀ hβ
   have hϖS : algebraMap B S ϖ ≠ 0 :=
     (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective B S)).mpr hϖ.ne_zero
   have hβ₀ : β ≠ 0 := by
@@ -151,7 +139,7 @@ theorem exists_algEquiv_localization_abhyankarModel (hϖ : Irreducible ϖ) (hu :
   have hβm : ¬IsUnit β := fun h ↦ by
     have := h.pow (e * d)
     rw [hβ, isUnit_map_iff] at this
-    exact not_isUnit_mul_pow hϖ he₀ this
+    exact hϖ.not_isUnit ((isUnit_pow_iff he₀).mp (isUnit_of_mul_isUnit_right this))
   -- `γ = β ^ d / ϖ` lies in the integrally closed ring `S`, and `γ ^ e = u`.
   obtain ⟨γ, hγ', hγ⟩ := exists_eq_mul_of_pow_eq_mul_pow (b := β ^ d) hϖS he₀
     (by rw [← pow_mul, mul_comm, hβ, map_mul, map_pow])
@@ -184,7 +172,8 @@ theorem isDiscreteValuationRing_of_pow_eq_unit_mul_pow (hϖ : Irreducible ϖ) (h
     (hgen : ∀ c : S, ∃ s : B, s ≠ 0 ∧ algebraMap B S s * c ∈ Algebra.adjoin B {β}) :
     IsDiscreteValuationRing S := by
   obtain ⟨M, _, _, σ, -⟩ := exists_algEquiv_localization_abhyankarModel hϖ hu he hβ hgen
-  have hd := ne_zero_of_pow_eq_unit_mul_pow hϖ he hβ
+  have hd := Algebra.ne_zero_of_pow_mul_eq_algebraMap_mul_pow_of_injective
+    (FaithfulSMul.algebraMap_injective B S) hϖ.not_isUnit he.neZero_natCast.out hβ
   obtain ⟨_, _, -⟩ := isDiscreteValuationRing_localization_abhyankarModel hϖ hu he hd M
   exact _root_.IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing σ
 
@@ -196,7 +185,8 @@ theorem irreducible_of_pow_eq_unit_mul_pow (hϖ : Irreducible ϖ) (hu : IsUnit u
     (hgen : ∀ c : S, ∃ s : B, s ≠ 0 ∧ algebraMap B S s * c ∈ Algebra.adjoin B {β}) :
     Irreducible β := by
   obtain ⟨M, _, _, σ, hσ⟩ := exists_algEquiv_localization_abhyankarModel hϖ hu he hβ hgen
-  have hd := ne_zero_of_pow_eq_unit_mul_pow hϖ he hβ
+  have hd := Algebra.ne_zero_of_pow_mul_eq_algebraMap_mul_pow_of_injective
+    (FaithfulSMul.algebraMap_injective B S) hϖ.not_isUnit he.neZero_natCast.out hβ
   obtain ⟨_, _, hx⟩ := isDiscreteValuationRing_localization_abhyankarModel hϖ hu he hd M
   rw [← hσ]
   exact hx.map σ
@@ -209,7 +199,8 @@ theorem isSeparable_residueField_of_pow_eq_unit_mul_pow (hϖ : Irreducible ϖ) (
     (hgen : ∀ c : S, ∃ s : B, s ≠ 0 ∧ algebraMap B S s * c ∈ Algebra.adjoin B {β}) :
     Algebra.IsSeparable (ResidueField B) (ResidueField S) := by
   obtain ⟨M, _, _, σ, -⟩ := exists_algEquiv_localization_abhyankarModel hϖ hu he hβ hgen
-  have hd := ne_zero_of_pow_eq_unit_mul_pow hϖ he hβ
+  have hd := Algebra.ne_zero_of_pow_mul_eq_algebraMap_mul_pow_of_injective
+    (FaithfulSMul.algebraMap_injective B S) hϖ.not_isUnit he.neZero_natCast.out hβ
   -- `σ` identifies the residue field of the localization at `M` with the residue field of `S`.
   have : IsLocalHom (algebraMap B (Localization.AtPrime M)) :=
     ⟨fun b hb ↦ (isUnit_map_iff (algebraMap B S) b).mp (σ.commutes b ▸ hb.map σ)⟩
