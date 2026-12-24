@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
@@ -166,7 +167,19 @@ theorem mem_basedAut_iff_image_posRoots [CharZero R] [Finite ι] [IsDomain R]
     simpa using hi
   rw [mem_basedAut_iff_map_eq, ← hb, OneMemClass.coe_one, Base.map_one]
 
+/-- A based automorphism preserves integral root dominance. -/
+theorem rootLE_smul_smul_iff_of_mem_basedAut (h : g ∈ b.basedAut) {x y : M} :
+    P.rootLE b (g • x) (g • y) ↔ P.rootLE b x y :=
+  -- `g • x` is `g.weightMap x` by the definition of the action of `P.Aut` on weights.
+  Equiv.rootLE_weightMap_iff g b
+    (b.mem_support_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)) x y
+
 section Chamber
+
+/-- A based automorphism preserves dominance: `g • x` is dominant exactly when `x` is. -/
+theorem smul_mem_dominantChamber_iff_of_mem_basedAut [Preorder R] (h : g ∈ b.basedAut) {x : M} :
+    g • x ∈ dominantChamber P b ↔ x ∈ dominantChamber P b := by
+  conv_lhs => rw [← map_eq_of_mem_basedAut h, ← smul_dominantChamber, smul_mem_smul_set_iff]
 
 /-- A based automorphism preserves the open dominant chamber. -/
 theorem smul_openDominantChamber_of_mem_basedAut [Preorder R] (h : g ∈ b.basedAut) :

@@ -395,12 +395,10 @@ integer, and this open interval avoids `(-1, 0)` exactly when `n ≠ 0`. -/
 theorem isShrunken_constVAdd_iff {v : N} (hv : v ∈ P.coweightLattice) :
     IsShrunken P b (AffineEquiv.constVAdd R N v) ↔ P.flip.IsRegularWeight v := by
   -- Regularity only needs to be checked on the positive roots. The flipped base `b.flip` has the
-  -- same positive roots as `b`, and the coroot functional `P.flip.coroot' i` of the flipped
-  -- pairing is the root functional `P.flip.flip.root' i = P.root' i`.
+  -- same positive roots as `b`.
   rw [isRegularWeight_iff_forall_posRoots P.flip b.flip, posRoots_flip]
-  simp only [← P.flip.flip_root', flip_flip]
-  simp only [isShrunken_iff, AffineEquiv.constVAdd_apply, vadd_eq_add, ← sub_eq_add_neg,
-    mem_shrunkenSet_iff_le_or_le, map_sub]
+  simp only [flip_coroot', isShrunken_iff, AffineEquiv.constVAdd_apply, vadd_eq_add,
+    ← sub_eq_add_neg, mem_shrunkenSet_iff_le_or_le, map_sub]
   refine ⟨fun h i hi hvi ↦ ?_, fun h x hx i hi ↦ ?_⟩
   · obtain ⟨x₀, hx₀⟩ := fundamentalAlcove_nonempty b
     obtain ⟨hx₁, hx₂⟩ := mem_fundamentalAlcove_iff_forall_isPos.1 hx₀ i ((mem_posRoots P b i).1 hi)
