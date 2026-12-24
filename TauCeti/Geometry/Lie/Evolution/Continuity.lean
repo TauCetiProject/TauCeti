@@ -20,8 +20,8 @@ convergence on the interval between `s` and `t` (`TauCeti.tendsto_rightEvolution
 smooth dependence on parameters (`TauCeti.contMDiff_rightEvolution_param`), this needs no
 convergence of derivatives of `a`: the parameter ranges over an arbitrary topological space, or
 along an arbitrary filter, and the coefficients, each of which is still `C¹`, only have to converge
-uniformly (`TauCeti.continuous_rightEvolution_param`). This is the form needed for the holonomy of connections
-which vary in a space of connections.
+uniformly (`TauCeti.continuous_rightEvolution_param`). This is the form needed for the holonomy of
+connections which vary in a space of connections.
 
 The proof has two steps.
 
