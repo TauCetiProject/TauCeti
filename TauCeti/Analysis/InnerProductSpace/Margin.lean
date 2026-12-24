@@ -73,8 +73,8 @@ direction has margin `-1`.
   `TauCeti.one_le_infDist_mul_norm_of_one_le_margin`: a direction of margin at least `1` has norm
   at least `‖c‖⁻¹` for each point `c` of the hull, hence at least `d⁻¹`, where `d` is the distance
   from the origin to the hull.
-* `TauCeti.eq_inv_norm_sq_smul_of_one_le_margin`: for a point `c` of the hull, the only direction
-  of margin at least `1` and norm at most `‖c‖⁻¹` is `(‖c‖ ^ 2)⁻¹ • c`.
+* `TauCeti.eq_inv_norm_sq_smul_of_one_le_margin`: for a point `c` of the hull, any direction of
+  margin at least `1` and norm at most `‖c‖⁻¹` equals `(‖c‖ ^ 2)⁻¹ • c`.
 * `TauCeti.isMinOn_norm_setOf_one_le_margin_iff`: for a point `c` of the hull such that
   `(‖c‖ ^ 2)⁻¹ • c` has margin at least `1`, the shortest direction of margin at least `1` is
   exactly `(‖c‖ ^ 2)⁻¹ • c`; by `TauCeti.margin_inv_norm_sq_smul_eq_one`, this applies to a
@@ -267,8 +267,9 @@ theorem isGreatest_margin (a : ι → E) :
 
 /-! ### The shortest direction of margin `1`
 
-Dividing a maximizing direction by the maximum margin turns the maximum-margin problem into the
-problem of a direction of least norm among those of margin at least `1`. -/
+When the maximum margin is positive, dividing a maximizing direction by the maximum margin turns
+the maximum-margin problem into the problem of a direction of least norm among those of margin at
+least `1`. -/
 
 /-- A nearest point `c` of the convex hull to the origin, at a positive distance, gives the
 direction `(‖c‖ ^ 2)⁻¹ • c` of margin `1`. -/
@@ -279,8 +280,8 @@ theorem margin_inv_norm_sq_smul_eq_one (a : ι → E) {c : E} (hc : c ∈ convex
     margin_inv_norm_smul_eq a hc hnorm, inv_mul_cancel₀ hpos.ne']
 
 /-- **Uniqueness of the shortest direction of margin `1`.** If `c` is a point of the convex hull
-of the family, the only direction of margin at least `1` and norm at most `‖c‖⁻¹` is
-`(‖c‖ ^ 2)⁻¹ • c`. -/
+of the family, any direction of margin at least `1` and norm at most `‖c‖⁻¹` equals
+`(‖c‖ ^ 2)⁻¹ • c`. This asserts no existence: such a direction need not exist. -/
 theorem eq_inv_norm_sq_smul_of_one_le_margin (a : ι → E) {c : E}
     (hc : c ∈ convexHull ℝ (range a)) {w : E} (hw : 1 ≤ margin a w)
     (hnorm : ‖w‖ ≤ ‖c‖⁻¹) : w = (‖c‖ ^ 2)⁻¹ • c := by
