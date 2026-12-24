@@ -86,8 +86,9 @@ and assumes that the corresponding realization has compact resolvent. This is th
   the kernel of the realization of an elliptic operator between bundles consists of smooth
   sections.
 * `TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevRealization_eq_map`,
+  `TauCeti.IsSectionClassicalElliptic.kerSectionChartSobolevRealizationEquiv`,
   `TauCeti.IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevRealization`: it is the image
-  of the smooth kernel, so it has the dimension of the smooth kernel.
+  of the smooth kernel, to which it is isomorphic, so it has the dimension of the smooth kernel.
 * `TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`: if the realization has compact
   resolvent, the eigenvalues of an orthonormal family of smooth eigensections lie in a bounded
   set only finitely often.
@@ -367,6 +368,35 @@ theorem IsSectionClassicalElliptic.ker_sectionChartSobolevRealization_eq_map
     rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q hm hQ
       u, LinearMap.mem_ker.1 hu, map_zero]
 
+/-- **The kernel of the realization, as smooth sections.** On a compact manifold, let
+`Q : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`. Passing to
+the class in `L²(E, μ)` identifies the space of smooth solutions of `Q u = 0` with the kernel of the
+realization of `Q`. -/
+def IsSectionClassicalElliptic.kerSectionChartSobolevRealizationEquiv
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hm : 0 ≤ m) :
+    LinearMap.ker Q ≃ₗ[ℂ]
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q hm).ker :=
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  (Submodule.equivMapOfInjective _ (ContMDiffSection.toLp_injective 2 μ) _).trans
+    (LinearEquiv.ofEq _ _ (hQe.ker_sectionChartSobolevRealization_eq_map hμ he ψ t ρ hρ b hψ hρψ he'
+      φ t' χ hχ b' hφ hχφ hQ hm).symm)
+
+/-- `TauCeti.IsSectionClassicalElliptic.kerSectionChartSobolevRealizationEquiv` sends a smooth
+solution of `Q u = 0` to its class in `L²(E, μ)`. -/
+@[simp]
+theorem IsSectionClassicalElliptic.coe_kerSectionChartSobolevRealizationEquiv_apply
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hm : 0 ≤ m) (u : LinearMap.ker Q) :
+    (hQe.kerSectionChartSobolevRealizationEquiv hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hQ
+      hm u : LpSection ℂ V E 2 μ) =
+      ContMDiffSection.toLp 2 μ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  rw [kerSectionChartSobolevRealizationEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_equivMapOfInjective_apply]
+
 /-- **The kernel of the realization has the dimension of the smooth kernel.** On a compact
 manifold, the kernel of the realization in `L²` of an elliptic classical pseudodifferential
 operator `Q : Γ(E) → Γ(F)` of order `m ≥ 0` has the dimension of the space of smooth solutions of
@@ -377,11 +407,9 @@ theorem IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevRealization
     (hm : 0 ≤ m) :
     Module.finrank ℂ
         (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q hm).ker =
-      Module.finrank ℂ (LinearMap.ker Q) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  rw [hQe.ker_sectionChartSobolevRealization_eq_map hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
-    hQ hm]
-  exact (Submodule.equivMapOfInjective _ (ContMDiffSection.toLp_injective 2 μ) _).finrank_eq.symm
+      Module.finrank ℂ (LinearMap.ker Q) :=
+  (hQe.kerSectionChartSobolevRealizationEquiv hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hQ
+    hm).finrank_eq.symm
 
 end Kernel
 
