@@ -21,8 +21,9 @@ on `(a, b)`, and
 
 `I^α_{a+} I^β_{a+} f = I^{α + β}_{a+} f`
 
-holds almost everywhere on `(a, b)`. It holds at a given `x` as soon as
-`(x - u)^(Re α + Re β - 1) ‖f(u)‖` is integrable on `(a, x)`, and so at every `x` when
+holds almost everywhere on `(a, b)`. At a given `x ≥ a`, the law holds if `f` is a.e. strongly
+measurable on `(a, x)` and `(x - u)^(Re α + Re β - 1) ‖f(u)‖` is integrable there.
+Thus for `f` integrable on `(a, b)` it holds at every `x ∈ [a, b]` when
 `1 ≤ Re α + Re β`. The right-sided integrals `I^α_{b-}` have the same properties, proved by
 reflection: almost everywhere absolute convergence, integrability, the semigroup law at a point,
 almost everywhere and at every point when `1 ≤ Re α + Re β`, and commutativity.
@@ -100,9 +101,9 @@ private theorem norm_kernel {u t : ℝ} (ht : t ∈ Ioo u x) :
     Complex.norm_cpow_eq_rpow_re_of_pos (sub_pos.2 ht.2), Complex.sub_re, Complex.sub_re,
     Complex.one_re]
 
-/-- The integrand is integrable on the square `(a, x)²` as soon as
-`(x - u)^(Re α + Re β - 1) ‖f(u)‖` is integrable on `(a, x)`: by the beta integral, this is up to
-a constant the integral in `t` of the norm of the integrand. -/
+/-- The integrand is integrable on the square `(a, x)²` if `f` is a.e. strongly measurable
+on `(a, x)` and `(x - u)^(Re α + Re β - 1) ‖f(u)‖` is integrable there.
+By the beta integral, integrating the norm in `t` gives a constant times this weighted norm. -/
 private theorem integrable_triangleIntegrand (hα : 0 < α.re) (hβ : 0 < β.re)
     (hm : AEStronglyMeasurable f (volume.restrict (Ioo a x)))
     (hw : IntegrableOn (fun u ↦ (x - u) ^ (α.re + β.re - 1) * ‖f u‖) (Ioo a x)) :
@@ -185,8 +186,8 @@ theorem integrableOn_riemannLiouvilleIntegral (hα : 0 < α.re) (hf : Integrable
 /-! ### The semigroup law -/
 
 /-- **The semigroup law at a point**: for `0 < Re α`, `0 < Re β` and `a ≤ x`,
-`I^α_{a+} I^β_{a+} f(x) = I^{α + β}_{a+} f(x)`, if `(x - u)^(Re α + Re β - 1) ‖f(u)‖` is
-integrable on `(a, x)`, that is, if the integral on the right converges absolutely. -/
+`I^α_{a+} I^β_{a+} f(x) = I^{α + β}_{a+} f(x)` if `f` is a.e. strongly measurable
+on `(a, x)` and `(x - u)^(Re α + Re β - 1) ‖f(u)‖` is integrable there. -/
 theorem riemannLiouvilleIntegral_riemannLiouvilleIntegral_of_integrableOn
     (hα : 0 < α.re) (hβ : 0 < β.re) (hax : a ≤ x)
     (hm : AEStronglyMeasurable f (volume.restrict (Ioo a x)))
@@ -270,12 +271,12 @@ integrable on `(a, b)`. -/
 theorem integrableOn_riemannLiouvilleIntegralRight (hα : 0 < α.re)
     (hf : IntegrableOn f (Ioo a b)) :
     IntegrableOn (riemannLiouvilleIntegralRight α b f) (Ioo a b) := by
-  simpa only [← riemannLiouvilleIntegralRight_eq_reflect α a b f] using
+  simpa only [← riemannLiouvilleIntegralRight_eq_riemannLiouvilleIntegral_comp_sub α a b f] using
     (integrableOn_riemannLiouvilleIntegral hα hf.comp_add_sub_Ioo).comp_add_sub_Ioo
 
 /-- **The semigroup law of the right-sided integral at a point**: for `0 < Re α`, `0 < Re β` and
-`x ≤ b`, `I^α_{b-} I^β_{b-} f(x) = I^{α + β}_{b-} f(x)`, if `(u - x)^(Re α + Re β - 1) ‖f(u)‖` is
-integrable on `(x, b)`, that is, if the integral on the right converges absolutely. -/
+`x ≤ b`, `I^α_{b-} I^β_{b-} f(x) = I^{α + β}_{b-} f(x)` if `f` is a.e. strongly measurable
+on `(x, b)` and `(u - x)^(Re α + Re β - 1) ‖f(u)‖` is integrable there. -/
 theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrableOn
     (hα : 0 < α.re) (hβ : 0 < β.re) (hxb : x ≤ b)
     (hm : AEStronglyMeasurable f (volume.restrict (Ioo x b)))
@@ -286,7 +287,8 @@ theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrabl
     (hm.comp_measurePreserving (measurePreserving_add_sub_restrict_Ioo x b))
     (by simpa only [Function.comp_apply, add_sub_cancel_left, add_sub_cancel_right,
       show ∀ y, x + b - y - x = b - y from fun y ↦ by ring] using hw.comp_sub_left_Ioo (x + b))
-  simp only [riemannLiouvilleIntegralRight_eq_reflect _ x b, sub_sub_cancel, add_sub_cancel_left]
+  simp only [riemannLiouvilleIntegralRight_eq_riemannLiouvilleIntegral_comp_sub _ x b,
+    sub_sub_cancel, add_sub_cancel_left]
   exact h
 
 /-- **The semigroup law of the right-sided integral almost everywhere**: for `0 < Re α`,
@@ -299,7 +301,8 @@ theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_ae (hα : 0 
   have h := (measurePreserving_add_sub_restrict_Ioo a b).quasiMeasurePreserving.ae
     (riemannLiouvilleIntegral_riemannLiouvilleIntegral_ae hα hβ hf.comp_add_sub_Ioo)
   filter_upwards [h] with x hx
-  simp only [riemannLiouvilleIntegralRight_eq_reflect _ a b, sub_sub_cancel]
+  simp only [riemannLiouvilleIntegralRight_eq_riemannLiouvilleIntegral_comp_sub _ a b,
+    sub_sub_cancel]
   exact hx
 
 /-- **The semigroup law of the right-sided integral at every point** when `1 ≤ Re α + Re β`: for

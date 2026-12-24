@@ -34,7 +34,8 @@ identity. An integral that does not converge absolutely is `0`.
 
 * `TauCeti.riemannLiouvilleIntegral_ofReal_zero_eq_fractionalIntegral`: for real order and base
   point `0`, the left-sided integral is `TauCeti.fractionalIntegral` on `[0, ∞)`.
-* `TauCeti.riemannLiouvilleIntegral_eq_reflect`, `TauCeti.riemannLiouvilleIntegralRight_eq_reflect`:
+* `TauCeti.riemannLiouvilleIntegral_eq_riemannLiouvilleIntegralRight_comp_sub`,
+  `TauCeti.riemannLiouvilleIntegralRight_eq_riemannLiouvilleIntegral_comp_sub`:
   the reflection `y ↦ a + b - y` exchanges the two integrals.
 * `TauCeti.riemannLiouvilleIntegral_add`, `TauCeti.riemannLiouvilleIntegral_sub`,
   `TauCeti.riemannLiouvilleIntegral_neg`, `TauCeti.riemannLiouvilleIntegral_const_smul` and their
@@ -96,7 +97,8 @@ theorem riemannLiouvilleIntegralRight_def (α : ℂ) (b : ℝ) (f : ℝ → E) (
 
 /-- **Reflection**: `I^α_{a+} f(x)` is the right-sided integral with base point `b` of
 `y ↦ f(a + b - y)` at `a + b - x`. -/
-theorem riemannLiouvilleIntegral_eq_reflect (α : ℂ) (a b : ℝ) (f : ℝ → E) (x : ℝ) :
+theorem riemannLiouvilleIntegral_eq_riemannLiouvilleIntegralRight_comp_sub
+    (α : ℂ) (a b : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleIntegral α a f x =
       riemannLiouvilleIntegralRight α b (fun y ↦ f (a + b - y)) (a + b - x) := by
   rw [riemannLiouvilleIntegral_def, riemannLiouvilleIntegralRight_def]
@@ -110,10 +112,12 @@ theorem riemannLiouvilleIntegral_eq_reflect (α : ℂ) (a b : ℝ) (f : ℝ → 
 
 /-- **Reflection**: `I^α_{b-} f(x)` is the left-sided integral with base point `a` of
 `y ↦ f(a + b - y)` at `a + b - x`. -/
-theorem riemannLiouvilleIntegralRight_eq_reflect (α : ℂ) (a b : ℝ) (f : ℝ → E) (x : ℝ) :
+theorem riemannLiouvilleIntegralRight_eq_riemannLiouvilleIntegral_comp_sub
+    (α : ℂ) (a b : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleIntegralRight α b f x =
       riemannLiouvilleIntegral α a (fun y ↦ f (a + b - y)) (a + b - x) := by
-  simp only [riemannLiouvilleIntegral_eq_reflect α a b, sub_sub_cancel]
+  simp only [riemannLiouvilleIntegral_eq_riemannLiouvilleIntegralRight_comp_sub α a b,
+    sub_sub_cancel]
 
 /-- `I^α_{a+} f(x)` depends only on the values of `f` at almost every point between `a` and
 `x`. -/
@@ -150,11 +154,13 @@ theorem riemannLiouvilleIntegralRight_self (α : ℂ) (b : ℝ) (f : ℝ → E) 
   simp [riemannLiouvilleIntegralRight_def]
 
 /-- The left-sided integral commutes with multiplication by a complex scalar. -/
+@[simp]
 theorem riemannLiouvilleIntegral_const_smul (α c : ℂ) (a : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleIntegral α a (fun y ↦ c • f y) x = c • riemannLiouvilleIntegral α a f x := by
   simp only [riemannLiouvilleIntegral_def, smul_comm _ c, intervalIntegral.integral_smul]
 
 /-- The right-sided integral commutes with multiplication by a complex scalar. -/
+@[simp]
 theorem riemannLiouvilleIntegralRight_const_smul (α c : ℂ) (b : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleIntegralRight α b (fun y ↦ c • f y) x =
       c • riemannLiouvilleIntegralRight α b f x := by
@@ -277,7 +283,7 @@ theorem riemannLiouvilleIntegralRight_sub_cpow {α β : ℂ} (hα : 0 < α.re) (
       Complex.Gamma β / Complex.Gamma (α + β) * ((b - x : ℝ) : ℂ) ^ (α + β - 1) := by
   -- reflect about the midpoint of `[x, b]`
   have h := riemannLiouvilleIntegral_sub_cpow hα hβ hx
-  rw [riemannLiouvilleIntegral_eq_reflect α x b] at h
+  rw [riemannLiouvilleIntegral_eq_riemannLiouvilleIntegralRight_comp_sub α x b] at h
   simpa only [add_sub_cancel_right, show ∀ y, x + b - y - x = b - y by intro y; ring] using h
 
 end TauCeti
