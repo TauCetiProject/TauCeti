@@ -11,12 +11,14 @@ public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 # `Lᵖ` seminorms and Markov kernels
 
 The pointwise `Lᵖ` seminorm of a strongly measurable function against a kernel is measurable.
-Taking its `Lᵖ` seminorm against a measure gives the seminorm against the mixture measure. Both
+Taking its `Lᵖ` seminorm against a measure gives the seminorm against the mixture measure. All
 statements hold for every exponent `p`, including `0` and `∞`.
 
 ## Main statements
 
 * `TauCeti.measurable_eLpNorm_kernel`: measurability of the pointwise seminorm;
+* `MeasureTheory.StronglyMeasurable.measurableSet_setOf_memLp_kernel`: measurability of the set of
+  parameters for which the function is in `Lᵖ`;
 * `TauCeti.eLpNorm_eLpNorm_kernel`: the seminorm of pointwise seminorms equals the seminorm
   against the mixture.
 -/
@@ -55,6 +57,16 @@ theorem measurable_eLpNorm_kernel (κ : Kernel X Y) {f : Y → ε} (hf : Strongl
       essSup_le_of_ae_le (μ := κ x) c⟩
   simp only [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hg.aestronglyMeasurable]
   exact ((hg.eNorm.pow_const _).lintegral_kernel).pow_const _
+
+/-- For a strongly measurable function `f` and a kernel `κ`, the set of `x` for which `f` is in
+`L^p (κ x)` is measurable, for every exponent `p`. -/
+theorem _root_.MeasureTheory.StronglyMeasurable.measurableSet_setOf_memLp_kernel (κ : Kernel X Y)
+    {f : Y → ε} (hf : StronglyMeasurable f) : MeasurableSet {x | MemLp f p (κ x)} := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp only [memLp_zero_iff, hf.aestronglyMeasurable, true_and]
+    exact measurableSet_lt (κ.measurable_coe (measurableSet_support hf.eNorm)) measurable_const
+  · simp only [memLp_iff_eLpNorm_of_ne_zero hp0]
+    exact measurableSet_lt (measurable_eLpNorm_kernel κ hf) measurable_const
 
 /-- Averaging the pointwise `L^p` seminorms `x ↦ ‖f‖_{L^p (κ x)}` over `μ` in `L^p` gives the
 `L^p` seminorm of `f` against the mixture `κ ∘ₘ μ`, for every exponent `p`. -/

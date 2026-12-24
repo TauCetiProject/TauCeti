@@ -34,6 +34,8 @@ none; the Dirac mass at `m` is the Gaussian field law with mean `m` and covarian
 
 * `TauCeti.IsGaussianFieldLaw.hasLaw_linearCombination`: the law of a finite linear combination of
   the coordinates.
+* `TauCeti.IsGaussianFieldLaw.map_comp`: reading a Gaussian field law along a map of index sets
+  gives a Gaussian field law.
 * `TauCeti.IsGaussianFieldLaw.measure_eq`: a Gaussian field law is determined by its mean and
   covariance.
 * `TauCeti.IsGaussianFieldLaw.posSemidef`, `TauCeti.exists_isGaussianFieldLaw_iff`: the
@@ -113,6 +115,31 @@ theorem IsGaussianFieldLaw.covariance_eval (h : IsGaussianFieldLaw m K μ) (s t 
 theorem IsGaussianFieldLaw.memLp_eval (h : IsGaussianFieldLaw m K μ) (t : D) {p : ℝ≥0∞}
     (hp : p ≠ ∞) : MemLp (fun x : D → ℝ ↦ x t) p μ :=
   (h.isGaussianProcess.hasGaussianLaw_eval t).memLp hp
+
+/-- The mean of the product of the coordinates `s` and `t` under a Gaussian field law with mean
+`m` and covariance `K` is `K s t + m s * m t`. -/
+theorem IsGaussianFieldLaw.integral_eval_mul_eval (h : IsGaussianFieldLaw m K μ) (s t : D) :
+    ∫ x, x s * x t ∂μ = K s t + m s * m t := by
+  have := h.isProbabilityMeasure
+  have hcov := covariance_eq_sub (h.memLp_eval s ENNReal.ofNat_ne_top)
+    (h.memLp_eval t ENNReal.ofNat_ne_top)
+  rw [h.covariance_eval, h.integral_eval, h.integral_eval] at hcov
+  simp only [hcov, sub_add_cancel, Pi.mul_apply]
+
+/-- Reading a Gaussian field law along a map `f` of index sets gives the Gaussian field law with
+the mean and the covariance read along `f`. -/
+theorem IsGaussianFieldLaw.map_comp {D' : Type*} (h : IsGaussianFieldLaw m K μ) (f : D' → D) :
+    IsGaussianFieldLaw (fun t ↦ m (f t)) (fun s t ↦ K (f s) (f t))
+      (μ.map fun x t ↦ x (f t)) := by
+  have := h.isProbabilityMeasure
+  have hf : Measurable fun (x : D → ℝ) (t : D') ↦ x (f t) := by fun_prop
+  refine isGaussianFieldLaw_iff.mpr ⟨inferInstance, ⟨fun I ↦ ⟨by fun_prop, ?_⟩⟩, fun t ↦ ?_,
+    fun s t ↦ ?_⟩
+  · rw [Measure.map_map (by fun_prop) hf]
+    exact ((h.isGaussianProcess.comp_right f).hasGaussianLaw I).isGaussian_map
+  · rw [integral_map hf.aemeasurable (measurable_pi_apply t).aestronglyMeasurable, h.integral_eval]
+  · rw [covariance_map_fun (measurable_pi_apply s).aestronglyMeasurable
+      (measurable_pi_apply t).aestronglyMeasurable hf.aemeasurable, h.covariance_eval]
 
 namespace IsGaussianFieldLaw
 
