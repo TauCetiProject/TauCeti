@@ -177,15 +177,11 @@ theorem commute_twistedAction_expand [CharP R T.p] {m j : ℕ} (hm : m = T.q ^ j
     rw [hm, T.q_def, T.P_def, ← pow_mul, ← pow_mul]
   have hfixed (s : ZMod N) (y : W) : T.ι s y ^ m = T.ι s y := by
     rw [hm, T.ι_pow_q_pow]
-  have hmat (s : ZMod N) (b c : Fin k) : T.letterMatrix s g b c ^ m = T.letterMatrix s g b c := by
-    cases hs : T.isEven s
-    · rw [T.letterMatrix_of_not_isEven hs, Matrix.map_apply, Matrix.transpose_apply, hfixed]
-    · rw [T.letterMatrix_of_isEven hs, Matrix.map_apply, hfixed]
   refine MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ ?_
-  rw [AlgHom.mul_apply, AlgHom.mul_apply, expand_X, map_pow, T.twistedAction_X, map_sum, hpow,
-    sum_pow_char_pow]
+  rw [AlgHom.mul_apply, AlgHom.mul_apply, expand_X, map_pow, T.twistedAction_X_eq_sum_C_mul,
+    map_sum, hpow, sum_pow_char_pow]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
-  rw [smul_eq_C_mul, mul_pow, ← C_pow, ← hpow, hmat, map_mul, expand_C, expand_X]
+  rw [mul_pow, ← C_pow, ← hpow, hfixed, map_mul, expand_C, expand_X]
 
 /-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes pointwise with
 variable expansion `x ↦ x ^ T.q ^ j`. -/

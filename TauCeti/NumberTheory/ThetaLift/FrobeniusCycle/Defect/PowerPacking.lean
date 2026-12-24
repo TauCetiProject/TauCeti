@@ -151,10 +151,8 @@ theorem coeff_powerPacking {n m : ℕ} {a : Fin k}
     Finset.sum_eq_zero fun δ _ ↦ ite_eq_right fun heq ↦ hv (hclass v δ heq.symm))
     (fun hu ↦ absurd (Finset.mem_univ u) hu)]
   have hm_ne : m ≠ 0 := (u (a, 0)).pos.ne'
-  rw [Finset.sum_eq_single β (fun δ _ hδ ↦ ite_eq_right fun heq ↦ hδ <| by
-      have h1 := add_right_cancel heq.symm
-      exact Exponent.ext fun x ↦ Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hm_ne)
-        (congrArg (fun f : Fin k × ZMod N →₀ ℕ ↦ f x) h1))
+  rw [Finset.sum_eq_single β (fun δ _ hδ ↦ ite_eq_right fun heq ↦ hδ <|
+      Subtype.ext (nsmul_right_injective hm_ne (add_right_cancel heq.symm)))
     (fun hβ ↦ absurd (Finset.mem_univ β) hβ), ite_eq_left rfl]
 
 /-- `powerPacking` is injective. -/
@@ -205,10 +203,11 @@ theorem exists_eq_add_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j :
   obtain ⟨u, δ, hδ⟩ : ∃ (u : Fin k × ZMod N → Fin m) (δ : Exponent N k n),
       (monomial (m • δ.val) ((T.letterRep n g *ᵥ F u) δ) *
         T.twistedAction g (monomial (residueExponent a u) 1)).coeff α ≠ 0 := by
-    by_contra! hzero
     rw [T.twistedAction_powerPacking hm, coeff_sum] at hα
-    exact hα (Finset.sum_eq_zero fun u _ ↦ by
-      rw [coeff_sum]; exact Finset.sum_eq_zero fun δ _ ↦ hzero u δ)
+    obtain ⟨u, -, hu⟩ := Finset.exists_ne_zero_of_sum_ne_zero hα
+    rw [coeff_sum] at hu
+    obtain ⟨δ, -, hδ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu
+    exact ⟨u, δ, hδ⟩
   obtain ⟨ε, rfl⟩ : ∃ ε, α = m • δ.val + ε := le_iff_exists_add.mp <| by
     by_contra hnot
     simp [coeff_monomial_mul', hnot] at hδ
@@ -224,22 +223,36 @@ theorem exists_eq_add_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j :
   rw [hdeg]
   exact sum_residueExponent_mem_Icc a u s
 
-/-- In characteristic `T.p`, for `m = T.q ^ j`, every occurring exponent `α` of
-`T.twistedAction g (powerPacking a n m F)` has degree in `[m * (n + k), m * (n + k + 1)]` in each
-letter `s`. -/
-theorem sum_mem_Icc_of_coeff_twistedAction_powerPacking [CharP K T.p] {n m j : ℕ} {a : Fin k}
+/-- Every occurring exponent `α` of `T.twistedAction g (powerPacking a n m F)` has degree in
+`[m * (n + k), m * (n + k + 1)]` in each letter `s`: the action preserves the degree in each
+letter, so no characteristic or Frobenius-power hypothesis is needed. -/
+theorem sum_mem_Icc_of_coeff_twistedAction_powerPacking {n m : ℕ} {a : Fin k}
     {g : GL (Fin k) W} {α : Fin k × ZMod N →₀ ℕ}
-    {F : (Fin k × ZMod N → Fin m) → Exponent N k n → K} (hm : m = T.q ^ j)
+    {F : (Fin k × ZMod N → Fin m) → Exponent N k n → K}
     (hα : (letI := T.neZero; T.twistedAction g (powerPacking a n m F)).coeff α ≠ 0) (s : ZMod N) :
     ∑ b : Fin k, α (b, s) ∈ Set.Icc (m * (n + k)) (m * (n + k + 1)) := by
+  classical
   let := T.neZero
-  obtain ⟨u, δ, ε, rfl, -, hε⟩ := T.exists_eq_add_of_coeff_twistedAction_powerPacking hm hα
-  have hsum : ∑ b : Fin k, (m • δ.val + ε) (b, s) = m * n + ∑ b : Fin k, ε (b, s) := by
-    simp only [add_apply, smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-      ← Finset.mul_sum, δ.property s]
-  have hrange := Set.mem_Icc.mp (hε s)
-  rw [hsum, Set.mem_Icc]
-  constructor <;> linarith
+  rw [powerPacking_apply, map_sum, coeff_sum] at hα
+  obtain ⟨u, -, hu⟩ := Finset.exists_ne_zero_of_sum_ne_zero hα
+  rw [map_mul] at hu
+  have hform : IsWeightedHomogeneous letterDegree
+      (expand m (formToMvPolynomial (F u))) fun _ : ZMod N ↦ m * n := by
+    rw [expand_formToMvPolynomial]
+    refine IsWeightedHomogeneous.sum _ _ _ fun β _ ↦ isWeightedHomogeneous_monomial _ _ _ ?_
+    rw [weight_letterDegree]
+    funext t
+    simp only [smul_apply, smul_eq_mul, ← Finset.mul_sum, β.property t]
+  have hhom := (T.isWeightedHomogeneous_twistedAction g hform).mul
+    (T.isWeightedHomogeneous_twistedAction g
+      (isWeightedHomogeneous_monomial letterDegree (residueExponent a u) (1 : K) rfl))
+  have hdeg := congrFun (hhom hu) s
+  simp only [weight_letterDegree, Pi.add_apply] at hdeg
+  obtain ⟨hlo, hhi⟩ := Set.mem_Icc.mp (sum_residueExponent_mem_Icc a u s)
+  have he1 : m * (n + k) = m * n + m * k := by ring
+  have he2 : m * (n + k + 1) = m * n + (m * k + m) := by ring
+  rw [Set.mem_Icc, hdeg, he1, he2]
+  omega
 
 /-- In characteristic `T.p`, for `m = T.q ^ j`: when every `F u` lies in
 `T.defectConditions k n a a' ⊥ h` and `g` lies in the two-block Levi subgroup at `a'`, every
@@ -298,7 +311,7 @@ theorem div_mem_defectCone_inter_degreeSlab_of_coeff_twistedAction_powerPacking 
         have hne : b.val ≠ a.val := fun hab ↦ hba (Fin.ext hab)
         omega
       simpa only [mul_zero] using hnonpos b b' hb.symm hblock i
-  · obtain ⟨hlow, hup⟩ := T.sum_mem_Icc_of_coeff_twistedAction_powerPacking hm hα s
+  · obtain ⟨hlow, hup⟩ := T.sum_mem_Icc_of_coeff_twistedAction_powerPacking hα s
     rw [← Finset.sum_div, ← Nat.cast_sum, Set.mem_Icc, le_div_iff₀' hm_pos, div_le_iff₀' hm_pos,
       add_sub_cancel_right]
     exact ⟨by exact_mod_cast hlow, by exact_mod_cast hup⟩
