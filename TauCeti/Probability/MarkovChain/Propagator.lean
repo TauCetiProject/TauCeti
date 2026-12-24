@@ -44,6 +44,8 @@ transition matrix.
 * `TauCeti.Probability.propagator_mul_propagator`: the composition law
   `P(r, s) P(s, t) = P(r, t)` for all real `r`, `s`, `t`, in any order;
   `TauCeti.Probability.ringInverse_propagator`: `P(s, t)⁻¹ = P(t, s)`.
+* `TauCeti.Probability.hasDerivAt_vecMul_propagator`: a law `t ↦ v ᵥ* P(s, t)` solves the
+  forward equation `p' = p ᵥ* Q` at every time.
 * `TauCeti.Probability.hasDerivAt_propagator_left_apply`: the backward equation
   `∂ₛ P(s, t) = -Q(s) P(s, t)`, entry by entry, at every time; `hasDerivAt_propagator_left` is
   the same equation for the matrix-valued function.
@@ -298,6 +300,15 @@ variable {Q : ℝ → Matrix S S ℝ}
 theorem hasDerivAt_propagator_right_apply (hQ : Continuous Q) (s t : ℝ) (i j : S) :
     HasDerivAt (fun t ↦ propagator Q s t i j) ((propagator Q s t * Q t) i j) t :=
   hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_propagator_right hQ s t) i) j
+
+/-- **Marginals solve the forward equation.** For continuous rates and a row vector `v`, the
+law `t ↦ v ᵥ* P(s, t)` has derivative `(v ᵥ* P(s, t)) ᵥ* Q(t)` at every time `t`. -/
+theorem hasDerivAt_vecMul_propagator (hQ : Continuous Q) (v : S → ℝ) (s t : ℝ) :
+    HasDerivAt (fun t ↦ v ᵥ* propagator Q s t) (v ᵥ* propagator Q s t ᵥ* Q t) t := by
+  rw [hasDerivAt_pi, vecMul_vecMul]
+  intro j
+  simp only [vecMul_apply_eq_sum]
+  exact HasDerivAt.fun_sum fun i _ ↦ (hasDerivAt_propagator_right_apply hQ s t i j).const_mul _
 
 /-- **The backward equation.** For continuous rates, `s ↦ P(s, t)` has derivative
 `-Q(s) P(s, t)` at every time `s`, entry by entry. -/

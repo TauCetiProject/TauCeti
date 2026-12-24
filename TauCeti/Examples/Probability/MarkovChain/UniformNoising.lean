@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.UniformRates
 public import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -30,12 +29,21 @@ diffusion models learn. They depend on time although `Q` does not:
 * at `s = 0` the rows are `(-7/5, 4/5, 3/5)`, `(5/4, -2, 3/4)` and `(5/3, 4/3, -3)`;
 * at `s = T` the rows are `(-1, 2/3, 1/3)`, `(3/2, -2, 1/2)` and `(3, 2, -5)`.
 
+The diagonal of the reversed rates cannot be taken from `Q`: at `s = 0` the conjugated transpose
+`D⁻¹ Qᵀ D` by the masses `p(T)` has its first row summing to `-3/5`
+(`TauCeti.Examples.UniformNoising.sum_inv_diagonal_mul_transpose_mul_horizon_zero`).
+
 Without positivity of the masses the reversed rates can be unbounded. Started from the point mass
 at `0`, the law at time `t` is
 `((1 + 2 exp (-3 t)) / 3, (1 - exp (-3 t)) / 3, (1 - exp (-3 t)) / 3)`, which vanishes off `0` at
 `t = 0`. The reversed rate from `1` to `0` at reversed time `s` is
 `(1 + 2 exp (-3 (T - s))) / (1 - exp (-3 (T - s)))`, and it tends to infinity as `s` increases
-to `T` (`TauCeti.Examples.UniformNoising.tendsto_reversedRate_pointMarginal_one_zero`).
+to `T` (`TauCeti.Examples.UniformNoising.tendsto_reversedRate_pointMarginal_one_zero`). At
+`s = T` itself every reversed rate is `0`, by division by the vanishing masses, and the law read
+backwards no longer solves the forward equation of the reversed rates: its derivative there is
+`(2, -1, -1)` (`TauCeti.Examples.UniformNoising.not_hasDerivWithinAt_pointMarginal_horizon`). So
+the positivity of the masses on all of `[0, T]` cannot be dropped from
+`TauCeti.Probability.isQMatrix_reversedRate_and_hasDerivWithinAt`.
 
 ## References
 
@@ -94,16 +102,8 @@ theorem marginal_pos {t : ℝ} (ht : 0 ≤ t) (j : Fin 3) : 0 < marginal t j := 
   fin_cases j <;> simp [initial] <;> nlinarith
 
 /-- The law solves the forward equation `p' = p ᵥ* Q` at every time. -/
-theorem hasDerivAt_marginal (t : ℝ) : HasDerivAt marginal (marginal t ᵥ* rates t) t := by
-  have hfun : marginal = fun t j ↦ 1 / 3 + Real.exp (-3 * t) * (initial j - 1 / 3) :=
-    funext fun t ↦ funext (marginal_apply t)
-  rw [hasDerivAt_pi]
-  intro j
-  have he : HasDerivAt (fun t ↦ Real.exp (-3 * t)) (Real.exp (-3 * t) * -3) t := by
-    simpa using ((hasDerivAt_id t).const_mul (-3)).exp
-  rw [hfun]
-  refine ((he.mul_const (initial j - 1 / 3)).const_add (1 / 3)).congr_deriv ?_
-  fin_cases j <;> simp [rates, vecMul, dotProduct, Fin.sum_univ_three, initial] <;> ring
+theorem hasDerivAt_marginal (t : ℝ) : HasDerivAt marginal (marginal t ᵥ* rates t) t :=
+  hasDerivAt_vecMul_propagator (Q := rates) continuous_const initial 0 t
 
 /-- **The reversed uniform noising chain.** On `[0, T]` the reversed rates are Q-matrices, and
 the law read backwards, `s ↦ p(T - s)`, solves their forward equation. -/
@@ -140,6 +140,19 @@ theorem reversedRate_horizon :
     simp [TauCeti.Probability.reversedRate_def, marginal_zero, initial, rates,
       Finset.sum_erase_eq_sub, Fin.sum_univ_three] <;> norm_num
 
+/-- **The diagonal of the reversed rates is not that of `Q`.** At reversed time `0` the
+conjugated transpose `D⁻¹ Qᵀ D` of the rates by the masses `p(T) = (5/12, 1/3, 1/4)` has its
+first row summing to `-3/5`, the relative velocity `(p(T) ᵥ* Q) 0 / p(T) 0`. So it is not a rate
+matrix, unlike the reversed rates `reversedRate rates marginal horizon 0`. -/
+theorem sum_inv_diagonal_mul_transpose_mul_horizon_zero :
+    ∑ j, ((diagonal (marginal horizon))⁻¹ * (rates horizon)ᵀ *
+      diagonal (marginal horizon)) 0 j = -3 / 5 := by
+  rw [sum_inv_diagonal_mul_transpose_mul_apply _ fun i ↦ (marginal_pos (by
+    rw [horizon]; positivity) i).ne', marginal_horizon]
+  simp [rates, vecMul, dotProduct, Fin.sum_univ_three, uniformRate_apply_self,
+    uniformRate_apply_of_ne]
+  norm_num
+
 /-! ### Started from a point mass -/
 
 /-- The law at time `t` of the chain started at the state `0`. -/
@@ -164,6 +177,51 @@ theorem reversedRate_pointMarginal_one_zero (s : ℝ) :
   simp only [Pi.single_eq_same, ne_eq, one_ne_zero, not_false_eq_true, Pi.single_eq_of_ne]
   field_simp
   ring
+
+/-- Started at `0`, the law at time `0` is the point mass at `0`. -/
+theorem pointMarginal_zero : pointMarginal 0 = Pi.single 0 1 := by
+  rw [pointMarginal, propagator_self, vecMul_one]
+
+/-- Started at `0`, the law solves the forward equation `p' = p ᵥ* Q` at every time. -/
+theorem hasDerivAt_pointMarginal (t : ℝ) :
+    HasDerivAt pointMarginal (pointMarginal t ᵥ* rates t) t :=
+  hasDerivAt_vecMul_propagator (Q := rates) continuous_const _ 0 t
+
+/-- Started at `0`, every mass of the law at a positive time is positive. -/
+theorem pointMarginal_pos {t : ℝ} (ht : 0 < t) (j : Fin 3) : 0 < pointMarginal t j := by
+  have h1 : Real.exp (-3 * t) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  have h0 : 0 < Real.exp (-3 * t) := Real.exp_pos _
+  rw [pointMarginal_apply]
+  generalize Real.exp (-3 * t) = e at h0 h1
+  fin_cases j <;> simp <;> nlinarith
+
+/-- At reversed time `T`, where the law is the point mass at `0`, every reversed rate vanishes:
+the flux into `0` from the empty states is zero, and the rates out of the empty states divide by
+their zero masses. -/
+theorem reversedRate_pointMarginal_horizon :
+    reversedRate rates pointMarginal horizon horizon = 0 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [TauCeti.Probability.reversedRate_def, pointMarginal_zero, Finset.sum_erase_eq_sub,
+      Fin.sum_univ_three]
+
+/-- **Positivity of the masses is needed for the reversed forward equation.** Started at `0`, the
+rates are Q-matrices and the law solves the forward equation (`hasDerivAt_pointMarginal`), and
+its masses are positive at every time in `(0, T]` (`pointMarginal_pos`) but not at time `0`. At
+reversed time `T` the law read backwards does not solve the forward equation of the reversed
+rates: its derivative is `-(δ₀ ᵥ* Q) = (2, -1, -1)`, while the reversed rates vanish there. -/
+theorem not_hasDerivWithinAt_pointMarginal_horizon :
+    ¬ HasDerivWithinAt (fun s ↦ pointMarginal (horizon - s))
+      (pointMarginal (horizon - horizon) ᵥ* reversedRate rates pointMarginal horizon horizon)
+      (Icc 0 horizon) horizon := by
+  intro h
+  have hT : 0 < horizon := by rw [horizon]; positivity
+  have hd := ((hasDerivAt_pointMarginal (horizon - horizon)).comp_const_sub horizon
+    horizon).hasDerivWithinAt (s := Icc 0 horizon)
+  have heq := (uniqueDiffOn_Icc hT horizon (right_mem_Icc.2 hT.le)).eq_deriv _ h hd
+  rw [reversedRate_pointMarginal_horizon, vecMul_zero, sub_self, pointMarginal_zero] at heq
+  have h1 := congrFun heq 1
+  simp [rates, uniformRate_apply_of_ne] at h1
 
 /-- **Unbounded reversed rates.** Started at `0`, the law at time `0` vanishes off `0`, so the
 masses are not positive on all of `[0, T]`, and the reversed rate from `1` to `0` tends to infinity
