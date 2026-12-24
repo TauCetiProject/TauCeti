@@ -157,6 +157,11 @@ variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [IsDomain O]
 
 local notation "σ" => _root_.MulSemiringAction.toRingEquiv G O
 
+omit [IsDomain O] in
+private theorem toRingHom_eq_toRingEquiv (g : G) :
+    _root_.MulSemiringAction.toRingHom G O g = (σ g : O →+* O) :=
+  RingHom.ext fun _ ↦ by simp
+
 namespace ACris
 
 /-- The integral Tate logarithm transforms by the cyclotomic character on every
@@ -166,11 +171,8 @@ theorem galoisAction_tateLogarithm (g : G)
     (x : TateModule p (Additive Oˣ)) :
     galoisAction hξ g (tateLogarithm p hξ x) =
       (cyclotomicCharacter O p (σ g)).val • tateLogarithm p hξ x := by
-  have h : _root_.MulSemiringAction.toRingHom G O g = (σ g : O →+* O) := rfl
-  rw [galoisAction_apply, h, map_tateLogarithm,
-    ← TateModule.mapLinearMap_apply, RingHom.toMonoidHom_eq_coe,
-    (σ g).tateModuleMapLinearMap_eq_smul, LinearMap.smul_apply,
-    LinearMap.id_apply, map_smul]
+  rw [galoisAction_apply, toRingHom_eq_toRingEquiv, map_tateLogarithm,
+    RingHom.toMonoidHom_eq_coe, (σ g).tateModuleMap_eq_smul, map_smul]
 
 end ACris
 
@@ -183,9 +185,9 @@ theorem galoisAction_rationalTateLogarithm (g : G)
     galoisAction hξ g (rationalTateLogarithm p hξ x) =
       (cyclotomicCharacter O p (σ g)).val •
         rationalTateLogarithm p hξ x := by
-  have h : _root_.MulSemiringAction.toRingHom G O g = (σ g : O →+* O) := rfl
-  rw [galoisAction_apply, h, map_rationalTateLogarithm, RingHom.toMonoidHom_eq_coe,
-    (σ g).tateModuleMapLinearMap_eq_smul, LinearMap.baseChange_smul, LinearMap.baseChange_id,
+  rw [galoisAction_apply, toRingHom_eq_toRingEquiv, map_rationalTateLogarithm,
+    RingHom.toMonoidHom_eq_coe, (σ g).tateModuleMapLinearMap_eq_smul,
+    LinearMap.baseChange_smul, LinearMap.baseChange_id,
     LinearMap.smul_apply, LinearMap.id_apply, LinearMap.map_smul_of_tower]
 
 end BCrisPlus

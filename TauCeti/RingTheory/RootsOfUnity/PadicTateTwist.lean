@@ -322,6 +322,16 @@ theorem _root_.RingEquiv.tateModuleMapLinearMap_eq_smul {p : ℕ} [Fact p.Prime]
     have := subsingleton_of_not_exists_isPrimitiveRoot hN
     exact Subsingleton.elim _ _
 
+/-- Applying a ring automorphism to a compatible system of roots of unity scales it by
+the cyclotomic character. -/
+@[simp]
+theorem _root_.RingEquiv.tateModuleMap_eq_smul {p : ℕ} [Fact p.Prime]
+    {A : Type*} [CommRing A] [IsDomain A] (g : A ≃+* A) (x : TateModule p (Additive Aˣ)) :
+    TateModule.map (Units.map ((g : A →+* A) : A →* A)).toAdditive x =
+      (cyclotomicCharacter A p g).val • x := by
+  rw [← TateModule.mapLinearMap_apply, g.tateModuleMapLinearMap_eq_smul,
+    LinearMap.smul_apply, LinearMap.id_apply]
+
 section Galois
 
 variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K] [Fact p.Prime]
