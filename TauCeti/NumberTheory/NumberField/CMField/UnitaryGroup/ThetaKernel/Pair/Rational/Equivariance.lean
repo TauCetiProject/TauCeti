@@ -51,6 +51,8 @@ multiplication by the finite rational points `Γ_{T,f}`.
   and a determinant scalar.
 * `TauCeti.WeilData.modKernel_mul_of_mem_rationalPoints`: rational points fix the kernel on the
   left.
+* `TauCeti.WeilData.modKernel_mul_ofInfinite_right_of_realPairWeil_eq`: a real point of `G(T)`
+  that carries the Fock vector of `Q₀` to that of `Q` moves the kernel of `Q₀` to that of `Q`.
 * `TauCeti.WeilData.modKernel_mul_ofInfinite_right`: under the hypothesis on `P`, the kernel does
   not depend on the real part of the second point.
 * `TauCeti.WeilData.modKernel_ofFinite_mul_of_mem_finiteRationalPoints`: under the hypothesis on
@@ -183,6 +185,32 @@ theorem modKernel_mul_of_mem_rationalPoints (hθ : IsLatticeInvariant (S.hom T).
     (h₇ := h₇) hθ hγ hγ' g h (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (Fock.polyVector _ P))
   rwa [← pairTheta_apply, ← pairTheta_apply, ← modKernel_apply, ← modKernel_apply] at this
 
+/-- **Real translates in the second variable move the polynomial.** If `a` has weight `e` and the
+real point `z ∈ G_∞(T)` carries the Fock vector of `Q₀` to that of `Q` for the weights `e`, `0`,
+`ω_∞(1, z) v_{Q₀} = v_Q`, then `θ^{a,b}[Ψ, Q₀](g, h z) = θ^{a,b}[Ψ, Q](g, h)`. -/
+theorem modKernel_mul_ofInfinite_right_of_realPairWeil_eq
+    (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (a.val u : ℂ) = Φ.normOneWeightCharacter e u)
+    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    {Q₀ Q : MvPolynomial (InfinitePlace E × n' × n) ℂ} (z : infiniteAdelicUnitaryGroup E s')
+    (hQ : realPairWeil Φ s s' e 0 (1, z) (Fock.polyVector _ Q₀) = Fock.polyVector _ Q)
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 Ψ Q₀ (g, h * ofInfinite E s' z) =
+      W.modKernel a b h₄ h₇ θ h𝔪 Ψ Q (g, h) := by
+  -- Only `(1, z)` acts, on which `b` is trivial: twisting `(a, 1)` by `(1, b)` multiplies both
+  -- sides by `b(det g)⁻¹`, so it suffices to take `b = 1`, of weight `0`.
+  have h_tw₀ := W.modKernel_twist (a := a) (b := 1) h₄ h₇ θ h𝔪 Ψ Q₀ 1 b
+  have h_tw := W.modKernel_twist (a := a) (b := 1) h₄ h₇ θ h𝔪 Ψ Q 1 b
+  simp only [mul_one, one_mul] at h_tw₀ h_tw
+  rw [h_tw₀, h_tw]
+  congr 1
+  · simp [pairCharacter_apply]
+  have h_pt : ((g, h * ofInfinite E s' z) : adelicUnitaryGroup E s × adelicUnitaryGroup E s') =
+      (g, h) * (ofInfinite E s 1, ofInfinite E s' z) := by
+    rw [Prod.mk_mul_mk, map_one, mul_one]
+  rw [h_pt, modKernel_mul, W.pairWeilRep_ofInfinite_modDatum (e' := 0) h𝔪 ha (fun _ _ ↦ by simp),
+    hQ, ← modKernel_apply]
+
 /-- **The kernel does not depend on the real part of the second point.** If `a` has weight `e`
 and the real points of `G(T)` fix the Fock vector of `P` for the weights `e`, `0`, then
 `θ^{a,b}[Ψ, P](g, h z) = θ^{a,b}[Ψ, P](g, h)` for `z ∈ G_∞(T)`. -/
@@ -195,19 +223,8 @@ theorem modKernel_mul_ofInfinite_right
     (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s')
     (z : infiniteAdelicUnitaryGroup E s') :
     W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h * ofInfinite E s' z) =
-      W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) := by
-  -- Only `(1, z)` acts, on which `b` is trivial: twisting `(a, 1)` by `(1, b)` multiplies both
-  -- sides by `b(det g)⁻¹`, so it suffices to take `b = 1`, of weight `0`.
-  have h_tw := W.modKernel_twist (a := a) (b := 1) h₄ h₇ θ h𝔪 Ψ P 1 b
-  simp only [mul_one, one_mul] at h_tw
-  rw [h_tw, h_tw]
-  congr 1
-  · simp [pairCharacter_apply]
-  have h_pt : ((g, h * ofInfinite E s' z) : adelicUnitaryGroup E s × adelicUnitaryGroup E s') =
-      (g, h) * (ofInfinite E s 1, ofInfinite E s' z) := by
-    rw [Prod.mk_mul_mk, map_one, mul_one]
-  rw [h_pt, modKernel_mul, W.pairWeilRep_ofInfinite_modDatum (e' := 0) h𝔪 ha (fun _ _ ↦ by simp),
-    hP, ← modKernel_apply]
+      W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) :=
+  W.modKernel_mul_ofInfinite_right_of_realPairWeil_eq h𝔪 ha Ψ z (hP z) g h
 
 /-- **Finite rational points fix the kernel on the left.** Under the hypotheses of
 `modKernel_mul_ofInfinite_right` and the rational invariance of `θ`,

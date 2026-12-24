@@ -34,6 +34,8 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 
 ## Main results
 
+* `TauCeti.realPairWeil_fockUnitaryEquiv_symm`: at points given by families of components, the
+  action is `TauCeti.Fock.piPairWeil` of the families.
 * `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
   the second.
 * `TauCeti.realPairWeil_one_mk_eq`: the action of the second group does not depend on the weight
@@ -117,6 +119,18 @@ theorem realPairWeil_apply (p : infiniteAdelicUnitaryGroup E s × infiniteAdelic
     realPairWeil Φ s s' γ γ' p = piPairWeil s' s (InfinitePlace E) γ (-γ')
       (fun w ↦ fockUnitaryAt Φ w s' p.2, fun w ↦ fockUnitaryAt Φ w s p.1) :=
   (rfl)
+
+/-- At the points of `G_∞(s) × G_∞(s′)` with families of components `x`, `y`, the real Weil action
+is `TauCeti.Fock.piPairWeil` of `(y, x)` with weights `(γ, -γ′)`. -/
+theorem realPairWeil_fockUnitaryEquiv_symm (x : InfinitePlace E → unitaryGroup s)
+    (y : InfinitePlace E → unitaryGroup s') :
+    realPairWeil Φ s s' γ γ' ((fockUnitaryEquiv Φ s).symm x, (fockUnitaryEquiv Φ s').symm y) =
+      piPairWeil s' s (InfinitePlace E) γ (-γ') (y, x) := by
+  rw [realPairWeil_apply]
+  congr 1
+  refine Prod.ext (funext fun w ↦ ?_) (funext fun w ↦ ?_) <;>
+    · dsimp only
+      rw [← fockUnitaryEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
 
 /-- The action of the first group alone does not depend on the weight `γ` of the second group. -/
 theorem realPairWeil_mk_one_eq (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s) :
