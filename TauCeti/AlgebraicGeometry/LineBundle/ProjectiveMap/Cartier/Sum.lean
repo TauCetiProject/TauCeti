@@ -62,20 +62,15 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
   obtain ⟨z, hz⟩ := exists_pullbackSectionsLE_ne_zero_of_finrank_lt k I L hD hL h
   let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))
   have ht : I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z = ⊤ := by
-    obtain ⟨t, ht, hnz⟩ := L.exists_nonvanishingLocus_eq_preimage I.subschemeι z
-    rw [← ht]
+    rw [← I.subschemeι.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z]
     let N := (InvertibleSheaf.pullback I.subschemeι).obj L
     exact N.nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos f k
         (fun i ↦ (f i).isClosedEmbedding.isClosed_range) (locallyFinite_of_finite _)
-        (exists_mem_range_inclusion_prod J) hd t (hnz hz)
+        (exists_mem_range_inclusion_prod J) hd _ hz
   obtain ⟨u, hu⟩ := L.exists_zeroIdealSheaf_eq hD hL
   have hc : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
-    refine top_unique fun x _ ↦ ?_
-    by_cases hx : x ∈ (L.zeroIdealSheaf u).support
-    · rw [hu, ← SetLike.mem_coe, ← I.range_subschemeι] at hx
-      obtain ⟨y, rfl⟩ := hx
-      exact Or.inr (show y ∈ I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z from ht.ge True.intro)
-    · exact Or.inl ((L.notMem_support_zeroIdealSheaf_iff u x).mp hx)
+    rw [sup_nonvanishingLocus_eq_top_iff, hu, ← I.range_subschemeι, ← Set.preimage_eq_univ_iff]
+    exact congrArg (fun U : I.subscheme.Opens ↦ (U : Set I.subscheme)) ht
   obtain ⟨s, hs, _, hg, σ, hσ, _, heq⟩ :=
     L.exists_projectiveMap_of_sup_eq_top u z hu hc (X ↘ Spec (.of k))
   exact ⟨_, σ, hg, hσ, heq⟩

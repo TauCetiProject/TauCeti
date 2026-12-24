@@ -31,26 +31,28 @@ open _root_.AlgebraicGeometry.Scheme.Modules _root_.TauCeti.AlgebraicGeometry.Sc
 
 variable {X : Scheme.{u}} (L : InvertibleSheaf X)
 
+/-- Two sections generate together if and only if the second generates on the
+support of the zero scheme of the first. -/
+theorem sup_nonvanishingLocus_eq_top_iff (s z : Γ(L.obj, ⊤)) :
+    L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ ↔
+      ((L.zeroIdealSheaf s).support : Set X) ⊆ L.obj.nonvanishingLocus z := by
+  have he : (L.obj.nonvanishingLocus s : Set X)ᶜ = (L.zeroIdealSheaf s).support := by
+    ext x
+    simp only [Set.mem_compl_iff, SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, not_not]
+  rw [← he, Set.compl_subset_iff_union, ← SetLike.coe_set_eq]
+  rfl
+
 /-- A section can be completed to a base-point-free pair precisely when the bundle
 restricts trivially to its zero scheme, assuming vanishing of the lifting obstruction. -/
 theorem mk_pullback_zeroIdealSheaf_eq_one_iff (s : Γ(L.obj, ⊤))
     (hvan : Subsingleton (Cohomology (L.obj ⊗ (L.zeroIdealSheaf s).sheaf) 1)) :
     LineBundleClass.mk ((pullback (L.zeroIdealSheaf s).subschemeι).obj L) = 1 ↔
       ∃ z : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
-  constructor
-  · intro h
-    obtain ⟨z, hz⟩ := L.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one _ hvan h
-    refine ⟨z, top_unique fun x _ ↦ ?_⟩
-    by_cases hx : x ∈ (L.zeroIdealSheaf s).support
-    · exact Or.inr (hz hx)
-    · exact Or.inl ((L.notMem_support_zeroIdealSheaf_iff s x).mp hx)
-  · rintro ⟨z, hz⟩
-    apply L.mk_pullback_eq_one_of_range_subset_nonvanishingLocus _ z
-    rw [Scheme.IdealSheafData.range_subschemeι]
-    intro x hx
-    have hu : x ∈ L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z := by
-      rw [hz]; exact Opens.mem_top x
-    exact Or.resolve_left hu fun h ↦ (L.notMem_support_zeroIdealSheaf_iff s x).mpr h hx
+  simp only [sup_nonvanishingLocus_eq_top_iff]
+  refine ⟨L.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one _ hvan, ?_⟩
+  rintro ⟨z, hz⟩
+  apply L.mk_pullback_eq_one_of_range_subset_nonvanishingLocus _ z
+  rwa [Scheme.IdealSheafData.range_subschemeι]
 
 variable {I : X.IdealSheafData}
 

@@ -29,10 +29,8 @@ theorem mk_pullback_eq_one_of_range_subset_nonvanishingLocus (L : InvertibleShea
     (hz : Set.range f ⊆ L.obj.nonvanishingLocus z) :
     LineBundleClass.mk ((pullback f).obj L) = 1 := by
   apply (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mpr
-  let e := eqToIso (pullback_obj_obj f L)
-  refine ⟨e.symm.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge z), ?_⟩
-  rw [Scheme.Modules.nonvanishingLocus_hom_app e.symm,
-    Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top]
+  refine ⟨f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge z, ?_⟩
+  refine (f.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z).trans ?_
   exact top_unique fun x _ ↦ f.mem_preimage.mpr (hz ⟨x, rfl⟩)
 
 /-- A nonzero section on a reduced preconnected scheme is nowhere vanishing

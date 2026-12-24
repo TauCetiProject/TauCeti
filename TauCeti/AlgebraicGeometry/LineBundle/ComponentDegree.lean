@@ -28,20 +28,6 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 variable {X : Scheme.{u}} {ι : Type v} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X)
   (L : InvertibleSheaf X)
 
-/-- The pullback section of a line bundle has the inverse image as its nonvanishing locus.
-It is nonzero whenever the pullback section of the underlying module is nonzero. -/
-theorem exists_nonvanishingLocus_eq_preimage {Z : Scheme.{u}} (g : Z ⟶ X) (s : Γ(L.obj, ⊤)) :
-    ∃ t : Γ(((pullback g).obj L).obj, ⊤),
-      ((pullback g).obj L).obj.nonvanishingLocus t = g ⁻¹ᵁ L.obj.nonvanishingLocus s ∧
-        (g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge s ≠ 0 → t ≠ 0) := by
-  let c := (eqToIso (pullback_obj_obj g L)).symm
-  refine ⟨c.hom.app ⊤ (g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge s), ?_, ?_⟩
-  · rw [Scheme.Modules.nonvanishingLocus_hom_app c,
-      Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top]
-  · intro h he
-    exact h ((ConcreteCategory.bijective_of_isIso (c.hom.app ⊤)).injective
-      (he.trans (map_zero _).symm))
-
 variable (k : Type u) [Field k]
   [∀ i, (Y i).Over (Spec (.of k))] [∀ i, IsIntegral (Y i)]
   [∀ i, IsProper (Y i ↘ Spec (.of k))] [∀ i, RelativeDimensionLE 1 (Y i ↘ Spec (.of k))]
@@ -57,12 +43,11 @@ theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
     (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) : L.obj.nonvanishingLocus s = ⊤ := by
   refine L.nonvanishingLocus_eq_top_of_isClosed s hs
     (L.isClosed_nonvanishingLocus_of_cover f hc hl hcover s fun i ↦ ?_)
-  obtain ⟨t, ht, _⟩ := L.exists_nonvanishingLocus_eq_preimage (f i) s
-  rw [← ht]
+  rw [← (f i).nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s]
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
     ((relativeDimensionLE_iff_of_field (Y i ↘ Spec (.of k))).mp inferInstance)
   exact ((pullback (f i)).obj L).nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k
-    (hd i) t
+    (hd i) ((f i).pullbackSectionsLE L.obj ⊤ ⊤ (f i).preimage_top.ge s)
 
 /-- A nonzero global section trivializes a line bundle on a reduced preconnected scheme
 covered by proper integral curves on which it has nonpositive degree. The morphisms need
