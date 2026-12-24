@@ -23,8 +23,9 @@ lattice. Suppose that `⊤ : Subobject X` is the supremum of an independent fami
 generated subobjects, in the sense of `TauCeti.IsCountablyGeneratedElement`. This is what it means
 for `X` to be an internal direct sum of countably generated subobjects; for instance, the
 coproduct inclusions of a coproduct of objects with compact top subobject form such a family
-(`TauCeti.iSupIndep_mk_sigma_ι` and `TauCeti.isLUB_range_mk_sigma_ι`). Then every retract `P` of
-`X` has the same property (`CategoryTheory.Retract.exists_sSupIndep_isCountablyGeneratedElement`).
+(`CategoryTheory.Subobject.iSupIndep_mk_sigma_ι` and
+`CategoryTheory.Subobject.isLUB_range_mk_sigma_ι`). Then every retract `P` of `X` has the same
+property (`CategoryTheory.Retract.exists_sSupIndep_isCountablyGeneratedElement`).
 
 This is **Kaplansky's theorem** that a direct summand of a direct sum of countably generated
 modules is a direct sum of countably generated modules. The retract `P` is identified with the
@@ -48,22 +49,6 @@ namespace TauCeti
 
 variable {D : Type u} [Category.{v} D]
 
-/-- If `f ≫ g` is a monomorphism, then the subobject `Subobject.mk f` meets the kernel of `g`
-trivially. -/
-theorem _root_.CategoryTheory.Subobject.disjoint_mk_kernelSubobject [HasZeroMorphisms D]
-    [HasZeroObject D] [HasPullbacks D] {X Y Z : D} (f : Y ⟶ X) [Mono f] (g : X ⟶ Z) [HasKernel g]
-    [Mono (f ≫ g)] : Disjoint (Subobject.mk f) (kernelSubobject g) := by
-  rw [disjoint_iff]
-  set T := Subobject.mk f ⊓ kernelSubobject g
-  let a := Subobject.ofLE T (Subobject.mk f) inf_le_left ≫ (Subobject.underlyingIso f).hom
-  have ha : T.arrow = a ≫ f := by
-    simp only [a, Category.assoc, Subobject.underlyingIso_hom_comp_eq_mk, Subobject.ofLE_arrow]
-  have hzero : a ≫ (f ≫ g) = 0 := by
-    rw [← Category.assoc, ← ha, ← Subobject.ofLE_arrow (inf_le_right : T ≤ kernelSubobject g),
-      Category.assoc, kernelSubobject_arrow_comp, comp_zero]
-  rw [← Subobject.mk_arrow T, Subobject.mk_eq_bot_iff_zero, ha, zero_of_comp_mono _ hzero,
-    zero_comp]
-
 /-- The image of the section of a retract and the kernel of its retraction are complementary
 subobjects. -/
 theorem _root_.CategoryTheory.Retract.isCompl_mk_kernelSubobject [Abelian D] {X P : D}
@@ -81,38 +66,8 @@ theorem _root_.CategoryTheory.Retract.isCompl_mk_kernelSubobject [Abelian D] {X 
   rw [← (Subobject.isIso_iff_mk_eq_top (𝟙 X)).1 inferInstance]
   exact Subobject.mk_le_of_comm (S.factorThru (𝟙 X) hS) (S.factorThru_arrow _ hS)
 
-variable [Abelian D] [HasCoproducts.{w} D]
-
-section Coproduct
-
-variable {ι : Type w} (B : ι → D)
-
-/-- The images of the coproduct inclusions have least upper bound `⊤`. -/
-theorem isLUB_range_mk_sigma_ι : IsLUB (Set.range fun i ↦ Subobject.mk (Sigma.ι B i)) ⊤ := by
-  have h := Subobject.isLUB_imageSubobject_cofan (colimit.isColimit (Discrete.functor B))
-    (𝟙 (∐ B))
-  convert h using 1
-  · exact congrArg Set.range (funext fun i ↦ ((imageSubobject_congr
-      (Category.comp_id (Sigma.ι B i))).trans (imageSubobject_mono _)).symm)
-  · exact ((imageSubobject_mono (𝟙 _)).trans
-      ((Subobject.isIso_iff_mk_eq_top _).1 inferInstance)).symm
-
-variable [LocallySmall.{w} D] [WellPowered.{w} D] [HasWidePullbacks.{w} D]
-
-/-- The images of the coproduct inclusions form an independent family of subobjects. -/
-theorem iSupIndep_mk_sigma_ι : iSupIndep fun i ↦ Subobject.mk (Sigma.ι B i) := by
-  classical
-  intro i
-  have : Mono (Sigma.ι B i ≫ Sigma.π B i) := by
-    simp only [Sigma.ι_π, ↓reduceDIte, eqToHom_refl]
-    infer_instance
-  refine (Subobject.disjoint_mk_kernelSubobject (Sigma.ι B i) (Sigma.π B i)).mono_right
-    (iSup₂_le fun j hj ↦ le_kernelSubobject _ _ ?_)
-  rw [← Subobject.underlyingIso_hom_comp_eq_mk, Category.assoc, Sigma.ι_π_of_ne B hj, comp_zero]
-
-end Coproduct
-
-variable [LocallySmall.{w} D] [WellPowered.{w} D] [HasWidePullbacks.{w} D]
+variable [Abelian D] [LocallySmall.{w} D] [WellPowered.{w} D] [HasWidePullbacks.{w} D]
+  [HasCoproducts.{w} D]
 
 /-- **Kaplansky's theorem** in abelian categories. Let `X` be an object whose subobjects form a
 compactly generated lattice, and suppose that `⊤ : Subobject X` is the supremum of an independent

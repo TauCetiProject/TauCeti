@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 
 import TauCeti.CategoryTheory.Preadditive.ModCat.CompactSubobjects
+import TauCeti.CategoryTheory.Subobject.IndependentCoproduct
+import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # Projective modules over a preadditive category are sums of countably generated modules
@@ -54,8 +56,9 @@ theorem exists_sSupIndep_isCountablyGeneratedElement_of_projective [EssentiallyS
     ∃ t : Set (Subobject P), sSupIndep t ∧ sSup t = ⊤ ∧
       ∀ S ∈ t, IsCountablyGeneratedElement S := by
   obtain ⟨ι, X, ⟨h⟩⟩ := exists_retract_coproduct_yoneda P
-  refine h.exists_sSupIndep_isCountablyGeneratedElement (iSupIndep_mk_sigma_ι _)
-    (isLUB_range_mk_sigma_ι _).iSup_eq fun j ↦ IsCompactElement.isCountablyGeneratedElement ?_
+  refine h.exists_sSupIndep_isCountablyGeneratedElement (Subobject.iSupIndep_mk_sigma_ι _)
+    (Subobject.isLUB_range_mk_sigma_ι _).iSup_eq
+    fun j ↦ IsCompactElement.isCountablyGeneratedElement ?_
   rw [Subobject.isCompactElement_iff_isFinitelyGeneratedFunctor]
   exact (isFinitelyGeneratedFunctor_preadditiveYoneda_obj (X j)).of_epi
     (Subobject.underlyingIso (Sigma.ι (fun i ↦ (yoneda C).obj (X i)) j)).inv.hom
