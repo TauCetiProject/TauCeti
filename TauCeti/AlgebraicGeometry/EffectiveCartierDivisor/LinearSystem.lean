@@ -12,11 +12,15 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 /-!
 # Dimension of the linear system of an effective Cartier divisor
 
-Let L = 𝒪_X(D) for a reduced preconnected effective Cartier divisor D. Suppose H¹(X, 𝒪_X)
-vanishes and H⁰(X, L) is finite-dimensional. Let D have a locally finite closed cover by
-proper integral curves on which L has nonpositive degree. Then h⁰(L) = h⁰(𝒪_X) + h⁰(𝒪_D)
-if the normal bundle is trivial and h⁰(L) = h⁰(𝒪_X) otherwise. This includes
-anticanonical cycles of self-intersection zero meeting every component in degree zero.
+Let D be an effective Cartier divisor and L = 𝒪_X(D). If h⁰(X, 𝒪_X) < h⁰(X, L),
+some section of L restricts nontrivially to D. This holds without any assumption on H¹.
+
+For the dimension formulas suppose H¹(X, 𝒪_X) = 0 and H⁰(X, L) is finite-dimensional.
+Then h⁰(X, L) = h⁰(X, 𝒪_X) + h⁰(D, N), where N is the normal bundle of D in X.
+If D is reduced and preconnected and admits a locally finite closed cover by proper
+integral curves on which L has nonpositive degree, the normal bundle contributes
+h⁰(D, 𝒪_D) when trivial and zero otherwise. This includes anticanonical cycles
+of self-intersection zero meeting every component in degree zero.
 -/
 
 public section

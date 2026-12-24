@@ -13,11 +13,11 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Product.Reduced
 /-!
 # Pencils cut out by sums of integral divisors
 
-Let D be a connected sum of integral effective Cartier divisors with pairwise
-incomparable ideals. Suppose the divisors are proper curves,
-L = 𝒪_X(D) has nonpositive degree on each component.
-If h⁰(X, 𝒪_X) < h⁰(X, L), a morphism to the projective line
-has D as its scheme-theoretic fibre over a rational point.
+Let D be a sum of integral effective Cartier divisors with pairwise incomparable ideals
+and connected support. Suppose each summand is a proper curve over k on which
+L = 𝒪_X(D) has nonpositive degree. If h⁰(X, 𝒪_X) < h⁰(X, L), there exists a morphism
+over k from X to the projective line whose scheme-theoretic fibre over a k-rational
+point is D.
 -/
 
 public section
@@ -31,11 +31,11 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-/-- Let D be a connected sum of integral effective Cartier divisors with pairwise
-incomparable ideals. Suppose the divisors are proper curves,
-L = 𝒪_X(D) has nonpositive degree on each component
-and h⁰(X, 𝒪_X) < h⁰(X, L). There is a morphism over k from X to the projective line
-with D as its scheme-theoretic fibre over a rational point. -/
+/-- Suppose D has connected support and is a sum of integral effective Cartier divisors
+with pairwise incomparable ideals. Assume each summand is a proper curve over k on
+which L = 𝒪_X(D) has nonpositive degree. If h⁰(X, 𝒪_X) < h⁰(X, L), there is a morphism
+over k from X to the projective line with D as its scheme-theoretic fibre over a
+k-rational point. -/
 theorem exists_comap_ker_eq_prod_of_finrank_lt
     (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (L : InvertibleSheaf X) {ι : Type v} [Fintype ι] (J : ι → X.IdealSheafData)
