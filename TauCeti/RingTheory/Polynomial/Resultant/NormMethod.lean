@@ -116,6 +116,26 @@ theorem coeff_coeff_normLift (hP : P.Monic) (f : (AdjoinRoot P)[X]) (i j : ℕ) 
   · rfl
   · rw [notMem_support_iff.1 h, map_zero, coeff_zero]
 
+/-- The lift of zero is zero. -/
+@[simp]
+theorem normLift_zero (hP : P.Monic) : normLift hP 0 = 0 := by
+  ext i j
+  simp
+
+/-- The lift preserves addition. -/
+@[simp]
+theorem normLift_add (hP : P.Monic) (f g : (AdjoinRoot P)[X]) :
+    normLift hP (f + g) = normLift hP f + normLift hP g := by
+  ext i j
+  simp
+
+/-- The lift preserves subtraction. -/
+@[simp]
+theorem normLift_sub (hP : P.Monic) (f g : (AdjoinRoot P)[X]) :
+    normLift hP (f - g) = normLift hP f - normLift hP g := by
+  ext i j
+  simp
+
 /-- The lift of a constant is the representative of that constant. -/
 @[simp]
 theorem normLift_C (hP : P.Monic) (a : AdjoinRoot P) :
@@ -179,6 +199,19 @@ theorem normLift_eq_of_degree_lt (hP : P.Monic) {f : (AdjoinRoot P)[X]} {F : R[X
     exact (degree_sub_le _ _).trans_lt (max_lt (degree_normLift_lt hP f) hF)
   rw [← sub_eq_zero, ← (modByMonic_eq_self_iff (hP.map C)).2 hlt]
   exact (modByMonic_eq_zero_iff_dvd (hP.map C)).2 (AdjoinRoot.mk_eq_mk.1 hmk)
+
+/-- A polynomial over the base ring lifts to a constant in `y` when `P` is nonconstant. -/
+@[simp]
+theorem normLift_map_of (hP : P.Monic) (h : P.natDegree ≠ 0) (g : R[X]) :
+    normLift hP (g.map (AdjoinRoot.of P)) = C g := by
+  apply normLift_eq_of_degree_lt hP
+  · exact degree_C_le.trans_lt (natDegree_pos_iff_degree_pos.mp (Nat.pos_of_ne_zero h))
+  · simp
+
+/-- The variable `x` lifts to itself when `P` is nonconstant. -/
+@[simp]
+theorem normLift_X (hP : P.Monic) (h : P.natDegree ≠ 0) : normLift hP X = C X := by
+  simpa using normLift_map_of hP h X
 
 /-- The norm `N(f) = Res_y(P, F) ∈ R[x]` of `f ∈ (R[y]/(P))[x]`, for `P` monic, where
 `F = normLift hP f` represents `f`. -/
@@ -263,6 +296,27 @@ theorem adjoinRootNorm_C (hP : P.Monic) (a : AdjoinRoot P) :
   conv_rhs => rw [← AdjoinRoot.mk_leftInverse hP a, AdjoinRoot.norm_mk_eq_resultant hP]
   rw [adjoinRootNorm_def, normLift_C, resultant_map_map, natDegree_map_eq_of_injective C_injective,
     natDegree_map_eq_of_injective C_injective]
+
+/-- The norm of `x - α` is the defining polynomial `P`. -/
+@[simp]
+theorem adjoinRootNorm_X_sub_C_root (hP : P.Monic) :
+    adjoinRootNorm hP (X - C (AdjoinRoot.root P)) = P := by
+  rw [adjoinRootNorm_eq_norm, map_sub, AdjoinRoot.polynomialEquiv_X,
+    AdjoinRoot.polynomialEquiv_C, AdjoinRoot.map_root,
+    AdjoinRoot.norm_algebraMap_sub_root (hP.map C), eval_map, eval₂_C_X]
+
+/-- Over a domain extension the norm vanishes exactly on the zero polynomial. -/
+@[simp]
+theorem adjoinRootNorm_eq_zero_iff [IsDomain (AdjoinRoot P)] (hP : P.Monic)
+    {f : (AdjoinRoot P)[X]} : adjoinRootNorm hP f = 0 ↔ f = 0 := by
+  have hdeg := hP.degree_pos_of_not_isUnit fun hu ↦
+    (hu.map (AdjoinRoot.mk P)).ne_zero AdjoinRoot.mk_self
+  have := Function.Injective.isDomain (AdjoinRoot.of P)
+    (AdjoinRoot.of.injective_of_monic_of_degree_pos hP hdeg)
+  have := (hP.map C).free_adjoinRoot
+  have := (hP.map C).finite_adjoinRoot
+  have := (AdjoinRoot.polynomialEquiv P).symm.isDomain
+  rw [adjoinRootNorm_eq_norm, Algebra.norm_eq_zero_iff, EmbeddingLike.map_eq_zero_iff]
 
 /-- **`f` divides its norm**, for every monic `P`. -/
 theorem dvd_map_adjoinRootNorm (hP : P.Monic) (f : (AdjoinRoot P)[X]) :
@@ -362,24 +416,11 @@ theorem exists_irreducible_associated_adjoinRootNorm_pow (hP : P.Monic)
     [Fact (Irreducible P)] {f : (AdjoinRoot P)[X]} (hf : Irreducible f) :
     ∃ (G : K[X]) (k : ℕ), Irreducible G ∧ f ∣ G.map (algebraMap K (AdjoinRoot P)) ∧ 0 < k ∧
       Associated (adjoinRootNorm hP f) (G ^ k) := by
-  classical
-  have hN : adjoinRootNorm hP f ≠ 0 := by
-    have := (hP.map C).free_adjoinRoot
-    have := (hP.map C).finite_adjoinRoot
-    have := (AdjoinRoot.polynomialEquiv P).symm.isDomain
-    rw [adjoinRootNorm_eq_norm, Algebra.norm_ne_zero_iff]
-    exact (map_ne_zero_iff _ (AdjoinRoot.polynomialEquiv P).injective).2 hf.ne_zero
-  -- the prime `f` divides one of the irreducible factors of its norm
-  have hdvd : f ∣ ((normalizedFactors (adjoinRootNorm hP f)).map
-      (mapRingHom (algebraMap K (AdjoinRoot P)))).prod := by
-    rw [← map_multiset_prod]
-    exact (dvd_map_adjoinRootNorm hP f).trans
-      (map_dvd _ (prod_normalizedFactors hN).symm.dvd)
-  obtain ⟨G, hG, hfG⟩ := hf.prime.exists_mem_multiset_map_dvd hdvd
-  have hGi := irreducible_of_normalized_factor G hG
+  have hN := (adjoinRootNorm_eq_zero_iff hP).not.2 hf.ne_zero
+  obtain ⟨G, hfG⟩ := Factors.exists_dvd_map _ hN hf.prime (dvd_map_adjoinRootNorm hP f)
   obtain ⟨k, hk, h⟩ :=
-    exists_associated_adjoinRootNorm_pow_of_dvd_map hP hf.not_isUnit hGi.prime hfG
-  exact ⟨G, k, hGi, hfG, hk, h⟩
+    exists_associated_adjoinRootNorm_pow_of_dvd_map hP hf.not_isUnit G.irreducible.prime hfG
+  exact ⟨G, k, G.irreducible, hfG, hk, h⟩
 
 /-- For irreducible `P`, `f` and `G`, the polynomial `G ∈ K[x]` divides the norm of `f` exactly
 when `f` divides `G` over `AdjoinRoot P`. -/
