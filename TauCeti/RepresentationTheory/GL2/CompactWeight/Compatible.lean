@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Complex
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Matrix
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Rotation
 public import TauCeti.RepresentationTheory.GKModule.Compatible.Constructions
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Orthogonal
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Topology.Algebra.Matrix.OrthogonalGroup.FinTwo
 
 /-!
 # Compatibility of the action of `O(2)` with the action of `𝔤𝔩₂(ℂ)`
@@ -29,8 +31,12 @@ The characters `TauCeti.orthogonalSignChar δ` of `O(2)` are locally constant
 ## Main results
 
 * `TauCeti.orthogonalLieInclusion_fin_two`: `Lie O(2)` maps into the real multiples of `J`.
+* `TauCeti.orthogonalLieInclusion_orthogonalRotationTangent`: the tangent vector of the rotations
+  maps to `J`.
 * `TauCeti.CompactWeightModule.isCompatible_gkModule`: the `(𝔤𝔩₂(ℂ), O(2))`-module of compact
   weights is compatible.
+* `TauCeti.CompactWeightModule.isCompatible_of_coe_ρ_apply_eq`: so is every `(𝔤𝔩₂(ℂ), O(2))`-module
+  on a Lie submodule of it with the action of `O(2)` twisted by `det^δ`.
 
 ## References
 
@@ -61,6 +67,28 @@ theorem orthogonalLieInclusion_fin_two
   rw [orthogonalLieInclusion_apply, lieAlgebraEquiv_orthogonalGroup_fin_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [gl2RotationGenerator_def]
+
+/-- The differentiated inclusion `Lie O(2) → 𝔤𝔩₂(ℂ)` sends the tangent vector of the rotations to
+`J`. -/
+theorem orthogonalLieInclusion_orthogonalRotationTangent :
+    orthogonalLieInclusion (Fin 2) orthogonalRotationTangent = gl2RotationGenerator := by
+  have hsm : MDifferentiableAt (Unitary.model (Matrix (Fin 2) (Fin 2) ℝ))
+      𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ) (fun g : orthogonalGroup (Fin 2) ℝ ↦
+        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) 1 :=
+    contMDiff_orthogonalComplexMatrix.mdifferentiable (by simp) 1
+  rw [← mfderiv_orthogonalComplexMatrix_one_apply]
+  refine (hasDerivAt_comp_orthogonalRotation hsm).unique ?_
+  have h : (fun θ : ℝ ↦ (orthogonalComplexMatrix (orthogonalRotation θ) :
+      Matrix (Fin 2) (Fin 2) ℂ)) = fun θ ↦ (Real.cos θ : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) +
+        (Real.sin θ : ℂ) • gl2RotationGenerator := by
+    funext θ
+    rw [coe_orthogonalComplexMatrix, coe_orthogonalRotation, gl2RotationGenerator_def]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  rw [h]
+  simpa using ((Real.hasDerivAt_cos 0).ofReal_comp.smul_const
+    (1 : Matrix (Fin 2) (Fin 2) ℂ)).fun_add
+      ((Real.hasDerivAt_sin 0).ofReal_comp.smul_const gl2RotationGenerator)
 
 namespace CompactWeightModule
 
@@ -161,6 +189,24 @@ theorem isCompatible_gkModule (k μ : ℂ) :
     rw [weightBasis_apply, lieAlgebraEquiv_orthogonalGroup_fin_two, orthogonalLieInclusion_fin_two,
       smul_lie, lie_gl2RotationGenerator_weightVector, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
     exact fderiv_coeffPoly _ _ _ _
+
+/-- **Compatibility of the modules of compact weight vectors.** Let `P` be a
+`(𝔤𝔩₂(ℂ), O(2))`-module on a Lie submodule of `TauCeti.CompactWeightModule k μ`, on which `O(2)`
+acts by the twist by `det^δ` of `TauCeti.CompactWeightModule.orthogonalRep k μ`. Then `P` is
+compatible, since `det^δ` is locally constant. -/
+theorem isCompatible_of_coe_ρ_apply_eq {δ : ZMod 2}
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
+    {P : GKModule (orthogonalAd (Fin 2)) N}
+    (hP : ∀ g (v : N), (P.ρ g v : CompactWeightModule k μ) =
+      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v) :
+    P.IsCompatible (orthogonalLieInclusion (Fin 2)) :=
+  ((isCompatible_gkModule k μ).charTwist_of_isLocallyConstant
+    (isLocallyConstant_orthogonalSignChar δ)).of_injective
+    ⟨N.incl, fun g v ↦ by
+      rw [GKModule.charTwist_ρ, gkModule_ρ, Representation.charTwist_apply_apply,
+        coe_orthogonalSignChar_apply]
+      exact hP g v⟩
+    Subtype.val_injective
 
 end CompactWeightModule
 

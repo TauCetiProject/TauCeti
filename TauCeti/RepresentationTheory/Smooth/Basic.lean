@@ -72,6 +72,8 @@ case.
 * `Representation.IsSmooth.finiteIndex_stabilizer`: for a smooth representation of a compact group,
   every stabilizer has finite index, and over a commutative ring every vector is fixed by an open
   normal subgroup (`Representation.exists_openNormalSubgroup_mem_invariants`).
+* `Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`: a smooth representation on a
+  finitely generated module has an open subgroup fixing every vector.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
@@ -200,6 +202,17 @@ instance IsSmooth.finiteIndex_stabilizer [SeparatelyContinuousMul G] [CompactSpa
   have := (ρ.stabilizer v).quotient_finite_of_isOpen (IsSmooth.isOpen_stabilizer v)
   Subgroup.finiteIndex_of_finite_quotient
 
+/-- A smooth representation on a finitely generated module has an open subgroup fixing every
+vector: the stabilizers of finitely many generators meet in one. -/
+theorem IsSmooth.exists_isOpen_forall_le_stabilizer [IsSmooth ρ] [Module.Finite A V] :
+    ∃ U : Subgroup G, IsOpen (U : Set G) ∧ ∀ v, U ≤ ρ.stabilizer v := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := V)
+  refine ⟨⨅ v ∈ (s : Set V), ρ.stabilizer v, ?_, fun v ↦ ?_⟩
+  · simp only [Subgroup.coe_iInf]
+    exact s.finite_toSet.isOpen_biInter fun v _ ↦ IsSmooth.isOpen_stabilizer v
+  · rw [← biInf_stabilizer_span (R := A)]
+    exact iInf₂_le v (hs ▸ Submodule.mem_top)
+
 /-- A representation trivial on a normal subgroup `S` is smooth on `G ⧸ S` (in the quotient
 topology) if and only if it is smooth on `G`. -/
 theorem isSmooth_ofQuotient_iff (S : Subgroup G) [S.Normal] [IsTrivial (ρ.comp S.subtype)] :
@@ -299,6 +312,23 @@ theorem orbitLocallyConstant_apply (v : V) (g : G) : ρ.orbitLocallyConstant v g
   (rfl)
 
 end Orbit
+
+/-- Let `v` be a vector with open stabilizer in a representation of a subgroup `H` of `G`. For
+`c ∈ G`, there is an identity neighbourhood `W` of `G` such that every `h ∈ H` with `c⁻¹ h c ∈ W`
+fixes `v`. -/
+theorem exists_mem_nhds_one_forall_apply_eq [SeparatelyContinuousMul G] {H : Subgroup G}
+    {σ : Representation A H V} {v : V} (hv : IsOpen (σ.stabilizer v : Set H)) (c : G) :
+    ∃ W ∈ 𝓝 (1 : G), ∀ h : H, c⁻¹ * h * c ∈ W → σ h v = v := by
+  obtain ⟨U, hU, hUv⟩ := isOpen_induced_iff.1 hv
+  have hU1 : (1 : H) ∈ (Subtype.val ⁻¹' U : Set H) := by
+    rw [hUv]
+    exact (σ.stabilizer v).one_mem
+  refine ⟨(fun y ↦ c * y * c⁻¹) ⁻¹' U, (hU.preimage ((continuous_mul_const _).comp
+    (continuous_const_mul _))).mem_nhds (by simpa using hU1), fun h hh ↦ ?_⟩
+  have : h ∈ (Subtype.val ⁻¹' U : Set H) := by
+    simpa [mul_assoc] using hh
+  rw [hUv, SetLike.mem_coe] at this
+  exact mem_stabilizer.1 this
 
 end IsSmooth
 
@@ -671,6 +701,17 @@ theorem coe_coe_invariantsSmoothVectorsEquiv_symm_apply {U : Subgroup G}
     (hU : IsOpen (U : Set G)) (v : invariants (ρ.comp U.subtype)) :
     ((ρ.invariantsSmoothVectorsEquiv hU).symm v : V) = v.val :=
   (rfl)
+
+/-- If `ρ` is isomorphic to the smooth part of `τ`, then for an open subgroup `U` the map `ρ → τ`
+restricts to a bijection between the `U`-invariants. -/
+theorem Equiv.bijOn_invariants_of_isOpen {W : Type*} [AddCommGroup W] [Module A W]
+    {τ : Representation A G W} (e : ρ.Equiv τ.smoothVectors.toRepresentation) {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) :
+    Set.BijOn (τ.smoothVectors.subtype.comp e.toIntertwiningMap) (invariants (ρ.comp U.subtype))
+      (invariants (τ.comp U.subtype)) :=
+  IntertwiningMap.bijOn_invariants (Φ := τ.smoothVectors.subtype.comp e.toIntertwiningMap)
+    (τ.smoothVectors.subtype_injective.comp (EquivLike.injective e)) fun w hw ↦
+      ⟨e.symm ⟨w, invariants_le_toSubmodule_smoothVectors hU hw⟩, by simp⟩
 
 variable (ρ) in
 /-- Every vector of a smooth representation of a compact group is fixed by an open normal

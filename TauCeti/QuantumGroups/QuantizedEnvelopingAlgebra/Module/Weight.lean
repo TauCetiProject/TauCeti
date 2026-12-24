@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
 /-!
@@ -47,6 +49,8 @@ direct sums, and under submodules.
   `TauCeti.QuantizedEnvelopingAlgebra.inOint_iff`: the defining properties, with the constructors
   `IsIntegrable.mk`, `InOint.mk` and projections such as
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
+* `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_of_repr_ne_zero`: the vectors of a basis of
+  weight vectors that occur in a vector of weight `μ` have weight `μ`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
@@ -60,8 +64,16 @@ direct sums, and under submodules.
   are independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.eq_weightSpace_of_iSup_eq_top`: for generic `q`, spanning
+  submodules on which the `K_y` act by the characters of the weights are the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
+  and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
+  if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
+  they kill every vector of it.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
@@ -176,6 +188,19 @@ theorem InOint.isIntegrable (h : InOint D q M) : IsIntegrable D q M :=
 theorem InOint.exists_list_prod_e_smul_eq_zero (h : InOint D q M) (m : M) :
     ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0 :=
   h.2 m
+
+/-- Let `b` be a basis of weight vectors. If `b j` has a nonzero coefficient in a vector of weight
+`μ`, then `b j` has weight `μ`. -/
+theorem mem_weightSpace_of_repr_ne_zero {I : Type*} {b : Basis I K M}
+    (hb : ∀ j, ∃ μ, b j ∈ weightSpace D q M μ) {μ : X} {m : M} (hm : m ∈ weightSpace D q M μ)
+    {j : I} (hj : b.repr m j ≠ 0) : b j ∈ weightSpace D q M μ := by
+  choose ν hν using hb
+  have h : (fun y => q ^ D.pairing (ν j) y) = fun y => q ^ D.pairing μ y := by
+    by_contra hne
+    exact hj <| b.repr_eq_zero_of_weight_ne (f := fun y => Algebra.lsmul K K M (k D q y))
+      (a := fun j y => q ^ D.pairing (ν j) y) (fun j y => mem_weightSpace.mp (hν j) y)
+      (fun y => mem_weightSpace.mp hm y) hne
+  exact mem_weightSpace.mpr fun y => by rw [mem_weightSpace.mp (hν j) y, congrFun h y]
 
 /-- `Eᵢ` raises weights by `αᵢ`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)`. -/
 theorem e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι) :
@@ -304,6 +329,19 @@ theorem iSupIndep_weightSpace (hq : IsGenericQuantumParameter q) :
   rw [weightSpace_eq_iInf_eigenspace, Function.comp_apply]
   exact iInf_mono fun y => Module.End.eigenspace_le_maxGenEigenspace
 
+/-- For generic `q`, submodules `G λ` that span `M`, with `K_y` acting on `G λ` by `q^⟨λ, y⟩`, are
+the type-1 weight spaces of `M`. -/
+theorem eq_weightSpace_of_iSup_eq_top (hq : IsGenericQuantumParameter q) {G : X → Submodule K M}
+    (hG : ⨆ lam, G lam = ⊤)
+    (hk : ∀ lam y, ∀ m ∈ G lam, k D q y • m = q ^ D.pairing lam y • m) :
+    G = weightSpace D q M := by
+  funext lam
+  rw [weightSpace_eq_iInf_eigenspace]
+  refine (iInf_eigenspace_eq_of_iSup_eq_top _ (fun mu => ?_) hG
+    (injective_zpow_pairing (D := D) hq) lam).symm
+  rw [← weightSpace_eq_iInf_eigenspace]
+  exact fun m hm => mem_weightSpace.mpr fun y => hk mu y m hm
+
 /-- A `U`-submodule `S` meets the sum of the type-1 weight spaces in the sum of its intersections
 with them, for every `q`. -/
 theorem inf_iSup_weightSpace (S : Submodule (QuantizedEnvelopingAlgebra D q) M) :
@@ -342,6 +380,17 @@ theorem list_prod_quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M}
     simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
     rw [add_comm, ← sub_sub]
     exact quantumDividedPower_f_smul_mem_weightSpace ih p.1 p.2 _
+
+/-- An `E`-word raises weights by the sum of the corresponding simple roots:
+`Eᵢ₁ ⋯ Eᵢₙ M_λ ⊆ M_(λ + (αᵢ₁ + ⋯ + αᵢₙ))`. -/
+theorem list_prod_e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (w : List ι) : (w.map (e D q)).prod • m ∈ weightSpace D q M (lam + (w.map D.root).sum) := by
+  induction w with
+  | nil => simpa using hm
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
+    rw [add_comm (D.root i), ← add_assoc]
+    exact e_smul_mem_weightSpace ih i
 
 /-- An element `z⁺` of the positive half acts on a vector killed by every `Eᵢ` by the scalar
 `ε(z)`, the augmentation of `z`. -/
@@ -434,6 +483,16 @@ theorem map_mem_weightSpace (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {la
     (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
   rw [← map_smul, hm y, g.map_smul_of_tower]
 
+/-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
+`τ q = q⁻¹`, and which inverts the `K_y`. A map of `U`-modules which is semilinear along `σ` sends
+`M_λ` into `N_λ`. -/
+theorem map_mem_weightSpace_of_semilinear
+    {σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q} {τ : K →+* K}
+    (hτ : τ q = q⁻¹) (hc : ∀ c, σ (algebraMap K _ c) = algebraMap K _ (τ c))
+    (hk : ∀ y, σ (k D q y) = k D q (-y)) (g : M →ₛₗ[σ] N) {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
+  simpa [hk, hτ, LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap hc] using congrArg g (hm (-y))
+
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- If every word of length `l` in the `Eᵢ` kills `m`, so does every longer word. -/
 theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
@@ -441,6 +500,24 @@ theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
     (hw : l ≤ w.length) : (w.map (e D q)).prod • m = 0 := by
   rw [← List.take_append_drop (w.length - l) w, List.map_append, List.prod_append, mul_smul,
     h _ (by simp; omega), smul_zero]
+
+/-- If every weight vector is killed by all long words in a family `x : κ → U`, then so is every
+vector of a type-1 weight module. -/
+theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
+    (hM : IsTypeOneWeightModule D q M) {κ : Type*} (x : κ → QuantizedEnvelopingAlgebra D q)
+    (hx : ∀ lam, ∀ m ∈ weightSpace D q M lam,
+      ∃ l : ℕ, ∀ w : List κ, l ≤ w.length → (w.map x).prod • m = 0) (m : M) :
+    ∃ l : ℕ, ∀ w : List κ, l ≤ w.length → (w.map x).prod • m = 0 := by
+  have hm : m ∈ ⨆ lam, weightSpace D q M lam :=
+    (isTypeOneWeightModule_iff.mp hM).symm ▸ Submodule.mem_top
+  induction hm using Submodule.iSup_induction' with
+  | mem lam m hm => exact hx lam m hm
+  | zero => exact ⟨0, fun _ _ => smul_zero _⟩
+  | add m n _ _ hm hn =>
+    obtain ⟨l, hl⟩ := hm
+    obtain ⟨l', hl'⟩ := hn
+    exact ⟨max l l', fun w hw => by
+      rw [smul_add, hl w (le_of_max_le_left hw), hl' w (le_of_max_le_right hw), add_zero]⟩
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]
@@ -509,6 +586,12 @@ theorem InOint.of_surjective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
     (hg : Function.Surjective g) (h : InOint D q N) : InOint D q M :=
   .of_iSup_range (P := fun _ : Unit => N) (fun _ => g)
     (by rw [iSup_const, LinearMap.range_eq_top.mpr hg]) fun _ => h
+
+/-- Being a type-1 weight module depends only on the isomorphism class of the module. -/
+theorem isTypeOneWeightModule_congr (g : N ≃ₗ[QuantizedEnvelopingAlgebra D q] M) :
+    IsTypeOneWeightModule D q N ↔ IsTypeOneWeightModule D q M :=
+  ⟨.of_surjective g.toLinearMap g.surjective,
+    .of_surjective g.symm.toLinearMap g.symm.surjective⟩
 
 /-- A direct sum of type-1 weight modules is a type-1 weight module. -/
 theorem IsTypeOneWeightModule.directSum

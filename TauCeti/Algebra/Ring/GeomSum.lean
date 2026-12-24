@@ -58,6 +58,9 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
 * `TauCeti.mul_pow_sub_one_dvd_pow_sub_one`: if `c ∣ ∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a
   unit in a commutative ring, then `c * (x ^ m - 1) ∣ x ^ l - 1`.
 
+* `Units.pow_mul_sum_inv_pow_succ`: `t ^ n * ∑_{i < n} t⁻¹ ^ (i + 1) = ∑_{i < n} t ^ i` for a unit
+  `t` of any semiring.
+
 ## Provenance
 
 * `TauCeti.mul_pow_sub_one_dvd_pow_sub_one` is adapted and generalized from `grh-lean`
@@ -258,6 +261,16 @@ theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [Ring R] (x : R) {n c :
     exact dvd_mul_of_dvd_left
       ((Dvd.intro _ (geom_sum_mul x n)).trans (sub_one_dvd_pow_sub_one _ _)) _
   simpa [hperm] using dvd_add hdiff (dvd_refl (∑ i ∈ range n, x ^ i))
+
+/-- For a unit `t` of any semiring, multiplying `t⁻¹ + t⁻² + ⋯ + t⁻ⁿ` by `t ^ n` gives the geometric
+sum `1 + t + ⋯ + t ^ (n - 1)`. -/
+theorem _root_.Units.pow_mul_sum_inv_pow_succ {R : Type*} [Semiring R] (t : Rˣ) (n : ℕ) :
+    (t : R) ^ n * ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1) = ∑ i ∈ range n, (t : R) ^ i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, pow_mul_pow_eq_one (n + 1) t.mul_inv, pow_succ', mul_assoc, ih,
+      geom_sum_succ]
 
 /-- If `c` divides `∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a unit, then
 `c * (x ^ m - 1) ∣ x ^ l - 1`. -/

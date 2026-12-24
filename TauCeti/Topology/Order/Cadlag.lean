@@ -14,26 +14,26 @@ import TauCeti.Topology.Order.ProjIcc
 /-!
 # Path properties of càdlàg and monotone functions
 
-A step function taking its right-hand value at its jump time is càdlàg (`TauCeti.isCadlag_ite_le`),
-and stopping any càdlàg path at a deterministic horizon preserves the càdlàg property
-(`IsCadlag.comp_min_const`), as does precomposition with any continuous monotone map
-(`IsCadlag.comp_monotone`) and, for preorders, with a continuous strictly increasing one
+A step function taking its right-hand value at its jump time is càdlàg
+(`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
+càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with any continuous monotone
+map (`IsCadlag.comp_monotone`) and, for preorders, with a continuous strictly increasing one
 (`IsCadlag.comp_strictMono`). A càdlàg path on a closed interval stays càdlàg when extended by its
-endpoint values (`IsCadlag.IccExtend`). In the other direction, a path is càdlàg as soon as it is
-càdlàg when stopped at every horizon (`TauCeti.isCadlag_iff_forall_comp_min_const`). Two càdlàg
-functions on a canonically ordered domain with continuous truncated subtraction, such as the
-half-line `ℝ≥0`, can be concatenated at a time `s`, following the first one before `s` and the
-second one restarted at `s` (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous
-monotone map also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone
-right-continuous function into a conditionally complete linear order with the order topology is
-càdlàg (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full
-continuity there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a
-natural-valued monotone path is right-continuous and exceeds some strictly earlier value by at most
-one, its left limit is one less than its current value
-(`Monotone.leftLim_add_one_eq_of_not_continuousAt`). Conversely, a function into a discrete space is
-right-continuous exactly when it is constant on a right neighbourhood of each point
-(`TauCeti.isRightContinuous_iff_eventually_eq`, `IsRightContinuous.eventually_eq`), as for counting
-paths.
+endpoint values (`IsCadlag.IccExtend`). Two càdlàg functions on a canonically ordered
+domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
+a time `s`, following the first one before `s` and the second one restarted at `s`
+(`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
+also preserves right continuity (`IsRightContinuous.comp_monotone`). A function that agrees on every
+lower ray `(-∞, b]` with some càdlàg function is càdlàg
+(`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). Every monotone right-continuous
+function into a conditionally complete linear order with the order topology is càdlàg
+(`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
+there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
+monotone path is right-continuous and exceeds some strictly earlier value by at most one, its left
+limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
+Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
+right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
+`IsRightContinuous.eventually_eq`), as for counting paths.
 
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
@@ -45,13 +45,6 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 (`IsCadlag.forall_lt_and_leftLim_lt_iff_exists_le`), yielding the conditionally complete supremum
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
-
-## Provenance
-
-`TauCeti.isCadlag_iff_forall_comp_min_const` is adapted from brownian-motion
-(https://github.com/RemyDegenne/brownian-motion), commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`,
-Apache 2.0, Copyright (c) 2026 Rémy Degenne, by Rémy Degenne: it is the localization of càdlàg paths
-in the proof of `ClassDL.doob_meyer` in `BrownianMotion/StochasticIntegral/DoobMeyerClassDL.lean`.
 -/
 
 public section
@@ -120,6 +113,25 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} :
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
+
+/-- A function that agrees on every lower ray `(-∞, b]` with some càdlàg function, which may depend
+on `b`, is càdlàg. -/
+theorem isCadlag_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [ClosedIciTopology X] [TopologicalSpace Y] {f : X → Y}
+    (h : ∀ b, ∃ g, IsCadlag g ∧ EqOn f g (Iic b)) : IsCadlag f where
+  isRightContinuous a := by
+    by_cases ha : ∃ b, a < b
+    · obtain ⟨b, hab⟩ := ha
+      obtain ⟨g, hg, hfg⟩ := h b
+      exact (hg.isRightContinuous a).congr_of_eventuallyEq
+        (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
+    · have hempty : Ioi a = ∅ := eq_empty_of_forall_notMem fun b hb ↦ ha ⟨b, hb⟩
+      simp [ContinuousWithinAt, hempty]
+  tendsto_nhdsLT a := by
+    obtain ⟨g, hg, hfg⟩ := h a
+    obtain ⟨l, hl⟩ := hg.tendsto_nhdsLT a
+    exact ⟨l, hl.congr' (eventually_nhdsWithin_of_forall fun x hx ↦
+      (hfg (mem_Iio.mp hx).le).symm)⟩
 
 end TauCeti
 
@@ -305,28 +317,6 @@ theorem exists_le_or_le_leftLim_iff_le_biSup {X α : Type*}
     hg.exists_le_or_le_leftLim_iff_le_sSup hT (OrderTop.bddAbove _) ε
 
 end IsCadlag
-
-namespace TauCeti
-
-/-- A path is càdlàg if and only if it is càdlàg when stopped at every deterministic horizon. -/
-theorem isCadlag_iff_forall_comp_min_const {X Y : Type*} [LinearOrder X]
-    [TopologicalSpace X] [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} :
-    IsCadlag f ↔ ∀ u, IsCadlag (fun t ↦ f (min t u)) := by
-  refine ⟨fun hf u ↦ hf.comp_min_const u, fun h ↦ ?_⟩
-  -- near `t`, the path coincides with the path stopped at some horizon `u ≥ t`
-  have key (t : X) : ∃ u, t ≤ u ∧ ∀ᶠ s in 𝓝 t, f (min s u) = f s := by
-    by_cases ht : ∃ u, t < u
-    · obtain ⟨u, htu⟩ := ht
-      exact ⟨u, htu.le, by filter_upwards [Iio_mem_nhds htu] with s hs; rw [min_eq_left hs.le]⟩
-    · push Not at ht
-      exact ⟨t, le_rfl, .of_forall fun s ↦ by rw [min_eq_left (ht s)]⟩
-  refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩ <;> obtain ⟨u, htu, hu⟩ := key t
-  · refine ((h u).isRightContinuous t).congr_of_eventuallyEq ?_ (by rw [min_eq_left htu])
-    filter_upwards [hu.filter_mono nhdsWithin_le_nhds] with s hs using hs.symm
-  · obtain ⟨a, ha⟩ := (h u).tendsto_nhdsLT t
-    exact ⟨a, ha.congr' (hu.filter_mono nhdsWithin_le_nhds)⟩
-
-end TauCeti
 
 /-- For a path into a regular space that is right-continuous at the infimum `s` of times at which
 either the path or its strict left limit lies in a closed set `C`, `s` itself belongs to that entry

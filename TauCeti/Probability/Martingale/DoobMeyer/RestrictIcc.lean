@@ -151,9 +151,9 @@ private theorem isCadlag_glue [TopologicalSpace ι] [OrderClosedTopology ι] (hb
       (fun w h ↦ by simpa only [min_comm w] using h.comp_min_const w)
       (fun n ↦ by
         simpa only [IccExtend, Function.comp_def] using (hX n ω).IccExtend bot_le) _
-  refine isCadlag_iff_forall_comp_min_const.2 fun u ↦ ?_
+  refine isCadlag_of_forall_exists_eqOn_Iic fun u ↦ ?_
   obtain ⟨k, hk⟩ := (hbt.eventually_ge_atTop u).exists
-  simpa only [glue_eq_sum hb ((min_le_right _ u).trans hk)] using (hsum k).comp_min_const u
+  exact ⟨_, hsum k, fun t ht ↦ congrFun (glue_eq_sum hb (ht.trans hk)) ω⟩
 
 private theorem monotone_glue (hb : Monotone b) (hbt : Tendsto b atTop atTop)
     (hX : ∀ n ω, Monotone (X n · ω)) (ω : Ω) : Monotone (glue X · ω) := by
