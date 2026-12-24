@@ -156,20 +156,20 @@ theorem contMDiff_totalSpace_isotropy_inclusion
         (⟨v.proj, v.snd⟩ : TotalSpace F V)) :=
   (A.hasLocalContMDiffSubbundleFrames_isotropy hr).contMDiff_totalSpace_inclusion
 
-/-- A map into `V` with isotropic values that is smooth at a point is smooth there as a map into
-the isotropy bundle of an anchor of constant rank. -/
+/-- A map into `V` with isotropic values that is `C^k` at a point, for `k ≤ ∞`, is `C^k` there as a
+map into the isotropy bundle of an anchor of constant rank. -/
 theorem contMDiffAt_totalSpace_isotropy_mk (hr : ∀ x, finrank ℝ (A.anchorDistribution x) = r)
     {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
     {HM : Type*} [TopologicalSpace HM] {J : ModelWithCorners ℝ EM HM}
     {N : Type*} [TopologicalSpace N] [ChartedSpace HM N] {b : N → M}
-    {w : ∀ y, V (b y)} {y₀ : N}
-    (hw : ContMDiffAt J (I.prod 𝓘(ℝ, F)) ∞ (fun y ↦ (⟨b y, w y⟩ : TotalSpace F V)) y₀)
+    {w : ∀ y, V (b y)} {y₀ : N} {k : ℕ∞ω} (hk : k ≤ ∞)
+    (hw : ContMDiffAt J (I.prod 𝓘(ℝ, F)) k (fun y ↦ (⟨b y, w y⟩ : TotalSpace F V)) y₀)
     (hmem : ∀ y, w y ∈ A.isotropy (b y)) :
     letI := A.isotropyFiberBundle hr
-    ContMDiffAt J (I.prod 𝓘(ℝ, Fin (finrank ℝ F - r) → ℝ)) ∞
+    ContMDiffAt J (I.prod 𝓘(ℝ, Fin (finrank ℝ F - r) → ℝ)) k
       (fun y ↦ (⟨b y, ⟨w y, hmem y⟩⟩ :
         TotalSpace (Fin (finrank ℝ F - r) → ℝ) fun x ↦ A.isotropy x)) y₀ :=
-  (A.hasLocalContMDiffSubbundleFrames_isotropy hr).contMDiffAt_totalSpace_mk le_rfl hw hmem
+  (A.hasLocalContMDiffSubbundleFrames_isotropy hr).contMDiffAt_totalSpace_mk hk hw hmem
 
 /-! ### The isotropy bracket as a smooth section -/
 
@@ -224,7 +224,8 @@ theorem contMDiff_isotropyBracketL (hr : ∀ x, finrank ℝ (A.anchorDistributio
       filter_upwards [hev] with z hz
       rw [isotropyBracketL_apply, ← hz i, ← hz j,
         A.coe_bracket_isotropy (a := a i) (b := a j) rfl rfl]
-    exact (A.contMDiffAt_totalSpace_isotropy_mk hr hw fun z ↦ Subtype.property _).contMDiffWithinAt
+    exact (A.contMDiffAt_totalSpace_isotropy_mk hr le_rfl hw fun z ↦
+      Subtype.property _).contMDiffWithinAt
   refine (ContMDiffOn.contMDiffAt ?_ (e.open_baseSet.mem_nhds hx₀))
   refine Manifold.contMDiffOn_hom_of_localFrame (e := e)
     (e' := e.continuousLinearMap (RingHom.id ℝ) e) b (f := id) contMDiffOn_id

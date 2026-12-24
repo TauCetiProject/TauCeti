@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Isotropy.Bundle
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Transformation
 public import TauCeti.Geometry.Manifold.VectorField.Real
@@ -38,27 +39,30 @@ local notation "VFℝ" => Cₛ^∞⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ
 local notation "C∞ℝ" => C^∞⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯
 
 /-- The vector field `x ∂_x` on `ℝ`. -/
-def idSmulPartialReal : VFℝ :=
+def idSmulConstVectorFieldSection : VFℝ :=
   (ContMDiffMap.id : C∞ℝ) • constVectorFieldSection ∞ (1 : ℝ)
 
+@[simp]
+theorem idSmulConstVectorFieldSection_apply (x : ℝ) :
+    idSmulConstVectorFieldSection x = x • constVectorFieldSection ∞ (1 : ℝ) x := by
+  rw [idSmulConstVectorFieldSection, ContMDiffSection.smul_apply, ContMDiffMap.id_apply]
+
 /-- The vector field `x ∂_x` vanishes at `0`. -/
-theorem idSmulPartialReal_apply_zero : idSmulPartialReal 0 = 0 := by
-  rw [idSmulPartialReal, ContMDiffSection.smul_apply]
-  exact zero_smul ℝ _
+theorem idSmulConstVectorFieldSection_apply_zero : idSmulConstVectorFieldSection 0 = 0 := by
+  rw [idSmulConstVectorFieldSection_apply, zero_smul]
 
 /-- `[∂_x, x ∂_x] = ∂_x` in the tangent algebroid of `ℝ`. -/
-theorem tangent_bracket_partial_idSmulPartialReal :
-    (tangent 𝓘(ℝ, ℝ) ℝ).bracket (constVectorFieldSection ∞ (1 : ℝ)) idSmulPartialReal =
+theorem tangent_bracket_constVectorFieldSection_one_idSmulConstVectorFieldSection :
+    (tangent 𝓘(ℝ, ℝ) ℝ).bracket (constVectorFieldSection ∞ (1 : ℝ)) idSmulConstVectorFieldSection =
       constVectorFieldSection ∞ (1 : ℝ) := by
-  rw [tangent_bracket_real, idSmulPartialReal,
+  rw [tangent_bracket_real, idSmulConstVectorFieldSection,
     ContMDiffSection.realFieldCoord_smul_constVectorFieldSection,
     ContMDiffSection.realFieldCoord_constVectorFieldSection_one, Derivation.map_one_eq_zero,
     mul_zero, sub_zero, one_mul]
   convert one_smul C∞ℝ (constVectorFieldSection ∞ (1 : ℝ))
   ext x
   simp only [lineDerivation_apply_apply, fderiv_apply_one_eq_deriv, ContMDiffMap.coe_one,
-    Pi.one_apply]
-  -- The coercion of `ContMDiffMap.id` is the identity function.
+    Pi.one_apply, ContMDiffMap.coe_id]
   exact deriv_id x
 
 /-- **The bracket at a point is not determined by values.** The sections `x ∂_x` and `0` agree at
@@ -67,9 +71,9 @@ theorem not_forall_bracket_apply_congr_right :
     ¬ ∀ a b b' : VFℝ, b 0 = b' 0 →
       (tangent 𝓘(ℝ, ℝ) ℝ).bracket a b 0 = (tangent 𝓘(ℝ, ℝ) ℝ).bracket a b' 0 := by
   intro h
-  have h₀ := h (constVectorFieldSection ∞ (1 : ℝ)) idSmulPartialReal 0
-    (by simp [idSmulPartialReal_apply_zero])
-  rw [tangent_bracket_partial_idSmulPartialReal, map_zero] at h₀
+  have h₀ := h (constVectorFieldSection ∞ (1 : ℝ)) idSmulConstVectorFieldSection 0
+    (by simp)
+  rw [tangent_bracket_constVectorFieldSection_one_idSmulConstVectorFieldSection, map_zero] at h₀
   simp at h₀
 
 /-! ### Rotations of `ℝ³` -/
@@ -100,6 +104,12 @@ def rotationAlgebroid :
       (Bundle.Trivial (Fin 3 → ℝ) (so (Fin 3) ℝ)) :=
   rotationAction.lieAlgebroid
 
+/-- The rotation algebroid is the transformation algebroid of `rotationAction`, so the lemmas
+about `TauCeti.InfinitesimalAction.lieAlgebroid`, such as its bracket
+`TauCeti.InfinitesimalAction.lieAlgebroid_bracket_apply`, apply to it. -/
+theorem rotationAlgebroid_eq : rotationAlgebroid = rotationAction.lieAlgebroid :=
+  (rfl)
+
 /-- The anchor of the rotation algebroid at `x` sends `û` to `-(u ⨯₃ x)`. -/
 theorem rotationAlgebroid_anchor_apply_soThreeEquiv (x u : Fin 3 → ℝ) :
     rotationAlgebroid.anchor x (soThreeEquiv ℝ u) =
@@ -114,8 +124,13 @@ theorem rotationAlgebroid_anchor_apply_soThreeEquiv (x u : Fin 3 → ℝ) :
 /-- The isotropy of the rotation algebroid at `x` consists of the `û` with `u ⨯₃ x = 0`. -/
 theorem soThreeEquiv_mem_isotropy_rotationAlgebroid_iff (x u : Fin 3 → ℝ) :
     soThreeEquiv ℝ u ∈ rotationAlgebroid.isotropy x ↔ u ⨯₃ x = 0 := by
-  rw [mem_isotropy_iff, rotationAlgebroid_anchor_apply_soThreeEquiv]
-  exact neg_eq_zero
+  rw [rotationAlgebroid_eq, InfinitesimalAction.isotropy_lieAlgebroid,
+    LieSubalgebra.mem_toSubmodule, InfinitesimalAction.mem_isotropy_iff]
+  simp only [InfinitesimalAction.comp_apply, InfinitesimalAction.linear_apply,
+    LieModule.toEnd_apply_apply, LieSubalgebra.coe_bracket_of_module, Matrix.lie_apply,
+    coe_soThreeEquiv, crossProductMatrix_mulVec]
+  -- The zero of the tangent space at `x` is that of `ℝ³`.
+  exact Iff.rfl
 
 /-- **The isotropy of the rotations at `x` is the coadjoint stabilizer of `ν_x`**, the `û` with
 `u ⨯₃ x = 0`. -/
@@ -181,12 +196,19 @@ def rotationRegularLocus : TopologicalSpace.Opens (Fin 3 → ℝ) :=
 theorem mem_rotationRegularLocus_iff {x : Fin 3 → ℝ} : x ∈ rotationRegularLocus ↔ x ≠ 0 :=
   Iff.rfl
 
+/-- On `ℝ³ ∖ {0}` the anchor of the rotation algebroid has constant rank `2`. -/
+theorem finrank_anchorDistribution_restrict_rotationRegularLocus (x : rotationRegularLocus) :
+    finrank ℝ ((rotationAlgebroid.restrict rotationRegularLocus).anchorDistribution x) = 2 :=
+  (rotationAlgebroid.finrank_anchorDistribution_restrict rotationRegularLocus x).trans
+    (finrank_anchorDistribution_rotationAlgebroid (mem_rotationRegularLocus_iff.mp x.property))
+
 /-- **The smooth isotropy bundle of the rotations away from `0`**: over `ℝ³ ∖ {0}` the isotropy
-algebras of the rotation algebroid form a smooth bundle of Lie algebras. -/
-def rotationIsotropyLieAlgebroid :=
-  (rotationAlgebroid.restrict rotationRegularLocus).isotropyLieAlgebroid fun x ↦
-    (rotationAlgebroid.finrank_anchorDistribution_restrict rotationRegularLocus x).trans
-      (finrank_anchorDistribution_rotationAlgebroid (mem_rotationRegularLocus_iff.mp x.property))
+algebras of the rotation algebroid form a smooth bundle of Lie algebras, with zero anchor
+(`TauCeti.LieAlgebroid.isotropyLieAlgebroid_anchor`) and the pointwise isotropy bracket
+(`TauCeti.LieAlgebroid.isotropyLieAlgebroid_bracket_apply`). -/
+abbrev rotationIsotropyLieAlgebroid :=
+  (rotationAlgebroid.restrict rotationRegularLocus).isotropyLieAlgebroid
+    finrank_anchorDistribution_restrict_rotationRegularLocus
 
 /-- The fibres of the isotropy bundle of the rotations over `ℝ³ ∖ {0}` are the lines of rotations
 about the base points. -/
