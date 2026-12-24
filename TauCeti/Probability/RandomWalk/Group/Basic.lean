@@ -32,8 +32,9 @@ For summable `μ` with sum `m` the convolution powers satisfy `μ^{*(j+n)} = μ^
 (`TauCeti.convPow_add`) and `μ^{*n}` has sum `mⁿ` (`HasSum.convPow`). For nonnegative `μ` the
 return probabilities are then supermultiplicative (`TauCeti.returnProb_mul_returnProb_le`) and
 satisfy `0 ≤ p_n ≤ mⁿ`, so that `p_n^(1/n)` is bounded and `0 ≤ ρ(μ) ≤ m`
-(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`), and the `limsup` of the
-even roots `p_{2n}^(1/(2n))` is at most `ρ(μ)`
+(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`); more generally
+`p_n ≤ rⁿ` for every `n` gives `ρ(μ) ≤ r` (`TauCeti.walkSpectralRadius_le_of_returnProb_le_pow`).
+The `limsup` of the even roots `p_{2n}^(1/(2n))` is at most `ρ(μ)`
 (`TauCeti.limsup_returnProb_two_mul_rpow_le_walkSpectralRadius`); conversely, a bound
 `r^(2n) ≤ K p_{2n}` for all large `n` gives `r ≤ ρ(μ)`
 (`TauCeti.le_walkSpectralRadius_of_pow_le_mul_returnProb`). Moreover `p_j ^ n ≤ p_{j n}`
@@ -236,12 +237,21 @@ theorem walkSpectralRadius_nonneg {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) : 0 
   obtain ⟨n, hn⟩ := ha.exists
   exact (Real.rpow_nonneg (returnProb_nonneg h0 n) _).trans hn
 
+/-- **Upper bounds on the spectral radius.** For nonnegative `μ` on a monoid, if `p_n ≤ rⁿ` for
+every `n`, then `ρ(μ) ≤ r`. -/
+theorem walkSpectralRadius_le_of_returnProb_le_pow {μ : M → ℝ} {r : ℝ} (h0 : ∀ g, 0 ≤ μ g)
+    (h : ∀ n, returnProb μ n ≤ r ^ n) : walkSpectralRadius μ ≤ r := by
+  have hr : 0 ≤ r := by simpa using (returnProb_nonneg h0 1).trans (h 1)
+  exact limsup_le_of_le (isCoboundedUnder_le_of_le atTop fun n ↦
+      Real.rpow_nonneg (returnProb_nonneg h0 n) _)
+    ((eventually_ne_atTop 0).mono fun n hn ↦
+      (Real.rpow_le_rpow (returnProb_nonneg h0 n) (h n) (by positivity)).trans_eq
+        (Real.pow_rpow_inv_natCast hr hn))
+
 /-- The spectral radius of a nonnegative function is at most its total mass. -/
 theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m) :
     walkSpectralRadius μ ≤ m :=
-  limsup_le_of_le (isCoboundedUnder_le_of_le atTop fun n ↦
-      Real.rpow_nonneg (returnProb_nonneg h0 n) _)
-    ((eventually_ne_atTop 0).mono fun _ hn ↦ returnProb_rpow_inv_le h0 hμ hn)
+  walkSpectralRadius_le_of_returnProb_le_pow h0 (returnProb_le_pow h0 hμ)
 
 /-- For nonnegative summable `μ`, the `limsup` of the even roots `p_{2n}^(1/(2n))` is at most
 `ρ(μ)`, since the even times are a subsequence. -/
