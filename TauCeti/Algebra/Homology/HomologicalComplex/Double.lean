@@ -47,6 +47,8 @@ category with a zero object.
   `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
 * `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
+* `HomologicalComplex.double_zero_d`: the two-term complex of the zero morphism has zero
+  differential.
 * `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
   is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
@@ -94,6 +96,15 @@ theorem doubleMap_comp {Z₀ Z₁ : C} {g'' : Z₀ ⟶ Z₁} (σ₀ : Y₀ ⟶ Z
     doubleMap hi₀₁ h (τ₀ ≫ σ₀) (τ₁ ≫ σ₁) (by simp [comm', reassoc_of% comm]) =
       doubleMap hi₀₁ h τ₀ τ₁ comm ≫ doubleMap hi₀₁ h σ₀ σ₁ comm' := by
   ext <;> simp
+
+/-- The two-term complex of the zero morphism has zero differential. -/
+@[simp]
+theorem double_zero_d (i j : ι) : (double (0 : X₀ ⟶ X₁) hi₀₁).d i j = 0 := by
+  by_cases h : i = i₀ ∧ j = i₁ ∧ i₀ ≠ i₁
+  · obtain ⟨rfl, rfl, h⟩ := h
+    simp [double_d _ hi₀₁ h]
+  · -- The differential of `double` vanishes by definition outside this case.
+    exact dite_eq_right h
 
 variable (g) [DecidableEq ι]
 
