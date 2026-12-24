@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
-import TauCeti.Analysis.Matrix.IterativeMethods.Chebyshev
-import TauCeti.Analysis.Matrix.LDL
-import TauCeti.Analysis.Matrix.PosDef.Pencil
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
-# Preconditioned conjugate gradients
+# Preconditioned conjugate gradient iterates
 
 Let `A` be a positive definite matrix and `M` an invertible matrix, the *preconditioner*, for which
 systems `M z = r` are cheap to solve. The preconditioned conjugate gradient method for `A x = b`
@@ -30,11 +27,6 @@ which both sides use the convention `A⁻¹ = 0`.
 For positive definite `A` the iterates exist, are unique and are characterised by a Galerkin
 condition; these three facts need no assumption on `M`. With the convention `M⁻¹ = 0` for singular
 `M`, the only iterate is then `x₀`.
-
-If `M` is positive definite and `γ M ≤ A ≤ Γ M` in the Loewner order with `0 < γ`, the energy norm
-of the error decreases at the rate of the conjugate gradient method for a matrix of condition number
-`Γ / γ`, however badly conditioned `A` itself is. By `Matrix.IsHermitian.posSemidef_sub_smul_iff`
-the best constants are the extreme eigenvalues of `M⁻¹ A`.
 
 ## Main definitions
 
@@ -54,15 +46,11 @@ the best constants are the extreme eigenvalues of `M⁻¹ A`.
   `Matrix.IsPCGIterate.star_dotProduct_residual_eq_zero`.
 * `Matrix.existsUnique_isPCGIterate`: for positive definite `A`, the `k`-th iterate exists and is
   unique.
-* `Matrix.IsPCGIterate.energyNorm_sub_le`: the convergence bound
-  `‖x − A⁻¹ b‖_A ≤ 2 ((√κ − 1)/(√κ + 1))ᵏ ‖x₀ − A⁻¹ b‖_A` with `κ = Γ / γ`.
 
 ## References
 
 * Y. Saad, *Iterative Methods for Sparse Linear Systems*, 2nd ed., SIAM, 2003, §9.2.1,
   pp. 276–278.
-* W. Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, 2nd ed., Springer,
-  2016, Theorem 10.17 and (10.24), p. 242 (the convergence bound).
 -/
 
 public section
@@ -197,38 +185,5 @@ theorem existsUnique_isPCGIterate (hA : A.PosDef) (M : Matrix ι ι 𝕜) (b x�
 theorem IsPCGIterate.unique (hA : A.PosDef) (hx : IsPCGIterate A M b x₀ k x)
     (hy : IsPCGIterate A M b x₀ k y) : x = y :=
   (existsUnique_isPCGIterate hA M b x₀ k).unique hx hy
-
-/-- **Preconditioned conjugate gradient convergence bound.** If `M` is positive definite and
-`γ M ≤ A ≤ Γ M` in the Loewner order with `0 < γ`, the energy norm of the error after `k` steps is
-at most `2 ((√κ − 1)/(√κ + 1))ᵏ` times the initial energy error, where `κ = Γ / γ`. The bounds
-make `A` positive definite. -/
-theorem IsPCGIterate.energyNorm_sub_le (hM : M.PosDef) {γ Γ : ℝ} (hγ : 0 < γ)
-    (hlo : (A - γ • M).PosSemidef) (hhi : (Γ • M - A).PosSemidef)
-    (hx : IsPCGIterate A M b x₀ k x) :
-    energyNorm A (x - A⁻¹ *ᵥ b) ≤
-      2 * ((√(Γ / γ) - 1) / (√(Γ / γ) + 1)) ^ k * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
-  obtain ⟨P, hP⟩ := hM.exists_conjTranspose_mul_mul_eq_one
-  -- `M = C Cᴴ` for `C = M P`, whose inverse is `Pᴴ`, so the transformed matrix is `Pᴴ A P`
-  have hinv : Pᴴ * (M * P) = 1 := by rw [← Matrix.mul_assoc, hP]
-  have hC : IsUnit (M * P) := (isUnit_iff_isUnit_det _).2 (isUnit_det_of_left_inverse hinv)
-  have hMC : M = M * P * (M * P)ᴴ := by
-    rw [conjTranspose_mul, hM.isHermitian.eq, ← Matrix.mul_assoc, mul_eq_one_comm.1 hinv,
-      Matrix.one_mul]
-  have hlo' : (Pᴴ * A * P - γ • 1).PosSemidef := by
-    simpa [Matrix.mul_sub, Matrix.sub_mul, hP] using hlo.conjTranspose_mul_mul_same P
-  have hhi' : (Γ • 1 - Pᴴ * A * P).PosSemidef := by
-    simpa [Matrix.mul_sub, Matrix.sub_mul, hP] using hhi.conjTranspose_mul_mul_same P
-  have hA' : (Pᴴ * A * P).IsHermitian := by
-    simpa using hlo'.isHermitian.add (isHermitian_one.smul (IsSelfAdjoint.all γ))
-  have hspec (i : ι) : hA'.eigenvalues i ∈ Set.Icc γ Γ := by
-    have hi : (hA'.eigenvalues i : 𝕜) ∈ spectrum 𝕜 (1⁻¹ * (Pᴴ * A * P)) := by
-      simp [hA'.spectrum_eq_image_range]
-    exact ⟨RCLike.ofReal_le_ofReal.1 ((hA'.posSemidef_sub_smul_iff PosDef.one γ).1.1 hlo' _ hi),
-      RCLike.ofReal_le_ofReal.1 ((hA'.posSemidef_sub_smul_iff PosDef.one Γ).2.1 hhi' _ hi)⟩
-  have hx' := (isPCGIterate_iff_isCGIterate hC hMC b x₀ k x).1 hx
-  have hnorm := energyNorm_conjTranspose_mulVec_sub_inv_mulVec hC A b
-  simp only [inv_eq_left_inv hinv, conjTranspose_conjTranspose] at hx' hnorm
-  rw [← hnorm x, ← hnorm x₀]
-  exact hx'.energyNorm_sub_le hA' hγ hspec
 
 end Matrix

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Analysis.Matrix.IterativeMethods.PreconditionedConjugateGradient
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.Matrix.IterativeMethods.PreconditionedConjugateGradient.Convergence
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Data.Matrix.DotProduct
 
