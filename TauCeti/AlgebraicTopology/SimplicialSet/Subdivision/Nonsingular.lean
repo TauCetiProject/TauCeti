@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Nonsingular
 import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex.Face
+import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
 /-!
 # Subdivision of nonsingular simplicial sets
@@ -91,9 +92,10 @@ lemma sdFaceOrderHom_injective {n : ℕ} (σ : Δ[n] ⟶ X) [Mono σ] :
     Function.Injective (sdFaceOrderHom σ) := by
   intro c d h
   simp only [sdFaceOrderHom_apply] at h
-  have h₁ := (Subcomplex.image_le_image_iff σ).1 h.le
-  have h₂ := (Subcomplex.image_le_image_iff σ).1 h.ge
-  rw [face_le_face_iff, Finset.map_subset_map] at h₁ h₂
+  have h' := Subcomplex.image_injective σ h
+  have h₁ := (face_le_face_iff _ _).1 h'.le
+  have h₂ := (face_le_face_iff _ _).1 h'.ge
+  rw [Finset.map_subset_map] at h₁ h₂
   exact NonemptyFiniteChains.ext (le_antisymm h₁ h₂)
 
 /-- The faces of a simplex precomposed with a map of standard simplices are the faces spanned
@@ -102,7 +104,7 @@ lemma sdFaceOrderHom_stdSimplex_map_comp {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌)
     (σ : Δ[m] ⟶ X) (c : NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))) :
     sdFaceOrderHom (stdSimplex.map f ≫ σ) c =
       sdFaceOrderHom σ (c.map (SimplexCategory.toPartOrd.map f).hom) := by
-  rw [sdFaceOrderHom_apply, sdFaceOrderHom_apply, Subcomplex.image_comp, face_image_map]
+  rw [sdFaceOrderHom_apply, sdFaceOrderHom_apply, Subcomplex.image_comp, image_face]
   classical
   congr 2
   simp only [NonemptyFiniteChains.map, Finset.map_eq_image, Finset.image_image]
@@ -250,8 +252,7 @@ lemma sdToNerveSubcomplex_naturality {Y Z : SSet.{u}} (f : Y ⟶ Z) :
 `preservesMonomorphisms_sd` follows. -/
 private lemma mono_sd_map_boundary_ι (n : ℕ) : Mono (sd.map (boundary.{u} n).ι) := by
   have := nerve.mono_nerveMap_of_injective (Subcomplex.image_monotone (boundary.{u} n).ι)
-    fun _ _ h ↦ le_antisymm ((Subcomplex.image_le_image_iff _).1 h.le)
-      ((Subcomplex.image_le_image_iff _).1 h.ge)
+    (Subcomplex.image_injective _)
   have := Nonsingular.of_mono (boundary.{u} n).ι
   exact mono_of_mono_fac (sdToNerveSubcomplex_naturality (boundary.{u} n).ι)
 

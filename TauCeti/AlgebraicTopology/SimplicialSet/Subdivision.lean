@@ -210,6 +210,9 @@ The recursion is exposed so its object types compute in iterated-map signatures.
 @[simp]
 lemma sdIter_zero : sdIter.{u} 0 = 𝟭 SSet := (rfl)
 
+/-- At depth zero, iterated subdivision does not change a map. -/
+lemma sdIter_zero_map {X Y : SSet.{u}} (f : X ⟶ Y) : (sdIter 0).map f = f := (rfl)
+
 @[simp]
 lemma sdIter_succ (r : ℕ) : sdIter.{u} (r + 1) = sdIter r ⋙ sd := (rfl)
 

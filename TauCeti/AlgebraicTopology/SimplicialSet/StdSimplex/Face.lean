@@ -12,7 +12,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplex
 
 A simplex operator `f : ⦋n⦌ ⟶ ⦋m⦌` induces a map of standard simplices `Δ[n] ⟶ Δ[m]`. This map
 carries the face spanned by a set of vertices onto the face spanned by the image of that set
-(`SSet.stdSimplex.face_image_map`).
+(`SSet.stdSimplex.image_face`).
 -/
 
 public section
@@ -26,7 +26,7 @@ namespace SSet.stdSimplex
 /-- A map of standard simplices carries the face spanned by `S` onto the face spanned by the
 image of `S`. -/
 @[simp]
-lemma face_image_map {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (S : Finset (Fin (n + 1))) :
+lemma image_face {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (S : Finset (Fin (n + 1))) :
     (face.{u} S).image (stdSimplex.map f) = face (S.image f) := by
   classical
   ext ⟨k⟩ x

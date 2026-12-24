@@ -48,7 +48,7 @@ universe u v
 
 open CategoryTheory
 open scoped Simplicial
-open TauCeti.SSet (sdIter lastVertexIter)
+open TauCeti.SSet (sdIter lastVertexIter sdIter_zero_map mapsTo_toTop_map_lastVertexIter)
 
 namespace SSet
 
@@ -92,8 +92,10 @@ theorem sdIterRealizationHomeomorph_naturality [Y.Nonsingular] [Mono f] (r : ℕ
       toTop.map f (Y.sdIterRealizationHomeomorph r z) := by
   induction r with
   | zero =>
-    rw [sdIterRealizationHomeomorph_zero_apply]
-    exact X.sdIterRealizationHomeomorph_zero_apply _
+    rw [sdIterRealizationHomeomorph_zero_apply, sdIterRealizationHomeomorph_zero_apply,
+      sdIter_zero_map]
+    -- Only the type of `z` still mentions `sdIter 0`, which unfolds to `𝟭 SSet`.
+    rfl
   | succ r ih =>
     rw [sdIterRealizationHomeomorph_succ_apply, sdIterRealizationHomeomorph_succ_apply, ← ih]
     exact congrArg _ (sdRealizationHomeomorph_naturality ((sdIter r).map f) z)
@@ -106,8 +108,11 @@ theorem sdIterRealizationHomeomorph_preimage_range (r : ℕ) :
       Set.range (toTop.map ((sdIter r).map f)) := by
   induction r with
   | zero =>
-    exact Set.ext fun z ↦ iff_of_eq
-      (congrArg (· ∈ Set.range (toTop.map f)) (X.sdIterRealizationHomeomorph_zero_apply z))
+    rw [sdIter_zero_map]
+    ext z
+    rw [Set.mem_preimage, sdIterRealizationHomeomorph_zero_apply]
+    -- Only the type of `z` still mentions `sdIter 0`, which unfolds to `𝟭 SSet`.
+    rfl
   | succ r ih =>
     have h : X.sdIterRealizationHomeomorph (r + 1) ⁻¹' Set.range (toTop.map f) =
         ((sdIter r).obj X).sdRealizationHomeomorph ⁻¹'
