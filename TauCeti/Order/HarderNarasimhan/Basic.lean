@@ -65,6 +65,8 @@ truncation of automorphic forms and stacks of shtukas.
   destabilizing element.
 * `TauCeti.RankDegree.IsHNSeries.length_eq_one_iff`: the series is trivial exactly when the
   interval is semistable.
+* `TauCeti.RankDegree.semistable_iff_forall_slope_le`: `[a, b]` is semistable exactly when
+  `[c, b]` has at least the slope of `[a, b]` for every `c` in `[a, b)`.
 
 ## References
 
@@ -212,6 +214,23 @@ theorem Semistable.degree_inf_sub_le {D : RankDegree L 𝕜} (h : D.Semistable a
     congr 1
     linarith
   linarith
+
+/-- The interval `[a, b]` is semistable exactly when every `c ∈ [a, b)` has slope up to `b` at
+least the slope of `[a, b]`. -/
+theorem semistable_iff_forall_slope_le :
+    D.Semistable a b ↔ ∀ c, a ≤ c → c < b → D.slope a b ≤ D.slope c b := by
+  rw [semistable_iff]
+  constructor
+  · intro h c hac hcb
+    have h1 := D.degree_sub_degree_eq_slope_mul (hac.trans hcb.le)
+    have h2 := Semistable.degree_sub_le (D := D) h hac hcb.le
+    exact (D.le_slope_iff hcb).2 (by linarith)
+  · intro h c hac hcb
+    rcases hcb.lt_or_eq with hcb | rfl
+    · have h1 := D.degree_sub_degree_eq_slope_mul (hac.le.trans hcb.le)
+      have h2 := (D.le_slope_iff hcb).1 (h c hac.le hcb)
+      exact (D.slope_le_iff hac).2 (by linarith)
+    · exact le_rfl
 
 /-! ### Maximal destabilizing elements -/
 
@@ -486,12 +505,8 @@ theorem eq (hp : D.IsHNSeries p) (hq : D.IsHNSeries q) (hhead : p.head = q.head)
 the interval between its endpoints is semistable. -/
 theorem length_eq_one_iff (hp : D.IsHNSeries p) (h : p.head < p.last) :
     p.length = 1 ↔ D.Semistable p.head p.last := by
-  have hne : p.length ≠ 0 := by
-    intro h0
-    have h0' : (0 : Fin (p.length + 1)) = Fin.last _ := by
-      ext
-      simp [h0]
-    exact h.ne (congrArg p h0')
+  have hne : p.length ≠ 0 := RelSeries.length_ne_zero_of_nontrivial
+    ⟨_, p.head_mem, _, p.last_mem, h.ne⟩
   have hmd := hp.isMaxDestabilizing_head hne
   have : NeZero p.length := ⟨hne⟩
   -- The index `1` is the successor of `0`, so its value is `1`.

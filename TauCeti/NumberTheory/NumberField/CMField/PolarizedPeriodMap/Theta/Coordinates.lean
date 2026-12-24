@@ -62,6 +62,9 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 
 ## Main results
 
+* `TauCeti.PolarizedPeriodMap.exists_liftPoint_levelTorsion_sub_mem_periodLattice`: up to the
+  exponent bound of `D`, the points `a_l` over the level classes meet every class of the dual of
+  `Λ_0` for `r ^ j E_B` modulo `Λ_0`.
 * `TauCeti.PolarizedPeriodMap.exists_perm_add_liftPoint_sub_liftPoint_mem`: translations by `Λ_S`
   permute the points over `S` modulo `Λ_0`, for every subgroup `S`.
 * `TauCeti.PolarizedPeriodMap.liftPoint_sum_smul_sub_mem_periodLattice`: `a_t` is `𝓞_E`-linear
@@ -144,6 +147,17 @@ theorem periodPoint_sub_liftPoint_mem_periodLattice {y : n → E}
     x.periodPoint y - x.liftPoint t ∈ x.periodLattice := by
   obtain ⟨z, hz, hza⟩ := x.exists_periodPoint_eq_liftPoint t
   rw [← hza, periodPoint_sub_periodPoint_mem_periodLattice_iff, hy, hz]
+
+/-- For `j` at most the exponent bound `i₀` of `D`, the points `a_l` over the level classes `l`
+meet every class of the dual of `Λ_0` for `r ^ j E_B` modulo `Λ_0`. -/
+theorem exists_liftPoint_levelTorsion_sub_mem_periodLattice {j : ℕ} (hj : j ≤ D.exponentBound)
+    {u : V} (hu : u ∈ (D.paddedNorm ^ j • x.form.riemannForm).dualSubmodule x.periodLattice) :
+    ∃ l : D.levelTorsion, x.liftPoint l - u ∈ x.periodLattice := by
+  rw [x.dualSubmodule_nsmul_periodLattice (pow_ne_zero j D.paddedNorm_ne_zero)] at hu
+  obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
+  refine ⟨⟨g.torsionClass y, D.mem_levelTorsion_iff.mpr (D.level_smul_eq_zero j _ hj hy)⟩, ?_⟩
+  rw [← neg_mem_iff, neg_sub]
+  exact x.periodPoint_sub_liftPoint_mem_periodLattice rfl
 
 /-- `a_t ∈ Λ_S` exactly when `t ∈ S`. -/
 @[simp]
