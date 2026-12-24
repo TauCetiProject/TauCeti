@@ -73,6 +73,8 @@ The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit 
   `TauCeti.exists_shiftedDyadicFiltration_sub_one_superset_addHaar_le`: regularity of the
   filtration, for a measure under which each cube has at most `K` times the mass of each of its
   children, and with `K = 2ᵈ` for additive Haar measures, `d` being the dimension.
+* `TauCeti.measure_eq_top_of_measurableSet_iInf_shiftedDyadicFiltration`: in positive dimension, a
+  nonempty set measurable at every time has infinite measure for additive Haar measures.
 
 ## References
 
@@ -241,6 +243,25 @@ theorem exists_shiftedDyadicFiltration_sub_one_superset_addHaar_le [Fintype ι]
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
       mul_comm]
   rw [Measure.isAddLeftInvariant_eq_smul μ volume, smul_apply, smul_apply, hvol, mul_smul_comm]
+
+/-- **Tail events of a shifted dyadic filtration are empty or of infinite measure** for an additive
+Haar measure, in positive dimension: a nonempty set measurable at every time contains cubes of
+every level. -/
+theorem measure_eq_top_of_measurableSet_iInf_shiftedDyadicFiltration [Finite ι] [Nonempty ι]
+    {μ : Measure (ι → ℝ)} [μ.IsAddHaarMeasure] {a : ι → Fin 3} {A : Set (ι → ℝ)}
+    (hA : MeasurableSet[⨅ n, shiftedDyadicFiltration a n] A) (hne : A.Nonempty) : μ A = ∞ := by
+  have := Fintype.ofFinite ι
+  obtain ⟨x, hx⟩ := hne
+  have hsub (k : ℤ) : shiftedDyadicCube a k (shiftedDyadicIndex a k x) ⊆ A := by
+    have h := MeasurableSpace.measurableSet_iInf.1 hA (-k)
+    rw [shiftedDyadicFiltration_eq_comap, neg_neg] at h
+    simpa only [preimage_shiftedDyadicIndex_singleton] using h.preimage_singleton_subset_of_comap hx
+  have hvol : volume A = ∞ := top_le_iff.1 <|
+    le_of_tendsto' (tendsto_volume_dyadicCube_atTop fun _ ↦ (0 : ι → ℤ)) fun k ↦ by
+      rw [volume_dyadicCube, ← volume_shiftedDyadicCube a k (shiftedDyadicIndex a k x)]
+      exact measure_mono (hsub k)
+  rw [Measure.isAddLeftInvariant_eq_smul μ volume, smul_apply, hvol, ENNReal.smul_top,
+    ite_eq_right (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne']
 
 variable [Finite ι] {μ : Measure (ι → ℝ)} [IsFiniteMeasureOnCompacts μ]
 
