@@ -56,7 +56,15 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   frame, `P ⊗ Qᵀ` acts on adelic `n′ × n` matrices as `X ↦ x_T⁻¹ P X Q x_S`.
 * `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
   `Hom(S · g, T · h)`.
+* `TauCeti.FramedHermitianSpace.rationalCoords_hom_onHom_fst`,
+  `TauCeti.FramedHermitianSpace.rationalCoords_hom_onHom_snd`: the rational coordinates of
+  `x ↦ h x g⁻¹` are `B ⊗ (A⁻¹)ᵀ`, for the rational coordinates `A` of `g` and `B` of `h`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_eq_finitePart_onHom_ofFinite`: the finite part of
+  `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`.
+* `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite`,
+  `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one`: for finite points
+  `(1, k)`, `(1, k′)`, the action `x ↦ k′ x k⁻¹` is a finite point.
 * `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite`: for finite points `(1, k)`, `(1, k′)`,
   the finite part of `x ↦ k′ x k⁻¹` is `k′ ⊗ (k⁻¹)ᵀ`, and
   `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom` states it as a
@@ -423,6 +431,14 @@ theorem infinitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
     infinitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) = 1 :=
   Subtype.ext <| Units.ext <| by simp
 
+/-- The finite part of `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`. -/
+theorem finitePart_onHom_eq_finitePart_onHom_ofFinite
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
+    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) =
+      finitePart E (pairSigns s' s) (onHom E s s'
+        (ofFinite E s (finitePart E s g), ofFinite E s' (finitePart E s' h))) :=
+  Subtype.ext <| Units.ext <| by simp
+
 /-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the finite point `(1, k₀)`,
 where `k₀` is its finite part. -/
 @[simp]
@@ -433,6 +449,15 @@ theorem ofFinite_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
       onHom E s s' (ofFinite E s k, ofFinite E s' k') := by
   conv_rhs => rw [← ofFinite_finitePart_mul_ofInfinite_infinitePart (onHom E s s' _)]
   rw [infinitePart_onHom_ofFinite, map_one, mul_one]
+
+/-- `x ↦ x g⁻¹` for a finite point `g = (1, k)` is the finite point `(1, k₀)`, where `k₀` is its
+finite part. -/
+@[simp]
+theorem ofFinite_finitePart_onHom_mk_ofFinite_one (k : finiteAdelicUnitaryGroup E n) :
+    ofFinite E (pairSigns s' s)
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, 1))) =
+      onHom E s s' (ofFinite E s k, 1) := by
+  rw [← map_one (ofFinite E s'), ofFinite_finitePart_onHom_ofFinite]
 
 /-- The finite part of `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the matrix
 `k′ ⊗ (k⁻¹)ᵀ`. -/
@@ -574,6 +599,28 @@ theorem smul_onHom_hom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
   rw [frame_smul, MulOpposite.unop_op, adelicUnitaryGroup.coe_onHom]
   simp only [hom, frame_smul, MulOpposite.unop_op, Prod.mk_mul_mk, Prod.fst_mul, Prod.snd_mul,
     ← map_mul]
+
+/-- At the infinite places, the rational coordinates of `x ↦ h x g⁻¹` on `Hom(S, T)` are
+`B ⊗ (A⁻¹)ᵀ`, where `A` and `B` are those of `g` and `h`. -/
+@[simp]
+theorem rationalCoords_hom_onHom_fst (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    ((S.hom T).rationalCoords (adelicUnitaryGroup.onHom E s s' p)).1 =
+      (T.rationalCoords p.2).1 ⊗ₖ ((S.rationalCoords p.1).1⁻¹)ᵀ := by
+  rw [← rationalCoords_inv_fst]
+  simp only [rationalCoords_fst, coe_frame_fst_hom, adelicUnitaryGroup.coe_onHom_fst,
+    inv_kronecker, ← mul_kronecker_mul, transpose_mul, ← transpose_nonsing_inv]
+  simp [Matrix.mul_assoc]
+
+/-- At the finite places, the rational coordinates of `x ↦ h x g⁻¹` on `Hom(S, T)` are
+`B ⊗ (A⁻¹)ᵀ`, where `A` and `B` are those of `g` and `h`. -/
+@[simp]
+theorem rationalCoords_hom_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    ((S.hom T).rationalCoords (adelicUnitaryGroup.onHom E s s' p)).2 =
+      (T.rationalCoords p.2).2 ⊗ₖ ((S.rationalCoords p.1).2⁻¹)ᵀ := by
+  rw [← rationalCoords_inv_snd]
+  simp only [rationalCoords_snd, coe_frame_snd_hom, adelicUnitaryGroup.coe_onHom_snd,
+    inv_kronecker, ← mul_kronecker_mul, transpose_mul, ← transpose_nonsing_inv]
+  simp [Matrix.mul_assoc]
 
 /-- **Rational points of the space of maps.** If `k ∈ U(J_T ⊗ (J_S⁻¹)ᵀ)` is the Kronecker product
 `γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, its rational embedding is the action

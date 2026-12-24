@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import Mathlib.Probability.HasLaw
+public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Integral.Gamma
@@ -52,6 +53,8 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   integral) for every parameter value.
 * `TauCeti.Probability.mutuallySingular_stableMeasure_zero_scale`: a zero-scale stable law is
   singular with respect to Lebesgue measure.
+* `TauCeti.Probability.not_isDegenerate_stableMeasure`: a stable law of positive scale is not a
+  point mass.
 * `TauCeti.Probability.hasPDF_of_hasLaw_stableMeasure`,
   `TauCeti.Probability.pdf_eq_stablePDF_of_hasLaw_stableMeasure` and
   `TauCeti.Probability.rnDeriv_stableMeasure`: the density interfaces.
@@ -141,11 +144,8 @@ zero. -/
 theorem stablePDFReal_zero_scale (α β m x : ℝ) : stablePDFReal α β 0 m x = 0 := by
   by_cases hv : α ∈ Ioc 0 2 ∧ |β| ≤ 1
   · obtain ⟨hα, hβ⟩ := hv
-    refine Measure.charFunDensity_of_not_integrable (fun h ↦ ?_) x
-    have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) := h.norm.congr (ae_of_all _ fun t ↦ by
-      simp [norm_charFun_stableMeasure hα hβ, Real.zero_rpow hα.1.ne'])
-    simp only [integrable_const_iff, one_ne_zero, false_or] at h1
-    simpa [Real.volume_univ] using measure_lt_top (volume : Measure ℝ) univ
+    rw [stablePDFReal_def, stableMeasure_zero_scale hα hβ, Measure.charFunDensity_dirac,
+      Pi.zero_apply]
   · exact stablePDFReal_of_invalid
       (by simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc] using hv) 0 m x
 
@@ -263,6 +263,12 @@ theorem stableMeasure_absolutelyContinuous (hs : 0 < s) :
 theorem stableMeasure_singleton (hs : 0 < s) (x : ℝ) :
     stableMeasure α β s m {x} = 0 :=
   stableMeasure_absolutelyContinuous hs (measure_singleton x)
+
+/-- A stable law of positive scale is not a point mass. -/
+theorem not_isDegenerate_stableMeasure (hs : 0 < s) (m : ℝ) :
+    ¬ IsDegenerate (stableMeasure α β s m) := by
+  have : NullSingletonClass (stableMeasure α β s m) := ⟨stableMeasure_singleton hs⟩
+  exact Measure.not_isDegenerate_of_nullSingletonClass _
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m : ℝ}
 

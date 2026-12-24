@@ -83,6 +83,8 @@ isomorphism `(Mₙ(R))ᵐᵒᵖ ≃+* Mₙ(Rᵐᵒᵖ)` (`RingEquiv.mopMatrix`).
   and `TauCeti.KZero.matrixEquiv_symm_of_finiteProjectiveModulesRegular`: the right Morita
   isomorphism sends `[P]` to the class of the rows `P^ι` and `[R]` to the row class, and its inverse
   sends the regular class of `Matrix ι ι R` to `card ι • [R]`.
+* `TauCeti.KZero.matrixEquiv_of_ofIdempotent_comp`: the right Morita isomorphism sends the class of
+  the flattening of an idempotent matrix over `Matrix ι ι R` to the class of that matrix.
 * `TauCeti.kZero_matrix_divisionRing`: over a division ring `D`, `KZero (Matrix ι ι D) ≃+ ℤ` with
   the corner classes going to `1` and the regular class to `card ι`.
 
@@ -402,6 +404,32 @@ theorem matrixEquiv_of_finiteProjectiveModulesRegular :
     matrixEquiv R ι (SplitK0.of.{u} (finiteProjectiveModulesRegular Rᵐᵒᵖ)) =
       SplitK0.of.{u} (matrixRow R ι) :=
   matrixEquiv_of R ι _ _ (rowAddEquiv R ι) (rowAddEquiv_smul R ι)
+
+variable {R ι} in
+/-- **The Morita isomorphism on idempotents.** An idempotent matrix `e` with entries in
+`Matrix ι ι R` flattens to an idempotent matrix over `R`, and `TauCeti.KZero.matrixEquiv` sends the
+class of the flattening to the class of `e`. -/
+@[simp]
+theorem matrixEquiv_of_ofIdempotent_comp {m : Type*} [Fintype m] {e : Matrix m m (Matrix ι ι R)}
+    (he : IsIdempotentElem e) :
+    matrixEquiv R ι (SplitK0.of.{u} (FiniteProjectiveModules.ofIdempotent _ he.matrix_comp)) =
+      SplitK0.of.{u} (FiniteProjectiveModules.ofIdempotent e he) := by
+  let f := FiniteProjectiveModules.ofIdempotentLinearEquiv _ he.matrix_comp
+  let g := FiniteProjectiveModules.ofIdempotentLinearEquiv e he
+  refine matrixEquiv_of R ι _ _ (((AddEquiv.piCongrRight fun _ ↦ f.toAddEquiv).trans
+    (Matrix.rangeMulVecBilinCompEquiv e)).trans g.symm.toAddEquiv) fun A v ↦ g.injective ?_
+  ext i a b
+  simp [Matrix.mul_apply, f, g]
+
+variable {R ι} in
+/-- The inverse Morita isomorphism sends the class of an idempotent matrix with entries in
+`Matrix ι ι R` to the class of its flattening. -/
+@[simp]
+theorem matrixEquiv_symm_of_ofIdempotent {m : Type*} [Fintype m] {e : Matrix m m (Matrix ι ι R)}
+    (he : IsIdempotentElem e) :
+    (matrixEquiv R ι).symm (SplitK0.of.{u} (FiniteProjectiveModules.ofIdempotent e he)) =
+      SplitK0.of.{u} (FiniteProjectiveModules.ofIdempotent _ he.matrix_comp) := by
+  rw [AddEquiv.symm_apply_eq, matrixEquiv_of_ofIdempotent_comp]
 
 /-- The inverse of `TauCeti.KZero.matrixEquiv` sends the class of the row module to `[R]`. -/
 @[simp]
