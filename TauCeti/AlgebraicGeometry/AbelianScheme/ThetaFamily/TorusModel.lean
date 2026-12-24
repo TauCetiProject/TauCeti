@@ -10,10 +10,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Coordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group.Section
-import TauCeti.AlgebraicGeometry.GroupScheme.Reduction.Dense
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates.TensorPow
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Commutator
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Isomorphism
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.WeilPairing
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar.CyclotomicCharacter
@@ -56,8 +56,8 @@ makes `N ⊗ N ⊗ β^* N` isomorphic to `(β + 1)^* N`; their theta coordinates
 
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.complexPointFamily_comp_leftTranslation`: the
   translation by the section at `t` moves the complex point at `z` to the one at `z + a_t`.
-* `TauCeti.PELData.ThetaFamily.Object.TorusModel.dense_range`: over a valuative arc, the complex
-  points of a model are dense.
+* `TauCeti.PELData.ThetaFamily.Object.TorusModel.dense_range_complexPointFamily`: over a valuative
+  arc, the complex points of a model are dense.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_isSectionLift_periodPoint`: the theta law
   for the translation by `e (Q y)`, `[y]_g ∈ T`.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_isSectionLift_of_mem_dualSubmodule`: over
@@ -199,14 +199,14 @@ noncomputable def torsionSectionHom :
 /-- The section at `t` is the section of the point `e (a_t)`. -/
 theorem torsionSectionHom_apply (t : n → AdeleQuotient (𝓞 E) E) :
     (m.torsionSectionHom t).toMul =
-      (unitHomEquiv x.datum.toOver).symm (m.torsionPointHom t).toMul :=
-  congrFun (coe_unitHomMulEquiv_symm x.datum.toOver) _
+      (unitHomMulEquiv x.datum.toOver).symm (m.torsionPointHom t).toMul :=
+  (rfl)
 
 /-- The section at the class `t` has underlying morphism `e (a_t)`. -/
 @[simp]
 theorem torsionSectionHom_left (t : n → AdeleQuotient (𝓞 E) E) :
     (m.torsionSectionHom t).toMul.left = (m.expMap (Y.liftPoint t)).toMul.val := by
-  rw [torsionSectionHom_apply, unitHomEquiv_symm_apply_left, torsionPointHom_apply]
+  rw [torsionSectionHom_apply, unitHomMulEquiv_symm_apply_left, torsionPointHom_apply]
 
 /-- The uniformization of a model takes the same value at `Q y` and at the point `a_[y]` over the
 class of `y`. -/
@@ -219,10 +219,10 @@ theorem expMap_liftPoint_torsionClass (y : n → E) :
 `z + b`. -/
 theorem complexPointFamily_comp_leftTranslation_expMap (b z : V) :
     complexPointFamily x m.expMap z ≫
-        (leftTranslation ((unitHomEquiv x.datum.toOver).symm (m.expMap b).toMul)).hom.left =
+        (leftTranslation ((unitHomMulEquiv x.datum.toOver).symm (m.expMap b).toMul)).hom.left =
       complexPointFamily x m.expMap (z + b) := by
   simp only [complexPointFamily, mapAlgHom_val, Category.assoc, leftTranslation_hom]
-  rw [val_comp_mulLeft_left, Equiv.apply_symm_apply, add_comm z, map_add, toMul_add]
+  rw [val_comp_mulLeft_left, MulEquiv.apply_symm_apply, add_comm z, map_add, toMul_add]
 
 /-- The translation by the section at `t` moves the complex point at `z` to the one at
 `z + a_t`. -/
@@ -233,23 +233,23 @@ theorem complexPointFamily_comp_leftTranslation (t : n → AdeleQuotient (𝓞 E
     complexPointFamily_comp_leftTranslation_expMap]
 
 /-- The complex points of a model over a valuation ring with fraction field `ℂ` are dense. -/
-theorem dense_range [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
+theorem dense_range_complexPointFamily [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
     Dense (Set.range fun z ↦ (complexPointFamily x m.expMap z) (IsLocalRing.closedPoint ℂ)) := by
   have := x.datum.toAbelianScheme.smooth
   have := x.datum.toAbelianScheme.isProper
-  refine (GroupScheme.dense_range_specMap_comp_left (K := ℂ) x.datum.toOver).mono ?_
+  refine (AlgebraicGeometry.dense_range_specMap_comp_left (K := ℂ) x.datum.toOver).mono ?_
   rintro _ ⟨P, rfl⟩
-  obtain ⟨z, hz⟩ := m.isUniformization.surjective (Additive.ofMul (unitHomEquiv _ P))
+  obtain ⟨z, hz⟩ := m.isUniformization.surjective (Additive.ofMul (unitHomMulEquiv _ P))
   refine ⟨z, ?_⟩
-  simp only [complexPointFamily, mapAlgHom_val, hz, toMul_ofMul, unitHomEquiv_apply_val]
+  simp only [complexPointFamily, mapAlgHom_val, hz, toMul_ofMul, unitHomMulEquiv_apply_val]
   -- `IsScalarTower.toAlgHom O O ℂ` is `algebraMap O ℂ` as a ring map, by definition
   rfl
 
 /-- **The Weil pairing of a model, on roots of unity.** For `κ : O →+* ℂ` there is a unit `ε` of
 `Ô_ℚ` such that for classes `[y]`, `[z]` killed by `k` some `c : O` has image in `ℂ` the phase
 `exp (2πi k E_B (a_[z], a_[y]))` and `κ c = ψ_f (ε k ξ zᴴ y)`. -/
-theorem exists_zhatUnit_forall_exists [IsDomain O] [IsIntegrallyClosed O] [IsFractionRing O ℂ]
-    (κ : O →+* ℂ) :
+theorem exists_zhatUnit_forall_exists_circleExp_riemannForm [IsDomain O] [IsIntegrallyClosed O]
+    [IsFractionRing O ℂ] (κ : O →+* ℂ) :
     ∃ ε : (integralAdeles ℤ ℚ)ˣ, ∀ (k : ℕ) (y z : n → 𝔸ᶠ[E]), k • adelicClass y = 0 →
       k • adelicClass z = 0 → ∃ c : O,
         algebraMap O ℂ c = Circle.exp (2 * Real.pi * (k • m.appellHumbertData).riemannForm
@@ -316,7 +316,8 @@ theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply [IsDomain O] [Valua
   refine HasThetaCoordinates.comp_eq_smul_comp (k := O)
     (φ := fun z ↦ mapAlgHom (IsScalarTower.toAlgHom O O ℂ) (m.expMap z).toMul)
     (fun z ↦ m.isUniformization.isAnalyticFamilyAt z) (fun l z ↦ ?_)
-    (m.hasThetaCoordinates.tensorPowProdSection k) (fun z ↦ ?_) m.dense_range hΦ' hΨ'
+    (m.hasThetaCoordinates.tensorPowProdSection k) (fun z ↦ ?_) m.dense_range_complexPointFamily
+    hΦ' hΨ'
     (fun z ↦ m.complexPointFamily_comp_leftTranslation _ z)
     (fun z ↦ m.complexPointFamily_comp_leftTranslation _ z) hc _
   · rw [map_add, (m.expMap_eq_zero_iff l).2 l.property, add_zero]
@@ -331,7 +332,7 @@ noncomputable def fullStructure [IsDomain O] [ValuationRing O] [IsFractionRing O
   torsionPoint_smul a l := by
     ext1
     rw [Over.comp_left, torsionSectionHom_apply, torsionSectionHom_apply,
-      unitHomEquiv_symm_apply_left, unitHomEquiv_symm_apply_left, torsionPointHom_smul]
+      unitHomMulEquiv_symm_apply_left, unitHomMulEquiv_symm_apply_left, torsionPointHom_smul]
     exact m.expMap_scalarAction a _
   injective := (unitHomMulEquiv x.datum.toOver).symm.toAdditive.injective.comp
     m.torsionPointHom_injective
@@ -342,7 +343,7 @@ noncomputable def fullStructure [IsDomain O] [ValuationRing O] [IsFractionRing O
     exact (m.levelPoint_left l).symm
   weilPairing κ := by
     have := (ValuationRing.integers O ℂ).isIntegrallyClosed
-    obtain ⟨ε, h⟩ := m.exists_zhatUnit_forall_exists κ
+    obtain ⟨ε, h⟩ := m.exists_zhatUnit_forall_exists_circleExp_riemannForm κ
     refine ⟨ε, fun k y z hy hz ↦ ?_⟩
     obtain ⟨c, hc, hκc⟩ := h k y z hy hz
     exact ⟨c, hκc, fun Φ' Ψ' hΦ' hΨ' i ↦
@@ -365,12 +366,12 @@ theorem fullStructure_torsionPoint_left [IsDomain O] [ValuationRing O] [IsFracti
 
 /-- For `y ∈ Eⁿ` with class `[y]_g` in `T`, the section `e (Q y)` is the level point of
 `[y]_g`. -/
-theorem unitHomEquiv_symm_expMap_eq_dualLevelPoint {y : n → E}
+theorem unitHomMulEquiv_symm_expMap_eq_dualLevelPoint {y : n → E}
     (hy : g.torsionClass y ∈ D.dualTorsion) :
-    (unitHomEquiv x.datum.toOver).symm (m.expMap (Y.periodPoint y)).toMul =
+    (unitHomMulEquiv x.datum.toOver).symm (m.expMap (Y.periodPoint y)).toMul =
       x.datum.dualLevelPoint (.ofAdd ⟨_, hy⟩) := by
   ext1
-  rw [unitHomEquiv_symm_apply_left, ThetaDatum.dualLevelPoint_apply,
+  rw [unitHomMulEquiv_symm_apply_left, ThetaDatum.dualLevelPoint_apply,
     ← expMap_liftPoint_torsionClass]
   exact (m.levelPoint_left (AddSubgroup.inclusion D.dualTorsion_le_levelTorsion ⟨_, hy⟩)).symm
 
@@ -382,13 +383,13 @@ theorem exists_isSectionLift_periodPoint {y : n → E} (hy : g.torsionClass y �
     (hθ : IsThetaStructure (D.lagrangian.addSubgroupOf D.dualTorsion) x.datum.dualLevelPoint
       x.datum.lineBundle x.datum.coordinate c) :
     ∃ Φ : Γ(x.datum.lineBundle.obj, ⊤) →ₗ[O] Γ(x.datum.lineBundle.obj, ⊤),
-      (leftTranslation ((unitHomEquiv x.datum.toOver).symm
+      (leftTranslation ((unitHomMulEquiv x.datum.toOver).symm
         (m.expMap (Y.periodPoint y)).toMul)).hom.left.IsSectionLift x.datum.lineBundle.obj
         x.datum.lineBundle.obj Φ ∧
       ∀ t, Φ (x.datum.coordinate t) = c ⟨_, hy⟩ t • x.datum.coordinate (⟨_, hy⟩ + t) := by
   obtain ⟨Φ, hΦ, hΦX⟩ := hθ.theta_law 1 ⟨_, hy⟩
   refine ⟨Φ, hΦ.of_eq ?_, fun t ↦ by rw [hΦX t, Units.val_one, one_smul]⟩
-  rw [m.unitHomEquiv_symm_expMap_eq_dualLevelPoint hy, Units.val_one, zpow_one, Category.id_comp]
+  rw [m.unitHomMulEquiv_symm_expMap_eq_dualLevelPoint hy, Units.val_one, zpow_one, Category.id_comp]
 
 /-- **Lifts of translations by the dual lattice**. Over a local ring, for `b` in the
 dual of `Λ_0` for the Riemann form of `B`, `#T • b ∈ Λ_0`, and the translation by the section
@@ -398,7 +399,7 @@ theorem exists_isSectionLift_of_mem_dualSubmodule [IsLocalRing O] {b : V}
     (hb : b ∈ Y.form.riemannForm.dualSubmodule Y.periodLattice) :
     Nat.card D.dualTorsion • b ∈ Y.periodLattice ∧
       ∃ Φ : Γ(x.datum.lineBundle.obj, ⊤) →ₗ[O] Γ(x.datum.lineBundle.obj, ⊤),
-        (leftTranslation ((unitHomEquiv x.datum.toOver).symm
+        (leftTranslation ((unitHomMulEquiv x.datum.toOver).symm
           (m.expMap b).toMul)).hom.left.IsSectionLift x.datum.lineBundle.obj
           x.datum.lineBundle.obj Φ ∧
         (Submodule.span O (Set.range x.datum.coordinate)).map Φ ≤

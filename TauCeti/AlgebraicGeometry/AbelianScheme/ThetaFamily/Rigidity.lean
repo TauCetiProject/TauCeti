@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.ClassLawsRigidity
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.UnramifiedKernel
-import TauCeti.AlgebraicGeometry.LineBundle.Theta.TranslationKernel
 
 /-!
 # Rigidity of objects of theta families

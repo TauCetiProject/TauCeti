@@ -99,10 +99,10 @@ theorem periodStructure_apply_of_ne (J : Matrix n n ℂ) (y : Φ → n → ℂ) 
   simp [periodStructure, h]
 
 /-- The period structure determines its matrix. -/
-theorem periodStructure_injective {J J' : Matrix n n ℂ}
-    (h : ∀ y, Φ.periodStructure φ₀ J y = Φ.periodStructure φ₀ J' y) : J = J' := by
+theorem periodStructure_injective : Function.Injective (Φ.periodStructure (n := n) φ₀) := by
+  intro J J' h
   refine Matrix.ext_iff_mulVec.2 fun v ↦ ?_
-  have h₀ := congrFun (h fun _ ↦ v) φ₀
+  have h₀ := congrFun (LinearMap.congr_fun h fun _ ↦ v) φ₀
   rw [periodStructure_apply_self, periodStructure_apply_self] at h₀
   exact smul_right_injective _ Complex.I_ne_zero h₀
 

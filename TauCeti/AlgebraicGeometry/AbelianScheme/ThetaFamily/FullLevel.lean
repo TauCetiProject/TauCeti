@@ -149,20 +149,12 @@ theorem FullLevelStructure.exists_isSectionLift {R : Type u} [CommRing R] [IsLoc
   rw [LineBundleClass.mk_tensorPow]
   exact x.hasClassLaws.parallelogramLaw.mem_pairingKernel_pow (e.torsionPoint_pow_eq_one hl)
 
-end TauCeti.PELData.ThetaFamily.Object
-
-namespace TauCeti.PELData.ThetaFamily.Object
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
-  {n : Type} [Fintype n] {D : PELData E Φ φ₀ n} {S : Scheme.{0}}
-  {τ : S ⟶ Spec (.of (𝓞 E))} {X : D.ThetaFamily S τ}
-
 /-- The pull-back of the sections of a full level structure along a local homomorphism `R → K` to
 a field of characteristic zero is injective: a section killed by `m ≠ 0` that becomes trivial over
 `K` is trivial, since `m` is invertible in `R`. -/
-theorem FullLevelStructure.injective_pullSection {R : Type} [CommRing R] [IsLocalRing R]
-    {x : X.Object (Spec (.of R))} (e : FullLevelStructure X x) {K : Type} [Field K] [CharZero K]
-    (φ : R →+* K) [IsLocalHom φ] :
+theorem FullLevelStructure.pullSection_comp_torsionPoint_injective {R : Type u} [CommRing R]
+    [IsLocalRing R] {x : X.Object (Spec (.of R))} (e : FullLevelStructure X x) {K : Type u}
+    [Field K] [CharZero K] (φ : R →+* K) [IsLocalHom φ] :
     Function.Injective ((MonoidHom.toAdditive
       (x.pullSection (Spec.map (CommRingCat.ofHom φ)))).comp e.torsionPoint) := by
   set b := Spec.map (CommRingCat.ofHom φ)
@@ -200,8 +192,8 @@ theorem FullLevelStructure.injective_pullSection {R : Type} [CommRing R] [IsLoca
 bundle commute on a product of `m` coordinates up to `c`, then any lifts `Φ'`, `Ψ'` of the
 translations by the pulled-back sections commute on the corresponding product of coordinates up
 to `φ c`. -/
-theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply_pullback {R : Type} [CommRing R]
-    (x : X.Object (Spec (.of R))) {K : Type} [Field K] (φ : R →+* K) {m : ℕ}
+theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply_pullback {R : Type u} [CommRing R]
+    (x : X.Object (Spec (.of R))) {K : Type u} [Field K] (φ : R →+* K) {m : ℕ}
     {z w : 𝟙_ (Over (Spec (.of R))) ⟶ x.datum.toOver}
     {Φ Ψ : Γ(TauCeti.tensorPow x.datum.lineBundle.obj m, ⊤) →
       Γ(TauCeti.tensorPow x.datum.lineBundle.obj m, ⊤)}
@@ -260,8 +252,8 @@ theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply_pullback {R : Type}
 /-- **Full level structures pull back to fields**. A full level structure on an object
 over a local ring `R` pulls back to one on the pull-back of the object along a local homomorphism
 `φ : R → K` to a field of characteristic zero, whose sections are the pulled-back sections. -/
-theorem FullLevelStructure.exists_pullback {R : Type} [CommRing R] [IsLocalRing R]
-    {x : X.Object (Spec (.of R))} (e : FullLevelStructure X x) {K : Type} [Field K] [CharZero K]
+theorem FullLevelStructure.exists_pullback {R : Type u} [CommRing R] [IsLocalRing R]
+    {x : X.Object (Spec (.of R))} (e : FullLevelStructure X x) {K : Type u} [Field K] [CharZero K]
     (φ : R →+* K) [IsLocalHom φ] :
     ∃ e' : FullLevelStructure X (Spec.map (CommRingCat.ofHom φ) ≫ x),
       ∀ l, (e'.torsionPoint l).toMul =
@@ -271,7 +263,7 @@ theorem FullLevelStructure.exists_pullback {R : Type} [CommRing R] [IsLocalRing 
             torsionPoint_smul := fun a l ↦
               (congrArg (x.pullSection b) (e.torsionPoint_smul a l)).trans
                 (pullSection_comp_action x b _ a)
-            injective := e.injective_pullSection φ
+            injective := e.pullSection_comp_torsionPoint_injective φ
             torsionPoint_levelTorsion := fun l ↦
               (congrArg (fun p ↦ x.pullSection b (Additive.toMul p))
                 (e.torsionPoint_levelTorsion l)).trans (pullSection_levelPoint x b l)

@@ -208,7 +208,7 @@ theorem exists_matrix_of_hom
       ((Φ.matrixAction z).restrictScalars ℝ)).1 ⟨F, LinearMap.ext fun v ↦ by
         obtain ⟨w, rfl⟩ := Y.periodMap.surjective v
         simp [hz']⟩
-    refine CMType.periodStructure_injective (Φ := Φ) (φ₀ := φ₀) fun u ↦ ?_
+    refine CMType.periodStructure_injective (Φ := Φ) (φ₀ := φ₀) (LinearMap.ext fun u ↦ ?_)
     obtain ⟨w, rfl⟩ : ∃ w, Φ.matrixAction z w = u :=
       ⟨Φ.matrixAction (z : Matrix n n E)⁻¹ u, by
         rw [← CMType.matrixAction_mul_apply, ← Matrix.coe_units_inv, Units.mul_inv,

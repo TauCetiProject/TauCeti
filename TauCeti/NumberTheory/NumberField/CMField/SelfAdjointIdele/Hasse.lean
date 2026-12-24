@@ -202,7 +202,7 @@ theorem exists_isSelfAdjoint_star_mul_of_prod_range_orderOf_eq {E E' L : Type} [
       (sup_le_sup_right hadj _))
   rw [← hgg']
   refine exists_isSelfAdjoint_star_mul_of_finiteAdeleNorm_eq hL hμ hμN hg' hu (x := ⟨x, hxK⟩)
-    (finiteAdeleExtension_injective K L ?_)
+    (IsDedekindDomain.finiteAdeleExtension_injective (𝓞 K) K (𝓞 L) L ?_)
   rw [map_mul, finiteAdeleExtension_star, finiteAdeleExtension_algebraMap,
     finiteAdeleExtension_finiteAdeleNorm_eq_prod_range_orderOf hg', hord, hgg']
   exact hN

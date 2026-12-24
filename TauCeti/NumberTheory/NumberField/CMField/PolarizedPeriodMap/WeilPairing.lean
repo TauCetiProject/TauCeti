@@ -57,19 +57,15 @@ theorem exists_circleExp_riemannForm_periodPoint :
         finiteAdeleAddChar E (-(zhatUnitsMap E ε * ((m : 𝔸ᶠ[E]) * (algebraMap E 𝔸ᶠ[E] D.xi *
           (star ((↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (z i)) ⬝ᵥ
             (↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (y i)))))) := by
-  obtain ⟨ε, hε⟩ := Y.isFrameFor.exists_algebraMap_star_dotProduct_mulVec
+  obtain ⟨ε, hε⟩ := Y.exists_finiteAdeleAddChar_eq_fourierChar_riemannForm
   refine ⟨ε, fun m y z ↦ ?_⟩
-  have h : -(zhatUnitsMap E ε * ((m : 𝔸ᶠ[E]) * (algebraMap E 𝔸ᶠ[E] D.xi *
-      (star ((↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (z i)) ⬝ᵥ
-        (↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (y i))))) =
-      algebraMap E 𝔸ᶠ[E] (-(m • (D.xi * (star z ⬝ᵥ Y.formMatrix *ᵥ y)))) := by
-    rw [map_neg, map_nsmul, map_mul, hε, nsmul_eq_mul]
-    ring
-  rw [h, finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply, fourierChar_apply',
-    ContinuousLinearMap.riemannForm_swap, periodPoint_apply, periodPoint_apply,
-    Y.riemannForm_periodMap_vecEmbedding, map_neg, map_nsmul, nsmul_eq_mul]
-  push_cast
-  ring_nf
+  rw [show ∀ c w : 𝔸ᶠ[E], -(c * ((m : 𝔸ᶠ[E]) * w)) = (-(m : ℤ)) • (c * w) from fun c w ↦ by
+      rw [neg_smul, natCast_zsmul, nsmul_eq_mul]; ring,
+    AddChar.map_zsmul_eq_zpow, ← mul_assoc, hε, ← AddChar.map_zsmul_eq_zpow,
+    ContinuousLinearMap.riemannForm_swap, Real.fourierChar_apply']
+  congr 1
+  simp only [Int.cast_neg, Int.cast_natCast, zsmul_eq_mul]
+  ring
 
 /-- For `l ∈ Λ_0`, `exp (πi E_B (β₁ l, l)) = exp (πi E_B (β l, l))`: the two differ by
 `(#T - 1) E_B (β l, l)`, an even integer. -/

@@ -151,7 +151,8 @@ theorem finiteAdelicUnitaryGroup.continuous_baseChange : Continuous (baseChange 
 /-- Base change is injective. -/
 theorem finiteAdelicUnitaryGroup.baseChange_injective :
     Function.Injective (baseChange K L ι) := fun g g' h ↦
-  Subtype.ext <| Matrix.GeneralLinearGroup.map_injective (finiteAdeleExtension_injective K L) <| by
+  Subtype.ext <| Matrix.GeneralLinearGroup.map_injective
+    (IsDedekindDomain.finiteAdeleExtension_injective (𝓞 K) K (𝓞 L) L) <| by
     simpa only [coe_baseChange] using congrArg Subtype.val h
 
 /-- **Base change at a place.** The component of the base change of `g` at a finite place `w` of

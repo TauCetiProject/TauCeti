@@ -5,24 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 
 /-!
 # Points over the base ring as sections
 
-Let `A` be a scheme over `Spec k`. Its `k`-points (`TauCeti.SchemePointTopology.Points`) are the
-sections of `A` over `Spec k`, that is the morphisms from the monoidal unit of the category of
-schemes over `Spec k`; for a monoid scheme this identification is an isomorphism of monoids
-(`TauCeti.SchemePointTopology.unitHomMulEquiv`). Left multiplication by a section `Q` moves a
-point `p` to the product `Q * p` (`TauCeti.SchemePointTopology.val_comp_mulLeft_left`).
+Let `A` be a monoid scheme over `Spec k`. Its `k`-points (`TauCeti.SchemePointTopology.Points`)
+are its sections over `Spec k`, that is the morphisms from the monoidal unit of the category of
+schemes over `Spec k`, and this identification is an isomorphism of monoids
+(`TauCeti.SchemePointTopology.unitHomMulEquiv`, obtained from
+`AlgebraicGeometry.specSectionsMulEquiv`). Left multiplication by a section `Q` moves a point `p`
+to the product `Q * p` (`TauCeti.SchemePointTopology.val_comp_mulLeft_left`).
 
 ## Main definitions
 
-* `TauCeti.SchemePointTopology.unitHomEquiv`: the `k`-points of a scheme over `Spec k` are its
-  sections.
-* `TauCeti.SchemePointTopology.unitHomMulEquiv`: the same identification for a monoid scheme, as
-  an isomorphism of monoids.
+* `TauCeti.SchemePointTopology.unitHomMulEquiv`: the `k`-points of a monoid scheme over `Spec k`
+  are its sections, as an isomorphism of monoids.
 
 ## Main results
 
@@ -40,62 +40,40 @@ universe u
 
 namespace TauCeti.SchemePointTopology
 
-variable {k : Type u} [CommRing k]
+variable {k : Type u} [CommRing k] (A : Over (Spec (.of k))) [MonObj A]
 
-/-- `Spec k` over itself through `Spec.algebraMap k k` is the monoidal unit. -/
-noncomputable def overMkAlgebraMapSelfIso :
-    Over.mk (Spec.algebraMap k k) ≅ 𝟙_ (Over (Spec (.of k))) :=
-  Over.isoMk (Iso.refl _) (by simp)
+/-- The `k`-points of a monoid scheme `A` over `Spec k` are its sections over `Spec k`, as an
+isomorphism of monoids. -/
+noncomputable def unitHomMulEquiv : (𝟙_ (Over (Spec (.of k))) ⟶ A) ≃* Points (R := k) A.hom :=
+  (specSectionsMulEquiv k A).trans (overHomMulEquiv k A)
 
-variable (A : Over (Spec (.of k)))
-
-/-- The `k`-points of a scheme `A` over `Spec k` are its sections over `Spec k`. -/
-noncomputable def unitHomEquiv : (𝟙_ (Over (Spec (.of k))) ⟶ A) ≃ Points (R := k) A.hom :=
-  (overMkAlgebraMapSelfIso.homCongr (Iso.refl A)).symm.trans (overHomEquiv k A)
+/-- The point of a section `P`, as the point of the morphism `P` from `Spec k` over itself. -/
+theorem unitHomMulEquiv_apply (P : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    unitHomMulEquiv A P =
+      overHomEquiv k A (CartesianMonoidalCategory.toUnit _ ≫ P) :=
+  (congrFun (coe_overHomMulEquiv (R := k) A) _).trans
+    (congrArg (overHomEquiv k A) (specSectionsMulEquiv_apply k A P))
 
 /-- The point of a section is its underlying morphism. -/
 @[simp]
-theorem unitHomEquiv_apply_val (P : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
-    (unitHomEquiv A P).val = P.left := by
-  simp [unitHomEquiv, overMkAlgebraMapSelfIso]
+theorem unitHomMulEquiv_apply_val (P : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    (unitHomMulEquiv A P).val = P.left := by
+  simp [unitHomMulEquiv_apply, overHomEquiv_apply_val]
 
 /-- The section of a point has the point as underlying morphism. -/
 @[simp]
-theorem unitHomEquiv_symm_apply_left (p : Points (R := k) A.hom) :
-    ((unitHomEquiv A).symm p).left = p.val := by
-  rw [← unitHomEquiv_apply_val, Equiv.apply_symm_apply]
-
-/-- The point of a section `P`, as the point of the morphism `P` from `Spec k` over itself. -/
-theorem unitHomEquiv_apply (P : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
-    unitHomEquiv A P = overHomEquiv k A (overMkAlgebraMapSelfIso.hom ≫ P) := by
-  simp [unitHomEquiv, Iso.homCongr_apply]
-
-/-- The identification `unitHomEquiv` of the sections of a monoid scheme with its `k`-points, as
-an isomorphism of monoids. -/
-noncomputable def unitHomMulEquiv [MonObj A] :
-    (𝟙_ (Over (Spec (.of k))) ⟶ A) ≃* Points (R := k) A.hom where
-  __ := unitHomEquiv A
-  map_mul' f g := by
-    simp only [Equiv.toFun_as_coe, unitHomEquiv_apply, ← overHomEquiv_mul, MonObj.comp_mul]
-
-/-- The isomorphism `unitHomMulEquiv` is the bijection `unitHomEquiv`. -/
-@[simp]
-theorem coe_unitHomMulEquiv [MonObj A] : ⇑(unitHomMulEquiv A) = unitHomEquiv A :=
-  (rfl)
-
-/-- The inverse of the isomorphism `unitHomMulEquiv` is the inverse of `unitHomEquiv`. -/
-@[simp]
-theorem coe_unitHomMulEquiv_symm [MonObj A] : ⇑(unitHomMulEquiv A).symm = (unitHomEquiv A).symm :=
-  (rfl)
+theorem unitHomMulEquiv_symm_apply_left (p : Points (R := k) A.hom) :
+    ((unitHomMulEquiv A).symm p).left = p.val := by
+  rw [← unitHomMulEquiv_apply_val, MulEquiv.apply_symm_apply]
 
 /-- Left multiplication by a section `Q` moves a point `p` to `Q * p`. -/
-theorem val_comp_mulLeft_left [MonObj A] (Q : 𝟙_ (Over (Spec (.of k))) ⟶ A)
+theorem val_comp_mulLeft_left (Q : 𝟙_ (Over (Spec (.of k))) ⟶ A)
     (p : Points (R := k) A.hom) :
-    p.val ≫ (TauCeti.MonObj.mulLeft Q).left = (unitHomEquiv A Q * p).val := by
+    p.val ≫ (TauCeti.MonObj.mulLeft Q).left = (unitHomMulEquiv A Q * p).val := by
   obtain ⟨P, rfl⟩ := (overHomEquiv k A).surjective p
   rw [← map_val _ (Over.w (TauCeti.MonObj.mulLeft Q)), ← overHomEquiv_comp,
-    TauCeti.MonObj.comp_mulLeft, overHomEquiv_mul, unitHomEquiv_apply,
+    TauCeti.MonObj.comp_mulLeft, overHomEquiv_mul, unitHomMulEquiv_apply,
     CartesianMonoidalCategory.toUnit_unique (CartesianMonoidalCategory.toUnit _)
-      overMkAlgebraMapSelfIso.hom]
+      (CartesianMonoidalCategory.toUnit _)]
 
 end TauCeti.SchemePointTopology

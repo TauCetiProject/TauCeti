@@ -22,7 +22,10 @@ the coordinates to the pulled-back sections, so precomposing the projective map 
 `f` gives the projective map of the sections pulled back along `f` (`comp_projectiveMap`).
 The projective map depends only on the line bundle with its sections up to isomorphism
 (`projectiveMap_eq_of_iso`), so two points `x` and `y` have the same image if some isomorphism
-`x^* L ≅ y^* L` matches the pulled-back sections (`comp_projectiveMap_eq_of_iso`).
+`x^* L ≅ y^* L` matches the pulled-back sections (`comp_projectiveMap_eq_of_iso`), and an
+endomorphism `f` over `Spec R` fixes the projective map if some isomorphism `f^* L ≅ L` carries
+the pulled-back sections to a unit multiple of the sections
+(`comp_projectiveMap_eq_of_pullback_iso`).
 
 The characterization of a morphism by such an isomorphism adapts
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
@@ -155,5 +158,37 @@ theorem comp_projectiveMap_eq_of_iso (c : R →+* Γ(X, ⊤))
     x ≫ L.projectiveMap s c hcover = y ≫ L.projectiveMap s c hcover := by
   rw [L.comp_projectiveMap s c hcover x, L.comp_projectiveMap s c hcover y, ← hxy]
   exact projectiveMap_eq_of_iso _ _ _ _ _ e he
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+variable {R I : Type u} [CommRing R] {G : Over (Spec (.of R))} {L : InvertibleSheaf G.left}
+  {s : I → Γ(L.obj, ⊤)}
+
+/-- **Projective-map invariance under pull-back isomorphisms.** Let `f` be an endomorphism of `G`
+over `Spec R` with an isomorphism `f^* L ≅ L` carrying each pulled-back section `f^* s i` to
+`a • s i`, for some `a : R` whose image in the global functions of `G` is a unit. Then
+precomposing the projective map of the sections `s i` with `f` leaves it unchanged. -/
+theorem comp_projectiveMap_eq_of_pullback_iso (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
+    (f : G ⟶ G) (e : (Scheme.Modules.pullback f.left).obj L.obj ≅ L.obj) {a : R}
+    (ha : IsUnit (baseRingToGlobalSections R G.left a))
+    (he : ∀ i, e.hom.app ⊤ (f.left.pullbackSectionsLE L.obj ⊤ ⊤ f.left.preimage_top.ge (s i)) =
+      a • s i) :
+    f.left ≫ L.projectiveMap s (baseRingToGlobalSections R G.left) hcover =
+      L.projectiveMap s (baseRingToGlobalSections R G.left) hcover := by
+  have hfR : f.left.appTop.hom.comp (baseRingToGlobalSections R G.left) =
+      baseRingToGlobalSections R G.left :=
+    RingHom.ext fun r ↦ f.left.appTop_baseRingToGlobalSections r
+  -- the isomorphism `f^* L ≅ L` followed by division by the unit `a`
+  let e' : (Scheme.Modules.pullback f.left).obj L.obj ≅ L.obj :=
+    e ≪≫ asIso (L.obj.globalSectionsSmul ↑ha.unit⁻¹)
+  have he' (i : I) :
+      e'.hom.app ⊤ (f.left.pullbackSectionsLE L.obj ⊤ ⊤ f.left.preimage_top.ge (s i)) = s i := by
+    simp only [e', Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      asIso_hom, globalSectionsSmul_app_top_apply]
+    rw [he i, base_smul_globalSections, smul_smul, ha.val_inv_mul, one_smul]
+  rw [L.comp_projectiveMap s (baseRingToGlobalSections R G.left) hcover f.left, hfR]
+  exact projectiveMap_eq_of_iso _ _ _ _ _ e' he'
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

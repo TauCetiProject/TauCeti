@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
@@ -27,6 +30,11 @@ points are dense (`AlgebraicGeometry.Scheme.Hom.denseRange_rationalSections`). T
 from the base change to `X` is dominant, as `Spec K ⟶ Spec k` is dominant and the smooth morphism
 `X ⟶ Spec k` is open (`AlgebraicGeometry.IsDominant.pullback_fst_of_isOpenMap`).
 
+Over a valuation ring `O` with separably closed fraction field `K`, every `K`-point of a universally
+closed scheme over `O` extends to a section by the valuative criterion, so for `X` smooth and
+universally closed over `O` the `K`-points of the sections of `X` are dense
+(`AlgebraicGeometry.dense_range_specMap_comp_left`).
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.denseRange_points`: for `X` smooth over `k` and `K` separably
@@ -38,6 +46,9 @@ from the base change to `X` is dominant, as `Spec K ⟶ Spec k` is dominant and 
 * `AlgebraicGeometry.Scheme.Hom.eq_of_sectionValue_points_eq`: for `X` smooth over `k` and `K`
   separably closed, a regular function on an open subset of `X` is determined by its values at the
   `K`-points.
+* `AlgebraicGeometry.dense_range_specMap_comp_left`: over a valuation ring with separably closed
+  fraction field `K`, the `K`-points of the sections of a smooth, universally closed scheme are
+  dense.
 
 ## References
 
@@ -47,7 +58,7 @@ from the base change to `X` is dominant, as `Spec K ⟶ Spec k` is dominant and 
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry TauCeti.SchemePointTopology
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry TauCeti.SchemePointTopology
 
 universe u
 
@@ -99,3 +110,33 @@ theorem eq_of_sectionValue_points_eq [IsSepClosed K] [Smooth f] {U : X.Opens} {s
   exact eq_of_sectionValue_eq_of_denseRange (denseRange_points (K := K) f) hst
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+/-- **Density of the generic points of sections over a valuation ring.** Let `O` be a valuation
+ring with separably closed fraction field `K` and `A` a smooth, universally closed scheme over
+`O`. Then the points of `A` at which the `K`-points of its sections over `O` lie are dense: the
+`K`-points of `A` are dense (`AlgebraicGeometry.Scheme.Hom.denseRange_points`), and each extends
+to a section by the valuative criterion. -/
+theorem dense_range_specMap_comp_left {O K : Type u} [CommRing O] [IsDomain O] [ValuationRing O]
+    [Field K] [IsSepClosed K] [Algebra O K] [IsFractionRing O K] (A : Over (Spec (.of O)))
+    [Smooth A.hom] [UniversallyClosed A.hom] :
+    Dense (Set.range fun P : 𝟙_ (Over (Spec (.of O))) ⟶ A ↦
+      (Spec.map (CommRingCat.ofHom (algebraMap O K)) ≫ P.left) (IsLocalRing.closedPoint K)) := by
+  have : FaithfulSMul O K :=
+    (faithfulSMul_iff_algebraMap_injective O K).2 (IsFractionRing.injective O K)
+  refine (Scheme.Hom.denseRange_points (K := K) A.hom).mono ?_
+  rintro _ ⟨x, rfl⟩
+  -- the `K`-point `x` extends to a section by the valuative criterion
+  have h : UniversallyClosed A.hom := inferInstance
+  rw [UniversallyClosed.eq_valuativeCriterion] at h
+  obtain ⟨⟨l⟩⟩ := h.1 ⟨O, K, x.val, 𝟙 _, ⟨by simpa using x.property⟩⟩
+  obtain ⟨P, hP⟩ : ∃ P : 𝟙_ (Over (Spec (.of O))) ⟶ A,
+      Spec.map (CommRingCat.ofHom (algebraMap O K)) ≫ P.left = x.val :=
+    ⟨Over.homMk l.l (by simpa only [Over.tensorUnit_hom] using l.fac_right), l.fac_left⟩
+  refine ⟨P, ?_⟩
+  beta_reduce
+  rw [hP]
+  exact congrArg x.val (Subsingleton.elim _ _)
+
+end AlgebraicGeometry
