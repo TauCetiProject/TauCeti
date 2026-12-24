@@ -35,6 +35,12 @@ epimorphism (`CategoryTheory.Free.mono_embedding_map`, `CategoryTheory.Free.epi_
 This description of the morphisms computes the radical of `Free k α` for a field `k` and a
 preorder `α` in `TauCeti.CategoryTheory.Preadditive.Radical.Free`.
 
+A functor from `C` to an `R`-linear category extends linearly to `Free R C`
+(`CategoryTheory.Free.liftOfUniverse`), with no restriction on universe levels. Identities between
+`R`-linear functors on `Free R C`, and naturality of families of morphisms between them, can be
+checked on the embedded morphisms of `C` (`CategoryTheory.Free.hom_induction_on`,
+`CategoryTheory.Free.naturality_of_embedding`, `CategoryTheory.Free.map_eq_conj_of_embedding`).
+
 The *augmentation* `CategoryTheory.Free.augmentation` of a morphism of `Free R C` is the sum of
 its coefficients; it is multiplicative (`CategoryTheory.Free.augmentation_comp`). For a preorder,
 a morphism `a ⟶ b` of `Free R β` is recovered from its augmentation by
@@ -52,6 +58,149 @@ universe v u
 namespace CategoryTheory.Free
 
 variable (R : Type*) [CommRing R] {C : Type u} [Category.{v} C]
+
+section Lift
+
+universe v' u'
+
+/-- To prove a property of the morphisms of `Free R C`, it suffices to prove it for zero and
+for the embedded morphisms of `C`, and to prove that it is preserved by sums and scalar
+multiples. -/
+@[elab_as_elim]
+theorem hom_induction_on {X Y : C}
+    {P : ((embedding R C).obj X ⟶ (embedding R C).obj Y) → Prop}
+    (f : (embedding R C).obj X ⟶ (embedding R C).obj Y)
+    (zero : P 0) (embedding_map : ∀ f : X ⟶ Y, P ((embedding R C).map f))
+    (add : ∀ f g, P f → P g → P (f + g)) (smul : ∀ (r : R) f, P f → P (r • f)) : P f := by
+  -- Morphisms of `Free R C` are finitely supported functions on morphisms of `C`.
+  exact Finsupp.induction_linear (motive := P) f zero (fun f g ↦ add f g) fun f r ↦
+    Finsupp.smul_single_one f r ▸ smul r _ (embedding_map f)
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear R D]
+
+-- Free morphisms are finitely supported functions; embedding.map f is Finsupp.single f 1.
+private theorem linearCombination_map_embedding (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
+    Finsupp.linearCombination R F.map ((embedding R C).map f) = F.map f :=
+  (Finsupp.linearCombination_single R 1 f).trans (one_smul R _)
+
+private theorem linearCombination_map_comp (F : C ⥤ D) {X Y Z : C}
+    (f : (embedding R C).obj X ⟶ (embedding R C).obj Y)
+    (g : (embedding R C).obj Y ⟶ (embedding R C).obj Z) :
+    Finsupp.linearCombination R F.map (f ≫ g) =
+      Finsupp.linearCombination R F.map f ≫ Finsupp.linearCombination R F.map g := by
+  induction f using hom_induction_on with
+  | zero => simp only [Limits.zero_comp, map_zero]
+  | add f f' hf hf' => simp only [Preadditive.add_comp, map_add, hf, hf']
+  | smul r f hf => simp only [Linear.smul_comp, map_smul, hf]
+  | embedding_map f =>
+    induction g using hom_induction_on with
+    | zero => simp only [Limits.comp_zero, map_zero]
+    | add g g' hg hg' => simp only [Preadditive.comp_add, map_add, hg, hg']
+    | smul r g hg => simp only [Linear.comp_smul, map_smul, hg]
+    | embedding_map g =>
+      rw [← Functor.map_comp]
+      simp only [linearCombination_map_embedding]
+      exact F.map_comp f g
+
+/-- The `R`-linear extension to `Free R C` of a functor from `C` to an `R`-linear category `D`.
+Unlike for Mathlib's `CategoryTheory.Free.lift`, the universe levels of `D` are not required to be
+those of `C`. -/
+-- The object map must compute for the statements about the action on morphisms to typecheck.
+@[expose]
+noncomputable def liftOfUniverse (F : C ⥤ D) : Free R C ⥤ D where
+  obj X := F.obj X
+  -- The hom modules of Free are definitionally the corresponding Finsupp modules.
+  map {X Y} f := Finsupp.linearCombination R (F.map (X := X) (Y := Y)) f
+  map_id X := by
+    exact (linearCombination_map_embedding R F (X := X) (𝟙 _)).trans (F.map_id X)
+  map_comp _ _ := by exact linearCombination_map_comp R F _ _
+
+@[simp]
+theorem liftOfUniverse_obj (F : C ⥤ D) (X : C) :
+    (liftOfUniverse R F).obj ((embedding R C).obj X) = F.obj X := rfl
+
+/-- The linear extension of `F` takes the values of `F` on the embedded morphisms of `C`. -/
+theorem liftOfUniverse_map_embedding_map (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
+    (liftOfUniverse R F).map ((embedding R C).map f) = F.map f :=
+  linearCombination_map_embedding R F f
+
+/-- The linear extension sends a single supported coefficient to the corresponding multiple. -/
+@[simp]
+theorem liftOfUniverse_map_single (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) (r : R) :
+    (liftOfUniverse R F).map (Finsupp.single f r) = r • F.map f := by
+  -- The hom module of Free is the Finsupp module, and the lift is its linear combination.
+  change Finsupp.linearCombination R F.map (Finsupp.single f r) = r • F.map f
+  exact Finsupp.linearCombination_single R r f
+
+/-- Restricting the linear extension to the original category recovers the functor. -/
+noncomputable def embeddingLiftOfUniverseIso (F : C ⥤ D) :
+    embedding R C ⋙ liftOfUniverse R F ≅ F :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
+    -- Composition evaluates componentwise, and the reflexive isomorphisms are identities.
+    change (liftOfUniverse R F).map ((embedding R C).map f) ≫ 𝟙 _ = 𝟙 _ ≫ F.map f
+    rw [Category.comp_id, Category.id_comp, liftOfUniverse_map_embedding_map])
+
+@[simp]
+theorem embeddingLiftOfUniverseIso_hom_app (F : C ⥤ D) (X : C) :
+    (embeddingLiftOfUniverseIso R F).hom.app X = 𝟙 (F.obj X) := (rfl)
+
+@[simp]
+theorem embeddingLiftOfUniverseIso_inv_app (F : C ⥤ D) (X : C) :
+    (embeddingLiftOfUniverseIso R F).inv.app X = 𝟙 (F.obj X) := (rfl)
+
+instance liftOfUniverse_additive (F : C ⥤ D) : (liftOfUniverse R F).Additive where
+  map_add {_ _ f g} := (Finsupp.linearCombination R F.map).map_add f g
+
+instance liftOfUniverse_linear (F : C ⥤ D) : (liftOfUniverse R F).Linear R where
+  map_smul f r := (Finsupp.linearCombination R F.map).map_smul r f
+
+variable {F G : Free R C ⥤ D} [F.Additive] [F.Linear R] [G.Additive] [G.Linear R]
+
+/-- A family of morphisms between the values of two `R`-linear functors out of `Free R C` is natural
+as soon as it is natural for the embedded morphisms of `C`. -/
+theorem naturality_of_embedding
+    (α : ∀ X : C, F.obj ((embedding R C).obj X) ⟶ G.obj ((embedding R C).obj X))
+    (h : ∀ {X Y : C} (f : X ⟶ Y), F.map ((embedding R C).map f) ≫ α Y =
+      α X ≫ G.map ((embedding R C).map f))
+    {X Y : C} (f : (embedding R C).obj X ⟶ (embedding R C).obj Y) :
+    F.map f ≫ α Y = α X ≫ G.map f := by
+  induction f using hom_induction_on with
+  | zero => simp only [Functor.map_zero, Limits.zero_comp, Limits.comp_zero]
+  | embedding_map f => exact h f
+  | add f g hf hg => simp only [Functor.map_add, Preadditive.add_comp, Preadditive.comp_add, hf, hg]
+  | smul r f hf => simp only [Functor.map_smul, Linear.smul_comp, Linear.comp_smul, hf]
+
+/-- If two `R`-linear functors out of `Free R C` are conjugate by a family of isomorphisms on the
+embedded morphisms of `C`, then they are so on all morphisms. -/
+theorem map_eq_conj_of_embedding
+    (α : ∀ X : C, F.obj ((embedding R C).obj X) ≅ G.obj ((embedding R C).obj X))
+    (h : ∀ {X Y : C} (f : X ⟶ Y), F.map ((embedding R C).map f) =
+      (α X).hom ≫ G.map ((embedding R C).map f) ≫ (α Y).inv)
+    {X Y : C} (f : (embedding R C).obj X ⟶ (embedding R C).obj Y) :
+    F.map f = (α X).hom ≫ G.map f ≫ (α Y).inv := by
+  rw [← Category.assoc, Iso.eq_comp_inv]
+  exact naturality_of_embedding R (fun X ↦ (α X).hom) (fun f ↦ by simp [h f, -embedding_map]) f
+
+/-- A linear functor extending `F` is naturally isomorphic to its linear extension. -/
+noncomputable def liftOfUniverseUnique (F : C ⥤ D) (L : Free R C ⥤ D) [L.Additive] [L.Linear R]
+    (α : embedding R C ⋙ L ≅ F) : L ≅ liftOfUniverse R F :=
+  NatIso.ofComponents (fun X ↦ α.app X) (fun f ↦
+    naturality_of_embedding R (F := L) (G := liftOfUniverse R F) (fun X ↦ (α.app X).hom)
+      (fun g ↦ by
+        rw [liftOfUniverse_map_embedding_map]
+        exact α.hom.naturality g) f)
+
+@[simp]
+theorem liftOfUniverseUnique_hom_app (F : C ⥤ D) (L : Free R C ⥤ D) [L.Additive] [L.Linear R]
+    (α : embedding R C ⋙ L ≅ F) (X : C) :
+    (liftOfUniverseUnique R F L α).hom.app ((embedding R C).obj X) = α.hom.app X := (rfl)
+
+@[simp]
+theorem liftOfUniverseUnique_inv_app (F : C ⥤ D) (L : Free R C ⥤ D) [L.Additive] [L.Linear R]
+    (α : embedding R C ⋙ L ≅ F) (X : C) :
+    (liftOfUniverseUnique R F L α).inv.app ((embedding R C).obj X) = α.inv.app X := (rfl)
+
+end Lift
 
 /-- A scalar multiple of an embedded morphism of `C` vanishes in `Free R C` exactly when the scalar
 is zero. -/
