@@ -51,6 +51,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.IsTotallyReal.of_isUnramifiedAtInfinitePlaces`: an everywhere-unramified
   extension of a totally real field is totally real.
 * `NumberField.isUnramifiedAtInfinitePlaces_iff_isTotallyReal`: the resulting characterization.
+* `NumberField.InfinitePlace.isRamified_of_isTotallyComplex`: every infinite place of a totally
+  complex extension of a totally real field is ramified.
 * `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
   field.
 * `NumberField.InfinitePlace.exists_embedding_of_isReal_eq`: every ring homomorphism to `ℝ` is the
@@ -188,6 +190,12 @@ when it is totally real. -/
     [IsTotallyReal k] : IsUnramifiedAtInfinitePlaces k K ↔ IsTotallyReal K :=
   ⟨fun _ ↦ IsTotallyReal.of_isUnramifiedAtInfinitePlaces (k := k),
     fun _ ↦ IsTotallyReal.isUnramifiedAtInfinitePlaces⟩
+
+/-- **Every infinite place of a totally complex extension of a totally real field is ramified**: it
+is complex, and the place below it is real. -/
+theorem InfinitePlace.isRamified_of_isTotallyComplex (k : Type*) [Field k] [Algebra k K]
+    [IsTotallyReal k] [IsTotallyComplex K] (w : InfinitePlace K) : w.IsRamified k :=
+  isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, IsTotallyReal.isReal _⟩
 
 /-- A place ramifies over the maximal real subfield exactly when it is complex. Its restriction
 is real because every element of the maximal real subfield is real under every embedding of `K`.
