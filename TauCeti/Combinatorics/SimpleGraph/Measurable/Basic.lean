@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.MeasureTheory.Order.Lattice
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.MeasureTheory.PiSystem
 
@@ -42,6 +43,7 @@ its cylinder masses are.
 * `SimpleGraph.measurable_comap` — pulling back along a map of vertex types is measurable;
 * `SimpleGraph.measurable_restrictFin` — taking a window is measurable;
 * `SimpleGraph.measurable_compl` — taking the complement is measurable;
+* `SimpleGraph.instMeasurableSup₂` — the supremum of two graphs depends measurably on the pair;
 * `SimpleGraph.measurable_mem_edgeSet_apply` and `SimpleGraph.measurable_mem_edgeSet` — reading
   the edge indicator of one pair, or of all pairs, is measurable;
 * `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
@@ -112,6 +114,13 @@ theorem measurable_compl : Measurable (compl : SimpleGraph V → SimpleGraph V) 
   measurable_iff_adj.2 fun v w => by
     simp only [compl_adj]
     exact measurable_const.and (measurable_iff_adj.1 measurable_id v w).not
+
+/-- The supremum of two simple graphs depends measurably on the pair: each adjacency coordinate
+of `G ⊔ H` is the disjunction of the same coordinates of `G` and `H`. -/
+instance instMeasurableSup₂ : MeasurableSup₂ (SimpleGraph V) where
+  measurable_sup := measurable_iff_adj.2 fun v w => by
+    simp only [sup_adj]
+    exact (measurable_iff_adj.1 measurable_fst v w).or (measurable_iff_adj.1 measurable_snd v w)
 
 /-- Reading the membership of a pair in the edge set is measurable. -/
 @[fun_prop]
