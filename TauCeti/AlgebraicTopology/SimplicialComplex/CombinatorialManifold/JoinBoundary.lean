@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Link
 
 /-!
-# The boundary of the join of a ball and a sphere
+# Boundaries of joins of balls and spheres
 
 The join of a combinatorial ball `L` and a combinatorial sphere `K` is a combinatorial ball, and
 its boundary is the join of the boundary of `L` with `K`:
@@ -18,9 +18,16 @@ face links: the link of a face `s ⊔ t` of the join is the join of the links of
 `t` in `K` (`PreAbstractSimplicialComplex.link_join`). Links in `K` are spheres or void, so this
 join is a ball exactly when the link of `s` in `L` is a ball, or `s` is empty.
 
+For two combinatorial balls the same reading gives
+`manifoldBoundary (join L K) = join (manifoldBoundary L) K ⊔ join L (manifoldBoundary K)`: the
+join of two links is a ball exactly when one of them is. Here a precomplex has no empty face, so
+`join L ⊥` is `L` with its vertices tagged, matching the convention that joining with the empty
+simplex changes nothing.
+
 For `L` a single vertex, the boundary of the cone on a combinatorial sphere is the sphere. Applied
 to a closed vertex star, written as a join by `PreAbstractSimplicialComplex.map_closedStar_eq_join`,
-the boundary of the closed star of an interior vertex of a combinatorial manifold is its link.
+the boundary of the closed star of an interior vertex of a combinatorial manifold is its link,
+and that of a boundary vertex is its link together with the cone over the boundary of its link.
 
 ## Main results
 
@@ -28,15 +35,19 @@ the boundary of the closed star of an interior vertex of a combinatorial manifol
   ball and a combinatorial sphere is a combinatorial ball.
 * `PreAbstractSimplicialComplex.IsCombinatorialBall.manifoldBoundary_join`: the boundary of the
   join of a combinatorial ball and a combinatorial sphere.
+* `PreAbstractSimplicialComplex.IsCombinatorialBall.manifoldBoundary_join_ball`: the boundary of
+  the join of two combinatorial balls.
 * `PreAbstractSimplicialComplex.IsCombinatorialSphere.manifoldBoundary_join_simplex_singleton`:
   the boundary of the cone on a combinatorial sphere.
-* `PreAbstractSimplicialComplex.IsCombinatorialManifold.manifoldBoundary_map_closedStar`: the
-  boundary of the closed star of an interior vertex is its link.
+* `PreAbstractSimplicialComplex.IsCombinatorialManifold.manifoldBoundary_map_closedStar` and
+  `PreAbstractSimplicialComplex.IsCombinatorialManifold.manifoldBoundary_map_closedStar_of_mem`:
+  the boundary of the closed star of an interior, respectively boundary, vertex.
 
 ## References
 
 * D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), Section 2.1.3 (the closed star
-  of a simplex is the join of the simplex with its link).
+  of a simplex is the join of the simplex with its link; Example 2.17, joining with the empty
+  simplex changes nothing).
 -/
 
 public section
@@ -83,6 +94,15 @@ private theorem join_ball_of_sphere_or_bot {e : ℕ} (hA : IsCombinatorialBall A
   · exact ⟨_, hA.join_sphere hd⟩
   · exact ⟨e, by rw [join_bot]; exact hA.map _ Sum.inl_injective⟩
 
+/-- The join of a complex that is a combinatorial sphere or void with a combinatorial ball is a
+combinatorial ball. -/
+private theorem join_ball_of_sphere_or_bot_left {e : ℕ}
+    (hA : (∃ d, IsCombinatorialSphere A d) ∨ A = ⊥) (hB : IsCombinatorialBall B e) :
+    ∃ d, IsCombinatorialBall (join A B) d := by
+  rcases hA with ⟨d, hd⟩ | rfl
+  · exact ⟨_, hd.join_ball hB⟩
+  · exact ⟨e, by rw [bot_join]; exact hB.map _ Sum.inr_injective⟩
+
 /-- A combinatorial sphere or the void complex is not a combinatorial ball. -/
 private theorem not_isCombinatorialBall_of_sphere_or_bot {d : ℕ}
     (hA : (∃ d, IsCombinatorialSphere A d) ∨ A = ⊥) : ¬ IsCombinatorialBall A d := by
@@ -119,6 +139,15 @@ private theorem IsCombinatorialManifold.link_sphere_or_bot_of_notMem
   · refine Or.inr ((hL.link_eq_bot_iff hs).mpr ?_)
     have := hL.isPure.card_le hs
     omega
+
+/-- In a combinatorial ball, the link of the empty face or of a boundary face is a combinatorial
+ball. -/
+private theorem IsCombinatorialBall.link_ball_of_empty_or_mem (hL : IsCombinatorialBall L n)
+    {s : Finset α} (hs : s = ∅ ∨ s ∈ manifoldBoundary L) :
+    ∃ d, IsCombinatorialBall (link L s) d := by
+  rcases hs with rfl | hs
+  · exact ⟨n, by rw [link_empty]; exact hL⟩
+  · exact ⟨_, (hL.isCombinatorialManifold.mem_manifoldBoundary_iff.mp hs).2⟩
 
 /-- **The boundary of the join of a ball and a sphere.** For a combinatorial ball `L` and a
 combinatorial sphere `K`, `manifoldBoundary (join L K) = join (manifoldBoundary L) K`. -/
@@ -171,5 +200,66 @@ theorem IsCombinatorialManifold.manifoldBoundary_map_closedStar {ι : Type*} [De
   have hs : IsCombinatorialSphere (link P {v}) n := by
     simpa using (hP.notMem_manifoldBoundary_iff hv (by simp)).mp hb
   rw [map_closedStar_eq_join hv, hs.manifoldBoundary_join_simplex_singleton]
+
+/-- **The boundary of the join of two balls.** For combinatorial balls `L` and `K`,
+`manifoldBoundary (join L K) = join (manifoldBoundary L) K ⊔ join L (manifoldBoundary K)`. -/
+theorem IsCombinatorialBall.manifoldBoundary_join_ball (hL : IsCombinatorialBall L n)
+    (hK : IsCombinatorialBall K m) :
+    manifoldBoundary (PreAbstractSimplicialComplex.join L K) =
+      PreAbstractSimplicialComplex.join (manifoldBoundary L) K ⊔
+        PreAbstractSimplicialComplex.join L (manifoldBoundary K) := by
+  have hJ := (hL.join hK).isCombinatorialManifold
+  have hσ (σ : Finset (α ⊕ β)) : σ.toLeft.disjSum σ.toRight = σ := Finset.toLeft_disjSum_toRight
+  refine SetLike.ext fun σ => ?_
+  rw [hJ.mem_manifoldBoundary_iff_exists_isCombinatorialBall, mem_sup, mem_join_iff,
+    mem_join_iff, mem_join_iff]
+  constructor
+  · rintro ⟨⟨hne, hl, hr⟩, d, hd⟩
+    rw [← hσ σ, link_join hl hr] at hd
+    by_cases hs : σ.toLeft = ∅ ∨ σ.toLeft ∈ manifoldBoundary L
+    · exact Or.inl ⟨hne, hs, hr⟩
+    by_cases ht : σ.toRight = ∅ ∨ σ.toRight ∈ manifoldBoundary K
+    · exact Or.inr ⟨hne, hl, ht⟩
+    obtain ⟨hs₁, hs₂⟩ := not_or.mp hs
+    obtain ⟨ht₁, ht₂⟩ := not_or.mp ht
+    exact (not_isCombinatorialBall_of_sphere_or_bot (join_sphere_or_bot
+      (hL.isCombinatorialManifold.link_sphere_or_bot_of_notMem (hl.resolve_left hs₁) hs₂)
+      (hK.isCombinatorialManifold.link_sphere_or_bot_of_notMem (hr.resolve_left ht₁) ht₂))
+      hd).elim
+  · rintro (⟨hne, hl, hr⟩ | ⟨hne, hl, hr⟩)
+    · have hlL : σ.toLeft = ∅ ∨ σ.toLeft ∈ L := hl.imp_right fun h => manifoldBoundary_le h
+      refine ⟨⟨hne, hlL, hr⟩, ?_⟩
+      rw [← hσ σ, link_join hlL hr]
+      obtain ⟨e, he⟩ := hL.link_ball_of_empty_or_mem hl
+      by_cases ht : σ.toRight = ∅ ∨ σ.toRight ∈ manifoldBoundary K
+      · obtain ⟨f, hf⟩ := hK.link_ball_of_empty_or_mem ht
+        exact ⟨_, he.join hf⟩
+      · obtain ⟨ht₁, ht₂⟩ := not_or.mp ht
+        exact join_ball_of_sphere_or_bot he
+          (hK.isCombinatorialManifold.link_sphere_or_bot_of_notMem (hr.resolve_left ht₁) ht₂)
+    · have hrK : σ.toRight = ∅ ∨ σ.toRight ∈ K := hr.imp_right fun h => manifoldBoundary_le h
+      refine ⟨⟨hne, hl, hrK⟩, ?_⟩
+      rw [← hσ σ, link_join hl hrK]
+      obtain ⟨f, hf⟩ := hK.link_ball_of_empty_or_mem hr
+      by_cases hs : σ.toLeft = ∅ ∨ σ.toLeft ∈ manifoldBoundary L
+      · obtain ⟨e, he⟩ := hL.link_ball_of_empty_or_mem hs
+        exact ⟨_, he.join hf⟩
+      · obtain ⟨hs₁, hs₂⟩ := not_or.mp hs
+        exact join_ball_of_sphere_or_bot_left
+          (hL.isCombinatorialManifold.link_sphere_or_bot_of_notMem (hl.resolve_left hs₁) hs₂) hf
+
+/-- In a combinatorial `(n + 1)`-manifold, the closed star of a boundary vertex `v`, tagged as in
+`map_closedStar_eq_join`, has as boundary the link of `v` together with the cone from `v` over the
+boundary of that link. -/
+theorem IsCombinatorialManifold.manifoldBoundary_map_closedStar_of_mem {ι : Type*}
+    [DecidableEq ι] {P : PreAbstractSimplicialComplex ι} {v : ι}
+    (hP : IsCombinatorialManifold P (n + 1)) (hb : ({v} : Finset ι) ∈ manifoldBoundary P) :
+    manifoldBoundary ((closedStar P {v}).map (partitionEmbedding (· ∈ ({v} : Finset ι)))) =
+      (link P {v}).map Sum.inr ⊔
+        PreAbstractSimplicialComplex.join (simplex {v}) (manifoldBoundary (link P {v})) := by
+  rw [map_closedStar_eq_join (manifoldBoundary_le hb),
+    (isCombinatorialBall_simplex (V := {v}) (n := 0) (by simp)).manifoldBoundary_join_ball
+      (hP.singleton_mem_manifoldBoundary_iff.mp hb),
+    manifoldBoundary_simplex, simplexBoundary_singleton, bot_join]
 
 end PreAbstractSimplicialComplex

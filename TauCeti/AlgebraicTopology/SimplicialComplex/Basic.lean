@@ -106,6 +106,11 @@ both. -/
 theorem mem_inf {ρ : Finset ι} : ρ ∈ K ⊓ L ↔ ρ ∈ K ∧ ρ ∈ L :=
   Iff.rfl
 
+/-- A finite set is a face of a union of two precomplexes exactly when it is a face of one of
+them. -/
+theorem mem_sup {ρ : Finset ι} : ρ ∈ K ⊔ L ↔ ρ ∈ K ∨ ρ ∈ L :=
+  Iff.rfl
+
 /-- Every vertex of a face spans a singleton face. -/
 theorem singleton_mem_of_mem (hσ : σ ∈ K) (hv : v ∈ σ) : ({v} : Finset ι) ∈ K :=
   (K.isRelLowerSet_faces hσ).2 (Finset.singleton_subset_iff.mpr hv) (Finset.singleton_nonempty v)
