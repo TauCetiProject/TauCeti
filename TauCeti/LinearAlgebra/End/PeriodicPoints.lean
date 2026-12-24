@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Order.OrderIsoNat
+import Mathlib.Algebra.Module.Submodule.EqLocus
 
 /-!
 # Periodic points of an endomorphism of a Noetherian module
 
-The periodic points of a linear endomorphism `f` of a Noetherian module have a common period: the
-submodules `{x | f ^ n! x = x}` increase with `n` and exhaust the periodic points, so they are
-eventually constant. Over an algebraically closed field of characteristic zero these are the
-vectors in the sum of the eigenspaces of `f` for roots of unity.
+The periodic points of a linear endomorphism `f` of a Noetherian module have a common period `N`.
+Thus on a periodic point `x` the power `f ^ n` depends only on `n` modulo `N`, with `N` independent
+of `x`. For a square matrix over `ℂ` this bounds all powers uniformly on the periodic vectors, even
+when the powers are unbounded on the whole space. Over an algebraically closed field of
+characteristic zero, the periodic points are the vectors in the sum of the eigenspaces of `f` for
+roots of unity.
 
 ## Main results
 

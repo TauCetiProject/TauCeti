@@ -7,19 +7,20 @@ module
 
 public import Mathlib.NumberTheory.Modular
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
 /-!
 # Growth along translate-and-invert steps in the upper half-plane
 
-A point `τ` of the upper half-plane with `Im τ ≤ 1/2` can be translated by an integer so that
-`|Re τ| ≤ 1/2`, and then `|τ|² ≤ 1/4 + (Im τ)² ≤ 1/2`, so the inversion `S` at least doubles its
-height. Repeating this reaches height `1/2` after at most `log₂ (1 / Im τ)` steps. A function `u`
-on `ℍ` that grows by at most a factor `2 ^ A` in each step therefore satisfies
-`u(τ) ≤ (Im τ)^(-A) u(τ')` for a point `τ'` of height between `1/2` and `1 / Im τ`.
+For every point `τ` of the upper half-plane with `Im τ ≤ 1/2` there is an integer `n` such that
+the height of `S • T ^ n • τ` is at least `2 Im τ` and at most `1 / Im τ`. Consequently, if a
+nonnegative function `u` on `ℍ` grows by at most a factor `2 ^ A`, `A ≥ 0`, under each of the maps
+`τ ↦ T ^ n • S • τ`, then at every point `τ` with `Im τ ≤ 1/2` it satisfies
+`u(τ) ≤ (Im τ)^(-A) u(τ')` for some point `τ'` of height between `1/2` and `1 / Im τ`.
 
 This gives polynomial bounds at the real line for functions that are not invariant under
-`SL₂(ℤ)` but distort under its generators in a controlled way, such as the norm of a vector-valued
-modular form for a representation that need not be unitary.
+`SL₂(ℤ)` but grow under these maps in a controlled way, such as the norm of a vector-valued modular
+form for a representation that need not be unitary.
 
 ## Main results
 
@@ -67,8 +68,7 @@ theorem exists_half_le_im_and_le_rpow_mul {u : ℍ → ℝ} {A : ℝ} (hA : 0 �
     obtain ⟨n, hn, hn'⟩ := exists_two_mul_im_le_im_S_smul_T_zpow_smul hτ
     refine ⟨_, hn, hn', ?_⟩
     have h := hu (-n) (S • T ^ n • τ)
-    rwa [← mul_smul S S, S_mul_S_eq, SL_neg_smul, one_smul, ← mul_smul, ← zpow_add,
-      neg_add_cancel, zpow_zero, one_smul] at h
+    rwa [S_smul_S_smul, zpow_neg, inv_smul_smul] at h
   -- induct on the number `m` of doublings needed to reach height `1/2`
   obtain ⟨m, hm⟩ : ∃ m : ℕ, 1 / 2 ≤ 2 ^ m * τ.im := by
     obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (1 / 2 / τ.im) one_lt_two
