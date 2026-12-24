@@ -118,8 +118,8 @@ theorem isIso_nashBlowupHom_of_smooth [Smooth (X ↘ Spec (.of k))] (hd : IsPure
   inferInstance
 
 /-- **Nobile's theorem.** Let `X` be a scheme, locally of finite type and pure of dimension `d` over
-a field `k` of characteristic zero. The projection of the Nash blowup of `X` is an isomorphism if and
-only if `X` is smooth over `k`. -/
+a field `k` of characteristic zero. The projection of the Nash blowup of `X` is an isomorphism if
+and only if `X` is smooth over `k`. -/
 theorem isIso_nashBlowupHom_iff_smooth_of_charZero [CharZero k] (hd : IsPureDimensional d X) :
     IsIso (nashBlowupHom k X d) ↔ Smooth (X ↘ Spec (.of k)) := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ isIso_nashBlowupHom_of_smooth hd⟩
