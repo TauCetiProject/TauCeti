@@ -41,24 +41,6 @@ namespace TauCeti.StripSobolev
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- If two essentially bounded coefficient fields agree off `A`, their operators differ on `f` by
-at most the sum of their bounds times the norm of `f` on `A`. -/
-private theorem norm_jetOperator_sub_le_indicatorMultiplication {G N : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hG : MemLp G ∞ stripMeasure) (hN : MemLp N ∞ stripMeasure) {B B' : ℝ}
-    (hGB : ∀ᵐ z ∂stripMeasure, ‖G z‖ ≤ B) (hNB : ∀ᵐ z ∂stripMeasure, ‖N z‖ ≤ B')
-    {A : Set (ℝ × ℝ)} (hA : MeasurableSet A) (hGN : ∀ z ∉ A, G z = N z)
-    (f : Lp (V × V × V) p stripMeasure) :
-    ‖jetOperator p stripMeasure G f - jetOperator p stripMeasure N f‖ ≤
-      (B + B') * ‖Lp.indicatorMultiplication ℝ p hA f‖ := by
-  have h₁ := norm_indicatorMultiplication_jetOperator_sub_le hA (δ := B + B') hN hG (by
-    filter_upwards [hGB, hNB] with z h h' _
-    exact (norm_sub_le _ _).trans (add_le_add h h')) f
-  have h₂ := norm_indicatorMultiplication_jetOperator_sub_le hA.compl (δ := 0) hN hG
-    (.of_forall fun z hz ↦ by rw [hGN z hz, sub_self, norm_zero]) f
-  rw [zero_mul] at h₂
-  exact (Lp.norm_le_norm_indicatorMultiplication_add_compl (𝕜 := ℝ) hA _).trans
-    ((add_le_add h₁ h₂).trans_eq (add_zero _))
-
 /-- **The glued operator on a translate of the first piece.** Let `M₁` and `M₂` be essentially
 bounded coefficient fields and `p < ∞`. As the neck grows, the glued operator applied to the
 translate `f(· + R, ·)` of an `Lᵖ` section approaches the translate of `D_{M₁} f`: the two differ
@@ -82,7 +64,7 @@ theorem tendsto_jetOperator_gluedCoeff_translateLp_sub_left (hp : p ≠ ∞)
     (hM₁.comp_measurePreserving (measurePreserving_add_strip R))
     (memLp_uncurry_gluedCoeff hM₁ hM₂ R).2
     ((measurePreserving_add_strip R).quasiMeasurePreserving.ae (ae_le_lpNorm_exponent_top hM₁))
-    (hA 0) (fun z hz ↦ uncurry_gluedCoeff_of_neg M₁ M₂ R (not_le.1 hz)) (translateLp R f)
+    (hA 0) (.of_forall fun z hz ↦ uncurry_gluedCoeff_of_neg M₁ M₂ R (not_le.1 hz)) (translateLp R f)
   rw [← translateLp_indicatorMultiplication (hA R) (hA 0) R (fun z ↦ by simp) f,
     LinearIsometryEquiv.norm_map] at h
   rw [translateLp_jetOperator]
@@ -113,7 +95,7 @@ theorem tendsto_jetOperator_gluedCoeff_translateLp_sub_right (hp : p ≠ ∞)
     (memLp_uncurry_gluedCoeff hM₁ hM₂ R).2
     ((measurePreserving_add_strip (-R)).quasiMeasurePreserving.ae
       (ae_le_lpNorm_exponent_top hM₂))
-    (hA 0) (fun z hz ↦ uncurry_gluedCoeff_of_nonneg M₁ M₂ R (by
+    (hA 0) (.of_forall fun z hz ↦ uncurry_gluedCoeff_of_nonneg M₁ M₂ R (by
       have hz' : ¬ z.1 ≤ -0 := hz
       rw [neg_zero, not_le] at hz'
       exact hz'.le)) (translateLp (-R) f)

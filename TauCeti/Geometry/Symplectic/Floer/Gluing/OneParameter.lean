@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.NeckConstraint
-import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Analysis.Normed.Operator.Bordered
+import TauCeti.Analysis.Fredholm.Constraint
 
 /-!
 # The one-parameter family of Floer cylinders glued from a broken trajectory
@@ -40,11 +39,11 @@ sections `ξ` for which `w_R + ξ` still does so are the kernel of the neck cons
   (`TauCeti.Floer.tendstoLocallyUniformly_preglue_add_continuousValue_sub` and
   `TauCeti.Floer.tendstoLocallyUniformly_preglue_add_continuousValue_add`).
 
-That conversely every sequence of Floer cylinders converging to the broken trajectory lies in this
-family, after translations tending to zero, is proved in
-`TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity`. The regularity of the family in `R`, and
-whether different large `R` give cylinders that differ by more than a translation, are not
-addressed here.
+Conversely, given the uniqueness property above, a sequence of Floer cylinders converging to the
+broken trajectory eventually lies in this family, after translations tending to zero: this is
+proved in `TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity`, with the precise notion of
+convergence. The regularity of the family in `R`, and whether different large `R` give cylinders
+that differ by more than a translation, are not addressed here.
 
 The proof is the Newton step of `TauCeti.Geometry.Symplectic.Floer.Gluing` for the right inverse of
 `D_{w_R}` whose range is the kernel of the neck constraints. That right inverse is bounded
@@ -73,29 +72,6 @@ open StripSobolev (stripMeasure jet nontrivial_Lp_stripMeasure)
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
   {u v : ℝ × ℝ → V}
-
-/-- Along a Floer trajectory `w` for which `D_w` has a right inverse, `∂s w` is the continuous
-representative of an element of the kernel of `D_w`. -/
-private theorem exists_ker_continuousValue_eq_fderiv [Nontrivial V] (ω : SymplecticForm V)
-    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 < q) (hqt : q ≠ ∞) (hH : ContDiff ℝ 2 (uncurry H))
-    (hJ : ContDiff ℝ 1 (uncurry J)) {w : ℝ × ℝ → V} (hw : ContDiff ℝ 3 w)
-    (hper : ∀ s t, w (s, t + 1) = w (s, t))
-    (hF : ∀ z, ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w z = 0)
-    (hj : MemLp (jet fun z ↦ fderiv ℝ w z (1, 0)) q stripMeasure)
-    {Q : Lp V q stripMeasure →L[ℝ] W1p V q}
-    (hQ : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w).comp Q =
-      ContinuousLinearMap.id ℝ _) :
-    ∃ ζ : W1p V q,
-      ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w ζ = 0 ∧
-        ⇑(continuousValue q ζ) = fun z ↦ fderiv ℝ w z (1, 0) := by
-  have : Nontrivial (Lp V q stripMeasure) := nontrivial_Lp_stripMeasure hqt
-  obtain ⟨ζ, hζ, hζj⟩ := ω.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet hqt hH hJ hw hper hF
-    (ω.memLp_floerJetCoeff_of_comp_eq_id hQ) hj
-  refine ⟨ζ, hζ, coe_continuousValue_eq_of_ae_eq_jet hq hqt
-    ((hw.continuous_fderiv (by norm_num)).clm_apply continuous_const)
-    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hper s t]) ζ ?_⟩
-  rw [hζj]
-  exact hj.coeFn_toLp
 
 /-- **The glued Floer cylinders form a family parametrized by the neck length.** Let the data `J`,
 `H` and the exponent `2 < q < ∞` be as in
@@ -158,14 +134,18 @@ theorem exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add (ω
   have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
   have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
   have : Nontrivial V := ⟨_, 0, fun h ↦ hlu ((congrArg lu h).trans (map_zero lu))⟩
+  have : Nontrivial (Lp V q stripMeasure) := nontrivial_Lp_stripMeasure hqt
   obtain ⟨hux, hdux, hvx, hdvx⟩ := ω.tendstoUniformly_atTop_and_atBot_of_exp_bounds hHp hxp huper
     hvper hκ hue hdue hve hdve
   -- The infinitesimal translations lie in the kernels, and cross the levels of `lu` and `lv`.
-  obtain ⟨ζu, hζu, hζu0⟩ := exists_ker_continuousValue_eq_fderiv ω hq hqt hH hJ hu huper huF hju hQu
-  obtain ⟨ζv, hζv, hζv0⟩ := exists_ker_continuousValue_eq_fderiv ω hq hqt hH hJ hv hvper hvF hjv hQv
+  obtain ⟨ζu, hζu, hζu0⟩ := ω.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv hq hqt
+    hH hJ hu huper huF (ω.memLp_floerJetCoeff_of_comp_eq_id hQu) hju
+  obtain ⟨ζv, hζv, hζv0⟩ := ω.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv hq hqt
+    hH hJ hv hvper hvF (ω.memLp_floerJetCoeff_of_comp_eq_id hQv) hjv
   obtain ⟨A, hA⟩ :=
     ω.exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint hq hqt hJ hH
-      hJp hHp hx hxp hu1 hv1 hux hdux hvx hdvx hQu hQv hiu hiv hζu hζv
+      hJp hHp hx hxp hu1 hv1 hux hdux hvx hdvx hQu hQv hiu hiv
+      (LinearMap.mem_ker.1 hζu) (LinearMap.mem_ker.1 hζv)
       (by rwa [hζu0] : lu (continuousValue q ζu zu) ≠ 0)
       (by rwa [hζv0] : lv (continuousValue q ζv zv) ≠ 0)
   obtain ⟨C', r, hr, h⟩ := ω.exists_eventually_forall_exists_mem_range_ae_floer_preglue_add hq hqt

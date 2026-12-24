@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Translation
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
-import TauCeti.Analysis.Normed.Operator.Bordered
+import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Strip.Glued.Translate
@@ -89,8 +89,8 @@ theorem neckConstraint_eq_zero_iff {x : ℝ → V} {u v : ℝ × ℝ → V} {zu 
         lv (Floer.preglue x u v R (zv + (R, 0)) + continuousValue q ξ (zv + (R, 0))) =
           lv (v zv) := by
   rw [Floer.preglue_of_le_neg_one (by simpa using hzu),
-    Floer.preglue_of_one_le (by simpa using hzv), sub_add_cancel, add_sub_cancel_right,
-    neckConstraint_apply, Prod.mk_eq_zero, map_add lu, map_add lv, add_eq_left, add_eq_left]
+    Floer.preglue_of_one_le (by simpa using hzv)]
+  simp [Prod.mk_eq_zero]
 
 /-- The neck constraints are bounded independently of the gluing parameter. -/
 theorem norm_neckConstraint_le (zu zv : ℝ × ℝ) (lu lv : V →L[ℝ] ℝ) (R : ℝ) :

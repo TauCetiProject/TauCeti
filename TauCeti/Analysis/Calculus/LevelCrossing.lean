@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.DerivativeTest
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
@@ -35,24 +35,14 @@ two points arbitrarily close to `x₀`. -/
 theorem HasDerivAt.exists_mem_ball_lt_and_lt {g : ℝ → ℝ} {g' x₀ : ℝ} (hg : HasDerivAt g g' x₀)
     (hg' : g' ≠ 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ a ∈ Metric.ball x₀ ε, ∃ b ∈ Metric.ball x₀ ε, g a < g x₀ ∧ g x₀ < g b := by
-  wlog hpos : 0 < g' generalizing g g'
-  · obtain ⟨a, ha, b, hb, h₁, h₂⟩ := this hg.neg (neg_ne_zero.2 hg')
-      (neg_pos.2 (lt_of_le_of_ne (not_lt.1 hpos) hg'))
-    exact ⟨b, hb, a, ha, neg_lt_neg_iff.1 h₂, neg_lt_neg_iff.1 h₁⟩
-  have hs := eventually_nhdsWithin_sign_eq_of_deriv_pos (f := fun x ↦ g x - g x₀) (x₀ := x₀)
-    (by rwa [(hg.sub_const _).deriv]) (sub_self _)
-  obtain ⟨δ, hδ, hs⟩ := Metric.eventually_nhds_iff_ball.1 hs
-  obtain ⟨η, hη, hηδε⟩ := exists_between (lt_min hδ hε)
-  obtain ⟨hηδ, hηε⟩ := lt_min_iff.1 hηδε
-  have hl (r : ℝ) (hr : η < r) : x₀ - η ∈ Metric.ball x₀ r := by simpa [abs_of_pos hη]
-  have hu (r : ℝ) (hr : η < r) : x₀ + η ∈ Metric.ball x₀ r := by simpa [abs_of_pos hη]
-  refine ⟨x₀ - η, hl ε hηε, x₀ + η, hu ε hηε, ?_, ?_⟩
-  · have h := hs _ (hl δ hηδ)
-    rw [sub_sub_cancel_left, sign_neg (neg_lt_zero.2 hη), sign_eq_neg_one_iff] at h
-    exact sub_neg.1 h
-  · have h := hs _ (hu δ hηδ)
-    rw [add_sub_cancel_left, sign_pos hη, sign_eq_one_iff] at h
-    exact sub_pos.1 h
+  -- `g` has neither a local minimum nor a local maximum at `x₀`.
+  have hlt : ∃ᶠ y in 𝓝 x₀, g y < g x₀ := by
+    simpa [IsLocalMin, IsMinFilter] using mt (IsLocalMin.hasDerivAt_eq_zero · hg) hg'
+  have hgt : ∃ᶠ y in 𝓝 x₀, g x₀ < g y := by
+    simpa [IsLocalMax, IsMaxFilter] using mt (IsLocalMax.hasDerivAt_eq_zero · hg) hg'
+  obtain ⟨a, hga, ha⟩ := (hlt.and_eventually (Metric.ball_mem_nhds x₀ hε)).exists
+  obtain ⟨b, hgb, hb⟩ := (hgt.and_eventually (Metric.ball_mem_nhds x₀ hε)).exists
+  exact ⟨a, ha, b, hb, hga, hgb⟩
 
 namespace TauCeti
 

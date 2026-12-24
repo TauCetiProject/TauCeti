@@ -17,8 +17,10 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 Let `(V, ω)` be a finite-dimensional symplectic vector space, let `K ⊆ V` be a compact set in which
 every one-periodic orbit is nondegenerate, and let `u` and `v` be Floer trajectories forming a
 trajectory broken once at a one-periodic orbit `x` in `K`. If `u` and `v` are regular of index one,
-the gluing theorem gives, for every large gluing parameter `R`, a Floer cylinder `w_R + ξ_R` near
-the pre-glued map `w_R = TauCeti.Floer.preglue x u v R`, normalized by the neck constraints
+and the further hypotheses of the gluing theorem hold (among them `C³` pieces, a globally defined
+`C¹` family `J` with global bounds, and jets of `∂s u` and `∂s v` in `L^q`), then that theorem
+gives, for every large gluing parameter `R`, a Floer cylinder `w_R + ξ_R` near the pre-glued map
+`w_R = TauCeti.Floer.preglue x u v R`, normalized by the neck constraints
 `TauCeti.CylinderSobolev.neckConstraint`: it meets a hyperplane transverse to `u` at
 `zu - (R, 0)` and one transverse to `v` at `zv + (R, 0)`
 (`TauCeti.SymplecticForm.`
@@ -26,16 +28,17 @@ the pre-glued map `w_R = TauCeti.Floer.preglue x u v R`, normalized by the neck 
 the only section in a ball of `W^{1,q}`, of radius `r` independent of `R`, that satisfies the neck
 constraints and for which `w_R + ξ_R` solves the Floer equation.
 
-This file proves that, given sections `ξ_R` with this uniqueness property, there are no other Floer
-cylinders with values in `K` near the broken trajectory, up to translation. The uniqueness is a
-hypothesis here, and regularity and the index enter only through it. Let `w_k` be Floer cylinders
-with values in `K` converging to `(u, v)` with gluing parameters `R_k → ∞`, without loss of energy
-at the ends. Then there are translations `a_k → 0` and gluing parameters
-`R'_k` with `R'_k - R_k → 0` such that `w_k (· + (a_k, 0)) = w_{R'_k} + ξ_{R'_k}` on the whole
-cylinder, for every large `k`
+This file proves that, given sections `ξ_R` with this uniqueness property, every sequence of Floer
+cylinders with values in `K` converging to the broken trajectory eventually lies in the family
+`w_R + ξ_R`, up to translation. The uniqueness is a hypothesis here, and regularity and the index
+enter only through it. Let `w_k` be Floer cylinders with values in `K` converging to `(u, v)` in
+`C¹`, locally uniformly, with gluing parameters `R_k → ∞`, whose actions converge at the two ends
+to those of the outer orbits of the broken trajectory. Then there are translations `a_k → 0` and
+gluing parameters `R'_k` with `R'_k - R_k → 0` such that
+`w_k (· + (a_k, 0)) = w_{R'_k} + ξ_{R'_k}` on the whole cylinder, for every large `k`
 (`exists_tendsto_eventually_comp_add_eq_preglue_add_continuousValue`, in the namespace
-`TauCeti.SymplecticForm`). This is the surjectivity of the gluing map onto a neighbourhood of the
-broken trajectory.
+`TauCeti.SymplecticForm`). This is a sequential form of the surjectivity of the gluing map near the
+broken trajectory, conditional on the uniqueness property.
 
 The proof has three steps.
 
@@ -98,10 +101,16 @@ private theorem exists_tendsto_eventually_neck_levels_eq {ι : Type*} {l : Filte
     (hv.hasFDerivAt.hasLineDerivAt (1, 0)) hlv
   have h₁ (k : ι) (z : ℝ × ℝ) : z - (R k + (s' k - s k) / 2, 0) + ((s k + s' k) / 2, 0) =
       z + (s k, 0) - (R k, 0) := by
-    ext <;> simp; ring
+    ext
+    · simp
+      ring
+    · simp
   have h₂ (k : ι) (z : ℝ × ℝ) : z + (R k + (s' k - s k) / 2, 0) + ((s k + s' k) / 2, 0) =
       z + (s' k, 0) + (R k, 0) := by
-    ext <;> simp; ring
+    ext
+    · simp
+      ring
+    · simp
   refine ⟨fun k ↦ (s k + s' k) / 2, fun k ↦ R k + (s' k - s k) / 2, s, s',
     by simpa using (hs.add hs').div_const 2, by simpa using (hs'.sub hs).div_const 2, hs, hs', h₁,
     h₂, ?_, ?_⟩
@@ -148,9 +157,8 @@ private theorem eq_preglue_add_continuousValue_of_ae_eq_jet {q : ℝ≥0∞} [Fa
     coe_continuousValue_eq_of_ae_eq_jet hq hqt (hw.continuous.sub hp.continuous)
       (fun s t ↦ by simp only [Pi.sub_apply, hwper, hpper]) η hη
   have hc : neckConstraint q zu zv lu lv R η = 0 := by
-    rw [neckConstraint_eq_zero_iff (x := x) (u := u) (v := v) hzu hzv, h, Pi.sub_apply,
-      Pi.sub_apply, add_sub_cancel, add_sub_cancel]
-    exact ⟨hu, hv⟩
+    rw [neckConstraint_eq_zero_iff (x := x) (u := u) (v := v) hzu hzv]
+    simp [h, hu, hv]
   have hweak := ω.ae_floer_add_of_floerOperator_eq_zero hq hqt
     (J := fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0)
     (Kt := fun p ↦ H p.2) hp hw hpper hwper (fun z hz ↦ by
@@ -160,9 +168,9 @@ private theorem eq_preglue_add_continuousValue_of_ae_eq_jet {q : ℝ≥0∞} [Fa
     simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using hweak), h,
     Pi.sub_apply, add_sub_cancel]
 
-/-- **Every Floer cylinder close to a broken trajectory is a glued one.** Let `H`, `J`, `K`, the
-orbits `x`, `x₋`, `x₊`, the maps `u`, `v` and the Floer cylinders `w_k` with gluing parameters
-`R_k → ∞` be as in
+/-- **Floer cylinders converging to a broken trajectory are eventually glued ones**, given the
+uniqueness of the constrained solutions. Let `H`, `J`, `K`, the orbits `x`, `x₋`, `x₊`, the maps
+`u`, `v` and the Floer cylinders `w_k` with gluing parameters `R_k → ∞` be as in
 `eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`: the translates
 `w_k(s - R_k, t)` and `w_k(s + R_k, t)` converge to `u` and `v` in `C¹`, locally uniformly, and the
 actions of the loops of `w_k` tend to those of `x₋` and `x₊` at the ends. Let `2 < q < ∞`, let
@@ -170,10 +178,13 @@ actions of the loops of `w_k` tend to those of `x₋` and `x₊` at the ends. Le
 
 Let `ξ_R ∈ W^{1,q}` and `r > 0` be such that for every large `R`, every `η` with `‖η‖ ≤ r` that
 satisfies the neck constraints and for which `w_R + η` solves the Floer equation almost everywhere
-is `ξ_R`; for regular trajectories of index one they are provided by
-`exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add`. Then there are `a_k → 0`
-and `R'_k` with `R'_k - R_k → 0` such that, for every large `k`, the translate `w_k(s + a_k, t)` is
-the glued cylinder `w_{R'_k} + ξ_{R'_k}` at every point of the plane. -/
+is `ξ_R`. Such sections are provided by
+`exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add` when its hypotheses hold,
+which go beyond those made here: `D_u` and `D_v` have bounded right inverses and index one, `u` and
+`v` are `C³` with jets of `∂s u` and `∂s v` in `L^q`, and `J` is `C¹` on all of `ℝ × V`, with global
+bounds and Lipschitz constants for its derivative and that of the zeroth-order term. Then there are
+`a_k → 0` and `R'_k` with `R'_k - R_k → 0` such that, for every large `k`, the translate
+`w_k(s + a_k, t)` is the glued cylinder `w_{R'_k} + ξ_{R'_k}` at every point of the plane. -/
 theorem exists_tendsto_eventually_comp_add_eq_preglue_add_continuousValue
     {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
