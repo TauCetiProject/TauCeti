@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
@@ -46,7 +47,10 @@ Without any support condition, the estimate is additive in `f` (`TauCeti.isEstim
 has mean absolute value at most `∫ |f| dp` (`TauCeti.integral_abs_isEstimator_le`). The logarithm
 of the weight is the log-likelihood ratio `llr p q` (`TauCeti.log_isWeight_eq_llr`). For a finite
 proposal with `log w ∈ L¹(q)`, the logarithm of the estimate of the constant `1`, the average
-weight, is integrable (`TauCeti.integrable_log_isEstimator_one`). Scaling a
+weight, is integrable (`TauCeti.integrable_log_isEstimator_one`); so is the logarithm of the
+average weight of `k` points against the finite product `qᵏ`
+(`MeasureTheory.Integrable.log_inv_mul_sum_isWeight`), also with the first point split off
+against `q ⊗ qⁿ` (`MeasureTheory.Integrable.log_inv_mul_add_sum_isWeight`). Scaling a
 finite target by `c ≠ ∞` scales the weight by `c`, almost everywhere for `q`
 (`TauCeti.isWeight_smul_left_ae_eq`).
 
@@ -261,6 +265,31 @@ theorem integrable_log_isEstimator_one [IsFiniteMeasure q] {P : Measure Ω} {X :
   simpa only [isEstimator_one, Real.norm_eq_abs, Pi.add_apply, Finset.sum_apply,
     Function.comp_apply, card_range] using
     Real.abs_log_inv_mul_sum_le (range k) fun i _ ↦ isWeight_nonneg p q (X i ω)
+
+/-- **Integrability over `k` samples.** For a finite measure `q` with `log (dp/dq)` integrable
+under `q`, the logarithm of the average of the weights of `k` points is integrable against the
+finite product `qᵏ`: its absolute value is at most `∑_i |log w(y i)| + log k`. -/
+theorem _root_.MeasureTheory.Integrable.log_inv_mul_sum_isWeight
+    [IsFiniteMeasure q] (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (k : ℕ) :
+    Integrable (fun y : Fin k → α ↦ Real.log ((k : ℝ)⁻¹ * ∑ i, isWeight p q (y i)))
+      (Measure.pi fun _ : Fin k ↦ q) := by
+  refine ((integrable_finsetSum univ fun i _ ↦ (integrable_comp_eval (i := i) hlog).abs).add
+    (integrable_const (Real.log k))).mono' (Measurable.aestronglyMeasurable (by fun_prop))
+    (ae_of_all _ fun y ↦ ?_)
+  simpa only [Real.norm_eq_abs, Pi.add_apply, Finset.sum_apply, card_univ, Fintype.card_fin] using
+    Real.abs_log_inv_mul_sum_le univ fun i _ ↦ isWeight_nonneg p q (y i)
+
+/-- **Integrability with one sample split off.** For a finite measure `q` with `log (dp/dq)`
+integrable under `q`, the function `(z, z') ↦ log ((n + 1)⁻¹ (w(z) + ∑_i w(z' i)))` is integrable
+against `q ⊗ qⁿ`. -/
+theorem _root_.MeasureTheory.Integrable.log_inv_mul_add_sum_isWeight
+    [IsFiniteMeasure q] (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (n : ℕ) :
+    Integrable
+      (fun x : α × (Fin n → α) ↦
+        Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i))))
+      (q.prod (Measure.pi fun _ : Fin n ↦ q)) := by
+  have h := integrable_pi_succ (fun _ ↦ q) (hlog.log_inv_mul_sum_isWeight (n + 1))
+  simpa [Fin.sum_univ_succ, MeasurableEquiv.piFinSuccAbove_symm_apply] using h
 
 /-- The integral of `f w` against the proposal `q` is the integral of `f` against the target `p`,
 minus its integral against the singular part of `p` with respect to `q`: importance sampling
