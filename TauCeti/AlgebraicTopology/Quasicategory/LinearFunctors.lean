@@ -191,7 +191,8 @@ theorem forall_isCategoricalEquivalence_fiberMap_iff [LeftTensoredQuasicategory 
 /-- **The underlying functor of an equivalence of left-tensored quasicategories is a categorical
 equivalence.** Here a linear functor `F` is an equivalence when it has an inverse up to
 equivalences of linear functors, and its underlying functor is the map between the module
-quasicategories. -/
+quasicategories. The proof does not use that `p` and `q` are left-tensored, only that their module
+fibres are quasicategories. -/
 theorem isCategoricalEquivalence_underlying {i : A ⟶ X} {j : A ⟶ Y} {h : j ≫ q = i ≫ p}
     {F : (linearFunctors i j h : SSet) _⦋0⦌}
     (hF : ihomOver.fixedRestriction.coCartesianFunctors.IsEquivalence F)

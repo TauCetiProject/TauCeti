@@ -18,11 +18,17 @@ to `q` that restrict to the identity of `A`. Such a functor `F` is an *equivalen
 *inverse*: a functor `G` of the same kind from `q` to `p` whose composites with `F` are joined to
 the identities by equivalences of the coCartesian functors from `p` to `p` and from `q` to `q`.
 
-* When `A` is empty and `B` is `N(Fin_*)` or `N(Assoc^⊗)`, these are the equivalences of symmetric
-  monoidal or of monoidal quasicategories.
-* When `B` is `N(LM^⊗)` and `i` and `j` exhibit `A` as the restrictions of `p` and `q` to the
-  algebra color, these are the equivalences of left-tensored quasicategories over one monoidal
-  quasicategory, that is, of its module quasicategories (`SSet.linearFunctors`).
+The maps `p` and `q` are arbitrary. When they carry the following structures, this is the usual
+notion of equivalence:
+
+* When `A` is empty, `B` is `N(Fin_*)` and `p` and `q` are symmetric monoidal quasicategories
+  (`SSet.SymmetricMonoidal`), these are the equivalences of symmetric monoidal quasicategories.
+* When `A` is empty, `B` is `N(Assoc^⊗)` and `p` and `q` are monoidal quasicategories
+  (`SSet.MonoidalQuasicategory`), these are the equivalences of monoidal quasicategories.
+* When `B` is `N(LM^⊗)`, `p` and `q` are left-tensored quasicategories
+  (`SSet.LeftTensoredQuasicategory`), and `i` and `j` exhibit `A` as the restrictions of `p` and `q`
+  to the algebra color, these are the equivalences of left-tensored quasicategories over the
+  monoidal quasicategory `A` (`SSet.linearFunctors`).
 
 The definitions need only the equation `h : j ≫ q = i ≫ p`, and so do the facts that identities,
 inverses and isomorphisms are equivalences. The other results have further hypotheses:

@@ -25,7 +25,8 @@ and a word without letters `m` has one. The map
 category of elements of this functor `Φ`. Its restriction to the algebra color is the identity of
 `N(Assoc^⊗)` (`TauCeti.LM.twoPointModule.isPullback_algebraSection`), the monoidal category with one
 object. The identity of `N(LM^⊗)` has the same restriction (`CategoryTheory.IsPullback.id_vert`); it
-is the module with one object.
+is the module with one object. The predicate is defined for arbitrary maps to `N(LM^⊗)`, and this
+file does not prove that `proj` is a left-tensored quasicategory.
 
 * Exchanging the marked and the unmarked letters of color `m` is an automorphism of `proj` that
   fixes the algebra part, hence a linear equivalence
