@@ -12,9 +12,10 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 
 A family of linear isometries `f i : E i →ₗᵢ[R] F i` over a finite index acts coordinatewise on
 the products `(∀ i, E i) → (∀ i, F i)`, which carry the supremum norm; this is again a linear
-isometry (`LinearIsometry.piMap`). It is the linear-isometry counterpart of `LinearMap.piMap`
-and of `LinearIsometryEquiv.piCongrRight`. For instance, the coordinatewise inclusion of real
-scalars is an isometric real embedding of the real space `ℓ∞_N` into the complex one.
+isometry (`LinearIsometry.piMap`). It is the linear-isometry counterpart of `LinearMap.piMap`,
+and as a continuous linear map it is `ContinuousLinearMap.piMap`
+(`LinearIsometry.toContinuousLinearMap_piMap`). For instance, the coordinatewise inclusion of
+real scalars is an isometric real embedding of the real space `ℓ∞_N` into the complex one.
 -/
 
 public section
@@ -37,6 +38,14 @@ theorem piMap_apply (f : ∀ i, E i →ₗᵢ[R] F i) (x : ∀ i, E i) (i : ι) 
   (rfl)
 
 theorem coe_piMap (f : ∀ i, E i →ₗᵢ[R] F i) : ⇑(piMap f) = Pi.map fun i ↦ f i :=
+  (rfl)
+
+/-- As a continuous linear map, the coordinatewise map of a family of linear isometries is the
+coordinatewise map of the continuous linear maps. -/
+@[simp]
+theorem toContinuousLinearMap_piMap (f : ∀ i, E i →ₗᵢ[R] F i) :
+    (piMap f).toContinuousLinearMap =
+      ContinuousLinearMap.piMap fun i ↦ (f i).toContinuousLinearMap :=
   (rfl)
 
 end LinearIsometry
