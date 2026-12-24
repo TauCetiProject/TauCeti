@@ -350,6 +350,29 @@ theorem map_degreeAt_vertices_node (a : α) (ts : PlaneForest α) :
       ts.length :: ts.flatMap fun t ↦ t.vertices.map t.degreeAt := by
   simpa using map_degreeAt_filter_vertices_node (fun _ ↦ true) a ts
 
+/-- Reading a function of the depth and the degree along the vertices of `node a ts`, in depth-first
+order: its value at depth `0` and degree `ts.length` for the root, followed, for each child, by its
+values at the vertices of the child, with depths raised by one. -/
+theorem map_length_degreeAt_vertices_node {β : Type*} (f : ℕ → ℕ → β) (a : α)
+    (ts : PlaneForest α) :
+    ((node a ts).vertices.map fun u ↦ f u.length ((node a ts).degreeAt u)) =
+      f 0 ts.length ::
+        ts.flatMap fun t ↦ t.vertices.map fun u ↦ f (u.length + 1) (t.degreeAt u) := by
+  -- Generalize over the trees `ps` preceding `ts`, which shift the numbering of `ts`.
+  suffices ∀ ps : PlaneForest α,
+      ((PlaneForest.verticesFrom ts (ps.length + 1)).map fun u ↦
+        f u.length ((node a (ps ++ ts)).degreeAt u)) =
+          ts.flatMap fun t ↦ t.vertices.map fun u ↦ f (u.length + 1) (t.degreeAt u) by
+    simpa using this []
+  induction ts with
+  | nil => simp
+  | cons t ts ih =>
+    intro ps
+    have hps : ps.length + 1 + 1 = (ps ++ [t]).length + 1 := by simp
+    have happ : ps ++ t :: ts = (ps ++ [t]) ++ ts := by simp
+    rw [PlaneForest.verticesFrom_cons, List.map_append, hps, happ, ih, List.flatMap_cons]
+    simp [Function.comp_def]
+
 /-- The degrees determine an unlabelled plane tree: two trees with the same number of children
 at every address are equal. -/
 theorem degreeAt_injective : Function.Injective (degreeAt : PlaneTree Unit → List ℕ → ℕ) := by
