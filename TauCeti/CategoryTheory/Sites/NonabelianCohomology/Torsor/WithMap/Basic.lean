@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Comma.Groupoid
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
+import TauCeti.CategoryTheory.Category.Basic
+
 /-!
 # Torsors with an equivariant map
 
@@ -140,13 +142,10 @@ lemma overMapPullback_obj_left (a : V ⟶ U) (A : TorsorWithMap X U) :
     ((overMapPullback a).obj A).left = (Torsor.overMapPullback a).obj A.left :=
   (rfl)
 
-/-- The map of the restriction is the restriction of the map: its component at `T` is the
-component of the map at `(Over.map a).obj T`. -/
+/-- The map of the restriction is the restriction `MulActionSheaf.overMapPullback` of the map. -/
 @[simp]
-lemma overMapPullback_obj_hom_hom_hom_app (a : V ⟶ U) (A : TorsorWithMap X U) (T : (Over V)ᵒᵖ)
-    (p : ((overMapPullback a).obj A).left.sheaf.obj.obj T) :
-    ((overMapPullback a).obj A).hom.hom.hom.app T p =
-      A.hom.hom.hom.app (op ((Over.map a).obj T.unop)) p :=
+lemma overMapPullback_obj_hom (a : V ⟶ U) (A : TorsorWithMap X U) :
+    ((overMapPullback a).obj A).hom = (MulActionSheaf.overMapPullback a).map A.hom :=
   (rfl)
 
 /-- The underlying morphism of torsors of the restriction of a morphism is the restriction of the
@@ -684,7 +683,7 @@ with a map to `X` to the pseudofunctor of torsors, with identity naturality isom
       exact (Category.id_comp _).trans (torsorWithMapPseudofunctor_mapId_hom_app_left X U A).symm)
     (fun f g A ↦ by
       -- The naturality isomorphisms are identities.
-      refine comp_eq_comp_comp_of_eq_id (overMapPullbackCompToTorsor_hom_app _ A)
+      refine Category.comp_eq_comp_comp_of_eq_id (overMapPullbackCompToTorsor_hom_app _ A)
         (overMapPullbackCompToTorsor_hom_app _ _) ?_
         (torsorWithMapPseudofunctor_mapComp_hom_app_left X f g A)
       rw [overMapPullbackCompToTorsor_hom_app _ A]
@@ -712,5 +711,21 @@ lemma torsorWithMapForget_naturality_inv_toNatTrans_app {U V : LocallyDiscrete C
     ((torsorWithMapForget X).naturality f).inv.toNatTrans.app A =
       𝟙 ((Torsor.overMapPullback f.as.unop).obj A.left) :=
   (rfl)
+
+/-- Forgetting the maps to `X` sends a morphism between restrictions of torsors with a map to its
+underlying morphism of torsors, since the naturality isomorphisms of `torsorWithMapForget` are
+identities. -/
+@[simp]
+lemma torsorWithMapForget_mapPullHom {X₁ X₂ Z : C}
+    {A : (torsorWithMapPseudofunctor X).obj (.mk (op X₁))}
+    {B : (torsorWithMapPseudofunctor X).obj (.mk (op X₂))} {f₁ : Z ⟶ X₁} {f₂ : Z ⟶ X₂}
+    (φ : ((torsorWithMapPseudofunctor X).map f₁.op.toLoc).toFunctor.obj A ⟶
+      ((torsorWithMapPseudofunctor X).map f₂.op.toLoc).toFunctor.obj B) :
+    (torsorWithMapForget X).mapPullHom φ = φ.left := by
+  rw [Pseudofunctor.StrongTrans.mapPullHom_def,
+    torsorWithMapForget_naturality_inv_toNatTrans_app X f₁.op.toLoc A,
+    torsorWithMapForget_naturality_hom_toNatTrans_app X f₂.op.toLoc B]
+  -- The forgetful transformation sends morphisms to their underlying morphisms of torsors.
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
 end CategoryTheory.Sheaf.MulActionSheaf

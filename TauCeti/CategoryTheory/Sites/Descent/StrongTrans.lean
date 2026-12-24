@@ -25,10 +25,11 @@ strong-transformation naturality isomorphisms are computed by
 family of morphisms `f i : X i ⟶ S` to descent data for `G`
 (`Pseudofunctor.StrongTrans.mapDescentData`),
 compatibly with the functors from the fibres over `S` up to the naturality isomorphisms of `η`
-(`Pseudofunctor.StrongTrans.toDescentDataCompMapDescentDataIso`). Morphisms of descent data for `F`
-therefore glue to morphisms in `G` when the descent functor of `G` is fully faithful
-(`Pseudofunctor.StrongTrans.map_preimage_mapDescentData_map`). This is compatible with
-identities and composites of strong transformations (`StrongTrans.mapDescentDataId`,
+(`Pseudofunctor.StrongTrans.toDescentDataCompMapDescentDataIso`). When the
+descent functor of `G` is fully faithful, a morphism between the descent data of two objects `M` and
+`N` of `F` over `S` therefore has an image that glues to a morphism `η M ⟶ η N`
+(`Pseudofunctor.StrongTrans.map_preimage_mapDescentData_map`). The functor on descent data is
+compatible with identities and composites of strong transformations (`StrongTrans.mapDescentDataId`,
 `StrongTrans.mapDescentDataComp`), and a modification `Γ : φ ⟶ φ'` induces a natural
 transformation `φ.mapDescentData f ⟶ φ'.mapDescentData f` (`StrongTrans.mapDescentData₂`). These
 are the fibrewise part of the functoriality of the stackification of prestacks in strong

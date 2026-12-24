@@ -8,11 +8,13 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
+public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 public import TauCeti.CategoryTheory.Sites.PseudofunctorSheafOver
 
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+import TauCeti.CategoryTheory.Category.Basic
 
 /-!
 # Torsors on slice sites and the pseudofunctor of torsors
@@ -464,7 +466,7 @@ isomorphisms are identities. -/
     (fun U P ↦ (congrArg (· ≫ _) (Torsor.overMapPullbackCompToSheaf_hom_app _ P)).trans
       ((Category.id_comp _).trans (torsorPseudofunctor_mapId_hom_app_hom G U P).symm))
     (fun f g P ↦ by
-      refine comp_eq_comp_comp_of_eq_id (Torsor.overMapPullbackCompToSheaf_hom_app _ P)
+      refine Category.comp_eq_comp_comp_of_eq_id (Torsor.overMapPullbackCompToSheaf_hom_app _ P)
         (Torsor.overMapPullbackCompToSheaf_hom_app _ _) ?_
         (torsorPseudofunctor_mapComp_hom_app_hom G f g P)
       rw [Torsor.overMapPullbackCompToSheaf_hom_app _ P]
@@ -491,6 +493,22 @@ lemma torsorPseudofunctorForget_naturality_inv_toNatTrans_app {U V : LocallyDisc
     ((torsorPseudofunctorForget G).naturality f).inv.toNatTrans.app P =
       𝟙 ((J.overMapPullback (Type w) f.as.unop).obj P.sheaf) :=
   (rfl)
+
+/-- Forgetting the actions sends a morphism between restrictions of torsors to its underlying
+morphism of sheaves, since the naturality isomorphisms of `torsorPseudofunctorForget` are
+identities. -/
+@[simp]
+lemma torsorPseudofunctorForget_mapPullHom {X₁ X₂ Y : C}
+    {P : (torsorPseudofunctor G).obj (.mk (op X₁))} {Q : (torsorPseudofunctor G).obj (.mk (op X₂))}
+    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : ((torsorPseudofunctor G).map f₁.op.toLoc).toFunctor.obj P ⟶
+      ((torsorPseudofunctor G).map f₂.op.toLoc).toFunctor.obj Q) :
+    (torsorPseudofunctorForget G).mapPullHom φ = φ.hom := by
+  rw [Pseudofunctor.StrongTrans.mapPullHom_def,
+    torsorPseudofunctorForget_naturality_inv_toNatTrans_app G f₁.op.toLoc P,
+    torsorPseudofunctorForget_naturality_hom_toNatTrans_app G f₂.op.toLoc Q]
+  -- The forgetful transformation sends morphisms to their underlying morphisms of sheaves.
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
 variable {G} (P : Torsor G)
 

@@ -66,21 +66,6 @@ namespace torsorWithMapPseudofunctor
 variable {G : Sheaf J GrpCat.{w}} {X : MulActionSheaf G} {ι : Type t} {S : C} {Y : ι → C}
   {f : ∀ i, Y i ⟶ S}
 
-/-- Forgetting the maps to `X` sends a morphism between restrictions of torsors with a map to its
-underlying morphism of torsors, since the naturality isomorphisms of `torsorWithMapForget` are
-identities. -/
-private lemma torsorWithMapForget_mapPullHom {X₁ X₂ Z : C}
-    {A : (torsorWithMapPseudofunctor X).obj (.mk (op X₁))}
-    {B : (torsorWithMapPseudofunctor X).obj (.mk (op X₂))} {f₁ : Z ⟶ X₁} {f₂ : Z ⟶ X₂}
-    (φ : ((torsorWithMapPseudofunctor X).map f₁.op.toLoc).toFunctor.obj A ⟶
-      ((torsorWithMapPseudofunctor X).map f₂.op.toLoc).toFunctor.obj B) :
-    (torsorWithMapForget X).mapPullHom φ = φ.left := by
-  rw [StrongTrans.mapPullHom_def,
-    torsorWithMapForget_naturality_inv_toNatTrans_app X f₁.op.toLoc A,
-    torsorWithMapForget_naturality_hom_toNatTrans_app X f₂.op.toLoc B]
-  -- The forgetful transformation sends morphisms to their underlying morphisms of torsors.
-  exact (Category.id_comp _).trans (Category.comp_id _)
-
 variable (X f) in
 /-- The descent datum of torsors underlying a descent datum of torsors with a map to `X`. -/
 abbrev toTorsorDescentData : (torsorWithMapPseudofunctor X).DescentData f ⥤
@@ -89,7 +74,6 @@ abbrev toTorsorDescentData : (torsorWithMapPseudofunctor X).DescentData f ⥤
 
 /-- The gluing morphisms of the descent datum of torsors underlying a descent datum of torsors with
 a map to `X` are those of the torsors. -/
-@[simp]
 lemma toTorsorDescentData_obj_hom (D : (torsorWithMapPseudofunctor X).DescentData f) ⦃Z : C⦄
     (q : Z ⟶ S) ⦃i₁ i₂ : ι⦄ (f₁ : Z ⟶ Y i₁) (f₂ : Z ⟶ Y i₂) (hf₁ : f₁ ≫ f i₁ = q)
     (hf₂ : f₂ ≫ f i₂ = q) :
@@ -137,7 +121,7 @@ private lemma full_toDescentData (hf : Sieve.ofArrows Y f ∈ J S) :
     obtain ⟨α, hα⟩ : ∃ α : A'.left ⟶ B'.left, ∀ i,
         ((torsorPseudofunctor G).map (f i).op.toLoc).toFunctor.map α = (Φ.hom i).left :=
       ⟨_, fun i ↦ ((torsorWithMapForget X).map_preimage_mapDescentData_map
-        (.ofFullyFaithful _) Φ i).trans (torsorWithMapForget_mapPullHom (Φ.hom i))⟩
+        (.ofFullyFaithful _) Φ i).trans (torsorWithMapForget_mapPullHom X (Φ.hom i))⟩
     -- After restriction, `α` is the morphism `Φ.hom i`, which commutes with the maps to `X`.
     have key (i : ι) : (J.overMapPullback _ (f i)).map (α.hom ≫ B'.hom.hom) =
         (J.overMapPullback _ (f i)).map A'.hom.hom :=

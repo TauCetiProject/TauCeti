@@ -39,6 +39,13 @@ simply transitive.
   sheaves on `J.over U` with an action of `G.over U`; it sends `X.over U` to `X.over V`.
 * `CategoryTheory.Sheaf.MulActionSheaf.map_smul_of_restrict`: a morphism of sheaves on a slice is
   equivariant if it is so after restriction along a covering family.
+
+The restrictions `MulActionSheaf.restrict`, `MulActionSheaf.restrictFunctor` and
+`MulActionSheaf.overMapPullback`, with their lemmas, are modelled on the constructions
+`CategoryTheory.Sheaf.Torsor.restrict`, `CategoryTheory.Sheaf.Torsor.restrictFunctor` and
+`CategoryTheory.Sheaf.Torsor.overMapPullback` for torsors, in
+`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict` and
+`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`.
 -/
 
 public section
@@ -289,14 +296,16 @@ lemma overMapPullback_map_hom {U V : C} (a : V ⟶ U) {Y Z : MulActionSheaf (G.o
   (rfl)
 
 /-- **Equivariance is local**: for a family `f i : V i ⟶ S` generating a covering sieve, a morphism
-between the sheaves underlying two sheaves with an action of `G.over S` is equivariant if it is so
-over the objects `(Over.map (f i)).obj Z`, that is after restriction along the `f i`. -/
+between the sheaves underlying two sheaves with an action of a sheaf of groups `H` on the slice site
+`J.over S` is equivariant if it is so over the objects `(Over.map (f i)).obj Z`, that is after
+restriction along the `f i`. -/
 lemma map_smul_of_restrict {ι : Type*} {S : C} {V : ι → C} {f : ∀ i, V i ⟶ S}
-    (hf : Sieve.ofArrows V f ∈ J S) {Y Z : MulActionSheaf (G.over S)} (ψ : Y.sheaf ⟶ Z.sheaf)
-    (hψ : ∀ (i : ι) (W : Over (V i)) (g : (G.over S).obj.obj (op ((Over.map (f i)).obj W)))
+    (hf : Sieve.ofArrows V f ∈ J S) {H : Sheaf (J.over S) GrpCat.{w}} {Y Z : MulActionSheaf H}
+    (ψ : Y.sheaf ⟶ Z.sheaf)
+    (hψ : ∀ (i : ι) (W : Over (V i)) (g : H.obj.obj (op ((Over.map (f i)).obj W)))
       (y : Y.sheaf.obj.obj (op ((Over.map (f i)).obj W))),
       ψ.hom.app _ (g • y) = g • ψ.hom.app _ y)
-    (T : (Over S)ᵒᵖ) (g : (G.over S).obj.obj T) (y : Y.sheaf.obj.obj T) :
+    (T : (Over S)ᵒᵖ) (g : H.obj.obj T) (y : Y.sheaf.obj.obj T) :
     ψ.hom.app T (g • y) = g • ψ.hom.app T y := by
   obtain ⟨T⟩ := T
   refine Z.sheaf.eq_of_forall_map_eq hf fun i W r ↦ ?_

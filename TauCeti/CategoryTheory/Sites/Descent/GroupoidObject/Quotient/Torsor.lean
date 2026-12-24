@@ -170,29 +170,28 @@ def fullyFaithfulToTorsorWithMapFunctor (a : LocallyDiscrete Cᵒᵖ) :
 /-- An arrow of the action groupoid given by the unit of the group goes to `trivialHom 1`. -/
 private lemma toTorsorWithMapFunctor_map_of_eq_one {a : LocallyDiscrete Cᵒᵖ}
     {x y : (toPseudofunctor.{w'} X.actionGroupoid).obj a} (φ : x ⟶ y)
-    (h : (actionGroupoid.homEquiv (U := a.as) x y φ : G.obj.obj a.as) = 1)
-    (h' : (1 : G.obj.obj a.as) • x.as = y.as) :
-    (toTorsorWithMapFunctor X a).map φ = trivialHom 1 h' :=
+    (h : (actionGroupoid.homEquiv (U := a.as) x y φ : G.obj.obj a.as) = 1) :
+    (toTorsorWithMapFunctor X a).map φ =
+      trivialHom 1 (h ▸ (actionGroupoid.homEquiv (U := a.as) x y φ).property) :=
   (toTorsorWithMapFunctor_map X φ).trans (trivialHom_congr _ _ h)
 
-/-- The unit comparisons of the pseudofunctor of the action groupoid go to `trivialHom 1`. -/
-private lemma toTorsorWithMapFunctor_map_mapId_hom_app (a : LocallyDiscrete Cᵒᵖ)
-    (x : (toPseudofunctor.{w'} X.actionGroupoid).obj a) (h') :
-    (toTorsorWithMapFunctor X a).map
-      (((toPseudofunctor.{w'} X.actionGroupoid).mapId a).hom.toNatTrans.app
-        x) = trivialHom 1 h' := by
-  refine toTorsorWithMapFunctor_map_of_eq_one X _ ?_ _
+/-- The unit comparisons of the pseudofunctor of the action groupoid are given by the unit of the
+group. -/
+private lemma homEquiv_toPseudofunctor_mapId_hom_app (a : LocallyDiscrete Cᵒᵖ)
+    (x : (toPseudofunctor.{w'} X.actionGroupoid).obj a) :
+    (actionGroupoid.homEquiv (U := a.as) _ _
+      (((toPseudofunctor.{w'} X.actionGroupoid).mapId a).hom.toNatTrans.app x) :
+        G.obj.obj a.as) = 1 := by
   rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapId_hom_app_arr,
     actionGroupoid.e_app_apply]
 
-/-- The composition comparisons of the pseudofunctor of the action groupoid go to
-`trivialHom 1`. -/
-private lemma toTorsorWithMapFunctor_map_mapComp_hom_app {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
-    (g : b ⟶ c) (x : (toPseudofunctor.{w'} X.actionGroupoid).obj a) (h') :
-    (toTorsorWithMapFunctor X c).map
-      (((toPseudofunctor.{w'} X.actionGroupoid).mapComp f
-        g).hom.toNatTrans.app x) = trivialHom 1 h' := by
-  refine toTorsorWithMapFunctor_map_of_eq_one X _ ?_ _
+/-- The composition comparisons of the pseudofunctor of the action groupoid are given by the unit
+of the group. -/
+private lemma homEquiv_toPseudofunctor_mapComp_hom_app {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
+    (g : b ⟶ c) (x : (toPseudofunctor.{w'} X.actionGroupoid).obj a) :
+    (actionGroupoid.homEquiv (U := c.as) _ _
+      (((toPseudofunctor.{w'} X.actionGroupoid).mapComp f g).hom.toNatTrans.app x) :
+        G.obj.obj c.as) = 1 := by
   rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapComp_hom_app_arr,
     actionGroupoid.e_app_apply]
 
@@ -212,26 +211,13 @@ statement of `toTorsorWithMap_naturality_hom_toNatTrans_app` type-checks only th
     (by intro _ _ f; exact toTorsorWithMapNatIso X f)
     (by
       intro a x
-      have h' : (1 : G.obj.obj a.as) •
-          (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map (𝟙 a)).toFunctor.obj
-            x).as = x.as := by
-        rw [one_smul, toPseudofunctor_map_obj_as]
-        exact Functor.map_id_apply _ _ _
-      rw [toTorsorWithMapFunctor_map_mapId_hom_app X a x h']
+      rw [toTorsorWithMapFunctor_map_of_eq_one X _ (homEquiv_toPseudofunctor_mapId_hom_app X a x)]
       exact trivialOverMapPullbackIso_hom_comp_overMapPullbackId_hom_app (X := X)
         (U := a.as.unop) x.as _ (toPseudofunctor_map_obj_as (𝟙 a) x).symm)
     (by
       intro a b c f g x
-      have h' : (1 : G.obj.obj c.as) •
-          (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map (f ≫ g)).toFunctor.obj
-            x).as =
-          (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map g).toFunctor.obj
-            (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map f).toFunctor.obj
-              x)).as := by
-        rw [one_smul, toPseudofunctor_map_obj_as, toPseudofunctor_map_obj_as,
-          toPseudofunctor_map_obj_as]
-        exact Functor.map_comp_apply X.actionGroupoid.X f.as g.as x.as
-      rw [toTorsorWithMapFunctor_map_mapComp_hom_app X f g x h']
+      rw [toTorsorWithMapFunctor_map_of_eq_one X _
+        (homEquiv_toPseudofunctor_mapComp_hom_app X f g x)]
       exact trivialOverMapPullbackIso_hom_comp_overMapPullbackCompSymm_hom_app (X := X)
         f.as.unop g.as.unop x.as _ _ _ (toPseudofunctor_map_obj_as f x).symm
         (toPseudofunctor_map_obj_as (f ≫ g) x).symm

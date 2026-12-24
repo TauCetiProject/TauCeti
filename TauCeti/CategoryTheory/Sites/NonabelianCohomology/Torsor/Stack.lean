@@ -76,21 +76,6 @@ namespace torsorPseudofunctor
 
 variable {G : Sheaf J GrpCat.{w}} {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-/-- Forgetting the actions sends a morphism between restrictions of torsors to its underlying
-morphism of sheaves, since the naturality isomorphisms of `torsorPseudofunctorForget` are
-identities. -/
-private lemma torsorPseudofunctorForget_mapPullHom {X₁ X₂ Y : C}
-    {P : (torsorPseudofunctor G).obj (.mk (op X₁))} {Q : (torsorPseudofunctor G).obj (.mk (op X₂))}
-    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
-    (φ : ((torsorPseudofunctor G).map f₁.op.toLoc).toFunctor.obj P ⟶
-      ((torsorPseudofunctor G).map f₂.op.toLoc).toFunctor.obj Q) :
-    (torsorPseudofunctorForget G).mapPullHom φ = φ.hom := by
-  rw [StrongTrans.mapPullHom_def,
-    torsorPseudofunctorForget_naturality_inv_toNatTrans_app G f₁.op.toLoc P,
-    torsorPseudofunctorForget_naturality_hom_toNatTrans_app G f₂.op.toLoc Q]
-  -- The forgetful transformation sends morphisms to their underlying morphisms of sheaves.
-  exact (Category.id_comp _).trans (Category.comp_id _)
-
 variable (f) in
 /-- The descent datum of sheaves underlying a descent datum of torsors. -/
 abbrev toSheafDescentData : (torsorPseudofunctor G).DescentData f ⥤
@@ -99,7 +84,6 @@ abbrev toSheafDescentData : (torsorPseudofunctor G).DescentData f ⥤
 
 /-- The gluing morphisms of the descent datum of sheaves underlying a descent datum of torsors
 are those of the torsors. -/
-@[simp]
 lemma toSheafDescentData_obj_hom (D : (torsorPseudofunctor G).DescentData f) ⦃Y : C⦄
     (q : Y ⟶ S) ⦃i₁ i₂ : ι⦄ (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q)
     (hf₂ : f₂ ≫ f i₂ = q) :
@@ -381,7 +365,7 @@ private lemma full_toDescentData (hf : Sieve.ofArrows X f ∈ J S) :
     obtain ⟨ψ : P'.sheaf ⟶ Q'.sheaf, hψ⟩ : ∃ ψ : P'.sheaf ⟶ Q'.sheaf, ∀ i,
         ((J.pseudofunctorOver _).map (f i).op.toLoc).toFunctor.map ψ = (Φ.hom i).hom :=
       ⟨_, fun i ↦ ((torsorPseudofunctorForget G).map_preimage_mapDescentData_map
-        (.ofFullyFaithful _) Φ i).trans (torsorPseudofunctorForget_mapPullHom (Φ.hom i))⟩
+        (.ofFullyFaithful _) Φ i).trans (torsorPseudofunctorForget_mapPullHom G (Φ.hom i))⟩
     have key (i : ι) (Z : Over (X i)) (x : P'.sheaf.obj.obj (op ((Over.map (f i)).obj Z))) :
         ψ.hom.app (op ((Over.map (f i)).obj Z)) x = (Φ.hom i).hom.hom.app (op Z) x :=
       congrArg (fun χ : (J.overMapPullback _ (f i)).obj P'.sheaf ⟶
