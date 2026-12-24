@@ -29,23 +29,22 @@ embedding is injective with dense range as well, so that
 `H^{1/2}(∂Ω) ↪ L²(∂Ω) ↪ H^{-1/2}(∂Ω)`
 
 is a Gelfand triple of dense embeddings. It is the setting of the boundary integral operators of
-potential theory, which act between the two outer spaces and are given by integrals on the middle
-one.
+potential theory; for example, the single-layer operator maps `H^{-1/2}(∂Ω)` to `H^{1/2}(∂Ω)`.
 
 ## Main declarations
 
 * `TauCeti.traceSpace`, `TauCeti.HHalf`: the orthogonal complement of `H¹₀(Ω)` in `H¹(Ω)`, as a
   submodule and as a Hilbert space, with `TauCeti.mem_traceSpace_iff`.
 * `TauCeti.HHalf.subtypeₗᵢ` and `TauCeti.HHalf.ofW1p`: the inclusion of the trace space in `H¹(Ω)`
-  and the orthogonal projection of `H¹(Ω)` onto it.
+  and the orthogonal projection of `H¹(Ω)` onto it, with `TauCeti.HHalf.subtypeₗᵢ_ofW1p`.
 * `TauCeti.HHalf.traceL`: the trace on the trace space, with `TauCeti.HHalf.traceL_injective`,
   `TauCeti.HHalf.range_traceL` and `TauCeti.HHalf.denseRange_traceL`.
 * `TauCeti.HHalf.ofW1p_eq_iff` and `TauCeti.HHalf.isLeast_norm`: an element of the trace space is
   the only lifting of its trace in the trace space, and its norm is the least norm of a lifting.
 * `TauCeti.HMinusHalf`: the dual of the trace space.
 * `TauCeti.HMinusHalf.ofL2`: the embedding of `L²(∂Ω)` in the dual, with
-  `TauCeti.HMinusHalf.ofL2_apply`, `TauCeti.HMinusHalf.ofL2_injective` and
-  `TauCeti.HMinusHalf.denseRange_ofL2`.
+  `TauCeti.HMinusHalf.ofL2_def`, `TauCeti.HMinusHalf.ofL2_apply`,
+  `TauCeti.HMinusHalf.ofL2_injective` and `TauCeti.HMinusHalf.denseRange_ofL2`.
 
 ## References
 
@@ -81,11 +80,11 @@ theorem traceSpace_def : traceSpace mu Ω = (w1p0Submodule mu Ω 2).toSubmodule�
 /-- The orthogonal complement of the trace space is `H¹₀(Ω)`. -/
 @[simp]
 theorem orthogonal_traceSpace : (traceSpace mu Ω)ᗮ = (w1p0Submodule mu Ω 2).toSubmodule := by
-  rw [traceSpace_def, Submodule.orthogonal_orthogonal_eq_closure]
-  exact (w1p0Submodule mu Ω 2).isClosed.submodule_topologicalClosure_eq
+  rw [traceSpace_def, Submodule.orthogonal_orthogonal]
 
-private instance : CompleteSpace (traceSpace mu Ω) :=
-  (Submodule.isClosed_orthogonal _).completeSpace_coe
+/-- The trace space is complete, so `H¹(Ω)` has an orthogonal projection onto it. -/
+instance : CompleteSpace (traceSpace mu Ω) :=
+  inferInstanceAs (CompleteSpace (w1p0Submodule mu Ω 2).toSubmoduleᗮ)
 
 /-- **The trace space `H^{1/2}(∂Ω)`**: the orthogonal complement of `H¹₀(Ω)` in `H¹(Ω)`, with the
 norm of `H¹(Ω)`. Its inclusion in `H¹(Ω)`, the lifting of minimal norm, is
@@ -132,6 +131,12 @@ theorem range_subtypeₗᵢ : range (subtypeₗᵢ (mu := mu) (Ω := Ω)) = trac
 lifting of minimal norm of its trace, see `TauCeti.HHalf.ofW1p_eq_iff`. -/
 def ofW1p : W1p mu Ω 2 →L[ℝ] HHalf mu Ω :=
   (traceSpace mu Ω).orthogonalProjectionOnto
+
+/-- In `H¹(Ω)`, the projection onto the trace space is Mathlib's orthogonal projection
+`Submodule.starProjection` onto `TauCeti.traceSpace`. -/
+theorem subtypeₗᵢ_ofW1p (u : W1p mu Ω 2) :
+    subtypeₗᵢ (ofW1p u) = (traceSpace mu Ω).starProjection u :=
+  (rfl)
 
 /-- The projection onto the trace space is the identity on the trace space. -/
 @[simp]
@@ -218,6 +223,11 @@ trace space by `v ↦ ∫ φ T v dσ`, where `T` is the trace and `σ` is surfac
 def ofL2 : Lp ℝ 2 ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))) →L[ℝ]
     HMinusHalf mu Ω :=
   (HHalf.traceL hΩ hb).gelfandDual
+
+/-- The embedding of `L²(∂Ω)` in `H^{-1/2}(∂Ω)` is the map `H → V*` of the Gelfand triple of the
+trace `TauCeti.HHalf.traceL`. -/
+theorem ofL2_def : ofL2 (mu := mu) hΩ hb = (HHalf.traceL hΩ hb).gelfandDual :=
+  (rfl)
 
 /-- The action of a square-integrable density on the trace space. -/
 @[simp]

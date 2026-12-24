@@ -394,7 +394,8 @@ theorem W1p.denseRange_frontierTraceOfIsLipschitzDomain (hp : p ≠ ⊤)
     DenseRange (W1p.frontierTraceOfIsLipschitzDomain (mu := mu) hp hΩ hb) := by
   have : IsFiniteMeasure
       ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))) :=
-    isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top hb).ne
+    isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top
+      (hb.closure.subset frontier_subset_closure)).ne
   refine (Lp.dense_hasCompactSupport_contDiff hp).mono ?_
   rintro f ⟨g, hfg, hgc, hg⟩
   let φ : 𝓓((⊤ : Opens F), ℝ) := TestFunction.mk g hg hgc (subset_univ _)

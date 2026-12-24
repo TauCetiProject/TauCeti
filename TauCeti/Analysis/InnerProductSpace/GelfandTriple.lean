@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import TauCeti.Analysis.Normed.Module.Dual.Submodule
+import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -147,22 +147,16 @@ with `ContinuousLinearMap.gelfandDual_injective`, this makes both embeddings of 
 theorem denseRange_gelfandDual_iff {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (hV : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ V)) (ι : V →L[ℝ] H) :
     DenseRange ι.gelfandDual ↔ Function.Injective ι := by
-  refine ⟨fun h ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun hι ↦ ?_⟩
-  · -- Evaluation at `x` vanishes on the dense range, hence on all of `V*`.
-    have hzero : ⇑(NormedSpace.inclusionInDoubleDual ℝ V x) = 0 :=
-      h.equalizer (NormedSpace.inclusionInDoubleDual ℝ V x).continuous continuous_zero
-        (funext fun y ↦ by simp [hx])
-    exact SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun f ↦ by
-      simpa using congrFun hzero f
-  · -- Otherwise a nonzero element of `V** = V` annihilates the range, so `ι` sends it to zero.
-    intro f
-    by_contra hf
-    obtain ⟨Φ, hΦ, hΦf⟩ := Submodule.exists_dual_forall_mem_eq_zero_eq_one
-      (S := ι.gelfandDual.range.topologicalClosure) (Submodule.isClosed_topologicalClosure _) hf
-    obtain ⟨x, rfl⟩ := hV Φ
-    have hx : ι x = 0 := by
-      simpa using hΦ _ (Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ (ι x)))
-    simp [(injective_iff_map_eq_zero ι).1 hι x hx] at hΦf
+  rw [← injective_precomp_iff_denseRange]
+  -- By reflexivity the functionals on `V*` are the evaluations at the points `x` of `V`, and the
+  -- transpose sends the evaluation at `x` to `h ↦ ⟪h, ι x⟫`.
+  have hinj : Function.Injective (NormedSpace.inclusionInDoubleDual ℝ V) :=
+    (NormedSpace.inclusionInDoubleDualLi ℝ).injective
+  rw [← Function.Injective.of_comp_iff' _ ⟨hinj, hV⟩]
+  refine forall₂_congr fun x y ↦ imp_congr_left ⟨fun h ↦ ext_inner_left ℝ fun z ↦ ?_, fun h ↦ ?_⟩
+  · simpa using congr($h z)
+  · ext z
+    simp [h]
 
 /-- The composite `ι.gelfandDual ∘ ι : V → V*` is injective exactly when `ι` is: testing
 `ι.gelfandDual (ι x)` on `x` returns `‖ι x‖²`. -/
