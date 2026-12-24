@@ -67,8 +67,13 @@ theorem mem_splitLink_splitWeylElement_mul_iff (hσ : σ ∈ floorFixingSubgroup
   have hW (y : BesselIndex ϱ κ → R) :
       (splitWeylMatrix ϱ ϱ p *ᵥ y) ∘ Sum.inr = Sum.elim (fun i ↦ y (.inr (.inl i)))
         (fun a ↦ (p a : R) * y (.inl a)) := by
-    ext (i | a) <;>
-      simp [mulVec, dotProduct, Fintype.sum_sum_type, diagonal_apply, Matrix.one_apply]
+    ext (i | a)
+    · -- the middle rows of `w_p` are those of `1`
+      have hrow : (splitWeylMatrix ϱ ϱ p *ᵥ y) (.inr (.inl i)) =
+          ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ y) (.inr (.inl i)) := by
+        simp only [mulVec, splitWeylMatrix_middle_apply]
+      simpa using hrow
+    · simpa using splitWeylElement_mulVec_apply_eStar (T := T) p a.isLt y
   rw [mem_splitLink_iff]
   simp only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, ← mulVec_mulVec, hW]
   constructor

@@ -60,7 +60,9 @@ variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {μ : Type*} [Fintype 
 section Reduction
 
 variable (R ϱ μ) in
-/-- The span `A` of `e_0, …, e_{ϱ-1}`: the vectors whose middle and last blocks vanish. -/
+/-- The span `A` of `e_0, …, e_{ϱ-1}`: the vectors whose middle and last blocks vanish. For the
+middle index type `κ ⊕ Unit` it is the space `TauCeti.besselIsotropicSpan 1` of the Bessel flags
+(`TauCeti.besselIsotropicSpan_one_eq_splitIsotropicFrameSpan`). -/
 def splitIsotropicFrameSpan : Submodule R (SplitIndex ϱ μ → R) :=
   LinearMap.ker (LinearMap.funLeft R R Sum.inr)
 

@@ -626,35 +626,30 @@ theorem frameGram_splitWeylElement_mul (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ
       diagonal (Fin.snoc (fun a ↦ (p a : R)) (frameGram T
         ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
         (Fin.last ϱ) (Fin.last ϱ))) := by
-  have hcoe : (((splitWeylElement ϱ p T * σ : unitaryGroupOf (splitGram ϱ T)) :
-      GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
-      splitWeylMatrix ϱ ϱ p *
-        ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
-    simp
   ext i j
-  rw [frameGram_apply]
-  cases i using Fin.lastCases with
+  cases j using Fin.lastCases with
+  | cast b =>
+    -- the column `e_b` of `w_p σ` is `p_b e*_b`
+    have hcol (k : BesselIndex ϱ κ) := splitWeylElement_mul_apply_inl p hσ k b.isLt
+    cases i using Fin.lastCases with
+    | last =>
+      rw [frameGram_apply_last, diagonal_apply_ne _ (Fin.castSucc_lt_last b).ne']
+      simp only [besselFrame_castSucc, hcol]
+      simp
+    | cast a =>
+      rw [frameGram_apply_castSucc, besselFrame_castSucc, hcol]
+      obtain rfl | hab := eq_or_ne a b
+      · simp
+      · simp [hab]
   | last =>
-    rw [hcoe]
-    cases j using Fin.lastCases with
+    cases i using Fin.lastCases with
     | last =>
-      simp only [besselFrame_last, Fin.snoc_last, diagonal_apply_eq, frameGram_apply,
-        BesselIndex.z, splitGram_mul_apply_middle, splitWeylMatrix_mul_apply_middle]
-    | cast b =>
-      rw [diagonal_apply_ne _ (Fin.castSucc_lt_last b).ne']
-      simp only [besselFrame_last, besselFrame_castSucc, BesselIndex.z, splitGram_mul_apply_middle,
-        splitWeylMatrix_mul_apply_middle]
-      exact Finset.sum_eq_zero fun m _ ↦ by
-        rw [(mem_floorFixingSubgroup ϱ T).1 hσ _ (.inl b) (by simp)]; simp
-  | cast a =>
-    cases j using Fin.lastCases with
-    | last =>
-      simp [besselFrame_castSucc, besselFrame_last, splitGram_mul_apply_inl,
-        splitWeylMatrix_mul_apply_eStar, apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt]
-    | cast b =>
-      rw [besselFrame_castSucc, besselFrame_castSucc,
-        splitGram_mul_splitWeylElement_mul_apply_inl_inl p hσ a.isLt.le b.isLt.le]
-      simp [diagonal_apply]
+      rw [frameGram_apply_last, diagonal_apply_eq, Fin.snoc_last, frameGram_apply_last]
+      simp [splitWeylMatrix_mul_apply_middle]
+    | cast a =>
+      rw [frameGram_apply_castSucc, diagonal_apply_ne _ (Fin.castSucc_lt_last a).ne]
+      simp [splitWeylMatrix_mul_apply_eStar, BesselIndex.z,
+        apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt]
 
 /-- **The frame discriminant of `w_p σ`.** For `σ ∈ H_ϱ`, let `t = h(z, σ z)` be the entry of the
 frame Gram matrix of `σ` at `(Fin.last ϱ, Fin.last ϱ)` and `d = p_0 ⋯ p_{ϱ-1}`. The frame
