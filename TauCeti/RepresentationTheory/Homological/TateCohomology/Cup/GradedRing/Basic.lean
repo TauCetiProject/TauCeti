@@ -95,12 +95,14 @@ theorem TateRing.of_trivialOne : TateRing.of (k := k) (G := G) 0 (trivialOne R) 
   (rfl)
 
 /-- The unit of the graded ring `TauCeti.TateCohomology.trivialGRing` is the class of `1`. -/
+@[simp]
 theorem trivialGRing_one :
     GradedMonoid.GOne.one (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) =
       trivialOne R :=
   (rfl)
 
 /-- The product of the graded ring `TauCeti.TateCohomology.trivialGRing` is `cupMul`. -/
+@[simp]
 theorem trivialGRing_mul {p q : ℤ} (x : tateCohomology (Rep.trivial k G R) p)
     (y : tateCohomology (Rep.trivial k G R) q) :
     GradedMonoid.GMul.mul (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) x y =

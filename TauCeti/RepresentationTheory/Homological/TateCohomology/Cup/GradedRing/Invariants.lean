@@ -228,7 +228,11 @@ theorem fixedPointsTateRingEquiv_eq_of_generators {g' : G}
   have h : ((fixedPointsTateRingEquiv hg hG hodd).symm.trans
       (fixedPointsTateRingEquiv hg' hG hodd)).toRingHom = RingHom.id _ :=
     DualNumber.ringHom_ext (AddMonoidAlgebra.ringHom_ext' (Subsingleton.elim _ _)
-      (MonoidHom.ext_mint hT)) hε
+      (MonoidHom.ext_mint (by
+        simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, RingHom.comp_apply,
+          RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply, RingHom.id_apply,
+          TrivSqZeroExt.algebraMap_eq_inl, AddMonoidAlgebra.of_apply, toAdd_ofAdd,
+          LaurentPolynomial.T] using hT))) (by simpa using hε)
   refine RingEquiv.ext fun x ↦ ?_
   simpa using (RingHom.congr_fun h (fixedPointsTateRingEquiv hg hG hodd x)).symm
 
