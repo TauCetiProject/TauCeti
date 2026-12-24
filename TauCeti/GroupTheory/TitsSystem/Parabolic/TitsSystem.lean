@@ -25,8 +25,10 @@ inside a parabolic, without a field, finiteness, or sphericality assumption.
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Chapter IV, §2, no. 5.
 * T. A. Springer, *Linear Algebraic Groups*, second edition (1998), §8.3.
 
-The construction uses the standard-parabolic Bruhat decomposition and the quotient-map and
-cell-preimage arguments of `TauCeti.GroupTheory.TitsSystem.Comap`.
+The construction uses the standard-parabolic Bruhat decomposition, the injective homomorphism of
+Weyl quotients `TauCeti.TitsSystem.comapWeylGroupHom` of `TauCeti.GroupTheory.TitsSystem.Subgroup`,
+and the cell-preimage argument `TauCeti.TitsSystem.preimage_doubleCoset` of
+`TauCeti.GroupTheory.TitsSystem.Comap`.
 -/
 
 public section
@@ -50,18 +52,6 @@ private theorem range_comapWeylGroupHom_subtype_standardParabolic :
   · intro hw
     obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
     exact ⟨n, (T.coe_mem_standardParabolic_iff J n).mpr hw, rfl⟩
-
-private theorem closure_parabolicSimple :
-    Subgroup.closure
-      (T.comapWeylGroupHom (T.standardParabolic J).subtype ⁻¹' (Subtype.val '' J)) = ⊤ := by
-  apply Subgroup.map_injective (T.comapWeylGroupHom_injective (T.standardParabolic J).subtype)
-  rw [MonoidHom.map_closure, Set.image_preimage_eq_of_subset, ← MonoidHom.range_eq_map,
-    T.range_comapWeylGroupHom_subtype_standardParabolic]
-  intro s hs
-  have hmem : s ∈ (T.comapWeylGroupHom (T.standardParabolic J).subtype).range := by
-    rw [T.range_comapWeylGroupHom_subtype_standardParabolic]
-    exact Subgroup.subset_closure hs
-  exact hmem
 
 private theorem parabolic_preimage_doubleCoset
     (n : T.subgroupN.comap (T.standardParabolic J).subtype) :
@@ -99,7 +89,8 @@ noncomputable def parabolicTitsSystem : TitsSystem (T.standardParabolic J) where
       (Subgroup.subset_closure (Or.inr n.property))) (Subgroup.subset_closure (Or.inl hb'))
   intersection_normal := inferInstance
   simple := T.comapWeylGroupHom (T.standardParabolic J).subtype ⁻¹' (Subtype.val '' J)
-  closure_simple := T.closure_parabolicSimple J
+  closure_simple := T.closure_preimage_comapWeylGroupHom _
+    (T.range_comapWeylGroupHom_subtype_standardParabolic J).symm
   exists_simpleRep_mul_self_mem s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, ?_⟩

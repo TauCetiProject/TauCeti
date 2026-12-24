@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # The Weyl quotient of the preimage of a Tits system
@@ -35,6 +36,8 @@ inherit their Tits systems. Pulling a Tits system back along a homomorphism `f` 
 * `TauCeti.TitsSystem.comapWeylGroupHom_injective` and
   `TauCeti.TitsSystem.mem_range_comapWeylGroupHom_iff`: it is injective, and its range consists of
   the classes of the elements of `N` in the range of `f`.
+* `TauCeti.TitsSystem.closure_preimage_comapWeylGroupHom`: the preimage of a set generating its
+  range generates the Weyl quotient of the preimage.
 -/
 
 public section
@@ -91,5 +94,14 @@ theorem mem_range_comapWeylGroupHom_iff {w : T.WeylGroup} :
   · rintro ⟨n, ⟨x, hx⟩, rfl⟩
     exact ⟨QuotientGroup.mk ⟨x, Subgroup.mem_comap.mpr (hx ▸ n.property)⟩,
       (T.comapWeylGroupHom_mk f _).trans (congrArg _ (Subtype.ext hx))⟩
+
+/-- If a set `R` of Weyl elements generates the range of the homomorphism of Weyl quotients induced
+by `f`, then the classes that this homomorphism maps into `R` generate the Weyl quotient of the
+preimage under `f`. -/
+theorem closure_preimage_comapWeylGroupHom {R : Set T.WeylGroup}
+    (hR : Subgroup.closure R = (T.comapWeylGroupHom f).range) :
+    Subgroup.closure (T.comapWeylGroupHom f ⁻¹' R) = ⊤ := by
+  rw [MonoidHom.closure_preimage_eq_of_injective _ (T.comapWeylGroupHom_injective f)
+    ((Subgroup.closure_le _).mp hR.le), hR, MonoidHom.comap_range_self]
 
 end TauCeti.TitsSystem

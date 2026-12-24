@@ -28,7 +28,8 @@ reflection normalizes the fixed points `B^F`. With the Bruhat decomposition of t
 ```
 
 on the fixed points `E^F`, by `TauCeti.SplitTitsSystem.fixedPoints`. Its Weyl group and its simple
-reflections are those of `D`, so it is irreducible. A fixed representative `n₀` of the longest
+reflections are those of `D.titsSystem K`, under the identification of Weyl groups induced by the
+inclusion of `E^F` in `E`, so it is irreducible. A fixed representative `n₀` of the longest
 Weyl element satisfies `U ∩ n₀ B n₀⁻¹ = 1`, so `U^F` meets the intersection of the conjugates of
 `B^F` in `E^F` trivially, and `U^F` contains `x_α(1) ≠ 1`. These are three of the hypotheses of
 the simplicity criterion `TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient`. The
@@ -50,6 +51,10 @@ The declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `exists_mk_eq_and_extendedElementaryMap_eq_and_conj_notMem_subgroupB`: no simple reflection
   normalizes the fixed points of the Borel subgroup.
 * `fixedPointsSplitTitsSystem`: the split Tits system on the fixed points.
+* `fixedPointsSplitTitsSystemWeylGroupMulEquiv`, `fixedPointsSplitTitsSystem_simple` and
+  `fixedPointsSplitTitsSystem_bruhatCell`: its Weyl group and its simple reflections are those of
+  `D.titsSystem K`, and its Bruhat cells are the fixed points of the Bruhat cells of
+  `D.titsSystem K`.
 * `isIrreducible_fixedPointsSplitTitsSystem`,
   `normalCore_fixedPointsSplitTitsSystem_subgroupB_inf_subgroupU_eq_bot` and
   `fixedPointsSplitTitsSystem_subgroupU_ne_bot`: its Weyl group is irreducible, `U^F` meets the
@@ -253,6 +258,147 @@ theorem fixedPointsSplitTitsSystem_subgroupU :
     (D.fixedPointsSplitTitsSystem σ).subgroupU =
       (D.splitTitsSystem K).subgroupU.subgroupOf (fixedSubgroup (D.extendedElementaryMap σ)) := by
   rw [fixedPointsSplitTitsSystem, SplitTitsSystem.fixedPoints_subgroupU]
+
+/-! ### The Weyl group, the simple reflections and the Bruhat cells -/
+
+/-- The inclusion of the fixed points maps the subgroup `B` of the split Tits system on the fixed
+points into the Borel subgroup. -/
+private theorem subtype_mem_titsSystem_subgroupB
+    {b : fixedSubgroup (D.extendedElementaryMap σ)}
+    (hb : b ∈ (D.fixedPointsSplitTitsSystem σ).subgroupB) :
+    (fixedSubgroup (D.extendedElementaryMap σ)).subtype b ∈ (D.titsSystem K).subgroupB := by
+  rwa [fixedPointsSplitTitsSystem_subgroupB, Subgroup.mem_subgroupOf,
+    ← Subgroup.subtype_apply] at hb
+
+/-- The inclusion of the fixed points maps the subgroup `N` of the split Tits system on the fixed
+points into the subgroup `N` of the Tits system. -/
+private theorem subtype_mem_titsSystem_subgroupN
+    {n : fixedSubgroup (D.extendedElementaryMap σ)}
+    (hn : n ∈ (D.fixedPointsSplitTitsSystem σ).subgroupN) :
+    (fixedSubgroup (D.extendedElementaryMap σ)).subtype n ∈ (D.titsSystem K).subgroupN := by
+  rwa [fixedPointsSplitTitsSystem_subgroupN, Subgroup.mem_subgroupOf,
+    ← Subgroup.subtype_apply] at hn
+
+/-- The homomorphism of Weyl groups induced by the inclusion of the fixed points is bijective:
+an element of `N^F` whose image lies in `B` lies in `B^F`, and every Weyl element has a fixed
+representative. -/
+private theorem bijective_weylMap_subtype :
+    Function.Bijective ((D.fixedPointsSplitTitsSystem σ).weylMap (D.titsSystem K)
+      (fixedSubgroup (D.extendedElementaryMap σ)).subtype
+      (fun _ ↦ D.subtype_mem_titsSystem_subgroupB σ)
+      (fun _ ↦ D.subtype_mem_titsSystem_subgroupN σ)) := by
+  refine ⟨TitsSystem.weylMap_injective _ _ _ _ _ fun n _ hn ↦ ?_, fun w ↦ ?_⟩
+  · rwa [fixedPointsSplitTitsSystem_subgroupB, Subgroup.mem_subgroupOf,
+      ← Subgroup.subtype_apply]
+  · obtain ⟨n, rfl, hn⟩ := D.exists_mk_eq_and_extendedElementaryMap_eq σ w
+    have hmem : (⟨n, hn⟩ : fixedSubgroup (D.extendedElementaryMap σ)) ∈
+        (D.fixedPointsSplitTitsSystem σ).subgroupN := by
+      rw [fixedPointsSplitTitsSystem_subgroupN, Subgroup.mem_subgroupOf]
+      exact n.property
+    exact ⟨QuotientGroup.mk ⟨⟨n, hn⟩, hmem⟩, (TitsSystem.weylMap_mk ..).trans
+      (congrArg QuotientGroup.mk (Subtype.ext (Subgroup.subtype_apply _)))⟩
+
+/-- **The Weyl group of the split Tits system on the fixed points of a field endomorphism** is the
+Weyl group of `D.titsSystem K`: the class of a fixed element of `N(K)` in `N^F / (B^F ∩ N^F)`
+corresponds to its class in `N(K) / (B(K) ∩ N(K))`. -/
+noncomputable def fixedPointsSplitTitsSystemWeylGroupMulEquiv :
+    (D.fixedPointsSplitTitsSystem σ).WeylGroup ≃* (D.titsSystem K).WeylGroup :=
+  MulEquiv.ofBijective _ (D.bijective_weylMap_subtype σ)
+
+/-- The identification of the Weyl group of the fixed points with the Weyl group of
+`D.titsSystem K` is the homomorphism of Weyl groups induced by the inclusion of the fixed
+points. -/
+private theorem fixedPointsSplitTitsSystemWeylGroupMulEquiv_apply
+    (w : (D.fixedPointsSplitTitsSystem σ).WeylGroup) :
+    D.fixedPointsSplitTitsSystemWeylGroupMulEquiv σ w =
+      (D.fixedPointsSplitTitsSystem σ).weylMap (D.titsSystem K)
+        (fixedSubgroup (D.extendedElementaryMap σ)).subtype
+        (fun _ ↦ D.subtype_mem_titsSystem_subgroupB σ)
+        (fun _ ↦ D.subtype_mem_titsSystem_subgroupN σ) w :=
+  MulEquiv.ofBijective_apply ..
+
+/-- The identification of the Weyl group of the fixed points with the Weyl group of
+`D.titsSystem K` sends the class of a fixed element of `N(K)` to its class in the Weyl group. -/
+@[simp]
+theorem fixedPointsSplitTitsSystemWeylGroupMulEquiv_mk
+    (n : (D.fixedPointsSplitTitsSystem σ).subgroupN) :
+    D.fixedPointsSplitTitsSystemWeylGroupMulEquiv σ (QuotientGroup.mk n) =
+      QuotientGroup.mk (⟨((n : fixedSubgroup (D.extendedElementaryMap σ)) :
+          D.extendedElementarySubgroup K), by
+        simpa only [fixedPointsSplitTitsSystem_subgroupN, Subgroup.mem_subgroupOf] using
+          n.property⟩ : (D.titsSystem K).subgroupN) := by
+  rw [fixedPointsSplitTitsSystemWeylGroupMulEquiv_apply, TitsSystem.weylMap_mk]
+  simp only [Subgroup.subtype_apply]
+
+/-- The underlying Tits system of the split Tits system on the fixed points is the Tits system on
+the fixed points of `D.titsSystem K` whose simple reflections are those of `D.titsSystem K`. -/
+private theorem fixedPointsSplitTitsSystem_toTitsSystem :
+    (D.fixedPointsSplitTitsSystem σ).toTitsSystem =
+      (D.titsSystem K).fixedPoints (D.extendedElementaryMap σ)
+        (fun _ ↦ D.extendedElementaryMap_mem_subgroupB σ)
+        (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ) (D.titsSystem K).simple
+        (fun w _ ↦
+          D.exists_mk_eq_and_extendedElementaryMap_eq_and_bruhatCell_inter_fixedSubgroup_subset σ w)
+        (D.closure_titsSystem_simple_eq_fixedSubgroup_weylMap σ)
+        (fun _ hr ↦ ((D.titsSystem K).exists_mem_closure_and_forall_eq_one_or_eq hr).imp
+          fun _ h ↦ ⟨h.1, fun v hv _ ↦ h.2 v hv⟩)
+        (fun _ hr ↦
+          D.exists_mk_eq_and_extendedElementaryMap_eq_and_conj_notMem_subgroupB σ hr) := by
+  -- The Tits system is a variable, so that `(D.splitTitsSystem K).toTitsSystem` can be replaced
+  -- by `D.titsSystem K` together with the hypotheses about it.
+  have key : ∀ (T : TitsSystem (D.extendedElementarySubgroup K)) (_ : T = D.titsSystem K)
+      hB hN hcell hR hpar hconj hB' hN' hcell' hR' hpar' hconj',
+      T.fixedPoints (D.extendedElementaryMap σ) hB hN T.simple hcell hR hpar hconj =
+        (D.titsSystem K).fixedPoints (D.extendedElementaryMap σ) hB' hN' (D.titsSystem K).simple
+          hcell' hR' hpar' hconj' := by
+    rintro _ rfl
+    intros
+    rfl
+  rw [fixedPointsSplitTitsSystem, SplitTitsSystem.fixedPoints_toTitsSystem]
+  exact key _ (D.splitTitsSystem_toTitsSystem K) ..
+
+/-- The simple reflections of the split Tits system on the fixed points of a field endomorphism
+are those of `D.titsSystem K`, under the identification of the Weyl groups. -/
+@[simp]
+theorem fixedPointsSplitTitsSystem_simple :
+    (D.fixedPointsSplitTitsSystem σ).simple =
+      D.fixedPointsSplitTitsSystemWeylGroupMulEquiv σ ⁻¹' (D.titsSystem K).simple := by
+  -- Stated for all proofs that the inclusion preserves `B` and `N`, the claim can be rewritten
+  -- along `fixedPointsSplitTitsSystem_toTitsSystem`.
+  suffices h : ∀ hB hN, (D.fixedPointsSplitTitsSystem σ).simple =
+      (D.fixedPointsSplitTitsSystem σ).weylMap (D.titsSystem K)
+        (fixedSubgroup (D.extendedElementaryMap σ)).subtype hB hN ⁻¹' (D.titsSystem K).simple by
+    ext w
+    rw [Set.mem_preimage, fixedPointsSplitTitsSystemWeylGroupMulEquiv_apply]
+    exact Set.ext_iff.mp (h _ _) w
+  rw [D.fixedPointsSplitTitsSystem_toTitsSystem σ]
+  intro hB hN
+  ext w
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
+  simp only [TitsSystem.fixedPoints_simple, Set.mem_preimage,
+    TitsSystem.coe_fixedPointsWeylGroupMulEquiv_mk, TitsSystem.weylMap_mk, Subgroup.subtype_apply]
+
+/-- The Bruhat cells of the split Tits system on the fixed points of a field endomorphism are the
+fixed points of the Bruhat cells of `D.titsSystem K`. -/
+@[simp]
+theorem fixedPointsSplitTitsSystem_bruhatCell (w : (D.fixedPointsSplitTitsSystem σ).WeylGroup) :
+    (D.fixedPointsSplitTitsSystem σ).bruhatCell w =
+      (fixedSubgroup (D.extendedElementaryMap σ)).subtype ⁻¹'
+        (D.titsSystem K).bruhatCell (D.fixedPointsSplitTitsSystemWeylGroupMulEquiv σ w) := by
+  -- As for the simple reflections, the claim is stated for all proofs that the inclusion
+  -- preserves `B` and `N`.
+  suffices h : ∀ hB hN (w : (D.fixedPointsSplitTitsSystem σ).WeylGroup),
+      (D.fixedPointsSplitTitsSystem σ).bruhatCell w =
+        (fixedSubgroup (D.extendedElementaryMap σ)).subtype ⁻¹' (D.titsSystem K).bruhatCell
+          ((D.fixedPointsSplitTitsSystem σ).weylMap (D.titsSystem K)
+            (fixedSubgroup (D.extendedElementaryMap σ)).subtype hB hN w) by
+    rw [fixedPointsSplitTitsSystemWeylGroupMulEquiv_apply]
+    exact h _ _ w
+  rw [D.fixedPointsSplitTitsSystem_toTitsSystem σ]
+  intro hB hN w
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
+  simp only [TitsSystem.fixedPoints_bruhatCell, TitsSystem.coe_fixedPointsWeylGroupMulEquiv_mk,
+    TitsSystem.weylMap_mk, Subgroup.subtype_apply]
 
 /-- **The Weyl group of the split Tits system on the fixed points of a field endomorphism is
 irreducible**: it is the Weyl group of the Chevalley datum, with the same simple reflections. -/

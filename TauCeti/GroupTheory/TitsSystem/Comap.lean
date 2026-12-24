@@ -121,16 +121,6 @@ private theorem comapWeylGroupHom_surjective
     obtain ⟨x, hx, t, ht, hxt⟩ := T.exists_mem_subgroupN_mul_eq hf n.property
     exact ⟨QuotientGroup.mk ⟨x, hx⟩, comapWeylGroupHom_mk_of_mul_eq T hx ht.1 hxt⟩
 
-private theorem closure_preimage_comapWeylGroupHom
-    (hf : ∀ g : G, ∃ x : H, ∃ t ∈ T.subgroupB ⊓ T.subgroupN, f x * t = g) :
-    Subgroup.closure (T.comapWeylGroupHom f ⁻¹' T.simple) = ⊤ := by
-  let e := MulEquiv.ofBijective (T.comapWeylGroupHom f)
-    ⟨T.comapWeylGroupHom_injective f, comapWeylGroupHom_surjective T hf⟩
-  have he : T.comapWeylGroupHom f ⁻¹' T.simple = e.symm '' T.simple :=
-    (e.image_symm_eq_preimage T.simple).symm
-  rw [he, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_closure, T.closure_simple]
-  exact Subgroup.map_top_of_surjective _ e.symm.surjective
-
 /-- A surjective homomorphism `f : H →* G` satisfies `G = f(H) (B ∩ N)`, the hypothesis of
 `TauCeti.TitsSystem.comap`. -/
 theorem exists_mul_eq_of_surjective (hf : Function.Surjective f) (g : G) :
@@ -161,7 +151,8 @@ def comap (hf : ∀ g : G, ∃ x : H, ∃ t ∈ T.subgroupB ⊓ T.subgroupN, f x
       (Subgroup.subset_closure (Or.inr hx))) (Subgroup.subset_closure (Or.inl hb'))
   intersection_normal := inferInstance
   simple := T.comapWeylGroupHom f ⁻¹' T.simple
-  closure_simple := closure_preimage_comapWeylGroupHom T hf
+  closure_simple := T.closure_preimage_comapWeylGroupHom f
+    (T.closure_simple.trans (MonoidHom.range_eq_top.mpr (comapWeylGroupHom_surjective T hf)).symm)
   exists_simpleRep_mul_self_mem s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, ?_⟩

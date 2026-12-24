@@ -49,7 +49,8 @@ Chevalley datum induced by endomorphisms of the field, among them Frobenius, are
 ## Main declarations
 
 * `TauCeti.TitsSystem.weylMap`: the homomorphism of Weyl groups induced by a homomorphism of
-  groups with Tits systems.
+  groups with Tits systems, and `TauCeti.TitsSystem.weylMap_injective`: it is injective when `B`
+  contains the elements of `N` mapped into `B'`.
 * `TauCeti.TitsSystem.map_mem_bruhatCell` and `TauCeti.TitsSystem.map_mem_bruhatCell_iff`: the
   homomorphism carries the cell of `w` into the cell of its image, and into no other cell.
 * `TauCeti.TitsSystem.exists_mk_eq_and_map_eq`: fixed representatives of the simple reflections
@@ -102,6 +103,13 @@ theorem weylMap_mk (n : T.subgroupN) :
     T.weylMap T' F hB hN (QuotientGroup.mk n) =
       QuotientGroup.mk (⟨F n, hN n n.property⟩ : T'.subgroupN) :=
   QuotientGroup.map_mk ..
+
+/-- The induced homomorphism of Weyl groups is injective when every element of `N` whose image
+lies in `B'` lies in `B`. -/
+theorem weylMap_injective (h : ∀ n ∈ T.subgroupN, F n ∈ T'.subgroupB → n ∈ T.subgroupB) :
+    Function.Injective (T.weylMap T' F hB hN) :=
+  (QuotientGroup.map_injective_iff _ _ _ _).mpr fun n hn ↦
+    (T.mem_intersection n).mpr (h n n.property ((T'.mem_intersection _).mp hn))
 
 /-- The identity induces the identity of the Weyl group. -/
 @[simp]

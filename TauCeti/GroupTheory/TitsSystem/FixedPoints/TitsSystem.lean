@@ -38,8 +38,11 @@ has a fixed representative, `σ` is the identity and `R = S` with `J = {s}`: thi
 hypothesis on `W`, and its Weyl group is irreducible exactly when `W` is.
 
 No finiteness, surjectivity or Lang-type hypothesis on `F` is used. The nondegeneracy axiom, that
-no simple reflection normalizes `B^F`, is a hypothesis: it fails when `B^F` is too small, for
-instance for the trivial endomorphism.
+no simple reflection normalizes `B^F`, is a hypothesis, because it does not follow from the other
+hypotheses. For instance, let `G = PGL₂(K)` over a field `K` of characteristic different from two,
+with `B` the upper triangular and `N` the monomial subgroup, and let `F` be conjugation by the
+class of `diag(1, -1)`. Then `B^F` is the diagonal torus and `G^F = N^F` is its normalizer, so the
+other hypotheses hold with `R = S`, but the simple reflection normalizes `B^F`.
 
 ## Main declarations
 
@@ -185,16 +188,6 @@ private theorem mul_self_eq_one_of_mem {r : T.WeylGroup} (hr : r ∈ R) : r * r 
   · rw [inv_eq_one.mp h, one_mul]
   · exact (congrArg (· * r) h).symm.trans (inv_mul_cancel r)
 
-include hcell hR in
-/-- The classes of the fixed elements of `N` whose image in the Weyl group lies in the generating
-set `R` generate the Weyl quotient of the fixed points. -/
-private theorem closure_preimage_comapWeylGroupHom_subtype :
-    Subgroup.closure (T.comapWeylGroupHom (fixedSubgroup F).subtype ⁻¹' R) = ⊤ := by
-  have hrange := T.range_comapWeylGroupHom_subtype_fixedSubgroup_of_forall F hB hN hcell
-  rw [MonoidHom.closure_preimage_eq_of_injective _ (T.comapWeylGroupHom_injective _)
-    ((Subgroup.closure_le _).mp (hR.trans hrange.symm).le), hR, ← hrange]
-  exact eq_top_iff.mpr fun x _ ↦ ⟨x, rfl⟩
-
 /-- **The Tits system on the fixed points of an endomorphism.** Let `F` be an endomorphism of a
 group with a Tits system `(B, N)` mapping `B` into `B` and `N` into `N`, such that the fixed part
 of every Bruhat cell with fixed index is one double coset of the fixed points of `B`, represented
@@ -220,7 +213,8 @@ noncomputable def fixedPoints : TitsSystem (fixedSubgroup F) where
       (Subgroup.subset_closure (Or.inr n.property))) (Subgroup.subset_closure (Or.inl hb'.1))
   intersection_normal := inferInstance
   simple := T.comapWeylGroupHom (fixedSubgroup F).subtype ⁻¹' R
-  closure_simple := T.closure_preimage_comapWeylGroupHom_subtype F hB hN R hcell hR
+  closure_simple := T.closure_preimage_comapWeylGroupHom _
+    (hR.trans (T.range_comapWeylGroupHom_subtype_fixedSubgroup_of_forall F hB hN hcell).symm)
   exists_simpleRep_mul_self_mem s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, (QuotientGroup.eq_one_iff (r * r)).mp ?_⟩
@@ -233,19 +227,26 @@ noncomputable def fixedPoints : TitsSystem (fixedSubgroup F) where
     obtain ⟨J, hrJ, hJ⟩ := hpar _ hs
     rw [comapWeylGroupHom_mk] at hrJ hJ
     rintro _ ⟨a, ha, b, hb, rfl⟩
+    rw [Subgroup.coe_mul]
     simp only [Subgroup.comap_subtype] at ha hb ⊢
     rw [mem_doubleCoset_subgroupOf_iff] at ha hb
     have h := T.doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset_union F hB hN hcell
       (n := (fixedSubgroup F).subtype.subgroupComap T.subgroupN r)
       (m := (fixedSubgroup F).subtype.subgroupComap T.subgroupN w)
-      r.val.property w.val.property hrJ hJ (Set.mul_mem_mul ha hb)
-    rw [Set.mem_union, mem_doubleCoset_subgroupOf_iff, mem_doubleCoset_subgroupOf_iff]
-    exact h
+      r.val.property w.val.property hrJ hJ
+    -- The representatives are `r`, `w` and `r * w`, read in `G`.
+    simp only [Subgroup.coe_mul, (fixedSubgroup F).subtype.subgroupComap_apply_coe T.subgroupN r,
+      (fixedSubgroup F).subtype.subgroupComap_apply_coe T.subgroupN w, Subgroup.coe_subtype] at h
+    simpa only [Set.mem_union, mem_doubleCoset_subgroupOf_iff, Subgroup.coe_mul] using
+      h (Set.mul_mem_mul ha hb)
   exists_conj_not_mem s hs := by
     obtain ⟨n, hn, hFn, b, hb, hnb⟩ := hconj _ hs
     refine ⟨⟨⟨n, hFn⟩, n.property⟩, T.comapWeylGroupHom_injective (fixedSubgroup F).subtype ?_,
-      ⟨⟨b, hb.2⟩, hb.1⟩, hnb⟩
-    exact (T.comapWeylGroupHom_mk _ _).trans hn
+      ⟨⟨b, hb.2⟩, hb.1⟩, fun h ↦ hnb ?_⟩
+    · exact (T.comapWeylGroupHom_mk _ _).trans hn
+    · -- The conjugate of `b` by `n` in the fixed points, read in `G`.
+      simpa only [Subgroup.mem_comap, Subgroup.coe_subtype, Subgroup.coe_mul, Subgroup.coe_inv]
+        using h
 
 /-- The subgroup `B` of the Tits system on the fixed points consists of the fixed points of
 `B`. -/
@@ -325,7 +326,9 @@ theorem fixedPoints_bruhatCell (w : (T.fixedPoints F hB hN R hcell hR hpar hconj
   ext z
   rw [mem_doubleCoset_subgroupOf_iff, Set.mem_preimage, Subgroup.coe_subtype]
   have h := T.bruhatCell_inter_fixedSubgroup_eq_doubleCoset_of_forall F hB hN hcell
-    (n := ⟨((n : fixedSubgroup F) : G), n.property⟩) n.val.property
+    (n := ⟨((n : fixedSubgroup F) : G), by
+      simpa only [fixedPoints_subgroupN, Subgroup.mem_subgroupOf] using n.property⟩)
+    n.val.property
   exact ⟨fun hz ↦ (h.superset hz).1, fun hz ↦ h.subset ⟨hz, z.property⟩⟩
 
 end TitsSystem
