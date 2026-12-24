@@ -80,16 +80,14 @@ theorem opensGraph_comp_pullbackSymmetry_hom :
         (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _) := by
   apply pullback.hom_ext <;> simp
 
-/-- The closed immersion of the graph closure `Γ_φ ⊆ X × Y` of a partial isomorphism `φ`, the
-scheme-theoretic image of its graph on its source, followed by the exchange of factors, has the
-kernel of the closed immersion of the graph closure of `φ.symm`. -/
-theorem ker_imageι_opensGraph_comp_pullbackSymmetry_hom :
-    ((opensGraph (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
-        (terminal.hom_ext _ _)).imageι ≫ (pullbackSymmetry _ _).hom).ker =
+/-- Exchanging the factors of the graph morphism of `φ` gives a morphism with the same
+kernel as the graph morphism of `φ.symm`. -/
+theorem ker_opensGraph_comp_pullbackSymmetry_hom :
+    (opensGraph (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
+        (terminal.hom_ext _ _) ≫ (pullbackSymmetry _ _).hom).ker =
       (opensGraph (terminal.from Y) (terminal.from X) φ.target
-        (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _)).imageι.ker := by
-  rw [Hom.ker_imageι_comp, opensGraph_comp_pullbackSymmetry_hom, Hom.ker_comp_of_isIso,
-    Hom.imageι, IdealSheafData.ker_subschemeι]
+        (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _)).ker := by
+  rw [opensGraph_comp_pullbackSymmetry_hom, Hom.ker_comp_of_isIso]
 
 /-- The exchange of factors `X × Y ≅ Y × X` induces an isomorphism from the graph closure of a
 partial isomorphism `φ`, the scheme-theoretic image of its graph on its source, onto the graph
@@ -100,9 +98,7 @@ def graphClosureSwapIso :
         (terminal.hom_ext _ _) ≅
       graphClosure (terminal.from Y) (terminal.from X) φ.target
         (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _) :=
-  have := IsClosedImmersion.isIso_lift _ _
-    (ker_imageι_opensGraph_comp_pullbackSymmetry_hom φ).symm
-  asIso (IsClosedImmersion.lift _ _ (ker_imageι_opensGraph_comp_pullbackSymmetry_hom φ).symm.le)
+  Hom.imageIsoOfIsClosedImmersion _ _ φ.ker_opensGraph_comp_pullbackSymmetry_hom
 
 /-- The isomorphism of graph closures `Γ_φ ≅ Γ_{φ⁻¹}` is the exchange of factors on the ambient
 products. -/
@@ -112,7 +108,7 @@ theorem graphClosureSwapIso_hom_imageι :
         (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _)).imageι =
       (opensGraph (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
         (terminal.hom_ext _ _)).imageι ≫ (pullbackSymmetry _ _).hom :=
-  IsClosedImmersion.lift_fac _ _ _
+  Hom.imageIsoOfIsClosedImmersion_hom_imageι _ _ φ.ker_opensGraph_comp_pullbackSymmetry_hom
 
 /-- The isomorphism of graph closures `Γ_φ ≅ Γ_{φ⁻¹}` carries the first projection of
 `Γ_{φ⁻¹}` to the second projection of `Γ_φ`. -/
@@ -146,8 +142,7 @@ theorem ker_graphLift_comp_pullbackSymmetry_hom :
       (RationalMap.graphLift φ.symm.toRationalMap).ker := by
   rw [Hom.ker_comp, ← RationalMap.ker_opensGraph_eq_ker_graphLift _ φ.toPartialMap rfl,
     ← RationalMap.ker_opensGraph_eq_ker_graphLift _ φ.symm.toPartialMap rfl, ← Hom.ker_comp]
-  exact (congrArg Hom.ker (opensGraph_comp_pullbackSymmetry_hom φ)).trans
-    (Hom.ker_comp_of_isIso _ _)
+  exact φ.ker_opensGraph_comp_pullbackSymmetry_hom
 
 end PartialIso
 
@@ -173,10 +168,7 @@ inverse dominant rational maps of integral separated schemes, take
 `hk := ker_graphLift_comp_pullbackSymmetry_hom f g h h'`. -/
 def graphSwapIso (hk : (graphLift f ≫ (pullbackSymmetry _ _).hom).ker = (graphLift g).ker) :
     graph f ≅ graph g :=
-  have := IsClosedImmersion.isIso_lift (graphι g) (graphι f ≫ (pullbackSymmetry _ _).hom)
-    (ker_graphι_comp_pullbackSymmetry_hom hk).symm
-  asIso (IsClosedImmersion.lift (graphι g) (graphι f ≫ (pullbackSymmetry _ _).hom)
-    (ker_graphι_comp_pullbackSymmetry_hom hk).symm.le)
+  Hom.imageIsoOfIsClosedImmersion _ _ hk
 
 variable (hk : (graphLift f ≫ (pullbackSymmetry _ _).hom).ker = (graphLift g).ker)
 
@@ -184,7 +176,7 @@ variable (hk : (graphLift f ≫ (pullbackSymmetry _ _).hom).ker = (graphLift g).
 @[reassoc (attr := simp)]
 theorem graphSwapIso_hom_graphι :
     (graphSwapIso hk).hom ≫ graphι g = graphι f ≫ (pullbackSymmetry _ _).hom :=
-  IsClosedImmersion.lift_fac _ _ _
+  Hom.imageIsoOfIsClosedImmersion_hom_imageι _ _ hk
 
 /-- The inverse of `Γ_f ≅ Γ_g` is the exchange of factors on the ambient products. -/
 @[reassoc (attr := simp)]

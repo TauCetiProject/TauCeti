@@ -71,7 +71,7 @@ def nashModificationPluckerIso :
     nashModification F r U hF hr ≅
       nashModification ((exteriorPower r).obj F) 1 U hDet hOne :=
   Scheme.Hom.imageIsoOfIsClosedImmersion _ _
-    (nashModificationSection_grassmannianPlucker F r U hF hr)
+    (congrArg Scheme.Hom.ker (nashModificationSection_grassmannianPlucker F r U hF hr))
 
 /-- The isomorphism is induced by the Plücker immersion on the ambient Grassmannians. -/
 @[reassoc (attr := simp)]
@@ -80,7 +80,7 @@ theorem nashModificationPluckerIso_hom_ι :
         nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne =
       nashModificationι F r U hF hr ≫ grassmannianPlucker F r :=
   Scheme.Hom.imageIsoOfIsClosedImmersion_hom_imageι _ _
-    (nashModificationSection_grassmannianPlucker F r U hF hr)
+    (congrArg Scheme.Hom.ker (nashModificationSection_grassmannianPlucker F r U hF hr))
 
 /-- The Plücker isomorphism is over the base scheme. -/
 @[reassoc (attr := simp)]
@@ -106,7 +106,7 @@ theorem nashModificationPluckerIso_inv_ι_grassmannianPlucker :
         nashModificationι F r U hF hr ≫ grassmannianPlucker F r =
       nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne :=
   Scheme.Hom.imageIsoOfIsClosedImmersion_inv_imageι_comp _ _
-    (nashModificationSection_grassmannianPlucker F r U hF hr)
+    (congrArg Scheme.Hom.ker (nashModificationSection_grassmannianPlucker F r U hF hr))
 
 /-- The inverse comparison also lies over the base scheme. -/
 @[reassoc (attr := simp)]

@@ -91,9 +91,14 @@ theorem ker_imageι_comp {Z : Scheme.{u}} (g : Y ⟶ Z) : (f.imageι ≫ g).ker 
 
 section ClosedImmersion
 
-variable {Z : Scheme.{u}} (i : Y ⟶ Z) [IsClosedImmersion i] {g : X ⟶ Z} (h : f ≫ i = g)
+variable {Z : Scheme.{u}} (i : Y ⟶ Z) [IsClosedImmersion i]
 
-/-- Postcomposing a morphism with a closed immersion preserves its scheme-theoretic image. -/
+section
+
+variable {X' : Scheme.{u}} {g : X' ⟶ Z} (h : (f ≫ i).ker = g.ker)
+
+/-- A closed immersion `i` identifies the scheme-theoretic images of `f` and `g` when
+`f ≫ i` and `g` have the same kernel, even if their sources differ. -/
 noncomputable def imageIsoOfIsClosedImmersion : f.image ≅ g.image := by
   have hker : g.imageι.ker = (f.imageι ≫ i).ker := by
     rw [ker_imageι_comp, h, IdealSheafData.ker_subschemeι]
@@ -113,18 +118,22 @@ theorem imageIsoOfIsClosedImmersion_inv_imageι_comp :
     (f.imageIsoOfIsClosedImmersion i h).inv ≫ f.imageι ≫ i = g.imageι := by
   rw [Iso.inv_comp_eq, imageIsoOfIsClosedImmersion_hom_imageι]
 
+end
+
+variable {g : X ⟶ Z} (h : f ≫ i = g)
+
 /-- The image comparison identifies the factorizations of the two morphisms. -/
 @[reassoc (attr := simp)]
 theorem toImage_imageIsoOfIsClosedImmersion_hom :
-    f.toImage ≫ (f.imageIsoOfIsClosedImmersion i h).hom = g.toImage := by
+    f.toImage ≫ (f.imageIsoOfIsClosedImmersion i (congrArg Hom.ker h)).hom = g.toImage := by
   apply (cancel_mono g.imageι).mp
   simp [h]
 
 /-- The inverse image comparison identifies the factorizations in the opposite direction. -/
 @[reassoc (attr := simp)]
 theorem toImage_imageIsoOfIsClosedImmersion_inv :
-    g.toImage ≫ (f.imageIsoOfIsClosedImmersion i h).inv = f.toImage := by
-  rw [Iso.comp_inv_eq, toImage_imageIsoOfIsClosedImmersion_hom]
+    g.toImage ≫ (f.imageIsoOfIsClosedImmersion i (congrArg Hom.ker h)).inv = f.toImage := by
+  rw [Iso.comp_inv_eq, toImage_imageIsoOfIsClosedImmersion_hom f i h]
 
 end ClosedImmersion
 
