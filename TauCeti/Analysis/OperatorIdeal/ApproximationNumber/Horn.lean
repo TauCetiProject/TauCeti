@@ -67,10 +67,8 @@ private theorem sum_rpow_singularValue_comp_le_of_finiteDimensional [FiniteDimen
       ∑ n ∈ range k, ((S.singularValue n : ℝ≥0∞) * T.singularValue n) ^ r := by
   -- `t ↦ tʳ` is monotone on `[0, ∞)`, and `t ↦ (exp t)ʳ = exp (r t)` is convex.
   have hφe : ConvexOn ℝ Set.univ ((fun t : ℝ ↦ t ^ r) ∘ Real.exp) := by
-    have h := convexOn_exp.comp_linearMap (LinearMap.mulLeft ℝ r)
-    refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-    simpa [Function.comp_def, ← Real.exp_mul, mul_comm r] using h.2 (Set.mem_univ x)
-      (Set.mem_univ y) ha hb hab
+    simpa [Function.comp_def, ← Real.exp_mul, mul_comm r] using
+      convexOn_rpow_left (Real.exp_pos r)
   have h := LinearMap.sum_comp_singularValues_comp_le (S : F →ₗ[𝕜] G) (T : E →ₗ[𝕜] F)
     (fun _ ha _ _ hab ↦ Real.rpow_le_rpow ha hab hr) hφe k
   have h' : ∑ n ∈ range k, (S ∘L T).singularValue n ^ r ≤
