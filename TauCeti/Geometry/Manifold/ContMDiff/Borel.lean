@@ -10,8 +10,10 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Analysis.Calculus.ContDiff.Borel
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.SmoothSeries.Comp
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.PartitionOfUnity.ChartCutoffs
 
 /-!
@@ -47,17 +49,6 @@ variable {E H N F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
-/-- A function all of whose derivatives vanish at `s` keeps this property after multiplication by
-a smooth function. -/
-private theorem iteratedDeriv_smul_eq_zero {u : ℝ → ℝ} {v : ℝ → F} {s : ℝ}
-    (hu : ContDiffAt ℝ ∞ u s) (hv : ContDiffAt ℝ ∞ v s) (h : ∀ k, iteratedDeriv k v s = 0)
-    (k : ℕ) : iteratedDeriv k (fun r ↦ u r • v r) s = 0 := by
-  have hk : (k : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
-  have := iteratedDerivWithin_smul (mem_univ s) uniqueDiffOn_univ
-    (hu.of_le hk).contDiffWithinAt (hv.of_le hk).contDiffWithinAt
-  simp only [iteratedDerivWithin_univ, h, smul_zero, Finset.sum_const_zero] at this
-  exact this
-
 section Chart
 
 variable {e : OpenPartialHomeomorph N E} {ρ : N → ℝ}
@@ -69,16 +60,17 @@ private theorem exists_contDiff_hasCompactSupport_apply_eq_smul
     (hρ : ContMDiff I 𝓘(ℝ) ∞ ρ) (hρc : IsCompact (tsupport ρ)) (hρe : tsupport ρ ⊆ e.source)
     {a : N → F} (ha : ContMDiff I 𝓘(ℝ, F) ∞ a) :
     ∃ b : E → F, ContDiff ℝ ∞ b ∧ HasCompactSupport b ∧ ∀ x ∈ e.source, b (e x) = ρ x • a x := by
-  let κ : PartialDiffeomorph 𝓘(ℝ, E) I E N ∞ :=
-    { e.symm.toPartialEquiv with
-      open_source := e.open_target
-      open_target := e.open_source
-      contMDiffOn_toFun := he'
-      contMDiffOn_invFun := he }
   have hsub : tsupport (fun x ↦ ρ x • a x) ⊆ tsupport ρ := tsupport_smul_subset_left ρ a
-  refine ⟨e.target.indicator ((fun x ↦ ρ x • a x) ∘ e.symm),
-    (κ.contMDiff_indicator_comp (hρ.smul ha) (hρc.of_isClosed_subset (isClosed_tsupport _) hsub)
-      (hsub.trans hρe)).contDiff,
+  -- The inverse of the chart, as a partial diffeomorphism from the model space.
+  have he₁ : ContMDiffOn 𝓘(ℝ, E) I ∞ e.symm e.symm.source := he'
+  have he₂ : ContMDiffOn I 𝓘(ℝ, E) ∞ e.symm.symm e.symm.target := by
+    rwa [e.symm_symm, e.symm_target]
+  have hκ := (e.symm.toPartialDiffeomorphOfContMDiffOn he₁ he₂).contMDiff_indicator_comp
+    (hρ.smul ha) (hρc.of_isClosed_subset (isClosed_tsupport _) hsub)
+    (by rw [e.symm.toPartialDiffeomorphOfContMDiffOn_target]; exact hsub.trans hρe)
+  rw [e.symm.toPartialDiffeomorphOfContMDiffOn_source,
+    e.symm.coe_toPartialDiffeomorphOfContMDiffOn] at hκ
+  refine ⟨e.target.indicator ((fun x ↦ ρ x • a x) ∘ e.symm), hκ.contDiff,
     .intro (hρc.image_of_continuousOn (e.continuousOn.mono hρe)) fun y hy ↦ ?_,
     fun x hx ↦ by simp [hx]⟩
   by_cases hyt : y ∈ e.target
@@ -124,7 +116,7 @@ private theorem exists_contMDiff_iteratedDeriv_eq_smul [CompleteSpace F]
   have hcurve {h : ℝ → ℝ × E} {s : ℝ} (hh : ContDiffAt ℝ ∞ h s) (k : ℕ) :
       HasSum (fun m ↦ iteratedDeriv k (fun r ↦ c m (h r).1 • b m (h r).2) s)
         (iteratedDeriv k (fun r ↦ ∑' m, c m (h r).1 • b m (h r).2) s) :=
-    HasSum.iteratedDeriv_comp (fun k _ ↦ hGs k _) (fun m ↦ ((((hc m).comp contDiff_fst).smul
+    hasSum_iteratedDeriv_comp (fun k _ ↦ hGs k _) (fun m ↦ ((((hc m).comp contDiff_fst).smul
       ((hb m).comp contDiff_snd)).of_le (hle k)).contDiffAt) (hG.of_le (hle k)).contDiffAt
       (hh.of_le (hle k))
   let g : ℝ × N → F := fun p ↦ ∑' m, c m p.1 • ρ p.2 • a m p.2
@@ -153,8 +145,9 @@ private theorem exists_contMDiff_iteratedDeriv_eq_smul [CompleteSpace F]
         (hasSum_zero.congr_fun fun m ↦ ?_)
       rw [EventuallyEq.iteratedDeriv_eq (g := fun r ↦ (c m t * ρ (γ r)) • a m (γ r)) k
         (hmem.mono fun r hr ↦ by simp only [hbe m _ hr, smul_smul])]
-      exact iteratedDeriv_smul_eq_zero (contDiffAt_const.mul (hρ.contMDiffAt.comp s hγ).contDiffAt)
-        ((ha m).contMDiffAt.comp s hγ).contDiffAt (hflat m) k
+      exact iteratedDeriv_smul_eq_zero
+        ((contDiffAt_const.mul (hρ.contMDiffAt.comp s hγ).contDiffAt).of_le (hle k))
+        (((ha m).contMDiffAt.comp s hγ).contDiffAt.of_le (hle k)) fun i _ ↦ hflat m i
     · have hmem : ∀ᶠ r in 𝓝 s, γ r ∉ tsupport ρ := hγ.continuousAt.preimage_mem_nhds
         ((isClosed_tsupport ρ).isOpen_compl.mem_nhds fun h ↦ hx (hρe h))
       rw [EventuallyEq.iteratedDeriv_eq (g := fun _ ↦ (0 : F)) k
