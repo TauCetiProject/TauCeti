@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.ShiftedConjugate
 public import TauCeti.CategoryTheory.Shift.Conjugate
 public import TauCeti.Geometry.Manifold.Morse.DG.Identity
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
@@ -238,17 +239,15 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply (𝓕 : DGLo
               hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν z (Set.equivOfEq criticalPoints_neg x)) •
             (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k a :
               criticalPoints 𝓘(ℝ, E') (-f₁) → 𝓕) ((Set.equivOfEq criticalPoints_neg).symm z)) := by
-  rw [dgMorseComplexUmkehrHom_def]
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    CochainComplex.shiftFunctor_map_f', CochainComplex.shiftFunctorAdd'_hom_app_f']
-  rw [twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_inv_f_apply]
-  -- `dgMorseCochainComplex` is a twisted complex only after unfolding its definition.
-  erw [twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
-  rw [twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f]
-  simp_rw [twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_hom_f_apply]
-  funext x
-  simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, mul_smul, smul_comm _
-    ((((Module.finrank ℝ E' : ℤ) * k).negOnePow : ℤˣ) : ℤ), ← Finset.smul_sum, map_zsmul]
+  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate]
+  -- The DG Morse complexes unfold to twisted complexes only at default transparency.
+  exact TwistingCocycle.twistedCochainComplexXEquiv_shiftedConjugate_f_apply _ _ _
+    (Set.equivOfEq criticalPoints_neg).symm (Set.equivOfEq criticalPoints_neg) _
+    (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm.toLinearMap
+    (hX₁.twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_hom_f_apply hf₁ hdense₁ hθ hc₁ S₁ 𝓕)
+    (hX₀.twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_inv_f_apply hf₀ hdense₀ hθ₀ hc₀ S₀ _)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+      hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕) k a
 
 /-- **The Umkehr map is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG local
 systems on `(Y, y₀)`, the Umkehr map commutes with the morphism of DG Morse complexes of `-f₁`
