@@ -369,9 +369,16 @@ theorem fiber_hom_ext {k l : S ⟶ hf.fiber a} (h₁ : k ≫ hf.fiberSnd a = l �
   simpa only [fiberFst, yonedaEquiv_naturality] using h₂
 
 /-- Every morphism into the fiber is the lift of its components. -/
-theorem fiberLift_comp_snd (k : S ⟶ hf.fiber a) :
+@[simp]
+theorem fiberLift_eta (k : S ⟶ hf.fiber a) :
     hf.fiberLift (k ≫ hf.fiberSnd a) (Z.map k.op (hf.fiberFst a))
       (by simp [NatTrans.naturality_apply]) = k :=
+  hf.fiber_hom_ext (by simp) (by simp)
+
+/-- The two projections of the fiber lift to the identity. -/
+@[simp]
+theorem fiberLift_fiberSnd_fiberFst :
+    hf.fiberLift (hf.fiberSnd a) (hf.fiberFst a) (hf.app_fiberFst a) = 𝟙 _ :=
   hf.fiber_hom_ext (by simp) (by simp)
 
 @[reassoc]

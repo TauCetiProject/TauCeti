@@ -34,6 +34,7 @@ All declarations are in the namespace `CategoryTheory.Functor.relativelyRepresen
   morphisms `V ⟶ Mor_B(Z, X)` over `B` and morphisms `V ×_B Z ⟶ X` over `B`.
 * `weilRestriction`, `weilRestrictionEquiv`: the presheaf `Res_{Z/B}(X)`, and the bijection
   between morphisms `V ⟶ Res_{Z/B}(X)` over `B` and morphisms `V ×_B Z ⟶ X` over `Z`.
+* `relativeHomMap`, `weilRestrictionMap`: functoriality of the two constructions in `X`.
 * `weilRestrictionAdjunction`: `Res_{Z/B}` is right adjoint to base change along `f`.
 * `isPullback_relativeHom`, `isPullback_weilRestriction`: compatibility with base change.
 * `weilRestrictionToRelativeHom`, `relativeHomIdentity`, `isPullback_weilRestrictionToRelativeHom`:
@@ -70,6 +71,12 @@ noncomputable abbrev relativeHom : Cᵒᵖ ⥤ Type v := hf.homOver f x
 
 /-- The projection `Mor_B(Z, X) ⟶ B`, sending `(a, b)` to `a`. -/
 noncomputable abbrev relativeHomπ : hf.relativeHom x ⟶ B := hf.homOverπ f x
+
+/-- Postcomposition with a morphism `m : X ⟶ X'` over `B`, as a morphism
+`Mor_B(Z, X) ⟶ Mor_B(Z, X')` sending `(a, b)` to `(a, b ≫ m)`. -/
+noncomputable abbrev relativeHomMap {x' : X' ⟶ B} (m : X ⟶ X') (hm : m ≫ x' = x) :
+    hf.relativeHom x ⟶ hf.relativeHom x' :=
+  hf.homOverMap f m hm
 
 variable {x}
 
@@ -121,6 +128,12 @@ noncomputable abbrev weilRestriction : Cᵒᵖ ⥤ Type v := hf.homOver (𝟙 Z)
 
 /-- The projection `Res_{Z/B}(X) ⟶ B`, sending `(a, b)` to `a`. -/
 noncomputable abbrev weilRestrictionπ : hf.weilRestriction z ⟶ B := hf.homOverπ (𝟙 Z) z
+
+/-- Postcomposition with a morphism `m : X ⟶ X'` over `Z`, as a morphism
+`Res_{Z/B}(X) ⟶ Res_{Z/B}(X')` sending `(a, b)` to `(a, b ≫ m)`. -/
+noncomputable abbrev weilRestrictionMap {z' : X' ⟶ Z} (m : X ⟶ X') (hm : m ≫ z' = z) :
+    hf.weilRestriction z ⟶ hf.weilRestriction z' :=
+  hf.homOverMap (𝟙 Z) m hm
 
 variable {z}
 
@@ -230,6 +243,25 @@ theorem weilRestrictionToRelativeHom_π :
     hf.weilRestrictionToRelativeHom z ≫ hf.relativeHomπ (z ≫ f) = hf.weilRestrictionπ z :=
   (homOverTransfer_π ..).trans (Category.comp_id _)
 
+/-- The inclusion `Res_{Z/B}(X) ⟶ Mor_B(Z, X)` does not change the base point. -/
+@[simp]
+theorem weilRestrictionToRelativeHom_app_base {T : Cᵒᵖ} (Q : hf.HomOverPoint (𝟙 Z) z T.unop) :
+    HomOverPoint.base ((hf.weilRestrictionToRelativeHom z).app T Q) = Q.base := by
+  rw [← hf.homOverπ_app_apply, ← hf.homOverπ_app_apply]
+  exact congr($(hf.weilRestrictionToRelativeHom_π z).app T Q)
+
+/-- The inclusion `Res_{Z/B}(X) ⟶ Mor_B(Z, X)` does not change the values of a point. -/
+@[simp]
+theorem weilRestrictionToRelativeHom_app_eval {T S : C} (Q : hf.HomOverPoint (𝟙 Z) z T)
+    (g : S ⟶ T) (y : Z.obj (op S))
+    (h : f.app _ y =
+      B.map g.op (HomOverPoint.base ((hf.weilRestrictionToRelativeHom z).app (op T) Q))) :
+    HomOverPoint.eval ((hf.weilRestrictionToRelativeHom z).app (op T) Q) g y h =
+      Q.eval g y (by simpa using h) := by
+  have e := hf.homOverTransfer_app_eval hf (β := 𝟙 B) (q := f) (p := f) (x := z ≫ f) (p' := 𝟙 Z)
+    (x' := z) (r := 𝟙 X) (IsPullback.id_horiz f) (by simp) (by simp) Q g y (by simpa using h) h
+  simpa [weilRestrictionToRelativeHom] using e
+
 /-- The inclusion `Res_{Z/B}(X) ⟶ Mor_B(Z, X)` does not change the corresponding morphism
 `V ×_B Z ⟶ X`. -/
 theorem homOverUncurry_weilRestrictionToRelativeHom (w : q₁ ≫ f = q₂ ≫ b)
@@ -248,6 +280,24 @@ noncomputable def relativeHomIdentity : B ⟶ hf.relativeHom f :=
 theorem relativeHomIdentity_π : hf.relativeHomIdentity ≫ hf.relativeHomπ f = 𝟙 B :=
   homOverCurry_π ..
 
+/-- The identity section sends a point `a` of `B(T)` to a point over `a`. -/
+@[simp]
+theorem relativeHomIdentity_app_base {T : Cᵒᵖ} (a : B.obj T) :
+    HomOverPoint.base (hf.relativeHomIdentity.app T a) = a := by
+  rw [← hf.homOverπ_app_apply]
+  exact congr($(hf.relativeHomIdentity_π).app T a)
+
+/-- The value of the identity section at `(g, y)` is `y`. -/
+@[simp]
+theorem relativeHomIdentity_app_eval {T S : C} (a : B.obj (op T)) (g : S ⟶ T) (y : Z.obj (op S))
+    (h : f.app _ y = B.map g.op (HomOverPoint.base (hf.relativeHomIdentity.app (op T) a))) :
+    HomOverPoint.eval (hf.relativeHomIdentity.app (op T) a) g y h = y := by
+  have H := (IsPullback.id_vert f).flip
+  have e : hf.relativeHomIdentity.app (op T) a = hf.homOverPointOfHom H (𝟙 Z) rfl a :=
+    hf.homOverCurry_app_apply _ _ _ _
+  refine (HomOverPoint.eval_congr e rfl rfl h).trans ?_
+  exact hf.homOverPointOfHom_eval H (𝟙 Z) rfl a g y _ y (by simp) (by simpa using h)
+
 /-- The identity section of `Mor_B(Z, Z)`, restricted along `b : V ⟶ B`, corresponds to the
 projection `V ×_B Z ⟶ Z`. -/
 theorem homOverUncurry_relativeHomIdentity (w : q₁ ≫ f = q₂ ≫ b) :
@@ -260,7 +310,7 @@ theorem homOverUncurry_relativeHomIdentity (w : q₁ ≫ f = q₂ ≫ b) :
 `z : X ⟶ Z`, over the identity section of `Z`. -/
 theorem isPullback_weilRestrictionToRelativeHom :
     IsPullback (hf.weilRestrictionToRelativeHom z) (hf.weilRestrictionπ z)
-      (hf.homOverMap f z rfl) hf.relativeHomIdentity := by
+      (hf.relativeHomMap (z ≫ f) z rfl) hf.relativeHomIdentity := by
   have base {V : Cᵒᵖ ⥤ Type v} {s : V ⟶ hf.relativeHom (z ≫ f)} {t : V ⟶ B}
       (h : s ≫ hf.homOverMap f z rfl = t ≫ hf.relativeHomIdentity) :
       s ≫ hf.relativeHomπ (z ≫ f) = t := by

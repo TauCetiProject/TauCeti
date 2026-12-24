@@ -104,9 +104,7 @@ theorem map_eval (k : S' ⟶ S) :
 @[simp]
 theorem eval_fiber :
     Q.eval (hf.fiberSnd Q.base) (hf.fiberFst Q.base) (hf.app_fiberFst _) = Q.hom := by
-  have : hf.fiberLift (hf.fiberSnd Q.base) (hf.fiberFst Q.base) (hf.app_fiberFst _) = 𝟙 _ :=
-    hf.fiber_hom_ext (by simp) (by simp)
-  simp [eval, this]
+  simp [eval]
 
 variable {Q R}
 
@@ -122,6 +120,7 @@ theorem ext_hom (hb : Q.base = R.base)
   rfl
 
 /-- Two points with the same base point and the same values are equal. -/
+@[ext (iff := false)]
 theorem ext_eval (hb : Q.base = R.base)
     (he : ∀ ⦃S : C⦄ (g : S ⟶ T) (z : Z.obj (op S)) (h : f.app _ z = B.map g.op Q.base),
       Q.eval g z h = R.eval g z (hb ▸ h)) : Q = R :=
@@ -230,10 +229,12 @@ noncomputable def homOver : Cᵒᵖ ⥤ Type v where
   obj T := hf.HomOverPoint p x T.unop
   map g := ↾fun Q ↦ Q.restrict g.unop
   map_id T := by
-    ext Q
+    apply ConcreteCategory.hom_ext
+    intro Q
     exact HomOverPoint.restrict_id Q
   map_comp g g' := by
-    ext Q
+    apply ConcreteCategory.hom_ext
+    intro Q
     exact HomOverPoint.restrict_comp Q g.unop g'.unop
 
 variable {p x y}
@@ -258,7 +259,8 @@ noncomputable def homOverMap (m : X ⟶ Y) (hm : m ≫ y = x) :
     hf.homOver p x ⟶ hf.homOver p y where
   app T := ↾fun Q ↦ HomOverPoint.postcomp Q m hm
   naturality _ _ g := by
-    ext Q
+    apply ConcreteCategory.hom_ext
+    intro Q
     exact (HomOverPoint.postcomp_restrict Q g.unop m hm).symm
 
 @[simp]
@@ -286,7 +288,9 @@ theorem homOver_hom_ext {u u' : V ⟶ hf.homOver p x}
 
 @[simp]
 theorem homOverMap_id : hf.homOverMap p (𝟙 X) (Category.id_comp x) = 𝟙 _ := by
-  ext T Q
+  refine NatTrans.ext (funext fun T ↦ ?_)
+  apply ConcreteCategory.hom_ext
+  intro Q
   exact HomOverPoint.postcomp_id Q
 
 variable {X' : Cᵒᵖ ⥤ Type v} {x' : X' ⟶ W}
@@ -295,7 +299,9 @@ variable {X' : Cᵒᵖ ⥤ Type v} {x' : X' ⟶ W}
 theorem homOverMap_comp (m : X ⟶ Y) (hm : m ≫ y = x) (m' : Y ⟶ X') (hm' : m' ≫ x' = y) :
     hf.homOverMap p m hm ≫ hf.homOverMap p m' hm' =
       hf.homOverMap p (m ≫ m') (by rw [Category.assoc, hm', hm]) := by
-  ext T Q
+  refine NatTrans.ext (funext fun T ↦ ?_)
+  apply ConcreteCategory.hom_ext
+  intro Q
   exact HomOverPoint.postcomp_postcomp Q m hm m' hm'
 
 variable (p) in
@@ -311,9 +317,7 @@ section UniversalProperty
 variable {q₁ : P ⟶ Z} {q₂ : P ⟶ V} {b : V ⟶ B}
 
 /-- The point of `hf.homOver p x` attached to a point `s` of `V` by a morphism
-`c : V ×_B Z ⟶ X` over `W`. Its body is exposed because the base point occurs in the type of the
-morphism. -/
-@[expose, implicit_reducible]
+`c : V ×_B Z ⟶ X` over `W`. -/
 noncomputable def homOverPointOfHom (H : IsPullback q₁ q₂ f b) (c : P ⟶ X) (hc : c ≫ x = q₁ ≫ p)
     {T : C} (s : V.obj (op T)) : hf.HomOverPoint p x T where
   base := b.app _ s
@@ -334,7 +338,8 @@ theorem homOverPointOfHom_eval (H : IsPullback q₁ q₂ f b) (c : P ⟶ X) (hc 
     (h : f.app _ z = B.map g.op (hf.homOverPointOfHom H c hc s).base) (t : P.obj (op S))
     (h₁ : q₁.app _ t = z) (h₂ : q₂.app _ t = V.map g.op s) :
     (hf.homOverPointOfHom H c hc s).eval g z h = c.app _ t := by
-  refine (yonedaEquiv_naturality (_ ≫ c) (hf.fiberLift g z h)).trans ?_
+  have h' : f.app _ z = B.map g.op (b.app _ s) := h
+  refine (yonedaEquiv_naturality (_ ≫ c) (hf.fiberLift g z h')).trans ?_
   rw [← Category.assoc, yonedaEquiv_comp]
   congr 1
   apply yonedaEquiv.symm.injective
@@ -360,7 +365,8 @@ noncomputable def homOverCurry (H : IsPullback q₁ q₂ f b) (c : P ⟶ X) (hc 
     V ⟶ hf.homOver p x where
   app T := ↾fun s ↦ hf.homOverPointOfHom H c hc (T := T.unop) s
   naturality T T' g := by
-    ext s
+    apply ConcreteCategory.hom_ext
+    intro s
     exact hf.homOverPointOfHom_map H c hc g.unop s
 
 @[simp]
@@ -608,6 +614,32 @@ noncomputable def homOverTransfer : hf'.homOver p' x' ⟶ hf.homOver p x :=
 theorem homOverTransfer_π :
     hf.homOverTransfer hf' H hp hr ≫ hf.homOverπ p x = hf'.homOverπ p' x' ≫ β :=
   hf.homOverCurry_π _ _ _
+
+/-- The transferred point of `(a', b')` has base point `β a'`. -/
+@[simp]
+theorem homOverTransfer_app_base {T : Cᵒᵖ} (Q : hf'.HomOverPoint p' x' T.unop) :
+    HomOverPoint.base ((hf.homOverTransfer hf' H hp hr).app T Q) = β.app T Q.base :=
+  congr($(hf.homOverTransfer_π hf' H hp hr).app T Q)
+
+/-- The value of the transferred point of `(a', b')` at `(k, g z')` is `r` applied to the value of
+`b'` at `(k, z')`. -/
+@[simp]
+theorem homOverTransfer_app_eval {T S : C} (Q : hf'.HomOverPoint p' x' T) (k : S ⟶ T)
+    (z' : Z'.obj (op S)) (h' : f'.app _ z' = B'.map k.op Q.base)
+    (h : f.app _ (g.app _ z') =
+      B.map k.op (HomOverPoint.base ((hf.homOverTransfer hf' H hp hr).app (op T) Q))) :
+    HomOverPoint.eval ((hf.homOverTransfer hf' H hp hr).app (op T) Q) k (g.app _ z') h =
+      r.app _ (Q.eval k z' h') := by
+  have H' := (IsPullback.of_hasPullback (hf'.homOverπ p' x') f').flip
+  obtain ⟨t, h₁, h₂⟩ := Types.exists_of_isPullback (H'.app (op S)) z'
+    ((hf'.homOver p' x').map k.op Q) h'
+  refine (hf.homOverPointOfHom_eval (H'.paste_horiz H) _
+    (by simp only [Category.assoc, hr, homOverUncurry_comp_assoc, hp]) Q k _ h t (by simp [h₁])
+    h₂).trans ?_
+  rw [NatTrans.comp_app_apply, homOverUncurry_app_apply]
+  congr 1
+  exact (HomOverPoint.eval_congr (h₂ ▸ rfl) rfl h₁ _).trans
+    ((Q.restrict_eval _ _ _ _).trans (HomOverPoint.eval_congr rfl (Category.id_comp k) rfl _))
 
 variable {q₁ : P ⟶ Z'} {q₂ : P ⟶ V} {b : V ⟶ B'}
 
