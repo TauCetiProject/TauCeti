@@ -76,12 +76,30 @@ noncomputable def evenSignFunctorOfAddEqZero : EvenPart R δ ⥤ EvenPart R δ' 
 theorem evenSignFunctorOfAddEqZero_obj_obj (X : EvenPart R δ) :
     ((evenSignFunctorOfAddEqZero h).obj X).obj = (signFunctorOfAddEqZero h).obj X.obj := (rfl)
 
+/-- The sign functor on even parts preserves the unit object. -/
+@[simp]
+theorem evenSignFunctorOfAddEqZero_obj_tensorUnit :
+    (evenSignFunctorOfAddEqZero h).obj (𝟙_ (EvenPart R δ)) = 𝟙_ (EvenPart R δ') := rfl
+
+/-- The sign functor on even parts preserves tensor products of objects. -/
+@[simp]
+theorem evenSignFunctorOfAddEqZero_obj_tensorObj (X Y : EvenPart R δ) :
+    (evenSignFunctorOfAddEqZero h).obj (X ⊗ Y) =
+      (evenSignFunctorOfAddEqZero h).obj X ⊗ (evenSignFunctorOfAddEqZero h).obj Y := rfl
+
+/-- The sign functors on even parts at `δ` and at `δ'` are inverse to each other on objects. -/
+@[simp]
+theorem evenSignFunctorOfAddEqZero_obj_evenSignFunctorOfAddEqZero_obj (X : EvenPart R δ) :
+    (evenSignFunctorOfAddEqZero ((add_comm δ' δ).trans h)).obj
+      ((evenSignFunctorOfAddEqZero h).obj X) = X := rfl
+
 @[simp]
 theorem evenSignFunctorOfAddEqZero_map_hom {X Y : EvenPart R δ} (f : X ⟶ Y) :
     ((evenSignFunctorOfAddEqZero h).map f).hom = (signFunctorOfAddEqZero h).map f.hom := (rfl)
 
-instance : (evenSignFunctorOfAddEqZero h).Additive where
-  map_add := ObjectProperty.hom_ext _ (signFunctorOfAddEqZero h).map_add
+instance : (evenSignFunctorOfAddEqZero h).Additive :=
+  inferInstanceAs
+    ((isEven R δ').lift ((isEven R δ).ι ⋙ signFunctorOfAddEqZero h) _).Additive
 
 instance : (evenSignFunctorOfAddEqZero h).Linear R where
   map_smul f r := ObjectProperty.hom_ext _ (Functor.map_smul (signFunctorOfAddEqZero h) r f.hom)
@@ -92,39 +110,12 @@ private noncomputable def ιCompSignCoreMonoidal :
     ((isEven R δ).ι ⋙ signFunctorOfAddEqZero h).CoreMonoidal where
   εIso := Iso.refl _
   μIso _ _ := Iso.refl _
-  μIso_hom_natural_left f Z :=
-    (Category.comp_id _).trans <|
-      (signFunctorOfAddEqZero_map_whiskerRight_eq h f.hom Z.obj).symm.trans
-        (Category.id_comp _).symm
-  μIso_hom_natural_right Z f :=
-    (Category.comp_id _).trans <|
-      (signFunctorOfAddEqZero_map_whiskerLeft_of_even h ((isEven_iff _).mp Z.property)
-        f.hom).symm.trans (Category.id_comp _).symm
-  associativity X Y Z := by
-    have hα : (signFunctorOfAddEqZero h).map (α_ X.obj Y.obj Z.obj).hom =
-        (α_ ((signFunctorOfAddEqZero h).obj X.obj) ((signFunctorOfAddEqZero h).obj Y.obj)
-          ((signFunctorOfAddEqZero h).obj Z.obj)).hom := by
-      rw [associator_hom, eqToHom_map, associator_hom]
-    -- All other factors are identities, whiskered or not.
-    have h₁ := id_whiskerRight ((signFunctorOfAddEqZero h).obj X.obj ⊗
-      (signFunctorOfAddEqZero h).obj Y.obj) ((signFunctorOfAddEqZero h).obj Z.obj)
-    have h₂ := whiskerLeft_id ((signFunctorOfAddEqZero h).obj X.obj)
-      ((signFunctorOfAddEqZero h).obj Y.obj ⊗ (signFunctorOfAddEqZero h).obj Z.obj)
-    exact ((congrArg₂ (· ≫ ·) h₁ ((Category.id_comp _).trans hα)).trans
-      (Category.id_comp _)).trans (((congrArg (_ ≫ ·) ((Category.comp_id _).trans h₂)).trans
-        (Category.comp_id _)).symm)
-  left_unitality X := by
-    have hl : (signFunctorOfAddEqZero h).map (λ_ X.obj).hom =
-        (λ_ ((signFunctorOfAddEqZero h).obj X.obj)).hom := by
-      rw [leftUnitor_hom, eqToHom_map, leftUnitor_hom]
-    have h₁ := id_whiskerRight (𝟙_ (TLCat R δ')) ((signFunctorOfAddEqZero h).obj X.obj)
-    exact ((congrArg₂ (· ≫ ·) h₁ ((Category.id_comp _).trans hl)).trans (Category.id_comp _)).symm
-  right_unitality X := by
-    have hr : (signFunctorOfAddEqZero h).map (ρ_ X.obj).hom =
-        (ρ_ ((signFunctorOfAddEqZero h).obj X.obj)).hom := by
-      rw [rightUnitor_hom, eqToHom_map, rightUnitor_hom]
-    have h₁ := whiskerLeft_id ((signFunctorOfAddEqZero h).obj X.obj) (𝟙_ (TLCat R δ'))
-    exact ((congrArg₂ (· ≫ ·) h₁ ((Category.id_comp _).trans hr)).trans (Category.id_comp _)).symm
+  μIso_hom_natural_left f Z := by simp
+  μIso_hom_natural_right Z f := by
+    simp [signFunctorOfAddEqZero_map_whiskerLeft_of_even h ((isEven_iff _).mp Z.property)]
+  associativity X Y Z := by simp
+  left_unitality X := by simp
+  right_unitality X := by simp
 
 /-- **On even parts the sign functor is monoidal**, with identity structure morphisms:
 `evenSignFunctorOfAddEqZero_ε`, `evenSignFunctorOfAddEqZero_μ`, and
@@ -162,16 +153,12 @@ that both functors are the identity on objects. -/
 noncomputable def evenSignEquivalenceOfAddEqZero : EvenPart R δ ≌ EvenPart R δ' where
   functor := evenSignFunctorOfAddEqZero h
   inverse := evenSignFunctorOfAddEqZero ((add_comm δ' δ).trans h)
-  unitIso := NatIso.ofComponents (fun X => Iso.refl X) fun f => ObjectProperty.hom_ext _ <|
-    (Category.comp_id _).trans
-      ((signFunctorOfAddEqZero_map_signFunctorOfAddEqZero_map h f.hom).symm.trans
-        (Category.id_comp _).symm)
-  counitIso := NatIso.ofComponents (fun X => Iso.refl X) fun f => ObjectProperty.hom_ext _ <|
-    (Category.comp_id _).trans
-      ((signFunctorOfAddEqZero_map_signFunctorOfAddEqZero_map ((add_comm δ' δ).trans h)
-        f.hom).trans (Category.id_comp _).symm)
-  functor_unitIso_comp X := ObjectProperty.hom_ext _
-    ((Category.comp_id _).trans ((signFunctorOfAddEqZero h).map_id X.obj))
+  unitIso := NatIso.ofComponents (fun X => Iso.refl X) fun f =>
+    ObjectProperty.hom_ext _ ((signEquivalenceOfAddEqZero h).unitIso.hom.naturality f.hom)
+  counitIso := NatIso.ofComponents (fun X => Iso.refl X) fun f =>
+    ObjectProperty.hom_ext _ ((signEquivalenceOfAddEqZero h).counitIso.hom.naturality f.hom)
+  functor_unitIso_comp X :=
+    ObjectProperty.hom_ext _ ((signEquivalenceOfAddEqZero h).functor_unitIso_comp X.obj)
 
 @[simp]
 theorem evenSignEquivalenceOfAddEqZero_unitIso_hom_app (X : EvenPart R δ) :
@@ -195,23 +182,18 @@ noncomputable instance : (evenSignEquivalenceOfAddEqZero h).functor.Monoidal :=
 noncomputable instance : (evenSignEquivalenceOfAddEqZero h).inverse.Monoidal :=
   inferInstanceAs (evenSignFunctorOfAddEqZero ((add_comm δ' δ).trans h)).Monoidal
 
+/-- The unit of the equivalence is monoidal: its components and all structure morphisms are
+identities. -/
+private theorem isMonoidal_unit :
+    NatTrans.IsMonoidal (F₁ := 𝟭 (EvenPart R δ))
+      (F₂ := evenSignFunctorOfAddEqZero h ⋙ evenSignFunctorOfAddEqZero ((add_comm δ' δ).trans h))
+      (evenSignEquivalenceOfAddEqZero h).unitIso.hom where
+  unit := by simp
+  tensor X Y := by simp
+
 /-- The equivalence of the even parts is monoidal. -/
 instance : (evenSignEquivalenceOfAddEqZero h).IsMonoidal :=
-  -- The components of the unit and all structure morphisms are identities.
-  have : NatTrans.IsMonoidal (evenSignEquivalenceOfAddEqZero h).unit :=
-    { unit := by
-        have hε : ε (evenSignEquivalenceOfAddEqZero h).functor = 𝟙 _ :=
-          evenSignFunctorOfAddEqZero_ε h
-        rw [comp_ε, hε]
-        exact (congrArg₂ (· ≫ ·) (evenSignFunctorOfAddEqZero_ε ((add_comm δ' δ).trans h))
-          (CategoryTheory.Functor.map_id _ _)).symm
-      tensor X Y := by
-        have hμ : μ (evenSignEquivalenceOfAddEqZero h).functor X Y = 𝟙 _ :=
-          evenSignFunctorOfAddEqZero_μ h X Y
-        rw [comp_μ, hμ]
-        exact (congrArg₂ (· ≫ ·) (id_tensorHom_id X Y) ((congrArg₂ (· ≫ ·)
-          (evenSignFunctorOfAddEqZero_μ ((add_comm δ' δ).trans h) _ _)
-          (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _))).symm }
+  have : NatTrans.IsMonoidal (evenSignEquivalenceOfAddEqZero h).unit := isMonoidal_unit h
   Equivalence.isMonoidal_of_isMonoidal_unit _
 
 instance : (evenSignFunctorOfAddEqZero h).IsEquivalence :=
