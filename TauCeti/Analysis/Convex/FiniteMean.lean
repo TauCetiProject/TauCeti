@@ -24,8 +24,9 @@ as an inner product space over `ℝ` or `ℂ`, does not carry as an instance.
 
 Over a field of characteristic zero, this file records the identities of descriptive statistics
 used for sample means and scatter operators: the sum of a family is its size times its mean, the
-deviations `zᵢ - m` sum to zero, for a scalar family the squared deviations from `m` sum to the
-squared deviations from any point `c` less `card ι (m - c)²`, subtracting a constant `c` from a
+deviations `zᵢ - m` sum to zero (also when each member is centred at the mean of its group), for a
+scalar family the squared deviations from `m` sum to the squared deviations from any point `c` less
+`card ι (m - c)²`, subtracting a constant `c` from a
 nonempty family subtracts it from the mean, and appending a point `y` to a family of `n` points
 moves the mean by `(n + 1)⁻¹ (y - m)`, including for `n = 0`.
 
@@ -41,6 +42,8 @@ of the mean. Its unbiasedness and strong consistency are proved in
 * `TauCeti.finiteMean_of_isEmpty`: the mean of the empty family is `0`.
 * `TauCeti.sum_eq_card_smul_finiteMean`: `∑ i, z i = card ι • m`.
 * `TauCeti.sum_sub_finiteMean`: `∑ i, (z i - m) = 0`.
+* `TauCeti.finiteMean_sub_finiteMean_fiber`: a family centred at the means of its groups has
+  mean zero.
 * `TauCeti.sum_sub_finiteMean_sq`: `∑ i, (z i - m) ^ 2 = ∑ i, (z i - c) ^ 2 - card ι * (m - c) ^ 2`
   for a scalar family.
 * `TauCeti.finiteMean_sub_const`: the mean of the deviations `zᵢ - c` is `m - c`.
@@ -183,6 +186,19 @@ theorem sum_eq_card_smul_finiteMean (z : ι → E) :
 /-- The deviations of a finite family from its mean sum to zero. -/
 theorem sum_sub_finiteMean (z : ι → E) : ∑ i, (z i - finiteMean R z) = 0 := by
   simp [← Nat.cast_smul_eq_nsmul R, ← sum_eq_card_smul_finiteMean]
+
+/-- A family centred at the means of its groups, the fibres of a map `g`, has mean zero: each
+member `z i` is replaced by its deviation from the mean of the group `{j | g j = g i}`. -/
+theorem finiteMean_sub_finiteMean_fiber {κ : Type*} [DecidableEq κ] (g : ι → κ) (z : ι → E) :
+    finiteMean R (fun i ↦ z i - finiteMean R fun j : {j // g j = g i} ↦ z j) = 0 := by
+  rw [finiteMean_eq_inv_smul_sum,
+    ← sum_fiberwise_of_maps_to (t := univ.image g) fun i _ ↦ mem_image_of_mem g (mem_univ i)]
+  refine smul_eq_zero_of_right _ (sum_eq_zero fun k _ ↦ ?_)
+  rw [sum_subtype _ (p := fun i ↦ g i = k) (by simp)]
+  calc ∑ i : {i // g i = k}, (z i - finiteMean R fun j : {j // g j = g i} ↦ z j)
+      = ∑ i : {i // g i = k}, (z i - finiteMean R fun j : {j // g j = k} ↦ z j) :=
+        sum_congr rfl fun i _ ↦ by rw [i.property]
+    _ = 0 := sum_sub_finiteMean _
 
 /-- **König–Huygens for a scalar family.** The sum of the squared deviations of a finite family
 from its mean is the sum of its squared deviations from any point `c`, less the size of the family

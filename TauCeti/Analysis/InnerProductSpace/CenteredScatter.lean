@@ -35,6 +35,8 @@ together with the update `m + (n + 1)⁻¹ (y - m)` of the mean (`TauCeti.finite
 * `TauCeti.centeredScatter`: the centered scatter operator `S(z)`.
 * `TauCeti.toLinearMap_centeredScatter`: `S(z)` is the frame operator of the centered family.
 * `TauCeti.sum_rankOne_sub_eq_centeredScatter_add`: the scatter about an arbitrary centre.
+* `TauCeti.centeredScatter_sub_finiteMean_fiber`: the sum of the scatter operators of the groups
+  of a family is the scatter operator of the family centred at its group means.
 * `TauCeti.re_inner_centeredScatter_apply_self`, `TauCeti.isPositive_centeredScatter`: the
   quadratic form of `S(z)`, and its positivity.
 * `TauCeti.centeredScatter_snoc`: the rank-one update when a point is appended.
@@ -95,6 +97,17 @@ theorem sum_rankOne_sub_eq_centeredScatter_add (z : ι → E) (p : E) :
   -- with `∑ᵢ (zᵢ - m) = 0` in one slot, so it vanishes.
   simp_rw [hz, map_add, add_apply, sum_add_distrib, ← _root_.sum_apply, ← map_sum, hsum]
   simp [← Nat.cast_smul_eq_nsmul 𝕜]
+
+/-- **The within-group scatter.** For a family split into groups, the fibres of a map `g`, the
+sum of the centered scatter operators of the groups is the scatter operator of the family centred
+at its group means, `∑ᵢ (zᵢ - m_{g i}) ⊗ (zᵢ - m_{g i})`. -/
+theorem centeredScatter_sub_finiteMean_fiber {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (g : ι → κ) (z : ι → E) :
+    centeredScatter 𝕜 (fun i ↦ z i - finiteMean 𝕜 fun j : {j // g j = g i} ↦ z j) =
+      ∑ k, centeredScatter 𝕜 fun i : {i // g i = k} ↦ z i := by
+  rw [centeredScatter_def, finiteMean_sub_finiteMean_fiber, ← Fintype.sum_fiberwise g]
+  refine sum_congr rfl fun k _ ↦ sum_congr rfl fun i _ ↦ ?_
+  rw [sub_zero, i.property]
 
 /-- **The quadratic form of the centered scatter operator.**
 `Re ⟪S(z) x, x⟫ = ∑ᵢ ‖⟪zᵢ - m, x⟫‖²`, where `m` is the mean of `z`. -/
