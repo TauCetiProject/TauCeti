@@ -171,6 +171,25 @@ theorem pullCount_succ :
 theorem pullCount_eq_sum : pullCount a t ω = ∑ s ∈ range t, if (ω s).1 = a then 1 else 0 := by
   rw [pullCount_eq_phaseCount, phaseCount_def, card_filter, range_eq_Ico]
 
+/-- An arm is played at most once per round. -/
+theorem pullCount_le : pullCount a t ω ≤ t := by
+  simpa only [pullCount_eq_phaseCount, Nat.sub_zero] using phaseCount_le_sub a 0 t ω
+
+/-- If the arm `a` has more than `u` plays before round `n`, some round `t < n` plays `a` after
+exactly `u` earlier plays of it: the pull count increases by at most one per round. -/
+theorem exists_arm_eq_and_pullCount_eq_of_lt_pullCount {u n : ℕ} (h : u < pullCount a n ω) :
+    ∃ t < n, (ω t).1 = a ∧ pullCount a t ω = u := by
+  induction n with
+  | zero => simp at h
+  | succ n ih =>
+    by_cases hn : u < pullCount a n ω
+    · obtain ⟨t, htn, ht⟩ := ih hn
+      exact ⟨t, htn.trans (Nat.lt_succ_self n), ht⟩
+    · rw [pullCount_succ] at h
+      split_ifs at h with ha
+      · exact ⟨n, Nat.lt_succ_self n, ha, by omega⟩
+      · omega
+
 /-- With finitely many arms, the pull counts before round `t` add up to `t`. -/
 @[simp]
 theorem sum_pullCount [Fintype ι] : ∑ a, pullCount a t ω = t := by
@@ -251,6 +270,31 @@ theorem _root_.MeasureTheory.Measure.integral_pullCount [MeasurableSpace ι]
     _ = ∑ t ∈ range n, μ.real ((fun ω ↦ (ω t).1) ⁻¹' {a}) := by
         rw [range_eq_Ico]
         exact sum_congr rfl fun t ht ↦ by rw [hS t ht]
+
+/-- If, almost surely outside a set `E` of trajectories, the arm `a` has at most `u` plays before
+round `n`, then its expected pull count before round `n` is at most `u + n * P(E)`. The set `E`
+need not be measurable. -/
+theorem integral_pullCount_le_add_mul_measureReal [MeasurableSpace ι]
+    {μ : Measure (ℕ → ι × ℝ)} [IsProbabilityMeasure μ] {n u : ℕ} {E : Set (ℕ → ι × ℝ)}
+    (h : ∀ᵐ ω ∂μ, ω ∉ E → pullCount a n ω ≤ u) :
+    ∫ ω, (pullCount a n ω : ℝ) ∂μ ≤ u + n * μ.real E := by
+  set B := toMeasurable μ E
+  have hB : MeasurableSet B := measurableSet_toMeasurable μ E
+  have hle : ∀ᵐ ω ∂μ, (pullCount a n ω : ℝ) ≤ u + B.indicator (fun _ ↦ (n : ℝ)) ω := by
+    filter_upwards [h] with ω hω
+    by_cases hωB : ω ∈ B
+    · rw [Set.indicator_of_mem hωB]
+      exact le_add_of_nonneg_of_le (Nat.cast_nonneg _) (Nat.cast_le.2 pullCount_le)
+    · rw [Set.indicator_of_notMem hωB, add_zero, Nat.cast_le]
+      exact hω fun hω ↦ hωB (subset_toMeasurable μ E hω)
+  calc ∫ ω, (pullCount a n ω : ℝ) ∂μ
+      ≤ ∫ ω, (u + B.indicator (fun _ ↦ (n : ℝ)) ω) ∂μ :=
+        integral_mono_of_nonneg (.of_forall fun _ ↦ Nat.cast_nonneg _)
+          ((integrable_const _).add ((integrable_const _).indicator hB)) hle
+    _ = u + n * μ.real E := by
+        rw [integral_add (integrable_const _) ((integrable_const _).indicator hB), integral_const,
+          integral_indicator_const _ hB, probReal_univ, one_smul, smul_eq_mul, measureReal_def,
+          measure_toMeasurable, ← measureReal_def, mul_comm]
 
 end Count
 

@@ -297,11 +297,8 @@ private lemma measureReal_exists_prefixNoise_gt_le (L : ℝ) (n : ℕ) (f : ℝ 
   simp only [Fintype.card_coe, Nat.card_Ioc, Nat.sub_zero] at h
   refine le_trans (measureReal_mono ?_) h
   rintro ω ⟨t, ht, hm, hω⟩
-  have hmt : pullCount a t ω ≤ t := by
-    rw [pullCount_eq_phaseCount]
-    simpa using phaseCount_le_sub a 0 t ω
   refine Set.mem_iUnion.mpr ⟨⟨pullCount a t ω, mem_Ioc.mpr ⟨Nat.pos_of_ne_zero hm,
-    hmt.trans ht⟩⟩, ?_⟩
+    pullCount_le.trans ht⟩⟩, ?_⟩
   simp only [E, Set.mem_ofPred_eq, prefixNoise_pullCount_of_le ν a ht]
   rw [← mul_assoc, mul_right_comm, Real.sqrt_mul_eq_mul_sqrt_div _ (Nat.cast_nonneg _)]
   exact hω
