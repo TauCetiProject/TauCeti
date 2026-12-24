@@ -24,6 +24,8 @@ the `v i`. Both conditions on the right are about `M` and do not mention the quo
 
 * `Submodule.linearIndependent_mk_smul_top_iff`, `Submodule.top_le_span_mk_smul_top_iff`: the two
   equivalences.
+* `Submodule.top_le_span_mk_smul_top_iff_top_le`: the second equivalence for a family in `M` and the
+  quotient `M / I M`.
 * `Submodule.notMem_of_forall_coeff_mem`, `Submodule.eq_of_sub_mem_of_forall_coeff_mem`: members of
   a family that is independent in this sense are nonzero modulo the submodule, and different modulo
   the submodule.
@@ -67,9 +69,10 @@ theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     ext i
     simpa [Ideal.Quotient.eq_zero_iff_mem] using h c ((key c).mp hc) i
 
-/-- The classes of a family span `M / I M` over `R / I` if and only if the family and `I M` together
-span `M`. -/
-private theorem top_le_span_mk_iff {w : ι → M} :
+/-- The classes of a family in `M / I M` span it over `R / I` if and only if the family and `I M`
+together span `M`. For a family in a submodule `L` and the quotient `L / I L`, see
+`Submodule.top_le_span_mk_smul_top_iff`. -/
+theorem top_le_span_mk_smul_top_iff_top_le {w : ι → M} :
     ⊤ ≤ span (R ⧸ I) (Set.range fun i => (Quotient.mk (w i) : M ⧸ (I • ⊤ : Submodule R M))) ↔
       ⊤ ≤ span R (Set.range w) ⊔ I • ⊤ := by
   have hrange : LinearMap.range ((I • (⊤ : Submodule R M)).mkQ ∘ₗ Finsupp.linearCombination R w) =
@@ -94,7 +97,7 @@ theorem top_le_span_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     ⊤ ≤ span (R ⧸ I)
         (Set.range fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L))) ↔
       L ≤ span R (Set.range v) ⊔ I • L := by
-  rw [top_le_span_mk_iff, ← map_le_map_iff_of_injective L.injective_subtype,
+  rw [top_le_span_mk_smul_top_iff_top_le, ← map_le_map_iff_of_injective L.injective_subtype,
     map_subtype_span_sup_smul_top hv, map_subtype_top]
 
 end Quotient

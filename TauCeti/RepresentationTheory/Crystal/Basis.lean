@@ -217,10 +217,11 @@ private theorem mem_maximalIdeal_of_congr (h : IsCrystalBasis F E P L B) {B' : S
   exact ((Submodule.linearIndependent_mk_smul_top_iff fun b : B => h.subset b.property).mpr
     h.mem_maximalIdeal_of_sum_mem).comp g' hg'
 
-/-- Independence modulo `𝔪 L` is transported by an equivalence `e` that maps `𝔪 L` onto `N`. -/
+/-- Let `e` be a linear equivalence and `N` a submodule of its target whose preimage is contained in
+`𝔪 L`. Then `e '' B` is independent modulo `N`. -/
 private theorem mem_maximalIdeal_of_image {W : Type*} [AddCommGroup W] [Module K W] [Module O W]
     [IsScalarTower O K W] (h : IsCrystalBasis F E P L B) (e : V ≃ₗ[K] W) {N : Submodule O W}
-    (hN : ∀ x, e x ∈ N ↔ x ∈ maximalIdeal O • L) (c : e '' B →₀ O)
+    (hN : ∀ x, e x ∈ N → x ∈ maximalIdeal O • L) (c : e '' B →₀ O)
     (hc : (c.sum fun b a => a • (b : W)) ∈ N) (b : e '' B) : c b ∈ maximalIdeal O := by
   let g : e '' B ≃ B := (Equiv.Set.image e B e.injective).symm
   have hg (x : e '' B) : e (g x) = x :=
@@ -231,7 +232,7 @@ private theorem mem_maximalIdeal_of_image {W : Type*} [AddCommGroup W] [Module K
     simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, Function.comp_def,
       hg] using Finsupp.apply_linearCombination O (e.restrictScalars O).toLinearMap
         ((fun b : B => (b : V)) ∘ g) c
-  have key := h.mem_maximalIdeal_of_sum_mem (c.mapDomain g) ((hN _).mp <| by
+  have key := h.mem_maximalIdeal_of_sum_mem (c.mapDomain g) (hN _ <| by
     rwa [← Finsupp.linearCombination_apply, hsum, Finsupp.linearCombination_apply]) (g b)
   rwa [Finsupp.mapDomain_apply_of_injective g.injective] at key
 
@@ -335,7 +336,7 @@ theorem map (h : IsCrystalBasis F E P L B) (e : V ≃ₗ[K] W) {F' E' : κ → E
     le_span_sup := by
       refine (Submodule.map_mono h.le_span_sup).trans (le_of_eq ?_)
       rw [Submodule.map_sup, Submodule.map_smul'', Submodule.map_span, he]
-    mem_maximalIdeal_of_sum_mem := h.mem_maximalIdeal_of_image e hmem
+    mem_maximalIdeal_of_sum_mem := h.mem_maximalIdeal_of_image e fun x => (hmem x).mp
     F_mem_or_exists k := hmaps (hF k) (h.F_mem_or_exists k)
     E_mem_or_exists k := hmaps (hE k) (h.E_mem_or_exists k)
     F_sub_mem_iff k := by
