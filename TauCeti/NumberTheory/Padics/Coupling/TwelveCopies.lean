@@ -11,9 +11,10 @@ import TauCeti.Data.Finsupp.Order
 /-!
 # Witnesses on two groups of copies along couplings
 
-Let `Θ` be a power series over a normed `ℚ_p`-algebra whose rescaling has the exponential normal
-form `Θ(ϖ z) = W exp(ϖ ^ (p + 1) / p Ξ)` with `‖ϖ‖ = p ^ (-ρ)` and `ρ (p + 1) = 1 / (p - 1)`. The
-coupling witnesses of `TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq`
+Let `p ≠ 2` and let `Θ` be a power series over a normed `ℚ_p`-algebra whose rescaling has the
+exponential normal form `Θ(ϖ z) = W exp(ϖ ^ (p + 1) / p Ξ)` with `‖ϖ‖ = p ^ (-ρ)` and
+`ρ (p + 1) = 1 / (p - 1)`. The coupling witnesses of
+`TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq`
 on `n` copies of `Θ` combine with witnesses on `m` further copies into witnesses at a degree `L` on
 `n + m` copies of product at least `p ^ (-(R - v_p(L!)))`, which gives `v_p(L!) + val_(n+m)(L) ≤ R`
 in the least valuations `val_(n+m)` defined in the docstring of

@@ -25,7 +25,7 @@ back in one copy of the variables, is a coefficient witness for `Θ` at the sour
 degree `ν = ν' + ν''`, of product at least `‖κ‖ ^ |j| / (‖ϖ‖ ^ |ν| ‖ν''!‖)`
 (`TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree`).
 
-Inside a normed `ℚ_p`-algebra, with `κ = ϖ ^ (p + 1) / p`, `‖ϖ‖ = p ^ (-ρ)` and
+Inside a normed `ℚ_p`-algebra with `p ≠ 2`, with `κ = ϖ ^ (p + 1) / p`, `‖ϖ‖ = p ^ (-ρ)` and
 `ρ (p + 1) = 1 / (p - 1)` (the value of `ρ` at an inert prime), this gives in valuations
 `val_n(ν) ≤ -|j|` and `v_p(ν'! ν''!) + val_n(ν) ≤ γ |ν| - |j|` with `γ = 1 / (p - 1) - ρ`
 (`TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq`).
