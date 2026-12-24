@@ -10,12 +10,13 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.DeformationRetract
 
 /-!
-# The localization theorem for smooth actions, in stable equivariant cohomology
+# The localization theorem for smooth actions, in Borel equivariant cohomology
 
-Let a compact Lie group `K` act smoothly on a compact manifold `N`, and let a compact abelian group
-`G` act continuously on `N` through `K`: every `g ∈ G` acts as some element `φ g ∈ K`, and the
-points fixed by `G` are fixed by `K`. For instance `G = K` is a torus acting smoothly and `φ` is the
-identity, or `G → K` is a surjective homomorphism. Then the restriction to the fixed locus
+Let a compact Lie group `K` act smoothly on a compact boundaryless manifold `N`, and let a compact
+abelian group `G` act continuously on `N` through `K`: every `g ∈ G` acts as some element
+`φ g ∈ K`, and the points fixed by `G` are fixed by `K`. For instance `G = K` is a torus acting
+smoothly and `φ` is the identity, or `G → K` is a surjective homomorphism. Then the restriction to
+the fixed locus
 
 `H_G^*(N; k) → H_G^*(N^G; k)`
 
@@ -40,7 +41,7 @@ product of nonzero weights kills the kernel and the cokernel of the restriction 
 ## Main results
 
 * `TauCeti.EquivariantCohomology.bijective_localizedModule_map_fixedPoints_of_contMDiffSMul`: the
-  localization theorem for a smooth action on a compact manifold.
+  localization theorem for a smooth action on a compact boundaryless manifold.
 
 ## References
 
@@ -70,10 +71,10 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MulAction G N] [ContinuousSMul G N] (k : Type) [CommRing k]
 
 include I IK in
-/-- **The localization theorem for smooth actions on compact manifolds.** Let a compact Lie group
-`K` act smoothly on a compact manifold `N`, and let a compact abelian group `G` act continuously on
-`N` through `K`: each `g` acts as an element `φ g` of `K`, and the points fixed by `G` are fixed by
-`K`, as when `G = K` and `φ` is the identity. Then the restriction
+/-- **The localization theorem for smooth actions on compact boundaryless manifolds.** Let a
+compact Lie group `K` act smoothly on a compact boundaryless manifold `N`, and let a compact abelian
+group `G` act continuously on `N` through `K`: each `g` acts as an element `φ g` of `K`, and the
+points fixed by `G` are fixed by `K`, as when `G = K` and `φ` is the identity. Then the restriction
 `H_G^*(N; k) → H_G^*(N^G; k)` to the fixed locus becomes bijective after localization at the nonzero
 weights. -/
 theorem bijective_localizedModule_map_fixedPoints_of_contMDiffSMul (φ : G → K)

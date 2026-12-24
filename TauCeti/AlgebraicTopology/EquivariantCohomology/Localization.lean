@@ -108,7 +108,7 @@ group of continuous characters `χ : G → U(1)`, written additively, to the eve
 def weight : Additive (G →ₜ* Circle) →+ EvenClassifyingCohomology G k :=
   (DirectSum.of (fun i ↦ ((TopCat.of (MilnorClassifyingSpace G)).singularCohomology
       (𝟙_ (ModuleCat.{0} k)) k (𝟙_ (ModuleCat.{0} k)) (2 * i) : Type)) 1).comp
-    (((TopCat.of (MilnorClassifyingSpace G)).singularCohomologyBaseChange
+    (((TopCat.of (MilnorClassifyingSpace G)).singularCohomologyRingCoefficientMap
       (Int.castRingHom k) 2).toAddMonoidHom.comp
       (((TopCat.of (MilnorClassifyingSpace G)).uliftIntegralCohomologyEquiv 2 : _ →+ _).comp
         (PrincipalBundle.characterFirstChernClassHom (MilnorBundleFiber G))))
@@ -119,11 +119,12 @@ theorem weight_ofMul (χ : G →ₜ* Circle) :
     weight k (.ofMul χ) =
       DirectSum.of (fun i ↦ ((TopCat.of (MilnorClassifyingSpace G)).singularCohomology
         (𝟙_ (ModuleCat.{0} k)) k (𝟙_ (ModuleCat.{0} k)) (2 * i) : Type)) 1
-        ((TopCat.of (MilnorClassifyingSpace G)).singularCohomologyBaseChange (Int.castRingHom k) 2
+        ((TopCat.of (MilnorClassifyingSpace G)).singularCohomologyRingCoefficientMap
+          (Int.castRingHom k) 2
           ((TopCat.of (MilnorClassifyingSpace G)).uliftIntegralCohomologyEquiv 2
             (PrincipalBundle.characterFirstChernClass (MilnorBundleFiber G) χ))) := by
-  rw [← toMul_ofMul χ, ← PrincipalBundle.characterFirstChernClassHom_apply]
-  rfl
+  simp only [weight, AddMonoidHom.comp_apply, PrincipalBundle.characterFirstChernClassHom_apply,
+    toMul_ofMul, LinearMap.toAddMonoidHom_coe, AddMonoidHom.coe_ofClass]
 
 variable (G) in
 /-- The multiplicative set of products of classes of nonzero weights in the even cohomology ring of
@@ -143,24 +144,9 @@ end Weight
 
 variable {G : Type} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   {M : Type} [TopologicalSpace M] [MulAction G M] [ContinuousSMul G M]
-  (k : Type) [CommRing k]
+  (k : Type) [CommRing k] [CompactSpace G] [CompactSpace M] [T2Space M]
 
-/-- The class of a weight vanishes in the equivariant cohomology of a space over which the first
-Chern class of its line vanishes. -/
-private theorem singularCohomologyAlgHom_projHom_weight_eq_zero {U : Type} [TopologicalSpace U]
-    [MulAction G U] [ContinuousSMul G U] {χ : G →ₜ* Circle}
-    (h : TopCat.singularCohomologyMap (projHom G (MilnorBundleFiber G) U) 2
-      (PrincipalBundle.characterFirstChernClass (MilnorBundleFiber G) χ) = 0) :
-    TopCat.singularCohomologyAlgHom (projHom G (MilnorBundleFiber G) U)
-      ((TopCat.of (MilnorClassifyingSpace G)).evenSingularCohomologyInclusion
-        (weight k (.ofMul χ))) = 0 := by
-  rw [weight_ofMul, TopCat.evenSingularCohomologyInclusion_of]
-  refine (TopCat.singularCohomologyAlgHom_of _ _).trans ?_
-  rw [← TopCat.singularCohomologyBaseChange_naturality,
-    ← TopCat.uliftIntegralCohomologyEquiv_naturality, h, map_zero, map_zero, map_zero]
-
-variable [CompactSpace G] [CompactSpace M] [T2Space M]
-
+open PrincipalBundle in
 /-- **Nonzero weights kill the kernel and cokernel of the restriction to a neighbourhood of the
 fixed locus.** Let a compact abelian group `G` act continuously on a compact Hausdorff space `M`,
 and let `V ⊆ M` be an invariant open set containing every fixed point. Then a single product `s`
@@ -177,36 +163,39 @@ theorem exists_mem_nonzeroWeights_smul_eq_zero_and_exists_map_eq_smul (V : SubMu
     hV.isClosed_compl.isCompact.exists_finset_ne_one_smul_eq_mul_ne_zero (A := G) fun x hx ↦ by
       by_contra! h
       exact hx (hfix (SubMulAction.mem_fixedPoints.2 h))
-  -- The class of each weight vanishes over the open set where its function does not.
-  obtain ⟨U, hUemb, hU, hzero⟩ :=
-    PrincipalBundle.exists_subMulAction_singularCohomologyMap_characterFirstChernClass_eq_zero
-      (MilnorBundleFiber G) χ (F := fun x ↦ F x) (l := t.toList) (fun x _ ↦ (F x).continuous)
-      fun x hx ↦ hFχ x (Finset.mem_toList.1 hx)
-  have hl (v : M) (hv : v ∉ Set.range V.subtype) : ∃ x ∈ t.toList, v ∈ Set.range (U x).subtype := by
-    obtain ⟨x, hx, hxv⟩ := hcover v fun h ↦ hv ⟨⟨v, h⟩, rfl⟩
-    exact ⟨x, Finset.mem_toList.2 hx, ⟨v, by
-      rw [← SetLike.mem_coe, hU x (Finset.mem_toList.2 hx)]; exact hxv⟩, rfl⟩
-  have hc (x : M) (hx : x ∈ t.toList) :=
-    singularCohomologyAlgHom_projHom_weight_eq_zero k (hzero x hx)
+  have hl (v : M) (hv : v ∉ V) : ∃ x ∈ t.toList, F x v ≠ 0 := by
+    obtain ⟨x, hx, hxv⟩ := hcover v hv
+    exact ⟨x, Finset.mem_toList.2 hx, hxv⟩
+  have hF (x : M) (_ : x ∈ t.toList) : Continuous (F x) := (F x).continuous
+  have hFχ' (x : M) (hx : x ∈ t.toList) := hFχ x (Finset.mem_toList.1 hx)
+  -- The class of each weight vanishes wherever the first Chern class of its line does.
+  have hc : ∀ x ∈ t.toList, ∀ U : SubMulAction G M,
+      TopCat.singularCohomologyMap (projHom G (MilnorBundleFiber G) U) 2
+        (PrincipalBundle.characterFirstChernClass (MilnorBundleFiber G) (χ x)) = 0 →
+      TopCat.singularCohomologyAlgHom (projHom G (MilnorBundleFiber G) U)
+        ((TopCat.of (MilnorClassifyingSpace G)).evenSingularCohomologyInclusion
+          (weight k (.ofMul (χ x)))) = 0 := fun x _ U h ↦ by
+    rw [weight_ofMul, TopCat.evenSingularCohomologyInclusion_of, TopCat.singularCohomologyAlgHom_of,
+      ← TopCat.singularCohomologyRingCoefficientMap_naturality,
+      ← TopCat.uliftIntegralCohomologyEquiv_naturality, h, map_zero, map_zero, map_zero]
   -- The product of the weights, included in the whole cohomology ring of `BG`.
   have hprod : (TopCat.of (MilnorClassifyingSpace G)).evenSingularCohomologyInclusion
       (t.toList.map fun x ↦ weight k (.ofMul (χ x))).prod =
       (t.toList.map fun x ↦ (TopCat.of (MilnorClassifyingSpace G)).evenSingularCohomologyInclusion
         (weight k (.ofMul (χ x)))).prod := by
-    rw [map_list_prod, List.map_map]
-    rfl
+    rw [map_list_prod, List.map_map, Function.comp_def]
   refine ⟨(t.toList.map fun x ↦ weight k (.ofMul (χ x))).prod, ?_, fun y hy ↦ ?_, fun z ↦ ?_⟩
   · refine Submonoid.list_prod_mem _ fun c hc ↦ ?_
     obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hc
     exact weight_mem_nonzeroWeights (by simpa using hχ x (Finset.mem_toList.1 hx))
   · refine (equivBorel G M k).injective ?_
     rw [Algebra.smul_def, map_mul, equivBorel_algebraMap, map_zero, hprod]
-    refine singularCohomologyAlgHom_projHom_list_prod_mul_eq_zero (fun x ↦ (U x).subtype) hUemb
-      V.subtype hV.isOpenEmbedding_subtypeVal hl hc ?_
+    refine singularCohomologyAlgHom_projHom_list_prod_mul_eq_zero_of_characterFirstChernClass
+      (MilnorBundleFiber G) χ hF hFχ' V hV hl hc ?_
     exact (equivBorel_map V.subtype continuous_subtypeVal y).symm.trans (by rw [hy, map_zero])
-  · obtain ⟨y, hy⟩ := exists_singularCohomologyAlgHom_totalSpaceMap_eq_mul
-      (fun x ↦ (U x).subtype) hUemb V.subtype hV.isOpenEmbedding_subtypeVal hl hc
-      (equivBorel G V k z)
+  · obtain ⟨y, hy⟩ :=
+      exists_singularCohomologyAlgHom_totalSpaceMap_eq_list_prod_mul_of_characterFirstChernClass
+        (MilnorBundleFiber G) χ hF hFχ' V hV hl hc (equivBorel G V k z)
     refine ⟨(equivBorel G M k).symm y, (equivBorel G V k).injective ?_⟩
     refine (equivBorel_map V.subtype continuous_subtypeVal _).trans ?_
     rw [AlgEquiv.apply_symm_apply, Algebra.smul_def, map_mul, equivBorel_algebraMap, hprod]

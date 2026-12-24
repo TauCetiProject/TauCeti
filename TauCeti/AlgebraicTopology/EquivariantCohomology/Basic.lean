@@ -126,12 +126,15 @@ instance instAlgebraEven :
   RingHom.toAlgebra' ((equivBorel G X k).symm.toAlgHom.comp
     ((TopCat.singularCohomologyAlgHom (projHom G (MilnorBundleFiber G) X)).comp
       (TopCat.of (MilnorClassifyingSpace G)).evenSingularCohomologyInclusion)).toRingHom
+    -- A tactic block keeps the private lemma inside a proof, which the public instance does not
+    -- expose; its statement is the required one once the coercion of the composite is unfolded.
     fun c y ↦ by exact equivBorel_symm_mul_comm G X k c y
 
 variable {G X k}
 
 /-- The structure map of the equivariant cohomology ring over the even cohomology ring of `BG` is
 the pullback along `EG ×_G X → BG`. -/
+@[simp]
 theorem equivBorel_algebraMap (c : EvenClassifyingCohomology G k) :
     equivBorel G X k (algebraMap _ _ c) =
       TopCat.singularCohomologyAlgHom (projHom G (MilnorBundleFiber G) X)
@@ -176,10 +179,10 @@ def map (f : X →[G] Y) (hf : Continuous f) :
       refine (equivBorel G X k).injective ?_
       refine (AlgEquiv.apply_symm_apply _ _).trans ?_
       rw [equivBorel_algebraMap, ← h, TopCat.singularCohomologyAlgHom_comp, AlgHom.comp_apply,
-        ← equivBorel_algebraMap]
-      rfl }
+        ← equivBorel_algebraMap, AlgHom.coe_toRingHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] }
 
 /-- The pullback along `f` is the pullback along the map of Borel constructions induced by `f`. -/
+@[simp]
 theorem equivBorel_map (f : X →[G] Y) (hf : Continuous f) (y : EquivariantCohomology G Y k) :
     equivBorel G X k (map k f hf y) = TopCat.singularCohomologyAlgHom (TopCat.ofHom
         ⟨totalSpaceMap (P := MilnorBundleFiber G) f, continuous_totalSpaceMap f hf⟩)
@@ -244,6 +247,7 @@ def equivProdOfTrivial (hX : ∀ (g : G) (x : X), g • x = x) :
 
 /-- The isomorphism of `TauCeti.EquivariantCohomology.equivProdOfTrivial` is the pullback along the
 homeomorphism `EG ×_G X ≃ₜ BG × X`. -/
+@[simp]
 theorem equivBorel_equivProdOfTrivial (hX : ∀ (g : G) (x : X), g • x = x)
     (y : ⨁ n, ((TopCat.of (MilnorClassifyingSpace G × X)).singularCohomology
       (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) n : Type u)) :
