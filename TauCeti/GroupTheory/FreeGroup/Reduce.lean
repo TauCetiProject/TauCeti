@@ -534,18 +534,6 @@ theorem norm_mk_singleton_mul (x : α × Bool) (g : FreeGroup α) :
   rw [norm, toWord_mk_mul_eq]
   split_ifs <;> simp [norm]
 
-/-- For `x ≠ 1` there is exactly one letter `σ₀` whose left multiplication shortens the reduced
-word of `x` by one; left multiplication by any other letter lengthens it by one. -/
-theorem exists_norm_mk_singleton_mul_eq {x : FreeGroup α} (hx : x ≠ 1) :
-    ∃ σ₀ : α × Bool, ∀ σ, norm (mk [σ] * x) = if σ = σ₀ then norm x - 1 else norm x + 1 := by
-  obtain ⟨h, t, ht⟩ : ∃ h t, x.toWord = h :: t :=
-    List.exists_cons_of_ne_nil (mt toWord_eq_nil_iff.1 hx)
-  refine ⟨(h.1, !h.2), fun ⟨a, b⟩ ↦ ?_⟩
-  rw [norm_mk_singleton_mul, ht]
-  congr 1
-  simp only [List.head?_cons, Option.some.injEq, Prod.ext_iff]
-  grind
-
 /-- The reduced word of a product of two generators is the two-letter word: no letter cancels. -/
 @[simp]
 theorem toWord_of_mul_of (a b : α) : (of a * of b).toWord = [(a, true), (b, true)] := by

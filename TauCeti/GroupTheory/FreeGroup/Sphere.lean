@@ -82,36 +82,4 @@ theorem sphere_one : sphere 1 = univ.map ⟨fun x : α × Bool ↦ mk [x], mk_si
 theorem card_sphere_one : #(sphere 1 : Finset (FreeGroup α)) = 2 * Fintype.card α := by
   rw [sphere_one, card_map, card_univ, Fintype.card_prod, Fintype.card_bool, mul_comm]
 
-/-- For `x ≠ 1`, one letter `σ` gives `σ x` of norm `norm x - 1` and the other `2 |α| - 1` letters
-give norm `norm x + 1`. -/
-theorem card_filter_norm_mk_singleton_mul {x : FreeGroup α} (hx : x ≠ 1) (m : ℕ) :
-    #{σ : α × Bool | norm (mk [σ] * x) = m} =
-      (if m + 1 = norm x then 1 else 0) +
-        (if m = norm x + 1 then 2 * Fintype.card α - 1 else 0) := by
-  obtain ⟨σ₀, hσ₀⟩ := exists_norm_mk_singleton_mul_eq hx
-  have hn : norm x ≠ 0 := mt norm_eq_zero.1 hx
-  simp_rw [hσ₀]
-  by_cases h₁ : m + 1 = norm x
-  · have h₂ : ¬ m = norm x + 1 := by omega
-    simp only [h₁, h₂, ↓reduceIte, add_zero, card_eq_one]
-    refine ⟨σ₀, ?_⟩
-    ext σ
-    by_cases h : σ = σ₀ <;> simp [h] <;> omega
-  · by_cases h₂ : m = norm x + 1
-    · rw [ite_eq_right h₁, ite_eq_left h₂, zero_add]
-      rw [filter_congr (q := (· ≠ σ₀)) fun σ _ ↦ by by_cases h : σ = σ₀ <;> simp [h] <;> omega,
-        filter_ne', card_erase_of_mem (mem_univ _), card_univ, Fintype.card_prod,
-        Fintype.card_bool, mul_comm]
-    · rw [ite_eq_right h₁, ite_eq_right h₂, card_eq_zero, filter_eq_empty_iff]
-      intro σ _
-      split_ifs <;> omega
-
-/-- All `2 |α|` letters have norm `1`. -/
-theorem card_filter_norm_mk_singleton (m : ℕ) :
-    #{σ : α × Bool | norm (mk [σ]) = m} = if m = 1 then 2 * Fintype.card α else 0 := by
-  simp_rw [norm_mk_singleton]
-  split_ifs with hm
-  · simp [hm, Fintype.card_prod, mul_comm]
-  · simp [Ne.symm hm]
-
 end FreeGroup

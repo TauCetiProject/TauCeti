@@ -208,13 +208,9 @@ theorem mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq :
   · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul]
   · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul,
       sphereSum_one_mul_sphereSum_one]
-  · rcases isEmpty_or_nonempty α with hα | hα
-    · simp [coeff_X_pow_mul', coeff_X_pow, coeff_one, sphereSum_succ_of_isEmpty]
-    · have hd : 1 ≤ 2 * Fintype.card α := by
-        have := Fintype.card_pos (α := α)
-        omega
-      simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul, coeff_one,
-        sphereSum_one_mul_sphereSum_add_two, Nat.cast_sub hd, sub_mul, mul_assoc]
+  · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul, coeff_one,
+      sphereSum_one_mul_sphereSum_add_two_of_ring, sub_smul, Nat.cast_smul_eq_nsmul,
+      two_mul, add_smul, nsmul_eq_mul]
 
 open PowerSeries in
 /-- Recover the sphere series by inverting the quadratic series with constant term one. -/
