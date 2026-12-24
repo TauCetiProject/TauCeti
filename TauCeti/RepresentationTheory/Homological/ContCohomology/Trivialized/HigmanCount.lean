@@ -77,12 +77,10 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {X : Type*} [MulAction G X] 
 
 /-- Evaluation of the cocycle at the `γ i`, as a map into the kernel of the symbol map: it lands
 there when the values satisfy the relations given by the symbols. -/
-private def evalSndHom (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a) (b : E →+ ι → ZMod ℓ)
-    (γ : ι → G)
+private def evalSndHom (b : E →+ ι → ZMod ℓ) (γ : ι → G)
     (hsum : ∀ (P : trivializedCocycles X I V) (y : E),
       ∑ θ : ι × G ⧸ U, b (θ.2 • y) θ.1 • θ.2⁻¹ • P.val.2 (γ θ.1) = 0) :
-    trivializedCocycles X I V →+ (symbolsToEquivariantHomsProdInt b (d0 G V).ker
-      fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc).ker where
+    trivializedCocycles X I V →+ (symbolsToEquivariantHomsProdInt (Δ := G ⧸ U) (V := V) b).ker where
   toFun P := ⟨(fun i ↦ P.val.2 (γ i), 0),
     mem_ker_symbolsToEquivariantHomsProdInt_iff.2 ⟨rfl, hsum P⟩⟩
   -- the zero trivialised cocycle has zero values
@@ -91,12 +89,12 @@ private def evalSndHom (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a)
 
 /-- `evalSndHom` sends `(f, z)` to `(i ↦ z (γ i), 0)`. -/
 @[simp]
-private theorem coe_evalSndHom_apply (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a)
-    (b : E →+ ι → ZMod ℓ) (γ : ι → G)
+private theorem coe_evalSndHom_apply (b : E →+ ι → ZMod ℓ) (γ : ι → G)
     (hsum : ∀ (P : trivializedCocycles X I V) (y : E),
       ∑ θ : ι × G ⧸ U, b (θ.2 • y) θ.1 • θ.2⁻¹ • P.val.2 (γ θ.1) = 0)
     (P : trivializedCocycles X I V) :
-    (evalSndHom hW b γ hsum P : (ι → V) × (d0 G V).ker) = (fun i ↦ P.val.2 (γ i), 0) := by
+    (evalSndHom b γ hsum P : (ι → V) × FixedPoints.addSubgroup (G ⧸ U) V) =
+      (fun i ↦ P.val.2 (γ i), 0) := by
   simp [evalSndHom]
 
 /-- The orders compared in the count: that of the trivialised cocycles, along `evalSndHom` and the
@@ -114,32 +112,31 @@ private theorem natCard_eq_and_pow_eq_of_symbols [SeparatelyContinuousMul G] [No
       ∑ θ : ι × G ⧸ U, b (θ.2 • y) θ.1 • θ.2⁻¹ • P.val.2 (γ θ.1) = 0) :
     Nat.card (trivializedCocycles X I V) =
         Nat.card {f : X → V // ∀ (g : G) x, g • f x = f (g • x)} * Nat.card (d0 G V).range *
-          Nat.card (evalSndHom hW b γ hsum).range ∧
+          Nat.card (evalSndHom b γ hsum).range ∧
       Nat.card V ^ (Fintype.card ι + 1) =
         Nat.card (equivariantHomsProdInt (G ⧸ U) E V) * Nat.card (d0 G V).range *
-          Nat.card (symbolsToEquivariantHomsProdInt (E := E) b (d0 G V).ker
-            fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc).ker := by
-  have hUV := fun u (hu : u ∈ U) a ↦ smul_eq_self_of_mem_of_mk_smul_eq (U := U) hW hu a
-  set j := symbolsToEquivariantHomsProdInt (E := E) b (d0 G V).ker
-    fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc
-  have hj : Function.Surjective j :=
-    symbolsToEquivariantHomsProdInt_surjective b _ _
-      (fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).2 hc) τ hτ hkill
-  set r := evalSndHom (X := X) (I := I) hW b γ hsum
-  obtain ⟨p, -, hp, hpcard⟩ := exists_surjective_ker_natCard_eq hU hI hW τ hτ r
-    (fun P hP ↦ hsnd P fun i ↦ by
+          Nat.card (symbolsToEquivariantHomsProdInt (Δ := G ⧸ U) (E := E) (V := V) b).ker := by
+  set j := symbolsToEquivariantHomsProdInt (Δ := G ⧸ U) (E := E) (V := V) b
+  have hj : Function.Surjective j := symbolsToEquivariantHomsProdInt_surjective b τ hτ hkill
+  set r := evalSndHom (X := X) (I := I) b γ hsum
+  -- the kernel of `r` is the subgroup of the cocycles vanishing on `U`
+  obtain ⟨p, -, hp, hpcard⟩ := exists_surjective_ker_natCard_eq hU hI hW τ hτ (K := r.ker)
+    fun P ↦ ⟨fun hP ↦ hsnd P fun i ↦ by
       have := congrArg (fun q ↦ (Subtype.val q).1 i) (AddMonoidHom.mem_ker.1 hP)
-      simpa [r] using this)
-    (fun P hP ↦ Subtype.ext (by simp [r, hP, Pi.zero_def]))
-    (fun P a hP ↦ Subtype.ext (by simp [r, hP, hUV _ (hγ _), Pi.zero_def]))
+      simpa [r] using this,
+    fun hP ↦ AddMonoidHom.mem_ker.2 (Subtype.ext (by simp [r, fun i ↦ hP _ (hγ i), Pi.zero_def]))⟩
   refine ⟨by rw [← AddSubgroup.card_ker_mul_card_range r,
     ← AddSubgroup.card_ker_mul_card_of_surjective hp, hpcard], ?_⟩
   have hd := AddSubgroup.card_ker_mul_card_range (d0 G V)
+  -- the kernel of `d0` is the group of vectors fixed by `G ⧸ U`
+  have hfix : (d0 G V).ker = FixedPoints.addSubgroup (G ⧸ U) V := AddSubgroup.ext fun _ ↦
+    (mem_ker_d0_iff_of_mk_smul_eq hW).trans (FixedPoints.mem_addSubgroup _ _ _).symm
   have hker := AddSubgroup.card_ker_mul_card_of_surjective hj
   simp only [Nat.card_prod, Nat.card_fun, Nat.card_eq_fintype_card (α := ι)] at hker
   calc Nat.card V ^ (Fintype.card ι + 1)
-      = Nat.card V ^ Fintype.card ι * (Nat.card (d0 G V).ker * Nat.card (d0 G V).range) := by
-        rw [hd, pow_succ]
+      = Nat.card V ^ Fintype.card ι *
+          (Nat.card (FixedPoints.addSubgroup (G ⧸ U) V) * Nat.card (d0 G V).range) := by
+        rw [← hfix, hd, pow_succ]
     _ = Nat.card j.ker * Nat.card (equivariantHomsProdInt (G ⧸ U) E V) *
           Nat.card (d0 G V).range := by
         rw [hker, mul_assoc]
@@ -203,7 +200,7 @@ theorem natCard_eq_pow_of_symbols [SeparatelyContinuousMul G] [Nonempty X] [Fact
   obtain ⟨hleft, hright⟩ :=
     natCard_eq_and_pow_eq_of_symbols hU hI hW τ hτ b hkill γ hγ hsnd hsum
   -- a pair in the kernel of the symbol map has `c = 0` and values satisfying the relations
-  have hr : Function.Surjective (evalSndHom hW b γ hsum) := by
+  have hr : Function.Surjective (evalSndHom b γ hsum) := by
     rintro ⟨⟨a, c⟩, hac⟩
     obtain ⟨hc, hrel⟩ := mem_ker_symbolsToEquivariantHomsProdInt_iff.1 hac
     dsimp only at hc hrel
@@ -313,9 +310,7 @@ theorem hasFewTrivializedCocycles_of_isHigmanProjective [SeparatelyContinuousMul
   obtain ⟨_, τ, hτ, hkill, hX⟩ := exists_trace_of_isHigmanProjective hR hV hW π hπ hsurj hfib hE
     Λ hΛ hΛg b hinj hzy
   have : Finite (equivariantHomsProdInt (G ⧸ U) E V) := .of_surjective _
-    (symbolsToEquivariantHomsProdInt_surjective b _
-      (fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc)
-      (fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).2 hc) τ hτ hkill)
+    (symbolsToEquivariantHomsProdInt_surjective b τ hτ hkill)
   -- the equivariant functions on `X` are as many as the elements of a finite type containing zero
   have : Finite {f : X → V // ∀ (g : G) x, g • f x = f (g • x)} := by
     have : Nonempty {x : equivariantHomsProdInt (G ⧸ U) E V //

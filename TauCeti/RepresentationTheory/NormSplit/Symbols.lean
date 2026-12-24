@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZMod
+public import Mathlib.Algebra.Ring.Action.Submonoid
 public import TauCeti.RepresentationTheory.NormSplit.EquivariantCount
 
 import TauCeti.Algebra.Module.ZMod.Extend
@@ -111,12 +112,11 @@ theorem symbolHom_mem_equivariantHomsProdInt (b : E →+ ι → ZMod ℓ) (a : �
   exact Fintype.sum_equiv (Equiv.prodCongr (Equiv.refl ι) (Equiv.mulRight δ)) _ _
     fun θ ↦ by simp [mul_inv_rev]
 
-/-- **The symbol map**: `(a, c) ↦ symbolHom Δ b a c`, for `c` in a subgroup `K` of fixed
-vectors. -/
-def symbolsToEquivariantHomsProdInt (b : E →+ ι → ZMod ℓ) (K : AddSubgroup V)
-    (hK : ∀ c ∈ K, ∀ δ : Δ, δ • c = c) :
-    (ι → V) × K →+ equivariantHomsProdInt Δ E V where
-  toFun p := ⟨symbolHom Δ b p.1 p.2, symbolHom_mem_equivariantHomsProdInt b p.1 (hK _ p.2.property)⟩
+/-- **The symbol map**: `(a, c) ↦ symbolHom Δ b a c`, for `c` a fixed vector. -/
+def symbolsToEquivariantHomsProdInt (b : E →+ ι → ZMod ℓ) :
+    (ι → V) × FixedPoints.addSubgroup Δ V →+ equivariantHomsProdInt Δ E V where
+  toFun p := ⟨symbolHom Δ b p.1 p.2, symbolHom_mem_equivariantHomsProdInt b p.1
+    ((FixedPoints.mem_addSubgroup _ _ _).1 p.2.property)⟩
   map_zero' := by ext p; simp
   map_add' p q := by
     ext y
@@ -125,16 +125,16 @@ def symbolsToEquivariantHomsProdInt (b : E →+ ι → ZMod ℓ) (K : AddSubgrou
 
 /-- The map underlying the value of `symbolsToEquivariantHomsProdInt`. -/
 @[simp]
-theorem coe_symbolsToEquivariantHomsProdInt_apply (b : E →+ ι → ZMod ℓ) (K : AddSubgroup V)
-    (hK : ∀ c ∈ K, ∀ δ : Δ, δ • c = c) (p : (ι → V) × K) :
-    (symbolsToEquivariantHomsProdInt b K hK p : E × ℤ →+ V) = symbolHom Δ b p.1 p.2 := by
+theorem coe_symbolsToEquivariantHomsProdInt_apply (b : E →+ ι → ZMod ℓ)
+    (p : (ι → V) × FixedPoints.addSubgroup Δ V) :
+    (symbolsToEquivariantHomsProdInt b p : E × ℤ →+ V) = symbolHom Δ b p.1 p.2 := by
   simp [symbolsToEquivariantHomsProdInt]
 
 /-- The kernel of the symbol map: `(a, c)` is in it exactly when `c = 0` and `a` satisfies the
 relations `∑ (i, δ), b (δ • y) i • δ⁻¹ • a i = 0` for all `y : E`. -/
-theorem mem_ker_symbolsToEquivariantHomsProdInt_iff {b : E →+ ι → ZMod ℓ} {K : AddSubgroup V}
-    {hK : ∀ c ∈ K, ∀ δ : Δ, δ • c = c} {p : (ι → V) × K} :
-    p ∈ (symbolsToEquivariantHomsProdInt b K hK).ker ↔
+theorem mem_ker_symbolsToEquivariantHomsProdInt_iff {b : E →+ ι → ZMod ℓ}
+    {p : (ι → V) × FixedPoints.addSubgroup Δ V} :
+    p ∈ (symbolsToEquivariantHomsProdInt b).ker ↔
       p.2 = 0 ∧ ∀ y : E, ∑ θ : ι × Δ, b (θ.2 • y) θ.1 • θ.2⁻¹ • p.1 θ.1 = 0 := by
   rw [AddMonoidHom.mem_ker, Subtype.ext_iff, coe_symbolsToEquivariantHomsProdInt_apply,
     ZeroMemClass.coe_zero, DFunLike.ext_iff]
@@ -142,15 +142,12 @@ theorem mem_ker_symbolsToEquivariantHomsProdInt_iff {b : E →+ ι → ZMod ℓ}
     fun ⟨hc, h⟩ q ↦ by simp [hc, h]⟩
 
 /-- **Every equivariant map is given by symbols.** Let `ℓ` be prime, `τ` a Higman trace for `V`
-(`∑ δ, δ • τ (δ⁻¹ • a) = a`), and `K` a subgroup of fixed vectors containing all fixed vectors.
-If every equivariant `x : E × ℤ →+ V` kills `(y, 0)` whenever all symbols of the translates of
-`y` vanish, then `symbolsToEquivariantHomsProdInt` is onto. -/
+(`∑ δ, δ • τ (δ⁻¹ • a) = a`). If every equivariant `x : E × ℤ →+ V` kills `(y, 0)` whenever all
+symbols of the translates of `y` vanish, then `symbolsToEquivariantHomsProdInt` is onto. -/
 theorem symbolsToEquivariantHomsProdInt_surjective [Fact ℓ.Prime] (b : E →+ ι → ZMod ℓ)
-    (K : AddSubgroup V)
-    (hK : ∀ c ∈ K, ∀ δ : Δ, δ • c = c) (hK' : ∀ c : V, (∀ δ : Δ, δ • c = c) → c ∈ K)
     (τ : V →+ V) (hτ : ∀ a : V, ∑ δ : Δ, δ • τ (δ⁻¹ • a) = a)
     (hkill : ∀ x ∈ equivariantHomsProdInt Δ E V, ∀ y : E, shiftedSymbols Δ b y = 0 → x (y, 0) = 0) :
-    Function.Surjective (symbolsToEquivariantHomsProdInt b K hK) := by
+    Function.Surjective (symbolsToEquivariantHomsProdInt (Δ := Δ) (V := V) b) := by
   classical
   rintro ⟨x, hx⟩
   obtain ⟨v, hv⟩ := (shiftedSymbols Δ b).exists_linearMap_comp_eq_of_ker_le (p := ℓ)
@@ -158,7 +155,8 @@ theorem symbolsToEquivariantHomsProdInt_surjective [Fact ℓ.Prime] (b : E →+ 
   rw [mem_equivariantHomsProdInt_iff] at hx
   -- the value of `τ ∘ v` at the basis vector of `θ`
   set T : ι × Δ → V := fun θ ↦ τ (v (Pi.single θ 1))
-  have hc : x (0, 1) ∈ K := hK' _ fun δ ↦ by simpa using (hx δ 0 1).symm
+  have hc : x (0, 1) ∈ FixedPoints.addSubgroup Δ V :=
+    (FixedPoints.mem_addSubgroup _ _ _).2 fun δ ↦ by simpa using (hx δ 0 1).symm
   refine ⟨(fun i ↦ ∑ δ : Δ, δ • T (i, δ), ⟨x (0, 1), hc⟩), Subtype.ext ?_⟩
   refine AddMonoidHom.ext fun ⟨y, k⟩ ↦ ?_
   have hsplit : x (y, k) = x (y, 0) + k • x (0, 1) := by

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Injective
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.Algebra.Exact.Hom
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Extending additive homomorphisms between groups killed by `n`
@@ -126,15 +127,12 @@ theorem AddMonoidHom.exists_linearMap_comp_eq_of_ker_le {A V : Type*} [AddGroup 
     [Module (ZMod p) B] [Module (ZMod p) V]
     (β : A →+ B) (f : A →+ V) (h : ∀ y, β y = 0 → f y = 0) :
     ∃ v : B →ₗ[ZMod p] V, ∀ y, v (β y) = f y := by
-  have h_vanish : β.rangeRestrict.ker ≤ f.ker := fun y hy ↦
-    h y (by simpa [AddMonoidHom.mem_ker, Subtype.ext_iff] using hy)
-  let v₀ : β.range →+ V :=
-    β.rangeRestrict.liftOfSurjective β.rangeRestrict_surjective ⟨f, h_vanish⟩
-  -- extend `v₀` from the range of `β` to `B`
+  -- extend `β y ↦ f y` from the range of `β` to `B`
   obtain ⟨v, hv⟩ := AddMonoidHom.exists_comp_eq_of_injective (p := p)
-    (ZModModule.char_nsmul_eq_zero p) β.range.subtype_injective v₀
+    (ZModModule.char_nsmul_eq_zero p) β.range.subtype_injective
+    (f.range.subtype.comp
+      (β.rangeHom f fun y hy ↦ AddMonoidHom.mem_ker.2 (h y (AddMonoidHom.mem_ker.1 hy))))
   refine ⟨v.toZModLinearMap p, fun y ↦ ?_⟩
-  have hy : v (β y) = v₀ (β.rangeRestrict y) := by
-    simpa using DFunLike.congr_fun hv (β.rangeRestrict y)
-  rw [AddMonoidHom.coe_toZModLinearMap, hy]
-  exact β.rangeRestrict.liftOfRightInverse_comp_apply _ _ _ y
+  have hy := DFunLike.congr_fun hv (β.rangeRestrict y)
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddMonoidHom.rangeHom_rangeRestrict] at hy
+  simpa using hy
