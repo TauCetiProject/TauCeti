@@ -122,19 +122,6 @@ theorem isOpen_ker_proj :
   ext
   simp
 
-/-- The projections are compatible with the transition maps. -/
-@[simp]
-theorem tensorMap_factor_proj (hU' : IsOpen (U' : Set V)) (hT' : IsOpen (T' : Set W)) (h : U ≤ U')
-    (h' : T ≤ T') (x : ShriekTensorCompletion R V W) :
-    TensorProduct.map (Submodule.factor h) (Submodule.factor h') (proj hU hT x) =
-      proj hU' hT' x := by
-  have := discreteTopology_tensorProduct_quotient hU hT
-  have := discreteTopology_tensorProduct_quotient hU' hT'
-  refine DFunLike.congr_fun (continuousLinearMap_ext (f := ContinuousLinearMap.comp
-    ⟨TensorProduct.map (Submodule.factor h) (Submodule.factor h'), continuous_of_discreteTopology⟩
-    (proj hU hT)) (g := proj hU' hT') fun v w ↦ ?_) x
-  simp
-
 /-- The components of an induced map: if `f` maps `U` into `U'` and `g` maps `T` into `T'`, then the
 projection of `map f g x` to `(V' / U') ⊗ (W' / T')` is the image of the projection of `x` to
 `(V / U) ⊗ (W / T)`. -/
@@ -154,6 +141,14 @@ theorem proj_map {V' W' : Type*} [AddCommGroup V'] [Module R V'] [TopologicalSpa
       (T.mapQ T' (g : W →ₗ[R] W') hg), continuous_of_discreteTopology⟩ (proj hU hT))
     fun v w ↦ ?_) x
   simp
+
+/-- The projections are compatible with the transition maps. -/
+@[simp]
+theorem tensorMap_factor_proj (hU' : IsOpen (U' : Set V)) (hT' : IsOpen (T' : Set W)) (h : U ≤ U')
+    (h' : T ≤ T') (x : ShriekTensorCompletion R V W) :
+    TensorProduct.map (Submodule.factor h) (Submodule.factor h') (proj hU hT x) =
+      proj hU' hT' x := by
+  simpa using (proj_map hU hT hU' hT' (.id R V) (.id R W) h h' x).symm
 
 end Proj
 
@@ -183,8 +178,8 @@ theorem hasBasis_nhds_zero_ker_proj :
   · exact hb.mem_iff.1 ((isOpen_ker_proj (hU i) (hT i)).mem_nhds (zero_mem _))
 
 include hUT in
-/-- A family in the inverse limit is the family of projections of an element of the completed tensor
-product. -/
+/-- For a cofinal family of pairs of open submodules, every family in the inverse limit is the family
+of projections of an element of the completed tensor product. -/
 theorem exists_forall_proj_eq {y : ∀ i, (V ⧸ U i) ⊗[R] (W ⧸ T i)} (hy : y ∈ limit U T) :
     ∃ x, ∀ i, proj (hU i) (hT i) x = y i := by
   refine exists_forall_addMonoidHom_eq_of_hasBasis_ker

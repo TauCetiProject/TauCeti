@@ -340,6 +340,7 @@ variable {R V W V' W' V'' W'' M : Type*} [CommRing R]
 
 /-- A continuous linear map from the completed tensor product to a Hausdorff module is determined by
 its values on pure tensors. -/
+@[ext]
 theorem continuousLinearMap_ext [AddCommMonoid M] [Module R M] [TopologicalSpace M] [T2Space M]
     {f g : ShriekTensorCompletion R V W →L[R] M}
     (h : ∀ v w, f (v ⊗ₜ[R] w : V ⊗[R] W) = g (v ⊗ₜ[R] w : V ⊗[R] W)) : f = g := by
@@ -493,6 +494,19 @@ theorem liftEquiv_symm_apply_apply [IsUniformAddGroup V] [IsUniformAddGroup W]
     (f : ShriekTensorCompletion R V W →L[R] M) (v : V) (w : W) :
     (liftEquiv.symm f).val v w = f (v ⊗ₜ[R] w : V ⊗[R] W) := (rfl)
 
+/-- Applying an induced map and then the extension of `B` is applying the extension of the bilinear
+map `(v, w) ↦ B (f v) (g w)`. That this map is uniformly continuous is automatic if `V'` and `W'`
+are uniform additive groups; see `TauCeti.ShriekTensorCompletion.lift_comp_map`. -/
+theorem lift_map {V' W' : Type*} [AddCommGroup V'] [Module R V'] [UniformSpace V']
+    [AddCommGroup W'] [Module R W'] [UniformSpace W']
+    (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2)
+    (f : V' →L[R] V) (g : W' →L[R] W)
+    (hB' : UniformContinuous fun p : V' × W' ↦
+      B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W) p.1 p.2)
+    (x : ShriekTensorCompletion R V' W') :
+    lift B hB (map f g x) = lift (B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W)) hB' x :=
+  DFunLike.congr_fun (continuousLinearMap_ext (f := lift B hB ∘L map f g) fun v w ↦ by simp) x
+
 /-- The universal property is natural in the factors: precomposing the extension of `B` with an
 induced map gives the extension of the bilinear map `(v, w) ↦ B (f v) (g w)`. -/
 theorem lift_comp_map {V' W' : Type*}
@@ -506,7 +520,7 @@ theorem lift_comp_map {V' W' : Type*}
         ext; simp
       rw [uniformContinuous_iff_continuous_tensorLift, h, LinearMap.coe_comp]
       exact (continuous_tensorLift hB).comp (continuous_tensorMap f g)) :=
-  continuousLinearMap_ext fun v w ↦ by simp
+  ContinuousLinearMap.ext fun x ↦ lift_map B hB f g _ x
 
 /-- The universal property is natural in the target: composing the extension of `B` with a
 continuous linear map `h` gives the extension of the bilinear map `(v, w) ↦ h (B v w)`. -/
@@ -517,6 +531,16 @@ theorem comp_lift {M' : Type*} [AddCommGroup M'] [Module R M'] [UniformSpace M']
     h ∘L lift B hB = lift (B.compr₂ (h : M →ₗ[R] M')) (by
       simpa [Function.comp_def] using h.uniformContinuous.comp hB) :=
   continuousLinearMap_ext fun v w ↦ by simp
+
+/-- Applying the extension of `B` and then a continuous linear map `h` is applying the extension of
+the bilinear map `(v, w) ↦ h (B v w)`. -/
+theorem apply_lift {M' : Type*} [AddCommGroup M'] [Module R M'] [UniformSpace M']
+    [IsUniformAddGroup M'] [IsLinearTopology R M'] [CompleteSpace M'] [T0Space M']
+    (h : M →L[R] M') (B : V →ₗ[R] W →ₗ[R] M)
+    (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) (x : ShriekTensorCompletion R V W) :
+    h (lift B hB x) = lift (B.compr₂ (h : M →ₗ[R] M')) (by
+      simpa [Function.comp_def] using h.uniformContinuous.comp hB) x := by
+  rw [← comp_lift, ContinuousLinearMap.comp_apply]
 
 end Lift
 

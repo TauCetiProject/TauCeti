@@ -110,6 +110,12 @@ theorem comm_comp_map (f : V →L[R] V') (g : W →L[R] W') :
       map g f ∘L (comm R V W).toContinuousLinearMap :=
   continuousLinearMap_ext fun v w ↦ by simp
 
+/-- The symmetry isomorphism exchanges the two maps in an induced map. -/
+@[simp]
+theorem comm_map (f : V →L[R] V') (g : W →L[R] W') (x : ShriekTensorCompletion R V W) :
+    comm R V' W' (map f g x) = map g f (comm R V W x) :=
+  DFunLike.congr_fun (comm_comp_map f g) x
+
 end Symmetry
 
 section Discrete
@@ -338,11 +344,8 @@ the inclusion. -/
 @[simp]
 theorem piRight_symm_single [DecidableEq ι] (i : ι) (x : ShriekTensorCompletion R W (V i)) :
     (piRight R V W).symm (Pi.single i x) = map (.id R W) (.single R V i) x := by
-  have h : comm R W (∀ i, V i) (map (.id R W) (.single R V i) x) =
-      map (.single R V i) (.id R W) (comm R W (V i) x) :=
-    DFunLike.congr_fun (comm_comp_map (.id R W) (.single R V i)) x
   refine (ContinuousLinearEquiv.symm_apply_eq _).2 (funext fun j ↦ ?_)
-  simp only [piRight, ContinuousLinearEquiv.trans_apply, h, ← piLeft_symm_single,
+  simp only [piRight, ContinuousLinearEquiv.trans_apply, comm_map, ← piLeft_symm_single,
     ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.piCongrRight_apply]
   simp [Pi.apply_single (fun j ↦ comm R (V j) W)]
 
@@ -369,17 +372,12 @@ theorem denseRange_tensorMap
     (hf : ∀ U : Submodule R V', IsOpen (U : Set V') → LinearMap.range (f : V →ₗ[R] V') ⊔ U = ⊤)
     (hg : ∀ T : Submodule R W', IsOpen (T : Set W') → LinearMap.range (g : W →ₗ[R] W') ⊔ T = ⊤) :
     DenseRange (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W')) := by
-  refine fun x ↦ mem_closure_iff_nhds.2 fun S hS ↦ ?_
-  have hS' : (fun y ↦ x + y) ⁻¹' S ∈ 𝓝 0 :=
-    (continuous_const_add x).continuousAt.preimage_mem_nhds (by simpa using hS)
-  obtain ⟨⟨U, T⟩, ⟨hU, hT⟩, h⟩ := (hasBasis_nhds_zero_tensorProduct R V' W').mem_iff.1 hS'
+  refine fun x ↦ mem_closure_iff_nhds_zero.2 fun S hS ↦ ?_
+  obtain ⟨⟨U, T⟩, ⟨hU, hT⟩, h⟩ := (hasBasis_nhds_zero_tensorProduct R V' W').mem_iff.1 hS
   obtain ⟨z, hz⟩ := ((TensorProduct.quotientComapEquivOfSupEqTop (f : V →ₗ[R] V')
     (g : W →ₗ[R] W') U T (hf U hU) (hg T hT)).surjective.comp (TensorProduct.map_surjective
       (Submodule.mkQ_surjective _) (Submodule.mkQ_surjective _))) (TensorProduct.map U.mkQ T.mkQ x)
-  refine ⟨_, ?_, z, rfl⟩
-  have := @h (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W') z - x) <| by
-    simpa [sub_eq_zero] using hz
-  simpa using this
+  exact ⟨_, ⟨z, rfl⟩, h (by simpa [sub_eq_zero] using hz)⟩
 
 /-- If moreover the preimages of open submodules under `f` and `g` are cofinal among the open
 submodules, then `f ⊗ g` induces the topology of `V ⊗[R] W`. -/
@@ -520,11 +518,25 @@ theorem completionLeft_comp_map (f : V →L[R] V') (g : W →L[R] W') :
       map f.completion g ∘L (completionLeft R V W).toContinuousLinearMap :=
   continuousLinearMap_ext fun v w ↦ by simp
 
+/-- The isomorphism `completionLeft` turns the map induced by `f` and `g` into the map induced by
+the completion of `f` and by `g`. -/
+@[simp]
+theorem completionLeft_map (f : V →L[R] V') (g : W →L[R] W') (x : ShriekTensorCompletion R V W) :
+    completionLeft R V' W' (map f g x) = map f.completion g (completionLeft R V W x) :=
+  DFunLike.congr_fun (completionLeft_comp_map f g) x
+
 /-- The isomorphism `completionRight` is natural in both factors. -/
 theorem completionRight_comp_map (g : W →L[R] W') (f : V →L[R] V') :
     (completionRight R V' W').toContinuousLinearMap ∘L map g f =
       map g f.completion ∘L (completionRight R V W).toContinuousLinearMap :=
   continuousLinearMap_ext fun w v ↦ by simp
+
+/-- The isomorphism `completionRight` turns the map induced by `g` and `f` into the map induced by
+`g` and by the completion of `f`. -/
+@[simp]
+theorem completionRight_map (g : W →L[R] W') (f : V →L[R] V') (x : ShriekTensorCompletion R W V) :
+    completionRight R V' W' (map g f x) = map g f.completion (completionRight R V W x) :=
+  DFunLike.congr_fun (completionRight_comp_map g f) x
 
 end Naturality
 
@@ -619,6 +631,22 @@ theorem continuousLinearMap_ext_threefold {M : Type*} [AddCommMonoid M] [Module 
     | tmul v w => exact h v w x
     | add a b ha hb => simp_all [Completion.coe_add, add_tmul]
 
+/-- A continuous linear map from `V ⊗^! (W ⊗^! X)` to a Hausdorff module is determined by its values
+on threefold pure tensors. -/
+theorem continuousLinearMap_ext_threefold' {M : Type*} [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] [T2Space M]
+    {f g : ShriekTensorCompletion R V (ShriekTensorCompletion R W X) →L[R] M}
+    (h : ∀ v w x, f (v ⊗ₜ[R] ((w ⊗ₜ[R] x : W ⊗[R] X) : ShriekTensorCompletion R W X) :
+        V ⊗[R] ShriekTensorCompletion R W X) =
+      g (v ⊗ₜ[R] ((w ⊗ₜ[R] x : W ⊗[R] X) : ShriekTensorCompletion R W X) :
+        V ⊗[R] ShriekTensorCompletion R W X)) : f = g := by
+  have h' : f ∘L (assoc R V W X).toContinuousLinearMap =
+      g ∘L (assoc R V W X).toContinuousLinearMap :=
+    continuousLinearMap_ext_threefold fun v w x ↦ by simpa using h v w x
+  refine ContinuousLinearMap.ext fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := (assoc R V W X).surjective y
+  exact DFunLike.congr_fun h' x
+
 /-- On threefold pure tensors the inverse of the associativity isomorphism is
 `v ⊗ (w ⊗ x) ↦ (v ⊗ w) ⊗ x`. -/
 @[simp]
@@ -634,6 +662,13 @@ theorem assoc_comp_map_map (f : V →L[R] V') (g : W →L[R] W') (h : X →L[R] 
     (assoc R V' W' X').toContinuousLinearMap ∘L map (map f g) h =
       map f (map g h) ∘L (assoc R V W X).toContinuousLinearMap :=
   continuousLinearMap_ext_threefold fun v w x ↦ by simp
+
+/-- The associativity isomorphism rebrackets the three maps in an iterated induced map. -/
+@[simp]
+theorem assoc_map_map (f : V →L[R] V') (g : W →L[R] W') (h : X →L[R] X')
+    (x : ShriekTensorCompletion R (ShriekTensorCompletion R V W) X) :
+    assoc R V' W' X' (map (map f g) h x) = map f (map g h) (assoc R V W X x) :=
+  DFunLike.congr_fun (assoc_comp_map_map f g h) x
 
 end Assoc
 

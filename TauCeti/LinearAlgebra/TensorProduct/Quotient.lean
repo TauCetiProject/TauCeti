@@ -265,16 +265,14 @@ theorem ker_map_mkQ_le_iff {P : Submodule R M} {Q : Submodule R N} {K : Submodul
   · simp [(Submodule.Quotient.mk_eq_zero P).2 hx]
   · simp [(Submodule.Quotient.mk_eq_zero Q).2 hy]
   · rw [TensorProduct.map_ker (LinearMap.exact_subtype_mkQ P) P.mkQ_surjective
-      (LinearMap.exact_subtype_mkQ Q) Q.mkQ_surjective, sup_le_iff]
+      (LinearMap.exact_subtype_mkQ Q) Q.mkQ_surjective, sup_le_iff, LinearMap.lTensor,
+      LinearMap.rTensor, range_map_eq_span_tmul, range_map_eq_span_tmul, Submodule.span_le,
+      Submodule.span_le]
     constructor
-    · rintro _ ⟨z, rfl⟩
-      induction z with
-      | tmul x y => simpa using hQ x y y.property
-      | add x y hx hy => simpa using add_mem hx hy
-    · rintro _ ⟨z, rfl⟩
-      induction z with
-      | tmul x y => simpa using hP x x.property y
-      | add x y hx hy => simpa using add_mem hx hy
+    · rintro _ ⟨x, y, rfl⟩
+      simpa using hQ x y y.property
+    · rintro _ ⟨x, y, rfl⟩
+      simpa using hP x x.property y
 
 /-- The kernel of `M ⊗ N → (M ⧸ P) ⊗ (N ⧸ Q)` increases with `P` and `Q`. -/
 theorem ker_map_mkQ_mono {P P' : Submodule R M} {Q Q' : Submodule R N} (hP : P ≤ P')
