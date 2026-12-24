@@ -52,6 +52,22 @@ without changing the decomposition group or the local field.
 * `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_conjPlace_ne`: in an
   extension of CM fields of degree at most `2`, a place that is not self-conjugate over a
   self-conjugate place has local degree `1`.
+
+## Provenance
+
+The strategy, passing to a quadratic CM extension in which the place splits and whose decomposition
+group is unchanged, follows grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC):
+`New.GaloisRep.exists_isQuadraticStep` in `grh/src/Lib/GaloisRep/Main/QuadraticStep.lean` constructs
+the extension, and `New.GaloisRep.avatarCompatAt_of_hasPrimitiveRoot5040` in
+`grh/src/Lib/ClassField/Avatar/LocalGlobalCompatibility.lean` uses it for the `ℓ`-adic character of
+an algebraic Hecke character. The splitting argument corresponds to
+`New.GaloisRep.IsSplitPrimeToDisc.of_mem` in the first file, which uses that `β = (1 + √-D) / 2`
+satisfies `β (1 - β) = (D + 1) / 4` and has conjugate `1 - β`.
+
+The construction here is different: the source assumes that `E` contains the `5040`-th roots of
+unity and obtains the extension from a quadratic character, with `D` chosen by congruences, while
+here a root of `X² - X + n` is adjoined to an arbitrary CM field.
 -/
 
 public section
