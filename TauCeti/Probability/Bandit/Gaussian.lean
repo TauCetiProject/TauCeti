@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.InformationTheory.KullbackLeibler.Gaussian
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 
 /-!
@@ -91,9 +92,7 @@ theorem hasSubgaussianMGF_gaussianBandit :
 theorem gaussianBandit_zero : gaussianBandit μ 0 = fun a ↦ diracProba (μ a) := by
   ext1 a
   refine ProbabilityMeasure.toMeasure_injective ?_
-  rw [gaussianBandit_apply, gaussianReal_zero_var]
-  -- `diracProba x` is defined as `Measure.dirac x` bundled with its probability instance.
-  rfl
+  rw [gaussianBandit_apply, gaussianReal_zero_var, diracProba_toMeasure]
 
 variable {v} in
 /-- For a nonzero variance `v`, the relative entropy between the arms `a` of the Gaussian bandits
