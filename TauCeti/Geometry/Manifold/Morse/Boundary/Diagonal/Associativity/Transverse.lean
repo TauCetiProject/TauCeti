@@ -109,8 +109,7 @@ family of maps.
 * `TauCeti.snd_prod_snd_prod_mfderiv_prod_mfderiv_apply`: the derivative of a tree map, stated in
   `E × E × E × E`.
 * `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
-  transversality at a four-valent vertex, for families starting at the identity
-  (`TauCeti.mfderiv_apply_zero_mk_of_forall_eq`).
+  transversality at a four-valent vertex.
 * `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
   the two sets at the root vertex or at the inner vertex.
 * `TauCeti.IsTreeTransverseAt.of_leftInverse`: reading a tree from its inner vertex, with the
@@ -211,19 +210,6 @@ theorem snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk {Ψ : ℝ × M → 
       ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap))) ((0 : ℝ), w) = (w, w, w, w) :=
   (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply ((0 : ℝ), w)).trans (by rw [hΨ])
-
-/-- **The derivative of a family starting at the identity.** If `Φ : ℝ × M → M` is differentiable
-at `(0, v)` and `Φ (0, w) = w` for all `w`, then its derivative at `(0, v)` is the identity on
-`0 × E`. -/
-theorem mfderiv_apply_zero_mk_of_forall_eq {v : M}
-    (hΦ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ (0, v)) (hΦ0 : ∀ w, Φ (0, w) = w)
-    (w : E) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ (0, v) ((0 : ℝ), w) = w := by
-  have hd := hΦ.mfderiv_uncurry_apply_zero_mk (f := curry Φ) w
-  rw [show curry Φ 0 = id from funext hΦ0, mfderiv_id] at hd
-  -- `uncurry (curry Φ)` is `Φ`, and `ContinuousLinearMap.id` applied to `w` is `w`, both by
-  -- definition; `ContinuousLinearMap.id_apply` does not rewrite here, as `w` is stated in `E`
-  -- rather than in the tangent space at `v`.
-  exact hd
 
 /-- **Transversality at a four-valent vertex for a tree map extending it.** If the tree map of
 `Prod.snd` is transverse at `x` to `A × B × C × C'` with a fixed length, so that the tangent spaces
@@ -528,9 +514,9 @@ theorem isTreeTransverseAt_of_fst_nonneg (h : IsMorseSmaleTree hX₀ hX₁ hX₂
   rcases ht.eq_or_lt with ht | ht
   · obtain ⟨t, v⟩ := x
     obtain rfl : 0 = t := ht
+    have hd := (hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) ((0 : ℝ), v)
     exact (h.isTreeTransverseAt_of_fst_eq_zero hx rfl).of_snd_bot (by simp)
-      (mfderiv_apply_zero_mk_of_forall_eq
-        ((hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) _) (by simp))
+      (hd.mfderiv_apply_zero_mk_of_forall_eq (by simp))
   · exact h.isTreeTransverseAt_of_fst_pos hx ht
 
 end IsMorseSmaleTree

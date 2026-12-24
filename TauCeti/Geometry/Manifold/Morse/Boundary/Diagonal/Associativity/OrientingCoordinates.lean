@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Orientation
-import TauCeti.Analysis.Normed.Module.Orientation.KernelLine
 import TauCeti.Analysis.Normed.Module.Orientation.LinearMapSign
-import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.ZeroLength
 import TauCeti.Geometry.Manifold.TangentCone.Curve
@@ -67,7 +65,11 @@ here.
 
 ## Main definitions
 
-* `TauCeti.IsAdaptedPseudoGradient.morseTreeFixedLengthSign`: the sign of a tree at fixed length.
+* `TauCeti.IsAdaptedPseudoGradient.morseTreeFixedLengthSign`: the sign of a tree at fixed length,
+  `0` where the restricted comparison map is not an isomorphism
+  (`morseTreeFixedLengthSign_of_not_bijective`) and reversed by reversing any one of the four
+  orientations (`morseTreeFixedLengthSign_neg_root`, `morseTreeFixedLengthSign_neg_firstLeaf`,
+  `morseTreeFixedLengthSign_neg_secondLeaf`, `morseTreeFixedLengthSign_neg_thirdLeaf`).
 
 ## Main results
 
@@ -105,15 +107,6 @@ open Filter Function Module Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
-
-/-- Two reals whose products with a third one are positive have products of the same sign with every
-real. -/
-private theorem mul_pos_iff_mul_pos_of_mul_pos {a b c : ℝ} (ha : 0 < a * c) (hb : 0 < b * c)
-    (w : ℝ) : 0 < a * w ↔ 0 < b * w := by
-  rcases mul_pos_iff.1 ha with ⟨ha, hc⟩ | ⟨ha, hc⟩
-  · rw [mul_pos_iff_of_pos_left ha, mul_pos_iff_of_pos_left (pos_of_mul_pos_left hb hc.le)]
-  · have hb := neg_of_mul_pos_left hb hc.le
-    simp only [mul_pos_iff, ha, hb, ha.not_gt, hb.not_gt, true_and, false_and, false_or]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -184,6 +177,60 @@ variable
   {hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
     (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s))}
 
+/-- **The sign of a tree at fixed length is `0`** at a tree where the comparison map does not
+restrict to an isomorphism on `0 × Vp`. -/
+theorem morseTreeFixedLengthSign_of_not_bijective
+    (hL : ¬Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap ∘ₗ
+      LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ))) :
+    hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x = 0 :=
+  Orientation.linearMapSign_of_not_bijective hL
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The index of the orientations is the dimension of the target `Vq × Vr × Vs` of the restricted
+comparison map. -/
+private theorem card_eq_finrank_prod_prod
+    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s))) :
+    Fintype.card (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)) =
+      finrank ℝ (({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ) ×
+        ({i // φs.weight i < 0} → ℝ)) := by
+  rw [Fintype.card_fin, φq.finrank_negativeWeight_fun_prod_prod φr φs]
+  omega
+
+/-- Reversing the orientation `o₀` of the root reverses the sign of a tree at fixed length. -/
+@[simp]
+theorem morseTreeFixedLengthSign_neg_root :
+    hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs (-o₀) o₁ o₂ o₃ hk x =
+      -hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x := by
+  simp only [morseTreeFixedLengthSign_def]
+  exact Orientation.linearMapSign_neg_left (card_eq_finrank_prod_prod hk)
+
+/-- Reversing the orientation `o₁` of the first leaf reverses the sign of a tree at fixed length. -/
+@[simp]
+theorem morseTreeFixedLengthSign_neg_firstLeaf :
+    hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ (-o₁) o₂ o₃ hk x =
+      -hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x := by
+  simp only [morseTreeFixedLengthSign_def, Orientation.prod_neg_left, Orientation.reindex_neg]
+  exact Orientation.linearMapSign_neg_right (card_eq_finrank_prod_prod hk)
+
+/-- Reversing the orientation `o₂` of the second leaf reverses the sign of a tree at fixed
+length. -/
+@[simp]
+theorem morseTreeFixedLengthSign_neg_secondLeaf :
+    hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ (-o₂) o₃ hk x =
+      -hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x := by
+  simp only [morseTreeFixedLengthSign_def, Orientation.prod_neg_left, Orientation.prod_neg_right,
+    Orientation.reindex_neg]
+  exact Orientation.linearMapSign_neg_right (card_eq_finrank_prod_prod hk)
+
+/-- Reversing the orientation `o₃` of the third leaf reverses the sign of a tree at fixed length. -/
+@[simp]
+theorem morseTreeFixedLengthSign_neg_thirdLeaf :
+    hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ (-o₃) hk x =
+      -hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x := by
+  simp only [morseTreeFixedLengthSign_def, Orientation.prod_neg_right, Orientation.reindex_neg]
+  exact Orientation.linearMapSign_neg_right (card_eq_finrank_prod_prod hk)
+
 /-- **The sign of a tree at fixed length is `±1`** at a tree transverse to the levels of the length,
 where the comparison map restricts to an isomorphism on `0 × Vp`. -/
 theorem morseTreeFixedLengthSign_eq_one_or_eq_neg_one
@@ -250,10 +297,10 @@ theorem IsMorseSmaleTree.bijective_morseTreeComparison_comp_inr
     obtain ⟨hp, hq, hr, hs⟩ := (hX₀.mk_zero_mem_morseTreeSlice_iff hX₁ hX₂ hX₃ hY hY').1 hx
     have hcodim := finrank_quotient_add_finrank_quotient_add_finrank_quotient_add hX₀ hX₁ hX₂ hX₃
       hf₀ hp hq hr hs
+    have hd := (hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) ((0 : ℝ), v)
     have hFw := (h.isTreeTransverseAt_of_fst_eq_zero hx rfl).eq_zero_of_zero_mk_mem_treeTangent
-      (by dsimp only at hcodim ⊢; omega) (by simp)
-      (mfderiv_apply_zero_mk_of_forall_eq
-        ((hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) _) (by simp)) hmem
+      (by dsimp only at hcodim ⊢; omega) (by simp) (hd.mfderiv_apply_zero_mk_of_forall_eq (by simp))
+      hmem
     exact injective_unstableFrame_of_mem hφp hf₀ hp (hFw.trans (map_zero _).symm)
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
   rw [φp.finrank_negativeWeight_fun, φq.finrank_negativeWeight_fun_prod_prod φr φs, hind, add_assoc]
@@ -343,28 +390,15 @@ theorem eventually_morseTreeSliceOrientation_eq_iff_mvfderiv_pos (hf₀ : IsMors
             hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x hC ↔
           0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) G x).comp
             ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp x.2)) (b 0)) := by
-  set S := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s
-  have hSp : S ⊆ Prod.snd ⁻¹' hX₀.flow.unstableSet p := fun y hy ↦
+  have hSp : hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ⊆
+      Prod.snd ⁻¹' hX₀.flow.unstableSet p := fun y hy ↦
     ((hX₀.mem_morseTreeSlice hX₁ hX₂ hX₃ hY hY').1 hy).elim (·.2.1) (·.2.1)
-  -- Read on `S`, the comparison map and the derivative of `G` along the frame are continuous.
-  have hL := (continuousWithinAt_iff_continuousAt_domRestrict _ hx₀).1
-    (continuousWithinAt_morseTreeComparison hφp hφq hφr hφs hf₀ hx₀ ht)
-  have hl := (continuousWithinAt_iff_continuousAt_domRestrict _ hx₀).1
-    ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφp hf₀ hG (hSp hx₀)).mono hSp)
   rw [morseTreeSliceOrientation_def] at hb₀
-  have h := Orientation.eventually_basis_orientation_eq_shortExactLeft_iff_pos hL hl hC₀ _
-    (φq.finrank_negativeWeight_fun_prod_prod φr φs) _ _ b₀ hb₀ hpos
-  refine (eventually_nhds_subtype_iff S ⟨x₀, hx₀⟩ (fun x ↦
-    ∀ (hC : Surjective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x))
-      (b : Basis (Fin 1) ℝ
-        (LinearMap.ker (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap)),
-      (b.orientation =
-          hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x hC ↔
-        0 < (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) G x).comp
-          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp x.2)) (b 0)))).1
-    (h.mono fun x hx hC b ↦ ?_)
+  filter_upwards [eventually_basis_orientation_eq_shortExactLeft_iff_mvfderiv_pos hφp hf₀ hSp hx₀
+    (continuousWithinAt_morseTreeComparison hφp hφq hφr hφs hf₀ hx₀ ht) hC₀ _
+    (φq.finrank_negativeWeight_fun_prod_prod φr φs) _ _ hG b₀ hb₀ hpos] with x hx hC b
   rw [morseTreeSliceOrientation_def]
-  exact hx hC (finrank_ker_prod_of_surjective_prod_prod hC hk) b
+  exact hx hC _ b
 
 /-! ### Orienting coordinates -/
 
@@ -427,19 +461,10 @@ theorem eventually_lt_iff_lt_of_mvfderiv_pos (h : IsMorseSmaleTree hX₀ hX₁ h
     ∀ᶠ w in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] z, (G z < G w ↔ G' z < G' w) := by
   obtain ⟨Q, L, hzQ, hQ, hs, hL⟩ := h.exists_isSliceChart_line hf₀ hk hz ht
   have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq hφr hφs h hf₀ hz ht hv
-  -- `hGv` and `hG'v` read on the tangent vector `(v.1, F v.2)`: `(A.comp (id.prodMap F)) v` unfolds
-  -- to `A (v.1, F v.2)`, and the tangent space of `ℝ × M` at `z` is `ℝ × E` by definition.
-  have hGv' : 0 < mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) G z
-      ((v.1, (hX₀.unstableFrame φp z.2 v.2 : E)) : ℝ × E) := hGv
-  have hG'v' : 0 < mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) G' z
-      ((v.1, (hX₀.unstableFrame φp z.2 v.2 : E)) : ℝ × E) := hG'v
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the slice-chart lemmas of
-  -- curves need.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  rw [← modelWithCornersSelf_prod] at hQ hG hG' hτ hGv' hG'v'
+  rw [mvfderiv_comp_prodMap_apply] at hGv hG'v
   rw [← nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (setOf_fst_ne_zero_mem_nhds ht))]
-  exact hs.eventually_lt_iff_lt_of_mvfderiv_pos one_ne_zero hQ hL hzQ ⟨hz, ht⟩ hG hG' hτ hGv' hG'v'
+  exact hs.eventually_lt_iff_lt_of_mvfderiv_pos_prod one_ne_zero hQ hL hzQ ⟨hz, ht⟩ hG hG' hτ hGv
+    hG'v
 
 omit hφp hφq hφr hφs in
 /-- Where the comparison map is onto, its kernel line has a basis positive for the orientation of
@@ -488,48 +513,19 @@ private theorem exists_orientingCoordinate_of_fst_ne_zero
   -- A positive vector `b₀ 0` of the kernel at `x`, and its image `τ` tangent to the tree slice.
   obtain ⟨b₀, hb₀⟩ := exists_basis_orientation_eq o₀ o₁ o₂ o₃ hk hC₀
   have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq hφr hφs h hf₀ hx ht (b₀ 0).property
-  have hτ0 : (((b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1,
-      (hX₀.unstableFrame φp x.2 (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).2 : E)) : ℝ × E) ≠ 0 := by
-    intro h0
-    have h₁ : (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1 = 0 := congrArg Prod.fst h0
-    have h₂ : (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).2 = 0 :=
-      injective_unstableFrame_of_mem hφp hf₀
-        (((hX₀.mem_morseTreeSlice hX₁ hX₂ hX₃ hY hY').1 hx).elim (·.2.1) (·.2.1))
-        ((congrArg Prod.snd h0).trans (map_zero _).symm)
-    exact b₀.ne_zero 0 (Submodule.coe_eq_zero.1
-      (Prod.ext h₁ h₂ : (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)) = 0))
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the slice-chart lemmas of
-  -- curves need.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  rw [← modelWithCornersSelf_prod] at hQ hτ
-  obtain ⟨ℓ, hinj, hpos⟩ := hs.exists_injOn_comp_mvfderiv_pos one_ne_zero hQ hL hxQ ⟨hx, ht⟩ hτ hτ0
-  have hG (z : ℝ × M) (hz : z ∈ Q.source) : ContMDiffAt 𝓘(ℝ, ℝ × E) 𝓘(ℝ) 1 (ℓ ∘ Q) z :=
-    ℓ.contDiff.contMDiff.contMDiffAt.comp z (contMDiffAt_of_mem_maximalAtlas hQ hz)
-  rw [modelWithCornersSelf_prod] at hG hpos
+  have hτ0 := prodMk_unstableFrame_ne_zero_of_mem hφp hf₀
+    (((hX₀.mem_morseTreeSlice hX₁ hX₂ hX₃ hY hY').1 hx).elim (·.2.1) (·.2.1))
+    fun h0 ↦ b₀.ne_zero 0 (Submodule.coe_eq_zero.1 h0)
+  obtain ⟨ℓ, hinj, hpos, hG⟩ :=
+    hs.exists_injOn_comp_mvfderiv_pos_prod one_ne_zero hQ hL hxQ ⟨hx, ht⟩ hτ hτ0
   obtain ⟨V, hV, hxV, hVS⟩ := mem_nhdsWithin.1
     (eventually_morseTreeSliceOrientation_eq_iff_mvfderiv_pos hφp hφq hφr hφs hf₀ o₀ o₁ o₂ o₃ hk hx
-      ht hC₀ (hG x hxQ) b₀ hb₀ hpos)
+      ht hC₀ (hG x hxQ) b₀ hb₀ (by rw [mvfderiv_comp_prodMap_apply]; exact hpos))
   exact ⟨ℓ ∘ Q, V ∩ (Q.source ∩ {y | y.1 ≠ 0}),
     hV.inter (Q.open_source.inter (isOpen_ne_fun continuous_fst continuous_const)),
     ⟨hxV, hxQ, ht⟩, fun z hz ↦ hz.2.2, fun z hz ↦ hG z hz.2.1,
     fun y hy z hz ↦ hinj ⟨hy.1.2.1, hy.2, hy.1.2.2⟩ ⟨hz.1.2.1, hz.2, hz.1.2.2⟩,
     fun z hz hC b ↦ (hVS ⟨hz.1.1, hz.2⟩ hC b).1⟩
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  hφp hφq hφr hφs in
-/-- The derivative of `(t, v) ↦ c t`, on the direction of the length and a map into the tangent
-space of `M`. -/
-private theorem mvfderiv_const_mul_fst_comp_apply {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] (c : ℝ) (z : ℝ × M) (F : V →L[ℝ] TangentSpace 𝓘(ℝ, E) z.2) (v : ℝ × V) :
-    (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (fun y : ℝ × M ↦ c * y.1) z).comp
-      ((ContinuousLinearMap.id ℝ ℝ).prodMap F) v = c * v.1 := by
-  have hfst (u : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) z) :
-      mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (fun y : ℝ × M ↦ c * y.1) z u = c * u.1 := by
-    refine (mvfderiv_comp_fst_apply (fun t : ℝ ↦ c * t) _ _).trans
-      ((mvfderiv_eq_fderiv_apply _ _ _).trans ?_)
-    simp [mul_comm]
-  exact hfst _
 
 /-- **The signed length is an orienting coordinate at a tree of length zero.** Near such a tree `x`,
 with `ε` its sign at fixed length, the function `(t, v) ↦ ε t` is injective along the tree slice,
@@ -580,7 +576,7 @@ private theorem exists_mul_fst_orientingCoordinate_of_fst_eq_zero
     obtain ⟨t', -, rfl⟩ := hγ.subset ⟨hz.2, hz.1.2⟩
     obtain rfl : t = t' := mul_left_cancel₀ hσ hyz
     rfl
-  · rw [mvfderiv_const_mul_fst_comp_apply]
+  · rw [(mvfderiv_comp_prodMap_apply _ _ _ _).trans (mvfderiv_const_mul_fst_apply _ _ _)]
     exact (hVS ⟨hz.1.1, hz.2⟩ hC b).1 hb
 
 /-- **Orienting coordinates on a one-dimensional tree slice, across trees of length zero.** For data
@@ -650,11 +646,15 @@ theorem exists_isOrientingCoordinates (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX
   · -- Both coordinates are multiples of the length by nonzero reals of the same sign.
     have hGx := hG0 x (not_imp_comm.1 (fun h0 ↦ hV0 x h0 z hz.1) (not_not.2 ht))
     have hGy := hG0 y (not_imp_comm.1 (fun h0 ↦ hV0 y h0 z hz.2) (not_not.2 ht))
-    rw [hGx, mvfderiv_const_mul_fst_comp_apply] at hx
-    rw [hGy, mvfderiv_const_mul_fst_comp_apply] at hy
-    refine Eventually.of_forall fun w ↦ ?_
-    simp only [hGx, hGy, ht, mul_zero]
-    exact mul_pos_iff_mul_pos_of_mul_pos hx hy _
+    rw [hGx, (mvfderiv_comp_prodMap_apply _ _ _ _).trans (mvfderiv_const_mul_fst_apply _ _ _)] at hx
+    rw [hGy, (mvfderiv_comp_prodMap_apply _ _ _ _).trans (mvfderiv_const_mul_fst_apply _ _ _)] at hy
+    -- Reals with positive products with a third one have products of the same sign with any real.
+    have key {a b c : ℝ} (ha : 0 < a * c) (hb : 0 < b * c) (w : ℝ) : 0 < a * w ↔ 0 < b * w := by
+      rcases mul_pos_iff.1 ha with ⟨ha, hc⟩ | ⟨ha, hc⟩
+      · rw [mul_pos_iff_of_pos_left ha, mul_pos_iff_of_pos_left (pos_of_mul_pos_left hb hc.le)]
+      · have hb := neg_of_mul_pos_left hb hc.le
+        simp only [mul_pos_iff, ha, hb, ha.not_gt, hb.not_gt, true_and, false_and, false_or]
+    exact Eventually.of_forall fun w ↦ by simpa only [hGx, hGy, ht, mul_zero] using key hx hy _
   · exact (eventually_nhds_subtype_iff S z (fun w ↦ G x z < G x w ↔ G y z < G y w)).2
       (eventually_lt_iff_lt_of_mvfderiv_pos hφp hφq hφr hφs h hf₀ hk z.property ht
         ((hd x z hz.1).mdifferentiableAt one_ne_zero) ((hd y z hz.2).mdifferentiableAt one_ne_zero)

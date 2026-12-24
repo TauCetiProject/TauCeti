@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Si
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.Orientation
 import TauCeti.Analysis.Normed.Module.Orientation
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Orientations of the tree slices
@@ -187,7 +188,8 @@ theorem morseTreeComparison_apply_zero_mk_of_fst_eq_zero (hx : x.1 = 0)
         hX₀.pairComparison hX₃ φp φs x.2 w) := by
   obtain ⟨t, v⟩ := x
   obtain rfl : t = 0 := hx
-  have hd := mfderiv_apply_zero_mk_of_forall_eq (E := E) (Φ := fun y : ℝ × M ↦ hY'.flow y.1 y.2)
+  have hd := MDifferentiableAt.mfderiv_apply_zero_mk_of_forall_eq
+    (τ := fun y : ℝ × M ↦ hY'.flow y.1 y.2)
     ((hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) (0, v)) (by simp)
     (hX₀.unstableFrame φp v w)
   rw [morseTreeComparison_apply_of_nonneg _ _ _ _ _ _ _ _ _ _ le_rfl, pairComparison_apply,
@@ -209,8 +211,8 @@ private theorem prod_apply_zero_mk_eq_of_nonpos (hx : x.1 ≤ 0)
   · rw [morseTreeComparison_apply_zero_mk_of_fst_eq_zero hx]
     obtain ⟨t, v⟩ := x
     obtain rfl : t = 0 := hx
-    have hd := mfderiv_apply_zero_mk_of_forall_eq (E := E)
-      (Φ := uncurry fun (t : ℝ) (v : M) ↦ hY.flow (-t) v)
+    have hd := MDifferentiableAt.mfderiv_apply_zero_mk_of_forall_eq
+      (τ := uncurry fun (t : ℝ) (v : M) ↦ hY.flow (-t) v)
       ((hY.contMDiff_flow_neg_fst.mdifferentiable (by simp)) (0, v)) (by simp [uncurry])
       (hX₀.unstableFrame φp v w)
     rw [ContinuousLinearMap.prod_apply, ContinuousLinearMap.prod_apply,

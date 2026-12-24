@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Manifold
 -- Private: used only inside proofs.
 import TauCeti.Geometry.Manifold.IsManifold.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Curve
 import TauCeti.Topology.Maps.GraphGerm
 
@@ -120,7 +121,7 @@ private theorem exists_inter_eq_image_of_fst_eq_zero {φ₀ φ₁ φ₂ φ₃ : 
   obtain rfl : t = 0 := hx0
   -- The family `Φ (0, ·)` is the identity, so the derivative of `Φ` on `(0, w)` is `w`.
   have hdΦ :=
-    mfderiv_apply_zero_mk_of_forall_eq (hΦ.mdifferentiableAt one_ne_zero (x := (0, v))) hΦ0
+    (hΦ.mdifferentiableAt one_ne_zero (x := (0, v))).mfderiv_apply_zero_mk_of_forall_eq hΦ0
   have hcodim := finrank_quotient_add_finrank_quotient_add_finrank_quotient_add hZ₀ hZ₁ hZ₂ hZ₃
     hφ₀ hx.1 hx.2.1 (hΦ0 v ▸ hx.2.2.1) (hΦ0 v ▸ hx.2.2.2)
   obtain ⟨q, hxq, hq, hs, hT, h1⟩ :=
