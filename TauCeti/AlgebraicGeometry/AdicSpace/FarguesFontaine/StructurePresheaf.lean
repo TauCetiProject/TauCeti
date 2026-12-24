@@ -480,6 +480,13 @@ theorem pushforwardSpaYRingSheafFrobenius_hom_app_apply {U : (Opens (spaX hI))�
   (rfl)
 
 variable {P hI h} in
+/-- `p` is a unit in the sections of `𝒪_𝒳`. -/
+theorem isUnit_natCast_spaXRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
+    IsUnit (p : (spaXRingSheaf P hI h).obj.obj U) :=
+  -- by definition the sections of `spaXRingSheaf` are those of `spaXPresheaf`
+  isUnit_natCast_spaX hI U.unop
+
+variable {P hI h} in
 /-- `p` is a unit in the sections of `q_* 𝒪_𝒴`. -/
 theorem isUnit_natCast_pushforwardSpaYRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
     IsUnit (p : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :=

@@ -229,6 +229,7 @@ theorem app_eigensheafTensorUnitIso_hom_app_forget_μ_app_tmul (hab : a * b = 1)
         (eigensheaf.{u} ι φ hφ hT a) (eigensheaf.{u} ι φ hφ hT b)).app U
           (s ⊗ₜ[A.obj.obj U] t))) =
       eigensheaf.coe s * eigensheaf.coe t :=
+  -- the composite isomorphism is evaluated on sections one map at a time, by definition
   (app_unitIsoEigensheafOne_inv_app hfix _).trans <|
     (coe_eigensheafCongr_hom_app hab _).trans <|
       coe_eigensheafMul_app_forget_μ_app_tmul ι φ hφ hT s t
@@ -246,6 +247,7 @@ def eigensheafDualIso (hab : a * b = 1) (hfix : IsFixedSubsheaf ι φ)
 
 /-- `eigensheafDualIso` is adjoint to the multiplication: an eigensection for `b` acts on the
 eigensections for `a` by multiplication. -/
+@[simp]
 theorem eigensheafDualIso_inv (hab : a * b = 1) (hfix : IsFixedSubsheaf ι φ)
     (ha : HasLocalEigenunits ι φ hT a) :
     (eigensheafDualIso hφ hab hfix ha).inv =

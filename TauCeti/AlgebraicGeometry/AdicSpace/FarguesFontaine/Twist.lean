@@ -97,7 +97,7 @@ theorem isFixedSubsheaf_spaXRingSheafι :
 
 /-- The prime `p` as a unit of the ring of global functions on `𝒳`. -/
 def natCastUnit : ((spaXRingSheaf P hI h).obj.obj (op ⊤))ˣ :=
-  (isUnit_natCast_spaX hI ⊤).unit
+  (isUnit_natCast_spaXRingSheaf _).unit
 
 @[simp]
 theorem coe_natCastUnit : (natCastUnit P hI h : (spaXRingSheaf P hI h).obj.obj (op ⊤)) = p := (rfl)
@@ -227,6 +227,7 @@ def twistDualIso (n : ℤ) : (twist P hI h n).dual ≅ twist P hI h (-n) :=
     (hasLocalEigenunits_spaXRingSheafι (natCastUnit P hI h ^ n))
 
 /-- The duality between `𝒪(n)` and `𝒪(-n)` is given by multiplication of functions. -/
+@[simp]
 theorem twistDualIso_inv (n : ℤ) :
     (twistDualIso P hI h n).inv = MonoidalClosed.curry (twistTensorNegIso P hI h n).hom :=
   eigensheafDualIso_inv.{v} _ _ _
@@ -239,6 +240,7 @@ theorem coe_twistZeroIso_hom_app {U : (Opens (spaX hI))ᵒᵖ}
     (r : (spaXRingSheaf P hI h).obj.obj U) :
     eigensheaf.coe ((twistZeroIso P hI h).hom.val.app U r) =
       (spaXRingSheafι P hI h).hom.app U r :=
+  -- the composite isomorphism is evaluated on sections one map at a time, by definition
   (coe_eigensheafCongr_hom_app.{v} _ _).trans (coe_unitIsoEigensheafOne_hom_app _ r)
 
 /-- `twistTensorIso` is the multiplication of eigensections for `pᵐ` and `pⁿ`, followed by the
@@ -289,6 +291,7 @@ it comes from. -/
 theorem app_twistZeroIso_inv_app {U : (Opens (spaX hI))ᵒᵖ} (s : (twist P hI h 0).val.obj U) :
     (spaXRingSheafι P hI h).hom.app U ((twistZeroIso P hI h).inv.val.app U s) =
       eigensheaf.coe s :=
+  -- the composite isomorphism is evaluated on sections one map at a time, by definition
   (app_unitIsoEigensheafOne_inv_app.{v} _ _).trans (coe_eigensheafCongr_inv_app.{v} _ s)
 
 /-! ### Restriction to opens of `𝒴` -/
@@ -354,6 +357,8 @@ theorem bijective_twistRestrict (n : ℤ) {V : Opens (spaY p ϖ)}
       smul_eq_mul, mul_one]
   rw [hcomp, funext (spaXRingSheafRestrict_apply P hI h V)]
   have := isIso_spaXPresheafRestrict P hI h hV
+  -- by definition the sections of `spaXRingSheaf` are those of `spaXPresheaf`, and the function of a
+  -- morphism of complete separated topological rings is that of its ring homomorphism
   exact ConcreteCategory.bijective_of_isIso (spaXPresheafRestrict P hI V)
 
 end TauCeti.FarguesFontaine
