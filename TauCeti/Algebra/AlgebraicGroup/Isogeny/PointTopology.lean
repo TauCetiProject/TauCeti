@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.FieldTheory.Galois.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Covering
 public import TauCeti.Topology.Algebra.PointTopology.Group
-import TauCeti.RingTheory.Finite.FiberPoints
 import TauCeti.Topology.Algebra.PointTopology.Integral
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
@@ -39,8 +38,7 @@ the dual group of `G`, `D_sc` is its simply connected cover, and `Γ` is a finit
 
 ## Main results
 
-* `BialgHom.finite_ker_mapDomain` and `BialgHom.isLocallyInjective_mapDomain`: a finite homomorphism
-  has finite kernel on points and is locally injective on them.
+* `BialgHom.isLocallyInjective_mapDomain`: a finite homomorphism is locally injective on points.
 * `TauCeti.CommHopfAlgCat.IsIsogeny.isQuotientCoveringMap_mapDomain` and
   `TauCeti.CommHopfAlgCat.IsIsogeny.isLocalHomeomorph_mapDomain`: isogenies are covering maps on
   points.
@@ -67,14 +65,6 @@ variable {k H₁ H₂ K : Type*} [CommRing k] [CommRing H₁] [Bialgebra k H₁]
   [HopfAlgebra k H₂] [CommRing K] [IsDomain K] [Algebra k K] {φ : H₁ →ₐc[k] H₂}
 
 /-- A finite homomorphism from a commutative bialgebra to a commutative Hopf algebra induces a
-homomorphism with finite kernel on points with values in a domain. -/
-theorem finite_ker_mapDomain (hφ : φ.toAlgHom.Finite) : Finite (mapDomain (A := K) φ).ker := by
-  refine Set.Finite.to_subtype (((hφ.finite_setOf_comp_eq
-    ((Algebra.ofId k K).comp (Bialgebra.counitAlgHom k H₁))).preimage
-      ofConv_injective.injOn).subset fun x hx ↦ ?_)
-  simpa [mapDomain_apply, AlgHom.convOne_def] using congrArg ofConv (MonoidHom.mem_ker.1 hx)
-
-/-- A finite homomorphism from a commutative bialgebra to a commutative Hopf algebra induces a
 locally injective homomorphism on points with values in a Hausdorff topological domain. -/
 theorem isLocallyInjective_mapDomain [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
     (hφ : φ.toAlgHom.Finite) : IsLocallyInjective (mapDomain (A := K) φ) :=
@@ -96,26 +86,8 @@ theorem exists_intermediateField_lift_eq [TopologicalSpace K] [IsTopologicalRing
     ∃ E : IntermediateField F L, FiniteDimensional F E ∧ ∃ (hE₁ : E₁ ≤ E) (hE₂ : E₂ ≤ E),
       ∀ γ : E.fixingSubgroup,
         σ₁' (Subgroup.inclusion (E₁.fixingSubgroup_antitone hE₁) γ) =
-          σ₂' (Subgroup.inclusion (E₂.fixingSubgroup_antitone hE₂) γ) := by
-  let E₀ := E₁ ⊔ E₂
-  have hE₁ : E₀.fixingSubgroup ≤ E₁.fixingSubgroup := E₁.fixingSubgroup_antitone le_sup_left
-  have hE₂ : E₀.fixingSubgroup ≤ E₂.fixingSubgroup := E₂.fixingSubgroup_antitone le_sup_right
-  let ψ₁ := σ₁'.toMonoidHom.comp (Subgroup.inclusion hE₁)
-  let ψ₂ := σ₂'.toMonoidHom.comp (Subgroup.inclusion hE₂)
-  have hopen : IsOpen (ψ₁.eqLocus ψ₂ : Set E₀.fixingSubgroup) :=
-    (isLocallyInjective_mapDomain (K := K) hφ).isOpen_eqLocus
-      (σ₁'.continuous_toFun.comp (continuous_inclusion hE₁))
-      (σ₂'.continuous_toFun.comp (continuous_inclusion hE₂))
-      (funext fun γ ↦ (h₁ (Subgroup.inclusion hE₁ γ)).trans (h₂ (Subgroup.inclusion hE₂ γ)).symm)
-  -- the open subgroup of `Gal(L/E₀)` on which the lifts agree contains some `Gal(L/E₃)`
-  obtain ⟨E₃, _, hE₃⟩ := (krullTopology_mem_nhds_one_iff F L _).mp
-    ((E₀.fixingSubgroup_isOpen.isOpenMap_subtypeVal _ hopen).mem_nhds ⟨1, one_mem _, rfl⟩)
-  refine ⟨E₀ ⊔ E₃, inferInstance, le_sup_left.trans le_sup_left, le_sup_right.trans le_sup_left,
-    fun γ ↦ ?_⟩
-  obtain ⟨δ, hδ, hδγ⟩ := hE₃ (E₃.fixingSubgroup_antitone le_sup_right γ.property)
-  obtain rfl : δ = Subgroup.inclusion (E₀.fixingSubgroup_antitone le_sup_left) γ :=
-    Subtype.ext hδγ
-  exact hδ
+          σ₂' (Subgroup.inclusion (E₂.fixingSubgroup_antitone hE₂) γ) :=
+  (isLocallyInjective_mapDomain (K := K) hφ).exists_intermediateField_lift_eq h₁ h₂
 
 end BialgHom
 
@@ -166,10 +138,8 @@ theorem exists_intermediateField_lift (hf : IsIsogeny f)
     (σ : Gal(L/F) →ₜ* WithConv (H₁ →ₐ[k] K)) :
     ∃ E : IntermediateField F L, FiniteDimensional F E ∧
       ∃ σ' : E.fixingSubgroup →ₜ* WithConv (H₂ →ₐ[k] K),
-        ∀ γ : E.fixingSubgroup, BialgHom.mapDomain f.hom (σ' γ) = σ γ := by
-  obtain ⟨U, σ', hσ'⟩ := hf.exists_openSubgroup_lift σ
-  obtain ⟨E, hE, hEU⟩ := (krullTopology_mem_nhds_one_iff F L U).mp U.mem_nhds_one
-  exact ⟨E, hE, σ'.comp ⟨Subgroup.inclusion hEU, continuous_inclusion hEU⟩, fun γ ↦ hσ' _⟩
+        ∀ γ : E.fixingSubgroup, BialgHom.mapDomain f.hom (σ' γ) = σ γ :=
+  hf.isLocalHomeomorph_mapDomain.exists_intermediateField_lift σ
 
 end Galois
 

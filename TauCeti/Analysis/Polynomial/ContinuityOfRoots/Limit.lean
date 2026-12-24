@@ -11,8 +11,8 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Order.Filter.Ultrafilter.Defs
-import Mathlib.Analysis.Polynomial.CauchyBound
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Polynomial.CauchyBound
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
 import TauCeti.Topology.Algebra.Polynomial.Basic
 import TauCeti.Topology.Algebra.Polynomial.Root.Extension
@@ -83,16 +83,14 @@ theorem Monic.exists_mem_roots_tendsto_of_ultrafilter {X K : Type*} [NormedField
     (ha : ∀ᶠ x in 𝒰, (F x).IsRoot (a x)) :
     ∃ b ∈ f.roots, Tendsto a 𝒰 (𝓝 b) := by
   -- the coefficients of the `F x` are bounded, hence so are their roots
-  have hbdd : IsBoundedUnder (· ≤ ·) 𝒰 fun x ↦ ‖a x‖ := by
-    let B := (Finset.range f.natDegree).sup (‖f.coeff ·‖₊) + 1
-    have hB : ∀ᶠ x in 𝒰, ∀ i ∈ Finset.range f.natDegree, ‖(F x).coeff i‖₊ ≤ B := by
-      refine (Filter.eventually_all_finset _).2 fun i hi ↦ ?_
-      refine (hF i (Finset.mem_range.1 hi)).nnNorm.eventually_le_const ?_
-      exact (Finset.le_sup (f := (‖f.coeff ·‖₊)) hi).trans_lt (lt_add_one _)
-    refine isBoundedUnder_of_eventually_le (a := (B + 1 : ℝ)) ?_
-    filter_upwards [hB, hFm, hdeg, ha] with x hx hm hd hr
-    exact_mod_cast (hr.norm_lt_cauchyBound hm.ne_zero).le.trans
-      (hm.cauchyBound_le fun i hi ↦ hx i (Finset.mem_range.2 (hd ▸ hi)))
+  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ᶠ x in 𝒰, ‖a x‖ ≤ M := by
+    refine TauCeti.eventually_norm_le_of_isRoot hf.ne_zero (fun i hi ↦ ?_)
+      (hdeg.mono fun _ h ↦ h.le) ha
+    obtain hi | rfl := hi.lt_or_eq
+    · exact hF i hi
+    · refine tendsto_const_nhds.congr' ?_
+      filter_upwards [hFm, hdeg] with x hm hd
+      rw [hf.coeff_natDegree, ← hd, hm.coeff_natDegree]
   refine Ultrafilter.exists_mem_tendsto_of_tendsto_prod_sub ?_
   have h0 : Tendsto (fun x ↦ ∑ i ∈ Finset.range f.natDegree,
       (f.coeff i - (F x).coeff i) * a x ^ i) 𝒰 (𝓝 0) := by
@@ -100,10 +98,9 @@ theorem Monic.exists_mem_roots_tendsto_of_ultrafilter {X K : Type*} [NormedField
     refine tendsto_finsetSum _ fun i hi ↦ ?_
     refine (sub_self (f.coeff i) ▸ tendsto_const_nhds.sub
       (hF i (Finset.mem_range.1 hi))).zero_mul_isBoundedUnder_le ?_
-    obtain ⟨B, hB⟩ := hbdd
-    refine ⟨B ^ i, ?_⟩
-    simp only [eventually_map] at hB ⊢
-    filter_upwards [hB] with x hx
+    refine ⟨M ^ i, ?_⟩
+    rw [eventually_map]
+    filter_upwards [hM] with x hx
     simpa using pow_le_pow_left₀ (norm_nonneg _) hx i
   refine h0.congr' ?_
   filter_upwards [hFm, hdeg, ha] with x hm hd hx

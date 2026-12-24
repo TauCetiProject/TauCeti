@@ -30,7 +30,10 @@ algebra-valued points.
   equivalence.
 * `TauCeti.GrpObj.Action.coordinateMap`: the coordinate morphism of the homomorphism induced by
   equivariant homomorphisms of the factors; on tensor products it is the tensor product of their
-  coordinate maps (`TauCeti.GrpObj.Action.coordinateAlgEquiv_coordinateMap`).
+  coordinate maps (`TauCeti.GrpObj.Action.coordinateAlgEquiv_coordinateMap`). It is functorial
+  (`TauCeti.GrpObj.Action.coordinateMap_id`, `TauCeti.GrpObj.Action.coordinateMap_comp`) and
+  compatible with the factor inclusions (`TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInl`,
+  `TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInr`).
 
 ## See also
 
@@ -200,6 +203,10 @@ theorem grpObjMap_coordinateMap
   let _ := A'.semidirectProductGrpObj
   apply Quiver.Hom.unop_inj
   rw [CommHopfAlgCat.Hom.grpObjMap_unop]
+  -- `coordinateMap h` is the value on `map h` of the inverse functor of
+  -- `commHopfAlgCatEquivCogrpCommAlgCat`, which rebundles the same algebra homomorphism.
+  -- Mathlib has no lemma for the algebra homomorphism underlying `inverse.map`, so the functor is
+  -- unfolded.
   rfl
 
 /-- On the tensor products underlying the coordinate algebras, `coordinateMap` is `f ⊗ e`. -/
@@ -214,7 +221,63 @@ theorem coordinateAlgEquiv_coordinateMap
   rw [map_hom_hom, CommHopfAlgCat.Hom.grpObjMap_unop, unop_tensorHom,
     CommHopfAlgCat.Hom.grpObjMap_unop, CommHopfAlgCat.Hom.grpObjMap_unop,
     CommAlgCat.tensorHom_hom] at hx
+  -- `coordinateAlgEquiv` is by definition the identity: the coordinate algebra of `A` is the tensor
+  -- product object of `CommAlgCat`, whose carrier is `H ⊗[k] K`. The two sides of the goal are
+  -- those of `hx` up to these identifications of types, which no rewrite can perform.
   exact hx
+
+/-- The coordinate morphism induced by the identities of the factors is the identity. -/
+@[simp]
+theorem coordinateMap_id
+    (h : A.hom ≫ CommHopfAlgCat.Hom.grpObjMap (𝟙 H) =
+      (CommHopfAlgCat.Hom.grpObjMap (𝟙 K) ⊗ₘ CommHopfAlgCat.Hom.grpObjMap (𝟙 H)) ≫ A.hom) :
+    coordinateMap h = 𝟙 A.coordinateHopfAlgebra := by
+  have hmap : map h = 𝟙 A.semidirectProduct := by
+    apply Grp.hom_ext
+    simp
+  rw [coordinateMap, hmap]
+  exact (commHopfAlgCatEquivCogrpCommAlgCat k).inverse.map_id (op A.semidirectProduct)
+
+/-- Induced coordinate morphisms compose: the composite is induced by the composites on the
+factors. -/
+@[reassoc (attr := simp)]
+theorem coordinateMap_comp {H'' K'' : _root_.CommHopfAlgCat.{u} k}
+    {A'' : GrpObj.Action (CommHopfAlgCat.grpObj K'') (CommHopfAlgCat.grpObj H'')}
+    {e' : K' ⟶ K''} {f' : H' ⟶ H''}
+    (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
+      (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom)
+    (h' : A''.hom ≫ CommHopfAlgCat.Hom.grpObjMap f' =
+      (CommHopfAlgCat.Hom.grpObjMap e' ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f') ≫ A'.hom) :
+    coordinateMap h ≫ coordinateMap h' =
+      coordinateMap (A := A) (A' := A'') (e := e ≫ e') (f := f ≫ f') (by
+        rw [CommHopfAlgCat.Hom.grpObjMap_comp, CommHopfAlgCat.Hom.grpObjMap_comp, reassoc_of% h',
+          h, tensorHom_comp_tensorHom_assoc]) := by
+  apply CommHopfAlgCat.Hom.grpObjMap_injective
+  rw [CommHopfAlgCat.Hom.grpObjMap_comp, grpObjMap_coordinateMap, grpObjMap_coordinateMap,
+    grpObjMap_coordinateMap, map_hom_hom, map_hom_hom, map_hom_hom]
+  simp
+
+/-- The induced coordinate morphism is compatible with the inclusions of the normal factors. -/
+@[reassoc (attr := simp)]
+theorem coordinateMap_comp_coordinateInl
+    (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
+      (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom) :
+    coordinateMap h ≫ A'.coordinateInl = A.coordinateInl ≫ f := by
+  apply CommHopfAlgCat.Hom.grpObjMap_injective
+  rw [CommHopfAlgCat.Hom.grpObjMap_comp, CommHopfAlgCat.Hom.grpObjMap_comp,
+    grpObjMap_coordinateMap, grpObjMap_coordinateInl, grpObjMap_coordinateInl]
+  exact congrArg (fun φ ↦ φ.hom.hom) (inl_comp_map h)
+
+/-- The induced coordinate morphism is compatible with the inclusions of the acting factors. -/
+@[reassoc (attr := simp)]
+theorem coordinateMap_comp_coordinateInr
+    (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
+      (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom) :
+    coordinateMap h ≫ A'.coordinateInr = A.coordinateInr ≫ e := by
+  apply CommHopfAlgCat.Hom.grpObjMap_injective
+  rw [CommHopfAlgCat.Hom.grpObjMap_comp, CommHopfAlgCat.Hom.grpObjMap_comp,
+    grpObjMap_coordinateMap, grpObjMap_coordinateInr, grpObjMap_coordinateInr]
+  exact congrArg (fun φ ↦ φ.hom.hom) (inr_comp_map h)
 
 end Map
 

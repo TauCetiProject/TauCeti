@@ -116,12 +116,8 @@ of a given weight on a comodule. -/
 @[simp]
 theorem isPure_endOfPoint_comp_iff {L : Type*} [Field L] [Algebra k L] [Algebra ℚ L] {n : ℤ}
     (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
-    IsPure q n (endOfPoint M (f.comp g)) ↔ IsPure q n (endOfPoint M g) := by
-  let : Algebra K L := f.toRingHom.toAlgebra
-  have h : (endOfPoint M (f.comp g)).charpoly =
-      (endOfPoint M g).charpoly.map (algebraMap K L) := charpoly_endOfPoint_comp g f
-  rw [isPure_iff_forall_mem_aroots (AlgebraicClosure L),
-    isPure_iff_forall_mem_aroots (AlgebraicClosure L), h, Polynomial.aroots_map]
+    IsPure q n (endOfPoint M (f.comp g)) ↔ IsPure q n (endOfPoint M g) :=
+  isPure_iff_of_charpoly_eq_map (f : K →+* L) (charpoly_endOfPoint_comp g f)
 
 /-- Extending the field of values of a point does not change its weights on a comodule. -/
 @[simp]

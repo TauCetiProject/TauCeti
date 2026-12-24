@@ -32,7 +32,8 @@ their semidirect product is then a group-scheme morphism whose image is their pr
 * `TauCeti.GrpObj.Action.pointMulEquiv`: its generalized points are an ordinary
   semidirect product.
 * `TauCeti.GrpObj.Action.map`: the homomorphism of semidirect products induced by homomorphisms of
-  the factors that intertwine the actions.
+  the factors that intertwine the actions, with its functor laws `TauCeti.GrpObj.Action.map_id` and
+  `TauCeti.GrpObj.Action.map_comp_map`.
 
 ## References
 
@@ -427,25 +428,42 @@ theorem map_hom_hom (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) : (map h).hom
   (rfl)
 
 /-- The induced homomorphism of semidirect products restricts to `β` on the normal factors. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem inl_comp_map (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
     A.inl ≫ map h = Grp.ofHom β ≫ A'.inl := by
   apply Grp.hom_ext
   ext <;> simp [A.inl_hom_fst_assoc, A.inl_hom_snd_assoc]
 
 /-- The induced homomorphism of semidirect products restricts to `α` on the acting factors. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem inr_comp_map (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
     A.inr ≫ map h = Grp.ofHom α ≫ A'.inr := by
   apply Grp.hom_ext
   ext <;> simp [A.inr_hom_fst_assoc, A.inr_hom_snd_assoc]
 
 /-- The induced homomorphism of semidirect products lies over `α` on the acting quotients. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem map_comp_rightHom (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
     map h ≫ A'.rightHom = A.rightHom ≫ Grp.ofHom α := by
   apply Grp.hom_ext
   simp [A.rightHom_hom_hom]
+
+/-- The identities of the factors induce the identity of the semidirect product. -/
+@[simp]
+theorem map_id (h : A.hom ≫ 𝟙 N = (𝟙 G ⊗ₘ 𝟙 N) ≫ A.hom) : map h = 𝟙 A.semidirectProduct := by
+  apply Grp.hom_ext
+  simp
+
+/-- Induced homomorphisms of semidirect products compose: the composite is induced by the
+composites on the factors. -/
+@[reassoc (attr := simp)]
+theorem map_comp_map {G'' N'' : C} [GrpObj G''] [GrpObj N''] {A'' : Action G'' N''}
+    {α' : G' ⟶ G''} {β' : N' ⟶ N''} [IsMonHom α'] [IsMonHom β']
+    (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) (h' : A'.hom ≫ β' = (α' ⊗ₘ β') ≫ A''.hom) :
+    map h ≫ map h' = map (A := A) (A' := A'') (α := α ≫ α') (β := β ≫ β')
+      (by rw [reassoc_of% h, h', tensorHom_comp_tensorHom_assoc]) := by
+  apply Grp.hom_ext
+  simp
 
 end Map
 

@@ -116,7 +116,7 @@ theorem exists_openSubgroup_lift_of_isLocalHomeomorph {Γ : Type*} [Group Γ] [T
   refine ⟨U, ⟨MonoidHom.mk' (fun u ↦ s u) fun u v ↦ ?_, ?_⟩, fun u ↦ hs u (hUt u)⟩
   · refine e.injOn (e.map_target (hUt (u * v))) (hWW _ (hUW u) _ (hUW v)) ?_
     rw [← hpe, map_mul, hs _ (hUt u), hs _ (hUt v), ← map_mul]
-    exact hs _ (hUt (u * v))
+    exact mod_cast hs _ (hUt (u * v))
   · exact hsc.comp_continuous continuous_subtypeVal hUt
 
 variable [IsTopologicalGroup G]

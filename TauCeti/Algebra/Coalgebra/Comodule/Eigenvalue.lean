@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Eigenvalues of points on comodules
@@ -69,22 +70,18 @@ theorem hasEigenvalue_endOfPoint_comp {k H Ω Ω' W : Type*} [CommRing k] [Semir
       LinearMap.ext fun a ↦ LinearMap.congr_fun hr a
     rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hrf, LinearMap.rTensor_id,
       LinearMap.id_apply]
-  have hsmul (y : Ω ⊗[k] W) : F (ν • y) = f ν • F y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a w => simp [F, TensorProduct.smul_tmul']
-    | add y z hy hz => rw [smul_add, map_add, hy, hz, map_add, smul_add]
   refine Module.End.hasEigenvalue_of_hasEigenvector (x := F x)
     ⟨Module.End.mem_eigenspace_iff.2 ?_, (map_ne_zero_iff _ hinj).2 hx.2⟩
   have h := LinearMap.congr_fun (rTensor_comp_endOfPoint (V := W) f g) x
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hx.apply_eq_smul] at h
-  exact h.symm.trans (hsmul x)
+  exact h.symm.trans (f.rTensor_toLinearMap_apply_smul ν x)
 
 variable {k H Ω : Type*} [Field k] [Semiring H] [Algebra k H] [Coalgebra k H] [Field Ω]
   [Algebra k Ω]
 
 /-- If a point `g` has the eigenvalue `ν` on a comodule `W`, then right translation by `g` on the
 scalar extension of the coordinate algebra has a `ν`-eigenvector on which the counit does not
-vanish: a matrix-coefficient morphism `W → H` carries an eigenvector to such an element. -/
+vanish. -/
 theorem exists_hasEigenvector_endOfPoint_regular {W : Type*} [AddCommGroup W] [Module k W]
     [Comodule k H W] (g : H →ₐ[k] Ω) {ν : Ω}
     (hν : Module.End.HasEigenvalue (endOfPoint W g) ν) :

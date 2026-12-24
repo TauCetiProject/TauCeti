@@ -12,7 +12,6 @@ import TauCeti.Algebra.Coalgebra.Comodule.Eigenvalue
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
-import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.RingTheory.TensorProduct.IsIntegral
 
@@ -163,8 +162,8 @@ theorem forall_hasEigenvalue_mapDomain_iff_of_isIntegral
       (e := e.baseChange k K _ _) (fun x ↦ ?_) _).1 hNc))
     have hx := LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint
       (Comodule.transportToHom (R := k) (C := H₁) e) (BialgHom.mapDomain φ g).ofConv) x
-    rw [Comodule.transportToHom_toLinearMap] at hx
-    exact hx
+    rwa [Comodule.transportToHom_toLinearMap, ← LinearEquiv.coe_baseChange, LinearMap.comp_apply,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hx
   · let : Comodule k H₂ M := Comodule.Corestrict φ.toCoalgHom
     refine h M c ?_
     rwa [Comodule.endOfPoint_corestrict, ← ofConv_toConv (g.ofConv.comp _),

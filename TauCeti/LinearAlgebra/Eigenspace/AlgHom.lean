@@ -28,9 +28,9 @@ eigenvalues on generators of the coordinate algebra.
 * `AlgHom.one_mem_iSup_maxGenEigenspace`, `AlgHom.mul_mem_iSup_maxGenEigenspace`: the sum of the
   generalized eigenspaces for the eigenvalues in a submonoid contains `1` and is closed under
   multiplication.
-* `AlgHom.exists_pow_mem_of_isIntegralElem`: if a non-nilpotent eigenvector is integral over a
-  subring on which the generalized eigenvalues lie in a set `S`, then a positive power of its
-  eigenvalue lies in `S`.
+* `AlgHom.exists_pow_mem_of_isIntegralElem`: if a non-nilpotent eigenvector with nonzero eigenvalue
+  is integral over a subring that lies in the sum of the generalized eigenspaces for the scalars in
+  a set `S`, then a positive power of its eigenvalue lies in `S`.
 -/
 
 public section
@@ -118,11 +118,7 @@ theorem mul_mem_iSup_maxGenEigenspace (f : A →ₐ[R] A) {S : Submonoid R} {x y
 `A` over a domain, torsion-free as a module, and let `φ : B → A` be a ring homomorphism whose image
 lies in the sum of the generalized eigenspaces of `f` for the scalars in a set `S`. If an
 eigenvector `a` of `f` with nonzero eigenvalue `c` is integral over `B` and not nilpotent, then
-`c ^ n ∈ S` for some `n ≠ 0`.
-
-An integral equation writes `a ^ n` as a sum of terms `φ b * a ^ i` with `i < n`, which are sums of
-generalized eigenvectors for the scalars `μ * c ^ i` with `μ ∈ S`. Hence `c ^ n = μ * c ^ i` for one
-of them. -/
+`c ^ n ∈ S` for some `n ≠ 0`. -/
 theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain K] [CommRing A]
     [Algebra K A] [Module.IsTorsionFree K A] [CommRing B] (f : A →ₐ[K] A) {φ : B →+* A} {S : Set K}
     (hS : ∀ b, φ b ∈ ⨆ μ ∈ S, Module.End.maxGenEigenspace f.toLinearMap μ) {a : A} {c : K}
@@ -132,6 +128,8 @@ theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain 
     simp [hfa, smul_pow]
   obtain ⟨p, hp, hpa⟩ := hint
   set n := p.natDegree
+  -- the integral equation writes `a ^ n` as a sum of terms `φ b * a ^ i` with `i < n`, which are
+  -- sums of generalized eigenvectors for the scalars `μ * c ^ i` with `μ ∈ S`
   obtain ⟨μ, hμ, i, hi, hμi⟩ : ∃ μ ∈ S, ∃ i < n, μ * c ^ i = c ^ n := by
     by_contra! hne
     refine ha ⟨n, Submodule.disjoint_def.mp (Module.End.independent_maxGenEigenspace
