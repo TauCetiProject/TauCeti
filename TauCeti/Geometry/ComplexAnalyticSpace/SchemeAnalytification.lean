@@ -90,7 +90,7 @@ private theorem rightAdjointObjIsDefined_spec_of_finiteType (A : Type u) [CommRi
   -- `Spec A` is isomorphic over `Spec ℂ` to `Spec (ℂ[X] ⧸ I)`, which has an analytification.
   let ψ : ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I) →+* A := e
   have hS := Ideal.rightAdjointObjIsDefined_specQuotient I
-  rw [← Ideal.specAlgebraMap_quotient_toLRSHom I] at hS
+  rw [← Spec.algebraMap_ulift_toLRSHom ℂ (MvPolynomial (Fin n) ℂ ⧸ I)] at hS
   have hw : (Spec.map (CommRingCat.ofHom ψ)).toLRSHom ≫
       (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom =
       (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom := by

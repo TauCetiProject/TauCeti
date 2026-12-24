@@ -17,6 +17,7 @@ import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.PointTopology.Scheme.FiniteType
 import TauCeti.FieldTheory.IsAlgClosed.ULift
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -270,8 +271,9 @@ morphism of the target written through the algebra structure over `ULift ℂ`. -
 private def affineComparison : (I.toComplexAnalyticSpace.{u}).obj ⟶
     Over.mk (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom :=
   Over.homMk (I.toSpecQuotient).left
-    ((congrArg ((I.toSpecQuotient).left ≫ ·) (Ideal.specAlgebraMap_quotient_toLRSHom I)).trans
-      (Over.w I.toSpecQuotient))
+    ((congrArg ((I.toSpecQuotient).left ≫ ·)
+      (Spec.algebraMap_ulift_toLRSHom ℂ (MvPolynomial (Fin n) ℂ ⧸ I))).trans
+        (Over.w I.toSpecQuotient))
 
 private theorem affineComparison_left :
     (affineComparison.{u} I).left = (I.toSpecQuotient.{u}).left :=
