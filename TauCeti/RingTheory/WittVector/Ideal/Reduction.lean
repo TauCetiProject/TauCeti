@@ -14,9 +14,10 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 /-!
 # Reduction modulo `p` of Witt ideals
 
-For a perfect ring `A` of characteristic `p` and a radical ideal `I` of `A`, restricting the zeroth
-Witt coordinate `constantCoeff : W(A) →+* A` to the Witt ideal `W(I) = WittVector.ideal p I` yields
-a surjective additive homomorphism `WittVector.idealConstantCoeff p I : W(I) →+ I` (defined in
+For a ring `A` of characteristic `p` with surjective Frobenius (for instance a perfect ring) and a
+radical ideal `I` of `A`, restricting the zeroth Witt coordinate `constantCoeff : W(A) →+* A` to
+the Witt ideal `W(I) = WittVector.ideal p I` yields a surjective additive homomorphism
+`WittVector.idealConstantCoeff p I : W(I) →+ I` (defined in
 `TauCeti.RingTheory.WittVector.Ideal.Basic`) whose kernel is `p • W(I)`, inducing an additive
 equivalence `W(I) / p W(I) ≃+ I` (`WittVector.idealQuotSMulTopPEquiv`). When `W(A)` acts on `A`
 through the zeroth coordinate, `idealConstantCoeff p I` is `W(A)`-linear
@@ -25,11 +26,11 @@ through the zeroth coordinate, `idealConstantCoeff p I` is `W(A)`-linear
 
 ## Main definitions
 
-* `WittVector.idealQuotSMulTopPEquiv`: for a perfect ring `A` of characteristic `p` and a radical
-  ideal `I` of `A`, the additive equivalence `QuotSMulTop (p : WittVector p A) (ideal p I) ≃+ I`
-  sending `Submodule.Quotient.mk x` to its zeroth coordinate
-  (`WittVector.idealQuotSMulTopPEquiv_mk`) and `a ∈ I` to the class of its Teichmüller lift
-  (`WittVector.idealQuotSMulTopPEquiv_symm_apply`).
+* `WittVector.idealQuotSMulTopPEquiv`: for `A` of characteristic `p` with surjective Frobenius and
+  a radical ideal `I` of `A`, the additive equivalence
+  `QuotSMulTop (p : WittVector p A) (ideal p I) ≃+ I` sending `Submodule.Quotient.mk x` to its
+  zeroth coordinate (`WittVector.idealQuotSMulTopPEquiv_mk`) and `a ∈ I` to the class of its
+  Teichmüller lift (`WittVector.idealQuotSMulTopPEquiv_symm_apply`).
 
 * `WittVector.idealConstantCoeffLinearMap`: the zeroth coordinate `W(I) → I` as a `W(A)`-linear
   map, when `W(A)` acts on `A` through the zeroth coordinate.
@@ -86,49 +87,47 @@ theorem idealConstantCoeff_eq_zero_iff (hfrob : Function.Surjective (_root_.frob
       (coeff_zero_eq_zero_iff_p_dvd p hfrob _).mpr
         ⟨y.val, by rw [AddSubmonoidClass.coe_nsmul, nsmul_eq_mul]⟩
 
-section Perfect
-
-variable [PerfectRing A p]
-
-/-- Over a perfect ring `A` of characteristic `p`, the kernel of `idealConstantCoeff p I` for a
-radical ideal `I` is the subgroup `p • W(I)`. -/
-theorem ker_idealConstantCoeff {I : Ideal A} (hI : I.IsRadical) :
+/-- Over a ring `A` of characteristic `p` with surjective Frobenius, the kernel of
+`idealConstantCoeff p I` for a radical ideal `I` is the subgroup `p • W(I)`. -/
+theorem ker_idealConstantCoeff (hfrob : Function.Surjective (_root_.frobenius A p)) {I : Ideal A}
+    (hI : I.IsRadical) :
     (idealConstantCoeff p I).ker =
       ((p : 𝕎 A) • (⊤ : Submodule (𝕎 A) (ideal p I))).toAddSubgroup := by
   ext x
-  rw [AddMonoidHom.mem_ker, idealConstantCoeff_eq_zero_iff p (surjective_frobenius A p) hI,
+  rw [AddMonoidHom.mem_ker, idealConstantCoeff_eq_zero_iff p hfrob hI,
     Submodule.mem_toAddSubgroup, Submodule.mem_smul_pointwise_iff_exists]
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, trivial, by rw [Nat.cast_smul_eq_nsmul, hy]⟩, ?_⟩
   rintro ⟨y, -, hy⟩
   exact ⟨y, by rw [← Nat.cast_smul_eq_nsmul (𝕎 A), hy]⟩
 
-/-- **Reduction modulo `p` of a Witt ideal.** For a perfect ring `A` of characteristic `p` and a
-radical ideal `I` of `A`, the zeroth Witt coordinate induces an additive equivalence
-`W(I) / p W(I) ≃+ I`. -/
-def idealQuotSMulTopPEquiv (I : Ideal A) (hI : I.IsRadical) :
+/-- **Reduction modulo `p` of a Witt ideal.** For a ring `A` of characteristic `p` with surjective
+Frobenius and a radical ideal `I` of `A`, the zeroth Witt coordinate induces an additive
+equivalence `W(I) / p W(I) ≃+ I`. -/
+def idealQuotSMulTopPEquiv (hfrob : Function.Surjective (_root_.frobenius A p)) (I : Ideal A)
+    (hI : I.IsRadical) :
     QuotSMulTop (p : 𝕎 A) (ideal p I) ≃+ I :=
-  (QuotientAddGroup.quotientAddEquivOfEq (ker_idealConstantCoeff p hI).symm).trans
+  (QuotientAddGroup.quotientAddEquivOfEq (ker_idealConstantCoeff p hfrob hI).symm).trans
     (QuotientAddGroup.quotientKerEquivOfRightInverse (idealConstantCoeff p I)
       (fun a ↦ ⟨teichmuller p a.val, teichmuller_mem_ideal_iff.mpr a.property⟩)
       fun a ↦ Subtype.ext (by rw [idealConstantCoeff_apply, teichmuller_coeff_zero]))
 
 @[simp]
-theorem idealQuotSMulTopPEquiv_mk (I : Ideal A) (hI : I.IsRadical) (x : ideal p I) :
-    idealQuotSMulTopPEquiv p I hI (Submodule.Quotient.mk x) = idealConstantCoeff p I x :=
+theorem idealQuotSMulTopPEquiv_mk (hfrob : Function.Surjective (_root_.frobenius A p))
+    (I : Ideal A) (hI : I.IsRadical) (x : ideal p I) :
+    idealQuotSMulTopPEquiv p hfrob I hI (Submodule.Quotient.mk x) = idealConstantCoeff p I x :=
   (AddEquiv.trans_apply _ _ (QuotientAddGroup.mk x)).trans <| by
     rw [QuotientAddGroup.quotientAddEquivOfEq_mk,
       QuotientAddGroup.quotientKerEquivOfRightInverse_apply,
       QuotientAddGroup.kerLift_mk]
 
 @[simp]
-theorem idealQuotSMulTopPEquiv_symm_apply (I : Ideal A) (hI : I.IsRadical) (a : I) :
-    (idealQuotSMulTopPEquiv p I hI).symm a =
+theorem idealQuotSMulTopPEquiv_symm_apply (hfrob : Function.Surjective (_root_.frobenius A p))
+    (I : Ideal A) (hI : I.IsRadical) (a : I) :
+    (idealQuotSMulTopPEquiv p hfrob I hI).symm a =
       Submodule.Quotient.mk ⟨teichmuller p a.val, teichmuller_mem_ideal_iff.mpr a.property⟩ := by
-  apply (idealQuotSMulTopPEquiv p I hI).injective
+  apply (idealQuotSMulTopPEquiv p hfrob I hI).injective
   rw [AddEquiv.apply_symm_apply, idealQuotSMulTopPEquiv_mk]
   exact Subtype.ext (by rw [idealConstantCoeff_apply, teichmuller_coeff_zero])
-
-end Perfect
 
 section LinearMap
 

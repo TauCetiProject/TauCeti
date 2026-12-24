@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.LinearAlgebra.TensorProduct.Along
@@ -46,7 +47,7 @@ public section
 open CategoryTheory Abelian MonoidalCategory TensorProduct TauCeti.Abelian
 open scoped ChangeOfRings
 
-universe t w v u
+universe t w v u v' u'
 
 namespace CategoryTheory.Functor
 
@@ -80,6 +81,22 @@ theorem scalarExtensionForgetIso_hom_app_tmul (Φ : C ⥤ ModuleCat.{w} S) (V : 
   rw [ModuleCat.MonoidalCategory.whiskerRight_apply
       (ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) V).hom (Φ.obj c) v y,
     ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := S) (S := V) V v]
+
+/-- `scalarExtensionForgetIso` is natural in the coefficient functor: for `β : φ ⋙ Φ ⟶ Φ'`,
+extending scalars along `β` corresponds to tensoring `β` with `V`. -/
+theorem whiskerModuleCoeff_extendScalars_comp_scalarExtensionForgetIso {C' : Type u'}
+    [Category.{v'} C'] {φ : C' ⥤ C} {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+    (V : Type w) [CommRing V] [Algebra S V] (β : φ ⋙ Φ ⟶ Φ') :
+    whiskerModuleCoeff (ModuleCat.extendScalars (algebraMap S V)) β ≫
+        (scalarExtensionForgetIso Φ' V).hom =
+      φ.whiskerLeft (scalarExtensionForgetIso Φ V).hom ≫
+        whiskerModuleCoeff (tensorLeft (ModuleCat.of S V)) β := by
+  refine NatTrans.ext (funext fun c ↦ AddCommGrpCat.hom_ext ?_)
+  exact TauCeti.TensorAlong.addHom_ext (f := algebraMap S V) fun v y ↦ by
+    rw [TauCeti.TensorAlong.tmul_def]
+    exact (scalarExtensionForgetIso_hom_app_tmul Φ' V c v _).trans
+      (congrArg ((tensorLeft (ModuleCat.of S V)).map (β.app c))
+        (scalarExtensionForgetIso_hom_app_tmul Φ V (φ.obj c) v y)).symm
 
 /-- Natural isomorphism cancelling the intermediate base change `V`:
 `M ⊗[V] (Φ.scalarExtension V) ≅ M ⊗[S] Φ` as abelian-group functors, sending

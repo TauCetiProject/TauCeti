@@ -54,8 +54,8 @@ noncomputable def idealTensorConstantCoeff (I : Ideal B)
     (hB : algebraMap W B = constantCoeff)
     (hA : ∀ (a : W) (x : WittVector p A), (a • x).coeff 0 = a • x.coeff 0) :
     (Λ ⊗[W] ideal p I) ⊗[W] WittVector p A →ₗ[Λ] (Λ ⊗[W] I) ⊗[W] A :=
-  AlgebraTensorModule.rTensor W A ((idealConstantCoeffLinearMap p I hB).baseChange Λ) ∘ₗ
-    AlgebraTensorModule.lTensor Λ (Λ ⊗[W] ideal p I) (constantCoeffLinearMap p hA)
+  AlgebraTensorModule.map ((idealConstantCoeffLinearMap p I hB).baseChange Λ)
+    (constantCoeffLinearMap p hA)
 
 /-- On a tensor of a Witt-ideal coefficient and a Witt vector, reduce each factor. -/
 @[simp]
@@ -64,8 +64,7 @@ theorem idealTensorConstantCoeff_tmul (I : Ideal B) (hB : algebraMap W B = const
     (v : Λ ⊗[W] ideal p I) (x : WittVector p A) :
     idealTensorConstantCoeff I hB hA (v ⊗ₜ[W] x) =
       ((idealConstantCoeffLinearMap p I hB).baseChange Λ) v ⊗ₜ[W] x.coeff 0 := by
-  rw [idealTensorConstantCoeff, LinearMap.comp_apply, AlgebraTensorModule.lTensor_tmul,
-    AlgebraTensorModule.rTensor_tmul, constantCoeffLinearMap_apply]
+  rw [idealTensorConstantCoeff, AlgebraTensorModule.map_tmul, constantCoeffLinearMap_apply]
 
 /-- Let `B` and `A` have characteristic `p` and surjective Frobenius (for instance, be perfect).
 For a radical ideal `I` of `B`, the simultaneous zeroth coordinates are a reduction modulo `p`. -/
@@ -81,9 +80,8 @@ theorem isSMulReductionMod_idealTensorConstantCoeff [CharP B p] [CharP A p]
   have hf : ⇑(idealTensorConstantCoeff (Λ := Λ) I hB hA) =
       TensorProduct.map ((idealConstantCoeffLinearMap p I hB).lTensor Λ)
         (constantCoeffLinearMap p hA) := by
-    -- `idealTensorConstantCoeff` is the composite of the two coordinate maps, with `baseChange`
-    -- the left tensor product as underlying linear map.
-    rw [← LinearMap.rTensor_comp_lTensor]
+    -- `AlgebraTensorModule.map` and `baseChange` have `TensorProduct.map` and `lTensor` as
+    -- underlying maps.
     rfl
   rw [hf]
   simpa only [isSMulReductionMod_iff, Nat.cast_smul_eq_nsmul] using h

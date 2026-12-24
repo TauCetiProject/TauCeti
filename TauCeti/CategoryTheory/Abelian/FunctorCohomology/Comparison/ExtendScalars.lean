@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.BaseChange
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Comparing the coefficient functors of a scalar extension
@@ -55,32 +56,10 @@ theorem isExtComparisonBijective_extendScalars_iff_tensorLeft
         (whiskerModuleCoeff (ModuleCat.extendScalars (algebraMap R S)) β) α ↔
       IsExtComparisonBijective.{t, t'} φ
         (whiskerModuleCoeff (MonoidalCategory.tensorLeft (ModuleCat.of R S)) β) α := by
-  -- `scalarExtensionForgetIso` identifies the extended coefficients with the tensored ones;
-  -- both comparisons send `s ⊗ x` to `s ⊗ β x`.
-  have key : whiskerModuleCoeff (ModuleCat.extendScalars (algebraMap R S)) β ≫
-      (scalarExtensionForgetIso F' S).hom =
-        φ.whiskerLeft (scalarExtensionForgetIso F S).hom ≫
-          whiskerModuleCoeff (MonoidalCategory.tensorLeft (ModuleCat.of R S)) β := by
-    ext c x
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy =>
-      exact ((_root_.map_add _ x y).trans (congrArg₂ (· + ·) hx hy)).trans
-        (_root_.map_add _ x y).symm
-    | tmul s y =>
-      -- Both sides unfold to `s ⊗ β y`: on the left after extending scalars along `β`, on the
-      -- right after `scalarExtensionForgetIso` and tensoring `β` with `S`. The tensor product in
-      -- `extendScalars` is over `S` viewed as an `R`-module by restricting scalars, while the goal
-      -- shows the carrier of `ModuleCat.of R S`; the two module structures agree only up to
-      -- unfolding `restrictScalars`, so the evaluation lemmas need `erw`, and the final `rfl`
-      -- identifies `(tensorLeft (of R S)).map g (s ⊗ y)` with `s ⊗ g y`.
-      change (F'.scalarExtensionForgetIso S).hom.app c
-          ((ModuleCat.extendScalars (algebraMap R S)).map (β.app c) (s ⊗ₜ[R, algebraMap R S] y)) =
-        (MonoidalCategory.tensorLeft (ModuleCat.of R S)).map (β.app c)
-          ((F.scalarExtensionForgetIso S).hom.app (φ.obj c) (s ⊗ₜ[R, algebraMap R S] y))
-      erw [ModuleCat.ExtendScalars.map_tmul, scalarExtensionForgetIso_hom_app_tmul,
-        scalarExtensionForgetIso_hom_app_tmul]
-      rfl
+  -- `scalarExtensionForgetIso` identifies the extended coefficients with the tensored ones,
+  -- naturally in the coefficient functor.
   exact isExtComparisonBijective_iff_of_coeff_iso (scalarExtensionForgetIso F S)
-    (scalarExtensionForgetIso F' S) key
+    (scalarExtensionForgetIso F' S)
+    (whiskerModuleCoeff_extendScalars_comp_scalarExtensionForgetIso S β)
 
 end CategoryTheory.Functor
