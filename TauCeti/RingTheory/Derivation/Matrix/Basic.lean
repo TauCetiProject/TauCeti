@@ -86,6 +86,7 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
 * `Derivation.matrixGauge_one`, `Derivation.matrixGauge_mul`, `Derivation.matrixGauge_inv`,
   `Derivation.matrixGauge_eq_iff`, `Derivation.map_matrixGauge`: group action, frame dictionary,
   Sylvester differential equation characterization, and functoriality of `Derivation.matrixGauge`.
+* `Derivation.trace_matrixGauge`: the trace of a gauge transform.
 * `Derivation.matrixGauge_smul_map`: the gauge action is compatible with a change of variables.
 * `Derivation.iterate_apply_single_one_eq_col`: the columns of `Derivation.iteratedConnectionMatrix`
   are the iterates of `D + Γ` on the standard basis vectors.
@@ -291,6 +292,12 @@ theorem matrixGauge_eq_conj_sub_matrixRightLogDeriv (g : Matrix.GeneralLinearGro
     D.matrixGauge g M = (g : Matrix n n A) * M * (↑g⁻¹ : Matrix n n A) - D.matrixRightLogDeriv g :=
   (rfl)
 
+/-- The gauge transformation by `g` changes the trace of a connection matrix by the trace of the
+right logarithmic derivative of `g`. -/
+theorem trace_matrixGauge (g : Matrix.GeneralLinearGroup n A) (M : Matrix n n A) :
+    (D.matrixGauge g M).trace = M.trace - (D.matrixRightLogDeriv g).trace := by
+  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, Matrix.trace_sub, Matrix.trace_units_conj]
+
 @[simp]
 theorem matrixGauge_zero (g : Matrix.GeneralLinearGroup n A) :
     D.matrixGauge g 0 = -D.matrixRightLogDeriv g := by
@@ -301,6 +308,19 @@ theorem matrixGauge_zero (g : Matrix.GeneralLinearGroup n A) :
 theorem matrixGauge_one (M : Matrix n n A) :
     D.matrixGauge (1 : Matrix.GeneralLinearGroup n A) M = M := by
   simp [matrixGauge_def]
+
+/-- A scalar matrix acts under `Derivation.matrixGauge` by subtracting the logarithmic derivative of
+the scalar. -/
+@[simp]
+theorem matrixGauge_scalar (u : Aˣ) (M : Matrix n n A) :
+    D.matrixGauge (Matrix.GeneralLinearGroup.scalar n u) M =
+      M - Matrix.scalar n (D u * ↑u⁻¹) := by
+  have hM : (Matrix.GeneralLinearGroup.scalar n u : Matrix n n A) * M =
+      M * (Matrix.GeneralLinearGroup.scalar n u : Matrix n n A) := by
+    rw [Matrix.GeneralLinearGroup.coe_scalar]
+    exact (Matrix.scalar_commute _ (Commute.all _) M).eq
+  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, matrixRightLogDeriv_scalar, hM,
+    Units.mul_inv_cancel_right]
 
 /-- **Left group action law for `Derivation.matrixGauge`**:
 `D.matrixGauge (h * g) M = D.matrixGauge h (D.matrixGauge g M)`. -/
