@@ -12,6 +12,7 @@ public import TauCeti.Statistics.Learning.Risk.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import TauCeti.Analysis.Convex.Separation
+import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 import TauCeti.Combinatorics.Optimization.QuadraticBinary.Exp
 import TauCeti.MeasureTheory.Measure.Support
 
@@ -182,11 +183,7 @@ private theorem span_range_eq_top_iff_forall_inner_eq_zero {ι : Type*} [Finite 
   have : FiniteDimensional ℝ (Submodule.span ℝ (range x)) :=
     FiniteDimensional.span_of_finite ℝ (finite_range x)
   rw [← Submodule.orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
-  refine forall_congr' fun u ↦ imp_congr_left ⟨fun hu i ↦ (Submodule.mem_orthogonal' _ _).1 hu _
-    (Submodule.subset_span (mem_range_self i)), fun h ↦ ?_⟩
-  refine (Submodule.isOrtho_span.2 ?_).le (Submodule.mem_span_singleton_self u)
-  rintro _ rfl _ ⟨i, rfl⟩
-  exact h i
+  simp only [Submodule.mem_orthogonal_span_range_iff, real_inner_comm]
 
 /-- The logistic family is minimal exactly when the points span the space. -/
 @[simp]
