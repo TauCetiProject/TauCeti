@@ -161,6 +161,13 @@ theorem ambientAction_realReflection_apply {β : Dual K H} (hβ : β ∈ R.realR
     ← weylGroup_smul_def, realReflection_smul]
   simp [smul_eq_mul, mul_comm]
 
+/-- Reflection in a real root sends its coroot to its negative. -/
+@[simp]
+theorem ambientAction_realReflection_realCoroot {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
+    R.ambientAction hA (R.realReflection hβ) (R.realCoroot hA β) = -R.realCoroot hA β := by
+  rw [ambientAction_realReflection_apply, apply_realCoroot_self hβ, two_smul,
+    sub_add_eq_sub_sub, sub_self, zero_sub]
+
 end Definition
 
 variable {A : Matrix I I ℤ}
@@ -268,6 +275,18 @@ theorem realCoroot_neg (β : Dual K H) : ν (-β) = -ν β := by
       R.realCoroot_smul_root hdiag hoff hzero]
   · rw [realCoroot_of_notMem hβ,
       realCoroot_of_notMem (mt (R.neg_mem_realRoots_iff _).mp hβ), neg_zero]
+
+include hoff hzero in
+/-- A real root and its negative define the same reflection. -/
+@[simp]
+theorem realReflection_neg {β : Dual K H} (hβ : β ∈ Φ) :
+    R.realReflection ((R.neg_mem_realRoots_iff _).mpr hβ) = R.realReflection hβ := by
+  apply Subtype.ext
+  apply LinearEquiv.ext
+  intro lam
+  rw [← weylGroup_smul_def, ← weylGroup_smul_def, realReflection_smul,
+    realReflection_smul, R.realCoroot_neg hdiag hoff hzero, map_neg]
+  simp only [smul_neg, neg_smul, neg_neg]
 
 include hoff hzero in
 /-- Reflection in a simple root is the corresponding simple reflection. -/
