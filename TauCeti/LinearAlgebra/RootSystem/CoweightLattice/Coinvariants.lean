@@ -95,8 +95,9 @@ theorem coweightQuotientRepresentation_mk (γ : Γ) (x : P.coweightLattice) :
   exact congrArg _ <| Subtype.ext <| by
     rw [coweightLatticeRepresentation_apply, coe_coweightLatticeHom_apply]
 
-/-- The action of `Γ` does not change the class of a coweight in the coinvariants. -/
-@[simp]
+/-- The action of `Γ` does not change the class of a coweight in the coinvariants. As a `simp` lemma
+it applies before the action is unfolded. -/
+@[simp↓]
 theorem coweightCoinvariantsMk_coweightLatticeRepresentation (γ : Γ) (x : P.coweightLattice) :
     P.coweightCoinvariantsMk μ (P.coweightLatticeRepresentation μ γ x) =
       P.coweightCoinvariantsMk μ x := by
