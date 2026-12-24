@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Chart.Ideal
 
 /-!
 # Values of functions at points with given homogeneous coordinates
@@ -15,14 +16,12 @@ public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 Let `L` be an invertible sheaf on a scheme `X` over `k`, with global sections `s i`, and `x` a
 point of `X` with values in a field `𝕜` that is a `k`-algebra, with homogeneous coordinates `v`
 such that `v i ≠ 0`. The ratio of the `j`-th and `i`-th sections takes the value `v j / v i` at
-`x`. If the `s i` have no common zero, then at the image of `x` under the projective map, a
-polynomial in the ratios `Xⱼ / Xᵢ` on the chart `D₊(Xᵢ)` takes the value of the polynomial at the
-ratios `v j / v i`.
+`x` (`TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionValue_sectionRatio`). If the `s i` have no
+common zero, then at the image of `x` under the projective map, a polynomial in the ratios
+`Xⱼ / Xᵢ` on the chart `D₊(Xᵢ)` takes the value of the polynomial at the ratios `v j / v i`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.sectionValue_sectionRatio_of_isHomogeneousCoordinates`: the value of
-  a ratio of sections is the ratio of the coordinates.
 * `TauCeti.AlgebraicGeometry.sectionValue_projectiveMap_awayToSection_aeval`: the values of the
   functions on a standard chart at the image of `x`.
 
@@ -45,19 +44,6 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 variable {k 𝕜 : Type u} [CommRing k] [Field 𝕜] [Algebra k 𝕜] {X : Scheme.{u}}
   {f : X ⟶ Spec (.of k)} {L : InvertibleSheaf X} {I : Type u} {s : I → Γ(L.obj, ⊤)}
-
-/-- At a point whose `i`-th homogeneous coordinate does not vanish, the value of the ratio of the
-`j`-th and `i`-th sections is the ratio of the coordinates. -/
-theorem sectionValue_sectionRatio_of_isHomogeneousCoordinates {x : Spec (.of 𝕜) ⟶ X}
-    {v : I → 𝕜}
-    (hv : x.IsHomogeneousCoordinates L.obj s fun i ↦ (Scheme.ΓSpecIso (.of 𝕜)).inv (v i))
-    {i : I} (hi : v i ≠ 0) (j : I) : x.sectionValue (L.sectionRatio s i j) = v j / v i := by
-  have hx := (hv.preimage_nonvanishingLocus_eq_top_iff i).2 hi
-  have hr := L.sectionRatio_smul s i j
-  rw [L.sectionOnNonvanishing_def, L.sectionOnNonvanishing_def] at hr
-  have h := congrArg (Scheme.ΓSpecIso (.of 𝕜)).hom (hv.apply_eq_appLE_mul hx.ge hr.symm)
-  rw [eq_div_iff hi, Scheme.Hom.sectionValue_of_preimage_eq_top _ hx]
-  simpa using h.symm
 
 variable (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
 
@@ -96,8 +82,7 @@ theorem sectionValue_projectiveMap_awayToSection_aeval {x : Spec (.of 𝕜) ⟶ 
     rfl
   have hratio (j : I) : ρ (TauCeti.MvPolynomial.awayXRatio i j) = v j / v i := by
     rw [← hρ, ← Scheme.Hom.sectionValue_appLE x g (hpre.ge) hx,
-      L.projectiveMap_appLE_awayXRatio,
-      sectionValue_sectionRatio_of_isHomogeneousCoordinates hv hi]
+      L.projectiveMap_appLE_awayXRatio, L.sectionValue_sectionRatio s hv]
   rw [hρ, ← funext hratio, ← AlgHom.comp_apply, comp_aeval]
 
 end TauCeti.AlgebraicGeometry

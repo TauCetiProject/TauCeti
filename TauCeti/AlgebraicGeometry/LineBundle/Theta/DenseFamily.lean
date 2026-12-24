@@ -95,8 +95,7 @@ theorem nonvanishingLocus_sum_smul_eq_bot_of_dense {J : Type*} {x : J → P}
     (fun j ↦ by
       have := (hv (x j)).isHomogeneousCoordinates_eval
         (fun _ : Unit ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ t) • s t)
-      simpa only [(hv (x j)).eval_sum_smul (hφ (x j)), hμ,
-        map_zero] using this)
+      simpa only [(hv (x j)).eval_sum_smul (hφ (x j)), hμ, map_zero] using this)
     hd ()
 
 /-- **Relations among homogeneous coordinates on a dense family hold everywhere.** If the complex
