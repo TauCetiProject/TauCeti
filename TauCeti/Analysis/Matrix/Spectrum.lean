@@ -716,6 +716,52 @@ theorem re_trace_eq_sum_eigenvalues (hA : A.IsHermitian) :
     RCLike.re A.trace = ∑ i, hA.eigenvalues i := by
   rw [hA.trace_eq_sum_eigenvalues, ← RCLike.ofReal_sum, RCLike.ofReal_re]
 
+/-- In eigenbases of `A` and `B`, with `W` the matrix of `U` in these bases,
+`tr (A U B U⋆) = ∑ i j, a_i b_j |W i j|²`. -/
+theorem re_trace_mul_eq_sum {B : Matrix ι ι 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (U : unitaryGroup ι 𝕜) :
+    RCLike.re (A * ((U : Matrix ι ι 𝕜) * B * star (U : Matrix ι ι 𝕜))).trace =
+      ∑ i, hA.eigenvalues i * ∑ j, hB.eigenvalues j *
+        ‖((hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary : unitaryGroup ι 𝕜) :
+          Matrix ι ι 𝕜) i j‖ ^ 2 := by
+  set W : unitaryGroup ι 𝕜 := hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary with hW
+  have hWm : (W : Matrix ι ι 𝕜) =
+      star (hA.eigenvectorUnitary : Matrix ι ι 𝕜) * U * hB.eigenvectorUnitary := by
+    simp [hW]
+  have htrace : (A * ((U : Matrix ι ι 𝕜) * B * star (U : Matrix ι ι 𝕜))).trace =
+      (diagonal (RCLike.ofReal ∘ hA.eigenvalues) * ((W : Matrix ι ι 𝕜) *
+        diagonal (RCLike.ofReal ∘ hB.eigenvalues) * star (W : Matrix ι ι 𝕜))).trace := by
+    conv_lhs => rw [hA.spectral_theorem, hB.spectral_theorem, Unitary.conjStarAlgAut_apply,
+      Unitary.conjStarAlgAut_apply, mul_assoc, mul_assoc, trace_mul_comm]
+    simp only [hWm, star_mul, star_star, mul_assoc]
+  rw [htrace, trace, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hentry (j : ι) :
+      ((W : Matrix ι ι 𝕜) * (diagonal (RCLike.ofReal ∘ hB.eigenvalues) : Matrix ι ι 𝕜)) i j *
+        star (W : Matrix ι ι 𝕜) j i =
+          ((hB.eigenvalues j * ‖(W : Matrix ι ι 𝕜) i j‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [mul_diagonal, star_apply, mul_right_comm]
+    simp [RCLike.star_def, RCLike.mul_conj, mul_comm]
+  rw [diag_apply, diagonal_mul, Matrix.mul_apply, Finset.sum_congr rfl fun j _ ↦ hentry j,
+    ← RCLike.ofReal_sum]
+  simp
+
+/-- A Hermitian matrix of rank at most one has its trace as an eigenvalue, and all its other
+eigenvalues vanish. -/
+theorem exists_eigenvalues_eq_trace [Nonempty ι] (hA : A.IsHermitian) (hr : A.rank ≤ 1) :
+    ∃ i, hA.eigenvalues i = RCLike.re A.trace ∧ ∀ j, j ≠ i → hA.eigenvalues j = 0 := by
+  have hsub : Subsingleton {i // hA.eigenvalues i ≠ 0} := by
+    rwa [← Fintype.card_le_one_iff_subsingleton, ← hA.rank_eq_card_non_zero_eigs]
+  obtain ⟨i, hi⟩ : ∃ i, ∀ j, j ≠ i → hA.eigenvalues j = 0 := by
+    by_cases h : ∃ i, hA.eigenvalues i ≠ 0
+    · obtain ⟨i, hi⟩ := h
+      refine ⟨i, fun j hj ↦ by_contra fun hj' ↦ hj ?_⟩
+      exact congrArg Subtype.val (Subsingleton.elim (⟨j, hj'⟩ : {i // _ ≠ _}) ⟨i, hi⟩)
+    · push Not at h
+      exact ⟨Classical.arbitrary ι, fun j _ ↦ h j⟩
+  refine ⟨i, ?_, hi⟩
+  rw [hA.re_trace_eq_sum_eigenvalues, Finset.sum_eq_single i (fun j _ hj ↦ hi j hj) (by simp)]
+
 /-- At a simple ordered eigenvalue `λᵢ`, the product `∏_{j ≠ i} (λᵢ - λⱼ)` over the remaining
 matrix-indexed eigenvalues does not vanish. -/
 theorem prod_erase_sub_eigenvalues_ne_zero (hA : A.IsHermitian)

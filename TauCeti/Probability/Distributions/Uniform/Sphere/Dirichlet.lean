@@ -112,8 +112,8 @@ theorem map_norm_sq_uniformSphereMeasure :
       (fun _ ↦ by norm_num), ← map_sq_uniformSphereMeasure, ← e.map_uniformSphereMeasure,
     Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
   congr 1 with u j
-  have h (p : Σ _ : ι, Fin 2) : e u p = Complex.orthonormalBasisOneI.repr (u.val p.1) p.2 :=
-    Pi.orthonormalBasis_repr _ u.val.ofLp p
+  have h (p : Σ _ : ι, Fin 2) : e u p = Complex.orthonormalBasisOneI.repr (u.val p.1) p.2 := by
+    simpa only [WithLp.toLp_ofLp] using Pi.orthonormalBasis_repr _ u.val.ofLp p
   simp [euclideanFiberSum_apply, Finset.sum_filter, Fintype.sum_sigma, h, Complex.sq_norm,
     Complex.normSq_apply]
   ring

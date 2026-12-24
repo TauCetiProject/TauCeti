@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Probability.Distributions.Dirichlet.LinearForm
 import TauCeti.Probability.RandomMatrices.CircularUnitary.Entries
 
@@ -53,55 +54,6 @@ namespace Matrix.IsHermitian
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Matrix ι ι ℂ}
 
-/-- In eigenbases of `A` and `B`, with `W` the matrix of `U` in these bases,
-`tr (A U B U⋆) = ∑ i j, a_i b_j |W i j|²`. -/
-private theorem re_trace_mul_eq_sum (hA : A.IsHermitian) (hB : B.IsHermitian)
-    (U : unitaryGroup ι ℂ) :
-    (A * ((U : Matrix ι ι ℂ) * B * star (U : Matrix ι ι ℂ))).trace.re =
-      ∑ i, hA.eigenvalues i * ∑ j, hB.eigenvalues j *
-        ‖((hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary : unitaryGroup ι ℂ) :
-          Matrix ι ι ℂ) i j‖ ^ 2 := by
-  set W : unitaryGroup ι ℂ := hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary with hW
-  have hWm : (W : Matrix ι ι ℂ) =
-      star (hA.eigenvectorUnitary : Matrix ι ι ℂ) * U * hB.eigenvectorUnitary := by
-    simp [hW]
-  have htrace : (A * ((U : Matrix ι ι ℂ) * B * star (U : Matrix ι ι ℂ))).trace =
-      (diagonal (RCLike.ofReal ∘ hA.eigenvalues) * ((W : Matrix ι ι ℂ) *
-        diagonal (RCLike.ofReal ∘ hB.eigenvalues) * star (W : Matrix ι ι ℂ))).trace := by
-    conv_lhs => rw [hA.spectral_theorem, hB.spectral_theorem, Unitary.conjStarAlgAut_apply,
-      Unitary.conjStarAlgAut_apply, mul_assoc, mul_assoc, trace_mul_comm]
-    simp only [hWm, star_mul, star_star, mul_assoc]
-  rw [htrace, trace, Complex.re_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  have hentry (j : ι) :
-      ((W : Matrix ι ι ℂ) * (diagonal (RCLike.ofReal ∘ hB.eigenvalues) : Matrix ι ι ℂ)) i j *
-        star (W : Matrix ι ι ℂ) j i =
-          ((hB.eigenvalues j * ‖(W : Matrix ι ι ℂ) i j‖ ^ 2 : ℝ) : ℂ) := by
-    rw [mul_diagonal, star_apply, mul_right_comm, RCLike.star_def, Complex.mul_conj,
-      Complex.normSq_eq_norm_sq]
-    simp [mul_comm]
-  rw [diag_apply, diagonal_mul, Matrix.mul_apply, sum_congr rfl fun j _ ↦ hentry j,
-    ← Complex.ofReal_sum]
-  rw [Function.comp_apply, RCLike.ofReal_eq_complex_ofReal, Complex.re_ofReal_mul,
-    Complex.ofReal_re]
-
-/-- A Hermitian matrix of rank at most one has its trace as an eigenvalue, and all its other
-eigenvalues vanish. -/
-private theorem exists_eigenvalues_eq_trace [Nonempty ι] (hA : A.IsHermitian) (hr : A.rank ≤ 1) :
-    ∃ i, hA.eigenvalues i = A.trace.re ∧ ∀ j, j ≠ i → hA.eigenvalues j = 0 := by
-  have hsub : Subsingleton {i // hA.eigenvalues i ≠ 0} := by
-    rwa [← Fintype.card_le_one_iff_subsingleton, ← hA.rank_eq_card_non_zero_eigs]
-  obtain ⟨i, hi⟩ : ∃ i, ∀ j, j ≠ i → hA.eigenvalues j = 0 := by
-    by_cases h : ∃ i, hA.eigenvalues i ≠ 0
-    · obtain ⟨i, hi⟩ := h
-      refine ⟨i, fun j hj ↦ by_contra fun hj' ↦ hj ?_⟩
-      exact congrArg Subtype.val (Subsingleton.elim (⟨j, hj'⟩ : {i // _ ≠ _}) ⟨i, hi⟩)
-    · push Not at h
-      exact ⟨Classical.arbitrary ι, fun j _ ↦ h j⟩
-  refine ⟨i, ?_, hi⟩
-  rw [hA.trace_eq_sum_eigenvalues, sum_eq_single i (fun j _ hj ↦ by simp [hi j hj]) (by simp)]
-  simp
-
 /-- **The law of `tr (A U B U⋆)` for a Haar-random unitary matrix `U`**, where `A` and `B` are
 Hermitian and `A` has rank at most one: it is the law of `tr A * ∑ i, b_i x_i`, where `b` are the
 eigenvalues of `B` and `x` is uniform on the simplex. -/
@@ -129,8 +81,9 @@ theorem map_re_trace_mul_haarProb_unitaryGroup [Nonempty ι] (hA : A.IsHermitian
         (fun U : unitaryGroup ι ℂ ↦ WithLp.toLp 2 fun j ↦ ‖(U : Matrix ι ι ℂ) i j‖ ^ 2) ∘
           fun U ↦ hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary := by
     funext U
-    rw [re_trace_mul_eq_sum hA hB, sum_eq_single i (fun j _ hj ↦ by rw [hi0 j hj, zero_mul])
-      (by simp), hi]
+    rw [← RCLike.re_eq_complex_re, re_trace_mul_eq_sum hA hB,
+      sum_eq_single i (fun j _ hj ↦ by rw [hi0 j hj, zero_mul])
+        (by simp), hi]
     simp only [Function.comp_apply]
   rw [hfun, ← Measure.map_map (by fun_prop) (hcont.measurable.comp hmp.measurable),
     ← Measure.map_map hcont.measurable hmp.measurable, hmp.map_eq,
@@ -195,7 +148,7 @@ theorem integral_exp_trace_mul_unitaryGroup (hA : A.IsHermitian) (hB : B.IsHermi
     intro h0
     have hall (j : ι) : hA.eigenvalues j = 0 := by
       by_cases hj : j = i
-      · rw [hj, hi, h0]
+      · exact hj ▸ hi.trans h0
       · exact hi0 j hj
     simp [hA.rank_eq_card_non_zero_eigs, hall] at hr
   rw [hA.integral_exp_trace_mul_eq_mgf hB hr.le,

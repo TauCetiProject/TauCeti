@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Lagrange
 import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Probability.Distributions.Dirichlet.MixedMoments
-import TauCeti.Probability.Moments.BoundedSeries
+import TauCeti.Probability.Moments.Bounded
 
 /-!
 # Linear forms of a uniform point of the simplex
@@ -100,8 +100,7 @@ theorem mgf_sum_mul_dirichletMeasure_one {b : ι → ℝ} (hb : Function.Injecti
   set n := Fintype.card ι - 1 with hn
   have hprod (j : ι) : (∏ i ∈ univ.erase j, (t * (b j - b i)))⁻¹ =
       (t ^ n)⁻¹ * Lagrange.nodalWeight univ b j := by
-    rw [prod_mul_distrib, prod_const, card_erase_of_mem (mem_univ j), card_univ, ← hn, mul_inv,
-      Lagrange.nodalWeight, prod_inv_distrib]
+    simp [Lagrange.nodalWeight, prod_mul_distrib, prod_inv_distrib, hn, mul_comm]
   -- The exponential series of the closed form; its first `n - 1` terms vanish.
   have hexp : HasSum (fun m : ℕ ↦ (n ! : ℝ) * ((t ^ n)⁻¹ * (t ^ m / m !) *
       ∑ j, b j ^ m * Lagrange.nodalWeight univ b j))

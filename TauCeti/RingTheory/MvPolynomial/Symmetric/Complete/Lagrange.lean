@@ -14,9 +14,9 @@ import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 # Complete homogeneous symmetric polynomials at distinct points
 
 For `n ≥ 1` distinct points `b_j` of a field, with the Lagrange weights
-`w_j = ∏_{k ≠ j} (b_j - b_k)⁻¹`, the moments `∑_j b_j ^ m w_j` vanish for `m < n - 1`, and for
+`w_j = ∏_{i ≠ j} (b_j - b_i)⁻¹`, the moments `∑_j b_j ^ m w_j` vanish for `m < n - 1`, and for
 `m ≥ n - 1` they are the values `h_{m - n + 1}(b)` of the complete homogeneous symmetric
-polynomials. In particular `h_k(b) = ∑_j b_j ^ (n - 1 + k) / ∏_{k ≠ j} (b_j - b_k)`.
+polynomials. In particular `h_k(b) = ∑_j b_j ^ (n - 1 + k) / ∏_{i ≠ j} (b_j - b_i)`.
 
 ## Main results
 
@@ -66,7 +66,7 @@ private theorem sum_C_nodalWeight_mul_prod_erase [Nonempty σ] {b : σ → K}
     using h'
 
 /-- **The generating function of the moments of the Lagrange weights.** For distinct points `b_j`,
-`n ≥ 1` in number, with weights `w_j = ∏_{k ≠ j} (b_j - b_k)⁻¹`,
+`n ≥ 1` in number, with weights `w_j = ∏_{i ≠ j} (b_j - b_i)⁻¹`,
 `∑_m (∑_j b_j ^ m w_j) X ^ m = X ^ (n - 1) ∑_k h_k(b) X ^ k`. -/
 theorem mk_sum_pow_mul_nodalWeight (R : Type*) [CommSemiring R] [Algebra R K] [Nonempty σ]
     {b : σ → K} (hb : Function.Injective b) :
@@ -89,7 +89,7 @@ theorem mk_sum_pow_mul_nodalWeight (R : Type*) [CommSemiring R] [Algebra R K] [N
     PowerSeries.C (nodalWeight univ b j) * (PowerSeries.mk fun m ↦ b j ^ m) * hh
 
 /-- **The moments of the Lagrange weights.** For `n ≥ 1` distinct points `b_j` with the weights
-`w_j = ∏_{k ≠ j} (b_j - b_k)⁻¹`, the moment `∑_j b_j ^ m w_j` is `h_{m - (n - 1)}(b)` if
+`w_j = ∏_{i ≠ j} (b_j - b_i)⁻¹`, the moment `∑_j b_j ^ m w_j` is `h_{m - (n - 1)}(b)` if
 `n - 1 ≤ m`, and `0` otherwise. -/
 theorem sum_pow_mul_nodalWeight (R : Type*) [CommSemiring R] [Algebra R K] [Nonempty σ] {b : σ → K}
     (hb : Function.Injective b) (m : ℕ) :

@@ -131,6 +131,13 @@ theorem map_smul_haarProb_unitaryGroup (x : sphere (0 : EuclideanSpace ℂ ι) 1
     (uniformSphereMeasure (EuclideanSpace ℂ ι)) x
   rwa [measure_univ, one_smul, eq_comm] at h
 
+/-- A Haar-random unitary matrix sends a fixed unit vector to a uniform point on the sphere. -/
+theorem hasLaw_smul_haarProb_unitaryGroup (x : sphere (0 : EuclideanSpace ℂ ι) 1) :
+    HasLaw (· • x) (uniformSphereMeasure (EuclideanSpace ℂ ι))
+      (haarProb (Matrix.unitaryGroup ι ℂ)) where
+  aemeasurable := (measurable_smul_const x).aemeasurable
+  map_eq := map_smul_haarProb_unitaryGroup x
+
 end UnitaryGroup
 
 end TauCeti.Probability
