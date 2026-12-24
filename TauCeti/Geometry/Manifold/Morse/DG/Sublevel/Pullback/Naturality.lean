@@ -298,7 +298,11 @@ theorem dgMorseStrictSuperlevelCochainPullbackHomHomotopy_hom (𝓕 : DGLocalSys
               (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀
                 a))).twistedCochainComplexRestrictScalarsObjIso
             (loopChainMap R g hg) 𝓕).inv.f j := by
-  -- The two equalities unfolding the pullbacks contribute zero homotopies.
+  -- The two equalities unfolding the pullbacks contribute zero homotopies. The last step uses
+  -- `Homotopy.trans_hom`, `Homotopy.ofEq_hom` and `Homotopy.compRight_hom` by definition: the
+  -- homotopy is between maps of `dgMorseStrictSuperlevelCochainComplex`, its pieces between maps of
+  -- `twistedCochainComplex`, and the two agree only after unfolding, so neither `rw` nor `simp`
+  -- can apply these lemmas in the goal.
   rw [← HomologicalComplex.comp_f]
   exact (add_zero _).trans (zero_add _)
 
@@ -381,7 +385,11 @@ theorem dgMorseSublevelCochainPullbackHomHomotopy_hom (𝓕 : DGLocalSystem Y y�
               (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀
                 a))).twistedCochainComplexRestrictScalarsObjIso
             (loopChainMap R g hg) 𝓕).inv.f j := by
-  -- The two equalities unfolding the pullbacks contribute zero homotopies.
+  -- The two equalities unfolding the pullbacks contribute zero homotopies. The last step uses
+  -- `Homotopy.trans_hom`, `Homotopy.ofEq_hom` and `Homotopy.compRight_hom` by definition: the
+  -- homotopy is between maps of `dgMorseSublevelCochainComplex`, its pieces between maps of
+  -- `twistedCochainComplex`, and the two agree only after unfolding, so neither `rw` nor `simp`
+  -- can apply these lemmas in the goal.
   rw [← HomologicalComplex.comp_f]
   exact (add_zero _).trans (zero_add _)
 
