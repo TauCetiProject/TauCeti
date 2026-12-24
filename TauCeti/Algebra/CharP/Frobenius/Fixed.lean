@@ -74,6 +74,7 @@ valuation ring of `ℂ_p`, the fixed subring has exactly `q` elements.
   subring is a perfect ring.
 * `TauCeti.finite_frobeniusFixedSubring` and `TauCeti.isField_frobeniusFixedSubring`: in a domain
   of characteristic `p` and for `n ≠ 0` the fixed subring is finite, and it is a field.
+  `TauCeti.instFiniteFrobeniusFixedSubring` is the finiteness as an instance, under `[NeZero n]`.
   `TauCeti.finite_frobeniusFixedSubring_of_ne_one` is the finiteness for a domain given with its
   exponential characteristic `p ≠ 1`.
 * `TauCeti.natCard_frobeniusFixedSubring_le` and `TauCeti.natCard_frobeniusFixedSubring_of_splits`:
@@ -231,12 +232,16 @@ theorem mem_frobeniusFixedSubring_iff_mem_roots (hn : n ≠ 0) {a : A} :
     mem_frobeniusFixedSubring, IsRoot.def, eval_sub, eval_pow, eval_X, sub_eq_zero]
 
 /-- The Frobenius-fixed subring of a domain of characteristic `p` is finite once `n ≠ 0`, being a
-set of roots of a nonzero polynomial. This is not an instance: at `n = 0` the subring is the whole
-of `A`, which need not be finite. -/
+set of roots of a nonzero polynomial. At `n = 0` the subring is the whole of `A`, which need not be
+finite, so the instance `instFiniteFrobeniusFixedSubring` assumes `[NeZero n]`. -/
 theorem finite_frobeniusFixedSubring (n : ℕ) (hn : n ≠ 0) :
     Finite ↥(frobeniusFixedSubring A p n) :=
   ((X ^ p ^ n - X : A[X]).roots.finite_toSet.subset
     fun _ ha ↦ (mem_frobeniusFixedSubring_iff_mem_roots A p hn).mp ha).to_subtype
+
+/-- The Frobenius-fixed subring of a domain of characteristic `p` is finite for `n ≠ 0`. -/
+instance instFiniteFrobeniusFixedSubring [NeZero n] : Finite ↥(frobeniusFixedSubring A p n) :=
+  finite_frobeniusFixedSubring A p n (NeZero.ne n)
 
 /-- **The Frobenius-fixed subring of a domain is a field.** In a domain of characteristic `p` and
 for `n ≠ 0`, the subring fixed by the `p ^ n`-power Frobenius is a finite domain, hence a field. -/

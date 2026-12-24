@@ -35,7 +35,8 @@ multiplicatively) acts on `W(R)` by ring endomorphisms, `(n, g)` acting by `φ ^
 * `WittVector.coeff_smul`: `G` acts on Witt coordinates.
 * `WittVector.smul_teichmuller`: `g • [r] = [g • r]`.
 * `WittVector.frobenius_smul`, `WittVector.frobeniusEquiv_symm_smul`: the action commutes with
-  Frobenius and with its inverse.
+  Frobenius and with its inverse; `WittVector.frobeniusEquiv_pow_smul` and
+  `WittVector.frobeniusEquiv_pow_symm_smul` are the versions for `φ ^ a` and its inverse.
 * `WittVector.map_smul_of_map_smul`: an equivariant ring homomorphism `f` induces an equivariant
   map `W(f)`.
 -/
@@ -105,6 +106,22 @@ variable [CharP R p] [PerfectRing R p]
 theorem frobeniusEquiv_symm_smul (g : G) (x : WittVector p R) :
     (frobeniusEquiv p R).symm (g • x) = g • (frobeniusEquiv p R).symm x :=
   (map_frobeniusEquiv_symm _ x).symm
+
+/-- The action of `G` commutes with the powers of the Witt-vector Frobenius of a perfect ring. -/
+@[simp]
+theorem frobeniusEquiv_pow_smul (a : ℕ) (g : G) (x : WittVector p R) :
+    (frobeniusEquiv p R ^ a) (g • x) = g • (frobeniusEquiv p R ^ a) x := by
+  induction a with
+  | zero => simp
+  | succ a ih => rw [pow_succ', RingAut.mul_apply, RingAut.mul_apply, ih, frobeniusEquiv_apply,
+      frobenius_smul]
+
+/-- The action of `G` commutes with the inverses of the powers of the Witt-vector Frobenius of a
+perfect ring. -/
+@[simp]
+theorem frobeniusEquiv_pow_symm_smul (a : ℕ) (g : G) (x : WittVector p R) :
+    (frobeniusEquiv p R ^ a).symm (g • x) = g • (frobeniusEquiv p R ^ a).symm x := by
+  rw [RingEquiv.symm_apply_eq, frobeniusEquiv_pow_smul, RingEquiv.apply_symm_apply]
 
 end Perfect
 
