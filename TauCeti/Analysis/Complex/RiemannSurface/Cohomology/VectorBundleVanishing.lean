@@ -41,8 +41,8 @@ An effective divisor is given by a list `d` of points, and its line bundle `𝒪
 in which a list presents its divisor. The fibres of `V ⊗ 𝒪(d)` carry their module topology.
 
 The argument does not use Serre duality. The dimensions `h¹(V(n p))` decrease, hence stabilize, and
-then the global sections of a twist `W = V(m p)` take every value at `p`. Sections with independent
-values at `p` form a holomorphic map from a trivial bundle to `W` which is an isomorphism off
+then the global sections of a twist `W = V(m p)` take every value at `p`. Sections whose values at
+`p` form a basis give a holomorphic map from a trivial bundle to `W` which is an isomorphism off
 isolated points, and stays one after further twists. Such a map is onto on `H¹`, and `H¹` of a high
 twist of a trivial bundle vanishes by the case of line bundles. The comparison of `V((n + 1) p)`
 with `V ⊗ 𝒪(d)` is another map of this kind.

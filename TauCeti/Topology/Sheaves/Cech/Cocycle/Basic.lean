@@ -74,7 +74,8 @@ the Čech complex exist. For `ι = Fin 2` this allows modules in any universe.
 * `TauCeti.Topology.CechOne.toHomology_cocyclesMap₁OfHom`: compatibility with the map induced by a
   morphism of presheaves.
 * `TauCeti.Topology.CechOne.exists_cocyclesMap₁OfHom_eq`: a morphism of presheaves which is
-  bijective over the intersections of distinct members is onto on cocycles.
+  bijective on the sections over every open contained in the intersection of two distinct members is
+  onto on cocycles.
 * `TauCeti.Topology.CechOne.subsingleton_homology_one_iff`: the degree one cohomology vanishes if
   and only if every cocycle is a coboundary.
 * `TauCeti.Topology.CechOne.subsingleton_homology_one_fin_two_iff`: for a family of two opens, the

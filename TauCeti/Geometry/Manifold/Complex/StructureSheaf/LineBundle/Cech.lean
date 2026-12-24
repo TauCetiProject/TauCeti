@@ -52,8 +52,9 @@ needs `X` to be a nonempty compact connected complex manifold without boundary
   one-cocycles of holomorphic sections.
 * `TauCeti.holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv`: isomorphic
   holomorphic vector bundles have the same vanishing of Čech cohomology in every degree.
-* `TauCeti.holomorphicSectionCechCohomology.map_homOfLinearMap_one_surjective`: a holomorphic
-  bundle map which is an isomorphism off a set of isolated points is onto on degree one cohomology.
+* `TauCeti.holomorphicSectionCechCohomology.map_homOfLinearMap_one_surjective`: a holomorphic map
+  from a vector bundle of finite rank which is an isomorphism on the fibres over a codiscrete set is
+  onto on degree one cohomology.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_trivial_zero`: on a nonempty compact connected
   complex manifold the trivial line bundle has a one-dimensional `H⁰`.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_prod`: dimensions of finite-dimensional
@@ -94,8 +95,8 @@ theorem cocycle_apply_add {ι : Type*} {U : ι → Opens (TopCat.of X)}
   rw [← sub_eq_zero, ← h]
   abel
 
-/-- A holomorphic bundle map which is an isomorphism on the fibres over an open set `U` is
-bijective on the holomorphic sections over `U`. -/
+/-- A holomorphic map from a vector bundle of finite rank which is an isomorphism on the fibres over
+an open set `U` is bijective on the holomorphic sections over `U`. -/
 theorem homOfLinearMap_app_bijective {X : Type u} [TopologicalSpace X] [ChartedSpace H X]
     [FiniteDimensional ℂ F]
     {V : X → Type v} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
@@ -163,10 +164,10 @@ theorem isZero_iff_of_continuousLinearEquiv [FiniteDimensional ℂ F₁]
     ((sheafToPresheaf _ _).mapIso (holomorphicSectionSheaf.isoOfLinearEquiv
       (fun x ↦ (e x).toLinearEquiv) he (contMDiff_bundle_symm e he))))
 
-/-- **A bundle map which is generically an isomorphism is onto on `H¹`.** If a holomorphic bundle
-map `e : V₁ → V₂` is an isomorphism on the fibres off a set of isolated points, then the map
-`H¹(X, V₁) → H¹(X, V₂)` it induces is surjective. For instance `V₂` may be a twist of `V₁` by an
-effective divisor on a curve. -/
+/-- **A bundle map which is generically an isomorphism is onto on `H¹`.** Let `V₁` have finite
+rank. If a holomorphic bundle map `e : V₁ → V₂` is an isomorphism on the fibres over a codiscrete
+set, then the map `H¹(X, V₁) → H¹(X, V₂)` it induces is surjective. For instance `V₂` may be a twist
+of `V₁` by an effective divisor on a curve. -/
 theorem map_homOfLinearMap_one_surjective [FiniteDimensional ℂ F₁] (e : ∀ x, V₁ x →L[ℂ] V₂ x)
     (he : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
       (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd)))

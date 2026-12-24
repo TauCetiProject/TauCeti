@@ -58,7 +58,8 @@ have the same class in `H¹(X, P)`
   covers whose restrictions to the pairwise intersections have the same class there have the same
   class in the Čech cohomology of `X`.
 * `TauCeti.Topology.CechOne.map_cechCohomology_one_surjective_of_mem_codiscrete`: a morphism of
-  presheaves which is bijective off a set of isolated points is onto on `H¹(X, -)`.
+  presheaves which is bijective on the sections over every open subset of a codiscrete set is onto
+  on `H¹(X, -)`.
 
 ## References
 
