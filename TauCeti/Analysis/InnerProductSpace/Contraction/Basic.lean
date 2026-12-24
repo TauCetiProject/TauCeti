@@ -21,7 +21,7 @@ norm `S` preserves. Then the functional `re ⟪·, u⟫` is dominated by `‖u�
 boundary at `u / ‖u‖`, so the Euclidean support functional at that point also supports it.
 
 These are the inequalities satisfied at the contact points of John's position; see
-`TauCeti.Analysis.InnerProductSpace.JohnEllipsoid`.
+`TauCeti.Analysis.InnerProductSpace.JohnEllipsoid.Basic`.
 
 On a complex Hilbert space, the defect operator `D = √(1 - V⋆V)` of a contraction `V` satisfies
 `‖V x‖² + ‖D x‖² = ‖x‖²`.
