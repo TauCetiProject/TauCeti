@@ -210,6 +210,8 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.det_eval_eq_zero_of_card_lt_of_forall_support_subset`: over any commutative ring, an
   evaluation matrix `(Q j).eval (α i)` has zero determinant when a finset `s` of cardinality
   strictly greater than `t.card` indexes polynomials `Q j` each with `support ⊆ t`.
+* `TauCeti.det_of_zpow_add`: the factor `(∏ r) ^ c` of a generalized Vandermonde determinant
+  `det (r i ^ (c + k j))` with integer exponents.
 * `Nat.Prime.not_natCast_dvd_det_vandermonde_of_injective`: for a prime `p`, if `γ : Fin n → ℤ`
   is injective modulo `p`, then `p` does not divide the Vandermonde determinant of `γ`.
 -/
@@ -990,6 +992,18 @@ theorem det_eval_eq_zero_of_card_lt_of_forall_support_subset {R ι : Type*} [Com
       ← Finset.sum_coe_sort t, ← Equiv.sum_comp e.symm]
   rw [hrow]
   exact Submodule.sum_mem _ fun d _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨d, rfl⟩)
+
+/-- **The factor `(∏ r) ^ c` of a generalized Vandermonde determinant**, with integer exponents:
+`det (r i ^ (c + k j)) = (∏ r) ^ c * det (r i ^ k j)` for nonzero `r i`. -/
+theorem det_of_zpow_add {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {r : n → K}
+    (hr : ∀ i, r i ≠ 0) (c : ℤ) (k : n → ℤ) :
+    (Matrix.of fun i j ↦ r i ^ (c + k j)).det =
+      (∏ i, r i) ^ c * (Matrix.of fun i j ↦ r i ^ k j).det := by
+  have h : (Matrix.of fun i j ↦ r i ^ (c + k j)) =
+      Matrix.of fun i j ↦ r i ^ c * Matrix.of (fun i j ↦ r i ^ k j) i j := by
+    ext i j
+    simp [zpow_add₀ (hr i)]
+  rw [h, Matrix.det_mul_column, Finset.prod_zpow]
 
 /-- If `γ : Fin n → ℤ` is injective modulo a prime `p`, then `p` does not divide the integer
 Vandermonde determinant of `γ`. -/
