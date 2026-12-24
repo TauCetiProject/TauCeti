@@ -62,10 +62,10 @@ automorphisms. -/
 theorem centerPositiveProjection_pointsAction (ρ : W →* Aut H.obj) (w : W)
     (x : WithConv (H.obj →ₐ[ℂ] ℂ)) :
     hH.centerPositiveProjection (pointsAction ρ ℂ w x) =
-      CrossedCocycle.centerAction (pointsAction ρ ℂ) w (hH.centerPositiveProjection x) := by
+      (pointsAction ρ ℂ).centerAction w (hH.centerPositiveProjection x) := by
   apply Subtype.ext
   rw [pointsAction_apply, coe_centerPositiveProjection_mapDomain hH hH,
-    CrossedCocycle.coe_centerAction_apply, pointsAction_apply]
+    MonoidHom.coe_centerAction_apply, pointsAction_apply]
 
 /-- **The canonical tempered twist.** The twist of an essentially tempered crossed cocycle `c` by
 the inverse of its positive part is tempered. -/
@@ -84,7 +84,7 @@ if some continuous central twist of it is tempered. -/
 theorem isEssentiallyTempered_iff_exists_isTempered_centralTwist [TopologicalSpace W]
     {ρ : W →* Aut H.obj} {c : CrossedCocycle (pointsAction ρ ℂ)} (hc : Continuous c) :
     c.IsEssentiallyTempered ↔
-      ∃ a : CrossedCocycle (CrossedCocycle.centerAction (pointsAction ρ ℂ)),
+      ∃ a : CrossedCocycle (pointsAction ρ ℂ).centerAction,
         Continuous a ∧ (c.centralTwist a).IsTempered :=
   CrossedCocycle.isEssentiallyTempered_iff_exists_isTempered_centralTwist hc
     hH.continuous_centerPositiveProjection (hH.centerPositiveProjection_pointsAction ρ)

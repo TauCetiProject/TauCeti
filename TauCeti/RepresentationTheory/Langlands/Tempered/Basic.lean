@@ -73,7 +73,7 @@ open scoped IsMulCommutative
 namespace TauCeti.CrossedCocycle
 
 variable {Γ H : Type*} [Monoid Γ] [Group H] {α : Γ →* MulAut H}
-  {c : CrossedCocycle α} {a : CrossedCocycle (centerAction α)}
+  {c : CrossedCocycle α} {a : CrossedCocycle α.centerAction}
 
 /-! ### Tempered crossed cocycles -/
 
@@ -253,7 +253,7 @@ variable [WeaklyLocallyCompactSpace H] {e : H →* Subgroup.center H}
 homomorphism which is idempotent on the centre and has compact kernel there. Twisting an
 essentially tempered crossed cocycle `c` by `γ ↦ (e (c γ))⁻¹` gives a tempered one. -/
 theorem IsEssentiallyTempered.isTempered_centralTwist_inv_map (hc : c.IsEssentiallyTempered)
-    (he : Continuous e) (heα : ∀ γ x, e (α γ x) = centerAction α γ (e x))
+    (he : Continuous e) (heα : ∀ γ x, e (α γ x) = α.centerAction γ (e x))
     (hee : ∀ z : Subgroup.center H, e (e z) = e z)
     (hK : IsCompact {z : Subgroup.center H | e z = 1}) :
     (c.centralTwist (c.map e heα)⁻¹).IsTempered := by
@@ -279,11 +279,11 @@ continuous crossed cocycle is essentially tempered if and only if some continuou
 it is tempered. -/
 theorem isEssentiallyTempered_iff_exists_isTempered_centralTwist [TopologicalSpace Γ]
     (hc : Continuous c) (he : Continuous e)
-    (heα : ∀ γ x, e (α γ x) = centerAction α γ (e x))
+    (heα : ∀ γ x, e (α γ x) = α.centerAction γ (e x))
     (hee : ∀ z : Subgroup.center H, e (e z) = e z)
     (hK : IsCompact {z : Subgroup.center H | e z = 1}) :
     c.IsEssentiallyTempered ↔
-      ∃ a : CrossedCocycle (centerAction α), Continuous a ∧ (c.centralTwist a).IsTempered := by
+      ∃ a : CrossedCocycle α.centerAction, Continuous a ∧ (c.centralTwist a).IsTempered := by
   refine ⟨fun h ↦ ⟨(c.map e heα)⁻¹, ?_, h.isTempered_centralTwist_inv_map he heα hee hK⟩,
     fun ⟨_, _, h⟩ ↦ h.isEssentiallyTempered_of_centralTwist⟩
   rw [funext (inv_apply _)]

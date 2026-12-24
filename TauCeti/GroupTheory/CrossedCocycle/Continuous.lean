@@ -42,7 +42,7 @@ theorem continuous_map {K : Type*} [Group K] [TopologicalSpace K] {β : Γ →* 
   exact funext (map_apply u hu c)
 
 /-- A continuous central twist of a continuous crossed cocycle is continuous. -/
-theorem continuous_centralTwist [ContinuousMul H] {a : CrossedCocycle (centerAction α)}
+theorem continuous_centralTwist [ContinuousMul H] {a : CrossedCocycle α.centerAction}
     (hc : Continuous c) (ha : Continuous a) : Continuous (c.centralTwist a) := by
   rw [funext (centralTwist_apply c a)]
   exact (continuous_subtypeVal.comp ha).mul hc

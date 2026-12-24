@@ -17,7 +17,7 @@ inclusion of the centre.
 
 ## Main definitions
 
-* `TauCeti.CrossedCocycle.centerAction`: the action on the centre.
+* `MonoidHom.centerAction`: the action on the centre.
 * `TauCeti.CrossedCocycle.centralTwist`: the product of a crossed cocycle with a central one.
 
 ## Main results
@@ -32,9 +32,9 @@ public section
 open Subgroup
 open scoped IsMulCommutative
 
-namespace TauCeti.CrossedCocycle
+namespace MonoidHom
 
-variable {Γ H : Type*} [Monoid Γ] [Group H] {α : Γ →* MulAut H}
+variable {Γ H : Type*} [Monoid Γ] [Group H]
 
 /-- The action on the centre induced by an action on a group. -/
 def centerAction (α : Γ →* MulAut H) : Γ →* MulAut (Subgroup.center H) :=
@@ -43,24 +43,30 @@ def centerAction (α : Γ →* MulAut H) : Γ →* MulAut (Subgroup.center H) :=
 /-- The action on the centre is the restriction of the action on the group. -/
 @[simp]
 theorem coe_centerAction_apply (α : Γ →* MulAut H) (γ : Γ) (z : Subgroup.center H) :
-    (centerAction α γ z : H) = α γ z := by
-  rw [centerAction, MonoidHom.comp_apply, MulAut.characteristic_apply_apply_coe]
+    (α.centerAction γ z : H) = α γ z := by
+  rw [centerAction, comp_apply, MulAut.characteristic_apply_apply_coe]
 
 /-- The action on the centre is compatible with restriction along a homomorphism. -/
 theorem centerAction_comp {Δ : Type*} [Monoid Δ] (α : Γ →* MulAut H) (f : Δ →* Γ) :
-    centerAction (α.comp f) = (centerAction α).comp f := by
-  rw [centerAction, centerAction, MonoidHom.comp_assoc]
+    (α.comp f).centerAction = α.centerAction.comp f := by
+  rw [centerAction, centerAction, comp_assoc]
+
+end MonoidHom
+
+namespace TauCeti.CrossedCocycle
+
+variable {Γ H : Type*} [Monoid Γ] [Group H] {α : Γ →* MulAut H}
 
 /-- The **central twist** `γ ↦ a γ * c γ` of a crossed cocycle `c` by a crossed cocycle `a` with
 values in the centre. -/
-def centralTwist (c : CrossedCocycle α) (a : CrossedCocycle (centerAction α)) :
+def centralTwist (c : CrossedCocycle α) (a : CrossedCocycle α.centerAction) :
     CrossedCocycle α :=
   c.mulMap (Subgroup.center H).subtype (fun γ z ↦ by
     rw [twistAction_apply, eq_mul_inv_iff_mul_eq, subtype_apply, subtype_apply,
-      ← coe_centerAction_apply]
-    exact (centerAction α γ z).property.comm (c γ)) a
+      ← MonoidHom.coe_centerAction_apply]
+    exact (α.centerAction γ z).property.comm (c γ)) a
 
-variable (c : CrossedCocycle α) (a b : CrossedCocycle (centerAction α))
+variable (c : CrossedCocycle α) (a b : CrossedCocycle α.centerAction)
 
 @[simp]
 theorem centralTwist_apply (γ : Γ) : c.centralTwist a γ = a γ * c γ :=
@@ -77,13 +83,13 @@ theorem centralTwist_centralTwist :
   ext fun γ ↦ by simp [mul_assoc]
 
 /-- Restriction along a homomorphism `f` commutes with central twists. The restriction of `a` is a
-crossed cocycle for `(centerAction α).comp f`, which is `centerAction (α.comp f)` by
-`centerAction_comp`. -/
+crossed cocycle for `α.centerAction.comp f`, which is `(α.comp f).centerAction` by
+`MonoidHom.centerAction_comp`. -/
 @[simp]
 theorem comap_centralTwist {Δ : Type*} [Monoid Δ] (f : Δ →* Γ) :
     (c.centralTwist a).comap f = (c.comap f).centralTwist
       ((a.comap f).map (MonoidHom.id _) fun δ z ↦ by
-        rw [centerAction_comp, MonoidHom.id_apply, MonoidHom.id_apply]) :=
+        rw [MonoidHom.centerAction_comp, MonoidHom.id_apply, MonoidHom.id_apply]) :=
   ext fun δ ↦ by simp
 
 /-- Central twists commute with conjugation. -/
