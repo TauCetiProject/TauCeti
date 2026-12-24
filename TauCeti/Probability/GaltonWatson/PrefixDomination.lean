@@ -113,8 +113,8 @@ private theorem natCast_mul_infinitePi_wordCylinder_inter_le {C : ℝ≥0}
 
 /-- **Prefixes of a forest with exactly `n` vertices.** Let `ν` be an offspring law of mean at least
 `1` and finite variance, let `x` be a sequence of independent letters of law `ν` and let `S` be the
-walk with steps `x i - 1`. There is a constant `C` such that, for all `r`, `n`, `k` and every set `A` of
-words, `(n - k) P(S first equals -r at time n, x 0 ⋯ x (k - 1) ∈ A)` is at most
+walk with steps `x i - 1`. There is a constant `C` such that, for all `r`, `n`, `k` and every set
+`A` of words, `(n - k) P(S first equals -r at time n, x 0 ⋯ x (k - 1) ∈ A)` is at most
 `C P(S > -r before time n, x 0 ⋯ x (k - 1) ∈ A)`. For `k ≥ n` the left side is `0`. -/
 theorem exists_natCast_sub_mul_infinitePi_prefix_le (hmean : 1 ≤ ν.offspringMean)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
