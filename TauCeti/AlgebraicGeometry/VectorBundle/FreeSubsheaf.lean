@@ -43,8 +43,9 @@ generic point.
 
 Comparing a vector bundle with a trivial one by such a modification reduces statements about the
 degree of vector bundles on curves to the trivial bundle, line bundles and finitely supported
-sheaves, as for the degree of a tensor product,
-`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_tensor_of_isCurveOver`.
+sheaves, through `FiniteLocallyFreeSheaf.FixedRank.apply_eq_apply_free_of_forall_mono`, as for the
+degree of the dual, `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_dual`, and of the
+determinant, `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_eulerDegree_determinant_obj`.
 
 ## Main results
 
@@ -58,7 +59,7 @@ sheaves, as for the degree of a tensor product,
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Lemma II.5.14.
 * [The Stacks Project, Section 33.44, Degrees on curves](https://stacks.math.columbia.edu/tag/0AYQ),
-  Lemma 0AYX, the degree of a tensor product of vector bundles, which this comparison serves.
+  whose degree formulas this comparison serves.
 -/
 
 public section

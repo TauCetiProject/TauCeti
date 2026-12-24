@@ -29,7 +29,12 @@ The germ and stalk-algebra declarations above are adapted from the
 [lookahead formalization](https://github.com/roed-math/TauCeti-w2-fresh/tree/678c1bad7a8c53d6cffb49946b9fefc73d4c0435).
 
 The stalk maps and the corresponding algebra maps commute around a commutative square of schemes
-(`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`).
+(`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`). For a composite `a ≫ b`,
+the ideal of the fibre through `x` is computed in two steps (`map_maximalIdeal_stalkMap_comp`).
+
+A morphism from the spectrum of a local ring factors through `Spec 𝒪_{X,x} ⟶ X` at the image `x` of
+the closed point, also when `x` is only propositionally that image
+(`AlgebraicGeometry.Scheme.exists_eq_SpecMap_comp_fromSpecStalk`).
 -/
 
 public section
@@ -146,4 +151,31 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_congr {A B C D : Scheme.{u}}
     Category.assoc, CommRingCat.hom_comp, RingHom.comp_assoc] using
       congrArg CommRingCat.Hom.hom (stalkMap_comp_congr f₁ g₁ f₂ g₂ hcomm hb hc hd₁ hd₂)
 
+/-- The ideal `𝔪_{(a ≫ b) x} 𝒪_{U,x}` of the fibre of a composite `a ≫ b` through `x` is the image
+under the stalk map of `a` of the ideal `𝔪_{b (a x)} 𝒪_{V,a x}` of the fibre of `b`. -/
+theorem map_maximalIdeal_stalkMap_comp {U V W : Scheme.{u}} (a : U ⟶ V) (b : V ⟶ W) (x : U) :
+    (IsLocalRing.maximalIdeal (W.presheaf.stalk ((a ≫ b) x))).map ((a ≫ b).stalkMap x).hom =
+      ((IsLocalRing.maximalIdeal (W.presheaf.stalk (b (a x)))).map (b.stalkMap (a x)).hom).map
+        (a.stalkMap x).hom :=
+  -- The stalks of `W` at `(a ≫ b) x` and at `b (a x)` agree by definition, as in the statement of
+  -- `Scheme.Hom.stalkMap_comp`. The type of `φ` puts the maximal ideal in the second one.
+  (congrArg (fun φ : W.presheaf.stalk (b (a x)) ⟶ _ ↦ Ideal.map φ.hom _)
+    (Scheme.Hom.stalkMap_comp a b x)).trans (Ideal.map_map _ _).symm
+
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+/-- A morphism `l : Spec A ⟶ X` from the spectrum of a local ring sending the closed point to `x`
+factors through `Spec 𝒪_{X,x} ⟶ X`. This is Mathlib's
+`AlgebraicGeometry.Scheme.Spec_stalkClosedPointTo_fromSpecStalk` at a point `x` only
+propositionally equal to the image of the closed point. -/
+theorem exists_eq_SpecMap_comp_fromSpecStalk {X : Scheme.{u}} {A : CommRingCat.{u}}
+    [IsLocalRing A] (l : Spec A ⟶ X) {x : X} (h : l (IsLocalRing.closedPoint A) = x) :
+    ∃ φ : X.presheaf.stalk x ⟶ A, l = Spec.map φ ≫ X.fromSpecStalk x := by
+  subst h
+  exact ⟨_, (Spec_stalkClosedPointTo_fromSpecStalk l).symm⟩
+
+end AlgebraicGeometry.Scheme
