@@ -86,7 +86,7 @@ private theorem exists_ncard_zeroLocus_mulVec_eq_le
     have hj := DFunLike.congr_fun h (Ideal.Quotient.mk I (X j))
     rw [hliftX, hliftX] at hj
     exact_mod_cast hj
-  have hfinite := hM.finite_setOf_comp_eq (Ω := ℚ) y
+  have hfinite := hM.finite_setOf_comp_eq ((Algebra.ofId ℚ ℚ).comp y)
   have := hfinite.to_subtype
   let g : S → {z : (MvPolynomial ι ℚ ⧸ I) →ₐ[ℚ] ℚ |
       z.comp f = (Algebra.ofId ℚ ℚ).comp y} := fun a ↦ ⟨lift a, hlift a⟩

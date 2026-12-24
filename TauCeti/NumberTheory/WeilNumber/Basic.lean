@@ -76,6 +76,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
 * `TauCeti.isWeilNumber_pow_iff`: `α` is a Weil `q`-number of weight `n` if and only if `α ^ r`
   is a Weil `q ^ r`-number of weight `n`, for `r ≠ 0` and `0 ≤ q`.
+* `TauCeti.isWeilNumber_zero_pow_iff`: `α` is a Weil `q`-number of weight `0` if and only if
+  `α ^ r` is one, for `r ≠ 0`.
 * `TauCeti.exists_isWeilNumber_of_mem_closure`: for `q > 1`, the Weil `q`-numbers of integer weight
   are closed under the group operations.
 * `TauCeti.IsWeilNumber.weilWeight_eq`: a Weil number of weight `n` has weight `n`;
@@ -439,6 +441,23 @@ theorem isWeilNumber_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
       pow_left_inj₀ (norm_nonneg _) (Real.rpow_nonneg hq _) hr]
   · exact iff_of_false (fun h ↦ hα (IsIntegral.of_pow (Nat.pos_of_ne_zero hr) h.isIntegral))
       fun h ↦ hα h.isIntegral
+
+/-- Weil numbers of weight `0` do not depend on the base: their conjugates have absolute value
+`1`. -/
+theorem isWeilNumber_zero_iff_of_one_lt {q' : ℝ} (hq : 1 < q) (hq' : 1 < q') :
+    IsWeilNumber q 0 α ↔ IsWeilNumber q' 0 α := by
+  simp [isWeilNumber_iff, hq, hq']
+
+/-- An element with a power that is a Weil number of weight `0` is itself a Weil number of weight
+`0`, relative to the same `q`. For other weights the base changes; see
+`TauCeti.isWeilNumber_pow_iff`. -/
+@[simp]
+theorem isWeilNumber_zero_pow_iff {r : ℕ} (hr : r ≠ 0) :
+    IsWeilNumber q 0 (α ^ r) ↔ IsWeilNumber q 0 α := by
+  by_cases hq : 1 < q
+  · rw [isWeilNumber_zero_iff_of_one_lt hq (one_lt_pow₀ hq hr),
+      isWeilNumber_pow_iff hr (zero_le_one.trans hq.le)]
+  · exact iff_of_false (fun h ↦ hq h.one_lt) fun h ↦ hq h.one_lt
 
 /-! ### The weight of a Weil number -/
 

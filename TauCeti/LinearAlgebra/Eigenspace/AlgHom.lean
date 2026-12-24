@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.Nilpotent.Defs
 
 /-!
 # Generalized eigenspaces of algebra endomorphisms
@@ -26,6 +28,9 @@ eigenvalues on generators of the coordinate algebra.
 * `AlgHom.one_mem_iSup_maxGenEigenspace`, `AlgHom.mul_mem_iSup_maxGenEigenspace`: the sum of the
   generalized eigenspaces for the eigenvalues in a submonoid contains `1` and is closed under
   multiplication.
+* `AlgHom.exists_pow_mem_of_isIntegralElem`: if a non-nilpotent eigenvector with nonzero eigenvalue
+  is integral over a subring that lies in the sum of the generalized eigenspaces for the scalars in
+  a set `S`, then a positive power of its eigenvalue lies in `S`.
 -/
 
 public section
@@ -108,5 +113,42 @@ theorem mul_mem_iSup_maxGenEigenspace (f : A →ₐ[R] A) {S : Submonoid R} {x y
   refine iSup₂_le fun b hb ↦ iSup₂_le fun a ha ↦ Submodule.mul_le.mpr fun x hx y hy ↦ ?_
   exact Submodule.mem_iSup_of_mem (a * b) <|
     Submodule.mem_iSup_of_mem (S.mul_mem ha hb) (f.mul_mem_maxGenEigenspace hx hy)
+
+/-- **Eigenvalues along an integral extension.** Let `f` be an endomorphism of a commutative algebra
+`A` over a domain, torsion-free as a module, and let `φ : B → A` be a ring homomorphism whose image
+lies in the sum of the generalized eigenspaces of `f` for the scalars in a set `S`. If an
+eigenvector `a` of `f` with nonzero eigenvalue `c` is integral over `B` and not nilpotent, then
+`c ^ n ∈ S` for some `n ≠ 0`. -/
+theorem exists_pow_mem_of_isIntegralElem {K A B : Type*} [CommRing K] [IsDomain K] [CommRing A]
+    [Algebra K A] [Module.IsTorsionFree K A] [CommRing B] (f : A →ₐ[K] A) {φ : B →+* A} {S : Set K}
+    (hS : ∀ b, φ b ∈ ⨆ μ ∈ S, Module.End.maxGenEigenspace f.toLinearMap μ) {a : A} {c : K}
+    (hc : c ≠ 0) (hfa : f a = c • a) (hint : φ.IsIntegralElem a) (ha : ¬IsNilpotent a) :
+    ∃ n ≠ 0, c ^ n ∈ S := by
+  have hpow (i : ℕ) : a ^ i ∈ Module.End.eigenspace f.toLinearMap (c ^ i) := by
+    simp [hfa, smul_pow]
+  obtain ⟨p, hp, hpa⟩ := hint
+  set n := p.natDegree
+  -- the integral equation writes `a ^ n` as a sum of terms `φ b * a ^ i` with `i < n`, which are
+  -- sums of generalized eigenvectors for the scalars `μ * c ^ i` with `μ ∈ S`
+  obtain ⟨μ, hμ, i, hi, hμi⟩ : ∃ μ ∈ S, ∃ i < n, μ * c ^ i = c ^ n := by
+    by_contra! hne
+    refine ha ⟨n, Submodule.disjoint_def.mp (Module.End.independent_maxGenEigenspace
+      f.toLinearMap (c ^ n))
+      (a ^ n) (Module.End.eigenspace_le_maxGenEigenspace (hpow n)) ?_⟩
+    have hsum : a ^ n = -∑ i ∈ Finset.range n, φ (p.coeff i) * a ^ i := by
+      rw [Polynomial.eval₂_eq_sum_range, Finset.sum_range_succ, hp.coeff_natDegree, map_one,
+        one_mul] at hpa
+      exact eq_neg_of_add_eq_zero_right hpa
+    rw [hsum]
+    refine Submodule.neg_mem _ (Submodule.sum_mem _ fun i hi ↦ ?_)
+    have hle : ⨆ μ ∈ S, Module.End.maxGenEigenspace f.toLinearMap μ ≤
+        (⨆ (ν) (_ : ν ≠ c ^ n), Module.End.maxGenEigenspace f.toLinearMap ν).comap
+          (LinearMap.mulRight K (a ^ i)) := iSup₂_le fun μ hμ x hx ↦
+      Submodule.mem_iSup_of_mem (μ * c ^ i) <| Submodule.mem_iSup_of_mem
+        (hne μ hμ i (Finset.mem_range.1 hi)) <| f.mul_mem_maxGenEigenspace hx
+          (Module.End.eigenspace_le_maxGenEigenspace (hpow i))
+    exact hle (hS (p.coeff i))
+  refine ⟨n - i, by omega, ?_⟩
+  rwa [← mul_right_cancel₀ (pow_ne_zero i hc) (hμi.trans (pow_sub_mul_pow c hi.le).symm)]
 
 end AlgHom

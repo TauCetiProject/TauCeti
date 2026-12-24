@@ -45,6 +45,7 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.of_flat_of_comp_eq_id`: a flat ring homomorphism with a retraction is
   faithfully flat.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
+* `RingHom.FaithfullyFlat.tensorProductMap`: tensor products preserve faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `TauCeti.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
   flatness of the product module.
@@ -137,6 +138,25 @@ theorem lTensor {f : B →ₐ[R] D} (hf : f.FaithfullyFlat) :
     .ofCommutes (Algebra.IsPushout.cancelBaseChangeAlg _ _ _ _ _).symm.toRingEquiv fun x ↦
       congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x)
   exact Module.FaithfullyFlat.of_linearEquiv _ _ e.toLinearEquiv
+
+variable {A} in
+/-- A tensor product of faithfully flat homomorphisms of algebras is faithfully flat. As in
+`RingHom.Flat.tensorProductMap`, the left factor may be linear over an `R`-algebra `S`. -/
+theorem tensorProductMap {C : Type*} [CommRing C] [Algebra R C] [Algebra S C] [IsScalarTower R S C]
+    {f : A →ₐ[S] C} {g : B →ₐ[R] D} (hf : f.FaithfullyFlat) (hg : g.FaithfullyFlat) :
+    (Algebra.TensorProduct.map f g).FaithfullyFlat := by
+  have heq : (Algebra.TensorProduct.map f g).toRingHom =
+      (Algebra.TensorProduct.comm R D C).toRingHom.comp
+        ((Algebra.TensorProduct.lTensor (S := R) D (f.restrictScalars R)).toRingHom.comp
+          ((Algebra.TensorProduct.comm R A D).toRingHom.comp
+            (Algebra.TensorProduct.lTensor (S := R) A g).toRingHom)) := by
+    ext <;> simp
+  have hA : (Algebra.TensorProduct.comm R A D).toRingHom.FaithfullyFlat :=
+    .of_bijective (Algebra.TensorProduct.comm R A D).bijective
+  have hC : (Algebra.TensorProduct.comm R D C).toRingHom.FaithfullyFlat :=
+    .of_bijective (Algebra.TensorProduct.comm R D C).bijective
+  rw [heq]
+  exact comp (comp (comp (lTensor (S := R) A hg) hA) (lTensor (S := R) D hf)) hC
 
 end lTensor
 
