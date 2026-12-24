@@ -49,6 +49,7 @@ variable {X : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X
 
 /-- The projection onto a closed interval of a linear order with a closed order is continuous.
 Mathlib's `continuous_projIcc` assumes the order topology. -/
+@[continuity, fun_prop]
 theorem continuous_projIcc' {a b : X} {h : a ≤ b} : Continuous (projIcc a b h) :=
   Continuous.subtype_mk (by fun_prop) _
 
