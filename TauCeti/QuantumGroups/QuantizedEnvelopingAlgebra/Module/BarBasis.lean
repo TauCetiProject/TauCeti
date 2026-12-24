@@ -379,13 +379,11 @@ identity map from `M` to its twist. -/
 theorem isBarBasis_chevalleyTwist_iff :
     IsBarBasis D q A ((ω).toLinearMap.comp (ψ.comp (ω).symm.toLinearMap)) (b.map ω) ↔
       IsBarBasis D q A ψ b := by
-  have hspan : span A (Set.range (b.map ω)) =
-      (span A (Set.range b)).map ((ω).restrictScalars A).toLinearMap := by
-    simp only [b.coe_map, map_span, ← Set.range_comp, Function.comp_def,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
   have hmem {x : M} : ω x ∈ span A (Set.range (b.map ω)) ↔ x ∈ span A (Set.range b) := by
-    rw [hspan, mem_map_equiv]
-    simp
+    rw [b.coe_map, Set.range_comp]
+    -- The restriction of `ω` to `A` is the same function as `ω`.
+    exact apply_mem_span_image_iff_mem_span (f := ((ω).restrictScalars A).toLinearMap)
+      ((ω).restrictScalars A).injective
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have hψ (j : I) : ψ (b j) = b j := by simpa using h.map_basis j
     refine .of_basis_of_map_k_smul (fun j => ?_) (fun i n j => ?_) (fun i n j => ?_)
