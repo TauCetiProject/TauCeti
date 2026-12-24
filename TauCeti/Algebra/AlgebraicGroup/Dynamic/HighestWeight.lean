@@ -394,12 +394,8 @@ theorem eq_of_lTensor_coact_eq_tmul {L : Type*} [AddCommGroup L] [Module k L] [C
     (hv₀ : v ≠ 0) (hw₀ : w ≠ 0) : x = y := by
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp
     (mem_span_singleton_of_lTensor_coact_eq_tmul π ψ hfg hf₀ hv hw hg hg' hf hv₀ hw₀)
-  -- The nonzero vector `c • v` has both weights, and distinct weight spaces are disjoint.
-  by_contra hxy
-  classical
-  exact hw₀ (Submodule.disjoint_def.mp
-    ((isInternal_weightSpace L π.toCoalgHom).submodule_iSupIndep.pairwiseDisjoint hxy) _
-    (Submodule.smul_mem _ c hv) hw)
+  -- The nonzero vector `c • v` has both weights.
+  exact eq_of_mem_weightSpace hw₀ (Submodule.smul_mem _ c hv) hw
 
 end Torus
 
@@ -434,9 +430,8 @@ theorem lTensor_comp_conjugationCoeff_zero_coact_of_mem_weightSpace
       v ⊗ₜ[R] f (conjugationCoeff (π.cocharacter ψ) 0 a) := by
   -- The map `f ∘ c₀` vanishes on the functions vanishing on `D(X)`, so it factors through `π`.
   have hker : LinearMap.ker π.toCoalgHom.toLinearMap ≤
-      LinearMap.ker (f ∘ₗ conjugationCoeff (π.cocharacter ψ) 0) := fun h hh ↦ by
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, conjugationCoeff_apply]
-    exact hf _ (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal _ (hψ h hh))
+      LinearMap.ker (f ∘ₗ conjugationCoeff (π.cocharacter ψ) 0) :=
+    ker_le_ker_comp_conjugationCoeff_zero hψ hf
   have hδ (h : H) : π.toCoalgHom.toLinearMap.liftOfSurjective hπ ⟨_, hker⟩ (π h) =
       f (conjugationCoeff (π.cocharacter ψ) 0 h) :=
     LinearMap.equivOfSurjective_apply hπ hker

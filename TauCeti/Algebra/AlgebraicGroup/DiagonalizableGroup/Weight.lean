@@ -46,6 +46,8 @@ specialization to the adjoint representation.
 
 ## Main results
 
+* `TauCeti.DiagonalizableGroup.lTensor_coact_eq_tmul_of_comp_eq`: a linear map that factors through
+  `π` acts on the vectors of weight `x` through its value at `x`.
 * `TauCeti.DiagonalizableGroup.isInternal_weightSpace`: **the corestricted comodule is the internal
   direct sum of its weight submodules.**
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_ne_bot`: a comodule that is finitely
@@ -54,6 +56,7 @@ specialization to the adjoint representation.
   weight submodule after corestriction.
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_eq_top`: if one weight submodule is all of
   the comodule, then every other weight submodule is zero.
+* `TauCeti.DiagonalizableGroup.eq_of_mem_weightSpace`: a nonzero vector has at most one weight.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
   along `q : X →* Y` sums the weight submodules over the fibres of `q`; for injective `q` it
   preserves them (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective`).
@@ -143,6 +146,16 @@ theorem mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X} {x : X} {v : V} :
         v ⊗ₜ[R] MonoidAlgebra.single x (1 : R) :=
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.mem_weightSpace
+
+/-- **A linear map that factors through `π` acts on the vectors of weight `x` through its value at
+`x`.** If `f = δ ∘ π`, applying `f` to the coalgebra factor of the coaction of a vector `v` of
+weight `x` gives `v ⊗ δ x`. The value `δ x` depends neither on `v` nor on the comodule. -/
+theorem lTensor_coact_eq_tmul_of_comp_eq {D : Type*} [AddCommMonoid D] [Module R D]
+    {π : C →ₗc[R] MonoidAlgebra R X} {δ : MonoidAlgebra R X →ₗ[R] D} {f : C →ₗ[R] D}
+    (h : δ ∘ₗ π.toLinearMap = f) {x : X} {v : V} (hv : v ∈ weightSpace V π x) :
+    f.lTensor V (Comodule.coact v) = v ⊗ₜ[R] δ (MonoidAlgebra.single x 1) := by
+  rw [← h, LinearMap.lTensor_comp_apply, LinearMap.lTensor_def V π.toLinearMap,
+    mem_weightSpace.mp hv, LinearMap.lTensor_tmul]
 
 variable (V)
 
@@ -305,6 +318,13 @@ theorem convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne {π : C →ₗc[R
   rw [weightSpace_eq_comoduleWeightSpace] at hv
   rw [convolutionAction_convPrecomp_monoidCoeff]
   exact Comodule.weightProj_of_mem_of_ne hne hv
+
+/-- **A nonzero vector has at most one weight.** -/
+theorem eq_of_mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X} {x y : X} {v : V} (hv₀ : v ≠ 0)
+    (hx : v ∈ weightSpace V π x) (hy : v ∈ weightSpace V π y) : x = y := by
+  by_contra hxy
+  exact hv₀ ((convolutionAction_convPrecomp_monoidCoeff_of_mem hx).symm.trans
+    (convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne hxy hy))
 
 /-- **Convolution by a functional pulled back along `π` multiplies an `x`-weight vector by the
 value of the functional at `x`.** For the coefficient functionals this gives the two cases
