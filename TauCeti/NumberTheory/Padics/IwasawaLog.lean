@@ -36,10 +36,10 @@ nonzero `x` has an *admissible pair*: a natural number `N > 0` and an integer `m
 additive on nonzero products. Thus a complete field with the decomposition has exactly one *Iwasawa
 logarithm* (`TauCeti.existsUnique_isIwasawaLog`): a function `L` with `L 0 = 0`, `L p = 0`,
 `L (x y) = L x + L y` for nonzero `x` and `y`, and `L (1 + z) = log (1 + z)` for `‖z‖ < 1`
-(`TauCeti.IsIwasawaLog`). It is `TauCeti.localIwasawaLog p K`. An Iwasawa logarithm is the branch
-of the logarithm (`TauCeti.IsLogBranch`) with parameter `0` that vanishes at `0`
-(`TauCeti.isIwasawaLog_iff_isLogBranch`), so the homomorphism lemmas of `TauCeti.IsLogBranch`
-apply to it.
+(`TauCeti.IsIwasawaLog`). It is `TauCeti.localIwasawaLog p K`. The structure
+`TauCeti.IsIwasawaLog p L` extends `TauCeti.IsLogBranch p 0 L` by the field `L 0 = 0`: an Iwasawa
+logarithm is a branch of the logarithm with parameter `0` that vanishes at `0`, so the homomorphism
+lemmas of `TauCeti.IsLogBranch` apply to it.
 
 The field `ℚ_[p]` has the decomposition: every nonzero `x` is `p ^ v u` with `u` a unit of `ℤ_[p]`,
 and `u ^ (p - 1)` is a principal unit by Fermat's little theorem. The same holds for every finite
@@ -57,14 +57,13 @@ same parameter agree away from `0` on a field of characteristic zero with the de
 ## Main definitions
 
 * `TauCeti.HasIwasawaDecomposition p K`: every nonzero element has an admissible pair.
-* `TauCeti.IsIwasawaLog p L`: `L` is an Iwasawa logarithm.
+* `TauCeti.IsIwasawaLog p L`: `L` is an Iwasawa logarithm, that is, a branch of the logarithm
+  (`TauCeti.IsLogBranch p 0 L`, which it extends) that vanishes at `0`.
 * `TauCeti.localIwasawaLog p K`: the value read off a chosen admissible pair; the Iwasawa
   logarithm of `K` when `K` is complete over `ℚ_[p]` with the decomposition.
 
 ## Main results
 
-* `TauCeti.isIwasawaLog_iff_isLogBranch`: Iwasawa logarithms are the branches of the logarithm
-  with parameter `0` that vanish at `0`.
 * `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul`: the branch comparison.
 * `TauCeti.IsLogBranch.eqOn_of_hasIwasawaDecomposition`: two branches with the same parameter
   agree away from `0`.
@@ -219,12 +218,6 @@ theorem IsLogBranch.eqOn_of_hasIwasawaDecomposition {p : ℕ} {K : Type*} [Norme
   rw [hL.map_p] at h₁
   rw [hL'.map_p] at h₂
   exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hN.ne') (by linear_combination h₁ - h₂)
-
-/-- The Iwasawa logarithms are the branches of the logarithm with parameter `0` that vanish
-at `0`. -/
-theorem isIwasawaLog_iff_isLogBranch {p : ℕ} {K : Type*} [NormedField K] {L : K → K} :
-    IsIwasawaLog p L ↔ IsLogBranch p 0 L ∧ L 0 = 0 :=
-  ⟨fun hL ↦ ⟨hL.toIsLogBranch, hL.map_zero⟩, fun ⟨hL, h0⟩ ↦ ⟨hL, h0⟩⟩
 
 namespace IsIwasawaLog
 
