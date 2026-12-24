@@ -328,6 +328,42 @@ private theorem exists_descent (hμ : Function.Surjective μ) :
   obtain ⟨c, h⟩ := CrossedCocycle.exists_comap_eq_of_surjective hμ hu
   exact ⟨c, fun δ ↦ (CrossedCocycle.comap_apply c μ δ).symm.trans (DFunLike.congr_fun h δ)⟩
 
+/-- The universal property of the quotient by the relations: a crossed cocycle `c₁` of `Γ`, with
+pullback `c₂` to the free group, comes from the descended cocycle `c` by a homomorphism from the
+quotient, which lifts the classifying homomorphism of `c₂`. -/
+private theorem exists_hom_change_eq (hμ : Function.Surjective μ)
+    {c : CrossedCocycle ((φ (.of k (D ⧸ relations φ hφ q E))).comp q)}
+    (hc : ∀ δ, c (μ δ) = change φ hφ (q.comp μ)
+      (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E))) (universal φ hφ E) δ)
+    {R : CommAlgCat.{a} k} {c₁ : CrossedCocycle ((φ R).comp q)}
+    {c₂ : CrossedCocycle ((φ R).comp (q.comp μ))} (h₁₂ : ∀ δ, c₂ δ = c₁ (μ δ)) :
+    ∃ g : CommAlgCat.of k (D ⧸ relations φ hφ q E) ⟶ R,
+      CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E)) ≫ g = classify φ hφ E c₂ ∧
+        change φ hφ q g c = c₁ := by
+  have hker : ∀ x ∈ relations φ hφ q E, (classify φ hφ E c₂).hom x = 0 := by
+    suffices relations φ hφ q E ≤ RingHom.ker (classify φ hφ E c₂).hom.toRingHom from
+      fun x hx ↦ RingHom.mem_ker.mp (this hx)
+    refine Ideal.span_le.mpr ?_
+    rintro _ ⟨δ, hδ, h, rfl⟩
+    refine (map_sub (classify φ hφ E c₂).hom _ _).trans ?_
+    rw [classify_coordinate, h₁₂, MonoidHom.mem_ker.mp hδ, CrossedCocycle.apply_one,
+      AlgHom.commutes, sub_eq_zero]
+    exact AlgHom.convOne_apply h
+  let g : CommAlgCat.of k (D ⧸ relations φ hφ q E) ⟶ R :=
+    CommAlgCat.ofHom (Ideal.Quotient.liftₐ _ (classify φ hφ E c₂).hom hker)
+  have hmk : CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E)) ≫ g =
+      classify φ hφ E c₂ := by
+    refine CommAlgCat.hom_ext ?_
+    rw [CommAlgCat.hom_comp, CommAlgCat.hom_ofHom, CommAlgCat.hom_ofHom,
+      Ideal.Quotient.liftₐ_comp]
+  have hu : change φ hφ (q.comp μ) g (change φ hφ (q.comp μ)
+      (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E)))
+        (universal φ hφ E)) = c₂ := by
+    rw [change_change, hmk, change_universal]
+  refine ⟨g, hmk, CrossedCocycle.ext fun γ ↦ ?_⟩
+  obtain ⟨δ, rfl⟩ := hμ γ
+  rw [change_apply, hc, ← h₁₂, ← hu, change_apply φ hφ (q.comp μ) g]
+
 include hl E in
 private theorem injective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 1 = 1) :
     Function.Injective (cocycleComparison _ φ hφ q) := by
@@ -358,29 +394,7 @@ private theorem surjective_of_surjective (hμ : Function.Surjective μ) (hl1 : l
   have hF : IsNatural φ hφ F.val := isNatural_of_mem F.property
   have key (R) (c₁ : CrossedCocycle ((φ R).comp q)) (c₂ : CrossedCocycle ((φ R).comp (q.comp μ)))
       (h₁₂ : ∀ δ, c₂ δ = c₁ (μ δ)) : F.val R c₁ = toFunction φ hφ E d R c₂ := by
-    have hker : ∀ x ∈ relations φ hφ q E, (classify φ hφ E c₂).hom x = 0 := by
-      suffices relations φ hφ q E ≤ RingHom.ker (classify φ hφ E c₂).hom.toRingHom from
-        fun x hx ↦ RingHom.mem_ker.mp (this hx)
-      refine Ideal.span_le.mpr ?_
-      rintro _ ⟨δ, hδ, h, rfl⟩
-      refine (map_sub (classify φ hφ E c₂).hom _ _).trans ?_
-      rw [classify_coordinate, h₁₂, MonoidHom.mem_ker.mp hδ, CrossedCocycle.apply_one,
-        AlgHom.commutes, sub_eq_zero]
-      exact AlgHom.convOne_apply h
-    let g : CommAlgCat.of k (D ⧸ relations φ hφ q E) ⟶ R :=
-      CommAlgCat.ofHom (Ideal.Quotient.liftₐ _ (classify φ hφ E c₂).hom hker)
-    have hmk : CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E)) ≫ g =
-        classify φ hφ E c₂ := by
-      refine CommAlgCat.hom_ext ?_
-      rw [CommAlgCat.hom_comp, CommAlgCat.hom_ofHom, CommAlgCat.hom_ofHom,
-        Ideal.Quotient.liftₐ_comp]
-    have hu : change φ hφ (q.comp μ) g (change φ hφ (q.comp μ)
-        (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E)))
-          (universal φ hφ E)) = c₂ := by
-      rw [change_change, hmk, change_universal]
-    have hg : change φ hφ q g c = c₁ := CrossedCocycle.ext fun γ ↦ by
-      obtain ⟨δ, rfl⟩ := hμ γ
-      rw [change_apply, hc, ← h₁₂, ← hu, change_apply φ hφ (q.comp μ) g]
+    obtain ⟨g, hmk, hg⟩ := exists_hom_change_eq φ hφ q E hμ hc h₁₂
     have hdg : toFunction φ hφ E d R c₂ = g.hom (F.val _ c) := by
       simp only [toFunction_apply, ← hmk, CommAlgCat.hom_comp, AlgHom.comp_apply,
         CommAlgCat.hom_ofHom, Ideal.Quotient.mkₐ_eq_mk, hd]
@@ -463,6 +477,20 @@ comparison. -/
 theorem toAlgHom_equivOfIsLinearlyReductive :
     (equivOfIsLinearlyReductive φ hφ q hH).toAlgHom = cocycleComparison _ φ hφ q :=
   AlgHom.ext fun x ↦ equivOfIsLinearlyReductive_apply φ hφ q hH x
+
+/-- The inverse of the isomorphism for a linearly reductive group undoes the comparison. -/
+@[simp]
+theorem equivOfIsLinearlyReductive_symm_cocycleComparison
+    (x : InvariantWordAlgebra (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q) :
+    (equivOfIsLinearlyReductive φ hφ q hH).symm (cocycleComparison _ φ hφ q x) = x := by
+  rw [← equivOfIsLinearlyReductive_apply φ hφ q hH, AlgEquiv.symm_apply_apply]
+
+/-- The comparison undoes the inverse of the isomorphism for a linearly reductive group. -/
+@[simp]
+theorem cocycleComparison_equivOfIsLinearlyReductive_symm
+    (F : cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q) :
+    cocycleComparison _ φ hφ q ((equivOfIsLinearlyReductive φ hφ q hH).symm F) = F := by
+  rw [← equivOfIsLinearlyReductive_apply φ hφ q hH, AlgEquiv.apply_symm_apply]
 
 end Field
 

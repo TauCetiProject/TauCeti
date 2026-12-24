@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
 import TauCeti.Algebra.HopfAlgebra.Cointegral.Translation
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Averages of natural functions under an affine group
@@ -166,9 +167,9 @@ theorem average_mem_naturalInvariants {l : Module.Dual k H} (hl : IsLeftCointegr
       simp [incl, B]
     have hl' (y : R ⊗[k] H) : b.hom (LinearMap.tensorComponent l y) =
         LinearMap.tensorComponent (M := S) l (B.hom y) := by
-      induction y with
-      | add y y' hy hy' => simp only [map_add, hy, hy']
-      | tmul r h => simp [B]
+      simp only [B, CommAlgCat.hom_ofHom]
+      rw [Algebra.TensorProduct.map_apply_eq_map, LinearMap.tensorComponent_map]
+      simp
     rw [average_eq, average_eq, hl', hf]
     simp only [hsmul, map_inv, pointsFunctor_map_universalPoint, hm, hB, B]
   · have ht : m (translate g⁻¹) ((universalPoint H R)⁻¹ • m (incl H R) x) =

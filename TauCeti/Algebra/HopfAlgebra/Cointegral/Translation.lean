@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
 public import TauCeti.Algebra.HopfAlgebra.UnitFiber
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Translation invariance of a left cointegral
@@ -45,9 +46,8 @@ theorem IsLeftCointegral.tensorComponent_translationAlgEquiv {φ : Module.Dual k
     LinearMap.tensorComponent φ (f.translationAlgEquiv z) = LinearMap.tensorComponent φ z := by
   have hf (y : H ⊗[k] H) : LinearMap.tensorComponent φ
       (Algebra.TensorProduct.map f (AlgHom.id k H) y) = f (LinearMap.tensorComponent φ y) := by
-    induction y with
-    | add y y' hy hy' => simp only [map_add, hy, hy']
-    | tmul x h => simp
+    rw [Algebra.TensorProduct.map_apply_eq_map, LinearMap.tensorComponent_map]
+    simp
   have h1 (h : H) : LinearMap.tensorComponent φ (f.translationAlgEquiv (1 ⊗ₜ[k] h)) =
       LinearMap.tensorComponent φ ((1 : B) ⊗ₜ[k] h) := by
     simp only [AlgHom.translationAlgEquiv_one_tmul, AlgHom.translatedAlgHom_apply, hf,

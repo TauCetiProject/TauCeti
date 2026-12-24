@@ -306,6 +306,21 @@ theorem pointsFunctor_map_lift_universalPoint {B : CommAlgCat.{max v w} R} (f : 
   rw [ofConv_universalPoint_apply]
   simp only [CommAlgCat.hom_ofHom, Algebra.TensorProduct.lift_tmul, map_one, one_mul]
 
+/-- A homomorphism out of `A ⊗[R] H` is determined by its restriction to `A` and its value on
+the universal point. -/
+theorem hom_ext_universalPoint {B : CommAlgCat.{max v w} R}
+    {F G : CommAlgCat.of R (A ⊗[R] H) ⟶ B}
+    (h₁ : F.hom.comp (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) =
+      G.hom.comp Algebra.TensorProduct.includeLeft)
+    (h₂ : (pointsFunctor (R := R) (H := H)).map F (universalPoint H A) =
+      (pointsFunctor (R := R) (H := H)).map G (universalPoint H A)) : F = G := by
+  refine CommAlgCat.hom_ext (Algebra.TensorProduct.ext ?_ (AlgHom.ext fun h ↦ ?_))
+  · exact h₁
+  · have := (pointsFunctor_map_apply_apply F _ h).symm.trans
+      ((congrArg (fun p ↦ p.ofConv h) h₂).trans (pointsFunctor_map_apply_apply G _ h))
+    rw [ofConv_universalPoint_apply] at this
+    exact this
+
 /-- The universal point is natural in the coefficient algebra. -/
 @[simp]
 theorem pointsFunctor_map_universalPoint {B : CommAlgCat.{w} R} (f : A ⟶ B) :
