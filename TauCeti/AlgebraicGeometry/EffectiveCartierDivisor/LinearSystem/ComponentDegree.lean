@@ -11,10 +11,12 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem
 /-!
 # Dimension of a linear system with nonpositive component degrees
 
-If D is reduced and preconnected and admits a locally finite closed cover by proper
-integral curves on which L has nonpositive degree, the normal bundle contributes
-h⁰(D, 𝒪_D) when trivial and zero otherwise. This includes anticanonical cycles
-of self-intersection zero meeting every component in degree zero.
+Let D be a reduced preconnected effective Cartier divisor with a locally finite closed
+cover by proper integral curves. Suppose L = 𝒪_X(D) has nonpositive degree on each
+covering curve. If the normal bundle is nontrivial, then h⁰(X, L) = h⁰(X, 𝒪_X).
+
+For a trivial normal bundle, `LinearSystem.lean` gives the additional summand h⁰(D, 𝒪_D)
+when H¹(X, 𝒪_X) vanishes and H⁰(X, L) is finite-dimensional.
 -/
 
 public section
