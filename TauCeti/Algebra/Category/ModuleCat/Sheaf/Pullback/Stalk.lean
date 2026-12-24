@@ -82,6 +82,7 @@ abbrev pullbackUnitApp (U : Opens X) (m : G.val.obj (op U)) :
 
 /-- The unit `G ⟶ f_* f^* G` is semilinear on sections over `U`, along the map
 `𝒪_X(U) → 𝒪_Y(f⁻¹ U)` given by `φ`. -/
+-- The target of `φ` over `U` is by definition `𝒪_Y(f⁻¹ U)`, as `show ... from` records.
 theorem _root_.SheafOfModules.pullbackUnitApp_smul (U : Opens X)
     (r : (ringCatSheaf 𝒪X).obj.obj (op U)) (m : G.val.obj (op U)) :
     pullbackUnitApp φ G U (r • m) =

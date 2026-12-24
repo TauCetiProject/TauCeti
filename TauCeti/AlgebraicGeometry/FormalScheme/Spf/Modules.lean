@@ -19,6 +19,7 @@ module over `A_{f}`, and so over `A`, naturally in the module and compatibly wit
 
 * `TauCeti.FormalScheme.Spf.basicOpenSectionsFunctor A f`: the sections over `D(f)`, as a functor
   to modules over `A_{f}`. It is additive and left exact.
+* `TauCeti.FormalScheme.Spf.stalkAlgebraOfSpf`: the `A`-algebra structure of the stalks of `Spf A`.
 * `TauCeti.FormalScheme.Spf.basicOpenRes`: the restriction maps, semilinear along `A_{f} → A_{g}`.
 
 ## References
@@ -37,6 +38,20 @@ namespace TauCeti.FormalScheme.Spf
 open AdicRing
 
 variable (A : Type u) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
+
+/-- The `A`-algebra structure `TauCeti.FormalScheme.Spf.stalkAlgebra` of the stalks of `Spf A`, for
+`Spf A` as a formal scheme. Instance search does not unfold `ofSpf A` to `Spf A`. -/
+noncomputable instance stalkAlgebraOfSpf (p : carrier A) : Algebra A ((ofSpf A).presheaf.stalk p) :=
+  stalkAlgebra p
+
+variable {A} in
+/-- The structure map `A → 𝒪_{Spf A, 𝔭}` factors through the canonical map
+`A_𝔭 → 𝒪_{Spf A, 𝔭}`. This is `TauCeti.FormalScheme.Spf.algebraMap_stalk` for `Spf A` as a formal
+scheme. -/
+@[simp]
+theorem algebraMap_stalk_ofSpf (p : carrier A) (a : A) :
+    algebraMap A ((ofSpf A).presheaf.stalk p) a = localizationToStalk p (algebraMap A _ a) :=
+  algebraMap_stalk p a
 
 /-- The sections over the basic open `D(f)` of `Spf A`, as a functor from `𝒪`-modules to modules
 over the completed localisation `A_{f}`, which is the ring of functions on `D(f)`
@@ -73,6 +88,8 @@ theorem basicOpenSectionsFunctor_algebraMap_smul (F : (ofSpf A).Modules) (f a : 
 
 /-- The germ at `𝔭 ∈ D(f)` of `r • s`, for `r ∈ A_{f}` and a section `s` over `D(f)`, is the germ
 `TauCeti.FormalScheme.Spf.germAway` of `r` times the germ of `s`. -/
+-- `germAway` takes values in a stalk of `Spf A` as a locally ringed space, which is by definition
+-- that of the formal scheme `ofSpf A`; `show ... from` regards it as an element of the latter.
 @[simp]
 theorem germ_basicOpenSectionsFunctor_smul (F : (ofSpf A).Modules) {f : A} {p : carrier A}
     (hp : p ∈ basicOpen f) (r : CompletedAway A f) (s : (basicOpenSectionsFunctor A f).obj F) :
@@ -105,9 +122,9 @@ sections; it is not a `simp` lemma because it would loop with that one. -/
 theorem germ_basicOpenSectionsFunctor_map {F G : (ofSpf A).Modules} (φ : F ⟶ G) (f : A)
     {p : carrier A} (hp : p ∈ basicOpen f) (s : (basicOpenSectionsFunctor A f).obj F) :
     G.germ hp ((basicOpenSectionsFunctor A f).map φ s) =
-      (Modules.stalkFunctor (ofSpf A) p).map φ (F.germ hp s) :=
-  (congrArg (G.germ hp) (basicOpenSectionsFunctor_map_apply φ f s)).trans
-    (SheafOfModules.stalkFunctor_map_germ φ hp s).symm
+      (Modules.stalkFunctor (ofSpf A) p).map φ (F.germ hp s) := by
+  rw [basicOpenSectionsFunctor_map_apply]
+  exact (SheafOfModules.stalkFunctor_map_germ φ hp s).symm
 
 /-- Taking sections over a basic open is additive. -/
 instance additive_basicOpenSectionsFunctor (f : A) : (basicOpenSectionsFunctor A f).Additive where
@@ -148,9 +165,10 @@ noncomputable def basicOpenRes (F : (ofSpf A).Modules) {f g : A} (h : basicOpen 
             (e g).inv :=
       (Iso.inv_comp_eq _).mpr <| ((Iso.eq_comp_inv _).mpr <| map_comp_basicOpenSectionsIso_hom
         (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 h).trans (Category.assoc _ _ _)
-    exact (congrArg (SheafOfModules.res F h) (basicOpenSectionsFunctor_smul F rfl s)).trans
-      ((map_smulₛₗ (SheafOfModules.res F h) ((e f).inv r) s).trans (basicOpenSectionsFunctor_smul F
-        (ConcreteCategory.congr_hom he r).symm (SheafOfModules.res F h s)).symm)
+    -- `r` acts as `(e f).inv r`, over which `res` is semilinear
+    refine (congrArg (SheafOfModules.res F h) (basicOpenSectionsFunctor_smul F rfl s)).trans ?_
+    refine (map_smulₛₗ (SheafOfModules.res F h) ((e f).inv r) s).trans ?_
+    exact (basicOpenSectionsFunctor_smul F (ConcreteCategory.congr_hom he r).symm _).symm
 
 /-- The semilinear map `basicOpenRes` is the restriction of sections. -/
 theorem basicOpenRes_apply (F : (ofSpf A).Modules) {f g : A} (h : basicOpen g ≤ basicOpen f)
@@ -160,36 +178,35 @@ theorem basicOpenRes_apply (F : (ofSpf A).Modules) {f g : A} (h : basicOpen g �
 /-- Restricting from `D(f)` to itself is the identity. -/
 @[simp]
 theorem basicOpenRes_self (F : (ofSpf A).Modules) {f : A} (h : basicOpen f ≤ basicOpen f)
-    (s : (basicOpenSectionsFunctor A f).obj F) : basicOpenRes F h s = s :=
-  (basicOpenRes_apply F h s).trans (SheafOfModules.res_self F h s)
+    (s : (basicOpenSectionsFunctor A f).obj F) : basicOpenRes F h s = s := by
+  rw [basicOpenRes_apply]
+  exact SheafOfModules.res_self F h s
 
 /-- Restricting twice is restricting once. -/
 @[simp]
 theorem basicOpenRes_basicOpenRes (F : (ofSpf A).Modules) {f g k : A}
     (h : basicOpen k ≤ basicOpen g) (h' : basicOpen g ≤ basicOpen f)
     (s : (basicOpenSectionsFunctor A f).obj F) :
-    basicOpenRes F h (basicOpenRes F h' s) = basicOpenRes F (h.trans h') s :=
-  (basicOpenRes_apply F h _).trans ((congrArg (SheafOfModules.res F h)
-    (basicOpenRes_apply F h' s)).trans ((SheafOfModules.res_res F h h' s).trans
-      (basicOpenRes_apply F (h.trans h') s).symm))
+    basicOpenRes F h (basicOpenRes F h' s) = basicOpenRes F (h.trans h') s := by
+  rw [basicOpenRes_apply, basicOpenRes_apply, basicOpenRes_apply]
+  exact SheafOfModules.res_res F h h' s
 
 /-- Morphisms of `𝒪`-modules commute with restriction to smaller basic opens. -/
 @[simp]
 theorem basicOpenSectionsFunctor_map_basicOpenRes {F G : (ofSpf A).Modules} (φ : F ⟶ G) {f g : A}
     (h : basicOpen g ≤ basicOpen f) (s : (basicOpenSectionsFunctor A f).obj F) :
     (basicOpenSectionsFunctor A g).map φ (basicOpenRes F h s) =
-      basicOpenRes G h ((basicOpenSectionsFunctor A f).map φ s) :=
-  (basicOpenSectionsFunctor_map_apply φ g _).trans
-    ((congrArg _ (basicOpenRes_apply F h s)).trans
-      ((SheafOfModules.openSectionsFunctor_map_res φ h s).trans
-        ((congrArg (SheafOfModules.res G h) (basicOpenSectionsFunctor_map_apply φ f s)).symm.trans
-          (basicOpenRes_apply G h _).symm)))
+      basicOpenRes G h ((basicOpenSectionsFunctor A f).map φ s) := by
+  rw [basicOpenSectionsFunctor_map_apply, basicOpenRes_apply, basicOpenRes_apply,
+    basicOpenSectionsFunctor_map_apply]
+  exact SheafOfModules.openSectionsFunctor_map_res φ h s
 
 /-- The germ of the restriction of a section over `D(f)` is the germ of the section. -/
 @[simp]
 theorem germ_basicOpenRes (F : (ofSpf A).Modules) {f g : A} (h : basicOpen g ≤ basicOpen f)
     {p : carrier A} (hp : p ∈ basicOpen g) (s : (basicOpenSectionsFunctor A f).obj F) :
-    F.germ hp (basicOpenRes F h s) = F.germ (h hp) s :=
-  (congrArg (F.germ hp) (basicOpenRes_apply F h s)).trans (SheafOfModules.germ_res F h hp s)
+    F.germ hp (basicOpenRes F h s) = F.germ (h hp) s := by
+  rw [basicOpenRes_apply]
+  exact SheafOfModules.germ_res F h hp s
 
 end TauCeti.FormalScheme.Spf

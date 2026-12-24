@@ -10,10 +10,10 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.Stalk
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 
 import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.FormalGlueing.Torsion
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
-import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # The stalks of the module `M^Δ` on a formal spectrum

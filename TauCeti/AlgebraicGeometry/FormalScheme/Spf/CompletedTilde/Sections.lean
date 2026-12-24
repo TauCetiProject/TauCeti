@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.FormalGlueing.Torsion
-import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.IsTensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Topology.Sheaves.ClosedEmbedding
@@ -167,36 +166,35 @@ opens. -/
 @[simp]
 theorem res_toBasicOpenSections {f g : A} (h : basicOpen g ≤ basicOpen f) (m : M) :
     SheafOfModules.res ((pullbackTilde A).obj M) (U := basicOpen g) (V := basicOpen f) h
-        (toBasicOpenSections M f m) = toBasicOpenSections M g m :=
-  (congrArg (SheafOfModules.res _ h) (toBasicOpenSections_apply M f m)).trans
-    ((SheafOfModules.res_res _ h le_top _).trans (toBasicOpenSections_apply M g m).symm)
+        (toBasicOpenSections M f m) = toBasicOpenSections M g m := by
+  rw [toBasicOpenSections_apply, toBasicOpenSections_apply]
+  exact SheafOfModules.res_res _ h le_top _
 
 /-- The restriction maps `basicOpenRes` are compatible with the canonical maps
 `M → Γ(D(f), i^* M~)`. -/
 @[simp]
 theorem basicOpenRes_toBasicOpenSections {f g : A} (h : basicOpen g ≤ basicOpen f) (m : M) :
     basicOpenRes ((pullbackTilde A).obj M) h (toBasicOpenSections M f m) =
-      toBasicOpenSections M g m :=
-  (basicOpenRes_apply _ h _).trans (res_toBasicOpenSections M h m)
+      toBasicOpenSections M g m := by
+  rw [basicOpenRes_apply]
+  exact res_toBasicOpenSections M h m
 
 /-- The germ of the section over `D(f)` given by `m` is that of the global section given by `m`. -/
 @[simp]
 theorem germ_toBasicOpenSections {p : carrier A} (hp : p ∈ basicOpen f) (m : M) :
     SheafOfModules.germ ((pullbackTilde A).obj M) hp (toBasicOpenSections M f m) =
-      SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial (toGlobalSections M m) :=
-  (congrArg (SheafOfModules.germ _ hp) (toBasicOpenSections_apply M f m)).trans
-    (SheafOfModules.germ_res _ le_top hp _)
+      SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial (toGlobalSections M m) := by
+  rw [toBasicOpenSections_apply]
+  exact SheafOfModules.germ_res _ le_top hp _
 
 /-- The canonical maps `M → Γ(D(f), i^* M~)` are natural in `M`. -/
 @[simp]
 theorem basicOpenSectionsFunctor_map_toBasicOpenSections {M N : ModuleCat.{u} A} (g : M ⟶ N)
     (m : M) : (basicOpenSectionsFunctor A f).map ((pullbackTilde A).map g)
-      (toBasicOpenSections M f m) = toBasicOpenSections N f (g m) :=
-  (basicOpenSectionsFunctor_map_apply _ f _).trans
-    ((congrArg _ (toBasicOpenSections_apply M f m)).trans
-      ((SheafOfModules.openSectionsFunctor_map_res _ _ _).trans
-        ((congrArg (SheafOfModules.res _ _) (sectionsFunctor_map_toGlobalSections g m)).trans
-          (toBasicOpenSections_apply N f (g m)).symm)))
+      (toBasicOpenSections M f m) = toBasicOpenSections N f (g m) := by
+  rw [basicOpenSectionsFunctor_map_apply, toBasicOpenSections_apply, toBasicOpenSections_apply,
+    ← sectionsFunctor_map_toGlobalSections]
+  exact SheafOfModules.openSectionsFunctor_map_res _ _ _
 
 /-- The canonical `A_{f}`-linear map `A_{f} ⊗_A M → Γ(D(f), i^* M~)`, for any `A`-module `M`. -/
 noncomputable def basicOpenComparison :

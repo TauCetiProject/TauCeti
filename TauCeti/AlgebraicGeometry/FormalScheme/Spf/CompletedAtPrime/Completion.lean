@@ -108,18 +108,17 @@ private theorem exists_sub_localizationToStalk_mem (n : ℕ) (s : (Spf A).preshe
   let j : Localization.Away f →+* Localization.AtPrime P := IsLocalization.Away.lift f
     (g := algebraMap A _) (IsLocalization.map_units _ (⟨f, hf⟩ : P.primeCompl))
   have hj : j.comp (algebraMap A _) = algebraMap A _ := IsLocalization.Away.lift_comp f _
+  have hγA : γ.comp (algebraMap A _) = (localizationToStalk p).comp (algebraMap A _) :=
+    germAway_comp_algebraMap p ⟨f, hf⟩
   have hγ : γ.comp (algebraMap (Localization.Away f) _) = (localizationToStalk p).comp j := by
     refine IsLocalization.ringHom_ext (.powers f) ?_
-    rw [RingHom.comp_assoc, RingHom.comp_assoc, hj, ← IsScalarTower.algebraMap_eq]
-    exact germAway_comp_algebraMap p ⟨f, hf⟩
+    rw [RingHom.comp_assoc, RingHom.comp_assoc, hj, ← IsScalarTower.algebraMap_eq, hγA]
   -- so `x` can be approximated by an element `y` of `A_f`
   obtain ⟨y, hy⟩ := CompletedAway.exists_sub_mem_map_pow A f n x
   refine ⟨j y, ?_⟩
   have h := Ideal.mem_map_of_mem γ hy
-  have hγA : γ.comp (algebraMap A _) = (localizationToStalk p).comp (algebraMap A _) :=
-    germAway_comp_algebraMap p ⟨f, hf⟩
   have hy' : γ (algebraMap _ _ y) = localizationToStalk p (j y) := RingHom.congr_fun hγ y
-  rw [map_sub, show γ x = s from hs, hy'] at h
+  rw [map_sub, hy', RingHom.coe_coe, hs] at h
   simpa only [Ideal.map_pow, Ideal.map_map, hγA] using h
 
 /-- Both `A_𝔭 → 𝒪_{Spf A, p}` and `𝒪_{Spf A, p} → Â_𝔭` are bijective modulo an ideal `𝔞` of `A_𝔭`

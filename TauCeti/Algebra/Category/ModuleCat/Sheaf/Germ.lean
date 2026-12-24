@@ -115,8 +115,7 @@ map that is semilinear along `R(V) → R(U)`. -/
 noncomputable def res (h : U ≤ V) :
     (openSectionsFunctor R V).obj F →ₛₗ[(R.obj.map (homOfLE h).op).hom]
       (openSectionsFunctor R U).obj F :=
-  (ModuleCat.semilinearMapAddEquiv (R.obj.map (homOfLE h).op).hom _ _).symm
-    (F.val.map (homOfLE h).op)
+  F.val.restrictₛₗ (homOfLE h).op
 
 /-- The germ of a section is its germ in the underlying presheaf of abelian groups. -/
 theorem germ_apply (hx : x ∈ U) (s : (openSectionsFunctor R U).obj F) :
@@ -144,19 +143,20 @@ theorem stalkFunctor_map_germ {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.
   exact (stalkFunctor_map_apply φ _).trans
     (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x φ.val U hx s)
 
+/-! By definition, `SheafOfModules.res` is Mathlib's restriction map `PresheafOfModules.restrictₛₗ`
+and `SheafOfModules.openSectionsFunctor` is given by the components of a morphism. So the next lemmas
+are Mathlib's functoriality and naturality of the restriction maps of a presheaf of modules. -/
+
 /-- Restricting to the same open is the identity. -/
 @[simp]
 theorem res_self (h : U ≤ U) (s : (openSectionsFunctor R U).obj F) : F.res h s = s :=
-  (F.res_apply h s).trans <| ConcreteCategory.congr_hom (F.val.presheaf.map_id (op U)) s
+  F.val.map_id_apply (op U) s
 
 /-- Restricting twice is restricting once. -/
 @[simp]
 theorem res_res {W : Opens X} (h : U ≤ V) (h' : V ≤ W) (s : (openSectionsFunctor R W).obj F) :
     F.res h (F.res h' s) = F.res (h.trans h') s :=
-  (F.res_apply h _).trans <| (congrArg _ (F.res_apply h' s)).trans <|
-    (ConcreteCategory.congr_hom
-      (F.val.presheaf.map_comp (homOfLE h').op (homOfLE h).op) s).symm.trans
-        (F.res_apply (h.trans h') s).symm
+  (F.val.map_comp_apply (homOfLE h').op (homOfLE h).op s).symm
 
 /-- Restriction between two equal opens is bijective. -/
 theorem bijective_res (h : U ≤ V) (h' : V ≤ U) : Function.Bijective (F.res h) :=
@@ -169,9 +169,7 @@ theorem openSectionsFunctor_map_res
     {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (φ : F ⟶ G) (h : U ≤ V)
     (s : (openSectionsFunctor R V).obj F) :
     (openSectionsFunctor R U).map φ (F.res h s) = G.res h ((openSectionsFunctor R V).map φ s) :=
-  (openSectionsFunctor_map_apply φ _).trans <| (congrArg _ (F.res_apply h s)).trans <|
-    (PresheafOfModules.naturality_apply φ.val (homOfLE h).op s).trans <|
-      (congrArg _ (openSectionsFunctor_map_apply φ s)).symm.trans (G.res_apply h _).symm
+  PresheafOfModules.naturality_apply φ.val (homOfLE h).op s
 
 /-- The germ of the restriction of a section is the germ of the section. -/
 @[simp]

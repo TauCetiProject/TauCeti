@@ -148,19 +148,6 @@ section Stalk
 
 variable (p : Spf.carrier A)
 
-/-- The `A`-algebra structure `TauCeti.FormalScheme.Spf.stalkAlgebra` of the stalks of `Spf A`, for
-`Spf A` as a formal scheme. Instance search does not unfold `ofSpf A` to `Spf A`. -/
-noncomputable instance stalkAlgebraOfSpf : Algebra A ((ofSpf A).presheaf.stalk p) :=
-  Spf.stalkAlgebra p
-
-/-- The structure map `A → 𝒪_{Spf A, 𝔭}` factors through the canonical map
-`A_𝔭 → 𝒪_{Spf A, 𝔭}`. This is `TauCeti.FormalScheme.Spf.algebraMap_stalk` for `Spf A` as a formal
-scheme. -/
-@[simp]
-theorem algebraMap_stalk_ofSpf (a : A) : algebraMap A ((ofSpf A).presheaf.stalk p) a =
-    Spf.localizationToStalk p (algebraMap A _ a) :=
-  Spf.algebraMap_stalk p a
-
 /-- The stalk map of `Spf A ⟶ Spec A` at an open prime `𝔭` sends the germ of `a ∈ A` to the image
 of `a` under the canonical map `A_𝔭 → 𝒪_{Spf A, 𝔭}`. Since the stalk of `Spec A` is a localisation
 of `A`, this determines the stalk map. -/
