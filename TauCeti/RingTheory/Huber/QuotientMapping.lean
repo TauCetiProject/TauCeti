@@ -17,7 +17,9 @@ quotient maps used in presentations of affinoid algebras topologically of finite
 
 `Pair.Hom.IsQuotientMapping` records both conditions. Canonical quotient-pair maps are quotient
 mappings, quotient mappings compose, and a morphism with a right inverse morphism of Huber pairs is
-a quotient mapping. The first isomorphism theorem identifies the target
+a quotient mapping. A quotient mapping is the same as a strongly Zariski closed morphism
+(`Pair.Hom.IsStronglyZariskiClosed`) whose ring map is open (`isQuotientMapping_iff`).
+The first isomorphism theorem identifies the target
 with the quotient pair by the kernel: `IsQuotientMapping.quotientKerInverse` is inverse to the
 canonical factorisation, as a continuous morphism preserving the plus rings in both directions.
 Hence a quotient mapping has the universal property of the quotient by its kernel: the morphisms
