@@ -27,6 +27,9 @@ A morphism of affine groups `G' → G` over `R` is a bialgebra morphism `φ : H 
 coordinate rings. It acts on points by pre-composition, which commutes with `σ`, so it induces a
 map on classes and a functor on groupoids, compatibly with identities and composites.
 
+If `A' ⊆ A` is a subalgebra containing the elements of `A` which are periodic under `σ`, then
+`G(A')` contains the periodic points of `G(A)` (`AlgHom.periodicPts_mapValue_subset`).
+
 ## Main definitions
 
 * `AlgHom.TwistedConjClasses σ H`: the `σ`-conjugacy classes of the `A`-valued points.
@@ -65,7 +68,23 @@ over `R`. Its objects are the points, and an arrow `b ⟶ c` is a point `g` with
 abbrev TwistedConjGroupoid : Type _ :=
   (mapValue (H := H) σ).TwistedConjGroupoid
 
+/-- Let `φ : A' →ₐ[R] A` be injective, and suppose that each periodic element of `A` under `σ` comes
+from `A'`. Then each periodic `A`-valued point under `σ` comes from an `A'`-valued point. -/
+theorem periodicPts_mapValue_subset {A' : Type*} [CommSemiring A'] [Algebra R A']
+    {φ : A' →ₐ[R] A} (hφ : Function.Injective φ) (h : Function.periodicPts σ ⊆ Set.range φ) :
+    Function.periodicPts (mapValue (H := H) σ) ⊆ Set.range (mapValue φ) := by
+  rintro f ⟨n, hn, hf⟩
+  have heval (x : H) : Function.Semiconj (fun g : WithConv (H →ₐ[R] A) ↦ g.ofConv x)
+      (mapValue σ) σ := fun g ↦ by simp
+  exact (mem_mrange_mapValue_iff hφ).mpr fun x ↦ h ⟨n, hn, hf.map (heval x)⟩
+
 namespace TwistedConjClasses
+
+/-- The `σ`-conjugacy classes of the points of a commutative affine group form a commutative group.
+This is `MonoidHom.TwistedConjClasses.instCommGroup`, which is not found by unification over rings
+with several paths to their ring structure, such as completions. -/
+noncomputable instance [Coalgebra.IsCocomm R H] : CommGroup (σ.TwistedConjClasses H) :=
+  inferInstance
 
 /-- The map on `σ`-conjugacy classes of points induced by a morphism `φ : H →ₐc[R] H'` of
 coordinate rings, that is, by a morphism of affine groups from that of `H'` to that of `H`. -/

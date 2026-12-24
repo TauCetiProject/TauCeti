@@ -28,6 +28,10 @@ These comparisons allow abelian cohomology to be used in nonabelian lifting prob
 The degree-zero identification `NonabelianH1.fixedPointsAdditiveEquiv` is also a homeomorphism,
 `NonabelianH1.fixedPointsAdditiveContinuousMulEquiv`.
 
+For a commutative topological coefficient group, cocycles form a commutative group under pointwise
+multiplication and `H¹` is a quotient group of it (`NonabelianH1.instCommGroup`). The comparison
+with the additive `H¹` respects this structure (`NonabelianH1.additiveEquiv_mul`).
+
 The comparison is natural: `NonabelianH1.additiveEquiv_map` intertwines the map induced by a
 compatible pair on nonabelian `H¹` with the explicit pullback `ContCohomology.explicitMap1`. For a
 general commutative coefficient group `A`, the ordered cocycle identity is Mathlib's commutative
@@ -67,6 +71,95 @@ def Cocycle.ofIsMulCocycle₁ (f : G → A) (hf : Continuous f)
 theorem Cocycle.coe_ofIsMulCocycle₁ (f : G → A) (hf : Continuous f)
     (hcocycle : groupCohomology.IsMulCocycle₁ f) : ⇑(Cocycle.ofIsMulCocycle₁ f hf hcocycle) = f :=
   (rfl)
+
+section Group
+
+variable [IsTopologicalGroup A]
+
+namespace Cocycle
+
+/-- The pointwise product of cocycles with commutative coefficients. -/
+instance instMul : Mul (Cocycle G A) where
+  mul f f' := ⟨fun g ↦ f g * f' g, by fun_prop, fun g h ↦ by
+    rw [f.apply_mul, f'.apply_mul, smul_mul', mul_mul_mul_comm]⟩
+
+@[simp]
+theorem mul_apply (f f' : Cocycle G A) (g : G) : (f * f') g = f g * f' g :=
+  (rfl)
+
+/-- The pointwise inverse of a cocycle with commutative coefficients. -/
+instance instInv : Inv (Cocycle G A) where
+  inv f := ⟨fun g ↦ (f g)⁻¹, by fun_prop, fun g h ↦ by rw [f.apply_mul, mul_inv, smul_inv']⟩
+
+@[simp]
+theorem inv_apply (f : Cocycle G A) (g : G) : f⁻¹ g = (f g)⁻¹ :=
+  (rfl)
+
+/-- Cocycles with commutative coefficients form a commutative group under pointwise
+multiplication. -/
+instance instCommGroup : CommGroup (Cocycle G A) where
+  mul_assoc _ _ _ := ext fun _ ↦ by simp [mul_assoc]
+  one_mul _ := ext fun _ ↦ by simp
+  mul_one _ := ext fun _ ↦ by simp
+  inv_mul_cancel _ := ext fun _ ↦ by simp
+  mul_comm _ _ := ext fun _ ↦ by simp [mul_comm]
+
+end Cocycle
+
+/-- The product of cocycles with commutative coefficients is compatible with the cohomology
+relation. -/
+private theorem mk_mul_eq_mk_mul {f f' h h' : Cocycle G A} (hf : f ≈ f') (hh : h ≈ h') :
+    mk (f * h) = mk (f' * h') := by
+  obtain ⟨a, ha⟩ := hf
+  obtain ⟨b, hb⟩ := hh
+  refine mk_eq_mk_iff.mpr ⟨a * b, fun g ↦ ?_⟩
+  rw [Cocycle.mul_apply, Cocycle.mul_apply, ha, hb, smul_mul', mul_inv]
+  ac_rfl
+
+/-- The product of classes with commutative coefficients, induced by the pointwise product of
+cocycles. -/
+@[no_expose] instance instMul : Mul (NonabelianH1 G A) where
+  mul x y := lift (fun f ↦ lift (fun h ↦ mk (f * h))
+    (fun _ _ hh ↦ mk_mul_eq_mk_mul (Setoid.refl f) hh) y) (fun f f' hf ↦ by
+      induction y using induction_on with | mk h =>
+      simpa only [lift_mk] using mk_mul_eq_mk_mul hf (Setoid.refl h)) x
+
+/-- The class of the pointwise product is the product of the classes. -/
+@[simp]
+theorem mk_mul (f h : Cocycle G A) : mk (f * h) = mk f * mk h :=
+  ((lift_mk _ _ f).trans (lift_mk _ _ h)).symm
+
+/-- The inverse of a class with commutative coefficients, induced by the pointwise inverse of
+cocycles. -/
+@[no_expose] instance instInv : Inv (NonabelianH1 G A) where
+  inv := lift (fun f ↦ mk f⁻¹) fun f f' ⟨a, ha⟩ ↦
+    mk_eq_mk_iff.mpr ⟨a⁻¹, fun g ↦ by simp [ha, smul_inv', mul_comm, mul_left_comm]⟩
+
+/-- The class of the pointwise inverse is the inverse of the class. -/
+@[simp]
+theorem mk_inv (f : Cocycle G A) : mk f⁻¹ = (mk f)⁻¹ :=
+  (lift_mk (fun f ↦ mk f⁻¹) _ f).symm
+
+/-- With commutative coefficients, `H¹(G, A)` is a commutative group, with neutral element the
+base point. -/
+instance instCommGroup : CommGroup (NonabelianH1 G A) where
+  mul_assoc x y z := by
+    induction x using induction_on; induction y using induction_on; induction z using induction_on
+    simp only [← mk_mul, mul_assoc]
+  one_mul x := by
+    induction x using induction_on
+    rw [← mk_one, ← mk_mul, one_mul]
+  mul_one x := by
+    induction x using induction_on
+    rw [← mk_one, ← mk_mul, mul_one]
+  inv_mul_cancel x := by
+    induction x using induction_on
+    rw [← mk_inv, ← mk_mul, inv_mul_cancel, mk_one]
+  mul_comm x y := by
+    induction x using induction_on; induction y using induction_on
+    rw [← mk_mul, ← mk_mul, mul_comm]
+
+end Group
 
 end CommGroup
 
@@ -178,6 +271,15 @@ theorem additiveEquiv_one [ContinuousSMul G M] :
 theorem additiveEquiv_symm_zero [ContinuousSMul G M] :
     (additiveEquiv G M).symm 0 = 1 :=
   (additiveEquiv G M).symm_apply_eq.mpr additiveEquiv_one.symm
+
+/-- The comparison with the additive `H¹` turns products into sums. -/
+@[simp]
+theorem additiveEquiv_mul [ContinuousSMul G M] (c d : NonabelianH1 G (Multiplicative M)) :
+    additiveEquiv G M (c * d) = additiveEquiv G M c + additiveEquiv G M d := by
+  induction c using induction_on with | mk f =>
+  induction d using induction_on with | mk f' =>
+  rw [← mk_mul, additiveEquiv_mk, additiveEquiv_mk, additiveEquiv_mk, ← map_add]
+  exact congrArg _ (Subtype.ext (funext fun g ↦ by simp))
 
 /-- A class is the base point exactly when its image in the additive `H¹` is `0`. -/
 @[simp]

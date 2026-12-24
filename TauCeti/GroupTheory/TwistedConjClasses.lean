@@ -53,6 +53,9 @@ along a surjective homomorphism.
 * `MonoidHom.TwistedConjClasses.mulRightEquiv σ b`: the twisting bijection.
 * `MonoidHom.TwistedConjClasses.idEquivConjClasses`: for the identity endomorphism the classes
   are the ordinary conjugacy classes.
+* `MonoidHom.TwistedConjClasses.instCommGroup`: the group structure on the classes when `G` is
+  commutative, with the projection `MonoidHom.TwistedConjClasses.mkHom σ` and the induced
+  homomorphisms `MonoidHom.TwistedConjClasses.mapHom κ hκ`.
 
 ## Main results
 
@@ -61,6 +64,7 @@ along a surjective homomorphism.
   representatives.
 * `MonoidHom.TwistedConjClasses.mk_eq_mk_iff_div_mem_range`: in a commutative group, two elements
   are `σ`-conjugate exactly when their quotient is a value of the Lang map.
+* `MonoidHom.TwistedConjClasses.mk_apply_self`: the elements `σ g` and `g` are `σ`-conjugate.
 * `MonoidHom.TwistedConjClasses.subsingleton_iff`: there is one class exactly when the Lang map
   is surjective.
 * `MonoidHom.TwistedConjClasses.map_injective_iff` and
@@ -121,6 +125,11 @@ theorem mk_mul_mul_inv (x g : G) : mk σ (x * g * (σ x)⁻¹) = mk σ g :=
 @[simp]
 theorem mk_inv_mul_mul (x g : G) : mk σ (x⁻¹ * g * σ x) = mk σ g :=
   mk_eq_mk_iff.mpr ⟨x⁻¹, by rw [map_inv, inv_inv]⟩
+
+/-- The elements `σ g` and `g` are `σ`-conjugate. -/
+@[simp]
+theorem mk_apply_self (g : G) : mk σ (σ g) = mk σ g := by
+  simpa using mk_inv_mul_mul (σ := σ) g g
 
 /-- An element is `σ`-conjugate to `1` exactly when it is a value `x * (σ x)⁻¹` of the Lang
 map. -/
@@ -262,6 +271,68 @@ theorem mk_eq_mk_iff_div_mem_range {A : Type*} [CommGroup A] {σ : A →* A} {a 
   rw [commutatorMap_apply, eq_div_iff_mul_eq', div_eq_mul_inv, mul_right_comm]
 
 end Special
+
+section CommGroup
+
+variable {A B : Type*} [CommGroup A] [CommGroup B] {σ : A →* A} {τ : B →* B}
+
+variable (σ) in
+/-- In a commutative group, `σ`-conjugacy is compatible with the multiplication. -/
+private def con : Con A where
+  toSetoid := @MulAction.orbitRel A A _ σ.twistedConjAction
+  mul' {a b c d} hab hcd := by
+    obtain ⟨x, hx⟩ := mk_eq_mk_iff.mp (Quotient.sound hab : mk σ a = mk σ b)
+    obtain ⟨y, hy⟩ := mk_eq_mk_iff.mp (Quotient.sound hcd : mk σ c = mk σ d)
+    refine Quotient.exact (mk_eq_mk_iff.mpr ⟨x * y, ?_⟩ : mk σ (a * c) = mk σ (b * d))
+    rw [← hx, ← hy, map_mul, mul_inv]
+    ac_rfl
+
+/-- The twisted conjugacy classes of an endomorphism `σ` of a commutative group `A` form a
+commutative group, the quotient of `A` by the values `x / σ x` of the Lang map. -/
+@[no_expose] instance instCommGroup : CommGroup σ.TwistedConjClasses :=
+  inferInstanceAs (CommGroup (con σ).Quotient)
+
+variable (σ) in
+/-- The projection of a commutative group onto its twisted conjugacy classes, as a homomorphism. -/
+def mkHom : A →* σ.TwistedConjClasses where
+  toFun := mk σ
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+@[simp]
+theorem mkHom_apply (a : A) : mkHom σ a = mk σ a :=
+  (rfl)
+
+@[simp]
+theorem mk_mul (a b : A) : mk σ (a * b) = mk σ a * mk σ b :=
+  map_mul (mkHom σ) a b
+
+@[simp]
+theorem mk_one : mk σ (1 : A) = 1 :=
+  map_one (mkHom σ)
+
+@[simp]
+theorem mk_inv (a : A) : mk σ a⁻¹ = (mk σ a)⁻¹ :=
+  map_inv (mkHom σ) a
+
+/-- The class of `a` is trivial exactly when `a` is a value `x / σ x` of the Lang map. -/
+theorem mk_eq_one_iff {a : A} : mk σ a = 1 ↔ a ∈ Set.range (commutatorMap σ) := by
+  rw [← mk_one, mk_eq_mk_one_iff]
+
+/-- The map on twisted conjugacy classes induced by a homomorphism of commutative groups, as a
+homomorphism. -/
+def mapHom (κ : A →* B) (hκ : κ.comp σ = τ.comp κ) : σ.TwistedConjClasses →* τ.TwistedConjClasses :=
+  MonoidHom.mk' (map κ hκ) fun c d ↦ by
+    obtain ⟨a, rfl⟩ := mk_surjective σ c
+    obtain ⟨b, rfl⟩ := mk_surjective σ d
+    simp only [← mk_mul, map_mk, _root_.map_mul]
+
+@[simp]
+theorem mapHom_apply (κ : A →* B) (hκ : κ.comp σ = τ.comp κ) (c : σ.TwistedConjClasses) :
+    mapHom κ hκ c = map κ hκ c :=
+  (rfl)
+
+end CommGroup
 
 section Twist
 

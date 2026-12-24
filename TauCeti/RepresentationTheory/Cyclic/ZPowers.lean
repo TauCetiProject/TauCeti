@@ -52,7 +52,8 @@ representation is the sign representation `TauCeti.intSignRep`.
 * `MonoidHom.TwistedConjClasses.toCoinvariants κ hκ`: for `κ` with `κ ∘ σ = τ ∘ κ`, the induced
   map from `σ`-conjugacy classes to the `τ`-coinvariants, the abstract Kottwitz invariant.
 * `AddEquiv.twistedConjClassesEquivCoinvariants τ`: the `τ`-conjugacy classes of
-  `Multiplicative A` are the `τ`-coinvariants of `A`.
+  `Multiplicative A` are the `τ`-coinvariants of `A`, compatibly with the group structures
+  (`AddEquiv.twistedConjClassesEquivCoinvariants_mul`).
 * `TauCeti.zpowersRepresentationNegCoinvariantsEquiv A`: for the sign automorphism the
   coinvariants are `A ⧸ 2A`.
 * `TauCeti.intZPowersRepresentationNegCoinvariantsEquiv`: for the sign automorphism of `ℤ` the
@@ -428,5 +429,23 @@ theorem twistedConjClassesEquivCoinvariants_symm_mk (a : A) :
     τ.twistedConjClassesEquivCoinvariants.symm (Coinvariants.mk τ.zpowersRepresentation a) =
       MonoidHom.TwistedConjClasses.mk _ (Multiplicative.ofAdd a) :=
   (Equiv.symm_apply_eq _).2 (τ.twistedConjClassesEquivCoinvariants_mk _).symm
+
+/-- The bijection from twisted conjugacy classes to coinvariants turns products into sums. -/
+@[simp]
+theorem twistedConjClassesEquivCoinvariants_mul
+    (c d : (τ.toMultiplicative : Multiplicative A →* Multiplicative A).TwistedConjClasses) :
+    τ.twistedConjClassesEquivCoinvariants (c * d) =
+      τ.twistedConjClassesEquivCoinvariants c + τ.twistedConjClassesEquivCoinvariants d := by
+  obtain ⟨a, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ d
+  rw [← MonoidHom.TwistedConjClasses.mk_mul]
+  simp only [twistedConjClassesEquivCoinvariants_mk, toAdd_mul, map_add]
+
+/-- The trivial class goes to `0`. -/
+@[simp]
+theorem twistedConjClassesEquivCoinvariants_one :
+    τ.twistedConjClassesEquivCoinvariants 1 = 0 := by
+  rw [← MonoidHom.TwistedConjClasses.mk_one, twistedConjClassesEquivCoinvariants_mk, toAdd_one,
+    map_zero]
 
 end AddEquiv

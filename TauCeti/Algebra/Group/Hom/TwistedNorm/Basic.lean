@@ -47,6 +47,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm_mul_eq_pow`: `N_{m * r}(δ) = N_m(δ) ^ r` when `τ^m` fixes `δ`.
 * `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to
   `N_n δ`.
+* `MonoidHom.iterate_eq_of_twistedNorm_eq_one`: `τ^n` fixes the elements with `N_n(δ) = 1`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
 * `MonoidHom.twistedNorm_mul_mul_inv_of_apply_eq_self`: conjugation by an element fixed by `τ`
   commutes with the twisted norm.
@@ -214,6 +215,13 @@ length `n`. -/
 theorem semiconjBy_twistedNorm (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑τ)^[n] δ = δ) :
     SemiconjBy δ (τ (τ.twistedNorm n δ)) (τ.twistedNorm n δ) := by
   rw [SemiconjBy, ← twistedNorm_succ, twistedNorm_succ', hδ]
+
+/-- An element of twisted norm `1` of length `n` is fixed by `τ^n`. -/
+theorem iterate_eq_of_twistedNorm_eq_one {G : Type*} [Group G] (τ : G →* G) {n : ℕ} {δ : G}
+    (hδ : τ.twistedNorm n δ = 1) : (⇑τ)^[n] δ = δ := by
+  have h := τ.twistedNorm_succ' n δ
+  rw [twistedNorm_succ, hδ, map_one, mul_one, one_mul] at h
+  exact h.symm
 
 /-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
 theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
