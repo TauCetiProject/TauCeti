@@ -142,13 +142,17 @@ theorem continuousOn_oseenConvolutionW1pL_apply (hp : p ≠ ∞) (hpq : p ≤ q)
   rw [oseenConvolutionW1pL_of_pos hp hpq hs, oseenConvolutionW1pL_of_pos hp hpq ht]
   exact MemLp.norm_convolutionW1pL_apply_sub_le (V := E →L[ℝ] E) (W := E) _ _ _ _ _ F
 
-/-- For `ν > 0`, `p < ∞` and `p ≤ 2`, the operator `e^{νtΔ} ℙ div` from `W^{1,p}` to `H¹` is
-strongly continuous in `t > 0`. -/
-theorem continuousOn_oseenConvolutionW1pL_mul_apply (hp : p ≠ ∞) (hp₂ : p ≤ 2) {ν : ℝ}
-    (hν : 0 < ν) (F : WeakDerivStep volume ⊤ p (ContinuousLinearMap.id ℝ
+/-- For `p < ∞` and `p ≤ 2`, the operator `e^{νtΔ} ℙ div` from `W^{1,p}` to `H¹` is strongly
+continuous in `t > 0`. For `ν ≤ 0` it is `0` by convention. -/
+theorem continuousOn_oseenConvolutionW1pL_mul_apply (hp : p ≠ ∞) (hp₂ : p ≤ 2) (ν : ℝ)
+    (F : WeakDerivStep volume ⊤ p (ContinuousLinearMap.id ℝ
       (Lp (E →L[ℝ] E) p ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ContinuousOn (fun t ↦ oseenConvolutionW1pL (E := E) hp hp₂ (ν * t) F) (Ioi 0) :=
-  (continuousOn_oseenConvolutionW1pL_apply hp hp₂ ENNReal.ofNat_ne_top F).comp
-    (f := (ν * ·)) (by fun_prop) fun _ ht ↦ mul_pos hν ht
+    ContinuousOn (fun t ↦ oseenConvolutionW1pL (E := E) hp hp₂ (ν * t) F) (Ioi 0) := by
+  rcases le_or_gt ν 0 with hν | hν
+  · refine (continuousOn_const (c := 0)).congr fun t ht ↦ ?_
+    rw [oseenConvolutionW1pL_of_nonpos hp hp₂ (mul_nonpos_of_nonpos_of_nonneg hν (le_of_lt ht)),
+      zero_apply]
+  · exact (continuousOn_oseenConvolutionW1pL_apply hp hp₂ ENNReal.ofNat_ne_top F).comp
+      (f := (ν * ·)) (by fun_prop) fun _ ht ↦ mul_pos hν ht
 
 end TauCeti
