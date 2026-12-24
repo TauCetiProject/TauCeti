@@ -203,11 +203,11 @@ theorem coe_periodMatrixGroupMap {S : Type*} [CommRing S] (f : R →+* S) {a' b'
 /-- `periodMatrixGroupMap` corresponds to coefficient change on units under
 `periodUnitMatrixEquiv`. -/
 theorem periodMatrixGroupMap_periodUnitMatrixEquiv {S : Type*} [CommRing S] (f : R →+* S)
-    (u : (QuadraticAlgebra R a b)ˣ) :
-    periodMatrixGroupMap f rfl rfl (periodUnitMatrixEquiv u) =
-      periodUnitMatrixEquiv (Units.map (mapRingHom f a b :
+    {a' b' : S} (ha : f a = a') (hb : f b = b') (u : (QuadraticAlgebra R a b)ˣ) :
+    (periodMatrixGroupMap f ha hb (periodUnitMatrixEquiv u) : GL (Fin 2) S) =
+      periodUnitMatrix (Units.map (mapRingHom f a b :
         QuadraticAlgebra R a b →* QuadraticAlgebra S (f a) (f b)) u) :=
-  Subtype.ext (periodUnitMatrix_mapRingHom f u).symm
+  (periodUnitMatrix_mapRingHom f u).symm
 
 /-- Counting the matrix group is the same as counting units in the actual quadratic algebra. -/
 theorem card_periodMatrixGroup :

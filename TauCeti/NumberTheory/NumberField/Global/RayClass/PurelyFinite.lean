@@ -30,10 +30,10 @@ Using the purely finite moduli `Modulus.ofIdeal` and `Modulus.spanNat` from
 `residueUnitsQuotientEquivKerRayClassToClassGroup` between `(𝓞 K ⧸ 𝔪.finitePart)ˣ` modulo the image
 of `(𝓞 K)ˣ` and `(rayClassToClassGroup 𝔪).ker` via `residueRayClass`. On a principal ideal `(α)`
 prime to `𝔪`, `residueRayClass` at the reduction of `α` is the ray class of `(α)`
-(`idealClass_eq_residueRayClass_of_infinitePart_eq_empty`). The map `residueRayClass` is natural in
-the modulus (`classMap_residueRayClass`), and for `𝔪 ∣ 𝔫` with `𝔫.infinitePart = ∅` the kernel of
-`classMap : Cl_𝔫 → Cl_𝔪` consists of the residue ray classes of the residue units congruent to one
-modulo `𝔪.finitePart` (`map_ker_finiteUnitsMap_residueRayClass_of_infinitePart_eq_empty`).
+(`idealClass_eq_residueRayClass_of_infinitePart_eq_empty`). For `𝔪 ∣ 𝔫` with
+`𝔫.infinitePart = ∅`, the kernel of `classMap : Cl_𝔫 → Cl_𝔪` consists of the residue ray classes of
+the residue units congruent to one modulo `𝔪.finitePart`
+(`map_ker_finiteUnitsMap_residueRayClass_of_infinitePart_eq_empty`).
 
 For purely finite moduli `𝔮 i` with pairwise coprime finite parts dividing `𝔫`,
 `exists_mem_ker_rayClassToClassGroup_forall_classMap_eq` lifts a family of classes in the kernels
@@ -137,16 +137,6 @@ theorem range_residueRayClass_of_infinitePart_eq_empty {𝔪 : Modulus K} (h : �
   refine ⟨fun ⟨u, hu⟩ ↦ ⟨(u, 1), ?_⟩, fun ⟨a, ha⟩ ↦ ⟨a.1, ?_⟩⟩
   · rwa [← residueRayClass_apply]
   · rw [residueRayClass_apply, ← eq_one_of_infinitePart_eq_empty h a.2, Prod.mk.eta, ha]
-
-/-- **`residueRayClass` is natural in the modulus**: for `𝔪 ∣ 𝔫`, the transition map
-`classMap h` sends the residue ray class of a residue unit modulo `𝔫.finitePart` to the residue ray
-class of its reduction modulo `𝔪.finitePart`. -/
-@[simp]
-theorem classMap_residueRayClass {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) (u : (𝓞 K ⧸ 𝔫.finitePart)ˣ) :
-    classMap h (residueRayClass 𝔫 u) =
-      residueRayClass 𝔪 (finiteUnitsMap (Modulus.dvd_iff.mp h).1 u) := by
-  rw [residueRayClass_apply, classMap_residueSignRayClass, residueRayClass_apply]
-  rfl
 
 /-- **The relative ray classes are residue classes of units congruent to one.** For `𝔪 ∣ 𝔫`
 with `𝔫.infinitePart = ∅`, the kernel of the transition map `classMap h : Cl_𝔫 → Cl_𝔪` is the

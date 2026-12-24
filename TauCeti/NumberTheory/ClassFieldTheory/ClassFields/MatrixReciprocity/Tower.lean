@@ -14,7 +14,12 @@ Let `K` be a number field with a ring isomorphism `e : 𝓞 K ≃+* QuadraticAlg
 `N ∣ N'`. The ray class fields `K_(N) ⊆ K_(N')` of the moduli `(N) ∣ (N')` carry the
 multiplication-matrix actions `periodMatrixArtinHom e N` and `periodMatrixArtinHom e N'` over the
 Hilbert class field. This file compares them through reduction of matrices modulo `N`
-(`QuadraticAlgebra.periodMatrixGroupMap` along `ZMod.castHom`):
+(`QuadraticAlgebra.periodMatrixGroupMap` along `ZMod.castHom`). Under
+`unitsQuotientSpanNatCastPeriodEquivOfRingEquiv`, this reduction is the ray class transition map
+`finiteUnitsMap` on residue units
+(`TauCeti.ClassFieldTheory.unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_finiteUnitsMap`, and
+`TauCeti.ClassFieldTheory.finiteUnitsMap_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm` for
+the inverse). Consequently:
 
 * the automorphism of `K_(N')` attached to a level-`N'` matrix `M` restricts on `K_(N)` to the
   automorphism attached to the reduction of `M` modulo `N`
@@ -51,7 +56,7 @@ variable {K : Type} [Field K] [NumberField K] {a b : ℤ} (e : 𝓞 K ≃+* Quad
 /-- **Change of level for residue units and matrices.** Under
 `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv`, reduction of residue units from `(N')` to `(N)`
 (`finiteUnitsMap`) is reduction of multiplication matrices modulo `N`. -/
-private theorem unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_finiteUnitsMap
+theorem unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_finiteUnitsMap
     (u : (𝓞 K ⧸ (Modulus.spanNat K N').finitePart)ˣ) :
     unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N
         (finiteUnitsMap (Modulus.dvd_iff.mp (Modulus.spanNat_dvd_spanNat_iff (K := K).mpr h)).1
@@ -73,7 +78,7 @@ private theorem unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_finiteUnitsMap
 
 /-- Reduction modulo `N` of residue units modulo `N'` is reduction of matrices modulo `N`, read
 through the inverse of `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv`. -/
-private theorem finiteUnitsMap_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm
+theorem finiteUnitsMap_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm
     (M : periodMatrixGroup (a : ZMod N') (b : ZMod N')) :
     finiteUnitsMap (Modulus.dvd_iff.mp (Modulus.spanNat_dvd_spanNat_iff (K := K).mpr h)).1
         ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N').symm M) =

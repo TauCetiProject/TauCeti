@@ -26,8 +26,9 @@ onto the actual reduced unit subgroup `unitPeriodMatrixSubgroup a b N`.
 For any commutative ring `R` equipped with a ring isomorphism `e : R ≃+* QuadraticAlgebra ℤ a b`,
 this induces a canonical group isomorphism (`residueUnitsQuotientPeriodMatrixEquiv`) between
 `(R ⧸ (N))ˣ` modulo the image of `Rˣ` and the matrix quotient
-`periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`. For `N ∣ N'` it
-intertwines reduction of residue units modulo `N` with reduction of matrices modulo `N`
+`periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`. For `N ∣ N'`,
+`unitsQuotientSpanNatCastPeriodEquivOfRingEquiv` intertwines reduction of residue units from
+`R ⧸ (N')` to `R ⧸ (N)` with reduction of multiplication matrices from `ZMod N'` to `ZMod N`
 (`unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_factor`).
 
 When `discr a b < -4`, the only integral units of `ℤ[ω]` are `±1`
