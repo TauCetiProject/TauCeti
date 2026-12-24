@@ -466,6 +466,7 @@ theorem lintegral_ofReal_inv_add_rpow_of_integral_exp_eq {V : Type*} [Measurable
       ENNReal.ofReal (C / Real.Gamma s * ((1 / c) ^ (s - a) * Real.Gamma (s - a))) := by
   let F (x : V) (t : ℝ) : ℝ := (Real.Gamma s)⁻¹ * (t ^ (s - 1) * Real.exp (-((c + q x) * t)))
   have hΓs : 0 < Real.Gamma s := Real.Gamma_pos_of_pos hs
+  -- Pointwise: Euler's Gamma integral at rate `c + q x` gives the mixture identity.
   have h_point : ∀ᵐ x ∂ν,
       ENNReal.ofReal ((c + q x)⁻¹ ^ s) = ∫⁻ t : ℝ in Ioi 0, ENNReal.ofReal (F x t) := by
     filter_upwards [hq_nonneg] with x hx
@@ -475,6 +476,7 @@ theorem lintegral_ofReal_inv_add_rpow_of_integral_exp_eq {V : Type*} [Measurable
       ← ENNReal.ofReal_mul (inv_nonneg.mpr hΓs.le)]
     congr 1
     field_simp
+  -- Slice: integrating the kernel over `x` uses the Laplace-transform hypothesis.
   have h_slice : ∀ t ∈ Ioi (0 : ℝ), ∫⁻ x : V, ENNReal.ofReal (F x t) ∂ν =
       ENNReal.ofReal (C / Real.Gamma s * (t ^ (s - a - 1) * Real.exp (-(c * t)))) := by
     intro t (ht : 0 < t)
@@ -492,12 +494,14 @@ theorem lintegral_ofReal_inv_add_rpow_of_integral_exp_eq {V : Type*} [Measurable
     rw [← h_int_val, ← ofReal_integral_eq_lintegral_ofReal
       (.of_integral_ne_zero (h_int_val.trans_ne (by positivity)))
       (Filter.Eventually.of_forall fun x ↦ by dsimp only [F]; positivity)]
+  -- Joint measurability of the mixture kernel, for Tonelli's theorem.
   have hF_meas : AEMeasurable (Function.uncurry fun x t ↦ ENNReal.ofReal (F x t))
       (ν.prod (volume.restrict (Ioi (0 : ℝ)))) :=
     ENNReal.measurable_ofReal.comp_aemeasurable <|
       aemeasurable_const.mul ((measurable_snd.aemeasurable.pow_const _).mul
         (Real.measurable_exp.comp_aemeasurable
           (((aemeasurable_const.add hq.comp_fst).mul measurable_snd.aemeasurable).neg)))
+  -- Swap the two integrals and evaluate the `t`-integral by Euler's formula.
   rw [lintegral_congr_ae h_point, lintegral_lintegral_swap hF_meas,
     setLIntegral_congr_fun measurableSet_Ioi h_slice]
   simp_rw [ENNReal.ofReal_mul (div_nonneg hC.le hΓs.le)]
