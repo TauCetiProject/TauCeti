@@ -97,8 +97,9 @@ solutions near the broken trajectory are normalized instead by one condition on 
 neck in `TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter`, which gives one solution for each
 `R`. In `TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity`, sequences of Floer cylinders
 converging to the broken trajectory are shown to lie eventually in this family up to translation,
-given the uniqueness of the normalized solutions. The boundary of the one-dimensional moduli spaces
-is not treated here.
+given the uniqueness of the normalized solutions. The dependence of this family on `R`, the
+identification of the kernel directions with the gluing parameter and the translations, and the
+boundary of the one-dimensional moduli spaces are not treated here.
 
 The inputs on the ends are exponential rates of `C¹` convergence to `x`;
 `TauCeti.tendstoUniformly_ends_of_exp` turns them into the uniform convergence in `t` that
