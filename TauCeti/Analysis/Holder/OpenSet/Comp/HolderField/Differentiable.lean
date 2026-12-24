@@ -121,8 +121,7 @@ private theorem continuousAt_compDisplacedFieldFDeriv (hk : 2 ≤ k)
     hΩ p j (by omega) htube hu).comp (continuous_snd.continuousAt (x := z))
   have hB := continuousAt_heightDerivative hΩ p j htube hk z.1 z.2 hu
   unfold compDisplacedFieldFDeriv
-  simp only [← ContinuousLinearMap.comp_fst_add_comp_snd]
-  exact (hA.clm_comp continuousAt_const).add (hB.clm_comp continuousAt_const)
+  exact hA.continuousLinearMapCoprod hB
 
 /-- For `k ≥ 2`, restricting a `C^{k+1,β}` coefficient to `p + j ∘ u` is jointly Fréchet
 differentiable in the coefficient and displacement at each pair with `‖u‖ < r`. The convex open
