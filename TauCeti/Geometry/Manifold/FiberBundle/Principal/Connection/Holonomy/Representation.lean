@@ -340,6 +340,10 @@ theorem exists_diffeomorph_flatBundleCore_conj {n : ℕ∞ω} [LieGroup IG n G] 
     refine (diffeomorphOfCohomologous_apply (IB := IB) (IG := IG) (IF := IG) (n := n) (F := G)
       _ _ _ (fun _ _ ↦ k⁻¹) _ _ x.proj x.snd).trans ?_
     rw [inv_inv]
+    -- Definitional: `ρ'.flatBundleCore hp` unfolds to the `fiberBundleCoreOfGroupCocycle` of
+    -- `diffeomorphOfCohomologous_apply`, and `•` on the fibre `G` is `*`. A rewrite with
+    -- `MonoidHom.flatBundleCore_def` cannot replace the bundle core here, because the fibre type of
+    -- the point depends on it.
     rfl
   have hsmul (g : G) (y) : Ψ (MulOpposite.op g • y) = MulOpposite.op g • Ψ y := by
     obtain ⟨x, rfl⟩ := (ManifoldTotalSpace.homeomorph G _).surjective y
