@@ -30,9 +30,14 @@ category it is additive, `R`-linear, and decomposes over binary biproducts in th
 * `TauCeti.leftPartialTrace_whiskerRight_comp` and `TauCeti.leftPartialTrace_conj_whiskerRight`:
   cyclicity and isomorphism invariance in the traced factor;
 * `TauCeti.leftPartialTrace_whiskerRight`: compatibility with an untouched factor on the right;
+* `TauCeti.leftPartialTrace_eq_sum_of_sum_comp_eq_id`: expansion along a finite resolution of
+  the identity on the traced factor;
 * `TauCeti.leftPartialTrace_biprod`: decomposition over a binary biproduct in the traced factor.
 
 ## References
+
+* M. Bärenz, J. Barrett, *Dichromatic State Sum Models for Four-Manifolds from Pivotal Functors*,
+  [doi:10.1007/s00220-017-3012-9](https://doi.org/10.1007/s00220-017-3012-9), Lemma 2.37
 
 * A. Henriques, D. Penneys, J. Tener, *Categorified trace for module tensor categories over
   braided tensor categories*, [arXiv:1509.02937](https://arxiv.org/abs/1509.02937), §2.1
@@ -193,6 +198,24 @@ theorem leftPartialTrace_neg {X Y Z : C} (f : X ⊗ Y ⟶ X ⊗ Z) :
 theorem leftPartialTrace_sub {X Y Z : C} (f g : X ⊗ Y ⟶ X ⊗ Z) :
     leftPartialTrace (f - g) = leftPartialTrace f - leftPartialTrace g := by
   rw [sub_eq_add_neg, leftPartialTrace_add, leftPartialTrace_neg, sub_eq_add_neg]
+
+/-- A finite resolution of the identity on the traced factor expands the left partial trace into
+the sum of the traces of its diagonal components. See Bärenz–Barrett, Lemma 2.37, for the
+identity resolution arising from dual bases in a spherical fusion category. -/
+theorem leftPartialTrace_eq_sum_of_sum_comp_eq_id {ι : Type*} {X Y Z : C} {W : ι → C}
+    (s : Finset ι) (p : ∀ i, X ⟶ W i) (j : ∀ i, W i ⟶ X)
+    (hs : ∑ i ∈ s, p i ≫ j i = 𝟙 X) (h : X ⊗ Y ⟶ X ⊗ Z) :
+    leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
+  calc
+    leftPartialTrace h = leftPartialTrace ((∑ i ∈ s, p i ≫ j i) ▷ Y ≫ h) := by
+      rw [hs, id_whiskerRight, Category.id_comp]
+    _ = ∑ i ∈ s, leftPartialTrace ((p i ≫ j i) ▷ Y ≫ h) := by
+      rw [sum_whiskerRight, Preadditive.sum_comp, leftPartialTrace_sum]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [comp_whiskerRight, Category.assoc, leftPartialTrace_whiskerRight_comp]
+      simp only [Category.assoc]
 
 /-- The left partial trace over a binary biproduct is the sum of the left partial traces of its
 two diagonal components. -/
