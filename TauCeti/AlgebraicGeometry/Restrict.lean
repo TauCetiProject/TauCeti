@@ -48,6 +48,8 @@ over the open lift along the same inclusion.
   `coprod.desc f g` when it holds for `f` and for `g`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_le_opensRange`: an open immersion
   restricts to an isomorphism over every open contained in its range.
+* `AlgebraicGeometry.Scheme.Hom.opensRange_preimage_ι_comp_of_le`: the inverse image under an
+  open immersion of an open `W` in its range maps onto `W`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLE_of_eq`: the restriction of `f` to an open `U`
   of the target and an open `V` of the source equal to `f ⁻¹ᵁ U` is a pullback of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLEPullbackMap`: the comparison map for a
@@ -114,6 +116,14 @@ theorem Scheme.Hom.opensRange_preimage_ι_comp (U : Y.Opens)
   apply SetLike.coe_injective
   rw [Scheme.Hom.coe_opensRange, ← morphismRestrict_ι, ← Scheme.Hom.coe_opensRange,
     Scheme.Hom.opensRange_comp_of_isIso, Scheme.Opens.opensRange_ι]
+
+/-- For an open immersion `j` and an open `W` inside its range, the inclusion of the inverse image
+of `W` followed by `j` has image `W`. -/
+theorem Scheme.Hom.opensRange_preimage_ι_comp_of_le {T : Scheme.{u}} (j : T ⟶ Y)
+    [IsOpenImmersion j] {W : Y.Opens} (h : W ≤ j.opensRange) :
+    ((j ⁻¹ᵁ W).ι ≫ j).opensRange = W := by
+  rw [Scheme.Hom.opensRange_comp, Scheme.Opens.opensRange_ι,
+    j.image_preimage_eq_opensRange_inf, inf_eq_right.mpr h]
 
 /-- Over an open `U` where `f` is an isomorphism, the part of a source open `D`
 lying over `U` is the full preimage of some open contained in `U`. -/
