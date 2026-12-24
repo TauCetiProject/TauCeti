@@ -483,6 +483,9 @@ variable [Algebra R S] (hστ : (algebraMap R S).comp (σ : R →+* R) =
   (t : S →ₗ[R] R) [Module.Finite R S] [Module.Projective R S]
   [((LinearMap.mul R S).compr₂ t).IsPerfPair] (ht : ∀ s, t (τ s) = σ (t s))
 
+-- In the next three lemmas the carrier of `(extendScalars _ hστ).obj M` is used as the module
+-- `(ModuleCat.extendScalars _).obj M.carrier`, which it is by definition. The two types differ
+-- syntactically, so `rw` does not find the terms, and the equations are chained with `Eq.trans`.
 include ht in
 /-- The contraction along a functional intertwining the ring automorphisms is horizontal. -/
 private theorem restrictExtendScalarsAdj_counit_app_frobenius
@@ -531,6 +534,7 @@ private theorem restrictExtendScalarsAdj_invFun_frobenius
         (((restrictScalars (algebraMap R S) hστ).obj N).frobenius n) =
       M.frobenius
         (((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f n) := by
+  -- `ψ` on underlying modules, with the carrier of the extended difference module unfolded.
   let g : N.carrier ⟶ (ModuleCat.extendScalars (algebraMap R S)).obj M.carrier := ψ.hom.f
   have hg := ModuleCat.restrictExtendScalarsAdj_homEquiv_symm_apply t g
   -- `n` is regarded as an element of `N.carrier`, which has the same elements by definition.
