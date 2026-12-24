@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.SpecificLimits.LogOneSubPow
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
@@ -72,22 +73,22 @@ characteristic root of the integer matrix `A` has norm `1`, then `log #Fix(f_A^m
 the logarithmic Mahler measure of the characteristic polynomial of `A` over `ℂ`, that is, to
 `∑ log ‖λ‖` over the characteristic roots `λ` with `‖λ‖ > 1`. -/
 theorem tendsto_log_natCard_fixedPoints_iterate_toralEndomorphism (A : Matrix ι ι ℤ)
-    (hA : ∀ z ∈ A.charpoly.aroots ℂ, ‖z‖ ≠ 1) :
+    (hA : A.IsSpectrallyHyperbolic) :
     Tendsto (fun m : ℕ ↦ Real.log (Nat.card (fixedPoints (⇑(toralEndomorphism A))^[m])) / m)
       atTop (𝓝 (A.map (Int.castRingHom ℂ)).charpoly.logMahlerMeasure) := by
   rw [logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots,
     (Matrix.charpoly_monic _).leadingCoeff, norm_one, Real.log_one, zero_add, ← algebraMap_int_eq,
     Matrix.roots_charpoly_map_eq_aroots]
   refine (tendsto_multiset_sum _ fun z hz ↦
-    tendsto_log_norm_one_sub_pow_div_atTop (hA z hz)).congr' ?_
+    tendsto_log_norm_one_sub_pow_div_atTop (hA.norm_ne_one hz)).congr' ?_
   filter_upwards [eventually_ne_atTop 0] with m hm
   -- For `m ≠ 0` no factor `‖1 - λ ^ m‖` vanishes, since `‖λ‖ ≠ 1`.
   have hne : ∀ x ∈ (A.charpoly.aroots ℂ).map fun z ↦ ‖1 - z ^ m‖, x ≠ 0 := by
     simp only [Multiset.mem_map]
     rintro _ ⟨z, hz, rfl⟩ h
     rw [norm_eq_zero, sub_eq_zero] at h
-    exact hA z hz ((pow_eq_one_iff_of_nonneg (norm_nonneg z) hm).1 (by rw [← norm_pow, ← h,
-      norm_one]))
+    exact hA.norm_ne_one hz ((pow_eq_one_iff_of_nonneg (norm_nonneg z) hm).1
+      (by rw [← norm_pow, ← h, norm_one]))
   rw [natCard_fixedPoints_iterate_toralEndomorphism_eq_prod_aroots, Real.log_multiset_prod hne,
     Multiset.map_map, comp_def, Multiset.sum_map_div]
 

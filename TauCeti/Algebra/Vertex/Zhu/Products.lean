@@ -184,8 +184,10 @@ theorem zhuCircle_vacuum_left (v : V) : A.zhuCircle A.vacuum v = 0 := by
 private theorem zhuStar_L_neg_one_add_L_zero_apply_of_mem {d : ℤ} {u : V}
     (hu : u ∈ A.grading d) (v : V) :
     A.zhuStar ((A.L (-1) + A.L 0) u) v = A.zhuCircle u v := by
+  have h := zhuResidue_derivative d 1 (A.field u) v
+  rw [Nat.cast_one, add_sub_cancel_right, one_smul] at h
   rw [LinearMap.add_apply, L_neg_one_eq_translation, A.L_zero_apply hu,
-    A.zhuCircle_apply_of_mem hu, ← zhuResidue_derivative]
+    A.zhuCircle_apply_of_mem hu, ← h]
   simp only [map_add, map_zsmul, LinearMap.add_apply, LinearMap.smul_apply, Int.cast_smul_eq_zsmul,
     A.zhuStar_apply_of_mem (A.translation_apply_mem_grading hu), A.zhuStar_apply_of_mem hu,
     A.field_translation]

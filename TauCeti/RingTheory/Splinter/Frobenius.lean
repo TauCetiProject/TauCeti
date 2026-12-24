@@ -19,7 +19,7 @@ import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.PowerSeries
 import TauCeti.RingTheory.LocalRing.CoefficientField
-import TauCeti.RingTheory.LocalRing.Frobenius
+import TauCeti.RingTheory.LocalRing.Frobenius.Basic
 import TauCeti.RingTheory.MvPowerSeries.FaithfullyFlat
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.Kunz

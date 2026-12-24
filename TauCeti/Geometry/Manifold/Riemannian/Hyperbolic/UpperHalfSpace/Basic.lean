@@ -386,14 +386,9 @@ theorem tangentSpaceCastModel_symm_trivializationAt (α x : UpperHalfSpace E)
     tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x
         ((trivializationAt (WithLp 2 (E × ℝ))
           (TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ))) α).symm x v) = v := by
-  rw [trivializationAt_eq α x]
-  -- `h` is stated for the open subset `upperHalfSpaceOpens E`, of which `UpperHalfSpace E` is a
-  -- type synonym.
-  have h := (TauCeti.Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    (I := 𝓘(ℝ, WithLp 2 (E × ℝ))) (𝕜 := ℝ) (show upperHalfSpaceOpens E from x)).self_of_nhds v
-  rw [TauCeti.Manifold.tangentSpaceOpenEquiv_apply, TangentBundle.symmL_model_space,
-    Bundle.Trivialization.symmL_apply _ (FiberBundle.mem_baseSet_trivializationAt' _)] at h
-  exact h
+  rw [trivializationAt_eq α x, TangentBundle.trivializationAt_symm_apply_self]
+  -- `tangentSpaceCastModel` is the identity of the model space.
+  exact (rfl)
 
 /-- If a map `f` between upper half-spaces is the restriction of a map `A` from `E × ℝ` to
 `F × ℝ` with derivative `L` at `x`, then the differential of `f` at `x` is `L`. -/

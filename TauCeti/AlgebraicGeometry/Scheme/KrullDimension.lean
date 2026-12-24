@@ -11,8 +11,11 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
+import Mathlib.AlgebraicGeometry.Artinian
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.RingTheory.KrullDimension.Presentation
@@ -65,18 +68,25 @@ an irreducibility assumption on the group.
 
 * `topologicalKrullDim_preimage_pullback_fst_eq_of_field`: the preimage of a closed subset under
   extension of the ground field has the same dimension as the subset.
+* `AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense`: the complement
+  of a dense open `U` of a locally Noetherian scheme satisfies `dim (X ∖ U) + 1 ≤ dim X`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_Spec`: the Krull dimension of an affine scheme
   `Spec R` equals `ringKrullDim R`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_iSup_openCover`: the Krull dimension of a
   scheme is the supremum of the Krull dimensions of the members of an open cover.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion`: the image of a
   preimmersion has the Krull dimension of its source.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one`: the
+  reduced closure of a codimension-one point of a scheme of dimension at most two has dimension at
+  most one.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_opens_eq_iSup_ringKrullDim_stalk`: the Krull
   dimension of an open subscheme is the supremum of the dimensions of its local rings.
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top`: coheights are finite on a locally
   Noetherian scheme.
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_eq_of_ringKrullDim_stalk_eq`: a point whose local
   ring has Krull dimension `n` has coheight `n`.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDimAt_eq_zero_iff_isOpen_singleton`: a point of a
+  locally Noetherian scheme has local dimension zero exactly when it is isolated.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_preimage_SpecMap_eq_ringKrullDim_fiber`: the
   fibre over `p` of `Spec S ⟶ Spec R` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType`: a quasi-compact
@@ -146,6 +156,19 @@ theorem topologicalKrullDim_range_of_isPreimmersion {X Y : Scheme.{u}} (f : X �
     [IsPreimmersion f] : topologicalKrullDim (Set.range f) = topologicalKrullDim X :=
   f.isEmbedding.toHomeomorph.symm.isHomeomorph.topologicalKrullDim_eq
 
+/-- The reduced closure of a codimension-one point of a scheme of dimension at most two is a
+scheme of dimension at most one. -/
+theorem topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one {X : Scheme.{u}}
+    (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
+    topologicalKrullDim (Scheme.IdealSheafData.vanishingIdeal
+      (⟨closure {(η : X)}, isClosed_closure⟩ : TopologicalSpace.Closeds X)).subscheme ≤ 1 := by
+  rw [← topologicalKrullDim_range_of_isPreimmersion (Scheme.IdealSheafData.subschemeι _),
+    Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
+  refine topologicalKrullDim_closure_singleton_le_of_not_isMax (d := 1) ?_ ?_
+  · intro x
+    exact WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim x).trans hdim)
+  · exact Order.coheight_ne_zero.mp (by simp [η.property])
+
 /-- The Krull dimension of an open subscheme `U` of `X` is the supremum of the Krull dimensions
 of the local rings of `X` at the points of `U`. -/
 theorem topologicalKrullDim_opens_eq_iSup_ringKrullDim_stalk {X : Scheme.{u}} (U : X.Opens) :
@@ -184,6 +207,21 @@ theorem Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {Z :
   have := Order.coheight_strictAnti hlt (hx' ▸ hn.lt_top)
   rw [hx', Scheme.coheight_eq_of_ringKrullDim_stalk_eq (h y hyZ)] at this
   exact lt_irrefl _ this
+
+/-- A point of a locally Noetherian scheme has local dimension zero exactly when it is
+isolated. -/
+theorem topologicalKrullDimAt_eq_zero_iff_isOpen_singleton {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (x : X) : topologicalKrullDimAt X x = 0 ↔ IsOpen ({x} : Set X) := by
+  refine ⟨fun h ↦ ?_, topologicalKrullDimAt_eq_zero_of_isOpen_singleton⟩
+  -- The infimum over open neighbourhoods is attained since WithBot ℕ∞ is well ordered.
+  have : Nonempty {U : Set X // IsOpen U ∧ x ∈ U} := ⟨⟨Set.univ, isOpen_univ, Set.mem_univ x⟩⟩
+  rw [topologicalKrullDimAt_eq_iInf, ciInf_eq_iff] at h
+  obtain ⟨⟨U, hU, hx⟩, hdim⟩ := h.1
+  let V : X.Opens := ⟨U, hU⟩
+  -- The underlying space of the open subscheme V is the subtype U.
+  have : IsLocallyArtinian V := .of_topologicalKrullDim_le_zero hdim.le
+  have : DiscreteTopology U := IsLocallyArtinian.discreteTopology (X := V)
+  simpa only [Set.image_singleton] using (isOpen_discrete ({⟨x, hx⟩} : Set U)).trans hU
 
 /-- The set-theoretic fibre over `p` of the morphism `Spec S ⟶ Spec R` induced by an `R`-algebra
 `S` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`. -/
@@ -500,6 +538,17 @@ theorem topologicalKrullDim_closure_sdiff_lt_of_isLocallyClosed {K : Type u} [Fi
   exact hs.topologicalKrullDim_closure_sdiff_lt hne
     (ne_top_of_le_ne_top (topologicalKrullDim_ne_top_of_locallyOfFiniteType f)
       (topologicalKrullDim_subspace_le X (closure s)))
+
+/-- In a locally Noetherian scheme, the complement of a dense open `U` satisfies
+`dim (X ∖ U) + 1 ≤ dim X`. Every irreducible component has nonempty interior, so the dense open
+`U` meets it. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense
+    {X : Scheme.{u}} [IsLocallyNoetherian X] (U : X.Opens) (hU : Dense (U : Set X)) :
+    topologicalKrullDim ↥(U : Set X)ᶜ + 1 ≤ topologicalKrullDim X :=
+  U.isOpen.topologicalKrullDim_compl_add_one_le fun _ hC ↦
+    (hU.inter_open_nonempty _ isOpen_interior
+      (nonempty_interior_of_mem_irreducibleComponents hC)).mono
+      (Set.inter_subset_inter_left _ interior_subset)
 
 end AlgebraicGeometry
 

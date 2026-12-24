@@ -401,6 +401,44 @@ theorem densityRatio_eq_measure_ball_div (μ : Measure X) (k : ℕ) (x : X) (ρ 
     μ.densityRatio k x ρ = μ (ball x ρ) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) := by
   rw [densityRatio_def, eball_ofReal]
 
+/-- The mass of a ball is the density ratio times `ω_k ρ ^ k`. -/
+theorem densityRatio_mul_unitBallVolume_mul_pow (μ : Measure X) (k : ℕ) (x : X) (ρ : ℝ) :
+    μ.densityRatio k x ρ * (unitBallVolume k * ENNReal.ofReal ρ ^ k) = μ (ball x ρ) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · simp [densityRatio_of_nonpos _ k x hρ, ball_eq_empty.2 hρ]
+  rw [densityRatio_eq_measure_ball_div, ENNReal.div_mul_cancel
+    (unitBallVolume_mul_ofReal_pow_ne_zero k hρ) (unitBallVolume_mul_ofReal_pow_ne_top k ρ)]
+
+/-- If the ball of radius `ρ > 0` has mass `c ω_k ρ ^ k`, the density ratio at `ρ` is `c`. -/
+theorem densityRatio_eq_of_measure_ball_eq {μ : Measure X} {k : ℕ} {x : X} {ρ : ℝ} {c : ℝ≥0∞}
+    (hρ : 0 < ρ) (h : μ (ball x ρ) = c * (unitBallVolume k * ENNReal.ofReal ρ ^ k)) :
+    μ.densityRatio k x ρ = c := by
+  rw [densityRatio_eq_measure_ball_div, h, ENNReal.mul_div_cancel_right
+    (unitBallVolume_mul_ofReal_pow_ne_zero k hρ) (unitBallVolume_mul_ofReal_pow_ne_top k ρ)]
+
+/-- If the upper density of `μ` at `x` is finite, the restriction of `μ` to a small ball about `x`
+has bounded density ratios at `x`, for all radii at once. -/
+theorem exists_forall_densityRatio_restrict_ball_le {μ : Measure X} {k : ℕ} {x : X}
+    (h : μ.upperDensity k x ≠ ∞) :
+    ∃ δ > 0, ∃ c ≠ ∞, ∀ ρ, (μ.restrict (ball x δ)).densityRatio k x ρ ≤ c := by
+  obtain ⟨c, hc, hc'⟩ := exists_between h.lt_top
+  rw [upperDensity_def] at hc
+  obtain ⟨ε, hε, hεc⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (eventually_lt_of_limsup_lt hc)
+  have hδ : 0 < ε / 2 := half_pos hε
+  have hle {ρ : ℝ} (hρ : 0 < ρ) (hρε : ρ ≤ ε / 2) : μ.densityRatio k x ρ ≤ c :=
+    (hεc ⟨hρ, hρε.trans_lt (half_lt_self hε)⟩).le
+  refine ⟨ε / 2, hδ, c, hc'.ne, fun ρ ↦ ?_⟩
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · simp [densityRatio_of_nonpos _ k x hρ]
+  rcases le_total ρ (ε / 2) with hρε | hρε
+  · exact (densityRatio_mono restrict_le_self k x ρ).trans (hle hρ hρε)
+  -- A larger ball has at most the total restricted mass, the mass of the ball `B_{ε/2}(x)`.
+  have hm : μ.restrict (ball x (ε / 2)) (ball x ρ) ≤ μ (ball x (ε / 2)) :=
+    (measure_mono (subset_univ _)).trans_eq (restrict_apply_univ _)
+  refine le_trans ?_ (hle hδ le_rfl)
+  rw [densityRatio_eq_measure_ball_div, densityRatio_eq_measure_ball_div]
+  gcongr
+
 /-- When the ball `B_ρ(x)` has finite measure, the density ratio is the real number
 `μ (B_ρ(x)) / (ω_k ρ ^ k)`. -/
 theorem densityRatio_eq_ofReal {μ : Measure X} (k : ℕ) {x : X} {ρ : ℝ}

@@ -43,6 +43,8 @@ actions, as does the degree-two cohomology carrier `H2`.
 * `TauCeti.ContCohomology.characterCarry χ g h`: the integer `⌊χ'(g) + χ'(h)⌋`.
 * `TauCeti.ContCohomology.characterCarryCocycle χ hχ`: the carry cocycle of `χ`, additive in the
   invariant `a`.
+* `TauCeti.ContCohomology.characterCocycle`: a character with open kernel as a continuous
+  `1`-cocycle, with values in a model of `ℚ/ℤ`.
 
 ## Main results
 
@@ -52,6 +54,8 @@ actions, as does the degree-two cohomology carrier `H2`.
   `i / n` and `j / n` with `i, j < n`, the carry is `1` if `n ≤ i + j` and `0` otherwise.
 * `TauCeti.ContCohomology.cocyclesMap2_characterCarryCocycle`: pulling back the carry cocycle of
   `χ` and `a` along a compatible pair `(φ, f)` gives the carry cocycle of `χ ∘ φ` and `f a`.
+* `TauCeti.ContCohomology.explicitCoeff2_characterCarryCocycle`: a coefficient map `f` sends the
+  carry class of `χ` and `a` to the carry class of `χ` and `f a`.
 * `TauCeti.ContCohomology.characterCarryCocycle_add_character`,
   `TauCeti.ContCohomology.characterCarryCocycle_zsmul_character`: the class of the carry cocycle is
   additive in the character.
@@ -295,6 +299,21 @@ theorem explicitMap2_characterCarryCocycle {H : Type uH} [Group H] [TopologicalS
         (explicitMap0 G M φ f hequiv a) : H2 H N) := by
   rw [explicitMap2_mk, cocyclesMap2_characterCarryCocycle]
 
+/-- **Naturality of the carry class in the coefficients.** An equivariant map `f` of coefficient
+modules sends the carry class of `χ` and `a` to the carry class of `χ` and `f a`. -/
+theorem explicitCoeff2_characterCarryCocycle [ContinuousSMul G M]
+    {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f : M →+[G] N) (hf : Continuous f)
+    (χ : Additive G →+ AddCircle (1 : ℚ)) (hχ : IsOpen (χ.ker : Set (Additive G)))
+    (a : H0 G M) :
+    explicitCoeff2 G M f hf (characterCarryCocycle χ hχ a : H2 G M) =
+      (characterCarryCocycle χ hχ (explicitCoeff0 G M f a) : H2 G N) := by
+  rw [explicitCoeff2_eq_explicitMap2, explicitCoeff0_eq_explicitMap0]
+  -- The composite of `χ` with the identity of `G` is `χ` by definition.
+  exact explicitMap2_characterCarryCocycle (ContinuousMonoidHom.id G) (f : M →+ N) hf
+    (fun g m ↦ f.map_smul g m) χ hχ a
+
 /-- **A carry class pulled back to a coefficient where its invariant vanishes is zero**: if the
 compatible pair `(φ, f)` sends the invariant `a` to `0`, it sends the carry class of `χ` and `a` to
 `0`. -/
@@ -314,5 +333,33 @@ theorem explicitMap2_characterCarryCocycle_eq_zero {H : Type uH} [Group H] [Topo
   rfl
 
 end Cohomology
+
+section CharacterCocycle
+
+/-! ### The cocycle of degree one -/
+
+variable {G : Type u} [Group G] [TopologicalSpace G]
+  {C : Type v} [AddCommGroup C] [TopologicalSpace C]
+  [IsTopologicalAddGroup C] [DistribSMul G C]
+  (e : C ≃+ AddCircle (1 : ℚ)) (hC : ∀ (g : G) (x : C), g • x = x)
+
+/-- A character `χ : G → ℚ/ℤ` with open kernel as a continuous `1`-cocycle with values in a
+topological group `C` isomorphic to `ℚ/ℤ`, with trivial action. The topology of `C` is arbitrary,
+because `χ` is locally constant. -/
+def characterCocycle [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
+    (hχ : IsOpen (χ.ker : Set (Additive G))) : Z1 G C :=
+  (Z1EquivOfSmulEqSelf hC).symm <| .ofMul
+    { AddMonoidHom.toMultiplicativeRight (e.symm.toAddMonoidHom.comp χ) with
+      continuous_toFun := (((χ.isLocallyConstant_of_isOpen_ker hχ).comp_continuous
+        continuous_ofMul).comp fun x ↦ Multiplicative.ofAdd (e.symm x)).continuous }
+
+/-- The value of the cocycle of `χ` at `g` is `χ(g)`, read in the model of `ℚ/ℤ`. -/
+@[simp]
+theorem characterCocycle_apply [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
+    (hχ : IsOpen (χ.ker : Set (Additive G))) (g : G) :
+    (characterCocycle e hC χ hχ : G → C) g = e.symm (χ (.ofMul g)) :=
+  Z1EquivOfSmulEqSelf_symm_apply hC _ g
+
+end CharacterCocycle
 
 end TauCeti.ContCohomology

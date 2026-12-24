@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Image
+public import TauCeti.CategoryTheory.Subfunctor.Basic
 
 /-!
 # Ranges and preimages of subfunctors
@@ -16,12 +17,18 @@ subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and 
 subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
 is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
 connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
-(`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections
-(`CategoryTheory.Subfunctor.preimage_inf`), the preimage of a subfunctor under its own inclusion is
-everything (`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
+(`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections and unions
+(`CategoryTheory.Subfunctor.preimage_inf`, `CategoryTheory.Subfunctor.preimage_sup`), the
+preimage of a subfunctor under its own inclusion is everything
+(`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
 is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`), so the preimage of `U` in `A`
 depends only on `U ⊓ A` (`CategoryTheory.Subfunctor.preimage_ι_eq_of_inf_eq`); inclusions
 `A ⟶ B` respect these preimages (`CategoryTheory.Subfunctor.preimage_ι_le_preimage_homOfLe`).
+Restriction along a functor `G` preserves inclusions into a preimage and into a union of two
+preimages (`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_whiskerLeft`,
+`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_sup_preimage`). A subfunctor inside the union
+of the preimages of `U` along `a` and of `W` along `b` lies in the preimage of `U × X ∪ V × W`
+along `(a, b)` (`CategoryTheory.Subfunctor.le_preimage_prodLift_of_le_sup`).
 
 Maps out of a union of ranges `⨆ i, range (f i)` are glued from maps on the sources of the `f i`
 which agree on elements with the same image (`CategoryTheory.Subfunctor.exists_desc_iSup_range`),
@@ -32,7 +39,7 @@ lands in the range of an idempotent iff the idempotent fixes it
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u v w
 
@@ -101,6 +108,20 @@ theorem preimage_inf (A B : Subfunctor F) (p : F' ⟶ F) :
     (A ⊓ B).preimage p = A.preimage p ⊓ B.preimage p :=
   rfl
 
+/-- The preimage of a union is the union of the preimages. -/
+@[simp]
+theorem preimage_sup (A B : Subfunctor F) (p : F' ⟶ F) :
+    (A ⊔ B).preimage p = A.preimage p ⊔ B.preimage p :=
+  rfl
+
+/-- If `p` lies in `U` along `a` or in `W` along `b`, then `(a p, b p)` lies in `U × X ∪ V × W`. -/
+lemma le_preimage_prodLift_of_le_sup {V' V X : C ⥤ Type w} {U' : Subfunctor V'}
+    {U : Subfunctor V} {W : Subfunctor X} {a : V' ⟶ V} {b : V' ⟶ X}
+    (h : U' ≤ U.preimage a ⊔ W.preimage b) :
+    U' ≤ (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).preimage
+      (prod.lift a b) := by
+  simpa only [preimage_sup, ← preimage_comp, prod.lift_fst, prod.lift_snd] using h
+
 /-- Image and preimage of subfunctors along `p : F' ⟶ F` form a Galois connection. -/
 theorem gc_image_preimage (p : F' ⟶ F) :
     GaloisConnection (fun A : Subfunctor F' ↦ A.image p) (fun B : Subfunctor F ↦ B.preimage p) :=
@@ -129,6 +150,23 @@ theorem preimage_ι_eq_of_inf_eq (U U' A : Subfunctor F) (h : U' ⊓ A = U ⊓ A
 theorem preimage_ι_le_preimage_homOfLe (U : Subfunctor F) {A B : Subfunctor F} (h : A ≤ B) :
     U.preimage A.ι ≤ (U.preimage B.ι).preimage (homOfLe h) :=
   fun _ _ hx ↦ hx
+
+/-- Restriction along `G` preserves an inclusion `U' ≤ U.preimage u` into a preimage. -/
+lemma whiskerLeft_le_preimage_whiskerLeft {D : Type*} [Category* D] (G : D ⥤ C)
+    {V' V : C ⥤ Type w} {U' : Subfunctor V'} {U : Subfunctor V} {u : V' ⟶ V}
+    (h : U' ≤ U.preimage u) :
+    U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G u) :=
+  fun X _ hx ↦ (mem_whiskerLeft_obj_iff _ _ _).2
+    (h (G.obj X) ((mem_whiskerLeft_obj_iff _ _ _).1 hx))
+
+/-- Restriction along `G` preserves an inclusion `U' ≤ U.preimage a ⊔ W.preimage b`. -/
+lemma whiskerLeft_le_preimage_sup_preimage {D : Type*} [Category* D] (G : D ⥤ C)
+    {V' V X : C ⥤ Type w} {U' : Subfunctor V'} {U : Subfunctor V} {W : Subfunctor X}
+    {a : V' ⟶ V} {b : V' ⟶ X} (h : U' ≤ U.preimage a ⊔ W.preimage b) :
+    U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G a) ⊔
+      (W.whiskerLeft G).preimage (Functor.whiskerLeft G b) :=
+  fun Z _ hp ↦ Or.imp (mem_whiskerLeft_obj_iff _ _ _).2 (mem_whiskerLeft_obj_iff _ _ _).2
+    (h (G.obj Z) ((mem_whiskerLeft_obj_iff _ _ _).1 hp))
 
 end Range
 

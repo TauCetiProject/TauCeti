@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.Tactic.DSimpPercent
 
 /-!
@@ -20,7 +21,9 @@ subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`).
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
 `CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`. Restriction
 commutes with infima and suprema (`CategoryTheory.Subfunctor.whiskerLeft_inf`,
-`CategoryTheory.Subfunctor.whiskerLeft_iSup`).
+`CategoryTheory.Subfunctor.whiskerLeft_sup`, `CategoryTheory.Subfunctor.whiskerLeft_iSup`), with
+ranges (`CategoryTheory.Subfunctor.whiskerLeft_range`) and with preimages
+(`CategoryTheory.Subfunctor.whiskerLeft_preimage`).
 
 Given a natural transformation `q : L ⟶ E` of `Type`-valued functors,
 `CategoryTheory.Subfunctor.graph q` is the graph subfunctor of `E ⊗ L` consisting of pairs
@@ -84,6 +87,26 @@ lemma mem_whiskerLeft_iSup_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) {
     (U : ι → Subfunctor F) {A : C'} (x : F.obj (φ.obj A)) :
     x ∈ ((⨆ i, U i).whiskerLeft φ).obj A ↔ ∃ i, x ∈ (U i).obj (φ.obj A) := by
   rw [mem_whiskerLeft_obj_iff, iSup_obj, Set.mem_iUnion]
+
+/-- Restricting a union of two subfunctors is the union of the restrictions. -/
+lemma whiskerLeft_sup {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U V : Subfunctor F) :
+    (U ⊔ V).whiskerLeft φ = U.whiskerLeft φ ⊔ V.whiskerLeft φ := by
+  ext A : 2
+  simp only [whiskerLeft_obj, max_obj]
+
+/-- Restricting the range of `u` is the range of the restriction of `u`. -/
+lemma whiskerLeft_range {C' : Type*} [Category* C'] (φ : C' ⥤ C) {F' : C ⥤ Type _} (u : F' ⟶ F) :
+    (range u).whiskerLeft φ = range (Functor.whiskerLeft φ u) := by
+  ext A : 2
+  simp only [whiskerLeft_obj, range_obj, Functor.whiskerLeft_app]
+
+/-- Restricting the preimage of `U` under `u` is the preimage of the restriction of `U` under the
+restriction of `u`. -/
+lemma whiskerLeft_preimage {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F)
+    {F' : C ⥤ Type _} (u : F' ⟶ F) :
+    (U.preimage u).whiskerLeft φ = (U.whiskerLeft φ).preimage (Functor.whiskerLeft φ u) := by
+  ext A : 2
+  simp only [whiskerLeft_obj, preimage_obj, Functor.whiskerLeft_app]
 
 /-- Restricting `U.toFunctor` along `φ` is naturally isomorphic to `(U.whiskerLeft φ).toFunctor`.
 Use this to transport between the two functors in modules where they are not definitionally
