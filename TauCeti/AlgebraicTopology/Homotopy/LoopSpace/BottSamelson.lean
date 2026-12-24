@@ -223,13 +223,23 @@ theorem isIso_pontryaginRightMul_meridian_of_isIso_singularHomologyKunneth
     [IsIso (TopCat.singularHomologyKunneth
       (TopCat.of (MooreLoopSpace (ReducedSuspension X x₀) basepoint)) (TopCat.of X)
       (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) (n + 1))] :
-    IsIso (TopCat.pontryaginRightMul k (TopCat.ofHom μ) (n + 1)) :=
-  -- Three identifications hold by definition: `ContinuousMap.singularHomologyMap` is the map of the
-  -- singular homology functor; the projection `CartesianMonoidalCategory.fst` of `TopCat` is
-  -- `ContinuousMap.fst`; and `Ω ◁ μ ≫ μ[Ω]`, whiskering followed by the multiplication of the
-  -- monoid object of a topological monoid, is `(ω, x) ↦ ω * μ x`.
-  TopCat.isIso_pontryaginRightMul k _ _
-    (bijective_singularHomologyMap_fst_prod_mul_meridian h hx₀ μ hμ k n)
+    IsIso (TopCat.pontryaginRightMul k (TopCat.ofHom μ) (n + 1)) := by
+  let Ω := TopCat.of (MooreLoopSpace (ReducedSuspension X x₀) basepoint)
+  -- the space underlying `Ω ⊗ X` is `Ω × X`, and its first projection is that of the product, by
+  -- the definition of the cartesian structure of `TopCat`
+  have hfst : CartesianMonoidalCategory.fst Ω (TopCat.of X) = TopCat.ofHom ContinuousMap.fst := rfl
+  have hmul : Ω ◁ TopCat.ofHom μ ≫ MonObj.mul (X := Ω) =
+      TopCat.ofHom ⟨fun z ↦ z.1 * μ z.2, by fun_prop⟩ :=
+    ConcreteCategory.hom_ext _ _ fun z ↦ by
+      rw [ConcreteCategory.comp_apply, TopCat.of_mul_apply, TopCat.whiskerLeft_apply]
+      -- both sides are now `z.1 * μ z.2`, the right one by evaluating `TopCat.ofHom`
+      rfl
+  have hbij := bijective_singularHomologyMap_fst_prod_mul_meridian h hx₀ μ hμ k n
+  simp only [singularHomologyMap_eq_singularHomologyFunctor_map] at hbij
+  refine TopCat.isIso_pontryaginRightMul k _ _ ?_
+  rw [hfst, hmul]
+  -- the unit `𝟙_ (ModuleCat k)` is the module `ModuleCat.of k k` by definition
+  exact hbij
 
 /-- **The step of the Bott–Samelson theorem.** Let the base point `x₀` of `X` be closed with the
 homotopy extension property, let `μ` be a family of Moore loops of `ΣX` such that `μ x` is a

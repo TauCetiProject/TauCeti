@@ -34,7 +34,8 @@ whereas it is often taken to be the two-point space `S⁰`. The two agree whenev
   constant on each of the two ends, with `TauCeti.UnreducedSuspension.hom_ext`.
 * `TauCeti.UnreducedSuspension.map`: functoriality.
 * `TauCeti.UnreducedSuspension.height`: the suspension coordinate `[x, t] ↦ t`.
-* `TauCeti.UnreducedSuspension.reverse`: the homeomorphism `[x, t] ↦ [x, 1 - t]`.
+* `TauCeti.UnreducedSuspension.reverse`: the homeomorphism `[x, t] ↦ [x, 1 - t]`, an involution
+  commuting with suspended maps.
 * The unreduced suspension of a compact space is compact.
 
 ## References
@@ -239,6 +240,17 @@ theorem reverse_mk (p : X × I) : reverse X (mk X p) = mk X (p.1, σ p.2) := (rf
 
 @[simp]
 theorem reverse_symm : (reverse X).symm = reverse X := (rfl)
+
+@[simp]
+theorem reverse_reverse (z : UnreducedSuspension X) : reverse X (reverse X z) = z :=
+  (reverse X).symm_apply_apply z
+
+/-- Suspended maps commute with the reversal. -/
+@[simp]
+theorem map_reverse {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) (z : UnreducedSuspension X) :
+    map f (reverse X z) = reverse Y (map f z) := by
+  induction z using UnreducedSuspension.induction with
+  | h p => rw [reverse_mk, map_mk, map_mk, reverse_mk]
 
 @[simp]
 theorem height_reverse (z : UnreducedSuspension X) : height X (reverse X z) = σ (height X z) := by

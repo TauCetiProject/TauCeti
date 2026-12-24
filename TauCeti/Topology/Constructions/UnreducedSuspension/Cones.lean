@@ -32,7 +32,8 @@ suspension, are computed. This file provides what such computations use.
 * `TauCeti.UnreducedSuspension.lowerCone`, `TauCeti.UnreducedSuspension.upperCone`: the two cones,
   open by `isOpen_lowerCone` and `isOpen_upperCone` and covering by `lowerCone_union_upperCone`.
 * `TauCeti.UnreducedSuspension.lowerConeLift`, `TauCeti.UnreducedSuspension.upperConeLift`: maps
-  out of the cones.
+  out of the cones, determined by their values on the points `[x, t]` (`lowerCone_hom_ext`,
+  `upperCone_hom_ext`).
 * The `ContractibleSpace` instances on the two cones.
 * `TauCeti.UnreducedSuspension.interConesHomeomorph`,
   `TauCeti.UnreducedSuspension.interConesHomotopyEquiv`: the intersection of the cones.
@@ -136,6 +137,18 @@ theorem upperConeLift_mk (g : C(X × I, W)) (h₁ : ∀ x x', g (x, 1) = g (x', 
   have h : upperConeHomeomorph ⟨mk X p, hp⟩ = ⟨mk X (p.1, σ p.2), by simpa using hp⟩ :=
     Subtype.ext (by simp)
   simp [upperConeLift, h]
+
+/-- Two maps out of the lower cone agree as soon as they agree on every point `[x, t]` of it. -/
+@[ext]
+theorem lowerCone_hom_ext {f g : C(lowerCone X, W)}
+    (h : ∀ p (hp : mk X p ∈ lowerCone X), f ⟨mk X p, hp⟩ = g ⟨mk X p, hp⟩) : f = g :=
+  ContinuousMap.ext (Subtype.forall.2 (UnreducedSuspension.induction h))
+
+/-- Two maps out of the upper cone agree as soon as they agree on every point `[x, t]` of it. -/
+@[ext]
+theorem upperCone_hom_ext {f g : C(upperCone X, W)}
+    (h : ∀ p (hp : mk X p ∈ upperCone X), f ⟨mk X p, hp⟩ = g ⟨mk X p, hp⟩) : f = g :=
+  ContinuousMap.ext (Subtype.forall.2 (UnreducedSuspension.induction h))
 
 /-! ### The cones are contractible -/
 

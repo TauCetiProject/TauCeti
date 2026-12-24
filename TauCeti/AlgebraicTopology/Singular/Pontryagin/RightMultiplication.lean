@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Singular.Pontryagin.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.CategoryTheory.Monoidal.Preadditive
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Pontryagin multiplication by a family of points
@@ -101,27 +103,6 @@ lemma pontryaginRightMul_ι_tmul (p q : ℕ) (h : p + q = n)
 
 /-! ### The criterion -/
 
-/-- Let `f` and `m` be linear maps `B ⟶ H` which together identify `B` with two copies of `H`, and
-let `J : A ⟶ B` be a map with a retraction `R` whose image is the kernel of `f`: it lies in the
-kernel, and `R ≫ J` is the identity up to a map factoring through `f`. Then `J ≫ m` is an
-isomorphism. -/
-private lemma isIso_comp_of_bijective_prod {A B H : ModuleCat.{w} k} (J : A ⟶ B) (R : B ⟶ A)
-    (f m : B ⟶ H) (s : H ⟶ B) (hJR : J ≫ R = 𝟙 _) (hJf : J ≫ f = 0) (hRJ : R ≫ J = 𝟙 _ - f ≫ s)
-    (hbij : Function.Bijective fun z ↦ (f z, m z)) : IsIso (J ≫ m) := by
-  refine (ConcreteCategory.isIso_iff_bijective _).2
-    ⟨(injective_iff_map_eq_zero _).2 fun t ht ↦ ?_, fun y ↦ ?_⟩
-  · have hz : J t = 0 := hbij.1 (Prod.ext (by simpa using ConcreteCategory.congr_hom hJf t)
-      (by simpa using ht))
-    simpa [hz] using (ConcreteCategory.congr_hom hJR t).symm
-  · obtain ⟨z, hz⟩ := hbij.2 (0, y)
-    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 hz
-    have h₁' : f z = 0 := h₁
-    have hJ : J (R z) = z := by
-      simpa [h₁'] using ConcreteCategory.congr_hom hRJ z
-    refine ⟨R z, ?_⟩
-    rw [ConcreteCategory.comp_apply, hJ]
-    exact h₂
-
 /-- `TopCat.isIso_pontryaginRightMul` for a family with a point `y₀`. -/
 private lemma isIso_pontryaginRightMul_of_point (y₀ : Y)
     [IsIso (singularHomologyKunneth G Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)]
@@ -145,8 +126,7 @@ private lemma isIso_pontryaginRightMul_of_point (y₀ : Y)
   have hK : C ≫ K = K ≫ H.map (G ◁ c) := by
     simpa only [CategoryTheory.Functor.map_id, id_tensorHom] using
       singularHomologyKunnethUnitIso_hom_naturality (k := k) (𝟙 G) c n
-  -- the inclusion of the reduced homology of `Y` and the projection onto it, tensored with the
-  -- homology of `G`
+  -- the inclusion of the reduced homology of `Y` and its retraction, tensored with that of `G`
   let J := GradedObject.Monoidal.tensorHom e ι n
   let P := GradedObject.Monoidal.tensorHom e π n
   have hJP : J ≫ P = 𝟙 _ := by
@@ -167,13 +147,19 @@ private lemma isIso_pontryaginRightMul_of_point (y₀ : Y)
   have hJfst : (J ≫ K) ≫ H.map (CartesianMonoidalCategory.fst G Y) = 0 := by
     rw [← CartesianMonoidalCategory.whiskerLeft_fst G c, Functor.map_comp, Category.assoc,
       ← reassoc_of% hK, reassoc_of% hJC, zero_comp]
-  have hP : P ≫ J ≫ K = K ≫ (𝟙 _ - H.map (G ◁ c)) := by
-    rw [reassoc_of% hPJ, Preadditive.sub_comp, Preadditive.comp_sub, hK, Category.id_comp,
-      Category.comp_id]
-  rw [← hJmul]
-  refine isIso_comp_of_bijective_prod k (J ≫ K) (inv K ≫ P) _ _ (H.map s) ?_ hJfst ?_ hbij
-  · rw [Category.assoc, IsIso.hom_inv_id_assoc, hJP]
-  · rw [Category.assoc, hP, IsIso.inv_hom_id_assoc, hc, Functor.map_comp]
+  -- so `J ≫ K` is the kernel of the first map, which the second one maps bijectively
+  have hS : (ShortComplex.mk _ _ hJfst).ShortExact := ShortComplex.Splitting.shortExact
+    { r := inv K ≫ P
+      s := H.map s
+      f_r := by simp [hJP]
+      s_g := by simp [s, ← Functor.map_comp]
+      id := by simp [reassoc_of% hPJ, Preadditive.sub_comp, Preadditive.comp_sub, hK, hc] }
+  have hexact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hS.exact
+  rw [← hJmul, ConcreteCategory.isIso_iff_bijective]
+  -- `hbij` says that `LinearMap.prod` of the two maps is bijective (`LinearMap.coe_prod`)
+  convert (LinearMap.bijective_domRestrict_of_bijective_prod hbij).comp
+    (hexact.linearEquivOfInjective hS.moduleCat_injective_f).bijective using 1
+  exact funext fun x ↦ by simp [H]
 
 /-- **A criterion for Pontryagin multiplication by a family of points to be an isomorphism.** Let
 `G` be a monoid object of `TopCat` and `g : Y ⟶ G` a map such that

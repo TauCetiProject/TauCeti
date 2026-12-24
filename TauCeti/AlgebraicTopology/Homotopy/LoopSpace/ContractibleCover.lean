@@ -11,8 +11,7 @@ public import TauCeti.Topology.PathSpace.Moore.Pullback
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Reduced
-import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
-import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
+import TauCeti.Topology.Homotopy.SerreFibration.MooreReplacement
 
 /-!
 # The homology of the loop space from a cover by two contractible open sets
@@ -41,8 +40,8 @@ computation of the homology of `ΩΣW` of Bott and Samelson
 
 ## Main results
 
-* `TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`: the pullback of the path
-  fibration along a weak homotopy equivalence is weakly equivalent to the path space.
+* `TauCeti.MoorePathPullback.isZero_singularHomologyFunctor`: the pullback of the path fibration
+  along a weak homotopy equivalence has no homology in positive degrees.
 * `TauCeti.MoorePathPullback.bijective_singularHomologyMap_snd_prod_mul`: the theorem above.
 
 ## References
@@ -103,21 +102,6 @@ private theorem preimageLoopHomotopyEquiv_comp_homotopic_snd
 end Transition
 
 variable {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y] {f : C(Y, X)}
-
-/-- The pullback of the based path fibration `P_b X → X` along a weak homotopy equivalence is
-weakly homotopy equivalent to `P_b X`, by the projection. -/
-theorem isWeakHomotopyEquivalence_toMoorePathFrom (hf : f.IsWeakHomotopyEquivalence) (b : X) :
-    (toMoorePathFrom (f := f) (b := b)).IsWeakHomotopyEquivalence := by
-  let p : TopCat.of (MoorePathFrom X b) ⟶ TopCat.of X := TopCat.ofHom (MoorePathFrom.endpoint X b)
-  have h := TopCat.isWeakHomotopyEquivalence_pullbackSnd (g := TopCat.ofHom f)
-    ((MoorePathFrom.isHurewiczFibration_endpoint.{0} b).mem_serreFibrations (p := p)) hf
-  -- the two pullbacks are cut out of `Y × P_b X` by the same equation, read in both directions
-  let e : MoorePathPullback f b ≃ₜ {z : Y × MoorePathFrom X b // f z.1 = p z.2} :=
-    Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
-      simp [p, MoorePathFrom.endpoint_apply, eq_comm]
-  convert h.comp e.isWeakHomotopyEquivalence using 1
-  ext x : 1
-  exact toMoorePathFrom_apply x
 
 /-- The pullback of the based path fibration along a weak homotopy equivalence has no homology in
 positive degrees. -/

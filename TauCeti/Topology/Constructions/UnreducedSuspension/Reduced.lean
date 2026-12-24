@@ -60,6 +60,21 @@ def toReduced : C(UnreducedSuspension X, ReducedSuspension X x₀) :=
 theorem toReduced_mk (p : X × I) : toReduced x₀ (mk X p) = ReducedSuspension.mk p :=
   lift_mk _ _ _ p
 
+variable {x₀} in
+/-- The collapse onto the reduced suspension is natural in pointed maps. -/
+theorem toReduced_map {Y : Type*} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀)
+    (z : UnreducedSuspension X) :
+    toReduced y₀ (map f z) = ReducedSuspension.map f hf (toReduced x₀ z) := by
+  induction z using UnreducedSuspension.induction with
+  | h p => rw [map_mk, toReduced_mk, toReduced_mk, ReducedSuspension.map_mk]
+
+/-- The collapse onto the reduced suspension commutes with the reversals. -/
+@[simp]
+theorem toReduced_reverse (z : UnreducedSuspension X) :
+    toReduced x₀ (reverse X z) = ReducedSuspension.reverse (toReduced x₀ z) := by
+  induction z using UnreducedSuspension.induction with
+  | h p => simp
+
 theorem isQuotientMap_toReduced : IsQuotientMap (toReduced x₀) :=
   .of_comp (mk X).continuous (toReduced x₀).continuous
     (by simpa [Function.comp_def] using ReducedSuspension.isQuotientMap_mk)
