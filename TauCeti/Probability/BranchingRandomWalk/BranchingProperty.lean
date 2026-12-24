@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Filtration
 public import TauCeti.Probability.BranchingRandomWalk.Basic
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -123,10 +124,8 @@ theorem iSup_familyFiltration :
 /-- Presence of an address of length at most `n` is an event of `familyFiltration n`. -/
 theorem measurableSet_present_familyFiltration {n : ℕ} {u : Address} (hu : u.length ≤ n) :
     MeasurableSet[familyFiltration n] {ω : Environment | Present ω u} := by
-  refine (@measurable_mem _ _ (familyFiltration n)).1 ?_
-  refine DependsOn.measurable_cylinderEvents_of_measurable
-    (fun ω ω' h ↦ propext <| present_congr fun k hk ↦ h _ ?_)
-    (measurable_mem.2 (measurableSet_present u))
+  refine TauCeti.MeasureTheory.measurableSet_cylinderEvents_iff_dependsOn.2
+    ⟨measurableSet_present u, fun ω ω' h ↦ propext <| present_congr fun k hk ↦ h _ ?_⟩
   rw [mem_ofPred_eq, List.length_take]
   omega
 
@@ -140,9 +139,8 @@ theorem measurableSet_mem_generation_familyFiltration (n : ℕ) (u : Address) :
 /-- Generation `n` is measurable for `familyFiltration n`. -/
 theorem measurable_generation_familyFiltration (n : ℕ) :
     Measurable[familyFiltration n] (generation n) :=
-  (@measurable_set_iff _ _ (familyFiltration n) _).2 fun u ↦
-    (@measurableSet_setOfPred _ (familyFiltration n) _).1
-      (measurableSet_mem_generation_familyFiltration n u)
+  DependsOn.measurable_cylinderEvents_of_measurable (fun _ _ h ↦ generation_congr h)
+    (measurable_generation n)
 
 /-- The size of generation `n` is measurable for `familyFiltration n`. -/
 theorem measurable_encard_generation_familyFiltration (n : ℕ) :
@@ -160,10 +158,14 @@ theorem measurable_position_familyFiltration {n : ℕ} {u : Address} (hu : u.len
 /-- The ancestral path of an address of length at most `n` is measurable for
 `familyFiltration n`. -/
 theorem measurable_path_familyFiltration {n : ℕ} {u : Address} (hu : u.length ≤ n) (k : ℕ) :
-    Measurable[familyFiltration n] fun ω : Environment ↦ path k ω u :=
-  (@measurable_pi_iff _ _ _ (familyFiltration n) _ _).2 fun j ↦ by
-    simpa only [path_apply] using
-      measurable_position_familyFiltration ((List.length_take_le' j u).trans hu)
+    Measurable[familyFiltration n] fun ω : Environment ↦ path k ω u := by
+  refine DependsOn.measurable_cylinderEvents_of_measurable (fun ω ω' h ↦ funext fun j ↦ ?_)
+    (measurable_path k u)
+  rw [path_apply, path_apply]
+  refine position_congr fun i hi ↦ h _ ?_
+  rw [List.length_take] at hi
+  rw [mem_ofPred_eq, List.length_take, List.length_take]
+  omega
 
 /-- The path measure of generation `n` is measurable for `familyFiltration n`. -/
 theorem measurable_pathMeasure_familyFiltration (n : ℕ) :
@@ -295,22 +297,14 @@ theorem lintegral_comp_subtree {β : Type*} [MeasurableSpace β] {n : ℕ} {Z : 
   swap
   · simp [fieldLaw_eq_zero hL]
   have hZm : Measurable Z := hZ.mono (familyFiltration.le n) le_rfl
-  have hlaw : (fieldLaw L).map (fun ω ↦ (Z ω, subtree ω u)) =
-      ((fieldLaw L).map Z).prod (fieldLaw L) := by
-    have hind : IndepFun Z (fun ω ↦ subtree ω u) (fieldLaw L) := by
-      simpa [Function.comp_def] using (indepFun_subtrees L hZ).comp measurable_id
-        (measurable_pi_apply (⟨u, hu⟩ : {u : Address // u.length = n}))
-    rw [hind.map_prod_eq_prod_map_map hZm.aemeasurable (measurable_subtree u).aemeasurable,
-      (measurePreserving_subtree L u).map_eq]
-  calc ∫⁻ ω, F (Z ω) (subtree ω u) ∂fieldLaw L
-      = ∫⁻ p, uncurry F p ∂(fieldLaw L).map fun ω ↦ (Z ω, subtree ω u) := by
-        rw [lintegral_map hF (hZm.prodMk (measurable_subtree u))]
-        simp only [uncurry_apply_pair]
-    _ = ∫⁻ z, ∫⁻ ω', F z ω' ∂fieldLaw L ∂(fieldLaw L).map Z := by
-        rw [hlaw, lintegral_prod _ hF.aemeasurable]
-        simp only [uncurry_apply_pair]
-    _ = ∫⁻ ω, ∫⁻ ω', F (Z ω) ω' ∂fieldLaw L ∂fieldLaw L :=
-        lintegral_map (f := fun z ↦ ∫⁻ ω', F z ω' ∂fieldLaw L) hF.lintegral_prod_right' hZm
+  have hind : IndepFun Z (fun ω ↦ subtree ω u) (fieldLaw L) := by
+    simpa [Function.comp_def] using (indepFun_subtrees L hZ).comp measurable_id
+      (measurable_pi_apply (⟨u, hu⟩ : {u : Address // u.length = n}))
+  have h := hind.lintegral_comp_prodMk_eq_lintegral_lintegral hZm.aemeasurable
+    (measurable_subtree u).aemeasurable hF
+  simp only [uncurry_apply_pair] at h
+  rw [h, (measurePreserving_subtree L u).map_eq,
+    lintegral_map (f := fun z ↦ ∫⁻ ω', F z ω' ∂fieldLaw L) hF.lintegral_prod_right' hZm]
 
 /-- Integration of an observable of the past and of the field rooted at an address of length `n`,
 on an event of `familyFiltration n`: the field may be replaced by an independent copy. -/
@@ -358,9 +352,8 @@ theorem setLIntegral_tsum_generation_subtree {n : ℕ} {A : Set Environment}
   -- The summand at `u` is the indicator of the event that `u` is a member of the generation.
   have hterm (u : Address) (G : Environment → Address → ℝ≥0∞) (ω : Environment) :
       (generation n ω).indicator (G ω) u = {ω | u ∈ generation n ω}.indicator (G · u) ω := by
-    by_cases h : u ∈ generation n ω
-    · rw [indicator_of_mem h, indicator_of_mem (show ω ∈ {ω | u ∈ generation n ω} from h)]
-    · rw [indicator_of_notMem h, indicator_of_notMem (show ω ∉ {ω | u ∈ generation n ω} from h)]
+    classical
+    simp only [indicator_apply, mem_ofPred_eq]
   have e₁ (u : Address) :
       (fun ω ↦ (generation n ω).indicator (fun u ↦ F (path n ω u) (subtree ω u)) u) =
         {ω | u ∈ generation n ω}.indicator fun ω ↦ F (path n ω u) (subtree ω u) :=
