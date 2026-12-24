@@ -6,6 +6,7 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Extension
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -40,11 +41,6 @@ variable [NormedSpace ℝ E]
 
 private def kernelDirection (s : ℝ) (p : E × ℝ) : E × ℝ :=
   -((‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2 - 1)) • p
-
-variable [MeasurableSpace E] [BorelSpace E] in
-private theorem measurable_kernelDirection (s : ℝ) : Measurable (kernelDirection (E := E) s) := by
-  unfold kernelDirection
-  fun_prop
 
 private theorem norm_kernelDirection_le (s : ℝ) (p : E × ℝ) :
     ‖kernelDirection s p‖ ≤ (Real.sqrt (‖p.1‖ ^ 2 + p.2 ^ 2)) ^ (-s - 1) := by
@@ -131,22 +127,26 @@ private theorem translatedPairing_eq (s : ℝ) {φ : E × ℝ → ℝ}
   simp only [kernelDirection, map_smul, smul_eq_mul]
   ring
 
-variable [MeasurableSpace E] [BorelSpace E] in
-private theorem measurable_translatedPairing (s : ℝ) {φ : E × ℝ → ℝ} (hφ : Differentiable ℝ φ) :
+variable [MeasurableSpace E] [OpensMeasurableSpace E] in
+/-- For a differentiable test, the translated pairing is jointly measurable in the pole and
+the evaluation point. -/
+theorem measurable_translatedPairing (s : ℝ) {φ : E × ℝ → ℝ} (hφ : Differentiable ℝ φ) :
     Measurable (Function.uncurry (translatedPairing s φ)) := by
+  refine Measurable.mono ?_ OpensMeasurableSpace.borel_le le_rfl
+  let := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  rw [← BorelSpace.measurable_eq (X := E × (E × ℝ))]
   have hP : Function.uncurry (translatedPairing s φ) = fun z : E × (E × ℝ) ↦
       |z.2.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
         fderiv ℝ φ z.2 (kernelDirection s (z.2.1 - z.1, z.2.2)) :=
     funext fun z ↦ translatedPairing_eq s z.1 z.2 (hφ _)
   rw [hP]
-  have hL : Measurable (fun z : E × (E × ℝ) ↦ fderiv ℝ φ z.2) :=
-    (measurable_fderiv ℝ φ).comp measurable_snd
-  have hD : Measurable (fun z : E × (E × ℝ) ↦ kernelDirection s (z.2.1 - z.1, z.2.2)) :=
-    (measurable_kernelDirection s).comp (by fun_prop)
-  have hEval : Continuous (fun z : ((E × ℝ) →L[ℝ] ℝ) × (E × ℝ) ↦ z.1 z.2) :=
-    continuous_fst.clm_apply continuous_snd
+  have hD : Measurable (fun z : E × (E × ℝ) ↦ kernelDirection s (z.2.1 - z.1, z.2.2)) := by
+    unfold kernelDirection
+    fun_prop
   exact (by fun_prop : Measurable fun z : E × (E × ℝ) ↦ |z.2.2| ^
-    (s + 1 - (finrank ℝ E : ℝ))).mul (hEval.measurable.comp (hL.prodMk hD))
+    (s + 1 - (finrank ℝ E : ℝ))).mul
+      ((measurable_fderiv_apply ℝ φ).comp (measurable_snd.prodMk hD))
 
 -- On the support use the operator norm bound, and off it the derivative vanishes.
 private theorem norm_translatedPairing_le {s B R ε : ℝ} {φ : E × ℝ → ℝ}
@@ -177,10 +177,15 @@ private theorem norm_translatedPairing_le {s B R ε : ℝ} {φ : E × ℝ → �
     (weighted_kernelDirection_le hεd hεγ (p.1 - a, p.2) (sub_ne_zero.mpr hx) hy)
     (abs_nonneg _)
 
-variable [MeasurableSpace E] [BorelSpace E]
+variable [MeasurableSpace E]
 
--- Control each translated pairing in L¹ by the same constant before applying Fubini.
-private theorem exists_bound_translatedPairing {s : ℝ}
+section Volume
+
+variable [BorelSpace E]
+
+/-- For a fixed exponent and compactly supported `C¹` test, the translated pairings are
+integrable with a common `L¹` bound independent of the pole `a`. -/
+theorem exists_bound_translatedPairing {s : ℝ}
     (hs : (finrank ℝ E : ℝ) - 2 < s) {φ : E × ℝ → ℝ}
     (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
     ∃ C, ∀ a, Integrable (translatedPairing s φ a) ∧
@@ -253,6 +258,10 @@ theorem integral_translatedPairing {s : ℝ} (hs : (finrank ℝ E : ℝ) - 2 < s
     div_weight_grad_gasKernel hs hψ hcψ]
   simp [ψ]
 
+end Volume
+
+variable [OpensMeasurableSpace E]
+
 /-- Off the trace plane, integrate a translated pairing against its source measure. -/
 theorem integral_translatedPairing_source {s : ℝ} (hs : -1 ≤ s)
     {μ : Measure E} [IsFiniteMeasure μ] {p : E × ℝ} (hy : p.2 ≠ 0)
@@ -261,10 +270,14 @@ theorem integral_translatedPairing_source {s : ℝ} (hs : -1 ≤ s)
       |p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) * fderiv ℝ φ p
         (∫ a, gradient (fun u ↦ gasKernelExtension s (u, p.2)) (p.1 - a) ∂μ,
           ∫ a, deriv (fun t ↦ gasKernelExtension s (p.1 - a, t)) p.2 ∂μ) := by
+  have hcont : Continuous (fun a ↦ kernelDirection s (p.1 - a, p.2)) := by
+    unfold kernelDirection
+    refine Continuous.smul (Continuous.neg (Continuous.rpow_const ?_ ?_)) (by fun_prop)
+    · fun_prop
+    · exact fun _ ↦ Or.inl (add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero hy)).ne'
   have hD : Integrable (fun a ↦ kernelDirection s (p.1 - a, p.2)) μ :=
-    (integrable_const (|p.2| ^ (-s - 1))).mono' ((measurable_kernelDirection s).comp
-      (by fun_prop)).aestronglyMeasurable (ae_of_all _ fun a ↦
-        norm_kernelDirection_le_abs_rpow (p := (p.1 - a, p.2)) hs hy)
+    (integrable_const (|p.2| ^ (-s - 1))).mono' hcont.aestronglyMeasurable
+      (ae_of_all _ fun a ↦ norm_kernelDirection_le_abs_rpow (p := (p.1 - a, p.2)) hs hy)
   simp_rw [gradient_gasKernelExtension, deriv_gasKernelExtension,
     fun a ↦ translatedPairing_eq s a p hφ]
   rw [integral_const_mul, (fderiv ℝ φ p).integral_comp_comm hD]
