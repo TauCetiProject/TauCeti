@@ -82,7 +82,10 @@ theorem mixingTime_le_ceil_mul_log_of_sepDist_le {ε : ℝ} (hε : 0 < ε)
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   have hmix := mixingTime_le_ceil_log_sub_log_div (inv_pos.2 hn) hε fun t ↦
     tvToStationary_le_mul_exp_neg_of_sepDist_le (κ := κ) (π := π) fun x ↦ h x t
-  rwa [div_inv_eq_mul, sub_mul, mul_comm (Real.log n), sub_eq_add_neg, ← neg_mul, ← Real.log_inv,
-    mul_comm (Real.log ε⁻¹), ← one_div] at hmix
+  have hlog : (Real.log n - Real.log ε) / (n : ℝ)⁻¹ =
+      n * Real.log n + n * Real.log (1 / ε) := by
+    rw [div_inv_eq_mul, one_div, Real.log_inv]
+    ring
+  rwa [hlog] at hmix
 
 end ProbabilityTheory.Kernel

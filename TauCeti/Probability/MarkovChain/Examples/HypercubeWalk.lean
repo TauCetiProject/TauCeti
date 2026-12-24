@@ -101,7 +101,7 @@ instance (n : ℕ) [NeZero n] : IsMarkovKernel (hypercubeWalk n) :=
 theorem invariant_hypercubeWalk (n : ℕ) [NeZero n] :
     (hypercubeWalk n).Invariant (uniformOn Set.univ) := by
   rw [uniformOn_univ_pi]
-  exact Kernel.invariant_coordinateKernel_const (sum_inv_eq_one n)
+  exact Kernel.invariant_coordinateKernel (fun _ ↦ Kernel.invariant_const _) (sum_inv_eq_one n)
 
 private theorem uniformOn_bool_singleton_ne_zero (b : Bool) :
     uniformOn (Set.univ : Set Bool) {b} ≠ 0 := by

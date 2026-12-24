@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.MarkovChain.StrongStationaryTime
 import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Prod
 import TauCeti.Probability.Independence.IdenticallyDistributed
@@ -101,10 +102,8 @@ instance [NeZero n] : IsMarkovKernel (topToRandom n) :=
 /-- For `n ≥ 1`, the uniform law on the orders of the deck is stationary for the top-to-random
 shuffle. -/
 theorem invariant_topToRandom [NeZero n] :
-    (topToRandom n).Invariant (uniformOn Set.univ) := by
-  have : (uniformOn (Set.univ : Set (Perm (Fin n)))).IsMulRightInvariant :=
-    ⟨fun σ ↦ (Equiv.mulRight σ).map_uniformOn_univ⟩
-  exact Measure.invariant_multiplicativeWalk_of_isMulRightInvariant _ _
+    (topToRandom n).Invariant (uniformOn Set.univ) :=
+  Measure.invariant_multiplicativeWalk_of_isMulRightInvariant _ _
 
 end Kernel
 
@@ -134,8 +133,7 @@ private theorem bijOn_cycleRange_conj (hkr : (k : ℕ) < r ∨ r = 0) :
   · intro i hi
     have hj : ((Fin.cycleRange k)⁻¹ i : ℕ) < r := by
       rwa [← hk, Perm.coe_inv, apply_symm_apply]
-    rw [Perm.mul_apply, Perm.mul_apply, hg _ hj]
-    exact (Fin.cycleRange k).apply_symm_apply i
+    rw [Perm.mul_apply, Perm.mul_apply, hg _ hj, Perm.coe_inv, apply_symm_apply]
   · simp [mul_assoc]
 
 /-- **Inserting the top card below the original bottom card.** The cards below position `p` are in
@@ -169,7 +167,7 @@ private theorem bijOn_cycleRange_insert (p : Fin n) :
     simpa using h
   · -- Conversely, the insertion position is the preimage of `p`.
     set k := g⁻¹ p
-    have hgk : g k = p := g.apply_symm_apply p
+    have hgk : g k = p := by simp [k]
     have hk : p ≤ k := not_lt.1 fun h ↦ h.ne ((hg k (Fin.lt_def.1 h)).symm.trans hgk)
     refine ⟨(Fin.cycleRange p * g * (Fin.cycleRange k)⁻¹, k), ⟨fun i hi ↦ ?_, hk⟩, ?_⟩
     · obtain ⟨j, rfl⟩ := (Fin.cycleRange k).surjective i
@@ -417,8 +415,8 @@ variable {n : ℕ} [NeZero n] [MeasurableSpace (Perm (Fin n))]
   [MeasurableSingletonClass (Perm (Fin n))] {Ω : Type*} {mΩ : MeasurableSpace Ω}
   {U : ℕ → Ω → Fin n} {P : Measure Ω}
 
-/-- **The top-to-random shuffle is in order one step after the original bottom card reaches the
-top** (Aldous–Diaconis). Drive the shuffle, started at `σ`, by independent uniform insertion
+/-- **The deck is in uniform random order one step after the original bottom card reaches the top**
+(Aldous–Diaconis). Drive the shuffle, started at `σ`, by independent uniform insertion
 positions `U 1, U 2, …`. One plus the first time when the card `σ ⊤`, which is at the bottom at
 time `0`, is at position `0` is a strong stationary time for the uniform law. -/
 theorem isStrongStationaryTime_topToRandom (hU : ∀ t, Measurable (U t)) (hindep : iIndepFun U P)
@@ -538,7 +536,7 @@ omit [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (Perm (Fin n))] 
 /-- **The tail of the strong stationary time.** The probability that the original bottom card has
 not been on top at any time before `t`, so that the strong stationary time exceeds `t`, is at most
 `n (1 - 1/n) ^ t`. -/
-theorem measureReal_lt_hittingAfter_topToRandom_le (hU : ∀ t, Measurable (U t))
+theorem measureReal_lt_hittingAfter_add_one_topToRandom_le (hU : ∀ t, Measurable (U t))
     (hindep : iIndepFun U P) (hlaw : ∀ t, HasLaw (U (t + 1)) (uniformOn Set.univ) P)
     (σ : Perm (Fin n)) (t : ℕ) :
     P.real {ω | (t : WithTop ℕ) <
@@ -577,7 +575,7 @@ theorem sepDist_topToRandom_le (n : ℕ) [NeZero n] [MeasurableSpace (Perm (Fin 
   exact ((isStrongStationaryTime_topToRandom hU.measurable hU.iIndepFun hlaw σ).sepDist_le hX
     (invariant_topToRandom n) (fun g ↦ by rw [uniformOn_univ]; simp)
     (.of_forall fun ω ↦ by rw [randomizedChain_zero]) t).trans
-    (measureReal_lt_hittingAfter_topToRandom_le hU.measurable hU.iIndepFun hlaw σ t)
+    (measureReal_lt_hittingAfter_add_one_topToRandom_le hU.measurable hU.iIndepFun hlaw σ t)
 
 /-- For `n ≥ 1` and `t ≥ n log n + c n`, the distance to stationarity of the top-to-random shuffle
 at time `t` is at most `exp (-c)`. -/

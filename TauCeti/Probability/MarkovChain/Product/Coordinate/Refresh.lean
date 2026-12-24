@@ -9,7 +9,7 @@ public import TauCeti.Probability.MarkovChain.CoverTime
 public import TauCeti.Probability.MarkovChain.Product.Coordinate.Kernel
 public import TauCeti.Probability.MarkovChain.Simulation
 public import TauCeti.Probability.MarkovChain.StrongStationaryTime
-import TauCeti.MeasureTheory.Constructions.Pi.Update
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
@@ -47,7 +47,8 @@ distance is equal to that probability.
 
 * `TauCeti.Probability.isStrongStationaryTime_coordinateRefresh`: one plus the cover time of the
   coordinates by the picks is a strong stationary time.
-* `TauCeti.Probability.measureReal_lt_coverTime_add_one_le`: the union bound for its tail.
+* `TauCeti.Probability.measureReal_lt_coverTime_add_one_coordinateRefresh_le`: the union bound for
+  its tail.
 * `TauCeti.Probability.sepDist_coordinateKernel_const_le`: the bound displayed above.
 * `TauCeti.Probability.sepDist_coordinateKernel_const_eq`: the exact separation distance.
 
@@ -90,18 +91,13 @@ theorem _root_.Set.refreshLaw_preimage_fst [∀ i, IsProbabilityMeasure (π i)] 
 theorem refreshLaw_singleton [∀ i, MeasurableSingletonClass (T i)] (i : ι) (a : T i) :
     refreshLaw w π {⟨i, a⟩} = w i * π i {a} := by
   classical
-  have hs : MeasurableSet ({⟨i, a⟩} : Set (Σ i, T i)) :=
-    measurableSet_sigma_iff.2 fun j ↦
-      (Set.subsingleton_singleton.preimage sigma_mk_injective).measurableSet
+  rw [← Set.image_singleton]
   simp only [refreshLaw_def, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
-    Measure.map_apply (measurable_sigmaMk _) hs]
+    Measure.map_apply (measurable_sigmaMk _) (measurableSet_singleton a).sigmaMk_image]
   rw [Finset.sum_eq_single i]
-  · rw [← Set.image_singleton, Set.preimage_image_eq _ sigma_mk_injective]
+  · rw [Set.preimage_image_eq _ sigma_mk_injective]
   · intro j _ hj
-    have : Sigma.mk j ⁻¹' {⟨i, a⟩} = (∅ : Set (T j)) := by
-      ext b
-      simp [Sigma.mk.injEq, hj]
-    rw [this, measure_empty, mul_zero]
+    rw [Set.preimage_image_sigmaMk_of_ne hj, measure_empty, mul_zero]
   · simp
 
 /-- The refresh law is a probability measure exactly when the weights sum to one. -/
@@ -123,7 +119,7 @@ private theorem nonempty_of_refreshes [IsProbabilityMeasure P] (U : ℕ → Ω �
 
 /-- **The union bound for the refresh time.** Some coordinate has not been picked during the first
 `t` refreshes with probability at most `∑ i, (1 - w i) ^ t`. -/
-theorem measureReal_lt_coverTime_add_one_le [∀ i, IsProbabilityMeasure (π i)]
+theorem measureReal_lt_coverTime_add_one_coordinateRefresh_le [∀ i, IsProbabilityMeasure (π i)]
     (hindep : iIndepFun U P) (hlaw : ∀ n, HasLaw (U (n + 1)) (refreshLaw w π) P) (t : ℕ) :
     P.real {ω | (t : WithTop ℕ) < Finset.univ.coverTime (fun n ↦ (U (n + 1) ω).1) + 1} ≤
       ∑ i, (1 - w i : ℝ) ^ t := by
@@ -303,7 +299,7 @@ theorem sepDist_coordinateKernel_const_eq (hπ : ∀ i y, π i {y} ≠ 0)
   have := Kernel.isMarkovKernel_coordinateKernel w (fun i ↦ Kernel.const (T i) (π i)) hw
   refine (isStrongStationaryTime_coordinateRefresh hU hindep hlaw x).sepDist_eq_of_haltingState
     (isMarkovChain_coordinateRefresh hU hindep hlaw x)
-    (Kernel.invariant_coordinateKernel_const hw)
+    (Kernel.invariant_coordinateKernel (fun _ ↦ Kernel.invariant_const _) hw)
     (fun z ↦ by simp [Measure.pi_singleton, Finset.prod_ne_zero_iff, hπ])
     (.of_forall fun ω ↦ by rw [randomizedChain_zero]) (y := y) (.of_forall fun ω hω ↦ ?_)
   -- A coordinate that has not been picked still has its initial value, which `y` avoids.
@@ -325,9 +321,9 @@ theorem sepDist_coordinateKernel_const_le (hw : ∑ i, w i = 1) (hπ : ∀ i y, 
   have hlaw (n : ℕ) := hU.hasLaw (n + 1)
   exact ((isStrongStationaryTime_coordinateRefresh hU.measurable hU.iIndepFun hlaw x).sepDist_le
     (isMarkovChain_coordinateRefresh hU.measurable hU.iIndepFun hlaw x)
-    (Kernel.invariant_coordinateKernel_const hw)
+    (Kernel.invariant_coordinateKernel (fun _ ↦ Kernel.invariant_const _) hw)
     (fun y ↦ by simp [Measure.pi_singleton, Finset.prod_ne_zero_iff, hπ])
     (.of_forall fun ω ↦ by rw [randomizedChain_zero]) t).trans
-    (measureReal_lt_coverTime_add_one_le hU.iIndepFun hlaw t)
+    (measureReal_lt_coverTime_add_one_coordinateRefresh_le hU.iIndepFun hlaw t)
 
 end TauCeti.Probability

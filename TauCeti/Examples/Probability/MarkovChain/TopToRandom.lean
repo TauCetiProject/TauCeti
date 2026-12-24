@@ -16,7 +16,7 @@ Inserting the top card of a deck of three cards at the last position turns the o
 `1, 2, 0`. For a deck of two cards the two insertions are the identity and the transposition, so one
 shuffle gives a uniform order and the separation distance after one step is `0`, while the bound
 `n (1 - 1/n) ^ t` is `1`. For the empty deck there is no position to insert at, so the kernel is
-zero and the hypothesis `n ≥ 1` of the results cannot be dropped.
+zero: without the hypothesis `n ≥ 1` it is not Markov.
 -/
 
 public section

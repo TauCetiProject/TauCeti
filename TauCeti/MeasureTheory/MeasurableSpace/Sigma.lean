@@ -65,7 +65,7 @@ sum. -/
 theorem measurableSet_preimage_sigmaFst [∀ i, MeasurableSpace (X i)] {s : Set ι} :
     MeasurableSet (Sigma.fst ⁻¹' s : Set (Σ i, X i)) :=
   let _ : MeasurableSpace ι := ⊤
-  measurable_sigmaFst trivial
+  measurable_sigmaFst MeasurableSpace.measurableSet_top
 
 /-- The inclusion of a summand into a dependent sum maps measurable sets to measurable sets. -/
 theorem _root_.MeasurableSet.sigmaMk_image [∀ i, MeasurableSpace (X i)] {i : ι} {s : Set (X i)}

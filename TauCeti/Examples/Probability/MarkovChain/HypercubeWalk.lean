@@ -12,8 +12,8 @@ import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk
 
 On the square, the bound `n (1 - 1/n) ^ t` for the separation distance is attained after two steps:
 the two picks miss a coordinate exactly when they agree, which has probability `1/2`. On the
-hypercube of dimension `0`, which is a point, there is no coordinate to pick, so the kernel is zero
-and the hypothesis `n ≥ 1` of the results cannot be dropped.
+hypercube of dimension `0`, which is a point, there is no coordinate to pick, so the kernel is zero:
+without the hypothesis `n ≥ 1` it is not Markov.
 -/
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
