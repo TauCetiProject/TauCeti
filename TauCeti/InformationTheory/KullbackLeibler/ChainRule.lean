@@ -43,11 +43,11 @@ is finite, it equals that term exactly when the conditional laws agree almost ev
 entropic optimal transport this is the step that reduces an entropy minimization over laws of
 paths, or of triples, to one over their endpoint couplings.
 
-Against a product reference measure `μ.prod ν` with `ν` a probability measure, the chain rule
+Against a product reference measure `μ.prod μ'` with `μ'` a probability measure, the chain rule
 needs no hypothesis on the measurable spaces: the relative entropy of a finite measure `ρ` on
 `α × β` is that of its first marginal against `μ` plus its relative entropy against
-`ρ.fst.prod ν`. The second term is the averaged relative entropy of the conditional laws of the
-second coordinate against `ν`, written without a conditional kernel. Reference measures of this
+`ρ.fst.prod μ'`. The second term is the averaged relative entropy of the conditional laws of the
+second coordinate against `μ'`, written without a conditional kernel. Reference measures of this
 form arise, for instance, as a posterior law times independent copies of a proposal law in
 importance-weighted variational inference, on latent spaces that need not be standard Borel.
 
@@ -77,7 +77,7 @@ hypothesis on the measurable spaces.
   `klDiv (ρ ⊗ₘ post) (ρ ⊗ₘ Kernel.prodMkLeft _ κ)` is `klDiv (ρ.snd ⊗ₘ rev) (ρ.snd ⊗ₘ κ)` plus
   the same divergence with `κ = rev`, which does not depend on `κ`.
 * `TauCeti.klDiv_eq_klDiv_fst_add_klDiv_prod`: the chain rule against a product reference measure,
-  `klDiv ρ (μ.prod ν) = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod ν)`, on arbitrary measurable spaces.
+  `klDiv ρ (μ.prod μ') = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod μ')`, on arbitrary measurable spaces.
 * `TauCeti.klDiv_prod_prod_eq_add` and `TauCeti.klDiv_prod_prod`: tensorization of relative
   entropy over products.
 
@@ -304,14 +304,15 @@ theorem _root_.MeasureTheory.Measure.klDiv_prod_right (ρ : Measure α) [IsFinit
   · simpa [Measure.prod_swap] using klDiv_map_le (ρ.prod μ') (ρ.prod ν') measurable_swap
 
 /-- **Chain rule** against a product reference measure: for a finite measure `ρ` on `α × β`, a
-finite measure `μ` on `α` and a probability measure `ν` on `β`,
-`klDiv ρ (μ.prod ν) = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod ν)`. Unlike
+finite measure `μ` on `α` and a probability measure `μ'` on `β`,
+`klDiv ρ (μ.prod μ') = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod μ')`. Unlike
 `TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel`, this holds on arbitrary measurable spaces. -/
 theorem klDiv_eq_klDiv_fst_add_klDiv_prod {ρ : Measure (α × β)} [IsFiniteMeasure ρ]
     [IsFiniteMeasure μ] [IsProbabilityMeasure μ'] :
     klDiv ρ (μ.prod μ') = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod μ') := by
   by_cases hac : ρ ≪ μ.prod μ'
   · -- Disintegrate `ρ` by a Markov kernel and apply Mathlib's chain rule.
+    have := nonempty_of_isProbabilityMeasure μ'
     obtain ⟨κ, _, hκ⟩ := Measure.exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_prod hac
     have h := klDiv_compProd_eq_add ρ.fst μ κ (Kernel.const α μ')
     rwa [hκ, Measure.compProd_const, Measure.compProd_const] at h

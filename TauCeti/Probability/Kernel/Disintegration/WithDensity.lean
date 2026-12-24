@@ -21,8 +21,8 @@ When the second space is standard Borel, this identifies the pointwise formula w
 disintegration `Measure.condKernel`.
 
 Without any standard Borel hypothesis, a finite measure `P` on `α × β` absolutely continuous with
-respect to `μ.prod ν` therefore has a Markov disintegration when `ν` is a probability measure,
-and `P` is absolutely continuous with respect to `P.fst.prod ν`. These are the facts needed to
+respect to `μ.prod ν`, with `μ` and `ν` σ-finite, therefore has a Markov disintegration, and `P`
+is absolutely continuous with respect to `P.fst.prod ν`. These are the facts needed to
 split the relative entropy of `P` against a product reference measure by the chain rule.
 -/
 
@@ -31,14 +31,16 @@ public section
 open ProbabilityTheory
 open scoped ENNReal
 
-namespace MeasureTheory.Measure
+namespace ProbabilityTheory.Kernel
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-  {μ : Measure α} {ν : Measure β} {f : α × β → ℝ≥0∞}
+  {ν : MeasureTheory.Measure β} {f : α × β → ℝ≥0∞}
+
+open MeasureTheory
 
 /-- The kernel of normalized sections of a joint density sends `x` to `ν` with density the
 normalized section at `x`. -/
-private theorem withDensity_div_lintegral_eq [SFinite ν] (hf : Measurable f) (x : α) :
+theorem withDensity_const_div_lintegral_apply [SFinite ν] (hf : Measurable f) (x : α) :
     (Kernel.const α ν).withDensity (fun x y ↦ f (x, y) / ∫⁻ z, f (x, z) ∂ν) x =
       ν.withDensity fun y ↦ f (x, y) / ∫⁻ z, f (x, z) ∂ν := by
   rw [Kernel.withDensity_apply _ (hf.div (hf.lintegral_prod_right'.comp measurable_fst)),
@@ -46,21 +48,28 @@ private theorem withDensity_div_lintegral_eq [SFinite ν] (hf : Measurable f) (x
 
 /-- The kernel of normalized sections of a joint density gives a set the integral of the section
 over that set, divided by the total integral of the section. -/
-private theorem withDensity_div_lintegral_apply [SFinite ν] (hf : Measurable f) (x : α)
+theorem withDensity_const_div_lintegral_apply' [SFinite ν] (hf : Measurable f) (x : α)
     {s : Set β} (hs : MeasurableSet s) :
     (Kernel.const α ν).withDensity (fun x y ↦ f (x, y) / ∫⁻ z, f (x, z) ∂ν) x s =
       (∫⁻ y in s, f (x, y) ∂ν) / ∫⁻ z, f (x, z) ∂ν := by
-  rw [withDensity_div_lintegral_eq hf, withDensity_apply _ hs]
+  rw [withDensity_const_div_lintegral_apply hf, MeasureTheory.withDensity_apply _ hs]
   simp only [div_eq_mul_inv]
   exact lintegral_mul_const _ (hf.comp measurable_prodMk_left)
 
 /-- The kernel of normalized sections of a joint density is finite: each normalized section has
 mass at most one. -/
-private theorem isFiniteKernel_withDensity_div_lintegral [SFinite ν] (hf : Measurable f) :
+theorem isFiniteKernel_withDensity_const_div_lintegral [SFinite ν] (hf : Measurable f) :
     IsFiniteKernel ((Kernel.const α ν).withDensity fun x y ↦ f (x, y) / ∫⁻ z, f (x, z) ∂ν) := by
   refine ⟨1, ENNReal.one_lt_top, fun x ↦ ?_⟩
-  rw [withDensity_div_lintegral_apply hf x .univ, Measure.restrict_univ]
+  rw [withDensity_const_div_lintegral_apply' hf x .univ, Measure.restrict_univ]
   exact ENNReal.div_self_le_one
+
+end ProbabilityTheory.Kernel
+
+namespace MeasureTheory.Measure
+
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+  {μ : Measure α} {ν : Measure β} {f : α × β → ℝ≥0∞}
 
 /-- Normalizing the sections of a finite joint law with density `f` against `μ.prod ν` gives a
 finite kernel that disintegrates the joint law over its first marginal. No hypothesis on the
@@ -72,24 +81,25 @@ theorem fst_compProd_withDensity_div_lintegral [SFinite ν] {P : Measure (α × 
   have hZ : Measurable Z := hf.lintegral_prod_right'
   have hfst : P.fst = μ.withDensity Z := by rw [hP, fst_withDensity_prod hf.aemeasurable]
   have hfin : IsFiniteMeasure (μ.withDensity Z) := hfst ▸ inferInstanceAs (IsFiniteMeasure P.fst)
-  have := isFiniteKernel_withDensity_div_lintegral (ν := ν) hf
+  have := Kernel.isFiniteKernel_withDensity_const_div_lintegral (ν := ν) hf
   ext s hs
   rw [compProd_apply hs, hfst, lintegral_withDensity_eq_lintegral_mul _ hZ
     (Kernel.measurable_kernel_prodMk_left hs), hP, withDensity_prod_apply hf.aemeasurable hs]
   refine lintegral_congr_ae ?_
   filter_upwards [ae_lt_top hZ (isFiniteMeasure_withDensity_iff.mp hfin)] with x hx
-  rw [Pi.mul_apply, withDensity_div_lintegral_apply hf _ (measurable_prodMk_left hs)]
+  rw [Pi.mul_apply, Kernel.withDensity_const_div_lintegral_apply' hf _ (measurable_prodMk_left hs)]
   by_cases h : Z x = 0
   · rw [h, zero_mul]
     exact (nonpos_iff_eq_zero.mp ((setLIntegral_le_lintegral _ _).trans_eq h)).symm
   exact ENNReal.mul_div_cancel h hx.ne
 
-/-- A finite measure on `α × β` absolutely continuous with respect to `μ.prod ν`, for a probability
-measure `ν`, is disintegrated over its first marginal by a Markov kernel. Unlike
+/-- A finite measure on `α × β` absolutely continuous with respect to `μ.prod ν`, for σ-finite
+`μ` and `ν` and nonempty `β`, is disintegrated over its first marginal by a Markov kernel. Unlike
 `MeasureTheory.Measure.exists_isMarkovKernel_compProd_eq`, no standard Borel hypothesis is
 needed. -/
-theorem exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_prod [SigmaFinite μ]
-    [IsProbabilityMeasure ν] {P : Measure (α × β)} [IsFiniteMeasure P] (hP : P ≪ μ.prod ν) :
+theorem exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_prod [Nonempty β]
+    [SigmaFinite μ] [SigmaFinite ν] {P : Measure (α × β)} [IsFiniteMeasure P]
+    (hP : P ≪ μ.prod ν) :
     ∃ κ : Kernel α β, IsMarkovKernel κ ∧ P.fst ⊗ₘ κ = P := by
   classical
   have hf := measurable_rnDeriv P (μ.prod ν)
@@ -98,22 +108,23 @@ theorem exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_prod [SigmaFin
   set Z : α → ℝ≥0∞ := fun x ↦ ∫⁻ z, P.rnDeriv (μ.prod ν) (x, z) ∂ν
   have hZ : Measurable Z := hf.lintegral_prod_right'
   set K := (Kernel.const α ν).withDensity fun x y ↦ P.rnDeriv (μ.prod ν) (x, y) / Z x
-  -- Off the set where the sections have positive finite mass, replace `K` by `ν`.
+  -- Off the set where the sections have positive finite mass, replace `K` by a Dirac mass.
   have hS : MeasurableSet {x | Z x ≠ 0 ∧ Z x ≠ ∞} :=
     (hZ (measurableSet_singleton 0)).compl.inter (hZ (measurableSet_singleton ∞)).compl
-  have := isFiniteKernel_withDensity_div_lintegral (ν := ν) hf
-  have : IsMarkovKernel (Kernel.piecewise hS K (Kernel.const α ν)) := by
+  have := Kernel.isFiniteKernel_withDensity_const_div_lintegral (ν := ν) hf
+  set κ := Kernel.piecewise hS K (Kernel.const α (dirac (Classical.arbitrary β)))
+  have : IsMarkovKernel κ := by
     refine ⟨fun x ↦ ⟨?_⟩⟩
     rw [Kernel.piecewise_apply]
     split_ifs with hx
-    · rw [withDensity_div_lintegral_apply hf x .univ, Measure.restrict_univ]
+    · rw [Kernel.withDensity_const_div_lintegral_apply' hf x .univ, Measure.restrict_univ]
       exact ENNReal.div_self hx.1 hx.2
     · simp
-  refine ⟨Kernel.piecewise hS K (Kernel.const α ν), this, ?_⟩
+  refine ⟨κ, this, ?_⟩
   -- The sections have positive finite mass for almost every value of the first coordinate.
   have hfst : P.fst = μ.withDensity Z := by rw [hPf, fst_withDensity_prod hf.aemeasurable]
   have hfin : IsFiniteMeasure (μ.withDensity Z) := hfst ▸ inferInstanceAs (IsFiniteMeasure P.fst)
-  have hae : ∀ᵐ x ∂P.fst, Kernel.piecewise hS K (Kernel.const α ν) x = K x := by
+  have hae : ∀ᵐ x ∂P.fst, κ x = K x := by
     rw [hfst, ae_withDensity_iff hZ]
     filter_upwards [ae_lt_top hZ (isFiniteMeasure_withDensity_iff.mp hfin)] with x hx h0
     rw [Kernel.piecewise_apply, ite_eq_left ⟨h0, hx.ne⟩]
@@ -126,13 +137,13 @@ theorem absolutelyContinuous_fst_prod [SigmaFinite μ]
     [SigmaFinite ν] {P : Measure (α × β)} [IsFiniteMeasure P] (hP : P ≪ μ.prod ν) :
     P ≪ P.fst.prod ν := by
   have hf := measurable_rnDeriv P (μ.prod ν)
-  have := isFiniteKernel_withDensity_div_lintegral (ν := ν) hf
+  have := Kernel.isFiniteKernel_withDensity_const_div_lintegral (ν := ν) hf
   have hdis := fst_compProd_withDensity_div_lintegral (withDensity_rnDeriv_eq _ _ hP).symm hf
   have hac : P.fst ⊗ₘ (Kernel.const α ν).withDensity
       (fun x y ↦ P.rnDeriv (μ.prod ν) (x, y) / ∫⁻ z, P.rnDeriv (μ.prod ν) (x, z) ∂ν) ≪
         P.fst ⊗ₘ Kernel.const α ν := by
     refine AbsolutelyContinuous.compProd_right (ae_of_all _ fun x ↦ ?_)
-    rw [withDensity_div_lintegral_eq hf, Kernel.const_apply]
+    rw [Kernel.withDensity_const_div_lintegral_apply hf, Kernel.const_apply]
     exact withDensity_absolutelyContinuous _ _
   rwa [hdis, compProd_const] at hac
 
@@ -156,8 +167,8 @@ theorem condKernel_ae_eq_withDensity_of_eq_withDensity_prod [StandardBorelSpace 
   have hfst : P.fst = μ.withDensity Z := by rw [hPg, fst_withDensity_prod hg.aemeasurable]
   let d (x : α) (y : β) := g (x, y) / Z x
   let K := (Kernel.const α ν).withDensity d
-  have hK (x : α) : K x = ν.withDensity (d x) := withDensity_div_lintegral_eq hg x
-  have : IsFiniteKernel K := isFiniteKernel_withDensity_div_lintegral hg
+  have hK (x : α) : K x = ν.withDensity (d x) := Kernel.withDensity_const_div_lintegral_apply hg x
+  have : IsFiniteKernel K := Kernel.isFiniteKernel_withDensity_const_div_lintegral hg
   have hdis : P = P.fst ⊗ₘ K := (fst_compProd_withDensity_div_lintegral hPg hg).symm
   -- The original sections agree almost everywhere for almost every conditioning value.
   have hac : P.fst ≪ μ := hfst.symm ▸ withDensity_absolutelyContinuous _ Z
