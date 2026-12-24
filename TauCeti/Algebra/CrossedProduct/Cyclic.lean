@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.CrossedProduct.Cohomology
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
+import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
 
@@ -218,15 +219,13 @@ theorem TwoCocycle.cohomologous_cyclic_of_basis_pow_eq [Finite (L ≃ₐ[K] L)] 
   have hadd (σ τ : L ≃ₐ[K] L) :
       CrossedProduct.basis z g ^ (cyclicLog g hg σ + cyclicLog g hg τ) =
         ((cyclic hg b).toFun σ τ : L) • CrossedProduct.basis z g ^ cyclicLog g hg (σ * τ) := by
-    have hσ := cyclicLog_lt g hg σ
-    have hτ := cyclicLog_lt g hg τ
-    rw [cyclicLog_mul, hcyclic, CrossedProduct.smul_def]
-    split_ifs with h
-    · have hb' : CrossedProduct.inc z (Units.map (algebraMap K L : K →* L) b : Lˣ) =
-          CrossedProduct.basis z g ^ orderOf g := by simp [hb]
-      rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega), hb', ← pow_add,
-        Nat.add_sub_cancel' h]
-    · rw [Nat.mod_eq_of_lt (by omega), Units.val_one, map_one, one_mul]
+    have h := pow_mul_mul_pow_mul_eq hb (Nat.one_mul (orderOf g)) (cyclicLog_lt g hg σ)
+      (cyclicLog_lt g hg τ)
+    simp only [one_mul, ← pow_add] at h
+    rw [h, cyclicLog_mul, hcyclic, CrossedProduct.smul_def]
+    split_ifs
+    · simpa using (Algebra.commutes (b : K) _).symm
+    · simp
   refine cohomologous_iff.2 ⟨fun σ ↦ x (cyclicLog g hg σ), fun σ τ ↦ ?_⟩
   -- compare the coefficients of `u_{σ τ}` in `hadd`
   have h := hadd σ τ
