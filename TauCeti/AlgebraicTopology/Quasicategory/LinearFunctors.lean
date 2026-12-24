@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.FixedRestriction
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.FixedRestriction.Equivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
 public import TauCeti.AlgebraicTopology.Quasicategory.LeftTensored
 
@@ -33,6 +33,13 @@ on the fibres over the two colors
 (`SSet.LeftTensoredQuasicategory.isCategoricalEquivalence_fiberMap_of_colors`), a linear functor
 is a categorical equivalence on every fibre exactly when its underlying functor is one.
 
+The equivalences of left-tensored quasicategories over the common monoidal part are the linear
+functors that have a linear inverse up to equivalences of linear functors
+(`SSet.ihomOver.fixedRestriction.coCartesianFunctors.IsEquivalence`, which is defined over every
+base). When the module fibres of `p` and `q` are quasicategories, the underlying functor of such an
+equivalence is a categorical equivalence
+(`SSet.linearFunctors.isCategoricalEquivalence_underlying`).
+
 The identities and composites of linear functors are those of
 `SSet.ihomOver.fixedRestriction.coCartesianFunctors`. The linear functors whose underlying functor
 preserves colimits, sending every colimit cocone `SSet.coslice.IsColimit` of the module
@@ -46,8 +53,6 @@ composition. Preservation of colimits indexed by a smaller universe follows by
 
 * `SSet.linearFunctors i j h`: the quasicategory of linear functors.
 * `SSet.linearFunctors.underlying i j h`: the underlying functor of module quasicategories.
-* `SSet.linearFunctors.idVertex p i`, `SSet.linearFunctors.compVertex F G`: the identity linear
-  functor and the composite of two linear functors, as vertices of the linear functors.
 * `SSet.colimitPreservingLinearFunctors i j h`: the linear functors whose underlying functor
   preserves colimits, with their identities `SSet.colimitPreservingLinearFunctors.id`
   and composites `SSet.colimitPreservingLinearFunctors.comp`.
@@ -57,6 +62,8 @@ composition. Preservation of colimits indexed by a smaller universe follows by
 * `SSet.linearFunctors.forall_isCategoricalEquivalence_fiberMap_iff`: a linear functor induces
   categorical equivalences on every fibre over `LM` exactly when its underlying functor of module
   quasicategories is a categorical equivalence.
+* `SSet.linearFunctors.isCategoricalEquivalence_underlying`: the underlying functor of an
+  equivalence of left-tensored quasicategories is a categorical equivalence.
 
 ## References
 
@@ -181,80 +188,19 @@ theorem forall_isCategoricalEquivalence_fiberMap_iff [LeftTensoredQuasicategory 
         algebraFiberIsoOfIsPullback sqY)
     exact QCat.IsCategoricalEquivalence.of_isIso e.hom
 
-/-! ### Identities and composites on vertices -/
-
-section Vertices
-
-variable {i : A ⟶ X} {j : A ⟶ Y} {k : A ⟶ Z} {l : A ⟶ W}
-
-/-- Two linear functors are equal when their underlying maps of total spaces are. -/
-lemma vertex_ext {h : j ≫ q = i ≫ p} {F F' : (linearFunctors i j h : SSet) _⦋0⦌}
-    (hF : (obj₀EquivCoCartesianFunctor i ⟨j, h⟩ F).val.hom =
-      (obj₀EquivCoCartesianFunctor i ⟨j, h⟩ F').val.hom) : F = F' :=
-  (obj₀EquivCoCartesianFunctor i ⟨j, h⟩).injective (Subtype.ext (CoCartesianFunctor.ext hF))
-
-variable (p i) in
-/-- The identity linear functor of `p`, as a vertex of the linear functors from `p` to `p`. -/
-noncomputable def idVertex : (linearFunctors i i (rfl : i ≫ p = i ≫ p) : SSet) _⦋0⦌ :=
-  unitHomEquiv _ (ihomOver.fixedRestriction.coCartesianFunctors.id i)
-
-variable (p i) in
-/-- The identity vertex is the value of the simplicial identity at the point. -/
-lemma idVertex_eq :
-    idVertex p i = unitHomEquiv _ (ihomOver.fixedRestriction.coCartesianFunctors.id i) :=
-  (rfl)
-
-/-- The coCartesian functor of the identity linear functor is the identity. -/
-@[simp]
-lemma obj₀EquivCoCartesianFunctor_idVertex :
-    dsimp% (obj₀EquivCoCartesianFunctor i ⟨i, rfl⟩ (idVertex p i)).val = CoCartesianFunctor.id p :=
-  ihomOver.fixedRestriction.coCartesianFunctors.obj₀EquivCoCartesianFunctor_id_app i _
-
-/-- The composite of a linear functor `F` from `p` to `q` and a linear functor `G` from `q` to `r`,
-as a vertex of the linear functors from `p` to `r`. -/
-noncomputable def compVertex {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
-    (F : (linearFunctors i j hj : SSet) _⦋0⦌) (G : (linearFunctors j k hk : SSet) _⦋0⦌) :
-    (linearFunctors i k (hk.trans hj) : SSet) _⦋0⦌ :=
-  (ihomOver.fixedRestriction.coCartesianFunctors.comp i ⟨j, hj⟩ ⟨k, hk⟩).app _ (F, G)
-
-/-- The composite of two vertices is the value of the simplicial composition at their pair. -/
-lemma compVertex_eq {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
-    (F : (linearFunctors i j hj : SSet) _⦋0⦌) (G : (linearFunctors j k hk : SSet) _⦋0⦌) :
-    compVertex F G =
-      (ihomOver.fixedRestriction.coCartesianFunctors.comp i ⟨j, hj⟩ ⟨k, hk⟩).app _ (F, G) :=
-  (rfl)
-
-/-- The coCartesian functor of a composite of linear functors is the composite of their coCartesian
-functors. -/
-@[simp]
-lemma obj₀EquivCoCartesianFunctor_compVertex {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
-    (F : (linearFunctors i j hj : SSet) _⦋0⦌) (G : (linearFunctors j k hk : SSet) _⦋0⦌) :
-    dsimp% (obj₀EquivCoCartesianFunctor i ⟨k, hk.trans hj⟩ (compVertex F G)).val =
-      (obj₀EquivCoCartesianFunctor i ⟨j, hj⟩ F).val.comp
-        (obj₀EquivCoCartesianFunctor j ⟨k, hk⟩ G).val :=
-  ihomOver.fixedRestriction.coCartesianFunctors.obj₀EquivCoCartesianFunctor_comp_app i ⟨j, hj⟩
-    ⟨k, hk⟩ F G
-
-/-- The identity linear functor is a left unit for the composition of linear functors. -/
-@[simp]
-lemma idVertex_compVertex {h : j ≫ q = i ≫ p} (F : (linearFunctors i j h : SSet) _⦋0⦌) :
-    compVertex (idVertex p i) F = F :=
-  vertex_ext (by simp)
-
-/-- The identity linear functor is a right unit for the composition of linear functors. -/
-@[simp]
-lemma compVertex_idVertex {h : j ≫ q = i ≫ p} (F : (linearFunctors i j h : SSet) _⦋0⦌) :
-    compVertex F (idVertex q j) = F :=
-  vertex_ext (by simp)
-
-/-- The composition of linear functors is associative. -/
-lemma compVertex_assoc {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q} {hl : l ≫ s = k ≫ r}
-    (F : (linearFunctors i j hj : SSet) _⦋0⦌) (G : (linearFunctors j k hk : SSet) _⦋0⦌)
-    (H : (linearFunctors k l hl : SSet) _⦋0⦌) :
-    compVertex (compVertex F G) H = compVertex F (compVertex G H) :=
-  vertex_ext (by simp)
-
-end Vertices
+/-- **The underlying functor of an equivalence of left-tensored quasicategories is a categorical
+equivalence.** Here a linear functor `F` is an equivalence when it has an inverse up to
+equivalences of linear functors, and its underlying functor is the map between the module
+quasicategories. -/
+theorem isCategoricalEquivalence_underlying {i : A ⟶ X} {j : A ⟶ Y} {h : j ≫ q = i ≫ p}
+    {F : (linearFunctors i j h : SSet) _⦋0⦌}
+    (hF : ihomOver.fixedRestriction.coCartesianFunctors.IsEquivalence F)
+    [Quasicategory (moduleFiber p : SSet)] [Quasicategory (moduleFiber q : SSet)] :
+    QCat.IsCategoricalEquivalence (X := ⟨moduleFiber p, inferInstance⟩)
+      (Y := ⟨moduleFiber q, inferInstance⟩)
+      (ObjectProperty.homMk (ihomObj₀Equiv _ _ ((underlying i j h).app _ F))) := by
+  rw [ihomObj₀Equiv_underlying_app]
+  exact hF.isCategoricalEquivalence_fiberMap LM.Color.m.vertex
 
 end linearFunctors
 
