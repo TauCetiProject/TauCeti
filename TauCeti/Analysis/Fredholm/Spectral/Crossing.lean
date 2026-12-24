@@ -16,7 +16,6 @@ import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Eigenvector
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature
 import TauCeti.Analysis.Normed.Operator.Restrict
-import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
 # The spectral flow at a regular crossing

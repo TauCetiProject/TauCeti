@@ -596,13 +596,17 @@ theorem sigNeg_eq_zero_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) 
   · exact ((posDef_iff_sigNeg_eq_zero_and_radical_eq_bot Q).1 hQ).1
   · exact sigNeg_eq_zero_of_not_finite Q hM
 
-omit [FiniteDimensional K M] in
+omit [IsStrictOrderedRing K] [FiniteDimensional K M] in
 /-- A positive-definite quadratic form has positive index of inertia the dimension of the
 space. For a space that is not finite both are `0` by convention. -/
 theorem sigPos_eq_finrank_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
     sigPos Q = Module.finrank K M := by
-  simpa only [sigNeg_eq_zero_of_posDef hQ, add_zero] using sigPos_add_sigNeg_of_nondegenerate Q
-    (QuadraticMap.nondegenerate_iff_radical_eq_bot.2 hQ.anisotropic.radical_eq_bot)
+  by_cases hM : Module.Finite K M
+  swap
+  · rw [sigPos_eq_zero_of_not_finite Q hM, Module.finrank_of_not_finite hM]
+  refine le_antisymm (sigPos_le_finrank Q) ?_
+  rw [← finrank_top K M]
+  exact le_sigPos_of_posDef Q (V := ⊤) fun x hx ↦ hQ x (by simpa using hx)
 
 /-- A quadratic form on a finite-dimensional vector space is positive definite if its
 positive index is the dimension. -/
@@ -711,12 +715,8 @@ theorem sigNeg_eq_finrank_of_le_range {N : Type*} [AddCommGroup N] [Module K N]
   have hfB : Module.finrank K B = Module.finrank K Rp := by
     have h := (Submodule.equivMapOfInjective _ hU B).finrank_eq
     rwa [Submodule.map_comap_eq_of_le hp] at h
-  have hcompl : IsCompl A B := by
-    have hAB : Disjoint A B := Submodule.disjoint_def.2 hzero
-    refine ⟨hAB, codisjoint_iff.2 (Submodule.eq_top_of_finrank_eq ?_)⟩
-    have h := Submodule.finrank_sup_add_finrank_inf_eq A B
-    rw [disjoint_iff.1 hAB, finrank_bot, add_zero, hfA, hfB] at h
-    rw [h, hdim]
+  have hcompl : IsCompl A B := (Submodule.isCompl_iff_disjoint A B (by rw [hfA, hfB, hdim])).2
+    (Submodule.disjoint_def.2 hzero)
   have hnegA : ((-Q).restrict A).PosDef := fun v hv0 ↦ by
     have := hneg v v.property fun h ↦ hv0 (Subtype.ext h)
     rw [QuadraticMap.restrict_apply, _root_.neg_apply]
