@@ -25,7 +25,7 @@ y`.
 
 ## Main results
 
-* `TauCeti.adelicUnitaryGroup.norm_map_val_det_ofFinite_eq_one`.
+* `TauCeti.adelicUnitaryGroup.norm_map_apply_det_ofFinite_eq_one`.
 
 ## Attribution
 
@@ -54,7 +54,7 @@ automorphic character `a` of `U(1)` be `u ↦ ∏_w w.embedding(u_w)^{e(w)}` at 
 trivial finite part. If the finite point `k` is integral at the places above `p`, then
 `‖ι (a(det (1, k)))‖ = 1` for every ring homomorphism `ι : ℂ →+* F` into a normed
 `ℚ_[p]`-algebra division ring. -/
-theorem norm_map_val_det_ofFinite_eq_one (s : n → ℤˣ) (a : normOneAutomorphicCharacters E)
+theorem norm_map_apply_det_ofFinite_eq_one (s : n → ℤˣ) (a : normOneAutomorphicCharacters E)
     {e : InfinitePlace E → ℤ}
     (he : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →

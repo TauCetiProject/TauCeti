@@ -18,7 +18,7 @@ infinite places (for weights relative to a CM type `Φ` the exponents are given 
 `Φ.weightToDefault`). At finite points integral
 at the places above `p`, the character of the pair `(g, h) ↦ a(det h) b(det g)⁻¹` is a `p`-adic
 unit, because each of its two factors is
-(`TauCeti.adelicUnitaryGroup.norm_map_val_det_ofFinite_eq_one`). This is the integrality of the
+(`TauCeti.adelicUnitaryGroup.norm_map_apply_det_ofFinite_eq_one`). This is the integrality of the
 scalar by which the Weil representation of the pair at such points differs from the Weil
 representation of a single space, which is what keeps standard data at `p` standard.
 
@@ -67,8 +67,8 @@ theorem norm_map_pairCharacter_ofFinite_eq_one (s : n → ℤˣ) (s' : n' → �
     {k' : finiteAdelicUnitaryGroup E n'}
     (hk' : k' ∈ finiteAdelicUnitaryGroup.integralOn E n' {w | (p : 𝓞 E) ∈ w.asIdeal}) :
     ‖ι (pairCharacter s s' a b (ofFinite E s k, ofFinite E s' k'))‖ = 1 := by
-  have h₁ := norm_map_val_det_ofFinite_eq_one s' a ha p ι hk'
-  have h₂ := norm_map_val_det_ofFinite_eq_one s b hb p ι hk
+  have h₁ := norm_map_apply_det_ofFinite_eq_one s' a ha p ι hk'
+  have h₂ := norm_map_apply_det_ofFinite_eq_one s b hb p ι hk
   simp only [pairCharacter_apply, Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv₀,
     norm_mul, norm_inv, h₁, h₂, inv_one, mul_one]
 
