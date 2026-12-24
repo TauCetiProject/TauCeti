@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Polynomial
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.LinearAlgebra.Determinant.JacobianRatio
-import Mathlib.Algebra.TrivSqZeroExt.Ideal
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 import Mathlib.RingTheory.DualNumber
 
 /-!
@@ -24,7 +24,8 @@ images lie in that chart. Over a field `K`, let `P` be a tangent polynomial of r
 `(c, u)` at `w` with `P (1) ≠ 0`, and let `w` lie in a chart of `W` with `d` coordinates. Then
 `P (t) / P (1)` is a Jacobian ratio, and the coincidences of `u, c` with values in `K[ε]` over `w`
 are constant. Without the chart of `W`, every Jacobian ratio is `P (t) / P (1)` as soon as `c w`
-lies in a chart of `X`, for instance when `X` has an atlas. These ratios are the local terms of
+lies in a chart of `X` with `d` coordinates, for instance when `X` has an atlas of dimension `d`.
+These ratios are the local terms of
 the fixed point formula in Hodge cohomology.
 
 ## Main definitions
@@ -41,8 +42,8 @@ the fixed point formula in Hodge cohomology.
   with `d` coordinates, a tangent polynomial `P` of rank `d` with `P (1) ≠ 0` gives the Jacobian
   ratio `P (t) / P (1)`.
 * `TauCeti.FunctorOfPoints.IsTangentPoly.eq_eval_div_of_hasJacobianRatio`: for a tangent
-  polynomial `P` with `P (1) ≠ 0`, every Jacobian ratio is `P (t) / P (1)` once `c w` lies in a
-  chart of `X`; this does not need a chart of `W`.
+  polynomial `P` of rank `d` with `P (1) ≠ 0`, every Jacobian ratio is `P (t) / P (1)` once `c w`
+  lies in a chart of `X` with `d` coordinates; this does not need a chart of `W`.
 * `TauCeti.FunctorOfPoints.IsTangentPoly.existsUnique_hasJacobianRatio`: for a tangent polynomial
   `P` with `P (1) ≠ 0`, if `X` has an atlas of dimension `d` and `w` lies in a chart of `W` with
   `d` coordinates, the Jacobian ratio exists and is unique.
@@ -97,14 +98,6 @@ lemma EtaleChart.hom_ext_of_tangentCoord_eq (A : EtaleChart X d)
     fun i ↦ TrivSqZeroExt.ext
     (congrArg (fun f ↦ (_root_.CommAlgCat.Hom.hom f) (A.coord i)) hfst) (congrFun hcoord i)
 
-/-- The elements of `K ⊕ M` with first component `0` are nilpotent. -/
-private lemma mem_nilradical_of_fst_eq_zero {M : Type u} [AddCommGroup M] [Module K M]
-    [Module Kᵐᵒᵖ M] [IsCentralScalar K M] {a : TrivSqZeroExt K M} (ha : a.fst = 0) :
-    a ∈ nilradical (TrivSqZeroExt K M) :=
-  mem_nilradical.2 (TrivSqZeroExt.isNilpotent_iff_isNilpotent_fst.2 (by
-    rw [ha]
-    exact IsNilpotent.zero))
-
 section Restricted
 
 variable {T : Type u} [AddCommGroup T] [Module K T]
@@ -135,7 +128,7 @@ lemma EtaleChart.exists_linearMap_tangentCoord (A : EtaleChart X d)
   obtain ⟨γ, hγ⟩ := A.mem_locus_obj_iff.1 (A.isOpenSubfunctor_locus.mem_of_map_mem
     ((_root_.CommAlgCat.restrictScalars (algebraMap E K)).map (sqZeroExtFst _ _))
     (fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩)
-    (fun _ ha ↦ mem_nilradical_of_fst_eq_zero (RingHom.mem_ker.1 ha)) hy)
+    (fun _ ha ↦ TrivSqZeroExt.kerIdeal_le_nilradical _ _ ha) hy)
   have hγx (x : T) : X.map ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op y =
       X.map (γ ≫ (_root_.CommAlgCat.restrictScalars
@@ -299,7 +292,7 @@ lemma EtaleChart.exists_tangentFamily_eq {T : Type u} [AddCommGroup T] [Module K
   -- lift `v'` to the chart, and match its coordinates by the dimension count
   obtain ⟨β, hβ⟩ := B.mem_locus_obj_iff.1 (B.isOpenSubfunctor_locus.mem_of_map_mem
     (sqZeroExtFst _ _) (fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩)
-    (fun _ ha ↦ mem_nilradical_of_fst_eq_zero (RingHom.mem_ker.1 ha)) (hv' ▸ hv))
+    (fun _ ha ↦ TrivSqZeroExt.kerIdeal_le_nilradical _ _ ha) (hv' ▸ hv))
   obtain ⟨x, hx⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by rw [hT, finrank_fin_fun])).1 hLinj (B.tangentCoord (E := K) β)
   obtain ⟨α, hα⟩ := (hL x).1
