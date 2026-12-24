@@ -408,6 +408,15 @@ theorem frobenius_inner_conjTranspose_mul_self {k l : Type*} [Fintype k] [Fintyp
   rw [frobenius_inner_conjTranspose_mul_left, ← Matrix.mul_assoc,
     ← frobenius_inner_mul_conjTranspose_left, inner_self_eq_norm_sq_to_K]
 
+/-- Left multiplication by a matrix `U` with orthonormal columns, `Uᴴ * U = 1`, preserves the
+Frobenius norm of a possibly rectangular matrix. -/
+theorem frobenius_norm_mul_of_conjTranspose_mul_self_eq_one {l : Type*} [Fintype l]
+    [DecidableEq m] {U : Matrix l m 𝕜} (hU : Uᴴ * U = 1) (A : Matrix m n 𝕜) :
+    ‖U * A‖ = ‖A‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← re_trace_conjTranspose_mul_self,
+    ← re_trace_conjTranspose_mul_self, conjTranspose_mul, Matrix.mul_assoc,
+    ← Matrix.mul_assoc Uᴴ, hU, Matrix.one_mul]
+
 /-- The Frobenius norm of a matrix with a single entry is the norm of that entry. -/
 @[simp]
 theorem frobenius_norm_unique [SeminormedAddCommGroup E] [Unique m] [Unique n]
