@@ -79,6 +79,12 @@ namespace ComplexAnalyticSpace
 
 attribute [local instance] ULift.algebra'
 
+/-- `Spec.map f`, as a morphism of locally ringed spaces, is `Spec.locallyRingedSpaceMap f`. This
+bridges `Ideal.rightAdjointObjIsDefined_specQuotient`, which is stated with the latter. -/
+private theorem spec_map_toLRSHom {R S : CommRingCat.{u}} (f : R ⟶ S) :
+    (Spec.map f).toLRSHom = Spec.locallyRingedSpaceMap f :=
+  rfl
+
 /-- **The spectrum of a finitely generated `ℂ`-algebra has an analytification.** For a finitely
 generated algebra `A` over `ℂ`, lifted to universe `u`, the functor `T ↦ Hom_ℂ(T, Spec A)` on
 complex analytic spaces is representable. -/
@@ -90,21 +96,24 @@ private theorem rightAdjointObjIsDefined_spec_of_finiteType (A : Type u) [CommRi
     (R := ℂ) A
   -- `Spec A` is isomorphic over `Spec ℂ` to `Spec (ℂ[X] ⧸ I)`, which has an analytification.
   let ψ : ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I) →+* A := e
+  have hS := Ideal.rightAdjointObjIsDefined_specQuotient I
+  rw [← spec_map_toLRSHom] at hS
   have hw : (Spec.map (CommRingCat.ofHom ψ)).toLRSHom ≫
-      Spec.locallyRingedSpaceMap
-        (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) =
+      (Spec.map (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift)).toLRSHom =
       (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom := by
-    rw [← ULift.algebraMap_ulift]
-    exact congrArg Scheme.Hom.toLRSHom (Spec.map_algHom_comp_map_algebraMap e)
+    rw [← Scheme.Hom.comp_toLRSHom, ← ULift.algebraMap_ulift,
+      Spec.map_algHom_comp_map_algebraMap e]
   have : IsIso (CommRingCat.ofHom ψ) := (ConcreteCategory.isIso_iff_bijective _).mpr e.bijective
-  have : LocallyRingedSpace.IsOpenImmersion
-      (Over.homMk (U := Over.mk (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom) (V := Over.mk
-        (Spec.locallyRingedSpaceMap
-          (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift))) _ hw).left :=
+  let j : Over.mk (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom ⟶ Over.mk
+      (Spec.map (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift)).toLRSHom :=
+    Over.homMk _ hw
+  -- `j.left` is `(Spec.map ψ).toLRSHom` (`Over.homMk_left`), which is
+  -- `Scheme.forgetToLocallyRingedSpace.map (Spec.map ψ)` (`Scheme.forgetToLocallyRingedSpace_map`);
+  -- `Spec.map ψ` is an isomorphism, hence an open immersion.
+  have : LocallyRingedSpace.IsOpenImmersion j.left :=
     inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
       (Scheme.forgetToLocallyRingedSpace.map (Spec.map (CommRingCat.ofHom ψ))))
-  exact rightAdjointObjIsDefined_of_isOpenImmersion (Over.homMk _ hw)
-    (Ideal.rightAdjointObjIsDefined_specQuotient I)
+  exact rightAdjointObjIsDefined_of_isOpenImmersion j hS
 
 /-- **Complex schemes locally of finite type have an analytification.** If `X` is a scheme over
 `Spec ℂ` whose structure morphism `f` is locally of finite type, then the functor
@@ -138,7 +147,8 @@ instance (X : LocallyOfFiniteTypeComplexScheme.{u}) : LocallyOfFiniteType X.obj.
 
 /-- The forgetful functor from complex schemes locally of finite type to locally ringed spaces over
 `ℂ`. -/
-abbrev LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace :
+@[expose, simps]
+def LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace :
     LocallyOfFiniteTypeComplexScheme.{u} ⥤
       Over (Spec (.of (ULift.{u} ℂ))).toLocallyRingedSpace where
   obj X := Over.mk X.obj.hom.toLRSHom
@@ -168,14 +178,15 @@ variable (X : LocallyOfFiniteTypeComplexScheme.{u}) (A : ComplexAnalyticSpace.{u
 
 /-- The comparison `φ_X : X^an ⟶ X` of the analytification of `X` with `X`, as a morphism of
 locally ringed spaces over `ℂ`. -/
-def comparison : (complexSchemeAnalytification.obj X).obj ⟶ Over.mk X.obj.hom.toLRSHom :=
+def comparison : (complexSchemeAnalytification.obj X).obj ⟶ forgetToLocallyRingedSpace.obj X :=
   IsComplexAnalyticSpace.ι.partialRightAdjointHomEquiv (Y := toPartialRightAdjointSource.obj X)
     (𝟙 _)
 
 /-- **The universal property of analytification.** Composition with the comparison
 `φ_X : X^an ⟶ X` is a bijection from morphisms of complex analytic spaces `A ⟶ X^an` to morphisms
 `A ⟶ X` of locally ringed spaces over `ℂ`. -/
-def homEquiv : (A ⟶ complexSchemeAnalytification.obj X) ≃ (A.obj ⟶ Over.mk X.obj.hom.toLRSHom) :=
+def homEquiv :
+    (A ⟶ complexSchemeAnalytification.obj X) ≃ (A.obj ⟶ forgetToLocallyRingedSpace.obj X) :=
   IsComplexAnalyticSpace.ι.partialRightAdjointHomEquiv (Y := toPartialRightAdjointSource.obj X)
 
 variable {X A} {Y : LocallyOfFiniteTypeComplexScheme.{u}} {B : ComplexAnalyticSpace.{u}}
@@ -184,11 +195,12 @@ variable {X A} {Y : LocallyOfFiniteTypeComplexScheme.{u}} {B : ComplexAnalyticSp
 @[simp]
 theorem homEquiv_apply (l : A ⟶ complexSchemeAnalytification.obj X) :
     homEquiv X A l = l.hom ≫ comparison X :=
-  Functor.RepresentableBy.homEquiv_eq _ l
+  (congrArg (homEquiv X A) (Category.comp_id l).symm).trans
+    (IsComplexAnalyticSpace.ι.partialRightAdjointHomEquiv_comp (𝟙 _) l)
 
 /-- The morphism to `X^an` attached to `g : A ⟶ X` lies over `g`. -/
 @[reassoc (attr := simp)]
-theorem homEquiv_symm_hom_comp_comparison (g : A.obj ⟶ Over.mk X.obj.hom.toLRSHom) :
+theorem homEquiv_symm_hom_comp_comparison (g : A.obj ⟶ forgetToLocallyRingedSpace.obj X) :
     ((homEquiv X A).symm g).hom ≫ comparison X = g := by
   rw [← homEquiv_apply, Equiv.apply_symm_apply]
 
@@ -198,17 +210,25 @@ theorem homEquiv_symm_comp_comparison (l : A ⟶ complexSchemeAnalytification.ob
     (homEquiv X A).symm (l.hom ≫ comparison X) = l := by
   rw [← homEquiv_apply, Equiv.symm_apply_apply]
 
+/-- The comparison corresponds to the identity of `X^an` under the universal property. -/
+@[simp]
+theorem homEquiv_symm_comparison : (homEquiv X _).symm (comparison X) = 𝟙 _ := by
+  rw [Equiv.symm_apply_eq, homEquiv_apply, ObjectProperty.FullSubcategory.id_hom,
+    Category.id_comp]
+
 /-- **Uniqueness in the universal property.** Two morphisms of complex analytic spaces to `X^an`
 which agree after composition with the comparison are equal. -/
+@[ext]
 theorem hom_ext {l l' : A ⟶ complexSchemeAnalytification.obj X}
     (h : l.hom ≫ comparison X = l'.hom ≫ comparison X) : l = l' :=
   (homEquiv X A).injective (by rwa [homEquiv_apply, homEquiv_apply])
 
 /-- The universal property is natural in the complex analytic space. -/
-theorem homEquiv_symm_comp (g : A.obj ⟶ Over.mk X.obj.hom.toLRSHom) (k : B ⟶ A) :
-    (homEquiv X B).symm (k.hom ≫ g) = k ≫ (homEquiv X A).symm g := by
-  rw [Equiv.symm_apply_eq, homEquiv_apply, ObjectProperty.FullSubcategory.comp_hom,
-    Category.assoc, homEquiv_symm_hom_comp_comparison]
+@[reassoc (attr := simp)]
+theorem comp_homEquiv_symm (g : A.obj ⟶ forgetToLocallyRingedSpace.obj X) (k : B ⟶ A) :
+    k ≫ (homEquiv X A).symm g = (homEquiv X B).symm (k.hom ≫ g) :=
+  IsComplexAnalyticSpace.ι.partialRightAdjointHomEquiv_comp_symm
+    (Y := toPartialRightAdjointSource.obj X) g k
 
 /-- **Naturality of the comparison.** For a morphism `f : X ⟶ Y` of schemes over `ℂ`, the square
 `φ_Y ∘ f^an = f ∘ φ_X` commutes. -/
@@ -224,9 +244,19 @@ theorem map_comp_comparison (f : X ⟶ Y) :
 composing with `f`. -/
 theorem homEquiv_comp_map (l : A ⟶ complexSchemeAnalytification.obj X) (f : X ⟶ Y) :
     homEquiv Y A (l ≫ complexSchemeAnalytification.map f) =
-      homEquiv X A l ≫ forgetToLocallyRingedSpace.map f := by
-  rw [homEquiv_apply, homEquiv_apply, ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
-    map_comp_comparison, Category.assoc]
+      homEquiv X A l ≫ forgetToLocallyRingedSpace.map f :=
+  IsComplexAnalyticSpace.ι.partialRightAdjointHomEquiv_map_comp l
+    (toPartialRightAdjointSource.map f)
+
+/-- The inverse of the universal property is natural in the scheme: the morphism to `Y^an`
+attached to `g ≫ f` is the one attached to `g`, followed by `f^an`. -/
+@[reassoc (attr := simp)]
+theorem homEquiv_symm_comp_map (g : A.obj ⟶ forgetToLocallyRingedSpace.obj X) (f : X ⟶ Y) :
+    (homEquiv X A).symm g ≫ complexSchemeAnalytification.map f =
+      (homEquiv Y A).symm (g ≫ forgetToLocallyRingedSpace.map f) :=
+  IsComplexAnalyticSpace.ι.partialRightAdjointHomEquiv_symm_comp
+    (X := A) (Y := toPartialRightAdjointSource.obj X) g
+    (toPartialRightAdjointSource.map f)
 
 /-- The analytification of `f` is the unique morphism `X^an ⟶ Y^an` lying over `f`. -/
 theorem map_eq_homEquiv_symm (f : X ⟶ Y) :
@@ -251,18 +281,17 @@ theorem comparisonNatTrans_app (X : LocallyOfFiniteTypeComplexScheme.{u}) :
 /-- Composition with the comparison is bijective on morphisms from every complex analytic space.
 This is the hypothesis of the results of `TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint`. -/
 theorem bijective_comp_comparison (A : ComplexAnalyticSpace.{u}) :
-    Function.Bijective fun l : A ⟶ complexSchemeAnalytification.obj X ↦ l.hom ≫ comparison X := by
-  have h : (fun l : A ⟶ complexSchemeAnalytification.obj X ↦ l.hom ≫ comparison X) =
-      homEquiv X A :=
-    funext fun l ↦ (homEquiv_apply l).symm
-  rw [h]
-  exact (homEquiv X A).bijective
+    Function.Bijective fun l : A ⟶ complexSchemeAnalytification.obj X ↦ l.hom ≫ comparison X :=
+  bijective_comp_homEquiv_of_representableBy
+    (IsComplexAnalyticSpace.ι.op ⋙
+      yoneda.obj (toPartialRightAdjointSource.obj X).obj).representableBy
+    A
 
 /-- The comparison exhibits `X^an` as the analytification of `X`. -/
-theorem isAnalytificationOn_comparison : IsAnalytificationOn (comparison X) ⊤ where
-  range_subset := Set.subset_univ _
-  hom_ext _ _ _ h := hom_ext h
-  exists_hom _ g _ := ⟨(homEquiv X _).symm g, homEquiv_symm_hom_comp_comparison g⟩
+theorem isAnalytificationOn_comparison : IsAnalytificationOn (comparison X) ⊤ :=
+  isAnalytificationOn_top_of_representableBy
+    (IsComplexAnalyticSpace.ι.op ⋙
+      yoneda.obj (toPartialRightAdjointSource.obj X).obj).representableBy
 
 /-! ### Points of the analytification -/
 
