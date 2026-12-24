@@ -251,6 +251,14 @@ theorem natDegree_firstKind_le (a b : ℕ → ℝ) (n : ℕ) : (firstKind a b n)
   rw [firstKind_eq_C_mul_monicThreeTerm]
   exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
 
+/-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
+@[simp]
+theorem coeff_firstKind_self (a b : ℕ → ℝ) (n : ℕ) :
+    (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
+  have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
+  rw [natDegree_monicThreeTerm] at h
+  rw [firstKind_eq_C_mul_monicThreeTerm, coeff_C_mul, h, mul_one]
+
 /-- The three-term relation of the first kind at the index `0`: `X p₀ = a₀ p₁ + b₀ p₀` when
 `a₀ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
 theorem X_mul_firstKind_zero {a : ℕ → ℝ} (h : a 0 ≠ 0) (b : ℕ → ℝ) :
@@ -346,6 +354,30 @@ theorem sum_jacobiExpr_mul_sub (a b : ℕ → ℝ) (γ β : ℕ → ℂ) (n : �
     rw [sum_range_succ, ih, jacobiExpr_apply, jacobiExpr_apply, jacobiSeq_succ, jacobiSeq_succ,
       wronskian_def, wronskian_def]
     ring
+
+/-- The Jacobi expression has real coefficients, so it commutes with complex conjugation:
+`(τ ū)ₙ = conj (τ u)ₙ`. -/
+theorem jacobiExpr_conj_apply (a b : ℕ → ℝ) (u : ℕ → ℂ) (n : ℕ) :
+    jacobiExpr a b (fun k ↦ starRingEnd ℂ (u k)) n = starRingEnd ℂ (jacobiExpr a b u n) := by
+  cases n <;> simp
+
+/-- If `uₖ = 0` for `k > N`, then `(τ u)ₖ = 0` for `k > N + 1`. -/
+theorem jacobiExpr_apply_eq_zero (a b : ℕ → ℝ) {u : ℕ → ℂ} {N : ℕ}
+    (hu : ∀ k, N < k → u k = 0) {k : ℕ} (hk : N + 1 < k) : jacobiExpr a b u k = 0 := by
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  rw [jacobiExpr_apply, jacobiSeq_succ, hu m (by omega), hu (m + 1) (by omega),
+    hu (m + 2) (by omega)]
+  simp
+
+/-- Formal symmetry of `τ` against a finitely supported sequence: if `γₖ = 0` for `k > N`, then
+`∑_{k ≤ N + 1} (τ γ)ₖ βₖ = ∑_{k ≤ N + 1} γₖ (τ β)ₖ` for every sequence `β`. -/
+theorem sum_jacobiExpr_mul_eq_sum_mul_jacobiExpr (a b : ℕ → ℝ) {γ : ℕ → ℂ} {N : ℕ}
+    (hγ : ∀ k, N < k → γ k = 0) (β : ℕ → ℂ) :
+    ∑ k ∈ range (N + 2), jacobiExpr a b γ k * β k =
+      ∑ k ∈ range (N + 2), γ k * jacobiExpr a b β k := by
+  rw [← sub_eq_zero, ← sum_sub_distrib, sum_jacobiExpr_mul_sub a b γ β (N + 1), wronskian_def,
+    hγ (N + 1 + 1) (by omega), hγ (N + 1) (by omega)]
+  simp
 
 /-- Green's identity for two solutions with respective source terms `c e₀` and `d e₀`.
 The boundary contribution at zero accounts for the constants in the mixed kernels. -/

@@ -27,9 +27,15 @@ invariant product are right invariant.
 
 * `ContinuousMulEquiv.exists_measurePreserving_smul`: `e` carries `ν` to `c • μ` for some
   `c > 0`. The additive version is `ContinuousAddEquiv.exists_measurePreserving_smul`.
+* `ContinuousMulEquiv.exists_integral_eq_smul_integral_comp`: hence `∫ f dμ = c • ∫ f ∘ e dν`
+  for one `c > 0` and every `f`. The additive version is
+  `ContinuousAddEquiv.exists_integral_eq_smul_integral_comp`.
 * `ContinuousMulEquiv.isMulRightInvariant_of_prod`: the factors of a group isomorphic to a
   unimodular group are unimodular. The additive version is
   `ContinuousAddEquiv.isAddRightInvariant_of_prod`.
+* `MulEquiv.map_subgroupCongr_haar`: the identification `H ≃* K` of equal subgroups carries the
+  Haar measure of `H` to that of `K`. The additive version is
+  `AddEquiv.map_addSubgroupCongr_addHaar`.
 
 ## Attribution
 
@@ -38,6 +44,9 @@ Extracted from `New.Grading.exists_measurePreserving_besselProdEquiv` and
 `src/Lib/Weil/Periods/RealAndFinitePoints.lean` of leanprover-community/riemann-hypothesis at
 commit `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC), which descends from
 https://github.com/lsernau/grh-lean, where they are stated for the adelic Bessel group only.
+`ContinuousMulEquiv.exists_integral_eq_smul_integral_comp` is extracted from
+`New.Filling.Fits.exists_integral_pi_eq` in `src/New/Spanning/Unfolding/BesselFormula.lean` of the
+same repository, stated there for the real points of a Bessel group and a product of local groups.
 -/
 
 public section
@@ -51,9 +60,9 @@ variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [Meas
 
 /-- An isomorphism of topological groups `e : G ≃ₜ* H` carries a Haar measure `ν` on `G` to
 `c • μ` for a Haar measure `μ` on `H` and some `c > 0`. -/
-@[to_additive /-- An isomorphism of topological additive groups `e : G ≃ₜ+ H` carries an
-additive Haar measure `ν` on `G` to `c • μ` for an additive Haar measure `μ` on `H` and some
-`c > 0`. -/]
+@[to_additive exists_measurePreserving_smul /-- An isomorphism of topological additive groups
+`e : G ≃ₜ+ H` carries an additive Haar measure `ν` on `G` to `c • μ` for an additive Haar measure
+`μ` on `H` and some `c > 0`. -/]
 theorem exists_measurePreserving_smul [LocallyCompactSpace H] [SecondCountableTopology H]
     {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
     [BorelSpace G] (e : G ≃ₜ* H) (ν : Measure G) (μ : Measure H) [ν.IsHaarMeasure]
@@ -63,10 +72,26 @@ theorem exists_measurePreserving_smul [LocallyCompactSpace H] [SecondCountableTo
   ⟨haarScalarFactor (ν.map e) μ, haarScalarFactor_pos_of_isHaarMeasure _ _,
     e.continuous.measurable, isMulLeftInvariant_eq_smul _ μ⟩
 
+/-- An isomorphism of topological groups `e : G ≃ₜ* H` changes integrals against Haar measures
+`ν` on `G` and `μ` on `H` by one positive constant: `∫ f dμ = c • ∫ f ∘ e dν` for every `f`. -/
+@[to_additive exists_integral_eq_smul_integral_comp /-- An isomorphism of topological additive
+groups `e : G ≃ₜ+ H` changes integrals against additive Haar measures `ν` on `G` and `μ` on `H` by
+one positive constant: `∫ f dμ = c • ∫ f ∘ e dν` for every `f`. -/]
+theorem exists_integral_eq_smul_integral_comp [LocallyCompactSpace H]
+    [SecondCountableTopology H] {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [MeasurableSpace G] [BorelSpace G] (e : G ≃ₜ* H) (ν : Measure G) (μ : Measure H)
+    [ν.IsHaarMeasure] [μ.IsHaarMeasure] :
+    ∃ c : NNReal, 0 < c ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : H → F),
+      ∫ x, f x ∂μ = c • ∫ g, f (e g) ∂ν := by
+  obtain ⟨c, hc, hmp⟩ := e.exists_measurePreserving_smul ν μ
+  refine ⟨c⁻¹, inv_pos.2 hc, fun f ↦ ?_⟩
+  rw [hmp.integral_comp e.toHomeomorph.measurableEmbedding, integral_smul_nnreal_measure,
+    smul_smul, inv_mul_cancel₀ hc.ne', one_smul]
+
 /-- If `G₁ × G₂ ≃ₜ* H` and every Haar measure on `H` is right invariant, then so is every Haar
 measure on `G₁` and on `G₂`. -/
-@[to_additive /-- If `G₁ × G₂ ≃ₜ+ H` and every additive Haar measure on `H` is right invariant,
-then so is every additive Haar measure on `G₁` and on `G₂`. -/]
+@[to_additive isAddRightInvariant_of_prod /-- If `G₁ × G₂ ≃ₜ+ H` and every additive Haar
+measure on `H` is right invariant, then so is every additive Haar measure on `G₁` and on `G₂`. -/]
 theorem isMulRightInvariant_of_prod {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁]
     [IsTopologicalGroup G₁] [LocallyCompactSpace G₁] [SecondCountableTopology G₁]
     [MeasurableSpace G₁] [BorelSpace G₁] [Group G₂] [TopologicalSpace G₂]
@@ -89,3 +114,18 @@ theorem isMulRightInvariant_of_prod {G₁ G₂ : Type*} [Group G₁] [Topologica
     (fun b ↦ (measurable_mul_const b).aemeasurable) ⟨U, hU₀.ne', hU.ne⟩ ⟨W, hW₀.ne', hW.ne⟩).1 this
 
 end ContinuousMulEquiv
+
+namespace MulEquiv
+
+/-- The Haar measure of a subgroup is carried to the Haar measure of an equal subgroup by
+`MulEquiv.subgroupCongr`. -/
+@[to_additive (attr := simp) /-- The additive Haar measure of an additive subgroup is carried to
+the additive Haar measure of an equal additive subgroup by `AddEquiv.addSubgroupCongr`. -/]
+theorem map_subgroupCongr_haar {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] {H K : Subgroup G}
+    [LocallyCompactSpace H] [LocallyCompactSpace K] (h : H = K) :
+    (haar : Measure H).map (MulEquiv.subgroupCongr h) = haar := by
+  subst h
+  exact map_id
+
+end MulEquiv

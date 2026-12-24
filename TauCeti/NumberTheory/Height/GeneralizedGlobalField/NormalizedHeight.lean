@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.LinearAlgebra.Projectivization.Basic
-public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.Basic
 import Mathlib.FieldTheory.IntermediateField.Algebraic
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.BaseChange
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Tower
