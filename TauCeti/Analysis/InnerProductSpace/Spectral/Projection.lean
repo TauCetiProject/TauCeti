@@ -22,7 +22,8 @@ Consequently these native spectral projections depend smoothly, even real analyt
 `A` as long as it remains self-adjoint and invertible. No smoothly varying eigenbasis is needed.
 Shifting by a smooth threshold that is never an eigenvalue, the spectral projections above a
 moving threshold depend smoothly on the operator as well
-(`ContDiffOn.starProjection_pointSpectralSubspace_Ioi`).
+(`ContDiffOn.starProjection_pointSpectralSubspace_Ioi`), and so do those below it
+(`ContDiffOn.starProjection_pointSpectralSubspace_Iio`).
 
 These formulas supply smooth local projections for splitting a nondegenerate symmetric form
 into its positive and negative subbundles. They concern the existing
@@ -177,5 +178,24 @@ theorem _root_.ContDiffOn.starProjection_pointSpectralSubspace_Ioi (hA : ContDif
       (A x).toLinearMap - c x • LinearMap.id := by
     ext; simp
   rw [hshift, hsub, preimage_sub_const_Ioi, zero_add]
+
+/-- The spectral projections below a moving threshold `c x` of a smooth family of self-adjoint
+operators `A x` form a smooth family, as long as `c` is smooth and `c x` is never an eigenvalue of
+`A x`. -/
+theorem _root_.ContDiffOn.starProjection_pointSpectralSubspace_Iio (hA : ContDiffOn ℝ n A s)
+    {c : P → ℝ} (hc : ContDiffOn ℝ n c s) (hself : ∀ x ∈ s, IsSelfAdjoint (A x))
+    (h : ∀ x ∈ s, ¬Module.End.HasEigenvalue (A x).toLinearMap (c x)) :
+    ContDiffOn ℝ n
+      (fun x ↦ (Module.End.pointSpectralSubspace (A x).toLinearMap (Iio (c x))).starProjection)
+        s := by
+  -- Negate both the operators and the threshold.
+  have hneg (x) (hx : x ∈ s) : ¬Module.End.HasEigenvalue (-A x).toLinearMap (-c x) := by
+    intro hμ
+    obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
+    exact h x hx (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2
+      (by simpa [neg_smul] using Module.End.mem_eigenspace_iff.1 hv.1), hv.2⟩)
+  simpa only [Pi.neg_apply, toLinearMap_neg, Module.End.pointSpectralSubspace_neg, neg_Ioi,
+    neg_neg] using hA.neg.starProjection_pointSpectralSubspace_Ioi hc.neg
+      (fun x hx ↦ (hself x hx).neg) hneg
 
 end ContinuousLinearMap

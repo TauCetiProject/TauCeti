@@ -66,13 +66,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The complete split graph with clique `K`: two distinct vertices are adjacent when one of them
 lies in `K`. -/
-private def splitTop (K : Finset V) : SimpleGraph V where
-  Adj u v := u ≠ v ∧ (u ∈ K ∨ v ∈ K)
-  symm.symm _ _ h := ⟨h.1.symm, h.2.symm⟩
-  loopless.irrefl _ h := h.1 rfl
-
-private instance (K : Finset V) : DecidableRel (splitTop K).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ (u ∈ K ∨ v ∈ K)))
+private abbrev splitTop (K : Finset V) : SimpleGraph V :=
+  fromRel fun u _ ↦ u ∈ K
 
 variable (H : SimpleGraph V) [DecidableRel H.Adj] (K : Finset V)
 
@@ -185,17 +180,7 @@ private theorem card_mul_le_inner_splitTop {x : EuclideanSpace ℝ V} (hx : ∑ 
       (x u - x v) * x u - if u ∈ S then (if v ∈ S then (x u - x v) * x u else 0) else 0 := by
     by_cases huv : u = v
     · subst huv; simp
-    by_cases hS : u ∈ S ∧ v ∈ S
-    · have : ¬(splitTop K).Adj u v := fun hadj ↦ by
-        rcases hadj.2 with h | h
-        · exact mem_compl.1 hS.1 h
-        · exact mem_compl.1 hS.2 h
-      simp [this, hS]
-    · have : (splitTop K).Adj u v := ⟨huv, by
-        by_contra! h'
-        exact hS ⟨mem_compl.2 h'.1, mem_compl.2 h'.2⟩⟩
-      have hv : u ∈ S → v ∉ S := fun hu hv ↦ hS ⟨hu, hv⟩
-      by_cases hu : u ∈ S <;> simp [this, hu, hv]
+    by_cases hu : u ∈ K <;> by_cases hv : v ∈ K <;> simp [S, huv, hu, hv]
   have hform : ⟪toEuclideanCLM (𝕜 := ℝ) ((splitTop K).lapMatrix ℝ) x, x⟫_ℝ =
       (Fintype.card V * ∑ u, x u ^ 2 - (∑ u, x u) ^ 2) -
         (#S * ∑ u ∈ S, x u ^ 2 - (∑ u ∈ S, x u) ^ 2) := by
@@ -315,7 +300,10 @@ private theorem lt_splitEig {δ : ℝ}
   set ν := H.lapEigenvalues i
   set L := (splitPath H K 0).toLinearMap
   have hL : L.IsSymmetric := isSymmetric_splitPath H K 0
-  have hLev : hL.eigenvalues finrank_euclideanSpace = H.lapEigenvalues := splitEig_zero
+  have hLev : hL.eigenvalues finrank_euclideanSpace = H.lapEigenvalues := by
+    have := splitEig_zero (H := H) (K := K)
+    unfold splitEig at this
+    exact this
   set W₁ := pointSpectralSubspace L (Set.Ici ν)
   have hν : 0 < ν := lt_of_le_of_lt ((Nat.cast_nonneg _).trans (hout v₀ hv₀)) hδ
   have hdim : (i : ℕ) + 1 ≤ Module.finrank ℝ W₁ := by
@@ -424,6 +412,18 @@ private theorem splitSpace_sup_vanishingOn :
   rw [finrank_euclideanSpace]
   omega
 
+omit [Fintype V] hKc hout hv₀ hi hδ hs in
+/-- If each `w k` is the indicator of `k` on `K`, then `∑_{k ∈ K} a k • w k` takes the value
+`a j` at `j ∈ K`. -/
+private theorem sum_smul_apply_of_mem {w : K → EuclideanSpace ℝ V}
+    (hwK : ∀ k : K, ∀ j ∈ K, w k j = if j = k then 1 else 0) (a : K → ℝ) {j : V} (hj : j ∈ K) :
+    (∑ k : K, a k • w k) j = a ⟨j, hj⟩ := by
+  simp only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul, hwK _ j hj,
+    mul_ite, mul_one, mul_zero]
+  rw [Fintype.sum_eq_single ⟨j, hj⟩ fun k hk ↦ by
+    simp [show j ≠ k from fun h ↦ hk (Subtype.ext h.symm)]]
+  simp
+
 /-- A vector of the top eigenspace is determined by its entries on `K`: if `w k` is a vector of
 the top eigenspace that is the indicator of `k` on `K`, then every vector `z` of the top
 eigenspace is `∑_{k ∈ K} z k • w k`. -/
@@ -434,12 +434,7 @@ private theorem eq_sum_of_mem_splitSpace {w : K → EuclideanSpace ℝ V}
   refine Submodule.disjoint_def.1 (disjoint_splitSpace_vanishingOn hKc hout hv₀ hi hδ hs) _
     (Submodule.sub_mem _ hz (Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (hw k)))
     (mem_vanishingOn.2 fun j hj ↦ ?_)
-  simp only [PiLp.sub_apply, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul]
-  rw [sub_eq_zero, eq_comm]
-  simp only [hwK _ j hj, mul_ite, mul_one, mul_zero]
-  rw [Fintype.sum_eq_single ⟨j, hj⟩ fun k hk ↦ by
-    simp [show j ≠ k from fun h ↦ hk (Subtype.ext h.symm)]]
-  simp
+  rw [PiLp.sub_apply, sum_smul_apply_of_mem hwK _ hj, sub_self]
 
 omit hKc hi hδ in
 /-- The top eigenspace is orthogonal to the all-ones vector. -/
@@ -609,11 +604,8 @@ private theorem det_splitBlock_ne_zero {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1
   obtain ⟨a, ha0, ha⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet
   set W := splitSpace H K δ s
   set y : EuclideanSpace ℝ V := ∑ k : K, a k • EuclideanSpace.single (k : V) 1
-  have hyK (k : K) : y k = a k := by
-    simp only [y, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul]
-    rw [Fintype.sum_eq_single k fun j hj ↦ by
-      simp [show (k : V) ≠ j from fun h ↦ hj (Subtype.ext h.symm)]]
-    simp
+  have hyK (k : K) : y k = a k :=
+    sum_smul_apply_of_mem (fun _ _ _ ↦ by simp) a k.property
   have hyout (u : V) (hu : u ∉ K) : y u = 0 := by
     simp only [y, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul]
     exact sum_eq_zero fun k _ ↦ by simp [show u ≠ k from fun h ↦ hu (h ▸ k.property)]
@@ -632,13 +624,8 @@ private theorem det_splitBlock_ne_zero {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1
     rw [Submodule.starProjection_apply, this, Submodule.coe_zero]
   have hyW : y ∈ Wᗮ := (Submodule.starProjection_apply_eq_zero_iff W).1 hP0
   have hyU : y ∈ (vanishingOn ℝ (K : Set V))ᗮ := by
-    rw [Submodule.mem_orthogonal]
-    intro x hx
-    rw [← ofLp_dotProduct_ofLp, dotProduct]
-    refine sum_eq_zero fun u _ ↦ ?_
-    by_cases hu : u ∈ K
-    · rw [mem_vanishingOn.1 hx u hu, zero_mul]
-    · rw [hyout u hu, mul_zero]
+    rw [orthogonal_vanishingOn]
+    exact mem_vanishingOn.2 hyout
   have hy0 : y = 0 := by
     have := Submodule.mem_inf.2 ⟨hyW, hyU⟩
     rwa [Submodule.inf_orthogonal, splitSpace_sup_vanishingOn hKc hout hv₀ hi hδ hs,
@@ -685,8 +672,9 @@ private theorem not_hasEigenvalue_splitPath {s θ₀ : ℝ} (hs : s ∈ Set.Icc 
   intro h
   have hT := isSymmetric_splitPath H K s
   obtain ⟨j, hj⟩ := hT.exists_eigenvalues_eq finrank_euclideanSpace h
-  replace hj : splitEig H K s j = θ₀ :=
-    (by simpa using hj : hT.eigenvalues finrank_euclideanSpace j = θ₀)
+  replace hj : splitEig H K s j = θ₀ := by
+    unfold splitEig
+    simpa using hj
   by_cases hjK : (j : ℕ) < #K
   · have : splitEig H K s i ≤ splitEig H K s j := hT.eigenvalues_antitone finrank_euclideanSpace
       (show j ≤ i from Fin.le_def.2 (by omega))
@@ -824,11 +812,7 @@ theorem IsIndepSet.existsUnique_mem_pointSpectralSubspace (hKc : H.IsIndepSet (K
   refine ⟨∑ k : K, a k • splitVec H K δ 0 k,
     ⟨Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (splitVec_mem 0 k), fun j hj ↦ ?_⟩,
     fun z hz ↦ ?_⟩
-  · simp only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul, hvec _ j hj,
-      mul_ite, mul_one, mul_zero]
-    rw [Fintype.sum_eq_single ⟨j, hj⟩ fun k hk ↦ by
-      simp [show j ≠ k from fun h ↦ hk (Subtype.ext h.symm)]]
-    simp
+  · exact sum_smul_apply_of_mem hvec _ hj
   · rw [eq_sum_of_mem_splitSpace hKc hout hv₀ hi hδ hs0 (fun k ↦ splitVec_mem 0 k) hvec hz.1]
     exact sum_congr rfl fun k _ ↦ by rw [hz.2 k k.property]
 
