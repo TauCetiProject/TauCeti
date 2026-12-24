@@ -129,14 +129,13 @@ theorem characterVector_besselDilation (k : Fin r) :
   · have he : k.val + 1 = r := by omega
     simp [characterVector_of_add_one_eq _ he, he]
 
-variable [RingHomInvPair σ σ]
-
 /-- The Bessel coordinate in the dilated frame is the original coordinate divided by `t`. -/
 theorem mul_toAdd_besselCoordinate_besselDilation
     (n : (f.besselDilation a t).besselUnipotent) :
     (t : K) * ((f.besselDilation a t).besselCoordinate n).toAdd =
       (f.besselCoordinate
         (MulEquiv.subgroupCongr (f.besselUnipotent_besselDilation a t) n)).toAdd := by
+  have := f.ringHomInvPair
   rw [toAdd_besselCoordinate, toAdd_besselCoordinate, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hd : a * t ^ (r - k.val) = t * (a * t ^ (r - (k.val + 1))) := by
@@ -148,12 +147,7 @@ theorem mul_toAdd_besselCoordinate_besselDilation
   simp only [RingHom.coe_toMonoidHom, RingHomInvPair.comp_apply_eq₂]
   rw [mul_left_comm, ← mul_assoc (t : K), ← Units.val_mul, ← hd, Units.inv_mul_cancel_left]
 
-/-- The smaller unitary group has the same embedding for every frame of a fixed pair. -/
-theorem unitaryEmbedding_eq (f' : RelevantFrame HW HV i r) :
-    f.unitaryEmbedding = f'.unitaryEmbedding := by
-  ext g : 1
-  simpa using f'.unitaryEmbedding_isometryGroupCongr f (IsometryEquiv.refl HW)
-    (IsometryEquiv.refl HV) (fun _ ↦ by simp) g
+variable [RingHomInvPair σ σ]
 
 /-- The Bessel subgroup of the dilated frame identifies with the original subgroup by the
 identity on both components. Its coordinate changes by a scalar. -/
@@ -202,6 +196,16 @@ theorem besselEmbedding_besselDilationEquiv
       HW.form.isometryGroup) :
     f.besselEmbedding (f.besselDilationEquiv a t p) = (f.besselDilation a t).besselEmbedding p := by
   simp [(f.besselDilation a t).unitaryEmbedding_eq f]
+
+/-- Pulling the Bessel character back along the dilation shifts its additive character by `t`. -/
+@[simp]
+theorem besselCharacter_besselDilationEquiv {A : Type*} [CommMonoid A] (ψ : AddChar K A)
+    (p : (f.besselDilation a t).besselUnipotent ⋊[(f.besselDilation a t).besselAction]
+      HW.form.isometryGroup) :
+    f.besselCharacter ψ (f.besselDilationEquiv a t p) =
+      (f.besselDilation a t).besselCharacter (ψ.mulShift t) p := by
+  rw [besselCharacter_apply, besselCharacter_apply, besselDilationEquiv_left,
+    AddChar.mulShift_apply, mul_toAdd_besselCoordinate_besselDilation]
 
 variable (f' : RelevantFrame HW HV i r)
 

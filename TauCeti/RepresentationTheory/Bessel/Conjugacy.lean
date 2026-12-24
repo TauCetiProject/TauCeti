@@ -39,7 +39,7 @@ variable {K W V : Type*} [CommRing K] {σ : K →+* K} [RingHomInvPair σ σ]
   [AddCommGroup W] [Module K W] [AddCommGroup V] [Module K V]
   {HW : SignedHermitianSpace K W σ 1} {HV : SignedHermitianSpace K V σ 1}
   {i : W →ₗ[K] V} {r : ℕ} (f f' : RelevantFrame HW HV i r)
-  {k X : Type*} [CommRing k] [AddCommGroup X] [Module k X]
+  {k X : Type*} [CommSemiring k] [AddCommMonoid X] [Module k X]
   (ρ : Representation k (HV.form.isometryGroup × HW.form.isometryGroup) X)
   {ψ ψ' : AddChar K kˣ}
 
