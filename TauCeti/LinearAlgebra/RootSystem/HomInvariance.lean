@@ -59,6 +59,7 @@ weight-space vectors.
   `RootPairing.Equiv.isReduced` transport reducedness to the target pairing.
 * `RootPairing.Hom.chainTopCoeff_indexEquiv` and `RootPairing.Hom.chainBotCoeff_indexEquiv`: it
   preserves the two root-string coefficients.
+* `RootPairing.Hom.root'_coweightMap`: the coweight map preserves root values.
 * `RootPairing.Hom.coroot'_weightMap` and `RootPairing.Hom.weightMap_reflection`: the weight map
   preserves coroot values and intertwines the reflection at a root with the reflection at its
   image. These generalise Mathlib's `RootPairing.Equiv.coroot'_weightEquiv` and
@@ -144,6 +145,14 @@ theorem coroot'_weightMap (f : P.Hom P₂) (i : ι) (x : M) :
   simpa [coroot', Hom.coroot_coweightMap_apply] using
     congrArg (fun g : Module.Dual R M ↦ g x)
       (f.weight_coweight_transpose_apply P P₂ (P₂.coroot (f.indexEquiv i)))
+
+/-- The coweight map of a homomorphism of root pairings preserves root values: pulling the root
+functional at `i` back along `f.coweightMap` gives the root functional at `f.indexEquiv i`. -/
+theorem root'_coweightMap (f : P.Hom P₂) (i : ι) (y : N₂) :
+    P.root' i (f.coweightMap y) = P₂.root' (f.indexEquiv i) y := by
+  simpa [root', Hom.root_weightMap_apply] using
+    congrArg (fun g : Module.Dual R M ↦ g (P.root i))
+      (f.weight_coweight_transpose_apply P P₂ y).symm
 
 /-- The weight map of a homomorphism of root pairings intertwines the reflection at a root with
 the reflection at its image. This generalises Mathlib's `RootPairing.Equiv.weightEquiv_reflection`

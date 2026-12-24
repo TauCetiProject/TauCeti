@@ -54,11 +54,13 @@ the Weyl group, which preserves the pairing of roots and coroots
 
 ## Main results
 
+* `RootPairing.exists_affineSimpleRoot_apply_eq_root'_add`: for `f` in the extended affine Weyl
+  group, `aₖ ∘ f` is an affine root `α + n`.
 * `RootPairing.affineSimpleRoot_fundamentalAlcoveStabilizerToPerm_apply`: `a_{σ k}(ω x) = aₖ(x)`.
 * `RootPairing.fundamentalAlcoveStabilizerToPerm_mem_matrixSymmetryGroup`: **the action of `Ω` on
   the walls preserves the affine Cartan matrix.**
 * `RootPairing.fundamentalAlcoveStabilizerToPerm_injective`: for a root system the action is
-  faithful.
+  faithful, so `Ω` is finite.
 
 ## References
 
@@ -87,7 +89,7 @@ variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M] [Mod
 omit [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] in
 /-- An element of the extended affine Weyl group carries each affine simple root to an affine root
 `α + n`. -/
-private lemma exists_affineSimpleRoot_apply_eq_root'_add {f : N ≃ᵃ[R] N}
+theorem exists_affineSimpleRoot_apply_eq_root'_add {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.extendedAffineWeylGroup) (k : Option b.support) :
     ∃ (j : ι) (n : ℤ), ∀ x, b.affineSimpleRoot k (f x) = P.root' j x + n := by
   obtain ⟨j, m, hm⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup hf
@@ -262,6 +264,10 @@ theorem fundamentalAlcoveStabilizerToPerm_injective [P.IsRootSystem] :
   -- Hence so does every root, and the roots span the weight space.
   simpa [sub_eq_zero] using (P.flip.eq_zero_iff_forall_coroot'_eq_zero.mpr
     (P.flip.coroot'_eq_zero_of_forall_mem_support b.flip hsimple))
+
+/-- For a root system, the stabilizer `Ω` of the fundamental alcove is finite. -/
+instance [P.IsRootSystem] : Finite (P.fundamentalAlcoveStabilizer b) :=
+  .of_injective _ (fundamentalAlcoveStabilizerToPerm_injective b)
 
 /-- For a root system, the homomorphism from the fundamental alcove stabilizer to the symmetry
 group of the affine Cartan matrix is injective. -/

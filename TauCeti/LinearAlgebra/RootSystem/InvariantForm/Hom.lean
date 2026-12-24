@@ -37,6 +37,8 @@ of `P`.
 
 * `RootPairing.Hom.rootForm_weightMap`: a morphism of finite root pairings preserves the canonical
   root form.
+* `RootPairing.Hom.corootForm_coweightMap`, `RootPairing.Equiv.corootForm_coweightEquiv_symm`: the
+  same for the canonical coroot form on coweights.
 * `RootPairing.InvariantForm.comap_toInvariantForm`: the canonical invariant form pulls back to the
   canonical invariant form.
 * `RootPairing.InvariantForm.form_weightMap_pow`: an invariant form preserved by an automorphism is
@@ -64,7 +66,25 @@ theorem rootForm_weightMap (f : P.Hom Q) (x y : M) :
   rw [← f.indexEquiv.sum_comp]
   simp only [coroot'_weightMap]
 
+/-- A morphism of finite root pairings preserves the canonical coroot form on coweights. -/
+@[simp]
+theorem corootForm_coweightMap (f : P.Hom Q) (x y : N₂) :
+    P.CorootForm (f.coweightMap x) (f.coweightMap y) = Q.CorootForm x y := by
+  simp only [RootPairing.corootForm_apply_apply]
+  rw [← f.indexEquiv.sum_comp]
+  simp only [root'_coweightMap]
+
 end RootPairing.Hom
+
+/-- The action of an automorphism of a finite root pairing on coweights preserves the canonical
+coroot form. -/
+@[simp]
+theorem RootPairing.Equiv.corootForm_coweightEquiv_symm {ι R M N : Type*} [Fintype ι] [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    (g : P.Aut) (x y : N) :
+    P.CorootForm (g.coweightEquiv.symm x) (g.coweightEquiv.symm y) = P.CorootForm x y := by
+  simpa using (g.toHom.corootForm_coweightMap (g.coweightEquiv.symm x)
+    (g.coweightEquiv.symm y)).symm
 
 namespace RootPairing.InvariantForm
 

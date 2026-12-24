@@ -39,6 +39,8 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.isSymm_polarBilin`: the polar bilinear form of a scalar-valued quadratic map is
   symmetric.
 * `QuadraticMap.polarBilin_smul`: the polar bilinear map commutes with scaling.
+* `QuadraticMap.exists_isSymm_toQuadraticMap_eq`: when `2` is invertible, a quadratic form is given
+  by a symmetric bilinear form.
 * `QuadraticMap.polar_eq_two_nsmul_associated`: when `2` is invertible, the polar form is twice
   the associated bilinear map.
 * `QuadraticMap.orthogonal_associated_eq_orthogonal_polarBilin`: when `2` is invertible, the
@@ -207,6 +209,13 @@ theorem polarBilin_smul {S R M P : Type*} [Monoid S] [CommRing R] [AddCommGroup 
     [SMulCommClass R S P] (s : S) (Q : QuadraticMap R M P) :
     (s • Q).polarBilin = s • Q.polarBilin :=
   LinearMap.ext₂ fun x y ↦ polar_smul (⇑Q) s x y
+
+/-- When `2` is invertible, a quadratic form is given by a symmetric bilinear form. -/
+theorem exists_isSymm_toQuadraticMap_eq {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (h2 : IsUnit (2 : R)) (Q : QuadraticForm R M) :
+    ∃ B : LinearMap.BilinForm R M, LinearMap.IsSymm B ∧ B.toQuadraticMap = Q :=
+  letI := h2.invertible
+  ⟨_, QuadraticForm.associated_isSymm R Q, toQuadraticMap_associated R Q⟩
 
 /-- When `2` is invertible, the polar form of a quadratic map is twice its associated bilinear
 map. -/
