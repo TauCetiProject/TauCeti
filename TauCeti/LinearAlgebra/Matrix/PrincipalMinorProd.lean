@@ -192,6 +192,7 @@ theorem principalMinorProd_transpose (g : Matrix ι ι K) (w : ι → ℤ) :
   simp [principalMinorProd_def]
 
 /-- The product of principal minors is unchanged by a renumbering of the indices. -/
+@[simp]
 theorem principalMinorProd_submatrix_equiv {κ : Type*} [Fintype κ] [DecidableEq κ]
     (g : Matrix ι ι K) (e : κ ≃ ι) (w : ι → ℤ) :
     (g.submatrix e e).principalMinorProd (w ∘ e) = g.principalMinorProd w := by

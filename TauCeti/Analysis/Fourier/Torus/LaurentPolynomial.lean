@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.CharEval.TorusCharacter
 public import TauCeti.Analysis.Fourier.Torus.FiniteCharacter
 public import TauCeti.Topology.Circle.AddCircle
 import Mathlib.Analysis.Fourier.AddCircleMulti
+import TauCeti.Logic.Equiv.Pi
 
 /-!
 # Laurent polynomials on the compact torus
@@ -27,8 +28,8 @@ A Laurent polynomial `P ∈ ℂ[ℤ^ι]` in finitely many variables is a functio
 ## Main definitions and results
 
 * `TauCeti.torusEval`: evaluation of a Laurent polynomial at a point of the compact torus.
-* `TauCeti.torusEval_unitAddTorusEquivPiCircle`: at the point of `(S¹)^ι` given by `t ∈ (ℝ/ℤ)^ι`,
-  `TauCeti.torusEval` is the Fourier series `Module.Basis.torusEval` at `t`.
+* `AddMonoidAlgebra.torusEval_unitAddTorusEquivPiCircle`: at the point of `(S¹)^ι` given by
+  `t ∈ (ℝ/ℤ)^ι`, `TauCeti.torusEval` is the Fourier series `Module.Basis.torusEval` at `t`.
 * `TauCeti.eq_of_torusEval_eq`: a Laurent polynomial is determined by its values on the torus.
 * `TauCeti.denseRange_torusEval`: Laurent polynomials are uniformly dense in `C((S¹)^ι, ℂ)`.
 * `Equiv.Perm.forall_torusEval_comp_eq_mul_iff`: symmetry of the values is symmetry of the
@@ -84,14 +85,6 @@ theorem torusEval_apply (x : ι → Circle) (P : AddMonoidAlgebra ℂ (ι → �
   simp only [torusEval, Module.Basis.addMonoidAlgebraLift_basisFun_apply, torusCharacter_def,
     Units.coe_prod, Units.val_zpow_eq_zpow_val, Circle.toUnits_apply, Units.val_mk0]
 
-/-- At the point of `(S¹)^ι` given by `t ∈ (ℝ/ℤ)^ι` through `TauCeti.unitAddTorusEquivPiCircle`,
-a Laurent polynomial takes the value at `t` of its Fourier series `Module.Basis.torusEval`. -/
-theorem torusEval_unitAddTorusEquivPiCircle (P : AddMonoidAlgebra ℂ (ι → ℤ))
-    (t : UnitAddTorus ι) :
-    torusEval (unitAddTorusEquivPiCircle t).toMul P = (Pi.basisFun ℤ ι).torusEval P t := by
-  simp [torusEval_apply, Module.Basis.torusEval_apply, Finsupp.sum, UnitAddTorus.mFourier,
-    AddCircle.toCircle_zsmul]
-
 end TauCeti
 
 namespace AddMonoidAlgebra
@@ -99,6 +92,14 @@ namespace AddMonoidAlgebra
 open TauCeti
 
 variable {ι : Type*} [Fintype ι]
+
+/-- At the point of `(S¹)^ι` given by `t ∈ (ℝ/ℤ)^ι` through `TauCeti.unitAddTorusEquivPiCircle`,
+a Laurent polynomial takes the value at `t` of its Fourier series `Module.Basis.torusEval`. -/
+theorem torusEval_unitAddTorusEquivPiCircle (P : AddMonoidAlgebra ℂ (ι → ℤ))
+    (t : UnitAddTorus ι) :
+    torusEval (unitAddTorusEquivPiCircle t).toMul P = (Pi.basisFun ℤ ι).torusEval P t := by
+  simp [torusEval_apply, Module.Basis.torusEval_apply, Finsupp.sum, UnitAddTorus.mFourier,
+    AddCircle.toCircle_zsmul]
 
 /-- A Laurent polynomial is a continuous function on the torus. -/
 @[fun_prop]
@@ -119,7 +120,7 @@ theorem eq_of_torusEval_eq {P Q : AddMonoidAlgebra ℂ (ι → ℤ)}
   -- Its values are those of its Fourier series, which determines it.
   Module.Basis.torusEval_injective (Pi.basisFun ℤ ι) (algebraMap ℂ ℂ).injective <|
     ContinuousMap.ext fun t ↦ by
-      rw [← torusEval_unitAddTorusEquivPiCircle, ← torusEval_unitAddTorusEquivPiCircle, h]
+      rw [← P.torusEval_unitAddTorusEquivPiCircle, ← Q.torusEval_unitAddTorusEquivPiCircle, h]
 
 /-- **Weierstrass approximation on the torus**: the Laurent polynomials are uniformly dense in the
 continuous functions on the compact torus. -/
@@ -143,7 +144,8 @@ theorem denseRange_torusEval :
   have h_repr (γ : ι → ℤ) : ⇑((Pi.basisFun ℤ ι).repr γ) = γ :=
     funext fun a ↦ by simp
   rw [h_apply, he]
-  simp [torusEval_unitAddTorusEquivPiCircle, Module.Basis.torusEval_apply, Finsupp.sum, h_repr]
+  simp [AddMonoidAlgebra.torusEval_unitAddTorusEquivPiCircle, Module.Basis.torusEval_apply,
+    Finsupp.sum, h_repr]
 
 end TauCeti
 
@@ -175,11 +177,7 @@ theorem forall_torusEval_comp_eq_mul_iff (w : Equiv.Perm ι) (P : AddMonoidAlgeb
   have h_coeff (γ : ι → ℤ) : P'.coeff γ = P.coeff (γ ∘ w) := by
     simp only [P', AddMonoidAlgebra.coeff_mapDomainLinearEquiv, Finsupp.equivMapDomain_apply,
       Equiv.arrowCongr_symm]
-    -- `w.symm.arrowCongr 1` precomposes with `w.symm.symm = w`.
-    have h_arrow : w.symm.arrowCongr (Equiv.refl ℤ).symm γ = γ ∘ w :=
-      funext fun a ↦ by simp only [Equiv.arrowCongr_apply, Equiv.symm_symm, Equiv.refl_apply,
-        Equiv.refl_symm, Function.comp_apply]
-    rw [h_arrow]
+    rw [Equiv.refl_symm, Equiv.arrowCongr_refl_right_apply, Equiv.symm_symm]
   calc (∀ x : ι → Circle, torusEval (x ∘ w) P = c * torusEval x P)
     _ ↔ ∀ x : ι → Circle, torusEval x P' = torusEval x (c • P) := by
       simp [w.torusEval_comp_perm, P']

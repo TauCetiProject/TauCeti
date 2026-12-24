@@ -185,8 +185,8 @@ private theorem toSquareBlock_mem_unitaryGroup (k : maxCompact ε) (τ : ℤˣ) 
     exact (TauCeti.coe_inv_eq_star_of_mem_unitarySubgroup
       ((mem_maxCompact_iff ε).1 k.property).2).symm
   have hblock : star (((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ) =
-      (star (((k : GL ι ℂ) : Matrix ι ι ℂ))).toSquareBlock ε τ := by
-    ext i j; simp
+      (star (((k : GL ι ℂ) : Matrix ι ι ℂ))).toSquareBlock ε τ :=
+    star_submatrix _ _
   rw [Matrix.mem_unitaryGroup_iff', hblock, hstar, ← toSquareBlock_mul_maxCompact, inv_mul_cancel,
     Subgroup.coe_one, Units.val_one, toSquareBlock_one]
 
@@ -237,9 +237,8 @@ theorem signBlocksHom_injective : Function.Injective (signBlocksHom e) := by
   intro k k' h
   refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
   by_cases hij : ε i = ε j
-  · have h' := congrFun (congrFun (congrArg Subtype.val (congrFun h (ε j)))
-      ((e (ε j)).symm ⟨i, hij⟩)) ((e (ε j)).symm ⟨j, rfl⟩)
-    simpa [toSquareBlock_def] using h'
+  · exact Matrix.apply_eq_of_toSquareBlock_eq (fun τ ↦ submatrix_injective (e τ).surjective
+      (e τ).surjective (congrArg Subtype.val (congrFun h τ))) hij
   · rw [maxCompact_apply_eq_zero_of_ne k hij, maxCompact_apply_eq_zero_of_ne k' hij]
 
 /-- The diagonal blocks of a diagonal matrix are the diagonal matrices of the parts of its

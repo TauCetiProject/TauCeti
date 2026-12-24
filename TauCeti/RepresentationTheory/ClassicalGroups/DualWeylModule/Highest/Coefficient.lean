@@ -116,6 +116,7 @@ theorem evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self {R : Type*} [Com
       (1 : Matrix (Fin N) (Fin N) R)
 
 /-- Over a commutative star ring `R`, `star` fixes the evaluation vector of a permutation matrix. -/
+@[simp]
 theorem star_evalVector_permMatrix {R : Type*} [CommRing R] [StarRing R] (p : Equiv.Perm (Fin N)) :
     star (evalVector μ hμ (p.permMatrix R)) = evalVector μ hμ (p.permMatrix R) := by
   -- the entries of a permutation matrix are `0` and `1`, and the evaluation vector commutes with
