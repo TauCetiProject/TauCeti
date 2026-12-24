@@ -312,11 +312,8 @@ theorem Scheme.Hom.exists_isPullback_finiteSubextension {X : Scheme.{u}}
     ∃ (E : FiniteSubextension K L) (Y : Scheme.{u}) (g : Y ⟶ Spec (.of E.val))
       (_ : LocallyOfFinitePresentation g) (_ : QuasiCompact g) (_ : QuasiSeparated g)
       (a : X ⟶ Y), IsPullback a f g (Spec.algebraMap E.val L) := by
-  -- Every element of `L` generates a finite intermediate field, so these exhaust `L`.
-  let E : FiniteSubextension K L →o IntermediateField K L := ⟨Subtype.val, fun _ _ h ↦ h⟩
-  refine Scheme.Hom.exists_isPullback_of_iSup_eq_top E (eq_top_iff.mpr fun x _ ↦ ?_) f
-  exact le_iSup E
-    ⟨_, IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)⟩
-    (IntermediateField.mem_adjoin_simple_self K x)
+  -- A finitely generated intermediate field of an algebraic extension is finite.
+  obtain ⟨E, ⟨s, rfl⟩, h⟩ := Scheme.Hom.exists_fg_isPullback (K := K) f
+  exact ⟨⟨IntermediateField.adjoin K (s : Set L), inferInstance⟩, h⟩
 
 end AlgebraicGeometry
