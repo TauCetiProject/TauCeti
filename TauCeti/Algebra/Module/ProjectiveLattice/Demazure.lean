@@ -141,10 +141,18 @@ theorem smul_step_le (i : ℕ) : I • x.step i ≤ x.step (i + 1) := by
 private theorem map_comap_pow_smul_top (i : ℕ) :
     ((I ^ i • ⊤ : Submodule B (RelQuotient Λ₀ x.lattice)).comap (Submodule.mkQ _)).map
       Λ₀.toSubmodule.subtype = I ^ i • Λ₀.toSubmodule ⊔ x.lattice.toSubmodule := by
-  rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'',
-    Submodule.comap_map_mkQ, Submodule.map_sup, Submodule.map_smul'', Submodule.map_subtype_top,
-    Submodule.map_comap_subtype, inf_eq_right.mpr (toSubmodule_le_toSubmodule.mpr x.lattice_le),
-    sup_comm]
+  -- The submodule `I ^ i (Λ₀ ⧸ Λ)` is the image of `I ^ i Λ₀`, so its preimage in `Λ₀` is
+  -- `Λ + I ^ i Λ₀`.
+  have hcomap : (I ^ i • ⊤ : Submodule B (RelQuotient Λ₀ x.lattice)).comap (Submodule.mkQ _) =
+      x.lattice.toSubmodule.comap Λ₀.toSubmodule.subtype ⊔ I ^ i • ⊤ := by
+    rw [← Submodule.comap_map_mkQ, Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ]
+  have hΛ : (x.lattice.toSubmodule.comap Λ₀.toSubmodule.subtype).map Λ₀.toSubmodule.subtype =
+      x.lattice.toSubmodule := by
+    simpa using x.lattice_le
+  have hΛ₀ : (I ^ i • ⊤ : Submodule B Λ₀.toSubmodule).map Λ₀.toSubmodule.subtype =
+      I ^ i • Λ₀.toSubmodule := by
+    simp [Submodule.map_smul'']
+  rw [hcomap, Submodule.map_sup, hΛ, hΛ₀, sup_comm]
 
 /-- `L i` equals `I ^ i Λ₀ + Λ` exactly when the `i`-th step of the filtration of `Λ₀ ⧸ Λ` is the
 `I`-adic one. -/

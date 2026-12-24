@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 public import Mathlib.LinearAlgebra.Span.Basic
-import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Spans over a second ring of scalars
@@ -29,19 +28,14 @@ namespace Submodule
 
 /-- For a semilinear map `f`, the images under `f` of the span of a set `s` and of `s` itself have
 the same span, also over a scalar extension. In contrast to `Submodule.map_span`, the ring
-homomorphism defining semilinearity need not be surjective. This is
-`Submodule.span_range_eq_span_range_comp_of_span_eq_top` for the restriction of `f` to the span. -/
+homomorphism defining semilinearity need not be surjective. -/
 @[simp]
 theorem span_image_span {R R' S M N : Type*} [Semiring R] [Semiring R'] [Semiring S] [SMul R' S]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R' N] [Module S N]
     [IsScalarTower R' S N] {σ : R →+* R'} (f : M →ₛₗ[σ] N) (s : Set M) :
-    span S (f '' span R s) = span S (f '' s) := by
-  have hs : span R (Set.range (Set.inclusion (subset_span : s ⊆ span R s))) = ⊤ := by
-    rw [Set.range_inclusion]
-    exact span_span_coe_preimage
-  have h := span_range_eq_span_range_comp_of_span_eq_top (S := S) hs (f.domRestrict (span R s))
-  rwa [LinearMap.coe_domRestrict, Set.range_domRestrict, Set.domRestrict_eq, Function.comp_assoc,
-    Set.val_comp_inclusion, Set.range_comp, Subtype.range_coe] at h
+    span S (f '' span R s) = span S (f '' s) :=
+  le_antisymm (span_le.mpr ((image_span_subset_span f s).trans (span_subset_span R' S _)))
+    (span_mono (Set.image_mono subset_span))
 
 /-- An isomorphism from the larger-scalar span of a submodule to `N` carries the
 original submodule to an isomorphic submodule spanning `N`. -/
