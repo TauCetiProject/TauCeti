@@ -1,0 +1,344 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
+public import TauCeti.NumberTheory.ModularForms.WeakForm.CuspAlgebra
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.WeakForm
+import TauCeti.NumberTheory.ModularForms.EisensteinSeries.DivisionValues.WeakForm
+
+/-!
+# The analytic avatar of a weak arithmetic modular form
+
+For `z` in the upper half-plane let `E_z = ℂ / (ℤ z + ℤ)`, in its Weierstrass model with
+coordinates `(℘, ℘' / 2)`, and let `α_z : μ_N ↪ E_z[N]` be the marking which carries
+`exp (2 π i / N)` to the point `1 / N` (`UpperHalfPlane.muMarkedWeierstrassCurve`). A weak
+arithmetic modular form `f` of weight `k` on `Γ₁(N)` over `ℂ` (`TauCeti.IsWeakArithmeticForm`) has a
+value at `(E_z, α_z)`. The invariant differential of the model is `du`, for `u` the coordinate of
+`ℂ`, and dividing by `(2 π i du)^k` gives the **analytic avatar** of `f`,
+
+`z ↦ (2 π i)⁻ᵏ f(E_z, α_z)` (`TauCeti.analyticAvatar`).
+
+The main result `TauCeti.IsWeakArithmeticForm.isWeakForm_analyticAvatar` says that for every
+`N ≥ 1` and every `k ∈ ℤ` it is a weak form of weight `k` on `Γ₁(N)`: it is holomorphic on `ℍ`,
+invariant under the weight-`k` action of `Γ₁(N)`, and meromorphic at every cusp. Meromorphy cannot
+be improved to holomorphy, since a weak arithmetic form satisfies no condition at the cusps.
+
+## The proof
+
+*Invariance.* For `γ ∈ SL₂(ℤ)` with bottom row `(c, d)`, rescaling by `(c z + d)⁻¹` carries `E_z`
+marked by `(c z + d) / N` to `(E_{γ z}, α_{γ z})`, so the weight law computes the translate of the
+avatar by `γ` as `(2 π i)⁻ᵏ` times the value of `f` at `E_z` marked by `(c z + d) / N`
+(`TauCeti.IsWeakArithmeticForm.slash_analyticAvatar_apply`). For `γ ∈ Γ₁(N)` this marking is `α_z`.
+
+*Holomorphy and growth.* Let `A` be the algebra of holomorphic functions on `ℍ` of period `N` which
+are meromorphic at `i∞` (`TauCeti.UpperHalfPlane.periodicCuspSubalgebra`). The coefficients of `E_z`
+and the coordinates of the point `(c z + d) / N` are weak forms on `Γ(N)`, so they lie in `A`. Its
+units are the functions without zeros, so these data define a marked curve over `A`, whose fibre at
+`z` is `E_z` marked by `(c z + d) / N`. The value of `f` at this curve is an element of `A`, and by
+compatibility with the base changes `A → ℂ`, evaluation at `z`, it is the translate of the avatar up
+to the constant. No fine moduli space is used, so small levels need no separate treatment beyond
+`N = 1`, where the marked point is the point at infinity.
+
+## Normalization
+
+The avatars of `c₄`, `c₆` and `Δ` are `E₄`, `-E₆` and the discriminant `Δ(z) = q ∏ (1 - qⁿ)²⁴`, with
+no powers of `π` (`TauCeti.analyticAvatar_c₄`, `TauCeti.analyticAvatar_c₆`,
+`TauCeti.analyticAvatar_Δ`).
+
+## References
+
+* N. M. Katz, *p-adic properties of modular schemes and modular forms*, in *Modular functions of
+  one variable III*, Lecture Notes in Math. 350, Springer, 1973, §1 and Appendix 1.
+-/
+
+public section
+
+open Complex UpperHalfPlane WeierstrassCurve CongruenceSubgroup TauCeti ModularForm
+open AlgebraicGeometry TauCeti.MuMarkedWeierstrassCurve TauCeti.UpperHalfPlane
+open scoped MatrixGroups
+
+namespace UpperHalfPlane
+
+variable (N : ℕ) [NeZero N]
+
+/-- **The marked curve `(E_z, α_z)`**: the curve `E_z = ℂ / (ℤ z + ℤ)` with the closed immersion
+`α_z : μ_N ↪ E_z[N]` which carries `exp (2 π i / N)` to the point `1 / N`. -/
+noncomputable def muMarkedWeierstrassCurve (z : ℍ) : MuMarkedWeierstrassCurve ℂ N :=
+  ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
+    ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩
+
+@[simp]
+theorem muMarkedWeierstrassCurve_curve (z : ℍ) :
+    (z.muMarkedWeierstrassCurve N).curve = z.periodPair.weierstrassCurve :=
+  z.pointedWeierstrassCurve_curve
+
+variable {N} in
+/-- For `γ ∈ Γ₁(N)`, rescaling by `(c z + d)⁻¹` carries `(E_z, α_z)` to `(E_{γ z}, α_{γ z})`. -/
+theorem smul_muMarkedWeierstrassCurve {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) (z : ℍ) :
+    (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
+      z.muMarkedWeierstrassCurve N = (γ • z).muMarkedWeierstrassCurve N := by
+  rw [muMarkedWeierstrassCurve, ← _root_.map_smul]
+  exact congrArg _ (Subtype.ext (smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z))
+
+end UpperHalfPlane
+
+namespace TauCeti
+
+variable {N : ℕ} [NeZero N] {k l : ℤ}
+  {f g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A}
+
+/-- **The analytic avatar** of a rule `f` on `μ_N`-marked curves over `ℂ`-algebras, in weight `k`:
+the function `z ↦ (2 π i)⁻ᵏ f(E_z, α_z)`, the value of `f` at `(E_z, α_z)` divided by
+`(2 π i du)^k`. -/
+noncomputable def analyticAvatar (k : ℤ)
+    (f : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A) (z : ℍ) : ℂ :=
+  (2 * Real.pi * I) ^ (-k) * f (.of ℂ ℂ) (z.muMarkedWeierstrassCurve N)
+
+/-- The defining formula of the analytic avatar. -/
+theorem analyticAvatar_apply (z : ℍ) : analyticAvatar k f z =
+    (2 * Real.pi * I) ^ (-k) * f (.of ℂ ℂ) (z.muMarkedWeierstrassCurve N) := (rfl)
+
+/-- The avatar is additive. -/
+theorem analyticAvatar_add : analyticAvatar k (f + g) = analyticAvatar k f + analyticAvatar k g :=
+  funext fun _ ↦ by simp [analyticAvatar_apply, mul_add]
+
+/-- The avatar commutes with scalar multiplication. -/
+theorem analyticAvatar_smul (c : ℂ) : analyticAvatar k (c • f) = c • analyticAvatar k f :=
+  funext fun _ ↦ by simp [analyticAvatar_apply, mul_left_comm]
+
+/-- The avatar of the constant rule `1` is `1`. -/
+theorem analyticAvatar_one : analyticAvatar (N := N) 0 1 = 1 :=
+  funext fun _ ↦ by simp [analyticAvatar_apply]
+
+/-- The avatar is multiplicative, the weights adding. -/
+theorem analyticAvatar_mul :
+    analyticAvatar (k + l) (f * g) = analyticAvatar k f * analyticAvatar l g := by
+  ext z
+  simp only [analyticAvatar_apply, Pi.mul_apply, neg_add, zpow_add₀ two_pi_I_ne_zero]
+  ring
+
+/-- If rescaling by `(c z + d)⁻¹` carries `X` to `(E_{γ z}, α_{γ z})`, the translate of the avatar
+by `γ` is computed by the value at `X`. -/
+private theorem slash_apply_of_smul_eq (hf : IsWeakArithmeticForm k f) (γ : SL(2, ℤ)) (z : ℍ)
+    {X : MuMarkedWeierstrassCurve ℂ N}
+    (hX : (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) • X =
+      (γ • z).muMarkedWeierstrassCurve N) :
+    (analyticAvatar k f ∣[k] γ) z = (2 * Real.pi * I) ^ (-k) * f (.of ℂ ℂ) X := by
+  rw [ModularForm.SL_slash_apply, analyticAvatar_apply,
+    (hf.hasWeight (.of ℂ ℂ)).apply_of_smul_eq hX, Units.val_zpow_eq_zpow_val,
+    Units.val_inv_eq_inv_val, Units.val_mk0, inv_zpow']
+  ring
+
+/-- **The translates of the avatar**: for `γ ∈ SL₂(ℤ)` with bottom row `(c, d)`, the value at `z` of
+the translate of the avatar by `γ` is `(2 π i)⁻ᵏ` times the value of `f` at `E_z` with the marking
+which carries `exp (2 π i / N)` to `(c z + d) / N`. -/
+theorem IsWeakArithmeticForm.slash_analyticAvatar_apply (hf : IsWeakArithmeticForm k f)
+    (γ : SL(2, ℤ)) (z : ℍ) :
+    (analyticAvatar k f ∣[k] γ) z = (2 * Real.pi * I) ^ (-k) *
+      f (.of ℂ ℂ) (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
+        ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩) := by
+  refine slash_apply_of_smul_eq hf γ z ?_
+  rw [← _root_.map_smul]
+  exact congrArg _ (Subtype.ext (smul_mk_weierstrassPoint_denom_div N γ z))
+
+/-- The avatar is invariant under the weight-`k` slash action of `Γ₁(N)`. -/
+theorem IsWeakArithmeticForm.slash_analyticAvatar_eq (hf : IsWeakArithmeticForm k f)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) : analyticAvatar k f ∣[k] γ = analyticAvatar k f :=
+  funext fun z ↦ slash_apply_of_smul_eq hf γ z (smul_muMarkedWeierstrassCurve hγ z)
+
+/-! ### The family over the algebra of periodic functions meromorphic at the cusp -/
+
+section Family
+
+open periodicCuspSubalgebra PeriodPair
+
+variable (N) in
+/-- The curve `E_z`, for varying `z`, as a curve over the algebra of functions. -/
+private noncomputable def familyCurve : WeierstrassCurve (periodicCuspSubalgebra N) where
+  a₁ := 0
+  a₂ := 0
+  a₃ := 0
+  a₄ := -((1 / 4 : ℂ) • ⟨_, (isWeakForm_g₂_periodPair.mono le_top).mem_periodicCuspSubalgebra⟩)
+  a₆ := -((1 / 4 : ℂ) • ⟨_, (isWeakForm_g₃_periodPair.mono le_top).mem_periodicCuspSubalgebra⟩)
+
+omit [NeZero N] in
+/-- The fibre of the family at `z` is `E_z`. -/
+private theorem familyCurve_map (z : ℍ) :
+    (familyCurve N).map (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ) =
+      z.periodPair.weierstrassCurve := by
+  ext <;> simp [familyCurve, div_eq_inv_mul]
+
+private instance : (familyCurve N).IsElliptic where
+  isUnit := periodicCuspSubalgebra.isUnit_iff.mpr fun z ↦ by
+    have h := (familyCurve N).map_Δ (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ)
+    rw [familyCurve_map] at h
+    exact h ▸ z.periodPair.weierstrassCurve.isUnit_Δ.ne_zero
+
+/-- For `N ≠ 1`, `(c z + d) / N` is not a period. -/
+private theorem denom_div_notMem_lattice (hN : N ≠ 1) (γ : SL(2, ℤ)) (z : ℍ) :
+    denom γ z / N ∉ z.periodPair.lattice := fun h ↦ hN <| by
+  have hord := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp
+    (mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z)).2
+  simpa [weierstrassPoint_of_mem _ h] using hord.symm
+
+variable (N) in
+/-- The function `z ↦ ℘((c z + d) / N)`. -/
+private noncomputable def familyX (γ : SL(2, ℤ)) : periodicCuspSubalgebra N :=
+  ⟨fun z ↦ ℘[z.periodPair] (denom γ z / N), by
+    simpa [ModularGroup.denom_apply] using (EisensteinSeries.isWeakForm_weierstrassP_periodPair_div
+      (N := N) (γ 1)).mem_periodicCuspSubalgebra⟩
+
+variable (N) in
+/-- The function `z ↦ ℘'((c z + d) / N) / 2`. -/
+private noncomputable def familyY (γ : SL(2, ℤ)) : periodicCuspSubalgebra N :=
+  (1 / 2 : ℂ) • ⟨fun z ↦ ℘'[z.periodPair] (denom γ z / N), by
+    simpa [ModularGroup.denom_apply] using
+      (EisensteinSeries.isWeakForm_derivWeierstrassP_periodPair_div
+        (N := N) (γ 1)).mem_periodicCuspSubalgebra⟩
+
+/-- The marked point lies on the curve of the family. -/
+private theorem familyCurve_equation (hN : N ≠ 1) (γ : SL(2, ℤ)) :
+    (familyCurve N).toAffine.Equation (familyX N γ) (familyY N γ) := by
+  refine (WeierstrassCurve.Affine.equation_iff ..).mpr (ext_eval fun z ↦ ?_)
+  have h := (WeierstrassCurve.Affine.equation_iff ..).mp
+    (z.periodPair.equation_weierstrassP (denom_div_notMem_lattice hN γ z))
+  simp only [weierstrassCurve_a₁, weierstrassCurve_a₂, weierstrassCurve_a₃, weierstrassCurve_a₄,
+    weierstrassCurve_a₆] at h
+  simp [familyCurve, familyX, familyY]
+  linear_combination h
+
+/-- The division polynomials of the family at the marked point vanish exactly where the multiples of
+the point do. -/
+private theorem eval_ΨSq_familyCurve_eq_zero_iff (hN : N ≠ 1) (γ : SL(2, ℤ)) (z : ℍ) (n : ℕ) :
+    eval z (((familyCurve N).ΨSq n).eval (familyX N γ)) = 0 ↔ N ∣ n := by
+  have hz := denom_div_notMem_lattice hN γ z
+  have hord := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp
+    (mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z)).2
+  have h := ((familyCurve N).ΨSq n).eval_map_apply
+    (f := (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ)) (familyX N γ)
+  rw [← map_ΨSq, familyCurve_map, AlgHom.coe_toRingHom, eval_apply z (familyX N γ)] at h
+  rw [← h]
+  refine (eval_ΨSq_eq_zero_iff_zsmul_eq_zero _
+    (z.periodPair.nonsingular_weierstrassP hz) n).trans ?_
+  rw [zsmul_fromAffine_eq_zero_iff, ← weierstrassPoint_of_notMem _ hz,
+    ← addOrderOf_dvd_iff_nsmul_eq_zero, hord]
+
+/-- The marked point of the family has exact order `N`. -/
+private theorem isOfExactOrder_family (hN : N ≠ 1) (γ : SL(2, ℤ)) :
+    (familyCurve N).toEllipticCurveGeom.IsOfExactOrder
+      ((familyCurve N).affineSection (familyCurve_equation hN γ)) N := by
+  refine (isOfExactOrder_affineSection_iff _ ?_ _).mpr
+    ⟨ext_eval fun z ↦ ?_, fun n h0 hn ↦ isUnit_iff.mpr fun z ↦ ?_⟩
+  · exact isUnit_iff.mpr fun z ↦ by simp [NeZero.ne N]
+  · rw [map_zero, eval_ΨSq_familyCurve_eq_zero_iff hN]
+  · rw [Ne, eval_ΨSq_familyCurve_eq_zero_iff hN]
+    exact Nat.not_dvd_of_pos_of_lt h0 hn
+
+/-- **The family of marked curves**: for `γ ∈ SL₂(ℤ)` with bottom row `(c, d)` there is a marked
+curve over the algebra of functions whose fibre at every `z` is `E_z` with the marking which carries
+`exp (2 π i / N)` to `(c z + d) / N`. -/
+private theorem exists_map_eval_eq (γ : SL(2, ℤ)) :
+    ∃ X : MuMarkedWeierstrassCurve (periodicCuspSubalgebra N) N, ∀ z : ℍ,
+      X.map (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ) =
+        ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
+          ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩ := by
+  obtain rfl | hN := eq_or_ne N 1
+  · obtain ⟨X, hX⟩ := exists_curve_eq (familyCurve 1)
+    refine ⟨X, fun z ↦ eq_of_curve_eq ?_⟩
+    rw [map_curve, hX]
+    exact familyCurve_map z
+  have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
+  have hP := isOfExactOrder_family hN γ
+  refine ⟨ofSection (hζ.pullback (Spec.map (CommRingCat.ofHom
+    (algebraMap ℂ (periodicCuspSubalgebra N))))) _ _ hP, fun z ↦ ?_⟩
+  have hz := denom_div_notMem_lattice hN γ z
+  have hns : z.periodPair.weierstrassCurve.toAffine.Nonsingular
+      (eval z (familyX N γ)) (eval z (familyY N γ)) := by
+    simpa [familyX, familyY, div_eq_inv_mul] using z.periodPair.nonsingular_weierstrassP hz
+  have hpt : z.periodPair.weierstrassPoint (denom γ z / N) = .some _ _ hns := by
+    rw [weierstrassPoint_of_notMem _ hz]
+    simp [familyX, familyY, div_eq_inv_mul]
+  have hmem := mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z
+  simp only [hpt] at hmem ⊢
+  have hsec := (familyCurve N).pointsPullback_affineSection
+    (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ) (familyCurve_equation hN γ)
+  rw [map_ofSection]
+  refine (ofSection_congr _ (hζ' := hζ) (hP' := hsec ▸ hP.pointsPullback _ _) ?_ hsec).trans
+    (ofSection_affineSection_eq_ofPoint hζ (familyCurve_map z) _ hns _ hmem)
+  rw [GroupScheme.muSectionPullback_algebraMap]
+  simp
+
+end Family
+
+/-- **The analytic avatar of a weak arithmetic modular form is a weak form.** For every `N ≥ 1` and
+`k ∈ ℤ`, the avatar of a weak arithmetic modular form of weight `k` on `Γ₁(N)` over `ℂ` is
+holomorphic on the upper half-plane, invariant under the weight-`k` slash action of `Γ₁(N)`, and
+meromorphic at every cusp. -/
+theorem IsWeakArithmeticForm.isWeakForm_analyticAvatar (hf : IsWeakArithmeticForm k f) :
+    IsWeakForm (Gamma1 N) k (analyticAvatar k f) := by
+  refine isWeakForm_of_mem_periodicCuspSubalgebra (Nat.cast_pos.mpr (NeZero.pos N))
+    (fun γ hγ ↦ hf.slash_analyticAvatar_eq hγ) fun γ ↦ ?_
+  obtain ⟨X, hX⟩ := exists_map_eval_eq (N := N) γ
+  convert ((2 * Real.pi * I : ℂ) ^ (-k) • f (.of ℂ (periodicCuspSubalgebra N)) X).property
+    using 1
+  ext z
+  rw [hf.slash_analyticAvatar_apply, ← hX]
+  have h := hf.map (A := .of ℂ (periodicCuspSubalgebra N)) (B := .of ℂ ℂ)
+    (periodicCuspSubalgebra.eval z) X
+  rw [periodicCuspSubalgebra.eval_apply] at h
+  simp [h]
+
+/-! ### Complex values -/
+
+/-- **The avatar determines the values over `ℂ`**: weak arithmetic modular forms of weight `k` with
+the same avatar agree on all marked curves over `ℂ`. -/
+theorem IsWeakArithmeticForm.apply_eq_of_analyticAvatar_eq (hf : IsWeakArithmeticForm k f)
+    (hg : IsWeakArithmeticForm k g) (h : analyticAvatar k f = analyticAvatar k g) :
+    f (.of ℂ ℂ) = g (.of ℂ ℂ) := by
+  funext X
+  obtain ⟨Y, rfl⟩ :=
+    (ofPoint_bijective (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection).2 X
+  obtain ⟨z, C, hC⟩ := exists_smul_pointedWeierstrassCurve_eq Y.property
+  obtain rfl : C • ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = Y :=
+    Subtype.ext hC
+  have hz := congrFun h z
+  rw [analyticAvatar_apply, analyticAvatar_apply,
+    mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero)] at hz
+  rw [_root_.map_smul, (hf.hasWeight (.of ℂ ℂ)).apply_smul, (hg.hasWeight (.of ℂ ℂ)).apply_smul]
+  exact congrArg _ hz
+
+/-- The avatar of `c₄` is the normalized Eisenstein series `E₄`. -/
+theorem analyticAvatar_c₄ :
+    analyticAvatar (N := N) 4 (fun _ X ↦ X.curve.c₄) = E₄ := by
+  ext z
+  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, weierstrassCurve_c₄_periodPair,
+    zpow_neg, zpow_ofNat, mul_pow _ I, I_pow_four]
+  field_simp
+  norm_num
+
+/-- The avatar of `c₆` is `-E₆`, for the normalized Eisenstein series `E₆`. -/
+theorem analyticAvatar_c₆ :
+    analyticAvatar (N := N) 6 (fun _ X ↦ X.curve.c₆) = -E₆ := by
+  ext z
+  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, PeriodPair.weierstrassCurve_c₆,
+    g₃_periodPair, zpow_neg, zpow_ofNat, mul_pow _ I, I_pow_eq_pow_mod 6, I_sq, Pi.neg_apply]
+  field_simp
+  norm_num
+
+/-- The avatar of the discriminant of the curve is the modular discriminant. -/
+theorem analyticAvatar_Δ :
+    analyticAvatar (N := N) 12 (fun _ X ↦ X.curve.Δ) = discriminant := by
+  ext z
+  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, weierstrassCurve_Δ_periodPair,
+    zpow_neg, zpow_ofNat, mul_pow _ I, I_pow_eq_pow_mod 12, pow_zero, mul_one]
+  field_simp
+
+end TauCeti

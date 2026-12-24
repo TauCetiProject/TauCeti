@@ -61,6 +61,8 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
 
 * `UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`: rescaling by `(c z + d)⁻¹` carries `E_z`
   with the point of `(c z + d) / N` to `(E_{γ z}, P_{γ z})`.
+* `UpperHalfPlane.mk_weierstrassPoint_denom_div_mem_exactOrder`: the point of `(c z + d) / N` on
+  `E_z` has exact order `N`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq`: every complex elliptic curve with a
   point of exact order `N` is isomorphic to some `(E_z, P_z)`.
 * `UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`: for `γ ∈ Γ₁(N)`, rescaling by
@@ -121,6 +123,14 @@ theorem smul_mk_weierstrassPoint_denom_div (γ : SL(2, ℤ)) (z : ℍ) :
   rw [PeriodPair.smul_mk_weierstrassPoint (lattice_periodPair_smul γ z),
     pointedWeierstrassCurve_def, Units.val_inv_eq_inv_val, Units.val_mk0, inv_mul_eq_div,
     div_div_cancel_left₀ (denom_ne_zero γ z), one_div]
+
+/-- The point of `(c z + d) / N` on `E_z` has exact order `N`. -/
+theorem mk_weierstrassPoint_denom_div_mem_exactOrder [NeZero N] (γ : SL(2, ℤ)) (z : ℍ) :
+    (⟨z.periodPair.weierstrassCurve, z.periodPair.weierstrassPoint (denom γ z / N)⟩ :
+      PointedWeierstrassCurve ℂ) ∈ PointedWeierstrassCurve.exactOrder ℂ N := by
+  rw [← SubMulAction.smul_mem_iff' _ (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ :
+    VariableChange ℂ), smul_mk_weierstrassPoint_denom_div]
+  exact pointedWeierstrassCurve_mem_exactOrder _
 
 /-- If `m ≡ c` and `n ≡ d` modulo `N` for the bottom row `(c, d)` of `γ`, then `(m z + n) / N` is
 `(c z + d) / N` modulo `ℤ z + ℤ`, so both give the same point of `E_z`. This specializes

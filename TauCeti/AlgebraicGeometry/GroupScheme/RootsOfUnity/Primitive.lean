@@ -79,6 +79,10 @@ theorem isPrimitiveSection_iff {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} :
     IsPrimitiveSection ζ ↔ ∀ k : ℕ, 0 < k → k < N → ∀ s : S,
       (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s := Iff.rfl
 
+/-- Every section of `μ₁` is primitive. -/
+theorem isPrimitiveSection_mu_one (ζ : 𝟙_ (Over S) ⟶ (mu S 1).X) : IsPrimitiveSection ζ :=
+  isPrimitiveSection_iff.mpr fun _ _ _ ↦ by omega
+
 /-- Primitive sections are stable under base change. -/
 theorem IsPrimitiveSection.pullback {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} (hζ : IsPrimitiveSection ζ)
     (f : S' ⟶ S) : IsPrimitiveSection (muSectionPullback N f ζ) := by

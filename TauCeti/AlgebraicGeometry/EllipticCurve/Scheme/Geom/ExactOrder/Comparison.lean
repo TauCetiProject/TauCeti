@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Naive
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.FiniteSubgroup
+import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 import TauCeti.CategoryTheory.Comma.Over.StrictInitial
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
@@ -18,7 +20,9 @@ Where the level is invertible, a point has Drinfeld exact order precisely when i
 order in every geometric fibre. This comparison holds over arbitrary, possibly nonreduced base
 schemes and identifies the Drinfeld and naive moduli problems for points of exact order. For a point
 `P` killed by `N` the condition says that none of `P, 2P, …, (N - 1)P` meets the zero section
-(`EllipticCurveGeom.isOfExactOrder_iff_forall_pow_left_apply_ne`).
+(`EllipticCurveGeom.isOfExactOrder_iff_forall_pow_left_apply_ne`). For a section `[x : y : 1]` of an
+elliptic Weierstrass curve over a reduced ring this is a condition on the values of the division
+polynomials at `x` (`WeierstrassCurve.isOfExactOrder_affineSection_iff`).
 
 ## References
 
@@ -94,3 +98,58 @@ theorem isOfExactOrder_iff_forall_pow_left_apply_ne
   exact forall₃_congr fun k _ _ ↦ isEmpty_equalizer_one_iff (P ^ k)
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom
+
+/-! ### Points of Weierstrass curves -/
+
+namespace WeierstrassCurve
+
+open TauCeti TauCeti.AlgebraicGeometry
+
+variable {R : Type u} [CommRing R] (W : WeierstrassCurve R) [W.IsElliptic] {x y : R}
+
+/-- **When a section given by coordinates is torsion**: over a reduced ring, the `m`-th multiple of
+`[x : y : 1]` is the zero section exactly when `ΨSqₘ(x) = 0`. -/
+theorem affineSection_zpow_eq_one_iff [_root_.IsReduced R] (h : W.toAffine.Equation x y) (m : ℤ) :
+    W.affineSection h ^ m = 1 ↔ (W.ΨSq m).eval x = 0 := by
+  have h1 (s : Spec (.of R)) : (1 : 𝟙_ (Over (Spec (.of R))) ⟶
+      Over.mk W.toEllipticCurveGeom.structureMap).left s = W.toEllipticCurveGeom.zero s := by
+    simp [EllipticCurveGeom.hom_one_left]
+  rw [EllipticCurveGeom.eq_iff_forall_left_apply_eq]
+  simp only [h1, affineSection_zpow_left_apply_eq_zero_iff]
+  rw [← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
+  exact ⟨fun H p hp ↦ H ⟨p, hp⟩, fun H s ↦ H _ s.isPrime⟩
+
+/-- **Exact order of a section given by coordinates**: over a reduced ring in which `N` is
+invertible, `[x : y : 1]` has exact order `N` exactly when `ΨSq_N(x) = 0` and `ΨSqₖ(x)` is a unit
+for `0 < k < N`. -/
+theorem isOfExactOrder_affineSection_iff [_root_.IsReduced R] {N : ℕ} (hN : IsUnit (N : R))
+    (h : W.toAffine.Equation x y) :
+    W.toEllipticCurveGeom.IsOfExactOrder (W.affineSection h) N ↔
+      (W.ΨSq N).eval x = 0 ∧ ∀ k : ℕ, 0 < k → k < N → IsUnit ((W.ΨSq k).eval x) := by
+  have hN' := (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero N (Spec (.of R))).mp
+    ((Scheme.isInvertibleOn_Spec_iff N (.of R)).mpr hN)
+  rw [← affineSection_zpow_eq_one_iff W h, zpow_natCast]
+  by_cases hP : W.affineSection h ^ N = 1
+  · rw [EllipticCurveGeom.isOfExactOrder_iff_forall_pow_left_apply_ne hN' hP, and_iff_right hP]
+    refine forall₃_congr fun k _ _ ↦ ?_
+    simp only [← zpow_natCast, ne_eq, affineSection_zpow_left_apply_eq_zero_iff]
+    refine ⟨fun H ↦ ?_, fun H s hs ↦ s.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ hs H)⟩
+    by_contra hu
+    obtain ⟨p, hp, hm⟩ := exists_max_ideal_of_mem_nonunits hu
+    exact H ⟨p, hp.isPrime⟩ hm
+  · exact iff_of_false (fun H ↦ hP H.pow_eq_one) fun H ↦ hP H.1
+
+/-- **Exact order over a field**: where `N` is invertible, the section of an elliptic Weierstrass
+curve over a field `K` given by an element `P` of Mathlib's group of points has exact order `N`
+exactly when `P` has order `N`. -/
+theorem isOfExactOrder_pointsMulEquiv_symm_iff {K : Type u} [Field K] [DecidableEq K]
+    (V : WeierstrassCurve K) [V.IsElliptic] {N : ℕ}
+    (hN : ∀ s : Spec (.of K), (N : (Spec (.of K)).residueField s) ≠ 0)
+    {P : V.toAffine.Point} :
+    V.toEllipticCurveGeom.IsOfExactOrder (V.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P)) N ↔
+      addOrderOf P = N := by
+  rw [EllipticCurveGeom.isOfExactOrder_iff_isOfNaiveExactOrder hN,
+    EllipticCurveGeom.isOfNaiveExactOrder_iff_orderOf_eq, MulEquiv.orderOf_eq,
+    orderOf_ofAdd_eq_addOrderOf]
+
+end WeierstrassCurve

@@ -118,4 +118,14 @@ theorem muPointsMulEquiv_symm_pow (a : ZMod N) (ζ : rootsOfUnity N R) :
   apply (muPointsMulEquiv R N).injective
   simp
 
+/-- The pullbacks of a section `ζ` of `μ_N` over `K` to `K`-algebras are compatible with
+homomorphisms of `K`-algebras. -/
+theorem muSectionPullback_algebraMap {K A B : Type u} [CommRing K] [CommRing A] [CommRing B]
+    [Algebra K A] [Algebra K B] {N : ℕ} [NeZero N]
+    (ζ : 𝟙_ (Over (Spec (.of K))) ⟶ (mu (Spec (.of K)) N).X) (φ : A →ₐ[K] B) :
+    muSectionPullback N (Spec.map (CommRingCat.ofHom (φ : A →+* B)))
+        (muSectionPullback N (Spec.map (CommRingCat.ofHom (algebraMap K A))) ζ) =
+      muSectionPullback N (Spec.map (CommRingCat.ofHom (algebraMap K B))) ζ := by
+  rw [← muSectionPullback_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]
+
 end TauCeti.GroupScheme
