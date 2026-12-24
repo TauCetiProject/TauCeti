@@ -86,33 +86,22 @@ theorem φ_eq_coweight (lam : D.dominantWeights) (i : ι) :
     (c lam).φ i (b lam) = (D.coweight (lam : X) i : WithBot ℤ) := by
   rw [φ_eq_ε_add, hc.ε_eq_zero, hc.wt_apply, zero_add, D.coweight_def]
 
-/-- Lowering words on `b_λ ⊗ b_μ` and on `b_(λ+μ)` are images of the same partial map to the
-component of `b_λ ⊗ b_μ`, under two injections. -/
-private theorem exists_injective_map_fWord (lam mu : D.dominantWeights) :
-    ∃ (C : Set (B lam × B mu)) (g : C → B (lam + mu)) (F : List ι → Option C),
-      Function.Injective g ∧
-      (∀ w, (F w).map Subtype.val = ((c lam).tensor (c mu)).fWord w (b lam, b mu)) ∧
-      ∀ w, (F w).map g = (c (lam + mu)).fWord w (b (lam + mu)) := by
-  obtain ⟨ψ, hψ⟩ := hc.exists_strictIso lam mu
-  exact ⟨_, ψ, fun w => (((c lam).tensor (c mu)).component _).fWord w ⟨(b lam, b mu), rfl⟩,
-    EquivLike.injective ψ, fun w => unattach_component_fWord w _,
-    fun w => by rw [← hψ, ψ.fWord_apply]⟩
-
 /-- Two words agree on `b_λ ⊗ b_μ` exactly when they agree on `b_(λ+μ)`. -/
 theorem fWord_tensor_eq_iff (lam mu : D.dominantWeights) (v w : List ι) :
     ((c lam).tensor (c mu)).fWord v (b lam, b mu) =
         ((c lam).tensor (c mu)).fWord w (b lam, b mu) ↔
       (c (lam + mu)).fWord v (b (lam + mu)) = (c (lam + mu)).fWord w (b (lam + mu)) := by
-  obtain ⟨C, g, F, hg, hF, hF'⟩ := hc.exists_injective_map_fWord lam mu
-  rw [← hF, ← hF, ← hF', ← hF', (Option.map_injective Subtype.val_injective).eq_iff,
-    (Option.map_injective hg).eq_iff]
+  obtain ⟨ψ, hψ⟩ := hc.exists_strictIso lam mu
+  rw [← hψ]
+  exact ((isEmbedding_componentHom _).fWord_eq_fWord_iff (isStrict_componentHom _)
+      (componentHom_apply ⟨(b lam, b mu), rfl⟩) v w).symm.trans
+    (ψ.isEmbedding_toHom.fWord_eq_fWord_iff ψ.isStrict_toHom (ψ.toHom_apply _) v w)
 
 /-- A word is defined on `b_λ ⊗ b_μ` exactly when it is defined on `b_(λ+μ)`. -/
 theorem isSome_fWord_tensor_iff (lam mu : D.dominantWeights) (w : List ι) :
     (((c lam).tensor (c mu)).fWord w (b lam, b mu)).isSome ↔
-      ((c (lam + mu)).fWord w (b (lam + mu))).isSome := by
-  obtain ⟨C, g, F, -, hF, hF'⟩ := hc.exists_injective_map_fWord lam mu
-  rw [← hF, ← hF', Option.isSome_map, Option.isSome_map]
+      ((c (lam + mu)).fWord w (b (lam + mu))).isSome :=
+  isSome_fWord_iff_of_forall_fWord_eq_iff (hc.fWord_tensor_eq_iff lam mu) w
 
 /-- Two words agree on `b_λ ⊗ b_μ` exactly when they agree on `b_μ ⊗ b_λ`. -/
 theorem fWord_tensor_eq_comm (lam mu : D.dominantWeights) (v w : List ι) :
