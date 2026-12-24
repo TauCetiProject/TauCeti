@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Kaehler
+import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.RingTheory.Derivation.Retraction
 
 /-!
@@ -33,7 +34,9 @@ base and extension are arbitrary commutative rings and the derivations are modul
   unramified `S`-algebra intertwines compatible derivations;
 * `Derivation.extendOfFormallyEtale`: the extension of a derivation to a formally étale
   extension, with `Derivation.extendOfFormallyEtale_algebraMap` stating that it extends and
-  `Derivation.extendOfFormallyEtale_algHom_apply` stating its naturality.
+  `Derivation.extendOfFormallyEtale_algHom_apply` stating its naturality;
+* `Derivation.span_range_extendOfFormallyEtale_eq_top`: if `Ω[S⁄R]` is finite projective, these
+  extensions span the derivations of `T`.
 -/
 
 public section
@@ -157,6 +160,33 @@ theorem extendOfFormallyEtale_algHom_apply
     ((Algebra.linearMap S T').compDer D).extendOfFormallyEtale T' (φ t) =
       φ (((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T t) :=
   apply_algHom_eq_of_formallyUnramified φ (fun s ↦ by simp) t
+
+/-- If `Ω[S⁄R]` is finite projective, the extensions to a formally étale `S`-algebra `T` of the
+`R`-derivations of `S` span the `R`-derivations of `T` over `T`. -/
+theorem span_range_extendOfFormallyEtale_eq_top [Module.Finite S Ω[S⁄R]]
+    [Module.Projective S Ω[S⁄R]] :
+    Submodule.span T (Set.range fun D : Derivation R S S ↦
+      ((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T) = ⊤ := by
+  -- A dual basis `ω = ∑ i, g ω i • f eᵢ` of `Ω[S⁄R]`.
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective S Ω[S⁄R]
+  refine top_le_iff.mp fun E _ ↦ ?_
+  let E' : Ω[S⁄R] →ₗ[S] T :=
+    (E.liftKaehlerDifferential.restrictScalars S).comp (KaehlerDifferential.map R R S T)
+  let D (i : Fin n) : Derivation R S S :=
+    ((LinearMap.proj i).comp g).compDer (KaehlerDifferential.D R S)
+  have hE : E = ∑ i, E' (f (Pi.single i 1)) •
+      ((Algebra.linearMap S T).compDer (D i)).extendOfFormallyEtale T := by
+    refine eq_of_formallyUnramified (S := S) fun s ↦ ?_
+    have hs : KaehlerDifferential.D R S s = ∑ i, D i s • f (Pi.single i 1) := by
+      conv_lhs => rw [← LinearMap.id_apply (R := S) (KaehlerDifferential.D R S s), ← hfg,
+        LinearMap.comp_apply, pi_eq_sum_univ' (g (KaehlerDifferential.D R S s)), map_sum]
+      simp [D]
+    have hE' : E (algebraMap S T s) = E' (KaehlerDifferential.D R S s) := by simp [E']
+    rw [hE', hs, map_sum]
+    simp [Algebra.smul_def, mul_comm]
+  rw [hE]
+  exact Submodule.sum_mem _ fun i _ ↦
+    Submodule.smul_mem _ _ (Submodule.subset_span ⟨D i, rfl⟩)
 
 end Etale
 
