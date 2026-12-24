@@ -117,8 +117,7 @@ theorem exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization (R : Typ
   obtain ⟨n, f, r, h⟩ :=
     (nonempty_retract_coefficientFunctor_iff_of_isLocalization R S A B).mp ⟨ρ⟩
   have hiso : IsIsogeny (f ≫ r) := h ▸ hS n n.property
-  obtain ⟨B', u, i, hu, hi, -⟩ := exists_isIsogeny_isClosedImmersion_of_isIsogeny_comp f r hiso
-  exact ⟨B', u, i, hu, hi⟩
+  exact ⟨image f, toImage f, imageι f, isIsogeny_toImage_of_isIsogeny_comp f r hiso, inferInstance⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
 

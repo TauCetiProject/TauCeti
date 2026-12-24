@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 
 /-!
 # Isogenies onto images
@@ -16,8 +15,8 @@ A homomorphism `f : A ⟶ B` of abelian varieties factors as the faithfully flat
 `toImage f : A ⟶ image f` followed by the closed immersion `imageι f`. The first factor is an
 isogeny exactly when `f` does not lower the dimension. This holds in particular when `f` has a
 left inverse up to an isogeny: if `f ≫ g` is an isogeny, then so are `toImage f` and
-`imageι f ≫ g`. Applied to `f ≫ r = [n]` with `[n]` an isogeny, this shows that `B` is isogenous
-to the abelian subvariety `image f` of `A`.
+`imageι f ≫ g`. In particular, if `g : B ⟶ A` satisfies `f ≫ g = [n]` with `[n]` an isogeny of
+`A`, then `A` is isogenous to the abelian subvariety `image f` of `B`.
 
 ## Main results
 
@@ -26,14 +25,11 @@ to the abelian subvariety `image f` of `A`.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_toImage_of_isIsogeny_comp` and
   `TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_imageι_comp_of_isIsogeny_comp`: if `f ≫ g`
   is an isogeny, then `toImage f` and `imageι f ≫ g` are isogenies.
-* `TauCeti.AlgebraicGeometry.AbelianVariety.exists_isIsogeny_isClosedImmersion_of_isIsogeny_comp`:
-  if `f ≫ g` is an isogeny, the source of `f` is isogenous to an abelian subvariety of its target,
-  compatibly with `f`.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -58,14 +54,5 @@ theorem isIsogeny_imageι_comp_of_isIsogeny_comp (f : A ⟶ B) (g : B ⟶ C)
     (h : IsIsogeny (f ≫ g)) : IsIsogeny (imageι f ≫ g) := by
   rw [← toImage_imageι_assoc] at h
   exact ((isIsogeny_comp_iff _ _ (dim_le_of_surjective (toImage f))).mp h).2
-
-/-- If a composite `f ≫ g` is an isogeny, then `f` is an isogeny `u` onto an abelian subvariety
-`i : B' ⟶ B` of its target, with `f = u ≫ i`. -/
-theorem exists_isIsogeny_isClosedImmersion_of_isIsogeny_comp (f : A ⟶ B) (g : B ⟶ C)
-    (h : IsIsogeny (f ≫ g)) :
-    ∃ (B' : AbelianVariety K) (u : A ⟶ B') (i : B' ⟶ B),
-      IsIsogeny u ∧ IsClosedImmersion (Hom.toSchemeHom i) ∧ u ≫ i = f :=
-  ⟨image f, toImage f, imageι f, isIsogeny_toImage_of_isIsogeny_comp f g h, inferInstance,
-    toImage_imageι f⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
