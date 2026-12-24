@@ -1,0 +1,464 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import TauCeti.Topology.Algebra.LinearMapCompletion
+public import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Topology.Algebra.Module.Quotient
+
+/-!
+# The completed tensor product of linearly topologized modules
+
+Let `V` and `W` be topological modules over a commutative ring `R`, with `R` discrete. The tensor
+product `V ⊗[R] W` carries the linear topology in which the kernels of the maps
+
+`V ⊗ W → (V / U) ⊗ (W / T)`, for `U ⊆ V` and `T ⊆ W` open submodules,
+
+form a basis of neighbourhoods of zero. This kernel is the submodule spanned by the pure tensors
+`u ⊗ w` with `u ∈ U` and `v ⊗ t` with `t ∈ T`. The completed tensor product
+`TauCeti.TensorCompletion R V W` is the completion of `V ⊗[R] W` for this topology. It is the
+tensor product written `V ⊗^! W` in the literature on Tate modules and on the geometric Langlands
+correspondence, where it is defined as the inverse limit of the discrete modules
+`(V / U) ⊗ (W / T)`. That description is
+`TauCeti.TensorCompletion.limitEquiv` in the file `TensorCompletion.Limit`.
+
+**Universal property.** Give the topological additive groups `V` and `W` their additive
+uniformities. For a linearly topologized module `M`, a bilinear map `B : V × W → M` extends to a
+continuous linear map on `V ⊗[R] W` exactly when it is *uniformly* continuous on `V × W`: for
+every open submodule `P` of `M` there must be open submodules `U` and `T` with `B(U, W) ⊆ P` and
+`B(V, T) ⊆ P`. If `M` is moreover complete and Hausdorff, then uniformly continuous bilinear maps
+`V × W → M` are the same as continuous linear maps from the completed tensor product to `M`
+(`TauCeti.TensorCompletion.liftEquiv`). A jointly continuous bilinear map, such as the
+multiplication of Laurent series, need not extend.
+
+The topology on `V ⊗[R] W` and the structure deduced from it are instances scoped to the namespace
+`TauCeti.TensorCompletion`, since other topologies on tensor products are in use.
+
+## Main definitions
+
+* `TauCeti.TensorCompletion.instTopologicalSpace`: the topology on `V ⊗[R] W`.
+* `TauCeti.TensorCompletion R V W`: the completed tensor product.
+* `TauCeti.TensorCompletion.mk`: the bilinear map `(v, w) ↦ v ⊗ w` into the completed tensor
+  product.
+* `TauCeti.TensorCompletion.map`: the map induced by continuous linear maps of the factors, and
+  `TauCeti.TensorCompletion.congr` its version for equivalences.
+* `TauCeti.TensorCompletion.lift`, `TauCeti.TensorCompletion.liftEquiv`: the universal property.
+
+## Main results
+
+* `TauCeti.TensorCompletion.hasBasis_nhds_zero`, `TauCeti.TensorCompletion.isOpen_iff`,
+  `TauCeti.TensorCompletion.continuous_iff`: neighbourhoods of zero, open submodules and
+  continuous linear maps for the topology of `V ⊗[R] W`.
+* `TauCeti.TensorCompletion.uniformContinuous_iff_continuous_lift`: the linear map defined by a
+  bilinear map is continuous exactly when the bilinear map is uniformly continuous.
+* `TauCeti.TensorCompletion.continuousLinearMap_ext`: a continuous linear map from the completed
+  tensor product is determined by its values on pure tensors.
+
+## References
+
+* A. Beilinson, *Remarks on topological algebras*, Mosc. Math. J. 8 (2008), §1.1.
+* E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
+  algebras*, §19.1.
+-/
+
+public section
+
+open Filter Topology TensorProduct Uniformity UniformSpace
+
+namespace TauCeti
+
+namespace TensorCompletion
+
+section Kernel
+
+variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+
+/-- The kernel of `V ⊗ W → (V / U) ⊗ (W / T)` is the submodule spanned by the pure tensors with
+first factor in `U` or second factor in `T`: it lies in a submodule `P` exactly when `P` contains
+all of these. -/
+theorem ker_map_mkQ_le_iff {U : Submodule R V} {T : Submodule R W} {P : Submodule R (V ⊗[R] W)} :
+    LinearMap.ker (TensorProduct.map U.mkQ T.mkQ) ≤ P ↔
+      (∀ u ∈ U, ∀ w, u ⊗ₜ w ∈ P) ∧ ∀ v, ∀ t ∈ T, v ⊗ₜ t ∈ P := by
+  refine ⟨fun h ↦ ⟨fun u hu w ↦ h ?_, fun v t ht ↦ h ?_⟩, fun ⟨hU, hT⟩ ↦ ?_⟩
+  · simp [(Submodule.Quotient.mk_eq_zero U).2 hu]
+  · simp [(Submodule.Quotient.mk_eq_zero T).2 ht]
+  · rw [TensorProduct.map_ker (LinearMap.exact_subtype_mkQ U) U.mkQ_surjective
+      (LinearMap.exact_subtype_mkQ T) T.mkQ_surjective, sup_le_iff]
+    constructor
+    · rintro _ ⟨z, rfl⟩
+      induction z with
+      | tmul v t => exact hT v t t.property
+      | add x y hx hy => simpa using add_mem hx hy
+    · rintro _ ⟨z, rfl⟩
+      induction z with
+      | tmul u w => exact hU u u.property w
+      | add x y hx hy => simpa using add_mem hx hy
+
+/-- The kernel of `V ⊗ W → (V / U) ⊗ (W / T)` increases with `U` and `T`. -/
+theorem ker_map_mkQ_mono {U U' : Submodule R V} {T T' : Submodule R W} (hU : U ≤ U')
+    (hT : T ≤ T') :
+    LinearMap.ker (TensorProduct.map U.mkQ T.mkQ) ≤
+      LinearMap.ker (TensorProduct.map U'.mkQ T'.mkQ) :=
+  have h := ker_map_mkQ_le_iff.1 (le_refl (LinearMap.ker (TensorProduct.map U'.mkQ T'.mkQ)))
+  ker_map_mkQ_le_iff.2 ⟨fun u hu ↦ h.1 u (hU hu), fun v t ht ↦ h.2 v t (hT ht)⟩
+
+end Kernel
+
+section Topology
+
+variable {R V W V' W' M : Type*} [CommRing R]
+  [AddCommGroup V] [Module R V] [TopologicalSpace V]
+  [AddCommGroup W] [Module R W] [TopologicalSpace W]
+  [AddCommGroup V'] [Module R V'] [TopologicalSpace V']
+  [AddCommGroup W'] [Module R W'] [TopologicalSpace W']
+  [AddCommGroup M] [Module R M] [TopologicalSpace M]
+
+/-- The topology on `V ⊗[R] W` in which the kernels of the maps to `(V / U) ⊗ (W / T)`, for `U` and
+`T` open submodules, form a basis of neighbourhoods of zero
+(`TauCeti.TensorCompletion.hasBasis_nhds_zero`): the coarsest topology for which all these maps are
+continuous with discrete target. -/
+scoped instance instTopologicalSpace : TopologicalSpace (V ⊗[R] W) :=
+  ⨅ p : {p : Submodule R V × Submodule R W // IsOpen (p.1 : Set V) ∧ IsOpen (p.2 : Set W)},
+    TopologicalSpace.induced (TensorProduct.map p.val.1.mkQ p.val.2.mkQ) ⊥
+
+scoped instance instIsTopologicalAddGroup : IsTopologicalAddGroup (V ⊗[R] W) := by
+  refine isTopologicalAddGroup_iInf fun p ↦ ?_
+  let _ : TopologicalSpace ((V ⧸ p.val.1) ⊗[R] (W ⧸ p.val.2)) := ⊥
+  have : DiscreteTopology ((V ⧸ p.val.1) ⊗[R] (W ⧸ p.val.2)) := ⟨rfl⟩
+  exact isTopologicalAddGroup_induced (TensorProduct.map p.val.1.mkQ p.val.2.mkQ)
+
+variable (R V W) in
+/-- The kernels of the maps `V ⊗ W → (V / U) ⊗ (W / T)`, for `U` and `T` open submodules, form a
+basis of neighbourhoods of zero. -/
+theorem hasBasis_nhds_zero : (𝓝 (0 : V ⊗[R] W)).HasBasis
+    (fun p : Submodule R V × Submodule R W ↦ IsOpen (p.1 : Set V) ∧ IsOpen (p.2 : Set W))
+    fun p ↦ (LinearMap.ker (TensorProduct.map p.1.mkQ p.2.mkQ) : Set (V ⊗[R] W)) := by
+  let I := {p : Submodule R V × Submodule R W // IsOpen (p.1 : Set V) ∧ IsOpen (p.2 : Set W)}
+  have h : 𝓝 (0 : V ⊗[R] W) = ⨅ p : I,
+      𝓟 (LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ) : Set (V ⊗[R] W)) := by
+    rw [nhds_iInf]
+    refine iInf_congr fun p ↦ ?_
+    let _ : TopologicalSpace ((V ⧸ p.val.1) ⊗[R] (W ⧸ p.val.2)) := ⊥
+    have : DiscreteTopology ((V ⧸ p.val.1) ⊗[R] (W ⧸ p.val.2)) := ⟨rfl⟩
+    rw [nhds_induced, map_zero, nhds_discrete, ← principal_singleton, comap_principal]
+    rfl
+  have : Nonempty I := ⟨⟨⊤, ⊤⟩, by simp, by simp⟩
+  have hd : Directed (· ≥ ·) fun p : I ↦
+      (LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ) : Set (V ⊗[R] W)) := fun p q ↦
+    ⟨⟨⟨p.val.1 ⊓ q.val.1, p.val.2 ⊓ q.val.2⟩, p.property.1.inter q.property.1,
+      p.property.2.inter q.property.2⟩,
+      ker_map_mkQ_mono inf_le_left inf_le_left, ker_map_mkQ_mono inf_le_right inf_le_right⟩
+  rw [h]
+  exact (hasBasis_iInf_principal hd).to_hasBasis (fun p _ ↦ ⟨p.val, p.property, subset_rfl⟩)
+    fun p hp ↦ ⟨⟨p, hp⟩, trivial, subset_rfl⟩
+
+scoped instance instIsLinearTopology : IsLinearTopology R (V ⊗[R] W) :=
+  .mk_of_hasBasis R (hasBasis_nhds_zero R V W)
+
+scoped instance instContinuousConstSMul : ContinuousConstSMul R (V ⊗[R] W) where
+  continuous_const_smul r :=
+    continuous_of_continuousAt_zero (LinearMap.lsmul R (V ⊗[R] W) r) <| by
+      rw [ContinuousAt, map_zero]
+      exact (IsLinearTopology.tendsto_smul_zero R (fun _ ↦ r) id tendsto_id).congr fun x ↦ by simp
+
+/-- The kernel of `V ⊗ W → (V / U) ⊗ (W / T)` is open for open submodules `U` and `T`. -/
+theorem isOpen_ker_map_mkQ {U : Submodule R V} {T : Submodule R W} (hU : IsOpen (U : Set V))
+    (hT : IsOpen (T : Set W)) :
+    IsOpen (LinearMap.ker (TensorProduct.map U.mkQ T.mkQ) : Set (V ⊗[R] W)) :=
+  (LinearMap.ker _).toAddSubgroup.isOpen_of_mem_nhds
+    ((hasBasis_nhds_zero R V W).mem_of_mem (i := (U, T)) ⟨hU, hT⟩)
+
+/-- A submodule of `V ⊗[R] W` is open exactly when it contains `U ⊗ W` and `V ⊗ T` for some open
+submodules `U` of `V` and `T` of `W`. -/
+theorem isOpen_iff {P : Submodule R (V ⊗[R] W)} : IsOpen (P : Set (V ⊗[R] W)) ↔
+    ∃ (U : Submodule R V) (T : Submodule R W), IsOpen (U : Set V) ∧ IsOpen (T : Set W) ∧
+      (∀ u ∈ U, ∀ w, u ⊗ₜ w ∈ P) ∧ ∀ v, ∀ t ∈ T, v ⊗ₜ t ∈ P := by
+  simp_rw [← ker_map_mkQ_le_iff]
+  refine ⟨fun h ↦ ?_, fun ⟨U, T, hU, hT, h⟩ ↦ P.toAddSubgroup.isOpen_of_mem_nhds
+    (mem_of_superset ((isOpen_ker_map_mkQ hU hT).mem_nhds (zero_mem _)) h)⟩
+  obtain ⟨p, hp, h⟩ := (hasBasis_nhds_zero R V W).mem_iff.1 (h.mem_nhds P.zero_mem)
+  exact ⟨p.1, p.2, hp.1, hp.2, h⟩
+
+/-- A linear map from `V ⊗[R] W` to a linearly topologized module is continuous exactly when, for
+every open submodule `P` of the target, it maps `U ⊗ W` and `V ⊗ T` into `P` for some open
+submodules `U` and `T`. -/
+theorem continuous_iff [IsTopologicalAddGroup M] [IsLinearTopology R M] {f : V ⊗[R] W →ₗ[R] M} :
+    Continuous f ↔ ∀ P : Submodule R M, IsOpen (P : Set M) →
+      ∃ (U : Submodule R V) (T : Submodule R W), IsOpen (U : Set V) ∧ IsOpen (T : Set W) ∧
+        (∀ u ∈ U, ∀ w, f (u ⊗ₜ w) ∈ P) ∧ ∀ v, ∀ t ∈ T, f (v ⊗ₜ t) ∈ P := by
+  refine ⟨fun hf P hP ↦ (isOpen_iff (P := P.comap f)).1 (hP.preimage hf),
+    fun h ↦ continuous_of_continuousAt_zero f ?_⟩
+  rw [ContinuousAt, map_zero, (IsLinearTopology.hasBasis_open_submodule R).tendsto_right_iff]
+  exact fun P hP ↦ ((isOpen_iff (P := P.comap f)).2 (h P hP)).mem_nhds (zero_mem (P.comap f))
+
+/-- The tensor product of two continuous linear maps is continuous. -/
+theorem continuous_map (f : V →L[R] V') (g : W →L[R] W') :
+    Continuous (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W')) := by
+  refine continuous_iff.2 fun P hP ↦ ?_
+  obtain ⟨U, T, hU, hT, hUP, hTP⟩ := isOpen_iff.1 hP
+  exact ⟨U.comap (f : V →ₗ[R] V'), T.comap (g : W →ₗ[R] W'), hU.preimage f.continuous,
+    hT.preimage g.continuous, fun u hu w ↦ hUP _ hu _, fun v t ht ↦ hTP _ _ ht⟩
+
+variable (V) in
+/-- For fixed `w` the map `v ↦ v ⊗ w` is continuous. -/
+theorem continuous_tmul_right [IsTopologicalAddGroup V] (w : W) :
+    Continuous fun v : V ↦ v ⊗ₜ[R] w := by
+  refine continuous_of_continuousAt_zero ((TensorProduct.mk R V W).flip w) ?_
+  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R V W).tendsto_right_iff]
+  exact fun p hp ↦ mem_of_superset (hp.1.mem_nhds p.1.zero_mem) fun v hv ↦
+    (ker_map_mkQ_le_iff.1 le_rfl).1 v hv w
+
+variable (W) in
+/-- For fixed `v` the map `w ↦ v ⊗ w` is continuous. -/
+theorem continuous_tmul_left [IsTopologicalAddGroup W] (v : V) :
+    Continuous fun w : W ↦ v ⊗ₜ[R] w := by
+  refine continuous_of_continuousAt_zero (TensorProduct.mk R V W v) ?_
+  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R V W).tendsto_right_iff]
+  exact fun p hp ↦ mem_of_superset (hp.2.mem_nhds p.2.zero_mem) fun w hw ↦
+    (ker_map_mkQ_le_iff.1 le_rfl).2 v w hw
+
+/-- The tensor product of two discrete modules is discrete. -/
+scoped instance instDiscreteTopology [DiscreteTopology V] [DiscreteTopology W] :
+    DiscreteTopology (V ⊗[R] W) := by
+  refine discreteTopology_of_isOpen_singleton_zero ?_
+  rw [← Submodule.bot_coe (R := R), isOpen_iff]
+  exact ⟨⊥, ⊥, isOpen_discrete _, isOpen_discrete _, by simp, by simp⟩
+
+/-- The additive uniformity of the topology. -/
+scoped instance instUniformSpace : UniformSpace (V ⊗[R] W) :=
+  IsTopologicalAddGroup.rightUniformSpace _
+
+scoped instance instIsUniformAddGroup : IsUniformAddGroup (V ⊗[R] W) :=
+  isUniformAddGroup_of_addCommGroup
+
+scoped instance instUniformContinuousConstSMul : UniformContinuousConstSMul R (V ⊗[R] W) :=
+  uniformContinuousConstSMul_of_continuousConstSMul R _
+
+end Topology
+
+section Uniform
+
+variable {R V W M : Type*} [CommRing R]
+  [AddCommGroup V] [Module R V] [UniformSpace V] [IsUniformAddGroup V]
+  [AddCommGroup W] [Module R W] [UniformSpace W] [IsUniformAddGroup W]
+  [AddCommGroup M] [Module R M] [UniformSpace M] [IsUniformAddGroup M]
+
+variable (R V W) in
+/-- The map `(v, w) ↦ v ⊗ w` is uniformly continuous. -/
+theorem uniformContinuous_tmul : UniformContinuous fun p : V × W ↦ p.1 ⊗ₜ[R] p.2 := by
+  rw [UniformContinuous, uniformity_eq_comap_nhds_zero (V ⊗[R] W), tendsto_comap_iff,
+    (hasBasis_nhds_zero R V W).tendsto_right_iff]
+  rintro ⟨U, T⟩ ⟨hU, hT⟩
+  have hd : Tendsto (fun q : (V × W) × V × W ↦ q.2 - q.1) (𝓤 (V × W)) (𝓝 0) := by
+    rw [uniformity_eq_comap_nhds_zero]
+    exact tendsto_comap
+  filter_upwards [hd.eventually ((hU.prod hT).mem_nhds ⟨U.zero_mem, T.zero_mem⟩)]
+  rintro ⟨⟨v, w⟩, v', w'⟩ ⟨hv, hw⟩
+  have hker := ker_map_mkQ_le_iff.1 (le_refl (LinearMap.ker (TensorProduct.map U.mkQ T.mkQ)))
+  have : v' ⊗ₜ[R] w' - v ⊗ₜ w = (v' - v) ⊗ₜ w' + v ⊗ₜ (w' - w) := by
+    rw [sub_tmul, tmul_sub]; abel
+  simpa [Function.comp_apply, this] using add_mem (hker.1 _ hv w') (hker.2 v _ hw)
+
+omit [IsUniformAddGroup V] [IsUniformAddGroup W] in
+/-- The linear map `V ⊗[R] W → M` defined by a uniformly continuous bilinear map to a linearly
+topologized module is continuous. -/
+theorem continuous_lift [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M}
+    (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) : Continuous (TensorProduct.lift B) := by
+  refine continuous_iff.2 fun P hP ↦ ?_
+  -- The submodules `{v | B(v, W) ⊆ P}` and `{w | B(V, w) ⊆ P}` are open.
+  have hM : ∀ᶠ q : M × M in 𝓤 M, q.2 - q.1 ∈ P := by
+    rw [uniformity_eq_comap_nhds_zero M]
+    exact preimage_mem_comap (hP.mem_nhds P.zero_mem)
+  have hq := hB.eventually hM
+  rw [uniformity_prod_eq_prod, eventually_map] at hq
+  obtain ⟨D, hD, E, hE, h⟩ := eventually_prod_iff.1 hq
+  refine ⟨⨅ w, P.comap (B.flip w), ⨅ v, P.comap (B v), ?_, ?_, fun u hu w ↦ ?_, fun v t ht ↦ ?_⟩
+  · refine isOpen_iff_mem_nhds.2 fun v hv ↦ ?_
+    filter_upwards [mem_nhds_left v hD] with v' hv'
+    simp only [Submodule.coe_iInf, Set.mem_iInter, SetLike.mem_coe, Submodule.mem_comap,
+      LinearMap.flip_apply] at hv ⊢
+    exact fun w ↦ (P.sub_mem_iff_left (hv w)).1 (h hv' (refl_mem_uniformity hE : (w, w) ∈ _))
+  · refine isOpen_iff_mem_nhds.2 fun w hw ↦ ?_
+    filter_upwards [mem_nhds_left w hE] with w' hw'
+    simp only [Submodule.coe_iInf, Set.mem_iInter, SetLike.mem_coe, Submodule.mem_comap] at hw ⊢
+    exact fun v ↦ (P.sub_mem_iff_left (hw v)).1 (h (refl_mem_uniformity hD : (v, v) ∈ _) hw')
+  · simpa using (Submodule.mem_iInf _).1 hu w
+  · simpa using (Submodule.mem_iInf _).1 ht v
+
+/-- A bilinear map `V × W → M` to a linearly topologized module is uniformly continuous exactly when
+the linear map `V ⊗[R] W → M` it defines is continuous. -/
+theorem uniformContinuous_iff_continuous_lift [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M} :
+    UniformContinuous (fun p : V × W ↦ B p.1 p.2) ↔ Continuous (TensorProduct.lift B) :=
+  ⟨continuous_lift, fun h ↦ (uniformContinuous_addMonoidHom_of_continuous
+    (f := (TensorProduct.lift B).toAddMonoidHom) h).comp (uniformContinuous_tmul R V W)⟩
+
+end Uniform
+
+end TensorCompletion
+
+open scoped TensorCompletion in
+/-- The completed tensor product `V ⊗^! W` of topological modules over a commutative ring: the
+completion of `V ⊗[R] W` for the linear topology in which the kernels of the maps to
+`(V / U) ⊗ (W / T)`, for `U` and `T` open submodules, form a basis of neighbourhoods of zero. It
+depends only on the open submodules of the factors. -/
+abbrev TensorCompletion (R V W : Type*) [CommRing R]
+    [AddCommGroup V] [Module R V] [TopologicalSpace V]
+    [AddCommGroup W] [Module R W] [TopologicalSpace W] : Type _ :=
+  Completion (V ⊗[R] W)
+
+namespace TensorCompletion
+
+section Functor
+
+variable {R V W V' W' V'' W'' M : Type*} [CommRing R]
+  [AddCommGroup V] [Module R V] [TopologicalSpace V]
+  [AddCommGroup W] [Module R W] [TopologicalSpace W]
+  [AddCommGroup V'] [Module R V'] [TopologicalSpace V']
+  [AddCommGroup W'] [Module R W'] [TopologicalSpace W']
+  [AddCommGroup V''] [Module R V''] [TopologicalSpace V'']
+  [AddCommGroup W''] [Module R W''] [TopologicalSpace W'']
+
+/-- A continuous linear map from the completed tensor product to a Hausdorff module is determined by
+its values on pure tensors. -/
+theorem continuousLinearMap_ext [AddCommMonoid M] [Module R M] [TopologicalSpace M] [T2Space M]
+    {f g : TensorCompletion R V W →L[R] M}
+    (h : ∀ v w, f (v ⊗ₜ[R] w : V ⊗[R] W) = g (v ⊗ₜ[R] w : V ⊗[R] W)) : f = g := by
+  have : (f : TensorCompletion R V W →ₗ[R] M) ∘ₗ (Completion.toComplL (S := R)).toLinearMap =
+      (g : TensorCompletion R V W →ₗ[R] M) ∘ₗ (Completion.toComplL (S := R)).toLinearMap :=
+    TensorProduct.ext' h
+  exact ContinuousLinearMap.ext <| congr_fun <| Completion.ext f.continuous g.continuous
+    (LinearMap.congr_fun this)
+
+variable (R V W) in
+/-- The universal bilinear map `(v, w) ↦ v ⊗ w` into the completed tensor product. -/
+noncomputable def mk : V →ₗ[R] W →ₗ[R] TensorCompletion R V W :=
+  (TensorProduct.mk R V W).compr₂ (Completion.toComplL (S := R)).toLinearMap
+
+/-- The value of the universal bilinear map is the image of the pure tensor. -/
+@[simp]
+theorem mk_apply (v : V) (w : W) : mk R V W v w = (v ⊗ₜ[R] w : V ⊗[R] W) := (rfl)
+
+/-- The continuous linear map `V ⊗^! W → V' ⊗^! W'` induced by continuous linear maps `V → V'` and
+`W → W'`. -/
+noncomputable def map (f : V →L[R] V') (g : W →L[R] W') :
+    TensorCompletion R V W →L[R] TensorCompletion R V' W' :=
+  ContinuousLinearMap.completion
+    ⟨TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W'), continuous_map f g⟩
+
+/-- On `V ⊗[R] W` the induced map is the tensor product of the two maps. -/
+@[simp]
+theorem map_coe (f : V →L[R] V') (g : W →L[R] W') (z : V ⊗[R] W) :
+    map f g z = TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W') z :=
+  ContinuousLinearMap.completion_apply_coe _ z
+
+/-- The identities of the factors induce the identity. -/
+@[simp]
+theorem map_id : map (.id R V) (.id R W) = .id R (TensorCompletion R V W) :=
+  continuousLinearMap_ext fun v w ↦ by simp
+
+/-- The induced map of a composite is the composite of the induced maps. -/
+theorem map_comp (f' : V' →L[R] V'') (g' : W' →L[R] W'') (f : V →L[R] V') (g : W →L[R] W') :
+    map (f' ∘L f) (g' ∘L g) = map f' g' ∘L map f g :=
+  continuousLinearMap_ext fun v w ↦ by simp
+
+/-- The induced map is additive in the map of the first factor. -/
+theorem map_add_left [IsTopologicalAddGroup V'] (f₁ f₂ : V →L[R] V') (g : W →L[R] W') :
+    map (f₁ + f₂) g = map f₁ g + map f₂ g :=
+  continuousLinearMap_ext fun v w ↦ by
+    simp [add_tmul, Completion.coe_add]
+
+/-- The induced map is additive in the map of the second factor. -/
+theorem map_add_right [IsTopologicalAddGroup W'] (f : V →L[R] V') (g₁ g₂ : W →L[R] W') :
+    map f (g₁ + g₂) = map f g₁ + map f g₂ :=
+  continuousLinearMap_ext fun v w ↦ by
+    simp [tmul_add, Completion.coe_add]
+
+/-- The zero map of the first factor induces the zero map. -/
+@[simp]
+theorem map_zero_left (g : W →L[R] W') : map (0 : V →L[R] V') g = 0 :=
+  continuousLinearMap_ext fun v w ↦ by simp
+
+/-- The zero map of the second factor induces the zero map. -/
+@[simp]
+theorem map_zero_right (f : V →L[R] V') : map f (0 : W →L[R] W') = 0 :=
+  continuousLinearMap_ext fun v w ↦ by simp
+
+/-- The equivalence of completed tensor products induced by equivalences of the factors. -/
+noncomputable def congr (e : V ≃L[R] V') (e' : W ≃L[R] W') :
+    TensorCompletion R V W ≃L[R] TensorCompletion R V' W' :=
+  .ofContinuousLinearMap (map e e') (map e.symm e'.symm)
+    (by rw [← map_comp]; simp) (by rw [← map_comp]; simp)
+
+/-- The equivalence induced by equivalences of the factors is the induced map. -/
+@[simp]
+theorem congr_apply (e : V ≃L[R] V') (e' : W ≃L[R] W') (x : TensorCompletion R V W) :
+    congr e e' x = map (e : V →L[R] V') (e' : W →L[R] W') x := (rfl)
+
+/-- The inverse of the equivalence induced by equivalences of the factors is induced by their
+inverses. -/
+@[simp]
+theorem congr_symm (e : V ≃L[R] V') (e' : W ≃L[R] W') :
+    (congr e e').symm = congr e.symm e'.symm := (rfl)
+
+end Functor
+
+section Lift
+
+variable {R V W M : Type*} [CommRing R]
+  [AddCommGroup V] [Module R V] [UniformSpace V] [AddCommGroup W] [Module R W] [UniformSpace W]
+  [AddCommGroup M] [Module R M] [UniformSpace M] [IsUniformAddGroup M] [IsLinearTopology R M]
+  [UniformContinuousConstSMul R M] [CompleteSpace M] [T0Space M]
+
+variable (R V W) in
+/-- The universal bilinear map `(v, w) ↦ v ⊗ w` into the completed tensor product is uniformly
+continuous. -/
+theorem uniformContinuous_mk [IsUniformAddGroup V] [IsUniformAddGroup W] :
+    UniformContinuous fun p : V × W ↦ mk R V W p.1 p.2 :=
+  (Completion.uniformContinuous_coe _).comp (uniformContinuous_tmul R V W)
+
+/-- The continuous linear map from the completed tensor product to a complete Hausdorff linearly
+topologized module induced by a uniformly continuous bilinear map. -/
+noncomputable def lift (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) :
+    TensorCompletion R V W →L[R] M :=
+  ContinuousLinearMap.fromCompletion
+    ⟨TensorProduct.lift B, continuous_lift hB⟩
+
+/-- On `V ⊗[R] W` the map induced by a bilinear map is the usual one. -/
+@[simp]
+theorem lift_coe (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2)
+    (z : V ⊗[R] W) : lift B hB z = TensorProduct.lift B z :=
+  ContinuousLinearMap.fromCompletion_apply_coe _ z
+
+/-- **The universal property of the completed tensor product.** For `M` linearly topologized,
+complete and Hausdorff, continuous linear maps `V ⊗^! W → M` are the
+same as uniformly continuous bilinear maps `V × W → M`. -/
+noncomputable def liftEquiv [IsUniformAddGroup V] [IsUniformAddGroup W] :
+    {B : V →ₗ[R] W →ₗ[R] M // UniformContinuous fun p : V × W ↦ B p.1 p.2} ≃
+      (TensorCompletion R V W →L[R] M) where
+  toFun B := lift B.val B.property
+  invFun f := ⟨(mk R V W).compr₂ f.toLinearMap,
+    f.uniformContinuous.comp (uniformContinuous_mk R V W)⟩
+  left_inv B := Subtype.ext <| by ext v w; simp
+  right_inv f := continuousLinearMap_ext fun v w ↦ by simp
+
+/-- The universal property sends a uniformly continuous bilinear map to its extension. -/
+@[simp]
+theorem liftEquiv_apply [IsUniformAddGroup V] [IsUniformAddGroup W]
+    (B : {B : V →ₗ[R] W →ₗ[R] M // UniformContinuous fun p : V × W ↦ B p.1 p.2}) :
+    liftEquiv B = lift B.val B.property := (rfl)
+
+/-- The bilinear map corresponding to `f` is `(v, w) ↦ f (v ⊗ w)`. -/
+@[simp]
+theorem liftEquiv_symm_apply_apply [IsUniformAddGroup V] [IsUniformAddGroup W]
+    (f : TensorCompletion R V W →L[R] M) (v : V) (w : W) :
+    (liftEquiv.symm f).val v w = f (v ⊗ₜ[R] w : V ⊗[R] W) := (rfl)
+
+end Lift
+
+end TensorCompletion
+
+end TauCeti

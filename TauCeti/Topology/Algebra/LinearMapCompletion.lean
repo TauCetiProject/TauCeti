@@ -27,11 +27,14 @@ A continuous semilinear equivalence of uniform additive groups extends to their 
 completions (`ContinuousLinearEquiv.completion`) by completing its forward and inverse continuous
 semilinear maps using Mathlib's `ContinuousLinearMap.completion`. No separation or completeness
 assumption on the original spaces is needed.
+A continuous linear map that is inducing with dense range also extends to an equivalence of
+completions (`ContinuousLinearEquiv.completionOfIsInducing`), and a complete Hausdorff module is its
+own completion (`UniformSpace.Completion.continuousLinearEquivSelf`).
 -/
 
 public section
 
-open UniformSpace
+open Topology UniformSpace
 
 namespace ContinuousLinearMap
 
@@ -173,4 +176,74 @@ theorem coe_completion (e : E ≃SL[σ] F) :
 theorem completion_symm (e : E ≃SL[σ] F) : e.completion.symm = e.symm.completion := by
   rfl
 
+section DenseRange
+
+variable {R E F : Type*} [Semiring R]
+  [AddCommGroup E] [UniformSpace E] [IsUniformAddGroup E]
+  [AddCommGroup F] [UniformSpace F] [IsUniformAddGroup F]
+  [Module R E] [UniformContinuousConstSMul R E]
+  [Module R F] [UniformContinuousConstSMul R F]
+
+/-- A continuous linear map that is inducing with dense range extends to an equivalence of the
+separated completions. -/
+noncomputable def completionOfIsInducing (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f) :
+    Completion E ≃L[R] Completion F :=
+  have hu : IsUniformInducing f := AddMonoidHom.isUniformInducing_of_isInducing hf
+  let g : F →L[R] Completion E := (Completion.toComplL (S := R)).extend f
+  have hg (x : E) : g (f x) = x := by simp [g, ContinuousLinearMap.extend_eq _ hd hu]
+  .ofContinuousLinearMap f.completion g.fromCompletion
+    (ContinuousLinearMap.ext <| congr_fun <|
+      Completion.ext (f.completion.comp g.fromCompletion).continuous continuous_id <|
+        congr_fun <| hd.equalizer (by fun_prop) (by fun_prop) <| funext fun x ↦ by simp [hg])
+    (ContinuousLinearMap.ext <| congr_fun <|
+      Completion.ext (g.fromCompletion.comp f.completion).continuous continuous_id fun x ↦ by
+        simp [hg])
+
+/-- On the original space, the equivalence of completions given by an inducing map with dense range
+agrees with that map. -/
+@[simp]
+theorem completionOfIsInducing_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
+    (x : E) : completionOfIsInducing f hf hd x = f x := by
+  simp [completionOfIsInducing]
+
+/-- The inverse of the equivalence of completions given by an inducing map `f` with dense range
+sends `f x` to `x`. -/
+@[simp]
+theorem completionOfIsInducing_symm_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
+    (x : E) : (completionOfIsInducing f hf hd).symm (f x : F) = x := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, completionOfIsInducing_coe]
+
+end DenseRange
+
 end ContinuousLinearEquiv
+
+namespace UniformSpace.Completion
+
+variable (R E : Type*) [Semiring R] [AddCommGroup E] [UniformSpace E] [IsUniformAddGroup E]
+  [Module R E] [UniformContinuousConstSMul R E] [CompleteSpace E] [T0Space E]
+
+/-- A complete Hausdorff module is its own completion. This is the continuous linear version of
+`UniformSpace.Completion.UniformCompletion.completeEquivSelf`. -/
+noncomputable def continuousLinearEquivSelf : Completion E ≃L[R] E :=
+  .ofContinuousLinearMap (ContinuousLinearMap.id R E).fromCompletion toComplL
+    (by ext; simp)
+    (ContinuousLinearMap.ext <| congr_fun <| Completion.ext
+      (toComplL.comp (ContinuousLinearMap.id R E).fromCompletion).continuous continuous_id
+      (by simp))
+
+variable {E}
+
+/-- The equivalence of the completion of a complete Hausdorff module with the module is the identity
+on the module. -/
+@[simp]
+theorem continuousLinearEquivSelf_coe (x : E) : continuousLinearEquivSelf R E x = x :=
+  ContinuousLinearMap.fromCompletion_apply_coe _ x
+
+/-- The inverse of the equivalence of the completion of a complete Hausdorff module with the module
+is the canonical map. -/
+@[simp]
+theorem continuousLinearEquivSelf_symm_apply (x : E) :
+    (continuousLinearEquivSelf R E).symm x = x := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, continuousLinearEquivSelf_coe]
+
+end UniformSpace.Completion
