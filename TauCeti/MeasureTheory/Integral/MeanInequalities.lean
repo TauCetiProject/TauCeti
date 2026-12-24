@@ -22,7 +22,7 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Integral.ComapSubtype
+import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 
 /-!
 # Variants of Hölder's inequality
