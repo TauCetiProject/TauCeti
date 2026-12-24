@@ -34,7 +34,7 @@ theorem majorizes_iff_prefixSum_of_monotone [IsOrderedCancelAddMonoid M]
   simp only [Function.comp_apply, Equiv.sum_comp]
   have hsplit (a : Fin n → M) (k : ℕ) (hk : k ≤ n) :
       prefixSum (n - k) a + prefixSum k (a ∘ Fin.revPerm) = ∑ i, a i := by
-    change prefixSum (n - k) a + prefixSum k (fun i ↦ a i.rev) = _
+    simp only [Function.comp_def, Fin.revPerm_apply]
     rw [prefixSum_comp_rev hk]
     simpa only [prefixSum_def, not_lt] using
       Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.val < n - k) a
