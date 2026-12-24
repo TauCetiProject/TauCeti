@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.MarkovChain.AsymptoticVariance
+public import TauCeti.Probability.MarkovChain.Examples.TwoState
 public import TauCeti.Probability.MarkovChain.VarianceGrowth
+import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
 
 /-!
 # Examples: the growth of the variance of sums along a finite Markov chain
@@ -15,8 +17,11 @@ public import TauCeti.Probability.MarkovChain.VarianceGrowth
   `TauCeti.Examples.AsymptoticVariance.periodicChain` is irreducible, so the limit theorem
   `ProbabilityTheory.Kernel.Invariant.tendsto_variance_sum_div` applies to it from every initial
   law: for `f = (1, -2, 1/2, 3)`, `Var(S_n) / n → 7552899/5180116`.
-* Irreducibility is needed. For the chain that never moves, `S_n = n f (X 0)`, so that
-  `Var(S_n) = n ^ 2 Var_ν f` grows quadratically.
+* Irreducibility is not needed as long as `1 - P + Π` is invertible. The two-state chain that moves
+  from `false` to `true` with probability `a ≠ 0` and then stays there has a transient state, and
+  `Var(S_n) / n → 0` from every initial law.
+* The invertibility of `1 - P + Π` cannot be dropped. For the chain that never moves,
+  `S_n = n f (X 0)`, so that `Var(S_n) = n ^ 2 Var_ν f` grows quadratically.
 -/
 
 public section
@@ -33,6 +38,17 @@ theorem tendsto_variance_sum_div_periodicChain (ν : Measure (Fin 4)) [IsProbabi
         ∑ k ∈ Finset.range n, ![1, -2, 1 / 2, 3] (ω k); markovChainLaw ν periodicChain] / n)
       atTop (𝓝 (7552899 / 5180116 : ℝ)) :=
   periodicChain_asymptoticVariance.1 ▸ periodicChain_invariant.tendsto_variance_sum_div ν _
+
+/-- For the two-state chain that moves from `false` to `true` with probability `a ≠ 0` and is then
+absorbed, the variance of the sums divided by the number of terms tends to `0`. -/
+theorem tendsto_variance_sum_div_absorbing {a : unitInterval} (ha : a ≠ 0) (ν : Measure Bool)
+    [IsProbabilityMeasure ν] (f : Bool → ℝ) :
+    Tendsto (fun n : ℕ ↦ Var[fun ω : ℕ → Bool ↦ ∑ k ∈ Finset.range n, f (ω k);
+        markovChainLaw ν (twoStateChain a 0)] / n) atTop (𝓝 0) := by
+  have hA := (isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff a 0).2
+    (by simpa using ha)
+  simpa using (twoStateChain_invariant_twoStateEquilibrium a 0).tendsto_variance_sum_div_of_isUnit
+    hA ν f
 
 /-- For the chain that never moves, the variance of the sums grows quadratically. -/
 theorem variance_sum_id {S : Type*} [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S]

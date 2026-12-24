@@ -14,12 +14,14 @@ import TauCeti.Probability.Moments.Covariance.Sum
 /-!
 # The variance of the sums along a finite Markov chain
 
-Let `κ` be an irreducible Markov kernel on a finite state space with stationary probability `π`,
-let `f` be a real function of the state and `S_n = f (X 0) + ⋯ + f (X (n - 1))` the sum along the
-chain. From every initial probability `ν`, and whether or not the chain is periodic,
-`Var(S_n) / n` tends to the asymptotic variance `σ²(f)`. This is what makes `σ²(f)` the variance
-that governs the error of a Markov chain Monte Carlo average. The error is explicit in `n`:
-`|Var(S_n) - n σ²(f)| ≤ C (1 + √n)`, with `C` independent of `n` and of `ν`.
+Let `κ` be a Markov kernel on a finite state space with transition matrix `P`, stationary
+probability `π` and stationary matrix `Π`, and suppose that `1 - P + Π` is invertible, as it is for
+every irreducible chain. Let `f` be a real function of the state and
+`S_n = f (X 0) + ⋯ + f (X (n - 1))` the sum along the chain. From every initial
+probability `ν`, and whether or not the chain is periodic, `Var(S_n) / n` tends to the asymptotic
+variance `σ²(f)`. This is what makes `σ²(f)` the variance that governs the error of a Markov
+chain Monte Carlo average. The error is explicit in `n`: `|Var(S_n) - n σ²(f)| ≤ C (1 + √n)`, with
+`C` independent of `n` and of `ν`.
 
 ## Implementation notes
 
@@ -36,10 +38,13 @@ boundary term `g (X 0) - g (X n)` is bounded, and its covariance with `M_n` is o
 
 ## Main results
 
+* `ProbabilityTheory.Kernel.Invariant.exists_abs_integral_sum_sub_le`: the mean of
+  `∑_{j < n} h (X j)` is within a constant of `n E_π h`, uniformly over the initial probabilities.
 * `ProbabilityTheory.Kernel.Invariant.exists_abs_variance_sum_sub_le`:
   `|Var(S_n) - n σ²(f)| ≤ C (1 + √n)`, uniformly over the initial probabilities.
-* `ProbabilityTheory.Kernel.Invariant.tendsto_variance_sum_div`: `Var(S_n) / n → σ²(f)` from
-  every initial probability.
+* `ProbabilityTheory.Kernel.Invariant.tendsto_variance_sum_div_of_isUnit`: `Var(S_n) / n → σ²(f)`
+  from every initial probability.
+* `ProbabilityTheory.Kernel.Invariant.tendsto_variance_sum_div`: the same for an irreducible chain.
 
 ## References
 
@@ -112,28 +117,16 @@ private theorem variance_sum_eq_of_poisson (ν : Measure S) [IsProbabilityMeasur
   rw [Pi.add_apply, ← κ.sum_range_sub_eq_of_poisson hg]
   simp [sum_sub_distrib]
 
-/-- The covariance bound `2 |cov(X, Y)| ≤ Var(X) / r + r Var(Y)`. -/
-private theorem two_mul_abs_covariance_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsFiniteMeasure μ] {X Y : Ω → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) {r : ℝ} (hr : 0 < r) :
-    2 * |cov[X, Y; μ]| ≤ Var[X; μ] / r + r * Var[Y; μ] := by
-  have h := TauCeti.abs_covariance_le_add_variance (hX.const_mul r⁻¹) hY
-  rw [covariance_const_mul_left, variance_const_mul, abs_mul, abs_of_pos (inv_pos.2 hr)] at h
-  calc 2 * |cov[X, Y; μ]| = r * (2 * (r⁻¹ * |cov[X, Y; μ]|)) := by field_simp
-    _ ≤ r * (r⁻¹ ^ 2 * Var[X; μ] + Var[Y; μ]) := by gcongr; linarith
-    _ = Var[X; μ] / r + r * Var[Y; μ] := by field_simp
+variable [DecidableEq S] {π : Measure S} [IsProbabilityMeasure π]
 
-variable [IsIrreducible Measure.count κ] {π : Measure S} [IsProbabilityMeasure π]
-
-omit [Fintype S] in
-/-- For an irreducible chain with stationary probability `π`, the mean of `∑_{j < n} h (X j)`
-differs from `n E_π h` by a bounded amount, uniformly over the initial probabilities. -/
-theorem Invariant.exists_abs_integral_sum_sub_le [Finite S] (hπ : κ.Invariant π) (h : S → ℝ) :
+/-- If `π` is a stationary probability and `1 - P + Π` is invertible, the mean of
+`∑_{j < n} h (X j)` differs from `n E_π h` by a bounded amount, uniformly over the initial
+probabilities. -/
+theorem Invariant.exists_abs_integral_sum_sub_le (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (h : S → ℝ) :
     ∃ C, ∀ (ν : Measure S) [IsProbabilityMeasure ν] (n : ℕ),
       |∫ ω, ∑ j ∈ range n, h (ω j) ∂markovChainLaw ν κ - n * ∫ x, h x ∂π| ≤ C := by
-  classical
-  have := Fintype.ofFinite S
-  have hu := fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ
-    (isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π) h
+  have hu := fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA h
   set u := κ.fundamentalMatrix π *ᵥ h
   obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S ↦ |u p.1 - u p.2|
   refine ⟨C, fun ν _ n ↦ ?_⟩
@@ -163,11 +156,11 @@ theorem Invariant.exists_abs_integral_sum_sub_le [Finite S] (hπ : κ.Invariant 
 /-- The variance of a sum of `n` of Gordin's martingale differences is within a constant of
 `n E_π Var[g; κ x]`, uniformly over the initial probabilities. -/
 private theorem Invariant.exists_abs_variance_sum_poisson_increment_sub_le (hπ : κ.Invariant π)
-    (g : S → ℝ) :
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (g : S → ℝ) :
     ∃ C, ∀ (ν : Measure S) [IsProbabilityMeasure ν] (n : ℕ),
       |Var[fun ω : ℕ → S ↦ ∑ j ∈ range n, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j));
         markovChainLaw ν κ] - n * ∫ x, Var[g; κ x] ∂π| ≤ C := by
-  obtain ⟨C, hC⟩ := hπ.exists_abs_integral_sum_sub_le fun x ↦ Var[g; κ x]
+  obtain ⟨C, hC⟩ := hπ.exists_abs_integral_sum_sub_le hA fun x ↦ Var[g; κ x]
   refine ⟨C, fun ν _ n ↦ ?_⟩
   have hM (j : ℕ) := memLp_comp_pair (κ := κ) ν
     (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) j (j + 1)
@@ -179,17 +172,15 @@ private theorem Invariant.exists_abs_variance_sum_poisson_increment_sub_le (hπ 
     integral_sq_sum_poisson_increment]
   exact hC ν n
 
-variable [DecidableEq S]
-
-/-- **The variance of the sums along a finite Markov chain, with an error bound.** For an
-irreducible chain with stationary probability `π`, there is a constant `C` such that from every
+/-- **The variance of the sums along a finite Markov chain, with an error bound.** If `π` is a
+stationary probability and `1 - P + Π` is invertible, there is a constant `C` such that from every
 initial probability the variance of `S_n = ∑_{k < n} f (X k)` differs from `n σ²(f)` by at most
-`C (1 + √n)`. The chain may be periodic. -/
-theorem Invariant.exists_abs_variance_sum_sub_le (hπ : κ.Invariant π) (f : S → ℝ) :
+`C (1 + √n)`. The chain may be periodic and may have transient states. -/
+theorem Invariant.exists_abs_variance_sum_sub_le (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
     ∃ C, ∀ (ν : Measure S) [IsProbabilityMeasure ν] (n : ℕ),
       |Var[fun ω : ℕ → S ↦ ∑ k ∈ range n, f (ω k); markovChainLaw ν κ] -
         n * κ.asymptoticVariance π f| ≤ C * (1 + √n) := by
-  have hA := isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π
   have hg := fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f
   set g := κ.fundamentalMatrix π *ᵥ f
   set σ := κ.asymptoticVariance π f with hσ
@@ -197,7 +188,7 @@ theorem Invariant.exists_abs_variance_sum_sub_le (hπ : κ.Invariant π) (f : S 
     rw [hπ.integral_variance_eq_sum_measureReal_mul_sub_sq, hσ,
       asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq hπ hA hg]
   have hσ0 : 0 ≤ σ := asymptoticVariance_nonneg hπ hA f
-  obtain ⟨C, hC⟩ := hπ.exists_abs_variance_sum_poisson_increment_sub_le g
+  obtain ⟨C, hC⟩ := hπ.exists_abs_variance_sum_poisson_increment_sub_le hA g
   obtain ⟨B, hB⟩ := Finite.exists_le fun p : S × S ↦ |g p.1 - g p.2|
   refine ⟨2 * C + σ + 2 * B ^ 2, fun ν _ n ↦ ?_⟩
   set μ := markovChainLaw ν κ
@@ -226,7 +217,7 @@ theorem Invariant.exists_abs_variance_sum_sub_le (hπ : κ.Invariant π) (f : S 
   set r := √(n : ℝ)
   have hr1 : 1 ≤ r := Real.one_le_sqrt.2 (by exact_mod_cast hn)
   have hrr : r * r = n := Real.mul_self_sqrt n.cast_nonneg
-  have hcov := two_mul_abs_covariance_le hM2 hR2 (one_pos.trans_le hr1)
+  have hcov := TauCeti.two_mul_abs_covariance_le hM2 hR2 (one_pos.trans_le hr1)
   have hMr : Var[M; μ] / r ≤ σ * r + C := by
     rw [div_le_iff₀ (one_pos.trans_le hr1)]
     nlinarith [(abs_le.1 hVM).2]
@@ -238,15 +229,16 @@ theorem Invariant.exists_abs_variance_sum_sub_le (hπ : κ.Invariant π) (f : S 
   constructor <;> nlinarith [mul_nonneg hC0 (zero_le_one.trans hr1), sq_nonneg B,
     mul_nonneg (sq_nonneg B) (zero_le_one.trans hr1)]
 
-/-- **The variance of the sums along a finite Markov chain.** For an irreducible chain with
-stationary probability `π`, from every initial probability `ν`, the variance of
+/-- **The variance of the sums along a finite Markov chain.** If `π` is a stationary probability
+and `1 - P + Π` is invertible, then from every initial probability `ν` the variance of
 `S_n = ∑_{k < n} f (X k)` divided by `n` tends to the asymptotic variance `σ²(f)`. The chain may be
-periodic. -/
-theorem Invariant.tendsto_variance_sum_div (hπ : κ.Invariant π) (ν : Measure S)
+periodic and may have transient states. -/
+theorem Invariant.tendsto_variance_sum_div_of_isUnit (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (ν : Measure S)
     [IsProbabilityMeasure ν] (f : S → ℝ) :
     Tendsto (fun n : ℕ ↦ Var[fun ω : ℕ → S ↦ ∑ k ∈ range n, f (ω k); markovChainLaw ν κ] / n)
       atTop (𝓝 (κ.asymptoticVariance π f)) := by
-  obtain ⟨C, hC⟩ := hπ.exists_abs_variance_sum_sub_le f
+  obtain ⟨C, hC⟩ := hπ.exists_abs_variance_sum_sub_le hA f
   have hlim : Tendsto (fun n : ℕ ↦ C * ((n : ℝ)⁻¹ + (√(n : ℝ))⁻¹)) atTop (𝓝 0) := by
     simpa using ((tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).add (tendsto_inv_atTop_zero.comp
       (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop))).const_mul C
@@ -260,5 +252,14 @@ theorem Invariant.tendsto_variance_sum_div (hπ : κ.Invariant π) (ν : Measure
   rw [mul_assoc, add_mul, inv_mul_cancel₀ hn0.ne']
   nth_rw 3 [← Real.mul_self_sqrt hn0.le]
   rw [inv_mul_cancel_left₀ hs]
+
+/-- **The variance of the sums along an irreducible finite Markov chain.** From every initial
+probability `ν`, the variance of `S_n = ∑_{k < n} f (X k)` divided by `n` tends to the asymptotic
+variance `σ²(f)`. The chain may be periodic. -/
+theorem Invariant.tendsto_variance_sum_div [IsIrreducible Measure.count κ] (hπ : κ.Invariant π)
+    (ν : Measure S) [IsProbabilityMeasure ν] (f : S → ℝ) :
+    Tendsto (fun n : ℕ ↦ Var[fun ω : ℕ → S ↦ ∑ k ∈ range n, f (ω k); markovChainLaw ν κ] / n)
+      atTop (𝓝 (κ.asymptoticVariance π f)) :=
+  hπ.tendsto_variance_sum_div_of_isUnit (isUnit_one_sub_transitionMatrix_add_stationaryMatrix π) ν f
 
 end ProbabilityTheory.Kernel
