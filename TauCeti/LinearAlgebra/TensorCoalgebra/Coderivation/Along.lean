@@ -56,6 +56,8 @@ components moreover satisfy the suspended component equation of a homotopy.
 * `TauCeti.ReducedTensorWords.letter_comp_coderivAlong` and
   `TauCeti.ReducedTensorWords.deconcatenation_comp_coderivAlong`: `coderivAlong P Q h` has letter
   component `h` and, for coalgebra morphisms `P` and `Q`, is a coderivation along them.
+* `TauCeti.ReducedTensorWords.coderivAlong_add` and `TauCeti.ReducedTensorWords.coderivAlong_smul`:
+  it is linear in `h`, for arbitrary linear maps `P` and `Q`.
 * `TauCeti.ReducedTensorWords.coderivAlong_id`: along the identity it is the coderivation
   `TauCeti.ReducedTensorWords.coderiv`.
 * `TauCeti.ReducedTensorWords.isHomogeneous_coderivAlong`: it has the degree of `h` when `P` and
@@ -150,10 +152,11 @@ private theorem coderivAlong_of_tprod (P Q : ReducedTensorWords R M →ₗ[R] Re
       subword_eq_of_tprod R x (a := d.val) (b := n - d.val) (by omega) (by omega), toModule_of]
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.add_apply,
       TensorPower.splitAt_tprod, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply]
-    have hl : (PiTensorProduct.tprod R fun i : Fin d.val ↦ x (Fin.castLE d.isLt.le i)) =
-        PiTensorProduct.tprod R fun j : Fin d.val ↦ x ⟨0 + j.val, by omega⟩ :=
-      congrArg _ (funext fun j ↦ congrArg x (Fin.ext (by simp)))
-    rw [hl]
+    congr 1
+    · congr 3
+      exact of_tprod_congr R M hd rfl fun j ↦ congrArg x (Fin.ext (by simp))
+    · congr 4
+      exact of_tprod_congr R M hd rfl fun j ↦ congrArg x (Fin.ext (by simp))
 
 /-- The recursive evaluation rule of `coderivAlong P Q h` on a block of a tensor word: either the
 whole block is collapsed to the letter `h(B)`, or a nonempty first block of `d` letters is split
@@ -167,28 +170,21 @@ theorem coderivAlong_subword (P Q : ReducedTensorWords R M →ₗ[R] ReducedTens
           (prepend R N (h (subword R x a d)) (Q (subword R x (a + d) (b - d))) +
             prepend R N (letter R N (P (subword R x a d)))
               (coderivAlong R P Q h (subword R x (a + d) (b - d)))) := by
-  by_cases hab : 0 < b ∧ a + b ≤ n
-  · obtain ⟨hb, hab⟩ := hab
-    have hy : ∀ c d : ℕ, c + d ≤ b → subword R (fun j : Fin b ↦ x ⟨a + j.val, by omega⟩) c d =
-        subword R x (a + c) d := fun c d hcd ↦
-      subword_congr R _ x hcd (by omega) fun j hj ↦ congrArg x (Fin.ext (by simp only; omega))
-    have hx := congrArg (coderivAlong R P Q h) (subword_eq_of_tprod R x hb hab)
-    rw [hx, coderivAlong_of_tprod P Q h hb, hy 0 b (by omega), Nat.add_zero]
+  have e := map_subword_eq_of_map_subword_zero R (coderivAlong R P Q h) (fun b S ↦
+      ofLetter R N (h (S 0 b)) +
+        ∑ d ∈ Finset.range b, (prepend R N (h (S 0 d)) (Q (S d (b - d))) +
+          prepend R N (letter R N (P (S 0 d))) (coderivAlong R P Q h (S d (b - d)))))
+    (fun b S S' hS ↦ ?_) (fun b S hS ↦ ?_) (fun x hn ↦ ?_) x a b
+  · simpa only [Nat.add_zero] using e
+  · rw [hS 0 b (by omega)]
     congr 1
     refine Finset.sum_congr rfl fun d hd ↦ ?_
     rw [Finset.mem_range] at hd
-    rw [hy 0 d (by omega), hy d (b - d) (by omega), Nat.add_zero]
-  · have hzero : subword R x a b = 0 := by
-      rcases not_and_or.1 hab with hb | hab
-      · rw [show b = 0 by omega, subword_length_zero]
-      · exact subword_eq_zero_of_lt_add R x (by omega)
-    rw [hzero, map_zero, map_zero, map_zero, zero_add]
-    refine (Finset.sum_eq_zero fun d hd ↦ ?_).symm
-    rw [Finset.mem_range] at hd
-    rcases not_and_or.1 hab with hb | hab
-    · omega
-    · rw [subword_eq_zero_of_lt_add R x (a := a + d) (by omega), map_zero, map_zero, map_zero,
-        map_zero, zero_add]
+    rw [hS 0 d (by omega), hS d (b - d) (by omega)]
+  · rw [show S 0 b = 0 from b.sub_zero ▸ hS 0 b.zero_le, map_zero, map_zero, zero_add]
+    exact Finset.sum_eq_zero fun d hd ↦ by
+      rw [hS d (Finset.mem_range.1 hd).le, map_zero, map_zero, map_zero, map_zero, zero_add]
+  · rw [← coderivAlong_of_tprod P Q h hn, of_tprod_eq_subword R hn]
 
 /-- The letter component of `coderivAlong P Q h` is `h`: every other word it produces has length
 at least two. -/
@@ -216,6 +212,66 @@ theorem coderivAlong_ofLetter (P Q : ReducedTensorWords R M →ₗ[R] ReducedTen
   simp only [subword_one R M _ Nat.one_pos, Finset.sum_range_one, subword_length_zero, map_zero,
     LinearMap.zero_apply, add_zero] at e
   exact e
+
+/-- A linear map satisfying the recursion `TauCeti.ReducedTensorWords.coderivAlong_subword` of
+`coderivAlong P Q h` is `coderivAlong P Q h`. -/
+private theorem eq_coderivAlong_of_subword
+    {P Q D : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N}
+    {h : ReducedTensorWords R M →ₗ[R] N}
+    (hD : ∀ {n : ℕ} (x : Fin n → M) (a b : ℕ), D (subword R x a b) =
+      ofLetter R N (h (subword R x a b)) +
+        ∑ d ∈ Finset.range b,
+          (prepend R N (h (subword R x a d)) (Q (subword R x (a + d) (b - d))) +
+            prepend R N (letter R N (P (subword R x a d))) (D (subword R x (a + d) (b - d))))) :
+    D = coderivAlong R P Q h := by
+  refine linearMap_ext R M fun n x ↦ ?_
+  rw [of_tprod_eq_subword R n.property]
+  -- By induction on the length of a block.
+  suffices key : ∀ b a, D (subword R x a b) = coderivAlong R P Q h (subword R x a b) from key _ 0
+  intro b
+  induction b using Nat.strong_induction_on with
+  | _ b ih =>
+    intro a
+    rw [hD, coderivAlong_subword]
+    refine congrArg _ (Finset.sum_congr rfl fun d hd ↦ ?_)
+    rw [Finset.mem_range] at hd
+    rcases Nat.eq_zero_or_pos d with rfl | hd0
+    · simp only [subword_length_zero, map_zero, LinearMap.zero_apply]
+    · rw [ih (b - d) (by omega)]
+
+/-- The Taylor expansion along `P` and `Q` is additive in the letter component. -/
+@[simp]
+theorem coderivAlong_add (P Q : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N)
+    (h₁ h₂ : ReducedTensorWords R M →ₗ[R] N) :
+    coderivAlong R P Q (h₁ + h₂) = coderivAlong R P Q h₁ + coderivAlong R P Q h₂ :=
+  (eq_coderivAlong_of_subword fun x a b ↦ by
+    rw [LinearMap.add_apply, coderivAlong_subword P Q h₁, coderivAlong_subword P Q h₂]
+    simp only [LinearMap.add_apply, map_add, Finset.sum_add_distrib]
+    abel).symm
+
+/-- The Taylor expansion along `P` and `Q` is `R`-linear in the letter component. -/
+@[simp]
+theorem coderivAlong_smul (P Q : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N) (c : R)
+    (h : ReducedTensorWords R M →ₗ[R] N) :
+    coderivAlong R P Q (c • h) = c • coderivAlong R P Q h :=
+  (eq_coderivAlong_of_subword fun x a b ↦ by
+    rw [LinearMap.smul_apply, coderivAlong_subword P Q h]
+    simp only [LinearMap.smul_apply, map_smul, smul_add, Finset.smul_sum]).symm
+
+/-- The Taylor expansion along `P` and `Q` of the zero letter component is zero. -/
+@[simp]
+theorem coderivAlong_zero (P Q : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N) :
+    coderivAlong R P Q (0 : ReducedTensorWords R M →ₗ[R] N) = 0 := by
+  simpa using coderivAlong_smul P Q (0 : R) 0
+
+/-- The Taylor expansion along `P` and `Q` of a finite sum of letter components is the sum of
+their Taylor expansions. -/
+@[simp]
+theorem coderivAlong_sum (P Q : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N)
+    {ι : Type*} (s : Finset ι) (h : ι → ReducedTensorWords R M →ₗ[R] N) :
+    coderivAlong R P Q (∑ i ∈ s, h i) = ∑ i ∈ s, coderivAlong R P Q (h i) :=
+  map_sum (⟨⟨coderivAlong R P Q, coderivAlong_zero P Q⟩, coderivAlong_add P Q⟩ :
+    (ReducedTensorWords R M →ₗ[R] N) →+ _) h s
 
 /-- The cuts of a block with the left half expanded by `coderivAlong P Q h` and the right half
 mapped by `Q`, grouped by the block collapsed by `h` and the cut position. -/
@@ -298,9 +354,10 @@ section Graded
 variable {R : Type uR} {M : Type uM} {N : Type uN} [CommRing R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] {G : InternalGrading R M ℤ} {H : InternalGrading R N ℤ}
 
-/-- **The Taylor expansion along two coalgebra morphisms has the degree of its letter
-component**, when the two morphisms have degree zero: each of its words collapses one block by
-`h` and the other blocks by components of degree zero. -/
+/-- **The Taylor expansion along two linear maps of degree zero has the degree of its letter
+component**: by the recursion `TauCeti.ReducedTensorWords.coderivAlong_subword`, each of its words
+is `h(B)` followed by `Q` of the rest, or `π P(B)` followed by the expansion of the rest, where
+`π P` and `Q` have degree zero. -/
 theorem isHomogeneous_coderivAlong {P Q : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N}
     (hP : LinearMap.IsHomogeneous P (gradedPiece G) (gradedPiece H) 0)
     (hQ : LinearMap.IsHomogeneous Q (gradedPiece G) (gradedPiece H) 0)
@@ -391,6 +448,38 @@ theorem gradedCoderivAlong_ofLetter (q : ℤ)
     (h : ReducedTensorWords R M →ₗ[R] N) (a : M) :
     gradedCoderivAlong G q F F' h (ofLetter R M a) = ofLetter R N (h (ofLetter R M a)) :=
   coderivAlong_ofLetter _ _ h a
+
+/-- The graded coderivation along `F` and `F'` is additive in the letter component. -/
+@[simp]
+theorem gradedCoderivAlong_add (q : ℤ) (F F' : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N)
+    (h₁ h₂ : ReducedTensorWords R M →ₗ[R] N) :
+    gradedCoderivAlong G q F F' (h₁ + h₂) =
+      gradedCoderivAlong G q F F' h₁ + gradedCoderivAlong G q F F' h₂ :=
+  coderivAlong_add _ _ h₁ h₂
+
+/-- The graded coderivation along `F` and `F'` is `R`-linear in the letter component. -/
+@[simp]
+theorem gradedCoderivAlong_smul (q : ℤ)
+    (F F' : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N) (c : R)
+    (h : ReducedTensorWords R M →ₗ[R] N) :
+    gradedCoderivAlong G q F F' (c • h) = c • gradedCoderivAlong G q F F' h :=
+  coderivAlong_smul _ _ c h
+
+/-- The graded coderivation along `F` and `F'` with the zero letter component is zero. -/
+@[simp]
+theorem gradedCoderivAlong_zero (q : ℤ)
+    (F F' : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N) :
+    gradedCoderivAlong G q F F' (0 : ReducedTensorWords R M →ₗ[R] N) = 0 :=
+  coderivAlong_zero _ _
+
+/-- The graded coderivation along `F` and `F'` with a finite sum of letter components is the sum
+of the graded coderivations. -/
+@[simp]
+theorem gradedCoderivAlong_sum (q : ℤ)
+    (F F' : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N) {ι : Type*} (s : Finset ι)
+    (h : ι → ReducedTensorWords R M →ₗ[R] N) :
+    gradedCoderivAlong G q F F' (∑ i ∈ s, h i) = ∑ i ∈ s, gradedCoderivAlong G q F F' (h i) :=
+  coderivAlong_sum _ _ s h
 
 /-- **A coderivation along two coalgebra morphisms is the expansion of its letter component.** -/
 theorem IsGradedCoderivationAlong.eq_gradedCoderivAlong {q : ℤ}

@@ -133,28 +133,20 @@ theorem coalgHom_subword (f : ReducedTensorWords R M →ₗ[R] N) {n : ℕ} (x :
       ofLetter R N (f (subword R x a b)) +
         ∑ d ∈ Finset.range b,
           prepend R N (f (subword R x a d)) (coalgHom R f (subword R x (a + d) (b - d))) := by
-  by_cases h : 0 < b ∧ a + b ≤ n
-  · obtain ⟨hb, hab⟩ := h
-    have hy : ∀ c d : ℕ, c + d ≤ b → subword R (fun j : Fin b ↦ x ⟨a + j.val, by omega⟩) c d =
-        subword R x (a + c) d := fun c d hcd ↦
-      subword_congr R _ x hcd (by omega) fun j hj ↦ congrArg x (Fin.ext (by simp only; omega))
-    have hx := congrArg (coalgHom R f) (subword_eq_of_tprod R x hb hab)
-    rw [hx, coalgHom_of_tprod f hb, hy 0 b (by omega), Nat.add_zero]
+  have e := map_subword_eq_of_map_subword_zero R (coalgHom R f) (fun b S ↦
+      ofLetter R N (f (S 0 b)) +
+        ∑ d ∈ Finset.range b, prepend R N (f (S 0 d)) (coalgHom R f (S d (b - d))))
+    (fun b S S' hS ↦ ?_) (fun b S hS ↦ ?_) (fun x hn ↦ ?_) x a b
+  · simpa only [Nat.add_zero] using e
+  · rw [hS 0 b (by omega)]
     congr 1
     refine Finset.sum_congr rfl fun d hd ↦ ?_
     rw [Finset.mem_range] at hd
-    rw [hy 0 d (by omega), hy d (b - d) (by omega), Nat.add_zero]
-  · have hzero : subword R x a b = 0 := by
-      rcases not_and_or.1 h with hb | hab
-      · have hb0 : b = 0 := by omega
-        rw [hb0, subword_length_zero]
-      · exact subword_eq_zero_of_lt_add R x (by omega)
-    rw [hzero, map_zero, map_zero, map_zero, zero_add]
-    refine (Finset.sum_eq_zero fun d hd ↦ ?_).symm
-    rw [Finset.mem_range] at hd
-    rcases not_and_or.1 h with hb | hab
-    · omega
-    · rw [subword_eq_zero_of_lt_add R x (a := a + d) (by omega), map_zero, map_zero]
+    rw [hS 0 d (by omega), hS d (b - d) (by omega)]
+  · rw [show S 0 b = 0 from b.sub_zero ▸ hS 0 b.zero_le, map_zero, map_zero, zero_add]
+    exact Finset.sum_eq_zero fun d hd ↦ by
+      rw [hS d (Finset.mem_range.1 hd).le, map_zero, map_zero]
+  · rw [← coalgHom_of_tprod f hn, of_tprod_eq_subword R hn]
 
 /-- The Taylor expansion of `f` has Taylor components `f`: every word it produces from more than
 one block has length at least two. -/
