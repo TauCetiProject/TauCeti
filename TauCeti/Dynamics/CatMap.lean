@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.TorusAutomorphism
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
+import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -54,6 +55,7 @@ every point, so:
 * `TauCeti.catMap`, `TauCeti.catMap_def`: the matrix `!![2, 1; 1, 1]`.
 * `TauCeti.reindex_catMap_mem_symplecticGroup`: `P` is symplectic.
 * `TauCeti.charpolyRev_catMap`, `TauCeti.det_one_sub_catMap`: `det (1 - t P)` and `det (1 - P)`.
+* `TauCeti.aroots_charpoly_catMap`: the complex characteristic roots of `P` are `(3 ± √5) / 2`.
 * `TauCeti.isSpectrallyHyperbolic_catMap`: `P` is hyperbolic, with no complex eigenvalue of
   modulus `1`.
 * `TauCeti.det_one_sub_catMap_pow_neg`: `det (1 - P ^ n) < 0` for `n ≠ 0`.
@@ -106,6 +108,20 @@ theorem charpolyRev_catMap : catMap.charpolyRev = 1 - 3 * X + X ^ 2 := by
   rw [charpolyRev, det_fin_two]
   simp [catMap_def]
   ring
+
+/-- The complex characteristic roots of the cat map are `(3 + √5) / 2` and `(3 - √5) / 2`. -/
+theorem aroots_charpoly_catMap :
+    catMap.charpoly.aroots ℂ = {(((3 + √5) / 2 : ℝ) : ℂ), (((3 - √5) / 2 : ℝ) : ℂ)} := by
+  have h5 : ((√5 : ℝ) : ℂ) ^ 2 = 5 := by
+    rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
+    norm_num
+  have hp : catMap.charpoly = C 1 * X ^ 2 + C (-3) * X + C 1 := by
+    rw [charpoly_fin_two, det_catMap, catMap_def]
+    simp [trace_fin_two, sub_eq_add_neg]
+  rw [hp, aroots_quadratic_eq_pair_iff_of_ne_zero' (by simp)]
+  simp only [algebraMap_int_eq, eq_intCast]
+  push_cast
+  exact ⟨by ring, by linear_combination -h5 / 4⟩
 
 /-- **The cat map is hyperbolic.** No complex root of its characteristic polynomial `X² - 3X + 1`
 has modulus `1`, since its trace `3` exceeds `1 + det = 2`

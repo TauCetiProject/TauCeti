@@ -8,13 +8,14 @@ module
 public import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.TopologicalEntropy.AdditiveBowen
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Toral Bowen covering estimates in real coordinates
 
 The coordinate quotient carries Lebesgue measure in a unit fundamental box to torus volume
-by `TauCeti.UnitAddTorus.map_coe_restrict_pi_Ioc`. It intertwines the real matrix action with
+by `TauCeti.UnitAddTorus.measurePreserving_coe_pi_Ioc`. It intertwines the real matrix action with
 the toral endomorphism by `TauCeti.toralEndomorphism_coe_pi`. The quotient does not
 increase any coordinate norm. Hence the Lebesgue volume of a small real Bowen ball bounds the
 toral Bowen-ball volume from below. The packing estimate for additive endomorphisms then bounds
@@ -35,30 +36,11 @@ variable {ι : Type*} [Fintype ι]
 
 variable (A : Matrix ι ι ℤ)
 
-/-- The coordinate quotient `ℝ^ι → (ℝ / ℤ)^ι` carries Lebesgue measure on the centered fundamental
-box to the volume of the torus. -/
-private theorem measurePreserving_coe_centeredBox :
-    MeasurePreserving (fun (x : ι → ℝ) i ↦ (x i : UnitAddCircle) : (ι → ℝ) → UnitAddTorus ι)
-      (volume.restrict (univ.pi fun _ ↦ Ioc (-(1 / 2 : ℝ)) (-(1 / 2) + 1))) volume := by
-  refine ⟨measurable_pi_iff.2 fun i ↦ AddCircle.measurable_mk'.comp (measurable_pi_apply i), ?_⟩
-  rw [UnitAddTorus.volume_eq_pi_haarAddCircle]
-  simpa only [Nat.cast_one, one_pow, one_smul] using
-    UnitAddTorus.map_coe_restrict_pi_Ioc (fun _ : ι ↦ -(1 / 2)) 1
-
 /-- The coordinate quotient intertwines the real matrix action with the toral endomorphism. -/
 private theorem semiconj_coe_mulVec_toralEndomorphism :
     Function.Semiconj (fun (x : ι → ℝ) i ↦ (x i : UnitAddCircle) : (ι → ℝ) → UnitAddTorus ι)
       (fun x ↦ (A.map (Int.castRingHom ℝ)).mulVec x) (toralEndomorphism A) :=
   fun x ↦ (toralEndomorphism_coe_pi A x).symm
-
-/-- Bowen balls of a toral endomorphism are measurable. -/
-private theorem measurableSet_dynEntourage_ball_toralEndomorphism (r : ℝ) (n : ℕ)
-    (x : UnitAddTorus ι) :
-    MeasurableSet ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball x) := by
-  have h := isOpen.dynEntourage (toralEndomorphism A).continuous
-    (isOpen_lt continuous_dist continuous_const : IsOpen {p : UnitAddTorus ι × UnitAddTorus ι |
-      dist p.1 p.2 < r}) n
-  exact (h.preimage (continuous_id.prodMk continuous_const)).measurableSet
 
 /-- A real Bowen ball centered at zero with radius at most half a period fits inside the
 centered fundamental box and has volume at most the toral Bowen-ball volume. -/
@@ -67,9 +49,10 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
     volume ((dynEntourage (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
       {p | dist p.1 p.2 < r} n).ball 0) ≤
     volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) := by
-  have hq := measurePreserving_coe_centeredBox (ι := ι)
+  have hq := UnitAddTorus.measurePreserving_coe_pi_Ioc fun _ : ι ↦ -(1 / 2 : ℝ)
   rw [← hq.map_eq,
-    Measure.map_apply hq.measurable (measurableSet_dynEntourage_ball_toralEndomorphism A r n 0),
+    Measure.map_apply hq.measurable (measurableSet_dynEntourage_dist_lt_ball
+      (map_continuous (toralEndomorphism A)) r n 0),
     Measure.restrict_apply' (.univ_pi fun _ ↦ measurableSet_Ioc)]
   refine measure_mono fun x hx ↦ ?_
   have hnorm : ∀ k < n, ‖(fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)^[k] x‖ < r :=
@@ -94,9 +77,10 @@ theorem volume_bowenBall_toralEndomorphism_le_mulVec {r : ℝ}
     volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) ≤
     volume ((dynEntourage (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
       {p | dist p.1 p.2 < r} n).ball 0) := by
-  have hq := measurePreserving_coe_centeredBox (ι := ι)
+  have hq := UnitAddTorus.measurePreserving_coe_pi_Ioc fun _ : ι ↦ -(1 / 2 : ℝ)
   rw [← hq.map_eq,
-    Measure.map_apply hq.measurable (measurableSet_dynEntourage_ball_toralEndomorphism A r n 0),
+    Measure.map_apply hq.measurable (measurableSet_dynEntourage_dist_lt_ball
+      (map_continuous (toralEndomorphism A)) r n 0),
     Measure.restrict_apply' (.univ_pi fun _ ↦ measurableSet_Ioc)]
   refine measure_mono fun x hx ↦ ?_
   obtain ⟨hxC, hxQ⟩ := hx

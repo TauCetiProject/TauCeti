@@ -87,15 +87,6 @@ private theorem norm_block_rescale (a : End ℝ U) (b : W ≃ₗ[ℝ] W)
         (hB.le.trans (le_max_right _ _)))
   exact max_le hfst hsnd
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- An endomorphism preserving two complementary subspaces is conjugate to the product of its
-restrictions. -/
-private theorem conj_prodEquivOfIsCompl_prodMap_restrict (f : End ℝ E) {S I : Submodule ℝ E}
-    (hSI : IsCompl S I) (hS : ∀ x ∈ S, f x ∈ S) (hI : ∀ x ∈ I, f x ∈ I) :
-    (S.prodEquivOfIsCompl I hSI).conj ((f.restrict hS).prodMap (f.restrict hI)) = f := by
-  rw [← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict hSI hS hI]
-  exact (S.prodEquivOfIsCompl I hSI).conj.apply_symm_apply f
-
 /-- A product decomposition gives a finite-horizon lower bound for the volume of a real
 Bowen ball. The first block has geometric power bounds, and the second block has uniformly
 bounded inverse powers. -/
@@ -247,7 +238,7 @@ theorem log_inv_det_restrict_le_expGrowthInf_measure_linearBowenBall (μ : Measu
     (hexpand : ∀ z ∈ (f.restrict hI).charpoly.aroots ℂ, 1 < ‖z‖) {ρ : ℝ} (hρ : 0 < ρ) :
     ENNReal.log (ENNReal.ofReal |LinearMap.det (f.restrict hI)|⁻¹) ≤
       expGrowthInf (fun n ↦ μ {x | ∀ k < n, ‖(f ^ k) x‖ < ρ}) := by
-  simpa only [conj_prodEquivOfIsCompl_prodMap_restrict f hSI hS hI] using
+  simpa only [Submodule.conj_prodEquivOfIsCompl_prodMap_restrict hSI hS hI] using
     log_inv_det_le_expGrowthInf_measure_linearBowenBall μ (S.prodEquivOfIsCompl I hSI) _ _
       hstable hexpand hρ
 
@@ -260,7 +251,7 @@ theorem expGrowthSup_measure_linearBowenBall_le_log_inv_det_restrict (μ : Measu
     (ρ : ℝ) :
     expGrowthSup (fun n ↦ μ {x | ∀ k < n, ‖(f ^ k) x‖ < ρ}) ≤
       ENNReal.log (ENNReal.ofReal |LinearMap.det (f.restrict hI)|⁻¹) := by
-  simpa only [conj_prodEquivOfIsCompl_prodMap_restrict f hSI hS hI] using
+  simpa only [Submodule.conj_prodEquivOfIsCompl_prodMap_restrict hSI hS hI] using
     expGrowthSup_measure_linearBowenBall_le_log_inv_det μ (S.prodEquivOfIsCompl I hSI)
       (f.restrict hS) (f.restrict hI) hdet ρ
 

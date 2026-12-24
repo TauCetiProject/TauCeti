@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.RingTheory.Nilpotent.Log
 import TauCeti.Algebra.Module.Equiv.Basic
@@ -50,6 +51,8 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
   `LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff`: for `f` nilpotent and `g` bijective,
   the generalized kernel and the stable range of `e.conj (f.prodMap g)` are the images under `e`
   of the first and the second factor.
+* `Submodule.conj_prodEquivOfIsCompl_prodMap_restrict`: an endomorphism preserving two
+  complementary submodules is conjugate to the product of its restrictions.
 -/
 
 public section
@@ -257,6 +260,14 @@ theorem _root_.Module.End.iSup_maxGenEigenspace_prodMap (f : Module.End K V) (g 
       Submodule.map_le_iff_le_comap.mpr (iSup_le fun μ v hv ↦ hmem (zero_mem _) hv)
     simpa using Submodule.add_mem _ (h1 (Submodule.mem_map_of_mem hx))
       (h2 (Submodule.mem_map_of_mem hy))
+
+/-- An endomorphism `f` preserving two complementary submodules `p` and `q` is the conjugate by
+`p.prodEquivOfIsCompl q h` of the product of its restrictions to `p` and `q`. -/
+theorem _root_.Submodule.conj_prodEquivOfIsCompl_prodMap_restrict {p q : Submodule K V}
+    (h : IsCompl p q) {f : Module.End K V} (hp : p ∈ f.invtSubmodule) (hq : q ∈ f.invtSubmodule) :
+    (p.prodEquivOfIsCompl q h).conj ((f.restrict hp).prodMap (f.restrict hq)) = f := by
+  rw [← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict h hp hq]
+  exact (p.prodEquivOfIsCompl q h).conj.apply_symm_apply f
 
 /-- The componentwise product of two semisimple endomorphisms is semisimple. -/
 theorem _root_.Module.End.IsSemisimple.prodMap {f : Module.End K V} {g : Module.End K W}

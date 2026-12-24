@@ -27,34 +27,6 @@ open MeasureTheory Polynomial
 
 namespace TauCeti
 
-/-- The complex characteristic roots of the cat map are `(3 + √5) / 2` and `(3 - √5) / 2`. -/
-theorem aroots_charpoly_catMap :
-    catMap.charpoly.aroots ℂ = {(((3 + √5) / 2 : ℝ) : ℂ), (((3 - √5) / 2 : ℝ) : ℂ)} := by
-  have h5 : ((√5 : ℝ) : ℂ) ^ 2 = 5 := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
-    norm_num
-  have h : catMap.charpoly.map (algebraMap ℤ ℂ) =
-      (X - C (((3 + √5) / 2 : ℝ) : ℂ)) * (X - C (((3 - √5) / 2 : ℝ) : ℂ)) := by
-    have hC : (C (((3 + √5) / 2 : ℝ) : ℂ) + C (((3 - √5) / 2 : ℝ) : ℂ) : ℂ[X]) = 3 ∧
-        (C (((3 + √5) / 2 : ℝ) : ℂ) * C (((3 - √5) / 2 : ℝ) : ℂ) : ℂ[X]) = 1 := by
-      constructor
-      · rw [← C_add, show (3 : ℂ[X]) = C 3 from (map_ofNat C 3).symm]
-        congr 1
-        push_cast
-        ring
-      · rw [← C_mul, ← C_1]
-        congr 1
-        push_cast
-        linear_combination -h5 / 4
-    have hp : catMap.charpoly.map (algebraMap ℤ ℂ) = X ^ 2 - 3 * X + 1 := by
-      rw [Matrix.charpoly_fin_two, det_catMap, catMap_def]
-      simp [Matrix.trace_fin_two]
-    rw [hp]
-    linear_combination (X : ℂ[X]) * hC.1 - hC.2
-  rw [aroots_def, h, roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)),
-    roots_X_sub_C, roots_X_sub_C]
-  rfl
-
 /-- The sum of `log ‖λ‖` over the expanding characteristic roots of the cat map is
 `log ((3 + √5) / 2)`. -/
 private theorem sum_log_norm_aroots_catMap :

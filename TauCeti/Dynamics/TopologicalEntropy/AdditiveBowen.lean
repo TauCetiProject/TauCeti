@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Analysis.Normed.Group.Uniform
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 
 /-!
 # Bowen covering estimates for additive endomorphisms
@@ -83,15 +84,12 @@ theorem card_mul_measure_dynEntourage_dist_lt_ball_le (T : G →+ G) (hT : Conti
   have hsU : IsDynNetIn T univ U n s := hs
   have hd : (s : Set G).PairwiseDisjoint fun x ↦ (dynEntourage T U n).ball x := by
     simpa only [hi] using hsU.2
-  have hm (x : G) : MeasurableSet ((dynEntourage T U n).ball x) := by
-    have hU : IsOpen U := isOpen_lt continuous_dist continuous_const
-    exact ((isOpen.dynEntourage hT hU n).preimage
-      (continuous_id.prodMk continuous_const)).measurableSet
   calc (s.card : ℝ≥0∞) * μ ((dynEntourage T U n).ball 0)
       = ∑ x ∈ s, μ ((dynEntourage T U n).ball x) := by
         simp only [U, measure_dynEntourage_dist_lt_ball μ T r n, Finset.sum_const, nsmul_eq_mul]
     _ = μ (⋃ x ∈ s, (dynEntourage T U n).ball x) :=
-      (measure_biUnion_finset hd (fun x _ ↦ hm x)).symm
+      (measure_biUnion_finset hd fun x _ ↦
+        TauCeti.measurableSet_dynEntourage_dist_lt_ball hT r n x).symm
     _ ≤ μ univ := measure_mono (subset_univ _)
 
 /-- The maximal Bowen-net cardinality is bounded by reciprocal Bowen-ball probability. -/

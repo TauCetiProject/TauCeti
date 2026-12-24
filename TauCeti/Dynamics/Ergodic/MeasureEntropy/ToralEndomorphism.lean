@@ -15,6 +15,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
 import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.Dynamics.TopologicalEntropy.ToralEndomorphism.Spectral
 import TauCeti.InformationTheory.ConditionalLabelEntropy.ExtendedLog
+import TauCeti.Order.CompleteLattice.Basic
 
 /-!
 # Measure entropy of toral endomorphisms
@@ -42,6 +43,10 @@ measure entropy by Goodwyn's inequality.
 
 ## References
 
+* R. Bowen, *Entropy for group endomorphisms and homogeneous spaces*, Trans. Amer. Math. Soc. 153
+  (1971), 401–414.
+* P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, §8.4.
 * M. Brin and A. Katok, *On local entropy*, Lecture Notes in Math. 1007 (1983), pp. 30–38.
 -/
 
@@ -50,7 +55,6 @@ public section
 namespace TauCeti
 
 open Dynamics ExpGrowth Filter MeasureTheory Polynomial Set
-open scoped ENNReal
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -80,13 +84,6 @@ private theorem exists_forall_expGrowth_volume_bowenBall_toralEndomorphism (A : 
   rw [expGrowthInf_congr heq, expGrowthSup_congr heq]
   exact ⟨expGrowthInf_volume_bowenBall_mulVec A hr, expGrowthSup_volume_bowenBall_mulVec A hr⟩
 
-/-- The rate function `r ↦ R r` of the information of Bowen balls increases as `r` decreases, so its
-supremum over `r > 0` is its value at small radii. -/
-private theorem iSup_pos_eq_of_antitone {R : ℝ → ℝ≥0∞} (hR : Antitone R) {r₀ : ℝ} (hr₀ : 0 < r₀)
-    {c : ℝ≥0∞} (h : ∀ r > 0, r ≤ r₀ → R r = c) : ⨆ (r : ℝ) (_ : 0 < r), R r = c := by
-  refine le_antisymm (iSup₂_le fun r hr ↦ ?_) (le_iSup₂_of_le r₀ hr₀ (h r₀ hr₀ le_rfl).ge)
-  exact (hR (min_le_left r r₀)).trans_eq (h _ (lt_min hr hr₀) (min_le_right _ _))
-
 /-- **Lower local entropy of toral endomorphisms.** At every point of the torus, the lower local
 entropy of `volume` for the toral endomorphism of an integer matrix `A` is `∑ log ‖λ‖`, over the
 complex characteristic roots `λ` of `A` with `1 < ‖λ‖`, counted with multiplicity. -/
@@ -95,7 +92,7 @@ theorem lowerLocalEntropy_toralEndomorphism (A : Matrix ι ι ℤ) (x : UnitAddT
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
   obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A x
   rw [lowerLocalEntropy_def]
-  refine iSup_pos_eq_of_antitone (fun _ _ hr ↦
+  refine Antitone.biSup_gt_eq_of_forall_le (fun _ _ hr ↦
     liminf_le_liminf (.of_forall fun n ↦ atomInformation_bowenBall_div_anti hr n)) hr₀
     fun r hr hrr₀ ↦ ?_
   rw [liminf_atomInformation_div_eq, (h r hr hrr₀).2, ← EReal.coe_neg, neg_neg,
@@ -109,7 +106,7 @@ theorem upperLocalEntropy_toralEndomorphism (A : Matrix ι ι ℤ) (x : UnitAddT
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
   obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A x
   rw [upperLocalEntropy_def]
-  refine iSup_pos_eq_of_antitone (fun _ _ hr ↦
+  refine Antitone.biSup_gt_eq_of_forall_le (fun _ _ hr ↦
     limsup_le_limsup (.of_forall fun n ↦ atomInformation_bowenBall_div_anti hr n)) hr₀
     fun r hr hrr₀ ↦ ?_
   rw [limsup_atomInformation_div_eq, (h r hr hrr₀).1, ← EReal.coe_neg, neg_neg,
@@ -124,14 +121,6 @@ theorem measureEntropy_toralEndomorphism {A : Matrix ι ι ℤ} (hA : A.det ≠ 
   rw [← (measurePreserving_toralEndomorphism hA).lintegral_lowerLocalEntropy]
   simp only [lowerLocalEntropy_toralEndomorphism, lintegral_const, measure_univ, mul_one]
 
-/-- The sum of `log ‖λ‖` over the characteristic roots of modulus greater than one is
-nonnegative. -/
-private theorem sum_log_norm_aroots_nonneg (A : Matrix ι ι ℤ) :
-    0 ≤ (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum :=
-  Multiset.sum_nonneg fun y hy ↦ by
-    obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hy
-    exact Real.log_nonneg (Multiset.mem_filter.1 hz).2.le
-
 /-- **Topological entropy of toral endomorphisms.** For an integer matrix `A` with `det A ≠ 0`, the
 topological entropy of the toral endomorphism of `A` is `∑ log ‖λ‖`, over the complex
 characteristic roots `λ` of `A` with `1 < ‖λ‖`, counted with multiplicity. -/
@@ -142,7 +131,7 @@ theorem coverEntropy_toralEndomorphism {A : Matrix ι ι ℤ} (hA : A.det ≠ 0)
   have h := measureEntropy_le_coverEntropy (measurePreserving_toralEndomorphism hA)
     (toralEndomorphism A).continuous
   rwa [measureEntropy_toralEndomorphism hA, EReal.coe_ennreal_ofReal,
-    max_eq_left (sum_log_norm_aroots_nonneg A)] at h
+    max_eq_left (sum_log_norm_aroots_nonneg A.charpoly)] at h
 
 /-- **Haar measure has maximal entropy.** For an integer matrix `A` with `det A ≠ 0`, `volume` is a
 measure of maximal entropy for the toral endomorphism of `A`. -/
@@ -151,6 +140,6 @@ theorem isMeasureOfMaximalEntropy_volume_toralEndomorphism {A : Matrix ι ι ℤ
   refine .of_mem_invariantProbabilities
     (mem_invariantProbabilities.2 (measurePreserving_toralEndomorphism hA)) ?_
   rw [ProbabilityMeasure.coe_mk, measureEntropy_toralEndomorphism hA, EReal.coe_ennreal_ofReal,
-    max_eq_left (sum_log_norm_aroots_nonneg A), coverEntropy_toralEndomorphism hA]
+    max_eq_left (sum_log_norm_aroots_nonneg A.charpoly), coverEntropy_toralEndomorphism hA]
 
 end TauCeti
