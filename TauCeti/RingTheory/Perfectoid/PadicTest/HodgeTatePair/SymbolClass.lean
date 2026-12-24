@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.ExtClass
-public import TauCeti.Algebra.Homology.Ext.FunctorCocycle.Precomp
+public import TauCeti.Algebra.Homology.Ext.FunctorCocycle
 public import TauCeti.Algebra.Category.CommAlgCat.UnimodularUnits
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Thickening.Units
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.GrothendieckSymbol.DegreeOne
@@ -24,7 +24,8 @@ product of
 
 ## Main definitions and statements
 
-* `TauCeti.PadicTest.HodgeTatePair.symbolUnitsClass`: the degree-two class above.
+* `TauCeti.PadicTest.HodgeTatePair.symbolUnitsClass`: the degree-two class above
+  (`symbolUnitsClass_def`).
 * `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_symbolClass_one`:
   `λ_1 [dT/T] = -restrictToPairs symbolUnitsClass`.
 
@@ -36,13 +37,14 @@ followed by the form `dT/T` (`pairForm`), the contraction class and the projecti
 boundary class followed by the coordinate and the units class
 (`restrictComparison_symbolUnitsClass`). The two are compared by
 `FunctorCocycle.extClass_comp_mk₀` with the objectwise section `[v] ↦ b` of the units sequence, for
-the coordinate `(b, (s, m))` of `v` (`mk₀_pairForm_comp_contraction`).
+the coordinate `(b, (s, m))` of `v` (`mk₀_pairForm_comp_contractionCocycle_exteriorProj`).
 
 The sign. The maps of `B_{S,M}` are `b ↦ f(b) + ι(φ₀ m)`. For a unit `(b, (s, m))` and `w` with
 `s w = m`, `f(b) = (1 + ι(-φ₀ w)) (f(b) + ι(φ₀ m))` (`thickeningMap_eq_mul_pairRingMap`), and the
-contraction cocycle sends `dT/T = w` to `φ₀ w`. So the comparison holds for the units sequence
-precomposed with `-1` on `T`, whose first map is `t ↦ 1 + ι t`; its class is the negative of the
-class of `thickeningUnitsShortComplex`.
+contraction cocycle sends `dT/T = w` to `φ₀ w`. The first map of `thickeningUnitsShortComplex` is
+`t ↦ 1 + ι t`. The comparison therefore holds after precomposing it with `-1` on `T`, that is, for
+the sequence with first map `t ↦ 1 - ι t`, whose class is the negative of the class of
+`thickeningUnitsShortComplex`.
 
 ## References
 
@@ -54,7 +56,9 @@ class of `thickeningUnitsShortComplex`.
   from them.
 -/
 
-@[expose] public noncomputable section
+public section
+
+noncomputable section
 
 universe t t' w u
 
@@ -82,12 +86,25 @@ def symbolUnitsClass :
     Ext.{t} (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) ⋙
         cokernel (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι AddCommGrpCat.free))
       (PadicTest.genericAddCommGrp p R) 2 :=
-  ((unimodularFreeShortComplex_shortExact k 1).map_of_exact ((Functor.whiskeringLeft _ _ _).obj
+  ((unimodular.{u, 0, u} k (Fin 1)).shortExact_free.map_of_exact ((Functor.whiskeringLeft _ _ _).obj
     (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)))).extClass.comp
     ((Ext.mk₀ (Functor.whiskerLeft
       (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
       (unimodularCoordUnits k))).comp (thickeningUnitsShortComplex_shortExact hker hτ).extClass
       (zero_add 1)) (by norm_num)
+
+/-- `symbolUnitsClass` is the Yoneda product of the boundary class of `(𝔸¹, 𝔸¹ ∖ 0)` on tests with
+the units class pulled back along the coordinate. -/
+theorem symbolUnitsClass_def :
+    symbolUnitsClass.{t} hker hτ ρ =
+      ((unimodular.{u, 0, u} k (Fin 1)).shortExact_free.map_of_exact
+        ((Functor.whiskeringLeft _ _ _).obj
+          (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)))).extClass.comp
+        ((Ext.mk₀ (Functor.whiskerLeft
+          (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
+          (unimodularCoordUnits k))).comp (thickeningUnitsShortComplex_shortExact hker hτ).extClass
+          (zero_add 1)) (by norm_num) :=
+  (rfl)
 
 end SymbolUnitsClass
 
@@ -114,7 +131,7 @@ theorem thickeningMap_eq_mul_pairRingMap {P Q : HodgeTatePair p R} (f : P ⟶ Q)
 
 /-- The `B_S` component of the coordinate of a point of `𝔸¹ ∖ 0` over `B_{S,M}`, a unit of
 `B_S`. -/
-def pairUnitFst (P : HodgeTatePair p R)
+private def pairUnitFst (P : HodgeTatePair p R)
     (v : (unimodular.{u, 0, u} k (Fin 1)).toFunctor.obj ((pairAlg hker hτ ρ).obj P)) :
     P.test.Thickeningˣ :=
   Units.map (RingHom.pullbackFst P.test.thickeningProj
@@ -123,14 +140,14 @@ def pairUnitFst (P : HodgeTatePair p R)
     (isUnit_of_mem_unimodular_one k v.property).unit
 
 /-- The value of `pairUnitFst` is the `B_S` component of the coordinate. -/
-theorem val_pairUnitFst (P : HodgeTatePair p R)
+private theorem val_pairUnitFst (P : HodgeTatePair p R)
     (v : (unimodular.{u, 0, u} k (Fin 1)).toFunctor.obj ((pairAlg hker hτ ρ).obj P)) :
     (pairUnitFst hker hτ ρ P v : P.test.Thickening) =
       (show P.pairRing from (v.val : Fin 1 → (pairAlg hker hτ ρ).obj P) 0).val.1 :=
   (rfl)
 
 /-- The objectwise section `ℤ[𝔸¹ ∖ 0](B_{S,M}) → B_Sˣ`, `[v] ↦ ` the `B_S` component of `v`. -/
-def pairUnitSection (P : HodgeTatePair p R) :
+private def pairUnitSection (P : HodgeTatePair p R) :
     (pairAlg hker hτ ρ ⋙ (unimodular.{u, 0, u} k (Fin 1)).toFunctor ⋙ AddCommGrpCat.free).obj P ⟶
       ((thickeningUnitsShortComplex hker hτ).map
         ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (forgetTest p R))).X₂.obj P :=
@@ -146,8 +163,9 @@ def pairCoordUnits :
       (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
       (unimodularCoordUnits k))
 
-/-- The form `dT/T` on pairs: `ℤ[𝔸¹ ∖ 0](B_{S,M}) → ⋀_T M`, the pullback of a form
-`ω : ℤ[𝔸¹ ∖ 0] ⟶ ⋀` on square-zero extensions along `B_{S,M} → T ⊕ M`. -/
+/-- The pullback `ℤ[𝔸¹ ∖ 0](B_{S,M}) → ⋀_T M` to pairs of a map `ω : ℤ[𝔸¹ ∖ 0] ⟶ ⋀` on
+square-zero extensions, along `B_{S,M} → T ⊕ M`. When `ω` is `dT/T`, this is the form `dT/T` on
+pairs (`exists_pairForm_app_freeMk`). -/
 def pairForm
     (ω : ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeft HodgePair.sqZeroExt).toFunctor ⋙
       AddCommGrpCat.free ⟶ HodgePair.exteriorAddCommGrp) :
@@ -196,7 +214,7 @@ theorem exists_pairForm_app_freeMk
 
 
 /-- `pairUnitSection` sends a generator `[v]` to the `B_S` component of `v`. -/
-theorem pairUnitSection_freeMk (P : HodgeTatePair p R)
+private theorem pairUnitSection_freeMk (P : HodgeTatePair p R)
     (v : (unimodular.{u, 0, u} k (Fin 1)).toFunctor.obj ((pairAlg hker hτ ρ).obj P)) :
     pairUnitSection hker hτ ρ P (AddCommGrpCat.freeMk v) =
       Additive.ofMul (pairUnitFst hker hτ ρ P v) :=
@@ -207,7 +225,8 @@ theorem val_pairCoordUnits_app_freeMk (P : HodgeTatePair p R)
     (v : (unimodular.{u, 0, u} k (Fin 1)).toFunctor.obj ((pairAlg hker hτ ρ).obj P)) :
     ((Additive.toMul ((pairCoordUnits hker hτ ρ).app P (AddCommGrpCat.freeMk v)) :
         P.GenericRingˣ) : P.GenericRing) =
-      P.test.thickeningProj (pairUnitFst hker hτ ρ P v : P.test.Thickening) := by
+      P.test.thickeningProj
+        (show P.pairRing from (v.val : Fin 1 → (pairAlg hker hτ ρ).obj P) 0).val.1 := by
   -- Evaluate the composite `pairCoordUnits` pointwise.
   change ((Additive.toMul ((unimodularCoordUnits k).app _
     ((Functor.whiskerRight (pairAlgToGeneric hker hτ ρ)
@@ -216,73 +235,27 @@ theorem val_pairCoordUnits_app_freeMk (P : HodgeTatePair p R)
   rw [Functor.whiskerRight_app, Functor.comp_map, AddCommGrpCat.free_map_apply,
     unimodularCoordUnits_app_freeMk]
   -- The unit `(v' 0).unit` has value `v' 0`, for `v'` the image of `v` in `T`; both sides are
-  -- `θ(b)` for the coordinate `(b, (s, m))` of `v` (`val_pairUnitFst`).
+  -- `θ(b)` for the coordinate `(b, (s, m))` of `v`.
   exact (unimodular_toFunctor_map_apply k _ v 0).trans
     ((pairAlgToGeneric_app_apply hker hτ ρ P _).trans (pairRingToGeneric_apply P _))
 
-/-- The map from the sequence `ℤ[𝔸¹ ∖ 0] → ℤ[𝔸¹] → ℤ[𝔸¹] / ℤ[𝔸¹ ∖ 0]` over `B_{S,M}` to the same
-sequence over `T ⊕ M` on square-zero extensions, restricted to pairs, induced by
-`pairAlgToSqZero` and `Subfunctor.whiskerLeftCokernelFreeIso`. -/
-def pairToSqZeroFreeHom :
-    (unimodularFreeShortComplex k 1).map
-        ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (pairAlg hker hτ ρ)) ⟶
-      (ShortComplex.mk (Functor.whiskerRight
-          ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeft HodgePair.sqZeroExt).ι AddCommGrpCat.free)
-        (cokernel.π _) (cokernel.condition _)).map
-        ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj
-          (toHodgePair p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))) where
-  τ₁ := Functor.whiskerRight (pairAlgToSqZero hker hτ ρ)
-      ((unimodular.{u, 0, u} k (Fin 1)).toFunctor ⋙ AddCommGrpCat.free) ≫
-    Functor.whiskerLeft (toHodgePair p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
-      (Functor.whiskerRight
-        ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeftToFunctorIso HodgePair.sqZeroExt).hom
-        AddCommGrpCat.free)
-  τ₂ := Functor.whiskerRight (pairAlgToSqZero hker hτ ρ)
-      ((opOp (_root_.CommAlgCat.{u} k) ⋙ FunctorOfPoints.affineSpaceFunctor.{u, 0, u} k (Fin 1)) ⋙
-        AddCommGrpCat.free)
-  τ₃ := Functor.whiskerRight (pairAlgToSqZero hker hτ ρ)
-      (cokernel (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι AddCommGrpCat.free)) ≫
-    Functor.whiskerLeft (toHodgePair p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
-      ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeftCokernelFreeIso HodgePair.sqZeroExt).hom
-  comm₁₂ := by
-    refine NatTrans.ext (funext fun P ↦ AddCommGrpCat.free_hom_ext fun v ↦ ?_)
-    simp only [ShortComplex.map_f, unimodularFreeShortComplex, Functor.whiskeringLeft_obj_map,
-      NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
-      ConcreteCategory.comp_apply, Functor.comp_map, Subfunctor.ι_app]
-    rw [AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply,
-      AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply]
-    -- Both generators are the point `v` pushed along `B_{S,M} → T ⊕ M`; the inclusions and the
-    -- identification `whiskerLeftToFunctorIso` do not change the underlying point.
-    exact congrArg AddCommGrpCat.freeMk (Subfunctor.whiskerLeftToFunctorIso_hom_app_val _ _ _ _)
-  comm₂₃ := by
-    refine NatTrans.ext (funext fun P ↦ ?_)
-    have h₁ := (cokernel.π (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι
-      AddCommGrpCat.free)).naturality ((pairAlgToSqZero hker hτ ρ).app P)
-    have h₂ := NatTrans.congr_app
-      (Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom HodgePair.sqZeroExt
-        (unimodular.{u, 0, u} k (Fin 1)))
-      ((toHodgePair p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)).obj P)
-    simp only [ShortComplex.map_g, unimodularFreeShortComplex, Functor.whiskeringLeft_obj_map,
-      NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app, Functor.comp_obj,
-      Functor.comp_map] at h₁ h₂ ⊢
-    rw [← Category.assoc, ← h₁, Category.assoc, h₂]
-
 /-- The section `pairUnitSection` lifts the coordinate `pairCoordUnits` through the projection
 `B_S^× → T^×`. -/
-theorem pairUnitSection_comp_g (P : HodgeTatePair p R) :
+private theorem pairUnitSection_comp_g (P : HodgeTatePair p R) :
     pairUnitSection hker hτ ρ P ≫ ((thickeningUnitsShortComplex hker hτ).map
         ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (forgetTest p R))).g.app P =
       (pairCoordUnits hker hτ ρ).app P := by
   refine AddCommGrpCat.free_hom_ext fun v ↦ Additive.toMul.injective (Units.ext ?_)
   rw [ConcreteCategory.comp_apply, pairUnitSection_freeMk]
-  refine (congrArg Units.val (toMul_thickeningUnitsShortComplex_g_app hker hτ P.test _)).trans
-    (val_pairCoordUnits_app_freeMk hker hτ ρ P v).symm
+  refine (congrArg Units.val (toMul_thickeningUnitsShortComplex_g_app hker hτ P.test _)).trans ?_
+  -- `pairUnitFst` has value the `B_S` component of the coordinate (`val_pairUnitFst`).
+  exact (val_pairCoordUnits_app_freeMk hker hτ ρ P v).symm
 
 variable {ρ} in
-/-- **The cocycle identity of the section.** The failure of `pairUnitSection` to be natural is the
-contraction cocycle on `pairForm ω`, projected to `T` with the sign `-1` and mapped to `B_S^×` by
-`t ↦ 1 + ι t`; this is `thickeningMap_eq_mul_pairRingMap`. -/
-theorem pairUnitSection_cocycle
+/-- **The failure of naturality of the section.** The failure of `pairUnitSection` to be natural is
+the contraction cocycle on `pairForm ω`, projected to `T` with the sign `-1` and mapped to `B_S^×`
+by `t ↦ 1 + ι t`; this is `thickeningMap_eq_mul_pairRingMap`. -/
+private theorem pairUnitSection_comp_map
     {ω : ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeft HodgePair.sqZeroExt).toFunctor ⋙
       AddCommGrpCat.free ⟶ HodgePair.exteriorAddCommGrp}
     (hω : ∀ (X : HodgePair.{u} k)
@@ -306,7 +279,9 @@ theorem pairUnitSection_cocycle
         (AddCommGrpCat.freeMk v)) : Q.test.Thickeningˣ) : Q.test.Thickening) =
       thickeningMap f.testHom (pairUnitFst hker hτ ρ P v : P.test.Thickening) := by
     rw [ConcreteCategory.comp_apply, pairUnitSection_freeMk]
-    rfl
+    -- `X₂` of the units sequence is `additiveUnits` of `thickeningRingFunctor`.
+    exact (congrArg Units.val (CommRingCat.additiveUnits_map_apply _ _)).trans
+      (thickeningRingFunctor_map_apply _ _)
   have hκ : (-exteriorProj p R).app Q (((contractionCocycle p R).precomp
       (pairForm hker hτ ρ ω)).component f (AddCommGrpCat.freeMk v)) =
       -(f.modHom (P.freeModuleULiftEquiv w)).fst := by
@@ -336,7 +311,9 @@ theorem pairUnitSection_cocycle
         (show P.pairRing from (v.val : Fin 1 → (pairAlg hker hτ ρ).obj P) 0)).val.1 := by
     rw [ConcreteCategory.comp_apply, Functor.comp_map, Functor.comp_map,
       AddCommGrpCat.free_map_apply, pairUnitSection_freeMk]
-    rfl
+    -- The coordinate of the image of `v` is `pairRingMap f` of the coordinate of `v`.
+    exact (val_pairUnitFst hker hτ ρ Q _).trans (congrArg (fun x : Q.pairRing ↦ x.val.1)
+      ((unimodular_toFunctor_map_apply k _ v 0).trans (pairAlg_map_apply hker hτ ρ f _)))
   rw [AddCommGrpCat.hom_add_apply]
   refine hL.trans ((thickeningMap_eq_mul_pairRingMap hker hτ f _ w hw).trans ?_)
   refine (congrArg₂ (· * ·) h₁.symm h₂.symm).trans ?_
@@ -346,12 +323,11 @@ theorem pairUnitSection_cocycle
 variable [HasExt.{w} (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]
 
 variable {ρ} in
-/-- **The cocycle computation of `λ_1 [dT/T]`.** On pairs, pulling the contraction class back
-along the form `dT/T` (`pairForm`) and projecting to `T` gives minus the pullback of the units
-class of `0 → T → B_S^× → T^× → 0` along the coordinate (`pairCoordUnits`). The section is
-`[v] ↦ ` the `B_S` component of `v` (`pairUnitSection`), and the sign comes from
-`thickeningMap_eq_mul_pairRingMap`. -/
-theorem mk₀_pairForm_comp_contraction
+/-- **The cocycle computation of `λ_1 [dT/T]`.** For `ω` sending a unit `a + m` to some `w` with
+`a w = m`, pulling the contraction class back along `pairForm ω` and projecting to `T` gives minus
+the pullback of the units class of `0 → T → B_S^× → T^× → 0` along the coordinate
+(`pairCoordUnits`). -/
+theorem mk₀_pairForm_comp_contractionCocycle_exteriorProj
     {ω : ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeft HodgePair.sqZeroExt).toFunctor ⋙
       AddCommGrpCat.free ⟶ HodgePair.exteriorAddCommGrp}
     (hω : ∀ (X : HodgePair.{u} k)
@@ -380,22 +356,21 @@ theorem mk₀_pairForm_comp_contraction
     -- `h` and `hneg` have the same left-hand side, up to unfolding `genericAddCommGrp`.
     exact neg_eq_iff_eq_neg.mp (hneg.symm.trans h)
   · exact pairUnitSection_comp_g hker hτ ρ
-  · exact pairUnitSection_cocycle hker hτ hω
+  · exact pairUnitSection_comp_map hker hτ hω
 
 omit [HasExt.{w} (HodgeTatePair p R ⥤ AddCommGrpCat.{u})] in
-/-- `pairForm ω` is the leg `τ₁` of `pairToSqZeroFreeHom` followed by `ω` and the identification
-of exterior algebras. -/
-theorem pairToSqZeroFreeHom_τ₁_comp
+/-- `pairForm ω` is the leg `τ₁` of the map of free sequences along `pairAlgToSqZero`, followed by
+`ω` and the identification of exterior algebras. -/
+private theorem whiskerLeftFreeShortComplexHom_τ₁_comp
     (ω : ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeft HodgePair.sqZeroExt).toFunctor ⋙
       AddCommGrpCat.free ⟶ HodgePair.exteriorAddCommGrp) :
-    (pairToSqZeroFreeHom hker hτ ρ).τ₁ ≫
+    ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeftFreeShortComplexHom
+      (pairAlgToSqZero hker hτ ρ)).τ₁ ≫
         Functor.whiskerLeft (toHodgePair p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
           ω ≫ toHodgePairExteriorHom p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) =
       pairForm hker hτ ρ ω := by
-  -- `τ₁` is by definition the composite of the first two maps of `pairForm ω`.
-  change (_ ≫ _) ≫ _ = _
-  rw [pairForm, Functor.whiskerLeft_comp]
-  exact Category.assoc _ _ _
+  simp only [Subfunctor.whiskerLeftFreeShortComplexHom_τ₁, pairForm, Functor.whiskerLeft_comp,
+    Category.assoc]
 
 variable [HasExt.{t'} (TauCeti.CommAlgCat.HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
 
@@ -414,7 +389,7 @@ theorem exists_hodgeTateMap_symbolClass_one_eq :
           (pairAlgToSqZero hker hτ ρ)
           (cokernel (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι AddCommGrpCat.free))
           1 1 (ExtWithAction.toExt _ (HodgePair.symbolClass.{t'} 1)) =
-        DirectSum.of _ 2 (((unimodularFreeShortComplex_shortExact k 1).map_of_exact
+        DirectSum.of _ 2 (((unimodular.{u, 0, u} k (Fin 1)).shortExact_free.map_of_exact
           ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (pairAlg hker hτ ρ))).extClass.comp
           ((Ext.mk₀ (pairForm hker hτ ρ ω)).comp
             ((contractionCocycle p R).extClass.comp (Ext.mk₀ (exteriorProj p R)) (add_zero 1))
@@ -431,15 +406,15 @@ theorem exists_hodgeTateMap_symbolClass_one_eq :
         cokernel (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι AddCommGrpCat.free))
       (toHodgePair p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
       ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeft HodgePair.sqZeroExt).shortExact_free
-      ((unimodularFreeShortComplex_shortExact k 1).map_of_exact
+      ((unimodular.{u, 0, u} k (Fin 1)).shortExact_free.map_of_exact
         ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (pairAlg hker hτ ρ)))
       (toHodgePairExteriorHom p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
       (Functor.whiskerRight (pairAlgToSqZero hker hτ ρ)
         (cokernel (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι AddCommGrpCat.free)))
-      _ ω (pairToSqZeroFreeHom hker hτ ρ) rfl)).trans ?_
-  rw [Ext.comp_assoc_of_second_deg_zero, pairToSqZeroFreeHom_τ₁_comp]
-  -- The two sides differ only in the proofs of the degree equations.
-  rfl
+      ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeftCokernelFreeIso HodgePair.sqZeroExt).hom ω
+      ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeftFreeShortComplexHom (pairAlgToSqZero hker hτ ρ))
+      (Subfunctor.whiskerLeftFreeShortComplexHom_τ₃ _ _))).trans ?_
+  rw [Ext.comp_assoc_of_second_deg_zero, whiskerLeftFreeShortComplexHom_τ₁_comp]
 
 variable [HasExt.{t} (PadicTest p R ⥤ AddCommGrpCat.{u})]
 
@@ -450,22 +425,36 @@ theorem restrictComparison_symbolUnitsClass :
     restrictComparison.{t, w} hker hτ ρ
         (cokernel (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι AddCommGrpCat.free)) 2
         (symbolUnitsClass.{t} hker hτ ρ) =
-      ((unimodularFreeShortComplex_shortExact k 1).map_of_exact
+      ((unimodular.{u, 0, u} k (Fin 1)).shortExact_free.map_of_exact
         ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (pairAlg hker hτ ρ))).extClass.comp
         ((Ext.mk₀ (pairCoordUnits hker hτ ρ)).comp
           ((thickeningUnitsShortComplex_shortExact hker hτ).map_of_exact
             ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (forgetTest p R))).extClass
           (zero_add 1)) (by norm_num) := by
-  rw [restrictComparison_def]
+  -- The map of free sequences along `pairAlgToGeneric`, and its legs `τ₁` and `τ₃`.
+  let e := (ShortComplex.mk
+      (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι AddCommGrpCat.free)
+      (cokernel.π _) (cokernel.condition _)).mapNatTrans
+    ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).map (pairAlgToGeneric hker hτ ρ))
+  have hτ₁ : e.τ₁ ≫ (forgetTest p R).whiskerLeft
+      ((genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)).whiskerLeft
+        (unimodularCoordUnits k)) = pairCoordUnits hker hτ ρ := by
+    rw [ShortComplex.mapNatTrans_τ₁, pairCoordUnits]
+    -- `(whiskeringLeft _ _ _).map η` at `ℤ[𝔸¹ ∖ 0]` is `whiskerRight η ℤ[𝔸¹ ∖ 0]`.
+    rfl
+  have hτ₃ : e.τ₃ = Functor.whiskerRight (pairAlgToGeneric hker hτ ρ)
+      (cokernel (Functor.whiskerRight (unimodular.{u, 0, u} k (Fin 1)).ι AddCommGrpCat.free)) := by
+    rw [ShortComplex.mapNatTrans_τ₃]
+    -- `(whiskeringLeft _ _ _).map η` at the cokernel is `whiskerRight η` of the cokernel.
+    rfl
+  rw [restrictComparison_def, symbolUnitsClass_def, ← hτ₁, ← hτ₃]
   exact Functor.extComparison_extClass_comp_mk₀_comp_extClass (forgetTest p R)
-    ((unimodularFreeShortComplex_shortExact k 1).map_of_exact
+    ((unimodular.{u, 0, u} k (Fin 1)).shortExact_free.map_of_exact
       ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj
         (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))))
     (thickeningUnitsShortComplex_shortExact hker hτ)
-    ((unimodularFreeShortComplex_shortExact k 1).map_of_exact
-      ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (pairAlg hker hτ ρ)))
-    ((unimodularFreeShortComplex k 1).mapNatTrans
-      ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).map (pairAlgToGeneric hker hτ ρ)))
+    ((unimodular.{u, 0, u} k (Fin 1)).shortExact_free.map_of_exact
+      ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj (pairAlg hker hτ ρ))) e
     (Functor.whiskerLeft (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
       (unimodularCoordUnits k))
 
@@ -479,9 +468,11 @@ theorem hodgeTateMap_symbolClass_one :
         1 1 (ExtWithAction.toExt _ (HodgePair.symbolClass.{t'} 1)) =
       -restrictToPairs.{t, w} hker hτ ρ _ 2 (symbolUnitsClass.{t} hker hτ ρ) := by
   obtain ⟨ω, hω, h⟩ := exists_hodgeTateMap_symbolClass_one_eq.{t', w} hker hτ ρ
-  rw [h, mk₀_pairForm_comp_contraction hker hτ hω, restrictToPairs_apply,
+  rw [h, mk₀_pairForm_comp_contractionCocycle_exteriorProj hker hτ hω, restrictToPairs_apply,
     restrictComparison_symbolUnitsClass]
   -- Both sides live in degree `2` of the same total Ext group, up to unfolding `Functor.comp`.
   exact (congrArg (DirectSum.of _ 2) (Ext.comp_neg _ _ _)).trans (map_neg _ _)
 
 end TauCeti.PadicTest.HodgeTatePair
+
+end
