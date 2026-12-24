@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 
 /-!
@@ -132,7 +133,7 @@ theorem adjointNormalizer_map_Ad (g : G) (S : Submodule ℝ (LeftInvariantDeriva
     MonoidHom.comp_apply, map_mul, map_inv]
 
 /-- **If `Ad_g` fixes `X`, then `g` normalizes the sum of the eigenspaces of `ad X` with nonnegative
-eigenvalue**: `Ad_g` preserves each eigenspace of `ad X`. -/
+eigenvalue**: `Ad_g` commutes with `ad X`, so it preserves each eigenspace of `ad X`. -/
 theorem mem_adjointNormalizer_nonnegEigenspaces_of_Ad_eq {X : LeftInvariantDerivation I G}
     (hg : Ad (I := I) g X = X) :
     g ∈ adjointNormalizer (LieAlgebra.ad ℝ _ X).nonnegEigenspaces := by
@@ -142,13 +143,12 @@ theorem mem_adjointNormalizer_nonnegEigenspaces_of_Ad_eq {X : LeftInvariantDeriv
     intro Y hY
     simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
       using h hY
-  refine Module.End.nonnegEigenspaces_le_iff.mpr fun c hc Y hY ↦ ?_
-  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
-  refine Module.End.eigenspace_le_nonnegEigenspaces _ hc ?_
-  rw [Module.End.mem_eigenspace_iff, LieAlgebra.ad_apply] at hY ⊢
-  calc ⁅X, Ad (I := I) g Y⁆ = ⁅Ad (I := I) g X, Ad (I := I) g Y⁆ := by rw [hg]
-    _ = Ad (I := I) g ⁅X, Y⁆ := (LieEquiv.map_lie _ X Y).symm
-    _ = c • Ad (I := I) g Y := by rw [hY, map_smul]
+  have had (Y : LeftInvariantDerivation I G) : (Ad (I := I) g).toLinearEquiv
+      (LieAlgebra.ad ℝ _ X Y) = LieAlgebra.ad ℝ _ X ((Ad (I := I) g).toLinearEquiv Y) := by
+    simp only [LieEquiv.coe_toLinearEquiv, LieAlgebra.ad_apply, LieEquiv.map_lie, hg]
+  exact Module.End.nonnegEigenspaces_le_iff.mpr fun c hc ↦
+    (eigenspace_eq_comap_of_intertwine had c).le.trans
+      (Submodule.comap_mono (Module.End.eigenspace_le_nonnegEigenspaces _ hc))
 
 /-- **The normalizer of a subspace of the Lie algebra is a closed subgroup.** -/
 theorem isClosed_adjointNormalizer (S : Submodule ℝ (LeftInvariantDerivation I G)) :

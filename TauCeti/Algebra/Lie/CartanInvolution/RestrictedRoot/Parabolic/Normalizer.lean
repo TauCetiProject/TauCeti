@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Lie.Normalizer
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Parabolic.Basic
-import Mathlib.Algebra.Lie.EngelSubalgebra
 import TauCeti.Algebra.Lie.CartanInvolution.Spectral
+import TauCeti.Algebra.Lie.Subalgebra.Engel
 
 /-!
 # Standard parabolic subalgebras are self-normalizing
@@ -47,12 +47,10 @@ theorem normalizer_standardParabolic (b : (hθ.restrictedRootPairing h𝔞).indi
   obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   -- `ad X` is semisimple, so the Engel subalgebra of `X` is the kernel of `ad X`.
   refine LieSubalgebra.normalizer_eq_self_of_engel_le _ (X : L) fun y hy ↦ ?_
-  have hy' : y ∈ (ad ℝ L (X : L)).maxGenEigenspace 0 := by
-    simpa only [End.mem_maxGenEigenspace, zero_smul, sub_zero, LieSubalgebra.mem_engel_iff] using hy
-  rw [(hθ.isSemisimple_ad (h𝔞.le_cartanP X.property)).isFinitelySemisimple
-    |>.maxGenEigenspace_eq_eigenspace] at hy'
+  rw [LieSubalgebra.mem_engel_iff_lie_eq_zero
+    (hθ.isSemisimple_ad (h𝔞.le_cartanP X.property)).isFinitelySemisimple] at hy
   rw [← LieSubalgebra.mem_toSubmodule,
     toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2]
-  exact End.eigenspace_le_nonnegEigenspaces _ le_rfl hy'
+  exact End.ker_le_nonnegEigenspaces _ (by rwa [LinearMap.mem_ker, ad_apply])
 
 end LieEquiv.IsCartanInvolution

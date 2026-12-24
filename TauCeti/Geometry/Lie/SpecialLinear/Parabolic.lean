@@ -80,11 +80,9 @@ theorem mem_adjointNormalizer_specialLinearStandardParabolic_iff_blockTriangular
           (realLieAlgebraLieEquiv (Fin (r + 1))).toLieHom).toSubmodule ↔
       ∀ k ∉ J, (g : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).BlockTriangular
         fun i ↦ decide (k.castSucc < i) := by
-  let _ := invertibleOfIsUnitDet (g : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) (by simp)
   rw [mem_adjointNormalizer_iff_forall_blockTriangular]
   refine ⟨fun h k hk i j hij ↦ ?_, fun h X hX k hk ↦ ((h k hk).mul
-    (mem_specialLinearStandardParabolic_iff_blockTriangular.mp hX k hk)).mul
-      (blockTriangular_inv_of_blockTriangular (h k hk))⟩
+    (mem_specialLinearStandardParabolic_iff_blockTriangular.mp hX k hk)).mul (h k hk).inv⟩
   by_contra hne
   -- As `g i j ≠ 0`, testing `h` on the matrix units `E_{jb}` shows that `g⁻¹` is block triangular.
   have hinvBT : (g : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ)⁻¹.BlockTriangular
@@ -100,8 +98,8 @@ theorem mem_adjointNormalizer_specialLinearStandardParabolic_iff_blockTriangular
       exact (hjb.trans_le hj').not_ge (Fin.castSucc_lt_succ.le.trans hi')
     have h0 := h _ hX k hk (i := i) (j := c) (by simp [Bool.lt_iff, hij.2, hcb.1])
     simpa [hne] using h0
-  have h1 := blockTriangular_inv_of_blockTriangular hinvBT hij
-  rw [inv_inv_of_invertible] at h1
+  have h1 := hinvBT.inv hij
+  rw [nonsing_inv_nonsing_inv _ (by simp)] at h1
   exact hne h1
 
 /-- **The normalizer of `𝔮_J` in `SL_{r+1}(ℝ)`, by matrix entries.** The matrix `g` normalizes `𝔮_J`
