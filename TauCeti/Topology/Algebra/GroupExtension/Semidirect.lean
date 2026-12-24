@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
-public import TauCeti.Topology.Algebra.GroupExtension.LocalSplitChart
+public import TauCeti.Topology.Algebra.GroupExtension.TopologicalExtension
 
 /-!
 # The neutral topological extension
