@@ -66,20 +66,25 @@ def submoduleStabilizer : Subgroup (Isometry L L) where
 @[simp] theorem mem_submoduleStabilizer_iff (g : Isometry L L) :
     g ∈ submoduleStabilizer S ↔ S.map g.carrierEquiv.toLinearMap = S := Iff.rfl
 
+/-- Isometries out of a restricted lattice are determined by their values on the submodule. -/
+theorem ext_restrict {e f : Isometry (L.restrict S) M}
+    (h : ∀ x : S, e.carrierEquiv (L.restrictCarrierEquiv S x) =
+      f.carrierEquiv (L.restrictCarrierEquiv S x)) : e = f := by
+  apply carrierEquiv_injective
+  ext x : 1
+  obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv S).surjective x
+  exact h x
+
 /-- The action of the setwise stabilizer on the restricted lattice. -/
 def restrictHom : submoduleStabilizer S →* Isometry (L.restrict S) (L.restrict S) where
   toFun g := g.val.restrictOfMapEq S S ((mem_submoduleStabilizer_iff S _).mp g.property)
   map_one' := by
-    apply carrierEquiv_injective
-    ext x : 1
-    obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv S).surjective x
+    refine ext_restrict S fun x ↦ ?_
     rw [restrictOfMapEq_apply, carrierEquiv_one_apply]
     refine congrArg _ (Subtype.ext ?_)
     rw [LinearEquiv.ofSubmodules_apply, Subgroup.coe_one, carrierEquiv_one_apply]
   map_mul' g h := by
-    apply carrierEquiv_injective
-    ext x : 1
-    obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv S).surjective x
+    refine ext_restrict S fun x ↦ ?_
     rw [restrictOfMapEq_apply, carrierEquiv_mul_apply, restrictOfMapEq_apply,
       restrictOfMapEq_apply]
     refine congrArg _ (Subtype.ext ?_)
@@ -104,9 +109,7 @@ theorem mem_ker_restrictHom_iff (g : submoduleStabilizer S) :
     rw [LinearEquiv.ofSubmodules_apply] at he
     exact he
   · intro hg
-    apply carrierEquiv_injective
-    ext x : 1
-    obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv S).surjective x
+    refine ext_restrict S fun x ↦ ?_
     rw [restrictHom_apply, carrierEquiv_one_apply]
     refine congrArg _ (Subtype.ext ?_)
     rw [LinearEquiv.ofSubmodules_apply, hg x x.property]
