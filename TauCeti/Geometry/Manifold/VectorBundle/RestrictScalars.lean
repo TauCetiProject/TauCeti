@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 public import TauCeti.Topology.VectorBundle.RestrictScalars
-import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 

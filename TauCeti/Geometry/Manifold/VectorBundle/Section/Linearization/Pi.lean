@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization
 public import TauCeti.Topology.VectorBundle.Pi
-import TauCeti.Geometry.Manifold.MFDeriv.Pi
 
 /-!
 # The linearization of a section of a direct sum
