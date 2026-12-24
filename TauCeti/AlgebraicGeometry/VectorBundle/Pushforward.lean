@@ -199,8 +199,7 @@ private lemma isFinite_and_flat_and_locallyOfFinitePresentation_affine [IsAffine
   have hφ : Spec.map φ = X.isoSpec.inv ≫ f ≫ Y.isoSpec.hom := Spec.map_preimage _
   let e : (pullback Y.isoSpec.inv).obj ((pushforward f).obj (𝟙_ X.Modules)) ≅
       (pushforward (Spec.map φ)).obj (𝟙_ (Spec Γ(X, ⊤)).Modules) :=
-    pushforwardIsoSpecMap f (𝟙_ X.Modules) ≪≫
-      (pushforward (Spec.map φ)).mapIso (pullbackObjUnitIso X.isoSpec.inv)
+    (IsPullback.of_horiz_isIso (fst := X.isoSpec.inv) ⟨by simp [hφ]⟩).pullbackPushforwardUnitIso
   obtain ⟨hfin, hflat, hfp⟩ :=
     isFinite_and_flat_and_locallyOfFinitePresentation_specMap φ
       ((isFiniteLocallyFree (Spec Γ(Y, ⊤))).prop_of_iso e ⟨inferInstance, inferInstance⟩)
@@ -279,16 +278,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isFinite_and_flat_and_locallyOfFinit
     have H : IsPullback (Limits.pullback.fst f (𝒰.f i)) (Limits.pullback.snd f (𝒰.f i))
         f (𝒰.f i) :=
       IsPullback.of_hasPullback f (𝒰.f i)
-    have := isIso_pushforwardBaseChange_app H (𝟙_ X.Modules)
-    let e : (pullback (𝒰.f i)).obj ((pushforward f).obj (𝟙_ X.Modules)) ≅
-        (pushforward (Limits.pullback.snd f (𝒰.f i))).obj
-          (𝟙_ (Limits.pullback f (𝒰.f i)).Modules) :=
-      asIso ((pushforwardBaseChange H.toCommSq).app (𝟙_ X.Modules)) ≪≫
-        (pushforward (Limits.pullback.snd f (𝒰.f i))).mapIso
-          (pullbackObjUnitIso (Limits.pullback.fst f (𝒰.f i)))
     exact isFinite_and_flat_and_locallyOfFinitePresentation_affine
       (Limits.pullback.snd f (𝒰.f i))
-      ((isFiniteLocallyFree (𝒰.X i)).prop_of_iso e
+      ((isFiniteLocallyFree (𝒰.X i)).prop_of_iso H.pullbackPushforwardUnitIso
         ((isFiniteLocallyFree_iff_forall_pullback 𝒰 _).mp h i))
   exact ⟨⟨fun i ↦ by
         rw [Scheme.Cover.pullbackHom]
