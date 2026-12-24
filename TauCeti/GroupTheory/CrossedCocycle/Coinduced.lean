@@ -204,7 +204,7 @@ theorem coinducedExtendGauge_one :
 
 /-- The extensions for two choices of representatives are gauge equivalent. -/
 @[simp]
-theorem coinducedExtendGauge_smul (c : CrossedCocycle α) :
+theorem coinducedExtendGauge_smul_coinducedExtend (c : CrossedCocycle α) :
     c.coinducedExtendGauge r r' hr hr' • c.coinducedExtend r hr = c.coinducedExtend r' hr' := by
   ext w x
   simp [mul_assoc]
