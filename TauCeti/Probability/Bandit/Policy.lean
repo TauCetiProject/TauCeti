@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.Gluing
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
 public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
@@ -506,33 +507,26 @@ theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × 
     (hmeas : ∀ t a, MeasurableSet {ω | a ∈ S t ω}) :
     ∃ (a₀ : ι) (f : (n : ℕ) → ((_ : Iic n) → ι × ℝ) → ι) (hf : ∀ n, Measurable (f n)),
       (deterministic a₀ f hf).PlaysIn S := by
-  classical
-  -- In every round the policy plays the first arm of `S t ω` in an enumeration `e` of the arms.
-  obtain ⟨e, he⟩ := exists_surjective_nat ι
-  have hex (t : ℕ) (ω : ℕ → ι × ℝ) : ∃ k, e k ∈ S t ω := by
+  -- In every round, a measurable selector `g t` chooses an arm of `S t ω`.
+  have hg (t : ℕ) : ∃ g : (ℕ → ι × ℝ) → ι, Measurable g ∧ ∀ ω, g ω ∈ S t ω := by
+    obtain ⟨g, hg_meas, hg⟩ := TauCeti.exists_measurable_eq_of_mem_iUnion
+      (S := fun a ↦ {ω | a ∈ S t ω}) (f := fun a _ ↦ a) (hmeas t) fun _ ↦ measurable_const
+    refine ⟨g, hg_meas, fun ω ↦ ?_⟩
     obtain ⟨a, ha⟩ := hne t ω
-    obtain ⟨k, rfl⟩ := he a
-    exact ⟨k, ha⟩
-  let g (t : ℕ) (ω : ℕ → ι × ℝ) : ι := e (Nat.find (hex t ω))
-  have hg_mem (t : ℕ) (ω : ℕ → ι × ℝ) : g t ω ∈ S t ω := Nat.find_spec (hex t ω)
-  have hg_dep (t : ℕ) : DependsOn (g t) (Set.Iio t) := fun ω ω' h ↦
-    congrArg e (Nat.find_congr' fun {k} ↦ by rw [hdep t h])
-  have hg_meas (t : ℕ) : Measurable (g t) :=
-    Measurable.find (f := fun k _ ↦ e k) (fun _ ↦ measurable_const) (fun k ↦ hmeas t (e k))
-      (hex t)
-  -- A history through round `n` is extended to a trajectory by a fixed arm and reward.
-  let x₀ : ι × ℝ := (e 0, 0)
-  have hext (n : ℕ) (ω : ℕ → ι × ℝ) :
-      g (n + 1) (Function.updateFinset (fun _ ↦ x₀) (Iic n) (frestrictLe n ω)) = g (n + 1) ω :=
-    hg_dep (n + 1) fun s hs ↦ by
-      simp [Function.updateFinset_def, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hs)]
+    obtain ⟨a, ha, h⟩ := hg ω (Set.mem_iUnion.2 ⟨a, ha⟩)
+    exact h ▸ ha
+  choose g hg_meas hg_mem using hg
+  -- A history through round `n` is extended to a trajectory by a fixed arm and reward, which
+  -- does not change the sets `S (n + 1)`.
+  let x₀ : ι × ℝ := (Classical.arbitrary ι, 0)
   refine ⟨g 0 fun _ ↦ x₀, fun n h ↦ g (n + 1) (Function.updateFinset (fun _ ↦ x₀) (Iic n) h),
     fun n ↦ (hg_meas (n + 1)).comp measurable_updateFinset, deterministic_playsIn (fun ω ↦ ?_)
     (fun n ω ↦ ?_)⟩
-  · rw [(hg_dep 0).mono (by simp) |>.empty _ ω]
-    exact hg_mem 0 ω
-  · rw [hext]
-    exact hg_mem (n + 1) ω
+  · rw [← (hdep 0).mono (by simp) |>.empty (fun _ ↦ x₀) ω]
+    exact hg_mem 0 _
+  · rw [← hdep (n + 1) (x := Function.updateFinset (fun _ ↦ x₀) (Iic n) (frestrictLe n ω))
+      fun s hs ↦ by simp [Function.updateFinset_def, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hs)]]
+    exact hg_mem (n + 1) _
 
 end Policy
 
