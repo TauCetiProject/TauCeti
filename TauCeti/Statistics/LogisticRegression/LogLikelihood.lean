@@ -237,7 +237,7 @@ theorem sSup_range_logisticLogLikelihood_eq_zero_iff (z : κ → E × Bool) :
 
 /-- The identity linking the two readings of a label: with `y = labelSign b` and `t = 1` for
 `b = true`, `t = 0` for `b = false`, `y σ(-y s) = t - σ(s)`. -/
-theorem labelSign_mul_sigmoid_neg_mul (b : Bool) (s : ℝ) :
+theorem _root_.Bool.labelSign_mul_sigmoid_neg_mul (b : Bool) (s : ℝ) :
     labelSign b * sigmoid (-(labelSign b * s)) = cond b 1 0 - sigmoid s := by
   cases b <;> simp [sigmoid_neg]
 
@@ -264,7 +264,7 @@ theorem hasFDerivAt_logisticLogLikelihood (z : κ → E × Bool) (w : E) :
     simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul, neg_smul, smul_neg,
       ← Finset.sum_neg_distrib, neg_neg, coe_innerSL_apply]
     refine Finset.sum_congr rfl fun i _ => ?_
-    linear_combination (-⟪(z i).1, v⟫) * labelSign_mul_sigmoid_neg_mul (z i).2 ⟪w, (z i).1⟫
+    linear_combination (-⟪(z i).1, v⟫) * (z i).2.labelSign_mul_sigmoid_neg_mul ⟪w, (z i).1⟫
 
 /-- The gradient of the logistic log-likelihood at `w` is `∑ᵢ (tᵢ - σ(⟪w, xᵢ⟫)) xᵢ`, where
 `tᵢ = 1` for the label `true` and `tᵢ = 0` for `false`. -/
