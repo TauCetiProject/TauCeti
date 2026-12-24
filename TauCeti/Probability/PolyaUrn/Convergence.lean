@@ -23,8 +23,6 @@ limit is the initial share `a c / ∑ j, a j`.
 
 ## Main results
 
-* `TauCeti.Probability.exists_abs_urnProportion_le`: the proportions of a colour are bounded
-  uniformly in the number of draws, for any real weights.
 * `TauCeti.Probability.uniformIntegrable_urnProportion`: for almost everywhere measurable draws
   under a finite measure, the proportions of a colour are uniformly integrable.
 * `TauCeti.Probability.IsPolyaUrn.ae_tendsto_urnProportion_limitProcess`: the proportion of each
@@ -51,20 +49,6 @@ noncomputable section
 open MeasureTheory Filter Topology
 
 namespace TauCeti.Probability
-
-/-- The proportions of a colour are bounded uniformly in the number of draws and the outcome,
-whatever the signs of the weights. -/
-theorem exists_abs_urnProportion_le {ι Ω : Type*} [Fintype ι] [DecidableEq ι] (a : ι → ℝ)
-    (X : ℕ → Ω → ι) (c : ι) : ∃ B : ℝ, ∀ n ω, |urnProportion a X c n ω| ≤ B := by
-  -- The bound `(|a c| + n) / |∑ j, a j + n|` of `abs_urnProportion_le` tends to `1`.
-  have hlim : Tendsto (fun n : ℕ => (|a c| + n) / |∑ j, a j + n|) atTop (𝓝 1) := by
-    have h := tendsto_add_mul_div_add_mul_atTop_nhds |a c| (∑ j, a j) 1 one_ne_zero
-    simp only [one_mul, div_one] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈-∑ j, a j⌉₊] with n hn
-    rw [abs_of_nonneg (a := ∑ j, a j + (n : ℝ)) (by linarith [Nat.ceil_le.1 hn])]
-  obtain ⟨B, hB⟩ := hlim.bddAbove_range
-  exact ⟨B, fun n ω => (abs_urnProportion_le a X c n ω).trans (hB ⟨n, rfl⟩)⟩
 
 variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
   [mΩ : MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ι} {a : ι → ℝ}
