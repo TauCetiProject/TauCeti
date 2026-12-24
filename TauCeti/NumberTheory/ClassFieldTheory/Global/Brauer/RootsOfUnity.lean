@@ -59,24 +59,18 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K] {n : ℕ} [NeZero n] {ζ : rootsOfUnity n K} {b : Br K}
 
-omit [NumberField K] [NeZero n] in
-/-- A primitive `n`-th root of unity in `K` stays primitive in a field extension of `K`. -/
-private theorem isPrimitiveRoot_restrictRootsOfUnity_algebraMap (hζ : IsPrimitiveRoot ζ n)
-    (L : Type*) [Field L] [Algebra K L] :
-    IsPrimitiveRoot (restrictRootsOfUnity (algebraMap K L) n ζ) n :=
-  hζ.map_of_injective
-    (restrictRootsOfUnity_injective (algebraMap K L) n (algebraMap K L).injective)
-
 /-- The character of `μ_n(K_w)` with the value `e(inv_w b)` at `ζ`, for an infinite place `w`. -/
 private noncomputable def infiniteCharacter (hζ : IsPrimitiveRoot ζ n) (hb : n • b = 0)
     (w : InfinitePlace K) : rootsOfUnity n w.Completion →ₜ* Circle :=
-  (isPrimitiveRoot_restrictRootsOfUnity_algebraMap hζ w.Completion).rootsOfUnityExpCircle
+  (hζ.restrictRootsOfUnity (f := algebraMap K w.Completion)
+    (algebraMap K w.Completion).injective).rootsOfUnityExpCircle
     (r := infiniteInvAt K w b) (by rw [← map_nsmul, hb, map_zero])
 
 /-- The character of `μ_n(K_v)` with the value `e(inv_v b)` at `ζ`, for a finite place `v`. -/
 private noncomputable def finiteCharacter (hζ : IsPrimitiveRoot ζ n) (hb : n • b = 0)
     (v : HeightOneSpectrum (𝓞 K)) : rootsOfUnity n (v.adicCompletion K) →ₜ* Circle :=
-  (isPrimitiveRoot_restrictRootsOfUnity_algebraMap hζ (v.adicCompletion K)).rootsOfUnityExpCircle
+  (hζ.restrictRootsOfUnity (f := algebraMap K (v.adicCompletion K))
+    (algebraMap K (v.adicCompletion K)).injective).rootsOfUnityExpCircle
     (r := finiteInvAt K v b) (by rw [← map_nsmul, hb, map_zero])
 
 omit [NumberField K] in
@@ -99,10 +93,11 @@ private theorem coe_finiteCharacter (hζ : IsPrimitiveRoot ζ n) (hb : n • b =
 private theorem finiteCharacter_eq_one (hζ : IsPrimitiveRoot ζ n) (hb : n • b = 0)
     {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ brauerSupport K b)
     (u : rootsOfUnity n (v.adicCompletion K)) : finiteCharacter hζ hb v u = 1 := by
-  refine DFunLike.congr_fun
-    ((isPrimitiveRoot_restrictRootsOfUnity_algebraMap hζ
-      (v.adicCompletion K)).rootsOfUnity_monoidHom_eq_one
-      (f := (finiteCharacter hζ hb v).toMonoidHom) (Circle.coe_eq_one.1 ?_)) u
+  refine DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator
+    (hζ.restrictRootsOfUnity (f := algebraMap K (v.adicCompletion K))
+      (algebraMap K (v.adicCompletion K)).injective).mem_zpowers_rootsOfUnity
+    (finiteCharacter hζ hb v).toMonoidHom 1).2
+      (Circle.coe_eq_one.1 ?_)) u
   refine (coe_finiteCharacter hζ hb v).trans ?_
   rw [finiteInvAt_eq_zero_of_notMem_brauerSupport K hv, AddChar.map_zero_eq_one]
 
@@ -172,15 +167,18 @@ theorem eq_brauerRootsOfUnityCharacter (hζ : IsPrimitiveRoot ζ n) (hb : n • 
     ω = brauerRootsOfUnityCharacter hζ hb := by
   refine IdeleGroup.rootsOfUnity_continuousMonoidHom_ext (fun w u ↦ ?_) fun v u ↦ ?_
   · let ρ := restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n
-    exact DFunLike.congr_fun ((isPrimitiveRoot_restrictRootsOfUnity_algebraMap hζ
-      w.Completion).rootsOfUnity_monoidHom_ext (f := ω.toMonoidHom.comp ρ)
-        (g := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp ρ)
+    exact DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator
+      (hζ.restrictRootsOfUnity (f := algebraMap K w.Completion)
+        (algebraMap K w.Completion).injective).mem_zpowers_rootsOfUnity (ω.toMonoidHom.comp ρ)
+      ((brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp ρ)).2
         (Circle.ext ((hinf w).trans
           (coe_brauerRootsOfUnityCharacter_apply_ofCompletion hζ hb w).symm))) u
   · let ρ := restrictRootsOfUnity (AdeleRing.ofAdicCompletion (𝓞 K) K v) n
-    exact DFunLike.congr_fun ((isPrimitiveRoot_restrictRootsOfUnity_algebraMap hζ
-      (v.adicCompletion K)).rootsOfUnity_monoidHom_ext (f := ω.toMonoidHom.comp ρ)
-        (g := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp ρ)
+    exact DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator
+      (hζ.restrictRootsOfUnity (f := algebraMap K (v.adicCompletion K))
+        (algebraMap K (v.adicCompletion K)).injective).mem_zpowers_rootsOfUnity (ω.toMonoidHom.comp
+          ρ)
+      ((brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp ρ)).2
         (Circle.ext ((hfin v).trans
           (coe_brauerRootsOfUnityCharacter_apply_ofAdicCompletion hζ hb v).symm))) u
 
@@ -208,10 +206,9 @@ theorem brauerRootsOfUnityCharacter_eq_one_of_mem_principalSubgroup (hζ : IsPri
     (hb : n • b = 0) {ξ : rootsOfUnity n 𝔸[K]}
     (hξ : (ξ : IdeleGroup (𝓞 K) K) ∈ IdeleGroup.principalSubgroup (𝓞 K) K) :
     brauerRootsOfUnityCharacter hζ hb ξ = 1 := by
-  have hsum : ∑ w, infiniteInvAt K w b + ∑ v ∈ brauerSupport K b, finiteInvAt K v b = 0 := by
-    have h : ∑ᶠ v, finiteInvAt K v b = ∑ v ∈ brauerSupport K b, finiteInvAt K v b :=
-      finsum_eq_sum_of_support_subset _ fun v hv ↦ (mem_brauerSupport K).2 hv
-    rw [add_comm, ← h, finsum_finiteInvAt_add_sum_infiniteInvAt_eq_zero]
+  have hsum : ∑ w, infiniteInvAt K w b + ∑ v ∈ brauerSupport K b, finiteInvAt K v b = 0 :=
+    (add_comm _ _).trans ((sumLocalInv_brLocalization K b subset_rfl).symm.trans
+      (sumLocalInv_brLocalization_eq_zero K b))
   -- the value at the principal idele `ζ` is the product of the local values
   have hζω : (brauerRootsOfUnityCharacter hζ hb
       (restrictRootsOfUnity (algebraMap K 𝔸[K]) n ζ) : ℂ) = 1 := by
@@ -229,9 +226,10 @@ theorem brauerRootsOfUnityCharacter_eq_one_of_mem_principalSubgroup (hζ : IsPri
       exact (mem_rootsOfUnity n _).1 ξ.property
   obtain rfl : restrictRootsOfUnity (algebraMap K 𝔸[K]) n ⟨x, hxn⟩ = ξ :=
     Subtype.ext ((IdeleGroup.coe_restrictRootsOfUnity_algebraMap _).trans hx)
-  exact DFunLike.congr_fun (hζ.rootsOfUnity_monoidHom_eq_one
-    (f := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
-      (restrictRootsOfUnity (algebraMap K 𝔸[K]) n)) (Circle.coe_eq_one.1 hζω)) ⟨x, hxn⟩
+  exact DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator hζ.mem_zpowers_rootsOfUnity
+    ((brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
+      (restrictRootsOfUnity (algebraMap K 𝔸[K]) n)) 1).2
+      (Circle.coe_eq_one.1 hζω)) ⟨x, hxn⟩
 
 /-- **The character attached to a Brauer class is trivial at the complex places**: for a complex
 place `w` it is trivial on `μ_n(K_w)`, because `inv_w b = 0`. -/
@@ -240,10 +238,12 @@ theorem brauerRootsOfUnityCharacter_apply_ofCompletion_eq_one_of_isComplex
     (u : rootsOfUnity n w.Completion) :
     brauerRootsOfUnityCharacter hζ hb
       (restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n u) = 1 := by
-  refine DFunLike.congr_fun
-    ((isPrimitiveRoot_restrictRootsOfUnity_algebraMap hζ w.Completion).rootsOfUnity_monoidHom_eq_one
-      (f := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
-        (restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n)) (Circle.coe_eq_one.1 ?_)) u
+  refine DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator
+    (hζ.restrictRootsOfUnity (f := algebraMap K w.Completion)
+      (algebraMap K w.Completion).injective).mem_zpowers_rootsOfUnity
+    ((brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
+      (restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n)) 1).2
+      (Circle.coe_eq_one.1 ?_)) u
   refine (coe_brauerRootsOfUnityCharacter_apply_ofCompletion hζ hb w).trans ?_
   rw [infiniteInvAt_eq_zero_of_isComplex K w hw, AddChar.map_zero_eq_one]
 

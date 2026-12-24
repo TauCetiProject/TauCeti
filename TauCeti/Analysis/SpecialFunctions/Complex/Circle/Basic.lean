@@ -40,6 +40,7 @@ the integers.
 * `TauCeti.expCircle_eq_one_iff` and `TauCeti.expCircle_injective`: it is faithful.
 * `TauCeti.expCircle_neg`: its value at `-x` is the complex conjugate of its value at `x`.
 * `TauCeti.norm_expCircle`: its values have norm one.
+* `TauCeti.expCirclePoint`: the same character with values in `Circle`.
 * `TauCeti.expCircle_one_div_two` and `TauCeti.expCircle_one_div_four`: `e^{2πi/2} = -1` and
   `e^{2πi/4} = i`.
 * `TauCeti.isPrimitiveRoot_expCircle`: its value at the class of `1 / n` is a primitive `n`-th
@@ -128,6 +129,17 @@ theorem norm_expCircle (x : AddCircle (1 : ℚ)) : ‖expCircle x‖ = 1 := by
   induction x using QuotientAddGroup.induction_on with | H r =>
   rw [expCircle_coe, norm_exp]
   simp
+
+/-- `expCircle` as a character with values in the unit circle. -/
+noncomputable def expCirclePoint : AddChar (AddCircle (1 : ℚ)) Circle where
+  toFun r := (⟨expCircle r, mem_sphere_zero_iff_norm.2 (norm_expCircle r)⟩ : Submonoid.unitSphere ℂ)
+  map_zero_eq_one' := Circle.ext (AddChar.map_zero_eq_one expCircle)
+  map_add_eq_mul' a b := Circle.ext (AddChar.map_add_eq_mul expCircle a b)
+
+/-- The complex number under `expCirclePoint r` is `expCircle r`. -/
+@[simp]
+theorem coe_expCirclePoint (r : AddCircle (1 : ℚ)) : (expCirclePoint r : ℂ) = expCircle r :=
+  (rfl)
 
 /-- `e^{2πi/2} = -1`. -/
 theorem expCircle_one_div_two : expCircle ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) = -1 := by

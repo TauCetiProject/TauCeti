@@ -49,6 +49,10 @@ characteristic.
 * `TauCeti.stableSchurBasis_repr_stableSymmetricMap`: over commutative rings, the Schur
   coordinates of the image of a symmetric function of degree `n` are the images of its Schur
   coordinates.
+* `TauCeti.stableSymmetricMap_eq_sum_smul_stableSchur_of_repr`: for a commutative semiring `A` that
+  embeds in a commutative ring `S`, if the Schur coordinates over `S` of a symmetric function
+  defined over `A` come from `A`, then its Schur expansion with these coefficients holds over every
+  commutative semiring that `A` maps to.
 * `TauCeti.mem_range_stableSymmetricMap_iff`: over commutative rings, a symmetric function of
   degree `n` over `S` comes from `R` exactly when its Schur coordinates lie in the range of `f`.
 * `TauCeti.SymmetricFunction.mem_range_map_iff`: a symmetric function over `S` comes from `R`
@@ -324,6 +328,22 @@ theorem stableSchurBasis_repr_stableSymmetricMap (x : stableSymmetricSubmodule R
     simp [map_smulₛₗ]
   simp only [← stableSchurBasis_apply, Module.Basis.sum_repr] at h
   rw [h, Module.Basis.repr_sum_self]
+
+/-- **A Schur expansion descends along an injective change of coefficients**: let `x` be a symmetric
+function of degree `n` over a commutative semiring `A`, and `f : A →+* S` an injective homomorphism
+to a commutative ring. If the image of `x` over `S` has Schur coordinates `f c_μ` with `c_μ` in `A`,
+then for every homomorphism `g : A →+* B` of commutative semirings the image of `x` over `B` is
+`∑_μ g(c_μ) s_μ`. For `A = ℕ` and `S = ℤ`, a Schur expansion with natural coefficients proved over
+`ℤ` holds over every commutative semiring. -/
+theorem stableSymmetricMap_eq_sum_smul_stableSchur_of_repr {A B : Type*} [CommSemiring A]
+    [CommSemiring B] {f : A →+* S} (hf : Function.Injective f) (g : A →+* B)
+    {x : stableSymmetricSubmodule A n} {c : n.Partition → A}
+    (h : ∀ μ, (stableSchurBasis S n).repr (stableSymmetricMap f n x) μ = f (c μ)) :
+    stableSymmetricMap g n x = ∑ μ, g (c μ) • stableSchur B μ := by
+  have hx : x = ∑ μ, c μ • stableSchur A μ :=
+    stableSymmetricMap_injective f hf <|
+      (stableSchurBasis S n).ext_elem fun μ => by simp [h, map_smulₛₗ, Finsupp.single_apply]
+  simp [hx, map_smulₛₗ]
 
 /-- **A symmetric function of degree `n` over `S` comes from `R` exactly when its Schur coordinates
 lie in the range of `f`.** For the inclusion `ℤ → ℂ`, the integral symmetric functions of degree `n`

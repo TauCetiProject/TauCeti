@@ -25,6 +25,8 @@ The main case is the character `ζ ↦ e(r)` with values in the circle, for `r �
 * `IsPrimitiveRoot.eq_rootsOfUnityLift`: it is the only one with this value.
 * `IsPrimitiveRoot.rootsOfUnityExpCircle`: the character of `μ_k` with `ζ ↦ e(r)`.
 * `IsPrimitiveRoot.coe_rootsOfUnityExpCircle_apply_self`: its value at `ζ`.
+* `IsPrimitiveRoot.eq_rootsOfUnityExpCircle`: it is the only one with this value.
+* `IsPrimitiveRoot.discreteTopology_rootsOfUnity`: `μ_k` is discrete in a Hausdorff monoid.
 -/
 
 public section
@@ -38,10 +40,9 @@ variable {M : Type*} [CommMonoid M] [TopologicalSpace M] [T2Space M] {k : ℕ} [
 
 /-- A cyclic `μ_k` with a primitive `k`-th root of unity is finite, so it is discrete in a Hausdorff
 monoid. -/
-private theorem discreteTopology_rootsOfUnity (h : IsPrimitiveRoot ζ k) :
+theorem discreteTopology_rootsOfUnity (h : IsPrimitiveRoot ζ k) :
     DiscreteTopology (rootsOfUnity k M) :=
-  have : Finite (rootsOfUnity k M) := Nat.finite_of_card_ne_zero
-    ((coe_submonoidClass_iff.2 h).natCard_rootsOfUnity_of_isCyclic.trans_ne (NeZero.ne k))
+  have := (coe_submonoidClass_iff.2 h).finite_rootsOfUnity_of_isCyclic
   inferInstance
 
 section Lift
@@ -69,21 +70,14 @@ theorem rootsOfUnityLift_apply_self (h : IsPrimitiveRoot ζ k) (ha : a ^ k = 1) 
 theorem eq_rootsOfUnityLift (h : IsPrimitiveRoot ζ k) (ha : a ^ k = 1)
     {f : rootsOfUnity k M →ₜ* A} (hf : f ζ = a) : f = h.rootsOfUnityLift ha :=
   ContinuousMonoidHom.toMonoidHom_injective <|
-    h.rootsOfUnity_monoidHom_ext (hf.trans (h.rootsOfUnityLift_apply_self ha).symm)
+    (MonoidHom.eq_iff_eq_on_generator h.mem_zpowers_rootsOfUnity f.toMonoidHom
+      (h.rootsOfUnityLift ha).toMonoidHom).2 (hf.trans (h.rootsOfUnityLift_apply_self ha).symm)
 
 end Lift
 
 section ExpCircle
 
 variable {r : AddCircle (1 : ℚ)}
-
-/-- The number `e(r)`, as a point of the circle. -/
-private noncomputable def expCirclePoint (r : AddCircle (1 : ℚ)) : Circle :=
-  (⟨expCircle r, mem_sphere_zero_iff_norm.2 (norm_expCircle r)⟩ : Submonoid.unitSphere ℂ)
-
-/-- The complex number under `expCirclePoint r` is `e(r)`. -/
-private theorem coe_expCirclePoint (r : AddCircle (1 : ℚ)) :
-    (expCirclePoint r : ℂ) = expCircle r := rfl
 
 omit [NeZero k] in
 /-- If `k • r = 0`, then `e(r)` is a `k`-th root of unity in the circle. -/
@@ -104,6 +98,12 @@ noncomputable def rootsOfUnityExpCircle (h : IsPrimitiveRoot ζ k) (hr : k • r
 theorem coe_rootsOfUnityExpCircle_apply_self (h : IsPrimitiveRoot ζ k) (hr : k • r = 0) :
     (h.rootsOfUnityExpCircle hr ζ : ℂ) = expCircle r := by
   rw [rootsOfUnityExpCircle, rootsOfUnityLift_apply_self, coe_expCirclePoint]
+
+/-- A continuous character of `μ_k` whose value at `ζ` is `e(r)` is `rootsOfUnityExpCircle`. -/
+theorem eq_rootsOfUnityExpCircle (h : IsPrimitiveRoot ζ k) (hr : k • r = 0)
+    {f : rootsOfUnity k M →ₜ* Circle} (hf : (f ζ : ℂ) = expCircle r) :
+    f = h.rootsOfUnityExpCircle hr :=
+  h.eq_rootsOfUnityLift _ (Circle.ext (hf.trans (coe_expCirclePoint r).symm))
 
 end ExpCircle
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
-import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 
 /-!
 # Fractional ideals of ideles
@@ -111,34 +110,17 @@ theorem mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem [NumberFie
   classical
   rw [← prod_ofCompletion_mul_ofFiniteIdele x]
   refine U.mul_mem (U.prod_mem fun w _ ↦ hinf w) ?_
-  -- the finite part, in the restricted product of the groups `K_vˣ`
-  let f := (ofFiniteIdele R K).comp
-    (FiniteAdeleRing.unitsContinuousMulEquiv R K).symm.toMulEquiv.toMonoidHom
-  have hf : Continuous f := (continuous_ofFiniteIdele R K).comp
-    (FiniteAdeleRing.unitsContinuousMulEquiv R K).symm.continuous
-  have hfe (a : (FiniteAdeleRing R K)ˣ) :
-      f (FiniteAdeleRing.unitsContinuousMulEquiv R K a) = ofFiniteIdele R K a :=
-    congrArg (ofFiniteIdele R K)
-      ((FiniteAdeleRing.unitsContinuousMulEquiv R K).symm_apply_apply a)
-  rw [← hfe]
   refine Subgroup.mem_comap.1 <|
-    (U.comap f).mem_of_forall_mulSingle_mem (hU.preimage hf) fun v ↦ ?_
-  have hv : RestrictedProduct.mulSingle
-      (fun v : HeightOneSpectrum R ↦ (Submonoid.ofClass (v.adicCompletionIntegers K)).units) v
-      (FiniteAdeleRing.unitsContinuousMulEquiv R K (toFiniteIdele R K x) v) =
-      FiniteAdeleRing.unitsContinuousMulEquiv R K
-        (FiniteAdeleRing.unitsOfAdicCompletion K v (v.ideleFiniteCoord x)) := by
-    refine RestrictedProduct.ext _ _ fun v' ↦ ?_
-    obtain rfl | h := eq_or_ne v' v
-    · rw [RestrictedProduct.mulSingle_eq_same,
-        FiniteAdeleRing.unitsContinuousMulEquiv_unitsOfAdicCompletion]
-      exact Units.ext <| by
-        rw [FiniteAdeleRing.coe_unitsContinuousMulEquiv_apply, coe_toFiniteIdele,
-          HeightOneSpectrum.coe_ideleFiniteCoord]
-    · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ h,
-        FiniteAdeleRing.unitsContinuousMulEquiv_unitsOfAdicCompletion_of_ne h]
-  have hfv := ((congrArg f hv).trans (hfe _)).trans (v.ofAdicCompletion_eq_ofFiniteIdele _).symm
-  exact Subgroup.mem_comap.2 ((congrArg (· ∈ U) hfv).mpr (hfin v))
+    FiniteAdeleRing.mem_of_forall_unitsOfAdicCompletion_unitsProj_mem
+      (U := U.comap (ofFiniteIdele R K)) (x := toFiniteIdele R K x)
+      (hU.preimage (continuous_ofFiniteIdele R K)) fun v ↦ ?_
+  have h : FiniteAdeleRing.unitsProj K v (toFiniteIdele R K x) = v.ideleFiniteCoord x :=
+    Units.ext (by
+      rw [FiniteAdeleRing.coe_unitsProj_apply, coe_toFiniteIdele,
+        HeightOneSpectrum.coe_ideleFiniteCoord])
+  rw [h]
+  exact Subgroup.mem_comap.2
+    ((congrArg (· ∈ U) (v.ofAdicCompletion_eq_ofFiniteIdele _)).mp (hfin v))
 
 end NumberField.IdeleGroup
 

@@ -49,14 +49,14 @@ their additive homomorphisms to `ZMod n`.
 * `HasEnoughRootsOfUnity.neZero_two_of_two_lt`: hence `2 ≠ 0` in such a domain.
 * `IsPrimitiveRoot.natCard_rootsOfUnity_of_isCyclic`: a cyclic `μ_k` containing a primitive `k`-th
   root has `k` elements.
+* `IsPrimitiveRoot.finite_rootsOfUnity_of_isCyclic`: a cyclic `μ_k` with a primitive `k`-th root is
+  finite.
 * `IsPrimitiveRoot.zpowers_eq_of_isCyclic`: a primitive `k`-th root generates `μ_k` once `μ_k` is
   cyclic.
 * `IsPrimitiveRoot.mem_zmultiples_ofMul_of_isCyclic`: the same generation statement in
   `Additive (μ_k)`.
 * `IsPrimitiveRoot.mem_zpowers_rootsOfUnity`: the same generation statement for a primitive root
   that is given as an element of `μ_k`.
-* `IsPrimitiveRoot.rootsOfUnity_monoidHom_ext`: homomorphisms on a cyclic `μ_k` that agree at a
-  primitive `k`-th root are equal.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity`: `ℤ/k ≃+ Additive (μ_k)`, given a primitive `k`-th root
   and a cyclic `μ_k`.
 * `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast` and
@@ -92,9 +92,9 @@ a field to any commutative monoid whose `k`-th roots of unity form a cyclic grou
 its inverse, each at an integer and at a natural exponent — are added, none of which the source
 has. The additive generation step is factored out as `mem_zmultiples_ofMul_of_isCyclic`.
 The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
-`zpowers_eq_of_isCyclic`, `mem_zpowers_rootsOfUnity` with the two lemmas on homomorphisms after it,
-the map `rootsOfUnityToRatAddCircle` to `ℚ/ℤ` with its lemmas, the `ZMod k`-module structure on
-`μ_k` written additively, the roots of unity of `Multiplicative (ZMod n)`, the square roots of unity
+`zpowers_eq_of_isCyclic`, `finite_rootsOfUnity_of_isCyclic`, `mem_zpowers_rootsOfUnity`, the map
+`rootsOfUnityToRatAddCircle` to `ℚ/ℤ` with its lemmas, the `ZMod k`-module structure on `μ_k`
+written additively, the roots of unity of `Multiplicative (ZMod n)`, the square roots of unity
 attached to `(ℤ/n)ˣ` and the primitive roots modulo `n` — have no counterpart in that source.
 -/
 
@@ -190,24 +190,19 @@ theorem natCard_rootsOfUnity_of_isCyclic (h : IsPrimitiveRoot ζ k) :
   have : HasEnoughRootsOfUnity M k := ⟨⟨ζ, coe_units_iff.2 h⟩, ‹_›⟩
   HasEnoughRootsOfUnity.natCard_rootsOfUnity M k
 
+/-- A cyclic `μ_k` with a primitive `k`-th root of unity, `k ≠ 0`, is finite. -/
+theorem finite_rootsOfUnity_of_isCyclic (h : IsPrimitiveRoot ζ k) : Finite (rootsOfUnity k M) :=
+  Nat.finite_of_card_ne_zero (h.natCard_rootsOfUnity_of_isCyclic.trans_ne (NeZero.ne k))
+
 /-- **A primitive `k`-th root of unity generates `μ_k` once `μ_k` is cyclic**. This extends
 Mathlib's `IsPrimitiveRoot.zpowers_eq` from domains, where `μ_k` is always cyclic, to any
 commutative monoid. -/
 theorem zpowers_eq_of_isCyclic (h : IsPrimitiveRoot ζ k) :
     Subgroup.zpowers ζ = rootsOfUnity k M := by
   have hcard := h.natCard_rootsOfUnity_of_isCyclic
-  have : Finite (rootsOfUnity k M) := Nat.finite_of_card_ne_zero (hcard.trans_ne (NeZero.ne k))
+  have := h.finite_rootsOfUnity_of_isCyclic
   refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le_of_mem h.pow_eq_one) ?_
   rw [hcard, Nat.card_zpowers, h.eq_orderOf]
-
-/-- In a cyclic group of `k`-th roots of unity with `k ≠ 0`, written additively, every element
-is an integer multiple of any primitive `k`-th root. -/
-theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
-    (x : Additive (rootsOfUnity k M)) :
-    x ∈ AddSubgroup.zmultiples (Additive.ofMul ⟨ζ, h.mem_rootsOfUnity⟩) := by
-  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq_of_isCyclic.ge x.toMul.property)
-  refine AddSubgroup.mem_zmultiples_iff.2 ⟨i, Additive.toMul.injective (Subtype.ext ?_)⟩
-  rwa [toMul_zsmul, Subgroup.coe_zpow, toMul_ofMul]
 
 /-- A primitive `k`-th root of unity, as an element of a cyclic `μ_k`, generates `μ_k`. -/
 theorem mem_zpowers_rootsOfUnity {ζ : rootsOfUnity k M} (h : IsPrimitiveRoot ζ k)
@@ -216,20 +211,15 @@ theorem mem_zpowers_rootsOfUnity {ζ : rootsOfUnity k M} (h : IsPrimitiveRoot ζ
     ((coe_submonoidClass_iff.2 h).zpowers_eq_of_isCyclic.ge x.property)
   exact Subgroup.mem_zpowers_iff.2 ⟨i, Subtype.ext hi⟩
 
-/-- Two homomorphisms from a cyclic `μ_k` to a monoid are equal if they agree at a primitive
-`k`-th root of unity. -/
-theorem rootsOfUnity_monoidHom_ext {N : Type*} [Monoid N] {ζ : rootsOfUnity k M}
-    (h : IsPrimitiveRoot ζ k) {f g : rootsOfUnity k M →* N} (hfg : f ζ = g ζ) : f = g := by
-  refine MonoidHom.ext fun x ↦ ?_
-  obtain ⟨i, rfl⟩ := (h.isOfFinOrder (NeZero.ne k)).mem_powers_iff_mem_zpowers.2
-    (h.mem_zpowers_rootsOfUnity x)
-  simp only [map_pow, hfg]
-
-/-- A homomorphism from a cyclic `μ_k` to a monoid is trivial if its value at a primitive `k`-th
-root of unity is `1`. -/
-theorem rootsOfUnity_monoidHom_eq_one {N : Type*} [Monoid N] {ζ : rootsOfUnity k M}
-    (h : IsPrimitiveRoot ζ k) {f : rootsOfUnity k M →* N} (hf : f ζ = 1) : f = 1 :=
-  h.rootsOfUnity_monoidHom_ext (by simpa using hf)
+/-- In a cyclic group of `k`-th roots of unity with `k ≠ 0`, written additively, every element
+is an integer multiple of any primitive `k`-th root. -/
+theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
+    (x : Additive (rootsOfUnity k M)) :
+    x ∈ AddSubgroup.zmultiples (Additive.ofMul ⟨ζ, h.mem_rootsOfUnity⟩) := by
+  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1
+    (IsPrimitiveRoot.mem_zpowers_rootsOfUnity (ζ := ⟨ζ, h.mem_rootsOfUnity⟩)
+      (coe_submonoidClass_iff.1 h) x.toMul)
+  exact AddSubgroup.mem_zmultiples_iff.2 ⟨i, congrArg Additive.ofMul hi⟩
 
 /-- **`ℤ/k` is the group of `k`-th roots of unity**, written additively, once a primitive `k`-th
 root of unity is chosen and `μ_k` is cyclic (as it is over a domain): that root then generates
