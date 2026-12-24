@@ -19,16 +19,16 @@ Write `g^c` for the conjugation `(complexConj E).toRingEquiv.algAutCongr c hc g`
 `z : G_E → (O/ℓ^ν)(−e)` from the even/odd cocycle decomposition of
 `TauCeti.NumberTheory.GaloisRepresentation.Selmer.EvenOddCocycles`:
 
-* `TauCeti.GaloisRep.apply_inv_algAutCongr_eq_neg_of_tateTwistChar_smul_eq`: if `g ∈ G_E` acts
+* `TauCeti.GaloisRep.applyInvAlgAutCongrEqNegOfTateTwistCharSmulEq`: if `g ∈ G_E` acts
   trivially on `(O/ℓ^ν)(−e)` through `tateTwistChar ℓ E Ω O e`, then every Tate-twist cocycle `z`
   satisfies `z ((g^c)⁻¹) = -z (g^c)`.
-* `TauCeti.GaloisRep.length_quotient_torsionBy_le_length_oddCocycles`: for `e ≠ 0`, a submodule
+* `TauCeti.GaloisRep.lengthQuotientTorsionByLeLengthOddCocycles`: for `e ≠ 0`, a submodule
   `S` of Tate-twist cocycles unramified outside `ℓ` and vanishing on `cyclotomicKerAbove ℓ E Ω`,
   whose values at `g₀` are killed by `cyc(g₀)^{-e} - 1` and whose even parts vanish on `φ j`
   (`j ∈ I`), has length modulo `C`-torsion at most `Module.length O (oddCocycles ℓ hc O e ν)`
   whenever `4 * (cyc(g₀)^{-e} - 1) ∣ C`, `s ∪ {g₀}` detects unramified-outside-`ℓ` cocycles, and
   every `x ∈ s` is read on even cocycles via `2 • w x = w (φ j)` for some `j ∈ I`.
-* `TauCeti.GaloisRep.hasTriangleCost_tateTwist`: under the tame unramifiedness, even-cocycle
+* `TauCeti.GaloisRep.hasTriangleCostTateTwist`: under the tame unramifiedness, even-cocycle
   triangle step, and test-point hypotheses, a submodule `Z` of Tate-twist cocycles unramified
   outside `ℓ` and `S_places ∪ conj S_places` satisfies
   `Z.HasTriangleCost τ (fun j ↦ (τ j)^c⁻¹) φ (fun j ↦ (φ j)^c⁻¹) I C b` for any `b` bounding the
@@ -62,7 +62,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [NumberField E] [
 
 /-- If `g ∈ Gal(Ω/E)` acts trivially on `O ⧸ (ℓ ^ ν)` through `tateTwistChar ℓ E Ω O e`, then
 every Tate-twist cocycle `z` satisfies `z ((g^c)⁻¹) = -z (g^c)`. -/
-theorem apply_inv_algAutCongr_eq_neg_of_tateTwistChar_smul_eq
+theorem applyInvAlgAutCongrEqNegOfTateTwistCharSmulEq
     {z : (Ω ≃ₐ[E] Ω) → O ⧸ Ideal.span {(ℓ : O) ^ ν}}
     (h_coc : ∀ g h, z (g * h) = z g + tateTwistChar ℓ E Ω O e g • z h)
     {g : Ω ≃ₐ[E] Ω} (hg : ∀ x : O ⧸ Ideal.span {(ℓ : O) ^ ν}, tateTwistChar ℓ E Ω O e g • x = x) :
@@ -86,7 +86,7 @@ values at `g₀` are killed by `d = cyc(g₀)^{-e} - 1` and whose even parts van
 (`j ∈ I`). If `s ∪ {g₀}` detects unramified-outside-`ℓ` cocycles, every `x ∈ s` is read on even
 cocycles by `2 • w x = w (φ j)` for some `j ∈ I`, and `4 * d ∣ C`, then
 `Module.length O (S ⧸ Submodule.torsionBy O S C) ≤ Module.length O (oddCocycles ℓ hc O e ν)`. -/
-theorem length_quotient_torsionBy_le_length_oddCocycles (hcc : ∀ x, c (c x) = x)
+theorem lengthQuotientTorsionByLeLengthOddCocycles (hcc : ∀ x, c (c x) = x)
     {J : Type*} {I : Finset J}
     {φ : J → (Ω ≃ₐ[E] Ω)} {g₀ : Ω ≃ₐ[E] Ω} {s : Set (Ω ≃ₐ[E] Ω)} {C : O}
     (he : e ≠ 0)
@@ -163,7 +163,7 @@ theorem length_quotient_torsionBy_le_length_oddCocycles (hcc : ∀ x, c (c x) = 
 * the length bound `length (Z / Z₀) + length (oddCocycles) ≤ b`,
 
 `Z` has triangle cost `(I, C, b)` for `τ`, `τ' j = (τ j)^c⁻¹`, `φ`, `φ' j = (φ j)^c⁻¹`. -/
-theorem hasTriangleCost_tateTwist (hcc : ∀ x, c (c x) = x) {J : Type*} [LinearOrder J]
+theorem hasTriangleCostTateTwist (hcc : ∀ x, c (c x) = x) {J : Type*} [LinearOrder J]
     {S_places : Set (HeightOneSpectrum (𝓞 E))}
     {τ φ : J → (Ω ≃ₐ[E] Ω)} {I : Finset J} {g₀ : Ω ≃ₐ[E] Ω} {s : Set (Ω ≃ₐ[E] Ω)}
     {C : O} {b : ℕ∞}
@@ -204,9 +204,9 @@ theorem hasTriangleCost_tateTwist (hcc : ∀ x, c (c x) = x) {J : Type*} [Linear
       ∀ g h, z (g * h) = z g + tateTwistChar ℓ E Ω O e g • z h :=
     (mem_cocycleSelmerModule_iff.1 (hZ_sel hz)).right.left
   have hτ_inv {z} (hz : z ∈ Z) (j : J) : z (conj (τ j))⁻¹ = -z (conj (τ j)) :=
-    apply_inv_algAutCongr_eq_neg_of_tateTwistChar_smul_eq hc (hcoc hz) (hτ_act j)
+    applyInvAlgAutCongrEqNegOfTateTwistCharSmulEq hc (hcoc hz) (hτ_act j)
   have hφ_inv {z} (hz : z ∈ Z) (j : J) : z (conj (φ j))⁻¹ = -z (conj (φ j)) :=
-    apply_inv_algAutCongr_eq_neg_of_tateTwistChar_smul_eq hc (hcoc hz) (hφ_act j)
+    applyInvAlgAutCongrEqNegOfTateTwistCharSmulEq hc (hcoc hz) (hφ_act j)
   rw [Submodule.hasTriangleCost_iff]
   refine ⟨A_loc, fun j hjI z ⟨hzZ, hzA⟩ hτ_prev hφ_prev ↦ ?_,
     fun Z₁ hZ₁ hZ₁_τ hZ₁_φ ↦ (add_le_add le_rfl ?_).trans h_bound⟩
@@ -263,7 +263,7 @@ theorem hasTriangleCost_tateTwist (hcc : ∀ x, c (c x) = x) {J : Type*} [Linear
         rintro g (hg | hg)
         · exact hI g hg
         · exact (hZ₁ hz).right g (by simpa [A_loc, he] using hg)
-      refine length_quotient_torsionBy_le_length_oddCocycles hc hcc he hZ₁_sel
+      refine lengthQuotientTorsionByLeLengthOddCocycles hc hcc he hZ₁_sel
         (fun z hz ↦ hZ_g₀ he z (hZ₁ hz).left (hZ₁_unr hz)) (fun z hz j hjI ↦ ?_)
         (h_detect he) (h_read he) (h_dvd he)
       have h := hZ₁_φ z hz j hjI
