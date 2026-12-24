@@ -161,7 +161,12 @@ instance isLocallySurjective_rigidifiedWittLatticeForget :
     obtain ⟨s, hs, hx⟩ := RigidifiedWittLattice.exists_finset_span_eq_top_lattice_eq h
       (isPerfectFpAlgebra_iff.mp A.property).2 Λ
     refine mem_perfectFpqcTopology_of_span_eq_top s hs fun f hf ↦ ?_
-    exact hx f hf
+    obtain ⟨x, hx⟩ := hx f hf
+    rw [Presheaf.imageSieve_apply]
+    refine ⟨x, ?_⟩
+    rw [Functor.whiskerLeft_app, rigidifiedWittLatticeForget_app, hx, Functor.comp_map,
+      perfectWittLatticeFunctor_map_apply]
+    simp
 
 /-- Every lattice of determinant `p ^ N` has a rigidification locally for the fpqc topology. -/
 instance isLocallySurjective_fromPreimage_rigidifiedWittLatticeForget :
@@ -173,10 +178,18 @@ instance isLocallySurjective_fromPreimage_rigidifiedWittLatticeForget :
     refine GrothendieckTopology.superset_covering _ ?_ <| Presheaf.imageSieve_mem
       (perfectFpqcTopology.{u} p)
       (Functor.whiskerLeft (unopUnop _) (rigidifiedWittLatticeForget p h n)) (U := op U) Λ.val
-    rintro V g ⟨x, hx⟩
-    refine ⟨⟨x, ?_⟩, Subtype.ext hx⟩
-    exact Set.mem_preimage.mpr <| Set.mem_of_eq_of_mem hx <|
-      (determinantWittLatticeSubfunctor p n N).map g.unop Λ.property
+    intro V g hg
+    rw [Presheaf.imageSieve_apply] at hg ⊢
+    obtain ⟨x, hx⟩ := hg
+    rw [Functor.whiskerLeft_app, Functor.comp_map] at hx
+    have hxN : x ∈ ((determinantWittLatticeSubfunctor p n N).preimage
+        (rigidifiedWittLatticeForget p h n)).obj V.unop := by
+      rw [Subfunctor.preimage_obj, Set.mem_preimage]
+      exact hx ▸ (determinantWittLatticeSubfunctor p n N).map _ Λ.property
+    have hι := ConcreteCategory.congr_hom (NatTrans.congr_app (Subfunctor.fromPreimage_ι
+      (determinantWittLatticeSubfunctor p n N) (rigidifiedWittLatticeForget p h n)) V.unop) ⟨x, hxN⟩
+    refine ⟨⟨x, hxN⟩, Subtype.ext ?_⟩
+    simpa using hι.trans hx
 
 section Representable
 

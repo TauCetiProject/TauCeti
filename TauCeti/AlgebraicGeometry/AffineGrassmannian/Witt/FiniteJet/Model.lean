@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.RingTheory.FinitePresentation
+public import TauCeti.Algebra.Algebra.Hom.ZMod
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Basic
-public import TauCeti.Data.ZMod.RingHoms
 public import TauCeti.RingTheory.Localization.Away.Quotient
 public import TauCeti.RingTheory.Perfect.Colimit
 public import TauCeti.RingTheory.WittVector.Truncated.MvPolynomial
@@ -69,13 +69,6 @@ open scoped TruncatedWittVector
 namespace TauCeti.AffineGrassmannian
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] {N h : ℕ}
-
-/-- The Witt coordinates of the determinant of the image of a matrix under `f` are the images of
-those of its determinant. -/
-private theorem coeff_det_map {ι R S : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [CommRing S]
-    (f : R →+* S) (M : Matrix ι ι (TruncatedWittVector p h R)) (m : Fin h) :
-    (M.map (TruncatedWittVector.map h f)).det.coeff m = f (M.det.coeff m) := by
-  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, TruncatedWittVector.map_coeff]
 
 section Generic
 
@@ -166,20 +159,28 @@ noncomputable def detLocusModelEquiv :
     (matrixEquiv p k ι S).subtypeEquiv fun f ↦ by
       rw [mem_detLocus_truncatedWittVector_iff hNh, matrixEquiv_apply, detLocusIdeal,
         Ideal.span_le, Set.image_subset_iff]
-      simp [coeff_det_map, Set.subset_def, RingHom.mem_ker]
+      simp [TruncatedWittVector.coeff_det_map, Set.subset_def, RingHom.mem_ker]
 
-variable {S} in
+variable {S}
+
+/-- The matrix of a point `g` of the truncated determinant locus is the matrix of the restriction of
+`g` to the polynomial ring. -/
+private theorem coe_detLocusModelEquiv (g : DetLocusModel p k ι hNh →ₐ[k] S) :
+    (detLocusModelEquiv p k ι hNh S g).val =
+      matrixEquiv p k ι S (IsLocalization.Away.quotientAlgHomEquiv (detLocusIdeal p k ι N h)
+        ((genericMatrix p k ι id h).det.coeff ⟨N, hNh⟩) g).val := by
+  rw [detLocusModelEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+
 /-- The Witt coordinates of the matrix of a point `g` of the truncated determinant locus are the
 values of `g` at the variables. -/
 @[simp]
 theorem coeff_detLocusModelEquiv (g : DetLocusModel p k ι hNh →ₐ[k] S) (i j : ι) (m : Fin h) :
     ((detLocusModelEquiv p k ι hNh S g).val i j).coeff m =
-      g (algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m)))) :=
-  (TruncatedWittVector.coeff_piAlgHomEquiv p h k (IsLocalization.Away.quotientAlgHomEquiv
-    (detLocusIdeal p k ι N h) ((genericMatrix p k ι id h).det.coeff ⟨N, hNh⟩) g).val (i, j) m).trans
-    (IsLocalization.Away.coe_quotientAlgHomEquiv_apply g _)
+      g (algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m)))) := by
+  rw [coe_detLocusModelEquiv, matrixEquiv_apply]
+  simp
 
-variable {S} {S' : Type*} [CommRing S'] [Algebra k S'] [CharP S' p] [PerfectRing S' p]
+variable {S' : Type*} [CommRing S'] [Algebra k S'] [CharP S' p] [PerfectRing S' p]
 
 /-- The description of the points of the truncated determinant locus is natural in the perfect
 `k`-algebra. -/
@@ -237,19 +238,6 @@ instance finitePresentation_stabilizerModel :
   have := Algebra.FinitePresentation.quotient (R := k) (fg_stabilizerIdeal p k ι (N := N) (h := h))
   inferInstance
 
-/-- The pairs `(A, γ)` of the stabilizer over the determinant locus, with `γ` a matrix of invertible
-determinant instead of an element of `GL`. -/
-private noncomputable def detLocusStabilizerEquiv {B : Type*} [CommRing B] (π : B) (N : ℕ) :
-    {q : Matrix ι ι B × Matrix ι ι B //
-      q.1 ∈ detLocus ι π N ∧ q.1 * q.2 = q.1 ∧ IsUnit q.2.det} ≃ detLocusStabilizer ι π N where
-  toFun q := ⟨(q.val.1, GeneralLinearGroup.mk'' q.val.2 q.property.2.2),
-    mem_detLocusStabilizer_iff.mpr ⟨q.property.1, by simpa using q.property.2.1⟩⟩
-  invFun q := ⟨(q.val.1, q.val.2), (mem_detLocusStabilizer_iff.mp q.property).1,
-    (mem_detLocusStabilizer_iff.mp q.property).2, isUnit_det_of_invertible _⟩
-  left_inv q := Subtype.ext <| Prod.ext rfl <| GeneralLinearGroup.val_mk'' _ q.property.2.2
-  right_inv q := Subtype.ext <| Prod.ext rfl <| Units.ext <|
-    GeneralLinearGroup.val_mk'' _ (isUnit_det_of_invertible _)
-
 variable (S : Type*) [CommRing S] [Algebra k S]
 
 /-- Algebra maps out of the polynomial ring in the Witt coordinates of two `ι × ι` matrices are
@@ -285,10 +273,16 @@ private theorem stabilizerIdeal_le_ker_iff
       (∀ m : Fin h, (m : ℕ) < N → (matrixPairEquiv p k ι S f).1.det.coeff m = 0) ∧
         (matrixPairEquiv p k ι S f).1 * (matrixPairEquiv p k ι S f).2 =
           (matrixPairEquiv p k ι S f).1 := by
-  rw [stabilizerIdeal, Ideal.span_le, Set.union_subset_iff, Set.image_subset_iff,
-    Set.range_subset_iff, matrixPairEquiv_fst, matrixPairEquiv_snd, ← RingHom.mapMatrix_apply,
-    ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← map_mul, ← Matrix.ext_iff]
-  simp [Set.subset_def, RingHom.mem_ker, sub_eq_zero, TruncatedWittVector.ext_iff]
+  have hdet (m : Fin h) : (matrixPairEquiv p k ι S f).1.det.coeff m =
+      f ((genericMatrix p k ι Sum.inl h).det.coeff m) := by
+    rw [matrixPairEquiv_fst, TruncatedWittVector.coeff_det_map, RingHom.coe_coe]
+  have hmul : (matrixPairEquiv p k ι S f).1 * (matrixPairEquiv p k ι S f).2 =
+      (genericMatrix p k ι Sum.inl h * genericMatrix p k ι Sum.inr h).map
+        (TruncatedWittVector.map h (f : _ →+* S)) := by
+    rw [matrixPairEquiv_fst, matrixPairEquiv_snd, Matrix.map_mul]
+  simp only [stabilizerIdeal, Ideal.span_le, hdet, hmul]
+  simp [-Matrix.map_mul, matrixPairEquiv_fst, Set.subset_def, RingHom.mem_ker, sub_eq_zero, or_imp, forall_and,
+    ← Matrix.ext_iff, TruncatedWittVector.ext_iff]
 
 variable (S) [CharP S p] [PerfectRing S p]
 
@@ -304,13 +298,25 @@ noncomputable def stabilizerModelEquiv :
       (genericMatrix p k ι Sum.inr h).det.coeff ⟨0, N.zero_le.trans_lt hNh⟩)).trans <|
     (matrixPairEquiv p k ι S).subtypeEquiv fun f ↦ by
       have : NeZero h := ⟨(N.zero_le.trans_lt hNh).ne'⟩
-      rw [mem_detLocus_truncatedWittVector_iff hNh, stabilizerIdeal_le_ker_iff, map_mul,
+      simp only [mem_detLocus_truncatedWittVector_iff hNh, stabilizerIdeal_le_ker_iff, map_mul,
         IsUnit.mul_iff, TruncatedWittVector.isUnit_iff_isUnit_coeff_zero, matrixPairEquiv_fst,
-        matrixPairEquiv_snd, coeff_det_map, coeff_det_map]
-      exact and_and_and_comm).trans <|
-  detLocusStabilizerEquiv ι _ N
+        matrixPairEquiv_snd, TruncatedWittVector.coeff_det_map]
+      tauto).trans <|
+  (detLocusStabilizerEquiv ι _ N).symm
 
 variable {S}
+
+/-- The matrices `A` and `γ` of a point `g` of the stabilizer over the truncated determinant locus are
+the pair of matrices of the restriction of `g` to the polynomial ring. -/
+private theorem coe_stabilizerModelEquiv (g : StabilizerModel p k ι hNh →ₐ[k] S) :
+    letI q := matrixPairEquiv p k ι S (IsLocalization.Away.quotientAlgHomEquiv
+      (stabilizerIdeal p k ι N h) ((genericMatrix p k ι Sum.inl h).det.coeff ⟨N, hNh⟩ *
+        (genericMatrix p k ι Sum.inr h).det.coeff ⟨0, N.zero_le.trans_lt hNh⟩) g).val
+    (stabilizerModelEquiv p k ι hNh S g).val.1 = q.1 ∧
+      ((stabilizerModelEquiv p k ι hNh S g).val.2 : Matrix ι ι (TruncatedWittVector p h S)) =
+        q.2 := by
+  rw [← Prod.mk_inj, ← coe_detLocusStabilizerEquiv_apply, stabilizerModelEquiv, Equiv.trans_apply,
+    Equiv.apply_symm_apply, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
 
 /-- The Witt coordinates of the matrix `A` of a point `g` of the stabilizer over the truncated
 determinant locus are the values of `g` at the first family of variables. -/
@@ -318,11 +324,9 @@ determinant locus are the values of `g` at the first family of variables. -/
 theorem coeff_stabilizerModelEquiv_fst (g : StabilizerModel p k ι hNh →ₐ[k] S) (i j : ι)
     (m : Fin h) : ((stabilizerModelEquiv p k ι hNh S g).val.1 i j).coeff m =
       g (algebraMap (_ ⧸ stabilizerIdeal p k ι N h) _
-        (Ideal.Quotient.mk _ (X (Sum.inl (i, j), m)))) :=
-  (TruncatedWittVector.coeff_piAlgHomEquiv p h k (IsLocalization.Away.quotientAlgHomEquiv
-    (stabilizerIdeal p k ι N h) ((genericMatrix p k ι Sum.inl h).det.coeff ⟨N, hNh⟩ *
-      (genericMatrix p k ι Sum.inr h).det.coeff ⟨0, N.zero_le.trans_lt hNh⟩) g).val
-    (Sum.inl (i, j)) m).trans (IsLocalization.Away.coe_quotientAlgHomEquiv_apply g _)
+        (Ideal.Quotient.mk _ (X (Sum.inl (i, j), m)))) := by
+  rw [(coe_stabilizerModelEquiv p k ι hNh g).1, matrixPairEquiv_fst]
+  simp
 
 /-- The Witt coordinates of the matrix `γ` of a point `g` of the stabilizer over the truncated
 determinant locus are the values of `g` at the second family of variables. -/
@@ -330,11 +334,9 @@ determinant locus are the values of `g` at the second family of variables. -/
 theorem coeff_stabilizerModelEquiv_snd (g : StabilizerModel p k ι hNh →ₐ[k] S) (i j : ι)
     (m : Fin h) : ((stabilizerModelEquiv p k ι hNh S g).val.2 i j).coeff m =
       g (algebraMap (_ ⧸ stabilizerIdeal p k ι N h) _
-        (Ideal.Quotient.mk _ (X (Sum.inr (i, j), m)))) :=
-  (TruncatedWittVector.coeff_piAlgHomEquiv p h k (IsLocalization.Away.quotientAlgHomEquiv
-    (stabilizerIdeal p k ι N h) ((genericMatrix p k ι Sum.inl h).det.coeff ⟨N, hNh⟩ *
-      (genericMatrix p k ι Sum.inr h).det.coeff ⟨0, N.zero_le.trans_lt hNh⟩) g).val
-    (Sum.inr (i, j)) m).trans (IsLocalization.Away.coe_quotientAlgHomEquiv_apply g _)
+        (Ideal.Quotient.mk _ (X (Sum.inr (i, j), m)))) := by
+  rw [(coe_stabilizerModelEquiv p k ι hNh g).2, matrixPairEquiv_snd]
+  simp
 
 variable {S' : Type*} [CommRing S'] [Algebra k S'] [CharP S' p] [PerfectRing S' p]
 

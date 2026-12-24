@@ -30,8 +30,9 @@ The reduction `R ⊗[W(R)] P` along the zeroth Witt coordinate is a finite proje
 hence free after inverting suitable `f_i`. Since the Witt vectors with vanishing zeroth coordinate
 lie in the Jacobson radical of `W(R_{f_i})`, a basis of the reduction lifts.
 
-This is the Witt vector analogue of `PowerSeries.exists_finset_span_eq_top_free_tensorProduct`. It
-shows that lattices in `W(R)[1/p]ⁿ` are locally on `Spec R` translates of the standard lattice.
+This is the Witt vector analogue of `PowerSeries.exists_finset_span_eq_top_free_tensorProduct`. For
+`R` reduced, it shows that lattices in `W(R)[1/p]ⁿ` are locally on `Spec R` translates of the
+standard lattice (`TauCeti.AffineGrassmannian.exists_finset_span_eq_top_GL_smul_standard_eq`).
 
 ## References
 

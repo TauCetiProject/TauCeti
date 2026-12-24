@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Quotient
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.WittVector.Compare
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.Basic
@@ -146,6 +147,13 @@ theorem map_coeff (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) (i :
     (map n f x).coeff i = f (x.coeff i) := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) n A x
   simp only [map_wittVector_truncate, WittVector.coeff_truncate, WittVector.map_coeff]
+
+/-- The Witt coordinates of the determinant of the image of a matrix under coefficient change are
+the images of those of its determinant. -/
+theorem coeff_det_map {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ℕ) (f : A →+* B)
+    (M : Matrix ι ι (TruncatedWittVector p n A)) (i : Fin n) :
+    (M.map (map n f)).det.coeff i = f (M.det.coeff i) := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, map_coeff]
 
 /-- The lift `x ↦ x.out` of truncated Witt vectors is natural in the coefficient ring. -/
 @[simp]
