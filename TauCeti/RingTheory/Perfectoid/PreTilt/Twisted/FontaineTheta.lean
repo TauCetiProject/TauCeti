@@ -261,9 +261,8 @@ theorem fontaineTheta_teichmuller (a : T) :
   -- `θ([b ^ (p ^ n)])` is the `p ^ n`-th power of `θ([b])`, a lift of the zeroth coordinate of `b`.
   obtain ⟨b, rfl⟩ := (powMulEquiv T (p ^ n)).surjective a
   refine ⟨fontaineTheta (teichmuller b), ?_, by rw [powMulEquiv_apply, map_pow, map_pow]⟩
-  rw [mk_fontaineTheta, coeff_zero_teichmuller, ← coeff_equivPerfection, zero_mul,
-    powMulEquiv_apply, map_pow, ← Perfection.coeffMonoidHom_eq_coeff,
-    ← Perfection.coeffMonoidHom_eq_coeff, ← Perfection.coeffMonoidHom_pow_p_pow _ 0 n, zero_add]
+  simpa [mk_fontaineTheta, ← coeff_equivPerfection] using
+    (Perfection.coeffMonoidHom_pow_p_pow_self (equivPerfection b) n).symm
 
 /-- **Surjectivity of `θ_Q`.** If Frobenius is surjective on `R ⧸ π`, then `θ_Q` is surjective. -/
 theorem surjective_fontaineTheta (hF : Function.Surjective (_root_.frobenius (R ⧸ 𝔭) p)) :

@@ -499,48 +499,46 @@ end OfGhost
 
 section CoeffOne
 
+/-- Two vectors over an `O`-algebra lift to vectors over a polynomial algebra, in which `π` is a
+nonzerodivisor. If `y` has zeroth coordinate `0`, so does its lift. -/
+private theorem exists_map_eq_of_mem_nonZeroDivisors (x y : W A) :
+    ∃ (u v : W (MvPolynomial (ℕ ⊕ ℕ) O)) (f : MvPolynomial (ℕ ⊕ ℕ) O →ₐ[O] A),
+      algebraMap O (MvPolynomial (ℕ ⊕ ℕ) O) π ∈ nonZeroDivisors (MvPolynomial (ℕ ⊕ ℕ) O) ∧
+      map f u = x ∧ map f v = y ∧ (y.coeff 0 = 0 → v.coeff 0 = 0) := by
+  classical
+  refine ⟨mk fun k ↦ X (.inl k), mk fun k ↦ if y.coeff k = 0 then 0 else X (.inr k),
+    aeval (Sum.elim x.coeff y.coeff), C_mem_nonZeroDivisors Fact.out, ?_, ?_, fun h ↦ by simp [h]⟩
+  · ext k
+    simp
+  · ext k
+    by_cases h : y.coeff k = 0 <;> simp [h]
+
 /-- The first coordinate of a product is `x_0 ^ q y_1 + x_1 y_0 ^ q + π x_1 y_1`. -/
 theorem mul_coeff_one (x y : W A) :
     (x * y).coeff 1 = x.coeff 0 ^ q * y.coeff 1 + x.coeff 1 * y.coeff 0 ^ q +
       algebraMap O A π * (x.coeff 1 * y.coeff 1) := by
-  let u (i : Fin 2) : W (MvPolynomial (Fin 2 × ℕ) O) := mk fun k ↦ X (i, k)
-  let ev : MvPolynomial (Fin 2 × ℕ) O →ₐ[O] A := aeval fun ik ↦ (![x, y] ik.1).coeff ik.2
-  have hx : map ev (u 0) = x := by ext k; simp [u, ev]
-  have hy : map ev (u 1) = y := by ext k; simp [u, ev]
-  have hreg : algebraMap O (MvPolynomial (Fin 2 × ℕ) O) π ∈ nonZeroDivisors _ :=
-    C_mem_nonZeroDivisors Fact.out
-  have h : (u 0 * u 1).coeff 1 = (u 0).coeff 0 ^ q * (u 1).coeff 1 +
-      (u 0).coeff 1 * (u 1).coeff 0 ^ q + algebraMap O _ π * ((u 0).coeff 1 * (u 1).coeff 1) := by
-    refine (mul_cancel_left_mem_nonZeroDivisors hreg).1 ?_
-    have h := map_mul (ghostComponent (π := π) 1) (u 0) (u 1)
+  obtain ⟨u, v, f, hπ, rfl, rfl, -⟩ := exists_map_eq_of_mem_nonZeroDivisors x y
+  have h : (u * v).coeff 1 = u.coeff 0 ^ q * v.coeff 1 + u.coeff 1 * v.coeff 0 ^ q +
+      algebraMap O _ π * (u.coeff 1 * v.coeff 1) := by
+    refine (mul_cancel_left_mem_nonZeroDivisors hπ).1 ?_
+    have h := map_mul (ghostComponent (π := π) 1) u v
     simp only [ghostComponent_one, mul_coeff_zero] at h
     linear_combination h
-  rw [← hx, ← hy, ← map_mul, coeff_map, h]
+  rw [← map_mul, coeff_map, h]
   simp only [coeff_map, map_add, map_mul, map_pow, AlgHom.commutes]
 
 /-- The first coordinate is additive as soon as one of the summands has vanishing zeroth
 coordinate. In general `(x + y)_1` also involves `(x_0 ^ q + y_0 ^ q - (x_0 + y_0) ^ q) / π`. -/
 theorem add_coeff_one_of_coeff_zero_eq_zero (x : W A) {y : W A} (hy : y.coeff 0 = 0) :
     (x + y).coeff 1 = x.coeff 1 + y.coeff 1 := by
-  let u : W (MvPolynomial (Fin 2 × ℕ) O) := mk fun k ↦ X (0, k)
-  let v : W (MvPolynomial (Fin 2 × ℕ) O) := mk fun k ↦ if k = 0 then 0 else X (1, k)
-  let ev : MvPolynomial (Fin 2 × ℕ) O →ₐ[O] A := aeval fun ik ↦ (![x, y] ik.1).coeff ik.2
-  have hx : map ev u = x := by ext k; simp [u, ev]
-  have hy : map ev v = y := by
-    ext k
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp [v, hy]
-    · simp [v, ev, hk]
-  have hreg : algebraMap O (MvPolynomial (Fin 2 × ℕ) O) π ∈ nonZeroDivisors _ :=
-    C_mem_nonZeroDivisors Fact.out
+  obtain ⟨u, v, f, hπ, rfl, rfl, hv⟩ := exists_map_eq_of_mem_nonZeroDivisors x y
   have h : (u + v).coeff 1 = u.coeff 1 + v.coeff 1 := by
-    refine (mul_cancel_left_mem_nonZeroDivisors hreg).1 ?_
+    refine (mul_cancel_left_mem_nonZeroDivisors hπ).1 ?_
     have h := map_add (ghostComponent (π := π) 1) u v
-    have hv : v.coeff 0 = 0 := by simp [v]
-    simp only [ghostComponent_one, add_coeff_zero, hv, add_zero, zero_pow Nat.card_pos.ne',
+    simp only [ghostComponent_one, add_coeff_zero, hv hy, add_zero, zero_pow Nat.card_pos.ne',
       zero_add] at h
     linear_combination h
-  rw [← hx, ← hy, ← map_add, coeff_map, h, map_add, coeff_map, coeff_map]
+  rw [← map_add, coeff_map, h, map_add, coeff_map, coeff_map]
 
 end CoeffOne
 

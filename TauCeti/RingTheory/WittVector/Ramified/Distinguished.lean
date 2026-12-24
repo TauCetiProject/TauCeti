@@ -164,7 +164,7 @@ theorem isDistinguished_frobenius_iff {ξ : W A} :
     isUnit_pow_iff Nat.card_pos.ne']
 
 /-- If `π` vanishes in `A`, then `[a] + π u` is distinguished exactly when `u_0` is a unit. -/
-theorem isDistinguished_teichmuller_add_iff (a : A) (u : W A) :
+theorem isDistinguished_teichmuller_add_algebraMap_mul_iff (a : A) (u : W A) :
     (teichmuller a + algebraMap O (W A) π * u).IsDistinguished ↔ IsUnit (u.coeff 0) := by
   rw [isDistinguished_iff, add_coeff_one_of_coeff_zero_eq_zero _ (by simp [hπ]),
     coeff_teichmuller_of_ne_zero a one_ne_zero, zero_add, coeff_succ_algebraMap_mul hπ,
@@ -227,9 +227,11 @@ theorem isDistinguished_iff_exists_unit {ξ : W A} :
   refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
   · obtain ⟨u, hu⟩ := (hρ.apply_eq_zero_iff (s := ξ - teichmuller (ξ.coeff 0))).1 (by simp)
     rw [sub_eq_iff_eq_add'] at hu
-    rw [hu, isDistinguished_teichmuller_add_iff hπ, ← ghostComponent_zero, hρ.isUnit_apply_iff] at h
+    rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← ghostComponent_zero,
+      hρ.isUnit_apply_iff] at h
     exact ⟨h.unit, hu⟩
-  · rw [hu, isDistinguished_teichmuller_add_iff hπ, ← ghostComponent_zero, hρ.isUnit_apply_iff]
+  · rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← ghostComponent_zero,
+      hρ.isUnit_apply_iff]
     exact u.isUnit
 
 /-- Over a perfect `𝔽_q`-algebra, if `ξ` is distinguished and `ξ_0 a = 0`, then `ξ` divides

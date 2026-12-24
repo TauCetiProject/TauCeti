@@ -91,17 +91,6 @@ structure IsStrictLift {O : Type*} [CommRing O] [IsLocalRing O] (π : O) {S A : 
   /-- The `q`-th power map of the residue algebra is bijective. -/
   perfectRing : PerfectRing A (Nat.card (ResidueField O))
 
-/-- A ring on which the `q`-th power map is bijective, for `q` the cardinality of a field, is
-reduced. If the field is infinite, then `q = 0` and the ring is trivial. -/
-private theorem isReduced_of_perfectRing_natCard (k : Type*) [Field k] {A : Type*} [CommRing A]
-    [PerfectRing A (Nat.card k)] : IsReduced A := by
-  have hinj := (PerfectRing.bijective_frobenius (R := A) (p := Nat.card k)).injective
-  cases finite_or_infinite k
-  · exact (isReduced_iff_pow_one_lt (Nat.card k) Finite.one_lt_card).2 fun x hx ↦
-      hinj (by simp [hx, Nat.card_pos.ne'])
-  · have : Subsingleton A := ⟨fun x y ↦ hinj (by simp)⟩
-    infer_instance
-
 namespace RamifiedWittVector
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
@@ -110,24 +99,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
-
-/-- If `A` is reduced, then `W_π(A)` has no `π`-torsion. -/
-theorem algebraMap_mul_eq_zero_iff [IsReduced A] {x : W A} :
-    algebraMap O (W A) π * x = 0 ↔ x = 0 := by
-  refine ⟨fun h ↦ RamifiedWittVector.ext (funext fun n ↦ ?_), fun h ↦ by rw [h, mul_zero]⟩
-  rw [zero_coeff, ← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
-  intro P _
-  -- Modulo a prime ideal, `π` is zero or a nonzerodivisor.
-  let g : W A →ₐ[O] W (A ⧸ P) := map (Ideal.Quotient.mkₐ O P)
-  have hg : algebraMap O (W (A ⧸ P)) π * g x = 0 := by rw [← g.commutes, ← map_mul, h, map_zero]
-  suffices (g x).coeff n = 0 by
-    rwa [coeff_map, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at this
-  by_cases hπ : algebraMap O (A ⧸ P) π = 0
-  · refine eq_zero_of_pow_eq_zero (n := q) ?_
-    rw [← coeff_succ_algebraMap_mul hπ, hg, zero_coeff]
-  · have hreg : algebraMap O (W (A ⧸ P)) π ∈ nonZeroDivisors _ :=
-      algebraMap_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hπ)
-    rw [mem_nonZeroDivisors_iff_left.1 hreg _ hg, zero_coeff]
 
 /-- **The `π`-adic filtration of `W_π(A)`.** For a perfect `𝔽_q`-algebra `A`, a ramified Witt
 vector is divisible by `π ^ n` exactly when its first `n` coordinates vanish. -/
@@ -185,7 +156,7 @@ theorem isStrictLift_ghostComponent_zero [PerfectRing A (Nat.card (ResidueField 
       refine ⟨mk fun i ↦ (f (i + 1)).coeff i, fun n ↦ h.2 fun i hi ↦ ?_⟩
       exact (h.1 (hf hi) i i.lt_succ_self).symm }
   mem_nonZeroDivisors := by
-    have : IsReduced A := isReduced_of_perfectRing_natCard (ResidueField O)
+    have : IsReduced A := isReduced_of_perfectRing_of_ne_one (n := q) Finite.one_lt_card.ne'
     exact mem_nonZeroDivisors_iff_left.2 fun x ↦ algebraMap_mul_eq_zero_iff.1
   surjective a := ⟨teichmuller a, by simp⟩
   ker_eq := by
@@ -213,7 +184,8 @@ theorem algebraMap_eq_zero (hρ : IsStrictLift π ρ) : algebraMap O A π = 0 :=
 /-- An algebra which has a strict lift is reduced. -/
 theorem isReduced (hρ : IsStrictLift π ρ) : IsReduced A :=
   have := hρ.perfectRing
-  isReduced_of_perfectRing_natCard (ResidueField O)
+  isReduced_of_perfectRing_of_ne_one (n := q) fun h ↦
+    not_subsingleton (ResidueField O) (Nat.card_eq_one_iff_unique.1 h).1
 
 /-- An element of a strict lift is a unit exactly when its reduction is. -/
 theorem isUnit_apply_iff (hρ : IsStrictLift π ρ) {s : S} : IsUnit (ρ s) ↔ IsUnit s := by

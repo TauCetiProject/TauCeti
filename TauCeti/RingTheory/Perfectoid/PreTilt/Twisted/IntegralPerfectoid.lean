@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.PTypical
 public import TauCeti.RingTheory.WittVector.Ramified.Distinguished
 
+import TauCeti.Algebra.CharP.Quotient
 import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.LinearAlgebra.Span.Basic
@@ -85,14 +86,6 @@ open IsLocalRing Polynomial Perfectoid
 
 namespace TwistedPreTilt
 
-/-- A ring with a quotient of characteristic `p` is nonzero, so `p` is not a unit in it if it is
-integral perfectoid. -/
-private theorem fact_not_isUnit_natCast {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
-    (I : Ideal R) [CharP (R ⧸ I) p] [IsIntegralPerfectoid p R] : Fact ¬IsUnit (p : R) :=
-  have : Nontrivial (R ⧸ I) := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
-  have : Nontrivial R := (Ideal.Quotient.mk I).domain_nontrivial
-  ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
-
 section Sharp
 
 variable {R : Type*} [CommRing R] {I : Ideal R} {p f : ℕ} {P : R[X]} [Fact p.Prime] [Fact (f ≠ 0)]
@@ -106,7 +99,8 @@ local notation:max a "♯" => Perfection.teichmuller₀ p I (equivPerfection a)
 perfectoid and write `a♯ ∈ R` for the multiplicative Teichmüller lift of the reduction of a
 compatible system `a`. If `a♯ ∣ p`, then `a ∣ x` if and only if `a♯ ∣ x♯`. -/
 theorem dvd_iff_teichmuller₀_dvd {a : T} (ha : a♯ ∣ (p : R)) {x : T} : a ∣ x ↔ a♯ ∣ x♯ := by
-  have := fact_not_isUnit_natCast (p := p) I
+  have : Fact ¬IsUnit (p : R) :=
+    ⟨I.not_isUnit_natCast_of_charP_quotient (Fact.out : p.Prime).ne_one⟩
   rw [← untilt_preTiltEquiv] at ha
   rw [← map_dvd_iff (preTiltEquiv : T ≃+* PreTilt R p), ← untilt_preTiltEquiv,
     ← untilt_preTiltEquiv, IsIntegralPerfectoid.dvd_iff_untilt_dvd ha]
@@ -116,7 +110,8 @@ theorem dvd_iff_teichmuller₀_dvd {a : T} (ha : a♯ ∣ (p : R)) {x : T} : a �
 `b` killed by `a`. -/
 theorem exists_mul_eq_zero_teichmuller₀_eq {a : T} {ϖ : R} (ha : Associated a♯ ϖ)
     (hϖ : ϖ ∣ (p : R)) {y : R} (hy : ϖ * y = 0) : ∃ b : T, a * b = 0 ∧ b♯ = y := by
-  have := fact_not_isUnit_natCast (p := p) I
+  have : Fact ¬IsUnit (p : R) :=
+    ⟨I.not_isUnit_natCast_of_charP_quotient (Fact.out : p.Prime).ne_one⟩
   rw [← untilt_preTiltEquiv] at ha
   obtain ⟨σ, hσ, rfl⟩ := PreTilt.exists_mul_eq_zero_untilt_eq_of_associated ha hϖ hy
   obtain ⟨b, rfl⟩ := (preTiltEquiv : T ≃+* PreTilt R p).surjective σ
@@ -125,10 +120,6 @@ theorem exists_mul_eq_zero_teichmuller₀_eq {a : T} {ϖ : R} (ha : Associated a
 end Sharp
 
 end TwistedPreTilt
-
-private theorem dvd_natCast_of_charP {R : Type*} [CommRing R] {p : ℕ} {ϖ : R}
-    [CharP (R ⧸ Ideal.span {ϖ}) p] : ϖ ∣ (p : R) :=
-  Ideal.mem_span_singleton.1 ((Ideal.span {ϖ}).natCast_mem_of_charP_quotient p)
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
   [Fact (maximalIdeal O = Ideal.span {π})]
@@ -153,7 +144,8 @@ omit [Finite (ResidueField O)] in
 `π`-adically complete. For `π = p` this is the existence of `p♭`. -/
 theorem exists_associated_teichmuller₀ :
     ∃ a : T, Associated a♯ (algebraMap O R π) := by
-  have := fact_not_isUnit_natCast (p := p) 𝔭
+  have : Fact ¬IsUnit (p : R) :=
+    ⟨(𝔭).not_isUnit_natCast_of_charP_quotient (Fact.out : p.Prime).ne_one⟩
   suffices ∃ t : PreTilt R p, Associated t.untilt (algebraMap O R π) by
     obtain ⟨t, ht⟩ := this
     exact ⟨preTiltEquiv.symm t, by rwa [← untilt_preTiltEquiv, RingEquiv.apply_symm_apply]⟩
@@ -178,10 +170,12 @@ kernel `(a)`. -/
 theorem ker_coeffResidue_zero {a : T} (ha : Associated a♯ (algebraMap O R π)) :
     RingHom.ker ((coeffResidue 0 : T →ₐ[O] R ⧸ 𝔭) : T →+* R ⧸ 𝔭) = Ideal.span {a} := by
   ext x
-  rw [RingHom.mem_ker, RingHom.coe_coe, coeffResidue_apply, ← coeff_equivPerfection, zero_mul,
-    ← Perfection.mk_teichmuller₀, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton,
-    Ideal.mem_span_singleton, dvd_iff_teichmuller₀_dvd (ha.dvd.trans dvd_natCast_of_charP),
-    ha.dvd_iff_dvd_left]
+  -- The reduction of `x` is that of `x♯`, which is divisible by `π` exactly when `a ∣ x`.
+  have hx : coeffResidue 0 x = Ideal.Quotient.mk 𝔭 x♯ := by simp [← coeff_equivPerfection]
+  have hap : a♯ ∣ (p : R) :=
+    ha.dvd.trans (Ideal.dvd_natCast_of_charP_quotient_span_singleton p)
+  rw [RingHom.mem_ker, RingHom.coe_coe, hx, Ideal.Quotient.eq_zero_iff_dvd, ← ha.dvd_iff_dvd_left,
+    Ideal.mem_span_singleton, dvd_iff_teichmuller₀_dvd hap]
 
 end TwistedPreTilt
 
@@ -227,7 +221,7 @@ theorem surjective_fontaineTheta_of_isIntegralPerfectoid : Function.Surjective �
   obtain ⟨y, hy⟩ := IsIntegralPerfectoid.exists_natCast_dvd_sub_pow (p := p) x
   refine ⟨Ideal.Quotient.mk _ y, ?_⟩
   rw [frobenius_def, ← map_pow, eq_comm, Ideal.Quotient.eq, Ideal.mem_span_singleton]
-  exact dvd_natCast_of_charP.trans hy
+  exact (Ideal.dvd_natCast_of_charP_quotient_span_singleton p).trans hy
 
 /-- If `a♯ v = π` with `v` a unit and `θ_Q(y) = -v`, then `π + [a] y` is a distinguished element of
 `ker θ_Q`. -/
@@ -264,7 +258,8 @@ theorem ker_fontaineTheta_eq_span_of_isDistinguished {ξ : RamifiedWittVector π
   have hπz : θ (algebraMap O _ π * z) = 0 := by
     rw [← hz, map_sub, map_mul, hx, hξ, zero_mul, sub_zero]
   rw [map_mul, AlgHom.commutes] at hπz
-  obtain ⟨σ, hσ, hσz⟩ := exists_mul_eq_zero_teichmuller₀_eq ha dvd_natCast_of_charP hπz
+  obtain ⟨σ, hσ, hσz⟩ := exists_mul_eq_zero_teichmuller₀_eq ha
+    (Ideal.dvd_natCast_of_charP_quotient_span_singleton p) hπz
   obtain ⟨c, hc⟩ := hd.dvd_algebraMap_mul_teichmuller algebraMap_uniformizer_eq_zero hσ
   have hx' : x = ξ * (teichmuller b + c) + algebraMap O _ π * (z - teichmuller σ) := by
     linear_combination hz + hc
@@ -312,7 +307,7 @@ theorem mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span {ξ : RamifiedWittVecto
     h).mem_nonZeroDivisors algebraMap_uniformizer_eq_zero
 
 /-- **`ker θ_Q` is an invertible ideal**, being generated by a nonzerodivisor. -/
-theorem invertible_ker_fontaineTheta : Module.Invertible (RamifiedWittVector π T) kerθ := by
+instance invertible_ker_fontaineTheta : Module.Invertible (RamifiedWittVector π T) kerθ := by
   obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (O := O) (π := π) (R := R)
     (p := p) (f := f) (Q := Q)
   have hreg := mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span hξ
