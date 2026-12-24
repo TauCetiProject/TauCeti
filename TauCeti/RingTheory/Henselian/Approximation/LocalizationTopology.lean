@@ -130,8 +130,9 @@ theorem continuous_algebraMap_localizedTopology :
   refine continuous_of_continuousAt_zero (algebraMap R S) ?_
   rw [ContinuousAt, map_zero, (hasBasis_nhds_ringTopology t I 0).tendsto_iff
     (hasBasis_nhds_localizedTopology t I S 0)]
-  exact fun n _ ↦ ⟨n, trivial, fun a ha ↦ by
-    simpa using (mem_localizedSubgroup (S := S)).mpr ⟨a, by simpa using ha, rfl⟩⟩
+  refine fun n _ ↦ ⟨n, trivial, fun a ha ↦ ?_⟩
+  rw [Set.mem_ofPred_eq, sub_zero]
+  exact mem_localizedSubgroup.mpr ⟨a, by simpa using ha, rfl⟩
 
 /-- The map `R → R[1/t]` is open for the `(t, I)`-adic topologies. -/
 theorem isOpenMap_algebraMap_localizedTopology :
@@ -143,14 +144,14 @@ theorem isOpenMap_algebraMap_localizedTopology :
   refine (IsTopologicalAddGroup.isOpenMap_iff_nhds_zero (f := algebraMap R S)).mpr ?_
   refine ((hasBasis_nhds_localizedTopology t I S 0).le_basis_iff
     ((hasBasis_nhds_ringTopology t I 0).map _)).mpr fun n _ ↦ ⟨n, trivial, fun y hy ↦ ?_⟩
-  obtain ⟨a, ha, rfl⟩ := mem_localizedSubgroup.mp (by simpa using hy)
+  rw [Set.mem_ofPred_eq, sub_zero] at hy
+  obtain ⟨a, ha, rfl⟩ := mem_localizedSubgroup.mp hy
   exact ⟨a, by simpa using ha, rfl⟩
 
 /-- For the zero ideal the `(t, I)`-adic topology on `R[1/t]` is discrete. -/
 @[simp]
 theorem localizedTopology_bot : localizedTopology t (⊥ : Ideal R) S = ⊥ := by
   let := localizedTopology t (⊥ : Ideal R) S
-  have := localizedTopology_isTopologicalRing t (⊥ : Ideal R) S
   have : DiscreteTopology S := discreteTopology_iff_singleton_mem_nhds.mpr fun x ↦
     (hasBasis_nhds_localizedTopology t ⊥ S x).mem_iff.mpr ⟨0, trivial, fun y hy ↦ by
       obtain ⟨a, ha, h⟩ := mem_localizedSubgroup.mp hy
