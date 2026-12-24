@@ -21,6 +21,9 @@ on the groups or on the representations.
 
 ## Main definitions
 
+* `Representation.IndV.liftOfFamily`: the linear map out of an induced representation attached to a
+  compatible family of linear maps `F h : A →ₗ[k] B`, sending `⟦h ⊗ a⟧` to `F h a`
+  (`Representation.IndV.liftOfFamily_mk`).
 * `Representation.IndV.lift`: universe-polymorphic Frobenius reciprocity descent of a
   `G`-equivariant linear map `A →ₗ[k] B` to an `H`-equivariant linear map `IndV φ ρ →ₗ[k] B`.
 * `Representation.IndV.retract`: along an injective homomorphism `φ`, the `k`-linear left inverse
@@ -105,7 +108,8 @@ on the groups or on the representations.
 As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator lemmas
 `Representation.ind_apply_map_mk_one`, `Representation.indV_mk_apply_eq_ind`,
 `Representation.IndV.retract_mk`, `Representation.IndV.retract_mk_of_notMem_range`,
-`Representation.IndV.lift_mk`, `Representation.IntertwiningMap.ind_mk`,
+`Representation.IndV.liftOfFamily_mk`, `Representation.IndV.lift_mk`,
+`Representation.IntertwiningMap.ind_mk`,
 `Representation.Equiv.ind_mk`, `Representation.Equiv.ind_symm_mk`,
 `Representation.indProdEquiv_mk`, `Representation.indProdEquiv_symm_mk`,
 `Representation.indCompMulEquiv_mk`, `Representation.indCompMulEquiv_symm_mk`, and
@@ -210,33 +214,49 @@ theorem IndV.induction_on {motive : IndV φ ρ → Prop} (x : IndV φ ρ)
       rw [← mul_one c, ← smul_eq_mul, ← MonoidAlgebra.smul_single, TensorProduct.smul_tmul]
       simpa using mk h (c • a)
 
+/-- **The linear map out of an induced representation given by a compatible family.** A family of
+linear maps `F h : A →ₗ[k] B`, indexed by `h : H`, with `F (φ g * h) (ρ g a) = F h a` for all
+`g : G` descends to the carrier `(k[H] ⊗ A)_G`, sending `⟦h ⊗ a⟧` to `F h a`. No action of `H` on
+`B` is involved; `Representation.IndV.lift` is the equivariant case. -/
+noncomputable def IndV.liftOfFamily (F : H → A →ₗ[k] B)
+    (hF : ∀ (g : G) (h : H), F (φ g * h) ∘ₗ ρ g = F h) : IndV φ ρ →ₗ[k] B :=
+  Coinvariants.lift _
+    (TensorProduct.lift <| (Finsupp.lift _ _ _ F) ∘ₗ
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
+    fun g ↦ by
+      ext h a
+      simpa [ofMulAction_single] using LinearMap.congr_fun (hF g h) a
+
+/-- `Representation.IndV.liftOfFamily` sends the generator `⟦h ⊗ a⟧` to `F h a`. -/
+theorem IndV.liftOfFamily_mk (F : H → A →ₗ[k] B)
+    (hF : ∀ (g : G) (h : H), F (φ g * h) ∘ₗ ρ g = F h) (h : H) (a : A) :
+    IndV.liftOfFamily φ F hF (IndV.mk φ ρ h a) = F h a := by
+  simp [IndV.liftOfFamily]
+
 /-- The `k`-linear retraction of the carrier `(k[H] ⊗ A)_G` of an induced representation along an
 injective homomorphism `φ : G →* H` onto `A`: it sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`, and `⟦h ⊗ a⟧` to
 `0` for `h` outside the range of `φ`. It is a left inverse of the generator map `IndV.mk φ ρ 1`. -/
 noncomputable def IndV.retract {φ : G →* H} (hφ : Function.Injective φ)
     (ρ : Representation k G A) : IndV φ ρ →ₗ[k] A :=
-  Coinvariants.lift _
-    (TensorProduct.lift <| (Finsupp.lift _ _ _ (Function.extend φ (fun g ↦ ρ g⁻¹) 0)) ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g ↦ by
-    ext h a
+  IndV.liftOfFamily φ (Function.extend φ (fun g ↦ ρ g⁻¹) 0) fun g h ↦ by
+    ext a
     by_cases hh : ∃ x, φ x = h
     · obtain ⟨x, rfl⟩ := hh
-      simp [ofMulAction_single, ← map_mul, ← mul_apply_eq_comp, hφ.extend_apply]
+      simp [← map_mul, ← mul_apply_eq_comp, hφ.extend_apply]
     · have hh' : ¬∃ x, φ x = φ g * h := fun ⟨x, hx⟩ ↦ hh ⟨g⁻¹ * x, by simp [hx]⟩
-      simp [ofMulAction_single, Function.extend_apply' _ _ _ hh,
-        Function.extend_apply' _ _ _ hh']
+      simp [Function.extend_apply' _ _ _ hh, Function.extend_apply' _ _ _ hh']
 
 /-- `Representation.IndV.retract` sends the generator `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`. -/
 theorem IndV.retract_mk {φ : G →* H} (hφ : Function.Injective φ) (ρ : Representation k G A)
     (x : G) (a : A) : IndV.retract hφ ρ (IndV.mk φ ρ (φ x) a) = ρ x⁻¹ a := by
-  simp [IndV.retract, hφ.extend_apply]
+  simp [IndV.retract, IndV.liftOfFamily, hφ.extend_apply]
 
 /-- `Representation.IndV.retract` vanishes on the generator `⟦h ⊗ a⟧` for `h` outside the range
 of `φ`. -/
 theorem IndV.retract_mk_of_notMem_range {φ : G →* H} (hφ : Function.Injective φ)
     (ρ : Representation k G A) {h : H} (hh : h ∉ φ.range) (a : A) :
     IndV.retract hφ ρ (IndV.mk φ ρ h a) = 0 := by
-  simp [IndV.retract, Function.extend_apply' _ _ _ (by simpa using hh)]
+  simp [IndV.retract, IndV.liftOfFamily, Function.extend_apply' _ _ _ (by simpa using hh)]
 
 /-- **`Representation.IndV.retract` is `G`-equivariant**: it intertwines the action of `φ g` on
 the induced representation with the action of `g` on `A`. -/
@@ -338,20 +358,15 @@ Unlike `Rep.indResHomEquiv`, the coefficient ring `k`, groups `G`, `H`, and modu
 `B` may lie in independent universes. -/
 noncomputable def IndV.lift {τ : Representation k H B} (f : A →ₗ[k] B)
     (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) : IndV φ ρ →ₗ[k] B :=
-  Coinvariants.lift _
-    (TensorProduct.lift <| (Finsupp.lift _ _ _ fun h ↦ τ h⁻¹ ∘ₗ f) ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
-    fun g ↦ by
-      ext h x
-      simp only [LinearMap.coe_comp, Function.comp_apply, MonoidAlgebra.lsingle_apply]
-      have hgx : f (ρ g x) = τ (φ g) (f x) := LinearMap.congr_fun (hf g) x
-      simp [ofMulAction_single, mul_inv_rev, hgx]
+  IndV.liftOfFamily φ (fun h ↦ τ h⁻¹ ∘ₗ f) fun g h ↦ by
+    rw [LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc, ← Module.End.mul_eq_comp, ← map_mul,
+      mul_inv_rev, inv_mul_cancel_right]
 
 /-- Evaluating `Representation.IndV.lift` on a generator `IndV.mk φ ρ h a` yields `τ h⁻¹ (f a)`. -/
 theorem IndV.lift_mk {τ : Representation k H B} (f : A →ₗ[k] B)
     (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) (h : H) (a : A) :
     IndV.lift φ f hf (IndV.mk φ ρ h a) = τ h⁻¹ (f a) := by
-  simp [IndV.lift]
+  simp [IndV.lift, IndV.liftOfFamily]
 
 /-- `Representation.IndV.lift` intertwines the induced representation `Representation.ind φ ρ`
 with `τ`. -/
@@ -359,7 +374,7 @@ theorem IndV.lift_comp_ind {τ : Representation k H B} (f : A →ₗ[k] B)
     (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) (h : H) :
     IndV.lift φ f hf ∘ₗ ind φ ρ h = τ h ∘ₗ IndV.lift φ f hf := by
   refine IndV.hom_ext φ ρ fun h' ↦ LinearMap.ext fun a ↦ ?_
-  simp [IndV.lift]
+  simp [IndV.lift, IndV.liftOfFamily]
 
 namespace IntertwiningMap
 

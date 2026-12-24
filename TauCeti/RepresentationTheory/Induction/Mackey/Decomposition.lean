@@ -307,31 +307,15 @@ private theorem mackeyDecompAux_mul (h₀ : H) (g : G) (a : A) :
   rw [← mul_assoc, ← mul_assoc, ← Subgroup.coe_mul, mackeyDecompAux_eq, mackeyDecompAux_eq,
     ← mul_apply_eq_comp, ← map_mul, mul_inv_rev, inv_mul_cancel_right]
 
-/-- Evaluating the linear map out of `k[G] ⊗ A` assembled from a family `f : G → (A →ₗ[k] W)`. The
-codomain is generic, so that rewriting does not have to see through `DoubleCoset.Quotient`. -/
-private theorem lift_single_tmul {W : Type*} [AddCommGroup W] [Module k W] (f : G → A →ₗ[k] W)
-    (g : G) (a : A) :
-    TensorProduct.lift ((Finsupp.lift _ k G f) ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
-      (MonoidAlgebra.single g 1 ⊗ₜ a) = f g a := by
-  simp
-
 /-- The forward map of the Mackey decomposition, as a linear map. -/
 private noncomputable def indToMackeySum :
     IndV H.subtype A.ρ →ₗ[k] mackeyDirectSum H K A :=
-  Coinvariants.lift _ (TensorProduct.lift <|
-    (Finsupp.lift _ k G fun g ↦ mackeyDecompAux A g) ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun h₀ ↦ by
-    refine TensorProduct.ext (MonoidAlgebra.lhom_ext' fun g ↦
-      LinearMap.ext_ring (LinearMap.ext fun a ↦ ?_))
-    simp only [LinearMap.compr₂ₛₗ_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
-      MonoidAlgebra.lsingle_apply, tprod_apply, TensorProduct.map_tmul, MonoidHom.comp_apply,
-      ofMulAction_single]
-    rw [lift_single_tmul, lift_single_tmul]
-    exact mackeyDecompAux_mul A h₀ g a
+  IndV.liftOfFamily H.subtype (fun g ↦ mackeyDecompAux A g) fun h₀ g ↦
+    LinearMap.ext fun a ↦ mackeyDecompAux_mul A h₀ g a
 
 private theorem indToMackeySum_mk (g : G) (a : A) :
     indToMackeySum (K := K) A (IndV.mk _ _ g a) = mackeyDecompAux A g a :=
-  lift_single_tmul A _ g a
+  IndV.liftOfFamily_mk _ _ _ g a
 
 /-- The inverse map of the Mackey decomposition, as a linear map. -/
 private noncomputable def mackeySumToInd : mackeyDirectSum H K A →ₗ[k] IndV H.subtype A.ρ :=
