@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Ring.Basic
 
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Analysis.Normed.Group.Continuity
@@ -13,8 +13,8 @@ import Mathlib.Analysis.Normed.Group.Continuity
 /-!
 # Sequences with a power recursion cannot decay at the negative end
 
-Let `x : ℤ → 𝕜` be a sequence in a normed division ring with `x i ^ Q = x (i + d)` for all `i`,
-where `d` is positive. Going back by `d` steps takes a `Q`-th root, so the norms along a backward
+Let `x : ℤ → R` be a sequence in a normed ring with `x i ^ Q = x (i + d)` for all `i`, where `d` is
+positive. Going back by `d` steps takes a `Q`-th root, so the norms along a backward
 progression stay bounded below by `min 1 ‖x i‖`. Hence such a sequence is zero if it tends to zero
 at `-∞`. This is the mechanism that rules out nonzero sections of a negative twist on a ring of
 power series in characteristic `p`, where `Q` is a power of `p`.
@@ -36,10 +36,10 @@ namespace TauCeti
 
 public section
 
-variable {𝕜 : Type*} [NormedDivisionRing 𝕜]
+variable {R : Type*} [NormedRing R]
 
 /-- Along the backward progression `i - d * k`, the norms stay above `min 1 ‖x i‖`. -/
-private theorem min_one_norm_le_norm_of_pow_eq {Q d : ℕ} {x : ℤ → 𝕜}
+private theorem min_one_norm_le_norm_of_pow_eq {Q d : ℕ} {x : ℤ → R}
     (hx : ∀ i, x i ^ Q = x (i + d)) (i : ℤ) (k : ℕ) :
     min 1 ‖x i‖ ≤ ‖x (i - ((d * k : ℕ) : ℤ))‖ := by
   rcases Nat.eq_zero_or_pos Q with rfl | hQ
@@ -53,17 +53,18 @@ private theorem min_one_norm_le_norm_of_pow_eq {Q d : ℕ} {x : ℤ → 𝕜}
     have e : i - ((d * (k + 1) : ℕ) : ℤ) + (d : ℤ) = i - ((d * k : ℕ) : ℤ) := by
       push_cast
       ring
-    have hp : ‖x (i - ((d * (k + 1) : ℕ) : ℤ))‖ ^ Q = ‖x (i - ((d * k : ℕ) : ℤ))‖ := by
-      rw [← norm_pow, hx, e]
+    have hp : ‖x (i - ((d * k : ℕ) : ℤ))‖ ≤ ‖x (i - ((d * (k + 1) : ℕ) : ℤ))‖ ^ Q := by
+      rw [← e, ← hx]
+      exact norm_pow_le' _ hQ
     by_contra hlt
     rw [not_le] at hlt
     have h1 : ‖x (i - ((d * (k + 1) : ℕ) : ℤ))‖ < 1 := hlt.trans_le (min_le_left _ _)
     have h2 := pow_le_of_le_one (norm_nonneg (x (i - ((d * (k + 1) : ℕ) : ℤ)))) h1.le hQ.ne'
     linarith
 
-/-- A sequence `x : ℤ → 𝕜` with `x i ^ Q = x (i + d)` for all `i` and some `d > 0` is zero as soon
-as it tends to zero at `-∞`. -/
-theorem eq_zero_of_pow_eq_of_tendsto_atBot {Q d : ℕ} (hd : 0 < d) {x : ℤ → 𝕜}
+/-- A sequence `x : ℤ → R` in a normed ring with `x i ^ Q = x (i + d)` for all `i` and some `d > 0`
+is zero as soon as it tends to zero at `-∞`. -/
+theorem eq_zero_of_pow_eq_of_tendsto_atBot {Q d : ℕ} (hd : 0 < d) {x : ℤ → R}
     (hx : ∀ i, x i ^ Q = x (i + d)) (hdecay : Tendsto x atBot (𝓝 0)) : x = 0 := by
   funext i
   by_contra hi

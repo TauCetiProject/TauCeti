@@ -10,12 +10,15 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Instances.Int
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 
 /-!
 # The Robba ring and its annular coefficient algebras
@@ -234,6 +237,29 @@ theorem LaurentConvergesAt.tendsto_atBot {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ₁ : 
   filter_upwards [eventually_le_atBot 0] with n hn
   simpa using mul_le_mul_of_nonneg_left (one_le_zpow_of_nonpos₀ hρ₀ hρ₁ hn) (norm_nonneg (a n))
 
+/-- At a radius `|ρ| < 1`, a family that is bounded at `+∞` converges as soon as its weighted
+coefficient norms tend to zero at `-∞`. -/
+theorem laurentConvergesAt_of_tendsto_atBot {ρ C : ℝ} (hρ : |ρ| < 1) {a : ℤ → R}
+    (hbot : Tendsto (fun n ↦ ‖a n‖ * ρ ^ n) atBot (𝓝 0)) (htop : ∀ᶠ n in atTop, ‖a n‖ ≤ C) :
+    LaurentConvergesAt ρ a := by
+  rw [laurentConvergesAt_iff, Int.cofinite_eq]
+  have hnat : Tendsto Int.toNat atTop atTop :=
+    tendsto_atTop.2 fun k ↦ (eventually_ge_atTop (k : ℤ)).mono fun n hn ↦ by omega
+  have hlim := ((tendsto_pow_atTop_nhds_zero_of_lt_one (abs_nonneg ρ) hρ).comp hnat).const_mul C
+  rw [mul_zero] at hlim
+  refine hbot.sup (squeeze_zero_norm' ?_ hlim)
+  filter_upwards [htop, eventually_ge_atTop 0] with n hn hn₀
+  lift n to ℕ using hn₀
+  simpa using mul_le_mul_of_nonneg_right hn (pow_nonneg (abs_nonneg ρ) n)
+
+/-- Convergence at a radius passes to every family with smaller coefficient norms. -/
+theorem LaurentConvergesAt.of_norm_le {S : Type*} [SeminormedAddGroup S] {ρ : ℝ}
+    {a : ℤ → R} {b : ℤ → S} (ha : LaurentConvergesAt ρ a) (h : ∀ n, ‖b n‖ ≤ ‖a n‖) :
+    LaurentConvergesAt ρ b :=
+  squeeze_zero_norm (a := fun n ↦ ‖‖a n‖ * ρ ^ n‖)
+    (fun n ↦ by simpa using mul_le_mul_of_nonneg_right (h n) (abs_nonneg (ρ ^ n)))
+    (by simpa using (laurentConvergesAt_iff.1 ha).norm)
+
 end SeminormedAddGroup
 
 theorem LaurentConvergesAt.smul [SeminormedRing R] {ρ : ℝ} {a : ℤ → R}
@@ -254,6 +280,49 @@ theorem laurentGaussNorm_smul_le [SeminormedRing R] {ρ : ℝ} (hρ : 0 ≤ ρ) 
           exact mul_le_mul_of_nonneg_right (norm_mul_le c (a n)) (zpow_nonneg hρ n)
       _ ≤ ‖c‖ * laurentGaussNorm ρ a :=
           mul_le_mul_of_nonneg_left (le_laurentGaussNorm ha n) (norm_nonneg c)
+
+section Pow
+
+variable [SeminormedRing R] {ρ : ℝ} {a : ℤ → R} {k : ℕ}
+
+private theorem mul_zpow_pow_eq (c ρ : ℝ) (k : ℕ) (n : ℤ) :
+    (c * ρ ^ n) ^ k = c ^ k * (ρ ^ k) ^ n := by
+  rw [mul_pow, ← zpow_natCast (ρ ^ n), zpow_comm, zpow_natCast]
+
+/-- Raising the coefficients to the `k`-th power, `k ≠ 0`, turns convergence at `ρ` into
+convergence at `ρ ^ k`. -/
+theorem LaurentConvergesAt.pow (ha : LaurentConvergesAt ρ a) (hk : k ≠ 0) :
+    LaurentConvergesAt (ρ ^ k) (a ^ k) := by
+  refine squeeze_zero_norm (a := fun n ↦ ‖(‖a n‖ * ρ ^ n) ^ k‖) (fun n ↦ ?_)
+    (by simpa [hk] using (Tendsto.pow ha k).norm)
+  rw [mul_zpow_pow_eq, norm_mul, norm_mul, norm_norm, norm_pow, norm_norm]
+  exact mul_le_mul_of_nonneg_right (norm_pow_le' (a n) (Nat.pos_of_ne_zero hk)) (norm_nonneg _)
+
+/-- The Gauss norm at `ρ ^ k` of the family of `k`-th powers of the coefficients is at most the
+`k`-th power of the Gauss norm at `ρ`. -/
+theorem laurentGaussNorm_pow_le (ha : BddAbove (Set.range fun n ↦ ‖a n‖ * ρ ^ n)) (hρ : 0 ≤ ρ)
+    (hk : k ≠ 0) : laurentGaussNorm (ρ ^ k) (a ^ k) ≤ laurentGaussNorm ρ a ^ k :=
+  laurentGaussNorm_le fun n ↦ calc
+    ‖(a ^ k) n‖ * (ρ ^ k) ^ n ≤ ‖a n‖ ^ k * (ρ ^ k) ^ n :=
+      mul_le_mul_of_nonneg_right (norm_pow_le' (a n) (Nat.pos_of_ne_zero hk))
+        (zpow_nonneg (pow_nonneg hρ k) n)
+    _ = (‖a n‖ * ρ ^ n) ^ k := (mul_zpow_pow_eq _ _ _ _).symm
+    _ ≤ laurentGaussNorm ρ a ^ k :=
+      pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (zpow_nonneg hρ n)) (le_laurentGaussNorm ha n) k
+
+/-- For a power-multiplicative norm, the family of `k`-th powers of the coefficients, `k ≠ 0`,
+converges at `ρ ^ k` exactly when the original family converges at `ρ`. -/
+theorem laurentConvergesAt_pow_iff (hR : IsPowMul (‖·‖ : R → ℝ)) (hk : k ≠ 0) :
+    LaurentConvergesAt (ρ ^ k) (a ^ k) ↔ LaurentConvergesAt ρ a := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.pow hk⟩
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  filter_upwards [Metric.tendsto_nhds.1 h (ε ^ k) (pow_pos hε k)] with n hn
+  rw [dist_zero_right] at hn ⊢
+  refine lt_of_pow_lt_pow_left₀ k hε.le (lt_of_eq_of_lt ?_ hn)
+  rw [← norm_pow, mul_zpow_pow_eq, Pi.pow_apply]
+  exact congrArg (fun c ↦ ‖c * (ρ ^ k) ^ n‖) (hR (a n) (Nat.pos_of_ne_zero hk)).symm
+
+end Pow
 
 section Interpolation
 
@@ -451,6 +520,32 @@ theorem mem_annularCoeff {r : ℝ} {a : ℤ → R} :
 theorem annularCoeff_mono {r s : ℝ} (h : r ≤ s) : annularCoeff R r ≤ annularCoeff R s :=
   fun _ ha ρ h₀ hs h₁ ↦ ha ρ h₀ (h.trans_lt hs) h₁
 
+/-- Raising the coefficients to the `k`-th power carries the series on `r < |t| < 1` to series on
+`r ^ k < |t| < 1`. -/
+theorem pow_mem_annularCoeff {r : ℝ} (k : ℕ) {a : ℤ → R} (ha : a ∈ annularCoeff R r) :
+    a ^ k ∈ annularCoeff R (r ^ k) := fun ρ h₀ hrρ h₁ ↦ by
+  have hk : k ≠ 0 := by
+    rintro rfl
+    exact (hrρ.trans h₁).ne (pow_zero r)
+  obtain ⟨s, hs, rfl⟩ : ∃ s, 0 ≤ s ∧ s ^ k = ρ :=
+    ⟨ρ ^ (k⁻¹ : ℝ), Real.rpow_nonneg h₀.le _, Real.rpow_inv_natCast_pow h₀.le hk⟩
+  exact (ha s (hs.lt_of_ne' (by rintro rfl; simp [hk] at h₀)) (lt_of_pow_lt_pow_left₀ k hs hrρ)
+    ((pow_lt_one_iff_of_nonneg hs hk).1 h₁)).pow hk
+
+/-- For a power-multiplicative norm, the family of `k`-th powers of the coefficients, `k ≠ 0`,
+converges on `r ^ k < |t| < 1` exactly when the original family converges on `r < |t| < 1`. -/
+theorem pow_mem_annularCoeff_iff (hR : IsPowMul (‖·‖ : R → ℝ)) {r : ℝ} (hr : 0 ≤ r) {k : ℕ}
+    (hk : k ≠ 0) {a : ℤ → R} : a ^ k ∈ annularCoeff R (r ^ k) ↔ a ∈ annularCoeff R r :=
+  ⟨fun h ρ h₀ hrρ h₁ ↦ (laurentConvergesAt_pow_iff hR hk).1 <|
+    h (ρ ^ k) (by positivity) (pow_lt_pow_left₀ hrρ hr hk) (pow_lt_one₀ h₀.le h₁ hk),
+    pow_mem_annularCoeff k⟩
+
+/-- A family whose coefficient norms are bounded by those of a series on `r < |t| < 1` converges
+there. This applies to the image of a series under a norm-nonincreasing map of coefficients. -/
+theorem mem_annularCoeff_of_norm_le {S : Type*} [SeminormedRing S] {r : ℝ} {a : ℤ → R} {b : ℤ → S}
+    (ha : a ∈ annularCoeff R r) (h : ∀ n, ‖b n‖ ≤ ‖a n‖) : b ∈ annularCoeff S r :=
+  fun ρ h₀ hr h₁ ↦ (ha ρ h₀ hr h₁).of_norm_le h
+
 theorem single_mem_annularCoeff (r : ℝ) (n : ℤ) (c : R) :
     Pi.single n c ∈ annularCoeff R r :=
   fun ρ _ _ _ ↦ laurentConvergesAt_single ρ n c
@@ -529,6 +624,38 @@ theorem tendsto_atBot_of_mem_robbaCoeff {a : ℤ → R} (ha : a ∈ robbaCoeff R
   obtain ⟨ρ, h₀, ha, h₁⟩ := exists_pos_of_eventually <|
     (mem_robbaCoeff_iff_eventually.1 ha).and self_mem_nhdsWithin
   exact ha.tendsto_atBot h₀ (le_of_lt h₁)
+
+/-- An additive map that carries the series converging on `r < |t| < 1` to series converging on
+`s < |t| < 1`, for some `s < 1`, is continuous: a sequence with fast decay, placed in negative
+degrees, gives a convergent series. -/
+theorem continuous_of_comp_mem_annularCoeff {S : Type*} [SeminormedRing S] {r s : ℝ} (hs : s < 1)
+    (σ : R →+ S) (h : ∀ a ∈ annularCoeff R r, ⇑σ ∘ a ∈ annularCoeff S s) : Continuous σ := by
+  refine continuous_of_continuousAt_zero σ (Metric.continuousAt_iff.2 ?_)
+  by_contra! hσ
+  obtain ⟨ε, hε, hσ⟩ := hσ
+  choose x hx hσx using fun k : ℕ ↦ hσ ((1 / 2) ^ 2 ^ k) (by positivity)
+  simp only [map_zero, dist_zero_right] at hx hσx
+  have hnat : Tendsto Int.natAbs atBot atTop :=
+    tendsto_atTop.2 fun k ↦ (eventually_le_atBot (-k : ℤ)).mono fun n hn ↦ by omega
+  let a : ℤ → R := fun n ↦ if n < 0 then x n.natAbs else 0
+  have ha : a ∈ annularCoeff R r := fun ρ h₀ _ h₁ ↦ by
+    refine laurentConvergesAt_of_tendsto_atBot (C := 0) (by rwa [abs_of_pos h₀]) ?_
+      ((eventually_ge_atTop 0).mono fun n hn ↦ by simp [a, hn.not_gt])
+    refine squeeze_zero' (.of_forall fun n ↦ by positivity) ?_
+      ((tendsto_pow_mul_pow_pow_atTop_nhds_zero ρ⁻¹ (q := 1 / 2) (by norm_num [abs_of_pos])
+        one_lt_two).comp hnat)
+    filter_upwards [eventually_lt_atBot 0] with n hn
+    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -k := ⟨n.natAbs, by omega⟩
+    simp only [a, hn, ite_true, Int.natAbs_neg, Int.natAbs_natCast, Function.comp_apply, zpow_neg,
+      zpow_natCast, inv_pow]
+    rw [mul_comm]
+    gcongr
+    exact (hx k).le
+  have hlim := (tendsto_atBot_of_mem_robbaCoeff (mem_robbaCoeff.2 ⟨s, hs, h a ha⟩)).norm
+  rw [norm_zero] at hlim
+  obtain ⟨n, hn, hn₀⟩ := ((hlim.eventually (gt_mem_nhds hε)).and (eventually_lt_atBot 0)).exists
+  simp only [Function.comp_apply, a, hn₀, ite_true] at hn
+  exact hn.not_ge (hσx _)
 
 /-- The family equal to `1` in every negative degree and to `0` elsewhere does not tend to zero at
 `-∞`. -/
