@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SelfDualQuadraticTwoForm
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothVectorBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
@@ -83,9 +83,6 @@ local notation "SpinC" => spinCGroup (realCliffordForm 4 0)
   (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0))
 
 local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
-
-attribute [local instance] contMDiffVectorBundle_halfSpinorBundle
-  contMDiffVectorBundle_selfDualTwoFormBundle
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
