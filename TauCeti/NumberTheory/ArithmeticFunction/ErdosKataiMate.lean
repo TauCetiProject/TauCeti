@@ -16,8 +16,8 @@ A real function `f` on the positive integers that turns products into sums, and 
 
 ## Main results
 
-* `ArithmeticFunction.IsAdditive.exists_eq_smul_log`: the theorem for additive arithmetic
-  functions, whose values add on coprime products.
+* `ArithmeticFunction.IsAdditiveOnCoprime.exists_eq_smul_log`: the theorem for real arithmetic
+  functions whose values add on products of coprime positive integers.
 * `TauCeti.exists_eq_mul_log_of_logarithmic`: the theorem for a function `f : ℕ → ℝ` with
   `f (m * n) = f m + f n` for all positive `m` and `n`.
 
@@ -100,11 +100,13 @@ private theorem IsAdditive.apply_nonneg_of_apply_eq_zero (hf : IsAdditive f)
   dsimp only at h
   linarith [mul_le_mul_of_nonneg_left h₂ hδ.le]
 
-/-- An additive real arithmetic function `f` such that for every `ε > 0` the increments
-`f (n + 1) - f n` are eventually at least `-ε`, that is, `liminf (f (n + 1) - f n) ≥ 0` in the
-extended reals, is a constant multiple of the logarithm. -/
-theorem IsAdditive.exists_eq_smul_log (hf : IsAdditive f)
+/-- Let `f` be a real arithmetic function with `f (m * n) = f m + f n` for all coprime positive `m`
+and `n`. If for every `ε > 0` the increments `f (n + 1) - f n` are eventually at least `-ε`, that
+is, `liminf (f (n + 1) - f n) ≥ 0` in the extended reals, then `f` is a constant multiple of the
+logarithm. -/
+theorem IsAdditiveOnCoprime.exists_eq_smul_log (hf : IsAdditiveOnCoprime f)
     (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) : ∃ c : ℝ, f = c • log := by
+  have hf := hf.isAdditive
   have hlog {K : ℕ} (hK : 2 ≤ K) : 0 < Real.log K := Real.log_pos (Nat.one_lt_cast.2 hK)
   have key {M N : ℕ} (hM : 2 ≤ M) (hN : 2 ≤ N) : f M / Real.log M ≤ f N / Real.log N := by
     set c := f M / Real.log M
@@ -137,7 +139,7 @@ theorem TauCeti.exists_eq_mul_log_of_logarithmic {f : ℕ → ℝ}
   let g : ArithmeticFunction ℝ := ⟨Function.update f 0 0, by simp⟩
   have hgf {n : ℕ} (hn : 0 < n) : g n = f n := by
     simp [g, Function.update_of_ne hn.ne']
-  have hg : g.IsAdditive := ArithmeticFunction.IsAdditiveOnCoprime.isAdditive ⟨fun hm hn _ ↦ by
+  have hg : g.IsAdditiveOnCoprime := ⟨fun hm hn _ ↦ by
     rw [← Nat.pos_iff_ne_zero] at hm hn
     rw [hgf (Nat.mul_pos hm hn), hgf hm, hgf hn, hmul _ _ hm hn]⟩
   obtain ⟨c, hc⟩ := hg.exists_eq_smul_log fun ε hε ↦ by
