@@ -179,18 +179,7 @@ end Cyclic
 
 section Module
 
-variable (R : Type u) [Ring R] (n : ℤ)
-
-/-- Multiplication by `u` on the periodic cyclic homology of mixed complexes, as a natural
-transformation. -/
-private noncomputable def periodicCyclicHomologyUNatTrans :
-    (periodicCyclicLocalizerMorphism.{v} R).functor ⋙ HomologicalComplex.homologyFunctor _ _ n ⟶
-      (periodicCyclicLocalizerMorphism R).functor ⋙
-        HomologicalComplex.homologyFunctor _ _ (n - 2) where
-  app M := M.periodicCyclicHomologyU n
-  naturality _ _ f := (periodicCyclicHomologyU_naturality f n).symm
-
-variable [(quasiIso (ModuleCat.{v} R)).HasLocalization.{w}]
+variable (R : Type u) [Ring R] [(quasiIso (ModuleCat.{v} R)).HasLocalization.{w}] (n : ℤ)
 
 /-- The map `B : HH_{n - 1} ⟶ HC⁻_n` on the derived category of mixed complexes of modules, induced
 by Connes' operator. -/
@@ -221,7 +210,7 @@ noncomputable def negativeCyclicHomologyP :
 /-- The map `u : HP_n ⟶ HP_{n - 2}` on the derived category of mixed complexes of modules. -/
 noncomputable def periodicCyclicHomologyU :
     periodicCyclicHomologyFunctor.{w, v} R n ⟶ periodicCyclicHomologyFunctor R (n - 2) :=
-  homologyFunctorOfMap (periodicCyclicHomologyUNatTrans R n)
+  homologyFunctorOfMap (periodicCyclicHomologyUNatTrans _ n)
 
 variable {R}
 
@@ -261,15 +250,14 @@ lemma periodicCyclicHomologyU_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
       (homologyFunctorOfFactors (periodicCyclicLocalizerMorphism R) n).hom.app M ≫
         M.periodicCyclicHomologyU n ≫
           (homologyFunctorOfFactors (periodicCyclicLocalizerMorphism R) (n - 2)).inv.app M :=
-  homologyFunctorOfMap_app_Q_obj _ M
+  (homologyFunctorOfMap_app_Q_obj _ M).trans
+    (congrArg (fun f ↦ _ ≫ f ≫ _) (periodicCyclicHomologyUNatTrans_app M n))
 
 /-- **Periodicity of periodic cyclic homology** on the derived category of mixed complexes of
 modules: `u : HP_n ⟶ HP_{n - 2}` is an isomorphism. -/
 instance : IsIso (periodicCyclicHomologyU.{w, v} R n) := by
-  have (M : MixedComplex (ModuleCat.{v} R)) : IsIso ((periodicCyclicHomologyUNatTrans R n).app M) :=
-    inferInstanceAs (IsIso (M.periodicCyclicHomologyU n))
-  have := NatIso.isIso_of_isIso_app (periodicCyclicHomologyUNatTrans.{v} R n)
-  exact inferInstanceAs (IsIso (homologyFunctorOfMap _))
+  rw [periodicCyclicHomologyU]
+  infer_instance
 
 variable (X : DerivedCategory (ModuleCat.{v} R))
 
