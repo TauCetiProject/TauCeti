@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Component.Base
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
-import TauCeti.Algebra.Group.Submonoid.Closure
 import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Positive
@@ -168,10 +167,9 @@ private theorem root_sub_root_mem_closure_of_isRootSystem [P.IsRootSystem] {i j 
     (hj : P.componentOf j = P.componentOf i) : P.root i - P.root j ∈
       AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)) := by
   have h := (b.componentBase (P.componentOf i)).root_highestRoot_sub_mem_posRootCone ⟨j, hj⟩
-  rw [← b.eq_highestRoot_componentBase ⟨i, rfl⟩ hi, posRootCone_def, support_componentBase,
-    Finset.coe_preimage,
-    AddSubmonoid.mem_closure_image_preimage_val_iff (P.coe_componentPairing_root _)] at h
-  simpa using h
+  rw [← b.eq_highestRoot_componentBase ⟨i, rfl⟩ hi, posRootCone_def,
+    mem_closure_root_componentBase_iff] at h
+  simpa using mem_closure_root_inter_supp h (Subtype.property _)
 
 /-- A root of maximal height in its component lies above every root of that component, and the
 difference is a sum of simple roots of the component. -/
@@ -180,17 +178,13 @@ private theorem root_sub_root_mem_closure_of_forall_height_le {i j : ι}
     (hj : P.componentOf j = P.componentOf i) : P.root i - P.root j ∈
       AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)) := by
   -- pass to the root system on the spans of the roots and of the coroots, with the same components
-  have hC (k l : ι) : (P.restrictScalars' K).componentOf k = (P.restrictScalars' K).componentOf l ↔
-      P.componentOf k = P.componentOf l := by
-    rw [← componentRestrictScalars'Equiv_componentOf, ← componentRestrictScalars'Equiv_componentOf,
-      (P.componentRestrictScalars'Equiv K).apply_eq_iff_eq]
+  have hsupp : ((P.restrictScalars' K).componentOf i).supp = (P.componentOf i).supp := by
+    rw [← componentRestrictScalars'Equiv_componentOf, supp_componentRestrictScalars'Equiv]
   have h := (b.restrictScalars' K).root_sub_root_mem_closure_of_isRootSystem (i := i) (j := j)
-    (fun k hk ↦ by simpa using hi k ((hC k i).mp hk)) ((hC j i).mpr hj)
-  have h' := AddSubmonoid.mem_map_of_mem (Submodule.subtype _).toAddMonoidHom h
-  rw [AddMonoidHom.map_mclosure, Set.image_image] at h'
-  refine AddSubmonoid.closure_mono ?_ (by simpa using h')
-  rintro _ ⟨k, ⟨hk, hkC⟩, rfl⟩
-  exact ⟨k, ⟨by simpa using hk, (hC k i).mp hkC⟩, by simp⟩
+    (fun k hk ↦ by simpa using hi k ((Set.ext_iff.mp hsupp k).mp hk))
+    ((Set.ext_iff.mp hsupp j).mpr hj)
+  rw [hsupp, support_restrictScalars', mem_closure_root_restrictScalars'_iff] at h
+  simpa using h
 
 variable {C : P.Component}
 

@@ -145,6 +145,7 @@ theorem componentOf_flip_eq_iff {i j : ι} :
   simp only [SimpleGraph.ConnectedComponent.eq, nonorthogonalGraph_flip]
 
 /-- The component of a root contains the same roots in the flipped pairing. -/
+@[simp]
 theorem supp_componentOf_flip (i : ι) : (P.flip.componentOf i).supp = (P.componentOf i).supp :=
   Set.ext fun _ ↦ componentOf_flip_eq_iff
 
