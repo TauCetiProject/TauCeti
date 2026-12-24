@@ -193,9 +193,7 @@ theorem B_eq : M.cut.B = (M.cut.q : Y → X) ⁻¹' (M.cut.boundary ∪ M.ray.fi
   intro y hy
   rw [Set.mem_preimage, Set.mem_union] at hy
   rcases hy with hb | hf
-  · obtain ⟨b, hbB, hqb⟩ := by
-      rw [← M.cut.image_boundary] at hb
-      exact hb
+  · obtain ⟨b, hbB, hqb⟩ := M.cut.image_boundary.ge hb
     exact M.cut.preimage_image_B_subset ⟨b, hbB.1, hqb⟩
   · by_contra hyB
     obtain ⟨y₁, y₂, hne, hq1, hq2⟩ :=
@@ -321,22 +319,19 @@ private theorem cylinderRayFun_eq_infty_iff {t : I} : cylinderRayFun t = ∞ ↔
 private theorem cylinderRayFun_tendsto_infty :
     Tendsto cylinderRayFun (𝓝 (1 : I)) (𝓝 ∞) := by
   refine tendsto_nhds_infty_of_forall_eventually_lt_dist cylinderBase fun R => ?_
-  let N : ℝ := max (R + 1) 1 + 1
-  have hNpos : 0 < N := by
-    have h1 : (1 : ℝ) ≤ max (R + 1) 1 := le_max_right _ _
-    dsimp only [N]
-    linarith
-  have hRN : R + 1 < N := by
-    dsimp only [N]
-    exact lt_of_le_of_lt (le_max_left (R + 1) 1) (lt_add_one _)
-  let U : Set I := {t | 1 - 1 / N < (t : ℝ)}
-  have hUopen : IsOpen U := isOpen_Ioi.preimage continuous_subtypeVal
-  have h1U : (1 : I) ∈ U := by
-    simp only [U, Set.mem_ofPred_eq, Icc.coe_one]
-    have : 0 < 1 / N := by positivity
-    linarith
-  refine Filter.Eventually.mono (hUopen.mem_nhds h1U) ?_
-  intro t ht x hx
+  have hden : Tendsto (fun t : I => 1 - (t : ℝ)) (𝓝[≠] (1 : I)) (𝓝[>] (0 : ℝ)) := by
+    rw [tendsto_nhdsWithin_iff]
+    refine ⟨?_, ?_⟩
+    · have hcont : Continuous (fun t : I => (1 : ℝ) - (t : ℝ)) :=
+        continuous_const.sub continuous_subtypeVal
+      simpa using (hcont.tendsto (1 : I)).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with t ht
+      exact sub_pos.mpr (unitInterval.lt_one_iff_ne_one.mpr (by simpa using ht))
+  have hRlim : ∀ᶠ (t : I) in 𝓝[≠] (1 : I), R + 1 < (1 - (t : ℝ))⁻¹ :=
+    (tendsto_inv_nhdsGT_zero.comp hden).eventually_gt_atTop (R + 1)
+  have hR' : ∀ᶠ (t : I) in 𝓝 (1 : I), t ≠ 1 → R + 1 < (1 - (t : ℝ))⁻¹ :=
+    eventually_nhdsWithin_iff.mp hRlim
+  filter_upwards [hR'] with t ht x hx
   have hne : t ≠ 1 := by
     intro ht1
     have hinf : cylinderRayFun t = ∞ := cylinderRayFun_eq_infty_iff.mpr ht1
@@ -344,9 +339,9 @@ private theorem cylinderRayFun_tendsto_infty :
     exact OnePoint.coe_ne_infty x hx.symm
   have hlt : (t : ℝ) < 1 := unitInterval.lt_one_iff_ne_one.mpr hne
   rw [cylinderRayFun_of_lt hlt, OnePoint.coe_injective.eq_iff] at hx
-  have hrad : N < (cylinderRadius t : ℝ) := by
-    rw [cylinderRadius_of_lt hlt]
-    exact (lt_one_div hNpos (sub_pos.mpr hlt)).mpr (sub_lt_comm.mp ht)
+  have hrad : R + 1 < (cylinderRadius t : ℝ) := by
+    rw [cylinderRadius_of_lt hlt, one_div]
+    exact ht hne
   have hR : R < (cylinderRadius t : ℝ) - 1 := by linarith
   rw [← hx]
   simp only [cylinderBase, Prod.dist_eq]
@@ -513,11 +508,6 @@ private theorem cylinderB_eq :
   simp only [mem_cylinderB, Set.mem_preimage, Set.mem_union, mem_cylinderBoundary,
     cylinder_finiteRay, Set.mem_ofPred_eq, cylinderQ_apply,
     AddCircle.ofUnitInterval_eq_zero_iff (p := 1)]
-
-private theorem cylinderB_subset :
-    cylinderB ⊆ (cylinderQ : CutHalfCylinder → HalfCylinder) ⁻¹'
-      (cylinderBoundary ∪ cylinderRay.finiteRay) :=
-  cylinderB_eq.le
 
 private theorem cylinderQ_isQuotientMap :
     IsQuotientMap (cylinderQ : CutHalfCylinder → HalfCylinder) := by
@@ -713,7 +703,7 @@ private noncomputable def cylinderRaySlitData :
   ray_injective := cylinderRay_injective
   cut_doubled_iff := cylinder_doubled_iff
   ray_mem_boundary_iff := cylinder_ray_mem_boundary_iff
-  B_subset := cylinderB_subset
+  B_subset := cylinderB_eq.le
 
 /-- **An explicit interval ray-slit model.** The half-cylinder `S¹ × [1, ∞)` cut along the proper
 ray `{0} × [1, ∞)` from the boundary circle `S¹ × {1}` to infinity, with the unit-interval

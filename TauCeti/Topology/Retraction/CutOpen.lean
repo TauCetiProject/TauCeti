@@ -151,15 +151,6 @@ private theorem factorsThrough_extension (P : CutOpenData X Y Z)
     have hEq : y₁ = y₂ := P.injOn_compl_B (by simpa using hB₁) (by simpa using hB₂) hq
     rw [hEq]
 
-/-- A boundary point lifts to a point of the cut boundary over it. -/
-private theorem exists_mem_B_of_mem_boundary (P : CutOpenData X Y Z) (x : P.boundary) :
-    ∃ b ∈ P.B ∩ (P.q : Y → X) ⁻¹' P.boundary, (P.q : Y → X) b = x := by
-  have hx : (x : X) ∈ (P.q : Y → X) '' (P.B ∩ (P.q : Y → X) ⁻¹' P.boundary) := by
-    rw [P.image_boundary]
-    exact x.property
-  obtain ⟨b, hb, hqb⟩ := hx
-  exact ⟨b, hb, hqb⟩
-
 /-- **A cut-open presentation with a normal cut space and a Tietze extension coordinate space
 retracts onto the original boundary.** Tietze extension of the boundary coordinate along the
 closed boundary of the cut space, composed with the boundary parametrization, is constant on the
@@ -176,7 +167,7 @@ theorem exists_retraction (P : CutOpenData X Y Z) [NormalSpace Y] [TietzeExtensi
   let r : C(X, P.boundary) := P.isQuotientMap_q.lift R hfac
   have hrq : r.comp P.q = R := P.isQuotientMap_q.lift_comp R hfac
   refine ⟨r, fun x => ?_⟩
-  obtain ⟨b, hb, hqb⟩ := P.exists_mem_B_of_mem_boundary x
+  obtain ⟨b, hb, hqb⟩ := P.image_boundary.ge x.property
   have hval : r (P.q b) = R b := DFunLike.congr_fun hrq b
   have hRb : R b = (⟨(P.q : Y → X) b, hb.2⟩ : P.boundary) :=
     gamma_comp_apply_of_mem_boundary P μ hμ' hb.1 hb.2
@@ -190,7 +181,7 @@ theorem gamma_surjective (P : CutOpenData X Y Z) : Function.Surjective P.gamma :
   -- Every boundary point is hit by the boundary part of the cut space, and `gamma ∘ theta`
   -- agrees with the gluing map there.
   intro x
-  obtain ⟨b, hb, hqb⟩ := P.exists_mem_B_of_mem_boundary x
+  obtain ⟨b, hb, hqb⟩ := P.image_boundary.ge x.property
   refine ⟨P.theta ⟨b, hb.1⟩, ?_⟩
   apply Subtype.ext
   rw [P.compatible_boundary ⟨b, hb.1⟩ hb.2]
