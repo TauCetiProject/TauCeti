@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -113,18 +114,6 @@ end Defs
 
 variable {ψ ψ' ψ'' : D →* L} (π : L →* W)
 
-omit [TopologicalSpace L] [IsTopologicalGroup L] in
-/-- If `ψ'` is the conjugate of `ψ` by `x`, conjugation by `x` maps the centralizer of `ψ` in the
-kernel of `π` onto that of `ψ'`. -/
-theorem map_conj_centralizer_range_inf_ker {x : L}
-    (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ') :
-    (Subgroup.centralizer (Set.range ψ) ⊓ π.ker).map (MulAut.conj x).toMonoidHom =
-      Subgroup.centralizer (Set.range ψ') ⊓ π.ker := by
-  have hrange : MulAut.conj x '' Set.range ψ = Set.range ψ' := by
-    rw [← h, coe_comp, Set.range_comp, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.map_inf_eq _ _ _ (MulAut.conj x).injective,
-    Subgroup.Normal.map_conj_eq π.ker, MulEquiv.map_centralizer, hrange]
-
 /-- If `ψ'` is the conjugate of `ψ` by `x`, conjugation by `x` as an isomorphism of topological
 groups from the centralizer of `ψ` in the kernel of `π` to that of `ψ'`. -/
 def centralizerConj (x : L) (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ') :
@@ -150,9 +139,8 @@ theorem map_centralizerConj_enhancementKernel (x : L)
     ContinuousMulEquiv.map_connectedComponentOfOne]
   congr 1
   refine Subgroup.map_equiv_eq_of_forall_mem_iff (centralizerConj π x h).toMulEquiv fun z ↦ ?_
-  have hz : ((centralizerConj π x h).toMulEquiv z : L) = MulAut.conj x z :=
-    coe_centralizerConj_apply π x h z
-  rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, hz]
+  rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, ContinuousMulEquiv.toMulEquiv_eq_coe,
+    ContinuousMulEquiv.coe_toMulEquiv, coe_centralizerConj_apply, ← MulAut.conj_apply]
   exact MulEquivClass.apply_mem_center_iff _
 
 /-- If `ψ'` is the conjugate of `ψ` by `x`, conjugation by `x` as an isomorphism of enhancement

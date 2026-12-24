@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.GroupTheory.WildInertialParameter.TwistedCentralizer
 
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Wild enhancement groups
@@ -39,21 +40,21 @@ group is attached to the conjugacy class of `ρ`, up to a unique isomorphism of 
 ## Main definitions
 
 * `TauCeti.WildInertialParameter.dualCenter`: the subgroup `Z(L) ∩ ker π` of `Z(C_L(ρ))`.
-* `TauCeti.WildInertialParameter.EnhancementGroup`: the wild enhancement group `S_ρ`.
+* `TauCeti.WildInertialParameter.WildEnhancementGroup`: the wild enhancement group `S_ρ`.
 * `TauCeti.WildInertialParameter.centerMulEquiv`: `Z(C_L(ρ))` is the part of `Z(C(ρ))` fixed by an
   extension `φ` of `ρ`.
-* `TauCeti.WildInertialParameter.enhancementGroupMulEquiv`: the resulting description of `S_ρ`.
-* `TauCeti.WildInertialParameter.enhancementGroupConj`: the isomorphism `S_ρ ≃* S_ρ'` given by
+* `TauCeti.WildInertialParameter.wildEnhancementGroupMulEquiv`: the resulting description of `S_ρ`.
+* `TauCeti.WildInertialParameter.wildEnhancementGroupConj`: the isomorphism `S_ρ ≃* S_ρ'` given by
   conjugation by `x` when `x • ρ = ρ'`.
 
 ## Main results
 
 * `TauCeti.WildInertialParameter.mem_dualCenter_iff_exists_inl`: for a semidirect product, the
   elements of `dualCenter` are the invariant central elements of the normal factor.
-* `TauCeti.WildInertialParameter.subsingleton_enhancementGroup_ofSection_inr`: if `P` acts trivially
-  on `H`, the wild enhancement group of `p ↦ (1, p)` is trivial.
-* `TauCeti.WildInertialParameter.enhancementGroupConj_eq`: the isomorphism `S_ρ ≃* S_ρ'` does not
-  depend on the conjugating element.
+* `TauCeti.WildInertialParameter.subsingleton_wildEnhancementGroup_ofSection_inr`: if `P` acts
+  trivially on `H`, the wild enhancement group of `p ↦ (1, p)` is trivial.
+* `TauCeti.WildInertialParameter.wildEnhancementGroupConj_eq`: the isomorphism `S_ρ ≃* S_ρ'` does
+  not depend on the conjugating element.
 
 ## References
 
@@ -72,15 +73,6 @@ variable {L W : Type*} [Group L] [Group W] {P : Subgroup W} [P.Normal] {π : L �
 
 /-! ### The wild enhancement group -/
 
-/-- If `W` has trivial centre, the centre of the twisted centralizer of `ρ` lies in the kernel of
-`π`. -/
-theorem apply_eq_one_of_mem_center (hW : Subgroup.center W = ⊥)
-    (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
-    π (z : ρ.toMonoidHom.twistedCentralizer π) = 1 := by
-  rw [← ρ.twistedCentralizerExtension_rightHom_apply]
-  exact ρ.twistedCentralizerExtension.rightHom.center_le_ker
-    ρ.twistedCentralizerExtension.rightHom_surjective hW z.property
-
 /-- The central elements of `L` in the kernel of `π`, as a subgroup of the centre of the twisted
 centralizer of `ρ`. For `L = G^∨ ⋊ W_F` this is the group `Z(G^∨)^{W_F}`, embedded by `z ↦ (z, 1)`
 (`TauCeti.WildInertialParameter.mem_dualCenter_iff_exists_inl`). -/
@@ -93,12 +85,6 @@ theorem mem_dualCenter {z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer �
     z ∈ ρ.dualCenter ↔ ((z : ρ.toMonoidHom.twistedCentralizer π) : L) ∈ Subgroup.center L ∧
       π (z : ρ.toMonoidHom.twistedCentralizer π) = 1 :=
   Iff.rfl
-
-/-- The central elements of `L` in the kernel of `π` lie in the twisted centralizer of `ρ`. -/
-theorem center_inf_ker_le_twistedCentralizer :
-    Subgroup.center L ⊓ π.ker ≤ ρ.toMonoidHom.twistedCentralizer π :=
-  (inf_le_inf_right _ (Subgroup.center_le_centralizer _)).trans
-    MonoidHom.centralizer_inf_ker_le_twistedCentralizer
 
 /-- `TauCeti.WildInertialParameter.dualCenter` contains all central elements of `L` in the kernel
 of `π`. -/
@@ -129,14 +115,14 @@ theorem mem_dualCenter_iff_exists_inl {H : Type*} [Group H] {α : W →* MulAut 
 
 /-- The **wild enhancement group** `S_ρ` of a wild inertial parameter `ρ`: the quotient of the
 centre of the twisted centralizer of `ρ` by the central elements of `L` in the kernel of `π`. -/
-abbrev EnhancementGroup : Type _ :=
+abbrev WildEnhancementGroup : Type _ :=
   Subgroup.center (ρ.toMonoidHom.twistedCentralizer π) ⧸ ρ.dualCenter
 
 /-- If the twisted centralizer of `ρ` is all of `L` and `W` has trivial centre, then the wild
 enhancement group of `ρ` is trivial. -/
-theorem subsingleton_enhancementGroup_of_twistedCentralizer_eq_top
+theorem subsingleton_wildEnhancementGroup_of_twistedCentralizer_eq_top
     (h : ρ.toMonoidHom.twistedCentralizer π = ⊤) (hW : Subgroup.center W = ⊥) :
-    Subsingleton ρ.EnhancementGroup := by
+    Subsingleton ρ.WildEnhancementGroup := by
   rw [QuotientGroup.subsingleton_iff, eq_top_iff]
   exact fun z _ ↦ mem_dualCenter.mpr ⟨Subgroup.mem_center_iff.mpr fun x ↦
     congrArg Subtype.val (Subgroup.mem_center_iff.mp z.property ⟨x, h ▸ Subgroup.mem_top x⟩),
@@ -144,11 +130,11 @@ theorem subsingleton_enhancementGroup_of_twistedCentralizer_eq_top
 
 /-- If `P` acts trivially on `H` and `W` has trivial centre, then the wild enhancement group of the
 parameter `p ↦ (1, p)` of `H ⋊[α] W` is trivial. -/
-theorem subsingleton_enhancementGroup_ofSection_inr {H : Type*} [Group H] {α : W →* MulAut H}
+theorem subsingleton_wildEnhancementGroup_ofSection_inr {H : Type*} [Group H] {α : W →* MulAut H}
     (hα : P ≤ α.ker) (hW : Subgroup.center W = ⊥) :
     Subsingleton (ofSection (π := (rightHom : H ⋊[α] W →* W)) (i := P.subtype) inr
-      rightHom_comp_inr).EnhancementGroup :=
-  subsingleton_enhancementGroup_of_twistedCentralizer_eq_top _
+      rightHom_comp_inr).WildEnhancementGroup :=
+  subsingleton_wildEnhancementGroup_of_twistedCentralizer_eq_top _
     (by rw [toMonoidHom_ofSection, MonoidHom.twistedCentralizer_inr_comp_subtype_eq_top hα]) hW
 
 /-! ### Description by an extension of the parameter -/
@@ -166,13 +152,12 @@ noncomputable def centerMulEquiv :
       ↥((Subgroup.center ↥(Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker)).map
         (Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker).subtype ⊓
           Subgroup.centralizer (Set.range φ)) :=
-  (Subgroup.equivMapOfInjective _ _ (Subgroup.subtype_injective _)).trans
-    (MulEquiv.subgroupCongr (ρ.map_center_twistedCentralizer hφ hρ hW))
+  (Subgroup.centerEquivOfMapSubtypeEq (ρ.map_center_twistedCentralizer hφ hρ hW)).symm
 
 @[simp]
 theorem coe_centerMulEquiv_apply (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
-    (ρ.centerMulEquiv hφ hρ hW z : L) = (z : ρ.toMonoidHom.twistedCentralizer π) := by
-  simp [centerMulEquiv]
+    (ρ.centerMulEquiv hφ hρ hW z : L) = (z : ρ.toMonoidHom.twistedCentralizer π) :=
+  Subgroup.coe_centerEquivOfMapSubtypeEq_symm _ z
 
 @[simp]
 theorem coe_centerMulEquiv_symm_apply
@@ -180,12 +165,12 @@ theorem coe_centerMulEquiv_symm_apply
       (Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker).subtype ⊓
         Subgroup.centralizer (Set.range φ))) :
     (((ρ.centerMulEquiv hφ hρ hW).symm z : ρ.toMonoidHom.twistedCentralizer π) : L) = z := by
-  rw [← ρ.coe_centerMulEquiv_apply hφ hρ hW, MulEquiv.apply_symm_apply]
+  rw [centerMulEquiv, MulEquiv.symm_symm, Subgroup.coe_centerEquivOfMapSubtypeEq]
 
 /-- If `W` has trivial centre and `φ` is a section of `π` extending `ρ`, then the wild enhancement
 group of `ρ` is `Z(C(ρ))^{φ(W)} / (Z(L) ∩ ker π)`. -/
-noncomputable def enhancementGroupMulEquiv :
-    ρ.EnhancementGroup ≃*
+noncomputable def wildEnhancementGroupMulEquiv :
+    ρ.WildEnhancementGroup ≃*
       ↥((Subgroup.center ↥(Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker)).map
         (Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker).subtype ⊓
           Subgroup.centralizer (Set.range φ)) ⧸
@@ -196,9 +181,9 @@ noncomputable def enhancementGroupMulEquiv :
         MonoidHom.mem_ker]
 
 @[simp]
-theorem enhancementGroupMulEquiv_mk
+theorem wildEnhancementGroupMulEquiv_mk
     (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
-    ρ.enhancementGroupMulEquiv hφ hρ hW (z : ρ.EnhancementGroup) =
+    ρ.wildEnhancementGroupMulEquiv hφ hρ hW (z : ρ.WildEnhancementGroup) =
       (ρ.centerMulEquiv hφ hρ hW z : _ ⧸ (Subgroup.center L ⊓ π.ker).subgroupOf _) :=
   (rfl)
 
@@ -207,12 +192,6 @@ end Extension
 /-! ### Conjugation -/
 
 variable {ρ} {ρ' ρ'' : WildInertialParameter π P.subtype}
-
-/-- If `x • ρ = ρ'`, conjugation by `x` maps the twisted centralizer of `ρ` onto that of `ρ'`. -/
-theorem map_conj_twistedCentralizer {x : π.ker} (h : x • ρ = ρ') :
-    (ρ.toMonoidHom.twistedCentralizer π).map (MulAut.conj (x : L)).toMonoidHom =
-      ρ'.toMonoidHom.twistedCentralizer π := by
-  rw [← h, toMonoidHom_smul, MonoidHom.twistedCentralizer_conj_comp x.property]
 
 /-- If `x • ρ = ρ'`, conjugation by `x` as an isomorphism from the centre of the twisted centralizer
 of `ρ` to that of `ρ'`. -/
@@ -227,14 +206,7 @@ theorem coe_centerConj_apply (x : π.ker) (h : x • ρ = ρ')
     ((centerConj x h z : ρ'.toMonoidHom.twistedCentralizer π) : L) =
       x * (z : ρ.toMonoidHom.twistedCentralizer π) * (x : L)⁻¹ :=
   (congrArg Subtype.val (Subgroup.centerCongr_apply_coe _ z)).trans
-    (Subgroup.coe_congrOfMapEq_apply _ _ _)
-
-/-- An element `x` of the kernel of `π` satisfies `x • ρ = ρ` exactly when it lies in the twisted
-centralizer of `ρ`. -/
-theorem smul_eq_self_iff_mem_twistedCentralizer {x : π.ker} :
-    x • ρ = ρ ↔ (x : L) ∈ ρ.toMonoidHom.twistedCentralizer π := by
-  simp [MonoidHom.mem_twistedCentralizer, MonoidHom.mem_ker.mp x.property,
-    WildInertialParameter.ext_iff]
+    ((Subgroup.coe_congrOfMapEq_apply _ _ _).trans (MulAut.conj_apply _ _))
 
 /-- An element `x` with `x • ρ = ρ` lies in the twisted centralizer of `ρ`, so conjugation by `x`
 is trivial on the centre of the twisted centralizer. -/
@@ -278,42 +250,44 @@ theorem map_centerConj_dualCenter (x : π.ker) (h : x • ρ = ρ') :
   simp [MonoidHom.mem_ker.mp x.property]
 
 /-- If `x • ρ = ρ'`, conjugation by `x` as an isomorphism of wild enhancement groups. It does not
-depend on `x` (`TauCeti.WildInertialParameter.enhancementGroupConj_eq`). -/
-def enhancementGroupConj (x : π.ker) (h : x • ρ = ρ') :
-    ρ.EnhancementGroup ≃* ρ'.EnhancementGroup :=
+depend on `x` (`TauCeti.WildInertialParameter.wildEnhancementGroupConj_eq`). -/
+def wildEnhancementGroupConj (x : π.ker) (h : x • ρ = ρ') :
+    ρ.WildEnhancementGroup ≃* ρ'.WildEnhancementGroup :=
   QuotientGroup.congr _ _ (centerConj x h) (map_centerConj_dualCenter x h)
 
 @[simp]
-theorem enhancementGroupConj_mk (x : π.ker) (h : x • ρ = ρ')
+theorem wildEnhancementGroupConj_mk (x : π.ker) (h : x • ρ = ρ')
     (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
-    enhancementGroupConj x h (z : ρ.EnhancementGroup) = (centerConj x h z : ρ'.EnhancementGroup) :=
+    wildEnhancementGroupConj x h (z : ρ.WildEnhancementGroup) =
+      (centerConj x h z : ρ'.WildEnhancementGroup) :=
   (rfl)
 
 /-- Conjugation by an element `x` with `x • ρ = ρ` is trivial on the wild enhancement group. -/
 @[simp]
-theorem enhancementGroupConj_self (x : π.ker) (h : x • ρ = ρ) :
-    enhancementGroupConj x h = MulEquiv.refl ρ.EnhancementGroup := by
+theorem wildEnhancementGroupConj_self (x : π.ker) (h : x • ρ = ρ) :
+    wildEnhancementGroupConj x h = MulEquiv.refl ρ.WildEnhancementGroup := by
   ext z
   induction z using QuotientGroup.induction_on with
   | H z => simp
 
-theorem enhancementGroupConj_trans (x y : π.ker) (h : x • ρ = ρ') (h' : y • ρ' = ρ'') :
-    (enhancementGroupConj x h).trans (enhancementGroupConj y h') =
-      enhancementGroupConj (y * x) (by rw [mul_smul, h, h']) := by
+theorem wildEnhancementGroupConj_trans (x y : π.ker) (h : x • ρ = ρ') (h' : y • ρ' = ρ'') :
+    (wildEnhancementGroupConj x h).trans (wildEnhancementGroupConj y h') =
+      wildEnhancementGroupConj (y * x) (by rw [mul_smul, h, h']) := by
   ext z
   induction z using QuotientGroup.induction_on with
   | H z => simp [← centerConj_trans x y h h']
 
-theorem enhancementGroupConj_symm (x : π.ker) (h : x • ρ = ρ') :
-    (enhancementGroupConj x h).symm = enhancementGroupConj x⁻¹ (by rw [← h, inv_smul_smul]) := by
+theorem wildEnhancementGroupConj_symm (x : π.ker) (h : x • ρ = ρ') :
+    (wildEnhancementGroupConj x h).symm =
+      wildEnhancementGroupConj x⁻¹ (by rw [← h, inv_smul_smul]) := by
   ext z
   induction z using QuotientGroup.induction_on with
   | H z => rw [MulEquiv.symm_apply_eq]; simp [← centerConj_symm x h]
 
 /-- The isomorphism of the wild enhancement groups of two conjugate parameters does not depend on
 the conjugating element. -/
-theorem enhancementGroupConj_eq (x y : π.ker) (h : x • ρ = ρ') (h' : y • ρ = ρ') :
-    enhancementGroupConj x h = enhancementGroupConj y h' := by
+theorem wildEnhancementGroupConj_eq (x y : π.ker) (h : x • ρ = ρ') (h' : y • ρ = ρ') :
+    wildEnhancementGroupConj x h = wildEnhancementGroupConj y h' := by
   ext z
   induction z using QuotientGroup.induction_on with
   | H z => simp [centerConj_eq x y h h']

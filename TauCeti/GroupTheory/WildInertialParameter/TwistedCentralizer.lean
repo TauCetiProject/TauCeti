@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.GroupTheory.WildInertialParameter.Basic
 
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Twisted centralizers of wild inertial parameters
@@ -33,13 +34,13 @@ The twisted centralizer is defined from `ρ` alone, but its structure is read of
 * hence the twisted centralizer is an extension of `W` by `C(ρ)`, split by `φ`, and so is
   isomorphic to the semidirect product `C(ρ) ⋊ W` for the action of `w` by conjugation by `φ w`.
 
-More generally the values of a homomorphism `ψ : W × S →* L` over `W` extending `ρ`, such as a
-Langlands parameter of `W × SL₂(ℂ)`, lie in the twisted centralizer.
-
 Only this splitting, not the subgroup, depends on `φ`. The twisted centralizer is generally not
 the ordinary centralizer of `ρ(P)` in `L`: for `L = H ⋊[α] W` and `ρ = inr ∘ P.subtype` it consists
 of the `x` whose first coordinate is fixed by `α(P)`, so it is all of `L` when `P` acts trivially,
 although `inr w` commutes with `inr p` only when `w` and `p` commute.
+
+Like those of `φ`, the values of a homomorphism `ψ : W × S →* L` over `W` extending `ρ`, such as a
+Langlands parameter of `W × SL₂(ℂ)`, lie in the twisted centralizer.
 
 ## Main definitions
 
@@ -64,6 +65,8 @@ although `inr w` commutes with `inr p` only when `w` and `p` commute.
   conjugates its twisted centralizer.
 * `MonoidHom.mem_twistedCentralizer_inr_comp_subtype_iff`: the twisted centralizer of
   `inr ∘ P.subtype` in `H ⋊[α] W`.
+* `TauCeti.WildInertialParameter.smul_eq_self_iff_mem_twistedCentralizer`: the stabilizer of `ρ`
+  for conjugation by the kernel of `π` consists of the elements of the twisted centralizer.
 * `TauCeti.WildInertialParameter.map_center_twistedCentralizer`: when `W` has trivial centre,
   the centre of the twisted centralizer inside `L` is the centre of `C(ρ)` fixed by `φ(W)`.
 
@@ -247,6 +250,49 @@ theorem coe_twistedCentralizerExtension_conjAct_apply (x : ρ.toMonoidHom.twiste
     (ρ.twistedCentralizerExtension.conjAct x c : L) = x * c * (x : L)⁻¹ := by
   simpa using
     congrArg Subtype.val (ρ.twistedCentralizerExtension.inl_conjAct_comm (e := x) (n := c))
+
+/-- If `W` has trivial centre, the centre of the twisted centralizer of `ρ` lies in the kernel of
+`π`. -/
+theorem apply_eq_one_of_mem_center (hW : Subgroup.center W = ⊥)
+    (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
+    π (z : ρ.toMonoidHom.twistedCentralizer π) = 1 := by
+  rw [← ρ.twistedCentralizerExtension_rightHom_apply]
+  exact ρ.twistedCentralizerExtension.rightHom.center_le_ker
+    ρ.twistedCentralizerExtension.rightHom_surjective hW z.property
+
+/-- The central elements of `L` in the kernel of `π` lie in the twisted centralizer of `ρ`. -/
+theorem center_inf_ker_le_twistedCentralizer :
+    Subgroup.center L ⊓ π.ker ≤ ρ.toMonoidHom.twistedCentralizer π :=
+  (inf_le_inf_right _ (Subgroup.center_le_centralizer _)).trans
+    MonoidHom.centralizer_inf_ker_le_twistedCentralizer
+
+section Conj
+
+variable {ρ} {ρ' : WildInertialParameter π P.subtype}
+
+/-- If `x • ρ = ρ'`, conjugation by `x` maps the twisted centralizer of `ρ` onto that of `ρ'`. -/
+theorem map_conj_twistedCentralizer {x : π.ker} (h : x • ρ = ρ') :
+    (ρ.toMonoidHom.twistedCentralizer π).map (MulAut.conj (x : L)).toMonoidHom =
+      ρ'.toMonoidHom.twistedCentralizer π := by
+  rw [← h, toMonoidHom_smul, MonoidHom.twistedCentralizer_conj_comp x.property]
+
+/-- An element `x` of the kernel of `π` satisfies `x • ρ = ρ` exactly when it lies in the twisted
+centralizer of `ρ`. -/
+theorem smul_eq_self_iff_mem_twistedCentralizer {x : π.ker} :
+    x • ρ = ρ ↔ (x : L) ∈ ρ.toMonoidHom.twistedCentralizer π := by
+  simp [MonoidHom.mem_twistedCentralizer, MonoidHom.mem_ker.mp x.property,
+    WildInertialParameter.ext_iff]
+
+/-- If the values of `ψ` lie in the twisted centralizer of `ρ`, then the values of the conjugate of
+`ψ` by `x` lie in the twisted centralizer of `x • ρ`. -/
+theorem range_le_twistedCentralizer_of_conj {D : Type*} [Group D] {ψ ψ' : D →* L} {x : π.ker}
+    (h : x • ρ = ρ') (hc : (MulAut.conj (x : L)).toMonoidHom.comp ψ = ψ')
+    (hψ : ψ.range ≤ ρ.toMonoidHom.twistedCentralizer π) :
+    ψ'.range ≤ ρ'.toMonoidHom.twistedCentralizer π := by
+  rw [← hc, MonoidHom.range_comp, ← map_conj_twistedCentralizer h]
+  exact Subgroup.map_mono hψ
+
+end Conj
 
 variable {φ : W →* L} (hφ : π.comp φ = MonoidHom.id W) (hρ : φ.comp P.subtype = ρ.toMonoidHom)
 

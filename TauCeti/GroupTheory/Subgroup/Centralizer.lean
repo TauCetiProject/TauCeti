@@ -54,6 +54,8 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
   carried along an isomorphism and a homomorphism intertwining `f` with another homomorphism.
+* `MonoidHom.map_conj_centralizer_range_inf_ker`: conjugation by `x` carries the centralizer of a
+  homomorphism `ψ` in a kernel onto that of the conjugate of `ψ` by `x`.
 * `Subgroup.centralizer_pointwise_smul`: `C_G(e • s) = e • C_G(s)` for an automorphism `e` of `G`.
 * `Subgroup.exists_subset_forall_disjoint_inf_centralizer`: for a nontrivial finite subgroup `N`,
   some subset `s` of a given set `E` has a nontrivial centralizer `N ⊓ C_G(s)` such that every
@@ -243,6 +245,22 @@ theorem centralizer_image_eq_map {K K' : Type*} [Group K] [Group K'] (e : G ≃*
   exact map_mono (map_centralizer_le_centralizer_image s e₁)
 
 end MulEquiv
+
+namespace MonoidHom
+
+/-- If `ψ'` is the conjugate of `ψ` by `x`, conjugation by `x` maps the centralizer of `ψ` in the
+kernel of `π` onto that of `ψ'`. -/
+theorem map_conj_centralizer_range_inf_ker {D L W : Type*} [Group D] [Group L] [Group W]
+    {ψ ψ' : D →* L} (π : L →* W) {x : L}
+    (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ') :
+    (Subgroup.centralizer (Set.range ψ) ⊓ π.ker).map (MulAut.conj x).toMonoidHom =
+      Subgroup.centralizer (Set.range ψ') ⊓ π.ker := by
+  have hrange : MulAut.conj x '' Set.range ψ = Set.range ψ' := by
+    rw [← h, coe_comp, Set.range_comp, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+  rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.map_inf_eq _ _ _ (MulAut.conj x).injective,
+    Subgroup.Normal.map_conj_eq π.ker, MulEquiv.map_centralizer, hrange]
+
+end MonoidHom
 
 namespace Subgroup
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.WildInertialParameter.EnhancementGroup.Basic
-public import TauCeti.GroupTheory.WildInertialParameter.EnhancementGroup.Parameter
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+public import TauCeti.Topology.Algebra.Group.EnhancementGroup
 
 /-!
 # Restriction of enhancements to wild inertia
@@ -41,7 +41,7 @@ The construction is compatible with conjugation by the kernel of `π`.
 
 ## Main results
 
-* `TauCeti.WildInertialParameter.toEnhancementGroup_enhancementGroupConj` and
+* `TauCeti.WildInertialParameter.toEnhancementGroup_wildEnhancementGroupConj` and
   `TauCeti.WildInertialParameter.resFunctor_comp_restrictEnhancement`: conjugation commutes with
   the homomorphism `S_ρ →* S_ψ` and with the restriction of enhancements.
 
@@ -77,7 +77,7 @@ def centerToCentralizer :
     ⟨by
       rintro _ ⟨d, rfl⟩
       exact congrArg Subtype.val (Subgroup.mem_center_iff.mp z.property ⟨ψ d, hψ ⟨d, rfl⟩⟩),
-    ρ.apply_eq_one_of_mem_center hW z⟩
+    MonoidHom.mem_ker.mpr (ρ.apply_eq_one_of_mem_center hW z)⟩
 
 @[simp]
 theorem coe_centerToCentralizer_apply
@@ -102,29 +102,29 @@ variable (ρ : WildInertialParameter π P.subtype) (hW : Subgroup.center W = ⊥
 /-- If the values of `ψ` lie in the twisted centralizer of `ρ` and `W` has trivial centre, the
 inclusion of the centre of the twisted centralizer in the centralizer of `ψ` induces a homomorphism
 from the wild enhancement group of `ρ` to the enhancement group of `ψ`. -/
-def toEnhancementGroup : ρ.EnhancementGroup →* ψ.EnhancementGroup π :=
+def toEnhancementGroup : ρ.WildEnhancementGroup →* ψ.EnhancementGroup π :=
   QuotientGroup.map _ _ (ρ.centerToCentralizer hW hψ) fun _ hz ↦
     MonoidHom.mem_enhancementKernel_of_mem_center (mem_dualCenter.mp hz).1
 
 @[simp]
 theorem toEnhancementGroup_mk (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
-    ρ.toEnhancementGroup hW hψ (z : ρ.EnhancementGroup) =
+    ρ.toEnhancementGroup hW hψ (z : ρ.WildEnhancementGroup) =
       (ρ.centerToCentralizer hW hψ z : ψ.EnhancementGroup π) :=
   (rfl)
 
 /-- An element of the centre of the twisted centralizer of `ρ` is trivial in the enhancement group
-of `ψ` exactly when it is the product of an element of the identity component of the centralizer of
-`ψ` and a central element of `L`. -/
+of `ψ` exactly when its image in the centralizer of `ψ` lies in `MonoidHom.enhancementKernel`. See
+`MonoidHom.mem_enhancementKernel_iff` for the elements of that subgroup as products. -/
 theorem toEnhancementGroup_mk_eq_one_iff
     {z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)} :
-    ρ.toEnhancementGroup hW hψ (z : ρ.EnhancementGroup) = 1 ↔
+    ρ.toEnhancementGroup hW hψ (z : ρ.WildEnhancementGroup) = 1 ↔
       ρ.centerToCentralizer hW hψ z ∈ ψ.enhancementKernel π := by
   rw [toEnhancementGroup_mk, QuotientGroup.eq_one_iff]
 
 /-- The **restriction of enhancements** to wild inertia: the functor from representations of the
 enhancement group of `ψ` to representations of the wild enhancement group of `ρ`. -/
 noncomputable abbrev restrictEnhancement (k : Type u) [Semiring k] :
-    Rep.{v} k (ψ.EnhancementGroup π) ⥤ Rep.{v} k ρ.EnhancementGroup :=
+    Rep.{v} k (ψ.EnhancementGroup π) ⥤ Rep.{v} k ρ.WildEnhancementGroup :=
   Rep.resFunctor (ρ.toEnhancementGroup hW hψ)
 
 /-- Restriction of enhancements is inflation from the enhancement group of `ψ` to the centralizer of
@@ -135,7 +135,7 @@ theorem restrictEnhancement_comp_resFunctor_mk' (k : Type u) [Semiring k] :
         Rep.resFunctor (ρ.centerToCentralizer hW hψ) :
           Rep.{v} k (ψ.EnhancementGroup π) ⥤ _) := by
   rw [← MonoidHom.resFunctor_comp, ← MonoidHom.resFunctor_comp]
-  exact congrArg Rep.resFunctor (MonoidHom.ext (ρ.toEnhancementGroup_mk hW hψ))
+  exact congrArg Rep.resFunctor (MonoidHom.ext fun z ↦ by simp)
 
 end Restriction
 
@@ -145,29 +145,20 @@ section Conj
 
 variable {ρ ρ' : WildInertialParameter π P.subtype} {ψ ψ' : D →* L}
 
-omit [TopologicalSpace L] [IsTopologicalGroup L] in
-/-- If the values of `ψ` lie in the twisted centralizer of `ρ`, then the values of the conjugate of
-`ψ` by `x` lie in the twisted centralizer of `x • ρ`. -/
-theorem range_le_twistedCentralizer_of_conj {x : π.ker} (h : x • ρ = ρ')
-    (hc : (MulAut.conj (x : L)).toMonoidHom.comp ψ = ψ')
-    (hψ : ψ.range ≤ ρ.toMonoidHom.twistedCentralizer π) :
-    ψ'.range ≤ ρ'.toMonoidHom.twistedCentralizer π := by
-  rw [← hc, MonoidHom.range_comp, ← map_conj_twistedCentralizer h]
-  exact Subgroup.map_mono hψ
-
 variable (hW : Subgroup.center W = ⊥) (x : π.ker) (h : x • ρ = ρ')
   (hc : (MulAut.conj (x : L)).toMonoidHom.comp ψ = ψ')
   (hψ : ψ.range ≤ ρ.toMonoidHom.twistedCentralizer π)
 
 /-- The homomorphism from the wild enhancement group of `ρ` to the enhancement group of `ψ` commutes
 with conjugation by the kernel of `π`. -/
-theorem toEnhancementGroup_enhancementGroupConj (z : ρ.EnhancementGroup) :
+theorem toEnhancementGroup_wildEnhancementGroupConj (z : ρ.WildEnhancementGroup) :
     ρ'.toEnhancementGroup hW (range_le_twistedCentralizer_of_conj h hc hψ)
-        (enhancementGroupConj x h z) =
+        (wildEnhancementGroupConj x h z) =
       MonoidHom.enhancementGroupConj π (x : L) hc (ρ.toEnhancementGroup hW hψ z) := by
   induction z using QuotientGroup.induction_on with
   | H z =>
-    simp only [enhancementGroupConj_mk, toEnhancementGroup_mk, MonoidHom.enhancementGroupConj_mk]
+    simp only [wildEnhancementGroupConj_mk, toEnhancementGroup_mk,
+      MonoidHom.enhancementGroupConj_mk]
     exact congrArg _ (Subtype.ext (by simp))
 
 /-- Restriction of enhancements commutes with conjugation by the kernel of `π`. -/
@@ -175,11 +166,11 @@ theorem resFunctor_comp_restrictEnhancement (k : Type u) [Semiring k] :
     Rep.resFunctor (MonoidHom.enhancementGroupConj π (x : L) hc).toMonoidHom ⋙
         ρ.restrictEnhancement hW hψ k =
       (ρ'.restrictEnhancement hW (range_le_twistedCentralizer_of_conj h hc hψ) k ⋙
-        Rep.resFunctor (enhancementGroupConj x h).toMonoidHom :
+        Rep.resFunctor (wildEnhancementGroupConj x h).toMonoidHom :
           Rep.{v} k (ψ'.EnhancementGroup π) ⥤ _) := by
   rw [← MonoidHom.resFunctor_comp, ← MonoidHom.resFunctor_comp]
-  exact congrArg Rep.resFunctor (MonoidHom.ext fun z ↦
-    (toEnhancementGroup_enhancementGroupConj hW x h hc hψ z).symm)
+  exact congrArg Rep.resFunctor (MonoidHom.ext fun z ↦ by
+    simp [toEnhancementGroup_wildEnhancementGroupConj hW x h hc hψ])
 
 end Conj
 

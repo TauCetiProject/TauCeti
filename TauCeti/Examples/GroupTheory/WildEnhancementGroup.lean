@@ -108,7 +108,7 @@ theorem exists_mem_center_twistedCentralizer :
     exact section₃_mul_transposition w
 
 /-- The wild enhancement group of `parameter` is nontrivial. -/
-theorem nontrivial_enhancementGroup : Nontrivial parameter.EnhancementGroup := by
+theorem nontrivial_wildEnhancementGroup : Nontrivial parameter.WildEnhancementGroup := by
   obtain ⟨z, hz⟩ := exists_mem_center_twistedCentralizer
   refine ⟨z, 1, fun h ↦ transposition_notMem_center ?_⟩
   rw [← hz]
@@ -131,7 +131,7 @@ theorem toEnhancementGroup_ne_one :
   have _ : DiscreteTopology (Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3)) := ⟨rfl⟩
   intro h
   obtain ⟨z, hz⟩ := exists_mem_center_twistedCentralizer
-  have h1 := DFunLike.congr_fun h (z : parameter.EnhancementGroup)
+  have h1 := DFunLike.congr_fun h (z : parameter.WildEnhancementGroup)
   rw [_root_.one_apply, toEnhancementGroup_mk_eq_one_iff,
     MonoidHom.mem_enhancementKernel_iff] at h1
   obtain ⟨c, hc, u, hu, hcu⟩ := h1
