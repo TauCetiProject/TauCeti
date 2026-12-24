@@ -208,21 +208,41 @@ theorem groupCohomologyKronecker_eq_kronecker (n : ℕ)
       (groupHomology.inhomogeneousChainsIso A).hom n _)
   exact (ConcreteCategory.congr_hom h y).symm
 
+/-- The cohomology of `Homₖ(A, N)` as the cohomology of the dual of the inhomogeneous chains of
+`A`: the isomorphism that `Rep.inhomogeneousCochainsDualIso` induces on cohomology. -/
+def groupCohomologyDualEquiv (n : ℕ) :
+    groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n ≃ₗ[k]
+      ((groupHomology.inhomogeneousChains A).linearYonedaObj k (ModuleCat.of k N)).homology n :=
+  (homologyMapIso (A.inhomogeneousCochainsDualIso N) n).toLinearEquiv
+
+theorem groupCohomologyDualEquiv_apply (n : ℕ)
+    (x : groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n) :
+    A.groupCohomologyDualEquiv N n x =
+      homologyMap (A.inhomogeneousCochainsDualIso N).hom n x :=
+  (rfl)
+
+private theorem coe_groupCohomologyKronecker (n : ℕ) :
+    ⇑(A.groupCohomologyKronecker N n) =
+      TauCeti.ChainComplex.kronecker k (groupHomology.inhomogeneousChains A) (ModuleCat.of k N) n ∘
+        A.groupCohomologyDualEquiv N n :=
+  funext fun x ↦ by
+    rw [Function.comp_apply, groupCohomologyDualEquiv_apply, groupCohomologyKronecker_eq_kronecker]
+
 /-- **Degree zero**: over every commutative ring, the pairing induces a bijection
 `H⁰(G, Homₖ(A, N)) ⟶ Hom(H₀(G, A), N)`. -/
 theorem groupCohomologyKronecker_bijective_zero :
     Function.Bijective (A.groupCohomologyKronecker N 0) := by
-  rw [funext (A.groupCohomologyKronecker_eq_kronecker N 0)]
+  rw [coe_groupCohomologyKronecker]
   exact (TauCeti.ChainComplex.kronecker_bijective_of_isIso 0).comp
-    (homologyMapIso (A.inhomogeneousCochainsDualIso N) 0).toLinearEquiv.bijective
+    (A.groupCohomologyDualEquiv N 0).bijective
 
 /-- **Injective coefficients**: over every commutative ring, if `N` is an injective module, then
 the pairing induces a bijection `Hⁿ(G, Homₖ(A, N)) ⟶ Hom(Hₙ(G, A), N)` in every degree. -/
 theorem groupCohomologyKronecker_bijective_of_injective [Injective (ModuleCat.of k N)] (n : ℕ) :
     Function.Bijective (A.groupCohomologyKronecker N n) := by
-  rw [funext (A.groupCohomologyKronecker_eq_kronecker N n)]
+  rw [coe_groupCohomologyKronecker]
   exact (TauCeti.ChainComplex.kronecker_bijective n).comp
-    (homologyMapIso (A.inhomogeneousCochainsDualIso N) n).toLinearEquiv.bijective
+    (A.groupCohomologyDualEquiv N n).bijective
 
 end InhomogeneousChains
 
