@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Curves.Normalization
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
 # Nonzero sections and degree on integral curves

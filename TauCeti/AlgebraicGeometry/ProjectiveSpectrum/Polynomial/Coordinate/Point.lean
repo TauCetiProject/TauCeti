@@ -33,8 +33,9 @@ variable {J : Type u}
 
 private theorem nonvanishingLocus_indicator (S : Scheme.{u}) [DecidableEq J] (i j : J) :
     (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus
-      (if j = i then (1 : Γ(S, ⊤)) else 0) = if j = i then ⊤ else ⊥ := by
+      ((Pi.single i (1 : Γ(S, ⊤)) : J → Γ(S, ⊤)) j) = if j = i then ⊤ else ⊥ := by
   -- ObjectProperty.tensorUnit_obj identifies the unit bundle with the structure sheaf.
+  rw [Pi.single_apply]
   by_cases h : j = i
   · erw [ite_eq_left h, ite_eq_left h]
     exact (Scheme.Modules.nonvanishingLocus_unit (1 : Γ(S, ⊤))).trans
@@ -45,8 +46,8 @@ private theorem nonvanishingLocus_indicator (S : Scheme.{u}) [DecidableEq J] (i 
 /-- The indicator sections of the unit bundle cover the base. -/
 theorem iSup_nonvanishingLocus_indicator_eq_top (S : Scheme.{u}) [DecidableEq J] (i : J) :
     ⨆ j, (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus
-      (if j = i then (1 : Γ(S, ⊤)) else 0) = ⊤ := by
-  let s : J → Γ((𝟙_ (InvertibleSheaf S)).obj, ⊤) := fun j ↦ if j = i then (1 : Γ(S, ⊤)) else 0
+      ((Pi.single i (1 : Γ(S, ⊤)) : J → Γ(S, ⊤)) j) = ⊤ := by
+  let s : J → Γ((𝟙_ (InvertibleSheaf S)).obj, ⊤) := Pi.single i (1 : Γ(S, ⊤))
   refine top_unique (le_trans ?_ (le_iSup (fun j ↦
     (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus (s j)) i))
   exact ((nonvanishingLocus_indicator S i i).trans (ite_eq_left rfl)).ge
@@ -70,7 +71,7 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
     (c : R →+* Γ(X, ⊤))
     (h : g ≫ Proj.toSpecCoeff 𝒜 = X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c)) :
     ∃ hc, g = (𝟙_ (InvertibleSheaf X)).projectiveMap
-      (fun j ↦ if j = i then (1 : Γ(X, ⊤)) else 0) c hc := by
+      (Pi.single i (1 : Γ(X, ⊤))) c hc := by
   let L : InvertibleSheaf X := (pullback g).obj ⟨T, inferInstance⟩
   -- The module underlying L is the module pullback by definition. Keeping the same
   -- representation avoids transporting the dependent family of sections.
@@ -95,7 +96,8 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
   let e : (𝟙_ (InvertibleSheaf X)).obj ≅ L.obj :=
     eqToIso (ObjectProperty.tensorUnit_obj (SheafOfModules.isInvertible X)) ≪≫ a
   -- Here e.inv takes sections to functions, so the value at i is 1 in Γ(X, ⊤).
-  have he (j : J) : e.inv.app ⊤ (s j) = if j = i then (1 : Γ(X, ⊤)) else 0 := by
+  have he (j : J) : e.inv.app ⊤ (s j) = (Pi.single i (1 : Γ(X, ⊤)) : J → Γ(X, ⊤)) j := by
+    rw [Pi.single_apply]
     split
     · next hj =>
         subst j
@@ -114,14 +116,14 @@ noncomputable def coordinatePoint (i : J) : Spec (.of R) ⟶ Proj 𝒜 := by
   classical
   let S := Spec (.of R)
   exact (𝟙_ (InvertibleSheaf S)).projectiveMap
-    (fun j ↦ if j = i then (1 : Γ(S, ⊤)) else 0)
+    (Pi.single i (1 : Γ(S, ⊤)))
     ((Scheme.ΓSpecIso (.of R)).inv ≫ Scheme.Hom.appTop (𝟙 S)).hom
     (Scheme.iSup_nonvanishingLocus_indicator_eq_top S i)
 
 /-- The coordinate point is the projective map of the indicator sections. -/
 theorem coordinatePoint_def [dec : DecidableEq J] (i : J) :
     coordinatePoint (R := R) i = (𝟙_ (InvertibleSheaf (Spec (.of R)))).projectiveMap
-      (fun j ↦ if j = i then (1 : Γ(Spec (.of R), ⊤)) else 0)
+      (Pi.single i (1 : Γ(Spec (.of R), ⊤)))
       ((Scheme.ΓSpecIso (.of R)).inv ≫ Scheme.Hom.appTop (𝟙 (Spec (.of R)))).hom
       (Scheme.iSup_nonvanishingLocus_indicator_eq_top _ i) := by
   rw [Subsingleton.elim dec (Classical.typeDecidableEq J)]
@@ -142,14 +144,14 @@ instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) :=
 @[simp] theorem coordinatePoint_preimage_basicOpen_self (i : J) :
     coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X i) = ⊤ := by
   classical
-  rw [coordinatePoint_def, projectiveMap_preimage_basicOpen]
+  erw [coordinatePoint_def, projectiveMap_preimage_basicOpen]
   exact (Scheme.nonvanishingLocus_indicator _ i i).trans (ite_eq_left rfl)
 
 /-- The coordinate point misses every other standard chart. -/
 @[simp] theorem coordinatePoint_preimage_basicOpen_of_ne {i j : J} (hj : j ≠ i) :
     coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) = ⊥ := by
   classical
-  rw [coordinatePoint_def, projectiveMap_preimage_basicOpen]
+  erw [coordinatePoint_def, projectiveMap_preimage_basicOpen]
   exact (Scheme.nonvanishingLocus_indicator _ i j).trans (ite_eq_right hj)
 
 /-- The pullback of the hyperplane of the distinguished coordinate is empty. -/
@@ -157,21 +159,22 @@ instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) :=
 theorem comap_zeroIdealSheaf_coordinatePoint_self (i : J) :
     (zeroIdealSheaf ⟨T, inferInstance⟩ (C i)).comap (coordinatePoint (R := R) i) = ⊤ := by
   classical
-  rw [coordinatePoint_def, comap_zeroIdealSheaf_projectiveMap_coordinate,
+  erw [coordinatePoint_def, comap_zeroIdealSheaf_projectiveMap_coordinate,
     ← Scheme.IdealSheafData.support_eq_bot_iff]
   apply bot_unique
   intro x hx
   exact ((notMem_support_zeroIdealSheaf_iff _ _ x).mpr
-    (by rw [Scheme.nonvanishingLocus_indicator, ite_eq_left rfl]; exact Set.mem_univ _) hx).elim
+    (by erw [Scheme.nonvanishingLocus_indicator, ite_eq_left rfl]; exact Set.mem_univ _) hx).elim
 
 /-- Every other coordinate vanishes at the coordinate point. -/
 @[simp]
 theorem comap_zeroIdealSheaf_coordinatePoint_of_ne {i j : J} (hj : j ≠ i) :
     (zeroIdealSheaf ⟨T, inferInstance⟩ (C j)).comap (coordinatePoint (R := R) i) = ⊥ := by
   classical
-  rw [coordinatePoint_def, comap_zeroIdealSheaf_projectiveMap_coordinate, zeroIdealSheaf_eq_bot_iff]
+  erw [coordinatePoint_def, comap_zeroIdealSheaf_projectiveMap_coordinate,
+    zeroIdealSheaf_eq_bot_iff]
   -- ObjectProperty.tensorUnit_obj identifies the underlying unit bundle with the structure sheaf.
-  exact ite_eq_right hj
+  exact Pi.single_eq_of_ne hj _
 
 private theorem le_ker_coordinatePoint (i j : J) (hj : j ≠ i) :
     zeroIdealSheaf ⟨T, inferInstance⟩ (C j) ≤ (coordinatePoint (R := R) i).ker :=

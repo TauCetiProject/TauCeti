@@ -40,12 +40,8 @@ if its nonvanishing locus is closed. -/
 theorem nonvanishingLocus_eq_top_of_isClosed [PreconnectedSpace X] [IsReduced X]
     (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) (hc : IsClosed (L.obj.nonvanishingLocus s : Set X)) :
     L.obj.nonvanishingLocus s = ⊤ := by
-  have hn : (L.obj.nonvanishingLocus s : Set X).Nonempty := by
-    rw [← Set.ne_empty_iff_nonempty]
-    intro h
-    apply hs
-    rw [← Scheme.Modules.nonvanishingLocus_eq_bot_iff, ← SetLike.coe_set_eq, Opens.coe_bot]
-    exact h
+  have hn := (Opens.ne_bot_iff_nonempty _).mp
+    ((Scheme.Modules.nonvanishingLocus_eq_bot_iff s).not.mpr hs)
   rw [← SetLike.coe_set_eq, Opens.coe_top]
   exact IsClopen.eq_univ ⟨hc, (L.obj.nonvanishingLocus s).isOpen⟩ hn
 

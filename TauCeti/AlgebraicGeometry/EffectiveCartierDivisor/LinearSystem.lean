@@ -50,7 +50,9 @@ theorem mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top
       LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1 ↔
         ∃ z : Γ(L.obj, ⊤), L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
     rw [← hu]
-    exact L.mk_pullback_zeroIdealSheaf_eq_one_iff u (by rwa [hu])
+    apply L.mk_pullback_zeroIdealSheaf_eq_one_iff u
+    exact (L.zeroIdealSheaf u).surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
+      ((toFiniteLocallyFree X).obj L) (by rwa [hu])
   constructor
   · intro h
     obtain ⟨z, hz⟩ := (pair s hs).mp h

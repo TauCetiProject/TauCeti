@@ -221,9 +221,11 @@ theorem exists_support_subset_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
   have hN : LineBundleClass.mk N = 1 :=
     hE.mk_pullback_subschemeι_eq_one_of_mk_eq e (by exact_mod_cast hi) hM
   exact M.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one I
-    ((hE.isEffectiveCartier.subsingleton_cohomology_tensor_sheaf_iff M 1).mp
-      (hE.subsingleton_cohomology_one_of_mk_eq e hL (by omega)
-        (mk_tensorProduct_of_mk_eq hM))) hN
+    (I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
+      ((InvertibleSheaf.toFiniteLocallyFree X).obj M)
+        ((hE.isEffectiveCartier.subsingleton_cohomology_tensor_sheaf_iff M 1).mp
+          (hE.subsingleton_cohomology_one_of_mk_eq e hL (by omega)
+            (mk_tensorProduct_of_mk_eq hM)))) hN
 
 end IsExceptionalCurveOfFirstKind
 

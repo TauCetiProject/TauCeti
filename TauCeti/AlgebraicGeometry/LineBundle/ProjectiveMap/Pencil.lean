@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+import TauCeti.Order.CompleteLattice.Basic
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Point
 
@@ -33,10 +34,8 @@ include hz in
 /-- The nonvanishing loci of the two sections defining the pencil cover the scheme. -/
 theorem iSup_nonvanishingLocus_pair_eq_top :
     ⨆ j : ULift.{u} (Fin 2), L.obj.nonvanishingLocus (![u, z] j.down) = ⊤ := by
-  let s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤) := fun j ↦ ![u, z] j.down
-  refine top_unique (hz.ge.trans (sup_le ?_ ?_))
-  · simpa [s] using le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 0)
-  · simpa [s] using le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
+  rw [iSup_ulift, TauCeti.iSup_fin_succ, iSup_unique]
+  exact hz
 
 variable {R : Type u} [CommRing R]
 
