@@ -70,42 +70,23 @@ example : twoSteps.maxJump 3 = 2 := by
     rw [twoSteps, jumpSize_concat_of_tendsto two_pos hlim, unitStep_apply, ite_eq_left one_le_two,
       Cadlag.const_apply]
     norm_num [Real.dist_eq]
-  -- The jump at a time `t` just before which the path has the constant value `c`.
-  have key {s t : ℝ≥0} {c : ℝ} (hst : s < t) (h : ∀ u, s ≤ u → u < t → twoSteps u = c) :
-      twoSteps.jumpSize t = |c - twoSteps t| := by
-    rw [← Real.dist_eq]
-    refine jumpSize_eq_dist_of_tendsto (pos_of_gt hst) (tendsto_nhds_of_eventually_eq ?_)
-    filter_upwards [Ico_mem_nhdsLT hst] with u hu using h u hu.1 hu.2
   refine le_antisymm (maxJump_le_iff.2 fun t _ ↦ ?_) ?_
-  · rcases eq_zero_or_pos t with rfl | h0
-    · simp
-    rcases le_or_gt t 1 with h1 | h1
-    · rw [key (c := 0) h0 fun u _ hu ↦ by
-        have hu1 := hu.trans_le h1
-        simp [twoSteps_apply, not_le.2 hu1, not_le.2 (hu1.trans one_lt_two)], twoSteps_apply,
-        ite_eq_right (not_le.2 (h1.trans_lt one_lt_two))]
+  · rcases lt_trichotomy t 2 with ht | rfl | ht
+    · rw [twoSteps, jumpSize_concat_of_lt _ _ ht, jumpSize_unitStep one_pos]
       split_ifs <;> norm_num
-    rcases lt_trichotomy t 2 with ht | rfl | ht
-    · rw [key (c := 1) h1 fun u hu hut ↦ by simp [twoSteps_apply, hu, hut.trans ht]]
-      norm_num [twoSteps_apply, h1.le, not_le.2 ht]
     · exact h2.le
-    · rw [key (c := 3) ht fun u hu _ ↦ by norm_num [twoSteps_apply, hu, one_le_two.trans hu]]
-      norm_num [twoSteps_apply, h1.le, ht.le]
+    · simp [twoSteps, ht]
   · exact h2.symm.trans_le (le_maxJump twoSteps (by norm_num))
 
 -- The single downward jump of `-1_{[1, ∞)}`, at the horizon `1`, has size `1`.
 example : (concat 1 (const (0 : ℝ)) (const (-1))).maxJump 1 = 1 := by
   set x := concat 1 (const (0 : ℝ)) (const (-1))
-  have h0 : ∀ u < 1, x u = 0 := fun u hu ↦ by simp [x, hu]
   have h1 : x.jumpSize 1 = 1 := by
     simp [x, jumpSize_concat_of_tendsto one_pos (tendsto_const_nhds (x := (0 : ℝ)).congr
       fun _ ↦ (const_apply _ _).symm)]
   refine le_antisymm (maxJump_le_iff.2 fun t ht ↦ ?_) (h1.symm.trans_le (le_maxJump x le_rfl))
   rcases ht.lt_or_eq with ht | rfl
-  · have : ContinuousAt x t := (continuousAt_const (y := (0 : ℝ))).congr <| by
-      filter_upwards [Iio_mem_nhds ht] with u hu using (h0 u hu).symm
-    rw [(jumpSize_eq_zero_iff x t).2 this]
-    exact zero_le_one
+  · simp [x, ht]
   · exact h1.le
 
 -- The running supremum at time `1` is not continuous at `1_{[1, ∞)}`, which jumps at `1`.
