@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 
@@ -41,6 +42,7 @@ We show that:
 * `TauCeti.KaehlerDeRham.cartierLift_algebraMap`, `TauCeti.KaehlerDeRham.cartierLift_ι_basis`,
   `TauCeti.KaehlerDeRham.cartierLift_smul`: action of `ℱ` on scalars, coordinate differentials,
   and scalar multiples.
+* `TauCeti.KaehlerDeRham.eq_cartierLift`: the values on scalars and on the basis determine `ℱ`.
 * `TauCeti.KaehlerDeRham.cartierLift_mem_exteriorPower`: `ℱ` preserves exterior degree.
 * `TauCeti.KaehlerDeRham.extDeriv_cartierLift`: every value of `ℱ` is closed.
 * `TauCeti.KaehlerDeRham.quotientMk_cartierLift`: `[ℱ ω] = inverseCartier p R B ω`.
@@ -63,30 +65,14 @@ variable (p : ℕ) [hp : Fact p.Prime] {R B σ : Type*} [CommRing R] [CommRing B
 /-- The `frobenius B p`-semilinear endomorphism of `Ω[B⁄R]` sending the basis vector `b i` to
 `x i ^ (p - 1) • b i`. -/
 noncomputable def cartierLiftOneForm (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) :
-    Ω[B⁄R] →ₛₗ[frobenius B p] Ω[B⁄R] where
-  toFun ω := (b.repr ω).sum fun i c ↦ (c ^ p * x i ^ (p - 1)) • b i
-  map_add' ω₁ ω₂ := by
-    rw [map_add, Finsupp.sum_add_index']
-    · intro i; simp [zero_pow hp.out.ne_zero]
-    · intro i c₁ c₂
-      rw [add_pow_char c₁ c₂, add_mul, add_smul]
-  map_smul' r ω := by
-    rw [_root_.map_smul b.repr r ω, frobenius_def, Finsupp.smul_sum]
-    have hsum : (r • b.repr ω).sum (fun i c ↦ (c ^ p * x i ^ (p - 1)) • b i) =
-        (b.repr ω).sum (fun i c ↦ ((r * c) ^ p * x i ^ (p - 1)) • b i) := by
-      refine (Finsupp.sum_of_support_subset (r • b.repr ω) Finsupp.support_smul _
-        (fun i _ ↦ by simp [zero_pow hp.out.ne_zero])).trans ?_
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp only [smul_apply, smul_eq_mul]
-    rw [hsum]
-    refine Finsupp.sum_congr fun i _ ↦ ?_
-    rw [mul_pow, mul_assoc, mul_smul]
+    Ω[B⁄R] →ₛₗ[frobenius B p] Ω[B⁄R] :=
+  (b.semilinearMapEquivFun B (frobenius B p)).symm fun i ↦ x i ^ (p - 1) • b i
 
 /-- On a basis element `b i`, `cartierLiftOneForm p b x` sends `b i` to `x i ^ (p - 1) • b i`. -/
 @[simp]
 theorem cartierLiftOneForm_apply_basis (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) (i : σ) :
-    cartierLiftOneForm p b x (b i) = x i ^ (p - 1) • b i := by
-  simp [cartierLiftOneForm, Finsupp.sum_single_index, zero_pow hp.out.ne_zero]
+    cartierLiftOneForm p b x (b i) = x i ^ (p - 1) • b i :=
+  b.semilinearMapEquivFun_symm_apply_basis B (frobenius B p) _ i
 
 /-- **Local Cartier lifting `ℱ`** on a coordinate chart (Katz, (3.4.1.8)–(3.4.1.9)): the
 `p`-semilinear graded ring endomorphism of `ExteriorAlgebra B Ω[B⁄R]` sending `h ↦ h ^ p` and
@@ -119,6 +105,20 @@ theorem cartierLift_smul (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) (h : B
   simpa only [frobenius_def] using
     ExteriorAlgebra.semilinearMap_smul (cartierLiftOneForm p b x) h ω
 
+/-- The local Cartier lift is the only ring endomorphism of `ExteriorAlgebra B Ω[B⁄R]` that sends
+`h` to `h ^ p` on scalars and `b i` to `x i ^ (p - 1) • b i` on the basis of `1`-forms. -/
+theorem eq_cartierLift (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
+    {f : ExteriorAlgebra B Ω[B⁄R] →+* ExteriorAlgebra B Ω[B⁄R]}
+    (hf : ∀ h : B, f (algebraMap B _ h) = algebraMap B _ (h ^ p))
+    (hfb : ∀ i, f (ExteriorAlgebra.ι B (b i)) = x i ^ (p - 1) • ExteriorAlgebra.ι B (b i)) :
+    f = cartierLift p b x := by
+  refine ExteriorAlgebra.ringHom_ext (fun h ↦ by rw [hf, cartierLift_algebraMap]) fun η ↦ ?_
+  rw [← b.linearCombination_repr η]
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [LinearMap.map_smul, cartierLift_smul, cartierLift_ι_basis, Algebra.smul_def, map_mul, hf,
+    hfb, ← Algebra.smul_def]
+
 /-- The local Cartier lift preserves every exterior power `⋀[B]^n Ω[B⁄R]`. -/
 theorem cartierLift_mem_exteriorPower (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) {n : ℕ}
     {ω : ExteriorAlgebra B Ω[B⁄R]} (hω : ω ∈ ⋀[B]^n Ω[B⁄R]) :
@@ -134,11 +134,10 @@ theorem cartierLift_mem_cycles (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
     rw [cartierLift_algebraMap]
     exact algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero B p) h
   | ι η =>
-    rw [cartierLift_ι, ← b.linearCombination_repr η, Finsupp.linearCombination_apply, Finsupp.sum,
-      map_sum, map_sum]
+    rw [← b.linearCombination_repr η]
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
     refine Subalgebra.sum_mem _ fun i _ ↦ ?_
-    rw [LinearMap.map_smulₛₗ, frobenius_def, cartierLiftOneForm_apply_basis,
-      LinearMap.map_smul, LinearMap.map_smul, hb i, Algebra.smul_def]
+    rw [LinearMap.map_smul, cartierLift_smul, cartierLift_ι_basis, hb i, Algebra.smul_def]
     exact Subalgebra.mul_mem _
       (algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero B p) _)
       (pow_smul_ι_D_mem_cycles (R := R) (x i) (p - 1))
@@ -166,21 +165,16 @@ theorem quotientMk_cartierLift (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
   let f : ExteriorAlgebra B Ω[B⁄R] →+* (isDGAlgebra R B).Cohomology :=
     (Ideal.Quotient.mk (isDGAlgebra R B).boundaries.asIdeal).comp
       ((cartierLift p b x).codRestrict (isDGAlgebra R B).cycles (cartierLift_mem_cycles p b x hb))
-  suffices hf : f = inverseCartier p R B from RingHom.congr_fun hf ω
-  refine ExteriorAlgebra.ringHom_ext (fun h ↦ ?_) (fun η ↦ ?_)
-  · simp only [f, RingHom.comp_apply, inverseCartier_algebraMap]
+  have h_scalar (h : B) : f (algebraMap B _ h) = inverseCartier p R B (algebraMap B _ h) := by
+    simp only [f, RingHom.comp_apply, inverseCartier_algebraMap]
     exact congrArg _ (Subtype.ext (cartierLift_algebraMap p b x h))
-  · rw [← b.linearCombination_repr η, Finsupp.linearCombination_apply, Finsupp.sum,
-      map_sum, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [LinearMap.map_smul, Algebra.smul_def, map_mul, map_mul]
-    congr 1
-    · simp only [f, RingHom.comp_apply, inverseCartier_algebraMap]
-      exact congrArg _ (Subtype.ext (cartierLift_algebraMap p b x _))
-    · simp only [f, RingHom.comp_apply, hb i, inverseCartier_ι_D]
-      refine congrArg _ (Subtype.ext ?_)
-      change cartierLift p b x (ExteriorAlgebra.ι B (D R B (x i))) =
-        x i ^ (p - 1) • ExteriorAlgebra.ι B (D R B (x i))
-      rw [← hb i, cartierLift_ι_basis, hb i]
+  suffices hf : f = inverseCartier p R B from RingHom.congr_fun hf ω
+  refine ExteriorAlgebra.ringHom_ext h_scalar fun η ↦ ?_
+  rw [← b.linearCombination_repr η]
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [LinearMap.map_smul, Algebra.smul_def, map_mul, map_mul, h_scalar, hb i, inverseCartier_ι_D]
+  refine congrArg _ (congrArg _ (Subtype.ext ?_))
+  rw [RingHom.codRestrict_apply, ← hb i, cartierLift_ι_basis]
 
 end TauCeti.KaehlerDeRham
