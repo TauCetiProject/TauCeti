@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Bounded
+public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Analysis.Complex.Trigonometric
 
 /-!
@@ -13,7 +14,8 @@ public import Mathlib.Analysis.Complex.Trigonometric
 
 Two maps are close if their pointwise distances have a common finite bound.
 The source needs no metric. Keeping the bound explicit lets one track the error when
-composing coarse inverses.
+composing coarse inverses. Maps `f : X → Y` and `g : Y → X` are `C`-coarse inverse to each
+other if both composites are `C`-close to the identity.
 
 ## References
 
@@ -51,6 +53,10 @@ theorem CloseWith.trans (hfg : CloseWith C f g) (hgh : CloseWith D g h) :
     CloseWith (C + D) f h :=
   fun x => (dist_triangle _ (g x) _).trans (add_le_add (hfg x) (hgh x))
 
+/-- A closeness bound may be enlarged. -/
+theorem CloseWith.weaken (hfg : CloseWith C f g) (hCD : C ≤ D) : CloseWith D f g :=
+  fun x => (hfg x).trans hCD
+
 /-- Precomposition preserves a uniform bound on the distance. -/
 theorem CloseWith.comp_right (hfg : CloseWith C f g) (k : T → S) :
     CloseWith C (f ∘ k) (g ∘ k) := fun x => hfg (k x)
@@ -75,6 +81,53 @@ theorem coarselyClose_const_iff (y : Y) :
     CoarselyClose f (fun _ => y) ↔ Bornology.IsBounded (Set.range f) := by
   simp only [CoarselyClose, CloseWith, isBounded_iff_subset_closedBall y,
     Set.range_subset_iff, mem_closedBall]
+
+/-! ### Coarse inverses -/
+
+section CoarseInverse
+
+variable {X : Type*} [PseudoMetricSpace X]
+
+/-- Maps `f : X → Y` and `g : Y → X` are `C`-coarse inverse to each other if `g ∘ f` is
+`C`-close to the identity of `X` and `f ∘ g` is `C`-close to the identity of `Y`. -/
+structure CoarseInverseWith (C : ℝ) (f : X → Y) (g : Y → X) : Prop where
+  /-- `g ∘ f` is `C`-close to the identity of `X`. -/
+  left_inv : CloseWith C (g ∘ f) id
+  /-- `f ∘ g` is `C`-close to the identity of `Y`. -/
+  right_inv : CloseWith C (f ∘ g) id
+
+/-- The coarse inverse moves each point of the source by at most `C` after `f`. -/
+theorem CoarseInverseWith.dist_le_left {f : X → Y} {g : Y → X} (h : CoarseInverseWith C f g)
+    (x : X) : dist (g (f x)) x ≤ C :=
+  closeWith_iff.mp h.left_inv x
+
+/-- `f` moves each point of the target by at most `C` after the coarse inverse. -/
+theorem CoarseInverseWith.dist_le_right {f : X → Y} {g : Y → X} (h : CoarseInverseWith C f g)
+    (y : Y) : dist (f (g y)) y ≤ C :=
+  closeWith_iff.mp h.right_inv y
+
+/-- Coarse inverses in terms of pointwise distances. -/
+@[grind =]
+theorem coarseInverseWith_iff {f : X → Y} {g : Y → X} : CoarseInverseWith C f g ↔
+    (∀ x, dist (g (f x)) x ≤ C) ∧ ∀ y, dist (f (g y)) y ≤ C :=
+  ⟨fun h ↦ ⟨h.dist_le_left, h.dist_le_right⟩,
+    fun h ↦ ⟨closeWith_iff.mpr h.1, closeWith_iff.mpr h.2⟩⟩
+
+/-- Being coarse inverse to each other is symmetric. -/
+theorem CoarseInverseWith.symm {f : X → Y} {g : Y → X} (h : CoarseInverseWith C f g) :
+    CoarseInverseWith C g f :=
+  ⟨h.right_inv, h.left_inv⟩
+
+/-- The constant of a coarse inverse may be enlarged. -/
+theorem CoarseInverseWith.weaken {f : X → Y} {g : Y → X} (h : CoarseInverseWith C f g)
+    (hCD : C ≤ D) : CoarseInverseWith D f g :=
+  ⟨h.left_inv.weaken hCD, h.right_inv.weaken hCD⟩
+
+/-- An isometric equivalence and its inverse are `0`-coarse inverse to each other. -/
+theorem _root_.IsometryEquiv.coarseInverseWith (e : X ≃ᵢ Y) : CoarseInverseWith 0 e e.symm :=
+  coarseInverseWith_iff.mpr ⟨fun x ↦ by simp, fun y ↦ by simp⟩
+
+end CoarseInverse
 
 /-- A sinusoidal perturbation moves every real number by at most one. -/
 theorem closeWith_id_add_sin : CloseWith 1 (fun x : ℝ => x) (fun x => x + Real.sin x) := by
