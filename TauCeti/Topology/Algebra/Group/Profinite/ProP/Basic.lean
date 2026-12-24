@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Separation.Connected
 import TauCeti.GroupTheory.PGroup.Basic
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
 /-!
@@ -59,8 +58,6 @@ separate topological fact is supplied by `QuotientGroup.instTotallyDisconnectedS
   order coprime to `p` is trivial.
 * `IsProP.isPGroup_map_mk'`: the image of a pro-`p` subgroup in the quotient by an open normal
   subgroup is a `p`-group.
-* `IsProP.exists_relIndex_eq_pow`: the relative indices of an open subgroup of finite index in a
-  pro-`p` group are powers of `p`.
 * `IsProP.exists_openNormalSubgroup_le_pow_dvd_relIndex`: in an infinite pro-`p` group every open
   normal subgroup contains open normal subgroups of arbitrarily large `p`-power relative index.
 * `isProP_congr`: the predicate is invariant under topological group isomorphism.
@@ -257,19 +254,6 @@ theorem isPGroup_map_mk' {P : Subgroup G} (hP : IsProP p P)
   simpa [MonoidHom.ker_domRestrict, Subgroup.coe_subgroupOf] using
     U.isOpen.preimage continuous_subtypeVal
 
-/-- In a pro-`p` group, the relative index of an open subgroup of finite index in any subgroup is a
-power of `p`. The open subgroup need not be normal. -/
-theorem exists_relIndex_eq_pow [Fact p.Prime] [SeparatelyContinuousMul G] (hG : IsProP p G)
-    {U : Subgroup G} [U.FiniteIndex] (hU : IsOpen (U : Set G)) (K : Subgroup G) :
-    ∃ n, U.relIndex K = p ^ n := by
-  have : (OpenSubgroup.mk U hU).toSubgroup.FiniteIndex := ‹U.FiniteIndex›
-  obtain ⟨V, hVU, _⟩ := (OpenSubgroup.mk U hU).exists_openNormalSubgroup_le
-  obtain ⟨m, hm⟩ := (isProP_iff.1 hG V).exists_card_eq
-  rw [← Subgroup.index_eq_card] at hm
-  have hd : U.relIndex K ∣ p ^ m := hm ▸ (Subgroup.relIndex_dvd_of_le_left K hVU).trans
-    (V.toSubgroup.relIndex_dvd_index_of_normal K)
-  exact ((Nat.dvd_prime_pow Fact.out).1 hd).imp fun _ ↦ And.right
-
 /-- **Open normal subgroups of large `p`-power relative index.** In an infinite pro-`p` group every
 open normal subgroup `U` contains, for every `n`, an open normal subgroup `V` with
 `p ^ n ∣ [U : V]`. Taking `p ^ n` to be the exponent of a finite `p`-primary `G`-module `M` on
@@ -290,8 +274,11 @@ theorem exists_openNormalSubgroup_le_pow_dvd_relIndex [Fact p.Prime] [IsTopologi
   have hVU : (N ⊓ U).toSubgroup ≤ U.toSubgroup := inf_le_right
   have : U.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   have : (N ⊓ U).toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  -- `[G : N ⊓ U]` is a power of `p`, hence so is the relative index `[U : N ⊓ U]`.
+  obtain ⟨k, hk⟩ := IsPGroup.iff_card.1 (isProP_iff.1 hG (N ⊓ U))
+  rw [← Subgroup.index_eq_card] at hk
   have hmul := Subgroup.relIndex_mul_index hVU
-  obtain ⟨j, hj⟩ := hG.exists_relIndex_eq_pow (N ⊓ U).isOpen' U.toSubgroup
+  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Fact.out).1 (Dvd.intro _ (hmul.trans hk))
   -- `[G : U] · p ^ n < [G : N] ≤ [G : N ⊓ U] = [U : N ⊓ U] · [G : U]`, so `p ^ n < [U : N ⊓ U]`.
   have hle : N.toSubgroup.index ≤ (N ⊓ U).toSubgroup.index :=
     Nat.le_of_dvd (Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero)

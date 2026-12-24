@@ -116,8 +116,8 @@ theorem isAffineOpen_stratum (j : J) [IsAffine (F.obj j)] :
     (Scheme.Opens.isClosedImmersion_ι_iff _).mpr (stratum F j).isClosed
   have hle : (stratum F j).toOpens ≤ (colimit.ι F j).opensRange :=
     fun x hx ↦ (mem_stratum_iff.1 hx).1
-  simpa only [inf_eq_right.2 hle] using (Scheme.Opens.isAffineOpen_ι_preimage_iff _ _).1
-    ((isAffineOpen_opensRange (colimit.ι F j)).preimage (Scheme.Opens.ι (stratum F j).toOpens))
+  simpa using Scheme.Hom.isAffineOpen_preimage_of_le (𝟙 _) (W := (stratum F j).toOpens)
+    (isAffineOpen_opensRange (colimit.ι F j)) (by simpa using hle)
 
 end Strata
 

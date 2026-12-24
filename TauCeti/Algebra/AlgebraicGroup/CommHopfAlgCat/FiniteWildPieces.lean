@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocyclesTrivialOn
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.AffineClopenFiltration
 public import TauCeti.GroupTheory.CrossedCocycle.WildCutoff
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.Group.RelOpenNormalSubgroup
+import TauCeti.Data.Nat.Cast.IsUnit
 
 /-!
 # The finite-wild pieces of the scheme of crossed cocycles
@@ -59,7 +60,7 @@ namespace TauCeti.CommHopfAlgCat
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type u} [Group Γ]
   {ρ : Γ →* Aut H} {T : Subfunctor (cocycleFunctor ρ)} [TopologicalSpace Γ]
   {P : Subgroup Γ} [SeparatelyContinuousMul P] [CompactSpace P] [Algebra.FiniteType k H]
-  {p : ℕ} [Fact p.Prime] {A : P.relOpenNormal → CommAlgCat.{u} k}
+  {p : ℕ} {A : P.relOpenNormal → CommAlgCat.{u} k}
 
 variable (T) in
 /-- **The filtration by the finite-wild pieces.** Let `P` be a compact pro-`p` subgroup of `Γ` that
@@ -80,15 +81,15 @@ gives a larger piece. -/
   inf_le_piece N M :=
     le_inf (inf_le_left.trans inf_le_left) ((inf_le_inf inf_le_right inf_le_right).trans
       (crossedCocycleFunctor.trivialOn_sup (N.ofDual : Subgroup Γ) M.ofDual).ge)
-  exists_idempotent N M _ := by
-    have := Subgroup.quotient_finite_of_isOpen _ (Subgroup.isOpen_subgroupOf_relOpenNormal M.ofDual)
-    have := ((M.ofDual : Subgroup Γ).subgroupOf P).finiteIndex_of_finite_quotient
-    obtain ⟨n, hn⟩ := hp.exists_relIndex_eq_pow
-      (Subgroup.isOpen_subgroupOf_relOpenNormal M.ofDual) ((N.ofDual : Subgroup Γ).subgroupOf P)
-    rw [Subgroup.relIndex_subgroupOf (Subgroup.relOpenNormal_le N.ofDual)] at hn
+  exists_idempotent N M h := by
+    -- The relative index divides the index of `M` in `P`, which is invertible.
+    have hMN : (M.ofDual : Subgroup Γ) ≤ N.ofDual := OrderDual.ofDual_le_ofDual.2 h
+    have hu : IsUnit ((M.ofDual : Subgroup Γ).relIndex N.ofDual : k) :=
+      ((hp.hasUnitProOrder hpk).isUnit_index
+        (Subgroup.isOpen_subgroupOf_relOpenNormal M.ofDual)).natCast_of_dvd
+        (Dvd.intro _ (Subgroup.relIndex_mul_relIndex _ _ _ hMN (Subgroup.relOpenNormal_le _)))
     obtain ⟨ε, hε, hg⟩ := (e M.ofDual).exists_isIdempotentElem_mem_cocyclesTrivialOn_iff
-      (N' := M.ofDual) (N := N.ofDual) inf_le_right ((Subgroup.relOpenNormal_le _).trans hP)
-      (by rw [hn, Nat.cast_pow]; exact hpk.pow n)
+      (N' := M.ofDual) (N := N.ofDual) inf_le_right ((Subgroup.relOpenNormal_le _).trans hP) hu
     exact ⟨ε, hε, fun B g ↦ mem_inf_cocyclesTrivialOn_iff.trans <|
       (and_iff_right
         (mem_inf_cocyclesTrivialOn_iff.1 ((e M.ofDual).homEquiv g).property).1).trans <|

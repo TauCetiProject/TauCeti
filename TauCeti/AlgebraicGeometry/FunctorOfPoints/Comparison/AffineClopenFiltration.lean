@@ -257,7 +257,8 @@ theorem exists_ι_apply_eq (y : E.union.left) : ∃ j x, (E.ι j).left x = y :=
   Scheme.IsLocallyDirected.ι_jointly_surjective E.schemeDiagram y
 
 /-- The union with the inclusions of the pieces, as a cocone on the diagram of the pieces. -/
-@[simps]
+-- The body is exposed because the lemmas that `simps` generates are proved by `rfl`.
+@[expose, simps]
 noncomputable def unionCocone : Cocone E.diagram where
   pt := E.union
   ι :=
