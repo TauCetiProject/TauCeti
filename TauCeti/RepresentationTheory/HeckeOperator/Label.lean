@@ -27,10 +27,10 @@ intertwiners (`Representation.HasLabel.map`), to scalar multiples by non-zero-di
 (`Representation.hasLabel_comp_iff`). For a subgroup `H ≤ G` and `red : H →* Q`, labels are taken
 for the restriction `ρ.comp H.subtype`.
 
-If `red : H →* Q` is surjective onto a finite group and `χ = χ_τ` is the character of a
-representation `τ` of `Q`, the Hecke operator of the inflation of `q ↦ χ_τ(q⁻¹)` to `G` has
-non-zero trace around a vector with label `χ_τ`, on the fixed vectors of the kernel
-(`Representation.HasLabel.hasNonzeroTraceAround`). On the kernel-fixed vectors in a
+Over a field of characteristic zero, if `red : H →* Q` is surjective onto a finite group and
+`χ = χ_τ` is the character of a representation `τ` of `Q`, the Hecke operator of the inflation of
+`q ↦ χ_τ(q⁻¹)` to `G` has non-zero trace around a vector with label `χ_τ`, on the fixed vectors of
+the kernel (`Representation.HasLabel.hasNonzeroTraceAround`). On the kernel-fixed vectors in a
 subrepresentation `W` (`Representation.kerInvariantsInf`), the operator acts as
 `∑_q χ_τ(q⁻¹) σ(q)` for the action `σ` of `Q` (`Representation.quotientToKerInvariants`); its
 trace is `∑_q χ_τ(q⁻¹) χ_σ(q)`, which is non-zero by
@@ -45,10 +45,11 @@ adapted from `New.exists_representation_heckeFun_inflateConj` and the trace step
 `New.exists_baseChange_hasLabel` in `src/Lib/GaloisRep/BaseChange/ShintaniLift.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). The source
-works with complex functions on `GL_n` of the residue field and uses `star (χ x)`; here the groups
-and the field are general and the convention is `χ(x⁻¹)`, that of
+works with complex functions on `GL_n` of the residue field and uses `star (χ x)`. Here the groups
+are general, labels are defined over any commutative semiring, and the trace statement holds over
+any field of characteristic zero. The convention here is `χ(x⁻¹)`, that of
 `Representation.sum_character_inv_smul_eq_zero_iff`. For the character of a finite-dimensional
-complex representation of a finite group they agree.
+complex representation of a finite group the two conventions agree.
 -/
 
 public section
@@ -177,10 +178,11 @@ section Trace
 variable {k G Q V U : Type*} [Field k] [CharZero k] [Group G] [Group Q]
   [AddCommGroup V] [Module k V] [AddCommGroup U] [Module k U]
 
-/-- **A character sum gives a non-zero trace.** Let `red : H →* Q` with lifts `r q` of every
-`q` in a finite group `Q`, let `τ` be a representation of `Q`, and let `v` be fixed by the kernel
-of `red` with non-zero character sum `∑_q χ_τ(q⁻¹) ρ(r q) v`. Then the Hecke operator of the
-inflation of `q ↦ χ_τ(q⁻¹)` has non-zero trace around `v` on the kernel-fixed vectors. -/
+/-- **A character sum gives a non-zero trace.** Over a field of characteristic zero, let
+`red : H →* Q` with lifts `r q` of every `q` in a finite group `Q`, let `τ` be a representation of
+`Q`, and let `v` be fixed by the kernel of `red` with non-zero character sum
+`∑_q χ_τ(q⁻¹) ρ(r q) v`. Then the Hecke operator of the inflation of `q ↦ χ_τ(q⁻¹)` has non-zero
+trace around `v` on the kernel-fixed vectors. -/
 theorem hasNonzeroTraceAround_heckeOperator_extend [Fintype Q] (ρ : Representation k G V)
     {H : Subgroup G} (red : H →* Q) (τ : Representation k Q U) {r : Q → H}
     (hr : ∀ q, red (r q) = q) {v : V}
@@ -224,9 +226,10 @@ theorem hasNonzeroTraceAround_heckeOperator_extend [Fintype Q] (ρ : Representat
     ⟨⟨v, hv⟩, mem_kerInvariantsInf_iff.2 hvW⟩
   simpa [hσ] using congrArg (fun x : W'.toSubmodule ↦ ((x : Y) : V)) h'
 
-/-- **A label gives a non-zero trace.** If `v` has label `χ_τ` along `red : H →* Q`, for a
-representation `τ` of a finite group `Q`, then the Hecke operator of the inflation of
-`q ↦ χ_τ(q⁻¹)` has non-zero trace around `v` on the fixed vectors of the kernel. -/
+/-- **A label gives a non-zero trace.** Over a field of characteristic zero, if `v` has label
+`χ_τ` along `red : H →* Q`, for a representation `τ` of a finite group `Q`, then the Hecke operator
+of the inflation of `q ↦ χ_τ(q⁻¹)` has non-zero trace around `v` on the fixed vectors of the
+kernel. -/
 theorem HasLabel.hasNonzeroTraceAround [Finite Q] {ρ : Representation k G V} {H : Subgroup G}
     {red : H →* Q} {τ : Representation k Q U} {v : V}
     (h : HasLabel (ρ.comp H.subtype) red τ.character v) :

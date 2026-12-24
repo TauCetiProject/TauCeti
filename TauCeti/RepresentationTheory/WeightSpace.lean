@@ -588,6 +588,7 @@ noncomputable def kerInvariantsInf (ρ : Representation k G V) {H : Subgroup G} 
 
 /-- The underlying submodule of `ρ.kerInvariantsInf red hred W`: the kernel-fixed vectors in `W`,
 inside all kernel-fixed vectors. -/
+@[simp]
 theorem kerInvariantsInf_toSubmodule (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
     (hred : Function.Surjective red) (W : Subrepresentation ρ) :
     (ρ.kerInvariantsInf red hred W).toSubmodule =
