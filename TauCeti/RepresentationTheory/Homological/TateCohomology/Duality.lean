@@ -119,6 +119,27 @@ private theorem tateComplexDualEquiv_d_ofNat (n : ℕ) (f : (tateComplex M.dual)
   -- definitionally when evaluated on an element.
   exact he
 
+open _root_.groupCohomology in
+omit [Fintype G] in
+private theorem inhomogeneousCochains_d_eval (M : Rep.{u} k G) (n : ℕ) (x : (Fin n → G) → M)
+    (g : Fin (n + 1) → G) (φ : Module.Dual k M) :
+    (show Module.Dual k M.dual from
+      inhomogeneousCochains.d ((Rep.ihom M.dual).obj (Rep.trivial k G k)) n
+        (Module.Dual.eval k M ∘ x) g) φ = φ (inhomogeneousCochains.d M n x g) := by
+  let D := (Rep.ihom M.dual).obj (Rep.trivial k G k)
+  let η : Rep.res (MonoidHom.id G) M ⟶ D := Rep.ofHom ⟨Module.Dual.eval k M, fun s ↦ by
+    ext y : 1
+    -- Restriction along the identity leaves M's action unchanged, and D carries linear forms.
+    change Module.Dual.eval k M (M.ρ s y) = D.ρ s (Module.Dual.eval k M y)
+    rw [Rep.ihom_obj_trivial_ρ_apply]
+    ext ψ
+    simp [Representation.dual_apply, Module.Dual.transpose_apply]⟩
+  have h := (cochainsMap (MonoidHom.id G) η).comm n (n + 1)
+  rw [inhomogeneousCochains.d_def, inhomogeneousCochains.d_def] at h
+  -- Each component of the cochain map applies evaluation pointwise.
+  exact congrArg (fun y : (inhomogeneousCochains D).X (n + 1) ↦
+    (show Module.Dual k M.dual from y g) φ) (ConcreteCategory.congr_hom h x)
+
 open _root_.groupCohomology groupHomology in
 private theorem tateComplexDualEquiv_d_negSucc (n : ℕ)
     (f : (tateComplex M.dual).X (Int.negSucc (n + 1))) :
@@ -152,24 +173,8 @@ private theorem tateComplexDualEquiv_d_negSucc (n : ℕ)
   refine he.symm.trans ?_
   apply Finset.sum_congr rfl
   intro g _
-  -- Evaluate in the double dual, unfolding the bundled internal-hom carrier.
-  change (show Module.Dual k M.dual from
-      (inhomogeneousCochains.d ((Rep.ihom M.dual).obj (Rep.trivial k G k)) n).hom
-        (Module.Dual.eval k M ∘ x) g)
-      ((show (Fin (n + 1) → G) →₀ Module.Dual k M from f) g) =
-    (show (Fin (n + 1) → G) →₀ Module.Dual k M from f) g
-      ((inhomogeneousCochains.d M n).hom x g)
-  rw [inhomogeneousCochains.d_hom_apply, inhomogeneousCochains.d_hom_apply]
-  erw [Rep.ihom_obj_trivial_ρ_apply]
-  let φ : Module.Dual k M := (show (Fin (n + 1) → G) →₀ Module.Dual k M from f) g
-  change ((Module.Dual.eval k M (x fun i ↦ g i.succ)).comp (M.ρ.dual (g 0)⁻¹) +
-      ∑ j : Fin (n + 1), (-1 : k) ^ ((j : ℕ) + 1) •
-        Module.Dual.eval k M (x (Fin.contractNth j (· * ·) g))) φ =
-    φ (M.ρ (g 0) (x fun i ↦ g i.succ) +
-      ∑ j : Fin (n + 1), (-1 : k) ^ ((j : ℕ) + 1) • x (Fin.contractNth j (· * ·) g))
-  simp only [Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
-    LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, Module.Dual.eval_apply,
-    map_add, map_sum, map_smul, inv_inv]
+  exact inhomogeneousCochains_d_eval M n x g
+    ((show (Fin (n + 1) → G) →₀ Module.Dual k M from f) g)
 
 private theorem tateComplexDualEquiv_d_norm
     (f : (tateComplex M.dual).X (Int.negSucc 0)) :
@@ -315,38 +320,17 @@ theorem tateCohomologyDualEquiv_homologyπ [Module.Injective k k] (i j : ℤ)
     TauCeti.ChainComplex.kroneckerEquiv_apply]
   -- The linear equivalence from morphisms to linear maps is evaluation of the same morphism.
   change (TauCeti.ChainComplex.kronecker k _ (ModuleCat.of k k) i _) _ = _
-  rw [← ModuleCat.comp_apply, TauCeti.ChainComplex.kronecker_homologyπ,
-    ModuleCat.comp_apply, moduleCat_iCycles_cyclesMap_apply, tateComplexDualIso_hom_f_apply]
+  rw [TauCeti.ChainComplex.kronecker_homologyπ_homologyπ,
+    moduleCat_iCycles_cyclesMap_apply, tateComplexDualIso_hom_f_apply]
   congr 1
   rw [← ModuleCat.comp_apply, restrictionCyclesIso_inv_iCycles, ModuleCat.comp_apply]
+  -- After substituting j, the restricted component is already the original component at j,
+  -- so restrictionXIso is the identity.
   rfl
-
-section Components
-
-variable {H : Type u} [Group H] [Fintype H] {N : Rep k H}
-    (e : G ≃* H) (a : M ⟶ Rep.res (e : G →* H) N)
-
-private theorem tateCochainsMap_f_negSucc (n : ℕ) :
-    (_root_.TateCohomology.cochainsMap e a).f (Int.negSucc n) =
-      (groupHomology.chainsMap (e : G →* H) a).f n := by
-  -- The degree match selects the chain map in degree n.
-  rw [CochainComplex.ConnectData.map_f]
-
-private theorem tateCochainsMap_f_ofNat_apply (n : ℕ)
-    (f : (tateComplex M).X (Int.ofNat n)) (g : Fin n → H) :
-    ((_root_.TateCohomology.cochainsMap e a).f (Int.ofNat n) f) g =
-      a.hom (f (e.symm ∘ g)) := by
-  rw [CochainComplex.ConnectData.map_f]
-  -- The degree match selects the cochain map; its coefficient morphism has linear part a.hom.
-  change ((groupCohomology.cochainsMap (e.symm : H →* G)
-    (Rep.ofHom ⟨a.hom.toLinearMap, fun h ↦ by
-      simpa using a.hom.isIntertwining' (e.symm h)⟩)).f n f) g = _
-  rw [groupCohomology.cochainsMap_f]
-  rfl
-
-end Components
 
 section Naturality
+
+open TauCeti.TateCohomology (cochainsMap_f_negSucc cochainsMap_f_ofNat_apply)
 
 variable {H : Type u} [Group H] [Fintype H] (N : Rep k H) (e : G ≃* H)
     (a : M ⟶ Rep.res (e : G →* H) N)
@@ -374,8 +358,8 @@ theorem tateComplexDualEquiv_cochainsMap (i j : ℤ) (h : i + j = -1)
     ext x
     simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, ModuleCat.hom_comp]
     rw [tateComplexDualEquiv_ofNat_single M n]
-    rw [tateCochainsMap_f_negSucc M e a, groupHomology.chainsMap_f_single,
-      tateComplexDualEquiv_ofNat_single N n, tateCochainsMap_f_ofNat_apply N.dual e.symm b]
+    rw [cochainsMap_f_negSucc a, groupHomology.chainsMap_f_single,
+      tateComplexDualEquiv_ofNat_single N n, cochainsMap_f_ofNat_apply b]
     rw [MulEquiv.symm_symm]
     exact hab (f (e ∘ g)) x
   | negSucc n =>
@@ -390,9 +374,9 @@ theorem tateComplexDualEquiv_cochainsMap (i j : ℤ) (h : i + j = -1)
       apply ModuleCat.hom_ext
       ext x
       simp only [LinearMap.comp_apply, ModuleCat.hom_comp]
-      rw [tateCochainsMap_f_negSucc N.dual e.symm b,
+      rw [cochainsMap_f_negSucc b,
         groupHomology.chainsMap_f_single, tateComplexDualEquiv_negSucc_single M n,
-        tateComplexDualEquiv_negSucc_single N n, tateCochainsMap_f_ofNat_apply M e a]
+        tateComplexDualEquiv_negSucc_single N n, cochainsMap_f_ofNat_apply a]
       exact hab φ (x (e.symm ∘ g))
 
 /-- The linear duality is natural in morphisms of representations, including change of groups
@@ -405,6 +389,8 @@ theorem tateCohomologyDualEquiv_map [Module.Injective k k] (i j : ℤ) (h : i + 
   obtain ⟨z, rfl⟩ := (tateComplex M).moduleCat_homologyπ_surjective j x
   let α : tateComplex N.dual ⟶ tateComplex M.dual := _root_.TateCohomology.cochainsMap e.symm b
   let β : tateComplex M ⟶ tateComplex N := _root_.TateCohomology.cochainsMap e a
+  -- TateCohomology.map is the homology map of cochainsMap. The type annotations identify
+  -- tateCohomology with the homology of tateComplex so the homologyπ rewrite can match.
   change tateCohomologyDualEquiv M i j h (homologyMap α i ((tateComplex N.dual).homologyπ i φ))
       ((tateComplex M).homologyπ j z) =
     tateCohomologyDualEquiv N i j h ((tateComplex N.dual).homologyπ i φ)
