@@ -94,6 +94,7 @@ Schwartz topology (`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulL
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, §7.1.
+* E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. VII, §3.
 -/
 
 public section
