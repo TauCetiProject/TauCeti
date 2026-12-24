@@ -29,7 +29,8 @@ In particular, for a chain `𝓕` of nonempty subsets of `E`, `(X - 1)^{|𝓕|}`
 and when `E ∉ 𝓕` it also divides `\bar{χ}_{M_𝓕}`. For a chain of flats other than the flat of
 loops, these are the polynomials `χ_{M_𝓕} / (q - 1)^{|𝓕|}` and `\bar{χ}_{M_𝓕} / (q - 1)^{|𝓕|}`
 in the finite flag expansions of the motivic zeta functions of `M`. Neither flatness nor
-looplessness is assumed: if `M` has a loop, every characteristic polynomial above is zero.
+looplessness is assumed: if `M` has a loop, then `χ_{M_𝓕}` and `\bar{χ}_{M_𝓕}` are zero, and so
+is each product over the layers, through the factor of the layer containing the loop.
 
 ## Main results
 

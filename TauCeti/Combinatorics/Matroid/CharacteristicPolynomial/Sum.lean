@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Sum
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ENat.BigOperators
 
@@ -46,6 +47,7 @@ variable {α ι : Type*} [Fintype ι] {M : ι → Matroid α} [∀ i, (M i).Fini
 /-- **The characteristic polynomial is multiplicative over direct sums.** For finitely many finite
 matroids `M i` with pairwise disjoint ground sets, the characteristic polynomial of their direct
 sum is the product of their characteristic polynomials. -/
+@[simp]
 theorem characteristicPolynomial_disjointSigma (h : Pairwise (Disjoint on fun i ↦ (M i).E)) :
     (Matroid.disjointSigma M h).characteristicPolynomial =
       ∏ i, (M i).characteristicPolynomial := by
@@ -72,8 +74,6 @@ theorem characteristicPolynomial_disjointSigma (h : Pairwise (Disjoint on fun i 
       (M i).eRk ↑(univ.biUnion p) = (M i).eRk ↑(p i) := by
     rw [← eRk_inter_ground, ← (M i).ground_finite.coe_toFinset, ← coe_inter,
       htrace hp]
-  have hle {N : Matroid α} [N.Finite] (A : Set α) : (N.eRk A).toNat ≤ N.eRank.toNat :=
-    ENat.toNat_le_toNat (N.eRk_le_eRank A) (N.eRank_ne_top_iff.2 inferInstance)
   simp only [characteristicPolynomial_eq_sum, prod_univ_sum]
   refine sum_nbij' (fun A i ↦ A ∩ s i) (fun p ↦ univ.biUnion p) ?_ ?_ ?_ ?_ ?_
   · intro A hA
@@ -94,7 +94,7 @@ theorem characteristicPolynomial_disjointSigma (h : Pairwise (Disjoint on fun i 
     rw [card_biUnion fun i _ j _ hij ↦ hs hij |>.mono inter_subset_right inter_subset_right,
       ENat.toNat_sum fun i _ ↦ (M i).eRank_ne_top_iff.2 inferInstance,
       ENat.toNat_sum fun i _ ↦ ((M i).isRkFinite_set _).eRk_lt_top.ne,
-      ← sum_tsub_distrib _ fun i _ ↦ hle _, prod_mul_distrib, prod_pow_eq_pow_sum,
-      prod_pow_eq_pow_sum]
+      ← sum_tsub_distrib _ fun i _ ↦ (M i).toNat_eRk_le_toNat_eRank _, prod_mul_distrib,
+      prod_pow_eq_pow_sum, prod_pow_eq_pow_sum]
 
 end Matroid

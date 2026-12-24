@@ -69,7 +69,7 @@ theorem flagMinor_ground_nonempty (M : Matroid α) (h𝓕 : IsChain (· ⊆ ·) 
   · rw [Set.sSup_eq_sUnion] at h
     exact nonempty_of_ssubset h.2
 
-/-- A layer of a member of the ground set of a finite matroid is finite. -/
+/-- The layer `M|F / pred(F)` of a member `F ⊆ M.E` of `𝓕` is finite when `M` is finite. -/
 theorem flagMinor_finite (M : Matroid α) [M.Finite] {F : 𝓕} (hF : F.val ⊆ M.E) :
     (M.flagMinor 𝓕 F).Finite :=
   ⟨by simpa using (M.ground_finite.subset hF).sdiff⟩
