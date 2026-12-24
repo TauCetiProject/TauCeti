@@ -22,11 +22,10 @@ injective envelopes of the simples, nonzero maps and first extensions between
 standards generate this relation. If standards and proper costandards have finite
 length, the reversed arrows between proper costandards also generate it.
 
-For preservation of prestandard stratification in S4.4, every essential upper
-set is closed under outgoing first extensions of standards. Thus
-`hasFiniteFlag_P_of_ext_eq_zero` restricts the standard flag of each projective
-cover to the essential upper set of its label. The reversed description tests
-the same cuts using proper costandards, without computing standard supports.
+For the minimality assertion in S4.4, transport the first description across
+isomorphisms of labelled standards. The competing order then bounds the
+original essential relation. The reversed description gives the corresponding
+bound when only the labelled proper costandards are preserved.
 
 The proof compares lower sets. Since the inverse image of a set of strata is
 a set of labels, the comparison works for any map of labels. Taking that map
@@ -163,6 +162,14 @@ theorem homExtStep_iff (X Y : ModuleCat.{v} R) :
     homExtStep.{t} X Y ↔ (∃ f : X ⟶ Y, f ≠ 0) ∨ ∃ x : Ext.{t} X Y 1, x ≠ 0 :=
   Iff.rfl
 
+/-- Nonvanishing in degrees zero or one is invariant under isomorphisms in both slots. -/
+theorem homExtStep_congr {X Y X' Y' : ModuleCat.{v} R} (e : X ≅ X') (f : Y ≅ Y') :
+    homExtStep.{t} X Y ↔ homExtStep.{t} X' Y' := by
+  unfold homExtStep
+  simp only [← nontrivial_iff_exists_ne]
+  exact or_congr (e.homCongr f).nontrivial_congr
+    (extAddEquivOfIso e f 1).toEquiv.nontrivial_congr
+
 /-- Absence of a step means vanishing in degrees zero and one. -/
 theorem not_homExtStep_iff (X Y : ModuleCat.{v} R) :
     ¬homExtStep.{t} X Y ↔ (∀ f : X ⟶ Y, f = 0) ∧ ∀ x : Ext.{t} X Y 1, x = 0 := by
@@ -200,6 +207,59 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_eq_properCostandard
   exact h.supportedOn_iff_properCostandard_vanishing hι s
 
 end Preorder
+
+section Minimality
+
+variable [r : Preorder I] [Preorder Λ] {ρ : I → Λ}
+
+omit [HasExt.{t} (ModuleCat.{v} R)] in
+/-- The essential relation lies below every competing presentation on the same
+strata with isomorphic labelled standards. The map to strata need only be monotone
+for the competing preorder. -/
+theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_standardQuotient
+    (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
+    (s : Preorder I) (hs : letI := s; IsPrestandardlyStratified D)
+    (hρ : letI := s; Monotone ρ)
+    (e : ∀ i, Nonempty (standardQuotient D.P i ≅ (letI := s.toLE; standardQuotient D.P i))) :
+    stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
+  let := HasExt.standard (ModuleCat.{v} R)
+  have he : (fun i j ↦ homExtStep (standardQuotient D.P i) (standardQuotient D.P j)) =
+      (letI := s.toLE; fun i j ↦ homExtStep (standardQuotient D.P i) (standardQuotient D.P j)) :=
+    funext fun i ↦ funext fun j ↦ propext (homExtStep_congr (e i).some (e j).some)
+  rw [h.stratumEssentialLE_eq_standardQuotient hι ρ, he]
+  letI := s
+  rw [← hs.stratumEssentialLE_eq_standardQuotient hι ρ]
+  exact stratumEssentialLE_le hρ hι
+
+omit [HasExt.{t} (ModuleCat.{v} R)] in
+/-- In finite length, preserving just the labelled proper costandards also forces
+the competing order to contain the essential relation. -/
+theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
+    [∀ i, IsNoetherian R (standardQuotient D.P i)]
+    [∀ i, IsArtinian R (standardQuotient D.P i)]
+    [∀ i, IsNoetherian R (properCostandard ι i)]
+    [∀ i, IsArtinian R (properCostandard ι i)]
+    (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
+    (s : Preorder I) (hs : letI := s; IsPrestandardlyStratified D)
+    (hρ : letI := s; Monotone ρ)
+    [∀ i, IsNoetherian R (letI := s.toLE; standardQuotient D.P i)]
+    [∀ i, IsArtinian R (letI := s.toLE; standardQuotient D.P i)]
+    (e : ∀ i, Nonempty (properCostandard ι i ≅ (letI := s.toLT; properCostandard ι i))) :
+    stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
+  let := HasExt.standard (ModuleCat.{v} R)
+  have he : (fun i j ↦ homExtStep (properCostandard ι j) (properCostandard ι i)) =
+      (letI := s.toLT; fun i j ↦ homExtStep (properCostandard ι j) (properCostandard ι i)) :=
+    funext fun i ↦ funext fun j ↦ propext (homExtStep_congr (e j).some (e i).some)
+  rw [h.stratumEssentialLE_eq_properCostandard hι ρ, he]
+  letI := s
+  let : ∀ i, IsNoetherian R (properCostandard ι i) :=
+    fun i ↦ isNoetherian_of_linearEquiv (e i).some.toLinearEquiv
+  let : ∀ i, IsArtinian R (properCostandard ι i) :=
+    fun i ↦ isArtinian_of_linearEquiv (e i).some.toLinearEquiv
+  rw [← hs.stratumEssentialLE_eq_properCostandard hι ρ]
+  exact stratumEssentialLE_le hρ hι
+
+end Minimality
 
 variable [PartialOrder I]
 
@@ -249,9 +309,6 @@ theorem IsQuasihereditary.essentialLE_eq_costandard
   apply congrArg ReflTransGen
   funext i j
   apply propext
-  unfold homExtStep
-  simp only [← nontrivial_iff_exists_ne]
-  exact or_congr ((e j).homCongr (e i)).nontrivial_congr
-    (extAddEquivOfIso (e j) (e i) 1).toEquiv.nontrivial_congr
+  exact homExtStep_congr (e j) (e i)
 
 end TauCeti.StratifiedAlgebras
