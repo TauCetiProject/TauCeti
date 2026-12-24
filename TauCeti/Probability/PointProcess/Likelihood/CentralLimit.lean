@@ -35,6 +35,8 @@ the functions `⟨t, f n⟩`, the exponent of the characteristic function at `t`
 * `TauCeti.integrable_poissonIntegral_iff`: the Poisson integral is integrable exactly when the
   function is integrable on the window.
 * `TauCeti.integral_poissonIntegral`: the Poisson integral has mean zero.
+* `MeasureTheory.MemLp.poissonIntegral`: square integrability passes to the Poisson integral.
+* `TauCeti.integral_norm_poissonIntegral_sq`: its second moment is the integral of the squared norm.
 * `TauCeti.charFun_map_poissonIntegral`: its characteristic function.
 * `TauCeti.tendstoInDistribution_poissonIntegral_stdGaussian`: the Lindeberg central limit theorem
   in a finite-dimensional real inner product space.
@@ -162,6 +164,74 @@ theorem integral_poissonIntegral [MeasurableEq S] {Λ : Measure S} {W : Set S}
   · simp [integral_undef hg, integral_sum_poissonConfigLaw hW]
 
 end Definition
+
+section SecondMoment
+
+variable [MeasurableEq S] {Λ : Measure S} {W : Set S} [NullSingletonClass (Λ.restrict W)]
+  {g : S → E}
+
+private theorem poissonIntegral_secondMoment [InnerProductSpace ℝ E] [CompleteSpace E]
+    (hW : Λ W ≠ ∞) (hg : MemLp g 2 (Λ.restrict W)) :
+    MemLp (poissonIntegral Λ W g) 2 (poissonConfigLaw Λ W) ∧
+      (∫ x, ‖poissonIntegral Λ W g x‖ ^ 2 ∂poissonConfigLaw Λ W) =
+        ∫ u in W, ‖g u‖ ^ 2 ∂Λ := by
+  classical
+  have : IsFiniteMeasure (Λ.restrict W) := isFiniteMeasure_restrict.2 hW
+  have := isProbabilityMeasure_poissonConfigLaw Λ hW
+  have hi := hg.integrable (by norm_num)
+  have hp := (integrable_poissonIntegral_iff hW).2 hi
+  -- The cross term pairs each point with the centred integral of the remaining configuration.
+  have hc : Integrable (fun z : S × Finset S ↦ ⟪g z.1, poissonIntegral Λ W g z.2⟫)
+      ((Λ.restrict W).prod (poissonConfigLaw Λ W)) :=
+    hi.op_fst_snd continuous_inner ⟨1, by simpa using norm_inner_le_norm (𝕜 := ℝ)⟩ hp
+  obtain ⟨hs, he⟩ := integrable_and_integral_sum_erase_poissonConfigLaw hc
+  dsimp only at hs he
+  rw [integral_prod _ hc] at he
+  simp only [integral_inner hp, integral_poissonIntegral, inner_zero_right, integral_zero] at he
+  have hd := (integrable_sum_poissonConfigLaw_iff hW).2 hg.norm.integrable_sq
+  have hm := hp.const_inner (𝕜 := ℝ) (∫ u in W, g u ∂Λ)
+  have hsq (x : Finset S) : ‖poissonIntegral Λ W g x‖ ^ 2 =
+      (∑ u ∈ x, ‖g u‖ ^ 2) + (∑ u ∈ x, ⟪g u, poissonIntegral Λ W g (x.erase u)⟫) -
+        ⟪∫ u in W, g u ∂Λ, poissonIntegral Λ W g x⟫ := by
+    rw [← real_inner_self_eq_norm_sq, ← sum_add_distrib]
+    conv_lhs => lhs; rw [poissonIntegral_def]
+    rw [inner_sub_left, sum_inner]
+    congr 1
+    refine sum_congr rfl fun u hu ↦ ?_
+    have hx := poissonIntegral_insert Λ W g (notMem_erase u x)
+    rw [insert_erase hu] at hx
+    rw [hx, inner_add_right, real_inner_self_eq_norm_sq]
+  rw [memLp_two_iff_integrable_sq_norm hp.aestronglyMeasurable]
+  simp_rw [hsq]
+  have hds := hd.add hs
+  simp only [Pi.add_def] at hds
+  refine ⟨hds.sub hm, ?_⟩
+  rw [integral_sub hds hm, integral_add hd hs, he]
+  simp [integral_inner hp, integral_sum_poissonConfigLaw hW]
+
+/-- The centred Poisson integral is an isometry in second moment for Hilbert-valued functions. -/
+theorem integral_norm_poissonIntegral_sq [InnerProductSpace ℝ E] [CompleteSpace E]
+    (hW : Λ W ≠ ∞) (hg : MemLp g 2 (Λ.restrict W)) :
+    (∫ x, ‖poissonIntegral Λ W g x‖ ^ 2 ∂poissonConfigLaw Λ W) = ∫ u in W, ‖g u‖ ^ 2 ∂Λ :=
+  (poissonIntegral_secondMoment hW hg).2
+
+/-- A square-integrable function on the window has a square-integrable Poisson integral. -/
+theorem _root_.MeasureTheory.MemLp.poissonIntegral [NormedSpace ℝ E]
+    (hg : MemLp g 2 (Λ.restrict W)) :
+    MemLp (poissonIntegral Λ W g) 2 (poissonConfigLaw Λ W) := by
+  by_cases hW : Λ W = ∞
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top Λ hW]
+  have : IsFiniteMeasure (Λ.restrict W) := isFiniteMeasure_restrict.2 hW
+  have := isProbabilityMeasure_poissonConfigLaw Λ hW
+  have hn := (poissonIntegral_secondMoment hW hg.norm).1
+  have hd := hn.add (memLp_const (∫ u in W, ‖g u‖ ∂Λ))
+  have hs := (integrable_sum_poissonConfigLaw_iff hW).2 (hg.integrable (by norm_num))
+  rw [funext (poissonIntegral_def Λ W g)]
+  apply MemLp.sub _ (memLp_const (∫ u in W, g u ∂Λ))
+  refine hd.mono' hs.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+  simpa [poissonIntegral_def] using norm_sum_le x g
+
+end SecondMoment
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 

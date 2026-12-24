@@ -19,8 +19,9 @@ is integrable exactly when the function is integrable against the intensity. Its
 then the integral against the intensity. The converse integrability implication matters for
 log-likelihood ratios, whose expectations can diverge even for two finite intensities.
 
-We use the Mecke identity `TauCeti.lintegral_sum_erase_poissonConfigLaw` to compute the mean
-counting measure, and Mathlib's `ProbabilityTheory.Kernel.integral_comp` to integrate against it.
+We combine `TauCeti.lintegral_sum_erase_poissonConfigLaw` and
+`ProbabilityTheory.Kernel.integral_comp` to prove the Bochner Mecke identity for a point paired
+with the remaining configuration. Campbell's formula follows by ignoring the configuration.
 -/
 
 public section
@@ -55,34 +56,67 @@ theorem integrableOn_of_integrable_sum_poissonConfigLaw (hW : μ W ≠ ∞)
 
 variable [MeasurableEq S] [NullSingletonClass (μ.restrict W)] [NormedSpace ℝ E]
 
-private theorem integrable_and_integral_sum_poissonConfigLaw [CompleteSpace E]
-    (hW : μ W ≠ ∞) (hf : IntegrableOn f W μ) :
-    Integrable (fun x : Finset S ↦ ∑ u ∈ x, f u) (poissonConfigLaw μ W) ∧
-      (∫ x, ∑ u ∈ x, f u ∂poissonConfigLaw μ W) = ∫ u in W, f u ∂μ := by
-  classical
+/-- The Bochner Mecke identity. Summing over a distinguished point and deleting it from
+the configuration amounts to integrating against the product of intensity and Poisson law. -/
+theorem integrable_and_integral_sum_erase_poissonConfigLaw [DecidableEq S] [CompleteSpace E]
+    {g : S × Finset S → E}
+    (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
+    Integrable (fun x : Finset S ↦ ∑ u ∈ x, g (u, x.erase u)) (poissonConfigLaw μ W) ∧
+      (∫ x, ∑ u ∈ x, g (u, x.erase u) ∂poissonConfigLaw μ W) =
+        ∫ z, g z ∂(μ.restrict W).prod (poissonConfigLaw μ W) := by
+  by_cases hW : μ W = ∞
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
   have := isProbabilityMeasure_poissonConfigLaw μ hW
-  let κ : Kernel (Finset S) S := ⟨fun x ↦ ∑ u ∈ x, Measure.dirac u, by
+  let κ : Kernel (Finset S) (S × Finset S) := ⟨fun x ↦ ∑ u ∈ x, Measure.dirac (u, x.erase u), by
     refine Measure.measurable_measure.mpr fun A hA ↦ ?_
     simp only [_root_.sum_apply]
-    exact measurable_sum_erase (g := fun u _ ↦ Measure.dirac u A)
-      ((Measure.measurable_coe hA).comp (Measure.measurable_dirac.comp measurable_fst))⟩
+    exact measurable_sum_erase (g := fun u y ↦ Measure.dirac (u, y) A)
+      ((Measure.measurable_coe hA).comp Measure.measurable_dirac)⟩
   let π := Kernel.const Unit (poissonConfigLaw μ W)
-  have hκ (x : Finset S) : κ x = ∑ u ∈ x, Measure.dirac u := rfl
-  have hmean : (κ ∘ₖ π) () = μ.restrict W := by
+  have hκ (x : Finset S) : κ x = ∑ u ∈ x, Measure.dirac (u, x.erase u) := rfl
+  have hmean : (κ ∘ₖ π) () = (μ.restrict W).prod (poissonConfigLaw μ W) := by
     ext A hA
     rw [Kernel.comp_apply' _ _ _ hA, Kernel.const_apply]
     simp only [hκ, _root_.sum_apply]
-    rw [lintegral_sum_erase_poissonConfigLaw μ (g := fun u _ ↦ Measure.dirac u A)
-      (fun _ ↦ (Measure.measurable_coe hA).comp (Measure.measurable_dirac.comp measurable_fst))]
-    simp [Measure.dirac_apply' _ hA, lintegral_indicator hA]
-  have hcomp : Integrable f ((κ ∘ₖ π) ()) := hmean.symm ▸ hf
-  have hsum (x : Finset S) : (∫ u, f u ∂κ x) = ∑ u ∈ x, f u := by
+    have hm : Measurable (Function.uncurry fun u y ↦ Measure.dirac (u, y) A) :=
+      (Measure.measurable_coe hA).comp Measure.measurable_dirac
+    rw [lintegral_sum_erase_poissonConfigLaw μ (g := fun u y ↦ Measure.dirac (u, y) A)
+      hm.comp_toConfig_snd, Measure.prod_apply hA]
+    simp [Measure.dirac_apply' _ hA, ← Set.indicator_comp_right,
+      lintegral_indicator (measurable_prodMk_left hA)]
+  have hcomp : Integrable g ((κ ∘ₖ π) ()) := hmean.symm ▸ hg
+  -- A configuration equals x if it has no points outside x and has the same cardinality.
+  have : MeasurableSingletonClass (Finset S) := by
+    constructor
+    intro x
+    have heq : {x} = {y : Finset S | ∃ u ∈ y, u ∈ (x : Set S)ᶜ}ᶜ ∩
+        {y | y.card = x.card} := by
+      ext y
+      simp only [Set.mem_singleton_iff, Set.mem_inter_iff, Set.mem_compl_iff,
+        Set.mem_ofPred_eq, Finset.mem_coe, not_exists, not_and, not_not]
+      exact ⟨by rintro rfl; simp, fun h ↦ Finset.eq_of_subset_of_card_le h.1 h.2.ge⟩
+    rw [heq]
+    exact (measurableSet_setOf_exists_mem_config x.measurableSet.compl).compl.inter
+      (measurable_card (measurableSet_singleton _))
+  have hsum (x : Finset S) : (∫ z, g z ∂κ x) = ∑ u ∈ x, g (u, x.erase u) := by
     rw [hκ, integral_finsetSum_measure (fun _ _ ↦ integrable_dirac (by simp))]
     simp
   constructor
   · simpa only [hsum, π, Kernel.const_apply] using hcomp.integral_comp
   · rw [← hmean, ProbabilityTheory.Kernel.integral_comp hcomp, Kernel.const_apply]
     simp_rw [hsum]
+
+private theorem integrable_and_integral_sum_poissonConfigLaw [CompleteSpace E]
+    (hW : μ W ≠ ∞) (hf : IntegrableOn f W μ) :
+    Integrable (fun x : Finset S ↦ ∑ u ∈ x, f u) (poissonConfigLaw μ W) ∧
+      (∫ x, ∑ u ∈ x, f u ∂poissonConfigLaw μ W) = ∫ u in W, f u ∂μ := by
+  classical
+  have := isProbabilityMeasure_poissonConfigLaw μ hW
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
+  simpa [integral_fun_fst] using
+    integrable_and_integral_sum_erase_poissonConfigLaw (μ := μ) (W := W)
+      (hf.comp_fst (poissonConfigLaw μ W))
 
 /-- A sum over a Poisson configuration of finite diffuse intensity is integrable exactly
 when its summand is integrable against the intensity. -/
