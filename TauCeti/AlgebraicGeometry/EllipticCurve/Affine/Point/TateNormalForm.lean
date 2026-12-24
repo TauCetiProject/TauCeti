@@ -432,6 +432,16 @@ theorem exactOrderQuotientEquivTateNormalForm_symm_apply {N : ℕ} (hN : 4 ≤ N
     (exactOrderQuotientEquivTateNormalForm F hN).symm p = ⟦exactOrderOfTateNormalForm p⟧ :=
   (rfl)
 
+/-- For `N ≥ 4`, two elliptic curves with a point of exact order `N` have the same Tate normal form
+coefficients exactly when they are isomorphic. -/
+theorem tateNormalFormCoeffs_eq_iff_exists_smul_eq {N : ℕ} (hN : 4 ≤ N) {X X' : exactOrder F N} :
+    X.val.tateNormalFormCoeffs = X'.val.tateNormalFormCoeffs ↔
+      ∃ C : WeierstrassCurve.VariableChange F, C • X = X' := by
+  rw [eq_comm, ← coe_exactOrderQuotientEquivTateNormalForm_mk hN,
+    ← coe_exactOrderQuotientEquivTateNormalForm_mk hN, Subtype.coe_inj,
+    (exactOrderQuotientEquivTateNormalForm F hN).apply_eq_iff_eq, Quotient.eq,
+    MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+
 /-! ### Rules of weight `k` in Tate normal form -/
 
 /-- For `N ≥ 4`, the scale of an elliptic curve with a point of exact order `N` is not zero. -/

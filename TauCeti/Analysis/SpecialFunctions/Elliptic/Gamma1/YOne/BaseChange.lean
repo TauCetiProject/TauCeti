@@ -34,6 +34,9 @@ are dense, so a regular function is determined by its values at the points `u₁
 
 * `TauCeti.smooth_complexYOne_over`: the scheme `Y₁(N)_ℂ` is smooth over `ℂ`.
 * `TauCeti.exists_complexYOnePoint_eq`: every point of `Y₁(N)_ℂ` over `ℂ` is `u₁(z)` for some `z`.
+* `TauCeti.exactOrderToComplexYOne_eq_iff_exists_smul_eq` and
+  `TauCeti.exists_exactOrderToComplexYOne_eq`: the points of `Y₁(N)_ℂ` over `ℂ` are the isomorphism
+  classes of complex elliptic curves with a point of exact order `N`.
 * `TauCeti.eq_of_sectionValue_complexYOnePoint_eq`: a regular function on an open subset of
   `Y₁(N)_ℂ` is determined by its values at the points `u₁(z)`.
 * `TauCeti.isAffine_complexYOne`: the scheme `Y₁(N)_ℂ` is affine.
@@ -136,6 +139,12 @@ theorem exactOrderToComplexYOne_eq_iff (hN : 4 ≤ N) {X X' : exactOrder ℂ N} 
   refine ⟨fun h ↦ ?_, fun h ↦ by simp only [exactOrderToComplexYOne, h]⟩
   simpa using congrArg (· ≫ prod.snd) h
 
+/-- Two pairs `(E, P)` give the same point of `Y₁(N)_ℂ` exactly when they are isomorphic. -/
+theorem exactOrderToComplexYOne_eq_iff_exists_smul_eq (hN : 4 ≤ N) {X X' : exactOrder ℂ N} :
+    exactOrderToComplexYOne hN X = exactOrderToComplexYOne hN X' ↔
+      ∃ C : WeierstrassCurve.VariableChange ℂ, C • X = X' :=
+  (exactOrderToComplexYOne_eq_iff hN).trans (tateNormalFormCoeffs_eq_iff_exists_smul_eq hN)
+
 /-- Isomorphic pairs `(E, P)` give the same point of `Y₁(N)_ℂ`. -/
 @[simp]
 theorem exactOrderToComplexYOne_smul (hN : 4 ≤ N) (C : WeierstrassCurve.VariableChange ℂ)
@@ -153,6 +162,14 @@ theorem exactOrderToComplexYOne_pointedWeierstrassCurve [NeZero N] (hN : 4 ≤ N
   · simp
   · rw [exactOrderToComplexYOne_snd, complexYOnePoint_snd, Equiv.symm_apply_eq,
       yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk]
+
+/-- Every point of `Y₁(N)_ℂ` over `ℂ` is given by a complex elliptic curve with a point of exact
+order `N`. -/
+theorem exists_exactOrderToComplexYOne_eq (hN : 4 ≤ N) {x : Spec (.of ℂ) ⟶ complexYOne N}
+    (hx : x ≫ prod.fst = 𝟙 _) : ∃ X, exactOrderToComplexYOne hN X = x := by
+  have : NeZero N := ⟨by omega⟩
+  obtain ⟨z, rfl⟩ := exists_complexYOnePoint_eq hN hx
+  exact ⟨_, exactOrderToComplexYOne_pointedWeierstrassCurve hN z⟩
 
 /-! ### Regular functions on `Y₁(N)_ℂ` -/
 

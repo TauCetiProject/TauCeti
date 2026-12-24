@@ -296,6 +296,29 @@ theorem complexYOneEquivHolomorphic_apply (hN : 4 ≤ N) (t : Γ(complexYOne N, 
     complexYOneEquivHolomorphic hN t = complexYOneToHolomorphic hN t :=
   (rfl)
 
+@[simp]
+theorem complexYOneToHolomorphic_complexYOneEquivHolomorphic_symm (hN : 4 ≤ N)
+    (f : holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R)))) :
+    complexYOneToHolomorphic hN ((complexYOneEquivHolomorphic hN).symm f) = f :=
+  (complexYOneEquivHolomorphic hN).apply_symm_apply f
+
+@[simp]
+theorem complexYOneEquivHolomorphic_symm_complexYOneToHolomorphic (hN : 4 ≤ N)
+    (t : Γ(complexYOne N, ⊤)) :
+    (complexYOneEquivHolomorphic hN).symm (complexYOneToHolomorphic hN t) = t :=
+  (complexYOneEquivHolomorphic hN).symm_apply_apply t
+
+/-- The regular function on `Y₁(N)_ℂ` attached to a function `f` on `X₁(N)` without poles on the
+image of `ℍ` takes at `u₁(z)` the value of `f` at the image of `z`. -/
+@[simp]
+theorem sectionValue_complexYOneEquivHolomorphic_symm (hN : 4 ≤ N)
+    (f : holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))))
+    (z : ℍ) :
+    (complexYOnePoint hN z).sectionValue ((complexYOneEquivHolomorphic hN).symm f) =
+      f.val.finitePart (ofQuotient (Quotient.mk _ z)) := by
+  rw [← finitePart_complexYOneToHolomorphic_ofQuotient_mk,
+    complexYOneToHolomorphic_complexYOneEquivHolomorphic_symm]
+
 /-- **The function field of `Y₁(N)_ℂ` is the field of meromorphic functions on `X₁(N)`.** For
 `N ≥ 4`, the isomorphism over `ℂ` from the field of rational functions on the scheme `Y₁(N)_ℂ` to
 the field of meromorphic functions on the compact Riemann surface `X₁(N)` under which a regular

@@ -38,7 +38,7 @@ The proof divides by a form without zeros. The unit `u(z)` of the change of vari
 (`UpperHalfPlane.isWeakForm_tateNormalFormScale_pointedWeierstrassCurve`). So if `f` is a weak form
 of weight `k`, then `f / u ^ k` is a meromorphic function on the compact Riemann surface `X₁(N)`
 without poles on the image of `ℍ`, and such functions are the regular functions on `Y₁(N)_ℂ`
-(`TauCeti.complexYOneToHolomorphic_surjective`).
+(`TauCeti.complexYOneEquivHolomorphic`).
 
 The equation of `E_z` is `y² = x³ - (g₂ / 4) x - g₃ / 4`, with `x = ℘(v)` and `y = ℘'(v) / 2` for
 the coordinate `v` on `ℂ`, so `s(E_z, 1 / N)` is the value of the rule at the differential `dv`. Its
@@ -169,10 +169,9 @@ theorem IsWeakForm.exists_eq_tateNormalFormScale_zpow_mul_sectionValue (hN : 4 �
   have hg := hf.div (isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow k)
     fun z ↦ zpow_ne_zero k (hu z)
   rw [sub_self] at hg
-  obtain ⟨t, ht⟩ := complexYOneToHolomorphic_surjective hN
-    ⟨_, hg.meromorphicFunction_mem_holomorphicSubalgebra⟩
-  refine ⟨t, fun z ↦ ?_⟩
-  rw [← finitePart_complexYOneToHolomorphic_ofQuotient_mk, ht,
+  refine ⟨(complexYOneEquivHolomorphic hN).symm
+    ⟨_, hg.meromorphicFunction_mem_holomorphicSubalgebra⟩, fun z ↦ ?_⟩
+  rw [sectionValue_complexYOneEquivHolomorphic_symm,
     hg.finitePart_meromorphicFunction_ofQuotient_mk, Pi.div_apply,
     mul_div_cancel₀ _ (zpow_ne_zero k (hu z))]
 
