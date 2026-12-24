@@ -39,6 +39,10 @@ the coefficients in the universe of the coefficient ring `ℝ`.
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.adCohomologyOneEquivH1_toCohomologyOne`: compatibility
   with the framed deformation space.
+* `TauCeti.PrincipalBundle.adFramedDeformationSpace.finiteDimensional_of_fg`,
+  `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_fg`: both spaces are
+  finite-dimensional when the fundamental group of the base is finitely generated, for instance
+  over a closed surface.
 
 ## References
 
@@ -113,3 +117,56 @@ theorem adCohomologyOneEquivH1_toCohomologyOne (c : adFramedDeformationSpace hβ
     adFramedDeformationSpaceEquivCocycles₁_mk]
 
 end TauCeti.PrincipalBundle.IsConnectionForm
+
+namespace TauCeti.PrincipalBundle
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {B : Type} {G : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+  {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+  [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+  [T2Space B] [PathConnectedSpace B] [SigmaCompactSpace B]
+  (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+  (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {b₀ : B}
+
+include hF
+
+namespace adFramedDeformationSpace
+
+/-- **The framed deformation space is finite-dimensional over a base with finitely generated
+fundamental group**, for instance over a closed surface: the framed deformation space of a flat
+connection is then finite-dimensional. -/
+theorem finiteDimensional_of_fg [Group.FG (FundamentalGroup B b₀)] (x₀ : ManifoldTotalSpace G P)
+    (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) :
+    FiniteDimensional ℝ (adFramedDeformationSpace hβ hA x₀) := by
+  have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
+  have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
+  have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
+  exact Module.Finite.equiv (hA.adFramedDeformationSpaceEquivCocycles₁ hβ hF hp x₀ hx₀).symm
+
+end adFramedDeformationSpace
+
+namespace adCohomologyOne
+
+/-- **The first cohomology is finite-dimensional over a base with finitely generated fundamental
+group**, for instance over a closed surface: `H¹_A(B; ad P)` is then finite-dimensional for a flat
+connection `A`. -/
+theorem finiteDimensional_of_fg (b₀ : B) [Group.FG (FundamentalGroup B b₀)] :
+    FiniteDimensional ℝ (adCohomologyOne hβ hA) := by
+  obtain ⟨x₀, hx₀⟩ := ManifoldTotalSpace.proj_surjective G P b₀
+  have := adFramedDeformationSpace.finiteDimensional_of_fg hβ hA hF x₀ hx₀
+  exact Module.Finite.of_surjective _ (adFramedDeformationSpace.toCohomologyOne_surjective hβ hA x₀)
+
+end adCohomologyOne
+
+end TauCeti.PrincipalBundle

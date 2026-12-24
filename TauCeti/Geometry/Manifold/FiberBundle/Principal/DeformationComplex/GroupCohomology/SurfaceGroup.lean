@@ -11,7 +11,7 @@ public import TauCeti.GroupTheory.SurfaceGroup.Basic
 public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Flat
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.FirstCohomology
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup
 
@@ -43,10 +43,6 @@ formula for `H¹_A` follows from the exact sequence `0 → 𝔤 / ev(H⁰_A) →
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.adFramedDeformationSpace.finiteDimensional_of_fg`,
-  `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_fg`: both spaces are
-  finite-dimensional when the fundamental group of the base is finitely generated, in particular
-  over a surface.
 * `adFramedDeformationSpace.finrank_add_finrank_of_orientable_of_isInvariantForm`,
   `adFramedDeformationSpace.finrank_add_finrank_of_orientable_of_compactSpace` (in the namespace
   `TauCeti.PrincipalBundle`): the dimension of the framed deformation space over a surface.
@@ -93,18 +89,6 @@ include hF
 
 namespace adFramedDeformationSpace
 
-/-- **The framed deformation space is finite-dimensional over a base with finitely generated
-fundamental group**, for instance over a closed surface: the framed deformation space of a flat
-connection is then finite-dimensional. -/
-theorem finiteDimensional_of_fg [Group.FG (FundamentalGroup B b₀)] (x₀ : ManifoldTotalSpace G P)
-    (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) :
-    FiniteDimensional ℝ (adFramedDeformationSpace hβ hA x₀) := by
-  have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
-  have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
-  have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  exact Module.Finite.equiv (hA.adFramedDeformationSpaceEquivCocycles₁ hβ hF hp x₀ hx₀).symm
-
 include e
 
 /-- **The dimension of the framed deformation space over a surface**, for an invariant form: if the
@@ -148,15 +132,6 @@ theorem finrank_add_finrank_of_orientable_of_compactSpace [CompactSpace G]
 end adFramedDeformationSpace
 
 namespace adCohomologyOne
-
-/-- **The first cohomology is finite-dimensional over a base with finitely generated fundamental
-group**, for instance over a closed surface: `H¹_A(B; ad P)` is then finite-dimensional for a flat
-connection `A`. -/
-theorem finiteDimensional_of_fg (b₀ : B) [Group.FG (FundamentalGroup B b₀)] :
-    FiniteDimensional ℝ (adCohomologyOne hβ hA) := by
-  obtain ⟨x₀, hx₀⟩ := ManifoldTotalSpace.proj_surjective G P b₀
-  have := adFramedDeformationSpace.finiteDimensional_of_fg hβ hA hF x₀ hx₀
-  exact Module.Finite.of_surjective _ (adFramedDeformationSpace.toCohomologyOne_surjective hβ hA x₀)
 
 include e
 
