@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
 
-import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.Analysis.Sobolev.Morrey.Line
 import TauCeti.MeasureTheory.Function.Lp.Integral.IntervalIntegral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
@@ -201,22 +200,15 @@ theorem coeFn_apply_eq_of_forall_toWeightedSobolev
   refine h.congr fun k ↦ ?_
   simp only [Function.comp_apply, evalCLM_toWeightedSobolev, hs']
 
-/-- The components of the elements of `W_u`, as continuous linear maps into `L^q(ℝ, E)`. -/
-private def component (i : Fin 3) : w.weightedSobolev q →L[ℝ] Lp E q (volume : Measure ℝ) :=
-  PiLp.proj 1 (fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) i ∘L (w.weightedSobolev q).subtypeL
-
-omit [CompleteSpace E] in
-private theorem component_apply (i : Fin 3) (x : w.weightedSobolev q) :
-    w.component q i x = (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) i := rfl
-
 /-- **The first component of an element of `W_u`** is the class of its weighted section
 `σ^{1/2} x`. -/
 theorem coeFn_weightedSobolev_zero (x : w.weightedSobolev q) :
     (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 0 =ᵐ[volume]
       fun s ↦ √(w.weight s) • w.evalCLM q s x := by
-  refine w.coeFn_apply_eq_of_forall_toWeightedSobolev q (w.component q 0)
+  rw [← weightedSobolevComponent_apply]
+  refine w.coeFn_apply_eq_of_forall_toWeightedSobolev q (w.weightedSobolevComponent q 0)
     (S := fun s ↦ √(w.weight s) • ContinuousLinearMap.id ℝ E) (fun ξ ↦ ?_) x
-  rw [component_apply, coe_toWeightedSobolev, weightedSobolevEmbedding_apply_zero]
+  rw [weightedSobolevComponent_zero_toWeightedSobolev]
   exact (TestFunction.coeFn_ambientToLp _).trans (.of_eq (w.coe_sqrtWeightSMul ξ))
 
 /-- The weighted section `σ^{1/2} x` of an element of `W_u` lies in `L^q`. -/
@@ -252,13 +244,14 @@ private theorem intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev
 theorem intervalIntegral_weightedSobolev_one (x : w.weightedSobolev q) (a b : ℝ) :
     ∫ s in a..b, (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 1 s =
       √(w.weight b) • w.evalCLM q b x - √(w.weight a) • w.evalCLM q a x := by
-  have h := w.intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev q (w.component q 1)
-    (ρ := fun _ ↦ 1) continuous_const (S := fun s ↦ √(w.weight s) • ContinuousLinearMap.id ℝ E)
+  have h := w.intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev q
+    (w.weightedSobolevComponent q 1) (ρ := fun _ ↦ 1) continuous_const
+    (S := fun s ↦ √(w.weight s) • ContinuousLinearMap.id ℝ E)
     (a := a) (b := b) (fun ξ ↦ ?_) x
-  · simpa [component_apply] using h
+  · simpa using h
   · simp only [one_smul]
-    rw [component_apply, coe_toWeightedSobolev, weightedSobolevEmbedding_apply_one,
-      lineDerivOpCLM_apply, TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one
+    rw [weightedSobolevComponent_one_toWeightedSobolev, lineDerivOpCLM_apply,
+      TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one
         (TestFunction.coeFn_ambientToLp _)]
     simp
 
@@ -267,10 +260,12 @@ theorem intervalIntegral_weightedSobolev_one (x : w.weightedSobolev q) (a b : �
 theorem intervalIntegral_inv_weight_smul_weightedSobolev_two (x : w.weightedSobolev q) (a b : ℝ) :
     ∫ s in a..b, (w.weight s)⁻¹ • (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 2 s =
       w.proj b (w.evalCLM q b x) - w.proj a (w.evalCLM q a x) := by
-  refine w.intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev q (w.component q 2)
+  rw [← weightedSobolevComponent_apply]
+  refine w.intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev q
+    (w.weightedSobolevComponent q 2)
     (w.contDiff_weight.continuous.inv₀ fun s ↦ (w.weight_pos s).ne') (S := w.proj) (fun ξ ↦ ?_) x
-  rw [component_apply, coe_toWeightedSobolev, weightedSobolevEmbedding_apply_two,
-    lineDerivOpCLM_apply, ← projApply_apply, ← projApply_apply]
+  rw [weightedSobolevComponent_two_toWeightedSobolev, lineDerivOpCLM_apply, ← projApply_apply,
+    ← projApply_apply]
   refine TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one
     ((TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
       (w.weightSMul (∂_{(1 : ℝ)} (w.projApply ξ)))).mono fun s hs ↦ ?_) a b

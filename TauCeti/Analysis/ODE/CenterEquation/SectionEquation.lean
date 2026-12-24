@@ -50,7 +50,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Set TopologicalSpace Distributions
+open MeasureTheory Metric Set
 open scoped ENNReal ContDiff NNReal
 
 namespace TauCeti
@@ -59,67 +59,6 @@ namespace DegenerateEndWeight
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   (w : DegenerateEndWeight E) (q : ℝ≥0∞) [Fact (1 ≤ q)]
-
-omit [CompleteSpace E] in
-/-- A class in `L^q`, divided by the continuous positive function `σ^{1/2}`, is locally
-integrable. -/
-private theorem locallyIntegrable_inv_sqrt_weight_smul (g : Lp E q (volume : Measure ℝ)) :
-    LocallyIntegrable (fun s ↦ (√(w.weight s))⁻¹ • g s) volume :=
-  ((Lp.memLp g).locallyIntegrable Fact.out).continuous_smul
-    (w.contDiff_sqrt_weight.continuous.inv₀ fun s ↦ (w.sqrt_weight_pos s).ne')
-
-omit [CompleteSpace E] in
-/-- A class in `L^q`, divided by the continuous positive function `σ^{1/2}`, is integrable on
-bounded intervals. -/
-private theorem intervalIntegrable_inv_sqrt_weight_smul (g : Lp E q (volume : Measure ℝ))
-    (a b : ℝ) : IntervalIntegrable (fun s ↦ (√(w.weight s))⁻¹ • g s) volume a b :=
-  ((w.locallyIntegrable_inv_sqrt_weight_smul q g).integrableOn_isCompact
-    isCompact_uIcc).intervalIntegrable
-
-/-! ### The linearized operator on sections -/
-
-section Linearized
-
-variable {B : ℝ → E →L[ℝ] E} {K : ℝ}
-
-/-- **The zeroth-order operator `B : W_u → L_u` acts pointwise on sections**: the first component of
-`B x` is the class of `σ^{1/2} B x`. -/
-theorem coeFn_pointwiseCLM_zero (hB : ContDiff ℝ ∞ B) (hBK : ∀ s, ‖B s‖ ≤ K)
-    (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q) :
-    (w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 =ᵐ[volume]
-      fun s ↦ √(w.weight s) • B s (w.evalCLM q s x) := by
-  rw [← weightedLpComponent_apply, ← ContinuousLinearMap.comp_apply]
-  refine w.coeFn_apply_eq_of_forall_toWeightedSobolev q _ (S := fun s ↦ √(w.weight s) • B s)
-    (fun ξ ↦ ?_) x
-  rw [ContinuousLinearMap.comp_apply, w.pointwiseCLM_toWeightedSobolev q hB hBK hPB,
-    weightedLpComponent_zero_toWeightedLp]
-  refine (TestFunction.coeFn_ambientToLp _).trans (.of_eq (funext fun s ↦ ?_))
-  simp
-
-/-- **The linearized operator `∂_s + B : W_u → L_u` in weak form.** The first component of
-`(∂_s + B) x`, divided by `σ^{1/2}`, integrates to the increment of the section of `x` plus the
-integral of `B x`. -/
-theorem intervalIntegral_inv_sqrt_weight_smul_linearizedCLM (hB : ContDiff ℝ ∞ B)
-    (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K * √(w.weight s))
-    (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) (hBK : ∀ s, ‖B s‖ ≤ K)
-    (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q)
-    (a b : ℝ) :
-    ∫ s in a..b, (√(w.weight s))⁻¹ •
-      (w.linearizedCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 s =
-        w.evalCLM q b x - w.evalCLM q a x + ∫ s in a..b, B s (w.evalCLM q s x) := by
-  rw [← w.intervalIntegral_inv_sqrt_weight_smul_derivCLM q hρ hP, ← intervalIntegral.integral_add]
-  · refine intervalIntegral.integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_add
-        ((w.derivCLM q x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0)
-        ((w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0),
-      w.coeFn_pointwiseCLM_zero q hB hBK hPB x] with s h₁ h₂ _
-    rw [linearizedCLM_eq_add, add_apply, Submodule.coe_add, PiLp.add_apply, h₁]
-    simp only [Pi.add_apply, h₂, smul_add, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne',
-      one_smul]
-  · exact w.intervalIntegrable_inv_sqrt_weight_smul q _ a b
-  · exact (hB.continuous.clm_apply (w.continuous_evalCLM_apply q x)).intervalIntegrable a b
-
-end Linearized
 
 /-! ### The trajectory equation -/
 
@@ -225,9 +164,7 @@ theorem add_linearizedCLM_add_pointwiseMap_eq_zero_iff {x : w.weightedSobolev q}
     have hx' : (fun s ↦ w.evalCLM q s x) = fun t ↦ w.evalCLM q 0 x -
         ∫ s in (0 : ℝ)..t, (deriv u s + n (u s + w.evalCLM q s x)) := funext fun t ↦ by
       have h0 := key 0 t
-      simp only [h, ZeroMemClass.coe_zero, PiLp.zero_apply] at h0
-      rw [intervalIntegral.integral_congr_ae (g := fun _ ↦ 0)
-        ((Lp.coeFn_zero E q volume).mono fun s _ _ ↦ by simp),
+      simp only [h, ZeroMemClass.coe_zero, PiLp.zero_apply, AEEqFun.coeFn_zero_eq, smul_zero,
         intervalIntegral.integral_zero] at h0
       rw [eq_sub_iff_add_eq, ← sub_eq_zero, h0]
       abel
