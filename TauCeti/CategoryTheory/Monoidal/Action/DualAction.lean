@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.End
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.CurriedModuleAction
 
 /-!
 # The action of the dual category and the canonical functor to the double dual
@@ -109,16 +109,6 @@ open Functor.LaxLeftLinear Functor.OplaxLeftLinear
 
 variable {R C M}
 
-omit [Preadditive M] in
-/-- The oplax lineators of a left-linear functor intertwine the action associators. -/
-theorem δₗ_comp_actionAssocIso_inv (F : M ⥤ M) [F.LeftLinear C] (c c' : C) (m : M) :
-    (δₗ F c (c' ⊙ₗ m) ≫ c ⊴ₗ δₗ F c' m) ≫ (αₗ c c' (F.obj m)).inv =
-      F.map (αₗ c c' m).inv ≫ δₗ F (c ⊗ c') m := by
-  have h : F.map (αₗ c c' m).hom ≫ δₗ F c (c' ⊙ₗ m) ≫ c ⊴ₗ δₗ F c' m =
-      δₗ F (c ⊗ c') m ≫ (αₗ c c' (F.obj m)).hom := (δₗ_associativity F c c' m).symm
-  rw [← cancel_epi (F.map (αₗ c c' m).hom), Category.assoc, reassoc_of% h]
-  simp
-
 variable (R M)
 
 /-- The lax lineator of `c ⊙ₗ -` for the evaluation action of the module endofunctors: at a module
@@ -129,6 +119,7 @@ endofunctor `F` it is the oplax lineator `F (c ⊙ₗ m) ⟶ c ⊙ₗ F m` of `F
   μₗ_naturality_left τ m := NatTrans.IsLeftLinear.app_comp_δₗ τ.val c m
   μₗ_naturality_right F _ _ f := δₗ_naturality_right F.toFunctor c f
   μₗ_associativity F G m := by
+    -- Evaluation has identity associators; expose them and the bundled action maps.
     change δₗ (F ⊗ G).toFunctor c m ≫ c ⊴ₗ 𝟙 _ =
       𝟙 _ ≫ F.toFunctor.map (δₗ G.toFunctor c m) ≫ δₗ F.toFunctor c (G.toFunctor.obj m)
     rw [ModuleFunctor.tensorObj_δₗ]
@@ -206,11 +197,9 @@ variable (R C M)
 
 /-- The canonical functor `C ⥤ ModuleFunctor R (ModuleFunctor R C M M) M M` from `C` to the
 module endofunctors of `M` over the dual category: it sends `c` to the action functor `c ⊙ₗ -`. -/
-noncomputable def toDoubleDual : C ⥤ ModuleFunctor R (ModuleFunctor R C M M) M M where
-  obj c := actionDualModuleFunctor R M c
-  map f := ⟨(curriedAction C M).map f, isLeftLinear_curriedAction_map_dual f⟩
-  map_id c := ModuleFunctor.hom_ext ((curriedAction C M).map_id c)
-  map_comp f g := ModuleFunctor.hom_ext ((curriedAction C M).map_comp f g)
+noncomputable def toDoubleDual : C ⥤ ModuleFunctor R (ModuleFunctor R C M M) M M :=
+  curriedModuleAction R C (ModuleFunctor R C M M) M (actionLeftDualLeftLinear R M)
+    (isLeftLinear_curriedAction_map_dual)
 
 variable {R C M}
 
@@ -228,48 +217,25 @@ variable (R C M)
 theorem toDoubleDual_comp_forget :
     toDoubleDual R C M ⋙ ModuleFunctor.forget = curriedAction C M := (rfl)
 
-attribute [local instance] endofunctorMonoidalCategory in
-/-- The monoidal structure of the canonical functor: its tensorator `c ⊙ₗ c' ⊙ₗ m ⟶ (c ⊗ c') ⊙ₗ m`
-and unit `m ⟶ 𝟙_ C ⊙ₗ m` are the inverse action associator and unitor. They are left-linear over
-the module endofunctors by the associativity and unitality of oplax lineators. -/
-noncomputable def toDoubleDualCoreMonoidal : (toDoubleDual R C M).CoreMonoidal where
-  εIso := ModuleFunctor.isoMk (actionUnitNatIso C M).symm ⟨fun F m => by
-    rw [ModuleFunctor.tensorUnit_μₗ]
-    change 𝟙 (F.toFunctor.obj m) ≫ (λₗ (F.toFunctor.obj m)).inv =
-      F.toFunctor.map (λₗ m).inv ≫ μₗ (actionDualModuleFunctor R M (𝟙_ C)).toFunctor F m
-    rw [Category.id_comp, actionDualModuleFunctor_μₗ]
-    exact δₗ_unitality_inv F.toFunctor m⟩
-  μIso c c' := ModuleFunctor.isoMk
-    (NatIso.ofComponents (fun m => (αₗ c c' m).symm) fun {m m'} f => by
-      change c ⊴ₗ c' ⊴ₗ f ≫ (αₗ c c' m').inv = (αₗ c c' m).inv ≫ (c ⊗ c') ⊴ₗ f
-      simp) ⟨fun F m => by
-    rw [ModuleFunctor.tensorObj_μₗ]
-    change (μₗ (actionDualModuleFunctor R M c).toFunctor F (c' ⊙ₗ m) ≫
-        c ⊴ₗ μₗ (actionDualModuleFunctor R M c').toFunctor F m) ≫
-        (αₗ c c' (F.toFunctor.obj m)).inv = F.toFunctor.map (αₗ c c' m).inv ≫
-          μₗ (actionDualModuleFunctor R M (c ⊗ c')).toFunctor F m
-    simp only [actionDualModuleFunctor_μₗ]
-    exact δₗ_comp_actionAssocIso_inv F.toFunctor c c' m⟩
-  μIso_hom_natural_left {c c'} f c'' := by
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.μ_natural_left (curriedActionMop C M) f c'')
-  μIso_hom_natural_right {c c'} c'' f := by
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.μ_natural_right (curriedActionMop C M) c'' f)
-  associativity c c' c'' := by
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.associativity (curriedActionMop C M) c c' c'')
-  left_unitality c := by
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.left_unitality (curriedActionMop C M) c)
-  right_unitality c := by
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.right_unitality (curriedActionMop C M) c)
+/-- The monoidal structure of the canonical functor: its tensorator and unit are the inverse
+ action associator and unitor. The common curried-action construction supplies coherence. -/
+noncomputable def toDoubleDualCoreMonoidal : (toDoubleDual R C M).CoreMonoidal :=
+  curriedModuleActionCoreMonoidal R C (ModuleFunctor R C M M) M
+    (actionLeftDualLeftLinear R M) isLeftLinear_curriedAction_map_dual
+    (fun F m => by
+      -- Identify the chosen dual lineator with the oplax lineator of the module functor.
+      change (λₗ (F.toFunctor.obj m)).inv = F.toFunctor.map (λₗ m).inv ≫
+        μₗ (actionDualModuleFunctor R M (𝟙_ C)).toFunctor F m
+      rw [actionDualModuleFunctor_μₗ]
+      exact δₗ_unitality_inv F.toFunctor m)
+    (fun c c' F m => by
+      -- Expose the chosen dual lineators through their characteristic lemma.
+      change (μₗ (actionDualModuleFunctor R M c).toFunctor F (c' ⊙ₗ m) ≫
+          c ⊴ₗ μₗ (actionDualModuleFunctor R M c').toFunctor F m) ≫
+          (αₗ c c' (F.toFunctor.obj m)).inv = F.toFunctor.map (αₗ c c' m).inv ≫
+            μₗ (actionDualModuleFunctor R M (c ⊗ c')).toFunctor F m
+      simp only [actionDualModuleFunctor_μₗ]
+      exact (Category.assoc _ _ _).trans (δₗ_associativity_inv F.toFunctor c c' m))
 
 noncomputable instance instMonoidalToDoubleDual : (toDoubleDual R C M).Monoidal :=
   (toDoubleDualCoreMonoidal R C M).toMonoidal
