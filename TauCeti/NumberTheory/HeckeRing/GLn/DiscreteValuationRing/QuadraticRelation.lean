@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKe
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PrescribedRowColumn
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.NumberTheory.HeckeRing.Commensurated
