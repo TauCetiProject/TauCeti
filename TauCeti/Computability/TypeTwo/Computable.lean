@@ -105,17 +105,14 @@ theorem type2Computable_iff {F : (ℕ → ℕ) → ℕ → ℕ} :
 /-- One program computes the identity relative to every advice: on the input `n` it reads the
 join at the odd address `2 n + 1`, which holds the input entry `x n`. -/
 theorem exists_forall_computesIn_id : ∃ e : Code, ∀ p, ComputesIn p e fun x => x := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun n => 2 * n + 1)
-    (Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)
-      (Primrec.const 1)).to_comp
+  obtain ⟨c, hc⟩ := Code.exists_code_of_computable Primrec.nat_double_succ.to_comp
   exact ⟨Code.comp Code.oracle c, fun p => computesIn_iff.2 fun x n => by
     rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul_add_one]⟩
 
 /-- One program computes every constant map relative to its own value: on the input `n` it reads the
 join at the even address `2 n`, which holds the advice entry `a n`. -/
 theorem exists_forall_computesIn_const : ∃ e : Code, ∀ a : ℕ → ℕ, ComputesIn a e fun _ => a := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun n => 2 * n)
-    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp
+  obtain ⟨c, hc⟩ := Code.exists_code_of_computable Primrec.nat_double.to_comp
   exact ⟨Code.comp Code.oracle c, fun a => computesIn_iff.2 fun x n => by
     rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul]⟩
 
@@ -191,8 +188,8 @@ stream. -/
 @[simp]
 theorem type2Computable_const_iff {a : ℕ → ℕ} : Type2Computable (fun _ => a) ↔ Computable a := by
   refine ⟨fun h => ?_, fun ha => ?_⟩
-  · exact (type2ComputableIn_const_iff.1 (h.type2ComputableIn 0)).partrec_of_oracle
-      fun _ hg => Set.mem_singleton_iff.1 hg ▸ (Computable.const 0).partrec
+  · exact TuringReducible.partrec_of_const (s := Part.some 0)
+      (type2ComputableIn_const_iff.1 (h.type2ComputableIn 0))
   · obtain ⟨c, hc⟩ := Code.exists_code_of_computable ha
     exact type2Computable_iff.2 ⟨c, fun x n => hc x n⟩
 

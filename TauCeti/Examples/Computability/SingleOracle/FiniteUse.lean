@@ -55,8 +55,7 @@ theorem exists_forall_eval_eq_apply_two_mul_add_one :
     ∃ e : Code, ∀ (O : ℕ → ℕ) n, Code.eval (O : ℕ →. ℕ) e n = Part.some (O (2 * O 1 + 1)) ∧
       ∃ k, Code.evaln (fun z => some (O z)) k e n = some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩ := by
   obtain ⟨c₁, h₁⟩ := Code.exists_code_of_computable (g := fun _ => 1) (Computable.const 1)
-  obtain ⟨c, hc⟩ := Code.exists_forall_evaln_eq_some_of_computable (g := fun z => 2 * z + 1)
-    (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)).to_comp
+  obtain ⟨c, hc⟩ := Code.exists_forall_evaln_eq_some_of_computable Primrec.nat_double_succ.to_comp
   refine ⟨.comp .oracle (.comp c (.comp .oracle c₁)), fun O n => ?_⟩
   suffices h : ∃ k, Code.evaln (fun z => some (O z)) k
       (.comp .oracle (.comp c (.comp .oracle c₁))) n = some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩ from
