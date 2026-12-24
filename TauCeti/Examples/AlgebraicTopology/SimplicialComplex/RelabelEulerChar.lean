@@ -45,9 +45,8 @@ theorem not_injective_squash : ¬ Function.Injective squash := fun h => by
 theorem eulerChar_map_squash : (twoPoints.map squash).eulerChar = 2 := by
   rw [eulerChar_map twoPoints squash, eulerChar_twoPoints]
   intro x hx y hy hxy
-  rw [Set.mem_ofPred_eq, mem_simplexBoundary] at hx hy
-  have hx' : x ∈ ({0, 1} : Finset (Fin 5)) := Finset.singleton_subset_iff.mp hx.2.subset
-  have hy' : y ∈ ({0, 1} : Finset (Fin 5)) := Finset.singleton_subset_iff.mp hy.2.subset
+  have hx' := (singleton_mem_simplexBoundary.mp hx).1
+  have hy' := (singleton_mem_simplexBoundary.mp hy).1
   clear hx hy
   revert x y
   decide
