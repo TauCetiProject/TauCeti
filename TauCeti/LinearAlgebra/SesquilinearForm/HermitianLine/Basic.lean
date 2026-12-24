@@ -147,7 +147,7 @@ structure Hom (X Y : HermitianLine.{v} ι) where
 attribute [simp] Hom.form_map
 
 /-- Hermitian lines and their isometries form a groupoid. -/
-@[simps! comp_toLinearEquiv id_toLinearEquiv inv_toLinearEquiv]
+@[simps! comp_toLinearEquiv id_toLinearEquiv]
 instance : Groupoid (HermitianLine.{v} ι) where
   Hom := Hom
   id X := ⟨.refl R X, fun _ _ ↦ rfl⟩
@@ -160,6 +160,20 @@ theorem hom_ext {X Y : HermitianLine.{v} ι} {f g : X ⟶ Y}
     (h : f.toLinearEquiv = g.toLinearEquiv) : f = g :=
   Hom.ext h
 
+/-- The inverse of an isomorphism of hermitian lines is given by the inverse linear equivalence. -/
+@[simp]
+theorem iso_inv_toLinearEquiv {X Y : HermitianLine.{v} ι} (e : X ≅ Y) :
+    e.inv.toLinearEquiv = e.hom.toLinearEquiv.symm := by
+  ext y
+  rw [LinearEquiv.eq_symm_apply, ← LinearEquiv.trans_apply, ← comp_toLinearEquiv,
+    e.inv_hom_id, id_toLinearEquiv, LinearEquiv.refl_apply]
+
+/-- The inverse of an isometry is given by the inverse linear equivalence. -/
+@[simp]
+theorem inv_toLinearEquiv {X Y : HermitianLine.{v} ι} (f : X ⟶ Y) :
+    (inv f).toLinearEquiv = f.toLinearEquiv.symm := by
+  rw [← asIso_inv, iso_inv_toLinearEquiv, asIso_hom]
+
 /-- The isomorphism of hermitian lines given by a linear equivalence that preserves the pairings. -/
 def isoMk {X Y : HermitianLine.{v} ι} (e : X ≃ₗ[R] Y)
     (h : ∀ x y, Y.form (e x) (e y) = X.form x y) : X ≅ Y :=
@@ -168,11 +182,6 @@ def isoMk {X Y : HermitianLine.{v} ι} (e : X ≃ₗ[R] Y)
 @[simp]
 theorem isoMk_hom_toLinearEquiv {X Y : HermitianLine.{v} ι} (e : X ≃ₗ[R] Y)
     (h : ∀ x y, Y.form (e x) (e y) = X.form x y) : (isoMk e h).hom.toLinearEquiv = e :=
-  (rfl)
-
-@[simp]
-theorem isoMk_inv_toLinearEquiv {X Y : HermitianLine.{v} ι} (e : X ≃ₗ[R] Y)
-    (h : ∀ x y, Y.form (e x) (e y) = X.form x y) : (isoMk e h).inv.toLinearEquiv = e.symm :=
   (rfl)
 
 section Aut

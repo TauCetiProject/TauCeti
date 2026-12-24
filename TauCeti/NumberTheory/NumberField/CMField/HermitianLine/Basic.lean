@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.HermitianLine.Tensor
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Different
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
@@ -44,6 +45,8 @@ which this sign is negative.
 
 ## Main results
 
+* `TauCeti.NumberField.IsCMField.HermitianCMLine.isPositiveAt_tensorObj_iff`: the signs of a tensor
+  product of hermitian lines.
 * `TauCeti.NumberField.IsCMField.SkewHermitianCMLine.mem_cmType_actionObj_iff`: the CM type of a
   tensor product.
 * `TauCeti.NumberField.IsCMField.SkewHermitianCMLine.cmType_actionObj_of_forall_isPositiveAt`:
@@ -147,6 +150,33 @@ theorem isPositiveAt_ofUnit (r : (𝓞 K)ˣ) (hr : star (r : 𝓞 K) = r) (τ : 
   rw [isPositiveAt_iff (x := (1 : 𝓞 K)) one_ne_zero]
   simp
 
+/-- The unit `(𝓞 K, 1)` of the tensor product of hermitian lines is positive at every complex
+embedding. -/
+@[simp]
+theorem isPositiveAt_tensorUnit (τ : K →+* ℂ) : IsPositiveAt (𝟙_ (HermitianCMLine K)) τ :=
+  ⟨(1 : 𝓞 K), by simp⟩
+
+/-- The tensor product of two hermitian lines is positive at a complex embedding if and only if both
+are positive there or neither is. -/
+theorem isPositiveAt_tensorObj_iff (X Y : HermitianCMLine K) (τ : K →+* ℂ) :
+    IsPositiveAt (X ⊗ Y) τ ↔ (X.IsPositiveAt τ ↔ Y.IsPositiveAt τ) := by
+  have := Module.Invertible.nontrivial (𝓞 K) X
+  have := Module.Invertible.nontrivial (𝓞 K) Y
+  obtain ⟨x, hx⟩ := exists_ne (0 : X)
+  obtain ⟨y, hy⟩ := exists_ne (0 : Y)
+  have hX := re_complexEmbedding_ne_zero_of_complexConj_eq (X.complexConj_form_self x)
+    (RingOfIntegers.coe_ne_zero_iff.2 (X.form_self_ne_zero hx)) τ
+  have hY := re_complexEmbedding_ne_zero_of_complexConj_eq (Y.complexConj_form_self y)
+    (RingOfIntegers.coe_ne_zero_iff.2 (Y.form_self_ne_zero hy)) τ
+  have hmul : ((X.form x x * Y.form y y : 𝓞 K) : K) = X.form x x * Y.form y y :=
+    map_mul (algebraMap (𝓞 K) K) _ _
+  rw [isPositiveAt_iff (X := X ⊗ Y) (tmul_ne_zero hx hy),
+    ScalarHermitianLine.tensorObj_form_tmul_tmul, isPositiveAt_iff hx, isPositiveAt_iff hy,
+    hmul, map_mul, Complex.mul_re,
+    im_complexEmbedding_eq_zero_of_complexConj_eq (X.complexConj_form_self x), zero_mul, sub_zero,
+    mul_pos_iff]
+  grind
+
 end HermitianCMLine
 
 end Hermitian
@@ -231,21 +261,17 @@ theorem mem_cmType_actionObj_iff (X : HermitianCMLine K) (Y : SkewHermitianCMLin
   have := Module.Invertible.nontrivial (𝓞 K) Y
   obtain ⟨x, hx⟩ := exists_ne (0 : X)
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
-  have hform := ScalarHermitianLine.actionObj_form_tmul_tmul X Y x x y y
-  have hxy : (x ⊗ₜ[𝓞 K] y : X ⊗[𝓞 K] Y) ≠ 0 := fun h ↦
-    smul_ne_zero (X.form_self_ne_zero hx) (Y.form_self_ne_zero hy) <| by
-      rw [← hform, h, map_zero]
   have hre := re_complexEmbedding_ne_zero_of_complexConj_eq (X.complexConj_form_self x)
     (RingOfIntegers.coe_ne_zero_iff.2 (X.form_self_ne_zero hx)) τ
   have him := im_complexEmbedding_ne_zero_of_complexConj_eq_neg (Y.complexConj_form_self y)
     (Y.coe_form_self_ne_zero hy) τ
-  rw [mem_cmType_iff (X := X ⊙ₗ Y) hxy, hform, mem_cmType_iff hy,
+  rw [mem_cmType_iff (X := X ⊙ₗ Y) (tmul_ne_zero hx hy),
+    ScalarHermitianLine.actionObj_form_tmul_tmul, mem_cmType_iff hy,
     HermitianCMLine.isPositiveAt_iff hx, Submodule.coe_smul, Algebra.smul_def, map_mul,
     Complex.mul_im,
     im_complexEmbedding_eq_zero_of_complexConj_eq (X.complexConj_form_self x), zero_mul, add_zero,
     mul_pos_iff]
-  rcases hre.lt_or_gt with h₁ | h₁ <;> rcases him.lt_or_gt with h₂ | h₂ <;>
-    simp [h₁, h₂, h₁.not_gt, h₂.not_gt]
+  grind
 
 /-- Tensoring with a totally positive hermitian line preserves the CM type. -/
 theorem cmType_actionObj_of_forall_isPositiveAt {X : HermitianCMLine K}
