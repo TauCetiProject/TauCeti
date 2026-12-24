@@ -233,73 +233,6 @@ theorem coe_stabilizerMulEquivAut_symm_apply (x : X) (e : Aut (objEquiv D c x)) 
   obtain ⟨g, rfl⟩ := (stabilizerMulEquivAut D c x).surjective e
   rw [MulEquiv.symm_apply_apply, gauge_stabilizerMulEquivAut_hom]
 
-/-! ### Change of parameters -/
-
-section Reindex
-
-variable {Y : Type*} {c' : Y → Derivation R H (Bialgebra.CounitAlgebra R H B)}
-  (u : Y → X) (hu : ∀ y, c (u y) = c' y)
-
-variable (D) in
-/-- **Change of parameters**: if `c' y = c (u y)` for a map `u : Y → X` of parameters, then `u`
-induces a functor from the isomonodromy groupoid of the family `c'` to that of `c`, the identity on
-gauge transformations. -/
-noncomputable def reindex : D.IsomonodromyGroupoid c' ⥤ D.IsomonodromyGroupoid c where
-  obj a := objEquiv D c (u ((objEquiv D c').symm a))
-  map f := homMk (gauge f) (by rw [hu, hu, pointGauge_gauge])
-  map_id _ := hom_ext (by rw [gauge_homMk, gauge_id, gauge_id])
-  map_comp _ _ := hom_ext (by simp only [gauge_homMk, gauge_comp])
-
-@[simp]
-theorem reindex_obj_objEquiv (y : Y) :
-    (reindex D u hu).obj (objEquiv D c' y) = objEquiv D c (u y) :=
-  (rfl)
-
-@[simp]
-theorem objEquiv_symm_reindex_obj (a : D.IsomonodromyGroupoid c') :
-    (objEquiv D c).symm ((reindex D u hu).obj a) = u ((objEquiv D c').symm a) := by
-  obtain ⟨y, rfl⟩ := (objEquiv D c').surjective a
-  simp
-
-@[simp]
-theorem gauge_reindex_map {a b : D.IsomonodromyGroupoid c'} (f : a ⟶ b) :
-    gauge ((reindex D u hu).map f) = gauge f :=
-  gauge_homMk _ _
-
-variable (D) in
-/-- A change of parameters is fully faithful. -/
-noncomputable def fullyFaithfulReindex : (reindex D u hu).FullyFaithful where
-  preimage {a b} f := homMk (x := (objEquiv D c').symm a) (y := (objEquiv D c').symm b) (gauge f)
-    (by rw [← hu, ← hu]; exact pointGauge_gauge f)
-  map_preimage _ := hom_ext ((gauge_reindex_map _ _ _).trans (gauge_homMk _ _))
-  preimage_map _ := hom_ext ((gauge_homMk _ _).trans (gauge_reindex_map _ _ _))
-
-instance : (reindex D u hu).Full := (fullyFaithfulReindex D u hu).full
-
-instance : (reindex D u hu).Faithful := (fullyFaithfulReindex D u hu).faithful
-
-/-- A change of parameters `u` is essentially surjective, and so an equivalence, exactly when every
-connection of the family `c` is a gauge transform of one with a parameter in the range of `u`. -/
-theorem essSurj_reindex_iff :
-    (reindex D u hu).EssSurj ↔
-      ∀ x, ∃ (y : Y) (g : WithConv (H →ₐ[R] B)), D.pointGauge g (c (u y)) = c x := by
-  refine ⟨fun h x ↦ ?_, fun h ↦ ⟨fun a ↦ ?_⟩⟩
-  · obtain ⟨a, ⟨e⟩⟩ := h.mem_essImage (objEquiv D c x)
-    obtain ⟨y, rfl⟩ := (objEquiv D c').surjective a
-    exact ⟨y, isIsomorphic_objEquiv_iff.mp ⟨e⟩⟩
-  · obtain ⟨x, rfl⟩ := (objEquiv D c).surjective a
-    obtain ⟨y, hy⟩ := h x
-    exact ⟨objEquiv D c' y, isIsomorphic_objEquiv_iff.mpr hy⟩
-
-/-- A change of parameters does not change the underlying connections. -/
-theorem reindex_comp_toGaugeGroupoid :
-    reindex D u hu ⋙ toGaugeGroupoid D c = toGaugeGroupoid D c' := by
-  refine GaugeGroupoid.functor_ext (fun a ↦ ?_) fun f ↦ by simp
-  obtain ⟨y, rfl⟩ := (objEquiv D c').surjective a
-  simp [hu]
-
-end Reindex
-
 /-! ### Base change -/
 
 section Map
@@ -358,10 +291,11 @@ theorem faithful_map (hφinj : Function.Injective φ) : (map φ hφ u hu).Faithf
 variable (D c) in
 /-- Base change along the identity is the identity functor. -/
 theorem map_id :
-    map (AlgHom.id R B) (D := D) (D' := D) (fun _ ↦ rfl) id
+    map (AlgHom.id R B) (D := D) (D' := D) (fun b ↦ by rw [AlgHom.id_apply, AlgHom.id_apply]) id
         (fun x ↦ by rw [mapValue_id, LinearMap.id_apply, id]) =
       𝟭 (D.IsomonodromyGroupoid c) :=
-  functor_ext (fun _ ↦ rfl) fun f ↦ (gauge_map _ _ _ _ f).trans (by simp)
+  functor_ext (fun a ↦ by obtain ⟨x, rfl⟩ := (objEquiv D c).surjective a; simp) fun f ↦
+    (gauge_map _ _ _ _ f).trans (by simp)
 
 /-- Base change is compatible with composition of algebra maps. -/
 theorem map_comp (ψ : C →ₐ[R] E) {D'' : Derivation R E E} (hψ : ∀ b, D'' (ψ b) = ψ (D' b))
@@ -369,10 +303,72 @@ theorem map_comp (ψ : C →ₐ[R] E) {D'' : Derivation R E E} (hψ : ∀ b, D''
     map φ hφ u hu ⋙ map ψ hψ v hv =
       map (ψ.comp φ) (fun b ↦ by rw [AlgHom.comp_apply, hψ, hφ, AlgHom.comp_apply]) (v ∘ u)
         (fun x ↦ by rw [mapValue_comp, LinearMap.comp_apply, hu, hv, Function.comp_apply]) :=
-  functor_ext (fun _ ↦ rfl) fun f ↦ by
+  functor_ext (fun a ↦ by obtain ⟨x, rfl⟩ := (objEquiv D c).surjective a; simp) fun f ↦ by
     simp [AlgHom.mapValue_apply, AlgHom.comp_assoc]
 
 end Map
+
+/-! ### Change of parameters -/
+
+section Reindex
+
+variable {Y : Type*} {c' : Y → Derivation R H (Bialgebra.CounitAlgebra R H B)}
+  (u : Y → X) (hu : ∀ y, c (u y) = c' y)
+
+variable (D) in
+/-- **Change of parameters**: if `c' y = c (u y)` for a map `u : Y → X` of parameters, then `u`
+induces a functor from the isomonodromy groupoid of the family `c'` to that of `c`, the identity on
+gauge transformations. It is base change along the identity of `B`. -/
+noncomputable def reindex : D.IsomonodromyGroupoid c' ⥤ D.IsomonodromyGroupoid c :=
+  map (AlgHom.id R B) (fun b ↦ by rw [AlgHom.id_apply, AlgHom.id_apply]) u fun y ↦ by
+    rw [mapValue_id, LinearMap.id_apply, hu]
+
+@[simp]
+theorem reindex_obj_objEquiv (y : Y) :
+    (reindex D u hu).obj (objEquiv D c' y) = objEquiv D c (u y) :=
+  map_obj_objEquiv _ _ _ _ y
+
+@[simp]
+theorem objEquiv_symm_reindex_obj (a : D.IsomonodromyGroupoid c') :
+    (objEquiv D c).symm ((reindex D u hu).obj a) = u ((objEquiv D c').symm a) :=
+  objEquiv_symm_map_obj _ _ _ _ a
+
+@[simp]
+theorem gauge_reindex_map {a b : D.IsomonodromyGroupoid c'} (f : a ⟶ b) :
+    gauge ((reindex D u hu).map f) = gauge f :=
+  (gauge_map _ _ _ _ f).trans (by simp)
+
+variable (D) in
+/-- A change of parameters is fully faithful. -/
+noncomputable def fullyFaithfulReindex : (reindex D u hu).FullyFaithful where
+  preimage {a b} f := homMk (x := (objEquiv D c').symm a) (y := (objEquiv D c').symm b) (gauge f)
+    (by simpa only [objEquiv_symm_reindex_obj, hu] using pointGauge_gauge f)
+  map_preimage _ := hom_ext ((gauge_reindex_map _ _ _).trans (gauge_homMk _ _))
+  preimage_map _ := hom_ext ((gauge_homMk _ _).trans (gauge_reindex_map _ _ _))
+
+instance : (reindex D u hu).Full := (fullyFaithfulReindex D u hu).full
+
+instance : (reindex D u hu).Faithful := (fullyFaithfulReindex D u hu).faithful
+
+/-- A change of parameters `u` is essentially surjective, and so an equivalence, exactly when every
+connection of the family `c` is a gauge transform of one with a parameter in the range of `u`. -/
+theorem essSurj_reindex_iff :
+    (reindex D u hu).EssSurj ↔
+      ∀ x, ∃ (y : Y) (g : WithConv (H →ₐ[R] B)), D.pointGauge g (c (u y)) = c x := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ ⟨fun a ↦ ?_⟩⟩
+  · obtain ⟨a, ⟨e⟩⟩ := h.mem_essImage (objEquiv D c x)
+    obtain ⟨y, rfl⟩ := (objEquiv D c').surjective a
+    exact ⟨y, isIsomorphic_objEquiv_iff.mp ⟨e⟩⟩
+  · obtain ⟨x, rfl⟩ := (objEquiv D c).surjective a
+    obtain ⟨y, hy⟩ := h x
+    exact ⟨objEquiv D c' y, isIsomorphic_objEquiv_iff.mpr hy⟩
+
+/-- A change of parameters does not change the underlying connections. -/
+theorem reindex_comp_toGaugeGroupoid :
+    reindex D u hu ⋙ toGaugeGroupoid D c = toGaugeGroupoid D c' :=
+  (map_comp_toGaugeGroupoid _ _ _ _).trans (by rw [GaugeGroupoid.map_id, Functor.comp_id])
+
+end Reindex
 
 end IsomonodromyGroupoid
 
