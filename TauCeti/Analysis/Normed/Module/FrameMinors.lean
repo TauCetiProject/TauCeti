@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Analysis.ExteriorPower.Nonarchimedean
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Topology.Algebra.Plucker
 
 /-!
 # Normalization of a frame by a maximal minor
@@ -43,26 +44,13 @@ section
 variable {𝕜 ι : Type*} [NormedField 𝕜] [LinearOrder ι] [Fintype ι] {k : ℕ}
   {x : Matrix (Fin k) ι 𝕜}
 
-private theorem exists_plucker_pivot (hx : LinearIndependent 𝕜 x.row) :
-    ∃ s, plucker x.row s ≠ 0 ∧ ‖plucker x.row s‖ = ‖plucker x.row‖ := by
-  let v := NormedField.toAbsoluteValue 𝕜
-  obtain ⟨e, hn, he, -⟩ := v.exists_pivot_inv_mul_le_one (x := x) hx
-  obtain ⟨σ, hσ⟩ := x.exists_det_submatrix_eq_sign_mul_plucker e
-  rw [hσ] at hn
-  rw [hσ, map_mul, v.map_units_intCast, one_mul] at he
-  refine ⟨ofFinEmb k ι e, right_ne_zero_of_mul hn, (norm_le_pi_norm _ _).antisymm ?_⟩
-  apply (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2
-  intro t
-  exact (Finite.le_ciSup_of_le t le_rfl).trans_eq he.symm
-
 private theorem norm_entry_le_of_submatrix_eq_one {e : Fin k → ι}
     (h : x.submatrix id e = 1) (i : Fin k) (j : ι) :
     ‖x i j‖ ≤ ‖plucker x.row‖ := by
   have he : x.submatrix id (Function.update e i j) =
       (x.submatrix id e).updateCol i (fun a ↦ x a j) := by
     ext a b
-    simp only [Matrix.updateCol_apply, Matrix.submatrix_apply, id_eq, Function.update_apply]
-    split_ifs <;> rfl
+    exact congrFun (Function.comp_update (x a) e i j) b
   have hb := (NormedField.toAbsoluteValue 𝕜).det_submatrix_le_iSup_plucker x
     (Function.update e i j)
   rw [he, h, ← Matrix.cramer_apply, Matrix.cramer_one] at hb
@@ -123,11 +111,9 @@ open ContinuousLinearMap (plucker_eq_det_selectedRows_comp)
 theorem ContinuousLinearMap.continuous_plucker :
     Continuous (fun B : (Fin k → 𝕜) →L[𝕜] R ↦
       plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B.toLinearMap (Pi.single i 1)))) := by
-  apply continuous_pi
-  intro s
-  simp_rw [plucker_eq_det_selectedRows_comp]
-  exact ContinuousLinearMap.continuous_det.comp
-    ((continuous_const (y := selectedRows s)).clm_comp continuous_id)
+  refine TauCeti.continuous_plucker.comp (continuous_pi fun i ↦ ?_)
+  exact (finBasis 𝕜 R).equivFunL.continuous.comp
+    (continuous_id.clm_apply (continuous_const (y := Pi.single i 1)))
 
 open scoped Matrix.Norms.Operator in
 /-- An identity minor bounds the operator norm in terms of the Plücker coordinates. -/
@@ -150,6 +136,11 @@ theorem Function.LeftInverse.norm_le_mul_norm_plucker {s : powersetCard (Fin (fi
     apply Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le (norm_nonneg _)
     intro j i
     rw [LinearMap.toMatrix'_apply]
+    have hentry : F.toLinearMap (Pi.single i 1) j = x i j := by
+      simp only [F, e, x, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+        ContinuousLinearEquiv.coe_coe, Module.Basis.equivFunL_apply, Module.Basis.equivFun_apply,
+        Matrix.of_apply]
+    rw [hentry]
     exact norm_entry_le_of_submatrix_eq_one hx i j
   rw [Fintype.card_fin] at ha
   have hf : ‖F‖ ≤ k * ‖plucker x.row‖ := by
@@ -186,11 +177,13 @@ theorem Function.Injective.exists_normalized_frame (hi : Function.Injective B) :
       ‖plucker (fun i ↦ (finBasis 𝕜 R).equivFun (D.toLinearMap (Pi.single i 1)))‖ = 1 := by
   let x : Matrix (Fin k) (Fin (finrank 𝕜 R)) 𝕜 :=
     Matrix.of fun i ↦ (finBasis 𝕜 R).equivFun (B.toLinearMap (Pi.single i 1))
-  have hne := (LinearMap.plucker_ne_zero_iff (B := B.toLinearMap)).mpr hi
-  have hlin := (TauCeti.plucker_ne_zero_iff x.row).mp hne
-  obtain ⟨s, hn, he⟩ := exists_plucker_pivot (x := x) hlin
+  have hne : plucker x.row ≠ 0 :=
+    (LinearMap.plucker_ne_zero_iff (finBasis 𝕜 R) (B := B.toLinearMap)).mpr hi
+  have := (Function.ne_iff.mp hne).nonempty
+  obtain ⟨s, he⟩ := (IsGreatest.pi_norm (plucker x.row)).1
   have hp := norm_pos_iff.mpr hne
-  change plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B.toLinearMap (Pi.single i 1))) s ≠ 0 at hn
+  have hn := norm_pos_iff.mp (hp.trans_eq he.symm : 0 < ‖plucker x.row s‖)
+  simp only [x, Matrix.row_of] at hn he hp
   rw [plucker_eq_det_selectedRows_comp] at hn
   set T := (selectedRows s).comp B with hT
   let e := T.toContinuousLinearEquivOfDetNeZero hn
@@ -213,8 +206,6 @@ theorem Function.Injective.exists_normalized_frame (hi : Function.Injective B) :
     exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.symm.surjective)
   have hh := congrArg (fun F : (Fin k → 𝕜) →L[𝕜] R ↦
     ‖plucker (fun i ↦ (finBasis 𝕜 R).equivFun (F.toLinearMap (Pi.single i 1)))‖) hB
-  change ‖plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B.toLinearMap (Pi.single i 1))) s‖ =
-    ‖plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B.toLinearMap (Pi.single i 1)))‖ at he
   rw [hT, ContinuousLinearMap.toLinearMap_comp, LinearMap.plucker_comp_eq_smul, norm_smul,
     ← plucker_eq_det_selectedRows_comp, he] at hh
   exact mul_left_cancel₀ hp.ne' (hh.symm.trans (mul_one _).symm)

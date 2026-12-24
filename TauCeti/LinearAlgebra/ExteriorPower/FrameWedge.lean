@@ -108,42 +108,38 @@ theorem Function.Injective.range_eq_of_frameWedge_eq {D : (Fin k → 𝕜) →�
     LinearMap.range B = LinearMap.range D :=
   hb.range_eq_of_frameWedge_eq_smul (c := 1) (by rwa [one_smul])
 
-variable [FiniteDimensional 𝕜 R]
+end
+
+section
+
+variable {𝕜 R ι : Type*} [CommRing 𝕜] [AddCommGroup R] [Module 𝕜 R] {k : ℕ}
+  [LinearOrder ι] [Finite ι] (b : Module.Basis ι 𝕜 R) {B : (Fin k → 𝕜) →ₗ[𝕜] R}
 
 namespace LinearMap
 
 /-- The exterior basis reads the Plücker coordinates of the columns of a frame. -/
 theorem equivFun_frameWedge (B : (Fin k → 𝕜) →ₗ[𝕜] R) :
-    ((finBasis 𝕜 R).exteriorPower k).equivFun (frameWedge B) =
-      plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B (Pi.single i 1))) := by
+    (b.exteriorPower k).equivFun (frameWedge B) =
+      plucker (fun i ↦ b.equivFun (B (Pi.single i 1))) := by
   funext s
   rw [Module.Basis.equivFun_apply, frameWedge_def, exteriorPower.basis_repr_apply,
     exteriorPower.ιMultiDual_apply_ιMulti, plucker_apply]
-  rfl
+  simp only [Module.Basis.coord_apply, Module.Basis.equivFun_apply]
 
 /-- The Plücker coordinates of the columns detect injectivity of a frame. -/
-theorem plucker_ne_zero_iff :
-    plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B (Pi.single i 1))) ≠ 0 ↔
+theorem plucker_ne_zero_iff [IsDomain 𝕜] :
+    plucker (fun i ↦ b.equivFun (B (Pi.single i 1))) ≠ 0 ↔
       Function.Injective B := by
   rw [TauCeti.plucker_ne_zero_iff, B.injective_iff_linearIndependent_single]
-  exact (finBasis 𝕜 R).equivFun.toLinearMap.linearIndependent_iff
+  exact b.equivFun.toLinearMap.linearIndependent_iff
     (v := fun i ↦ B (Pi.single i 1)) (LinearEquiv.ker _)
 
 /-- Precomposition scales the Plücker coordinates by the determinant. -/
 theorem plucker_comp_eq_smul (B : (Fin k → 𝕜) →ₗ[𝕜] R)
     (D : (Fin k → 𝕜) →ₗ[𝕜] (Fin k → 𝕜)) :
-    plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B.comp D (Pi.single i 1))) =
-      D.det • plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B (Pi.single i 1))) := by
-  have h : (fun i ↦ (finBasis 𝕜 R).equivFun (B.comp D (Pi.single i 1))) =
-      fun i ↦ ∑ j, (LinearMap.toMatrix' D)ᵀ i j •
-        (finBasis 𝕜 R).equivFun (B (Pi.single j 1)) := by
-    funext i
-    rw [comp_apply, ← (Pi.basisFun 𝕜 (Fin k)).sum_repr (D (Pi.single i 1))]
-    simp only [map_sum, map_smul, Pi.basisFun_repr, Pi.basisFun_apply, Matrix.transpose_apply,
-      LinearMap.toMatrix'_apply]
-  funext s
-  rw [h, plucker_sum_smul, Matrix.det_transpose, LinearMap.det_toMatrix', Pi.smul_apply,
-    smul_eq_mul]
+    plucker (fun i ↦ b.equivFun (B.comp D (Pi.single i 1))) =
+      D.det • plucker (fun i ↦ b.equivFun (B (Pi.single i 1))) := by
+  rw [← equivFun_frameWedge, ← equivFun_frameWedge, frameWedge_comp_eq_smul, map_smul]
 
 end LinearMap
 
