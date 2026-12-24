@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Data.Multiset.Fintype
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
@@ -60,6 +61,10 @@ over `E` into linear factors.
   most `Fintype.card n` distinct characteristic roots.
 * `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
   of `A` in a domain `K` are the characteristic roots `A.charpoly.aroots K`.
+* `Matrix.mem_spectrum_map_algebraMap_iff_mem_aroots_charpoly`: the spectrum of the image of `A`
+  in a field `K` consists of the characteristic roots `A.charpoly.aroots K`.
+* `Matrix.mem_spectrum_map_sub_smul_one_iff`: `μ` is in the spectrum of the image of `A - s • 1`
+  exactly when `μ + s` is in that of the image of `A`.
 * `Matrix.aroots_charpoly_map` and `Matrix.aroots_charpoly_map_intCast`: the characteristic roots
   of the image of `A` in an intermediate algebra, in particular of the real image of an integer
   matrix, are those of `A`.
@@ -178,6 +183,26 @@ theorem roots_charpoly_map_eq_aroots {n R K : Type*} [Fintype n] [DecidableEq n]
     [CommRing K] [IsDomain K] [Algebra R K] (A : Matrix n n R) :
     (A.map (algebraMap R K)).charpoly.roots = A.charpoly.aroots K := by
   rw [charpoly_map, aroots_def]
+
+/-- The spectrum of the image of `A` in a field `K` consists of the characteristic roots of `A`
+in `K`. -/
+theorem mem_spectrum_map_algebraMap_iff_mem_aroots_charpoly {n R K : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [Field K] [Algebra R K] (A : Matrix n n R) {μ : K} :
+    μ ∈ spectrum K (A.map (algebraMap R K)) ↔ μ ∈ A.charpoly.aroots K := by
+  rw [mem_spectrum_iff_isRoot_charpoly, ← mem_roots (charpoly_monic _).ne_zero,
+    roots_charpoly_map_eq_aroots]
+
+/-- **Spectral shift after extension of scalars.** An element `μ` is in the spectrum of the image
+of `A - s • 1` exactly when `μ + s` is in the spectrum of the image of `A`. -/
+theorem mem_spectrum_map_sub_smul_one_iff {n R K : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [CommRing K] [Algebra R K] (A : Matrix n n R) (s : R) {μ : K} :
+    μ ∈ spectrum K ((A - s • 1).map (algebraMap R K)) ↔
+      μ + algebraMap R K s ∈ spectrum K (A.map (algebraMap R K)) := by
+  have h : (A - s • 1).map (algebraMap R K) =
+      -algebraMap K (Matrix n n K) (algebraMap R K s) + A.map (algebraMap R K) := by
+    ext i j
+    by_cases hij : i = j <;> simp [hij, algebraMap_matrix_apply, sub_eq_neg_add]
+  rw [h, ← spectrum.add_mem_iff]
 
 /-- The characteristic roots in `K` of the image of `A` in an intermediate `R`-algebra `S` are
 those of `A`, counted with algebraic multiplicity. -/

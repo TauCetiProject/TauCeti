@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.Matrix.PositivelyStable
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Algebra.Order.Group.Finite
 import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Criteria
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.Lyapunov
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # An indefinite Lyapunov equation
@@ -29,7 +31,8 @@ The real space splits into two invariant subspaces `U` and `W`, on which the eig
 are those with positive real part and those with nonpositive real part
 (`LinearMap.exists_isCompl_restrict_aroots_of_conj_invariant`). Coordinates on `U` along `W`, and
 on `W` along `U`, give matrices `M₁`, `M₂` intertwining `A` with matrices `D₁`, `D₂`
-(`M₁ * A = D₁ * M₁`), where `D₁ - s • 1` is positively stable and `D₂ - s • 1` is Hurwitz.
+(`M₁ * A = D₁ * M₁`, see `Matrix.exists_mul_eq_toMatrix_restrict_mul`), where `D₁ - s • 1` is
+positively stable and `D₂ - s • 1` is Hurwitz.
 Lyapunov's theorem for Hurwitz matrices (`Matrix.isHurwitz_iff_forall_posDef_exists_posDef`)
 gives positive definite `P₁`, `P₂` with `(D₁ - s • 1)ᵀ * P₁ + P₁ * (D₁ - s • 1) = 1` and
 `(D₂ - s • 1)ᵀ * P₂ + P₂ * (D₂ - s • 1) = -1`. Then `P = M₁ᵀ * P₁ * M₁ - M₂ᵀ * P₂ * M₂`,
@@ -44,88 +47,11 @@ an intertwining matrix (`Matrix.transpose_mul_add_mul_eq_of_mul_eq_mul`).
 
 public section
 
-open Polynomial Module Filter Topology
+open Polynomial Module
 
 namespace Matrix
 
 variable {n : Type*} [Fintype n]
-
-/-- The Lyapunov operator `X ↦ Bᵀ * X + X * B` transported along a matrix `M` intertwining `B`
-with `D`: if `M * B = D * M`, then congruence by `M` carries `Dᵀ * R + R * D` to
-`Bᵀ * (Mᵀ * R * M) + (Mᵀ * R * M) * B`. -/
-theorem transpose_mul_add_mul_eq_of_mul_eq_mul {m α : Type*} [Fintype m] [CommSemiring α]
-    {B : Matrix n n α} {D R : Matrix m m α} {M : Matrix m n α} (h : M * B = D * M) :
-    Bᵀ * (Mᵀ * R * M) + Mᵀ * R * M * B = Mᵀ * (Dᵀ * R + R * D) * M := by
-  have h₁ : Bᵀ * Mᵀ = Mᵀ * Dᵀ := by rw [← transpose_mul, h, transpose_mul]
-  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc Bᵀ, h₁, h, Matrix.mul_assoc]
-
-/-- A complex number `μ` is an eigenvalue of `D - s • 1` exactly when `μ + s` is an eigenvalue of
-`D`. -/
-private theorem mem_spectrum_map_sub_smul_one_iff {m : Type*} [Fintype m] [DecidableEq m]
-    (D : Matrix m m ℝ) (s : ℝ) (μ : ℂ) :
-    μ ∈ spectrum ℂ ((D - s • 1).map (algebraMap ℝ ℂ)) ↔
-      μ + s ∈ spectrum ℂ (D.map (algebraMap ℝ ℂ)) := by
-  have he : (D - s • 1).map (algebraMap ℝ ℂ) =
-      -algebraMap ℂ (Matrix m m ℂ) (s : ℂ) + D.map (algebraMap ℝ ℂ) := by
-    ext i j
-    by_cases hij : i = j <;>
-      simp [hij, Matrix.algebraMap_matrix_apply, sub_eq_neg_add]
-  rw [he, ← spectrum.add_mem_iff]
-
-/-- The complex eigenvalues of the matrix of an endomorphism are its characteristic roots. -/
-private theorem mem_spectrum_map_toMatrix_iff {V : Type*} [AddCommGroup V] [Module ℝ V]
-    [FiniteDimensional ℝ V] {m : Type*} [Fintype m] [DecidableEq m] (b : Basis m ℝ V)
-    (g : Module.End ℝ V) (μ : ℂ) :
-    μ ∈ spectrum ℂ ((LinearMap.toMatrix b b g).map (algebraMap ℝ ℂ)) ↔
-      μ ∈ g.charpoly.aroots ℂ := by
-  rw [mem_spectrum_iff_isRoot_charpoly, ← mem_roots (charpoly_monic _).ne_zero,
-    roots_charpoly_map_eq_aroots, LinearMap.charpoly_toMatrix]
-
-/-- Coordinates on an invariant summand `U` of `n → ℝ`, along an invariant complement `W`: a
-matrix `M` with kernel `W` intertwining `A` with a matrix `D` whose complex eigenvalues are the
-characteristic roots of `A` on `U`. -/
-private theorem exists_mul_eq_mul_of_isCompl (A : Matrix n n ℝ) {U W : Submodule ℝ (n → ℝ)}
-    (hUW : IsCompl U W) (hU : ∀ x ∈ U, mulVecLin A x ∈ U) (hW : ∀ x ∈ W, mulVecLin A x ∈ W) :
-    ∃ (d : ℕ) (M : Matrix (Fin d) n ℝ) (D : Matrix (Fin d) (Fin d) ℝ), M * A = D * M ∧
-      (∀ μ, μ ∈ spectrum ℂ (D.map (algebraMap ℝ ℂ)) ↔
-        μ ∈ ((mulVecLin A).restrict hU).charpoly.aroots ℂ) ∧
-      ∀ x, M *ᵥ x = 0 ↔ x ∈ W := by
-  classical
-  let b := Module.finBasis ℝ U
-  let c : (n → ℝ) →ₗ[ℝ] Fin (finrank ℝ U) → ℝ :=
-    b.equivFun.toLinearMap ∘ₗ U.projectionOnto W hUW
-  have hπ (x : n → ℝ) : U.projectionOnto W hUW (mulVecLin A x) =
-      (mulVecLin A).restrict hU (U.projectionOnto W hUW x) := by
-    have h : Commute (U.projection W hUW) (mulVecLin A) :=
-      (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection hUW)).2
-        ⟨by rw [Submodule.range_projection]; exact (End.mem_invtSubmodule _).2 hU,
-          by rw [Submodule.ker_projection]; exact (End.mem_invtSubmodule _).2 hW⟩
-    ext
-    rw [Submodule.coe_projectionOnto_apply, LinearMap.coe_restrict_apply,
-      Submodule.coe_projectionOnto_apply, h.apply_apply]
-  refine ⟨finrank ℝ U, LinearMap.toMatrix' c, LinearMap.toMatrix b b ((mulVecLin A).restrict hU),
-    ?_, fun μ ↦ mem_spectrum_map_toMatrix_iff b _ μ, fun x ↦ ?_⟩
-  · refine ext_iff_mulVec.2 fun x ↦ ?_
-    rw [← mulVec_mulVec, ← mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
-    simp only [c, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-      Basis.equivFun_apply]
-    rw [← mulVecLin_apply, hπ, LinearMap.toMatrix_mulVec_repr]
-  · rw [LinearMap.toMatrix'_mulVec]
-    simp [c, Submodule.projectionOnto_apply_eq_zero_iff]
-
-/-- Some `s > 0` lies below the real part of every element of a finite multiset of complex
-numbers that has positive real part. -/
-private theorem exists_pos_lt_re (m : Multiset ℂ) :
-    ∃ s : ℝ, 0 < s ∧ ∀ z ∈ m, 0 < z.re → s < z.re := by
-  classical
-  have h : ∀ᶠ s in 𝓝[>] (0 : ℝ), ∀ z ∈ m.toFinset, 0 < z.re → s < z.re :=
-    (eventually_all_finset _).2 fun z _ ↦ by
-      by_cases hz : 0 < z.re
-      · exact ((eventually_lt_nhds hz).filter_mono nhdsWithin_le_nhds).mono fun _ h _ ↦ h
-      · exact Eventually.of_forall fun _ h ↦ absurd h hz
-  obtain ⟨s, h₁, h₂⟩ := (h.and self_mem_nhdsWithin).exists
-  exact ⟨s, h₂, fun z hz ↦ h₁ z (Multiset.mem_toFinset.2 hz)⟩
 
 /-- Sontag's splitting: for a real matrix `A` with an eigenvalue of positive real part there are
 `s > 0` and matrices `M₁`, `M₂`, jointly injective, intertwining `A` with matrices `D₁`, `D₂` such
@@ -143,9 +69,13 @@ private theorem exists_intertwining_of_re_pos [DecidableEq n] (A : Matrix n n �
   obtain ⟨U, W, hUW, hU, hW, hrU, hrW⟩ :=
     (mulVecLin A).exists_isCompl_restrict_aroots_of_conj_invariant (fun z ↦ 0 < z.re)
       (fun z _ ↦ by simp)
-  obtain ⟨s, hs, hsr⟩ := exists_pos_lt_re ((mulVecLin A).charpoly.aroots ℂ)
-  obtain ⟨d₁, M₁, D₁, hM₁, hD₁, hK₁⟩ := exists_mul_eq_mul_of_isCompl A hUW hU hW
-  obtain ⟨d₂, M₂, D₂, hM₂, hD₂, hK₂⟩ := exists_mul_eq_mul_of_isCompl A hUW.symm hW hU
+  -- A uniform positive margin below the real parts of the eigenvalues of `A` on `U`.
+  obtain ⟨δ, hδ, hδr⟩ := TauCeti.exists_pos_forall_add_le_of_forall_lt
+    (f := fun _ : (((mulVecLin A).restrict hU).charpoly.aroots ℂ).toFinset ↦ (0 : ℝ))
+    (g := fun z ↦ z.val.re) fun z ↦
+      (Multiset.mem_filter.1 (Multiset.mem_of_le hrU.le (Multiset.mem_toFinset.1 z.property))).2
+  obtain ⟨M₁, hM₁, hK₁⟩ := exists_mul_eq_toMatrix_restrict_mul A hUW hU hW (finBasis ℝ U)
+  obtain ⟨M₂, hM₂, hK₂⟩ := exists_mul_eq_toMatrix_restrict_mul A hUW.symm hW hU (finBasis ℝ W)
   have hdisj (y : n → ℝ) (h₁ : M₁ *ᵥ y = 0) (h₂ : M₂ *ᵥ y = 0) : y = 0 :=
     Submodule.disjoint_def.1 hUW.disjoint y ((hK₂ y).1 h₂) ((hK₁ y).1 h₁)
   have hUne : U ≠ ⊥ := by
@@ -153,32 +83,33 @@ private theorem exists_intertwining_of_re_pos [DecidableEq n] (A : Matrix n n �
     have hc := LinearMap.card_aroots_charpoly ((mulVecLin A).restrict hU) ℂ
     rw [Submodule.finrank_eq_zero.2 hU0, Multiset.card_eq_zero, hrU] at hc
     have hmem : μ ∈ Multiset.filter (fun z : ℂ ↦ 0 < z.re) ((mulVecLin A).charpoly.aroots ℂ) :=
-      Multiset.mem_filter.2 ⟨by
-        rwa [charpoly_mulVecLin, ← roots_charpoly_map_eq_aroots,
-          mem_roots (charpoly_monic _).ne_zero, ← mem_spectrum_iff_isRoot_charpoly], hμre⟩
+      Multiset.mem_filter.2
+        ⟨by rwa [charpoly_mulVecLin, ← mem_spectrum_map_algebraMap_iff_mem_aroots_charpoly], hμre⟩
     rw [hc] at hmem
     simp at hmem
   obtain ⟨x, hxU, hx⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hUne
-  refine ⟨s, hs, d₁, d₂, M₁, D₁, M₂, D₂, hM₁, hM₂, ?_, ?_, hdisj, x,
+  refine ⟨δ / 2, half_pos hδ, _, _, M₁, _, M₂, _, hM₁, hM₂, ?_, ?_, hdisj, x,
     fun hx₁ ↦ hx (hdisj x hx₁ ((hK₂ x).2 hxU)), (hK₂ x).2 hxU⟩
   · rw [isHurwitz_neg_iff, isPositivelyStable_iff]
     intro ν hν
-    rw [mem_spectrum_map_sub_smul_one_iff, hD₁, hrU, Multiset.mem_filter] at hν
-    have := hsr _ hν.1 hν.2
-    simp only [Complex.add_re, Complex.ofReal_re] at this
+    rw [mem_spectrum_map_sub_smul_one_iff, mem_spectrum_map_algebraMap_iff_mem_aroots_charpoly,
+      LinearMap.charpoly_toMatrix] at hν
+    have := hδr ⟨_, Multiset.mem_toFinset.2 hν⟩
+    simp only [Complex.coe_algebraMap, Complex.add_re, Complex.ofReal_re] at this
     linarith
   · rw [isHurwitz_iff]
     intro ν hν
-    rw [mem_spectrum_map_sub_smul_one_iff, hD₂, hrW, Multiset.mem_filter] at hν
+    rw [mem_spectrum_map_sub_smul_one_iff, mem_spectrum_map_algebraMap_iff_mem_aroots_charpoly,
+      LinearMap.charpoly_toMatrix, hrW, Multiset.mem_filter] at hν
     have := not_lt.1 hν.2
-    simp only [Complex.add_re, Complex.ofReal_re] at this
+    simp only [Complex.coe_algebraMap, Complex.add_re, Complex.ofReal_re] at this
     linarith
 
 /-- Sontag's construction from a splitting: if jointly injective matrices `M₁`, `M₂` intertwine
 `A` with `D₁`, `D₂`, where `D₁ - s • 1` is positively stable and `D₂ - s • 1` is Hurwitz, then
-`P = M₁ᵀ * P₁ * M₁ - M₂ᵀ * P₂ * M₂` and `Q = M₁ᵀ * M₁ + M₂ᵀ * M₂` satisfy
-`Aᵀ * P + P * A = (2 * s) • P + Q` for suitable positive definite `P₁`, `P₂`, and `P` is positive
-at every vector killed by `M₂` but not by `M₁`. -/
+`Q = M₁ᵀ * M₁ + M₂ᵀ * M₂` is positive definite, and some symmetric `P` satisfies
+`Aᵀ * P + P * A = (2 * s) • P + Q` and is positive at every vector killed by `M₂` but not by
+`M₁`. -/
 private theorem exists_lyapunov_of_intertwining {m₁ m₂ : Type*} [Fintype m₁]
     [DecidableEq m₁] [Fintype m₂] [DecidableEq m₂] {A : Matrix n n ℝ} {s : ℝ}
     {M₁ : Matrix m₁ n ℝ} {D₁ : Matrix m₁ m₁ ℝ} {M₂ : Matrix m₂ n ℝ} {D₂ : Matrix m₂ m₂ ℝ}

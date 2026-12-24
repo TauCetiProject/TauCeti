@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-import Mathlib.LinearAlgebra.Projection
-import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Normed.Operator.Spectral.Power
 import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Bounded two-sided orbits of hyperbolic linear maps
@@ -122,12 +121,9 @@ theorem eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_norm_le_pow_apply_e
   -- A projection onto an invariant subspace along an invariant complement commutes with `fᵏ`.
   have hcomm {U W : Submodule ℝ E} (hUW : IsCompl U W) (hU : ∀ x ∈ U, f x ∈ U)
       (hW : ∀ x ∈ W, f x ∈ W) (k : ℕ) (x : E) :
-      U.projection W hUW ((f ^ k) x) = (f ^ k) (U.projection W hUW x) := by
-    have h : Commute (U.projection W hUW) f :=
-      (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection hUW)).2
-        ⟨by rw [Submodule.range_projection]; exact (End.mem_invtSubmodule f).2 hU,
-          by rw [Submodule.ker_projection]; exact (End.mem_invtSubmodule f).2 hW⟩
-    exact (h.pow_right k).apply_apply x
+      U.projection W hUW ((f ^ k) x) = (f ^ k) (U.projection W hUW x) :=
+    Submodule.projection_map_apply_of_mem hUW hUW (f ^ k).toAddMonoidHom
+      (End.pow_apply_mem_of_forall_mem k hU) (End.pow_apply_mem_of_forall_mem k hW) x
   have hP (x : E) := (LinearMap.toContinuousLinearMap (U.projection W hUW)).le_opNorm x
   have hQ (x : E) := (LinearMap.toContinuousLinearMap (W.projection U hUW.symm)).le_opNorm x
   -- The expanding component has a bounded forward orbit, so it vanishes.

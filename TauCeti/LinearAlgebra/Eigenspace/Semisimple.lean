@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.FieldTheory.Separable
-import Mathlib.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Semisimple endomorphisms, diagonalization and invariant submodules
@@ -126,13 +126,8 @@ theorem IsSemisimple.exists_equivariant_retraction {R M : Type*} [CommRing R]
     ∃ π : M →ₗ[R] D, π.comp D.subtype = LinearMap.id ∧
       ∀ x, (π (F x) : M) = F (π x) := by
   obtain ⟨q, hq, h⟩ := isSemisimple_iff.mp hf D hd
-  have hc : Commute (D.projection q h) F :=
-    (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection h)).mpr
-      ⟨by rwa [Submodule.range_projection], by rwa [Submodule.ker_projection]⟩
   exact ⟨D.projectionOnto q h, LinearMap.ext (Submodule.projectionOnto_apply_left h),
-    fun x ↦ by
-      simpa only [mul_apply_eq_comp, Submodule.coe_projectionOnto_apply] using
-        LinearMap.congr_fun hc.eq x⟩
+    Submodule.projection_map_apply_of_mem h h F.toAddMonoidHom hd hq⟩
 
 open Polynomial in
 /-- **A diagonalizable endomorphism is killed by exactly the polynomials vanishing at its

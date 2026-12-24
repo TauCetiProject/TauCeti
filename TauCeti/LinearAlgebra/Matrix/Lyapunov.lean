@@ -36,6 +36,8 @@ transpose solves the same equation.
 * `Matrix.lyapunov_smul_one_sub_of_star_eq_neg`: if `star s = -s`, the shifted matrix
   `s • 1 - A` satisfies the control and observation identities.
 * `Matrix.lyapunov_submatrix_of_diagonal`: common diagonal solutions pass to principal submatrices.
+* `Matrix.transpose_mul_add_mul_eq_of_mul_eq_mul`: if `M * B = D * M`, congruence by `M` carries
+  the operator `R ↦ Dᵀ * R + R * D` to `X ↦ Bᵀ * X + X * B`.
 * `TauCeti.Matrix.map_lyapunov_iff`: injective maps that preserve addition, multiplication and
   the star operation preserve and reflect the adjoint Lyapunov equation.
 * `TauCeti.Matrix.map_ofReal_lyapunov_iff`: complexification preserves and reflects the
@@ -119,6 +121,17 @@ theorem lyapunov_submatrix_of_diagonal {S m p r : Type*} [Semiring S] [StarRing 
     rw [Matrix.add_apply, Matrix.add_apply, mul_diagonal, diagonal_mul] at h ⊢ <;>
     simpa only [conjTranspose_apply, Matrix.mul_apply, submatrix_apply, Function.comp_apply,
       id_eq, Matrix.zero_apply] using h
+
+/-- The Lyapunov operator `X ↦ Bᵀ * X + X * B` transported along a matrix `M` intertwining `B`
+with `D`: if `M * B = D * M`, then congruence by `M` carries `Dᵀ * R + R * D` to
+`Bᵀ * (Mᵀ * R * M) + (Mᵀ * R * M) * B`. -/
+theorem transpose_mul_add_mul_eq_of_mul_eq_mul {m α : Type*} [Fintype m]
+    [NonUnitalCommSemiring α] {B : Matrix n n α} {D R : Matrix m m α} {M : Matrix m n α}
+    (h : M * B = D * M) :
+    Bᵀ * (Mᵀ * R * M) + Mᵀ * R * M * B = Mᵀ * (Dᵀ * R + R * D) * M := by
+  have h₁ : Bᵀ * Mᵀ = Mᵀ * Dᵀ := by rw [← transpose_mul, h, transpose_mul]
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc Bᵀ, h₁, h, Matrix.mul_assoc]
 
 /-- Applying a star-preserving injective ring map entrywise preserves and reflects
 the Lyapunov equation. Neither ring needs a unit or associative multiplication. -/
