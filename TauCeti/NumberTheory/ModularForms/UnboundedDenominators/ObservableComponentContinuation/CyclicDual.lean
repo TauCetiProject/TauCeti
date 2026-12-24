@@ -435,15 +435,16 @@ noncomputable def observableQuotientCoordinateRepresentation [SMul H Y]
 
 /-- The coordinate action is the observable quotient action in the chosen basis. -/
 @[simp]
-theorem observableQuotientCoordinateRepresentation_apply_equivFun [SMul H Y]
+theorem observableQuotientCoordinateRepresentation_apply_repr [SMul H Y]
     {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
     (rho : Representation K H V) (ell : Module.Dual K V) (F : Y → V)
     [FiniteDimensional K (ObservableQuotient rho ell F)]
     (hF : ∀ g y, F (g • y) = rho g (F y)) (g : H) (q : ObservableQuotient rho ell F) :
     observableQuotientCoordinateRepresentation rho ell F hF g
-        ((observableQuotientFinBasis rho ell F).equivFun q) =
-      (observableQuotientFinBasis rho ell F).equivFun
+        (⇑((observableQuotientFinBasis rho ell F).repr q)) =
+      (observableQuotientFinBasis rho ell F).repr
         (observableQuotientRepresentation rho ell F hF g q) := by
+  simp only [← Module.Basis.equivFun_apply]
   rw [observableQuotientCoordinateRepresentation, Representation.transport_apply,
     LinearEquiv.symm_apply_apply]
 
@@ -558,15 +559,16 @@ noncomputable def observableQuotientCoordinateTransportEquiv [SMul G X]
 
 /-- In quotient coordinates, transport takes the coordinates of the transported class. -/
 @[simp]
-theorem observableQuotientCoordinateTransportEquiv_apply_equivFun [SMul G X]
+theorem observableQuotientCoordinateTransportEquiv_apply_repr [SMul G X]
     (e : V ≃ₗ[K] W) (rho : Representation K G V)
     (ell : Module.Dual K V) (F : X → V)
     [FiniteDimensional K (ObservableQuotient rho ell F)]
     (hF : ∀ g x, F (g • x) = rho g (F x)) (q : ObservableQuotient rho ell F) :
     observableQuotientCoordinateTransportEquiv e rho ell F hF
-        ((observableQuotientFinBasis rho ell F).equivFun q) =
-      (observableQuotientFinBasis (rho.transport e) (e.symm.dualMap ell) (fun x ↦ e (F x))).equivFun
+        (⇑((observableQuotientFinBasis rho ell F).repr q)) =
+      (observableQuotientFinBasis (rho.transport e) (e.symm.dualMap ell) (fun x ↦ e (F x))).repr
         (observableQuotientTransportEquiv e rho ell F hF q) := by
+  simp only [← Module.Basis.equivFun_apply]
   unfold observableQuotientCoordinateTransportEquiv observableQuotientCoordinateRepresentation
   dsimp only
   rw [Representation.Equiv.trans_apply, Representation.Equiv.trans_apply,

@@ -72,7 +72,6 @@ variable {W : Type*} [AddCommMonoid W] [Module k W]
 
 /-- A scalar component germ is unchanged when the vector-valued function and its functional are
 transported through the same constant basis equivalence. -/
-@[simp]
 theorem _root_.LinearEquiv.componentGermMap_transport (e : V ≃ₗ[k] W) (z₀ : X)
     (F : X → V) (a : Module.Dual k V) :
     componentGermMap z₀ (fun z ↦ e (F z)) (e.symm.dualMap a) =
@@ -88,7 +87,6 @@ variable {W : Type*} [AddCommMonoid W] [Module k W]
 
 /-- Taking the germ of an observable component commutes with a product of vector-valued
 functions. -/
-@[simp]
 theorem componentGermMap_prod (z₀ : X) (F : X → V) (H : X → W)
     (a : Module.Dual k V) (b : Module.Dual k W) :
     componentGermMap z₀ (fun z ↦ (F z, H z)) ((a.coprod b)) =
@@ -258,7 +256,6 @@ section BasisChangeCyclicGerms
 variable {W : Type*} [AddCommMonoid W] [Module k W]
 
 /-- The cyclic germ map commutes with the explicit cyclic-dual basis transport equivalence. -/
-@[simp]
 theorem _root_.LinearEquiv.cyclicGermMap_transport_apply (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V)
     (z₀ : X) (F : X → V) (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
@@ -508,16 +505,17 @@ noncomputable def observableQuotientCoordinatesEquivCyclicGermRangeOfMDifferenti
 
 /-- The coordinate equivalence evaluates the germ of the class represented by those coordinates. -/
 @[simp]
-theorem observableQuotientCoordinatesEquivCyclicGermRangeOfMDifferentiable_apply_equivFun_mk
+theorem observableQuotientCoordinatesEquivCyclicGermRangeOfMDifferentiable_apply_repr_mk
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V) (F : ℍ → V)
     [FiniteDimensional ℂ (ObservableQuotient rho ell F)] (τ₀ : ℍ)
     (hF : ∀ a : (rho.dual.cyclicSubrepresentation ell).toSubmodule,
       MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ))
     (a : (rho.dual.cyclicSubrepresentation ell).toSubmodule) :
     (observableQuotientCoordinatesEquivCyclicGermRangeOfMDifferentiable rho ell F τ₀ hF
-      ((observableQuotientFinBasis rho ell F).equivFun
-        (ObservableQuotient.mk rho ell F a)) : Filter.Germ (𝓝 τ₀) ℂ) =
+      (⇑((observableQuotientFinBasis rho ell F).repr
+        (ObservableQuotient.mk rho ell F a))) : Filter.Germ (𝓝 τ₀) ℂ) =
       cyclicGermMap rho ell τ₀ F a := by
+  simp only [← Module.Basis.equivFun_apply]
   simp only [observableQuotientCoordinatesEquivCyclicGermRangeOfMDifferentiable,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
     observableQuotientEquivCyclicGermRangeOfMDifferentiable_apply_mk]

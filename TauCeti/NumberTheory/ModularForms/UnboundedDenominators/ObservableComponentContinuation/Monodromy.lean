@@ -109,14 +109,14 @@ theorem observableCore_eq_associatedCore
 
 /-- The observable quotient chart has the domain of the underlying quotient chart. -/
 @[simp]
-theorem observableCore_baseSet
+theorem observableCore_localTriv_baseSet
     {V : Type*} [AddCommGroup V] [Module 𝕜 V]
     (rho : Representation 𝕜 G V) (ell : Module.Dual 𝕜 V) (F : E → V)
     [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z)) (e : E) :
-    (observableCore hp rho ell F hF).baseSet e =
+    ((observableCore hp rho ell F hF).localTriv e).baseSet =
       (hp.isLocalHomeomorph.localInverseAt e).source := by
-  rw [observableCore_eq_associatedCore, hp.associatedCore_baseSet]
+  rw [← VectorBundleCore.baseSet_at, observableCore_eq_associatedCore, hp.associatedCore_baseSet]
 
 /-- The transition of the observable quotient bundle applies the coordinate representation
 to the deck change. -/
