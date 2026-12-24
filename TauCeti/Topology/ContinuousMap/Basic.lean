@@ -20,6 +20,11 @@ numbers of iterations (`ContinuousMap.mk_iterate_comp_mk_iterate`).
 The inclusion `s → t` of subsets, as a continuous map, takes only `a` to `a`
 (`ContinuousMap.preimage_inclusion_singleton`): this is the hypothesis under which it induces a map
 of local homology at a point.
+
+If a continuous map `e : W → X` carries `T` onto `S`, then a continuous map on `X` is constant on
+`S` exactly when its precomposition with `e` is constant on `T`
+(`ContinuousMap.eqOn_const_iff_comp`). This transports boundary conditions on maps, for instance
+when comparing homotopy classes relative to corresponding subspaces along a homeomorphism.
 -/
 
 public section
@@ -49,5 +54,13 @@ theorem mk_iterate_comp_mk_iterate {X : Type*} [TopologicalSpace X] (φ : C(X, X
 theorem preimage_inclusion_singleton {X : Type*} [TopologicalSpace X] {s t : Set X} (h : s ⊆ t)
     (a : s) : inclusion h ⁻¹' {Set.inclusion h a} = {a} :=
   Set.ext fun _ ↦ (Set.inclusion_injective h).eq_iff
+
+/-- If a continuous map `e` carries `T` onto `S`, then a map is constant on `S` exactly when its
+precomposition with `e` is constant on `T`, with the same value. -/
+theorem eqOn_const_iff_comp {W X Y : Type*} [TopologicalSpace W] [TopologicalSpace X]
+    [TopologicalSpace Y] {S : Set X} {T : Set W} (e : C(W, X)) (hTS : e '' T = S) (f : C(X, Y))
+    (y : Y) : Set.EqOn f (fun _ ↦ y) S ↔ Set.EqOn (f.comp e) (fun _ ↦ y) T := by
+  rw [← hTS, ← Set.eqOn_comp_right_iff]
+  simp only [coe_comp, Function.comp_def]
 
 end ContinuousMap

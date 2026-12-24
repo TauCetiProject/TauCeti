@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Nonsingular
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subdivision.Nonsingular
-public import TauCeti.Topology.ContinuousMap.EqOn
+public import TauCeti.Topology.ContinuousMap.Basic
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!

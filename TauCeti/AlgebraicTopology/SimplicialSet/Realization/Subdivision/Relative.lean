@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Homotopy
-public import TauCeti.Topology.ContinuousMap.EqOn
+public import TauCeti.Topology.ContinuousMap.Basic
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
