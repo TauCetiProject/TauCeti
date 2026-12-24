@@ -170,9 +170,9 @@ theorem tangentCircle_eq_self_iff (h : ⟪p, u⟫ = ⟪q, u⟫) (θ : ℝ) :
     · exact tangentCircle_self _ _ θ
     · simp [tangentCircle, h, sin_eq_zero_iff_cos_eq.2 (Or.inl h)]
 
-/-- **The parametrized curves are disjoint off `p`.** Let `u ≠ 0`, and let `q` and `q'` have the same
-component along `u` as `p`. If `tangentCircle p u q θ` and `tangentCircle p u q' θ'` agree and differ
-from `p`, then `q = q'` and the angles have the same cosine and sine. -/
+/-- **The parametrized curves are disjoint off `p`.** Let `u ≠ 0`, and let `q` and `q'` have the
+same component along `u` as `p`. If `tangentCircle p u q θ` and `tangentCircle p u q' θ'` agree and
+differ from `p`, then `q = q'` and the angles have the same cosine and sine. -/
 theorem eq_of_tangentCircle_eq (hu : u ≠ 0) (hq : ⟪p, u⟫ = ⟪q, u⟫) {q' : V}
     (hq' : ⟪p, u⟫ = ⟪q', u⟫) {θ θ' : ℝ}
     (h : tangentCircle p u q θ = tangentCircle p u q' θ') (hne : tangentCircle p u q θ ≠ p) :
