@@ -91,10 +91,8 @@ theorem toQuotFactorialDvdPowIdealOfFontaineTheta_fontaineTheta (a : WittVector 
 for every `a` is `toQuotFactorialDvdPowIdealOfFontaineTheta`. -/
 theorem toQuotFactorialDvdPowIdealOfFontaineTheta_unique (g : A →+* D ⧸ factorialDvdPowIdeal D)
     (hg : ∀ a, g (fontaineTheta A p a) = Ideal.Quotient.mk (factorialDvdPowIdeal D) (f a)) :
-    g = toQuotFactorialDvdPowIdealOfFontaineTheta p f hθ hf := by
-  ext x
-  obtain ⟨a, rfl⟩ := hθ x
-  rw [hg, toQuotFactorialDvdPowIdealOfFontaineTheta_fontaineTheta]
+    g = toQuotFactorialDvdPowIdealOfFontaineTheta p f hθ hf :=
+  RingHom.eq_liftOfSurjective (fontaineTheta A p) hθ _ _ g (RingHom.ext hg)
 
 /-- `toQuotFactorialDvdPowIdealOfFontaineTheta` sends the untilt `t♯` to the class of `f [t]`. -/
 @[simp]

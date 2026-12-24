@@ -167,13 +167,13 @@ end General
 section FactorialDvdPowQuotient
 
 variable (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (Ideal.span {(p : A)}) A] (ε : PreTilt A p)
+  [IsIntegralPerfectoid p A] (ε : PreTilt A p)
 
 /-- If `A` is integral perfectoid, `ker θ ≤ (ξ)`, and `p ∣ y ^ N` in `A`, then the map
 `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` induced by `frobeniusTwistHom p ε k` kills `y`
 whenever `N ≤ p ^ k`. -/
 theorem toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero_of_dvd_pow
-    [IsIntegralPerfectoid p A] (k N : ℕ) (hk : N ≤ p ^ k)
+    (k N : ℕ) (hk : N ≤ p ^ k)
     (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
     {y : A} (hy : (p : A) ∣ y ^ N) :
     toQuotFactorialDvdPowIdealOfFontaineTheta p (frobeniusTwistHom p ε k)
