@@ -241,20 +241,25 @@ theorem cokerMap_def (f : M ⟶ N) :
 
 @[simp] theorem kerMap_comp (f : M ⟶ N) (g : N ⟶ P) :
     kerMap (f ≫ g) = (kerMap g).comp (kerMap f) := by
-  rw [kerMap_def, kerMap_def, kerMap_def]
-  exact LinearMap.restrict_comp (f := (restrictScalarsHom f).hom)
-    (g := (restrictScalarsHom g).hom) (p₂ := LinearMap.ker N.frobeniusSubOne)
-    (fun _ hx ↦ ker_frobeniusSubOne_le_comap f hx)
-    (fun _ hx ↦ ker_frobeniusSubOne_le_comap g hx)
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [LinearMap.comp_apply, kerMap_apply_val, kerMap_apply_val, kerMap_apply_val,
+    comp_hom_f, ModuleCat.comp_apply]
 
 @[simp] theorem cokerMap_id (X : FrobeniusModuleCat σ) : cokerMap (𝟙 X) = LinearMap.id := by
-  rw [cokerMap_def]
-  exact Submodule.mapQ_id _
+  apply LinearMap.ext
+  intro x
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [cokerMap_mk, id_hom_f, ModuleCat.id_apply, LinearMap.id_apply]
 
 @[simp] theorem cokerMap_comp (f : M ⟶ N) (g : N ⟶ P) :
     cokerMap (f ≫ g) = (cokerMap g).comp (cokerMap f) := by
-  rw [cokerMap_def, cokerMap_def, cokerMap_def, ← Submodule.mapQ_comp]
-  rfl
+  apply LinearMap.ext
+  intro x
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [LinearMap.comp_apply, cokerMap_mk, cokerMap_mk, cokerMap_mk, comp_hom_f,
+    ModuleCat.comp_apply]
 
 end Maps
 

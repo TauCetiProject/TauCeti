@@ -18,10 +18,10 @@ This gives the sequence of fixed vectors, followed by the sequence of coinvarian
 
 * `frobeniusConnecting_apply` computes the connecting map using any lift.
 * `frobeniusConnecting_eq_splittingCocycle` identifies it with evaluation of a splitting
-  cocycle whenever a linear splitting exists.
+  cocycle when `σ` is an automorphism and a linear splitting exists.
 * `frobeniusConnecting_naturality` transports the obstruction along a morphism of sequences.
 * `frobeniusModuleCat_exists_fixed_lift_iff_splittingCocycle` describes lifts of a
-  fixed vector through an extension.
+  fixed vector through an extension when `σ` is an automorphism.
 * `frobeniusConnecting_eq_zero_iff_of_fixed_basis` detects splitting when the quotient has a
   basis of fixed vectors.
 
