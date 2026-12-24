@@ -9,10 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Character
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.DirectSum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Standard
-public import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.Basic
 public import TauCeti.Examples.Algebra.Lie.Kostant.GeneralLinearTwo
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
-import TauCeti.Data.Fin.DistinctPairs.Two
+public import TauCeti.Examples.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.RankOne
 import TauCeti.LinearAlgebra.RootSystem.TwoRoots
 
 /-!
@@ -36,8 +34,8 @@ public section
 
 open CategoryTheory AlgebraicGeometry Module RootPairing
 open RootPairing.ChevalleyConstants
-open TauCeti.DynkinType (root_typeAIndexEquiv coroot_typeAIndexEquiv typeAIndexEquiv
-  typeASimplyConnectedRootDatum toLinearMap_typeASimplyConnectedRootDatum)
+open TauCeti.DynkinType (typeASimplyConnectedRootDatum
+  toLinearMap_typeASimplyConnectedRootDatum)
 open scoped TensorProduct
 
 namespace TauCeti.Examples.ChevalleyRootDatum
@@ -97,7 +95,7 @@ example (A : Type) [CommRing A] (t : Fin 2 → Aˣ) (u : A) :
         ((glTwoStandard c).torusPoints A t)⁻¹ =
       (glTwoStandard c).rootSubgroupPoints (glTwoRoots 0) A
         (.ofAdd ((t 0 * (t 1)⁻¹ : Aˣ) * u)) := by
-  have h : ∏ j, t j ^ (GeneralLinear.diagonalRootDatum 2).toLinearMap
+  have h : ∏ j, t j ^ (GeneralLinear.diagonalRootDatum.{0} 2).toLinearMap
       ((GeneralLinear.diagonalRootDatum 2).root (glTwoRoots 0)) (glTwoCocharacters j) =
         t 0 * (t 1)⁻¹ := by
     simp only [Fin.prod_univ_two, glTwo_root, map_sub, LinearMap.sub_apply, glTwo_toLinearMap]
@@ -143,27 +141,6 @@ end GeneralLinearTwo
 /-! ### The simply connected datum of type `A₁` -/
 
 section TypeAOne
-
-/-- The two roots of type `A₁`: first `α`, then `-α`. -/
-noncomputable def typeAOneRoots : Fin 2 ≃ Fin (1 * (1 + 1)) :=
-  finTwoDistinctPairsEquiv.trans (typeAIndexEquiv 1)
-
-theorem typeAOne_root_apply (k : Fin 1) :
-    (typeASimplyConnectedRootDatum 1).root (typeAOneRoots 0) k = 2 := by
-  rw [Subsingleton.elim k 0]
-  exact (root_typeAIndexEquiv _ _).trans (by simp)
-
-theorem typeAOne_root : (typeASimplyConnectedRootDatum 1).root (typeAOneRoots 0) =
-    SlStd.weight 1 0 - SlStd.weight 1 1 := by
-  ext k
-  rw [typeAOne_root_apply, Subsingleton.elim k 0]
-  simp
-
-theorem typeAOne_coroot : (typeASimplyConnectedRootDatum 1).toLinearMap (SlStd.weight 1 0)
-    ((typeASimplyConnectedRootDatum 1).coroot (typeAOneRoots 0)) = 1 := by
-  have h : (typeASimplyConnectedRootDatum 1).coroot (typeAOneRoots 0) 0 = 1 :=
-    (coroot_typeAIndexEquiv _ _).trans (by simp)
-  simp [h, dotProduct]
 
 variable (c : (typeASimplyConnectedRootDatum 1).ChevalleyConstants)
 

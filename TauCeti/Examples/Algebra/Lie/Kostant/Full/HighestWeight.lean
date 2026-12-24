@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.BaseChange.Hom
-public import TauCeti.Algebra.Lie.Chevalley.Transport
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Standard
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.HighestWeight
+public import TauCeti.Examples.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.RankOne
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
-import TauCeti.Algebra.Lie.Sl2.Basic
 import TauCeti.Algebra.Order.Field.HalfInteger
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.RankOne
 
 /-!
 # The admissible lattice without roots and in the standard module of `SL₂`
@@ -56,147 +54,52 @@ section SL2
 
 open DynkinType
 
-/-- The positive root `α` of the root datum of `SL₂`. -/
-def pos : Fin (1 * (1 + 1)) := typeAIndexEquiv 1 ⟨(0, 1), by decide⟩
-
-/-- The negative root `-α` of the root datum of `SL₂`. -/
-def neg : Fin (1 * (1 + 1)) := typeAIndexEquiv 1 ⟨(1, 0), by decide⟩
-
-private theorem eq_pos_or_eq_neg (i : Fin (1 * (1 + 1))) : i = pos ∨ i = neg := by
-  obtain ⟨p, rfl⟩ := (typeAIndexEquiv 1).surjective i
-  exact (typeAIndex_one_eq_or_eq p).imp (congrArg _) (congrArg _)
-
-private theorem neg_ne_pos : neg ≠ pos :=
-  (typeAIndexEquiv 1).injective.ne (by decide)
-
-private theorem root_pos : (typeASimplyConnectedRootDatum 1).root pos = fun _ ↦ 2 := by
-  ext k
-  rw [pos, root_typeAIndexEquiv]
-  revert k; decide
-
-private theorem root_neg : (typeASimplyConnectedRootDatum 1).root neg = fun _ ↦ -2 := by
-  ext k
-  rw [neg, root_typeAIndexEquiv]
-  revert k; decide
-
-private theorem coroot_pos : (typeASimplyConnectedRootDatum 1).coroot pos = fun _ ↦ 1 := by
-  ext k
-  rw [pos, coroot_typeAIndexEquiv]
-  revert k; decide
-
-private theorem coroot_neg : (typeASimplyConnectedRootDatum 1).coroot neg = fun _ ↦ -1 := by
-  ext k
-  rw [neg, coroot_typeAIndexEquiv]
-  revert k; decide
-
-/-- The two roots of `SL₂` take the values `2` and `-2`. -/
-private theorem root_apply_eq_or_eq (i : Fin (1 * (1 + 1))) :
-    (typeASimplyConnectedRootDatum 1).root i 0 = 2 ∨
-      (typeASimplyConnectedRootDatum 1).root i 0 = -2 := by
-  rcases eq_pos_or_eq_neg i with rfl | rfl
-  · exact .inl (congrFun root_pos 0)
-  · exact .inr (congrFun root_neg 0)
-
-private theorem root_pos_add_root_neg :
-    (typeASimplyConnectedRootDatum 1).root pos + (typeASimplyConnectedRootDatum 1).root neg =
-      0 := by
-  rw [root_pos, root_neg]
-  ext
-  simp
+/-- Only the first root is positive. -/
+private theorem isPos_typeAOneRoots_iff (a : Fin 2) :
+    (typeASimplyConnectedBase 1).IsPos (typeAOneRoots a) ↔ a = 0 := by
+  rw [typeAOneRoots_apply, isPos_typeAIndexEquiv_iff, finTwoDistinctPairsEquiv_apply_coe]
+  revert a; decide
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (c : (typeASimplyConnectedRootDatum 1).ChevalleyConstants)
-
-/-- The integral matrices of the standard representation: the cocharacter `y` acts by
-`diag(y, -y)`, and the root vectors of `α` and `-α` act by the two elementary matrices. -/
-private noncomputable def standardLieHom :
-    ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Matrix (Fin 2) (Fin 2) ℚ :=
-  liftLieHom c ((LinearMap.proj 0).smulRight (Matrix.single 0 0 1 - Matrix.single 1 1 1))
-    (fun i ↦ if i = pos then Matrix.single 0 1 1 else Matrix.single 1 0 1)
-    (fun y z ↦ by simp [-zsmul_eq_mul])
-    (fun y i ↦ by
-      rw [toLinearMap_typeASimplyConnectedRootDatum]
-      rcases eq_pos_or_eq_neg i with rfl | rfl
-      · rw [ite_eq_left rfl, root_pos, LinearMap.smulRight_apply, smul_lie,
-          (isSl2Triple_matrix_single (0 : Fin 2) 1 zero_ne_one).lie_h_e_nsmul, ← natCast_zsmul,
-          smul_smul]
-        simp [dotProduct, mul_comm]
-      · rw [ite_eq_right neg_ne_pos, root_neg, LinearMap.smulRight_apply, smul_lie,
-          (isSl2Triple_matrix_single (0 : Fin 2) 1 zero_ne_one).lie_h_f_nsmul, ← natCast_zsmul,
-          ← neg_smul, smul_smul]
-        simp [dotProduct, mul_comm])
-    (fun {i j} h ↦ by
-      have h0 : (typeASimplyConnectedRootDatum 1).root i 0 +
-        (typeASimplyConnectedRootDatum 1).root j 0 = 0 := congrFun h 0
-      rcases eq_pos_or_eq_neg i with rfl | rfl <;> rcases eq_pos_or_eq_neg j with rfl | rfl
-      · rw [root_pos] at h0
-        norm_num at h0
-      · rw [ite_eq_left rfl, ite_eq_right neg_ne_pos, coroot_pos,
-          (isSl2Triple_matrix_single (0 : Fin 2) 1 zero_ne_one).lie_e_f]
-        simp
-      · rw [ite_eq_left rfl, ite_eq_right neg_ne_pos, coroot_neg, ← lie_skew,
-          (isSl2Triple_matrix_single (0 : Fin 2) 1 zero_ne_one).lie_e_f]
-        simp
-      · rw [root_neg] at h0
-        norm_num at h0)
-    (fun {i j k} h ↦ by
-      -- No sum of two roots is a root.
-      have h0 : (typeASimplyConnectedRootDatum 1).root k 0 =
-        (typeASimplyConnectedRootDatum 1).root i 0 +
-          (typeASimplyConnectedRootDatum 1).root j 0 := congrFun h 0
-      have := root_apply_eq_or_eq i
-      have := root_apply_eq_or_eq j
-      have := root_apply_eq_or_eq k
-      omega)
-    (fun {i j} _ h ↦ by
-      rcases eq_pos_or_eq_neg i with rfl | rfl <;> rcases eq_pos_or_eq_neg j with rfl | rfl
-      · exact lie_self _
-      · exact absurd root_pos_add_root_neg h
-      · exact absurd ((add_comm _ _).trans root_pos_add_root_neg) h
-      · exact lie_self _)
-
-private theorem standardLieHom_root_pos : standardLieHom c (root c pos) = Matrix.single 0 1 1 :=
-  (liftLieHom_root ..).trans (ite_eq_left rfl)
-
-private theorem standardLieHom_root_neg : standardLieHom c (root c neg) = Matrix.single 1 0 1 :=
-  (liftLieHom_root ..).trans (ite_eq_right neg_ne_pos)
 
 /-- The standard representation of `SL₂` on `ℚ²`, as a representation of the enveloping algebra of
 the rational Chevalley Lie algebra of its root datum. -/
 noncomputable def standardRep :
     _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) →ₐ[ℚ]
       Module.End ℚ (Fin 2 → ℚ) :=
-  (Matrix.toLinAlgEquiv' : Matrix (Fin 2) (Fin 2) ℚ ≃ₐ[ℚ] _).toAlgHom.comp
-    (_root_.UniversalEnvelopingAlgebra.lift ℚ ((standardLieHom c).liftBaseChange ℚ))
+  _root_.UniversalEnvelopingAlgebra.lift ℚ ((c.standardLieHom typeAOneRoots (SlStd.weight 1)
+    typeAOne_root typeAOne_coroot).liftBaseChange ℚ)
 
 local notation "x[" i "]" => _root_.UniversalEnvelopingAlgebra.ι ℚ ((1 : ℚ) ⊗ₜ[ℤ] root c i)
 
-private theorem standardRep_ι (x : ChevalleyLieAlgebra c) (w : Fin 2 → ℚ) :
-    standardRep c (_root_.UniversalEnvelopingAlgebra.ι ℚ ((1 : ℚ) ⊗ₜ[ℤ] x)) w =
-      (standardLieHom c x).mulVec w := by
-  simp [standardRep, Matrix.toLinAlgEquiv'_apply]
+private theorem standardRep_ι (x : ChevalleyLieAlgebra c) :
+    standardRep c (_root_.UniversalEnvelopingAlgebra.ι ℚ ((1 : ℚ) ⊗ₜ[ℤ] x)) =
+      c.standardLieHom typeAOneRoots (SlStd.weight 1) typeAOne_root typeAOne_coroot x := by
+  simp [standardRep]
 
 /-- The cocharacter `y` acts by `diag(y, -y)`. -/
 theorem standardRep_cartan (y : Fin 1 → ℤ) (w : Fin 2 → ℚ) :
     standardRep c (_root_.UniversalEnvelopingAlgebra.ι ℚ ((1 : ℚ) ⊗ₜ[ℤ] cartan c y)) w =
       ![y 0 * w 0, -(y 0 * w 1)] := by
-  rw [standardRep_ι, standardLieHom, liftLieHom_cartan, LinearMap.smulRight_apply,
-    ← Int.cast_smul_eq_zsmul ℚ]
+  rw [standardRep_ι, ChevalleyConstants.standardLieHom_cartan, Matrix.toLinAlgEquiv_apply]
   ext k
-  fin_cases k <;> simp [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.single_mulVec]
+  fin_cases k <;> simp [Matrix.mulVec_diagonal, dotProduct, Pi.single_apply]
 
 /-- The root vector of `α` sends `(a, b)` to `(b, 0)`. -/
-theorem standardRep_root_pos (w : Fin 2 → ℚ) : standardRep c x[pos] w = ![w 1, 0] := by
-  rw [standardRep_ι, standardLieHom_root_pos]
+theorem standardRep_root_zero (w : Fin 2 → ℚ) :
+    standardRep c x[typeAOneRoots 0] w = ![w 1, 0] := by
+  rw [standardRep_ι, ChevalleyConstants.standardLieHom_root_zero, Matrix.toLinAlgEquiv_apply]
   ext k
-  fin_cases k <;> simp [Matrix.single_mulVec]
+  fin_cases k <;> simp [Matrix.single_mulVec, Pi.single_apply]
 
 /-- The root vector of `-α` sends `(a, b)` to `(0, a)`. -/
-theorem standardRep_root_neg (w : Fin 2 → ℚ) : standardRep c x[neg] w = ![0, w 0] := by
-  rw [standardRep_ι, standardLieHom_root_neg]
+theorem standardRep_root_one (w : Fin 2 → ℚ) :
+    standardRep c x[typeAOneRoots 1] w = ![0, w 0] := by
+  rw [standardRep_ι, ChevalleyConstants.standardLieHom_root_one, Matrix.toLinAlgEquiv_apply]
   ext k
-  fin_cases k <;> simp [Matrix.single_mulVec]
+  fin_cases k <;> simp [Matrix.single_mulVec, Pi.single_apply]
 
 /-- The vector `v = (1, 0)` has the fundamental weight `1 : X = ℤ`. -/
 theorem isCartanWeightVector_standardRep :
@@ -211,17 +114,16 @@ theorem isCartanWeightVector_standardRep :
 /-- The root vector of the positive root kills `v = (1, 0)`. -/
 theorem standardRep_root_apply_eq_zero (i : Fin (1 * (1 + 1)))
     (hi : (typeASimplyConnectedBase 1).IsPos i) : standardRep c x[i] ![1, 0] = 0 := by
-  rcases eq_pos_or_eq_neg i with rfl | rfl
-  · rw [standardRep_root_pos]
-    simp
-  · rw [neg, isPos_typeAIndexEquiv_iff] at hi
-    exact absurd hi (by decide)
+  obtain ⟨a, rfl⟩ := typeAOneRoots.surjective i
+  obtain rfl := (isPos_typeAOneRoots_iff a).1 hi
+  rw [standardRep_root_zero]
+  simp
 
 /-- The divided powers of the root vector of `-α` of degree at least two kill the module. -/
-theorem standardRep_dividedPower_root_neg {n : ℕ} (hn : 2 ≤ n) (w : Fin 2 → ℚ) :
-    standardRep c (dividedPower n x[neg]) w = 0 := by
-  have hsq : standardRep c x[neg] ^ 2 = 0 := LinearMap.ext fun u ↦ by
-    rw [pow_two, mul_apply_eq_comp, standardRep_root_neg, standardRep_root_neg]
+theorem standardRep_dividedPower_root_one {n : ℕ} (hn : 2 ≤ n) (w : Fin 2 → ℚ) :
+    standardRep c (dividedPower n x[typeAOneRoots 1]) w = 0 := by
+  have hsq : standardRep c x[typeAOneRoots 1] ^ 2 = 0 := LinearMap.ext fun u ↦ by
+    rw [pow_two, mul_apply_eq_comp, standardRep_root_one, standardRep_root_one]
     simp
   rw [map_dividedPower, dividedPower_def, pow_eq_zero_of_le hn hsq, smul_zero, LinearMap.zero_apply]
 
@@ -232,26 +134,24 @@ local notation "UZ" => kostantForm (fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] root c i)
 
 /-- The only negative root. -/
 private theorem mem_negRoots_iff (i : Fin (1 * (1 + 1))) :
-    i ∈ negRoots _ (typeASimplyConnectedBase 1) ↔ i = neg := by
+    i ∈ negRoots _ (typeASimplyConnectedBase 1) ↔ i = typeAOneRoots 1 := by
   rw [mem_negRoots]
-  rcases eq_pos_or_eq_neg i with rfl | rfl
-  · rw [pos, isPos_typeAIndexEquiv_iff]
-    exact iff_of_false (by decide) neg_ne_pos.symm
-  · rw [neg, isPos_typeAIndexEquiv_iff]
-    exact iff_of_true (by decide) rfl
+  obtain ⟨a, rfl⟩ := typeAOneRoots.surjective i
+  rw [isPos_typeAOneRoots_iff, typeAOneRoots.injective.eq_iff]
+  revert a; decide
 
 /-- The orbit of `v = (1, 0)` in the standard module of `SL₂` is `ℤ v ⊕ ℤ F v`, the lattice of
 vectors with integral coordinates. -/
 theorem orbitOfRep_standardRep :
     Subring.orbitOfRep UZ (standardRep c) {![1, 0]} =
-      Submodule.span ℤ {![1, 0], standardRep c x[neg] ![1, 0]} := by
+      Submodule.span ℤ {![1, 0], standardRep c x[typeAOneRoots 1] ![1, 0]} := by
   let e : Fin 1 ≃ negRoots _ (typeASimplyConnectedBase 1) :=
-    { toFun := fun _ ↦ ⟨neg, (mem_negRoots_iff _).2 rfl⟩
+    { toFun := fun _ ↦ ⟨typeAOneRoots 1, (mem_negRoots_iff _).2 rfl⟩
       invFun := fun _ ↦ 0
       left_inv := fun _ ↦ Subsingleton.elim _ _
       right_inv := fun i ↦ Subtype.ext ((mem_negRoots_iff _).1 i.property).symm }
   have hmon (a : Fin 1 → ℕ) :
-      rootMonomial c (fun k ↦ (e k).val) a = dividedPower (a 0) x[neg] := by
+      rootMonomial c (fun k ↦ (e k).val) a = dividedPower (a 0) x[typeAOneRoots 1] := by
     rw [rootMonomial_succ, rootMonomial_empty, mul_one]
     rfl
   rw [orbitOfRep_kostantForm_eq_span_rootMonomial c bY (isCartanWeightVector_standardRep c)
@@ -261,11 +161,11 @@ theorem orbitOfRep_standardRep :
   · rintro _ ⟨a, rfl⟩
     dsimp only
     obtain h | h | h : a 0 = 0 ∨ a 0 = 1 ∨ 2 ≤ a 0 := by omega
-    · rw [h, dividedPower_zero, map_one]
+    · rw [h, dividedPower_zero, map_one (standardRep c)]
       exact Submodule.subset_span (.inl rfl)
     · rw [h, dividedPower_one]
       exact Submodule.subset_span (.inr rfl)
-    · rw [standardRep_dividedPower_root_neg c h]
+    · rw [standardRep_dividedPower_root_one c h]
       exact zero_mem _
   · rintro _ (rfl | rfl)
     · exact Submodule.subset_span ⟨fun _ ↦ 0, by simp⟩
@@ -274,17 +174,18 @@ theorem orbitOfRep_standardRep :
 /-- The lattice `ℤ v ⊕ ℤ (F v / 2)` is not stable under the Kostant form: `E` lies in the form and
 sends `F v / 2` to `v / 2`. -/
 theorem exists_apply_notMem_span :
-    ∃ u ∈ UZ, ∃ w ∈ Submodule.span ℤ {![1, 0], (2⁻¹ : ℚ) • standardRep c x[neg] ![1, 0]},
+    ∃ u ∈ UZ, ∃ w ∈ Submodule.span ℤ
+        {![1, 0], (2⁻¹ : ℚ) • standardRep c x[typeAOneRoots 1] ![1, 0]},
       standardRep c u w = (2⁻¹ : ℚ) • ![1, 0] ∧
       standardRep c u w ∉
-        Submodule.span ℤ {![1, 0], (2⁻¹ : ℚ) • standardRep c x[neg] ![1, 0]} := by
-  have h : standardRep c x[pos] ((2⁻¹ : ℚ) • standardRep c x[neg] ![1, 0]) =
+        Submodule.span ℤ {![1, 0], (2⁻¹ : ℚ) • standardRep c x[typeAOneRoots 1] ![1, 0]} := by
+  have h : standardRep c x[typeAOneRoots 0] ((2⁻¹ : ℚ) • standardRep c x[typeAOneRoots 1] ![1, 0]) =
       (2⁻¹ : ℚ) • ![1, 0] := by
-    rw [map_smul, standardRep_root_neg, standardRep_root_pos]
+    rw [map_smul, standardRep_root_one, standardRep_root_zero]
     simp
-  refine ⟨x[pos], ?_, _, Submodule.subset_span (.inr rfl), h, fun hmem ↦ ?_⟩
-  · exact rootVector_mem_kostantForm _ _ pos
-  · rw [h, standardRep_root_neg, Submodule.mem_span_pair] at hmem
+  refine ⟨x[typeAOneRoots 0], ?_, _, Submodule.subset_span (.inr rfl), h, fun hmem ↦ ?_⟩
+  · exact rootVector_mem_kostantForm _ _ (typeAOneRoots 0)
+  · rw [h, standardRep_root_one, Submodule.mem_span_pair] at hmem
     obtain ⟨a, b, hab⟩ := hmem
     have h0 : (a : ℚ) = 2⁻¹ := by simpa using congrFun hab 0
     exact notMem_range_intCast_of_halfInteger ⟨0, by norm_num⟩ ⟨a, h0⟩

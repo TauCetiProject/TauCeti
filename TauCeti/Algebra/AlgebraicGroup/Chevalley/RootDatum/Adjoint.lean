@@ -50,7 +50,9 @@ open ChevalleyLieAlgebra (cartan)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {ι Y : Type} {X : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
+section LieHom
+
+variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
   {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants)
 
 /-- The adjoint representation of the integral Chevalley Lie algebra on its rational extension. -/
@@ -146,6 +148,15 @@ theorem dividedPower_adjointLieHom_mem (i : ι) (k : ℕ) (a : Fin (r + 2)) :
       simp [h2, adjointLieHom_apply_tmul]
     simp [Associative.dividedPower_def, pow_add, h3]
 
+end LieHom
+
+section Realization
+
+/- The module of a realization is in `Type`, so the roots and the cocharacters are too. -/
+variable {ι Y : Type} {X : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
+  {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants) (s : Fin 2 ≃ ι) {r : ℕ}
+  (bY : Basis (Fin r) ℤ Y)
+
 /-- **The adjoint module** of a datum with two roots `±α`, with the integral Chevalley Lie algebra
 as its lattice, as a realization. -/
 @[expose] noncomputable def adjointRealization : Realization c bY :=
@@ -203,5 +214,7 @@ theorem exists_toLinearMap_weight_adjointRealization_ne_zero (i : ι) :
     (weight_adjointRealization ..).trans (by simp)
   rw [h, P.root_coroot_two]
   exact two_ne_zero
+
+end Realization
 
 end RootPairing.ChevalleyConstants

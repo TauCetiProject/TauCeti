@@ -90,7 +90,9 @@ private theorem lie_rootMatrix_of_add_eq_zero {i j : ι} (h : P.root i + P.root 
     ⁅rootMatrix (s.symm i), rootMatrix (s.symm j)⁆ = cartanMatrix (P := P) μ (P.coroot i) := by
   have h' := congrArg (P.coroot' (s 0)) h
   simp only [map_add, map_zero, root_coroot'_eq_pairing] at h'
-  have h1 := P.toLinearMap_coroot_eq_neg_one_of_root_eq_sub hroot hcoroot
+  have h1 : P.toLinearMap (μ 1) (P.coroot (s 0)) = -1 := by
+    rw [P.toLinearMap_coroot_eq_sub_two_of_root_eq_sub hroot, hcoroot]
+    norm_num
   rcases P.eq_and_pairing_eq_or_eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
     rcases P.eq_and_pairing_eq_or_eq_and_pairing_eq_of_equiv_fin_two s j with ⟨rfl, _⟩ | ⟨rfl, _⟩
   · omega
