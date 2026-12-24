@@ -158,7 +158,7 @@ theorem sum_augment_chain_eq_of_isRepresenting {r : criticalPoints 𝓘(ℝ, E')
   rw [Finset.sum_congr rfl fun p _ ↦
       h.augment_chain_eq_natCard_of_isRepresenting h₀ h₁ hf₀ hφ R hT (hle p) fun heq ↦
         hμT p r (by exact_mod_cast heq.ge),
-    ← Nat.cast_sum, h.sum_natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀ hφ
+    ← Nat.cast_sum, h.sum_natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀
       hdim hind, Nat.card_coe_set_eq]
   -- The maximum `r` is a regular value of `φ`, so the number of its preimages is the degree.
   refine (IsFundamentalClass.existsUnique_eq_smul hdim.symm hν _).unique ?_ hd

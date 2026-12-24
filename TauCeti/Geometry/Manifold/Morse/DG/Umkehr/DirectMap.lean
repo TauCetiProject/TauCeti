@@ -21,9 +21,9 @@ chain systems `S₀` and `S₁`. The Umkehr map `φ_! : H_*(M'; 𝓕) → H_*(M;
 system `T'` along `φ` between the backward readings of `S₀` and `S₁` gives the direct map
 `φ_* : H_*(M; g^* 𝓕) → H_*(M'; 𝓕)` between the same complexes
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`). Barraud, Damian, Humilière and Oancea
-prove `φ_* φ_! = d · Id` for a map `φ` of degree `d` (their Proposition 10.6.1). This file reduces
-that identity to the chains of `T`, `T'` and of the Latour cells of `-f₁` at the critical points of
-index `0` of `-f₁`, the maxima of `f₁`.
+prove `φ_* φ_! = d · Id` for a map `φ` of degree `d` to a connected manifold, under transversality
+hypotheses (their Proposition 10.6.1). This file reduces that identity to the chains of `T`, `T'`
+and of the Latour cells of `-f₁` at the critical points of index `0` of `-f₁`, the maxima of `f₁`.
 
 * **The Umkehr map is a continuation map.** In equal dimensions the signs of the two Poincaré
   dualities cancel, and the gradings of `-f₀` and `-f₁` are those of the Barraud–Cornea cochain
@@ -60,12 +60,14 @@ index `0` of `-f₁`, the maxima of `f₁`.
 Only the critical points `x` of index `0` of `-f₀`, the maxima of `f₀`, contribute to that
 condition, since the other `0`-chains vanish (in the namespace
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
-`sum_augment_mul_augment_mul_augment_chain_eq_sum`). Over a ring whose only unit is `1`, such as
-`ZMod 2`, when the DG Morse complex of `-f₁` is a Brown model, the condition holds with `r` the
-mod 2 degree of `φ` for chains of fundamental classes, which gives `φ_* φ_! = deg₂(φ) · Id`
+`sum_augment_mul_augment_mul_augment_chain_eq_sum`). Suppose now that `M'` is connected, that `φ`
+is Morse–Smale both for `(X₀, X₁)` and for `(-X₀, -X₁)`, and that the DG Morse complex of `-f₁`
+with coefficients in the loop chains is a Brown model. Over a ring whose only unit is `1`, such as
+`ZMod 2`, and for `φ` of class `C¹`, the condition holds with `r` the mod 2 degree of `φ` for
+chains of fundamental classes, which gives `φ_* φ_! = deg₂(φ) · Id`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`).
-Over any commutative ring it holds with `r` the integral degree of `φ` for chain systems signed by
-orientations
+Over any commutative ring, for `M` and `M'` oriented, it holds with `r` the integral degree of `φ`
+for chain systems signed by these orientations at the extrema
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul`).
 
 ## Main definitions

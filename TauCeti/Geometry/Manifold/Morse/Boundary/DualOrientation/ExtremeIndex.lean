@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.DualOrientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
-import TauCeti.LinearAlgebra.Orientation.Exact.ZeroQuotient
+import TauCeti.LinearAlgebra.Orientation.Exact.Basic
 
 /-!
 # The augmentation signs of the dual orientation data
@@ -61,6 +61,7 @@ sign of a critical point of `-f` is its fundamental sign as a critical point of 
 `oM`. At a critical point of top index of `f`, the unstable manifold of `-X` is a point, whose sign
 completes the orientation of the unstable manifold of `X` to `oM`; at the others both signs
 vanish. -/
+@[simp]
 theorem augmentationSign_dual (𝔬 : MorseOrientation f X) (hX : IsAdaptedPseudoGradient f X)
     (hf : IsMorse 𝓘(ℝ, E) f) (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (finrank ℝ E)))
     (p : criticalPoints 𝓘(ℝ, E) (-f)) :
