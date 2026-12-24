@@ -8,12 +8,11 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.NumberTheory.QuadraticForm.Global.NormForm
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.GaloisAction
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.BaseChange
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.LocalNorm
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.NumberTheory.QuadraticForm.Global.QuinaryIsotropy
@@ -36,10 +35,11 @@ orthogonal complement of `u` carries a vector `v` with `q = v* K v ≠ 0`, the b
 `⟨p, p δ, q, q δ⟩` represents `1` (`TauCeti.not_anisotropic_presentedForm_succ_iff`). Otherwise
 `p K = (K u)(K u)*` (`Matrix.smul_eq_vecMulVec_of_forall`), so `z` gives a finite adele `t` with
 `conj t * t = p`. So `p` is the finite adele norm of `t`
-(`TauCeti.GlobalNumberFields.finiteAdeleExtension_finiteAdeleNorm_eq_mul_star`), hence a norm from
-the base change of the finite adeles of `E⁺` to `E`
-(`TauCeti.GlobalNumberFields.finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv`), and such norms are
-values `a² - θ² b²` (`TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq`). The
+(`TauCeti.GlobalNumberFields.finiteAdeleExtension_finiteAdeleNorm_eq_mul_star`), hence a local
+norm at every finite place `v` of `E⁺`
+(`TauCeti.GlobalNumberFields.isFiniteLocalNorm_of_finiteAdeleNorm_apply_eq`), and local norms at
+`v` are values `a² - θ² b²` over `E⁺_v`
+(`TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq`). The
 local-global principle for the norm form `⟨1, -θ²⟩` over `E⁺`
 (`QuadraticForm.represents_weightedSumSquares_one_neg_iff_locallyRepresentsScalar`) then makes `p`
 a norm `z₀ conj z₀` from `E`, and `z₀⁻¹ u` has value `1`.
@@ -155,8 +155,8 @@ local notation3 "E⁺" => maximalRealSubfield E
 
 /-- At a finite place `v` of `E⁺`, a nonzero element `p = conj t * t` of `E⁺`, for a finite adele
 `t` of `E`, is a value of `x² - θ² y²` over the completion `E⁺_v`, where `conj θ = -θ ≠ 0`: `p` is
-the finite adele norm of `t`, and norms from the base change of the finite adeles of `E⁺` to `E`
-are the unit values of `x² - θ² y²`. -/
+the finite adele norm of `t`, hence a local norm at `v`, and local norms at `v` are the unit values
+of `x² - θ² y²`. -/
 private theorem exists_eq_sq_sub_mul_sq_adicCompletion {θ : E} (hθ : complexConj E θ = -θ)
     (hθ0 : θ ≠ 0) {p d : E⁺} (hp0 : p ≠ 0) (hd : (d : E) = θ ^ 2) {t : 𝔸ᶠ[E]}
     (ht : algebraMap E 𝔸ᶠ[E] p = star t * t) (v : HeightOneSpectrum (𝓞 E⁺)) :
@@ -167,25 +167,20 @@ private theorem exists_eq_sq_sub_mul_sq_adicCompletion {θ : E} (hθ : complexCo
     have hx' : complexConj E θ = θ := by
       rw [← hx, Algebra.algebraMap_ofSubsemiring_apply, complexConj_eq_self_iff E _ |>.2 x.prop]
     exact hθ0 (by linear_combination (hx'.symm.trans hθ) / 2)
-  -- `t` is a unit, as `star t * t = p ≠ 0`.
-  have hu : IsUnit ((finiteAdeleBaseChangeAlgEquiv E⁺ E).symm t) := by
-    refine (isUnit_of_mul_isUnit_right (x := star t) ?_).map _
-    rw [← ht]
-    exact (Ne.isUnit (by simpa using hp0)).map _
-  -- The norm of `t` is `p`.
-  have hN : (TauCeti.Algebra.normUnits 𝔸ᶠ[E⁺] hu.unit : 𝔸ᶠ[E⁺]) = algebraMap E⁺ 𝔸ᶠ[E⁺] p := by
-    rw [TauCeti.Algebra.coe_normUnits, IsUnit.unit_spec,
-      ← finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv, AlgEquiv.apply_symm_apply]
+  -- The finite adele norm of `t` is `p`.
+  have hN : finiteAdeleNorm E⁺ E t = algebraMap E⁺ 𝔸ᶠ[E⁺] p := by
     apply finiteAdeleExtension_injective E⁺ E
     rw [finiteAdeleExtension_finiteAdeleNorm_eq_mul_star, finiteAdeleExtension_algebraMap,
       Algebra.algebraMap_ofSubsemiring_apply, ht, mul_comm]
-  obtain ⟨x, y, hxy⟩ := (TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq
-    𝔸ᶠ[E⁺] hθ' (by rw [Algebra.algebraMap_ofSubsemiring_apply, hd]) _).1 ⟨_, rfl⟩
-  rw [hN] at hxy
-  -- Evaluation at `v` is a ring homomorphism, and the component at `v` of
-  -- `algebraMap E⁺ 𝔸ᶠ[E⁺] x` is `algebraMap E⁺ E⁺_v x` by definition
-  -- (`FiniteAdeleRing.algebraMap_apply`).
-  exact ⟨x v, y v, congrArg (fun x : 𝔸ᶠ[E⁺] ↦ x v) hxy⟩
+  -- So `p` is a local norm at `v`; the component at `v` of `algebraMap E⁺ 𝔸ᶠ[E⁺] p` is
+  -- `algebraMap E⁺ E⁺_v p` by definition (`FiniteAdeleRing.algebraMap_apply`).
+  have hloc := isFiniteLocalNorm_of_finiteAdeleNorm_apply_eq v (k := Units.mk0 p hp0)
+    (congrArg (fun x : 𝔸ᶠ[E⁺] ↦ x v) hN)
+  -- Local norms at `v` are the values of `x² - θ² y²` over `E⁺_v`; the value of
+  -- `Units.map f (Units.mk0 p hp0)` is `f p` by definition.
+  exact (TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq
+    (v.adicCompletion E⁺) hθ' (by rw [Algebra.algebraMap_ofSubsemiring_apply, hd]) _).1
+    ((isFiniteLocalNorm_def v _).1 hloc)
 
 /-- **A norm from the finite adeles is a norm from `E`.** Let `p ∈ E⁺` be totally positive. If
 `p = conj t * t` for a finite adele `t` of `E`, then `p = z₀ * conj z₀` for some `z₀ ∈ E`. Writing

@@ -965,7 +965,7 @@ theorem toLinearMapₛₗ₂_one_self_eq_zero_iff [PartialOrder R] [StarOrderedR
 
 section Star
 
-variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n]
+variable {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
 
 /-- The value of the sesquilinear form `v ↦ v* K v` at `x + b y`. -/
 theorem star_add_smul_dotProduct_mulVec_add_smul (K : Matrix n n R) (x y : n → R) (b : R) :
