@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Component
 
 import TauCeti.LinearAlgebra.RootSystem.Component.Decomposition
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The decomposition of an orbit-sum fold over the component cycles
@@ -45,15 +46,11 @@ theorem isOrthogonal_componentCycleIndex {D : P.Component}
     F.pairing.IsOrthogonal (σ.componentCycleIndex C u) (σ.componentCycleIndex D v) := by
   by_cases h0 : 0 ∈ P.foldedIndices σ
   · -- A reduced root pairing with the root zero has no other root.
-    have hz : F.pairing.root ⟨0, h0⟩ = 0 := Submodule.coe_eq_zero.mp (F.coe_root _)
-    have hroot (w : P.foldedIndices σ) : F.pairing.root w = 0 := by
-      simpa only [hz, neg_zero, or_self] using
-        IsReduced.eq_or_eq_neg (P := F.pairing) w ⟨0, h0⟩ fun hl ↦ hl.ne_zero 1 hz
+    have hroot := F.pairing.root_eq_zero_of_root_eq_zero (i := ⟨0, h0⟩)
+      (Submodule.coe_eq_zero.mp (F.coe_root _))
     constructor <;> rw [← root_coroot'_eq_pairing, hroot, map_zero]
-  have hmem {E : P.Component} {w : P.foldedIndices σ} : w ∈ Set.range (σ.componentCycleIndex E) ↔
-      σ.componentCycleProj E (F.pairing.root w) ≠ 0 := by
-    rw [Ne, ← Submodule.coe_eq_zero, Equiv.coe_componentCycleProj_apply, coe_root]
-    exact σ.mem_range_componentCycleIndex_iff fun hw ↦ h0 (hw ▸ w.prop)
+  have hmem {E : P.Component} {w : P.foldedIndices σ} :=
+    F.mem_range_componentCycleIndex_iff (C := E) h0 (v := w)
   have hzero {E : P.Component} {w : P.foldedIndices σ}
       (hw : w ∉ Set.range (σ.componentCycleIndex E)) :
       σ.componentCycleProj E (F.pairing.root w) = 0 := not_ne_iff.mp (mt hmem.mpr hw)
@@ -158,18 +155,15 @@ theorem exists_equiv_of_componentReturn_eq_one (h1 : σ.componentReturn C = 1) :
       ∀ x, (e.weightMap x : M) = σ.componentCycleSum C x := by
   have htop : LinearMap.fixedSubmodule (σ.componentReturn C).weightMap = ⊤ := by
     rw [h1, Equiv.toHom_one, Hom.weightMap_one, LinearMap.fixedSubmodule_eq_top_iff]
-  have hrange : Set.range (P.componentPairing C).root =
-      (P.componentPairing C).foldedIndices (σ.componentReturn C) := by
-    rw [h1, foldedIndices_one]
   let f := (LinearEquiv.ofTop _ htop).symm ≪≫ₗ σ.componentCycleLinearEquiv C hC
-  let g := ((_root_.Equiv.ofInjective _ (P.componentPairing C).root.injective).trans
-    (Set.equivOfEq hrange)).trans (.ofBijective _ (σ.componentCycleIndex_bijective hC))
+  let g := ((P.componentPairing C).foldedIndicesOneEquiv.trans
+    (Set.equivOfEq (by rw [h1]))).trans (.ofBijective _ (σ.componentCycleIndex_bijective hC))
   have hf (x : P.componentSpace C) : (f x : M) = σ.componentCycleSum C x := by
     simp only [f, LinearEquiv.trans_apply, Equiv.componentCycleLinearEquiv_apply,
       Equiv.coe_componentCycleMap_apply, LinearEquiv.coe_ofTop_symm_apply]
   have hg (i : C.supp) : (g i : M) = σ.componentCycleSum C ((P.componentPairing C).root i) := by
     simp only [g, _root_.Equiv.trans_apply, _root_.Equiv.ofBijective_apply,
-      Equiv.coe_componentCycleIndex_apply, Set.equivOfEq_apply, _root_.Equiv.ofInjective_apply]
+      Equiv.coe_componentCycleIndex_apply, Set.equivOfEq_apply, coe_foldedIndicesOneEquiv_apply]
   let e : (P.componentPairing C).Equiv F.pairing :=
     .mk' _ _ f g fun i ↦ Subtype.ext (by rw [hf, coe_root, hg])
   classical

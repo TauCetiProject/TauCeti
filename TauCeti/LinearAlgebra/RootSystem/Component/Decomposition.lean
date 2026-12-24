@@ -55,6 +55,14 @@ theorem iSup_componentSpace_le_ker_componentProj [P.IsRootSystem] {C D : P.Compo
   rw [← hr, componentEquiv_pow]
   exact Equiv.Perm.sameCycle_pow_right.mpr (.refl _ _)
 
+/-- The cycle sum of a vector of the component space of `C` projects to zero at every component `D`
+of another cycle. -/
+theorem componentProj_componentCycleSum_of_not_sameCycle [P.IsRootSystem] {C D : P.Component}
+    (h : ¬ Equiv.Perm.SameCycle σ.componentEquiv C D) {x : M} (hx : x ∈ P.componentSpace C) :
+    P.componentProj D (σ.componentCycleSum C x) = 0 :=
+  LinearMap.mem_ker.mp (σ.iSup_componentSpace_le_ker_componentProj h
+    (σ.componentCycleSum_mem_iSup_componentSpace C hx))
+
 end CommRing
 
 variable {ι K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
@@ -70,8 +78,7 @@ theorem componentCycleProj_componentCycleMap_of_not_sameCycle {D : P.Component}
     (u : LinearMap.fixedSubmodule (σ.componentReturn C).weightMap) :
     σ.componentCycleProj D (σ.componentCycleMap C u) = 0 := by
   rw [← Submodule.coe_eq_zero, coe_componentCycleProj_apply, coe_componentCycleMap_apply]
-  exact LinearMap.mem_ker.mp (σ.iSup_componentSpace_le_ker_componentProj h
-    (σ.componentCycleSum_mem_iSup_componentSpace C (u : P.componentSpace C).prop))
+  exact σ.componentProj_componentCycleSum_of_not_sameCycle h (u : P.componentSpace C).prop
 
 /-- If no other component `C k` is in the cycle of `C l`, the projection of a sum of cycle sums to
 `C l` is the summand of `C l`. -/
@@ -229,12 +236,9 @@ theorem disjoint_range_componentCycleIndex {D : P.Component}
     Disjoint (Set.range (σ.componentCycleIndex C)) (Set.range (σ.componentCycleIndex D)) := by
   rw [Set.disjoint_left]
   rintro _ ⟨u, rfl⟩ ⟨v, hv⟩
-  have hv0 : (P.componentPairing D).foldedRootEmb (σ.componentReturn D) v = 0 := by
-    rw [← componentCycleProj_foldedRootEmb, hv, ← componentCycleMap_foldedRootEmb,
-      componentCycleProj_componentCycleMap_of_not_sameCycle σ h]
-  refine h0 v ?_
-  rw [← coe_foldedRootEmb_apply, ← componentCycleMap_foldedRootEmb, hv0, map_zero,
-    Submodule.coe_zero]
+  refine (σ.mem_range_componentCycleIndex_iff (C := D) (h0 v)).mp (Set.mem_range_self v) ?_
+  rw [hv, coe_componentCycleIndex_apply]
+  exact σ.componentProj_componentCycleSum_of_not_sameCycle h u.val.prop
 
 /-- If `σ` permutes the components in a single cycle, the embedding of the folded roots of the
 return map of `C` into the folded roots of `σ` is a bijection. -/
@@ -249,14 +253,12 @@ private theorem bijective_sigma_componentCycleIndex (h0 : 0 ∉ P.foldedIndices 
     Bijective fun u : Σ k, (P.componentPairing (C k)).foldedIndices (σ.componentReturn (C k)) ↦
       σ.componentCycleIndex (C u.1) u.2 := by
   refine ⟨?_, fun ⟨_, hv⟩ ↦ ?_⟩
-  · rintro ⟨k, u⟩ ⟨l, v⟩ huv
-    dsimp only at huv
-    obtain rfl : k = l := by
-      by_contra hkl
-      exact (σ.disjoint_range_componentCycleIndex (fun w hw ↦ h0 (hw ▸ Subtype.prop _))
-        (Equiv.Perm.pairwise_not_sameCycle_of_existsUnique_sameCycle _ C hC hkl)).ne_of_mem
-          ⟨u, rfl⟩ ⟨v, rfl⟩ huv
-    exact congrArg _ ((σ.componentCycleIndex (C k)).injective huv)
+  · have hdisj : Pairwise (Disjoint on fun k ↦ Set.range (σ.componentCycleIndex (C k))) :=
+      fun _ _ hkl ↦ σ.disjoint_range_componentCycleIndex (fun w hw ↦ h0 (hw ▸ Subtype.prop _))
+        (Equiv.Perm.pairwise_not_sameCycle_of_existsUnique_sameCycle _ C hC hkl)
+    exact (Function.Embedding.sigmaSet hdisj).injective.comp
+      (_root_.Equiv.sigmaCongrRight fun k ↦
+        .ofInjective _ (σ.componentCycleIndex (C k)).injective).injective
   · obtain ⟨i, rfl⟩ := mem_foldedIndices.mp hv
     obtain ⟨k, hk, -⟩ := hC (P.componentOf i)
     obtain ⟨u, hu⟩ := σ.orbitSum_mem_range_componentCycleIndex hk.symm
