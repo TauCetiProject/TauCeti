@@ -9,6 +9,7 @@ public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -58,6 +59,7 @@ periodic under `σ` and the linear parts form a finite group
   vanishes exactly when `N_n(w)` acts trivially for some `n ≠ 0` with `σⁿ w = w`.
 * `MonoidHom.newtonPoint_constVAddHom`: for the action of `N` on itself by translations and an
   additive endomorphism `τ`, the Newton point of `y` is the average of the `τⁱ y` over a period.
+* `MonoidHom.baseChange_newtonPoint_constVAddHom`: this average is invariant under `τ`.
 
 ## References
 
@@ -391,6 +393,45 @@ theorem newtonPoint_constVAddHom_add_sub {c : N} (hc : c ∈ periodicPts τ) (y 
     exact ⟨n, hn, (isNormTranslation_constVAddHom hn.ne' h).isPeriodicPt⟩
   have h := newtonPoint_mul_mul_inv (AffineEquiv.constVAddHom ℤ N) (.ofAdd y) hc'
   simpa [ofAdd_add, ofAdd_sub, div_eq_mul_inv] using h
+
+/-- The Newton point of the translation by `y` is `0` if `y` is not periodic under `τ`. -/
+theorem newtonPoint_constVAddHom_of_notMem_periodicPts {y : N} (hy : y ∉ periodicPts τ) :
+    (AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd y) = 0 := by
+  refine newtonPoint_of_not_exists ?_
+  rintro ⟨n, x, h⟩
+  have hτ : Semiconj Multiplicative.toAdd (AddMonoidHom.toMultiplicative τ) τ := fun y ↦ by
+    rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd]
+  exact hy ⟨n, Nat.pos_of_ne_zero h.ne_zero, h.isPeriodicPt.map hτ⟩
+
+/-- The Newton points of translations are additive in the translation vector, on the vectors which
+are periodic under `τ`. -/
+theorem newtonPoint_constVAddHom_add {y z : N} (hy : y ∈ periodicPts τ) (hz : z ∈ periodicPts τ) :
+    (AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd (y + z)) =
+      (AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd y) +
+        (AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd z) := by
+  obtain ⟨m, hm, hy⟩ := hy
+  obtain ⟨n, hn, hz⟩ := hz
+  have hmn := (Nat.mul_pos hm hn).ne'
+  replace hy := hy.mul_const n
+  replace hz := hz.const_mul m
+  have hyz : IsPeriodicPt τ (m * n) (y + z) := by
+    rw [IsPeriodicPt, IsFixedPt, iterate_map_add, hy.eq, hz.eq]
+  rw [newtonPoint_constVAddHom hmn hyz, newtonPoint_constVAddHom hmn hy,
+    newtonPoint_constVAddHom hmn hz, ← tmul_add, ← Finset.sum_add_distrib]
+  simp only [iterate_map_add]
+
+variable (τ) in
+/-- **The Newton point of a translation is invariant under `τ`.** -/
+theorem baseChange_newtonPoint_constVAddHom (y : N) :
+    τ.toIntLinearMap.baseChange ℚ
+        ((AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd y)) =
+      (AffineEquiv.constVAddHom ℤ N).newtonPoint τ.toMultiplicative (.ofAdd y) := by
+  by_cases hy : y ∈ periodicPts τ
+  · obtain ⟨n, hn, h⟩ := hy
+    rw [newtonPoint_constVAddHom hn.ne' h, LinearMap.baseChange_tmul,
+      AddMonoidHom.coe_toIntLinearMap, sub_eq_zero.mp
+        ((TauCeti.map_sum_iterate_sub τ n y).trans (by rw [h.eq, sub_self]))]
+  · rw [newtonPoint_constVAddHom_of_notMem_periodicPts hy, map_zero]
 
 end Translation
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RationalCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.Algebra.Coalgebra.GroupLike.Finite
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
@@ -36,8 +37,8 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
   `o`.
 * `TauCeti.MultiplicativeType.pointOfCocharacter`: the point `λ(u)` of `T`, for `λ` in `X_*` and `u`
   in `Lˣ`.
-* `TauCeti.MultiplicativeType.twistedConjClassesEquiv`: the bijection from the `σ`-conjugacy classes
-  of `T(L)` to the coinvariants of `σ` on `X_*`.
+* `TauCeti.MultiplicativeType.twistedConjClassesEquivCoinvariants`: the bijection from the
+  `σ`-conjugacy classes of `T(L)` to the coinvariants of `σ` on `X_*`.
 * `TauCeti.MultiplicativeType.cocharacterAverage`: the average of a cocharacter over the powers of
   `σ`.
 * `TauCeti.MultiplicativeType.newtonCocharacter`: the Newton cocharacter of a `σ`-conjugacy class.
@@ -46,10 +47,10 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
 
 * `TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`: some power `σⁿ` with `n ≠ 0` acts
   trivially on `X`.
-* `TauCeti.MultiplicativeType.rTensor_cocharacterAut_newtonCocharacter`: Newton cocharacters are
-  invariant under `σ`.
-* `TauCeti.MultiplicativeType.newtonCocharacter_twistedConjClassesEquiv_symm_mk`: the Newton
-  cocharacter of the class that corresponds to `λ` is the average of `λ`.
+* `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_newtonCocharacter`: Newton
+  cocharacters are invariant under `σ`.
+* `TauCeti.MultiplicativeType.newtonCocharacter_twistedConjClassesEquivCoinvariants_symm_mk`: the
+  Newton cocharacter of the class that corresponds to `λ` is the average of `λ`.
 * `TauCeti.MultiplicativeType.twistedConjClasses_mk_eq_mk_iff_of_inv`,
   `TauCeti.MultiplicativeType.newtonCocharacter_eq_zero_of_inv`: if `σ` acts on `X` by inversion,
   the classes are determined by their cocharacters modulo `2`, and all Newton cocharacters vanish.
@@ -118,6 +119,29 @@ a rational cocharacter. -/
 noncomputable abbrev cocharacterAverage (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
     RationalCocharacterGroup k L H :=
   (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAverage l
+
+/-- The average of a cocharacter over the powers of `σ` is invariant under `σ`. -/
+@[simp]
+theorem rationalCocharacterRepresentation_cocharacterAverage (σ : L ≃ₐ[k] L)
+    (l : CocharacterGroup k L H) :
+    rationalCocharacterRepresentation k L H σ (cocharacterAverage σ l) =
+      cocharacterAverage σ l := by
+  have h : (ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual σ =
+      (cocharacterAut H σ).toAddMonoidHom.toIntLinearMap :=
+    LinearMap.ext fun l ↦ (cocharacterAut_apply σ l).symm
+  have htriv : Representation.trivial ℤ (L ≃ₐ[k] L) ℚ σ = LinearMap.id :=
+    LinearMap.ext fun q ↦ Representation.trivial_apply ℤ σ q
+  rw [rationalCocharacterRepresentation_def, tprod_apply, h, htriv, ← LinearMap.rTensor_def]
+  exact MulEquiv.rTensor_intDualAddEquiv_intDualAverage _ l
+
+/-- The average of cocharacters is additive if the group of characters is finitely generated. -/
+theorem cocharacterAverage_add [Group.FG (CharacterGroup k L H)] (σ : L ≃ₐ[k] L)
+    (l m : CocharacterGroup k L H) :
+    cocharacterAverage σ (l + m) = cocharacterAverage σ l + cocharacterAverage σ m :=
+  have ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
+  have hper (l : CocharacterGroup k L H) : l ∈ periodicPts (cocharacterAut H σ) :=
+    ⟨n, Nat.pos_of_ne_zero hn, MulEquiv.isPeriodicPt_intDualAddEquiv _ h l⟩
+  MulEquiv.intDualAverage_add _ (hper l) (hper m)
 
 variable (hsplit : SplitsOver k L H)
 
@@ -202,34 +226,34 @@ finitely generated and torsion-free. Let `o : Lˣ → ℤ` be a surjective `σ`-
 such that, for every `n ≠ 0`, each element of its kernel has the form `z / σⁿ z`. Then the
 `σ`-conjugacy classes of `T(L)` are in bijection with the coinvariants of `σ` on `Hom(X, ℤ)`, the
 class of `b` going to the class of its cocharacter `χ ↦ o (χ(b))`. -/
-noncomputable def twistedConjClassesEquiv :
+noncomputable def twistedConjClassesEquivCoinvariants :
     (σ : L →ₐ[k] L).TwistedConjClasses H ≃
       (cocharacterAut H σ).zpowersRepresentation.Coinvariants :=
   (MonoidHom.TwistedConjClasses.congr (splitPointsMulEquiv L hsplit)
     (splitPointsMulEquiv_comp_mapValue hsplit σ)).trans <|
       have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup k L H))
-      MonoidHom.conjCompClassesEquiv ho hsurj <|
+      MonoidHom.conjCompClassesEquivCoinvariants ho hsurj <|
         let ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
         ⟨n, h, hlang n hn⟩
 
 /-- The bijection sends the class of `b` to the class of the cocharacter of `b`. -/
 @[simp]
-theorem twistedConjClassesEquiv_mk (b : WithConv (H →ₐ[k] L)) :
-    twistedConjClassesEquiv hsplit ho hsurj hlang (.mk _ b) =
+theorem twistedConjClassesEquivCoinvariants_mk (b : WithConv (H →ₐ[k] L)) :
+    twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang (.mk _ b) =
       Coinvariants.mk (cocharacterAut H σ).zpowersRepresentation
         (cocharacterOfPoint hsplit o b).toAdd := by
   have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup k L H))
-  rw [twistedConjClassesEquiv, Equiv.trans_apply, MonoidHom.TwistedConjClasses.congr_mk,
-    MonoidHom.conjCompClassesEquiv_mk, cocharacterOfPoint_apply]
+  rw [twistedConjClassesEquivCoinvariants, Equiv.trans_apply, MonoidHom.TwistedConjClasses.congr_mk,
+    MonoidHom.conjCompClassesEquivCoinvariants_mk, cocharacterOfPoint_apply]
 
 /-- The class of points that corresponds to the class of a cocharacter `λ` is the class of `λ(u)`,
 for every `u` with `o u = 1`. -/
-theorem twistedConjClassesEquiv_symm_mk {u : Lˣ} (hu : o u = .ofAdd 1)
+theorem twistedConjClassesEquivCoinvariants_symm_mk {u : Lˣ} (hu : o u = .ofAdd 1)
     (l : CocharacterGroup k L H) :
-    (twistedConjClassesEquiv hsplit ho hsurj hlang).symm
+    (twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang).symm
         (Coinvariants.mk (cocharacterAut H σ).zpowersRepresentation l) =
       .mk _ (pointOfCocharacter hsplit u (.ofAdd l)) := by
-  rw [Equiv.symm_apply_eq, twistedConjClassesEquiv_mk,
+  rw [Equiv.symm_apply_eq, twistedConjClassesEquivCoinvariants_mk,
     cocharacterOfPoint_pointOfCocharacter hsplit hu, toAdd_ofAdd]
 
 include ho hsurj hlang in
@@ -240,8 +264,8 @@ theorem twistedConjClasses_mk_eq_mk_iff_of_inv
     (.mk _ b : (σ : L →ₐ[k] L).TwistedConjClasses H) = .mk _ c ↔
       ∃ m, m + m + (cocharacterOfPoint hsplit o b).toAdd =
         (cocharacterOfPoint hsplit o c).toAdd := by
-  rw [← (twistedConjClassesEquiv hsplit ho hsurj hlang).injective.eq_iff,
-    twistedConjClassesEquiv_mk, twistedConjClassesEquiv_mk,
+  rw [← (twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang).injective.eq_iff,
+    twistedConjClassesEquivCoinvariants_mk, twistedConjClassesEquivCoinvariants_mk,
     AddEquiv.zpowersRepresentation_mk_eq_mk_iff]
   refine exists_congr fun m ↦ ?_
   rw [cocharacterAut_eq_neg_of_inv hinv, AddEquiv.neg_apply, sub_neg_eq_add, add_right_comm]
@@ -276,24 +300,25 @@ theorem newtonCocharacter_mk (b : WithConv (H →ₐ[k] L)) :
 the class of points that corresponds to the class of a cocharacter `λ` is the average of `λ` over
 the powers of `σ`. -/
 @[simp]
-theorem newtonCocharacter_twistedConjClassesEquiv_symm_mk
+theorem newtonCocharacter_twistedConjClassesEquivCoinvariants_symm_mk
     [IsMulTorsionFree (CharacterGroup k L H)] (hsurj : Surjective o)
     (hlang : ∀ n ≠ 0, (o.ker : Set Lˣ) ⊆ Set.range (commutatorMap (Units.map (σ : L →* L))^[n]))
     (l : CocharacterGroup k L H) :
-    newtonCocharacter hsplit ho ((twistedConjClassesEquiv hsplit ho hsurj hlang).symm
+    newtonCocharacter hsplit ho ((twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang).symm
         (Coinvariants.mk (cocharacterAut H σ).zpowersRepresentation l)) =
       cocharacterAverage σ l := by
   obtain ⟨u, hu⟩ := hsurj (.ofAdd 1)
-  rw [twistedConjClassesEquiv_symm_mk hsplit ho hsurj hlang hu, newtonCocharacter_mk,
+  rw [twistedConjClassesEquivCoinvariants_symm_mk hsplit ho hsurj hlang hu, newtonCocharacter_mk,
     cocharacterOfPoint_pointOfCocharacter hsplit hu, toAdd_ofAdd]
 
 /-- **Newton cocharacters are invariant under `σ`.** -/
-theorem rTensor_cocharacterAut_newtonCocharacter (c : (σ : L →ₐ[k] L).TwistedConjClasses H) :
-    (cocharacterAut H σ).toIntLinearEquiv.toLinearMap.rTensor ℚ (newtonCocharacter hsplit ho c) =
+@[simp]
+theorem rationalCocharacterRepresentation_newtonCocharacter
+    (c : (σ : L →ₐ[k] L).TwistedConjClasses H) :
+    rationalCocharacterRepresentation k L H σ (newtonCocharacter hsplit ho c) =
       newtonCocharacter hsplit ho c := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
-  rw [newtonCocharacter_mk]
-  exact MulEquiv.rTensor_intDualAddEquiv_intDualAverage _ _
+  rw [newtonCocharacter_mk, rationalCocharacterRepresentation_cocharacterAverage]
 
 /-- If `σ` acts on the characters by inversion, all Newton cocharacters vanish. -/
 theorem newtonCocharacter_eq_zero_of_inv (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹)

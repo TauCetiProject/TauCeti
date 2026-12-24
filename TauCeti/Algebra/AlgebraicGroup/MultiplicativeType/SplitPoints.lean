@@ -72,8 +72,9 @@ over `L`. -/
 abbrev RationalCocharacterGroup : Type _ :=
   CocharacterGroup k L H ⊗[ℤ] ℚ
 
-/-- The affine group `Spec H` over `k` **splits over** `L`, that is, it becomes diagonalizable over
-`L`: the group-like elements span `L ⊗[k] H`. -/
+/-- The affine group `Spec H` over `k` **splits over** `L`: the group-like elements span
+`L ⊗[k] H`. If `L` has no zero divisors and `L ⊗[k] H` is torsion-free over `L`, for instance if `L`
+is a field, this says that `Spec H` becomes diagonalizable over `L`. -/
 abbrev SplitsOver : Prop :=
   Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤
 

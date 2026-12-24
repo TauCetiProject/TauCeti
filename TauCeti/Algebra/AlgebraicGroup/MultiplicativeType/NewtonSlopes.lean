@@ -147,7 +147,8 @@ private theorem sum_pow_smul_eq_mul_dualTensorHom_cocharacterAverage {n : ℕ} (
     (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
     ((∑ j ∈ Finset.range n, l (.ofMul (σ ^ (j + 1) • χ)) : ℤ) : ℚ) =
       n * dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul χ) := by
-  rw [MulEquiv.dualTensorHom_intDualAverage_apply _ hn hσ,
+  rw [MulEquiv.dualTensorHom_intDualAverage_apply _ hn
+      (MulEquiv.isPeriodicPt_intDualAddEquiv _ hσ l),
     mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn), ← Finset.sum_range_reflect]
   -- reversing the sum over a period turns `σ` into `σ⁻¹`
   refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ congrArg (fun x ↦ l (.ofMul x)) ?_)

@@ -450,9 +450,7 @@ theorem toCoinvariants_injective_iff (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g)
   have hκ' : κ.comp σ = (τ.toMultiplicative : Multiplicative A →* Multiplicative A).comp κ :=
     MonoidHom.ext fun g ↦ Multiplicative.toAdd.injective (by simp [hκ])
   have h : toCoinvariants κ hκ = τ.twistedConjClassesEquivCoinvariants ∘ map κ hκ' :=
-    funext fun c ↦ by
-      obtain ⟨b, rfl⟩ := mk_surjective σ c
-      simp
+    (eq_toCoinvariants hκ fun b ↦ by simp).symm
   rw [h, Equiv.comp_injective, map_injective_iff hκ' hs]
 
 end MonoidHom.TwistedConjClasses

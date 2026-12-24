@@ -55,8 +55,8 @@ transcendence degree over both `E` and `E^{ur}`.
   `x ∈ 𝒪[Breve E]`.
 * `TauCeti.MaxUnramifiedCompletion.exists_residue_integerFrobenius_eq_pow`: `σ` lifts a nontrivial
   power `x ↦ x^(p^f)` of the Frobenius of `𝓀[Breve E]`.
-* `TauCeti.MaxUnramifiedCompletion.ker_ordHom_subset_range_commutatorMap`: Lang's theorem for the
-  units of `Breve E`: for `n ≠ 0`, every unit of `𝒪[Breve E]` has the form `z / σⁿ z`.
+* `TauCeti.MaxUnramifiedCompletion.ker_ordHom_subset_range_commutatorMap_iterate`: Lang's theorem
+  for the units of `Breve E`: for `n ≠ 0`, every unit of `𝒪[Breve E]` has the form `z / σⁿ z`.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
@@ -257,7 +257,7 @@ theorem ordHom_comp_frobenius :
 
 /-- **Lang's theorem for the units of `Breve E`**: for `n ≠ 0`, every unit of the valuation ring of
 `Breve E` has the form `z / σⁿ z`. -/
-theorem ker_ordHom_subset_range_commutatorMap {n : ℕ} (hn : n ≠ 0) :
+theorem ker_ordHom_subset_range_commutatorMap_iterate {n : ℕ} (hn : n ≠ 0) :
     ((ordHom E).ker : Set (Breve E)ˣ) ⊆
       Set.range (MonoidHom.commutatorMap (Units.map (frobenius E : Breve E →* Breve E))^[n]) := by
   intro u hu

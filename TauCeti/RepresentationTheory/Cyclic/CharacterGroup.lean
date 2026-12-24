@@ -38,8 +38,8 @@ and `b` is a value of the Lang map of the `n`-th iterate of the endomorphism of 
 * `MonoidHom.toIntDual o`: the homomorphism `b ↦ o ∘ b` from `X →* U` to `X^∨`.
 * `MonoidHom.ofIntDual u`: the homomorphism from `X^∨` to `X →* U` sending `λ` to
   `x ↦ u ^ λ(x)`.
-* `MonoidHom.conjCompClassesEquiv`: the bijection from the twisted conjugacy classes of `X →* U` to
-  the coinvariants of `s` on `X^∨`.
+* `MonoidHom.conjCompClassesEquivCoinvariants`: the bijection from the twisted conjugacy classes of
+  `X →* U` to the coinvariants of `s` on `X^∨`.
 * `MulEquiv.intDualAverage`: the average of an element of `X^∨` under `s`, in `X^∨ ⊗ ℚ`.
 
 ## Main results
@@ -219,8 +219,8 @@ group `U`. Let `o : U →* ℤ` be `φ`-invariant and surjective, and suppose th
 `sⁿ = 1` such that every element of the kernel of `o` has the form `z / φⁿ z`. Then `b ↦ o ∘ b` is a
 bijection from the classes of `X →* U` under twisted conjugation `b ↦ g b (φ ∘ g ∘ s⁻¹)⁻¹` to the
 coinvariants of `s` on the dual of `X`. -/
-noncomputable def conjCompClassesEquiv [Module.Projective ℤ (Additive X)] (ho : o.comp φ = o)
-    (hsurj : Surjective o)
+noncomputable def conjCompClassesEquivCoinvariants [Module.Projective ℤ (Additive X)]
+    (ho : o.comp φ = o) (hsurj : Surjective o)
     (h : ∃ n, (∀ x, IsPeriodicPt s n x) ∧ (o.ker : Set U) ⊆ Set.range (commutatorMap φ^[n])) :
     (conjComp s φ).TwistedConjClasses ≃ s.intDualAddEquiv.zpowersRepresentation.Coinvariants :=
   Equiv.ofBijective
@@ -240,19 +240,19 @@ variable [Module.Projective ℤ (Additive X)] (ho : o.comp φ = o) (hsurj : Surj
 
 /-- The bijection sends the class of `b` to the class of `o ∘ b`. -/
 @[simp]
-theorem conjCompClassesEquiv_mk (b : X →* U) :
-    conjCompClassesEquiv ho hsurj h (.mk _ b) =
+theorem conjCompClassesEquivCoinvariants_mk (b : X →* U) :
+    conjCompClassesEquivCoinvariants ho hsurj h (.mk _ b) =
       Coinvariants.mk s.intDualAddEquiv.zpowersRepresentation (toIntDual o b).toAdd :=
   TwistedConjClasses.toCoinvariants_mk (toAdd_toIntDual_conjComp ho) b
 
 /-- The inverse of the bijection sends the class of `λ` to the class of `x ↦ u ^ λ(x)`, for every
 `u` with `o u = 1`. -/
-theorem conjCompClassesEquiv_symm_mk {u : U} (hu : o u = .ofAdd 1)
+theorem conjCompClassesEquivCoinvariants_symm_mk {u : U} (hu : o u = .ofAdd 1)
     (l : Module.Dual ℤ (Additive X)) :
-    (conjCompClassesEquiv ho hsurj h).symm
+    (conjCompClassesEquivCoinvariants ho hsurj h).symm
         (Coinvariants.mk s.intDualAddEquiv.zpowersRepresentation l) =
       .mk _ (ofIntDual u (.ofAdd l)) := by
-  rw [Equiv.symm_apply_eq, conjCompClassesEquiv_mk, toIntDual_ofIntDual hu, toAdd_ofAdd]
+  rw [Equiv.symm_apply_eq, conjCompClassesEquivCoinvariants_mk, toIntDual_ofIntDual hu, toAdd_ofAdd]
 
 end
 
@@ -293,35 +293,37 @@ theorem intDualAverage_add_sub {m : Module.Dual ℤ (Additive X)}
 /-- The average of `λ` is `0` if `λ` is not periodic under `s`. -/
 theorem intDualAverage_of_notMem_periodicPts {l : Module.Dual ℤ (Additive X)}
     (hl : l ∉ periodicPts s.intDualAddEquiv) : s.intDualAverage l = 0 := by
-  rw [intDualAverage, MonoidHom.newtonPoint_of_not_exists, map_zero]
-  rintro ⟨n, x, h⟩
-  have hs : Semiconj Multiplicative.toAdd
-      (AddMonoidHom.toMultiplicative (s.intDualAddEquiv : _ →+ _)) s.intDualAddEquiv :=
-    fun y ↦ by simp
-  exact hl ⟨n, Nat.pos_of_ne_zero h.ne_zero, h.isPeriodicPt.map hs⟩
+  rw [intDualAverage, MonoidHom.newtonPoint_constVAddHom_of_notMem_periodicPts hl, map_zero]
+
+/-- The average is additive on the elements which are periodic under `s`. -/
+theorem intDualAverage_add {l m : Module.Dual ℤ (Additive X)}
+    (hl : l ∈ periodicPts s.intDualAddEquiv) (hm : m ∈ periodicPts s.intDualAddEquiv) :
+    s.intDualAverage (l + m) = s.intDualAverage l + s.intDualAverage m := by
+  rw [intDualAverage, MonoidHom.newtonPoint_constVAddHom_add hl hm, map_add, intDualAverage,
+    intDualAverage]
 
 /-- **The average of an element of the dual is invariant under `s`.** -/
 theorem rTensor_intDualAddEquiv_intDualAverage (l : Module.Dual ℤ (Additive X)) :
-    s.intDualAddEquiv.toIntLinearEquiv.toLinearMap.rTensor ℚ (s.intDualAverage l) =
+    s.intDualAddEquiv.toAddMonoidHom.toIntLinearMap.rTensor ℚ (s.intDualAverage l) =
       s.intDualAverage l := by
-  by_cases hl : l ∈ periodicPts s.intDualAddEquiv
-  · obtain ⟨n, hn, h⟩ := hl
-    rw [s.intDualAverage_eq hn.ne' h, LinearMap.rTensor_tmul, map_sum]
-    congr 1
-    have hsum := (Finset.sum_range_succ' (s.intDualAddEquiv^[·] l) n).symm.trans
-      (Finset.sum_range_succ (s.intDualAddEquiv^[·] l) n)
-    rw [h.eq, iterate_zero_apply, add_left_inj] at hsum
-    simpa [iterate_succ_apply'] using hsum
-  · rw [s.intDualAverage_of_notMem_periodicPts hl, map_zero]
+  have h (x : ℚ ⊗[ℤ] Module.Dual ℤ (Additive X)) :
+      s.intDualAddEquiv.toAddMonoidHom.toIntLinearMap.rTensor ℚ (TensorProduct.comm ℤ ℚ _ x) =
+        TensorProduct.comm ℤ ℚ _
+          (s.intDualAddEquiv.toAddMonoidHom.toIntLinearMap.baseChange ℚ x) := by
+    induction x with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul q m => simp
+  rw [intDualAverage, h]
+  exact congrArg _ (MonoidHom.baseChange_newtonPoint_constVAddHom _ l)
 
-/-- If `sⁿ = 1`, the pairing of the average of `λ` with `x` is the average of `λ(s⁻ⁱ x)` over
+/-- If `sⁿ λ = λ`, the pairing of the average of `λ` with `x` is the average of `λ(s⁻ⁱ x)` over
 `i < n`. -/
-theorem dualTensorHom_intDualAverage_apply {n : ℕ} (hn : n ≠ 0) (hs : ∀ x, IsPeriodicPt s n x)
-    (l : Module.Dual ℤ (Additive X)) (x : X) :
+theorem dualTensorHom_intDualAverage_apply {n : ℕ} (hn : n ≠ 0) {l : Module.Dual ℤ (Additive X)}
+    (hl : IsPeriodicPt s.intDualAddEquiv n l) (x : X) :
     dualTensorHom ℤ _ ℚ (s.intDualAverage l) (.ofMul x) =
       (∑ i ∈ Finset.range n, l (.ofMul (s.symm^[i] x)) : ℤ) / n := by
-  rw [s.intDualAverage_eq hn (s.isPeriodicPt_intDualAddEquiv hs l), dualTensorHom_apply,
-    LinearMap.sum_apply, zsmul_eq_mul, div_eq_mul_inv]
+  rw [s.intDualAverage_eq hn hl, dualTensorHom_apply, LinearMap.sum_apply, zsmul_eq_mul,
+    div_eq_mul_inv]
   simp only [iterate_intDualAddEquiv_apply_ofMul]
 
 end MulEquiv
