@@ -124,19 +124,14 @@ theorem exists_charpoly_apply_eq_of_range_eq_range_mapGL {k K G : Type*} [Field 
     have h4 := mul_inv_cancel₀ (show (2 : K) ≠ 0 by exact_mod_cast hK 2 two_pos (by omega))
     rw [h'] at h4
     exact hK 3 three_pos (by omega) (by push_cast; linear_combination h4)
-  have hd (s : SpecialLinearGroup (Fin 2) (ZMod p)) : ∃ g, (((MulAut.conj Q).toMonoidHom.comp
-      ((GeneralLinearGroup.map f).comp ρ)) g : Matrix (Fin 2) (Fin 2) K) =
-        (s : Matrix (Fin 2) (Fin 2) (ZMod p)).map (algebraMap (ZMod p) K) :=
-    let ⟨g, hg⟩ := hρ.ge ⟨s, rfl⟩
-    ⟨g, (congrArg Units.val hg).trans (mapGL_coe_matrix s)⟩
-  obtain ⟨g, hg⟩ := hd ⟨!![2, 0; 0, 2⁻¹], by simp [Matrix.det_fin_two, h2]⟩
+  obtain ⟨g, hg⟩ := exists_innerAut_map_eq_of_range_mapGL_le hρ.ge
+    ⟨!![2, 0; 0, 2⁻¹], by simp [Matrix.det_fin_two, h2]⟩
   refine ⟨g, Polynomial.map_injective f f.injective ?_⟩
-  rw [← Matrix.charpoly_map]
-  convert congrArg Matrix.charpoly hg using 1
-  · simp [Matrix.coe_units_inv]
-  · rw [show (!![2, 0; 0, 2⁻¹] : Matrix (Fin 2) (Fin 2) (ZMod p)).map (algebraMap (ZMod p) K) =
-        Matrix.diagonal ![2, 2⁻¹] by ext i j; fin_cases i <;> fin_cases j <;> simp [map_ofNat],
-      Matrix.charpoly_diagonal]
-    simp [Fin.prod_univ_two, map_ofNat]
+  rw [← Matrix.charpoly_map, ← Matrix.charpoly_units_conj Q, ← Matrix.coe_units_inv,
+    ← GeneralLinearGroup.innerAut_apply, hg,
+    show (!![2, 0; 0, 2⁻¹] : Matrix (Fin 2) (Fin 2) (ZMod p)).map (algebraMap (ZMod p) K) =
+      Matrix.diagonal ![2, 2⁻¹] by ext i j; fin_cases i <;> fin_cases j <;> simp [map_ofNat],
+    Matrix.charpoly_diagonal]
+  simp [Fin.prod_univ_two, map_ofNat]
 
 end TauCeti

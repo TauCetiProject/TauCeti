@@ -23,6 +23,7 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 import TauCeti.RepresentationTheory.Homological.ContCohomology.UnipotentDetection
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # Existence of Taylor–Wiles data detecting a space of classes
@@ -32,10 +33,13 @@ a discrete `G_F`-module over `k` on which `ker ρbar` acts trivially, and `V` a 
 space of classes in `H¹(G_F, M)`. Suppose every nonzero `x ∈ V` is *detected* by some `σ ∈ G_F`:
 the cyclotomic character mod `p ^ N` is trivial at `σ`, `ρbar σ` has two distinct eigenvalues in
 `k`, and no cocycle representing `x` takes at `σ` a value in `(σ - 1) M`
-(`H1.evalCoinvariants σ x ≠ 0`). Then for every finite set `S` of places, every finite set `B`
-of excluded places and every `q ≥ dim V` there is a Taylor–Wiles datum of level `N` with exactly `q`
-places, outside `S` and `B` and of residue degree one over `ℚ`, such that a class of `V` vanishing
-on a decomposition group above each of its places is zero
+(`H1.evalCoinvariants σ x ≠ 0`). Suppose also that some `σ ∈ G_F`, not required to detect any class,
+has trivial cyclotomic character mod `p ^ N` and two distinct eigenvalues of `ρbar σ` in `k`; it
+supplies the places beyond those needed for detection, and is an extra condition only when `V = 0`.
+Then for every finite set `S` of places, every finite set `B` of excluded places and every
+`q ≥ dim V` there is a Taylor–Wiles datum of level `N` with exactly `q` places, outside `S` and `B`
+and of residue degree one over `ℚ`, such that a class of `V` vanishing on a decomposition group
+above each of its places is zero
 (`TauCeti.GaloisRep.TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero`).
 
 The places come from Chebotarev's density theorem. A cocycle `z` representing `x` is continuous
@@ -107,7 +111,8 @@ theorem exists_frobeniusPrimeSet_forall_of_le_ker {U : Subgroup (Field.absoluteG
           (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly) ∧
         ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
           Q.under (𝓞 F) = v.asIdeal ∧ ∃ τ, IsArithFrobAtIntegralPrime τ Q ∧ σ⁻¹ * τ ∈ U := by
-  obtain ⟨L, C, hLC⟩ := exists_frobeniusPrimeSet_subset_of_isOpen hU σ
+  obtain ⟨L, C, hLC⟩ :=
+    exists_frobeniusPrimeSet_forall_isArithFrobAtIntegralPrime_mem_of_isOpen hU σ
   refine ⟨L, C, fun v hv hp ↦ ?_⟩
   obtain ⟨Q, hQ, hQv, hIU, hfrob⟩ := hLC v hv
   have := hQ.isPrime
@@ -160,31 +165,28 @@ theorem exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero
             explicitRes1 (Field.absoluteGaloisGroup F) M (decompositionGroup F Q) x ≠ 0 := by
   induction x using QuotientAddGroup.induction_on with
   | H z =>
-  -- `z` vanishes on an open subgroup `U` of `ker ρbar ∩ ker χ`, since `M` is discrete.
-  let U : Subgroup (Field.absoluteGaloisGroup F) :=
-    { carrier := {u | u ∈ ρbar.ker ⊓ (localModularCyclotomicCharacter F (p ^ N)).ker ∧
-        (z : Field.absoluteGaloisGroup F → M) u = 0}
-      mul_mem' := fun ha hb ↦ ⟨mul_mem ha.1 hb.1, by
-        rw [(mem_Z1_iff.1 z.property).2, ha.2, hb.2, smul_zero, add_zero]⟩
-      one_mem' := ⟨one_mem _, map_one_of_mem_Z1 z.property⟩
-      inv_mem' := fun {a} ha ↦ ⟨inv_mem ha.1, by
-        rw [← smul_eq_zero_iff_eq a, map_inv_of_mem_Z1 z.property, ha.2, neg_zero]⟩ }
-  have hU : IsOpen (U : Set (Field.absoluteGaloisGroup F)) :=
-    (hρ.inter (isOpen_ker_localModularCyclotomicCharacter F (p ^ N))).inter
-      ((mem_Z1_iff.1 z.property).1.isOpen_preimage {0} (isOpen_discrete _))
-  obtain ⟨L, C, h⟩ := exists_frobeniusPrimeSet_forall_of_le_ker hU (fun _ hu ↦ hu.1.1)
-    (fun _ hu ↦ hu.1.2) hσ
+  -- `z` vanishes on an open subgroup of `ker ρbar ∩ ker χ`, since `M` is discrete.
+  have hz := mem_Z1_iff.1 z.property
+  have hU : IsOpen ((ρbar.ker ⊓ (localModularCyclotomicCharacter F (p ^ N)).ker ⊓
+      groupCohomology.zeroLocus hz.2 : Subgroup (Field.absoluteGaloisGroup F)) :
+        Set (Field.absoluteGaloisGroup F)) := by
+    rw [Subgroup.coe_inf, Subgroup.coe_inf, groupCohomology.coe_zeroLocus]
+    exact (hρ.inter (isOpen_ker_localModularCyclotomicCharacter F (p ^ N))).inter
+      (hz.1.isOpen_preimage {0} (isOpen_discrete _))
+  obtain ⟨L, C, h⟩ := exists_frobeniusPrimeSet_forall_of_le_ker hU
+    (inf_le_left.trans inf_le_left) (inf_le_left.trans inf_le_right) hσ
   refine ⟨L, C, fun v hv hp ↦ ?_⟩
   obtain ⟨hcard, hin, hchar, Q, hQ, hQv, τ, hτ, hστ⟩ := h v hv hp
   refine ⟨hcard, hin, hchar, fun Q' hQ' hQ'v h0 ↦ hx ?_⟩
-  -- Otherwise `x` evaluates to zero at `τ ∈ D_Q`, hence at `σ`, as `σ⁻¹ τ ∈ U`.
+  -- Otherwise `x` evaluates to zero at `τ ∈ D_Q`, hence at `σ`, since `z` vanishes at `σ⁻¹ τ`.
   have := hQ.isPrime
   have := hQ'.isPrime
   rw [explicitRes1_decompositionGroup_eq_zero_iff_of_under_eq (hQ'v.trans hQv.symm)] at h0
   have hτ0 := (decompositionGroup F Q).evalCoinvariants_eq_zero_of_explicitRes1_eq_zero
     hτ.mem_stabilizer h0
   rw [← mul_inv_cancel_left σ τ] at hτ0
-  exact (H1.evalCoinvariants_mk_mul_eq_zero_iff z σ (hM _ hστ.1.1) hστ.2).1 hτ0
+  exact (H1.evalCoinvariants_mk_mul_eq_zero_iff z σ (hM _ hστ.1.1)
+    ((groupCohomology.mem_zeroLocus hz.2).1 hστ.2)).1 hτ0
 
 /-- **Existence of Taylor–Wiles data detecting a space of classes.** Let `ρbar` have open kernel,
 `M` a discrete `G_F`-module over `k` on which `ker ρbar` acts trivially, and `V` a
@@ -245,8 +247,8 @@ theorem TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero [Module k M]
     (by
       obtain ⟨σ, hσ, α, β, hαβ, hσc⟩ := hpad
       obtain ⟨L, C, h⟩ := exists_frobeniusPrimeSet_forall_of_le_ker
-        (hρ.inter (isOpen_ker_localModularCyclotomicCharacter F (p ^ N))) inf_le_left inf_le_right
-        hσ
+        (by simpa using hρ.inter (isOpen_ker_localModularCyclotomicCharacter F (p ^ N)))
+        inf_le_left inf_le_right hσ
       refine ⟨L, C, hS.toFinset ∪ hP.toFinset, fun v hv hvE ↦ ?_⟩
       obtain ⟨hcard, hin, hchar, -⟩ := h v hv (hE hvE).2
       exact ⟨(hE hvE).1, hcard, hin, α, β, hαβ, fun τ hτ ↦ (hchar τ hτ).trans hσc⟩)

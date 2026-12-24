@@ -279,7 +279,8 @@ theorem nontrivial_ker_traceLinearMap_iff [Nontrivial R] :
     by_contra hn
     rw [not_nontrivial_iff_subsingleton] at hn
     refine hZ (Subtype.ext (ext fun i j ↦ ?_))
-    have hZ0 : trace Z.val = 0 := Z.property
+    have hZ0 : trace Z.val = 0 := by
+      simpa only [LinearMap.mem_ker, traceLinearMap_apply] using Z.property
     rw [Subsingleton.elim j i]
     simpa [trace, Fintype.sum_subsingleton _ i] using hZ0
   · obtain ⟨i, j, hij⟩ := h.exists_pair_ne

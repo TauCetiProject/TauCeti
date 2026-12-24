@@ -12,7 +12,6 @@ public import TauCeti.GroupTheory.PGroup.MaximalQuotient
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.FieldTheory.Finite.Card
@@ -124,13 +123,12 @@ namespace TauCeti.GaloisRep
 
 variable {F : Type*} [Field F] {k : Type*} [Field k]
 
-open scoped Pointwise in
 /-- **Frobenius characteristic polynomials at an unramified place.** If the inertia group at every
 maximal ideal of `O` above `v` lies in the kernel of `ρ : G_F →* GL_n(R)`, then `ρ σ` and `ρ τ`
 have the same characteristic polynomial for any two arithmetic Frobenius lifts `σ, τ` at primes
 above `v`. -/
-theorem charpoly_apply_eq_of_mem_frobeniusSet [PerfectField F] {n R : Type*} [Fintype n]
-    [DecidableEq n] [CommRing R] {ρ : Field.absoluteGaloisGroup F →* GL n R}
+theorem charpoly_apply_eq_of_mem_frobeniusSet {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] {ρ : Field.absoluteGaloisGroup F →* GL n R}
     {v : HeightOneSpectrum (𝓞 F)}
     (hin : ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
       Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρ.ker)
@@ -142,13 +140,10 @@ theorem charpoly_apply_eq_of_mem_frobeniusSet [PerfectField F] {n R : Type*} [Fi
   subst hw hw'
   have := hQ.isPrime
   have := hQ'.isPrime
-  -- `Q' = g • Q`, and `g⁻¹ τ g` is a Frobenius lift at `Q`, differing from `σ` by inertia.
-  obtain ⟨g, rfl⟩ := exists_smul_eq_of_under_eq Q Q' (hQw.trans hQ'w'.symm)
-  have h := hτQ'.conj g⁻¹
-  rw [inv_smul_smul, inv_inv] at h
-  have hker : σ * (g⁻¹ * τ * g)⁻¹ ∈ ρ.ker := hin Q hQ hQw (hσQ.mul_inv_mem_inertia h)
-  rw [MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one] at hker
-  simp [hker, coe_units_inv]
+  obtain ⟨g, hg⟩ :=
+    exists_apply_eq_conj_of_inertiaGroup_le_ker hQw hQ'w' (hin Q' hQ' hQ'w') hσQ hτQ'
+  rw [hg, map_mul, map_mul, map_inv, Units.val_mul, Units.val_mul, coe_units_inv,
+    charpoly_units_conj]
 
 /-- A *Taylor–Wiles datum of level `N`* for a rank-two residual representation
 `ρbar : G_F →* GL (Fin 2) k`, relative to a set `S` of finite places of `F` and a natural number

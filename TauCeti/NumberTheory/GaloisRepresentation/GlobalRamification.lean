@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import Mathlib.RepresentationTheory.Character
 import TauCeti.LinearAlgebra.Charpoly.Trace
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.Dual
@@ -273,7 +273,6 @@ theorem IsUnramifiedOutside.of_surjective {S : Set (HeightOneSpectrum (𝓞 F))}
   rw [isUnramifiedOutside_iff_ramificationSet_subset] at h ⊢
   exact (ramificationSet_subset_of_surjective f hf).trans h
 
-open Pointwise in
 /-- At a place `v` where `ρ` is unramified, the images of arithmetic Frobenius lifts `Φ`, `Φ'` at
 maximal ideals `Q`, `Q'` of `O` above `v` are conjugate: `ρ Φ' = ρ (τ Φ τ⁻¹)` for some `τ`. -/
 theorem IsUnramifiedAt.exists_apply_eq_conj (h : ρ.IsUnramifiedAt v)
@@ -281,17 +280,11 @@ theorem IsUnramifiedAt.exists_apply_eq_conj (h : ρ.IsUnramifiedAt v)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
     (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
-    ∃ τ, ρ Φ' = ρ (τ * Φ * τ⁻¹) := by
-  have := RingOfIntegers.charZero_of_heightOneSpectrum v
-  -- `Q' = τ • Q`, so `τ Φ τ⁻¹` and `Φ'` are Frobenius lifts at `Q'` and differ by inertia there.
+    ∃ τ, ρ Φ' = ρ (τ * Φ * τ⁻¹) :=
   have := hQ.isPrime
   have := hQ'.isPrime
-  obtain ⟨τ, rfl⟩ := GaloisRep.exists_smul_eq_of_under_eq Q Q' (hQv.trans hQ'v.symm)
-  have hi : Φ' * (τ * Φ * τ⁻¹)⁻¹ ∈ GaloisRep.inertiaGroup F (τ • Q) :=
-    hΦ'.mul_inv_mem_inertia (hΦ.conj τ)
-  have h1 : ρ (Φ' * (τ * Φ * τ⁻¹)⁻¹) = 1 := isUnramifiedAt_iff.1 h _ hQ' hQ'v _ hi
-  refine ⟨τ, ?_⟩
-  rw [← one_mul (ρ (τ * Φ * τ⁻¹)), ← h1, ← map_mul, inv_mul_cancel_right]
+  GaloisRep.exists_apply_eq_conj_of_inertiaGroup_le_ker (φ := ρ.toRepresentation) hQv hQ'v
+    (h Q' hQ' hQ'v) hΦ hΦ'
 
 end Predicates
 

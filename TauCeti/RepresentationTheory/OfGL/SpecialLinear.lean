@@ -10,10 +10,12 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.OfGL
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Adjoint
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # The trace-zero adjoint representation of the special linear group
@@ -44,12 +46,16 @@ element, so the invariants vanish exactly when `2` is a non-zero-divisor.
 The statements about `U` and `Uᵀ` are made for any homomorphism `ρ : G →* GL(2, A)` whose image
 contains them, such as `SL(2, 𝔽₅)` acting on trace-zero matrices over an extension of `𝔽₅`.
 
-Over a field in which `2 ≠ 0`, the same computation shows that `ad⁰ ρ` is irreducible: a nonzero
-invariant subspace contains `e`, hence `f = [[0, 0], [1, 0]]` and `h = [[1, 0], [0, -1]]`.
+Over a field in which `2 ≠ 0`, `ad⁰ ρ` is moreover irreducible when the image of `ρ` contains `U`
+and `Uᵀ`, since a nonzero space of trace-zero matrices stable under conjugation by both is
+everything (`TauCeti.eq_ker_traceLinearMap_of_conj_mem`).
 Irreducibility descends from `g ↦ Q f(ρ g) Q⁻¹` to `ρ` along a field embedding `f`, so `ad⁰ ρ` is
 irreducible whenever a conjugate of the image of `ρ` over an extension contains `SL(2, 𝔽_p)`, for
 `p` odd. Finally, for every `g`, the endomorphism `Ad(ρ g) - 1` of `ad⁰` is never surjective in rank
-two: the trace-zero part `2 ρ(g) - tr ρ(g)` of `ρ g` is fixed by it.
+two over a field. Its kernel, the trace-zero matrices commuting with `ρ g`, is nonzero: it contains
+`2 ρ(g) - tr ρ(g)`, which is nonzero unless `2 = 0` or `ρ g` is scalar, and it contains `1` in the
+first of these cases and `e` in the second. An endomorphism of a finite-dimensional space that is
+not injective is not surjective.
 
 ## Main results
 
@@ -249,7 +255,8 @@ theorem range_adZeroRepresentation_sub_one_ne_top (ρ : G →* GL (Fin 2) k) (g 
   have hinj := LinearMap.injective_iff_surjective.2 (LinearMap.range_eq_top.1 h)
   have hfix (X : Matrix (Fin 2) (Fin 2) k) (hX : trace X = 0)
       (hc : Commute (ρ g : Matrix (Fin 2) (Fin 2) k) X) : X = 0 := by
-    have h0 : (⟨X, hX⟩ : LinearMap.ker (traceLinearMap (Fin 2) k k)) = 0 := hinj <| by
+    have h0 : (⟨X, by simpa using hX⟩ : LinearMap.ker (traceLinearMap (Fin 2) k k)) = 0 := by
+      refine hinj ?_
       rw [map_zero, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
       exact (adZeroRepresentation_apply_eq_self_iff ρ g _).2 hc
     exact congrArg Subtype.val h0
@@ -272,52 +279,24 @@ theorem isIrreducible_adZeroRepresentation (ρ : G →* GL (Fin 2) k) {u v : G}
     (hu : (ρ u : Matrix (Fin 2) (Fin 2) k) = !![1, 1; 0, 1])
     (hv : (ρ v : Matrix (Fin 2) (Fin 2) k) = !![1, 0; 1, 1]) (h2 : (2 : k) ≠ 0) :
     (adZeroRepresentation ρ).IsIrreducible := by
-  -- Coordinates `[[x, y], [z, -x]]` on the trace-zero matrices.
-  let T (x y z : k) : LinearMap.ker (traceLinearMap (Fin 2) k k) := ⟨!![x, y; z, -x], by simp⟩
-  have hT (X : LinearMap.ker (traceLinearMap (Fin 2) k k)) : ∃ x y z, X = T x y z := by
-    have htr : trace X.val = 0 := X.property
-    rw [trace_fin_two, add_eq_zero_iff_neg_eq] at htr
-    exact ⟨X.val 0 0, X.val 0 1, X.val 1 0, Subtype.ext ((eta_fin_two _).trans (by rw [← htr]))⟩
-  have hsmul (c x y z : k) : c • T x y z = T (c * x) (c * y) (c * z) := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [T]
-  have hadd (x y z x' y' z' : k) : T x y z + T x' y' z' = T (x + x') (y + y') (z + z') := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [T]; ring
   have : Nontrivial (LinearMap.ker (traceLinearMap (Fin 2) k k)) :=
     nontrivial_ker_traceLinearMap_iff.2 inferInstance
-  refine ⟨fun W ↦ or_iff_not_imp_left.2 fun hW ↦ ?_⟩
-  -- `Ad(U) - 1` and `Ad(Uᵀ) - 1` preserve `W`; in coordinates they are as follows.
-  have hWU {x y z : k} (h : T x y z ∈ W.toSubmodule) : T z (-2 * x - z) 0 ∈ W.toSubmodule := by
-    convert sub_mem (W.apply_mem_toSubmodule u h) h using 1
-    have hui : ((ρ u)⁻¹ : GL (Fin 2) k).val = !![1, -1; 0, 1] := by
-      rw [coe_units_inv, hu, inv_def, adjugate_fin_two_of]; simp
-    ext i j; fin_cases i <;> fin_cases j <;> simp [T, adRepresentation_apply, hu, hui]
-    ring
-  have hWV {x y z : k} (h : T x y z ∈ W.toSubmodule) : T (-y) 0 (2 * x - y) ∈ W.toSubmodule := by
-    convert sub_mem (W.apply_mem_toSubmodule v h) h using 1
-    have hvi : ((ρ v)⁻¹ : GL (Fin 2) k).val = !![1, 0; -1, 1] := by
-      rw [coe_units_inv, hv, inv_def, adjugate_fin_two_of]; simp
-    ext i j; fin_cases i <;> fin_cases j <;> simp [T, adRepresentation_apply, hv, hvi]
-    ring
-  -- `W` contains `e = [[0, 1], [0, 0]]`, then `f = [[0, 0], [1, 0]]` and `h = [[1, 0], [0, -1]]`.
-  have he : T 0 1 0 ∈ W.toSubmodule := by
-    have key {c : k} (hc : c ≠ 0) (h : T 0 c 0 ∈ W.toSubmodule) : T 0 1 0 ∈ W.toSubmodule := by
-      simpa [hsmul, hc] using W.toSubmodule.smul_mem c⁻¹ h
-    obtain ⟨X, hX, hX0⟩ := W.toSubmodule.ne_bot_iff.1 fun h ↦
-      hW (Subrepresentation.toSubmodule_injective h)
-    obtain ⟨x, y, z, rfl⟩ := hT X
-    rcases eq_or_ne z 0 with rfl | hz
-    · rcases eq_or_ne x 0 with rfl | hx
-      · exact key (fun hy ↦ hX0 (by subst hy; ext i j; fin_cases i <;> fin_cases j <;> simp [T])) hX
-      · exact key (mul_ne_zero (neg_ne_zero.2 h2) hx) (by simpa using hWU hX)
-    · exact key (mul_ne_zero (neg_ne_zero.2 h2) hz) (by simpa using hWU (hWU hX))
-  have hf : T 0 0 1 ∈ W.toSubmodule := by
-    simpa [hsmul, h2] using W.toSubmodule.smul_mem (-2)⁻¹ (hWV (hWV he))
-  have hh : T 1 0 0 ∈ W.toSubmodule := by
-    simpa [hadd] using add_mem (hWU hf) he
-  refine Subrepresentation.toSubmodule_injective (eq_top_iff.2 fun X _ ↦ ?_)
-  obtain ⟨x, y, z, rfl⟩ := hT X
-  simpa [hsmul, hadd] using add_mem (add_mem (W.toSubmodule.smul_mem x hh)
-    (W.toSubmodule.smul_mem y he)) (W.toSubmodule.smul_mem z hf)
+  refine ⟨fun W ↦ or_iff_not_imp_left.2 fun hW ↦ Subrepresentation.toSubmodule_injective ?_⟩
+  -- Regard `W` as a space of matrices, stable under conjugation by `U` and `Uᵀ`.
+  have hinj := Submodule.map_injective_of_injective
+    (LinearMap.ker (traceLinearMap (Fin 2) k k)).subtype_injective
+  have hconj (g : G) (X) (hX : X ∈ W.toSubmodule.map (Submodule.subtype _)) :
+      (ρ g : Matrix (Fin 2) (Fin 2) k) * X * ((ρ g)⁻¹ : GL (Fin 2) k) ∈
+        W.toSubmodule.map (Submodule.subtype _) := by
+    obtain ⟨Y, hY, rfl⟩ := Submodule.mem_map.1 hX
+    exact Submodule.mem_map.2 ⟨_, W.apply_mem_toSubmodule g hY, by simp⟩
+  rw [Subrepresentation.toSubmodule_top]
+  refine hinj ((eq_ker_traceLinearMap_of_conj_mem h2 (Submodule.map_subtype_le _ _) (fun h ↦ hW ?_)
+    (fun X hX ↦ ?_) fun X hX ↦ ?_).trans (Submodule.map_subtype_top _).symm)
+  · exact Subrepresentation.toSubmodule_injective
+      ((hinj (h.trans (Submodule.map_bot _).symm)).trans Subrepresentation.toSubmodule_bot.symm)
+  · simpa [coe_units_inv, hu, inv_def, adjugate_fin_two_of] using hconj u X hX
+  · simpa [coe_units_inv, hv, inv_def, adjugate_fin_two_of] using hconj v X hX
 
 end Field
 
@@ -345,7 +324,10 @@ theorem isIrreducible_adZeroRepresentation_of_conj_map {n k K G : Type*} [Fintyp
     rw [RingHom.comp_apply, RingHom.mapMatrix_apply, RingHom.coe_coe,
       GeneralLinearGroup.trace_innerAut, ← AddMonoidHom.map_trace]
   let ψ (X : LinearMap.ker (traceLinearMap n k k)) : LinearMap.ker (traceLinearMap n K K) :=
-    ⟨φ X, (htr X).trans ((congrArg f X.property).trans f.map_zero)⟩
+    ⟨φ X, by
+      have hX := LinearMap.mem_ker.1 X.property
+      rw [traceLinearMap_apply] at hX
+      rw [LinearMap.mem_ker, traceLinearMap_apply, htr, hX, map_zero]⟩
   have hψ (g : G) (X) : adZeroRepresentation ρ' g (ψ X) = ψ (adZeroRepresentation ρ g X) := by
     have h1 (A : GL n k) :
         ((MulAut.conj Q (GeneralLinearGroup.map f A) : GL n K) : Matrix n n K) = φ A := by
@@ -358,7 +340,8 @@ theorem isIrreducible_adZeroRepresentation_of_conj_map {n k K G : Type*} [Fintyp
     nontrivial_ker_traceLinearMap_iff.2 (nontrivial_ker_traceLinearMap_iff.1 h.nontrivial)
   refine ⟨fun W ↦ or_iff_not_imp_left.2 fun hW ↦ Subrepresentation.toSubmodule_injective ?_⟩
   obtain ⟨X, hX, hX0⟩ := W.toSubmodule.ne_bot_iff.1 fun h ↦
-    hW (Subrepresentation.toSubmodule_injective h)
+    hW (Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_bot.symm))
+  rw [Subrepresentation.toSubmodule_top]
   by_contra hW1
   -- Otherwise `W` lies in the kernel of a nonzero functional `Y ↦ tr(A Y)`.
   obtain ⟨l, hl0, hl⟩ := W.toSubmodule.exists_le_ker_of_lt_top (lt_top_iff_ne_top.2 hW1)
@@ -420,16 +403,14 @@ theorem isIrreducible_adZeroRepresentation_of_range_mapGL_le {R K k G : Type*} [
       ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
     (adZeroRepresentation ρ).IsIrreducible := by
   -- The conjugated image contains `U = [[1, 1], [0, 1]]` and its transpose.
-  have hmem (s : SL(2, R)) : ∃ g, (((MulAut.conj Q).toMonoidHom.comp
-      ((GeneralLinearGroup.map f).comp ρ)) g : Matrix (Fin 2) (Fin 2) K) =
-        (s : Matrix (Fin 2) (Fin 2) R).map (algebraMap R K) :=
-    let ⟨g, hg⟩ := hρ ⟨s, rfl⟩
-    ⟨g, (congrArg Units.val hg).trans (SpecialLinearGroup.mapGL_coe_matrix s)⟩
-  obtain ⟨u, hu⟩ := hmem ⟨!![1, 1; 0, 1], by simp⟩
-  obtain ⟨v, hv⟩ := hmem ⟨!![1, 0; 1, 1], by simp⟩
+  obtain ⟨u, hu⟩ :=
+    SpecialLinearGroup.exists_innerAut_map_eq_of_range_mapGL_le hρ ⟨!![1, 1; 0, 1], by simp⟩
+  obtain ⟨v, hv⟩ :=
+    SpecialLinearGroup.exists_innerAut_map_eq_of_range_mapGL_le hρ ⟨!![1, 0; 1, 1], by simp⟩
+  rw [GeneralLinearGroup.innerAut_apply] at hu hv
   exact isIrreducible_adZeroRepresentation_of_conj_map f Q (isIrreducible_adZeroRepresentation _
-    (hu.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp))
-    (hv.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp)) h2)
+    (u := u) (v := v) (by simpa [← Matrix.ext_iff] using hu) (by simpa [← Matrix.ext_iff] using hv)
+    h2)
 
 end RangeMapGLLE
 

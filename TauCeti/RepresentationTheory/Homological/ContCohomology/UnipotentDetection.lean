@@ -47,7 +47,8 @@ Taylor–Wiles method.
 ## References
 
 * CaptainSude (pseudonymous), *Every elliptic curve over a CM number field is modular*,
-  GitHub release v1.0.0 (2026), Lemma 3.3.
+  GitHub release v1.0.0 (2026), Lemma 3.3, and the proof of Lemma 3.4 for the detection over every
+  fibre.
 -/
 
 public section

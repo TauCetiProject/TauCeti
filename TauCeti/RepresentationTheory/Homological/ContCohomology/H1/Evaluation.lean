@@ -29,6 +29,12 @@ element of every coset `N g` for which `g - 1` is not surjective
 (`TauCeti.ContCohomology.H1.exists_evalCoinvariants_mul_ne_zero`): otherwise a representing cocycle
 would take all its values on `N` in the proper subspace `(g - 1)M`, while those values span a
 nonzero invariant subspace.
+
+## References
+
+* CaptainSude (pseudonymous), *Every elliptic curve over a CM number field is modular*,
+  GitHub release v1.0.0 (2026), proof of Lemma 3.4, for
+  `TauCeti.ContCohomology.H1.exists_evalCoinvariants_mul_ne_zero`.
 -/
 
 public section
