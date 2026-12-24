@@ -61,12 +61,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ℓ : E →L[�
 /-- The reflection `y ↦ y - (2 * (ℓ y - c)) • v` in the hyperplane `ℓ = c` along `v`. When
 `ℓ v = 1` it is an involution which fixes the hyperplane pointwise and exchanges the two sides of
 the closed half-space `{y | c ≤ ℓ y}`. -/
-@[expose] def hyperplaneReflectionAlong (ℓ : E →L[ℝ] ℝ) (v : E) (c : ℝ) (y : E) : E :=
+def hyperplaneReflectionAlong (ℓ : E →L[ℝ] ℝ) (v : E) (c : ℝ) (y : E) : E :=
   y - (2 * (ℓ y - c)) • v
 
 theorem hyperplaneReflectionAlong_apply (ℓ : E →L[ℝ] ℝ) (v : E) (c : ℝ) (y : E) :
     hyperplaneReflectionAlong ℓ v c y = y - (2 * (ℓ y - c)) • v :=
-  rfl
+  (rfl)
 
 /-- The reflection in the hyperplane `ℓ = c` along `v` reverses `ℓ` about `c`. -/
 @[simp]

@@ -338,10 +338,13 @@ private theorem dist_reflectedExtension_le (hv : ℓ v = 1) {x₀ : E} (hx₀ : 
   by_cases hc : c ≤ ℓ y
   · rw [reflectedExtension_of_le hc]
     exact (hdist y ⟨hball hy, hc⟩).trans (le_mul_of_one_le_left hε (by linarith))
-  · rw [reflectedExtension_of_le' (le_of_not_ge hc) (hbd y (hball hy)), dist_eq_norm,
-      ← hyperplaneReflectionAlong_hyperplaneReflectionAlong hv y]
-    refine (norm_hyperplaneReflectionAlong_sub_le _ _).trans ?_
-    rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong hv, ← dist_eq_norm]
+  · -- The Lipschitz bound for the reflection, applied to `h (σ y)` and `σ y`, where `σ (σ y) = y`.
+    have hlip := norm_hyperplaneReflectionAlong_sub_le (ℓ := ℓ) (v := v) (c := c)
+      (h (hyperplaneReflectionAlong ℓ v c y)) (hyperplaneReflectionAlong ℓ v c y)
+    rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong hv, ← dist_eq_norm,
+      ← dist_eq_norm] at hlip
+    rw [reflectedExtension_of_le' (le_of_not_ge hc) (hbd y (hball hy))]
+    refine hlip.trans ?_
     refine (mul_le_mul_of_nonneg_left (hdist _ (hyperplaneReflectionAlong_mem_closedBall_inter hv
       hx₀ hy (le_of_not_ge hc))) (by positivity)).trans
       (mul_le_mul_of_nonneg_right (by nlinarith [mul_nonneg (norm_nonneg ℓ) (norm_nonneg v)]) hε)
