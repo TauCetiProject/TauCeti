@@ -43,8 +43,8 @@ and restates the results that used them.
   (`TauCeti.SmoothAlmostComplexStructure.isGoodClass_canonicalClass`), and if `κ` is the class of
   a canonical cycle of images, every exceptional image is one of its components and there are
   finitely many of them
-  (`TauCeti.SmoothAlmostComplexStructure.exists_eq_of_mem_exceptionalImages`,
-  `TauCeti.SmoothAlmostComplexStructure.finite_exceptionalImages`).
+  (`TauCeti.SmoothAlmostComplexStructure.exists_eq_of_isCanonicalCycle_of_mem_exceptionalImages`,
+  `TauCeti.SmoothAlmostComplexStructure.finite_exceptionalImages_of_isCanonicalCycle`).
 * **Bad classes have count zero.** If exceptional images are counted with multiplicity one only,
   the weighted count of configurations in a class that is not good vanishes, with or without point
   constraints
@@ -192,7 +192,7 @@ variable {ι : Type*} [Fintype ι] {C : ι → Set X} {m : ι → ℕ}
 /-- **Every exceptional image is a component of a canonical cycle.** If a cycle `∑ m i • [C i]` of
 images is a canonical cycle for the canonical class of `J`, every exceptional image is one of the
 `C i`. -/
-theorem exists_eq_of_mem_exceptionalImages
+theorem exists_eq_of_isCanonicalCycle_of_mem_exceptionalImages
     (h : IsCanonicalCycle BJ (J.canonicalClass G' hE) (embeddedCurveClass J ∘ C) m)
     (hS : S ∈ exceptionalImages J BJ) : ∃ i, C i = S :=
   h.exists_eq_of_mem_exceptionalImages
@@ -201,7 +201,7 @@ theorem exists_eq_of_mem_exceptionalImages
 
 /-- **Finiteness of the exceptional images.** If the canonical class of `J` has a canonical cycle
 of images, there are finitely many exceptional images. -/
-theorem finite_exceptionalImages
+theorem finite_exceptionalImages_of_isCanonicalCycle
     (h : IsCanonicalCycle BJ (J.canonicalClass G' hE) (embeddedCurveClass J ∘ C) m) :
     (exceptionalImages J BJ).Finite :=
   h.finite_exceptionalImages (fun _ _ _ hi ↦ J.intersectionForm_embeddedCurveClass_nonneg hE hi)
