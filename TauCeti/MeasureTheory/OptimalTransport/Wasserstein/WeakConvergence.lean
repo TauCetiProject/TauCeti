@@ -70,31 +70,36 @@ theorem wassersteinEDist_map_le_of_edist_le
 
 section Comparison
 
-variable {X : Type u} [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable {X : Type u} [PseudoEMetricSpace X] [MeasurableSpace X]
   {p ε : ℝ≥0∞} {μ ν : Measure X} [IsProbabilityMeasure μ]
 
 /-- If the `p`-Wasserstein distance is strictly below `ε²`, then the Lévy--Prokhorov
 extended distance is at most `ε`, for `1 ≤ p`.
 
 The square is not asserted to be an optimal modulus. It is the direct consequence of Markov's
-inequality needed to compare the Wasserstein and weak topologies. -/
+inequality needed to compare the Wasserstein and weak topologies. The ground distance need not be
+jointly measurable: a coupling for which it is not almost everywhere measurable has infinite
+cost. -/
 theorem levyProkhorovEDist_le_of_wassersteinEDist_lt_mul_self
-    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (hp : 1 ≤ p)
-    (h : wassersteinEDist p μ ν < ε * ε) :
+    (hp : 1 ≤ p) (h : wassersteinEDist p μ ν < ε * ε) :
     levyProkhorovEDist μ ν ≤ ε := by
   obtain ⟨π, hπ, hπε⟩ := wassersteinEDist_lt_iff.mp h
-  let : IsProbabilityMeasure π := hπ.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := hπ.isProbabilityMeasure_right
+  have : IsProbabilityMeasure π := hπ.isProbabilityMeasure
+  -- The `L^p` seminorm of a function which is not almost everywhere measurable is infinite.
+  have hd : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) π := by
+    by_contra hd
+    rw [eLpNorm_of_not_aestronglyMeasurable hd] at hπε
+    exact not_top_lt hπε
   have hint : ∫⁻ z, edist z.1 z.2 ∂π < ε * ε := by
     calc
       ∫⁻ z, edist z.1 z.2 ∂π
           = eLpNorm (fun z : X × X ↦ edist z.1 z.2) 1 π := by
-              rw [eLpNorm_one_eq_lintegral_eNorm hd.aestronglyMeasurable]
+              rw [eLpNorm_one_eq_lintegral_eNorm hd]
               simp
       _ ≤ eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π :=
         eLpNorm_le_eLpNorm_of_exponent_le hp
       _ < ε * ε := hπε
-  refine levyProkhorovEDist_le_of_forall_le μ ν ε fun δ B hεδ hδtop hB ↦ ?_
+  refine levyProkhorovEDist_le_of_forall μ ν ε fun δ B hεδ hδtop hB ↦ ?_
   have hδ0 : δ ≠ 0 := (pos_of_gt (lt_of_le_of_lt (bot_le : 0 ≤ ε) hεδ)).ne'
   have hδtop' : δ ≠ ∞ := hδtop.ne
   have hεδsq : ε * ε < δ * δ := ENNReal.mul_lt_mul hεδ hεδ
@@ -102,10 +107,17 @@ theorem levyProkhorovEDist_le_of_wassersteinEDist_lt_mul_self
     refine (meas_ge_le_lintegral_div hd.aemeasurable hδ0 hδtop').trans ?_
     exact (ENNReal.div_lt_iff (Or.inl hδ0) (Or.inl hδtop')).2
       (hint.trans hεδsq) |>.le
-  refine (hπ.measure_le_of_measure_setOf_le hbad hB).trans (add_le_add_left (measure_mono ?_) _)
-  rintro y ⟨x, hx, hxy⟩
-  rw [Metric.mem_thickening_iff_exists_edist_lt]
-  exact ⟨x, hx, by rwa [edist_comm, ENNReal.ofReal_toReal hδtop']⟩
+  constructor
+  · refine (hπ.measure_le_of_measure_setOf_le hbad hB).trans
+      (add_le_add_left (measure_mono ?_) _)
+    rintro y ⟨x, hx, hxy⟩
+    rw [Metric.mem_thickening_iff_exists_edist_lt]
+    exact ⟨x, hx, by rwa [edist_comm, ENNReal.ofReal_toReal hδtop']⟩
+  · refine (hπ.measure_le_of_measure_setOf_le_right hbad hB).trans
+      (add_le_add_left (measure_mono ?_) _)
+    rintro x ⟨y, hy, hxy⟩
+    rw [Metric.mem_thickening_iff_exists_edist_lt]
+    exact ⟨y, hy, by rwa [ENNReal.ofReal_toReal hδtop']⟩
 
 end Comparison
 
@@ -115,8 +127,8 @@ variable {X : Type u} {p : ℝ≥0∞} [PseudoMetricSpace X] [MeasurableSpace X]
   [BorelSpace X] [SecondCountableTopology X]
   [StandardBorelSpace X] [Fact (1 ≤ p)]
 
-omit [StandardBorelSpace X] in
-private theorem continuous_toProbabilityMeasure_of_edist_eq
+omit [BorelSpace X] [SecondCountableTopology X] [StandardBorelSpace X] in
+private theorem continuous_toProbabilityMeasure_of_edist_eq [OpensMeasurableSpace X]
     {Y : Type*} [PseudoMetricSpace Y] (toProbabilityMeasure : Y → ProbabilityMeasure X)
     (hedist : ∀ μ ν, edist μ ν = wassersteinEDist p
       (toProbabilityMeasure μ : Measure X) (toProbabilityMeasure ν : Measure X)) :
@@ -132,8 +144,7 @@ private theorem continuous_toProbabilityMeasure_of_edist_eq
       rw [← hedist ν μ, edist_dist,
         ENNReal.ofReal_lt_ofReal_iff (mul_pos (half_pos hε) (half_pos hε))]
       simpa only [pow_two] using hν
-    have hLP := levyProkhorovEDist_le_of_wassersteinEDist_lt_mul_self
-      measurable_edist Fact.out hW
+    have hLP := levyProkhorovEDist_le_of_wassersteinEDist_lt_mul_self Fact.out hW
     rw [LevyProkhorov.dist_probabilityMeasure_def, levyProkhorovDist]
     exact (ENNReal.toReal_mono (by finiteness) hLP).trans_lt <| by
       simpa only [ENNReal.toReal_ofReal (half_pos hε).le] using half_lt_self hε
