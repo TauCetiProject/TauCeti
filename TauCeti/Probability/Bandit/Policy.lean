@@ -496,6 +496,35 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
   · by_contra hω
     simpa [Kernel.deterministic_apply, Measure.dirac_apply, hω] using h.2 n ω
 
+/-- For countably many arms, some deterministic policy plays in the sets `S` if every `S t ω` is
+nonempty, is determined by the rounds before `t`, and contains each arm on a measurable set of
+trajectories. -/
+theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × ℝ) → Set ι}
+    (hne : ∀ t ω, (S t ω).Nonempty)
+    (hdep : ∀ t, DependsOn (S t) (Set.Iio t)) (hmeas : ∀ t a, MeasurableSet {ω | a ∈ S t ω}) :
+    ∃ (a₀ : ι) (f : (n : ℕ) → ((_ : Iic n) → ι × ℝ) → ι) (hf : ∀ n, Measurable (f n)),
+      (deterministic a₀ f hf).PlaysIn S := by
+  classical
+  obtain ⟨e, he⟩ := exists_surjective_nat ι
+  obtain ⟨ω₀⟩ : Nonempty (ℕ → ι × ℝ) := inferInstance
+  -- In each round play the first arm of `S t ω` in the enumeration `e` of the arms.
+  have hw (t : ℕ) (ω : ℕ → ι × ℝ) : ∃ k, e k ∈ S t ω :=
+    (hne t ω).elim fun a ha ↦ (he a).elim fun k hk ↦ ⟨k, hk ▸ ha⟩
+  let g (t : ℕ) (ω : ℕ → ι × ℝ) : ι := e (Nat.find (hw t ω))
+  have hg (t : ℕ) : Measurable (g t) :=
+    Measurable.find (f := fun k _ ↦ e k) (fun _ ↦ measurable_const) (fun k ↦ hmeas t (e k))
+      (hw t)
+  have hgS (t : ℕ) (ω : ℕ → ι × ℝ) : g t ω ∈ S t ω := Nat.find_spec (hw t ω)
+  refine ⟨g 0 ω₀, fun n h ↦ g (n + 1) (Function.updateFinset ω₀ (Iic n) h),
+    fun n ↦ (hg (n + 1)).comp measurable_updateFinset, deterministic_playsIn
+    (fun ω ↦ ?_) (fun n ω ↦ ?_)⟩
+  · have h : S 0 ω₀ = S 0 ω := hdep 0 fun i hi ↦ absurd hi (Nat.not_lt_zero i)
+    exact h ▸ hgS 0 ω₀
+  · have h : S (n + 1) (Function.updateFinset ω₀ (Iic n) (frestrictLe n ω)) = S (n + 1) ω :=
+      hdep (n + 1) fun i hi ↦ by
+        simp [Function.updateFinset_def, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hi)]
+    exact h ▸ hgS _ _
+
 end Policy
 
 variable [Countable ι] [MeasurableSingletonClass ι]
