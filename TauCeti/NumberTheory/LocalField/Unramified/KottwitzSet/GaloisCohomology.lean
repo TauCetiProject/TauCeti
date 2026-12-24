@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.TwistedConjClasses
@@ -31,11 +32,10 @@ group homomorphism with values in the torsion subgroup of `B(G)`. For `G = GL_n`
 of the class of `1` only, because a matrix `b` as above has all Newton slopes `0`. So for `G = G_m`
 the image is the class with Newton point `0`, and not all of `B(G_m)`.
 
-The group `G(E^{ur})` with its discrete topology and its Galois action enters as any group `A` with
-this structure and an equivariant isomorphism `e : A ≃* WithConv (H →ₐ[E] E^{ur})`. The action on
-`A` has to be continuous, that is, each point has to be fixed by an open subgroup. This holds when
-`H` is of finite type over `E`. Equivariance is only used for the arithmetic Frobenius, so only this
-case is assumed.
+The group `G(E^{ur})` with its discrete topology and its Galois action is
+`TauCeti.GaloisPoints E H E^{ur}`. Injectivity and the description of the image need this action to
+be continuous, that is, each point has to be fixed by an open subgroup. This holds when `H` is of
+finite type over `E`.
 
 ## Main definitions
 
@@ -74,104 +74,102 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 
 section Points
 
-variable {H : Type*} [Semiring H] [HopfAlgebra E H] {A : Type*} [Group A]
+variable {H : Type*} [Semiring H] [HopfAlgebra E H]
 
-/-- The inclusion into `G(Breve E)` of a model `A` of the group `G(E^{ur})`. -/
-private noncomputable abbrev modelInclusion (e : A ≃* WithConv (H →ₐ[E] Unramified E)) :
-    A →* WithConv (H →ₐ[E] Breve E) :=
-  (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))).comp (e : A →* _)
+variable (E H) in
+/-- The inclusion of `G(E^{ur})` into `G(Breve E)`. -/
+private noncomputable abbrev pointsInclusion :
+    GaloisPoints E H (Unramified E) →* WithConv (H →ₐ[E] Breve E) :=
+  (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))).comp
+    (GaloisPoints.equiv E H (Unramified E)).symm
 
-private theorem modelInclusion_injective (e : A ≃* WithConv (H →ₐ[E] Unramified E)) :
-    Function.Injective (modelInclusion e) :=
-  (mapValue_injective (UniformSpace.Completion.coe_injective _)).comp e.injective
+variable (E H) in
+private theorem pointsInclusion_injective : Function.Injective (pointsInclusion E H) :=
+  (mapValue_injective (UniformSpace.Completion.coe_injective _)).comp (MulEquiv.injective _)
 
+variable (E H) in
 /-- A periodic point over `Breve E` is a point over `E^{ur}`. -/
-private theorem periodicPts_subset_range_modelInclusion
-    (e : A ≃* WithConv (H →ₐ[E] Unramified E)) :
+private theorem periodicPts_subset_range_pointsInclusion :
     Function.periodicPts (mapValue (H := H) (frobenius E : Breve E →ₐ[E] Breve E)) ⊆
-      Set.range (modelInclusion e) := by
-  rw [MonoidHom.coe_comp, MonoidHom.coe_ofClass, e.surjective.range_comp]
+      Set.range (pointsInclusion E H) := by
+  rw [MonoidHom.coe_comp, MonoidHom.coe_ofClass, (MulEquiv.surjective _).range_comp]
   exact periodicPts_mapValue_subset (UniformSpace.Completion.coe_injective _)
     (periodicPts_frobenius E).subset
 
-variable [MulDistribMulAction Gal(Unramified E/E) A]
-
+variable (E H) in
 /-- The inclusion of points intertwines the Frobenius endomorphisms. -/
-private theorem modelInclusion_smul (e : A ≃* WithConv (H →ₐ[E] Unramified E))
-    (he : ∀ a, e (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e a)) (a : A) :
-    modelInclusion e (unramifiedFrobenius E • a) = mapValue (frobenius E) (modelInclusion e a) := by
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass, he, mapValue_mapValue,
-    mapValue_mapValue]
+private theorem pointsInclusion_smul (x : GaloisPoints E H (Unramified E)) :
+    pointsInclusion E H (unramifiedFrobenius E • x) =
+      mapValue (frobenius E) (pointsInclusion E H x) := by
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+    GaloisPoints.equiv_symm_smul, mapValue_mapValue, mapValue_mapValue]
   congr 2
   ext x
   exact (frobenius_coe x).symm
 
-variable [TopologicalSpace A]
-
-/-- **From Galois cohomology to `B(G)`.** Let `A` be a model of the group `G(E^{ur})` with its
-Galois action. The map `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` sends the class of a continuous cocycle
-`c` to the `σ`-conjugacy class of its value `c σ` at the arithmetic Frobenius. -/
-noncomputable def nonabelianH1ToKottwitzSet (e : A ≃* WithConv (H →ₐ[E] Unramified E))
-    (he : ∀ a, e (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e a)) :
-    NonabelianH1 Gal(Unramified E/E) A → KottwitzSet E H :=
-  NonabelianH1.toTwistedConjClasses (unramifiedFrobenius E) (modelInclusion e)
-    (modelInclusion_smul e he)
-
-variable {e : A ≃* WithConv (H →ₐ[E] Unramified E)}
-  (he : ∀ a, e (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e a))
+variable (E H) in
+/-- **From Galois cohomology to `B(G)`.** The map `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` sends the
+class of a continuous cocycle `c` to the `σ`-conjugacy class of its value `c σ` at the arithmetic
+Frobenius. -/
+noncomputable def nonabelianH1ToKottwitzSet :
+    NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E)) → KottwitzSet E H :=
+  NonabelianH1.toTwistedConjClasses (unramifiedFrobenius E) (pointsInclusion E H)
+    (pointsInclusion_smul E H)
 
 @[simp]
-theorem nonabelianH1ToKottwitzSet_mk (c : NonabelianH1.Cocycle Gal(Unramified E/E) A) :
-    nonabelianH1ToKottwitzSet e he (.mk c) =
+theorem nonabelianH1ToKottwitzSet_mk
+    (c : NonabelianH1.Cocycle Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
+    nonabelianH1ToKottwitzSet E H (.mk c) =
       .mk _ (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))
-        (e (c (unramifiedFrobenius E)))) :=
-  NonabelianH1.toTwistedConjClasses_mk (modelInclusion_smul e he) c
+        ((GaloisPoints.equiv E H (Unramified E)).symm (c (unramifiedFrobenius E)))) :=
+  NonabelianH1.toTwistedConjClasses_mk (pointsInclusion_smul E H) c
 
+variable (E H) in
 /-- The base point goes to the class of `1`. -/
 @[simp]
-theorem nonabelianH1ToKottwitzSet_one : nonabelianH1ToKottwitzSet e he 1 = .mk _ 1 :=
-  NonabelianH1.toTwistedConjClasses_one (modelInclusion_smul e he)
+theorem nonabelianH1ToKottwitzSet_one : nonabelianH1ToKottwitzSet E H 1 = .mk _ 1 :=
+  NonabelianH1.toTwistedConjClasses_one (pointsInclusion_smul E H)
 
 /-- **Naturality in `G`.** Let `φ : H →ₐc[E] H'` be a morphism of coordinate rings, that is, a
-morphism `G' → G` of affine groups, and let `f : A' → A` be the map on points over `E^{ur}` which it
-induces. Then the maps to `B(G')` and `B(G)` commute with the maps induced by `φ` and `f`. -/
+morphism `G' → G` of affine groups. Then the maps to `B(G')` and `B(G)` commute with the maps
+induced by `φ`. -/
 theorem mapDomain_nonabelianH1ToKottwitzSet {H' : Type*} [Semiring H'] [HopfAlgebra E H']
-    {A' : Type*} [Group A'] [TopologicalSpace A'] [MulDistribMulAction Gal(Unramified E/E) A']
-    {e' : A' ≃* WithConv (H' →ₐ[E] Unramified E)}
-    (he' : ∀ a, e' (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e' a))
-    (φ : H →ₐc[E] H') (f : A' →ₜ* A) (hf : ∀ (g : Gal(Unramified E/E)) a, f (g • a) = g • f a)
-    (h : ∀ a, e (f a) = BialgHom.mapDomain φ (e' a)) (x : NonabelianH1 Gal(Unramified E/E) A') :
-    AlgHom.TwistedConjClasses.mapDomain _ φ (nonabelianH1ToKottwitzSet e' he' x) =
-      nonabelianH1ToKottwitzSet e he
-        (NonabelianH1.map (.id _) f (by simpa using hf) x) := by
+    (φ : H →ₐc[E] H')
+    (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H' (Unramified E))) :
+    AlgHom.TwistedConjClasses.mapDomain _ φ (nonabelianH1ToKottwitzSet E H' x) =
+      nonabelianH1ToKottwitzSet E H
+        (NonabelianH1.map (.id _) (GaloisPoints.map (Unramified E) φ) (by simp) x) := by
   induction x using NonabelianH1.induction_on with | mk c =>
+  obtain ⟨b, hb⟩ := (GaloisPoints.equiv E H' (Unramified E)).surjective (c (unramifiedFrobenius E))
   rw [NonabelianH1.map_mk, nonabelianH1ToKottwitzSet_mk, nonabelianH1ToKottwitzSet_mk,
-    AlgHom.TwistedConjClasses.mapDomain_mk, NonabelianH1.Cocycle.map_apply, h,
-    BialgHom.mapDomain_mapValue_apply, ContinuousMonoidHom.id_toFun]
+    AlgHom.TwistedConjClasses.mapDomain_mk, NonabelianH1.Cocycle.map_apply,
+    ContinuousMonoidHom.id_toFun, ← hb, GaloisPoints.map_equiv, MulEquiv.symm_apply_apply,
+    MulEquiv.symm_apply_apply, BialgHom.mapDomain_mapValue_apply]
 
-section Discrete
+section ContinuousSMul
 
-variable [DiscreteTopology A] [ContinuousSMul Gal(Unramified E/E) A]
+variable [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
 
+variable (E H) in
 /-- **`H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` is injective.** -/
 theorem nonabelianH1ToKottwitzSet_injective :
-    Function.Injective (nonabelianH1ToKottwitzSet e he) :=
+    Function.Injective (nonabelianH1ToKottwitzSet E H) :=
   NonabelianH1.toTwistedConjClasses_injective _
-    topologicalClosure_zpowers_maximalUnramifiedFrobenius (modelInclusion_injective e)
-    (periodicPts_subset_range_modelInclusion e)
+    topologicalClosure_zpowers_maximalUnramifiedFrobenius (pointsInclusion_injective E H)
+    (periodicPts_subset_range_pointsInclusion E H)
 
 /-- **The image of Galois cohomology in `B(G)`** consists of the classes of the `b ∈ G(Breve E)`
 with `b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`. -/
 theorem mem_range_nonabelianH1ToKottwitzSet_iff {x : KottwitzSet E H} :
-    x ∈ Set.range (nonabelianH1ToKottwitzSet e he) ↔
+    x ∈ Set.range (nonabelianH1ToKottwitzSet E H) ↔
       ∃ r ≠ 0, ∃ b, (mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b = 1 ∧
         .mk _ b = x :=
   NonabelianH1.mem_range_toTwistedConjClasses_iff _
     topologicalClosure_zpowers_maximalUnramifiedFrobenius
     (fun _ ↦ exists_dvd_orderOf_mk_maximalUnramifiedFrobenius E (AlgebraicClosure E))
-    (modelInclusion_injective e) (periodicPts_subset_range_modelInclusion e)
+    (pointsInclusion_injective E H) (periodicPts_subset_range_pointsInclusion E H)
 
-end Discrete
+end ContinuousSMul
 
 end Points
 
@@ -206,45 +204,38 @@ private theorem isOfFinOrder_pointsHom [IsTopologicalGroup Γ] [CompactSpace Γ]
 end CommRing
 
 variable {H : Type*} [Semiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
-  {A : Type*} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A]
-  [MulDistribMulAction Gal(Unramified E/E) A]
 
+variable (E H) in
 /-- For a commutative affine group `G`, for instance a torus, the map
 `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` as a group homomorphism. -/
-noncomputable def nonabelianH1ToKottwitzSetHom (e : A ≃* WithConv (H →ₐ[E] Unramified E))
-    (he : ∀ a, e (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e a)) :
-    NonabelianH1 Gal(Unramified E/E) A →* KottwitzSet E H :=
-  pointsHom (modelInclusion_smul e he)
-
-variable {e : A ≃* WithConv (H →ₐ[E] Unramified E)}
-  (he : ∀ a, e (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e a))
+noncomputable def nonabelianH1ToKottwitzSetHom :
+    NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E)) →* KottwitzSet E H :=
+  pointsHom (pointsInclusion_smul E H)
 
 @[simp]
-theorem nonabelianH1ToKottwitzSetHom_apply (x : NonabelianH1 Gal(Unramified E/E) A) :
-    nonabelianH1ToKottwitzSetHom e he x = nonabelianH1ToKottwitzSet e he x :=
-  pointsHom_apply (modelInclusion_smul e he) x
+theorem nonabelianH1ToKottwitzSetHom_apply
+    (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
+    nonabelianH1ToKottwitzSetHom E H x = nonabelianH1ToKottwitzSet E H x :=
+  pointsHom_apply (pointsInclusion_smul E H) x
 
 /-- For a commutative affine group `G`, the map `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` takes values
 in the torsion subgroup. -/
-theorem isOfFinOrder_nonabelianH1ToKottwitzSetHom [DiscreteTopology A]
-    (x : NonabelianH1 Gal(Unramified E/E) A) :
-    IsOfFinOrder (nonabelianH1ToKottwitzSetHom e he x) :=
-  isOfFinOrder_pointsHom (modelInclusion_smul e he) x
+theorem isOfFinOrder_nonabelianH1ToKottwitzSetHom
+    (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
+    IsOfFinOrder (nonabelianH1ToKottwitzSetHom E H x) :=
+  isOfFinOrder_pointsHom (pointsInclusion_smul E H) x
 
 end Commutative
 
 /-! ### The general linear group -/
 
 /-- **The image of Galois cohomology in `B(GL_n)`** is the class of `1`. -/
-theorem range_nonabelianH1ToKottwitzSet_generalLinear {n : ℕ} {A : Type*} [Group A]
-    [TopologicalSpace A] [DiscreteTopology A] [MulDistribMulAction Gal(Unramified E/E) A]
-    [ContinuousSMul Gal(Unramified E/E) A]
-    {e : A ≃* WithConv (GeneralLinear.coordinateHopfAlgebra E n →ₐ[E] Unramified E)}
-    (he : ∀ a, e (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e a)) :
-    Set.range (nonabelianH1ToKottwitzSet e he) = {.mk _ 1} := by
+theorem range_nonabelianH1ToKottwitzSet_generalLinear (n : ℕ) :
+    Set.range (nonabelianH1ToKottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) =
+      {.mk _ 1} := by
   refine Set.eq_singleton_iff_unique_mem.mpr
-    ⟨⟨1, nonabelianH1ToKottwitzSet_one he⟩, fun x hx ↦ ?_⟩
-  obtain ⟨r, hr, b, hb, rfl⟩ := (mem_range_nonabelianH1ToKottwitzSet_iff he).mp hx
+    ⟨⟨1, nonabelianH1ToKottwitzSet_one E _⟩, fun x hx ↦ ?_⟩
+  obtain ⟨r, hr, b, hb, rfl⟩ := (mem_range_nonabelianH1ToKottwitzSet_iff (E := E)).mp hx
   apply (GeneralLinear.twistedConjClassesEquiv n (frobenius E : Breve E →ₐ[E] Breve E)).injective
   rw [GeneralLinear.twistedConjClassesEquiv_mk, GeneralLinear.twistedConjClassesEquiv_mk, map_one]
   refine twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one hr ?_
