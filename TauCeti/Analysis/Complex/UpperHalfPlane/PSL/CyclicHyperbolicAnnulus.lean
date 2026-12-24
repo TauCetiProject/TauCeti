@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Log
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Dilation
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
@@ -30,12 +29,13 @@ translation by `L`. The width-`L` q-parameter on that strip, multiplied by
 * `TauCeti.UpperHalfPlane.norm_dilationAnnulusCoordinate` and
   `TauCeti.UpperHalfPlane.dilationAnnulusCoordinate_div_norm` give its modulus and unit phase.
 * `TauCeti.UpperHalfPlane.log_dilation_zpow_smul` turns powers of the dilation into translations.
-* `TauCeti.UpperHalfPlane.dilationAnnulusCoordinate_zpow_smul` gives invariance under integer
-  powers of the dilation.
+* `TauCeti.UpperHalfPlane.dilationAnnulusCoordinate_dilation_zpow_smul` gives invariance
+  under integer powers of the dilation.
 * `TauCeti.UpperHalfPlane.range_dilationAnnulusCoordinate` finds its image.
 * `TauCeti.UpperHalfPlane.dilationOrbitRel_iff_dilationAnnulusCoordinate_eq` identifies its fibres.
 * `TauCeti.UpperHalfPlane.dilationQuotientAnnulusHomeomorph` identifies the quotient with the
-  annulus.
+  annulus, and `TauCeti.UpperHalfPlane.dilationQuotientAnnulusHomeomorph_symm_apply` computes
+  its inverse on a logarithmic coordinate.
 
 The formula is inspired by the
 [public cyclic annulus construction](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Hyperbolic/CyclicHyperbolicAnnulus.lean#L59).
@@ -101,7 +101,7 @@ private theorem norm_rescaledQParam (L : ℝ) (u : ℂ) :
 theorem norm_dilationAnnulusCoordinate (L : ℝ) (z : ℍ) :
     ‖dilationAnnulusCoordinate L z‖ = Real.exp (2 * Real.pi * (Real.pi - Complex.arg z) / L) := by
   rw [dilationAnnulusCoordinate_eq_mul_qParam, norm_rescaledQParam, UpperHalfPlane.coe_im,
-    UpperHalfPlane.im_log]
+    UpperHalfPlane.log_im]
 
 /-- The unit phase of the logarithmic coordinate is the exponential of `2πi log ‖z‖ / L`. -/
 theorem dilationAnnulusCoordinate_div_norm (L : ℝ) (z : ℍ) :
@@ -126,12 +126,9 @@ theorem dilationAnnulusCoordinate_div_norm (L : ℝ) (z : ℍ) :
 /-- The logarithmic coordinate is holomorphic on the upper half-plane. -/
 theorem mdifferentiable_dilationAnnulusCoordinate (L : ℝ) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (dilationAnnulusCoordinate L) := by
-  have hlog : MDiff (fun z : ℍ ↦ Complex.log (z : ℂ)) := fun z ↦
-    (Complex.differentiableAt_log z.mem_slitPlane).mdifferentiableAt.comp z
-      (_root_.UpperHalfPlane.mdifferentiable_coe z)
-  simpa only [dilationAnnulusCoordinate_eq_mul_qParam, UpperHalfPlane.coe_log, Pi.mul_def,
-    Function.comp_def] using
-    mdifferentiable_const.mul (differentiable_qParam.mdifferentiable.comp hlog)
+  simpa only [dilationAnnulusCoordinate_eq_mul_qParam, Pi.mul_def, Function.comp_def] using
+    mdifferentiable_const.mul (differentiable_qParam.mdifferentiable.comp
+      (_root_.UpperHalfPlane.mdifferentiable_coe.comp UpperHalfPlane.mdifferentiable_log))
 
 private theorem norm_rescaledQParam_mem_Ioo (L : ℝ) (hL : 0 < L) (u : ℍ) :
     ‖(dilationAnnulusRadius L : ℂ) * qParam L u‖ ∈ Ioo 1 (dilationAnnulusRadius L) ↔
@@ -152,7 +149,7 @@ theorem range_dilationAnnulusCoordinate (L : ℝ) (hL : 0 < L) :
   constructor
   · rintro ⟨z, rfl⟩
     rw [mem_ofPred_eq, dilationAnnulusCoordinate_eq_mul_qParam]
-    exact (norm_rescaledQParam_mem_Ioo L hL z.log).2 (UpperHalfPlane.im_log_lt_pi z)
+    exact (norm_rescaledQParam_mem_Ioo L hL z.log).2 (UpperHalfPlane.log_im_lt_pi z)
   · intro hw
     have hR := dilationAnnulusRadius_pos L
     have hR₀ := Complex.ofReal_ne_zero.2 hR.ne'
@@ -164,10 +161,10 @@ theorem range_dilationAnnulusCoordinate (L : ℝ) (hL : 0 < L) :
     have hwu : (dilationAnnulusRadius L : ℂ) * qParam L u = w := by
       rw [hu, mul_div_cancel₀ _ hR₀]
     have huπ := (norm_rescaledQParam_mem_Ioo L hL u).1 (hwu.symm ▸ hw)
-    obtain ⟨z, hz, hzu⟩ := TauCeti.bijOn_log_upperHalfPlaneSet.surjOn
-      (show (u : ℂ).im ∈ Ioo 0 Real.pi from ⟨u.im_pos, huπ⟩)
-    exact ⟨⟨z, hz⟩, by
-      simp only [dilationAnnulusCoordinate_eq_mul_qParam, UpperHalfPlane.coe_log, hzu, hwu]⟩
+    have huLog : u ∈ range UpperHalfPlane.log := by
+      rwa [UpperHalfPlane.range_log]
+    obtain ⟨z, rfl⟩ := huLog
+    exact ⟨z, by simpa only [dilationAnnulusCoordinate_eq_mul_qParam] using hwu⟩
 
 /-- The upper half-plane logarithm turns the `n`th power of the dilation into translation
 by `n * L`. -/
@@ -181,7 +178,7 @@ theorem log_dilation_zpow_smul (L : ℝ) (n : ℤ) (z : ℍ) :
 
 /-- Every integer power of the dilation preserves the logarithmic coordinate. -/
 @[simp↓]
-theorem dilationAnnulusCoordinate_zpow_smul (L : ℝ) (n : ℤ) (z : ℍ) :
+theorem dilationAnnulusCoordinate_dilation_zpow_smul (L : ℝ) (n : ℤ) (z : ℍ) :
     dilationAnnulusCoordinate L ((↑(dilation L) : PSL(2, ℝ)) ^ n • z) =
       dilationAnnulusCoordinate L z := by
   simp only [dilationAnnulusCoordinate_eq_mul_qParam, log_dilation_zpow_smul,
@@ -193,7 +190,7 @@ theorem dilationAnnulusCoordinate_zpow_smul (L : ℝ) (n : ℤ) (z : ℍ) :
 theorem dilationAnnulusCoordinate_dilation_smul (L : ℝ) (z : ℍ) :
     dilationAnnulusCoordinate L ((↑(dilation L) : PSL(2, ℝ)) • z) =
       dilationAnnulusCoordinate L z := by
-  simpa only [zpow_one] using dilationAnnulusCoordinate_zpow_smul L 1 z
+  simpa only [zpow_one] using dilationAnnulusCoordinate_dilation_zpow_smul L 1 z
 
 /-- The orbit quotient of the upper half-plane by the dilation `z ↦ exp L * z`. -/
 abbrev DilationQuotient (L : ℝ) :=
@@ -208,7 +205,7 @@ theorem dilationOrbitRel_iff_dilationAnnulusCoordinate_eq (L : ℝ) (hL : 0 < L)
   constructor
   · rintro ⟨⟨g, hg⟩, rfl⟩
     obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
-    exact dilationAnnulusCoordinate_zpow_smul L n z'
+    exact dilationAnnulusCoordinate_dilation_zpow_smul L n z'
   · rw [dilationAnnulusCoordinate_eq_mul_qParam,
       mul_right_inj' (Complex.ofReal_ne_zero.2 (dilationAnnulusRadius_pos L).ne'),
       ← coe_qParamPuncturedUnitDisc L hL, ← coe_qParamPuncturedUnitDisc L hL,
@@ -250,5 +247,15 @@ theorem coe_dilationQuotientAnnulusHomeomorph_mk (L : ℝ) (hL : 0 < L) (z : ℍ
       dilationAnnulusCoordinate L z := by
   simp only [dilationQuotientAnnulusHomeomorph, IsQuotientMap.orbitRelQuotientHomeomorph_mk,
     Set.val_codRestrict_apply]
+
+/-- The inverse quotient homeomorphism sends the logarithmic coordinate to its orbit class. -/
+@[simp]
+theorem dilationQuotientAnnulusHomeomorph_symm_apply (L : ℝ) (hL : 0 < L) (z : ℍ)
+    (hz : ‖dilationAnnulusCoordinate L z‖ ∈ Ioo 1 (dilationAnnulusRadius L)) :
+    (dilationQuotientAnnulusHomeomorph L hL).symm ⟨dilationAnnulusCoordinate L z, hz⟩ =
+      Quotient.mk'' z := by
+  apply (dilationQuotientAnnulusHomeomorph L hL).injective
+  rw [Homeomorph.apply_symm_apply]
+  exact Subtype.ext (coe_dilationQuotientAnnulusHomeomorph_mk L hL z).symm
 
 end TauCeti.UpperHalfPlane

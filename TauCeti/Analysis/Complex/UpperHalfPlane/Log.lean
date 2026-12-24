@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
@@ -39,6 +41,8 @@ it sends to the point `log ((r - q) / (r - p)) / π` of the lower boundary line.
 
 * `TauCeti.bijOn_log_upperHalfPlaneSet` gives the strip image of the principal logarithm.
 * `UpperHalfPlane.log` views the logarithm as an upper half-plane self-map.
+* `UpperHalfPlane.range_log` identifies its range with the strip, and
+  `UpperHalfPlane.mdifferentiable_log` gives its holomorphy.
 * `TauCeti.bijOn_exp_pi_mul_add_strip` gives the exponential coordinate of the height-one strip.
 * `TauCeti.bijOn_log_sub_div_sub_div_pi` gives the inverse coordinate for the real points `p < q`.
 -/
@@ -46,7 +50,7 @@ it sends to the point `log ((r - q) / (r - p)) / π` of the lower boundary line.
 public section
 
 open Bornology Complex Filter Function Set Topology UpperHalfPlane
-open scoped Real
+open scoped Manifold Real
 
 namespace TauCeti
 
@@ -61,7 +65,7 @@ theorem bijOn_log_upperHalfPlaneSet :
   refine InvOn.bijOn ⟨fun z hz => exp_log (ne_of_apply_ne Complex.im hz.ne'),
     fun w hw => log_exp ((neg_neg_of_pos Real.pi_pos).trans hw.1) hw.2.le⟩
     (fun z hz => ?_) fun w hw => ?_
-  · rw [mem_ofPred_eq, log_im]
+  · rw [mem_ofPred_eq, Complex.log_im]
     exact ⟨(arg_nonneg_iff.mpr hz.le).lt_of_ne fun h => hz.ne' (arg_eq_zero_iff.mp h.symm).2,
       arg_lt_pi_iff.mpr (.inr hz.ne')⟩
   · simpa only [upperHalfPlaneSet, mem_ofPred_eq, exp_im] using
@@ -86,18 +90,38 @@ theorem coe_log (z : ℍ) : (z.log : ℂ) = Complex.log z := by
 
 /-- The imaginary part of the upper half-plane logarithm is the argument. -/
 @[simp]
-theorem im_log (z : ℍ) : z.log.im = Complex.arg z := by
+theorem log_im (z : ℍ) : z.log.im = Complex.arg z := by
   rw [← coe_im, coe_log, Complex.log_im]
 
 /-- The real part of the upper half-plane logarithm is the logarithm of the norm. -/
 @[simp]
-theorem re_log (z : ℍ) : z.log.re = Real.log ‖(z : ℂ)‖ := by
+theorem log_re (z : ℍ) : z.log.re = Real.log ‖(z : ℂ)‖ := by
   rw [← coe_re, coe_log, Complex.log_re]
 
 /-- The imaginary part of the upper half-plane logarithm is strictly less than `π`. -/
-theorem im_log_lt_pi (z : ℍ) : z.log.im < Real.pi := by
+theorem log_im_lt_pi (z : ℍ) : z.log.im < Real.pi := by
   rw [← coe_im, coe_log]
   exact (log_im_mem_Ioo z).2
+
+/-- The range of the upper half-plane logarithm is the open horizontal strip of height `π`. -/
+theorem range_log : Set.range log = {u : ℍ | u.im < Real.pi} := by
+  ext u
+  constructor
+  · rintro ⟨z, rfl⟩
+    exact log_im_lt_pi z
+  · intro hu
+    -- Coercion to ℂ preserves the imaginary part, so u lies in the target strip.
+    obtain ⟨z, hz, hzu⟩ := TauCeti.bijOn_log_upperHalfPlaneSet.surjOn
+      (show (u : ℂ).im ∈ Ioo 0 Real.pi from ⟨u.im_pos, hu⟩)
+    exact ⟨⟨z, hz⟩, coe_injective (by simpa only [coe_log, coe_mk] using hzu)⟩
+
+/-- The upper half-plane logarithm is holomorphic. -/
+theorem mdifferentiable_log : MDiff log := by
+  intro z
+  have hlog : MDiffAt (Complex.log ∘ UpperHalfPlane.coe) z :=
+    (Complex.differentiableAt_log z.mem_slitPlane).mdifferentiableAt.comp z (mdifferentiable_coe z)
+  simpa only [Function.comp_def, ← coe_log, ofComplex_apply] using
+    (mdifferentiableAt_ofComplex (log_im_mem_Ioo z).1).comp z hlog
 
 /-- The upper half-plane logarithm is injective. -/
 theorem log_injective : Function.Injective log := by
@@ -129,7 +153,7 @@ theorem exp_pi_mul_add_im (a : ℝ) (z : ℂ) :
 
 /-- The imaginary part of `log (w - a) / π` for real `a`. -/
 theorem log_sub_div_pi_im (a : ℝ) (w : ℂ) : (log (w - a) / π).im = arg (w - a) / π := by
-  rw [div_ofReal_im, log_im]
+  rw [div_ofReal_im, Complex.log_im]
 
 /-- The map `w ↦ log (w - a) / π` inverts `z ↦ exp (π z) + a` between the closed strip and the
 closed upper half-plane with `a` removed. -/
@@ -286,7 +310,7 @@ theorem tendsto_log_sub_div_sub_div_pi_comap_re_atBot {p q : ℝ} (hpq : p < q) 
       eventually_nhdsWithin_of_forall fun w hw => norm_pos_iff.mpr
         (div_ne_zero (sub_ofReal_ne_zero_of_mem_upperHalfPlaneSet hw q)
           (sub_ofReal_ne_zero_of_mem_upperHalfPlaneSet hw p))⟩
-  simpa [comp_def, div_ofReal_re, log_re] using
+  simpa [comp_def, div_ofReal_re, Complex.log_re] using
     (Real.tendsto_log_nhdsGT_zero.comp hnorm).atBot_div_const Real.pi_pos
 
 /-- For `p < q`, the coordinate `w ↦ log ((w - q) / (w - p)) / π` tends to the positive end of the
@@ -307,7 +331,7 @@ theorem tendsto_log_sub_div_sub_div_pi_comap_re_atTop {p q : ℝ} (hpq : p < q) 
     (hnum.pos_mul_atTop (norm_pos_iff.mpr (sub_ne_zero.mpr (ofReal_injective.ne hpq.ne)))
       (tendsto_inv_nhdsGT_zero.comp hden)).congr fun w => by
         rw [comp_apply, norm_div, div_eq_mul_inv]
-  simpa [comp_def, div_ofReal_re, log_re] using
+  simpa [comp_def, div_ofReal_re, Complex.log_re] using
     (Real.tendsto_log_atTop.comp hnorm).atTop_div_const Real.pi_pos
 
 /-- For `p < q` and a real point `r` outside `[p, q]`, the coordinate
