@@ -490,6 +490,33 @@ theorem smulCommClass_module {Γ : Type*} [Monoid Γ] [MulDistribMulAction Γ A]
 
 end CommGroup
 
+section ContinuousLinearMap
+
+variable {p : ℕ} [Fact p.Prime] {X Y : Type*} [CommGroup X] [CommGroup Y]
+  [TopologicalSpace X] [IsTopologicalGroup X] [CompactSpace X] [TotallyDisconnectedSpace X]
+  [TopologicalSpace Y] [IsTopologicalGroup Y] [CompactSpace Y] [TotallyDisconnectedSpace Y]
+  (hX : IsProP p X) (hY : IsProP p Y)
+
+/-- A continuous homomorphism of abelian pro-p groups, regarded as a p-adic linear map. -/
+noncomputable def toContinuousLinearMap (f : X →* Y) (hf : Continuous f) :
+    letI := hX.module
+    letI := hY.module
+    Additive X →L[ℤ_[p]] Additive Y :=
+  letI := hX.module
+  letI := hY.module
+  { toFun x := Additive.ofMul (f x.toMul)
+    map_add' x y := map_mul f x.toMul y.toMul
+    map_smul' r x := by
+      simp only [RingHom.id_apply, module_smul]
+      exact congrArg Additive.ofMul (hX.map_padicPow hY f hf x.toMul r)
+    cont := hf }
+
+@[simp]
+theorem toContinuousLinearMap_apply (f : X →* Y) (hf : Continuous f) (x : Additive X) :
+    hX.toContinuousLinearMap hY f hf x = Additive.ofMul (f x.toMul) := (rfl)
+
+end ContinuousLinearMap
+
 section AbelianQuotient
 
 variable {p : ℕ} [Fact p.Prime] {A : Type u} [Group A] [TopologicalSpace A]

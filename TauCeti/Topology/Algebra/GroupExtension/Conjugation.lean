@@ -18,6 +18,11 @@ group algebra over the p-adic integers.
 
 This construction underlies the Iwasawa module attached to a tower of Galois extensions
 (Sharifi, *Iwasawa Theory*, Definition 3.2.2 and Remark 3.2.5).
+
+The continuous conjugation action was informed by Jz Pan's lean-iwasawa formalization
+(<https://github.com/acmepjz/lean-iwasawa>, commit `07c82683ec20b663a8dfabe59a0c64450c289a32`,
+Apache 2.0), specifically `XinfConjQuotient` and `continuous_XinfConjQuotient` in
+`Iwasawalib/NumberTheory/ZpExtension/Linf.lean`.
 -/
 
 public section
@@ -28,48 +33,6 @@ namespace GroupExtension
 
 variable {X E Γ : Type*} [CommGroup X] [Group E] [Group Γ]
   (S : GroupExtension X E Γ)
-
-/-- The quotient acts on the abelian kernel by conjugation by any lift. -/
-@[instance_reducible]
-noncomputable def conjugationAction : MulDistribMulAction Γ X :=
-  MulDistribMulAction.compHom X (TauCeti.GroupExtension.conjActOfSection S.surjInvRightHom)
-
-/-- Conjugation by any lift of a quotient element computes its action on the kernel. -/
-@[simp]
-theorem rightHom_smul (e : E) (x : X) :
-    letI := S.conjugationAction
-    S.rightHom e • x = S.conjAct e x := by
-  let := S.conjugationAction
-  -- Evaluate the action through its defining homomorphism to kernel automorphisms.
-  change TauCeti.GroupExtension.conjActOfSection S.surjInvRightHom (S.rightHom e) x = _
-  rw [TauCeti.GroupExtension.conjActOfSection_apply,
-    TauCeti.GroupExtension.conjAct_eq_of_rightHom_eq (S := S)
-      (S.surjInvRightHom.rightHom_section (S.rightHom e))]
-
-/-- The quotient action is induced by the group extension. -/
-theorem inducesAction_conjugationAction :
-    letI := S.conjugationAction
-    S.InducesAction :=
-  letI := S.conjugationAction
-  GroupExtension.inducesAction_iff.2 fun e x ↦ (S.rightHom_smul e x).symm
-
-/-- A map of extensions intertwines their quotient actions on abelian kernels, including when
-the quotient group changes. -/
-theorem map_conjugationAction_smul {Y F Δ : Type*} [CommGroup Y] [Group F] [Group Δ]
-    (T : GroupExtension Y F Δ) (f : X →* Y) (g : E →* F) (φ : Γ →* Δ)
-    (hi : T.inl.comp f = g.comp S.inl) (hq : T.rightHom.comp g = φ.comp S.rightHom)
-    (γ : Γ) (x : X) :
-    letI := S.conjugationAction
-    letI := T.conjugationAction
-    f (γ • x) = φ γ • f x := by
-  let := S.conjugationAction
-  let := T.conjugationAction
-  obtain ⟨e, rfl⟩ := S.rightHom_surjective γ
-  have hq' : T.rightHom (g e) = φ (S.rightHom e) := DFunLike.congr_fun hq e
-  have hi' (y : X) : T.inl (f y) = g (S.inl y) := DFunLike.congr_fun hi y
-  rw [← hq', S.rightHom_smul, T.rightHom_smul]
-  apply T.inl_injective
-  rw [hi', T.inl_conjAct_comm, hi', S.inl_conjAct_comm, map_mul, map_mul, map_inv]
 
 section Topology
 
@@ -89,8 +52,8 @@ theorem continuousSMul_conjugationAction (hi : IsInducing S.inl)
   have h : (S.inl ∘ (fun a : Γ × X ↦ a.1 • a.2) ∘ Prod.map S.rightHom id) =
       (fun a : E × X ↦ a.1 * S.inl a.2 * a.1⁻¹) := by
     funext a
-    simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq, rightHom_smul,
-      GroupExtension.inl_conjAct_comm]
+    simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq,
+      conjugationAction_rightHom_smul, GroupExtension.inl_conjAct_comm]
   rw [h]
   exact (continuous_fst.mul (hi.continuous.comp continuous_snd)).mul continuous_fst.inv
 
@@ -122,7 +85,8 @@ theorem conjugationModule_of_smul (hi : IsInducing S.inl) (hq : IsQuotientMap S.
   let := S.continuousSMul_conjugationAction hi hq
   -- Identify the locally installed module with the supplier module for this quotient action.
   change (letI := hX.completedGroupAlgebraModule Γ; _ • _) = _
-  rw [hX.completedGroupAlgebraModule_of_smul, ← Additive.ofMul_smul, S.rightHom_smul]
+  rw [hX.completedGroupAlgebraModule_of_smul, ← Additive.ofMul_smul,
+    S.conjugationAction_rightHom_smul]
 
 /-- The completed conjugation action is jointly continuous. -/
 theorem continuousSMul_conjugationModule (hi : IsInducing S.inl) (hq : IsQuotientMap S.rightHom)

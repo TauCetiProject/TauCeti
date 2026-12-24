@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.CharZero.Infinite
 public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Product
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
@@ -135,13 +136,29 @@ theorem isAbelianGalois : IsAbelianGalois K L :=
   { is_comm.comm σ τ := E.galEquiv.injective (by simp [mul_comm]) }
 
 include E in
+/-- The Galois group of a multivariate p-adic extension is pro-p. -/
+theorem isProP : IsProP p Gal(L/K) :=
+  (isProP_multiplicative_pi_padicInt p ι).of_equiv E.galEquiv.symm
+
+include E in
+/-- The Galois group of a multivariate p-adic extension with at least one coordinate is infinite. -/
+theorem infinite_gal [Nonempty ι] : Infinite Gal(L/K) :=
+  Infinite.of_injective (fun z : ℤ_[p] ↦ E.galEquiv.symm (ofAdd (Function.const ι z)))
+    (E.galEquiv.symm.injective.comp (ofAdd.injective.comp Function.const_injective))
+
+include E in
+/-- With no coordinates the Galois group of a multivariate p-adic extension is trivial. -/
+theorem subsingleton_gal [IsEmpty ι] : Subsingleton Gal(L/K) :=
+  E.galEquiv.injective.subsingleton
+
+include E in
 /-- The product has no coordinates exactly when the extension is trivial, i.e. its algebra map is
 surjective (and hence bijective). -/
 theorem isEmpty_iff_surjective_algebraMap : IsEmpty ι ↔ Function.Surjective (algebraMap K L) := by
   have := E.isGalois
   constructor
   · intro h
-    have hsub : Subsingleton Gal(L/K) := E.galEquiv.injective.subsingleton
+    have := E.subsingleton_gal
     intro x
     exact IntermediateField.mem_bot.mp <| (InfiniteGalois.mem_bot_iff_fixed x).mpr fun σ ↦ by
       rw [Subsingleton.elim σ 1, AlgEquiv.one_apply]
@@ -151,11 +168,8 @@ theorem isEmpty_iff_surjective_algebraMap : IsEmpty ι ↔ Function.Surjective (
     have hsub : Subsingleton Gal(L/K) := ⟨fun σ τ ↦ AlgEquiv.ext fun x ↦ by
       obtain ⟨y, rfl⟩ := h x
       simp⟩
-    have hprod : Subsingleton (Multiplicative (ι → ℤ_[p])) :=
-      E.galEquiv.surjective.subsingleton
-    have : Subsingleton ℤ_[p] :=
-      (ofAdd.injective.comp (Function.const_injective (α := ι) (β := ℤ_[p]))).subsingleton
-    exact zero_ne_one (Subsingleton.elim (0 : ℤ_[p]) 1)
+    have := E.infinite_gal
+    exact not_finite Gal(L/K)
 
 include E in
 /-- The prime of a multivariate extension with at least one coordinate is intrinsic. -/
@@ -163,21 +177,16 @@ theorem prime_eq [Nonempty ι] {q : ℕ} [Fact q.Prime] {ι' : Type*}
     (E' : MvZpExtension q ι' K L) : p = q := by
   have := E.isGalois
   by_contra hpq
-  have hp := (isProP_multiplicative_pi_padicInt p ι).of_equiv E.galEquiv.symm
-  have hq := (isProP_multiplicative_pi_padicInt q ι').of_equiv E'.galEquiv.symm
-  have := hp.subsingleton_of_ne hq hpq
-  exact not_subsingleton (Multiplicative (ι → ℤ_[p])) E.galEquiv.surjective.subsingleton
+  have := E.isProP.subsingleton_of_ne E'.isProP hpq
+  have := E.infinite_gal
+  exact not_finite Gal(L/K)
 
 include E in
 /-- A multivariate p-adic extension with at least one coordinate has infinite degree. -/
 theorem not_finiteDimensional [Nonempty ι] : ¬ FiniteDimensional K L := by
   intro h
-  have : Finite (Multiplicative (ι → ℤ_[p])) :=
-    Finite.of_surjective E.galEquiv E.galEquiv.surjective
-  have : Finite ℤ_[p] := Finite.of_injective (fun z : ℤ_[p] ↦ ofAdd (Function.const ι z))
-    (ofAdd.injective.comp Function.const_injective)
-  have : Finite ℕ := Finite.of_injective (Nat.cast : ℕ → ℤ_[p]) Nat.cast_injective
-  exact not_finite ℕ
+  have := E.infinite_gal
+  exact not_finite Gal(L/K)
 
 /-! ## Uniform layers -/
 

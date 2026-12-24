@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
+import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Module
 
 /-!
@@ -202,16 +203,15 @@ theorem map_smul_completedGroupAlgebraModule {N : Type*} [AddCommGroup N] [Modul
   have := σ.isScalarTower_completedGroupAlgebraModule hσ hN
   have := σ.continuousSMul_completedGroupAlgebraModule hσ hN
   have := hN.t2Space
-  -- Both sides are continuous `R`-linear in `x` and agree on the group elements.
-  let a := (ContinuousLinearMap.id R (completedGroupAlgebra R Γ)).smulRight m
-  let b := (ContinuousLinearMap.id R (completedGroupAlgebra R Γ)).smulRight (f m)
-  have := linearMap_ext_of_continuous (f := (f.toContinuousLinearMap.comp a).toLinearMap)
-    (g := b.toLinearMap) (f.toContinuousLinearMap.comp a).continuous b.continuous fun γ ↦ by
-      simp only [a, b, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_coe,
-        Function.comp_apply, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
-        completedGroupAlgebraModule_of_smul]
-      exact congr($(f.isIntertwining' γ) m)
-  exact LinearMap.congr_fun this x
+  have hmap : Continuous (map R (MonoidHom.id Γ) continuous_id) := by
+    rw [map_id]
+    exact continuous_id
+  simpa only [map_id, AlgHom.id_apply, ContIntertwiningMap.toContinuousLinearMap_apply] using
+    map_smul_of_forall_of_smul (MonoidHom.id Γ) continuous_id hmap f.toContinuousLinearMap
+      (fun γ m ↦ by
+        simpa only [completedGroupAlgebraModule_of_smul, MonoidHom.id_apply,
+          ContinuousLinearMap.coe_comp, Function.comp_apply] using congr($(f.isIntertwining' γ) m))
+      x m
 
 /-- **Closed `Γ`-stable submodules are `R[[Γ]]`-submodules.** If a closed `R`-submodule `S` of
 `M` is stable under every `π γ`, then it is stable under the action of every element of the

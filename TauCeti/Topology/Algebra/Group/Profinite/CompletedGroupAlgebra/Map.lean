@@ -303,3 +303,35 @@ end TopologicalSpace
 end completedGroupAlgebra
 
 end TauCeti
+
+namespace TauCeti.completedGroupAlgebra
+
+variable {R Γ Δ M N : Type*} [CommRing R] [TopologicalSpace R]
+  [Group Γ] [TopologicalSpace Γ]
+  [Group Δ] [TopologicalSpace Δ]
+  [AddCommMonoid M] [Module R M] [Module (completedGroupAlgebra R Γ) M]
+  [IsScalarTower R (completedGroupAlgebra R Γ) M] [TopologicalSpace M]
+  [ContinuousSMul (completedGroupAlgebra R Γ) M]
+  [AddCommMonoid N] [Module R N] [Module (completedGroupAlgebra R Δ) N]
+  [IsScalarTower R (completedGroupAlgebra R Δ) N] [TopologicalSpace N] [T2Space N]
+  [ContinuousSMul (completedGroupAlgebra R Δ) N]
+
+/-- A continuous coefficient-linear map intertwining the group elements is semilinear for
+the induced homomorphism of completed group algebras. -/
+theorem map_smul_of_forall_of_smul (φ : Γ →* Δ) (hφ : Continuous φ)
+    (hmap : Continuous (map R φ hφ)) (f : M →L[R] N)
+    (hf : ∀ γ m, f (of R Γ γ • m) = of R Δ (φ γ) • f m)
+    (a : completedGroupAlgebra R Γ) (m : M) :
+    f (a • m) = map R φ hφ a • f m := by
+  let l : completedGroupAlgebra R Γ →ₗ[R] N :=
+    f.toLinearMap.comp ((LinearMap.id (R := R)).smulRight m)
+  let r : completedGroupAlgebra R Γ →ₗ[R] N :=
+    ((LinearMap.id (R := R)).smulRight (f m)).comp (map R φ hφ).toLinearMap
+  have hl : Continuous l := f.continuous.comp (continuous_id.smul continuous_const)
+  have hr : Continuous r := hmap.smul continuous_const
+  have h := linearMap_ext_of_continuous hl hr fun γ ↦ by
+    simpa only [l, r, LinearMap.comp_apply, LinearMap.smulRight_apply, LinearMap.id_apply,
+      AlgHom.toLinearMap_apply, map_of, ContinuousLinearMap.coe_coe] using hf γ m
+  exact LinearMap.congr_fun h a
+
+end TauCeti.completedGroupAlgebra
