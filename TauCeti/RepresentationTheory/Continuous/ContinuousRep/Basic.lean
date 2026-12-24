@@ -18,6 +18,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
@@ -789,9 +790,7 @@ theorem baseChange_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem baseChange_apply_of_forall_apply_eq_smul (ρ : ContinuousRep Γ A M) {g : Γ} {c : A}
     (h : ∀ x, ρ g x = c • x) (y : B ⊗[A] M) : ρ.baseChange B g y = algebraMap A B c • y := by
   rw [baseChange_apply]
-  induction y using TensorProduct.inductionOn with
-  | add y z hy hz => rw [map_add, hy, hz, smul_add]
-  | tmul b x => rw [LinearMap.baseChange_tmul, h, TensorProduct.tmul_smul, algebraMap_smul]
+  exact Submodule.baseChange_apply_eq_smul (P := ⊤) c (fun x _ => h x) (by simp)
 
 section Iso
 
@@ -868,18 +867,17 @@ extending to `C`, through `TensorProduct.AlgebraTensorModule.cancelBaseChange`, 
 `c ⊗ (b ⊗ x)` to `(b • c) ⊗ x`. -/
 def baseChangeTransIso (ρ : ContinuousRep Γ A M) :
     Iso ((ρ.baseChange B).baseChange C) (ρ.baseChange C) :=
-  .ofEquiv (.mk (TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M) fun g => by
-    ext; simp)
+  .ofEquiv (ρ.toRepresentation.baseChangeTowerEquiv (A := B) (B := C))
 
 @[simp]
 theorem baseChangeTransIso_tmul (ρ : ContinuousRep Γ A M) (c : C) (b : B) (x : M) :
     ρ.baseChangeTransIso B C (c ⊗ₜ (b ⊗ₜ x)) = (b • c) ⊗ₜ x :=
-  TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul A B C c x b
+  ρ.toRepresentation.baseChangeTowerEquiv_tmul c b x
 
 @[simp]
 theorem baseChangeTransIso_symm_tmul (ρ : ContinuousRep Γ A M) (c : C) (x : M) :
     (ρ.baseChangeTransIso B C).symm (c ⊗ₜ x) = c ⊗ₜ (1 ⊗ₜ x) :=
-  TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul A B C c x
+  ρ.toRepresentation.baseChangeTowerEquiv_symm_tmul c x
 
 end BaseChangeTrans
 

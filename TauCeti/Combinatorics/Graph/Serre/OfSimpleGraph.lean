@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.End
+public import TauCeti.Combinatorics.Graph.Serre.Aut
 public import TauCeti.Combinatorics.Graph.Serre.CyclicallyReduced
 public import TauCeti.Combinatorics.Graph.Serre.Tree
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
@@ -49,6 +51,7 @@ each dart, which is acyclic by the height criterion for simple graphs.
   `G.toSerreGraph` is (pre)connected exactly when `G` is.
 * `SimpleGraph.isAcyclic_toSerreGraph_iff`, `SimpleGraph.isTree_toSerreGraph_iff`:
   `G.toSerreGraph` is acyclic, respectively a tree, exactly when `G` is.
+* `SimpleGraph.toSerreGraphAut`: graph automorphisms of `G` as automorphisms of its Serre graph.
 * `TauCeti.SerreGraph.isAcyclic_of_forall_src_eq_le_eq`: the height criterion for acyclicity of a
   Serre graph.
 
@@ -292,6 +295,27 @@ theorem isAcyclic_toSerreGraph_iff : G.toSerreGraph.IsAcyclic ↔ G.IsAcyclic :=
 theorem isTree_toSerreGraph_iff : G.toSerreGraph.IsTree ↔ G.IsTree := by
   rw [SerreGraph.isTree_iff, connected_toSerreGraph_iff, isAcyclic_toSerreGraph_iff,
     SimpleGraph.isTree_iff]
+
+/-- The automorphisms of a simple graph act on its Serre graph, through the vertices and the
+darts. -/
+def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
+  toFun φ :=
+    { equivV := φ.toEquiv
+      equivE :=
+        { toFun := φ.toHom.mapDart
+          invFun := φ.symm.toHom.mapDart
+          left_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp))
+          right_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp)) }
+      map_src := fun _ => rfl
+      map_rev := fun _ => rfl }
+  map_one' := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
+  map_mul' _ _ := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
+
+@[simp] theorem toSerreGraphAut_equivV (φ : G ≃g G) :
+    (G.toSerreGraphAut φ).equivV = φ.toEquiv := (rfl)
+
+@[simp] theorem toSerreGraphAut_equivE_apply (φ : G ≃g G) (e : G.Dart) :
+    (G.toSerreGraphAut φ).equivE e = φ.toHom.mapDart e := (rfl)
 
 end SimpleGraph
 

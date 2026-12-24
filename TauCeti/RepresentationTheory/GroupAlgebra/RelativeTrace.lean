@@ -83,6 +83,8 @@ are described through them.
   stabilizer in `P` is the sum of the `P`-conjugates of `g`, each once.
 * `TauCeti.relTraceIdeal_mono`, `TauCeti.relTraceIdeal_self`: `R[G]^P_S ≤ R[G]^P_Q` for
   `S ≤ Q ≤ P`, and `R[G]^P_P = R[G]^P`.
+* `TauCeti.mem_relTraceIdeal_bot_top_iff`: for `G` finite, `x ∈ R[G]^G_1` exactly when
+  `x = ∑_{g ∈ G} g a g⁻¹` for some `a ∈ R[G]`.
 * `TauCeti.conjInvariantsEquiv_relTrace`: `g Tr_Q^P(a) g⁻¹ = Tr_{gQg⁻¹}^{gPg⁻¹}(g a g⁻¹)`.
 * `TauCeti.mem_relTraceIdeal_conj`: a central element that is a trace from `P` is a trace from
   every conjugate `gPg⁻¹`.
@@ -489,6 +491,14 @@ noncomputable def relTraceIdeal : Ideal (conjInvariants R P) where
 theorem mem_relTraceIdeal_iff {x : conjInvariants R P} :
     x ∈ relTraceIdeal R hQP ↔ ∃ a, relTrace R Q P a = x :=
   Iff.rfl
+
+/-- For a finite group `G`, the elements of `R[G]^G_1` are the sums `∑_{g ∈ G} g a g⁻¹` of all
+conjugates of an element `a` of `R[G]`. -/
+theorem mem_relTraceIdeal_bot_top_iff [Fintype G] {x : conjInvariants R (⊤ : Subgroup G)} :
+    x ∈ relTraceIdeal R (le_top : (⊥ : Subgroup G) ≤ ⊤) ↔
+      ∃ a : MonoidAlgebra R G, ∑ g : G, conjRepresentation R G g a = x := by
+  rw [mem_relTraceIdeal_iff, (conjInvariantsBotEquiv R).surjective.exists]
+  simp only [Subtype.ext_iff, coe_relTrace_bot_top, coe_conjInvariantsBotEquiv]
 
 /-- Every relative trace `Tr_Q^P(a)` lies in `R[G]^P_Q`. -/
 @[simp]
