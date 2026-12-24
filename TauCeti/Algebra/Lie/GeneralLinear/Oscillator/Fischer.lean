@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
-public import TauCeti.RingTheory.MvPolynomial.JetPairing.FischerComplement
+public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer.Complement
 
 /-!
 # The Fock operators and the Fischer pairing
@@ -35,7 +35,8 @@ The same holds for the columns.
 ## Main results
 
 * `TauCeti.fischerRe_oscRaise_mul_oscLower`, `TauCeti.oscRaise_mul_oscLower_mem_polyDegreeLE`:
-  for two variables of the same parity, `R i L j` is adjoint to `R j L i` and preserves degrees.
+  for two variables of the same parity, `R i' L i` is adjoint to `R i L i'`, which preserves
+  degrees.
 * `TauCeti.fischerRe_fockRowHom_single_of_eq`, `TauCeti.fischerRe_fockRowLower`: adjointness of
   the compact matrix units and of the Laplacians of the rows.
 * `TauCeti.fockRowLower_eq_zero_of_mem_orthogonalDegreeLE`: the inductive step of Fischer's
@@ -98,8 +99,8 @@ theorem oscLower_mem_polyDegreeLE {j : ℤ} {P : MvPolynomial σ K}
   · simpa [hi] using pderiv_mem_polyDegreeLE hP i
   · simpa [hi, sub_neg_eq_add] using X_mul_mem_polyDegreeLE hP i
 
-/-- For two variables of the same parity, `R i L j` preserves the polynomials of degree at most
-`j`. -/
+/-- For two variables `i`, `i'` of the same parity, `R i L i'` preserves the polynomials of degree
+at most `j`. -/
 theorem oscRaise_mul_oscLower_mem_polyDegreeLE {i i' : σ} (h : p i ↔ p i') {j : ℤ}
     {P : MvPolynomial σ K} (hP : P ∈ polyDegreeLE K j) :
     (oscRaise K p i * oscLower K p i') P ∈ polyDegreeLE K j := by
@@ -266,14 +267,10 @@ theorem fockRowLower_eq_zero_of_isKHighest {α : Type*} [Preorder α] {l : I →
     abel
   suffices h : ∀ q : I × I, ε q.1 ≠ ε q.2 → fockRowLower K ε ε' q.1 q.2 P = 0 from h (a, b) hab
   intro q
-  -- `r q' q`: `q'` lies strictly between in both entries, moving `q.1` down or `q.2` up
-  let r : I × I → I × I → Prop := fun p q ↦
-    l q.1 ≤ l p.1 ∧ l p.2 ≤ l q.2 ∧ (l q.1 < l p.1 ∨ l p.2 < l q.2)
-  have : IsTrans (I × I) r := ⟨fun p q w hpq hqw ↦ ⟨hqw.1.trans hpq.1, hpq.2.1.trans hqw.2.1,
-    hpq.2.2.elim (fun h ↦ .inl (lt_of_le_of_lt hqw.1 h))
-      fun h ↦ .inr (lt_of_lt_of_le h hqw.2.1)⟩⟩
-  have : Std.Irrefl r := ⟨fun p h ↦ h.2.2.elim (lt_irrefl _) (lt_irrefl _)⟩
-  refine (Finite.wellFounded_of_trans_of_irrefl r).induction
+  -- The order `f q' < f q`: `q'` is obtained from `q` by raising `l q.1` or lowering `l q.2`
+  -- (weakly in both, strictly in at least one).
+  let f : I × I → αᵒᵈ × α := fun q ↦ (OrderDual.toDual (l q.1), l q.2)
+  refine (Finite.wellFounded_of_trans_of_irrefl (InvImage (· < ·) f)).induction
     (C := fun q : I × I ↦ ε q.1 ≠ ε q.2 → fockRowLower K ε ε' q.1 q.2 P = 0) q ?_
   rintro ⟨a, b⟩ ih hab
   refine hzero a b hab (isKHighest_iff.2 ⟨fun x ↦ ?_, fun x z hxz hlt ↦ ?_⟩)
@@ -284,10 +281,11 @@ theorem fockRowLower_eq_zero_of_isKHighest {α : Type*} [Preorder α] {l : I →
   · rw [hcomm x z a b hxz hab, hr x z hxz hlt, map_zero, zero_add]
     have h1 : z = a → fockRowLower K ε ε' x b P = 0 := fun h ↦ by
       subst h
-      exact ih (x, b) ⟨hlt.le, le_rfl, .inl hlt⟩ (show ε x ≠ ε b by rwa [hxz])
+      exact ih (x, b) (Prod.mk_lt_mk_iff_left.2 (OrderDual.toDual_lt_toDual.2 hlt))
+        (show ε x ≠ ε b by rwa [hxz])
     have h2 : b = x → fockRowLower K ε ε' a z P = 0 := fun h ↦ by
       subst h
-      exact ih (a, z) ⟨le_rfl, hlt.le, .inr hlt⟩ (show ε a ≠ ε z by rwa [← hxz])
+      exact ih (a, z) (Prod.mk_lt_mk_iff_right.2 hlt) (show ε a ≠ ε z by rwa [← hxz])
     split_ifs with ha hb hb
     · rw [h1 ha, h2 hb, sub_zero]
     · rw [h1 ha, sub_zero]

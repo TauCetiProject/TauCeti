@@ -49,8 +49,9 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `.right_eq_of_isMatchedPair`: matched partners are unique.
 * `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair`: the matched pairs next to a given
   pair of entries.
-* `TauCeti.DiscreteSeries.IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry`: for `l b ≤ l a`,
-  the shifted entry of `b` is far below or that of `a` far above.
+* `TauCeti.DiscreteSeries.IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry`: for matching
+  parameters and `l b ≤ l a`, the shifted entry of `b` is below `card ι₁ - card ι₂` or that of `a`
+  is above `card ι₂ - card ι₁`.
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
   sum over the second along a matching.
 
@@ -627,8 +628,8 @@ theorem IsMatching.sum_le_sum {gap : ℕ} (hm : IsMatching gap s t γ γ' l l') 
             (hr.trans_le ((le_abs_self _).trans h.abs_lt.le)).false]
           exact h_right r hr
 
-/-- Let `l b ≤ l a` for entries of the first space. Then the shifted entry of `b` is below
-`card ι₁ - card ι₂`, or that of `a` is above `card ι₂ - card ι₁`. -/
+/-- Let the parameters match and let `l b ≤ l a` for entries of the first space. Then the shifted
+entry of `b` is below `card ι₁ - card ι₂`, or that of `a` is above `card ι₂ - card ι₁`. -/
 theorem IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry {gap : ℕ}
     (h : IsMatching gap s t γ γ' l l') {a b : ι₁} (hle : l b ≤ l a) :
     (card ι₂ : ℤ) - card ι₁ < -shiftedEntry γ' (card ι₂) l b ∨

@@ -14,8 +14,11 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.RelativeWe
 
 Let the parameters `(s, l)` of the rows and `(t, m)` of the columns of the Fock module match
 (`TauCeti.DiscreteSeries.IsMatching`), with gap at least `n - n'`, where `n` and `n'` are the
-numbers of rows and columns. Howe's argument shows, by induction on the degree, that a
-column-stable space `G` of polynomials containing a joint harmonic contains every polynomial. Its
+numbers of rows and columns. Howe's argument shows, by induction on the degree, that a space `G`
+of polynomials contains every polynomial if it is column-stable, contains a joint harmonic of
+weight `ν`, and contains the images of the compact lowering operators `E b a` (`ε a = ε b`,
+`l b < l a`), the images of the `E a a - ν a`, and `X • P` for every `X` in the `gl` of the rows
+and every `K`-highest `P` of a weight `ν'` with `ν' - ν` outside the root cone of `l`. Its
 step for the Laplacians of the rows is proved here: a polynomial `Q` orthogonal to `G` in degree
 at most `j`, `K`-highest for the rows of the weight of a joint harmonic and killed by the
 Laplacians of the columns, is also killed by the Laplacians `fockRowLower a b` of the rows. For
@@ -54,10 +57,10 @@ open MvPolynomial Finset Matrix Fintype
 variable {K : Type*} [RCLike K] {I I' : Type*} [Fintype I] [DecidableEq I] [Fintype I']
   [DecidableEq I'] {gap : ℕ} {s : I → ℤˣ} {t : I' → ℤˣ} {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
 
-/-- **The Laplacians in the cone vanish.** Let the parameters match, with gap at least `n - n'`,
-and let `P` be `K`-highest for the rows of the weight of a joint harmonic and killed by the
-Laplacians of the columns. For rows `a`, `b` of opposite signs with `l b ≤ l a`, the Laplacian
-`fockRowLower a b` kills `P`. -/
+/-- **The Laplacians `Δ a b` with `l b ≤ l a` vanish.** Let the parameters match, with gap at
+least `n - n'`, and let `P` be `K`-highest for the rows of the weight of a joint harmonic and
+killed by the Laplacians of the columns. For rows `a`, `b` of opposite signs with `l b ≤ l a`, the
+Laplacian `fockRowLower a b` kills `P`. -/
 theorem IsMatching.fockRowLower_eq_zero_of_le (hm : IsMatching gap s t γ' γ l m)
     (hgap : card I - card I' ≤ gap) {P : MvPolynomial (I × I') K}
     (hP : IsKHighest (fockRowHom K (fun a ↦ decide (s a = 1)) (fun c ↦ decide (t c = 1)))

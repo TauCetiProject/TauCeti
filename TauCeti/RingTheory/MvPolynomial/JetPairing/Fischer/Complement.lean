@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.RingTheory.MvPolynomial.Basic
-public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
+public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
@@ -38,8 +38,8 @@ operators:
 
 * `MvPolynomial.polyDegreeLE_natCast`, `MvPolynomial.mem_polyDegreeLE_natCast`: the comparison
   with `restrictTotalDegree` and `totalDegree`.
-* `MvPolynomial.orthogonalDegreeLE_ne_bot`: if `G` misses a polynomial of degree at most `j`, the
-  orthogonal complement in degree at most `j` is not zero.
+* `MvPolynomial.orthogonalDegreeLE_ne_bot`: for finitely many variables, if `G` misses a
+  polynomial of degree at most `j`, the orthogonal complement in degree at most `j` is not zero.
 * `MvPolynomial.eq_zero_of_mem_orthogonalDegreeLE`: the complement meets `G` only in `0`.
 * `MvPolynomial.mapsTo_orthogonalDegreeLE`: adjoint operators and orthogonal complements.
 * `MvPolynomial.apply_eq_zero_of_mem_orthogonalDegreeLE`: the inductive step of Fischer's
@@ -178,8 +178,8 @@ theorem eq_zero_of_mem_orthogonalDegreeLE {j : ℤ} {G : Submodule K (MvPolynomi
     {P : MvPolynomial σ K} (hP : P ∈ orthogonalDegreeLE j G) (hG : P ∈ G) : P = 0 :=
   fischerRe_self_eq_zero.1 (hP.2 P ⟨hP.1, hG⟩)
 
-/-- If `G` does not contain all polynomials of degree at most `j`, then some nonzero polynomial of
-degree at most `j` is orthogonal to those in `G`. -/
+/-- For finitely many variables, if `G` does not contain all polynomials of degree at most `j`,
+then some nonzero polynomial of degree at most `j` is orthogonal to those in `G`. -/
 theorem orthogonalDegreeLE_ne_bot [Finite σ] {j : ℤ} {G : Submodule K (MvPolynomial σ K)}
     (hj : ¬ polyDegreeLE K j ≤ G) : orthogonalDegreeLE j G ≠ ⊥ := by
   intro hbot
