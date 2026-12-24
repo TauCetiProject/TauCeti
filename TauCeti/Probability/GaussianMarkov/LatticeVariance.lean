@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.SeriesBounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # The marginal variance of the lattice Matern approximation
@@ -147,22 +147,13 @@ private theorem rescaled_nonneg (p ε : ℝ) (η : ι → ℝ) : 0 ≤ rescaled 
 /-- Pointwise, the rescaled integrand converges to the Japanese bracket as `ε ↓ 0`. -/
 private theorem tendsto_rescaled (p : ℝ) (η : ι → ℝ) :
     Tendsto (fun ε ↦ rescaled p ε η) (𝓝[>] 0) (𝓝 ((1 + ∑ k, η k ^ 2) ^ (-p))) := by
-  -- `(2 - 2 cos (√ε t)) / ε → t²`, squeezed between `t² - ε t⁴ / 12` and `t²`
+  -- The sinc factor extends continuously to ε = 0 with value 1.
   have hcos (t : ℝ) : Tendsto (fun ε ↦ (2 - 2 * cos (sqrt ε * t)) / ε) (𝓝[>] 0) (𝓝 (t ^ 2)) := by
-    have hlow : Tendsto (fun ε : ℝ ↦ t ^ 2 - ε * t ^ 4 / 12) (𝓝[>] 0) (𝓝 (t ^ 2)) :=
-      tendsto_nhdsWithin_of_tendsto_nhds <|
-        (show Continuous fun ε : ℝ ↦ t ^ 2 - ε * t ^ 4 / 12 by fun_prop).tendsto' 0 _ (by simp)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_ ?_ <;>
-      filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε) <;>
-      have hu : (sqrt ε * t) ^ 2 = ε * t ^ 2 := by rw [mul_pow, Real.sq_sqrt hε.le]
-    · have h := Real.cos_le_one_sub_sq_div_two_add_pow_four (sqrt ε * t)
-      rw [show (sqrt ε * t) ^ 4 = ((sqrt ε * t) ^ 2) ^ 2 by ring, hu] at h
-      rw [le_div_iff₀ hε]
-      nlinarith
-    · have h := Real.one_sub_sq_div_two_le_cos (x := sqrt ε * t)
-      rw [hu] at h
-      rw [div_le_iff₀ hε]
-      nlinarith
+    have h : Continuous fun ε ↦ t ^ 2 * Real.sinc (sqrt ε * t / 2) ^ 2 := by fun_prop
+    refine (tendsto_nhdsWithin_of_tendsto_nhds (h.tendsto' 0 _ (by simp))).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+    rw [← mul_one_sub, Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq, mul_pow, Real.sq_sqrt hε.le]
+    field_simp
   have hsmul : Tendsto (fun ε ↦ sqrt ε • η) (𝓝[>] 0) (𝓝 0) := by
     have h := ((Real.continuous_sqrt.tendsto 0).mono_left
       (nhdsWithin_le_nhds (s := Ioi 0))).smul_const η
@@ -207,12 +198,8 @@ theorem tendsto_latticeMaternVariance_pi {ν : ℝ} (hν : 0 < ν) :
     · have h := integrable_rpow_neg_one_add_sum_sq (ι := ι) (r := 2 * p) hd
       rw [show -(2 * p) / 2 = -p by ring] at h
       exact h.const_mul _
-  have hsub : Tendsto (fun a : ℝ ↦ a - 2 * d) (𝓝[>] (2 * d)) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · exact ((continuous_sub_right (2 * d)).tendsto' (2 * d) 0 (sub_self _)).mono_left
-        nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with a (ha : 2 * d < a)
-      exact sub_pos.2 ha
+  have hsub : Tendsto (fun a : ℝ ↦ a - 2 * d) (𝓝[>] (2 * d)) (𝓝[>] 0) :=
+    le_of_eq (by rw [Filter.map_subRight_nhdsGT, sub_self])
   have hval : (2 * π) ^ (-d) * ∫ η : ι → ℝ, (1 + ∑ k, η k ^ 2) ^ (-p) =
       Real.Gamma ν / ((4 * π) ^ (d / 2) * Real.Gamma (ν + d / 2)) := by
     have hint := integral_rpow_neg_one_add_sum_sq (ι := ι) hd
