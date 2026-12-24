@@ -353,6 +353,31 @@ theorem _root_.LinearEquiv.coe_isometryGroupCongrOfSMul_symm_apply
       e.symm ((g : M' ≃ₗ[R] M') (e x)) := by
   simp [LinearEquiv.isometryGroupCongrOfSMul]
 
+variable (B) (S) in
+/-- Transport by the identity with multiplier one fixes the isometry group. -/
+@[simp]
+theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_refl :
+    (LinearEquiv.refl R M).isometryGroupCongrOfSMul (B := B) (B' := B) (1 : Sˣ)
+      (by simp) = MulEquiv.refl _ :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
+
+/-- Inverting a similitude inverts its multiplier and its transport. -/
+theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_symm :
+    (e.isometryGroupCongrOfSMul c h).symm =
+      e.symm.isometryGroupCongrOfSMul c⁻¹ (B := B') (B' := B) (fun x y ↦ by
+        rw [← e.apply_symm_apply x, ← e.apply_symm_apply y, h, ← mul_smul]
+        simp) :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
+
+/-- Successive similitudes transport by their composite, with the later multiplier on the left. -/
+theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_trans
+    {M'' : Type*} [AddCommMonoid M''] [Module R M'']
+    {B'' : M'' →ₛₗ[I₁] M'' →ₛₗ[I₂] N} (e' : M' ≃ₗ[R] M'') (d : Sˣ)
+    (h' : ∀ x y, B'' (e' x) (e' y) = (d : S) • B' x y) :
+    (e.isometryGroupCongrOfSMul c h).trans (e'.isometryGroupCongrOfSMul d h') =
+      (e.trans e').isometryGroupCongrOfSMul (d * c) (fun x y ↦ by simp [h', h, mul_smul]) :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
+
 end Similitude
 
 variable (B) in

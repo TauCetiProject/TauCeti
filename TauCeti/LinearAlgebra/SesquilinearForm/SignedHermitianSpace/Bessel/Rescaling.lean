@@ -26,11 +26,6 @@ The equivalence `RelevantFrame.besselSubgroupRescale` specializes
 `RelevantFrame.besselSubgroupCongr` to the identity maps. Its embedding and character
 equations identify the embedded data, and `besselSubgroupRescale_one` and
 `besselSubgroupRescale_trans` compare transports across equalities of rescaled frames.
-
-The common construction generalizes the framed isometry proofs in
-`Bessel/Transport.lean` at Tau Ceti revision `60d20a3f9e61779462285003ca03dae654693043`,
-including `RelevantFrame.besselUnipotentCongr`, `RelevantFrame.unitaryEmbedding_isometryGroupCongr`
-and `RelevantFrame.besselSubgroupCongr`.
 -/
 
 public section
@@ -53,9 +48,11 @@ theorem flagStabilizer_rescale :
     (f.rescale c hW hV).flagStabilizer =
       f.flagStabilizer.map (MulEquiv.subgroupCongr
         (HV.isometryGroup_eq_of_form_eq_mul c hV)) := by
-  ext g
-  rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap]
-  simp [mem_flagStabilizer_iff]
+  rw [f.flagStabilizer_eq_map (f.rescale c hW hV) (LinearEquiv.refl K V) c
+    (fun x y ↦ by simp [hV]) (by simp)]
+  congr 1
+  ext
+  simp
 
 variable [RingHomInvPair σ σ]
 
@@ -76,6 +73,37 @@ theorem besselSubgroupRescale_def :
   (rfl)
 
 variable (p : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup)
+
+/-- Rescaling preserves the linear map of the left factor. -/
+@[simp]
+theorem coe_besselSubgroupRescale_left :
+    ((f.besselSubgroupRescale c hW hV p).left : V ≃ₗ[K] V) = (p.left : V ≃ₗ[K] V) := by
+  ext
+  simp [besselSubgroupRescale_def]
+
+/-- Rescaling preserves the linear map of the right factor. -/
+@[simp]
+theorem coe_besselSubgroupRescale_right :
+    ((f.besselSubgroupRescale c hW hV p).right : W ≃ₗ[K] W) = (p.right : W ≃ₗ[K] W) := by
+  ext
+  simp [besselSubgroupRescale_def]
+
+variable (p' : (f.rescale c hW hV).besselUnipotent ⋊[(f.rescale c hW hV).besselAction]
+  HW'.form.isometryGroup)
+
+/-- Inverse rescaling preserves the linear map of the left factor. -/
+@[simp]
+theorem coe_besselSubgroupRescale_symm_left :
+    (((f.besselSubgroupRescale c hW hV).symm p').left : V ≃ₗ[K] V) = (p'.left : V ≃ₗ[K] V) := by
+  ext
+  simp [besselSubgroupRescale_def]
+
+/-- Inverse rescaling preserves the linear map of the right factor. -/
+@[simp]
+theorem coe_besselSubgroupRescale_symm_right :
+    (((f.besselSubgroupRescale c hW hV).symm p').right : W ≃ₗ[K] W) = (p'.right : W ≃ₗ[K] W) := by
+  ext
+  simp [besselSubgroupRescale_def]
 
 /-- The embedding into the product of unitary groups commutes with rescaling. -/
 theorem besselEmbedding_besselSubgroupRescale :
