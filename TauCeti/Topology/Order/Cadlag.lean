@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
+public import Mathlib.Topology.Order.LiminfLimsup
 import Mathlib.Topology.Instances.Nat
+import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -20,7 +23,9 @@ map (`IsCadlag.comp_monotone`) and, for preorders, with a continuous strictly in
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
 a time `s`, following the first one before `s` and the second one restarted at `s`
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
-also preserves right continuity (`IsRightContinuous.comp_monotone`). A function that agrees on every
+also preserves right continuity (`IsRightContinuous.comp_monotone`), and a function whose increments
+are bounded by those of a right-continuous real function is right-continuous
+(`IsRightContinuous.of_dist_le_sub`). A function that agrees on every
 lower ray `(-∞, b]` with some càdlàg function is càdlàg
 (`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
@@ -31,6 +36,11 @@ limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_co
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
 `IsRightContinuous.eventually_eq`), as for counting paths.
+
+A function is càdlàg iff it is right-continuous and has a left limit at every point
+(`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
+the function on some lower ray `(-∞, k]`
+(`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`).
 
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
@@ -104,6 +114,25 @@ theorem isCadlag_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
       filter_upwards [self_mem_nhdsWithin] with s hs
       simp [not_le.mpr (hs.trans_le (le_of_not_gt hat))]
 
+/-- A function is càdlàg iff at every point it is right-continuous and has a left limit. -/
+theorem isCadlag_iff_forall {X Y : Type*} [Preorder X] [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} :
+    IsCadlag f ↔ ∀ a, ContinuousWithinAt f (Ioi a) a ∧ ∃ l, Tendsto f (𝓝[<] a) (𝓝 l) :=
+  ⟨fun hf a ↦ ⟨hf.isRightContinuous a, hf.tendsto_nhdsLT a⟩,
+    fun hf ↦ ⟨fun a ↦ (hf a).1, fun a ↦ (hf a).2⟩⟩
+
+/-- Right continuity and the existence of a left limit at `a` only depend on the values of the
+function on some lower ray `(-∞, k]`, which does not depend on the function. -/
+theorem exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT {X Y : Type*} [Preorder X]
+    [TopologicalSpace X] [BoundedLENhdsClass X] [TopologicalSpace Y] (a : X) :
+    ∃ k, ∀ f g : X → Y, EqOn f g (Iic k) →
+      (ContinuousWithinAt f (Ioi a) a ∧ ∃ l, Tendsto f (𝓝[<] a) (𝓝 l)) →
+        ContinuousWithinAt g (Ioi a) a ∧ ∃ l, Tendsto g (𝓝[<] a) (𝓝 l) := by
+  refine (isBounded_le_nhds a).imp fun k hk f g hfg ⟨hr, l, hl⟩ ↦ ?_
+  have h : f =ᶠ[𝓝 a] g := eventuallyEq_of_mem hk hfg
+  exact ⟨hr.congr_of_eventuallyEq (nhdsWithin_le_nhds h.symm) h.symm.eq_of_nhds,
+    l, hl.congr' (nhdsWithin_le_nhds h)⟩
+
 /-- A function into a discrete space is right-continuous exactly when, at each point, it
 eventually takes its value there on the right. -/
 theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [Preorder X]
@@ -148,6 +177,19 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   intro a
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
+
+/-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
+sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/
+theorem IsRightContinuous.of_dist_le_sub {α E : Type*} [Preorder α] [TopologicalSpace α]
+    [PseudoMetricSpace E] {f : α → E} {g : α → ℝ} (hg : IsRightContinuous g)
+    (h : ∀ x y, x ≤ y → dist (f x) (f y) ≤ g y - g x) : IsRightContinuous f := by
+  intro a
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (g := fun x ↦ g x - g a)
+    (.of_forall fun x ↦ dist_nonneg) ?_ ?_)
+  · filter_upwards [self_mem_nhdsWithin] with x hx
+    rw [dist_comm]
+    exact h a x (le_of_lt hx)
+  · simpa using (hg a).tendsto.sub_const (g a)
 
 namespace IsCadlag
 
