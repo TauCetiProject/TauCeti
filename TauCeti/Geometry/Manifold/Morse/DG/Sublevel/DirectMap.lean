@@ -44,9 +44,9 @@ the connecting maps of the homology long exact sequences
 
 No regularity of `a` and `b` is assumed. The cochain pullbacks of
 `TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Pullback` are maps of the pairs `(M, {f₀ ≤ a})` and
-`(M', {f₁ ≤ b})` of closed sublevels instead, following the pairs on which the sublevel DG Morse
-chain and cochain complexes are defined; for regular values the two kinds of pairs have the same
-critical points.
+`(M', {f₁ ≤ b})` of closed sublevels instead, the pairs on which the sublevel DG Morse cochain
+complexes are defined, while the chain complexes are defined on strict sublevels; for regular values
+the two kinds of pairs have the same critical points.
 
 ## Main definitions
 
@@ -70,7 +70,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   of the homology long exact sequences of the pairs.
 * `IsMorseSmale.quasiIso_dgMorseStrictSublevelComplexDirectHom_id`,
   `IsMorseSmale.quasiIso_dgMorseSuperlevelComplexDirectHom_id`: the direct maps of pairs along the
-  identity of `M` are quasi-isomorphisms.
+  identity of `M` are quasi-isomorphisms when the diagonal chains of the continuation chain system
+  `T` have unit augmentation.
 
 ## References
 
@@ -266,19 +267,6 @@ theorem dgMorseSuperlevelComplexFunctorDirectHom_app (𝓕 : DGLocalSystem Y y�
       hX₀.dgMorseSuperlevelComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
         g hg H Tm T hφ 𝓕 :=
   (rfl)
-
-/-- The direct map of DG Morse complexes is the direct map of twisted complexes of its continuation
-cocycle `morseDirectCocycle`. -/
-theorem dgMorseComplexDirectHom_eq_directHom (𝓕 : DGLocalSystem Y y₀ R) :
-    hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-        T 𝓕 =
-      (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-        T).directHom (loopChainMap R g hg)
-        (hX₀.map_loopChainMap_barraudCorneaCocycle hf₀ hdense₀ hθ₀ g hg hc₀ S₀) 𝓕 := by
-  rw [dgMorseComplexDirectHom_eq_comp_continuationHom, ContinuationCocycle.directHom_def,
-    dgMorseComplexPullbackIso_def]
-  -- The two sides differ only in writing the DG Morse complexes as twisted complexes.
-  rfl
 
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E') f₁)]
 

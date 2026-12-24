@@ -31,12 +31,25 @@ the pullback along a based map `g` is the restriction of scalars along `C_*(Ωg)
 pulled-back coefficients is the twisted complex of the pushed-forward cocycle over the loop chains
 of the target.
 
+A continuation cocycle `ν` over `B` from a cocycle `m₁` with `f ∘ m = m₁` to a twisting cocycle
+`mQ` on generators `Q` then induces, for every DG right module `M` over `B`, the **direct map**
+
+`f^* M ⊗ ⟨P⟩ → M ⊗ ⟨Q⟩`, `a ⊗ x ↦ ∑_y a ν(x, y) ⊗ y`
+
+(`TauCeti.ContinuationCocycle.directHom`): read the coefficients in `M` through `m₁`
+(`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfMapEq`), then apply the continuation map of `ν`.
+This is the shape of the map induced on Morse complexes with differential graded coefficients by a
+map of manifolds, where `f` is the map of loop chains. The cocycle `m₁` is a variable, with an
+equation `m.map f = m₁`, because in practice the image cocycle has a description of its own, for
+instance the Barraud–Cornea cocycle of a composite collapse map.
+
 ## Main definitions
 
 * `TauCeti.TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso`: the twisted complex of `m`
   with coefficients `f^* M` is the twisted complex of `f ∘ m` with coefficients `M`.
 * `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfMapEq`: the same isomorphism onto the twisted
   complex of a cocycle `m₁` with `f ∘ m = m₁`.
+* `TauCeti.ContinuationCocycle.directHom`: the direct map of a continuation cocycle.
 
 ## Main results
 
@@ -50,11 +63,18 @@ of the target.
   `TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_inv_f` and
   `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfMapEq_hom_naturality`: the same for the
   isomorphism through a given image cocycle.
+* `TauCeti.ContinuationCocycle.twistedCochainComplexXEquiv_directHom_f`: the formula for the direct
+  map on the underlying functions on the generators.
+* `TauCeti.ContinuationCocycle.directHom_naturality`: it is natural in the module.
+* `TauCeti.ContinuationCocycle.quasiIso_directHom_iff`: it is a quasi-isomorphism exactly when the
+  continuation map is.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §1.4.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 6 and 9.
 -/
 
 public section
@@ -284,6 +304,66 @@ theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
         ν.continuationHom ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule := by
   rw [Iso.comp_inv_eq, Category.assoc,
     continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom, Iso.inv_hom_id_assoc]
+
+end ContinuationCocycle
+
+namespace ContinuationCocycle
+
+variable {Q : Type uP} [Fintype Q] {indQ : Q → ℤ} {m : TwistingCocycle 𝒜 dA P ind}
+  {m₁ : TwistingCocycle ℬ dB P ind} {mQ : TwistingCocycle ℬ dB Q indQ} (f : DGAlgHom hA hB)
+  (e : m.map f = m₁) (ν : ContinuationCocycle m₁ mQ)
+
+/-- **The direct map of a continuation cocycle.** For a twisting cocycle `m` over `A` with image
+`m₁` under `f : A → B`, a continuation cocycle `ν` over `B` from `m₁` to `mQ` and a DG right module
+`M` over `B`, the morphism `f^* M ⊗ ⟨P⟩ ⟶ M ⊗ ⟨Q⟩` from the twisted complex of `m` with coefficients
+in the restriction of scalars of `M` to the twisted complex of `mQ` with coefficients in `M`: read
+the coefficients in `M` through `m₁`, then apply the continuation map of `ν`. -/
+noncomputable def directHom (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    m.twistedCochainComplex ((DGRightModuleCat.restrictScalars f).obj M).differential
+        ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule ⟶
+      mQ.twistedCochainComplex M.differential M.isDGRightModule :=
+  (TwistingCocycle.twistedCochainComplexIsoOfMapEq f e M).hom ≫ ν.continuationHom M.isDGRightModule
+
+/-- The direct map is the isomorphism `twistedCochainComplexIsoOfMapEq` followed by the continuation
+map. -/
+theorem directHom_def (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    ν.directHom f e M =
+      (TwistingCocycle.twistedCochainComplexIsoOfMapEq f e M).hom ≫
+        ν.continuationHom M.isDGRightModule :=
+  (rfl)
+
+/-- On the underlying functions on the generators, the direct map applies the continuation map of
+`ν` to the coefficients read in `M`: its value at `y` is `∑ x, a x · ν(x, y)`. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_directHom_f (M : DGRightModuleCat.{uR, uB, uM} hB) (n : ℤ)
+    (a : (m.twistedCochainComplex ((DGRightModuleCat.restrictScalars f).obj M).differential
+      ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule).X n) :
+    (twistedCochainComplexXEquiv mQ.mem_graded mQ.twisting M.isDGRightModule n
+        (((ν.directHom f e M).f n).hom a) : Q → M) =
+      continuationMap R M ν.ν fun x ↦ DGRightModuleCat.restrictScalarsEquiv f M
+        ((twistedCochainComplexXEquiv m.mem_graded m.twisting
+          ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule n a).val x) := by
+  rw [directHom_def, HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    continuationHom_f_apply,
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_hom_f]
+
+/-- **The direct map is natural in the module**: for a morphism `ψ : M ⟶ N` of DG right modules over
+`B`, it commutes with the morphisms of twisted complexes induced by `f^* ψ` and by `ψ`. -/
+@[reassoc]
+theorem directHom_naturality {M N : DGRightModuleCat.{uR, uB, uM} hB} (ψ : M ⟶ N) :
+    m.twistedCochainComplexMap _ _ ((DGRightModuleCat.restrictScalars f).map ψ) ≫
+        ν.directHom f e N =
+      ν.directHom f e M ≫
+        mQ.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule ψ := by
+  rw [directHom_def, directHom_def,
+    TwistingCocycle.twistedCochainComplexIsoOfMapEq_hom_naturality_assoc, Category.assoc]
+  exact whisker_eq _ (ν.continuationHom_twistedCochainComplexMap _ _ ψ).symm
+
+/-- **The direct map is a quasi-isomorphism exactly when the continuation map is**: the two differ
+by the isomorphism reading the restricted coefficients. -/
+theorem quasiIso_directHom_iff (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    QuasiIso (ν.directHom f e M) ↔ QuasiIso (ν.continuationHom M.isDGRightModule) := by
+  rw [directHom_def, quasiIso_iff_comp_left]
 
 end ContinuationCocycle
 

@@ -106,6 +106,9 @@ the change of collapse map requires.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_eq_comp_continuationHom`: the direct
   map is the isomorphism with pulled-back coefficients followed by the continuation map of
   `morseDirectCocycle`.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_eq_directHom`: equivalently, it is the
+  direct map of twisted complexes (`TauCeti.ContinuationCocycle.directHom`) of
+  `morseDirectCocycle`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom_naturality`: the direct map is natural
   in the coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexPullbackCollapseHom` and
@@ -517,6 +520,19 @@ theorem dgMorseComplexDirectHom_eq_comp_continuationHom (𝓕 : DGLocalSystem Y 
         hc₀ H Tm)
       (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
         (fun _ ↦ rfl) T) 𝓕.isDGRightModule).symm
+
+/-- The direct map of DG Morse complexes is the direct map of twisted complexes of its continuation
+cocycle `morseDirectCocycle`. -/
+theorem dgMorseComplexDirectHom_eq_directHom (𝓕 : DGLocalSystem Y y₀ R) :
+    hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T 𝓕 =
+      (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T).directHom (loopChainMap R g hg)
+        (hX₀.map_loopChainMap_barraudCorneaCocycle hf₀ hdense₀ hθ₀ g hg hc₀ S₀) 𝓕 := by
+  rw [dgMorseComplexDirectHom_eq_comp_continuationHom, ContinuationCocycle.directHom_def,
+    dgMorseComplexPullbackIso_def]
+  -- The two sides differ only in writing the DG Morse complexes as twisted complexes.
+  rfl
 
 /-- **The direct map is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG local
 systems on `(Y, y₀)`, the direct map commutes with the morphism of DG Morse complexes induced by
