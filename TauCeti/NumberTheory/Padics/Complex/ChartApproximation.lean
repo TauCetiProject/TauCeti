@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 public import TauCeti.RingTheory.WittVector.PadicInt
 public import TauCeti.Topology.Algebra.Valued.NormedValued
 
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.RingTheory.Huber.ValuedField
 import TauCeti.RingTheory.Perfectoid.Chart.AdicBasis
 import TauCeti.RingTheory.Perfectoid.Chart.ShiftedTheta
@@ -128,9 +127,9 @@ private theorem mem_map_fontaineThetaShifted_of_mul_mem [IsDomain (PreTilt A p)]
   rw [h, map_mul, hα]
 
 omit hj0 in
-/-- The approximation theorem with the hypotheses `hθ`, `hj0` and `IsDomain (PreTilt A p)`, which
+/-- The approximation theorem with the hypotheses `hθ` and `hj0`, which
 `eventually_exists_coeff_eq_of_fixed` derives from the others. -/
-private theorem eventually_exists_coeff_eq_of_fixed_aux [IsDomain (PreTilt A p)]
+private theorem eventually_exists_coeff_eq_of_fixed_aux
     (hj0 : ∀ x : ℤ_[p], j (_root_.WittVector.fontaineTheta A p
       (TauCeti.WittVector.padicIntHom p (PreTilt A p) x)) =
         algebraMap ℚ_[p] ℂ_[p] (algebraMap ℤ_[p] ℚ_[p] x))
@@ -211,8 +210,6 @@ theorem eventually_exists_coeff_eq_of_fixed (hj : Function.Injective j)
       let ⟨a, ha⟩ := hjs z (PadicComplexInt.mem_iff_norm_le_one.mp z.property)
       ⟨a, Subtype.ext ha⟩⟩
   have he (a : A) : (e a : ℂ_[p]) = j a := rfl
-  have : IsDomain (PreTilt A p) :=
-    Function.Injective.isDomain (PreTilt.mapEquiv p e).toRingHom (PreTilt.mapEquiv p e).injective
   have hj0 (x : ℤ_[p]) : j (_root_.WittVector.fontaineTheta A p
       (TauCeti.WittVector.padicIntHom p (PreTilt A p) x)) =
         algebraMap ℚ_[p] ℂ_[p] (algebraMap ℤ_[p] ℚ_[p] x) := by

@@ -177,9 +177,8 @@ theorem exists_fontaineThetaShifted_eq_padicInt (n : ℕ) (a : ℤ_[p]) :
     ∃ α : c.S, TauCeti.WittVector.fontaineThetaShifted A p n α =
       fontaineTheta A p (TauCeti.WittVector.padicIntHom p (PreTilt A p) a) := by
   have hmem : TauCeti.WittVector.padicIntHom p (PreTilt A p) a ∈ c.S := by
-    rw [← TauCeti.WittVector.map_padicIntHom p (frobeniusFixedSubring (PreTilt A p) p f).subtype,
-      ← c.seriesMap_C]
-    exact c.seriesMap_mem_S _
+    rw [← TauCeti.WittVector.map_padicIntHom p (frobeniusFixedSubring (PreTilt A p) p f).subtype]
+    exact c.map_subtype_mem_S _
   refine ⟨c.frobenius^[n] ⟨_, hmem⟩, ?_⟩
   rw [coe_frobenius_iterate_apply, TauCeti.WittVector.fontaineThetaShifted_iterate_frobenius]
 
