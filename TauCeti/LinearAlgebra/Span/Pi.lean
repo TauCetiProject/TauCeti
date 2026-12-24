@@ -21,8 +21,7 @@ For a singleton index type, a family of vectors spans the product exactly when i
 the factor (`Submodule.span_range_eq_top_iff_of_unique`).
 
 For a finite type `ι`, a ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors
-that span `B ^ ι`
-(`Submodule.span_range_ringHom_comp_eq_top`).
+that span `B ^ ι` (`Submodule.span_range_comp_eq_top`).
 -/
 
 public section
@@ -58,7 +57,7 @@ theorem Submodule.span_range_eq_top_iff_of_unique {R M ι κ : Type*} [Semiring 
 
 /-- If vectors `v k` span `ι → A`, for a finite type `ι`, then their images under a ring
 homomorphism `f : A → B` span `ι → B`. -/
-theorem Submodule.span_range_ringHom_comp_eq_top {A B F ι κ : Type*} [Semiring A] [Semiring B]
+theorem Submodule.span_range_comp_eq_top {A B F ι κ : Type*} [Semiring A] [Semiring B]
     [FunLike F A B] [RingHomClass F A B] [Finite ι] (f : F) {v : κ → ι → A}
     (hv : span A (Set.range v) = ⊤) : span B (Set.range fun k ↦ f ∘ v k) = ⊤ := by
   classical

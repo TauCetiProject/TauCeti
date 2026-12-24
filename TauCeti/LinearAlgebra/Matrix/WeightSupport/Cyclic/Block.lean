@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 
@@ -27,6 +26,8 @@ values in `ℤ/r` for which `V_i` has degree `-i`.
 
 ## Main results
 
+* `Matrix.cyclicBlockDegree_sub_eq_one_iff`: the degrees of two coordinates differ by one exactly
+  when their summands are cyclic successors.
 * `Matrix.card_cyclicBlockDegree_eq`: every element of `ℤ/r` is the degree of as many
   coordinates as `m` has elements.
 * `Matrix.mulVec_apply_of_mem_weightSubmodule_cyclicBlockDegree`: a matrix of weight one for this
@@ -52,6 +53,13 @@ theorem cyclicBlockDegree_apply (p : Fin r × m) :
     cyclicBlockDegree r m p = -((p.1 : ℕ) : ZMod r) := by
   rw [cyclicBlockDegree]
 
+/-- The degree of a coordinate of the `i`th summand is one more than the degree of a coordinate of
+the `j`th summand if and only if `j` is the cyclic successor of `i`. -/
+theorem cyclicBlockDegree_sub_eq_one_iff {p p' : Fin r × m} :
+    cyclicBlockDegree r m p - cyclicBlockDegree r m p' = 1 ↔ p'.1 = finRotate r p.1 := by
+  rw [← ZMod.natCast_fin_val_injective.eq_iff, ZMod.natCast_finRotate, cyclicBlockDegree_apply,
+    cyclicBlockDegree_apply, neg_sub_neg, sub_eq_iff_eq_add']
+
 /-- Every element of `ℤ/r`, `r ≥ 1`, is the degree of as many coordinates of `⨁ i, A^m` as `m`
 has elements. -/
 theorem card_cyclicBlockDegree_eq [NeZero r] [Fintype m] (i : ZMod r) :
@@ -71,10 +79,7 @@ theorem mulVec_apply_of_mem_weightSubmodule_cyclicBlockDegree [Semiring A] [Fint
   rw [mulVec, dotProduct, Fintype.sum_prod_type, Finset.sum_eq_single (finRotate r i)]
   · simp only [mulVec, dotProduct, of_apply]
   · refine fun j _ hj ↦ Finset.sum_eq_zero fun y _ ↦ ?_
-    rw [mem_weightSubmodule.1 hT _ _ fun hd ↦ hj (ZMod.natCast_fin_val_injective ?_), zero_mul]
-    simp only [cyclicBlockDegree_apply] at hd
-    simp only [ZMod.natCast_finRotate]
-    linear_combination hd
+    rw [mem_weightSubmodule.1 hT _ _ fun hd ↦ hj (cyclicBlockDegree_sub_eq_one_iff.1 hd), zero_mul]
   · simp
 
 /-- The matrix of degree one with the blocks `C i` from the `(i + 1)`st to the `i`th summand. -/
@@ -95,10 +100,7 @@ theorem cyclicBlockMatrix_mem_weightSubmodule [Semiring A]
     (C : Fin r → Matrix m m A) :
     cyclicBlockMatrix C ∈ weightSubmodule A (cyclicBlockDegree r m) 1 :=
   mem_weightSubmodule.2 fun p p' hpp ↦ by
-    rw [cyclicBlockMatrix_apply]
-    refine ite_eq_right fun hp ↦ hpp ?_
-    rw [cyclicBlockDegree_apply, cyclicBlockDegree_apply, hp, ZMod.natCast_finRotate]
-    ring
+    rw [cyclicBlockMatrix_apply, ite_eq_right fun hp ↦ hpp (cyclicBlockDegree_sub_eq_one_iff.2 hp)]
 
 /-- The block of `cyclicBlockMatrix C` from the `(i + 1)`st to the `i`th summand is `C i`. -/
 theorem cyclicBlockMatrix_block [Zero A] (C : Fin r → Matrix m m A) (i : Fin r) :
@@ -114,9 +116,6 @@ theorem cyclicBlockMatrix_eq_of_mem_weightSubmodule [Semiring A]
   rw [cyclicBlockMatrix_apply, of_apply]
   split_ifs with hj
   · rw [← hj]
-  · refine (mem_weightSubmodule.1 hT _ _ fun hd ↦ hj (ZMod.natCast_fin_val_injective ?_)).symm
-    simp only [cyclicBlockDegree_apply] at hd
-    simp only [ZMod.natCast_finRotate]
-    linear_combination hd
+  · exact (mem_weightSubmodule.1 hT _ _ fun hd ↦ hj (cyclicBlockDegree_sub_eq_one_iff.1 hd)).symm
 
 end Matrix

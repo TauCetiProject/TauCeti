@@ -200,7 +200,7 @@ theorem span_eq_top_iff_span_image_residue_eq_top {ι : Type*} [Finite ι] {s : 
     Submodule.span R s = ⊤ ↔ Submodule.span (_root_.IsLocalRing.ResidueField R)
       ((_root_.IsLocalRing.residue R ∘ ·) '' s) = ⊤ := by
   rw [← Subtype.range_coe (s := s), ← Set.range_comp]
-  exact ⟨Submodule.span_range_ringHom_comp_eq_top (_root_.IsLocalRing.residue R),
+  exact ⟨Submodule.span_range_comp_eq_top (_root_.IsLocalRing.residue R),
     (_root_.IsLocalRing.residue R).span_range_eq_top_of_span_range_comp_eq_top
       _root_.IsLocalRing.residue_surjective⟩
 

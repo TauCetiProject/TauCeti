@@ -103,7 +103,7 @@ theorem toSubmodule_ofColumns (U : ι → Fin k → A) (hU : Submodule.span A (S
 theorem map_ofColumns (f : A →ₐ[R] B) (U : ι → Fin k → A)
     (hU : Submodule.span A (Set.range U) = ⊤) :
     map f (ofColumns R U hU) =
-      ofColumns R (fun i ↦ f ∘ U i) (Submodule.span_range_ringHom_comp_eq_top f hU) := by
+      ofColumns R (fun i ↦ f ∘ U i) (Submodule.span_range_comp_eq_top f hU) := by
   have h : f.toLinearMap.compLeft (Fin k) ∘ₗ Fintype.linearCombination R U =
       Fintype.linearCombination R fun i ↦ f ∘ U i := by
     ext

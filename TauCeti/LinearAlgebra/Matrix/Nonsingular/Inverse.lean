@@ -278,7 +278,7 @@ theorem smul_transpose_mul_mul_inv_eq_inv {m : Type*} [Fintype m] (X : Matrix m 
       rcases G.nonsing_inv_cancel_or_zero with h | h <;> simp [h]
 
 /-- The powers of a conjugate `P * A * P⁻¹` are the conjugates of the powers of `A`. -/
-theorem conj_pow {P : Matrix n n R} (hP : IsUnit P.det) (A : Matrix n n R) (m : ℕ) :
+protected theorem conj_pow {P : Matrix n n R} (hP : IsUnit P.det) (A : Matrix n n R) (m : ℕ) :
     (P * A * P⁻¹) ^ m = P * A ^ m * P⁻¹ := by
   obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det P).2 hP
   rw [← coe_units_inv, Units.conj_pow]
