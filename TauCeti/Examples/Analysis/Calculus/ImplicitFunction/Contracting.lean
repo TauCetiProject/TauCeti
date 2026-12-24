@@ -218,9 +218,9 @@ example (t : P) (x : X) : fixedPointMap Φ hc t = Φ (t, x) :=
   fixedPointMap_eq_apply_of_contractingWith_zero hc t x
 
 /-- For `q = 0` the formula of `TauCeti.hasFDerivAt_fixedPointMap` reduces to `w′ = ∂₁Φ`. -/
-example (t : P) (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
+example (t : P) :
     fderiv 𝕜 (fixedPointMap Φ hc) t = fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X :=
-  fderiv_fixedPointMap_of_contractingWith_zero hc hΦ
+  fderiv_fixedPointMap_of_contractingWith_zero hc t
 
 end ConstantSlices
 

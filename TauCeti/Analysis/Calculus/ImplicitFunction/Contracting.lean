@@ -148,10 +148,18 @@ theorem norm_fderiv_fixedPointMap_le (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPo
     ((hc t).norm_inverse_one_sub_spatialFDeriv_le (fixedPointMap Φ hc t)) (norm_nonneg _))
 
 /-- If the slices are constant (contracting with constant `0`), the derivative of the fixed point
-is the parameter derivative of the family. -/
+is the parameter derivative of the family. No differentiability is assumed: the family is the
+fixed point composed with the first projection, so if it is not differentiable at the solution,
+neither is the fixed point, and both sides vanish. -/
 theorem fderiv_fixedPointMap_of_contractingWith_zero (hc : ∀ t, ContractingWith 0 fun x ↦ Φ (t, x))
-    (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
+    (t : P) :
     fderiv 𝕜 (fixedPointMap Φ hc) t = fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X := by
+  by_cases hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)
+  swap
+  · have hw : ¬DifferentiableAt 𝕜 (fixedPointMap Φ hc) t := fun hw ↦ hΦ <|
+      (hw.comp _ differentiableAt_fst).congr_of_eventuallyEq <| .of_forall fun p ↦
+        (fixedPointMap_eq_apply_of_contractingWith_zero hc p.1 p.2).symm
+    rw [fderiv_zero_of_not_differentiableAt hw, fderiv_zero_of_not_differentiableAt hΦ, zero_comp]
   have h0 : spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t = 0 := by
     simpa using (hasFDerivAt_timeSlice hΦ).le_of_lipschitz (hc t).toLipschitzWith
   rw [fderiv_fixedPointMap hc hΦ, h0, sub_zero, one_def, inverse_id, id_comp]
