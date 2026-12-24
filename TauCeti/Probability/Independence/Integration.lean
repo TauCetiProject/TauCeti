@@ -221,7 +221,7 @@ theorem memLp_two_star_mul {Ω R : Type*} [MeasurableSpace Ω] [NormedRing R]
 
 /-- If `Y` and `Z` are independent under a finite measure and `Y + Z` is in `Lᵖ`, then `Y` is in
 `Lᵖ`. -/
-theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
     [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
     (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) {p : ℝ≥0∞}
@@ -250,11 +250,12 @@ theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCo
   -- Then `Y + z` is in `Lᵖ`, and so is `Y = (Y + z) - z`.
   have hYz : MemLp (fun ω ↦ Y ω + z) p μ :=
     (memLp_map_measure_iff (hY.aestronglyMeasurable_id_map.add_const z) hY.aemeasurable).1 hz
-  simpa only [Pi.sub_def, add_sub_cancel_right] using hYz.sub (memLp_const z)
+  simpa only [Pi.add_def, add_neg_cancel_right] using
+    hYz.add (memLp_const_eNorm (c := -z) eNorm_ne_top)
 
 /-- An independent sum under a finite measure belongs to `Lᵖ` exactly when both summands do.
 No symmetry or scalar multiplication is needed, for any exponent including infinity. -/
-theorem memLp_add_iff {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+theorem memLp_add_iff {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure Ω} [IsFiniteMeasure μ]
     {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
     (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) (p : ℝ≥0∞) :
@@ -599,7 +600,7 @@ separability or completeness of the normed additive commutative target, whose σ
 only contain the Borel sets. This recovers the individual moment hypotheses of deterministic
 contraction estimates when only the total sum is known to have a finite moment
 (Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces II*, §6.1). The two-summand case is
-`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`. -/
+`ProbabilityTheory.IndepFun.memLp_add_iff`. -/
 theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} {Z : ι → Ω → E} {p : ℝ≥0∞} (s : Finset ι) (hi : iIndepFun Z μ)

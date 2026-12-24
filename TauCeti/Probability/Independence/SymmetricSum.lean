@@ -57,11 +57,12 @@ theorem identDistrib_add_sub [AddGroup E] [TopologicalSpace E] [IsTopologicalAdd
     ((IdentDistrib.refl hY.aemeasurable).prodMk hneg h h.neg_right).comp_of_aemeasurable
       hadd.aemeasurable
 
-variable [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {Y Z : Ω → E}
 
 /-- Deleting independent symmetric noise does not increase any `Lᵖ` norm with `1 ≤ p ≤ ∞`.
-Neither summand is assumed to belong to `Lᵖ`. -/
+Neither summand is assumed to belong to `Lᵖ`. This is the two-summand counterpart of
+`ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_subset`, allowing seminormed targets. -/
 theorem eLpNorm_le_eLpNorm_add (h : IndepFun Y Z μ)
     (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ)
     (hsymm : (μ.map Z).IsNegInvariant) {p : ℝ≥0∞} (hp : 1 ≤ p) :
