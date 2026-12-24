@@ -40,6 +40,8 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
   range, the isomorphism `X ≅ Y` through which `f` factors as `g`.
 * `SSet.Subcomplex.exists_comp_eq_iff_range_le`: a map factors through a monomorphism `g` exactly
   when its range is contained in that of `g`.
+* `SSet.Subcomplex.range_comp_of_epi`: precomposition with an epimorphism does not change the
+  range of a morphism.
 * `SSet.Subcomplex.lift_lift_ι_comp_lift`, `SSet.Subcomplex.lift_ι_comp_homOfLE`: the inclusions
   between subcomplexes contained in each other compose to the identity, also when one of them is an
   iterated subcomplex.
@@ -138,6 +140,10 @@ lemma exists_comp_eq_iff_range_le (f : X ⟶ Z) (g : Y ⟶ Z) [Mono g] :
   · have hg : inv (toRange g) ≫ g = (range g).ι := by
       rw [IsIso.inv_comp_eq, toRange_ι]
     rw [Category.assoc, hg, lift_ι]
+
+/-- Precomposition with an epimorphism does not change the range of a morphism. -/
+lemma range_comp_of_epi (e : X ⟶ Y) [Epi e] (f : Y ⟶ Z) : range (e ≫ f) = range f := by
+  rw [range_comp, range_eq_top, image_top]
 
 /-- If `A` lies in a subcomplex `C` of `B`, and `C` lies in `A`, then the inclusions of `A` into `C`
 and of `C` into `A` compose to the identity. -/

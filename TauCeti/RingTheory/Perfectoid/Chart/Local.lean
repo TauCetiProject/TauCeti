@@ -11,6 +11,7 @@ import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
+import TauCeti.RingTheory.WittVector.Complete
 
 /-!
 # The ring of a chart is complete local
@@ -80,10 +81,6 @@ theorem isAdicComplete_S :
     IsAdicComplete (span {(p : c.S), ⟨c.z, c.z_mem_S⟩}) c.S := by
   let := (isField_frobeniusFixedSubring (A := PreTilt A p) (p := p) c.f_ne_zero).toField
   have := finite_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
-  have : IsAdicComplete (maximalIdeal (WittVector p (frobeniusFixedSubring (PreTilt A p) p f)))
-      (WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) := by
-    rw [(WittVector.irreducible p).maximalIdeal_eq]
-    infer_instance
   let := c.seriesMapS.toAlgebra
   have : Module.Finite (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ c.S :=
     Module.Finite.of_surjective (Algebra.linearMap _ _) c.seriesMapS_surjective
