@@ -37,7 +37,8 @@ instance Units.instOrderTopology {G : Type*} [GroupWithZero G] [LinearOrder G] [
   infer_instance
 
 /-- If binary suprema are continuous and inversion is continuous away from zero, then the inverse
-of `c ⊔ x` is continuous in `x` for every `c > 0`. -/
+of `c ⊔ x` is continuous in `x` for every `c > 0`. At `c = 0` this fails on `ℝ`, where the inverse
+of `0 ⊔ x` is unbounded near zero. -/
 theorem TauCeti.continuous_inv_const_sup {K : Type*} [Zero K] [Inv K] [SemilatticeSup K]
     [TopologicalSpace K] [ContinuousSup K] [ContinuousInv₀ K] {c : K} (hc : 0 < c) :
     Continuous (fun x : K ↦ (c ⊔ x)⁻¹) :=

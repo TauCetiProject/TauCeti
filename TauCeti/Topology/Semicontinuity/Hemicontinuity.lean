@@ -118,7 +118,12 @@ theorem LowerHemicontinuousAt.eventually_exists_mem (hl : LowerHemicontinuousAt 
   exact ⟨z, hzφ, hUV (mk_mem_prod hx hzV) hzφ⟩
 
 /-- If `f` and `g` are continuous at `x₀` and `f ≤ g` nearby, then the correspondence with values
-the closed intervals from `f x` to `g x` is lower hemicontinuous at `x₀`. -/
+the closed intervals from `f x` to `g x` is lower hemicontinuous at `x₀`.
+
+Neither endpoint may jump at `x₀`: if `f 0 = 0` and `f x = 1` for real `x ≠ 0`, the interval from
+`f x` to `1` shrinks from `[0, 1]` to `{1}`. The lattice operations must be continuous: add to the
+chain `[0, 1]` an isolated top and an isolated point `y` that is above `0` only. Then `y` lies
+between `x` and `⊤` for `x = 0` and for no other `x` in the chain. -/
 theorem ContinuousAt.lowerHemicontinuousAt_Icc [Lattice β] [TopologicalLattice β]
     {f g : α → β} (hf : ContinuousAt f x₀) (hg : ContinuousAt g x₀)
     (hfg : ∀ᶠ x in 𝓝 x₀, f x ≤ g x) : LowerHemicontinuousAt (fun x ↦ Icc (f x) (g x)) x₀ := by
