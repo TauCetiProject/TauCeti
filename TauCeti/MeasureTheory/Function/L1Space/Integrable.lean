@@ -69,9 +69,10 @@ an almost everywhere strongly measurable, almost everywhere bounded function int
 integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite measure on `ℝ`
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
 
-The pointwise supremum of finitely many integrable lattice-valued functions is integrable
-(`MeasureTheory.integrable_finset_sup'`), and so is the maximum of the coordinates of an
-integrable function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
+The pointwise supremum and infimum of a nonempty finite family of integrable lattice-valued
+functions are integrable (`MeasureTheory.integrable_finset_sup'`,
+`MeasureTheory.integrable_finset_inf'`), as is the maximum of the coordinates of an integrable
+function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
 integrable `f` with values in a real inner product space, the integral of the maximum of finitely
 many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integral of `‖f x‖`
 (`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
@@ -253,6 +254,15 @@ theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddC
     Integrable (fun x ↦ s.sup' hs fun i ↦ f i x) μ := by
   simpa only [← Finset.sup'_apply] using
     Finset.sup'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.sup h₂) hf
+
+/-- The pointwise infimum over a nonempty finset of integrable functions with values in a normed
+lattice is integrable. -/
+theorem integrable_finset_inf' {X β κ : Type*} [MeasurableSpace X] [NormedAddCommGroup β]
+    [Lattice β] [HasSolidNorm β] [IsOrderedAddMonoid β] {μ : Measure X} {s : Finset κ}
+    (hs : s.Nonempty) {f : κ → X → β} (hf : ∀ i ∈ s, Integrable (f i) μ) :
+    Integrable (fun x ↦ s.inf' hs fun i ↦ f i x) μ := by
+  simpa only [← Finset.inf'_apply] using
+    Finset.inf'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.inf h₂) hf
 
 /-- The maximum of the coordinates of an integrable function with values in `PiLp q` is
 integrable. -/
