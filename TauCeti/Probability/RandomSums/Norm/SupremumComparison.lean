@@ -43,6 +43,17 @@ namespace MeasureTheory.Measure
 variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
+omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] [SecondCountableTopology 𝕜] in
+/-- Coordinate `j` of a block sum over `J × ι` of scalar multiples of `Pi.single k.1 (c k.2)` is
+the `j`-th copy of the scalar sum. -/
+private lemma sum_smul_pi_single_prod {ι J : Type*} [Fintype ι] [Fintype J] [DecidableEq J]
+    (a : J × ι → 𝕜) (c : ι → E) :
+    ∑ k, a k • (Pi.single k.1 (c k.2) : J → E) = fun j ↦ ∑ i, a (j, i) • c i := by
+  ext j
+  simp only [Fintype.sum_prod_type, Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_ite,
+    smul_zero, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true]
+
 /-- The moment norms of disjoint independent copies of a finite random sum tend to its
 essential supremum. The exponent is any nonzero extended exponent, and the scalar law need
 not have finite moments. -/
@@ -85,11 +96,8 @@ theorem tendsto_lawNorm_pi_single (ν : Measure 𝕜) [IsProbabilityMeasure ν]
     (by fun_prop : Continuous (fun ω : ℕ → ι → 𝕜 ↦
       ∑ i, ω i.1 i.2 • x i)).aestronglyMeasurable (.of_forall fun ω ↦ ?_)
   -- coordinate `j` of the block vector is the `j`-th copy of the scalar sum
-  have hblock : (∑ k, ω k.1 k.2 • x k) = fun j : Fin (n + 1) ↦ X j ω := by
-    ext j
-    simp only [x, X, Fintype.sum_prod_type, Finset.sum_apply, Pi.smul_apply, Pi.single_apply,
-      smul_ite, smul_zero, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
-      Finset.mem_univ, ite_true]
+  have hblock : (∑ k, ω k.1 k.2 • x k) = fun j : Fin (n + 1) ↦ X j ω :=
+    sum_smul_pi_single_prod (J := Fin (n + 1)) (fun k ↦ ω k.1 k.2) c
   -- the sup norm of the block vector is the maximum of the norms of the copies
   have hnorm : ‖fun j : Fin (n + 1) ↦ X j ω‖ₑ = ⨆ j : Fin (n + 1), ‖X j ω‖ₑ := by
     simp only [eNorm_eq_nnNorm, Pi.nnNorm_def, ENNReal.coe_finset_sup, Finset.sup_eq_iSup,
@@ -101,9 +109,9 @@ theorem tendsto_lawNorm_pi_single (ν : Measure 𝕜) [IsProbabilityMeasure ν]
   · exact iSup_le fun j ↦ le_iSup₂_of_le j.val (by omega) le_rfl
 
 /-- Each block of disjoint independent copies of a finite random sum has moment norm at most
-the essential supremum of one copy, for every exponent and every number of copies. Together with
-`MeasureTheory.Measure.tendsto_lawNorm_pi_single` this identifies that essential supremum as the
-supremum of the block moment norms. -/
+the essential supremum of one copy, for every exponent and every number of copies. For nonzero
+exponents, together with `MeasureTheory.Measure.tendsto_lawNorm_pi_single` this identifies that
+essential supremum as the supremum of the block moment norms. -/
 theorem lawNorm_pi_single_le_lawNorm_top (ν : Measure 𝕜) [IsProbabilityMeasure ν]
     (p : ℝ≥0∞) {ι J : Type*} [Fintype ι] [Fintype J] [DecidableEq J] (c : ι → E) :
     ν.lawNorm p (fun k : J × ι ↦ (Pi.single k.1 (c k.2) : J → E)) ≤ ν.lawNorm ∞ c := by
@@ -125,13 +133,7 @@ theorem lawNorm_pi_single_le_lawNorm_top (ν : Measure 𝕜) [IsProbabilityMeasu
     ∑ k, z k • (Pi.single k.1 (c k.2) : J → E)).aestronglyMeasurable]
   refine eLpNormEssSup_le_of_ae_eNorm_bound ((ae_all_iff.2 hcopy).mono fun ω hω ↦ ?_)
   -- coordinate `j` of the block sum is the `j`-th copy, and the block norm is their maximum
-  have hblock : (∑ k : J × ι, ω k • (Pi.single k.1 (c k.2) : J → E)) =
-      fun j ↦ S fun i ↦ ω (j, i) := by
-    ext j
-    simp only [S, Fintype.sum_prod_type, Finset.sum_apply, Pi.smul_apply, Pi.single_apply,
-      smul_ite, smul_zero, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
-      Finset.mem_univ, ite_true]
-  rw [hblock]
+  rw [sum_smul_pi_single_prod ω c]
   simpa only [eNorm_eq_nnNorm, Pi.nnNorm_def, ENNReal.coe_finset_sup, Finset.sup_le_iff,
     Finset.mem_univ, forall_true_left] using hω
 

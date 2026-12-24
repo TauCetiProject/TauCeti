@@ -263,10 +263,11 @@ theorem IsStandardGaussianLaw.eLpNorm_id_top {ν : Measure 𝕜} (hν : IsStanda
   rw [← hν 1, Measure.map_apply (by fun_prop) measurableSet_Ioi] at hpos
   -- There the norm exceeds the essential supremum, which happens only on a null set.
   refine hpos (measure_mono_null (fun z hz ↦ ?_) (meas_eLpNormEssSup_lt (f := id)))
+  simp only [Set.mem_preimage, Set.mem_Ioi] at hz
   rw [Set.mem_ofPred_eq, ← eLpNorm_exponent_top aestronglyMeasurable_id]
   refine hr.trans ?_
   rw [id, eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm]
-  simpa using (show (r : ℝ) < RCLike.re (1 * z) from hz).trans_le (RCLike.re_le_norm (1 * z))
+  simpa using hz.trans_le (RCLike.re_le_norm (1 * z))
 
 /-- A standard Gaussian law has second absolute moment one. -/
 theorem IsStandardGaussianLaw.integral_norm_sq {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :

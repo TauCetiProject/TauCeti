@@ -17,8 +17,8 @@ Suppose that a normed space `E` contains the finite supremum spaces `ℓ∞_n` u
 `n` there are vectors `x₁, …, xₙ` and a scale `b > 0` with
 `b ‖a‖ ≤ ‖∑ aᵢ xᵢ‖ ≤ D b ‖a‖` for all scalar tuples `a`, where `‖a‖` is the supremum norm and
 the distortion `D` does not depend on `n`. Then a uniform comparison
-`H_s^μ(x) ≤ C H_t^ν(x)` of the random norms of two coefficient laws on all finite tuples in `E`
-forces the same comparison of their essential suprema,
+`H_s^μ(x) ≤ C H_t^ν(x)`, with `s ≠ 0`, of the random norms of two coefficient laws on all finite
+tuples in `E` forces the same comparison of their essential suprema,
 `‖ξ_μ‖_∞ ≤ C D ‖ξ_ν‖_∞`.
 
 Indeed, on the coordinate vectors of `ℓ∞_n` the random norm with law `μ` is the moment of the
@@ -29,9 +29,9 @@ estimates to `E` at the cost of the distortion.
 
 A standard Gaussian law is essentially unbounded and a unit law is bounded by one. Hence a space
 that contains the supremum spaces uniformly admits no estimate of Gaussian random norms by unit
-random norms with a finite constant, at any moments. Combined with the Maurey–Pisier theorem, which
-produces such blocks in every space without finite cotype, this shows that the domination of
-Gaussian sums by unit sums implies finite cotype.
+random norms with a finite constant, at any moments with nonzero Gaussian moment. Combined with
+the Maurey–Pisier theorem, which produces such blocks in every space without finite cotype, this
+shows that the domination of Gaussian sums by unit sums implies finite cotype.
 
 ## References
 
@@ -100,7 +100,7 @@ theorem eLpNorm_id_top_le_mul_of_forall_lawNorm_le_mul {μ ν : Measure 𝕜}
 
 /-- If `E` contains the finite supremum spaces uniformly, random norms with an essentially
 unbounded coefficient law admit no uniform estimate by random norms with an essentially bounded
-law, whatever the two moments. -/
+law, for any nonzero moment of the unbounded law and any moment of the bounded one. -/
 theorem not_exists_forall_lawNorm_le_mul_of_eLpNorm_id_top {μ ν : Measure 𝕜}
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : eLpNorm id ∞ μ = ∞)
     (hν : eLpNorm id ∞ ν ≠ ∞) {s t : ℝ≥0∞} (hs : s ≠ 0) {D : ℝ}
