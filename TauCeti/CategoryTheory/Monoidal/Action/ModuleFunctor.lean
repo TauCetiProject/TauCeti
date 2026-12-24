@@ -383,6 +383,10 @@ theorem compAssoc_triangle :
   ext x
   simp [precompose]
 
+-- Prefer the reassociated laws to their two-morphism specializations.
+attribute [simp high] idComp_hom_naturality_assoc compAssoc_hom_naturality_middle_assoc
+  compAssoc_hom_naturality_right_assoc
+
 end Coherence
 
 /-! ### The tensor product of module endofunctors
