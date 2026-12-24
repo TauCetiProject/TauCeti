@@ -24,7 +24,8 @@ the `n`-torsion of `BrauerGroup K` has exactly `n` elements, being the `n`-torsi
 `Br(K)[2]` is the two-element group `(½ℤ)/ℤ`, and its nontrivial class has invariant `1/2`.
 
 For a finite separable extension `L/K` of nonarchimedean local fields, extension of scalars
-multiplies the invariant by `[L : K]`. So `L` splits a central simple `K`-algebra `A` exactly when
+multiplies the invariant by `[L : K]`. So a finite
+separable extension `L` of `K` splits a central simple `K`-algebra `A` exactly when
 `[L : K]` kills the invariant of `A`.
 
 ## Main results
@@ -126,16 +127,21 @@ theorem invMap_brauerGroupEquivBr_mk_baseChange (A : CSA.{0, 0} K) :
       Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul (mk A))) := by
   rw [← baseChange_mk, invMap_brauerGroupEquivBr_baseChange]
 
-/-- **The splitting criterion by the local invariant**: a finite separable extension `L/K` of
-nonarchimedean local fields splits a central simple `K`-algebra `A` exactly when `[L : K]` times
+end BaseChange
+
+/-- **The splitting criterion by the local invariant**: a finite separable extension `L` of a
+nonarchimedean local field `K` splits a central simple `K`-algebra `A` exactly when `[L : K]` times
 the local invariant of `A` is zero. -/
-theorem isSplittingField_iff_finrank_nsmul_invMap_eq_zero (A : CSA.{0, 0} K) :
+theorem isSplittingField_iff_finrank_nsmul_invMap_eq_zero (L : Type) [Field L] [Algebra K L]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L] (A : CSA.{0, 0} K) :
     Algebra.IsSplittingField K A L ↔
       Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul (mk A))) = 0 := by
-  have := finite_of_valuativeExtension K L
+  -- `L` is a local field for the valuation and the topology of the spectral norm.
+  let : ValuativeRel L := algebraicExtensionValuativeRel K L
+  let : TopologicalSpace L := algebraicExtensionNormedFieldTopology K L
+  have : IsNonarchimedeanLocalField L := finiteExtension_isNonarchimedeanLocalField K L
+  have : ValuativeExtension K L := algebraicExtension_valuativeExtension K L
   rw [← brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff, ← (invMap L).map_eq_zero_iff,
     brBaseChange_eq_brRes K L IsSepClosed.lift, invMap_brRes]
-
-end BaseChange
 
 end TauCeti.BrauerGroup
