@@ -28,6 +28,9 @@ Every trajectory, as an indefinite integral of its integrable velocity, is absol
 * `TauCeti.ControlProblem.exists_isAdmissiblePair`: if `U` is compact, `f` and `L` are continuous
   on `ℝⁿ × U` and `f(·, u)` is `K`-Lipschitz for every `u ∈ U`, every measurable control with
   values in `U` has a trajectory from every initial time and state.
+* `TauCeti.ControlProblem.isAdmissiblePair_of_hasDeriv_right`: a continuous curve with right
+  derivative `f(y s, α s)` at every interior time, and with integrable velocity and running cost,
+  is a trajectory.
 * `TauCeti.ControlProblem.eqOn_of_isAdmissiblePair`: two admissible pairs from `(t, x)` with the
   same control have the same trajectory on `[t, T]`, assuming only the Lipschitz bound.
 * `TauCeti.ControlProblem.IsAdmissiblePair.norm_sub_le_exp_mul`: the Grönwall estimate
@@ -80,6 +83,24 @@ theorem exists_isAdmissiblePair (hU : IsCompact P.U)
     exact ⟨y, hα, hαU, hy, integrableOn_Icc_apply_apply hU hf hα hαU hy,
       integrableOn_Icc_apply_apply hU hL hα hαU hy, fun s hs ↦ (hyx s hs).trans ODE.picard_apply⟩
   · refine ⟨fun _ ↦ x, hα, hαU, ?_, ?_, ?_, ?_⟩ <;> simp [Icc_eq_empty_of_lt ht]
+
+/-- A pointwise solution is a trajectory: if `y` is continuous on `[t, T]`, starts at `x`, and has
+right derivative `f(y s, α s)` at every `s ∈ (t, T)`, and if the velocity and the running cost
+along it are integrable on `[t, T]`, then `(α, y)` is an admissible pair from `(t, x)` for every
+measurable control `α` with values in `U`. Only the derivative from the right is needed, so `y`
+may have corners where `α` switches. -/
+theorem isAdmissiblePair_of_hasDeriv_right (hα : Measurable α) (hαU : ∀ s, α s ∈ P.U)
+    (hy : ContinuousOn y (Icc t P.T)) (hyt : y t = x)
+    (hderiv : ∀ s ∈ Ioo t P.T, HasDerivWithinAt y (P.f (y s) (α s)) (Ioi s) s)
+    (hf : IntegrableOn (fun s ↦ P.f (y s) (α s)) (Icc t P.T))
+    (hL : IntegrableOn (fun s ↦ P.L (y s) (α s)) (Icc t P.T)) :
+    P.IsAdmissiblePair t x α y := by
+  refine ⟨hα, hαU, hy, hf, hL, fun s hs ↦ ?_⟩
+  rw [intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hs.1
+    (hy.mono (Icc_subset_Icc_right hs.2))
+    (fun r hr ↦ hderiv r ⟨hr.1, hr.2.trans_le hs.2⟩)
+    (hf.mono_set (uIcc_subset_Icc ⟨le_rfl, hs.1.trans hs.2⟩ hs)).intervalIntegrable, hyt,
+    add_sub_cancel]
 
 namespace IsAdmissiblePair
 
