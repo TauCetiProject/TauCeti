@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Image
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
-import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.CategoryTheory.Subfunctor.Basic
 
@@ -69,7 +68,7 @@ lemma CategoryTheory.Subfunctor.exists_extension_of_le_sup_range {J : Type u} [C
   · ext d : 2
     refine ConcreteCategory.hom_ext _ _ fun ⟨x, hx⟩ ↦ ?_
     have hu' : (U.fromPreimage u).app d ⟨x, hx⟩ = ⟨u.app d x, hx⟩ :=
-      Subtype.ext (coe_fromPreimage_app_apply U u _)
+      Subtype.ext (by simp [fromPreimage])
     rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, hu', ← hψ d x hx]
     simp
   · rw [← Category.assoc, homOfLe_comp_homOfLe]

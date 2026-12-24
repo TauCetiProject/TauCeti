@@ -13,10 +13,8 @@ public import Mathlib.CategoryTheory.Subfunctor.Image
 A subfunctor equal to the range of a monomorphism is isomorphic to its source
 (`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
 subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
-subfunctor along an isomorphism is isomorphic to it. The canonical map from a preimage to the
-subfunctor is a restriction (`CategoryTheory.Subfunctor.coe_fromPreimage_app_apply`). The range of
-the inclusion of two subfunctors is a preimage
-(`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
+subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
 connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
 (`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections and unions
 (`CategoryTheory.Subfunctor.preimage_inf`, `CategoryTheory.Subfunctor.preimage_sup`), the
@@ -80,12 +78,6 @@ noncomputable def preimageιIso {G U V : Subfunctor F} (h : G ⊓ U = V) :
 theorem preimageιIso_hom_ι {G U V : Subfunctor F} (h : G ⊓ U = V) :
     (preimageιIso h).hom ≫ V.ι = (U.preimage G.ι).ι ≫ G.ι :=
   isoOfRangeEq_hom_ι _ _
-
-/-- The canonical map from the preimage of `G` along `p` to `G` is the restriction of `p`. -/
-@[simp]
-theorem coe_fromPreimage_app_apply (G : Subfunctor F) (p : F' ⟶ F) {X : C}
-    (x : (G.preimage p).toFunctor.obj X) : ((G.fromPreimage p).app X x).val = p.app X x.val := by
-  simp [fromPreimage]
 
 /-- Along an isomorphism `p`, the canonical map from the preimage of `G` to `G` is an
 isomorphism. -/
