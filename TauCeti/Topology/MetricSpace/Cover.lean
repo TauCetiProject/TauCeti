@@ -21,6 +21,9 @@ separated net ingredient used to construct dyadic systems on spaces of homogeneo
 
 * `TauCeti.Metric.exists_isSeparated_isCover`: every subset `s` of a pseudo-emetric space has a
   subset `N ⊆ s` that is both `ε`-separated and an `ε`-cover of `s`.
+* `TauCeti.Metric.exists_separated_forall_exists_dist_lt`: for `r > 0`, every subset `s` of a
+  pseudometric space has a subset `N ⊆ s` whose distinct points are at distance at least `r` and
+  such that every point of `s` is at distance less than `r` from `N`.
 
 ## References
 
@@ -48,5 +51,25 @@ theorem exists_isSeparated_isCover (ε : ℝ≥0) (s : Set X) :
   have hmax' : Maximal (fun N ↦ N ⊆ s ∧ Metric.IsSeparated ε N) N := by
     simpa only [Metric.isSeparated_iff_setRelIsSeparated] using hmax
   exact ⟨N, hmax'.prop.1, hmax'.prop.2, Metric.IsCover.of_maximal_isSeparated hmax'⟩
+
+omit [PseudoEMetricSpace X] in
+/-- For `r > 0`, every subset `s` of a pseudometric space contains an `r`-separated subset
+`N ⊆ s` (pairwise distances `≥ r`) such that every point of `s` lies at distance `< r` from some
+point of `N`. Here the separation is not strict and the covering is strict, the other way round than
+in `exists_isSeparated_isCover`. -/
+theorem exists_separated_forall_exists_dist_lt [PseudoMetricSpace X] {r : ℝ}
+    (hr : 0 < r) (s : Set X) :
+    ∃ N ⊆ s, (N.Pairwise fun a b ↦ r ≤ dist a b) ∧ ∀ x ∈ s, ∃ z ∈ N, dist x z < r := by
+  let U : SetRel X X := {p | dist p.1 p.2 < r}
+  have hU (x y : X) : (x, y) ∈ U ↔ dist x y < r := Iff.rfl
+  have : U.IsRefl := ⟨fun x ↦ (hU x x).2 (by rwa [dist_self])⟩
+  have : U.IsSymm := ⟨fun x y h ↦ (hU y x).2 (by rw [dist_comm]; exact (hU x y).1 h)⟩
+  obtain ⟨N, -, hN⟩ :=
+    (SetRel.IsSeparated.empty (R := U)).exists_le_maximal (Set.empty_subset s)
+  have hsep : N.Pairwise fun a b ↦ (a, b) ∉ U := hN.prop.2
+  refine ⟨N, hN.prop.1, fun a ha b hb hab ↦ ?_, fun x hx ↦ ?_⟩
+  · exact not_lt.1 fun h ↦ hsep ha hb hab ((hU a b).2 h)
+  · obtain ⟨z, hz, hzx⟩ := SetRel.IsCover.of_maximal_isSeparated hN hx
+    exact ⟨z, hz, (hU x z).1 hzx⟩
 
 end TauCeti.Metric
