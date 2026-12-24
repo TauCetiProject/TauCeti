@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.ZetaPolynomial
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Order.Hom.Set
 
 /-!
@@ -49,14 +50,6 @@ open Finset IncidenceAlgebra Polynomial TauCeti
 namespace Finset
 
 variable {α : Type*} [DecidableEq α] {s t : Finset α}
-
-/-- For `s ⊆ t`, the interval `[s, t]` is the image of the subsets of `t \ s` under the injection
-`u ↦ s ∪ u`, so a sum over `[s, t]` is a sum over these subsets. -/
-private theorem sum_Icc_eq_sum_powerset_sdiff {M : Type*} [AddCommMonoid M] (h : s ⊆ t)
-    (f : Finset α → M) : ∑ u ∈ Icc s t, f u = ∑ u ∈ (t \ s).powerset, f (s ∪ u) := by
-  rw [Icc_eq_image_powerset h, sum_image fun u hu v hv huv => by
-    rw [← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hu)),
-      ← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hv)), huv]]
 
 /-- The Möbius function of the lattice of finite subsets of `α`: for `s ⊆ t`,
 `μ(s, t) = (-1) ^ #(t \ s)`. -/
