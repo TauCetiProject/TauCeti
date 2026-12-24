@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
+import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -185,10 +186,8 @@ theorem exists_specialLinearGroup_map_mul_eq
     {U : Subgroup (SpecialLinearGroup ι (FiniteAdeleRing R K))}
     (hU : IsOpen (U : Set (SpecialLinearGroup ι (FiniteAdeleRing R K))))
     (g : SpecialLinearGroup ι (FiniteAdeleRing R K)) :
-    ∃ γ : SpecialLinearGroup ι K, ∃ u ∈ U, map (algebraMap K (FiniteAdeleRing R K)) γ * u = g := by
-  obtain ⟨γ, hγ⟩ := (denseRange_specialLinearGroup_map R K ι).exists_mem_open
-    (hU.preimage (continuous_inv.mul (continuous_const (y := g)))) ⟨g, by simp⟩
-  exact ⟨γ, _, hγ, mul_inv_cancel_left _ _⟩
+    ∃ γ : SpecialLinearGroup ι K, ∃ u ∈ U, map (algebraMap K (FiniteAdeleRing R K)) γ * u = g :=
+  (denseRange_specialLinearGroup_map R K ι).exists_mul_eq hU g
 
 /-- **Strong approximation in a double coset.** For an open subgroup `U` of `GLₙ(𝔸_f)`, two elements
 of `GLₙ(𝔸_f)` with the same determinant differ by an element of `SLₙ(K)` on the left and one of `U`

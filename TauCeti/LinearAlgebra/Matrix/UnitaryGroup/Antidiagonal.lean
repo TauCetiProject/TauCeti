@@ -60,12 +60,8 @@ variable {m : ℕ} {A : Type*} [CommRing A]
 theorem comp_dotProduct_JAntidiag_mulVec (σ : A →+* A) (x y : Fin (m + m) → A) :
     (σ ∘ x) ⬝ᵥ (JAntidiag m A *ᵥ y) = ∑ i : Fin m,
       (σ (x (i.castAdd m)) * y (i.rev.addNat m) - σ (x (i.rev.addNat m)) * y (i.castAdd m)) := by
-  rw [dotProduct, Fin.sum_univ_add, Finset.sum_sub_distrib, sub_eq_add_neg,
-    ← Finset.sum_neg_distrib]
-  congr 1
-  · simp
-  · rw [← Equiv.sum_comp Fin.revPerm]
-    simp [Fin.natAdd_eq_addNat]
+  rw [← toBilin'_apply', toBilin'_JAntidiag_apply]
+  simp only [Function.comp_apply]
 
 /-- **The trace form of the split skew-hermitian form is alternating.** For an involutive
 `K`-algebra endomorphism `σ` of `A`, `Tr_{A/K}(σ(x)ᵀ Q x) = 0` for the antidiagonal matrix `Q`, in
