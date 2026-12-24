@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
+public import TauCeti.Algebra.Module.Submodule.GroupAction
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Flip
 
@@ -171,19 +172,17 @@ lemma coweightAffineHom_reflection (i : ι) :
 
 /-- The action of the automorphisms of a root pairing on its coweight lattice `P∨`, the restriction
 of `RootPairing.coweightAffineHom`. -/
-noncomputable def coweightLatticeHom : P.Aut →* Module.End ℤ P.coweightLattice where
-  toFun g := (g.coweightEquiv.symm.toLinearMap.restrictScalars ℤ).restrict
-    fun _ hx ↦ g.coweightEquiv_symm_apply_mem_coweightLattice hx
-  -- Both laws hold pointwise, by those of `RootPairing.coweightAffineHom`.
-  map_one' := LinearMap.ext fun x ↦ Subtype.ext congr($(map_one P.coweightAffineHom) x.val)
-  map_mul' g h := LinearMap.ext fun x ↦
-    Subtype.ext congr($(map_mul P.coweightAffineHom g h) x.val)
+noncomputable def coweightLatticeHom : P.Aut →* Module.End ℤ P.coweightLattice :=
+  LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp <|
+    P.coweightLattice.restrictLinearEquivHom (AffineEquiv.linearHom.comp P.coweightAffineHom)
+      fun g _ hx ↦ g.coweightEquiv_symm_apply_mem_coweightLattice hx
 
 /-- An automorphism `g` acts on the coweight lattice as it acts on the coweight space. -/
 @[simp]
 lemma coe_coweightLatticeHom_apply (g : P.Aut) (x : P.coweightLattice) :
     (P.coweightLatticeHom g x : N) = g.coweightEquiv.symm x :=
-  (rfl)
+  (Submodule.coe_restrictLinearEquivHom_apply _ _ _ g x).trans
+    congr($(P.linear_coweightAffineHom g) x)
 
 /-! ### The action on `P∨ / Q∨` -/
 
@@ -194,14 +193,11 @@ pairing this is `P∨ / Q∨`. It is trivial on the Weyl group
 noncomputable def coweightQuotientHom : P.Aut →*
     ((P.coweightLattice ⧸ (P.corootSpan ℤ).comap P.coweightLattice.subtype) ≃ₗ[ℤ]
       (P.coweightLattice ⧸ (P.corootSpan ℤ).comap P.coweightLattice.subtype)) :=
-  (LinearMap.GeneralLinearGroup.generalLinearEquiv ℤ _).toMonoidHom.comp <| MonoidHom.toHomUnits
-  { toFun g := Submodule.mapQ _ _ (P.coweightLatticeHom g)
-      fun _ hx ↦ g.coweightEquiv_symm_apply_mem_corootSpan hx
-    -- Both laws hold on representatives, by those of `RootPairing.coweightLatticeHom`.
-    map_one' := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦
-      congrArg Submodule.Quotient.mk congr($(map_one P.coweightLatticeHom) x)
-    map_mul' g h := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦
-      congrArg Submodule.Quotient.mk congr($(map_mul P.coweightLatticeHom g h) x) }
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv ℤ _).toMonoidHom.comp <| MonoidHom.toHomUnits <|
+    Representation.quotient P.coweightLatticeHom _ fun g x hx ↦ by
+      rw [Submodule.mem_comap, Submodule.mem_comap, Submodule.subtype_apply,
+        coe_coweightLatticeHom_apply]
+      exact g.coweightEquiv_symm_apply_mem_corootSpan hx
 
 /-- An automorphism `g` acts on `P∨ / (P∨ ∩ Q∨)` by sending the class of `λ` to the class of
 `g λ`. -/
