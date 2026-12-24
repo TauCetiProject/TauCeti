@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
-public import TauCeti.Probability.RandomField.Spectral.Measure
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+public import TauCeti.Probability.RandomField.MeanSquareContinuity
 import TauCeti.Analysis.Bochner.CharFun.Bochner
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.ExpNegAbs
+import TauCeti.Analysis.PDE.HeatKernel.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -163,14 +162,17 @@ theorem map_inv_two_pi_smul_withDensity_ofReal (f : E → ℝ) :
     (volume.withDensity fun ω ↦ ENNReal.ofReal (f ω)).map (fun ω ↦ (2 * π)⁻¹ • ω) =
       volume.withDensity fun ξ ↦
         ENNReal.ofReal ((2 * π) ^ Module.finrank ℝ E * f ((2 * π) • ξ)) := by
-  have h2π : (2 * π)⁻¹ ≠ 0 := inv_ne_zero Real.two_pi_pos.ne'
-  rw [show (fun ω : E ↦ (2 * π)⁻¹ • ω) = MeasurableEquiv.smul₀ (2 * π)⁻¹ h2π from rfl,
-    MeasurableEquiv.map_withDensity, MeasurableEquiv.coe_smul₀, Measure.map_addHaar_smul _ h2π,
-    withDensity_smul_measure, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  let A : E ≃L[ℝ] E := .smulLeft (Units.mk0 (2 * π)⁻¹ (inv_ne_zero Real.two_pi_pos.ne'))
+  have hA (ω : E) : A ω = (2 * π)⁻¹ • ω := by
+    simp only [A, ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
+  have hdet : (A : E →ₗ[ℝ] E) = (2 * π)⁻¹ • LinearMap.id := LinearMap.ext hA
+  rw [show (fun ω : E ↦ (2 * π)⁻¹ • ω) = fun ω ↦ 0 + A ω by simp only [hA, zero_add],
+    Measure.map_affine_withDensity]
   congr 1 with ξ
-  simp only [MeasurableEquiv.symm_smul₀, MeasurableEquiv.coe_smul₀, inv_inv, Pi.smul_apply,
-    smul_eq_mul, abs_pow, abs_of_pos Real.two_pi_pos, inv_pow,
-    ENNReal.ofReal_mul (pow_nonneg Real.two_pi_pos.le _)]
+  have hsymm : A.symm ξ = (2 * π) • ξ :=
+    A.symm_apply_eq.2 (by rw [hA, inv_smul_smul₀ Real.two_pi_pos.ne'])
+  rw [hdet, LinearMap.det_smul, LinearMap.det_id, mul_one, inv_pow, inv_inv, sub_zero, hsymm,
+    abs_of_pos (pow_pos Real.two_pi_pos _), ENNReal.ofReal_mul (pow_nonneg Real.two_pi_pos.le _)]
 
 end TauCeti
 
@@ -264,28 +266,13 @@ spectral density `(4π)^{-d/2} e^{-‖ω‖²/4}`. -/
 theorem spectralDensity_exp_neg_sq_norm (ω : E) :
     spectralDensity (fun h : E ↦ Real.exp (-‖h‖ ^ 2)) ω =
       (4 * π) ^ (-(Module.finrank ℝ E / 2 : ℝ)) * Real.exp (-‖ω‖ ^ 2 / 4) := by
-  have h := fourier_gaussian_innerProductSpace (V := E) (b := 1) (by simp) ((2 * π)⁻¹ • ω)
-  have hfun : (fun v : E ↦ cexp (-1 * ‖v‖ ^ 2)) = fun v ↦ ((Real.exp (-‖v‖ ^ 2) : ℝ) : ℂ) := by
+  have hfun : (fun v : E ↦ ((Real.exp (-‖(-2 * π) • v‖ ^ 2) : ℝ) : ℂ)) =
+      fun v ↦ ((Real.exp (-(4 * π ^ 2 * 1 * ‖v‖ ^ 2)) : ℝ) : ℂ) := by
     funext v
-    push_cast
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
     ring_nf
-  rw [hfun] at h
-  have hpow : ((π : ℂ) / 1) ^ ((Module.finrank ℝ E : ℂ) / 2) =
-      ((π ^ ((Module.finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) := by
-    simp [ofReal_cpow Real.pi_pos.le]
-  have hexp : cexp (-π ^ 2 * ‖(2 * π)⁻¹ • ω‖ ^ 2 / 1) = ((Real.exp (-‖ω‖ ^ 2 / 4) : ℝ) : ℂ) := by
-    rw [ofReal_exp, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (by positivity)]
-    congr 1
-    push_cast
-    field_simp
-    ring
-  have hscale : (2 * π) ^ Module.finrank ℝ E =
-      (4 * π) ^ ((Module.finrank ℝ E : ℝ) / 2) * π ^ ((Module.finrank ℝ E : ℝ) / 2) := by
-    rw [← Real.mul_rpow (by positivity) (by positivity), show 4 * π * π = (2 * π) ^ 2 by ring,
-      ← Real.rpow_natCast_mul (by positivity)]
-    norm_num [mul_div_cancel₀]
-  rw [spectralDensity_eq_re_fourier, h, hpow, hexp, ← ofReal_mul, ofReal_re, hscale,
-    Real.rpow_neg (by positivity)]
-  field_simp
+  rw [spectralDensity_eq_re_fourierInv, hfun, fourierInv_exp_neg_mul_norm_sq one_pos, ofReal_re,
+    heatKernel_apply, neg_div]
+  simp only [mul_one]
 
 end TauCeti
