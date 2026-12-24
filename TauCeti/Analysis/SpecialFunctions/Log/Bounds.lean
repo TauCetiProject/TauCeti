@@ -79,8 +79,11 @@ polynomial rate `x² / 2 - x³ / 3`.
 For `s ≥ 0`, `s² log (s²)` lies below the cubic `2 / 3 (s - 1)² (s + 2) + (s² - 1)`
 (`Real.sq_mul_log_sq_le`). Dividing by `2 s²`, this is `log s ≤ s / 3 + 1 / 2 - 1 / s + 1 / (6 s²)`;
 the difference vanishes at `1` and has derivative `(s - 1)³ / (3 s³)`, so `1` is its minimum.
-The two sides agree to fourth order at `s = 1`. This is the pointwise inequality behind the
-logarithmic Sobolev inequality on the circle.
+The two sides agree to third order at `s = 1`. This is the pointwise inequality behind the
+logarithmic Sobolev inequality on the circle; rescaled to a level `l > 0` it reads
+`t² log t² - t² log l² ≤ 2 / (3 l) (t - l)² (t + 2 l) + (t² - l²)` for `t ≥ 0`
+(`Real.sq_mul_log_sq_sub_le`), and it also gives the cubic growth bound `|t² log t²| ≤ 1 + |t|³`
+(`Real.abs_sq_mul_log_sq_le`).
 
 ## Main results
 
@@ -93,6 +96,8 @@ logarithmic Sobolev inequality on the circle.
 * `Real.mul_log_mul_rpow_neg_le_one`: `ε log x · x ^ (-ε) ≤ 1` for `x ≥ 0` and every real `ε`.
 * `Real.log_one_add_le_cubic`: `log (1 + x) ≤ x - x² / 2 + x³ / 3` for `x ≥ 0`.
 * `Real.sq_mul_log_sq_le`: `s² log (s²) ≤ 2 / 3 (s - 1)² (s + 2) + (s² - 1)` for `s ≥ 0`.
+* `Real.sq_mul_log_sq_sub_le`: its rescaling to a level `l > 0`.
+* `Real.abs_sq_mul_log_sq_le`: `|t² log t²| ≤ 1 + |t|³` for every real `t`.
 * `TauCeti.lt_log_three_halves`: `0.4054 < log (3 / 2)`.
 * `TauCeti.lt_log_seven` and `TauCeti.lt_log_ten`: `1.9365 < log 7` and `2.302585 < log 10`.
 * `TauCeti.lt_log_two_hundred_ten`: `5.3459 < log 210`.
@@ -249,7 +254,7 @@ private theorem log_le_div_three_add_half_sub_inv_add_inv_sq_div_six {s : ℝ} (
     simpa [hφ1] using hanti ⟨hs, h1⟩ ⟨zero_lt_one, le_rfl⟩ h1
 
 /-- For `s ≥ 0`, `s² log (s²)` is at most the cubic `2 / 3 (s - 1)² (s + 2) + (s² - 1)`. Both
-sides agree to fourth order at `s = 1`. -/
+sides agree to third order at `s = 1`. -/
 theorem sq_mul_log_sq_le {s : ℝ} (hs : 0 ≤ s) :
     s ^ 2 * log (s ^ 2) ≤ 2 / 3 * (s - 1) ^ 2 * (s + 2) + (s ^ 2 - 1) := by
   rcases hs.eq_or_lt with rfl | hs
@@ -262,6 +267,42 @@ theorem sq_mul_log_sq_le {s : ℝ} (hs : 0 ≤ s) :
     _ = 2 / 3 * (s - 1) ^ 2 * (s + 2) + (s ^ 2 - 1) := by
       field_simp
       ring
+
+/-- The cubic majorant `Real.sq_mul_log_sq_le` rescaled to a level `l > 0`: for `t ≥ 0`,
+`t² log t² - t² log l² ≤ 2 / (3 l) (t - l)² (t + 2 l) + (t² - l²)`. -/
+theorem sq_mul_log_sq_sub_le {t l : ℝ} (ht : 0 ≤ t) (hl : 0 < l) :
+    t ^ 2 * log (t ^ 2) - t ^ 2 * log (l ^ 2) ≤
+      2 / (3 * l) * ((t - l) ^ 2 * (t + 2 * l)) + (t ^ 2 - l ^ 2) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · have : 0 ≤ 2 / (3 * l) * ((0 - l) ^ 2 * (0 + 2 * l)) - l ^ 2 := by
+      field_simp
+      nlinarith [sq_nonneg l]
+    simpa [sub_eq_add_neg] using this
+  have h := mul_le_mul_of_nonneg_left (sq_mul_log_sq_le (div_nonneg ht.le hl.le)) (sq_nonneg l)
+  have hlhs : l ^ 2 * ((t / l) ^ 2 * log ((t / l) ^ 2)) =
+      t ^ 2 * log (t ^ 2) - t ^ 2 * log (l ^ 2) := by
+    rw [div_pow, log_div (by positivity) (by positivity)]
+    field_simp
+  have hrhs : l ^ 2 * (2 / 3 * (t / l - 1) ^ 2 * (t / l + 2) + ((t / l) ^ 2 - 1)) =
+      2 / (3 * l) * ((t - l) ^ 2 * (t + 2 * l)) + (t ^ 2 - l ^ 2) := by
+    field_simp
+  linarith
+
+/-- The entropy integrand of a square grows at most cubically: `|t² log t²| ≤ 1 + |t|³` for
+every real `t`. -/
+theorem abs_sq_mul_log_sq_le (t : ℝ) : |t ^ 2 * log (t ^ 2)| ≤ 1 + |t| ^ 3 := by
+  rw [← sq_abs t]
+  have hs : 0 ≤ |t| := abs_nonneg t
+  rcases hs.eq_or_lt with h0 | hpos
+  · simp [← h0]
+  refine abs_le.2 ⟨?_, ?_⟩
+  · -- Below: `s² log s² ≥ s² - 1`, from `log x ≥ 1 - x⁻¹`.
+    have h := mul_le_mul_of_nonneg_left (one_sub_inv_le_log_of_pos (pow_pos hpos 2))
+      (sq_nonneg |t|)
+    rw [mul_sub, mul_one, mul_inv_cancel₀ (pow_pos hpos 2).ne'] at h
+    nlinarith [pow_nonneg hs 3, sq_nonneg |t|]
+  · -- Above: the cubic majorant, and `s (s - 3 / 2)² ≥ 0`.
+    nlinarith [sq_mul_log_sq_le hs, mul_nonneg hs (sq_nonneg (|t| - 3 / 2))]
 
 /-- Near `1` from below the logarithm is controlled by the distance to `1`: for `1 / 2 ≤ x ≤ 1`,
 `|log x| ≤ 2 (1 - x)`. -/

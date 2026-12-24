@@ -7,13 +7,25 @@ module
 
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
-# The second and first absolute moments against the third
+# Third moments
 
-For a real random variable `X` with a finite third moment on a probability space,
+This file expands the third moment of a real random variable about its mean, and compares the
+second and first absolute moments with the third.
+
+Let `X` be a real random variable with a finite third moment on a probability space, with mean
+`m = E X`. Expanding `X³ = ((X - m) + m)³` and integrating gives
+
+    E[X³] = E[(X - m)³] + 3 m Var[X] + m³,
+
+since `E[X - m] = 0`. The third moment about the mean is the term that a cubic entropy bound
+leaves to be estimated.
+
+For the same `X`,
 
     E[X²] · E|X| ≤ E|X|³.
 
@@ -27,17 +39,53 @@ since `E[m² (|X| - m)] = 0`. In Stein's method it turns a bound of the form
 
 ## Main results
 
+* `MeasureTheory.MemLp.integral_pow_three_eq_integral_sub_pow_three_add`:
+  `E[X³] = E[(X - E X)³] + 3 (E X) Var[X] + (E X)³`.
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory.MemLp
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
+
+/-- A real function with a finite third moment has an integrable cube. -/
+private theorem integrable_pow_three {X : Ω → ℝ} (hX : MemLp X 3 μ) :
+    Integrable (fun ω ↦ X ω ^ 3) μ :=
+  (hX.integrable_norm_pow' (p := 3)).mono' (hX.aestronglyMeasurable.pow 3)
+    (.of_forall fun ω ↦ by rw [norm_pow])
+
+/-- The third moment about the origin of a real random variable with a finite third moment, in
+terms of its third moment about the mean `m`, its variance and `m`:
+`E[X³] = E[(X - m)³] + 3 m Var[X] + m³`. -/
+theorem integral_pow_three_eq_integral_sub_pow_three_add {X : Ω → ℝ} (hX : MemLp X 3 μ) :
+    ∫ ω, X ω ^ 3 ∂μ = ∫ ω, (X ω - ∫ ω', X ω' ∂μ) ^ 3 ∂μ +
+      3 * (∫ ω, X ω ∂μ) * Var[X; μ] + (∫ ω, X ω ∂μ) ^ 3 := by
+  set m := ∫ ω, X ω ∂μ
+  have h2 : MemLp X 2 μ := hX.mono_exponent (by norm_num)
+  have hX1 : Integrable X μ := hX.integrable (by norm_num)
+  have hc3 : Integrable (fun ω ↦ (X ω - m) ^ 3) μ := (hX.sub (memLp_const m)).integrable_pow_three
+  -- `X³ - (X - m)³ = 3 m X² - 3 m² X + m³` has degree two.
+  have hlin : Integrable (fun ω ↦ 3 * m * X ω ^ 2 - 3 * m ^ 2 * X ω) μ :=
+    (h2.integrable_sq.const_mul _).sub (hX1.const_mul _)
+  have hdiff : ∫ ω, (3 * m * X ω ^ 2 - 3 * m ^ 2 * X ω + m ^ 3) ∂μ =
+      3 * m * ∫ ω, X ω ^ 2 ∂μ - 3 * m ^ 2 * m + m ^ 3 := by
+    rw [integral_add hlin (integrable_const _),
+      integral_sub (h2.integrable_sq.const_mul _) (hX1.const_mul _), integral_const_mul,
+      integral_const_mul, integral_const, probReal_univ, one_smul]
+  have hsplit : ∫ ω, X ω ^ 3 ∂μ = ∫ ω, (X ω - m) ^ 3 ∂μ +
+      ∫ ω, (3 * m * X ω ^ 2 - 3 * m ^ 2 * X ω + m ^ 3) ∂μ := by
+    have hq : Integrable (fun ω ↦ 3 * m * X ω ^ 2 - 3 * m ^ 2 * X ω + m ^ 3) μ :=
+      hlin.add (integrable_const _)
+    rw [← integral_add hc3 hq]
+    exact integral_congr_ae (.of_forall fun ω ↦ by ring)
+  have hvar : Var[X; μ] = ∫ ω, X ω ^ 2 ∂μ - m ^ 2 := variance_eq_sub h2
+  rw [hsplit, hdiff, hvar]
+  ring
 
 /-- For a real random variable with a finite third moment on a probability space,
 `E[X²] · E|X| ≤ E|X|³`. -/

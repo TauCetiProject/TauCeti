@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.AddCircle.Pairing
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.AddCircle
 
@@ -17,12 +18,15 @@ Against normalized Haar measure on `AddCircle T`, the Fourier monomial `fourier 
 `∑ n ∈ s, cₙ eₙ` therefore reduces to sums of coefficient products over frequency tuples with
 zero sum (`AddCircle.integral_fourier_haarAddCircle`). This file records the two such formulas
 that moment computations on the circle use: Parseval's identity for a trigonometric polynomial
-(from Mathlib's `AddCircle.tsum_sq_fourierCoeff`), and the integral of a product of three
-trigonometric polynomials.
+with coefficients in a complex inner product space, and the integral of a product of three
+scalar trigonometric polynomials. For Parseval, the inner product `⟪eₘ cₘ, eₙ cₙ⟫` is
+`e_{n - m} ⟪cₘ, cₙ⟫` (`ContinuousLinearMap.apply_sum_fourier_smul`), so only the diagonal
+`m = n` survives integration; no completeness of the coefficient space is needed.
 
 ## Main results
 
-* `TauCeti.integral_norm_sq_sum_fourier_smul`: `∫ ‖∑ n ∈ s, cₙ eₙ‖² = ∑ n ∈ s, ‖cₙ‖²`.
+* `TauCeti.integral_norm_sq_sum_fourier_smul`: `∫ ‖∑ n ∈ s, eₙ • cₙ‖² = ∑ n ∈ s, ‖cₙ‖²` for
+  `cₙ` in a complex inner product space.
 * `TauCeti.integral_sum_fourier_smul_mul_mul`: the integral of a product of three trigonometric
   polynomials is the sum of `αᵢ βⱼ γₖ` over frequency triples with `i + j + k = 0`.
 -/
@@ -31,6 +35,7 @@ public section
 
 open MeasureTheory Finset
 open AddCircle (haarAddCircle)
+open scoped InnerProductSpace ComplexConjugate
 
 namespace TauCeti
 
@@ -69,24 +74,27 @@ theorem integral_sum_fourier_smul_mul_mul (A B C : Finset ℤ) (α β γ : ℤ �
   rw [integral_smul_const, AddCircle.integral_fourier_haarAddCircle]
   split_ifs <;> simp
 
-/-- **Parseval's identity** for a trigonometric polynomial: the mean square of
-`∑ n ∈ s, cₙ eₙ` is `∑ n ∈ s, ‖cₙ‖²`. -/
-theorem integral_norm_sq_sum_fourier_smul (s : Finset ℤ) (c : ℤ → ℂ) :
+/-- **Parseval's identity** for a trigonometric polynomial with coefficients in a complex inner
+product space: the mean square of `∑ n ∈ s, eₙ • cₙ` is `∑ n ∈ s, ‖cₙ‖²`. -/
+theorem integral_norm_sq_sum_fourier_smul {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (s : Finset ℤ) (c : ℤ → H) :
     ∫ x, ‖∑ n ∈ s, AddCircle.fourier n x • c n‖ ^ 2 ∂(haarAddCircle (T := T)) =
       ∑ n ∈ s, ‖c n‖ ^ 2 := by
-  let F : C(AddCircle T, ℂ) := ⟨fun x ↦ ∑ n ∈ s, AddCircle.fourier n x • c n,
-    continuous_sum_fourier_smul s c⟩
-  have hF : AddCircle.fourierCoeff F = (s : Set ℤ).indicator c :=
-    fourierCoeff_sum_fourier_smul s c
-  have hP := AddCircle.tsum_sq_fourierCoeff (ContinuousMap.toLp (E := ℂ) 2 haarAddCircle ℂ F)
-  simp_rw [AddCircle.fourierCoeff_toLp, hF] at hP
-  rw [tsum_eq_sum (s := s) fun n hn ↦ by simp [hn],
-    sum_congr rfl fun n hn ↦ by rw [Set.indicator_of_mem (mem_coe.2 hn)]] at hP
-  rw [hP]
-  refine integral_congr_ae
-    ((ContinuousMap.coeFn_toLp (E := ℂ) (p := 2) (𝕜 := ℂ) haarAddCircle F).mono fun x hx ↦ ?_)
-  dsimp only
-  rw [hx]
-  rfl
+  have hint (n : ℤ) (z : ℂ) :
+      Integrable (fun x ↦ AddCircle.fourier n x • z) (haarAddCircle (T := T)) :=
+    ((AddCircle.fourier n).continuous.smul continuous_const).integrable_of_compactSpace
+  -- The square norm is the real part of the double sum `∑ₘ ∑ₙ e_{n - m} ⟪cₘ, cₙ⟫`.
+  have hexp (x : AddCircle T) : ‖∑ n ∈ s, AddCircle.fourier n x • c n‖ ^ 2 =
+      RCLike.re (∑ m ∈ s, ∑ n ∈ s, AddCircle.fourier (-m + n) x • ⟪c m, c n⟫_ℂ) := by
+    rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
+    congr 1
+    exact (innerSL ℂ).apply_sum_fourier_smul (fun m x ↦ AddCircle.fourier_neg.symm) s s c c x
+  simp_rw [hexp]
+  rw [integral_re (integrable_finsetSum _ fun m _ ↦ integrable_finsetSum _ fun n _ ↦ hint _ _),
+    integral_finsetSum _ fun m _ ↦ integrable_finsetSum _ fun n _ ↦ hint _ _, map_sum]
+  refine sum_congr rfl fun m hm ↦ ?_
+  rw [integral_finsetSum _ fun n _ ↦ hint _ _]
+  simp only [integral_smul_const, AddCircle.integral_fourier_haarAddCircle, neg_add_eq_zero,
+    ite_smul, one_smul, zero_smul, sum_ite_eq, hm, ite_true, inner_self_eq_norm_sq]
 
 end TauCeti
