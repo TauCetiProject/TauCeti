@@ -888,8 +888,8 @@ theorem adjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective
         InnerProductSpace.continuousLinearMapOfBilin
           (scalarShiftedForm j q' (starRingEnd 𝕜 z)) := by
       ext u
-      refine (InnerProductSpace.unique_continuousLinearMapOfBilin
-        (B := scalarShiftedForm j q' (starRingEnd 𝕜 z)) fun v => ?_).symm
+      refine InnerProductSpace.unique_continuousLinearMapOfBilin
+        (B := scalarShiftedForm j q' (starRingEnd 𝕜 z)) (v := u) fun v => ?_
       rw [ContinuousLinearMap.adjoint_inner_left, ← inner_conj_symm,
         InnerProductSpace.continuousLinearMapOfBilin_apply, ← RCLike.star_def,
         scalarShiftedForm_eq_star j hq]
