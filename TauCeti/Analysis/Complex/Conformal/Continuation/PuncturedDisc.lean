@@ -38,8 +38,9 @@ circle `t ↦ circleMap 0 r (2πnt)`:
 The base point `r` lies on the positive real axis, and the principal logarithm is used there at
 both ends. A positive winding number is counterclockwise and corresponds to `τ ↦ τ + n`.
 
-* `TauCeti.IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_of_loop`: every continuation of
-  the germ along `γ` ends at the germ of `q ↦ G (log q / (2πi) + n)`.
+* `TauCeti.exists_lift_of_loop`: the continuous logarithm and the winding number of a loop.
+* `TauCeti.IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_of_loop`: given such a logarithm,
+  every continuation of the germ along `γ` ends at the germ of `q ↦ G (log q / (2πi) + n)`.
 -/
 
 public section
@@ -194,28 +195,30 @@ theorem exists_homotopy_circleMap_of_loop {r : ℝ} (hr : 0 < r) (hr1 : r < 1) {
     ring
 
 /-- **Monodromy along an arbitrary loop around the cusp.** Let `G` be holomorphic on the upper
-half-plane, `0 < r < 1`, and `γ` a loop at `r` in the punctured unit disc. Its winding number `n`
-is given by a continuous logarithm `ℓ` of `γ` from `log r` to `log r + 2πin`. Every analytic
-continuation along `γ` that starts at the germ of `q ↦ G (log q / (2πi))` at `r` ends at the germ
-of `q ↦ G (log q / (2πi) + n)`. -/
-theorem IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_of_loop [CompleteSpace E] {G : ℂ → E}
-    (hG : AnalyticOnNhd ℂ G {z | 0 < z.im}) {r : ℝ} (hr : 0 < r) (hr1 : r < 1) {γ : I → ℂ}
-    (hγ : Continuous γ) (h0 : γ 0 = r) (h1 : γ 1 = r) (hγ0 : ∀ t, γ t ≠ 0)
-    (hγ1 : ∀ t, ‖γ t‖ < 1) :
-    ∃ n : ℤ, (∃ ℓ : I → ℂ, Continuous ℓ ∧ (∀ t, Complex.exp (ℓ t) = γ t) ∧
-        ℓ 0 = Real.log r ∧ ℓ 1 = Real.log r + 2 * Real.pi * Complex.I * n) ∧
-      ∀ g : I → ℂ → E, IsAnalyticContinuationAlong g γ univ →
-        g 0 =ᶠ[𝓝 (r : ℂ)] (fun q ↦ G (Complex.log q / (2 * Real.pi * Complex.I))) →
-        g 1 =ᶠ[𝓝 (r : ℂ)] fun q ↦ G (Complex.log q / (2 * Real.pi * Complex.I) + n) := by
-  obtain ⟨n, ℓ, hℓ, hexp, hℓ0, hℓ1⟩ := exists_lift_of_loop hr hγ h0 h1 hγ0
-  refine ⟨n, ⟨ℓ, hℓ, hexp, hℓ0, hℓ1⟩, fun g hg hg0 ↦ ?_⟩
+half-plane, `0 < r < 1`, and `γ` a loop in the punctured unit disc with a continuous logarithm `ℓ`
+from `log r` to `log r + 2πin` (so `γ` is based at `r` and winds `n` times around `0`; such `ℓ`
+and `n` exist by `TauCeti.exists_lift_of_loop`). Every analytic continuation along `γ` that starts
+at the germ of `q ↦ G (log q / (2πi))` at `r` ends at the germ of `q ↦ G (log q / (2πi) + n)`. -/
+theorem IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_of_loop [CompleteSpace E]
+    {G : ℂ → E} (hG : AnalyticOnNhd ℂ G {z | 0 < z.im}) {r : ℝ} (hr : 0 < r) (hr1 : r < 1)
+    {γ : I → ℂ} (hγ1 : ∀ t, ‖γ t‖ < 1) {n : ℤ} {ℓ : I → ℂ} (hℓ : Continuous ℓ)
+    (hexp : ∀ t, Complex.exp (ℓ t) = γ t) (hℓ0 : ℓ 0 = Real.log r)
+    (hℓ1 : ℓ 1 = Real.log r + 2 * Real.pi * Complex.I * n) {g : I → ℂ → E}
+    (hg : IsAnalyticContinuationAlong g γ univ)
+    (hg0 : g 0 =ᶠ[𝓝 (r : ℂ)] (fun q ↦ G (Complex.log q / (2 * Real.pi * Complex.I)))) :
+    g 1 =ᶠ[𝓝 (r : ℂ)] fun q ↦ G (Complex.log q / (2 * Real.pi * Complex.I) + n) := by
+  have hexpr : Complex.exp (Real.log r) = r := by rw [← Complex.ofReal_exp, Real.exp_log hr]
+  have h0 : γ 0 = r := by rw [← hexp, hℓ0, hexpr]
+  have h1 : γ 1 = r := by
+    rw [← hexp, hℓ1, Complex.exp_add, hexpr,
+      show 2 * Real.pi * Complex.I * n = n * (2 * Real.pi * Complex.I) by ring,
+      Complex.exp_int_mul_two_pi_mul_I, mul_one]
   obtain ⟨Λ, hΛ, hΛre, hΛ0, hΛ1, hΛs0, hΛs1⟩ :=
     exists_homotopy_circleMap_of_loop hr hr1 hℓ hexp hγ1 hℓ0 hℓ1
   have hrow : ∀ s : I, Continuous fun t : I ↦ Λ (s, t) := fun s ↦ by fun_prop
   set f : I → I → ℂ → E := fun s t q ↦ G (logNear (Λ (s, t)) q / (2 * Real.pi * Complex.I))
   have hf : ∀ s, IsAnalyticContinuationAlong (f s) (fun t ↦ Complex.exp (Λ (s, t))) univ :=
     fun s ↦ isAnalyticContinuationAlong_comp_logNear hG (hrow s) fun t ↦ hΛre (s, t)
-  have hexpr : Complex.exp (Real.log r) = r := by rw [← Complex.ofReal_exp, Real.exp_log hr]
   have hend : ∀ s, Complex.exp (Λ (s, 1)) = r := fun s ↦ by
     rw [hΛs1, Complex.exp_add, hexpr,
       show 2 * Real.pi * Complex.I * n = n * (2 * Real.pi * Complex.I) by ring,
