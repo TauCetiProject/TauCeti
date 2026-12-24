@@ -49,8 +49,6 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
 
 * `TauCeti.PlaneTree.card_planeTree_size`: the number of plane trees with `n` vertices.
 * `TauCeti.PlaneTree.finite_size_le`: there are finitely many plane trees with at most `n` vertices.
-* `TauCeti.PlaneForest.singletonEquiv`: the plane trees `t` such that `P [t]` correspond to the
-  forests of one tree which satisfy `P`.
 * `TauCeti.PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate`: for
   rotation-closed `P`, `n` times the number of forests of `r` trees with `n` vertices whose
   degrees satisfy `P` equals `r` times the number of words `w` of length `n` with `w.sum + r = n`
@@ -129,32 +127,6 @@ instance finite_size_le (n : ℕ) : Finite {t : PlaneTree Unit // t.size ≤ n} 
 end TauCeti.PlaneTree
 
 namespace TauCeti.PlaneForest
-
-/-- Forests of one tree are plane trees: the plane trees `t` such that `P [t]` correspond to the
-forests of one tree which satisfy `P`, by sending `t` to `[t]`. -/
-def singletonEquiv {α : Type*} (P : PlaneForest α → Prop) :
-    {t : PlaneTree α // P [t]} ≃ {f : PlaneForest α // f.length = 1 ∧ P f} where
-  toFun t := ⟨[t.val], rfl, t.property⟩
-  invFun f := ⟨f.val.head (List.ne_nil_of_length_eq_add_one f.property.1), by
-    obtain ⟨f, hlen, hf⟩ := f
-    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hlen
-    exact hf⟩
-  left_inv _ := rfl
-  right_inv f := by
-    obtain ⟨f, hlen, hf⟩ := f
-    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hlen
-    rfl
-
-/-- The forest of one tree attached to the tree `t` is `[t]`. -/
-@[simp] theorem singletonEquiv_apply_coe {α : Type*} (P : PlaneForest α → Prop)
-    (t : {t : PlaneTree α // P [t]}) : (singletonEquiv P t).val = [t.val] :=
-  (rfl)
-
-/-- The tree attached to a forest of one tree is the only tree of the forest. -/
-@[simp] theorem singleton_singletonEquiv_symm_apply {α : Type*} (P : PlaneForest α → Prop)
-    (f : {f : PlaneForest α // f.length = 1 ∧ P f}) :
-    [((singletonEquiv P).symm f).val] = f.val := by
-  rw [← singletonEquiv_apply_coe, Equiv.apply_symm_apply]
 
 private def forestCountRotateEquiv {r n : ℕ} (P : List ℕ → Prop)
     (hP : ∀ w i, P w → P (w.rotate i)) :

@@ -16,7 +16,9 @@ Its `label` and `children` determine the tree. The recursor `TauCeti.PlaneTree.r
 definitions and proofs from results on the children, `TauCeti.PlaneTree.size` counts nodes, and
 `TauCeti.PlaneTree.labels` lists the labels of all nodes. `TauCeti.PlaneTree.leaf` is the tree
 with one node, and a `TauCeti.PlaneForest` is an ordered list of plane trees, whose
-`TauCeti.PlaneForest.size` is the total number of nodes.
+`TauCeti.PlaneForest.size` is the total number of nodes. The equivalence
+`TauCeti.PlaneForest.singletonEquiv` identifies the plane trees `t` such that `P [t]` with the
+forests of one tree which satisfy `P`.
 
 These trees are the objects of the plane-tree form of Kruskal’s theorem, where a well-quasi-order
 on labels induces a well-quasi-order on trees under homeomorphic embedding. The recursor and
@@ -157,6 +159,32 @@ so it lowers the number of nodes. -/
 theorem size_append_lt_size_node_cons (a : α) (ts f : PlaneForest α) :
     size (ts ++ f) < size (.node a ts :: f) := by
   simp [size_def]
+
+/-- Forests of one tree are plane trees: the plane trees `t` such that `P [t]` correspond to the
+forests of one tree which satisfy `P`, by sending `t` to `[t]`. -/
+def singletonEquiv (P : PlaneForest α → Prop) :
+    {t : PlaneTree α // P [t]} ≃ {f : PlaneForest α // f.length = 1 ∧ P f} where
+  toFun t := ⟨[t.val], rfl, t.property⟩
+  invFun f := ⟨f.val.head (List.ne_nil_of_length_eq_add_one f.property.1), by
+    obtain ⟨f, hlen, hf⟩ := f
+    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hlen
+    exact hf⟩
+  left_inv _ := rfl
+  right_inv f := by
+    obtain ⟨f, hlen, hf⟩ := f
+    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hlen
+    rfl
+
+/-- The forest of one tree attached to the tree `t` is `[t]`. -/
+@[simp] theorem singletonEquiv_apply_coe (P : PlaneForest α → Prop)
+    (t : {t : PlaneTree α // P [t]}) : (singletonEquiv P t).val = [t.val] :=
+  (rfl)
+
+/-- The tree attached to a forest of one tree is the only tree of the forest. -/
+@[simp] theorem singleton_singletonEquiv_symm_apply (P : PlaneForest α → Prop)
+    (f : {f : PlaneForest α // f.length = 1 ∧ P f}) :
+    [((singletonEquiv P).symm f).val] = f.val := by
+  rw [← singletonEquiv_apply_coe, Equiv.apply_symm_apply]
 
 end PlaneForest
 
