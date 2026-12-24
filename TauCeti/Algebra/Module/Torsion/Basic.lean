@@ -149,6 +149,7 @@ submodule.
 * `Module.isTorsion'_iff`, `Module.not_isTorsion'_iff`,
   `Module.exists_forall_smul_ne_zero_of_imp_of_not_isTorsion'`: elementwise characterizations of
   `S`-torsion, its negation, and extracting a witness from a torsion implication.
+* `Module.IsTorsion'.mono`: an `S`-torsion module is torsion for every larger submonoid.
 * `Module.isTorsion'_of_zero_mem`: every module is `S`-torsion when `0 ∈ S`.
 * `Module.IsTorsionBySet.ideal_smul_top`: if `J * I` kills `M`, then `J` kills `I • M`.
 * `Submodule.isTorsion'_quotient_iff`: elementwise characterization of `S`-torsion quotients.
@@ -906,6 +907,11 @@ theorem isTorsion'_iff {R M : Type*} [MulOneClass R] [AddCommMonoid M] [SMul R M
     {S : Submonoid R} : Module.IsTorsion' M S ↔ ∀ x : M, ∃ s ∈ S, s • x = 0 :=
   ⟨fun h x ↦ let ⟨s, hs⟩ := @h x; ⟨s, s.property, hs⟩,
    fun h x ↦ let ⟨s, hs, hsx⟩ := h x; ⟨⟨s, hs⟩, hsx⟩⟩
+
+/-- An `S`-torsion module is `T`-torsion for every larger submonoid `T`. -/
+theorem IsTorsion'.mono {R M : Type*} [MulOneClass R] [AddCommMonoid M] [SMul R M]
+    {S T : Submonoid R} (h : Module.IsTorsion' M S) (hST : S ≤ T) : Module.IsTorsion' M T :=
+  isTorsion'_iff.mpr fun x ↦ (isTorsion'_iff.mp h x).imp fun _ hs ↦ ⟨hST hs.1, hs.2⟩
 
 /-- A module is not `S`-torsion if and only if some element is not annihilated by any element of
 `S`. -/
