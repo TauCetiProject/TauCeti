@@ -9,6 +9,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Convergence
 public import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import Mathlib.Topology.Order.LiminfLimsup
 import TauCeti.Analysis.Distribution.TestFunction.SmoothDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
@@ -50,6 +51,10 @@ vector fields, through the Riesz representation for vector fields, is in
   convergence (Simon, 40.7(1)), and its consequences
   `Euclidean.hasLocallyBoundedFirstVariation_of_varifoldTendsto` and
   `Euclidean.IsStationary.of_varifoldTendsto`: limits of stationary varifolds are stationary.
+* `Euclidean.limsup_weight_le`: upper semicontinuity of `‖V‖(K)` on compact sets `K ⊆ W` under
+  varifold convergence, and its consequence
+  `Euclidean.firstVariationMass_ball_le_of_varifoldTendsto`: a bound `‖δV_j‖ ≤ Λ ‖V_j‖` on the
+  balls inside a ball `B ⊆ W` gives `‖δV‖(B) ≤ Λ ‖V‖(B)` for the limit.
 
 ## References
 
@@ -311,6 +316,55 @@ theorem IsStationary.of_varifoldTendsto {V : ℕ → Measure (W × grassmannian 
   exact isStationary_iff.2 fun X ↦ tendsto_nhds_unique
     (tendsto_firstVariation (TauCeti.varifoldTendsto_iff.1 h) X)
     (by simp [isStationary_iff.1 (hV _) X])
+
+/-- **Upper semicontinuity of the weight on compact sets.** If `V_j → V` as varifolds, then
+`lim sup_j ‖V_j‖(K) ≤ ‖V‖(K)` for every compact `K ⊆ W`. -/
+theorem limsup_weight_le {V : ℕ → Measure (W × grassmannian ℝ E k)}
+    {V₀ : Measure (W × grassmannian ℝ E k)} [∀ j, IsFiniteMeasureOnCompacts (V j)]
+    [IsFiniteMeasureOnCompacts V₀] (h : TauCeti.VarifoldTendsto V V₀) {K : Set E}
+    (hK : IsCompact K) (hKW : K ⊆ W) :
+    limsup (fun j ↦ weight (V j) K) atTop ≤ weight V₀ K := by
+  simp only [weight_apply hK.measurableSet]
+  exact h.limsup_measure_le (isCompact_setOf_coe_fst_mem hK hKW)
+
+/-- **The bound `‖δV‖ ≤ Λ ‖V‖` on balls passes to varifold limits.** Let `V_j → V` and
+`B_t(y) ⊆ W`. If `‖δV_j‖(B_s(y)) ≤ Λ ‖V_j‖(B_s(y))` for every `j` and every `0 < s < t`, then
+`‖δV‖(B_t(y)) ≤ Λ ‖V‖(B_t(y))`. -/
+theorem firstVariationMass_ball_le_of_varifoldTendsto {V : ℕ → Measure (W × grassmannian ℝ E k)}
+    {V₀ : Measure (W × grassmannian ℝ E k)} [∀ j, IsFiniteMeasureOnCompacts (V j)]
+    (h : TauCeti.VarifoldTendsto V V₀) {Λ : ℝ≥0} {y : E} {t : ℝ} (hW : Metric.ball y t ⊆ W)
+    (hδ : ∀ j, ∀ s ∈ Ioo 0 t,
+      firstVariationMass (V j) (Metric.ball y s) ≤ Λ * weight (V j) (Metric.ball y s)) :
+    firstVariationMass V₀ (Metric.ball y t) ≤ Λ * weight V₀ (Metric.ball y t) := by
+  by_cases hV₀ : IsFiniteMeasureOnCompacts V₀
+  swap
+  · simp [(isStationary_of_not_isFiniteMeasureOnCompacts hV₀).firstVariationMass_eq_zero]
+  rcases le_or_gt t 0 with ht | ht
+  · simp [Metric.ball_eq_empty.2 ht]
+  refine firstVariationMass_le_iff.2 fun X hXt hX ↦ ?_
+  -- The support of `X` lies in a smaller ball `B_u(y)`, whose closure is a compact subset of `W`.
+  obtain ⟨u₀, hu₀, hXu₀⟩ := exists_lt_subset_ball (isClosed_tsupport X) hXt
+  set u := max u₀ (t / 2)
+  have hu : u ∈ Ioo 0 t := ⟨lt_max_of_lt_right (half_pos ht), max_lt hu₀ (half_lt_self ht)⟩
+  have hXu : tsupport X ⊆ Metric.ball y u :=
+    hXu₀.trans (Metric.ball_subset_ball (le_max_left _ _))
+  have hK : Metric.closedBall y u ⊆ Metric.ball y t := Metric.closedBall_subset_ball hu.2
+  have hlim : Tendsto (fun j ↦ ENNReal.ofReal (firstVariation (V j) X)) atTop
+      (𝓝 (ENNReal.ofReal (firstVariation V₀ X))) :=
+    (ENNReal.continuous_ofReal.tendsto _).comp
+      (tendsto_firstVariation (TauCeti.varifoldTendsto_iff.1 h) X)
+  rw [← hlim.limsup_eq]
+  calc limsup (fun j ↦ ENNReal.ofReal (firstVariation (V j) X)) atTop
+      ≤ limsup (fun j ↦ (Λ : ℝ≥0∞) * weight (V j) (Metric.closedBall y u)) atTop := by
+        refine limsup_le_limsup (Eventually.of_forall fun j ↦ ?_)
+        exact (ofReal_firstVariation_le_firstVariationMass hXu hX).trans
+          ((hδ j u hu).trans (by gcongr; exact Metric.ball_subset_closedBall))
+    _ = Λ * limsup (fun j ↦ weight (V j) (Metric.closedBall y u)) atTop :=
+        ENNReal.limsup_const_mul_of_ne_top ENNReal.coe_ne_top
+    _ ≤ Λ * weight V₀ (Metric.ball y t) := by
+        gcongr
+        exact (limsup_weight_le h (isCompact_closedBall y u) (hK.trans hW)).trans
+          (measure_mono hK)
 
 /-- A varifold of `0`-planes is stationary. -/
 @[simp]

@@ -39,6 +39,9 @@ This file proves:
   `MeasureTheory.Measure.hasDensity_iff_tendsto_closedEBall`);
 * the density exists exactly when the lower and upper densities agree, densities are additive
   and positively homogeneous in the measure, and they only depend on the measure near the point;
+* in a pseudometric space, the mass of a set `A ⊆ B_s(x)`, divided by `ω_k rᵏ`, is at most
+  `(s / r)ᵏ` times the density ratio at `x` and radius `s`
+  (`MeasureTheory.Measure.measure_div_le_ofReal_div_pow_mul_densityRatio`);
 * `x ↦ Θ^{*k}(μ, x)` is Borel measurable for every measure `μ`
   (`MeasureTheory.Measure.measurable_upperDensity`), since `x ↦ μ (B_r(x))` is lower
   semicontinuous (`MeasureTheory.Measure.lowerSemicontinuous_measure_eball`);
@@ -415,6 +418,31 @@ theorem densityRatio_eq_ofReal {μ : Measure X} (k : ℕ) {x : X} {ρ : ℝ}
   rw [densityRatio_eq_measure_ball_div, ENNReal.ofReal_div_of_pos (by positivity),
     ofReal_measureReal hμ, ENNReal.ofReal_mul hω.le,
     ENNReal.ofReal_toReal (unitBallVolume_ne_top k), ENNReal.ofReal_pow hρ.le]
+
+/-- The mass of a set `A ⊆ B_s(x)`, divided by `ω_k rᵏ` for a radius `r > 0`, is at most
+`(s / r)ᵏ` times the density ratio of `μ` at `x` and radius `s`. -/
+theorem measure_div_le_ofReal_div_pow_mul_densityRatio (μ : Measure X) (k : ℕ) {x : X}
+    {A : Set X} {r s : ℝ} (hA : A ⊆ ball x s) (hr : 0 < r) :
+    μ A / (unitBallVolume k * ENNReal.ofReal r ^ k) ≤
+      ENNReal.ofReal ((s / r) ^ k) * μ.densityRatio k x s := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [subset_empty_iff.1 (hA.trans (ball_eq_empty.2 hs).subset)]
+  have hω := unitBallVolume_ne_zero k
+  have hω' := unitBallVolume_ne_top k
+  have hS : ENNReal.ofReal s ^ k ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hs).ne'
+  have hS' : ENNReal.ofReal s ^ k ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  rw [densityRatio_eq_measure_ball_div, ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
+    ← mul_assoc]
+  refine mul_le_mul' (le_of_eq ?_) (measure_mono hA)
+  -- It remains to see `(ω_k rᵏ)⁻¹ = (s / r)ᵏ (ω_k sᵏ)⁻¹`.
+  rw [div_pow, ENNReal.ofReal_div_of_pos (pow_pos hr k), ENNReal.ofReal_pow hs.le,
+    ENNReal.ofReal_pow hr.le, ENNReal.mul_inv (Or.inl hω) (Or.inl hω'),
+    ENNReal.mul_inv (Or.inl hω) (Or.inl hω'), ENNReal.div_eq_inv_mul]
+  calc (unitBallVolume k)⁻¹ * (ENNReal.ofReal r ^ k)⁻¹
+      = (unitBallVolume k)⁻¹ * (ENNReal.ofReal r ^ k)⁻¹ *
+          (ENNReal.ofReal s ^ k * (ENNReal.ofReal s ^ k)⁻¹) := by
+        rw [ENNReal.mul_inv_cancel hS hS', mul_one]
+    _ = _ := by ring
 
 end PseudoMetricSpace
 
