@@ -21,7 +21,8 @@ of the levels `g (H i) g⁻¹`.
 
 The cone is a limit cone when the levels are small enough
 (`TauCeti.isLimitLevelTowerCone`, in `TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit`), and
-the transition maps are finite covers for suitable levels (`TauCeti.isFiniteCover_levelTower_map`, in
+the transition maps are finite covers for suitable levels
+(`TauCeti.isFiniteCover_levelTower_map`, in
 `TauCeti.Topology.Algebra.GroupAction.LevelTower.Covering`).
 
 ## Main definitions

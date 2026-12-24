@@ -249,8 +249,8 @@ theorem card_fiber_orbitRel_map_of_stabilizer_le_normalCore {H K : Subgroup G} (
 
 /-- **A `K`-orbit consists of `[K : H]` orbits of `H` when `H` contains the stabilizers.** For
 `H ≤ K`, if `H` contains the stabilizers in `K` of the points of a `K`-orbit `ω`, then the fibre
-over `ω` of the map from `H`-orbits to `K`-orbits has `[K : H]` elements. Both sides are `0` when the
-index is infinite. -/
+over `ω` of the map from `H`-orbits to `K`-orbits has `[K : H]` elements. Both sides are `0` when
+the index is infinite. -/
 theorem natCard_preimage_map_of_le_orbitRel_of_stabilizer_le {H K : Subgroup G} (h : H ≤ K)
     (ω : orbitRel.Quotient K X) (hstab : ∀ x ∈ ω.orbit, stabilizer K x ≤ H.subgroupOf K) :
     Nat.card (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h) ⁻¹'

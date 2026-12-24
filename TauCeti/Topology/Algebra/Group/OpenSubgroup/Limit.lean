@@ -64,8 +64,8 @@ namespace TauCeti
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- **The topology of a group is induced from its coset spaces by small subgroups.** If every
-neighbourhood of `1` contains one of the subgroups `H i`, then the map from `G` to the product of the
-coset spaces `G ⧸ H i` is inducing. -/
+neighbourhood of `1` contains one of the subgroups `H i`, then the map from `G` to the product of
+the coset spaces `G ⧸ H i` is inducing. -/
 theorem isInducing_pi_quotientGroupMk [ContinuousMul G] {ι : Type*} {H : ι → Subgroup G}
     (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) :
     IsInducing fun (g : G) i ↦ (g : G ⧸ H i) := by

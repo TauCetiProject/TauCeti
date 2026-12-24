@@ -129,8 +129,8 @@ namespace Subgroup
 
 variable {G X : Type*} [Group G] [MulAction G X]
 
-/-- **The projection of coset spaces is a projection of orbit spaces.** The coset space `G ⧸ H` is by
-definition the orbit space of the right translation action of `H` on `G`. For `H ≤ K`, Mathlib's
+/-- **The projection of coset spaces is a projection of orbit spaces.** The coset space `G ⧸ H` is
+by definition the orbit space of the right translation action of `H` on `G`. For `H ≤ K`, Mathlib's
 projection `Subgroup.quotientMapOfLE : G ⧸ H → G ⧸ K` is the projection `Setoid.map_of_le` of these
 orbit spaces. -/
 theorem quotientMapOfLE_eq_map_of_le {H K : Subgroup G} (hHK : H ≤ K) :
