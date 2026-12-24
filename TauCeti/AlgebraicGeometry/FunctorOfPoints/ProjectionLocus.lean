@@ -127,25 +127,6 @@ theorem projMap_app_eq {A : _root_.CommAlgCat.{u} k}
   mk_linForms_choose_eq x.property hxv hΛ
 
 variable {i Λ} in
-/-- At a point with coordinates `v`, the projection locus is the basic open of the ideal generated
-by the values `Λ(v)`. -/
-theorem map_mem_projLocus_iff {A : _root_.CommAlgCat.{u} k} {x : X.obj (op (op A))}
-    {v : Fin (N + 1) → A} {hv : Ideal.span (Set.range v) = ⊤}
-    (h : i.app _ x = projSpace.mk v hv) (B : _root_.CommAlgCat.{u} k) (φ : A ⟶ B) :
-    X.map φ.op.op x ∈ (projLocus i Λ).obj (op (op B)) ↔
-      (Ideal.span (Set.range (linForms Λ v))).map (φ.hom : A →+* B) = ⊤ := by
-  have hφx : i.app _ (X.map φ.op.op x) =
-      projSpace.mk (φ.hom ∘ v) (Ideal.span_range_comp_eq_top φ.hom hv) :=
-    app_map_eq_mk i φ hv h _
-  rw [Ideal.map_span, ← Set.range_comp, RingHom.coe_coe, ← linForms_comp]
-  constructor
-  · rintro ⟨v', hv', hx', hΛ'⟩
-    obtain ⟨u, rfl⟩ := projSpace.mk_eq_mk_iff_exists_units.1 (hφx.symm.trans hx')
-    rw [linForms_smul, Pi.smul_def, ← Set.smul_set_range] at hΛ'
-    exact (Submodule.span_smul_eq_of_isUnit _ _ u.isUnit).symm.trans hΛ'
-  · exact fun hΛ ↦ ⟨_, _, hφx, hΛ⟩
-
-variable {i Λ} in
 /-- A point with coordinates `v` lies in the projection locus exactly when the values `Λ(v)`
 generate the unit ideal. -/
 theorem mem_projLocus_iff_of_mk_eq {A : _root_.CommAlgCat.{u} k} {x : X.obj (op (op A))}
@@ -156,6 +137,17 @@ theorem mem_projLocus_iff_of_mk_eq {A : _root_.CommAlgCat.{u} k} {x : X.obj (op 
   obtain ⟨u, rfl⟩ := projSpace.mk_eq_mk_iff_exists_units.1 (h.symm.trans hx')
   rw [linForms_smul, Pi.smul_def, ← Set.smul_set_range] at hΛ'
   exact (Submodule.span_smul_eq_of_isUnit _ _ u.isUnit).symm.trans hΛ'
+
+variable {i Λ} in
+/-- At a point with coordinates `v`, the projection locus is the basic open of the ideal generated
+by the values `Λ(v)`. -/
+theorem map_mem_projLocus_iff {A : _root_.CommAlgCat.{u} k} {x : X.obj (op (op A))}
+    {v : Fin (N + 1) → A} {hv : Ideal.span (Set.range v) = ⊤}
+    (h : i.app _ x = projSpace.mk v hv) (B : _root_.CommAlgCat.{u} k) (φ : A ⟶ B) :
+    X.map φ.op.op x ∈ (projLocus i Λ).obj (op (op B)) ↔
+      (Ideal.span (Set.range (linForms Λ v))).map (φ.hom : A →+* B) = ⊤ := by
+  rw [Ideal.map_span, ← Set.range_comp, RingHom.coe_coe, ← linForms_comp]
+  exact mem_projLocus_iff_of_mk_eq (app_map_eq_mk i φ hv h (Ideal.span_range_comp_eq_top φ.hom hv))
 
 /-- The projection locus is open: over a point with coordinates `v`, it is the locus where the
 values `Λ(v)` generate the unit ideal. -/

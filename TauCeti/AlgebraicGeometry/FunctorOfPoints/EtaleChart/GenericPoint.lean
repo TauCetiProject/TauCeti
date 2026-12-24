@@ -94,13 +94,11 @@ theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖ�
   refine ⟨c₀.away β _ (c₀.etale_aeval_away β), q.ResidueField, inferInstance, inferInstance, κ, w,
     hw, n, Λ, ζ.hom ∘ w₀, hv, hκ, ?_, hΛ₀, hΛ, ?_, ?_⟩
   · -- the point of the restricted chart has coordinates `w₀`, which are `u • w`
-    refine (NatTrans.naturality_apply i _ c₀.pt).trans
-      ((congrArg _ h₀).trans ((projSpace.map_mk _ w₀ _).trans ?_))
+    refine (app_map_eq_mk i ι₀ hw₀ h₀ (Ideal.span_range_comp_eq_top ι₀.hom hw₀)).trans ?_
     refine (projSpace.mk_eq_mk_iff_exists_units
       (A := _root_.CommAlgCat.of k (Localization.Away β))).2 ⟨u⁻¹, funext fun j ↦ ?_⟩
-    -- the map of the restricted chart is `ι₀`, up to the `unopUnop` of its double opposite
-    change (↑u⁻¹ : Localization.Away β) * ι₀.hom (w₀ j) = w j
-    rw [hι₀ j, Units.inv_mul_cancel_left]
+    rw [Pi.smul_apply, Units.smul_def, smul_eq_mul, Function.comp_apply, hι₀ j,
+      Units.inv_mul_cancel_left]
   · exact app_map_eq_mk i ζ hw₀ h₀ hv
   · -- `ζ` kills the kernel `q` of the residue map
     refine hcone.of_ker (φ := IsScalarTower.toAlgHom k c₀.R q.ResidueField) ζ.hom fun r hr ↦ ?_
