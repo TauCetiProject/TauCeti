@@ -55,7 +55,7 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
 
 variable (E ι) in
@@ -131,7 +131,7 @@ namespace TauCeti.CMType
 
 open TauCeti.finiteAdelicUnitaryGroup
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- The determinant of the conjugate of the `τ`-component of the rational point `x / star x`, whose
 `e τ`-th power is the weight factor at `τ`, is `Φ_τ(x / star x)⁻¹`. -/

@@ -214,7 +214,9 @@ theorem ofInfiniteIdele_mem_ker_ideleNormMap {a : (InfiniteAdeleRing E)ˣ}
 
 end InfiniteIdele
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+section DivConj
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- **Norm-one ideles have module one.** An idele `x` of a CM field with `x * conj(x) = 1` has
 idele norm `1`: its relative norm to the maximal real subfield is `1`, and the relative norm
@@ -359,6 +361,13 @@ theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_i
     w.extensionEmbedding_ideleInfiniteCoord_complexConj_smul]
   exact RCLike.div_conj_eq_div_norm_sq _
 
+end DivConj
+
+section Hilbert90
+
+-- Hilbert's Theorem 90 for ideles is stated for number fields in `Type`.
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/
 theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) := by
   intro ⟨x, hx⟩
@@ -410,6 +419,8 @@ theorem exists_ideleDivConj_unitEmbedding_eq (u : normOneIdeles (maximalRealSubf
   refine ⟨y⁻¹, Subtype.ext ?_⟩
   rw [coe_ideleDivConj_apply, smul_unitEmbedding, ← map_div, ← ha, ← hy]
   simp [div_eq_mul_inv, mul_comm]
+
+end Hilbert90
 
 section Norm
 

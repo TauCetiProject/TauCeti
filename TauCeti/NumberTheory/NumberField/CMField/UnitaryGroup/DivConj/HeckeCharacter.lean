@@ -30,7 +30,7 @@ open IsDedekindDomain NumberField TauCeti.GlobalNumberFields
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
 
 /-- The Hecke character of `η ∘ scalarFiniteIdeleDivConj` is unramified at a split place `w`
