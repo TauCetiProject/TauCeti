@@ -69,7 +69,7 @@ namespace RootPairing.Base
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
   [Finite ι] [Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] (b : P.Base)
   [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
-  [DecidableEq P.rationalRootSystem.Component] (J : Set b.AffineNode)
+  [DecidableEq P.rationalRootSystem.Component] (J : Set b.AffineDynkinNode)
 
 /-! ### The admissible set at level `J` -/
 

@@ -46,8 +46,8 @@ roots (`RootPairing.affineWeylGroup_eq_bot_of_isEmpty`).
   group of a root datum to that of an irreducible component.
 * `RootPairing.affineWeylGroupComponentEquiv`: **the affine Weyl group of a root datum is the
   product of the affine Weyl groups of its irreducible components.**
-* `RootPairing.Base.AffineNode` and `RootPairing.Base.finiteNodes`: the nodes of the affine Dynkin
-  diagrams of the irreducible components, and those of the simple roots among them.
+* `RootPairing.Base.AffineDynkinNode` and `RootPairing.Base.finiteNodes`: the nodes of the affine
+  Dynkin diagrams of the irreducible components, and those of the simple roots among them.
 * `RootPairing.Base.componentAffineWeylCoxeterSystem`: **the affine Weyl group of a reduced root
   datum as a product of Coxeter systems.**
 
@@ -407,17 +407,17 @@ variable {P} (b : P.Base)
 They index the simple reflections of its affine Weyl group
 (`RootPairing.Base.componentAffineWeylCoxeterSystem`): the node `⟨C, none⟩` is the affine node of
 the component `C`, and `⟨C, some i⟩` is the node of the simple root `αᵢ` of `C`. -/
-abbrev AffineNode : Type _ :=
+abbrev AffineDynkinNode : Type _ :=
   Σ C : P.rationalRootSystem.Component, Option (b.rationalBase.componentBase C).support
 
 /-- The nodes of the simple roots, that is, all nodes of the affine Dynkin diagrams except the
 affine ones. -/
-def finiteNodes : Set b.AffineNode := {s | s.2 ≠ none}
+def finiteNodes : Set b.AffineDynkinNode := {s | s.2 ≠ none}
 
 variable {b} in
 /-- The finite nodes are those of the form `⟨C, some i⟩`. -/
 @[simp]
-theorem mem_finiteNodes_iff {s : b.AffineNode} : s ∈ b.finiteNodes ↔ s.2 ≠ none :=
+theorem mem_finiteNodes_iff {s : b.AffineDynkinNode} : s ∈ b.finiteNodes ↔ s.2 ≠ none :=
   Iff.rfl
 
 variable [P.IsReduced] [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
