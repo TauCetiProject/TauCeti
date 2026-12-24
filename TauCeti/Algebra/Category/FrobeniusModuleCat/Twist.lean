@@ -52,7 +52,7 @@ abbrev twist (M : FrobeniusModuleCat σ) (b : Rˣ) : FrobeniusModuleCat σ where
     (M.twist b).frobenius = (b : R) • M.frobenius := by
   ext x
   rw [LinearMap.smul_apply, frobenius_apply (M.twist b), frobenius_apply M]
-  change (M.linearization ≪≫ (LinearEquiv.smulOfUnit b).toModuleIso).hom _ = _
+  dsimp only [twist]
   rw [Iso.trans_hom]
   refine (ModuleCat.comp_apply _ _ _).trans ?_
   rw [LinearEquiv.toModuleIso_hom]
@@ -112,14 +112,25 @@ theorem twist_frobenius_iterate_of_fixed (M : FrobeniusModuleCat σ) (b : Rˣ)
     (by simpa using hb) d
   simpa using congrArg (· • M.frobenius^[d] x) h
 
+/-- When the coefficient Frobenius has period dividing `d`, twisting scales the linear
+Frobenius after `d` steps by the twisted norm of the scalar. -/
+theorem twist_linearIterate (M : FrobeniusModuleCat σ) (b : Rˣ)
+    {d : ℕ} (hd : (σ : R → R)^[d] = id) :
+    (M.twist b).frobenius.linearIterate hd =
+      (σ : R →* R).twistedNorm d (b : R) • M.frobenius.linearIterate hd := by
+  ext x
+  simpa only [LinearMap.linearIterate_apply, LinearMap.smul_apply] using
+    M.twist_frobenius_iterate b d x
+
 /-- When the coefficient Frobenius has period dividing `d`, the linear Frobenius after
 `d` steps is multiplied by the `d`-th power of a fixed twist scalar. -/
 theorem twist_linearIterate_of_fixed (M : FrobeniusModuleCat σ) (b : Rˣ)
     (hb : σ (b : R) = b) {d : ℕ} (hd : (σ : R → R)^[d] = id) :
     (M.twist b).frobenius.linearIterate hd = (b : R) ^ d • M.frobenius.linearIterate hd := by
-  ext x
-  simpa only [LinearMap.linearIterate_apply, LinearMap.smul_apply] using
-    M.twist_frobenius_iterate_of_fixed b hb d x
+  have h : (σ : R →* R).twistedNorm d (b : R) = (b : R) ^ d := by
+    simpa using (σ : R →* R).twistedNorm_mul_eq_pow (m := 1) (δ := (b : R))
+      (by simpa using hb) d
+  rw [twist_linearIterate, h]
 
 private theorem tensorProduct_map_twist_frobenius (M N : FrobeniusModuleCat σ) (b c : Rˣ) :
     TensorProduct.map (M.twist b).frobenius (N.twist c).frobenius =
@@ -199,29 +210,53 @@ def extendScalarsTwistNatIso {S : Type u} [CommRing S] {τ : S →+* S}
     (extendScalarsTwistNatIso f hf b).inv.app M = (extendScalarsTwistIso f hf M b).inv := (rfl)
 
 /-- If the `d`-fold coefficient Frobenius is the identity, the Frobenius after `d * e` steps
+of a scalar twist is the `e`-th power of the original linear `d`-fold Frobenius, scaled
+by the twisted norm of the scalar of length `d * e`. -/
+theorem twist_frobenius_iterate_mul (M : FrobeniusModuleCat σ) (b : Rˣ)
+    {d : ℕ} (hd : (σ : R → R)^[d] = id) (e : ℕ) (x : M.carrier) :
+    (M.twist b).frobenius^[d * e] x =
+      (σ : R →* R).twistedNorm (d * e) (b : R) • ((M.frobenius.linearIterate hd) ^ e) x := by
+  rw [twist_frobenius_iterate, Function.iterate_mul, pow_apply_eq_iterate,
+    LinearMap.linearIterate_eq_semilinearIterate, LinearMap.coe_semilinearIterate]
+
+/-- If the `d`-fold coefficient Frobenius is the identity, the Frobenius after `d * e` steps
 of a fixed scalar twist is the `e`-th power of the original linear `d`-fold Frobenius,
 scaled by the twist scalar to the power `d * e`. -/
 theorem twist_frobenius_iterate_mul_of_fixed (M : FrobeniusModuleCat σ) (b : Rˣ)
     (hb : σ (b : R) = b) {d : ℕ} (hd : (σ : R → R)^[d] = id) (e : ℕ) (x : M.carrier) :
     (M.twist b).frobenius^[d * e] x =
       (b : R) ^ (d * e) • ((M.frobenius.linearIterate hd) ^ e) x := by
-  rw [twist_frobenius_iterate_of_fixed M b hb, Function.iterate_mul, pow_apply_eq_iterate]
-  have h : ⇑(M.frobenius.linearIterate hd) = M.frobenius^[d] := by
-    funext y
-    exact LinearMap.linearIterate_apply M.frobenius hd y
-  rw [h]
+  have h : (σ : R →* R).twistedNorm (d * e) (b : R) = (b : R) ^ (d * e) := by
+    simpa using (σ : R →* R).twistedNorm_mul_eq_pow (m := 1) (δ := (b : R))
+      (by simpa using hb) (d * e)
+  rw [twist_frobenius_iterate_mul M b hd, h]
 
 /-! ### Half Tate normalization -/
 
+/-- On the twisted unit line the `d`-fold Frobenius takes the generator `1` to the
+twisted norm of the scalar. -/
+theorem twist_tensorUnit_frobenius_iterate_one (b : Rˣ) (d : ℕ) :
+    ((𝟙_ (FrobeniusModuleCat σ)).twist b).frobenius^[d] (1 : R) =
+      (σ : R →* R).twistedNorm d (b : R) := by
+  -- The carrier of the tensor unit is `R`, so its Frobenius acts on `R`.
+  let F : R → R := (𝟙_ (FrobeniusModuleCat σ)).frobenius
+  have h : Function.IsFixedPt F 1 :=
+    (tensorUnit_frobenius_apply (σ := σ) 1).trans (map_one σ)
+  have hi : F^[d] 1 = 1 := h.iterate d
+  calc
+    _ = (σ : R →* R).twistedNorm d (b : R) • F^[d] 1 :=
+      twist_frobenius_iterate (𝟙_ (FrobeniusModuleCat σ)) b d (1 : R)
+    _ = _ := by rw [hi, smul_eq_mul, mul_one]
+
 /-- On the twisted unit line the `d`-fold Frobenius takes the generator `1` to `b^d`
 when the twist scalar is fixed. With `b = c_q⁻¹` this is the half Tate scalar at degree `d`. -/
-theorem twist_tensorUnit_frobenius_iterate_one (b : Rˣ) (hb : σ (b : R) = b) (d : ℕ) :
+theorem twist_tensorUnit_frobenius_iterate_one_of_fixed
+    (b : Rˣ) (hb : σ (b : R) = b) (d : ℕ) :
     ((𝟙_ (FrobeniusModuleCat σ)).twist b).frobenius^[d] (1 : R) = (b : R) ^ d := by
-  have h : Function.IsFixedPt (𝟙_ (FrobeniusModuleCat σ)).frobenius (1 : R) :=
-    (tensorUnit_frobenius_apply (σ := σ) 1).trans (map_one σ)
-  have hi := h.iterate d
-  exact ((𝟙_ (FrobeniusModuleCat σ)).twist_frobenius_iterate_of_fixed b hb d (1 : R)).trans
-    ((congrArg (fun y : R ↦ (b : R) ^ d * y) hi).trans (mul_one _))
+  have h : (σ : R →* R).twistedNorm d (b : R) = (b : R) ^ d := by
+    simpa using (σ : R →* R).twistedNorm_mul_eq_pow (m := 1) (δ := (b : R))
+      (by simpa using hb) d
+  exact (twist_tensorUnit_frobenius_iterate_one (σ := σ) b d).trans h
 
 /-- The rank-one twist of the tensor unit acts by tensor product. -/
 def twistTensorUnitIso (M : FrobeniusModuleCat σ) (b : Rˣ) :
@@ -279,14 +314,21 @@ def halfTateLineTensorSelfIso {c q : Rˣ} (hc : c ^ 2 = q) :
     eqToIso.inv, ← forget_map, eqToHom_map]
   exact Category.id_comp _
 
+/-- Twisting scales the trace of the linear Frobenius iterate by the twisted norm. -/
+theorem trace_twist_linearIterate (M : FrobeniusModuleCat σ) (b : Rˣ)
+    {d : ℕ} (hd : (σ : R → R)^[d] = id) :
+    LinearMap.trace R M.carrier ((M.twist b).frobenius.linearIterate hd) =
+      (σ : R →* R).twistedNorm d (b : R) *
+        LinearMap.trace R M.carrier (M.frobenius.linearIterate hd) := by
+  rw [twist_linearIterate M b hd, map_smul, smul_eq_mul]
+
 /-- The trace of the linear iterate of a fixed scalar twist is scaled by the corresponding
 power of the scalar. -/
 theorem trace_twist_linearIterate_of_fixed (M : FrobeniusModuleCat σ) (b : Rˣ)
     (hb : σ (b : R) = b) {d : ℕ} (hd : (σ : R → R)^[d] = id) :
     LinearMap.trace R M.carrier ((M.twist b).frobenius.linearIterate hd) =
       (b : R) ^ d * LinearMap.trace R M.carrier (M.frobenius.linearIterate hd) := by
-  rw [twist_linearIterate_of_fixed M b hb hd, map_smul]
-  rfl
+  rw [twist_linearIterate_of_fixed M b hb hd, map_smul, smul_eq_mul]
 
 /-- If `c_q` is fixed by the coefficient Frobenius, the trace after `d` steps of a twist by
 `c_q⁻ᵏ` is the trace of the original linear Frobenius multiplied by `c_q⁻ᵈᵏ`. In the
