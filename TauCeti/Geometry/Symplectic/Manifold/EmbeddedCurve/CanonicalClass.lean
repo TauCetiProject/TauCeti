@@ -20,8 +20,10 @@ Let `X` be a closed four-manifold with an almost complex structure `J`, oriented
 intersection form and its canonical class `κ`, the Poincaré dual of `-c₁(TX, J)`
 (`TauCeti.SmoothAlmostComplexStructure.canonicalClass`). The numerical theory of Taubes's count of
 embedded curves takes adjunction and the positivity of intersections as hypotheses on a bilinear
-form and a class. This file proves these hypotheses for the intersection form and the class `κ`,
-and restates the results that used them.
+form and a class. This file proves adjunction for the intersection form and the class `κ` and,
+with the positivity of intersections for images
+(`TauCeti.SmoothAlmostComplexStructure.intersectionForm_embeddedCurveClass_nonneg`), restates the
+results that used them.
 
 * **One curve.** An embedded `J`-holomorphic curve of genus `g` in the class `A` satisfies
   `2 g - 2 = A · A + κ · A`
@@ -32,11 +34,6 @@ and restates the results that used them.
   (`TauCeti.EmbeddedPseudoholomorphicCurve.isRegularSimpleCurve_homologyClass`). If moreover
   `A · A < 0`, it is an embedded sphere of square `-1`: its image is exceptional
   (`TauCeti.EmbeddedPseudoholomorphicCurve.range_mem_exceptionalImages_of_apply_self_neg`).
-* **Two curves.** Distinct subsets of `X` have `0 ≤ [S] · [T]`
-  (`TauCeti.SmoothAlmostComplexStructure.intersectionForm_embeddedCurveClass_nonneg`), by
-  positivity of intersections
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.`
-  `ncard_range_inter_range_le_intersectionForm_homologyClass`).
 * **Exceptional images.** Every exceptional image has `κ · [S] = -1`
   (`TauCeti.SmoothAlmostComplexStructure.`
   `intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages`), so `κ` is a good class
@@ -45,11 +42,6 @@ and restates the results that used them.
   finitely many of them
   (`TauCeti.SmoothAlmostComplexStructure.exists_eq_of_isCanonicalCycle_of_mem_exceptionalImages`,
   `TauCeti.SmoothAlmostComplexStructure.finite_exceptionalImages_of_isCanonicalCycle`).
-* **Bad classes have count zero.** If exceptional images are counted with multiplicity one only,
-  the weighted count of configurations in a class that is not good vanishes, with or without point
-  constraints
-  (`TauCeti.SmoothAlmostComplexStructure.configurationCount_eq_zero_of_not_isGoodClass`,
-  `TauCeti.SmoothAlmostComplexStructure.pointConfigurationCount_eq_zero_of_not_isGoodClass`).
 * **Good classes.** If the points on each candidate curve cut its index down to a nonnegative
   dimension, `2 |pts c| ≤ d(c)`, the components of a point configuration in a good class `A`
   through `d(A) / 2` points form a good cycle
@@ -139,25 +131,6 @@ local notation "BJ" => HomologicalOrientation.intersectionForm
   (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
     (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
 
-/-- **Positivity of intersections for images.** On a closed four-manifold oriented by its almost
-complex structure, `0 ≤ [S] · [T]` for distinct subsets `S` and `T`: two embedded pseudoholomorphic
-images meet in at most `[S] · [T]` points, and any other subset has class `0`. -/
-theorem intersectionForm_embeddedCurveClass_nonneg {S T : Set X} (hST : S ≠ T) :
-    0 ≤ BJ (embeddedCurveClass J S) (embeddedCurveClass J T) := by
-  by_cases hS : IsEmbeddedPseudoholomorphicImage J S
-  · by_cases hT : IsEmbeddedPseudoholomorphicImage J T
-    · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-      obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
-      rw [embeddedCurveClass_range, embeddedCurveClass_range]
-      exact (Nat.cast_nonneg _).trans
-        (C.ncard_range_inter_range_le_intersectionForm_homologyClass hE D hST)
-    · rw [embeddedCurveClass_of_not hT]
-      exact (HomologicalOrientation.intersectionForm_eq_zero_of_isOfFinAddOrder_right _ hE rfl
-        IsOfFinAddOrder.zero).ge
-  · rw [embeddedCurveClass_of_not hS]
-    exact (HomologicalOrientation.intersectionForm_eq_zero_of_isOfFinAddOrder_left _ hE rfl
-      IsOfFinAddOrder.zero).ge
-
 section ExceptionalImages
 
 variable {S : Set X}
@@ -221,26 +194,7 @@ end ExceptionalImages
 
 section Counts
 
-variable {R : Type*} [CommSemiring R] {r : Set X → Set X → Prop} {w : Set X → ℕ → R}
-  {s : Set (Set X)} {A : secondHomology X}
-
-/-- **The count vanishes in a bad class.** On a closed four-manifold oriented by its almost
-complex structure, suppose that exceptional images are counted with multiplicity one only,
-`w S k = 0` for `k ≥ 2`. If `A` is not good, the weighted count of configurations in class `A`
-vanishes. -/
-theorem configurationCount_eq_zero_of_not_isGoodClass
-    (hw : ∀ S ∈ exceptionalImages J BJ, ∀ k, 2 ≤ k → w S k = 0) (hA : ¬IsGoodClass J BJ A) :
-    configurationCount r (embeddedCurveClass J) w s A = 0 :=
-  TauCeti.configurationCount_eq_zero_of_not_isGoodClass
-    (fun _ _ _ _ hc ↦ J.intersectionForm_embeddedCurveClass_nonneg hE hc) hw hA
-
-/-- **The count through points vanishes in a bad class**, under the hypothesis of
-`TauCeti.SmoothAlmostComplexStructure.configurationCount_eq_zero_of_not_isGoodClass`. -/
-theorem pointConfigurationCount_eq_zero_of_not_isGoodClass {P : Type*} {pts : Set X → Finset P}
-    (hw : ∀ S ∈ exceptionalImages J BJ, ∀ k, 2 ≤ k → w S k = 0) (hA : ¬IsGoodClass J BJ A) :
-    pointConfigurationCount r (embeddedCurveClass J) pts w s A = 0 :=
-  TauCeti.pointConfigurationCount_eq_zero_of_not_isGoodClass
-    (fun _ _ _ _ hc ↦ J.intersectionForm_embeddedCurveClass_nonneg hE hc) hw hA
+variable {s : Set (Set X)} {A : secondHomology X}
 
 /-- **Point configurations in a good class are good cycles.** On a closed four-manifold oriented
 by its almost complex structure, let `s` be a set of embedded pseudoholomorphic images such that

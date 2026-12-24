@@ -73,7 +73,9 @@ good exactly when `⟨e, [S]⟩ ≥ -1` for every exceptional image `S`
 
 As in the abstract counts, the canonical class, adjunction, regularity and positivity of
 intersections are inputs here. For a closed four-manifold oriented by `J`, all but regularity are
-supplied in `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass`.
+supplied in `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity` (positivity of
+intersections) and `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass` (the
+canonical class and adjunction).
 
 ## Main definitions
 

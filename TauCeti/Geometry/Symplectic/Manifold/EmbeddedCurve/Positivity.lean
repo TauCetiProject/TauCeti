@@ -88,6 +88,9 @@ least the number of points in which `C` and `D` meet.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `range_eq_of_abs_intersectionForm_homologyClass_le_one`: embedded curves with `|[C] · [D]| ≤ 1`
   and two distinct common points have the same image, as two lines of `CP²` through two points do.
+* `TauCeti.SmoothAlmostComplexStructure.intersectionForm_embeddedCurveClass_nonneg`: hence, if
+  `X` is oriented by `J`, distinct subsets `S` and `T` of `X` have `0 ≤ [S] · [T]` for their
+  embedded curve classes.
 * `TauCeti.HomologicalOrientation.intersectionForm_embeddedCurveClass_eq_zero_iff_disjoint`: two
   distinct embedded pseudoholomorphic images are disjoint exactly when their intersection number
   vanishes.
@@ -601,5 +604,38 @@ theorem pairwise_disjoint_of_embeddedCurveClass_eq_nsmul {T : Set (Set X)}
       hSS').1 h0
 
 end HomologicalOrientation
+
+namespace SmoothAlmostComplexStructure
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
+  [CompactSpace X] [ChartedSpace E X] [IsManifold I ∞ X] (J : SmoothAlmostComplexStructure I X)
+  (hE : finrank ℝ E = 4)
+
+/-- The intersection form of `X` for its orientation by `J`. -/
+local notation "BJ" => HomologicalOrientation.intersectionForm
+  (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
+    (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
+
+/-- **Positivity of intersections for images.** On a closed four-manifold oriented by its almost
+complex structure, `0 ≤ [S] · [T]` for distinct subsets `S` and `T`: two embedded pseudoholomorphic
+images meet in at most `[S] · [T]` points, and any other subset has class `0`. -/
+theorem intersectionForm_embeddedCurveClass_nonneg {S T : Set X} (hST : S ≠ T) :
+    0 ≤ BJ (embeddedCurveClass J S) (embeddedCurveClass J T) := by
+  by_cases hS : IsEmbeddedPseudoholomorphicImage J S
+  · by_cases hT : IsEmbeddedPseudoholomorphicImage J T
+    · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+      obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
+      rw [embeddedCurveClass_range, embeddedCurveClass_range]
+      exact (Nat.cast_nonneg _).trans
+        (C.ncard_range_inter_range_le_intersectionForm_homologyClass hE D hST)
+    · rw [embeddedCurveClass_of_not hT]
+      exact (HomologicalOrientation.intersectionForm_eq_zero_of_isOfFinAddOrder_right _ hE rfl
+        IsOfFinAddOrder.zero).ge
+  · rw [embeddedCurveClass_of_not hS]
+    exact (HomologicalOrientation.intersectionForm_eq_zero_of_isOfFinAddOrder_left _ hE rfl
+      IsOfFinAddOrder.zero).ge
+
+end SmoothAlmostComplexStructure
 
 end TauCeti
