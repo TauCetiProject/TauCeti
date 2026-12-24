@@ -32,7 +32,7 @@ namespace TauCeti
 
 namespace adelicUnitaryGroup
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {s : n → ℤˣ} {s' : n' → ℤˣ}
 

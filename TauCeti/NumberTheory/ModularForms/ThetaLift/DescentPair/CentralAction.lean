@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.TypeProjec
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Centralizer
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.OrbitSumDenominator
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The central action on the forms of a descent pair
@@ -179,9 +180,10 @@ theorem commute_centralRep_formsSplitHeckeOperator (z : unitary 𝔸ᶠ[E]) (w :
     (j : ℕ) : Commute (O.centralRep z) (O.formsSplitHeckeOperator w j) := by
   refine LinearMap.ext fun f ↦ Subtype.ext ?_
   simp only [mul_apply_eq_comp, coe_centralRep_apply, coe_formsSplitHeckeOperator_apply]
-  refine map_splitHeckeOperator_apply _ _ (fun x y ↦ ?_) j _
-  rw [← mul_apply_eq_comp, ← map_mul, (finiteAdelicUnitaryGroup.commute_scalar z _).eq,
-    map_mul, mul_apply_eq_comp]
+  exact map_splitHeckeOperator_apply _ _ (fun x y ↦ Commute.apply_apply
+    ((finiteAdelicUnitaryGroup.commute_scalar z _).map
+      (coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+        ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep))) y) j _
 
 /-- **The central action commutes with the Hecke polynomials** `H_w(X)` at the places off the
 level. -/
@@ -200,8 +202,9 @@ theorem commute_centralRep_formsAction (z : unitary 𝔸ᶠ[E]) (g : (w : O.chos
   refine LinearMap.ext fun f ↦ Subtype.ext ?_
   simp only [mul_apply_eq_comp, formsAction_apply, LinearMap.smul_apply, map_smul,
     Submodule.coe_smul, coe_centralRep_apply, O.coe_chosenAction_apply hk]
-  rw [← mul_apply_eq_comp, ← map_mul, (finiteAdelicUnitaryGroup.commute_scalar z _).eq, map_mul,
-    mul_apply_eq_comp]
+  rw [Commute.apply_apply ((finiteAdelicUnitaryGroup.commute_scalar z _).map
+    (coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)))]
 
 /-- **The normalized central operators commute with `ℂ[G_O]`.** -/
 theorem commute_normalizedCentralRep_asAlgebraHom (ν : unitary 𝔸ᶠ[E] →* Circle)

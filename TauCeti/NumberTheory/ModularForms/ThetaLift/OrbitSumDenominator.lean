@@ -109,9 +109,10 @@ theorem DenominatorLe.norm_inner_starProjection_le_exp_mul_pow {p : ℕ} [Fact p
 open LinearMap LinearMap.PairingSpace in
 /-- **Denominators of line pairings.** Let `P` be a positive definite hermitian form on `W`. At a
 place to `ℂ_[p]`, let the projection to the line of `φ` in `LinearMap.PairingSpace P` have
-denominator at most `β`, and let `U i`, `i ∈ s`, be linear isometries fixing `φ` whose orbit sum
-of `y` is locally integral and admissible. Then the line pairing `P(y', φ) P(φ, y) / P(φ, φ)` of a
-globally integral `y'` has norm at most `exp(r * β) * p ^ v_p(s.card)`. -/
+denominator at most `β`, and let `U i`, for `i` in a nonempty finite set `s`, be linear isometries
+fixing `φ` whose orbit sum of `y` is locally integral and admissible. Then the line pairing
+`P(y', φ) P(φ, y) / P(φ, φ)` of a globally integral `y'` has norm at most
+`exp(r * β) * p ^ v_p(s.card)`. -/
 theorem DenominatorLe.norm_linePairing_le_exp_mul_pow {W : Type*} [AddCommMonoid W]
     [Module ℂ W] {P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ} [P.IsPosDef] {p : ℕ} [Fact p.Prime]
     {place : ℂ →+* ℂ_[p]} {b : Basis ι ℂ (PairingSpace P)} {φ : W}

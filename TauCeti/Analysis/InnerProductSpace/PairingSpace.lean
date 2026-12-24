@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 
 /-!
@@ -122,17 +122,17 @@ theorem inner_starProjection (Θ Ξ Ξ' : W) :
 /-- A linear map of `W` preserving `P` is a linear isometry of the pairing space. -/
 def linearIsometry (f : W →ₗ[𝕜] W) (hf : ∀ x y, P (f x) (f y) = P x y) :
     PairingSpace P →ₗᵢ[𝕜] PairingSpace P :=
-  ((equiv P).toLinearMap ∘ₗ f ∘ₗ (equiv P).symm.toLinearMap).isometryOfInner fun x y ↦ by
+  ((equiv P).conj f).isometryOfInner fun x y ↦ by
     have h := hf ((equiv P).symm x) ((equiv P).symm y)
-    rw [← inner_def, ← inner_def, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply] at h
-    exact h
+    rw [← inner_def, ← inner_def] at h
+    simpa only [LinearEquiv.conj_apply_apply, LinearEquiv.apply_symm_apply] using h
 
 /-- The linear isometry of `f` acts as `f`. -/
 @[simp]
 theorem linearIsometry_apply (f : W →ₗ[𝕜] W) (hf : ∀ x y, P (f x) (f y) = P x y) (x : W) :
     linearIsometry P f hf (equiv P x) = equiv P (f x) := by
-  rw [linearIsometry, LinearMap.coe_isometryOfInner, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rw [linearIsometry, LinearMap.coe_isometryOfInner, LinearEquiv.conj_apply_apply,
+    LinearEquiv.symm_apply_apply]
 
 end PairingSpace
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.GroupAlgebra.OrthogonalIdempotent
-public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ChosenAction
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ChosenTamePart
