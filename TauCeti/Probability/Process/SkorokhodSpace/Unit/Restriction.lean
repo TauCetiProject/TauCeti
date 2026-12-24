@@ -11,7 +11,6 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Basic
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Topology.Instances.NNReal
 import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.UnitInterval.NNReal
 import TauCeti.Topology.UnitInterval.OrderIso
 
@@ -142,9 +141,8 @@ theorem extendUnit_injective : Function.Injective (extendUnit (E := E)) :=
 /-- The left limit of the extension of a path at a time of `[0, 1]` is that of the path. -/
 @[simp] theorem leftLim_extendUnit (f : CadlagUnit E) (t : I) :
     Function.leftLim (extendUnit f) (unitInterval.toNNReal t) = Function.leftLim f t := by
-  refine leftLim_eq_of_map_eq ?_ (by simp)
-  rw [← unitInterval.map_toNNReal_nhdsLT, map_map]
-  exact congrArg (map · _) (funext fun s ↦ by simp)
+  rw [← unitInterval.leftLim_comp_toNNReal]
+  exact congrArg (Function.leftLim · t) (funext fun s ↦ by simp)
 
 /-- Extending the rescaled restriction to `[0, t]` and undoing the rescaling stops the path
 at `t`. -/

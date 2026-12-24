@@ -84,32 +84,16 @@ section VervaatTime
 
 variable {f : CadlagUnit ℝ} {t : I}
 
-private theorem iInf_apply_le (f : CadlagUnit ℝ) (t : I) : ⨅ s, f s ≤ f t :=
-  ciInf_le f.isBounded_range.bddBelow t
-
-/-- The infimum of a path is a `1`-Lipschitz, hence continuous, function of the path. -/
-private theorem continuous_iInf_apply : Continuous fun f : CadlagUnit ℝ ↦ ⨅ t, f t := by
-  refine (LipschitzWith.mk_one fun f g ↦ le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_).continuous
-  obtain ⟨r, -, hr⟩ := exists_orderIso_of_dist_lt hc
-  simp only [Real.dist_eq, abs_lt] at hr
-  rw [Real.dist_eq, abs_sub_le_iff, sub_le_iff_le_add, sub_le_iff_le_add]
-  constructor
-  · rw [← sub_le_iff_le_add']
-    refine le_ciInf fun t ↦ ?_
-    linarith [iInf_apply_le f (r.symm t), (hr (r.symm t)).2, congrArg g (r.apply_symm_apply t)]
-  · rw [← sub_le_iff_le_add']
-    exact le_ciInf fun t ↦ by linarith [iInf_apply_le g (r t), (hr t).1]
-
 /-- The infimum of a path is at most its value and its left limit at every time. -/
 theorem iInf_le_min_leftLim (f : CadlagUnit ℝ) (t : I) : ⨅ s, f s ≤ min (leftLim f t) (f t) :=
-  le_min (le_leftLim_of_eventually_le (.of_forall (iInf_apply_le f))) (iInf_apply_le f t)
+  le_min (le_leftLim_of_eventually_le (.of_forall (iInf_le_apply f))) (iInf_le_apply f t)
 
 /-- The set of pairs `(f, t)` such that `f` reaches its infimum at time `t`, as a value or as a left
 limit, is closed. -/
 theorem isClosed_setOf_min_leftLim_eq_iInf :
     IsClosed {p : CadlagUnit ℝ × I | min (leftLim p.1 p.2) (p.1 p.2) = ⨅ s, p.1 s} := by
   convert (lowerSemicontinuous_min_leftLim.add
-    (continuous_iInf_apply.comp continuous_fst).neg.lowerSemicontinuous).isClosed_preimage 0 using 1
+    (continuous_iInf.comp continuous_fst).neg.lowerSemicontinuous).isClosed_preimage 0 using 1
   ext p
   simp [(iInf_le_min_leftLim p.1 p.2).ge_iff_eq, eq_comm, ← sub_eq_add_neg]
 
@@ -205,9 +189,9 @@ private theorem unroll_apply_add (f : CadlagUnit ℝ) (t : I) :
 
 private theorem continuous_unroll : Continuous unroll :=
   Cadlag.continuous_concat_extendUnit.comp <|
-    (continuous_addConst.comp (continuous_id.prodMk continuous_iInf_apply.neg)).prodMk <|
+    (continuous_addConst.comp (continuous_id.prodMk continuous_iInf.neg)).prodMk <|
       Cadlag.continuous_extendUnit.comp <| continuous_addConst.comp <| continuous_id.prodMk <|
-        (continuous_eval_one.sub continuous_eval_zero).sub continuous_iInf_apply
+        (continuous_eval_one.sub continuous_eval_zero).sub continuous_iInf
 
 /-- If `f` is continuous at `1`, then `unroll f` is continuous at `1`. -/
 private theorem continuousAt_unroll_one (hf : ContinuousAt f 1) : ContinuousAt (unroll f) 1 := by
@@ -248,11 +232,15 @@ theorem vervaat_apply_of_add_le_one (h : (vervaatTime f : ℝ) + t ≤ 1) :
     vervaat f t = f ⟨vervaatTime f + t, add_nonneg (unitInterval.nonneg _) (unitInterval.nonneg _),
       h⟩ - ⨅ s, f s := by
   rcases h.lt_or_eq with h1 | h1
-  · rw [vervaat_apply, ← unroll_apply_of_lt h1]
-    congr 1
+  · have hadd : unitInterval.toNNReal (vervaatTime f) + unitInterval.toNNReal t =
+        unitInterval.toNNReal ⟨vervaatTime f + t,
+          add_nonneg (unitInterval.nonneg _) (unitInterval.nonneg _), h⟩ := by
+      ext
+      simp
+    rw [vervaat_apply, hadd, unroll_apply_of_lt (unitInterval.coe_lt_one.1 h1)]
   · rw [vervaat_apply_of_one_le_add h1.ge]
     have h0 : (⟨vervaatTime f + t - 1, by simp [h1]⟩ : I) = 0 := Subtype.ext (by simp [h1])
-    have h1' : (⟨vervaatTime f + t, by simp [h1]⟩ : I) = 1 := Subtype.ext h1
+    have h1' : (⟨vervaatTime f + t, by simp [h1]⟩ : I) = 1 := Subtype.ext (by simp [h1])
     rw [h0, h1']
     ring
 
@@ -333,7 +321,7 @@ variable {g : C(I, ℝ)}
   refine le_antisymm (vervaatTime_le ?_) (firstArgmin_le fun t ↦ ?_)
   · rw [hmin, g.apply_firstArgmin_eq_iInf, coe_ofContinuous]
   · rw [← hmin (vervaatTime _), min_leftLim_vervaatTime, ← coe_ofContinuous g]
-    exact iInf_apply_le _ t
+    exact iInf_le_apply _ t
 
 /-- For a continuous path `g` with `g 0 = g 1`, the transform is `ContinuousMap.vervaat g`. In
 general `ContinuousMap.vervaat g` first removes the linear drift of `g`, which `vervaat` does
@@ -384,7 +372,7 @@ theorem natCast_mul_vervaatTime_unitStepPath (hik : i ≤ k) (hlt : ∀ j < i, w
   have hτ : (k : ℝ≥0) * unitInterval.toNNReal τ < i := by
     rw [← NNReal.coe_lt_coe, NNReal.coe_mul, unitInterval.coe_toNNReal, NNReal.coe_natCast,
       NNReal.coe_natCast, ← hu]
-    exact mul_lt_mul_of_pos_left h hk'
+    exact mul_lt_mul_of_pos_left (Subtype.coe_lt_coe.2 h) hk'
   have hi : 0 < i := by exact_mod_cast zero_le.trans_lt hτ
   have hmin : w i < min (leftLim (unitStepPath k w) τ) (unitStepPath k w τ) := by
     rw [leftLim_unitStepPath, unitStepPath_apply]

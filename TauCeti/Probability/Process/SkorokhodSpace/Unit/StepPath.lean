@@ -14,7 +14,6 @@ public import TauCeti.Topology.ContinuousMap.Interpolate
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.Basic.NNReal.Floor
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
-import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
@@ -108,9 +107,8 @@ theorem unitStepPath_congr {s' : ℕ → E} (h : ∀ j : ℕ, j ≤ c → s j = 
 the left limit is the value, this is the first term. -/
 @[simp] theorem leftLim_unitStepPath [T1Space E] (t : I) :
     Function.leftLim (unitStepPath c s) t = s (⌈c * unitInterval.toNNReal t⌉₊ - 1) := by
-  refine (leftLim_eq_of_map_eq ?_ (by simp)).trans (Cadlag.leftLim_stepPath s _)
-  rw [← unitInterval.map_toNNReal_nhdsLT, map_map]
-  exact congrArg (map · _) (funext fun u ↦ by simp)
+  rw [← Cadlag.leftLim_stepPath s, ← unitInterval.leftLim_comp_toNNReal]
+  exact congrArg (Function.leftLim · t) (funext fun u ↦ by simp)
 
 /-- If `s i` is the least of the terms `s j`, `j ≤ c`, it is the infimum of the step path. -/
 theorem iInf_unitStepPath [ConditionallyCompleteLattice E] {i : ℕ} (hi : i ≤ c)

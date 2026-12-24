@@ -51,7 +51,8 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
 * `TauCeti.Cadlag.continuousAt_shift₂`: joint continuity of the shift in the time and the path.
 * `TauCeti.Cadlag.tendsto_concat_of_orderIso`: convergence of concatenations whose first paths are
-  aligned uniformly before the cut time, and may jump at it.
+  aligned uniformly before the cut time by time changes that fix it and tend pointwise to the
+  identity before it; the limit path may jump at the cut time.
 * `TauCeti.Cadlag.j1EDist_stop_le`, `TauCeti.Cadlag.tendsto_of_frequently_tendsto_stop`: the J1
   distance to a stopped path, and J1 convergence through stopped paths.
 
@@ -291,9 +292,10 @@ theorem tendsto_of_frequently_tendsto_stop {x : ι → Cadlag E} {y : Cadlag E}
         exact (j1EDist_stop_le s y).trans hsε
     _ = ε := ENNReal.add_thirds ε
 
-/-- If the time changes `r i` fix `s` and align `x i` with `x₀` uniformly before `s`, and `y i → y₀`
-in the J1 topology, then the concatenations at `s` converge. The paths `x i` need not converge
-to `x₀` in the J1 topology, and `x₀` may jump at `s`. -/
+/-- If the time changes `r i` fix `s`, tend pointwise to the identity before `s` and align `x i`
+with `x₀` uniformly before `s`, and if `y i → y₀` in the J1 topology, then the concatenations at `s`
+converge in the J1 topology. The paths `x i` need not converge to `x₀` in the J1 topology, and `x₀`
+may jump at `s`. -/
 theorem tendsto_concat_of_orderIso {x y : ι → Cadlag E} {x₀ y₀ : Cadlag E} {r : ι → ℝ≥0 ≃o ℝ≥0}
     (hrs : ∀ i, r i s = s) (hr : ∀ t < s, Tendsto (fun i ↦ r i t) l (𝓝 t))
     (hx : Tendsto (fun i ↦ ⨆ t ∈ Iio s, edist (x i (r i t)) (x₀ t)) l (𝓝 0))

@@ -42,6 +42,7 @@ uniformly to the identity and `x i ∘ r i → y` uniformly
 * `TauCeti.CadlagUnit.instMetricSpace`: the metric space structure with distance `j1Dist`.
 * `TauCeti.CadlagUnit.dist_le_of_orderIso`, `TauCeti.CadlagUnit.exists_orderIso_of_dist_lt`: bounds
   on the distance from time changes, and time changes from bounds on the distance.
+* `TauCeti.CadlagUnit.continuous_iInf`: continuity of the infimum of a real path.
 * `TauCeti.CadlagUnit.addConst`, `TauCeti.CadlagUnit.continuous_addConst`: adding a constant to a
   path, and its joint continuity.
 * `TauCeti.CadlagUnit.tendsto_iff_exists_orderIso`: J1 convergence through time changes.
@@ -404,6 +405,24 @@ theorem dist_apply_zero_le (f g : CadlagUnit E) : dist (f 0) (g 0) ≤ dist f g 
 theorem dist_apply_one_le (f g : CadlagUnit E) : dist (f 1) (g 1) ≤ dist f g := by
   rw [← edist_le_ofReal dist_nonneg, ← edist_dist]
   exact edist_apply_one_le f g
+
+/-- The infimum of a real path is at most each of its values. -/
+theorem iInf_le_apply (f : CadlagUnit ℝ) (t : I) : ⨅ s, f s ≤ f t :=
+  ciInf_le f.isBounded_range.bddBelow t
+
+/-- The infimum of a real path is a J1-continuous function of the path. -/
+theorem continuous_iInf : Continuous fun f : CadlagUnit ℝ ↦ ⨅ t, f t := by
+  -- The infima of two paths are at most their J1 distance apart.
+  refine (LipschitzWith.mk_one fun f g ↦ le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_).continuous
+  obtain ⟨r, -, hr⟩ := exists_orderIso_of_dist_lt hc
+  simp only [Real.dist_eq, abs_lt] at hr
+  rw [Real.dist_eq, abs_sub_le_iff, sub_le_iff_le_add, sub_le_iff_le_add]
+  constructor
+  · rw [← sub_le_iff_le_add']
+    refine le_ciInf fun t ↦ ?_
+    linarith [iInf_le_apply f (r.symm t), (hr (r.symm t)).2, congrArg g (r.apply_symm_apply t)]
+  · rw [← sub_le_iff_le_add']
+    exact le_ciInf fun t ↦ by linarith [iInf_le_apply g (r t), (hr t).1]
 
 /-- The J1 distance between constant paths is the distance of their values. -/
 @[simp] theorem dist_const_const (a b : E) : dist (const a) (const b) = dist a b :=
