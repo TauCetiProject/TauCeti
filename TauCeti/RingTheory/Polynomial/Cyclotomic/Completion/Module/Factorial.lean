@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Cofinal
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module.DirectSum
 import TauCeti.Algebra.DirectSum.Exact
 import TauCeti.RingTheory.Ideal.Operations
@@ -55,9 +54,13 @@ nonzero ring `R` (`TauCeti.FactorialCompletionModule.not_exact_map_factorialDiag
   `TauCeti.FactorialCompletionModule.cycloEquiv_map`: the comparison is compatible with projections,
   with the actions of the completed rings and with induced maps.
 * `TauCeti.FactorialCompletionModule.proj_directSumEquiv`,
+  `TauCeti.FactorialCompletionModule.proj_directSumEquiv_symm`,
   `TauCeti.FactorialCompletionModule.proj_selfEquiv`,
   `TauCeti.FactorialCompletionModule.proj_selfEquiv_symm`: the coordinates of the descriptions of
   the completions of `⨁ k, R[q]` and `R[q]`.
+* `TauCeti.FactorialCompletionModule.coe_directSumEquiv_apply`,
+  `TauCeti.FactorialCompletionModule.map_component_directSumEquiv_symm`: the null family of an
+  element of the completion of `⨁ k, R[q]` consists of its components.
 * `TauCeti.CycloCompletion.mem_nullFamilies_iff_proj_factorialIndex`: a family in the ring
   completion is null exactly when, for every `N`, only finitely many members are nonzero modulo
   `P_N`.
@@ -155,75 +158,6 @@ theorem cycloEquiv_map {B : Type*} [AddCommGroup B] [Module R[X] B] (φ : A →�
     cycloEquiv R B (map _ φ x) = map _ φ (cycloEquiv R A x) := by
   rw [cycloEquiv, cycloEquiv, cofinalEquiv_apply, cofinalEquiv_apply, reduce_map]
 
-end FactorialCompletionModule
-
-/-! ### The completion of a direct sum of copies of `R[q]` -/
-
-variable {R} in
-/-- A family in the full cyclotomic completion is null exactly when, for every `N`, all but finitely
-many of its members vanish modulo the factorial polynomial `P_N`. -/
-theorem CycloCompletion.mem_nullFamilies_iff_proj_factorialIndex {κ : Type*}
-    {x : κ → CycloCompletion R {n | 0 < n}} :
-    x ∈ PolyFamilyLimit.nullFamilies (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) κ ↔
-      ∀ N, ∀ᶠ k in cofinite, PolyFamilyLimit.proj (factorialIndex R N) (x k) = 0 := by
-  rw [PolyFamilyLimit.mem_nullFamilies]
-  refine ⟨fun h N ↦ h _, fun h f ↦ ?_⟩
-  obtain ⟨N, hN⟩ := (eventually_dvd_factorialIndex f).exists
-  filter_upwards [h N] with k hk
-  rw [← PolyFamilyLimit.algHomOfDvd_proj hN (x k), hk, map_zero]
-
-namespace FactorialCompletionModule
-
-open PolyFamilyLimitModule
-
-/-- **The factorial completion of a direct sum of copies of `R[q]`** is the module of null families
-in the full cyclotomic completion `R[q]^{ℕ_{>0}}`: the families `(x k)` such that, for every `N`,
-only finitely many `x k` are nonzero modulo `P_N`
-(`TauCeti.CycloCompletion.mem_nullFamilies_iff_proj_factorialIndex`). It is semilinear over the
-identification `TauCeti.CycloCompletion.factorialEquiv` of the completed rings that act on the two
-sides. -/
-noncomputable def directSumEquiv (κ : Type*) : FactorialCompletionModule R (⨁ _ : κ, R[X])
-    ≃ₛₗ[((CycloCompletion.factorialEquiv R).symm :
-      PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n})]
-    PolyFamilyLimit.nullFamilies (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) κ :=
-  (cycloSemilinearEquiv R (⨁ _ : κ, R[X])).trans (PolyFamilyLimit.directSumSelfEquiv _ κ)
-
-variable {R} {κ : Type*}
-
-private theorem directSumEquiv_apply (x : FactorialCompletionModule R (⨁ _ : κ, R[X])) :
-    directSumEquiv R κ x = PolyFamilyLimit.directSumSelfEquiv _ κ (cycloEquiv R _ x) :=
-  (rfl)
-
-/-- The description of the completion of `⨁ k, R[q]` by null families is semilinear over the
-identification `TauCeti.CycloCompletion.factorialEquiv` of the completed rings that act on its two
-sides: `a` multiplies every member of the null family. -/
-theorem coe_directSumEquiv_smul (a : PolyFamilyLimit (factorialPoly R))
-    (x : FactorialCompletionModule R (⨁ _ : κ, R[X])) (k : κ) :
-    (directSumEquiv R κ (a • x) : κ → CycloCompletion R {n | 0 < n}) k =
-      (CycloCompletion.factorialEquiv R).symm a *
-        (directSumEquiv R κ x : κ → CycloCompletion R {n | 0 < n}) k := by
-  rw [directSumEquiv_apply, directSumEquiv_apply, cycloEquiv_smul,
-    PolyFamilyLimit.coe_directSumSelfEquiv_smul]
-
-/-- If `v ∈ ⨁ k, R[q]` represents the coordinate at `N` of `x`, the `k`-th member of the null family
-of `x` is the class of `v k` modulo `P_N`. -/
-theorem proj_directSumEquiv {N : ℕ} {x : FactorialCompletionModule R (⨁ _ : κ, R[X])}
-    {v : ⨁ _ : κ, R[X]} (hv : proj N x = Submodule.Quotient.mk v) (k : κ) :
-    PolyFamilyLimit.proj (factorialIndex R N)
-        ((directSumEquiv R κ x : κ → CycloCompletion R {n | 0 < n}) k) =
-      AdjoinRoot.mk _ (v k) := by
-  rw [directSumEquiv_apply]
-  refine PolyFamilyLimit.proj_directSumSelfEquiv ?_ k
-  rw [proj_cycloEquiv (factorialIndex_dvd_iff.2 dvd_rfl), hv, ← Submodule.mkQ_apply,
-    Submodule.factor_mk, Submodule.mkQ_apply]
-
-/-- The null family of the image of `v ∈ ⨁ k, R[q]` consists of the images of its components. -/
-@[simp]
-theorem coe_directSumEquiv_of (v : ⨁ _ : κ, R[X]) (k : κ) :
-    (directSumEquiv R κ (of _ _ v) : κ → CycloCompletion R {n | 0 < n}) k =
-      CycloCompletion.fromPoly R {n | 0 < n} (v k) := by
-  rw [directSumEquiv_apply, cycloEquiv_of, PolyFamilyLimit.coe_directSumSelfEquiv_of]
-
 /-! ### The completion of `R[q]` -/
 
 variable (R) in
@@ -302,6 +236,101 @@ theorem nontrivial_self [Nontrivial R] : Nontrivial (FactorialCompletionModule R
   have := CycloCompletion.nontrivial_of_pos (R := R) (S := {n | 0 < n}) (n := 1) Nat.one_pos
     Nat.one_pos
   (selfEquiv R).toEquiv.nontrivial
+
+end FactorialCompletionModule
+
+/-! ### The completion of a direct sum of copies of `R[q]` -/
+
+variable {R} in
+/-- A family in the full cyclotomic completion is null exactly when, for every `N`, all but finitely
+many of its members vanish modulo the factorial polynomial `P_N`. -/
+theorem CycloCompletion.mem_nullFamilies_iff_proj_factorialIndex {κ : Type*}
+    {x : κ → CycloCompletion R {n | 0 < n}} :
+    x ∈ PolyFamilyLimit.nullFamilies (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) κ ↔
+      ∀ N, ∀ᶠ k in cofinite, PolyFamilyLimit.proj (factorialIndex R N) (x k) = 0 := by
+  rw [PolyFamilyLimit.mem_nullFamilies]
+  refine ⟨fun h N ↦ h _, fun h f ↦ ?_⟩
+  obtain ⟨N, hN⟩ := (eventually_dvd_factorialIndex f).exists
+  filter_upwards [h N] with k hk
+  rw [← PolyFamilyLimit.algHomOfDvd_proj hN (x k), hk, map_zero]
+
+namespace FactorialCompletionModule
+
+open PolyFamilyLimitModule
+
+/-- **The factorial completion of a direct sum of copies of `R[q]`** is the module of null families
+in the full cyclotomic completion `R[q]^{ℕ_{>0}}`: the families `(x k)` such that, for every `N`,
+only finitely many `x k` are nonzero modulo `P_N`
+(`TauCeti.CycloCompletion.mem_nullFamilies_iff_proj_factorialIndex`). It is semilinear over the
+identification `TauCeti.CycloCompletion.factorialEquiv` of the completed rings that act on the two
+sides. -/
+noncomputable def directSumEquiv (κ : Type*) : FactorialCompletionModule R (⨁ _ : κ, R[X])
+    ≃ₛₗ[((CycloCompletion.factorialEquiv R).symm :
+      PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n})]
+    PolyFamilyLimit.nullFamilies (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) κ :=
+  (cycloSemilinearEquiv R (⨁ _ : κ, R[X])).trans (PolyFamilyLimit.directSumSelfEquiv _ κ)
+
+variable {R} {κ : Type*}
+
+private theorem directSumEquiv_apply (x : FactorialCompletionModule R (⨁ _ : κ, R[X])) :
+    directSumEquiv R κ x = PolyFamilyLimit.directSumSelfEquiv _ κ (cycloEquiv R _ x) :=
+  (rfl)
+
+/-- The `k`-th member of the null family of `x` is the `k`-th component of `x`, under the
+identification of the completion of `R[q]` with the full cyclotomic completion. -/
+theorem coe_directSumEquiv_apply (x : FactorialCompletionModule R (⨁ _ : κ, R[X])) (k : κ) :
+    (directSumEquiv R κ x : κ → CycloCompletion R {n | 0 < n}) k =
+      selfEquiv R (map _ (DirectSum.component R[X] κ (fun _ ↦ R[X]) k) x) := by
+  rw [directSumEquiv_apply, PolyFamilyLimit.coe_directSumSelfEquiv_apply, selfEquiv_apply,
+    cycloEquiv_map]
+
+/-- The `k`-th component of the element with null family `y` corresponds to the member `y k`. -/
+@[simp]
+theorem map_component_directSumEquiv_symm
+    (y : PolyFamilyLimit.nullFamilies (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) κ) (k : κ) :
+    map _ (DirectSum.component R[X] κ (fun _ ↦ R[X]) k) ((directSumEquiv R κ).symm y) =
+      (selfEquiv R).symm ((y : κ → CycloCompletion R {n | 0 < n}) k) := by
+  rw [LinearEquiv.eq_symm_apply, ← coe_directSumEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The description of the completion of `⨁ k, R[q]` by null families is semilinear over the
+identification `TauCeti.CycloCompletion.factorialEquiv` of the completed rings that act on its two
+sides: `a` multiplies every member of the null family. -/
+theorem coe_directSumEquiv_smul (a : PolyFamilyLimit (factorialPoly R))
+    (x : FactorialCompletionModule R (⨁ _ : κ, R[X])) (k : κ) :
+    (directSumEquiv R κ (a • x) : κ → CycloCompletion R {n | 0 < n}) k =
+      (CycloCompletion.factorialEquiv R).symm a *
+        (directSumEquiv R κ x : κ → CycloCompletion R {n | 0 < n}) k := by
+  rw [directSumEquiv_apply, directSumEquiv_apply, cycloEquiv_smul,
+    PolyFamilyLimit.coe_directSumSelfEquiv_smul]
+
+/-- If `v ∈ ⨁ k, R[q]` represents the coordinate at `N` of `x`, the `k`-th member of the null family
+of `x` is the class of `v k` modulo `P_N`. -/
+theorem proj_directSumEquiv {N : ℕ} {x : FactorialCompletionModule R (⨁ _ : κ, R[X])}
+    {v : ⨁ _ : κ, R[X]} (hv : proj N x = Submodule.Quotient.mk v) (k : κ) :
+    PolyFamilyLimit.proj (factorialIndex R N)
+        ((directSumEquiv R κ x : κ → CycloCompletion R {n | 0 < n}) k) =
+      AdjoinRoot.mk _ (v k) := by
+  rw [coe_directSumEquiv_apply, proj_selfEquiv (proj_map_of_proj_eq_mk _ hv),
+    ← DirectSum.apply_eq_component]
+
+/-- If, for every `k`, the polynomial `v k` represents the member `y k` of a null family modulo
+`P_N`, then `v ∈ ⨁ k, R[q]` represents the coordinate at `N` of the element with null family `y`. -/
+theorem proj_directSumEquiv_symm {N : ℕ}
+    {y : PolyFamilyLimit.nullFamilies (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) κ}
+    {v : ⨁ _ : κ, R[X]}
+    (hv : ∀ k, PolyFamilyLimit.proj (factorialIndex R N)
+      ((y : κ → CycloCompletion R {n | 0 < n}) k) =
+        AdjoinRoot.mk (factorialIndex R N : R[X]) (v k)) :
+    proj N ((directSumEquiv R κ).symm y) = Submodule.Quotient.mk v :=
+  proj_eq_mk_iff_forall_component.2 fun k ↦ by
+    rw [map_component_directSumEquiv_symm, proj_selfEquiv_symm (hv k)]
+
+/-- The null family of the image of `v ∈ ⨁ k, R[q]` consists of the images of its components. -/
+@[simp]
+theorem coe_directSumEquiv_of (v : ⨁ _ : κ, R[X]) (k : κ) :
+    (directSumEquiv R κ (of _ _ v) : κ → CycloCompletion R {n | 0 < n}) k =
+      CycloCompletion.fromPoly R {n | 0 < n} (v k) := by
+  rw [directSumEquiv_apply, cycloEquiv_of, PolyFamilyLimit.coe_directSumSelfEquiv_of]
 
 end FactorialCompletionModule
 

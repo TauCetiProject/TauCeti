@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Data.ZMod.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module.Factorial
 
 /-!

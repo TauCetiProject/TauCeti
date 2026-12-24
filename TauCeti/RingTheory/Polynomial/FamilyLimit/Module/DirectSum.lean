@@ -40,8 +40,17 @@ preimage in the product is the constant family `x`, which is not null
 
 ## Main results
 
-* `TauCeti.PolyFamilyLimitModule.map_component_directSumEquiv_symm`,
-  `TauCeti.PolyFamilyLimit.proj_directSumSelfEquiv`: the coordinates of the two descriptions.
+* `TauCeti.PolyFamilyLimitModule.coe_directSumEquiv_apply`,
+  `TauCeti.PolyFamilyLimitModule.map_component_directSumEquiv_symm`,
+  `TauCeti.PolyFamilyLimit.coe_directSumSelfEquiv_apply`,
+  `TauCeti.PolyFamilyLimit.map_component_directSumSelfEquiv_symm`: both descriptions are given by
+  the components, in both directions.
+* `TauCeti.PolyFamilyLimitModule.proj_eq_mk_iff_forall_component`: representatives of the
+  coordinates of an element of the limit of a direct sum are detected on components.
+* `TauCeti.PolyFamilyLimitModule.proj_directSumEquiv_symm`,
+  `TauCeti.PolyFamilyLimit.proj_directSumSelfEquiv`,
+  `TauCeti.PolyFamilyLimit.proj_directSumSelfEquiv_symm`: their coordinates, in terms of
+  representatives.
 * `TauCeti.PolyFamilyLimitModule.not_exact_map_lmap_lsmul`: under these conditions on `g`, the limit
   does not preserve exactness.
 -/
@@ -87,6 +96,17 @@ theorem mem_nullFamilies_iff_summable {N : Type*} [AddCommGroup N] [Module R[X] 
 
 /-! ### The limit of a direct sum -/
 
+/-- An element `v` of the direct sum represents the coordinate at `i` of an element `x` of the limit
+exactly when every component of `v` represents the coordinate at `i` of that component of `x`. -/
+theorem proj_eq_mk_iff_forall_component {i : ι} {x : PolyFamilyLimitModule g (⨁ k, A k)}
+    {v : ⨁ k, A k} : proj i x = Submodule.Quotient.mk v ↔
+      ∀ k, proj i (map g (DirectSum.component R[X] κ A k) x) = Submodule.Quotient.mk (v k) := by
+  obtain ⟨w, hw⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+  rw [← hw, Submodule.Quotient.eq, Ideal.mem_smul_top_directSum_iff]
+  refine forall_congr' fun k ↦ ?_
+  rw [proj_map_of_proj_eq_mk _ hw.symm, Submodule.Quotient.eq, ← DirectSum.apply_eq_component,
+    DirectSum.sub_apply]
+
 /-- The components of an element of the limit of a direct sum form a null family. -/
 theorem map_component_mem_nullFamilies (x : PolyFamilyLimitModule g (⨁ k, A k)) :
     (fun k ↦ map g (DirectSum.component R[X] κ A k) x) ∈ nullFamilies g A := fun i ↦ by
@@ -105,12 +125,10 @@ private noncomputable def toNullFamilies :
 private theorem toNullFamilies_injective :
     Function.Injective (toNullFamilies (g := g) (A := A)) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ext fun i ↦ ?_
-  obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
-  rw [← hv, map_zero, Submodule.Quotient.mk_eq_zero, Ideal.mem_smul_top_directSum_iff]
+  rw [map_zero, ← Submodule.Quotient.mk_zero, proj_eq_mk_iff_forall_component]
   intro k
   have hxk : map g (DirectSum.component R[X] κ A k) x = 0 := congrFun (congrArg Subtype.val hx) k
-  rw [← Submodule.Quotient.mk_eq_zero, DirectSum.apply_eq_component R[X],
-    ← proj_map_of_proj_eq_mk _ hv.symm, hxk, map_zero]
+  rw [hxk, map_zero, DirectSum.zero_apply, Submodule.Quotient.mk_zero]
 
 private theorem toNullFamilies_surjective :
     Function.Surjective (toNullFamilies (g := g) (A := A)) := by
@@ -133,7 +151,7 @@ private theorem toNullFamilies_surjective :
   obtain ⟨x, hx⟩ : ∃ x : PolyFamilyLimitModule g (⨁ k, A k),
       ∀ i, proj i x = Submodule.Quotient.mk (v i) := ⟨⟨_, hcompat⟩, fun i ↦ proj_mk i _ hcompat⟩
   refine ⟨x, Subtype.ext (funext fun k ↦ ext fun i ↦ ?_)⟩
-  exact (proj_map_of_proj_eq_mk (DirectSum.component R[X] κ A k) (hx i)).trans (hv i k)
+  exact (proj_eq_mk_iff_forall_component.1 (hx i) k).trans (hv i k)
 
 variable (g A) in
 /-- **The limit of a direct sum.** The limit `lim_i N/(g i)N` of `N = ⨁ k, A k` is the module of
@@ -156,6 +174,14 @@ theorem map_component_directSumEquiv_symm (y : nullFamilies g A) (k : κ) :
     map g (DirectSum.component R[X] κ A k) ((directSumEquiv g A).symm y) =
       (y : ∀ k, PolyFamilyLimitModule g (A k)) k := by
   rw [← coe_directSumEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- If, for every `k`, the component `v k` represents the coordinate at `i` of the member `y k` of a
+null family, then `v` represents the coordinate at `i` of the element with null family `y`. -/
+theorem proj_directSumEquiv_symm {i : ι} {y : nullFamilies g A} {v : ⨁ k, A k}
+    (hv : ∀ k, proj i ((y : ∀ k, PolyFamilyLimitModule g (A k)) k) =
+      Submodule.Quotient.mk (v k)) :
+    proj i ((directSumEquiv g A).symm y) = Submodule.Quotient.mk v :=
+  proj_eq_mk_iff_forall_component.2 fun k ↦ by rw [map_component_directSumEquiv_symm, hv]
 
 /-- A componentwise map of direct sums induces the componentwise map of limits. -/
 @[simp]
@@ -255,19 +281,42 @@ noncomputable def directSumSelfEquiv (g : ι → R[X]) (κ : Type*) :
           (LinearEquiv.proj_polyFamilyLimitModuleEquiv _ i (x k))).to_iff.trans
             (LinearEquiv.map_eq_zero_iff _)
 
+/-- The `k`-th member of the null family of `x` is the `k`-th component of `x`, under the
+identification of the limit of the module `R[X]` with the limit ring. -/
+theorem coe_directSumSelfEquiv_apply (x : PolyFamilyLimitModule g (⨁ _ : κ, R[X])) (k : κ) :
+    (directSumSelfEquiv g κ x : κ → PolyFamilyLimit g) k =
+      (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv.symm
+        (PolyFamilyLimitModule.map g (DirectSum.component R[X] κ (fun _ ↦ R[X]) k) x) :=
+  -- This is how the composite of equivalences defining `directSumSelfEquiv` acts.
+  (rfl)
+
+/-- The `k`-th component of the element with null family `y` is the member `y k`, under the
+identification of the limit ring with the limit of the module `R[X]`. -/
+@[simp]
+theorem map_component_directSumSelfEquiv_symm (y : nullFamilies g κ) (k : κ) :
+    PolyFamilyLimitModule.map g (DirectSum.component R[X] κ (fun _ ↦ R[X]) k)
+        ((directSumSelfEquiv g κ).symm y) =
+      (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv
+        ((y : κ → PolyFamilyLimit g) k) := by
+  rw [← LinearEquiv.symm_apply_eq, ← coe_directSumSelfEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- If `v` represents the coordinate at `i` of `x`, the `k`-th member of the null family of `x` has
 the residue of the component `v k` as its coordinate at `i`. -/
 theorem proj_directSumSelfEquiv {i : ι} {x : PolyFamilyLimitModule g (⨁ _ : κ, R[X])}
     {v : ⨁ _ : κ, R[X]} (hv : PolyFamilyLimitModule.proj i x = Submodule.Quotient.mk v) (k : κ) :
     proj i ((directSumSelfEquiv g κ x : κ → PolyFamilyLimit g) k) = AdjoinRoot.mk (g i) (v k) := by
-  -- By construction, the equivalence takes the `k`-th component and identifies the module limit of
-  -- `R[X]` with the limit ring; `rfl` unfolds this composite of equivalences.
-  have h : (directSumSelfEquiv g κ x : κ → PolyFamilyLimit g) k =
-      (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv.symm
-        (PolyFamilyLimitModule.map g (DirectSum.component R[X] κ (fun _ ↦ R[X]) k) x) := rfl
-  rw [h, LinearEquiv.proj_polyFamilyLimitModuleEquiv_symm, proj_map_of_proj_eq_mk _ hv,
-    LinearEquiv.symm_apply_eq, LinearEquiv.quotientSMulTopEquiv_mk, LinearEquiv.refl_apply,
-    DirectSum.apply_eq_component R[X]]
+  rw [coe_directSumSelfEquiv_apply, LinearEquiv.proj_polyFamilyLimitModuleEquiv_symm,
+    proj_map_of_proj_eq_mk _ hv, LinearEquiv.symm_apply_eq, LinearEquiv.quotientSMulTopEquiv_mk,
+    LinearEquiv.refl_apply, DirectSum.apply_eq_component R[X]]
+
+/-- If, for every `k`, the component `v k` represents the coordinate at `i` of the member `y k` of a
+null family, then `v` represents the coordinate at `i` of the element with null family `y`. -/
+theorem proj_directSumSelfEquiv_symm {i : ι} {y : nullFamilies g κ} {v : ⨁ _ : κ, R[X]}
+    (hv : ∀ k, proj i ((y : κ → PolyFamilyLimit g) k) = AdjoinRoot.mk (g i) (v k)) :
+    PolyFamilyLimitModule.proj i ((directSumSelfEquiv g κ).symm y) = Submodule.Quotient.mk v :=
+  proj_eq_mk_iff_forall_component.2 fun k ↦ by
+    rw [map_component_directSumSelfEquiv_symm, LinearEquiv.proj_polyFamilyLimitModuleEquiv, hv,
+      LinearEquiv.quotientSMulTopEquiv_mk, LinearEquiv.refl_apply]
 
 /-- An element `a` of the limit ring multiplies every member of a null family by `a`. -/
 theorem coe_directSumSelfEquiv_smul (a : PolyFamilyLimit g)
