@@ -23,9 +23,11 @@ import TauCeti.MeasureTheory.Measure.PointMeasure.Factorial
 For a random measure `N : Ω → Measure X` on a measure space `(Ω, P)`, the `n`th **factorial moment
 measure** `αₙ` (`MeasureTheory.Measure.factorialMomentMeasure`) is the mixture `P.bind` of the
 `n`th factorial powers `(N ω).factorialMeasure n`, which on a measurable set `C ⊆ Xⁿ` evaluates to
-`𝔼 N⁽ⁿ⁾(C)` whenever the factorial powers depend almost everywhere measurably on `ω`. Its first
-order case agrees with the intensity measure carried to one-entry tuples, and restricting `N` to a
-measurable window `W` restricts `αₙ` to `Wⁿ`.
+`𝔼 N⁽ⁿ⁾(C)` whenever the factorial powers depend almost everywhere measurably on `ω`. For an
+almost everywhere measurable, almost everywhere s-finite random measure `N`, its first-order
+factorial moment measure agrees with the intensity measure carried to one-entry tuples; when `N` is
+almost everywhere s-finite and its `n`th factorial powers depend almost everywhere measurably on
+`ω`, restricting `N` to a measurable window `W` restricts `αₙ` to `Wⁿ`.
 
 A measurable function `ρ : (Fin n → X) → ℝ≥0∞` is an `n`th **product density** (correlation
 function) of `N` with respect to a reference measure `μ`
@@ -52,15 +54,18 @@ measurable windows.
 
 ## Main results
 
-* `MeasureTheory.Measure.factorialMomentMeasure_one`: for almost everywhere s-finite `N`, the
-  first factorial moment measure is the intensity pushed forward to one-entry tuples.
-* `MeasureTheory.Measure.factorialMomentMeasure_restrict`: restricting `N` to a measurable window
-  `W` restricts its `n`th factorial moment measure to `Wⁿ`.
+* `MeasureTheory.Measure.factorialMomentMeasure_one`: for almost everywhere measurable, almost
+  everywhere s-finite `N`, the first factorial moment measure is the intensity pushed forward to
+  one-entry tuples.
+* `MeasureTheory.Measure.factorialMomentMeasure_restrict`: for almost everywhere s-finite `N` with
+  almost everywhere measurable `n`th factorial powers, restricting `N` to a measurable window `W`
+  restricts its `n`th factorial moment measure to `Wⁿ`.
 * `MeasureTheory.Measure.factorialMomentMeasure_sum_dirac_pi` and
   `MeasureTheory.Measure.isProductDensity_sum_dirac_pi`: the `n`th factorial moment measure and
   product density of a finite binomial process of independent points with common law `Q`.
-* `MeasureTheory.Measure.IsProductDensity.lintegral_factorialMeasure`: integrating a measurable
-  function against `N⁽ⁿ⁾` in expectation equals integrating against `ρ dμⁿ`.
+* `MeasureTheory.Measure.IsProductDensity.lintegral_factorialMeasure`: when `ω ↦ (N ω)⁽ⁿ⁾` is
+  almost everywhere measurable, integrating a function almost everywhere measurable for `αₙ` against
+  `N⁽ⁿ⁾` in expectation equals integrating against `ρ dμⁿ`.
 * `MeasureTheory.Measure.IsProductDensity.ae_eq`: uniqueness of product densities almost
   everywhere with respect to `μⁿ` when `μ` is σ-finite.
 * `MeasureTheory.Measure.factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment`: on
@@ -117,13 +122,11 @@ theorem factorialMomentMeasure_zero_measure (N : Ω → Measure X) (n : ℕ) :
 @[simp]
 theorem factorialMomentMeasure_zero (P : Measure Ω) (N : Ω → Measure X) :
     P.factorialMomentMeasure N 0 = P univ • dirac finZeroElim := by
-  ext s hs
-  rw [factorialMomentMeasure_def]
-  simp_rw [factorialMeasure_zero]
-  rw [bind_apply hs aemeasurable_const, lintegral_const, smul_apply, smul_eq_mul, mul_comm]
+  simp only [factorialMomentMeasure_def, factorialMeasure_zero, bind_const]
 
-/-- For an almost everywhere s-finite random measure, the first factorial moment measure is the
-intensity measure pushed forward to one-entry tuples. -/
+/-- For an almost everywhere measurable, almost everywhere s-finite random measure, the first
+factorial moment measure is the intensity measure pushed forward to one-entry tuples. -/
+@[simp]
 theorem factorialMomentMeasure_one (hN : AEMeasurable N P) (hs : ∀ᵐ ω ∂P, SFinite (N ω)) :
     P.factorialMomentMeasure N 1 = (P.intensity N).map fun x _ ↦ x := by
   rw [factorialMomentMeasure_def, intensity_def,
@@ -131,14 +134,17 @@ theorem factorialMomentMeasure_one (hN : AEMeasurable N P) (hs : ∀ᵐ ω ∂P,
       (Measurable.of_eval fun _ ↦ measurable_id).aemeasurable]
   exact bind_congr_right (hs.mono fun ω _ ↦ factorialMeasure_one (N ω))
 
-/-- Evaluation of the `n`th factorial moment measure on a measurable set as `𝔼 N⁽ⁿ⁾(C)`. -/
+/-- When the `n`th factorial power `ω ↦ (N ω)⁽ⁿ⁾` is almost everywhere measurable, the `n`th
+factorial moment measure of a measurable set `C` evaluates to `𝔼 N⁽ⁿ⁾(C)`. -/
 theorem factorialMomentMeasure_apply {n : ℕ}
     (hN : AEMeasurable (fun ω ↦ (N ω).factorialMeasure n) P)
     {C : Set (Fin n → X)} (hC : MeasurableSet C) :
     P.factorialMomentMeasure N n C = ∫⁻ ω, (N ω).factorialMeasure n C ∂P :=
   bind_apply hC hN
 
-/-- Integration against the `n`th factorial moment measure equals `𝔼 ∫ f dN⁽ⁿ⁾`. -/
+/-- When the `n`th factorial power `ω ↦ (N ω)⁽ⁿ⁾` is almost everywhere measurable, integrating a
+function `f` almost everywhere measurable for `P.factorialMomentMeasure N n` against the `n`th
+factorial moment measure equals `𝔼 ∫ f dN⁽ⁿ⁾`. -/
 theorem lintegral_factorialMomentMeasure {n : ℕ}
     (hN : AEMeasurable (fun ω ↦ (N ω).factorialMeasure n) P)
     {f : (Fin n → X) → ℝ≥0∞} (hf : AEMeasurable f (P.factorialMomentMeasure N n)) :
@@ -167,31 +173,32 @@ theorem factorialMomentMeasure_restrict {n : ℕ}
 /-- **Factorial moment measure of a binomial process.** For `card ι` independent points with common
 probability law `Q`, the `n`th factorial moment measure is `(card ι).descFactorial n • Qⁿ`, which
 vanishes for `n > card ι`. -/
+@[simp]
 theorem factorialMomentMeasure_sum_dirac_pi {ι : Type*} [Fintype ι] (Q : Measure X)
     [IsProbabilityMeasure Q] (n : ℕ) :
     (Measure.pi fun _ : ι ↦ Q).factorialMomentMeasure (fun x ↦ ∑ i, dirac (x i)) n =
       (Fintype.card ι).descFactorial n • Measure.pi fun _ : Fin n ↦ Q := by
-  have hmσ (σ : Fin n ↪ ι) : Measurable fun x : ι → X ↦ x ∘ σ :=
-    Measurable.of_eval fun j ↦ measurable_pi_apply (σ j)
+  have hσ (σ : Fin n ↪ ι) :
+      MeasurePreserving (fun x : ι → X ↦ x ∘ σ)
+        (Measure.pi fun _ : ι ↦ Q) (Measure.pi fun _ : Fin n ↦ Q) :=
+    TauCeti.measurePreserving_pi_comp_embedding (fun _ : ι ↦ Q) σ
   have hm : Measurable fun x : ι → X ↦ ∑ σ : Fin n ↪ ι, dirac (x ∘ σ) :=
-    Finset.measurable_sum _ fun σ _ ↦ measurable_dirac.comp (hmσ σ)
+    Finset.measurable_sum _ fun σ _ ↦ measurable_dirac.comp (hσ σ).measurable
   ext C hC
   rw [factorialMomentMeasure_def]
   simp_rw [factorialMeasure_sum_dirac]
   rw [bind_apply hC hm.aemeasurable, smul_apply, nsmul_eq_mul]
   have hterm (σ : Fin n ↪ ι) :
       ∫⁻ x, dirac (x ∘ σ) C ∂(Measure.pi fun _ : ι ↦ Q) = (Measure.pi fun _ : Fin n ↦ Q) C := by
-    rw [← lintegral_map (f := fun y ↦ dirac y C)
-      ((measurable_coe hC).comp measurable_dirac) (hmσ σ)]
-    dsimp only [Function.comp_def]
-    rw [(TauCeti.measurePreserving_pi_comp_embedding (fun _ : ι ↦ Q) σ).map_eq]
+    rw [(hσ σ).lintegral_comp (f := fun y ↦ dirac y C) ((measurable_coe hC).comp measurable_dirac)]
     simp [dirac_apply' _ hC, lintegral_indicator_one hC]
   calc
     ∫⁻ x, (∑ σ : Fin n ↪ ι, dirac (x ∘ σ)) C ∂(Measure.pi fun _ : ι ↦ Q)
         = ∫⁻ x, ∑ σ : Fin n ↪ ι, dirac (x ∘ σ) C ∂(Measure.pi fun _ : ι ↦ Q) := by
-          simp_rw [← sum_fintype, Measure.sum_apply _ hC, tsum_fintype]
+          simp_rw [_root_.sum_apply]
     _ = ∑ σ : Fin n ↪ ι, ∫⁻ x, dirac (x ∘ σ) C ∂(Measure.pi fun _ : ι ↦ Q) :=
-          lintegral_finsetSum _ fun σ _ ↦ (measurable_coe hC).comp (measurable_dirac.comp (hmσ σ))
+          lintegral_finsetSum _ fun σ _ ↦
+            (measurable_coe hC).comp (measurable_dirac.comp (hσ σ).measurable)
     _ = ∑ _σ : Fin n ↪ ι, (Measure.pi fun _ : Fin n ↦ Q) C :=
           Finset.sum_congr rfl fun σ _ ↦ hterm σ
     _ = ((Fintype.card ι).descFactorial n : ℝ≥0∞) * (Measure.pi fun _ : Fin n ↦ Q) C := by
@@ -229,15 +236,18 @@ theorem IsProductDensity.factorialMomentMeasure_apply (h : P.IsProductDensity N 
     P.factorialMomentMeasure N n C = ∫⁻ x in C, ρ x ∂(Measure.pi fun _ : Fin n ↦ μ) := by
   rw [h.factorialMomentMeasure_eq, withDensity_apply _ hC]
 
-/-- **Higher-order Campbell formula.** Under an `n`th product density `ρ`,
-`𝔼 ∫ f dN⁽ⁿ⁾ = ∫ f ρ dμⁿ` for every measurable `f ≥ 0`. -/
+/-- **Higher-order Campbell formula.** Under an `n`th product density `ρ` and almost everywhere
+measurability of the `n`th factorial power `ω ↦ (N ω)⁽ⁿ⁾`, `𝔼 ∫ f dN⁽ⁿ⁾ = ∫ f ρ dμⁿ` for every
+`f : (Fin n → X) → ℝ≥0∞` that is almost everywhere measurable with respect to
+`P.factorialMomentMeasure N n`. -/
 theorem IsProductDensity.lintegral_factorialMeasure (h : P.IsProductDensity N μ n ρ)
     (hN : AEMeasurable (fun ω ↦ (N ω).factorialMeasure n) P)
-    {f : (Fin n → X) → ℝ≥0∞} (hf : Measurable f) :
+    {f : (Fin n → X) → ℝ≥0∞} (hf : AEMeasurable f (P.factorialMomentMeasure N n)) :
     ∫⁻ ω, ∫⁻ x, f x ∂(N ω).factorialMeasure n ∂P =
       ∫⁻ x, f x * ρ x ∂(Measure.pi fun _ : Fin n ↦ μ) := by
-  rw [← lintegral_factorialMomentMeasure hN hf.aemeasurable, h.factorialMomentMeasure_eq,
-    lintegral_withDensity_eq_lintegral_mul _ h.measurable hf]
+  rw [← lintegral_factorialMomentMeasure hN hf, h.factorialMomentMeasure_eq,
+    lintegral_withDensity_eq_lintegral_mul₀' h.measurable.aemeasurable
+      (h.factorialMomentMeasure_eq ▸ hf)]
   simp_rw [Pi.mul_apply, mul_comm]
 
 /-- Modifying a product density on a `μⁿ`-null set yields another product density, provided it
@@ -265,63 +275,14 @@ theorem isProductDensity_sum_dirac_pi {ι : Type*} [Fintype ι] (Q : Measure X)
 
 end ProductDensity
 
-/-- If two measures on `Fin n → S` agree on all boxes `∏ᵢ B (c i)` built from finite families of
-pairwise disjoint measurable subsets of a measurable set `K`, then they agree on every box
-`∏ᵢ (A i ∩ K)` with measurable `A i`. -/
-private theorem apply_univ_pi_inter_eq_of_disjoint {S : Type*} [MeasurableSpace S] {n : ℕ}
-    {α ν : Measure (Fin n → S)}
-    {K : Set S} (hK : MeasurableSet K) {A : Fin n → Set S} (hA : ∀ i, MeasurableSet (A i))
-    (h : ∀ (m : ℕ) (B : Fin m → Set S) (c : Fin n → Fin m),
-      (∀ j, MeasurableSet (B j) ∧ B j ⊆ K) → Pairwise (Function.onFun Disjoint B) →
-        α (univ.pi fun i ↦ B (c i)) = ν (univ.pi fun i ↦ B (c i))) :
-    α (univ.pi fun i ↦ A i ∩ K) = ν (univ.pi fun i ↦ A i ∩ K) := by
-  classical
-  let f : S → Fin n → Bool := fun x j ↦ decide (x ∈ A j)
-  have hf : Measurable f := TauCeti.measurable_pi_decide_mem hA
-  let e : Fin (Fintype.card (Fin n → Bool)) ≃ (Fin n → Bool) := (Fintype.equivFin _).symm
-  let B : Fin (Fintype.card (Fin n → Bool)) → Set S := fun j ↦ K ∩ f ⁻¹' {e j}
-  have hBm (j : Fin (Fintype.card (Fin n → Bool))) : MeasurableSet (B j) :=
-    hK.inter (hf (measurableSet_singleton (e j)))
-  have hBd : Pairwise (Function.onFun Disjoint B) := fun j₁ j₂ hj ↦
-    disjoint_left.2 fun x hx₁ hx₂ ↦ hj (e.injective (hx₁.2.symm.trans hx₂.2))
-  let F : Finset (Fin n → Fin (Fintype.card (Fin n → Bool))) :=
-    Finset.univ.filter fun c ↦ ∀ i, e (c i) i = true
-  have hunion : univ.pi (fun i ↦ A i ∩ K) = ⋃ c ∈ F, univ.pi fun i ↦ B (c i) := by
-    ext x
-    simp only [mem_univ_pi, mem_inter_iff, mem_iUnion, Finset.mem_filter, Finset.mem_univ,
-      true_and, B, mem_preimage, mem_singleton_iff, F]
-    refine ⟨fun hx ↦ ⟨fun i ↦ e.symm (f (x i)), ?_, ?_⟩, ?_⟩
-    · intro i
-      simp [f, (hx i).1]
-    · intro i
-      simp [(hx i).2]
-    · rintro ⟨c, hc, hx⟩ i
-      refine ⟨?_, (hx i).1⟩
-      have hi := hc i
-      rw [← (hx i).2] at hi
-      simpa [f] using hi
-  have hFdisj : (F : Set (Fin n → Fin (Fintype.card (Fin n → Bool)))).PairwiseDisjoint
-      fun c ↦ univ.pi fun i ↦ B (c i) := by
-    intro c₁ _ c₂ _ hne
-    rw [Function.onFun, disjoint_left]
-    intro x hx₁ hx₂
-    exact hne (funext fun i ↦ by
-      by_contra hi
-      exact Set.disjoint_left.1 (hBd hi) (hx₁ i (mem_univ i)) (hx₂ i (mem_univ i)))
-  have hFmeas (c : Fin n → Fin (Fintype.card (Fin n → Bool))) (_ : c ∈ F) :
-      MeasurableSet (univ.pi fun i ↦ B (c i)) :=
-    .univ_pi fun i ↦ hBm (c i)
-  rw [hunion, measure_biUnion_finset hFdisj hFmeas, measure_biUnion_finset hFdisj hFmeas]
-  exact Finset.sum_congr rfl fun c _ ↦
-    h _ B c (fun j ↦ ⟨hBm j, inter_subset_left⟩) hBd
-
 section PointProcess
 
 variable {Ω S : Type*} [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
   [StandardBorelSpace S] [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
 
 /-- On a product of pairwise disjoint measurable windows of almost surely finite mass, the `n`th
-factorial moment measure of a point process equals the expected factorial count moment. -/
+factorial moment measure of an almost everywhere measurable point process equals the expected
+factorial count moment. -/
 theorem factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment {P : Measure Ω}
     {N : Ω → TauCeti.PointMeasure S} (hN : AEMeasurable N P)
     {κ : Type*} [Fintype κ] [DecidableEq κ] {B : κ → Set S}
@@ -337,9 +298,10 @@ theorem factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment {P : Measure
   exact TauCeti.PointMeasure.factorialMeasure_pi_eq_factorialCountMoment (N ω) hB hω hd c
 
 /-- **Window characterization of product densities.** A measurable function `ρ : (Fin n → S) → ℝ≥0∞`
-with finite integral over every compact box `Kⁿ` is an `n`th product density of a point process `N`
-with respect to `μ` if and only if, for every finite family of pairwise disjoint relatively compact
-measurable windows `B j`, the expected factorial count moment equals `∫_{∏ᵢ B (c i)} ρ dμⁿ`. -/
+with finite integral over every compact box `Kⁿ` is an `n`th product density of an almost everywhere
+measurable point process `N` with respect to `μ` if and only if, for every finite family of pairwise
+disjoint relatively compact measurable windows `B j`, the expected factorial count moment equals
+`∫_{∏ᵢ B (c i)} ρ dμⁿ`. -/
 theorem isProductDensity_iff_factorialCountMoment {P : Measure Ω}
     {N : Ω → TauCeti.PointMeasure S} (hN : AEMeasurable N P) (μ : Measure S) (n : ℕ)
     {ρ : (Fin n → S) → ℝ≥0∞} (hρ : Measurable ρ)
@@ -376,16 +338,20 @@ theorem isProductDensity_iff_factorialCountMoment {P : Measure Ω}
       exact (hloc (K k) (isCompact_compactCovering S k).closure).ne
     refine (ext_pi (μ := ν.restrict (univ.pi fun _ : Fin n ↦ K k))
         (ν := α.restrict (univ.pi fun _ : Fin n ↦ K k)) fun A hA ↦ ?_).symm
-    rw [restrict_apply (.univ_pi hA), restrict_apply (.univ_pi hA), ← pi_inter_distrib]
     symm
-    refine apply_univ_pi_inter_eq_of_disjoint hKm hA fun m B c hB hd ↦ ?_
-    have hBc (j : Fin m) : IsCompact (closure (B j)) :=
+    refine apply_univ_pi_eq_of_disjoint hA fun m B c hB hd ↦ ?_
+    have hBm (j : Fin m) : MeasurableSet (B j ∩ K k) := (hB j).inter hKm
+    have hBc (j : Fin m) : IsCompact (closure (B j ∩ K k)) :=
       (isCompact_compactCovering S k).closure.of_isClosed_subset isClosed_closure
-        (closure_minimal (hB j).2 isClosed_closure)
-    rw [factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN (fun j ↦ (hB j).1)
-        (hfin_of_compact hBc) hd c,
-      h m B c (fun j ↦ ⟨(hB j).1, hBc j⟩) hd,
-      withDensity_apply _ (.univ_pi fun i ↦ (hB (c i)).1)]
+        (closure_minimal inter_subset_right isClosed_closure)
+    have hBd : Pairwise (Function.onFun Disjoint fun j ↦ B j ∩ K k) :=
+      hd.mono fun _ _ hdj ↦ hdj.mono inter_subset_left inter_subset_left
+    rw [restrict_apply (.univ_pi fun i ↦ hB (c i)), restrict_apply (.univ_pi fun i ↦ hB (c i)),
+      ← pi_inter_distrib,
+      factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN hBm
+        (hfin_of_compact hBc) hBd c,
+      h m (fun j ↦ B j ∩ K k) c (fun j ↦ ⟨hBm j, hBc j⟩) hBd,
+      withDensity_apply _ (.univ_pi fun i ↦ hBm (c i))]
 
 end PointProcess
 
