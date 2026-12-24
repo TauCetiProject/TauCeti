@@ -215,12 +215,13 @@ theorem eventually_mul_le_mul_of_tendsto_div {𝕜 ι : Type*} [Field 𝕜] [Lin
 `0` as its argument tends to `0` from above, with `d i ≥ 0` and `f i = 0` wherever `d i = 0`, makes
 `|f i|` uniformly small wherever `d i` is small: for every `θ > 0` some `r > 0` gives `|f i| < θ`
 whenever `d i < r`. The value `ω 0` is never used. -/
-theorem exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero {𝕜 ι : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {ω : 𝕜 → 𝕜}
+theorem exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero {𝕜 ι : Type*} [AddCommGroup 𝕜]
+    [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {ω : 𝕜 → 𝕜}
     (hω : Tendsto ω (𝓝[>] 0) (𝓝 0)) {f d : ι → 𝕜} (hf : ∀ i, |f i| ≤ ω (d i))
     (hd : ∀ i, 0 ≤ d i) (hd₀ : ∀ i, d i = 0 → f i = 0) {θ : 𝕜} (hθ : 0 < θ) :
     ∃ r > 0, ∀ i, d i < r → |f i| < θ := by
-  obtain ⟨r, hr, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (hω.eventually (gt_mem_nhds hθ))
+  obtain ⟨r, hr, hsub⟩ :=
+    (mem_nhdsGT_iff_exists_Ioo_subset' hθ).1 (hω.eventually (gt_mem_nhds hθ))
   refine ⟨r, hr, fun i hi ↦ ?_⟩
   rcases (hd i).eq_or_lt with h₀ | hpos
   · simpa [hd₀ i h₀.symm] using hθ
