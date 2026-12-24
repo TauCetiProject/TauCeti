@@ -18,7 +18,6 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Nakayama
-import TauCeti.Algebra.Module.SpanRank
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
@@ -101,14 +100,13 @@ the maximal ideal: the image of `𝔪` in `R ⧸ I` needs exactly as many genera
 theorem spanFinrank_map_maximalIdeal_quotient_of_le_sq (hfg : (maximalIdeal R).FG) {I : Ideal R}
     (hI : I ≤ maximalIdeal R ^ 2) :
     ((maximalIdeal R).map (Ideal.Quotient.mk I)).spanFinrank = (maximalIdeal R).spanFinrank := by
-  have hker : maximalIdeal R ⊓ LinearMap.ker I.mkQ ≤ maximalIdeal R • maximalIdeal R := by
-    rw [Submodule.ker_mkQ, smul_eq_mul, ← pow_two]
-    exact inf_le_right.trans hI
-  rw [← Submodule.spanFinrank_map_eq_of_inf_ker_le_smul hfg (ringJacobson_eq_maximalIdeal R).ge
-      hker, ← Submodule.spanFinrank_restrictScalars_eq (R := R) Ideal.Quotient.mk_surjective]
-  congr 1
-  ext y
-  simp [mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective]
+  rw [Ideal.map_eq_submodule_map]
+  refine Submodule.spanFinrank_map_eq_of_inf_ker_le_smul hfg (ringJacobson_eq_maximalIdeal R).ge ?_
+  rintro x ⟨-, hx⟩
+  rw [SetLike.mem_coe, LinearMap.mem_ker, RingHom.coe_toSemilinearMap,
+    Ideal.Quotient.eq_zero_iff_mem] at hx
+  rw [smul_eq_mul, ← pow_two]
+  exact hI hx
 
 /-- **Prime avoidance for `𝔪 \ 𝔪²`.** If the maximal ideal is neither contained in its square
 nor one of finitely many primes `S`, then some element of `𝔪 \ 𝔪²` lies in no prime of `S`. -/
