@@ -35,10 +35,11 @@ and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 
 On the unit interval, the cumulative variation of a path at `1` is the `toReal` of its total
 variation (`TauCeti.variationOnFromTo_unitInterval_one`), and for a finite-length path it takes
-values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). Continuity of cumulative
-variation (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`) is proved here; the
-image and arclength-factorization statements for ordered parameters are in
-`TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
+values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). The general factorization
+is `LocallyBoundedVariationOn.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn`; the
+interval-image lemma `BoundedVariationOn.image_variationOnFromTo_Icc`, the arclength factorization
+`BoundedVariationOn.exists_arclength_factorization` on `Icc a b`, and the unit-interval
+factorization are in `TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
 increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`

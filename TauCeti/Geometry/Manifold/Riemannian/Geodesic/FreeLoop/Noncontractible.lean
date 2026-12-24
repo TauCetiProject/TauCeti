@@ -34,9 +34,9 @@ namespace TauCeti.Manifold
 connected, there is a smooth free loop not freely homotopic to a constant loop. -/
 theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
-    [ConnectedSpace M] (h : ¬ SimplyConnectedSpace M) :
+    [BoundarylessManifold I M] [ConnectedSpace M] (h : ¬ SimplyConnectedSpace M) :
     ∃ γ : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ ∘ Circle.exp) ∧
       γ ∉ TauCeti.contractibleLoops M := by
   have : PathConnectedSpace M := I.pathConnectedSpace M

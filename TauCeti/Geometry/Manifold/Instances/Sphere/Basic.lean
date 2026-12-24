@@ -722,8 +722,8 @@ theorem isLocalDiffeomorphAt_circleExp {n : WithTop ℕ∞} (t : ℝ) :
     BoundarylessManifold.isInteriorPoint (le_max_left _ _) (injective_mfderiv_circleExp t)
     (by simp)).of_le (le_max_right _ _)
 
-/-- A map out of the circle is smooth exactly when its composition with the covering
-`Circle.exp` is smooth. -/
+/-- A map out of the circle is `Cⁿ` exactly when its composition with the covering `Circle.exp` is
+`Cⁿ`. -/
 theorem contMDiff_circle_iff_comp_circleExp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*}
     [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞} {f : Circle → M} :

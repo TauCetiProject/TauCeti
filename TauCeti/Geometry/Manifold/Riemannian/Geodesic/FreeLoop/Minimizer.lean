@@ -111,6 +111,32 @@ private lemma exists_lipschitzOnWith_symm_mem_pathComponent_sequence
 
 end MinimalLengths
 
+section FiniteLengthRepresentative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H}
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x)]
+  [IsRiemannianManifold IM M] [BoundarylessManifold IM M]
+
+include E H IM
+
+/-- On a finite-dimensional Riemannian manifold without boundary, the path component of every free
+loop contains a loop of finite length. -/
+lemma exists_mem_pathComponent_freeLoopLength_lt_top
+    (γ₀ : C(Circle, M)) :
+    ∃ γ ∈ pathComponent γ₀, freeLoopLength γ < ⊤ := by
+  obtain ⟨γ, hγ, hhom⟩ :=
+    γ₀.exists_contMDiff_homotopic_of_isCompact_closure_range (I := 𝓡 1) (J := IM) ⊤
+      (isCompact_range γ₀.continuous).closure
+  have hγ' : ContMDiff 𝓘(ℝ) IM ∞ (γ ∘ Circle.exp) :=
+    (TauCeti.contMDiff_circle_iff_comp_circleExp (I := IM) (n := ∞)).mp hγ
+  refine ⟨γ, mem_pathComponent_iff.mpr (ContinuousMap.homotopic_iff_joined.mp hhom), ?_⟩
+  exact freeLoopLength_lt_top_of_contMDiff (hγ'.of_le (by simp))
+
+end FiniteLengthRepresentative
+
 /-! ### The minimizer theorem -/
 
 section Minimizer
@@ -122,27 +148,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
   [IsRiemannianManifold IM M]
 
-include E H IM
-
-/-- On a finite-dimensional Riemannian manifold without boundary, the path component of every free
-loop contains a loop of finite length. -/
-lemma exists_mem_pathComponent_freeLoopLength_lt_top
-    (γ₀ : C(Circle, M)) :
-    ∃ γ ∈ pathComponent γ₀, freeLoopLength γ < ⊤ := by
-  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IM) (n := ∞)
-  obtain ⟨γ, hγ, hhom⟩ :=
-    γ₀.exists_contMDiff_homotopic_of_isCompact_closure_range (I := 𝓡 1) (J := IM) ⊤
-      (isCompact_range γ₀.continuous).closure
-  have hγ' : ContMDiff 𝓘(ℝ) IM ∞ (γ ∘ Circle.exp) :=
-    (TauCeti.contMDiff_circle_iff_comp_circleExp (I := IM) (n := ∞)).mp hγ
-  refine ⟨γ, mem_pathComponent_iff.mpr (ContinuousMap.homotopic_iff_joined.mp hhom), ?_⟩
-  exact freeLoopLength_lt_top_of_contMDiff (hγ'.of_le (by simp))
-
 section Compact
 
 variable [CompactSpace M]
 
+include E H IM in
 omit [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
   [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
   [IsRiemannianManifold IM M] in
@@ -194,11 +204,14 @@ private lemma exists_limit_loop
         (Eventually.of_forall fun k => lipschitzOnWith_univ.mp (hq_lip (φ k)))
     exact lipschitzOnWith_univ.mpr hlip
 
-omit [CompactSpace M] in
+omit [CompactSpace M] [IM.Boundaryless]
+  [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)] in
 /-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L : ℝ≥0` of
 the lengths in the path component of `γ₀`, together with `l n`-Lipschitz closed paths `q n` in that
 path component. Moreover, every length in the path component is at least `L`. -/
 private lemma exists_lipschitz_sequence
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x)]
+    [BoundarylessManifold IM M]
     (γ₀ : C(Circle, M)) :
     ∃ (L : ℝ≥0) (l : ℕ → ℝ≥0) (q : ℕ → C(unitInterval, M))
       (hq_closed : ∀ n, q n 0 = q n 1),
@@ -255,6 +268,7 @@ private lemma exists_lipschitz_sequence
   have hmem : freeLoopLength δ ∈ loopLengths γ₀ := ⟨δ, hδmem, rfl⟩
   exact hL_coe ▸ csInf_le hbdd hmem
 
+include E H IM in
 omit [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
   [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
   [IsRiemannianManifold IM M] in
@@ -292,6 +306,7 @@ private lemma exists_minimizer_of_lipschitz_sequence
     exact hlip
   exact ⟨γ, hmem, hγ_len_eq, hmin, hγ_lip⟩
 
+include E H IM in
 /-- **Existence of a shortest loop in a free homotopy class.** Let `M` be a compact
 finite-dimensional Riemannian manifold without boundary (with the Riemannian distance) and
 `γ₀ : Circle → M` a free loop. Then the path component of `γ₀` in the free loop space contains a
@@ -308,6 +323,8 @@ theorem exists_length_minimizer_mem_pathComponent
         eVariationOn (γ.comp TauCeti.unitToCircle) (Icc s t) =
           (L : ℝ≥0∞) * ENNReal.ofReal ((t : ℝ) - (s : ℝ))) := by
   classical
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IM) (n := ∞)
   obtain ⟨L, l, q, hq_closed, hl_tendsto, hq_lip, hq_mem, hL_le⟩ :=
     exists_lipschitz_sequence (IM := IM) γ₀
   obtain ⟨γ, hγ_mem, hγ_len_eq, hmin, hγ_lip⟩ :=

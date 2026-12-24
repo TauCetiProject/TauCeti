@@ -88,7 +88,7 @@ factor by the length yields an `L`-Lipschitz closed path. -/
 private lemma exists_lipschitz_reparam_of_factor {p : C(I, M)} (hp : p 0 = p 1)
     {g : ℝ → M}
     (hgLip : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal))
-    (hg0 : g 0 = p 0) (hgL : g (eVariationOn p univ).toReal = p 1) :
+    (hgEq : ∀ t : I, g (variationOnFromTo p univ 0 t) = p t) :
     ∃ q : C(I, M), ∃ _hq : q 0 = q 1,
       LipschitzOnWith (eVariationOn p univ).toNNReal q univ ∧
       (∀ t : I, q t = g ((eVariationOn p univ).toReal * (t : ℝ))) := by
@@ -96,14 +96,19 @@ private lemma exists_lipschitz_reparam_of_factor {p : C(I, M)} (hp : p 0 = p 1)
   let Lnn : ℝ≥0 := (eVariationOn p univ).toNNReal
   have hLnonneg : 0 ≤ L := ENNReal.toReal_nonneg
   have hLnn : (Lnn : ℝ) = L := ENNReal.coe_toNNReal_eq_toReal _
+  have hg0 : g 0 = p 0 := by simpa [variationOnFromTo.self] using hgEq 0
+  have hgL : g (eVariationOn p univ).toReal = p 1 := by
+    simpa [variationOnFromTo_unitInterval_one] using hgEq 1
   let qfun : I → M := fun t => g (L * (t : ℝ))
   have hq_lip : LipschitzOnWith Lnn qfun univ := by
     have hscale : LipschitzOnWith Lnn (fun t : I => L * (t : ℝ)) univ := by
-      rw [lipschitzOnWith_iff_dist_le_mul]
-      intro s _ t _
-      have hdist : dist (L * (s : ℝ)) (L * (t : ℝ)) = L * dist (s : ℝ) (t : ℝ) := by
-        rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hLnonneg]
-      rw [hdist, Subtype.dist_eq, hLnn]
+      have hconst : ‖L‖₊ * 1 = Lnn := by
+        rw [mul_one, Real.nnNorm_of_nonneg hLnonneg]
+        exact NNReal.eq hLnn.symm
+      have h : LipschitzOnWith (‖L‖₊ * 1) (fun t : I => L * (t : ℝ)) univ :=
+        ((lipschitzWith_smul L).comp
+          (LipschitzWith.subtypeVal (Icc (0 : ℝ) 1))).lipschitzOnWith
+      rwa [hconst] at h
     have hmaps : MapsTo (fun t : I => L * (t : ℝ)) univ (Icc 0 L) := by
       intro t _
       constructor
@@ -164,7 +169,6 @@ through closed paths. -/
 private lemma homotopicWith_of_factor {p : C(I, M)} (hp : p 0 = p 1)
     (hfin : eVariationOn p univ < ⊤) {g : ℝ → M}
     (hgLip : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal))
-    (hg0 : g 0 = p 0) (hgL : g (eVariationOn p univ).toReal = p 1)
     (hgEq : ∀ t : I, g (variationOnFromTo p univ 0 t) = p t)
     (q : C(I, M))
     (hq_eq : ∀ t : I, q t = g ((eVariationOn p univ).toReal * (t : ℝ))) :
@@ -173,6 +177,9 @@ private lemma homotopicWith_of_factor {p : C(I, M)} (hp : p 0 = p 1)
   let v : I → ℝ := variationOnFromTo p univ 0
   have hv0 : v 0 = 0 := variationOnFromTo.self p univ 0
   have hv1 : v 1 = L := variationOnFromTo_unitInterval_one
+  have hg0 : g 0 = p 0 := by simpa [variationOnFromTo.self] using hgEq 0
+  have hgL : g (eVariationOn p univ).toReal = p 1 := by
+    simpa [variationOnFromTo_unitInterval_one] using hgEq 1
   let Hfun : I × I → M :=
     fun z => g ((1 - (z.1 : ℝ)) * (L * (z.2 : ℝ)) + (z.1 : ℝ) * v z.2)
   have hHcont : Continuous Hfun := continuous_homotopyFun hfin hgLip
@@ -223,11 +230,11 @@ theorem exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top {p :
       LipschitzOnWith (eVariationOn p univ).toNNReal q univ ∧
       Joined (circleMapHomeomorphClosedUnitPath.symm ⟨q, hq⟩)
         (circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩) := by
-  obtain ⟨g, hgLip, hg0, hgL, hgEq⟩ :=
+  obtain ⟨g, hgLip, hgEq⟩ :=
     TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval hfin
   obtain ⟨q, hq_closed, hq_lip, hq_eq⟩ :=
-    exists_lipschitz_reparam_of_factor hp hgLip hg0 hgL
-  have hhom := homotopicWith_of_factor hp hfin hgLip hg0 hgL hgEq q hq_eq
+    exists_lipschitz_reparam_of_factor hp hgLip hgEq
+  have hhom := homotopicWith_of_factor hp hfin hgLip hgEq q hq_eq
   have hjoined : Joined (circleMapHomeomorphClosedUnitPath.symm ⟨q, hq_closed⟩)
       (circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩) :=
     (circleMapHomeomorphClosedUnitPath.symm.joined_iff).mpr

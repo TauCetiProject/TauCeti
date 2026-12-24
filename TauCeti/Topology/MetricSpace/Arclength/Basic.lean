@@ -495,12 +495,11 @@ namespace TauCeti
 open scoped unitInterval
 
 /-- A finite-length unit-interval path factors through its cumulative variation by a `1`-Lipschitz
-map, with the endpoint values of the path. -/
+map. -/
 theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : Type*}
     [MetricSpace M] {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
     ∃ g : ℝ → M,
       LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
-      g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
       ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
   have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
     rw [← unitInterval.univ_eq_Icc]
@@ -511,17 +510,8 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : T
     rw [unitInterval.univ_eq_Icc]
   have hgLip' : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) := by
     simpa only [hE] using hgLip
-  have h0 : variationOnFromTo p (Icc (0 : I) 1) 0 0 = 0 := variationOnFromTo.self p _ 0
-  have h1 : variationOnFromTo p (Icc (0 : I) 1) 0 1 = (eVariationOn p univ).toReal :=
-    (variationOnFromTo.eq_toReal_eVariationOn_Icc p 0 1).trans hE
-  have h0mem : (0 : I) ∈ Icc (0 : I) 1 := left_mem_Icc.mpr (by simp)
-  have h1mem : (1 : I) ∈ Icc (0 : I) 1 := right_mem_Icc.mpr (by simp)
-  have hg0 : g 0 = p 0 := by simpa [h0] using hgEq h0mem
-  have hgL : g (eVariationOn p univ).toReal = p 1 := by simpa [h1] using hgEq h1mem
-  refine ⟨g, hgLip', hg0, hgL, ?_⟩
-  intro t
+  refine ⟨g, hgLip', fun t => ?_⟩
   have h := hgEq ⟨unitInterval.nonneg' (t := t), unitInterval.le_one' (t := t)⟩
-  rw [← unitInterval.univ_eq_Icc] at h
-  exact h
+  rwa [← unitInterval.univ_eq_Icc] at h
 
 end TauCeti
