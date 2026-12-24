@@ -95,7 +95,7 @@ theorem card_sum_mul_pow_eq [Nonempty ι] [DecidableEq (MulChar F ℂ)] (a : ι 
       ∑ u : ι → F with ∑ i, (a i : F) * u i = b, ∏ i ∈ T, ∑ χ ∈ S i, χ (u i) =
         if T = ∅ then (Fintype.card F : ℂ) ^ (Fintype.card ι - 1) else 0 := by
     obtain ⟨j, hj⟩ : ∃ j, j ∉ T := by simpa [eq_univ_iff_forall] using hT
-    refine (sum_filter_sum_mul_eq_prod (a := fun i ↦ (a i : F)) hj (a j).isUnit
+    refine (sum_filter_sum_mul_eq_pow_mul_prod (a := fun i ↦ (a i : F)) hj (a j).isUnit
       (fun i y ↦ ∑ χ ∈ S i, χ y) b).trans ?_
     split_ifs with h
     · simp [h]

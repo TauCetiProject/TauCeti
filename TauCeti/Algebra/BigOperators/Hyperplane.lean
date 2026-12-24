@@ -27,7 +27,7 @@ over any one of them.
   under translation of the `j`-th coordinate, then `∑_{∑ᵢ aᵢ uᵢ = b} g(u) = ∑_{uⱼ = 0} g(u)`.
 * `TauCeti.card_smul_sum_filter_sum_mul_eq`: if `aⱼ` is a unit and `g` is invariant under
   translation of the `j`-th coordinate, then `q • ∑_{∑ᵢ aᵢ uᵢ = b} g(u) = ∑_u g(u)`.
-* `TauCeti.sum_filter_sum_mul_eq_prod`: if `aⱼ` is a unit for some `j ∉ T`, then the product
+* `TauCeti.sum_filter_sum_mul_eq_pow_mul_prod`: if `aⱼ` is a unit for some `j ∉ T`, then the product
   `∏_{i ∈ T} fᵢ(uᵢ)` sums to `q ^ (r - 1 - #T) ∏_{i ∈ T} ∑_y fᵢ(y)` over `∑ᵢ aᵢ uᵢ = b`, where
   `r` is the number of coordinates.
 -/
@@ -54,10 +54,10 @@ theorem sum_filter_sum_mul_eq_sum_filter_apply_eq_zero {M : Type*} [AddCommMonoi
     (fun u hu ↦ ?_) (fun u hu ↦ ?_) (fun u _ ↦ (hg _ _).symm)
   · simp [hsum]
   · have hc : ↑v⁻¹ * (b - ∑ i, a i * (u i + Pi.single (M := fun _ ↦ F) j (-u j) i)) = u j := by
-      rw [hsum, (mem_filter.mp hu).2, mul_neg, sub_add_eq_sub_sub, sub_self, zero_sub, neg_neg,
-        Units.inv_mul_cancel_left]
+      rw [hsum, (mem_filter.mp hu).2]
+      simp
     simp only [Pi.add_apply]
-    rw [hc, add_assoc, ← Pi.single_add, neg_add_cancel, Pi.single_zero, add_zero]
+    simp [hc, add_assoc, ← Pi.single_add]
   · simp [(mem_filter.mp hu).2, add_assoc, ← Pi.single_add]
 
 /-- If `aⱼ` is a unit and `g` is invariant under translation of the `j`-th coordinate, then summing
@@ -72,7 +72,7 @@ theorem card_smul_sum_filter_sum_mul_eq {M : Type*} [AddCommMonoid M] {a : ι �
 /-- Over a hyperplane `∑ᵢ aᵢ uᵢ = b` in `r` coordinates with `aⱼ` a unit for some `j ∉ T`, a product
 `∏_{i ∈ T} fᵢ(uᵢ)` sums to `q ^ (r - 1 - #T) ∏_{i ∈ T} ∑_y fᵢ(y)`: the coordinates in `T` vary
 freely, and so do the others except the `j`-th, which the equation determines. -/
-theorem sum_filter_sum_mul_eq_prod {R : Type*} [CommSemiring R] {a : ι → F} {T : Finset ι}
+theorem sum_filter_sum_mul_eq_pow_mul_prod {R : Type*} [CommSemiring R] {a : ι → F} {T : Finset ι}
     {j : ι} (hj : j ∉ T) (haj : IsUnit (a j)) (f : ι → F → R) (b : F) :
     ∑ u : ι → F with ∑ i, a i * u i = b, ∏ i ∈ T, f i (u i) =
       (Fintype.card F : R) ^ (Fintype.card ι - 1 - #T) * ∏ i ∈ T, ∑ y, f i y := by
@@ -86,11 +86,18 @@ theorem sum_filter_sum_mul_eq_prod {R : Type*} [CommSemiring R] {a : ι → F} {
       (mem_univ 0), Fintype.piFinset_univ]
     exact sum_congr rfl fun u _ ↦ by rw [prod_ite_mem, univ_inter]
   have hjT : T ⊆ univ.erase j := fun i hi ↦ mem_erase.mpr ⟨ne_of_mem_of_not_mem hi hj, mem_univ i⟩
-  rw [hprod, ← mul_prod_erase univ _ (mem_univ j), prod_congr rfl fun i hi ↦ by
-    rw [Function.update_of_ne (ne_of_mem_erase hi)], ← prod_sdiff hjT,
-    prod_congr rfl fun i hi ↦ by rw [sum_congr rfl fun y _ ↦ ite_eq_right (mem_sdiff.mp hi).2],
-    prod_congr (g := fun i ↦ ∑ y, f i y) rfl fun i hi ↦
-      sum_congr rfl fun y _ ↦ ite_eq_left hi]
-  simp [hj, card_sdiff_of_subset hjT, card_erase_of_mem, card_univ]
+  -- The `j`-th factor is `1`, a factor in `T` is `∑ y, f i y`, and every other factor is `q`.
+  have hfac_j : ∑ y ∈ Function.update (fun _ ↦ univ) j {0} j, (if j ∈ T then f j y else 1) = 1 := by
+    simp [hj]
+  have hfac_mem : ∀ i ∈ T, ∑ y ∈ Function.update (fun _ ↦ univ) j {0} i,
+      (if i ∈ T then f i y else 1) = ∑ y, f i y := fun i hi ↦ by
+    simp [ne_of_mem_of_not_mem hi hj, hi]
+  have hfac_not_mem : ∀ i ∈ univ.erase j \ T, ∑ y ∈ Function.update (fun _ ↦ univ) j {0} i,
+      (if i ∈ T then f i y else 1) = (Fintype.card F : R) := fun i hi ↦ by
+    obtain ⟨hij, hiT⟩ := mem_sdiff.mp hi
+    simp [ne_of_mem_erase hij, hiT, card_univ]
+  rw [hprod, ← mul_prod_erase univ _ (mem_univ j), hfac_j, one_mul, ← prod_sdiff hjT,
+    prod_congr rfl hfac_not_mem, prod_congr rfl hfac_mem, prod_const, card_sdiff_of_subset hjT,
+    card_erase_of_mem (mem_univ j), card_univ]
 
 end TauCeti
