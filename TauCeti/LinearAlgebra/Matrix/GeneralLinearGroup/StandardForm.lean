@@ -44,6 +44,7 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 ## Main definitions
 
 * `Ideal.StandardForm I g`: the standard forms of `g` at level `I`.
+* `Ideal.StandardForm.map f h s`: the image of a standard form under a ring homomorphism.
 * `Ideal.StandardForm.value κ s`: the value `κ(a) κ(b)` of a standard form `s`.
 * `Ideal.standardFormValue I κ g`: the value of a chosen standard form of `g`.
 
@@ -419,6 +420,29 @@ def ofLE {J : Ideal A} (hIJ : I ≤ J) (s : I.StandardForm g) : J.StandardForm g
   p_mem j := hIJ (s.p_mem j)
   mul_eq := by simpa only [Subgroup.coe_inclusion] using s.mul_eq
 
+/-- For a ring homomorphism `f : B → A` carrying `J` into `I`, applying `f` to the entries of a
+standard form of `g` at level `J` gives a standard form of `f g` at level `I`. -/
+def map {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A) (h : J ≤ I.comap f)
+    {g : GL (Fin (n + 1)) B} (s : J.StandardForm g) :
+    I.StandardForm (GeneralLinearGroup.map f g) :=
+  have hmem (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker) :
+      GeneralLinearGroup.map f x ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker :=
+    (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 fun i j ↦ by
+      simpa [Matrix.one_apply, apply_ite f] using
+        h ((GeneralLinearGroup.mem_ker_map_quotientMk_iff J).1 x.property i j)
+  { a := ⟨_, hmem s.a⟩
+    y := f ∘ s.y
+    t := f s.t
+    b := ⟨_, hmem s.b⟩
+    p := f ∘ s.p
+    y_mem i := h (s.y_mem i)
+    t_mem := h s.t_mem
+    p_mem j := h (s.p_mem j)
+    mul_eq := by
+      conv_rhs => rw [← s.mul_eq, map_mul, map_mul, map_transvectionUnit]
+      simp only [GeneralLinearGroup.map_eq_unitsMap, ← RingHom.toMonoidHom_eq_coe,
+        leftCornerGL_map, rightCornerGL_map] }
+
 /-! ### Fields of the standard forms constructed above -/
 
 /-- The `a`-field of the standard form `one I` of the identity is `1`. -/
@@ -583,6 +607,33 @@ theorem ofLE_b :
 theorem ofLE_p : (s.ofLE hIJ).p = s.p := (rfl)
 
 end OfLE
+
+section Map
+
+variable {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A) (h : J ≤ I.comap f)
+  {g : GL (Fin (n + 1)) B} (s : J.StandardForm g)
+
+/-- The `a`-field of `s.map f h` is the image of `s.a` under `f`. -/
+@[simp]
+theorem coe_map_a : ((s.map f h).a : GL (Fin n) A) = GeneralLinearGroup.map f s.a := (rfl)
+
+/-- The `y`-field of `s.map f h` is the image of `s.y` under `f`. -/
+@[simp]
+theorem map_y : (s.map f h).y = f ∘ s.y := (rfl)
+
+/-- The `t`-field of `s.map f h` is the image of `s.t` under `f`. -/
+@[simp]
+theorem map_t : (s.map f h).t = f s.t := (rfl)
+
+/-- The `b`-field of `s.map f h` is the image of `s.b` under `f`. -/
+@[simp]
+theorem coe_map_b : ((s.map f h).b : GL (Fin n) A) = GeneralLinearGroup.map f s.b := (rfl)
+
+/-- The `p`-field of `s.map f h` is the image of `s.p` under `f`. -/
+@[simp]
+theorem map_p : (s.map f h).p = f ∘ s.p := (rfl)
+
+end Map
 
 /-! ### Values -/
 

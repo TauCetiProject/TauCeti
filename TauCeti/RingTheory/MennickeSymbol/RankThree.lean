@@ -476,20 +476,10 @@ theorem kubotaGLFinThree_eq_of_coe_eq_map {B : Type*} [CommRing B] [IsDedekindDo
     (hxy : (y : GL (Fin 3) A) = GeneralLinearGroup.map f x) :
     hs.kubotaGLFinThree y = (hs.comp_map f h).kubotaGLFinThree x := by
   obtain ⟨z⟩ := nonempty_standardForm x.property
-  -- applying `f` to a standard form of `x` gives a standard form of `y`
-  have hmem (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk J)).ker) :
-      GeneralLinearGroup.map f g ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker :=
-    (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 fun i j ↦ by
-      simpa [Matrix.one_apply, apply_ite f] using
-        h ((GeneralLinearGroup.mem_ker_map_quotientMk_iff J).1 g.property i j)
-  rw [(hs.comp_map f h).kubotaGLFinThree_eq_mul x z, hs.kubotaGLFinThree_eq_mul y
-      ⟨⟨_, hmem z.a⟩, f ∘ z.y, f z.t, ⟨_, hmem z.b⟩, f ∘ z.p, fun i ↦ h (z.y_mem i), h z.t_mem,
-        fun j ↦ h (z.p_mem j), ?_⟩,
-    hs.kubotaGL_eq_of_coe_eq_map f h rfl, hs.kubotaGL_eq_of_coe_eq_map f h rfl]
-  refine Eq.trans ?_ ((congrArg (GeneralLinearGroup.map f) z.mul_eq).trans hxy.symm)
-  rw [map_mul, map_mul, map_transvectionUnit]
-  simp only [GeneralLinearGroup.map_eq_unitsMap, ← RingHom.toMonoidHom_eq_coe, leftCornerGL_map,
-    rightCornerGL_map]
+  rw [kubotaGLFinThree_eq_mul _ x z, kubotaGLFinThree_apply, hxy,
+    standardFormValue_eq_value _ hs.kubotaGL_eq_of_mem hs.kubotaGL_conj_elementary (z.map f h),
+    StandardForm.value_def, hs.kubotaGL_eq_of_coe_eq_map f h (z.coe_map_a f h),
+    hs.kubotaGL_eq_of_coe_eq_map f h (z.coe_map_b f h)]
 
 /-- The restriction of the extension to a deeper level `J ≤ I` is the extension for the restricted
 symbol. -/

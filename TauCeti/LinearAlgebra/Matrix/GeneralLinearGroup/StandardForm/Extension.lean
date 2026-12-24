@@ -21,8 +21,9 @@ the elementary matrices of `GL_{n+1}(A, I)`, so it kills `L(1, y)`, `e_{n,0}(t)`
 the signed cyclic permutation matrix, which is elementary, conjugates `R(b, 0)` to `L(b, 0)`.
 
 This is the converse of the construction of `Ideal.standardFormValueHom`, which extends a
-homomorphism `κ` on `GL_n(A, I)` by the formula `κ a * κ b`: the extension restricts to `κ`, and it
-is the only extension that is invariant under conjugation by elementary matrices.
+homomorphism `κ` on `GL_n(A, I)` by the formula `κ a * κ b`: the extension restricts to `κ`
+(`Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`), and it is the only extension that is
+invariant under conjugation by elementary matrices.
 
 ## Main results
 
@@ -33,9 +34,8 @@ is the only extension that is invariant under conjugation by elementary matrices
   they agree on the matrices `L(a, 0)`.
 * `Ideal.map_unop_transposeMulEquivKerMap_eq_inv`: under the same hypotheses, transposition inverts
   such a homomorphism if it does so on the matrices `L(a, 0)`.
-* `Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`, `Ideal.standardFormValueHom_conj`,
-  `Ideal.eq_standardFormValueHom`: the extended homomorphism takes the value `κ a` at `L(a, y)`, is
-  invariant under the matrices preserving the value function, and is unique.
+* `Ideal.eq_standardFormValueHom`: the extended homomorphism is the only one that restricts to `κ`
+  on the matrices `L(a, 0)` and is invariant under conjugation by elementary matrices.
 
 ## References
 
@@ -174,27 +174,6 @@ variable [Group C]
   (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
     Nonempty (I.StandardForm g))
   (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
-
-/-- **The extended homomorphism restricts to `κ`** on the upper left corner: its value at
-`L(a, y)` is `κ a`. -/
-theorem standardFormValueHom_eq_of_coe_eq_leftCornerGL
-    (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {y : Fin n → A}
-    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL (a : GL (Fin n) A) y) :
-    I.standardFormValueHom κ hrel hconj hex hσ x = κ a := by
-  have hy := ((leftCornerGL_mem_ker_map_quotientMk_iff I _ _).1 (hx ▸ x.property)).2
-  rw [standardFormValueHom_apply, hx, standardFormValue_leftCornerGL κ hrel hconj a hy]
-
-/-- The extended homomorphism is invariant under conjugation by the matrices that preserve the
-values of the value function. -/
-theorem standardFormValueHom_conj {g : GL (Fin (n + 1)) A}
-    (hg : g ∈ conjStabilizer (I.standardFormValue κ))
-    (x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    (hx' : (x' : GL (Fin (n + 1)) A) = g * x * g⁻¹) :
-    I.standardFormValueHom κ hrel hconj hex hσ x' =
-      I.standardFormValueHom κ hrel hconj hex hσ x := by
-  rw [standardFormValueHom_apply, standardFormValueHom_apply, hx',
-    map_conj_of_mem_conjStabilizer hg]
 
 /-- **Uniqueness of the extended homomorphism**: for `n ≥ 2`, a homomorphism on `GL_{n+1}(A, I)`
 that is invariant under conjugation by elementary matrices and restricts to `κ` on the matrices

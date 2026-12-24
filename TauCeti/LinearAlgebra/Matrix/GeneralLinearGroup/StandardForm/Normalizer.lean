@@ -73,6 +73,9 @@ lie in `H`, so `H` is the whole group.
 * `Ideal.leftMultipliers_standardFormValueOneHom_eq_top`: if every matrix of `GL_{n+1}(A, I)`
   has a standard form and `N` contains the signed cyclic permutation matrix, then `H` is the whole
   group (Lemma 9.2).
+* `Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`, `Ideal.standardFormValueHom_conj`: the
+  extended homomorphism takes the value `κ a` at `L(a, y)`, and is invariant under conjugation by
+  the matrices of `N`.
 
 ## References
 
@@ -607,6 +610,34 @@ theorem standardFormValueHom_apply
     (g : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker) :
     I.standardFormValueHom κ hrel hconj hex hσ g = I.standardFormValue κ g :=
   (rfl)
+
+/-- **The extended homomorphism restricts to `κ`** on the upper left corner: its value at
+`L(a, y)` is `κ a`. -/
+theorem standardFormValueHom_eq_of_coe_eq_leftCornerGL
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {y : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL (a : GL (Fin n) A) y) :
+    I.standardFormValueHom κ hrel hconj hex hσ x = κ a := by
+  have hy := ((leftCornerGL_mem_ker_map_quotientMk_iff I _ _).1 (hx ▸ x.property)).2
+  rw [standardFormValueHom_apply, hx, standardFormValue_leftCornerGL κ hrel hconj a hy]
+
+/-- The extended homomorphism is invariant under conjugation by the matrices that preserve the
+values of the value function. -/
+theorem standardFormValueHom_conj
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    {g : GL (Fin (n + 1)) A}
+    (hg : g ∈ conjStabilizer (I.standardFormValue κ))
+    (x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx' : (x' : GL (Fin (n + 1)) A) = g * x * g⁻¹) :
+    I.standardFormValueHom κ hrel hconj hex hσ x' =
+      I.standardFormValueHom κ hrel hconj hex hσ x := by
+  rw [standardFormValueHom_apply, standardFormValueHom_apply, hx',
+    map_conj_of_mem_conjStabilizer hg]
 
 end Multipliers
 
