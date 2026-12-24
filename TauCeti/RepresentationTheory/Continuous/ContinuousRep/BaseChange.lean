@@ -140,17 +140,13 @@ def baseChangeTprodIso (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) :
 @[simp]
 theorem baseChangeTprodIso_tmul (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) (b : B)
     (x : M) (y : N) : baseChangeTprodIso B ρ σ (b ⊗ₜ (x ⊗ₜ y)) = (b ⊗ₜ x) ⊗ₜ (1 ⊗ₜ y) := by
-  simp only [baseChangeTprodIso, Iso.ofEquiv_apply, Representation.Equiv.mk_apply]
-  exact TauCeti.baseChangeTprodEquiv_tmul ..
+  simp [baseChangeTprodIso]
 
 @[simp]
 theorem baseChangeTprodIso_symm_tmul (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N)
     (a b : B) (x : M) (y : N) :
     (baseChangeTprodIso B ρ σ).symm ((a ⊗ₜ x) ⊗ₜ (b ⊗ₜ y)) = (a * b) ⊗ₜ (x ⊗ₜ y) := by
-  have h : baseChangeTprodIso B ρ σ ((b * a) ⊗ₜ (x ⊗ₜ y)) = (a ⊗ₜ x) ⊗ₜ (b ⊗ₜ y) := by
-    rw [baseChangeTprodIso_tmul, ← smul_eq_mul, ← TensorProduct.smul_tmul',
-      TensorProduct.smul_tmul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [← h, Iso.symm_apply_apply, mul_comm a b]
+  simp [baseChangeTprodIso]
 
 end Tensor
 

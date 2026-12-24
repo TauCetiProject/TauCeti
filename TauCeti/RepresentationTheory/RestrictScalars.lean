@@ -30,6 +30,8 @@ taken in `Rep ℤ G`.
   compatible semiring `R` with the same operators.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
+* `Representation.IntertwiningMap.restrictScalars`: a `k`-linear intertwining map, read as an
+  intertwining map of the scalar-restricted representations.
 -/
 
 public section
@@ -74,41 +76,33 @@ theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k 
     (ρ.prod σ).restrictScalars R = (ρ.restrictScalars R).prod (σ.restrictScalars R) := by
   ext g v <;> simp [Representation.restrictScalars_apply]
 
-section IntertwiningRestrictScalars
+namespace IntertwiningMap
 
-variable {S : Type*} [Semiring S] {V₁ V₂ : Type*} [AddCommMonoid V₁]
-  [Module k V₁] [Module S V₁] [AddCommMonoid V₂] [Module k V₂]
-  [Module S V₂] [LinearMap.CompatibleSMul V₁ V₁ S k] [LinearMap.CompatibleSMul V₂ V₂ S k]
-  [LinearMap.CompatibleSMul V₁ V₂ S k]
+variable {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module k V₁] [Module R V₁]
+  [AddCommMonoid V₂] [Module k V₂] [Module R V₂] [LinearMap.CompatibleSMul V₁ V₁ R k]
+  [LinearMap.CompatibleSMul V₂ V₂ R k] [LinearMap.CompatibleSMul V₁ V₂ R k]
   {ρ₁ : Representation k G V₁} {ρ₂ : Representation k G V₂}
 
-/-- The intertwining map between scalar-restricted representations induced by a linear map
-between representations over `k` that intertwines the two actions: the bundled form of the
-`restrictScalars` construction for intertwining maps. -/
-def IntertwiningMap.restrictScalars (f : V₁ →ₗ[k] V₂)
-    (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) :
-    IntertwiningMap (ρ₁.restrictScalars S) (ρ₂.restrictScalars S) :=
-  (f.restrictScalars S).intertwiningMap_of_isIntertwiningMap
-    (ρ₁.restrictScalars S) (ρ₂.restrictScalars S) fun γ v ↦ by
-    simpa [restrictScalars_apply] using hf γ v
+/-- An intertwining map of representations over `k`, read as an intertwining map of the
+representations with scalars restricted to `R`: the representation counterpart of
+`LinearMap.restrictScalars`. -/
+def restrictScalars (f : IntertwiningMap ρ₁ ρ₂) :
+    IntertwiningMap (ρ₁.restrictScalars R) (ρ₂.restrictScalars R) :=
+  (f.toLinearMap.restrictScalars R).intertwiningMap_of_isIntertwiningMap _ _ f.isIntertwining
 
-/-- The bundled scalar-restricted intertwining map applies as the original linear map. -/
+/-- Restricting scalars does not change the values of an intertwining map. -/
 @[simp]
-theorem IntertwiningMap.restrictScalars_apply_coe (f : V₁ →ₗ[k] V₂)
-    (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) (v : V₁) :
-    IntertwiningMap.restrictScalars (S := S) f hf v = f v := by
-  simp [IntertwiningMap.restrictScalars, LinearMap.restrictScalars_apply]
+theorem restrictScalars_apply (f : IntertwiningMap ρ₁ ρ₂) (v : V₁) :
+    f.restrictScalars R v = f v :=
+  (rfl)
 
-/-- The linear map underlying `Representation.IntertwiningMap.restrictScalars` is the
-scalar restriction of the original linear map. -/
+/-- The linear map underlying `f.restrictScalars R` is the scalar restriction of the linear map
+underlying `f`. -/
 @[simp]
-theorem IntertwiningMap.restrictScalars_toLinearMap (f : V₁ →ₗ[k] V₂)
-    (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) :
-    (IntertwiningMap.restrictScalars (S := S) f hf).toLinearMap = f.restrictScalars S :=
-  LinearMap.ext fun v => by
-    simp [IntertwiningMap.toLinearMap_apply, IntertwiningMap.restrictScalars_apply_coe,
-      LinearMap.restrictScalars_apply]
+theorem restrictScalars_toLinearMap (f : IntertwiningMap ρ₁ ρ₂) :
+    (f.restrictScalars R).toLinearMap = f.toLinearMap.restrictScalars R :=
+  (rfl)
 
-end IntertwiningRestrictScalars
+end IntertwiningMap
 
 end Representation

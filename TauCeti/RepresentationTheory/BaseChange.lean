@@ -75,6 +75,12 @@ Scalar extension is also an additive functor on finitely generated representatio
 rings, with comparison isomorphisms for tensor units and tensor products. These constructions apply
 to torsion modules and do not require the coefficient algebra to be flat.
 
+The comparison for tensor products is the equivalence of unbundled representations
+`TauCeti.baseChangeTprodEquiv`, from which the bundled comparisons are built. Scalar extension
+keeps an intertwining map surjective, and keeps a pair `φ, ψ` exact when `ψ` is surjective, for
+every coefficient algebra. If moreover `φ` is injective, then `A ⊗ φ` is injective as soon as the
+target of `ψ` is flat; there the flatness is asked of the module, not of the algebra.
+
 ## Main declarations
 
 * `Representation.baseChange`: scalar extension of a representation.
@@ -111,6 +117,11 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.IntertwiningMap.baseChange`: base change transports an intertwining map.
 * `Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange`: the module map of a
   base-changed intertwining map `f` is `A ⊗ f`.
+* `Representation.IntertwiningMap.baseChange_surjective`,
+  `Representation.IntertwiningMap.baseChange_exact_of_exact` and
+  `Representation.IntertwiningMap.baseChange_injective_of_exact`: base change preserves
+  surjectivity, exactness of a pair with surjective second map, and injectivity of the first map
+  of such a pair when the target of the second is flat.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
 * `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
   equivalent to the original representation.
@@ -126,6 +137,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `TauCeti.baseChangeComapEquiv`: the base change of the permutation module `X →₀ R` is `A[X]`.
 * `Representation.baseChangeRestrictScalarsIntEquiv`: a `ZMod n`-representation is its own
   reduction, `ZMod n ⊗_ℤ ρ.restrictScalars ℤ ≅ ρ`.
+* `TauCeti.baseChangeTprodEquiv`: the base change of a tensor product of representations is the
+  tensor product of the base changes.
 * `TauCeti.baseChangeFDRepHom` and `TauCeti.baseChangeFDRep`: scalar extension of an equivariant
   map, and scalar extension as an additive functor `FDRep k G ⥤ FDRep k' G`.
 * `TauCeti.baseChangeFDRepUnitIso` and `TauCeti.baseChangeFDRepTensorIso`: the comparison
@@ -618,24 +631,13 @@ theorem baseChange_bijective_of_comp_eq_smul
     Function.Bijective (f.baseChange A) :=
   LinearMap.baseChange_bijective_of_comp_eq_smul (LinearMap.ext hgf) (LinearMap.ext hfg) A hr hs
 
-/-- **Base change of a surjective intertwining map is surjective**: if `ψ` is
-surjective, then `A ⊗ ψ` is surjective. This is `LinearMap.lTensor_surjective`
+/-- **Base change of a surjective intertwining map is surjective**: if `f` is
+surjective, then `A ⊗ f` is surjective. This is `LinearMap.lTensor_surjective`
 read on the base-changed intertwining map itself. -/
-theorem baseChange_surjective {V₂ V₃ : Type*} [AddCommMonoid V₂] [Module R V₂]
-    [AddCommMonoid V₃] [Module R V₃]
-    {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
-    {ψ : IntertwiningMap ρ₂ ρ₃}
-    (hψ : Function.Surjective ψ)
-    (A : Type*) [CommSemiring A] [Algebra R A] :
-    Function.Surjective (ψ.baseChange A) := by
-  have hψ' : Function.Surjective ψ.toLinearMap := by
-    rwa [Representation.IntertwiningMap.coe_toLinearMap]
-  have hfun : ⇑(ψ.baseChange A) = ⇑(ψ.toLinearMap.lTensor A) := by
-    funext x
-    rw [← coe_equivLinearMapAsModule_baseChange]
-    exact (equivLinearMapAsModule_apply (ψ.baseChange A) x).symm
-  rw [hfun]
-  exact LinearMap.lTensor_surjective A hψ'
+theorem baseChange_surjective {f : IntertwiningMap ρ σ} (hf : Function.Surjective f)
+    (A : Type*) [Semiring A] [Algebra R A] : Function.Surjective (f.baseChange A) := by
+  rw [coe_baseChange, LinearMap.baseChange_eq_lTensor]
+  exact LinearMap.lTensor_surjective A hf
 
 end Representation.IntertwiningMap
 
@@ -693,7 +695,11 @@ section BaseChangeExact
 
 open TensorProduct
 
-variable {R : Type*} [CommRing R] {G : Type*} [Monoid G]
+variable {R : Type*} [CommRing R] {G : Type*} [Monoid G] {V₁ V₂ V₃ : Type*}
+  [AddCommMonoid V₁] [Module R V₁] [AddCommMonoid V₂] [Module R V₂]
+  [AddCommMonoid V₃] [Module R V₃]
+  {ρ₁ : Representation R G V₁} {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
+  {φ : Representation.IntertwiningMap ρ₁ ρ₂} {ψ : Representation.IntertwiningMap ρ₂ ρ₃}
 
 namespace Representation.IntertwiningMap
 
@@ -702,52 +708,33 @@ map**: if `φ` is injective, the pair `φ, ψ` is exact, `ψ` is surjective and 
 target of `ψ` is flat, then `A ⊗ φ` is injective. This is
 `LinearMap.lTensor_injective_of_exact_of_flat` read on the base-changed intertwining
 maps themselves. -/
-theorem baseChange_injective_of_exact {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [Module R V₁]
-    [AddCommGroup V₂] [Module R V₂] [AddCommGroup V₃] [Module R V₃] [Module.Flat R V₃]
-    {ρ₁ : Representation R G V₁} {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
-    {φ : IntertwiningMap ρ₁ ρ₂} {ψ : IntertwiningMap ρ₂ ρ₃}
+theorem baseChange_injective_of_exact [Module.Flat R V₃]
     (hφ : Function.Injective φ) (hφψ : Function.Exact φ ψ) (hψ : Function.Surjective ψ)
-    (A : Type*) [CommRing A] [Algebra R A] :
+    (A : Type*) [Semiring A] [Algebra R A] :
     Function.Injective (φ.baseChange A) := by
-  have hφ' : Function.Injective φ.toLinearMap := by
-    rwa [Representation.IntertwiningMap.coe_toLinearMap]
-  have hψ' : Function.Surjective ψ.toLinearMap := by
-    rwa [Representation.IntertwiningMap.coe_toLinearMap]
-  have hφψ' : Function.Exact φ.toLinearMap ψ.toLinearMap := by
-    simpa only [Representation.IntertwiningMap.coe_toLinearMap] using hφψ
-  have hfun : ⇑(φ.baseChange A) = ⇑(φ.toLinearMap.lTensor A) := by
-    funext x
-    rw [← coe_equivLinearMapAsModule_baseChange]
-    exact (equivLinearMapAsModule_apply (φ.baseChange A) x).symm
-  rw [hfun]
-  exact LinearMap.lTensor_injective_of_exact_of_flat ψ.toLinearMap hψ' φ.toLinearMap hφ'
-    hφψ' A
+  -- Modules over the ring `R` are additive groups, as Mathlib's exactness lemmas ask.
+  let := Module.addCommMonoidToAddCommGroup R (M := V₁)
+  let := Module.addCommMonoidToAddCommGroup R (M := V₂)
+  let := Module.addCommMonoidToAddCommGroup R (M := V₃)
+  let := Module.addCommMonoidToAddCommGroup R (M := A)
+  rw [coe_baseChange, LinearMap.baseChange_eq_lTensor]
+  exact LinearMap.lTensor_injective_of_exact_of_flat ψ.toLinearMap hψ φ.toLinearMap hφ hφψ A
 
 /-- **Base change of an exact pair of intertwining maps is exact**: if the pair
 `φ, ψ` is exact and `ψ` is surjective, then the pair `A ⊗ φ, A ⊗ ψ` is exact. This
-is `LinearMap.lTensor_exact` read on the base-changed intertwining maps
-themselves. -/
-theorem baseChange_exact_of_exact {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [Module R V₁]
-    [AddCommGroup V₂] [Module R V₂] [AddCommGroup V₃] [Module R V₃]
-    {ρ₁ : Representation R G V₁} {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
-    {φ : IntertwiningMap ρ₁ ρ₂} {ψ : IntertwiningMap ρ₂ ρ₃}
+is `lTensor_exact` read on the base-changed intertwining maps themselves. -/
+theorem baseChange_exact_of_exact
     (hφψ : Function.Exact φ ψ) (hψ : Function.Surjective ψ)
-    (A : Type*) [CommRing A] [Algebra R A] :
+    (A : Type*) [Semiring A] [Algebra R A] :
     Function.Exact (φ.baseChange A) (ψ.baseChange A) := by
-  have hψ' : Function.Surjective ψ.toLinearMap := by
-    rwa [Representation.IntertwiningMap.coe_toLinearMap]
-  have hφψ' : Function.Exact φ.toLinearMap ψ.toLinearMap := by
-    simpa only [Representation.IntertwiningMap.coe_toLinearMap] using hφψ
-  have hfunφ : ⇑(φ.baseChange A) = ⇑(φ.toLinearMap.lTensor A) := by
-    funext x
-    rw [← coe_equivLinearMapAsModule_baseChange]
-    exact (equivLinearMapAsModule_apply (φ.baseChange A) x).symm
-  have hfunψ : ⇑(ψ.baseChange A) = ⇑(ψ.toLinearMap.lTensor A) := by
-    funext x
-    rw [← coe_equivLinearMapAsModule_baseChange]
-    exact (equivLinearMapAsModule_apply (ψ.baseChange A) x).symm
-  rw [hfunφ, hfunψ]
-  exact lTensor_exact A hφψ' hψ'
+  -- Modules over the ring `R` are additive groups, as Mathlib's exactness lemmas ask.
+  let := Module.addCommMonoidToAddCommGroup R (M := V₁)
+  let := Module.addCommMonoidToAddCommGroup R (M := V₂)
+  let := Module.addCommMonoidToAddCommGroup R (M := V₃)
+  let := Module.addCommMonoidToAddCommGroup R (M := A)
+  rw [coe_baseChange, coe_baseChange, LinearMap.baseChange_eq_lTensor,
+    LinearMap.baseChange_eq_lTensor]
+  exact lTensor_exact A (f := φ.toLinearMap) (g := ψ.toLinearMap) hφψ hψ
 
 end Representation.IntertwiningMap
 
@@ -1147,6 +1134,24 @@ theorem baseChangeTprodEquiv_tmul {V W : Type*} [AddCommMonoid V] [Module k V]
     (a : k') (v : V) (w : W) :
     baseChangeTprodEquiv k' ρ σ (a ⊗ₜ (v ⊗ₜ w)) = (a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w) :=
   AlgebraTensorModule.distribBaseChange_tmul k k' v w a
+
+/-- The linear equivalence underlying `TauCeti.baseChangeTprodEquiv` is
+`AlgebraTensorModule.distribBaseChange`. -/
+@[simp]
+theorem toLinearEquiv_baseChangeTprodEquiv {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W) :
+    (baseChangeTprodEquiv k' ρ σ).toLinearEquiv =
+      AlgebraTensorModule.distribBaseChange k k' V W :=
+  (rfl)
+
+/-- On pure tensors, the inverse of `TauCeti.baseChangeTprodEquiv` multiplies the two
+coefficients: it sends `(a ⊗ₜ v) ⊗ₜ (b ⊗ₜ w)` to `(a * b) ⊗ₜ (v ⊗ₜ w)`. -/
+@[simp]
+theorem baseChangeTprodEquiv_symm_tmul {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W)
+    (a b : k') (v : V) (w : W) :
+    (baseChangeTprodEquiv k' ρ σ).symm ((a ⊗ₜ v) ⊗ₜ (b ⊗ₜ w)) = (a * b) ⊗ₜ (v ⊗ₜ w) :=
+  AlgebraTensorModule.distribBaseChange_symm_tmul k k' v w a b
 
 end BaseChangeTprod
 
