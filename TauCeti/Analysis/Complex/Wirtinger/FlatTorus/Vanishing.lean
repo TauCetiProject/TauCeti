@@ -23,12 +23,12 @@ gives
 `∫ u ∂bar u = 0`
 
 over the fundamental domain in lattice coordinates
-(`TauCeti.setIntegral_mul_conjWirtingerDeriv_eq_zero`). Hence
+(`ContDiff.setIntegral_mul_conjWirtingerDeriv_eq_zero`). Hence
 `∫ u (∂bar u + τ conj u) = τ ∫ |u|²` for every constant `τ`
-(`TauCeti.setIntegral_mul_conjWirtingerDeriv_add_mul_conj`). If `u` nearly solves
+(`ContDiff.setIntegral_mul_conjWirtingerDeriv_add_mul_conj`). If `u` nearly solves
 `∂bar u = -τ conj u` for a constant `τ`, then `u ∂bar u` is nearly `-τ |u|²`, whose integral is not
 zero unless `u` is: if `|∂bar u + τ conj u| < |τ| |u|` wherever `u ≠ 0`, then `u = 0`
-(`TauCeti.eq_zero_of_norm_conjWirtingerDeriv_add_mul_conj_lt`).
+(`ContDiff.eq_zero_of_norm_conjWirtingerDeriv_add_mul_conj_lt`).
 
 In particular a real Cauchy–Riemann equation `∂bar u + ν u + μ conj u = 0` has no nonzero solution
 of this kind as soon as `|ν| + |μ - τ| < |τ|` everywhere. The bound does not involve the periods,
@@ -37,10 +37,10 @@ section of the same flat line as `u`.
 
 ## Main results
 
-* `TauCeti.setIntegral_mul_conjWirtingerDeriv_eq_zero`: `∫ u ∂bar u = 0` for real twists.
-* `TauCeti.setIntegral_mul_conjWirtingerDeriv_add_mul_conj`: the energy identity
+* `ContDiff.setIntegral_mul_conjWirtingerDeriv_eq_zero`: `∫ u ∂bar u = 0` for real twists.
+* `ContDiff.setIntegral_mul_conjWirtingerDeriv_add_mul_conj`: the energy identity
   `∫ u (∂bar u + τ conj u) = τ ∫ |u|²`.
-* `TauCeti.eq_zero_of_norm_conjWirtingerDeriv_add_mul_conj_lt`: the vanishing theorem.
+* `ContDiff.eq_zero_of_norm_conjWirtingerDeriv_add_mul_conj_lt`: the vanishing theorem.
 
 ## References
 
@@ -59,7 +59,7 @@ variable {ω₁ ω₂ : ℂ} {ε₁ ε₂ : ℤˣ} {u : ℂ → ℂ}
 /-- **The square of a section of a flat real line has no `∂bar`-integral.** Let `ω₁, ω₂` be
 linearly independent over `ℝ` and let `u` be `C¹` with `u (z + ω₁) = ± u z` and
 `u (z + ω₂) = ± u z`. Then `∫ u ∂bar u = 0` over the fundamental domain in lattice coordinates. -/
-theorem setIntegral_mul_conjWirtingerDeriv_eq_zero (hu : ContDiff ℝ 1 u)
+theorem _root_.ContDiff.setIntegral_mul_conjWirtingerDeriv_eq_zero (hu : ContDiff ℝ 1 u)
     (hω : (conj ω₁ * ω₂).im ≠ 0) (hu₁ : ∀ z, u (z + ω₁) = ε₁ • u z)
     (hu₂ : ∀ z, u (z + ω₂) = ε₂ • u z) :
     ∫ p in Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
@@ -76,19 +76,11 @@ theorem setIntegral_mul_conjWirtingerDeriv_eq_zero (hu : ContDiff ℝ 1 u)
   simp only [wirtingerDeriv_conj_comp_apply, conj_conj, mul_comm _ (u _)] at h
   exact self_eq_neg.1 h
 
-/-- A continuous function on the plane is integrable over the fundamental domain in lattice
-coordinates. -/
-private theorem integrableOn_comp_ofReal_fst_mul_add {E : Type*} [NormedAddCommGroup E] {f : ℂ → E}
-    (hf : Continuous f) :
-    IntegrableOn (fun p : ℝ × ℝ ↦ f (p.1 * ω₁ + p.2 * ω₂)) (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :=
-  (hf.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).continuousOn.integrableOn_compact
-    (isCompact_Icc.prod isCompact_Icc)
-
 /-- **The energy identity for a constant conjugate-linear term.** Let `ω₁, ω₂` be linearly
 independent over `ℝ`, let `u` be `C¹` with `u (z + ω₁) = ± u z` and `u (z + ω₂) = ± u z`, and let
 `τ` be a complex constant. Then `∫ u (∂bar u + τ conj u) = τ ∫ |u|²` over the fundamental domain in
 lattice coordinates. -/
-theorem setIntegral_mul_conjWirtingerDeriv_add_mul_conj (hu : ContDiff ℝ 1 u)
+theorem _root_.ContDiff.setIntegral_mul_conjWirtingerDeriv_add_mul_conj (hu : ContDiff ℝ 1 u)
     (hω : (conj ω₁ * ω₂).im ≠ 0) (hu₁ : ∀ z, u (z + ω₁) = ε₁ • u z)
     (hu₂ : ∀ z, u (z + ω₂) = ε₂ • u z) (τ : ℂ) :
     ∫ p in Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, u (p.1 * ω₁ + p.2 * ω₂) *
@@ -103,16 +95,16 @@ theorem setIntegral_mul_conjWirtingerDeriv_add_mul_conj (hu : ContDiff ℝ 1 u)
   have h₂ : Continuous fun z ↦ τ * ((‖u z‖ ^ 2 : ℝ) : ℂ) :=
     (continuous_ofReal.comp (hu.continuous.norm.pow 2)).const_mul τ
   simp only [hsplit]
-  rw [integral_add (integrableOn_comp_ofReal_fst_mul_add h₁)
-      (integrableOn_comp_ofReal_fst_mul_add h₂),
-    setIntegral_mul_conjWirtingerDeriv_eq_zero hu hω hu₁ hu₂, zero_add, integral_const_mul,
+  rw [integral_add h₁.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
+      h₂.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul,
+    hu.setIntegral_mul_conjWirtingerDeriv_eq_zero hω hu₁ hu₂, zero_add, integral_const_mul,
     integral_complex_ofReal]
 
 /-- **Vanishing for a dominant conjugate-linear term.** Let `ω₁, ω₂` be linearly independent over
 `ℝ`, let `u` be `C¹` with `u (z + ω₁) = ± u z` and `u (z + ω₂) = ± u z`, and let `τ` be a complex
 constant. If `|∂bar u + τ conj u| < |τ| |u|` at every point where `u` does not vanish, then
 `u = 0`. -/
-theorem eq_zero_of_norm_conjWirtingerDeriv_add_mul_conj_lt (hu : ContDiff ℝ 1 u)
+theorem _root_.ContDiff.eq_zero_of_norm_conjWirtingerDeriv_add_mul_conj_lt (hu : ContDiff ℝ 1 u)
     (hω : (conj ω₁ * ω₂).im ≠ 0) (hu₁ : ∀ z, u (z + ω₁) = ε₁ • u z)
     (hu₂ : ∀ z, u (z + ω₂) = ε₂ • u z) {τ : ℂ}
     (hτ : ∀ z, u z ≠ 0 → ‖conjWirtingerDeriv u z 1 + τ * conj (u z)‖ < ‖τ‖ * ‖u z‖) :
@@ -148,15 +140,15 @@ theorem eq_zero_of_norm_conjWirtingerDeriv_add_mul_conj_lt (hu : ContDiff ℝ 1 
     refine le_antisymm ?_ (integral_nonneg fun p ↦ hnonneg _)
     have hle := norm_integral_le_integral_norm
       (μ := volume.restrict (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) fun p ↦ r (p.1 * ω₁ + p.2 * ω₂)
-    rw [setIntegral_mul_conjWirtingerDeriv_add_mul_conj hu hω hu₁ hu₂, norm_mul, norm_real,
+    rw [hu.setIntegral_mul_conjWirtingerDeriv_add_mul_conj hω hu₁ hu₂, norm_mul, norm_real,
       Real.norm_of_nonneg (integral_nonneg fun p ↦ sq_nonneg _)] at hle
-    rw [integral_sub (integrableOn_comp_ofReal_fst_mul_add hsq)
-      (integrableOn_comp_ofReal_fst_mul_add hrc.norm), integral_const_mul]
+    rw [integral_sub hsq.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
+      hrc.norm.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul, integral_const_mul]
     exact sub_nonpos.2 hle
   -- So the defect vanishes on the fundamental domain, in particular at `0`.
   have h0 := Measure.eqOn_of_ae_eq
     ((setIntegral_eq_zero_iff_of_nonneg_ae (ae_of_all _ fun p ↦ hnonneg _)
-      (integrableOn_comp_ofReal_fst_mul_add hgc)).1 hgint)
+      hgc.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul).1 hgint)
     (hgc.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).continuousOn continuousOn_const
     (by rw [interior_prod_eq, closure_prod_eq, interior_Icc, closure_Ioo zero_ne_one])
     (show ((0 : ℝ), (0 : ℝ)) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 by simp)

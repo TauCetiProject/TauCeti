@@ -32,10 +32,6 @@ complete field, `IsCompactOperator.zero_mem_spectrum` uses
 `IsCompactOperator.finiteDimensional_of_norm_le_mul_norm` to put zero in the spectrum without
 requiring completeness of the space.
 
-For an isomorphism `T` and a compact operator `B`, the parameters `t` at which `T + t • B` fails to
-be injective are the negative inverses of nonzero eigenvalues of `T⁻¹ B`, so only finitely many lie
-in any ball (`IsCompactOperator.finite_not_injective_add_smul`).
-
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
@@ -95,33 +91,6 @@ theorem countable_eigenvalues (hK : IsCompactOperator K) :
   · exact Or.inl hzero
   · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (norm_pos_iff.mpr hzero)
     exact Or.inr (Set.mem_iUnion.mpr ⟨n, hμ, hn.le⟩)
-
-/-- **Degenerate parameters of an affine family with compact direction.** Let `T : E ≃L[𝕜] F` be
-an isomorphism and `B : E →L[𝕜] F` a compact operator. In every ball of `𝕜`, only finitely many
-parameters `t` make `T + t • B` fail to be injective: these `t` are nonzero, and `-t⁻¹` is then an
-eigenvalue of the compact operator `T⁻¹ B`. Neither the scalar field nor the spaces need to be
-complete. -/
-theorem finite_not_injective_add_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (T : E ≃L[𝕜] F) {B : E →L[𝕜] F} (hB : IsCompactOperator B) (r : ℝ) :
-    {t : 𝕜 | ‖t‖ ≤ r ∧ ¬ Function.Injective ((T : E →L[𝕜] F) + t • B)}.Finite := by
-  have hK : IsCompactOperator ((T.symm : F →L[𝕜] E).comp B) := hB.clm_comp (T.symm : F →L[𝕜] E)
-  refine Set.Finite.of_finite_image (f := fun t ↦ -t⁻¹)
-    ((hK.finite_eigenvalues_norm_ge (ε := (max r 1)⁻¹) (by positivity)).subset ?_)
-    (fun a _ b _ hab ↦ inv_injective (neg_injective hab))
-  rintro _ ⟨t, ⟨htr, hinj⟩, rfl⟩
-  rw [injective_iff_map_eq_zero] at hinj
-  push Not at hinj
-  obtain ⟨x, hx, hx0⟩ := hinj
-  have hx' : x + t • T.symm (B x) = 0 := by simpa using congrArg T.symm hx
-  have ht : t ≠ 0 := by
-    rintro rfl
-    exact hx0 (by simpa using hx')
-  refine ⟨Module.End.hasEigenvalue_of_hasEigenvector (x := x)
-    ⟨Module.End.mem_eigenspace_iff.2 ?_, hx0⟩, ?_⟩
-  · change T.symm (B x) = -t⁻¹ • x
-    rw [neg_smul, ← smul_neg, ← eq_neg_of_add_eq_zero_right hx', inv_smul_smul₀ ht]
-  · rw [norm_neg, norm_inv]
-    exact inv_anti₀ (norm_pos_iff.2 ht) (htr.trans (le_max_left _ _))
 
 /-- Zero belongs to the spectrum of a compact operator on an infinite-dimensional normed space
 over a complete field, even when the space is not complete (Kress, Theorem 3.9). -/

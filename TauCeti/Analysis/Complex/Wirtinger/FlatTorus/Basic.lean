@@ -249,6 +249,14 @@ theorem continuous_ofReal_fst_mul_add_ofReal_snd_mul :
   ((continuous_ofReal.comp continuous_fst).mul continuous_const).add
     ((continuous_ofReal.comp continuous_snd).mul continuous_const)
 
+/-- A continuous function on the plane is integrable over the fundamental domain in lattice
+coordinates. -/
+theorem _root_.Continuous.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul {E : Type*}
+    [NormedAddCommGroup E] {f : ℂ → E} (hf : Continuous f) :
+    IntegrableOn (fun p : ℝ × ℝ ↦ f (p.1 * ω₁ + p.2 * ω₂)) (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :=
+  (hf.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).continuousOn.integrableOn_compact
+    (isCompact_Icc.prod isCompact_Icc)
+
 /-- **Twisted Wirtinger inequality along the second lattice direction.** If `u` is `C¹` and
 `u (z + ω₂) = exp (2πiθ₂) u z`, the derivative of `u` along `ω₂` controls `u` in `L²` over the
 fundamental domain, in lattice coordinates. -/
