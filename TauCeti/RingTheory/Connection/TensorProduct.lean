@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Flat
 
-import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Tensor products of module connections
@@ -259,19 +259,10 @@ theorem contract_tensor_pow_tmul [Module R M] [IsScalarTower R A M]
       ∑ j ∈ Finset.range (k + 1),
         (k.choose j) •
           (((c.contract φ ^ j) m) ⊗ₜ[A] ((c'.contract φ ^ (k - j)) n)) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, map_sum]
-    simp only [map_nsmul, contract_tensor_tmul, nsmul_add, Finset.sum_add_distrib]
-    rw [Finset.sum_choose_succ_nsmul (fun i j ↦
-      ((c.contract φ ^ i) m) ⊗ₜ[A] ((c'.contract φ ^ j) n)) k, add_comm]
-    congr 1
-    · refine Finset.sum_congr rfl fun j hj ↦ ?_
-      have hjle : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      rw [Nat.sub_add_comm hjle, pow_succ', mul_apply_eq_comp]
-    · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [pow_succ', mul_apply_eq_comp]
+  rw [Module.End.pow_apply_of_leibniz (B := fun (m : M) (n : N) ↦ m ⊗ₜ[A] n)
+      (contract_tensor_tmul c c' φ),
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦
+      k.choose i • (((c.contract φ ^ i) m) ⊗ₜ[A] ((c'.contract φ ^ j) n)))]
 
 end Semiring
 
