@@ -51,8 +51,9 @@ directly, since searching for them through the generic instances exceeds the def
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.triangleLift_of_isArrow`: for an arrow, the lift is
-  `IsArrow.formLift`.
+* `TauCeti.OneSidedBound.AdmissibleData.triangleLift_of_isArrow`,
+  `TauCeti.OneSidedBound.AdmissibleData.triangleLift_of_not_isArrow`: for an arrow, the lift is
+  `IsArrow.formLift`, and otherwise it is `0`.
 
 ## Provenance
 
@@ -183,6 +184,7 @@ def triangleLift {m : ℕ} (z : Bool) (i n : ℕ) (υ : U →ₜ* Circle)
 
 /-- If the datum of the triangle is an arrow, the lift of the triangle is the lift of forms
 `IsArrow.formLift` by it. -/
+@[simp]
 theorem triangleLift_of_isArrow {m : ℕ} {z : Bool} {i n : ℕ} {υ : U →ₜ* Circle}
     {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
     {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
@@ -194,5 +196,19 @@ theorem triangleLift_of_isArrow {m : ℕ} {z : Bool} {i n : ℕ} {υ : U →ₜ*
       (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1)) (triangleDatum W z i n ξ)) :
     triangleLift h₄ h₇ W T z i n υ ξ hχ hθ = h_arr.formLift :=
   FramedHermitianSpace.ThetaKernel.arrowLift_of_isArrow h_arr
+
+/-- If the datum of the triangle is not an arrow, the lift of the triangle is `0`. -/
+@[simp]
+theorem triangleLift_of_not_isArrow {m : ℕ} {z : Bool} {i n : ℕ} {υ : U →ₜ* Circle}
+    {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
+    {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1}
+    {θ : W.spaceOfData (pairSigns (D.gridSign z i 0 (n + 1)) (D.gridSign z i 0 n)) →L[ℂ] ℂ}
+    {hθ : ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W i z 0 n).hom (D.gridSpace W i z 0 (n + 1))).rationalVectors θ}
+    (h_arr : ¬(triangleKernel h₄ h₇ W z i n υ ξ hχ hθ).IsArrow (triangleMeasure W T z i n)
+      (T.μ z i n) (T.μ z i (n + 1)) (T.e z i n) (T.e z i (n + 1)) (triangleDatum W z i n ξ)) :
+    triangleLift h₄ h₇ W T z i n υ ξ hχ hθ = 0 :=
+  FramedHermitianSpace.ThetaKernel.arrowLift_of_not_isArrow h_arr
 
 end TauCeti.OneSidedBound.AdmissibleData

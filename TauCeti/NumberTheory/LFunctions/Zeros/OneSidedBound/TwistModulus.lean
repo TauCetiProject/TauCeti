@@ -200,21 +200,16 @@ auxiliary places of `D` and the places of `ξ`, which contain no conjugate pair
 theorem isConjFree_ofIdeal_twistModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
     (c : ℕ) : (Modulus.ofIdeal (D.twistModulus ξ c) (D.twistModulus_ne_bot ξ c)).IsConjFree := by
   classical
-  -- Every place of the modulus divides `D.twistModulus ξ (c + 1) ≤ D.twistModulus ξ c`.
-  have hsub (w : HeightOneSpectrum (𝓞 E))
-      (hw : w ∈ (Modulus.ofIdeal (D.twistModulus ξ c) (D.twistModulus_ne_bot ξ c)).support) :
-      w ∈ ((D.auxiliaryPrimePlaces ∪ ξ.modulus : Finset _) : Set (HeightOneSpectrum (𝓞 E))) := by
-    rw [Modulus.mem_support_iff, Modulus.ofIdeal_finitePart, Ideal.dvd_iff_le] at hw
+  -- A place dividing `D.twistModulus ξ c` divides `D.twistModulus ξ (c + 1)`.
+  have hsub (w : HeightOneSpectrum (𝓞 E)) (hw : D.twistModulus ξ c ≤ w.asIdeal) :
+      w ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _) := by
     have hle : D.twistModulus ξ (c + 1) ≤ D.twistModulus ξ c := by
       rw [twistModulus_def, twistModulus_def]
       exact Ideal.mul_mono_left (Ideal.pow_le_pow_right c.le_succ)
+    rw [← Finset.coe_union]
     exact Finset.mem_coe.mpr ((D.twistModulus_le_asIdeal_iff ξ c.succ_ne_zero w).mp (hle.trans hw))
-  rw [Modulus.isConjFree_def]
-  intro w hw hcw
-  refine Set.disjoint_left.mp (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ)
-    (by simpa only [Finset.coe_union] using hsub _ hcw) ?_
-  rw [HeightOneSpectrum.conjPlace_eq_smul]
-  exact Set.smul_mem_smul_set (by simpa only [Finset.coe_union] using hsub _ hw)
+  exact Modulus.isConjFree_iff.mpr fun w hw hw' ↦ HeightOneSpectrum.conjPlace_notMem_of_disjoint
+    (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) (hsub w hw) (hsub _ hw')
 
 /-- If `1 ≤ m`, `c ≠ 0`, and `ν` has weight `γ` and tame part
 `ψ * ξ.toTameCharacter.residueCharacterAt` on `D.auxiliaryPrimePlaces ∪ ξ.modulus` with `ψ`

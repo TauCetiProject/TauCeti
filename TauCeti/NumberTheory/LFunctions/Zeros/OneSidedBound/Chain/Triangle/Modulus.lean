@@ -71,6 +71,11 @@ theorem triangleRayModulus_finitePart {m : ℕ} (z : Bool)
     (D.triangleRayModulus z ξ).finitePart = D.triangleModulus z ξ :=
   (rfl)
 
+/-- The triangle ray modulus has no infinite places. -/
+theorem triangleRayModulus_infinitePart {m : ℕ} (z : Bool)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) : (D.triangleRayModulus z ξ).infinitePart = ∅ :=
+  Modulus.ofIdeal_infinitePart _ _
+
 /-- The places of the triangle ray modulus are the auxiliary prime places and the places of the
 twist `ξ'`, with `ξ' = ξ` in the grid `false` and `ξ' = 1` in the grid `true`
 (`mem_support_ofIdeal_twistModulus_iff`). -/
