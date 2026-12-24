@@ -54,9 +54,9 @@ section Fibers
 variable {S X : Scheme.{u}} {π : X ⟶ S} [IsSeparated π] [SmoothOfRelativeDimension 1 π]
   {s : S ⟶ X} (hs : s ≫ π = 𝟙 _) (n : ℕ)
 
-/-- **`𝒪(n s)` on a genus-one fibre.** On a connected smooth proper fibre of genus one over a
-field `k`, the pullback of `𝒪(n s)` for `n > 0` has vanishing first cohomology and global sections
-of dimension `n`. -/
+/-- **`𝒪(n s)` on a genus-one fibre.** Let `Y` be a connected proper fibre over a field `k` with
+`H¹(Y, 𝒪_Y)` finite-dimensional and genus one. Then the pullback of `𝒪(n s)` to `Y` for `n > 0` has
+vanishing first cohomology and global sections of dimension `n`. -/
 theorem cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one (hn : 0 < n) (k : Type u)
     [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
     [ConnectedSpace Y] [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial Y).obj 1)]
@@ -96,9 +96,12 @@ variable {R : Type u} [CommRing R]
   (hInter : IsAffineOpen (U ⊓ V)) (hUV : U ⊔ V = ⊤)
 
 include hU hV hInter hUV in
-/-- **Cohomology and base change for `𝒪(n s)` on a genus-one family.** For `n > 0`, if the closed
-fibres have genus one, then the global sections of `𝒪(n s)` are finite projective, its first
-cohomology vanishes, and its global sections commute with every base change. -/
+/-- **Cohomology and base change for `𝒪(n s)` on a genus-one family.** Let `X` be a proper smooth
+curve over `Spec R` with geometrically connected fibres and a section `s`, covered by two affine
+opens with affine intersection, and let `n > 0`. If the global sections of `𝒪(n s)` are finitely
+presented, its first cohomology is finite and the closed fibres have genus one, then the global
+sections of `𝒪(n s)` are finite projective, its first cohomology vanishes, and its global sections
+commute with base change to every `R`-algebra. -/
 theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn : 0 < n)
     [Module.FinitePresentation R (Cohomology (sectionDivisorLineBundle hs n).obj 0)]
     [Module.Finite R (Cohomology (sectionDivisorLineBundle hs n).obj 1)]

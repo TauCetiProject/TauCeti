@@ -17,9 +17,11 @@ import Mathlib.Tactic.FinCases
 Let `L` be an invertible sheaf on a scheme and `z`, `x`, `y` global sections of `L`, `L²` and
 `L³`, of weights one, two and three. Their six products of weight six,
 `z⁶, xz⁴, yz³, x²z², xyz, x³`, are sections of `L⁶`
-(`TauCeti.AlgebraicGeometry.weierstrassPoleMonomials`); for the zero section `[0]` of an elliptic
-curve and sections of `𝒪(n[0])` with poles of orders one, two and three along it, they are the
-monomials in which the pole-order-six relation for `y²` is written.
+(`TauCeti.AlgebraicGeometry.weierstrassPoleMonomials`). For the zero section `[0]` of an elliptic
+curve, take `L = 𝒪([0])`, let `z` be its canonical section, which is the function `1` and vanishes
+along `[0]` as a section of `L`, and let `x` and `y` be functions with poles of orders two and
+three along `[0]`. Then these products are the monomials in which the pole-order-six relation for
+`y²` is written.
 
 Near every point, a single frame `e` of `L` writes `z = a e`, `x = b e²` and `y = d e³`
 (`TauCeti.AlgebraicGeometry.exists_weierstrassPole_frame`), and then each monomial is the
