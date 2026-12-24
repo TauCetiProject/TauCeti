@@ -27,14 +27,16 @@ the size of its support. For an arbitrary orthogonal system of an orthogonality 
 monic polynomials `p_n / k_n` are recurrence polynomials as well. Telescoping
 `β_n = h_n / h_{n-1}` gives `h_n = h_0 β_1 ⋯ β_n`.
 
-The orthonormal polynomials `q_n = h_n^{-1/2} p_n` satisfy the symmetric recurrence
-`x q_{n+1} = √β_{n+2} q_{n+2} + α_{n+1} q_{n+1} + √β_{n+1} q_n` (DLMF 18.2.11_7–18.2.11_8), whose
-coefficients are the entries of the symmetric Jacobi matrix of `μ`.
+The orthonormal polynomials `q_n = h_n^{-1/2} p_n` have the second-form coefficients `√β_{n+1}`,
+`α_n` and `√β_n`, the entries of the symmetric Jacobi matrix of `μ`; their recurrence
+(DLMF 18.2.11_7–18.2.11_8) is proved in `TauCeti.Analysis.OrthogonalPolynomials.FiniteSupport`.
 
-Finally, for any measure all of whose monomials lie in `L²(μ)`, the Gram–Schmidt recursion that
-defines `monic μ` is the one of `InnerProductSpace.gramSchmidt` applied to the classes of the
-monomials in `L²(μ)`: the class of `monic μ n` is the `n`-th Gram–Schmidt vector, and the class
-of `orthonormal μ n` is the `n`-th normalized Gram–Schmidt vector.
+Finally, a real-linear map `Φ` from the polynomials to an inner product space that carries the
+pairing of `μ` to the inner product carries the Gram–Schmidt recursion that defines `monic μ` to
+the one of `InnerProductSpace.gramSchmidt` applied to `Φ 1, Φ x, Φ x², …`. For a measure all of
+whose monomials lie in `L²(μ)`, the class of `monic μ n` in `L²(μ)` is therefore the `n`-th
+Gram–Schmidt vector of the classes of the monomials, and the class of `orthonormal μ n` is the
+`n`-th normalized Gram–Schmidt vector.
 
 ## Main definitions
 
@@ -51,7 +53,9 @@ of `orthonormal μ n` is the `n`-th normalized Gram–Schmidt vector.
 * `normSq_monic_eq_mul_prod`: `h_n = h_0 β_1 ⋯ β_n`.
 * `recA_orthonormal`, `recB_orthonormal`, `recC_orthonormal`: the second-form coefficients of the
   orthonormal system are `√β_{n+1}`, `α_n` and `√β_n`.
-* `X_mul_orthonormal`: the recurrence of the orthonormal polynomials.
+* `map_monic_eq_gramSchmidt`, `map_orthonormal_eq_gramSchmidtNormed`: an isometry `Φ` of the
+  polynomials carries `monic μ n` and `orthonormal μ n` to `InnerProductSpace.gramSchmidt` and
+  `InnerProductSpace.gramSchmidtNormed` of `Φ 1, Φ x, Φ x², …`.
 * `inner_polynomialEvalLp`: the `L²` inner product of two polynomials is their pairing.
 * `polynomialEvalLp_monic`, `polynomialEvalLp_orthonormal`: the classes of `monic μ n` and
   `orthonormal μ n` in `L²(μ)` are `InnerProductSpace.gramSchmidt` and
@@ -205,17 +209,49 @@ theorem recC_orthonormal (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
   rw [recC_succ, (orthonormal_spec hμ).2.1, (orthonormal_spec hμ).2.1, mul_one, div_one,
     recA_orthonormal]
 
-/-- **The orthonormal recurrence** (Gautschi, Theorem 1.29; DLMF 18.2.11_7–18.2.11_8). For an
-orthogonality measure, the orthonormal polynomials `q_n` satisfy
-`x q_0 = √β_1 q_1 + α_0 q_0` and `x q_{n+1} = √β_{n+2} q_{n+2} + α_{n+1} q_{n+1} + √β_{n+1} q_n`. -/
-theorem X_mul_orthonormal (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
-    X * orthonormal μ 0 = C √(beta μ 1) * orthonormal μ 1 + C (alpha μ 0) * orthonormal μ 0 ∧
-      X * orthonormal μ (n + 1) = C √(beta μ (n + 2)) * orthonormal μ (n + 2) +
-        C (alpha μ (n + 1)) * orthonormal μ (n + 1) + C √(beta μ (n + 1)) * orthonormal μ n := by
-  simpa only [recA_orthonormal, recB_orthonormal, recC_orthonormal hμ] using
-    X_mul_eq_recurrence hμ (orthonormal_spec hμ).1 n
+/-! ## Comparison with Gram–Schmidt -/
 
-/-! ## Comparison with Gram–Schmidt in `L²(μ)` -/
+section GramSchmidt
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [Module ℝ E]
+  [IsScalarTower ℝ 𝕜 E] (Φ : ℝ[X] →ₗ[ℝ] E)
+  (hΦ : ∀ p q : ℝ[X], inner 𝕜 (Φ p) (Φ q) = (pairing μ p q : 𝕜))
+include hΦ
+
+omit [IsScalarTower ℝ 𝕜 E] in
+/-- For a real-linear map `Φ` from the polynomials to an inner product space that carries the
+pairing of `μ` to the inner product, the squared norm of `Φ p` is the pairing `⟨p, p⟩`. -/
+private theorem norm_sq_map_eq_pairing (p : ℝ[X]) : ‖Φ p‖ ^ 2 = pairing μ p p := by
+  rw [← RCLike.ofReal_inj (K := 𝕜), RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K, hΦ]
+
+/-- **Gram–Schmidt commutes with an isometry of the polynomials.** For a real-linear map `Φ`
+from the polynomials to an inner product space over `𝕜` that carries the pairing of `μ` to the
+inner product, `Φ (monic μ n)` is the `n`-th Gram–Schmidt vector of `Φ 1, Φ x, Φ x², …`: the
+Gram–Schmidt recursion defining `monic μ` is carried to the one of
+`InnerProductSpace.gramSchmidt`. -/
+theorem map_monic_eq_gramSchmidt (n : ℕ) :
+    Φ (monic μ n) = InnerProductSpace.gramSchmidt 𝕜 (fun k : ℕ => Φ (X ^ k)) n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    have h := InnerProductSpace.gramSchmidt_def'' 𝕜 (fun k : ℕ => Φ (X ^ k)) n
+    rw [eq_sub_of_add_eq h.symm, monic_def, map_sub, map_sum, Nat.Iio_eq_range, Finset.sum_range]
+    refine congrArg _ (Finset.sum_congr rfl fun k _ => ?_)
+    -- the Gram–Schmidt coefficient is the real coefficient of `monic μ n`
+    rw [map_smul, ← ih k k.isLt, ← RCLike.ofReal_pow, norm_sq_map_eq_pairing Φ hΦ, hΦ,
+      pairing_comm, RCLike.real_smul_eq_coe_smul (K := 𝕜), RCLike.ofReal_div]
+
+/-- **Normalized Gram–Schmidt commutes with an isometry of the polynomials.** For a real-linear
+map `Φ` from the polynomials to an inner product space over `𝕜` that carries the pairing of `μ`
+to the inner product, `Φ (orthonormal μ n)` is the `n`-th normalized Gram–Schmidt vector of
+`Φ 1, Φ x, Φ x², …`. -/
+theorem map_orthonormal_eq_gramSchmidtNormed (n : ℕ) :
+    Φ (orthonormal μ n) =
+      InnerProductSpace.gramSchmidtNormed 𝕜 (fun k : ℕ => Φ (X ^ k)) n := by
+  rw [InnerProductSpace.gramSchmidtNormed, ← map_monic_eq_gramSchmidt Φ hΦ, orthonormal_def,
+    ← smul_eq_C_mul, map_smul, RCLike.real_smul_eq_coe_smul (K := 𝕜), normSq_def,
+    ← norm_sq_map_eq_pairing Φ hΦ, Real.sqrt_sq (norm_nonneg _), RCLike.ofReal_inv]
+
+end GramSchmidt
 
 section L2
 
@@ -234,24 +270,16 @@ theorem inner_polynomialEvalLp (p q : ℝ[X]) :
 Gram–Schmidt vector of the classes of the monomials `1, x, x², …`. -/
 theorem polynomialEvalLp_monic (n : ℕ) :
     polynomialEvalLp ℝ hmom (monic μ n) =
-      InnerProductSpace.gramSchmidt ℝ (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    have h := InnerProductSpace.gramSchmidt_def'' ℝ
-      (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n
-    rw [eq_sub_of_add_eq h.symm, monic_def, map_sub, map_sum, Nat.Iio_eq_range, Finset.sum_range]
-    refine congrArg _ (Finset.sum_congr rfl fun k _ => ?_)
-    simp [← inner_polynomialEvalLp hmom, ih k k.isLt, real_inner_comm]
+      InnerProductSpace.gramSchmidt ℝ (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n :=
+  map_monic_eq_gramSchmidt _ (inner_polynomialEvalLp hmom) n
 
 /-- **The orthonormal polynomials as Gram–Schmidt vectors.** When every monomial lies in
 `L²(μ)`, the class of `orthonormal μ n` in `L²(μ)` is the `n`-th normalized Gram–Schmidt vector
 of the classes of the monomials `1, x, x², …`. -/
 theorem polynomialEvalLp_orthonormal (n : ℕ) :
     polynomialEvalLp ℝ hmom (orthonormal μ n) =
-      InnerProductSpace.gramSchmidtNormed ℝ (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n := by
-  rw [InnerProductSpace.gramSchmidtNormed, ← polynomialEvalLp_monic, orthonormal_def]
-  simp [← smul_eq_C_mul, norm_eq_sqrt_real_inner, inner_polynomialEvalLp, normSq_def,
-    -inner_self_eq_norm_sq_to_K]
+      InnerProductSpace.gramSchmidtNormed ℝ (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n :=
+  map_orthonormal_eq_gramSchmidtNormed _ (inner_polynomialEvalLp hmom) n
 
 end L2
 

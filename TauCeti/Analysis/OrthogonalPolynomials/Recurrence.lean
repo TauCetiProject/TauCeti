@@ -6,21 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.System
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 /-!
 # The three-term recurrence of an orthogonal system
 
-Let `p` be an orthogonal system for an orthogonality measure `μ`, with leading coefficients
+Let `p` be an orthogonal system for a measure `μ` with finite moments, with leading coefficients
 `k_n`, next coefficients `k'_n` (Mathlib's `nextCoeff`), squared norms `h_n = ⟨p_n, p_n⟩` and
 moments `h'_n = ∫ x p_n(x)² dμ(x)`. Multiplication by `x` raises the degree by one and is
-symmetric for the pairing, so in the finite orthogonal expansion of `x p_n` only the members
-`p_{n+1}`, `p_n` and `p_{n-1}` survive. This gives the three-term recurrence in its second form
-(DLMF 18.2.10)
+symmetric for the pairing, so `x p_n` is orthogonal to `p_m` for `m + 1 < n`. This gives the
+three-term recurrence in its second form (DLMF 18.2.10)
 `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}`, with
 `a_n = k_n / k_{n+1}`, `b_n = h'_n / h_n`, `c_0 = 0` and `c_n = a_{n-1} h_n / h_{n-1}` for
-`n ≥ 1`. Comparing the coefficients of `xⁿ` and `x^{n-1}` gives the coefficient forms of `b_n`
-and `c_n` (DLMF 18.2.11); telescoping the first one gives `∑_{j ≤ n} b_j = -k'_{n+1}/k_{n+1}`
-(DLMF 18.2.11_1, which prints the opposite sign).
+`n ≥ 1`, whenever the support of `μ` has more than `n` points: `x p_n - b_n p_n - c_n p_{n-1}` is
+`k_n` times a monic polynomial of degree `n + 1` orthogonal to all polynomials of lower degree, so
+it is `a_n p_{n+1}` by the uniqueness of the monic orthogonal polynomials. For an orthogonality
+measure this holds in every degree. Comparing the coefficients of `xⁿ` and `x^{n-1}` gives the
+coefficient forms of `b_n` and `c_n` (DLMF 18.2.11); telescoping the first one gives
+`∑_{j ≤ n} b_j = -k'_{n+1}/k_{n+1}` (DLMF 18.2.11_1, which prints the opposite sign).
 
 ## Main definitions
 
@@ -34,8 +37,10 @@ and `c_n` (DLMF 18.2.11); telescoping the first one gives `∑_{j ≤ n} b_j = -
 * `IsOrthogonal.pairing_X_mul_eq_zero`: `⟨x p_n, p_m⟩ = 0` for `m + 1 < n`.
 * `IsOrthogonal.pairing_X_mul_succ`: `⟨x p_n, p_{n+1}⟩ = a_n h_{n+1}`, and
   `IsOrthogonal.pairing_X_mul_pred`: `⟨x p_{n+1}, p_n⟩ = a_n h_{n+1}`.
-* `X_mul_eq_recurrence`: the second form of the recurrence, `x p_0 = a_0 p_1 + b_0 p_0` and
-  `x p_{n+1} = a_{n+1} p_{n+2} + b_{n+1} p_{n+1} + c_{n+1} p_n`.
+* `IsOrthogonal.X_mul_eq_of_lt_encard`: the second form of the recurrence,
+  `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}`, for a support of more than `n` points.
+* `X_mul_eq_recurrence`: the second form of the recurrence for an orthogonality measure,
+  `x p_0 = a_0 p_1 + b_0 p_0` and `x p_{n+1} = a_{n+1} p_{n+2} + b_{n+1} p_{n+1} + c_{n+1} p_n`.
 * `recB_eq_coeff`: `b_n = k'_n/k_n - k'_{n+1}/k_{n+1}`.
 * `recC_add_two_eq_coeff`, `recC_one_eq_coeff`: `c_n` in terms of the coefficients of `x^{n-2}`
   in `p_n` and of `x^{n-1}` in `p_{n+1}`.
@@ -52,12 +57,12 @@ and `c_n` (DLMF 18.2.11); telescoping the first one gives `∑_{j ≤ n} b_j = -
   Proposition 5.6, p. 98 (orthonormal case).
 * *NIST Digital Library of Mathematical Functions*, §18.2(iv), 18.2.10–18.2.11_2.
 
-The expansion of `x p_n` and the identification of its coefficients follow the three-term
-recurrence of B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
+The identification of the coefficients of `x p_n` follows the three-term recurrence of
+B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
 `DLMF/OrthogonalPolynomials/Basic/General.lean` (`three_term_recurrence`, `repr_X_mul_top`,
 `repr_X_mul_symm`) and `DLMF/OrthogonalPolynomials/GeneralRecurrenceCoefficients.lean`
-(`three_term_recurrence_explicit`), adapted with AI assistance to the finite orthogonal expansion
-`eq_sum_pairing`.
+(`three_term_recurrence_explicit`), adapted with AI assistance to the uniqueness of the monic
+orthogonal polynomials (`eq_monic`), which also covers a finite support.
 -/
 
 public section
@@ -157,33 +162,66 @@ theorem pairing_X_mul_pred (n : ℕ) :
     pairing μ (X * p (n + 1)) (p n) = recA p n * normSq μ p (n + 1) := by
   rw [pairing_X_mul, pairing_comm, hp.pairing_X_mul_succ hint]
 
-end IsOrthogonal
-
-/-- The recurrence in the uniform form `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}`, where the
-last term vanishes for `n = 0` since `c_0 = 0`. -/
-private theorem X_mul_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (n : ℕ) :
+/-- **The three-term recurrence below the size of the support.** For a measure with finite
+moments whose support has more than `n` points, an orthogonal system satisfies
+`x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}`, where the last term vanishes for `n = 0` since
+`c_0 = 0`. The step to the member `p_g` of the size `g` of a finite support is included: the
+polynomial `x p_n - b_n p_n - c_n p_{n-1}` has leading coefficient `k_n` and degree `n + 1 ≤ g`,
+and it is orthogonal to every polynomial of degree at most `n`, so it is `k_n monic μ (n + 1)` by
+uniqueness (`eq_monic`), and that is `a_n p_{n+1}`. -/
+theorem X_mul_eq_of_lt_encard {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) :
     X * p n = C (recA p n) * p (n + 1) + C (recB μ p n) * p n + C (recC μ p n) * p (n - 1) := by
-  have hint := hμ.integrable_pow
-  have hpos (k : ℕ) : normSq μ p k ≠ 0 := (hμ.normSq_pos (hp.ne_zero k)).ne'
-  -- the coefficients of `p (n + 1)` and `p n` in the expansion of `x p_n`
-  have htop : pairing μ (X * p n) (p (n + 1)) / normSq μ p (n + 1) = recA p n := by
-    rw [hp.pairing_X_mul_succ hint, mul_div_cancel_right₀ _ (hpos _)]
-  have hmid : pairing μ (X * p n) (p n) / normSq μ p n = recB μ p n := by
-    rw [← normSqX_eq_pairing, recB_def]
-  conv_lhs => rw [eq_sum_pairing hμ hp (X * p n)]
-  rw [natDegree_X_mul (hp.ne_zero n), hp.natDegree_eq, Finset.sum_range_succ,
-    Finset.sum_range_succ, htop, hmid, add_comm _ (C (recA p n) * p (n + 1)), ← add_assoc]
-  cases n with
-  | zero => simp
-  | succ m =>
-    -- the members `p k` with `k + 1 < m + 1` do not contribute
-    have hlow : ∑ k ∈ Finset.range m,
-        C (pairing μ (X * p (m + 1)) (p k) / normSq μ p k) * p k = 0 :=
-      Finset.sum_eq_zero fun k hk => by
-        rw [hp.pairing_X_mul_eq_zero hint (by have := Finset.mem_range.1 hk; omega), zero_div,
-          C_0, zero_mul]
-    rw [Finset.sum_range_succ, hlow, hp.pairing_X_mul_pred hint, recC_succ, Nat.add_sub_cancel]
-    ring
+  set k := (p n).leadingCoeff
+  have hk : k ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero n)
+  have hpos (j : ℕ) (hj : j ≤ n) : 0 < normSq μ p j := normSq_pos_of_natDegree_lt hint
+    (hp.ne_zero j) (by rw [hp.natDegree_eq]; exact (Nat.cast_le.2 hj).trans_lt hn)
+  set R := X * p n - C (recB μ p n) * p n - C (recC μ p n) * p (n - 1)
+  -- `R / k_n` is monic of degree `n + 1`
+  have hR : IsMonicOfDegree (C k⁻¹ * R) (n + 1) := by
+    have hq : IsMonicOfDegree (C k⁻¹ * p n) n := by
+      refine ⟨by rw [natDegree_C_mul (inv_ne_zero hk), hp.natDegree_eq], ?_⟩
+      rw [Monic, leadingCoeff_mul, leadingCoeff_C, inv_mul_cancel₀ hk]
+    rw [show C k⁻¹ * R = X * (C k⁻¹ * p n) -
+        C k⁻¹ * (C (recB μ p n) * p n + C (recC μ p n) * p (n - 1)) by simp only [R]; ring]
+    refine IsMonicOfDegree.sub (by simpa [add_comm] using (isMonicOfDegree_X ℝ).mul hq) ?_
+    refine (natDegree_C_mul_le _ _).trans_lt ((natDegree_add_le _ _).trans_lt ?_)
+    refine max_lt ((natDegree_C_mul_le _ _).trans_lt ?_) ((natDegree_C_mul_le _ _).trans_lt ?_) <;>
+      rw [hp.natDegree_eq] <;> omega
+  -- `R` is orthogonal to `p j` for every `j ≤ n`
+  have horth (j : ℕ) (hj : j < n + 1) : pairing μ R (p j) = 0 := by
+    simp only [R, pairing_sub_left hint, pairing_C_mul_left]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+    · rw [hp.pairing_eq_zero n j hj.ne', mul_zero, sub_zero]
+      rcases n with _ | m
+      · omega
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj' | rfl
+      · rw [hp.pairing_X_mul_eq_zero hint (by omega), Nat.add_sub_cancel,
+          hp.pairing_eq_zero m j hj'.ne', mul_zero, sub_zero]
+      · -- `j = n - 1`: `⟨x p_n, p_{n-1}⟩ = a_{n-1} h_n = c_n h_{n-1}`
+        rw [hp.pairing_X_mul_pred hint, Nat.add_sub_cancel, ← normSq_def, recC_succ,
+          div_mul_cancel₀ _ (hpos j j.le_succ).ne', sub_self]
+    · -- `j = n`: `⟨x p_n, p_n⟩ = h'_n = b_n h_n`
+      have hlow : recC μ p j * pairing μ (p (j - 1)) (p j) = 0 := by
+        rcases j with _ | m
+        · rw [recC_zero, zero_mul]
+        · rw [Nat.add_sub_cancel, hp.pairing_eq_zero m (m + 1) m.succ_ne_self.symm, mul_zero]
+      rw [hlow, sub_zero, ← normSqX_eq_pairing, ← normSq_def, recB_def,
+        div_mul_cancel₀ _ (hpos j le_rfl).ne', sub_self]
+  -- so `R / k_n` is `monic μ (n + 1)`, and `a_n p_{n+1} = k_n monic μ (n + 1)`
+  have hn' : ((n + 1 : ℕ) : ℕ∞) ≤ μ.support.encard := by exact_mod_cast Order.add_one_le_of_lt hn
+  have hmon := eq_monic hint hn' hR.monic hR.natDegree_eq fun q hq ↦ by
+    rw [pairing_C_mul_left, pairing_eq_zero_of_mem_span hint (f := p) (s := Set.Iio (n + 1))
+      (fun j hj ↦ horth j (Set.mem_Iio.1 hj)) ?_, mul_zero]
+    rw [hp.span_image_Iio, mem_degreeLT]
+    exact degree_le_natDegree.trans_lt (by exact_mod_cast hq)
+  have hak : C (recA p n) * C (p (n + 1)).leadingCoeff = C k := by
+    rw [← C_mul, recA_def, div_mul_cancel₀ _ (leadingCoeff_ne_zero.2 (hp.ne_zero _))]
+  have hRk : R = C k * monic μ (n + 1) := by
+    rw [← hmon, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hk, C_1, one_mul]
+  rw [hp.eq_C_leadingCoeff_mul_monic hint hn' (n := n + 1)]
+  linear_combination hRk - monic μ (n + 1) * hak
+
+end IsOrthogonal
 
 /-- **The three-term recurrence, second form** (DLMF 18.2.10; Schmüdgen, Proposition 5.6, for
 the orthonormal case). For an orthogonal system `p` of an orthogonality measure `μ`,
@@ -192,15 +230,15 @@ theorem X_mul_eq_recurrence (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal
     X * p 0 = C (recA p 0) * p 1 + C (recB μ p 0) * p 0 ∧
       X * p (n + 1) = C (recA p (n + 1)) * p (n + 2) + C (recB μ p (n + 1)) * p (n + 1) +
         C (recC μ p (n + 1)) * p n := by
-  refine ⟨?_, X_mul_eq hμ hp (n + 1)⟩
-  simpa using X_mul_eq hμ hp 0
+  refine ⟨?_, hp.X_mul_eq_of_lt_encard hμ.integrable_pow (by simp [hμ.encard_support])⟩
+  simpa using hp.X_mul_eq_of_lt_encard hμ.integrable_pow (n := 0) (by simp [hμ.encard_support])
 
 /-- The coefficient of `x^k` in the recurrence. -/
 private theorem coeff_X_mul_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
     (n k : ℕ) :
     (X * p n).coeff k = recA p n * (p (n + 1)).coeff k + recB μ p n * (p n).coeff k +
       recC μ p n * (p (n - 1)).coeff k := by
-  rw [X_mul_eq hμ hp n]
+  rw [hp.X_mul_eq_of_lt_encard hμ.integrable_pow (by simp [hμ.encard_support])]
   simp only [coeff_add, coeff_C_mul]
 
 /-- **The coefficient form of `b_n`** (DLMF 18.2.11). For an orthogonal system of an
