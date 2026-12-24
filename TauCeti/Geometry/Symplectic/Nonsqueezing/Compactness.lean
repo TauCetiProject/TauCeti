@@ -21,10 +21,12 @@ with its standard symplectic form. For an almost complex structure `J` tamed by 
 explicit description of the spheres (`TauCeti.isCompact_degreeOneMarkedSphereModuli_prod`); here `J`
 is an arbitrary tame structure.
 
-Moreover, along a path, or any compact finite-dimensional family, of tame structures the total space
-of these moduli spaces is compact (`TauCeti.isCompact_setOf_mem_degreeOneMarkedSphereModuli`). For a
-path from the product structure to a given `J`, Gromov compares the evaluation maps of the two
-structures through this space.
+Moreover, let the structures `J q` be `C²` jointly in the point and a parameter `q` in an open
+subset `U` of a finite-dimensional space, and tame for `q` in a compact set `K ⊆ U`. Then the total
+space of the moduli spaces of the `J q`, `q ∈ K`, is compact
+(`TauCeti.isCompact_setOf_mem_degreeOneMarkedSphereModuli`). For such a family joining the product
+structure to a given `J`, Gromov compares the evaluation maps of the two structures through this
+space.
 
 The area of a sphere in `S²(a) × T` is `a` times the degree of its sphere component, so the spheres
 of degree one are those of area `a`
@@ -37,8 +39,8 @@ the moduli spaces of spheres of minimal area applies.
 
 * `TauCeti.degreeOneMarkedSphereModuli_eq_areaMarkedSphereModuli`: the class-`A` spheres are those
   of area `a`.
-* `TauCeti.isCompact_setOf_mem_degreeOneMarkedSphereModuli`: compactness over a compact family of
-  tame structures.
+* `TauCeti.isCompact_setOf_mem_degreeOneMarkedSphereModuli`: compactness over a compact set of
+  parameters, for a jointly `C²` family of structures tame there.
 * `TauCeti.isCompact_degreeOneMarkedSphereModuli`: compactness for one tame structure.
 
 ## References

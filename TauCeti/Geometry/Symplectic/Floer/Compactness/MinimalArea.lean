@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.ContinuousSMul
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
-import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Moebius
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
@@ -29,16 +28,17 @@ import TauCeti.MeasureTheory.Integral.SoftRescaling
 # Compactness of pseudoholomorphic spheres of minimal area
 
 Let `ω` be a closed two-form on a closed manifold `M`, and let `J p` be almost complex structures
-tamed by `ω`, depending on a parameter `p`. A sequence of `J (p n)`-holomorphic spheres
-`uₙ : OnePoint ℂ → M` of bounded area need not have a convergent subsequence, even after Möbius
-reparametrizations: energy can concentrate at points, where spheres bubble off. Each bubble is a
-nonconstant sphere and takes away a definite amount of area. So if the area `a` of the `uₙ` is the
-least area of a nonconstant sphere, there is no room for a bubble.
+tamed by `ω`, which are `C²` jointly in the point of `M` and a parameter `p` in an open subset `U`
+of a finite-dimensional space. A sequence of `J (p n)`-holomorphic spheres `uₙ : OnePoint ℂ → M` of
+bounded area need not have a convergent subsequence, even after Möbius reparametrizations: energy
+can concentrate at points, where spheres bubble off. Each bubble is a nonconstant sphere and takes
+away a definite amount of area. So if the area `a` of the `uₙ` is the least area of a nonconstant
+sphere, there is no room for a bubble.
 
 This file proves that statement
 (`TauCeti.SmoothTwoForm.exists_strictMono_tendsto_comp_smul_of_forall_le_sphereIntegral`): if
-`p n → p₀`, the areas of the `uₙ` tend to `a > 0` and every nonconstant `J p₀`-holomorphic sphere
-has area at least `a`, then there are Möbius transformations `gₙ ∈ PSL(2, ℂ)` for which a
+`p n → p₀ ∈ U`, the areas of the `uₙ` tend to `a > 0` and every nonconstant `J p₀`-holomorphic
+sphere has area at least `a`, then there are Möbius transformations `gₙ ∈ PSL(2, ℂ)` for which a
 subsequence of `uₙ ∘ gₙ` converges uniformly to a `J p₀`-holomorphic sphere of area `a`.
 
 ## The proof
@@ -531,18 +531,12 @@ private theorem exists_strictMono_tendsto_uniformity_nhds_infty [T2Space M]
   have hvg : Continuous (onPlane (v ∘ (g • ·))) :=
     hv.comp ((continuous_const_smul g).comp
       (OnePoint.continuous_coe.comp equivRealProdCLM.symm.continuous))
-  have heq0 : w 0 = onPlane (v ∘ (g • ·)) 0 :=
-    tendsto_nhds_unique_of_eventuallyEq
-      ((hw.continuousOn.continuousAt (isOpen_ball.mem_nhds h0)).tendsto.mono_left
-        nhdsWithin_le_nhds) (hvg.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_eventually_nhds (s := {0}ᶜ) (isOpen_ball.mem_nhds h0) |>.mp
-        (eventually_mem_nhdsWithin.mono fun y hy0 hy ↦ hne hy hy0))
-  have heq : EqOn (e ∘ w) (e ∘ onPlane (v ∘ (g • ·))) (ball 0 r) := fun y hy ↦ by
-    rcases eq_or_ne y 0 with rfl | hy0
-    · rw [comp_apply, heq0, comp_apply]
-    · rw [comp_apply, hne hy hy0, comp_apply]
+  have heq : EqOn w (onPlane (v ∘ (g • ·))) (ball 0 r) :=
+    EqOn.of_subset_closure (s := ball 0 r ∩ {0}ᶜ) (fun y hy ↦ hne hy.1 hy.2) hw.continuousOn
+      hvg.continuousOn inter_subset_left
+      ((dense_compl_singleton 0).open_subset_closure_inter isOpen_ball)
   have h := tendsto_uniformity_of_tendstoLocallyUniformlyOn_onPlane isOpen_ball
-    (hconv.congr_right heq) h0
+    (hconv.congr_right heq.comp_left) h0
   rw [map_zero, hgi] at h
   exact ⟨fun n ↦ φ n + N, fun _ _ h ↦ Nat.add_lt_add_right (hφ h) N, h⟩
 

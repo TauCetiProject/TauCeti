@@ -28,10 +28,12 @@ quotient of the topology of uniform convergence.
 
 These spaces are not compact in general, because spheres can bubble. If `ω` tames `J` and `a` is
 at most the area of every nonconstant `J`-holomorphic sphere, they are compact
-(`TauCeti.SmoothTwoForm.isCompact_areaMarkedSphereModuli`), and so are the corresponding spaces for
-a compact family of structures
-(`TauCeti.SmoothTwoForm.isCompact_setOf_mem_areaMarkedSphereModuli`), such as a path from one
-structure to another. This follows from
+(`TauCeti.SmoothTwoForm.isCompact_areaMarkedSphereModuli`). The same holds in families: let the
+structures `J p` be `C²` jointly in the point of `M` and a parameter `p` in an open subset `U` of a
+finite-dimensional space, and let `K ⊆ U` be compact. If `ω` tames `J p` and `a` is at most the area
+of every nonconstant `J p`-holomorphic sphere for all `p ∈ K`, then the space of pairs of `p ∈ K`
+and a `J p`-holomorphic sphere of area `a` is compact
+(`TauCeti.SmoothTwoForm.isCompact_setOf_mem_areaMarkedSphereModuli`). This follows from
 `TauCeti.SmoothTwoForm.exists_strictMono_tendsto_comp_smul_of_forall_le_sphereIntegral`: the orbit
 spaces are second countable, so sequences suffice.
 

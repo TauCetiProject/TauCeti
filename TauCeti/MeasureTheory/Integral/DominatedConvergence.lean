@@ -52,7 +52,8 @@ the integral of the paired sum.
 * `TauCeti.tendsto_setIntegral_compl_ball`: the integral of an integrable function outside
   `ball x R` tends to zero as `R → ∞`.
 * `TauCeti.exists_pos_eventually_setIntegral_compl_ball_lt`: if integrals converge in total and on
-  every ball, no mass escapes to infinity.
+  every ball to those of an integrable function, then for every `ε > 0` they are eventually less
+  than `ε` outside some ball. For nonnegative functions this says that no mass escapes to infinity.
 * `TauCeti.tendsto_setIntegral_setOf_le`: the integral of an integrable function over the
   superlevel set `{R ≤ ν}` of a measurable function `ν` tends to zero as `R → ∞`.
 * `TauCeti.tendsto_integral_abs_gt`: removing a shrinking neighbourhood of zero recovers the
@@ -485,9 +486,10 @@ theorem tendsto_setIntegral_compl_ball {X F : Type*} [PseudoMetricSpace X] [Meas
   simpa only [hset] using tendsto_setIntegral_setOf_le (ν := fun y ↦ dist y x) hg
     (continuous_id.dist continuous_const).measurable
 
-/-- **No mass escapes to infinity.** Let `f i` be integrable real functions whose integrals tend to
-that of an integrable `ρ`, and whose integrals over every ball `ball x R` tend to that of `ρ`. Then
-outside a large ball about `x` the integrals of the `f i` are eventually as small as desired. -/
+/-- **Integrals outside a large ball.** Let `f i` be integrable real functions whose integrals tend
+to that of an integrable `ρ`, and whose integrals over every ball `ball x R` tend to that of `ρ`.
+Then for every `ε > 0` there is a ball about `x` outside which the integrals of the `f i` are
+eventually less than `ε`. For nonnegative `f i` this says that no mass escapes to infinity. -/
 theorem exists_pos_eventually_setIntegral_compl_ball_lt {X ι : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {l : Filter ι} {f : ι → X → ℝ}
     {ρ : X → ℝ} (hf : ∀ i, Integrable (f i) μ) (hρ : Integrable ρ μ)
