@@ -534,7 +534,7 @@ variable (S) in
 see `TauCeti.constFGContinuous`. -/
 def constFGContinuousLinearMap (M : Type*) [AddCommMonoid M] [Module R M] :
     M →ₗ[R] fgContinuousSubmodule R S M :=
-  (LinearMap.pi fun _ ↦ .id).codRestrict _ fun m ↦ mem_fgContinuousSubmodule.2 (.const m)
+  LinearMap.const.codRestrict _ fun m ↦ mem_fgContinuousSubmodule.2 (.const m)
 
 @[simp]
 theorem constFGContinuousLinearMap_apply {M : Type*} [AddCommMonoid M] [Module R M] (m : M)

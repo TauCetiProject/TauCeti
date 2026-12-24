@@ -41,7 +41,9 @@ and Scholze about compact objects of the category of lisse sheaves on `Bun_G`.
   generated over `Λ_S` by the constant functions.
 * `TauCeti.fgContinuousHomToLinearMap_id`, `TauCeti.fgContinuousHomToLinearMap_comp`: families act
   compatibly with identities and composition.
-* `TauCeti.fgContinuousSubmoduleComap_fgContinuousHomToLinearMap`: the action is natural in `S`.
+* `TauCeti.fgContinuousSubmoduleComap_fgContinuousHomToLinearMap`,
+  `TauCeti.fgContinuousSubmoduleComap_tensorHomEquivFGContinuous`: the action and the tensor formula
+  are natural in `S`.
 
 ## References
 
@@ -228,6 +230,14 @@ theorem fgContinuousHomEquiv_symm_fgContinuousHomToLinearMap
     (fgContinuousHomEquiv R S Λ M N).symm (fgContinuousHomToLinearMap R S Λ M N f) = f := by
   rw [← coe_fgContinuousHomEquiv, LinearEquiv.symm_apply_apply]
 
+/-- The family that corresponds to a linear map acts as this map. -/
+@[simp]
+theorem fgContinuousHomToLinearMap_fgContinuousHomEquiv_symm
+    (F : fgContinuousSubmodule R S M →ₗ[fgContinuousSubalgebra R S Λ]
+      fgContinuousSubmodule R S N) :
+    fgContinuousHomToLinearMap R S Λ M N ((fgContinuousHomEquiv R S Λ M N).symm F) = F := by
+  rw [← coe_fgContinuousHomEquiv, LinearEquiv.apply_symm_apply]
+
 /-- The family that corresponds to `F` is given by the values of `F` at the constant functions. -/
 @[simp]
 theorem fgContinuousHomEquiv_symm_apply_apply
@@ -259,5 +269,23 @@ theorem tensorHomEquivFGContinuous_tmul_apply_apply (φ : M →ₗ[Λ] N) (c : C
     (m : fgContinuousSubmodule R S M) (s : S) :
     (tensorHomEquivFGContinuous R S Λ M N (φ ⊗ₜ c) m : S → N) s = c s • φ ((m : S → M) s) := by
   simp [tensorHomEquivFGContinuous_apply]
+
+/-- The tensor that corresponds to the action of a family of linear maps is the one that defines
+this family. -/
+@[simp]
+theorem tensorHomEquivFGContinuous_symm_fgContinuousHomToLinearMap
+    (f : fgContinuousSubmodule R S (M →ₗ[Λ] N)) :
+    (tensorHomEquivFGContinuous R S Λ M N).symm (fgContinuousHomToLinearMap R S Λ M N f) =
+      (tensorEquivFGContinuous R S _).symm f := by
+  simp [LinearEquiv.symm_apply_eq, tensorHomEquivFGContinuous_apply]
+
+/-- The equivalence is natural in the space. -/
+theorem fgContinuousSubmoduleComap_tensorHomEquivFGContinuous {T : Type*} [TopologicalSpace T]
+    (π : C(T, S)) (x : (M →ₗ[Λ] N) ⊗[R] C(S, R)) (m : fgContinuousSubmodule R S M) :
+    fgContinuousSubmoduleComap R N π (tensorHomEquivFGContinuous R S Λ M N x m) =
+      tensorHomEquivFGContinuous R T Λ M N ((π.compRightAlgHom R R).toLinearMap.lTensor _ x)
+        (fgContinuousSubmoduleComap R M π m) := by
+  ext
+  simp [tensorHomEquivFGContinuous_apply, tensorToFGContinuous_lTensor_apply]
 
 end TauCeti

@@ -21,8 +21,9 @@ FG-continuity allows more functions to `ℚ_p` than the discrete topology of `�
 The ring `ℤ_p` satisfies the hypotheses under which the FG-continuous functions to an algebra `A`
 are the elements of `A ⊗[ℤ_p] C(S, ℤ_p)`, and under which the linear maps between modules of
 FG-continuous functions are the elements of `Hom_Λ(M, N) ⊗[ℤ_p] C(S, ℤ_p)`. If `Λ` is finite over
-`ℤ_p`, the FG-continuous representations on a finitely generated `Λ`-module are the `p`-adically
-continuous ones, and extension of scalars makes them FG-continuous over every `Λ`-algebra.
+`ℤ_p`, the FG-continuous representations of a locally compact group on a finitely generated
+`Λ`-module are the `p`-adically continuous ones, and extension of scalars makes them FG-continuous
+over every `Λ`-algebra.
 -/
 
 public section
