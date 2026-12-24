@@ -22,6 +22,8 @@ of partitions with two fewer blocks than points.
 
 * R. L. Graham, D. E. Knuth, O. Patashnik, *Concrete Mathematics*, 2nd ed., (6.15), (6.16)
   and Table 264.
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., §1.9, pp. 81–82 (partitions with
+  two fewer blocks than points).
 -/
 
 public section
