@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart.Basic
 public import TauCeti.RingTheory.LaurentSeries.Module.JetAction
 import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalJet
+public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart.Jet
 
 /-!
 # Checks: principal parts of holomorphic multiples
