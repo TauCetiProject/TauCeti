@@ -35,8 +35,8 @@ direct sums are not assumed to exist.
 
 * `TauCeti.CStarCategory.simple_iff_bijective_algebraMap`: with unitary splittings, an object with
   finite-dimensional endomorphism algebra is simple exactly when its endomorphisms are scalars.
-* `TauCeti.CStarCategory.isIso_of_ne_zero`: a nonzero arrow between objects with scalar
-  endomorphisms is an isomorphism.
+* `TauCeti.CStarCategory.isIso_of_surjective_algebraMap_of_ne_zero`: a nonzero arrow
+  between objects with scalar endomorphisms is an isomorphism.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum`: with unitary splittings, an object with
   finite-dimensional endomorphism algebra is a finite orthogonal sum of objects with scalar
   endomorphisms.
@@ -87,7 +87,7 @@ theorem simple_of_bijective_algebraMap (hX : Function.Bijective (algebraMap ℂ 
 
 /-- A nonzero arrow between objects with scalar endomorphisms is an isomorphism. By
 `CategoryTheory.Iso.exists_isUnitary` the two objects are then unitarily isomorphic. -/
-theorem isIso_of_ne_zero (hX : Function.Surjective (algebraMap ℂ (End X)))
+theorem isIso_of_surjective_algebraMap_of_ne_zero (hX : Function.Surjective (algebraMap ℂ (End X)))
     (hY : Function.Surjective (algebraMap ℂ (End Y))) {f : X ⟶ Y} (hf : f ≠ 0) : IsIso f := by
   have hc : (‖f‖ : ℂ) ^ 2 ≠ 0 := by simpa using mt norm_eq_zero.1 hf
   exact ⟨((‖f‖ : ℂ) ^ 2)⁻¹ • dagger f,
@@ -100,7 +100,7 @@ private theorem surjective_algebraMap_of_forall_eq_zero_or_id [FiniteDimensional
     (h : ∀ p : X ⟶ X, dagger p = p → p ≫ p = p → p = 0 ∨ p = 𝟙 X) :
     Function.Surjective (algebraMap ℂ (End X)) := by
   have : FiniteDimensional ℂ (End X) := Module.Finite.equiv (End.linearEquiv (R := ℂ)).symm
-  refine algebraMap_surjective_iff_forall_isStarProjection.2 fun p hp ↦ ?_
+  refine algebraMap_surjective_iff_forall_isStarProjection_eq_zero_or_one.2 fun p hp ↦ ?_
   refine (h p.asHom (by rw [← End.star_asHom, hp.isSelfAdjoint.star_eq])
     (by rw [← End.mul_asHom, hp.isIdempotentElem.eq])).imp ?_ ?_ <;> exact fun h ↦ End.ext h
 
@@ -151,8 +151,8 @@ theorem exists_isOrthogonalSum [FiniteDimensional ℂ (X ⟶ X)] :
     (injective_leftComp_comp_rightComp_of_isometry ℂ hw)
   have := Module.Finite.of_injective _
     (injective_leftComp_comp_rightComp_of_isometry ℂ hw')
-  have hY := finrank_hom_self_lt_of_isometry ℂ hw (hwp ▸ hp1)
-  have hZ := finrank_hom_self_lt_of_isometry ℂ hw' (by simpa [hwp'] using hp0)
+  have hY := finrank_hom_self_lt_of_isometry_of_dagger_comp_ne_id ℂ hw (hwp ▸ hp1)
+  have hZ := finrank_hom_self_lt_of_isometry_of_dagger_comp_ne_id ℂ hw' (by simpa [hwp'] using hp0)
   obtain ⟨ι, _, s, v, hs, hv⟩ := ih _ (hn ▸ hY) Y rfl
   obtain ⟨κ, _, t, u, ht, hu⟩ := ih _ (hn ▸ hZ) Z rfl
   refine ⟨ι ⊕ κ, inferInstance, Sum.elim s t, _, Sum.rec hs ht,

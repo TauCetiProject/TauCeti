@@ -25,8 +25,8 @@ target of an isometry.
   orthogonal ranges absorbs each of the isometries.
 * `TauCeti.injective_leftComp_comp_rightComp_of_isometry`: an isometry `w : Y ⟶ X` embeds the
   endomorphisms of `Y` into those of `X`, by `f ↦ dagger w ≫ f ≫ w`.
-* `TauCeti.finrank_hom_self_lt_of_isometry`: the endomorphism space of the source of an isometry
-  that is not onto has smaller dimension than that of its target.
+* `TauCeti.finrank_hom_self_lt_of_isometry_of_dagger_comp_ne_id`: the endomorphism space
+  of the source of an isometry that is not onto has smaller dimension than that of its target.
 -/
 
 public section
@@ -65,7 +65,7 @@ theorem injective_leftComp_comp_rightComp_of_isometry (R : Type*) [CommSemiring 
 
 /-- The endomorphism space of the source of an isometry that is not onto has smaller dimension
 than that of its target. -/
-theorem finrank_hom_self_lt_of_isometry (k : Type*) [Field k] [Linear k C]
+theorem finrank_hom_self_lt_of_isometry_of_dagger_comp_ne_id (k : Type*) [Field k] [Linear k C]
     [FiniteDimensional k (X ⟶ X)] {w : Y ⟶ X} (hw : w ≫ dagger w = 𝟙 Y)
     (hne : dagger w ≫ w ≠ 𝟙 X) : Module.finrank k (Y ⟶ Y) < Module.finrank k (X ⟶ X) := by
   rw [← LinearMap.finrank_range_of_inj (injective_leftComp_comp_rightComp_of_isometry k hw)]

@@ -29,10 +29,12 @@ fixed linear combination of polynomials in `a`, with coefficients the values of 
 * `TauCeti.exists_support_projection_of_finite_spectrum`: a positive element `x` of a unital
   C⋆-algebra with finite spectrum has a star projection `p` and a self-adjoint `g` with
   `x^{1/2} g = g x^{1/2} = g x g = p` and `x^{1/2} (1 - p) = x (1 - p) = 0`.
-* `TauCeti.mem_range_algebraMap_of_forall_isStarProjection`: in a unital C⋆-algebra whose only star
-  projections are `0` and `1`, a normal element with finite spectrum is a scalar.
-* `TauCeti.algebraMap_surjective_iff_forall_isStarProjection`: a finite-dimensional C⋆-algebra
-  consists of scalars exactly when `0` and `1` are its only star projections.
+* `TauCeti.mem_range_algebraMap_of_forall_isStarProjection_eq_zero_or_one`: in a unital
+  C⋆-algebra whose only star projections are `0` and `1`, a normal element with finite spectrum
+  is a scalar.
+* `TauCeti.algebraMap_surjective_iff_forall_isStarProjection_eq_zero_or_one`: a
+  finite-dimensional C⋆-algebra consists of scalars exactly when `0` and `1` are its only star
+  projections.
 -/
 
 public section
@@ -118,7 +120,7 @@ variable {B : Type*} [CStarAlgebra B]
 
 /-- An element with finite spectrum, in a C⋆-algebra whose only star projections are `0` and `1`,
 is a scalar if it is normal: its spectral projections are trivial. -/
-theorem mem_range_algebraMap_of_forall_isStarProjection
+theorem mem_range_algebraMap_of_forall_isStarProjection_eq_zero_or_one
     (h : ∀ p : B, IsStarProjection p → p = 0 ∨ p = 1) {a : B} (ha : IsStarNormal a)
     (hfin : (spectrum ℂ a).Finite) : a ∈ Set.range (algebraMap ℂ B) := by
   nontriviality B
@@ -139,7 +141,7 @@ theorem mem_range_algebraMap_of_forall_isStarProjection
 
 /-- A finite-dimensional C⋆-algebra consists of scalars exactly when `0` and `1` are its only star
 projections. The zero algebra is included. -/
-theorem algebraMap_surjective_iff_forall_isStarProjection [FiniteDimensional ℂ B] :
+theorem algebraMap_surjective_iff_forall_isStarProjection_eq_zero_or_one [FiniteDimensional ℂ B] :
     Function.Surjective (algebraMap ℂ B) ↔ ∀ p : B, IsStarProjection p → p = 0 ∨ p = 1 := by
   refine ⟨fun h p hp ↦ ?_, fun h x ↦ ?_⟩
   · nontriviality B
@@ -147,7 +149,7 @@ theorem algebraMap_surjective_iff_forall_isStarProjection [FiniteDimensional ℂ
     have hc : c * c = c := (algebraMap ℂ B).injective (by simpa using hp.isIdempotentElem.eq)
     rcases IsIdempotentElem.iff_eq_zero_or_one.1 hc with rfl | rfl <;> simp
   · have key (a : selfAdjoint B) : (a : B) ∈ (algebraMap ℂ B).range :=
-      mem_range_algebraMap_of_forall_isStarProjection h a.property.isStarNormal
+      mem_range_algebraMap_of_forall_isStarProjection_eq_zero_or_one h a.property.isStarNormal
         (spectrum.finite_of_finiteDimensional (a : B))
     rw [← RingHom.mem_range, ← realPart_add_I_smul_imaginaryPart x, Algebra.smul_def]
     exact add_mem (key _) (mul_mem ⟨_, rfl⟩ (key _))
