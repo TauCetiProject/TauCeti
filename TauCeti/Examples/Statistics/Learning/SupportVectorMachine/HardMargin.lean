@@ -115,12 +115,14 @@ theorem affineMargin_one_zero : affineMargin ![1, 2, -1] ![1, 1, -1] (1 : ℝ) 0
 
 /-- Moving the offset away from the solution lowers the affine margin: `(1, 1 / 2)` has affine
 margin `1 / 2`, attained at the point `-1`. -/
-theorem affineMargin_one_half : affineMargin ![1, 2, -1] ![1, 1, -1] (1 : ℝ) (1 / 2) = 1 / 2 := by
+theorem affineMargin_one_one_half :
+    affineMargin ![1, 2, -1] ![1, 1, -1] (1 : ℝ) (1 / 2) = 1 / 2 := by
   rw [affineMargin_eq_sub_abs zero_le_one]
   norm_num
 
 /-- Shrinking the weight lowers the affine margin: `(1 / 2, 0)` has affine margin `1 / 2`. -/
-theorem affineMargin_half_zero : affineMargin ![1, 2, -1] ![1, 1, -1] (1 / 2 : ℝ) 0 = 1 / 2 := by
+theorem affineMargin_one_half_zero :
+    affineMargin ![1, 2, -1] ![1, 1, -1] (1 / 2 : ℝ) 0 = 1 / 2 := by
   simpa [affineMargin_one_zero] using
     affineMargin_smul_of_nonneg ![(1 : ℝ), 2, -1] ![1, 1, -1] 1 0 (c := 1 / 2) (by norm_num)
 
@@ -193,23 +195,23 @@ theorem isMarginMultiplier_plane {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab 
     · norm_num [Fin.sum_univ_four]
 
 /-- The multiplier vector `(1 / 2, 0, 1 / 2, 0)` of `((1, 0), 0)` on the plane sample. -/
-theorem isMarginMultiplier_plane_left :
+theorem isMarginMultiplier_plane_one_half_zero :
     IsMarginMultiplier planePoints ![1, 1, -1, -1] (!₂[1, 0], 0) ![1 / 2, 0, 1 / 2, 0] :=
   isMarginMultiplier_plane (by norm_num) le_rfl (by norm_num)
 
 /-- The multiplier vector `(0, 1 / 2, 0, 1 / 2)` of `((1, 0), 0)` on the plane sample. -/
-theorem isMarginMultiplier_plane_right :
+theorem isMarginMultiplier_plane_zero_one_half :
     IsMarginMultiplier planePoints ![1, 1, -1, -1] (!₂[1, 0], 0) ![0, 1 / 2, 0, 1 / 2] :=
   isMarginMultiplier_plane le_rfl (by norm_num) (by norm_num)
 
 /-- On the plane sample, `((1, 0), 0)` is a hard-margin solution, by the converse of the
 support-vector theorem. It has the two different multiplier vectors
-`TauCeti.Examples.HardMargin.isMarginMultiplier_plane_left` and
-`TauCeti.Examples.HardMargin.isMarginMultiplier_plane_right`, so multiplier vectors are not
+`TauCeti.Examples.HardMargin.isMarginMultiplier_plane_one_half_zero` and
+`TauCeti.Examples.HardMargin.isMarginMultiplier_plane_zero_one_half`, so multiplier vectors are not
 determined by the solution and cannot define its support vectors. -/
 theorem isHardMarginSolution_plane :
     IsHardMarginSolution planePoints ![1, 1, -1, -1] (!₂[1, 0], 0) := by
-  refine isMarginMultiplier_plane_left.isHardMarginSolution (mem_hardFeasible.2 fun i ↦ ?_)
+  refine isMarginMultiplier_plane_one_half_zero.isHardMarginSolution (mem_hardFeasible.2 fun i ↦ ?_)
   rw [mem_marginSet.1 (marginSet_plane ▸ mem_univ i)]
 
 /-! ### Degenerate samples -/
