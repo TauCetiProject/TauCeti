@@ -215,7 +215,7 @@ namespace TauCeti
 
 section Integral
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ] {ζ₄ ζ₇ : E}
 
 /-- If the columns `H⁻¹ (Y k; 0)` are integral, for `Y` unitary and `k ∈ GL_ι(Ô)`, then some

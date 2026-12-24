@@ -53,6 +53,8 @@ is a theta kernel of `(V, U₂)`.
   the real Weil action on the real datum.
 * `TauCeti.WeilData.thetaOnRealData_boxProd_eq_mul`: the product formula for maps into a direct
   sum, and `TauCeti.WeilData.thetaOnRealData_boxProd_eq_mul_pairTheta` its case `x₂ = 0`.
+* `TauCeti.WeilData.thetaOnRealData_twist`: twisting the two characters multiplies it by the
+  character of the pair, and `TauCeti.WeilData.thetaOnRealData_mul_left` the case of the first one.
 
 ## Attribution
 
@@ -247,6 +249,18 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infini
   (h₇ : IsPrimitiveRoot ζ₇ 7) {n b : Type*} [Fintype n] [DecidableEq n] [Fintype b]
   [DecidableEq b] {s : n → ℤˣ} {t : b → ℤˣ}
 
+/-- **Twisting the characters.** Multiplying the characters `a, β` by `μ, μ′` multiplies the theta
+functional on real data at `p` by the character `μ(det p₂) μ′(det p₁)⁻¹` of the pair. -/
+theorem thetaOnRealData_twist (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
+    (a β μ μ' : normOneAutomorphicCharacters E) (F : W.spaceOfData (pairSigns t s))
+    (x : Matrix b n (InfiniteAdeleRing E) × Matrix b n 𝔸ᶠ[E])
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E t)
+    (φ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
+    W.thetaOnRealData h₄ h₇ θ (a * μ) (β * μ') F x p φ =
+      (pairCharacter s t μ μ' p : ℂ) * W.thetaOnRealData h₄ h₇ θ a β F x p φ := by
+  rw [thetaOnRealData_apply, thetaOnRealData_apply, pairWeilRep_twist, map_smul, map_smul,
+    smul_eq_mul]
+
 /-- **Twisting the first character.** Multiplying the first character by `χ` multiplies the theta
 functional on real data at `(g, h)` by `χ(det h)`. -/
 theorem thetaOnRealData_mul_left (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
@@ -256,11 +270,7 @@ theorem thetaOnRealData_mul_left (θ : W.spaceOfData (pairSigns t s) →L[ℂ] �
     (φ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
     W.thetaOnRealData h₄ h₇ θ (a * χ) β F x (g, h) φ =
       (χ.val (adelicUnitaryGroup.det E t h) : ℂ) * W.thetaOnRealData h₄ h₇ θ a β F x (g, h) φ := by
-  have h₁ := W.pairWeilRep_twist (s := s) (s' := t) (a := a) (b := β) (h₄ := h₄) (h₇ := h₇) χ 1
-    (g, h) (W.realIntegrated (pairSigns t s) φ F)
-  rw [mul_one] at h₁
-  rw [thetaOnRealData_apply, thetaOnRealData_apply, h₁, map_smul, map_smul, smul_eq_mul]
-  simp [pairCharacter_apply]
+  simpa [pairCharacter_apply] using W.thetaOnRealData_twist h₄ h₇ θ a β χ 1 F x (g, h) φ
 
 end WeilData
 

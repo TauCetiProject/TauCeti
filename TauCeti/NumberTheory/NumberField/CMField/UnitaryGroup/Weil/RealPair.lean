@@ -261,7 +261,7 @@ namespace TauCeti
 
 section RealPair
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
   (Φ : CMType E) {n n' : Type*}
   [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] (s : n → ℤˣ) (s' : n' → ℤˣ)
   (γ γ' : InfinitePlace E → ℤ)

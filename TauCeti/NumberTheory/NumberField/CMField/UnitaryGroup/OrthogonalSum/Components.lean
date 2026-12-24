@@ -147,7 +147,7 @@ namespace TauCeti
 
 namespace adelicUnitaryGroup
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ] {s : ι → ℤˣ} {s' : κ → ℤˣ}
 
 /-- **Splitting a block diagonal translate.** For real points `δ` and finite points `u` of the two

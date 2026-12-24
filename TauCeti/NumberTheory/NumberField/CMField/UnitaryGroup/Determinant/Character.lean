@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 
 /-!
 # Characters at determinants of unitary points
@@ -64,7 +64,7 @@ namespace TauCeti.GlobalNumberFields
 
 section Det
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
 
 omit [IsCMField E] in

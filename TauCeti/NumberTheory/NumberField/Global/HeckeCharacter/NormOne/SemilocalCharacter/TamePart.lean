@@ -39,8 +39,8 @@ particular it is locally constant. Both hypotheses hold for a split tame charact
 * `TauCeti.CMType.HasWeightTamePart.apply_eq_mul_semilocalCharacter`: at a norm-one idele `x` with
   integral finite part, `ν(x)` is the value of the weight character times the semilocal character
   at the components of `x` at `S`.
-* `TauCeti.CMType.HasWeightTamePart.coe_ofNormOneHom_ofFiniteIdele`: at an integral unit `ζ`, the
-  base change of `ν` is `χ_S(ζ_S) / χ_S(conj ζ_S)`.
+* `TauCeti.CMType.HasWeightTamePart.coe_ofNormOneHom_ofFiniteIdele_mul_semilocalCharacter_star`: at
+  an integral unit `ζ`, the base change of `ν` times `χ_S(conj ζ_S)` is `χ_S(ζ_S)`.
 
 ## References
 
@@ -199,7 +199,7 @@ theorem apply_eq_mul_semilocalCharacter (h : Φ.HasWeightTamePart e ψ ν)
 /-- **The base change at a finite unit idele.** Let `ν` have weight `e` and tame part `ψ` on `S`,
 where `S` contains no place together with its conjugate. At a unit `ζ` of `Ô`, the base change
 `ν_E` is `χ_S(ζ_S) / χ_S(conj ζ_S)`, for the semilocal character `χ_S` of `ν` at `S`. -/
-theorem coe_ofNormOneHom_ofFiniteIdele (h : Φ.HasWeightTamePart e ψ ν)
+theorem coe_ofNormOneHom_ofFiniteIdele_mul_semilocalCharacter_star (h : Φ.HasWeightTamePart e ψ ν)
     (hS : ∀ v ∈ S, v.conjPlace ∉ S)
     (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
