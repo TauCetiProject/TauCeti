@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
+import TauCeti.LinearAlgebra.TensorProduct.Prod
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -198,9 +199,8 @@ private theorem endOfPoint_prodTrivial_eq_iff (v : M) {A : Type*} [CommRing A] [
   -- The two projections jointly detect equality, through `A ⊗ (M × k) ≃ (A ⊗ M) × (A ⊗ k)`.
   have hprod (x : A ⊗[k] (M × k)) : TensorProduct.prodRight k k A M k x =
       ((LinearMap.fst k M k).baseChange A x, (LinearMap.snd k M k).baseChange A x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a m => simp
-    | add x y hx hy => simp [hx, hy]
+    simpa [LinearMap.baseChange_eq_lTensor] using
+      TensorProduct.prodRight_lTensor_prod k (LinearMap.fst k M k) (LinearMap.snd k M k) x
   refine ⟨fun h ↦ by
       simpa using (baseChange_fst_endOfPoint g _).symm.trans
         congr((LinearMap.fst k M k).baseChange A $h),
