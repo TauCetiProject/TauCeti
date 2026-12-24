@@ -71,22 +71,24 @@ theorem isBridgeLabelling_def (t : PlaneTree α) (ℓ : List ℕ → ℤ) :
       ∀ u ∉ t.vertices, ℓ u = 0 :=
   Iff.rfl
 
-/-- A bridge labelling in terms of the labels: the root has label `0`, and at every vertex `u` with
-`k ≥ 1` children, the labels `ℓ u, ℓ (u ++ [1]), …, ℓ (u ++ [k])` go down by at most `1` at each
-step and the last one is `ℓ u`. Off the vertices the label function vanishes. -/
+/-- A bridge labelling in terms of the labels: the root has label `0`, and at every address `u` with
+`k ≥ 1` children, which is then a vertex, the labels `ℓ u, ℓ (u ++ [1]), …, ℓ (u ++ [k])` go down
+by at most `1` at each step and the last one is `ℓ u`. Off the vertices the label function
+vanishes. -/
 theorem isBridgeLabelling_iff {t : PlaneTree α} {ℓ : List ℕ → ℤ} :
     t.IsBridgeLabelling ℓ ↔ ℓ [] = 0 ∧
-      (∀ u ∈ t.vertices, 1 ≤ t.degreeAt u → ℓ u - 1 ≤ ℓ (u ++ [1]) ∧
+      (∀ u, 1 ≤ t.degreeAt u → ℓ u - 1 ≤ ℓ (u ++ [1]) ∧
         (∀ j, 1 ≤ j → j < t.degreeAt u → ℓ (u ++ [j]) - 1 ≤ ℓ (u ++ [j + 1])) ∧
         ℓ (u ++ [t.degreeAt u]) = ℓ u) ∧
       ∀ u ∉ t.vertices, ℓ u = 0 := by
   rw [isBridgeLabelling_def]
-  refine and_congr_right' (and_congr_left' (forall₂_congr fun u _ ↦ ?_))
+  refine and_congr_right' (and_congr_left' (forall_congr' fun u ↦ ?_))
   rcases Nat.eq_zero_or_pos (t.degreeAt u) with h | h
   · rw [h]
     simp
-  · rw [isBridgeTuple_sub_iff h (ℓ u) fun j ↦ ℓ (u ++ [j])]
-    exact (imp_iff_right (Nat.succ_le_of_lt h)).symm
+  · have hu : u ∈ t.vertices := by_contra fun hu ↦ h.ne' (degreeAt_eq_zero_of_notMem hu)
+    rw [imp_iff_right hu, imp_iff_right (Nat.succ_le_of_lt h)]
+    exact isBridgeTuple_sub_iff h (ℓ u) fun j ↦ ℓ (u ++ [j])
 
 namespace IsBridgeLabelling
 
@@ -96,10 +98,14 @@ variable {t : PlaneTree α} {ℓ : List ℕ → ℤ}
 theorem apply_nil (h : t.IsBridgeLabelling ℓ) : ℓ [] = 0 :=
   h.1
 
-/-- The labels of the children of a vertex minus the label of the vertex form a bridge tuple. -/
-theorem isBridgeTuple (h : t.IsBridgeLabelling ℓ) {u : List ℕ} (hu : u ∈ t.vertices) :
-    IsBridgeTuple fun j : Fin (t.degreeAt u) ↦ ℓ (u ++ [j.val + 1]) - ℓ u :=
-  h.2.1 u hu
+/-- The labels of the children of a vertex minus the label of the vertex form a bridge tuple. For
+an address `u` which is not a vertex, this is the empty tuple. -/
+theorem isBridgeTuple (h : t.IsBridgeLabelling ℓ) (u : List ℕ) :
+    IsBridgeTuple fun j : Fin (t.degreeAt u) ↦ ℓ (u ++ [j.val + 1]) - ℓ u := by
+  by_cases hu : u ∈ t.vertices
+  · exact h.2.1 u hu
+  · rw [degreeAt_eq_zero_of_notMem hu]
+    exact isBridgeTuple_fin_zero _
 
 /-- A bridge labelling vanishes off the vertices. -/
 theorem apply_eq_zero_of_notMem (h : t.IsBridgeLabelling ℓ) {u : List ℕ} (hu : u ∉ t.vertices) :
@@ -109,26 +115,24 @@ theorem apply_eq_zero_of_notMem (h : t.IsBridgeLabelling ℓ) {u : List ℕ} (hu
 /-- The label of the first child of `u` is at least the label of `u` minus `1`. -/
 theorem sub_one_le_apply_append_one (h : t.IsBridgeLabelling ℓ) {u : List ℕ}
     (hu : u ++ [1] ∈ t.vertices) : ℓ u - 1 ≤ ℓ (u ++ [1]) :=
-  ((isBridgeLabelling_iff.1 h).2.1 u (mem_vertices_of_append_mem hu)
-    (append_singleton_mem_vertices_iff.1 hu).2).1
+  ((isBridgeLabelling_iff.1 h).2.1 u (append_singleton_mem_vertices_iff.1 hu).2).1
 
 /-- From a child of a vertex to the next child, the label goes down by at most `1`. -/
 theorem sub_one_le_apply_append_succ (h : t.IsBridgeLabelling ℓ) {u : List ℕ} {j : ℕ}
     (hj : 1 ≤ j) (hu : u ++ [j + 1] ∈ t.vertices) : ℓ (u ++ [j]) - 1 ≤ ℓ (u ++ [j + 1]) := by
   have := (append_singleton_mem_vertices_iff.1 hu).2
-  exact ((isBridgeLabelling_iff.1 h).2.1 u (mem_vertices_of_append_mem hu) (by omega)).2.1 j hj this
+  exact ((isBridgeLabelling_iff.1 h).2.1 u (by omega)).2.1 j hj this
 
 /-- The last child of a vertex has the label of the vertex. -/
 theorem apply_append_degreeAt (h : t.IsBridgeLabelling ℓ) {u : List ℕ} (hu : 1 ≤ t.degreeAt u) :
     ℓ (u ++ [t.degreeAt u]) = ℓ u :=
-  ((isBridgeLabelling_iff.1 h).2.1 u
-    (mem_vertices_of_append_mem (append_singleton_mem_vertices_iff.2 ⟨hu, le_rfl⟩)) hu).2.2
+  ((isBridgeLabelling_iff.1 h).2.1 u hu).2.2
 
 end IsBridgeLabelling
 
 /-- The zero function is a bridge labelling of every plane tree. -/
 @[simp] theorem isBridgeLabelling_zero (t : PlaneTree α) : t.IsBridgeLabelling 0 :=
-  isBridgeLabelling_iff.2 ⟨rfl, fun _ _ _ ↦ by simp, fun _ _ ↦ rfl⟩
+  isBridgeLabelling_iff.2 ⟨rfl, fun _ _ ↦ by simp, fun _ _ ↦ rfl⟩
 
 /-- A function with value `0` at the root and off the vertices is a bridge labelling iff its
 offsets at each vertex form a bridge tuple. -/
@@ -215,17 +219,16 @@ theorem mul_natCard_bridgeLabelledTree_count_degrees {n : ℕ} (m : ℕ →₀ �
     (n + 1) * Nat.card {x : BridgeLabelledTree n // ∀ k, x.val.1.degrees.count k = m k} =
       m.multinomial * m.prod fun k c ↦ (2 * k - 1).choose (k - 1) ^ c := by
   let T := {t : PlaneTree Unit // t.size = n + 1 ∧ ∀ k, t.degrees.count k = m k}
-  -- Split a bridge-labelled tree into its tree and its bridge labelling. The ascription unfolds
-  -- the `@[expose]` definition `BridgeLabelledTree n` to its subtype, as recorded by
+  -- Split a bridge-labelled tree into its tree and its bridge labelling. The first equivalence
+  -- unfolds the `@[expose]` definition `BridgeLabelledTree n` to its subtype, as recorded by
   -- `bridgeLabelledTree_def`.
   let e : {x : BridgeLabelledTree n // ∀ k, x.val.1.degrees.count k = m k} ≃
       Σ t : T, {ℓ : List ℕ → ℤ // t.val.IsBridgeLabelling ℓ} :=
-    { toFun x := ⟨⟨x.val.val.1, x.val.property.1, x.property⟩, ⟨x.val.val.2, x.val.property.2⟩⟩
-      invFun y := ⟨(⟨(y.1.val, y.2.val), y.1.property.1, y.2.property⟩ :
-        {p : PlaneTree Unit × (List ℕ → ℤ) // p.1.size = n + 1 ∧ p.1.IsBridgeLabelling p.2}),
-        y.1.property.2⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+    (Equiv.subtypeSubtypeEquivSubtypeInter
+      (fun p : PlaneTree Unit × (List ℕ → ℤ) ↦ p.1.size = n + 1 ∧ p.1.IsBridgeLabelling p.2)
+      fun p ↦ ∀ k, p.1.degrees.count k = m k).trans <|
+    ((Equiv.sigmaEquivProd _ _).symm.subtypeEquiv fun _ ↦ and_right_comm).trans
+      Equiv.subtypeSigmaEquivSigma
   -- The number of bridge labellings is the same for all trees of type `m`.
   have hfibre (t : T) : Nat.card {ℓ : List ℕ → ℤ // t.val.IsBridgeLabelling ℓ} =
       m.prod fun k c ↦ (2 * k - 1).choose (k - 1) ^ c := by

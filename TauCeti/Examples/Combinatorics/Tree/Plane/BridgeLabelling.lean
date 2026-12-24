@@ -15,8 +15,8 @@ whereas it has three labellings in the sense of `TauCeti.PlaneTree.IsLabelling`.
 root has two or three children, all of them leaves, have `3` and `10` bridge labellings. The tree
 whose root has one child, which has two children that are leaves, has `3`.
 
-There are three bridge-labelled trees with two leaves and one vertex with two children: the three
-bridge labellings of the only plane tree with these numbers of children.
+There are three bridge-labelled trees with exactly three vertices, two of them leaves and one with
+two children: the three bridge labellings of the only plane tree with these numbers of children.
 -/
 
 public section
