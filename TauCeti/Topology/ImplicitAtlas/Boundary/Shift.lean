@@ -156,7 +156,11 @@ theorem boundaryPairIso_hom_comp_map (hJB : J ⊆ B)
   rw [𝒜.boundaryPairIso_hom_app_fst_apply _ _ _ p,
     𝒜.boundaryAtlas.deformationPairRestriction_app_fst_apply I hJB _ Y p,
     𝒜.boundaryPairIso_hom_app_fst_apply _ _ _ p]
-  exact TopPair.ofSubsetMap_fst_apply (𝟙 (TopCat.of (𝒜.deformationBoundary I hJB))) _ _
+  dsimp only [boundaryPairPresheaf]
+  rw [supportPairPresheaf_map_app]
+  -- The action functors evaluate to subset pairs by definition.
+  exact (TopPair.ofSubsetMap_fst_apply (𝟙 (TopCat.of (𝒜.deformationBoundary I hJB))) _ _).trans
+    (ConcreteCategory.id_apply _)
 
 /-! ### The shift of the boundary chains -/
 
