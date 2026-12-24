@@ -51,7 +51,7 @@ theorem smul_bDeRham_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BDeRham 
 @[simp]
 theorem bDeRhamPlusResidue_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : BDeRhamPlus 𝓞_ℂ_[p] p) :
-    bDeRhamPlusResidue p ℂ_[p] 𝓞_ℂ_[p] (σ • x) = σ • bDeRhamPlusResidue p ℂ_[p] 𝓞_ℂ_[p] x :=
+    bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] (σ • x) = σ • bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] x :=
   TauCeti.bDeRhamPlusResidue_smul p ℂ_[p] 𝓞_ℂ_[p]
     (fun g r ↦ by rw [smul_eq_galoisEquiv, galoisEquiv_apply_coe]) σ x
 

@@ -54,11 +54,11 @@ private theorem existsUnique_toBDeRhamPlus :
     ∃! f : PadicAlgCl p →+* BDeRhamPlus O p,
       (∀ c : ℤ_[p], f (algebraMap ℚ_[p] (PadicAlgCl p) c) =
         toBDeRhamPlus O p (TauCeti.WittVector.padicIntHom p (PreTilt O p) c)) ∧
-      ∀ a, bDeRhamPlusResidue p ℂ_[p] O (f a) = (a : ℂ_[p]) := by
+      ∀ a, bDeRhamPlusResidue O p ℂ_[p] (f a) = (a : ℂ_[p]) := by
   have hθ : Function.Surjective (fontaineTheta O p) :=
     Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
-  let e := (bDeRhamPlusResidueEquiv p ℂ_[p] O).symm
-  have he := bDeRhamPlusResidueEquiv_symm_apply p ℂ_[p] O
+  let e := (bDeRhamPlusResidueEquiv O p ℂ_[p]).symm
+  have he := bDeRhamPlusResidueEquiv_symm_apply O p ℂ_[p]
   let w : ℤ_[p] →+* Localization.Away (p : WittVector p (PreTilt O p)) :=
     (algebraMap (WittVector p (PreTilt O p)) _).comp
       (TauCeti.WittVector.padicIntHom p (PreTilt O p))
@@ -76,10 +76,10 @@ private theorem existsUnique_toBDeRhamPlus :
   have hw (c : ℤ_[p]) : algebraMap ℤ_[p] (BDeRhamPlus O p) c =
       toBDeRhamPlus O p (TauCeti.WittVector.padicIntHom p (PreTilt O p) c) :=
     (toBDeRhamPlus_apply O p _).symm
-  have hres (c : ℤ_[p]) : bDeRhamPlusResidue p ℂ_[p] O
+  have hres (c : ℤ_[p]) : bDeRhamPlusResidue O p ℂ_[p]
       (toBDeRhamPlus O p (TauCeti.WittVector.padicIntHom p (PreTilt O p) c)) =
         algebraMap (PadicAlgCl p) ℂ_[p] (algebraMap ℤ_[p] _ c) := by
-    rw [hi, bDeRhamPlusResidue_of,
+    rw [hi, TauCeti.bDeRhamPlusResidue_toBDeRhamPlus,
       PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap]
     exact PadicComplex.integralCoefficientMap_coe p c
   have hcomp (c : ℤ_[p]) : fontaineThetaInvertP O p (algebraMap ℤ_[p] _ c) =
@@ -114,7 +114,7 @@ theorem toBDeRhamPlus_padicInt (c : ℤ_[p]) :
 /-- The embedding into `B_dR⁺` lifts the inclusion of `PadicAlgCl p` in `ℂ_p` along `θ`. -/
 @[simp]
 theorem bDeRhamPlusResidue_toBDeRhamPlus (a : PadicAlgCl p) :
-    bDeRhamPlusResidue p ℂ_[p] O (toBDeRhamPlus p a) = (a : ℂ_[p]) :=
+    bDeRhamPlusResidue O p ℂ_[p] (toBDeRhamPlus p a) = (a : ℂ_[p]) :=
   (existsUnique_toBDeRhamPlus p).choose_spec.1.2 a
 
 variable {p}
@@ -124,7 +124,7 @@ kernel of `θ`. -/
 theorem eq_toBDeRhamPlus {f : PadicAlgCl p →+* BDeRhamPlus O p}
     (hf : ∀ c : ℤ_[p], f (algebraMap ℚ_[p] (PadicAlgCl p) c) =
       TauCeti.toBDeRhamPlus O p (TauCeti.WittVector.padicIntHom p (PreTilt O p) c))
-    (hθ : ∀ a, bDeRhamPlusResidue p ℂ_[p] O (f a) = (a : ℂ_[p])) : f = toBDeRhamPlus p :=
+    (hθ : ∀ a, bDeRhamPlusResidue O p ℂ_[p] (f a) = (a : ℂ_[p])) : f = toBDeRhamPlus p :=
   (existsUnique_toBDeRhamPlus p).choose_spec.2 f ⟨hf, hθ⟩
 
 variable {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
