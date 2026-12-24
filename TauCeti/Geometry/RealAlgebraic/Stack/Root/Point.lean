@@ -78,23 +78,6 @@ namespace Delineation
 
 variable [TopologicalSpace X] (D : Delineation P)
 
-/-- On section `i` the height is a root of the `k`-th member exactly when `i` is one of its root
-positions. -/
-theorem mem_roots_toFinset_iff_of_mem_sectionSet {i : Fin D.count} {z : X × ℝ}
-    (hz : z ∈ sectionSet D.root i) (k : ι) :
-    z.2 ∈ (P k z.1).roots.toFinset ↔ i ∈ D.rootIndices k := by
-  rw [D.roots_toFinset_eq_image, ← mem_sectionSet.1 hz,
-    (D.strictMono_root z.1).injective.mem_finset_image]
-
-/-- On section `i` the number of distinct roots of the `k`-th member below the height is the
-number of its root positions below `i`. -/
-theorem card_filter_lt_of_mem_sectionSet {i : Fin D.count} {z : X × ℝ}
-    (hz : z ∈ sectionSet D.root i) (k : ι) :
-    #{r ∈ (P k z.1).roots.toFinset | r < z.2} = #{l ∈ D.rootIndices k | l < i} := by
-  rw [D.roots_toFinset_eq_image, filter_image,
-    card_image_of_injective _ (D.strictMono_root z.1).injective, ← mem_sectionSet.1 hz]
-  simp only [(D.strictMono_root z.1).lt_iff_lt]
-
 /-- The root data set of a point of section `i` is section `i`. -/
 theorem rootDataSet_eq_sectionSet {i : Fin D.count} {w : X × ℝ}
     (hw : w ∈ sectionSet D.root i) : rootDataSet P w = sectionSet D.root i := by
