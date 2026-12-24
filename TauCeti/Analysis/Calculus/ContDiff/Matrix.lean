@@ -32,7 +32,8 @@ of inverses there (`ContDiffOn.matrix_inv_apply`, `ContDiffAt.matrix_inv_apply`)
 symmetric matrix from its upper-triangular entries is analytic
 (`AnalyticAt.matrix_ofUpperEntries_apply`, `Matrix.analyticAt_ofUpperEntries`). Conversely, a
 matrix-valued map that is analytic for the elementwise norm has analytic entries
-(`AnalyticAt.matrix_apply`).
+(`AnalyticAt.matrix_apply`). For an analytic matrix family `M`, each entry of `z I - M(t)` is
+jointly analytic in `(t, z)` (`Matrix.analyticAt_scalar_sub_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -125,6 +126,19 @@ theorem AnalyticAt.matrix_adjugate {M : E → Matrix ι ι 𝔸} {x : E}
   split_ifs
   · exact analyticAt_const
   · exact hM k l
+
+namespace Matrix
+
+/-- Each entry of the shifted matrix `z I - M(t)` is jointly analytic in `(t, z)` whenever
+the corresponding entry of `M` is analytic in `t`. -/
+theorem analyticAt_scalar_sub_apply {M : E → Matrix ι ι 𝔸} {t₀ : E} (μ : 𝔸) {i j : ι}
+    (h : AnalyticAt 𝕜 (fun t ↦ M t i j) t₀) :
+    AnalyticAt 𝕜 (fun p : E × 𝔸 ↦ (scalar ι p.2 - M p.1) i j) (t₀, μ) := by
+  simp only [Matrix.sub_apply, scalar_apply, ← smul_one_eq_diagonal, Matrix.smul_apply,
+    smul_eq_mul]
+  exact (analyticAt_snd.mul analyticAt_const).sub (h.comp_of_eq analyticAt_fst rfl)
+
+end Matrix
 
 /-- The product of two matrix-valued maps whose entries are analytic at a point has entries that
 are analytic there. The entries may lie in a noncommutative normed algebra. -/
