@@ -60,7 +60,9 @@ criterion that every finite-dimensional module of a semisimple Lie algebra is se
   whose negative is in the Weyl group.
 * `RootPairing.oppositionAut_map`, `RootPairing.oppositionAut_map_eq_mul_mul_inv`,
   `RootPairing.opposition_map`: change of base.
-* `RootPairing.commute_oppositionAut_of_mem_basedAut`: `δ` commutes with the based automorphisms.
+* `RootPairing.commute_oppositionAut_of_mem_basedAut` and
+  `RootPairing.commute_longestElement_of_mem_basedAut`: `δ` and `w₀` commute with the based
+  automorphisms.
 * `RootPairing.oppositionAut_eq_one_iff`,
   `RootPairing.oppositionAut_eq_one_iff_forall_longestElement_smul_eq_neg` and
   `RootPairing.oppositionAut_eq_one_iff_forall_opposition_eq`: `δ = 1` exactly when `w₀ = -1`,
@@ -258,6 +260,14 @@ theorem commute_oppositionAut_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut
   have h := oppositionAut_map_eq_mul_mul_inv P b g
   rw [Base.map_eq_of_mem_basedAut hg] at h
   exact eq_mul_inv_iff_mul_eq.mp h
+
+variable {P b} in
+/-- **The longest element commutes with the based automorphisms**: it is the product of the
+central automorphism `-1` with the opposition automorphism. -/
+theorem commute_longestElement_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) :
+    Commute (longestElement P b : P.Aut) g := by
+  rw [← neg_mul_oppositionAut]
+  exact (Equiv.commute_neg g).mul_left (commute_oppositionAut_of_mem_basedAut hg)
 
 /-! ### When the opposition automorphism is trivial -/
 

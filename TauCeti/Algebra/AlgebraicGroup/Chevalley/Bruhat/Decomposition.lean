@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Coordinates
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Root
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.RootSystem.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
@@ -53,6 +54,9 @@ unique factorization on every cell and across `D.extendedElementarySubgroup K`.
 * `TauCeti.DynkinType.ChevalleyDatum.map_negativePoints_conj_eq_positivePoints` and
   `TauCeti.DynkinType.ChevalleyDatum.map_positivePoints_conj_eq_negativePoints`: a Weyl lift whose
   projection inverts every positive root exchanges `U⁻(K)` and `U(K)` by conjugation.
+* `TauCeti.DynkinType.ChevalleyDatum.map_negativePoints_inf_conj_eq_positivePoints_inf` and
+  `TauCeti.DynkinType.ChevalleyDatum.map_positivePoints_inf_conj_eq_negativePoints_inf`: such a
+  lift exchanges `U⁻(K) ∩ L` and `U(K) ∩ L`, for every subgroup `L` containing it.
 * `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_map_borelSubgroup_conj_eq_range_torusPoints`:
   for a Weyl lift whose projection inverts every positive root, `B(K) ∩ n₀ B(K) n₀⁻¹ = T(K)`.
 * `TauCeti.DynkinType.ChevalleyDatum.existsUnique_mul_mul_eq_of_mem_bruhatCell` and
@@ -240,6 +244,34 @@ theorem map_positivePoints_conj_eq_negativePoints (n : D.weylSubgroup K)
   rw [D.positivePoints_eq_iSup, D.map_iSup_rootSubgroupPoints_conj, D.negativePoints_eq_iSup,
     posRoots_rationalRootSystem, negRoots_rationalRootSystem,
     eq_longestElement_of_inversions_eq_posRoots hn, image_weylGroupToPerm_longestElement_posRoots]
+
+/-- **A lift of the longest Weyl element conjugates `U ∩ L` onto `U⁻ ∩ L`**, for every subgroup
+`L` containing the lift. If the Weyl projection of `n ∈ N(K)` inverts every positive root and
+`n ∈ L`, then `n (U(K) ∩ L) n⁻¹ = U⁻(K) ∩ L`. -/
+theorem map_positivePoints_inf_conj_eq_negativePoints_inf (n : D.weylSubgroup K)
+    (hn : inversions (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)
+        (D.weylProjection K n) =
+      posRoots (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
+    {L : Subgroup (D.points K)} (hL : (n : D.points K) ∈ L) :
+    (D.positivePoints K ⊓ L).map (MulAut.conj (n : D.points K)).toMonoidHom =
+      D.negativePoints K ⊓ L := by
+  rw [Subgroup.map_inf_eq _ _ _ (MulAut.conj (n : D.points K)).injective,
+    D.map_positivePoints_conj_eq_negativePoints K n hn, MulEquiv.toMonoidHom_eq_coe,
+    map_conj_eq_conj_smul, Subgroup.conj_smul_eq_self_of_mem hL]
+
+/-- **A lift of the longest Weyl element conjugates `U⁻ ∩ L` onto `U ∩ L`**, for every subgroup
+`L` containing the lift. If the Weyl projection of `n ∈ N(K)` inverts every positive root and
+`n ∈ L`, then `n (U⁻(K) ∩ L) n⁻¹ = U(K) ∩ L`. -/
+theorem map_negativePoints_inf_conj_eq_positivePoints_inf (n : D.weylSubgroup K)
+    (hn : inversions (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)
+        (D.weylProjection K n) =
+      posRoots (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
+    {L : Subgroup (D.points K)} (hL : (n : D.points K) ∈ L) :
+    (D.negativePoints K ⊓ L).map (MulAut.conj (n : D.points K)).toMonoidHom =
+      D.positivePoints K ⊓ L := by
+  rw [Subgroup.map_inf_eq _ _ _ (MulAut.conj (n : D.points K)).injective,
+    D.map_negativePoints_conj_eq_positivePoints K n hn, MulEquiv.toMonoidHom_eq_coe,
+    map_conj_eq_conj_smul, Subgroup.conj_smul_eq_self_of_mem hL]
 
 /-- **A lift of the longest Weyl element intersects the Borel subgroup in the torus.** If the
 Weyl projection of `n₀ ∈ N(K)` inverts every positive root, then
