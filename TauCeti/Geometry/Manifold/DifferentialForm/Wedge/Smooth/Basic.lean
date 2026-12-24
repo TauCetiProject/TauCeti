@@ -201,6 +201,13 @@ theorem wedge_apply (φ : SmoothForm I M ℝ k) (ψ : SmoothForm I M ℝ l)
             ψ.val x (fun j ↦ v (σ (Fin.natAdd k j)))) := by
   rw [coe_wedge, RoughForm.wedge_apply]
 
+/-- The value of the smooth real wedge at a point is the real paired wedge of the values. -/
+theorem wedge_val_apply (φ : SmoothForm I M ℝ k) (ψ : SmoothForm I M ℝ l) (x : M) :
+    (wedge φ ψ).val x =
+      ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
+        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (φ.val x) (ψ.val x) := by
+  rw [coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply']
+
 /-- Converting the smooth real wedge of two forms to a section gives the fibrewise wedge of their
 converted sections. -/
 @[simp]
