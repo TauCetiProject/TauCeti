@@ -240,9 +240,7 @@ theorem sum_slack_terms_eq_zero_iff (hlam : 0 < lam) (m : ι → ℝ) {α : ι �
       linarith [le_max_left 0 (1 - m i)]
     · have h0 := h0.2
       have hlt' : 2 * lam * α i < (Fintype.card ι : ℝ)⁻¹ := by
-        rw [← mul_inv_cancel_left₀ (by positivity : (2 * lam) ≠ 0) (Fintype.card ι : ℝ)⁻¹,
-          ← mul_inv]
-        exact mul_lt_mul_of_pos_left hlt (by positivity)
+        rwa [← lt_inv_mul_iff₀ (by positivity : 0 < 2 * lam), ← mul_inv]
       rw [mul_eq_zero, or_iff_right (sub_ne_zero.2 hlt'.ne')] at h0
       linarith [le_max_right 0 (1 - m i)]
   · -- The first product vanishes where `αᵢ = 0` or `mᵢ ≤ 1`, the second where `mᵢ ≥ 1` or
