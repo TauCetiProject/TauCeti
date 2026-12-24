@@ -20,7 +20,9 @@ import TauCeti.Algebra.Module.Torsion.Basic
   zero-charge subcategory is everything (`zeroCharge_zero`), and every nonzero object is semistable
   of slope `+∞` (`isSemistable_zero`).
 * On finitely generated `k[x]`-modules, `Z = i·rank` is a weak stability function (`rank`) whose
-  zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`). On finite-dimensional
+  zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`), which are also the modules
+  of slope `+∞` (`slope_rank_eq_top_iff`). A nonzero torsion-free module is semistable of slope `0`
+  (`isSemistable_rank_of_isTorsionFree`, `slope_rank_of_isTorsionFree`). On finite-dimensional
   vector spaces no weak stability function has charge `dim` (`not_exists_centralCharge_eq_finrank`):
   the charge `1` of `k` has argument `0`.
 * With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`xSequence`) has slopes
@@ -103,6 +105,13 @@ theorem slope_rank_of_finrank_ne_zero {M : FGModuleCat.{u} k[X]}
     Complex.chargeSlope_of_im_pos (by simpa using Nat.pos_of_ne_zero h)]
   simp
 
+/-- A nonzero torsion-free module has slope `0`. -/
+theorem slope_rank_of_isTorsionFree {N : FGModuleCat.{u} k[X]} [Module.IsTorsionFree k[X] N]
+    (hN : ¬ IsZero N) : (rank k).slope N = 0 := by
+  have : Nontrivial N :=
+    not_subsingleton_iff_nontrivial.1 (mt FGModuleCat.isZero_iff_subsingleton.2 hN)
+  exact slope_rank_of_finrank_ne_zero k Module.finrank_pos.ne'
+
 /-- A module of rank zero has slope `+∞`. -/
 theorem slope_rank_of_finrank_eq_zero {M : FGModuleCat.{u} k[X]}
     (h : Module.finrank k[X] M = 0) : (rank k).slope M = ⊤ :=
@@ -133,6 +142,12 @@ theorem finrank_eq_add_of_eq {M N P : FGModuleCat.{u} k[X]}
 theorem zeroCharge_rank_iff {M : FGModuleCat.{u} k[X]} :
     (rank k).zeroCharge M ↔ Module.IsTorsion k[X] M := by
   simp [rank_centralCharge_of, Complex.I_ne_zero, ← Module.finrank_eq_zero_iff_isTorsion]
+
+/-- The modules of slope `+∞` are the torsion modules. -/
+theorem slope_rank_eq_top_iff {M : FGModuleCat.{u} k[X]} :
+    (rank k).slope M = ⊤ ↔ Module.IsTorsion k[X] M := by
+  rw [(rank k).slope_eq_top_iff, ← Module.finrank_eq_zero_iff_isTorsion]
+  simp [rank_centralCharge_of]
 
 /-- **`Z = dim` is not a weak stability function** on finite-dimensional vector spaces: the charge
 of `k` would be `1`, of argument `0`. -/
@@ -207,23 +222,31 @@ theorem slope_X₁_lt_slope_X₃_xSequence :
   rw [h₁, h₂, h₃]
   exact ⟨WithTop.coe_lt_top 0, lt_irrefl 0⟩
 
-/-! ### `k[x]` is stable -/
+/-! ### Torsion-free modules are semistable, and `k[x]` is stable -/
+
+/-- A nonzero torsion-free module is semistable. -/
+theorem isSemistable_rank_of_isTorsionFree {N : FGModuleCat.{u} k[X]} [Module.IsTorsionFree k[X] N]
+    (hN : ¬ IsZero N) : (rank k).IsSemistable N :=
+  WeakStabilityFunction.isSemistable_iff.2 ⟨hN, fun Y i _ hY ↦ by
+    have : Module.IsTorsionFree k[X] Y :=
+      ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree
+        i.hom.hom (map_smul _)
+    rw [slope_rank_of_isTorsionFree k hY, slope_rank_of_isTorsionFree k hN]⟩
 
 /-- **`k[x]` is stable** for `Z = i·rank`: a nonzero submodule of `k[x]` is torsion-free, so of
 rank `1` and slope `0`, and its quotient has rank `0` and slope `+∞`. -/
 theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
   not_isZero := not_isZero_of_finrank_ne_zero k (by simp)
   slope_lt_slope_cokernel Y i _ hY _ := by
-    have hY' : Module.finrank k[X] Y ≠ 0 := by
-      have : Nontrivial Y :=
-        not_subsingleton_iff_nontrivial.1 (mt FGModuleCat.isZero_iff_subsingleton.2 hY)
-      have : Module.IsTorsionFree k[X] Y :=
-        ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree
-          i.hom.hom (map_smul _)
-      exact Module.finrank_pos.ne'
+    have : Module.IsTorsionFree k[X] Y :=
+      ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree
+        i.hom.hom (map_smul _)
+    have hμ := slope_rank_of_isTorsionFree k hY
+    have hY' : Module.finrank k[X] Y ≠ 0 := fun h ↦
+      WithTop.top_ne_zero ((slope_rank_of_finrank_eq_zero k h).symm.trans hμ)
     have h := finrank_eq_add_of_eq k (AbelianK0.of_eq_add_of_cokernel i)
     rw [finrank_polynomialModule] at h
-    rw [slope_rank_of_finrank_ne_zero k hY', slope_rank_of_finrank_eq_zero k (by omega)]
+    rw [hμ, slope_rank_of_finrank_eq_zero k (by omega)]
     exact lt_top_iff_ne_top.2 WithTop.zero_ne_top
 
 /-- **…but a proper subobject of a stable object may have the same slope**: the subobject
