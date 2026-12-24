@@ -161,14 +161,8 @@ theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_bot_iff
   rw [MonoidHom.range_comp] at h
   rw [← Subgroup.map_eq_bot_iff_of_injective (f := (narrowHilbertClassArtinEquiv K).toMonoidHom) _
     (narrowHilbertClassArtinEquiv K).injective]
-  constructor
-  · intro hbot
-    rw [hbot, fixedField_bot] at h
-    simpa using comap_eq_top_iff.mp h.symm
-  · intro hle
-    have := congrArg fixingSubgroup h
-    rwa [_root_.IntermediateField.fixingSubgroup_fixedField,
-      comap_eq_top_iff.mpr (by simpa using hle), fixingSubgroup_top] at this
+  rw [← comap_val_eq_top, ← h, IsGalois.fixedField_eq_iff_fixingSubgroup_eq, fixingSubgroup_top,
+    eq_comm]
 
 /-- If there are no proper intermediate fields and a finite prime ramifies, the norm
 on narrow classes is surjective. -/
