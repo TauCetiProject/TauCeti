@@ -23,10 +23,13 @@ closed `G` the group `N` is the exponential of its Lie algebra. So for closed `G
 Weyl chamber. Conversely, `P` determines this set. The statements about `N` do not need `𝔞` to be
 maximal.
 
-This file also determines the minimal parabolic subgroups containing a given `exp 𝔞`: they are those
-of the regular elements of `𝔞` itself. When `𝔞` is a line they are `P` and `θ P`, for
-`θ g = (g⁻¹)ᵀ`, and these are different if `G` has a restricted root. If it has none, as for the
-group of the matrices `((cosh t, sinh t), (sinh t, cosh t))`, then `P = θ P`.
+By `Subgroup.IsMaximalAbelianSymmetric.eq_of_forall_expUnit_mem_minimalParabolic`, a minimal
+parabolic subgroup containing `exp 𝔞` is that of a regular element of `𝔞` itself. For closed `G` and
+`𝔞` of dimension one, this file deduces that these subgroups are the groups `P` of `H₀` and `-H₀`,
+for any regular `H₀ ∈ 𝔞`, and that the two are different if `G` has a restricted root. If `G` has
+none, as for the group of the matrices `((cosh t, sinh t), (sinh t, cosh t))`, they are equal. For
+`G` stable under transposition, the second is the image of the first under `θ g = (g⁻¹)ᵀ`, by
+`Subgroup.map_inverseTranspose_minimalParabolic`.
 
 ## Main results
 
@@ -220,7 +223,7 @@ theorem minimalParabolic_neg_ne {H₀ : Matrix m m ℝ} (hH₀ : G.IsRegularElem
     (hroots : (G.restrictedRoots 𝔞).Nonempty) :
     G.minimalParabolic 𝔞 (-H₀) ≠ G.minimalParabolic 𝔞 H₀ := by
   obtain ⟨μ, hμ⟩ := hroots
-  have h0 := (isRegularElement_iff_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
+  have h0 := (isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra ⟨H₀, hH₀.mem⟩).1 hH₀ μ hμ
   have hneg : ((-⟨H₀, hH₀.mem⟩ : 𝔞) : Matrix m m ℝ) = -H₀ := Submodule.coe_neg _ _
   intro h
@@ -256,7 +259,7 @@ theorem setOf_minimalParabolic_eq_pair {H₀ : Matrix m m ℝ}
     rcases (G.restrictedRoots 𝔞).eq_empty_or_nonempty with h0 | ⟨μ, hμ⟩
     · exact Or.inl ((heq hH₀).2 (by simp [h0]))
     · -- `H₁ = c • H₀` with `c ≠ 0`.
-      have hiff := isRegularElement_iff_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
+      have hiff := isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
         h𝔞.mem_linearLieAlgebra
       have hne := (hiff ⟨H₀, hH₀.mem⟩).1 hH₀ μ hμ
       have hne₁ := (hiff ⟨H₁, hH₁.mem⟩).1 hH₁ μ hμ

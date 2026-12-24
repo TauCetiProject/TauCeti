@@ -445,13 +445,6 @@ theorem isClosed_dynamicLevi (hG : IsClosed (G : Set (GL m ℝ))) (X : Matrix m 
 
 /-! ### Transport by conjugation -/
 
-/-- If `g * u * g⁻¹ ∈ A` exactly when `u ∈ B`, then `A` is the conjugate of `B` by `g`. -/
-private theorem eq_toConjAct_smul_of_forall_conj_mem_iff {A B : Subgroup (GL m ℝ)}
-    (h : ∀ u, g * u * g⁻¹ ∈ A ↔ u ∈ B) : A = ConjAct.toConjAct g • B := by
-  ext u
-  rw [mem_conjAct_smul_iff, ← h]
-  simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
-
 /-- **Conjugation of dynamic parabolic subgroups**: for `g` in the normalizer of `G`, `g * u * g⁻¹`
 lies in the dynamic parabolic subgroup of `g * X * g⁻¹` in `G` if and only if `u` lies in that of
 `X`. -/
@@ -481,7 +474,7 @@ theorem dynamicUnipotent_smul (hg : g ∈ normalizer (G : Set (GL m ℝ))) :
     G.dynamicUnipotent (ConjAct.toConjAct g • X) =
       ConjAct.toConjAct g • G.dynamicUnipotent X := by
   rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
-  exact eq_toConjAct_smul_of_forall_conj_mem_iff fun _ ↦ conj_mem_dynamicUnipotent_iff hg
+  exact eq_conjAct_smul_iff.2 fun _ ↦ conj_mem_dynamicUnipotent_iff hg
 
 /-- **Conjugation of dynamic Levi subgroups**: for `g` in the normalizer of `G`, `g * u * g⁻¹`
 lies in the dynamic Levi subgroup of `g * X * g⁻¹` in `G` if and only if `u` lies in that of
@@ -500,14 +493,14 @@ theorem dynamicParabolic_smul (hg : g ∈ normalizer (G : Set (GL m ℝ))) :
     G.dynamicParabolic (ConjAct.toConjAct g • X) =
       ConjAct.toConjAct g • G.dynamicParabolic X := by
   rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
-  exact eq_toConjAct_smul_of_forall_conj_mem_iff fun _ ↦ conj_mem_dynamicParabolic_iff hg
+  exact eq_conjAct_smul_iff.2 fun _ ↦ conj_mem_dynamicParabolic_iff hg
 
 /-- **Transport of dynamic Levi subgroups**: for `g` in the normalizer of `G`, the dynamic Levi
 subgroup of `g * X * g⁻¹` is the conjugate by `g` of that of `X`. -/
 theorem dynamicLevi_smul (hg : g ∈ normalizer (G : Set (GL m ℝ))) :
     G.dynamicLevi (ConjAct.toConjAct g • X) = ConjAct.toConjAct g • G.dynamicLevi X := by
   rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
-  exact eq_toConjAct_smul_of_forall_conj_mem_iff fun _ ↦ conj_mem_dynamicLevi_iff hg
+  exact eq_conjAct_smul_iff.2 fun _ ↦ conj_mem_dynamicLevi_iff hg
 
 /-! ### Transport by the inverse transpose -/
 

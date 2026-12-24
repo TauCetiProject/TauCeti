@@ -64,7 +64,7 @@ theorem exists_smul_minimalParabolic_eq (h𝔞 : G.IsMaximalAbelianSymmetric �
       ConjAct.toConjAct k • 𝔞 = 𝔞' ∧
         ConjAct.toConjAct k • G.minimalParabolic 𝔞 H₀ = G.minimalParabolic 𝔞' H₀' := by
   obtain ⟨k, hk, hk𝔞, hkH, h⟩ :=
-    h𝔞.exists_smul_eq_and_forall_restrictedRoots h𝔞' hG hstar hH₀ hH₀'
+    h𝔞.exists_smul_eq_and_forall_restrictedRoots_apply_pos_iff h𝔞' hG hstar hH₀ hH₀'
   obtain ⟨hkG, hkU⟩ := mem_inf.1 (ambientConnectedComponentOfOne_le _ hk)
   refine ⟨k, hk, hk𝔞, ?_⟩
   rw [← minimalParabolic_smul (le_normalizer hkG) hkU, hk𝔞]

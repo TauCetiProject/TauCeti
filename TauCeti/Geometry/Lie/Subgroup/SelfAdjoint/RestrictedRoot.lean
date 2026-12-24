@@ -45,8 +45,8 @@ For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ -
 * `Subgroup.commutator_sub_transpose_eq_smul_add_transpose`,
   `Subgroup.add_transpose_ne_zero_of_mem_restrictedRootSpace`: for `X ∈ 𝔤_μ` and symmetric
   `H ∈ 𝔞`, `[H, X - Xᵀ] = μ H • (X + Xᵀ)`; and `X + Xᵀ ≠ 0` if `X ≠ 0` and `μ ≠ 0`.
-* `Subgroup.isRegularElement_iff_forall_restrictedRoots`: an element of `𝔞` is regular if and only
-  if no restricted root vanishes at it.
+* `Subgroup.isRegularElement_iff_forall_restrictedRoots_apply_ne_zero`: an element of `𝔞` is
+  regular if and only if no restricted root vanishes at it.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`: regular elements exist, as there are
   finitely many restricted roots.
 
@@ -233,7 +233,7 @@ theorem iSupIndep_restrictedRootSpace (G : Subgroup (GL m ℝ)) (𝔞 : Submodul
     (restrictedRootSpace_def G 𝔞 μ).trans_le inf_le_right
 
 /-- An element of `𝔞` on which no restricted root vanishes is regular. -/
-private theorem isRegularElement_of_forall_restrictedRoots (hs : ∀ H ∈ 𝔞, H.IsSymm)
+private theorem isRegularElement_of_forall_restrictedRoots_apply_ne_zero (hs : ∀ H ∈ 𝔞, H.IsSymm)
     (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
     (H₀ : 𝔞) (h : ∀ μ ∈ G.restrictedRoots 𝔞, μ H₀ ≠ 0) : G.IsRegularElement 𝔞 H₀ := by
   refine ⟨H₀.property, fun Z hZ hZc H hH ↦ ?_⟩
@@ -270,10 +270,11 @@ private theorem isRegularElement_of_forall_restrictedRoots (hs : ∀ H ∈ 𝔞,
 
 /-- **Regular elements lie off the kernels of the restricted roots**, for a space `𝔞` of commuting
 symmetric matrices in the Lie algebra of `G`. -/
-theorem isRegularElement_iff_forall_restrictedRoots (hs : ∀ H ∈ 𝔞, H.IsSymm)
+theorem isRegularElement_iff_forall_restrictedRoots_apply_ne_zero (hs : ∀ H ∈ 𝔞, H.IsSymm)
     (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
     (H₀ : 𝔞) : G.IsRegularElement 𝔞 H₀ ↔ ∀ μ ∈ G.restrictedRoots 𝔞, μ H₀ ≠ 0 := by
-  refine ⟨fun h μ hμ h0 ↦ ?_, isRegularElement_of_forall_restrictedRoots hs hc hle H₀⟩
+  refine ⟨fun h μ hμ h0 ↦ ?_,
+    isRegularElement_of_forall_restrictedRoots_apply_ne_zero hs hc hle H₀⟩
   obtain ⟨hμ0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
   have hZc := (apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 H₀).1 h0
   exact hμ0 (eq_zero_of_forall_commute_of_mem_restrictedRootSpace hZ hZ0 fun H hH ↦
@@ -284,7 +285,7 @@ algebra of `G`. -/
 theorem IsMaximalAbelianSymmetric.exists_isRegularElement (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) :
     ∃ H₀, G.IsRegularElement 𝔞 H₀ := by
   obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
-  exact ⟨H, (isRegularElement_iff_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
+  exact ⟨H, (isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra H).2 fun μ hμ ↦ hH μ (restrictedRoots_subset G 𝔞 hμ)⟩
 
 end Subgroup

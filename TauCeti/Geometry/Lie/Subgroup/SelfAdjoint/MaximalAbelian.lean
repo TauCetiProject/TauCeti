@@ -26,7 +26,7 @@ Maximal abelian subspaces of `𝔭` exist, one through each element of `𝔭`. T
 for every subgroup `G`: `𝔤` is always a Lie subalgebra (`Subgroup.mem_linearLieSubalgebra_iff`).
 The description of regular elements by restricted roots, and their existence, are in
 `TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot`
-(`Subgroup.isRegularElement_iff_forall_restrictedRoots`,
+(`Subgroup.isRegularElement_iff_forall_restrictedRoots_apply_ne_zero`,
 `Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`).
 
 In `GL₂(ℝ)` the diagonal matrices form a maximal abelian subspace, in which `diag(1, 0)` is regular

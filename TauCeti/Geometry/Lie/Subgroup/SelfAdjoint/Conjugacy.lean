@@ -50,7 +50,7 @@ maximality: the line through a trace-zero symmetric matrix is abelian, but misse
   of `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_eq`: two maximal abelian subspaces are
   `K⁰`-conjugate; `Subgroup.IsMaximalAbelianSymmetric.finrank_eq`: they have the same dimension.
-* `Subgroup.IsMaximalAbelianSymmetric.exists_smul_eq_and_forall_restrictedRoots`: for
+* `Subgroup.IsMaximalAbelianSymmetric.exists_smul_eq_and_forall_restrictedRoots_apply_pos_iff`: for
   transpose-stable `G`, the conjugating element can be chosen to match the chambers of two regular
   elements.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_orthogonalNormalizer_mul_eq_of_mem_inf`,
@@ -263,10 +263,10 @@ subgroup of `GL m ℝ`, and `H₀`, `H₀'` regular elements of maximal abelian 
 symmetric part of its Lie algebra. Some element `k` of the identity component of
 `G ⊓ unitarySubgroup (GL m ℝ)` carries `𝔞` onto `𝔞'` and `H₀` to an element on the same side as
 `H₀'` of the kernel of every restricted root of `𝔞'`. -/
-theorem exists_smul_eq_and_forall_restrictedRoots (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
-    (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞') (hG : IsClosed (G : Set (GL m ℝ)))
-    (hstar : ∀ g ∈ G, star g ∈ G) (hH₀ : G.IsRegularElement 𝔞 H₀)
-    (hH₀' : G.IsRegularElement 𝔞' H₀') :
+theorem exists_smul_eq_and_forall_restrictedRoots_apply_pos_iff
+    (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞')
+    (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G, star g ∈ G)
+    (hH₀ : G.IsRegularElement 𝔞 H₀) (hH₀' : G.IsRegularElement 𝔞' H₀') :
     ∃ k ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne,
       ConjAct.toConjAct k • 𝔞 = 𝔞' ∧ ∃ h : ConjAct.toConjAct k • H₀ ∈ 𝔞',
         ∀ μ ∈ G.restrictedRoots 𝔞', (0 < μ ⟨_, h⟩ ↔ 0 < μ ⟨H₀', hH₀'.mem⟩) := by
@@ -279,7 +279,7 @@ theorem exists_smul_eq_and_forall_restrictedRoots (h𝔞 : G.IsMaximalAbelianSym
   refine ⟨k, hk, heq, hreg.mem, fun μ hμ ↦ ?_⟩
   set Y : 𝔞' := ⟨_, hreg.mem⟩
   set H : 𝔞' := ⟨H₀', hH₀'.mem⟩
-  have hiff := isRegularElement_iff_forall_restrictedRoots h𝔞'.isSymm h𝔞'.commute
+  have hiff := isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞'.isSymm h𝔞'.commute
     h𝔞'.mem_linearLieAlgebra
   have hY0 : μ Y ≠ 0 := (hiff Y).1 hreg μ hμ
   have hH0 : μ H ≠ 0 := (hiff H).1 hH₀' μ hμ
