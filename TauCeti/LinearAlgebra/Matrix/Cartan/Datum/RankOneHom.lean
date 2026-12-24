@@ -36,7 +36,7 @@ public section
 
 namespace TauCeti.CartanDatum
 
-open Module
+open _root_.Module
 
 variable {Y : Type*} [AddCommGroup Y] [IsReflexive ℤ Y] (α : Dual ℤ Y) (h : Y) (hα : α h = 2)
 

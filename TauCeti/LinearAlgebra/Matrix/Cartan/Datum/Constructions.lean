@@ -262,11 +262,9 @@ example : CartanDatum Empty (Dual ℤ ℤ) ℤ where
 `α = ϖ*`): in the adjoint datum the root takes the value `1` on `ϖ`, a value the simply connected
 root never takes, and the coreflection sends `ϖ` to `−ϖ`. -/
 example :
-    (rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).coreflection () 1 = -1 ∧
-      (∃ y : ℤ, (rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).pairing
-        ((rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).root ()) y = 1) ∧
-      ¬ ∃ y : ℤ, (rankOne (2 • LinearMap.id : Dual ℤ ℤ) 1 rfl).pairing
-        ((rankOne (2 • LinearMap.id : Dual ℤ ℤ) 1 rfl).root ()) y = 1 := by
+    rankOneAdjoint.coreflection () 1 = -1 ∧
+      (∃ y : ℤ, rankOneAdjoint.pairing (rankOneAdjoint.root ()) y = 1) ∧
+      ¬ ∃ y : ℤ, rankOneSimplyConnected.pairing (rankOneSimplyConnected.root ()) y = 1 := by
   refine ⟨by simp [coreflection_rankOne_apply], ⟨1, by simp⟩, ?_⟩
   rintro ⟨y, hy⟩
   simp at hy
