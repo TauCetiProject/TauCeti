@@ -169,7 +169,7 @@ theorem integral_cond_pi_sum_mem_of_dependsOn {E : Type*} [NormedAddCommGroup E]
     exact ((measurable_measure_prodMk_left (ν := (μ.map f).convolutionPower (n - k))
       (measurable_add hA)).comp_aemeasurable hS).div_const _
   have hHm : AEStronglyMeasurable H (Measure.pi fun _ : Fin k ↦ μ) :=
-    .of_comp_finTake (hk := hk) (μ := fun _ ↦ μ) hG fun _ _ ↦ NeZero.ne μ
+    .of_pi_comp_embedding (e := Fin.castLEEmb hk) (μ := fun _ ↦ μ) hG fun _ _ ↦ NeZero.ne μ
   have hmap := map_take_cond_pi_sum_mem μ hf hk hA
   have hfin : ∀ᵐ y ∂(Measure.pi fun _ : Fin k ↦ μ),
       (μ.map f).convolutionPower (n - k) {z | ∑ i, f (y i) + z ∈ A} /
