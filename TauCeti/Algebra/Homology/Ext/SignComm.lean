@@ -23,7 +23,6 @@ in `TotalExt`.
 
 ## Main results
 
-* `CategoryTheory.Abelian.Ext.extClass_sign_comm_mk₀`: degree-zero base case for `Ext.mk₀ f`.
 * `CategoryTheory.Abelian.Ext.extClass_sign_comm`: sign commutation in `Ext`.
 * `CategoryTheory.Abelian.TotalExt.extClass_sign_comm`: sign commutation in `TotalExt`.
 * `CategoryTheory.Abelian.TotalExt.comp_degreeTwo_comm`: naturality of a degree-two `Ext` family
@@ -55,7 +54,7 @@ variable {𝒜 : Type u₁} [Category.{v₁} 𝒜] [Abelian 𝒜] [HasExt.{w} �
 
 /-- Degree-zero sign commutation: naturality of the connecting classes `(hS _).extClass` along a
 morphism `f : X ⟶ Y`. -/
-theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
+private theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
     ((Ext.mk₀ f).mapExactFunctor S.X₃).comp (hS Y).extClass (zero_add 1) =
       (hS X).extClass.comp ((Ext.mk₀ f).mapExactFunctor S.X₁) (add_zero 1) := by
   rw [Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
