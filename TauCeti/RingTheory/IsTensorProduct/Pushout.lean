@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.FiniteStability
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.RingTheory.TensorProduct.Maps
 
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Algebra homomorphisms and ideals under pushout
@@ -29,12 +31,17 @@ the coefficient algebra.
 For an ideal of `R'`, its extension to the pushout `S'` is spanned over `S` by its image.
 This identifies extension of ideals with extension of the underlying submodule.
 
+A subalgebra `A` of `R'` gives a homomorphism `S ⊗[R] A → S'`. It is injective if `S` is flat over
+`R`, and `S'` is the union of its ranges for the finitely generated subalgebras `A`.
+
 ## Main definitions
 
 * `Algebra.IsPushout.lift f`: the `R'`-algebra homomorphism `S' →ₐ[R'] A` extending an
   `R`-algebra homomorphism `f : S →ₐ[R] A` along `S → S'`.
 * `Algebra.IsPushout.liftRingHom x y h`: the ring homomorphism `S' →+* T` restricting to ring
   homomorphisms `x : S →+* T` and `y : R' →+* T` which agree on `R`.
+* `Algebra.IsPushout.tensorSubalgebraHom S S' A`: the homomorphism `S ⊗[R] A →ₐ[S] S'` for a
+  subalgebra `A` of `R'`.
 
 ## Main results
 
@@ -51,6 +58,9 @@ This identifies extension of ideals with extension of the underlying submodule.
 * `Algebra.IsPushout.adjoin_image_eq_top`: generators of `S` over `R` map to generators of `S'`
   over `R'`; `Algebra.IsPushout.adjoin_zero_union_one_eq_top` is the case of generation in degrees
   `0` and `1` along a graded ring homomorphism.
+* `Algebra.IsPushout.tensorSubalgebraHom_injective`: `S ⊗[R] A → S'` is injective if `S` is flat.
+* `Algebra.IsPushout.exists_fg_subset_range_tensorSubalgebraHom`: a finite subset of `S'` comes from
+  `S ⊗[R] A` for a finitely generated subalgebra `A` of `R'`.
 * `Algebra.IsPushout.cancelBaseChangeAlg_symm_lTensor`: the isomorphism
   `S ⊗[R] T ≃ₐ[S] S' ⊗[R'] T` is natural in the `R'`-algebra `T`.
 -/
@@ -203,6 +213,48 @@ theorem adjoin_zero_union_one_eq_top {σ τ : Type*} [SetLike σ S] [SetLike τ 
   rintro _ ⟨y, hy, rfl⟩
   rw [← hφ]
   exact hy.imp φ.map_mem φ.map_mem
+
+section Subalgebra
+
+variable (S S') in
+/-- For a subalgebra `A` of `R'`, the `S`-algebra homomorphism `S ⊗[R] A → S'` into the pushout
+`S' = S ⊗[R] R'`. -/
+noncomputable def tensorSubalgebraHom (A : Subalgebra R R') : S ⊗[R] A →ₐ[S] S' :=
+  (equiv R S R' S').toAlgHom.comp (Algebra.TensorProduct.map (.id S S) A.val)
+
+/-- `tensorSubalgebraHom S S' A` sends `s ⊗ a` to the product of the images of `s` and `a`. -/
+@[simp]
+theorem tensorSubalgebraHom_tmul (A : Subalgebra R R') (s : S) (a : A) :
+    tensorSubalgebraHom S S' A (s ⊗ₜ a) = algebraMap S S' s * algebraMap R' S' a := by
+  simp [tensorSubalgebraHom, equiv_tmul]
+
+/-- If `S` is flat over `R`, then `S ⊗[R] A → S'` is injective for every subalgebra `A` of `R'`. -/
+theorem tensorSubalgebraHom_injective [Module.Flat R S] (A : Subalgebra R R') :
+    Function.Injective (tensorSubalgebraHom S S' A) := by
+  have hA : ⇑(Algebra.TensorProduct.map (.id S S) A.val) = A.val.toLinearMap.lTensor S :=
+    funext fun x ↦ by induction x <;> simp_all
+  rw [tensorSubalgebraHom, AlgHom.coe_comp, hA]
+  exact (equiv R S R' S').injective.comp
+    (Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective)
+
+variable (R S R') in
+/-- Every finite subset of the pushout `S' = S ⊗[R] R'` comes from `S ⊗[R] A` for a finitely
+generated subalgebra `A` of `R'`. -/
+theorem exists_fg_subset_range_tensorSubalgebraHom (T : Finset S') :
+    ∃ A : Subalgebra R R', A.FG ∧ (T : Set S') ⊆ (tensorSubalgebraHom S S' A).range := by
+  classical
+  have hT : (T : Set S') ⊆ Submodule.span S (algebraMap R' S' '' Set.univ) := by
+    rw [Set.image_univ]
+    exact fun x _ ↦ h.out.span_range_eq_top.ge trivial
+  obtain ⟨t, ht, hTt⟩ := Submodule.subset_span_finite_of_subset_span hT
+  obtain ⟨t, -, rfl⟩ := Finset.subset_set_image_iff.1 ht
+  refine ⟨Algebra.adjoin R t, ⟨t, rfl⟩, hTt.trans ?_⟩
+  refine Submodule.span_le (p := (tensorSubalgebraHom S S' _).range.toSubmodule).2 ?_
+  rw [Finset.coe_image]
+  rintro _ ⟨a, ha, rfl⟩
+  exact ⟨1 ⊗ₜ ⟨a, Algebra.subset_adjoin ha⟩, by simp⟩
+
+end Subalgebra
 
 end CommSemiring
 
