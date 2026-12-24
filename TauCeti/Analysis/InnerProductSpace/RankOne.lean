@@ -38,7 +38,9 @@ are compact operators (`InnerProductSpace.isCompactOperator_rankOne`,
 `n` of them has rank at most `n` (`InnerProductSpace.rank_sum_rankOne_le`). For orthonormal
 families `(eᵢ)` and `(fᵢ)` the finite partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions
 (`Orthonormal.norm_sum_rankOne_le_one`), and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
-(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`).
+(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`). Operators `Σ_{i ∈ s} cᵢ eᵢ ⊗ eᵢ*` diagonal along
+one orthonormal family multiply coefficientwise
+(`Orthonormal.sum_smul_rankOne_comp_sum_smul_rankOne`).
 
 For orthogonal `x` and `y`, the symmetrized operator `ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm
 `‖x‖ ‖y‖` (`InnerProductSpace.norm_rankOne_add_rankOne_of_inner_eq_zero`); this is the norm of the
@@ -205,6 +207,19 @@ namespace Orthonormal
 
 open InnerProductSpace
 open scoped InnerProductSpace
+
+/-- **Products of diagonal operators.** Operators diagonal along the same orthonormal family
+multiply coefficientwise: `(Σᵢ cᵢ eᵢ ⊗ eᵢ*) (Σᵢ dᵢ eᵢ ⊗ eᵢ*) = Σᵢ cᵢ dᵢ eᵢ ⊗ eᵢ*`. -/
+theorem sum_smul_rankOne_comp_sum_smul_rankOne {𝕜 E ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] {e : ι → E}
+    (he : Orthonormal 𝕜 e) (s : Finset ι) (c d : ι → 𝕜) :
+    (∑ i ∈ s, c i • rankOne 𝕜 (e i) (e i)) ∘L (∑ i ∈ s, d i • rankOne 𝕜 (e i) (e i)) =
+      ∑ i ∈ s, (c i * d i) • rankOne 𝕜 (e i) (e i) := by
+  ext x
+  simp only [ContinuousLinearMap.comp_apply, _root_.sum_apply, _root_.smul_apply,
+    rankOne_apply, smul_smul]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [he.inner_right_sum _ hi, mul_assoc]
 
 /-- **Partial isometries from orthonormal families are contractions.** For orthonormal families
 `(eᵢ)` and `(fᵢ)` and a finite set `s`, `‖Σ_{i ∈ s} eᵢ ⊗ fᵢ*‖ ≤ 1`, by Bessel's inequality. -/
