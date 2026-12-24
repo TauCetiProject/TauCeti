@@ -112,13 +112,12 @@ open scoped ContDiff Manifold Distributions InnerProductSpace
 
 namespace TauCeti
 
-attribute [local instance] prodEuclideanChartedSpace
+attribute [local instance] prodEuclideanChartedSpace isManifold_prodEuclideanChartedSpace
 
 variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace (CoordinateSpace n₁) M₁]
-  [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+  [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
   [TopologicalSpace M₂] [ChartedSpace (CoordinateSpace n₂) M₂]
-  [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
-  [IsManifold 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ (M₁ × M₂)]
+  [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
   {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
   {E₀ : M₁ → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, NormedAddCommGroup (E₀ x)]
   [∀ x, InnerProductSpace ℂ (E₀ x)] [∀ x, FiniteDimensional ℂ (E₀ x)] [FiberBundle V₀ E₀]
@@ -136,15 +135,12 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
   [∀ y, InnerProductSpace ℂ (F₁ y)] [∀ y, FiniteDimensional ℂ (F₁ y)] [FiberBundle W₁ F₁]
   [VectorBundle ℂ W₁ F₁]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
-  [IsManifold 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ (M₁ × M₂)] in
 /-- The homotopy from the uncut to the cut-off external product, read on the fibres of the
 orthogonal sums, is continuous. This is
 `TauCeti.continuousOn_chartCotangentSymbol_sectionExternalProductCotangentHomotopy` for the real
 smooth structures of the external tensor products restricted from their complex ones; the statement
 does not involve these structures. -/
 private theorem continuousOn_chartCotangentSymbol_toProd_sectionExternalProductCotangentHomotopy
-    [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
     [VectorBundle ℝ V₀ E₀] [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n₁)]
     [VectorBundle ℝ V₁ E₁] [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n₁)]
     [VectorBundle ℝ W₀ F₀] [ContMDiffVectorBundle ∞ W₀ F₀ 𝓘(ℝ, CoordinateSpace n₂)]
@@ -222,8 +218,7 @@ private theorem continuousOn_chartCotangentSymbol_toProd_sectionExternalProductC
   exact continuousOn_chartCotangentSymbol_sectionExternalProductCotangentHomotopy χ hk hq₁ hq₂
     hq₁pos hq₂pos hm ha ha' hb hb' T₁ ψ hψ v T₁' θ hθ ℓ he
 
-omit [T2Space M₁] [T2Space M₂]
-  [IsManifold 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ (M₁ × M₂)] in
+omit [T2Space M₁] [T2Space M₂] in
 /-- The homotopy from the uncut to the cut-off external product, read on the fibres of the
 orthogonal sums, is bijective at nonzero covectors. -/
 private theorem bijective_toProd_sectionExternalProductCotangentHomotopy_adjoint (χ : ConicCutoff)
@@ -410,8 +405,7 @@ principal symbol is `A`, are compared with the quantized `A_χ`. -/
 
 section Uncut
 
-variable [NeZero (n₁ + n₂)] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
+variable [NeZero (n₁ + n₂)]
   [VectorBundle ℝ V₀ E₀] [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n₁)]
   [VectorBundle ℝ V₁ E₁] [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n₁)]
   [VectorBundle ℝ W₀ F₀] [ContMDiffVectorBundle ∞ W₀ F₀ 𝓘(ℝ, CoordinateSpace n₂)]

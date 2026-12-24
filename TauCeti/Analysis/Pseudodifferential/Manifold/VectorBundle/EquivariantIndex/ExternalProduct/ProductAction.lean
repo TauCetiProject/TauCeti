@@ -73,7 +73,8 @@ open scoped ContDiff Manifold Distributions InnerProductSpace TauCeti.Independen
 
 namespace TauCeti
 
-attribute [local instance] prodEuclideanChartedSpace contMDiffSMul_prodEuclideanChartedSpace
+attribute [local instance] prodEuclideanChartedSpace isManifold_prodEuclideanChartedSpace
+  contMDiffSMul_prodEuclideanChartedSpace
 
 variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace (CoordinateSpace n₁) M₁]
   [TopologicalSpace M₂] [ChartedSpace (CoordinateSpace n₂) M₂]
@@ -123,7 +124,7 @@ theorem IsometricBundleAction.IsContMDiff.hermitianSum_externalTensor :
 
 variable [T2Space M₁] [CompactSpace M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
   [T2Space M₂] [CompactSpace M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
-  [IsManifold 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ (M₁ × M₂)] [NeZero (n₁ + n₂)]
+  [NeZero (n₁ + n₂)]
   [VectorBundle ℝ V₀ E₀] [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n₁)]
   [VectorBundle ℝ V₁ E₁] [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n₁)]
   [VectorBundle ℝ W₀ F₀] [ContMDiffVectorBundle ∞ W₀ F₀ 𝓘(ℝ, CoordinateSpace n₂)]

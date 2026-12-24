@@ -209,9 +209,13 @@ section Sum
 variable {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedSpace ℝ F₁]
   [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [NormedSpace ℝ F₂]
   {E₁ E₂ : M → Type*} [TopologicalSpace (TotalSpace F₁ E₁)] [TopologicalSpace (TotalSpace F₂ E₂)]
-  [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace 𝕜 (E₁ x)]
-  [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace 𝕜 (E₂ x)]
-  [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁] [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
+  [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, NormedAddCommGroup (E₂ x)]
+  [FiberBundle F₁ E₁] [FiberBundle F₂ E₂]
+
+section Prod
+
+variable [∀ x, NormedSpace 𝕜 (E₁ x)] [∀ x, NormedSpace 𝕜 (E₂ x)]
+  [VectorBundle 𝕜 F₁ E₁] [VectorBundle 𝕜 F₂ E₂]
   {Φ₁ : IsometricBundleAction 𝕜 F₁ E₁ G} {Φ₂ : IsometricBundleAction 𝕜 F₂ E₂ G}
 
 /-- The componentwise action on the Whitney sum of two bundles is `C^n` when both actions are. -/
@@ -233,6 +237,14 @@ theorem IsContMDiff.prod (h₁ : Φ₁.IsContMDiff IG I n) (h₂ : Φ₂.IsContM
     -- fibres of the Whitney sum `E₁ ×ᵇ E₂` rather than on the products `E₁ x × E₂ x`.
     rfl
 
+end Prod
+
+section HermitianSum
+
+variable [∀ x, InnerProductSpace 𝕜 (E₁ x)] [∀ x, InnerProductSpace 𝕜 (E₂ x)]
+  [VectorBundle 𝕜 F₁ E₁] [VectorBundle 𝕜 F₂ E₂]
+  {Φ₁ : IsometricBundleAction 𝕜 F₁ E₁ G} {Φ₂ : IsometricBundleAction 𝕜 F₂ E₂ G}
+
 /-- The componentwise action on the orthogonal sum of two Hermitian bundles is `C^n` when both
 actions are. -/
 theorem IsContMDiff.hermitianSum (h₁ : Φ₁.IsContMDiff IG I n) (h₂ : Φ₂.IsContMDiff IG I n) :
@@ -243,6 +255,8 @@ theorem IsContMDiff.hermitianSum (h₁ : Φ₁.IsContMDiff IG I n) (h₂ : Φ₂
   exact fun t ht t' ht' v ↦ (@isContMDiff_iff.1 (h₁.prod h₂) t ht t' ht' v).congr fun p _ ↦ by
     simp only [prod_apply]
     exact congrArg (t'.continuousLinearMapAt 𝕜 p.2) (toProd_hermitianSum_apply Φ₁ Φ₂ p.1 p.2 _)
+
+end HermitianSum
 
 end Sum
 
