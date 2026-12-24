@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GeneratingFunction
+import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
@@ -36,6 +37,8 @@ characterization of Mathlib's binomial measure.  The native law remains
   `TauCeti.Probability.cgf_id_map_cast_binomial` compute its moment and cumulant generating
   functions;
 * `TauCeti.Probability.charFun_map_cast_binomial` computes its characteristic function;
+* `TauCeti.Probability.binomial_zero_right` and `TauCeti.Probability.binomial_one_right` identify
+  the degenerate laws `Bin(n, 0) = δ₀` and `Bin(n, 1) = δₙ`;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
 * `TauCeti.Probability.binomial_add_one` and `TauCeti.Probability.binomial_add_one_real_apply`
   give Pascal's rule: `Bin(n + 1, p)` is the mixture of `Bin(n, p).map (· + 1)` with weight `p`
@@ -148,6 +151,16 @@ private theorem map_cast_binomial_conv_real (n m : ℕ) (p : unitInterval) :
   apply Measure.ext_of_charFun
   ext t
   simp only [charFun_conv, charFun_map_cast_binomial, ← pow_add]
+
+/-- With success probability `0`, no trial succeeds: `Bin(n, 0)` is the point mass at `0`. -/
+@[simp]
+theorem binomial_zero_right (n : ℕ) : Bin(n, 0) = Measure.dirac 0 := by
+  simp [binomial]
+
+/-- With success probability `1`, every trial succeeds: `Bin(n, 1)` is the point mass at `n`. -/
+@[simp]
+theorem binomial_one_right (n : ℕ) : Bin(n, 1) = Measure.dirac n := by
+  simp [binomial, Set.ncard_Iio_nat]
 
 /-- The convolution of two native binomial laws with the same success probability is binomial,
 with the numbers of trials added. -/

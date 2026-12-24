@@ -1,0 +1,360 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Average
+
+/-!
+# Muckenhoupt weights `A_p` and `A₁`
+
+Let `μ` be a measure on a pseudometric space `X` and `w : X → ℝ≥0∞` a weight. For `1 < p < ∞`,
+the **Muckenhoupt `A_p` constant** (`MeasureTheory.Measure.muckenhouptApConst`) is
+`[w]_{A_p} = sup_{B = B(x, r), r > 0} (⨍_B w dμ) (⨍_B w^{-(p - 1)⁻¹} dμ)^{p - 1}`, and
+`w ∈ A_p` (`MeasureTheory.Measure.IsMuckenhouptAp`) when `1 < p`, `w` is a.e. measurable with
+`0 < w < ∞` a.e., `μ` is finite on every open ball, and `[w]_{A_p} < ∞`. The **`A₁` constant**
+(`MeasureTheory.Measure.muckenhouptA1Const`) is `[w]_{A₁} = essSup (M_u w / w)`, and `w ∈ A₁`
+(`MeasureTheory.Measure.IsMuckenhouptA1`) when `w` is a.e. measurable with `0 < w < ∞` a.e.,
+`μ` is finite on every open ball, and `[w]_{A₁} < ∞`. Both classes imply that `w` has finite
+integral on every open ball (`MeasureTheory.Measure.IsMuckenhouptAp.setLIntegral_ball_lt_top`,
+`MeasureTheory.Measure.IsMuckenhouptA1.setLIntegral_ball_lt_top`), are invariant under a.e.
+equality, and contain every positive finite constant weight (with `1 < p`
+for `A_p`) when `μ` is finite on open balls. The reverse direction of Jones's factorization
+shows that if `w₀, w₁ ∈ A₁` and `1 < p`, then `w₀ * w₁ ^ (1 - p) ∈ A_p` with
+`[w₀ * w₁ ^ (1 - p)]_{A_p} ≤ [w₀]_{A₁} * [w₁]_{A₁} ^ (p - 1)`
+(`MeasureTheory.Measure.muckenhouptApConst_mul_rpow_one_sub_le`,
+`MeasureTheory.Measure.IsMuckenhouptA1.isMuckenhouptAp_mul_rpow_one_sub`), and specializing
+to `w₁ = 1` yields `A₁ ⊆ A_p` with `[w]_{A_p} ≤ [w]_{A₁}`.
+
+## References
+
+* B. Muckenhoupt, *Weighted norm inequalities for the Hardy maximal function*, Trans. Amer.
+  Math. Soc. **165** (1972), 207–226.
+* P. W. Jones, *Factorization of `A_p` weights*, Ann. of Math. (2) **111** (1980), 511–530.
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer GTM 249, 2014, §7.1 and §7.5.
+-/
+
+public section
+
+namespace MeasureTheory.Measure
+
+open MeasureTheory Metric TauCeti
+open scoped ENNReal
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+
+/-- The **Muckenhoupt `A_p` constant** of a weight `w : X → ℝ≥0∞` with respect to `μ`: the
+supremum over all open balls `B(x, r)` (`r > 0`) of
+`(⨍_B w dμ) (⨍_B w^{-(p - 1)⁻¹} dμ)^{p - 1}`. Intended for `1 < p < ∞` (junk value for
+`p ≤ 1`). -/
+noncomputable def muckenhouptApConst (μ : Measure X) (p : ℝ) (w : X → ℝ≥0∞) : ℝ≥0∞ :=
+  ⨆ (x : X) (r : ℝ) (_ : 0 < r),
+    (⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)
+
+/-- The defining formula of `MeasureTheory.Measure.muckenhouptApConst`. -/
+theorem muckenhouptApConst_def (μ : Measure X) (p : ℝ) (w : X → ℝ≥0∞) :
+    μ.muckenhouptApConst p w =
+      ⨆ (x : X) (r : ℝ) (_ : 0 < r),
+        (⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) :=
+  (rfl)
+
+/-- A weight `w : X → ℝ≥0∞` belongs to the **Muckenhoupt class `A_p`** (`1 < p < ∞`) with
+respect to `μ` if `μ` is finite on every open ball, `w` is a.e. measurable with `0 < w < ∞`
+almost everywhere, and `[w]_{A_p} < ∞`. -/
+structure IsMuckenhouptAp (μ : Measure X) (p : ℝ) (w : X → ℝ≥0∞) : Prop where
+  /-- The exponent `p` satisfies `1 < p`. -/
+  one_lt : 1 < p
+  /-- The weight `w` is almost everywhere measurable with respect to `μ`. -/
+  aemeasurable : AEMeasurable w μ
+  /-- The weight `w` is strictly positive almost everywhere with respect to `μ`. -/
+  ae_pos : ∀ᵐ x ∂μ, 0 < w x
+  /-- The weight `w` is finite almost everywhere with respect to `μ`. -/
+  ae_lt_top : ∀ᵐ x ∂μ, w x < ∞
+  /-- The measure `μ` is finite on every open ball. -/
+  measure_ball_lt_top : ∀ (x : X) (r : ℝ), μ (ball x r) < ∞
+  /-- The Muckenhoupt `A_p` constant `μ.muckenhouptApConst p w` is finite. -/
+  const_lt_top : μ.muckenhouptApConst p w < ∞
+
+/-- The **Muckenhoupt `A₁` constant** of a weight `w : X → ℝ≥0∞` with respect to `μ`: the
+essential supremum of `M_u w / w`. -/
+noncomputable def muckenhouptA1Const (μ : Measure X) (w : X → ℝ≥0∞) : ℝ≥0∞ :=
+  essSup (fun x ↦ uncenteredMaximalFunction μ w x / w x) μ
+
+/-- The defining formula of `MeasureTheory.Measure.muckenhouptA1Const`. -/
+theorem muckenhouptA1Const_def (μ : Measure X) (w : X → ℝ≥0∞) :
+    μ.muckenhouptA1Const w = essSup (fun x ↦ uncenteredMaximalFunction μ w x / w x) μ :=
+  (rfl)
+
+/-- A weight `w : X → ℝ≥0∞` belongs to the **Muckenhoupt class `A₁`** with respect to `μ` if
+`μ` is finite on every open ball, `w` is a.e. measurable with `0 < w < ∞` almost everywhere,
+and `[w]_{A₁} < ∞`. -/
+structure IsMuckenhouptA1 (μ : Measure X) (w : X → ℝ≥0∞) : Prop where
+  /-- The weight `w` is almost everywhere measurable with respect to `μ`. -/
+  aemeasurable : AEMeasurable w μ
+  /-- The weight `w` is strictly positive almost everywhere with respect to `μ`. -/
+  ae_pos : ∀ᵐ x ∂μ, 0 < w x
+  /-- The weight `w` is finite almost everywhere with respect to `μ`. -/
+  ae_lt_top : ∀ᵐ x ∂μ, w x < ∞
+  /-- The measure `μ` is finite on every open ball. -/
+  measure_ball_lt_top : ∀ (x : X) (r : ℝ), μ (ball x r) < ∞
+  /-- The Muckenhoupt `A₁` constant `μ.muckenhouptA1Const w` is finite. -/
+  const_lt_top : μ.muckenhouptA1Const w < ∞
+
+variable {μ : Measure X} {p : ℝ} {w v : X → ℝ≥0∞}
+
+/-- The Muckenhoupt `A_p` constant is invariant under a.e. equality of weights. -/
+theorem muckenhouptApConst_congr_ae (h : w =ᵐ[μ] v) :
+    μ.muckenhouptApConst p w = μ.muckenhouptApConst p v := by
+  simp only [muckenhouptApConst_def]
+  refine iSup_congr fun x ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ ?_
+  rw [laverage_congr (ae_restrict_of_ae h),
+    laverage_congr (ae_restrict_of_ae (h.mono fun _ hz ↦ congrArg (· ^ (-(p - 1)⁻¹)) hz))]
+
+/-- Membership in `A_p` is preserved under a.e. equality of weights. -/
+theorem IsMuckenhouptAp.congr_ae (hw : μ.IsMuckenhouptAp p w) (h : w =ᵐ[μ] v) :
+    μ.IsMuckenhouptAp p v :=
+  ⟨hw.one_lt, hw.aemeasurable.congr h, hw.ae_pos.congr (h.mono fun _ hz ↦ by rw [hz]),
+    hw.ae_lt_top.congr (h.mono fun _ hz ↦ by rw [hz]), hw.measure_ball_lt_top,
+    muckenhouptApConst_congr_ae h ▸ hw.const_lt_top⟩
+
+/-- Membership in `A_p` is invariant under a.e. equality of weights. -/
+theorem isMuckenhouptAp_congr_ae (h : w =ᵐ[μ] v) :
+    μ.IsMuckenhouptAp p w ↔ μ.IsMuckenhouptAp p v :=
+  ⟨fun hw ↦ hw.congr_ae h, fun hv ↦ hv.congr_ae h.symm⟩
+
+/-- Characterization of `μ.muckenhouptApConst p w ≤ C`: every open ball of positive radius has
+`A_p` product at most `C`. -/
+theorem muckenhouptApConst_le_iff {C : ℝ≥0∞} :
+    μ.muckenhouptApConst p w ≤ C ↔
+      ∀ (x : X) (r : ℝ), 0 < r →
+        (⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) ≤ C := by
+  simp only [muckenhouptApConst_def, iSup_le_iff]
+
+/-- Each open ball's `A_p` product is bounded by `MeasureTheory.Measure.muckenhouptApConst`. -/
+theorem setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst (μ : Measure X) (p : ℝ)
+    (w : X → ℝ≥0∞) (x : X) (r : ℝ) :
+    (⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) ≤
+      μ.muckenhouptApConst p w := by
+  rcases lt_or_ge 0 r with hr | hr
+  · exact muckenhouptApConst_le_iff.1 le_rfl x r hr
+  · simp [ball_eq_empty.2 hr]
+
+/-- Every `A_p` weight has finite integral on every open ball. -/
+theorem IsMuckenhouptAp.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptAp p w) (x : X) (r : ℝ) :
+    ∫⁻ z in ball x r, w z ∂μ < ∞ := by
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · simp [restrict_eq_zero.2 h0]
+  have hfin := hw.measure_ball_lt_top x r
+  have hp' : 0 < p - 1 := sub_pos.2 hw.one_lt
+  have hσ : 0 < (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) :=
+    ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 <| setLAverage_ne_zero_of_ae_pos h0 hfin.ne
+      (hw.aemeasurable.pow_const _).restrict
+      (ae_restrict_of_ae <| (hw.ae_pos.and hw.ae_lt_top).mono fun _ ⟨h1, h2⟩ ↦
+        ENNReal.rpow_pos h1 h2.ne)) hp'.le
+  have hle := setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x r
+  have havg : ⨍⁻ z in ball x r, w z ∂μ < ∞ :=
+    ENNReal.lt_top_of_mul_ne_top_left (hle.trans_lt hw.const_lt_top).ne hσ.ne'
+  rw [← measure_mul_setLAverage w hfin.ne]
+  exact ENNReal.mul_lt_top hfin havg
+
+/-- The Muckenhoupt `A₁` constant is invariant under a.e. equality of weights. -/
+theorem muckenhouptA1Const_congr_ae (h : w =ᵐ[μ] v) :
+    μ.muckenhouptA1Const w = μ.muckenhouptA1Const v := by
+  have hM : uncenteredMaximalFunction μ w = uncenteredMaximalFunction μ v :=
+    funext fun _ ↦ uncenteredMaximalFunction_congr_ae (h.mono fun _ hz ↦ by rw [hz])
+  simp only [muckenhouptA1Const_def, hM]
+  exact essSup_congr_ae (h.mono fun _ hz ↦ congrArg (_ / ·) hz)
+
+/-- Membership in `A₁` is preserved under a.e. equality of weights. -/
+theorem IsMuckenhouptA1.congr_ae (hw : μ.IsMuckenhouptA1 w) (h : w =ᵐ[μ] v) :
+    μ.IsMuckenhouptA1 v :=
+  ⟨hw.aemeasurable.congr h, hw.ae_pos.congr (h.mono fun _ hz ↦ by rw [hz]),
+    hw.ae_lt_top.congr (h.mono fun _ hz ↦ by rw [hz]), hw.measure_ball_lt_top,
+    muckenhouptA1Const_congr_ae h ▸ hw.const_lt_top⟩
+
+/-- Membership in `A₁` is invariant under a.e. equality of weights. -/
+theorem isMuckenhouptA1_congr_ae (h : w =ᵐ[μ] v) :
+    μ.IsMuckenhouptA1 w ↔ μ.IsMuckenhouptA1 v :=
+  ⟨fun hw ↦ hw.congr_ae h, fun hv ↦ hv.congr_ae h.symm⟩
+
+/-- To bound `MeasureTheory.Measure.muckenhouptA1Const` by `C`, it suffices that
+`M_u w ≤ C * w` a.e. -/
+theorem muckenhouptA1Const_le_of_ae_le {C : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ C * w x) : μ.muckenhouptA1Const w ≤ C := by
+  rw [muckenhouptA1Const_def]
+  exact essSup_le_of_ae_le C (h.mono fun _ hx ↦ ENNReal.div_le_of_le_mul hx)
+
+/-- Characterization of `[w]_{A₁} ≤ C` for a weight satisfying `0 < w < ∞` almost everywhere. -/
+theorem muckenhouptA1Const_le_iff (hw0 : ∀ᵐ x ∂μ, 0 < w x) (hwtop : ∀ᵐ x ∂μ, w x < ∞) {C : ℝ≥0∞} :
+    μ.muckenhouptA1Const w ≤ C ↔ ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ C * w x := by
+  constructor
+  · intro hC; rw [muckenhouptA1Const_def] at hC
+    filter_upwards [ae_le_essSup (μ := μ) (f := fun x ↦ uncenteredMaximalFunction μ w x / w x),
+      hw0, hwtop] with x hx hx0 hxtop
+    exact (ENNReal.div_le_iff_le_mul (.inl hx0.ne') (.inl hxtop.ne)).1 (hx.trans hC)
+  · exact muckenhouptA1Const_le_of_ae_le
+
+/-- The defining pointwise a.e. inequality of an `A₁` weight: `M_u w x ≤ [w]_{A₁} * w x` a.e. -/
+theorem IsMuckenhouptA1.ae_uncenteredMaximalFunction_le (hw : μ.IsMuckenhouptA1 w) :
+    ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ μ.muckenhouptA1Const w * w x :=
+  (muckenhouptA1Const_le_iff hw.ae_pos hw.ae_lt_top).1 le_rfl
+
+/-- Every `A₁` weight has finite integral on every open ball. -/
+theorem IsMuckenhouptA1.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptA1 w) (x : X) (r : ℝ) :
+    ∫⁻ z in ball x r, w z ∂μ < ∞ := by
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · simp [restrict_eq_zero.2 h0]
+  have hgood : ∀ᵐ z ∂μ, uncenteredMaximalFunction μ w z ≤ μ.muckenhouptA1Const w * w z ∧ w z < ∞ :=
+    hw.ae_uncenteredMaximalFunction_le.and hw.ae_lt_top
+  obtain ⟨z, hz, hMz, hztop⟩ := exists_mem_of_measure_ne_zero_of_ae h0 (ae_restrict_of_ae hgood)
+  have hfin := hw.measure_ball_lt_top x r
+  calc ∫⁻ y in ball x r, w y ∂μ
+      ≤ μ (ball x r) * uncenteredMaximalFunction μ w z := by
+        simpa using setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction (f := w) hfin.ne hz
+    _ < ∞ := ENNReal.mul_lt_top hfin (hMz.trans_lt (ENNReal.mul_lt_top hw.const_lt_top hztop))
+
+/-- A positive finite constant is an `A_p` weight for any measure finite on open balls. -/
+theorem isMuckenhouptAp_const {c : ℝ≥0∞} (hp : 1 < p) (hc0 : 0 < c) (hctop : c < ∞)
+    (hμ : ∀ (x : X) (r : ℝ), μ (ball x r) < ∞) : μ.IsMuckenhouptAp p (fun _ ↦ c) := by
+  refine ⟨hp, aemeasurable_const, .of_forall fun _ ↦ hc0, .of_forall fun _ ↦ hctop, hμ,
+    lt_of_le_of_lt (muckenhouptApConst_le_iff.2 fun x r _ ↦ ?_) ENNReal.one_lt_top⟩
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · simp [restrict_eq_zero.2 h0]
+  have hp' : 0 < p - 1 := sub_pos.2 hp
+  rw [setLAverage_const h0 (hμ x r).ne, setLAverage_const h0 (hμ x r).ne, ← ENNReal.rpow_mul,
+    neg_mul, inv_mul_cancel₀ hp'.ne', ENNReal.rpow_neg_one, ENNReal.mul_inv_cancel hc0.ne' hctop.ne]
+
+/-- A positive finite constant is an `A₁` weight for any measure finite on open balls. -/
+theorem isMuckenhouptA1_const {c : ℝ≥0∞} (hc0 : 0 < c) (hctop : c < ∞)
+    (hμ : ∀ (x : X) (r : ℝ), μ (ball x r) < ∞) : μ.IsMuckenhouptA1 (fun _ ↦ c) :=
+  ⟨aemeasurable_const, .of_forall fun _ ↦ hc0, .of_forall fun _ ↦ hctop, hμ,
+    lt_of_le_of_lt
+      (muckenhouptA1Const_le_of_ae_le (.of_forall fun x ↦ by
+        simpa using uncenteredMaximalFunction_const_le μ c x))
+      ENNReal.one_lt_top⟩
+
+/-- Every `A_p` weight has nonzero average on every open ball of nonzero measure. -/
+theorem IsMuckenhouptAp.setLAverage_ball_ne_zero (hw : μ.IsMuckenhouptAp p w)
+    {x : X} {r : ℝ} (h0 : μ (ball x r) ≠ 0) : ⨍⁻ z in ball x r, w z ∂μ ≠ 0 :=
+  setLAverage_ne_zero_of_ae_pos h0 (hw.measure_ball_lt_top x r).ne
+    hw.aemeasurable.restrict (ae_restrict_of_ae hw.ae_pos)
+
+/-- Every `A_p` weight has finite average on every open ball. -/
+theorem IsMuckenhouptAp.setLAverage_ball_lt_top (hw : μ.IsMuckenhouptAp p w)
+    (x : X) (r : ℝ) : ⨍⁻ z in ball x r, w z ∂μ < ∞ :=
+  setLAverage_lt_top (hw.setLIntegral_ball_lt_top x r).ne
+
+/-- Every `A₁` weight has nonzero average on every open ball of nonzero measure. -/
+theorem IsMuckenhouptA1.setLAverage_ball_ne_zero (hw : μ.IsMuckenhouptA1 w)
+    {x : X} {r : ℝ} (h0 : μ (ball x r) ≠ 0) : ⨍⁻ z in ball x r, w z ∂μ ≠ 0 :=
+  setLAverage_ne_zero_of_ae_pos h0 (hw.measure_ball_lt_top x r).ne
+    hw.aemeasurable.restrict (ae_restrict_of_ae hw.ae_pos)
+
+/-- Every `A₁` weight has finite average on every open ball. -/
+theorem IsMuckenhouptA1.setLAverage_ball_lt_top (hw : μ.IsMuckenhouptA1 w)
+    (x : X) (r : ℝ) : ⨍⁻ z in ball x r, w z ∂μ < ∞ :=
+  setLAverage_lt_top (hw.setLIntegral_ball_lt_top x r).ne
+
+/-- Ball-average negative-power bound for an `A₁` weight `v` on an open ball:
+for `s ≤ 0`, `⨍⁻_B (u * v ^ s) ≤ (⨍⁻_B u) * ((⨍⁻_B v) ^ s * [v]_{A₁} ^ (-s))`. -/
+theorem IsMuckenhouptA1.setLAverage_mul_rpow_le_ball (hv : μ.IsMuckenhouptA1 v)
+    {s : ℝ} (hs : s ≤ 0) (x : X) (r : ℝ) (u : X → ℝ≥0∞) :
+    ⨍⁻ z in ball x r, u z * v z ^ s ∂μ ≤ (⨍⁻ z in ball x r, u z ∂μ) *
+      ((⨍⁻ z in ball x r, v z ∂μ) ^ s * μ.muckenhouptA1Const v ^ (-s)) := by
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · simp [restrict_eq_zero.2 h0]
+  set a := ⨍⁻ z in ball x r, v z ∂μ; set C := μ.muckenhouptA1Const v
+  have hB : ∀ᵐ z ∂(μ.restrict (ball x r)), a ≤ C * v z := by
+    refine (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
+      (aemeasurable_const.mul hv.aemeasurable.restrict))).2 ?_
+    filter_upwards [hv.ae_uncenteredMaximalFunction_le] with z hMz hz
+    exact (setLAverage_le_uncenteredMaximalFunction μ v hz).trans hMz
+  have hC0 : C ≠ 0 := by
+    have : (ae (μ.restrict (ball x r))).NeBot := ae_neBot.2 (by simp [h0])
+    obtain ⟨z, hz⟩ := hB.exists; intro hCz; rw [hCz, zero_mul] at hz
+    exact hv.setLAverage_ball_ne_zero h0 (nonpos_iff_eq_zero.1 hz)
+  have hctop : a ^ s * C ^ (-s) ≠ ∞ :=
+    ENNReal.mul_ne_top
+      (ENNReal.rpow_ne_top_of_ne_zero (hv.setLAverage_ball_ne_zero h0)
+        (hv.setLAverage_ball_lt_top x r).ne)
+      (ENNReal.rpow_ne_top_of_nonneg (neg_nonneg.2 hs) hv.const_lt_top.ne)
+  calc ⨍⁻ z in ball x r, u z * v z ^ s ∂μ
+      ≤ ⨍⁻ z in ball x r, u z * (a ^ s * C ^ (-s)) ∂μ := by
+        refine laverage_mono_ae (hB.mono fun z hz ↦ mul_le_mul_right ?_ (u z))
+        simpa only [mul_comm (C ^ (-s))] using
+          ENNReal.rpow_le_rpow_neg_mul_of_le_mul hC0 hv.const_lt_top.ne hz hs
+    _ = (⨍⁻ z in ball x r, u z ∂μ) * (a ^ s * C ^ (-s)) := by
+        simpa only [mul_comm (a ^ s * C ^ (-s))] using
+          (TauCeti.laverage_const_mul (μ := μ.restrict (ball x r)) hctop u)
+
+/-- **Reverse direction of Jones's factorization (quantitative constant bound).** If `1 < p` and
+`w₀, w₁ ∈ A₁(μ)`, then `[w₀ * w₁ ^ (1 - p)]_{A_p} ≤ [w₀]_{A₁} * [w₁]_{A₁} ^ (p - 1)`. -/
+theorem muckenhouptApConst_mul_rpow_one_sub_le (hp : 1 < p) {w₀ w₁ : X → ℝ≥0∞}
+    (hw₀ : μ.IsMuckenhouptA1 w₀) (hw₁ : μ.IsMuckenhouptA1 w₁) :
+    μ.muckenhouptApConst p (fun x ↦ w₀ x * w₁ x ^ (1 - p)) ≤
+      μ.muckenhouptA1Const w₀ * μ.muckenhouptA1Const w₁ ^ (p - 1) := by
+  refine muckenhouptApConst_le_iff.2 fun x r _ ↦ ?_
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · simp [restrict_eq_zero.2 h0]
+  have hp' : 0 < p - 1 := sub_pos.2 hp
+  have h1 := hw₁.setLAverage_mul_rpow_le_ball (sub_nonpos.2 hp.le) x r w₀; rw [neg_sub] at h1
+  have h2 := hw₀.setLAverage_mul_rpow_le_ball (neg_nonpos.2 (inv_nonneg.2 hp'.le)) x r w₁
+  rw [neg_neg] at h2
+  have hexp : (1 - p) * -(p - 1)⁻¹ = 1 := by field_simp; ring
+  have hdual : (fun z ↦ (w₀ z * w₁ z ^ (1 - p)) ^ (-(p - 1)⁻¹)) =ᵐ[μ.restrict (ball x r)]
+      fun z ↦ w₁ z * w₀ z ^ (-(p - 1)⁻¹) := by
+    filter_upwards [ae_restrict_of_ae hw₀.ae_pos,
+      ae_restrict_of_ae (hw₁.ae_pos.and hw₁.ae_lt_top)] with z h0p ⟨h1p, h1t⟩
+    rw [ENNReal.mul_rpow_of_ne_zero h0p.ne' (ENNReal.rpow_pos h1p h1t.ne).ne', ← ENNReal.rpow_mul,
+      hexp, ENNReal.rpow_one]; exact mul_comm _ _
+  rw [laverage_congr hdual]
+  set a₀ := ⨍⁻ z in ball x r, w₀ z ∂μ; set a₁ := ⨍⁻ z in ball x r, w₁ z ∂μ
+  have ha₁t := (hw₁.setLAverage_ball_lt_top x r).ne
+  have ha₁ : a₁ ^ (1 - p) * a₁ ^ (p - 1) = 1 := by
+    rw [← neg_sub p 1, ENNReal.rpow_neg, ENNReal.inv_mul_cancel
+      (ENNReal.rpow_pos (pos_iff_ne_zero.2 (hw₁.setLAverage_ball_ne_zero h0)) ha₁t).ne'
+      (ENNReal.rpow_ne_top_of_nonneg hp'.le ha₁t)]
+  refine (mul_le_mul' h1 (ENNReal.rpow_le_rpow h2 hp'.le)).trans_eq ?_
+  simp only [ENNReal.mul_rpow_of_nonneg _ _ hp'.le, ENNReal.rpow_neg, ENNReal.inv_rpow,
+    ENNReal.rpow_inv_rpow hp'.ne']
+  calc _ = (a₀ * a₀⁻¹) * (a₁ ^ (1 - p) * a₁ ^ (p - 1)) *
+            (μ.muckenhouptA1Const w₀ * μ.muckenhouptA1Const w₁ ^ (p - 1)) := by ring
+    _ = _ := by rw [ENNReal.mul_inv_cancel (hw₀.setLAverage_ball_ne_zero h0)
+        (hw₀.setLAverage_ball_lt_top x r).ne, ha₁, one_mul, one_mul]
+
+/-- **Reverse direction of Jones's factorization.** If `1 < p` and `w₀, w₁ ∈ A₁(μ)`, then
+`w₀ * w₁ ^ (1 - p) ∈ A_p(μ)`. -/
+theorem IsMuckenhouptA1.isMuckenhouptAp_mul_rpow_one_sub (hp : 1 < p) {w₀ w₁ : X → ℝ≥0∞}
+    (hw₀ : μ.IsMuckenhouptA1 w₀) (hw₁ : μ.IsMuckenhouptA1 w₁) :
+    μ.IsMuckenhouptAp p (fun x ↦ w₀ x * w₁ x ^ (1 - p)) := by
+  refine ⟨hp, hw₀.aemeasurable.mul (hw₁.aemeasurable.pow_const _), ?_, ?_,
+    hw₀.measure_ball_lt_top, lt_of_le_of_lt (muckenhouptApConst_mul_rpow_one_sub_le hp hw₀ hw₁)
+      (ENNReal.mul_lt_top hw₀.const_lt_top
+        (ENNReal.rpow_lt_top_of_nonneg (sub_pos.2 hp).le hw₁.const_lt_top.ne))⟩
+  · filter_upwards [hw₀.ae_pos, hw₁.ae_pos, hw₁.ae_lt_top] with x h0 h1 h1t
+    exact ENNReal.mul_pos h0.ne' (ENNReal.rpow_pos h1 h1t.ne).ne'
+  · filter_upwards [hw₀.ae_lt_top, hw₁.ae_pos, hw₁.ae_lt_top] with x h0t h1 h1t
+    exact ENNReal.mul_lt_top h0t
+      (lt_top_iff_ne_top.mpr (ENNReal.rpow_ne_top_of_ne_zero h1.ne' h1t.ne))
+
+/-- Every `A₁` weight satisfies `[w]_{A_p} ≤ [w]_{A₁}` for every `1 < p`. -/
+theorem muckenhouptApConst_le_muckenhouptA1Const (hp : 1 < p) (hw : μ.IsMuckenhouptA1 w) :
+    μ.muckenhouptApConst p w ≤ μ.muckenhouptA1Const w := by
+  have h := muckenhouptApConst_mul_rpow_one_sub_le hp hw
+    (isMuckenhouptA1_const zero_lt_one ENNReal.one_lt_top hw.measure_ball_lt_top)
+  simp only [ENNReal.one_rpow, mul_one] at h
+  have hC1 : μ.muckenhouptA1Const (fun _ ↦ 1) ≤ 1 := muckenhouptA1Const_le_of_ae_le
+    (.of_forall fun x ↦ by simpa using uncenteredMaximalFunction_const_le μ (1 : ℝ≥0∞) x)
+  exact h.trans (by simpa using mul_le_mul_right (ENNReal.rpow_le_rpow hC1 (sub_pos.2 hp).le) _)
+
+/-- Every `A₁` weight belongs to `A_p` for every `1 < p`. -/
+theorem IsMuckenhouptA1.isMuckenhouptAp (hp : 1 < p) (hw : μ.IsMuckenhouptA1 w) :
+    μ.IsMuckenhouptAp p w :=
+  ⟨hp, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
+    (muckenhouptApConst_le_muckenhouptA1Const hp hw).trans_lt hw.const_lt_top⟩
+
+end MeasureTheory.Measure

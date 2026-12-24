@@ -5,71 +5,82 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
-import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
+import TauCeti.Data.Nat.Recursion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
 
 /-!
 # Formal gauge transformations and formal block splitting
 
-Let `R` be a commutative ring. A linear system `z^(r+1) Y′ = A(z) Y` of Poincaré rank `r` at
-`z = 0` with formal coefficients is given by a square matrix `A` over `R⟦X⟧`. A matrix `T` over
-`R⟦X⟧` is a *formal gauge transformation* from the system with matrix `B` to the one with matrix
-`A` when `X^(r+1) T′ = A T - T B`, with the derivative taken entrywise
-(`TauCeti.IsFormalGauge r A B T`); then `Y = T Y₀` solves the `A`-system whenever `Y₀` solves the
-`B`-system. Gauge transformations compose (`TauCeti.IsFormalGauge.mul`).
+A linear system `z^(r+1) Y′ = A(z) Y` of Poincaré rank `r` at `0` is given by a square matrix `A`
+of formal power series. A matrix `T` carries the system with matrix `B` to the one with matrix `A`
+when it solves the homological equation
 
-Let `p : ι → κ` label the indices, and let the constant term `A(0)` be block diagonal for `p`, with
-diagonal blocks `TauCeti.leadingBlock A p a` whose characteristic polynomials are pairwise
-coprime. For `r ≥ 1` the formal block splitting theorem
-(`TauCeti.existsUnique_formalBlockSplitting`) says that there is exactly one pair `(T, B)` with
-`T(0) = 1`, every coefficient of positive order of `T` vanishing on the diagonal blocks, `B` block
-diagonal, and `X^(r+1) T′ = A T - T B`. So the system splits formally into systems of the sizes of
-the blocks.
+```text
+X^(r+1) T′ = A T - T B,
+```
 
-The coefficient of `Xᵏ` of the equation determines the coefficients `Tₖ` and `Bₖ` from those of
-lower order: the term of order `k` of `X^(r+1) T′` is `(k - r) Tₖ₋ᵣ`, of lower order since
-`r ≥ 1`, the diagonal blocks of the equation give `Bₖ`, and the off-diagonal blocks are the
-Sylvester equation `A(0) Tₖ - Tₖ A(0) = (known)`, uniquely solvable by the coprimality of the
-blocks (`Matrix.existsUnique_mul_sub_mul_eq_of_forall_ne_apply_eq_zero`). Solutions modulo `X^(k+1)`
-are therefore unique, every solution modulo `X^(k+1)` extends to one modulo `X^(k+2)`, and the
-solutions modulo all powers of `X` fit together to the splitting. For `r = 0` the statement
-fails: the order-one equation of the entry `(0, 1)` of the system `[[1, X], [0, 0]]` reads
-`t₁ = t₁ + 1`.
+for then `Y = T Y₀` solves the `A`-system whenever `Y₀` solves the `B`-system. This file defines
+this relation (`TauCeti.IsFormalGauge`), over any commutative ring `R`, and proves the formal block
+splitting of a system whose leading term `A(0)` is block diagonal with diagonal blocks of pairwise
+coprime characteristic polynomials: for `r ≥ 1` there is exactly one gauge `T` with `T(0) = 1`,
+whose coefficients of positive order are block-off-diagonal, to a block-diagonal system `B`.
+
+Comparing the coefficients of `Xᵏ`, the term of order `k` of `X^(r+1) T′` is `(k - r) T_{k-r}`,
+which involves only earlier coefficients because `r ≥ 1`. For `k ≥ 1` the equation of order `k`
+reads `A₀ T_k - T_k A₀ - B_k = W_k` with `W_k` given by the coefficients of order below `k`. Its
+block-diagonal part determines `B_k`, and its block-off-diagonal part is a Sylvester equation on
+each pair of blocks, uniquely solvable because their characteristic polynomials are coprime
+(`Matrix.existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock`). At `r = 0` the splitting may fail:
+the term `(k - r) T_{k-r}` then involves `T_k` itself
+(`TauCeti.not_exists_formalBlockSplitting_rank_zero`).
 
 ## Main definitions
 
-* `TauCeti.IsFormalGauge r A B T`: `X^(r+1) T′ = A T - T B`.
-* `TauCeti.leadingBlock A p a`: the block of the constant term `A(0)` on the indices labelled `a`.
+* `TauCeti.IsFormalGauge r A B T`: `X^(r+1) T′ = A T - T B`, with the entrywise derivative
+  `Matrix.formalDeriv`. The two systems can have different sizes.
+* `TauCeti.leadingBlock A p a`: the diagonal block of `A(0)` with label `a`.
 
 ## Main results
 
-* `TauCeti.isFormalGauge_one`, `TauCeti.IsFormalGauge.mul`: the identity is a gauge
-  transformation from every system to itself, and gauge transformations compose.
-* `TauCeti.existsUnique_formalBlockSplitting`: the formal block splitting.
+* `TauCeti.isFormalGauge_one_iff`: the identity is a gauge transformation from `B` to `A` exactly
+  when `A = B`.
+* `TauCeti.IsFormalGauge.mul`, `TauCeti.IsFormalGauge.inv`: gauge transformations compose, and
+  the inverse of an invertible one is a gauge transformation in the opposite direction.
+* `TauCeti.isFormalGauge_iff_matrixGauge`: for an invertible `T`, the homological equation is the
+  gauge action `Derivation.matrixGauge` along the derivation `X^(r+1) d⁄dX`.
+* `TauCeti.isFormalGauge_iff_coeff`: the homological equation coefficient by coefficient.
+* `TauCeti.existsUnique_formalBlockSplitting`: the formal block splitting, over any commutative
+  ring, for `r ≥ 1`.
+* `TauCeti.not_exists_formalBlockSplitting_rank_zero`: at `r = 0` the system `[[1, X], [0, 0]]`
+  has no block splitting.
 
 ## References
 
 * W. Wasow, *Linear Turning Point Theory*, Applied Mathematical Sciences 54, Springer, 1985, §2.3,
-  p. 16, for the formal block diagonalization, adapted here to the irregular point and to
+  p. 16: the formal block diagonalization, adapted here to an irregular singular point and to
   coefficients in a commutative ring.
-* M. Loday-Richaud, *Divergent Series, Summability and Resurgence II*, Lecture Notes in
-  Mathematics 2154, Springer, 2016, (3.8), p. 76, for the homological system.
+* M. Loday-Richaud, *Divergent Series, Summability and Resurgence II: Simple and Multiple
+  Summability*, Lecture Notes in Mathematics 2154, Springer, 2016, the homological system (3.8),
+  p. 76.
 -/
 
 public section
 
-open PowerSeries
+open Finset Matrix PowerSeries
 
 namespace TauCeti
 
-open Matrix
+variable {R ι : Type*} [CommRing R] [Fintype ι]
+
+/-! ### Formal gauge transformations -/
 
 section Gauge
 
-variable {l m n R : Type*} [CommRing R] [Fintype m] [Fintype n]
+variable {l m n : Type*} [Fintype m] [Fintype n]
 
 /-- `T` is a formal gauge transformation of Poincaré rank `r` from `B` to `A`:
 `X^(r+1) T′ = A T - T B`, so that `Y = T Y₀` solves `z^(r+1) Y′ = A Y` when
@@ -81,13 +92,21 @@ def IsFormalGauge (r : ℕ) (A : Matrix m m R⟦X⟧) (B : Matrix n n R⟦X⟧) 
 /-- The defining equation of a formal gauge transformation. -/
 theorem isFormalGauge_iff {r : ℕ} {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧}
     {T : Matrix m n R⟦X⟧} :
-    IsFormalGauge r A B T ↔ (X ^ (r + 1) : R⟦X⟧) • T.formalDeriv = A * T - T * B :=
-  Iff.rfl
+    IsFormalGauge r A B T ↔ (X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX = A * T - T * B :=
+  by rw [IsFormalGauge, formalDeriv_def]
 
-/-- The identity is a formal gauge transformation from every system to itself. -/
-theorem isFormalGauge_one [DecidableEq m] (r : ℕ) (A : Matrix m m R⟦X⟧) :
-    IsFormalGauge r A A 1 := by
-  simp [isFormalGauge_iff]
+variable {r : ℕ} {A B : Matrix ι ι R⟦X⟧}
+
+/-- The identity is a gauge transformation from `B` to `A` exactly when `A = B`. -/
+@[simp]
+theorem isFormalGauge_one_iff [DecidableEq ι] : IsFormalGauge r A B 1 ↔ A = B := by
+  rw [isFormalGauge_iff, Derivation.map_matrix_one, smul_zero, Matrix.mul_one, Matrix.one_mul,
+    eq_comm, sub_eq_zero]
+
+/-- The identity is a gauge transformation from every system to itself. -/
+theorem isFormalGauge_one [DecidableEq ι] (r : ℕ) (A : Matrix ι ι R⟦X⟧) :
+    IsFormalGauge r A A 1 :=
+  isFormalGauge_one_iff.2 rfl
 
 /-- Formal gauge transformations compose: if `T` carries `B` to `A` and `U` carries `C` to `B`,
 then `T * U` carries `C` to `A`. -/
@@ -95,13 +114,49 @@ theorem IsFormalGauge.mul [Fintype l] {r : ℕ} {A : Matrix m m R⟦X⟧} {B : M
     {C : Matrix l l R⟦X⟧} {T : Matrix m n R⟦X⟧} {U : Matrix n l R⟦X⟧} (hT : IsFormalGauge r A B T)
     (hU : IsFormalGauge r B C U) : IsFormalGauge r A C (T * U) := by
   rw [isFormalGauge_iff] at hT hU ⊢
-  rw [formalDeriv_mul, smul_add, ← Matrix.smul_mul, ← Matrix.mul_smul, hT, hU]
+  rw [Derivation.map_matrix_mul, smul_add, ← Matrix.smul_mul, ← Matrix.mul_smul, hT, hU]
   simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
   abel
 
+/-- For an invertible `g`, the homological equation `X^(r+1) g′ = A g - g B` says that the gauge
+action `Derivation.matrixGauge` of `g` along the derivation `X^(r+1) d⁄dX` carries `-B` to `-A`. -/
+theorem isFormalGauge_iff_matrixGauge [DecidableEq ι] {g : GL ι R⟦X⟧} :
+    IsFormalGauge r A B g ↔
+      ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)).matrixGauge g (-B) = -A := by
+  have hmap : (g : Matrix ι ι R⟦X⟧).map ⇑((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) =
+      (X ^ (r + 1) : R⟦X⟧) • (g : Matrix ι ι R⟦X⟧).map d⁄dX := by
+    ext i j
+    rw [map_apply, FunLike.coe_smul, Pi.smul_apply, Matrix.smul_apply, map_apply]
+  rw [Derivation.matrixGauge_eq_iff, hmap, isFormalGauge_iff, Matrix.mul_neg, Matrix.neg_mul,
+    sub_neg_eq_add, neg_add_eq_sub]
+
+/-- The inverse of an invertible gauge transformation from `B` to `A` is a gauge transformation
+from `A` to `B`. -/
+theorem IsFormalGauge.inv [DecidableEq ι] {g : GL ι R⟦X⟧} (hg : IsFormalGauge r A B g) :
+    IsFormalGauge r B A ↑g⁻¹ :=
+  isFormalGauge_iff_matrixGauge.2
+    ((Derivation.matrixGauge_inv_eq_iff _).2 (isFormalGauge_iff_matrixGauge.1 hg))
+
+/-- **The homological equation coefficient by coefficient.** `T` is a gauge transformation from
+`B` to `A` exactly when, for every `k`, `(k - r) T_{k-r}` (read as `0` for `k ≤ r`) is the
+coefficient `∑_{i + j = k} (Aᵢ Tⱼ - Tᵢ Bⱼ)` of `Xᵏ` in `A T - T B`. -/
+theorem isFormalGauge_iff_coeff {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧}
+    {T : Matrix m n R⟦X⟧} : IsFormalGauge r A B T ↔ ∀ k,
+    (if r < k then (k - r) • T.map (coeff (k - r)) else 0) =
+      ∑ x ∈ antidiagonal k, (A.map (coeff x.1) * T.map (coeff x.2) -
+        T.map (coeff x.1) * B.map (coeff x.2)) := by
+  have hcoeff (k : ℕ) : (A * T - T * B).map (coeff k) = ∑ x ∈ antidiagonal k,
+      (A.map (coeff x.1) * T.map (coeff x.2) - T.map (coeff x.1) * B.map (coeff x.2)) := by
+    rw [Matrix.map_sub _ (map_sub _), map_coeff_matrix_mul, map_coeff_matrix_mul,
+      ← sum_sub_distrib]
+  rw [isFormalGauge_iff]
+  refine ⟨fun h k ↦ ?_, fun h ↦ matrix_ext fun k ↦ ?_⟩
+  · rw [← map_coeff_X_pow_smul_map_derivative, h, hcoeff]
+  · rw [map_coeff_X_pow_smul_map_derivative, hcoeff, h k]
+
 end Gauge
 
-section Splitting
+section LeadingBlock
 
 variable {ι κ R : Type*}
 
@@ -127,249 +182,195 @@ theorem leadingBlock_apply [Semiring R] (A : Matrix ι ι R⟦X⟧) (p : ι → 
     (i j : {i // p i = a}) : leadingBlock A p a i j = constantCoeff (A i j) :=
   (rfl)
 
-variable [CommRing R]
+end LeadingBlock
 
-/-- The term `X^(r+1) D′` of order `k` vanishes when the coefficients of `D` vanish below
-order `k`, since `r ≥ 1`. -/
-private theorem map_coeff_X_pow_smul_formalDeriv {r k : ℕ} (hr : 1 ≤ r) {D : Matrix ι ι R⟦X⟧}
-    (hD : ∀ j < k, D.map (coeff j) = 0) :
-    ((X ^ (r + 1) : R⟦X⟧) • D.formalDeriv).map (coeff k) = 0 := by
-  ext a b
-  simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, coeff_X_pow_mul', Matrix.zero_apply]
-  split_ifs with h
-  · have hk : k - (r + 1) + 1 = k - r := by omega
-    have hz : coeff (k - r) (D a b) = 0 := Matrix.ext_iff.mpr (hD (k - r) (by omega)) a b
-    rw [formalDeriv_apply, coeff_derivative, hk, hz, zero_mul]
-  · rfl
+/-! ### Formal block splitting -/
 
-/-- The diagonal sequence of coefficients agrees with each coherent approximation
-through its last determined order. -/
-private theorem map_coeff_limit_sub (S : ℕ → Matrix ι ι R⟦X⟧)
-    (h : ∀ j k, j ≤ k → (S k - S j).map (coeff j) = 0) (k j : ℕ) (hj : j ≤ k) :
-    (of (fun a b ↦ mk fun n ↦ coeff n (S n a b)) - S k).map (coeff j) = 0 := by
-  ext a b
-  have heq : coeff j (S k a b) = coeff j (S j a b) := by
-    simpa [sub_eq_zero] using Matrix.ext_iff.mpr (h j k hj) a b
-  simp [heq]
+section BlockSplitting
 
-variable [Fintype ι]
+variable [DecidableEq ι] {κ : Type*} {p : ι → κ}
 
-/-- The coefficient of order `k` of the gauge equation depends on the coefficients of order below
-`k` of `T` and `B` only through the term `A(0) Tₖ - Tₖ B(0) - T(0) Bₖ`. -/
-private theorem map_coeff_residual {r k : ℕ} (hr : 1 ≤ r) (A : Matrix ι ι R⟦X⟧)
-    {T T' B B' : Matrix ι ι R⟦X⟧} (hT : ∀ j < k, (T - T').map (coeff j) = 0)
-    (hB : ∀ j < k, (B - B').map (coeff j) = 0) :
-    (A * T - T * B - (X ^ (r + 1) : R⟦X⟧) • T.formalDeriv).map (coeff k) =
-      (A * T' - T' * B' - (X ^ (r + 1) : R⟦X⟧) • T'.formalDeriv).map (coeff k) +
-        (A.map constantCoeff * (T - T').map (coeff k) -
-          (T - T').map (coeff k) * B.map constantCoeff -
-            T'.map constantCoeff * (B - B').map (coeff k)) := by
-  have e : A * T - T * B - (X ^ (r + 1) : R⟦X⟧) • T.formalDeriv =
-      (A * T' - T' * B' - (X ^ (r + 1) : R⟦X⟧) • T'.formalDeriv) +
-        (A * (T - T') - (T - T') * B - T' * (B - B') -
-          (X ^ (r + 1) : R⟦X⟧) • (T - T').formalDeriv) := by
-    simp only [Matrix.mul_sub, Matrix.sub_mul, formalDeriv_sub, smul_sub]
-    abel
-  rw [e]
-  generalize T - T' = D at hT ⊢
-  generalize B - B' = E at hB ⊢
-  simp only [Matrix.map_add _ (map_add (coeff k)), Matrix.map_sub _ (map_sub (coeff k))]
-  rw [map_coeff_matrix_mul_of_forall_lt_right _ hT,
-    map_coeff_matrix_mul_of_forall_lt_left _ hT, map_coeff_matrix_mul_of_forall_lt_right _ hB,
-    map_coeff_X_pow_smul_formalDeriv hr hT, sub_zero]
+/-- The coefficient of order `k` of `X^(r+1) T′`, for the coefficient matrices `(s k).1` of `T`. -/
+private def gaugeLHS (r : ℕ) (s : ℕ → Matrix ι ι R × Matrix ι ι R) (k : ℕ) : Matrix ι ι R :=
+  if r < k then (k - r) • (s (k - r)).1 else 0
 
-variable [DecidableEq ι]
+/-- The coefficient of order `k` of `A T - T B`, for the coefficient matrices `(s k).1` of `T` and
+`(s k).2` of `B`. -/
+private noncomputable def gaugeRHS (A : Matrix ι ι R⟦X⟧) (s : ℕ → Matrix ι ι R × Matrix ι ι R)
+    (k : ℕ) : Matrix ι ι R :=
+  ∑ x ∈ antidiagonal k, (A.map (coeff x.1) * (s x.2).1 - (s x.1).1 * (s x.2).2)
 
-/-- `(T, B)` has the shape of the block splitting of `A` for `p` and solves the gauge equation
-modulo `X ^ N`. -/
-private structure IsSplittingMod (r N : ℕ) (A : Matrix ι ι R⟦X⟧) (p : ι → κ)
-    (T B : Matrix ι ι R⟦X⟧) : Prop where
-  constantCoeff_eq_one : T.map constantCoeff = 1
-  coeff_diag_eq_zero : ∀ i j, p i = p j → ∀ n, 1 ≤ n → coeff n (T i j) = 0
-  offDiag_eq_zero : ∀ i j, p i ≠ p j → B i j = 0
-  coeff_residual_eq_zero : ∀ k < N,
-    (A * T - T * B - (X ^ (r + 1) : R⟦X⟧) • T.formalDeriv).map (coeff k) = 0
+/-- The conditions on the coefficients `x = (T_k, B_k)` of order `k` of a block splitting
+together with the homological equation of order `k`. -/
+private def SplittingStep (r : ℕ) (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (k : ℕ)
+    (s : ℕ → Matrix ι ι R × Matrix ι ι R) (x : Matrix ι ι R × Matrix ι ι R) : Prop :=
+  ((if k = 0 then x.1 = 1 else ∀ i j, p i = p j → x.1 i j = 0) ∧
+    ∀ i j, p i ≠ p j → x.2 i j = 0) ∧
+  gaugeLHS r (Function.update s k x) k = gaugeRHS A (Function.update s k x) k
 
-private theorem IsSplittingMod.mono {r N N' : ℕ} {A : Matrix ι ι R⟦X⟧} {p : ι → κ}
-    {T B : Matrix ι ι R⟦X⟧} (h : IsSplittingMod r N A p T B) (hN : N' ≤ N) :
-    IsSplittingMod r N' A p T B :=
-  { h with coeff_residual_eq_zero := fun k hk ↦ h.coeff_residual_eq_zero k (hk.trans_le hN) }
+/-- The equation of order `k` only involves the coefficients of order at most `k`. -/
+private theorem splittingStep_congr {r k : ℕ} {A : Matrix ι ι R⟦X⟧}
+    {f g : ℕ → Matrix ι ι R × Matrix ι ι R} (x : Matrix ι ι R × Matrix ι ι R)
+    (hfg : ∀ j < k, f j = g j) :
+    SplittingStep r A p k f x ↔ SplittingStep r A p k g x := by
+  have hu : ∀ j ≤ k, Function.update f k x j = Function.update g k x j := fun j hj ↦ by
+    rcases hj.lt_or_eq with hj | rfl
+    · rw [Function.update_of_ne hj.ne, Function.update_of_ne hj.ne, hfg j hj]
+    · simp
+  have hl : gaugeLHS r (Function.update f k x) k = gaugeLHS r (Function.update g k x) k := by
+    unfold gaugeLHS
+    split_ifs with h
+    · rw [hu _ (Nat.sub_le k r)]
+    · rfl
+  have hr : gaugeRHS A (Function.update f k x) k = gaugeRHS A (Function.update g k x) k := by
+    refine sum_congr rfl fun y hy ↦ ?_
+    rw [mem_antidiagonal] at hy
+    rw [hu y.1 (by omega), hu y.2 (by omega)]
+  unfold SplittingStep
+  rw [hl, hr]
 
-/-- The constant term of the gauge equation forces `B(0) = A(0)`. -/
-private theorem IsSplittingMod.map_constantCoeff {r N : ℕ} {A : Matrix ι ι R⟦X⟧} {p : ι → κ}
-    {T B : Matrix ι ι R⟦X⟧} (h : IsSplittingMod r N A p T B) (hN : 1 ≤ N) :
-    B.map constantCoeff = A.map constantCoeff := by
-  have h₀ := h.coeff_residual_eq_zero 0 hN
-  have hs : ((X ^ (r + 1) : R⟦X⟧) • T.formalDeriv).map constantCoeff = 0 := by
-    ext
-    simp
-  symm
-  simpa [coeff_zero_eq_constantCoeff, Matrix.map_sub _ (map_sub _), Matrix.map_mul,
-    h.constantCoeff_eq_one, hs, sub_eq_zero] using h₀
-
-/-- The constant pair `T = 1`, `B = A(0)` solves the gauge equation modulo `X`. -/
-private theorem isSplittingMod_one {r : ℕ} {A : Matrix ι ι R⟦X⟧} {p : ι → κ}
-    (hM : ∀ i j, p i ≠ p j → A.map constantCoeff i j = 0) :
-    IsSplittingMod r 1 A p 1 ((A.map constantCoeff).map C) := by
-  refine ⟨Matrix.map_one _ (map_zero _) (map_one _), fun i j _ n hn ↦ ?_, fun i j hij ↦ ?_,
-    fun k hk ↦ ?_⟩
-  · rw [Matrix.one_apply]
-    split_ifs <;> simp [coeff_one, Nat.one_le_iff_ne_zero.1 hn]
-  · rw [Matrix.map_apply, hM i j hij, map_zero]
-  · obtain rfl : k = 0 := by omega
-    ext
-    simp
-
-/-- A splitting solves the gauge equation modulo every power of `X`. -/
-private theorem IsSplittingMod.of_isFormalGauge {r : ℕ} {A : Matrix ι ι R⟦X⟧} {p : ι → κ}
-    {T B : Matrix ι ι R⟦X⟧} (hT₀ : T.map constantCoeff = 1)
-    (hT : ∀ i j, p i = p j → ∀ n, 1 ≤ n → coeff n (T i j) = 0) (hB : ∀ i j, p i ≠ p j → B i j = 0)
-    (hg : IsFormalGauge r A B T) (N : ℕ) : IsSplittingMod r N A p T B :=
-  ⟨hT₀, hT, hB, fun _ _ ↦ by rw [sub_eq_zero.2 hg.symm, Matrix.map_zero _ (map_zero _)]⟩
-
-variable [DecidableEq κ]
-
-/-- Solutions modulo `X ^ N` agree modulo `X ^ N`. -/
-private theorem IsSplittingMod.map_coeff_sub_eq_zero {r N : ℕ} (hr : 1 ≤ r) {A : Matrix ι ι R⟦X⟧}
-    {p : ι → κ} (hM : ∀ i j, p i ≠ p j → A.map constantCoeff i j = 0)
-    (hc : ∀ a b, a ≠ b → IsCoprime ((A.map constantCoeff).toSquareBlock p a).charpoly
-      ((A.map constantCoeff).toSquareBlock p b).charpoly)
-    {T B T' B' : Matrix ι ι R⟦X⟧} (h : IsSplittingMod r N A p T B)
-    (h' : IsSplittingMod r N A p T' B') {k : ℕ} (hk : k < N) :
-    (T - T').map (coeff k) = 0 ∧ (B - B').map (coeff k) = 0 := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-  have key := map_coeff_residual hr A (fun j hj ↦ (ih j hj (hj.trans hk)).1)
-    (fun j hj ↦ (ih j hj (hj.trans hk)).2)
-  rw [h.coeff_residual_eq_zero k hk, h'.coeff_residual_eq_zero k hk, zero_add,
-    h'.constantCoeff_eq_one, Matrix.one_mul,
-    h.map_constantCoeff (by omega)] at key
-  set d := (T - T').map (coeff k)
-  set e := (B - B').map (coeff k)
-  have hd : ∀ i j, p i = p j → d i j = 0 := by
-    intro i j hij
-    rcases Nat.eq_zero_or_pos k with rfl | hk0
-    · have heq := Matrix.ext_iff.mpr (h.constantCoeff_eq_one.trans h'.constantCoeff_eq_one.symm) i j
-      simp only [Matrix.map_apply] at heq
-      simp [d, heq]
-    · simp [d, h.coeff_diag_eq_zero i j hij k hk0, h'.coeff_diag_eq_zero i j hij k hk0]
-  have hsyl : A.map constantCoeff * d - d * A.map constantCoeff = e := by
-    rw [← sub_eq_zero, ← key]
-  have he : e = 0 := by
-    ext i j
-    by_cases hij : p i = p j
-    · rw [← hsyl, mul_sub_mul_apply_eq_zero_of_forall_ne_apply_eq_zero hM hd hij, Matrix.zero_apply]
-    · simp [e, h.offDiag_eq_zero i j hij, h'.offDiag_eq_zero i j hij]
-  rw [he] at hsyl
-  refine ⟨(existsUnique_mul_sub_mul_eq_of_forall_ne_apply_eq_zero hM hc (Z := 0)
-    fun _ _ _ ↦ rfl).unique ⟨hd, hsyl⟩ ⟨fun _ _ _ ↦ rfl, by simp⟩, he⟩
-
-/-- A solution modulo `X ^ k` extends to a solution modulo `X ^ (k + 1)`. -/
-private theorem IsSplittingMod.exists_succ {r k : ℕ} (hr : 1 ≤ r) {A : Matrix ι ι R⟦X⟧}
-    {p : ι → κ} (hM : ∀ i j, p i ≠ p j → A.map constantCoeff i j = 0)
-    (hc : ∀ a b, a ≠ b → IsCoprime ((A.map constantCoeff).toSquareBlock p a).charpoly
-      ((A.map constantCoeff).toSquareBlock p b).charpoly)
-    {T B : Matrix ι ι R⟦X⟧} (h : IsSplittingMod r k A p T B) :
-    ∃ T' B', IsSplittingMod r (k + 1) A p T' B' := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · exact ⟨_, _, isSplittingMod_one hM⟩
-  set Q := (A * T - T * B - (X ^ (r + 1) : R⟦X⟧) • T.formalDeriv).map (coeff k)
-  set E := Q.blockDiagonalPart p
-  obtain ⟨D, ⟨hD, hDQ⟩, -⟩ := existsUnique_mul_sub_mul_eq_of_forall_ne_apply_eq_zero hM hc
-    (Z := E - Q) fun i j hij ↦ by simp [E, hij]
-  -- The correction `Xᵏ D` of `T` and `Xᵏ E` of `B` only changes the coefficients of order `k`.
-  have hTd (j : ℕ) : (T + (X ^ k : R⟦X⟧) • D.map C - T).map (coeff j) = if j = k then D else 0 := by
-    rw [add_sub_cancel_left, map_coeff_X_pow_smul_map_C]
-  have hBd (j : ℕ) : (B + (X ^ k : R⟦X⟧) • E.map C - B).map (coeff j) = if j = k then E else 0 := by
-    rw [add_sub_cancel_left, map_coeff_X_pow_smul_map_C]
-  have hres (j : ℕ) (hj : j ≤ k) := map_coeff_residual (k := j) (T' := T) (B' := B)
-    (T := T + (X ^ k : R⟦X⟧) • D.map C) (B := B + (X ^ k : R⟦X⟧) • E.map C) hr A
-    (fun i hi ↦ by rw [hTd i]; simp [show i ≠ k by omega])
-    (fun i hi ↦ by rw [hBd i]; simp [show i ≠ k by omega])
-  have hB₀ : (B + (X ^ k : R⟦X⟧) • E.map C).map constantCoeff = A.map constantCoeff := by
-    rw [← h.map_constantCoeff hk, ← sub_eq_zero, ← Matrix.map_sub _ (map_sub _),
-      ← coeff_zero_eq_constantCoeff, hBd]
-    simp [show 0 ≠ k by omega]
-  refine ⟨T + (X ^ k : R⟦X⟧) • D.map C, B + (X ^ k : R⟦X⟧) • E.map C, ?_, ?_, ?_, fun j hj ↦ ?_⟩
-  · rw [← h.constantCoeff_eq_one, ← sub_eq_zero, ← Matrix.map_sub _ (map_sub _),
-      ← coeff_zero_eq_constantCoeff, hTd]
-    simp [show 0 ≠ k by omega]
-  · intro i j hij n hn
-    simp [h.coeff_diag_eq_zero i j hij n hn, hD i j hij]
-  · intro i j hij
-    simp [h.offDiag_eq_zero i j hij, E, hij]
-  · rw [hres j (by omega), hTd, hBd]
-    rcases (Nat.lt_succ_iff.1 hj).lt_or_eq with hjk | rfl
-    · simp [h.coeff_residual_eq_zero j hjk, hjk.ne]
-    · simp only [↓reduceIte]
-      rw [hB₀, h.constantCoeff_eq_one, Matrix.one_mul, hDQ]
-      abel
-
-/-- **Existence of the formal block splitting**, as the limit of the solutions modulo the powers
-of `X`. -/
-private theorem exists_formalBlockSplitting {r : ℕ} (hr : 1 ≤ r) {A : Matrix ι ι R⟦X⟧}
-    {p : ι → κ} (hM : ∀ i j, p i ≠ p j → A.map constantCoeff i j = 0)
-    (hc : ∀ a b, a ≠ b → IsCoprime ((A.map constantCoeff).toSquareBlock p a).charpoly
-      ((A.map constantCoeff).toSquareBlock p b).charpoly) :
-    ∃ T B : Matrix ι ι R⟦X⟧, T.map constantCoeff = 1 ∧
-      (∀ i j, p i = p j → ∀ n, 1 ≤ n → coeff n (T i j) = 0) ∧
-      (∀ i j, p i ≠ p j → B i j = 0) ∧ IsFormalGauge r A B T := by
-  have hex (N : ℕ) : ∃ TB : Matrix ι ι R⟦X⟧ × Matrix ι ι R⟦X⟧,
-      IsSplittingMod r (N + 1) A p TB.1 TB.2 := by
-    induction N with
-    | zero => exact ⟨(1, (A.map constantCoeff).map C), by
-        rw [zero_add]
-        exact isSplittingMod_one hM⟩
-    | succ N ih =>
-      obtain ⟨_, h⟩ := ih
-      obtain ⟨T, B, h'⟩ := h.exists_succ hr hM hc
-      exact ⟨(T, B), h'⟩
-  choose S hS using hex
-  -- The solutions modulo `X ^ (k + 1)` and modulo `X ^ (N + 1)` agree in order `k ≤ N`.
-  have hcoh (k N : ℕ) (hkN : k ≤ N) :
-      ((S N).1 - (S k).1).map (coeff k) = 0 ∧ ((S N).2 - (S k).2).map (coeff k) = 0 :=
-    ((hS N).mono (by omega)).map_coeff_sub_eq_zero hr hM hc (hS k) (Nat.lt_succ_self k)
-  set T : Matrix ι ι R⟦X⟧ := of fun i j ↦ mk fun k ↦ coeff k ((S k).1 i j)
-  set B : Matrix ι ι R⟦X⟧ := of fun i j ↦ mk fun k ↦ coeff k ((S k).2 i j)
-  have hTk := map_coeff_limit_sub (fun k ↦ (S k).1) (fun j k hj ↦ (hcoh j k hj).1)
-  have hBk := map_coeff_limit_sub (fun k ↦ (S k).2) (fun j k hj ↦ (hcoh j k hj).2)
-  refine ⟨T, B, ?_, fun i j hij n hn ↦ ?_, fun i j hij ↦ ?_, ?_⟩
-  · ext a b
-    simpa [T] using Matrix.ext_iff.mpr (hS 0).constantCoeff_eq_one a b
-  · simpa [T] using (hS n).coeff_diag_eq_zero i j hij n hn
-  · ext k
-    simpa [B] using congrArg (coeff k) ((hS k).offDiag_eq_zero i j hij)
-  · rw [isFormalGauge_iff, eq_comm, ← sub_eq_zero]
-    refine matrix_ext fun k ↦ ?_
-    rw [map_coeff_residual hr A (fun j hj ↦ hTk k j hj.le) (fun j hj ↦ hBk k j hj.le),
-      (hS k).coeff_residual_eq_zero k (Nat.lt_succ_self k), hTk k k le_rfl, hBk k k le_rfl]
-    simp
-
-/-- **Formal block splitting** over a commutative ring: if the constant term of `A` is block
-diagonal for the partition `p` and its diagonal blocks have pairwise coprime characteristic
-polynomials, then for `r ≥ 1` there is exactly one pair `(T, B)` with `T(0) = 1`, the
-coefficients of `T` of positive order vanishing on the diagonal blocks, `B` block diagonal, and
-`X^(r+1) T′ = A T - T B`. -/
-theorem existsUnique_formalBlockSplitting {r : ℕ} (hr : 1 ≤ r) (A : Matrix ι ι R⟦X⟧) (p : ι → κ)
+/-- At order `0` the conditions are `T₀ = 1` and `B₀ = A₀`. -/
+private theorem splittingStep_zero_iff {r : ℕ} {A : Matrix ι ι R⟦X⟧}
     (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
-    (hspec : ∀ a b, a ≠ b → IsCoprime (leadingBlock A p a).charpoly (leadingBlock A p b).charpoly) :
+    (s : ℕ → Matrix ι ι R × Matrix ι ι R) (x : Matrix ι ι R × Matrix ι ι R) :
+    SplittingStep r A p 0 s x ↔ x = (1, A.map (coeff 0)) := by
+  obtain ⟨T₀, B₀⟩ := x
+  simp only [SplittingStep, gaugeLHS, not_lt_zero, ↓reduceIte, gaugeRHS,
+    HasAntidiagonal.antidiagonal_zero, sum_singleton, Function.update_self, Prod.mk.injEq]
+  constructor
+  · rintro ⟨⟨rfl, -⟩, h⟩
+    rw [Matrix.mul_one, Matrix.one_mul, eq_comm, sub_eq_zero] at h
+    exact ⟨rfl, h.symm⟩
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨⟨rfl, fun i j hij ↦ by simp [hblock i j hij]⟩, by simp⟩
+
+/-- In the equation of order `k ≥ 1`, with `T₀ = 1` and `B₀ = A₀`, the coefficients `(T_k, B_k)`
+enter only through `A₀ T_k - T_k A₀ - B_k`. -/
+private theorem gaugeRHS_update {A : Matrix ι ι R⟦X⟧} {k : ℕ} (hk : k ≠ 0)
+    {s : ℕ → Matrix ι ι R × Matrix ι ι R} (hs : s 0 = (1, A.map (coeff 0)))
+    (x : Matrix ι ι R × Matrix ι ι R) :
+    gaugeRHS A (Function.update s k x) k = gaugeRHS A (Function.update s k 0) k +
+      (A.map (coeff 0) * x.1 - x.1 * A.map (coeff 0) - x.2) := by
+  rw [← sub_eq_iff_eq_add', gaugeRHS, gaugeRHS, ← sum_sub_distrib,
+    sum_eq_add_of_mem (0, k) (k, 0) (by simp) (by simp) (by simp [hk])]
+  · -- Only the pairs `(0, k)` and `(k, 0)` involve the coefficients of order `k`.
+    simp only [Function.update_self, Function.update_of_ne hk.symm, hs, Prod.fst_zero,
+      Prod.snd_zero, Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_one, Matrix.one_mul]
+    abel
+  · rintro ⟨i, j⟩ hij ⟨h₁, h₂⟩
+    rw [mem_antidiagonal] at hij
+    have hi : i ≠ k := fun hi ↦ h₂ (by rw [Prod.mk.injEq]; omega)
+    have hj : j ≠ k := fun hj ↦ h₁ (by rw [Prod.mk.injEq]; omega)
+    simp [Function.update_of_ne hi, Function.update_of_ne hj]
+
+/-- Each step of the recursion has exactly one solution, once the earlier steps are solved. -/
+private theorem existsUnique_splittingStep [DecidableEq κ] {r : ℕ} (hr : r ≠ 0)
+    {A : Matrix ι ι R⟦X⟧}
+    (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
+    (hspec : Pairwise fun a b ↦
+      IsCoprime (leadingBlock A p a).charpoly
+        (leadingBlock A p b).charpoly)
+    (k : ℕ) (s : ℕ → Matrix ι ι R × Matrix ι ι R)
+    (hs : ∀ j < k, SplittingStep r A p j s (s j)) :
+    ∃! x, SplittingStep r A p k s x := by
+  have hA₀ : A.map (coeff 0) = A.map constantCoeff := by
+    simp [coeff_zero_eq_constantCoeff]
+  rcases eq_or_ne k 0 with rfl | hk
+  · exact ⟨(1, A.map (coeff 0)), (splittingStep_zero_iff hblock s _).2 rfl,
+      fun x ↦ (splittingStep_zero_iff hblock s x).1⟩
+  · -- At order `k ≥ 1`, with `T₀ = 1` and `B₀ = A₀`, the equation reads
+    -- `A₀ T_k - T_k A₀ - B_k = W` with `W` given by the earlier coefficients.
+    have hs₀ : s 0 = (1, A.map (coeff 0)) :=
+      (splittingStep_zero_iff hblock s (s 0)).1 (hs 0 (Nat.pos_of_ne_zero hk))
+    have hl (x : Matrix ι ι R × Matrix ι ι R) :
+        gaugeLHS r (Function.update s k x) k = gaugeLHS r s k := by
+      unfold gaugeLHS
+      split_ifs with h
+      · rw [Function.update_of_ne (by omega)]
+      · rfl
+    have hstep (x : Matrix ι ι R × Matrix ι ι R) : SplittingStep r A p k s x ↔
+        ((∀ i j, p i = p j → x.1 i j = 0) ∧ ∀ i j, p i ≠ p j → x.2 i j = 0) ∧
+          A.map (coeff 0) * x.1 - x.1 * A.map (coeff 0) - x.2 =
+            gaugeLHS r s k - gaugeRHS A (Function.update s k 0) k := by
+      simp only [SplittingStep, hk, ↓reduceIte]
+      rw [hl, gaugeRHS_update hk hs₀, eq_sub_iff_add_eq',
+        eq_comm (a := gaugeLHS r s k)]
+    simp only [hstep]
+    rw [hA₀]
+    exact existsUnique_mul_sub_mul_sub_eq_of_isCoprime_toBlock
+      (fun i j hij ↦ by rw [map_apply]; exact hblock i j hij) hspec _
+
+/-- **Formal block splitting.** Over a commutative ring `R`, let `r ≥ 1` and let `A` be a square
+matrix of power series whose constant term `A(0)` is block diagonal for the partition `p` of the
+indices, with pairwise coprime characteristic polynomials of the diagonal blocks. Then there is
+exactly one pair `(T, B)` with `T(0) = 1`, every coefficient of positive order of `T`
+block-off-diagonal, `B` block diagonal, and `X^(r+1) T′ = A T - T B`. -/
+theorem existsUnique_formalBlockSplitting [DecidableEq κ] {r : ℕ} (hr : r ≠ 0)
+    (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
+    (hspec : Pairwise fun a b ↦
+      IsCoprime (leadingBlock A p a).charpoly
+        (leadingBlock A p b).charpoly) :
     ∃! TB : Matrix ι ι R⟦X⟧ × Matrix ι ι R⟦X⟧,
       TB.1.map constantCoeff = 1 ∧
-      (∀ i j, p i = p j → ∀ n, 1 ≤ n → coeff n (TB.1 i j) = 0) ∧
+      (∀ i j, p i = p j → ∀ n ≠ 0, coeff n (TB.1 i j) = 0) ∧
       (∀ i j, p i ≠ p j → TB.2 i j = 0) ∧ IsFormalGauge r A TB.2 TB.1 := by
-  have hM : ∀ i j, p i ≠ p j → A.map constantCoeff i j = 0 := fun i j hij ↦ by
-    rw [Matrix.map_apply, hblock i j hij]
-  simp only [leadingBlock_eq_toSquareBlock] at hspec
-  obtain ⟨T, B, h⟩ := exists_formalBlockSplitting hr hM hspec
-  refine ⟨(T, B), h, fun ⟨T', B'⟩ ⟨hT'₀, hT', hB', hg'⟩ ↦ ?_⟩
-  obtain ⟨hT₀, hT, hB, hg⟩ := h
-  have hk (k : ℕ) := IsSplittingMod.map_coeff_sub_eq_zero hr hM hspec
-    (IsSplittingMod.of_isFormalGauge hT'₀ hT' hB' hg' (k + 1))
-    (IsSplittingMod.of_isFormalGauge hT₀ hT hB hg (k + 1)) (Nat.lt_succ_self k)
-  refine Prod.ext (sub_eq_zero.1 (matrix_ext fun k ↦ ?_)) (sub_eq_zero.1 (matrix_ext fun k ↦ ?_))
-  · rw [(hk k).1, Matrix.map_zero _ (map_zero _)]
-  · rw [(hk k).2, Matrix.map_zero _ (map_zero _)]
+  -- Pass to the sequence of coefficient matrices `(T_k, B_k)`.
+  let e : Matrix ι ι R⟦X⟧ × Matrix ι ι R⟦X⟧ → ℕ → Matrix ι ι R × Matrix ι ι R :=
+    fun TB k ↦ (TB.1.map (coeff k), TB.2.map (coeff k))
+  have he : Function.Bijective e := by
+    refine ⟨fun TB TB' h ↦ Prod.ext (matrix_ext fun k ↦ congrArg Prod.fst (congrFun h k))
+      (matrix_ext fun k ↦ congrArg Prod.snd (congrFun h k)), fun s ↦ ?_⟩
+    refine ⟨(matrixOfCoefficients (fun k ↦ (s k).1), matrixOfCoefficients (fun k ↦ (s k).2)),
+      funext fun k ↦ ?_⟩
+    simp [e]
+  have hiff (TB : Matrix ι ι R⟦X⟧ × Matrix ι ι R⟦X⟧) :
+      (TB.1.map constantCoeff = 1 ∧ (∀ i j, p i = p j → ∀ n ≠ 0, coeff n (TB.1 i j) = 0) ∧
+        (∀ i j, p i ≠ p j → TB.2 i j = 0) ∧ IsFormalGauge r A TB.2 TB.1) ↔
+      ∀ k, SplittingStep r A p k (e TB) (e TB k) := by
+    simp only [SplittingStep, Function.update_eq_self, forall_and]
+    rw [← and_assoc, ← and_assoc, isFormalGauge_iff_coeff]
+    refine and_congr (and_congr ⟨fun ⟨h₀, h₁⟩ k ↦ ?_, fun h ↦ ⟨?_, fun i j hij n hn ↦ ?_⟩⟩
+      ⟨fun h k i j hij ↦ by simp [e, h i j hij], fun h i j hij ↦ ext fun k ↦ by
+        simpa [e] using h k i j hij⟩) ?_
+    · split_ifs with hk
+      · subst hk
+        simpa [e, coeff_zero_eq_constantCoeff] using h₀
+      · exact fun i j hij ↦ h₁ i j hij k hk
+    · simpa [e, coeff_zero_eq_constantCoeff] using h 0
+    · have := h n
+      simp only [hn, ↓reduceIte] at this
+      exact this i j hij
+    · -- The homological equation of order `k` in `SplittingStep`, unfolded.
+      simp only [gaugeLHS, gaugeRHS, e]
+  refine (existsUnique_congr hiff).2
+    ((he.existsUnique_iff (p := fun s ↦ ∀ k, SplittingStep r A p k s (s k))).1 ?_)
+  exact Nat.existsUnique_forall_of_existsUnique _ (fun k f g x ↦ splittingStep_congr x)
+    (existsUnique_splittingStep hr hblock hspec)
 
-end Splitting
+/-- **The block splitting needs `r ≥ 1`.** At Poincaré rank `0`, over a nontrivial commutative
+ring, the system `A = [[1, X], [0, 0]]` has no gauge transformation `T` with `T(0) = 1` to a
+diagonal system, although `A(0) = diag(1, 0)` is diagonal with the coprime characteristic
+polynomials `x - 1` and `x` on its two `1 × 1` blocks: the equation of order `1` of the entry
+`(0, 1)` reads `t₁ = t₁ + 1` for the coefficient `t₁` of `X` in `T₀₁`. -/
+theorem not_exists_formalBlockSplitting_rank_zero [Nontrivial R] :
+    ¬∃ TB : Matrix (Fin 2) (Fin 2) R⟦X⟧ × Matrix (Fin 2) (Fin 2) R⟦X⟧,
+      TB.1.map constantCoeff = 1 ∧ (∀ i j, i ≠ j → TB.2 i j = 0) ∧
+        IsFormalGauge 0 !![1, X; 0, 0] TB.2 TB.1 := by
+  rintro ⟨⟨T, B⟩, hT₀, hB, h⟩
+  have hT (i j : Fin 2) : constantCoeff (T i j) = if i = j then 1 else 0 := by
+    have := congrFun₂ hT₀ i j
+    rwa [Matrix.map_apply, Matrix.one_apply] at this
+  have hB₀₁ : B 0 1 = 0 := hB 0 1 zero_ne_one
+  -- The equation of order `0` at `(1, 1)` gives `B₀(1, 1) = 0`, and then the equation of order `1`
+  -- at `(0, 1)` gives `1 = 0`.
+  have h₀ : constantCoeff (B 1 1) = 0 := by
+    simpa [Matrix.mul_apply, Fin.sum_univ_two, hT, hB₀₁] using
+      congrFun₂ (isFormalGauge_iff_coeff.1 h 0) 1 1
+  have h₁ : coeff 1 (T 0 1) = coeff 1 (T 0 1) + 1 := by
+    simpa [Finset.Nat.antidiagonal_succ, Matrix.mul_apply, Fin.sum_univ_two, hT, hB₀₁, h₀] using
+      congrFun₂ (isFormalGauge_iff_coeff.1 h 1) 0 1
+  exact one_ne_zero (left_eq_add.1 h₁)
+
+end BlockSplitting
 
 end TauCeti

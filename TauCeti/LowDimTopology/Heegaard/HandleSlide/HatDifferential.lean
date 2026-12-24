@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Domain
+public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Opposite
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 
 /-!
@@ -31,6 +32,12 @@ counted domain vanishes on `R`, so `∂E(a) ≤ 0`, and the coefficients of the 
 between old generators are unchanged
 (`TauCeti.HeegaardRegionSystem.hatCoefficient_handleSlide_of_mem_range_basepoint`).
 
+The same holds for the handle slide over a curve oriented oppositely along the region of the slide
+(`TauCeti.HeegaardRegionSystem.oppositeHandleSlide`), with `R_q` replaced by the region
+`H.alphaLeft (H.alphaNext.symm q)` to the left of the `α₂`-arc ending at `q ≠ c`
+(`TauCeti.HeegaardRegionSystem.hatDomains_oppositeHandleSlide` and
+`TauCeti.HeegaardRegionSystem.hatCoefficient_oppositeHandleSlide`).
+
 These coefficients are the part of the hat complex of the new diagram among old generators; the
 generators using the copies of the points of `α₂` are not treated here.
 
@@ -45,6 +52,12 @@ generators using the copies of the points of `α₂` are not treated here.
   `TauCeti.HeegaardRegionSystem.hatCoefficient_handleSlide_of_mem_range_basepoint`: the
   coefficients are unchanged when every counted domain satisfies these inequalities, in particular
   when `R` contains a basepoint.
+* `TauCeti.HeegaardRegionSystem.handleSlideDomain_reverseAlpha_nonneg_iff`,
+  `TauCeti.HeegaardRegionSystem.hatDomains_oppositeHandleSlide`,
+  `TauCeti.HeegaardRegionSystem.hatCoefficient_oppositeHandleSlide`,
+  `TauCeti.HeegaardRegionSystem.hatCoefficient_oppositeHandleSlide_of_forall` and
+  `TauCeti.HeegaardRegionSystem.hatCoefficient_oppositeHandleSlide_of_mem_range_basepoint`: the
+  same for the handle slide over a curve oriented oppositely along the region of the slide.
 
 ## References
 
@@ -95,6 +108,8 @@ theorem handleSlideDomain_nonneg_iff (a c : Point) {E : Region → ℤ} :
         linarith [h q hq hqc]
 
 end Nonneg
+
+section Same
 
 variable [DecidableEq Point] [Fintype Point] [DecidableEq Region] [Fintype Region] {a c : Point}
   (h : H.IsHandleSlideArc a c)
@@ -150,6 +165,89 @@ theorem hatCoefficient_handleSlide_of_mem_range_basepoint {χ : Region → ℤ}
         (handleSlideGenerator h y) = H.hatCoefficient χ x y :=
   hatCoefficient_handleSlide_of_forall h fun _ hE _ _ _ =>
     alphaBoundary_le_of_mem_hatDomains hE hR _
+
+end Same
+
+section Opposite
+
+variable [DecidableEq Point] {a c : Point}
+
+variable (H) in
+/-- A domain transported along the handle slide over a curve oriented oppositely along the region
+of the slide is nonnegative exactly when the original domain `E` is nonnegative and its
+multiplicity `E(R'_q) - ∂E(a)` on the strip along each `α₂`-arc ending at `q ≠ c` is nonnegative,
+where `R'_q` is the region to the left of that arc. -/
+theorem handleSlideDomain_reverseAlpha_nonneg_iff (ha : H.alpha a ≠ H.alpha c) {E : Region → ℤ} :
+    0 ≤ (H.reverseAlpha {H.alpha c}).handleSlideDomain a c E ↔
+      0 ≤ E ∧ ∀ q, H.alpha q = H.alpha c → q ≠ c →
+        H.alphaBoundary E a ≤ E (H.alphaLeft (H.alphaNext.symm q)) := by
+  have ha' : H.alpha a ∉ ({H.alpha c} : Finset (Fin n)) := by simpa using ha
+  simp only [(H.reverseAlpha {H.alpha c}).handleSlideDomain_nonneg_iff a c, reverseAlpha_alpha,
+    alphaBoundary_reverseAlpha_apply_of_notMem _ ha']
+  refine and_congr_right' (forall_congr' fun q => forall_congr' fun hq => ?_)
+  rw [reverseAlpha_alphaRight_of_mem (Finset.mem_singleton.mpr hq)]
+
+variable [Fintype Point] [DecidableEq Region] [Fintype Region]
+  (h : (H.reverseAlpha {H.alpha c}).IsHandleSlideArc a c)
+
+/-- **The counted domains after a handle slide over an oppositely oriented curve.** The domains
+counted by the hat differential of the new diagram between two old generators are the transports
+of the domains `E` counted in the old diagram whose boundary has coefficient `∂E(a)` on the
+`α`-arc starting at `a` at most the multiplicity `E(R'_q)` to the left of every `α₂`-arc ending at
+a point `q ≠ c`. -/
+theorem hatDomains_oppositeHandleSlide (χ : Region → ℤ) (x y : H.Generator) :
+    (H.oppositeHandleSlide h).hatDomains (Sum.elim χ 1) (H.oppositeHandleSlideGenerator h x)
+        (H.oppositeHandleSlideGenerator h y) =
+      (H.reverseAlpha {H.alpha c}).handleSlideDomain a c '' {E ∈ H.hatDomains χ x y |
+        ∀ q, H.alpha q = H.alpha c → q ≠ c →
+          H.alphaBoundary E a ≤ E (H.alphaLeft (H.alphaNext.symm q))} := by
+  have ha := Finset.notMem_singleton.mp h.alpha_notMem_singleton
+  rw [hatDomains_eq_image_of_isDomainBetween_iff
+    ((H.reverseAlpha {H.alpha c}).handleSlideDomain a c)
+    (fun _ => H.isDomainBetween_oppositeHandleSlide_handleSlideDomain_iff)
+    (fun _ hE => ⟨_, (H.isDomainBetween_oppositeHandleSlide_iff.mp hE).1.symm⟩)
+    (fun _ _ => by simp [oppositeHandleSlide_basepoint])
+    (fun E _ => H.maslovIndex_oppositeHandleSlide_handleSlideDomain h χ x y E)
+    (fun _ hE => ((H.handleSlideDomain_reverseAlpha_nonneg_iff ha).mp hE).1)]
+  congr 1
+  ext E
+  exact and_congr_right fun hE => (H.handleSlideDomain_reverseAlpha_nonneg_iff ha).trans
+    (and_iff_right (mem_hatDomains_iff.mp hE).2.2.1)
+
+/-- **The coefficients of the hat differential after a handle slide over an oppositely oriented
+curve.** The coefficient of an old generator `y` in the hat differential of an old generator `x` in
+the new diagram is the number, modulo two, of the domains `E` counted from `x` to `y` in the old
+diagram with `∂E(a) ≤ E(R'_q)` for every `q ≠ c` on `α₂`. -/
+theorem hatCoefficient_oppositeHandleSlide (χ : Region → ℤ) (x y : H.Generator) :
+    (H.oppositeHandleSlide h).hatCoefficient (Sum.elim χ 1) (H.oppositeHandleSlideGenerator h x)
+        (H.oppositeHandleSlideGenerator h y) =
+      {E ∈ H.hatDomains χ x y | ∀ q, H.alpha q = H.alpha c → q ≠ c →
+        H.alphaBoundary E a ≤ E (H.alphaLeft (H.alphaNext.symm q))}.ncard := by
+  rw [hatCoefficient_def, hatDomains_oppositeHandleSlide,
+    Set.ncard_image_of_injective _ ((H.reverseAlpha {H.alpha c}).handleSlideDomain_injective a c)]
+
+/-- A handle slide over an oppositely oriented curve does not change the coefficient of the hat
+differential between two old generators when every domain `E` counted between them satisfies
+`∂E(a) ≤ E(R'_q)` for every `q ≠ c` on `α₂`. -/
+theorem hatCoefficient_oppositeHandleSlide_of_forall {χ : Region → ℤ} {x y : H.Generator}
+    (hE : ∀ E ∈ H.hatDomains χ x y, ∀ q, H.alpha q = H.alpha c → q ≠ c →
+      H.alphaBoundary E a ≤ E (H.alphaLeft (H.alphaNext.symm q))) :
+    (H.oppositeHandleSlide h).hatCoefficient (Sum.elim χ 1) (H.oppositeHandleSlideGenerator h x)
+        (H.oppositeHandleSlideGenerator h y) = H.hatCoefficient χ x y := by
+  rw [hatCoefficient_oppositeHandleSlide, hatCoefficient_def, Set.sep_eq_self_iff_mem_true.mpr hE]
+
+/-- **A handle slide over an oppositely oriented curve, along an arc through a basepoint region,
+does not change the hat differential between old generators.** When the region `R = H.alphaLeft a`
+through which `α₁` is slid contains a basepoint, the coefficient of an old generator `y` in the hat
+differential of an old generator `x` is the same in the new diagram as in the old one. -/
+theorem hatCoefficient_oppositeHandleSlide_of_mem_range_basepoint {χ : Region → ℤ}
+    (hR : H.alphaLeft a ∈ Set.range H.basepoint) (x y : H.Generator) :
+    (H.oppositeHandleSlide h).hatCoefficient (Sum.elim χ 1) (H.oppositeHandleSlideGenerator h x)
+        (H.oppositeHandleSlideGenerator h y) = H.hatCoefficient χ x y :=
+  hatCoefficient_oppositeHandleSlide_of_forall h fun _ hE _ _ _ =>
+    alphaBoundary_le_of_mem_hatDomains hE hR _
+
+end Opposite
 
 end HeegaardRegionSystem
 

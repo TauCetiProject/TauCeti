@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 
 /-!
 # Block matrix identities
@@ -35,6 +34,9 @@ is the determinant of the square submatrix `M.submatrix e e`.
 
 Multiplying a matrix indexed by `n × ι` on both sides by block-diagonal matrices multiplies each
 of its blocks on both sides by the corresponding diagonal blocks.
+For a matrix `D` that is block diagonal for a partition `b` of the indices, the block of the
+commutator `D * M - M * D` at the labels `a` and `c` is the Sylvester operator of the diagonal
+blocks `a` and `c` of `D`, applied to the block of `M`.
 
 A scalar multiple of a block triangular matrix is block triangular.
 
@@ -93,6 +95,8 @@ identity matrices.
   off the image of an embedding `e` are those of `1` is the determinant of `M.submatrix e e`.
 * `Matrix.submatrix_blockDiagonal_mul_mul_blockDiagonal`: the blocks of
   `blockDiagonal d * X * blockDiagonal d'`.
+* `Matrix.toBlock_mul_sub_mul_of_blockDiagonal`: a block of the commutator with a block-diagonal
+  matrix is the Sylvester operator of the corresponding diagonal blocks.
 * `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
 * `Matrix.BlockTriangular.conjTranspose` and `Matrix.BlockTriangular.conjTranspose_of_toDual`:
   conjugate transposition reverses the ranking of a block triangular matrix.
@@ -140,6 +144,9 @@ identity matrices.
   matrix with a single entry different from `1`.
 * `Matrix.det_toSquareBlock_of_forall_eq`: for a constant labelling, the block of the label is the
   whole matrix and the other blocks are empty.
+* `Matrix.prod_det_toSquareBlock_diagonal_zpow` and
+  `Matrix.prod_det_toSquareBlock_zpow_of_forall_eq`: products of powers of the determinants of the
+  square blocks, for a diagonal matrix and for a constant labelling.
 
 ## References
 
@@ -400,26 +407,20 @@ public theorem toBlock_mul_of_forall_ne_apply_eq_zero_right [NonUnitalNonAssocSe
   refine toBlock_mul_of_mul_eq_zero Λ M q (p · = b) _ fun _ i j _ hi hj ↦ ?_
   rw [hM i j (fun h ↦ hi (h.trans hj)), mul_zero]
 
-/-- If `M` is block diagonal and `Λ` vanishes on the diagonal blocks of the partition `p`, then
-so does the commutator `M * Λ - Λ * M`. -/
-public theorem mul_sub_mul_apply_eq_zero_of_forall_ne_apply_eq_zero [NonUnitalNonAssocRing R]
-    {M Λ : Matrix n n R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
-    (hΛ : ∀ i j, p i = p j → Λ i j = 0) {i j : n} (hij : p i = p j) : (M * Λ - Λ * M) i j = 0 := by
-  classical
-  have hM' := blockDiagonalPart_eq_self hM
-  have hΛ' : Λ.blockDiagonalPart p = 0 := by
-    ext a b
-    by_cases hab : p a = p b
-    · simp [hab, hΛ a b hab]
-    · simp [hab]
-  have h₁ := blockDiagonalPart_mul_of_blockDiagonalPart_eq_left hM' Λ
-  have h₂ := blockDiagonalPart_mul_of_blockDiagonalPart_eq_right hM' Λ
-  rw [hΛ', Matrix.mul_zero] at h₁
-  rw [hΛ', Matrix.zero_mul] at h₂
-  rw [Matrix.sub_apply, sub_eq_zero]
-  simpa [hij] using Matrix.ext_iff.mpr (h₁.trans h₂.symm) i j
-
 end BlockProducts
+
+/-- If `D` is block diagonal for the partition `b`, then on the block of the labels `a` and `c`
+the commutator `D * M - M * D` is the Sylvester operator of the diagonal blocks `a` and `c`
+of `D`. -/
+public theorem toBlock_mul_sub_mul_of_blockDiagonal [Fintype m] [DecidableEq α]
+    [NonUnitalNonAssocRing R]
+    {b : m → α} {D : Matrix m m R} (hD : ∀ i j, b i ≠ b j → D i j = 0) (M : Matrix m m R)
+    (a c : α) :
+    (D * M - M * D).toBlock (b · = a) (b · = c) =
+      D.toSquareBlock b a * M.toBlock (b · = a) (b · = c) -
+        M.toBlock (b · = a) (b · = c) * D.toSquareBlock b c := by
+  rw [toBlock_sub, toBlock_mul_of_forall_ne_apply_eq_zero_left hD,
+    toBlock_mul_of_forall_ne_apply_eq_zero_right hD]
 
 /-- Multiplication on both sides by matrices supported on the diagonal blocks restricts to
 multiplication by their respective diagonal blocks. -/
@@ -789,6 +790,25 @@ public theorem det_toSquareBlock_of_forall_eq {m β R : Type*} [Fintype m] [Deci
     exact congrArg det (ext fun i j ↦ by simp [toSquareBlock_def])
   · have : IsEmpty {i // b i = σ} := ⟨fun i ↦ h (i.property.symm.trans (hb i))⟩
     exact det_isEmpty
+
+/-- For the diagonal matrix `diag v`, the product over the labels `σ` of the powers `e σ` of the
+determinants of its square blocks is `∏ i, v i ^ e (b i)`. -/
+public theorem prod_det_toSquareBlock_diagonal_zpow {m β K : Type*} [Fintype m] [DecidableEq m]
+    [Fintype β] [DecidableEq β] [Field K] (b : m → β) (v : m → K) (e : β → ℤ) :
+    ∏ σ, ((diagonal v).toSquareBlock b σ).det ^ e σ = ∏ i, v i ^ e (b i) := by
+  rw [← Fintype.prod_fiberwise b]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  rw [toSquareBlock_def, toBlock_diagonal_self, det_diagonal, ← Finset.prod_zpow]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
+
+/-- If every index has the label `ε`, the product over the labels `σ` of the powers `e σ` of the
+determinants of the square blocks of `M` is `det M ^ e ε`, since the other blocks are empty. -/
+public theorem prod_det_toSquareBlock_zpow_of_forall_eq {m β K : Type*} [Fintype m] [DecidableEq m]
+    [Fintype β] [DecidableEq β] [Field K] (M : Matrix m m K) {b : m → β} {ε : β}
+    (hb : ∀ i, b i = ε) (e : β → ℤ) :
+    ∏ σ, (M.toSquareBlock b σ).det ^ e σ = M.det ^ e ε := by
+  rw [Fintype.prod_eq_single ε fun σ hσ ↦ by simp [det_toSquareBlock_of_forall_eq M hb, hσ],
+    det_toSquareBlock_of_forall_eq M hb, ite_eq_left rfl]
 
 /-- An upper block triangular matrix intertwines the coordinate inclusion from a lower set
 of block labels into any larger set of block labels. -/

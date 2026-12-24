@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Dirac measures: cumulative masses, pushforwards, additive rigidity and finite convex combinations
@@ -44,6 +45,10 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `TauCeti.IsDegenerate.map` — an a.e.-measurable image of a degenerate measure is degenerate.
+* `MeasureTheory.Measure.not_isDegenerate_of_nullSingletonClass` — a measure without atoms is not
+  degenerate.
+* `TauCeti.lintegral_ofReal_sub_sq_eq_zero_iff` — a probability measure on `ℝ` has zero second
+  moment about `c` exactly when it is the Dirac measure at `c`.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
   implies integrability against an arbitrarily indexed sum of finite Dirac masses.
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
@@ -73,6 +78,9 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   avoiding a point is a multiple of its Dirac measure.
 * `MeasureTheory.Measure.eq_dirac_of_measure_singleton_eq_one` — a measure of total mass `0` or
   `1` giving full mass to a point is the Dirac measure at that point.
+* `MeasureTheory.Measure.eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero` — a probability
+  measure on a linear order that gives no mass to either side of a point is the Dirac measure at
+  that point.
 * `MeasureTheory.Measure.eq_dirac_of_subsingleton` — a probability measure on a subsingleton
   space is the Dirac measure at any point.
 * `TauCeti.eventuallyEmptyOrUniv_ae_dirac` — every null-measurable set is almost empty or almost
@@ -97,6 +105,10 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   for a nonzero constant weight the finite Boltzmann measure is the uniform measure on `S`.
 * `TauCeti.finiteBoltzmannMeasure_const_mul` — scaling the weight by a nonzero constant does not
   change the finite Boltzmann measure.
+* `TauCeti.finiteBoltzmannMeasure_real_apply` — for a nonnegative weight, the probability of a set
+  is its share of the total weight.
+* `TauCeti.map_finiteBoltzmannMeasure_of_bijOn` — a measurable map carrying `S` bijectively onto
+  `T` and the weight on `S` to the weight on `T` carries one finite Boltzmann measure to the other.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
   `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
@@ -214,6 +226,18 @@ theorem eq_dirac_of_measure_singleton_eq_one {μ : Measure X} [IsZeroOrProbabili
     ⟨le_antisymm prob_le_one (h.symm.le.trans (measure_mono (subset_univ _)))⟩
   exact (eq_of_le_of_isProbabilityMeasure ((dirac_le_iff_one_le_apply_singleton μ x).2 h.ge)).symm
 
+/-- A probability measure on a linear order that gives no mass to the points below `a` and none to
+the points above `a` is the Dirac measure at `a`. No measurability assumption on the order is
+needed. -/
+theorem eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero [LinearOrder X] {μ : Measure X}
+    [IsProbabilityMeasure μ] {a : X} (hlt : μ (Iio a) = 0) (hgt : μ (Ioi a) = 0) :
+    μ = dirac a := by
+  apply eq_dirac_of_measure_singleton_eq_one
+  have hcompl : μ {a}ᶜ = 0 := by
+    rw [← Iio_union_Ioi]
+    exact measure_union_null hlt hgt
+  rw [measure_of_measure_compl_eq_zero hcompl, measure_univ]
+
 /-- A probability measure on a subsingleton space is the Dirac measure at any point. -/
 theorem eq_dirac_of_subsingleton [Subsingleton X] (μ : Measure X) [IsProbabilityMeasure μ]
     (x : X) : μ = dirac x := by
@@ -295,6 +319,27 @@ theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h 
     {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
+
+/-- A measure that gives mass `0` to every point is not a point mass. -/
+theorem _root_.MeasureTheory.Measure.not_isDegenerate_of_nullSingletonClass (μ : Measure α)
+    [NullSingletonClass μ] : ¬ IsDegenerate μ := by
+  rintro ⟨c, rfl⟩
+  exact not_nullSingletonClass_dirac c ‹_›
+
+/-- A probability measure on `ℝ` has zero second moment about `c` exactly when it is the Dirac
+measure at `c`. -/
+theorem lintegral_ofReal_sub_sq_eq_zero_iff {μ : Measure ℝ} [IsProbabilityMeasure μ] {c : ℝ} :
+    ∫⁻ y, ENNReal.ofReal ((y - c) ^ 2) ∂μ = 0 ↔ μ = Measure.dirac c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  rw [lintegral_eq_zero_iff (by fun_prop)] at h
+  have hc : μ {c}ᶜ = 0 := by
+    rw [← mem_ae_iff]
+    filter_upwards [h] with y hy
+    have hy : (y - c) ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hy
+    rw [Set.mem_singleton_iff, ← sub_eq_zero]
+    exact (pow_eq_zero_iff two_ne_zero).1 (le_antisymm hy (sq_nonneg _))
+  exact Measure.eq_dirac_of_measure_singleton_eq_one
+    ((prob_compl_eq_zero_iff (measurableSet_singleton c)).1 hc)
 
 end Degenerate
 
@@ -534,6 +579,26 @@ theorem finiteBoltzmannMeasure_apply' {S : Set α} (hS : S.Finite) (f : α → �
   rw [_root_.smul_apply, Measure.dirac_apply' _ hA, smul_eq_mul]
   by_cases hω : ω ∈ A <;> simp [hω]
 
+/-- **Transport of a finite Boltzmann measure.** A measurable map `e` that restricts to a bijection
+of `S` onto `T` and carries the weight `f` on `S` to the weight `g` on `T` maps the finite Boltzmann
+measure of `S` for `f` to that of `T` for `g`. -/
+theorem map_finiteBoltzmannMeasure_of_bijOn {β : Type*} [MeasurableSpace β] {S : Set α} {T : Set β}
+    (hS : S.Finite) (hT : T.Finite) {f : α → ℝ} {g : β → ℝ} {e : α → β} (he : Measurable e)
+    (hbij : Set.BijOn e S T) (hfg : ∀ x ∈ S, g (e x) = f x) :
+    (finiteBoltzmannMeasure hS f).map e = finiteBoltzmannMeasure hT g := by
+  -- Sums over `T` are sums over `S`.
+  have hsum {M : Type} [AddCommMonoid M] {u : α → M} {v : β → M} (huv : ∀ x ∈ S, u x = v (e x)) :
+      ∑ x ∈ hS.toFinset, u x = ∑ y ∈ hT.toFinset, v y :=
+    Finset.sum_nbij e (fun x hx => hT.mem_toFinset.2 (hbij.mapsTo (hS.mem_toFinset.1 hx)))
+      (by simpa only [Set.Finite.coe_toFinset] using hbij.injOn)
+      (by simpa only [Set.Finite.coe_toFinset] using hbij.surjOn)
+      fun x hx => huv x (hS.mem_toFinset.1 hx)
+  ext A hA
+  rw [Measure.map_apply he hA, finiteBoltzmannMeasure_apply' _ _ (he hA),
+    finiteBoltzmannMeasure_apply' _ _ hA, ← hsum fun x hx => (hfg x hx).symm]
+  refine hsum fun x hx => ?_
+  by_cases hxA : e x ∈ A <;> simp [hxA, hfg x hx]
+
 variable [MeasurableSingletonClass α]
 
 /-- The mass of a set `A` under the finite Boltzmann measure is the sum of the masses of the
@@ -545,6 +610,20 @@ theorem finiteBoltzmannMeasure_apply {S : Set α} (hS : S.Finite) (f : α → �
   refine Finset.sum_congr rfl fun ω _ => ?_
   rw [_root_.smul_apply, Measure.dirac_apply, smul_eq_mul]
   by_cases hω : ω ∈ A <;> simp [hω]
+
+/-- **Probabilities under a finite Boltzmann measure**: for a weight `f` nonnegative on `S`, a set
+`A` has the probability `(Σ_{ω ∈ S ∩ A} f ω) / Σ_{ω ∈ S} f ω`. -/
+theorem finiteBoltzmannMeasure_real_apply {S : Set α} (hS : S.Finite) {f : α → ℝ}
+    (hf : ∀ ω ∈ S, 0 ≤ f ω) (A : Set α) [DecidablePred (· ∈ A)] :
+    (finiteBoltzmannMeasure hS f).real A =
+      (∑ ω ∈ hS.toFinset with ω ∈ A, f ω) / ∑ ω ∈ hS.toFinset, f ω := by
+  have hf' : ∀ ω ∈ hS.toFinset, 0 ≤ f ω := fun ω hω => hf ω (hS.mem_toFinset.1 hω)
+  rw [measureReal_def, finiteBoltzmannMeasure_apply, ENNReal.toReal_sum fun ω _ => by
+    by_cases hω : ω ∈ A <;> simp [hω], Finset.sum_div, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun ω hω => ?_
+  by_cases hA : ω ∈ A
+  · simp [hA, ENNReal.toReal_ofReal (div_nonneg (hf' ω hω) (Finset.sum_nonneg hf'))]
+  · simp [hA]
 
 /-- The finite Boltzmann measure gives `ω ∈ S` the mass `ENNReal.ofReal (f ω / Σ_{ω' ∈ S} f ω')`. -/
 theorem finiteBoltzmannMeasure_singleton {S : Set α} (hS : S.Finite) (f : α → ℝ) {ω : α}

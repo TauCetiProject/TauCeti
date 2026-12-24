@@ -32,6 +32,7 @@ relative to `q`.
 
 * `TauCeti.isPure_pow_iff`: `F ^ r` is pure of weight `n` relative to `q ^ r` exactly when `F` is
   pure of weight `n` relative to `q`.
+* `TauCeti.isPure_zero_of_pow_eq_one`: an endomorphism of finite order is pure of weight `0`.
 * `TauCeti.map_iotaWeight_aroots_charpoly_pow`: the `ι`-weights of the characteristic roots of
   `F ^ r` relative to `q ^ r` are those of `F` relative to `q`, with multiplicity.
 * `TauCeti.forall_isIotaPure_aroots_charpoly_pow_iff`: the characteristic roots of `F ^ r` are all
@@ -66,6 +67,12 @@ theorem isPure_pow_iff (hr : r ≠ 0) (hq : 0 ≤ q) : IsPure (q ^ r) n (F ^ r) 
   simp only [isPure_iff_forall_mem_aroots (AlgebraicClosure K),
     LinearMap.aroots_charpoly_pow F (IsAlgClosed.splits _),
     Multiset.forall_mem_map_iff, isWeilNumber_pow_iff hr hq]
+
+/-- An endomorphism of finite order is pure of weight `0` relative to every `q > 1`: its
+characteristic roots are roots of unity. -/
+theorem isPure_zero_of_pow_eq_one (hq : 1 < q) (hr : r ≠ 0) (hF : F ^ r = 1) : IsPure q 0 F := by
+  rw [← isPure_pow_iff hr (zero_le_one.trans hq.le), hF]
+  simpa using isPure_smul_one (V := V) (isWeilNumber_one (K := K) (one_lt_pow₀ hq hr))
 
 /-- For `r ≠ 0` and `q ≥ 0`, the weight-`n` part of `F ^ r` relative to `q ^ r` is the weight-`n`
 part of `F` relative to `q`. -/

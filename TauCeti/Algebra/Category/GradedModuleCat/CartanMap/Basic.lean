@@ -111,6 +111,9 @@ induced graded exact structure, whose Laurent Grothendieck group is `G₀^gr(fdm
 * `TauCeti.laurentK0_baseFinite_of_shiftObj` and `TauCeti.laurentK0_baseFinite_of_directSumObj`:
   `[M{d}] = qᵈ [M]` and additivity on finite direct sums in the graded Grothendieck group of
   graded modules finite over the base ring.
+* `TauCeti.gradedFiniteModulesLaurentK0EquivBaseFinite`: when `A` is finite over `k`, the
+  graded Grothendieck groups of finite graded modules and of graded modules finite over `k` are
+  identified, sending `[M]` to `[M]`.
 
 ## References
 
@@ -188,11 +191,12 @@ instance [Module.Finite k A] (M : (gradedFiniteProjectiveModules 𝒜).FullSubca
     Module.Finite k M.obj :=
   Module.Finite.trans A M.obj
 
-instance : (gradedFiniteModules 𝒜).IsClosedUnderIsomorphisms where
-  of_iso {M N} e hM := by
-    let _ : Module.Finite A ↑((GradedModuleCat.toModuleCat (𝒜 := 𝒜)).obj M) := hM
-    exact Module.Finite.equiv
-      (((GradedModuleCat.toModuleCat (𝒜 := 𝒜)).mapIso e).toLinearEquiv)
+/-- A graded quotient of a finitely generated graded module is finitely generated. -/
+instance : (gradedFiniteModules 𝒜).IsClosedUnderQuotients where
+  prop_of_epi {M N} f _ hM := by
+    have := gradedFiniteModules_iff.1 hM
+    exact gradedFiniteModules_iff.2
+      (Module.Finite.of_surjective f.hom ((GradedModuleCat.epi_iff_surjective f).1 inferInstance))
 
 /-- A retract of a finite graded projective is a finite graded projective: its underlying module is
 a direct summand of a finitely generated projective module. -/
@@ -959,6 +963,59 @@ theorem laurentK0_baseFinite_of_shiftObj (M : (gradedBaseFiniteModules 𝒜).Ful
     (gradedBaseFiniteModulesExactStructure 𝒜)
     (fun hM d => gradedBaseFiniteModules_shiftObj hM d)
     gradedBaseFiniteModulesExactStructureShiftFunctorCompιIso M d
+
+section BaseFiniteEquiv
+
+variable [Module.Finite k A]
+
+/-- The identity equivalence of graded modules restricts to an identification of the
+finitely generated graded modules with those finite over the base ring. -/
+private theorem gradedBaseFiniteModules_inverseImage_refl :
+    (gradedBaseFiniteModules 𝒜).inverseImage
+        (GradedExactEquiv.refl
+          (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜))).equiv.functor =
+      gradedFiniteModules 𝒜 := by
+  rw [GradedExactEquiv.refl_equiv]
+  exact gradedBaseFiniteModules_eq_finiteModules
+
+/-- **`G₀^gr(mod A) ≃ G₀^gr(fdmod A)` over an algebra finite over the base ring.** When `A` is
+finite over `k`, the finitely generated graded modules are exactly those finite over `k`
+(`TauCeti.gradedBaseFiniteModules_eq_finiteModules`), so the two graded Grothendieck groups are
+identified, sending `[M]` to `[M]`. -/
+noncomputable def gradedFiniteModulesLaurentK0EquivBaseFinite :
+    LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜) ≃ₗ[LaurentPolynomial ℤ]
+      LaurentK0.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) :=
+  LaurentK0.mapEquiv <| (GradedExactEquiv.refl _).congrFullSubcategory
+    isExtensionClosed_gradedFiniteModules_gradedAbelian
+    isExtensionClosed_gradedBaseFiniteModules_gradedAbelian
+    gradedFiniteModules_gradedAbelian_shift gradedBaseFiniteModules_gradedAbelian_shift
+    gradedBaseFiniteModules_inverseImage_refl
+
+/-- The identification `G₀^gr(mod A) ≃ G₀^gr(fdmod A)` sends `[M]` to `[M]`. -/
+@[simp]
+theorem gradedFiniteModulesLaurentK0EquivBaseFinite_of
+    (M : (gradedFiniteModules 𝒜).FullSubcategory) :
+    gradedFiniteModulesLaurentK0EquivBaseFinite
+        (LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) M) =
+      LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜)
+        ⟨M.obj, gradedBaseFiniteModules_eq_finiteModules.ge M.obj M.property⟩ := by
+  exact (LaurentK0.mapEquiv_congrFullSubcategory_of.{uA, uA} _ _ _ _ _
+    gradedBaseFiniteModules_inverseImage_refl M).trans
+      (congrArg _ (ObjectProperty.FullSubcategory.ext (by simp)))
+
+/-- The inverse identification `G₀^gr(fdmod A) ≃ G₀^gr(mod A)` sends `[M]` to `[M]`. -/
+@[simp]
+theorem gradedFiniteModulesLaurentK0EquivBaseFinite_symm_of
+    (M : (gradedBaseFiniteModules 𝒜).FullSubcategory) :
+    gradedFiniteModulesLaurentK0EquivBaseFinite.symm
+        (LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) M) =
+      LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜)
+        ⟨M.obj, gradedBaseFiniteModules_le_finiteModules M.obj M.property⟩ := by
+  exact (LaurentK0.mapEquiv_congrFullSubcategory_symm_of.{uA, uA} _ _ _ _ _
+    gradedBaseFiniteModules_inverseImage_refl M).trans
+      (congrArg _ (ObjectProperty.FullSubcategory.ext (by simp)))
+
+end BaseFiniteEquiv
 
 section DirectSum
 

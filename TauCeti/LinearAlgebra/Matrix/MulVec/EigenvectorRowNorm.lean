@@ -19,6 +19,8 @@ step of the Geršgorin, Brauer and Brualdi eigenvalue inclusion theorems.
 
 ## Main statements
 
+* `Matrix.sum_erase_norm_mul_of_single` evaluates a weighted off-diagonal row sum with
+  at most one contributing entry over any seminormed additive group.
 * `Matrix.norm_sub_diag_mul_le_of_mulVec_eq_smul`: Geršgorin-type row-norm estimate for an
   eigenvector `A *ᵥ x = μ • x`.
 * `Matrix.norm_sub_diag_mul_le_mul_of_mulVec_eq_smul`: the same estimate with the entries of `x`
@@ -35,6 +37,16 @@ public section
 open Finset
 
 namespace Matrix
+
+/-- If only column `k` can contribute off the diagonal in row `i`, the weighted sum of
+off-diagonal norms reduces to that term. -/
+theorem sum_erase_norm_mul_of_single {n K : Type*} [Fintype n] [DecidableEq n]
+    [SeminormedAddGroup K] {A : Matrix n n K} {i k : n} (hk : k ≠ i)
+    (hA : ∀ j, j ≠ i → j ≠ k → A i j = 0) (x : n → ℝ) :
+    ∑ j ∈ univ.erase i, ‖A i j‖ * x j = ‖A i k‖ * x k := by
+  refine sum_eq_single_of_mem k (mem_erase.mpr ⟨hk, mem_univ _⟩) ?_
+  intro j hj hji
+  simp [hA j (ne_of_mem_erase hj) hji]
 
 section SeminormedRing
 

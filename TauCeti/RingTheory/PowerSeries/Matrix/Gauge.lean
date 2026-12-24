@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Derivation.Matrix
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 import Mathlib.Algebra.Module.Rat
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Regular formal connections are determined by their fibre at the origin
@@ -41,6 +42,8 @@ existence needs the division by `k + 1`, so a `ℚ`-algebra structure.
 
 * `Matrix.formalDeriv` and `Matrix.formalDeriv_mul`: entrywise differentiation and its product rule.
 * `PowerSeries.map_coeff_map_derivative`: the coefficients of the entrywise derivative.
+* `PowerSeries.map_coeff_X_pow_smul_map_derivative`: the coefficients of `X^(r+1)` times the
+  entrywise derivative.
 * `PowerSeries.eq_of_map_derivative_eq_mul_sub_mul`: two solutions of `Y' = Y A - B Y` with the
   same constant term are equal, if `R` has unique division by positive integers.
 * `PowerSeries.exists_map_derivative_eq_mul_sub_mul`: over a `ℚ`-algebra, `Y' = Y A - B Y` has a
@@ -72,6 +75,21 @@ theorem map_coeff_map_derivative (M : Matrix m n R⟦X⟧) (k : ℕ) :
     (M.map d⁄dX).map (coeff k) = (k + 1) • M.map (coeff (k + 1)) := by
   ext i j
   simp [coeff_derivative, nsmul_eq_mul, mul_comm]
+
+/-- The `k`-th coefficient matrix of `X^(r+1) M′`, for the entrywise derivative `M′`, is
+`(k - r) Mₖ₋ᵣ` for `k > r` and `0` otherwise. -/
+theorem map_coeff_X_pow_smul_map_derivative (M : Matrix m n R⟦X⟧) (r k : ℕ) :
+    ((X ^ (r + 1) : R⟦X⟧) • M.map d⁄dX).map (coeff k) =
+      if r < k then (k - r) • M.map (coeff (k - r)) else 0 := by
+  -- Write `X^(r+1) M′ = X^r (X M′)` and use the coefficients of `X M′`.
+  ext i j
+  rw [map_apply, Matrix.smul_apply, map_apply, smul_eq_mul, pow_succ, mul_assoc, coeff_X_pow_mul',
+    coeff_X_mul_derivative]
+  split_ifs with h₁ h₂ h₂
+  · simp [nsmul_eq_mul]
+  · simp [le_antisymm h₁ (not_lt.1 h₂)]
+  · exact absurd h₂.le h₁
+  · simp
 
 end CommSemiring
 
@@ -194,7 +212,7 @@ noncomputable def formalDeriv (T : Matrix m n R⟦X⟧) : Matrix m n R⟦X⟧ :=
   T.map d⁄dX
 
 /-- The derivative is taken entry by entry. -/
-theorem formalDeriv_eq_map_derivative (T : Matrix m n R⟦X⟧) :
+theorem formalDeriv_def (T : Matrix m n R⟦X⟧) :
     T.formalDeriv = T.map d⁄dX :=
   (rfl)
 
@@ -260,3 +278,12 @@ theorem formalDeriv_neg {m n R : Type*} [CommRing R] (T : Matrix m n R⟦X⟧) :
   simp
 
 end Matrix
+
+/-- Multiplication by `X^(r+1)` after differentiation raises the order when `r ≥ 1`. -/
+theorem PowerSeries.map_coeff_X_pow_smul_formalDeriv {m n R : Type*} [CommSemiring R]
+    {r k : ℕ} (hr : 1 ≤ r) {D : Matrix m n R⟦X⟧} (hD : ∀ j < k, D.map (coeff j) = 0) :
+    ((X ^ (r + 1) : R⟦X⟧) • D.formalDeriv).map (coeff k) = 0 := by
+  rw [Matrix.formalDeriv_def, map_coeff_X_pow_smul_map_derivative]
+  split
+  · rw [hD _ (by omega), smul_zero]
+  · rfl

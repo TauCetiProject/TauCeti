@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.RingTheory.Localization.Pi
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
@@ -76,6 +77,9 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   has inverse `b ↦ a/t` whenever `f a = f t * b`.
 * `IsLocalization.Away.injective_iff_isRegular`: the localization map away from `x` is injective
   if and only if `x` is regular.
+* `IsLocalization.Away.faithfulSMul_iff_isRegular`: the same criterion for `FaithfulSMul`.
+* `IsLocalization.Away.isSMulRegular_of_faithfulSMul`: if `A` embeds in its localization away from
+  `x`, then multiplication by `x` is injective on `A`.
 * `IsLocalization.Away.eq_mul_invSelf_pow_iff`: clearing `(1/x)ⁿ`, `f = g · (1/x)ⁿ` exactly when
   `f · xⁿ = g`.
 * `IsLocalization.Away.exists_mk'_pow_eq`: every element of a localization away from `x` is a
@@ -93,6 +97,9 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   through compatible algebra towers.
 * `Localization.isScalarTower_awayMap`: the algebra structure on `B_z` over `A_z` given by
   `Localization.awayMap` is compatible with the maps from `A`.
+* `Localization.bijective_pi_awayNatCastMap`, `Localization.bijective_compLeft_awayNatCastMap`: if
+  `R` is a finite product of rings `S k`, then `R[1/n]` is the product of the `S k[1/n]`, and
+  vectors over `R[1/n]` are families of vectors over the `S k[1/n]`.
 * `IsLocalization.Away.eventually_zpow_mul_isInteger`: for a unit `τ` of an away localization `D`
   of `B` with `algebraMap B D t = τ`, every element `x : D` lies in the image of `B`
   (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
@@ -127,7 +134,13 @@ source never states.
 directly from Mathlib's `mk'` API.
 
 `IsLocalization.Away.injective_iff_isRegular` is **also a later addition with no AINTLIB analogue**,
-proved here directly from Mathlib's `IsLocalization.injective_iff_isRegular`.
+proved here directly from Mathlib's `IsLocalization.injective_iff_isRegular`, and so are its
+restatements `IsLocalization.Away.faithfulSMul_iff_isRegular` and
+`IsLocalization.Away.isSMulRegular_of_faithfulSMul`.
+
+`Localization.bijective_pi_awayNatCastMap` and `Localization.bijective_compLeft_awayNatCastMap` are
+**also later additions with no AINTLIB analogue**, proved here from Mathlib's
+`IsLocalization.bijective_lift_piRingHom_algebraMap_comp_piEvalRingHom`.
 
 `IsLocalization.Away.eq_mul_invSelf_pow_iff` is **also a later addition with no AINTLIB analogue**,
 proved here directly from Mathlib's `IsLocalization.Away.mul_invSelf`.
@@ -564,6 +577,19 @@ theorem injective_iff_isRegular {A S : Type*} [CommSemiring A] [CommSemiring S] 
   rw [IsLocalization.injective_iff_isRegular (Submonoid.powers x)]
   exact ⟨fun h ↦ h ⟨x, Submonoid.mem_powers x⟩, fun hx ⟨_, k, hk⟩ ↦ hk ▸ hx.pow k⟩
 
+/-- A commutative semiring `A` acts faithfully on its localization `S` away from `x`, that is,
+embeds in it, if and only if `x` is regular. -/
+theorem faithfulSMul_iff_isRegular {A : Type*} [CommSemiring A] (x : A) (S : Type*)
+    [CommSemiring S] [Algebra A S] [IsLocalization.Away x S] : FaithfulSMul A S ↔ IsRegular x :=
+  (faithfulSMul_iff_algebraMap_injective A S).trans (injective_iff_isRegular x)
+
+/-- If a commutative semiring `A` embeds in its localization `S` away from `x`, then multiplication
+by `x` is injective on `A`. -/
+theorem isSMulRegular_of_faithfulSMul {A : Type*} [CommSemiring A] (x : A) (S : Type*)
+    [CommSemiring S] [Algebra A S] [IsLocalization.Away x S] [FaithfulSMul A S] :
+    IsSMulRegular A x :=
+  ((faithfulSMul_iff_isRegular x S).mp inferInstance).left
+
 /-- **Clearing `(1/x)ⁿ`.** In a localization away from `x`, `f = g · (1/x)ⁿ` exactly when
 `f · xⁿ = g`. -/
 theorem eq_mul_invSelf_pow_iff {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
@@ -740,6 +766,13 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
       algebraMap S (Localization.Away (n : S)) (f x) :=
   IsLocalization.map_eq _ x
 
+/-- `awayNatCastMap n f` is semilinear over `f`. -/
+@[simp]
+theorem awayNatCastMap_smul {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (b : R) (x : Localization.Away (n : R)) :
+    awayNatCastMap n f (b • x) = f b • awayNatCastMap n f x :=
+  IsLocalization.map_smul _ x b
+
 @[simp]
 theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) :
@@ -774,7 +807,91 @@ theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [C
   apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
   ext x; simp
 
+/-- `awayNatCastMap n f`, as a map semilinear over `f`. -/
+noncomputable def awayNatCastSemilinearMap {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (n : ℕ) (f : R →+* S) :
+    Localization.Away (n : R) →ₛₗ[f] Localization.Away (n : S) where
+  toFun := awayNatCastMap n f
+  map_add' := map_add _
+  map_smul' := awayNatCastMap_smul n f
+
+@[simp]
+theorem coe_awayNatCastSemilinearMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    ⇑(awayNatCastSemilinearMap n f) = awayNatCastMap n f :=
+  (rfl)
+
+/-- The algebra structures defined by `f : R →+* S` and by `awayNatCastMap n f` make
+`R → R[1/n] → S[1/n]` a scalar tower. -/
+theorem isScalarTower_awayNatCastMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    letI := f.toAlgebra
+    letI := (awayNatCastMap n f).toAlgebra
+    IsScalarTower R (Localization.Away (n : R)) (Localization.Away (n : S)) :=
+  letI := f.toAlgebra
+  letI := (awayNatCastMap n f).toAlgebra
+  .of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply R S (Localization.Away (n : S))]
+    exact (awayNatCastMap_algebraMap n f x).symm
+
+/-- For the algebra structure defined by `f : R →+* S`, the localization `S[1/n]` is the
+localization of `S` at the image of the powers of `n` in `R`. -/
+theorem isLocalization_algebraMapSubmonoid_powers_natCast {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (n : ℕ) (f : R →+* S) :
+    letI := f.toAlgebra
+    IsLocalization (Algebra.algebraMapSubmonoid S (Submonoid.powers (n : R)))
+      (Localization.Away (n : S)) := by
+  let := f.toAlgebra
+  rw [Algebra.algebraMapSubmonoid_powers, map_natCast]
+  infer_instance
+
+section Pi
+
+variable (n : ℕ) {κ R : Type*} [Finite κ] [CommSemiring R] {S : κ → Type*}
+  [∀ k, CommSemiring (S k)] {f : ∀ k, R →+* S k}
+
+/-- If finitely many ring homomorphisms `f k : R →+* S k` identify `R` with the product `∏ S k`,
+then the maps `awayNatCastMap n (f k)` identify `R[1/n]` with the product of the `S k[1/n]`. -/
+theorem bijective_pi_awayNatCastMap (hf : Function.Bijective (RingHom.pi f)) :
+    Function.Bijective (RingHom.pi fun k ↦ awayNatCastMap n (f k)) := by
+  let e : R ≃+* ∀ k, S k := .ofBijective (RingHom.pi f) hf
+  let M : Submonoid (∀ k, S k) := .powers (n : ∀ k, S k)
+  have hM (k : κ) : M.map (Pi.evalRingHom S k) = .powers (n : S k) := by
+    rw [Submonoid.map_powers, map_natCast]
+  have (k : κ) : IsLocalization (M.map (Pi.evalRingHom S k)) (Localization.Away (n : S k)) := by
+    rw [hM]
+    infer_instance
+  -- Localization commutes with the finite product `∏ S k`, and `R[1/n] ≃ (∏ S k)[1/n]`.
+  have hlift := IsLocalization.bijective_lift_piRingHom_algebraMap_comp_piEvalRingHom S
+    (fun k ↦ Localization.Away (n : S k)) (Localization.Away (n : ∀ k, S k)) M
+  let e' : Localization.Away (n : R) ≃+* Localization.Away (n : ∀ k, S k) :=
+    IsLocalization.ringEquivOfRingEquiv (M := .powers (n : R)) (T := M) _ _ e (by simp [M])
+  convert hlift.comp e'.bijective
+  rw [← RingHom.coe_coe e', ← RingHom.coe_comp, DFunLike.coe_fn_eq]
+  refine IsLocalization.ringHom_ext (.powers (n : R)) (RingHom.ext fun x ↦ funext fun k ↦ ?_)
+  simp [e, e']
+
+/-- If finitely many ring homomorphisms `f k : R →+* S k` identify `R` with the product `∏ S k`,
+then vectors over `R[1/n]` are families of vectors over the `S k[1/n]`. -/
+theorem bijective_compLeft_awayNatCastMap (ι : Type*) (hf : Function.Bijective (RingHom.pi f)) :
+    Function.Bijective fun (v : ι → Away (n : R)) k ↦ (awayNatCastMap n (f k)).compLeft ι v :=
+  (Equiv.piComm fun (_ : ι) k ↦ Away (n : S k)).bijective.comp
+    (.piMap fun _ ↦ bijective_pi_awayNatCastMap n hf)
+
+end Pi
+
 end Localization
+
+open Localization in
+/-- Localizing all four rings away from the same natural number preserves a commuting square. -/
+theorem TauCeti.Localization.awayNatCastMap_apply_eq_of_comp_eq
+    {R S T U : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] [CommSemiring U]
+    (n : ℕ) {f : R →+* S} {g : S →+* U} {h : R →+* T} {k : T →+* U}
+    (e : g.comp f = k.comp h) (x : Away (n : R)) :
+    awayNatCastMap n g (awayNatCastMap n f x) = awayNatCastMap n k (awayNatCastMap n h x) := by
+  have he := congrArg (awayNatCastMap n) e
+  rw [awayNatCastMap_comp, awayNatCastMap_comp] at he
+  exact DFunLike.congr_fun he x
 
 namespace IsLocalization.Away
 

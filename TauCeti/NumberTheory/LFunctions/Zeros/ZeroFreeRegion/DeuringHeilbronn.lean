@@ -156,13 +156,10 @@ theorem deuring_heilbronn_repulsion :
       log_nonpos (by positivity) ((div_le_one (by positivity)).mpr hgap)
   obtain ⟨hβ₀, hψ, hquad, hsimple⟩ := pos_and_quadratic_and_simple_of_mul_lt hdsmall
     (min_le_left _ _) (hregion q ψ).1 hβ hδ h₂ (lt_of_not_ge hgap)
-  have hρe : χ.entireLFunction ρ = 0 := by
-    obtain rfl | hχ := eq_or_ne χ 1
-    · simp [entireLFunction_one_apply (hρreg.resolve_right (not_ne_iff.mpr rfl)), hρz]
-    · simpa only [entireLFunction_of_ne_one hχ] using hρz
+  have hρe : χ.entireLFunction ρ = 0 := χ.entireLFunction_eq_zero_iff.2 ⟨hρz, hρreg⟩
   -- The multiplicity guard is vacuous here: `β` is a simple zero of `L(·, ψ)`.
   refine mul_log_div_le_of_le_inv hK hL₀ hc (min_le_right _ _) hδ hx <|
-    hrep χ ψ hψ hquad hβ₀.le (by simpa only [entireLFunction_of_ne_one hψ] using hβz) hρ₀ hρe
+    hrep χ ψ hψ hquad hβ₀.le (ψ.entireLFunction_eq_zero_iff.2 ⟨hβz, .inr hψ⟩) hρ₀ hρe
       (fun hχ hρβ ↦ (ne_of_gt (hm hχ hρβ) (by rw [hχ, hρβ]; exact hsimple)).elim) hL
 
 end TauCeti.LFunctions

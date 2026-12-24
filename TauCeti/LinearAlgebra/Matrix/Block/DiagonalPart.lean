@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
 # The block-diagonal part of a matrix
 
 A ranking of the indices defines a projection onto entries with equal row and column ranks.
 The projection commutes with multiplication on either side by a matrix it fixes.
+It also commutes with the conjugate transpose, so it preserves Hermitian matrices.
 
 ## References
 
@@ -54,6 +56,18 @@ theorem blockDiagonalPart_map [Zero S] [DecidableEq α] {T : Type*} [Zero T] (M 
   ext i j
   by_cases h : b i = b j <;> simp [h, hf]
 
+/-- The conjugate transpose commutes with taking the block diagonal part. -/
+@[simp]
+theorem conjTranspose_blockDiagonalPart [AddMonoid S] [StarAddMonoid S] [DecidableEq α]
+    (M : Matrix m m S) (b : m → α) : (M.blockDiagonalPart b)ᴴ = Mᴴ.blockDiagonalPart b := by
+  ext i j
+  by_cases h : b i = b j <;> simp [h, eq_comm]
+
+/-- The block diagonal part of a Hermitian matrix is Hermitian. -/
+theorem IsHermitian.blockDiagonalPart [AddMonoid S] [StarAddMonoid S] [DecidableEq α]
+    {M : Matrix m m S} (hM : M.IsHermitian) (b : m → α) : (M.blockDiagonalPart b).IsHermitian := by
+  rw [IsHermitian, conjTranspose_blockDiagonalPart, hM.eq]
+
 /-- Left multiplication by a block-diagonal matrix (`K.blockDiagonalPart ε = K`) commutes with
 the block-diagonal projection. -/
 theorem blockDiagonalPart_mul_of_blockDiagonalPart_eq_left [Fintype m]
@@ -89,6 +103,26 @@ theorem blockDiagonalPart_mul_of_blockDiagonalPart_eq_right [Fintype m]
   · simp only [hij, ↓reduceIte]
     refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
     by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+
+/-- If `M` is block diagonal and `Λ` vanishes on the diagonal blocks of the partition `p`, then
+so does the commutator `M * Λ - Λ * M`. -/
+theorem mul_sub_mul_apply_eq_zero_of_forall_ne_apply_eq_zero
+    {n κ R : Type*} [Fintype n] [NonUnitalNonAssocRing R] {p : n → κ}
+    {M Λ : Matrix n n R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (hΛ : ∀ i j, p i = p j → Λ i j = 0) {i j : n} (hij : p i = p j) : (M * Λ - Λ * M) i j = 0 := by
+  classical
+  have hM' := blockDiagonalPart_eq_self hM
+  have hΛ' : Λ.blockDiagonalPart p = 0 := by
+    ext a b
+    by_cases hab : p a = p b
+    · simp [hab, hΛ a b hab]
+    · simp [hab]
+  have h₁ := blockDiagonalPart_mul_of_blockDiagonalPart_eq_left hM' Λ
+  have h₂ := blockDiagonalPart_mul_of_blockDiagonalPart_eq_right hM' Λ
+  rw [hΛ', Matrix.mul_zero] at h₁
+  rw [hΛ', Matrix.zero_mul] at h₂
+  rw [Matrix.sub_apply, sub_eq_zero]
+  simpa [hij] using Matrix.ext_iff.mpr (h₁.trans h₂.symm) i j
 
 /-- Diagonal block projection commutes with multiplication on both sides by matrices
 supported on the diagonal blocks. -/

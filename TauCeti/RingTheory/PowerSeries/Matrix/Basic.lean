@@ -58,6 +58,25 @@ theorem matrix_ext {M N : Matrix m n R⟦X⟧} (h : ∀ k, M.map (coeff k) = N.m
   ext i j k
   exact congrFun (congrFun (h k) i) j
 
+/-- Assemble a matrix of power series from its coefficient matrices. -/
+def matrixOfCoefficients (M : ℕ → Matrix m n R) : Matrix m n R⟦X⟧ :=
+  Matrix.of fun i j ↦ mk fun k ↦ M k i j
+
+@[simp]
+theorem map_coeff_matrixOfCoefficients (M : ℕ → Matrix m n R) (k : ℕ) :
+    (matrixOfCoefficients M).map (coeff k) = M k := by
+  ext i j
+  simp [matrixOfCoefficients]
+
+/-- The diagonal sequence of coefficients agrees with each coherent approximation
+through its last determined order. -/
+theorem map_coeff_limit_sub {S : Type*} [Ring S] (M : ℕ → Matrix m n S⟦X⟧)
+    (h : ∀ j k, j ≤ k → (M k - M j).map (coeff j) = 0) (k j : ℕ) (hj : j ≤ k) :
+    (matrixOfCoefficients (fun i ↦ (M i).map (coeff i)) - M k).map (coeff j) = 0 := by
+  rw [Matrix.map_sub _ (map_sub _), map_coeff_matrixOfCoefficients, sub_eq_zero]
+  symm
+  simpa only [Matrix.map_sub _ (map_sub _), sub_eq_zero] using h j k hj
+
 /-- The `k`-th coefficient matrix of a product of matrices of power series is the Cauchy product
 `∑_{i + j = k} Mᵢ Nⱼ` of the coefficient matrices. -/
 theorem map_coeff_matrix_mul [Fintype m] (M : Matrix l m R⟦X⟧) (N : Matrix m n R⟦X⟧) (k : ℕ) :

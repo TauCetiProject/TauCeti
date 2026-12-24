@@ -15,6 +15,8 @@ public import TauCeti.RingTheory.GradedAlgebra.AlgHom
 A DG algebra morphism is, in particular, a map of cochain complexes. This interface connects
 the internal direct-sum grading used for algebra multiplication to Mathlib's cochain-complex API.
 The map on degree `n` is the restriction of the algebra morphism to homogeneous degree `n`.
+`TauCeti.DGAlgHom.nativeCochainMap` is the same map between the native complexes
+`TauCeti.IsDGAlgebra.nativeCochainComplex`, when both carriers live in one universe.
 It supplies the Hom-complex map for the one-object DG functor of a DG algebra morphism.
 
 ## References
@@ -110,6 +112,58 @@ theorem toCochainMap_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
         exact gradedCochainComplexMap_congr hlin _ _ _ _
     _ = f.toCochainMap.{uR, uA, uB, max uC uExtra} ≫ g.toCochainMap.{uR, uB, uC, max uA uExtra} :=
       gradedCochainComplexMap_comp _ _ _ _ _ _
+
+section ULiftIndependence
+
+universe uU uW
+
+/-- Whether a DG algebra map induces a quasi-isomorphism of underlying cochain complexes does not
+depend on the universe the complexes are lifted to. -/
+theorem quasiIso_toCochainMap_iff (f : DGAlgHom hA hB) :
+    QuasiIso f.toCochainMap.{uR, uA, uB, max uU uW} ↔ QuasiIso f.toCochainMap.{uR, uA, uB, uU} := by
+  unfold toCochainMap
+  exact quasiIso_gradedCochainComplexMap_iff _ _ _
+
+end ULiftIndependence
+
+section NativeCochainMap
+
+variable {B₀ : Type uA} [Ring B₀] [Algebra R B₀]
+  {ℬ₀ : ℤ → Submodule R B₀} [GradedAlgebra ℬ₀] {dB₀ : B₀ →ₗ[R] B₀} {hB₀ : IsDGAlgebra ℬ₀ dB₀}
+
+/-- The map of native graded complexes induced by a DG algebra homomorphism whose source and
+target carriers live in the same universe. -/
+noncomputable def nativeCochainMap (f : DGAlgHom hA hB₀) :
+    hA.nativeCochainComplex ⟶ hB₀.nativeCochainComplex :=
+  gradedCochainComplexHom f.toGradedAlgHom.toAlgHom.toLinearMap
+    f.toGradedAlgHom.isHomogeneous_toLinearMap (fun _ x ↦ by simp)
+
+/-- On homogeneous components, the native cochain map is the underlying DG algebra map. -/
+@[simp]
+theorem nativeCochainMap_f_apply (f : DGAlgHom hA hB₀) (p : ℤ)
+    (x : hA.nativeCochainComplex.X p) :
+    (gradedCochainComplexXEquiv p ((nativeCochainMap f).f p x) : B₀) =
+      f (gradedCochainComplexXEquiv p x) :=
+  gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ _ _
+
+/-- The identity DG algebra morphism induces the identity native cochain map. -/
+@[simp]
+theorem nativeCochainMap_id (hA : IsDGAlgebra 𝒜 dA) :
+    nativeCochainMap (DGAlgHom.id hA) = 𝟙 hA.nativeCochainComplex :=
+  gradedCochainComplex_hom_ext fun p x ↦ by
+    simp only [nativeCochainMap_f_apply, DGAlgHom.id_apply, HomologicalComplex.id_f,
+      ModuleCat.hom_id, LinearMap.id_apply]
+
+/-- Composition of DG algebra morphisms induces composition of native cochain maps. -/
+theorem nativeCochainMap_comp {C₀ : Type uA} [Ring C₀] [Algebra R C₀]
+    {𝒞₀ : ℤ → Submodule R C₀} [GradedAlgebra 𝒞₀] {dC₀ : C₀ →ₗ[R] C₀}
+    {hC₀ : IsDGAlgebra 𝒞₀ dC₀} (g : DGAlgHom hB₀ hC₀) (f : DGAlgHom hA hB₀) :
+    nativeCochainMap (g.comp f) = nativeCochainMap f ≫ nativeCochainMap g :=
+  gradedCochainComplex_hom_ext fun p x ↦ by
+    simp only [nativeCochainMap_f_apply, DGAlgHom.comp_apply, HomologicalComplex.comp_f,
+      ModuleCat.hom_comp, LinearMap.comp_apply]
+
+end NativeCochainMap
 
 end DGAlgHom
 

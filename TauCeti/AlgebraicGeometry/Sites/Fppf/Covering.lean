@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
@@ -20,6 +21,10 @@ Isomorphisms form singleton coverings in `AlgebraicGeometry.Scheme.fppfPrecovera
 `u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`). A finite map between field spectra is
 a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
 satisfy the sheaf condition for the base change counit.
+
+Two morphisms from `yoneda.obj T` to a presheaf `F` lift, over the members of an fppf covering of
+`T`, along any fppf locally surjective morphism `yoneda.obj U ⟶ F`
+(`AlgebraicGeometry.Scheme.exists_fppfCover_yoneda_map_comp_eq`).
 
 An fppf sheaf on `Over S` satisfies the sheaf condition for a topology on schemes if it does so
 after restriction to a flat, surjective base change locally of finite presentation
@@ -82,6 +87,34 @@ theorem generate_singleton_mem_fppfTopology_over_homMk_of_isFinite
   exact generate_singleton_mem_fppfTopology_over_of_isFinite (Over.homMk e w)
 
 end Singleton
+
+/-- Let `a : h_U ⟶ F` be an fppf locally surjective morphism of presheaves, where `h_U` is
+`yoneda.obj U`. For two morphisms `x, y : h_T ⟶ F` there is an fppf covering of `T` over whose
+members both lift to `U`. -/
+theorem exists_fppfCover_yoneda_map_comp_eq {F : Scheme.{u}ᵒᵖ ⥤ Type u} {U : Scheme.{u}}
+    {a : yoneda.obj U ⟶ F} [Presheaf.IsLocallySurjective fppfTopology a] {T : Scheme.{u}}
+    (x y : yoneda.obj T ⟶ F) :
+    ∃ 𝒰 : Scheme.Cover.{u} fppfPrecoverage T, ∀ i, ∃ v w : 𝒰.X i ⟶ U,
+      yoneda.map v ≫ a = yoneda.map (𝒰.f i) ≫ x ∧ yoneda.map w ≫ a = yoneda.map (𝒰.f i) ≫ y := by
+  -- Instance search does not find these for the infimum of the two unbundled properties.
+  have : (@Flat ⊓ @LocallyOfFinitePresentation :
+      MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
+  have : (@Flat ⊓ @LocallyOfFinitePresentation :
+      MorphismProperty Scheme.{u}).IsMultiplicative := .inf
+  obtain ⟨𝒰, h𝒰⟩ := exists_cover_of_mem_grothendieckTopology
+    (P := @Flat ⊓ @LocallyOfFinitePresentation)
+    (fppfTopology.intersection_covering
+      (Presheaf.imageSieve_mem fppfTopology a (yonedaEquiv x))
+      (Presheaf.imageSieve_mem fppfTopology a (yonedaEquiv y)))
+  -- A point `v` of `U` with image the restriction of `z` gives a lift of `h_T' ⟶ h_T ⟶ F`.
+  have key {T' : Scheme.{u}} {f : T' ⟶ T} {z : yoneda.obj T ⟶ F} {v : T' ⟶ U}
+      (hv : a.app (.op T') v = F.map f.op (yonedaEquiv z)) :
+      yoneda.map v ≫ a = yoneda.map f ≫ z :=
+    yonedaEquiv.injective ((yonedaEquiv_comp _ _).trans
+      ((congrArg _ (yonedaEquiv_yoneda_map v)).trans (hv.trans (yonedaEquiv_naturality _ _))))
+  refine ⟨𝒰, fun i ↦ ?_⟩
+  obtain ⟨⟨v, hv⟩, w, hw⟩ := h𝒰 _ _ ⟨i⟩
+  exact ⟨v, w, key hv, key hw⟩
 
 end AlgebraicGeometry.Scheme
 
