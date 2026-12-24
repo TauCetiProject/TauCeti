@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Dual.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # Functoriality of symmetric algebras
@@ -141,9 +142,8 @@ theorem lift_flip_baseChange_map_dualMap {A : Type*} [CommSemiring A] [Algebra R
   rw [lift_map_apply]
   congr 2
   ext ψ
-  induction z using TensorProduct.inductionOn with
-  | tmul a m => simp
-  | add z z' hz hz' => simp only [map_add, LinearMap.add_comp, LinearMap.add_apply, hz, hz']
+  simpa [TauCeti.Module.Dual.baseChangeEvaluation_one_tmul, LinearMap.dualMap_apply'] using
+    (Module.Dual.baseChangeEvaluation_one_tmul_baseChange f ψ z).symm
 
 /-- A map of symmetric algebras induced by a linear map preserves the augmentation
 `SymmetricAlgebra.algebraMapInv`: it does not change constant terms. -/

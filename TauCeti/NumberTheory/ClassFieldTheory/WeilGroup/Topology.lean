@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The Weil topology on the local Weil group
@@ -142,16 +143,9 @@ theorem isOpenEmbedding_inertiaToWeil : IsOpenEmbedding (inertiaToWeil K) := by
 and only if it holds on an open subgroup of inertia, because inertia is open in the Weil group. -/
 theorem exists_openSubgroup_forall_iff_inertia {p : WeilGroup K → Prop} :
     (∃ U : OpenSubgroup (WeilGroup K), ∀ w ∈ U, p w) ↔
-      ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p (inertiaToWeil K σ) := by
-  constructor
-  · rintro ⟨U, hU⟩
-    exact ⟨U.comap (inertiaToWeil K) (isOpenEmbedding_inertiaToWeil K).continuous,
-      fun σ hσ ↦ hU _ hσ⟩
-  · rintro ⟨U, hU⟩
-    refine ⟨⟨U.toSubgroup.map (inertiaToWeil K),
-      (isOpenEmbedding_inertiaToWeil K).isOpenMap _ U.isOpen⟩, ?_⟩
-    rintro _ ⟨σ, hσ, rfl⟩
-    exact hU σ hσ
+      ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p (inertiaToWeil K σ) :=
+  (inertiaToWeil K).exists_openSubgroup_forall_iff (isOpenEmbedding_inertiaToWeil K).continuous
+    (isOpenEmbedding_inertiaToWeil K).isOpenMap
 
 /-- **The characterization of the Weil topology, second half: uniqueness.** Any group topology on
 `W_K` in which `I_K`, with its profinite topology, includes as an open embedding is the Weil

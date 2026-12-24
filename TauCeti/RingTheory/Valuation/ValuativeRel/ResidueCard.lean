@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Basic.ENNReal.Inv
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Data.Nat.Cast.Prime
 
 /-!
 # Residue-field cardinality factors
@@ -110,11 +112,8 @@ theorem map_residueCardUnit {Λ' : Type*} [CommRing Λ'] [Algebra k Λ'] (f : Λ
 algebra over a field of characteristic zero. -/
 theorem isUnit_residueCardUnit_pow_sub_one {m : ℕ} (hm : 0 < m) :
     IsUnit ((residueCardUnit K k Λ : Λ) ^ m - 1) := by
-  have h : (Nat.card 𝓀[K] : k) ^ m - 1 ≠ 0 := by
-    rw [sub_ne_zero, ← Nat.cast_pow, Nat.cast_ne_one]
-    exact (Nat.one_lt_pow hm.ne' Finite.one_lt_card).ne'
-  have hu := (IsUnit.mk0 _ h).map (algebraMap k Λ)
-  rwa [map_sub, map_pow, map_natCast, map_one, ← coe_residueCardUnit K k Λ] at hu
+  simpa using (isUnit_one_sub_natCast_pow (R := Λ) (Finite.one_lt_card (α := 𝓀[K])) hm.ne'
+    fun _ hp _ ↦ isUnit_natCast_of_ne_zero k hp.ne_zero).neg
 
 end ResidueCardUnit
 
