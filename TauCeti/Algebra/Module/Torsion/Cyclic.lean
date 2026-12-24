@@ -10,14 +10,15 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
-# Cyclic control of finitely generated torsion modules
+# Cyclic control of finitely generated `S`-torsion modules
 
-Over a possibly noncommutative ring, choose one regular scalar killing each generator.
+Over a possibly noncommutative ring, suppose each element of the module is killed
+by some scalar in a fixed submonoid `S`.
 The corresponding principal left ideal quotients surject onto the successive factors
 of the filtration by partial spans.
 
-`Module.IsTorsion.exists_cyclic_filtration` gives a strict filtration of minimal
-generator length, together with the generators and their annihilators.
+`Module.IsTorsion'.exists_cyclic_filtration` gives a strict filtration of minimal
+generator length, together with the generators and a scalar in `S` killing each one.
 
 This is the cyclic reduction in Weibo Fu, *Sharp bounds for multiplicities of
 Bianchi modular forms*, arXiv:2201.11190v2, §6, p. 23.
@@ -26,17 +27,17 @@ Bianchi modular forms*, arXiv:2201.11190v2, §6, p. 23.
 public section
 
 open Submodule
-open scoped nonZeroDivisors
 
 variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
 
 namespace Module
 
-/-- A finitely generated torsion module admits a strict filtration by adjoining one
-generator at a time. Each regular scalar `δ i` kills the generator already in `M`,
+/-- A finitely generated `S`-torsion module admits a strict filtration by adjoining one
+generator at a time. Each chosen scalar `δ i` kills the generator already in `M`,
 so the same relations can be used to bound maps out of `M`. -/
-theorem IsTorsion.exists_cyclic_filtration [Module.Finite A M] (h : IsTorsion A M) :
-    ∃ (n : ℕ) (x : Fin n → M) (δ : Fin n → A⁰) (F : Fin (n + 1) → Submodule A M),
+theorem IsTorsion'.exists_cyclic_filtration {S : Submonoid A} [Module.Finite A M]
+    (h : IsTorsion' M S) :
+    ∃ (n : ℕ) (x : Fin n → M) (δ : Fin n → S) (F : Fin (n + 1) → Submodule A M),
       n = (⊤ : Submodule A M).spanFinrank ∧ span A (Set.range x) = ⊤ ∧
       (∀ i, (δ i : A) • x i = 0) ∧ StrictMono F ∧ F 0 = ⊥ ∧ F (Fin.last n) = ⊤ ∧
       ∀ i : Fin n, F i.succ = A ∙ x i ⊔ F i.castSucc ∧

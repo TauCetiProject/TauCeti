@@ -30,9 +30,10 @@ This is the dimension argument of Weibo Fu, *Sharp bounds for multiplicities
 of Bianchi modular forms*, arXiv:2201.11190v2, Theorem 3.2, with the
 small-coordinate strips included.
 
-`Module.IsTorsion.exists_isProperFaceBound_finrank_linearMap` transfers proper-face bounds
-for principal cyclic quotients to every finitely generated torsion module. Its coefficients
-are independent of the weight, as in the torsion case of Fu, §6, p. 23.
+`Module.IsTorsion'.exists_isProperFaceBound_finrank_linearMap` transfers proper-face bounds
+for principal cyclic quotients by elements of a submonoid `S` to every finitely generated
+`S`-torsion module. Its coefficients are independent of the weight, as in the torsion case
+of Fu, §6, p. 23.
 -/
 
 public section
@@ -92,20 +93,19 @@ theorem isProperFaceBound_finrank_linearMap_quotSpanSingleton
 
 end TauCeti
 
-open scoped nonZeroDivisors
 open TauCeti Module
 
-/-- If the multiplicities of all principal cyclic quotients by regular elements have
-proper-face bounds, so do those of any fixed finitely generated torsion module. The
+/-- If the multiplicities of all principal cyclic quotients by elements of `S` have
+proper-face bounds, so do those of any fixed finitely generated `S`-torsion module. The
 coefficients can be taken nonnegative even if the original bounds have signed coefficients. -/
-theorem Module.IsTorsion.exists_isProperFaceBound_finrank_linearMap
+theorem Module.IsTorsion'.exists_isProperFaceBound_finrank_linearMap
     {A M : Type*} [Ring A] [AddCommGroup M] [Module A M] [Module.Finite A M]
-    (h : Module.IsTorsion A M) (K : Type*) [DivisionRing K]
+    {S : Submonoid A} (h : Module.IsTorsion' M S) (K : Type*) [DivisionRing K]
     (R : Type*) [CommRing R] [LinearOrder R] [IsOrderedRing R]
     {ι : Type*} [Fintype ι] [DecidableEq ι] (V : (ι → ℕ) → Type*) [∀ k, AddCommGroup (V k)]
     [∀ k, Module K (V k)] [∀ k, Module A (V k)] [∀ k, SMulCommClass A K (V k)]
     [∀ k, Module.Finite K (V k)]
-    (hb : ∀ a : A⁰, ∃ c : Finset ι → R, IsProperFaceBound c
+    (hb : ∀ a : S, ∃ c : Finset ι → R, IsProperFaceBound c
       (fun k ↦ (finrank K ((A ⧸ Submodule.span A {(a : A)}) →ₗ[A] V k) : R))) :
     ∃ c : Finset ι → R, (∀ s, 0 ≤ c s) ∧
       IsProperFaceBound c (fun k ↦ (finrank K (M →ₗ[A] V k) : R)) := by
