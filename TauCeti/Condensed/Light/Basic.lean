@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Condensed.Light.Module
 
-import Mathlib.CategoryTheory.EffectiveEpi.Extensive
-import Mathlib.Topology.Category.LightProfinite.EffectiveEpi
-import Mathlib.CategoryTheory.Sites.Coherent.CoherentTopology
+import TauCeti.Topology.Category.LightProfinite.EffectiveEpi
 
 /-!
 # Sections of light condensed modules
@@ -18,7 +16,8 @@ Evaluation of morphisms on sections preserves subtraction over any coefficient r
 jointly surjective family of maps of light profinite sets generates a covering sieve of the
 coherent topology (`LightProfinite.ofArrows_mem_coherentTopology`). So sections are determined by
 their restrictions along such a family, and sections over its members that agree wherever two
-members meet glue to a section over the base. In particular sections are determined by their
+members meet glue to a section over the base. In particular sections over a finite light
+profinite set are determined by their values at its points, and sections are determined by their
 restrictions to two closed subsets covering the base.
 -/
 
@@ -27,19 +26,6 @@ public section
 universe u
 
 open CategoryTheory Limits Opposite
-
-/-- A finite jointly surjective family of maps of light profinite sets generates a covering sieve
-of the coherent topology. -/
-lemma LightProfinite.ofArrows_mem_coherentTopology {α : Type} [Finite α] {S : LightProfinite.{u}}
-    {T : α → LightProfinite.{u}} (π : (a : α) → T a ⟶ S) (hπ : ∀ s, ∃ a t, π a t = s) :
-    Sieve.ofArrows T π ∈ coherentTopology LightProfinite S := by
-  have hfam : EffectiveEpiFamily T π := by
-    rw [← effectiveEpi_desc_iff_effectiveEpiFamily, LightProfinite.effectiveEpi_iff_surjective]
-    intro s
-    obtain ⟨a, t, rfl⟩ := hπ s
-    exact ⟨Sigma.ι T a t, by rw [← ConcreteCategory.comp_apply, Sigma.ι_comp_desc]⟩
-  exact coherentTopology.mem_sieves_of_hasEffectiveEpiFamily _
-    ⟨α, inferInstance, T, π, hfam, fun a ↦ Sieve.ofArrows_mk _ _ a⟩
 
 namespace LightCondMod
 
@@ -82,6 +68,16 @@ lemma ext_of_isEmpty {S : LightProfinite.{u}} (hS : IsEmpty S) {x y : M.obj.obj 
     x = y :=
   ext_of_jointly_surjective M (α := Empty) (T := fun e ↦ e.elim) (fun e ↦ e.elim)
     (fun s ↦ hS.elim s) fun e ↦ e.elim
+
+/-- Sections over a finite light profinite set are determined by their values at its points. -/
+lemma ext_of_finite {S : LightProfinite.{u}} [Finite S] {x y : M.obj.obj (op S)}
+    (h : ∀ s : S, M.obj.map ((LightProfinite.of PUnit.{u + 1}).const s).op x =
+      M.obj.map ((LightProfinite.of PUnit.{u + 1}).const s).op y) :
+    x = y := by
+  obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin S
+  exact ext_of_jointly_surjective M (T := fun _ : Fin k ↦ LightProfinite.of PUnit.{u + 1})
+    (fun i ↦ CompHausLike.const _ (e.symm i))
+    (fun s ↦ ⟨e s, PUnit.unit, by simp only [Equiv.symm_apply_apply]; rfl⟩) fun i ↦ h _
 
 /-- Sections over a finite jointly surjective family of maps of light profinite sets glue to a
 section over the base, provided that they agree wherever two members of the family meet: their

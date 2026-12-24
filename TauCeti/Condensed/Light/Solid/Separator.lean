@@ -9,6 +9,7 @@ public import TauCeti.Condensed.Light.Solid.Projective
 
 import Mathlib.CategoryTheory.Generator.Preadditive
 import Mathlib.Data.Nat.Pairing
+import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 import TauCeti.Condensed.Light.Basic
 import TauCeti.Condensed.Light.NullSequence.Projective
 import TauCeti.Condensed.Light.NullSequence.Sections
@@ -64,62 +65,63 @@ private lemma eq_zero_of_map_inftyPoint_eq_zero (h : ∀ f : nullSeq R ⟶ M, f 
   have := congrArg Subtype.val (e.apply_symm_apply ⟨v, hv'⟩)
   rwa [h (e.symm ⟨v, hv'⟩), map_zero, eq_comm] at this
 
+/-- If every null section over the convergent sequence vanishes, so does a section `z` over `T`
+that glues along `p : T ⟶ ℕ∪{∞}` with `0` along a map `κ` fixing infinity: the glued section is
+null, hence zero, and `z` is its restriction along `p`. -/
+private lemma eq_zero_of_glue
+    (h : ∀ v : M.obj.obj (op liftedSequence.{u}), M.obj.map inftyPoint.op v = 0 → v = 0)
+    {T : LightProfinite.{u}} (p : T ⟶ liftedSequence.{u})
+    (κ : liftedSequence.{u} ⟶ liftedSequence.{u}) (hκ : inftyPoint ≫ κ = inftyPoint)
+    (hcov : ∀ c, c ∈ Set.range p ∨ c ∈ Set.range κ) {z : M.obj.obj (op T)}
+    (hpp : ∀ ⦃W : LightProfinite.{u}⦄ (f g : W ⟶ T), f ≫ p = g ≫ p →
+      M.obj.map f.op z = M.obj.map g.op z)
+    (hpκ : ∀ ⦃W : LightProfinite.{u}⦄ (f : W ⟶ T) (g : W ⟶ liftedSequence.{u}), f ≫ p = g ≫ κ →
+      M.obj.map f.op z = 0) :
+    z = 0 := by
+  let T' : Bool → LightProfinite.{u} := fun b ↦ bif b then T else liftedSequence.{u}
+  let π : (b : Bool) → T' b ⟶ liftedSequence.{u}
+    | true => p
+    | false => κ
+  let x : (b : Bool) → M.obj.obj (op (T' b))
+    | true => z
+    | false => 0
+  have hπ (c : liftedSequence.{u}) : ∃ b t, π b t = c := by
+    rcases hcov c with ⟨t, ht⟩ | ⟨t, ht⟩
+    · exact ⟨true, t, ht⟩
+    · exact ⟨false, t, ht⟩
+  have hx ⦃W : LightProfinite.{u}⦄ (a b : Bool) (f : W ⟶ T' a) (g : W ⟶ T' b)
+      (hfg : f ≫ π a = g ≫ π b) : M.obj.map f.op (x a) = M.obj.map g.op (x b) := by
+    cases a <;> cases b
+    · exact (map_zero _).trans (map_zero _).symm
+    · exact (map_zero _).trans (hpκ g f hfg.symm).symm
+    · exact (hpκ f g hfg).trans (map_zero _).symm
+    · exact hpp f g hfg
+  obtain ⟨v, hv⟩ := LightCondMod.exists_map_eq_of_jointly_surjective M π hπ x hx
+  have hvκ : M.obj.map κ.op v = 0 := hv false
+  have hzv : M.obj.map p.op v = z := hv true
+  have hv0 : v = 0 := h v (by rw [← hκ, ← LightCondMod.map_map, hvκ, map_zero])
+  rw [← hzv, hv0, map_zero]
+
 /-- If every null section over the convergent sequence vanishes, so does every section over the
 point: it is the value at `0` of the section that vanishes at every other point. -/
 private lemma eq_zero_of_point
     (h : ∀ v : M.obj.obj (op liftedSequence.{u}), M.obj.map inftyPoint.op v = 0 → v = 0)
     (m : M.obj.obj (op (LightProfinite.of PUnit.{u + 1}))) : m = 0 := by
-  -- Glue `m` at `0` with `0` on the image of the shift.
-  let T : Bool → LightProfinite.{u} := fun b ↦ bif b then LightProfinite.of PUnit.{u + 1}
-    else liftedSequence.{u}
-  let π : (b : Bool) → T b ⟶ liftedSequence.{u}
-    | true => CompHausLike.const _ (sequencePoint 0)
-    | false => natShift
-  let x : (b : Bool) → M.obj.obj (op (T b))
-    | true => m
-    | false => 0
-  have hπ (c : liftedSequence.{u}) : ∃ b t, π b t = c := by
-    induction c using liftedSequence_cases with
+  -- Glue `m` at `0` with `0` on the image of the shift, which does not meet `0`.
+  refine eq_zero_of_glue h (CompHausLike.const _ (sequencePoint 0)) natShift
+    inftyPoint_comp_natShift (fun c ↦ ?_) (fun W f g _ ↦ ?_) fun W f g hfg ↦
+      LightCondMod.ext_of_isEmpty M ⟨fun w ↦ ?_⟩
+  · induction c using liftedSequence_cases with
     | hpoint n =>
       cases n with
-      | zero => exact ⟨true, PUnit.unit, rfl⟩
-      | succ n => exact ⟨false, sequencePoint n, natShift_apply_sequencePoint n⟩
-    | hinfty => exact ⟨false, sequenceInfty, natShift_apply_infty⟩
-  -- The image of the shift does not meet `0`, and the shift is injective.
-  have hne (W : LightProfinite.{u}) (f : W ⟶ T true) (g : W ⟶ T false)
-      (hfg : f ≫ π true = g ≫ π false) : IsEmpty W :=
-    ⟨fun w ↦ by
-      have hw : sequencePoint 0 = natShift (g w) := ConcreteCategory.congr_hom hfg w
-      generalize g w = c at hw
-      induction c using liftedSequence_cases <;> simp at hw⟩
-  have hx ⦃W : LightProfinite.{u}⦄ (a b : Bool) (f : W ⟶ T a) (g : W ⟶ T b)
-      (hfg : f ≫ π a = g ≫ π b) : M.obj.map f.op (x a) = M.obj.map g.op (x b) := by
-    cases a <;> cases b
-    · obtain rfl : f = g := ConcreteCategory.hom_ext _ _ fun w ↦ natShift_injective
-        (ConcreteCategory.congr_hom hfg w)
-      rfl
-    · exact LightCondMod.ext_of_isEmpty M (hne W g f hfg.symm)
-    · exact LightCondMod.ext_of_isEmpty M (hne W f g hfg)
-    · obtain rfl : f = g := ConcreteCategory.hom_ext _ _ fun _ ↦ rfl
-      rfl
-  obtain ⟨v, hv⟩ := LightCondMod.exists_map_eq_of_jointly_surjective M π hπ x hx
-  have hvσ : M.obj.map natShift.op v = 0 := hv false
-  have hv0 : v = 0 := h v (by
-    rw [← inftyPoint_comp_natShift, ← LightCondMod.map_map, hvσ, map_zero])
-  have hm : M.obj.map (CompHausLike.const _ (sequencePoint 0)).op v = m := hv true
-  rw [← hm, hv0, map_zero]
-
-/-- If every section over the point vanishes, so does every section over a finite light
-profinite set. -/
-private lemma eq_zero_of_finite
-    (h : ∀ m : M.obj.obj (op (LightProfinite.of PUnit.{u + 1})), m = 0)
-    {F : LightProfinite.{u}} [Finite F] (x : M.obj.obj (op F)) : x = 0 := by
-  obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin F
-  refine LightCondMod.ext_of_jointly_surjective M
-    (T := fun _ : Fin k ↦ LightProfinite.of PUnit.{u + 1})
-    (fun i ↦ CompHausLike.const _ (e.symm i))
-    (fun f ↦ ⟨e f, PUnit.unit, by simp only [Equiv.symm_apply_apply]; rfl⟩) fun i ↦ ?_
-  rw [h (M.obj.map _ x), map_zero]
+      | zero => exact Or.inl ⟨PUnit.unit, rfl⟩
+      | succ n => exact Or.inr ⟨sequencePoint n, natShift_apply_sequencePoint n⟩
+    | hinfty => exact Or.inr ⟨sequenceInfty, natShift_apply_infty⟩
+  · obtain rfl : f = g := ConcreteCategory.hom_ext _ _ fun _ ↦ rfl
+    rfl
+  · have hw : sequencePoint 0 = natShift (g w) := ConcreteCategory.congr_hom hfg w
+    generalize g w = c at hw
+    induction c using liftedSequence_cases <;> simp at hw
 
 end Vanishing
 
@@ -285,38 +287,13 @@ private lemma eq_zero_of_levelMap {S : LightProfinite.{u}}
     {z : M.obj.obj (op (liftedSequence.{u} ⊗ S))} (hz : M.obj.map (inftyPoint ▷ S).op z = 0)
     (hzΦ : ∀ ⦃W : LightProfinite.{u}⦄ (f g : W ⟶ liftedSequence.{u} ⊗ S),
       f ≫ levelMap S = g ≫ levelMap S → M.obj.map f.op z = M.obj.map g.op z) :
-    z = 0 := by
-  -- Glue `z` along `levelMap S` with `0` along `offLevelMap S`.
-  let T : Bool → LightProfinite.{u} := fun b ↦ bif b then liftedSequence.{u} ⊗ S
-    else liftedSequence.{u}
-  let π : (b : Bool) → T b ⟶ liftedSequence.{u}
-    | true => levelMap S
-    | false => offLevelMap S
-  let x : (b : Bool) → M.obj.obj (op (T b))
-    | true => z
-    | false => 0
-  have hπ (c : liftedSequence.{u}) : ∃ b t, π b t = c := by
-    rcases mem_range_levelMap_or S c with ⟨p, hp⟩ | hc
-    · exact ⟨true, p, hp⟩
-    · exact ⟨false, c, hc⟩
-  -- The images of the two maps only meet at infinity, where `z` vanishes.
-  have hinf (W : LightProfinite.{u}) (f : W ⟶ T true) (g : W ⟶ T false)
-      (hfg : f ≫ π true = g ≫ π false) : M.obj.map f.op z = 0 :=
-    map_eq_zero_of_fst_eq_sequenceInfty hz f fun w ↦
-      fst_eq_sequenceInfty_of_offLevelMap_eq S (ConcreteCategory.congr_hom hfg w).symm
-  have hx ⦃W : LightProfinite.{u}⦄ (a b : Bool) (f : W ⟶ T a) (g : W ⟶ T b)
-      (hfg : f ≫ π a = g ≫ π b) : M.obj.map f.op (x a) = M.obj.map g.op (x b) := by
-    cases a <;> cases b
-    · exact (map_zero _).trans (map_zero _).symm
-    · exact (map_zero _).trans (hinf W g f hfg.symm).symm
-    · exact (hinf W f g hfg).trans (map_zero _).symm
-    · exact hzΦ f g hfg
-  obtain ⟨v, hv⟩ := LightCondMod.exists_map_eq_of_jointly_surjective M π hπ x hx
-  have hvκ : M.obj.map (offLevelMap S).op v = 0 := hv false
-  have hzv : M.obj.map (levelMap S).op v = z := hv true
-  have hv0 : v = 0 := h v (by
-    rw [← inftyPoint_comp_offLevelMap S, ← LightCondMod.map_map, hvκ, map_zero])
-  rw [← hzv, hv0, map_zero]
+    z = 0 :=
+  -- Glue `z` along `levelMap S` with `0` along `offLevelMap S`; the images of the two maps only
+  -- meet at infinity, where `z` vanishes.
+  eq_zero_of_glue h (levelMap S) (offLevelMap S) (inftyPoint_comp_offLevelMap S)
+    (fun c ↦ (mem_range_levelMap_or S c).imp_right fun hc ↦ ⟨c, hc⟩) hzΦ fun _ f _ hfg ↦
+      map_eq_zero_of_fst_eq_sequenceInfty hz f fun w ↦
+        fst_eq_sequenceInfty_of_offLevelMap_eq S (ConcreteCategory.congr_hom hfg w).symm
 
 /-- If every null section over the convergent sequence vanishes, then the differences
 `rₙ* x - rₙ₊₁* x` of the approximations of a section `x` through the finite quotients vanish. -/
@@ -329,11 +306,8 @@ private lemma map_sequenceApprox_eq
   -- The differences form a null family.
   let z := M.obj.map A.op x - M.obj.map A'.op x
   have hz : M.obj.map (inftyPoint ▷ S).op z = 0 := by
-    have : inftyPoint ▷ S ≫ A = inftyPoint ▷ S ≫ A' :=
-      ConcreteCategory.hom_ext _ _ fun p ↦ by
-        induction p using prodMk_induction with | h a s
-        simp [A, A']
-    rw [map_sub, LightCondMod.map_map, LightCondMod.map_map, this, sub_self]
+    rw [map_sub, ← LightCondMod.map_map M A (natShift ▷ S) x, map_inftyPoint_map_natShift,
+      sub_self]
   -- It descends along `levelMap S` to a null section over the convergent sequence.
   refine sub_eq_zero.mp (eq_zero_of_levelMap h hz fun W f g hfg ↦ ?_)
   refine LightCondMod.ext_of_isClosed_cover M
@@ -370,9 +344,7 @@ private lemma eq_zero_of_isLightSolid (hM : IsLightSolid M)
   have hy0 : y = 0 := by
     refine hM.eq_of_sub_map_natShift_eq hy (map_zero _) ?_
     rw [map_zero, sub_zero, ← sub_eq_zero.mpr (map_sequenceApprox_eq h x)]
-    simp only [y, A, map_sub, LightCondMod.map_map]
-    rw [show natShift ▷ S ≫ snd liftedSequence.{u} S = snd liftedSequence.{u} S from
-      ConcreteCategory.hom_ext _ _ fun _ ↦ rfl]
+    simp only [y, A, map_sub, LightCondMod.map_map, whiskerRight_snd]
     abel
   -- At the first index, `x` agrees with its approximation through a finite quotient.
   have hx : x = M.obj.map (S.approx 0).op x := by
@@ -385,7 +357,8 @@ private lemma eq_zero_of_isLightSolid (hM : IsLightSolid M)
     simpa using this.symm
   obtain ⟨g, hg⟩ := S.exists_approx_eq_proj_comp 0
   rw [hx, hg, op_comp, Functor.map_comp, ModuleCat.comp_apply,
-    eq_zero_of_finite (eq_zero_of_point h) (M.obj.map g.op x), map_zero]
+    LightCondMod.ext_of_finite M (x := M.obj.map g.op x) (y := 0) fun _ ↦
+      (eq_zero_of_point h _).trans (eq_zero_of_point h _).symm, map_zero]
 
 /-- A light solid module admitting no nonzero map from the null-sequence module is zero. -/
 theorem IsLightSolid.isZero_of_forall_nullSeq_hom_eq_zero (hM : IsLightSolid M)
@@ -397,15 +370,17 @@ theorem IsLightSolid.isZero_of_forall_nullSeq_hom_eq_zero (hM : IsLightSolid M)
   exact ModuleCat.isZero_iff_subsingleton.mpr
     ⟨fun x y ↦ (hx S.unop x).trans (hx S.unop y).symm⟩
 
-/-- A projective light solid module that corepresents maps out of the null-sequence module is a
-separator of light solid modules. -/
-private lemma isSeparator_of_corepresentableBy {G : (IsLightSolid (R := R)).FullSubcategory}
-    [Projective G]
-    (e : ((IsLightSolid (R := R)).ι ⋙ coyoneda.obj (op (nullSeq R))).CorepresentableBy G) :
-    IsSeparator G := by
-  refine (Preadditive.isSeparator_iff G).mpr fun X Y f hf ↦ ?_
-  -- Every map from `G` to the image of `f` lifts to `X`, so it vanishes after the inclusion of
-  -- the image. Hence every map from the null-sequence module to the image vanishes.
+/-- The light solidification of the null-sequence module is a separator of light solid modules,
+for every commutative ring `R`. -/
+theorem isSeparator_leftAdjoint_obj_nullSeq :
+    IsSeparator ((IsLightSolid (R := R)).ι.leftAdjoint.obj (nullSeq R)) := by
+  let adj := Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι
+  let e := adj.corepresentableBy (nullSeq R)
+  have : Projective ((IsLightSolid (R := R)).ι.leftAdjoint.obj (nullSeq R)) :=
+    adj.map_projective _ inferInstance
+  refine (Preadditive.isSeparator_iff _).mpr fun X Y f hf ↦ ?_
+  -- Every map from the solidification to the image of `f` lifts to `X`, so it vanishes after the
+  -- inclusion of the image. Hence every map from the null-sequence module to the image vanishes.
   have hI : IsZero (Abelian.image f) := by
     refine IsZero.of_full_of_faithful_of_isZero (IsLightSolid (R := R)).ι _
       ((Abelian.image f).property.isZero_of_forall_nullSeq_hom_eq_zero fun g ↦ ?_)
@@ -413,24 +388,15 @@ private lemma isSeparator_of_corepresentableBy {G : (IsLightSolid (R := R)).Full
       rw [← cancel_mono (Abelian.image.ι f), zero_comp,
         ← Projective.factorThru_comp (e.homEquiv.symm g) (Abelian.factorThruImage f),
         Category.assoc, Abelian.image.fac, hf]
-    rw [← e.homEquiv.apply_symm_apply g, hg, ← comp_zero (f := 𝟙 G) (Z := Abelian.image f),
+    rw [← e.homEquiv.apply_symm_apply g, hg, ← comp_zero (f := 𝟙 _) (Z := Abelian.image f),
       e.homEquiv_comp]
     simp
   rw [← Abelian.image.fac f, hI.eq_of_src (Abelian.image.ι f) 0, comp_zero]
-
-/-- The light solidification of the null-sequence module is a separator of light solid modules,
-for every commutative ring `R`. -/
-theorem isSeparator_leftAdjoint_obj_nullSeq :
-    IsSeparator ((IsLightSolid (R := R)).ι.leftAdjoint.obj (nullSeq R)) :=
-  have : Projective ((IsLightSolid (R := R)).ι.leftAdjoint.obj (nullSeq R)) :=
-    (Adjunction.ofIsRightAdjoint _).map_projective _ inferInstance
-  isSeparator_of_corepresentableBy ((Adjunction.ofIsRightAdjoint _).corepresentableBy (nullSeq R))
 
 /-- For a quotient `R` of `ℤ`, the countable product `∏_ℕ R` of discrete copies of `R` is a
 separator of light solid modules. -/
 theorem isSeparator_lightSolidPi (hR : Function.Surjective (Int.cast : ℤ → R)) :
     IsSeparator (lightSolidPi R) :=
-  have := projective_lightSolidPi hR
-  isSeparator_of_corepresentableBy (lightSolidPiCorepresentableBy hR)
+  isSeparator_leftAdjoint_obj_nullSeq.of_iso (lightSolidificationNullSeqIso hR)
 
 end TauCeti

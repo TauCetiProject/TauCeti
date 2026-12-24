@@ -120,12 +120,6 @@ lemma natShift_apply_sequencePoint (n : ℕ) :
 lemma natShift_apply_infty :
     natShift sequenceInfty.{u} = sequenceInfty := by rfl
 
-/-- Successor on the lifted sequence is injective. -/
-lemma natShift_injective : Function.Injective natShift.{u} := by
-  intro c c' h
-  induction c using liftedSequence_cases <;> induction c' using liftedSequence_cases <;>
-    simp_all
-
 /-- The inclusion of the point at infinity in the lifted sequence. -/
 noncomputable def inftyPoint : LightProfinite.of PUnit.{u + 1} ⟶ liftedSequence.{u} :=
   CompHausLike.const _ sequenceInfty
