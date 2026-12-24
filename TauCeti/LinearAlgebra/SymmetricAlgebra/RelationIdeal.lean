@@ -5,23 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
-import Mathlib.Algebra.Polynomial.Eval.Degree
+import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 
 /-!
 # The ideal of relations of a linear system
 
 Let `F` be a `k`-algebra and `V` a `k`-submodule of `F`. The ideal of relations
-`V.relationIdeal` of the symmetric algebra `Sym V` is the kernel of the evaluation
-`Sym V → F[X]` sending `s ∈ V` to `s X`. The variable `X` records the degree, so this ideal is
-homogeneous (`Submodule.isHomogeneous_relationIdeal`), and a form of degree `n` lies in it exactly
-when its value in `F` vanishes (`Submodule.mem_relationIdeal_iff_of_mem_homogeneousSubmodule`).
-Thus the ideal of relations consists of the elements of `Sym V` whose homogeneous components all
-vanish in `F`; it is spanned by the forms in the elements of `V` that vanish in `F`.
+`V.relationIdeal` of the symmetric algebra `Sym V` is the largest homogeneous ideal contained in
+the kernel of the evaluation `Sym V → F` induced by the inclusion of `V`, built with
+`Ideal.homogeneousCore` as `TauCeti.MvPolynomial.homogeneousRelations` is for polynomial rings.
+A form of degree `n` lies in it exactly when its value in `F` vanishes
+(`Submodule.mem_relationIdeal_iff_of_mem_homogeneousSubmodule`), so the ideal of relations
+consists of the elements of `Sym V` whose homogeneous components all vanish in `F`
+(`Submodule.mem_relationIdeal_iff`); it is spanned by the forms in the elements of `V` that vanish
+in `F`.
 
 Geometrically, let `F` be the function field of a variety over a field `k` and `V` a nonzero
 finite-dimensional linear system. Then `V` defines a rational map from the variety to
@@ -45,6 +46,8 @@ generating `V`, is in `TauCeti.FieldTheory.IntermediateField.Adjoin.RelationIdea
 * `Submodule.isHomogeneous_relationIdeal`: the ideal of relations is homogeneous.
 * `Submodule.mem_relationIdeal_iff_of_mem_homogeneousSubmodule`: a form of degree `n` is a
   relation exactly when its value vanishes.
+* `Submodule.mem_relationIdeal_iff`: an element is a relation exactly when the values of all its
+  homogeneous components vanish.
 * `Submodule.comap_symmetricAlgebraMap_relationIdeal_eq_of_forall_eq_mul`: twisted field
   automorphisms preserve the relations.
 
@@ -56,83 +59,54 @@ generating `V`, is in `TauCeti.FieldTheory.IntermediateField.Adjoin.RelationIdea
 
 public section
 
-open Polynomial
-
 namespace Submodule
+
+open TauCeti.SymmetricAlgebra
 
 section CommSemiring
 
 variable {k F : Type*} [CommSemiring k] [CommSemiring F] [Algebra k F] (V : Submodule k F)
 
-/-- The evaluation `Sym V → F[X]` sending `s ∈ V` to `s X`. A form of degree `n` is sent to its
-value times `Xⁿ`. -/
-noncomputable def relationEval : SymmetricAlgebra k V →ₐ[k] F[X] :=
-  SymmetricAlgebra.lift ((monomial 1).restrictScalars k ∘ₗ V.subtype)
-
-/-- The evaluation `Sym V → F[X]` is the lift of `s ↦ s X`. -/
-theorem relationEval_def :
-    V.relationEval = SymmetricAlgebra.lift ((monomial 1).restrictScalars k ∘ₗ V.subtype) :=
-  (rfl)
-
-/-- The evaluation `Sym V → F[X]` sends the generator of `s ∈ V` to `s X`. -/
-@[simp]
-theorem relationEval_ι (s : V) :
-    V.relationEval (SymmetricAlgebra.ι k V s) = C (s : F) * X := by
-  simp [relationEval, C_mul_X_eq_monomial]
-
-/-- On a form of degree `n`, the evaluation `Sym V → F[X]` is the value of the form in `F` times
-`Xⁿ`. -/
-theorem relationEval_of_mem_homogeneousSubmodule {n : ℕ} {a : SymmetricAlgebra k V}
-    (ha : a ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule k V n) :
-    V.relationEval a = C (SymmetricAlgebra.lift V.subtype a) * X ^ n := by
-  rw [AlgHom.apply_eq_pow_mul_of_forall_ι_eq
-    ((IsScalarTower.toAlgHom k F F[X]).comp (SymmetricAlgebra.lift V.subtype)) V.relationEval X
-    (fun s ↦ by rw [relationEval_ι]; simp [X_mul_C]) ha]
-  simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', algebraMap_eq]
-  exact mul_comm _ _
-
-/-- The **ideal of relations** of a submodule `V` of `F`: the ideal of `Sym V` consisting of the
-elements whose homogeneous components all vanish in `F`, defined as the kernel of the evaluation
-`s ↦ s X` into `F[X]`. It is homogeneous (`isHomogeneous_relationIdeal`), so it is spanned by the
-forms whose values in `F` vanish (`mem_relationIdeal_iff_of_mem_homogeneousSubmodule`). When `F`
-is the function field of a variety and `V` is a nonzero finite-dimensional linear system, it is
-the homogeneous ideal of the closure of the image of the rational map to `Proj (Sym V)`. -/
+/-- The **ideal of relations** of a submodule `V` of `F`: the largest homogeneous ideal of
+`Sym V` contained in the kernel of the evaluation `Sym V → F` induced by the inclusion of `V`.
+It consists of the elements whose homogeneous components all vanish in `F`
+(`mem_relationIdeal_iff`), so it is spanned by the forms whose values in `F` vanish
+(`mem_relationIdeal_iff_of_mem_homogeneousSubmodule`). When `F` is the function field of a variety
+and `V` is a nonzero finite-dimensional linear system, it is the homogeneous ideal of the closure
+of the image of the rational map to `Proj (Sym V)`. -/
 noncomputable def relationIdeal : Ideal (SymmetricAlgebra k V) :=
-  RingHom.ker (V.relationEval : SymmetricAlgebra k V →+* F[X])
+  (Ideal.homogeneousCore (homogeneousSubmodule k V)
+    (RingHom.ker (SymmetricAlgebra.lift V.subtype : SymmetricAlgebra k V →+* F))).toIdeal
 
-/-- The ideal of relations is the kernel of the evaluation `Sym V → F[X]`. -/
+/-- The ideal of relations is the homogeneous core of the kernel of the evaluation
+`Sym V → F`. -/
 theorem relationIdeal_def :
-    V.relationIdeal = RingHom.ker (V.relationEval : SymmetricAlgebra k V →+* F[X]) :=
+    V.relationIdeal = (Ideal.homogeneousCore (homogeneousSubmodule k V)
+      (RingHom.ker (SymmetricAlgebra.lift V.subtype : SymmetricAlgebra k V →+* F))).toIdeal :=
   (rfl)
-
-/-- An element of `Sym V` is a relation of `V` exactly when its evaluation in `F[X]` vanishes. -/
-theorem mem_relationIdeal_iff {a : SymmetricAlgebra k V} :
-    a ∈ V.relationIdeal ↔ V.relationEval a = 0 :=
-  RingHom.mem_ker
-
-/-- A form of degree `n` is a relation of `V` exactly when its value in `F` vanishes. -/
-theorem mem_relationIdeal_iff_of_mem_homogeneousSubmodule {n : ℕ} {a : SymmetricAlgebra k V}
-    (ha : a ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule k V n) :
-    a ∈ V.relationIdeal ↔ SymmetricAlgebra.lift V.subtype a = 0 := by
-  rw [mem_relationIdeal_iff, relationEval_of_mem_homogeneousSubmodule V ha,
-    C_mul_X_pow_eq_monomial, monomial_eq_zero_iff]
 
 /-- The ideal of relations is homogeneous: the homogeneous components of a relation are
 relations. -/
 theorem isHomogeneous_relationIdeal :
-    Ideal.IsHomogeneous (TauCeti.SymmetricAlgebra.homogeneousSubmodule k V) V.relationIdeal := by
-  classical
-  intro n a ha
-  rw [mem_relationIdeal_iff_of_mem_homogeneousSubmodule V (SetLike.coe_mem _)]
-  -- the `n`-th coefficient of the evaluation of `a` is the value of its degree `n` component
-  have hsum := congrArg (fun p : F[X] ↦ p.coeff n) ((mem_relationIdeal_iff V).mp ha)
-  rw [← DirectSum.sum_support_decompose (TauCeti.SymmetricAlgebra.homogeneousSubmodule k V) a,
-    map_sum, finsetSum_coeff] at hsum
-  simp only [relationEval_of_mem_homogeneousSubmodule V (SetLike.coe_mem _), coeff_C_mul,
-    coeff_X_pow, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Polynomial.coeff_zero] at hsum
-  split_ifs at hsum with h
-  · exact hsum
-  · rw [DFinsupp.notMem_support_iff.mp h, ZeroMemClass.coe_zero, map_zero]
+    Ideal.IsHomogeneous (homogeneousSubmodule k V) V.relationIdeal :=
+  HomogeneousIdeal.isHomogeneous _
+
+/-- A form of degree `n` is a relation of `V` exactly when its value in `F` vanishes. -/
+theorem mem_relationIdeal_iff_of_mem_homogeneousSubmodule {n : ℕ} {a : SymmetricAlgebra k V}
+    (ha : a ∈ homogeneousSubmodule k V n) :
+    a ∈ V.relationIdeal ↔ SymmetricAlgebra.lift V.subtype a = 0 :=
+  ⟨fun h ↦ Ideal.toIdeal_homogeneousCore_le _ _ h,
+    fun h ↦ Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨n, ha⟩ h⟩
+
+/-- An element of `Sym V` is a relation of `V` exactly when the values in `F` of all its
+homogeneous components vanish. -/
+theorem mem_relationIdeal_iff (a : SymmetricAlgebra k V) :
+    a ∈ V.relationIdeal ↔
+      ∀ n : ℕ, SymmetricAlgebra.lift V.subtype (DirectSum.decompose (homogeneousSubmodule k V) a n
+        : SymmetricAlgebra k V) = 0 := by
+  rw [(isHomogeneous_relationIdeal V).mem_iff]
+  exact forall_congr' fun n ↦
+    mem_relationIdeal_iff_of_mem_homogeneousSubmodule V (SetLike.coe_mem _)
 
 end CommSemiring
 
@@ -146,22 +120,24 @@ ideal of relations exactly when the form is a relation. -/
 theorem comap_symmetricAlgebraMap_relationIdeal_eq_of_forall_eq_mul (g : V →ₗ[k] V)
     (σ : F →ₐ[k] F) {c : F} (hc : c ≠ 0) (h : ∀ s : V, (g s : F) = c * σ s) :
     V.relationIdeal.comap (SymmetricAlgebra.map k g) = V.relationIdeal := by
-  -- `Θ` applies `σ` to the coefficients and substitutes `c X` for `X`.
-  let Θ : F[X] →ₐ[k] F[X] :=
-    ((aeval (C c * X)).restrictScalars k).comp (Polynomial.mapAlgHom σ)
-  have hΘ : Function.Injective Θ := by
-    refine (injective_iff_map_eq_zero Θ).mpr fun p hp ↦ ?_
-    have hp' : (p.map (σ : F →+* F)).comp (C c * X) = 0 := by
-      simpa [Θ, comp_eq_aeval] using hp
-    rw [comp_C_mul_X_eq_zero_iff (mem_nonZeroDivisors_of_ne_zero hc)] at hp'
-    exact (Polynomial.map_eq_zero_iff (RingHom.injective (σ : F →+* F))).mp hp'
-  have hcomp : V.relationEval.comp (SymmetricAlgebra.map k g) = Θ.comp V.relationEval := by
-    refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun s ↦ ?_)
-    simp [Θ, h]
-    ring
+  -- on a form of degree `n`, `Sym g` applies `σ` to the value and multiplies it by `cⁿ`
+  have hform {n : ℕ} {b : SymmetricAlgebra k V} (hb : b ∈ homogeneousSubmodule k V n) :
+      SymmetricAlgebra.lift V.subtype (SymmetricAlgebra.map k g b) =
+        c ^ n * σ (SymmetricAlgebra.lift V.subtype b) :=
+    AlgHom.apply_eq_pow_mul_of_forall_ι_eq (σ.comp (SymmetricAlgebra.lift V.subtype))
+      ((SymmetricAlgebra.lift V.subtype).comp (SymmetricAlgebra.map k g)) c
+      (fun s ↦ by simp [h]) hb
   ext a
-  simp only [Ideal.mem_comap, AlgHom.coe_toRingHom, mem_relationIdeal_iff]
-  rw [← AlgHom.comp_apply, hcomp, AlgHom.comp_apply, map_eq_zero_iff Θ hΘ]
+  rw [Ideal.mem_comap, AlgHom.coe_toRingHom, mem_relationIdeal_iff, mem_relationIdeal_iff]
+  refine forall_congr' fun n ↦ ?_
+  -- `Sym g` is graded, so it commutes with taking the degree `n` component
+  have hdec : (DirectSum.decompose (homogeneousSubmodule k V) (SymmetricAlgebra.map k g a) n :
+      SymmetricAlgebra k V) =
+        SymmetricAlgebra.map k g (DirectSum.decompose (homogeneousSubmodule k V) a n) := by
+    rw [← SymmetricAlgebra.gradedMap_apply k g (DirectSum.decompose (homogeneousSubmodule k V) a n),
+      GradedRingHom.map_directSumDecompose, SymmetricAlgebra.gradedMap_apply]
+  rw [hdec, hform (SetLike.coe_mem _)]
+  simp [hc, map_eq_zero_iff σ (RingHom.injective (σ : F →+* F))]
 
 end Field
 
