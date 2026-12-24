@@ -73,12 +73,8 @@ theorem pushforwardTensorLeftIso_hom_app (N : X.Modules) :
         (pullback_obj_obj f E).symm) := by
   let := exactPairingObjDual E
   let adj := pullbackPushforwardAdjunction f
-  -- Both maps have the same transpose.
-  have h : (adj.tensorIdentity E.obj (dual E).obj).hom.app N = f.tensorPushforwardHom E.obj N :=
-    (adj.homEquiv _ _).symm.injective
-      ((adj.homEquiv_symm_tensorIdentity_hom_app E.obj (dual E).obj N).trans
-        (f.homEquiv_symm_tensorPushforwardHom E.obj N).symm)
-  rw [pushforwardTensorLeftIso, Iso.trans_hom, NatTrans.comp_app, h, eqToIso.hom, eqToHom_app]
+  rw [pushforwardTensorLeftIso, Iso.trans_hom, NatTrans.comp_app,
+    adj.tensorIdentity_hom_app, Scheme.Hom.tensorPushforwardHom_def, eqToIso.hom, eqToHom_app]
 
 /-- The canonical projection morphism is invertible for a finite locally free first factor. -/
 instance _root_.AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom

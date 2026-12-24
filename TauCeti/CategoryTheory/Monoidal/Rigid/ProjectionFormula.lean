@@ -30,6 +30,10 @@ a finite locally free sheaf `Y`, it is
 
 * `CategoryTheory.Adjunction.homEquiv_symm_tensorIdentity_hom_app`: the tensor identity is the
   transpose of `L (Y ⊗ R N) ≅ L Y ⊗ L (R N) ⟶ L Y ⊗ N`.
+* `CategoryTheory.Adjunction.tensorIdentity_hom_app`: for a monoidal adjunction, the forward
+  component is the adjunction unit followed by the lax monoidal product of the right adjoint.
+* `CategoryTheory.Adjunction.tensorIdentity_naturality_left`: the forward component is natural in
+  the dualizable object.
 
 ## References
 
@@ -85,5 +89,43 @@ theorem homEquiv_symm_tensorIdentity_hom_app (N : C) :
     curriedTensor_obj_obj, curriedTensor_obj_map] at hn ⊢
   rw [L.map_tensorLeftAdjunction_counit_app Y Y', Category.assoc, Category.assoc,
     Functor.Monoidal.μ_δ_assoc, hn]
+
+/-- The forward component of the tensor identity is the adjoint transpose of the oplax tensor
+comparison followed by the counit on the second tensor factor. -/
+theorem tensorIdentity_hom_app_eq_homEquiv (N : C) :
+    (adj.tensorIdentity Y Y').hom.app N =
+      adj.homEquiv _ _
+        (Functor.OplaxMonoidal.δ L Y (R.obj N) ≫ L.obj Y ◁ adj.counit.app N) := by
+  exact (adj.homEquiv _ _).symm_apply_eq.mp
+    (adj.homEquiv_symm_tensorIdentity_hom_app Y Y' N)
+
+/-- For a monoidal adjunction, the forward component of the tensor identity is the adjunction unit
+whiskered with `R N`, followed by the lax monoidal product of `R`. -/
+theorem tensorIdentity_hom_app [R.LaxMonoidal] [adj.IsMonoidal] (N : C) :
+    (adj.tensorIdentity Y Y').hom.app N =
+      adj.unit.app Y ▷ R.obj N ≫ Functor.LaxMonoidal.μ R (L.obj Y) N := by
+  rw [tensorIdentity_hom_app_eq_homEquiv]
+  have h := adj.homEquiv_δ_comp_tensorHom_comp (𝟙 (L.obj Y)) (adj.counit.app N)
+    (𝟙 (L.obj Y ⊗ N))
+  dsimp only [Functor.id_obj] at h
+  have hc : adj.homEquiv (R.obj N) N (adj.counit.app N) = 𝟙 _ := by
+    rw [← adj.homEquiv_symm_id, Equiv.apply_symm_apply]
+  rw [R.map_id, Category.comp_id] at h
+  simpa only [Functor.id_obj, id_tensorHom, Category.comp_id, adj.homEquiv_id, hc,
+    tensorHom_id] using h
+
+/-- The forward component of the tensor identity is natural in the dualizable object. -/
+@[reassoc]
+theorem tensorIdentity_naturality_left [R.LaxMonoidal] [adj.IsMonoidal]
+    {Z W Z' W' : D} [ExactPairing Z W] [ExactPairing Z' W']
+    (f : Z ⟶ Z') (N : C) :
+    f ▷ R.obj N ≫ (adj.tensorIdentity Z' W').hom.app N =
+      (adj.tensorIdentity Z W).hom.app N ≫ R.map (L.map f ▷ N) := by
+  rw [adj.tensorIdentity_hom_app Z' W', adj.tensorIdentity_hom_app Z W]
+  have h : f ≫ adj.unit.app Z' = adj.unit.app Z ≫ R.map (L.map f) := by
+    simpa only [Functor.id_map, Functor.comp_map] using adj.unit.naturality f
+  rw [← Category.assoc, ← comp_whiskerRight, h, comp_whiskerRight, Category.assoc,
+    Functor.LaxMonoidal.μ_natural_left]
+  exact (Category.assoc _ _ _).symm
 
 end CategoryTheory.Adjunction
