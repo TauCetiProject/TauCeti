@@ -12,7 +12,6 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Mahler's criterion for the adelic unitary group
@@ -91,11 +90,8 @@ theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHerm
   let D₂ := (fun c : Matrix ι ι 𝔸ᶠ[E] ↦ cᴴ * c) '' C₂
   let S : Set (Matrix ι ι E) :=
     {A | A.map (algebraMap E (InfiniteAdeleRing E)) ∈ D₁ ∧ A.map (algebraMap E 𝔸ᶠ[E]) ∈ D₂}
-  have hD : IsCompact (D₁ ×ˢ D₂) := (hC₁.image (by fun_prop)).prod (hC₂.image (by fun_prop))
-  have hS : S.Finite :=
-    (GlobalNumberFields.finite_setOf_map_mem_of_isCompact
-      (hD.image (Matrix.prodHomeomorph ι ι _ _).symm.continuous)).subset
-      fun A hA ↦ ⟨(_, _), hA, Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)⟩
+  have hS : S.Finite := GlobalNumberFields.finite_setOf_map_mem_of_isCompact_prod
+    (hC₁.image (by fun_prop)) (hC₂.image (by fun_prop))
   let K₁ := C₁ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E))
     (rep A : GL ι E)⁻¹ * V.frame.1 : GL ι _) : Matrix ι ι (InfiniteAdeleRing E))) '' S
   let K₂ := C₂ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (rep A : GL ι E)⁻¹ *

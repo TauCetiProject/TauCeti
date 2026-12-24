@@ -14,7 +14,6 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Bounded truncated dual bases
@@ -225,12 +224,9 @@ theorem exists_isCompact_forall_exists_formDualOff_mem (s : ι → ℤˣ) :
   -- The Gram matrices are rational and lie in a compact set, so there are finitely many.
   let D₁ := (fun c ↦ cᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * c) '' C₁
   let D₂ := (fun c : Matrix ι ι 𝔸ᶠ[E] ↦ cᴴ * c) '' C₂
-  have hD : IsCompact (D₁ ×ˢ D₂) := (hC₁.image (by fun_prop)).prod (hC₂.image (by fun_prop))
   refine ⟨{G | G.map (algebraMap E (InfiniteAdeleRing E)) ∈ D₁ ∧ G.map (algebraMap E 𝔸ᶠ[E]) ∈ D₂},
-    C₁, C₂, (finite_setOf_map_mem_of_isCompact
-      (hD.image (Matrix.prodHomeomorph ι ι _ _).symm.continuous)).subset
-        fun G hG ↦ ⟨(_, _), hG, Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)⟩,
-    hC₁, hC₂, fun V ↦ ?_⟩
+    C₁, C₂, finite_setOf_map_mem_of_isCompact_prod (hC₁.image (by fun_prop))
+      (hC₂.image (by fun_prop)), hC₁, hC₂, fun V ↦ ?_⟩
   obtain ⟨Y, e, A, hA, hY₁, hY₂, h_orth⟩ := h_basis V
   let t : Finset ι := {j | 2 * e j < d}
   have h₁ := h_fst V Y e t A.1 ⟨A, hA, rfl⟩ hY₁ fun i hi ↦ by simpa [t] using hi

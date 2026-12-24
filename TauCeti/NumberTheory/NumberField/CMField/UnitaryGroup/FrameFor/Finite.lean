@@ -22,7 +22,6 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Star.Unitary
-import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Finiteness of the classes of definite frames
@@ -181,19 +180,15 @@ private theorem finite_setOf_inv_of_mem {G₁ : Set (GL n (InfiniteAdeleRing E))
       Matrix n n (InfiniteAdeleRing E) ↦
     q.1.1 * ((q.1.2⁻¹ : GL n _) : Matrix n n (InfiniteAdeleRing E)) * q.2) '' ((Δ ×ˢ G₁) ×ˢ Δ)
   let D₂ := (fun q : GL n 𝔸ᶠ[E] ↦ ((q⁻¹ : GL n _) : Matrix n n 𝔸ᶠ[E])) '' G₂
-  have hD : IsCompact (D₁ ×ˢ D₂) := by
-    refine (((hΔ.prod hG₁).prod hΔ).image ?_).prod
-      (hG₂.image (Units.continuous_val.comp continuous_inv))
+  have hD₁ : IsCompact D₁ := by
+    refine ((hΔ.prod hG₁).prod hΔ).image ?_
     have : Continuous fun q : (Matrix n n (InfiniteAdeleRing E) × GL n (InfiniteAdeleRing E)) ×
         Matrix n n (InfiniteAdeleRing E) ↦
           ((q.1.2⁻¹ : GL n _) : Matrix n n (InfiniteAdeleRing E)) :=
       Units.continuous_val.comp (by fun_prop)
     fun_prop
-  have h_fin : {γ : Matrix n n E | γ.map (algebraMap E (InfiniteAdeleRing E)) ∈ D₁ ∧
-      γ.map (algebraMap E 𝔸ᶠ[E]) ∈ D₂}.Finite :=
-    (finite_setOf_map_mem_of_isCompact
-      (hD.image (Matrix.prodHomeomorph n n _ _).symm.continuous)).subset
-        fun G hG ↦ ⟨(_, _), hG, Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)⟩
+  have h_fin := finite_setOf_map_mem_of_isCompact_prod hD₁
+    (hG₂.image (Units.continuous_val.comp continuous_inv) : IsCompact D₂)
   refine h_fin.subset ?_
   rintro _ ⟨G, e, he, ⟨g₁, hg₁, h₁⟩, h₂, rfl⟩
   have hδ : (((dyadicDiagonal E e).1⁻¹ : GL n _) : Matrix n n (InfiniteAdeleRing E)) ∈ Δ :=

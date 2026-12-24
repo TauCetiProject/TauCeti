@@ -30,9 +30,10 @@ of `Φ`. The **definite forms** of level `𝔑` with values in `ξ` are the func
 Unitary similitudes preserve definite frames, so the Hecke ring `𝕋` of the pair `(K(𝔑), GU⁺)` acts
 on the definite forms by right translation. At a neat level `GL_n(E)` acts freely on the cosets
 `x K(𝔑)` of definite frames, and these form finitely many classes `x_c` (at every nonzero level);
-so the space is finite-dimensional and the trace of `f ∈ 𝕋` is `∑_c ∑_z f(x_c⁻¹ z x_c) tr ξ(z)`.
-For a regular `f`, this is the sum of the definite count terms (`TauCeti.countTerm` with `ℓ = 1`)
-over the orbits of marked triples, for any weight `ω` with `tr ξ(y⁻¹) = ∑_μ ω(char y, μ)`.
+so, when `W` is a finite-dimensional vector space, the space is finite-dimensional and the trace
+of `f ∈ 𝕋` is `∑_c ∑_z f(x_c⁻¹ z x_c) tr ξ(z)`. For a regular `f`, this is the sum of the definite
+count terms (`TauCeti.countTerm` with `ℓ = 1`) over the orbits of marked triples, for any weight
+`ω` with `tr ξ(y⁻¹) = ∑_μ ω(char y, μ)`.
 
 ## Main definitions
 
@@ -45,7 +46,7 @@ over the orbits of marked triples, for any weight `ω` with `tr ξ(y⁻¹) = ∑
 
 * `TauCeti.finite_definiteClass`: there are finitely many definite classes, at a nonzero level.
 * `TauCeti.moduleFinite_definiteForms`: the space is finitely generated, at a nonzero level, when
-  the coefficients are noetherian.
+  `ξ` acts on a noetherian module `W`.
 * `TauCeti.IsNeatLevel.trace_definiteForms_eq_finsum`: the trace formula.
 * `TauCeti.IsNeatLevel.finite_support_countTerm_one`: finitely many orbits of marked triples have a
   nonzero definite count term.
