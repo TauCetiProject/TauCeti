@@ -38,7 +38,7 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
 
 /-- The expected largest squared modulus of `N ≥ 1` standard circular Gaussian variables
 is at most `log N + 1`. Independence is not required. -/
-theorem integral_sup'_norm_sq_le_log_card_add_one_properComplexGaussian
+theorem integral_sup'_norm_sq_le_log_card_add_one_properComplexGaussianScalar
     (hg : ∀ i, HasLaw (g i) properComplexGaussianScalar P) :
     ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖g i ω‖ ^ 2) ∂P ≤
       log (Fintype.card ι) + 1 := by
@@ -50,7 +50,7 @@ theorem integral_sup'_norm_sq_le_log_card_add_one_properComplexGaussian
 
 /-- The `L²` norm of the largest modulus of `N ≥ 1` standard circular Gaussian variables
 is at most `√(log N + 1)`, even for dependent variables. -/
-theorem eLpNorm_sup'_norm_two_le_sqrt_log_card_add_one_properComplexGaussian
+theorem eLpNorm_sup'_norm_two_le_sqrt_log_card_add_one_properComplexGaussianScalar
     (hg : ∀ i, HasLaw (g i) properComplexGaussianScalar P) :
     eLpNorm (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖g i ω‖)) 2 P ≤
       ENNReal.ofReal (√(log (Fintype.card ι) + 1)) := by
@@ -77,6 +77,6 @@ theorem eLpNorm_sup'_norm_two_le_sqrt_log_card_add_one_properComplexGaussian
   simp only [ENNReal.toReal_ofNat, Real.norm_eq_abs, abs_of_nonneg (hnonneg _),
     Real.rpow_two, inv_eq_one_div, ← sqrt_eq_rpow, hsq]
   exact ENNReal.ofReal_le_ofReal (sqrt_le_sqrt
-    (integral_sup'_norm_sq_le_log_card_add_one_properComplexGaussian hg))
+    (integral_sup'_norm_sq_le_log_card_add_one_properComplexGaussianScalar hg))
 
 end TauCeti.Probability

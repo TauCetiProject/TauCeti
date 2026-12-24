@@ -28,32 +28,6 @@ open MeasureTheory ProbabilityTheory Real Set
 
 namespace TauCeti.Probability
 
-/-- The expected positive excess of an exponential variable above a nonnegative threshold.
-This is the integral form of memorylessness applied to the identity function. -/
-theorem integral_max_sub_zero_expMeasure {r s : ℝ} (hr : 0 < r) (hs : 0 ≤ s) :
-    ∫ x, max (x - s) 0 ∂expMeasure r = exp (-(r * s)) / r := by
-  have := isProbabilityMeasure_expMeasure hr
-  have hI : Integrable (fun x : ℝ ↦ x) (expMeasure r) := by
-    simpa using (integrable_pow_expMeasure (r := r) 1)
-  have hpos : ∫⁻ x, ENNReal.ofReal x ∂expMeasure r = ENNReal.ofReal r⁻¹ := by
-    rw [← ofReal_integral_eq_lintegral_ofReal hI
-      (by filter_upwards [ae_pos_expMeasure r] with x hx using hx.le), integral_id_expMeasure hr]
-  have h := setLIntegral_Ioi_comp_sub_expMeasure (r := r) hs ENNReal.ofReal
-  rw [hpos, measure_Ioi_expMeasure hr, ite_eq_left hs] at h
-  have hclip : (fun x : ℝ ↦ ENNReal.ofReal (max (x - s) 0)) =
-      (Ioi s).indicator (fun x ↦ ENNReal.ofReal (x - s)) := by
-    ext x
-    by_cases hx : s < x
-    · simp [hx, max_eq_left (sub_nonneg.mpr hx.le)]
-    · simp [hx, max_eq_right (sub_nonpos.mpr (le_of_not_gt hx))]
-  have hclipI : Integrable (fun x ↦ max (x - s) 0) (expMeasure r) :=
-    (hI.sub (integrable_const s)).sup (integrable_const 0)
-  apply (ENNReal.ofReal_eq_ofReal_iff
-    (integral_nonneg fun x : ℝ ↦ le_max_right (x - s) (0 : ℝ)) (by positivity)).mp
-  rw [ofReal_integral_eq_lintegral_ofReal hclipI (Filter.Eventually.of_forall fun _ ↦
-    le_max_right _ _), hclip, lintegral_indicator measurableSet_Ioi, h, div_eq_mul_inv,
-    ENNReal.ofReal_mul (exp_nonneg _)]
-
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
   {P : Measure Ω} {X : ι → Ω → ℝ} {r : ℝ}
 
