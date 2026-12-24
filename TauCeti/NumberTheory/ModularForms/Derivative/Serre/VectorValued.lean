@@ -88,7 +88,8 @@ theorem serreDerivative_comp_linearFunctional (b : Module.Basis ι ℂ V) (k : �
 /-- The vector-valued Serre derivative commutes with a constant complex linear map. In particular
 the map can be a noninvertible intertwiner or a projection. -/
 theorem serreDerivativeInBasis_comp_linearMap [AddCommGroup W] [Module ℂ W]
-    (b : Module.Basis ι ℂ V) (c : Module.Basis J ℂ W) (k : ℂ) (P : V →ₗ[ℂ] W) {F : ℍ → V} (hF : MDiff F) :
+    (b : Module.Basis ι ℂ V) (c : Module.Basis J ℂ W) (k : ℂ) (P : V →ₗ[ℂ] W)
+    {F : ℍ → V} (hF : MDiff F) :
     serreDerivativeInBasis c k (P ∘ F) = P ∘ serreDerivativeInBasis b k F := by
   funext z
   apply c.ext_elem
