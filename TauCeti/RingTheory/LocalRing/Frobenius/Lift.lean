@@ -48,6 +48,14 @@ semilinear map `u⁻¹ φ` of `Oⁿ` lifting a basis of fixed vectors over the r
   `x ↦ x / φ x` of `GLₙ(O)` is surjective.
 * `TauCeti.IsLocalRing.exists_units_map_eq_mul`: if the maximal ideal is finitely generated, every
   unit is of the form `φ x / x` for a unit `x`.
+
+## References
+
+* S. Lang, *Algebraic groups over finite fields*, Amer. J. Math. 78 (1956), 555–563, for Lang's
+  theorem over the residue field.
+* N. M. Katz, *p-adic properties of modular schemes and modular forms*, in *Modular functions of
+  one variable III*, Lecture Notes in Math. 350, Springer, 1973, §4.1, for bases of fixed vectors of
+  unit-root Frobenius modules.
 -/
 
 public section
@@ -133,19 +141,24 @@ theorem exists_generalLinearGroup_map_eq_mul {n : Type*} [Fintype n] [DecidableE
     refine Ψ.exists_isFixedPt_sub_mem_of_sub_mem h𝔪 hf hφ ?_
     rw [Ideal.mem_smul_top_pi_self_iff]
     intro i
-    rw [← residue_eq_zero_iff, Pi.sub_apply, map_sub, sub_eq_zero, hΨ]
-    exact congrFun₂ hAB i j
+    rw [← residue_eq_zero_iff, Pi.sub_apply, map_sub, sub_eq_zero, hΨ, Matrix.col_apply]
+    simpa only [Matrix.map_apply] using congrFun₂ hAB i j
   choose x hx hxB using hcol
   let X : Matrix n n O := Matrix.of fun i j ↦ x j i
+  have hX (j : n) : X.col j = x j := by
+    ext i
+    simp [X]
   have hXB : X.map (residue O) = B.map (residue O) := by
     ext i j
     rw [← sub_eq_zero, Matrix.map_apply, Matrix.map_apply, ← map_sub, residue_eq_zero_iff]
-    exact (Ideal.mem_smul_top_pi_self_iff _).mp (hxB j) i
+    simpa only [← hX, Pi.sub_apply, Matrix.col_apply] using
+      (Ideal.mem_smul_top_pi_self_iff _).mp (hxB j) i
   have hdet : IsUnit X.det := by
     rwa [← Matrix.isUnit_det_map_residue_iff, hXB, ← Matrix.isUnit_iff_isUnit_det]
   refine ⟨GeneralLinearGroup.mk'' X hdet, eq_mul_of_inv_mul_eq ?_⟩
   refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  exact (hΨ X i j).symm.trans (congrFun (hx j) i)
+  rw [Units.val_mul, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', ← hΨ, hX,
+    (hx j).eq, ← hX, Matrix.col_apply]
 
 omit [Fact p.Prime] in
 /-- **Surjectivity of the Lang map of `GLₙ`.** Under the hypotheses of

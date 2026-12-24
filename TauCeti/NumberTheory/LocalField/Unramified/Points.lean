@@ -159,6 +159,17 @@ theorem algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply
 
 variable (ι : Type*) [Fintype ι] [DecidableEq ι]
 
+/-- The inclusion `GL_n(𝒪[Breve E]) → GL_n(Breve E)` commutes with the arithmetic Frobenius, acting
+entrywise. -/
+@[simp]
+theorem map_algebraMap_map_integerFrobenius (g : GL ι 𝒪[Breve E]) :
+    GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E))
+        (GeneralLinearGroup.map (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]) g) =
+      GeneralLinearGroup.map (frobenius E : Breve E →+* Breve E)
+        (GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E)) g) := by
+  ext i j
+  simp [Algebra.algebraMap_ofSubsemiring_apply]
+
 /-- **`GL_n(E) = GL_n(Breve E)^σ`.** An invertible matrix over `Breve E` is fixed by the arithmetic
 Frobenius, acting entrywise, exactly when it comes from `GL_n(E)`. -/
 theorem fixedSubgroup_map_frobenius :

@@ -64,19 +64,10 @@ local notation "Φ" => GeneralLinearGroup.map (n := ι) (frobenius E : Breve E �
 local notation "K₀" => integralGL 𝒪[Breve E] (Breve E) ι
 
 variable (E ι) in
-/-- The inclusion `GL_n(𝒪[Breve E]) → GL_n(Breve E)` commutes with the arithmetic Frobenius. -/
-theorem map_frobenius_map_algebraMap (g : GL ι 𝒪[Breve E]) :
-    Φ (GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E)) g) =
-      GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E))
-        (GeneralLinearGroup.map (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]) g) := by
-  ext i j
-  simp [Algebra.algebraMap_ofSubsemiring_apply]
-
-variable (E ι) in
 /-- The arithmetic Frobenius maps `GL_n(𝒪[Breve E])` into itself. -/
 theorem mapsTo_map_frobenius_integralGL : Set.MapsTo Φ K₀ K₀ := by
   rintro _ ⟨g, rfl⟩
-  exact ⟨_, (map_frobenius_map_algebraMap E ι g).symm⟩
+  exact ⟨_, map_algebraMap_map_integerFrobenius E ι g⟩
 
 variable (E ι) in
 /-- **Lang's theorem for `GL_n(𝒪[Breve E])`.** Every element of `GL_n(𝒪[Breve E])` is of the form
@@ -86,7 +77,8 @@ theorem surjOn_inv_mul_map_frobenius_integralGL :
   have := breveIsDiscreteValuationRing E
   have := breveIsAdicComplete E
   obtain ⟨p, f, -, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  exact surjOn_inv_mul_map_range Φ _ _ (map_frobenius_map_algebraMap E ι)
+  exact surjOn_inv_mul_map_range Φ _ _
+    (fun g ↦ (map_algebraMap_map_integerFrobenius E ι g).symm)
     (IsLocalRing.surjective_commutatorMap_generalLinearGroup_map ι (IsNoetherian.noetherian _)
       hf hφ)
 
