@@ -170,6 +170,24 @@ theorem eval₂_mpullback_intersectionDiffeomorph_right (y : S × T) (η η' : T
     ((h.intersectionDiffeomorph hu hv).contMDiff.mdifferentiable (by simp) y) ζ
   exact (SmoothForm.eval₂_mpullback _ _ _ _ _ _).trans (congrArg₂ _ (hd η) (hd η'))
 
+omit [IsManifold KS ∞ S] [FiniteDimensional ℝ E] [BoundarylessManifold I X]
+  [BoundarylessManifold KS S] in
+/-- Two tangent vectors `ξ, ξ'` of a surface `S` span `T_z S` when a map `u : S → X` pulls `Ω`
+back to a form not vanishing on them. -/
+private theorem exists_smul_add_smul_eq_of_eval₂_mfderiv_ne_zero (hS : finrank ℝ ES = 2) {z : S}
+    {ξ ξ' : TangentSpace KS z}
+    (h0 : Ω.eval₂ (u z) (mfderiv KS I u z ξ) (mfderiv KS I u z ξ') ≠ 0)
+    (η : TangentSpace KS z) : ∃ s t : ℝ, s • ξ + t • ξ' = η := by
+  -- The form `u^* Ω` at `z`.
+  let β := (Ω.val (u z)).compContinuousLinearMap (mfderiv KS I u z)
+  have hu0 : β ![ξ, ξ'] ≠ 0 := by
+    rw [SmoothBundleForm.eval₂_apply] at h0
+    rw [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+    convert h0 using 3
+    funext i
+    fin_cases i <;> rfl
+  exact mem_span_pair.1 (β.toAlternatingMap.mem_span_pair_of_isUnit_map hS hu0.isUnit η)
+
 include h hu hv in
 /-- **Positivity propagates along the leaves.** Suppose that `Ω` restricts to a nondegenerate form
 on the tangent planes `ker dp` of the leaves of the second ruling. If `Ω` is positive on the images
@@ -188,12 +206,7 @@ theorem eval₂_mfderiv_intersectionDiffeomorph_pos [PreconnectedSpace T] (hS : 
     (mfderiv KS I (fun z ↦ F (z, w)) z ξ')
   have hg : Continuous g := Ω.continuous_eval₂_mfderiv_slice F.contMDiff (by simp) z ξ ξ'
   -- `ξ, ξ'` span `T_z S`, since `u^* Ω` does not vanish on them.
-  have hu0 : (SmoothForm.mpullback u hu.contMDiff Ω).val z ![ξ, ξ'] ≠ 0 := by
-    rw [← SmoothBundleForm.eval₂_apply, SmoothForm.eval₂_mpullback]
-    exact hpos.ne'
-  have hspan (η : TangentSpace KS z) : ∃ s t : ℝ, s • ξ + t • ξ' = η := mem_span_pair.1
-    (((SmoothForm.mpullback u hu.contMDiff Ω).val z).toAlternatingMap.mem_span_pair_of_isUnit_map
-      hS hu0.isUnit η)
+  have hspan := exists_smul_add_smul_eq_of_eval₂_mfderiv_ne_zero hS hpos.ne'
   -- `g` has no zero, since `ξ, ξ'` span `T_z S` and `Ω` is nondegenerate on the leaf.
   have hne (w : T) : g w ≠ 0 := fun h0 ↦ by
     have hslice := h.isLeafParametrization_left hu hv (by simp) w
@@ -274,7 +287,7 @@ private theorem eq_zero_of_tames (hΩ : Ω.Tames J)
   by_contra hne
   exact (SmoothTwoForm.tames_iff.1 hΩ x ζ hne).ne' (h0 _ (hJ x ζ hζ))
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ FB] [IsManifold JB ∞ B]
+omit [IsManifold KS ∞ S] [FiniteDimensional ℝ E] [FiniteDimensional ℝ FB] [IsManifold JB ∞ B]
   [BoundarylessManifold I X] [BoundarylessManifold KS S] in
 /-- If the leaf parametrized by `u` is `J`-complex and `J` is tamed by `Ω`, then a pair of tangent
 vectors of the leaf on which `Ω` is positive lies in one complex line. -/
@@ -285,13 +298,8 @@ private theorem mfderiv_mem_span_pair (hu : IsLeafParametrization I JB KS ∞ p 
     (hpos : 0 < Ω.eval₂ (u z) (mfderiv KS I u z ξ) (mfderiv KS I u z ξ')) :
     mfderiv KS I u z ξ' ∈ span ℝ {mfderiv KS I u z ξ, J (u z) (mfderiv KS I u z ξ)} := by
   obtain ⟨η, hη⟩ := hu.exists_mfderiv_eq (hJ _ _ (hu.mfderiv_mfderiv_apply_eq_zero z ξ))
-  have hu0 : (SmoothForm.mpullback u hu.contMDiff Ω).val z ![ξ, ξ'] ≠ 0 := by
-    rw [← SmoothBundleForm.eval₂_apply, SmoothForm.eval₂_mpullback]
-    exact hpos.ne'
-  have hspan : ∃ s t : ℝ, s • ξ + t • ξ' = η := mem_span_pair.1
-    (((SmoothForm.mpullback u hu.contMDiff Ω).val z).toAlternatingMap.mem_span_pair_of_isUnit_map
-      hS hu0.isUnit η)
-  obtain ⟨s, t, rfl⟩ := hspan
+  obtain ⟨s, t, rfl⟩ :=
+    exists_smul_add_smul_eq_of_eval₂_mfderiv_ne_zero hS hpos.ne' η
   rw [map_add, map_smul, map_smul] at hη
   have hξ : mfderiv KS I u z ξ ≠ 0 := fun h0 ↦ by
     rw [h0, SmoothBundleForm.eval₂_zero_left] at hpos
