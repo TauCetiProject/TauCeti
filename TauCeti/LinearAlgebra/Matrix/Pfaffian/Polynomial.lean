@@ -56,13 +56,18 @@ theorem coeff_pfaffian_X_add_C_card_div_two (A B : Matrix α α R) :
       A.pfaffian := by
   rw [pfaffian_def, pfaffian_def, finsetSum_coeff]
   refine sum_congr rfl fun D _ ↦ ?_
-  rw [← C_1, ← C_neg, ← C_pow, coeff_C_mul, PerfectMatching.weight_def,
-    PerfectMatching.weight_def, ← prod_filter, ← prod_filter, ← D.card_filter_lt_apply,
-    ← mul_one #_, coeff_prod_of_natDegree_le _ _ 1 fun x _ ↦ ?_]
-  · congr 1
-    refine prod_congr rfl fun x _ ↦ ?_
-    simp [coeff_C]
-  · dsimp only [Matrix.add_apply, Matrix.smul_apply, map_apply, smul_eq_mul]
-    compute_degree
+  rw [← C_1, ← C_neg, ← C_pow, coeff_C_mul]
+  congr 1
+  simp only [PerfectMatching.weight_def, ← prod_filter]
+  -- Each of the `n / 2` factors has degree at most one, so the coefficient of `X ^ (n / 2)` in
+  -- their product is the product of their coefficients of `X`.
+  have h := coeff_prod_of_natDegree_le (s := {x | x < D.val x})
+    (fun x ↦ ((X : R[X]) • A.map C + B.map C) x (D.val x)) 1 fun x _ ↦ by
+      dsimp only [Matrix.add_apply, Matrix.smul_apply, map_apply, smul_eq_mul]
+      compute_degree
+  rw [mul_one, D.card_filter_lt_apply] at h
+  rw [h]
+  refine prod_congr rfl fun x _ ↦ ?_
+  simp [coeff_C]
 
 end Polynomial

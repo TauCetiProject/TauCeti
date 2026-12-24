@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Polynomial
@@ -96,7 +97,10 @@ theorem exists_monic_charpoly_eq_sq_of_transpose_eq_neg_of_diag_eq_zero {Ω A : 
   · rw [hMe]
     exact natDegree_pfaffian_X_add_C_le _ _
   · rw [coeff_C_mul, hMe, coeff_pfaffian_X_add_C_card_div_two, ← hu, Units.inv_mul]
-  · rw [mul_pow, hPf, hdetM, ← hΩ', ← hu, ← C_pow, mul_left_comm, ← C_mul, ← mul_pow,
-      Units.inv_mul, one_pow, C_1, mul_one]
+  · have h1 : (M.submatrix e.symm e.symm).pfaffian ^ 2 = A.charpoly * C (u : R) ^ 2 := by
+      rw [hPf, hdetM, ← hΩ', ← hu, C_pow]
+    have h2 : C (↑u⁻¹ : R) * C (u : R) = 1 := by rw [← C_mul, Units.inv_mul, C_1]
+    linear_combination
+      -C (↑u⁻¹ : R) ^ 2 * h1 - A.charpoly * (C (↑u⁻¹ : R) * C (u : R) + 1) * h2
 
 end Matrix
