@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
-public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import Mathlib.Topology.Algebra.IsUniformGroup.Order
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Int
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
-# The characteristic function of an integer law of maximal span one
+# The characteristic function of an integer law of given maximal span
 
 Let `μ` be a probability measure on `ℤ` and `φ = charFun (μ.map Int.cast)` the characteristic
 function of its image on the line, which has period `2π`. Then `μ` has maximal span one exactly
@@ -25,7 +28,10 @@ Conversely, `|φ(t)| = 1` forces the phases `t k` of the atoms `k` of `μ` into 
 By continuity and compactness, the characteristic function of a law of maximal span one is then
 bounded away from modulus one on every compact set of frequencies avoiding `2πℤ`, in particular on
 `δ ≤ |t| ≤ π` for `δ > 0`. This is the bound that controls the contribution of the frequencies
-away from `0` in the Fourier-analytic proof of the local limit theorem for lattice laws.
+away from `0` in the Fourier-analytic proof of the local limit theorem for lattice laws. If `μ` has
+maximal span `d` on `c + dℤ`, then `|φ(t)|` is the modulus at `d t` of the characteristic function
+of the image of `μ` under `k ↦ (k - c) / d`, which has maximal span one; so `|φ|` is bounded away
+from one on `δ ≤ |t| ≤ π / d`.
 
 ## Main results
 
@@ -39,6 +45,13 @@ Throughout, `μ` is a probability measure on `ℤ`.
   set of frequencies avoiding `2πℤ`, `|φ|` is at most some `η < 1`;
   `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs`: in
   particular, for `δ > 0` there is `η < 1` with `|φ(t)| ≤ η` whenever `δ ≤ |t| ≤ π`.
+* `MeasureTheory.Measure.HasMaximalSpan.exists_lt_one_forall_norm_charFun_le_of_le_abs`: for a law
+  of maximal span `d`, the same on `δ ≤ |t| ≤ π / d`.
+* `HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto`:
+  on a compact set of frequencies avoiding `2πℤ`, one `η < 1` bounds `|φ|` eventually for all laws
+  of a family converging weakly to `μ`;
+  `HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto_of_le_abs`: in
+  particular, this holds on `δ ≤ |t| ≤ π` for `δ > 0`.
 
 ## References
 
@@ -48,9 +61,9 @@ Throughout, `μ` is a probability measure on `ℤ`.
 
 public section
 
-open Complex Real
+open Complex Filter Real
 
-open scoped Pointwise
+open scoped Pointwise Topology
 
 namespace MeasureTheory.Measure
 
@@ -116,24 +129,80 @@ theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le (hμ : μ.HasMaxi
   exact hK.exists_forall_le' (α := ℝᵒᵈ) (by fun_prop)
     fun t ht ↦ hμ.norm_charFun_lt_one (hK₀ t ht)
 
+/-- The frequencies `δ ≤ |t| ≤ π` form a compact set. -/
+private theorem isCompact_setOf_le_abs_le_pi (δ : ℝ) : IsCompact {t : ℝ | δ ≤ |t| ∧ |t| ≤ π} := by
+  simpa only [sub_zero, Real.norm_eq_abs] using TauCeti.isCompact_setOf_le_norm_sub_le (0 : ℝ) δ π
+
+/-- A frequency with `0 < |t| ≤ π` is not an integer multiple of `2π`. -/
+private theorem ne_intCast_mul_two_pi {t : ℝ} (ht : 0 < |t|) (htπ : |t| ≤ π) (j : ℤ) :
+    t ≠ j * (2 * π) := by
+  -- A nonzero multiple of `2π` has modulus at least `2π > π`.
+  rintro rfl
+  have h1 : (1 : ℝ) ≤ |(j : ℝ)| := by
+    exact_mod_cast Int.one_le_abs fun hj ↦ by simp [hj] at ht
+  rw [abs_mul, abs_of_pos two_pi_pos] at htπ
+  nlinarith [pi_pos]
+
 /-- The characteristic function of a law of maximal span one on `ℤ` is bounded away from modulus
 one on `δ ≤ |t| ≤ π`, for every `δ > 0`. -/
 theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs
     (hμ : μ.HasMaximalSpanOne) {δ : ℝ} (hδ : 0 < δ) :
     ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → |t| ≤ π → ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
-  have hK : IsCompact {t : ℝ | δ ≤ |t| ∧ |t| ≤ π} := by
-    convert (isCompact_closedBall (0 : ℝ) π).diff (Metric.isOpen_ball (x := 0) (ε := δ)) using 1
-    ext t
-    simp [Real.norm_eq_abs, and_comm]
-  obtain ⟨η, hη, hle⟩ := hμ.exists_lt_one_forall_norm_charFun_le hK fun t ⟨hδt, htπ⟩ j hj ↦ by
-    -- A nonzero multiple of `2π` has modulus at least `2π > π`.
-    subst hj
-    rcases eq_or_ne j 0 with rfl | hj
-    · simp only [Int.cast_zero, zero_mul, abs_zero] at hδt
-      linarith
-    have h1 : (1 : ℝ) ≤ |(j : ℝ)| := by exact_mod_cast Int.one_le_abs hj
-    rw [abs_mul, abs_of_pos two_pi_pos] at htπ
-    nlinarith [pi_pos]
+  obtain ⟨η, hη, hle⟩ := hμ.exists_lt_one_forall_norm_charFun_le (isCompact_setOf_le_abs_le_pi δ)
+    fun t ht ↦ ne_intCast_mul_two_pi (hδ.trans_le ht.1) ht.2
   exact ⟨η, hη, fun t h₁ h₂ ↦ hle t ⟨h₁, h₂⟩⟩
+
+/-- The characteristic function of a law on `ℤ` of maximal span `d` is bounded away from modulus one
+on `δ ≤ |t| ≤ π / d`, for every `δ > 0`. -/
+theorem HasMaximalSpan.exists_lt_one_forall_norm_charFun_le_of_le_abs {c : ℤ} {d : ℕ}
+    (hμ : μ.HasMaximalSpan c d) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → |t| ≤ π / d → ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
+  have hd : 0 < (d : ℝ) := Nat.cast_pos.2 hμ.pos
+  have := (isProbabilityMeasure_map_iff (μ := μ)
+    (measurable_of_countable fun k : ℤ ↦ (k - c) / (d : ℤ)).aemeasurable).2 inferInstance
+  obtain ⟨η, hη, h⟩ :=
+    hμ.hasMaximalSpanOne_map_sub_ediv.exists_lt_one_forall_norm_charFun_le_of_le_abs
+      (mul_pos hd hδ)
+  refine ⟨η, hη, fun t h₁ h₂ ↦ ?_⟩
+  rw [norm_charFun_map_intCast_eq_of_ae_dvd hμ.ae_dvd_sub]
+  refine h _ ?_ ?_
+  · rw [abs_mul, abs_of_pos hd]
+    gcongr
+  · rwa [abs_mul, abs_of_pos hd, ← le_div_iff₀' hd]
+
+section Tendsto
+
+variable {ι : Type*} {l : Filter ι} {μ : ι → ProbabilityMeasure ℤ} {ν : ProbabilityMeasure ℤ}
+
+/-- Let laws `μ i` on `ℤ` converge weakly to a law `ν` of maximal span one. On a compact set of
+frequencies containing no integer multiple of `2π`, the characteristic functions of the `μ i` are
+eventually bounded by one constant `η < 1`. The `μ i` themselves need not have maximal span one. -/
+theorem HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto
+    (hν : (ν : Measure ℤ).HasMaximalSpanOne) (h : Tendsto μ l (𝓝 ν)) {K : Set ℝ}
+    (hK : IsCompact K) (hK₀ : ∀ t ∈ K, ∀ j : ℤ, t ≠ j * (2 * π)) :
+    ∃ η < 1, ∀ᶠ i in l, ∀ t ∈ K, ‖charFun ((μ i : Measure ℤ).map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
+  obtain ⟨η, hη, hle⟩ := hν.exists_lt_one_forall_norm_charFun_le hK hK₀
+  have hcont : Continuous (Int.cast : ℤ → ℝ) := continuous_of_discreteTopology
+  have hunif := (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hK).1
+    (TauCeti.tendstoLocallyUniformly_charFun
+      (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ h
+        hcont)).tendstoLocallyUniformlyOn
+  simp only [ProbabilityMeasure.toMeasure_map] at hunif
+  obtain ⟨η', hη', hη'₁⟩ := exists_between hη
+  exact ⟨η', hη'₁,
+    (uniformContinuous_norm.comp_tendstoUniformlyOn hunif).eventually_forall_le hη' hle⟩
+
+/-- Let laws `μ i` on `ℤ` converge weakly to a law `ν` of maximal span one. For every `δ > 0`, the
+characteristic functions of the `μ i` are eventually bounded on `δ ≤ |t| ≤ π` by one constant
+`η < 1`. -/
+theorem HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto_of_le_abs
+    (hν : (ν : Measure ℤ).HasMaximalSpanOne) (h : Tendsto μ l (𝓝 ν)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η < 1, ∀ᶠ i in l, ∀ t : ℝ, δ ≤ |t| → |t| ≤ π →
+      ‖charFun ((μ i : Measure ℤ).map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
+  obtain ⟨η, hη, hle⟩ := hν.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto h
+    (isCompact_setOf_le_abs_le_pi δ) fun t ht ↦ ne_intCast_mul_two_pi (hδ.trans_le ht.1) ht.2
+  exact ⟨η, hη, hle.mono fun i hi t h₁ h₂ ↦ hi t ⟨h₁, h₂⟩⟩
+
+end Tendsto
 
 end MeasureTheory.Measure

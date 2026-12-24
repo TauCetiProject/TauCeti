@@ -14,7 +14,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import Mathlib.Algebra.Module.ULift
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.RegularSubcomodule
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!

@@ -37,7 +37,8 @@ of their minimum and maximum (`Equiv.swap_min_max`), that an adjacent transposit
 intertwining two functions transport preimage witnesses (`Equiv.exists_eq_and_iff_of_injective`),
 and that an equivalence intertwining two endomaps transports involutivity
 (`Equiv.involutive_iff_of_intertwine`). Inverting both equivalences in a commuting square
-retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`). The permutation
+retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`), and two equivalences
+that agree away from one point are equal (`Equiv.ext_of_forall_ne`). The permutation
 `Equiv.subtypeCongr e f`, glued from an equivalence `e` of two subtypes and an equivalence `f` of
 their complements, acts by `e` on the first subtype and by `f` off it
 (`Equiv.subtypeCongr_apply_of_pos`, `Equiv.subtypeCongr_apply_of_neg`, and their forms
@@ -279,5 +280,16 @@ theorem comp_eq_comp_iff_symm_comp_eq_comp_symm {α β γ δ : Sort*}
     eB ∘ f = g ∘ eA ↔ eB.symm ∘ g = f ∘ eA.symm := by
   rw [eB.symm_comp_eq, ← Function.comp_assoc, eA.eq_comp_symm]
   exact eq_comm
+
+/-- Two equivalences that agree away from one point are equal: at that point both take the one
+value that they do not take elsewhere. -/
+theorem ext_of_forall_ne {α β : Sort*} {e f : α ≃ β} {a : α} (h : ∀ x ≠ a, e x = f x) :
+    e = f := by
+  ext x
+  by_cases hx : x = a
+  · subst hx
+    refine f.symm_apply_eq.1 (by_contra fun hy => hy ?_)
+    exact e.injective ((h _ hy).trans (f.apply_symm_apply _))
+  · exact h x hx
 
 end Equiv

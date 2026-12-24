@@ -60,7 +60,7 @@ private theorem measure_mul_ofReal_negMulLog_cond (μ : Measure X) {B : Set X}
     (hB : MeasurableSet B) (A : Set X) :
     μ B * ENNReal.ofReal (negMulLog (μ[|B].real A)) =
       ENNReal.ofReal (μ.real (A ∩ B) * log (μ.real B / μ.real (A ∩ B))) := by
-  rw [cond_real_apply hB]
+  rw [cond_real_apply hB.nullMeasurableSet]
   rcases eq_or_ne (μ B) ∞ with htop | htop
   · simp [measureReal_def, htop]
   rw [Set.inter_comm, ← ofReal_measureReal htop, ← ENNReal.ofReal_mul measureReal_nonneg,

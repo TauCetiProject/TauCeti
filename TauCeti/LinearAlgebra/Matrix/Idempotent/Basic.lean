@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.Ring.Pi
 import TauCeti.LinearAlgebra.End.Idempotent
+import TauCeti.Data.Matrix.Composition
 
 import TauCeti.Data.Matrix.Basic
 
@@ -104,6 +105,11 @@ idempotent. -/
 theorem IsIdempotentElem.matrix_map {e : Matrix ι ι A}
     (he : IsIdempotentElem e) (f : F) : IsIdempotentElem (e.map f) := by
   rw [IsIdempotentElem, ← Matrix.map_mul, he.eq]
+
+/-- The flattening of an idempotent block matrix is idempotent. -/
+theorem IsIdempotentElem.matrix_comp {κ : Type*} [Fintype κ] {e : Matrix ι ι (Matrix κ κ A)}
+    (he : IsIdempotentElem e) : IsIdempotentElem (Matrix.comp ι ι κ κ A e) := by
+  rw [IsIdempotentElem, ← Matrix.comp_mul, he.eq]
 
 /-- The matrix over `A × B` with components two idempotent matrices `e₁` over `A` and `e₂` over
 `B` is idempotent. -/

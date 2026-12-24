@@ -43,8 +43,9 @@ For a smooth proper geometrically connected family of curves `f`:
   surjective, and the class of the torsor in `Sheaf.NonabelianH1` is trivial exactly when
   `Picᵈ_{X/S}` has a section over `S` (`TauCeti.GroupScheme.mk_toTorsor_eq_one_iff`).
 * `Picᵈ_{X/S}` is proper over `S` when `Pic⁰_{X/S}` is (`isProper_picardComponent`), and
-  smooth when `Pic⁰_{X/S}` is (`smooth_picardComponent`), by fppf descent along the torsor.
-  Neither conclusion needs a section of `f` or of `Picᵈ_{X/S}`.
+  smooth, or smooth of a given relative dimension, when `Pic⁰_{X/S}` is
+  (`smooth_picardComponent`, `smoothOfRelativeDimension_picardComponent`), by fppf descent along
+  the torsor. No conclusion needs a section of `f` or of `Picᵈ_{X/S}`.
 * The addition `picardComponentAdd` is `Pic⁰_{X/S}`-equivariant in each variable. Hence **the
   classes of the torsors add**: under the contracted product of torsors under the commutative
   group `Pic⁰_{X/S}`, the class of `Picᵈ⁺ᵉ_{X/S}` is the product of the classes of `Picᵈ_{X/S}`
@@ -64,8 +65,9 @@ For a smooth proper geometrically connected family of curves `f`:
 * the instance `ModObj (picardComponent f 0) (picardComponent f d)`: the action on `Picᵈ_{X/S}`;
 * `TauCeti.AlgebraicGeometry.isTorsor_picardComponent`: `Picᵈ_{X/S}` is a `Pic⁰_{X/S}`-torsor;
 * `TauCeti.AlgebraicGeometry.isProper_picardComponent`,
-  `TauCeti.AlgebraicGeometry.smooth_picardComponent`: properness and smoothness inherited from
-  `Pic⁰_{X/S}`;
+  `TauCeti.AlgebraicGeometry.smooth_picardComponent`,
+  `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_picardComponent`: properness, smoothness
+  and relative dimension inherited from `Pic⁰_{X/S}`;
 * the instance `TauCeti.AlgebraicGeometry.isIso_leftSMul_picardComponent`: the action is simply
   transitive, so the difference morphism of pseudo-torsors
   `TauCeti.ModObj.diff : Picᵈ_{X/S} ×_S Picᵈ_{X/S} ⟶ Pic⁰_{X/S}` applies; it sends `(L, M)` to
@@ -363,13 +365,18 @@ addition `Pic⁰_{X/S} ×_S Picᵈ_{X/S} ⟶ Picᵈ_{X/S}`, since `0 + d = d`. -
 def picardComponentSMul : picardComponent f 0 ⊗ picardComponent f d ⟶ picardComponent f d :=
   picardComponentAdd f 0 d d (zero_add d)
 
+/-- Tensor action is component addition with zero as the first degree. -/
+theorem picardComponentSMul_eq_add :
+    picardComponentSMul f d = picardComponentAdd f 0 d d (zero_add d) := (rfl)
+
 /-- `Pic⁰_{X/S}` acts on `Picᵈ_{X/S}` through `picardComponentSMul`. -/
 instance : ModObj (picardComponent f 0) (picardComponent f d) where
   smul := picardComponentSMul f d
   one_smul := by
     refine (picardComponentRepresentableBy f d).homEquiv.injective (Subtype.ext ?_)
     simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso, leftUnitor_hom,
-      picardComponentSMul, picardComponentRepresentableBy_homEquiv_comp_add_val, whiskerRight_fst,
+      picardComponentSMul_eq_add, picardComponentRepresentableBy_homEquiv_comp_add_val,
+      whiskerRight_fst,
       whiskerRight_snd]
     rw [toUnit_unique (fst _ _) (toUnit _), ← Hom.one_def,
       picardComponentRepresentableBy_homEquiv_one_val, zero_add]
@@ -388,6 +395,12 @@ instance : ModObj (picardComponent f 0) (picardComponent f d) where
           rw [Hom.mul_def, ← comp_lift, lift_fst_snd, Category.comp_id],
       picardComponentRepresentableBy_homEquiv_mul_val, add_assoc]
 
+/-- The point action is obtained by pairing the points and applying the component action map. -/
+theorem picardComponent_smul_def {T : Over S} (m : T ⟶ picardComponent f 0)
+    (x : T ⟶ picardComponent f d) :
+    m • x = lift m x ≫ picardComponentSMul f d :=
+  (rfl)
+
 /-- The action of a section `m` of `Pic⁰_{X/S}` on a section `x` of `Picᵈ_{X/S}` represents the
 sum of their classes, that is, the tensor product of line-bundle classes. -/
 theorem picardComponentRepresentableBy_homEquiv_smul_val {T : Over S}
@@ -395,8 +408,8 @@ theorem picardComponentRepresentableBy_homEquiv_smul_val {T : Over S}
     ((picardComponentRepresentableBy f d).homEquiv (m • x)).val =
       ((picardComponentRepresentableBy f 0).homEquiv m).val +
         ((picardComponentRepresentableBy f d).homEquiv x).val := by
-  rw [Hom.smul_def]
-  exact picardComponentRepresentableBy_homEquiv_add_val f 0 d d (zero_add d) m x
+  rw [picardComponent_smul_def, picardComponentSMul_eq_add,
+    picardComponentRepresentableBy_homEquiv_add_val]
 
 /-- **`Pic⁰_{X/S}` acts simply transitively on `Picᵈ_{X/S}`**: the morphism
 `(m, x) ↦ (m • x, x)` from `Pic⁰ ×_S Picᵈ` to `Picᵈ ×_S Picᵈ` is an isomorphism, since two
@@ -455,6 +468,13 @@ is. No section of `f` and no section of `Picᵈ_{X/S}` is needed. -/
 theorem smooth_picardComponent [Smooth (picardComponent f 0).hom] :
     Smooth (picardComponent f d).hom :=
   GroupScheme.smooth_of_isTorsor (isTorsor_picardComponent f d)
+
+/-- **`Picᵈ_{X/S}` is smooth of relative dimension `n` when `Pic⁰_{X/S}` is**, as every torsor
+under a group scheme smooth of relative dimension `n` is. -/
+theorem smoothOfRelativeDimension_picardComponent {n : ℕ}
+    [SmoothOfRelativeDimension n (picardComponent f 0).hom] :
+    SmoothOfRelativeDimension n (picardComponent f d).hom :=
+  GroupScheme.smoothOfRelativeDimension_of_isTorsor (isTorsor_picardComponent f d)
 
 /-! ### The difference morphism -/
 

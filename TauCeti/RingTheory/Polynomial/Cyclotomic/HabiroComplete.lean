@@ -8,12 +8,17 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.DerivedLimit
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Basic
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Telescope
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Sequence
+import TauCeti.RingTheory.Coprime.Lemmas
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Habiro-complete modules and complexes
@@ -48,6 +53,11 @@ and if multiplication by every `Φ_d(X)` is invertible on `M`, that is every der
 Completeness cannot be dropped here: over `ℚ`, the field of rational functions `ℚ(X)` is a nonzero
 module on which every `Φ_d(X)` acts invertibly.
 
+The variable `X` itself acts bijectively on every Habiro-complete module
+(`TauCeti.IsHabiroComplete.bijective_X_smul`) and invertibly on every Habiro-complete object
+(`TauCeti.isIso_X_smul_id_of_habiroComplete`), because `X ^ m - 1` acts as `-1` on the kernel and on
+the cokernel of `X`.
+
 Habiro-completeness is derived completeness at the multiplicative subset `S`
 (`TauCeti.habiroComplete_eq_derivedCompleteAt`), so the Habiro-complete objects form a reflective
 subcategory of `D(R[X])`: every `M` has a **Habiro completion**
@@ -57,6 +67,12 @@ K-injective replacement `J` of `M` (`TauCeti.derivedCompletionAt_obj`), that is,
 `RHom_{R[X]}(S⁻¹R[X], M) ⟶ M`. This agrees with Wagner's definition `L_H(M) = RHom_{R[X]}(C, M)`
 for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the triangle
 `C ⟶ R[X] ⟶ S⁻¹R[X]` into a triangle.
+
+The Habiro completion is also computed by derived quotients: with
+`P_N = (X - 1)(X² - 1)⋯(X ^ N - 1)`, there is a natural isomorphism `L_H(M) ≅ Rlim_N M/P_N`
+(`TauCeti.habiroCompletionIsoDerivedLimit`), under which the unit `M ⟶ L_H(M)` is induced by the
+maps `M ⟶ M/P_N`. So `M` is Habiro-complete if and only if it is the derived limit of the `M/P_N`
+(`TauCeti.isIso_toDerivedLimitQuotientTower_app_iff_habiroComplete`).
 
 ## Main definitions
 
@@ -68,9 +84,16 @@ for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the 
 * `TauCeti.habiroComplete_iff_isHabiroComplete_homology`: an object of `D(R[X])` is
   Habiro-complete if and only if all its cohomology modules are.
 * `TauCeti.habiroComplete_singleFunctor_iff`: a module placed in one degree is Habiro-complete if
-  and only if it is a Habiro-complete module.
+  and only if it is a Habiro-complete module. Its direction for the derived completeness that
+  defines the reflection is `TauCeti.IsHabiroComplete.derivedCompleteAt_singleFunctor_obj`.
 * `TauCeti.IsHabiroComplete.of_isDerivedComplete`, `TauCeti.habiroComplete_of_derivedComplete`:
   derived completeness along some `X ^ m - 1` with `m ≥ 1` implies Habiro-completeness.
+* `TauCeti.IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero`: a module killed by a product of
+  cyclotomic polynomials is Habiro-complete.
+* `TauCeti.isHabiroComplete_quotient_of_mem_cycloIndex`,
+  `TauCeti.isHabiroComplete_polyFamilyLimitModule`: for every `R[X]`-module `N`, the quotients
+  `N/f N` by products `f` of cyclotomic polynomials, and the limits of such quotients, are
+  Habiro-complete.
 * `TauCeti.IsHabiroComplete.subsingleton_of_surjective_cyclotomic_smul`: Nakayama's lemma for
   Habiro-complete modules.
 * `TauCeti.isZero_homology_of_habiroComplete_of_cyclotomic_quotient`: cyclotomic reductions detect
@@ -78,9 +101,16 @@ for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the 
 * `TauCeti.isZero_of_habiroComplete_of_isIso_cyclotomic_smul`,
   `TauCeti.isIso_of_habiroComplete_of_isIso_cyclotomic_smul`: cyclotomic conservativity;
   cyclotomic reductions detect zero objects and isomorphisms between Habiro-complete objects.
+* `TauCeti.isLocal_singleFunctor_map_of_isLocalizedModule_powers_X`: a module and its localization
+  at the powers of `X` have the same maps to Habiro-complete objects, hence the same Habiro
+  completion.
+* `TauCeti.IsHabiroComplete.bijective_X_smul`, `TauCeti.isIso_X_smul_id_of_habiroComplete`: the
+  variable acts invertibly on Habiro-complete modules and objects.
 * `Reflective (TauCeti.habiroComplete R).ι`: the Habiro completion, the reflection of `D(R[X])` onto
   the Habiro-complete objects; as an endofunctor of `D(R[X])` it is
   `TauCeti.derivedCompletionAt (TauCeti.xPowSubOneSubmonoid R)`.
+* `TauCeti.habiroCompletionIsoDerivedLimit`: the Habiro completion of `M` is the derived limit of
+  the derived quotients of `M` by `(X - 1)(X² - 1)⋯(X ^ N - 1)`.
 
 ## References
 
@@ -98,7 +128,7 @@ noncomputable section
 
 open CategoryTheory Limits DerivedCategory Polynomial
 
-universe w v u
+universe w w' v u
 
 namespace TauCeti
 
@@ -146,16 +176,41 @@ theorem IsHabiroComplete.of_isDerivedComplete {I : Ideal R[X]} (hM : IsDerivedCo
   exact (hjm ▸ pow_one_sub_dvd_pow_mul_sub_one X m (k / m + 1)).trans
     (Finset.dvd_prod_of_mem (fun j ↦ (X ^ (j + 1) - 1 : R[X])) hj)
 
+/-- A module killed by a product of cyclotomic polynomials, that is by an element of
+`TauCeti.cycloIndex R S` for some set of orders `S`, is Habiro-complete. -/
+theorem IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero {S : Set ℕ} {f : R[X]}
+    (hf : f ∈ cycloIndex R S) (h : ∀ y : M, f • y = 0) : IsHabiroComplete R M := by
+  -- `f` divides a power of some `X ^ m - 1`.
+  obtain ⟨m, hm, hf⟩ := exists_mem_cycloIndex_divisors hf
+  obtain ⟨k, c, hc⟩ :=
+    exists_dvd_X_pow_sub_one_pow (fun n hn _ ↦ Nat.dvd_of_mem_divisors hn) hf
+  refine .of_isDerivedComplete (IsDerivedComplete.of_pow_smul_eq_bot (k := k) ?_) hm
+    (Ideal.mem_span_singleton_self _)
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+  exact Module.IsTorsionBy.smul_top_eq_bot fun y ↦ by rw [hc, mul_smul, h]
+
 /-- A module killed by `X ^ m - 1` for some `m ≥ 1` is Habiro-complete. For instance
 `R[X]/(X - 1)` is Habiro-complete. -/
 theorem IsHabiroComplete.of_smul_eq_zero {m : ℕ} (hm : 0 < m)
-    (h : ∀ y : M, (X ^ m - 1 : R[X]) • y = 0) : IsHabiroComplete R M := by
-  refine .of_isDerivedComplete (IsDerivedComplete.of_pow_smul_eq_bot (k := 1) ?_) hm
-    (Ideal.mem_span_singleton_self _)
-  rw [pow_one, Submodule.ideal_span_singleton_smul, eq_bot_iff]
-  intro y hy
-  obtain ⟨z, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
-  exact (Submodule.mem_bot _).2 (h z)
+    (h : ∀ y : M, (X ^ m - 1 : R[X]) • y = 0) : IsHabiroComplete R M :=
+  .of_mem_cycloIndex_of_smul_eq_zero (X_pow_sub_one_mem_cycloIndex hm subset_rfl) h
+
+/-- The quotient `N/f N` of an `R[X]`-module `N` by a product `f` of cyclotomic polynomials is
+Habiro-complete. -/
+theorem isHabiroComplete_quotient_of_mem_cycloIndex {S : Set ℕ} {f : R[X]}
+    (hf : f ∈ cycloIndex R S) (N : Type*) [AddCommGroup N] [Module R[X] N] :
+    IsHabiroComplete R (N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N)) :=
+  .of_mem_cycloIndex_of_smul_eq_zero hf fun y ↦
+    Module.isTorsionBySet_quotient_ideal_smul N _ (x := y)
+      (a := ⟨_, Ideal.mem_span_singleton_self _⟩)
+
+/-- The limit `lim_i N/(g i)N` of an `R[X]`-module `N` along a family `g` of products of cyclotomic
+polynomials is Habiro-complete. -/
+theorem isHabiroComplete_polyFamilyLimitModule {ι : Type*} {S : Set ℕ} {g : ι → R[X]}
+    (hg : ∀ i, g i ∈ cycloIndex R S) (N : Type*) [AddCommGroup N] [Module R[X] N] :
+    IsHabiroComplete R (PolyFamilyLimitModule g N) :=
+  isHabiroComplete_iff.2 <| PolyFamilyLimitModule.bijective_seqTelescope fun i ↦
+    isHabiroComplete_iff.1 (isHabiroComplete_quotient_of_mem_cycloIndex (hg i) N)
 
 /-- **Nakayama's lemma for Habiro-complete modules.** A Habiro-complete module on which every
 cyclotomic polynomial `Φ_d(X)`, `d ≥ 1`, acts surjectively is zero. Without completeness this
@@ -171,6 +226,13 @@ theorem IsHabiroComplete.subsingleton_of_surjective_cyclotomic_smul (hM : IsHabi
   obtain ⟨z, rfl⟩ := hp y
   obtain ⟨w, rfl⟩ := hq z
   exact ⟨w, mul_smul p q w⟩
+
+/-- The variable `X` acts bijectively on every Habiro-complete module. -/
+theorem IsHabiroComplete.bijective_X_smul (hM : IsHabiroComplete R M) :
+    Function.Bijective fun y : M ↦ (X : R[X]) • y :=
+  (isHabiroComplete_iff.1 hM).bijective_smul_of_dvd_add_one fun k ↦ by
+    rw [sub_add_cancel]
+    exact dvd_pow_self X k.succ_ne_zero
 
 end Module
 
@@ -211,6 +273,21 @@ instance : Reflective (habiroComplete R).ι :=
 
 variable {R} {M : DerivedCategory (ModuleCat.{u} R[X])}
 
+/-- **Inverting `X` does not change the Habiro completion.** Let `f : Y ⟶ Z` be a localization of
+`R[X]`-modules at the powers of `X`. Then every map from `Y` to a Habiro-complete object, with `Y`
+placed in degree zero, factors uniquely through `f`. -/
+theorem isLocal_singleFunctor_map_of_isLocalizedModule_powers_X {Y Z : ModuleCat.{u} R[X]}
+    (f : Y ⟶ Z) [IsLocalizedModule (.powers (X : R[X])) f.hom] :
+    (derivedCompleteAt (xPowSubOneSubmonoid R)).isLocal
+      ((singleFunctor (ModuleCat.{u} R[X]) 0).map f) := by
+  refine isLocal_derivedCompleteAt_singleFunctor_map_of_isLocalizedModule
+    (T := .powers (X : R[X])) (fun s hs t ht ↦ ?_) f
+  rw [xPowSubOneSubmonoid_def] at hs
+  rw [Submonoid.powers_eq_closure] at ht
+  refine IsCoprime.of_mem_closure ?_ hs ht
+  rintro _ ⟨n, rfl⟩ _ rfl
+  exact ⟨-1, X ^ n, by ring⟩
+
 /-- `M` is Habiro-complete if and only if every map from the localization of `R[X]` at all
 `X ^ m - 1`, placed in degree zero, to every shift of `M` vanishes. -/
 theorem habiroComplete_iff : habiroComplete R M ↔ ∀ (n : ℤ)
@@ -250,14 +327,18 @@ theorem habiroComplete_singleFunctor_iff {N : ModuleCat.{u} R[X]} {m : ℤ} :
   let e := ((singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) m).app N).toLinearEquiv
   rw [habiroComplete_iff_isHabiroComplete_homology]
   refine ⟨fun h ↦ (isHabiroComplete_iff_of_linearEquiv e).1 (h m), fun h n ↦ ?_⟩
-  obtain hn | rfl | hn := lt_trichotomy n m
-  · have := ModuleCat.subsingleton_of_isZero
-      (isZero_of_isGE ((singleFunctor (ModuleCat.{u} R[X]) m).obj N) m n hn)
-    exact .of_subsingleton
+  obtain rfl | hn := eq_or_ne n m
   · exact (isHabiroComplete_iff_of_linearEquiv e).2 h
-  · have := ModuleCat.subsingleton_of_isZero
-      (isZero_of_isLE ((singleFunctor (ModuleCat.{u} R[X]) m).obj N) m n hn)
+  · have := ModuleCat.subsingleton_of_isZero (isZero_homologyFunctor_obj_singleFunctor_obj N hn)
     exact .of_subsingleton
+
+/-- A Habiro-complete module, placed in a single degree, is derived complete at the multiplicative
+subset generated by the `X ^ m - 1`. -/
+theorem IsHabiroComplete.derivedCompleteAt_singleFunctor_obj {N : ModuleCat.{u} R[X]}
+    (hN : IsHabiroComplete R N) (m : ℤ) : derivedCompleteAt (xPowSubOneSubmonoid R)
+      ((singleFunctor (ModuleCat.{u} R[X]) m).obj N) := by
+  rw [← habiroComplete_eq_derivedCompleteAt, habiroComplete_singleFunctor_iff]
+  exact hN
 
 /-- An object that is derived complete along `X ^ m - 1` for some `m ≥ 1`, that is, derived
 `I`-complete for an ideal `I` containing it, is Habiro-complete. -/
@@ -311,6 +392,52 @@ theorem isIso_of_habiroComplete_of_isIso_cyclotomic_smul
     (h : ∀ d, 0 < d → IsIso (cyclotomic d R • 𝟙 K)) : IsIso f :=
   (Pretriangulated.Triangle.isZero₃_iff_isIso₁ _ hT).1
     (isZero_of_habiroComplete_of_isIso_cyclotomic_smul (habiroComplete_of_distTriang₃ _ hT hM hN) h)
+
+/-- The variable `X` acts invertibly on every Habiro-complete object of `D(R[X])`. -/
+theorem isIso_X_smul_id_of_habiroComplete (hM : habiroComplete R M) :
+    IsIso ((X : R[X]) • 𝟙 M) := by
+  refine (DerivedCategory.isIso_iff _ _).2 fun n ↦ ?_
+  rw [Functor.map_smul, CategoryTheory.Functor.map_id, ConcreteCategory.isIso_iff_bijective]
+  exact (habiroComplete_iff_isHabiroComplete_homology.1 hM n).bijective_X_smul
+
+section DerivedLimit
+
+open ModuleTower Finset
+
+variable (R) [HasDerivedCategory.{w'} (ModuleTower.{u} R[X])]
+
+/-- **The Habiro completion is the derived limit of the quotients by
+`(X - 1)(X² - 1)⋯(X ^ N - 1)`.**
+For `P_N = ∏_{k < N} (X ^ (k + 1) - 1)`, the Habiro completion of an object `M` of `D(R[X])` is the
+derived limit `Rlim_N M/P_N` of its derived quotients, naturally in `M`. -/
+def habiroCompletionIsoDerivedLimit :
+    derivedCompletionAt (xPowSubOneSubmonoid R) ≅
+      derivedQuotientTower (fun k ↦ (X ^ (k + 1) - 1 : R[X])) ⋙ derivedLimit R[X] :=
+  derivedCompletionAtIsoDerivedLimit _ _ (X_pow_sub_one_mem_xPowSubOneSubmonoid R)
+    (fun i _ hs ↦ exists_dvd_prod_Ico_X_pow_sub_one_of_mem R i hs)
+
+/-- Under `L_H(M) ≅ Rlim_N M/P_N`, the unit of the Habiro completion is the natural map
+`M ⟶ Rlim_N M/P_N`. For a complex `K`, its composite with the projection to `K/P_N` is the canonical
+map `K ⟶ K/P_N`
+(`TauCeti.ModuleTower.toDerivedLimitQuotientTower_app_comp_derivedLimitQuotientTowerπ`). -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtUnit_app_comp_habiroCompletionIsoDerivedLimit_hom_app
+    (M : DerivedCategory (ModuleCat.{u} R[X])) :
+    (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app M ≫
+        (habiroCompletionIsoDerivedLimit R).hom.app M =
+      (toDerivedLimitQuotientTower fun k ↦ (X ^ (k + 1) - 1 : R[X])).app M :=
+  derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoDerivedLimit_hom_app _ _ _ _ M
+
+/-- `M` is Habiro-complete if and only if it is the derived limit of its derived quotients by the
+products `(X - 1)(X² - 1)⋯(X ^ N - 1)`. -/
+theorem isIso_toDerivedLimitQuotientTower_app_iff_habiroComplete
+    (M : DerivedCategory (ModuleCat.{u} R[X])) :
+    IsIso ((toDerivedLimitQuotientTower fun k ↦ (X ^ (k + 1) - 1 : R[X])).app M) ↔
+      habiroComplete R M :=
+  isIso_toDerivedLimitQuotientTower_app_iff _ _ (X_pow_sub_one_mem_xPowSubOneSubmonoid R)
+    (fun i _ hs ↦ exists_dvd_prod_Ico_X_pow_sub_one_of_mem R i hs) M
+
+end DerivedLimit
 
 end Derived
 

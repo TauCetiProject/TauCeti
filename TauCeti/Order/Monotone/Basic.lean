@@ -50,6 +50,10 @@ An injective function is weakly increasing on every level set of a map `f` exact
 strictly increasing on every level set of `f`
 (`Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt`).
 
+If a map to a linear order is injective on every level set of `f`, so is every map that is strictly
+increasing along it on every level set of `f`
+(`Function.Injective.prodMk_of_forall_lt_imp_lt`).
+
 A monotone map applied coordinatewise is monotone on functions (`Monotone.comp_left`), so
 Mathlib's `Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` apply to it:
 it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both bounds when `l ≤ u`.
@@ -127,6 +131,17 @@ theorem Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt {ι α β : Typ
     (∀ ⦃a b⦄, a ≤ b → f a = f b → u a ≤ u b) ↔ ∀ ⦃a b⦄, a < b → f a = f b → u a < u b :=
   ⟨fun h _ _ hab heq ↦ (h hab.le heq).lt_of_ne (hu.ne hab.ne), fun h _ _ hab heq ↦
     hab.eq_or_lt.elim (fun e ↦ e ▸ le_rfl) fun hlt ↦ (h hlt heq).le⟩
+
+/-- Let `l` be a map to a linear order that is injective on every level set of `f`. If `u` is
+strictly increasing along `l` on every level set of `f`, then `u` is injective on every level set
+of `f`. -/
+theorem Function.Injective.prodMk_of_forall_lt_imp_lt {ι α β γ : Type*} [LinearOrder β]
+    [Preorder γ] {f : ι → α} {l : ι → β} {u : ι → γ} (hl : Injective fun a ↦ (f a, l a))
+    (hu : ∀ a b, f a = f b → l a < l b → u a < u b) : Injective fun a ↦ (f a, u a) := fun a b h ↦ by
+  obtain ⟨hf, hab⟩ := Prod.ext_iff.1 h
+  refine hl (Prod.ext hf (le_antisymm (not_lt.1 fun hlt ↦ ?_) (not_lt.1 fun hlt ↦ ?_)))
+  · exact (hu b a hf.symm hlt).ne' hab
+  · exact (hu a b hf hlt).ne hab
 
 /-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
 theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}

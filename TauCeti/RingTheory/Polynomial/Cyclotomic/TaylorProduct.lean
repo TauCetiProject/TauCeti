@@ -74,9 +74,11 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.coord_algebraMap`, `TauCeti.TaylorProduct.coord_one`,
   `TauCeti.TaylorProduct.coord_single_monomial`: coordinates of constant collections, and of a
   single monomial `a u ^ k` in one order.
-* `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_id`,
-  `TauCeti.TaylorProduct.map_comp`, `TauCeti.TaylorProduct.map_map`: coefficient naturality and
-  functoriality.
+* `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_algebraMap`,
+  `TauCeti.TaylorProduct.map_id`, `TauCeti.TaylorProduct.map_comp`,
+  `TauCeti.TaylorProduct.map_map`: coefficient naturality and functoriality.
+* `TauCeti.TaylorProduct.map_apply_inj`: an injective coefficient change is injective on each
+  component.
 * `TauCeti.TaylorProduct.mem_weightIdeal_iff_coeff_eq_zero`: the weight condition.
 * `TauCeti.TaylorProduct.weightIdeal_eq_span`, `TauCeti.TaylorProduct.weightIdeal_antitone`,
   `TauCeti.TaylorProduct.weightIdeal_zero`, `TauCeti.TaylorProduct.weightIdeal_one`,
@@ -85,8 +87,9 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.map_mem_weightIdeal`, `TauCeti.TaylorProduct.weightIdeal_le_comap`:
   coefficient change preserves the filtration, so it passes to the quotients by `P_{R,N}`.
 * `TauCeti.TaylorProduct.finite_jetIndex`, `TauCeti.TaylorProduct.instFiniteJetIndex`,
-  `TauCeti.TaylorProduct.ker_jet`, `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are
-  finitely many, also as a type, cut out exactly `P_{R,N}`, and take every value.
+  `TauCeti.TaylorProduct.instFintypeJetIndex`, `TauCeti.TaylorProduct.ker_jet`,
+  `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are finitely many, also as a type,
+  cut out exactly `P_{R,N}`, and take every value.
 * `TauCeti.TaylorProduct.mk_eq_mk_iff_coeff_eq`: the class modulo `P_{R,N}` records exactly the
   coefficients of weight less than `N`.
 * `TauCeti.TaylorProduct.isCompleteFiltration_weightIdeal`: the weighted Taylor filtration is
@@ -230,6 +233,14 @@ theorem coord_map (f : R →+* S) (m : ℕ+) (k j : ℕ) (x : TaylorProduct R) :
   rw [← Polynomial.coeff_map, Polynomial.map_modByMonic f (cyclotomic.monic _ R),
     Polynomial.map_cyclotomic]
 
+/-- Extension of coefficients carries constant collections to constant collections. -/
+@[simp]
+theorem map_algebraMap (f : R →+* S) (r : R) :
+    map f (algebraMap R (TaylorProduct R) r) = algebraMap S (TaylorProduct S) (f r) :=
+  ext_coord fun m k j _ ↦ by
+    rw [coord_map, coord_algebraMap, coord_algebraMap]
+    split_ifs <;> simp
+
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (TaylorProduct R) :=
   RingHom.ext fun _ ↦ ext_coord fun _ _ _ _ ↦ by simp
@@ -242,6 +253,13 @@ theorem map_comp (g : S →+* T) (f : R →+* S) : map (g.comp f) = (map g).comp
 theorem map_map (g : S →+* T) (f : R →+* S) (x : TaylorProduct R) :
     map g (map f x) = map (g.comp f) x :=
   (RingHom.congr_fun (map_comp g f) x).symm
+
+/-- An injective coefficient change is injective on each component. -/
+theorem map_apply_inj {f : R →+* S} (hf : Function.Injective f) {x y : TaylorProduct R} {m : ℕ+} :
+    map f x m = map f y m ↔ x m = y m := by
+  rw [map_apply, map_apply]
+  exact (PowerSeries.map_injective _ (AdjoinRoot.map_injective hf (cyclotomic.monic _ R)
+    (Polynomial.map_cyclotomic (m : ℕ) f).symm)).eq_iff
 
 end Map
 
@@ -350,6 +368,10 @@ theorem finite_jetIndex (N : ℕ) : (jetIndex N).Finite := by
 /-- The jet coordinates at each precision form a finite type. -/
 instance instFiniteJetIndex (N : ℕ) : Finite (jetIndex N) :=
   (finite_jetIndex N).to_subtype
+
+/-- The jet coordinates at each precision can be summed over, as in matrix products. -/
+noncomputable instance instFintypeJetIndex (N : ℕ) : Fintype (jetIndex N) :=
+  .ofFinite _
 
 /-- The jet coordinate vector at precision `N`: the reduced coordinates `γ_{m,k+1,j}` of weight
 `m (k + 1) < N`. -/
