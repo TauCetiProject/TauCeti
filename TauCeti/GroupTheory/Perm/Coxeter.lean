@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
+public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.GroupTheory.Coxeter.ExchangeCondition
 public import TauCeti.GroupTheory.Perm.Inversion
@@ -505,6 +506,40 @@ theorem permCoxeterSystem_wordProd_finRange :
   rw [permCoxeterSystem_wordProd, h, coe_finRotate]
   simp only [Fin.ext_iff, Fin.val_last]
   split_ifs <;> omega
+
+private theorem val_wordProd_drop_finRange {n r : ℕ} (hr : r ≤ n) (x : Fin (n + 1)) :
+    ((permCoxeterSystem (n + 1)).wordProd ((List.finRange (n + 1 - 1)).drop r) x : ℕ) =
+      if (x : ℕ) = n then r else if (x : ℕ) < r then x else (x : ℕ) + 1 := by
+  induction hr using Nat.decreasingInduction with
+  | of_succ r hr ih =>
+    have hlt : r < n + 1 - 1 := by omega
+    rw [List.drop_eq_getElem_cons (by simpa using hlt), List.getElem_finRange, Fin.cast_mk,
+      CoxeterSystem.wordProd_cons, Equiv.Perm.mul_apply]
+    rw [permCoxeterSystem_simple, val_transposition_apply, ih]
+    by_cases hx : (x : ℕ) = n <;> by_cases hxr : (x : ℕ) < r + 1 <;>
+      simp only [hx, hxr, ite_true, ite_false] <;> split_ifs <;> omega
+  | self =>
+    rw [List.drop_of_length_le (by simp), CoxeterSystem.wordProd_nil, Equiv.Perm.one_apply]
+    split <;> first | assumption | (split <;> omega)
+
+/-- An ascending suffix of the simple-transposition word cyclically rotates its interval,
+from the first index of the suffix to the last letter. -/
+theorem permCoxeterSystem_wordProd_drop_finRange (r : Fin (n + 1)) :
+    (permCoxeterSystem (n + 1)).wordProd ((List.finRange (n + 1 - 1)).drop r) =
+      Fin.cycleIcc r (Fin.last n) := by
+  ext x
+  rw [val_wordProd_drop_finRange (Nat.le_of_lt_succ r.isLt)]
+  by_cases hx : x = Fin.last n
+  · subst x
+    rw [Fin.cycleIcc_of_last (Fin.le_last r)]
+    simp
+  · have hlt : x < Fin.last n := lt_of_le_of_ne (Fin.le_last x) hx
+    have hx' : (x : ℕ) ≠ n := by simpa using Fin.val_ne_of_ne hx
+    rw [ite_eq_right hx']
+    by_cases hr : x < r
+    · rw [Fin.cycleIcc_of_lt hr, ite_eq_left (Fin.lt_def.mp hr)]
+    · rw [Fin.cycleIcc_of_ge_of_lt (le_of_not_gt hr) hlt, ite_eq_right (mt Fin.lt_def.mpr hr),
+        Fin.val_add_one_of_lt' (by simpa using Nat.succ_lt_succ (Fin.lt_def.mp hlt))]
 
 /-- Reversing the natural word of adjacent transpositions gives the inverse cyclic rotation. -/
 theorem permCoxeterSystem_wordProd_reverse_finRange :
