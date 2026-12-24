@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 The diagonal gauge with entry `(X - a)^m` at coordinate `i` acts by
 `G(qX) A G(X)⁻¹`. For fixed `i` and `a` these transformations compose by adding
-exponents. Their determinant multiplier is the corresponding ratio of linear factors.
+exponents. Their determinant multiplier is `((qX - a)/(X - a))^m`.
 
 ## Main results
 
