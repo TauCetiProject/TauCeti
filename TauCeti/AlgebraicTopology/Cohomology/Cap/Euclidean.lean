@@ -13,13 +13,13 @@ public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
-# Capping with a generating class of a star-convex compact subset of a vector space
+# Capping with a generating class of a bounded star-convex subset of a vector space
 
 Let `F` be a finite-dimensional real normed space of dimension `d`, let `G` be a module free of rank
-one over a commutative ring `Λ`, and let `K ⊆ F` be compact and star-convex about a point `y ∈ K`.
+one over a commutative ring `Λ`, and let `K ⊆ F` be bounded and star-convex about a point `y ∈ K`.
 Let `γ ∈ H_d(F, F ∖ K; G)` be a class whose restriction to `y` generates the local homology
-`H_d(F, F ∖ {y}; G)`, for instance the fundamental class along `K` of a homological orientation of
-`F`. Capping with `γ` is bijective
+`H_d(F, F ∖ {y}; G)`, for instance, for compact `K`, the fundamental class along `K` of a
+homological orientation of `F`. Capping with `γ` is bijective
 
 `Hᵖ(F, F ∖ K; G, L) ⟶ H_q(F; L)`,  `p + q = d`,
 
@@ -47,7 +47,7 @@ with the local cohomology generator selected by `ω` gives a class of augmentati
 * `Orientation.singularCap_localCohomologyClass_localOrientation`: `ε (μ₀ ⌢ u₀) = 1` for the local
   orientation `μ₀` and the local cohomology generator `u₀` selected by an orientation.
 * `TauCeti.bijective_singularCapWith_of_starConvex`: capping with a class generating the local
-  homology at the centre of a compact star-convex set is bijective in all degrees.
+  homology at the centre of a bounded star-convex set is bijective in all degrees.
 
 ## References
 
