@@ -210,7 +210,7 @@ private theorem exists_dgStep_sq_inner_error_le_of_reference (m r : ℕ) {B : �
   have h := hc.sq_inner_sub_le_of_reference hbound hmode (mul_nonneg hk.le hlam) hv' heq'
   have hp := mul_le_mul_of_nonneg_left (hproj v hv)
     (mul_nonneg hB (pow_nonneg (mul_nonneg hk.le hlam) (r + 1)))
-  have hs := mul_integral_norm_iteratedDeriv_comp_add_mul_sq (m + 1) hu a k 0 1
+  have hs := mul_integral_norm_iteratedDeriv_comp_add_mul_sq (m + 1) u a k 0 1
   simp only [Real.norm_eq_abs, sq_abs, mul_zero, add_zero, mul_one] at hs
   have hsc : B * (k * lam) ^ (r + 1) *
       (C * ∫ t in (0 : ℝ)..1, (iteratedDeriv (m + 1) v t) ^ 2) =

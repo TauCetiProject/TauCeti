@@ -7,14 +7,14 @@ module
 
 public import TauCeti.NumericalAnalysis.Parabolic.DGStep
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Calculus.IteratedDeriv.Integral
+import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.Completion
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.InnerProductSpace.Completion
-import Mathlib.Analysis.InnerProductSpace.Positive
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
 # Error of discontinuous Galerkin time stepping between the nodes
@@ -31,8 +31,6 @@ Neither symmetry nor finite dimension nor completeness is needed.
 
 ## Main results
 
-* `exists_norm_dgPoly_le_mul_integral_norm`: a local polynomial and its derivative are bounded on
-  `[0, 1]` by the integral norm of the polynomial.
 * `exists_norm_dgPoly_add_norm_le`: stability of a step `U`, bounding both `U` and `k A U`
   uniformly in time, in `A` and in `k`.
 * `exists_dgStep_norm_error_le`: the error of one step from an arbitrary initial value.
@@ -65,89 +63,6 @@ open MeasureTheory Polynomial Set UniformSpace
 open scoped InnerProductSpace
 
 namespace TauCeti
-
-/-! ### Coefficients of a local polynomial -/
-
-/-- The monomial moments on `[0, 1]` determine a scalar polynomial of degree less than `q`. -/
-private theorem eq_zero_of_forall_integral_pow_mul_dgPoly_eq_zero {q : ℕ} {c : Fin q → ℝ}
-    (h : ∀ j : Fin q, ∫ t in (0 : ℝ)..1, t ^ (j : ℕ) * dgPoly c t = 0) : c = 0 := by
-  let p : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm c
-  have hp (t : ℝ) : (p : ℝ[X]).eval t = dgPoly c t := by
-    rw [eval_eq_sum_degreeLTEquiv p.property, dgPoly_apply]
-    simp [p, mul_comm]
-  have hself : ∫ t in (0 : ℝ)..1, dgPoly c t * (p : ℝ[X]).eval t = 0 :=
-    integral_mul_eval_eq_zero_of_moments (m := q)
-      ((continuous_dgPoly c).intervalIntegrable 0 1)
-      (fun i hi ↦ by simpa only [mul_comm] using h ⟨i, hi⟩) p.property
-  have hp0 : (p : ℝ[X]) = 0 := by
-    by_contra hne
-    have hpos := integral_eval_pos (p := (p : ℝ[X]) ^ 2) (pow_ne_zero 2 hne) zero_lt_one
-      fun t _ ↦ by simpa using sq_nonneg _
-    simp only [hp, sq, eval_mul] at hpos hself
-    exact hpos.ne' hself
-  simpa [p] using hp0
-
-/-- The coefficients of a local DG polynomial of degree less than `q` are bounded by its integral
-norm on `[0, 1]`, with a constant that depends only on `q`. -/
-theorem exists_norm_coeff_le_mul_integral_norm_dgPoly (q : ℕ) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (c : Fin q → E)
-      (i : Fin q), ‖c i‖ ≤ K * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
-  -- The moment map is injective on a finite-dimensional space, so it is bounded below.
-  let T : (Fin q → ℝ) →ₗ[ℝ] (Fin q → ℝ) :=
-    { toFun := fun c j ↦ ∫ t in (0 : ℝ)..1, t ^ (j : ℕ) * dgPoly c t
-      map_add' := fun c d ↦ by
-        ext j
-        simp only [dgPoly_add, mul_add, Pi.add_apply]
-        exact intervalIntegral.integral_add
-          (by apply Continuous.intervalIntegrable; fun_prop)
-          (by apply Continuous.intervalIntegrable; fun_prop)
-      map_smul' := fun r c ↦ by
-        ext j
-        simp only [dgPoly_smul, smul_eq_mul, mul_left_comm, Pi.smul_apply, RingHom.id_apply,
-          intervalIntegral.integral_const_mul] }
-  have hker : LinearMap.ker T = ⊥ := LinearMap.ker_eq_bot'.2 fun c hc ↦
-    eq_zero_of_forall_integral_pow_mul_dgPoly_eq_zero fun j ↦ congrFun hc j
-  obtain ⟨K, -, hK⟩ := T.exists_antilipschitzWith hker
-  refine ⟨K, K.coe_nonneg, fun E _ _ c i ↦ ?_⟩
-  obtain ⟨φ, hφ, hφi⟩ := exists_dual_vector'' ℝ (c i)
-  have hbound (t : ℝ) : ‖dgPoly (fun i ↦ φ (c i)) t‖ ≤ ‖dgPoly c t‖ := by
-    rw [← φ.map_dgPoly]
-    exact φ.le_of_opNorm_le_of_le hφ le_rfl |>.trans_eq (one_mul _)
-  have hnonneg : 0 ≤ ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ :=
-    intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ norm_nonneg _
-  have hT : ‖T fun i ↦ φ (c i)‖ ≤ ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
-    refine (pi_norm_le_iff_of_nonneg hnonneg).2 fun j ↦ ?_
-    refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
-      (.of_forall fun t ht ↦ ?_) (by apply Continuous.intervalIntegrable; fun_prop)
-    rw [norm_mul, norm_pow, Real.norm_of_nonneg ht.1.le]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ ht.1.le ht.2)).trans (hbound t)
-  calc ‖c i‖ = ‖φ (c i)‖ := by rw [hφi]; simp
-    _ ≤ ‖fun i ↦ φ (c i)‖ := norm_le_pi_norm (fun i ↦ φ (c i)) i
-    _ ≤ K * ‖T fun i ↦ φ (c i)‖ := by
-      simpa using hK.le_mul_dist (fun i ↦ φ (c i)) 0
-    _ ≤ _ := by gcongr
-
-/-- On `[0, 1]` a local DG polynomial of degree less than `q` and its derivative are bounded by the
-integral norm of the polynomial, with a constant that depends only on `q`. -/
-theorem exists_norm_dgPoly_le_mul_integral_norm (q : ℕ) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (c : Fin q → E),
-      ∀ τ ∈ Icc (0 : ℝ) 1, ‖dgPoly c τ‖ ≤ K * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ ∧
-        ‖dgPolyDeriv c τ‖ ≤ K * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
-  obtain ⟨K, hK, h⟩ := exists_norm_coeff_le_mul_integral_norm_dgPoly q
-  refine ⟨∑ i : Fin q, ((i : ℝ) + 1) * K, by positivity, fun E _ _ c τ hτ ↦ ?_⟩
-  have hsum (a : Fin q → ℝ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ (i : ℝ) + 1) :
-      ‖∑ i, a i • c i‖ ≤ (∑ i : Fin q, ((i : ℝ) + 1) * K) * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
-    rw [Finset.sum_mul]
-    refine norm_sum_le_of_le _ fun i _ ↦ ?_
-    rw [norm_smul, Real.norm_of_nonneg (ha i).1, mul_assoc]
-    exact mul_le_mul (ha i).2 (h E c i) (norm_nonneg _) (by positivity)
-  have hpow (n : ℕ) : 0 ≤ τ ^ n ∧ τ ^ n ≤ 1 := ⟨pow_nonneg hτ.1 n, pow_le_one₀ hτ.1 hτ.2⟩
-  constructor
-  · rw [dgPoly_apply]
-    exact hsum _ fun i ↦ ⟨(hpow i).1, (hpow i).2.trans (by simp)⟩
-  · rw [dgPolyDeriv_apply]
-    refine hsum _ fun i ↦ ⟨mul_nonneg i.val.cast_nonneg (hpow _).1, ?_⟩
-    exact (mul_le_of_le_one_right i.val.cast_nonneg (hpow _).2).trans (by simp)
 
 /-! ### Stability of the step -/
 
@@ -294,7 +209,7 @@ theorem exists_norm_dgPoly_add_norm_le (q : ℕ) :
   obtain ⟨d', hd'⟩ := exists_dgPoly_eq_dgPolyDeriv c
   let d : Fin q → S := d' + k • fun i ↦ A (c i)
   have hd (t : ℝ) : dgPoly d t = dgPolyDeriv c t + k • A (dgPoly c t) := by
-    simp [d, hd', A.map_dgPoly]
+    simp [d, hd', map_dgPoly]
   obtain ⟨t₀, ht₀, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 zero_le_one)
     (continuous_dgPoly c).norm.continuousOn (s := Icc (0 : ℝ) 1)
   obtain ⟨t₁, ht₁, hmax'⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 zero_le_one)
@@ -350,6 +265,11 @@ private theorem dgPolyDeriv_taylorCoeffs (m : ℕ) (v : ℝ → E) (τ : ℝ) :
   push_cast
   field_simp
 
+/-- The Taylor polynomial of a constant function has zero derivative. -/
+private theorem dgPolyDeriv_taylorCoeffs_const (m : ℕ) (x : E) (τ : ℝ) :
+    dgPolyDeriv (taylorCoeffs (m + 1) fun _ ↦ x) τ = 0 := by
+  simp [dgPolyDeriv_taylorCoeffs, dgPoly_apply, taylorCoeffs]
+
 /-- The Taylor polynomial at `0` of a function of class `C^(m+1)` approximates the function on
 `[0, 1]` up to a uniform bound of the `(m+1)`st derivative. -/
 private theorem norm_sub_dgPoly_taylorCoeffs_le {N : ℝ} (m : ℕ) {v : ℝ → E}
@@ -389,55 +309,6 @@ end Taylor
 
 /-! ### The error between the nodes -/
 
-/-- The resolvent `G = (1 + k A)⁻¹` of a bounded accretive operator on a Hilbert space commutes
-with `A`, and both `G` and `k A G` are contractions. -/
-private theorem exists_resolvent {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S]
-    [CompleteSpace S] {A : S →L[ℝ] S} (hA : ∀ y, 0 ≤ ⟪A y, y⟫_ℝ) {k : ℝ} (hk : 0 ≤ k) :
-    ∃ G : S →L[ℝ] S, (∀ y, G y + k • A (G y) = y) ∧ (∀ y, G (A y) = A (G y)) ∧
-      (∀ y, ‖G y‖ ≤ ‖y‖) ∧ ∀ y, ‖k • A (G y)‖ ≤ ‖y‖ := by
-  have hunit : IsUnit (1 + k • A) :=
-    ContinuousLinearMap.isUnit_of_forall_le_norm_inner_map _ one_pos fun y ↦ by
-      refine le_trans ?_ (le_abs_self _)
-      simpa [inner_add_left, real_inner_smul_left] using mul_nonneg hk (hA y)
-  obtain ⟨B, hB⟩ := hunit
-  have hright (y : S) : (↑B⁻¹ : S →L[ℝ] S) y + k • A ((↑B⁻¹ : S →L[ℝ] S) y) = y := by
-    simpa [hB] using congrArg (· y) B.mul_inv
-  have hcomm : Commute (↑B⁻¹ : S →L[ℝ] S) A :=
-    Commute.units_inv_left (by
-      rw [hB]
-      exact (Commute.one_left A).add_left ((Commute.refl A).smul_left k))
-  have hsq (y : S) : ‖(↑B⁻¹ : S →L[ℝ] S) y‖ ^ 2 + ‖k • A ((↑B⁻¹ : S →L[ℝ] S) y)‖ ^ 2 ≤
-      ‖y‖ ^ 2 := by
-    conv_rhs => rw [← hright y, norm_add_sq_real]
-    rw [real_inner_comm, real_inner_smul_left]
-    linarith [mul_nonneg hk (hA ((↑B⁻¹ : S →L[ℝ] S) y))]
-  exact ⟨↑B⁻¹, hright, fun y ↦ congrArg (· y) hcomm.eq,
-    fun y ↦ le_of_sq_le_sq (by linarith [hsq y, sq_nonneg ‖k • A ((↑B⁻¹ : S →L[ℝ] S) y)‖])
-      (norm_nonneg y),
-    fun y ↦ le_of_sq_le_sq (by linarith [hsq y, sq_nonneg ‖(↑B⁻¹ : S →L[ℝ] S) y‖])
-      (norm_nonneg y)⟩
-
-/-- A DG step with continuous load is a DG step in the completion of the trial space. -/
-private theorem IsDGStep.completion {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S]
-    {A : S →L[ℝ] S} {k : ℝ} {g : ℝ → S} {x : S} {q : ℕ} {c : Fin q → S}
-    (hc : IsDGStep A k g x c) (hg : Continuous g) :
-    IsDGStep A.completion k (fun τ ↦ (g τ : Completion S)) x fun i ↦ (c i : Completion S) := by
-  obtain ⟨hq, -, heq⟩ := isDGStep_iff.1 hc
-  have hg' : Continuous fun τ ↦ (g τ : Completion S) := (Completion.continuous_coe S).comp hg
-  refine isDGStep_iff.2 ⟨hq, fun l ψ ↦ Continuous.intervalIntegrable (by fun_prop) _ _,
-    fun l ψ ↦ ?_⟩
-  induction ψ using Completion.induction_on with
-  | hp =>
-    refine isClosed_eq (.add ?_ (by split_ifs <;> fun_prop)) (continuous_const.mul ?_) <;>
-    · apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      fun_prop
-  | ih ψ =>
-    have hpoly (τ : ℝ) := (Completion.toComplL : S →L[ℝ] Completion S).map_dgPoly c τ
-    have hderiv (τ : ℝ) := (Completion.toComplL : S →L[ℝ] Completion S).map_dgPolyDeriv c τ
-    simp only [Completion.coe_toComplL] at hpoly hderiv
-    simpa only [← hpoly, ← hderiv, ContinuousLinearMap.completion_apply_coe,
-      ← Completion.coe_sub, Completion.inner_coe] using heq l ψ
-
 /-- Stability of the DG step for a load of the form `k g = r₁ + k A r₂`, in terms of uniform
 bounds for `r₁` and `r₂` alone. -/
 private theorem exists_norm_dgPoly_le_of_smul_load_eq (q : ℕ) :
@@ -449,36 +320,47 @@ private theorem exists_norm_dgPoly_le_of_smul_load_eq (q : ℕ) :
       ∀ τ ∈ Icc (0 : ℝ) 1, ‖dgPoly c τ‖ ≤ C * (‖x‖ + 2 * N) := by
   obtain ⟨C, hC, hstab⟩ := exists_norm_dgPoly_add_norm_le q
   refine ⟨C, hC, fun S _ _ A hA k hk g x c hc hg r₁ r₂ N hr hr₁ hr₂ τ hτ ↦ ?_⟩
+  -- On the completion, `B = k A` is accretive and `G = (1 + B)⁻¹` commutes with `A`.
   have hA' (y : Completion S) : 0 ≤ ⟪A.completion y, y⟫_ℝ := by
-    induction y using Completion.induction_on with
-    | hp => exact isClosed_le continuous_const (by fun_prop)
-    | ih y => simpa only [ContinuousLinearMap.completion_apply_coe, Completion.inner_coe] using hA y
-  obtain ⟨G, hG, hGA, hG1, hG2⟩ := exists_resolvent hA' hk
+    simpa using A.mul_norm_sq_le_re_inner_completion_apply (c := 0) (by simpa using hA) y
+  set B : Completion S →L[ℝ] Completion S := k • A.completion
+  have hB (y : Completion S) : 0 ≤ RCLike.re ⟪B y, y⟫_ℝ := by
+    simpa [B, real_inner_smul_left] using mul_nonneg hk (hA' y)
+  set G := Ring.inverse (1 + B)
+  have hG (y : Completion S) : G y + B (G y) = y :=
+    ContinuousLinearMap.apply_ringInverse_apply (B.isUnit_one_add_of_re_inner_nonneg hB) y
+  have hGA (y : Completion S) : G (A.completion y) = A.completion (G y) :=
+    have hcomm : Commute A.completion (1 + B) :=
+      (Commute.one_right _).add_right ((Commute.refl _).smul_right k)
+    (congrArg (· y) hcomm.ringInverse_right.eq).symm
+  have hG1 (y : Completion S) : ‖G y‖ ≤ ‖y‖ :=
+    B.norm_ringInverse_one_add_apply_le_of_re_inner_nonneg hB y
+  have hG2 (y : Completion S) : ‖B (G y)‖ ≤ ‖y‖ :=
+    B.norm_apply_ringInverse_one_add_apply_le_of_re_inner_nonneg hB y
+  -- The resolvent turns the load into one that is bounded by `r₁` and `r₂` alone.
+  have hGg : ∀ t ∈ Icc (0 : ℝ) 1, k • G (g t : Completion S) = G (r₁ t) + B (G (r₂ t)) :=
+    fun t ht ↦
+    calc k • G (g t : Completion S) = G ((k • g t : S) : Completion S) := by
+          rw [Completion.coe_smul, map_smul]
+      _ = G (r₁ t + k • A.completion (r₂ t)) := by
+          rw [hr t ht, Completion.coe_add, Completion.coe_smul,
+            ContinuousLinearMap.completion_apply_coe]
+      _ = G (r₁ t) + B (G (r₂ t)) := by rw [map_add, map_smul, hGA, smul_apply]
   have hload : ∀ t ∈ Icc (0 : ℝ) 1, ‖k • G (g t : Completion S)‖ ≤ 2 * N := fun t ht ↦ by
-    rw [← map_smul, ← Completion.coe_smul, hr t ht, Completion.coe_add, Completion.coe_smul,
-      ← ContinuousLinearMap.completion_apply_coe, map_add, map_smul, hGA, two_mul]
+    rw [hGg t ht, two_mul]
     exact norm_add_le_of_le ((hG1 _).trans ((Completion.norm_coe _).trans_le (hr₁ t ht)))
       ((hG2 _).trans ((Completion.norm_coe _).trans_le (hr₂ t ht)))
-  have hV := hstab _ A.completion hA' k hk _ _ _ ((hc.completion hg).map G hGA) (2 * N) hload τ hτ
-  rw [← G.map_dgPoly] at hV
-  have hpoly := (Completion.toComplL : S →L[ℝ] Completion S).map_dgPoly c τ
-  simp only [Completion.coe_toComplL] at hpoly
-  calc ‖dgPoly c τ‖ = ‖dgPoly (fun i ↦ (c i : Completion S)) τ‖ := by
-        rw [← hpoly, Completion.norm_coe]
-    _ ≤ _ := by
-        conv_lhs => rw [← hG (dgPoly (fun i ↦ (c i : Completion S)) τ)]
+  have hV := hstab _ A.completion hA' k hk _ _ _
+    ((hc.completion (hg.intervalIntegrable 0 1)).map G hGA) (2 * N) hload τ hτ
+  rw [← map_dgPoly G, ← coe_dgPoly] at hV
+  calc ‖dgPoly c τ‖ = ‖((dgPoly c τ : S) : Completion S)‖ := (Completion.norm_coe _).symm
+    _ ≤ ‖G (dgPoly c τ : S)‖ + ‖B (G (dgPoly c τ : S))‖ := by
+        conv_lhs => rw [← hG (dgPoly c τ : S)]
         exact norm_add_le _ _
     _ ≤ C * (‖G x‖ + 2 * N) := hV
     _ ≤ C * (‖x‖ + 2 * N) := by
         gcongr
         exact (hG1 _).trans_eq (Completion.norm_coe x)
-
-/-- Rescaling time by `k` multiplies the `j`th derivative by `k ^ j`. -/
-private theorem iteratedDeriv_comp_add_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {j : ℕ} {u : ℝ → E} (hu : ContDiff ℝ j u) (a k t : ℝ) :
-    iteratedDeriv j (fun s ↦ u (a + k * s)) t = k ^ j • iteratedDeriv j u (a + k * t) := by
-  have h : ContDiff ℝ j fun s ↦ u (a + s) := hu.comp (by fun_prop)
-  rw [iteratedDeriv_comp_const_smul h k, iteratedDeriv_comp_const_add]
 
 /-- **Error of one DG step on the whole time interval.** For degree less than `q` there is a
 constant `C`, depending only on `q`, with the following property. Let `A` be a bounded accretive
@@ -501,19 +383,19 @@ theorem exists_dgStep_norm_error_le (q : ℕ) :
   have hmem {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : a + k * t ∈ Icc a (a + k) :=
     ⟨by linarith [mul_nonneg hk ht.1], by linarith [mul_le_of_le_one_right hk ht.2]⟩
   have hderiv (t : ℝ) : deriv v t = k • deriv u (a + k * t) := by
-    simpa using iteratedDeriv_comp_add_mul (j := 1) (hu.of_le (by simp)) a k t
+    simpa using iteratedDeriv_comp_add_mul 1 u a k t
   set N := k ^ (m + 1) * M
   have hN : ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedDeriv (m + 1) v t‖ ≤ N := fun t ht ↦ by
-    rw [iteratedDeriv_comp_add_mul hu, norm_smul, Real.norm_of_nonneg (by positivity)]
+    rw [iteratedDeriv_comp_add_mul, norm_smul, Real.norm_of_nonneg (by positivity)]
     exact mul_le_mul_of_nonneg_left (hM _ (hmem ht)) (by positivity)
   set e := taylorCoeffs (m + 1) v with he
-  -- The Taylor polynomial is the DG step for its own residual `ge`.
+  -- The Taylor polynomial is the DG step for its own residual `ge`. A step sees only `k • ge`; for
+  -- `k = 0` the factor `k⁻¹` is lost, but then `v` is constant and `dgPolyDeriv e` vanishes.
   let ge : ℝ → S := fun t ↦ k⁻¹ • dgPolyDeriv e t + A (dgPoly e t)
   have hge (t : ℝ) : k • ge t = dgPolyDeriv e t + k • A (dgPoly e t) := by
     rcases eq_or_ne k 0 with rfl | hk0
     · have hconst : v = fun _ ↦ u a := by ext; simp [v]
-      simp only [zero_smul, add_zero, dgPolyDeriv_taylorCoeffs, he, hconst, deriv_const']
-      simp [dgPoly_apply, taylorCoeffs]
+      simp only [zero_smul, add_zero, he, hconst, dgPolyDeriv_taylorCoeffs_const]
     · simp [ge, smul_smul, hk0]
   let g : ℝ → S := fun t ↦ deriv u (a + k * t) + A (u (a + k * t))
   have hu' : Continuous (deriv u) := hu.continuous_deriv (by simp)
