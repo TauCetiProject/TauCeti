@@ -87,7 +87,7 @@ variable (R m) in
 theorem isAlt_twistedPi_JAntidiag (hσ : σ.Involutive) :
     (LinearMap.BilinForm.twistedPi (fun _ ↦ toBilin' (JAntidiag m R)) σ).IsAlt :=
   LinearMap.BilinForm.isAlt_twistedPi hσ
-    (fun _ x y ↦ congr($((isAlt_toBilin'_JAntidiag R).add_flip_eq_zero) x y))
+    (fun _ x y ↦ by rw [← (isAlt_toBilin'_JAntidiag R).neg_eq x y, add_neg_cancel])
     fun _ _ ↦ isAlt_toBilin'_JAntidiag R
 
 /-! ### The embedding in the isotropic Grassmannian -/

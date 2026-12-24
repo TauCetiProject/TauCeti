@@ -426,13 +426,15 @@ theorem stableLocus_piBaseChange_eq_bot_iff (P : ∀ i, G(k i, A ⊗[R] M i; A))
   have h (x : A ⊗[R] (∀ i, M i)) :
       (LinearMap.single R M j ∘ₗ f ∘ₗ LinearMap.proj i).baseChange A x ∈
           (piBaseChange P).toSubmodule ↔
-        f.baseChange A ((LinearMap.proj i).baseChange A x) ∈ (P j).toSubmodule := by
+        f.baseChange A ((LinearMap.proj i).lTensor A x) ∈ (P j).toSubmodule := by
     rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp, LinearMap.comp_apply,
-      baseChange_single_mem_piBaseChange_iff, LinearMap.comp_apply]
+      baseChange_single_mem_piBaseChange_iff, LinearMap.comp_apply,
+      LinearMap.baseChange_eq_lTensor (LinearMap.proj i)]
   rw [stableLocus_eq_bot_iff, Module.End.mem_invtSubmodule, Submodule.map_le_iff_le_comap]
   refine ⟨fun H x hx ↦ ?_, fun H x hx ↦ (h x).2 (H (mem_piBaseChange_iff.1 hx i))⟩
   have := (h _).1 (H (baseChange_single_mem_piBaseChange_iff.2 hx))
-  rwa [← LinearMap.comp_apply (LinearMap.baseChange A (LinearMap.proj i)),
+  rwa [← LinearMap.baseChange_eq_lTensor,
+    ← LinearMap.comp_apply (LinearMap.baseChange A (LinearMap.proj i)),
     ← LinearMap.baseChange_comp, LinearMap.proj_comp_single_same, LinearMap.baseChange_id,
     LinearMap.id_apply] at this
 

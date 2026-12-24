@@ -192,7 +192,7 @@ theorem ker_transitionSchemeTotalHom (he : Function.Surjective e) :
     (transitionSchemeTotalHom R M q s t α e).ker = transitionSchemeTotalLocus R M q s t α e := by
   rw [transitionSchemeTotalLocus_def]
   refine ker_eq_schemeIdealLocus (R := R) (M := Fin m → M) (k := ∑ i, q (e i)) _ _ _
-    fun {A} _ _ T ↦ (totalTransitionLocus_eq_bot_iff he T).trans ⟨?_, ?_⟩
+    fun {A} _ _ _ T ↦ (totalTransitionLocus_eq_bot_iff he T).trans ⟨?_, ?_⟩
   · rintro ⟨N, rfl⟩
     exact ⟨_, transitionSchemeHomEquiv_symm_comp_transitionSchemeTotalHom e N⟩
   · rintro ⟨g, hg⟩
