@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
-public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
@@ -75,6 +75,31 @@ def zeroIdealSheaf (s : Γ(L.obj, ⊤)) : X.IdealSheafData :=
 theorem zeroIdealSheaf_def (s : Γ(L.obj, ⊤)) :
     L.zeroIdealSheaf s = (L.evaluationEquiv s).imageIdealSheaf :=
   (rfl)
+
+/-- A global section of a line bundle evaluates its dual in the structure sheaf. -/
+def sectionFunctional (s : Γ(L.obj, ⊤)) : L.dual.obj ⟶ 𝟙_ X.Modules :=
+  (eqToIso L.dual_obj : L.dual.obj ≅ (ihom L.obj).obj (𝟙_ X.Modules)).hom ≫ L.evaluationEquiv s
+
+/-- The section functional is evaluation after identifying the dual with the internal Hom. -/
+theorem sectionFunctional_def (s : Γ(L.obj, ⊤)) :
+    L.sectionFunctional s =
+      (eqToIso L.dual_obj : L.dual.obj ≅ (ihom L.obj).obj (𝟙_ X.Modules)).hom ≫
+        L.evaluationEquiv s :=
+  (rfl)
+
+/-- A nonzero section over an integral scheme embeds the dual line bundle in the structure
+sheaf. -/
+theorem mono_sectionFunctional [IsIntegral X] {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
+    Mono (L.sectionFunctional s) := by
+  rw [sectionFunctional_def]
+  have := L.mono_evaluationEquiv hs
+  infer_instance
+
+/-- The image of the section functional is the ideal sheaf of the zero scheme. -/
+@[simp]
+theorem imageIdealSheaf_sectionFunctional (s : Γ(L.obj, ⊤)) :
+    (L.sectionFunctional s).imageIdealSheaf = L.zeroIdealSheaf s := by
+  rw [sectionFunctional_def, Hom.imageIdealSheaf_comp_iso, L.zeroIdealSheaf_def]
 
 /-- On an affine open, the zero ideal sheaf consists of functions obtained by evaluating local
 functionals at the section. -/
@@ -179,6 +204,23 @@ theorem zeroIdealSheaf_eq_bot_iff (s : Γ(L.obj, ⊤)) : L.zeroIdealSheaf s = �
 @[simp]
 theorem zeroIdealSheaf_zero : L.zeroIdealSheaf 0 = ⊥ :=
   (L.zeroIdealSheaf_eq_bot_iff 0).2 rfl
+
+/-- The pullback of a section functional is mono on an integral scheme if the pulled-back
+section is nonzero. -/
+theorem mono_pullback_sectionFunctional (f : Y ⟶ X) [IsIntegral Y] {s : Γ(L.obj, ⊤)}
+    (hs : f.pullbackSections L.obj ⊤ s ≠ 0) :
+    Mono ((Scheme.Modules.pullback f).map (L.sectionFunctional s) ≫
+      (Scheme.Modules.pullbackObjUnitIso f).hom) := by
+  let φ := (Scheme.Modules.pullback f).map (L.sectionFunctional s) ≫
+    (Scheme.Modules.pullbackObjUnitIso f).hom
+  apply ((InvertibleSheaf.pullback f).obj L.dual).mono_of_ne_zero_to_unit φ
+  intro hφ
+  apply hs
+  apply (((InvertibleSheaf.pullback f).obj L).zeroIdealSheaf_eq_bot_iff
+    (f.pullbackSections L.obj ⊤ s)).mp
+  rw [L.zeroIdealSheaf_pullbackSections, ← L.imageIdealSheaf_sectionFunctional s,
+    ← Hom.imageIdealSheaf_pullback]
+  exact (Hom.imageIdealSheaf_eq_bot_iff φ).mpr hφ
 
 section IsIntegral
 

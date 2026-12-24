@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import TauCeti.Geometry.Manifold.Algebra.Monoid
+public import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.ExtChartAt
@@ -39,6 +40,11 @@ copy; the original manifold retains its atlas.
 * `TauCeti.BoundarylessModel.interiorExtChartAt_eq`: the preferred extended-chart comparison.
 * `TauCeti.BoundarylessModel.interiorDiffeomorph`, `coe_interiorDiffeomorph`, and
   `coe_interiorDiffeomorph_symm`: the identity diffeomorphism and its coercion laws.
+* `TauCeti.BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv`,
+  `coe_interiorDiffeomorphOfContinuousLinearEquiv`, and
+  `coe_interiorDiffeomorphOfContinuousLinearEquiv_symm`: the identity diffeomorphism to the copy
+  with charts in another vector space, through a linear isomorphism of models, and its coercion
+  laws.
 * `TauCeti.BoundarylessModel.interiorLieGroup` and `interiorLieAddGroup`: transport of
   smooth group operations at every regularity.
 * `TauCeti.BoundarylessModel.toInteriorModelHom`, `fromInteriorModelHom`,
@@ -209,6 +215,35 @@ theorem coe_interiorDiffeomorph (n : ℕ∞ω) :
 theorem coe_interiorDiffeomorph_symm (n : ℕ∞ω) :
     ⇑(interiorDiffeomorph I (M := M) n).symm = (homeomorph I M).symm :=
   coe_diffeomorphOfExtChartAtEq_symm I _ n
+
+section ContinuousLinearEquiv
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The identity diffeomorphism from a boundaryless manifold modelled through `I` to its copy
+with charts in `F`, obtained by composing the model with a linear isomorphism `e : E ≃L[𝕜] F`. -/
+def interiorDiffeomorphOfContinuousLinearEquiv (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    Diffeomorph I 𝓘(𝕜, F) M (BoundarylessModel (I.transContinuousLinearEquiv e) M) n :=
+  (e.toTransContinuousLinearEquiv I M).trans (interiorDiffeomorph _ n)
+
+/-- The model-change diffeomorphism has the identity homeomorphism as its underlying map. -/
+@[simp]
+theorem coe_interiorDiffeomorphOfContinuousLinearEquiv (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    ⇑(interiorDiffeomorphOfContinuousLinearEquiv I (M := M) e n) =
+      homeomorph (I.transContinuousLinearEquiv e) M := by
+  rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.coe_trans, coe_interiorDiffeomorph,
+    e.coe_toTransContinuousLinearEquiv I M, Function.comp_id]
+
+/-- The inverse model-change diffeomorphism has the inverse identity homeomorphism as its map. -/
+@[simp]
+theorem coe_interiorDiffeomorphOfContinuousLinearEquiv_symm (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
+    ⇑(interiorDiffeomorphOfContinuousLinearEquiv I (M := M) e n).symm =
+      (homeomorph (I.transContinuousLinearEquiv e) M).symm := by
+  rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.symm_trans',
+    Diffeomorph.coe_trans, coe_interiorDiffeomorph_symm,
+    e.coe_toTransContinuousLinearEquiv_symm I M, Function.id_comp]
+
+end ContinuousLinearEquiv
 
 section Monoids
 

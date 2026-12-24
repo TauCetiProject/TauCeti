@@ -30,6 +30,9 @@ uniform order statements:
 * `IsPreconnected.forall_mem_Ioo_of_mem_Icc`: a continuous function on `s` which takes neither
   the value `a` nor the value `b`, and lies in `Icc a b` at one point, lies in `Ioo a b` on all
   of `s`.
+* `IsPreconnected.exists_mem_zmultiples_subset_Ioo`: a preconnected set in an Archimedean
+  linearly ordered additive group which avoids the integer multiples of `a > 0` lies strictly
+  between two consecutive multiples.
 * `IsPreconnected.forall_le_or_forall_ge`: a continuous function on `s` which never takes a value
   in the open interval `Ioo a b`, with `a < b`, lies below `a` on all of `s` or above `b` on all
   of `s`.
@@ -217,6 +220,24 @@ theorem IsPreconnected.forall_mem_Ioo_of_mem_Icc (hs : IsPreconnected s) {f : X 
   have hb := hs.forall_lt_of_lt hf continuousOn_const (.inr fun y hy ↦ (hne y hy).2) hx
     (hfx.2.lt_of_ne (hne x hx).2)
   exact fun y hy ↦ ⟨ha y hy, hb y hy⟩
+
+/-- A preconnected set in an Archimedean linearly ordered additive group which avoids the integer
+multiples of `a > 0` lies strictly between two consecutive multiples `L` and `L + a`. -/
+theorem IsPreconnected.exists_mem_zmultiples_subset_Ioo [AddCommGroup α] [IsOrderedAddMonoid α]
+    [Archimedean α] {t : Set α} (ht : IsPreconnected t) {a : α} (ha : 0 < a)
+    (hdisj : ∀ x ∈ t, x ∉ AddSubgroup.zmultiples a) :
+    ∃ L ∈ AddSubgroup.zmultiples a, t ⊆ Ioo L (L + a) := by
+  rcases t.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact ⟨0, zero_mem _, empty_subset _⟩
+  -- The multiple `k • a` of `a` just below `x` and the next one `(k + 1) • a` are not in `t`.
+  obtain ⟨k, hk, -⟩ := existsUnique_zsmul_near_of_pos ha x
+  have hL : k • a ∈ AddSubgroup.zmultiples a := ⟨k, rfl⟩
+  have hU : k • a + a ∈ AddSubgroup.zmultiples a := add_mem hL (AddSubgroup.mem_zmultiples a)
+  rw [add_one_zsmul] at hk
+  exact ⟨k • a, hL, fun y hy ↦ ht.forall_mem_Ioo_of_mem_Icc continuousOn_id
+    (fun z hz ↦ ⟨fun h ↦ hdisj z hz ((show z = _ from h) ▸ hL),
+      fun h ↦ hdisj z hz ((show z = _ from h) ▸ hU)⟩) hx
+    ⟨hk.1, hk.2.le⟩ y hy⟩
 
 /-- A continuous function on a preconnected set which never takes a value in `Ioo a b`, where
 `a < b`, lies below `a` on the whole set or above `b` on the whole set. -/

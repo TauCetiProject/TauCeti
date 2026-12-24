@@ -204,7 +204,7 @@ private lemma denseBelow_annihilatorSubfunctor_sigma (hL : LocalToGlobal.{t} F n
     ext x
     simp only [Functor.mapCocone_ι_app, evaluation_obj_map, colimit.cocone_ι,
       AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_zero,
-      AddMonoidHom.zero_apply, AddCommGrpCat.hom_ofHom, comp_zero]
+      zero_apply, AddCommGrpCat.hom_ofHom, comp_zero]
     exact (QuotientAddGroup.eq_zero_iff _).2 <| (Functor.mem_annihilatorSubgroup_iff ..).2
       (hL.denseBelow_mono (hN j d x) ((Sigma.ι N j).annihilatorSubfunctor_le_app x))
   exact (Functor.mem_annihilatorSubgroup_iff ..).1 <|

@@ -8,8 +8,11 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Evaluation
+public import Mathlib.RingTheory.PowerSeries.Expand
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # Infinite sums, products, and the `(X)`-adic topology on power series
@@ -28,14 +31,24 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
 
 * `PowerSeries.HasEval.X_add_C`: adding a topologically nilpotent constant to `X` gives an
   admissible evaluation point in the coefficientwise topology.
+* `PowerSeries.WithPiTopology.hasSum_pow_succ_invOfUnit_one_sub`: positive powers converge
+  to `(1 - f).invOfUnit 1 - 1` for every coefficient topology when `f` has zero constant term.
 * `PowerSeries.WithPiTopology.continuous_map`: continuous coefficient maps induce continuous
   maps of formal series.
 * `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
   coefficientwise topology.
+* `PowerSeries.WithPiTopology.continuous_expand`: the substitution `X ↦ X ^ p` is continuous for
+  the coefficientwise topology.
+* `PowerSeries.WithPiTopology.continuous_rescale`: the rescaled series `f (a X)` depends
+  continuously on `a`, and `PowerSeries.WithPiTopology.continuous_coe_rescale`: continuously
+  on `f`.
 * `PowerSeries.WithPiTopology.hasProd_of_hasProd_bot`: a product converging for discrete
   coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
+* `PowerSeries.WithPiTopology.tendsto_prod_range_rescale_pow`: a series `F` with constant
+  coefficient one satisfying `F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, is the
+  limit of the partial products of `∏_{i ≥ 1} Z(rⁱ X)`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
   coefficientwise topology on `R⟦X⟧` is `(X)`-adic.
 * `PowerSeries.WithPiTopology.one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero`: the
@@ -131,6 +144,35 @@ theorem continuous_derivative {R : Type*} [CommSemiring R] [TopologicalSpace R]
   simpa only [coeff_derivative] using
     ((continuous_coeff R (n + 1)).mul_const _).tendsto f
 
+/-- The expansion `X ↦ X ^ p` is continuous for the coefficientwise topology, for every topology
+on the coefficients: each coefficient of `expand p hp f` is either a coefficient of `f` or `0`. -/
+@[fun_prop]
+theorem continuous_expand {R : Type*} [CommRing R] [TopologicalSpace R] (p : ℕ) (hp : p ≠ 0) :
+    Continuous (expand p hp : R⟦X⟧ → R⟦X⟧) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simp only [coeff_expand]
+  split_ifs
+  · exact (continuous_coeff R _).tendsto f
+  · exact tendsto_const_nhds
+
+/-- The rescaled series `f (a X)` depends continuously on `a` for the coefficientwise topology,
+since its coefficients are `aⁿ` times those of `f`. -/
+@[fun_prop]
+theorem continuous_rescale {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] (f : R⟦X⟧) : Continuous fun a : R ↦ rescale a f := by
+  refine continuous_iff_continuousAt.mpr fun a ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_rescale] using ((continuous_pow n).mul_const (coeff n f)).tendsto a
+
+/-- Rescaling `f ↦ f (a X)` is continuous for the coefficientwise topology. -/
+@[fun_prop]
+theorem continuous_coe_rescale {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [ContinuousMul R] (a : R) : Continuous (rescale a : R⟦X⟧ → R⟦X⟧) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_rescale] using ((continuous_coeff R n).const_mul (a ^ n)).tendsto f
+
 /-- A product of power series that converges for discrete coefficients converges for every
 coefficient topology, since its coefficients are eventually constant. -/
 theorem hasProd_of_hasProd_bot {R ι : Type*} [CommSemiring R] [TopologicalSpace R]
@@ -146,6 +188,20 @@ theorem hasProd_of_hasProd_bot {R ι : Type*} [CommSemiring R] [TopologicalSpace
   rw [HasProd, tendsto_iff_coeff_tendsto]
   exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
 
+/-- A sum of power series that converges for discrete coefficients converges for every
+coefficient topology, since its coefficients are eventually constant. -/
+theorem hasSum_of_hasSum_bot {R ι : Type*} [Semiring R] [TopologicalSpace R]
+    {L : SummationFilter ι} {f : ι → R⟦X⟧} {g : R⟦X⟧}
+    (h : let : TopologicalSpace R := ⊥; HasSum f g L) : HasSum f g L := by
+  have hc : ∀ d, Filter.Tendsto (fun s : Finset ι ↦ coeff d (∑ i ∈ s, f i))
+      L.filter (pure (coeff d g)) := by
+    extract_lets _ at h
+    have : DiscreteTopology R := discreteTopology_bot R
+    have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp h
+    simpa only [nhds_discrete] using hcoeff
+  rw [HasSum, tendsto_iff_coeff_tendsto]
+  exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
+
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- **Infinite products through finite cutoffs.** If, for each `n`, every factor `g i` with
@@ -159,6 +215,31 @@ theorem hasProd_of_X_pow_dvd_sub_one {g : ι → R⟦X⟧} (F : ℕ → Finset �
   refine fun n ↦ tendsto_atTop_of_eventually_const (i₀ := F n) fun s hs ↦ ?_
   rw [coeff_mk]
   exact coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hs fun i hi ↦ hF n i (mem_sdiff.1 hi).2
+
+/-- **Infinite products from a scaling equation.** If `F` has constant coefficient one and
+`F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, then the partial products
+`∏_{1 ≤ i ≤ N} Z(rⁱ X)` tend to `F` coefficientwise. -/
+theorem tendsto_prod_range_rescale_pow [IsTopologicalRing R] {r : R} {F Z : R⟦X⟧}
+    (hr : Filter.Tendsto (r ^ ·) Filter.atTop (𝓝 0)) (hF : constantCoeff F = 1)
+    (h : F = rescale r Z * rescale r F) :
+    Filter.Tendsto (fun N : ℕ ↦ ∏ i ∈ range N, rescale (r ^ (i + 1)) Z) Filter.atTop (𝓝 F) := by
+  -- Iterating the equation, `F` is the `N`-th partial product times `F(rᴺ X)`.
+  have hprod (N : ℕ) : F = (∏ i ∈ range N, rescale (r ^ (i + 1)) Z) * rescale (r ^ N) F := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [prod_range_succ, mul_assoc, pow_succ', ← rescale_rescale, ← rescale_rescale, ← map_mul,
+        ← h, ← ih]
+  let G := F.invOfUnit 1
+  have hFG : F * G = 1 := F.mul_invOfUnit 1 (by simpa using hF)
+  have hG : constantCoeff G = 1 := by simpa [hF] using congrArg constantCoeff hFG
+  -- Its inverse factor `F(rᴺ X)⁻¹` tends to `1`.
+  have hlim : Filter.Tendsto (fun N : ℕ ↦ F * rescale (r ^ N) G) Filter.atTop (𝓝 F) := by
+    simpa [rescale_zero, hG] using
+      (((continuous_rescale G).tendsto 0).comp hr).const_mul F
+  refine hlim.congr fun N ↦ ?_
+  nth_rw 1 [hprod N]
+  rw [mul_assoc, ← map_mul, hFG, map_one, mul_one]
 
 /-- **The coefficientwise topology over a discrete ring is `(X)`-adic.** -/
 theorem isAdic_span_X [DiscreteTopology R] :
@@ -198,5 +279,35 @@ theorem one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero {R : Type*} [
   rw [pow_zero] at hs
   rw [← hs]
   exact tsum_pow_mul_one_sub_of_constantCoeff_eq_zero h
+
+/-- The positive powers of a zero-constant-coefficient series sum to the formal inverse
+of `1 - f` minus `1`, for every coefficient topology. -/
+theorem hasSum_pow_succ_invOfUnit_one_sub {R : Type*} [Ring R]
+    [TopologicalSpace R] {f : R⟦X⟧}
+    (h : constantCoeff f = 0) :
+    HasSum (fun j : ℕ => f ^ (j + 1)) ((1 - f).invOfUnit 1 - 1) := by
+  -- First prove convergence for discrete coefficients, where the geometric tsum is available.
+  -- The local topology in hb deliberately replaces the ambient coefficient topology.
+  have hb : let : TopologicalSpace R := ⊥;
+      HasSum (fun j : ℕ => f ^ (j + 1)) ((1 - f).invOfUnit 1 - 1) := by
+    let : TopologicalSpace R := ⊥
+    let : DiscreteTopology R := discreteTopology_bot R
+    have hs : Summable (fun j : ℕ => f ^ (j + 1)) :=
+      (summable_nat_add_iff 1).mpr (summable_pow_of_constantCoeff_eq_zero h)
+    have hc : (1 - f : R⟦X⟧).constantCoeff = ((1 : Rˣ) : R) := by simp [h]
+    have hi : 1 + ∑' j : ℕ, f ^ (j + 1) = (1 - f).invOfUnit 1 := by
+      calc
+        _ = (1 + ∑' j : ℕ, f ^ (j + 1)) * ((1 - f) * (1 - f).invOfUnit 1) := by
+          rw [PowerSeries.mul_invOfUnit _ 1 hc, mul_one]
+        _ = ((1 + ∑' j : ℕ, f ^ (j + 1)) * (1 - f)) * (1 - f).invOfUnit 1 :=
+          (mul_assoc _ _ _).symm
+        _ = _ := by
+          rw [one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero h, one_mul]
+    have he : ∑' j : ℕ, f ^ (j + 1) = (1 - f).invOfUnit 1 - 1 := by
+      rw [eq_sub_iff_add_eq]
+      simpa only [add_comm] using hi
+    rw [← he]
+    exact hs.hasSum
+  exact hasSum_of_hasSum_bot hb
 
 end PowerSeries.WithPiTopology

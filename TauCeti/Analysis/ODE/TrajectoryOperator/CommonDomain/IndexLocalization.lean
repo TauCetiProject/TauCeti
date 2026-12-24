@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Fredholm
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Function.Lp.StoppedPath
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Order.ProjIcc
@@ -130,7 +130,7 @@ theorem index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible
     (hbot : Tendsto A atBot (𝓝 Bbot)) (htop : Tendsto A atTop (𝓝 Btop))
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index = 0 := by
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
+  obtain ⟨C, hC⟩ := hA.exists_forall_norm_le_of_tendsto hbot htop
   have hb := exists_forall_norm_sub_apply_le hA hc
   have hSymmbot (x y : D) : ⟪Bbot x, ι y⟫_ℝ = ⟪ι x, Bbot y⟫_ℝ :=
     ContinuousLinearMap.inner_apply_eq_inner_apply_of_tendsto hbot (.of_forall fun s ↦ hSymm s x y)
@@ -177,7 +177,7 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
     {AL' : Lp (D →L[ℝ] H) ∞ μ₀} (hAL' : AL' =ᵐ[μ₀] IccExtend hab ((Icc a b).domRestrict A)) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index =
       (familyDomainTrajectoryOperator (p := 2) ι AL').index := by
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
+  obtain ⟨C, hC⟩ := hA.exists_forall_norm_le_of_tendsto hbot htop
   have hb := exists_forall_norm_sub_apply_le hA hc
   have hpt := exists_norm_sub_apply_le hb
   have hb₀ : ∃ c, ∀ x, ‖(Btop - Btop) x‖ ≤ c * ‖ι x‖ := ⟨0, fun x ↦ by simp⟩

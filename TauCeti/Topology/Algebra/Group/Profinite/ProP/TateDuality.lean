@@ -139,7 +139,7 @@ theorem IsProP.dualityMap0_injective : Function.Injective (dualityMap0 G M N) :=
         ⟨k, Subtype.ext (by simpa using DiscreteCoind.nsmul_eq_zero hk f.val)⟩)
       fun f ↦ Subtype.ext (by simpa using hcoind f)).2
   refine AddMonoidHom.ext fun f ↦ Subtype.ext ?_
-  rw [coe_explicitCoeff0, AddMonoidHom.zero_apply, DiscreteShortExact.projDistribMulActionHom_apply,
+  rw [coe_explicitCoeff0, zero_apply, DiscreteShortExact.projDistribMulActionHom_apply,
     DiscreteCoind.traceShortExact_proj]
   exact htr f f.property
 

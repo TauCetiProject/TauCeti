@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -20,6 +21,10 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 
 /-!
 # Maps determined by their value on a primitive root
+
+A power `ζ ^ i` of a primitive `k`-th root of unity, with `i ∈ ℤ` and `0 < k`, is again primitive
+exactly when `i` is prime to `k`. Hence an injective homomorphism sending `ζ` to `ζ ^ d` has `d`
+prime to `k`.
 
 The cyclotomic character `IsPrimitiveRoot.autToPow` records nothing but the power to which an
 automorphism raises the chosen primitive root, so it kills an automorphism exactly when that
@@ -74,6 +79,10 @@ if `X ^ n - 1` splits over `K`.
 
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
   root of order greater than two.
+* `IsPrimitiveRoot.inv_eq_self_iff`: a primitive `n`-th root of unity, `n ≠ 0`, is its own
+  inverse exactly when `n ≤ 2`.
+* `IsPrimitiveRoot.add_inv_sq_sub_four_ne_zero`: for a primitive root `ζ` of order greater than two,
+  the polynomial `X ^ 2 - (ζ + ζ⁻¹) X + 1` has nonzero discriminant.
 * `IsPrimitiveRoot.ratCast_ne`: a primitive root of unity of order greater than two in a field of
   characteristic zero is not rational.
 * `IsPrimitiveRoot.of_algebraMap_eq_pow`: if `ζ` is a primitive `m * ℓ`-th root of unity and `η`
@@ -114,6 +123,8 @@ if `X ^ n - 1` splits over `K`.
   `μ ^ l = 1` forces `g ^ l = 1`, then `μ` is a primitive root of unity of order `orderOf g`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul_X`: for a primitive `n`-th root of unity `ζ` in a domain
   with `0 < n`, `∏ i ∈ range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n` in `R[X]`.
+* `IsPrimitiveRoot.prod_sub_pow_mul`: for a primitive `n`-th root of unity `ζ` in a domain and
+  `0 < n`, `∏ i < n, (u - ζ ^ i * v) = u ^ n - v ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul`: the evaluated form
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
@@ -150,18 +161,56 @@ theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M]
     ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
   rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
 
+/-- **A primitive `n`-th root of unity is its own inverse exactly when `n ≤ 2`.** For `n ≠ 0` the
+root is a unit, so `ζ⁻¹ = ζ` means `ζ ^ 2 = 1`, that is `n ∣ 2`. -/
+theorem _root_.IsPrimitiveRoot.inv_eq_self_iff {G : Type*} [DivisionCommMonoid G] {ζ : G} {n : ℕ}
+    [NeZero n] (hζ : IsPrimitiveRoot ζ n) : ζ⁻¹ = ζ ↔ n ≤ 2 := by
+  rw [← (hζ.isUnit (NeZero.ne n)).mul_eq_one_iff_inv_eq, ← sq, hζ.pow_eq_one_iff_dvd]
+  have := NeZero.pos n
+  exact ⟨Nat.le_of_dvd two_pos, fun h ↦ by interval_cases n <;> norm_num⟩
+
+/-- **The reciprocal quadratic of a primitive root is separable.** For a primitive `n`-th root of
+unity `ζ` with `2 < n`, the discriminant `(ζ + ζ⁻¹) ^ 2 - 4 = (ζ - ζ⁻¹) ^ 2` of the polynomial
+`X ^ 2 - (ζ + ζ⁻¹) X + 1`, with roots `ζ` and `ζ⁻¹`, is nonzero. -/
+theorem _root_.IsPrimitiveRoot.add_inv_sq_sub_four_ne_zero {K : Type*} [Field K] {ζ : K} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) : (ζ + ζ⁻¹) ^ 2 - 4 ≠ 0 := by
+  have : NeZero n := ⟨by omega⟩
+  rw [sq_sub_four_eq_sub_inv_sq
+    (sq_sub_mul_add_one_eq_zero_iff.2 ⟨hζ.ne_zero (NeZero.ne n), rfl⟩)]
+  exact pow_ne_zero 2 (sub_ne_zero.2 fun h ↦ hn.not_ge (hζ.inv_eq_self_iff.1 h.symm))
+
 /-- The two signs give different powers of a primitive root of order greater than two. -/
 theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
     {m : ℕ} (hr : IsPrimitiveRoot r m) (hm : 2 < m) :
     Function.Injective (fun s : ℤˣ ↦ r ^ (s : ℤ)) := by
-  have hne : r ≠ r⁻¹ := by
-    intro h
-    apply hr.pow_ne_one_of_pos_of_lt (by decide : (2 : ℕ) ≠ 0) hm
-    have hunit := hr.isUnit (by omega)
-    rwa [pow_two, hunit.mul_eq_one_iff_eq_inv]
+  have : NeZero m := ⟨by omega⟩
+  have hne : r ≠ r⁻¹ := fun h ↦ hm.not_ge (hr.inv_eq_self_iff.1 h.symm)
   intro u v huv
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
+
+/-- **The primitive integral powers of a primitive root.** For a primitive `k`-th root of unity `ζ`
+with `0 < k`, the power `ζ ^ i` is again a primitive `k`-th root of unity exactly when `i` is prime
+to `k`. This is the integral-exponent form of `IsPrimitiveRoot.pow_iff_coprime`; the reverse
+implication is `IsPrimitiveRoot.zpow_of_gcd_eq_one`. -/
+theorem _root_.IsPrimitiveRoot.zpow_iff_gcd_eq_one {G : Type*} [DivisionCommMonoid G] {ζ : G}
+    {k : ℕ} (h : IsPrimitiveRoot ζ k) (h0 : 0 < k) (i : ℤ) :
+    IsPrimitiveRoot (ζ ^ i) k ↔ i.gcd k = 1 := by
+  -- Reduce to the natural exponent `i.natAbs`, dropping the inverse when `i` is negative.
+  rw [Int.gcd, Int.natAbs_natCast, ← Nat.Coprime, ← h.pow_iff_coprime h0]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
+  · rw [zpow_natCast, Int.natAbs_natCast]
+  · rw [zpow_neg, zpow_natCast, IsPrimitiveRoot.inv_iff, Int.natAbs_neg, Int.natAbs_natCast]
+
+/-- **An injective map raising a primitive root to a power has a coprime exponent.** If an
+injective monoid homomorphism `f` sends a primitive `k`-th root of unity `ζ`, `0 < k`, to `ζ ^ d`,
+then `d` is prime to `k`: the image `f ζ = ζ ^ d` is again a primitive `k`-th root of unity, so
+`IsPrimitiveRoot.zpow_iff_gcd_eq_one` applies. -/
+theorem _root_.IsPrimitiveRoot.isCoprime_of_map_eq_zpow {G F : Type*} [DivisionCommMonoid G]
+    [FunLike F G G] [MonoidHomClass F G G] {f : F} (hf : Function.Injective f) {ζ : G} {k : ℕ}
+    (h : IsPrimitiveRoot ζ k) (h0 : 0 < k) {d : ℤ} (hd : f ζ = ζ ^ d) : IsCoprime d k :=
+  Int.isCoprime_iff_gcd_eq_one.mpr <|
+    (h.zpow_iff_gcd_eq_one h0 d).mp (hd ▸ h.map_of_injective hf)
 
 /-- A primitive root of unity of order greater than two in a field of characteristic zero is not
 rational: a rational root of unity has order at most two. -/
@@ -368,41 +417,29 @@ theorem _root_.IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow {n : ℕ} {ζ : R}
     _ = (-1) ^ (n + 1) := by rw [mul_assoc, ← h0, pow_succ]
 
 open Polynomial in
+/-- **Factorization of `u ^ n - v ^ n` over the powers of a primitive root.** For `0 < n` and a
+primitive `n`-th root of unity `ζ` in an integral domain, the product of `u - ζ ^ i * v` over
+`i < n` equals `u ^ n - v ^ n`. -/
+theorem _root_.IsPrimitiveRoot.prod_sub_pow_mul {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) (u v : R) : ∏ i ∈ Finset.range n, (u - ζ ^ i * v) = u ^ n - v ^ n := by
+  have h := congrArg (eval u) (X_pow_sub_C_eq_prod hζ hn (rfl : v ^ n = v ^ n))
+  simpa [eval_prod] using h.symm
+
+open Polynomial in
 /-- **Reciprocal cyclotomic factorization of `1 - X ^ n`.** If `ζ` is a primitive `n`-th root of
 unity in an integral domain `R` and `0 < n`, then `1 - X ^ n` is the product over `i < n` of the
 linear Euler factors `1 - C (ζ ^ i) * X` in `R[X]`. The positivity hypothesis `0 < n` is needed
 because at `n = 0` the empty product is `1` while `1 - X ^ 0 = 0`. -/
 theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul_X {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
     (hn : 0 < n) : ∏ i ∈ Finset.range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n := by
-  let u : Rˣ := (hζ.isUnit hn.ne').unit
-  have hu : IsPrimitiveRoot u n := IsPrimitiveRoot.coe_units_iff.mp (by simpa [u] using hζ)
-  have hη : IsPrimitiveRoot ((u⁻¹ : Rˣ) : R) n := IsPrimitiveRoot.coe_units_iff.mpr hu.inv
-  -- Evaluating `X ^ n - 1 = ∏ (X - ζ ^ i)` at `0` pins down the product of `-ζ ^ i` as `-1`.
-  have hprod_ζ := X_pow_sub_C_eq_prod hζ hn (one_pow n)
-  have hprod_η := X_pow_sub_C_eq_prod hη hn (one_pow n)
-  simp only [mul_one, C_1] at hprod_ζ hprod_η
-  have hzero : ∏ i ∈ Finset.range n, -(ζ ^ i) = -1 := by
-    have h0 := congrArg (Polynomial.eval 0) hprod_ζ
-    simpa [hn.ne', eval_prod] using h0.symm
-  -- Each factor `1 - ζ ^ i X` is `(-ζ ^ i) * (X - (u⁻¹) ^ i)`.
-  have hterm (i : ℕ) :
-      (1 : R[X]) - C (ζ ^ i) * X = C (-(ζ ^ i)) * (X - C (((u⁻¹ : Rˣ) : R) ^ i)) := by
-    have hmul : ζ ^ i * ((u⁻¹ : Rˣ) : R) ^ i = 1 := by
-      have hu1 : ζ * ((u⁻¹ : Rˣ) : R) = 1 := by
-        simp [u]
-      rw [← mul_pow, hu1, one_pow]
-    rw [mul_sub, ← C_mul, neg_mul, hmul]
-    simp [sub_eq_add_neg, add_comm]
-  simp_rw [hterm, Finset.prod_mul_distrib, ← map_prod, hzero, ← hprod_η]
-  simp [sub_eq_add_neg, add_comm]
+  simpa using (hζ.map_of_injective C_injective).prod_sub_pow_mul hn 1 X
 
 /-- **Scalar product of `1 - ζ ^ i * z` over the powers of a primitive root.** For `0 < n` and a
 primitive `n`-th root of unity `ζ` in an integral domain `R`, the product of `1 - ζ ^ i * z` over
 `i < n` equals `1 - z ^ n`. -/
 theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
     (hn : 0 < n) (z : R) : ∏ i ∈ Finset.range n, (1 - ζ ^ i * z) = 1 - z ^ n := by
-  have h := congrArg (Polynomial.eval z) (hζ.prod_one_sub_pow_mul_X hn)
-  simpa [Polynomial.eval_prod] using h
+  rw [hζ.prod_sub_pow_mul hn, one_pow]
 
 /-- **Factorization of `1 - ζ ^ (b * n)` into differences.** If `ζ` is a primitive `m * n`-th root
 of unity in an integral domain `R` with `0 < m` and `0 < n`, then `1 - ζ ^ (b * n)` is the product

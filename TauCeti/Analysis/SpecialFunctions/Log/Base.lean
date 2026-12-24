@@ -19,17 +19,20 @@ integer floor `⌊logb b x⌋` is the largest integer `n` with `x ≤ b ^ n`.
 For a base `b > 0`, `b ≠ 1` and `0 < A`, raising `b` to a sum plus `logb b A` splits off the
 factor `A` and turns the sum into a product of powers of `b`.
 
-For a base greater than one, the natural floor of the logarithm locates a real number at least
-one between two consecutive powers. These intervals support dyadic decompositions and
-convergence estimates.
+For a base greater than one, the integer floor of the logarithm locates any positive real
+number between consecutive integer powers. The natural floor does the same for real numbers
+at least one. These intervals support dyadic decompositions and convergence estimates.
 
 ## Main results
 
 * `Real.pow_le_pow_iff_div_le_logb_of_base_lt_one`: `x ^ n ≤ b ^ m ↔ m / n ≤ logb b x`.
 * `Real.pow_le_pow_iff_logb_le_div_of_base_lt_one`: `b ^ m ≤ x ^ n ↔ logb b x ≤ m / n`.
 * `Real.le_floor_logb_iff_zpow_le_of_base_lt_one`: `n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n` for `n : ℤ`.
+* `Real.mem_Ico_zpow_floor_logb`: `x ∈ [b ^ ⌊logb b x⌋, b ^ (⌊logb b x⌋ + 1))` for
+  `1 < b` and `0 < x`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
 * `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
+* `Real.rpow_logb_comm`: `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`.
 * `Real.pow_natFloor_logb_le_self`: `b ^ ⌊logb b x⌋₊ ≤ x` for `1 < b` and `1 ≤ x`.
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
 * `Real.le_natFloor_logb_iff_pow_le`, `Real.natFloor_logb_lt_iff_lt_pow`: threshold comparisons
@@ -79,12 +82,30 @@ theorem le_floor_logb_iff_zpow_le_of_base_lt_one (b_pos : 0 < b) (b_lt_one : b <
     (hx : 0 < x) (n : ℤ) : n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n := by
   rw [Int.le_floor, le_logb_iff_rpow_le_of_base_lt_one b_pos b_lt_one hx, rpow_intCast]
 
+/-- For `b > 1` and `x > 0`, the integer floor of the logarithm locates `x` between
+consecutive integer powers of `b`, including when `x < 1`. -/
+theorem mem_Ico_zpow_floor_logb (hb : 1 < b) (hx : 0 < x) :
+    x ∈ Set.Ico (b ^ ⌊logb b x⌋) (b ^ (⌊logb b x⌋ + 1)) := by
+  constructor
+  · simpa only [rpow_intCast] using
+      (le_logb_iff_rpow_le hb hx).mp (Int.floor_le (logb b x))
+  · rw [← rpow_intCast]
+    exact (logb_lt_iff_lt_rpow hb hx).mp (by exact_mod_cast Int.lt_floor_add_one (logb b x))
+
 /-- For a base `b > 0`, `b ≠ 1` and `0 < A`, `b` raised to `∑ t ∈ s, a t + logb b A` is `A` times
 the product of the `b ^ a t` over `t ∈ s`. -/
 theorem rpow_sum_add_logb {α : Type*} {A : ℝ} (b_pos : 0 < b) (b_ne_one : b ≠ 1) (hA : 0 < A)
     (s : Finset α) (a : α → ℝ) :
     b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t := by
   rw [rpow_add b_pos, rpow_sum_of_pos b_pos, rpow_logb b_pos b_ne_one hA, mul_comm]
+
+/-- Swapping the base and argument of an `rpow` with a `logb` exponent:
+`a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`. -/
+theorem rpow_logb_comm {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
+    a ^ logb b c = c ^ logb b a := by
+  rw [rpow_def_of_pos ha, rpow_def_of_pos hc, logb, logb]
+  congr 1
+  ring
 
 /-- For `b > 1` and `x ≥ 1`, the power of `b` at the natural floor of `logb b x` is at most
 `x`. -/

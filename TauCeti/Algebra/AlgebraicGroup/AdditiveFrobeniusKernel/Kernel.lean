@@ -120,7 +120,7 @@ to a `p`-nilpotent element, whose `p`-th power is `0`. -/
 theorem frobeniusEnd_comp_inclusion :
     (AdditiveGroup.frobeniusEnd R p (A := A)).comp (inclusion p) = 1 := by
   refine MonoidHom.ext fun F => ?_
-  rw [MonoidHom.comp_apply, MonoidHom.one_apply]
+  rw [MonoidHom.comp_apply, one_apply]
   apply (AdditiveGroup.gaPointsMulEquiv (R := R) (A := A)).injective
   apply Multiplicative.toAdd.injective
   rw [AdditiveGroup.toAdd_gaPointsMulEquiv_frobeniusEnd, gaPointsMulEquiv_inclusion, map_one,

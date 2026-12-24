@@ -17,10 +17,12 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
 
 * `MeasureTheory.Measure.mconv_eq_zero_of_not_sfinite_right` and
   `MeasureTheory.Measure.mconv_apply_univ`: zero-on-non-s-finite and total-mass formulas.
+* `MeasureTheory.Measure.mconv_ne_zero`: a convolution of nonzero measures whose right factor is
+  s-finite is nonzero.
 * `MeasureTheory.Measure.lintegral_mconv_dirac`, `MeasureTheory.Measure.lintegral_dirac_mconv`,
-  `MeasureTheory.Measure.lintegral_mconv_symm`, and
-  `MeasureTheory.Measure.mconv_apply_eq_lintegral`: noncommutative integration and set-measure
-  formulas for `μ ∗ₘ ν`.
+  `MeasureTheory.Measure.lintegral_mconv_symm`, `MeasureTheory.Measure.mconv_apply_eq_lintegral`,
+  and `MeasureTheory.Measure.mconv_apply_eq_lintegral_left`: noncommutative integration and
+  set-measure formulas for `μ ∗ₘ ν`.
 * `MeasureTheory.Measure.lintegral_addMonoidHom_conv`: under the convolution of two probability
   measures, the lower integrals of a measurable additive observable in `[0, ∞]` add.
 * `MeasureTheory.Measure.mconv_comm_of_ae_dirac_comm`: if `dirac s` commutes with `ν` for
@@ -58,6 +60,12 @@ theorem mconv_apply_univ (μ ν : Measure M) [SFinite ν] :
     (μ ∗ₘ ν) Set.univ = μ Set.univ * ν Set.univ := by
   rw [mconv, map_apply measurable_mul .univ, Set.preimage_univ, ← Set.univ_prod_univ, prod_prod]
 
+/-- If `μ` and `ν` are nonzero and `ν` is s-finite, then `μ ∗ₘ ν` is nonzero. -/
+@[to_additive /-- If `μ` and `ν` are nonzero and `ν` is s-finite, then `μ ∗ ν` is nonzero. -/]
+theorem mconv_ne_zero {μ ν : Measure M} [SFinite ν] (hμ : μ ≠ 0) (hν : ν ≠ 0) : μ ∗ₘ ν ≠ 0 := by
+  rw [← measure_univ_ne_zero, mconv_apply_univ]
+  exact mul_ne_zero (measure_univ_ne_zero.2 hμ) (measure_univ_ne_zero.2 hν)
+
 /-- Integrating against `μ ∗ₘ dirac s` shifts the argument on the right by `s`. -/
 @[to_additive /-- Integrating against `μ ∗ dirac s` shifts the argument on the right by `s`. -/]
 theorem lintegral_mconv_dirac {μ : Measure M} {f : M → ℝ≥0∞} (hf : Measurable f) (s : M) :
@@ -83,6 +91,14 @@ theorem lintegral_mconv_symm {μ ν : Measure M} [SFinite μ] [SFinite ν] {f : 
 theorem mconv_apply_eq_lintegral {μ ν : Measure M} [SFinite μ] [SFinite ν] {s : Set M}
     (hs : MeasurableSet s) : (μ ∗ₘ ν) s = ∫⁻ y, μ {x | x * y ∈ s} ∂ν :=
   (map_apply measurable_mul hs).trans (prod_apply_symm (measurable_mul hs))
+
+/-- The mass of a measurable set `s` under `μ ∗ₘ ν` is `∫⁻ x, ν {y | x * y ∈ s} ∂μ`, integrating
+over the left factor. -/
+@[to_additive /-- The mass of `s` under `μ ∗ ν` is `∫⁻ x, ν {y | x + y ∈ s} ∂μ`, integrating over
+the left factor. -/]
+theorem mconv_apply_eq_lintegral_left {μ ν : Measure M} [SFinite ν] {s : Set M}
+    (hs : MeasurableSet s) : (μ ∗ₘ ν) s = ∫⁻ x, ν {y | x * y ∈ s} ∂μ :=
+  (map_apply measurable_mul hs).trans (prod_apply (measurable_mul hs))
 
 /-- If `dirac s` commutes with `ν` for `μ`-a.e. `s`, then `μ ∗ₘ ν = ν ∗ₘ μ`. -/
 @[to_additive /-- If `dirac s` commutes with `ν` for `μ`-a.e. `s`, then `μ ∗ ν = ν ∗ μ`. -/]

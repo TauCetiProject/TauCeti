@@ -56,7 +56,9 @@ factorization criterion for morphisms from reduced schemes
 * `TauCeti.subschemeOverResidueField`: such a closed subscheme is a scheme over the residue field
   of `R`, proper when `X` is proper over `R`
   (`TauCeti.isProper_subschemeOverResidueField`). Two such closed subschemes have the same
-  structure morphism on their intersection (`TauCeti.pullback_fst_subschemeToSpecialFiber`). For
+  structure morphism on their intersection (`TauCeti.pullback_fst_subschemeToSpecialFiber`), and
+  a morphism of schemes over `R` restricts to morphisms over the residue field between them
+  (`TauCeti.isOver_subschemeMap_subschemeOverResidueField`). For
   instance, the irreducible components of the special fibre, with their reduced structures, are
   schemes over the residue field in this way.
 * `TauCeti.reducedSpecialFiber`, `TauCeti.reducedSpecialFiberToSpecialFiber`, and
@@ -275,6 +277,24 @@ lemma subschemeOverResidueField_comp {I : X.IdealSheafData}
   rw [subschemeOverResidueField_over, Category.assoc, ← specialFiberι_toBase R toBase,
     ← Category.assoc, subschemeToSpecialFiber_specialFiberι]
 
+/-- A morphism `f : Y ⟶ X` restricts to a morphism over the residue field of `R` between closed
+subschemes contained in the special fibres of `f ≫ toBase` and of `toBase`. -/
+lemma isOver_subschemeMap_subschemeOverResidueField {Y : Scheme.{u}} (f : Y ⟶ X)
+    {I : Y.IdealSheafData} {J : X.IdealSheafData} (hI : (specialFiberι R (f ≫ toBase)).ker ≤ I)
+    (hJ : (specialFiberι R toBase).ker ≤ J) (hle : J ≤ I.map f) :
+    letI := subschemeOverResidueField hI
+    letI := subschemeOverResidueField hJ
+    (Scheme.IdealSheafData.subschemeMap I J f hle).IsOver (Spec (.of (ResidueField R))) := by
+  let := subschemeOverResidueField hI
+  let := subschemeOverResidueField hJ
+  refine ⟨?_⟩
+  -- The residue field is a quotient of `R`, so `Spec` of the residue map is a monomorphism.
+  have := IsClosedImmersion.spec_of_surjective
+    (CommRingCat.ofHom (algebraMap R (ResidueField R))) Ideal.Quotient.mk_surjective
+  rw [← cancel_mono (Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R)))),
+    Category.assoc, subschemeOverResidueField_comp, subschemeOverResidueField_comp,
+    Scheme.IdealSheafData.subschemeMap_subschemeι_assoc]
+
 /-- A closed subscheme of a proper scheme over `R` contained in the special fibre is proper over the
 residue field. -/
 lemma isProper_subschemeOverResidueField [IsProper toBase] {I : X.IdealSheafData}
@@ -359,9 +379,8 @@ theorem
     {x : X} (hx : toBase x = closedPoint R) :
     (reducedSpecialFiberι R toBase).ker ≤
       Scheme.IdealSheafData.vanishingIdeal ⟨closure {x}, isClosed_closure⟩ :=
-  ker_reducedSpecialFiberι_le_vanishingIdeal_iff.mpr <|
-    closure_minimal (Set.singleton_subset_iff.mpr hx)
-      ((isClosed_singleton_closedPoint R).preimage toBase.continuous)
+  ker_reducedSpecialFiberι_le_vanishingIdeal_iff.mpr
+    (toBase.closure_singleton_subset_preimage_closedPoint hx)
 
 /-- The ideal sheaf of the scheme-theoretic special fibre is contained in that of the reduced
 special fibre. -/

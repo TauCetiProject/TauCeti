@@ -48,8 +48,8 @@ variable [MulOneClass M] [SMul G M]
 def equivariantCharacterSubgroup : Subgroup (M →* A) where
   carrier := {χ | ∀ (g : G) (m : M), χ (g • m) = g • χ m}
   one_mem' := by simp
-  mul_mem' hχ hψ g m := by simp only [MonoidHom.mul_apply, hχ g m, hψ g m, smul_mul']
-  inv_mem' hχ g m := by simp only [MonoidHom.inv_apply, hχ g m, smul_inv']
+  mul_mem' hχ hψ g m := by simp only [mul_apply, hχ g m, hψ g m, smul_mul']
+  inv_mem' hχ g m := by simp only [inv_apply, hχ g m, smul_inv']
 
 @[simp]
 theorem mem_equivariantCharacterSubgroup (χ : M →* A) :

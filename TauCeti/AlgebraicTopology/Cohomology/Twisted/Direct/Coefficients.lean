@@ -6,6 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
+public import TauCeti.AlgebraicTopology.LocalCoefficient.Exact
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
@@ -23,6 +25,11 @@ The resulting connecting map `CategoryTheory.ShortComplex.ShortExact.cohomology�
 `Hⁿ(X; L₃)` to `Hⁿ⁺¹(X; L₁)`. The three exactness statements, naturality in short exact
 sequences, and injectivity of `H⁰(X; L₁) ⟶ H⁰(X; L₂)` give the coefficient long exact sequence.
 Here cochains take values in the local system itself; no dual coefficient system is used.
+
+Pullback along a continuous map `f` compares the coefficient long exact sequence of a short exact
+sequence of local systems with that of its pullback
+(`TauCeti.LocalCoefficientSystem.cochainComplexPullbackShortComplexHom`): pullback commutes with
+the connecting maps (`CategoryTheory.ShortComplex.ShortExact.cohomologyδ_comp_cohomologyPullback`).
 
 ## References
 
@@ -108,6 +115,49 @@ lemma cohomologyCoefficientMap_comp_eq_zero
 
 end CategoryTheory.ShortComplex
 
+namespace TauCeti.LocalCoefficientSystem
+
+section Pullback
+
+variable {R : Type u} [Ring R] {X Y : TopCat.{v}} (f : X ⟶ Y)
+  (S : ShortComplex (LocalCoefficientSystem.{u, v, w} R Y))
+
+/-- Pullback along `f` of the cochains of the terms of a short complex of local systems, as a
+morphism of short complexes of cochain complexes. On cohomology it compares the coefficient long
+exact sequence of `S` with that of its pullback. -/
+-- Exposed so that `simps` can state its components as definitional equalities.
+@[expose, simps]
+def cochainComplexPullbackShortComplexHom :
+    S.map (cochainComplexFunctor R Y) ⟶
+      (S.map (pullback f.hom)).map (cochainComplexFunctor R X) where
+  τ₁ := cochainComplexPullback f S.X₁
+  τ₂ := cochainComplexPullback f S.X₂
+  τ₃ := cochainComplexPullback f S.X₃
+  comm₁₂ := (cochainComplexPullback_coefficient_naturality f S.X₁ S.f).symm
+  comm₂₃ := (cochainComplexPullback_coefficient_naturality f S.X₂ S.g).symm
+
+/-- On cohomology, the first component of `cochainComplexPullbackShortComplexHom` is pullback. -/
+lemma homologyMap_cochainComplexPullbackShortComplexHom_τ₁ (n : ℕ) :
+    HomologicalComplex.homologyMap (cochainComplexPullbackShortComplexHom f S).τ₁ n =
+      cohomologyPullback f S.X₁ n :=
+  (cohomologyPullback_eq f S.X₁ n).symm
+
+/-- On cohomology, the second component of `cochainComplexPullbackShortComplexHom` is pullback. -/
+lemma homologyMap_cochainComplexPullbackShortComplexHom_τ₂ (n : ℕ) :
+    HomologicalComplex.homologyMap (cochainComplexPullbackShortComplexHom f S).τ₂ n =
+      cohomologyPullback f S.X₂ n :=
+  (cohomologyPullback_eq f S.X₂ n).symm
+
+/-- On cohomology, the third component of `cochainComplexPullbackShortComplexHom` is pullback. -/
+lemma homologyMap_cochainComplexPullbackShortComplexHom_τ₃ (n : ℕ) :
+    HomologicalComplex.homologyMap (cochainComplexPullbackShortComplexHom f S).τ₃ n =
+      cohomologyPullback f S.X₃ n :=
+  (cohomologyPullback_eq f S.X₃ n).symm
+
+end Pullback
+
+end TauCeti.LocalCoefficientSystem
+
 namespace CategoryTheory.ShortComplex.ShortExact
 
 open TauCeti.LocalCoefficientSystem
@@ -177,5 +227,19 @@ lemma cohomologyδ_naturality (hT : T.ShortExact) (φ : S ⟶ T)
     HomologicalComplex.HomologySequence.δ_naturality
       ((cochainComplexFunctor R X).mapShortComplex.map φ)
       (hS.map_cochainComplexFunctor) (hT.map_cochainComplexFunctor) n m h
+
+/-- **Pullback commutes with the coefficient connecting maps**: for a continuous map `f`, the
+connecting map of `S` followed by pullback is pullback followed by the connecting map of the
+pulled-back short exact sequence. -/
+@[reassoc]
+lemma cohomologyδ_comp_cohomologyPullback {Y : TopCat.{v}} (f : Y ⟶ X) (n m : ℕ)
+    (h : n + 1 = m) :
+    hS.cohomologyδ n m h ≫ cohomologyPullback f S.X₁ m =
+      cohomologyPullback f S.X₃ n ≫ (hS.map_of_exact (pullback f.hom)).cohomologyδ n m h := by
+  simpa only [cohomologyδ, homologyMap_cochainComplexPullbackShortComplexHom_τ₁,
+    homologyMap_cochainComplexPullbackShortComplexHom_τ₃] using
+    HomologicalComplex.HomologySequence.δ_naturality (cochainComplexPullbackShortComplexHom f S)
+      hS.map_cochainComplexFunctor
+      (hS.map_of_exact (pullback f.hom)).map_cochainComplexFunctor n m h
 
 end CategoryTheory.ShortComplex.ShortExact

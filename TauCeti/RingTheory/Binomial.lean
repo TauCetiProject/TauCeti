@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.Binomial
 public import Mathlib.Data.Nat.Choose.Central
 public import TauCeti.Algebra.Ring.Subgroup
@@ -68,6 +69,8 @@ span. This gives independence of integral toral constructions from a choice of l
   element `ε` satisfy `(n + 1) • (ε choose (n + 1)) = (-1) ^ n * ε`.
 * `TauCeti.Ring.choose_succ_smul_of_sq_eq_zero`: over a rational module, `ε choose (j + 1)` acts
   as `ε • ((-1) ^ j / (j + 1))` for a square-zero element `ε`.
+* `TauCeti.Ring.finsum_choose_zero_mul_smul`: a sum weighted by the coefficients `(0 choose i)`
+  is its term at `i = 0`.
 * `TauCeti.Ring.choose_intCast`: generalized binomial coefficients commute with integer casts.
 * `TauCeti.Ring.choose_add_intCast_mem`: additive subgroups containing the coefficients of `r`
   up to degree `n` contain the degree-`n` coefficient of every integer translate of `r`.
@@ -688,6 +691,16 @@ theorem multichoose_natCast {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPow
       rw [Nat.cast_succ, _root_.Ring.multichoose_succ_succ, ← Nat.cast_succ, ihn, ihk,
         Nat.multichoose_succ_succ, Nat.cast_add]
 
+/-! ## The coefficients of zero -/
+
+/-- A sum weighted by the binomial coefficients `(0 choose i)` is its term at `i = 0`. -/
+theorem finsum_choose_zero_mul_smul {R X : Type*} [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] [AddCommMonoid X] [SMulWithZero R X] (c : ℕ → R) (f : ℕ → X) :
+    (∑ᶠ i : ℕ, (c i * _root_.Ring.choose (0 : R) i) • f i) = c 0 • f 0 := by
+  rw [finsum_eq_single _ 0 (fun i hi ↦ by
+    simp [_root_.Ring.choose_zero_pos R (Nat.pos_of_ne_zero hi)])]
+  simp
+
 /-! ## The coefficients of one -/
 
 /-- `(1 choose n) = 0` for `n ≥ 2`, the analogue of `Ring.choose_zero_pos` for `1`. -/
@@ -940,3 +953,22 @@ theorem add_multichoose_eq (a b k : ℕ) :
   exact_mod_cast h
 
 end Nat
+
+namespace TauCeti.Ring
+
+/-- The third binomial coefficient of an integer successor is the cubic
+`(m³ - m) / 6` in every rational algebra. -/
+theorem intCast_choose_add_one_three {R : Type*} [Ring R] [Algebra ℚ R] (m : ℤ) :
+    ((Ring.choose (m + 1) 3 : ℤ) : R) =
+      algebraMap ℚ R (1 / 6) * ((m : R) ^ 3 - m) := by
+  have hQ : ((Ring.choose (m + 1) 3 : ℤ) : ℚ) =
+      (1 / 6 : ℚ) * ((m : ℚ) ^ 3 - m) := by
+    rw [← TauCeti.Ring.choose_intCast,
+      TauCeti.Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
+    norm_num [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ,
+      Nat.factorial_succ, Nat.factorial_zero]
+    ring
+  have hR := congrArg (algebraMap ℚ R) hQ
+  simpa only [map_intCast, map_mul, map_sub, map_pow] using hR
+
+end TauCeti.Ring

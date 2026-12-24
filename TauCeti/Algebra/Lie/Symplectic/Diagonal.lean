@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import TauCeti.Algebra.Lie.Symplectic.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 
@@ -24,6 +25,8 @@ self-normalizing, and so a Cartan subalgebra of `𝔰𝔭(2n, R)`.
 * `LieAlgebra.Symplectic.diagonalSubalgebra`: the diagonal matrices in `sp l R`.
 * `LieAlgebra.Symplectic.lie_apply_of_mem_diagonalSubalgebra`: the entries of `[H, X]`.
 * `LieAlgebra.Symplectic.diagonalSubalgebraElement`: the elements `H_i` of `𝔞`.
+* `LieAlgebra.Symplectic.diagonalSubalgebraBasis`: the `H_i` are a basis of `𝔞`, so `𝔞` has rank
+  `n` (`LieAlgebra.Symplectic.finrank_diagonalSubalgebra`).
 * `LieAlgebra.Symplectic.diagonalSubalgebra_normalizer_eq_self`: `𝔞` is self-normalizing.
 * `LieAlgebra.Symplectic.instIsCartanSubalgebraDiagonalSubalgebra`: `𝔞` is a Cartan subalgebra.
 -/
@@ -151,6 +154,62 @@ instance (priority := low) instIsCartanSubalgebraDiagonalSubalgebraOfNoZeroDivis
     [NoZeroDivisors R] [NeZero (2 : R)] : (diagonalSubalgebra l R).IsCartanSubalgebra := by
   let _ : Fact (IsRegular (2 : R)) := ⟨IsRegular.of_ne_zero' (NeZero.ne (2 : R))⟩
   infer_instance
+
+variable {l R}
+
+/-- The first `n` diagonal entries of `∑ᵢ c_i H_i` are the `c_i`. -/
+private theorem coe_sum_smul_diagonalSubalgebraElement_apply (c : l → R) (i : l) :
+    (((∑ j, c j • diagonalSubalgebraElement j : diagonalSubalgebra l R) : sp l R) :
+      Matrix (l ⊕ l) (l ⊕ l) R) (.inl i) (.inl i) = c i := by
+  simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, Matrix.sum_apply,
+    Matrix.smul_apply, diagonalSubalgebraElement_apply, smul_eq_mul]
+  simp
+
+/-- A diagonal element of `𝔰𝔭(2n, R)` is determined by its first `n` diagonal entries, since it is
+`diag(D, -D)`. -/
+theorem diagonalSubalgebra_ext {X Y : diagonalSubalgebra l R}
+    (h : ∀ i : l, ((X : sp l R) : Matrix (l ⊕ l) (l ⊕ l) R) (.inl i) (.inl i) =
+      ((Y : sp l R) : Matrix (l ⊕ l) (l ⊕ l) R) (.inl i) (.inl i)) : X = Y := by
+  refine Subtype.ext <| Subtype.ext <| Matrix.ext fun a b ↦ ?_
+  by_cases hab : a = b
+  · subst hab
+    rcases a with i | i
+    · exact h i
+    · rw [((mem_symplecticLieAlgebra_iff _).mp X.val.property).2.2 i i, h i,
+        ((mem_symplecticLieAlgebra_iff _).mp Y.val.property).2.2 i i]
+  · rw [mem_diagonalSubalgebra.mp X.property hab, mem_diagonalSubalgebra.mp Y.property hab]
+
+variable (l R) in
+/-- The elements `H_i = E_(i, i) - E_(n + i, n + i)` form a basis of the diagonal subalgebra of
+`𝔰𝔭(2n, R)`. The coordinates of `X` are its first `n` diagonal entries. -/
+noncomputable def diagonalSubalgebraBasis : Module.Basis l R (diagonalSubalgebra l R) :=
+  .ofEquivFun
+    { toFun X i := ((X : sp l R) : Matrix (l ⊕ l) (l ⊕ l) R) (.inl i) (.inl i)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      invFun c := ∑ i, c i • diagonalSubalgebraElement i
+      left_inv _ := diagonalSubalgebra_ext (coe_sum_smul_diagonalSubalgebraElement_apply _)
+      right_inv c := funext (coe_sum_smul_diagonalSubalgebraElement_apply c) }
+
+/-- The coordinates of a diagonal element of `𝔰𝔭(2n, R)` are its first `n` diagonal entries. -/
+@[simp]
+theorem diagonalSubalgebraBasis_repr_apply (X : diagonalSubalgebra l R) (i : l) :
+    (diagonalSubalgebraBasis l R).repr X i =
+      ((X : sp l R) : Matrix (l ⊕ l) (l ⊕ l) R) (.inl i) (.inl i) :=
+  Module.Basis.ofEquivFun_repr_apply _ _ _
+
+/-- The basis vectors are the `H_i = E_(i, i) - E_(n + i, n + i)`. -/
+@[simp]
+theorem diagonalSubalgebraBasis_apply (i : l) :
+    diagonalSubalgebraBasis l R i = diagonalSubalgebraElement i := by
+  refine (diagonalSubalgebraBasis l R).repr.injective <| Finsupp.ext fun j ↦ ?_
+  rw [Module.Basis.repr_self, diagonalSubalgebraBasis_repr_apply, diagonalSubalgebraElement_apply]
+  simp [Finsupp.single_apply, eq_comm]
+
+/-- The diagonal subalgebra of `𝔰𝔭(2n, R)` has rank `n`. -/
+theorem finrank_diagonalSubalgebra [StrongRankCondition R] :
+    Module.finrank R (diagonalSubalgebra l R) = Fintype.card l :=
+  Module.finrank_eq_card_basis (diagonalSubalgebraBasis l R)
 
 end CommRing
 

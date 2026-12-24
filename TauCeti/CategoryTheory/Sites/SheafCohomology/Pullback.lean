@@ -265,7 +265,10 @@ private lemma map_comp_app_comp_map {U₁ U₂ : C} {V : D} (ψ : V ⟶ u.obj U�
   exact congrArg _ (c.naturality i).symm
 
 omit [pb.Additive] in
-private lemma map_comp_app_comp_map_of_comm {U₁ U₂ : C} {V₁ V₂ : D} (ψ₁ : V₁ ⟶ u.obj U₁)
+/-- The comparison `ℤ[V₁] ⟶ ℤ[u(U₁)] ⟶ pb ℤ[U₁]` followed by `pb ℤ[i]` is `ℤ[j]` followed by the
+comparison `ℤ[V₂] ⟶ ℤ[u(U₂)] ⟶ pb ℤ[U₂]`, for a commutative square `j ≫ ψ₂ = ψ₁ ≫ u(i)`. -/
+@[reassoc]
+lemma map_comp_app_comp_map_of_comm {U₁ U₂ : C} {V₁ V₂ : D} (ψ₁ : V₁ ⟶ u.obj U₁)
     (ψ₂ : V₂ ⟶ u.obj U₂) (i : U₁ ⟶ U₂) (j : V₁ ⟶ V₂) (h : j ≫ ψ₂ = ψ₁ ≫ u.map i) :
     ((freeYonedaSheafFunctor K).map ψ₁ ≫ c.app U₁) ≫ pb.map ((freeYonedaSheafFunctor J).map i) =
       (freeYonedaSheafFunctor K).map j ≫ (freeYonedaSheafFunctor K).map ψ₂ ≫ c.app U₂ := by
@@ -437,10 +440,8 @@ lemma δ_comp_pullback (G : Sheaf J AddCommGrpCat.{v}) (n₀ n₁ : ℕ) (h : n�
   -- instance transparency and `rw` and `simp` reject it.
   change (Ext.mk₀ φ.τ₃).comp ((hS.extClass.comp x (by lia)).mapExactFunctor pb) (zero_add n₁) =
     hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp (x.mapExactFunctor pb) (zero_add n₀)) (by lia)
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass,
-    ← Ext.comp_assoc _ _ _ (zero_add 1) (show 1 + n₀ = n₁ by lia) (show 0 + 1 + n₀ = n₁ by lia),
-    ← hS'.extClass_naturality (hS.map_of_exact pb) φ,
-    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (show 1 + 0 + n₀ = n₁ by lia)]
+  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
+  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact pb) φ (by lia) (x.mapExactFunctor pb)
 
 /-- The pullback as a morphism from the Mayer-Vietoris sequence of `G` for `S` to the
 Mayer-Vietoris sequence of `pb G` for `S'`. -/

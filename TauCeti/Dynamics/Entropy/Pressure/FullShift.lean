@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
+public import Mathlib.Topology.MetricSpace.PiNat
 public import TauCeti.Dynamics.Entropy.FullShift
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Topology.UniformSpace.DiscreteUniformity
@@ -34,6 +35,8 @@ is the topological entropy `log (card α)` of the full shift.
 
 * `TauCeti.topologicalPressure_shift_nat_comp_eval_zero`:
   `P(shift 1, f ∘ eval 0) = log (∑ a, exp (f a))`.
+* `TauCeti.topologicalPressure_shift_piNat_comp_eval_zero`: the same formula for the metric
+  `(1/2)^n` on `ℕ → α`, where `n` is the first coordinate at which two sequences differ.
 * `TauCeti.topologicalPressure_shift_nat_two`: the two-symbol case `log (exp a + exp b)`.
 -/
 
@@ -141,6 +144,8 @@ private lemma pow_le_pressureNetSum_agreeOn_zero (f : α → ℝ) (n : ℕ) :
         exact Fintype.sum_congr _ _ fun w ↦ (hw w).symm
     _ ≤ _ := hnet.sum_le_pressureNetSum
 
+section Uniformity
+
 variable [UniformSpace α] [DiscreteUniformity α]
 
 /-- **Pressure of a one-coordinate potential on the full shift.** For a finite nonempty discrete
@@ -177,5 +182,27 @@ theorem topologicalPressure_shift_nat_two (a b : ℝ) :
       Real.log (Real.exp a + Real.exp b) := by
   rw [topologicalPressure_shift_nat_comp_eval_zero (fun c : Bool ↦ if c then b else a)]
   simp [add_comm]
+
+end Uniformity
+
+/-- **Pressure of a one-coordinate potential on the full shift, for the metric
+`dist x y = (1/2)^n`**, where `n` is the first coordinate at which `x` and `y` differ (Mathlib's
+`PiNat.metricSpace`). It is `log (∑ a, exp (f a))`, as for the product uniformity
+(`TauCeti.topologicalPressure_shift_nat_comp_eval_zero`): the alphabet is finite, so the metric
+induces that uniformity. -/
+theorem topologicalPressure_shift_piNat_comp_eval_zero [TopologicalSpace α]
+    [DiscreteTopology α] (f : α → ℝ) :
+    letI := PiNat.metricSpace (E := fun _ : ℕ ↦ α)
+    topologicalPressure (shift (1 : ℕ)) (fun x : ℕ → α ↦ f (x 0)) =
+      Real.log (∑ a, Real.exp (f a)) := by
+  obtain rfl := DiscreteTopology.eq_bot (X := α)
+  let : UniformSpace α := ⊥
+  -- Both uniformities induce the product topology by construction: `PiNat.metricSpace` is built
+  -- with `MetricSpace.ofDistTopology` from the product topology, and `Pi.uniformSpace` with
+  -- `UniformSpace.ofCoreEq` from `Pi.topologicalSpace`.
+  have h : (PiNat.metricSpace (E := fun _ : ℕ ↦ α)).toUniformSpace = Pi.uniformSpace _ :=
+    unique_uniformity_of_compact rfl rfl
+  rw [h]
+  exact topologicalPressure_shift_nat_comp_eval_zero f
 
 end TauCeti

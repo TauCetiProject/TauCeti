@@ -359,8 +359,7 @@ datum, including `CartanDatum.simplyConnected` and `CartanDatum.rankOne`), the m
 lattice `X*` is reflexive over `ℤ`. -/
 instance isReflexive_modifiedWeightLattice [Module.Finite ℤ X] (L : ℕ) :
     IsReflexive ℤ (D.modifiedWeightLattice L) := by
-  have : IsTorsionFree ℤ X :=
-    D.pairing.toPerfPair.injective.moduleIsTorsionFree _ D.pairing.toPerfPair.map_smul
+  have : IsReflexive ℤ X := .of_isPerfPair D.pairing
   infer_instance
 
 /-- For `L ≠ 0`, the modified weight lattice `X*` is reflexive over `ℤ` with no finiteness

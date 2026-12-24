@@ -183,6 +183,14 @@ theorem mem_orthogonal_modelCellNormal_iff {q : ℕ} {z : simplexTangent (Fin q)
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right, real_inner_comm, inner_modelCellNormal,
     sub_eq_zero, eq_comm]
 
+/-- The difference of two cell rays is `q` times a normal: `r_j − r_i = q (e_j − e_i)`. -/
+theorem modelCellRay_sub {q : ℕ} (i j : Fin q) :
+    modelCellRay j - modelCellRay i = (q : ℝ) • modelCellNormal i j := by
+  refine Subtype.ext (PiLp.ext fun k ↦ ?_)
+  simp only [Submodule.coe_sub, Submodule.coe_smul, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
+    modelCellRay_apply, modelCellNormal_apply]
+  split_ifs <;> ring
+
 /-- The normal between a label and itself vanishes. -/
 @[simp]
 theorem modelCellNormal_self {q : ℕ} (i : Fin q) : modelCellNormal i i = 0 :=

@@ -263,9 +263,7 @@ def picardSchemeBaseChangeRepresentableBy [HasPicardScheme f] :
     ((relativePicardFppfSheaf (pullback.fst g f)).obj ⋙ forget AddCommGrpCat).RepresentableBy
       ((Over.pullback g).obj (picardScheme f)) :=
   ((Over.mapPullbackAdj g).representableByComp (picardSchemeRepresentableBy f)).ofIso
-    ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight
-        ((sheafToPresheaf _ _).mapIso (relativePicardFppfSheafBaseChangeIso f g)).symm _)
+    (relativePicardFppfSheafTypeBaseChangeIso f g).symm
 
 /-- The base-change representation sends a point to the inverse Picard comparison of the
 class of its adjoint point. -/
@@ -277,10 +275,8 @@ theorem picardSchemeBaseChangeRepresentableBy_homEquiv_apply [HasPicardScheme f]
         ((picardSchemeRepresentableBy f).homEquiv
           (((Over.mapPullbackAdj g).homEquiv T (picardScheme f)).symm ψ)) := by
   rw [picardSchemeBaseChangeRepresentableBy, Functor.RepresentableBy.ofIso_homEquiv_apply,
-    Adjunction.representableByComp_homEquiv_apply]
-  -- The inverse associator is the identity on components. Evaluating the whiskered
-  -- inverse comparison at `T` then leaves its presheaf component through the forgetful functor.
-  rfl
+    Adjunction.representableByComp_homEquiv_apply, Iso.symm_hom,
+    relativePicardFppfSheafTypeBaseChangeIso_inv_app]
 
 /-- **Base change of the Picard scheme.** If `f` has a Picard scheme, so does its base change
 `S' ×_S X ⟶ S'` along any `g : S' ⟶ S`. -/

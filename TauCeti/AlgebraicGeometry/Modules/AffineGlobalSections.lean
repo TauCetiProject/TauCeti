@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 public import TauCeti.AlgebraicGeometry.Modules.Sections
+public import TauCeti.AlgebraicGeometry.Restrict
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -25,7 +26,11 @@ import TauCeti.CategoryTheory.Thin
 # Global sections of quasicoherent modules on an affine scheme
 
 Mathlib's `AlgebraicGeometry.tildeEquiv` identifies quasicoherent modules on `Spec R` with
-`R`-modules. Consequently an epimorphism between quasicoherent modules is surjective on global
+`R`-modules. On an affine scheme the global sections functor is bijective on morphisms from a
+quasicoherent module to any module
+(`AlgebraicGeometry.Scheme.Modules.sectionsFunctor_map_top_bijective`), giving the equivalence
+`AlgebraicGeometry.Scheme.Modules.affineSectionsHomEquiv` with linear maps on sections.
+Consequently an epimorphism between quasicoherent modules is surjective on global
 sections, even when the epimorphism is taken in the category of all sheaves of modules.
 The same surjectivity holds over every affine open of an arbitrary scheme
 (`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isAffineOpen`, and
@@ -53,6 +58,9 @@ The file also identifies the global sections of a free module on `Spec R` with a
 copies of `R`, and records the base-ring action on affine global sections, the additive
 identification `Scheme.Modules.moduleSpecΓAddEquiv` and `R`-linear identification
 `Scheme.Modules.globalSectionsModuleSpecΓLinearEquiv` of `Γ(N, ⊤)` with `moduleSpecΓFunctor.obj N`,
+an `R`-linear comparison from an isomorphism `tilde P ≅ N`
+(`moduleSpecΓLinearEquivOfTildeIso`) with its forward and inverse computation laws
+(`moduleSpecΓLinearEquivOfTildeIso_apply`, `moduleSpecΓLinearEquivOfTildeIso_symm_apply`),
 the resulting comparison of `moduleSpecΓFunctor` with `Scheme.Modules.sectionsFunctor ⊤` after
 forgetting scalars (`moduleSpecΓFunctorCompForget₂Iso`) and on complexes
 (`quasiIso_map_moduleSpecΓFunctor_iff`, `exactAt_map_moduleSpecΓFunctor_iff`), and extensionality
@@ -79,6 +87,32 @@ namespace AlgebraicGeometry
 universe u
 
 variable {R : CommRingCat.{u}} {M N : (Spec R).Modules}
+
+/-- An isomorphism from the associated sheaf of a module identifies that module with the
+global sections of the target sheaf as modules over the coefficient ring. -/
+noncomputable def moduleSpecΓLinearEquivOfTildeIso {P : ModuleCat.{u} R}
+    (e : tilde P ≅ N) : P ≃ₗ[R] moduleSpecΓFunctor.obj N :=
+  ((tilde.toTildeΓNatIso (R := R)).app P ≪≫ moduleSpecΓFunctor.mapIso e).toLinearEquiv
+
+/-- Apply the affine global sections comparison using the unit and the given isomorphism. -/
+@[simp]
+lemma moduleSpecΓLinearEquivOfTildeIso_apply {P : ModuleCat.{u} R} (e : tilde P ≅ N) (x : P) :
+    moduleSpecΓLinearEquivOfTildeIso e x =
+      (moduleSpecΓFunctor.map e.hom) (((tilde.toTildeΓNatIso (R := R)).app P).hom x) := by
+  simp only [moduleSpecΓLinearEquivOfTildeIso, Iso.toLinearEquiv_apply, Iso.trans_hom,
+    ModuleCat.comp_apply]
+  exact congrArg (fun f : moduleSpecΓFunctor.obj (tilde P) ⟶ moduleSpecΓFunctor.obj N ↦
+    f (((tilde.toTildeΓNatIso (R := R)).app P).hom x)) (Functor.mapIso_hom moduleSpecΓFunctor e)
+
+/-- Apply the inverse affine comparison using the inverse isomorphism and inverse unit. -/
+@[simp]
+lemma moduleSpecΓLinearEquivOfTildeIso_symm_apply {P : ModuleCat.{u} R} (e : tilde P ≅ N)
+    (x : moduleSpecΓFunctor.obj N) : (moduleSpecΓLinearEquivOfTildeIso e).symm x =
+      ((tilde.toTildeΓNatIso (R := R)).app P).inv ((moduleSpecΓFunctor.map e.inv) x) := by
+  simp only [moduleSpecΓLinearEquivOfTildeIso, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply,
+    Iso.symm_hom, Iso.trans_inv, ModuleCat.comp_apply]
+  exact congrArg (fun f : moduleSpecΓFunctor.obj N ⟶ moduleSpecΓFunctor.obj (tilde P) ↦
+    ((tilde.toTildeΓNatIso (R := R)).app P).inv (f x)) (Functor.mapIso_inv moduleSpecΓFunctor e)
 
 /-- The global-section functor on `Spec R` is right adjoint to the tilde functor. -/
 instance (R : CommRingCat.{u}) : (moduleSpecΓFunctor (R := R)).IsRightAdjoint :=
@@ -270,6 +304,12 @@ def _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv
   -- group is `Γ(N, ⊤)` by definition in `Mathlib.AlgebraicGeometry.Modules.Tilde`.
   AddEquiv.refl _
 
+/-- The additive identification of global sections preserves the underlying element. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_apply
+    {A : CommRingCat.{u}} (N : (Spec A).Modules) (x : moduleSpecΓFunctor.obj N) :
+    N.moduleSpecΓAddEquiv x = x := by
+  rfl
+
 /-- `moduleSpecΓAddEquiv` intertwines `moduleSpecΓFunctor.map ψ` with `ψ.app ⊤`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_naturality
     {A : CommRingCat.{u}} {N₁ N₂ : (Spec A).Modules} (ψ : N₁ ⟶ N₂)
@@ -442,6 +482,42 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_of_isIso_moduleSpecΓFunct
   have : IsIso (tildeEquiv.inverse.map ψ) := by assumption
   have : IsIso ψ := isIso_of_reflects_iso ψ tildeEquiv.inverse
   exact inferInstanceAs (IsIso (P.ι.map ψ))
+
+/-- On an affine scheme, global sections are bijective on morphisms from a
+quasicoherent module to any module. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.sectionsFunctor_map_top_bijective
+    {X : Scheme.{u}} [IsAffine X] (M N : X.Modules) [M.IsQuasicoherent] :
+    Function.Bijective ((Scheme.Modules.sectionsFunctor ⊤).map : (M ⟶ N) → _) := by
+  let h := isAffineOpen_top X
+  let F := Scheme.Modules.restrictFunctor h.fromSpec
+  have : IsIso h.fromSpec := by
+    rw [IsAffineOpen.fromSpec_top]
+    infer_instance
+  have : F.IsEquivalence :=
+    Functor.isEquivalence_of_iso (Scheme.Modules.restrictFunctorIsoPullback h.fromSpec).symm
+  let e := h.restrictFromSpecCompModuleSpecΓFunctorIso
+  have he (f : M ⟶ N) : (Scheme.Modules.sectionsFunctor ⊤).map f =
+      (Iso.homCongr (e.app M) (e.app N)) (moduleSpecΓFunctor.map (F.map f)) := by
+    rw [Iso.homCongr_apply]
+    exact (NatIso.naturality_1 e f).symm
+  rw [show ((Scheme.Modules.sectionsFunctor ⊤).map : (M ⟶ N) → _) = _ from funext he]
+  exact (Iso.homCongr (e.app M) (e.app N)).bijective.comp
+    ((Scheme.Modules.moduleSpecΓFunctor_map_bijective (F.obj M) (F.obj N)).comp
+      ⟨F.map_injective, F.map_surjective⟩)
+
+/-- Morphisms from a quasi-coherent module on an affine scheme are linear maps on global
+sections. -/
+noncomputable def _root_.AlgebraicGeometry.Scheme.Modules.affineSectionsHomEquiv
+    {Y : Scheme.{u}} [IsAffine Y] (P Q : Y.Modules) [P.IsQuasicoherent] :
+    (P ⟶ Q) ≃ (Γ(P, ⊤) →ₗ[Γ(Y, ⊤)] Γ(Q, ⊤)) :=
+  (Equiv.ofBijective _ (Scheme.Modules.sectionsFunctor_map_top_bijective P Q)).trans
+    ModuleCat.homEquiv
+
+/-- The affine Hom equivalence sends a morphism to its map on global sections. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.affineSectionsHomEquiv_apply
+    {Y : Scheme.{u}} [IsAffine Y] (P Q : Y.Modules) [P.IsQuasicoherent] (k : P ⟶ Q) :
+    P.affineSectionsHomEquiv Q k = ((Scheme.Modules.sectionsFunctor ⊤).map k).hom := (rfl)
 
 /-- On an affine scheme, a morphism of quasicoherent modules that is bijective on global
 sections is an isomorphism. -/
@@ -680,14 +756,14 @@ lemma algebraMap_baseRingToStructurePresheaf_eq_appLE {Z B : Scheme.{u}} (k : Z 
 subscheme `f'⁻¹ V` as `f'^* a`. -/
 lemma baseRingToGlobalSections_preimage {X' Y' : Scheme.{u}} (f' : X' ⟶ Y') {V : Y'.Opens}
     (hV : IsAffineOpen V) (a : Γ(Y', V)) :
-    letI : (f' ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y', V))) :=
-      ⟨f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
+    letI := f'.preimageOverAffineOpen hV
     baseRingToGlobalSections Γ(Y', V) (f' ⁻¹ᵁ V) a = (f' ⁻¹ᵁ V).topIso.inv (f'.app V a) := by
-  let : (f' ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y', V))) :=
-    ⟨f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
+  let := f'.preimageOverAffineOpen hV
+  rw [baseRingToGlobalSections_apply, f'.preimageOverAffineOpen_over_eq_resLE_comp_isoSpec_hom hV]
   have h := f'.algebraMap_baseRingToStructurePresheaf_eq_appLE hV (f' ⁻¹ᵁ V) le_rfl ⊤ a
   rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
-    CommRingCat.hom_ofHom, Scheme.Hom.appLE_eq_app, Scheme.Opens.ι_appLE] at h
+    CommRingCat.hom_ofHom, Scheme.Hom.appLE_eq_app, Scheme.Opens.ι_appLE,
+    baseRingToGlobalSections_apply] at h
   exact h
 
 end AlgebraicGeometry.Scheme.Hom

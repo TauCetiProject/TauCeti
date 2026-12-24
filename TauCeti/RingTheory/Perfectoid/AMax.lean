@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
@@ -60,6 +61,12 @@ of it.
   `TauCeti.Perfectoid.AMax.isSMulRegular_natCast`,
   `TauCeti.Perfectoid.AMax.natCast_mem_nonZeroDivisors`: the `p`-adic completion `A_max` and its
   `p`-torsion-freeness. It is `p`-adically complete by `AdicCompletion.isAdicComplete_span_natCast`.
+* `TauCeti.Perfectoid.AMax.algebraMap_mu_eq_natCast_mul`,
+  `TauCeti.Perfectoid.AMax.natCast_dvd_frobeniusEquiv_symm_mu_pow`,
+  `TauCeti.Perfectoid.AMax.natCast_pow_dvd_mu_pow`,
+  `TauCeti.Perfectoid.AMax.frobeniusEquiv_symm_mu_mul_xiDivP_mem_jacobson`: `μ = p τ (ξ / p)` for
+  `τ = φ⁻¹(μ)`, `p ∣ τ ^ (p - 1)` and `p ^ p ∣ μ ^ (p - 1)` in `A_max`, and `τ (ξ / p)` lies in the
+  Jacobson radical of `A_max`.
 * `TauCeti.Perfectoid.AMax.ringHom_ext`: uniqueness of ring homomorphisms out of `A_max` into
   `p`-adically separated targets.
 * `TauCeti.Perfectoid.AMax.map`, `TauCeti.Perfectoid.AMax.map_algebraMap_pre`,
@@ -342,6 +349,48 @@ theorem natCast_mul_xiDivP (ε : S) :
     (p : AMax p ε) * xiDivP p ε = algebraMap (WittVector p S) (AMax p ε) (xi p ε) := by
   have h := congrArg (algebraMap (AMaxPre p ε) (AMax p ε)) (AMaxPre.natCast_mul_xiDivP p ε)
   simpa only [map_mul, map_natCast, algebraMap_xiDivP, ← IsScalarTower.algebraMap_apply] using h
+
+/-- `μ = p (φ⁻¹(μ) (ξ / p))` in `A_max`. -/
+theorem algebraMap_mu_eq_natCast_mul (ε : S) :
+    algebraMap (WittVector p S) (AMax p ε) (mu p ε) =
+      p * (algebraMap (WittVector p S) (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) *
+        xiDivP p ε) := by
+  conv_lhs => rw [mu_eq_xi_mul_frobeniusEquiv_symm]
+  rw [map_mul, ← natCast_mul_xiDivP]
+  ring
+
+/-- `p` divides `φ⁻¹(μ) ^ (p - 1)` in `A_max`. -/
+theorem natCast_dvd_frobeniusEquiv_symm_mu_pow (ε : S) :
+    (p : AMax p ε) ∣
+      algebraMap (WittVector p S) (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) ^ (p - 1) := by
+  obtain ⟨c, hc⟩ := natCast_dvd_xi_sub_frobeniusEquiv_symm_mu_pow p ε
+  refine ⟨xiDivP p ε - algebraMap (WittVector p S) (AMax p ε) c, ?_⟩
+  have h := congrArg (algebraMap (WittVector p S) (AMax p ε)) hc
+  rw [map_sub, map_mul, map_pow, map_natCast, ← natCast_mul_xiDivP] at h
+  linear_combination -h
+
+/-- `p ^ p` divides `μ ^ (p - 1)` in `A_max`. In particular `μ ^ (p - 1) ∈ p ^ 2 A_max`, also for
+`p = 2`. -/
+theorem natCast_pow_dvd_mu_pow (ε : S) :
+    (p : AMax p ε) ^ p ∣ algebraMap (WittVector p S) (AMax p ε) (mu p ε) ^ (p - 1) := by
+  obtain ⟨c, hc⟩ := natCast_dvd_frobeniusEquiv_symm_mu_pow p ε
+  refine ⟨xiDivP p ε ^ (p - 1) * c, ?_⟩
+  rw [algebraMap_mu_eq_natCast_mul, mul_pow, mul_pow, hc,
+    ← pow_sub_one_mul (Fact.out : p.Prime).ne_zero (p : AMax p ε)]
+  ring
+
+/-- `φ⁻¹(μ) (ξ / p)` lies in the Jacobson radical of `A_max`: its `(p - 1)`-st power is divisible
+by `p`. -/
+theorem frobeniusEquiv_symm_mu_mul_xiDivP_mem_jacobson (ε : S) :
+    algebraMap (WittVector p S) (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) * xiDivP p ε ∈
+      Ring.jacobson (AMax p ε) := by
+  have hrad := (⊥ : Ideal (AMax p ε)).isRadical_jacobson
+  rw [Ideal.jacobson_bot] at hrad
+  refine hrad ⟨p - 1, ?_⟩
+  rw [mul_pow]
+  exact IsAdicComplete.le_jacobson (Ideal.span {(p : AMax p ε)})
+    (Ideal.mul_mem_right _ _
+      (Ideal.mem_span_singleton.mpr (natCast_dvd_frobeniusEquiv_symm_mu_pow p ε)))
 
 /-- `A_max` is `p`-torsion-free. -/
 theorem isSMulRegular_natCast (ε : S) : IsSMulRegular (AMax p ε) (p : AMax p ε) := by

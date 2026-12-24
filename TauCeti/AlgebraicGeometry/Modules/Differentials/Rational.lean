@@ -88,6 +88,20 @@ lemma rationalDifferential_apply (U : X.Opens) [Nonempty U]
         (Scheme.genericPoint_mem U) s) :=
   (rfl)
 
+/-- The section-ring action on rational differentials is induced by the generic germ. -/
+@[simp]
+lemma smul_eq_germToFunctionField_smul (U : X.Opens) [Nonempty U] (a : Γ(X, U))
+    (ω : Ω[X.functionField⁄R]) : a • ω = X.germToFunctionField U a • ω := (rfl)
+
+/-- Multiplying a differential section by a function multiplies its rational value by the
+function's generic germ. -/
+-- Match the underlying section module of the universal derivation before generic simp rules.
+@[simp↓]
+lemma rationalDifferential_smul (U : X.Opens) [Nonempty U] (a : Γ(X, U))
+    (s : (X.relativeDifferentials R).val.obj (.op U)) :
+    rationalDifferential R U (a • s) = X.germToFunctionField U a • rationalDifferential R U s :=
+  (rationalDifferential R U).map_smul a s
+
 /-- The rational value of `d a` is the differential of the rational function represented by `a`.
 -/
 @[simp]

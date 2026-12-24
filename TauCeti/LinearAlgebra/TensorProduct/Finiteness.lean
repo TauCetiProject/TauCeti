@@ -24,6 +24,10 @@ when some finitely generated submodule of the original module already spans it
 (`Submodule.exists_fg_baseChange_eq_top_iff`). Enlarging the submodule preserves this
 surjectivity.
 
+A linear map from a finitely generated module to `P ⊗[R] Q` takes values in the image of `P ⊗[R] N`
+for some finitely generated submodule `N` of `Q`. If a semiring `S` acts on `P`, commuting with `R`,
+this holds for `S`-linear maps from finitely generated `S`-modules.
+
 The tensor product of a finitely generated module with a finite module is a finite type.
 
 Along a faithfully flat extension of scalars, a Noetherian submodule of `L ⊗[K] M` has a finitely
@@ -67,6 +71,32 @@ theorem _root_.Submodule.exists_fg_baseChange_eq_top_iff {R A M : Type*} [CommSe
   · obtain ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _)
       |>.exists_fg_surjective_comp_baseChange_subtype Function.surjective_id
     exact ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
+
+/-- Let `P` be an `R`-module with a commuting action of a semiring `S`. An `S`-linear map from a
+finite `S`-module to `P ⊗[R] Q` takes values in `P ⊗[R] N` for some finitely generated
+`R`-submodule `N` of `Q`. -/
+theorem _root_.LinearMap.exists_fg_forall_mem_range_lTensor {R S M P Q : Type*} [CommSemiring R]
+    [Semiring S] [AddCommMonoid M] [Module S M] [Module.Finite S M]
+    [AddCommMonoid P] [Module R P] [Module S P] [SMulCommClass R S P]
+    [AddCommMonoid Q] [Module R Q] (f : M →ₗ[S] P ⊗[R] Q) :
+    ∃ N : Submodule R Q, N.FG ∧ ∀ m, f m ∈ LinearMap.range (N.subtype.lTensor P) := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := S) (M := M)
+  obtain ⟨N, hN, hsN⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite
+    (f '' (s : Set M)) (s.finite_toSet.image f)
+  have hsmul (a : S) (t : P ⊗[R] N) :
+      N.subtype.lTensor P (a • t) = a • N.subtype.lTensor P t := by
+    induction t with
+    | tmul p n => simp [TensorProduct.smul_tmul']
+    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+  refine ⟨N, Module.Finite.iff_fg.mp hN, fun m ↦ ?_⟩
+  have hm : m ∈ Submodule.span S (s : Set M) := hs ▸ Submodule.mem_top
+  induction hm using Submodule.span_induction with
+  | mem x hx => exact hsN (Set.mem_image_of_mem f hx)
+  | zero => simp only [map_zero, zero_mem]
+  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | smul a x _ hx =>
+    obtain ⟨t, ht⟩ := LinearMap.mem_range.mp hx
+    exact LinearMap.mem_range.mpr ⟨a • t, by rw [hsmul, ht, map_smul]⟩
 
 /-- Enlarging the submodule keeps the restriction of a map from a scalar extension surjective. -/
 theorem _root_.LinearMap.surjective_comp_baseChange_subtype_of_le {R S M P : Type*}

@@ -11,6 +11,7 @@ import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Time-dependent flows on an open time slab
@@ -19,8 +20,10 @@ For an open set of times `J`, `timeDependentSuspensionFieldOn` puts the clock an
 on the product manifold `J × M`. Its maximal autonomous flow defines
 `timeDependentFlowDomainOn` and `timeDependentFlowOn`, with target time first.
 The lemma `flowOf_timeDependentSuspensionFieldOn` recovers the target time and the spatial
-flow as a pair. The identification `topSlabProdDiffeomorph` with the full time axis recovers
-`timeDependentFlowOf`, and an autonomous field there recovers `flowOf`.
+flow as a pair, since the clock of every integral curve of the suspension runs at unit speed
+(`coe_fst_of_isMIntegralCurveOn_timeDependentSuspensionFieldOn`). The identification
+`topSlabProdDiffeomorph` with the full time axis recovers `timeDependentFlowOf`, and an autonomous
+field there recovers `flowOf`.
 
 For a jointly `C¹` field `X` on `J × M`, with `M` Hausdorff and boundaryless, the suspension is a
 `C¹` vector field (`contMDiff_timeDependentSuspensionFieldOn`), and the theorems on maximal flows
@@ -35,6 +38,11 @@ of autonomous fields give the fundamental theorem on time-dependent flows over `
   `timeDependentFlowOn_eq_of_hasMFDerivAt`);
 * the two-time composition law and the inverse law hold wherever their terms are defined
   (`timeDependentFlowOn_trans_of_mem`, `timeDependentFlowOn_symm_of_mem`).
+
+For a jointly `C^n` field on `J × M`, where `1 ≤ n ≤ ∞` and `M` is a Hausdorff boundaryless
+`C^n` Banach manifold, each time map is a `C^n` partial diffeomorphism between the corresponding
+open slices of the two-time domain (`timeDependentFlowOnPartialDiffeomorph`). This is the open-slab
+analogue of `TauCeti.timeDependentFlowPartialDiffeomorph`, with the target time first.
 
 The flow never jumps over a gap of `J`: if it runs from `s` to `t`, every time between them lies
 in `J` (`uIcc_subset_of_mem_timeDependentFlowDomainOn`). Conversely, on a complete model space, a
@@ -112,10 +120,14 @@ theorem timeDependentFlowOn_of_notMem {X : J → (x : M) → TangentSpace I x} {
   rw [timeDependentFlowOn_eq_snd_flowOf,
     flowOf_of_notMem (mt mem_timeDependentFlowDomainOn_iff.mpr h)]
 
-/-- The real clock coordinate of the suspended flow advances by the elapsed time `τ`. -/
-theorem fst_flowOf_timeDependentSuspensionFieldOn {X : J → (x : M) → TangentSpace I x}
-    {s : J} {x : M} {τ : ℝ} (h : (τ, (s, x)) ∈ flowDomain (timeDependentSuspensionFieldOn X)) :
-    ((flowOf (timeDependentSuspensionFieldOn X) τ (s, x)).1 : ℝ) = (s : ℝ) + τ := by
+/-- **The clock of the suspension runs at unit speed.** Along an integral curve `Γ` of the
+suspension of `X` through `(s, x)`, the clock reads `s + τ` at every time `τ` of the curve's open
+interval. -/
+theorem coe_fst_of_isMIntegralCurveOn_timeDependentSuspensionFieldOn
+    {X : J → (x : M) → TangentSpace I x} {Γ : ℝ → J × M} {s : J} {x : M} {α β τ : ℝ}
+    (hΓ : IsMIntegralCurveOn Γ (timeDependentSuspensionFieldOn X) (Ioo α β))
+    (h0 : (0 : ℝ) ∈ Ioo α β) (hΓ0 : Γ 0 = (s, x)) (hτ : τ ∈ Ioo α β) :
+    ((Γ τ).1 : ℝ) = s + τ := by
   have hf : MDifferentiable (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ)
       (Subtype.val ∘ (Prod.fst : J × M → J)) :=
     (contMDiff_subtypeVal.mdifferentiable one_ne_zero).comp mdifferentiable_fst
@@ -125,9 +137,23 @@ theorem fst_flowOf_timeDependentSuspensionFieldOn {X : J → (x : M) → Tangent
     rw [mfderiv_comp_apply _ (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
       mdifferentiableAt_fst, mfderiv_fst, Manifold.mfderiv_subtype_val_apply]
     exact timeDependentSuspensionFieldOn_fst X p
-  simpa only [Function.comp_apply, flowOf_const, smul_eq_mul, mul_one] using
-    hf.apply_flowOf (Y := fun _ ↦ (1 : ℝ))
-      (contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const) hXY h
+  -- The clock of `Γ` is an integral curve of the unit field on `ℝ` starting at `s`, so it is the
+  -- translation `τ ↦ s + τ`.
+  have hclock := (hΓ.map_of_mfderiv_eq (fun r _ ↦ hf (Γ r)) (fun r _ ↦ hXY (Γ r)))
+    |>.eqOn_maximalIntegralCurve (x := (s : ℝ))
+      (contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const) h0 (by simp [hΓ0]) hτ
+  have hconst := flowOf_const (1 : ℝ) τ (s : ℝ)
+  rw [smul_eq_mul, mul_one] at hconst
+  exact hclock.symm.trans ((flowOf_apply (I := 𝓘(ℝ, ℝ)) _ _ _).symm.trans hconst)
+
+/-- The real clock coordinate of the suspended flow advances by the elapsed time `τ`. -/
+theorem fst_flowOf_timeDependentSuspensionFieldOn {X : J → (x : M) → TangentSpace I x}
+    {s : J} {x : M} {τ : ℝ} (h : (τ, (s, x)) ∈ flowDomain (timeDependentSuspensionFieldOn X)) :
+    ((flowOf (timeDependentSuspensionFieldOn X) τ (s, x)).1 : ℝ) = (s : ℝ) + τ := by
+  obtain ⟨Γ, α, β, hΓ, hΓ0, h0, hτ, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 h)
+  rw [flowOf_apply, heq]
+  exact coe_fst_of_isMIntegralCurveOn_timeDependentSuspensionFieldOn hΓ h0 hΓ0 hτ
 
 /-- At elapsed time `t - s` the suspended flow reaches `(t, timeDependentFlowOn X t s x)`. -/
 theorem flowOf_timeDependentSuspensionFieldOn {X : J → (x : M) → TangentSpace I x}
@@ -249,6 +275,37 @@ theorem mem_timeDependentFlowDomainOn_of_hasMFDerivAt {X : J → (x : M) → Tan
   exact hΓ.subset_maximalIntegralCurveInterval ⟨by linarith [hs.1], by linarith [hs.2]⟩
     (by simpa only [sub_self] using hΓu s) ⟨by linarith [ht.1], by linarith [ht.2]⟩
 
+/-- **Solutions in elapsed time stay in the domain.** A curve `c` solving the time-dependent
+equation of `X`, read at the elapsed time `u - s`, on an open interval of elapsed times containing
+`0` and `t - s` stays in the open-slab domain from `s` to `t`, provided every time between `s` and
+`t` lies in `J`. -/
+theorem mem_timeDependentFlowDomainOn_of_hasMFDerivAt_sub
+    {X : J → (x : M) → TangentSpace I x} {c : ℝ → M} {α β : ℝ} {t s : J}
+    (hc : ∀ u : J, (u : ℝ) - s ∈ Ioo α β → HasMFDerivAt 𝓘(ℝ, ℝ) I c ((u : ℝ) - s)
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (c ((u : ℝ) - s)))))
+    (h0 : (0 : ℝ) ∈ Ioo α β) (ht : (t : ℝ) - s ∈ Ioo α β) (hJ : uIcc (s : ℝ) t ⊆ J) :
+    (t, s, c 0) ∈ timeDependentFlowDomainOn X := by
+  -- The real times `r` of `J` whose elapsed time `r - s` lies in `(α, β)` form an open set `A`
+  -- containing every time between `s` and `t`.
+  set A : Set ℝ := J ∩ (· - (s : ℝ)) ⁻¹' Ioo α β
+  have hA : IsOpen A := J.isOpen.inter (isOpen_Ioo.preimage (continuous_sub_right _))
+  have hstA : uIcc (s : ℝ) t ⊆ A := fun r hr ↦ by
+    have hτ := mem_image_of_mem (· - (s : ℝ)) hr
+    rw [image_sub_const_uIcc, sub_self] at hτ
+    exact ⟨hJ hr, ordConnected_Ioo.uIcc_subset h0 ht hτ⟩
+  obtain ⟨a, b, hst, habA⟩ := hA.exists_Ioo_subset_of_uIcc_subset hstA
+  have hγ (u : J) (hu : (u : ℝ) ∈ Ioo a b) : HasMFDerivAt 𝓘(ℝ, ℝ) I
+      (fun u : J ↦ c ((u : ℝ) - s)) u
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (c ((u : ℝ) - s)))) := by
+    have hsub : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun r : ℝ ↦ r - s) u
+        (ContinuousLinearMap.id ℝ ℝ) :=
+      hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id (u : ℝ)).sub_const (s : ℝ))
+    exact ((hc u (habA hu).2).comp u (hsub.comp u (Manifold.hasMFDerivAt_subtype_val u)))
+      |>.congr_mfderiv (ContinuousLinearMap.comp_id _)
+  simpa only [sub_self] using mem_timeDependentFlowDomainOn_of_hasMFDerivAt
+    (γ := fun u : J ↦ c ((u : ℝ) - s)) (fun r hr ↦ (habA hr).1) hγ (hst left_mem_uIcc)
+    (hst right_mem_uIcc)
+
 /-! ### Openness, regularity and the flow laws -/
 
 section Flow
@@ -315,10 +372,8 @@ theorem hasMFDerivAt_timeDependentFlowOn (h : (t, s, x) ∈ timeDependentFlowDom
     timeDependentSuspensionFieldOn_snd] at hsnd
   rw [← timeDependentFlowOn_eq_snd_flowOf] at hsnd
   -- Read the real curve along the inclusion `J → ℝ`, whose differential is the identity.
-  have hval : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Subtype.val : J → ℝ) t (ContinuousLinearMap.id ℝ ℝ) :=
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt.congr_mfderiv
-      (ContinuousLinearMap.ext fun r ↦ Manifold.mfderiv_subtype_val_apply _ _)
-  exact (hsnd.comp t hval).congr_mfderiv (ContinuousLinearMap.comp_id _)
+  exact (hsnd.comp t (Manifold.hasMFDerivAt_subtype_val t)).congr_mfderiv
+    (ContinuousLinearMap.comp_id _)
 
 /-- **Uniqueness of solutions.** Let `γ : J → M` solve the time-dependent equation at every time of
 an open interval `(a, b) ⊆ J` containing `s` and `t`. Then the open-slab flow from `s` to `t`
@@ -447,6 +502,82 @@ theorem timeDependentFlowDomainOn_eq_univ [CompactSpace M] (hJ : (J : Set ℝ).O
     mem_timeDependentFlowDomainOn_of_uIcc_subset hX (hJ.uIcc_subset p.2.1.property p.1.property)
 
 end Flow
+
+/-! ### Time maps as partial diffeomorphisms -/
+
+section PartialDiffeomorph
+
+variable [CompleteSpace E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+  {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
+  {X : J → (x : M) → TangentSpace I x}
+  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
+    (fun p : J × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+
+/-- On a Hausdorff boundaryless `C^n` Banach manifold, `1 ≤ n ≤ ∞`, the time map from `s` to `t`
+of a jointly `C^n` field on `J × M` is a `C^n` partial diffeomorphism. Its source consists of
+the points from which the flow starting at `s` reaches `t`. Its inverse runs the flow from
+`t` to `s`. Both domains are empty if the times lie in different components of `J`. -/
+def timeDependentFlowOnPartialDiffeomorph (t s : J) : PartialDiffeomorph I I M M n :=
+  have hX₁ := hX.of_le (m := 1) (by exact_mod_cast hn)
+  -- In both the domain and the flow, fix the target time first, then the initial time.
+  have hopen (u v : J) := ((isOpen_timeDependentFlowDomainOn hX₁).preimage
+    (.prodMk_right u)).preimage (.prodMk_right v)
+  have hflow (u v : J) := ((contMDiffOn_timeDependentFlowOn hn hX).curry_right
+    (f := fun r ↦ Function.uncurry (timeDependentFlowOn X r)) (x := u)).curry_right (x := v)
+  { toFun := timeDependentFlowOn X t s
+    invFun := timeDependentFlowOn X s t
+    source := {x | (t, s, x) ∈ timeDependentFlowDomainOn X}
+    target := {x | (s, t, x) ∈ timeDependentFlowDomainOn X}
+    map_source' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).1
+    map_target' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).1
+    left_inv' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).2
+    right_inv' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).2
+    open_source := hopen t s
+    open_target := hopen s t
+    contMDiffOn_toFun := hflow t s
+    contMDiffOn_invFun := hflow s t }
+
+-- Expanding either map or set would prevent the inverse and mapping rules for
+-- `PartialEquiv` from matching. Give those rules priority over the membership lemmas.
+
+/-- The forward map is the open-slab flow from `s` to `t`. -/
+theorem timeDependentFlowOnPartialDiffeomorph_apply (t s : J) (x : M) :
+    timeDependentFlowOnPartialDiffeomorph hn hX t s x = timeDependentFlowOn X t s x :=
+  (rfl)
+
+/-- The inverse map is the open-slab flow from `t` to `s`. -/
+theorem timeDependentFlowOnPartialDiffeomorph_symm_apply (t s : J) (x : M) :
+    (timeDependentFlowOnPartialDiffeomorph hn hX t s).toPartialEquiv.symm x =
+      timeDependentFlowOn X s t x :=
+  (rfl)
+
+/-- The point `x` lies in the source exactly when the flow from `(s, x)` reaches time `t`. -/
+@[simp low]
+theorem mem_timeDependentFlowOnPartialDiffeomorph_source_iff {t s : J} {x : M} :
+    x ∈ (timeDependentFlowOnPartialDiffeomorph hn hX t s).source ↔
+      (t, s, x) ∈ timeDependentFlowDomainOn X :=
+  (Iff.rfl)
+
+/-- The point `x` lies in the target exactly when the flow from `(t, x)` reaches time `s`. -/
+@[simp low]
+theorem mem_timeDependentFlowOnPartialDiffeomorph_target_iff {t s : J} {x : M} :
+    x ∈ (timeDependentFlowOnPartialDiffeomorph hn hX t s).target ↔
+      (s, t, x) ∈ timeDependentFlowDomainOn X :=
+  (Iff.rfl)
+
+/-- The source is the slice of the maximal domain for flow from `s` to `t`. -/
+theorem timeDependentFlowOnPartialDiffeomorph_source (t s : J) :
+    (timeDependentFlowOnPartialDiffeomorph hn hX t s).source =
+      {x | (t, s, x) ∈ timeDependentFlowDomainOn X} :=
+  Set.ext fun _ ↦ mem_timeDependentFlowOnPartialDiffeomorph_source_iff hn hX
+
+/-- The target is the slice of the maximal domain for flow from `t` to `s`. -/
+theorem timeDependentFlowOnPartialDiffeomorph_target (t s : J) :
+    (timeDependentFlowOnPartialDiffeomorph hn hX t s).target =
+      {x | (s, t, x) ∈ timeDependentFlowDomainOn X} :=
+  Set.ext fun _ ↦ mem_timeDependentFlowOnPartialDiffeomorph_target_iff hn hX
+
+end PartialDiffeomorph
 
 /-- The full time slab is identified with `ℝ × M` by coercing the time coordinate. -/
 def topSlabProdDiffeomorph : ((⊤ : Opens ℝ) × M) ≃ₘ^1⟮𝓘(ℝ, ℝ).prod I, 𝓘(ℝ, ℝ).prod I⟯ ℝ × M :=

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Projections onto the summands of an internal direct sum
@@ -58,6 +59,8 @@ remains injective.
   summands commutes with the projections.
 * `Submodule.apply_eq_sum_repr_projectionOnto`: a linear map vanishing on `F₀` is determined by
   its values on a basis of a complement of `F₀`.
+* `LinearMap.isCompl_span_singleton_ker`: if `f v = 1`, then `R ∙ v` and `ker f` are
+  complementary.
 * `Submodule.projection_ker_span_singleton_apply`: the projection onto the kernel of a linear
   form `f` along a vector `v` with `f v = 1` is `w ↦ w - f w • v`.
 * `Submodule.exists_projection_eq_smul`: projecting onto a line `R ∙ r` along the kernel of a
@@ -77,6 +80,21 @@ here needs; `DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top` conve
 -/
 
 public section
+
+section
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- If a linear functional `f` takes the value one at `v`, then the line `R ∙ v` and the kernel
+of `f` are complementary submodules: every vector `x` is `f x • v` plus a vector of the kernel. -/
+theorem LinearMap.isCompl_span_singleton_ker {f : M →ₗ[R] R} {v : M} (hf : f v = 1) :
+    IsCompl (R ∙ v) (LinearMap.ker f) := by
+  rw [← LinearMap.range_toSpanSingleton]
+  apply LinearMap.isCompl_range_ker_of_leftInverse
+  intro r
+  simp [hf]
+
+end
 
 namespace TauCeti
 

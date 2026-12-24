@@ -48,8 +48,14 @@ the moments and the extinction of the process.
   charged values up to a finite level.
 * `MeasureTheory.Measure.offspringMean_eq_zero_iff`: the mean is zero exactly when the law gives
   zero mass to positive offspring.
+* `MeasureTheory.Measure.offspringMean_add`, `MeasureTheory.Measure.offspringMean_smul`: the mean
+  is linear in the law.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
+* `MeasureTheory.Measure.eq_dirac_one_of_offspringMean_le_one`: a probability offspring law of
+  mean at most one that does not charge zero is the point mass at one.
+* `MeasureTheory.Measure.offspringSpan_eq_zero_iff_offspringMean_eq_zero`: the span is zero exactly
+  when the mean is zero.
 * `MeasureTheory.Measure.gwKernel_one`: one individual has offspring with law `ν`.
 * `MeasureTheory.Measure.gwKernel_add`, `MeasureTheory.Measure.gwKernel_pow_apply_add`: the
   branching property, `κ (j + k) = κ j ∗ κ k` for the kernel `κ` and all its powers.
@@ -61,7 +67,9 @@ the moments and the extinction of the process.
   law, the chain started from `j + k` individuals being the sum of independent chains started from
   `j` and from `k`.
 * `MeasureTheory.Measure.pgf_gwKernel`: on `[-1, 1]`, the generating function of the offspring
-  of `n` individuals is `f s ^ n`, where `f` is the generating function of `ν`.
+  of `n` individuals is `f s ^ n`, where `f` is the generating function of `ν`;
+  `MeasureTheory.Measure.integral_pow_gwKernel` is the same identity on the closed unit disc of
+  `ℝ` or `ℂ`, from which the real form is derived.
 * `TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero`,
   `TauCeti.Probability.iterate_pgf_zero_mem_Ico`,
   `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`: for an offspring law of nonzero mean,
@@ -110,11 +118,38 @@ theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : �
 theorem offspringMean_dirac (n : ℕ) : (dirac n).offspringMean = n := by
   rw [offspringMean_def, lintegral_dirac]
 
+/-- The offspring mean is additive in the law. -/
+@[simp]
+theorem offspringMean_add (μ ν : Measure ℕ) :
+    (μ + ν).offspringMean = μ.offspringMean + ν.offspringMean := by
+  simp only [offspringMean_def, lintegral_add_measure]
+
+/-- The offspring mean commutes with scaling the law. With
+`MeasureTheory.Measure.offspringMean_add` it computes the mean of a mixture. -/
+@[simp]
+theorem offspringMean_smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (c : R) (ν : Measure ℕ) : (c • ν).offspringMean = c • ν.offspringMean := by
+  simp only [offspringMean_def, lintegral_smul_measure]
+
 /-- A probability offspring law of mean zero is the point mass at zero. -/
 theorem eq_dirac_zero_of_offspringMean_eq_zero [IsProbabilityMeasure ν]
     (hm : ν.offspringMean = 0) : ν = dirac 0 := by
   apply Measure.eq_dirac_of_measure_singleton_eq_one
   exact (prob_compl_eq_zero_iff (measurableSet_singleton 0)).1 (offspringMean_eq_zero_iff.1 hm)
+
+/-- A probability offspring law of mean at most one that does not charge zero is the point mass at
+one. -/
+theorem eq_dirac_one_of_offspringMean_le_one [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≤ 1) (h0 : ν {0} = 0) : ν = dirac 1 := by
+  have h1 : ∀ᵐ k : ℕ ∂ν, (1 : ℝ≥0∞) ≤ k := ae_iff_of_countable.2 fun k hk ↦ by
+    have : k ≠ 0 := by rintro rfl; exact hk h0
+    exact_mod_cast Nat.one_le_iff_ne_zero.2 this
+  have hae : (fun _ ↦ (1 : ℝ≥0∞)) =ᵐ[ν] fun k : ℕ ↦ (k : ℝ≥0∞) :=
+    ae_eq_of_ae_le_of_lintegral_le h1 (by simp) (by fun_prop)
+      (by simpa [offspringMean_def] using hm)
+  refine eq_dirac_of_measure_singleton_eq_one ((prob_compl_eq_zero_iff .of_discrete).1 ?_)
+  refine measure_mono_null (fun k hk ↦ ?_) (ae_iff.1 hae)
+  simpa [eq_comm] using hk
 
 /-- When the number of offspring is integrable, the mean is its real integral. -/
 theorem offspringMean_eq_ofReal_integral (h : Integrable (fun k : ℕ => (k : ℝ)) ν) :
@@ -169,6 +204,13 @@ theorem offspringSpan_dvd {k : ℕ} (hk : ν {k} ≠ 0) : ν.offspringSpan ∣ k
 theorem offspringSpan_eq_zero_iff : ν.offspringSpan = 0 ↔ ∀ k : ℕ, ν {k} ≠ 0 → k = 0 := by
   simp only [offspringSpan_eq_setGcd, Nat.setGcd_eq_zero_iff, Set.subset_def,
     Set.mem_ofPred_eq, Set.mem_singleton_iff]
+
+/-- The span of `ν` is `0` exactly when its mean is `0`. -/
+theorem offspringSpan_eq_zero_iff_offspringMean_eq_zero :
+    ν.offspringSpan = 0 ↔ ν.offspringMean = 0 := by
+  rw [offspringSpan_eq_zero_iff, offspringMean_eq_zero_iff,
+    measure_null_iff_singleton (Set.to_countable _)]
+  exact forall_congr' fun k ↦ not_imp_comm
 
 /-- The span of `ν` is positive when `ν` charges some `k ≠ 0`. -/
 theorem offspringSpan_pos {k : ℕ} (hk0 : k ≠ 0) (hk : ν {k} ≠ 0) : 0 < ν.offspringSpan :=
@@ -288,11 +330,18 @@ theorem gwKernel_pow_apply (n j : ℕ) :
   | zero => simp
   | succ j ih => rw [gwKernel_pow_apply_add, ih, convolutionPower_succ]
 
+/-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the generating function of the offspring of `n`
+individuals is the `n`th power of the offspring generating function `f w = ∫ k, w ^ k ∂ν`. -/
+theorem integral_pow_gwKernel {𝕜 : Type*} [RCLike 𝕜] [IsFiniteMeasure ν] (n : ℕ) {w : 𝕜}
+    (hw : ‖w‖ ≤ 1) : ∫ k, w ^ k ∂ν.gwKernel n = (∫ k, w ^ k ∂ν) ^ n := by
+  rw [gwKernel_apply, integral_pow_convolutionPower ν n hw]
+
 /-- On `[-1, 1]` the generating function of the offspring of `n` individuals is the `n`th power
 of the offspring generating function `f`. -/
 theorem pgf_gwKernel [IsFiniteMeasure ν] (n : ℕ) {t : ℝ} (ht : |t| ≤ 1) :
     pgf id (ν.gwKernel n) t = pgf id ν t ^ n := by
-  rw [gwKernel_apply, pgf_convolutionPower_of_abs_le_one ν n ht]
+  simpa only [pgf_def, id_eq] using
+    integral_pow_gwKernel (ν := ν) n (by rwa [Real.norm_eq_abs] : ‖t‖ ≤ 1)
 
 /-- The branching property of the whole process: the sum of independent Galton–Watson chains
 with initial laws `ρ` and `σ` is a Galton–Watson chain with initial law `ρ ∗ σ`. The convolution on

@@ -86,6 +86,14 @@ theorem AddCircle.fourier_coe_two_pi (n : ℤ) (θ : ℝ) :
 
 namespace TauCeti
 
+/-- The opposite Fourier modes on the circle of length `2π` sum to twice a cosine. -/
+theorem fourier_add_fourier_neg_two_pi (n : ℤ) (θ : ℝ) :
+    AddCircle.fourier n (θ : AddCircle (2 * π)) + AddCircle.fourier (-n) (θ : AddCircle (2 * π)) =
+      2 * (Real.cos (n * θ) : ℂ) := by
+  rw [AddCircle.fourier_coe_two_pi, AddCircle.fourier_coe_two_pi, ofReal_cos, two_cos]
+  push_cast
+  ring_nf
+
 variable {T : ℝ}
 
 /-- Every Fourier monomial on `AddCircle T` has pointwise modulus `1`.
@@ -376,6 +384,21 @@ theorem mFourier_apply_sub (n : d → ℤ) (x y : UnitAddTorus d) :
   rw [sub_eq_add_neg, mFourier_apply_add]
   simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
       neg_smul]
+
+/-- A multivariate Fourier monomial on the integer line `t ↦ (m i • t)ᵢ` through the origin is
+the circle character of the pairing of the two integer vectors:
+`mFourier n (fun i ↦ m i • t) = fourier (∑ i, n i * m i) t`. -/
+theorem mFourier_apply_zsmul (n m : d → ℤ) (t : UnitAddCircle) :
+    mFourier n (fun i ↦ m i • t) = AddCircle.fourier (∑ i, n i * m i) t := by
+  classical
+  simp only [mFourier, ContinuousMap.coe_mk]
+  have he (a b : ℤ) : AddCircle.fourier a (b • t) = AddCircle.fourier (a * b) t := by
+    simp only [AddCircle.fourier_apply, mul_smul]
+  simp_rw [he]
+  induction Finset.univ (α := d) using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, AddCircle.fourier_add, ih]
 
 /-- Multivariate Fourier monomials take values in the unit circle. -/
 @[simp]

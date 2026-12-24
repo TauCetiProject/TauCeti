@@ -28,6 +28,8 @@ elements supported on a set `S` of places of `K` to elements supported on the pl
 
 ## Main results
 
+* `TauCeti.finiteAdelicUnitaryGroup.unitarySubgroupUnitsEquiv_galoisAction`: on unitary
+  matrices, the action of `σ` is `Matrix.unitaryMap`.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_baseChange`: the components at a finite place;
   `TauCeti.finiteAdelicUnitaryGroup.baseChange_injective`: base change is injective.
 * `TauCeti.finiteAdelicUnitaryGroup.baseChange_self`,
@@ -78,6 +80,19 @@ omit [NumberField K] [IsCMField K] in
 theorem galoisAction_apply [Algebra K L] (σ : L ≃ₐ[K] L) (g : finiteAdelicUnitaryGroup L ι) :
     galoisAction K ι σ g = mapEquiv ι σ.toRingEquiv g :=
   (rfl)
+
+omit [NumberField K] [IsCMField K] in
+/-- Under `unitarySubgroupUnitsEquiv`, the action of `σ ∈ Gal(L/K)` is `Matrix.unitaryMap`. -/
+theorem unitarySubgroupUnitsEquiv_galoisAction [Algebra K L] (σ : L ≃ₐ[K] L)
+    (g : finiteAdelicUnitaryGroup L ι) :
+    unitarySubgroupUnitsEquiv (galoisAction K ι σ g) =
+      Matrix.unitaryMap (finiteAdeleEquiv L L σ.toRingEquiv : 𝔸ᶠ[L] →+* 𝔸ᶠ[L])
+        (RingEquiv.finiteAdeleEquiv_star σ.toRingEquiv) (unitarySubgroupUnitsEquiv g) :=
+  Subtype.ext <| (Matrix.ext fun i j ↦ by simp [galoisAction_apply] :
+    (unitarySubgroupUnitsEquiv (galoisAction K ι σ g) : Matrix ι ι 𝔸ᶠ[L]) =
+      (unitarySubgroupUnitsEquiv g : Matrix ι ι 𝔸ᶠ[L]).map
+        (finiteAdeleEquiv L L σ.toRingEquiv : 𝔸ᶠ[L] →+* 𝔸ᶠ[L])).trans
+    (Matrix.coe_unitaryMap _ _ _).symm
 
 omit [NumberField K] [IsCMField K] in
 /-- Each `σ ∈ Gal(L/K)` acts continuously on `G_f(L)`. -/

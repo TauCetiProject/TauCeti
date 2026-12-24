@@ -45,6 +45,9 @@ constant map `ℝ → ℝ` has the non-null preimage `ℝ` of a point.
   manifolds with boundaryless source.
 * `IsLocalDiffeomorph.isNullSet_preimage`: a `C¹` local diffeomorphism with boundaryless
   finite-dimensional source has null preimages of null sets.
+* `IsLocalDiffeomorph.tendsto_ae`, `IsLocalDiffeomorph.map_ae`: a `C¹` local diffeomorphism with
+  boundaryless finite-dimensional source pulls back the almost-everywhere filter, and a surjective
+  one carries it to that of the target.
 
 ## References
 
@@ -138,5 +141,47 @@ theorem _root_.IsLocalDiffeomorph.isNullSet_preimage [I.Boundaryless]
     (hf.contMDiff.of_le hn).contMDiffOn isOpen_univ fun x _ ↦ by
       rw [← (hf x).mfderivToContinuousLinearEquiv_coe (zero_lt_one.trans_le hn).ne']
       exact ContinuousLinearEquiv.surjective _
+
+/-- A `C^n` local diffeomorphism, `1 ≤ n`, out of a manifold with boundaryless finite-dimensional
+model pulls back the almost-everywhere filter: if a property holds almost everywhere on `N`, it
+holds at `f x` for almost every `x` in `M`. -/
+theorem _root_.IsLocalDiffeomorph.tendsto_ae [I.Boundaryless] (hf : IsLocalDiffeomorph I J n f)
+    (hn : 1 ≤ n) : Tendsto f (TauCeti.Manifold.ae I M) (TauCeti.Manifold.ae J N) := fun _ ht ↦
+  TauCeti.Manifold.mem_ae_iff.2 <| hf.isNullSet_preimage hn (TauCeti.Manifold.mem_ae_iff.1 ht)
+
+/-- A surjective `C^n` local diffeomorphism, `1 ≤ n`, out of a manifold with boundaryless
+finite-dimensional model carries the almost-everywhere filter to the almost-everywhere filter: a
+property holds almost everywhere on `N` exactly when it holds at `f x` for almost every `x` in
+`M`. -/
+theorem _root_.IsLocalDiffeomorph.map_ae [I.Boundaryless] (hf : IsLocalDiffeomorph I J n f)
+    (hn : 1 ≤ n) (hsurj : Surjective f) :
+    Filter.map f (TauCeti.Manifold.ae I M) = TauCeti.Manifold.ae J N := by
+  refine le_antisymm (hf.tendsto_ae hn) fun t ht ↦ ?_
+  have hn₀ : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  have h : IsNullSet I (f ⁻¹' tᶜ) := TauCeti.Manifold.mem_ae_iff.1 (mem_map.1 ht)
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · have := hsurj.isEmpty
+    rw [Subsingleton.elim t univ]
+    exact univ_mem
+  let e := ((hf x₀).mfderivToContinuousLinearEquiv hn₀).toLinearEquiv
+  have hdim : Module.finrank ℝ E = Module.finrank ℝ E' := e.finrank_eq
+  have : FiniteDimensional ℝ E' := e.finiteDimensional
+  refine TauCeti.Manifold.mem_ae_iff.2 (isNullSet_iff_forall_exists_nhds.2 fun y _ ↦ ?_)
+  obtain ⟨x, rfl⟩ := hsurj y
+  refine ⟨f '' (extChartAt I x).source, (hf.isOpenMap _ (isOpen_extChartAt_source x)).mem_nhds
+    (mem_image_of_mem f (mem_extChartAt_source x)), ?_⟩
+  -- Near `f x` the set is the image, under `f` read in the chart at `x`, of a null set of `E`.
+  let A : Set E := extChartAt I x '' (f ⁻¹' tᶜ ∩ (extChartAt I x).source)
+  have hA : IsNullSet 𝓘(ℝ, E) A :=
+    (isNullSet_modelWithCornersSelf_iff (Module.finBasis ℝ E).addHaar).2 (h.chartwise x _)
+  have hAt : A ⊆ (extChartAt I x).target :=
+    image_subset_iff.2 fun z hz ↦ (extChartAt I x).map_source hz.2
+  refine (hA.image_of_mdifferentiableOn (J := J) (g := f ∘ (extChartAt I x).symm) hdim.le
+    fun z hz ↦ (hf.mdifferentiable hn₀ _).comp_mdifferentiableWithinAt z
+      (((contMDiffOn_extChartAt_symm (n := 1) x).mdifferentiableOn one_ne_zero).mono hAt z
+        hz)).mono ?_
+  rintro _ ⟨hzt, z, hz, rfl⟩
+  exact ⟨extChartAt I x z, mem_image_of_mem _ ⟨hzt, hz⟩,
+    congrArg f ((extChartAt I x).left_inv hz)⟩
 
 end TauCeti

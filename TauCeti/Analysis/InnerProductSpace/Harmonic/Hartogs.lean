@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Representative
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
+import TauCeti.MeasureTheory.Integral.SubMeanValue.Compactness
 
 /-!
-# The Hartogs dichotomy for sequences of superharmonic functions
+# Hartogs' lemma for sequences of superharmonic functions
 
 Let `s k` be superharmonic functions on a connected open set `Ω`, locally uniformly bounded
 below. Then either `s k → ⊤` locally uniformly on `Ω`, or some subsequence has locally bounded
@@ -37,6 +39,24 @@ dichotomy takes the form needed for the compactness step of Hartogs' lemma: eith
 locally uniformly, or a subsequence is bounded in `L¹_loc(Ω)`
 (`TauCeti.forall_eventually_lt_or_exists_strictMono_setLIntegral_eNorm_toReal_le`).
 
+A sequence of superharmonic functions bounded in `L¹_loc(Ω)` has a subsequence converging in
+`L¹_loc(Ω)` to a superharmonic function `t`, with `t x ≤ liminf_j s (φ j) x` at every point of `Ω`
+(`TauCeti.exists_strictMono_isSuperharmonicOn_le_liminf_of_setLIntegral_le`). The negatives of the
+real parts have the sub-mean-value property, which makes them relatively compact in `L¹_loc(Ω)`
+(`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_le_setAverage_ball`). The
+super-mean-value property passes to the limit, which then has a superharmonic representative `t`
+(`TauCeti.exists_isSuperharmonicOn_ae_eq_of_ae_setAverage_ball_le`), and `t x`, the limit of the
+ball averages of the limit, is at most `liminf_j s (φ j) x` because each `s (φ j) x` dominates the
+ball averages of `s (φ j)` (`TauCeti.le_liminf_of_tendsto_setLIntegral_enorm_sub`). The
+inequality may be strict, even on a dense set.
+
+Together with the dichotomy this is **Hartogs' lemma**
+(`TauCeti.forall_eventually_lt_or_exists_strictMono_isSuperharmonicOn_le_liminf`): either
+`s k → ⊤` locally uniformly on `Ω`, or a subsequence converges in `L¹_loc(Ω)` to a superharmonic
+function `t` with `t ≤ liminf_j s (φ j)` everywhere on `Ω`. The subharmonic form, for functions
+with values in `[-∞, ∞)`, is
+`TauCeti.forall_eventually_lt_or_exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub`.
+
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, Theorem 4.1.9.
@@ -49,6 +69,8 @@ namespace TauCeti
 
 open MeasureTheory Metric Set Filter Topology
 open scoped NNReal ENNReal
+
+section Metric
 
 variable {E : Type*} [MetricSpace E] [ProperSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : Measure E} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
@@ -222,5 +244,82 @@ theorem forall_eventually_lt_or_exists_strictMono_setLIntegral_eNorm_toReal_le
     fun ⟨φ, hφ, hmean⟩ ↦ ⟨φ, hφ, fun _ hKΩ hK ↦
       exists_forall_setLIntegral_eNorm_toReal_le_of_eventually_ballMean_le (fun j ↦ hs (φ j)) hΩ
         (fun L hLΩ hL ↦ (hbdd L hLΩ hL).imp fun _ hc j ↦ hc (φ j)) hmean hKΩ hK⟩
+
+end Metric
+
+/-! ### Hartogs' lemma -/
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Set E}
+
+/-- **Compactness of superharmonic functions in `L¹_loc`.** Let `s k` be superharmonic on an open
+set `Ω`, with real parts bounded in `L¹(K)` for every compact `K ⊆ Ω`, uniformly in `k`. Then there
+are a subsequence `s (φ j)` and a function `t` superharmonic on `Ω` such that the real parts of the
+`s (φ j)` converge to that of `t` in `L¹(K)` for every compact `K ⊆ Ω`, and
+`t x ≤ liminf_j s (φ j) x` at every point `x ∈ Ω`. -/
+theorem exists_strictMono_isSuperharmonicOn_le_liminf_of_setLIntegral_le {s : ℕ → E → EReal}
+    (hs : ∀ k, IsSuperharmonicOn (s k) Ω μ) (hΩ : IsOpen Ω)
+    (hL : ∀ K ⊆ Ω, IsCompact K → ∃ M : ℝ≥0, ∀ k, ∫⁻ x in K, ‖(s k x).toReal‖ₑ ∂μ ≤ M) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ t : E → EReal, IsSuperharmonicOn t Ω μ ∧
+      (∀ K ⊆ Ω, IsCompact K →
+        Tendsto (fun j ↦ ∫⁻ x in K, ‖(s (φ j) x).toReal - (t x).toReal‖ₑ ∂μ) atTop (𝓝 0)) ∧
+      ∀ x ∈ Ω, t x ≤ liminf (fun j ↦ s (φ j) x) atTop := by
+  have hint (k : ℕ) : LocallyIntegrableOn (fun x ↦ (s k x).toReal) Ω μ :=
+    (hs k).locallyIntegrableOn hΩ
+  -- The negatives of the real parts have the sub-mean-value property, so a subsequence of them
+  -- converges in `L¹_loc(Ω)`, to `g` say.
+  obtain ⟨g, hg, φ, hφ, hlim⟩ :=
+    exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_le_setAverage_ball hΩ
+      (u := fun k x ↦ -(s k x).toReal) (fun k ↦ (hint k).neg)
+      (fun k ↦ by
+        filter_upwards [(hs k).ae_setAverage_toReal_le hΩ] with x hx hxΩ r hr hsub
+        simpa only [setAverage_eq, integral_neg, smul_neg, neg_le_neg_iff] using hx hxΩ r hr hsub)
+      fun K hK hKΩ ↦ by
+        obtain ⟨M, hM⟩ := hL K hKΩ hK
+        refine ⟨M, fun k ↦ ?_⟩
+        simp only [abs_neg, ← Real.norm_eq_abs]
+        rw [integral_norm_eq_lintegral_eNorm
+          ((hint k).integrableOn_compact_subset hKΩ hK).aestronglyMeasurable]
+        exact (ENNReal.toReal_mono ENNReal.coe_ne_top (hM k)).trans_eq (ENNReal.coe_toReal M)
+  have hlim' : ∀ K, IsCompact K → K ⊆ Ω →
+      Tendsto (fun j ↦ ∫⁻ x in K, ‖(s (φ j) x).toReal - -g x‖ₑ ∂μ) atTop (𝓝 0) := by
+    refine fun K hK hKΩ ↦ (hlim K hK hKΩ).congr fun j ↦ lintegral_congr fun x ↦ ?_
+    rw [← eNorm_neg, neg_sub', neg_neg, sub_neg_eq_add]
+  -- The super-mean-value property passes to the limit `-g`, which therefore has a superharmonic
+  -- representative `t`, the limit of its ball averages.
+  obtain ⟨t, ht, hae, htend, -⟩ := exists_isSuperharmonicOn_ae_eq_of_ae_setAverage_ball_le hΩ hg.neg
+    (ae_setAverage_ball_le_of_tendsto_setLIntegral_enorm_sub hΩ (fun j ↦ hint (φ j)) hg.neg
+      (fun j ↦ (hs (φ j)).ae_setAverage_toReal_le hΩ) hlim')
+  refine ⟨φ, hφ, t, ht, fun K hKΩ hK ↦ (hlim' K hK hKΩ).congr fun j ↦ ?_, fun x hx ↦ ?_⟩
+  · refine lintegral_congr_ae ?_
+    filter_upwards [ae_restrict_of_ae hae, ae_restrict_mem hK.measurableSet] with x hx hxK
+    rw [hx (hKΩ hxK), EReal.toReal_coe, Pi.neg_apply]
+  -- Each `s k x` dominates the ball averages of the real part of `s k`.
+  exact le_liminf_of_tendsto_setLIntegral_enorm_sub (fun j ↦ hint (φ j)) hg.neg hlim'
+    (hΩ.mem_nhds hx) (htend x hx) fun j r hr hsub ↦ (hs _).setAverage_toReal_le hΩ hr hsub
+
+/-- **Hartogs' lemma** for superharmonic functions. Let `s k` be superharmonic on a connected open
+set `Ω` and uniformly bounded below on each compact subset of `Ω`. Either `s k → ⊤` uniformly on
+each compact subset of `Ω`, or there are a subsequence `s (φ j)` and a function `t` superharmonic
+on `Ω` such that the real parts of the `s (φ j)` converge to that of `t` in `L¹(K)` for every
+compact `K ⊆ Ω`, and `t x ≤ liminf_j s (φ j) x` at every point `x ∈ Ω`. -/
+theorem forall_eventually_lt_or_exists_strictMono_isSuperharmonicOn_le_liminf
+    {s : ℕ → E → EReal} (hs : ∀ k, IsSuperharmonicOn (s k) Ω μ) (hΩ : IsOpen Ω)
+    (hconn : IsPreconnected Ω)
+    (hbdd : ∀ K ⊆ Ω, IsCompact K → ∃ c : ℝ, ∀ k, ∀ x ∈ K, (c : EReal) ≤ s k x) :
+    (∀ K ⊆ Ω, IsCompact K → ∀ M : ℝ, ∀ᶠ k in atTop, ∀ x ∈ K, (M : EReal) < s k x) ∨
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ t : E → EReal, IsSuperharmonicOn t Ω μ ∧
+        (∀ K ⊆ Ω, IsCompact K →
+          Tendsto (fun j ↦ ∫⁻ x in K, ‖(s (φ j) x).toReal - (t x).toReal‖ₑ ∂μ) atTop (𝓝 0)) ∧
+        ∀ x ∈ Ω, t x ≤ liminf (fun j ↦ s (φ j) x) atTop :=
+  (forall_eventually_lt_or_exists_strictMono_setLIntegral_eNorm_toReal_le hs hΩ hconn
+    hbdd).imp_right fun ⟨φ₁, hφ₁, hL⟩ ↦
+      let ⟨φ₂, hφ₂, t, ht⟩ :=
+        exists_strictMono_isSuperharmonicOn_le_liminf_of_setLIntegral_le (fun k ↦ hs (φ₁ k)) hΩ hL
+      ⟨φ₁ ∘ φ₂, hφ₁.comp hφ₂, t, ht⟩
+
+end InnerProductSpace
 
 end TauCeti

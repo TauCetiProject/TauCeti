@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.Independence.IdenticallyDistributed
 
 /-!
 # Laws of finite sums of independent random variables
@@ -75,6 +76,16 @@ theorem hasLaw_sum_pi_convolutionPower {α : Type*} [MeasurableSpace α] [AddCom
 
 variable {α : Type*} [MeasurableSpace α] [AddCommMonoid α] [MeasurableAdd₂ α]
 
+/-- Under an infinite product of copies of `μ`, the sum of the coordinates in a finite set `s` has
+law the convolution power of `μ` of exponent `s.card`. -/
+theorem hasLaw_finset_sum_infinitePi_convolutionPower {ι : Type*} (μ : Measure α)
+    [IsProbabilityMeasure μ] (s : Finset ι) :
+    ProbabilityTheory.HasLaw (fun x : ι → α ↦ ∑ i ∈ s, x i) (μ.convolutionPower s.card)
+      (Measure.infinitePi fun _ ↦ μ) := by
+  have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)
+  simpa only [Finset.sum_fn] using
+    hiid.iIndepFun.hasLaw_finset_sum_convolutionPower hiid.hasLaw s
+
 /-- Summing the coordinates of a finite product of a finite measure gives its convolution
 power indexed by the cardinality of the product. This includes the empty product. -/
 theorem map_sum_pi_eq_convolutionPower {ι : Type*} [Fintype ι] (μ : Measure α)
@@ -117,12 +128,8 @@ theorem map_sum_range_prod_infinitePi (ρ : Measure ℕ) (μ : Measure α)
   congr 1
   funext n
   rw [map_map hsum measurable_prodMk_left]
-  have hindep := ProbabilityTheory.iIndepFun_infinitePi
-    (P := fun _ : ℕ => μ) (X := fun _ => (id : α → α)) (fun _ => measurable_id)
-  have hlaw := hindep.hasLaw_finset_sum_convolutionPower
-    (fun i => (measurePreserving_eval_infinitePi (fun _ : ℕ => μ) i).hasLaw)
-    (Finset.range n)
-  simpa only [Finset.card_range, Finset.sum_fn, id_eq, Function.comp_def] using hlaw.map_eq
+  simpa only [Finset.card_range, Function.comp_def] using
+    (hasLaw_finset_sum_infinitePi_convolutionPower μ (Finset.range n)).map_eq
 
 end MeasureTheory.Measure
 

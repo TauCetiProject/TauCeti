@@ -21,8 +21,7 @@ The transformation `q` factors through the discrete pseudofunctor of its essenti
 transformation whose components are essentially surjective, and which are full or faithful
 whenever those of `q` are. So when `q` is fully faithful on every fibre, `X` is equivalent to the
 discrete pseudofunctor of a subpresheaf of `E`: a category fibred in groupoids which is fully
-faithful over a category fibred in sets is itself fibred in sets, up to equivalence. This is how
-a base change of a monomorphism of stacks along a sheaf is identified with a subsheaf of it.
+faithful over a category fibred in sets is itself fibred in sets, up to equivalence.
 
 The essential image is unchanged by isomorphisms of transformations and by precomposition with
 essentially surjective transformations, it is the image presheaf for the transformation induced
@@ -114,23 +113,14 @@ lemma essImage_ofPresheafMap {P : Cᵒᵖ ⥤ Type w} (α : P ⟶ E) :
 
 /-- The *corestriction* of `q : X ⟶ ofPresheaf E` to the discrete pseudofunctor of its essential
 image: it sends an object `x` to the element underlying `q x`. -/
-def toEssImage (q : X ⟶ ofPresheaf.{w'} E) : X ⟶ ofPresheaf.{w'} (essImage q).toFunctor where
-  app a := Functor.toCatHom
-    { obj x := ⟨⟨⟨((q.app a).toFunctor.obj x).down.as, x, rfl⟩⟩⟩
-      map φ := ofPresheaf.homMk (X := a.as)
-        (Subtype.ext (ofPresheaf.eq_of_hom (X := a.as) ((q.app a).toFunctor.map φ)))
-      map_id _ := Subsingleton.elim _ _
-      map_comp _ _ := Subsingleton.elim _ _ }
-  -- The two composites send `x` to the elements underlying `q (X.map f x)` and
-  -- `E.map f (q x)`, which agree by the naturality of `q`; all coherence conditions hold because
-  -- the fibres are discrete.
-  naturality f := Cat.Hom.isoMk (NatIso.ofComponents
-    (fun x ↦ ofPresheaf.isoMk
-      (Subtype.ext (ofPresheaf.eq_of_hom (X := _) ((q.naturality f).hom.toNatTrans.app x))))
-    (fun _ ↦ Subsingleton.elim _ _))
-  naturality_naturality _ := by ext; exact Subsingleton.elim _ _
-  naturality_id _ := by ext; exact Subsingleton.elim _ _
-  naturality_comp _ _ := by ext; exact Subsingleton.elim _ _
+def toEssImage (q : X ⟶ ofPresheaf.{w'} E) : X ⟶ ofPresheaf.{w'} (essImage q).toFunctor :=
+  ofPresheaf.strongTransMk
+    (fun U x ↦ ⟨ofPresheaf.objEquiv U ((q.app (.mk U)).toFunctor.obj x), x, rfl⟩)
+    (fun {U _ _} φ ↦ Subtype.ext
+      (ofPresheaf.eq_of_hom (X := U) ((q.app (.mk U)).toFunctor.map φ)))
+    -- The naturality isomorphism of `q` at `f` is an equality in a discrete fibre.
+    (fun {_ V} f x ↦ Subtype.ext
+      (ofPresheaf.eq_of_hom (X := V) ((q.naturality f.toLoc).hom.toNatTrans.app x)))
 
 /-- The corestriction sends `x` to the element underlying `q x`. -/
 lemma coe_objEquiv_toEssImage_app_obj (q : X ⟶ ofPresheaf.{w'} E) {U : Cᵒᵖ}
