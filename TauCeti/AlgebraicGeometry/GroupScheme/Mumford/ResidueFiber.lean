@@ -91,12 +91,11 @@ theorem isClosed_setOf_mumfordClass_residueFiber_eq_one [IsProper G.hom] [Flat G
   exact Set.ext fun t ↦ mumfordClass_residueFiber_eq_one_iff (G := G) t c
 
 /-- A nonempty base change over a field preserves and reflects triviality of the Mumford class
-when the fibre of the monoid scheme over that field is universally closed, quasi-separated,
-locally of finite type and geometrically integral. -/
+when the fibre of the monoid scheme over that field is universally closed, locally of finite type
+and geometrically integral. -/
 theorem mumfordClass_pullback_fiberToBaseChange_eq_one_iff {k : Type u} [Field k]
     (g : Spec (.of k) ⟶ S) [UniversallyClosed (pullback.fst g G.hom)]
-    [QuasiSeparated (pullback.fst g G.hom)] [LocallyOfFiniteType (pullback.fst g G.hom)]
-    [GeometricallyIntegral (pullback.fst g G.hom)]
+    [LocallyOfFiniteType (pullback.fst g G.hom)] [GeometricallyIntegral (pullback.fst g G.hom)]
     {P : Scheme.{u}} [Nonempty P] (b : P ⟶ Spec (.of k))
     (c : LineBundleClass (pullback g G.hom)) :
     mumfordClass (Over.mk (pullback.fst (b ≫ g) G.hom))
@@ -104,7 +103,6 @@ theorem mumfordClass_pullback_fiberToBaseChange_eq_one_iff {k : Type u} [Field k
       mumfordClass (Over.mk (pullback.fst g G.hom)) c = 1 := by
   let F := Over.mk (pullback.fst g G.hom)
   have : UniversallyClosed F.hom := inferInstanceAs (UniversallyClosed (pullback.fst g G.hom))
-  have : QuasiSeparated F.hom := inferInstanceAs (QuasiSeparated (pullback.fst g G.hom))
   have : LocallyOfFiniteType F.hom := inferInstanceAs (LocallyOfFiniteType (pullback.fst g G.hom))
   have : GeometricallyIntegral F.hom :=
     inferInstanceAs (GeometricallyIntegral (pullback.fst g G.hom))

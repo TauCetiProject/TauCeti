@@ -308,6 +308,15 @@ theorem hom_ext {M : Type*} [Monoid M] {φ ψ : MumfordQuotient G →* M}
     (h : φ.comp mk = ψ.comp mk) : φ = ψ :=
   QuotientGroup.monoidHom_ext _ h
 
+/-- A homomorphism out of `MumfordQuotient G` is injective exactly when it sends the class of a
+line-bundle class `c` to `1` only if `c` has trivial Mumford class. -/
+theorem injective_iff_map_mk_eq_one {M : Type*} [Group M] (φ : MumfordQuotient G →* M) :
+    Function.Injective φ ↔ ∀ c, φ (mk c) = 1 → mumfordClass G c = 1 := by
+  rw [injective_iff_map_eq_one]
+  refine ⟨fun h c hc ↦ MonoidHom.mem_ker.mp (mk_eq_one_iff.mp (h _ hc)), fun h x hx ↦ ?_⟩
+  obtain ⟨c, rfl⟩ := mk_surjective x
+  exact mk_eq_one_iff.mpr (MonoidHom.mem_ker.mpr (h c hx))
+
 /-- The universal property of `MumfordQuotient G`: a homomorphism out of `Pic(G)` whose kernel
 contains the kernel of `mumfordClass G` descends to `MumfordQuotient G`. It is unique by
 `hom_ext`. -/

@@ -14,8 +14,8 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 /-!
 # The Mumford correspondence under extension of the base field
 
-Let `G` be a monoid scheme over a field `K` that is universally closed, quasi-separated, locally
-of finite type and geometrically integral, for instance an abelian variety, and let
+Let `G` be a monoid scheme over a field `K` that is universally closed, locally of finite type
+and geometrically integral, for instance an abelian variety, and let
 `s : S' ⟶ Spec K` be a morphism from a nonempty scheme, for instance `Spec L ⟶ Spec K` for a
 field extension `L / K`. A line-bundle class `c` on `G` has trivial normalized Mumford class
 exactly when its pullback to the base change `G_{S'}` does, both for the base change
@@ -28,9 +28,10 @@ So the kernel `Pic⁰` of the Mumford correspondence descends: `c ∈ Pic⁰(G)`
 (`TauCeti.GroupScheme.MumfordQuotient.baseChange_injective`). For an abelian variety this is the
 injectivity of `NS(A) → NS(A_L)`.
 
-Universal closedness cannot be dropped: line bundles do not descend along field extensions in
-general, for instance the affine real conic `x² + y² = 1` has a nontrivial line bundle that
-becomes trivial over `ℂ`.
+Universal closedness is used through the descent of line bundles on the integral scheme
+`G ×_K G` (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_injective`), which fails without
+it: the affine real conic `x² + y² = 1` has a nontrivial line bundle that becomes trivial over
+`ℂ`.
 
 ## References
 
@@ -55,16 +56,17 @@ section Field
 open scoped CategoryTheory.Obj
 
 variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [MonObj G] [UniversallyClosed G.hom]
-  [QuasiSeparated G.hom] [LocallyOfFiniteType G.hom] [GeometricallyIntegral G.hom]
+  [LocallyOfFiniteType G.hom] [GeometricallyIntegral G.hom]
 
-/-- **`Pic⁰` descends along base change over a field.** For a universally closed,
-quasi-separated, geometrically integral monoid scheme `G` locally of finite type over a field `K`
-and a morphism `s : S' ⟶ Spec K` from a nonempty scheme, a line-bundle class on `G` has trivial
+/-- **`Pic⁰` descends along base change over a field.** For a universally closed, geometrically
+integral monoid scheme `G` locally of finite type over a field `K` and a morphism `s : S' ⟶ Spec K` from a nonempty scheme, a line-bundle class on `G` has trivial
 Mumford class exactly when its pullback to the base change `S' ×_K G` does. -/
 theorem mumfordClass_mk_pullback_snd_eq_one_iff {S' : Scheme.{u}} (s : S' ⟶ Spec (.of K))
     [Nonempty S'] {c : LineBundleClass G.left} :
     mumfordClass (Over.mk (pullback.fst s G.hom))
         (LineBundleClass.pullback (pullback.snd s G.hom) c) = 1 ↔ mumfordClass G c = 1 := by
+  -- `G` is locally Noetherian, hence quasi-separated over `K`.
+  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
   have : IsIntegral (pullback G.hom G.hom) :=
     have : GeometricallyIntegral (pullback.fst G.hom G.hom ≫ G.hom) :=
       GeometricallyIntegral.pullback_fst_comp G.hom G.hom
@@ -86,18 +88,14 @@ theorem mumfordClass_pullback_fst_eq_one_iff {S' : Scheme.{u}} (s : S' ⟶ Spec 
   exact mumfordClass_mk_pullback_snd_eq_one_iff s
 
 /-- **The quotient of the Picard group by `Pic⁰` injects under base change over a field.** For a
-universally closed, quasi-separated, geometrically integral monoid scheme `G` locally of finite
-type over `K` and a nonempty `K`-scheme `S'`, the base-change map
+universally closed, geometrically integral monoid scheme `G` locally of finite type over `K` and a nonempty `K`-scheme `S'`, the base-change map
 `Pic(G) / Pic⁰(G) → Pic(G_{S'}) / Pic⁰(G_{S'})` is injective. For an abelian variety and a field
 extension this is the injectivity of `NS(A) → NS(A_L)`. -/
 theorem MumfordQuotient.baseChange_injective {S' : Scheme.{u}} (s : S' ⟶ Spec (.of K))
-    [Nonempty S'] : Function.Injective (MumfordQuotient.baseChange (G := G) s) := by
-  rw [injective_iff_map_eq_one]
-  intro x hx
-  obtain ⟨c, rfl⟩ := MumfordQuotient.mk_surjective x
-  rw [MumfordQuotient.baseChange_mk, MumfordQuotient.mk_eq_one_iff, MonoidHom.mem_ker,
-    mumfordClass_mk_pullback_snd_eq_one_iff] at hx
-  rwa [MumfordQuotient.mk_eq_one_iff, MonoidHom.mem_ker]
+    [Nonempty S'] : Function.Injective (MumfordQuotient.baseChange (G := G) s) :=
+  (MumfordQuotient.injective_iff_map_mk_eq_one _).mpr fun c hc ↦ by
+    rwa [MumfordQuotient.baseChange_mk, MumfordQuotient.mk_eq_one_iff, MonoidHom.mem_ker,
+      mumfordClass_mk_pullback_snd_eq_one_iff] at hc
 
 end Field
 

@@ -264,14 +264,12 @@ theorem baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom :
   -- `(pullbackSymmetry g G.hom).hom`.
   have hsymm : (pullbackSymmetry G.hom g).inv = (pullbackSymmetry g G.hom).hom := by
     apply pullback.hom_ext <;> simp
-  refine (congrArg (μ[Over.mk (pullback.fst g G.hom)].left ≫ ·) hsymm.symm).trans ?_
-  -- Expose the multiplication of `baseChangeMonObj`, transported along `e`.
-  change ((e.inv ⊗ₘ e.inv) ≫ μ[(Over.pullback g).obj G] ≫ e.hom).left ≫ e.inv.left = _
-  rw [Over.comp_left, Category.assoc, ← Over.comp_left, ← Over.comp_left, Category.assoc,
-    e.hom_inv_id, Category.comp_id, Over.comp_left, Over.tensorHom_left]
-  -- Compare the two `pullback.map`s on their projections.
-  refine congrArg (· ≫ μ[(Over.pullback g).obj G].left) ?_
-  apply pullback.hom_ext <;> simp [e, hsymm]
+  -- The multiplication of `baseChangeMonObj` is the one transported along `e` by
+  -- `MonObj.ofIso`, for which `e.inv` is a monoid homomorphism.
+  let := MonObj.ofIso e
+  have h := Over.mul_hom_left e.inv
+  simp only [e, Over.isoMk_inv_left, hsymm] at h
+  exact h
 
 end PullbackFunctor
 

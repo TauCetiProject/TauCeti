@@ -116,13 +116,11 @@ theorem baseChange_pullback {B : AbelianVariety K} (f : A ⟶ B) (x : NeronSever
 /-- **The Néron–Severi group injects under field extension.** Two line-bundle classes on `A` with
 the same Néron–Severi class after extending the base field already have the same Néron–Severi
 class over `K`. -/
-theorem baseChange_injective : Function.Injective (baseChange A L) := by
-  rw [injective_iff_map_eq_one]
-  intro x hx
-  obtain ⟨c, rfl⟩ := MumfordQuotient.mk_surjective x
-  rw [baseChange_mk, MumfordQuotient.mk_eq_one_iff,
-    pullback_baseChangeπ_mem_picZero_iff] at hx
-  rwa [MumfordQuotient.mk_eq_one_iff]
+theorem baseChange_injective : Function.Injective (baseChange A L) :=
+  (MumfordQuotient.injective_iff_map_mk_eq_one _).mpr fun c hc ↦ by
+    rw [baseChange_mk, MumfordQuotient.mk_eq_one_iff,
+      pullback_baseChangeπ_mem_picZero_iff] at hc
+    exact MonoidHom.mem_ker.mp hc
 
 /-- The base change `NS(A)_ℚ → NS(A_L)_ℚ` of rational Néron–Severi spaces along a field
 extension `L / K`. -/
@@ -138,10 +136,12 @@ theorem rationalBaseChange_toRational (x : NeronSeveri A) :
   simp [rationalBaseChange, toRational_apply]
 
 /-- **The rational Néron–Severi space injects under field extension.** -/
-theorem rationalBaseChange_injective : Function.Injective (rationalBaseChange A L) :=
+theorem rationalBaseChange_injective : Function.Injective (rationalBaseChange A L) := by
   have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ (nonZeroDivisors ℤ)
-  Module.Flat.lTensor_preserves_injective_linearMap (M := ℚ)
-    (baseChange A L).toAdditive.toIntLinearMap (baseChange_injective A L)
+  rw [rationalBaseChange, LinearMap.baseChange_eq_lTensor]
+  refine Module.Flat.lTensor_preserves_injective_linearMap _ ?_
+  rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive]
+  exact Additive.ofMul.injective.comp ((baseChange_injective A L).comp Additive.toMul.injective)
 
 end NeronSeveri
 
