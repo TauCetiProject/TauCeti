@@ -182,10 +182,12 @@ theorem mem_range_algebraMap_of_isIntegral
   refine ⟨algebraMap R S r, Submodule.mem_one.mpr ⟨r, rfl⟩, s, ?_⟩
   rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
     Algebra.TensorProduct.includeRight_apply] at hz
-  -- Both sides of `1 ⊗ r = s • (1 ⊗ a)` are `r ⊗ 1`.
-  rw [IsLocalizedModule.mk'_eq_iff, Submonoid.smul_def, TensorProduct.mk_apply,
-    TensorProduct.mk_apply, ← hz, Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul,
-    TensorProduct.smul_tmul', Algebra.smul_def, Algebra.smul_def, mul_one,
-    IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_mul_cancel_left]
+  rw [IsLocalizedModule.mk'_eq_iff]
+  calc 1 ⊗ₜ[R] algebraMap R S r
+      = algebraMap R (Localization.AtPrime P) r ⊗ₜ[R] 1 :=
+        (Algebra.TensorProduct.tmul_one_eq_one_tmul r).symm
+    _ = s • (IsLocalization.mk' (Localization.AtPrime P) r s ⊗ₜ[R] 1) := by
+        rw [Submonoid.smul_def, TensorProduct.smul_tmul', IsLocalization.smul_mk'_self]
+    _ = s • (1 ⊗ₜ[R] a) := by rw [hz]
 
 end Algebra.IsEpi

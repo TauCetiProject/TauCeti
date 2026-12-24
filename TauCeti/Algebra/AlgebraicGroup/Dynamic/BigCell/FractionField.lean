@@ -25,8 +25,8 @@ factors and for the order `P_G(-λ) × U_G(λ) → G`.
   `G`. The proof takes no root in the base field, and the exponent may be divisible by its
   characteristic.
 * If `G` is connected, then the functions on the cell form a domain. So do the functions on `G`, by
-  `TauCeti.isDomain_of_smooth`; hence the functions on the cell lie in the field of rational
-  functions on `G`.
+  `TauCeti.isDomain_of_smooth`, and the two domains have the same field of fractions, by
+  `RingHom.isFractionRing_of_isOpenImmersion`.
 
 For example, a character of the Levi subgroup `Z_G(λ)` defines a function on the cell, which in
 general does not extend to `G`. By the second statement it extends as soon as a positive power of it
@@ -62,20 +62,13 @@ open TauCeti TauCeti.Cocharacter
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
 variable (l : H →ₐc[k] LaurentPolynomial k)
 
-/-- The product of two closed subschemes of a smooth affine group has a Noetherian coordinate
-ring. -/
-private theorem isNoetherianRing_quotient_tensorProduct (I J : Ideal H) :
+omit [Algebra.Smooth k H] in
+/-- The product of two closed subschemes of an affine group of finite type has a Noetherian
+coordinate ring. -/
+private theorem isNoetherianRing_quotient_tensorProduct [Algebra.FiniteType k H] (I J : Ideal H) :
     IsNoetherianRing ((H ⧸ I) ⊗[k] (H ⧸ J)) :=
   have := Algebra.FiniteType.isNoetherianRing k H
   Algebra.FiniteType.isNoetherianRing (H ⧸ I) _
-
-omit [Algebra.Smooth k H] in
-/-- The product of two closed subgroups has a nonzero coordinate ring. -/
-private theorem nontrivial_quotient_tensorProduct (I J : HopfIdeal k H) :
-    Nontrivial ((H ⧸ I.toIdeal) ⊗[k] (H ⧸ J.toIdeal)) :=
-  have : Nontrivial (H ⧸ I.toIdeal) := Bialgebra.nontrivial k
-  have : Nontrivial (H ⧸ J.toIdeal) := Bialgebra.nontrivial k
-  inferInstance
 
 /-- Every function on the dynamic big cell `U_G(λ) × P_G(-λ)` of a smooth affine group `G` over a
 field is a quotient of restrictions of functions on `G`, with a denominator that is not a zero
@@ -139,8 +132,8 @@ theorem isDomain_bigCell :
     IsDomain ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) := by
   have := l.isOpenImmersion_specMap_bigCellCoordinateMap
-  have := nontrivial_quotient_tensorProduct l.unipotentDefiningHopfIdeal
-    (parabolicDefiningHopfIdeal l.oppositeCocharacter)
+  have : Nontrivial ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) := Bialgebra.nontrivial k
   have : IsDomain H := isDomain_of_smooth k
   exact l.bigCellCoordinateMap.toRingHom.isDomain_of_isOpenImmersion
 
