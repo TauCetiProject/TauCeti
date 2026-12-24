@@ -50,20 +50,6 @@ namespace TauCeti
 
 open ReproducingModel
 
-/-- The moments of the cone integrand are integrable over `K × (Φ → ℂˣ)`. -/
-private theorem Fock.MixedModel.lintegral_moment_coneIntegrand_ne_top {ι ι' q Φ K : Type*}
-    [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype q] [DecidableEq q]
-    [Fintype Φ] {ε' : ι' → ℤˣ} {ε : ι → ℤˣ} (hM : Fock.MixedModel q ε' ε)
-    {emb : (Φ → ℂ) → (q → ℂ)} {c : ℝ≥0} (hemb : ∀ x, ‖x‖ₑ ≤ c * ‖emb x‖ₑ)
-    [TopologicalSpace K]
-    [CompactSpace K] [MeasurableSpace K] (κ : Measure K) [IsFiniteMeasure κ] {χ : K → ℂ}
-    {u : K → Fock.unitaryGroup ε'} (hχ : Continuous χ) (hu : Continuous u) (w : Φ → ℤ) {z : ℝ}
-    (hz : 0 < z) {v : Fock.FockSpace ε'} (hv : Fock.HasFiniteMoments v) (N : ℕ) :
-    ∫⁻ p, Fock.moment N (hM.coneIntegrand emb χ u w z v p)
-      ∂κ.prod (Measure.pi fun _ : Φ ↦ TauCeti.complexUnitsMultHaar) ≠ ⊤ := by
-  obtain ⟨φ, hφ, h_le⟩ := hM.exists_integrable_moment_coneIntegrand_le emb κ hemb hχ hu w hz hv N
-  exact ((lintegral_mono h_le).trans_lt hφ.hasFiniteIntegral).ne
-
 namespace WeilData
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [Ring F]
@@ -104,7 +90,7 @@ theorem localThetaIntegral_coneIntegral_eq_integral_prod (g : adelicUnitaryGroup
   exact W.localThetaIntegral_integral_eq_integral_prod a h₄ h₇ hθ μ hc h hΨ
     (hM.stronglyMeasurable_coneIntegrand emb hemb_meas hχ.stronglyMeasurable
       hu.stronglyMeasurable w z v).aestronglyMeasurable
-    (hM.lintegral_moment_coneIntegrand_ne_top hemb_norm κ hχ hu w hz hv) g
+    (hM.lintegral_moment_coneIntegrand_ne_top emb κ hemb_norm hχ hu w hz hv) g
 
 include hΨ hemb_meas hemb_norm hχ hu hz hv in
 /-- **The theta integral of a cone integral** is the integral of the theta integrals of the cone
@@ -119,7 +105,7 @@ theorem localThetaIntegral_coneIntegral (g : adelicUnitaryGroup E s) :
   exact W.localThetaIntegral_integral a h₄ h₇ hθ μ hc h hΨ
     (hM.stronglyMeasurable_coneIntegrand emb hemb_meas hχ.stronglyMeasurable
       hu.stronglyMeasurable w z v).aestronglyMeasurable
-    (hM.lintegral_moment_coneIntegrand_ne_top hemb_norm κ hχ hu w hz hv) g
+    (hM.lintegral_moment_coneIntegrand_ne_top emb κ hemb_norm hχ hu w hz hv) g
 
 end WeilData
 

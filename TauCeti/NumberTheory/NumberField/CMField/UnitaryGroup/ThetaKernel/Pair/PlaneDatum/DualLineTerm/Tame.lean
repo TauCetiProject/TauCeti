@@ -183,32 +183,11 @@ theorem exists_dualLineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (In
     fun ⟨w, hw⟩ y α v ↦ ?_⟩
   · rw [h_term]
     congr 1
-    set a := x * (star c)⁻¹
-    have ha : (↑W.α⁻¹ * (scalar Unit ((x * (W.α * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) () () :
-        𝔸ᶠ[E]) = a := by
-      simp only [scalar_apply, diagonal_apply_eq, a]
-      rw [← Units.val_mul, mul_left_comm, inv_mul_cancel_left]
-    have hshift := lineFiniteFactor_mul_star_extendByOneUnits ν hS hϖP a
-    rw [show a * star c = x by simp [a]] at hshift
-    have hbox : W.α⁻¹ • vec (scalar Unit ((x * (W.α * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) *
-          D.finiteSplitting.lCoord)ᵀ ∈
-            integralBox (K := E) ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
-              conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))))ᶜ ↔
-          (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure P) := by
-      rw [hD.smul_vec_scalar_mul_lCoord_mem_integralBox_iff, mem_sIntegralAdeles]
-      simp only [scalar_apply, diagonal_apply_eq] at ha
-      rw [← Units.val_mul] at ha ⊢
-      rw [ha]
-      rfl
-    rw [ha, hbox, hshift]
-    split_ifs <;> ring
-  · -- at `α_f = 0` the coefficient is `χ⁻¹(0) = 0`, as `𝒪_P` is not the zero ring
-    have : Nontrivial (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) :=
-      ⟨0, 1, fun h01 ↦ by simpa using congrFun (congrArg Subtype.val h01) ⟨w, hw⟩⟩
-    simp only [h_term, Matrix.zero_apply, mul_zero, Subring.invExtend_of_mem (hx := zero_mem _),
-      map_zero (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))), MulChar.map_zero,
-      show (⟨0, zero_mem _⟩ : piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) = 0 from rfl,
-      _root_.inv_zero, zero_mul, zero_smul]
+    exact ite_mul_invExtend_mul_dite_eq_lineFiniteFactor ν hS hϖP W.α x
+      (hD.smul_vec_scalar_mul_lCoord_mem_integralBox_iff W.α _ _) _ γ
+  · simp only [h_term, Matrix.zero_apply, mul_zero,
+      map_zero (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))),
+      invExtend_piIntegers_zero ⟨w, hw⟩, zero_mul, zero_smul]
 
 end IsotropicSplitting
 

@@ -32,6 +32,9 @@ its character value into the line factor
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.ite_mul_invExtend_mul_dite_eq_lineFiniteFactor`: the coefficient
+  of the terms along a line (of either sign) on the plane datum at `x κ conj(ϖ_P)⁻¹` is a multiple
+  of the line factor at `x`.
 * `TauCeti.IsotropicSplitting.exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul`: the term
   along the line on the plane datum, as a multiple of the line factor.
 
@@ -135,6 +138,62 @@ variable (σ : b ⊕ m' ≃ n') {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ :
   {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ} {θ₁ : W.spaceOfData (pairSigns t' s) →L[ℂ] ℂ}
   {θ₀ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
 
+omit [IsCMField E] in
+/-- For nonempty `P`, the inverse of a character of `∏_{v ∈ P} 𝒪_v`, extended by zero, vanishes
+at `0`: the ring `∏_{v ∈ P} 𝒪_v` is not the zero ring. -/
+theorem _root_.IsDedekindDomain.FiniteAdeleRing.invExtend_piIntegers_zero (hP : P.Nonempty)
+    (χ : MulChar (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) ℂ) :
+    (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))).invExtend χ 0 = 0 := by
+  obtain ⟨w, hw⟩ := hP
+  have : Nontrivial (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) :=
+    ⟨0, 1, fun h01 ↦ by simpa using congrFun (congrArg Subtype.val h01) ⟨w, hw⟩⟩
+  rw [Subring.invExtend_of_mem _ _ (zero_mem _)]
+  simp only [show (⟨0, zero_mem _⟩ : piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) = 0 from rfl,
+    MulChar.map_zero, _root_.inv_zero]
+
+open scoped Classical in
+/-- **The coefficient of the terms along a line on the plane datum.** Let `P` contain no place
+together with its conjugate, `ϖ_P` have components of valuation `exp (-1)`, `c` be `ϖ_P` extended
+by `1` off `P`, and `B` hold exactly when `κ⁻¹ x κ conj(c)⁻¹` is integral outside `P ∪ conj P`.
+At the finite adele `x κ conj(c)⁻¹`, the coefficient of the terms along a line on the plane datum
+of `ν`, with constant `γ`, is `d γ λ_fin(x)` for the line factor `λ_fin` of `ν` at `P`. -/
+theorem ite_mul_invExtend_mul_dite_eq_lineFiniteFactor
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (hS : ∀ v ∈ P, v.conjPlace ∉ P)
+    {ϖP : (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ}
+    (hϖP : ∀ v, Valued.v (ϖP.val v) = exp (-1)) (κ x : (𝔸ᶠ[E])ˣ) {B : Prop}
+    (hB : B ↔ ∀ w ∈ ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
+        conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))))ᶜ,
+      (↑κ⁻¹ * ((x * (κ * (star (extendByOneUnits P.finite_toSet ϖP))⁻¹) : (𝔸ᶠ[E])ˣ) :
+        𝔸ᶠ[E]) : 𝔸ᶠ[E]) w ∈ w.adicCompletionIntegers E)
+    (d γ : ℂ) :
+    (if B then d else 0) *
+        ((piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))).invExtend
+            (semilocalIntegerCharacter P.finite_toSet ν)
+            (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E))) (↑κ⁻¹ * (scalar Unit
+              ((x * (κ * (star (extendByOneUnits P.finite_toSet ϖP))⁻¹) : (𝔸ᶠ[E])ˣ) :
+                𝔸ᶠ[E])) () ())) *
+          if hu : (ϖP : ∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E) *
+            restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))
+              (star (↑κ⁻¹ * (scalar Unit
+                ((x * (κ * (star (extendByOneUnits P.finite_toSet ϖP))⁻¹) : (𝔸ᶠ[E])ˣ) :
+                  𝔸ᶠ[E])) () ())) ∈ piIntegers E (P : Set (HeightOneSpectrum (𝓞 E))) then
+            γ * semilocalIntegerCharacter P.finite_toSet ν ⟨_, hu⟩
+          else 0) =
+      d * γ * lineFiniteFactor P ν x := by
+  set c := extendByOneUnits P.finite_toSet ϖP
+  set a := x * (star c)⁻¹
+  have ha : (↑κ⁻¹ * (scalar Unit ((x * (κ * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) () () :
+      𝔸ᶠ[E]) = a := by
+    simp only [scalar_apply, diagonal_apply_eq, a]
+    rw [← Units.val_mul, mul_left_comm, inv_mul_cancel_left]
+  have hB' : B ↔ (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure P) := by
+    rw [hB, mem_sIntegralAdeles, ← Units.val_mul, mul_left_comm, inv_mul_cancel_left]
+    rfl
+  have hshift := lineFiniteFactor_mul_star_extendByOneUnits ν hS hϖP a
+  rw [show a * star c = x by simp [a]] at hshift
+  rw [ha, hB', hshift]
+  split_ifs <;> ring
+
 include hD hX in
 /-- **The term along a line on the plane datum of a character with a tame part.** Let `D` and `X`
 split `S′` over `S` and `T′` over `T` along lines, both base-adapted, with slices of the mixed
@@ -203,32 +262,11 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
     fun ⟨w, hw⟩ y α v ↦ ?_⟩
   · rw [h_term]
     congr 1
-    set a := x * (star c)⁻¹
-    have ha : (↑W.α⁻¹ * (scalar Unit ((x * (W.α * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) () () :
-        𝔸ᶠ[E]) = a := by
-      simp only [scalar_apply, diagonal_apply_eq, a]
-      rw [← Units.val_mul, mul_left_comm, inv_mul_cancel_left]
-    have hshift := lineFiniteFactor_mul_star_extendByOneUnits ν hS hϖP a
-    rw [show a * star c = x by simp [a]] at hshift
-    have hbox : W.α⁻¹ • vec (X.finiteSplitting.k *
-          scalar Unit ((x * (W.α * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]))ᵀ ∈
-            integralBox (K := E) ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
-              conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))))ᶜ ↔
-          (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure P) := by
-      rw [hX.smul_vec_k_mul_scalar_mem_integralBox_iff, mem_sIntegralAdeles]
-      simp only [scalar_apply, diagonal_apply_eq] at ha
-      rw [← Units.val_mul] at ha ⊢
-      rw [ha]
-      rfl
-    rw [ha, hbox, hshift]
-    split_ifs <;> ring
-  · -- at `α_f = 0` the coefficient is `χ⁻¹(0) = 0`, as `𝒪_P` is not the zero ring
-    have : Nontrivial (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) :=
-      ⟨0, 1, fun h01 ↦ by simpa using congrFun (congrArg Subtype.val h01) ⟨w, hw⟩⟩
-    simp only [h_term, Matrix.zero_apply, mul_zero, Subring.invExtend_of_mem (hx := zero_mem _),
-      map_zero (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))), MulChar.map_zero,
-      show (⟨0, zero_mem _⟩ : piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) = 0 from rfl,
-      _root_.inv_zero, zero_mul, zero_smul]
+    exact ite_mul_invExtend_mul_dite_eq_lineFiniteFactor ν hS hϖP W.α x
+      (hX.smul_vec_k_mul_scalar_mem_integralBox_iff W.α _ _) _ γ
+  · simp only [h_term, Matrix.zero_apply, mul_zero,
+      map_zero (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))),
+      invExtend_piIntegers_zero ⟨w, hw⟩, zero_mul, zero_smul]
 
 end IsotropicSplitting
 

@@ -55,6 +55,8 @@ integrand is Bochner integrable and the cone integral again has finite moments.
   integrand.
 * `TauCeti.Fock.MixedModel.exists_integrable_moment_coneIntegrand_le`: integrable majorant for the
   `N`-th moment of the cone integrand when `z > 0` and `v` has finite moments.
+* `TauCeti.Fock.MixedModel.lintegral_moment_coneIntegrand_ne_top`: under the same hypotheses, the
+  integral of the `N`-th moment of the cone integrand is finite.
 * `TauCeti.Fock.MixedModel.stronglyMeasurable_coneIntegrand`: strong measurability of the cone
   integrand for measurable data.
 * `TauCeti.Fock.MixedModel.integrable_coneIntegrand`: Bochner integrability of the cone integrand.
@@ -300,6 +302,21 @@ theorem exists_integrable_moment_coneIntegrand_le [TopologicalSpace K] [CompactS
         rw [eNorm_mul D.toReal (L a), Real.eNorm_eq_ofReal ENNReal.toReal_nonneg,
           ENNReal.ofReal_toReal hD]
 
+/-- For `z > 0`, a compact space `K` with a finite measure `ν`, continuous `χ : K → ℂ` and
+`u : K → U(ε')`, a slice embedding `emb` with `‖a‖ₑ ≤ c ‖emb a‖ₑ`, and a Fock vector `v` with
+finite moments, the integral of the `N`-th moment of the cone integrand against `ν × ∏_w μ_ℂˣ` is
+finite. -/
+theorem lintegral_moment_coneIntegrand_ne_top [TopologicalSpace K] [CompactSpace K]
+    [MeasurableSpace K] (ν : Measure K) [IsFiniteMeasure ν]
+    {χ : K → ℂ} {u : K → unitaryGroup ε'} {c : ℝ≥0}
+    (hemb : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ c * ‖emb a‖ₑ)
+    (hχ : Continuous χ) (hu : Continuous u) (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z)
+    {v : FockSpace ε'} (hv : HasFiniteMoments v) (N : ℕ) :
+    ∫⁻ p, moment N (h.coneIntegrand emb χ u μ z v p)
+      ∂ν.prod (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar) ≠ ⊤ := by
+  obtain ⟨φ, hφ, h_le⟩ := h.exists_integrable_moment_coneIntegrand_le emb ν hemb hχ hu μ hz hv N
+  exact ((lintegral_mono h_le).trans_lt hφ.hasFiniteIntegral).ne
+
 /-- The cone integrand is strongly measurable for every real exponent `z`, whenever `emb` is
 measurable and `χ` and `u` are strongly measurable. -/
 theorem stronglyMeasurable_coneIntegrand [MeasurableSpace K] {χ : K → ℂ}
@@ -328,10 +345,8 @@ private theorem integrable_and_hasFiniteMoments_coneIntegral [TopologicalSpace K
       HasFiniteMoments (h.coneIntegral emb ν χ u μ z v) := by
   refine hasFiniteMoments_integral
     (h.stronglyMeasurable_coneIntegrand emb hemb hχ.stronglyMeasurable
-      hu.stronglyMeasurable μ z v).aestronglyMeasurable fun N ↦ ?_
-  obtain ⟨φ, hφ, h_le⟩ :=
-    h.exists_integrable_moment_coneIntegrand_le emb ν hemb_norm hχ hu μ hz hv N
-  exact ((lintegral_mono h_le).trans_lt hφ.hasFiniteIntegral).ne
+      hu.stronglyMeasurable μ z v).aestronglyMeasurable
+    (h.lintegral_moment_coneIntegrand_ne_top emb ν hemb_norm hχ hu μ hz hv)
 
 /-- The cone integrand is Bochner integrable against `ν × ∏_w μ_ℂˣ` for `z > 0`, a Fock vector `v`
 with finite moments, a finite measure `ν` on a compact space `K` whose open sets are measurable,

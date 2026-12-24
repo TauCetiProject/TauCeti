@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.Algebra.Group.Prod
+import TauCeti.NumberTheory.MulChar.PiPrimitivity
 
 /-!
 # Multiplicative characters of a product
@@ -106,20 +107,20 @@ theorem exists_isUnit_one_add_mul_and_piCoprod_ne_one {ψ : ∀ i, (k i)ˣ →* 
     (hψ : ∀ i, ψ i ≠ 1) {a : ∀ i, k i} (ha : a ≠ 0) :
     ∃ c, IsUnit (1 + c * a) ∧ piCoprod ψ (1 + c * a) ≠ 1 := by
   classical
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 ha
+  refine ((piCoprod ψ).forall_exists_isUnit_one_add_mul_and_apply_ne_one_iff_of_ringEquiv_pi_field
+    (RingEquiv.refl _)).2 (fun i ↦ ?_) a ha
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 (hψ i)
-  -- `1 + c a` is `u` at `i` and `1` elsewhere.
-  let x : (∀ j, k j)ˣ := MulEquiv.piUnits.symm (Pi.mulSingle i u)
-  have hx : (x : ∀ j, k j) = 1 + Pi.single i ((u - 1) / a i) * a := by
+  -- `u` at `i` and `1` elsewhere is the unit `x` with `x_i = u` and `x_j = 1` for `j ≠ i`.
+  have hx : (RingEquiv.refl (∀ j, k j)).symm (Pi.mulSingle i (u : k i)) =
+      ((MulEquiv.piUnits.symm (Pi.mulSingle i u) : (∀ j, k j)ˣ) : ∀ j, k j) := by
     funext j
     by_cases hj : j = i
     · subst hj
-      simp [x, MulEquiv.piUnits, div_mul_cancel₀ _ hi]
-    · simp [x, MulEquiv.piUnits, Pi.mulSingle_eq_of_ne hj, Pi.single_eq_of_ne hj]
-  have hpx : MulEquiv.piUnits x = Pi.mulSingle i u := MulEquiv.apply_symm_apply _ _
-  refine ⟨Pi.single i ((u - 1) / a i), hx ▸ x.isUnit, ?_⟩
-  rw [← hx, piCoprod_apply_units, Finset.prod_eq_single i (fun j _ hj ↦ by
-    rw [hpx, Pi.mulSingle_eq_of_ne hj, map_one, Units.val_one]) (by simp), hpx,
+      simp [MulEquiv.piUnits]
+    · simp [MulEquiv.piUnits, Pi.mulSingle_eq_of_ne hj]
+  refine ⟨u, ?_⟩
+  rw [hx, piCoprod_apply_units, MulEquiv.apply_symm_apply, Finset.prod_eq_single i
+    (fun j _ hj ↦ by rw [Pi.mulSingle_eq_of_ne hj, map_one, Units.val_one]) (by simp),
     Pi.mulSingle_eq_same]
   exact fun h ↦ hu (Units.val_eq_one.1 h)
 

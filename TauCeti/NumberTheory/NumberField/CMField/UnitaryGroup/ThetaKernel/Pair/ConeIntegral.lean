@@ -228,7 +228,7 @@ def coneCompactHom (k : adelicUnitaryGroup.maxCompact E t') :
   Fock.piPairHom t' s' (InfinitePlace E)
     (fun w ↦ fockUnitaryAt Φ w t' (adelicUnitaryGroup.infinitePart E t' k), 1)
 
-/-- The standard compact subgroup of `G(t′)` is locally compact. -/
+/-- The standard compact subgroup of `G(t′)` is locally compact: it is compact and Hausdorff. -/
 instance _root_.TauCeti.adelicUnitaryGroup.instLocallyCompactSpaceMaxCompact :
     LocallyCompactSpace (adelicUnitaryGroup.maxCompact E t') :=
   have : WeaklyLocallyCompactSpace (adelicUnitaryGroup.maxCompact E t') :=
@@ -505,10 +505,7 @@ theorem integrable_pairTheta_localDatum_coneIntegrand {z : ℝ} (hz : 0 < z)
   W.integrable_pairTheta_localDatum a₀ a₀ h₄ h₇ hθ m₁ hc h hΨ
     (hM.stronglyMeasurable_coneIntegrand emb hemb_meas hχ.stronglyMeasurable
       hu.stronglyMeasurable μ z v).aestronglyMeasurable
-    (fun N ↦ by
-      obtain ⟨φ, hφ, hle⟩ := hM.exists_integrable_moment_coneIntegrand_le emb κ hemb hχ hu μ hz
-        hv N
-      exact ((lintegral_mono hle).trans_lt hφ.hasFiniteIntegral).ne) g
+    (hM.lintegral_moment_coneIntegrand_ne_top emb κ hemb hχ hu μ hz hv) g
 
 include hθ hΨ hemb_meas hemb hχ hu hv in
 /-- **The cone identity.** Let `Λ` read the values of the mixed model on the line `emb`:
@@ -528,11 +525,11 @@ theorem integral_pairTheta_mul_eq_mul_integral_localThetaIntegral_coneIntegrand
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ (r : ℂ))
-      ∂m₁.prod (κ.prod Φ.infiniteUnitsHaar) =
+      ∂m₁.prod (κ.prod (GlobalNumberFields.infiniteIdeleHaar E)) =
     (((∏ w, W.realScale w ^ 2 : ℝ) : ℂ) ^ (r : ℂ)) *
       ∫ p, W.localThetaIntegral a₀ h₄ h₇ hθ m₁ hc h Ψ (hM.coneIntegrand emb χ u μ r v p) g
         ∂κ.prod (Measure.pi fun _ : InfinitePlace E ↦ complexUnitsMultHaar) := by
-  rw [Φ.integral_prod_infiniteUnitsHaar m₁ κ
+  rw [Φ.integral_prod_infiniteIdeleHaar m₁ κ
     (fun w ↦ Units.mk0 (W.realScale w : ℂ) (W.ofReal_realScale_ne_zero w))]
   have hpt (y : adelicUnitaryGroup E t × Kc × (InfinitePlace E → ℂˣ)) :
       W.pairTheta a₀ a₀ h₄ h₇ θ (W.localDatum _ hc h Ψ
@@ -580,8 +577,8 @@ theorem integrable_pairTheta_mul_cpow
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ σ))
-      (m₁.prod (κ.prod Φ.infiniteUnitsHaar)) := by
-  rw [Φ.integrable_prod_infiniteUnitsHaar_iff m₁ κ
+      (m₁.prod (κ.prod (GlobalNumberFields.infiniteIdeleHaar E))) := by
+  rw [Φ.integrable_prod_infiniteIdeleHaar_iff m₁ κ
     (fun w ↦ Units.mk0 (W.realScale w : ℂ) (W.ofReal_realScale_ne_zero w))]
   have hN (a : InfinitePlace E → ℂˣ) : 0 < ∏ w, ‖(a w : ℂ)‖ ^ 2 :=
     Finset.prod_pos fun w _ ↦ pow_pos (norm_pos_iff.2 (a w).ne_zero) 2
@@ -686,7 +683,7 @@ theorem integral_pairTheta_realLineTerm_eq_mul_integral {r : ℝ} (hr : 0 < r)
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ (r : ℂ))
-      ∂m₁.prod (Measure.haar.prod Φ.infiniteUnitsHaar) =
+      ∂m₁.prod (Measure.haar.prod (GlobalNumberFields.infiniteIdeleHaar E)) =
     (((∏ w, W.realScale w ^ 2 : ℝ) : ℂ) ^ (r : ℂ)) *
       ∫ p, W.localThetaIntegral a₀ h₄ h₇ hθ m₁ hc h Ψ
         ((A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).coneIntegrand
@@ -718,7 +715,7 @@ theorem integrable_pairTheta_realLineTerm_mul_cpow {σ : ℂ} (hσ : 0 < σ.re)
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ σ))
-      (m₁.prod (Measure.haar.prod Φ.infiniteUnitsHaar)) :=
+      (m₁.prod (Measure.haar.prod (GlobalNumberFields.infiniteIdeleHaar E))) :=
   integrable_pairTheta_mul_cpow W a₀ h₄ h₇ hθ m₁ hc h hΨ
     (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0)
     (continuous_realLineEmbedding X W).measurable
@@ -744,7 +741,7 @@ theorem integral_pairTheta_realDualLineTerm_eq_mul_integral {r : ℝ} (hr : 0 < 
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ (r : ℂ))
-      ∂m₁.prod (Measure.haar.prod Φ.infiniteUnitsHaar) =
+      ∂m₁.prod (Measure.haar.prod (GlobalNumberFields.infiniteIdeleHaar E)) =
     (((∏ w, W.realScale w ^ 2 : ℝ) : ℂ) ^ (r : ℂ)) *
       ∫ p, W.localThetaIntegral a₀ h₄ h₇ hθ m₁ hc h Ψ
         ((A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).coneIntegrand
@@ -776,7 +773,7 @@ theorem integrable_pairTheta_realDualLineTerm_mul_cpow {σ : ℂ} (hσ : 0 < σ.
         (∏ w, (Φ.infiniteAdeleToComplex w y.2.2 / ‖Φ.infiniteAdeleToComplex w y.2.2‖) ^
           (2 * μ w)) *
         (((∏ w, ‖Φ.infiniteAdeleToComplex w y.2.2‖ ^ 2 : ℝ) : ℂ) ^ σ))
-      (m₁.prod (Measure.haar.prod Φ.infiniteUnitsHaar)) :=
+      (m₁.prod (Measure.haar.prod (GlobalNumberFields.infiniteIdeleHaar E))) :=
   integrable_pairTheta_mul_cpow W a₀ h₄ h₇ hθ m₁ hc h hΨ
     (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0)
     (continuous_realDualLineEmbedding A W).measurable

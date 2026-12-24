@@ -252,11 +252,9 @@ theorem ker_piIntegersResidue {w : ∀ v : S, v.val.adicCompletion K}
   -- the residue of an integral element vanishes exactly when its valuation is below `1`
   have hres (x : piIntegers K S) (v : S) :
       piIntegersResidue K S x v = 0 ↔ Valued.v (x.val v) ≤ exp (-1) := by
-    rw [piIntegersResidue_apply, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal,
-      mem_nonunits_iff, adicCompletionIntegers.isUnit_iff_valued_eq_one,
-      coe_piIntegersEval_apply, ← TauCeti.lt_one_iff_le_exp_neg_one,
-      lt_iff_le_and_ne,
-      and_iff_right ((mem_adicCompletionIntegers _ _ _).1 (mem_piIntegers.1 x.property v))]
+    rw [piIntegersResidue_apply, IsLocalRing.residue_eq_zero_iff]
+    exact (Valuation.mem_maximalIdeal_iff (v := Valued.v)).trans
+      (by rw [coe_piIntegersEval_apply, TauCeti.lt_one_iff_le_exp_neg_one])
   ext x
   rw [RingHom.mem_ker, Ideal.mem_span_singleton']
   constructor
