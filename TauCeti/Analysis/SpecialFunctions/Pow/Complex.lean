@@ -797,12 +797,13 @@ theorem mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) : x * x ^ (s - 1) = 
 the power `x^{α − 1}` is `(a^α / p) y^{α/p − 1}`.
 
 Adapted from B. Braams, `lean-DLMF`, `DLMF/Gamma/Multidimensional/Liouville.lean`. -/
-theorem ofReal_mul_cpow_mul_rpow_inv_sub_one {a p y : ℝ} (ha : 0 < a) (hy : 0 < y) (α : ℂ) :
+theorem ofReal_mul_cpow_mul_rpow_inv_sub_one {a p y : ℝ} (ha : a ≠ 0) (hy : 0 < y) (α : ℂ) :
     ((a * p⁻¹ * y ^ (p⁻¹ - 1) : ℝ) : ℂ) * ((a * y ^ p⁻¹ : ℝ) : ℂ) ^ (α - 1) =
       (a : ℂ) ^ α / p * (y : ℂ) ^ (α / p - 1) := by
-  have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha.ne'
+  have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha
   have hy₀ : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy.ne'
-  simp only [ofReal_mul, ofReal_mul_cpow ha.le, ← cpow_mul_ofReal_nonneg hy.le]
+  simp only [ofReal_mul, mul_ofReal_cpow _ (Real.rpow_nonneg hy.le _),
+    ← cpow_mul_ofReal_nonneg hy.le]
   rw [ofReal_cpow hy.le]
   push_cast
   have hY : (y : ℂ) ^ ((p : ℂ)⁻¹ - 1 : ℂ) * (y : ℂ) ^ ((p : ℂ)⁻¹ * (α - 1)) =

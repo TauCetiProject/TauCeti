@@ -334,7 +334,7 @@ private theorem abs_det_smul_powerSimplexMap {n : ℕ} {a p : Fin n → ℝ} (ha
       (Real.rpow_pos_of_pos (hy i) _)), Complex.real_smul, ofReal_prod, ← prod_mul_distrib,
     ← prod_mul_distrib]
   exact prod_congr rfl fun i _ ↦
-    Complex.ofReal_mul_cpow_mul_rpow_inv_sub_one (ha i) (hy i) (α i)
+    Complex.ofReal_mul_cpow_mul_rpow_inv_sub_one (ha i).ne' (hy i) (α i)
 
 /-- The substitution `x_k = a_k y_k^{1/p_k}` maps `{y | y_k > 0, ∑_k y_k ≤ 1}` onto the power
 simplex `{x | x_k > 0, ∑_k (x_k/a_k)^{p_k} ≤ 1}` and turns `∏_k x_k^{α_k − 1} dx` into
