@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
-import TauCeti.MeasureTheory.Integral.SchurTest.CountableGroup
+import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -18,8 +18,12 @@ proves integrability and integral bounds, uniform in `r` and `x`, for the scale-
 kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)`, `0 < δ`, `0 ≤ r`: the row and column estimates in
 Schur's test for operators whose kernels are dominated by it, as in the `T(1)` theorem.
 
-It then sums over the scales. Let `a j k` be kernels on `E × E`, indexed by pairs of elements of a
-countable additive group (the scales, `ℤ` in the dyadic case), such that `a j k x y` is almost
+For a kernel `a` on `E × E` with `a x y` almost everywhere at most `w` times the scale-`r` kernel,
+Schur's test bounds the form `∫∫ f x * a x y * g y` by `w * (mu.real (ball 0 1) * (1 + dim E / δ))`
+times the norms of `f` in `Lᵖ` and of `g` in `L^q`, for Hölder conjugate `p` and `q`.
+
+The file then sums over the scales. Let `a j k` be kernels on `E × E`, indexed by pairs of elements
+of a countable additive group (the scales, `ℤ` in the dyadic case), such that `a j k x y` is almost
 everywhere at most `w (j - k)` times the scale-`r j k` kernel, for some scales `r j k ≥ 0`. Schur's
 test in the space variables and then in the indices bounds the form
 `∑ j, ∑ k, ∫∫ f j x * a j k x y * g k y`, for Hölder conjugate `p` and `q`, by
@@ -32,6 +36,8 @@ in `ℓ^q(L^q)`. No relation between the scales `r j k` is assumed.
 * `TauCeti.integrable_rpow_div_add_norm_sub_rpow`, `TauCeti.integral_rpow_div_add_norm_sub_rpow_le`,
   and `TauCeti.lintegral_rpow_div_add_norm_sub_rpow_le`: integrability, and the uniform bound
   `mu.real (ball 0 1) * (1 + dim E / δ)` for the integral and the lower integral.
+* `TauCeti.lintegral_lintegral_mul_mul_le_of_le_rpow_div`: the bound for the form of a kernel
+  dominated by the kernel of one scale.
 * `TauCeti.tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div`: the bound summed over all
   scales, for a weight `w` on a countable additive group.
 * `TauCeti.tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_pow_natAbs`: the same for the weight
@@ -127,6 +133,35 @@ theorem lintegral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr 
     (ae_of_all _ fun y ↦ by positivity)]
   exact ENNReal.ofReal_le_ofReal (integral_rpow_div_add_norm_sub_rpow_le hδ hr x)
 
+/-- **Schur's test at one scale.** Let `mu` be an additive Haar measure on `E`, let `0 < δ` and
+`0 ≤ r`, and let the kernel `a` satisfy
+`a x y ≤ w * (r ^ δ / (r + ‖x - y‖) ^ (dim E + δ))` for almost every `x` and almost every `y`.
+Then, for Hölder conjugate `p` and `q`, `∫∫ f x * a x y * g y` is at most
+`w * (mu.real (ball 0 1) * (1 + dim E / δ)) * ‖f‖_p * ‖g‖_q`. -/
+theorem lintegral_lintegral_mul_mul_le_of_le_rpow_div {δ r : ℝ} (hδ : 0 < δ) (hr : 0 ≤ r)
+    {w : ℝ≥0∞} {a : E → E → ℝ≥0∞}
+    (ha : ∀ᵐ x ∂mu, ∀ᵐ y ∂mu, a x y ≤ w *
+      ENNReal.ofReal (r ^ δ / (r + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ)))
+    {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q] (f g : E → ℝ≥0∞) :
+    ∫⁻ x, ∫⁻ y, f x * (a x y * g y) ∂mu ∂mu ≤
+      w * ENNReal.ofReal (mu.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ)) *
+        eLpNorm f p mu * eLpNorm g q mu := by
+  have hmeas : Measurable (Function.uncurry fun x y : E ↦ w *
+      ENNReal.ofReal (r ^ δ / (r + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ))) := by
+    simp only [Function.uncurry_def]
+    fun_prop
+  have hrow (x : E) : ∫⁻ y, w * ENNReal.ofReal
+      (r ^ δ / (r + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ)) ∂mu ≤
+        w * ENNReal.ofReal (mu.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ)) := by
+    rw [lintegral_const_mul _ (by fun_prop)]
+    gcongr
+    exact lintegral_rpow_div_add_norm_sub_rpow_le hδ hr x
+  refine (lintegral_mono_ae (ha.mono fun x hx ↦ lintegral_mono_ae
+    (hx.mono fun y hy ↦ by gcongr))).trans
+      (hmeas.aemeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+        (ae_of_all _ hrow) (ae_of_all _ fun y ↦ ?_))
+  simpa only [norm_sub_rev] using hrow y
+
 /-- **Schur's test summed over all scales.** Let `mu` be an additive Haar measure on `E`, let
 `0 < δ`, let `G` be a countable additive group with measurable singletons, and let the kernels
 `a j k`, `j k : G`, satisfy
@@ -149,21 +184,8 @@ theorem tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div {G : Type*} [Add
   set S := ENNReal.ofReal (mu.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ))
   -- Schur's test in the space variables, for one pair of scales.
   have hpair (j k : G) : ∫⁻ x, ∫⁻ y, f j x * (a j k x y * g k y) ∂mu ∂mu ≤
-      w (j - k) * S * eLpNorm (f j) p mu * eLpNorm (g k) q mu := by
-    have hmeas : Measurable (Function.uncurry fun x y : E ↦ w (j - k) *
-        ENNReal.ofReal (r j k ^ δ / (r j k + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ))) := by
-      simp only [Function.uncurry_def]
-      fun_prop
-    have hrow (x : E) : ∫⁻ y, w (j - k) * ENNReal.ofReal
-        (r j k ^ δ / (r j k + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ)) ∂mu ≤ w (j - k) * S := by
-      rw [lintegral_const_mul _ (by fun_prop)]
-      gcongr
-      exact lintegral_rpow_div_add_norm_sub_rpow_le hδ (hr j k) x
-    refine (lintegral_mono_ae ((ha j k).mono fun x hx ↦ lintegral_mono_ae
-      (hx.mono fun y hy ↦ by gcongr))).trans
-        (hmeas.aemeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
-          (ae_of_all _ hrow) (ae_of_all _ fun y ↦ ?_))
-    simpa only [norm_sub_rev] using hrow y
+      w (j - k) * S * eLpNorm (f j) p mu * eLpNorm (g k) q mu :=
+    lintegral_lintegral_mul_mul_le_of_le_rpow_div hδ (hr j k) (ha j k) (f j) (g k)
   -- Schur's test in the indices, for the kernel `w (j - k) * S`.
   have h := tsum_tsum_mul_mul_le_mul_eLpNorm_mul_eLpNorm (p := p) (q := q) (fun m ↦ w m * S)
     (fun j ↦ eLpNorm (f j) p mu) (fun k ↦ eLpNorm (g k) q mu)
