@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Basic
+public import TauCeti.Logic.Function.BijectiveUpTo
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
@@ -19,6 +20,7 @@ import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.Algebra.Category.Grp.Preadditive
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.AlgebraicTopology.ExtraDegeneracy
+import TauCeti.Algebra.Homology.Ext.SignComm
 
 /-!
 # Witnessed chains and cocycle classes in functor cohomology
@@ -39,7 +41,11 @@ gives a universal class `CategoryTheory.Witnessed.universalClass` in
 `CategoryTheory.Witnessed.cocycleClass`. Given an exact additive functor `Φ`, comparison maps on
 witnessed chains commuting with reindexing, and a map `α` compatible with `fromRelative`,
 `CategoryTheory.Witnessed.map_cocycleClass` identifies the transported class with the cocycle class
-of the induced morphism on `coker(∂'_n)`.
+of the induced morphism on `coker(∂'_n)`. The connecting map of a short exact sequence of
+coefficients sends the class of a cocycle to the class of the boundary of a lift
+(`CategoryTheory.Witnessed.cocycleClass_comp_extClass`), and cocycle classes of degree `n` commute
+with connecting classes of objectwise short exact sequences of exact functors up to the sign
+`(-1)^n` (`CategoryTheory.Witnessed.extClass_sign_comm_cocycleClass`).
 
 For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides:
 
@@ -49,6 +55,19 @@ For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides
 * the comparison map `CategoryTheory.Functor.witnessedComparison` between witnessed functors along
   relation-preserving maps, together with its pullback property for graph relations
   (`CategoryTheory.Functor.isPullback_witnessedComparison_graph`).
+
+Finally, *Čech descent*: the witnessed chains resolve `ℤ[V]`, so a graded family of maps on
+`C ⥤ AddCommGrpCat` with the four-lemma step on short exact sequences climbs their cokernels one
+level at a time.
+
+* `CategoryTheory.Subfunctor.bijectiveUpTo_free_of_witnessed`: for a relation `R ⊆ V × L` in
+  which every point of `V` has a witness, a graded family with the four-lemma step that is
+  bijective up to level `r + 1` at the free abelian functor on the points of `V` with one witness,
+  and up to level `r` at those with `m + 2` witnesses for every `m`, is bijective up to level
+  `r + 1` at `ℤ[V]`.
+* `CategoryTheory.Subfunctor.bijective_free_of_witnessed`: the all-degree form. For
+  `p : E ⟶ Y`, `V` the image of `p` and `R` the graph of `E ⟶ V`, the points with `m + 1`
+  witnesses are the fibre powers `E ×_Y ⋯ ×_Y E` with `m + 1` factors.
 
 ## References
 
@@ -60,7 +79,11 @@ For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides
   `New.Variety.witnessed.universalClass`, `New.Variety.witnessed.cocycleClass`,
   `New.Variety.witnessed.map_cocycleClass`); Apache 2.0, Copyright 2026 Anthropic, PBC.
   Adapted to Mathlib's `SimplicialObject.Augmented`, `ExtraDegeneracy`, `cokernel`,
-  `ShortComplex.ShortExact`, and `Abelian.Ext`.
+  `ShortComplex.ShortExact`, and `Abelian.Ext`. The Čech descent theorems are adapted from
+  `New.Variety.cech_descent_step` and `New.Variety.Devissage.allBijective_freeAb_range_of_cech`
+  in the same file (commit `72fead102f663d5c7a407964a13dc0cf9d977207`), stated for the witnessed
+  chains `CategoryTheory.Witnessed`, for any graded family with the four-lemma step, and up to a
+  level.
 -/
 
 public section
@@ -68,7 +91,7 @@ public section
 open CategoryTheory Limits MonoidalCategory Abelian Opposite AlgebraicTopology
 open scoped Simplicial
 
-universe t t' w w' v v' u u'
+universe t t' w w' v v' u u' u₁ u₂
 
 namespace CategoryTheory.Witnessed
 
@@ -146,6 +169,13 @@ def fst (m : ℕ) : functor R m ⟶ V where
 @[simp]
 lemma fst_app (m : ℕ) (A : C) (t : (functor R m).obj A) :
     (fst R m).app A t = t.val.fst :=
+  (rfl)
+
+/-- Forgetting the witnesses in two steps, through the points with `0` witnesses, is the projection
+to `V`. -/
+@[reassoc]
+lemma reindex_elim0_comp_functorZeroIso_hom (m : ℕ) :
+    reindex R (Fin.elim0 : Fin 0 → Fin m) ≫ (functorZeroIso R).hom = fst R m :=
   (rfl)
 
 /-- For the graph relation `Subfunctor.graph q` of `q : L ⟶ V`, points with one witness are
@@ -360,7 +390,7 @@ lemma boundaryFromCoker_comp_cokernel_π (m : ℕ) :
   (cancel_epi (cokernel.π (boundary R (m + 1)))).mp (by simp [cokernel.condition])
 
 /-- Pointwise over `A : C`, the augmented simplicial set of witnessed points augmented over the
-subtype of points of `V.obj A` that admit a witness in `L.obj A`. -/
+subtype of points of `V.obj A` that have a witness in `L.obj A`. -/
 private def augmentedPointwise (A : C) : SimplicialObject.Augmented (Type w) :=
   SimplicialObject.augment
     { obj := fun k ↦ (functor R (k.unop.len + 1)).obj A
@@ -816,6 +846,64 @@ lemma map_cocycleClass {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ Ad
   rw [← Ext.comp_assoc_of_third_deg_zero, map_universalClass hU hU' Φ q h₀ h_reindex n,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
 
+/-- **The connecting map on cocycle classes.** Let `0 → S.X₁ → S.X₂ → S.X₃ → 0` be a short exact
+sequence of coefficients, and let the cocycle `y : coker(∂_n) ⟶ S.X₃` lift to a cochain
+`c : ℤ[functor R n] ⟶ S.X₂`. If `z : coker(∂_{n+1}) ⟶ S.X₁` is the cocycle with `z ≫ S.f` induced
+by `∂_n ≫ c`, then the connecting map of the sequence sends the class of `y` to the class of
+`z`. -/
+lemma cocycleClass_comp_extClass
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hS : S.ShortExact) {n : ℕ}
+    (y : cokernel (boundary R n) ⟶ S.X₃) (c : functor R n ⋙ AddCommGrpCat.free ⟶ S.X₂)
+    (hc : cokernel.π (boundary R n) ≫ y = c ≫ S.g) (z : cokernel (boundary R (n + 1)) ⟶ S.X₁)
+    (hz : cokernel.π (boundary R (n + 1)) ≫ z ≫ S.f = boundary R n ≫ c) :
+    (cocycleClass hU S.X₃ n y).comp hS.extClass rfl = cocycleClass hU S.X₁ (n + 1) z := by
+  -- `(z, c, y)` is a map from the sequence `coker(∂_{n+1}) → ℤ[functor R n] → coker(∂_n)` to `S`.
+  have h_nat : (shortExact_boundaryFromCoker (R := R) n).extClass.comp (Ext.mk₀ z) (add_zero 1) =
+      (Ext.mk₀ y).comp hS.extClass (zero_add 1) :=
+    (shortExact_boundaryFromCoker (R := R) n).extClass_naturality hS
+      (ShortComplex.homMk z c y ((cancel_epi (cokernel.π (boundary R (n + 1)))).mp
+        (hz.trans (cokernel_π_boundaryFromCoker_assoc R n c).symm)) hc.symm)
+  rw [cocycleClass_apply, cocycleClass_apply, universalClass_succ,
+    Ext.comp_assoc_of_second_deg_zero, ← h_nat, Ext.comp_assoc_of_third_deg_zero]
+
+/-- The universal class `universalClass hU n` commutes with the connecting classes of an
+objectwise short exact sequence of exact functors `S` up to the sign `(-1)^n`: it is a Yoneda
+product of a class of degree `0` and `n` connecting classes. -/
+lemma extClass_sign_comm_universalClass {ℬ : Type*} [Category* ℬ] [Abelian ℬ] [HasExt.{t'} ℬ]
+    (S : ShortComplex ((C ⥤ AddCommGrpCat.{w}) ⥤ ℬ))
+    [S.X₁.Additive] [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
+    [S.X₃.Additive] [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
+    (hS : ∀ K, (S.map ((evaluation _ ℬ).obj K)).ShortExact)
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) (n : ℕ) :
+    ((universalClass hU n).mapExactFunctor S.X₃).comp (hS _).extClass rfl =
+      (-1 : ℤ) ^ n • (hS _).extClass.comp ((universalClass hU n).mapExactFunctor S.X₁)
+        (add_comm 1 n) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, one_zsmul]
+    exact Ext.extClass_sign_comm_mk₀ S hS _
+  | succ n ih =>
+    exact Ext.extClass_sign_comm_comp S hS _ _ rfl ih (Ext.extClass_sign_comm_extClass S hS _)
+
+/-- The cocycle class `cocycleClass hU F n y` commutes with the connecting classes of an
+objectwise short exact sequence of exact functors `S` up to the sign `(-1)^n`. -/
+lemma extClass_sign_comm_cocycleClass {ℬ : Type*} [Category* ℬ] [Abelian ℬ] [HasExt.{t'} ℬ]
+    (S : ShortComplex ((C ⥤ AddCommGrpCat.{w}) ⥤ ℬ))
+    [S.X₁.Additive] [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
+    [S.X₃.Additive] [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
+    (hS : ∀ K, (S.map ((evaluation _ ℬ).obj K)).ShortExact)
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (y : cokernel (boundary R n) ⟶ F) :
+    ((cocycleClass hU F n y).mapExactFunctor S.X₃).comp (hS F).extClass rfl =
+      (-1 : ℤ) ^ n • (hS _).extClass.comp ((cocycleClass hU F n y).mapExactFunctor S.X₁)
+        (add_comm 1 n) := by
+  have hy := Ext.extClass_sign_comm_mk₀ S hS y
+  rw [← one_zsmul (Ext.comp _ _ (add_zero 1)), ← pow_zero (-1 : ℤ)] at hy
+  rw [cocycleClass_apply]
+  exact Ext.extClass_sign_comm_comp S hS _ _ (add_zero n)
+    (extClass_sign_comm_universalClass S hS hU n) hy
+
 end CocycleClass
 
 end CategoryTheory.Witnessed
@@ -898,3 +986,71 @@ lemma isPullback_witnessedComparison_graph (φ : C' ⥤ C)
     exact Subtype.ext (Prod.ext hse.symm (funext hl'1))
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Subfunctor
+
+open Abelian Limits MonoidalCategory TauCeti
+
+/-- **Čech descent, up to a level.** Let `R ⊆ V × L` be a relation of functors `C ⥤ Type w` in
+which every point of `V` has a witness, and let `f` be a graded family of maps on
+`C ⥤ AddCommGrpCat` with the four-lemma step on short exact sequences. If `f` is bijective up to
+level `r + 1` at the free abelian functor on the points of `V` with one witness, and up to level
+`r` at the free abelian functor on the points with `m + 2` witnesses for every `m`, then it is
+bijective up to level `r + 1` at `ℤ[V]`. The witnessed chains resolve `ℤ[V]`
+(`CategoryTheory.Witnessed.shortExact_boundaryFromCoker`), and the four-lemma step climbs their
+cokernels one level at a time. -/
+theorem bijectiveUpTo_free_of_witnessed {C : Type u} [Category.{v} C] {V L : C ⥤ Type w}
+    (R : Subfunctor (V ⊗ L)) (hR : ∀ (A : C) (x : V.obj A), ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    {A : (C ⥤ AddCommGrpCat.{w}) → ℕ → Type u₁} {B : (C ⥤ AddCommGrpCat.{w}) → ℕ → Type u₂}
+    {f : ∀ N n, A N n → B N n}
+    (hstep : ∀ {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}, S.ShortExact → ∀ {r : ℕ},
+      BijectiveUpTo (f S.X₂) (r + 1) → BijectiveUpTo (f S.X₁) r → BijectiveUpTo (f S.X₃) (r + 1))
+    {r : ℕ} (hW₀ : BijectiveUpTo (f (Witnessed.functor R 1 ⋙ AddCommGrpCat.free)) (r + 1))
+    (hW : ∀ m, BijectiveUpTo (f (Witnessed.functor R (m + 2) ⋙ AddCommGrpCat.free)) r) :
+    BijectiveUpTo (f (V ⋙ AddCommGrpCat.free)) (r + 1) := by
+  -- up to every level `k ≤ r`, `f` is bijective at the cokernels of the boundaries out of `m + 2`
+  -- witnesses
+  have hcok (k : ℕ) (hk : k ≤ r) :
+      ∀ m : ℕ, BijectiveUpTo (f (cokernel (Witnessed.boundary R (m + 2)))) k := by
+    induction k with
+    | zero => exact fun _ ↦ bijectiveUpTo_zero _
+    | succ k ih =>
+      exact fun m ↦ hstep (Witnessed.shortExact_boundaryFromCoker (R := R) (m + 2))
+        ((hW m).mono hk) (ih (by omega) (m + 1))
+  -- every point of `V` has a witness, so the cokernel of the boundary from two witnesses to one
+  -- witness is `ℤ[V]`
+  have : IsIso (Witnessed.boundaryFromCoker R 0) := Witnessed.isIso_boundaryFromCoker_zero R hR
+  let e : cokernel (Witnessed.boundary R 1) ≅ V ⋙ AddCommGrpCat.free :=
+    asIso (Witnessed.boundaryFromCoker R 0) ≪≫
+      Functor.isoWhiskerRight (Witnessed.functorZeroIso R) AddCommGrpCat.free
+  let T : ShortComplex (C ⥤ AddCommGrpCat.{w}) := ShortComplex.mk (Witnessed.boundaryFromCoker R 1)
+    (cokernel.π (Witnessed.boundary R 1) ≫ e.hom) (by simp)
+  have hT : T.ShortExact := ShortComplex.shortExact_of_iso
+    (ShortComplex.isoMk (S₁ := ShortComplex.mk (Witnessed.boundaryFromCoker R 1)
+      (cokernel.π (Witnessed.boundary R 1)) (Witnessed.boundaryFromCoker_comp_cokernel_π R 1))
+      (S₂ := T) (Iso.refl _) (Iso.refl _) e (by simp [T]) (by simp [T]))
+    (Witnessed.shortExact_boundaryFromCoker (R := R) 1)
+  exact hstep hT hW₀ (hcok r le_rfl 0)
+
+/-- **Čech descent.** Let `R ⊆ V × L` be a relation of functors `C ⥤ Type w` in which every point
+of `V` has a witness. If a graded family of maps `f` on `C ⥤ AddCommGrpCat` satisfies the
+four-lemma step on short exact sequences and is bijective in all degrees at the free abelian
+functor on the points of `V` with `m + 1` witnesses (`CategoryTheory.Witnessed.functor R (m + 1)`)
+for every `m`, then it is bijective in all degrees at `ℤ[V]`. -/
+theorem bijective_free_of_witnessed {C : Type u} [Category.{v} C] {V L : C ⥤ Type w}
+    (R : Subfunctor (V ⊗ L)) (hR : ∀ (A : C) (x : V.obj A), ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    {A : (C ⥤ AddCommGrpCat.{w}) → ℕ → Type u₁} {B : (C ⥤ AddCommGrpCat.{w}) → ℕ → Type u₂}
+    {f : ∀ N n, A N n → B N n}
+    (hstep : ∀ {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}, S.ShortExact → ∀ {r : ℕ},
+      BijectiveUpTo (f S.X₂) (r + 1) → BijectiveUpTo (f S.X₁) r → BijectiveUpTo (f S.X₃) (r + 1))
+    (hW : ∀ m n, Function.Bijective (f (Witnessed.functor R (m + 1) ⋙ AddCommGrpCat.free) n))
+    (n : ℕ) : Function.Bijective (f (V ⋙ AddCommGrpCat.free) n) := by
+  refine (forall_bijective_iff_forall_bijectiveUpTo.mpr fun r ↦ ?_) n
+  cases r with
+  | zero => exact bijectiveUpTo_zero _
+  | succ r =>
+    exact R.bijectiveUpTo_free_of_witnessed hR hstep
+      (forall_bijective_iff_forall_bijectiveUpTo.mp (hW 0) (r + 1))
+      fun m ↦ forall_bijective_iff_forall_bijectiveUpTo.mp (hW (m + 1)) r
+
+end CategoryTheory.Subfunctor

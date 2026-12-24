@@ -24,6 +24,9 @@ The weights `(1 + |n|) ^ r` are summable over `n : ℤ` for `r < -1`. This is th
 `Summable.const_add_rpow`: shifting a base that is positive outside a finite set by a constant
 keeps a summable family of nonpositive powers summable.
 
+Mathlib's criterion for `∑ n ^ s` holds verbatim for the shifted series `∑ (n + a) ^ s` with a
+natural number `a` (`Real.summable_nat_add_rpow_iff`).
+
 For real translates of the naturals, `Real.summable_one_div_nat_add_pow_iff` gives the exact
 convergence criterion for reciprocal natural powers.
 `TauCeti.hasSum_one_div_sub_pow_add_one_div_add_pow` uses this criterion to split the paired
@@ -40,6 +43,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
 
 ## Main results
 
+* `Real.summable_nat_add_rpow_iff` — for `a : ℕ`, `∑ n : ℕ, (n + a) ^ s` converges exactly when
+  `s < -1`.
 * `Real.summable_one_div_nat_add_pow_iff` — `∑ n : ℕ, 1 / (n + a) ^ k` converges exactly when
   `1 < k`; `Real.summable_div_natCast_add_one_pow_three` is the cubic case `∑ c / (n + 1) ^ 3`.
 * `Real.summable_one_div_mul_nat_add_pow_iff` — for `a ≠ 0`, `∑ n : ℕ, 1 / (a n + b) ^ k`
@@ -63,6 +68,12 @@ public section
 open Filter Set
 
 namespace Real
+
+/-- The Riemann series `∑ (n + a) ^ s` shifted by a natural number `a` converges exactly when
+`s < -1`. -/
+theorem summable_nat_add_rpow_iff {a : ℕ} {s : ℝ} :
+    Summable (fun n : ℕ ↦ ((n + a : ℕ) : ℝ) ^ s) ↔ s < -1 :=
+  (summable_nat_add_iff (f := fun n : ℕ ↦ (n : ℝ) ^ s) a).trans summable_nat_rpow
 
 /-- The reciprocal natural-power series of any real translate of the naturals
 is summable exactly when its exponent exceeds one. -/
@@ -153,9 +164,9 @@ theorem tsum_nat_add_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} 
     ∑' i : ℕ, b (i + t) ≤
       E * (∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s)) * ((t + n₀ : ℕ) : ℝ) ^ e := by
   have hsumm₂ : Summable fun m : ℕ ↦ ((m + n₀ : ℕ) : ℝ) ^ (-s) :=
-    (summable_nat_add_iff n₀).2 (Real.summable_nat_rpow.2 (by linarith))
-  have hbs : Summable b := (((summable_nat_add_iff n₀).2
-    (Real.summable_nat_rpow.2 (by linarith))).mul_left E).of_nonneg_of_le hb0 hb
+    Real.summable_nat_add_rpow_iff.2 (by linarith)
+  have hbs : Summable b :=
+    ((Real.summable_nat_add_rpow_iff.2 (by linarith)).mul_left E).of_nonneg_of_le hb0 hb
   have hshift : Summable fun i : ℕ ↦ ((i + t + n₀ : ℕ) : ℝ) ^ (-s) :=
     (summable_nat_add_iff t).2 hsumm₂
   -- `(i + t + n₀) ^ e ≤ (t + n₀) ^ e` since `e ≤ 0`

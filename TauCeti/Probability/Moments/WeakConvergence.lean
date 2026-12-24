@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Moments.Determinacy
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
-import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Tight.Moment
 
 /-!
@@ -38,6 +38,9 @@ to its moments does not identify a weak limit.
   family of finite measures with eventually finite and bounded moments of an even order `2k`, the
   limit has a finite moment of order `2k` when the filter is nontrivial, and the moments of every
   order `n < 2k` converge.
+* `MeasureTheory.ProbabilityMeasure.tendsto_variance_of_tendsto_of_rpow_bound` — along a weakly
+  convergent family of probability measures, the variances of a continuous real function converge
+  if its moments of some order `p > 2` are eventually bounded.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_integral_pow_of_isMomentDeterminate` — the
   method of moments for a moment-determinate limit.
 * `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_integral_pow_of_isMomentDeterminate` —
@@ -81,8 +84,8 @@ versions use the neighbourhood form and a finite union bound
 
 public section
 
-open MeasureTheory Filter Polynomial Set Finset
-open scoped Topology ENNReal BoundedContinuousFunction
+open MeasureTheory ProbabilityTheory Filter Polynomial Set Finset
+open scoped Topology ENNReal NNReal BoundedContinuousFunction
 
 namespace TauCeti
 
@@ -125,12 +128,13 @@ theorem integrable_pow_two_mul_of_tendsto [l.NeBot] {μs : ι → FiniteMeasure 
     (hint : ∀ᶠ i in l, Integrable (fun x : ℝ ↦ x ^ (2 * k)) (μs i : Measure ℝ))
     (hC : ∀ᶠ i in l, ∫ x, x ^ (2 * k) ∂(μs i : Measure ℝ) ≤ C) :
     Integrable (fun x : ℝ ↦ x ^ (2 * k)) (μ : Measure ℝ) := by
-  refine ⟨by fun_prop, ?_⟩
-  rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (even_two_mul k).pow_nonneg x)]
-  exact (lintegral_le_of_tendsto_finiteMeasure
-    (ENNReal.continuous_ofReal.comp (continuous_pow _)).lowerSemicontinuous h
-    ((hint.and hC).mono fun i hi ↦ lintegral_ofReal_pow_two_mul_le hi.1 hi.2)).trans_lt
-    ENNReal.ofReal_lt_top
+  have hmem := continuous_id.memLp_of_tendsto_of_rpow_bound h (p := ((2 * k : ℕ) : ℝ))
+    (C := C.toNNReal) ((hint.and hC).mono fun i hi ↦ by
+      simpa only [id_eq, ENNReal.rpow_natCast, ← eNorm_pow,
+        Real.eNorm_of_nonneg ((even_two_mul k).pow_nonneg _), ENNReal.ofNNReal_toNNReal]
+        using lintegral_ofReal_pow_two_mul_le hi.1 hi.2)
+  rw [ENNReal.ofReal_natCast] at hmem
+  simpa only [id_eq, Real.norm_eq_abs, (even_two_mul k).pow_abs] using hmem.integrable_norm_pow'
 
 /-- **Moments along weak convergence.** If finite measures `μᵢ → μ` weakly and the moments of an
 even order `2k` are eventually finite and at most `C`, then every moment of lower order converges:
@@ -164,6 +168,46 @@ namespace MeasureTheory.ProbabilityMeasure
 open TauCeti
 
 variable {ι : Type*} {l : Filter ι}
+
+/-! ### Variances of a continuous function along weak convergence -/
+
+section Variance
+
+variable {Ω : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
+  {μs : ι → ProbabilityMeasure Ω} {μ : ProbabilityMeasure Ω} {f : Ω → ℝ} {p : ℝ} {C : ℝ≥0}
+
+/-- **Variances along weak convergence.** If probability measures `μᵢ → μ` weakly and
+`∫⁻ ‖f‖ₑ ^ p ∂μᵢ` is eventually at most `C` for a continuous `f` and some `p > 2`, then the
+variances of `f` converge: `Var[f; μᵢ] → Var[f; μ]`. -/
+theorem tendsto_variance_of_tendsto_of_rpow_bound (h : Tendsto μs l (𝓝 μ)) (hf : Continuous f)
+    (hp : 2 < p) (hC : ∀ᶠ i in l, ∫⁻ x, ‖f x‖ₑ ^ p ∂(μs i : Measure Ω) ≤ C) :
+    Tendsto (fun i ↦ Var[f; (μs i : Measure Ω)]) l (𝓝 Var[f; (μ : Measure Ω)]) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hp2 : (2 : ℝ≥0∞) ≤ .ofReal p := by
+    rw [← ENNReal.ofReal_ofNat]
+    exact ENNReal.ofReal_le_ofReal hp.le
+  have h' := (tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 h
+  have hmean := tendsto_integral_of_rpow_bound hf h' (one_lt_two.trans hp) hC
+  have hsq := tendsto_integral_of_rpow_bound (f := fun x ↦ f x ^ 2) (hf.pow 2) h'
+    (p := p / 2) (by linarith) (C := C) (by
+      filter_upwards [hC] with i hi
+      refine (lintegral_congr fun x ↦ ?_).trans_le hi
+      rw [eNorm_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+      congr 1
+      push_cast
+      ring)
+  have hμ : MemLp f (.ofReal p) (μ : Measure Ω) :=
+    hf.memLp_of_tendsto_of_rpow_bound h' hC
+  rw [variance_eq_sub (hμ.mono_exponent hp2)]
+  refine (hsq.sub (hmean.pow 2)).congr' ?_
+  filter_upwards [hC] with i hi
+  have hmem : MemLp f (.ofReal p) (μs i : Measure Ω) :=
+    hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top (by linarith)
+      (hi.trans_lt ENNReal.coe_lt_top)
+  exact (variance_eq_sub (hmem.mono_exponent hp2)).symm
+
+end Variance
 
 /-! ### The method of moments -/
 

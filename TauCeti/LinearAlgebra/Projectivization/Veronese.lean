@@ -222,6 +222,12 @@ noncomputable def veroneseRelation (R : Type*) [CommRing R] (N d : ℕ)
     (q : VeroneseRelationIndex N d) : MvPolynomial (Fin (veroneseDim N d)) R :=
   X q.val.1.1 * X q.val.1.2 - X q.val.2.1 * X q.val.2.2
 
+/-- The polynomial attached to an equal-sum pair of pairs is a difference of products. -/
+theorem veroneseRelation_def (R : Type*) [CommRing R] (N d : ℕ)
+    (q : VeroneseRelationIndex N d) :
+    veroneseRelation R N d q = X q.val.1.1 * X q.val.1.2 - X q.val.2.1 * X q.val.2.2 :=
+  (rfl)
+
 /-- The relations among the monomials are homogeneous quadrics. -/
 theorem isHomogeneous_veroneseRelation (R : Type*) [CommRing R] (N d : ℕ)
     (q : VeroneseRelationIndex N d) : (veroneseRelation R N d q).IsHomogeneous 2 :=
