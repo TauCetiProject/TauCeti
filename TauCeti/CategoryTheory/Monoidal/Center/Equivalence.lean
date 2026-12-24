@@ -45,6 +45,10 @@ half-braiding pulled back from `Z` along the counit (`CategoryTheory.HalfBraidin
   both rest on `CategoryTheory.HalfBraiding.β_hom_eq_of_essSurj`;
 * `CategoryTheory.Center.mapEquivalenceIsoOfIso`: monoidally isomorphic equivalences give
   isomorphic transports;
+* `CategoryTheory.Center.mapEquivalenceTransIso_assoc`,
+  `CategoryTheory.Center.mapEquivalenceTransIso_refl_left` and
+  `CategoryTheory.Center.mapEquivalenceTransIso_refl_right`: the comparisons satisfy the
+  associativity and unit coherence laws, against the functor associator and unitors;
 * `CategoryTheory.Center.ofBraidedCompMapEquivalenceIso`: for a braided equivalence, the transport
   of the lift `Center.ofBraided` is the lift of the target.
 -/
@@ -553,7 +557,8 @@ variable {e e' : C ≌ D} [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoida
 omit [e.inverse.Monoidal] [e.IsMonoidal] [e'.inverse.Monoidal] [e'.IsMonoidal] in
 /-- The components of a monoidal natural isomorphism `e.functor ≅ e'.functor` commute with the
 half-braidings at objects `e.functor.obj U`, given the image formula for the target. -/
-theorem whiskerRight_app_comp_β_hom_functor_obj (φ : e.functor ≅ e'.functor) [NatTrans.IsMonoidal φ.hom] {A : C}
+theorem whiskerRight_app_comp_β_hom_functor_obj (φ : e.functor ≅ e'.functor)
+    [NatTrans.IsMonoidal φ.hom] {A : C}
     (b : HalfBraiding A) (c : HalfBraiding (e'.functor.obj A))
     (hc : ∀ U, (c.β (e'.functor.obj U)).hom =
       μ e'.functor A U ≫ e'.functor.map (b.β U).hom ≫ δ e'.functor U A) (U : C) :
@@ -576,7 +581,8 @@ def mapEquivalenceIsoOfIso (φ : e.functor ≅ e'.functor) [NatTrans.IsMonoidal 
     mapEquivalence e ≅ mapEquivalence e' :=
   NatIso.ofComponents (fun X ↦ mkIso (φ.app X.1) fun V ↦
     HalfBraiding.comm_of_essSurj _ _ _ e.functor (fun U ↦ by
-      have h1 := whiskerRight_app_comp_β_hom_functor_obj φ X.2 ((mapEquivalence e').obj X).2 (fun U ↦
+      have h1 := whiskerRight_app_comp_β_hom_functor_obj φ X.2 ((mapEquivalence e').obj X).2
+        (fun U ↦
         (mapEquivalence_obj_snd_β_hom X _).trans (transport_β_hom_functor_obj e' X.2 U)) U
       have h2 := (mapEquivalence_obj_snd_β_hom X (e.functor.obj U)).trans
         (transport_β_hom_functor_obj e X.2 U)
@@ -597,6 +603,50 @@ instance (φ : e.functor ≅ e'.functor) [NatTrans.IsMonoidal φ.hom] :
       simp)
 
 end IsoOfIso
+
+section Coherence
+
+variable {F : Type*} [Category F] [MonoidalCategory F]
+variable (e : C ≌ D) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
+  (f : D ≌ E) [f.functor.Monoidal] [f.inverse.Monoidal] [f.IsMonoidal]
+  (g : E ≌ F) [g.functor.Monoidal] [g.inverse.Monoidal] [g.IsMonoidal]
+
+/-- Associativity of the composition comparisons. -/
+theorem mapEquivalenceTransIso_assoc :
+    (mapEquivalenceTransIso (e.trans f) g).hom ≫
+        Functor.whiskerRight (mapEquivalenceTransIso e f).hom (mapEquivalence g) ≫
+          (Functor.associator _ _ _).hom =
+      (mapEquivalenceIsoOfIso (Functor.associator e.functor f.functor g.functor :
+          ((e.trans f).trans g).functor ≅ (e.trans (f.trans g)).functor)).hom ≫
+        (mapEquivalenceTransIso e (f.trans g)).hom ≫
+          Functor.whiskerLeft (mapEquivalence e) (mapEquivalenceTransIso f g).hom := by
+  ext X
+  exact (show (𝟙 (g.functor.obj (f.functor.obj (e.functor.obj X.1))) ≫
+      g.functor.map (𝟙 _) ≫ 𝟙 _) = 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ by simp)
+
+/-- Left unitality of the comparisons. -/
+theorem mapEquivalenceTransIso_refl_left :
+    (mapEquivalenceTransIso CategoryTheory.Equivalence.refl e).hom ≫
+        Functor.whiskerRight (mapEquivalenceReflIso C).hom (mapEquivalence e) ≫
+          (Functor.leftUnitor _).hom =
+      (mapEquivalenceIsoOfIso (e := CategoryTheory.Equivalence.refl.trans e) (e' := e)
+        (Functor.leftUnitor e.functor :
+        (CategoryTheory.Equivalence.refl.trans e).functor ≅ e.functor)).hom := by
+  ext X
+  exact (show (𝟙 (e.functor.obj X.1) ≫ e.functor.map (𝟙 _) ≫ 𝟙 _) = 𝟙 _ by simp)
+
+/-- Right unitality of the comparisons. -/
+theorem mapEquivalenceTransIso_refl_right :
+    (mapEquivalenceTransIso e CategoryTheory.Equivalence.refl).hom ≫
+        Functor.whiskerLeft (mapEquivalence e) (mapEquivalenceReflIso D).hom ≫
+          (Functor.rightUnitor _).hom =
+      (mapEquivalenceIsoOfIso (e := e.trans CategoryTheory.Equivalence.refl) (e' := e)
+        (Functor.rightUnitor e.functor :
+        (e.trans CategoryTheory.Equivalence.refl).functor ≅ e.functor)).hom := by
+  ext X
+  exact (show (𝟙 (e.functor.obj X.1) ≫ 𝟙 _ ≫ 𝟙 _) = 𝟙 _ by simp)
+
+end Coherence
 
 section Braided
 
