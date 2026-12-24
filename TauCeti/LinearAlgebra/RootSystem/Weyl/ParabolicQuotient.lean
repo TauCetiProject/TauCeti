@@ -125,6 +125,19 @@ lemma _root_.RootPairing.mem_wallIndices {x : M} {i : b.support} :
     i ∈ P.wallIndices b x ↔ P.coroot' i x = 0 :=
   Iff.rfl
 
+/-- Membership in `RootPairing.wallIndices` for an index not known to be simple. -/
+lemma _root_.RootPairing.mem_image_val_wallIndices {x : M} {i : ι} :
+    i ∈ Subtype.val '' P.wallIndices b x ↔ i ∈ b.support ∧ P.coroot' i x = 0 := by
+  simp [and_comm]
+
+/-- The wall reflections of `x` are the reflections in the simple roots of
+`RootPairing.wallIndices`. -/
+lemma _root_.RootPairing.image_ofIdx_wallIndices (x : M) :
+    weylGroup.ofIdx P '' (Subtype.val '' P.wallIndices b x) = wallReflections P b x := by
+  ext w
+  simp only [Set.mem_image (f := weylGroup.ofIdx P), mem_image_val_wallIndices, mem_wallReflections,
+    and_assoc, eq_comm]
+
 /-- A nonzero scalar multiple of a weight lies on exactly the same simple walls. -/
 @[simp]
 lemma _root_.RootPairing.wallIndices_smul [NoZeroDivisors R] {c : R} (hc : c ≠ 0) (x : M) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Codex
 -/
 module
 
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -31,6 +32,8 @@ subspace of `σ → K`, and affine-subspace avoidance for `AffineMap.lineMap`.
   `0`.
 * `AffineMap.map_add_smul`: `f (x + t • v) = f x + t • f₀ v`, for `f₀` the linear part of `f`.
 * `AffineMap.map_sum_smul_of_sum_eq_one`: an affine map preserves weighted sums of total weight `1`.
+* `AffineMap.exists_isFixedPt_of_isPeriodicPt`: an affine map with a periodic point has a fixed
+  point.
 * `AffineMap.apply_eq_add_mul_sub`: an affine function on the line is
   `s ↦ f 0 + s * (f 1 - f 0)`.
 * `AffineMap.apply_apply_eq_self_of_apply_eq_sub_smul`: an affine map `x ↦ x - ℓ x • v` with
@@ -85,6 +88,18 @@ theorem map_sum_smul_of_sum_eq_one {k V W ι : Type*} [Ring k] [AddCommGroup V] 
   have hf := s.map_affineCombination p w hw f
   rwa [s.affineCombination_eq_linear_combination _ _ hw,
     s.affineCombination_eq_linear_combination _ _ hw] at hf
+
+/-- **An affine map with a periodic point has a fixed point**, the average of the orbit, if the
+period is invertible in the base field. -/
+theorem exists_isFixedPt_of_isPeriodicPt {k V : Type*} [DivisionRing k] [AddCommGroup V]
+    [Module k V] {f : V →ᵃ[k] V} {n : ℕ} {x : V} (hx : Function.IsPeriodicPt f n x)
+    (hn : (n : k) ≠ 0) : ∃ y, Function.IsFixedPt f y := by
+  refine ⟨∑ i ∈ Finset.range n, (n : k)⁻¹ • f^[i] x, ?_⟩
+  rw [Function.IsFixedPt, f.map_sum_smul_of_sum_eq_one _ _ (by simp [hn]), ← sub_eq_zero,
+    ← Finset.sum_sub_distrib]
+  simp_rw [← smul_sub, ← Function.iterate_succ_apply' f]
+  rw [← Finset.smul_sum, Finset.sum_range_sub (f^[·] x), hx.eq, Function.iterate_zero_apply,
+    sub_self, smul_zero]
 
 /-- An affine map `x ↦ x - ℓ x • v` with `ℓ.linear v = 2`, such as an affine reflection with
 equation `ℓ`, is an involution. -/
