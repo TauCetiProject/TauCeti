@@ -447,6 +447,25 @@ lemma _root_.RingHom.derivedExtendScalarsUnitIso_inv (n : ℤ) :
         inv ((f.derivedExtendScalarsSingleHom n).app (ModuleCat.of R R)) := by
   simp [RingHom.derivedExtendScalarsUnitIso]
 
+/-- **Derived extension of scalars of the base ring.** The derived extension of scalars of `R`,
+placed in degree zero, is `S` in degree zero. The isomorphism is `derivedExtendScalarsSingleIso`
+followed by the multiplication `S ⊗_R R ≅ S`. -/
+def derivedExtendScalarsSingleSelfIso :
+    (derivedExtendScalars.{u, w, w'} f).obj ((DerivedCategory.singleFunctor _ 0).obj (.of R R)) ≅
+      (DerivedCategory.singleFunctor _ 0).obj (.of S S) :=
+  derivedExtendScalarsSingleIso f _ ≪≫ (DerivedCategory.singleFunctor _ 0).mapIso
+    (Functor.Monoidal.εIso (ModuleCat.extendScalars.{u, u, u} f)).symm
+
+/-- `derivedExtendScalarsSingleSelfIso` is the comparison `derivedExtendScalarsSingleIso` of derived
+and ordinary extension of scalars on the flat module `R`, followed by the counit `S ⊗_R R ⟶ S` of
+the monoidal functor `ModuleCat.extendScalars f` in degree zero. -/
+theorem derivedExtendScalarsSingleSelfIso_hom :
+    (derivedExtendScalarsSingleSelfIso.{u, w, w'} f).hom =
+      (derivedExtendScalarsSingleIso f (.of R R)).hom ≫ (DerivedCategory.singleFunctor _ 0).map
+        (Functor.OplaxMonoidal.η (ModuleCat.extendScalars.{u, u, u} f)) := by
+  rw [derivedExtendScalarsSingleSelfIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
+    Functor.Monoidal.εIso_inv]
+
 /-- The canonical adjunction
 `derivedExtendScalars f ⊣ (ModuleCat.restrictScalars f).mapDerivedCategory` between derived
 extension and derived restriction of scalars. -/
