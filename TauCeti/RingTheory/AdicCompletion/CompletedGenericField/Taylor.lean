@@ -165,8 +165,8 @@ private theorem valuation_coeff_formalTaylor_le_one (x : L)
   have hDt : D (t ^ k) = 0 := by
     rw [D.leibniz_pow, completedGenericField_derivation_uniformizer_eq_zero π hπ ϖ hϖ,
       smul_zero, smul_zero]
-  have htk : t ^ k = algebraMap ℚ E n.factorial * algebraMap Ô E w := by
-    rw [map_natCast, ← map_natCast (algebraMap Ô E), ← map_mul, hw, map_pow,
+  have htk : t ^ k = n.factorial * algebraMap Ô E w := by
+    rw [← map_natCast (algebraMap Ô E), ← map_mul, hw, map_pow,
       ← IsScalarTower.algebraMap_apply]
   have hcE : algebraMap Ô E c = algebraMap L E y + t ^ k * algebraMap Ô E c' := by
     rw [hc, map_add, map_mul, map_pow, ← IsScalarTower.algebraMap_apply A Ô E,
@@ -176,13 +176,15 @@ private theorem valuation_coeff_formalTaylor_le_one (x : L)
   have hsplit : PowerSeries.coeff n (D.formalTaylor (algebraMap Ô E c)) =
       algebraMap L E (PowerSeries.coeff n (θ y)) +
         algebraMap Ô E w * D^[n] (algebraMap Ô E c') := by
-    have hy := congrArg (PowerSeries.coeff n) (hθ y)
+    have hy : PowerSeries.coeff n (D.formalTaylor (algebraMap L E y)) = _ :=
+      congrArg (PowerSeries.coeff n) (hθ y)
     rw [PowerSeries.coeff_map, Derivation.coeff_formalTaylor] at hy
     rw [Derivation.coeff_formalTaylor, hcE, iterate_map_add,
       D.iterate_apply_mul_of_apply_eq_zero hDt]
-    simp only [Algebra.smul_def] at hy ⊢
-    rw [mul_add, ← hy, htk, ← mul_assoc, ← mul_assoc, ← map_mul,
-      inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)), map_one, one_mul]
+    simp only [Algebra.smul_def, map_inv₀, map_natCast] at hy ⊢
+    have : CharZero E := algebraRat.charZero E
+    rw [mul_add, ← hy, htk]
+    field_simp
   rw [hsplit]
   refine (Valued.v.map_add _ _).trans (max_le ?_ ?_)
   · rw [IsScalarTower.algebraMap_apply L Ô E]
@@ -191,7 +193,6 @@ private theorem valuation_coeff_formalTaylor_le_one (x : L)
     exact mul_le_one (hint w) (Set.MapsTo.iterate (s := {b : E | Valued.v b ≤ 1})
       (fun _ ↦ valuation_completedGenericFieldCoordinateDerivation_le_one π hπ x hx) n (hint c'))
 
-open scoped WithZero in
 /-- **The generic disc is bounded.** If the uniformizer comes from the coefficient ring, every
 coefficient `(d / dx)ⁿ a / n!` of the generic Taylor expansion of `a` has valuation at most that of
 `a`. So the generic Taylor map takes values in the power series with bounded coefficients, and
@@ -202,31 +203,14 @@ theorem valuation_coeff_formalTaylor_completedGenericFieldCoordinateDerivation_l
     Valued.v (PowerSeries.coeff n
       ((completedGenericFieldCoordinateDerivation π hπ x hx).formalTaylor a)) ≤ Valued.v a := by
   let D := completedGenericFieldCoordinateDerivation π hπ x hx
-  let v : Valuation E ℤᵐ⁰ := Valued.v
-  let t := algebraMap A E π
-  have ht : v t = WithZero.exp (-1 : ℤ) := valuation_completedGenericField_algebraMap π hπ
-  by_cases ha : a = 0
-  · simp [ha]
-  -- Divide by a power of the uniformizer with the same valuation as `a`; it is a constant.
-  have hva : v a ≠ 0 := by simpa [v] using ha
-  let m := -WithZero.log (v a)
-  have hm : v (t ^ m) = v a := by
-    rw [map_zpow₀, ht, ← WithZero.exp_zsmul]
-    simpa [m] using WithZero.exp_log hva
-  have hne : t ^ m ≠ 0 := fun hz ↦ hva (by simpa [hz] using hm.symm)
-  have hDt : D (t ^ m) = 0 := by
+  refine valuation_completedGenericField_le_of_zpow_mul π hπ
+    (fun b ↦ PowerSeries.coeff n (D.formalTaylor b)) (fun m b ↦ ?_)
+    (fun _ ↦ valuation_coeff_formalTaylor_le_one π hπ x hx ϖ hϖ n) a
+  -- The powers of the uniformizer are constants for `D`.
+  have hDt : D (algebraMap A E π ^ m) = 0 := by
     rw [D.leibniz_zpow, completedGenericField_derivation_uniformizer_eq_zero π hπ ϖ hϖ,
       smul_zero, smul_zero]
-  have hb : v (a / t ^ m) ≤ 1 := by rw [map_div₀, hm, div_self hva]
-  have hcoeff : PowerSeries.coeff n (D.formalTaylor a) =
-      t ^ m * PowerSeries.coeff n (D.formalTaylor (a / t ^ m)) := by
-    rw [Derivation.coeff_formalTaylor, Derivation.coeff_formalTaylor, ← mul_div_cancel₀ a hne,
-      D.iterate_apply_mul_of_apply_eq_zero hDt, mul_div_cancel_left₀ _ hne, mul_smul_comm]
-  calc
-    v (PowerSeries.coeff n (D.formalTaylor a)) =
-        v (t ^ m) * v (PowerSeries.coeff n (D.formalTaylor (a / t ^ m))) := by
-      rw [hcoeff, map_mul]
-    _ ≤ v a := hm ▸ mul_le_of_le_one_right zero_le
-      (valuation_coeff_formalTaylor_le_one π hπ x hx ϖ hϖ n hb)
+  rw [Derivation.coeff_formalTaylor, Derivation.coeff_formalTaylor,
+    D.iterate_apply_mul_of_apply_eq_zero hDt, mul_smul_comm]
 
 end TauCeti.AdicCompletion

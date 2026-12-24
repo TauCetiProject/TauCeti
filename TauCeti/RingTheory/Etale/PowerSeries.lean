@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.PowerSeries.Ideal
+import TauCeti.RingTheory.Unramified.AdicCompletion
 
 /-!
 # Power series deformations along formally étale algebras
@@ -55,12 +56,6 @@ public section
 
 open PowerSeries
 
-/-- Two power series are congruent modulo `X` exactly when their constant terms agree. -/
-private theorem PowerSeries.mk_span_X_eq_iff {B : Type*} [CommRing B] {f g : B⟦X⟧} :
-    Ideal.Quotient.mk (Ideal.span {X}) f = Ideal.Quotient.mk (Ideal.span {X}) g ↔
-      constantCoeff f = constantCoeff g := by
-  rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, X_dvd_iff, map_sub, sub_eq_zero]
-
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R T] [Algebra S T]
 
 namespace Algebra.FormallyUnramified
@@ -70,15 +65,9 @@ formally unramified over `S`, two `R`-algebra maps `T → B⟦X⟧` that agree o
 have the same constant terms are equal. -/
 theorem powerSeries_algHom_ext [FormallyUnramified S T] {B : Type*} [CommRing B] [Algebra R B]
     {g₁ g₂ : T →ₐ[R] B⟦X⟧} (hS : ∀ s, g₁ (algebraMap S T s) = g₂ (algebraMap S T s))
-    (h₀ : ∀ t, constantCoeff (g₁ t) = constantCoeff (g₂ t)) : g₁ = g₂ := by
-  -- View `B⟦X⟧` as an `S`-algebra through `g₁`, so that both maps are `S`-algebra maps.
-  let : Algebra S B⟦X⟧ := (g₁.toRingHom.comp (algebraMap S T)).toAlgebra
-  let g₁' : T →ₐ[S] B⟦X⟧ := { g₁.toRingHom with commutes' := fun _ ↦ rfl }
-  let g₂' : T →ₐ[S] B⟦X⟧ := { g₂.toRingHom with commutes' := fun s ↦ (hS s).symm }
-  have hX : ⨅ i, Ideal.span {(X : B⟦X⟧)} ^ i = ⊥ := by
-    simpa only [Ideal.span_singleton_pow] using iInf_span_X_pow_eq_bot
-  have h : g₁' = g₂' := ext_of_iInf _ hX fun t ↦ mk_span_X_eq_iff.mpr (h₀ t)
-  exact AlgHom.ext fun t ↦ congr($h t)
+    (h₀ : ∀ t, constantCoeff (g₁ t) = constantCoeff (g₂ t)) : g₁ = g₂ :=
+  AlgHom.toRingHom_injective <|
+    ringHom_ext (K := Ideal.span {X}) (RingHom.ext hS) fun t ↦ mk_span_X_eq_iff.mpr (h₀ t)
 
 end Algebra.FormallyUnramified
 
@@ -95,9 +84,11 @@ private theorem exists_extendPowerSeries :
   have : IsScalarTower R S T⟦X⟧ := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
   let f : T →ₐ[S] T⟦X⟧ ⧸ Ideal.span {X} :=
     { (Ideal.Quotient.mk (Ideal.span {X})).comp C with
-      commutes' := fun s ↦ mk_span_X_eq_iff.mpr (by
-        rw [constantCoeff_C]
-        exact (hφ s).symm) }
+      commutes' := fun s ↦ by
+        have hs : algebraMap S (T⟦X⟧ ⧸ Ideal.span {X}) s = Ideal.Quotient.mk _ (φ s) := by
+          rw [IsScalarTower.algebraMap_apply S T⟦X⟧, Ideal.Quotient.algebraMap_eq,
+            RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+        simp [hs, mk_span_X_eq_iff, hφ] }
   obtain ⟨θ, hθ⟩ := FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete f
   refine ⟨θ.restrictScalars R, θ.commutes, fun t ↦ ?_⟩
   have h := mk_span_X_eq_iff.mp (AlgHom.congr_fun hθ t)
