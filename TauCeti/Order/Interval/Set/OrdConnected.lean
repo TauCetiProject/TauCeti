@@ -25,12 +25,14 @@ entirely below the other. These facts are what make intersection graphs of order
 (interval graphs) chordal, with comparability graphs as complements.
 
 An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
-order-connected sets to order-connected sets. So does a function `f` nondecreasing on the set that
-maps each closed interval `[c, d]` with ends in the set onto `[f c, f d]`. If `f` maps each such
-`[c, d]` bijectively onto `[f c, f d]`, then it is strictly increasing on the set, and the image of
-the set is order-connected iff the set is. In a complete linear order, an order-connected set
-contains every point strictly between its infimum and its supremum; Mathlib's
-`IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
+order-connected sets to order-connected sets, and it maps each closed interval `[a, b]` bijectively
+onto the interval between the images of `a` and `b`, so the two have equally many elements. A
+function `f` nondecreasing on an order-connected set that maps each closed interval `[c, d]` with
+ends in the set onto `[f c, f d]` also has order-connected image. If `f` maps each such `[c, d]`
+bijectively onto `[f c, f d]`, then it is strictly increasing on the set, and the image of the set
+is order-connected iff the set is. In a complete linear order, an order-connected set contains every
+point strictly between its infimum and its supremum; Mathlib's `IsConnected.Ioo_csInf_csSup_subset`
+is the topological, conditionally complete form of this.
 
 For a family of order-connected sets and points `a ≤ b ≤ c ≤ d`, counting the members by which of
 the points they contain gives an inclusion–exclusion identity: this is how the rectangle measure of
@@ -44,6 +46,8 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
+* `OrderEmbedding.ncard_Icc_apply`: an order embedding with order-connected range preserves
+  the cardinality of closed intervals.
 * `MonotoneOn.ordConnected_image_of_forall_surjOn_Icc`: images of order-connected sets under
   nondecreasing functions that map closed intervals onto closed intervals.
 * `Set.strictMonoOn_of_forall_bijOn_Icc` and `Set.ordConnected_image_iff_of_forall_bijOn_Icc`: a
@@ -188,6 +192,13 @@ theorem ordConnected_image {α β : Type*} [Preorder α] [Preorder β] (e : α �
   rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ z hz
   obtain ⟨w, rfl⟩ := he.out ⟨x, rfl⟩ ⟨y, rfl⟩ hz
   exact ⟨w, hs.out hx hy ⟨e.le_iff_le.1 hz.1, e.le_iff_le.1 hz.2⟩, rfl⟩
+
+/-- If an order embedding `f` has order-connected range, then the interval `[f a, f b]` has as many
+elements as `[a, b]`. -/
+theorem ncard_Icc_apply {α β : Type*} [Preorder α] [Preorder β] (f : α ↪o β)
+    (hf : (Set.range f).OrdConnected) (a b : α) :
+    (Set.Icc (f a) (f b)).ncard = (Set.Icc a b).ncard := by
+  rw [← f.image_Icc hf, Set.ncard_image_of_injective _ f.injective]
 
 end OrderEmbedding
 
