@@ -64,7 +64,9 @@ greatest element, so they cover `ℕ`, `ℝ≥0`, closed intervals and finite ch
   localizing (`ProbabilityTheory.IsPreLocalizingSequence.isLocalizingSequence_biInf'`), so a stable
   property holding for the indicator-restricted stopped stages of a process along a pre-localizing
   sequence holds locally for that process
-  (`ProbabilityTheory.IsStable.locally_of_isPreLocalizingSequence'`).
+  (`ProbabilityTheory.IsStable.locally_of_isPreLocalizingSequence'`). The localizing sequence can
+  be chosen nondecreasing at every sample point, not only almost surely
+  (`ProbabilityTheory.IsStable.exists_monotone_localSeq`).
 * On a second-countable linear order and for an s-finite measure, pre-localizing sequences admit a
   diagonal extraction
   (`ProbabilityTheory.IsPreLocalizingSequence.isPrelocalizingSequence_inf_extraction`, and
@@ -104,6 +106,12 @@ The construction of a pre-localizing sequence by the Borel–Cantelli lemma is a
 localization step of the Bichteler–Dellacherie theorem in brownian-motion
 (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, copyright 2026 Rémy Degenne.
+
+The statement of `ProbabilityTheory.IsStable.exists_monotone_localSeq` follows brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/StochasticIntegral/LocalizingSequence.lean` by Rémy Degenne and Kexing Ying. No code
+was copied.
 
 ## References
 
@@ -274,21 +282,10 @@ theorem ae_isCadlag (hX : Locally (fun Y : ι → Ω → E ↦ ∀ ω, IsCadlag 
     ∀ᵐ ω ∂P, IsCadlag (X · ω) := by
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
   filter_upwards [hτ.toIsPreLocalizingSequence.ae_eventually_eqOn_stopIndicator (X := X)] with ω hω
-  -- Around each time `t`, the path agrees with the path of one of the stopped processes.
-  have key (t : ι) : ∃ n, (stopIndicator (τ n) X · ω) =ᶠ[𝓝 t] (X · ω) := by
-    by_cases ht : IsMax t
-    · obtain ⟨n, hn⟩ := (hω t).exists
-      exact ⟨n, .of_forall fun s ↦ hn (ht.isTop s)⟩
-    · obtain ⟨u, hu⟩ := not_isMax_iff.1 ht
-      obtain ⟨n, hn⟩ := (hω u).exists
-      exact ⟨n, hn.eventuallyEq_of_mem (Iic_mem_nhds hu)⟩
-  refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
-  · obtain ⟨n, hn⟩ := key t
-    exact ((h n ω).isRightContinuous t).congr_of_eventuallyEq
-      (hn.symm.filter_mono nhdsWithin_le_nhds) hn.symm.self_of_nhds
-  · obtain ⟨n, hn⟩ := key t
-    obtain ⟨l, hl⟩ := (h n ω).tendsto_nhdsLT t
-    exact ⟨l, hl.congr' (hn.filter_mono nhdsWithin_le_nhds)⟩
+  -- On each `Iic t`, the path agrees with the path of one of the stopped processes.
+  refine TauCeti.isCadlag_of_forall_exists_eqOn_Iic fun t ↦ ?_
+  obtain ⟨n, hn⟩ := (hω t).exists
+  exact ⟨_, h n ω, hn.symm⟩
 
 end ProbabilityTheory.Locally
 
@@ -455,6 +452,30 @@ theorem IsPreLocalizingSequence.isLocalizingSequence_biInf' [FirstCountableTopol
     exact tendsto_atTop_iSup fun n m hnm ↦
       iInf_le_iInf_of_subset (s := {j | j ≥ m}) (t := {j | j ≥ n}) fun _ hk ↦ hnm.trans hk
 
+/-- On a right-continuous filtration, if a stable property holds for every `stopIndicator (τ n) X`
+along a pre-localizing sequence `τ`, then it holds for every `stopIndicator (σ n) X` along a
+localizing sequence `σ` which is nondecreasing at every sample point, not only almost surely. -/
+theorem IsStable.exists_monotone_of_isPreLocalizingSequence [Zero E] [FirstCountableTopology ι]
+    [ℱ.IsRightContinuous] {τ : ℕ → Ω → WithTop ι} (hp : IsStable ℱ p)
+    (hτ : IsPreLocalizingSequence ℱ τ P) (hpτ : ∀ n, p (stopIndicator (τ n) X)) :
+    ∃ σ : ℕ → Ω → WithTop ι, IsLocalizingSequence ℱ σ P ∧ (∀ ω, Monotone (σ · ω)) ∧
+      ∀ n, p (stopIndicator (σ n) X) := by
+  have hσ := hτ.isLocalizingSequence_biInf'
+  refine ⟨_, hσ, fun ω n m hnm ↦ biInf_mono fun j hj ↦ hnm.trans hj, fun n ↦ ?_⟩
+  -- The envelope at `n` is below `τ n`, so stopping at `τ n` first changes nothing.
+  have hle : (fun ω ↦ ⨅ j ≥ n, τ j ω) ≤ τ n := fun ω ↦ iInf₂_le n le_rfl
+  rw [← inf_eq_left.mpr hle, ← stopIndicator_stopIndicator]
+  exact isStable_iff_stopIndicator.mp hp _ (hpτ n) _ (hσ.isStoppingTime n)
+
+/-- On a right-continuous filtration, a stable property which holds locally holds along a localizing
+sequence which is nondecreasing at every sample point, not only almost surely. -/
+theorem IsStable.exists_monotone_localSeq [Zero E] [FirstCountableTopology ι]
+    [ℱ.IsRightContinuous] (hp : IsStable ℱ p) (hX : Locally p ℱ X P) :
+    ∃ τ : ℕ → Ω → WithTop ι, IsLocalizingSequence ℱ τ P ∧ (∀ ω, Monotone (τ · ω)) ∧
+      ∀ n, p (stopIndicator (τ n) X) :=
+  hp.exists_monotone_of_isPreLocalizingSequence
+    hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence hX.stopIndicator_localSeq
+
 /-- On a right-continuous filtration, a process `X` satisfies a stable property `p` locally as soon
 as there is a pre-localizing sequence `τ` such that, for all `n`, the process
 `fun i ↦ {ω | ⊥ < τ n ω}.indicator (X i)` stopped at `τ n` satisfies `p`. Unlike Mathlib's
@@ -465,16 +486,9 @@ theorem IsStable.locally_of_isPreLocalizingSequence' [Zero E] [FirstCountableTop
     (hτ : IsPreLocalizingSequence ℱ τ P)
     (hpτ : ∀ n, p (stoppedProcess (fun i ↦ {ω | ⊥ < τ n ω}.indicator (X i)) (τ n))) :
     Locally p ℱ X P := by
-  refine ⟨_, hτ.isLocalizingSequence_biInf', fun n ↦ ?_⟩
-  rw [stoppedProcess_indicator_comm', ← stoppedProcess_stoppedProcess_of_le_right
-    (τ := fun ω ↦ τ n ω) (fun _ ↦ (iInf_le _ n).trans <| iInf_le _ le_rfl),
-    ← stoppedProcess_indicator_comm']
-  convert hp _ (hpτ n) (fun ω ↦ ⨅ j ≥ n, τ j ω)
-    (hτ.isLocalizingSequence_biInf'.isStoppingTime n) using 2
-  ext i ω
-  rw [stoppedProcess_indicator_comm', indicator_indicator]
-  congr with ω
-  exact ⟨fun h ↦ ⟨h, h.trans_le <| (iInf_le _ n).trans (iInf_le _ le_rfl)⟩, fun h ↦ h.1⟩
+  obtain ⟨σ, hσ, -, hpσ⟩ := hp.exists_monotone_of_isPreLocalizingSequence hτ
+    fun n ↦ (stopIndicator_def (τ n) X).symm ▸ hpτ n
+  exact locally_iff_stopIndicator.mpr ⟨σ, hσ, hpσ⟩
 
 /-- On a right-continuous filtration indexed by a time order with countable cofinality, a process
 `X` satisfies a stable property `p` locally as soon as, for every time `T` and every `δ > 0`, there
