@@ -10,7 +10,7 @@ import TauCeti.Combinatorics.ElectricalNetwork.NashWilliams
 import TauCeti.Combinatorics.SimpleGraph.Ray
 
 /-!
-# The Nash-Williams criterion for infinite electrical networks
+# The Nash-Williams inequality for infinite electrical networks
 
 A finite set of unordered pairs of vertices separates a vertex `a` from infinity when it meets
 every infinite simple (injective) path from `a`. On a locally finite preconnected network with
@@ -22,8 +22,8 @@ resistance from `a` to infinity from below by the sum of the inverses of their c
 * `TauCeti.ElectricalNetwork.sum_edgeCond_pos_of_cut`: in a locally finite network whose reachable
   component at `a` is infinite, a finite set of unordered pairs meeting every infinite simple
   (injective) path from `a` has strictly positive total conductance.
-* `TauCeti.ElectricalNetwork.tsum_inv_le_resistanceToInfty`: the Nash-Williams bound for the
-  resistance to infinity.
+* `TauCeti.ElectricalNetwork.tsum_inv_le_resistanceToInfty`: the Nash-Williams inequality
+  for the resistance to infinity.
 
 ## References
 
@@ -84,7 +84,7 @@ private theorem exists_mem_edges_mem_image_wiredLiftPair [DecidableEq V] {N : El
   have hay := hax.trans (SimpleGraph.deleteEdges_adj.2 ⟨hxy, hcut⟩).reachable
   exact hdK ⟨⟨y, hS y hay⟩, by rw [← hy, dite_eq_left], hay⟩
 
-/-- **The Nash-Williams criterion**: on a locally finite preconnected network with infinitely many
+/-- **The Nash-Williams inequality**: on a locally finite preconnected network with infinitely many
 vertices, pairwise disjoint finite sets of unordered pairs that each meet every infinite simple
 (injective) path from `a` bound the resistance from `a` to infinity from below by the sum of the
 inverses of their total conductances, in `[0, ∞]`. -/
@@ -113,9 +113,9 @@ theorem tsum_inv_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
       Finset.mem_biUnion.2 ⟨e, he, Sym2.mem_toFinset.2 hx⟩
   have hdisjS : Pairwise (Disjoint on fun k : F => (cuts k).image S.wiredLiftPair) := by
     intro i j hij
-    rw [Function.onFun, Finset.disjoint_iff_inter_eq_empty, ← Finset.image_inter_of_injOn _ _
-      (S.wiredLiftPair_injOn.mono (Set.union_subset (hEnd i) (hEnd j))),
-      Finset.disjoint_iff_inter_eq_empty.1 (hdisj (Subtype.coe_ne_coe.2 hij)), Finset.image_empty]
+    rw [Function.onFun, ← Finset.disjoint_coe, Finset.coe_image, Finset.coe_image]
+    exact (Finset.disjoint_coe.2 (hdisj (Subtype.coe_ne_coe.2 hij))).image S.wiredLiftPair_injOn
+      (hEnd i) (hEnd j)
   calc ∑ k ∈ F, (∑ e ∈ cuts k, ENNReal.ofReal (N.edgeCond e))⁻¹
       = ENNReal.ofReal (∑ k : F,
           (∑ e ∈ (cuts k).image S.wiredLiftPair, (N.wired S).edgeCond e)⁻¹) := by
