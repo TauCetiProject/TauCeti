@@ -71,6 +71,8 @@ the tensor product of the duals is the dual of the tensor product, through
 * `Representation.dual_apply_eq_one_iff`: over a field, `g` acts trivially on the dual exactly
   when it acts trivially on the space, so `Representation.dual_injective_iff`: the dual is
   faithful exactly when the representation is.
+* `Representation.mem_invariants_dual_tprod_iff`: when `dualTensorHom` is injective, a tensor in
+  `Dual V ⊗ W` is invariant exactly when its linear map `V → W` is equivariant.
 * `Representation.dualTprodEquivDualDualTprod`: `Dual W ⊗ V` is the dual of `Dual V ⊗ W` as
   representations.
 * `Representation.tprodDual`: for finite projective modules, the internal tensor product of
@@ -124,6 +126,33 @@ theorem dual_apply_apply {R G V : Type*} [CommSemiring R] [Group G] [AddCommMono
     [Module R V] (ρ : Representation R G V) (g : G) (f : Module.Dual R V) (v : V) :
     ρ.dual g f v = f (ρ g⁻¹ v) :=
   (rfl)
+
+open scoped _root_.TensorProduct in
+/-- **`dualTensorHom` is equivariant**, evaluated at a vector: the linear map `V → W` attached to
+`g x`, for `x : Dual V ⊗ W`, sends `v` to `σ g` applied to the value of the one attached to `x` at
+`ρ g⁻¹ v`. The unapplied form is `Representation.dualTensorHom_comm`. -/
+theorem dualTensorHom_dual_tprod_apply {R G V W : Type*} [CommSemiring R] [Group G]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] (ρ : Representation R G V)
+    (σ : Representation R G W) (g : G) (x : Module.Dual R V ⊗[R] W) (v : V) :
+    dualTensorHom R V W (ρ.dual.tprod σ g x) v = σ g (dualTensorHom R V W x (ρ g⁻¹ v)) := by
+  simpa only [tprod_apply, LinearMap.comp_apply, linHom_apply] using
+    LinearMap.congr_fun (LinearMap.congr_fun (dualTensorHom_comm ρ σ g) x) v
+
+open scoped _root_.TensorProduct in
+/-- A tensor in `Dual V ⊗ W` is invariant exactly when the linear map `V → W` attached to it is
+equivariant, provided that `dualTensorHom : Dual V ⊗ W → Hom(V, W)` is injective. This holds for
+finite projective `V` (`dualTensorHom_bijective`), and for arbitrary `V` when `W` is the total
+fraction ring of `R` (`TauCeti.dualTensorHom_injective_of_isFractionRing`). -/
+theorem mem_invariants_dual_tprod_iff {R G V W : Type*} [CommRing R] [Group G]
+    [AddCommMonoid V] [Module R V] [AddCommGroup W] [Module R W] {ρ : Representation R G V}
+    {σ : Representation R G W} (h : Function.Injective (dualTensorHom R V W))
+    {x : Module.Dual R V ⊗[R] W} :
+    x ∈ (ρ.dual.tprod σ).invariants ↔
+      ∀ (g : G) (v : V), dualTensorHom R V W x (ρ g v) = σ g (dualTensorHom R V W x v) := by
+  rw [mem_invariants]
+  refine ⟨fun hx g v ↦ ?_, fun hx g ↦ h (LinearMap.ext fun v ↦ ?_)⟩
+  · rw [← hx g, dualTensorHom_dual_tprod_apply, hx g, inv_self_apply]
+  · rw [dualTensorHom_dual_tprod_apply, ← hx, self_inv_apply]
 
 section Field
 
