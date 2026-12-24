@@ -108,6 +108,8 @@ theorem leftPartialTrace_braiding_inv (X : C) :
   have hcup : @coevaluation C _ _ Xᘁ X (pivotalExactPairing X) = b ≫ Xᘁ ◁ t := by
     rw [pivotalExactPairing_coevaluation, ← coevaluation_comp_drinfeldIso_hom]
     simp only [b, t, Category.assoc, MonoidalCategory.whiskerLeft_comp]
+  -- With `reverseBraiding C`, the braiding on `Y, Z` is the ambient `(β_ Z Y).symm`.
+  -- Its hom is therefore the ambient inverse, giving the cup `b` and the inverse crossing.
   have hc : b ▷ X ≫ (α_ Xᘁ X X).hom ≫ Xᘁ ◁ (β_ X X).inv ≫
       (α_ Xᘁ X X).inv ≫ ε_ X Xᘁ ▷ X = 𝟙 (𝟙_ C ⊗ X) :=
     @coevaluation_braiding_comp_braiding_comp_evaluation C _ _ (reverseBraiding C) X Xᘁ _
