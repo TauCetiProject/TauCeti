@@ -26,7 +26,7 @@ analytic wherever the diagonal entries of the map are analytic and nonzero
 
 If a function `f` of matrices over `𝕜`, with the `L^∞` operator norm, has the derivative `D`
 at `1` and is `diagChar w` times `f 1` along the line `1 + t E_ij` near `t = 0`, then
-`D E_ij = δ_ij w_i f 1`
+`D E_ij = δ_ij w_i • f 1`
 (`HasFDerivAt.apply_single_eq_of_eventually_eq_diagChar`).
 
 ## References
@@ -80,14 +80,14 @@ end Matrix
 open Matrix
 open scoped Topology Matrix.Norms.Operator
 
-/-- **Derivative along a line of triangular matrices.** If `f : Matrix ι ι 𝕜 → 𝕜` has the
-derivative `D` over `𝕜` at `1` and `f (1 + t E_ij) = diagChar w (1 + t E_ij) * f 1` for `t` near
-`0`, then `D E_ij = δ_ij w_i f 1`. -/
-theorem HasFDerivAt.apply_single_eq_of_eventually_eq_diagChar {f : Matrix ι ι 𝕜 → 𝕜}
-    {D : Matrix ι ι 𝕜 →L[𝕜] 𝕜} (hf : HasFDerivAt f D 1) {w : ι → ℤ} {i j : ι}
+/-- **Derivative along a line of triangular matrices.** If `f : Matrix ι ι 𝕜 → E` has the
+derivative `D` over `𝕜` at `1` and `f (1 + t E_ij) = diagChar w (1 + t E_ij) • f 1` for `t` near
+`0`, then `D E_ij = δ_ij w_i • f 1`. -/
+theorem HasFDerivAt.apply_single_eq_of_eventually_eq_diagChar {f : Matrix ι ι 𝕜 → E}
+    {D : Matrix ι ι 𝕜 →L[𝕜] E} (hf : HasFDerivAt f D 1) {w : ι → ℤ} {i j : ι}
     (h : ∀ᶠ t : 𝕜 in 𝓝 0,
-      f (1 + t • single i j 1) = diagChar w (1 + t • single i j (1 : 𝕜)) * f 1) :
-    D (single i j 1) = (if i = j then (w i : 𝕜) else 0) * f 1 := by
+      f (1 + t • single i j 1) = diagChar w (1 + t • single i j (1 : 𝕜)) • f 1) :
+    D (single i j 1) = (if i = j then (w i : 𝕜) else 0) • f 1 := by
   -- `diagChar w (1 + t E_ij)` is `(1 + t) ^ w i` if `i = j` and `1` otherwise
   have h_fun : (fun t : 𝕜 ↦ diagChar w (1 + t • single i j (1 : 𝕜))) =
       fun t ↦ if i = j then (1 + t) ^ w i else 1 := by
@@ -108,7 +108,7 @@ theorem HasFDerivAt.apply_single_eq_of_eventually_eq_diagChar {f : Matrix ι ι 
     · exact hasDerivAt_const _ _
   have hline : HasDerivAt (fun t : 𝕜 ↦ f (1 + t • single i j 1)) (D (single i j 1)) 0 :=
     hf.hasLineDerivAt _
-  refine hline.unique ((h_char.mul_const (f 1)).congr_of_eventuallyEq ?_)
+  refine hline.unique ((h_char.smul_const (f 1)).congr_of_eventuallyEq ?_)
   filter_upwards [h] with t ht
   rw [ht]
-  exact congrArg (· * f 1) (congrFun h_fun t)
+  exact congrArg (· • f 1) (congrFun h_fun t)
