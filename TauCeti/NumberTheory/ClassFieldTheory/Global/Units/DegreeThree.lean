@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
-import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.ClassFormation
 import TauCeti.NumberTheory.ClassFieldTheory.ClassField
+import TauCeti.NumberTheory.ClassFieldTheory.Formation.ContinuousCohomology
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.DegreeThree
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.GaloisModule
-import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer.DegreeThree
 
 /-!
 # The third cohomology of the units of a number field
@@ -29,9 +28,8 @@ sequence `0 → (Kˢ)ˣ → B → C → 0` of discrete `G_K`-modules.
 The proof uses the exact sequence `0 → Lˣ → I_L → C_L → 0` of the ideles and the idele classes.
 
 * On every finite layer `L/F`, `H³(Gal(L/F), I_L) = 0`
-  (`NormalLayer.subsingleton_H3_ideleFormation`). This cohomology is detected place by place, and
-  by Shapiro's lemma the component at a place is `H³(Gal(L_w/F_v), L_wˣ)`. It vanishes because the
-  units formation of `F_v` is a class formation, at the finite and at the infinite places.
+  (`NormalLayer.subsingleton_H3_ideleFormation`). This is the layer form of
+  `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_three_idelesRep`.
 * Hence the obstruction `H²(Gal(L/F), C_L) → H³(Gal(L/F), Lˣ)` is surjective
   (`surjective_classToMultiplicativeH3`).
 * Every class of `H²(Gal(L/F), C_L)` lifts to the ideles after inflation to a larger layer. So every
@@ -51,8 +49,6 @@ ideles have index two in `H²(Gal(L/F), C_L) ≅ ℤ/4`, and `H³(Gal(L/F), Lˣ)
   cohomology of the units of a finite layer dies in a larger layer.
 * `TauCeti.ClassFieldTheory.surjective_classToMultiplicativeH3`: every class of
   `H³(Gal(L/F), Lˣ)` is the obstruction of a class of `H²(Gal(L/F), C_L)`.
-* `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_three_idelesRep`:
-  `H³(Gal(L/K), I_L) = 0` for a finite Galois extension `L/K` of number fields.
 
 ## References
 
@@ -66,67 +62,9 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits IsDedekindDomain IntermediateField NumberField
+open CategoryTheory IntermediateField NumberField
 open TauCeti TauCeti.ClassFieldTheory TauCeti.ContCohomology
-open scoped AdicCompletionExtension
-
-/-! ### The ideles of a finite Galois extension -/
-
-section Semilocal
-
-variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
-  [IsGalois K L]
-
-/-- The third Tate cohomology of the semi-local units at a finite place vanishes, for any finite
-Galois extension of number fields. -/
-theorem IsDedekindDomain.HeightOneSpectrum.isZero_tateCohomology_three_semilocalUnitsRep
-    (v : HeightOneSpectrum (𝓞 K)) :
-    IsZero (tateCohomology (semilocalUnitsRep L v) (3 : ℕ)) := by
-  obtain ⟨w, rfl⟩ := HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L) v
-  have := HeightOneSpectrum.isGalois_adicCompletion (w.under (𝓞 K)) w
-  have := (localClassFormation
-    ((w.under (𝓞 K)).adicCompletion K)).subsingleton_groupCohomology_three_units
-      (w.adicCompletion L)
-  have h := ModuleCat.isZero_of_subsingleton (groupCohomology
-    (Rep.ofAlgebraAutOnUnits ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L)) 3)
-  exact h.of_iso <|
-    HeightOneSpectrum.semilocalUnitsTateCohomologyIsoPos _ w 3 ≪≫
-      (_root_.TateCohomology.isoGroupCohomology 3).app _
-
-attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver in
-/-- The third Tate cohomology of the semi-local units at an infinite place vanishes, including at
-real places that become complex in the extension. -/
-theorem NumberField.InfinitePlace.isZero_tateCohomology_three_infiniteSemilocalUnitsRep
-    (v : InfinitePlace K) :
-    IsZero (tateCohomology (GlobalNumberFields.infiniteSemilocalUnitsRep L v) (3 : ℕ)) := by
-  obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := L) v
-  have := InfinitePlace.isGalois_completion (w.comap (algebraMap K L)) w
-  have := (infiniteClassFormation
-    (w.comap (algebraMap K L))).subsingleton_groupCohomology_three_units w.Completion
-  have h := ModuleCat.isZero_of_subsingleton (groupCohomology
-    (Rep.ofAlgebraAutOnUnits (w.comap (algebraMap K L)).Completion w.Completion) 3)
-  exact h.of_iso <|
-    InfinitePlace.infiniteSemilocalUnitsTateCohomologyIsoPos _ w 3 ≪≫
-      (_root_.TateCohomology.isoGroupCohomology 3).app _
-
-end Semilocal
-
 namespace TauCeti.ClassFieldTheory
-
-/-- **`H³(Gal(L/K), I_L) = 0`** for a finite Galois extension `L/K` of number fields: a class is
-detected at the places of `K`, where the semi-local components vanish by local class field
-theory. -/
-theorem subsingleton_groupCohomology_three_idelesRep (K L : Type) [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L] [IsGalois K L] :
-    Subsingleton (groupCohomology (idelesRep K L) 3) := by
-  have : Subsingleton (tateCohomology (idelesRep K L) (3 : ℕ)) :=
-    subsingleton_of_forall_eq 0 fun x ↦ eq_zero_of_forall_map_semilocal_eq_zero L 3
-      (fun v ↦ (ModuleCat.subsingleton_of_isZero
-        (v.isZero_tateCohomology_three_semilocalUnitsRep (L := L))).elim _ _)
-      (fun v ↦ (ModuleCat.subsingleton_of_isZero
-        (v.isZero_tateCohomology_three_infiniteSemilocalUnitsRep (L := L))).elim _ _)
-  exact ((_root_.TateCohomology.isoGroupCohomology 3).app
-    (idelesRep K L)).toLinearEquiv.symm.injective.subsingleton
 
 variable (K : Type) [Field K] [NumberField K]
 
@@ -242,6 +180,8 @@ theorem subsingleton_h3_ideleCoeff :
 `H³(G_K, I_{Kˢ})` vanishes. -/
 theorem subsingleton_h3_unitsRep_of_numberField :
     Subsingleton (continuousCohomology 3 (unitsRep K)) := by
+  -- Found once here, because the search below times out in the larger context.
+  have : LocallyCompactSpace (AbsoluteGaloisGroup K) := inferInstance
   have hI : Subsingleton (continuousCohomology (2 + 1)
     (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (IdeleCoeff K))) := subsingleton_h3_ideleCoeff K
   have hU : Subsingleton (continuousCohomology (2 + 1)

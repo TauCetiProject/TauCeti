@@ -20,6 +20,8 @@ the nontrivial `m`-th roots of unity `μ`.
 
 * `Complex.prod_one_sub_exp_two_pi_mul_I_div_pow`: `∏_{k=1}^{m-1} (1 − e^{2πik/m}) = m`.
 * `Real.prod_sin_pi_mul_div`: `∏_{k=1}^{m-1} sin(π k / m) = m / 2^{m-1}`.
+* `Real.sum_log_two_mul_sin_pi_mul_div`: its logarithmic form
+  `∑_{k=1}^{m-1} log (2 sin (π k / m)) = log m`.
 
 ## References
 
@@ -133,5 +135,24 @@ theorem prod_sin_pi_mul_div {m : ℕ} (hm : 0 < m) :
       = ∏ k ∈ range (m - 1), sin (π * (k + 1 : ℝ) / m) := hrange.symm
     _ = m / (2 : ℝ) ^ (m - 1) :=
         (eq_div_iff_mul_eq hne).2 (by rw [mul_comm]; exact hreal.symm)
+
+/-- The logarithmic form of the product formula `∏_{k=1}^{m-1} 2 sin (πk / m) = m`:
+`∑_{k=1}^{m-1} log (2 sin (πk / m)) = log m`. -/
+theorem sum_log_two_mul_sin_pi_mul_div (m : ℕ) :
+    ∑ k ∈ Ico 1 m, log (2 * sin (π * k / m)) = log m := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  have hsin : ∀ k ∈ Ico 1 m, 2 * sin (π * k / m) ≠ 0 := by
+    intro k hk
+    obtain ⟨hk1, hkm⟩ := mem_Ico.mp hk
+    have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+    have hk' : (k : ℝ) < m := by exact_mod_cast hkm
+    have hk0 : (0 : ℝ) < k := by exact_mod_cast hk1
+    refine mul_ne_zero two_ne_zero
+      (sin_pos_of_pos_of_lt_pi (div_pos (mul_pos pi_pos hk0) hm') ?_).ne'
+    rw [div_lt_iff₀ hm']
+    nlinarith [pi_pos]
+  rw [← log_prod hsin, prod_mul_distrib, prod_const, Nat.card_Ico, prod_sin_pi_mul_div hm,
+    mul_div_cancel₀ _ (pow_ne_zero _ two_ne_zero)]
 
 end Real

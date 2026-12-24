@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Fibers
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.SpecialFiber
 
 /-!
 # The projective line as a model of the projective line
@@ -25,6 +25,10 @@ formation of `ℙ¹` commutes with base change
 * `TauCeti.Model.smoothOfRelativeDimension_projectiveLine` and
   `TauCeti.Model.isProper_projectiveLine`: this model is smooth of relative dimension one and
   proper.
+* `TauCeti.Model.isIntegral_total_projectiveLine`, `TauCeti.Model.isRegular_total_projectiveLine`,
+  `TauCeti.Model.isIntegral_specialFiber_projectiveLine` and
+  `TauCeti.Model.coheight_le_two_projectiveLine`: its total space is integral and regular, of
+  dimension at most two, and its special fibre `ℙ¹_k` is integral.
 
 ## References
 
@@ -110,6 +114,26 @@ instance smoothOfRelativeDimension_projectiveLine :
 lemma isProper_projectiveLine : (projectiveLine R K).IsProper :=
   inferInstanceAs
     (_root_.AlgebraicGeometry.IsProper (AlgebraicGeometry.projectiveLine R ↘ Spec (.of R)))
+
+/-- The total space `ℙ¹_R` of the model `ℙ¹_R` is integral. -/
+instance isIntegral_total_projectiveLine : IsIntegral (projectiveLine R K).total :=
+  inferInstanceAs (IsIntegral (AlgebraicGeometry.projectiveLine R))
+
+/-- The total space `ℙ¹_R` of the model `ℙ¹_R` is regular. -/
+instance isRegular_total_projectiveLine :
+    TauCeti.AlgebraicGeometry.IsRegular (projectiveLine R K).total :=
+  inferInstanceAs (TauCeti.AlgebraicGeometry.IsRegular (AlgebraicGeometry.projectiveLine R))
+
+/-- The special fibre `ℙ¹_k` of the model `ℙ¹_R` is integral. -/
+instance isIntegral_specialFiber_projectiveLine :
+    IsIntegral (specialFiber R (projectiveLine R K).toBase).left :=
+  inferInstanceAs
+    (IsIntegral (specialFiber R (AlgebraicGeometry.projectiveLine R ↘ Spec (.of R))).left)
+
+/-- Every point of the total space `ℙ¹_R` of the model `ℙ¹_R` has codimension at most two. -/
+lemma coheight_le_two_projectiveLine (x : (projectiveLine R K).total) :
+    Order.coheight x ≤ 2 :=
+  TauCeti.AlgebraicGeometry.projectiveLine.coheight_le_two R x
 
 end Model
 
