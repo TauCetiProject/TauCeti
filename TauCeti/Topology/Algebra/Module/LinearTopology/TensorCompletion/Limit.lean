@@ -135,6 +135,26 @@ theorem tensorMap_factor_proj (hU' : IsOpen (U' : Set V)) (hT' : IsOpen (T' : Se
     (proj hU hT)) (g := proj hU' hT') fun v w ↦ ?_) x
   simp
 
+/-- The components of an induced map: if `f` maps `U` into `U'` and `g` maps `T` into `T'`, then the
+projection of `map f g x` to `(V' / U') ⊗ (W' / T')` is the image of the projection of `x` to
+`(V / U) ⊗ (W / T)`. -/
+theorem proj_map {V' W' : Type*} [AddCommGroup V'] [Module R V'] [TopologicalSpace V']
+    [AddCommGroup W'] [Module R W'] [TopologicalSpace W']
+    {U' : Submodule R V'} {T' : Submodule R W'} (hU' : IsOpen (U' : Set V'))
+    (hT' : IsOpen (T' : Set W')) (f : V →L[R] V') (g : W →L[R] W')
+    (hf : U ≤ U'.comap (f : V →ₗ[R] V')) (hg : T ≤ T'.comap (g : W →ₗ[R] W'))
+    (x : TensorCompletion R V W) :
+    proj hU' hT' (map f g x) =
+      TensorProduct.map (U.mapQ U' (f : V →ₗ[R] V') hf) (T.mapQ T' (g : W →ₗ[R] W') hg)
+        (proj hU hT x) := by
+  have := discreteTopology_tensorProduct_quotient hU hT
+  have := discreteTopology_tensorProduct_quotient hU' hT'
+  refine DFunLike.congr_fun (continuousLinearMap_ext (f := proj hU' hT' ∘L map f g)
+    (g := ContinuousLinearMap.comp ⟨TensorProduct.map (U.mapQ U' (f : V →ₗ[R] V') hf)
+      (T.mapQ T' (g : W →ₗ[R] W') hg), continuous_of_discreteTopology⟩ (proj hU hT))
+    fun v w ↦ ?_) x
+  simp
+
 end Proj
 
 section Cofinal

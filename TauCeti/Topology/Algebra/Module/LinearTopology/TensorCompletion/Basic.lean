@@ -482,6 +482,28 @@ theorem liftEquiv_symm_apply_apply [IsUniformAddGroup V] [IsUniformAddGroup W]
     (f : TensorCompletion R V W →L[R] M) (v : V) (w : W) :
     (liftEquiv.symm f).val v w = f (v ⊗ₜ[R] w : V ⊗[R] W) := (rfl)
 
+/-- The universal property is natural in the factors: precomposing the extension of `B` with an
+induced map gives the extension of the bilinear map `(v, w) ↦ B (f v) (g w)`. -/
+theorem lift_comp_map {V' W' : Type*} [IsUniformAddGroup V] [IsUniformAddGroup W]
+    [AddCommGroup V'] [Module R V'] [UniformSpace V'] [IsUniformAddGroup V']
+    [AddCommGroup W'] [Module R W'] [UniformSpace W'] [IsUniformAddGroup W']
+    (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2)
+    (f : V' →L[R] V) (g : W' →L[R] W) :
+    lift B hB ∘L map f g = lift (B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W)) (by
+      simpa [Function.comp_def] using
+        hB.comp (f.uniformContinuous.prodMap g.uniformContinuous)) :=
+  continuousLinearMap_ext fun v w ↦ by simp
+
+/-- The universal property is natural in the target: composing the extension of `B` with a
+continuous linear map `h` gives the extension of the bilinear map `(v, w) ↦ h (B v w)`. -/
+theorem comp_lift {M' : Type*} [AddCommGroup M'] [Module R M'] [UniformSpace M']
+    [IsUniformAddGroup M'] [IsLinearTopology R M'] [CompleteSpace M'] [T0Space M']
+    (h : M →L[R] M') (B : V →ₗ[R] W →ₗ[R] M)
+    (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) :
+    h ∘L lift B hB = lift (B.compr₂ (h : M →ₗ[R] M')) (by
+      simpa [Function.comp_def] using h.uniformContinuous.comp hB) :=
+  continuousLinearMap_ext fun v w ↦ by simp
+
 end Lift
 
 end TensorCompletion

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import TauCeti.Topology.Algebra.Module.LinearTopology.TensorCompletion.Basic
+import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Topology.Algebra.Module.Span
@@ -14,14 +15,14 @@ import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!
-# Symmetry, associativity and direct sums for the completed tensor product
+# Symmetry, associativity and products for the completed tensor product
 
 This file constructs the standard isomorphisms for the completed tensor product
 `TauCeti.TensorCompletion R V W`, written `V ⊗^! W` below, of topological modules over a
 commutative ring.
 
-* It is symmetric and associative, naturally in the factors, and compatible with binary direct sums
-  in each factor.
+* It is symmetric and associative, naturally in the factors, and commutes with arbitrary products,
+  in particular with finite direct sums, in each factor.
 * If both factors are discrete, it is the algebraic tensor product.
 * It does not change under suitably dense maps of the factors. Let `f : V → V'` and `g : W → W'` be
   continuous linear maps such that the range of `f` together with any open submodule spans `V'`,
@@ -40,6 +41,8 @@ two iterated tensor products. No assumption on the topologies of the factors is 
 * `TauCeti.TensorCompletion.assoc`: associativity.
 * `TauCeti.TensorCompletion.prodLeft`, `TauCeti.TensorCompletion.prodRight`: compatibility with
   binary direct sums.
+* `TauCeti.TensorCompletion.piLeft`, `TauCeti.TensorCompletion.piRight`: compatibility with
+  products, in particular with finite direct sums.
 * `TauCeti.TensorCompletion.discreteEquiv`: the case of discrete factors.
 * `TauCeti.TensorCompletion.equivOfCofinal`: invariance under maps of the factors as above.
 * `TauCeti.TensorCompletion.completionLeft`, `TauCeti.TensorCompletion.completionRight`: invariance
@@ -133,6 +136,18 @@ theorem discreteEquiv_coe (z : V ⊗[R] W) : discreteEquiv R V W z = z :=
 theorem discreteEquiv_symm_apply (z : V ⊗[R] W) : (discreteEquiv R V W).symm z = z := by
   rw [ContinuousLinearEquiv.symm_apply_eq, discreteEquiv_coe]
 
+/-- Under the comparison for discrete modules, the induced map is the tensor product of the two
+maps. -/
+@[simp]
+theorem discreteEquiv_map {V' W' : Type*}
+    [AddCommGroup V'] [Module R V'] [TopologicalSpace V'] [DiscreteTopology V']
+    [AddCommGroup W'] [Module R W'] [TopologicalSpace W'] [DiscreteTopology W']
+    (f : V →L[R] V') (g : W →L[R] W') (x : TensorCompletion R V W) :
+    discreteEquiv R V' W' (map f g x) =
+      TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W') (discreteEquiv R V W x) := by
+  obtain ⟨z, rfl⟩ := (discreteEquiv R V W).symm.surjective x
+  simp
+
 end Discrete
 
 section Prod
@@ -192,6 +207,148 @@ theorem prodRight_symm_apply (x : TensorCompletion R W V × TensorCompletion R W
   simp [ContinuousLinearEquiv.symm_apply_eq]
 
 end Prod
+
+section Pi
+
+variable {ι : Type*} (R : Type*) (V : ι → Type*) (W : Type*)
+  [CommRing R] [∀ i, AddCommGroup (V i)] [∀ i, Module R (V i)] [∀ i, TopologicalSpace (V i)]
+  [AddCommGroup W] [Module R W] [TopologicalSpace W]
+
+/-- The map `(∏ i, V i) ⊗ W → ∏ i, V i ⊗ W` is continuous. -/
+theorem continuous_tensorPi : Continuous (LinearMap.pi fun i ↦
+    TensorProduct.map (.proj i : (∀ i, V i) →ₗ[R] V i) (.id : W →ₗ[R] W)) :=
+  continuous_pi fun i ↦ by
+    simpa using continuous_tensorMap (.proj i : (∀ i, V i) →L[R] V i) (.id R W)
+
+/-- The map `(∏ i, V i) ⊗ W → ∏ i, V i ⊗ W` has dense range. -/
+theorem denseRange_tensorPi : DenseRange (LinearMap.pi fun i ↦
+    TensorProduct.map (.proj i : (∀ i, V i) →ₗ[R] V i) (.id : W →ₗ[R] W)) := by
+  classical
+  -- The range contains the families with only one nonzero component, whose span is dense.
+  have h := Submodule.closure_coe_iSup_map_single fun i ↦ (⊤ : Submodule R (V i ⊗[R] W))
+  simp only [Submodule.top_coe, closure_univ, Set.pi_univ] at h
+  refine (dense_iff_closure_eq.2 h).mono ?_
+  rw [← LinearMap.coe_range, SetLike.coe_subset_coe]
+  refine iSup_le fun i ↦ Submodule.map_le_iff_le_comap.2 fun z _ ↦
+    ⟨TensorProduct.map (.single R V i) .id z, funext fun j ↦ ?_⟩
+  induction z with
+  | tmul v w => obtain rfl | h := eq_or_ne j i <;> simp [*]
+  | add a b ha hb => simp only [map_add, Pi.add_apply, ha trivial, hb trivial]
+
+/-- The map `(∏ i, V i) ⊗ W → ∏ i, V i ⊗ W` induces the topology of its source. -/
+theorem isInducing_tensorPi : IsInducing (LinearMap.pi fun i ↦
+    TensorProduct.map (.proj i : (∀ i, V i) →ₗ[R] V i) (.id : W →ₗ[R] W)) := by
+  classical
+  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 (le_antisymm ?_ ?_)
+  · simpa using ((continuous_tensorPi R V W).tendsto 0).le_comap
+  refine (hasBasis_nhds_zero_tensorProduct R (∀ i, V i) W).ge_iff.2 fun ⟨U, T⟩ ⟨hU, hT⟩ ↦ ?_
+  -- The open submodule `U` contains the families vanishing on a finite set `F` of indices.
+  obtain ⟨F, hF, t, ht, htU⟩ := Filter.mem_pi.1 (nhds_pi (a := (0 : ∀ i, V i)) ▸
+    hU.mem_nhds U.zero_mem)
+  lift F to Finset ι using hF
+  have hUF (v : ∀ i, V i) : U.mkQ v = U.mkQ (∑ i ∈ F, Pi.single i (v i)) := by
+    refine (Submodule.Quotient.eq U).2 (htU fun i hi ↦ ?_)
+    simpa [Finset.sum_apply, Finset.sum_pi_single, Finset.mem_coe.1 hi] using mem_of_mem_nhds (ht i)
+  -- So modulo `U` and `T` every tensor is the sum over `F` of its components.
+  have hz (z : (∀ i, V i) ⊗[R] W) : TensorProduct.map U.mkQ T.mkQ z =
+      ∑ i ∈ F, TensorProduct.map U.mkQ T.mkQ (TensorProduct.map
+        (ContinuousLinearMap.single R V i : V i →ₗ[R] ∀ i, V i) (.id R W : W →L[R] W)
+        (TensorProduct.map (.proj i) .id z)) := by
+    induction z with
+    | tmul v w => simp [hUF v, sum_tmul]
+    | add a b ha hb => simp only [map_add, ha, hb, Finset.sum_add_distrib]
+  have hK (i : ι) := (isOpen_ker_tensorMap_mkQ hU hT).preimage
+    (continuous_tensorMap (.single R V i) (.id R W))
+  refine mem_comap.2 ⟨_, set_pi_mem_nhds F.finite_toSet fun i _ ↦
+    (hK i).mem_nhds (by simp), fun z hzF ↦ ?_⟩
+  rw [SetLike.mem_coe, LinearMap.mem_ker, hz]
+  exact Finset.sum_eq_zero fun i hi ↦ by simpa using hzF i hi
+
+/-- The completed tensor product commutes with products in the first factor. In particular it
+commutes with finite direct sums. -/
+noncomputable def piLeft :
+    TensorCompletion R (∀ i, V i) W ≃L[R] ∀ i, TensorCompletion R (V i) W :=
+  have := uniformContinuousConstSMul_of_continuousConstSMul R (∀ i, TensorCompletion R (V i) W)
+  (ContinuousLinearEquiv.completionOfIsDenseInducing
+    ((ContinuousLinearMap.pi fun i ↦ Completion.toComplL ∘L .proj i) ∘L
+      ⟨_, continuous_tensorPi R V W⟩)
+    (by
+      have h : IsDenseInducing (Pi.map fun i ↦ ((↑) : V i ⊗[R] W → TensorCompletion R (V i) W)) :=
+        ⟨.piMap fun i ↦ (Completion.isUniformInducing_coe _).isInducing,
+          .piMap fun i ↦ Completion.denseRange_coe⟩
+      have h' : IsDenseInducing (_ ∘ _) := ⟨h.isInducing.comp (isInducing_tensorPi R V W),
+        h.dense.comp (denseRange_tensorPi R V W) h.isInducing.continuous⟩
+      convert h' using 1
+      ext z i
+      simp)).trans
+    (Completion.continuousLinearEquivSelf R (∀ i, TensorCompletion R (V i) W))
+
+variable {R V W}
+
+/-- The components of the product decomposition are induced by the projections. -/
+@[simp]
+theorem piLeft_apply (x : TensorCompletion R (∀ i, V i) W) (i : ι) :
+    piLeft R V W x i = map (.proj i) (.id R W) x :=
+  DFunLike.congr_fun (continuousLinearMap_ext
+    (f := .proj i ∘L (piLeft R V W).toContinuousLinearMap)
+    (g := map (.proj i) (.id R W)) fun v w ↦ by simp [piLeft]) x
+
+/-- The inverse of the product decomposition, on a family with one nonzero component, is induced by
+the inclusion. -/
+@[simp]
+theorem piLeft_symm_single [DecidableEq ι] (i : ι) (x : TensorCompletion R (V i) W) :
+    (piLeft R V W).symm (Pi.single i x) = map (.single R V i) (.id R W) x := by
+  refine (ContinuousLinearEquiv.symm_apply_eq _).2 (funext fun j ↦ ?_)
+  rw [piLeft_apply, map_map]
+  obtain rfl | h := eq_or_ne j i
+  · have : (.proj j : (∀ i, V i) →L[R] V j) ∘L .single R V j = .id R (V j) :=
+      ContinuousLinearMap.ext fun v ↦ by simp
+    simp [this]
+  · have : (.proj j : (∀ i, V i) →L[R] V j) ∘L .single R V i = 0 :=
+      ContinuousLinearMap.ext fun v ↦ by simp [h]
+    simp [this, h]
+
+/-- For finitely many factors, the inverse of the product decomposition is the sum of the maps
+induced by the inclusions. -/
+theorem piLeft_symm_apply [Fintype ι] [DecidableEq ι] (y : ∀ i, TensorCompletion R (V i) W) :
+    (piLeft R V W).symm y = ∑ i, map (.single R V i) (.id R W) (y i) := by
+  simp_rw [← piLeft_symm_single, ← map_sum, Finset.univ_sum_single]
+
+variable (R V W) in
+/-- The completed tensor product commutes with products in the second factor. In particular it
+commutes with finite direct sums. -/
+noncomputable def piRight :
+    TensorCompletion R W (∀ i, V i) ≃L[R] ∀ i, TensorCompletion R W (V i) :=
+  (comm R W (∀ i, V i)).trans <| (piLeft R V W).trans <| .piCongrRight fun i ↦ comm R (V i) W
+
+/-- The components of the product decomposition are induced by the projections. -/
+@[simp]
+theorem piRight_apply (x : TensorCompletion R W (∀ i, V i)) (i : ι) :
+    piRight R V W x i = map (.id R W) (.proj i) x :=
+  DFunLike.congr_fun (continuousLinearMap_ext
+    (f := .proj i ∘L (piRight R V W).toContinuousLinearMap)
+    (g := map (.id R W) (.proj i)) fun w v ↦ by simp [piRight]) x
+
+/-- The inverse of the product decomposition, on a family with one nonzero component, is induced by
+the inclusion. -/
+@[simp]
+theorem piRight_symm_single [DecidableEq ι] (i : ι) (x : TensorCompletion R W (V i)) :
+    (piRight R V W).symm (Pi.single i x) = map (.id R W) (.single R V i) x := by
+  have h : comm R W (∀ i, V i) (map (.id R W) (.single R V i) x) =
+      map (.single R V i) (.id R W) (comm R W (V i) x) :=
+    DFunLike.congr_fun (comm_comp_map (.id R W) (.single R V i)) x
+  refine (ContinuousLinearEquiv.symm_apply_eq _).2 (funext fun j ↦ ?_)
+  simp only [piRight, ContinuousLinearEquiv.trans_apply, h, ← piLeft_symm_single,
+    ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.piCongrRight_apply]
+  simp [Pi.apply_single (fun j ↦ comm R (V j) W)]
+
+/-- For finitely many factors, the inverse of the product decomposition is the sum of the maps
+induced by the inclusions. -/
+theorem piRight_symm_apply [Fintype ι] [DecidableEq ι] (y : ∀ i, TensorCompletion R W (V i)) :
+    (piRight R V W).symm y = ∑ i, map (.id R W) (.single R V i) (y i) := by
+  simp_rw [← piRight_symm_single, ← map_sum, Finset.univ_sum_single]
+
+end Pi
 
 section Cofinal
 
@@ -347,6 +504,25 @@ theorem completionRight_symm_coe_tmul (w : W) (v : V) :
     (completionRight R V W).symm (w ⊗ₜ[R] (v : Completion V) : W ⊗[R] Completion V) =
       (w ⊗ₜ[R] v : W ⊗[R] V) := by
   simp [ContinuousLinearEquiv.symm_apply_eq]
+
+section Naturality
+
+variable {V' W' : Type*} [AddCommGroup V'] [Module R V'] [UniformSpace V'] [IsUniformAddGroup V']
+  [UniformContinuousConstSMul R V'] [AddCommGroup W'] [Module R W'] [TopologicalSpace W']
+
+/-- The isomorphism `completionLeft` is natural in both factors. -/
+theorem completionLeft_comp_map (f : V →L[R] V') (g : W →L[R] W') :
+    (completionLeft R V' W').toContinuousLinearMap ∘L map f g =
+      map f.completion g ∘L (completionLeft R V W).toContinuousLinearMap :=
+  continuousLinearMap_ext fun v w ↦ by simp
+
+/-- The isomorphism `completionRight` is natural in both factors. -/
+theorem completionRight_comp_map (g : W →L[R] W') (f : V →L[R] V') :
+    (completionRight R V' W').toContinuousLinearMap ∘L map g f =
+      map g f.completion ∘L (completionRight R V W).toContinuousLinearMap :=
+  continuousLinearMap_ext fun w v ↦ by simp
+
+end Naturality
 
 end CompleteFactor
 
