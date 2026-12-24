@@ -31,8 +31,6 @@ scalar on the two standard families of highest-weight modules.
 ## Main results
 
 * `TauCeti.UqSl2.VermaModule.casimir_smul`: `Ω` acts on `M(μ)` by `casimirScalar q μ`.
-* `TauCeti.UqSl2.LadderModule.casimir_smul_vec`: `Ω` acts on the ladder vector `v_j` of `L_m^ε`
-  by `casimirScalar q (ε q^m)`.
 * `TauCeti.UqSl2.LadderModule.casimir_smul`: `Ω` acts on `L_m^ε` by `casimirScalar q (ε q^m)`.
 
 ## References
@@ -50,7 +48,7 @@ variable {q : ℂ}
 namespace VermaModule
 
 /-- The Casimir element acts on the Verma module `M(μ)` by `casimirScalar q μ`. -/
-theorem casimir_smul {μ : ℂ} (x : VermaModule q μ) :
+@[simp] theorem casimir_smul {μ : ℂ} (x : VermaModule q μ) :
     casimir q • x = casimirScalar q μ • x := by
   obtain ⟨a, rfl⟩ := mk_surjective x
   rw [mk_eq_smul_vec_zero]
@@ -99,7 +97,7 @@ variable {m : ℕ} {ε : ℤˣ} [Fact (q ≠ 0)]
 
 /-- The Casimir element acts on the ladder vector `v_j` of `L_m^ε` by
 `casimirScalar q (ε q^m) = ε (q^(m+1) + q^(-(m+1))) / (q - q⁻¹)²`. -/
-theorem casimir_smul_vec (j : ℤ) :
+private theorem casimir_smul_vec (j : ℤ) :
     casimir q • vec q m ε j = casimirScalar q (ε * q ^ m) • vec q m ε j := by
   rw [casimir_def, add_smul, mul_smul, e_smul_vec, smul_comm, f_smul_vec, sub_add_cancel,
     smul_assoc, add_smul, smul_assoc, smul_assoc, k_smul_vec, kInv_smul_vec,
@@ -109,7 +107,7 @@ theorem casimir_smul_vec (j : ℤ) :
 
 /-- The Casimir element acts on the ladder module `L_m^ε` by
 `casimirScalar q (ε q^m) = ε (q^(m+1) + q^(-(m+1))) / (q - q⁻¹)²`. -/
-theorem casimir_smul (x : LadderModule q m ε) :
+@[simp] theorem casimir_smul (x : LadderModule q m ε) :
     casimir q • x = casimirScalar q (ε * q ^ m) • x := by
   have h : rep q m ε (casimir q) = casimirScalar q (ε * q ^ m) • LinearMap.id :=
     (basis q m ε).ext fun i => by
