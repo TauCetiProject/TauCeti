@@ -7,6 +7,11 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Finset.Card
+import TauCeti.Order.Preorder.Finite
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Adjacent
 
 /-!
@@ -58,33 +63,39 @@ noncomputable section
 
 open Finset MvPolynomial
 
-variable {ι κ R S : Type*} {m : ℕ}
+variable {ι κ α R S : Type*} {m : ℕ}
 
 /-! ### Definitions -/
 
 section Definitions
 
+section AttackInv
+
+variable [LT α] [DecidableLT α]
+
 /-- The number of attacks `(i, j)` in `E` that are inversions of the word `w`, that is, whose
 labels strictly decrease: `w j < w i`. -/
-def attackInv (E : Finset (ι × ι)) (w : ι → Fin m) : ℕ :=
+def attackInv (E : Finset (ι × ι)) (w : ι → α) : ℕ :=
   #{e ∈ E | w e.2 < w e.1}
 
-theorem attackInv_def (E : Finset (ι × ι)) (w : ι → Fin m) :
+theorem attackInv_def (E : Finset (ι × ι)) (w : ι → α) :
     attackInv E w = #{e ∈ E | w e.2 < w e.1} :=
   (rfl)
 
 @[simp]
-theorem attackInv_empty (w : ι → Fin m) : attackInv ∅ w = 0 := by
+theorem attackInv_empty (w : ι → α) : attackInv ∅ w = 0 := by
   simp [attackInv]
 
 /-- Adding a new attack adds one inversion exactly when the labels of the attack decrease. -/
 theorem attackInv_insert [DecidableEq ι] {E : Finset (ι × ι)} {e : ι × ι} (he : e ∉ E)
-    (w : ι → Fin m) :
+    (w : ι → α) :
     attackInv (insert e E) w = attackInv E w + if w e.2 < w e.1 then 1 else 0 := by
   rw [attackInv, attackInv, filter_insert]
   split_ifs with h
   · rw [card_insert_of_notMem (by simp [he])]
   · rw [add_zero]
+
+end AttackInv
 
 variable [Fintype ι] [DecidableEq ι] [CommSemiring R]
 
@@ -120,7 +131,24 @@ theorem attackCharacteristic_zero (E K : Finset (ι × ι)) (q : R) :
     obtain ⟨c, hc, hw⟩ := h
     rw [prod_eq_zero (mem_filter.mpr ⟨hc, hw⟩) (Pi.zero_apply c), mul_zero, C_0, zero_mul]
 
+/-- A corner of weight one can be removed. -/
+theorem attackCharacteristic_insert_of_eq_one (E K : Finset (ι × ι)) {wt : ι × ι → R} {c : ι × ι}
+    (hc : wt c = 1) (q : R) :
+    attackCharacteristic m E (insert c K) wt q = attackCharacteristic m E K wt q := by
+  refine sum_congr rfl fun w _ ↦ ?_
+  rw [filter_insert]
+  split_ifs
+  · rw [prod_insert_one hc]
+  · rfl
+
+/-- With all corner weights one, the corners impose no condition: the characteristic function is
+the one without corners. -/
+theorem attackCharacteristic_one (E K : Finset (ι × ι)) (wt : ι × ι → R) (q : R) :
+    attackCharacteristic m E K 1 q = attackCharacteristic m E ∅ wt q := by
+  simp [attackCharacteristic]
+
 /-- The characteristic function commutes with a change of coefficients. -/
+@[simp]
 theorem map_attackCharacteristic [CommSemiring S] (f : R →+* S) (E K : Finset (ι × ι))
     (wt : ι × ι → R) (q : R) :
     map f (attackCharacteristic m E K wt q) = attackCharacteristic m E K (f ∘ wt) (f q) := by
@@ -128,12 +156,8 @@ theorem map_attackCharacteristic [CommSemiring S] (f : R →+* S) (E K : Finset 
 
 /-- The characteristic function is homogeneous, of degree the number of positions. -/
 theorem attackCharacteristic_isHomogeneous (E K : Finset (ι × ι)) (wt : ι × ι → R) (q : R) :
-    (attackCharacteristic m E K wt q).IsHomogeneous (Fintype.card ι) := by
-  refine IsHomogeneous.sum _ _ _ fun w _ ↦ ?_
-  have h := (isHomogeneous_C (Fin m) (q ^ attackInv E w * ∏ c ∈ K with w c.1 ≤ w c.2, wt c)).mul
-    (IsHomogeneous.prod univ (fun i ↦ (X (w i) : MvPolynomial (Fin m) R)) (fun _ ↦ 1)
-      fun i _ ↦ isHomogeneous_X R (w i))
-  simpa using h
+    (attackCharacteristic m E K wt q).IsHomogeneous (Fintype.card ι) :=
+  IsHomogeneous.sum _ _ _ fun w _ ↦ (isHomogeneous_prod_X (R := R) w).C_mul _
 
 /-- The characteristic functions in the alphabets `Fin m` are stable: setting the last of `m + 1`
 variables to zero gives the characteristic function in `m` variables. -/
@@ -176,11 +200,13 @@ end Definitions
 
 section IsAttackSet
 
-variable [LinearOrder κ]
+variable [Preorder κ]
 
 /-- A set `E` of attacks is interval-closed for the reading positions `p` when every attack goes
 forward, and with an attack `(i, j)` it contains every pair of positions, in increasing order,
-that lie between `i` and `j`. These are the sets of cells between a Dyck path and the diagonal. -/
+that lie between `i` and `j`. When finitely many positions are read in a linear order and `p` is
+injective, so that distinct positions are read at distinct places, these are the sets of cells
+between a Dyck path and the diagonal. -/
 structure IsAttackSet (p : ι → κ) (E : Finset (ι × ι)) : Prop where
   /-- Every attack goes forward in the reading order. -/
   lt : ∀ ⦃i j⦄, (i, j) ∈ E → p i < p j
@@ -189,6 +215,7 @@ structure IsAttackSet (p : ι → κ) (E : Finset (ι × ι)) : Prop where
 
 variable {p : ι → κ} {E F : Finset (ι × ι)}
 
+@[simp]
 theorem isAttackSet_empty (p : ι → κ) : IsAttackSet p ∅ where
   lt := by simp
   mem_of_le := by simp
@@ -209,16 +236,6 @@ theorem IsAttackSet.erase [DecidableEq ι] (hE : IsAttackSet p E) {a b : ι}
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj h'
     exact ne_of_mem_erase h (hab i j (mem_of_mem_erase h) h₁ h₃)
 
-/-- A nonempty interval-closed set contains an attack that is not nested inside another one. -/
-theorem IsAttackSet.exists_maximal (hp : Function.Injective p) (hne : E.Nonempty) :
-    ∃ a b, (a, b) ∈ E ∧
-      ∀ i j, (i, j) ∈ E → p i ≤ p a → p b ≤ p j → (i, j) = (a, b) := by
-  obtain ⟨⟨a, b⟩, hab, hmax⟩ :=
-    E.exists_maximalFor (fun e ↦ (OrderDual.toDual (p e.1), p e.2)) hne
-  refine ⟨a, b, hab, fun i j hij h₁ h₂ ↦ ?_⟩
-  obtain ⟨h₃, h₄⟩ := hmax hij ⟨h₁, h₂⟩
-  exact Prod.ext (hp (h₁.antisymm h₃)) (hp (h₄.antisymm h₂))
-
 end IsAttackSet
 
 /-! ### Words in two letters -/
@@ -238,6 +255,7 @@ theorem twoLetterSum_def [CommSemiring R] (E : Finset (ι × ι)) (s : Finset ι
       ∑ A ∈ s.powerset, q ^ #{e ∈ E | e.1 ∈ A ∧ e.2 ∈ s \ A} * (x ^ #(s \ A) * y ^ #A) :=
   (rfl)
 
+@[simp]
 theorem map_twoLetterSum {F : Type*} [CommSemiring R] [CommSemiring S] [FunLike F R S]
     [RingHomClass F R S] (f : F) (E : Finset (ι × ι)) (s : Finset ι) (q x y : R) :
     f (twoLetterSum E s q x y) = twoLetterSum E s (f q) (f x) (f y) := by
@@ -332,16 +350,15 @@ theorem twoLetterSum_eq_erase_add [CommRing R] (hE : IsAttackSet p E) (hab : (a,
       rw [filter_erase, card_erase_add_one]
       simp [hab, hb, hbA, hne.symm]
     have hx : #(s \ insert a A) = #((s \ {a, b}) \ A) + 1 := by
-      have : s \ insert a A = insert b ((s \ {a, b}) \ A) := by
-        ext c
-        simp only [mem_sdiff, mem_insert, mem_singleton]
-        by_cases hcb : c = b <;> simp [hcb, hb, hbA, hne.symm, and_assoc]
-      rw [this, card_insert_of_notMem (by simp)]
+      have : (s \ {a, b}) \ A = s \ insert b (insert a A) := by
+        rw [sdiff_sdiff, insert_union, singleton_union, insert_comm]
+      rw [this, card_sdiff_insert_add_one (by simp [hb, hbA, hne.symm])]
     rw [hE', card_filter_erase_insert hE hab hmax hb hA, hx, card_insert_of_notMem haA]
     ring
 
-/-- **Symmetry in two letters**: for an interval-closed attack set, the generating function of the
-words in two letters is unchanged when the two variables are exchanged. -/
+/-- **Symmetry in two letters**: for an attack set that is interval-closed for an injective reading
+order `p`, the generating function of the words in two letters is unchanged when the two variables
+are exchanged. -/
 theorem twoLetterSum_comm [CommRing R] (hE : IsAttackSet p E) (hp : Function.Injective p)
     (s : Finset ι) (q x y : R) : twoLetterSum E s q x y = twoLetterSum E s q y x := by
   induction hn : #E generalizing E s with
@@ -355,7 +372,7 @@ theorem twoLetterSum_comm [CommRing R] (hE : IsAttackSet p E) (hp : Function.Inj
     · exact Finset.sdiff_sdiff_eq_self hA
     · simp [Finset.sdiff_sdiff_eq_self hA, mul_comm, -sdiff_sdiff_right_self]
   | succ n ih =>
-    obtain ⟨a, b, hab, hmax⟩ := IsAttackSet.exists_maximal hp (card_pos.mp (by omega : 0 < #E))
+    obtain ⟨a, b, hab, hmax⟩ := hp.exists_maximal_pair (card_pos.mp (by omega : 0 < #E))
     have hcard : #(E.erase (a, b)) = n := by rw [card_erase_of_mem hab, hn, Nat.add_sub_cancel]
     by_cases hs : a ∈ s ∧ b ∈ s
     · rw [twoLetterSum_eq_erase_add hE hab hmax hs.1 hs.2,
@@ -391,22 +408,6 @@ private theorem attackInv_piecewise (E : Finset (ι × ι)) {c d : Fin m} (hcd :
   · rw [disjoint_left]
     simp only [mem_filter, mem_sdiff, mem_univ, true_and]
     grind
-
-/-- The monomial of a word whose letter `c` is replaced by `d` at the positions in `A`. -/
-private theorem prod_X_piecewise [CommSemiring R] {c : Fin m} (d : Fin m)
-    {v : ι → Fin m} {A : Finset ι} (hA : A ⊆ ({i | v i = c} : Finset ι)) :
-    ∏ i, (X (A.piecewise (fun _ ↦ d) v i) : MvPolynomial (Fin m) R) =
-      (∏ i with v i ≠ c, X (v i)) * (X c ^ #(({i | v i = c} : Finset ι) \ A) * X d ^ #A) := by
-  rw [← prod_filter_not_mul_prod_filter univ (fun i ↦ v i = c), ← prod_sdiff hA]
-  congr 1
-  · refine prod_congr rfl fun i hi ↦ ?_
-    rw [piecewise_eq_of_notMem _ _ _
-      fun h ↦ (mem_filter.mp hi).2 (mem_filter.mp (hA h)).2]
-  · rw [← prod_const, ← prod_const]
-    congr 1 <;> refine prod_congr rfl fun i hi ↦ ?_
-    · have hi := mem_sdiff.mp hi
-      rw [piecewise_eq_of_notMem _ _ _ hi.2, (mem_filter.mp hi.1).2]
-    · rw [piecewise_eq_of_mem _ _ _ hi]
 
 /-- The characteristic function without corners, grouped by the positions of all letters other
 than two consecutive letters `c` and `d`. The words `v` avoid the letter `d`, and the positions of
@@ -446,7 +447,8 @@ private theorem attackCharacteristic_eq_sum_twoLetterSum [CommSemiring R] (E : F
     simp only [mem_sigma, mem_filter_univ, mem_powerset] at hx
     obtain ⟨hv, hA⟩ := hx
     dsimp only
-    rw [attackInv_piecewise E hcd hv hA, prod_X_piecewise d hA, pow_add, C_mul, C_pow, C_pow]
+    rw [attackInv_piecewise E hcd hv hA, prod_comp_piecewise_const X d hA, pow_add,
+      C_mul, C_pow, C_pow]
     ring
 
 /-- In the alphabet with two letters, the characteristic function without corners is the generating
@@ -454,7 +456,7 @@ function of the words in two letters on all positions. -/
 theorem attackCharacteristic_two_empty_right [CommSemiring R] (E : Finset (ι × ι))
     (wt : ι × ι → R) (q : R) :
     attackCharacteristic 2 E ∅ wt q = twoLetterSum E univ (C q) (X 0) (X 1) := by
-  have h01 : (0 : Fin 2) ⋖ 1 := ⟨by decide, by decide⟩
+  have h01 : (0 : Fin 2) ⋖ 1 := Fin.covBy_of_val_add_one_eq rfl
   have hv : ({v : ι → Fin 2 | ∀ i, v i ≠ 1} : Finset (ι → Fin 2)) = {0} := by
     ext v
     simp only [mem_filter_univ, mem_singleton, funext_iff, Pi.zero_apply]
@@ -462,8 +464,8 @@ theorem attackCharacteristic_two_empty_right [CommSemiring R] (E : Finset (ι ×
   rw [attackCharacteristic_eq_sum_twoLetterSum E wt q h01, hv, sum_singleton]
   simp [attackInv]
 
-/-- **Symmetry without corners**: the characteristic function of an interval-closed attack set is
-a symmetric polynomial. -/
+/-- **Symmetry without corners**: the characteristic function of an attack set that is
+interval-closed for an injective reading order `p` is a symmetric polynomial. -/
 theorem attackCharacteristic_empty_isSymmetric [CommRing R] (hE : IsAttackSet p E)
     (hp : Function.Injective p) (wt : ι × ι → R) (q : R) :
     (attackCharacteristic m E ∅ wt q).IsSymmetric := by
@@ -471,10 +473,7 @@ theorem attackCharacteristic_empty_isSymmetric [CommRing R] (hE : IsAttackSet p 
   intro i
   set c : Fin m := ⟨i, by omega⟩
   set d : Fin m := ⟨i + 1, by omega⟩
-  have hcd : c ⋖ d := by
-    refine ⟨Fin.mk_lt_mk.mpr (Nat.lt_succ_self _), fun e h₁ h₂ ↦ ?_⟩
-    simp only [c, d, Fin.lt_def] at h₁ h₂
-    omega
+  have hcd : c ⋖ d := Fin.covBy_of_val_add_one_eq rfl
   rw [attackCharacteristic_eq_sum_twoLetterSum E wt q hcd, map_sum]
   refine sum_congr rfl fun v hv ↦ ?_
   have hv := mem_filter_univ _ |>.mp hv
@@ -509,10 +508,10 @@ private theorem attackCharacteristic_isSymmetric_of_isDomain [CommRing R] [IsDom
       _ = C (q - 1) * attackCharacteristic m E (insert c K) wt q := by
         rw [h, map_add, map_mul, map_mul, h₁ σ, h₂ σ, rename_C, rename_C]
 
-/-- **Symmetry with weighted corners**: let `E` be an interval-closed attack set, and let `K` be a
-set of corners, that is, of pairs outside `E` whose addition to `E` leaves it interval-closed. Then
-the characteristic function of `E` is a symmetric polynomial, for all weights of the corners and
-all values of `q`, including `q = 1`. -/
+/-- **Symmetry with weighted corners**: let `E` be an attack set that is interval-closed for an
+injective reading order `p`, and let `K` be a set of corners, that is, of pairs outside `E` whose
+addition to `E` leaves it interval-closed. Then the characteristic function of `E` is a symmetric
+polynomial, for all weights of the corners and all values of `q`, including `q = 1`. -/
 theorem attackCharacteristic_isSymmetric [CommRing R] (hE : IsAttackSet p E)
     (hp : Function.Injective p) {K : Finset (ι × ι)}
     (hK : ∀ c ∈ K, IsAttackSet p (insert c E)) (hdisj : Disjoint K E) (wt : ι × ι → R) (q : R) :

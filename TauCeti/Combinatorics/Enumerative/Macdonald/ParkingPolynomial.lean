@@ -355,8 +355,8 @@ theorem parkingPolynomial_isHomogeneous (n m : ℕ) : (parkingPolynomial n m).Is
   classical
   rw [parkingPolynomial_eq_sum_attackCharacteristic]
   refine MvPolynomial.IsHomogeneous.sum _ _ _ fun a _ ↦ ?_
-  simpa using (MvPolynomial.isHomogeneous_C (Fin m) (t ^ area a)).mul
-    (attackCharacteristic_isHomogeneous (m := m) (attackSet a) (columnSet a) 0 q)
+  simpa using (attackCharacteristic_isHomogeneous (m := m) (attackSet a) (columnSet a) 0 q).C_mul
+    (t ^ area a)
 
 /-- The parking polynomials are stable: setting the last of `m + 1` variables to zero gives the
 parking polynomial in `m` variables. -/
