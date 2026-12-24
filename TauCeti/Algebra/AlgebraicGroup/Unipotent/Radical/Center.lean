@@ -9,16 +9,32 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Center
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 
 /-!
 # The centre of the unipotent radical
 
-Let `G` be a finite-type affine group over an algebraically closed field `k`, with unipotent
-radical `U = R_u(G)`, and let `N = Z(U)°_red` be the reduced connected centre of `U`, viewed as
-a closed subgroup of `G` and cut out by `(unipotentRadicalDefiningIdeal G).reducedConnectedCenter`.
-This file shows that `N` has the properties used to start the induction in the structure theory
-of connected solvable groups:
+Let `G` be a finite-type affine group over a field `k`, with unipotent radical `U = R_u(G)`.
+
+## The centre
+
+The centre `Z(U)` of `U`, viewed as a closed subgroup of `G`, is cut out by
+`(unipotentRadicalDefiningIdeal G).center`. It is normal in `G`
+(`TauCeti.HopfIdeal.IsNormal.center`) and nontrivial as soon as `U` is
+(`center_unipotentRadicalDefiningIdeal_eq_augmentation_iff`), over every field. In characteristic
+zero it is a connected normal smooth unipotent subgroup of `G`
+(`isUnipotentRadicalCandidate_center_unipotentRadicalDefiningIdeal`) and a vector group
+(`TauCeti.HopfIdeal.liftBialgHom_primitive_bijective_center`). No algebraic closedness is needed,
+so `Z(U)` starts inductions along the unipotent radical over an arbitrary field of characteristic
+zero.
+
+## The reduced connected centre
+
+Over an algebraically closed field `k`, let `N = Z(U)°_red` be the reduced connected centre of
+`U`, viewed as a closed subgroup of `G` and cut out by
+`(unipotentRadicalDefiningIdeal G).reducedConnectedCenter`. This file shows that `N` has the
+properties used to start the induction in the structure theory of connected solvable groups:
 
 * `N` is nontrivial as soon as `U` is
   (`reducedConnectedCenter_unipotentRadicalDefiningIdeal_eq_augmentation_iff`, a special case of
@@ -41,6 +57,11 @@ homomorphisms `N → 𝔾ₐ`, and a point `n` of `N` is read as the linear form
 
 ## Main declarations
 
+* `TauCeti.FiniteTypeCommHopfAlgCat.center_unipotentRadicalDefiningIdeal_eq_augmentation_iff`:
+  the centre of the unipotent radical is trivial exactly when the unipotent radical is.
+* `TauCeti.FiniteTypeCommHopfAlgCat.
+    isUnipotentRadicalCandidate_center_unipotentRadicalDefiningIdeal`: in characteristic zero, it
+  is a connected normal smooth unipotent subgroup.
 * `reducedConnectedCenter_unipotentRadicalDefiningIdeal_eq_augmentation_iff`:
   the reduced connected centre of the unipotent radical is trivial exactly when the unipotent
   radical is.
@@ -75,11 +96,35 @@ universe u x
 
 noncomputable section
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 namespace FiniteTypeCommHopfAlgCat
 
 variable (G : FiniteTypeCommHopfAlgCat.{u, u} k)
+
+section Center
+
+/-- **The centre of a nontrivial unipotent radical is nontrivial.** Over any field, the centre
+of the unipotent radical `R_u(G)` of a finite-type affine group `G`, as a closed subgroup of `G`,
+is trivial exactly when `R_u(G)` is trivial. -/
+theorem center_unipotentRadicalDefiningIdeal_eq_augmentation_iff :
+    (unipotentRadicalDefiningIdeal G).center = HopfIdeal.augmentation k G ↔
+      unipotentRadicalDefiningIdeal G = HopfIdeal.augmentation k G :=
+  HopfIdeal.center_eq_augmentation_iff_of_smoothUnipotent
+    (geometricallyConnected_unipotentRadical G) (smoothUnipotent_unipotentRadical G)
+
+/-- In characteristic zero, the centre of the unipotent radical of an affine group `G` of finite
+type is a connected normal smooth unipotent subgroup of `G`. -/
+theorem isUnipotentRadicalCandidate_center_unipotentRadicalDefiningIdeal [CharZero k] :
+    HopfIdeal.IsUnipotentRadicalCandidate G (unipotentRadicalDefiningIdeal G).center :=
+  have h := HopfIdeal.smoothUnipotent_center (geometricallyUnipotent_unipotentRadical G)
+  .mk (isNormal_unipotentRadicalDefiningIdeal G).center h.geometricallyConnected h
+
+end Center
+
+section ReducedConnectedCenter
+
+variable [IsAlgClosed k]
 
 /-- **The centre of a nontrivial unipotent radical is nontrivial.** Over an algebraically closed
 field, the reduced connected centre of the unipotent radical `R_u(G)` of a finite-type affine
@@ -138,12 +183,11 @@ reduced connected centre of the unipotent radical is finite-dimensional: the cen
 group on this space, and it is of finite type. -/
 instance finite_skewPrimitive_unipotentRadicalCenter :
     Module.Finite k (Coalgebra.skewPrimitive k
-      (1 : G ⧸ (unipotentRadicalDefiningIdeal G).reducedConnectedCenter.toIdeal) 1) := by
-  have : Algebra.FiniteType k (SymmetricAlgebra k (Coalgebra.skewPrimitive k
-      (1 : G ⧸ (unipotentRadicalDefiningIdeal G).reducedConnectedCenter.toIdeal) 1)) :=
-    Algebra.FiniteType.equiv inferInstance
-      (unipotentRadicalCenterVectorGroupEquiv G).toAlgEquiv.symm
-  exact SymmetricAlgebra.module_finite_of_finiteType k _
+      (1 : G ⧸ (unipotentRadicalDefiningIdeal G).reducedConnectedCenter.toIdeal) 1) :=
+  HopfAlgebra.finite_skewPrimitive_of_unipotent
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
+      (HopfIdeal.smoothUnipotent_reducedConnectedCenter
+        (geometricallyUnipotent_unipotentRadical G))).2
 
 /-- **A group acts linearly on the centre of its unipotent radical.** Over an algebraically
 closed field of characteristic zero, let `N` be the reduced connected centre of the unipotent
@@ -198,6 +242,8 @@ theorem unipotentRadicalCenterConjLinearAut_mapValue (A B : Type x) [CommRing A]
     φ.toLinearMap ∘ₗ unipotentRadicalCenterConjLinearAut G A g f =
       unipotentRadicalCenterConjLinearAut G B (AlgHom.mapValue φ g) (φ.toLinearMap ∘ₗ f) :=
   HopfIdeal.IsNormal.conjLinearAut_mapValue _ _ A B φ g f
+
+end ReducedConnectedCenter
 
 end FiniteTypeCommHopfAlgCat
 
