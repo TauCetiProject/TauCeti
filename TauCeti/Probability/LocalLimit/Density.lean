@@ -229,7 +229,7 @@ private theorem localLimit_density_of_memLp (X : ℕ → Ω → ℝ)
   obtain ⟨δ, hδ, hsmall⟩ := exists_norm_charFun_mul_le_exp hZ hZ0 hZ1 √V
   obtain ⟨η, -, hη, hfar⟩ := exists_forall_norm_charFun_sub_le hindep hident hν m hδ
   rw [← hχdef] at hfar
-  have hcore := tendsto_integral_norm_pow_sub hχc.measurable hνχ hlim
+  have hcore := tendsto_integral_norm_pow_sub hχc.measurable hνχ (.of_forall hlim)
     (div_pos (pow_pos (Real.sqrt_pos.2 hV) 2) four_pos)
     (fun v hv ↦ by rw [hχZ]; exact hsmall v hv) hη hfar
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
