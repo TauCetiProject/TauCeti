@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
@@ -23,10 +22,11 @@ weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear f
 space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
 `HasOffDiagKernel` is `B f g = ∫ x, ∫ y, K x y * f y * g x` for compactly supported Schwartz
 `f`, `g` with disjoint supports. It depends only on the values of `K` off the diagonal
-(`HasOffDiagKernel.congr`). Multiplication by a function has kernel `0`, and the rank-one form
-`(∫ y, a y * f y) * ∫ x, c x * g x` has kernel `c x * a y`. If `μ` is finite on compact sets,
-transposes, sums and differences of forms with kernels continuous off the diagonal have the
-transposed kernel, the sum and the difference of the kernels.
+(`HasOffDiagKernel.congr`). Multiplication by a function has kernel `0`, and for `a`, `c` of
+temperate growth the rank-one form `(∫ y, a y * f y) * ∫ x, c x * g x` has kernel `c x * a y`.
+If open sets are measurable and `μ` is finite on compact sets, transposes, sums and differences of
+forms with kernels continuous off the diagonal have the transposed kernel, the sum and the
+difference of the kernels.
 
 ## References
 
