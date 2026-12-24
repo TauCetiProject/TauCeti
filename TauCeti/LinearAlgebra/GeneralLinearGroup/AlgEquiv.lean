@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.AlgEquiv
 public import Mathlib.RingTheory.LocalRing.Defs
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.RingTheory.LocalRing.Module
 
 /-!
@@ -24,8 +25,9 @@ that a nontrivial projective module has an element taking the value `1` under so
 (`Module.Projective.exists_dual_apply_eq_one_of_isLocalRing`, in
 `TauCeti.RingTheory.LocalRing.Module`). This follows from Kaplansky's theorem that projective
 modules over a local ring are free, which Mathlib lacks; it is proved there directly by Bass's
-Nakayama-type argument: otherwise the coordinates of an element of `P` in a free module containing
-`P` as a direct summand generate a finitely generated ideal `I` with `I ≤ 𝔪 • I`, so they vanish.
+Nakayama-type argument, which also covers noncommutative local rings: otherwise the coordinates of
+an element of `P` in a free module containing `P` as a direct summand generate a finitely generated
+right ideal `I` with `I ≤ I * J`, for `J` the Jacobson radical, so they vanish.
 
 The locality hypothesis cannot simply be dropped. Over a Dedekind domain `A` with a nonprincipal
 ideal `𝔞` whose square is principal, `𝔞 ⊕ 𝔞 ≅ A ⊕ A`, and transporting along this isomorphism the
@@ -76,9 +78,7 @@ theorem AlgEquiv.eq_linearEquivConjAlgEquiv_of_isLocalRing {A V W : Type*} [Comm
   have hp0 : p ≠ 0 := by
     rw [ne_eq, EmbeddingLike.map_eq_zero_iff, LinearMap.ext_iff, not_forall]
     exact ⟨u, by simpa [huv]⟩
-  have := Projective.of_split (range p).subtype p.rangeRestrict <| by
-    ext ⟨_, y, rfl⟩
-    exact congr($hp.eq y)
+  have := LinearMap.IsIdempotentElem.projective_range hp
   have : Nontrivial (range p) := Submodule.nontrivial_iff_ne_bot.2 (range_eq_bot.not.2 hp0)
   obtain ⟨⟨_, z, rfl⟩, d, hd⟩ := Projective.exists_dual_apply_eq_one_of_isLocalRing
     (R := A) (M := range p)
