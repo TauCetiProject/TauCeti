@@ -50,6 +50,8 @@ sections take arbitrary differences at the nodes as soon as `δ c = b` has a sol
   every node is separating, the construction above makes the coboundary with rational
   coefficients surjective, and its kernel contains the constants, so `#edges ≤ #vertices - 1`.
 
+* `TauCeti.DualGraph.reverseMulCoboundary` describes changes of node ratios under frame changes.
+
 ## Coefficients varying over the graph
 
 More generally, let `A v` be a module at every component (the sections on the component `Cᵥ`
@@ -125,17 +127,18 @@ theorem coboundary_apply (c : G.Vertex → W) (e : G.Edge) :
 
 variable {M : Type*} [CommGroup M]
 
-/-- The ratio of the frame rescaling factors at the second and first branches of each node.
-This uses the negative of the additive coboundary to follow the incoming frame convention. -/
-def mulCoboundary : (G.Vertex → M) →* (G.Edge → M) :=
+/-- Rescaling component frames by `c` multiplies each gluing ratio by
+`c (G.endpoint e 1) / c (G.endpoint e 0)`. This reverses the order in `coboundary`
+because the second component supplies the input to the gluing map. -/
+def reverseMulCoboundary : (G.Vertex → M) →* (G.Edge → M) :=
   MonoidHom.toAdditive.symm <| (AddEquiv.funAdditive G.Edge M).symm.toAddMonoidHom.comp
     ((-G.coboundary ℤ (Additive M)).toAddMonoidHom.comp
       (AddEquiv.funAdditive G.Vertex M).toAddMonoidHom)
 
 @[simp]
-theorem mulCoboundary_apply (c : G.Vertex → M) (e : G.Edge) :
-    G.mulCoboundary c e = c (G.endpoint e 1) / c (G.endpoint e 0) := by
-  simp [mulCoboundary, coboundary_apply]
+theorem reverseMulCoboundary_apply (c : G.Vertex → M) (e : G.Edge) :
+    G.reverseMulCoboundary c e = c (G.endpoint e 1) / c (G.endpoint e 0) := by
+  simp [reverseMulCoboundary, coboundary_apply]
 
 /-- Constant functions have zero coboundary. -/
 @[simp]

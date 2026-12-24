@@ -15,7 +15,7 @@ import Mathlib.Data.Int.Cast.Basic
 import Mathlib.Tactic.Ring
 
 /-!
-# Finite products and sums against `Pi.single`
+# Products of coordinates and sums against `Pi.single`
 
 A product `∏ j, f j ^ e j` whose exponent vector `e` is `Pi.single i a` is the single power
 `f i ^ a`. For exponent vectors `α : ι → ℕ` over a finite type, this file records how the total
@@ -25,6 +25,9 @@ power `Pi.single i d`, every such vector is reached by moving one unit at a time
 coordinate `i` to another coordinate.
 
 ## Main results
+
+* `Fintype.prodMonoidHom` takes the product of the coordinates. It is surjective when the
+  index type is nonempty.
 
 * `Function.Injective.extend_zero_eq_sum_single`: extending by zero along an injection from a
   finite type is the sum of the one-hot vectors of the values.

@@ -21,6 +21,16 @@ cycle the product identifies the quotient of gluing data with the coefficient gr
 Edge labels distinguish parallel edges. The branch index in `Fin 2` distinguishes the two
 branches of each edge, including a loop.
 
+Constant sections on the components satisfy `x i = u i * x (i + 1)`. Over a field they
+have a nonzero solution exactly when the product of the ratios is one. Otherwise,
+the branch difference map is bijective.
+
+## Main results
+
+* `cycleGluingEquiv` identifies the gluing classes with the coefficient group.
+* `exists_ne_zero_cycle_section_iff` characterizes the existence of a nonzero section.
+* `cycleSectionMap_bijective_iff` characterizes unique solvability for all differences.
+
 ## References
 
 * R. Friedman, *On the geometry of anticanonical pairs*, Lemmas 1.6 and 1.7(i).
@@ -35,18 +45,19 @@ namespace TauCeti.DualGraph
 variable {M : Type*} [CommGroup M]
 variable {n : ℕ} [NeZero n]
 
-theorem mulCoboundary_cycle_apply (c : ZMod n → M) (i : ZMod n) :
-    (cycle n).mulCoboundary c i = c (i + 1) / c i := by
-  rw [mulCoboundary_apply]
+theorem reverseMulCoboundary_cycle_apply (c : ZMod n → M) (i : ZMod n) :
+    (cycle n).reverseMulCoboundary c i = c (i + 1) / c i := by
+  rw [reverseMulCoboundary_apply]
+  -- The endpoints of edge i in the cycle are i and i + 1.
   rfl
 
 /-- A tuple of node ratios comes from a change of frames exactly when its product is one. -/
-theorem mem_range_mulCoboundary_cycle_iff (u : ZMod n → M) :
-    u ∈ ((cycle n).mulCoboundary (M := M)).range ↔ ∏ i, u i = 1 := by
+@[simp↓] theorem mem_range_reverseMulCoboundary_cycle_iff (u : ZMod n → M) :
+    u ∈ ((cycle n).reverseMulCoboundary (M := M)).range ↔ ∏ i, u i = 1 := by
   constructor
   · rintro ⟨c, rfl⟩
-    have hc : (cycle n).mulCoboundary c = fun i : ZMod n ↦ c (i + 1) / c i :=
-      funext (mulCoboundary_cycle_apply c)
+    have hc : (cycle n).reverseMulCoboundary c = fun i : ZMod n ↦ c (i + 1) / c i :=
+      funext (reverseMulCoboundary_cycle_apply c)
     rw [hc, Finset.prod_div_distrib, div_eq_one]
     exact Fintype.prod_equiv (Equiv.addRight 1) _ c fun _ ↦ rfl
   · intro hu
@@ -54,46 +65,41 @@ theorem mem_range_mulCoboundary_cycle_iff (u : ZMod n → M) :
     obtain ⟨z, hz⟩ := exists_forall_vadd_one_eq_add hs
     refine ⟨fun i ↦ (z i).toMul, ?_⟩
     funext i
-    rw [mulCoboundary_cycle_apply, div_eq_iff_eq_mul, mul_comm, add_comm]
+    rw [reverseMulCoboundary_cycle_apply, div_eq_iff_eq_mul, mul_comm, add_comm]
     simpa only [vadd_eq_add, toMul_add, toMul_ofMul] using
       congrArg Additive.toMul (hz i)
 
-@[simp]
-theorem exists_mulCoboundary_cycle_eq_iff (u : ZMod n → M) :
-    (∃ c : ZMod n → M, (cycle n).mulCoboundary c = u) ↔ ∏ i, u i = 1 :=
-  mem_range_mulCoboundary_cycle_iff u
-
 /-- The product of the gluing ratios is a complete invariant under frame changes. -/
-theorem prod_eq_prod_iff_exists_mulCoboundary (u v : ZMod n → M) :
+theorem prod_eq_prod_iff_exists_reverseMulCoboundary_cycle (u v : ZMod n → M) :
     ∏ i, u i = ∏ i, v i ↔ ∃ c : ZMod n → M, ∀ i, u i = c (i + 1) / c i * v i := by
-  rw [← div_eq_one, ← Finset.prod_div_distrib, ← mem_range_mulCoboundary_cycle_iff]
+  rw [← div_eq_one, ← Finset.prod_div_distrib, ← mem_range_reverseMulCoboundary_cycle_iff]
   apply exists_congr
   intro c
   rw [funext_iff]
   exact forall_congr' fun i ↦ by
-    rw [mulCoboundary_cycle_apply, eq_comm, div_eq_iff_eq_mul]
+    rw [reverseMulCoboundary_cycle_apply, eq_comm, div_eq_iff_eq_mul]
 
-private theorem range_mulCoboundary_cycle :
-    ((cycle n).mulCoboundary (M := M)).range = Fintype.prodMonoidHom.ker := by
+private theorem range_reverseMulCoboundary_cycle :
+    ((cycle n).reverseMulCoboundary (M := M)).range = Fintype.prodMonoidHom.ker := by
   ext u
-  rw [MonoidHom.mem_ker, Fintype.prodMonoidHom_apply, mem_range_mulCoboundary_cycle_iff]
+  rw [MonoidHom.mem_ker, Fintype.prodMonoidHom_apply, mem_range_reverseMulCoboundary_cycle_iff]
 
 /-- The subgroup of gluing tuples obtained by changing the component frames. -/
 abbrev cycleFrameChanges (n : ℕ) [NeZero n] (M : Type*) [CommGroup M] :
     Subgroup (ZMod n → M) :=
-  ((cycle n).mulCoboundary (M := M)).range
+  ((cycle n).reverseMulCoboundary (M := M)).range
 
 /-- On an oriented cycle, the quotient of node ratios by changes of component frames
 is canonically the coefficient group, via the product around the cycle. -/
 def cycleGluingEquiv (n : ℕ) [NeZero n] (M : Type*) [CommGroup M] :
     ((ZMod n → M) ⧸ cycleFrameChanges n M) ≃* M :=
-  QuotientGroup.liftEquiv _ Fintype.prodMonoidHom_surjective range_mulCoboundary_cycle
+  QuotientGroup.liftEquiv _ Fintype.prodMonoidHom_surjective range_reverseMulCoboundary_cycle
 
 @[simp]
 theorem cycleGluingEquiv_mk (u : ZMod n → M) :
     cycleGluingEquiv n M ↑u = ∏ i, u i :=
   (QuotientGroup.liftEquiv_mk _ Fintype.prodMonoidHom_surjective
-    range_mulCoboundary_cycle u).trans (Fintype.prodMonoidHom_apply u)
+    range_reverseMulCoboundary_cycle u).trans (Fintype.prodMonoidHom_apply u)
 
 /-- Relabelling the nodes and changing the coefficient group, for example by extending
 the ground field, commutes with the gluing invariant. -/
@@ -106,7 +112,7 @@ theorem _root_.MonoidHom.cycleGluingEquiv_map {N : Type*} [CommGroup N] (f : M �
 
 /-- Exchanging the incoming and outgoing branches inverts the product, even for
 a loop or two parallel edges. -/
-theorem cycleGluingEquiv_reverse (u : ZMod n → M) (e : Equiv.Perm (ZMod n)) :
+theorem cycleGluingEquiv_inv (u : ZMod n → M) (e : Equiv.Perm (ZMod n)) :
     cycleGluingEquiv n M (QuotientGroup.mk fun i ↦ (u (e i))⁻¹) =
       (cycleGluingEquiv n M (QuotientGroup.mk u))⁻¹ :=
   MonoidHom.cycleGluingEquiv_map (invMonoidHom : M →* M) u e
@@ -137,10 +143,10 @@ theorem exists_ne_zero_cycle_section_iff [CommMonoidWithZero k] [IsCancelMulZero
     rw [Units.coe_prod, Units.val_one]
     exact mul_right_cancel₀ (Finset.prod_ne_zero_iff.mpr fun i _ ↦ hn i)
       (hp.symm.trans (one_mul _).symm)
-  · rw [← mem_range_mulCoboundary_cycle_iff]
+  · rw [← mem_range_reverseMulCoboundary_cycle_iff]
     rintro ⟨c, rfl⟩
     refine ⟨fun i ↦ ((c i)⁻¹ : kˣ), fun h ↦ (c 0)⁻¹.ne_zero (congrFun h 0), fun i ↦ ?_⟩
-    rw [mulCoboundary_cycle_apply]
+    rw [reverseMulCoboundary_cycle_apply]
     rw [← Units.val_mul]
     exact congrArg Units.val (show (c i)⁻¹ = c (i + 1) / c i * (c (i + 1))⁻¹ by
       rw [div_eq_mul_inv, mul_right_comm, mul_inv_cancel, one_mul])
@@ -159,11 +165,13 @@ def cycleSectionMap (u : ZMod n → kˣ) : (ZMod n → k) →ₗ[k] ZMod n → k
 theorem cycleSectionMap_apply (u : ZMod n → kˣ) (x : ZMod n → k) (i : ZMod n) :
     cycleSectionMap u x i = x i - u i * x (i + 1) := by
   rw [cycleSectionMap, twistedCoboundary_apply]
+  -- The cycle endpoints reduce to i and i + 1, with the second branch scaled by u i.
   rfl
 
 theorem mem_ker_cycleSectionMap_iff (u : ZMod n → kˣ) (x : ZMod n → k) :
     x ∈ LinearMap.ker (cycleSectionMap u) ↔ ∀ i, x i = u i * x (i + 1) := by
   rw [cycleSectionMap, mem_ker_twistedCoboundary_iff]
+  -- The two branch evaluations reduce to the identity and multiplication by u i.
   rfl
 
 end
@@ -174,8 +182,8 @@ theorem cycleSectionMap_bijective_iff [Field k] (u : ZMod n → kˣ) :
     Function.Bijective (cycleSectionMap u) ↔ ∏ i, u i ≠ 1 := by
   rw [Function.Bijective, ← LinearMap.injective_iff_surjective, and_self,
     ← LinearMap.ker_eq_bot]
-  rw [Ne, ← exists_ne_zero_cycle_section_iff, ← not_iff_not,
-    ← ne_eq, Submodule.ne_bot_iff, not_not]
-  simp only [mem_ker_cycleSectionMap_iff, and_comm]
+  rw [Submodule.eq_bot_iff, Ne, ← exists_ne_zero_cycle_section_iff, not_exists]
+  simp only [mem_ker_cycleSectionMap_iff, not_and, ne_eq]
+  exact forall_congr' fun _ ↦ not_imp_not.symm
 
 end TauCeti.DualGraph
