@@ -93,7 +93,7 @@ theorem restrict_smul_globalSection (g : Γ(Y, ⊤)) (D : Y.VectorField k) :
     rw [Hom.appIso_hom', ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
       Hom.map_appLE]
     rfl
-  simp only [restrict_app_apply, app_smul_globalSection, Derivation.smul_apply, smul_eq_mul,
+  simp only [restrict_app_apply, app_smul_globalSection, _root_.smul_apply, smul_eq_mul,
     map_mul, h]
 
 /-- Restriction preserves the commutator bracket of vector fields. -/
