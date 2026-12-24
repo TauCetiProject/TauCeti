@@ -240,7 +240,7 @@ theorem bigradedFullyBlockedHomologyPiece_eq_bot {g : ℤ × ℤ} (hg : g ∉ G.
 homogeneous pieces. -/
 theorem isInternal_bigradedFullyBlockedHomologyPiece :
     DirectSum.IsInternal G.bigradedFullyBlockedHomologyPiece :=
-  DirectSum.isInternal_range_of_sum_eq G.bidegreeSupport
+  isInternal_range_of_sum_eq G.bidegreeSupport
     (fun _ _ => G.bigradedFullyBlockedHomologyProjection_apply_of_ne)
     G.sum_bigradedFullyBlockedHomologyProjection
 

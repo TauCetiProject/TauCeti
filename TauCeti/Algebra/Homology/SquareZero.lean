@@ -514,7 +514,7 @@ theorem isInternal_range_homologyMap [DecidableEq ι] (s : Finset ι)
     (hpq : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
     (hsum : ∑ i ∈ s, p i = LinearMap.id) :
     DirectSum.IsInternal fun i => range (homologyMap (p i) hd hd (hp i)) :=
-  TauCeti.DirectSum.isInternal_range_of_sum_eq s
+  TauCeti.isInternal_range_of_sum_eq s
     (fun i j hij => homologyMap_homologyMap_of_comp_eq_zero (hpq i j hij))
     (sum_homologyMap_apply_of_sum_eq_id s hsum)
 

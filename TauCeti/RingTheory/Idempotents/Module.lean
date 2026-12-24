@@ -76,8 +76,8 @@ hypothesis in the intended applications.
 * `TauCeti.isInternal_smul_top`: **the decomposition** `M = ⨁ᵢ eᵢ M`, with the component of `x` at
   `i` being `eᵢ • x` (`TauCeti.coe_ofBijective_coeLinearMap_symm_apply_smul_top`).
   `TauCeti.isInternal_smul_top_of_sum_eq_one` is the form for an arbitrary index type, where the
-  `eᵢ` over a finite set add up to `1`, and `TauCeti.DirectSum.isInternal_range_of_sum_eq` its
-  case of endomorphisms, whose pieces are their ranges.
+  `eᵢ` over a finite set add up to `1`, and `TauCeti.isInternal_range_of_sum_eq` its case of
+  endomorphisms, whose pieces are their ranges.
 * `TauCeti.smul_coeLinearMap_smul_top`: multiplying by `eᵢ` reads off the `i`-th component of a
   sum. This is what makes the sum direct.
 * `IsIdempotentElem.isCompl_smul_top_one_sub_smul_top`: a single idempotent splits `M` as
@@ -252,16 +252,14 @@ theorem iSupIndep_smul_top (he : OrthogonalIdempotents e) :
   have hx0 : e i • x = 0 := LinearMap.mem_ker.1 (hker hx')
   rw [← (he.idem i).smul_eq_self_of_mem_smul_top hx, hx0]
 
-variable [Fintype ι]
-
-/-- **A decomposition of the unit decomposes every element**: if `∑ᵢ eᵢ = 1` then `x = ∑ᵢ eᵢ • x`.
-Neither idempotency nor orthogonality is needed. -/
-theorem sum_smul_eq_self_of_sum_eq_one (he : ∑ i, e i = 1) (x : M) :
-    ∑ i, e i • x = x := by
+/-- **A decomposition of the unit decomposes every element**: if `∑ᵢ eᵢ = 1` over a finite set,
+then `x = ∑ᵢ eᵢ • x`. Neither idempotency nor orthogonality is needed. -/
+theorem sum_smul_eq_self_of_sum_eq_one {s : Finset ι} (he : ∑ i ∈ s, e i = 1) (x : M) :
+    ∑ i ∈ s, e i • x = x := by
   rw [← Finset.sum_smul, he, one_smul]
 
-/-- The pieces cut out by a decomposition of the unit span the module. -/
-theorem iSup_smul_top_eq_top_of_sum_eq_one (he : ∑ i, e i = 1) :
+/-- The pieces cut out by a decomposition of the unit over a finite set span the module. -/
+theorem iSup_smul_top_eq_top_of_sum_eq_one {s : Finset ι} (he : ∑ i ∈ s, e i = 1) :
     (⨆ i, e i • (⊤ : Submodule S M)) = ⊤ := by
   refine eq_top_iff.2 fun x _ => ?_
   rw [← sum_smul_eq_self_of_sum_eq_one he x]
@@ -311,24 +309,24 @@ theorem isInternal_smul_top_of_sum_eq_one (s : Finset ι) (ho : Pairwise (e · *
   -- `DirectSum.IsInternal` is bijectivity of `DirectSum.coeAddMonoidHom`, which is the underlying
   -- function of `DirectSum.coeLinearMap`. Mathlib's
   -- `DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top` cannot be used to assemble it from
-  -- `TauCeti.iSupIndep_smul_top` and the fact that the pieces span: it lives in the `Ring` section
-  -- of `Mathlib/Algebra/DirectSum/Module.lean` and, as its own note there records, "is not
-  -- generally true for `[Semiring R]`", while `S` is only a semiring here. Independence is
+  -- `TauCeti.iSupIndep_smul_top` and `TauCeti.iSup_smul_top_eq_top_of_sum_eq_one`: it lives in the
+  -- `Ring` section of `Mathlib/Algebra/DirectSum/Module.lean` and, as its own note there records,
+  -- "is not generally true for `[Semiring R]`", while `S` is only a semiring here. Independence is
   -- therefore replaced by the stronger `TauCeti.smul_coeLinearMap_smul_top`, which recovers each
-  -- component of a sum outright.
-  refine ⟨fun z w hzw => DFinsupp.ext fun j => Subtype.ext ?_, fun x =>
-    ⟨∑ i ∈ s, DirectSum.of (fun i => ↥(e i • (⊤ : Submodule S M))) i
-      ⟨e i • x, Submodule.smul_mem_pointwise_smul _ _ _ trivial⟩, ?_⟩⟩
+  -- component of a sum outright; only surjectivity goes through Mathlib.
+  refine ⟨fun z w hzw => DFinsupp.ext fun j => Subtype.ext ?_, ?_⟩
   · replace hzw : DirectSum.coeLinearMap (fun i => e i • (⊤ : Submodule S M)) z
         = DirectSum.coeLinearMap (fun i => e i • (⊤ : Submodule S M)) w := hzw
     rw [← smul_coeLinearMap_smul_top he z j, ← smul_coeLinearMap_smul_top he w j, hzw]
-  · simp_rw [map_sum, DirectSum.coeAddMonoidHom_of, ← Finset.sum_smul, hs, one_smul]
+  · exact (LinearMap.range_eq_top
+      (f := DirectSum.coeLinearMap fun i => e i • (⊤ : Submodule S M))).1 (by
+        rw [DirectSum.range_coeLinearMap, iSup_smul_top_eq_top_of_sum_eq_one hs])
 
 /-- **Orthogonal idempotents adding up to the identity split a module.** If the endomorphisms `p i`
 satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up to the identity
 (so that each `p i` is idempotent), then the ranges of the `p i` form an internal direct sum. This
 is `TauCeti.isInternal_smul_top_of_sum_eq_one` for the action of the endomorphisms on `M`. -/
-theorem DirectSum.isInternal_range_of_sum_eq {p : ι → M →ₗ[S] M} (s : Finset ι)
+theorem isInternal_range_of_sum_eq {p : ι → M →ₗ[S] M} (s : Finset ι)
     (hpq : ∀ i j, i ≠ j → ∀ y, p i (p j y) = 0)
     (hsum : ∀ y, ∑ i ∈ s, p i y = y) : DirectSum.IsInternal fun i => LinearMap.range (p i) := by
   simp_rw [← Module.End.smul_top_eq_range]
