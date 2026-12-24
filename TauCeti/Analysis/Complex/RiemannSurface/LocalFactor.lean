@@ -325,7 +325,6 @@ variable {ρ : X → ℝ}
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- A point of the total space lies on the graph of a local factor on `V` exactly when its base
 point lies in `V` and its value is the factor value there. -/
-@[simp]
 theorem mem_range_graph_iff {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f V)
     (e : LocalFactorSpace ρ) :
     e ∈ Set.range hf.graph ↔ proj e ∈ V ∧ value e = f (proj e) :=

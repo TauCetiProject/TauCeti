@@ -103,7 +103,6 @@ theorem isOpen_range_graph (D : GraphCover M F G E) {f : M → F} {V : Set M} (h
 
 /-- A point of the total space lies on the graph of a local section on `V` exactly when its
 projection lies in `V` and its value is the section value there. -/
-@[simp]
 theorem mem_range_graph_iff (D : GraphCover M F G E) {f : M → F} {V : Set M} (hf : D.P f V)
     (e : E) : e ∈ Set.range (D.graph hf) ↔ D.proj e ∈ V ∧ D.value e = f (D.proj e) := by
   constructor
