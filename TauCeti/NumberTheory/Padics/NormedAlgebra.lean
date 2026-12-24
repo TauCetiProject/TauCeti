@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Degree
-public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-import TauCeti.Analysis.Normed.Group.Ultra
+public import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!
@@ -24,12 +22,9 @@ spectral norm, so an element `x` whose minimal polynomial has degree `d` and con
 any algebraic element `x` over `ℚ_[p]` with `‖x‖ < 1` satisfies `‖x‖ ^ d ≤ p⁻¹`.
 
 In any normed field extension of `ℚ_[p]`, an element `π` with `‖π‖ ^ e = ‖p‖` behaves like a
-uniformizer: the nonzero terms `aᵢ πⁱ`, `i < e`, have pairwise distinct norms. More generally, in
-any seminormed ring with multiplicative norm and `‖π‖ ^ (d * e) = c⁻¹` for some `0 < c ≠ 1`, the
-terms `bᵢ πⁱ`, `i < e`, have pairwise distinct norms when every `‖bᵢ‖ ^ d` lies in `c ^ ℤ`; this
-applies to coefficients in a subfield of degree `d` over `ℚ_[p]`, a relative expansion. In the
-ultrametric case, it follows that each term of a polynomial `D` with `deg D < e` at such a point
-is bounded by the value of `D`.
+uniformizer: the nonzero terms `aᵢ πⁱ`, `i < e`, have pairwise distinct norms. This is the case
+`d = 1`, `c = p` of `TauCeti.pairwise_norm_mul_pow_ne`, which also applies to coefficients in a
+subfield of degree `d` over `ℚ_[p]`, a relative expansion.
 
 ## Main results
 
@@ -37,13 +32,8 @@ is bounded by the value of `D`.
   powers of the nonzero norms lie in `p ^ ℤ`.
 * `TauCeti.norm_pow_natDegree_minpoly_le`: an algebraic element `x` over `ℚ_[p]` with `‖x‖ < 1`
   satisfies `‖x‖ ^ (minpoly ℚ_[p] x).natDegree ≤ (p : ℝ)⁻¹`.
-* `TauCeti.pairwise_norm_mul_pow_ne`: if `‖π‖ ^ (d * e) = c⁻¹` with `0 < c ≠ 1` and every
-  `‖bᵢ‖ ^ d` lies in `c ^ ℤ`, the terms `bᵢ πⁱ` (`i < e`) have pairwise distinct norms.
 * `TauCeti.pairwise_norm_smul_pow_ne`: if `‖π‖ ^ e = p⁻¹`, the nonzero terms `aᵢ πⁱ`
   (`aᵢ ∈ ℚ_[p]`, `i < e`) have pairwise distinct norms.
-* `TauCeti.norm_coeff_mul_pow_le_norm_eval`: in an ultrametric seminormed ring with multiplicative
-  norm, if `‖x‖ ^ e = q` with `0 < q ≠ 1` and the nonzero coefficients of `D`, `deg D < e`, have
-  norms in `q ^ ℤ`, then `‖D_i x ^ i‖ ≤ ‖D (x)‖` for every `i`.
 
 ## Provenance
 
@@ -90,34 +80,6 @@ theorem norm_pow_natDegree_minpoly_le {p : ℕ} [Fact p.Prime] {K : Type*} [Norm
     simpa [← hcoeff] using pow_lt_one₀ (norm_nonneg x) hnorm hpos
   simpa [hcoeff] using (Padic.norm_lt_pow_iff_norm_le_pow_sub_one _ 0).mp hlt
 
-/-- **Distinct norms of the terms of a relative `π`-adic expansion.** In a seminormed ring with
-multiplicative norm, let `0 < c`, `c ≠ 1` and `‖π‖ ^ (d * e) = c⁻¹`. If the coefficients `bᵢ`,
-`i < e`, satisfy `‖bᵢ‖ ^ d ∈ c ^ ℤ`, then the terms `bᵢ πⁱ` have pairwise distinct norms: the
-`d e`-th power of the norm of `bᵢ πⁱ` is `c⁻¹ ^ (e (-kᵢ) + i)` when `‖bᵢ‖ ^ d = c ^ kᵢ`, and these
-exponents differ modulo `e`. -/
-theorem pairwise_norm_mul_pow_ne {L : Type*} [SeminormedRing L] [NormMulClass L]
-    [NormOneClass L] {c : ℝ} (hc0 : 0 < c) (hc : c ≠ 1) {π : L} {d e : ℕ}
-    (hπ : ‖π‖ ^ (d * e) = c⁻¹) {b : ℕ → L} {s : Finset ℕ}
-    (hs : ∀ i ∈ s, i < e ∧ ∃ k : ℤ, ‖b i‖ ^ d = c ^ k) :
-    (s : Set ℕ).Pairwise fun i j ↦ ‖b i * π ^ i‖ ≠ ‖b j * π ^ j‖ := by
-  have key (i : ℕ) (k : ℤ) (hk : ‖b i‖ ^ d = c ^ k) :
-      ‖b i * π ^ i‖ ^ (d * e) = c⁻¹ ^ ((e : ℤ) * (-k) + i) := by
-    have hπi : (‖π‖ ^ i) ^ (d * e) = c⁻¹ ^ i := by rw [pow_right_comm, hπ]
-    rw [norm_mul, norm_pow, mul_pow, hπi, pow_mul, hk, ← zpow_natCast (c ^ k), ← zpow_mul,
-      zpow_add₀ (inv_ne_zero hc0.ne'), zpow_natCast, inv_zpow',
-      show -((e : ℤ) * -k) = k * e by ring]
-  intro i hi j hj hij h
-  obtain ⟨hie, ki, hki⟩ := hs i hi
-  obtain ⟨hje, kj, hkj⟩ := hs j hj
-  have h' := congrArg (· ^ (d * e)) h
-  simp only [key i ki hki, key j kj hkj] at h'
-  have h_mod := congrArg (· % (e : ℤ)) (zpow_right_injective₀ (inv_pos.mpr hc0)
-    (inv_ne_one.mpr hc) h')
-  simp only [Int.mul_add_emod_self_left] at h_mod
-  rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hie),
-    Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hje)] at h_mod
-  exact hij (by exact_mod_cast h_mod)
-
 /-- **Distinct norms of the terms of a `π`-adic expansion.** In a normed field extension of
 `ℚ_[p]`, if `‖π‖ ^ e = p⁻¹`, the nonzero terms `aᵢ πⁱ`, `i < e`, of a `ℚ_p`-combination of
 powers of `π` have pairwise distinct norms: the norm of `aᵢ πⁱ` is `‖π‖ ^ (e v(aᵢ) + i)`, and
@@ -131,31 +93,5 @@ theorem pairwise_norm_smul_pow_ne {p : ℕ} [Fact p.Prime] {K : Type*} [NormedFi
     (by exact_mod_cast (Fact.out : p.Prime).one_lt.ne') (by rwa [one_mul])
     fun i hi ↦ ⟨(hs i hi).1, -(a i).valuation, ?_⟩
   rw [pow_one, norm_algebraMap', Padic.norm_eq_zpow_neg_valuation (hs i hi).2]
-
-open Polynomial in
-/-- **The terms of a polynomial at a point of norm `q ^ (1 / e)`.** In an ultrametric seminormed
-ring with multiplicative norm, let `‖x‖ ^ e = q` with `0 < q`, `q ≠ 1`, and let every coefficient
-of `D` be `0` or have norm an integer power of `q`. If `deg D < e`, then the terms `D_i x ^ i`,
-`D_i ≠ 0`, have pairwise distinct norms (`TauCeti.pairwise_norm_mul_pow_ne`), so `‖D (x)‖` is at
-least the norm of each term. -/
-theorem norm_coeff_mul_pow_le_norm_eval {K : Type*} [SeminormedRing K] [NormMulClass K]
-    [NormOneClass K] [IsUltrametricDist K] {e : ℕ} {q : ℝ} (hq0 : 0 < q) (hq1 : q ≠ 1) {x : K}
-    (hx : ‖x‖ ^ e = q) {D : K[X]} (hD : D.natDegree < e)
-    (hc : ∀ i, D.coeff i = 0 ∨ ∃ m : ℤ, ‖D.coeff i‖ = q ^ m) (i : ℕ) :
-    ‖D.coeff i‖ * ‖x‖ ^ i ≤ ‖D.eval x‖ := by
-  rw [← norm_pow, ← norm_mul]
-  by_cases hi : i ∈ D.support
-  swap
-  · rw [notMem_support_iff.mp hi, zero_mul, norm_zero]
-    exact norm_nonneg _
-  have hs (l : ℕ) (hl : l ∈ D.support) : l < e ∧ ∃ k : ℤ, ‖D.coeff l‖ ^ 1 = q⁻¹ ^ k := by
-    refine ⟨(le_natDegree_of_mem_supp l hl).trans_lt hD, ?_⟩
-    obtain h | ⟨m, hm⟩ := hc l
-    · exact absurd h (mem_support_iff.mp hl)
-    exact ⟨-m, by rw [pow_one, hm, inv_zpow', neg_neg]⟩
-  have hne := pairwise_norm_mul_pow_ne (inv_pos.mpr hq0) (inv_ne_one.mpr hq1) (d := 1) (π := x)
-    (by rw [one_mul, hx, inv_inv]) hs
-  rw [eval_eq_sum, sum_def, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi⟩ hne]
-  exact Finset.le_sup' (fun l ↦ ‖D.coeff l * x ^ l‖) hi
 
 end TauCeti

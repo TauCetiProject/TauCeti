@@ -9,8 +9,8 @@ public import TauCeti.NumberTheory.Padics.Complex.KummerChart.Basic
 public import TauCeti.RingTheory.Perfectoid.Chart.Presentation
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Analysis.Polynomial.DominantTerm
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.NumberTheory.Padics.NormedAlgebra
 
 /-!
 # The different bound of a Kummer chart
@@ -131,7 +131,7 @@ theorem eval_derivative_dvd_of_monic
   have hcoeff : D.coeff (c.e - 1) = c.e := by
     rw [hDdef, ← hdeg, coeff_map, coeff_derivative_natDegree_sub_one, hmon.leadingCoeff, one_mul,
       map_natCast]
-  have key := norm_coeff_mul_pow_le_norm_eval
+  have key := norm_coeff_mul_pow_le_norm_eval_of_natDegree_lt
     (norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
     (PadicComplex.norm_p_lt_one p).ne c.norm_untilt_uniformizer_pow hD hc (c.e - 1)
   rw [hcoeff, ← heval] at key
