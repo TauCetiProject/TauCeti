@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassGroup.Equiv
 
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.RingTheory.ClassGroup.Basic
 import TauCeti.RingTheory.FractionalIdeal.Operations
 import TauCeti.RingTheory.Invariant.Basic
@@ -59,7 +60,7 @@ variable [IsDomain R]
 
 /-- The **ambiguous ideal classes**: the classes fixed by the ring automorphism `σ`. -/
 noncomputable def ambiguousSubgroup (σ : R ≃+* R) : Subgroup (ClassGroup R) :=
-  MonoidHom.eqLocus (ClassGroup.mulEquiv σ).toMonoidHom (MonoidHom.id _)
+  TauCeti.fixedSubgroup (ClassGroup.mulEquiv σ).toMonoidHom
 
 /-- An ideal class is ambiguous exactly when `σ` fixes it. -/
 @[simp] theorem mem_ambiguousSubgroup {σ : R ≃+* R} {C : ClassGroup R} :
@@ -69,9 +70,9 @@ noncomputable def ambiguousSubgroup (σ : R ≃+* R) : Subgroup (ClassGroup R) :
 /-- The **strongly ambiguous ideal classes**: the classes of the invertible fractional ideals fixed
 by the ring automorphism `σ`. -/
 noncomputable def stronglyAmbiguousSubgroup (σ : R ≃+* R) : Subgroup (ClassGroup R) :=
-  (MonoidHom.eqLocus (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv
-      (FractionRing R) (FractionRing R) σ).toMulEquiv).toMonoidHom (MonoidHom.id _)).map
-    (ClassGroup.mk (FractionRing R))
+  (TauCeti.fixedSubgroup (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv
+    (FractionRing R) (FractionRing R) σ).toMulEquiv).toMonoidHom).map
+      (ClassGroup.mk (FractionRing R))
 
 /-- An automorphism of the fractional ideals fixes the unit `J` exactly when it fixes the fractional
 ideal `J`. -/
@@ -83,13 +84,13 @@ private theorem mapEquiv_ringEquivOfRingEquiv_eq_self_iff {K : Type*} [Field K] 
 
 /-- Membership in the subgroup of `stronglyAmbiguousSubgroup`, for any fraction field: `σ` fixes the
 fractional ideal `J`. -/
-private theorem mem_eqLocus_mapEquiv_iff {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    {σ : R ≃+* R} {J : (FractionalIdeal R⁰ K)ˣ} :
-    J ∈ MonoidHom.eqLocus (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K K σ).toMulEquiv
-        ).toMonoidHom (MonoidHom.id _) ↔
+private theorem mem_fixedSubgroup_mapEquiv_iff {K : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] {σ : R ≃+* R} {J : (FractionalIdeal R⁰ K)ˣ} :
+    J ∈ TauCeti.fixedSubgroup (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K K σ
+        ).toMulEquiv).toMonoidHom ↔
       FractionalIdeal.ringEquivOfRingEquiv K K σ (J : FractionalIdeal R⁰ K) = J := by
-  rw [MonoidHom.mem_eqLocus, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    MonoidHom.id_apply, mapEquiv_ringEquivOfRingEquiv_eq_self_iff]
+  rw [TauCeti.mem_fixedSubgroup, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    mapEquiv_ringEquivOfRingEquiv_eq_self_iff]
 
 /-- A fixed invertible fractional ideal can be moved to any other fraction field. -/
 private theorem exists_fixed_mk_eq (K₁ K₂ : Type*) [Field K₁] [Field K₂] [Algebra R K₁]
@@ -117,18 +118,16 @@ theorem mem_stronglyAmbiguousSubgroup {K : Type*} [Field K] [Algebra R K] [IsFra
         ClassGroup.mk K J = C := by
   constructor
   · rintro ⟨J, hJ, rfl⟩
-    exact exists_fixed_mk_eq _ K J (mem_eqLocus_mapEquiv_iff.1 hJ)
+    exact exists_fixed_mk_eq _ K J (mem_fixedSubgroup_mapEquiv_iff.1 hJ)
   · rintro ⟨J, hJ, rfl⟩
     obtain ⟨J', hJ', h⟩ := exists_fixed_mk_eq K (FractionRing R) J hJ
-    exact ⟨J', mem_eqLocus_mapEquiv_iff.2 hJ', h⟩
+    exact ⟨J', mem_fixedSubgroup_mapEquiv_iff.2 hJ', h⟩
 
 /-- Strongly ambiguous ideal classes are ambiguous. -/
 theorem stronglyAmbiguousSubgroup_le (σ : R ≃+* R) :
-    stronglyAmbiguousSubgroup σ ≤ ambiguousSubgroup σ := by
-  intro C hC
-  obtain ⟨J, hJ, rfl⟩ := (mem_stronglyAmbiguousSubgroup (K := FractionRing R)).1 hC
-  rw [mem_ambiguousSubgroup, ClassGroup.mulEquiv_mk (FractionRing R),
-    mapEquiv_ringEquivOfRingEquiv_eq_self_iff.2 hJ]
+    stronglyAmbiguousSubgroup σ ≤ ambiguousSubgroup σ :=
+  TauCeti.map_fixedSubgroup_le (ClassGroup.mk (FractionRing R))
+    (MonoidHom.ext fun J => (ClassGroup.mulEquiv_mk (FractionRing R) σ J).symm)
 
 end Domain
 
@@ -166,25 +165,20 @@ private theorem exists_ideal_map_eq_self {K : Type*} [Field K] [Algebra R K] [Is
     rw [mul_comm, ← hb, TauCeti.orbitProd_def]
     exact Finset.prod_ne_zero_iff.2 fun g _ =>
       (smul_ne_zero_iff_ne g).2 (nonZeroDivisors.coe_ne_zero _)
-  let u : Kˣ := Units.mk0 (algebraMap R K (b * a))
-    ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hne)
-  let I : Ideal R := Ideal.span {b} * (J : FractionalIdeal R⁰ K).num
+  have hne' : algebraMap R K (b * a) ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hne
+  let u : Kˣ := Units.mk0 (algebraMap R K (b * a)) hne'
+  obtain ⟨I, hI'⟩ :=
+    FractionalIdeal.exists_mk0_eq_toPrincipalIdeal_mul J hne' (dvd_mul_left a b)
   have hI : ((toPrincipalIdeal R K u * J : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
-      I := by
-    rw [Units.val_mul, coe_toPrincipalIdeal, FractionalIdeal.coeIdeal_mul,
-      FractionalIdeal.coeIdeal_span_singleton, ← FractionalIdeal.den_mul_self_eq_num',
-      ← mul_assoc, ← map_mul, ← map_mul]
-    simp only [u, a, Units.val_mk0]
-  have hI0 : I ∈ (Ideal R)⁰ := mem_nonZeroDivisors_iff_ne_zero.2 fun h0 =>
-    (toPrincipalIdeal R K u * J).ne_zero (by rw [hI, h0]; simp)
+      (I : Ideal R) := by
+    rw [← hI', FractionalIdeal.coe_mk0]
   have hu : IsFractionRing.ringEquivOfRingEquiv σ (u : K) = (u : K) := by
     simp only [u, Units.val_mk0, IsFractionRing.ringEquivOfRingEquiv_algebraMap, hfix]
-  refine ⟨⟨I, hI0⟩, (FractionalIdeal.coeIdeal_inj (K := K)).1 ?_, ?_⟩
+  refine ⟨I, (FractionalIdeal.coeIdeal_inj (K := K)).1 ?_, ?_⟩
   · rw [← FractionalIdeal.ringEquivOfRingEquiv_coeIdeal K K, ← hI, Units.val_mul, map_mul, hJ,
       coe_toPrincipalIdeal, FractionalIdeal.ringEquivOfRingEquiv_spanSingleton, hu]
-  · have : FractionalIdeal.mk0 K ⟨I, hI0⟩ = toPrincipalIdeal R K u * J :=
-      Units.ext (by rw [FractionalIdeal.coe_mk0, hI])
-    rw [← ClassGroup.mk_mk0 K, this, map_mul, ClassGroup.mk_toPrincipalIdeal, one_mul]
+  · rw [← ClassGroup.mk_mk0 K, hI', map_mul, ClassGroup.mk_toPrincipalIdeal, one_mul]
 
 /-- For a ring automorphism `σ` of finite order, a class is strongly ambiguous exactly when it is
 the class of a nonzero ideal `I` of `R` with `σ I = I`. -/

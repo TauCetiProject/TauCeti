@@ -49,6 +49,8 @@ semistable objects of phase `φ`.
 
 * `TauCeti.HNFiltration.exists_n_eq_zero_iff`: an object has a Harder–Narasimhan filtration with
   no factors exactly when it is zero.
+* `TauCeti.HNFiltration.exists_castSucc_lt_iff_lt_phase`: every filtration has a step separating
+  its factors of phase greater than a given `φ` from those of phase at most `φ`.
 * `TauCeti.HNFiltration.comp_ι_injective`: postcomposition with `Eᵢ → E` is injective on maps
   from an object with no nonzero map to `Aⱼ⟦-1⟧` for any factor `Aⱼ` with `i ≤ j`.
 * `TauCeti.Slicing.ext`: a slicing is determined by its slices.
@@ -512,6 +514,24 @@ def truncate (F : HNFiltration P E) (k : Fin (F.n + 1)) : HNFiltration P (F.obj 
   exists_distTriang i := F.exists_distTriang (Fin.castLE (Nat.le_of_lt_succ k.isLt) i)
   not_isZero_factor i := F.not_isZero_factor _
   mem_factor i := F.mem_factor _
+
+/-- **Cutting a filtration at a phase.** For every real `φ`, some step `Eₖ` of a
+Harder–Narasimhan filtration separates the factors of phase greater than `φ`, those before it, from
+the factors of phase at most `φ`, those after it. The truncation `F.truncate k` is then a filtration
+of `Eₖ` whose phases are the phases of `F` greater than `φ`. -/
+theorem exists_castSucc_lt_iff_lt_phase (F : HNFiltration P E) (φ : ℝ) :
+    ∃ k : Fin (F.n + 1), ∀ i : Fin F.n, i.castSucc < k ↔ φ < F.phase i := by
+  classical
+  -- `k` is the first index that is `n` or the index of a factor of phase at most `φ`
+  have hp : ∃ m, m = F.n ∨ ∃ hm : m < F.n, F.phase ⟨m, hm⟩ ≤ φ := ⟨F.n, Or.inl rfl⟩
+  refine ⟨⟨Nat.find hp, Nat.lt_succ_of_le (Nat.find_min' hp (Or.inl rfl))⟩, fun i ↦ ⟨fun hi ↦ ?_,
+    fun hi ↦ Fin.lt_def.2 (lt_of_not_ge fun hk ↦ ?_)⟩⟩
+  · have := Nat.find_min hp (m := i) hi
+    simp only [not_or, not_exists, not_le] at this
+    exact this.2 i.isLt
+  · rcases Nat.find_spec hp with h | ⟨h, h'⟩
+    · exact absurd i.isLt (by simp only [Fin.val_castSucc] at hk; omega)
+    · exact hi.not_ge ((F.phase_strictAnti.antitone (Fin.le_def.2 hk)).trans h')
 
 section mapPhase
 
