@@ -26,6 +26,11 @@ generate the unit ideal, the induced map `Ω[A⁄k] → A` is surjective, and `S
 In characteristic `2` the quotient exists even though `Ω[A⁄k]` has the torsion relation `x² dx = 0`
 (`cuspX_sq_smul_D_cuspX_eq_zero`, in `LocallyFreeQuotient.Cusp.Basic`), so a locally free quotient
 of the differentials need not come from the differentials themselves being locally free.
+
+## References
+
+* A. Nobile, *Some properties of the Nash blowing-up*, Pacific J. Math. 60 (1975), 297–305,
+  Examples 1 and 2.
 -/
 
 public section
@@ -89,27 +94,29 @@ theorem cuspDerivation_cuspY : cuspDerivation u v h (cuspY k) = v := by
 
 /-- The linear map `Ω[A⁄k] → A^1` on the differentials of the cusp ring with `dx ↦ u` and
 `dy ↦ v`. -/
-def cuspQuotient : Ω[CuspRing k⁄k] →ₗ[CuspRing k] (Fin 1 → CuspRing k) :=
+def cuspDifferentialsMap : Ω[CuspRing k⁄k] →ₗ[CuspRing k] (Fin 1 → CuspRing k) :=
   LinearMap.pi fun _ ↦ (cuspDerivation u v h).liftKaehlerDifferential
 
 /-- The map `Ω[A⁄k] → A^1` sends `dx` to `u`. -/
 @[simp]
-theorem cuspQuotient_D_cuspX : cuspQuotient u v h (D k (CuspRing k) (cuspX k)) = fun _ ↦ u := by
+theorem cuspDifferentialsMap_D_cuspX :
+    cuspDifferentialsMap u v h (D k (CuspRing k) (cuspX k)) = fun _ ↦ u := by
   funext j
-  simp [cuspQuotient]
+  simp [cuspDifferentialsMap]
 
 /-- The map `Ω[A⁄k] → A^1` sends `dy` to `v`. -/
 @[simp]
-theorem cuspQuotient_D_cuspY : cuspQuotient u v h (D k (CuspRing k) (cuspY k)) = fun _ ↦ v := by
+theorem cuspDifferentialsMap_D_cuspY :
+    cuspDifferentialsMap u v h (D k (CuspRing k) (cuspY k)) = fun _ ↦ v := by
   funext j
-  simp [cuspQuotient]
+  simp [cuspDifferentialsMap]
 
 variable {u v}
 
 /-- If `u` and `v` generate the unit ideal, the map `Ω[A⁄k] → A^1` with `dx ↦ u` and `dy ↦ v` is
 surjective. -/
-theorem cuspQuotient_surjective (huv : IsCoprime u v) :
-    Function.Surjective (cuspQuotient u v h) := fun w ↦ by
+theorem cuspDifferentialsMap_surjective (huv : IsCoprime u v) :
+    Function.Surjective (cuspDifferentialsMap u v h) := fun w ↦ by
   obtain ⟨a, b, hab⟩ := huv
   refine ⟨w 0 • (a • D k (CuspRing k) (cuspX k) + b • D k (CuspRing k) (cuspY k)),
     funext fun j ↦ ?_⟩
@@ -121,7 +128,7 @@ quotient of rank `1` of the differentials of the cusp. -/
 theorem hasLocallyFreeQuotientOfDifferentials_cusp (huv : IsCoprime u v) :
     HasLocallyFreeQuotientOfDifferentials k (Spec (.of (CuspRing k))) 1 :=
   hasLocallyFreeQuotientOfDifferentials_Spec_of_surjective k (.of (CuspRing k)) _
-    (cuspQuotient_surjective h huv)
+    (cuspDifferentialsMap_surjective h huv)
 
 /-- **The cusp over a field of characteristic `2` has a locally free quotient of rank `1` of its
 differentials**: `dx ↦ 0`, `dy ↦ 1`. -/

@@ -112,9 +112,7 @@ theorem isIso_nashBlowupHom_iff_of_isPureDimensional [IsReduced X] (hd : IsPureD
 /-- The Nash blowup of a smooth scheme pure of dimension `d` over a field is trivial. -/
 theorem isIso_nashBlowupHom_of_smooth [Smooth (X ↘ Spec (.of k))] (hd : IsPureDimensional d X) :
     IsIso (nashBlowupHom k X d) :=
-  have : SmoothOfRelativeDimension d (X ↘ Spec (.of k)) := by
-    rw [← smoothLocusOfDim_eq_top_iff, smoothLocusOfDim_eq_smoothLocus hd]
-    exact Scheme.Hom.smoothLocus_eq_top _
+  have := smoothOfRelativeDimension_of_isPureDimensional k hd
   inferInstance
 
 /-- **Nobile's theorem.** Let `X` be a scheme, locally of finite type and pure of dimension `d` over

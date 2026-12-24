@@ -90,7 +90,10 @@ isomorphism if `F` itself is finite locally free of rank `r` on all of `X`.
 ## References
 
 * A. Nobile, *Notes on Nash modification*, arXiv:2404.09102, Section 3, for the Nash
-  modification of a sheaf as the closure of the graph of `σ_U` in the Grassmannian.
+  modification of a sheaf as the closure of the graph of `σ_U` in the Grassmannian, and Section 2,
+  for the triviality criterion.
+* D. Duarte and L. Núñez-Betancourt, *Nash blowups in prime characteristic*, Rev. Mat. Iberoam. 38
+  (2022), Lemma 2.4, for a locally free quotient obtained from a trivial Nash blowup.
 * G. González-Sprinberg, *Résolution de Nash des points doubles rationnels*, Ann. Inst. Fourier
   32 (1982), 111–178, §1.1.
 * A. Nobile, *Some properties of the Nash blowing-up*, Pacific J. Math. 60 (1975), 297–305.

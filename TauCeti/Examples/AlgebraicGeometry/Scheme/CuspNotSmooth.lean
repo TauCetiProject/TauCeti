@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
+public import TauCeti.Examples.AlgebraicGeometry.Modules.LocallyFreeQuotient.Cusp.Basic
 public import TauCeti.RingTheory.Syntomic.FittingIdeal
 public import TauCeti.RingTheory.Kaehler.Hypersurface
+public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.RingTheory.Kaehler.Polynomial
 
 /-!
@@ -22,6 +24,10 @@ partial derivatives `-3 x ^ 2` and `2 y`; both vanish at the origin.
 Over a perfect field `k`, the closed-point criterion
 `AlgebraicGeometry.Scheme.Hom.smooth_iff_isRegularLocalRing_closedPoints` then gives some closed
 point of `Spec A` whose local ring is not regular (`exists_not_isRegularLocalRing`).
+
+The isomorphism `mvCuspRingEquiv` identifies `A` with the presentation `(k[x])[y] / (y ^ 2 - x ^ 3)`
+of `TauCeti.CuspDifferentialsExample`, whose spectrum is therefore not smooth either
+(`not_smooth_cusp`).
 -/
 
 public section
@@ -29,6 +35,7 @@ public section
 noncomputable section
 
 open AlgebraicGeometry MvPolynomial KaehlerDifferential
+open TauCeti.CuspDifferentialsExample (cuspPolynomial cuspX cuspY cuspX_def cuspY_def cuspY_sq)
 
 namespace TauCeti.CuspNotSmoothExample
 
@@ -101,5 +108,64 @@ theorem exists_not_isRegularLocalRing [PerfectField k] :
     HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
   by_contra! h
   exact not_smooth_toBase k ((Scheme.Hom.smooth_iff_isRegularLocalRing_closedPoints _).mpr h)
+
+/-- The presentations `k[x, y]/(y² − x³)` and `(k[x])[y]/(y² − x³)` of the cusp ring agree. -/
+def mvCuspRingEquiv : CuspRing k ≃ₐ[k] CuspDifferentialsExample.CuspRing k :=
+  .ofAlgHom
+    (Ideal.Quotient.liftₐ _ (aeval ![cuspX k, cuspY k]) fun a ha ↦ by
+      obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
+      simp [cuspY_sq])
+    (AdjoinRoot.liftAlgHom _ (Polynomial.aeval (Ideal.Quotient.mk _ (X 0)))
+      (Ideal.Quotient.mk _ (X 1)) (by
+        rw [cuspPolynomial, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C,
+          RingHom.coe_coe, Polynomial.aeval_X_pow]
+        rw [← map_pow, ← map_pow, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
+        exact Ideal.mem_span_singleton_self _))
+    (by
+      ext
+      · simp only [AlgHom.comp_apply, AdjoinRoot.liftAlgHom_of, Polynomial.aeval_X,
+          AdjoinRoot.coe_ofAlgHom, Ideal.Quotient.liftₐ_apply]
+        exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp [cuspX_def])
+      · simp only [AlgHom.comp_apply, AdjoinRoot.liftAlgHom_root, Ideal.Quotient.liftₐ_apply]
+        exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp [cuspY_def]))
+    (Ideal.Quotient.algHom_ext _ (algHom_ext fun i ↦ by
+      simp only [AlgHom.comp_apply, Ideal.Quotient.liftₐ_apply]
+      refine (congrArg _ (Ideal.Quotient.lift_mk _ _ _)).trans ?_
+      fin_cases i <;> simp [cuspX_def, cuspY_def]))
+
+/-- The isomorphism of presentations sends the class of `x` to `x`. -/
+@[simp]
+theorem mvCuspRingEquiv_mk_X_zero :
+    mvCuspRingEquiv k (Ideal.Quotient.mk _ (X 0)) = cuspX k := by
+  -- The map is induced by the evaluation at `(x, y)`, by definition.
+  change aeval ![cuspX k, cuspY k] (X 0) = _
+  simp
+
+/-- The isomorphism of presentations sends the class of `y` to `y`. -/
+@[simp]
+theorem mvCuspRingEquiv_mk_X_one :
+    mvCuspRingEquiv k (Ideal.Quotient.mk _ (X 1)) = cuspY k := by
+  -- The map is induced by the evaluation at `(x, y)`, by definition.
+  change aeval ![cuspX k, cuspY k] (X 1) = _
+  simp
+
+/-- The inverse isomorphism of presentations sends `x` to the class of `x`. -/
+@[simp]
+theorem mvCuspRingEquiv_symm_cuspX :
+    (mvCuspRingEquiv k).symm (cuspX k) = Ideal.Quotient.mk _ (X 0) := by
+  simp [AlgEquiv.symm_apply_eq]
+
+/-- The inverse isomorphism of presentations sends `y` to the class of `y`. -/
+@[simp]
+theorem mvCuspRingEquiv_symm_cuspY :
+    (mvCuspRingEquiv k).symm (cuspY k) = Ideal.Quotient.mk _ (X 1) := by
+  simp [AlgEquiv.symm_apply_eq]
+
+/-- **Check.** The cusp, presented as `Spec (k[x])[y]/(y² − x³)`, is not smooth over `k`. -/
+theorem not_smooth_cusp :
+    ¬ Smooth (Spec (.of (CuspDifferentialsExample.CuspRing k)) ↘ Spec (.of k)) := fun h ↦ by
+  have h' : Algebra.Smooth k (CuspDifferentialsExample.CuspRing k) :=
+    RingHom.smooth_algebraMap.mp (HasRingHomProperty.Spec_iff (P := @Smooth) |>.mp h)
+  exact not_smooth k (.of_equiv (mvCuspRingEquiv k).symm)
 
 end TauCeti.CuspNotSmoothExample
