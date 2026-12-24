@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Normed
-import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
+import TauCeti.Analysis.Matrix.Frobenius.Projection
 
 /-!
 # The Riemannian gradient on the Stiefel manifold and the skew stationarity measure
@@ -55,26 +54,12 @@ Symmetric and skew-symmetric parts are written out as `(1 / 2 : ℝ) • (M + M�
 
 public section
 
-open scoped Matrix.Norms.Frobenius RealInnerProductSpace
+open scoped Matrix.Norms.Frobenius
 
 namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n] {X : Matrix m n ℝ}
   (G : Matrix m n ℝ)
-
-/-- The squared Frobenius norm of the symmetric part of a square real matrix. -/
-private theorem frobenius_norm_half_smul_add_transpose_sq {k : Type*} [Fintype k]
-    (A : Matrix k k ℝ) : ‖(1 / 2 : ℝ) • (A + Aᵀ)‖ ^ 2 = (‖A‖ ^ 2 + ⟪A, Aᵀ⟫) / 2 := by
-  rw [norm_smul, mul_pow, norm_add_sq_real, frobenius_norm_transpose, Real.norm_eq_abs,
-    abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-  ring
-
-/-- The squared Frobenius norm of the skew-symmetric part of a square real matrix. -/
-private theorem frobenius_norm_half_smul_sub_transpose_sq {k : Type*} [Fintype k]
-    (A : Matrix k k ℝ) : ‖(1 / 2 : ℝ) • (A - Aᵀ)‖ ^ 2 = (‖A‖ ^ 2 - ⟪A, Aᵀ⟫) / 2 := by
-  rw [norm_smul, mul_pow, norm_sub_sq_real, frobenius_norm_transpose, Real.norm_eq_abs,
-    abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-  ring
 
 /-- The gradient expansion: `‖G - X S‖² = ‖G‖² - ‖S‖²` for `S = sym (Xᵀ * G)`, since
 `⟪G, X S⟫ = ⟪Xᵀ * G, S⟫ = ‖S‖²`. -/
@@ -83,28 +68,12 @@ private theorem frobenius_norm_sub_mul_sym_sq_eq_sub (hX : Xᵀ * X = 1) :
       ‖G‖ ^ 2 - ‖(1 / 2 : ℝ) • (Xᵀ * G + Gᵀ * X)‖ ^ 2 := by
   have hMt : (Xᵀ * G)ᵀ = Gᵀ * X := by rw [transpose_mul, transpose_transpose]
   have hXc : Xᴴ * X = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
+  have hS := frobenius_norm_half_smul_add_conjTranspose_sq (Xᵀ * G)
+  rw [conjTranspose_eq_transpose_of_trivial, RCLike.re_to_real] at hS
   rw [norm_sub_sq_real, frobenius_norm_mul_of_conjTranspose_mul_self_eq_one hXc,
     ← frobenius_inner_conjTranspose_mul_left, conjTranspose_eq_transpose_of_trivial, ← hMt,
-    real_inner_smul_right, inner_add_right, real_inner_self_eq_norm_sq,
-    frobenius_norm_half_smul_add_transpose_sq]
+    real_inner_smul_right, inner_add_right, real_inner_self_eq_norm_sq, hS]
   ring
-
-/-- Pythagoras for the normal component: `‖G‖² = ‖Xᵀ * G‖² + ‖G - X * (Xᵀ * G)‖²`. -/
-private theorem frobenius_norm_sq_eq_add_normal (hX : Xᵀ * X = 1) :
-    ‖G‖ ^ 2 = ‖Xᵀ * G‖ ^ 2 + ‖G - X * (Xᵀ * G)‖ ^ 2 := by
-  have hXc : Xᴴ * X = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
-  have h := (X.isStarProjection_mul_conjTranspose_of_conjTranspose_mul_self_eq_one
-    hXc).frobenius_norm_sq_eq_add G
-  rwa [conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc,
-    frobenius_norm_mul_of_conjTranspose_mul_self_eq_one hXc] at h
-
-omit [DecidableEq n] in
-/-- Moving `X` across the Frobenius inner product: `⟪G Xᵀ, (G Xᵀ)ᵀ⟫ = ⟪Xᵀ G, (Xᵀ G)ᵀ⟫`. -/
-private theorem inner_mul_transpose_transpose_eq (X : Matrix m n ℝ) :
-    ⟪G * Xᵀ, (G * Xᵀ)ᵀ⟫ = ⟪Xᵀ * G, (Xᵀ * G)ᵀ⟫ := by
-  rw [transpose_mul, transpose_mul, transpose_transpose,
-    ← conjTranspose_eq_transpose_of_trivial X, ← frobenius_inner_conjTranspose_mul_left,
-    ← Matrix.mul_assoc, frobenius_inner_mul_conjTranspose_left]
 
 /-- **The Riemannian gradient on the Stiefel manifold.** For `Xᵀ * X = 1`, the squared Frobenius
 norm of `G - X * sym (Xᵀ * G)` is the squared norm of `skew (Xᵀ * G)` plus that of the normal
@@ -112,11 +81,15 @@ component `G - X * (Xᵀ * G)`. -/
 theorem frobenius_norm_sub_mul_sym_sq (hX : Xᵀ * X = 1) :
     ‖G - X * ((1 / 2 : ℝ) • (Xᵀ * G + Gᵀ * X))‖ ^ 2 =
       ‖(1 / 2 : ℝ) • (Xᵀ * G - Gᵀ * X)‖ ^ 2 + ‖G - X * (Xᵀ * G)‖ ^ 2 := by
-  have hMt : (Xᵀ * G)ᵀ = Gᵀ * X := by rw [transpose_mul, transpose_transpose]
-  have hS := frobenius_norm_half_smul_add_transpose_sq (Xᵀ * G)
-  have hK := frobenius_norm_half_smul_sub_transpose_sq (Xᵀ * G)
+  have hMt : (Xᵀ * G)ᴴ = Gᵀ * X := by
+    rw [conjTranspose_eq_transpose_of_trivial, transpose_mul, transpose_transpose]
+  have hXc : Xᴴ * X = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
+  have hS := frobenius_norm_half_smul_add_conjTranspose_sq (Xᵀ * G)
+  have hK := frobenius_norm_half_smul_sub_conjTranspose_sq (Xᵀ * G)
+  have hP := frobenius_norm_sq_eq_add_of_conjTranspose_mul_self_eq_one hXc G
   rw [hMt] at hS hK
-  linarith [frobenius_norm_sub_mul_sym_sq_eq_sub G hX, frobenius_norm_sq_eq_add_normal G hX]
+  rw [conjTranspose_eq_transpose_of_trivial] at hP
+  linarith [frobenius_norm_sub_mul_sym_sq_eq_sub G hX]
 
 /-- **The skew stationarity measure.** For `Xᵀ * X = 1`, the squared Frobenius norm of
 `skew (G * Xᵀ)` is the squared norm of `skew (Xᵀ * G)` plus half that of the normal component
@@ -125,12 +98,18 @@ theorem frobenius_norm_skew_mul_transpose_sq (hX : Xᵀ * X = 1) :
     ‖(1 / 2 : ℝ) • (G * Xᵀ - (G * Xᵀ)ᵀ)‖ ^ 2 =
       ‖(1 / 2 : ℝ) • (Xᵀ * G - Gᵀ * X)‖ ^ 2 + ‖G - X * (Xᵀ * G)‖ ^ 2 / 2 := by
   have hMt : (Xᵀ * G)ᵀ = Gᵀ * X := by rw [transpose_mul, transpose_transpose]
+  have hXc : Xᴴ * X = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
   have hN : ‖G * Xᵀ‖ = ‖G‖ := frobenius_norm_mul_of_mul_conjTranspose_self_eq_one
     (by rwa [conjTranspose_eq_transpose_of_trivial, transpose_transpose]) G
-  have hK := frobenius_norm_half_smul_sub_transpose_sq (Xᵀ * G)
+  have hI := frobenius_inner_mul_conjTranspose_self_conjTranspose G X
+  have hL := frobenius_norm_half_smul_sub_conjTranspose_sq (G * Xᵀ)
+  have hK := frobenius_norm_half_smul_sub_conjTranspose_sq (Xᵀ * G)
+  have hP := frobenius_norm_sq_eq_add_of_conjTranspose_mul_self_eq_one hXc G
+  simp only [conjTranspose_eq_transpose_of_trivial, RCLike.re_to_real] at hI hL hK hP
+  rw [hI, hMt, hN] at hL
   rw [hMt] at hK
-  rw [frobenius_norm_half_smul_sub_transpose_sq, hN, inner_mul_transpose_transpose_eq, hMt]
-  linarith [frobenius_norm_sq_eq_add_normal G hX]
+  rw [hL]
+  linarith
 
 /-- For `Xᵀ * X = 1`, half the squared Frobenius norm of the Riemannian gradient
 `G - X * sym (Xᵀ * G)` is at most the squared norm of `skew (G * Xᵀ)`. Equality holds when

@@ -56,6 +56,11 @@ and the inner product together.
   `Matrix.frobenius_inner_conjTranspose_right` — `⟪A, Bᴴ⟫ = conj ⟪Aᴴ, B⟫`.
 * `Matrix.frobenius_inner_conjTranspose_mul_self` — `⟪Sᴴ * S, Yᴴ * Y⟫ = ‖S * Yᴴ‖ ^ 2`, so the
   inner product of two positive matrices has non-negative real part.
+* `Matrix.frobenius_inner_mul_conjTranspose_self_conjTranspose` —
+  `⟪G * Xᴴ, (G * Xᴴ)ᴴ⟫ = ⟪Xᴴ * G, (Xᴴ * G)ᴴ⟫`.
+* `Matrix.frobenius_norm_half_smul_add_conjTranspose_sq` and
+  `Matrix.frobenius_norm_half_smul_sub_conjTranspose_sq` — the squared norms of the Hermitian and
+  skew-Hermitian parts of `A` are `(‖A‖² ± Re ⟪A, Aᴴ⟫) / 2`.
 * `Matrix.frobenius_real_inner_eq_re_inner` — the real inner product is the real part of the
   scalar inner product, hence is `Re tr(Aᴴ * B)`.
 * `Matrix.frobenius_real_inner_one_right` — the real inner product with the identity matrix is
@@ -425,6 +430,29 @@ theorem frobenius_norm_mul_of_mul_conjTranspose_self_eq_one {p : Type*} [Fintype
   rw [← frobenius_norm_conjTranspose, conjTranspose_mul,
     frobenius_norm_mul_of_conjTranspose_mul_self_eq_one (by rwa [conjTranspose_conjTranspose]),
     frobenius_norm_conjTranspose]
+
+/-- Moving a factor across the Frobenius inner product of a matrix with its conjugate transpose:
+`⟪G * Xᴴ, (G * Xᴴ)ᴴ⟫ = ⟪Xᴴ * G, (Xᴴ * G)ᴴ⟫`, both being `⟪G, X * Gᴴ * X⟫`. -/
+theorem frobenius_inner_mul_conjTranspose_self_conjTranspose (G X : Matrix m n 𝕜) :
+    ⟪G * Xᴴ, (G * Xᴴ)ᴴ⟫_𝕜 = ⟪Xᴴ * G, (Xᴴ * G)ᴴ⟫_𝕜 := by
+  rw [frobenius_inner_mul_conjTranspose_left, frobenius_inner_conjTranspose_mul_left,
+    conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+
+/-- The squared Frobenius norm of the Hermitian part `(A + Aᴴ) / 2` of a square matrix is
+`(‖A‖² + Re ⟪A, Aᴴ⟫) / 2`. -/
+theorem frobenius_norm_half_smul_add_conjTranspose_sq (A : Matrix n n 𝕜) :
+    ‖(1 / 2 : ℝ) • (A + Aᴴ)‖ ^ 2 = (‖A‖ ^ 2 + RCLike.re ⟪A, Aᴴ⟫_𝕜) / 2 := by
+  rw [norm_smul, mul_pow, norm_add_sq (𝕜 := 𝕜), frobenius_norm_conjTranspose, Real.norm_eq_abs,
+    abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  ring
+
+/-- The squared Frobenius norm of the skew-Hermitian part `(A - Aᴴ) / 2` of a square matrix is
+`(‖A‖² - Re ⟪A, Aᴴ⟫) / 2`. -/
+theorem frobenius_norm_half_smul_sub_conjTranspose_sq (A : Matrix n n 𝕜) :
+    ‖(1 / 2 : ℝ) • (A - Aᴴ)‖ ^ 2 = (‖A‖ ^ 2 - RCLike.re ⟪A, Aᴴ⟫_𝕜) / 2 := by
+  rw [norm_smul, mul_pow, norm_sub_sq (𝕜 := 𝕜), frobenius_norm_conjTranspose, Real.norm_eq_abs,
+    abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  ring
 
 /-- The Frobenius norm of a matrix with a single entry is the norm of that entry. -/
 @[simp]
