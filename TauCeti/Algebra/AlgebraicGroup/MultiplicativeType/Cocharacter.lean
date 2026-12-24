@@ -76,15 +76,6 @@ private noncomputable def geometricCharacterFGEquiv (T : MultiplicativeTypeCommH
     CommHopfAlgCat.geometricCharacterGroup T.obj.obj ≃* geometricCharacterFG T :=
   MulEquiv.refl _
 
-private theorem baseChange_groupLike_span_eq_top (T : MultiplicativeTypeCommHopfAlgCat k) :
-    Submodule.span (AlgebraicClosure k)
-        (Set.range (_root_.GroupLike.val (R := AlgebraicClosure k)
-          (A := FiniteTypeCommHopfAlgCat.baseChange
-            (K := AlgebraicClosure k) T.obj))) = ⊤ := by
-  rw [← Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top]
-  exact (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).1 <|
-    (multiplicativeTypeCommHopfAlgProperty_iff k T.obj).1 T.property
-
 /-- The canonical reconstruction of the geometric coordinate algebra from its
 geometric characters. -/
 private noncomputable def geometricCoordinateIso (T : MultiplicativeTypeCommHopfAlgCat k) :
@@ -93,7 +84,7 @@ private noncomputable def geometricCoordinateIso (T : MultiplicativeTypeCommHopf
   ObjectProperty.isoMk _ <| _root_.CommHopfAlgCat.isoMk <|
     TauCeti.GroupLike.evaluationBialgEquiv (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) T.obj)
-      (baseChange_groupLike_span_eq_top T)
+      T.property.span_groupLike_algebraicClosure_eq_top
 
 @[simp]
 private theorem geometricCoordinateIso_hom_single (T : MultiplicativeTypeCommHopfAlgCat k)
@@ -104,7 +95,7 @@ private theorem geometricCoordinateIso_hom_single (T : MultiplicativeTypeCommHop
   -- expose that wrapper boundary so the evaluation lemma can rewrite its application.
   change TauCeti.GroupLike.evaluationBialgEquiv (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) T.obj)
-        (baseChange_groupLike_span_eq_top T)
+        T.property.span_groupLike_algebraicClosure_eq_top
           (_root_.MonoidAlgebra.single x 1) = x.val
   rw [TauCeti.GroupLike.evaluationBialgEquiv_apply,
     GroupLike.liftGroupLikeBialgHom_single, one_smul]
