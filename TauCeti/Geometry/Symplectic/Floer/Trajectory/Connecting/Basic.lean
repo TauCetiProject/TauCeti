@@ -1,0 +1,233 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Action
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
+import TauCeti.Analysis.Sobolev.Strip.Translation
+import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
+
+/-!
+# Connecting trajectories of the Floer equation
+
+Let `(V, ω)` be a finite-dimensional symplectic vector space, `H` a time-dependent Hamiltonian and
+`J_t(x)` a time-dependent family of almost complex structures. The Floer differential counts the
+finite-energy solutions `u : ℝ × ℝ → V` of
+
+`∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0`,
+
+of period one in `t`, whose loops `u(s, ·)` converge uniformly to a one-periodic orbit `x₀` as
+`s → -∞` and to `x₁` as `s → ∞`. This file bundles these conditions, together with the confinement
+of `u` to a set `K`, into the predicate `TauCeti.SymplecticForm.IsConnectingTrajectory`, and
+records the facts that follow at once.
+
+The data do not depend on `s`, so the translates `(s, t) ↦ u(s + c, t)` of a connecting trajectory
+are connecting trajectories with the same ends
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.comp_add_right`). If the ends are different, the
+trajectory is not stationary
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_apply_ne_apply_zero`). The actions of the
+loops of `u` tend to the actions of the ends
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_hamiltonianAction_atBot` and
+`TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_hamiltonianAction_atTop`), since the
+derivative of `u` is bounded: the symplectic form of a vector space is exact, so no sphere bubbles
+off.
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 1, on connecting orbits and their energy.
+-/
+
+public section
+
+open Filter Function MeasureTheory Set Topology
+open scoped NNReal
+
+namespace TauCeti.SymplecticForm
+
+section Defs
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- `ω.IsConnectingTrajectory H J K x₀ x₁ u` says that `u` is a smooth finite-energy solution of the
+Floer equation `∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` on the plane, of period one in `t` and
+with values in `K`, whose loops `u(s, ·)` converge uniformly to `x₀` as `s → -∞` and to `x₁` as
+`s → ∞`. -/
+structure IsConnectingTrajectory (ω : SymplecticForm V) (H : ℝ → V → ℝ)
+    (J : ℝ → V → AlmostComplexStructure V) (K : Set V) (x₀ x₁ : ℝ → V) (u : ℝ × ℝ → V) :
+    Prop where
+  /-- The trajectory is smooth. -/
+  contDiff : ContDiff ℝ (⊤ : ℕ∞) u
+  /-- The loops of the trajectory have period one. -/
+  periodic : ∀ s, Periodic (fun t ↦ u (s, t)) 1
+  /-- The trajectory takes values in `K`. -/
+  mem : ∀ z, u z ∈ K
+  /-- The trajectory solves the Floer equation, in the form `(du - X_H ⊗ dt)^{0,1} = 0`. -/
+  isComplexLinearMap : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+    (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)
+  /-- The trajectory has finite energy. -/
+  lintegral_floerEnergyDensity_ne_top : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+    ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤
+  /-- The loops converge uniformly to `x₀` at the negative end. -/
+  tendstoUniformly_atBot : TendstoUniformly (fun s t ↦ u (s, t)) x₀ atBot
+  /-- The loops converge uniformly to `x₁` at the positive end. -/
+  tendstoUniformly_atTop : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop
+
+namespace IsConnectingTrajectory
+
+variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
+  {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
+
+/-- A connecting trajectory is of class `C^n` for every natural number `n`. -/
+theorem contDiff_nat (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (n : ℕ) : ContDiff ℝ n u :=
+  h.contDiff.of_le (mod_cast le_top)
+
+/-- A connecting trajectory is a zero of the Floer operator. -/
+theorem floerOperator_eq_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (z : ℝ × ℝ) :
+    ω.floerOperator (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun w ↦ H w.2) u z = 0 := by
+  simpa [floerOperator_def] using
+    (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (h.isComplexLinearMap z)
+
+/-- The negative end of a connecting trajectory in a closed set `K` lies in `K`. -/
+theorem left_mem (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hK : IsClosed K) (t : ℝ) :
+    x₀ t ∈ K :=
+  hK.mem_of_tendsto (h.tendstoUniformly_atBot.tendsto_at t) (.of_forall fun _ ↦ h.mem _)
+
+/-- The positive end of a connecting trajectory in a closed set `K` lies in `K`. -/
+theorem right_mem (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hK : IsClosed K) (t : ℝ) :
+    x₁ t ∈ K :=
+  hK.mem_of_tendsto (h.tendstoUniformly_atTop.tendsto_at t) (.of_forall fun _ ↦ h.mem _)
+
+/-- The negative end of a connecting trajectory has period one. -/
+theorem left_periodic (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) : Periodic x₀ 1 := fun t ↦
+  tendsto_nhds_unique (h.tendstoUniformly_atBot.tendsto_at (t + 1))
+    ((h.tendstoUniformly_atBot.tendsto_at t).congr fun s ↦ (h.periodic s t).symm)
+
+/-- The positive end of a connecting trajectory has period one. -/
+theorem right_periodic (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) : Periodic x₁ 1 := fun t ↦
+  tendsto_nhds_unique (h.tendstoUniformly_atTop.tendsto_at (t + 1))
+    ((h.tendstoUniformly_atTop.tendsto_at t).congr fun s ↦ (h.periodic s t).symm)
+
+/-- **Translates of connecting trajectories are connecting trajectories**, with the same ends. -/
+theorem comp_add_right (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (c : ℝ) :
+    ω.IsConnectingTrajectory H J K x₀ x₁ fun z ↦ u (z + (c, 0)) where
+  contDiff := h.contDiff.comp (contDiff_id.add contDiff_const)
+  periodic s t := by simpa using h.periodic (s + c) t
+  mem _ := h.mem _
+  isComplexLinearMap z := isComplexLinearMap_perturbedFDeriv_comp_add_right c z
+    (h.isComplexLinearMap _)
+  lintegral_floerEnergyDensity_ne_top := by
+    have hE := h.lintegral_floerEnergyDensity_ne_top
+    simp only [floerEnergyDensity_cylindrical_comp_add_right]
+    have hmp := StripSobolev.measurePreserving_add_strip c
+    have hemb : MeasurableEmbedding fun z : ℝ × ℝ ↦ z + (c, 0) :=
+      (MeasurableEquiv.addRight ((c, 0) : ℝ × ℝ)).measurableEmbedding
+    have := hmp.lintegral_comp_emb hemb fun z ↦
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
+    exact this.trans_ne hE
+  tendstoUniformly_atBot U hU := by
+    simpa using (tendsto_atBot_add_const_right _ c tendsto_id).eventually
+      (h.tendstoUniformly_atBot U hU)
+  tendstoUniformly_atTop U hU := by
+    simpa using (tendsto_atTop_add_const_right _ c tendsto_id).eventually
+      (h.tendstoUniformly_atTop U hU)
+
+/-- A connecting trajectory between different orbits is not stationary. -/
+theorem exists_apply_ne_apply_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hne : x₀ ≠ x₁) :
+    ∃ s t, u (s, t) ≠ u (0, t) := by
+  by_contra! hst
+  refine hne (funext fun t ↦ ?_)
+  have hbot := h.tendstoUniformly_atBot.tendsto_at t
+  have htop := h.tendstoUniformly_atTop.tendsto_at t
+  simp only [hst] at hbot htop
+  exact (tendsto_nhds_unique hbot tendsto_const_nhds).trans
+    (tendsto_nhds_unique tendsto_const_nhds htop)
+
+/-- The derivative `∂_s u` of a connecting trajectory that is not stationary does not
+vanish identically. -/
+theorem exists_fderiv_apply_one_zero_ne_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hns : ∃ s t, u (s, t) ≠ u (0, t)) : ∃ z, fderiv ℝ u z (1, 0) ≠ 0 := by
+  by_contra! hz
+  obtain ⟨s, t, hst⟩ := hns
+  refine hst (is_const_of_deriv_eq_zero (𝕜 := ℝ) (f := fun s ↦ u (s, t)) (fun s ↦ ?_) (fun s ↦ ?_)
+    s 0)
+  · exact ((h.contDiff_nat 1).differentiable (by simp) (s, t)).comp s (by fun_prop)
+  · exact (hasDerivAt_slice_left ((h.contDiff_nat 1).differentiable (by simp) (s, t))).deriv.trans
+      (hz _)
+
+end IsConnectingTrajectory
+
+end Defs
+
+namespace IsConnectingTrajectory
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
+  {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
+
+/-- The derivative of a connecting trajectory in a compact set is bounded: no sphere bubbles off
+in a vector space, so its finite energy bounds its derivative. -/
+theorem exists_forall_norm_fderiv_le (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
+    ∃ L, ∀ z, ‖fderiv ℝ u z‖ ≤ L := by
+  obtain ⟨L, hL⟩ := ω.exists_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le hH hHper
+    hJ hK hJt (∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)).toReal
+  exact ⟨L, hL h.contDiff (fun s t ↦ h.periodic s t) h.isComplexLinearMap h.mem
+    (ENNReal.ofReal_toReal h.lintegral_floerEnergyDensity_ne_top).ge⟩
+
+/-- The actions of the loops of a connecting trajectory tend to the action of its negative end. -/
+theorem tendsto_hamiltonianAction_atBot (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t) :
+    Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atBot
+      (𝓝 (ω.hamiltonianAction H x₀)) := by
+  obtain ⟨L, hL⟩ := h.exists_forall_norm_fderiv_le hH hHper hJ hK hJt
+  exact ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH.continuous (h.contDiff_nat 1)
+    (fun s ↦ by simpa using h.periodic s 0) hL
+    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le one_le_two) hx₀)
+    (by simpa using h.left_periodic 0) h.tendstoUniformly_atBot
+
+/-- The actions of the loops of a connecting trajectory tend to the action of its positive end. -/
+theorem tendsto_hamiltonianAction_atTop (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) :
+    Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H x₁)) := by
+  obtain ⟨L, hL⟩ := h.exists_forall_norm_fderiv_le hH hHper hJ hK hJt
+  exact ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH.continuous (h.contDiff_nat 1)
+    (fun s ↦ by simpa using h.periodic s 0) hL
+    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le one_le_two) hx₁)
+    (by simpa using h.right_periodic 0) h.tendstoUniformly_atTop
+
+/-- **The energy of a connecting trajectory** is the difference of the actions of its ends. -/
+theorem lintegral_floerEnergyDensity_eq (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (ω.hamiltonianAction H x₁ - ω.hamiltonianAction H x₀) :=
+  ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction (J := fun z ↦ J z.2 (u z))
+    (fun z _ ↦ hJt _ _ (h.mem z)) (hH.of_le one_le_two) isOpen_univ
+    (h.contDiff_nat 2).contDiffOn (subset_univ _) (fun s ↦ by simpa using h.periodic s 0)
+    (fun z _ ↦ by
+      simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (h.isComplexLinearMap z))
+    (h.tendsto_hamiltonianAction_atBot hH hHper hJ hK hJt hx₀)
+    (h.tendsto_hamiltonianAction_atTop hH hHper hJ hK hJt hx₁)
+
+end IsConnectingTrajectory
+
+end TauCeti.SymplecticForm
