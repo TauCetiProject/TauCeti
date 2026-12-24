@@ -10,12 +10,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Analysis.Convex.Measure
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Topology.Order.OpenInterval
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 
 /-!
 # The sharp Poincaré–Wirtinger inequality for log-concave measures on an interval
@@ -81,10 +80,11 @@ private theorem hasDerivAt_neg_mul_tan {a b k : ℝ} (hk : 0 < k) (hkab : k * (b
 /-- The pointwise inequality behind the weighted estimate, with `P = exp ψ`, `Q = exp (-ψ)`,
 `p = ψ'` and `q = ψ''`: a sum of squares is nonnegative. -/
 private theorem mul_sq_sub_le_of_mul_eq_one {k P Q p q c U u u' : ℝ} (hk : 0 < k) (hP : 0 < P)
-    (hQ : 0 < Q) (hPQ : P * Q = 1) (hq : q ≤ 0) :
+    (hPQ : P * Q = 1) (hq : q ≤ 0) :
     P * u ^ 2 - (k ^ 2)⁻¹ * (P * u' ^ 2) ≤ 2 * (P * u * u + U * u') -
       ((-k ^ 2 - c ^ 2 + q / 2) * (U ^ 2 * Q) +
         (c + p / 2) * (2 * U * (P * u) * Q + U ^ 2 * (Q * -p))) := by
+  have hQ : 0 < Q := pos_of_mul_pos_right (hPQ ▸ one_pos) hP.le
   have h1 : 0 ≤ P * (u - (c + p / 2) * U * Q) ^ 2 := by positivity
   have h2 : 0 ≤ (k ^ 2)⁻¹ * (P * (u' + k ^ 2 * U * Q) ^ 2) := by positivity
   have h3 : 0 ≤ (p ^ 2 / 4 - q / 2) * (U ^ 2 * Q) :=
@@ -142,7 +142,7 @@ private theorem mul_integral_exp_mul_sq_le_of_integral_eq_zero {a b k : ℝ} (ha
       (Continuous.intervalIntegrable (by fun_prop) _ _),
       intervalIntegral.integral_const_mul, sub_nonpos] at hint
     rwa [← le_inv_mul_iff₀ (by positivity)]
-  · exact mul_sq_sub_le_of_mul_eq_one hk (Real.exp_pos _) (Real.exp_pos _)
+  · exact mul_sq_sub_le_of_mul_eq_one hk (Real.exp_pos _)
       (by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]) (hψ'' t (Ioo_subset_Icc_self ht))
 
 /-- The inequality for a smooth log-concave weight, in a form homogeneous in the weight. -/
@@ -153,38 +153,27 @@ private theorem mul_variance_exp_le {a b k : ℝ} (hab : a ≤ b)
     k ^ 2 * ((∫ t in a..b, Real.exp (ψ t)) * (∫ t in a..b, Real.exp (ψ t) * v t ^ 2) -
         (∫ t in a..b, Real.exp (ψ t) * v t) ^ 2) ≤
       (∫ t in a..b, Real.exp (ψ t)) * ∫ t in a..b, Real.exp (ψ t) * v' t ^ 2 := by
-  rcases hab.eq_or_lt with rfl | hab'
-  · simp
   have hψc : Continuous ψ := continuous_iff_continuousAt.2 fun t ↦ (hψ t).continuousAt
   have hvc : Continuous v := continuous_iff_continuousAt.2 fun t ↦ (hv t).continuousAt
-  set M := ∫ t in a..b, Real.exp (ψ t) with hM
-  set A := ∫ t in a..b, Real.exp (ψ t) * v t with hA
-  have hMpos : 0 < M := intervalIntegral.intervalIntegral_pos_of_pos
-    (Continuous.intervalIntegrable (by fun_prop) _ _) (fun t ↦ Real.exp_pos _) hab'
-  have h0 : ∫ t in a..b, Real.exp (ψ t) * (v t - A / M) = 0 := by
-    simp only [mul_sub]
-    rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_mul_const,
-      ← hM, ← hA, mul_div_cancel₀ _ hMpos.ne', sub_self]
+  -- Weighted integrals are integrals with respect to the measure with density `exp ψ`.
+  set ν := (volume.restrict (Ioc a b)).withDensity fun t ↦ ENNReal.ofReal (Real.exp (ψ t))
+  have hint (w : ℝ → ℝ) : ∫ t, w t ∂ν = ∫ t in a..b, Real.exp (ψ t) * w t := by
+    rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), intervalIntegral.integral_of_le hab]
+    simp only [ENNReal.toReal_ofReal (Real.exp_nonneg _), smul_eq_mul]
+  have hfin : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal
+    (Continuous.integrableOn_Ioc (by fun_prop)).hasFiniteIntegral
+  have hv2 : MemLp v 2 ν := by
+    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hvc.continuousOn (s := Icc a b))
+    exact .of_bound hvc.aestronglyMeasurable C <| (withDensity_absolutelyContinuous _ _).ae_le <|
+      (ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun t ht ↦ hC t (Ioc_subset_Icc_self ht))
   have h := mul_integral_exp_mul_sq_le_of_integral_eq_zero hab hk hkab hψ hψ' hψ''
-    (fun t ↦ (hv t).sub_const (A / M)) hv' h0
-  have hsq : ∫ t in a..b, Real.exp (ψ t) * (v t - A / M) ^ 2 =
-      (∫ t in a..b, Real.exp (ψ t) * v t ^ 2) - A ^ 2 / M := by
-    have hexp (t : ℝ) : Real.exp (ψ t) * (v t - A / M) ^ 2 =
-        Real.exp (ψ t) * v t ^ 2 - A / M * (Real.exp (ψ t) * v t) -
-          A / M * (Real.exp (ψ t) * (v t - A / M)) := by ring
-    simp only [hexp]
-    rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _),
-      intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, h0, ← hA]
-    ring
-  rw [hsq] at h
-  calc k ^ 2 * (M * (∫ t in a..b, Real.exp (ψ t) * v t ^ 2) - A ^ 2)
-      = M * (k ^ 2 * ((∫ t in a..b, Real.exp (ψ t) * v t ^ 2) - A ^ 2 / M)) := by
-        field_simp
-    _ ≤ _ := by gcongr
+    (fun t ↦ (hv t).sub_const (⨍ s, v s ∂ν)) hv' (by rw [← hint, integral_sub_average])
+  have hvar := measureReal_univ_mul_integral_norm_sub_average_sq hv2
+  have hM : ν.real univ = ∫ t in a..b, Real.exp (ψ t) := by simpa using hint fun _ ↦ 1
+  simp only [Real.norm_eq_abs, sq_abs, hint, hM] at hvar
+  rw [← hvar, mul_left_comm]
+  exact mul_le_mul_of_nonneg_left h (hM ▸ measureReal_nonneg)
 
 /-! ### Continuous concave exponents -/
 
@@ -192,13 +181,10 @@ private theorem mul_variance_exp_le {a b k : ℝ} (hab : a ≤ b)
 private theorem integral_comp_add_mul_eq_div {g Γ : ℝ → ℝ} (hg : Continuous g)
     (hΓ : ∀ t, HasDerivAt Γ (g t) t) {h : ℝ} (hh : h ≠ 0) (t : ℝ) :
     ∫ s in (0 : ℝ)..1, g (t + h * s) = (Γ (t + h) - Γ t) / h := by
-  have hd (s : ℝ) : HasDerivAt (fun s ↦ Γ (t + h * s) / h) (g (t + h * s)) s := by
-    have h1 : HasDerivAt (fun s ↦ t + h * s) h s := by
-      simpa using ((hasDerivAt_id s).const_mul h).const_add t
-    exact (((hΓ _).comp s h1).div_const h).congr_deriv (by field_simp)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s)
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  simp [sub_div]
+  have h1 := intervalIntegral.integral_unitInterval_deriv_eq_sub (f := Γ) (f' := g) (z₀ := t)
+    (z₁ := h) (by fun_prop) fun s _ ↦ hΓ _
+  simp only [smul_eq_mul, mul_comm _ h] at h1
+  rw [eq_div_iff hh, mul_comm, h1]
 
 /-- The iterated average of a continuous function over intervals of length `h`. -/
 private noncomputable def doubleAverage (ψ : ℝ → ℝ) (h t : ℝ) : ℝ :=
@@ -280,108 +266,6 @@ private theorem mul_variance_exp_le_of_concaveOn {a b b' k : ℝ} (hab : a ≤ b
 
 /-! ### Measures with a log-concave density -/
 
-/-- A nonzero measure with a log-concave density `f`, carried by `[a, b]`, is carried by the
-interior of the support of `f`, which is an open interval inside `[a, b]`. -/
-private theorem LogConcave.exists_Ioo_eq_interior_support {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
-    (h0 : volume.withDensity f ≠ 0) {a b : ℝ} (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b) :
-    ∃ α β, a ≤ α ∧ α < β ∧ β ≤ b ∧ interior (Function.support f) = Ioo α β ∧
-      (volume.withDensity f).restrict (Ioo α β) = volume.withDensity f := by
-  set I := interior (Function.support f)
-  have hconv : Convex ℝ I := hf.convex_support.interior
-  have hnull : ∀ᵐ t ∂volume.withDensity f, t ∈ I := by
-    rw [ae_withDensity_iff hf.measurable]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1
-      (hf.convex_support.addHaar_frontier volume)] with t ht hft
-    by_contra htI
-    exact ht ⟨subset_closure hft, htI⟩
-  have hne : I.Nonempty := by
-    by_contra hemp
-    rw [not_nonempty_iff_eq_empty] at hemp
-    exact h0 (ae_eq_bot.1 (by simpa [hemp] using hnull))
-  have hsub : I ⊆ Icc a b := by
-    have hz : volume (I ∩ (Icc a b)ᶜ) = 0 := by
-      rw [measure_eq_zero_iff_ae_notMem]
-      filter_upwards [(ae_withDensity_iff hf.measurable).1 hsupp] with t ht h
-      exact h.2 (ht (interior_subset h.1))
-    have := (isOpen_interior.inter isClosed_Icc.isOpen_compl).measure_eq_zero_iff volume |>.1 hz
-    exact fun t ht ↦ by_contra fun h ↦ (this ▸ (⟨ht, h⟩ : t ∈ I ∩ (Icc a b)ᶜ) : t ∈ (∅ : Set ℝ))
-  have hIoo : I = Ioo (sInf I) (sSup I) :=
-    hconv.isPreconnected.eq_Ioo_csInf_csSup_of_isOpen isOpen_interior hne
-      (bddBelow_Icc.mono hsub) (bddAbove_Icc.mono hsub)
-  have hlt : sInf I < sSup I := by
-    rw [hIoo] at hne
-    exact nonempty_Ioo.1 hne
-  refine ⟨sInf I, sSup I, le_csInf hne fun t ht ↦ (hsub ht).1, hlt,
-    csSup_le hne fun t ht ↦ (hsub ht).2, hIoo, ?_⟩
-  rw [← hIoo]
-  exact Measure.restrict_eq_self_of_ae_mem hnull
-
-/-- A concave function on a bounded open interval is bounded above. -/
-private theorem exists_forall_le_of_concaveOn_Ioo {α β : ℝ} (hαβ : α < β) {ψ : ℝ → ℝ}
-    (hψ : ConcaveOn ℝ (Ioo α β) ψ) : ∃ C, ∀ t ∈ Ioo α β, ψ t ≤ C := by
-  obtain ⟨p, hp⟩ := exists_between hαβ
-  obtain ⟨q, hq⟩ := exists_between hp.1
-  obtain ⟨r, hr⟩ := exists_between hp.2
-  set A := (ψ p - ψ q) / (p - q)
-  set B := (ψ r - ψ p) / (r - p)
-  refine ⟨ψ p + (|A| + |B|) * (β - α), fun t ht ↦ ?_⟩
-  have hA := abs_nonneg A
-  have hB := abs_nonneg B
-  -- The graph lies below the secants through `q, p` and through `p, r`, continued beyond `p`.
-  rcases lt_trichotomy t p with h | rfl | h
-  · have hs := hψ.slope_anti_adjacent ht ⟨hp.1.trans hr.1, hr.2⟩ h hr.1
-    rw [le_div_iff₀ (sub_pos.2 h)] at hs
-    nlinarith [neg_abs_le B, ht.1, ht.2, hp.1, hp.2]
-  · nlinarith
-  · have hs := hψ.slope_anti_adjacent ⟨hq.1, hq.2.trans hp.2⟩ ht hq.2 h
-    rw [div_le_iff₀ (sub_pos.2 h)] at hs
-    nlinarith [le_abs_self A, ht.1, ht.2, hp.1, hp.2]
-
-/-- An infinite measure with a log-concave density, carried by `[a, b]`, is `∞` times Lebesgue
-measure on an interval, so that the integral of every function has the default value `0`. -/
-private theorem LogConcave.integral_withDensity_eq_zero {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
-    {a b : ℝ} (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b)
-    (hinf : ¬IsFiniteMeasure (volume.withDensity f)) (w : ℝ → ℝ) :
-    ∫ t, w t ∂volume.withDensity f = 0 := by
-  have h0 : volume.withDensity f ≠ 0 := fun h ↦ hinf (h ▸ inferInstance)
-  obtain ⟨α, β, -, hαβ, -, hI, hres⟩ := hf.exists_Ioo_eq_interior_support h0 hsupp
-  rw [restrict_withDensity measurableSet_Ioo] at hres
-  by_cases htop : ∃ x, f x = ∞
-  · obtain ⟨x, hx⟩ := htop
-    have hconst : (volume.restrict (Ioo α β)).withDensity f =
-        (volume.restrict (Ioo α β)).withDensity fun _ ↦ ∞ :=
-      withDensity_congr_ae <| (ae_restrict_iff' measurableSet_Ioo).2 <| .of_forall fun t ht ↦
-        hf.eq_top_of_mem_interior_support hx (hI ▸ ht)
-    rw [← hres, hconst, withDensity_const, integral_smul_measure, ENNReal.toReal_top, zero_smul]
-  · push Not at htop
-    have hpos (t : ℝ) (ht : t ∈ Ioo α β) : f t ≠ 0 := interior_subset (hI ▸ ht)
-    obtain ⟨C, hC⟩ := exists_forall_le_of_concaveOn_Ioo hαβ
-      (hf.concaveOn_log_toReal (convex_Ioo α β) hpos fun t _ ↦ htop t)
-    refine absurd (hres ▸ isFiniteMeasure_withDensity (ne_top_of_le_ne_top ?_
-      (setLIntegral_mono measurable_const fun t ht ↦
-        show f t ≤ ENNReal.ofReal (Real.exp C) from ?_))) hinf
-    · rw [setLIntegral_const]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_Ioo_lt_top.ne
-    · rw [← ENNReal.ofReal_toReal (htop t)]
-      refine ENNReal.ofReal_le_ofReal ?_
-      rw [← Real.log_le_iff_le_exp (ENNReal.toReal_pos (hpos t ht) (htop t))]
-      exact hC t ht
-
-/-- A nonzero finite measure with a log-concave density `f`, carried by `[a, b]`, is carried by
-an open interval inside `[a, b]` on which `f` is positive and finite. -/
-private theorem LogConcave.exists_Ioo_of_withDensity {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
-    [IsFiniteMeasure (volume.withDensity f)] (h0 : volume.withDensity f ≠ 0) {a b : ℝ}
-    (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b) :
-    ∃ α β, a ≤ α ∧ α < β ∧ β ≤ b ∧ (∀ t ∈ Ioo α β, f t ≠ 0 ∧ f t ≠ ∞) ∧
-      (volume.withDensity f).restrict (Ioo α β) = volume.withDensity f := by
-  obtain ⟨α, β, haα, hαβ, hβb, hI, hres⟩ := hf.exists_Ioo_eq_interior_support h0 hsupp
-  refine ⟨α, β, haα, hαβ, hβb, fun t ht ↦ ⟨interior_subset (hI ▸ ht), fun htop ↦ ?_⟩, hres⟩
-  have : volume.withDensity f (Ioo α β) = ∞ := by
-    rw [withDensity_apply _ measurableSet_Ioo, setLIntegral_congr_fun measurableSet_Ioo
-        fun y hy ↦ hf.eq_top_of_mem_interior_support htop (hI ▸ hy), setLIntegral_const,
-      ENNReal.top_mul (isOpen_Ioo.measure_pos volume (nonempty_Ioo.2 hαβ)).ne']
-  exact measure_ne_top _ _ this
-
 /-- The inequality on a compact interval inside the open interval where the density is positive
 and finite. -/
 private theorem LogConcave.mul_variance_withDensity_le {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
@@ -424,24 +308,6 @@ end TauCeti
 namespace MeasureTheory.Measure
 
 open TauCeti
-
-/-- The integral of the squared deviation from the mean, with cleared denominators. -/
-private theorem integral_mul_integral_sub_average_sq {ν : Measure ℝ} [IsFiniteMeasure ν]
-    {v : ℝ → ℝ} (hv : MemLp v 2 ν) :
-    (∫ _, (1 : ℝ) ∂ν) * ∫ t, (v t - ⨍ s, v s ∂ν) ^ 2 ∂ν =
-      (∫ _, (1 : ℝ) ∂ν) * (∫ t, v t ^ 2 ∂ν) - (∫ t, v t ∂ν) ^ 2 := by
-  have hv1 : Integrable v ν := hv.integrable one_le_two
-  have hM : (∫ _, (1 : ℝ) ∂ν) * ⨍ s, v s ∂ν = ∫ t, v t ∂ν := by
-    simpa using measure_smul_average ν v
-  set m := ⨍ s, v s ∂ν
-  have hexp (t : ℝ) : (v t - m) ^ 2 = v t ^ 2 - (2 * m * v t - m ^ 2 * 1) := by ring
-  have h2 : Integrable (fun t ↦ 2 * m * v t) ν := hv1.const_mul _
-  have h3 : Integrable (fun _ ↦ m ^ 2 * (1 : ℝ)) ν := integrable_const _
-  have h23 : Integrable (fun t ↦ 2 * m * v t - m ^ 2 * 1) ν := h2.sub h3
-  simp only [hexp]
-  rw [integral_sub hv.integrable_sq h23, integral_sub h2 h3, integral_const_mul,
-    integral_const_mul, ← hM]
-  ring
 
 /-- The inequality with a constant `k` below the sharp one. -/
 private theorem mul_integral_mul_integral_sub_average_sq_le {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
@@ -489,8 +355,8 @@ theorem HasLogConcaveDensity.integral_sub_average_sq_le {ν : Measure ℝ}
   obtain ⟨f, -, hf, rfl⟩ := hasLogConcaveDensity_iff.1 hν
   by_cases hfin : IsFiniteMeasure (volume.withDensity f)
   swap
-  · rw [hf.integral_withDensity_eq_zero hsupp hfin, hf.integral_withDensity_eq_zero hsupp hfin,
-      mul_zero]
+  · rw [hf.integral_withDensity_eq_zero_of_not_isFiniteMeasure hsupp hfin,
+      hf.integral_withDensity_eq_zero_of_not_isFiniteMeasure hsupp hfin, mul_zero]
   obtain ⟨α, β, haα, hαβ, hβb, -⟩ := hf.exists_Ioo_of_withDensity h0 hsupp
   set ν := volume.withDensity f
   have hab : 0 < b - a := by linarith
@@ -509,7 +375,9 @@ theorem HasLogConcaveDensity.integral_sub_average_sq_le {ν : Measure ℝ}
     refine le_of_tendsto (((continuous_pow 2).mul continuous_const).continuousAt.tendsto.mono_left
       nhdsWithin_le_nhds : Tendsto (fun k : ℝ ↦ k ^ 2 * _) (𝓝[<] (Real.pi / (b - a))) _) ?_
     filter_upwards [Ioo_mem_nhdsLT hk0] with k hk
-    rw [integral_mul_integral_sub_average_sq hv2]
+    have hvar := measureReal_univ_mul_integral_norm_sub_average_sq hv2
+    simp only [Real.norm_eq_abs, sq_abs, show ν.real univ = ∫ _, (1 : ℝ) ∂ν by simp] at hvar
+    rw [hvar]
     exact mul_integral_mul_integral_sub_average_sq_le hf h0 hsupp hv hk.1
       ((lt_div_iff₀ hab).1 hk.2)
   rw [mul_left_comm, mul_le_mul_iff_right₀ hM, ← le_inv_mul_iff₀ (pow_pos hk0 2), ← inv_pow,

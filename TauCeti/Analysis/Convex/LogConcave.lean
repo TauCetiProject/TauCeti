@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 -- Proof-only: convexity of powers of a nonnegative convex function.
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.Analysis.Convex.Intrinsic
 
 /-!
 # Log-concave functions
@@ -70,8 +71,8 @@ Ralf Stephan.
 
 public section
 
-open Filter Set
-open scoped ENNReal Topology
+open Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -162,22 +163,15 @@ theorem eq_top_of_mem_interior_support {G : Type*} [AddCommGroup G] [Module ℝ 
     [TopologicalSpace G] [ContinuousAdd G] [ContinuousSMul ℝ G] {f : G → ℝ≥0∞}
     (hf : LogConcave f) {x y : G} (hx : f x = ∞) (hy : y ∈ interior (Function.support f)) :
     f y = ∞ := by
-  -- Move slightly from `y` away from `x`, staying in the support.
-  have hlim : Tendsto (fun s : ℝ ↦ y + s • (y - x)) (𝓝[>] 0) (𝓝 y) :=
-    (Continuous.tendsto' (by fun_prop) 0 y (by simp)).mono_left nhdsWithin_le_nhds
-  obtain ⟨s, hsupp, (hs : 0 < s)⟩ := ((hlim.eventually (mem_interior_iff_mem_nhds.1 hy)).and
-    self_mem_nhdsWithin).exists
-  have h := hf.rpow_mul_rpow_le (x := x) (y := y + s • (y - x)) (a := s / (1 + s))
-    (b := 1 / (1 + s)) (by positivity) (by positivity) (by field_simp; ring)
-  have heq : (s / (1 + s)) • x + (1 / (1 + s)) • (y + s • (y - x)) = y := by
-    match_scalars
-    · field_simp
-      ring
-    · field_simp
-  rw [heq, hx, ENNReal.top_rpow_of_pos (by positivity), ENNReal.top_mul] at h
+  -- Extend the segment from `x` to `y` slightly beyond `y`, staying in the support.
+  obtain ⟨z, hz, a, b, ha, hb, hab, rfl⟩ :=
+    exists_mem_and_mem_openSegment_of_mem_intrinsicInterior (interior_subset_intrinsicInterior hy)
+      (subset_affineSpan ℝ (Function.support f) (show f x ≠ 0 by simp [hx]))
+  have h := hf.rpow_mul_rpow_le (x := x) (y := z) ha.le hb.le hab
+  rw [hx, ENNReal.top_rpow_of_pos ha, ENNReal.top_mul] at h
   · exact top_le_iff.1 h
   · simp only [ne_eq, ENNReal.rpow_eq_zero_iff, not_or, not_and]
-    exact ⟨fun h0 ↦ absurd h0 hsupp, fun _ ↦ by simpa using by positivity⟩
+    exact ⟨fun h0 ↦ absurd h0 hz, fun _ ↦ hb.le.not_gt⟩
 
 end LogConcave
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.PayneWeinberger
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -16,9 +17,11 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 
 Let `u ∈ H¹₀(Ω)` be the weak solution of `-Δu = f` on the domain `Ω` of a simplicial mesh, and let
 `u_h ∈ H¹₀(Ω)`. By the Prager–Synge identity, a flux `σ` with `div σ = f` gives the bound
-`‖∇(u - u_h)‖ ≤ ‖∇u_h + σ‖` (`TauCeti.PDE.norm_gradient_sub_le_of_equilibrated`). A flux in a finite
-element space only satisfies `div σ = g` for a piecewise polynomial `g`. This file proves that if
-`g` has the same integral as `f` on every cell `K`, then
+`‖∇(u - u_h)‖ ≤ ‖∇u_h + σ‖` (`TauCeti.PDE.norm_gradient_sub_le_of_equilibrated`). A flux in a
+piecewise polynomial subspace of `H(div)`, such as a Raviart–Thomas space, has a piecewise
+polynomial divergence, so it satisfies `div σ = f` only for special `f`. This file considers any
+`L²` flux `σ` whose weak divergence is some `g ∈ L²(Ω)`, not necessarily piecewise polynomial, and
+proves that if `g` has the same integral as `f` on every cell `K`, then
 
 `‖∇(u - u_h)‖ ≤ (∑_K (‖∇u_h + σ‖_K + (h_K / π) ‖f - g‖_K)²)^{1/2}`,
 
@@ -50,14 +53,6 @@ namespace SimplicialMesh
 
 variable {d : ℕ} (M : SimplicialMesh d)
 
-/-- Lebesgue measure on a closed cell is at most Lebesgue measure on the open mesh domain, since the
-boundary of the cell is a null set. -/
-private theorem restrict_closedInterior_le (i : Fin M.numCells) :
-    (volume : Measure (EuclideanSpace ℝ (Fin d))).restrict (M.cell i).closedInterior ≤
-      volume.restrict M.domainOpens := by
-  rw [M.restrict_domainOpens]
-  exact Measure.restrict_mono_set _ (M.closedInterior_subset_domain i)
-
 /-- On a cell, the integral of a Sobolev function against a function of mean zero is controlled by
 the weak gradient, with constant `h_K / π`. -/
 private theorem abs_setIntegral_cell_mul_value_le [NeZero d] (i : Fin M.numCells)
@@ -74,23 +69,16 @@ private theorem abs_setIntegral_cell_mul_value_le [NeZero d] (i : Fin M.numCells
     rw [(M.cell i).coe_cellOpen_eq_interior hspan]
     exact Measure.restrict_congr_set (M.cell i).interior_ae_eq_closedInterior.symm
   rw [hcell] at hr0 ⊢
-  have h := W1p.abs_setIntegral_mul_value_le_of_setIntegral_eq_zero (M.cell i).convex_cellOpen
+  have h := W1p.abs_setIntegral_mul_value_le_of_setIntegral_eq_zero (W1p.restrictL hle v)
+    (M.cell i).convex_cellOpen
     ((M.cell i).isCompact_closedInterior.isBounded.subset (M.cell i).cellOpen_subset_closedInterior)
-    (W1p.restrictL hle v) (hr.mono_measure (Measure.restrict_mono_set _ hle)) hr0
+    (hr.mono_measure (Measure.restrict_mono_set _ hle)) hr0
   have hval : ∫ x in (M.cell i).cellOpen, r x * W1p.value (W1p.restrictL hle v) x =
       ∫ x in (M.cell i).cellOpen, r x * W1p.value v x :=
     integral_congr_ae ((W1p.value_restrictL_ae hle v).mono fun x hx ↦ by simp only [hx])
   rwa [hval, (M.cell i).diam_cellOpen ((M.cell i).cellOpen_nonempty hspan),
     ← Real.sqrt_sq (norm_nonneg (W1p.gradient _)),
     Lp.norm_sq_eq_integral_of_ae_eq (W1p.gradient_restrictL_ae hle v)] at h
-
-/-- The integral of a function integrable on the open mesh domain is the sum of its integrals over
-the closed cells. -/
-private theorem integral_domainOpens_eq_sum [NeZero d] {F : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hF : IntegrableOn F M.domainOpens) :
-    ∫ x in M.domainOpens, F x = ∑ i, ∫ x in (M.cell i).closedInterior, F x := by
-  rw [IntegrableOn, M.restrict_domainOpens] at hF
-  rw [M.restrict_domainOpens, M.integral_domain_eq_sum hF]
 
 /-- If `r` has mean zero on every cell, then `⟪r, v⟫ - ⟪w, ∇v⟫` is at most the `ℓ²` norm of the cell
 quantities `‖w‖_K + (h_K / π) ‖r‖_K` times `‖∇v‖`. -/
@@ -110,19 +98,17 @@ private theorem inner_value_sub_inner_gradient_le [NeZero d] (v : W1p volume M.d
     have hv := (Lp.memLp (W1p.gradient v)).mono_measure (M.restrict_closedInterior_le i)
     rw [← hw.norm_toLp_sq, ← hv.norm_toLp_sq, Real.sqrt_sq (norm_nonneg _),
       Real.sqrt_sq (norm_nonneg _)]
-    refine (abs_real_inner_le_norm (hw.toLp w) (hv.toLp _)).trans_eq' (congrArg _ ?_)
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hw.coeFn_toLp, hv.coeFn_toLp] with x h1 h2
-    rw [h1, h2]
+    rw [← L2.toLp_inner_of_ae_eq hw hv.coeFn_toLp]
+    exact abs_real_inner_le_norm _ _
   have hgrad : ‖W1p.gradient v‖ =
       √(∑ i, √(∫ x in (M.cell i).closedInterior, ‖W1p.gradient v x‖ ^ 2) ^ 2) := by
     simp_rw [Real.sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _)]
     rw [← M.integral_domainOpens_eq_sum
         ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable _)).1 (Lp.memLp _)),
       Lp.integral_norm_sq_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
-  rw [L2.inner_def, L2.inner_def, M.integral_domainOpens_eq_sum (L2.integrable_inner _ _),
-    M.integral_domainOpens_eq_sum (L2.integrable_inner _ _), ← Finset.sum_sub_distrib, hgrad]
+  rw [L2.inner_def, L2.inner_def, M.integral_domainOpens_eq_sum (L2.integrable_inner (𝕜 := ℝ) _ _),
+    M.integral_domainOpens_eq_sum (L2.integrable_inner (𝕜 := ℝ) _ _),
+    ← Finset.sum_sub_distrib, hgrad]
   refine (Finset.sum_le_sum fun i _ ↦ ?_).trans (Real.sum_mul_le_sqrt_mul_sqrt _ _ _)
   have h1 := (abs_le.1 (hcs i)).1
   have h2 := (le_abs_self _).trans

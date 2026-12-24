@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.LogConcave
 import TauCeti.Analysis.Sobolev.Wkp.StarConvex
 import TauCeti.Geometry.Euclidean.Needle
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
@@ -35,16 +36,18 @@ bounds in a posteriori analysis.
 Suppose that a `C¹` function `u` of mean zero on a compact convex set `K` violates the inequality,
 by a margin `ε μ(K)`. By the localization theorem `TauCeti.exists_needle` there is a compact convex
 `T ⊆ K` on which `u` has mean zero and still violates the inequality by the margin `ε μ(T)`, and
-which is as thin as wanted around a line. On `T` the function `u` and its derivative are uniformly
-close to those of a function `v` of the coordinate along the line. The distribution of this
-coordinate has a log-concave density by the Prékopa–Leindler inequality, so that `v` satisfies the
-inequality by `MeasureTheory.Measure.HasLogConcaveDensity.integral_sub_average_sq_le`. For a thin
-enough `T` this is a contradiction. The Sobolev case follows by density.
+which is as thin as wanted around a line. Let `v` be the restriction of `u` to this line, as a
+function of the coordinate along it. On `T` the function `u` is uniformly close to `v` of the
+coordinate, and the derivative of `u` in the direction of the line is uniformly close to `v'`. The
+transverse derivatives of `u` need not be small, but they only increase `‖∇u‖`. The distribution of
+the coordinate has a log-concave density by the Prékopa–Leindler inequality, so that `v` satisfies
+the inequality by `MeasureTheory.Measure.HasLogConcaveDensity.integral_sub_average_sq_le`. For a
+thin enough `T` this is a contradiction. The Sobolev case follows by density.
 
 ## Main results
 
-* `TauCeti.setIntegral_sub_setAverage_sq_le_of_convex`: the inequality for `C¹` functions on a
-  bounded convex set.
+* `Convex.setIntegral_sub_setAverage_sq_le`: the inequality for `C¹` functions on a bounded
+  convex set.
 * `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_diam_div_pi`: the inequality on `W^{1,2}(Ω)`.
 * `TauCeti.W1p.abs_setIntegral_mul_value_le_of_setIntegral_eq_zero`: the resulting bound for the
   integral of `u ∈ W^{1,2}(Ω)` against a function of mean zero.
@@ -78,8 +81,11 @@ private theorem setIntegral_comp_inner_sub_setAverage_sq_le {T : Set E} (hT : Is
   · simp
   have hTm := hT.isClosed.measurableSet
   set L : E →ₗ[ℝ] ℝ := innerₛₗ ℝ e
-  have hL (x : E) : L x = ⟪e, x⟫_ℝ := rfl
-  have hLm : Measurable L := (by fun_prop : Continuous fun x ↦ ⟪e, x⟫_ℝ).measurable
+  have hL (x : E) : L x = ⟪e, x⟫_ℝ := innerₛₗ_apply_apply ℝ e x
+  have hLc : Continuous L := by
+    rw [coe_innerₛₗ_apply]
+    fun_prop
+  have hLm : Measurable L := hLc.measurable
   have hsurj : Function.Surjective L := fun t ↦
     ⟨t • e, by rw [hL, real_inner_smul_right, real_inner_self_eq_norm_sq, he]; simp⟩
   -- The distribution of the coordinate has a log-concave density.
@@ -89,9 +95,8 @@ private theorem setIntegral_comp_inner_sub_setAverage_sq_le {T : Set E} (hT : Is
     rw [← withDensity_indicator_one hTm]
     exact .of_withDensity (measurable_one.indicator hTm) (hTc.logConcave_indicator 1)
   -- The coordinate ranges over an interval of length at most the diameter.
-  have hLc : ContinuousOn L T := (by fun_prop : Continuous fun x ↦ ⟪e, x⟫_ℝ).continuousOn
-  obtain ⟨x, hx, hmin⟩ := hT.exists_isMinOn hne hLc
-  obtain ⟨y, hy, hmax⟩ := hT.exists_isMaxOn hne hLc
+  obtain ⟨x, hx, hmin⟩ := hT.exists_isMinOn hne hLc.continuousOn
+  obtain ⟨y, hy, hmax⟩ := hT.exists_isMaxOn hne hLc.continuousOn
   have hsupp : ∀ᵐ t ∂ν, t ∈ Icc (L x) (L y) :=
     (ae_map_iff (p := (· ∈ Icc (L x) (L y))) hLm.aemeasurable measurableSet_Icc).2 <|
       (ae_restrict_iff' hTm).2 (.of_forall fun z hz ↦ ⟨hmin hz, hmax hz⟩)
@@ -101,8 +106,9 @@ private theorem setIntegral_comp_inner_sub_setAverage_sq_le {T : Set E} (hT : Is
       _ = dist y x := by rw [he, one_mul, dist_eq_norm]
       _ ≤ diam T := dist_le_diam_of_mem hT.isBounded hy hx
   have hlen0 : 0 ≤ L y - L x := sub_nonneg.2 (hmin hy)
-  have hmap {w : ℝ → ℝ} (hw : Continuous w) : ∫ t, w t ∂ν = ∫ z in T, w ⟪e, z⟫_ℝ ∂μ :=
-    integral_map hLm.aemeasurable hw.aestronglyMeasurable
+  have hmap {w : ℝ → ℝ} (hw : Continuous w) : ∫ t, w t ∂ν = ∫ z in T, w ⟪e, z⟫_ℝ ∂μ := by
+    simp only [← hL]
+    exact integral_map hLm.aemeasurable hw.aestronglyMeasurable
   have havg : ⨍ t, v t ∂ν = ⨍ z in T, v ⟪e, z⟫_ℝ ∂μ := by
     rw [average_eq, average_eq, hmap hv.continuous, map_measureReal_apply hLm .univ, preimage_univ]
   have h := hν.integral_sub_average_sq_le hsupp hv
@@ -299,7 +305,7 @@ private theorem setIntegral_sq_le_of_setIntegral_eq_zero {K : Set E} (hK : IsCom
 /-- **The Payne–Weinberger inequality** for `C¹` functions. On a bounded convex set `s`, the
 integral of the squared deviation of `u` from its mean is at most `(diam s / π)²` times the integral
 of `‖Du‖²`. -/
-theorem setIntegral_sub_setAverage_sq_le_of_convex {s : Set E} (hs : Convex ℝ s)
+theorem _root_.Convex.setIntegral_sub_setAverage_sq_le {s : Set E} (hs : Convex ℝ s)
     (hb : Bornology.IsBounded s) {u : E → ℝ} (hu : ContDiff ℝ 1 u) :
     ∫ x in s, (u x - ⨍ y in s, u y ∂μ) ^ 2 ∂μ ≤
       (diam s / Real.pi) ^ 2 * ∫ x in s, ‖fderiv ℝ u x‖ ^ 2 ∂μ := by
@@ -313,20 +319,14 @@ theorem setIntegral_sub_setAverage_sq_le_of_convex {s : Set E} (hs : Convex ℝ 
 
 /-! ### The inequality on `W^{1,2}(Ω)` -/
 
-/-- **The Payne–Weinberger inequality.** On a bounded convex open subset `Ω` of a Euclidean space,
-the `L²` distance of `u ∈ W^{1,2}(Ω)` from its mean is at most `diam Ω / π` times the `L²` norm of
-its weak gradient. -/
-theorem W1p.eLpNorm_value_sub_setAverage_le_diam_div_pi {Ω : Opens E} (hΩ : Convex ℝ (Ω : Set E))
-    (hb : Bornology.IsBounded (Ω : Set E)) (u : W1p μ Ω 2) :
-    eLpNorm (fun x ↦ W1p.value u x - ⨍ y in Ω, W1p.value u y ∂μ) 2 (μ.restrict Ω) ≤
-      ENNReal.ofReal (diam (Ω : Set E) / Real.pi) * ‖W1p.gradient u‖ₑ := by
-  have hfin : IsFiniteMeasure (μ.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  have hC : 0 ≤ diam (Ω : Set E) / Real.pi := by positivity
-  suffices h : ‖W1p.value u - Lp.const 2 (μ.restrict (Ω : Set E)) (⨍ y in Ω, W1p.value u y ∂μ)‖ ≤
-      diam (Ω : Set E) / Real.pi * ‖W1p.gradient u‖ by
-    rw [eLpNorm_sub_const_eq_enorm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul hC]
-    exact ENNReal.ofReal_le_ofReal h
+variable {Ω : Opens E}
+
+/-- The inequality on `W^{1,2}(Ω)`, in terms of real norms in `L²(Ω)`. -/
+private theorem W1p.norm_value_sub_const_setAverage_le (u : W1p μ Ω 2)
+    (hΩ : Convex ℝ (Ω : Set E)) (hb : Bornology.IsBounded (Ω : Set E))
+    [IsFiniteMeasure (μ.restrict (Ω : Set E))] :
+    ‖W1p.value u - Lp.const 2 (μ.restrict (Ω : Set E)) (⨍ y in Ω, W1p.value u y ∂μ)‖ ≤
+      diam (Ω : Set E) / Real.pi * ‖W1p.gradient u‖ := by
   -- Both sides are continuous in `u`, so test functions of the whole space suffice.
   have hdense := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex (mu := μ) (p := 2)
     ENNReal.ofNat_ne_top 1 hΩ
@@ -342,7 +342,7 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_diam_div_pi {Ω : Opens E} (hΩ : Co
     have hgrad : W1p.gradient w =ᵐ[μ.restrict Ω] ∇ (φ : E → ℝ) :=
       W1p.gradient_restrictL_ofTestFunctionₗ_ae le_top φ
     have havg : ⨍ y in Ω, W1p.value w y ∂μ = ⨍ y in Ω, φ y ∂μ := average_congr hval
-    have hsq := setIntegral_sub_setAverage_sq_le_of_convex (μ := μ) hΩ hb
+    have hsq := hΩ.setIntegral_sub_setAverage_sq_le (μ := μ) hb
       (φ.contDiff.of_le (by simp) : ContDiff ℝ 1 (φ : E → ℝ))
     change ‖W1p.value w - Lp.const 2 (μ.restrict (Ω : Set E)) (⨍ y in Ω, W1p.value w y ∂μ)‖ ≤
       diam (Ω : Set E) / Real.pi * ‖W1p.gradient w‖
@@ -354,44 +354,43 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_diam_div_pi {Ω : Opens E} (hΩ : Co
     · filter_upwards [hgrad] with x hx
       rw [hx, norm_gradient_eq_norm_fderiv]
 
+/-- **The Payne–Weinberger inequality.** On a bounded convex open subset `Ω` of a Euclidean space,
+the `L²` distance of `u ∈ W^{1,2}(Ω)` from its mean is at most `diam Ω / π` times the `L²` norm of
+its weak gradient. -/
+theorem W1p.eLpNorm_value_sub_setAverage_le_diam_div_pi (u : W1p μ Ω 2)
+    (hΩ : Convex ℝ (Ω : Set E)) (hb : Bornology.IsBounded (Ω : Set E)) :
+    eLpNorm (fun x ↦ W1p.value u x - ⨍ y in Ω, W1p.value u y ∂μ) 2 (μ.restrict Ω) ≤
+      ENNReal.ofReal (diam (Ω : Set E) / Real.pi) * ‖W1p.gradient u‖ₑ := by
+  have hfin : IsFiniteMeasure (μ.restrict (Ω : Set E)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  rw [eLpNorm_sub_const_eq_enorm, ← ofReal_norm, ← ofReal_norm,
+    ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.ofReal_le_ofReal (W1p.norm_value_sub_const_setAverage_le u hΩ hb)
+
 /-- On a bounded convex open subset `Ω` of a Euclidean space, the integral of the product of
 `u ∈ W^{1,2}(Ω)` and a square-integrable function `r` of mean zero is at most `diam Ω / π` times
 the product of the `L²` norms of `r` and of the weak gradient of `u`. -/
-theorem W1p.abs_setIntegral_mul_value_le_of_setIntegral_eq_zero {Ω : Opens E}
-    (hΩ : Convex ℝ (Ω : Set E)) (hb : Bornology.IsBounded (Ω : Set E)) (u : W1p μ Ω 2) {r : E → ℝ}
+theorem W1p.abs_setIntegral_mul_value_le_of_setIntegral_eq_zero (u : W1p μ Ω 2)
+    (hΩ : Convex ℝ (Ω : Set E)) (hb : Bornology.IsBounded (Ω : Set E)) {r : E → ℝ}
     (hr : MemLp r 2 (μ.restrict Ω)) (hr0 : ∫ x in Ω, r x ∂μ = 0) :
     |∫ x in Ω, r x * W1p.value u x ∂μ| ≤
       diam (Ω : Set E) / Real.pi * √(∫ x in Ω, r x ^ 2 ∂μ) * ‖W1p.gradient u‖ := by
   have hfin : IsFiniteMeasure (μ.restrict (Ω : Set E)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  have hC : 0 ≤ diam (Ω : Set E) / Real.pi := by positivity
   set c := ⨍ y in Ω, W1p.value u y ∂μ
-  have hPW : ‖W1p.value u - Lp.const 2 (μ.restrict (Ω : Set E)) c‖ ≤
-      diam (Ω : Set E) / Real.pi * ‖W1p.gradient u‖ := by
-    have h := W1p.eLpNorm_value_sub_setAverage_le_diam_div_pi hΩ hb u
-    rwa [eLpNorm_sub_const_eq_enorm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul hC,
-      ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
   have hrn : ‖hr.toLp r‖ = √(∫ x in Ω, r x ^ 2 ∂μ) := by
     rw [← Real.sqrt_sq (norm_nonneg _), hr.norm_toLp_sq]
     simp only [Real.norm_eq_abs, sq_abs]
   -- Since `r` has mean zero, subtracting the mean of `u` does not change the integral.
   have hinner : ∫ x in Ω, r x * W1p.value u x ∂μ =
       ⟪hr.toLp r, W1p.value u - Lp.const 2 (μ.restrict (Ω : Set E)) c⟫_ℝ := by
-    have hprod : Integrable (fun x ↦ r x * W1p.value u x) (μ.restrict Ω) :=
-      hr.integrable_mul (Lp.memLp _)
-    calc ∫ x in Ω, r x * W1p.value u x ∂μ
-        = ∫ x in Ω, (r x * W1p.value u x - r x * c) ∂μ := by
-          rw [integral_sub hprod ((hr.integrable one_le_two).mul_const c), integral_mul_const, hr0,
-            zero_mul, sub_zero]
-      _ = _ := by
-          rw [L2.inner_def]
-          refine integral_congr_ae ?_
-          filter_upwards [hr.coeFn_toLp, Lp.coeFn_sub_const (W1p.value u) c] with x h1 h2
-          rw [h1, h2, RCLike.inner_apply, conj_trivial]
-          ring
+    rw [inner_sub_right, L2.inner_const_right, integral_congr_ae hr.coeFn_toLp, hr0,
+      inner_zero_left, sub_zero, L2.toLp_inner_of_ae_eq hr .rfl]
+    simp only [RCLike.inner_apply, conj_trivial, mul_comm]
   rw [hinner]
   refine (abs_real_inner_le_norm _ _).trans ?_
   rw [hrn, mul_right_comm, mul_comm (_ * _)]
   gcongr
+  exact W1p.norm_value_sub_const_setAverage_le u hΩ hb
 
 end TauCeti

@@ -33,6 +33,8 @@ among the constants `(c, 0)` the best one is the first coordinate of the average
   `TauCeti.setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq`: in an inner product
   space the square mean oscillation about a constant splits orthogonally, so the average is the
   best constant, with no loss.
+* `TauCeti.measureReal_univ_mul_integral_norm_sub_average_sq`: the variance identity
+  `M ∫ ‖f - ⨍ f‖² = M ∫ ‖f‖² - ‖∫ f‖²` for a finite measure of total mass `M`.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le_add_of_subset`: the decay of the square mean
   oscillation from `t` to `s ⊆ t` passes from a comparison function `H` to `f`.
 * `TauCeti.setIntegral_norm_sub_starProjection_setAverage_sq_le`: for `f` almost everywhere
@@ -85,6 +87,22 @@ theorem setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add (hs : 
   simp_rw [hpt]
   rw [integral_sub h2 (integrableOn_const hs), integral_sub hfc (hint.const_mul 2),
     integral_const_mul, hcross, setIntegral_const, smul_eq_mul]
+  ring
+
+omit [CompleteSpace F] in
+/-- **The variance identity with cleared denominators.** For `f` square integrable with respect to a
+finite measure `μ` of total mass `M`, `M ∫ ‖f - ⨍ f‖² = M ∫ ‖f‖² - ‖∫ f‖²`. -/
+theorem measureReal_univ_mul_integral_norm_sub_average_sq [IsFiniteMeasure μ] (hf : MemLp f 2 μ) :
+    μ.real Set.univ * ∫ x, ‖f x - ⨍ y, f y ∂μ‖ ^ 2 ∂μ =
+      μ.real Set.univ * ∫ x, ‖f x‖ ^ 2 ∂μ - ‖∫ x, f x ∂μ‖ ^ 2 := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [average_eq, integral_of_not_completeSpace hF]
+  have h := setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add
+    (measure_ne_top μ Set.univ) (hf.integrable one_le_two).integrableOn (c := 0)
+    (by simpa using hf.integrable_norm_pow two_ne_zero)
+  simp only [sub_zero, Measure.restrict_univ] at h
+  rw [h, ← measure_smul_average μ f, norm_smul, Real.norm_of_nonneg measureReal_nonneg]
   ring
 
 /-- In a real inner product space, the average of `f` over a set `s` of finite measure minimizes

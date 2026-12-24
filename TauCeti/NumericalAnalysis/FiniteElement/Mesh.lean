@@ -400,6 +400,15 @@ theorem restrict_domainOpens :
   refine measure_mono_null hsub (measure_iUnion_null fun i => ?_)
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
+omit [NeZero d] in
+/-- Lebesgue measure on a closed cell is at most Lebesgue measure on the open mesh domain, since the
+boundary of the cell is a null set. -/
+theorem restrict_closedInterior_le (i : Fin M.numCells) :
+    (volume : Measure (EuclideanSpace ℝ (Fin d))).restrict (M.cell i).closedInterior ≤
+      volume.restrict M.domainOpens := by
+  rw [M.restrict_domainOpens]
+  exact Measure.restrict_mono_set _ (M.closedInterior_subset_domain i)
+
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
 summing its integrals on the closed cells, with shared faces counted only up to null sets. -/
 theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
@@ -413,6 +422,14 @@ theorem integral_domain_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace �
     ∫ x in M.domain, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
   rw [IntegrableOn, M.restrict_domain] at hf
   rw [M.restrict_domain, integral_sum_measure hf, tsum_fintype]
+
+/-- In positive dimension, the integral of a function integrable on the open mesh domain is the sum
+of its integrals over the closed cells. -/
+theorem integral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domainOpens) :
+    ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domainOpens] at hf
+  rw [M.restrict_domainOpens, M.integral_domain_eq_sum hf]
 
 end SimplicialMesh
 

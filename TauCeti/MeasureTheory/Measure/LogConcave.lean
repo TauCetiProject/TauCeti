@@ -8,7 +8,10 @@ module
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
+import Mathlib.Analysis.Convex.Measure
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.Convex.SupportingChord
+import TauCeti.Topology.Order.OpenInterval
 
 /-!
 # Stability of measures with log-concave densities
@@ -19,6 +22,13 @@ this property survives products, convolutions and surjective affine images, incl
 lower-dimensional marginals. Probability normalization is independent of these density
 statements. In particular they apply to unnormalized densities as well.
 
+A nonzero measure on `ℝ` with a log-concave density `f`, carried by a bounded interval, is carried
+by the open interval which is the interior of the support of `f`
+(`TauCeti.LogConcave.exists_Ioo_eq_interior_support`). If the measure is finite, then `f` is finite
+there (`TauCeti.LogConcave.exists_Ioo_of_withDensity`). Otherwise the measure is a multiple of
+Lebesgue measure on that interval by `∞`, and all its Bochner integrals are `0`
+(`TauCeti.LogConcave.integral_withDensity_eq_zero_of_not_isFiniteMeasure`).
+
 The marginal theorem of Prékopa is the key input for both convolution and projection.
 See Brazitikos, Giannopoulos, Valettas and Vritsiou, *Geometry of Isotropic Convex Bodies*,
 Chapter 2.
@@ -26,7 +36,7 @@ Chapter 2.
 
 public section
 
-open MeasureTheory
+open MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti
@@ -53,6 +63,90 @@ theorem LogConcave.lconvolution {E : Type*} [AddCommGroup E] [Module ℝ E]
       Measurable fun y ↦ g (-y + x))).symm
   rw [heq]
   exact h'
+
+/-! ### Densities on a bounded interval -/
+
+/-- A nonzero measure with a log-concave density `f`, carried by `[a, b]`, is carried by the
+interior of the support of `f`, which is an open interval inside `[a, b]`. -/
+theorem LogConcave.exists_Ioo_eq_interior_support {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
+    (h0 : volume.withDensity f ≠ 0) {a b : ℝ} (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b) :
+    ∃ α β, a ≤ α ∧ α < β ∧ β ≤ b ∧ interior (Function.support f) = Ioo α β ∧
+      (volume.withDensity f).restrict (Ioo α β) = volume.withDensity f := by
+  set I := interior (Function.support f)
+  have hconv : Convex ℝ I := hf.convex_support.interior
+  have hnull : ∀ᵐ t ∂volume.withDensity f, t ∈ I := by
+    rw [ae_withDensity_iff hf.measurable]
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1
+      (hf.convex_support.addHaar_frontier volume)] with t ht hft
+    by_contra htI
+    exact ht ⟨subset_closure hft, htI⟩
+  have hne : I.Nonempty := by
+    by_contra hemp
+    rw [not_nonempty_iff_eq_empty] at hemp
+    exact h0 (ae_eq_bot.1 (by simpa [hemp] using hnull))
+  have hsub : I ⊆ Icc a b := by
+    have hz : volume (I ∩ (Icc a b)ᶜ) = 0 := by
+      rw [measure_eq_zero_iff_ae_notMem]
+      filter_upwards [(ae_withDensity_iff hf.measurable).1 hsupp] with t ht h
+      exact h.2 (ht (interior_subset h.1))
+    have := (isOpen_interior.inter isClosed_Icc.isOpen_compl).measure_eq_zero_iff volume |>.1 hz
+    exact fun t ht ↦ by_contra fun h ↦ (this ▸ (⟨ht, h⟩ : t ∈ I ∩ (Icc a b)ᶜ) : t ∈ (∅ : Set ℝ))
+  have hIoo : I = Ioo (sInf I) (sSup I) :=
+    hconv.isPreconnected.eq_Ioo_csInf_csSup_of_isOpen isOpen_interior hne
+      (bddBelow_Icc.mono hsub) (bddAbove_Icc.mono hsub)
+  have hlt : sInf I < sSup I := by
+    rw [hIoo] at hne
+    exact nonempty_Ioo.1 hne
+  refine ⟨sInf I, sSup I, le_csInf hne fun t ht ↦ (hsub ht).1, hlt,
+    csSup_le hne fun t ht ↦ (hsub ht).2, hIoo, ?_⟩
+  rw [← hIoo]
+  exact Measure.restrict_eq_self_of_ae_mem hnull
+
+/-- An infinite measure with a log-concave density, carried by `[a, b]`, is `∞` times Lebesgue
+measure on an interval, so that the integral of every function has the default value `0`. -/
+theorem LogConcave.integral_withDensity_eq_zero_of_not_isFiniteMeasure {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
+    {a b : ℝ} (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b)
+    (hinf : ¬IsFiniteMeasure (volume.withDensity f)) (w : ℝ → F) :
+    ∫ t, w t ∂volume.withDensity f = 0 := by
+  have h0 : volume.withDensity f ≠ 0 := fun h ↦ hinf (h ▸ inferInstance)
+  obtain ⟨α, β, -, -, -, hI, hres⟩ := hf.exists_Ioo_eq_interior_support h0 hsupp
+  rw [restrict_withDensity measurableSet_Ioo] at hres
+  by_cases htop : ∃ x, f x = ∞
+  · obtain ⟨x, hx⟩ := htop
+    have hconst : (volume.restrict (Ioo α β)).withDensity f =
+        (volume.restrict (Ioo α β)).withDensity fun _ ↦ ∞ :=
+      withDensity_congr_ae <| (ae_restrict_iff' measurableSet_Ioo).2 <| .of_forall fun t ht ↦
+        hf.eq_top_of_mem_interior_support hx (hI ▸ ht)
+    rw [← hres, hconst, withDensity_const, integral_smul_measure, ENNReal.toReal_top, zero_smul]
+  · push Not at htop
+    have hpos (t : ℝ) (ht : t ∈ Ioo α β) : f t ≠ 0 := interior_subset (hI ▸ ht)
+    obtain ⟨C, hC⟩ := (hf.concaveOn_log_toReal (convex_Ioo α β) hpos
+      fun t _ ↦ htop t).bddAbove_image bddBelow_Ioo bddAbove_Ioo
+    refine absurd (hres ▸ isFiniteMeasure_withDensity (ne_top_of_le_ne_top ?_
+      (setLIntegral_mono measurable_const fun t ht ↦
+        show f t ≤ ENNReal.ofReal (Real.exp C) from ?_))) hinf
+    · rw [setLIntegral_const]
+      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_Ioo_lt_top.ne
+    · rw [← ENNReal.ofReal_toReal (htop t)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      rw [← Real.log_le_iff_le_exp (ENNReal.toReal_pos (hpos t ht) (htop t))]
+      exact hC (mem_image_of_mem _ ht)
+
+/-- A nonzero finite measure with a log-concave density `f`, carried by `[a, b]`, is carried by
+an open interval inside `[a, b]` on which `f` is positive and finite. -/
+theorem LogConcave.exists_Ioo_of_withDensity {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
+    [IsFiniteMeasure (volume.withDensity f)] (h0 : volume.withDensity f ≠ 0) {a b : ℝ}
+    (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b) :
+    ∃ α β, a ≤ α ∧ α < β ∧ β ≤ b ∧ (∀ t ∈ Ioo α β, f t ≠ 0 ∧ f t ≠ ∞) ∧
+      (volume.withDensity f).restrict (Ioo α β) = volume.withDensity f := by
+  obtain ⟨α, β, haα, hαβ, hβb, hI, hres⟩ := hf.exists_Ioo_eq_interior_support h0 hsupp
+  refine ⟨α, β, haα, hαβ, hβb, fun t ht ↦ ⟨interior_subset (hI ▸ ht), fun htop ↦ ?_⟩, hres⟩
+  have : volume.withDensity f (Ioo α β) = ∞ := by
+    rw [withDensity_apply _ measurableSet_Ioo, setLIntegral_congr_fun measurableSet_Ioo
+        fun y hy ↦ hf.eq_top_of_mem_interior_support htop (hI ▸ hy), setLIntegral_const,
+      ENNReal.top_mul (isOpen_Ioo.measure_pos volume (nonempty_Ioo.2 hαβ)).ne']
+  exact measure_ne_top _ _ this
 
 end TauCeti
 

@@ -17,6 +17,10 @@ reciprocal squared distance of each vector from the span of the others. Summing 
 geometric formula for the trace of the inverse Gram matrix. These formulas are used in the
 negative second-moment identity for singular values.
 
+The columns of the inverse Gram matrix give a family biorthogonal to the original one, so the inner
+products of a vector with a linearly independent family can be prescribed arbitrarily
+(`LinearIndependent.exists_forall_inner_eq`).
+
 The ambient real or complex inner product space need not be complete or finite-dimensional.
 
 ## References
@@ -51,6 +55,17 @@ theorem sum_smul_gram_inv_inner (hv : LinearIndependent 𝕜 v) (i j : ι) :
     ⟪∑ k, (gram 𝕜 v)⁻¹ k i • v k, v j⟫_𝕜 = if j = i then 1 else 0 := by
   rw [← inner_conj_symm _ (v j), hv.inner_sum_smul_gram_inv]
   split_ifs <;> simp
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- For a finite linearly independent family there is a vector with prescribed inner products with
+the members of the family. -/
+theorem exists_forall_inner_eq [Finite ι] (hv : LinearIndependent 𝕜 v) (c : ι → 𝕜) :
+    ∃ a : E, ∀ i, ⟪a, v i⟫_𝕜 = c i := by
+  classical
+  have := Fintype.ofFinite ι
+  refine ⟨∑ j, starRingEnd 𝕜 (c j) • ∑ k, (gram 𝕜 v)⁻¹ k j • v k, fun i ↦ ?_⟩
+  simp_rw [sum_inner, inner_smul_left, hv.sum_smul_gram_inv_inner]
+  simp
 
 /-- An inverse-Gram diagonal entry is the squared norm of the corresponding dual vector. -/
 theorem gram_inv_apply_self_eq_norm_sum_smul_sq (hv : LinearIndependent 𝕜 v) (i : ι) :
