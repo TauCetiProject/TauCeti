@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteTateIntegral
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Frame
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 
 /-!
 # Tate's integral of the line factor at the finite places
