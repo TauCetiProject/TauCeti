@@ -26,11 +26,11 @@ through `TauCeti.SecondOrderArithmetic.induction_of_models_sigma0kInd`; no induc
 arbitrary predicates on `N` is used.
 
 The Mathlib structures `L2.commSemiring` and `L2.linearOrder` (which depend on `hB` and `hI` and
-are installed locally via `letI := commSemiring hB hI` and `letI := linearOrder hB hI`) and the
-Tau Ceti compatibility bridge `L2.compatibleArith` (not registered as a global instance so it
-cannot create diamonds on `ℕ`) are exposed (`@[expose, instance_reducible]`) so downstream modules
-can use Mathlib's ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
-`L2.canonicallyOrderedAdd`) on `N` together with the ambient `L2.Structure N`.
+are installed locally via `letI := commSemiring hB hI` and `letI := linearOrder hB hI`) are
+exposed (`@[expose, instance_reducible]`) so downstream modules can use Mathlib's
+ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
+`L2.canonicallyOrderedAdd`) on `N` together with `L2.compatibleArith` and the ambient
+`L2.Structure N`.
 
 ## Main results
 
@@ -45,8 +45,6 @@ can use Mathlib's ordered-semiring and canonical-addition API (`L2.isStrictOrder
 * `L2.exists_eq_mul_add`, `L2.eq_and_eq_of_mul_add_eq_mul_add`, and
   `L2.existsUnique_eq_mul_add`: existence (with quotient bound `q ≤ a`) and uniqueness of
   quotient and remainder.
-* `L2.compatibleArith` and `L2.compatibleArith_toStructure`: compatibility between the ambient
-  `L2.Structure N` and its induced operations, recovering the ambient `L2.Structure N`.
 * `L2.commSemiring`, `L2.linearOrder`, `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`:
   local Mathlib ordered-semiring and canonical-addition structures on `N`.
 
@@ -534,37 +532,6 @@ theorem existsUnique_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
 end Division
 
 section Instances
-
-/-- Compatibility between an `L2.Structure N` and its induced `Zero`, `One`, `Add`, `Mul`, and `LT`
-operations (`L2.zero`, `L2.one`, `L2.add`, `L2.mul`, `L2.lt`). Marked
-`@[expose, instance_reducible]` so downstream modules can unify it with `commSemiring`,
-`linearOrder`, and the ambient `L2.Structure N`. -/
-@[expose, instance_reducible]
-def compatibleArith :
-    letI : Zero N := ⟨L2.zero⟩
-    letI : One N := ⟨L2.one⟩
-    letI : Add N := ⟨L2.add⟩
-    letI : Mul N := ⟨L2.mul⟩
-    letI : LT N := ⟨L2.lt⟩
-    CompatibleArith N :=
-  letI : Zero N := ⟨L2.zero⟩
-  letI : One N := ⟨L2.one⟩
-  letI : Add N := ⟨L2.add⟩
-  letI : Mul N := ⟨L2.mul⟩
-  letI : LT N := ⟨L2.lt⟩
-  have eta (x : Fin 2 → N) : x = ![x 0, x 1] := funext <| Fin.forall_fin_two.2 ⟨rfl, rfl⟩
-  -- The fields hold by definition of the five local `L2` operation instances above.
-  { toStructure := inferInstance
-    funMap_zero := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.zero_def.symm
-    funMap_one := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.one_def.symm
-    funMap_add := fun x => by rw [eta x]; exact (L2.add_def (x 0) (x 1)).symm
-    funMap_mul := fun x => by rw [eta x]; exact (L2.mul_def (x 0) (x 1)).symm
-    relMap_lt := fun x => by rw [eta x]; exact (L2.lt_def (x 0) (x 1)).symm }
-
-/-- The underlying `L2.Structure` of `compatibleArith` is the ambient `L2.Structure N`. -/
-@[simp] theorem compatibleArith_toStructure {N : Type w} [inst : L2.Structure N] :
-    (compatibleArith (N := N)).toStructure = inst :=
-  rfl
 
 variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
