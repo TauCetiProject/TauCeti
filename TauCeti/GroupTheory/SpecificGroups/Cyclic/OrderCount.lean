@@ -11,19 +11,14 @@ public import TauCeti.Data.ZMod.Count
 public import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
-# Counting the elements of a cyclic group by a condition on their order
+# Summing by element order in a finite cyclic group
 
-In a finite cyclic group, the number of elements whose order satisfies a predicate `p` is the sum
-of `φ d` over the divisors `d` of the group order that satisfy `p`.
+For a finite cyclic group `α`, grouping the terms by element order gives
+`∑ τ : α, f (orderOf τ) = ∑ d ∈ (Nat.card α).divisors, φ d • f d`.
+Each divisor `d` contributes `φ d` copies of `f d` by `IsCyclic.card_orderOf_eq_totient`.
 
-Mathlib counts elements of an *exact* order: `IsCyclic.card_orderOf_eq_totient` says there are
-`φ d` of them for each `d` dividing the group order. Summing that over the divisors selected by
-`p` is the whole content here.
-
-The point of stating it for a predicate is that it turns a count defined by a condition on orders
-into an arithmetic sum over divisors, where the group has disappeared. Whatever `p` is, the answer
-is a totient sum over `{d ∣ #α | p d}`, so it can then be evaluated or estimated by number theory
-alone.
+Taking `f` to be the indicator of a predicate `p` counts the elements whose order satisfies `p`.
+The count is the sum of `φ d` over the divisors `d` of the group order that satisfy `p`.
 
 ## Main results
 

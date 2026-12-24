@@ -11,7 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
-import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
+import TauCeti.GroupTheory.QuotientGroup.Periodic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
 
 /-!
@@ -68,8 +68,7 @@ private theorem getElem_listOfFun (F : ZMod n → α) (i : ℕ) (hi : i < (listO
 private theorem listOfFun_rotate (F : ZMod n → α) (k : ℕ) :
     (listOfFun F).rotate k = listOfFun (DomAddAct.mk (k : ZMod n) +ᵥ F) := by
   refine List.ext_getElem (by simp [length_listOfFun]) fun i _ _ ↦ ?_
-  rw [List.getElem_rotate, getElem_listOfFun, getElem_listOfFun, length_listOfFun,
-    ZMod.natCast_mod, DomAddAct.vadd_apply, Equiv.symm_apply_apply, vadd_eq_add, Nat.cast_add,
+  simp [List.getElem_rotate, getElem_listOfFun, length_listOfFun, DomAddAct.vadd_apply,
     add_comm]
 
 variable [NeZero n]
@@ -94,8 +93,9 @@ private theorem isRotated_listOfFun_iff {F F' : ZMod n → α} :
     refine ⟨(DomAddAct.mk.symm c).val, ?_⟩
     rw [listOfFun_rotate, ZMod.natCast_zmod_val, Equiv.apply_symm_apply]
 
-/-- The cycles of length `n` are the orbits of the translations on functions on `ZMod n`. -/
-noncomputable def orbitEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
+/-- The orbit quotient of functions on `ZMod n` under translation is the space of cycles of
+length `n`. -/
+noncomputable def orbitRelQuotientEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
     AddAction.orbitRel.Quotient (ZMod n)ᵈᵃᵃ (ZMod n → α) ≃ {c : Cycle α // c.length = n} := by
   refine Equiv.ofBijective (fun q ↦ q.lift
     (fun F ↦ (⟨listOfFun F, by rw [Cycle.length_coe, length_listOfFun]⟩ :
@@ -114,9 +114,9 @@ noncomputable def orbitEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
       simp only [getElem_listOfFun, ZMod.val_cast_of_lt (hi.trans_eq hc)]
     exact ⟨Quotient.mk _ _, Subtype.ext (congrArg ((↑) : List α → Cycle α) hl)⟩
 
-/-- The orbit of `F` corresponds to the cycle of its values in residue order. -/
-@[simp] theorem orbitEquivCycle_apply_mk (F : ZMod n → α) :
-    (orbitEquivCycle α n (Quotient.mk _ F)).val =
+/-- The class of `F` corresponds to the cycle of its values in residue order. -/
+@[simp] theorem coe_orbitRelQuotientEquivCycle_mk (F : ZMod n → α) :
+    (orbitRelQuotientEquivCycle α n (Quotient.mk _ F)).val =
       (List.ofFn (fun i : Fin n ↦ F (i : ℕ)) : Cycle α) :=
   (rfl)
 
@@ -130,7 +130,7 @@ private theorem card_cycle_length_mul_eq_sum_addOrderOf [Finite α] :
   have h := AddAction.sum_card_fixedBy_eq_card_orbits_mul_card_addGroup (ZMod n)ᵈᵃᵃ (ZMod n → α)
   simp only [Fintype.card_eq_nat_card, ← Nat.card_congr (DomAddAct.mk (M := ZMod n)),
     Nat.card_zmod] at h
-  rw [← Nat.card_congr (orbitEquivCycle α n)]
+  rw [← Nat.card_congr (orbitRelQuotientEquivCycle α n)]
   refine h.symm.trans (Fintype.sum_equiv DomAddAct.mk.symm _ _ fun c ↦ ?_)
   rw [← Equiv.apply_symm_apply DomAddAct.mk c, DomAddAct.card_fixedBy_translation,
     Nat.card_zmod, Equiv.symm_apply_apply]
