@@ -249,7 +249,6 @@ private theorem one_sub_measureReal_forall_edge_le (n : ℕ) (s : ℝ) :
     1 - (gueMeasure (n + 1)).real
       {H | ∀ i, ((n : ℝ) + 1) ^ (2 / 3 : ℝ) * (orderedEigenvalues H i - 2) ≤ s} ≤
       ∫ x in Ioi s, edgeKernel n x x := by
-  classical
   set A : Set (selfAdjoint.submodule ℝ (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)) :=
     {H | ∀ i, ((n : ℝ) + 1) ^ (2 / 3 : ℝ) * (orderedEigenvalues H i - 2) ≤ s}
   have hA : 1 ≤ (gueMeasure (n + 1)).real A + (gueMeasure (n + 1)).real Aᶜ := by
@@ -261,8 +260,8 @@ private theorem one_sub_measureReal_forall_edge_le (n : ℕ) (s : ℝ) :
     fun H hH ↦ by
       simp only [A, mem_compl_iff, mem_ofPred_eq, not_forall, not_le] at hH ⊢
       obtain ⟨i, hi⟩ := hH
-      rw [PointMeasure.count_ofTuple _ measurableSet_Ioi, Nat.cast_ne_zero, ← particleCount_def,
-        Ne, particleCount_eq_zero_iff]
+      rw [PointMeasure.count_ofTuple_eq_particleCount _ measurableSet_Ioi, Nat.cast_ne_zero, Ne,
+        particleCount_eq_zero_iff]
       exact fun h ↦ h i hi
   have hle := (measure_mono hsub).trans
     ((isDeterminantal_edgeKernel n).measure_count_ne_zero_le measurableSet_Ioi)
@@ -279,12 +278,11 @@ private theorem measureReal_particleCount_edge_eq_zero_mul_le_one (n : ℕ) {B :
     (gueMeasure (n + 1)).real {H | particleCount
       (fun i ↦ ((n : ℝ) + 1) ^ (2 / 3 : ℝ) * (orderedEigenvalues H i - 2)) B = 0} *
       ∫ x in B, edgeKernel n x x ≤ 1 := by
-  classical
   have h := (isDeterminantal_edgeKernel n).measureReal_count_eq_zero_mul_integral_le_one
     (isAEPSDKernel_edgeKernel n) hB hBb.isCompact_closure
     (integrable_edgeKernel_self n).integrableOn
-  simpa only [RCLike.re_to_real, PointMeasure.count_ofTuple _ hB, Nat.cast_eq_zero,
-    particleCount_def] using h
+  simpa only [RCLike.re_to_real, PointMeasure.count_ofTuple_eq_particleCount _ hB,
+    Nat.cast_eq_zero] using h
 
 /-- **Joint count laws at the soft edge of the GUE** (Anderson–Guionnet–Zeitouni, Theorem 3.1.4
 and §3.7; Soshnikov, Theorem 2). For pairwise disjoint bounded measurable windows
