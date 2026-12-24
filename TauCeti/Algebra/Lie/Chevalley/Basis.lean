@@ -80,10 +80,9 @@ private theorem coe_zsmul_derivedRoot (n : ℤ) (i : ι) :
       n • (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i := by
   rw [AddSubgroupClass.coe_zsmul, coe_derivedRoot]
 
-/-- The Cartan vectors act by zero on the coroots. This is the `simp` form of
-`RootPairing.ChevalleyConstants.lie_derivedCoroot_derivedCoroot`: `simp` first rewrites the bracket
-of two elements of the derived ideal as the action of the first one, regarded as an element of the
-Lie algebra. -/
+/-- The Cartan vectors act by zero on the coroots. In this lemma and the next three the first
+element of the bracket is in the Lie algebra, since `simp` rewrites the bracket of two elements of
+the derived ideal as the action of the first one, regarded as an element of the Lie algebra. -/
 @[simp]
 theorem tmul_cartan_lie_derivedCoroot (y : Y) (j : ι) :
     ⁅(1 ⊗ₜ[ℤ] cartan c y : A₀), c.derivedCoroot j⁆ = 0 :=
@@ -91,8 +90,7 @@ theorem tmul_cartan_lie_derivedCoroot (y : Y) (j : ι) :
     refine (LieSubmodule.coe_bracket (derivedSeries ℚ A₀ 1) _ _).trans ?_
     rw [coe_derivedCoroot, tmul_cartan_lie_tmul_cartan, LieSubmodule.coe_zero]
 
-/-- A Cartan vector acts on a root vector by the value of the root. This is the `simp` form of
-`RootPairing.ChevalleyConstants.lie_derivedCoroot_derivedRoot`, for every Cartan vector. -/
+/-- A Cartan vector acts on a root vector by the value of the root. -/
 @[simp]
 theorem tmul_cartan_lie_derivedRoot (y : Y) (j : ι) :
     ⁅(1 ⊗ₜ[ℤ] cartan c y : A₀), c.derivedRoot j⁆ =
@@ -102,8 +100,7 @@ theorem tmul_cartan_lie_derivedRoot (y : Y) (j : ι) :
     rw [coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one, cartan_lie_root, tmul_zsmul,
       coe_zsmul_derivedRoot]
 
-/-- A root vector acts on a coroot by minus the pairing of the root and the coroot. This is the
-`simp` form of the bracket `⁅c.derivedRoot i, c.derivedCoroot j⁆`. -/
+/-- A root vector acts on a coroot by minus the pairing of the root and the coroot. -/
 @[simp]
 theorem tmul_root_lie_derivedCoroot (i j : ι) :
     ⁅(1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i : A₀), c.derivedCoroot j⁆ =
@@ -113,8 +110,7 @@ theorem tmul_root_lie_derivedCoroot (i j : ι) :
     rw [coe_derivedCoroot, ExtendScalars.bracket_tmul, mul_one, root_lie_cartan,
       root_coroot_eq_pairing, tmul_neg, tmul_zsmul, LieSubmodule.coe_neg, coe_zsmul_derivedRoot]
 
-/-- The root vector of a root acts on the root vector of its negative by giving the coroot. This is
-the `simp` form of `RootPairing.ChevalleyConstants.lie_derivedRoot_reflectionPerm`. -/
+/-- The bracket of the root vectors of a root and of its negative is the coroot. -/
 @[simp]
 theorem tmul_root_lie_derivedRoot_reflectionPerm (i : ι) :
     ⁅(1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i : A₀), c.derivedRoot (P.reflectionPerm i i)⁆ =
@@ -122,27 +118,6 @@ theorem tmul_root_lie_derivedRoot_reflectionPerm (i : ι) :
   Subtype.ext <| by
     refine (LieSubmodule.coe_bracket (derivedSeries ℚ A₀ 1) _ _).trans ?_
     rw [coe_derivedRoot, coe_derivedCoroot, tmul_root_lie_tmul_root_reflectionPerm]
-
-/-- The coroots commute. -/
-theorem lie_derivedCoroot_derivedCoroot (i j : ι) : ⁅c.derivedCoroot i, c.derivedCoroot j⁆ = 0 :=
-  Subtype.ext <| by
-    refine (LieSubalgebra.coe_bracket (derivedSeries ℚ A₀ 1 : LieSubalgebra ℚ A₀) _ _).trans ?_
-    rw [coe_derivedCoroot, coe_derivedCoroot, tmul_cartan_lie_tmul_cartan, LieSubmodule.coe_zero]
-
-/-- The bracket of the root vectors of a root and of its negative is the coroot. -/
-theorem lie_derivedRoot_reflectionPerm (i : ι) :
-    ⁅c.derivedRoot i, c.derivedRoot (P.reflectionPerm i i)⁆ = c.derivedCoroot i :=
-  Subtype.ext <| by
-    refine (LieSubalgebra.coe_bracket (derivedSeries ℚ A₀ 1 : LieSubalgebra ℚ A₀) _ _).trans ?_
-    rw [coe_derivedRoot, coe_derivedRoot, coe_derivedCoroot, tmul_root_lie_tmul_root_reflectionPerm]
-
-/-- A coroot acts on a root vector by the pairing of the root and the coroot. -/
-theorem lie_derivedCoroot_derivedRoot (i j : ι) :
-    ⁅c.derivedCoroot i, c.derivedRoot j⁆ = P.pairing j i • c.derivedRoot j :=
-  Subtype.ext <| by
-    refine (LieSubalgebra.coe_bracket (derivedSeries ℚ A₀ 1 : LieSubalgebra ℚ A₀) _ _).trans ?_
-    rw [coe_derivedCoroot, coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one,
-      cartan_lie_root, root_coroot_eq_pairing, tmul_zsmul, coe_zsmul_derivedRoot]
 
 /-- If the sum of two roots is a root, the bracket of their root vectors is the structure constant
 times the root vector of the sum. -/
@@ -219,7 +194,7 @@ private theorem lieSpan_derivedRoot_eq_top :
     exact Subtype.ext hyx ▸ hy
   refine (derivedSeries_one_eq_span c ℚ).le.trans (Submodule.span_le.mpr ?_)
   rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-  · exact ⟨c.derivedCoroot i, c.lie_derivedRoot_reflectionPerm i ▸ S.lie_mem (hS _) (hS _),
+  · exact ⟨c.derivedCoroot i, by simpa using S.lie_mem (hS i) (hS (P.reflectionPerm i i)),
       c.coe_derivedCoroot i⟩
   · exact ⟨c.derivedRoot i, hS i, c.coe_derivedRoot i⟩
 
@@ -250,16 +225,12 @@ noncomputable def chevalleyLieBasis :
   nondegen := b.cartanMatrix_nondegenerate'
   sl2 i :=
     { h_ne_zero := (b.linearIndependent_derivedCoroot c).ne_zero i
-      lie_e_f := c.lie_derivedRoot_reflectionPerm i
-      lie_h_e_nsmul := by
-        rw [c.lie_derivedCoroot_derivedRoot, P.pairing_same, ofNat_smul_eq_nsmul]
-      lie_h_f_nsmul := by
-        rw [c.lie_derivedCoroot_derivedRoot, P.pairing_reflectionPerm_self_left, P.pairing_same,
-          neg_smul, ofNat_smul_eq_nsmul] }
-  lie_h_h _ _ := c.lie_derivedCoroot_derivedCoroot _ _
-  lie_h_e i j := by rw [c.lie_derivedCoroot_derivedRoot, cartanMatrix_apply_int]
-  lie_h_f i j := by
-    rw [c.lie_derivedCoroot_derivedRoot, cartanMatrix_apply_int, P.pairing_reflectionPerm_self_left]
+      lie_e_f := by simp
+      lie_h_e_nsmul := by simp [ofNat_smul_eq_nsmul]
+      lie_h_f_nsmul := by simp [ofNat_smul_eq_nsmul] }
+  lie_h_h _ _ := by simp
+  lie_h_e i j := by simp [cartanMatrix_apply_int]
+  lie_h_f i j := by simp [cartanMatrix_apply_int]
   lie_e_f_ne i j hij := by
     refine c.lie_derivedRoot_of_notMem_of_add_ne_zero ?_ ?_ <;>
       rw [P.root_reflectionPerm_self, ← sub_eq_add_neg]

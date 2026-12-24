@@ -50,6 +50,10 @@ root vectors of the simple roots and their negatives. -/
 noncomputable def serreDerivedEquiv [DecidableEq b.support] :
     Matrix.ToLieAlgebra ℚ b.cartanMatrixᵀ ≃ₗ⁅ℚ⁆
       derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1 :=
+  -- The derived ideal is spanned by the finitely many coroots and root vectors.
+  have : Module.Finite ℚ (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) :=
+    .of_fg <| ChevalleyLieAlgebra.derivedSeries_one_eq_span c ℚ ▸
+      Submodule.fg_span ((Set.finite_range _).union (Set.finite_range _))
   (b.chevalleyLieBasis c).serreLiftEquiv (by simp)
 
 section SerreDerivedEquiv
