@@ -28,6 +28,9 @@ algebras `L → L'` lying over a map of rings `A → B` gives `L' ⊗_L (L ⊗_A
   `ModuleCat.extendScalarsSquareIso_inv_app_tmul`: its value on `s ⊗ (1 ⊗ m)`.
 * `ModuleCat.extendScalarsSquareIso_hom_app_one_tmul_tmul`,
   `ModuleCat.extendScalarsSquareIso_inv_app_one_tmul_tmul`: its value on `1 ⊗ (t ⊗ m)`.
+* `ModuleCat.extendScalarsSquareIso_id_inv_app` and
+  `ModuleCat.extendScalarsSquareIso_comp_inv_app`: the comparison around an identity square, and
+  around two squares pasted along a common side.
 -/
 
 public section
@@ -111,5 +114,63 @@ theorem extendScalarsSquareIso_inv_app_one_tmul_tmul (M : ModuleCat.{u} R₁) (t
   refine (map_smul _ _ _).trans ?_
   refine (congrArg (j t • ·) (extendScalarsSquareIso_inv_app_tmul i f' f j hsq M 1 m)).trans ?_
   exact ExtendScalars.smul_one_tmul f' (M := (extendScalars i).obj M) (j t) _
+
+/-- The comparison around the identity square `a ∘ id = id ∘ a` is given by the identity
+isomorphisms `ModuleCat.extendScalarsId` of extension of scalars. -/
+@[reassoc]
+theorem extendScalarsSquareIso_id_inv_app (a : R₁ →+* R₂) (M : ModuleCat.{u} R₁) :
+    (extendScalarsSquareIso (RingHom.id R₁) a a (RingHom.id R₂)
+        ((RingHom.comp_id a).trans (RingHom.id_comp a).symm)).inv.app M ≫
+      (extendScalars a).map ((extendScalarsId R₁).hom.app M) =
+        (extendScalarsId R₂).hom.app ((extendScalars a).obj M) := by
+  -- It suffices to compare the two sides on the elements `1 ⊗ (1 ⊗ m)`, which both go to `1 ⊗ m`.
+  rw [← cancel_epi ((extendScalarsComp a (RingHom.id R₂)).hom.app M)]
+  refine ExtendScalars.hom_ext fun m ↦ ?_
+  have h₀ := extendScalarsComp_hom_app_one_tmul a (RingHom.id R₂) M m
+  refine (congrArg (fun x ↦ (extendScalars a).map ((extendScalarsId R₁).hom.app M)
+    ((extendScalarsSquareIso (RingHom.id R₁) a a (RingHom.id R₂) _).inv.app M x)) h₀).trans ?_
+  refine (congrArg ((extendScalars a).map ((extendScalarsId R₁).hom.app M))
+    (extendScalarsSquareIso_inv_app_tmul (RingHom.id R₁) a a (RingHom.id R₂) _ M 1 m)).trans ?_
+  refine (congrArg (fun x : M ↦ (1 : R₂) ⊗ₜ[R₁, a] x)
+    (extendScalarsId_hom_app_one_tmul M m)).trans ?_
+  exact ((congrArg ((extendScalarsId R₂).hom.app ((extendScalars a).obj M)) h₀).trans
+    (extendScalarsId_hom_app_one_tmul ((extendScalars a).obj M) _)).symm
+
+/-- **Pasting of squares**: for commutative squares `c ∘ f₂ = g₂ ∘ b` and `b ∘ f₁ = g₁ ∘ a`, the
+comparison around the composite square `c ∘ (f₂ ∘ f₁) = (g₂ ∘ g₁) ∘ a` is the composite of the
+comparisons around the two squares, through the composition isomorphisms
+`ModuleCat.extendScalarsComp` of extension of scalars. -/
+@[reassoc]
+theorem extendScalarsSquareIso_comp_inv_app {S₁ S₂ S₃ : Type u} [CommRing S₁] [CommRing S₂]
+    [CommRing S₃] (f₁ : R₁ →+* R₂) (f₂ : R₂ →+* R₃) (g₁ : S₁ →+* S₂) (g₂ : S₂ →+* S₃)
+    (a : R₁ →+* S₁) (b : R₂ →+* S₂) (c : R₃ →+* S₃) (h₁ : b.comp f₁ = g₁.comp a)
+    (h₂ : c.comp f₂ = g₂.comp b) (M : ModuleCat.{u} R₁) :
+    (extendScalarsSquareIso (f₂.comp f₁) c a (g₂.comp g₁)
+        (by rw [← RingHom.comp_assoc, h₂, RingHom.comp_assoc, h₁, RingHom.comp_assoc])).inv.app M ≫
+      (extendScalars c).map ((extendScalarsComp f₁ f₂).hom.app M) =
+        (extendScalarsComp g₁ g₂).hom.app ((extendScalars a).obj M) ≫
+          (extendScalars g₂).map ((extendScalarsSquareIso f₁ b a g₁ h₁).inv.app M) ≫
+            (extendScalarsSquareIso f₂ c b g₂ h₂).inv.app ((extendScalars f₁).obj M) := by
+  -- It suffices to compare the two sides on the elements `1 ⊗ (1 ⊗ m)`, which both go to
+  -- `1 ⊗ (1 ⊗ (1 ⊗ m))`.
+  rw [← cancel_epi ((extendScalarsComp a (g₂.comp g₁)).hom.app M)]
+  refine ExtendScalars.hom_ext fun m ↦ ?_
+  have h₀ := extendScalarsComp_hom_app_one_tmul a (g₂.comp g₁) M m
+  refine (congrArg (fun x ↦ (extendScalars c).map ((extendScalarsComp f₁ f₂).hom.app M)
+    ((extendScalarsSquareIso (f₂.comp f₁) c a (g₂.comp g₁) _).inv.app M x)) h₀).trans ?_
+  refine (congrArg ((extendScalars c).map ((extendScalarsComp f₁ f₂).hom.app M))
+    (extendScalarsSquareIso_inv_app_tmul (f₂.comp f₁) c a (g₂.comp g₁) _ M 1 m)).trans ?_
+  refine (congrArg (fun x : (extendScalars f₂).obj ((extendScalars f₁).obj M) ↦
+    (1 : S₃) ⊗ₜ[R₃, c] x) (extendScalarsComp_hom_app_one_tmul f₁ f₂ M m)).trans ?_
+  refine Eq.symm ((congrArg (fun x ↦ (extendScalarsSquareIso f₂ c b g₂ h₂).inv.app _
+    ((extendScalars g₂).map ((extendScalarsSquareIso f₁ b a g₁ h₁).inv.app M)
+      ((extendScalarsComp g₁ g₂).hom.app ((extendScalars a).obj M) x))) h₀).trans ?_)
+  refine (congrArg (fun x ↦ (extendScalarsSquareIso f₂ c b g₂ h₂).inv.app _
+    ((extendScalars g₂).map ((extendScalarsSquareIso f₁ b a g₁ h₁).inv.app M) x))
+      (extendScalarsComp_hom_app_one_tmul g₁ g₂ ((extendScalars a).obj M) _)).trans ?_
+  refine (congrArg (fun x : (extendScalars b).obj ((extendScalars f₁).obj M) ↦
+    (extendScalarsSquareIso f₂ c b g₂ h₂).inv.app _ ((1 : S₃) ⊗ₜ[S₂, g₂] x))
+      (extendScalarsSquareIso_inv_app_tmul f₁ b a g₁ h₁ M 1 m)).trans ?_
+  exact extendScalarsSquareIso_inv_app_tmul f₂ c b g₂ h₂ ((extendScalars f₁).obj M) 1 _
 
 end ModuleCat
