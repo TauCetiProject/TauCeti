@@ -22,15 +22,13 @@ A line meets an elliptic curve in three points, counted with multiplicity, whose
 * The line through two affine points `P` and `Q` with `Q ≠ -P`, the tangent line if `P = Q`, meets
   the curve again at `-(P + Q)`. So the function `y - (ℓ (x - x₁) + y₁)`, with `ℓ` the slope of the
   line, has divisor `(P) + (Q) + (-(P + Q)) - 3(O)`. In the affine coordinate ring this is a
-  factorisation into three maximal ideals, which follows from Mathlib's
-  `WeierstrassCurve.Affine.CoordinateRing.XYIdeal_mul_XYIdeal`; at `O` the function `y` has a triple
-  pole.
+  factorisation into three maximal ideals
+  (`WeierstrassCurve.Affine.CoordinateRing.YIdeal_linePolynomial_slope_eq_mul`); at `O` the function
+  `y` has a triple pole.
 
 ## Main results
 
 * `WeierstrassCurve.Affine.principal_eq_of_eq_genericX_sub_algebraMap`: the divisor of `x - x₀`.
-* `WeierstrassCurve.Affine.CoordinateRing.YIdeal_linePolynomial_slope_eq_mul`: the ideal of the
-  line through `P` and `Q` is the product of the maximal ideals of `P`, `Q` and `-(P + Q)`.
 * `WeierstrassCurve.Affine.principal_eq_of_eq_genericY_sub_line`: the divisor of
   `y - (ℓ (x - x₁) + y₁)`.
 
@@ -81,26 +79,6 @@ theorem principal_eq_of_eq_genericX_sub_algebraMap {x y : F} (h : W.Nonsingular 
       exact FiniteMultiplicity.of_prime_left q.prime
         (mt Ideal.span_singleton_eq_bot.1 (CoordinateRing.XClass_ne_zero x))
 
-omit [W.IsElliptic] in
-/-- The line through `P = (x₁, y₁)` and `Q = (x₂, y₂)`, with `Q ≠ -P`, in the coordinate ring: its
-ideal is the product of the maximal ideals of `P`, `Q` and `-(P + Q)`. -/
-theorem CoordinateRing.YIdeal_linePolynomial_slope_eq_mul [DecidableEq F] {x₁ y₁ x₂ y₂ : F}
-    (h₁ : W.Nonsingular x₁ y₁) (h₂ : W.Nonsingular x₂ y₂)
-    (hxy : ¬(x₁ = x₂ ∧ y₁ = W.negY x₂ y₂)) :
-    CoordinateRing.YIdeal W (linePolynomial x₁ y₁ (W.slope x₁ x₂ y₁ y₂)) =
-      CoordinateRing.XYIdeal W x₁ (C y₁) * CoordinateRing.XYIdeal W x₂ (C y₂) *
-        CoordinateRing.XYIdeal W (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂))
-          (C (W.negAddY x₁ x₂ y₁ (W.slope x₁ x₂ y₁ y₂))) := by
-  have h₃ := nonsingular_add h₁ h₂ hxy
-  -- both sides agree after multiplication by the principal ideal of `x - x(P + Q)`
-  have hX := CoordinateRing.XYIdeal_neg_mul h₃
-  rw [addY, negY_negY] at hX
-  refine (Ideal.span_singleton_mul_right_inj
-    (CoordinateRing.XClass_ne_zero (W' := W) (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂)))).1 ?_
-  rw [← CoordinateRing.XIdeal, ← mul_assoc, CoordinateRing.XYIdeal_mul_XYIdeal h₁.1 h₂.1 hxy,
-    ← hX, addY]
-  ac_rfl
-
 /-- **The divisor of a line**: the line through the points `P = (x₁, y₁)` and `Q = (x₂, y₂)`, with
 `Q ≠ -P`, has divisor `(P) + (Q) + (-(P + Q)) - 3(O)`. For `P = Q` this is the tangent line at
 `P`. -/
@@ -149,7 +127,7 @@ theorem principal_eq_of_eq_genericY_sub_line [DecidableEq F] {x₁ y₁ x₂ y�
   · have hfin := FiniteMultiplicity.of_prime_left (a := q.asIdeal) q.prime
       (mt Ideal.span_singleton_eq_bot.1 (CoordinateRing.YClass_ne_zero (W' := W)
         (linePolynomial x₁ y₁ ℓ)))
-    have hI := CoordinateRing.YIdeal_linePolynomial_slope_eq_mul W h₁ h₂ hxy
+    have hI := CoordinateRing.YIdeal_linePolynomial_slope_eq_mul h₁ h₂ hxy
     rw [CoordinateRing.YIdeal, ← hℓ] at hI
     rw [WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _).symm, hzr,
       Place.ord_ofPrime_algebraMap, Divisor.coeff_ofPoint_ofPrime_eq_multiplicity,

@@ -49,8 +49,10 @@ its numerator and its denominator.
   `(h) = ((-1, 0)) + ((u, -(u² + u))) - ((-u, -(u² - u))) - (O)`.
 * `TauCeti.FreySymbol.valuation_v_sub_lt_one`, `TauCeti.FreySymbol.valuation_w_sub_lt_one`,
   `TauCeti.FreySymbol.valuation_h_sub_lt_one`: the values at the affine points
-  where the denominator does not vanish, and
-  `TauCeti.FreySymbol.valuation_pointNegOne_w_add_one_lt_one`: `w(-1, 0) = -1`.
+  where the denominator does not vanish.
+* `TauCeti.FreySymbol.valuation_w_sub_one_lt_one`,
+  `TauCeti.FreySymbol.valuation_pointNegOne_w_add_one_lt_one`: `w(a, 0) = 1` for `a ≠ -1`, and
+  `w(-1, 0) = -1`.
 * `TauCeti.FreySymbol.map_v`, `TauCeti.FreySymbol.map_w`, `TauCeti.FreySymbol.map_h`: an extension
   of the base field carries the three functions to the same expressions.
 
@@ -166,6 +168,10 @@ theorem isElliptic_curve_iff :
   simp only [ne_eq, neg_eq_zero, one_ne_zero, not_false_eq_true, pow_eq_zero_iff,
     OfNat.ofNat_ne_zero, true_and, h2]
   grind
+
+/-- The curve `y² = x (x + 1) (x + 16)` over `ℚ` is elliptic. -/
+instance : (curve (4 : ℚ)).IsElliptic :=
+  (isElliptic_curve_iff _).2 (by norm_num)
 
 section Points
 
@@ -352,6 +358,15 @@ theorem valuation_w_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b)
     (by simp only [coe_w, map_sub, map_add, map_mul, map_one, ← genericX_def, ← genericY_def,
       algebraMap_mk_C_C])
     (by simpa [evalEval_C] using hb) (by simp [evalEval_C, hb])
+
+/-- `w = 1` at a point `(a, 0)` with `a ≠ -1`. -/
+theorem valuation_w_sub_one_lt_one {a : F} (ha₀ : (curve u).Nonsingular a 0) (ha : a ≠ -1) :
+    ((curve u).pointEquivDegreeOnePlace (.some a 0 ha₀)).val.valuation
+      ((w u : (curve u).FunctionField) - 1) < 1 := by
+  have hu := parameter_ne u
+  have hb : u * (a + 1) + 0 ≠ 0 := by grind
+  have h := valuation_w_sub_lt_one u ha₀ hb
+  rwa [sub_zero, add_zero, div_self (by simpa using hb), map_one] at h
 
 /-- **The value of `h`** at a point `(a, b)` with `a ≠ -u` is `(u (a + 1) + b) / (a + u)`. -/
 theorem valuation_h_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b) (ha : a + u ≠ 0) :

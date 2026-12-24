@@ -46,6 +46,8 @@ residue degree below require a field.
 * `WeierstrassCurve.Affine.CoordinateRing.finrank_quotient_eq_one_iff`: an ideal has a
   rank-one quotient exactly when it is `XYIdeal W x (C y)` for a solution `(x, y)` of the
   Weierstrass equation.
+* `WeierstrassCurve.Affine.CoordinateRing.YIdeal_linePolynomial_slope_eq_mul`: the ideal of the
+  line through `P` and `Q` is the product of the ideals of `P`, `Q` and `-(P + Q)`.
 * `WeierstrassCurve.Affine.CoordinateRing.ker_evalAlgHom_eq_XYIdeal`: the kernel of evaluation
   at a point is the ideal of that point.
 * `WeierstrassCurve.Affine.CoordinateRing.mem_XYIdeal_iff_evalAlgHom_eq_zero`: its elementwise
@@ -274,6 +276,25 @@ theorem finrank_quotient_eq_one_iff
     exact ⟨_, _, heq, hIker.trans hker⟩
   · rintro ⟨x, y, h, rfl⟩
     rw [(CoordinateRing.quotientXYIdealEquiv h).toLinearEquiv.finrank_eq, Module.finrank_self]
+
+/-- The line through `P = (x₁, y₁)` and `Q = (x₂, y₂)`, with `Q ≠ -P`, in the coordinate ring: its
+ideal is the product of the maximal ideals of `P`, `Q` and `-(P + Q)`. -/
+theorem YIdeal_linePolynomial_slope_eq_mul [DecidableEq F] {x₁ y₁ x₂ y₂ : F}
+    (h₁ : W.Nonsingular x₁ y₁) (h₂ : W.Nonsingular x₂ y₂)
+    (hxy : ¬(x₁ = x₂ ∧ y₁ = W.negY x₂ y₂)) :
+    CoordinateRing.YIdeal W (linePolynomial x₁ y₁ (W.slope x₁ x₂ y₁ y₂)) =
+      CoordinateRing.XYIdeal W x₁ (C y₁) * CoordinateRing.XYIdeal W x₂ (C y₂) *
+        CoordinateRing.XYIdeal W (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂))
+          (C (W.negAddY x₁ x₂ y₁ (W.slope x₁ x₂ y₁ y₂))) := by
+  have h₃ := nonsingular_add h₁ h₂ hxy
+  -- both sides agree after multiplication by the principal ideal of `x - x(P + Q)`
+  have hX := CoordinateRing.XYIdeal_neg_mul h₃
+  rw [addY, negY_negY] at hX
+  refine (Ideal.span_singleton_mul_right_inj
+    (CoordinateRing.XClass_ne_zero (W' := W) (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂)))).1 ?_
+  rw [← CoordinateRing.XIdeal, ← mul_assoc, CoordinateRing.XYIdeal_mul_XYIdeal h₁.1 h₂.1 hxy,
+    ← hX, addY]
+  ac_rfl
 
 end
 

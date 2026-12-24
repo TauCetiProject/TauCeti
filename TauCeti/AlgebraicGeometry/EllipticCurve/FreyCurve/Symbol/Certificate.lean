@@ -97,17 +97,11 @@ private theorem ord_h (P : (curve u).Point) :
 
 end Orders
 
-/-- Where `w` has the value `1`, the tame value of `{v, w}` is `1`. -/
-private theorem tameValue_of_w_eq_one {a b : F} (hab : (curve u).Nonsingular a b) (hb : b = 0)
-    (ha : a ≠ -1) :
-    ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.tameValue (v u) (w u) = 1 := by
-  obtain ⟨-, h0, -⟩ := parameter_ne u
-  have ha' : u * (a + 1) + b ≠ 0 := by grind
-  have hc : (u * (a + 1) - b) / (u * (a + 1) + b) = (1 : Fˣ) := by
-    rw [div_eq_iff ha', hb, Units.val_one]
-    ring
+/-- At a point `(a, 0)` with `a ≠ -1`, where `w = 1`, the tame value of `{v, w}` is `1`. -/
+private theorem tameValue_of_w_eq_one {a : F} (ha₀ : (curve u).Nonsingular a 0) (ha : a ≠ -1) :
+    ((curve u).pointEquivDegreeOnePlace (.some a 0 ha₀)).val.tameValue (v u) (w u) = 1 := by
   rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_right _ _ 1
-    (hc ▸ valuation_w_sub_lt_one u hab ha')]
+    (by simpa using valuation_w_sub_one_lt_one u ha₀ ha)]
   simp
 
 /-- Where `v` has a value `c ≠ 0`, the tame value of `{v, w}` is `c ^ ord w`. -/
@@ -126,7 +120,7 @@ private theorem tameValue_of_v_eq {P : (curve u).Point} {a b : F} {hab : (curve 
 theorem tameValue_pointZero :
     ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.tameValue (v u) (w u) = 1 := by
   rw [pointZero_eq_some]
-  exact tameValue_of_w_eq_one u _ rfl (by simp)
+  exact tameValue_of_w_eq_one u _ (by simp)
 
 /-- The tame value of `{v, w}` at `(-u², 0)` is `1`. -/
 @[simp]
@@ -134,7 +128,7 @@ theorem tameValue_pointNegSq :
     ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.tameValue (v u) (w u) = 1 := by
   have hu := parameter_ne u
   rw [pointNegSq_eq_some]
-  exact tameValue_of_w_eq_one u _ rfl (by grind)
+  exact tameValue_of_w_eq_one u _ (by grind)
 
 /-- The tame value of `{v, w}` at `(-1, 0)` is `-1`. -/
 @[simp]
@@ -236,7 +230,8 @@ theorem tame_candidate_eq_one (Q : Place F (curve u).FunctionField) :
     have hh := ord_h u P
     rw [tame_candidate]
     obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := (mem_points_iff u).1 hP
-    · exact absurd (coe_pointEquivDegreeOnePlace_zero _) hQ
+    · rw [Point.zero_def] at hQ
+      exact absurd (coe_pointEquivDegreeOnePlace_zero _) hQ
     · rw [show Place.ord _ (h u : (curve u).FunctionField) = 0 by grind]; simp
     · rw [show Place.ord _ (h u : (curve u).FunctionField) = 1 by grind]; simp
     · rw [show Place.ord _ (h u : (curve u).FunctionField) = 0 by grind]; simp
