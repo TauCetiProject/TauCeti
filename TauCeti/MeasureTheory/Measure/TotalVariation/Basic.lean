@@ -90,7 +90,7 @@ theorem tvDist_div_two_le_one [IsProbabilityMeasure μ] [IsProbabilityMeasure ν
 
 /-- Adding a common finite measure to both arguments does not change the total variation
 distance. -/
-theorem etvDist_add_right (μ ν ρ : Measure α) [IsFiniteMeasure ρ] :
+@[simp] theorem etvDist_add_right (μ ν ρ : Measure α) [IsFiniteMeasure ρ] :
     etvDist (μ + ρ) (ν + ρ) = etvDist μ ν := by
   by_cases h : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
   · obtain ⟨_, _⟩ := h
@@ -105,7 +105,7 @@ theorem etvDist_add_right (μ ν ρ : Measure α) [IsFiniteMeasure ρ] :
 
 /-- Adding a common finite measure to both arguments does not change the real total variation
 distance. -/
-theorem tvDist_add_right (μ ν ρ : Measure α) [IsFiniteMeasure ρ] :
+@[simp] theorem tvDist_add_right (μ ν ρ : Measure α) [IsFiniteMeasure ρ] :
     tvDist (μ + ρ) (ν + ρ) = tvDist μ ν := by
   rw [tvDist, tvDist, etvDist_add_right]
 
