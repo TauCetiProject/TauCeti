@@ -24,6 +24,8 @@ kernel corresponds to the equivariant functions on `X`.
 
 * `TauCeti.ContCohomology.TrivializedCocycles.snd_eq_d0`: the cocycle is the coboundary of the
   average of the trivialisation.
+* `TauCeti.ContCohomology.TrivializedCocycles.sndEqZeroEquiv`: the trivialised cocycles with zero
+  cocycle are the equivariant functions on `X`.
 * `TauCeti.ContCohomology.TrivializedCocycles.exists_surjective_ker_natCard_eq`: the projection
   onto the coboundaries, from the kernel of a map that detects vanishing on `U`.
 
@@ -83,6 +85,30 @@ theorem snd_eq_d0 [Fintype (G ⧸ U)] (hW : ∀ (g : G) (a : M), (g : G ⧸ U) �
   simp only [smul_eq_mul, mul_one] at h
   rw [d0_apply, ← hW, h, add_sub_cancel_left]
 
+variable (X I M) in
+/-- **Trivialised cocycles with zero cocycle** are the equivariant functions on `X`: `(f, 0)` is a
+trivialised cocycle exactly when `f` is equivariant. -/
+def sndEqZeroEquiv :
+    {P : trivializedCocycles X I M // P.val.2 = 0} ≃
+      {f : X → M // ∀ (g : G) x, g • f x = f (g • x)} where
+  toFun P := ⟨P.val.val.1, fun g x ↦ by simpa [P.property] using smul_fst P.val g x⟩
+  invFun f := ⟨⟨(f.val, 0), mem_trivializedCocycles_iff.2 ⟨continuous_const,
+    fun _ _ ↦ rfl, fun g x ↦ by simp [f.property]⟩⟩, rfl⟩
+  left_inv P := Subtype.ext (Subtype.ext (Prod.ext rfl P.property.symm))
+  right_inv _ := rfl
+
+/-- The equivariant function of a trivialised cocycle `(f, 0)` is `f`. -/
+@[simp]
+theorem coe_sndEqZeroEquiv_apply (P : {P : trivializedCocycles X I M // P.val.2 = 0}) :
+    (sndEqZeroEquiv X I M P : X → M) = P.val.val.1 :=
+  (rfl)
+
+/-- The trivialised cocycle of an equivariant function `f` is `(f, 0)`. -/
+@[simp]
+theorem coe_sndEqZeroEquiv_symm_apply (f : {f : X → M // ∀ (g : G) x, g • f x = f (g • x)}) :
+    ((sndEqZeroEquiv X I M).symm f : trivializedCocycles X I M).val = (f.val, 0) :=
+  (rfl)
+
 /-- **Projection onto the coboundaries**, for nonempty `X`: let `U` be an open normal subgroup of
 finite index containing `I`, whose quotient acts on `M` compatibly and has a Higman trace `τ`. Let
 `r` be an additive map on the trivialised cocycles whose kernel consists of cocycles vanishing on
@@ -119,17 +145,12 @@ theorem exists_surjective_ker_natCard_eq [SeparatelyContinuousMul G] [Nonempty X
         fun g hg ↦ by simp only [d0_apply, hUM g (hI hg), sub_self],
         fun g _ ↦ by simp only [d0_apply, add_sub_cancel]⟩
     exact ⟨⟨⟨_, hP⟩, h_cob ⟨_, hP⟩ a rfl⟩, rfl⟩
-  · refine Nat.card_congr
-      { toFun P := ⟨P.val.val.val.1, fun g x ↦ ?_⟩
-        invFun f := ⟨⟨⟨(f.val, 0), mem_trivializedCocycles_iff.2 ⟨continuous_const,
-            fun _ _ ↦ rfl, fun g x ↦ by simp [f.property]⟩⟩, h_zero _ rfl⟩, ?_⟩
-        left_inv P := ?_
-        -- the round trip keeps the function `f.val` itself
-        right_inv f := rfl }
-    · simpa [h0] using smul_fst P.val.val g x
-    -- the cocycle `(f.val, 0)` has zero image under `p`, as its second component is `0`
-    · exact Subtype.ext rfl
-    -- the first components agree by construction, the second ones by `h0`
-    · exact Subtype.ext (Subtype.ext (Subtype.ext (Prod.ext rfl (h0 P).symm)))
+  · -- the kernel of `p` consists of the trivialised cocycles with zero cocycle
+    refine Nat.card_congr (Equiv.trans
+      { toFun P := ⟨P.val.val, h0 P⟩
+        invFun P := ⟨⟨P.val, h_zero _ P.property⟩, ?_⟩
+        left_inv _ := rfl
+        right_inv _ := rfl } (sndEqZeroEquiv X I M))
+    exact AddMonoidHom.mem_ker.2 (Subtype.ext ((hp_coe _).trans P.property))
 
 end TauCeti.ContCohomology.TrivializedCocycles
