@@ -18,7 +18,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.ODE.Regularity
-import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
@@ -337,20 +337,24 @@ theorem integrableOn_norm_sub_sq_of_forall_norm_sub_le_mul_integral
   have hslice (s : ℝ) (hs : s ∈ S) : ∫⁻ t in Icc (0 : ℝ) 1, ENNReal.ofReal (‖u (s, t) - x t‖ ^ 2) ≤
       ENNReal.ofReal (C ^ 2) *
         ∫⁻ t in Icc (0 : ℝ) 1, ENNReal.ofReal (‖sliceDefect X u (s, t)‖ ^ 2) := by
-    have hDs : ContinuousOn (fun t ↦ ‖sliceDefect X u (s, t)‖) (Icc 0 1) :=
-      (hDc.comp (Continuous.prodMk_right s).continuousOn fun _ ht ↦ ⟨hs, ht⟩).norm
-    have hint : IntegrableOn (fun t ↦ ‖sliceDefect X u (s, t)‖ ^ 2) (Icc 0 1) :=
-      (hDs.pow 2).integrableOn_compact isCompact_Icc
-    have hCS := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := volume)
-      (fun t ↦ ‖sliceDefect X u (s, t)‖) (Icc 0 1) (by simp) hint
-    rw [Real.volume_real_Icc_of_le zero_le_one, sub_zero, one_mul, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le zero_le_one] at hCS
-    rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun t ↦ sq_nonneg _),
+    have hmk : MapsTo (fun t ↦ (s, t)) (Icc (0 : ℝ) 1) (S ×ˢ Icc 0 1) := fun _ ht ↦ ⟨hs, ht⟩
+    have hws : ContinuousOn (fun t ↦ u (s, t) - x t) (Icc 0 1) :=
+      ((hu.continuousOn.mono hSU).comp (Continuous.prodMk_right s).continuousOn hmk).sub
+        hx.continuousOn
+    have hDs : ContinuousOn (fun t ↦ sliceDefect X u (s, t)) (Icc 0 1) :=
+      hDc.comp (Continuous.prodMk_right s).continuousOn hmk
+    have hCS := integral_norm_sq_le_of_forall_norm_le_mul zero_le_one
+      ((hDs.norm.pow 2).intervalIntegrable_of_Icc zero_le_one) (h s hs)
+    rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
+      ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc, one_pow, one_mul] at hCS
+    have hiw : IntegrableOn (fun t ↦ ‖u (s, t) - x t‖ ^ 2) (Icc 0 1) :=
+      (hws.norm.pow 2).integrableOn_compact isCompact_Icc
+    have hiD : IntegrableOn (fun t ↦ ‖sliceDefect X u (s, t)‖ ^ 2) (Icc 0 1) :=
+      (hDs.norm.pow 2).integrableOn_compact isCompact_Icc
+    rw [← ofReal_integral_eq_lintegral_ofReal hiw (.of_forall fun t ↦ sq_nonneg _),
+      ← ofReal_integral_eq_lintegral_ofReal hiD (.of_forall fun t ↦ sq_nonneg _),
       ← ENNReal.ofReal_mul (sq_nonneg C)]
-    refine (setLIntegral_mono measurable_const fun t ht ↦ ENNReal.ofReal_le_ofReal
-      (((pow_le_pow_left₀ (norm_nonneg _) (h s hs t ht) 2).trans_eq (mul_pow _ _ 2)).trans
-        (mul_le_mul_of_nonneg_left hCS (sq_nonneg C)))).trans ?_
-    simp
+    exact ENNReal.ofReal_le_ofReal hCS
   rw [Measure.volume_eq_prod,
     setLIntegral_prod _ (hc.aestronglyMeasurable hmS).aemeasurable.ennreal_ofReal,
     setLIntegral_prod _ hmD, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

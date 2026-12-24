@@ -583,10 +583,11 @@ theorem eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq {Lm Lp : ℝ≥0}
     rw [dist_eq_norm]
     exact le_of_tendsto (((hwp n).tendsto_at 0).sub_const _).norm
       ((eventually_ge_atTop T).mono fun s hs ↦ hn s hs 0 h0)
-  · exact tendstoUniformly_of_forall_exists_eventually_norm_sub_le one_pos hlim
+  · exact tendstoUniformly_of_forall_exists_eventually_dist_le one_pos hlim
       (fun n s t ↦ periodic_of_mem_floerCylinderSet (hw n) s t)
       (periodic_of_mem_floerCylinderSet hv)
-      (fun δ hδ ↦ hneg hδ) fun δ hδ ↦ hpos hδ
+      (fun δ hδ ↦ by simpa only [dist_eq_norm] using hneg hδ)
+      fun δ hδ ↦ by simpa only [dist_eq_norm] using hpos hδ
 
 end Limits
 
@@ -719,15 +720,20 @@ theorem integrableOn_norm_sub_sq_of_mem_floerCylinderSet {Lm Lp : ℝ≥0}
   have hc : Continuous fun z ↦ ‖u z - v z‖ ^ 2 :=
     (((contDiff_of_mem_floerCylinderSet (n := 0) hu).continuous.sub
       (contDiff_of_mem_floerCylinderSet (n := 0) hv).continuous).norm).pow 2
-  -- Both maps are square integrably close to a common loop on each end.
-  have hend {S : Set ℝ} {x : ℝ → V} (h₁ : IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1))
+  -- Both maps are square integrably close to a common loop on each end, so their difference is
+  -- square integrable there since `L²` is closed under subtraction.
+  have hend {S : Set ℝ} {x : ℝ → V} (hx : Continuous x)
+      (h₁ : IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1))
       (h₂ : IntegrableOn (fun z ↦ ‖v z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1)) :
       IntegrableOn (fun z ↦ ‖u z - v z‖ ^ 2) (S ×ˢ Icc 0 1) := by
-    refine ((h₁.add h₂).const_mul 2).mono' hc.aestronglyMeasurable (.of_forall fun z ↦ ?_)
-    rw [Real.norm_of_nonneg (sq_nonneg _), Pi.add_apply]
-    have h := norm_sub_le (u z - x z.2) (v z - x z.2)
-    rw [sub_sub_sub_cancel_right] at h
-    nlinarith [sq_nonneg (‖u z - x z.2‖ - ‖v z - x z.2‖), norm_nonneg (u z - v z)]
+    have hL (w : ℝ × ℝ → V) (hw : w ∈ ω.floerCylinderSet J Ks Kt B E)
+        (h : IntegrableOn (fun z ↦ ‖w z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1) volume) :
+        MemLp (fun z ↦ w z - x z.2) 2 (volume.restrict (S ×ˢ Icc 0 1)) :=
+      (memLp_two_iff_integrable_sq_norm (f := fun z ↦ w z - x z.2)
+        ((contDiff_of_mem_floerCylinderSet (n := 0) hw).continuous.sub
+          (hx.comp continuous_snd)).aestronglyMeasurable).2 h
+    simpa only [IntegrableOn, Pi.sub_apply, sub_sub_sub_cancel_right] using
+      ((hL u hu h₁).sub (hL v hv h₂)).integrable_norm_pow two_ne_zero
   obtain ⟨T₁, h₁⟩ := exists_integrableOn_norm_sub_sq_pos hcyl hKt hJ hJper hB hJt hLp
     hxp hndp hu hup
   obtain ⟨T₂, h₂⟩ := exists_integrableOn_norm_sub_sq_pos hcyl hKt hJ hJper hB hJt hLp
@@ -743,9 +749,11 @@ theorem integrableOn_norm_sub_sq_of_mem_floerCylinderSet {Lm Lp : ℝ≥0}
     · exact .inl (.inl ⟨h, hz.2⟩)
     · rcases le_or_gt z.1 T with h' | h'
       exacts [.inl (.inr ⟨⟨h, h'⟩, hz.2⟩), .inr ⟨h', hz.2⟩]
-  exact (((hend (h₃ T (by simp [T])) (h₄ T (by simp [T]))).union
+  have hxmc : Continuous xm := continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt
+  have hxpc : Continuous xp := continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt
+  exact (((hend hxmc (h₃ T (by simp [T])) (h₄ T (by simp [T]))).union
     (hc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))).union
-      (hend (h₁ T (by simp [T])) (h₂ T (by simp [T])))).mono_set hcover
+      (hend hxpc (h₁ T (by simp [T])) (h₂ T (by simp [T])))).mono_set hcover
 
 end SquareIntegrable
 
