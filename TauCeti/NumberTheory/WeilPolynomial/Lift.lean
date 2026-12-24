@@ -31,6 +31,8 @@ symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial
 * `TauCeti.monic_weilLift`: if the coefficient of `X ^ g` in `h` is `1`, the Weil lift is monic.
 * `TauCeti.coeff_weilLift_add_natDegree`: if `deg h ≤ g`, the coefficient of `X ^ (g + deg h)`
   in the Weil lift is the leading coefficient of `h`.
+* `TauCeti.natDegree_weilLift`: for `h ≠ 0` with `deg h ≤ g`, the Weil lift has degree
+  `g + deg h`.
 * `TauCeti.weilLift_zero_left`: for `q = 0` and `deg h ≤ g`, the Weil lift is `X ^ g * h`.
 * `TauCeti.coeff_zero_weilLift`: the constant term of the Weil lift is `q ^ g` times the
   coefficient of `X ^ g` in `h`.
@@ -170,50 +172,71 @@ theorem coeff_zero_weilLift (q : R) (g : ℕ) (h : R[X]) :
       omega
     simp [hgi]
 
+/-- The Weil lift in degree `g` has degree at most `2 g`. -/
+theorem natDegree_weilLift_le_two_mul (q : R) (g : ℕ) (h : R[X]) :
+    (weilLift q g h).natDegree ≤ 2 * g := by
+  rw [weilLift_def]
+  refine natDegree_sum_le_of_forall_le _ _ fun i hi ↦ ?_
+  have hi : i ≤ g := Nat.lt_succ_iff.1 (mem_range.1 hi)
+  refine (natDegree_mul_le_of_le ((natDegree_C_mul_le _ _).trans
+    (natDegree_pow_le_of_le i (natDegree_add_C.le.trans (natDegree_X_pow_le 2))))
+    (natDegree_X_pow_le _)).trans (by omega)
+
+/-- The coefficient of `X ^ (2 g)` in the Weil lift is the coefficient of `X ^ g` in `h`. -/
+theorem coeff_two_mul_weilLift (q : R) (g : ℕ) (h : R[X]) :
+    (weilLift q g h).coeff (2 * g) = h.coeff g := by
+  have hA : (X ^ 2 + C q).natDegree ≤ 2 := natDegree_add_C.le.trans (natDegree_X_pow_le 2)
+  rw [weilLift_def, finsetSum_coeff, sum_eq_single_of_mem g (self_mem_range_succ g)]
+  · rw [Nat.sub_self, pow_zero, mul_one, coeff_C_mul, mul_comm 2 g,
+      coeff_pow_of_natDegree_le hA, coeff_add, coeff_X_pow_self, coeff_C, ite_eq_right two_ne_zero,
+      add_zero, one_pow, mul_one]
+  intro i hi hne
+  have hi : i < g := lt_of_le_of_ne (Nat.lt_succ_iff.1 (mem_range.1 hi)) hne
+  refine coeff_eq_zero_of_natDegree_lt <| (natDegree_mul_le_of_le ((natDegree_C_mul_le _ _).trans
+    (natDegree_pow_le_of_le i hA)) (natDegree_X_pow_le _)).trans_lt (by omega)
+
+/-- For `deg h ≤ g`, the Weil lift in degree `g` is the one in degree `deg h` times a power of
+`X`. -/
+private theorem weilLift_eq_mul_X_pow (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
+    weilLift q g h = weilLift q h.natDegree h * X ^ (g - h.natDegree) := by
+  have := weilLift_mul q (h₁ := h) (h₂ := 1) (g₂ := g - h.natDegree) le_rfl (by simp)
+  rwa [mul_one, weilLift_one, Nat.add_sub_cancel' hg] at this
+
+/-- For `deg h ≤ g`, the Weil lift has degree at most `g + deg h`. -/
+theorem natDegree_weilLift_le (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
+    (weilLift q g h).natDegree ≤ g + h.natDegree := by
+  rw [weilLift_eq_mul_X_pow q hg]
+  exact (natDegree_mul_le_of_le (natDegree_weilLift_le_two_mul q _ h)
+    (natDegree_X_pow_le _)).trans (by omega)
+
 /-- For `deg h ≤ g`, the coefficient of `X ^ (g + deg h)` in the Weil lift is the leading
 coefficient of `h`. -/
 theorem coeff_weilLift_add_natDegree (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
     (weilLift q g h).coeff (g + h.natDegree) = h.leadingCoeff := by
-  nontriviality R
-  have hA : (X ^ 2 + C q).Monic := monic_X_pow_add_C q two_ne_zero
-  have hdeg (i : ℕ) : ((X ^ 2 + C q) ^ i).natDegree = i * 2 := by
-    rw [hA.natDegree_pow, natDegree_X_pow_add_C]
-  rw [weilLift_def, finsetSum_coeff,
-    sum_eq_single_of_mem h.natDegree (mem_range.2 (Nat.lt_succ_of_le hg))]
-  · have htop : ((X ^ 2 + C q) ^ h.natDegree).coeff (h.natDegree * 2) = 1 := by
-      rw [← hdeg, (hA.pow _).coeff_natDegree]
-    rw [show g + h.natDegree = h.natDegree * 2 + (g - h.natDegree) by omega, coeff_mul_X_pow,
-      coeff_C_mul, htop, mul_one, coeff_natDegree]
-  intro i _ hne
-  rcases lt_or_gt_of_ne hne with hlt | hlt
-  · refine coeff_eq_zero_of_natDegree_lt <| (natDegree_mul_le_of_le
-      ((natDegree_C_mul_le _ _).trans (hdeg i).le) (natDegree_X_pow_le _)).trans_lt ?_
-    omega
-  · simp [coeff_eq_zero_of_natDegree_lt hlt]
+  rw [weilLift_eq_mul_X_pow q hg,
+    show g + h.natDegree = 2 * h.natDegree + (g - h.natDegree) by omega, coeff_mul_X_pow,
+    coeff_two_mul_weilLift, coeff_natDegree]
+
+/-- The Weil lift of a nonzero `h` with `deg h ≤ g` is not zero. -/
+theorem weilLift_ne_zero (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) (h0 : h ≠ 0) :
+    weilLift q g h ≠ 0 := fun H ↦ by
+  have htop := coeff_weilLift_add_natDegree q hg
+  rw [H, coeff_zero] at htop
+  exact leadingCoeff_ne_zero.2 h0 htop.symm
+
+/-- For a nonzero `h` with `deg h ≤ g`, the Weil lift has degree `g + deg h`. -/
+theorem natDegree_weilLift (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) (h0 : h ≠ 0) :
+    (weilLift q g h).natDegree = g + h.natDegree :=
+  le_antisymm (natDegree_weilLift_le q hg) <| le_natDegree_of_ne_zero <| by
+    rw [coeff_weilLift_add_natDegree q hg]
+    exact leadingCoeff_ne_zero.2 h0
 
 /-- **The Weil lift is monic** when the coefficient of `X ^ g` in `h` is `1`, for instance when
 `h` is monic of degree `g`. -/
 theorem monic_weilLift {q : R} {g : ℕ} {h : R[X]} (hh : h.coeff g = 1) :
-    (weilLift q g h).Monic := by
-  nontriviality R
-  have hA : (X ^ 2 + C q).Monic := monic_X_pow_add_C q two_ne_zero
-  have hdeg : ((X ^ 2 + C q) ^ g).degree = ((2 * g : ℕ) : WithBot ℕ) := by
-    rw [degree_eq_natDegree (hA.pow g).ne_zero, hA.natDegree_pow, natDegree_X_pow_add_C,
-      mul_comm]
-  have hlast : C (h.coeff g) * (X ^ 2 + C q) ^ g * X ^ (g - g) = (X ^ 2 + C q) ^ g := by
-    simp [hh]
-  rw [weilLift_def, sum_range_succ, hlast]
-  refine (hA.pow g).add_of_right <| (degree_sum_le _ _).trans_lt <|
-    (Finset.sup_lt_iff (by rw [hdeg]; exact WithBot.bot_lt_coe _)).2 fun i hi ↦ ?_
-  have hi : i < g := mem_range.1 hi
-  -- the term of index `i < g` has degree at most `2 i + (g - i) < 2 g`
-  have hle : (C (h.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)).natDegree ≤ i * 2 + (g - i) :=
-    natDegree_mul_le_of_le ((natDegree_C_mul_le _ _).trans
-      (natDegree_pow_le_of_le i natDegree_X_pow_add_C.le)) (natDegree_X_pow_le _)
-  have hlt : (C (h.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)).natDegree < 2 * g :=
-    hle.trans_lt (by omega)
-  rw [hdeg]
-  exact degree_le_natDegree.trans_lt (by exact_mod_cast hlt)
+    (weilLift q g h).Monic :=
+  monic_of_natDegree_le_of_coeff_eq_one (2 * g) (natDegree_weilLift_le_two_mul q g h)
+    (by rwa [coeff_two_mul_weilLift])
 
 section CommRing
 

@@ -64,6 +64,13 @@ theorem diracScatteringBLimit_def (q : ℝ → ℂ) (z : ℂ) :
 theorem diracScatteringBLimit_zero_potential (z : ℂ) : diracScatteringBLimit 0 z = 0 := by
   simp [diracScatteringBLimit_def]
 
+/-- The infinite-time reflection numerator depends only on the almost-everywhere class of the
+potential on the positive half-line. -/
+theorem diracScatteringBLimit_congr_ae {p : ℝ → ℂ} (he : q =ᵐ[volume.restrict (Ici 0)] p)
+    (z : ℂ) : diracScatteringBLimit q z = diracScatteringBLimit p z := by
+  rw [diracScatteringBLimit_def, diracScatteringBLimit_def, diracScatteringRhoLimit_congr_ae he,
+    diracScatteringALimit_congr_ae he]
+
 /-- The infinite-time reflection ratio is `b(∞, z) / a(∞, z)`. -/
 theorem diracScatteringRhoLimit_eq_div (q : ℝ → ℂ) (z : ℂ) :
     diracScatteringRhoLimit q z = diracScatteringBLimit q z / diracScatteringALimit q z := by

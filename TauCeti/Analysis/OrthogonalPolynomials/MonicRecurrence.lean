@@ -50,6 +50,9 @@ of `orthonormal μ n` is the `n`-th normalized Gram–Schmidt vector.
 * `beta_pos`: `β_{n+1} > 0` for an orthogonality measure.
 * `monic_one_eq_X_sub_C_alpha`, `monic_add_two`: the monic recurrence.
 * `monic_eq_monicThreeTerm`: `monic μ = monicThreeTerm (alpha μ) (beta μ)`.
+* `IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm`: for any orthogonal system `p` with leading
+  coefficients `k_n` and recurrence coefficients `a_n`, `b_n`, `c_n`, `p_n / k_n` is the
+  recurrence polynomial with coefficients `α_k = b_k` and `β_k = a_{k-1} c_k`.
 * `normSq_monic_eq_mul_prod`: `h_n = h_0 β_1 ⋯ β_n`.
 * `recA_orthonormal`, `recB_orthonormal`, `recC_orthonormal`: the second-form coefficients of the
   orthonormal system are `√β_{n+1}`, `α_n` and `√β_n`.
@@ -162,6 +165,38 @@ theorem monic_eq_monicThreeTerm (hμ : IsOrthogonalityMeasure μ) :
   | zero => rw [monic_zero, monicThreeTerm_zero]
   | one => rw [monic_one_eq_X_sub_C_alpha hμ, monicThreeTerm_one]
   | more n ih₀ ih₁ => rw [monic_add_two hμ, ih₀, ih₁, monicThreeTerm_add_two]
+
+/-- **The monic form of the recurrence of an orthogonal system.** For an orthogonal system `p` of
+an orthogonality measure, with leading coefficients `k_n` and recurrence coefficients `a_n`,
+`b_n`, `c_n`, the monic polynomial `p_n / k_n` is the recurrence polynomial with coefficients
+`α_k = b_k` and `β_k = a_{k-1} c_k`. -/
+theorem IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm {p : ℕ → ℝ[X]}
+    (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (n : ℕ) :
+    p n = C (p n).leadingCoeff *
+      monicThreeTerm (recB μ p) (fun k ↦ recA p (k - 1) * recC μ p k) n := by
+  have hk (m : ℕ) : (p m).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero m)
+  have ha (m : ℕ) : recA p m ≠ 0 := recA_ne_zero (hp.ne_zero m) (hp.ne_zero (m + 1))
+  -- `a_m k_{m+1} = k_m`, since `a_m = k_m / k_{m+1}`
+  have hak (m : ℕ) : C (recA p m) * C (p (m + 1)).leadingCoeff = C (p m).leadingCoeff := by
+    rw [← C_mul, recA_def, div_mul_cancel₀ _ (hk _)]
+  induction n using Nat.twoStepInduction with
+  | zero => rw [monicThreeTerm_zero, mul_one, ← hp.eq_C_leadingCoeff_zero]
+  | one =>
+    have h := (X_mul_eq_recurrence hμ hp 0).1
+    rw [hp.eq_C_leadingCoeff_zero] at h
+    refine mul_left_cancel₀ (C_ne_zero.2 (ha 0)) ?_
+    rw [monicThreeTerm_one, ← mul_assoc, hak 0]
+    linear_combination -h
+  | more n ih₀ ih₁ =>
+    have h := (X_mul_eq_recurrence hμ hp n).2
+    refine mul_left_cancel₀ (C_ne_zero.2 (ha (n + 1))) ?_
+    rw [monicThreeTerm_add_two, Nat.add_sub_cancel, C_mul]
+    set Q := monicThreeTerm (recB μ p) (fun k ↦ recA p (k - 1) * recC μ p k)
+    -- substitute `p_m = k_m Q_m` into the recurrence `x p_{n+1} = a_{n+1} p_{n+2} + ⋯` and use
+    -- `a_{n+1} k_{n+2} = k_{n+1}` and `a_n k_{n+1} = k_n`
+    linear_combination -h + (X - C (recB μ p (n + 1))) * ih₁ - C (recC μ p (n + 1)) * ih₀ +
+      (-(X - C (recB μ p (n + 1))) * Q (n + 1) + C (recA p n) * C (recC μ p (n + 1)) * Q n) *
+        hak (n + 1) + C (recC μ p (n + 1)) * Q n * hak n
 
 /-- **The squared norms from the recurrence** (Chihara, Ch. I, Theorem 4.2(b)). For an
 orthogonality measure, `h_n = h_0 β_1 ⋯ β_n`. -/

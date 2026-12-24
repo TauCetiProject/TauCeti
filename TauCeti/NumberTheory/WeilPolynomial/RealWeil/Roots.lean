@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # The roots of the real Weil polynomial with multiplicity
@@ -45,14 +47,6 @@ open Polynomial
 
 namespace TauCeti
 
-/-- A root `α` of `X ^ 2 - u X + q` with `q ≠ 0` is nonzero and satisfies `α + q / α = u`. -/
-private theorem ne_zero_and_add_div_eq_of_sq_sub_mul_add_eq_zero {F : Type*} [Field F] {q u α : F}
-    (hq : q ≠ 0) (hα : α ^ 2 - u * α + q = 0) : α ≠ 0 ∧ α + q / α = u := by
-  have hα0 : α ≠ 0 := fun H ↦ hq (by simpa [H] using hα)
-  refine ⟨hα0, ?_⟩
-  field_simp
-  linear_combination hα
-
 section Field
 
 variable {K : Type*} [Field K] {q : K} {g : ℕ} {h : K[X]}
@@ -63,21 +57,19 @@ theorem splits_of_splits_weilLift (hg : h.natDegree ≤ g) (hs : (weilLift q g h
     h.Splits := by
   rcases eq_or_ne h 0 with rfl | h0
   · exact Splits.zero
-  have hW : weilLift q g h ≠ 0 := fun H ↦ by
-    have htop := coeff_weilLift_add_natDegree q hg
-    rw [H, coeff_zero] at htop
-    exact h0 (leadingCoeff_eq_zero.1 htop.symm)
+  have hW : weilLift q g h ≠ 0 := weilLift_ne_zero q hg h0
   rcases eq_or_ne q 0 with rfl | hq
   · exact hs.of_dvd hW (weilLift_zero_left hg ▸ dvd_mul_left _ _)
   let ι := algebraMap K (AlgebraicClosure K)
   have hqι : ι q ≠ 0 := (map_ne_zero ι).2 hq
   refine Splits.of_splits_map ι (IsAlgClosed.splits _) fun u hu ↦ ?_
-  have hdeg : (X ^ 2 - C u * X + C (ι q)).natDegree = 2 := by compute_degree!
+  have hdeg : (X ^ 2 - C u * X + C (ι q)).natDegree = 2 :=
+    (isMonicOfDegree_sub_add_two u (ι q)).natDegree_eq
   obtain ⟨α, hα⟩ := IsAlgClosed.exists_root (X ^ 2 - C u * X + C (ι q)) fun H ↦ by
     rw [natDegree_eq_zero_iff_degree_le_zero.2 H.le] at hdeg
     exact two_ne_zero hdeg.symm
   obtain ⟨hα0, hu'⟩ : α ≠ 0 ∧ α + ι q / α = u :=
-    ne_zero_and_add_div_eq_of_sq_sub_mul_add_eq_zero hqι (by simpa using hα)
+    ((sq_sub_mul_add_eq_zero_iff hqι).1 (by simpa using hα)).imp_right Eq.symm
   have hroot : α ∈ ((weilLift q g h).map ι).roots := by
     rw [mem_roots (Polynomial.map_ne_zero hW), IsRoot.def, map_weilLift,
       eval_weilLift (natDegree_map_le.trans hg) (y := ι q / α) (mul_div_cancel₀ _ hα0), hu',
@@ -90,12 +82,12 @@ theorem splits_of_splits_weilLift (hg : h.natDegree ≤ g) (hs : (weilLift q g h
 theorem map_add_div_roots_X_sq_sub_C_mul_X_add_C (hq : q ≠ 0) {u : K}
     (hs : (X ^ 2 - C u * X + C q).Splits) :
     (X ^ 2 - C u * X + C q).roots.map (fun α ↦ α + q / α) = Multiset.replicate 2 u := by
-  have hdeg : (X ^ 2 - C u * X + C q).natDegree = 2 := by compute_degree!
+  have hdeg : (X ^ 2 - C u * X + C q).natDegree = 2 :=
+    (isMonicOfDegree_sub_add_two u q).natDegree_eq
   rw [Multiset.eq_replicate, Multiset.card_map, ← hs.natDegree_eq_card_roots]
   refine ⟨hdeg, fun v hv ↦ ?_⟩
   obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.1 hv
-  exact (ne_zero_and_add_div_eq_of_sq_sub_mul_add_eq_zero hq
-    (by simpa using isRoot_of_mem_roots hα)).2
+  exact (((sq_sub_mul_add_eq_zero_iff hq).1 (by simpa using isRoot_of_mem_roots hα)).2).symm
 
 /-- **The roots of the Weil lift, sent to `α + q / α`, are the roots of `h`, each twice**, counted
 with multiplicity: over a field, for `q ≠ 0` and `deg h = g`, when the Weil lift splits. -/
@@ -110,12 +102,9 @@ theorem map_add_div_roots_weilLift (hq : q ≠ 0) (hg : h.natDegree = g)
       C h.leadingCoeff * (h.roots.map fun u ↦ X ^ 2 - C u * X + C q).prod := by
     have hcard : g = h.roots.card := hg.symm.trans hh.natDegree_eq_card_roots
     rw [← weilLift_multiset_prod_X_sub_C, ← weilLift_C_mul, ← hcard, ← hh.eq_prod_roots]
-  have hmonic (u : K) : (X ^ 2 - C u * X + C q).Monic := by
-    rw [← weilLift_X_sub_C]
-    exact monic_weilLift (by simp [coeff_X])
   have hne : (0 : K[X]) ∉ h.roots.map fun u ↦ X ^ 2 - C u * X + C q := fun H ↦ by
     obtain ⟨u, -, hu⟩ := Multiset.mem_map.1 H
-    exact (hmonic u).ne_zero hu
+    exact (isMonicOfDegree_sub_add_two u q).ne_zero hu
   have hprod := Multiset.prod_ne_zero hne
   rw [hW] at hs ⊢
   rw [roots_C_mul _ hc, roots_multiset_prod _ hne, Multiset.bind_map, Multiset.map_bind,
