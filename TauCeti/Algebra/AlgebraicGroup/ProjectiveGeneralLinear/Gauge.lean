@@ -9,6 +9,10 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Gauge
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
+public import TauCeti.RingTheory.LaurentSeries.Derivative
+import Mathlib.Algebra.Module.Rat
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.GaugeGroupoid
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
 
 /-!
@@ -29,7 +33,8 @@ matrix; it does when `B` is local
 
 As an application, all connections on the trivial `PGLₙ`-torsor over the formal disc over a
 `ℚ`-algebra are isomorphic, because this holds for connection matrices
-(`PowerSeries.matrixGauge_constantCoeff_bijective`).
+(`PowerSeries.matrixGauge_constantCoeff_bijective`). So their restrictions to the punctured formal
+disc are isomorphic too.
 
 ## Main results
 
@@ -37,6 +42,10 @@ As an application, all connections on the trivial `PGLₙ`-torsor over the forma
   terms of matrices.
 * `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_powerSeries`: any two `PGLₙ`-connections
   on the formal disc over a `ℚ`-algebra are isomorphic.
+* `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg`: so are their
+  restrictions to the punctured formal disc.
+* `TauCeti.ProjectiveGeneralLinear.nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg`: the
+  automorphism group of such a restriction is isomorphic to `PGLₙ` of the coefficients.
 -/
 
 public section
@@ -66,20 +75,65 @@ theorem pointGauge_pointOfMatrix_tangentOfMatrix (D : Derivation R B B) (g : GL 
     ← GeneralLinear.tangentMatrix_pointGauge, tangentOfMatrix_tangentMatrix,
     tangentOfMatrix_tangentMatrix, Derivation.derivationComp_pointGauge]
 
-open scoped PowerSeries in
+section FormalDisc
+
+open CategoryTheory Derivation
+open scoped PowerSeries
+
+variable {S : Type*} [CommRing S] [Algebra R S] [Algebra ℚ S]
+
 /-- **Any two `PGLₙ`-connections on the formal disc are isomorphic**, over a `ℚ`-algebra
-`R`. -/
-theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
+`S`. -/
+theorem isIsomorphic_objEquiv_powerSeries
     (d d' : Derivation R (coordinateHopfAlgebra n R)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) R⟦X⟧)) :
-    CategoryTheory.IsIsomorphic
-      (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d)
-      (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d') := by
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) S⟦X⟧)) :
+    IsIsomorphic
+      (GaugeGroupoid.objEquiv ((d⁄dX : Derivation S S⟦X⟧ S⟦X⟧).restrictScalars R) d)
+      (GaugeGroupoid.objEquiv ((d⁄dX : Derivation S S⟦X⟧ S⟦X⟧).restrictScalars R) d') := by
   obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective n d
   obtain ⟨A', rfl⟩ := tangentOfMatrix_surjective n d'
   obtain ⟨⟨g, hg⟩, -⟩ := (PowerSeries.matrixGauge_constantCoeff_bijective A A').surjective 1
-  exact Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr
-    ⟨pointOfMatrix n g, by rw [pointGauge_pointOfMatrix_tangentOfMatrix, hg]⟩
+  exact GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨pointOfMatrix n g, by
+    rw [pointGauge_pointOfMatrix_tangentOfMatrix, matrixGauge_restrictScalars, hg]⟩
+
+-- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- The restrictions to the punctured formal disc of any two `PGLₙ`-connections on the formal disc
+over a `ℚ`-algebra `S` are isomorphic. -/
+theorem isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg
+    (d d' : Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) S⟦X⟧)) :
+    IsIsomorphic
+      (GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R S)
+        (mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d))
+      (GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R S)
+        (mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d')) := by
+  have h (f : S⟦X⟧) : relativeLaurentSeriesDerivation R S (HahnSeries.ofPowerSeriesAlg ℤ R f) =
+      HahnSeries.ofPowerSeriesAlg ℤ R (d⁄dX.restrictScalars R f) := by
+    simp only [HahnSeries.coe_ofPowerSeriesAlg, relativeLaurentSeriesDerivation_apply,
+      restrictScalars_apply, PowerSeries.coe_derivative]
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_powerSeries n d d'
+  have j := (GaugeGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ R) _ h).mapIso i
+  rw [GaugeGroupoid.map_obj_objEquiv, GaugeGroupoid.map_obj_objEquiv] at j
+  exact ⟨j⟩
+
+/-- **The automorphisms of a `PGLₙ`-connection on the punctured formal disc which extends to the
+disc**, over a `ℚ`-algebra `S`, form a group isomorphic to `PGLₙ(S)`: the connection is isomorphic
+to the trivial one, whose automorphisms are the constant loops. The isomorphism depends on the
+choice of such a trivialization. -/
+theorem nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg
+    (d : Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) S⟦X⟧)) :
+    Nonempty (WithConv (coordinateHopfAlgebra n R →ₐ[R] S) ≃*
+      Aut (GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R S)
+        (mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d))) := by
+  have : HasUniqueDiv S := .of_module_rat S
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg n 0 d
+  rw [map_zero] at i
+  exact ⟨(HopfAlgebra.constantLoopMulEquivAutZero S).trans (Aut.autMulEquivOfIso i)⟩
+
+end FormalDisc
 
 end
 
