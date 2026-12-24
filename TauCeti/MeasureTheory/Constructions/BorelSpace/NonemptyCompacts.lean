@@ -37,6 +37,8 @@ counted by a random measure evaluated at that set.
 * `Measurable.nonemptyCompacts_map`: the image of a measurable nonempty compact set under a
   continuous map with a measurable parameter, such as its translate by a random vector, is
   measurable.
+* `Topology.IsClosedEmbedding.measurableEmbedding_nonemptyCompacts_map`: the image map of nonempty
+  compact sets induced by a closed embedding is a measurable embedding.
 * `TauCeti.isClosed_setOf_smul_inter_nonempty` and its additive form
   `isClosed_setOf_vadd_inter_nonempty`: for a continuous action and a closed set `F`, the set of
   pairs `(g, K)` with `g • K` hitting `F` is closed.
@@ -48,6 +50,8 @@ counted by a random measure evaluated at that set.
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
 * `TopologicalSpace.NonemptyCompacts.shift`, `TopologicalSpace.NonemptyCompacts.measurable_shift`:
   the shift map `(x, K) ↦ K + x` and its measurability.
+* `TopologicalSpace.NonemptyCompacts.shift_shift`: shifting by `y` and then by `x` is shifting by
+  `y + x`.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
   the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
 * `MeasureTheory.Measure.map_center_map_prod`: for a measurable centre map `c` with
@@ -113,6 +117,15 @@ theorem Measurable.nonemptyCompacts_map {A M X Y : Type*} [MeasurableSpace A] [T
     Continuous.nonemptyCompacts_map' continuous_snd (by fun_prop)
   exact hc.measurable.comp (hg.prodMk hK)
 
+/-- The image map `K ↦ f '' K` of nonempty compact sets induced by a closed embedding `f` is a
+measurable embedding, for the Borel σ-algebras of the Vietoris topologies. -/
+theorem Topology.IsClosedEmbedding.measurableEmbedding_nonemptyCompacts_map {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y} (hf : IsClosedEmbedding f) :
+    MeasurableEmbedding (NonemptyCompacts.map f hf.continuous) := by
+  have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
+  have : BorelSpace (NonemptyCompacts Y) := TauCeti.borelSpace_nonemptyCompacts Y
+  exact hf.nonemptyCompacts_map.measurableEmbedding
+
 namespace TopologicalSpace.NonemptyCompacts
 
 variable {E : Type*} [Add E] [TopologicalSpace E] [ContinuousAdd E]
@@ -138,6 +151,12 @@ theorem measurable_shift [MeasurableSpace E] [OpensMeasurableSpace E]
     [SecondCountableTopologyEither E (NonemptyCompacts E)] :
     Measurable (shift : E × NonemptyCompacts E → NonemptyCompacts E) :=
   measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
+
+/-- Shifting by `y` and then by `x` is shifting by `y + x`. -/
+theorem shift_shift {E : Type*} [AddSemigroup E] [TopologicalSpace E] [ContinuousAdd E] (x y : E)
+    (K : NonemptyCompacts E) : shift (x, shift (y, K)) = shift (y + x, K) := by
+  refine NonemptyCompacts.ext ?_
+  simp only [coe_shift, image_image, add_assoc]
 
 section Center
 
