@@ -35,6 +35,8 @@ some `C(m, n)`.
 ## Main results
 
 * `TauCeti.chvatalGraph_degree`: the degrees of `C(m, n)`.
+* `TauCeti.minDegree_chvatalGraph`, `TauCeti.maxDegree_chvatalGraph`: the minimum degree is
+  `m` for `1 ≤ m < n`, and the maximum degree is always `n - 1`.
 * `TauCeti.not_isHamiltonian_chvatalGraph`: `C(m, n)` is not Hamiltonian for `1 ≤ m` and
   `2 * m < n`.
 * `TauCeti.chvatalCondition_failure_degree_chvatalGraph_iff`: an admissible index fails exactly
@@ -172,6 +174,31 @@ theorem monotone_degree_chvatalGraph (m n : ℕ) :
   intro v w hvw
   simp only [chvatalGraph_degree]
   split_ifs <;> omega
+
+/-- For `1 ≤ m < n`, the minimum degree of Chvátal's graph `C(m, n)` is `m`, attained at
+the vertex `0`. -/
+@[simp]
+theorem minDegree_chvatalGraph (hm : 1 ≤ m) (hmn : m < n) :
+    (chvatalGraph m n).minDegree = m := by
+  have : NeZero n := ⟨by omega⟩
+  have h : (chvatalGraph m n).degree 0 = m :=
+    chvatalGraph_degree_of_lt (by simpa [Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero] using hm)
+      (by simpa using hmn)
+  refine le_antisymm (((chvatalGraph m n).minDegree_le_degree 0).trans_eq h) ?_
+  exact (chvatalGraph m n).le_minDegree_of_forall_le_degree _ fun i ↦
+    h.ge.trans (monotone_degree_chvatalGraph m n (Fin.zero_le i))
+
+/-- The maximum degree of Chvátal's graph on `n` vertices is `n - 1`. -/
+@[simp]
+theorem maxDegree_chvatalGraph : (chvatalGraph m n).maxDegree = n - 1 := by
+  cases n with
+  | zero => exact SimpleGraph.maxDegree_of_subsingleton _
+  | succ n =>
+    refine le_antisymm (Nat.le_of_lt_succ ?_) ?_
+    · simpa using (chvatalGraph m (n + 1)).maxDegree_lt_card_verts
+    · have h := (chvatalGraph m (n + 1)).degree_le_maxDegree (Fin.last n)
+      rw [chvatalGraph_degree, Fin.val_last] at h
+      split_ifs at h <;> omega
 
 /-- **The unique obstruction in `C(m, n)`.** Among the indices tested by Chvátal's condition,
 `i` witnesses failure for the degrees of `C(m, n)` exactly when `i = m`. -/

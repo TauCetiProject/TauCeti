@@ -15,8 +15,8 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.ToralEndomorphism
 # Check: the entropy of the cat map
 
 The characteristic polynomial of the cat map `!![2, 1; 1, 1]` is `X² - 3X + 1`, with roots
-`(3 ± √5) / 2`. Only `(3 + √5) / 2` has modulus greater than one, so the toral endomorphism of the
-cat map has entropy `log ((3 + √5) / 2)`, both for Haar measure
+`(3 + √5) / 2` and its reciprocal. Only `(3 + √5) / 2` has modulus greater than one, so the toral
+endomorphism of the cat map has entropy `log ((3 + √5) / 2)`, both for Haar measure
 (`TauCeti.measureEntropy_toralEndomorphism_catMap`) and topologically
 (`TauCeti.coverEntropy_toralEndomorphism_catMap`).
 -/
@@ -32,19 +32,15 @@ namespace TauCeti
 private theorem sum_log_norm_aroots_catMap :
     (((catMap.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum =
       Real.log ((3 + √5) / 2) := by
-  have h2 : 2 < √5 := by
-    rw [Real.lt_sqrt (by norm_num)]
-    norm_num
-  have h3 : √5 < 3 := by
-    rw [Real.sqrt_lt' (by norm_num)]
-    norm_num
-  have hp : ‖(((3 + √5) / 2 : ℝ) : ℂ)‖ = (3 + √5) / 2 := by
-    rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-  have hm : ‖(((3 - √5) / 2 : ℝ) : ℂ)‖ = (3 - √5) / 2 := by
-    rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+  have hr : 1 < (3 + √5) / 2 := by linarith [Real.sqrt_nonneg 5]
+  have hr0 : 0 < (3 + √5) / 2 := zero_lt_one.trans hr
   rw [aroots_charpoly_catMap, Multiset.insert_eq_cons,
-    Multiset.filter_cons_of_pos _ (by rw [hp]; linarith), Multiset.filter_singleton,
-    ite_eq_right (by rw [hm]; linarith), Multiset.map_cons, hp]
+    Multiset.filter_cons_of_pos _ (by rwa [Complex.norm_real, Real.norm_of_nonneg hr0.le]),
+    Multiset.filter_singleton,
+    ite_eq_right (by
+      rw [Complex.norm_real, Real.norm_of_nonneg (inv_pos.2 hr0).le]
+      exact (inv_lt_one_of_one_lt₀ hr).not_gt),
+    Multiset.map_cons, Complex.norm_real, Real.norm_of_nonneg hr0.le]
   simp
 
 /-- **The entropy of the cat map for Haar measure** is `log ((3 + √5) / 2)`. -/
