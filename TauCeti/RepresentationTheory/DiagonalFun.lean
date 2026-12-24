@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.Pi
 public import TauCeti.RepresentationTheory.FunLeft
 import Mathlib.Algebra.Module.LinearMap.End
 import Mathlib.Algebra.Module.ZMod
