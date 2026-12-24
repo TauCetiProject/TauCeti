@@ -22,10 +22,16 @@ It also records that a translation `u ↦ c + u` maps the right neighbourhoods o
 neighbourhoods of `c`, the change of variables `t = c + u` used to move a one-sided limit at `c`
 to one at `0`.
 
+Finally, a bound `|f i| ≤ ω (d i)` by a function `ω` tending to `0` at `0⁺`, such as a modulus of
+continuity, gives a uniform estimate: `|f i|` is small wherever `d i ≥ 0` is small.
+
 ## Main results
 
 * `TauCeti.le_of_tendsto_of_sub_succ_le` — the telescoping comparison above.
 * `TauCeti.tendsto_const_add_nhdsGT_zero` — `u ↦ c + u` maps `𝓝[>] 0` into `𝓝[>] c`.
+* `TauCeti.exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero` — a bound `|f i| ≤ ω (d i)` by a
+  function `ω` tending to `0` at `0⁺` makes `|f i|` uniformly small where `d i ≥ 0` is small,
+  provided `f i = 0` wherever `d i = 0`.
 -/
 
 public section
@@ -58,5 +64,21 @@ theorem tendsto_const_add_nhdsGT_zero {β : Type*} [AddZeroClass β] [Preorder �
   tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add continuous_id).tendsto' 0 c
     (add_zero c)).mono_left nhdsWithin_le_nhds,
     eventually_nhdsWithin_of_forall fun _ ↦ lt_add_of_pos_right c⟩
+
+/-- **Uniform estimates from a modulus.** A bound `|f i| ≤ ω (d i)` by a function `ω` tending to
+`0` as its argument tends to `0` from above, with `d i ≥ 0` and `f i = 0` wherever `d i = 0`, makes
+`|f i|` uniformly small wherever `d i` is small: for every `θ > 0` some `r > 0` gives `|f i| < θ`
+whenever `d i < r`. The value `ω 0` is never used. -/
+theorem exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero {𝕜 ι : Type*} [AddCommGroup 𝕜]
+    [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {ω : 𝕜 → 𝕜}
+    (hω : Tendsto ω (𝓝[>] 0) (𝓝 0)) {f d : ι → 𝕜} (hf : ∀ i, |f i| ≤ ω (d i))
+    (hd : ∀ i, 0 ≤ d i) (hd₀ : ∀ i, d i = 0 → f i = 0) {θ : 𝕜} (hθ : 0 < θ) :
+    ∃ r > 0, ∀ i, d i < r → |f i| < θ := by
+  obtain ⟨r, hr, hsub⟩ :=
+    (mem_nhdsGT_iff_exists_Ioo_subset' hθ).1 (hω.eventually (gt_mem_nhds hθ))
+  refine ⟨r, hr, fun i hi ↦ ?_⟩
+  rcases (hd i).eq_or_lt with h₀ | hpos
+  · simpa [hd₀ i h₀.symm] using hθ
+  · exact (hf i).trans_lt (hsub ⟨hpos, hi⟩)
 
 end TauCeti
