@@ -28,9 +28,7 @@ soon as `k` is an algebraically closed field, `X` is separated and finitely many
 
 ## Main definitions and results
 
-* `TauCeti.FunctorOfPoints.CoincidencesReduced u c`: the coincidences of `u` and `c` are reduced,
-  characterized by `TauCeti.FunctorOfPoints.coincidencesReduced_iff` and applied by
-  `TauCeti.FunctorOfPoints.CoincidencesReduced.map_eq`.
+* `TauCeti.FunctorOfPoints.CoincidencesReduced u c`: the coincidences of `u` and `c` are reduced.
 * `TauCeti.FunctorOfPoints.ListsCoincidences u c s`: the finite set `s ⊆ W(k)` lists the
   coincidences of `u` and `c`.
 * `TauCeti.FunctorOfPoints.exists_listsCoincidences`: if `k` is algebraically closed, `X` is
@@ -65,24 +63,10 @@ variable {k : Type u} [CommRing k] {W X : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Typ
 /-- The coincidences of `u, c : W ⟶ X` are *reduced* if every coincidence with values in the
 dual numbers `k[ε]` is constant: a point `x ∈ W(k[ε])` with `c x = u x` is the image of its base
 point `W(π)(x) ∈ W(k)` under the inclusion `k → k[ε]`. -/
-def CoincidencesReduced (u c : W ⟶ X) : Prop :=
-  ∀ x : W.obj (op (op (sqZeroExt (.of k k) k))), c.app _ x = u.app _ x →
+structure CoincidencesReduced (u c : W ⟶ X) : Prop where
+  /-- Every coincidence with values in `k[ε]` is the image of its base point. -/
+  map_eq : ∀ {x : W.obj (op (op (sqZeroExt (.of k k) k)))}, c.app _ x = u.app _ x →
     W.map (sqZeroExtFst (.of k k) k ≫ sqZeroExtInl (.of k k) k).op.op x = x
-
-/-- The coincidences of `u, c` are reduced if and only if every coincidence with values in `k[ε]`
-is the image of its base point under `k → k[ε]`. -/
-theorem coincidencesReduced_iff {u c : W ⟶ X} :
-    CoincidencesReduced u c ↔ ∀ x : W.obj (op (op (sqZeroExt (.of k k) k))),
-      c.app _ x = u.app _ x →
-        W.map (sqZeroExtFst (.of k k) k ≫ sqZeroExtInl (.of k k) k).op.op x = x :=
-  Iff.rfl
-
-/-- A coincidence with values in `k[ε]` of maps with reduced coincidences is the image of its base
-point under `k → k[ε]`. -/
-theorem CoincidencesReduced.map_eq {u c : W ⟶ X} (h : CoincidencesReduced u c)
-    {x : W.obj (op (op (sqZeroExt (.of k k) k)))} (hx : c.app _ x = u.app _ x) :
-    W.map (sqZeroExtFst (.of k k) k ≫ sqZeroExtInl (.of k k) k).op.op x = x :=
-  coincidencesReduced_iff.mp h x hx
 
 /-- A finite set `s ⊆ W(k)` *lists* the coincidences of `u, c : W ⟶ X` if they are reduced, every
 point of `s` is a coincidence, and every coincidence with values in a field `K` is the image of a
@@ -123,6 +107,12 @@ theorem exists_listsCoincidences [IsAlgClosed k] {u c : W ⟶ X}
   choose J hJ using hJ
   -- By `hred` and the chart, `(a i).R ⧸ J i` has constant `k[ε]`-points, so it is split.
   have hsplit (i : ι) : Algebra.IsFiniteSplit k ((a i).R ⧸ J i) := by
+    -- `(a i).R` is étale over a polynomial ring, so of finite type over `k`.
+    have : Algebra.FiniteType k (a i).R := by
+      have hf := (RingHom.FiniteType.of_finitePresentation
+        (a i).etale_aeval.finitePresentation).comp (RingHom.finiteType_algebraMap.mpr
+          (inferInstance : Algebra.FiniteType k (MvPolynomial (Fin (d i)) k)))
+      rwa [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, RingHom.finiteType_algebraMap] at hf
     refine isFiniteSplit_of_forall_dualNumber fun ψ ↦ ?_
     let φ : (a i).R ⟶ sqZeroExt (.of k k) k := ofHom (ψ.comp (Ideal.Quotient.mkₐ k (J i)))
     have hφ : J i ≤ RingHom.ker φ.hom.toRingHom := fun r hr ↦ by
