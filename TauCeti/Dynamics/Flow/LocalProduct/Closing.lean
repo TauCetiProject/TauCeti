@@ -10,7 +10,7 @@ public import TauCeti.Dynamics.Flow.LocalProduct
 public import TauCeti.Dynamics.Flow.Transitive
 import TauCeti.Dynamics.Flow.LocalProduct.Expansive
 import TauCeti.Dynamics.Flow.LocalProduct.Shadowing
-import TauCeti.Order.SuccPred.IntervalSucc
+import TauCeti.Order.Filter.AtTopBot.IntSequence
 
 /-!
 # Closing for flows with hyperbolic local product structure
@@ -27,7 +27,7 @@ If the flow is topologically transitive in forward time, its periodic orbits are
 The returning orbit segment, repeated in both directions of time, is a pseudo-orbit. A point `z`
 that shadows it and its translate by the first start time shadow the same pseudo-orbit, with a
 time lag that has a small jump at each junction. By expansivity the translate is `z` moved by a
-short time, so `z` is periodic.
+short time, so `z` has a positive period close to `T`.
 
 ## References
 
@@ -37,32 +37,10 @@ short time, so `z` is periodic.
 
 public section
 
-open Filter Order Set
+open Set
 open scoped Topology
 
 namespace TauCeti
-
-/-- A two-sided sequence of times whose steps are bounded below by `c > 0` cuts the line into the
-intervals `[s j, s (j + 1))`. -/
-private theorem exists_le_lt_of_add_le {s : ℤ → ℝ} {c : ℝ} (hc : 0 < c)
-    (hs : ∀ j, s j + c ≤ s (j + 1)) (t : ℝ) : ∃ j, s j ≤ t ∧ t < s (j + 1) := by
-  -- `s j - j * c` is monotone, so `s` is at least linear in both directions
-  have hlin : Monotone fun j : ℤ ↦ s j - j * c := monotone_int_of_le_succ fun j ↦ by
-    push_cast
-    linarith [hs j]
-  have hmono : Monotone s := monotone_int_of_le_succ fun j ↦ by linarith [hs j]
-  have hcover := hmono.iUnion_Ico_map_succ_eq_univ
-    (not_bddBelow_iff.2 fun b ↦ by
-      obtain ⟨n, hn⟩ := exists_nat_gt ((s 0 - b) / c)
-      have h₁ := hlin (show -(n : ℤ) ≤ 0 by omega)
-      push_cast at h₁
-      exact ⟨_, mem_range_self (-(n : ℤ)), by linarith [(div_lt_iff₀ hc).1 hn]⟩)
-    (not_bddAbove_iff.2 fun b ↦ by
-      obtain ⟨n, hn⟩ := exists_nat_gt ((b - s 0) / c)
-      have h₁ := hlin (show (0 : ℤ) ≤ n by omega)
-      push_cast at h₁
-      exact ⟨_, mem_range_self (n : ℤ), by linarith [(div_lt_iff₀ hc).1 hn]⟩)
-  simpa only [mem_iUnion, mem_Ico, succ_eq_add_one] using hcover.ge (mem_univ t)
 
 namespace HasFlowHyperbolicLocalProductStructure
 
@@ -110,9 +88,10 @@ private theorem exists_apply_eq_of_forall_shadow [CompactSpace X]
   refine ⟨min τ (α / 6), by positivity, fun β ⟨hβ, hβle⟩ y z T s hT hs₀ hstep hclose ↦ ?_⟩
   obtain ⟨hβτ, hβα⟩ := le_min_iff.1 hβle
   have hinc (j : ℤ) : s j + (T - β) ≤ s (j + 1) := by linarith [(abs_le.1 (hstep j)).1]
-  have hmono : StrictMono s := strictMono_int_of_lt_succ fun j ↦ by linarith [hinc j]
+  have hmono : StrictMono s := strictMono_of_add_le_succ (sub_pos.2 hT) hinc
   -- the index `J t` of the passage at time `t`
-  choose J hJ hJ' using exists_le_lt_of_add_le (sub_pos.2 hT) hinc
+  choose J hJ hJ' using fun t ↦
+    mem_iUnion.1 ((iUnion_Ico_eq_univ_of_add_le_succ (sub_pos.2 hT) hinc).ge (mem_univ t))
   have hJeq {t : ℝ} {j : ℤ} (h₁ : s j ≤ t) (h₂ : t < s (j + 1)) : J t = j := by
     have h₃ := hmono.lt_iff_lt.1 ((hJ t).trans_lt h₂)
     have h₄ := hmono.lt_iff_lt.1 (h₁.trans_lt (hJ' t))
@@ -143,29 +122,30 @@ private theorem exists_apply_eq_of_forall_shadow [CompactSpace X]
 
 /-- **Closing lemma** for flows. Let `g` be a flow on a compact metric space with hyperbolic local
 product structure. For every `ε > 0` there are `η > 0` and `R > 0` such that every `y` with
-`dist (g T y) y < η` for some `T ≥ R` has a point `z` with a period `T'` that is `ε`-close to `T`,
-whose orbit is `ε`-close to that of `y` at all times in `[0, T]`. -/
+`dist (g T y) y < η` for some `T ≥ R` has a point `z` with a positive period `T'` that is `ε`-close
+to `T`, whose orbit is `ε`-close to that of `y` at all times in `[0, T]`. -/
 theorem exists_mem_periods_forall_dist_apply_le [CompactSpace X]
     (h : HasFlowHyperbolicLocalProductStructure g) {ε : ℝ} (hε : 0 < ε) :
     ∃ η > (0 : ℝ), ∃ R > (0 : ℝ), ∀ (y : X) (T : ℝ), R ≤ T → dist (g T y) y < η →
-      ∃ (z : X) (T' : ℝ), T' ∈ g.periods z ∧ |T' - T| ≤ ε ∧
+      ∃ (z : X), ∃ T' > (0 : ℝ), T' ∈ g.periods z ∧ |T' - T| ≤ ε ∧
         ∀ t ∈ Icc 0 T, dist (g t z) (g t y) ≤ ε := by
   obtain ⟨β₀, hβ₀, hclosed⟩ := h.exists_apply_eq_of_forall_shadow (half_pos hε)
   set β := min β₀ (ε / 2)
   have hβ : 0 < β := by positivity
   have hβε : β ≤ ε / 2 := min_le_right _ _
   obtain ⟨α, hα, R, hR, hshadow⟩ := h.exists_forall_int_dist_apply_le hβ
-  refine ⟨α, hα, R + β, add_pos hR hβ, fun y T hT hy ↦ ?_⟩
+  refine ⟨α, hα, R + ε, add_pos hR hε, fun y T hT hy ↦ ?_⟩
   obtain ⟨z, s, hs₀, hstep, hclose⟩ := hshadow (fun _ ↦ y) (fun _ ↦ T) (fun _ ↦ by linarith)
     fun _ ↦ hy
   obtain ⟨u, hu, hzu⟩ := hclosed β ⟨hβ, min_le_left _ _⟩ y z T s (by linarith) hs₀ hstep hclose
-  refine ⟨z, s 1 - u, ?_, ?_, fun t ht ↦ ?_⟩
-  · rw [mem_periods, sub_eq_neg_add, g.map_add, hzu, g.map_neg_apply_map]
-  · have h₁ := hstep 0
+  have hT' : |s 1 - u - T| ≤ ε := by
+    have h₁ := hstep 0
     rw [hs₀, zero_add, zero_add] at h₁
     calc |s 1 - u - T| = |(s 1 - T) + -u| := by congr 1; ring
       _ ≤ |s 1 - T| + |u| := by simpa using abs_add_le (s 1 - T) (-u)
       _ ≤ ε := by linarith
+  refine ⟨z, s 1 - u, by linarith [(abs_le.1 hT').1], ?_, hT', fun t ht ↦ ?_⟩
+  · rw [mem_periods, sub_eq_neg_add, g.map_add, hzu, g.map_neg_apply_map]
   · have h₁ := hclose 0 t ht
     rw [hs₀, zero_add] at h₁
     linarith
@@ -182,20 +162,17 @@ theorem mem_closure_setOf_exists_pos_mem_periods_iff [CompactSpace X]
     obtain ⟨z, hzU, T, hT, hz⟩ := mem_closure_iff_nhds.1 hx U hU
     obtain ⟨n, hn⟩ := Archimedean.arch R hT
     exact ⟨n • T, hn, z, ⟨z, hzU, (mem_periods g).1 (nsmul_mem hz n)⟩, hzU⟩
-  · obtain ⟨η, hη, R, -, hclose⟩ :=
-      h.exists_mem_periods_forall_dist_apply_le (show 0 < min (r / 3) 1 by positivity)
+  · obtain ⟨η, hη, R, hR, hclose⟩ :=
+      h.exists_mem_periods_forall_dist_apply_le (show 0 < r / 3 by positivity)
     -- a point `y` near `x` that returns near `x` after a long time
     obtain ⟨T, hT, _, ⟨y, hy, rfl⟩, hTy⟩ := hx _
-      (Metric.ball_mem_nhds x (show 0 < min (r / 3) (η / 2) by positivity)) (max R 2)
+      (Metric.ball_mem_nhds x (show 0 < min (r / 3) (η / 2) by positivity)) R
     rw [Metric.mem_ball, lt_min_iff] at hy hTy
-    rw [ge_iff_le, max_le_iff] at hT
-    obtain ⟨z, T', hT', hTT', hz⟩ := hclose y T hT.1
+    obtain ⟨z, T', hT'₀, hT', -, hz⟩ := hclose y T hT
       (by linarith [dist_triangle_right (g T y) y x])
-    refine ⟨z, ⟨T', ?_, hT'⟩, ?_⟩
-    · linarith [(abs_le.1 (hTT'.trans (min_le_right _ _))).1]
-    · have h₀ := (hz 0 ⟨le_rfl, by linarith⟩).trans (min_le_left _ _)
-      rw [g.map_zero_apply, g.map_zero_apply] at h₀
-      linarith [dist_triangle_right x z y, dist_comm x y]
+    have h₀ := hz 0 ⟨le_rfl, hR.le.trans hT⟩
+    rw [g.map_zero_apply, g.map_zero_apply] at h₀
+    exact ⟨z, ⟨T', hT'₀, hT'⟩, by linarith [dist_triangle_right x z y, dist_comm x y]⟩
 
 /-- **Density of periodic orbits.** For a flow on a compact metric space with hyperbolic local
 product structure which is topologically transitive in forward time, the points with a positive
