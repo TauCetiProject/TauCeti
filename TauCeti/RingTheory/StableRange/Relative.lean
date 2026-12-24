@@ -8,9 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.RingTheory.StableRange
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
+import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
 # Relative unimodular vectors and relative stable range
@@ -51,6 +53,10 @@ first column `(a, b)`.
   with coefficients in a two-sided ideal `I`.
 * `TauCeti.HasStableRangeLE.exists_add_mul_mem_relUnimodular`: shortening `Um(A, I)` in rank
   `m + 1` to `Um(A, I)` in rank `m`, for `m ≥ s`.
+* `Ideal.exists_mem_isCoprime_add_mul`: over a ring whose nonzero primes are maximal, shortening a
+  unimodular triple at level `I` by changing only its first coordinate.
+* `IsCoprime.exists_mem_ker_specialLinearGroup_col`: a coprime pair congruent to `(1, 0)` modulo `I`
+  is the first column of a matrix of `SL₂(A, I)`.
 * `Ideal.exists_specialLinearGroup_mulVec_single_eq`: every vector of `Um(A, I)` of length two is
   the first column of a matrix of `SL₂(A)` congruent to `1` modulo `I`.
 * `Ideal.exists_specialLinearGroup_mulVec_eq`: `SL₂(A, I)` acts transitively on `Um(A, I)` in
@@ -185,6 +191,18 @@ theorem exists_specialLinearGroup_mulVec_single_eq {v : Fin 2 → A}
     rw [hg]
     fin_cases i <;> simp [M]
 
+/-- **Bézout completion of a coprime column at level `I`.** If `x` and `c` are coprime, with `x ≡ 1`
+and `c ≡ 0` modulo `I`, then `(x, c)` is the first column of a matrix of `SL₂(A, I)`. -/
+theorem _root_.IsCoprime.exists_mem_ker_specialLinearGroup_col {x c : A} (h : IsCoprime x c)
+    (hx : x - 1 ∈ I) (hc : c ∈ I) :
+    ∃ g ∈ (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker,
+      g 0 0 = x ∧ g 1 0 = c := by
+  obtain ⟨u, v, huv⟩ := h
+  obtain ⟨g, hg, hgv⟩ := exists_specialLinearGroup_mulVec_single_eq (I := I) (v := ![x, c])
+    ⟨TauCeti.Module.isUnimodular_pi_iff.2 ⟨![u, v], by simpa [mul_comm] using huv⟩,
+      Fin.forall_fin_two.2 (by simp [hx, hc])⟩
+  exact ⟨g, hg, by simpa using congrFun hgv 0, by simpa using congrFun hgv 1⟩
+
 /-- **Rank-two transitivity.** `SL₂(A, I)`, hence `GL₂(A, I)`, acts transitively on the vectors of
 `Um(A, I)` of length two. -/
 theorem exists_specialLinearGroup_mulVec_eq {v w : Fin 2 → A} (hv : v ∈ I.relUnimodular 0)
@@ -250,5 +268,19 @@ theorem HasStableRangeLE.exists_add_mul_mem_relUnimodular {s m : ℕ} [NeZero m]
     · simp [h]
   rw [← hs, add_sub_right_comm]
   exact I.add_mem (hv.2 _) (I.mul_mem_right _ hlast)
+
+/-- **Shortening triples at level `I` by one coordinate.** In a ring whose nonzero primes are
+maximal, such as a Dedekind domain, let `u x₀ + v x₁ + z x₂ = 1` with `x₀` congruent to `1` modulo
+`I` and `x₁ ≠ 0`. Then `x₀ + r x₂` is coprime to `x₁` for some `r ∈ I`. The hypothesis on the ring
+allows `x₁` to be left unchanged, which stable range at most two does not. -/
+theorem _root_.Ideal.exists_mem_isCoprime_add_mul [Ring.DimensionLEOne A] {I : Ideal A}
+    {x₀ x₁ x₂ u v z : A} (h₀ : x₀ - 1 ∈ I) (h : u * x₀ + v * x₁ + z * x₂ = 1) (h₁ : x₁ ≠ 0) :
+    ∃ r ∈ I, IsCoprime (x₀ + r * x₂) x₁ := by
+  have hcop : IsCoprime x₀ ((x₀ - 1) * (v * x₁ + z * x₂)) :=
+    ⟨1 - (x₀ - 1) * u, -1, by linear_combination -(x₀ - 1) * h⟩
+  obtain ⟨k, hk⟩ := hcop.exists_isCoprime_add_mul h₁
+  refine ⟨k * (x₀ - 1) * z, I.mul_mem_right _ (I.mul_mem_left _ h₀), ?_⟩
+  convert hk.add_mul_right_left (-(k * (x₀ - 1) * v)) using 1
+  ring
 
 end TauCeti

@@ -50,6 +50,8 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   column.
 * `TauCeti.inv_mul_mem_range_uncurry_rightCornerGL_iff`: `M⁻¹ g` is a right corner matrix exactly
   when `M` and `g` have the same first column.
+* `TauCeti.coe_leftCornerGL_fin_two`, `TauCeti.coe_rightCornerGL_fin_two`: the corner matrices of
+  size three, by their entries.
 * `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`.
 * `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
   `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
@@ -140,6 +142,19 @@ theorem coe_leftCornerGL_last_castSucc (a : GL (Fin n) A) (y : Fin n → A) (j :
 theorem coe_leftCornerGL_last_last (a : GL (Fin n) A) (y : Fin n → A) :
     (leftCornerGL a y : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) (Fin.last n) = 1 := by
   simp [coe_leftCornerGL]
+
+/-- The left corner matrix `L(a, y)` of size three, by its entries. -/
+theorem coe_leftCornerGL_fin_two (a : GL (Fin 2) A) (y : Fin 2 → A) :
+    (leftCornerGL a y : Matrix (Fin 3) (Fin 3) A) =
+      !![a 0 0, a 0 1, y 0; a 1 0, a 1 1, y 1; 0, 0, 1] := by
+  ext i j
+  induction i using Fin.lastCases with
+  | last => induction j using Fin.lastCases with
+    | last => rw [coe_leftCornerGL_last_last]; simp
+    | cast j => rw [coe_leftCornerGL_last_castSucc]; fin_cases j <;> simp
+  | cast i => induction j using Fin.lastCases with
+    | last => rw [coe_leftCornerGL_castSucc_last]; fin_cases i <;> simp
+    | cast j => rw [coe_leftCornerGL_castSucc_castSucc]; fin_cases i <;> fin_cases j <;> simp
 
 /-- The identity is the left corner matrix `L(1, 0)`. -/
 @[simp]
@@ -254,6 +269,19 @@ theorem coe_rightCornerGL_succ_succ (b : GL (Fin n) A) (p : Fin n → A) (i j : 
     (rightCornerGL b p : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i.succ j.succ =
       (b : Matrix (Fin n) (Fin n) A) i j := by
   simp [coe_rightCornerGL]
+
+/-- The right corner matrix `R(b, p)` of size three, by its entries. -/
+theorem coe_rightCornerGL_fin_two (b : GL (Fin 2) A) (p : Fin 2 → A) :
+    (rightCornerGL b p : Matrix (Fin 3) (Fin 3) A) =
+      !![1, p 0, p 1; 0, b 0 0, b 0 1; 0, b 1 0, b 1 1] := by
+  ext i j
+  induction i using Fin.cases with
+  | zero => induction j using Fin.cases with
+    | zero => simp
+    | succ j => rw [coe_rightCornerGL_zero_succ]; fin_cases j <;> simp
+  | succ i => induction j using Fin.cases with
+    | zero => rw [coe_rightCornerGL_succ_zero]; fin_cases i <;> simp
+    | succ j => rw [coe_rightCornerGL_succ_succ]; fin_cases i <;> fin_cases j <;> simp
 
 /-- The identity is the right corner matrix `R(1, 0)`. -/
 @[simp]

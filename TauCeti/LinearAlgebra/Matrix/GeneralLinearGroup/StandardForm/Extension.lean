@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner.Conjugation
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Transvection
 
@@ -30,6 +31,8 @@ is the only extension that is invariant under conjugation by elementary matrices
 * `Ideal.monoidHom_ext_of_forall_leftCornerGL`: if every matrix of `GL_{n+1}(A, I)` has a standard
   form, two homomorphisms invariant under conjugation by elementary matrices are equal as soon as
   they agree on the matrices `L(a, 0)`.
+* `Ideal.map_unop_transposeMulEquivKerMap_eq_inv`: under the same hypotheses, transposition inverts
+  such a homomorphism if it does so on the matrices `L(a, 0)`.
 * `Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`, `Ideal.standardFormValueHom_conj`,
   `Ideal.eq_standardFormValueHom`: the extended homomorphism takes the value `κ a` at `L(a, y)`, is
   invariant under the matrices preserving the value function, and is unique.
@@ -56,32 +59,6 @@ variable [MulOneClass C]
     ∀ x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
       (x' : GL (Fin (n + 1)) A) = e * x * e⁻¹ → ψ x' = ψ x)
 
-omit [NeZero n] in
-include hψ in
-/-- `ψ` kills the values at vectors with entries in `I` of a homomorphism `U` from the additive
-group of vectors to `GL_{n+1}(A)` that carries the vectors with one nonzero entry to elementary
-matrices. -/
-private theorem map_eq_one_of_forall_single (hn : 2 ≤ n)
-    (U : Multiplicative (Fin n → A) →* GL (Fin (n + 1)) A)
-    (hU : ∀ i t, ∃ (k l : Fin (n + 1)) (hkl : k ≠ l),
-      U (.ofAdd (Pi.single i t)) = transvectionUnit hkl t)
-    {y : Fin n → A} (hy : ∀ i, y i ∈ I)
-    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin (n + 1)) A) = U (.ofAdd y)) : ψ x = 1 := by
-  suffices h : ∃ x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
-      (x' : GL (Fin (n + 1)) A) = U (.ofAdd y) ∧ ψ x' = 1 by
-    obtain ⟨x', hx', h⟩ := h
-    rwa [Subtype.ext (hx.trans hx'.symm)]
-  rw [← Finset.univ_sum_single y]
-  refine Finset.sum_induction _ (fun z ↦ ∃ x' : (GeneralLinearGroup.map (n := Fin (n + 1))
-    (Ideal.Quotient.mk I)).ker, (x' : GL (Fin (n + 1)) A) = U (.ofAdd z) ∧ ψ x' = 1) ?_
-    ⟨1, by simp⟩ fun i _ ↦ ?_
-  · rintro z z' ⟨x₁, h₁, h₁'⟩ ⟨x₂, h₂, h₂'⟩
-    exact ⟨x₁ * x₂, by simp [h₁, h₂], by simp [h₁', h₂']⟩
-  · obtain ⟨k, l, hkl, h⟩ := hU i (y i)
-    exact ⟨⟨_, transvectionUnit_mem_ker_map_quotientMk hkl (hy i)⟩, h.symm,
-      map_eq_one_of_coe_eq_transvectionUnit_of_three_le_card (by simpa using hn) hψ hkl _ rfl⟩
-
 include hψ in
 /-- **A homomorphism is computed by standard forms**: for `n ≥ 2`, if `ψ` is invariant under
 conjugation by elementary matrices and restricts to `κ` on the matrices `L(a, 0)`, its value at a
@@ -93,6 +70,8 @@ theorem StandardForm.map_eq_value (hn : 2 ≤ n)
         ⟨a.property, fun _ ↦ I.zero_mem⟩⟩ = κ a)
     (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
     (s : I.StandardForm (x : GL (Fin (n + 1)) A)) : ψ x = s.value κ := by
+  have hkill {i j : Fin (n + 1)} (hij : i ≠ j) {c : A} :=
+    map_eq_one_of_coe_eq_transvectionUnit_of_three_le_card (by simpa using hn) hψ hij (t := c)
   have hL := (leftCornerGL_mem_ker_map_quotientMk_iff I 1 s.y).2 ⟨one_mem _, s.y_mem⟩
   have hR := (rightCornerGL_mem_ker_map_quotientMk_iff I 1 s.p).2 ⟨one_mem _, s.p_mem⟩
   have hb := (rightCornerGL_mem_ker_map_quotientMk_iff I (s.b : GL (Fin n) A) 0).2
@@ -103,25 +82,14 @@ theorem StandardForm.map_eq_value (hn : 2 ≤ n)
       ⟨s.a.property, fun _ ↦ I.zero_mem⟩⟩ * ⟨_, ht⟩ * (⟨_, hb⟩ * ⟨_, hR⟩) := by
     refine Subtype.ext (s.mul_eq.symm.trans ?_)
     simp [leftCornerGL_mul_leftCornerGL, rightCornerGL_mul_rightCornerGL]
-  have hL' : ψ ⟨_, hL⟩ = 1 := map_eq_one_of_forall_single hψ hn
-    { toFun := fun y ↦ leftCornerGL 1 y.toAdd
-      map_one' := leftCornerGL_one_zero
-      map_mul' := fun y z ↦ by simp [leftCornerGL_mul_leftCornerGL, add_comm] }
-    (fun i t ↦ ⟨_, _, Fin.castSucc_ne_last i,
-      (transvectionUnit_castSucc_last_eq_leftCornerGL i t).symm⟩) s.y_mem _ rfl
-  have hR' : ψ ⟨_, hR⟩ = 1 := map_eq_one_of_forall_single hψ hn
-    { toFun := fun y ↦ rightCornerGL 1 y.toAdd
-      map_one' := rightCornerGL_one_zero
-      map_mul' := fun y z ↦ by simp [rightCornerGL_mul_rightCornerGL, add_comm] }
-    (fun j t ↦ ⟨_, _, (Fin.succ_ne_zero j).symm,
-      (transvectionUnit_zero_succ_eq_rightCornerGL j t).symm⟩) s.p_mem _ rfl
   have hb' : ψ ⟨_, hb⟩ = κ s.b := by
     rw [← hκ]
     refine hψ _ (inv_mem (signedCycleGL_mem_elementarySubgroup n)) _ _ ?_
     rw [inv_inv, signedCycleGL_inv_mul_leftCornerGL_mul_signedCycleGL]
   refine (congrArg ψ hx).trans ?_
-  rw [map_mul, map_mul, map_mul, map_mul, hL', hR', hb', hκ,
-    map_eq_one_of_coe_eq_transvectionUnit_of_three_le_card (by simpa using hn) hψ _ ⟨_, ht⟩ rfl,
+  rw [map_mul, map_mul, map_mul, map_mul, hb', hκ, hkill _ ⟨_, ht⟩ rfl,
+    map_eq_one_of_coe_eq_leftCornerGL_one hkill ⟨_, hL⟩ rfl,
+    map_eq_one_of_coe_eq_rightCornerGL_one hkill ⟨_, hR⟩ rfl,
     StandardForm.value_def, one_mul, mul_one, mul_one]
 
 include hψ in
@@ -151,6 +119,47 @@ theorem monoidHom_ext_of_forall_leftCornerGL (hn : 2 ≤ n)
     StandardForm.map_eq_value (κ := κ) hψ' hn (fun _ ↦ (h _ _).symm) x s]
 
 end Uniqueness
+
+/-- **Transposition inverts a homomorphism when it does so on the upper left corner**: for `n ≥ 2`,
+if every matrix of `GL_{n+1}(A, I)` has a standard form, `ψ` is invariant under conjugation by
+elementary matrices and `ψ (aᵀ ⊕ 1) = (ψ (a ⊕ 1))⁻¹` for all `a ∈ GL_n(A, I)`, then
+`ψ gᵀ = (ψ g)⁻¹` for all `g ∈ GL_{n+1}(A, I)`. -/
+theorem map_unop_transposeMulEquivKerMap_eq_inv [Group C] (hn : 2 ≤ n)
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    {ψ : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker →* C}
+    (hψ : ∀ e ∈ elementarySubgroup (Fin (n + 1)) A,
+      ∀ x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+        (x' : GL (Fin (n + 1)) A) = e * x * e⁻¹ → ψ x' = ψ x)
+    (h : ∀ (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
+      (x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker),
+        (x : GL (Fin (n + 1)) A) = leftCornerGL (a : GL (Fin n) A) 0 →
+        (x' : GL (Fin (n + 1)) A) = leftCornerGL ((GeneralLinearGroup.transposeMulEquivKerMap
+          (Fin n) (Ideal.Quotient.mk I) a).unop : GL (Fin n) A) 0 → ψ x' = (ψ x)⁻¹)
+    (g : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker) :
+    ψ (GeneralLinearGroup.transposeMulEquivKerMap (Fin (n + 1)) (Ideal.Quotient.mk I) g).unop =
+      (ψ g)⁻¹ := by
+  -- `g ↦ (ψ gᵀ)⁻¹` is a homomorphism, and the hypotheses on `ψ` make it equal to `ψ`
+  let ψ' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker →* C :=
+    (MulEquiv.inv' C).symm.toMonoidHom.comp <| (MonoidHom.op ψ).comp
+      (GeneralLinearGroup.transposeMulEquivKerMap (Fin (n + 1)) (Ideal.Quotient.mk I)).toMonoidHom
+  have hψ' (x) : ψ' x = (ψ (GeneralLinearGroup.transposeMulEquivKerMap (Fin (n + 1))
+      (Ideal.Quotient.mk I) x).unop)⁻¹ := rfl
+  -- inverse transposition carries elementary matrices to elementary matrices
+  have hE : elementarySubgroup (Fin (n + 1)) A ≤ (elementarySubgroup (Fin (n + 1)) A).comap
+      GeneralLinearGroup.inverseTranspose.toMonoidHom :=
+    elementarySubgroup_le_iff.2 fun i j hij c ↦ by
+      simpa using transvectionUnit_mem_elementarySubgroup hij.symm (-c)
+  rw [← _root_.inv_inj, inv_inv, ← hψ']
+  refine DFunLike.congr_fun (monoidHom_ext_of_forall_leftCornerGL (fun e he x x' hx' ↦ ?_) hn hex
+    hψ fun a ha ↦ ?_) g
+  · rw [hψ', hψ', hψ _ (hE he) (GeneralLinearGroup.transposeMulEquivKerMap (Fin (n + 1))
+      (Ideal.Quotient.mk I) x).unop _ ?_]
+    simp [hx', mul_assoc, GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv]
+  · rw [hψ', h ⟨a, ((leftCornerGL_mem_ker_map_quotientMk_iff I a 0).1 ha).1⟩ ⟨_, ha⟩ _ rfl ?_,
+      inv_inv]
+    ext i j
+    induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp
 
 section Homomorphism
 

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MennickeSymbol.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.Extension
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.RingTheory.StableRange.Commutative
+import TauCeti.RingTheory.StableRange.Relative
 
 /-!
 # The extension of Kubota's homomorphism to rank three
@@ -24,9 +25,10 @@ standard form `L(a, y) e₂₀(t) R(b, p)` to `κ a * κ b`; write `f` for this 
 The point is that conjugation by the signed transposition `w = e₁₂(1) e₂₁(-1) e₁₂(1)` of the last
 two coordinates preserves `f`. The general theorem
 `TauCeti.HasStableRangeLE.transvectionWeylElement_mem_conjStabilizer` proves this for matrices of
-size `n + 2` over a ring of stable range at most `n`. In size three it asks for stable range one,
-which a Dedekind domain need not have, and Bass, Milnor and Serre give a separate argument for
-Dedekind domains. The proof here is by an explicit standard form. Since `f` multiplies by `κ b`
+size `n + 2` over a ring of stable range at most `n` for which every vector of `Um(A, I)` of length
+`n` is the first column of a matrix of `GL_n(A, I)`. In size three, where `n = 1`, it asks for
+stable range one, which a Dedekind domain need not have, and Bass, Milnor and Serre give a separate
+argument for Dedekind domains. The proof here is by an explicit standard form. Since `f` multiplies by `κ b`
 when a matrix is multiplied on the right by `R(b, p)`, whether `f (w g w⁻¹) = f g` depends only on
 the first column of `g`.
 
@@ -59,6 +61,10 @@ that are invariant under conjugation by elementary matrices.
   is invariant under conjugation by elementary matrices, and is the only such homomorphism.
 * `Ideal.IsMennickeSymbol.kubotaGLFinThree_unop_transposeMulEquivKerMap`: transposition inverts the
   extension.
+* `Ideal.IsMennickeSymbol.comp_kubotaGLFinThree`,
+  `Ideal.IsMennickeSymbol.kubotaGLFinThree_eq_of_coe_eq_map`,
+  `Ideal.IsMennickeSymbol.kubotaGLFinThree_comp_inclusion`: naturality in the group of values, in
+  the ring and the ideal, and in the level.
 * `Ideal.isMennickeSymbol_iff_exists_mennickeSymbolOfSL_eq`: the Mennicke symbols are the first-row
   symbols of the homomorphisms on `SL₃(A, I)` invariant under conjugation by elementary matrices.
 
@@ -77,48 +83,6 @@ namespace Ideal
 variable {A : Type*} [CommRing A] {I : Ideal A}
 
 namespace IsMennickeSymbol
-
-/-- A matrix of determinant `1` whose first row and lower left entry are congruent to those of the
-identity modulo `I` is a matrix of `GL₂(A, I)`. -/
-private theorem exists_mem_ker_coe_eq {x b c d : A} (h : x * d - b * c = 1) (hx : x - 1 ∈ I)
-    (hb : b ∈ I) (hc : c ∈ I) :
-    ∃ g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker,
-      ((g : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) = !![x, b; c, d] := by
-  have hd : d - 1 ∈ I := by
-    have := I.sub_mem (I.mul_mem_right c hb) (I.mul_mem_right d hx)
-    convert this using 1
-    linear_combination h
-  refine ⟨⟨GeneralLinearGroup.mk'' !![x, b; c, d] (by simp [det_fin_two_of, h]),
-    (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 fun i j ↦ ?_⟩, rfl⟩
-  fin_cases i <;> fin_cases j <;> simp [hx, hb, hc, hd]
-
-/-- The left corner matrix `L(a, y)` of size three, by its entries. After the entries of `L(a, y)`
-are rewritten, both sides are the same entry of a literal matrix, which `rfl` evaluates. -/
-private theorem coe_leftCornerGL_fin_two (a : GL (Fin 2) A) (y : Fin 2 → A) :
-    (leftCornerGL a y : Matrix (Fin 3) (Fin 3) A) =
-      !![a 0 0, a 0 1, y 0; a 1 0, a 1 1, y 1; 0, 0, 1] := by
-  ext i j
-  induction i using Fin.lastCases with
-  | last => induction j using Fin.lastCases with
-    | last => rw [coe_leftCornerGL_last_last]; rfl
-    | cast j => rw [coe_leftCornerGL_last_castSucc]; fin_cases j <;> rfl
-  | cast i => induction j using Fin.lastCases with
-    | last => rw [coe_leftCornerGL_castSucc_last]; fin_cases i <;> rfl
-    | cast j => rw [coe_leftCornerGL_castSucc_castSucc]; fin_cases i <;> fin_cases j <;> rfl
-
-/-- The right corner matrix `R(b, p)` of size three, by its entries, with the same proof as
-`coe_leftCornerGL_fin_two`. -/
-private theorem coe_rightCornerGL_fin_two (b : GL (Fin 2) A) (p : Fin 2 → A) :
-    (rightCornerGL b p : Matrix (Fin 3) (Fin 3) A) =
-      !![1, p 0, p 1; 0, b 0 0, b 0 1; 0, b 1 0, b 1 1] := by
-  ext i j
-  induction i using Fin.cases with
-  | zero => induction j using Fin.cases with
-    | zero => rw [coe_rightCornerGL_zero_zero]; rfl
-    | succ j => rw [coe_rightCornerGL_zero_succ]; fin_cases j <;> rfl
-  | succ i => induction j using Fin.cases with
-    | zero => rw [coe_rightCornerGL_succ_zero]; fin_cases i <;> rfl
-    | succ j => rw [coe_rightCornerGL_succ_succ]; fin_cases i <;> fin_cases j <;> rfl
 
 /-- The matrix identity behind the interchange: for `a = [[x, b], [c, d]]` of determinant `1`, the
 conjugate of `L(a, 0) e₂₀(t)` by the signed transposition of the last two coordinates is
@@ -179,44 +143,60 @@ private theorem standardFormValue_leftCornerGL_mul_transvectionUnit
     StandardForm.value_def, _root_.map_one, mul_one]
 
 /-- The interchange at the matrices `L(a, 0) e₂₀(t)` with `a ∈ SL₂(A, I)`: the conjugate also has
-value `κ a`, by `conj_leftCornerGL_mul`. -/
+value `κ a`. In the standard form of `conj_leftCornerGL_mul`, the corner `b'` is `e₁₀(-c) a`, and
+the corner `a'` is `e₁₀(t d) (e₁₀(-d) e₀₁(x - 1) e₁₀(d)) e₁₀(1 - d)`, which `κ` kills. -/
 private theorem standardFormValue_conj_leftCornerGL_mul
-    (a : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
-    (ha : (a : GL (Fin 2) A) 0 0 * (a : GL (Fin 2) A) 1 1 -
-      (a : GL (Fin 2) A) 0 1 * (a : GL (Fin 2) A) 1 0 = 1) {t : A} (ht : t ∈ I) :
+    (a : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) {t : A} (ht : t ∈ I) :
     I.standardFormValue hs.kubotaGL
       (transvectionWeylElement (A := A) (by decide : (1 : Fin 3) ≠ 2) *
-        (leftCornerGL (a : GL (Fin 2) A) 0 *
+        (leftCornerGL (SpecialLinearGroup.kerMapToGL _ a : GL (Fin 2) A) 0 *
           transvectionUnit (by decide : (2 : Fin 3) ≠ 0) t) *
-        (transvectionWeylElement (by decide : (1 : Fin 3) ≠ 2))⁻¹) = hs.kubotaGL a := by
-  have hmem := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 a.property
-  have h00 : (a : GL (Fin 2) A) 0 0 - 1 ∈ I := by simpa using hmem 0 0
-  have h01 : (a : GL (Fin 2) A) 0 1 ∈ I := by simpa using hmem 0 1
-  have h10 : (a : GL (Fin 2) A) 1 0 ∈ I := by simpa using hmem 1 0
-  set x := (a : GL (Fin 2) A) 0 0
-  set b := (a : GL (Fin 2) A) 0 1
-  set c := (a : GL (Fin 2) A) 1 0
-  set d := (a : GL (Fin 2) A) 1 1
-  have hc' : 1 + (t - 1) * x * d ∈ I := by
-    convert I.add_mem (I.mul_mem_right (x * d) ht) (I.neg_mem (I.mul_mem_right c h01)) using 1
-    linear_combination -ha
-  obtain ⟨a', ha'⟩ := exists_mem_ker_coe_eq (I := I) (x := x) (b := x - 1)
-    (c := 1 + (t - 1) * x * d) (d := 1 + (t - 1) * d * (x - 1)) (by ring) h00 h00 hc'
-  obtain ⟨b', hb'⟩ := exists_mem_ker_coe_eq (I := I) (x := x) (b := b)
-    (c := -c * (x - 1)) (d := d - c * b) (by linear_combination ha) h00 h01
-    (I.mul_mem_left _ h00)
-  have hκa' : hs.kubotaGL a' = 1 := by
-    rw [kubotaGL_apply]
-    exact hs.map_eq_one_of_dvd_snd_sub isUnit_one.neg ⟨1, by simp [ha']⟩
-  have hκb' : hs.kubotaGL b' = hs.kubotaGL a := by
-    rw [kubotaGL_apply, kubotaGL_apply]
-    congr 1
-    ext <;> simp [hb', x, b]
-  rw [conj_leftCornerGL_mul ha (eta_fin_two _) ha' hb',
-    standardFormValue_eq_value _ hs.kubotaGL_eq_of_mem
-      hs.kubotaGL_conj_elementary
-      ⟨a', ![0, b * (t - 1)], -c, b', ![1 - x, -b], fun i ↦ ?_, I.neg_mem h10, fun j ↦ ?_, rfl⟩,
-    StandardForm.value_def, hκa', hκb', one_mul]
+        (transvectionWeylElement (by decide : (1 : Fin 3) ≠ 2))⁻¹) =
+      hs.kubotaGL (SpecialLinearGroup.kerMapToGL _ a) := by
+  have h00 := SpecialLinearGroup.apply_self_sub_one_mem_of_mem_ker_map_quotientMk a.property 0
+  have h11 := SpecialLinearGroup.apply_self_sub_one_mem_of_mem_ker_map_quotientMk a.property 1
+  have h01 := SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk a.property zero_ne_one
+  have h10 := SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk a.property one_ne_zero
+  have hdet := (a : SpecialLinearGroup (Fin 2) A).det_coe
+  rw [det_fin_two] at hdet
+  have ha : ((SpecialLinearGroup.kerMapToGL _ a : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) =
+      !![(a : SpecialLinearGroup (Fin 2) A) 0 0, (a : SpecialLinearGroup (Fin 2) A) 0 1;
+        (a : SpecialLinearGroup (Fin 2) A) 1 0, (a : SpecialLinearGroup (Fin 2) A) 1 1] := by
+    rw [SpecialLinearGroup.coe_kerMapToGL, SpecialLinearGroup.coe_GL_coe_matrix]
+    exact eta_fin_two _
+  set x := (a : SpecialLinearGroup (Fin 2) A) 0 0
+  set b := (a : SpecialLinearGroup (Fin 2) A) 0 1
+  set c := (a : SpecialLinearGroup (Fin 2) A) 1 0
+  set d := (a : SpecialLinearGroup (Fin 2) A) 1 1
+  have hc := transvectionUnit_mem_ker_map_quotientMk (one_ne_zero : (1 : Fin 2) ≠ 0) (I.neg_mem h10)
+  have htd := transvectionUnit_mem_ker_map_quotientMk (one_ne_zero : (1 : Fin 2) ≠ 0)
+    (I.mul_mem_right d ht)
+  have hd := transvectionUnit_mem_ker_map_quotientMk (one_ne_zero : (1 : Fin 2) ≠ 0)
+    (neg_sub d 1 ▸ I.neg_mem h11)
+  have hx := transvectionUnit_mem_ker_map_quotientMk (zero_ne_one : (0 : Fin 2) ≠ 1) h00
+  have hx' := (MonoidHom.normal_ker _).conj_mem _ hx (transvectionUnit one_ne_zero (-d))
+  have ha' : (((⟨_, htd⟩ * ⟨_, hx'⟩ * ⟨_, hd⟩ : (GeneralLinearGroup.map (n := Fin 2)
+      (Ideal.Quotient.mk I)).ker) : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) =
+      !![x, x - 1; 1 + (t - 1) * x * d, 1 + (t - 1) * d * (x - 1)] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, coe_transvectionUnit_eq_one_add_single, Matrix.single_apply] <;> ring
+  have hb' : (((⟨_, hc⟩ * SpecialLinearGroup.kerMapToGL _ a : (GeneralLinearGroup.map (n := Fin 2)
+      (Ideal.Quotient.mk I)).ker) : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) =
+      !![x, b; -c * (x - 1), d - c * b] := by
+    rw [Subgroup.coe_mul, Units.val_mul, ha]
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, coe_transvectionUnit_eq_one_add_single, Matrix.single_apply] <;> ring
+  rw [conj_leftCornerGL_mul hdet ha ha' hb',
+    standardFormValue_eq_value _ hs.kubotaGL_eq_of_mem hs.kubotaGL_conj_elementary
+      ⟨_, ![0, b * (t - 1)], -c, _, ![1 - x, -b], fun i ↦ ?_, I.neg_mem h10, fun j ↦ ?_, rfl⟩,
+    StandardForm.value_def, map_mul, map_mul, map_mul,
+    hs.kubotaGL_eq_one_of_coe_eq_transvectionUnit _ ⟨_, htd⟩ rfl,
+    hs.kubotaGL_eq_one_of_coe_eq_transvectionUnit _ ⟨_, hd⟩ rfl,
+    hs.kubotaGL_eq_one_of_coe_eq_transvectionUnit _ ⟨_, hc⟩ rfl,
+    hs.kubotaGL_conj_elementary _ (transvectionUnit_mem_elementarySubgroup _ _) ⟨_, hx⟩ ⟨_, hx'⟩ rfl,
+    hs.kubotaGL_eq_one_of_coe_eq_transvectionUnit _ ⟨_, hx⟩ rfl, one_mul, one_mul, one_mul, one_mul]
   · fin_cases i <;> simp [I.mul_mem_right _ h01]
   · fin_cases j
     · simpa using I.neg_mem h00
@@ -267,18 +247,16 @@ private theorem standardFormValue_conj_of_isCoprime {g : GL (Fin 3) A}
   have h00 : g 0 0 - 1 ∈ I := by simpa using hmem 0 0
   have h10 : g 1 0 ∈ I := by simpa using hmem 1 0
   have h20 : g 2 0 ∈ I := by simpa using hmem 2 0
-  obtain ⟨u, v, huv⟩ := h
-  obtain ⟨a, ha⟩ := exists_mem_ker_coe_eq (I := I) (x := g 0 0) (b := v * (g 0 0 - 1))
-    (c := g 1 0) (d := u + v * g 1 0) (by linear_combination huv) h00 (I.mul_mem_left _ h00) h10
+  obtain ⟨a, ha, ha₀, ha₁⟩ := h.exists_mem_ker_specialLinearGroup_col h00 h10
   refine standardFormValue_conj_of_apply_zero_eq hs hg
-    (h := leftCornerGL (a : GL (Fin 2) A) 0 *
+    (h := leftCornerGL (SpecialLinearGroup.kerMapToGL _ ⟨a, ha⟩ : GL (Fin 2) A) 0 *
       transvectionUnit (by decide : (2 : Fin 3) ≠ 0) (g 2 0))
     ((leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff I _ _ _ _).2
-      ⟨a.property, fun _ ↦ I.zero_mem, h20⟩) (fun i ↦ ?_) ?_
+      ⟨Subtype.property _, fun _ ↦ I.zero_mem, h20⟩) (fun i ↦ ?_) ?_
   · rw [coe_mul_transvectionUnit_apply]
-    fin_cases i <;> simp [coe_leftCornerGL_fin_two, ha]
-  · rw [standardFormValue_conj_leftCornerGL_mul hs a (by simp [ha]; linear_combination huv) h20,
-      standardFormValue_leftCornerGL_mul_transvectionUnit hs a h20]
+    fin_cases i <;> simp [coe_leftCornerGL_fin_two, ha₀, ha₁]
+  · rw [standardFormValue_conj_leftCornerGL_mul hs _ h20,
+      standardFormValue_leftCornerGL_mul_transvectionUnit hs _ h20]
 
 /-- The interchange at a matrix whose middle entry in the first column vanishes. -/
 private theorem standardFormValue_conj_of_apply_one_zero {g : GL (Fin 3) A}
@@ -291,26 +269,21 @@ private theorem standardFormValue_conj_of_apply_one_zero {g : GL (Fin 3) A}
   have hmem := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hg
   have h00 : g 0 0 - 1 ∈ I := by simpa using hmem 0 0
   have h20 : g 2 0 ∈ I := by simpa using hmem 2 0
-  obtain ⟨u, v, huv⟩ := h
-  obtain ⟨a, ha⟩ := exists_mem_ker_coe_eq (I := I) (x := g 0 0) (b := -(v * (g 0 0 - 1)))
-    (c := -g 2 0) (d := u + v * g 2 0) (by linear_combination huv) h00
-    (I.neg_mem (I.mul_mem_left _ h00)) (I.neg_mem h20)
-  have hdet : (a : GL (Fin 2) A) 0 0 * (a : GL (Fin 2) A) 1 1 -
-      (a : GL (Fin 2) A) 0 1 * (a : GL (Fin 2) A) 1 0 = 1 := by
-    simp [ha]; linear_combination huv
+  obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := h.neg_right.exists_mem_ker_specialLinearGroup_col h00 (I.neg_mem h20)
+  set a := SpecialLinearGroup.kerMapToGL (Ideal.Quotient.mk I) ⟨γ, hγ⟩ with ha
   have hL : leftCornerGL (a : GL (Fin 2) A) 0 ∈
       (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker :=
     (leftCornerGL_mem_ker_map_quotientMk_iff I _ _).2 ⟨a.property, fun _ ↦ I.zero_mem⟩
   set w : GL (Fin 3) A := transvectionWeylElement (by decide : (1 : Fin 3) ≠ 2) with hw
   have hfL : I.standardFormValue hs.kubotaGL (w * leftCornerGL (a : GL (Fin 2) A) 0 * w⁻¹) =
       hs.kubotaGL a := by
-    have h := standardFormValue_conj_leftCornerGL_mul hs a hdet I.zero_mem
+    have h := standardFormValue_conj_leftCornerGL_mul hs ⟨γ, hγ⟩ I.zero_mem
     rwa [transvectionUnit_zero, mul_one] at h
   refine standardFormValue_conj_of_apply_zero_eq hs hg
     (h := w * leftCornerGL (a : GL (Fin 2) A) 0 * w⁻¹)
     ((MonoidHom.normal_ker _).conj_mem _ hL _) (fun i ↦ ?_) ?_
   · rw [hw, coe_transvectionWeylElement_mul_mul_inv_apply]
-    fin_cases i <;> simp [coe_leftCornerGL_fin_two, ha, h1, Equiv.swap_apply_def]
+    fin_cases i <;> simp [coe_leftCornerGL_fin_two, ha, hγ₀, hγ₁, h1, Equiv.swap_apply_def]
   · rw [← hw, show w * (w * leftCornerGL (a : GL (Fin 2) A) 0 * w⁻¹) * w⁻¹ =
       (w * w) * leftCornerGL (a : GL (Fin 2) A) 0 * (w * w)⁻¹ by group, hw,
       transvectionWeylElement_mul_self, ← hw, hfL,
@@ -318,20 +291,6 @@ private theorem standardFormValue_conj_of_apply_one_zero {g : GL (Fin 3) A}
         hs.kubotaGL_conj_elementary hs.kubotaGL_conj_diagonal _),
       standardFormValue_leftCornerGL _ hs.kubotaGL_eq_of_mem hs.kubotaGL_conj_elementary a
         (y := 0) fun _ ↦ I.zero_mem]
-
-omit [IsDedekindDomain A] in
-/-- In a ring whose nonzero primes are maximal, a vector `(x₀, x₁, x₂)` with a relation
-`u x₀ + v x₁ + z x₂ = 1`, with `x₀` congruent to `1` modulo `I` and with `x₁ ≠ 0`, can be shortened
-at level `I`: some `x₀ + r x₂` with `r ∈ I` is coprime to `x₁`. -/
-private theorem exists_mem_isCoprime_add_mul [Ring.DimensionLEOne A] {x₀ x₁ x₂ u v z : A}
-    (h₀ : x₀ - 1 ∈ I) (h : u * x₀ + v * x₁ + z * x₂ = 1) (h₁ : x₁ ≠ 0) :
-    ∃ r ∈ I, IsCoprime (x₀ + r * x₂) x₁ := by
-  have hcop : IsCoprime x₀ ((x₀ - 1) * (v * x₁ + z * x₂)) :=
-    ⟨1 - (x₀ - 1) * u, -1, by linear_combination -(x₀ - 1) * h⟩
-  obtain ⟨k, hk⟩ := hcop.exists_isCoprime_add_mul h₁
-  refine ⟨k * (x₀ - 1) * z, I.mul_mem_right _ (I.mul_mem_left _ h₀), ?_⟩
-  convert hk.add_mul_right_left (-(k * (x₀ - 1) * v)) using 1
-  ring
 
 /-- For `r ∈ I`, left multiplication by `e₀₂(r)` changes neither the value at `g` nor the value at
 the conjugate of `g` by the signed transposition, which carries `e₀₂(r)` to `e₀₁(r)`. -/
@@ -372,14 +331,7 @@ Mennicke symbol over a Dedekind domain, conjugation by the signed transposition
 theorem transvectionWeylElement_mem_conjStabilizer_kubotaGL :
     transvectionWeylElement (A := A) (by decide : (1 : Fin 3) ≠ 2) ∈
       conjStabilizer (I.standardFormValue hs.kubotaGL) := by
-  refine mem_conjStabilizer_iff.2 fun g ↦ ?_
-  set w : GL (Fin 3) A := transvectionWeylElement (by decide : (1 : Fin 3) ≠ 2)
-  by_cases hg : g ∈ (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker
-  swap
-  · have hg' : w * g * w⁻¹ ∉ (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker :=
-      fun h ↦ hg (by simpa [mul_assoc] using (MonoidHom.normal_ker _).conj_mem _ h w⁻¹)
-    rw [standardFormValue_of_isEmpty _ ⟨fun s ↦ hg' s.mem_ker⟩,
-      standardFormValue_of_isEmpty _ ⟨fun s ↦ hg s.mem_ker⟩]
+  refine mem_conjStabilizer_standardFormValue_iff.2 fun g hg ↦ ?_
   have h00 : g 0 0 - 1 ∈ I := by
     simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hg 0 0
   have hsum : (g⁻¹ : GL (Fin 3) A) 0 0 * g 0 0 + (g⁻¹ : GL (Fin 3) A) 0 1 * g 1 0 +
@@ -498,29 +450,53 @@ theorem kubotaGLFinThree_unop_transposeMulEquivKerMap
     (g : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker) :
     hs.kubotaGLFinThree
         (GeneralLinearGroup.transposeMulEquivKerMap (Fin 3) (Ideal.Quotient.mk I) g).unop =
-      (hs.kubotaGLFinThree g)⁻¹ := by
-  -- `g ↦ (κ₃ gᵀ)⁻¹` is a homomorphism with the characteristic properties of `κ₃`
-  let ψ : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker →* C :=
-    (MulEquiv.inv' C).symm.toMonoidHom.comp <| (MonoidHom.op hs.kubotaGLFinThree).comp
-      (GeneralLinearGroup.transposeMulEquivKerMap (Fin 3) (Ideal.Quotient.mk I)).toMonoidHom
-  have hψ (x) : ψ x = (hs.kubotaGLFinThree
-      (GeneralLinearGroup.transposeMulEquivKerMap (Fin 3) (Ideal.Quotient.mk I) x).unop)⁻¹ := rfl
-  -- inverse transposition carries elementary matrices to elementary matrices
-  have hE : elementarySubgroup (Fin 3) A ≤ (elementarySubgroup (Fin 3) A).comap
-      GeneralLinearGroup.inverseTranspose.toMonoidHom :=
-    elementarySubgroup_le_iff.2 fun i j hij c ↦ by
-      simpa using transvectionUnit_mem_elementarySubgroup hij.symm (-c)
-  rw [← _root_.inv_inj, inv_inv, ← hψ]
-  refine DFunLike.congr_fun (hs.eq_kubotaGLFinThree (fun e he x x' hx' ↦ ?_) fun a ↦ ?_) g
-  · rw [hψ, hψ, hs.kubotaGLFinThree_conj_of_mem_elementarySubgroup (hE he)
-      (GeneralLinearGroup.transposeMulEquivKerMap (Fin 3) (Ideal.Quotient.mk I) x).unop _ ?_]
-    simp [hx', mul_assoc, GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv]
-  · rw [hψ, hs.kubotaGLFinThree_eq_of_coe_eq_leftCornerGL
-      (GeneralLinearGroup.transposeMulEquivKerMap (Fin 2) (Ideal.Quotient.mk I) a).unop (y := 0)
-      _ ?_, kubotaGL_unop_transposeMulEquivKerMap,
-      inv_inv]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [coe_leftCornerGL_fin_two]
+      (hs.kubotaGLFinThree g)⁻¹ :=
+  map_unop_transposeMulEquivKerMap_eq_inv le_rfl (fun _ ↦ nonempty_standardForm)
+    (fun _ ↦ hs.kubotaGLFinThree_conj_of_mem_elementarySubgroup) (fun a x x' hx hx' ↦ by
+      rw [hs.kubotaGLFinThree_eq_of_coe_eq_leftCornerGL a x hx,
+        hs.kubotaGLFinThree_eq_of_coe_eq_leftCornerGL _ x' hx',
+        kubotaGL_unop_transposeMulEquivKerMap]) g
+
+/-! ### Naturality of the extension -/
+
+/-- The extension is natural in the group of values of the symbol. -/
+theorem comp_kubotaGLFinThree {E : Type*} [Group E] (φ : C →* E) :
+    φ.comp hs.kubotaGLFinThree = (hs.monoidHom_comp φ).kubotaGLFinThree :=
+  MonoidHom.ext fun g ↦ by
+    rw [MonoidHom.comp_apply, kubotaGLFinThree_apply, kubotaGLFinThree_apply, ← comp_kubotaGL,
+      standardFormValue_comp]
+
+/-- **Naturality of the extension** in the ring and the ideal: for a ring homomorphism `f : B → A`
+carrying `J` into `I`, its value at the image under `f` of a matrix of `GL₃(B, J)` is the value at
+that matrix of the extension for the symbol restricted along `f`. -/
+theorem kubotaGLFinThree_eq_of_coe_eq_map {B : Type*} [CommRing B] [IsDedekindDomain B]
+    {J : Ideal B} (f : B →+* A) (h : J ≤ I.comap f)
+    {x : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk J)).ker}
+    {y : (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker}
+    (hxy : (y : GL (Fin 3) A) = GeneralLinearGroup.map f x) :
+    hs.kubotaGLFinThree y = (hs.comp_map f h).kubotaGLFinThree x := by
+  obtain ⟨z⟩ := nonempty_standardForm x.property
+  -- applying `f` to a standard form of `x` gives a standard form of `y`
+  have hmem (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk J)).ker) :
+      GeneralLinearGroup.map f g ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker :=
+    (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 fun i j ↦ by
+      simpa [Matrix.one_apply, apply_ite f] using
+        h ((GeneralLinearGroup.mem_ker_map_quotientMk_iff J).1 g.property i j)
+  rw [(hs.comp_map f h).kubotaGLFinThree_eq_mul x z, hs.kubotaGLFinThree_eq_mul y
+      ⟨⟨_, hmem z.a⟩, f ∘ z.y, f z.t, ⟨_, hmem z.b⟩, f ∘ z.p, fun i ↦ h (z.y_mem i), h z.t_mem,
+        fun j ↦ h (z.p_mem j), ?_⟩,
+    hs.kubotaGL_eq_of_coe_eq_map f h rfl, hs.kubotaGL_eq_of_coe_eq_map f h rfl]
+  refine Eq.trans ?_ ((congrArg (GeneralLinearGroup.map f) z.mul_eq).trans hxy.symm)
+  rw [map_mul, map_mul, map_transvectionUnit]
+  simp only [GeneralLinearGroup.map_eq_unitsMap, ← RingHom.toMonoidHom_eq_coe, leftCornerGL_map,
+    rightCornerGL_map]
+
+/-- The restriction of the extension to a deeper level `J ≤ I` is the extension for the restricted
+symbol. -/
+theorem kubotaGLFinThree_comp_inclusion {J : Ideal A} (hJI : J ≤ I) :
+    hs.kubotaGLFinThree.comp (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hJI)) =
+      (hs.comp_map (RingHom.id A) (hJI.trans (comap_id I).ge)).kubotaGLFinThree :=
+  MonoidHom.ext fun x ↦ hs.kubotaGLFinThree_eq_of_coe_eq_map _ _ (Units.ext (by ext; simp))
 
 /-! ### Mennicke symbols as first-row symbols -/
 

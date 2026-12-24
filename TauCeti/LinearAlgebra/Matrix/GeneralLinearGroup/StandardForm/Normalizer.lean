@@ -57,6 +57,8 @@ lie in `H`, so `H` is the whole group.
 
 ## Main results
 
+* `Ideal.mem_conjStabilizer_standardFormValue_iff`: membership in `N` need only be checked on
+  `GL_{n+1}(A, I)`.
 * `Ideal.transvectionUnit_mem_conjStabilizer`: for `n ≥ 2`, the elementary matrices off the first
   column and the last row lie in `N` (cases of Lemma 9.4).
 * `Ideal.diagGL_mem_conjStabilizer`: if `κ` is invariant under conjugation by diagonal matrices,
@@ -126,6 +128,19 @@ theorem standardFormValueOneHom_eq_comp :
 variable {I κ}
 
 /-! ### Matrices preserving the values -/
+
+/-- Whether a matrix preserves the values of the value function under conjugation need only be
+checked on `GL_{n+1}(A, I)`: the other matrices, and their conjugates, have no standard form at
+level `I`. -/
+theorem mem_conjStabilizer_standardFormValue_iff {g : GL (Fin (n + 1)) A} :
+    g ∈ conjStabilizer (I.standardFormValue κ) ↔
+      ∀ x ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+        I.standardFormValue κ (g * x * g⁻¹) = I.standardFormValue κ x := by
+  refine mem_conjStabilizer_iff.trans ⟨fun h x _ ↦ h x, fun h x ↦ ?_⟩
+  by_cases hx : x ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker
+  · exact h x hx
+  · rw [standardFormValue_of_isEmpty κ ⟨fun s ↦ hx s.mem_ker⟩, standardFormValue_of_isEmpty κ
+      ⟨fun s ↦ hx (by simpa [mul_assoc] using (MonoidHom.normal_ker _).conj_mem _ s.mem_ker g⁻¹)⟩]
 
 include hrel hconj in
 /-- A subgroup of `GL_{n+1}(A)` lies in the conjugation stabilizer of the value function as soon as
