@@ -36,6 +36,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `PointedCone.map_le_map_iff_of_injective`: injective maps reflect cone inclusions.
 * `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
 * `PointedCone.salient_hull_singleton`: the cone hull of a single vector is salient.
+* `PointedCone.mem_hull_of_convex`: the cone hull of a convex set containing `0` consists of the
+  positive multiples of its points.
 * `PointedCone.apply_nonneg_of_mem_hull`: a linear functional nonnegative on a set is nonnegative
   on its cone hull.
 * `PointedCone.apply_pos_of_mem_hull` and `PointedCone.salient_hull_of_forall_pos`: a linear
@@ -131,6 +133,30 @@ theorem salient_hull_singleton (x : V) : (hull R {x} : ConvexCone R V).Salient :
   · simp at hy0
 
 end HullSalient
+
+section HullConvex
+
+variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V]
+  [Module 𝕜 V] {s : Set V} {x : V}
+
+open scoped Pointwise in
+/-- The cone hull of a convex set containing `0` is the union of the positive multiples of that
+set. The hypothesis `0 ∈ s` cannot be dropped: the cone hull always contains `0`. -/
+theorem mem_hull_of_convex (hs : Convex 𝕜 s) (h0 : (0 : V) ∈ s) :
+    x ∈ hull 𝕜 s ↔ ∃ r : 𝕜, 0 < r ∧ x ∈ r • s := by
+  rw [← ConvexCone.mem_hull_of_convex hs]
+  have hpointed : (ConvexCone.hull 𝕜 s).Pointed := ConvexCone.subset_hull h0
+  constructor
+  · intro hx
+    have hle : hull 𝕜 s ≤ (ConvexCone.hull 𝕜 s).toPointedCone hpointed :=
+      Submodule.span_le.2 ConvexCone.subset_hull
+    exact hle hx
+  · intro hx
+    have hle : ConvexCone.hull 𝕜 s ≤ (hull 𝕜 s : ConvexCone 𝕜 V) :=
+      ConvexCone.hull_min subset_hull
+    exact hle hx
+
+end HullConvex
 
 section HullPos
 

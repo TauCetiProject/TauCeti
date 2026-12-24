@@ -13,7 +13,7 @@ import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
 import TauCeti.Analysis.Convex.EpigraphOperations
-import TauCeti.Analysis.Convex.NormalCone
+import TauCeti.Analysis.Convex.NormalCone.Basic
 import TauCeti.Analysis.Convex.Subdifferential.Sum.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Functional
 import TauCeti.Analysis.Normed.Module.Annihilator

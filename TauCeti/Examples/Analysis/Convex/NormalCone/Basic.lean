@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Analysis.Convex.NormalCone.Basic
 
 /-!
 # Checks: normal cones and constrained minima on the line

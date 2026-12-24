@@ -10,18 +10,19 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Calculus.TangentCone.Convex
 
 /-!
 # Positive tangent cones, normals and nearest points
 
 In a real inner product space, a vector `n` is an outward normal of a set `s` at `y` when
 `⟪n, k - y⟫ ≤ 0` for every `k ∈ s`. Such a normal pairs nonpositively with every positive tangent
-vector of `s` at `y`, since `y` is then a local maximum of `⟪n, ·⟫` on `s`.
+vector of `s` at `y`.
 
-The same first-variation argument applied to the squared distance shows that the residual `M - x`
-from a local nearest point `x` of `s` to `M` is orthogonal to every two-sided tangent vector of `s`
-at `x`. Dually, a retraction onto `s` that is constant along short segments normal to a subspace of
-tangent vectors has derivative the orthogonal projection onto that subspace.
+The first variation of the squared distance shows that the residual `M - x` from a local nearest
+point `x` of `s` to `M` is orthogonal to every two-sided tangent vector of `s` at `x`. Dually, a
+retraction onto `s` that is constant along short segments normal to a subspace of tangent vectors
+has derivative the orthogonal projection onto that subspace.
 
 ## Main results
 
@@ -45,10 +46,9 @@ namespace TauCeti
 `k ∈ s`, pairs nonpositively with every positive tangent vector of `s` at `y`. -/
 theorem real_inner_le_zero_of_mem_posTangentConeAt {s : Set E} {y n w : E}
     (hn : ∀ k ∈ s, ⟪n, k - y⟫ ≤ 0) (hw : w ∈ posTangentConeAt s y) : ⟪n, w⟫ ≤ 0 := by
-  have hmax : IsLocalMaxOn (innerSL ℝ n) s y :=
-    eventually_nhdsWithin_of_forall fun k hk ↦ by
-      simpa [innerSL_apply_apply, inner_sub_right] using hn k hk
-  simpa using hmax.hasFDerivWithinAt_nonpos (innerSL ℝ n).hasFDerivWithinAt hw
+  have h := apply_nonpos_of_mem_posTangentConeAt (φ := innerSL ℝ n)
+    (fun k hk ↦ by simpa only [innerSL_apply_apply] using hn k hk) hw
+  simpa only [innerSL_apply_apply] using h
 
 /-- **First variation of the distance to a set.** If `x` is, locally in `s`, a nearest point of `s`
 to `M`, the residual `M - x` is orthogonal to every vector `w` such that `w` and `-w` are positive
