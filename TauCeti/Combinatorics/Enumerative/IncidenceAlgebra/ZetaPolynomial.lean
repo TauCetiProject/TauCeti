@@ -56,9 +56,12 @@ The coefficients `(-m choose k)` are those of the binomial series
 
 * `IncidenceAlgebra.zeta_sub_one_pow_apply`: `(ζ - 1)^k(a, b) = c_k(a, b)`.
 * `IncidenceAlgebra.zeta_pow_apply`: `ζ^m(a, b)` is the number of `m`-step multichains.
+* `TauCeti.sum_sum_numMultichains`: in a finite preorder, the numbers of `m`-step multichains from
+  `a` to `b` add up to the number of monotone maps `Fin (m + 1) → P`.
 * `TauCeti.eval_natCast_zetaPoly`: `Z(a, b; m) = ζ^m(a, b)`, and
   `TauCeti.eval_natCast_zetaPoly_eq_numMultichains`: `Z(a, b; m)` counts `m`-step multichains.
 * `TauCeti.eval_neg_natCast_zetaPoly`: `Z(a, b; -m) = μ^m(a, b)`.
+* `TauCeti.eval_intCast_zetaPoly`: `Z(a, b; n) = ζ^n(a, b)` for every integer `n`.
 
 ## References
 
@@ -192,6 +195,19 @@ theorem numMultichains_eq_zero_of_not_le {m : ℕ} {a b : P} (hab : ¬a ≤ b) :
   obtain ⟨t, hmono, h0, hlast⟩ := t
   rw [← h0, ← hlast]
   exact hmono (Fin.zero_le _)
+
+/-- The multichains with `m` steps in a finite preorder, that is, the monotone maps
+`Fin (m + 1) → P`, counted by their two ends. -/
+theorem sum_sum_numMultichains [Fintype P] (m : ℕ) :
+    ∑ a : P, ∑ b : P, numMultichains m a b = Nat.card {t : Fin (m + 1) → P // Monotone t} := by
+  let ends (t : {t : Fin (m + 1) → P // Monotone t}) : P × P :=
+    (t.val 0, t.val (Fin.last m))
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv ends), Nat.card_sigma, Fintype.sum_prod_type]
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
+  rw [numMultichains_def]
+  exact Nat.card_congr <| (Equiv.subtypeSubtypeEquivSubtypeInter Monotone
+    fun t : Fin (m + 1) → P => t 0 = a ∧ t (Fin.last m) = b).symm.trans
+      (Equiv.subtypeEquivRight fun t => by simp [ends])
 
 /-- The `(m + 1)`-step multichains from `a` to `b` whose entry after `a` is `x` are the `m`-step
 multichains from `x` to `b` with `a` prepended. -/
@@ -409,5 +425,18 @@ theorem eval_neg_natCast_zetaPoly (m : ℕ) (a b : P) :
         rw [IncidenceAlgebra.mul_apply, IncidenceAlgebra.mul_apply]
         exact sum_congr rfl fun x hx => by rw [key hx]
     _ = _ := by rw [mul_one]
+
+/-- *Values of the zeta polynomial at the integers*: `Z(a, b; n) = ζ^n(a, b)` for every integer
+`n`. Here `u` is the zeta function as a unit of the incidence algebra; its inverse is the Möbius
+function. -/
+theorem eval_intCast_zetaPoly {u : (IncidenceAlgebra ℚ P)ˣ}
+    (hu : (u : IncidenceAlgebra ℚ P) = zeta ℚ) (n : ℤ) (a b : P) :
+    (zetaPoly a b).eval (n : ℚ) = (u ^ n).val a b := by
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [Int.cast_natCast, eval_natCast_zetaPoly, zpow_natCast, Units.val_pow_eq_pow_val, hu]
+  · have hinv : u⁻¹.val = mu ℚ :=
+      Units.inv_eq_of_mul_eq_one_right (by rw [hu, zeta_mul_mu])
+    rw [Int.cast_neg, Int.cast_natCast, eval_neg_natCast_zetaPoly, zpow_neg, zpow_natCast,
+      ← inv_pow, Units.val_pow_eq_pow_val, hinv]
 
 end TauCeti
