@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Optimization.LineSearch
+public import TauCeti.Analysis.Optimization.UnitStep
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.PosDef
 
 /-!
@@ -22,6 +24,14 @@ The update of a positive definite matrix along `s ≠ 0` is positive definite ex
 all the matrices of a run are positive definite. No nonvanishing of the gradient is needed for
 this: if `∇ f (x k) = 0`, then the direction and the step are zero, and the update returns `B k`.
 
+Near a minimizer `x⋆` with positive definite Hessian `H`, the matrices `B k` only need to
+approximate `H` along the steps for the method to become fast: if
+`‖(B k - H) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖ → 0` (the Dennis–Moré condition), then the
+quasi-Newton directions satisfy the hypothesis of the unit step theorem
+`TauCeti.eventually_isWolfeStep_one_and_superlinear_of_limit_hessian`, because
+`B k p = -∇ f (x k)` for the direction `p`. So the unit step is eventually a Wolfe step, and
+taking it gives superlinear convergence.
+
 ## Main definitions
 
 * `Matrix.bfgsDirection`: the quasi-Newton direction `-B⁻¹ g`.
@@ -35,15 +45,21 @@ this: if `∇ f (x k) = 0`, then the direction and the step are zero, and the up
 * `TauCeti.IsBFGSRun.posDef`: for `c₂ < 1`, every matrix of a run is positive definite.
 * `TauCeti.IsBFGSRun.dotProduct_pos_iff`: for `c₂ < 1`, the curvature condition `0 < sᵀ y` holds at
   step `k` if and only if `∇ f (x k) ≠ 0`.
+* `TauCeti.IsBFGSRun.eventually_isWolfeStep_one_and_superlinear`: under the Dennis–Moré condition
+  at a nondegenerate minimizer, the unit step is eventually a Wolfe step, and if it is eventually
+  taken the convergence is superlinear.
 
 ## References
 
 * J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, §6.1:
-  Algorithm 6.1 and (6.8).
+  Algorithm 6.1 and (6.8); Theorem 3.6, p. 46, and Theorem 6.6, p. 158.
+* J. E. Dennis and J. J. Moré, *A characterization of superlinear convergence and its application
+  to quasi-Newton methods*, Math. Comp. 28 (1974), 549–560.
 -/
 
 public section
 
+open Filter Topology
 open scoped Gradient InnerProductSpace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -76,6 +92,21 @@ theorem mulVec_bfgsDirection {B : Matrix ι ι ℝ} (hB : IsUnit B) (g : Euclide
     B *ᵥ (bfgsDirection B g).ofLp = -g.ofLp := by
   rw [ofLp_bfgsDirection, mulVec_neg, mulVec_mulVec,
     mul_nonsing_inv B (B.isUnit_iff_isUnit_det.1 hB), one_mulVec]
+
+/-- The quasi-Newton equation `B p = -g` for invertible `B` and `p = bfgsDirection B g`, with `B`
+acting on `EuclideanSpace ℝ ι` by `Matrix.toEuclideanCLM`. -/
+theorem toEuclideanCLM_bfgsDirection {B : Matrix ι ι ℝ} (hB : IsUnit B)
+    (g : EuclideanSpace ℝ ι) : toEuclideanCLM (𝕜 := ℝ) B (bfgsDirection B g) = -g :=
+  WithLp.ofLp_injective 2 <| by
+    rw [ofLp_toEuclideanCLM, mulVec_bfgsDirection hB, WithLp.ofLp_neg]
+
+/-- A nonzero quasi-Newton direction comes from an invertible matrix: for singular `B` the inverse
+is `0`, and so is the direction. -/
+theorem isUnit_of_bfgsDirection_ne_zero {B : Matrix ι ι ℝ} {g : EuclideanSpace ℝ ι}
+    (h : bfgsDirection B g ≠ 0) : IsUnit B := by
+  by_contra hB
+  rw [isUnit_iff_isUnit_det] at hB
+  exact h (by simp [bfgsDirection_def, nonsing_inv_apply_not_isUnit B hB])
 
 /-- The quasi-Newton direction of a positive definite matrix and a nonzero gradient is a descent
 direction. -/
@@ -150,6 +181,70 @@ theorem dotProduct_pos_iff (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₂ : c₂ <
     0 < (x (k + 1) - x k).ofLp ⬝ᵥ (∇ f (x (k + 1)) - ∇ f (x k)).ofLp ↔ ∇ f (x k) ≠ 0 := by
   refine ⟨fun h hg ↦ ?_, hrun.dotProduct_pos_of_posDef hc₂ (hrun.posDef hc₂ k)⟩
   simp [hrun.succ_eq_self hg] at h
+
+/-- A run whose quasi-Newton direction vanishes at step `N` stays at `x N` with the matrix `B N`
+from then on. -/
+private theorem apply_eq_of_bfgsDirection_eq_zero (hrun : IsBFGSRun f c₁ c₂ x B α) {N : ℕ}
+    (hN : bfgsDirection (B N) (∇ f (x N)) = 0) {k : ℕ} (hk : N ≤ k) :
+    x k = x N ∧ B k = B N := by
+  induction k, hk using Nat.le_induction with
+  | base => exact ⟨rfl, rfl⟩
+  | succ k _ ih =>
+    have hx : x (k + 1) = x N := by rw [hrun.step, ih.1, ih.2, hN, smul_zero, add_zero]
+    refine ⟨hx, ?_⟩
+    rw [hrun.update, hx, ih.1, ih.2, sub_self, WithLp.ofLp_zero, bfgsUpdate_zero]
+
+/-- Along a run, at a step whose direction `p` does not vanish, the Dennis–Moré quotient of the
+step equals the quotient `‖∇ f (x k) + H p‖ / ‖p‖`, for every linear map `H`. -/
+private theorem norm_toEuclideanCLM_sub_div_eq (hrun : IsBFGSRun f c₁ c₂ x B α) {k : ℕ}
+    (hp : bfgsDirection (B k) (∇ f (x k)) ≠ 0) (H : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) :
+    ‖toEuclideanCLM (𝕜 := ℝ) (B k) (x (k + 1) - x k) - H (x (k + 1) - x k)‖ /
+        ‖x (k + 1) - x k‖ =
+      ‖∇ f (x k) + H (bfgsDirection (B k) (∇ f (x k)))‖ / ‖bfgsDirection (B k) (∇ f (x k))‖ := by
+  have hα := (isWolfeStep_iff.mp (hrun.wolfe k)).1
+  rw [hrun.step k, add_sub_cancel_left, map_smul, map_smul, ← smul_sub, norm_smul, norm_smul,
+    mul_div_mul_left _ _ (norm_ne_zero_iff.2 hα.ne'),
+    toEuclideanCLM_bfgsDirection (isUnit_of_bfgsDirection_ne_zero hp)]
+  congr 1
+  rw [← norm_neg]
+  congr 1
+  abel
+
+/-- **The unit step along a BFGS run under the Dennis–Moré condition** (Nocedal–Wright,
+Theorem 6.6, its last part, with `c₁ < 1/2`). Let `f` be `C²`, let the points of a BFGS run
+converge to `x⋆` with `∇ f x⋆ = 0` and positive definite Hessian `H` at `x⋆`, and let the matrices
+satisfy the Dennis–Moré condition `‖(B k - H) sₖ‖ / ‖sₖ‖ → 0` along the steps
+`sₖ = x (k + 1) - x k`. Then the unit step is eventually a Wolfe step for every `c₁ < 1/2` and
+`c₂ > 0`, and if `α k = 1` eventually, the convergence is superlinear. -/
+theorem eventually_isWolfeStep_one_and_superlinear {xs : EuclideanSpace ℝ ι}
+    (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁ : c₁ < 1 / 2) (hc₂ : 0 < c₂) (hf : ContDiff ℝ 2 f)
+    (hlim : Tendsto x atTop (𝓝 xs)) (hg : ∇ f xs = 0)
+    (hpd : ∀ v, v ≠ 0 → 0 < ⟪fderiv ℝ (∇ f) xs v, v⟫_ℝ)
+    (hdm : Tendsto (fun k => ‖toEuclideanCLM (𝕜 := ℝ) (B k) (x (k + 1) - x k) -
+        fderiv ℝ (∇ f) xs (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop (𝓝 0)) :
+    (∀ᶠ k in atTop, IsWolfeStep f c₁ c₂ (x k) (bfgsDirection (B k) (∇ f (x k))) 1) ∧
+      ((∀ᶠ k in atTop, α k = 1) →
+        Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0)) := by
+  set H := fderiv ℝ (∇ f) xs
+  by_cases hp : ∀ k, bfgsDirection (B k) (∇ f (x k)) ≠ 0
+  · -- The Dennis–Moré quotient is the quotient of the unit step theorem with the Hessian at `x⋆`.
+    exact eventually_isWolfeStep_one_and_superlinear_of_limit_hessian hc₁ hc₂ hf hp hrun.step
+      hlim hg hpd (hdm.congr fun k ↦ hrun.norm_toEuclideanCLM_sub_div_eq (hp k) H)
+  · -- A vanishing direction stops the run, necessarily at `x⋆`, and both claims are immediate.
+    push Not at hp
+    obtain ⟨N, hN⟩ := hp
+    have hxs : x N = xs := tendsto_nhds_unique
+      (tendsto_atTop_of_eventually_const fun k hk ↦
+        (hrun.apply_eq_of_bfgsDirection_eq_zero hN hk).1) hlim
+    have hev : ∀ᶠ k in atTop, x k = xs ∧ bfgsDirection (B k) (∇ f (x k)) = 0 :=
+      eventually_atTop.2 ⟨N, fun k hk ↦ by
+        rw [(hrun.apply_eq_of_bfgsDirection_eq_zero hN hk).1,
+          (hrun.apply_eq_of_bfgsDirection_eq_zero hN hk).2]
+        exact ⟨hxs, hN⟩⟩
+    refine ⟨hev.mono fun k hk ↦ by simp [hk.2, isWolfeStep_iff], fun _ ↦ ?_⟩
+    refine tendsto_const_nhds.congr' (((tendsto_add_atTop_nat 1).eventually hev).mono ?_)
+    intro k hk
+    simp [hk.1]
 
 end IsBFGSRun
 
