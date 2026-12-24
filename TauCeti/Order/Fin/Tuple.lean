@@ -131,13 +131,9 @@ such a `t` together with its last entry `x`. -/
 def TauCeti.monotoneFinEquivSigma [Preorder α] [OrderBot α] (m : ℕ) :
     {f : Fin m → α // Monotone f} ≃
       Σ x : α, {t : Fin (m + 1) → α // Monotone t ∧ t 0 = ⊥ ∧ t (Fin.last m) = x} where
-  toFun f := ⟨_, Fin.cons (α := fun _ => α) ⊥ f.val, fun i j hij => by
-    induction i using Fin.cases with
-    | zero => simp
-    | succ i =>
-      induction j using Fin.cases with
-      | zero => exact absurd hij (Fin.not_le.2 i.succ_pos)
-      | succ j => simpa using f.property (Fin.succ_le_succ_iff.1 hij), rfl, rfl⟩
+  toFun f := ⟨_, Fin.cons (α := fun _ => α) ⊥ f.val,
+    monotone_iff_forall_lt.2 <| (Fin.liftFun_cons (· ≤ ·)).2
+      ⟨fun _ => bot_le, monotone_iff_forall_lt.1 f.property⟩, rfl, rfl⟩
   invFun t := ⟨Fin.tail t.2.val, t.2.property.1.comp Fin.strictMono_succ.monotone⟩
   left_inv f := Subtype.ext (Fin.tail_cons (α := fun _ => α) ⊥ f.val)
   right_inv := by

@@ -20,8 +20,8 @@ import TauCeti.Order.Interval.Set.OrdConnected
 # Simplicial posets
 
 A poset `P` with a least element `⊥` is **simplicial** if every interval `[⊥, t]` is isomorphic to
-the lattice of subsets of a finite set. The face poset of a simplicial complex is an example, but
-in a simplicial poset several faces may have the same vertices.
+the lattice of subsets of a finite set. An example is the face poset of a simplicial complex, with
+the empty face adjoined as `⊥`, but in a simplicial poset several faces may have the same vertices.
 
 If `[⊥, t]` is isomorphic to the lattice of subsets of a `k`-element set, then `k` is the rank of
 `t`: these numbers form a grading of `P` by `ℕ`, and they are the values of every such grading that
@@ -40,8 +40,8 @@ rank `k`.
 ## Main results
 
 * `TauCeti.isSimplicialPoset_finset`: the finite subsets of a type form a simplicial poset.
-* `TauCeti.IsSimplicialPoset.grade_eq_iff`: in a simplicial poset, `t` has grade `k` if and only if
-  `[⊥, t]` is isomorphic to `Finset (Fin k)`.
+* `TauCeti.IsSimplicialPoset.grade_eq_iff`: in a simplicial poset graded by `ℕ` with `⊥` of grade
+  `0`, `t` has grade `k` if and only if `[⊥, t]` is isomorphic to `Finset (Fin k)`.
 * `TauCeti.IsSimplicialPoset.natCard_monotone_fin_eq_sum_pow_grade` and
   `TauCeti.IsSimplicialPoset.natCard_monotone_fin_eq_sum`: the number of monotone maps
   `Fin m → P` is `∑_t m^(grade t) = ∑_i W_i m^i`.
@@ -80,9 +80,7 @@ theorem isSimplicialPoset_iff :
 /-- The finite subsets of a type, ordered by inclusion, form a simplicial poset. -/
 theorem isSimplicialPoset_finset (α : Type*) : IsSimplicialPoset (Finset α) := by
   intro t
-  let g : Fin #t ↪ α := t.equivFin.symm.toEmbedding.trans (Function.Embedding.subtype _)
-  have hg : univ.map g = t := by
-    rw [← map_map, map_univ_equiv, univ_eq_attach, attach_map_val]
+  obtain ⟨g, hg⟩ := Function.Embedding.exists_of_card_eq_finset (s := t) (Fintype.card_fin #t)
   have hrange : Set.range (mapEmbedding g) = Set.Icc ⊥ (univ.map g) := by
     ext u
     simp [subset_map_iff, eq_comm]
@@ -121,8 +119,9 @@ noncomputable def gradeMinOrder (hP : IsSimplicialPoset P) : GradeMinOrder ℕ P
     exact (CovBy.of_image f hst).card_finset
   isMin_grade t ht := by simp [ht.eq_bot]
 
-/-- In a simplicial poset graded by `ℕ`, the grade of `t` is the number `k` for which `[⊥, t]` is
-isomorphic to `Finset (Fin k)`. In particular, `k` is determined by `t`. -/
+/-- In a simplicial poset with a grading by `ℕ` that assigns grade `0` to `⊥`, the grade of `t` is
+the number `k` for which `[⊥, t]` is isomorphic to `Finset (Fin k)`. In particular, `k` is
+determined by `t`. -/
 theorem grade_eq_iff [GradeMinOrder ℕ P] (hP : IsSimplicialPoset P) {t : P} {k : ℕ} :
     grade ℕ t = k ↔ Nonempty (Set.Icc ⊥ t ≃o Finset (Fin k)) := by
   have key {i : ℕ} (e : Set.Icc ⊥ t ≃o Finset (Fin i)) : grade ℕ t = i := by
@@ -132,8 +131,8 @@ theorem grade_eq_iff [GradeMinOrder ℕ P] (hP : IsSimplicialPoset P) {t : P} {k
   obtain ⟨i, ⟨e⟩⟩ := hP t
   exact key e ▸ ⟨e⟩
 
-/-- In a finite simplicial poset, the number of sequences `t₁ ≤ ⋯ ≤ t_m` is
-`∑_t m^(grade t)`. -/
+/-- In a finite simplicial poset with a grading by `ℕ` that assigns grade `0` to `⊥`, the number of
+sequences `t₁ ≤ ⋯ ≤ t_m` is `∑_t m^(grade t)`. -/
 theorem natCard_monotone_fin_eq_sum_pow_grade [Fintype P] [GradeMinOrder ℕ P]
     (hP : IsSimplicialPoset P) (m : ℕ) :
     Nat.card {f : Fin m → P // Monotone f} = ∑ t : P, m ^ grade ℕ t := by
@@ -158,9 +157,9 @@ theorem natCard_monotone_fin_eq_sum [Finite P] (hP : IsSimplicialPoset P) (m : �
       _ = Nat.card (Set.Icc ⊥ t) := by rw [Nat.card_congr e.toEquiv]; simp
       _ ≤ Nat.card P := Nat.card_le_card_of_injective _ Subtype.val_injective
   rw [hP.natCard_monotone_fin_eq_sum_pow_grade,
-    ← sum_fiberwise_of_maps_to (g := grade ℕ) fun t _ => mem_range.2 (hlt t)]
+    ← sum_fiberwise_of_maps_to' (g := grade ℕ) (fun t _ => mem_range.2 (hlt t)) (m ^ ·)]
   refine sum_congr rfl fun i _ => ?_
-  rw [sum_congr rfl fun t ht => by rw [(mem_filter.1 ht).2], sum_const, smul_eq_mul]
+  rw [sum_const, smul_eq_mul]
   simp_rw [← hP.grade_eq_iff]
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
 

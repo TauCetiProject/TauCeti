@@ -30,7 +30,7 @@ subsets of a finite set.
 The number of `m`-step multichains from `s` to `t ⊇ s` is `m ^ #(t \ s)`
 (`Finset.numMultichains_eq_pow_card_sdiff`): each element of `t \ s` enters the multichain at one of
 its `m` steps. Hence the zeta polynomial of the pair is `X ^ #(t \ s)`
-(`Finset.zetaPoly_eq_X_pow_card_sdiff`). In any partial order, an interval `[a, b]` isomorphic
+(`Finset.zetaPoly_eq_X_pow_card_sdiff`). In any preorder, an interval `[a, b]` isomorphic
 to the lattice of subsets of a finite type `α` has `m ^ #α` multichains with `m` steps from `a` to
 `b` (`OrderIso.numMultichains_eq_pow_card`).
 
@@ -103,9 +103,9 @@ theorem zetaPoly_eq_X_pow_card_sdiff (h : s ⊆ t) : zetaPoly s t = X ^ #(t \ s)
 
 end Finset
 
-/-- If the interval `[a, b]` is isomorphic to the lattice of subsets of a finite type `α`, then the
-number of `m`-step multichains from `a` to `b` is `m ^ #α`. -/
-theorem OrderIso.numMultichains_eq_pow_card {α P : Type*} [Fintype α] [PartialOrder P]
+/-- If the interval `[a, b]` of a preorder is isomorphic to the lattice of subsets of a finite type
+`α`, then the number of `m`-step multichains from `a` to `b` is `m ^ #α`. -/
+theorem OrderIso.numMultichains_eq_pow_card {α P : Type*} [Fintype α] [Preorder P]
     {a b : P} (e : Set.Icc a b ≃o Finset α) (m : ℕ) :
     numMultichains m a b = m ^ Fintype.card α := by
   classical

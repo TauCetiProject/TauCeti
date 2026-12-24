@@ -92,9 +92,9 @@ theorem OrderEmbedding.grade_apply_eq_add_card {α P : Type*} [Preorder P] [Grad
     rw [((Finset.covBy_insert ha).image f hf).grade_eq_add_one, ih,
       Finset.card_insert_of_notMem ha, add_assoc]
 
-/-- If the interval `[a, b]` of an `ℕ`-graded order is isomorphic to the lattice of subsets of a
+/-- If the interval `[a, b]` of an `ℕ`-graded preorder is isomorphic to the lattice of subsets of a
 finite type `α`, then the grades of `a` and `b` differ by the cardinality of `α`. -/
-theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [PartialOrder P] [GradeOrder ℕ P]
+theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [Preorder P] [GradeOrder ℕ P]
     {a b : P} (e : Set.Icc a b ≃o Finset α) : grade ℕ b = grade ℕ a + Fintype.card α := by
   obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
   simpa only [Finset.top_eq_univ, Finset.bot_eq_empty, Finset.card_univ] using

@@ -30,8 +30,8 @@ the forward direction only.
 Two subsingleton sets, both empty or both nonempty, are order isomorphic
 (`Set.Subsingleton.nonempty_orderIso`).
 
-An order isomorphism from an interval `[a, b]` onto a bounded order `Q` is inverted by an order
-embedding of `Q` with range `[a, b]`, sending `⊥` to `a` and `⊤` to `b`
+An order isomorphism from an interval `[a, b]` onto a bounded partial order `Q` is inverted by an
+order embedding of `Q` with range `[a, b]`, sending `⊥` to `a` and `⊤` to `b`
 (`OrderIso.exists_orderEmbedding_range_eq_Icc`).
 
 An order automorphism fixing every point outside a set `s` fixes the least and the greatest
@@ -71,20 +71,19 @@ theorem StrictMonoOn.orderIso_apply_coe {α β : Type*} [LinearOrder α] [Preord
     (s : Set α) (hf : StrictMonoOn f s) (x : s) : (hf.orderIso f s x : β) = f x :=
   rfl
 
-/-- If the interval `[a, b]` of `P` is isomorphic to `Q`, which has a least element `⊥` and a
-greatest element `⊤`, then `Q` embeds in `P` with range `[a, b]`, sending `⊥` to `a` and `⊤` to
-`b`. -/
-theorem OrderIso.exists_orderEmbedding_range_eq_Icc {P Q : Type*} [PartialOrder P]
-    [LE Q] [BoundedOrder Q] {a b : P} (e : Set.Icc a b ≃o Q) :
+/-- If the interval `[a, b]` of a preorder `P` is isomorphic to a partial order `Q` with a least
+element `⊥` and a greatest element `⊤`, then `Q` embeds in `P` with range `[a, b]`, sending `⊥` to
+`a` and `⊤` to `b`. -/
+theorem OrderIso.exists_orderEmbedding_range_eq_Icc {P Q : Type*} [Preorder P]
+    [PartialOrder Q] [BoundedOrder Q] {a b : P} (e : Set.Icc a b ≃o Q) :
     ∃ f : Q ↪o P, Set.range f = Set.Icc a b ∧ f ⊥ = a ∧ f ⊤ = b := by
   have hab : a ≤ b := (e.symm ⊥).property.1.trans (e.symm ⊥).property.2
-  refine ⟨e.symm.toOrderEmbedding.trans (OrderEmbedding.subtype _), ?_, ?_, ?_⟩
-  · ext x
-    exact ⟨fun ⟨y, hy⟩ => hy ▸ (e.symm y).property, fun hx => ⟨e ⟨x, hx⟩, by simp⟩⟩
-  · exact congrArg Subtype.val
-      (e.symm.map_bot' (y := ⟨a, le_rfl, hab⟩) (fun _ => bot_le) fun y => y.property.1)
-  · exact congrArg Subtype.val
-      (e.symm.map_top' (y := ⟨b, hab, le_rfl⟩) (fun _ => le_top) fun y => y.property.2)
+  refine ⟨e.symm.toOrderEmbedding.trans (OrderEmbedding.subtype _),
+    (e.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe, ?_, ?_⟩
+  · exact congrArg Subtype.val <| e.symm_apply_eq.2
+      (e.map_bot' (x := ⟨a, le_rfl, hab⟩) (fun x => x.property.1) fun _ => bot_le).symm
+  · exact congrArg Subtype.val <| e.symm_apply_eq.2
+      (e.map_top' (x := ⟨b, hab, le_rfl⟩) (fun x => x.property.2) fun _ => le_top).symm
 
 /-- Two subsingleton sets, both empty or both nonempty, are order isomorphic. -/
 theorem Set.Subsingleton.nonempty_orderIso {α β : Type*} [Preorder α] [Preorder β] {s : Set α}
