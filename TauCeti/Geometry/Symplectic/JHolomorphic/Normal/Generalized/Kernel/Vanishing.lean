@@ -31,6 +31,16 @@ If `φ` is a finite holomorphic map onto `S`, then `c₁(N_(u ∘ φ)) = deg φ 
   curve in a four-manifold vanishes in negative normal degree.
 * `TauCeti.generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg`: so do the normal
   kernels of its multiple covers.
+
+## References
+
+* H. Hofer, V. Lizan, J.-C. Sikorav, *On genericity for holomorphic curves in four-dimensional
+  almost-complex manifolds*, J. Geom. Anal. 7 (1997), 149–159 (the argument for embedded curves).
+* D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition, AMS
+  Colloquium Publications 52 (2012), Theorem C.1.10 (iii) (the zero count).
+* C. Wendl, *Automatic transversality and orbifolds of punctured holomorphic curves in dimension
+  four*, Comment. Math. Helv. 85 (2010), §§3.3–3.4 (the generalized normal bundle and its operator
+  for curves with critical points).
 -/
 
 public section

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.MultipleCover
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Geometry.Manifold.Complex.FundamentalClass
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern.FirstChernClass
 
 /-!
@@ -219,8 +220,7 @@ theorem curveUnmarkedVirtualDimension_comp_left [Nonempty S] {g : C^∞⟮I, N; 
     curveUnmarkedVirtualDimension G' J' (g.comp u) = curveUnmarkedVirtualDimension G J u := by
   have hdim : finrank ℂ G' = finrank ℂ G := by
     obtain ⟨x⟩ := ‹Nonempty S›
-    obtain ⟨e, -⟩ := (hgl (u x)).isInvertible_mfderiv (by simp)
-    have h : finrank ℝ E = finrank ℝ E' := LinearEquiv.finrank_eq e.toLinearEquiv
+    have h : finrank ℝ E = finrank ℝ E' := (hgl (u x)).finrank_eq (by simp)
     have h₁ : finrank ℝ E = 2 * finrank ℂ G := Fact.out
     have h₂ : finrank ℝ E' = 2 * finrank ℂ G' := Fact.out
     omega

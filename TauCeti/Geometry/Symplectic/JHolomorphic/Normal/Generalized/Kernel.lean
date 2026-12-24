@@ -87,8 +87,8 @@ local notation "Q" =>
 /-- The model fibre `ℝ^(dim N - 2)` of the generalized normal bundle. -/
 local notation "R" => Fin (finrank ℝ E - 2) → ℝ
 
-/-- The zero section and the real linear combinations of smooth sections of `N_u` are smooth, and
-`D_u^N` is real linear on smooth sections, as a real Cauchy–Riemann operator. -/
+/-- On smooth sections of `N_u`, the normal operator `D_u^N` is additive and commutes with
+multiplication by real constants. -/
 private theorem isLinear_generalizedNormalCauchyRiemannOperator
     {ν ν' : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
       letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
