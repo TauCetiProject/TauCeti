@@ -26,9 +26,7 @@ For a representation `ρ : gl n R → End R M`, this file compares the relation 
   `F` adds `2 t ∑ F a a + n t²` to `∑ F a b F b a`.
 * `LieHom.glRelationCasimir_top_glTraceTwistHom`: the full Casimir operator of a trace twist.
 * `LieHom.glRelationCasimir_comp_negTransposeLieEquiv`: the relation Casimir operator of the
-  negative-transpose twist is that of `ρ` for the reversed relation;
-  `LieHom.glRelationCasimir_top_comp_negTransposeLieEquiv` is the case of the full Casimir
-  operator.
+  negative-transpose twist is that of `ρ` for the reversed relation.
 
 ## Provenance
 
@@ -106,13 +104,5 @@ theorem _root_.LieHom.glRelationCasimir_comp_negTransposeLieEquiv
     LieEquiv.coe_toLieHom, negTransposeLieEquiv_apply, transpose_single, map_neg, neg_mul_neg]
   simp_rw [sum_filter]
   exact sum_comm
-
-/-- **The full Casimir operator of the negative-transpose twist** `X ↦ ρ (-Xᵀ)` is that of
-`ρ`. -/
-theorem _root_.LieHom.glRelationCasimir_top_comp_negTransposeLieEquiv
-    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) :
-    glRelationCasimir (ρ.comp (negTransposeLieEquiv n R R).toLieHom) (fun _ _ ↦ True) =
-      glRelationCasimir ρ (fun _ _ ↦ True) :=
-  ρ.glRelationCasimir_comp_negTransposeLieEquiv _
 
 end TauCeti
