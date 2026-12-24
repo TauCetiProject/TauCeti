@@ -77,7 +77,7 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_corestrict`: compatibility with corestriction in the coalgebra.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint_of_coact`: a linear map carrying one coaction to
   another pushed forward along an algebra map intertwines the corresponding point actions.
-* `TauCeti.Comodule.baseChange_comp_endOfPoint_comp_of_coact`: the same for two coactions that are
+* `LinearMap.baseChange_comp_endOfPoint_comp_of_coact`: the same for two coactions that are
   both pushed forward along algebra maps.
 * `TauCeti.Comodule.endOfPoint_tensor`: point actions preserve the diagonal tensor product.
 * `TauCeti.Comodule.endOfPoint_groupLike`: on a group-like comodule a point acts by the scalar
@@ -543,7 +543,8 @@ variable [CommSemiring A] [Algebra R A]
 `ψ₂ : H₁ → C`. If a linear map `f : V → W` carries one to the other, then it intertwines the actions
 of the points `g ∘ ψ₁` on `V` and `g ∘ ψ₂` on `W`, for each point `g` of `C`. For bialgebra maps the
 hypothesis says that `f` is a map of `C`-comodules between the corestrictions of `V` and `W`. -/
-theorem baseChange_comp_endOfPoint_comp_of_coact {C : Type*} [Semiring C] [Algebra R C]
+theorem _root_.LinearMap.baseChange_comp_endOfPoint_comp_of_coact {C : Type*} [Semiring C]
+    [Algebra R C]
     (f : V →ₗ[R] W) (ψ₁ : H₂ →ₐ[R] C) (ψ₂ : H₁ →ₐ[R] C)
     (hψ : ∀ x : V, TensorProduct.map f ψ₁.toLinearMap (coact (R := R) (C := H₂) x) =
       ψ₂.toLinearMap.lTensor W (coact (R := R) (C := H₁) (f x)))
@@ -575,7 +576,7 @@ theorem baseChange_comp_endOfPoint_of_coact (f : V →ₗ[R] W) (ψ : H₁ →�
     (g : H₂ →ₐ[R] A) :
     f.baseChange A ∘ₗ endOfPoint V g = endOfPoint W (g.comp ψ) ∘ₗ f.baseChange A := by
   simpa only [AlgHom.comp_id] using
-    baseChange_comp_endOfPoint_comp_of_coact f (AlgHom.id R H₂) ψ
+    f.baseChange_comp_endOfPoint_comp_of_coact (AlgHom.id R H₂) ψ
       (fun x ↦ by rw [AlgHom.toLinearMap_id, ← LinearMap.rTensor_def, hψ]) g
 
 end Pushforward

@@ -30,15 +30,18 @@ centralizer of a closed subgroup with Hopf ideal `J` is the case of the quotient
 `Bialgebra.Quotient.mkBialgHom J.toIdeal`.
 
 The passage from `GL_n` to `G` holds for each homomorphism `G → G'` of affine groups over a
-commutative ring, and the retraction only has to be equivariant for `L`.
+commutative ring `R`, if the coordinate algebra of `L` is projective over `R`, the cotangent space
+of `G'` at the identity is finite projective, and that of `G` is finite. The retraction only has to
+be equivariant for `L`. The case of `GL_n` itself is
+`BialgHom.formallySmooth_quotient_centralizerHopfIdeal_generalLinear`.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.formallySmooth_quotient_centralizerHopfIdeal`: over a field, the
-  centralizer of each homomorphism `L → GL_n` is formally smooth.
 * `BialgHom.formallySmooth_quotient_centralizerHopfIdeal_of_retraction`: let `G → G'` be a
-  homomorphism whose differential has an `L`-equivariant retraction. If `G` and the centralizer of
-  `L` in `G'` are formally smooth, then the centralizer of `L` in `G` is formally smooth.
+  homomorphism over a commutative ring whose differential has an `L`-equivariant retraction. Let
+  the coordinate algebra of `L` be projective, the cotangent space of `G'` finite projective and
+  that of `G` finite. If `G` and the centralizer of `L` in `G'` are formally smooth, then the
+  centralizer of `L` in `G` is formally smooth.
 * `BialgHom.smooth_quotient_centralizerHopfIdeal_of_retraction`: over a field, all
   centralizers in a smooth group `G` are smooth if the differential of a representation `G → GL_n`
   has a `G`-equivariant retraction.
@@ -58,52 +61,6 @@ public section
 open TensorProduct WithConv
 
 universe u v w x
-
-/-! ## The general linear group -/
-
-namespace TauCeti.GeneralLinear
-
-open BialgHom
-
-variable {k : Type u} [Field k] {n : ℕ} {C : Type w} [CommRing C] [Bialgebra k C]
-
-/-- **Centralizers in `GL_n` are formally smooth.** Over a field, the scheme-theoretic centralizer
-of each homomorphism from an affine group to `GL_n`, for example of each closed subgroup, is
-formally smooth. -/
-theorem formallySmooth_quotient_centralizerHopfIdeal (π : coordinateHopfAlgebra k n →ₐc[k] C) :
-    Algebra.FormallySmooth k
-      (coordinateHopfAlgebra k n ⧸ (centralizerHopfIdeal π).toIdeal) := by
-  refine .quotient_of_forall_exists_le_ker_comp_eq fun B _ _ I hI g₀ hg₀ ↦ ?_
-  -- A `k`-linear section of `B → B ⧸ I` lifts the matrix of the point entry by entry.
-  obtain ⟨σ, hσ⟩ := (Ideal.Quotient.mkₐ k I).toLinearMap.exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.mpr (Ideal.Quotient.mkₐ_surjective k I))
-  set M₀ : Matrix (Fin n) (Fin n) (B ⧸ I) := (pointsMulEquiv n (toConv g₀)).val with hM₀
-  have hM : (Ideal.Quotient.mk I).mapMatrix (M₀.map σ) = M₀ := by
-    ext i j
-    exact LinearMap.congr_fun hσ (M₀ i j)
-  have hunit : IsUnit (M₀.map σ) := by
-    rw [Matrix.isUnit_iff_isUnit_det, ← IsNilpotent.isUnit_quotient_mk_iff (I := I) ⟨2, hI⟩,
-      RingHom.map_det, hM]
-    exact (Matrix.isUnit_iff_isUnit_det _).mp (pointsMulEquiv n (toConv g₀)).isUnit
-  obtain ⟨m, hm⟩ := hunit
-  refine ⟨((pointsMulEquiv n).symm m).ofConv, ?_, ?_⟩
-  · -- The section keeps the linear equations of the centralizer.
-    refine (centralizerHopfIdeal_le_ker_iff_sum_tmul π ((pointsMulEquiv n).symm m)).mpr
-      fun i j ↦ ?_
-    have h := congrArg (σ.rTensor C)
-      ((centralizerHopfIdeal_le_ker_iff_sum_tmul π (toConv g₀)).mp hg₀ i j)
-    simp only [map_sum, LinearMap.rTensor_tmul] at h
-    rw [MulEquiv.apply_symm_apply, hm]
-    exact h
-  · refine toConv_injective ((pointsMulEquiv n).injective ?_)
-    rw [← AlgHom.mapValue_apply, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
-    refine Units.ext ?_
-    rw [← hM₀, ← hM, ← hm]
-    ext i j
-    rw [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, Ideal.Quotient.mkₐ_eq_mk,
-      RingHom.mapMatrix_apply, Matrix.map_apply]
-
-end TauCeti.GeneralLinear
 
 /-! ## The passage to a subgroup with an equivariant splitting -/
 
@@ -180,6 +137,24 @@ open TauCeti TauCeti.HopfAlgebra TauCeti.Bialgebra Derivation
 
 attribute [local instance] adjointComodule
 
+/-- If a point `g` of `G` over `B` centralizes `L` modulo `I`, then the image of `g` over `D`
+commutes with each point of `L` over `D`, modulo an ideal `J` that contains the image of `I`. -/
+private theorem commute_mapValue_mk_mapDomain {R B D : Type*} {H : Type w} {C : Type x}
+    [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing C] [Bialgebra R C] [Module.Projective R C]
+    [CommRing B] [Algebra R B] [CommRing D] [Algebra R D] (π : H →ₐc[R] C) {I : Ideal B}
+    {J : Ideal D} (i : B →ₐ[R] D) (hIJ : I ≤ J.comap i) (g : H →ₐ[R] B)
+    (hg : (centralizerHopfIdeal π).toIdeal ≤
+      RingHom.ker ((Ideal.Quotient.mkₐ R I).comp g : H →+* B ⧸ I)) (t : WithConv (C →ₐ[R] D)) :
+    Commute (AlgHom.mapValue (Ideal.Quotient.mkₐ R J) (AlgHom.mapValue i (toConv g)))
+      (AlgHom.mapValue (Ideal.Quotient.mkₐ R J) (mapDomain π t)) := by
+  have hc := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π
+    (g := toConv ((Ideal.Quotient.mkₐ R I).comp g)) hg
+    (Ideal.quotientMapₐ J i hIJ) (AlgHom.mapValue (Ideal.Quotient.mkₐ R J) t)
+  rw [mapDomain_mapValue_apply] at hc
+  convert hc using 1
+  simp only [AlgHom.mapValue_apply]
+  exact congrArg toConv (AlgHom.ext fun a ↦ by simp)
+
 section Retraction
 
 variable {R : Type u} {H' : Type v} {H : Type w} {C : Type x} [CommRing R]
@@ -190,9 +165,11 @@ variable {R : Type u} {H' : Type v} {H : Type w} {C : Type x} [CommRing R]
 
 /-- **Smoothness of centralizers passes to subgroups with an equivariant splitting.** Let
 `φ : H' →ₐc[R] H` and `π : H →ₐc[R] C` be the coordinate maps of homomorphisms `G → G'` and `L → G`
-of affine groups. Let `p : Lie(G') → Lie(G)` be a retraction of the differential of `G → G'` that is
-equivariant for the adjoint actions of `L`. If `G` and the centralizer of `L` in `G'` are formally
-smooth, then the centralizer of `L` in `G` is formally smooth. -/
+of affine groups over a commutative ring `R`. Let `C` be projective over `R`, let the cotangent
+space of `H'` at the identity be finite projective, and let that of `H` be finite. Let
+`p : Lie(G') → Lie(G)` be a retraction of the differential of `G → G'` that is equivariant for the
+adjoint actions of `L`. If `G` and the centralizer of `L` in `G'` are formally smooth, then the
+centralizer of `L` in `G` is formally smooth. -/
 theorem formallySmooth_quotient_centralizerHopfIdeal_of_retraction [Algebra.FormallySmooth R H]
     (φ : H' →ₐc[R] H) (π : H →ₐc[R] C)
     [Algebra.FormallySmooth R (H' ⧸ (centralizerHopfIdeal (π.comp φ)).toIdeal)]
@@ -228,21 +205,14 @@ theorem formallySmooth_quotient_centralizerHopfIdeal_of_retraction [Algebra.Form
       -- `s.dualMap` is equivariant for `L`, so it intertwines the actions of the points of `L`.
       simpa only [mapDomain_apply, ofConv_toConv, AlgHom.comp_assoc, comp_toAlgHom,
         LinearMap.comp_apply] using LinearMap.congr_fun
-          (Comodule.baseChange_comp_endOfPoint_comp_of_coact s.dualMap (π.comp φ).toAlgHom
+          (s.dualMap.baseChange_comp_endOfPoint_comp_of_coact (π.comp φ).toAlgHom
             π.toAlgHom hpπ t.ofConv) z) (toConv g) (toConv h)
     (by rw [← mapDomain_mapValue_apply, AlgHom.mapValue_apply, AlgHom.mapValue_apply,
           ofConv_toConv, ofConv_toConv, hh, toConv_ofConv])
     (by simpa only [mapDomain_comp, MonoidHom.comp_apply] using
           commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker (π.comp φ)
             (g := toConv h) hhZ i t)
-    (by
-      have hc := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π
-        (g := toConv ((Ideal.Quotient.mkₐ R I).comp g)) hg₀
-        (Ideal.quotientMapₐ J i Ideal.le_comap_map) (AlgHom.mapValue (Ideal.Quotient.mkₐ R J) t)
-      rw [mapDomain_mapValue_apply] at hc
-      convert hc using 1
-      simp only [AlgHom.mapValue_apply]
-      exact congrArg toConv (AlgHom.ext fun a ↦ by simp))
+    (commute_mapValue_mk_mapDomain π i Ideal.le_comap_map g hg₀ t)
   refine ⟨(x * toConv g).ofConv, ?_, toConv_injective ?_⟩
   · exact (centralizerHopfIdeal_le_ker_iff_commute_of_injective π (x * toConv g) (AlgHom.id R _)
       Function.injective_id).mpr hxg
@@ -266,7 +236,7 @@ theorem smooth_quotient_centralizerHopfIdeal_of_retraction {k : Type u} [Field k
       Comodule.coact (p ξ))
     {C : Type w} [CommRing C] [Bialgebra k C] (π : H →ₐc[k] C) :
     Algebra.Smooth k (H ⧸ (centralizerHopfIdeal π).toIdeal) := by
-  have := GeneralLinear.formallySmooth_quotient_centralizerHopfIdeal (π.comp φ)
+  have := formallySmooth_quotient_centralizerHopfIdeal_generalLinear (π.comp φ)
   refine ⟨formallySmooth_quotient_centralizerHopfIdeal_of_retraction φ π p hp fun ξ ↦ ?_,
     Algebra.FinitePresentation.quotient (centralizerHopfIdeal_toIdeal_fg π)⟩
   rw [← hpφ, LinearMap.lTensor, TensorProduct.map_map, LinearMap.id_comp, comp_toAlgHom,

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Ideal.Cotangent
+public import TauCeti.RingTheory.Ideal.Cotangent.Basic
+import TauCeti.LinearAlgebra.Dual.Transpose
 
 /-!
 # The cotangent space at the identity
@@ -47,15 +49,16 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
 * `BialgEquiv.cotangentSpaceEquiv`: the linear equivalence of cotangent spaces induced by an
   isomorphism of bialgebras (`BialgEquiv.cotangentSpaceEquiv_refl`,
   `BialgEquiv.cotangentSpaceEquiv_trans`).
-* `Derivation.exists_dualMap_eq_of_comp_dualCotangentMap_eq_id`: a retraction of the
-  differential is the transpose of a section of the cotangent map.
+* `BialgHom.exists_dualMap_eq_of_comp_dualCotangentMap_eq_id`: a retraction of the differential of
+  `φ : A →ₐc[R] A'` is the transpose of a section of the cotangent map, if the cotangent space of
+  `A` is reflexive, for example finite projective, and that of `A'` is projective.
 * `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
   `φ : A →ₐc[R] A'`. It is the transpose of the cotangent map
   (`Derivation.dualCotangentMap_eq_dualMap`) and agrees with precomposition of derivations
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
-* `Derivation.tangentScalarExtensionEquiv_baseChange_dualMap`: the scalar extension of the
+* `LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap`: the scalar extension of the
   transpose of a linear map of cotangent spaces is composition with this map.
 
 ## References
@@ -87,15 +90,19 @@ abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 /-- The first-order displacement from the identity, sending `a` to the class of
 `a - ε(a)` in the augmentation ideal modulo its square. -/
 noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
-  ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
-    (_root_.Bialgebra.counitAlgHom R A).augmentationProjection
+  (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap
+
+/-- The cotangent map is the first-order displacement along the counit, as an augmentation. -/
+lemma cotangentMap_eq_kerCotangentMap :
+    cotangentMap R A = (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap :=
+  (rfl)
 
 /-- The cotangent map is the class of the displacement from the counit. -/
 lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
+  rw [cotangentMap_eq_kerCotangentMap, AlgHom.kerCotangentMap_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
   ext
   simp
@@ -103,25 +110,19 @@ lemma cotangentMap_apply (a : A) :
 /-- The cotangent map vanishes on the unit of the coordinate algebra. -/
 @[simp]
 lemma cotangentMap_one : cotangentMap R A 1 = 0 := by
-  rw [cotangentMap_apply]
-  apply ((AugmentationIdeal R A).toCotangent_eq_zero _).mpr
-  simp
+  rw [cotangentMap_eq_kerCotangentMap, AlgHom.kerCotangentMap_one]
 
 /-- On the augmentation ideal, the cotangent map is the quotient map. -/
 @[simp]
 lemma cotangentMap_augmentation (x : AugmentationIdeal R A) :
     cotangentMap R A (x : A) = (AugmentationIdeal R A).toCotangent x := by
-  rw [cotangentMap_apply]
-  have hx : counit (R := R) (x : A) = 0 := by
-    exact x.prop
-  apply (AugmentationIdeal R A).toCotangent.congr_arg
-  ext
-  simp [hx]
+  rw [cotangentMap_eq_kerCotangentMap]
+  exact (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_coe x
 
 /-- Every element of the cotangent space is the cotangent class of some element. -/
-lemma cotangentMap_surjective : Function.Surjective (cotangentMap R A) := fun c ↦ by
-  obtain ⟨a, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective c
-  exact ⟨a, cotangentMap_augmentation R A a⟩
+lemma cotangentMap_surjective : Function.Surjective (cotangentMap R A) := by
+  rw [cotangentMap_eq_kerCotangentMap]
+  exact (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_surjective
 
 /-- The cotangent displacement of a product satisfies the Leibniz rule for the
 action through the counit. -/
@@ -129,22 +130,8 @@ lemma cotangentMap_mul (a b : A) :
     cotangentMap R A (a * b) =
       counit (R := R) a • cotangentMap R A b +
         counit (R := R) b • cotangentMap R A a := by
-  let ε := _root_.Bialgebra.counitAlgHom R A
-  have hmul : (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) ∈
-      AugmentationIdeal R A ^ 2 := by
-    rw [pow_two]
-    exact Ideal.mul_mem_mul (ε.augmentationProjection a).prop (ε.augmentationProjection b).prop
-  have hsub : a * b - algebraMap R A (counit (R := R) (a * b)) -
-      (counit (R := R) a • (b - algebraMap R A (counit (R := R) b)) +
-        counit (R := R) b • (a - algebraMap R A (counit (R := R) a))) =
-      (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) := by
-    rw [sub_eq_iff_eq_add']
-    simpa [ε] using congrArg Subtype.val (ε.augmentationProjection_mul a b)
-  rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply]
-  apply (AugmentationIdeal R A).toCotangent_eq.mpr
-  simp only [Submodule.coe_add, Submodule.coe_smul_of_tower]
-  rw [hsub]
-  exact hmul
+  simpa only [cotangentMap_eq_kerCotangentMap, _root_.Bialgebra.counitAlgHom_apply] using
+    (_root_.Bialgebra.counitAlgHom R A).kerCotangentMap_mul a b
 
 /-- The cotangent class of a group-like element `g` is the class of `g - 1`. -/
 theorem cotangentMap_val_groupLike (g : GroupLike R A) :
@@ -585,28 +572,19 @@ lemma dualCotangentMap_apply_cotangentMap (φ : A →ₐc[R] A')
       y (Bialgebra.cotangentMap R A' (φ a)) := by
   rw [dualCotangentMap, LinearMap.dualMap_apply, Bialgebra.cotangentSpaceMap_cotangentMap]
 
-/-- A retraction `p` of the differential of `φ` is the transpose of a section `s` of the cotangent
-map of `φ`. -/
-theorem exists_dualMap_eq_of_comp_dualCotangentMap_eq_id
-    [Module.Finite R (Bialgebra.CotangentSpace R A)]
-    [Module.Projective R (Bialgebra.CotangentSpace R A)]
+/-- Let the cotangent space of `A` be reflexive, for example finite projective, and let that of `A'`
+be projective. Then a retraction `p` of the differential of `φ : A →ₐc[R] A'` is the transpose of a
+section `s` of the cotangent map of `φ`. -/
+theorem _root_.BialgHom.exists_dualMap_eq_of_comp_dualCotangentMap_eq_id
+    [Module.IsReflexive R (Bialgebra.CotangentSpace R A)]
     [Module.Projective R (Bialgebra.CotangentSpace R A')] (φ : A →ₐc[R] A')
     (p : Module.Dual R (Bialgebra.CotangentSpace R A) →ₗ[R]
       Module.Dual R (Bialgebra.CotangentSpace R A'))
     (hp : p ∘ₗ dualCotangentMap φ = LinearMap.id) :
     ∃ s : Bialgebra.CotangentSpace R A' →ₗ[R] Bialgebra.CotangentSpace R A,
       s.dualMap = p ∧ Bialgebra.cotangentSpaceMap φ ∘ₗ s = LinearMap.id := by
-  obtain ⟨s, rfl⟩ : ∃ s : Bialgebra.CotangentSpace R A' →ₗ[R] Bialgebra.CotangentSpace R A,
-      s.dualMap = p :=
-    ⟨(Module.evalEquiv R _).symm.toLinearMap ∘ₗ p.dualMap ∘ₗ Module.Dual.eval R _, by ext; simp⟩
-  refine ⟨s, rfl, LinearMap.ext fun c ↦ sub_eq_zero.mp
-    ((Module.forall_dual_apply_eq_zero_iff R _).mp fun f ↦ ?_)⟩
-  obtain ⟨a, ha⟩ := Bialgebra.cotangentMap_surjective R A (s c)
-  have h := LinearMap.congr_fun (LinearMap.congr_fun hp f) c
-  rw [LinearMap.comp_apply, LinearMap.dualMap_apply, ← ha,
-    dualCotangentMap_apply_cotangentMap] at h
-  rw [map_sub, sub_eq_zero, LinearMap.comp_apply, ← ha, Bialgebra.cotangentSpaceMap_cotangentMap]
-  exact h
+  rw [dualCotangentMap_eq_dualMap] at hp
+  exact (Bialgebra.cotangentSpaceMap φ).exists_dualMap_eq_of_comp_dualMap_eq_id p hp
 
 /-- Under cotangent duality, precomposition with the cotangent map of `φ` is precomposition of
 derivations along `φ`. -/
@@ -843,6 +821,32 @@ theorem tangentScalarExtensionEquiv_one_tmul_self
   rw [tangentScalarExtensionEquiv_tmul, TauCeti.algEquivSelf_derivation_smul_apply,
     one_mul, Algebra.ofId_self, mapValue_id, LinearMap.id_apply]
 
+private lemma tangentScalarExtensionEquiv_eq_dualTensorHom
+    (z : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R A)) :
+    tangentScalarExtensionEquiv (R := R) (A := A) (B := B) z =
+      cotangentLinearEquiv (dualTensorHom R (Bialgebra.CotangentSpace R A) B
+        (TensorProduct.comm R B _ z)) := by
+  have h : (dualTensorHomEquiv R (Bialgebra.CotangentSpace R A) B).toLinearMap =
+      dualTensorHom R (Bialgebra.CotangentSpace R A) B :=
+    TensorProduct.ext' fun f b ↦ by simp
+  -- The equivalence has the same values as its version over the base ring.
+  exact congrArg cotangentLinearEquiv (LinearMap.congr_fun h (TensorProduct.comm R B _ z))
+
+/-- For a linear map `s` of cotangent spaces, the scalar extension of the transpose of `s` is
+composition with `s` on tangent vectors, seen as linear maps on the cotangent spaces. -/
+theorem _root_.LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap {A' : Type*} [CommRing A']
+    [Bialgebra R A'] [Module.Finite R (Bialgebra.CotangentSpace R A')]
+    [Module.Projective R (Bialgebra.CotangentSpace R A')]
+    (s : Bialgebra.CotangentSpace R A' →ₗ[R] Bialgebra.CotangentSpace R A)
+    (z : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R A)) :
+    tangentScalarExtensionEquiv (R := R) (A := A') (B := B) (s.dualMap.baseChange B z) =
+      cotangentLinearEquiv (cotangentLinearEquiv.symm
+        (tangentScalarExtensionEquiv (R := R) (A := A) (B := B) z) ∘ₗ s) := by
+  rw [tangentScalarExtensionEquiv_eq_dualTensorHom, tangentScalarExtensionEquiv_eq_dualTensorHom,
+    LinearEquiv.symm_apply_apply, LinearMap.baseChange_eq_lTensor, ← LinearMap.rTensor_comm]
+  exact congrArg cotangentLinearEquiv
+    (LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap (P := B) s) _)
+
 /-- Scalar extension of tangent vectors intertwines the differential of `φ : A →ₐc[R] A'` on
 cotangent duals with precomposition of `B`-valued derivations. -/
 lemma tangentScalarExtensionEquiv_lTensor_dualCotangentMap {A' : Type*} [CommRing A']
@@ -853,41 +857,12 @@ lemma tangentScalarExtensionEquiv_lTensor_dualCotangentMap {A' : Type*} [CommRin
         (LinearMap.lTensor B (dualCotangentMap φ) x) =
       derivationComp (B := B) φ
         (tangentScalarExtensionEquiv (R := R) (A := A') (B := B) x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul b y =>
-    ext a
-    rw [LinearMap.lTensor_tmul, derivationComp_apply, tangentScalarExtensionEquiv_tmul_apply,
-      tangentScalarExtensionEquiv_tmul_apply, ← cotangentLinearEquiv_apply_apply,
-      ← cotangentLinearEquiv_apply_apply, cotangentLinearEquiv_dualCotangentMap,
-      derivationComp_apply]
-
-/-- For a linear map `s` of cotangent spaces, the scalar extension of the transpose of `s` is
-composition with `s` on tangent vectors, seen as linear maps on the cotangent spaces. -/
-theorem tangentScalarExtensionEquiv_baseChange_dualMap {A' : Type*} [CommRing A']
-    [Bialgebra R A'] [Module.Finite R (Bialgebra.CotangentSpace R A')]
-    [Module.Projective R (Bialgebra.CotangentSpace R A')]
-    (s : Bialgebra.CotangentSpace R A' →ₗ[R] Bialgebra.CotangentSpace R A)
-    (z : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R A)) :
-    tangentScalarExtensionEquiv (R := R) (A := A') (B := B) (s.dualMap.baseChange B z) =
-      cotangentLinearEquiv (cotangentLinearEquiv.symm
-        (tangentScalarExtensionEquiv (R := R) (A := A) (B := B) z) ∘ₗ s) := by
-  induction z using TensorProduct.inductionOn with
-  | add z₁ z₂ h₁ h₂ => simp only [map_add, h₁, h₂, LinearMap.add_comp]
-  | tmul b f =>
-    refine Derivation.coe_injective (funext fun h ↦ ?_)
-    obtain ⟨h', hh'⟩ := Bialgebra.cotangentMap_surjective R A (s (Bialgebra.cotangentMap R A' h))
-    have hr : cotangentLinearEquiv (cotangentLinearEquiv.symm
-        (tangentScalarExtensionEquiv (R := R) (A := A) (B := B) (b ⊗ₜ[R] f)) ∘ₗ s) h =
-        b * algebraMap R B (f (Bialgebra.cotangentMap R A h')) := by
-      rw [cotangentLinearEquiv_apply_apply, LinearMap.comp_apply, ← hh',
-        ← cotangentLinearEquiv_apply_apply (cotangentLinearEquiv.symm _),
-        LinearEquiv.apply_symm_apply]
-      exact tangentScalarExtensionEquiv_tmul_apply b f h'
-    refine Eq.trans ?_ hr.symm
-    rw [LinearMap.baseChange_tmul]
-    refine (tangentScalarExtensionEquiv_tmul_apply b (s.dualMap f) h).trans ?_
-    rw [LinearMap.dualMap_apply, hh']
+  rw [dualCotangentMap_eq_dualMap, ← LinearMap.baseChange_eq_lTensor,
+    LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap]
+  ext a
+  rw [cotangentLinearEquiv_apply_apply, LinearMap.comp_apply,
+    Bialgebra.cotangentSpaceMap_cotangentMap, ← cotangentLinearEquiv_apply_apply,
+    LinearEquiv.apply_symm_apply, derivationComp_apply, BialgHom.coe_toAlgHom]
 
 open TrivSqZeroExt WithConv in
 /-- Extracting the infinitesimal coefficient after scalar extension to the dual numbers: the

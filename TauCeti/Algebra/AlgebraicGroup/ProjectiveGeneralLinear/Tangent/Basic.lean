@@ -24,6 +24,11 @@ identification for `GL`. The linearized multiplication relations characterize it
 `tangentLieEquivInnerDerivations` identifies it with the range of the adjoint action on
 the matrix algebra, bundled as a Lie subalgebra of its endomorphisms.
 
+In terms of matrices, the differential of `GLₙ → PGLₙ` sends a matrix `A` to the tangent vector
+`tangentOfMatrix n A`. Every tangent vector arises in this way (`tangentOfMatrix_surjective`), and
+two matrices give the same one exactly when they differ by a scalar matrix
+(`tangentOfMatrix_eq_iff`). This is natural in the coefficient algebra (`mapValue_tangentOfMatrix`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §10, tangent spaces of automorphism groups.
@@ -199,6 +204,60 @@ theorem mem_range_tangentEnd_iff
         f = LinearMap.mulLeft B X - LinearMap.mulRight B X := by
   rw [mem_range_tangentEnd_iff_leibniz,
     LinearMap.leibniz_iff_exists_matrix_eq_mulLeft_sub_mulRight]
+
+/-- The tangent vector of `PGLₙ` given by a matrix: the differential of `GLₙ → PGLₙ`, with the
+tangent space of `GLₙ` identified with matrices. As a connection on the trivial `PGLₙ`-torsor it is
+the one induced by the connection `D + A` on the trivial `GLₙ`-torsor. -/
+def tangentOfMatrix : Matrix (Fin n) (Fin n) B →ₗ⁅B⁆
+    Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) B) :=
+  (derivationCompLieHom (B := B) (conjugationMap n R).hom).comp
+    (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).symm.toLieHom
+
+/-- The matrix of a tangent vector of `GLₙ` gives its image in the tangent space of `PGLₙ`. -/
+@[simp]
+theorem tangentOfMatrix_tangentMatrix
+    (d : Derivation R (GeneralLinear.coordinateHopfAlgebra R n)
+      (Bialgebra.CounitAlgebra R (GeneralLinear.coordinateHopfAlgebra R n) B)) :
+    tangentOfMatrix n (GeneralLinear.tangentMatrix n d) =
+      derivationComp (B := B) (conjugationMap n R).hom d := by
+  rw [tangentOfMatrix, LieHom.comp_apply, derivationCompLieHom_apply, LieEquiv.coe_toLieHom,
+    ← GeneralLinear.tangentLieEquivMatrix_apply, LieEquiv.symm_apply_apply]
+
+/-- The tangent vector of a matrix `A` acts on the matrix algebra by the commutator with `A`. -/
+@[simp]
+theorem tangentEnd_tangentOfMatrix (A : Matrix (Fin n) (Fin n) B) :
+    tangentEnd n (tangentOfMatrix (R := R) n A) =
+      LinearMap.mulLeft B A - LinearMap.mulRight B A := by
+  obtain ⟨d, rfl⟩ := (GeneralLinear.tangentLinearEquivMatrix (R := R) (B := B) n).surjective A
+  rw [GeneralLinear.tangentLinearEquivMatrix_apply, tangentOfMatrix_tangentMatrix,
+    tangentEnd_derivationComp_conjugationMap]
+
+/-- Every tangent vector of `PGLₙ` is given by a matrix, over every coefficient ring. -/
+theorem tangentOfMatrix_surjective :
+    Function.Surjective (tangentOfMatrix (R := R) (B := B) n) := fun d ↦ by
+  obtain ⟨A, hA⟩ := (mem_range_tangentEnd_iff n (tangentEnd (R := R) n d)).mp ⟨d, rfl⟩
+  exact ⟨A, tangentEnd_injective n (by rw [tangentEnd_tangentOfMatrix, hA])⟩
+
+/-- Two matrices give the same tangent vector of `PGLₙ` exactly when they differ by a scalar
+matrix. -/
+theorem tangentOfMatrix_eq_iff {A A' : Matrix (Fin n) (Fin n) B} :
+    tangentOfMatrix (R := R) n A = tangentOfMatrix n A' ↔ ∃ c : B, A = A' + scalar (Fin n) c := by
+  have had := Matrix.ad_eq_zero_iff (A - A')
+  rw [LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply] at had
+  rw [← sub_eq_zero, ← map_sub, ← (tangentEnd_injective n).eq_iff, map_zero,
+    tangentEnd_tangentOfMatrix, had]
+  exact exists_congr fun c ↦ by rw [eq_comm, sub_eq_iff_eq_add']
+
+/-- The tangent vector of a matrix is natural in the coefficient algebra. -/
+@[simp]
+theorem mapValue_tangentOfMatrix {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C)
+    (A : Matrix (Fin n) (Fin n) B) :
+    Derivation.mapValue φ (tangentOfMatrix n A) = tangentOfMatrix n (A.map φ) := by
+  obtain ⟨d, rfl⟩ := (GeneralLinear.tangentLinearEquivMatrix (R := R) (B := B) n).surjective A
+  rw [GeneralLinear.tangentLinearEquivMatrix_apply, tangentOfMatrix_tangentMatrix,
+    Derivation.mapValue_derivationComp, ← tangentOfMatrix_tangentMatrix,
+    GeneralLinear.tangentMatrix_mapValue]
 
 /-- The tangent Lie algebra of `PGLₙ` is the Lie subalgebra of inner derivations of its
 matrix algebra, bundled as the range of `LieAlgebra.ad`. This holds over every commutative

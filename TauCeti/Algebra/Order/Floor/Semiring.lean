@@ -9,16 +9,18 @@ public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Algebra.Order.Sub.Defs
 
 /-!
-# The natural floor and truncated subtraction
+# The natural floor, the natural ceiling and truncated subtraction
 
 A nonnegative element `a` of a floor semiring with ordered subtraction, such as `ℝ≥0`, is the sum of
 its natural floor and the difference `a - ⌊a⌋₊`, which is less than one. For ordered rings,
-Mathlib has `Nat.self_sub_floor_lt_one`.
+Mathlib has `Nat.self_sub_floor_lt_one`. Away from the positive integers, the natural floor of `a`
+is `⌈a⌉₊ - 1`.
 
 ## Main results
 
 * `Nat.floor_add_self_tsub_floor`: `⌊a⌋₊ + (a - ⌊a⌋₊) = a` for `0 ≤ a`.
 * `Nat.self_tsub_floor_lt_one`: `a - ⌊a⌋₊ < 1`.
+* `Nat.ceil_sub_one_eq_floor`: `⌈a⌉₊ - 1 = ⌊a⌋₊` if `a` is not a positive integer.
 -/
 
 public section
@@ -40,5 +42,15 @@ theorem self_tsub_floor_lt_one (a : R) : a - ⌊a⌋₊ < 1 := by
     calc (⌊a⌋₊ : R) + 1 ≤ ⌊a⌋₊ + (a - ⌊a⌋₊) := by gcongr
       _ = a := floor_add_self_tsub_floor ha
   · simpa [floor_of_nonpos ha] using lt_floor_add_one a
+
+/-- Away from the positive integers, the natural floor is one less than the natural ceiling; at
+and below `0` both sides are `0`, by truncated subtraction. -/
+theorem ceil_sub_one_eq_floor {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R] {a : R}
+    (h : ∀ n : ℕ, a ≠ n + 1) : ⌈a⌉₊ - 1 = ⌊a⌋₊ := by
+  refine (Nat.sub_le_iff_le_add.2 (ceil_le_floor_add_one a)).antisymm ?_
+  rcases hn : ⌊a⌋₊ with _ | n
+  · exact Nat.zero_le _
+  · have hle : ((n + 1 : ℕ) : R) ≤ a := hn ▸ floor_le (le_of_lt (pos_of_floor_pos (by omega)))
+    exact Nat.le_sub_one_of_lt (lt_ceil.2 (hle.lt_of_ne' (by simpa using h n)))
 
 end Nat

@@ -84,9 +84,10 @@ theorem centralizerDefect_def (x : H) :
         1 ⊗ₜ[R] π x := by
   rfl
 
-/-- Evaluating the conjugation defect at a point `g` of `G` and then along an algebra map `ψ` out
-of the tensor square computes `g' t g'⁻¹ - t`, where `g'` is `g` pushed along `ψ` and `t` is the
-point of `L` carried by `ψ`. -/
+/-- Evaluate the conjugation defect of `x` at an `A`-valued point `g` of `G`, and then along an
+algebra map `ψ` out of `A ⊗[R] C`. The result is the difference `(g' t g'⁻¹)(x) - t(x)` of the
+values of two points at the coordinate `x`. Here `g'` is `g` pushed along `ψ`, and `t` is the image
+in `G` of the point of `L` carried by `ψ`. -/
 theorem apply_map_centralizerDefect {A : Type x} {B : Type y} [CommRing A] [Algebra R A]
     [CommRing B] [Algebra R B] (g : WithConv (H →ₐ[R] A))
     (ψ : A ⊗[R] C →ₐ[R] B) (x : H) :
@@ -286,9 +287,8 @@ theorem mem_centralizerPointsSubgroup_iff (A : CommAlgCat.{x} R) (g : WithConv (
       ∀ ⦃B : Type (max w x)⦄ [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
         (t : WithConv (C →ₐ[R] B)),
         Commute (AlgHom.mapValue φ g) (BialgHom.mapDomain π t) := by
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, ← centralizerHopfIdeal_le_ker_iff]
-  exact ⟨fun h x hx ↦ RingHom.mem_ker.mpr (h x (HopfIdeal.mem_toIdeal.mp hx)),
-    fun h x hx ↦ RingHom.mem_ker.mp (h (HopfIdeal.mem_toIdeal.mpr hx))⟩
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
+    centralizerHopfIdeal_le_ker_iff]
 
 /-! ## Rational points -/
 

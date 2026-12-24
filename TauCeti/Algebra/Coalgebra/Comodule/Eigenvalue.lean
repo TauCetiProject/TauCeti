@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.LinearAlgebra.Charpoly.Dual
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 
 /-!
 # Eigenvalues of points on comodules
@@ -82,20 +83,9 @@ theorem one_tmul_matrixCoefficient_mem_iSup_maxGenEigenspace [IsAlgClosed Ω]
   let c := (matrixCoefficientHom (C := H) φ).toLinearMap.baseChange Ω
   have hc : (1 : Ω) ⊗ₜ[k] matrixCoefficient (C := H) φ w = c (1 ⊗ₜ[k] w) := by
     simp [c]
-  have hle : ∀ μ, (Module.End.maxGenEigenspace (endOfPoint W g) μ).map c ≤
-      ⨆ μ ∈ S, Module.End.maxGenEigenspace (endOfPoint H g) μ := fun μ ↦ by
-    by_cases hμ : Module.End.maxGenEigenspace (endOfPoint W g) μ = ⊥
-    · simp [hμ]
-    · refine le_trans ?_ (le_biSup _ (hS μ (Module.End.HasUnifEigenvalue.lt zero_lt_one hμ)))
-      exact Module.End.map_genEigenspace_le c (baseChange_comp_endOfPoint _ g).symm μ ⊤
-  have hmap : (⨆ μ, Module.End.maxGenEigenspace (endOfPoint W g) μ).map c ≤
-      ⨆ μ ∈ S, Module.End.maxGenEigenspace (endOfPoint H g) μ := by
-    rw [Submodule.map_iSup]
-    exact iSup_le hle
   rw [hc]
-  refine hmap (Submodule.mem_map_of_mem ?_)
-  rw [Module.End.iSup_maxGenEigenspace_eq_top]
-  exact Submodule.mem_top
+  exact Module.End.range_le_biSup_maxGenEigenspace_of_comp_eq (baseChange_comp_endOfPoint _ g).symm
+    hS ⟨_, rfl⟩
 
 end Coalgebra
 

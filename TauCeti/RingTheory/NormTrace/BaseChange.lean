@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Trace.Basic
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import TauCeti.RingTheory.NormTrace.Evaluation
 import TauCeti.RingTheory.TensorProduct.Finite
 import TauCeti.RingTheory.TensorProduct.Free
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
@@ -99,17 +100,11 @@ variable {P T : Type*} [CommRing P] [Algebra K P] [CommRing T] [Algebra K T]
 `φ : P →ₐ[K] T`. When `B` is not finite over `K` both norms are `1`. -/
 theorem Algebra.norm_rTensor (φ : P →ₐ[K] T) (x : P ⊗[K] B) :
     Algebra.norm T (Algebra.TensorProduct.rTensor B φ x) = φ (Algebra.norm P x) := by
-  classical
-  by_cases hfin : Module.Finite K B
-  · let b := Module.Free.chooseBasis K B
-    rw [Algebra.norm_eq_matrix_det (Algebra.TensorProduct.basis T b),
-      Algebra.norm_eq_matrix_det (Algebra.TensorProduct.basis P b),
-      Algebra.leftMulMatrix_rTensor]
-    exact (φ.toRingHom.map_det _).symm
-  · nontriviality T
-    have : Nontrivial P := φ.toRingHom.domain_nontrivial
-    rw [Algebra.norm_eq_one_of_not_module_finite (mt Module.Finite.of_baseChange hfin),
-      Algebra.norm_eq_one_of_not_module_finite (mt Module.Finite.of_baseChange hfin), map_one]
+  let b := Module.Free.chooseBasis K B
+  refine ((Algebra.TensorProduct.basis P b).map_norm_eq_norm (Algebra.TensorProduct.basis T b)
+    φ.toRingHom (Algebra.TensorProduct.rTensor B φ).toRingHom ?_ ?_ x).symm
+  · simp
+  · simp
 
 variable [Module.Finite K B]
 
