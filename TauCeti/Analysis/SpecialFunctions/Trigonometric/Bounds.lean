@@ -74,8 +74,8 @@ This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.si
 `|Real.sinh z.im| ≤ ‖Complex.sin z‖` (`Complex.abs_sinh_im_le_norm_sin`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
 (`Complex.sq_norm_cos_add_sq_norm_sin`).
-On horizontal lines `sin (π z) / π` is bounded (`Complex.isBigO_sin_pi_mul_add_mul_ofReal`)
-and, off the real axis, bounded away from zero (`Complex.isTheta_sin_pi_mul_add_mul_ofReal`).
+On horizontal lines `sin (π z) / π` is bounded (`Complex.isBigO_sin_pi_mul_add_mul_ofReal_div_pi`)
+and, off the real axis, bounded away from zero (`Complex.isTheta_sin_pi_mul_add_mul_ofReal_div_pi`).
 -/
 
 public section
@@ -547,7 +547,7 @@ theorem abs_sinh_im_le_norm_sin (z : ℂ) : |Real.sinh z.im| ≤ ‖sin z‖ := 
 open Asymptotics Filter
 
 /-- The normalized sine is bounded along every horizontal line, including the real axis. -/
-theorem isBigO_sin_pi_mul_add_mul_ofReal {l : Filter ℝ} (a : ℂ) (b : ℝ) :
+theorem isBigO_sin_pi_mul_add_mul_ofReal_div_pi {l : Filter ℝ} (a : ℂ) (b : ℝ) :
     (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =O[l] fun _ => (1 : ℝ) := by
   refine isBigO_iff.mpr ⟨Real.exp |π * a.im| / π, Eventually.of_forall fun t => ?_⟩
   rw [norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, norm_one, mul_one]
@@ -555,10 +555,10 @@ theorem isBigO_sin_pi_mul_add_mul_ofReal {l : Filter ℝ} (a : ℂ) (b : ℝ) :
   simpa using norm_sin_le_exp_abs_im (π * (a + b * (t : ℂ)))
 
 /-- Off the real axis the normalized sine on a horizontal line is also bounded away from zero. -/
-theorem isTheta_sin_pi_mul_add_mul_ofReal {l : Filter ℝ} {a : ℂ} (ha : a.im ≠ 0) (b : ℝ) :
+theorem isTheta_sin_pi_mul_add_mul_ofReal_div_pi {l : Filter ℝ} {a : ℂ} (ha : a.im ≠ 0) (b : ℝ) :
     (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =Θ[l] fun _ => (1 : ℝ) := by
   have hp := abs_pos.mpr (Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_pos.ne' ha))
-  refine ⟨isBigO_sin_pi_mul_add_mul_ofReal a b,
+  refine ⟨isBigO_sin_pi_mul_add_mul_ofReal_div_pi a b,
     isBigO_iff.mpr ⟨π / |Real.sinh (π * a.im)|, Eventually.of_forall fun t => ?_⟩⟩
   rw [norm_one, norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
   have hl : |Real.sinh (π * a.im)| ≤ ‖sin (π * (a + b * (t : ℂ)))‖ := by

@@ -112,7 +112,7 @@ theorem _root_.List.integrableOn_prod_Gamma_mul_prod_inv_Gamma_mul_cexp
     · simp [p, h, isBoundedUnder_const]
     simpa only [one_mul, p, ite_eq_right h] using
       (isTheta_Gamma_add_mul_ofReal h (fun h' =>
-        im_ne_zero_of_left_ray_avoids_neg_natCast h' (hp x hx))).1)
+        im_ne_zero_of_forall_add_mul_ofReal_ne_neg_natCast h' (hp x hx))).1)
   have he := isBigO_Gamma_ray_list D (-1) (fun x t => (Gamma (x.1 + x.2 * (t : ℂ)))⁻¹) p (by
     intro x _
     by_cases h : x.2 = 0

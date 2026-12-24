@@ -80,7 +80,7 @@ theorem isTheta_Gamma_add_mul_ofReal {a : ℂ} {b : ℝ} (hb : b ≠ 0) (ha : b 
     (fun t : ℝ => Gamma (a + b * (t : ℂ))) =Θ[atTop] fun t =>
       Real.exp (b * t * Real.log t + b * (Real.log b - 1) * t + (a.re - 1 / 2) * Real.log t) := by
   rcases hb.lt_or_gt with h | h
-  · have hs := isTheta_sin_pi_mul_add_mul_ofReal (l := atTop) (ha h) b
+  · have hs := isTheta_sin_pi_mul_add_mul_ofReal_div_pi (l := atTop) (ha h) b
     have hr := (hs.mul (isTheta_Gamma_add_mul_ofReal_of_pos (1 - a) (neg_pos.mpr h))).inv
     refine (IsTheta.of_norm_eventuallyEq_norm ?_).trans (hr.trans
       (IsTheta.of_norm_eventuallyEq ?_))
@@ -98,7 +98,7 @@ theorem isBigO_inv_Gamma_add_mul_ofReal (a : ℂ) {b : ℝ} (hb : b ≠ 0) :
       Real.exp (-(b * t * Real.log t + b * (Real.log b - 1) * t +
         (a.re - 1 / 2) * Real.log t)) := by
   rcases hb.lt_or_gt with h | h
-  · have hr := (isBigO_sin_pi_mul_add_mul_ofReal (l := atTop) a b).mul
+  · have hr := (isBigO_sin_pi_mul_add_mul_ofReal_div_pi (l := atTop) a b).mul
       (isTheta_Gamma_add_mul_ofReal_of_pos (1 - a) (neg_pos.mpr h)).1
     refine hr.congr' (inv_Gamma_reflection_eventually a h).symm ?_
     filter_upwards with t
