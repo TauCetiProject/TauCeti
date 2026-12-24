@@ -36,7 +36,7 @@ sequences (hence `ObjectProperty.IsClosedClass`) and invariance under `TotalExt`
   `lerayHirsch_bijective_of_shortExact_mid`, `lerayHirsch_bijective_of_shortExact_right`,
   `isClosedClass_lerayHirsch_bijective` and `lerayHirsch_bijective_iff_of_bijective`:
   two-out-of-three, closed-class stability and invariance for the bijectivity of `lerayHirsch`
-  alone, without finiteness, as needed when `θ` is indexed by an infinite basis.
+  alone, without requiring `TotalExt N L` to be finite, as needed when these groups are infinite.
 * `CategoryTheory.Abelian.TotalExt.IsFiniteLerayHirsch`, `isFiniteLerayHirsch_iff`: bijectivity of
   `lerayHirsch` together with finiteness of `TotalExt N L`.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_shortExact_left`,
@@ -172,8 +172,8 @@ theorem lerayHirsch_bijective_of_shortExact_right {S : ShortComplex C} (hS : S.S
     (lerayHirsch_comp_mk₀ Φ θ S.g).symm h₂ h₁
 
 /-- The objects at which `lerayHirsch Φ θ` is bijective form a closed class. Unlike
-`isClosedClass_isFiniteLerayHirsch`, this asks for no finiteness, so it applies to classes `θ`
-indexed by an infinite basis. -/
+`isClosedClass_isFiniteLerayHirsch`, this does not require `TotalExt N L` to be finite, so it
+applies when these groups are infinite. In both, the index type `I` is arbitrary. -/
 instance isClosedClass_lerayHirsch_bijective :
     ObjectProperty.IsClosedClass fun N ↦ Function.Bijective (lerayHirsch Φ θ N) where
   prop_of_isZero {X} hX := by
