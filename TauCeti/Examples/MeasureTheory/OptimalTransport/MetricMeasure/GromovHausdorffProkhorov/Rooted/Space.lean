@@ -7,7 +7,6 @@ module
 
 import Mathlib.MeasureTheory.Constructions.UnitInterval
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space
-import TauCeti.Topology.UnitInterval.Half
 import TauCeti.Topology.UnitInterval.Isometry
 
 /-!
@@ -75,6 +74,8 @@ example (μ : ProbabilityMeasure I) :
   refine ⟨fun h ↦ ?_, by simp⟩
   obtain ⟨e, -, he⟩ := toRootedGHPSpace_eq_toRootedGHPSpace_iff.1 h
   -- The end `0` is at distance `1` from the other end, and no point is that far from the midpoint.
-  have h := unitInterval.dist_half_le (e 1)
+  have h : dist half (e 1) ≤ 2⁻¹ := by
+    simpa [Subtype.dist_eq] using
+      Metric.mem_closedBall'.1 (unitInterval.eq_closedBall.subset (e 1).property)
   rw [← he, e.dist_eq] at h
   norm_num [Subtype.dist_eq, Real.dist_eq] at h
