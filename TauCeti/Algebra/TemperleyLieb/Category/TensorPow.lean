@@ -39,6 +39,8 @@ theorem tensorPow_of_one (n : ℕ) : tensorPow (of 1 : TLCat R δ) n = of n := b
 theorem tensorPowAddIso_of_one_hom (m n : ℕ) :
     (tensorPowAddIso (of 1 : TLCat R δ) m n).hom =
       eqToHom (by simp [tensorObj_of, Nat.add_comm]) := by
+  -- `tensorPow X 0` is `𝟙_` and `tensorPow X (m + 1)` is `X ⊗ tensorPow X m` by definition, so the
+  -- structure morphisms below are transports between the tensor powers.
   induction m with
   | zero => rw [tensorPowAddIso_zero, leftUnitor_hom]
   | succ m ih =>
@@ -72,23 +74,30 @@ theorem mapObjIso_zero_inv : (mapObjIso F 0).inv = Functor.LaxMonoidal.ε F := b
   -- `of 0` is the unit object and the zeroth tensor power of `of 1` by definition.
   exact (congrArg (Functor.LaxMonoidal.ε F ≫ ·) (F.map_id (of 0))).trans (Category.comp_id _)
 
-/-- For `n = 1` the isomorphism is the inverse right unitor of `F.obj (of 1)`. -/
-@[simp]
-theorem mapObjIso_one_hom : (mapObjIso F 1).hom = (ρ_ (F.obj (of 1))).inv := by
+/-- For `n = 1` the isomorphism is the inverse right unitor of `F.obj (of 1)`. The two sides have
+the same target because `tensorPow Y 1` is `Y ⊗ 𝟙_ D` by definition. -/
+private theorem mapObjIso_one : mapObjIso F 1 = (ρ_ (F.obj (of 1))).symm := by
+  -- `tensorPow Y 1` is `Y ⊗ 𝟙_` by definition, for `Y = of 1` and for `Y = F.obj (of 1)`. The
+  -- right unitors are typed with `Y ⊗ 𝟙_` and the other morphisms with `tensorPow Y 1`, so `rw`
+  -- does not apply where the two meet, and the equalities are composed as terms.
   have h : (F.mapTensorPowIso (of 1) 1).hom ≫ (ρ_ (F.obj (of 1))).hom = F.map (ρ_ (of 1)).hom :=
     congrArg Iso.hom (F.mapTensorPowIso_one_trans_rightUnitor (of 1))
-  refine (Iso.eq_comp_inv _).mpr ?_ |>.trans (Category.id_comp _)
+  refine Iso.ext ((Iso.eq_comp_inv _).mpr ?_ |>.trans (Category.id_comp _))
   rw [mapObjIso_hom, Category.assoc]
   refine (congrArg (F.map (eqToHom (tensorPow_of_one 1).symm) ≫ ·) h).trans ?_
   rw [rightUnitor_hom]
   exact (F.map_comp _ _).symm.trans
     ((congrArg F.map (eqToHom_trans (tensorPow_of_one 1).symm _)).trans (F.map_id (of 1)))
 
+/-- For `n = 1` the isomorphism is the inverse right unitor of `F.obj (of 1)`. -/
+@[simp]
+theorem mapObjIso_one_hom : (mapObjIso F 1).hom = (ρ_ (F.obj (of 1))).inv :=
+  congrArg Iso.hom (mapObjIso_one F)
+
 /-- For `n = 1` the inverse isomorphism is the right unitor of `F.obj (of 1)`. -/
 @[simp]
-theorem mapObjIso_one_inv : (mapObjIso F 1).inv = (ρ_ (F.obj (of 1))).hom := by
-  rw [← cancel_epi (mapObjIso F 1).hom, Iso.hom_inv_id, mapObjIso_one_hom]
-  exact (Iso.inv_hom_id _).symm
+theorem mapObjIso_one_inv : (mapObjIso F 1).inv = (ρ_ (F.obj (of 1))).hom :=
+  congrArg Iso.inv (mapObjIso_one F)
 
 /-- **The isomorphisms `mapObjIso` are compatible with the addition of numbers of points.** The
 transport is along `m + n = n + m`, the order in which `tensorPowAddIso` adds its exponents. -/

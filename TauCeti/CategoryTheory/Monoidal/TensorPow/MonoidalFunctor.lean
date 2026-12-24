@@ -115,9 +115,10 @@ theorem μ_comp_map_tensorPowAddIso_hom_comp_mapTensorPowIso_hom (X : C) (m n : 
           F.obj X ◁ μ F (TauCeti.tensorPow X m) (TauCeti.tensorPow X n) := by
       rw [Functor.Monoidal.map_associator (F := F)]
       simp only [Category.assoc, Monoidal.μ_δ, Monoidal.μ_δ_assoc, Category.comp_id]
+    -- `X^{⊗(m + 1)}` is `X ⊗ X^{⊗m}` by definition, and the recursive formulas are typed with it.
     rw [TauCeti.tensorPowAddIso_succ_hom, TauCeti.tensorPowAddIso_succ_hom, F.map_comp,
       mapTensorPowIso_succ_hom F X m]
-    -- The object `X^{⊗(n + (m + 1))}` is `X ⊗ X^{⊗(n + m)}` by definition.
+    -- In the same way `X^{⊗(n + (m + 1))}` is `X ⊗ X^{⊗(n + m)}`.
     refine (congrArg (fun t => _ ≫ _ ≫ t) (mapTensorPowIso_succ_hom F X (n + m))).trans ?_
     rw [Category.assoc, ← OplaxMonoidal.δ_natural_right_assoc, reassoc_of% h,
       ← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.whiskerLeft_comp, ih,
