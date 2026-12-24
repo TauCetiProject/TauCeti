@@ -93,19 +93,14 @@ theorem ncard_eq_grade_add_one [GradeMinOrder ℕ P] (hC : IsMaxChain (· ≤ ·
 theorem ncard_eq_of_Icc [GradeOrder ℕ P] (hab : a ≤ b) {C : Set (Icc a b)}
     (hC : IsMaxChain (· ≤ ·) C) : C.ncard = grade ℕ b - grade ℕ a + 1 := by
   have : Fact (a ≤ b) := ⟨hab⟩
-  let _ : GradeOrder ℕ (Icc a b) := .liftRight Subtype.val (Subtype.val_strictMono _)
-    fun _ _ => OrdConnected.coe_covBy_coe.2
   exact hC.ncard_eq_grade_sub_grade_add_one (isLeast_bot_iff.2 hC.bot_mem)
     (isGreatest_top_iff.2 hC.top_mem)
 
 /-- Every maximal chain of the principal ideal of `t`, in a poset graded by `ℕ` with minimal
 elements in grade zero, has `grade ℕ t + 1` elements. -/
 theorem ncard_eq_of_Iic [GradeMinOrder ℕ P] {t : P} {C : Set (Iic t)}
-    (hC : IsMaxChain (· ≤ ·) C) : C.ncard = grade ℕ t + 1 := by
-  let _ : GradeMinOrder ℕ (Iic t) := .liftRight Subtype.val (Subtype.val_strictMono _)
-    (fun _ _ => OrdConnected.coe_covBy_coe.2)
-    fun x hx y hy => hx (b := ⟨y, hy.trans x.property⟩) hy
-  exact hC.ncard_eq_grade_add_one (isGreatest_top_iff.2 hC.top_mem)
+    (hC : IsMaxChain (· ≤ ·) C) : C.ncard = grade ℕ t + 1 :=
+  hC.ncard_eq_grade_add_one (isGreatest_top_iff.2 hC.top_mem)
 
 end IsMaxChain
 
