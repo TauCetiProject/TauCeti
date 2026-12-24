@@ -34,7 +34,7 @@ theorem setOf_forall_notMem_mem_residual {ι : Type*} [Countable ι] {X : ι →
 
 /-- In a product, the points with two given coordinates distinct are dense when the factor has no
 isolated points. -/
-private theorem dense_setOf_apply_ne {ι X : Type*} [TopologicalSpace X] [PerfectSpace X]
+theorem dense_setOf_apply_ne {ι X : Type*} [TopologicalSpace X] [PerfectSpace X]
     {i j : ι} (hij : i ≠ j) : Dense {x : ι → X | x i ≠ x j} := by
   classical
   intro x

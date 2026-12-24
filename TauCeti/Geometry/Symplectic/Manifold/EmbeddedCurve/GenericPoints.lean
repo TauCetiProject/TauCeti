@@ -34,8 +34,9 @@ carry the product topology, and "generic" means for all `x` in a residual set, w
   exceptional images for the orientation by the almost complex structure
   (`TauCeti.eventually_residual_injective_and_forall_notMem_exceptionalImages`). If `J` is tamed by
   a closed two-form, only finitely many of these curves lie below an area bound, and the finite
-  families of points avoiding them form an open dense set (`TauCeti.SmoothTwoForm.Tames.`
-  `isOpen_and_dense_setOf_forall_notMem_negativeCurveImages`).
+  families of points avoiding them form an open dense set
+  (`TauCeti.SmoothTwoForm.Tames.isOpen_and_dense_setOf_forall_notMem_negativeCurveImages_of_`
+  `abs_closedFormHomologyPeriod_le`).
 * **Good cycles through such points.** The structure theorem for good cycles
   (`TauCeti.IsGoodCycle`) applies to the configurations of curves in a good class `A` through
   `d(A) / 2` points if each curve `S` contains at most `d(S) / 2` of them. An exceptional image has
@@ -119,12 +120,15 @@ theorem eventually_residual_injective_and_forall_notMem_negativeCurveImages [Cou
   eventually_residual_injective_and_forall_notMem_of_countable (countable_negativeCurveImages J hE)
     (fun _ ↦ isEmbeddedPseudoholomorphicImage_of_mem_negativeCurveImages) (by omega)
 
+namespace SmoothTwoForm.Tames
+
 /-- **Below an area bound, avoiding the embedded curves of negative square is an open dense
 condition.** On a closed almost complex four-manifold, let the closed two-form `σ` tame `J`. The
 finite families of points, none of which lies on an embedded pseudoholomorphic curve `S` of
 negative square with area `|⟨[σ], [S]⟩| ≤ R`, form an open dense set. -/
-theorem SmoothTwoForm.Tames.isOpen_and_dense_setOf_forall_notMem_negativeCurveImages [Finite ι]
-    {σ : closedForms I X 2} (hσ : SmoothTwoForm.Tames σ.val J) (hE : finrank ℝ E = 4) (R : ℝ) :
+theorem isOpen_and_dense_setOf_forall_notMem_negativeCurveImages_of_abs_closedFormHomologyPeriod_le
+    [Finite ι] {σ : closedForms I X 2} (hσ : SmoothTwoForm.Tames σ.val J) (hE : finrank ℝ E = 4)
+    (R : ℝ) :
     IsOpen {x : ι → X | ∀ S ∈ negativeCurveImages J hE, |closedFormHomologyPeriod σ
       ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| ≤ R →
         ∀ i, x i ∉ S} ∧
@@ -148,6 +152,8 @@ theorem SmoothTwoForm.Tames.isOpen_and_dense_setOf_forall_notMem_negativeCurveIm
     (hfin.isClosed_biUnion fun S hS ↦ (hs S hS).isClosed).isOpen_compl, ?_⟩
   refine dense_pi _ fun _ _ ↦ dense_of_mem_residual ?_
   exact isMeagre_biUnion hfin.countable fun S hS ↦ (hs S hS).isMeagre (by omega)
+
+end SmoothTwoForm.Tames
 
 variable (J) in
 /-- **Generic points avoid the exceptional images.** On a closed almost complex four-manifold,

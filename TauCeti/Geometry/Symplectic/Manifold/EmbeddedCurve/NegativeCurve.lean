@@ -13,7 +13,6 @@ import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount.Rigid
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
-import TauCeti.GroupTheory.Finiteness
 
 /-!
 # Embedded pseudoholomorphic curves of negative square are rigid
@@ -103,6 +102,8 @@ theorem exists_addMonoidHom_homologyClass_neg (hC : C.normalChernNumber hE < 0) 
   obtain ⟨ε, hε, hD, hself⟩ :=
     C.exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homologyClass_self_eq_mul o
       hE
+  -- The intersection form is bilinear for the `ℤ`-module structure `AddCommGroup.toIntModule`
+  -- rather than for the `ModuleCat` one, so `toAddMonoidHom` needs this structure.
   let := AddCommGroup.toIntModule (secondHomology X)
   refine ⟨(ε • o.intersectionForm hE rfl C.homologyClass).toAddMonoidHom, ?_, fun D h ↦ ?_⟩
   · simp only [LinearMap.toAddMonoidHom_coe, LinearMap.smul_apply, smul_eq_mul, hself]
@@ -129,17 +130,6 @@ theorem range_eq_of_homologyClass_eq (hC : C.normalChernNumber hE < 0)
 end EmbeddedPseudoholomorphicCurve
 
 /-! ### The images of negative square -/
-
-variable (X) in
-omit [FiniteDimensional ℝ E] in
-include I in
-/-- The second integral homology of a closed manifold is countable. -/
-private theorem countable_secondHomology_of_isManifold : Countable (secondHomology X) := by
-  have := addGroup_fg_singularHomology_of_isManifold I (X := X) 2
-  have hc := IsAddFG.countable (((AlgebraicTopology.singularHomologyFunctor
-    (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj (TopCat.of X))
-  exact @Function.Injective.countable _ _ hc _
-    (uliftIntHomologyIso (TopCat.of X) 2).toLinearEquiv.injective
 
 section NegativeCurveImages
 
@@ -209,7 +199,10 @@ variable (J hE) in
 /-- **A closed almost complex four-manifold has only countably many embedded curves of negative
 square**, since they are determined by their classes and `H₂(X; ℤ)` is finitely generated. -/
 theorem countable_negativeCurveImages : (negativeCurveImages J hE).Countable := by
-  have := countable_secondHomology_of_isManifold (I := I) X
+  -- `H₂(X; ℤ)` with coefficients `ULift ℤ` is isomorphic to the one with coefficients `ℤ`.
+  have : Countable (secondHomology X) :=
+    @Function.Injective.countable _ _ (countable_singularHomology_of_isManifold I (X := X) 2) _
+      (uliftIntHomologyIso (TopCat.of X) 2).toLinearEquiv.injective
   exact countable_of_injective_of_countable_image
     (injOn_embeddedCurveClass_negativeCurveImages J hE) (to_countable _)
 

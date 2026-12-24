@@ -34,7 +34,7 @@ public section
 
 namespace TauCeti
 
-variable {ι H R : Type*} [AddCommGroup H] {r : ι → ι → Prop} {cls : ι → H} {s : Set ι}
+variable {ι H R : Type*} [AddCommMonoid H] {r : ι → ι → Prop} {cls : ι → H} {s : Set ι}
   {ω : H →+ ℝ} {f : H →+ ℤ} {S : ι}
 
 /-- **Configurations in the multiples of a rigid class.** Suppose that the candidates have positive
