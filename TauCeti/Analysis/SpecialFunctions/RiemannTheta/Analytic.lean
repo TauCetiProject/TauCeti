@@ -15,11 +15,10 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 /-!
 # Holomorphy of the Riemann theta function in `(z, Ω)`
 
-The theta function with characteristic `θ[a, b](z|Ω)` (`TauCeti.riemannThetaChar`) is entire in
-`z` for each fixed `Ω` whose imaginary part has a positive quadratic form
-(`TauCeti.differentiable_riemannThetaChar`). This file shows that it is holomorphic in both
-variables together, on the set of pairs `(z, Ω)` with `x ⬝ᵥ (Im Ω) x > 0` for all real `x ≠ 0`,
-which contains `ℂ^g × 𝔥_g`.
+This file shows that the theta function with characteristic `θ[a, b](z|Ω)`
+(`TauCeti.riemannThetaChar`) is holomorphic in both variables together, on the set of pairs
+`(z, Ω)` with `x ⬝ᵥ (Im Ω) x > 0` for all real `x ≠ 0`, which contains `ℂ^g × 𝔥_g`. In particular
+it is entire in `z` for each fixed such `Ω`.
 
 The point is that the Gaussian majorant of the theta series is uniform near each such pair: one
 constant `c > 0` with `c ∑ᵢ xᵢ² ≤ x ⬝ᵥ (Im Ω) x` for all real `x` serves every `Ω` whose imaginary
@@ -37,8 +36,10 @@ space, with its complex manifold structure, this says that `θ[a, b]` is holomor
 
 * `TauCeti.hasSumLocallyUniformlyOn_riemannThetaChar`: the theta series converges locally
   uniformly in `(z, Ω)` on the set where the quadratic form of `Im Ω` is positive.
-* `TauCeti.analyticAt_riemannThetaChar`: `θ[a, b](z y|Ω y)` is analytic in `y` wherever the
+* `AnalyticAt.riemannThetaChar`: `θ[a, b](z y|Ω y)` is analytic in `y` wherever the
   quadratic form of `Im Ω y` is positive, for analytic `z` and entrywise analytic `Ω`.
+* `TauCeti.differentiable_riemannThetaChar`, `TauCeti.continuous_riemannThetaChar`: the theta
+  function is entire, hence continuous, in `z`.
 * `TauCeti.contMDiff_riemannThetaChar`: `θ[a, b]` is holomorphic on `𝔥_g × ℂ^g`.
 
 ## References
@@ -114,7 +115,7 @@ theorem hasSumLocallyUniformlyOn_riemannThetaChar (a b : ι → ℝ) :
 space, analytic at `y₀` (for `Ω`, entrywise), the theta function `θ[a, b](z y|Ω y)` is analytic at
 `y₀` provided that the quadratic form of `Im (Ω y₀)` is positive, in particular when
 `Ω y₀ ∈ 𝔥_g` (Mumford, Ch. II, Prop. 1.1). -/
-theorem analyticAt_riemannThetaChar (a b : ι → ℝ) {E : Type*} [NormedAddCommGroup E]
+theorem _root_.AnalyticAt.riemannThetaChar (a b : ι → ℝ) {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] {z : E → ι → ℂ} {Ω : E → Matrix ι ι ℂ} {y₀ : E}
     (hz : AnalyticAt ℂ z y₀) (hΩ : ∀ i j, AnalyticAt ℂ (fun y ↦ Ω y i j) y₀)
     (hpos : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ ((Ω y₀).map Complex.im *ᵥ x)) :
@@ -139,6 +140,21 @@ theorem analyticAt_riemannThetaChar (a b : ι → ℝ) {E : Type*} [NormedAddCom
     AnalyticAt.comp (f := fun y ↦ (z y, fun i j ↦ Ω y i j))
       (hθ _ (abs_im_lt_and_abs_im_sub_lt_self (z y₀) (Ω y₀) hδ)) hcoord
 
+/-- The theta function with characteristic is **entire** in `z` when the quadratic form of
+`Im Ω` is positive (Mumford, Ch. II, Prop. 1.1). -/
+theorem differentiable_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
+    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
+    Differentiable ℂ fun z ↦ riemannThetaChar a b z Ω := fun _ ↦
+  (AnalyticAt.riemannThetaChar (z := fun z ↦ z) (Ω := fun _ ↦ Ω) a b analyticAt_id
+    (fun _ _ ↦ analyticAt_const) hΩ).differentiableAt
+
+/-- The theta function with characteristic is continuous in `z` when the quadratic form of
+`Im Ω` is positive. -/
+theorem continuous_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
+    (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
+    Continuous fun z ↦ riemannThetaChar a b z Ω :=
+  (differentiable_riemannThetaChar a b hΩ).continuous
+
 /-- **Holomorphy on the Siegel upper half space.** The theta function with characteristic,
 `(Ω, z) ↦ θ[a, b](z|Ω)`, is holomorphic on `𝔥_g × ℂ^g`, for the complex manifold structure of
 `𝔥_g` given by its upper-triangular coordinates. -/
@@ -149,7 +165,7 @@ theorem contMDiff_riemannThetaChar {g : ℕ} (a b : Fin g → ℝ) {n : ℕ∞ω
     (fun q ↦ riemannThetaChar a b q.2 (ofUpperEntries q.1))
     (fun Ω z ↦ AnalyticAt.contDiffAt ?_) fun Ω z ↦ by
       rw [SiegelUpperHalfSpace.ofUpperEntries_upperEntries_coe]
-  refine analyticAt_riemannThetaChar a b analyticAt_snd
+  refine analyticAt_snd.riemannThetaChar a b
     (fun i j ↦ analyticAt_fst.matrix_ofUpperEntries_apply i j) fun x hx ↦ ?_
   rw [SiegelUpperHalfSpace.ofUpperEntries_upperEntries_coe]
   exact (SiegelUpperHalfSpace.posDef_im Ω.property).dotProduct_mulVec_pos hx
