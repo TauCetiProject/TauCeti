@@ -83,10 +83,6 @@ section SmoothAtlas
 variable {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
   {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X}
 
-/-- A smooth atlas is representable by algebraic spaces. -/
-theorem SmoothAtlas.isRepresentableBySpaces (ha : SmoothAtlas a) : IsRepresentableBySpaces a :=
-  ha.smooth.isRepresentableBySpaces
-
 /-- **Smooth atlases on étale charts.** Let `a : U ⟶ X` be a smooth atlas, `F` an algebraic space
 presenting the base change `T ×_X U` to a scheme `T`, with projection `α : F ⟶ h_T`, and `W ⟶ F` an
 étale atlas. Then the morphism of schemes `W ⟶ T` is smooth and surjective. -/
@@ -223,13 +219,6 @@ theorem isAlgebraicStack_iff_forall_isRepresentableBySpaces_and_exists_smoothAtl
   exact ⟨fun h ↦ ⟨h.diagonal, h.atlas⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 namespace IsAlgebraicStack
-
-/-- Every morphism from a scheme to an algebraic stack is representable by algebraic spaces. -/
-theorem isRepresentableBySpaces {X : StackInGroupoids.{u}} (hX : IsAlgebraicStack X)
-    {T : Scheme.{u}}
-    (x : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :
-    IsRepresentableBySpaces x :=
-  hX.diagonal.of_diagonal x
 
 /-- **Algebraic spaces are algebraic stacks**: an étale atlas of an algebraic space `F` is a smooth
 atlas of the stack in setoids of `F` (`Spaces.EtaleAtlas.smoothAtlas`). -/

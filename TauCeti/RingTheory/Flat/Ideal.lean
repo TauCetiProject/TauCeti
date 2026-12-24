@@ -149,12 +149,10 @@ theorem subsingleton_of_pow_smul_eq_zero {r : R} {n : ℕ} (hr : ∀ a, r ^ n * 
     have hle : (Ideal.span {r ^ n}).annihilator ≤ Ideal.span {r} := fun a ha ↦
       Ideal.mem_span_singleton.2 <| hr a <| by
         rwa [Submodule.mem_annihilator_span_singleton, smul_eq_mul, mul_comm] at ha
-    have hx' := Submodule.smul_mono_left hle hx
-    rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at hx'
-    exact hx'.imp fun _ ↦ And.right
+    exact Submodule.mem_span_singleton_smul_top_iff.1 (Submodule.smul_mono_left hle hx)
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   obtain ⟨y, rfl⟩ := hsurj.iterate n x
-  exact (congrFun (smul_iterate r n) y).trans (h y)
+  exact (smul_iterate_apply r n y).trans (h y)
 
 /-- A common scalar multiple in a flat module is a multiple of any generator `d` of
 `(p) ∩ (q)`. Neither scalar has to be regular and the module need not be faithful. -/
