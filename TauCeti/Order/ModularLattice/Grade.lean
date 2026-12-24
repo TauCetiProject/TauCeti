@@ -19,7 +19,8 @@ import TauCeti.Order.ModularLattice.Cover
 Let `L` be a lattice graded by `ℕ`, with grade `ρ`. Then `L` is upper modular exactly when `ρ` is
 submodular, `ρ (a ⊔ b) + ρ (a ⊓ b) ≤ ρ a + ρ b`; it is lower modular exactly when the reverse
 inequality holds, and modular exactly when equality holds. No finiteness of `L` is needed for
-these criteria.
+these criteria. The two inequalities need only weak upper, respectively weak lower, modularity,
+which is equivalent to the strong form in an `ℕ`-graded lattice.
 
 Finite semimodular lattices have such a grading, and weak semimodularity suffices for this. For a
 weakly lower modular lattice it is constructed from the height, and for a weakly upper modular
@@ -31,6 +32,8 @@ generally under chain conditions.
 * `TauCeti.isUpperModularLattice_iff_isSubmodular_grade`,
   `TauCeti.isLowerModularLattice_iff_grade_add_grade_le`,
   `TauCeti.isModularLattice_iff_grade_sup_add_grade_inf_eq`: the rank criteria.
+* `TauCeti.isUpperModularLattice_of_gradeOrder`, `TauCeti.isLowerModularLattice_of_gradeOrder`: an
+  `ℕ`-graded weakly upper (lower) modular lattice is upper (lower) modular.
 * `StrictMono.isModularLattice`: a lattice with a strictly monotone function `f` satisfying
   `f (a ⊔ b) + f (a ⊓ b) = f a + f b` is modular.
 * `TauCeti.nonempty_gradeMinOrder_of_isWeakUpperModularLattice`,
@@ -54,25 +57,24 @@ public section
 
 variable {L : Type*} [Lattice L]
 
-/-- A lattice is modular if it has a strictly monotone function `f`, with values in a cancellative
-commutative monoid, such that `f (a ⊔ b) + f (a ⊓ b) = f a + f b` for all `a` and `b`. -/
-theorem StrictMono.isModularLattice {M : Type*} [AddCommMonoid M] [IsRightCancelAdd M]
+/-- A lattice is modular if it has a strictly monotone function `f`, with values in a type with a
+right cancellative addition, such that `f (a ⊔ b) + f (a ⊓ b) = f a + f b` for all `a` and `b`. -/
+theorem StrictMono.isModularLattice {M : Type*} [Add M] [IsRightCancelAdd M]
     [Preorder M] {f : L → M} (hf : StrictMono f)
     (h : ∀ a b, f (a ⊔ b) + f (a ⊓ b) = f a + f b) : IsModularLattice L := by
   refine ⟨fun {x} y {z} hxz ↦ ?_⟩
   have hle : x ⊔ y ⊓ z ≤ (x ⊔ y) ⊓ z :=
     le_inf (sup_le_sup_left inf_le_left x) (sup_le hxz inf_le_right)
-  refine (hle.eq_of_not_lt fun hlt ↦ (hf hlt).ne ?_).ge
-  have hsup : x ⊔ y ⊔ z = y ⊔ z := by rw [sup_right_comm, sup_eq_right.2 hxz, sup_comm]
-  have hinf : x ⊓ (y ⊓ z) = x ⊓ y := by rw [inf_left_comm, inf_eq_left.2 hxz, inf_comm]
-  -- The two sides have the same value, by the hypothesis at four pairs of elements.
-  have h₁ := h (x ⊔ y) z
-  have h₂ := h x (y ⊓ z)
-  have h₃ := h x y
-  have h₄ := h y z
-  rw [hsup] at h₁
-  rw [hinf] at h₂
-  grind
+  refine (hle.eq_of_not_lt fun hlt ↦ (hf hlt).ne (add_right_cancel (b := f y) ?_)).ge
+  -- The two sides have the same join and the same meet with `y`.
+  have hsup : x ⊔ y ⊓ z ⊔ y = (x ⊔ y) ⊓ z ⊔ y :=
+    le_antisymm (sup_le_sup_right hle y)
+      (sup_le (inf_le_left.trans (sup_le_sup_right le_sup_left y)) le_sup_right)
+  have hinf : (x ⊔ y ⊓ z) ⊓ y = (x ⊔ y) ⊓ z ⊓ y :=
+    le_antisymm (inf_le_inf_right y hle)
+      (le_inf ((le_inf inf_le_right (inf_le_left.trans inf_le_right)).trans le_sup_right)
+        inf_le_right)
+  rw [← h, hsup, hinf, h]
 
 namespace TauCeti
 
@@ -80,16 +82,28 @@ section Criteria
 
 variable [GradeOrder ℕ L]
 
-/-- The grade of an `ℕ`-graded upper modular lattice is submodular. -/
-theorem isSubmodular_grade [IsUpperModularLattice L] : IsSubmodular (grade ℕ : L → ℕ) := by
+/-- An `ℕ`-graded weakly upper modular lattice is upper modular. -/
+theorem isUpperModularLattice_of_gradeOrder [IsWeakUpperModularLattice L] :
+    IsUpperModularLattice L :=
+  isUpperModularLattice_of_reflTransGen_covBy fun _ _ ↦ reflTransGen_covBy_of_le
+
+/-- An `ℕ`-graded weakly lower modular lattice is lower modular. -/
+theorem isLowerModularLattice_of_gradeOrder [IsWeakLowerModularLattice L] :
+    IsLowerModularLattice L :=
+  isLowerModularLattice_of_reflTransGen_covBy fun _ _ ↦ reflTransGen_covBy_of_le
+
+/-- The grade of an `ℕ`-graded weakly upper modular lattice is submodular. -/
+theorem isSubmodular_grade [IsWeakUpperModularLattice L] : IsSubmodular (grade ℕ : L → ℕ) := by
+  have : IsUpperModularLattice L := isUpperModularLattice_of_gradeOrder
   refine (isSubmodular_def _).2 fun a b ↦ ?_
   have h := apply_add_grade_le_of_forall_covBy (f := fun x : L ↦ grade ℕ (x ⊔ b))
     (fun _ _ hxy ↦ (hxy.wcovBy.sup_right b).grade_le_add_one) (inf_le_left : a ⊓ b ≤ a)
   rwa [sup_eq_right.2 (inf_le_right : a ⊓ b ≤ b), add_comm (grade ℕ b)] at h
 
-/-- The grade of an `ℕ`-graded lower modular lattice is supermodular. -/
-theorem grade_add_grade_le_grade_sup_add_grade_inf [IsLowerModularLattice L] (a b : L) :
+/-- The grade of an `ℕ`-graded weakly lower modular lattice is supermodular. -/
+theorem grade_add_grade_le_grade_sup_add_grade_inf [IsWeakLowerModularLattice L] (a b : L) :
     grade ℕ a + grade ℕ b ≤ grade ℕ (a ⊔ b) + grade ℕ (a ⊓ b) := by
+  have : IsLowerModularLattice L := isLowerModularLattice_of_gradeOrder
   have h := apply_add_grade_le_of_forall_covBy (f := fun x : L ↦ grade ℕ (x ⊓ a))
     (fun _ _ hxy ↦ (hxy.wcovBy.inf_right a).grade_le_add_one) (le_sup_right : b ≤ a ⊔ b)
   rwa [inf_eq_right.2 (le_sup_left : a ≤ a ⊔ b), inf_comm b, add_comm (grade ℕ (a ⊓ b))] at h
