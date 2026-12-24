@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Lattice
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 public import Mathlib.Algebra.Module.Lattice.Full
@@ -100,26 +99,27 @@ omit [Ring.DimensionLEOne R] in
 theorem isFullLattice_iInf_saturation_primeCompl (B : MaximalSpectrum R → Submodule R V)
     (hB : (Set.range B).Finite) [∀ p, IsFullLattice K (B p)] :
     IsFullLattice K (⨅ q, saturation q.asIdeal.primeCompl (B q)) := by
-  refine { toIsLattice := IsLattice.of_fg K ?_, span_eq_top := ?_ }
-  · let := hB.to_subtype
+  classical
+  have := IsDomain.of_faithfulSMul R K
+  have hfg : (⨅ q, saturation q.asIdeal.primeCompl (B q)).FG := by
+    let := hB.to_subtype
     let S : Set.range B → Submodule R V := Subtype.val
     have hf : (iSup S).FG := fg_iSup S (by rintro ⟨_, p, rfl⟩; exact IsLattice.fg K (B p))
     apply hf.of_le
     rw [← iInf_saturation_primeCompl (iSup S)]
     exact iInf_mono fun p ↦ (saturation _).monotone (le_iSup S ⟨_, Set.mem_range_self p⟩)
-  · classical
-    let := hB.fintype
-    refine (span_eq_top_iff_forall_exists_smul_mem (nonZeroDivisors R)).mpr fun x ↦ ?_
-    have hc (b : Set.range B) : ∃ d ∈ nonZeroDivisors R, d • x ∈ b.val := by
-      obtain ⟨_, p, rfl⟩ := b
-      exact (span_eq_top_iff_forall_exists_smul_mem (nonZeroDivisors R)
-        (F := K) (M := B p)).mp IsFullLattice.span_eq_top x
-    choose d hd he using hc
-    refine ⟨∏ b, d b, (nonZeroDivisors R).prod_mem (fun b _ ↦ hd b), (mem_iInf _).mpr fun p ↦ ?_⟩
-    let b : Set.range B := ⟨_, Set.mem_range_self p⟩
-    apply mem_saturation_of_mem
-    rw [← Finset.mul_prod_erase _ d (Finset.mem_univ b), mul_comm, mul_smul]
-    exact (B p).smul_mem _ (he b)
+  have hm (p : MaximalSpectrum R) : B p ∈ hB.toFinset :=
+    hB.mem_toFinset.mpr (Set.mem_range_self p)
+  obtain ⟨m, hm', _⟩ := Ideal.exists_le_maximal (⊥ : Ideal R) bot_ne_top
+  have hn : hB.toFinset.Nonempty := ⟨_, hm ⟨m, hm'⟩⟩
+  have : IsFullLattice K (hB.toFinset.inf' hn id) := by
+    apply Finset.inf'_induction
+    · exact fun A hA C hC ↦ IsFullLattice.inf K A C
+    · intro A hA
+      obtain ⟨p, rfl⟩ := hB.mem_toFinset.mp hA
+      exact inferInstanceAs (IsFullLattice K (B p))
+  refine IsFullLattice.of_le_of_fg K (M := hB.toFinset.inf' hn id) (le_iInf fun p ↦ ?_) hfg
+  exact (Finset.inf'_le id (hm p)).trans ((saturation _).le_closure _)
 
 /-- A family with a common presentation off a finite set determines a unique
 global lattice. The presentations at the exceptional points are arbitrary. -/
