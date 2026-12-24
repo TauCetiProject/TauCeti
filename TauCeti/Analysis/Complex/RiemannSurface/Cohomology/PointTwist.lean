@@ -57,6 +57,8 @@ vanishes (`eventually_subsingleton_one_iteratedPointTwist_of_iInter_range`).
   six-term sequence.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_one_pointTwist_le`: `h¹` does not increase under
   a point twist.
+* `TauCeti.holomorphicSectionCechCohomology.eventually_sectionEval_iteratedPointTwist_surjective`:
+  the global sections of a high twist `V(n p)` take every value at `p`.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_pointTwist_euler_characteristic`:
   `h⁰(V(p)) - h¹(V(p)) = h⁰(V) - h¹(V) + dim F`.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_iteratedPointTwist_euler_characteristic`:
@@ -212,6 +214,18 @@ theorem eventually_bijective_pointTwistMap_one_iteratedPointTwist [CompleteSpace
   rw [iteratedPointTwistCore_succ] at he
   have hs := pointTwistMap_one_surjective F (iteratedPointTwistCore F V p n).Fiber p
   exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank he).2 hs, hs⟩
+
+/-- **Generation at a point of high twists.** Once a further point twist is injective on first
+cohomology, the global holomorphic sections of `V((n + 2) p)` take every value at `p`. -/
+theorem eventually_sectionEval_iteratedPointTwist_surjective [CompleteSpace F]
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
+    ∀ᶠ n in Filter.atTop, Function.Surjective
+      (sectionEval 𝓘(ℂ) F (iteratedPointTwistCore F V p (n + 1)).Fiber ⊤ p (Opens.mem_top p)) := by
+  filter_upwards [eventually_bijective_pointTwistMap_one_iteratedPointTwist F V p] with n hn
+  rw [iteratedPointTwistCore_succ]
+  refine fun v ↦ (exact_sectionEval_pointTwistConnecting F _ p v).1 (hn.1 ?_)
+  rw [map_zero]
+  exact (exact_pointTwistConnecting_pointTwistMap F _ p).apply_apply_eq_zero v
 
 /-- **Vanishing criterion for high point twists.** Embed the duals of the first cohomology
 groups compatibly in a common space. If their images have at most one point in common,

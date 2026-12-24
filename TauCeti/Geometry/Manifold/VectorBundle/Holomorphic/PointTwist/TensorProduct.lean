@@ -19,6 +19,10 @@ The comparison is a diffeomorphism for every differentiability order, including 
 order. For the negative sign the square with the inclusions commutes on every tensor. The
 once-twisted trivial line is the line of a singleton signed divisor in `TauCeti.divisorCore`.
 
+More generally, twisting a tensor product is twisting its second factor:
+`(E ⊗ L)(±x) ≅ E ⊗ L(±x)` for vector bundles `E` and `L` of finite rank
+(`TauCeti.tensorSignedPointTwistEquiv`, `TauCeti.contMDiff_tensorSignedPointTwistEquiv`).
+
 ## References
 
 * O. Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, §16.
@@ -108,6 +112,8 @@ private theorem signedPointTwistTensorEquiv_chart_tmul {x a z : X} {s : Bool}
     signedPointTwistCore_trivializationAt, signedPointTwistCore_localTriv_apply]
   simp only [hL, smul_eq_mul]
 
+section Smooth
+
 variable [FiniteDimensional ℂ F] {x : X} {s : Bool}
   [∀ z, TopologicalSpace (E z ⊗[ℂ] (signedPointTwistCore ℂ (Bundle.Trivial X ℂ) x s).Fiber z)]
   [∀ z, IsModuleTopology ℂ (E z ⊗[ℂ] (signedPointTwistCore ℂ (Bundle.Trivial X ℂ) x s).Fiber z)]
@@ -162,5 +168,96 @@ def signedPointTwistTensorDiffeomorph {n : ℕ∞ω} :
     (signedPointTwistTensorDiffeomorph (n := n) F E x s).symm p =
       ⟨p.proj, (signedPointTwistTensorEquiv F E x s p.proj).symm p.snd⟩ :=
   (rfl)
+
+end Smooth
+
+/-! ### Twisting a tensor factor -/
+
+section TensorFactor
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F']
+  {L : X → Type*} [TopologicalSpace (TotalSpace F' L)] [∀ z, TopologicalSpace (L z)]
+  [FiberBundle F' L] [∀ z, AddCommGroup (L z)] [∀ z, Module ℂ (L z)] [VectorBundle ℂ F' L]
+  [FiniteDimensional ℂ F] [FiniteDimensional ℂ F']
+  [∀ z, TopologicalSpace (E z ⊗[ℂ] L z)] [∀ z, IsModuleTopology ℂ (E z ⊗[ℂ] L z)]
+
+local notation "PT" => ProjectiveTensor ℂ F F'
+local notation "EL" => (fun z : X ↦ E z ⊗[ℂ] L z)
+
+variable (F E F' L) in
+/-- **Twisting a tensor product is twisting its second factor.** The fibre at `z` of the comparison
+`(E ⊗ L)(±x) ≅ E ⊗ L(±x)`. A vector of the left side is a coordinate of `E z ⊗ L z` in the
+preferred chart at `z`; the comparison replaces the factor in `L z` by its coordinate in the
+preferred chart of `L` at `z`, which is a vector of `L(±x)`. -/
+def tensorSignedPointTwistEquiv (x : X) (s : Bool) (z : X) :
+    (signedPointTwistCore PT EL x s).Fiber z ≃ₗ[ℂ]
+      E z ⊗[ℂ] (signedPointTwistCore F' L x s).Fiber z :=
+  ((trivializationAt PT EL z).linearEquivAt ℂ z (mem_baseSet_trivializationAt _ _ z)).symm.trans
+    (TensorProduct.congr (LinearEquiv.refl ℂ (E z))
+      ((trivializationAt F' L z).linearEquivAt ℂ z (mem_baseSet_trivializationAt F' L z)))
+
+/-- The comparison `(E ⊗ L)(±x) ≅ E ⊗ L(±x)` on the coordinate of a pure tensor. -/
+theorem tensorSignedPointTwistEquiv_tmul (x : X) (s : Bool) (z : X) (v : E z) (l : L z) :
+    tensorSignedPointTwistEquiv F E F' L x s z (trivializationAt PT EL z ⟨z, v ⊗ₜ[ℂ] l⟩).2 =
+      TensorProduct.tmul (N := (signedPointTwistCore F' L x s).Fiber z) ℂ v
+        (trivializationAt F' L z ⟨z, l⟩).2 :=
+  -- the preferred chart of `E ⊗ L` at `z` and its inverse cancel
+  congrArg _ (LinearEquiv.symm_apply_apply ((trivializationAt PT EL z).linearEquivAt ℂ z
+    (mem_baseSet_trivializationAt _ _ z)) (v ⊗ₜ[ℂ] l))
+
+variable {x : X} {s : Bool}
+  [∀ z, TopologicalSpace (E z ⊗[ℂ] (signedPointTwistCore F' L x s).Fiber z)]
+  [∀ z, IsModuleTopology ℂ (E z ⊗[ℂ] (signedPointTwistCore F' L x s).Fiber z)]
+
+local notation "ELx" =>
+  (fun z : X ↦ E z ⊗[ℂ] VectorBundleCore.Fiber (signedPointTwistCore F' L x s) z)
+
+/-- In the preferred charts at any point, the comparison `(E ⊗ L)(±x) ≅ E ⊗ L(±x)` is the
+identity. -/
+theorem trivializationAt_tensorSignedPointTwistEquiv {a z : X}
+    (hz : z ∈ (trivializationAt PT ELx a).baseSet) (w : (signedPointTwistCore PT EL x s).Fiber z) :
+    (trivializationAt PT ELx a ⟨z, tensorSignedPointTwistEquiv F E F' L x s z w⟩).2 =
+      (trivializationAt PT (signedPointTwistCore PT EL x s).Fiber a ⟨z, w⟩).2 := by
+  classical
+  rw [tensorProduct_trivializationAt_baseSet] at hz
+  have hL : z ∈ (trivializationAt F' L a).baseSet := by
+    simpa using (mem_signedPointTwistCore_baseSet.1
+      (mem_signedPointTwistCore_trivializationAt_baseSet.1 hz.2)).1
+  let e := (trivializationAt PT EL z).linearEquivAt ℂ z
+    (mem_baseSet_trivializationAt _ _ z)
+  obtain ⟨t, rfl⟩ := e.surjective w
+  have key := signedPointTwistCore_trivializationAt_smul (F := PT)
+    (E := EL) (x := x) (s := s) (a := a) (z := z) (by
+      rw [tensorProduct_trivializationAt_baseSet]; exact ⟨hz.1, hL⟩) t 1
+  rw [one_smul, mul_one] at key
+  refine Eq.trans ?_ key.symm
+  simp only [tensorProduct_trivializationAt_apply]
+  refine LinearMap.congr_fun
+    (f := TensorProduct.inCoordinates F E F' (signedPointTwistCore F' L x s).Fiber a z a z ∘ₗ
+      (tensorSignedPointTwistEquiv F E F' L x s z).toLinearMap ∘ₗ e.toLinearMap)
+    (g := signedPointTwistFactor x s (decide (z = x)) (decide (a = x)) z •
+      TensorProduct.inCoordinates F E F' L a z a z) (TensorProduct.ext' fun v l ↦ ?_) t
+  have hl := signedPointTwistCore_trivializationAt_smul (F := F') (E := L) (x := x) (s := s) hL l 1
+  rw [one_smul, mul_one] at hl
+  refine (congrArg _ (tensorSignedPointTwistEquiv_tmul x s z v l)).trans
+    ((TensorProduct.inCoordinates_tmul_of_mem hz.1 hz.2 v _).trans ?_)
+  rw [LinearMap.smul_apply, ← map_smul, ← TensorProduct.tmul_smul,
+    TensorProduct.inCoordinates_tmul, map_smul, Trivialization.linearMapAt_apply, ite_eq_left hz.1,
+    Trivialization.linearMapAt_apply, ite_eq_left hL]
+  exact congrArg (fun u : F' ↦
+    (⟨(trivializationAt F E a ⟨z, v⟩).2 ⊗ₜ[ℂ] u⟩ : PT)) hl
+
+variable (F E F' L x s) in
+/-- The comparison `(E ⊗ L)(±x) ≅ E ⊗ L(±x)` is `C^n` on total spaces, for every `n`. -/
+theorem contMDiff_tensorSignedPointTwistEquiv {n : ℕ∞ω} :
+    ContMDiff (𝓘(ℂ).prod 𝓘(ℂ, PT)) (𝓘(ℂ).prod 𝓘(ℂ, PT)) n
+      fun p : TotalSpace PT (signedPointTwistCore PT EL x s).Fiber ↦
+        TotalSpace.mk' PT (E := ELx) p.proj
+          (tensorSignedPointTwistEquiv F E F' L x s p.proj p.snd) :=
+  contMDiff_bundleMap_of_constant_coordinates
+    (fun z ↦ tensorSignedPointTwistEquiv F E F' L x s z) (ContinuousLinearMap.id ℂ PT)
+    fun _ _ hz w ↦ trivializationAt_tensorSignedPointTwistEquiv hz.2 w
+
+end TensorFactor
 
 end TauCeti
