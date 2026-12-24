@@ -70,15 +70,15 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
   pushforward into `O[G]` along a subgroup inclusion `H ≤ G`.
 * `TauCeti.charIdempotent_mul_charIdempotent_of_ne`: over a domain, `e_χ e_ψ = 0` for `χ ≠ ψ`.
 * `TauCeti.charIdempotent_mul`: `e_χ e_ψ = δ_{χψ} e_χ`.
-* `TauCeti.sum_charIdempotent_eq_one_of_sum_inv_apply_eq_ite`: a family of characters satisfying
-  column orthogonality has character idempotents summing to `1`.
-* `TauCeti.sum_charIdempotent`: for a finite commutative group with enough roots of unity, the
-  character idempotents sum to `1`.
+* `TauCeti.sum_charIdempotent_eq_one_of_sum_inv_apply_eq_ite`: when `#H` is a unit of `O`, a
+  family of characters satisfying column orthogonality has character idempotents summing to `1`.
+* `TauCeti.sum_charIdempotent`: for a finite commutative group with enough roots of unity in
+  which `#H` is a unit, the character idempotents sum to `1`.
 * `TauCeti.completeOrthogonalIdempotents_charIdempotent`: they form a complete orthogonal family.
 * `TauCeti.sum_range_charIdempotent_pow` and
   `TauCeti.completeOrthogonalIdempotents_charIdempotent_pow`: for an injective character `χ` over
-  a domain, the idempotents of the powers `χ ^ i`, `i < #H`, sum to `1` and form a complete
-  orthogonal family.
+  a domain in which `#H` is a unit, the idempotents of the powers `χ ^ i`, `i < #H`, sum to `1`
+  and form a complete orthogonal family.
 * `TauCeti.mem_charIdempotent_smul_top_iff`: the eigencharacter criterion for the isotypic
   component `e_χ M`.
 * `TauCeti.isInternal_charIdempotent_smul_top`: the isotypic decomposition `M = ⨁_χ e_χ M`.
