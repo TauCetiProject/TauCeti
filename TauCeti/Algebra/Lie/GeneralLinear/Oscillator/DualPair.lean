@@ -61,6 +61,8 @@ degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
 ## Main results
 
 * `TauCeti.fockRowHom_single`, `TauCeti.fockColHom_single`: the images of matrix units.
+* `TauCeti.sum_fockColHom_single_self`: the trace operators `∑ E a a` of the row and column
+  actions agree.
 * `TauCeti.commute_fockRowHom_fockColHom`: the two actions commute.
 * `TauCeti.fockRowHom_single_self_one`, `TauCeti.fockColHom_single_self_one`: the weight of the
   vacuum.
@@ -274,6 +276,18 @@ theorem fockColHom_single (c d : I') :
   split_ifs with hcd
   · simp [hcd]
   · simp [hcd]
+
+/-- The trace operators `∑ E a a` of the row and the column actions on the Fock module agree:
+both are `∑ R a c L a c + n n' / 2`. -/
+theorem sum_fockColHom_single_self :
+    ∑ c, fockColHom K ε ε' (single c c 1) = ∑ a, fockRowHom K ε ε' (single a a 1) := by
+  simp only [fockColHom_single, fockRowHom_single, ite_true, sum_add_distrib, sum_const,
+    card_univ]
+  rw [sum_comm]
+  congr 1
+  rw [← Nat.cast_smul_eq_nsmul K, ← Nat.cast_smul_eq_nsmul K, smul_smul, smul_smul]
+  congr 1
+  ring
 
 /-- The Fock row action is the oscillator action of `A ⊗ 1`, shifted by `(|I'| / 2) tr A`. -/
 theorem fockRowHom_apply (A : Matrix I I K) :
