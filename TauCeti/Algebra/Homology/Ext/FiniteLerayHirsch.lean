@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Homology.Ext.Total
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
-import Mathlib.Algebra.FiveLemma
 import TauCeti.Algebra.DirectSum.Exact
+import TauCeti.Algebra.Exact.Triangle
 import TauCeti.GroupTheory.Index.Exact
 import TauCeti.Logic.Function.Basic
 
@@ -120,20 +120,6 @@ theorem lerayHirsch_comp_extClass {S : ShortComplex C} (hS : S.ShortExact) :
         (lerayHirsch Φ θ S.X₁) :=
   AddMonoidHom.ext fun w ↦ by rw [← map_of_extClass Φ hS]; exact lerayHirsch_comp Φ θ _ w
 
-/-- Two-out-of-three for a map of exact triangles of additive groups: if the vertical maps are
-bijective at two vertices, they are bijective at the third. This is the five lemma applied to
-`A₁ → A₂ → A₃ → A₁ → A₂`. -/
-private lemma bijective_of_exact_triangle {A₁ A₂ A₃ B₁ B₂ B₃ : Type*} [AddCommGroup A₁]
-    [AddCommGroup A₂] [AddCommGroup A₃] [AddCommGroup B₁] [AddCommGroup B₂] [AddCommGroup B₃]
-    {f : A₁ →+ A₂} {g : A₂ →+ A₃} {h : A₃ →+ A₁} {f' : B₁ →+ B₂} {g' : B₂ →+ B₃}
-    {h' : B₃ →+ B₁} (hfg : Function.Exact f g) (hgh : Function.Exact g h)
-    (hhf : Function.Exact h f) (hfg' : Function.Exact f' g') (hgh' : Function.Exact g' h')
-    (hhf' : Function.Exact h' f') {i₁ : A₁ →+ B₁} {i₂ : A₂ →+ B₂} {i₃ : A₃ →+ B₃}
-    (hf : f'.comp i₁ = i₂.comp f) (hg : g'.comp i₂ = i₃.comp g) (hh : h'.comp i₃ = i₁.comp h)
-    (h₁ : Function.Bijective i₁) (h₂ : Function.Bijective i₂) : Function.Bijective i₃ :=
-  AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective f g h f f' g' h' f'
-    i₁ i₂ i₃ i₁ i₂ hf hg hh hf hfg hgh hhf hfg' hgh' hhf' h₁.2 h₂ h₁ h₂.1
-
 /-- Two-out-of-three on a short exact sequence: if `lerayHirsch Φ θ` is bijective at `X₂` and `X₃`,
 it is bijective at `X₁`. -/
 theorem lerayHirsch_bijective_of_shortExact_left {S : ShortComplex C} (hS : S.ShortExact)
@@ -144,7 +130,9 @@ theorem lerayHirsch_bijective_of_shortExact_left {S : ShortComplex C} (hS : S.Sh
   obtain ⟨e₁', e₂', e₃'⟩ := TotalExt.exact_triangle (hS.map_of_exact Φ) F
   dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₂, ShortComplex.map_X₃,
     ShortComplex.map_f, ShortComplex.map_g] at e₁' e₂' e₃'
-  exact bijective_of_exact_triangle (DirectSum.exact_map_iff.mpr fun _ ↦ e₁)
+  exact Function.Exact.bijective_of_exact_triangle (A₁ := ⨁ _ : I, TotalExt S.X₃ L)
+    (A₂ := ⨁ _ : I, TotalExt S.X₂ L) (A₃ := ⨁ _ : I, TotalExt S.X₁ L)
+    (DirectSum.exact_map_iff.mpr fun _ ↦ e₁)
     (DirectSum.exact_map_iff.mpr fun _ ↦ e₂) (DirectSum.exact_map_iff.mpr fun _ ↦ e₃) e₁' e₂' e₃'
     (lerayHirsch_comp_mk₀ Φ θ S.g).symm (lerayHirsch_comp_mk₀ Φ θ S.f).symm
     (lerayHirsch_comp_extClass Φ θ hS).symm h₃ h₂
@@ -159,7 +147,9 @@ theorem lerayHirsch_bijective_of_shortExact_mid {S : ShortComplex C} (hS : S.Sho
   obtain ⟨e₁', e₂', e₃'⟩ := TotalExt.exact_triangle (hS.map_of_exact Φ) F
   dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₂, ShortComplex.map_X₃,
     ShortComplex.map_f, ShortComplex.map_g] at e₁' e₂' e₃'
-  exact bijective_of_exact_triangle (DirectSum.exact_map_iff.mpr fun _ ↦ e₃)
+  exact Function.Exact.bijective_of_exact_triangle (A₁ := ⨁ _ : I, TotalExt S.X₁ L)
+    (A₂ := ⨁ _ : I, TotalExt S.X₃ L) (A₃ := ⨁ _ : I, TotalExt S.X₂ L)
+    (DirectSum.exact_map_iff.mpr fun _ ↦ e₃)
     (DirectSum.exact_map_iff.mpr fun _ ↦ e₁) (DirectSum.exact_map_iff.mpr fun _ ↦ e₂) e₃' e₁' e₂'
     (lerayHirsch_comp_extClass Φ θ hS).symm (lerayHirsch_comp_mk₀ Φ θ S.g).symm
     (lerayHirsch_comp_mk₀ Φ θ S.f).symm h₁ h₃
@@ -174,7 +164,9 @@ theorem lerayHirsch_bijective_of_shortExact_right {S : ShortComplex C} (hS : S.S
   obtain ⟨e₁', e₂', e₃'⟩ := TotalExt.exact_triangle (hS.map_of_exact Φ) F
   dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₂, ShortComplex.map_X₃,
     ShortComplex.map_f, ShortComplex.map_g] at e₁' e₂' e₃'
-  exact bijective_of_exact_triangle (DirectSum.exact_map_iff.mpr fun _ ↦ e₂)
+  exact Function.Exact.bijective_of_exact_triangle (A₁ := ⨁ _ : I, TotalExt S.X₂ L)
+    (A₂ := ⨁ _ : I, TotalExt S.X₁ L) (A₃ := ⨁ _ : I, TotalExt S.X₃ L)
+    (DirectSum.exact_map_iff.mpr fun _ ↦ e₂)
     (DirectSum.exact_map_iff.mpr fun _ ↦ e₃) (DirectSum.exact_map_iff.mpr fun _ ↦ e₁) e₂' e₃' e₁'
     (lerayHirsch_comp_mk₀ Φ θ S.f).symm (lerayHirsch_comp_extClass Φ θ hS).symm
     (lerayHirsch_comp_mk₀ Φ θ S.g).symm h₂ h₁
