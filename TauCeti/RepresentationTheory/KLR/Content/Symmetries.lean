@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Content.Grading
 public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Basic
 public import TauCeti.RepresentationTheory.KLR.Symmetries.Grading
+public import TauCeti.RepresentationTheory.KLR.Symmetries.Restrict
 public import TauCeti.RingTheory.Idempotents.Corner.Opposite
 
 /-!
@@ -52,51 +53,39 @@ theorem strandRevEquiv_contentIdempotent (ν : I →₀ ℕ) :
     strandRevEquiv P n (contentIdempotent ν) = contentIdempotent ν := by
   rw [contentIdempotent_def, map_sum]
   simp only [strandRevEquiv_e]
-  have hcontent (i : Fin n → I) : content (i ∘ Fin.rev) = content i :=
-    content_comp_perm i Fin.revPerm
-  refine Finset.sum_nbij (· ∘ Fin.rev) (fun i hi => ?_) ?_ ?_ (fun _ _ => rfl)
-  · simpa only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, hcontent] using hi
-  · exact Fin.rev_surjective.injective_comp_right.injOn
-  · intro i hi
-    refine ⟨i ∘ Fin.rev, ?_, funext (fun r => by simp)⟩
-    simpa only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, hcontent] using hi
+  refine Finset.sum_equiv (Equiv.arrowCongr Fin.revPerm (Equiv.refl I)) (fun i => ?_)
+    (fun _ _ => rfl)
+  have hrev : (Equiv.arrowCongr Fin.revPerm (Equiv.refl I)) i = i ∘ Fin.rev := rfl
+  have hcontent : content (i ∘ Fin.rev) = content i := content_comp_perm i Fin.revPerm
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, hrev, hcontent]
 
 /-- Horizontal reflection on a fixed-content corner, as an equivalence with its opposite. -/
 def contentReverseOpEquiv (ν : I →₀ ℕ) :
     (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner ≃ₐ[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Cornerᵐᵒᵖ :=
-  let he : IsIdempotentElem (contentIdempotent (P := P) (n := n) ν) :=
-    isIdempotentElem_contentIdempotent ν
-  have hop : IsIdempotentElem (op (contentIdempotent (P := P) (n := n) ν)) := by
-    simpa only [reverseOpEquiv_contentIdempotent] using he.map (reverseOpEquiv P n)
-  (he.cornerAlgEquiv hop (reverseOpEquiv P n) (reverseOpEquiv_contentIdempotent ν)).trans
-    (he.cornerOpAlgEquiv k hop)
+  (isIdempotentElem_contentIdempotent ν).cornerAlgEquivToOpposite
+    (reverseOpEquiv P n) (reverseOpEquiv_contentIdempotent ν)
 
 /-- The underlying value of a reflected block element is its ambient reflection. -/
 @[simp]
 theorem val_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
     (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
-    (unop (contentReverseOpEquiv ν x)).val = unop (reverseOpEquiv P n x.val) := by
-  rw [contentReverseOpEquiv, AlgEquiv.trans_apply,
-    IsIdempotentElem.val_unop_cornerOpAlgEquiv_apply, IsIdempotentElem.val_cornerAlgEquiv_apply]
+    (unop (contentReverseOpEquiv ν x)).val = unop (reverseOpEquiv P n x.val) :=
+  IsIdempotentElem.val_unop_cornerAlgEquivToOpposite_apply _ _ _ x
 
 /-- Reflecting a block element twice gives the original element. -/
 @[simp]
 theorem contentReverseOpEquiv_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
     (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
-    contentReverseOpEquiv ν (unop (contentReverseOpEquiv ν x)) = op x := by
-  apply unop_injective
-  apply Subtype.ext
-  simp
+    contentReverseOpEquiv ν (unop (contentReverseOpEquiv ν x)) = op x :=
+  IsIdempotentElem.cornerAlgEquivToOpposite_unop_apply _ _ _ reverseOpEquiv_unop_reverseOpEquiv x
 
 /-- Compressing an ambient element to a block commutes with horizontal reflection. -/
 @[simp]
 theorem contentReverseOpEquiv_compress (ν : I →₀ ℕ) (x : QuiverHeckeAlgebra P n) :
     contentReverseOpEquiv ν ((isIdempotentElem_contentIdempotent ν).compress x) =
-      op ((isIdempotentElem_contentIdempotent ν).compress (unop (reverseOpEquiv P n x))) := by
-  apply unop_injective
-  apply Subtype.ext
-  simp [IsIdempotentElem.val_compress, mul_assoc]
+      op ((isIdempotentElem_contentIdempotent ν).compress (unop (reverseOpEquiv P n x))) :=
+  IsIdempotentElem.cornerAlgEquivToOpposite_compress _ _ _ x
 
 /-- Strand reversal on a fixed-content corner. -/
 def contentStrandRevEquiv (ν : I →₀ ℕ) :
@@ -179,51 +168,6 @@ theorem coe_contentStrandRevCornerPieceEquiv_apply (ν : I →₀ ℕ) (i j : Fi
       contentStrandRevEquiv ν x.val :=
   LinearEquiv.ofSubmodules_apply ..
 
-section RestrictColors
-
-variable {J : Type*} [Fintype J] [DecidableEq J] {A' : SymmetrizableDatum J}
-  {P' : Parameters A' k} (f : J ↪ I) (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j)
-
-/-- Horizontal reflection commutes with colour restriction. -/
-@[simp]
-theorem restrictColors_unop_reverseOpEquiv (x : QuiverHeckeAlgebra P n) :
-    restrictColors f hQ (unop (reverseOpEquiv P n x)) =
-      unop (reverseOpEquiv P' n (restrictColors f hQ x)) := by
-  have h : (restrictColors f hQ).op.comp (reverseOpEquiv P n).toAlgHom =
-      (reverseOpEquiv P' n).toAlgHom.comp (restrictColors f hQ) := by
-    refine hom_ext (fun i => ?_) (fun r => by simp) (fun r => by simp)
-    by_cases hi : ∀ r, i r ∈ Set.range f
-    · choose j hj using hi
-      have hji : f ∘ j = i := funext hj
-      simp [← hji]
-    · push Not at hi
-      have hzero := restrictColors_e_eq_zero f hQ (by simpa using hi)
-      simp [hzero]
-  exact congrArg unop (AlgHom.congr_fun h x)
-
-/-- Strand reversal commutes with colour restriction. -/
-@[simp]
-theorem restrictColors_strandRevEquiv (x : QuiverHeckeAlgebra P n) :
-    restrictColors f hQ (strandRevEquiv P n x) =
-      strandRevEquiv P' n (restrictColors f hQ x) := by
-  have h : (restrictColors f hQ).comp (strandRevEquiv P n).toAlgHom =
-      (strandRevEquiv P' n).toAlgHom.comp (restrictColors f hQ) := by
-    refine hom_ext (fun i => ?_) (fun r => by simp) (fun r => by simp)
-    by_cases hi : ∀ r, i r ∈ Set.range f
-    · choose j hj using hi
-      have hji : f ∘ j = i := funext hj
-      simp [← hji, Function.comp_assoc]
-    · push Not at hi
-      obtain ⟨r, hr⟩ := hi
-      have hzero := restrictColors_e_eq_zero f hQ
-        (i := i) ⟨r, fun j hj => hr ⟨j, hj⟩⟩
-      have hrev := restrictColors_e_eq_zero f hQ
-        (i := i ∘ Fin.rev) ⟨r.rev, fun j hj => hr ⟨j, by simpa using hj⟩⟩
-      simp [hzero, hrev]
-  exact AlgHom.congr_fun h x
-
-end RestrictColors
-
 end TauCeti.KLR.QuiverHeckeAlgebra
 
 namespace TauCeti.KLR.ContentQuiverHeckeAlgebra
@@ -247,6 +191,10 @@ def strandRevEquiv :
     ContentQuiverHeckeAlgebra P ν ≃ₐ[k] ContentQuiverHeckeAlgebra P ν :=
   contentStrandRevEquiv (ν.subtypeDomain (· ∈ ν.support))
 
+/-- Strand reversal on the arbitrary-colour carrier uses the corner on the support. -/
+theorem strandRevEquiv_def :
+    strandRevEquiv P ν = contentStrandRevEquiv (ν.subtypeDomain (· ∈ ν.support)) := (rfl)
+
 /-- Applying horizontal reflection twice is the identity. -/
 @[simp]
 theorem reverseOpEquiv_unop_reverseOpEquiv (x : ContentQuiverHeckeAlgebra P ν) :
@@ -258,6 +206,13 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (x : ContentQuiverHeckeAlgebra P ν) 
 theorem strandRevEquiv_strandRevEquiv (x : ContentQuiverHeckeAlgebra P ν) :
     strandRevEquiv P ν (strandRevEquiv P ν x) = x :=
   contentStrandRevEquiv_contentStrandRevEquiv _ x
+
+/-- Horizontal reflection commutes with strand reversal on the arbitrary-colour block. -/
+@[simp]
+theorem reverseOpEquiv_strandRevEquiv (x : ContentQuiverHeckeAlgebra P ν) :
+    reverseOpEquiv P ν (strandRevEquiv P ν x) =
+      op (strandRevEquiv P ν (unop (reverseOpEquiv P ν x))) :=
+  contentReverseOpEquiv_contentStrandRevEquiv _ x
 
 /-- Horizontal reflection preserves and reflects word degree on the support of the content. -/
 theorem unop_reverseOpEquiv_mem_contentGradedPiece_iff {d : ℤ}

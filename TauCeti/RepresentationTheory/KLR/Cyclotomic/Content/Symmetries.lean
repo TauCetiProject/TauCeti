@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.Content.Symmetries
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Restrict
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Symmetries.Grading
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Symmetries.Restrict
 
 /-!
 # Horizontal reflection of fixed-content cyclotomic quotients
@@ -41,42 +42,30 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 def contentReverseOpEquiv (ν : I →₀ ℕ) :
     (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner ≃ₐ[k]
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Cornerᵐᵒᵖ :=
-  let he : IsIdempotentElem (mkAlgHom (P := P) (Λ := Λ) (contentIdempotent (n := n) ν)) :=
-    isIdempotentElem_mkAlgHom_contentIdempotent ν
-  have hfix : reverseOpEquiv P n Λ (mkAlgHom (contentIdempotent ν)) =
-      op (mkAlgHom (contentIdempotent ν)) := by
-    simp [reverseOpEquiv_mkAlgHom]
-  have hop : IsIdempotentElem (op (mkAlgHom (P := P) (Λ := Λ) (contentIdempotent (n := n) ν))) := by
-    simpa only [hfix] using he.map (reverseOpEquiv P n Λ)
-  (he.cornerAlgEquiv hop (reverseOpEquiv P n Λ) hfix).trans
-    (he.cornerOpAlgEquiv k hop)
+  (isIdempotentElem_mkAlgHom_contentIdempotent ν).cornerAlgEquivToOpposite
+    (reverseOpEquiv P n Λ) (by simp [reverseOpEquiv_mkAlgHom])
 
 /-- The underlying value of a reflected block element is its ambient cyclotomic reflection. -/
 @[simp]
 theorem val_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) :
-    (unop (contentReverseOpEquiv ν x)).val = unop (reverseOpEquiv P n Λ x.val) := by
-  rw [contentReverseOpEquiv, AlgEquiv.trans_apply,
-    IsIdempotentElem.val_unop_cornerOpAlgEquiv_apply, IsIdempotentElem.val_cornerAlgEquiv_apply]
+    (unop (contentReverseOpEquiv ν x)).val = unop (reverseOpEquiv P n Λ x.val) :=
+  IsIdempotentElem.val_unop_cornerAlgEquivToOpposite_apply _ _ _ x
 
 /-- Reflecting a cyclotomic block element twice gives the original element. -/
 @[simp]
 theorem contentReverseOpEquiv_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) :
-    contentReverseOpEquiv ν (unop (contentReverseOpEquiv ν x)) = op x := by
-  apply unop_injective
-  apply Subtype.ext
-  simp
+    contentReverseOpEquiv ν (unop (contentReverseOpEquiv ν x)) = op x :=
+  IsIdempotentElem.cornerAlgEquivToOpposite_unop_apply _ _ _ reverseOpEquiv_unop_reverseOpEquiv x
 
 /-- Compressing an ambient cyclotomic element to a block commutes with horizontal reflection. -/
 @[simp]
 theorem contentReverseOpEquiv_compress (ν : I →₀ ℕ) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
     contentReverseOpEquiv ν ((isIdempotentElem_mkAlgHom_contentIdempotent ν).compress x) =
       op ((isIdempotentElem_mkAlgHom_contentIdempotent ν).compress
-        (unop (reverseOpEquiv P n Λ x))) := by
-  apply unop_injective
-  apply Subtype.ext
-  simp [IsIdempotentElem.val_compress, mul_assoc]
+        (unop (reverseOpEquiv P n Λ x))) :=
+  IsIdempotentElem.cornerAlgEquivToOpposite_compress _ _ _ x
 
 /-- The horizontal reflection of a cyclotomic block preserves and reflects each degree piece. -/
 theorem unop_contentReverseOpEquiv_mem_contentGradedPiece_iff (ν : I →₀ ℕ) {d : ℤ}
@@ -95,18 +84,6 @@ theorem contentMkAlgHom_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
   apply Subtype.ext
   simp [reverseOpEquiv_mkAlgHom]
 
-variable {J : Type*} [Fintype J] [DecidableEq J] {A' : SymmetrizableDatum J}
-  {P' : Parameters A' k} {Λ' : J → ℕ} (f : J ↪ I)
-  (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j) (hΛ : ∀ c, Λ (f c) = Λ' c)
-
-/-- Cyclotomic colour restriction commutes with horizontal reflection. -/
-@[simp]
-theorem restrictColors_unop_reverseOpEquiv (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
-    restrictColors f hQ hΛ (unop (reverseOpEquiv P n Λ x)) =
-      unop (reverseOpEquiv P' n Λ' (restrictColors f hQ hΛ x)) := by
-  obtain ⟨a, rfl⟩ := mkAlgHom_surjective x
-  simp [reverseOpEquiv_mkAlgHom, restrictColors_mkAlgHom]
-
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
 
 namespace TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
@@ -121,6 +98,11 @@ def reverseOpEquiv :
     ContentCyclotomicQuiverHeckeAlgebra P Λ ν ≃ₐ[k]
       (ContentCyclotomicQuiverHeckeAlgebra P Λ ν)ᵐᵒᵖ :=
   contentReverseOpEquiv (ν.subtypeDomain (· ∈ ν.support))
+
+/-- Cyclotomic horizontal reflection on the arbitrary-colour carrier uses the corner on the
+support. -/
+theorem reverseOpEquiv_def :
+    reverseOpEquiv P Λ ν = contentReverseOpEquiv (ν.subtypeDomain (· ∈ ν.support)) := (rfl)
 
 /-- Applying cyclotomic horizontal reflection twice is the identity. -/
 @[simp]
@@ -146,7 +128,7 @@ theorem contentMkAlgHom_unop_reverseOpEquiv (x : ContentQuiverHeckeAlgebra P ν)
         (unop (ContentQuiverHeckeAlgebra.reverseOpEquiv P ν x)) =
       unop (reverseOpEquiv P Λ ν
         (contentMkAlgHom (ν.subtypeDomain (· ∈ ν.support)) x)) := by
-  rw [ContentQuiverHeckeAlgebra.reverseOpEquiv_def, reverseOpEquiv]
+  rw [ContentQuiverHeckeAlgebra.reverseOpEquiv_def, reverseOpEquiv_def]
   exact contentMkAlgHom_unop_contentReverseOpEquiv _ x
 
 variable {J : Type*} [Fintype J] [DecidableEq J] {A' : SymmetrizableDatum J}
