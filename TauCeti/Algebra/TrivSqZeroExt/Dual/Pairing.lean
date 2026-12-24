@@ -44,7 +44,7 @@ theorem dualPairing_apply (x y : TrivSqZeroExt A (Dual k A)) :
     dualPairing k A x y = dualTrace k A (x * y) := (rfl)
 
 /-- Associativity of the product pairing. -/
-theorem dualPairing_mul (x y z : TrivSqZeroExt A (Dual k A)) :
+theorem dualPairing_mul_assoc (x y z : TrivSqZeroExt A (Dual k A)) :
     dualPairing k A (x * y) z = dualPairing k A x (y * z) := by
   rw [dualPairing_apply, dualPairing_apply, mul_assoc]
 
