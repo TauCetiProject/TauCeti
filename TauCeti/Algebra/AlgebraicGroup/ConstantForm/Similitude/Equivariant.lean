@@ -115,7 +115,10 @@ def pointsSubgroupMap (φ : A →ₐ[R] B) :
       have h := congrArg (Matrix.map · φ) hC
       rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_smul' _ _ _ (map_mul φ),
         Matrix.map_map_algebraMap, Matrix.transpose_map] at h
-      refine mem_pointsSubgroup_iff.mpr ⟨h, fun s hs ↦ ?_⟩
+      rw [MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.coe_prodMap,
+        mem_pointsSubgroup_iff, Prod.map_fst, Prod.map_snd, GeneralLinearGroup.val_map_apply,
+        Units.coe_map, RingHom.coe_coe, MonoidHom.coe_ofClass]
+      refine ⟨h, fun s hs ↦ ?_⟩
       have h' := (hS s hs).map (φ : A →+* B).mapMatrix
       rwa [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, RingHom.coe_coe,
         Matrix.map_map_algebraMap] at h'
@@ -358,7 +361,9 @@ theorem pointsMulEquiv_mapValue (φ : A →ₐ[R] B)
     pointsMulEquiv R n C S (A := B)
         (AlgHom.mapValue (H := coordinateHopfAlgebra R n C S) φ f) =
       pointsSubgroupMap R n C S φ (pointsMulEquiv R n C S (A := A) f) :=
-  Subtype.ext (ConstantFormSimilitude.quotientPointsMulEquiv_mapValue R n _ φ _ _ _ _ f)
+  Subtype.ext <| by
+    rw [coe_pointsSubgroupMap, pointsMulEquiv, pointsMulEquiv,
+      ConstantFormSimilitude.quotientPointsMulEquiv_mapValue]
 
 end Points
 
@@ -432,8 +437,8 @@ theorem multiplierKernelPointsMulEquiv_mapValue (φ : A →ₐ[R] B)
         (AlgHom.mapValue (H := multiplierKernelCoordinateHopfAlgebra R n C S) φ f) :
           pointsSubgroup R n C S B) =
       pointsSubgroupMap R n C S φ (multiplierKernelPointsMulEquiv R n C S (A := A) f) :=
-  Subtype.ext
-    (ConstantFormSimilitude.quotientMultiplierKernelPointsMulEquiv_mapValue R n _ φ _ _ _ _ f)
+  Subtype.ext <| (ConstantFormSimilitude.quotientMultiplierKernelPointsMulEquiv_mapValue
+    R n _ φ _ _ _ _ f).trans (coe_pointsSubgroupMap φ _).symm
 
 end MultiplierKernelPoints
 

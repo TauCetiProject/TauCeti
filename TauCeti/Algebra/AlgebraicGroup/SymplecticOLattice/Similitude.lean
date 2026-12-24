@@ -124,17 +124,16 @@ theorem similitudePointsEquivMatrix_similitudeMap {S : Type*} [CommRing S] (φ :
   apply Subtype.ext
   rw [EquivariantSimilitude.coe_pointsSubgroupMap, coe_similitudePointsEquivMatrix,
     coe_similitudePointsEquivMatrix]
-  refine Prod.ext (Matrix.GeneralLinearGroup.ext fun i j ↦ ?_) ?_
+  refine Prod.ext (Units.ext ?_) (Units.ext ?_)
   · have h := b.map_toMatrixAlgEquiv_baseChange φ.toIntAlgHom p.val.1.toLinearMap
       (L.similitudeMap φ p).val.1.toLinearMap fun z ↦ by
         simpa only [LinearMap.rTensor_def, LinearEquiv.coe_toLinearMap] using
           (L.similitudeMap_apply_rTensor φ p z).symm
     rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
       ← Module.Basis.coe_toGL, ← Module.Basis.coe_toGL] at h
-    exact (congrFun₂ h i j).symm
-  · have h := L.similitudeMultiplier_similitudeMap φ p
-    rw [similitudeMultiplier_apply, similitudeMultiplier_apply] at h
-    exact h
+    rw [Prod.map_fst, Matrix.GeneralLinearGroup.val_map_apply, RingHom.coe_coe, h]
+  · simp only [coe_similitudeMap, Prod.map_snd, Units.coe_map, MonoidHom.coe_ofClass,
+      RingHom.toIntAlgHom_apply]
 
 end MatrixPoints
 

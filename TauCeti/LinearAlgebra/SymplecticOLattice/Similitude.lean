@@ -237,6 +237,7 @@ private theorem mapValueAut_mem (φ : R →+* S) (p : L.similitudePoints R) :
       L.similitudePoints S := by
   have hO := (L.mem_similitudePoints_iff.mp p.property).1
   simp only [baseChangeToModuleEnd_apply] at hO
+  rw [MonoidHom.coe_prodMap, Prod.map_apply']
   refine Subgroup.mem_inf.mpr ⟨?_, L.mem_equivariantAut_iff.mpr fun a ↦ ?_⟩
   · have h := L.similitudePoints_le_similitudeGroup p.property
     rw [baseChange_def] at h ⊢
