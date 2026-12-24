@@ -104,7 +104,8 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isQuasicoherent_sheaf`: the submodule is
   quasi-coherent, and so is the quotient.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isColimit`: the quotient is the cokernel
-  of the inclusion `N ⟶ M`.
+  of the inclusion `N ⟶ M`. In particular `N ⟶ M ⟶ M / N` is exact
+  (`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.exact_ι_π`).
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isIso_desc`: an epimorphism out of `M`
   onto a quasi-coherent module whose kernel over the members of an affine open cover is the given
   submodule induces an isomorphism from the quotient.
@@ -440,6 +441,10 @@ theorem ι_π : D.ι ≫ D.π = 0 :=
 def isColimit : IsColimit (CokernelCofork.ofπ D.π D.ι_π) :=
   cokernelIsCokernel D.ι
 
+/-- The sequence `N ⟶ M ⟶ M / N` is exact. -/
+theorem exact_ι_π : (ShortComplex.mk D.ι D.π D.ι_π).Exact :=
+  ShortComplex.exact_of_g_is_cokernel _ D.isColimit
+
 /-- A morphism out of `M` killing the submodule determined by `D` factors through the quotient. -/
 def desc {P : X.Modules} (g : M ⟶ P) (hg : D.ι ≫ g = 0) : D.quotient ⟶ P :=
   cokernel.desc D.ι g hg
@@ -485,8 +490,7 @@ variable (U : M.AffineSubmoduleData)
 /-- On any open the kernel of the projection consists of the sections of the submodule. -/
 @[simp] theorem π_app_eq_zero_iff (W : X.Opens) (s : Γ(M, W)) :
     U.π.app W s = 0 ↔ s ∈ U.sections W := by
-  have hex := (ShortComplex.mk U.ι U.π U.ι_π).exact_of_g_is_cokernel U.isColimit
-  have hw := hex.map_of_mono_of_preservesKernel (sectionsFunctor W)
+  have hw := U.exact_ι_π.map_of_mono_of_preservesKernel (sectionsFunctor W)
     (inferInstanceAs (Mono U.ι)) inferInstance
   have h : Function.Exact ((sectionsFunctor W).map U.ι).hom ((sectionsFunctor W).map U.π).hom :=
     (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hw
@@ -699,10 +703,9 @@ theorem shortExact_subquotient : (ShortComplex.mk _ _ (U.inclusion_π V h)).Shor
   refine ⟨ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ (U.inclusion_π V h)
     fun g hg ↦ ?_)⟩
   have hg' := (U.comp_submoduleOf_π_eq_zero_iff V g).mp hg
-  have hex := (ShortComplex.mk U.ι U.π U.ι_π).exact_of_g_is_cokernel U.isColimit
-  refine ⟨hex.lift (g ≫ V.ι) hg', ?_⟩
+  refine ⟨U.exact_ι_π.lift (g ≫ V.ι) hg', ?_⟩
   rw [← cancel_mono V.ι, Category.assoc, inclusion_ι]
-  exact hex.lift_f _ _
+  exact U.exact_ι_π.lift_f _ _
 
 end Subquotient
 

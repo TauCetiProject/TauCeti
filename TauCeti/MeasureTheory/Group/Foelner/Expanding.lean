@@ -77,7 +77,7 @@ theorem isTemperedFoelner_image_of_subset
     IsTemperedFoelner m (fun n ↦ e n '' B) (m (L * B) / m B) := by
   have hc (n) := hb.image (e n).continuous
   have hpos (n) : 0 < m (e n '' B) := by
-    rw [ContinuousMulEquiv.measure_image_eq_mulEquivHaarChar_mul]
+    rw [m.measure_image_eq_mulEquivHaarChar_mul (e n) B]
     exact ENNReal.mul_pos (ENNReal.coe_ne_zero.mpr (mulEquivHaarChar_pos _).ne') hp.ne'
   refine ⟨hc, fun j ↦ (hc j).measurableSet, hpos, fun j ↦ (hc j).measure_lt_top,
     ENNReal.div_ne_top (hl.mul hb).measure_lt_top.ne hp.ne', ?_,

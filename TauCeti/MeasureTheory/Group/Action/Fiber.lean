@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Group.Action
+import TauCeti.MeasureTheory.Group.Integral
 
 /-!
 # Fiber bounds for measure-preserving actions
@@ -36,10 +37,7 @@ theorem ae_ae_smul_of_ae {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
     [SMul H X] [MeasurableSMul₂ H X] (m : Measure H) [SFinite m] {μ : Measure X} [SFinite μ]
     [SMulInvariantMeasure H X μ] {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) :
     ∀ᵐ x ∂μ, ∀ᵐ u ∂m, p (u • x) := by
-  have hq : QuasiMeasurePreserving (fun q : X × H ↦ q.2 • q.1) (μ.prod m) μ :=
-    QuasiMeasurePreserving.prod_of_left
-      (measurable_snd.smul measurable_fst).aemeasurable
-      (Filter.Eventually.of_forall fun u ↦ (measurePreserving_smul u μ).quasiMeasurePreserving)
+  have hq := TauCeti.quasiMeasurePreserving_smul_prod μ m
   exact Measure.ae_ae_of_ae_prod (hq.ae hp)
 
 section
@@ -52,15 +50,10 @@ variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
 function times the measure of the window. -/
 theorem lintegral_setLIntegral_smul [SFinite m] {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (B : Set H) :
     (∫⁻ x, ∫⁻ u in B, f (u • x) ∂m ∂μ) = m B * ∫⁻ x, f x ∂μ := by
-  have hcongr : (fun x ↦ ∫⁻ u in B, f (u • x) ∂m) =ᵐ[μ]
-      (fun x ↦ ∫⁻ u in B, hf.mk f (u • x) ∂m) := by
-    filter_upwards [ae_ae_smul_of_ae m hf.ae_eq_mk] with x hx
-    exact lintegral_congr_ae (ae_restrict_of_ae hx)
-  rw [lintegral_congr_ae hcongr, lintegral_congr_ae hf.ae_eq_mk]
-  have hm : Measurable (fun p : X × H ↦ hf.mk f (p.2 • p.1)) :=
-    hf.measurable_mk.comp (measurable_snd.smul measurable_fst)
-  rw [lintegral_lintegral_swap hm.aemeasurable]
-  simp_rw [fun u : H ↦ (measurePreserving_smul u μ).lintegral_comp hf.measurable_mk]
+  have hm : AEMeasurable (Function.uncurry fun x u ↦ f (u • x)) (μ.prod (m.restrict B)) :=
+    hf.comp_quasiMeasurePreserving (TauCeti.quasiMeasurePreserving_smul_prod μ (m.restrict B))
+  rw [lintegral_lintegral_swap hm]
+  simp_rw [fun u : H ↦ (measurePreserving_smul u μ).lintegral_comp' hf]
   rw [setLIntegral_const, mul_comm]
 
 end

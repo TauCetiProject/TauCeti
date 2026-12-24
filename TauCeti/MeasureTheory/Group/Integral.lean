@@ -277,6 +277,18 @@ end LIntegral
 
 section ActionFubini
 
+/-- For an invariant measure on `X`, the map `(x, g) ↦ g • x` preserves null sets
+under preimage for any s-finite measure on the parameters. -/
+@[to_additive quasiMeasurePreserving_vadd_prod
+/-- For an invariant measure on `X`, the map `(x, g) ↦ g +ᵥ x` preserves null sets
+under preimage for any s-finite measure on the parameters. -/]
+theorem quasiMeasurePreserving_smul_prod {G X : Type*} [MeasurableSpace G] [MeasurableSpace X]
+    [SMul G X] [MeasurableSMul₂ G X] (μ : Measure X) [SFinite μ] (ν : Measure G) [SFinite ν]
+    [SMulInvariantMeasure G X μ] :
+    QuasiMeasurePreserving (fun p : X × G ↦ p.2 • p.1) (μ.prod ν) μ :=
+  .prod_of_left (measurable_snd.smul measurable_fst).aemeasurable
+    (.of_forall fun g ↦ (measurePreserving_smul g μ).quasiMeasurePreserving)
+
 variable {G X E : Type*} [MeasurableSpace G] [MeasurableSpace X] [Group G] [MulAction G X]
   [MeasurableSMul₂ G X] {μ : Measure X} [SFinite μ] [SMulInvariantMeasure G X μ]
   {ν : Measure G} [IsFiniteMeasure ν] [NormedAddCommGroup E] {F : X → E}
@@ -288,9 +300,7 @@ integrable for `μ.prod ν`. -/
 integrable for `μ.prod ν`. -/]
 theorem integrable_smul_prod (hF : Integrable F μ) :
     Integrable (fun p : X × G => F (p.2 • p.1)) (μ.prod ν) := by
-  have hqmp : QuasiMeasurePreserving (fun p : X × G => p.2 • p.1) (μ.prod ν) μ :=
-    .prod_of_left (measurable_snd.smul measurable_fst).aemeasurable
-      (.of_forall fun g => (measurePreserving_smul g μ).quasiMeasurePreserving)
+  have hqmp := quasiMeasurePreserving_smul_prod μ ν
   refine (integrable_prod_iff' (hF.1.comp_quasiMeasurePreserving hqmp)).2
     ⟨ae_of_all _ fun g => (measurePreserving_smul g μ).integrable_comp_of_integrable hF, ?_⟩
   exact (integrable_const (∫ x, ‖F x‖ ∂μ)).congr

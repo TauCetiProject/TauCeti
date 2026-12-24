@@ -32,7 +32,7 @@ public section
 open Filter MeasureTheory Set
 open scoped Pointwise ENNReal Topology
 
-namespace MeasureTheory
+namespace TauCeti.MeasureTheory
 
 variable {H : Type*} [Group H] [TopologicalSpace H] [MeasurableSpace H]
 
@@ -127,4 +127,4 @@ theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f
 
 end IsDoublingFamily
 
-end MeasureTheory
+end TauCeti.MeasureTheory

@@ -31,7 +31,7 @@ public section
 open Filter MeasureTheory Set
 open scoped Pointwise ENNReal Topology symmDiff
 
-namespace MeasureTheory.IsDoublingFamily
+namespace TauCeti.MeasureTheory.IsDoublingFamily
 
 variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
   [MulAction H X] [MeasurableSMul₂ H X] {m : Measure H}
@@ -76,7 +76,8 @@ private theorem finite_bound {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ
 
 /-- The weak maximal bound for nonnegative functions. The transfer cost c bounds the
 volume ratio for a compact test set K that can depend on the last index N. -/
-theorem maximal_ineq_lintegral (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
+theorem maximal_ineq_of_exists_measure_mul_le (μ : Measure X) [SFinite μ]
+    [SMulInvariantMeasure H X μ]
     {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (r : ℝ≥0∞) {c : ℝ≥0∞}
     (hc : ∀ N, ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F N * K) ≤ c * m K) :
     r * μ {x | ∃ n, r * m (F n) < ∫⁻ u in F n, f (u • x) ∂m} ≤
@@ -123,7 +124,7 @@ theorem maximal_ineq_of_tendsto_measure_mul_symmDiff
   apply ge_of_tendsto ht
   filter_upwards [self_mem_nhdsWithin] with c hc
   rw [← mul_assoc c D, mul_comm c D]
-  refine h.maximal_ineq_lintegral μ hf r fun n ↦ ?_
+  refine h.maximal_ineq_of_exists_measure_mul_le μ hf r fun n ↦ ?_
   have h1 := mem_of_mem_nhds (h.mem_nhds_one n)
   obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_of_tendsto
     (F := fun j ↦ F (j + i)) ((hF _ (h.isCompact n) h1).comp (tendsto_add_atTop_nat i)) c hc
@@ -145,4 +146,4 @@ theorem maximal_ineq_integral_of_tendsto_measure_mul_symmDiff
   rintro x ⟨j, hj⟩
   exact ⟨j, hj.trans_le (eNorm_integral_le_lintegral_eNorm _)⟩
 
-end MeasureTheory.IsDoublingFamily
+end TauCeti.MeasureTheory.IsDoublingFamily

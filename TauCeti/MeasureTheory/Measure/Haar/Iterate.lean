@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -139,15 +139,10 @@ variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [LocallyCompactSpace H] [MeasurableSpace H] [BorelSpace H]
   (m : Measure H) [m.IsHaarMeasure] [m.Regular]
 
-/-- The Haar measure of the image is the original measure times the Haar factor. -/
-theorem measure_image_eq_mulEquivHaarChar_mul (d : H ≃ₜ* H) (A : Set H) :
-    m (d '' A) = (mulEquivHaarChar d : ℝ≥0∞) * m A := by
-  simpa only [Function.iterate_one, pow_one] using measure_image_iterate_mulEquiv m d A 1
-
 /-- An automorphism scales the Haar measures of all sets by the same factor. -/
 theorem measure_image_div_measure_image (d : H ≃ₜ* H) (S B : Set H) :
     m (d '' S) / m (d '' B) = m S / m B := by
-  rw [measure_image_eq_mulEquivHaarChar_mul, measure_image_eq_mulEquivHaarChar_mul,
+  rw [m.measure_image_eq_mulEquivHaarChar_mul d S, m.measure_image_eq_mulEquivHaarChar_mul d B,
     ENNReal.mul_div_mul_left _ _ (ENNReal.coe_ne_zero.mpr
       (mulEquivHaarChar_pos d).ne') ENNReal.coe_ne_top]
 
