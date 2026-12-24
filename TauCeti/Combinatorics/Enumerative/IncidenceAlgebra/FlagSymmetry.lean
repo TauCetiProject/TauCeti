@@ -156,39 +156,6 @@ section Eulerian
 variable {P : Type*} [PartialOrder P] [BoundedOrder P] [DecidableEq P] [LocallyFiniteOrder P]
   [GradeMinOrder ℕ P]
 
-/-- For a set `V` of grades strictly between `0` and the grade of `⊤`, the flag f-vector at `V`
-counts the chains from `⊥` to `⊤` that have exactly the grades `V` strictly between. -/
-private theorem flagF_eq_card_chainsBetween {V : Finset ℕ} (hV : V ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
-    flagF P V = #{C ∈ chainsBetween (⊥ : P) ⊤ |
-      C.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P)) = V} := by
-  classical
-  have hbot : ∀ {C : Finset P}, ⊥ ∈ C ↔ 0 ∈ C.image (grade ℕ) := fun {C} => by
-    simp only [mem_image, ← bot_eq_zero, grade_eq_bot_iff, exists_eq_right]
-  have htop : ∀ {C : Finset P}, ⊤ ∈ C ↔ grade ℕ (⊤ : P) ∈ C.image (grade ℕ) := fun {C} =>
-    ⟨mem_image_of_mem _, fun h => by
-      obtain ⟨y, hy, hyt⟩ := mem_image.1 h
-      exact le_top.eq_of_not_lt (fun hlt => (grade_strictMono hlt).ne hyt) ▸ hy⟩
-  have hle : ∀ {C : Finset P}, ∀ i ∈ C.image (grade ℕ), i ≤ grade ℕ (⊤ : P) := fun i hi => by
-    obtain ⟨y, -, rfl⟩ := mem_image.1 hi
-    exact grade_mono le_top
-  rw [← flagF_insert_grade (x := (⊤ : P)) (fun _ => Or.inl le_top),
-    ← flagF_insert_grade (x := (⊥ : P)) (fun _ => Or.inr bot_le), flagF_eq_natCard,
-    grade_bot, bot_eq_zero, Nat.subtype_card]
-  intro C
-  rw [mem_filter, mem_chainsBetween, hbot, htop]
-  constructor
-  · rintro ⟨⟨-, hC, h0, hn⟩, hCV⟩
-    refine ⟨hC, ?_⟩
-    ext i
-    have hi : i ∈ C.image (grade ℕ) ∧ i ∈ Ioo 0 (grade ℕ (⊤ : P)) ↔ i ∈ V := by
-      rw [← hCV, mem_inter]
-    have := hle (C := C) i
-    grind
-  · rintro ⟨hC, hCV⟩
-    refine ⟨⟨fun y _ => mem_Icc.2 ⟨bot_le, le_top⟩, hC, by simp [hCV], by simp [hCV]⟩, ?_⟩
-    rw [hCV, insert_inter_of_notMem (by simp), insert_inter_of_notMem (by simp),
-      inter_eq_left.2 hV]
-
 /-- Let `D` be a chain from `⊥` to `⊤`, and `T` a set of natural numbers. If every element of `T` is
 the grade of an element of `D` other than `⊥` and `⊤`, then exactly one chain `C ⊆ D` from `⊥` to
 `⊤` has exactly the grades `T` strictly between; otherwise there is none. -/
@@ -240,35 +207,6 @@ private theorem card_chainsBetween_subset {D : Finset P} (hD : D ∈ chainsBetwe
     rintro C - ⟨rfl, hCD⟩
     exact hT (inter_subset_inter_right (image_subset_image hCD))
 
-/-- The sign of a chain `D` from `⊥` to `⊤`, in terms of its grades strictly between `0` and the
-grade of `⊤`. -/
-private theorem neg_one_pow_card_sdiff_image_grade (hpos : 0 < grade ℕ (⊤ : P)) {D : Finset P}
-    (hD : D ∈ chainsBetween (⊥ : P) ⊤) :
-    (-1 : ℤ) ^ #(Ioo 0 (grade ℕ (⊤ : P)) \ (D.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P)))) =
-      (-1) ^ grade ℕ (⊤ : P) * (-1) ^ (#D - 1) := by
-  obtain ⟨-, hDch, hbD, htD⟩ := mem_chainsBetween.1 hD
-  have hcard : #(D.image (grade ℕ)) = #D := card_image_of_injOn <|
-    hDch.injOn_of_strictMonoOn ((grade_strictMono : StrictMono (grade ℕ : P → ℕ)).strictMonoOn _)
-  have h0 : 0 ∈ D.image (grade ℕ) := mem_image.2 ⟨⊥, hbD, by simp⟩
-  have h1 : grade ℕ (⊤ : P) ∈ (D.image (grade ℕ)).erase 0 :=
-    mem_erase.2 ⟨hpos.ne', mem_image_of_mem _ htD⟩
-  have hI : D.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P)) =
-      ((D.image (grade ℕ)).erase 0).erase (grade ℕ (⊤ : P)) := by
-    ext i
-    have hi : i ∈ D.image (grade ℕ) → i ≤ grade ℕ (⊤ : P) := fun hi => by
-      obtain ⟨y, -, rfl⟩ := mem_image.1 hi
-      exact grade_mono le_top
-    simp only [mem_inter, mem_erase, mem_Ioo]
-    grind
-  have h2 := card_erase_add_one h1
-  have h3 := card_erase_add_one h0
-  have h4 := card_sdiff_add_card_eq_card
-    (inter_subset_right : D.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P)) ⊆ _)
-  rw [Nat.card_Ioo] at h4
-  rw [← hI] at h2
-  rw [← pow_add, neg_one_pow_congr]
-  grind
-
 /-- **Linear relations between the entries of the flag f-vector of an Eulerian poset.** Let `P` be
 an Eulerian poset of rank `n`, that is, `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`, where
 `ρ = grade ℕ` and `n = ρ(⊤)`. Then for every `T ⊆ {1, …, n - 1}`, the sum of
@@ -280,17 +218,13 @@ theorem sum_Icc_neg_one_pow_mul_flagF
       (-1 : ℤ) ^ #(Ioo 0 (grade ℕ (⊤ : P)) \ V) * flagF P V = flagF P T := by
   classical
   set n := grade ℕ (⊤ : P) with hn
-  rcases Nat.eq_zero_or_pos n with h0 | hpos
-  · have hI : Ioo 0 n = ∅ := by simp [h0]
-    rw [hI, subset_empty] at hT
-    simp [hI, hT]
   calc _ = ∑ V ∈ Icc T (Ioo 0 n), ∑ D ∈ chainsBetween (⊥ : P) ⊤ with
         D.image (grade ℕ) ∩ Ioo 0 n = V, (-1 : ℤ) ^ n * (-1) ^ (#D - 1) := by
         refine sum_congr rfl fun V hV => ?_
         rw [flagF_eq_card_chainsBetween (mem_Icc.1 hV).2, mul_comm, ← nsmul_eq_mul, ← sum_const]
         refine sum_congr rfl fun D hD => ?_
         rw [← (mem_filter.1 hD).2]
-        exact neg_one_pow_card_sdiff_image_grade hpos (mem_filter.1 hD).1
+        exact neg_one_pow_card_sdiff_image_grade (mem_filter.1 hD).1
     _ = ∑ D ∈ chainsBetween (⊥ : P) ⊤,
         ∑ C ∈ chainsBetween (⊥ : P) ⊤ with C.image (grade ℕ) ∩ Ioo 0 n = T ∧ C ⊆ D,
           (-1 : ℤ) ^ n * (-1) ^ (#D - 1) := by
