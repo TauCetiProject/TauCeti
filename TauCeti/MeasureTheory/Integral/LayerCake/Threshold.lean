@@ -68,9 +68,10 @@ theorem lintegral_rpow_le_add_of_measure_lt_le_rpow_mul {α β : Type*} [Measura
           ENNReal.ofReal t ^ a * ENNReal.ofReal (t ^ (δ - 1)) := by
         rw [ENNReal.ofReal_rpow_of_pos ht, ← ENNReal.ofReal_mul (by positivity),
           ← Real.rpow_add ht, add_sub_assoc]
-      have hlt := h t.toNNReal (Real.toNNReal_pos.2 ht) htt
+      have hlt := h t.toNNReal (Real.toNNReal_pos.2 ht)
+      rw [ENNReal.ofNNReal_toNNReal] at hlt
       calc _ ≤ A * ENNReal.ofReal t ^ a * m {y | c * ENNReal.ofReal t < g y} *
-              ENNReal.ofReal (t ^ (δ - 1)) := mul_le_mul_left hlt _
+              ENNReal.ofReal (t ^ (δ - 1)) := mul_le_mul_left (hlt htt) _
         _ = A * F₁ t := by
           simp only [F₁, ENNReal.lt_div_iff_mul_lt (.inr ENNReal.ofReal_ne_top)
             (.inr (ENNReal.ofReal_pos.2 ht).ne'), mul_comm _ c, hpow]

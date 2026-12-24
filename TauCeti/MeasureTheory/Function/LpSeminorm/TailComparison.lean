@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Integral.LayerCake.Threshold
 
 /-!
 # Comparing `Lᵖ` seminorms through tails
@@ -54,20 +54,13 @@ theorem eLpNorm_le_rpow_inv_mul_of_measure_lt_le (hf : AEStronglyMeasurable f μ
       (measure_eq_zero_iff_ae_notMem.1 hnull').mono fun x hx ↦ ?_
     rwa [← ofReal_norm, ENNReal.ofReal_le_iff_le_toReal hD, ← not_lt]
   have hr := ENNReal.toReal_pos hp₀ hp
-  have htail : Measurable fun t : ℝ ↦
-      ν {x | t < ‖g x‖} * ENNReal.ofReal (t ^ (p.toReal - 1)) :=
-    (Antitone.measurable fun s t hst ↦ measure_mono fun x hx ↦ hst.trans_lt hx).mul
-      (measurable_id.pow_const _).ennreal_ofReal
   have hint : ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ ≤ C * ∫⁻ x, ‖g x‖ₑ ^ p.toReal ∂ν := by
-    simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le]
-    rw [lintegral_rpow_eq_lintegral_meas_lt_mul _ (Filter.Eventually.of_forall
-        fun _ ↦ norm_nonneg _) hf.norm.aemeasurable hr,
-      lintegral_rpow_eq_lintegral_meas_lt_mul _ (Filter.Eventually.of_forall
-        fun _ ↦ norm_nonneg _) hg.norm.aemeasurable hr, mul_left_comm,
-      ← lintegral_const_mul _ htail]
-    refine mul_le_mul' le_rfl (setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_)
-    rw [← mul_assoc]
-    exact mul_le_mul' (h t ht.le) le_rfl
+    have hmain := lintegral_rpow_le_add_of_measure_lt_le_rpow_mul (n := μ) (m := ν)
+      (f := ‖f ·‖ₑ) (g := ‖g ·‖ₑ) hg.eNorm (a := 0) (δ := p.toReal) hr.le (by simpa using hr)
+      (A := C) (c := 1) (t₀ := 0) fun t ht _ ↦ by
+        simpa [ENNReal.rpow_zero, one_mul, ← ofReal_norm, ← ENNReal.coe_nnreal_eq t,
+          ENNReal.ofReal_coe_nnreal] using h t (by positivity)
+    simpa [ENNReal.zero_rpow_of_pos hr, ENNReal.div_one] using hmain
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hf,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hg, one_div,
     ← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le)]
