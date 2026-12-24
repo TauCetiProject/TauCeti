@@ -228,6 +228,56 @@ theorem ruelleOperator_apply_pos {x : sftOneSided A} (hx : ∃ i, A i (x.val 0))
   rw [ruelleOperator_apply_eq_sum_preimage]
   exact Finset.sum_pos (fun y _ ↦ mul_pos (Real.exp_pos _) (hf y)) ⟨sftCons i x hi, by simp⟩
 
+/-- The functions `L^n 1` are nonnegative. -/
+theorem ruelleOperator_pow_one_apply_nonneg (n : ℕ) (x : sftOneSided A) :
+    0 ≤ (ruelleOperator A φ ^ n) 1 x :=
+  ContinuousMap.le_def.1 (ruelleOperator_pow_nonneg φ n
+    (ContinuousMap.le_def.2 fun _ ↦ zero_le_one)) x
+
+/-- The iterates of the Ruelle operator are monotone. -/
+theorem ruelleOperator_pow_mono (n : ℕ) {f g : C(sftOneSided A, ℝ)} (h : f ≤ g) :
+    (ruelleOperator A φ ^ n) f ≤ (ruelleOperator A φ ^ n) g :=
+  ContinuousMap.le_def.2 fun x ↦ by
+    simp only [ruelleOperator_pow_apply]
+    exact Finset.sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left (h y) (Real.exp_pos _).le
+
+/-- For `f ≥ 0`, the summand of a preimage `y` of `x` in the formula for `(L^n f) x` is at most
+`(L^n f) x`. -/
+theorem exp_birkhoffSum_mul_le_ruelleOperator_pow_apply (n : ℕ) {f : C(sftOneSided A, ℝ)}
+    (hf : 0 ≤ f) {x y : sftOneSided A} (hy : (sftShift A)^[n] y = x) :
+    Real.exp (birkhoffSum (sftShift A) φ n y) * f y ≤ (ruelleOperator A φ ^ n) f x := by
+  rw [ruelleOperator_pow_apply]
+  exact Finset.single_le_sum
+    (f := fun y ↦ Real.exp (birkhoffSum (sftShift A) φ n y) * f y)
+    (fun z _ ↦ mul_nonneg (Real.exp_pos _).le (hf z)) (by simpa using hy)
+
+omit [DiscreteTopology α] [Fintype α] in
+/-- The Birkhoff sums over `n` steps of a continuous potential are bounded by `n ‖φ‖`. -/
+theorem abs_birkhoffSum_sftShift_le [CompactSpace (sftOneSided A)] (n : ℕ) (y : sftOneSided A) :
+    |birkhoffSum (sftShift A) φ n y| ≤ n * ‖φ‖ := by
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  refine (Finset.sum_le_card_nsmul _ _ ‖φ‖ fun k _ ↦ φ.norm_coe_le_norm _).trans_eq ?_
+  rw [Finset.card_range, nsmul_eq_mul]
+
+/-- For `f ≥ 0`, the value `(L^n f) x` is at least `exp (-n ‖φ‖) f y` for every preimage `y` of `x`
+under the `n`-th iterate of the shift. -/
+theorem exp_neg_mul_norm_mul_le_ruelleOperator_pow_apply (n : ℕ) {f : C(sftOneSided A, ℝ)}
+    (hf : 0 ≤ f) {x y : sftOneSided A} (hy : (sftShift A)^[n] y = x) :
+    Real.exp (-(n * ‖φ‖)) * f y ≤ (ruelleOperator A φ ^ n) f x := by
+  refine le_trans ?_ (exp_birkhoffSum_mul_le_ruelleOperator_pow_apply φ n hf hy)
+  exact mul_le_mul_of_nonneg_right
+    (Real.exp_le_exp.2 (abs_le.1 (abs_birkhoffSum_sftShift_le φ n y)).1) (hf y)
+
+/-- If `x` has a preimage under the `n`-th iterate of the shift, then `(L^n f) x > 0` for every
+strictly positive `f`. -/
+theorem ruelleOperator_pow_apply_pos (n : ℕ) {x : sftOneSided A}
+    (hx : ∃ y, (sftShift A)^[n] y = x) {f : C(sftOneSided A, ℝ)} (hf : ∀ y, 0 < f y) :
+    0 < (ruelleOperator A φ ^ n) f x := by
+  obtain ⟨y, hy⟩ := hx
+  exact (mul_pos (Real.exp_pos _) (hf y)).trans_le
+    (exp_birkhoffSum_mul_le_ruelleOperator_pow_apply φ n (ContinuousMap.le_def.2
+      fun z ↦ (hf z).le) hy)
+
 /-- Pointwise, `|L^n f| ≤ ‖f‖ L^n 1`. -/
 theorem abs_ruelleOperator_pow_apply_le (n : ℕ) (x : sftOneSided A) :
     |(ruelleOperator A φ ^ n) f x| ≤ (ruelleOperator A φ ^ n) 1 x * ‖f‖ := by
