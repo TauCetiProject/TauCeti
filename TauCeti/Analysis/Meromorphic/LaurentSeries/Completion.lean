@@ -58,6 +58,7 @@ theorem mem_jetFiltration_iff_coeff (n : ℕ) (x : orderGE a b) :
 
 variable {a b}
 
+@[simp]
 theorem laurentSeries_mem_lattice_iff (x : meromorphicGerms K a) :
     laurentSeries a x ∈ LaurentSeries.lattice K K b ↔ x ∈ orderGE a b := by
   rw [LaurentSeries.mem_lattice_iff_le_orderTop, orderTop_laurentSeries, mem_orderGE]
@@ -131,6 +132,7 @@ theorem jetLaurentQuotientEquiv_symm_mk_laurentSeriesOrderGE (n : ℕ) (s : orde
 
 /-- A single term lifts to the corresponding meromorphic monomial. This also applies
 above the window, where the resulting class vanishes. -/
+@[simp]
 theorem jetLaurentQuotientEquiv_symm_mk_single (n : ℕ) {k : ℤ} (hk : b ≤ k) (c : K) :
     (jetLaurentQuotientEquiv a b n).symm
       (Submodule.Quotient.mk ⟨single k c, LaurentSeries.single_mem_lattice hk c⟩) =
