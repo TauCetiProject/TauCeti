@@ -39,13 +39,6 @@ open Filter Set Topology TopologicalSpace
 
 variable {U V : Opens ℂ}
 
-/-- Near a point of `U`, the zero extension agrees with every function agreeing with `f` on
-`U`. -/
-private theorem extend_eventuallyEq {f : holomorphicFunctions U} {g : ℂ → ℂ}
-    (hg : ∀ z : U, g z = f.val z) {z : ℂ} (hz : z ∈ U) : extend f =ᶠ[𝓝 z] g := by
-  filter_upwards [U.isOpen.mem_nhds hz] with w hw
-  rw [extend_apply _ ⟨w, hw⟩, hg ⟨w, hw⟩]
-
 /-- The complex derivative of a holomorphic function on `U`, as a continuous complex-linear
 endomorphism of `holomorphicFunctions U` for the compact-open topology. -/
 noncomputable def derivCLM (U : Opens ℂ) :
@@ -60,9 +53,9 @@ noncomputable def derivCLM (U : Opens ℂ) :
   map_smul' c f := by
     apply Subtype.ext
     ext z
-    have h : extend (c • f) =ᶠ[𝓝 (z : ℂ)] c • extend f :=
-      extend_eventuallyEq (fun w => by simp) z.property
-    simp [h.deriv_eq, deriv_const_smul_field]
+    have h : EqOn (extend (c • f)) (c • extend f) U := fun w hw => by
+      simp [extend_apply _ ⟨w, hw⟩]
+    simp [h.deriv U.isOpen z.property, deriv_const_smul_field]
   cont := by
     refine continuous_iff_continuousAt.mpr fun f => tendsto_iff_tendstoLocallyUniformlyOn.mpr ?_
     have h := (tendsto_iff_tendstoLocallyUniformlyOn.mp (tendsto_id (x := 𝓝 f))).deriv
@@ -100,11 +93,11 @@ theorem derivCLM_eq_iff {f g : holomorphicFunctions U} :
 /-- The derivative may be computed from any ambient holomorphic representative. -/
 @[simp]
 theorem derivCLM_of (g : ℂ → ℂ) (hg : DifferentiableOn ℂ g U) :
-    derivCLM U (of U g hg) = of U (deriv g) (hg.deriv U.isOpen) :=
-  derivCLM_eq_iff.mpr fun z => by
-    rw [of_apply]
-    exact ((hg.differentiableAt (U.isOpen.mem_nhds z.property)).hasDerivAt).congr_of_eventuallyEq
-      (extend_eventuallyEq (fun w => (of_apply g hg w).symm) z.property)
+    derivCLM U (of U g hg) = of U (deriv g) (hg.deriv U.isOpen) := by
+  apply Subtype.ext
+  ext z
+  rw [derivCLM_apply, of_apply]
+  exact Set.EqOn.deriv (fun _ hw => extend_of hg hw) U.isOpen z.property
 
 /-- Constant functions have derivative zero. -/
 @[simp]
@@ -121,10 +114,12 @@ theorem derivCLM_one : derivCLM U 1 = 0 := by
 
 /-- The coordinate function has derivative one. -/
 @[simp]
-theorem derivCLM_coordinate : derivCLM U (coordinate U) = 1 :=
-  derivCLM_eq_iff.mpr fun z => by
-    simpa using (hasDerivAt_id (z : ℂ)).congr_of_eventuallyEq
-      (extend_eventuallyEq (f := coordinate U) (fun w => (coordinate_apply w).symm) z.property)
+theorem derivCLM_coordinate : derivCLM U (coordinate U) = 1 := by
+  apply Subtype.ext
+  ext z
+  have h : EqOn (extend (coordinate U)) id U := fun w hw => by
+    simp [extend_apply _ ⟨w, hw⟩]
+  simp [h.deriv U.isOpen z.property]
 
 /-- The Leibniz rule. -/
 @[simp]
@@ -139,12 +134,11 @@ theorem derivCLM_mul (f g : holomorphicFunctions U) :
 /-- Differentiation commutes with restriction to a smaller open set. -/
 @[simp]
 theorem derivCLM_restrict (h : V ≤ U) (f : holomorphicFunctions U) :
-    derivCLM V (restrict h f) = restrict h (derivCLM U f) :=
-  derivCLM_eq_iff.mpr fun z => by
-    rw [← extend_apply, extend_restrict h _ z.property]
-    refine (hasDerivAt_extend f (h z.property)).congr_of_eventuallyEq ?_
-    filter_upwards [V.isOpen.mem_nhds z.property] with w hw
-    exact extend_restrict h f hw
+    derivCLM V (restrict h f) = restrict h (derivCLM U f) := by
+  apply Subtype.ext
+  ext z
+  rw [derivCLM_apply, restrict_apply, derivCLM_apply]
+  exact Set.EqOn.deriv (fun _ hw => extend_restrict h f hw) V.isOpen z.property
 
 /-- The chain rule for precomposition along a holomorphic map from `U` into `V`. -/
 theorem derivCLM_comp (f : holomorphicFunctions U) (hf : MapsTo (extend f) U V)
@@ -167,7 +161,7 @@ theorem derivCLM_pow_apply (n : ℕ) (f : holomorphicFunctions U) (z : U) :
   | zero => simp
   | succ n ih =>
     rw [Function.iterate_succ_apply, ih, iteratedDeriv_succ']
-    exact Filter.EventuallyEq.iteratedDeriv_eq n
-      (extend_eventuallyEq (fun w => (derivCLM_apply f w).symm) z.property)
+    exact Set.EqOn.iteratedDeriv_of_isOpen (fun _ hw => extend_derivCLM f hw) U.isOpen n
+      z.property
 
 end TauCeti.HolomorphicFunctions
