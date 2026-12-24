@@ -39,6 +39,10 @@ Mathlib's pointwise action on ideals and on valuation subrings, and records its 
   `IsDedekindDomain.HeightOneSpectrum.setOf_under_asIdeal_eq_eq_orbit`,
   `IsDedekindDomain.HeightOneSpectrum.setOf_under_eq_eq_orbit`: orbits are the fibres of
   contraction.
+* `IsDedekindDomain.HeightOneSpectrum.eq_of_inv_pow_smul_mem`,
+  `IsDedekindDomain.HeightOneSpectrum.exists_inv_pow_smul_mem`: for `σ` generating `G` and a set
+  `V` of places meeting each fibre once, on which `G` acts freely, every place above a place below
+  `V` is `σ ^ i` of a place of `V` for exactly one `i < orderOf σ`.
 
 ## References
 
@@ -156,6 +160,34 @@ theorem setOf_under_eq_eq_orbit [Finite G] [SMulCommClass G A R] [Algebra.IsInva
     (w : HeightOneSpectrum R) :
     {w' : HeightOneSpectrum R | w'.under A = w.under A} = MulAction.orbit G w :=
   Set.ext fun _ ↦ (mem_orbit_iff_under_eq (A := A) (G := G)).symm
+
+/-- Let `G` act freely on a set `V` of places of `R` that meets each fibre of `under A` at most
+once. Then for `σ : G`, at most one `σ ^ i` with `i < orderOf σ` carries a place of `V` to `u`. -/
+theorem eq_of_inv_pow_smul_mem [SMulCommClass G A R] {σ : G} {V : Set (HeightOneSpectrum R)}
+    (hV_inj : Set.InjOn (under A) V) (h_free : ∀ v ∈ V, ∀ τ : G, τ • v = v → τ = 1)
+    {u : HeightOneSpectrum R} {i j : ℕ} (hi : i < orderOf σ) (hj : j < orderOf σ)
+    (hui : (σ ^ i)⁻¹ • u ∈ V) (huj : (σ ^ j)⁻¹ • u ∈ V) : i = j := by
+  have h_eq : (σ ^ i)⁻¹ • u = (σ ^ j)⁻¹ • u := hV_inj hui huj (by rw [under_smul, under_smul])
+  have h1 : ((σ ^ j)⁻¹ * σ ^ i) • ((σ ^ i)⁻¹ • u) = (σ ^ i)⁻¹ • u := by
+    rw [mul_smul, smul_inv_smul, h_eq]
+  have h2 := h_free _ hui _ h1
+  rw [inv_mul_eq_one, pow_inj_mod, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at h2
+  exact h2.symm
+
+/-- Let a finite group `G` act on a domain `R` with invariants `A`, and let `σ` generate `G`. Then
+every place of `R` above a place below `V` is `σ ^ i` of a place of `V`, for some `i` below the
+order of `σ`. -/
+theorem exists_inv_pow_smul_mem [Finite G] [SMulCommClass G A R] [Algebra.IsInvariant A R G]
+    {σ : G} (hgen : ∀ τ : G, τ ∈ Subgroup.zpowers σ) {V : Set (HeightOneSpectrum R)}
+    {u : HeightOneSpectrum R} (hu : u.under A ∈ under A '' V) :
+    ∃ i < orderOf σ, (σ ^ i)⁻¹ • u ∈ V := by
+  obtain ⟨v, hv, hvu⟩ := hu
+  obtain ⟨τ, hτ⟩ :=
+    MulAction.mem_orbit_iff.1 ((mem_orbit_iff_under_eq (A := A) (G := G)).2 hvu.symm)
+  obtain ⟨i, hi⟩ := (Submonoid.mem_powers_iff _ _).1 (mem_powers_iff_mem_zpowers.2 (hgen τ))
+  refine ⟨i % orderOf σ, Nat.mod_lt _ (orderOf_pos σ), ?_⟩
+  rw [pow_mod_orderOf, hi, ← hτ, inv_smul_smul]
+  exact hv
 
 end IsDomain
 
