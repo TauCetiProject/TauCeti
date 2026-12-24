@@ -210,7 +210,7 @@ of permutations of `Fin n` with descent set inside `S`, multiplied by the factor
 theorem alphaDescent_mul_prod_factorial :
     alphaDescent n (((c.boundaries.map Fin.valEmbedding).erase 0).erase n) *
       (c.blocks.map Nat.factorial).prod = n.factorial := by
-  rw [← natCard_perm_strictMonoOn_levels_mul_prod_factorial c.index_mono,
+  rw [← natCard_perm_strictMonoOn_levels_mul_prod_factorial c.index,
     ← Fin.prod_univ_fun_getElem, alphaDescent_def, ← Fintype.card_subtype,
     ← Nat.card_eq_fintype_card]
   simp only [descentSubset_subset_erase_boundaries_iff,

@@ -129,7 +129,7 @@ theorem natCard_isMinimalCosetRep_inv_typeA {p : ℕ} (hp : p ≤ n + 1) :
     (P.typeAWeylGroupEquiv b e he).toEquiv).subtypeEquiv
       fun w ↦ isMinimalCosetRep_iff_levelParabolicSet P b e he (p := p) (u := w⁻¹))
   have hcount := natCard_perm_strictMonoOn_levels_mul_prod_factorial
-    (monotone_twoBlockPartition (m := n + 1) p)
+    (twoBlockPartition (n + 1) p)
   have h₀ : #{a : Fin (n + 1) | twoBlockPartition (n + 1) p a = 0} = p :=
     (Fintype.card_subtype _).symm.trans (card_twoBlockPartition_zero hp)
   have h₁ : #{a : Fin (n + 1) | twoBlockPartition (n + 1) p a = 1} = n + 1 - p :=
