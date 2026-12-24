@@ -14,9 +14,9 @@ import Mathlib.MeasureTheory.Function.Jacobian
 /-!
 # Support and singularity of multivariate log-normal laws
 
-For positive semidefinite log-covariance `S`, the multivariate log-normal law is concentrated
-on the coordinatewise exponential of the affine space `m + range S`. Its topological support
-is the ambient closure of this image. The closure matters: exponentiation can approach the
+For every matrix `S` as log-covariance, the multivariate log-normal law is concentrated on the
+coordinatewise exponential of the affine space `m + range S`. If `S` is positive semidefinite,
+its topological support is the ambient closure of this image. The closure matters: exponentiation can approach the
 boundary of the positive orthant along unbounded sequences in the Gaussian affine space.
 
 When `S` is not positive definite, the law is singular relative to ambient Euclidean volume.
@@ -37,8 +37,7 @@ namespace TauCeti.Probability
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A multivariate log-normal vector is almost surely the exponential of a point in the
-affine range of its log-covariance. If the log-covariance is not positive semidefinite, the law is
-the point mass at the exponential of the log-mean, which is such a point. -/
+affine range of its log-covariance, for every matrix `S`. -/
 theorem ae_mem_exp_affineRange_multivariateLogNormalMeasure (m : EuclideanSpace ℝ ι)
     (S : Matrix ι ι ℝ) :
     ∀ᵐ x ∂multivariateLogNormalMeasure m S,
@@ -50,12 +49,9 @@ theorem ae_mem_exp_affineRange_multivariateLogNormalMeasure (m : EuclideanSpace 
   have he := hf.measurableEmbedding (PiLp.exp_injective 2)
   have hm := he.measurableSet_image' <| (AffineSubspace.mk' m
     (LinearMap.range S.toEuclideanLin)).isClosed_of_finiteDimensional.measurableSet
-  by_cases hS : S.PosSemidef
-  · rw [multivariateLogNormalMeasure_def]
-    exact (ae_map_iff he.measurable.aemeasurable hm).2 <|
-      (ae_mem_affineRange_multivariateGaussian hS m).mono fun _ hx ↦ mem_image_of_mem _ hx
-  · rw [multivariateLogNormalMeasure_of_not_posSemidef m hS]
-    exact (mem_ae_dirac_iff hm).2 (mem_image_of_mem _ (AffineSubspace.self_mem_mk' m _))
+  rw [multivariateLogNormalMeasure_def]
+  exact (ae_map_iff he.measurable.aemeasurable hm).2 <|
+    (ae_mem_affineRange_multivariateGaussian m S).mono fun _ hx ↦ mem_image_of_mem _ hx
 
 /-- The topological support of a multivariate log-normal law is the closure of the
 exponential image of its Gaussian affine support, including singular and zero covariances. -/
