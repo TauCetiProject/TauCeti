@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.Module.Finsupp
+public import TauCeti.Algebra.Bialgebra.Module.Pi
 public import TauCeti.Algebra.HopfAlgebra.Module.Regular
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 
@@ -27,11 +28,17 @@ modules on the right, and, for a bijective antipode, on the left as well. This i
 the maps factoring through projective modules a tensor ideal of the category of all modules,
 the starting point of the stable category of a finite-dimensional Hopf algebra.
 
+The same isomorphism shows that `P ⊗ M` is finitely generated over `H` when `P` is finitely
+generated over `H` and `M` is finitely generated over `R`
+(`TauCeti.BialgebraModule.finite_tensor_left`).
+
 ## Main declarations
 
 * `TauCeti.BialgebraModule.projective_tensor_left`,
   `TauCeti.BialgebraModule.projective_tensor_right`: tensoring a projective module with a module
   projective over `R` on either side gives a projective module.
+* `TauCeti.BialgebraModule.finite_tensor_left`: tensoring a finitely generated module with a module
+  finitely generated over `R` on the right gives a finitely generated module.
 
 ## References
 
@@ -89,5 +96,26 @@ theorem projective_tensor_right (hS : Function.Bijective (antipode R : H →ₗ[
   rw [← tensorMap_comp, hs, LinearMap.id_comp, tensorMap_id]
 
 end Projective
+
+section Finite
+
+variable {P : Type*} [AddCommMonoid P] [Module R P] [Module H P] [IsScalarTower R H P]
+
+/-- The coproduct tensor product `P ⊗ M` of a finitely generated `H`-module `P` with a module `M`
+that is finitely generated over the base is finitely generated over `H`. -/
+instance finite_tensor_left [Module.Finite H P] [Module.Finite R M] :
+    Module.Finite H (Tensor R H P M) := by
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' H P
+  -- `P ⊗ M` is a quotient of `Hⁿ ⊗ M`, a finite power of `H ⊗ M ≅ H ⊗[R] M`.
+  have : Module.Finite H (Tensor R H H M) := .equiv (regularTensorEquiv R H M).symm
+  have : Module.Finite H (Tensor R H (Fin n → H) M) :=
+    .equiv (piLeft R H (fun _ ↦ H) M).symm
+  refine .of_surjective (tensorMap R H f LinearMap.id) fun x ↦ ?_
+  obtain ⟨y, hy⟩ := LinearMap.rTensor_surjective M (g := f.restrictScalars R) hf
+    (tensorEquiv R H P M x)
+  exact ⟨(tensorEquiv R H _ M).symm y,
+    (tensorEquiv R H P M).injective (by simpa [LinearMap.rTensor] using hy)⟩
+
+end Finite
 
 end TauCeti.BialgebraModule

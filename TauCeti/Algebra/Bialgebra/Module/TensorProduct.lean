@@ -658,10 +658,6 @@ theorem trivialEquiv_counitMap (h : H) :
     trivialEquiv R H (counitMap R H h) = Coalgebra.counit (R := R) h :=
   (trivialEquiv R H).apply_symm_apply _
 
-/-- The trivial module is finitely generated over `H`, since it is finite over the base. -/
-instance : Module.Finite H (Trivial R H) :=
-  Module.Finite.of_restrictScalars_finite R H (Trivial R H)
-
 variable (M : Type*) [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
 
 /-- On a pure tensor with a trivial factor, the coproduct action is the counit contraction
