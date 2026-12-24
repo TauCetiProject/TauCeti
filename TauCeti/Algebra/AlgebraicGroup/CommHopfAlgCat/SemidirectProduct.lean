@@ -32,8 +32,9 @@ algebra-valued points.
   equivariant homomorphisms of the factors; on tensor products it is the tensor product of their
   coordinate maps (`TauCeti.GrpObj.Action.coordinateAlgEquiv_coordinateMap`), and on points it acts
   componentwise (`TauCeti.GrpObj.Action.pointMulEquiv_mapDomain_coordinateMap`). It is functorial
-  (`TauCeti.GrpObj.Action.coordinateMap_id`, `TauCeti.GrpObj.Action.coordinateMap_comp`) and
-  compatible with the factor inclusions (`TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInl`,
+  (`TauCeti.GrpObj.Action.coordinateMap_id`,
+  `TauCeti.GrpObj.Action.coordinateMap_comp_coordinateMap`) and compatible with the factor
+  inclusions (`TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInl`,
   `TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInr`).
 
 ## See also
@@ -274,7 +275,7 @@ theorem coordinateMap_id
 /-- Induced coordinate morphisms compose: the composite is induced by the composites on the
 factors. -/
 @[reassoc (attr := simp)]
-theorem coordinateMap_comp {H'' K'' : _root_.CommHopfAlgCat.{u} k}
+theorem coordinateMap_comp_coordinateMap {H'' K'' : _root_.CommHopfAlgCat.{u} k}
     {A'' : GrpObj.Action (CommHopfAlgCat.grpObj K'') (CommHopfAlgCat.grpObj H'')}
     {e' : K' ⟶ K''} {f' : H' ⟶ H''}
     (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =

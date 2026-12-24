@@ -113,7 +113,7 @@ theorem exists_openSubgroup_lift (hf : IsIsogeny f) {Γ : Type*} [Group Γ] [Top
     [NonarchimedeanGroup Γ] (σ : Γ →ₜ* WithConv (H₁ →ₐ[k] K)) :
     ∃ (U : OpenSubgroup Γ) (σ' : U →ₜ* WithConv (H₂ →ₐ[k] K)),
       ∀ u : U, BialgHom.mapDomain f.hom (σ' u) = σ u :=
-  MonoidHom.exists_openSubgroup_lift_of_isLocalHomeomorph hf.isLocalHomeomorph_mapDomain σ
+  hf.isLocalHomeomorph_mapDomain.exists_openSubgroup_lift σ
 
 section Galois
 

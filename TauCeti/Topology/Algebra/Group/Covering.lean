@@ -32,8 +32,9 @@ its source as a central extension of the compact group `G ⧸ f.ker` by a discre
   `AddMonoidHom.isCoveringMap_of_isLocalHomeomorph_of_surjective`.
 * `MonoidHom.isLocallyInjective_of_isDiscrete_ker`: a homomorphism with discrete kernel is locally
   injective.
-* `MonoidHom.exists_openSubgroup_lift_of_isLocalHomeomorph`: a continuous homomorphism from a
-  nonarchimedean group lifts through a local homeomorphism on an open subgroup.
+* `IsLocalHomeomorph.exists_openSubgroup_lift`: a continuous homomorphism from a nonarchimedean
+  group lifts through a local homeomorphism on an open subgroup, with its additive counterpart
+  `IsLocalHomeomorph.exists_openAddSubgroup_lift`.
 * `IsLocalHomeomorph.continuous_inv_of_monoidHom`: a group with continuous multiplication that
   maps by a homomorphism and local homeomorphism to a group with continuous inversion has
   continuous inversion, with its additive counterpart
@@ -83,6 +84,27 @@ theorem isLocallyInjective_of_isDiscrete_ker [IsTopologicalGroup G] {M : Type*} 
   refine mul_inv_eq_one.1 (hinj (a * b⁻¹) ?_ ⟨a * x⁻¹, ⟨b * x⁻¹, hb, by simp⟩, ha⟩)
   rw [MonoidHom.mem_ker, map_mul, hab, ← map_mul, mul_inv_cancel, map_one]
 
+variable [IsTopologicalGroup G]
+
+/-- A surjective local-homeomorphism homomorphism is a covering map. -/
+@[to_additive /-- A surjective local-homeomorphism additive homomorphism is a covering map. -/]
+theorem isCoveringMap_of_isLocalHomeomorph_of_surjective (f : G →* K)
+    (hlocal : IsLocalHomeomorph f) (hsurj : Surjective f) : IsCoveringMap f := by
+  have hq : IsOpenQuotientMap f := ⟨hsurj, hlocal.continuous, hlocal.isOpenMap⟩
+  exact (hq.isQuotientMap.isQuotientCoveringMap_of_isDiscrete_ker_monoidHom
+    (f.isDiscrete_ker_of_isLocalHomeomorph hlocal)).isCoveringMap
+
+/-- The kernel of a homomorphism that is a local homeomorphism is central when the source is
+preconnected. -/
+@[to_additive /-- The kernel of an additive homomorphism that is a local homeomorphism is central
+when the source is preconnected. -/]
+theorem ker_le_center_of_isLocalHomeomorph [PreconnectedSpace G] (f : G →* K)
+    (hf : IsLocalHomeomorph f) : f.ker ≤ Subgroup.center G :=
+  have := f.discreteTopology_ker_of_isLocalHomeomorph hf
+  f.ker.le_center_of_discreteTopology
+
+end MonoidHom
+
 /-- **Lifting over an open subgroup.** A continuous homomorphism `φ` from a nonarchimedean group,
 for instance a profinite group, to the target of a homomorphism `p` that is a local homeomorphism
 lifts through `p` on an open subgroup. By `IsLocallyInjective.isOpen_eqLocus` two such lifts agree
@@ -90,9 +112,9 @@ on a smaller open subgroup. -/
 @[to_additive /-- A continuous additive homomorphism `φ` from a nonarchimedean additive group to the
 target of an additive homomorphism `p` that is a local homeomorphism lifts through `p` on an open
 additive subgroup. -/]
-theorem exists_openSubgroup_lift_of_isLocalHomeomorph {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-    [NonarchimedeanGroup Γ] [ContinuousMul G] {p : G →* K} (hp : IsLocalHomeomorph p)
-    (φ : Γ →ₜ* K) :
+theorem IsLocalHomeomorph.exists_openSubgroup_lift {G K Γ : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousMul G] [Group K] [TopologicalSpace K] [Group Γ] [TopologicalSpace Γ]
+    [NonarchimedeanGroup Γ] {p : G →* K} (hp : IsLocalHomeomorph p) (φ : Γ →ₜ* K) :
     ∃ (U : OpenSubgroup Γ) (ψ : U →ₜ* G), ∀ u : U, p (ψ u) = φ u := by
   obtain ⟨e, h1e, hpe⟩ := hp 1
   have h1t : φ 1 ∈ e.target := by simpa [← hpe] using e.map_source h1e
@@ -117,27 +139,6 @@ theorem exists_openSubgroup_lift_of_isLocalHomeomorph {Γ : Type*} [Group Γ] [T
     rw [← hpe, map_mul, hs _ (hUt u), hs _ (hUt v), ← map_mul]
     exact mod_cast hs _ (hUt (u * v))
   · exact hsc.comp_continuous continuous_subtypeVal hUt
-
-variable [IsTopologicalGroup G]
-
-/-- A surjective local-homeomorphism homomorphism is a covering map. -/
-@[to_additive /-- A surjective local-homeomorphism additive homomorphism is a covering map. -/]
-theorem isCoveringMap_of_isLocalHomeomorph_of_surjective (f : G →* K)
-    (hlocal : IsLocalHomeomorph f) (hsurj : Surjective f) : IsCoveringMap f := by
-  have hq : IsOpenQuotientMap f := ⟨hsurj, hlocal.continuous, hlocal.isOpenMap⟩
-  exact (hq.isQuotientMap.isQuotientCoveringMap_of_isDiscrete_ker_monoidHom
-    (f.isDiscrete_ker_of_isLocalHomeomorph hlocal)).isCoveringMap
-
-/-- The kernel of a homomorphism that is a local homeomorphism is central when the source is
-preconnected. -/
-@[to_additive /-- The kernel of an additive homomorphism that is a local homeomorphism is central
-when the source is preconnected. -/]
-theorem ker_le_center_of_isLocalHomeomorph [PreconnectedSpace G] (f : G →* K)
-    (hf : IsLocalHomeomorph f) : f.ker ≤ Subgroup.center G :=
-  have := f.discreteTopology_ker_of_isLocalHomeomorph hf
-  f.ker.le_center_of_discreteTopology
-
-end MonoidHom
 
 /-- A group with continuous multiplication that maps by a homomorphism and local homeomorphism to a
 group with continuous inversion has continuous inversion. -/

@@ -41,7 +41,7 @@ theorem IsLocalHomeomorph.exists_intermediateField_lift {G Q : Type*} [Group G]
     (hp : IsLocalHomeomorph p) (σ : Gal(M/K) →ₜ* Q) :
     ∃ E : IntermediateField K M, FiniteDimensional K E ∧
       ∃ σ' : E.fixingSubgroup →ₜ* G, ∀ γ : E.fixingSubgroup, p (σ' γ) = σ γ := by
-  obtain ⟨U, σ', hσ'⟩ := MonoidHom.exists_openSubgroup_lift_of_isLocalHomeomorph hp σ
+  obtain ⟨U, σ', hσ'⟩ := hp.exists_openSubgroup_lift σ
   obtain ⟨E, hE, hEU⟩ := (krullTopology_mem_nhds_one_iff K M U).mp U.mem_nhds_one
   exact ⟨E, hE, σ'.comp ⟨Subgroup.inclusion hEU, continuous_inclusion hEU⟩, fun γ ↦ hσ' _⟩
 
