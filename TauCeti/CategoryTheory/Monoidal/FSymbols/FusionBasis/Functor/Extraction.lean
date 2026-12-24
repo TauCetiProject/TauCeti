@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasisFunctor.Basic
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Basic
 
 /-! # Extraction under linear monoidal embeddings
 
