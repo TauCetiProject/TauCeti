@@ -94,6 +94,10 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   `f · π` moves to the law whose density is `f` averaged against the kernel.
 * `ProbabilityTheory.Kernel.IsReversible.withDensity_ofReal_bind`: the same for a Markov kernel and
   an integrable, almost everywhere nonnegative real density.
+* `ProbabilityTheory.Kernel.IsReversible.comp_restrict`: under detailed balance, the part of `π` on
+  a set `A` moves to the law with density `x ↦ κ x A`.
+* `ProbabilityTheory.Kernel.IsReversible.setLIntegral_comp_self`: under detailed balance, the mass
+  returning to `A` after two steps is the integral of `κ x A ^ 2`.
 * `ProbabilityTheory.Kernel.IsReversible.integral_mul_integral_comm`: a Markov kernel satisfying
   detailed balance with respect to a finite measure `π` is symmetric on `L²(π)`.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -323,6 +327,26 @@ theorem IsReversible.withDensity_bind {κ : Kernel α α} [IsFiniteKernel κ] {�
     by_cases hx : x ∈ B <;> simp [hx]
   rw [hleft, hright, ← h.measurePreserving_swap.lintegral_comp hfB]
   simp only [Prod.fst_swap, Prod.snd_swap, mul_comm]
+
+/-- Under detailed balance with respect to `π`, the part of `π` on a measurable set `A` moves to the
+law with density `x ↦ κ x A`: the mass flowing from `A` into a set is the mass flowing back.
+Neither the measure nor the kernel need be finite. -/
+theorem IsReversible.comp_restrict {κ : Kernel α α} {π : Measure α} (h : κ.IsReversible π)
+    {A : Set α} (hA : MeasurableSet A) :
+    κ ∘ₘ π.restrict A = π.withDensity fun x ↦ κ x A := by
+  ext B hB
+  rw [Measure.bind_apply hB κ.aemeasurable, withDensity_apply _ hB, h hA hB]
+
+/-- Under detailed balance with respect to `π`, the mass of the two-step transitions from a
+measurable set `A` back to itself is the integral of `κ x A ^ 2`. -/
+theorem IsReversible.setLIntegral_comp_self {κ : Kernel α α} {π : Measure α}
+    (h : κ.IsReversible π) {A : Set α} (hA : MeasurableSet A) :
+    ∫⁻ x in A, (κ ∘ₖ κ) x A ∂π = ∫⁻ x, κ x A ^ 2 ∂π := by
+  have hκA := κ.measurable_coe hA
+  simp_rw [Kernel.comp_apply' _ _ _ hA]
+  rw [← Measure.lintegral_bind κ.aemeasurable hκA.aemeasurable, h.comp_restrict hA,
+    lintegral_withDensity_eq_lintegral_mul _ hκA hκA]
+  simp_rw [Pi.mul_apply, sq]
 
 /-- Under a Markov kernel satisfying detailed balance with respect to a finite measure `π`, the
 law `h · π`, for an integrable `h` that is almost everywhere nonnegative, moves to
