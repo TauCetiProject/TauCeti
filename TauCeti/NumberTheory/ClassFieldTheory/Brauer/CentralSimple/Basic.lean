@@ -89,13 +89,12 @@ theorem brauerGroupEquivBr_crossedProductClass (c : TwoCocycle K L) :
     simp [AlgEquiv.autCongr_apply]
   have hres (g : AbsoluteGaloisGroup K) :
       σ.equivFieldRange.autCongr.symm.toMonoidHom (AlgEquiv.restrictNormalHom σ.fieldRange g) =
-        σ.restrictNormalHom g := by
-    ext x
-    refine σ.injective ?_
-    have h := congrArg Subtype.val (hf (AlgEquiv.restrictNormalHom σ.fieldRange g) x)
-    rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
-      AlgHom.equivFieldRange_apply_coe, AlgHom.equivFieldRange_apply_coe] at h
-    exact h.trans (σ.restrictNormalHom_commutes g x).symm
+        σ.restrictNormalHom g :=
+    (σ.restrictNormalHom_eq_iff.2 fun x ↦ by
+      have h := congrArg Subtype.val (hf (AlgEquiv.restrictNormalHom σ.fieldRange g) x)
+      rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
+        AlgHom.equivFieldRange_apply_coe, AlgHom.equivFieldRange_apply_coe] at h
+      exact h.symm).symm
   -- Read `c` on the image of `L` in the separable closure, and compare the inflated cocycles.
   rw [← BrauerGroup.crossedProductClass_comap σ.equivFieldRange.autCongr.symm.toMonoidHom
       σ.equivFieldRange.toAlgHom hf c,

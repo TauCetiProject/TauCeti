@@ -116,11 +116,8 @@ theorem cyclic_toFun_autCongr {M : Type*} [CommRing M] [Algebra K M] (e : L ≃�
       (ψ : Additive (M ≃ₐ[K] M) →+ AddCircle (1 : ℚ))
       (h : ψ (.ofMul (e.autCongr g)) = χ (.ofMul g)) :
       characterCarry ψ (e.autCongr σ) (e.autCongr τ) = characterCarry χ σ τ := by
-    have hχ : ψ.comp e.autCongr.toMonoidHom.toAdditive = χ := by
-      refine AddMonoidHom.ext fun ρ ↦ ?_
-      obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 (hg ρ.toMul)
-      rw [← ofMul_toMul ρ, ← hn, ofMul_zpow, map_zsmul, map_zsmul]
-      exact congrArg (n • ·) h
+    have hχ : ψ.comp e.autCongr.toMonoidHom.toAdditive = χ :=
+      (AddMonoidHom.eq_iff_eq_on_generator (g := Additive.ofMul g) (fun ρ ↦ hg ρ.toMul) _ _).2 h
     rw [← hχ]
     exact (characterCarry_comp ψ e.autCongr.toMonoidHom σ τ).symm
   simp only [cyclic, MonoidHom.coe_mk, OneHom.coe_mk]

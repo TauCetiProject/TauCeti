@@ -70,9 +70,8 @@ for `u` of infinite order, is one of `±u^{±1}`.
 * `Subgroup.ne_one_of_mem_zpowers`, with its additive form `AddSubgroup.ne_zero_of_mem_zmultiples`:
   a subgroup `⟨c⟩` containing a nontrivial element has `c ≠ 1`
 * `Subgroup.commute_of_zpowers_eq_top`: a generator of a cyclic group commutes with every element
-* `Subgroup.mem_zpowers_apply_of_surjective`, with its additive form
-  `AddSubgroup.mem_zmultiples_apply_of_surjective`: a surjective homomorphism carries a generator
-  to a generator
+* `Subgroup.mem_zpowers_apply_of_surjective`: a surjective homomorphism carries a generator to a
+  generator
 * `Subgroup.zpowers_inf_top_prod_bot_eq_bot_iff`: `⟨(σ, τ)⟩ ⊓ (G × 1) = 1` iff
   `orderOf σ ∣ orderOf τ`
 * `Subgroup.zpowers_pow_inf`, with its additive form `AddSubgroup.zmultiples_nsmul_inf`:
@@ -421,10 +420,7 @@ theorem commute_of_zpowers_eq_top {G : Type*} [Group G] {g : G} (hg : zpowers g 
   (mem_centralizer_singleton_iff.1 (zpowers_le_centralizer_singleton g (hg ▸ mem_top h))).symm
 
 /-- A surjective homomorphism `f : G → H` carries a generator `g` of `G` to the generator `f g` of
-`H`. -/
-@[to_additive
-  /-- A surjective homomorphism `f : G → H` of additive groups carries a generator `g` of `G` to the
-  generator `f g` of `H`. -/]
+`H`. For additive groups this is `TauCeti.zmultiples_apply_eq_top_of_surjective`. -/
 theorem mem_zpowers_apply_of_surjective {G H F : Type*} [Group G] [Group H] [FunLike F G H]
     [MonoidHomClass F G H] {f : F} (hf : Function.Surjective f) {g : G} (hg : ∀ a, a ∈ zpowers g)
     (b : H) : b ∈ zpowers (f g) := by
