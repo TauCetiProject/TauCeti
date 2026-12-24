@@ -134,9 +134,7 @@ private theorem isAffine_pi_left [IsAffine S] {ι : Type*} [Finite ι] (V : ι �
   let e := Over.ConstructProducts.conesEquiv S F
   have hc : IsLimit ((Etale.forget S).mapCone (limit.cone (Discrete.functor V))) :=
     isLimitOfPreserves (Etale.forget S) (limit.isLimit _)
-  have hc' : IsLimit (e.inverse.obj ((Etale.forget S).mapCone (limit.cone (Discrete.functor V)))) :=
-    (Cone.isLimitEquivIsTerminal _).symm
-      ((Cone.isLimitEquivIsTerminal _ hc).isTerminalObj e.inverse)
+  have hc' := IsLimit.ofRightAdjoint e.toAdjunction hc
   have : ∀ j, IsAffine ((Over.ConstructProducts.widePullbackDiagramOfDiagramOver S F).obj j) := by
     rintro (_ | j)
     · exact ‹IsAffine S›
