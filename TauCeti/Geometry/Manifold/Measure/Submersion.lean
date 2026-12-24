@@ -40,6 +40,8 @@ constant map `ℝ → ℝ` has the non-null preimage `ℝ` of a point.
   null preimages of null sets.
 * `Manifold.IsSubmersion.isNullSet_preimage`, `Manifold.IsSubmersion.tendsto_ae`: a submersion has
   null preimages of null sets, and pulls back the almost-everywhere filter.
+* `TauCeti.isNullSet_preimage_snd_iff`: for `M` nonempty, a subset of `N` is null exactly when its
+  preimage under the projection `M × N → N` is null.
 * `TauCeti.IsNullSet.inter_preimage_of_surjective_mfderiv`: the same for a map that is `C¹` on an
   open set, at the points where its differential is surjective, between finite-dimensional
   manifolds with boundaryless source.
@@ -118,6 +120,36 @@ almost everywhere on `N`, it holds at `f x` for almost every `x` in `M`. -/
 theorem _root_.Manifold.IsSubmersion.tendsto_ae (hf : Manifold.IsSubmersion I J n f)
     (hn : 1 ≤ n) : Tendsto f (TauCeti.Manifold.ae I M) (TauCeti.Manifold.ae J N) := fun _ ht ↦
   TauCeti.Manifold.mem_ae_iff.2 <| hf.isNullSet_preimage hn (TauCeti.Manifold.mem_ae_iff.1 ht)
+
+omit [IsManifold J 1 N] in
+/-- **Null sets and projections.** If `M` is nonempty, a set `s ⊆ N` is null exactly when its
+preimage `M × s` under the second projection is null in `M × N`. -/
+theorem isNullSet_preimage_snd_iff [Nonempty M] [FiniteDimensional ℝ E'] :
+    IsNullSet (I.prod J) ((Prod.snd : M × N → N) ⁻¹' s) ↔ IsNullSet J s := by
+  let μ : Measure E := (Module.finBasis ℝ E).addHaar
+  let ν : Measure E' := (Module.finBasis ℝ E').addHaar
+  rw [isNullSet_iff_of_isAddHaarMeasure (μ.prod ν), isNullSet_iff_of_isAddHaarMeasure ν]
+  -- In a product chart, the image of `M × s` is the product of the chart target of `M` with the
+  -- chart image of `s`.
+  have himage (x : M) (y : N) : extChartAt (I.prod J) (x, y) ''
+      (Prod.snd ⁻¹' s ∩ (extChartAt (I.prod J) (x, y)).source) =
+      (extChartAt I x '' (extChartAt I x).source) ×ˢ
+        (extChartAt J y '' (s ∩ (extChartAt J y).source)) := by
+    rw [extChartAt_prod, PartialEquiv.prod_source, PartialEquiv.prod_coe, prod_image_image_eq]
+    congr 1
+    ext p
+    simp only [mem_inter_iff, mem_preimage, mem_prod]
+    tauto
+  -- The chart target of `M` is not null, since the chart source has nonempty interior.
+  have hne (x : M) : μ (extChartAt I x '' (extChartAt I x).source) ≠ 0 := fun h ↦ by
+    have hx : IsNullSet I (chartAt H x).source :=
+      isNullSet_of_measure_extend_image_eq_zero subset_rfl (IsManifold.chart_mem_maximalAtlas x) μ
+        (by rwa [← extChartAt_source I x])
+    have := hx.interior_eq_empty
+    rw [(chartAt H x).open_source.interior_eq] at this
+    exact this.subset (mem_chart_source H x)
+  simp only [Prod.forall, himage, Measure.prod_prod, mul_eq_zero, hne, false_or]
+  exact ⟨fun h y ↦ h (Classical.arbitrary M) y, fun h _ y ↦ h y⟩
 
 /-- Let `f` be `C¹` on an open set `U` of a manifold with boundaryless finite-dimensional model,
 and let `s` be null. If the differential of `f` is surjective at each point of `U` mapped into
