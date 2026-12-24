@@ -22,10 +22,13 @@ a resolution saddle on indexed circle tensors.
 More generally, if only one circle of `t` passes through each crossing at which `s` and `t`
 differ, the circle of a half-edge in `s` determines its circle in `t`
 (`TauCeti.PDCode.coarseningResolvedCircleMap`). This compares states two crossings apart around a
-face of the cube of resolutions.
+face of the cube of resolutions. When two changed crossings share exactly one source
+circle, the saddle fibres determine the unique compatible pair without a common source.
 
 ## References
 
+* D. Bar-Natan, *Khovanov’s homology for tangles and cobordisms*, Geom. Topol. 9 (2005),
+  §2.6 and Proposition 3.4, for the geometric saddle-square context.
 * M. Khovanov, *A categorification of the Jones polynomial*, Duke Math. J. 101 (2000), §2.
 -/
 
@@ -203,6 +206,80 @@ theorem card_resolvedCircle_of_saddle (hc : s c ≠ t c)
   · have hts : ∀ j, j ≠ c → t j = s j := fun j hj ↦ (hst j hj).symm
     exact D.card_resolvedCircle_source_eq_target_add_one hts
       (D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hts hc.symm ht) ht
+
+private theorem saddleResolvedCircleMap_eq_iff_of_circlesAt_pair
+    {A B : D.CrossingCircle s} (hp : D.circlesAt s c = {A, B})
+    (X Y : D.ResolvedCircle s) :
+    D.saddleResolvedCircleMap hst ht X = D.saddleResolvedCircleMap hst ht Y ↔
+      X = Y ∨ (X = .inl A ∨ X = .inl B) ∧ (Y = .inl A ∨ Y = .inl B) := by
+  cases X <;> cases Y <;> simp [D.saddleCircleMap_eq_iff hst ht, hp]
+
+/-- When the incident source pairs share just one circle, a pair of intermediate circles
+has a common source exactly when their final images agree and the pair is different from
+the two images of the unshared circles that avoid the respective first saddles. The two
+exceptional circles have the same final image. -/
+theorem saddleResolvedCircleMap_shared_circle_lifting
+    {v u : Fin n → Bool} {d : Fin n}
+    (hsv : ∀ j, j ≠ d → s j = v j) (hv : #(D.circlesAt v d) = 1)
+    (htu : ∀ j, j ≠ d → t j = u j) (hu₁ : #(D.circlesAt u d) = 1)
+    (hvu : ∀ j, j ≠ c → v j = u j) (hu₂ : #(D.circlesAt u c) = 1)
+    {A B C : D.CrossingCircle s}
+    (hc : D.circlesAt s c = {A, B}) (hd : D.circlesAt s d = {B, C})
+    (hab : A ≠ B) (hbc : B ≠ C) (hac : A ≠ C) :
+    let f := D.saddleResolvedCircleMap hst ht
+    let g := D.saddleResolvedCircleMap hsv hv
+    D.saddleResolvedCircleMap htu hu₁ (f (.inl C)) =
+      D.saddleResolvedCircleMap hvu hu₂ (g (.inl A)) ∧
+    ∀ (X : D.ResolvedCircle t) (Y : D.ResolvedCircle v),
+      (∃ Z, f Z = X ∧ g Z = Y) ↔
+        D.saddleResolvedCircleMap htu hu₁ X = D.saddleResolvedCircleMap hvu hu₂ Y ∧
+          (X, Y) ≠ (f (.inl C), g (.inl A)) := by
+  intro f g
+  have hcomm : D.saddleResolvedCircleMap htu hu₁ ∘ f =
+      D.saddleResolvedCircleMap hvu hu₂ ∘ g :=
+    D.resolvedCircle_funext (by simp [f]) (by simp [g]) (by simp [f]) (by simp [g])
+  have htPair : D.circlesAt t d = ({B, C} : Finset _).image (D.saddleCircleMap hst ht) := by
+    rw [← hd]
+    simp only [D.circlesAt_eq_pair, Finset.image_insert, Finset.image_singleton,
+      saddleCircleMap_mk]
+  simp only [Finset.image_insert, Finset.image_singleton] at htPair
+  have hf := D.saddleResolvedCircleMap_eq_iff_of_circlesAt_pair hst ht hc
+  have hg := D.saddleResolvedCircleMap_eq_iff_of_circlesAt_pair hsv hv hd
+  have hh := D.saddleResolvedCircleMap_eq_iff_of_circlesAt_pair htu hu₁ htPair
+  have hCA (Z : D.ResolvedCircle s) (e : f Z = f (.inl C)) : Z = .inl C := by
+    simpa [hac.symm, hbc.symm] using (hf _ _).mp e
+  have hAC (Z : D.ResolvedCircle s) (e : g Z = g (.inl A)) : Z = .inl A := by
+    simpa [hab, hac] using (hg _ _).mp e
+  have hCB : D.saddleResolvedCircleMap htu hu₁ (f (.inl C)) =
+      D.saddleResolvedCircleMap htu hu₁ (f (.inl B)) :=
+    (hh _ _).mpr (Or.inr ⟨Or.inr rfl, Or.inl rfl⟩)
+  have hBA : f (.inl B) = f (.inl A) := (hf _ _).mpr (Or.inr ⟨Or.inr rfl, Or.inl rfl⟩)
+  refine ⟨hCB.trans ((congrArg (D.saddleResolvedCircleMap htu hu₁) hBA).trans
+    (congrFun hcomm (.inl A))), fun X Y ↦ ⟨?_, ?_⟩⟩
+  · rintro ⟨Z, rfl, rfl⟩
+    refine ⟨congrFun hcomm Z, fun he ↦ hac ?_⟩
+    exact Sum.inl.inj ((hAC _ (congrArg Prod.snd he)).symm.trans (hCA _ (congrArg Prod.fst he)))
+  · rintro ⟨e, hne⟩
+    obtain ⟨W, rfl⟩ := D.saddleResolvedCircleMap_surjective hsv hv Y
+    have hw := congrFun hcomm W
+    simp only [Function.comp_apply] at hw
+    rcases (hh _ _).mp (e.trans hw.symm) with e | ⟨hx, hw⟩
+    · exact ⟨W, e.symm, rfl⟩
+    change X = f (.inl B) ∨ X = f (.inl C) at hx
+    change f W = f (.inl B) ∨ f W = f (.inl C) at hw
+    have hBC : g (.inl B) = g (.inl C) :=
+      (hg _ _).mpr (Or.inr ⟨Or.inl rfl, Or.inr rfl⟩)
+    rcases hw with hw | hw
+    · rcases hx with hx | hx
+      · exact ⟨W, hw.trans hx.symm, rfl⟩
+      have hW : W = .inl A ∨ W = .inl B := ((hf _ _).mp hw).elim Or.inr And.left
+      rcases hW with rfl | rfl
+      · exact (hne (Prod.ext hx rfl)).elim
+      · exact ⟨.inl C, hx.symm, hBC.symm⟩
+    · obtain rfl := hCA W hw
+      rcases hx with hx | hx
+      · exact ⟨.inl B, hx.symm, hBC⟩
+      · exact ⟨.inl C, hx.symm, rfl⟩
 
 section Coarsening
 
