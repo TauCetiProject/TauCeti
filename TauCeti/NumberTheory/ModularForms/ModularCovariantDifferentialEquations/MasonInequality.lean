@@ -23,7 +23,7 @@ functions on `ℍ` with `F i ∣[k] γ = ∑ₗ ρ(γ)ᵢₗ F l`, given by semi
 `F i (τ) = exp (2πi rᵢ τ) ∑_{n ≥ 0} aᵢ(n) qⁿ` with complex shifts `rᵢ` and coefficient series that
 converge on `ℍ`. If the components are linearly independent, their modular Wronskian
 `W = det (∂_k^[j] F i)` (`TauCeti.modularWronskian`), built from the changing-weight Serre
-iterates `TauCeti.serreIter`, satisfies
+iterates `TauCeti.serreIter`, satisfies, for `s > 0`,
 
 `12 ∑ᵢ Re rᵢ ≤ s (k + s - 1)`, hence `12 (∑ᵢ Re rᵢ) / s - (s - 1) ≤ k`.
 
@@ -42,12 +42,15 @@ The proof derives every ingredient from `ρ`, `F` and the expansions:
   (`TauCeti.ModularGroup.det_apply_pow_twelve_eq_one`), and comparing its value at `T` with the
   expansion of `W` makes `12 ∑ rᵢ` an integer `m`.
 * With `N = max 0 (-m)`, the function `W ^ 12 Δ ^ N` is a nonzero level-one modular form of weight
-  `12 s (k + s - 1) + 12 N`. For `m < 0`, this weight is nonnegative; for `m ≥ 0`, the `q`-order
-  `m` of `W ^ 12` is bounded by the level-one Sturm bound.
+  `12 s (k + s - 1) + 12 N`. For `m < 0`, this weight is nonnegative. For `m ≥ 0`, the
+  `q`-order of the nonzero form `W ^ 12` is at least `m` and at most the level-one Sturm bound.
 
-No irreducibility of `ρ`, distinctness of the shifts, finite image or bound on the shifts is used.
-Compare the lower weight bound in Gannon, §3.4, Lemma 3.2(c), equation (42), which is stated for
-`ρ(T)` of finite order and shifts normalized to `0 ≤ rᵢ < 1`.
+The theorem assumes an explicitly covariant, linearly independent family at integral weight.
+Gannon's Lemma 3.2(c), equation (42), gives bounds on the smallest real-part weight for an
+admissible multiplier and an arbitrary diagonal exponent. Its lower-bound proof gets component
+independence from irreducibility. The normalization `0 ≤ Re rᵢ < 1` picks out the special
+holomorphic exponent in Definition 3.1. The present theorem proves the lower bound for the
+given family, without a minimal-weight hypothesis.
 
 ## Main definitions
 
@@ -71,9 +74,10 @@ Compare the lower weight bound in Gannon, §3.4, Lemma 3.2(c), equation (42), wh
 ## References
 
 * G. Mason, *Vector-valued modular forms and linear differential operators*, Int. J. Number
-  Theory 3 (2007), 377–390: the original source of the Wronskian weight bound.
+  Theory 3 (2007), 377–390.
 * T. Gannon, *The theory of vector-valued modular forms for the modular group*,
-  arXiv:1310.4458, §3.4, Lemma 3.2(c), equation (42): the version consulted.
+  arXiv:1310.4458v1, Definition 2.2, Lemma 2.2(a) (p. 7), and §3.4, Lemma 3.2(c),
+  equation (42), pp. 17–18.
 -/
 
 public noncomputable section
