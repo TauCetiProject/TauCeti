@@ -76,9 +76,9 @@ theorem posSemidef_spinOverlap :
 @[simp]
 theorem spinOverlap_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι ≃ ι') (x y : ι' → Bool) :
     spinOverlap (x ∘ e) (y ∘ e) = spinOverlap x y := by
-  simp only [spinOverlap_def, dotProduct, spin_comp, Fintype.card_congr e]
-  congr 1
-  exact e.sum_comp fun i ↦ spin x i * spin y i
+  have h (z : ι' → Bool) : spin (z ∘ e) = spin z ∘ e := funext (spin_comp z e)
+  rw [spinOverlap_def, spinOverlap_def, h, h, comp_equiv_dotProduct_comp_equiv,
+    Fintype.card_congr e]
 
 /-- Flipping the spins at the sites where `ε` is `true` does not change the overlap. -/
 @[simp]

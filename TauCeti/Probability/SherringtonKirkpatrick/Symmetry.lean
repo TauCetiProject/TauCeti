@@ -18,16 +18,13 @@ The covariance `N ξ(R(x, y))` of the energy field depends on two configurations
 their overlap. So the law of the energy field is invariant under every map of configurations
 that preserves overlaps, such as relabelling the sites and flipping the spins on a fixed set of
 sites. Relabelling the sites also preserves the law of the external fields. So the average
-`ν(f) = E⟨f⟩` of a function of replicas is invariant under relabelling the sites; it is also
-invariant under relabelling the replicas.
+`ν(f) = E⟨f⟩` of a function of replicas (`TauCeti.SherringtonKirkpatrick.replicaMean`) is
+invariant under relabelling the sites; it is also invariant under relabelling the replicas.
 
 ## Main definitions
 
 * `TauCeti.SherringtonKirkpatrick.relabelDisorder e`: the disorder with its sites relabelled along a
   bijection `e`, as a measurable equivalence.
-* `TauCeti.SherringtonKirkpatrick.replicaMean ξ κ f`: the average `ν(f) = E⟨f⟩` of a function
-  `f` of replicas indexed by any finite type, under the product of copies of the Gibbs law and
-  the disorder law, for a probability measure `κ`.
 
 ## Main results
 
@@ -68,6 +65,11 @@ variable {ι ι' : Type*}
 
 /-! ### Relabelling the sites of the disorder -/
 
+/-- Relabelling the sites of a configuration along `e` is composition with `e.symm`. -/
+private theorem coe_arrowCongr_refl (e : ι ≃ ι') :
+    ⇑(e.arrowCongr (.refl Bool)) = (· ∘ e.symm) :=
+  rfl
+
 /-- Relabelling the sites of the disorder along a bijection `e : ι ≃ ι'`: the energy field `H`
 becomes `x ↦ H(x ∘ e)`, and the external field `h_i` becomes the field at the site `e i`. -/
 def relabelDisorder (e : ι ≃ ι') : Disorder ι ≃ᵐ Disorder ι' :=
@@ -89,6 +91,12 @@ theorem relabelDisorder_snd_apply (e : ι ≃ ι') (ω : Disorder ι) (i : ι') 
 theorem relabelDisorder_symm (e : ι ≃ ι') : (relabelDisorder e).symm = relabelDisorder e.symm :=
   (rfl)
 
+/-- Relabelling the disorder acts separately on the energy field and on the external fields. -/
+private theorem coe_relabelDisorder (e : ι ≃ ι') :
+    ⇑(relabelDisorder e) =
+      Prod.map (fun H ↦ WithLp.toLp 2 fun x ↦ H (x ∘ e)) (fun h ↦ h ∘ e.symm) :=
+  rfl
+
 variable [Fintype ι] [Fintype ι']
 
 /-- Relabelling the sites relabels the exponent of the Gibbs weight. -/
@@ -105,9 +113,8 @@ theorem gibbsLaw_relabelDisorder (e : ι ≃ ι') (ω : Disorder ι) :
   have h : (fun x ↦ -exponent ω x) =
       (fun x ↦ -exponent (relabelDisorder e ω) x) ∘ e.arrowCongr (.refl Bool) := by
     funext x
-    simp [Function.comp_def]
-  rw [gibbsLaw_def, gibbsLaw_def, h]
-  exact (map_gibbs_comp (e := e.arrowCongr (.refl Bool)) .of_discrete _ 1).symm
+    simp [coe_arrowCongr_refl, Function.comp_assoc]
+  rw [gibbsLaw_def, gibbsLaw_def, h, ← coe_arrowCongr_refl, map_gibbs_comp .of_discrete]
 
 /-! ### Invariance of the law of the energy field -/
 
@@ -157,14 +164,14 @@ theorem map_xor_multivariateGaussian_energyCovariance (ξ : Mixture) (ε : ι �
 @[simp]
 theorem partitionFunction_relabelDisorder (e : ι ≃ ι') (ω : Disorder ι) :
     partitionFunction (relabelDisorder e ω) = partitionFunction ω := by
-  simp only [partitionFunction_def, exponent_relabelDisorder]
-  exact (e.arrowCongr (.refl Bool)).symm.sum_comp fun x ↦ Real.exp (exponent ω x)
+  rw [partitionFunction_def, partitionFunction_def, ← (e.symm.arrowCongr (.refl Bool)).sum_comp]
+  simp only [exponent_relabelDisorder, coe_arrowCongr_refl, e.symm_symm]
 
 /-- **Relabelling the sites preserves the law of the disorder**: for a bijection `e : ι ≃ ι'`, the
 relabelled disorder has the law of the disorder on `ι'`. -/
 theorem measurePreserving_relabelDisorder (ξ : Mixture) (κ : Measure ℝ) (e : ι ≃ ι') :
     MeasurePreserving (relabelDisorder e) (disorderLaw ξ κ ι) (disorderLaw ξ κ ι') := by
-  rw [disorderLaw_def, disorderLaw_def]
+  rw [disorderLaw_def, disorderLaw_def, coe_relabelDisorder]
   have hH : MeasurePreserving
       (fun H : EuclideanSpace ℝ (ι → Bool) ↦ WithLp.toLp 2 fun x : ι' → Bool ↦ H (x ∘ e))
       (multivariateGaussian 0 (energyCovariance ξ ι))
@@ -180,17 +187,6 @@ theorem measurePreserving_relabelDisorder (ξ : Mixture) (κ : Measure ℝ) (e :
 /-! ### Averages of functions of replicas -/
 
 variable {R R' F : Type*} [Fintype R] [Fintype R'] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The integral `ν(f)` of a function `f` of replicas indexed by `R`, with values in a normed
-space: the mean of `f` under the product of copies of the Gibbs law, integrated over the disorder.
-When `κ` is a probability measure, this is the average `ν(f) = E⟨f⟩`. It is `0` if the mean is not
-integrable over the disorder, or if the normed space is not complete. -/
-def replicaMean (ξ : Mixture) (κ : Measure ℝ) (f : (R → ι → Bool) → F) : F :=
-  ∫ ω, ∫ s, f s ∂Measure.pi (fun _ : R ↦ gibbsLaw ω) ∂disorderLaw ξ κ ι
-
-theorem replicaMean_def (ξ : Mixture) (κ : Measure ℝ) (f : (R → ι → Bool) → F) :
-    replicaMean ξ κ f = ∫ ω, ∫ s, f s ∂Measure.pi (fun _ : R ↦ gibbsLaw ω) ∂disorderLaw ξ κ ι :=
-  (rfl)
 
 /-- **`ν(f)` depends only on the replicas that `f` reads.** Reading a function of the replicas `R`
 along an injection `τ` of `R` into a larger set `R'` of replicas does not change its average. -/
