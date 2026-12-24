@@ -66,13 +66,10 @@ example (d : Fin 2) :
 /-! ### The figure eight -/
 
 example (v w : figureEight.Vertex) : figureEight.graph.dist v w = 0 := by
-  obtain ⟨d, rfl⟩ := figureEight.vertexOf_surjective v
-  obtain ⟨d', rfl⟩ := figureEight.vertexOf_surjective w
-  have h : figureEight.vertexOf d = figureEight.vertexOf d' := by
-    rw [vertexOf_eq_vertexOf_iff, figureEight_σ]
-    revert d d'
-    decide
-  rw [h, SimpleGraph.dist_self]
+  have hcard : Nat.card figureEight.Vertex = 1 :=
+    figureEight.natCard_vertex.trans (congrArg Prod.fst cellCounts_figureEight)
+  have := (Nat.card_eq_one_iff_unique.1 hcard).1
+  rw [Subsingleton.elim v w, SimpleGraph.dist_self]
 
 /-! ### The digon -/
 
