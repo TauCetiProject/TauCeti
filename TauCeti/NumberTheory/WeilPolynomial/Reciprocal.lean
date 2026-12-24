@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import TauCeti.Algebra.BigOperators.Multiset.DivStable
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
