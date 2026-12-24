@@ -168,10 +168,10 @@ theorem ker_upperModificationResidue (ht : (LinearMap.lsmul R M t).ker ≤ L) :
     rw [map_pointwise_smul, map_subtype_top] at e
     rw [← e]
     exact Submodule.mem_comap
-  rw [LinearMap.mem_ker, Subtype.ext_iff, coe_upperModificationResidue_apply,
-    Submodule.coe_zero, Submodule.Quotient.mk_eq_zero, hm, mem_submoduleOf,
-    Subtype.coe_mk]
-  rw [← map_lsmul_eq_smul, ← LinearMap.lsmul_apply (R := R), ← mem_comap, comap_map_eq_self ht]
+  simp only [LinearMap.mem_ker, Subtype.ext_iff, coe_upperModificationResidue_apply,
+    ZeroMemClass.coe_zero, Submodule.Quotient.mk_eq_zero, hm, mem_submoduleOf]
+  rw [← map_lsmul_eq_smul]
+  exact SetLike.ext_iff.mp (comap_map_eq_self ht) (x : M)
 
 /-- The quotient added by an upper modification is the chosen part of the fibre. -/
 noncomputable def upperModificationQuotientEquiv
@@ -184,12 +184,10 @@ noncomputable def upperModificationQuotientEquiv
 
 /-- The quotient removed by a lower modification is the complementary quotient of the fibre. -/
 noncomputable def lowerModificationQuotientEquiv :
-    (L ⧸ (L.lowerModification t D).submoduleOf L) ≃ₗ[R] (QuotSMulTop t L ⧸ D) := by
-  let q := (t • (⊤ : Submodule R L)).mkQ
-  have he : (L.lowerModification t D).submoduleOf L = D.comap q :=
-    comap_map_eq_of_injective L.subtype_injective _
-  exact (quotEquivOfEq _ _ he).trans (q.quotientComapEquivOfSupEqTop D
-    (by simp [q]))
+    (L ⧸ (L.lowerModification t D).submoduleOf L) ≃ₗ[R] (QuotSMulTop t L ⧸ D) :=
+  (quotEquivOfEq ((L.lowerModification t D).submoduleOf L) _
+    (by exact comap_map_eq_of_injective L.subtype_injective _)).trans
+    ((t • (⊤ : Submodule R L)).mkQ.quotientComapEquivOfSupEqTop D (by simp))
 
 /-- The upper quotient identification takes a representative to its scaled residue. -/
 @[simp] theorem upperModificationQuotientEquiv_mk
@@ -205,7 +203,7 @@ noncomputable def lowerModificationQuotientEquiv :
 @[simp] theorem lowerModificationQuotientEquiv_mk (x : L) :
     L.lowerModificationQuotientEquiv t D (Quotient.mk x) =
       Quotient.mk (Quotient.mk x : QuotSMulTop t L) := by
-  -- The target of reduction is written both as QuotSMulTop and as a submodule quotient.
+  -- Unfold lowerModification and submoduleOf to match the comap in the quotient equivalence.
   erw [lowerModificationQuotientEquiv, LinearEquiv.trans_apply, quotEquivOfEq_mk,
     LinearMap.quotientComapEquivOfSupEqTop_mk, mkQ_apply]
 
