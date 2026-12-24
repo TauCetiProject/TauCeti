@@ -86,6 +86,10 @@ def semidirectPoint :
 
 variable {A}
 
+-- Not `@[simp]`: the lemmas below on `semidirectPoint`, `semidirectPointsMulEquiv` and `coordinateInl`
+-- are not in `simp` normal form. In their left sides `simp` rewrites the carrier of
+-- `(action ρ).coordinateHopfAlgebra` to the tensor product `H ⊗[R] coordinateRing R Γ`.
+
 /-- The point with components `n` and `γ` sends a function from `Γ` to `H` to the value of `n` at
 its `γ`-component. -/
 theorem ofConv_semidirectPoint_apply (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ)
@@ -217,8 +221,7 @@ def semidirectPointsMulEquiv [ConnectedSpace (PrimeSpectrum A)] :
   MulEquiv.ofBijective (semidirectPoint ρ A)
     ⟨semidirectPoint_injective ρ, semidirectPoint_surjective ρ⟩
 
-/-- The isomorphism `semidirectPointsMulEquiv` is `semidirectPoint`. This is not a `simp` lemma,
-because `simp` unfolds the carrier of the coordinate algebra in its left side. -/
+/-- The isomorphism `semidirectPointsMulEquiv` is `semidirectPoint`. -/
 theorem semidirectPointsMulEquiv_apply [ConnectedSpace (PrimeSpectrum A)]
     (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) :
     semidirectPointsMulEquiv ρ A x = semidirectPoint ρ A x :=
@@ -238,14 +241,15 @@ theorem exists_mapDomain_coordinateInl_eq {p : WithConv ((action ρ).coordinateH
     refine hp e ?_ (by rw [coordinateInl_apply, AlgEquiv.apply_symm_apply]; simp)
     refine IsIdempotentElem.map (IsIdempotentElem.one_sub ?_) E.symm
     rw [IsIdempotentElem, ← Pi.single_mul, one_mul]
-  have hf : E.symm (fun _ ↦ E f 1) - f = e * (E.symm (fun _ ↦ E f 1) - f) := by
+  let c := E.symm (Pi.constAlgHom R Γ H (E f 1))
+  have hf : c - f = e * (c - f) := by
     apply E.injective
     ext γ
-    by_cases hγ : γ = 1 <;> simp [e, hγ]
+    by_cases hγ : γ = 1 <;> simp [c, e, hγ]
   have h := congrArg p.ofConv hf
   rw [map_mul, he, zero_mul, map_sub, sub_eq_zero] at h
   rw [BialgHom.mapDomain_apply_apply, coordinateInl_apply]
-  exact h
+  simpa only [ofConv_toConv, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using h
 
 /-- **Homomorphisms from a connected group.** Let `B` be a bialgebra in which `0` is the only
 idempotent with counit `0`. Then a homomorphism from `Spec B` to the semidirect product
@@ -264,14 +268,15 @@ theorem comp_coordinateInl_bijective {B : Type u} [CommRing B] [Bialgebra R B]
     let i : (action ρ).coordinateHopfAlgebra →ₐ[R] H := (action ρ).coordinateInl.hom
     have hi : Function.Surjective i := hs
     have hL : n.ofConv.comp i = (L : (action ρ).coordinateHopfAlgebra →ₐ[R] B) := by
-      ext f
-      exact (BialgHom.mapDomain_apply_apply _ n f).symm.trans (congrArg (fun p ↦ p.ofConv f) hn)
-    refine ⟨BialgHom.ofAlgHom n.ofConv ?_ ?_, BialgHom.ext fun f ↦ DFunLike.congr_fun hL f⟩
+      rw [BialgHom.mapDomain_apply] at hn
+      exact toConv_injective hn
+    refine ⟨BialgHom.ofAlgHom n.ofConv ?_ ?_, BialgHom.ext fun f ↦ ?_⟩
     · rw [← AlgHom.cancel_right hi, AlgHom.comp_assoc, hL, BialgHom.counitAlgHom_comp,
         BialgHom.counitAlgHom_comp]
     · rw [← AlgHom.cancel_right hi, AlgHom.comp_assoc, AlgHom.comp_assoc, hL,
         ← BialgHom.map_comp_comulAlgHom, ← BialgHom.map_comp_comulAlgHom, ← AlgHom.comp_assoc,
         ← Algebra.TensorProduct.map_comp, hL]
+    · simpa [i] using DFunLike.congr_fun hL f
 
 end
 

@@ -108,16 +108,20 @@ theorem isSemisimple_comap_iff {Δ : Type*} [Group Δ] {f : Δ →* Γ} (hf : Fu
 
 variable {l : H →ₐc[k] LaurentPolynomial k}
 
+section Limit
+
+variable {A : Type u} [CommRing A] [Algebra k A] {a b : CrossedCocycle ((pointsAction ρ A).comp η)}
+
 /-- The limit of a crossed cocycle along a cocharacter of `G`, in terms of the homomorphisms to
 `G ⋊ Q`: these are the limits of the values of the homomorphism along the same cocharacter. -/
 theorem isCocharacterLimit_iff_limit_eq :
-    IsCocharacterLimit l c d ↔ ∀ γ, ∃ h : semidirectPoint ρ k (c.toSemidirectHom γ) ∈
-        parabolic k (l.comp (action ρ).coordinateInl.hom),
-      limit k (l.comp (action ρ).coordinateInl.hom) ⟨_, h⟩ =
-        semidirectPoint ρ k (d.toSemidirectHom γ) := by
+    IsCocharacterLimit l a b ↔ ∀ γ, ∃ h : semidirectPoint ρ A (a.toSemidirectHom γ) ∈
+        parabolic A (l.comp (action ρ).coordinateInl.hom),
+      limit A (l.comp (action ρ).coordinateInl.hom) ⟨_, h⟩ =
+        semidirectPoint ρ A (b.toSemidirectHom γ) := by
   rw [isCocharacterLimit_iff]
   refine forall_congr' fun γ ↦ ⟨fun ⟨F, hF, hd⟩ ↦ ?_, fun ⟨h, hd⟩ ↦ ?_⟩
-  · rw [← c.left_toSemidirectHom, ← c.right_toSemidirectHom] at hF
+  · rw [← a.left_toSemidirectHom, ← a.right_toSemidirectHom] at hF
     refine ⟨semidirectPoint_mem_parabolic_iff.mpr ⟨F, hF⟩, ?_⟩
     rw [limit_semidirectPoint hF, hd]
     congr 1
@@ -129,15 +133,17 @@ theorem isCocharacterLimit_iff_limit_eq :
 
 /-- A crossed cocycle and its limit along a cocharacter `λ` differ by values in the dynamic
 unipotent subgroup `U(λ)`. -/
-theorem IsCocharacterLimit.mul_inv_mem_unipotent (h : IsCocharacterLimit l c d) (γ : Γ) :
-    c γ * (d γ)⁻¹ ∈ unipotent k l := by
+theorem IsCocharacterLimit.mul_inv_mem_unipotent (h : IsCocharacterLimit l a b) (γ : Γ) :
+    a γ * (b γ)⁻¹ ∈ unipotent A l := by
   obtain ⟨hc, hd⟩ := isCocharacterLimit_iff_limit_eq.mp h γ
   have hx := mul_limit_inv_mem_unipotent hc
-  have hinl : c.toSemidirectHom γ * (d.toSemidirectHom γ)⁻¹ =
-      SemidirectProduct.inl (c γ * (d γ)⁻¹) := by
+  have hinl : a.toSemidirectHom γ * (b.toSemidirectHom γ)⁻¹ =
+      SemidirectProduct.inl (a γ * (b γ)⁻¹) := by
     ext1 <;> simp
   rwa [hd, ← map_inv, ← map_mul, hinl, semidirectPoint_inl,
     ← mem_unipotent_iff_of_surjective _ (coordinateInl_surjective ρ)] at hx
+
+end Limit
 
 /-- **The criterion by limits of crossed cocycles.** A crossed cocycle `c` is semisimple exactly
 when each limit of `c` along a cocharacter `λ` of `G` is the gauge transform of `c` by a point of
@@ -188,8 +194,8 @@ the dynamic unipotent subgroup `U(λ)`, then `c` is gauge equivalent to the unit
 theorem IsSemisimple.exists_smul_eq_one (h : c.IsSemisimple)
     (hl : ∀ γ, l.comp ((ρ (η γ))⁻¹).asIso.hom.hom = l) (hc : ∀ γ, c γ ∈ unipotent k l) :
     ∃ u ∈ unipotent k l, u • c = 1 :=
-  isSemisimple_iff_exists_smul_eq.mp h l 1 <| (isCocharacterLimit_iff_of_comp_eq hl).mpr fun γ ↦
-    mem_unipotent_iff.mp (hc γ)
+  isSemisimple_iff_exists_smul_eq.mp h l 1 <| (isCocharacterLimit_iff_of_comp_eq hl).mpr fun γ ↦ by
+    simpa only [one_apply] using mem_unipotent_iff.mp (hc γ)
 
 /-- **Each crossed cocycle with values in a commutative affine group is semisimple**, for each
 action. This applies to the parameters with values in a torus. -/

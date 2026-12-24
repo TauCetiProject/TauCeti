@@ -67,8 +67,7 @@ theorem cocharacter_comp_coordinateInl_bijective :
       l.comp (action ρ).coordinateInl.hom :=
   comp_coordinateInl_bijective ρ fun e he h ↦
     LaurentPolynomial.eq_zero_of_isIdempotentElem_of_laurentEval_eq_zero he (u := 1) <| by
-      rw [← MultiplicativeGroup.counitAlgHom_eq_laurentEval_one]
-      exact h
+      rwa [← MultiplicativeGroup.counitAlgHom_eq_laurentEval_one, Bialgebra.counitAlgHom_apply]
 
 /-- **Conjugation of a point `(g, q)` of the semidirect product by a cocharacter `λ` of the normal
 factor.** The conjugate is `(λ(T) g (q • λ(T))⁻¹, q)`. -/
