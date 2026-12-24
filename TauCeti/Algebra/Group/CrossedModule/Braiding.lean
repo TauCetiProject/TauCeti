@@ -68,6 +68,8 @@ cokernel is commutative.
   trivially on the kernel of its boundary.
 * `TauCeti.CrossedModule.Braiding.subsingleton_of_surjective`: a crossed module with surjective
   boundary has at most one braiding.
+* `TauCeti.CrossedModule.Braiding.isEquivariant_subgroup`: a `G`-equivariant braiding is
+  equivariant for every subgroup of `G`.
 
 ## References
 
@@ -222,6 +224,12 @@ class IsEquivariant (G : Type*) [Monoid G] [MulDistribMulAction G T] [MulDistrib
   smul_apply (g : G) (x y : H) : g • B x y = B (g • x) (g • y)
 
 attribute [simp] IsEquivariant.smul_apply
+
+/-- A `G`-equivariant braiding of `M` is equivariant for the restricted action of any subgroup `S`
+of `G`. -/
+instance isEquivariant_subgroup {G : Type*} [Group G] [MulDistribMulAction G T]
+    [MulDistribMulAction G H] [B.IsEquivariant G] (S : Subgroup G) : B.IsEquivariant S where
+  smul_apply s x y := by simp [Subgroup.smul_def]
 
 section Surjective
 

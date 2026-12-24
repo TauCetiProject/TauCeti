@@ -41,6 +41,8 @@ they are values of `P` on a measurable partition of `X`.
 
 ## Main results
 
+* `TauCeti.ProjValMeasure.ppSpectrum_eq_empty_iff_ppSubspace_eq_bot` and its analogues: the spectrum
+  of each type is empty exactly when the subspace of that type is zero.
 * `TauCeti.ProjValMeasure.isClosed_ppSubspace`, `TauCeti.ProjValMeasure.isClosed_acSubspace`,
   `TauCeti.ProjValMeasure.isClosed_scSubspace`: they are closed.
 * `TauCeti.ProjValMeasure.commute_proj_starProjection_ppSubspace` and its analogues: the orthogonal
@@ -199,6 +201,24 @@ theorem spectrumOf_mem_acSubspace [TopologicalSpace X] :
 theorem spectrumOf_mem_scSubspace [TopologicalSpace X] :
     P.spectrumOf (· ∈ P.scSubspace ν) = P.scSpectrum ν := by
   simp only [mem_scSubspace_iff]
+
+/-- On a hereditarily Lindelöf space, the pure point spectrum is empty exactly when the
+pure point subspace is zero. -/
+theorem ppSpectrum_eq_empty_iff_ppSubspace_eq_bot [TopologicalSpace X]
+    [HereditarilyLindelofSpace X] : P.ppSpectrum = ∅ ↔ P.ppSubspace = ⊥ := by
+  rw [← spectrumOf_mem_ppSubspace, spectrumOf_eq_empty_iff, Submodule.eq_bot_iff]
+
+/-- On a hereditarily Lindelöf space, the absolutely continuous spectrum is empty exactly when the
+absolutely continuous subspace is zero. -/
+theorem acSpectrum_eq_empty_iff_acSubspace_eq_bot [TopologicalSpace X]
+    [HereditarilyLindelofSpace X] : P.acSpectrum ν = ∅ ↔ P.acSubspace ν = ⊥ := by
+  rw [← spectrumOf_mem_acSubspace, spectrumOf_eq_empty_iff, Submodule.eq_bot_iff]
+
+/-- On a hereditarily Lindelöf space, the singular continuous spectrum is empty exactly when the
+singular continuous subspace is zero. -/
+theorem scSpectrum_eq_empty_iff_scSubspace_eq_bot [TopologicalSpace X]
+    [HereditarilyLindelofSpace X] : P.scSpectrum ν = ∅ ↔ P.scSubspace ν = ⊥ := by
+  rw [← spectrumOf_mem_scSubspace, spectrumOf_eq_empty_iff, Submodule.eq_bot_iff]
 
 /-! ### Closedness -/
 
