@@ -165,6 +165,16 @@ theorem smul_weightedSlice_inr_eq_inr_iff {u : Circle} {v v' : weightedSliceDisc
   rw [← Subtype.coe_inj, coe_smul_weightedEllipsoid, coe_weightedSlice_inr, coe_weightedSlice_inr,
     weightedRotation_weightedSliceSnd_eq_iff (NeZero.pos b) (mem_weightedSliceDisc.1 v.property)]
 
+/-- An `a`-th root of unity `u` acts on the first slice as the rotation of its disc by `u ^ b`. -/
+theorem smul_weightedSlice_inl {u : Circle} (hu : u ^ a = 1) (w : weightedSliceDisc b ε) :
+    u • weightedSlice a b ε (.inl w) = weightedSlice a b ε (.inl (discRotation b ε (u ^ b) w)) :=
+  smul_weightedSlice_inl_eq_inl_iff.2 ⟨hu, by simp⟩
+
+/-- A `b`-th root of unity `u` acts on the second slice as the rotation of its disc by `u ^ a`. -/
+theorem smul_weightedSlice_inr {u : Circle} (hu : u ^ b = 1) (v : weightedSliceDisc a ε) :
+    u • weightedSlice a b ε (.inr v) = weightedSlice a b ε (.inr (discRotation a ε (u ^ a) v)) :=
+  smul_weightedSlice_inr_eq_inr_iff.2 ⟨hu, by simp⟩
+
 /-- **The changes of charts.** The circle element `u` carries the point of the first slice over `w`
 to the point of the second slice over `v` exactly when `u ^ b` rotates `w` onto the nonnegative
 real axis and `v = u ^ a √((2 ε - b |w|²) / a)`. For `w ≠ 0` there are `b` elements `u` satisfying
@@ -254,14 +264,14 @@ theorem weightedSliceForm_eq_mpullback :
           (mem_weightedSliceDisc.1 w.property)⟩
       filter_upwards [isOpen_range_inl.mem_nhds (mem_range_self w)]
       rintro _ ⟨y, rfl⟩
-      rfl
+      exact congrArg (WeightedPlane.equivProd a b).symm (coe_weightedSlice_inl y)
     · refine ⟨weightedSliceSnd a b ε, ((contDiffOn_weightedSliceSnd hb).contDiffAt
         ((weightedSliceDisc a ε).isOpen.mem_nhds u.property)).differentiableAt (by simp), ?_,
         stdComplexSymplecticForm_prod_fderiv_weightedSliceSnd hb
           (mem_weightedSliceDisc.1 u.property)⟩
       filter_upwards [isOpen_range_inr.mem_nhds (mem_range_self u)]
       rintro _ ⟨y, rfl⟩
-      rfl
+      exact congrArg (WeightedPlane.equivProd a b).symm (coe_weightedSlice_inr y)
   refine SmoothBundleForm.ext_eval₂ fun x v v' ↦ ?_
   obtain ⟨s, hs, hev, hω⟩ := key x
   have hP : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) P x :=
@@ -457,8 +467,9 @@ theorem weightedSliceForm_mem_invariantForms :
       𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ)
       (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := 𝓘(ℝ, ℂ)) (J := 𝓘(ℝ, ℂ))).contMDiff
       (IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := 𝓘(ℝ, ℂ)) (J := 𝓘(ℝ, ℂ))).contMDiff
-      ℝ 2 :=
-  (WeightedPlane.hamiltonianTorusData_momentMap (a := a) (b := b)).toIsMomentMap
+      ℝ 2 := by
+  rw [weightedSliceForm_def]
+  exact (WeightedPlane.hamiltonianTorusData_momentMap (a := a) (b := b)).toIsMomentMap
     |>.mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul
       WeightedPlane.hamiltonianTorusData_momentMap.mpullback_smul
       WeightedPlane.contMDiff_equivProd_symm_coe WeightedPlane.equivProd_symm_smul_coe

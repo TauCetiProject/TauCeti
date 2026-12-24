@@ -145,9 +145,7 @@ private theorem lintegral_mul_eq_of_slice [NeZero n] (hsc : Continuous s)
         ∫⁻ w, f w * h (Quotient.mk _ (s w)) ∂(volume.comap Subtype.val) := by
     rw [← (measurePreserving_discRotation (b := d) (ε := ε) (ζ ^ d : Circle)).lintegral_comp hm]
     refine lintegral_congr fun w ↦ ?_
-    rw [← smul_eq_apply_discRotation hs,
-      show Quotient.mk (MulAction.orbitRel Circle (weightedEllipsoid a b ε))
-      ((ζ : Circle) • s w) = Quotient.mk _ (s w) from Quotient.sound ⟨ζ, rfl⟩]
+    rw [← smul_eq_apply_discRotation hs, MulAction.orbitRel.Quotient.quotient_smul_eq]
   simp only [sliceSum_mk_eq_sum hs, Finset.sum_mul]
   rw [lintegral_finsetSum (f := fun (ζ : K) w ↦ f (discRotation d ε (ζ ^ d : Circle) w) *
     h (Quotient.mk _ (s w))) _ fun ζ _ ↦ (hf.comp (continuous_discRotation _)).measurable.mul
@@ -192,9 +190,7 @@ private theorem sliceSum_add_sliceSum {c : weightedSliceDisc b ε ⊕ weightedSl
         (fun u ↦ ENNReal.ofReal (c (.inr u))) q = 1 := by
   induction q using Quotient.inductionOn with | _ z
   obtain ⟨u, x, rfl⟩ := exists_smul_weightedSlice_eq z
-  rw [show Quotient.mk (MulAction.orbitRel Circle (weightedEllipsoid a b ε))
-    (u • weightedSlice a b ε x) = Quotient.mk _ (weightedSlice a b ε x) from
-      Quotient.sound ⟨u, rfl⟩, sliceSum_mk, sliceSum_mk]
+  rw [MulAction.orbitRel.Quotient.quotient_smul_eq, sliceSum_mk, sliceSum_mk]
   let x' : WeightedSliceGroupoid a b ε := x
   have hfin := hc.finite_support_sigma (isLocalHomeomorph_source_weightedSliceGroupoid a b ε) x'
   have h1 : ∑' p : Σ y : WeightedSliceGroupoid a b ε, (x' ⟶ y),

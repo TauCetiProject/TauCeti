@@ -548,6 +548,16 @@ theorem coe_discRotation (ζ : Circle) (w : weightedSliceDisc b ε) :
     (discRotation b ε ζ w : ℂ) = ζ * w :=
   (rfl)
 
+/-- The rotation of the disc `b |w|² < 2 ε` by `1` is the identity. -/
+@[simp]
+theorem discRotation_one (w : weightedSliceDisc b ε) : discRotation b ε 1 w = w :=
+  Subtype.ext (by simp)
+
+/-- The rotation of the disc `b |w|² < 2 ε` by a product is the composite of the rotations. -/
+theorem discRotation_mul (ζ ξ : Circle) (w : weightedSliceDisc b ε) :
+    discRotation b ε (ζ * ξ) w = discRotation b ε ζ (discRotation b ε ξ w) :=
+  Subtype.ext (by simp [mul_assoc])
+
 /-- The rotations of the disc `b |w|² < 2 ε` are continuous. -/
 theorem continuous_discRotation (ζ : Circle) : Continuous (discRotation b ε ζ) :=
   (continuous_const.mul continuous_subtypeVal).subtype_mk _
