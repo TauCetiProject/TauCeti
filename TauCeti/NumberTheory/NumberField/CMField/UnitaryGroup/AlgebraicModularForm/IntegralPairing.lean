@@ -7,20 +7,20 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Integrality of the class pairing on integral algebraic modular forms
 
 Let `E` be a CM field with CM type `Φ`, `p` a prime, and `j : ℂ →+* F` a ring homomorphism into
-an ultrametric normed field over `ℚ_[p]` (for instance `ℂ → ℂ_[p]`). For a finite adelic unitary
-point `g` of the standard definite space, reading `g⁻¹` through the embeddings induced by
-`j ∘ conj` gives the transpose of reading `g` through the embeddings induced by `j`
-(`TauCeti.CMType.padicComponents_inv_comp_conj`).
+an ultrametric normed field over `ℚ_[p]` (for instance `ℂ → ℂ_[p]`). Let `g` be a finite adelic
+unitary point of the standard definite space. If a Weyl-coordinate vector `u` has gauge at most `1`
+at `g` for `j ∘ conj` and `v` has gauge at most `1` at `g` for `j`, then `‖j ⟪u, v⟫_ℂ‖ ≤ 1`
+(`TauCeti.finiteAdelicUnitaryGroup.norm_map_inner_le_one_of_weylGauge`, for any finite family of
+complex embeddings of `E`). This combines
+`TauCeti.finiteAdelicUnitaryGroup.padicComponents_inv_comp_conj` with
+`TauCeti.DualWeylModule.norm_dotProduct_prodGramMatrix_mulVec_le_one`.
 
-Combining this with `TauCeti.DualWeylModule.norm_dotProduct_prodGramMatrix_mulVec_le_one`, if a
-Weyl-coordinate vector `u` has gauge at most `1` at `g` for `j ∘ conj` and `v` has gauge at most
-`1` at `g` for `j`, then `‖j ⟪u, v⟫_ℂ‖ ≤ 1` (`TauCeti.CMType.norm_map_inner_le_one_of_weylGauge`).
 Consequently, let `φ` be integral for `j ∘ conj` and `φ'` integral for `j`, at a common base point
 (`TauCeti.CMType.integralFormsAt`; the base point `1` is the condition of gauge at most `1`
 everywhere). Then the weighted class pairing at a level `K`, multiplied by any common multiple `A`
@@ -32,10 +32,8 @@ character `χ` of `K`, the unweighted class inner product satisfies `‖j ⟪φ,
 
 ## Main results
 
-* `TauCeti.CMType.padicComponents_inv_comp_conj`: `p`-adic components of `g⁻¹` at `j ∘ conj` are
-  the transposes of the `p`-adic components of `g` at `j`.
-* `TauCeti.CMType.norm_map_inner_le_one_of_weylGauge`: `‖j ⟪u, v⟫_ℂ‖ ≤ 1` for Weyl vectors of
-  gauge at most `1` at `g` for `j ∘ conj` and `j`.
+* `TauCeti.finiteAdelicUnitaryGroup.norm_map_inner_le_one_of_weylGauge`: `‖j ⟪u, v⟫_ℂ‖ ≤ 1` for
+  Weyl vectors of gauge at most `1` at `g` for `j ∘ conj` and `j`.
 * `TauCeti.CMType.norm_map_inner_le_one_of_mem_integralFormsAt`: `‖j ⟪φ g, φ' g⟫_ℂ‖ ≤ 1` for every
   `g`, for `φ` and `φ'` integral at a common base point for `j ∘ conj` and `j`.
 * `TauCeti.CMType.norm_map_nsmul_doubleCosetClassSum_inner_le_one`: `‖j (A • S_{Γ,K}(⟪φ, φ'⟫))‖ ≤ 1`
@@ -45,7 +43,7 @@ character `χ` of `K`, the unweighted class inner product satisfies `‖j ⟪φ,
 
 ## Provenance
 
-Adapted from `New.map_inv_weightEmbedding_comp_conj`, `New.gramForm_mem_embValRing`, and
+Adapted from `New.gramForm_mem_embValRing` and
 `New.LevelPlaces.LevelForm.norm_nsmul_inner_le_one` in
 `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at commit
@@ -56,81 +54,39 @@ and character.
 
 public section
 
-open Matrix NumberField NumberField.IsCMField Representation TauCeti.DualWeylModule
+open Matrix NumberField Representation TauCeti.DualWeylModule
 open TauCeti.finiteAdelicUnitaryGroup
-open scoped InnerProductSpace NumberField.AdeleRing
+open scoped InnerProductSpace
 
-namespace TauCeti.CMType
+namespace TauCeti
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-  (Φ : CMType E) {n : ℕ} {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime]
-  [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {F : Type*} [NormedField F]
+  (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
 
-/-- For a finite adelic unitary point `g`, the `p`-adic component of `g⁻¹` at the embedding
-`(j ∘ conj) ∘ conj ∘ Φ_τ` is the transpose of the `p`-adic component of `g` at
-`j ∘ conj ∘ Φ_τ`. -/
-theorem padicComponents_inv_comp_conj (g : finiteAdelicUnitaryGroup E (Fin n))
-    (τ : InfinitePlace E) :
-    (padicComponents p
-        (fun τ ↦ (j.comp (starRingEnd ℂ)).comp (ComplexEmbedding.conjugate (Φ.embedding τ)))
-        g⁻¹ τ).val =
-      (padicComponents p
-        (fun τ ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))) g τ).valᵀ := by
-  have hinv : ((g⁻¹ : finiteAdelicUnitaryGroup E (Fin n)).val : Matrix (Fin n) (Fin n) 𝔸ᶠ[E]) =
-      (g.val : Matrix (Fin n) (Fin n) 𝔸ᶠ[E])ᴴ := by
-    simpa only [Subgroup.coe_inv, Matrix.star_eq_conjTranspose] using
-      TauCeti.coe_inv_eq_star_of_mem_unitarySubgroup g.property
-  have hcomp : ((j.comp (starRingEnd ℂ)).comp (ComplexEmbedding.conjugate (Φ.embedding τ))).comp
-      ((complexConj E).toRingEquiv : E →+* E) =
-      j.comp (ComplexEmbedding.conjugate (Φ.embedding τ)) := by
-    ext x
-    -- Unfold the composites `RingHom.comp`, `ComplexEmbedding.conjugate` and `starRingEnd`
-    -- (all definitionally `star`) so that `complexEmbedding_complexConj` can rewrite.
-    change j (star (star (Φ.embedding τ (complexConj E x)))) = j (star (Φ.embedding τ x))
-    rw [NumberField.IsCMField.complexEmbedding_complexConj E (Φ.embedding τ) x, star_star]
-    rfl
-  ext a b
-  simp only [padicComponents_apply, GeneralLinearGroup.map_apply, Matrix.transpose_apply, hinv,
-    Matrix.conjTranspose_apply, ← finiteAdeleConj_apply, finiteAdeleConj_def]
-  have hext := RingHom.finiteAdeleRingExtension_comp_ringEquiv
-    ((j.comp (starRingEnd ℂ)).comp (ComplexEmbedding.conjugate (Φ.embedding τ))) p
-    (complexConj E).toRingEquiv
-  exact (RingHom.congr_fun hext _).symm.trans
-    (congrArg (fun f : E →+* F ↦ f.finiteAdeleRingExtension p _) hcomp)
-
-variable [DecidableEq (InfinitePlace E)]
-
-/-- **Pointwise pairing integrality.** If `u` has Weyl gauge at most `1` at `g` for `j ∘ conj` and
-`v` has Weyl gauge at most `1` at `g` for `j`, then `‖j ⟪u, v⟫_ℂ‖ ≤ 1`. -/
-theorem norm_map_inner_le_one_of_weylGauge {μ : InfinitePlace E → YoungDiagram}
-    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] {e : InfinitePlace E → ℤ}
-    {g : finiteAdelicUnitaryGroup E (Fin n)}
-    {u v : WeylCoord (fun _ : InfinitePlace E ↦ n) μ}
+/-- **Pointwise pairing integrality.** Let `φ τ : E → ℂ` be a finite family of embeddings, along
+which finite adelic unitary points are read. If `u` has Weyl gauge at most `1` at `g` for
+`j ∘ conj` and `v` has Weyl gauge at most `1` at `g` for `j`, then `‖j ⟪u, v⟫_ℂ‖ ≤ 1`. -/
+theorem finiteAdelicUnitaryGroup.norm_map_inner_le_one_of_weylGauge {T : Type*} [Fintype T]
+    [DecidableEq T] (φ : T → E →+* ℂ) {μ : T → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] {e : T → ℤ}
+    {g : finiteAdelicUnitaryGroup E (Fin n)} {u v : WeylCoord (fun _ : T ↦ n) μ}
     (hu : weylGauge (N := fun _ ↦ n) (j.comp (starRingEnd ℂ)) μ e
-      (padicComponents p fun τ ↦
-        (j.comp (starRingEnd ℂ)).comp (ComplexEmbedding.conjugate (Φ.embedding τ)))
-      g u.coords ≤ 1)
+      (padicComponents p fun τ ↦ (j.comp (starRingEnd ℂ)).comp (φ τ)) g u.coords ≤ 1)
     (hv : weylGauge (N := fun _ ↦ n) j μ e
-      (padicComponents p fun τ ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ)))
-      g v.coords ≤ 1) :
+      (padicComponents p fun τ ↦ j.comp (φ τ)) g v.coords ≤ 1) :
     ‖j ⟪u, v⟫_ℂ‖ ≤ 1 := by
   have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
-  have hbound := norm_dotProduct_prodGramMatrix_mulVec_le_one
-    (fun τ ↦ Φ.padicComponents_inv_comp_conj p j g τ) hu hv
-  have heq : j ⟪u, v⟫_ℂ =
-      ((j.comp (starRingEnd ℂ)) ∘ u.coords) ⬝ᵥ
-        (prodGramMatrix F (fun _ : InfinitePlace E ↦ n) μ *ᵥ (j ∘ v.coords)) := by
-    rw [WeylCoord.inner_eq, dotProduct, map_sum]
-    refine Finset.sum_congr rfl fun T _ ↦ ?_
-    simp only [mulVec, dotProduct, map_mul, map_sum, Pi.star_apply, Function.comp_apply,
-      RingHom.comp_apply, starRingEnd_apply, WeylCoord.toCoords_apply]
-    congr 1
-    refine Finset.sum_congr rfl fun U _ ↦ ?_
-    have hG := congrArg (fun M ↦ M T U)
-      (prodGramMatrix_map (R := ℂ) (S := F) (N := fun _ : InfinitePlace E ↦ n) j μ)
-    simp only [Matrix.map_apply] at hG
-    rw [hG]
-  rwa [heq]
+  have hstar : j ∘ star u.coords = j.comp (starRingEnd ℂ) ∘ u.coords := by
+    ext T
+    simp only [Function.comp_apply, Pi.star_apply, RingHom.comp_apply, starRingEnd_apply]
+  rw [WeylCoord.inner_eq, RingHom.map_dotProduct_mulVec, prodGramMatrix_map,
+    WeylCoord.toCoords_apply, WeylCoord.toCoords_apply, hstar]
+  exact norm_dotProduct_prodGramMatrix_mulVec_le_one
+    (fun τ ↦ padicComponents_inv_comp_conj p j φ g τ) hu hv
+
+namespace CMType
+
+variable (Φ : CMType E) [DecidableEq (InfinitePlace E)]
 
 variable [IsUltrametricDist F]
 
@@ -147,7 +103,7 @@ theorem norm_map_inner_le_one_of_mem_integralFormsAt
     (hφ : φ ∈ Φ.integralFormsAt μ e p (j.comp (starRingEnd ℂ)) d)
     (hφ' : φ' ∈ Φ.integralFormsAt μ e p j d) (g : finiteAdelicUnitaryGroup E (Fin n)) :
     ‖j ⟪φ.val g, φ'.val g⟫_ℂ‖ ≤ 1 :=
-  Φ.norm_map_inner_le_one_of_weylGauge p j
+  norm_map_inner_le_one_of_weylGauge p j (fun τ ↦ ComplexEmbedding.conjugate (Φ.embedding τ))
     ((Φ.mem_integralFormsAt μ e p (j.comp (starRingEnd ℂ))).mp hφ g)
     ((Φ.mem_integralFormsAt μ e p j).mp hφ' g)
 
@@ -195,4 +151,6 @@ theorem norm_map_levelClassInnerProductSpace_inner_le_one
     RingHom.mem_integralScalarSubring.mpr <|
       Φ.norm_map_inner_le_one_of_mem_integralFormsAt p j hφ hφ' q.out
 
-end TauCeti.CMType
+end CMType
+
+end TauCeti

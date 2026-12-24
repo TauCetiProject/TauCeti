@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gauge
+import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 
 /-!
 # The `p`-adic components and the Weyl gauge of a finite adelic unitary point
@@ -35,6 +36,10 @@ norm at most `1`.
 
 * `TauCeti.finiteAdelicUnitaryGroup.padicComponents_finiteRationalEmbedding_standard`: the
   components of a rational point of the standard space.
+* `TauCeti.finiteAdelicUnitaryGroup.padicComponents_inv_comp_complexConj`: the components of `g⁻¹`
+  at the conjugate embeddings `σ τ ∘ conj` are the transposes of the components of `g`.
+* `TauCeti.finiteAdelicUnitaryGroup.padicComponents_inv_comp_conj`: the same for embeddings
+  `j ∘ φ τ` that factor through `ℂ`, with the conjugation of `ℂ`.
 * `TauCeti.finiteAdelicUnitaryGroup.padicComponents_mem_range_iff`: the points with integral
   components.
 * `TauCeti.finiteAdelicUnitaryGroup.weylGauge_padicComponents_finiteRationalEmbedding_mul`,
@@ -47,8 +52,8 @@ norm at most `1`.
 
 This follows the adelic homomorphism in `New.weylGauge`, and `New.integralAbove`, of
 `src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean`, and `New.adeleExtension_mem_intGL`,
-`New.weylGauge_embFin`, `New.weylGauge_mul_of_mem_integralAbove` and `New.weylGauge_le_one_iff` of
-`src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, in
+`New.weylGauge_embFin`, `New.weylGauge_mul_of_mem_integralAbove`, `New.weylGauge_le_one_iff` and
+`New.map_inv_weightEmbedding_comp_conj` of `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
 PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
@@ -83,6 +88,31 @@ theorem padicComponents_finiteRationalEmbedding_standard
   rw [padicComponents_apply, FramedHermitianSpace.coe_finiteRationalEmbedding]
   ext i j
   simp
+
+/-- The components of `g⁻¹` at the conjugate embeddings `σ τ ∘ conj` are the transposes of the
+components of `g` at the embeddings `σ τ`. -/
+theorem padicComponents_inv_comp_complexConj (g : finiteAdelicUnitaryGroup E ι) (τ : T) :
+    (padicComponents p (fun τ ↦ (σ τ).comp (IsCMField.complexConj E : E →+* E)) g⁻¹ τ).val =
+      (padicComponents p σ g τ).valᵀ := by
+  have hinv : (g⁻¹.val : Matrix ι ι (FiniteAdeleRing (𝓞 E) E)) =
+      (g.val : Matrix ι ι (FiniteAdeleRing (𝓞 E) E))ᴴ := by
+    simpa only [Subgroup.coe_inv, star_eq_conjTranspose] using
+      coe_inv_eq_star_of_mem_unitarySubgroup g.property
+  ext a b
+  simp only [padicComponents_apply, GeneralLinearGroup.map_apply, transpose_apply, hinv,
+    conjTranspose_apply, RingHom.finiteAdeleRingExtension_comp_complexConj_apply, star_star]
+
+/-- Let the embeddings factor as `j ∘ φ τ` through `ℂ`. The components of `g⁻¹` at the embeddings
+`j ∘ conj ∘ φ τ` are the transposes of the components of `g` at the embeddings `j ∘ φ τ`. -/
+theorem padicComponents_inv_comp_conj (j : ℂ →+* F) (φ : T → E →+* ℂ)
+    (g : finiteAdelicUnitaryGroup E ι) (τ : T) :
+    (padicComponents p (fun τ ↦ (j.comp (starRingEnd ℂ)).comp (φ τ)) g⁻¹ τ).val =
+      (padicComponents p (fun τ ↦ j.comp (φ τ)) g τ).valᵀ := by
+  have hcomp (τ : T) : (j.comp (starRingEnd ℂ)).comp (φ τ) =
+      (j.comp (φ τ)).comp (IsCMField.complexConj E : E →+* E) := by
+    ext x
+    simp only [RingHom.comp_apply, RingHom.coe_coe, IsCMField.complexEmbedding_complexConj]
+  simp only [hcomp, padicComponents_inv_comp_complexConj]
 
 /-- The component at `τ` is an invertible matrix over the closed unit ball exactly when the point is
 integral at the prime that `σ τ` induces. -/
