@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Sidon.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Preimage
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Order.BigOperators.Ring.Lacunary
 import TauCeti.Analysis.Fourier.Sidon.RieszProduct
 import TauCeti.Analysis.SpecificLimits.Lacunary
 
@@ -115,7 +116,8 @@ private theorem sum_norm_image_le_two_mul_norm {k : ℕ → ℤ} {A : ℝ} (hA :
     simp only [forall_mem_image]
     exact fun i hi j hj hij ↦ hT i hi j hj (hmono.lt_iff_lt.1 hij)
   refine sum_norm_le_two_mul_norm_sum_smul_fourier hTF
-    (fun y ↦ two_mul_sum_filter_lt_lt_of_lacunary hGpos ((le_max_left _ _).trans hgap) hGlac)
+    (fun y ↦ Finset.two_mul_sum_filter_lt_lt_of_three_le_intCast hGpos
+      ((le_max_left _ _).trans hgap) hGlac)
     c fun z hz hzG ↦ ?_
   -- The spectral windows of the Riesz product contain no other frequency of `k`.
   by_contra hne

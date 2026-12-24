@@ -10,34 +10,33 @@ import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.BigOperators.Ring.Lacunary
 import TauCeti.Analysis.Fourier.AddCircle
-import TauCeti.Analysis.Fourier.AddCircle.Pairing
+import TauCeti.Analysis.Fourier.Monomial
 
 /-!
 # Finite Riesz products on the circle
 
 For a finite set `s` of integer frequencies and complex parameters `u k`, the Riesz product
 `∏_{k ∈ s} (1 + Re (u k e_k(t)))` on the period-one circle is a trigonometric polynomial whose
-spectrum consists of the signed sums `∑_{k ∈ s} ε k * k` with digits `ε k ∈ {-1, 0, 1}`.
-It is nonnegative when every `‖u k‖ ≤ 1`.
+spectrum is contained in the set of signed sums `∑_{k ∈ s} ε k * k` with digits
+`ε k ∈ {-1, 0, 1}`. It is nonnegative when every `‖u k‖ ≤ 1`.
 
 If every `k ∈ s` exceeds twice the sum of the smaller elements of `s`, the signed sums are
 distinct. Then the product has integral one and Fourier coefficients `u k / 2` at `k` and
-`conj (u k) / 2` at `-k`: it is a probability density interpolating the prescribed values
-`u k` at the frequencies of `s`. If moreover `s` is a set of positive integers with ratio at
-least `B ≥ (2A - 1) / (A - 1)` between any two of its elements, for some `A > 1`, then every
-nonzero frequency of the product lies in one of the windows `(k / A, A * k)`, `k ∈ s`. These
-products are the positive interpolating measures behind the Sidon property of lacunary
-sequences.
+`conj (u k) / 2` at `-k`. If also every `‖u k‖ ≤ 1`, it is a probability density whose
+coefficients at the frequencies of `s` are half the prescribed values `u k`. If moreover `s` is a
+set of positive integers with ratio at least `B ≥ (2A - 1) / (A - 1)` between any two of its
+elements, for some `A > 1`, then every nonzero frequency `m` of the product has `|m|` in one of
+the windows `(k / A, A * k)`, `k ∈ s`. These products are the positive measures, interpolating
+the values `u k` up to the factor `1 / 2`, behind the Sidon property of lacunary sequences.
 
 ## Main results
 
 * `TauCeti.rieszProduct`: the finite Riesz product, as a real-valued function on the circle.
 * `TauCeti.rieszProduct_nonneg`: nonnegativity for parameters in the closed unit disk.
-* `TauCeti.exists_sum_mul_eq_of_fourierCoeff_rieszProduct_ne_zero`: the spectrum consists of
-  signed sums of the frequencies.
+* `TauCeti.exists_sum_mul_eq_of_fourierCoeff_rieszProduct_ne_zero`: the spectrum is contained in
+  the set of signed sums of the frequencies.
 * `TauCeti.fourierCoeff_rieszProduct_sum_mul`: the coefficient at each signed sum of separated
   frequencies.
-* `TauCeti.two_mul_sum_filter_lt_lt_of_lacunary`: lacunary frequencies are separated.
 * `TauCeti.integral_rieszProduct`, `TauCeti.fourierCoeff_rieszProduct_of_mem`,
   `TauCeti.fourierCoeff_rieszProduct_neg_of_mem`: mass one and the coefficients at `±k`.
 * `TauCeti.exists_div_lt_abs_and_abs_lt_mul_of_fourierCoeff_rieszProduct_ne_zero`: the
@@ -199,6 +198,7 @@ theorem fourierCoeff_rieszProduct_zero {s : Finset ℤ}
   simpa using fourierCoeff_rieszProduct_sum_mul hs u (ε := 0) (by simp)
 
 /-- The Haar integral of a Riesz product with separated frequencies is one. -/
+@[simp]
 theorem integral_rieszProduct {s : Finset ℤ} (hs : ∀ k ∈ s, 2 * ∑ i ∈ s with i < k, i < k)
     (u : ℤ → ℂ) : ∫ t, rieszProduct s u t ∂AddCircle.haarAddCircle = 1 := by
   have h := fourierCoeff_rieszProduct_zero hs u
@@ -207,6 +207,7 @@ theorem integral_rieszProduct {s : Finset ℤ} (hs : ∀ k ∈ s, 2 * ∑ i ∈ 
 
 /-- The coefficient of a Riesz product with separated frequencies at a frequency `k ∈ s` is
 `u k / 2`. -/
+@[simp]
 theorem fourierCoeff_rieszProduct_of_mem {s : Finset ℤ}
     (hs : ∀ k ∈ s, 2 * ∑ i ∈ s with i < k, i < k) (u : ℤ → ℂ) {k : ℤ} (hk : k ∈ s) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct s u t : ℂ)) k = u k / 2 := by
@@ -220,6 +221,7 @@ theorem fourierCoeff_rieszProduct_of_mem {s : Finset ℤ}
 
 /-- The coefficient of a Riesz product with separated frequencies at `-k` for a frequency
 `k ∈ s` is `conj (u k) / 2`. -/
+@[simp]
 theorem fourierCoeff_rieszProduct_neg_of_mem {s : Finset ℤ}
     (hs : ∀ k ∈ s, 2 * ∑ i ∈ s with i < k, i < k) (u : ℤ → ℂ) {k : ℤ} (hk : k ∈ s) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct s u t : ℂ)) (-k) = conj (u k) / 2 := by
@@ -231,18 +233,6 @@ theorem fourierCoeff_rieszProduct_neg_of_mem {s : Finset ℤ}
   rw [h, prod_eq_single_of_mem k hk fun i _ hik ↦ by simp [hik]]
   simp
 
-/-- Positive integer frequencies with ratio at least `B ≥ 3` between any two of them are
-separated: each exceeds twice the sum of the smaller ones. This turns the lacunarity hypothesis of
-the spectral windows into the separation hypothesis of the coefficient formulas. -/
-theorem two_mul_sum_filter_lt_lt_of_lacunary {s : Finset ℤ} (hpos : ∀ k ∈ s, 0 < k) {B : ℝ}
-    (hB : 3 ≤ B) (hlac : ∀ i ∈ s, ∀ j ∈ s, i < j → B * i ≤ j) {k : ℤ} (hk : k ∈ s) :
-    2 * ∑ i ∈ s with i < k, i < k := by
-  have h := two_mul_sum_filter_lt_lt_of_three_le (f := ((↑) : ℤ → ℝ))
-    (fun i hi ↦ Int.cast_pos.2 (hpos i hi)) hB hlac hk
-  refine Int.cast_lt (R := ℝ).1 ?_
-  push_cast
-  exact h
-
 /-- **Lacunary spectral windows.** Let `s` consist of positive integers with ratio at least `B`
 between any two of its elements, where `B ≥ (2A - 1) / (A - 1)` for some `A > 1`. Then every
 nonzero frequency `m` with a nonzero Fourier coefficient of a Riesz product over `s` satisfies
@@ -252,25 +242,17 @@ theorem exists_div_lt_abs_and_abs_lt_mul_of_fourierCoeff_rieszProduct_ne_zero {s
     (hlac : ∀ i ∈ s, ∀ j ∈ s, i < j → B * i ≤ j) {m : ℤ} (hm0 : m ≠ 0)
     (hm : AddCircle.fourierCoeff (fun t ↦ (rieszProduct s u t : ℂ)) m ≠ 0) :
     ∃ k ∈ s, (k : ℝ) / A < |(m : ℝ)| ∧ |(m : ℝ)| < A * k := by
-  classical
   obtain ⟨ε, hε, rfl⟩ := exists_sum_mul_eq_of_fourierCoeff_rieszProduct_ne_zero hm
   -- The largest frequency with a nonzero digit dominates the signed sum.
-  have hD : (s.filter (ε · ≠ 0)).Nonempty := by
-    by_contra hD
-    refine hm0 (sum_eq_zero fun k hk ↦ ?_)
-    rw [not_nonempty_iff_eq_empty, filter_eq_empty_iff] at hD
-    rw [not_not.1 (hD hk), zero_mul]
-  set y := (s.filter (ε · ≠ 0)).max' hD
-  obtain ⟨hy, hεy⟩ := mem_filter.1 ((s.filter (ε · ≠ 0)).max'_mem hD)
+  have hne : ∃ k ∈ s, ε k ≠ 0 := by
+    by_contra! h
+    exact hm0 (sum_eq_zero fun k hk ↦ by rw [h k hk, zero_mul])
+  obtain ⟨y, hy, hεy, hsplit, hT⟩ := exists_sum_mul_eq_mul_add_sum_filter_lt (f := fun k ↦ k)
+    (fun x hx ↦ (hpos x hx).le) hε hne
+  rw [one_mul] at hT
   have hy1 : |ε y| = 1 := le_antisymm (hε y hy) (Int.one_le_abs hεy)
-  rw [sum_eq_add_sum_filter_lt_of_forall_gt_eq_zero hy fun x hx hyx ↦ by
-    rw [not_not.1 fun hx' ↦ (not_le.2 hyx) (le_max' _ x (mem_filter.2 ⟨hx, hx'⟩)), zero_mul]]
+  rw [hsplit]
   set S := ∑ x ∈ s with x < y, x
-  have hT : |∑ x ∈ s with x < y, ε x * x| ≤ S := by
-    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun x hx ↦ ?_)
-    have hx := (mem_filter.1 hx).1
-    rw [abs_mul, abs_of_pos (hpos x hx)]
-    exact mul_le_of_le_one_left (hpos x hx).le (hε x hx)
   have hyy : |ε y * y| = y := by rw [abs_mul, hy1, one_mul, abs_of_pos (hpos y hy)]
   have hlo : y - S ≤ |ε y * y + ∑ x ∈ s with x < y, ε x * x| := by
     have := abs_sub_abs_le_abs_sub (ε y * y) (-∑ x ∈ s with x < y, ε x * x)
