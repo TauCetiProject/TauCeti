@@ -9,8 +9,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 public import Mathlib.Basic.Real.Basic
 
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # The determinantal identity for projections
@@ -28,21 +27,25 @@ of columns and every `x : E → ℝ`,
 At `x = 0` this says that the probability that a random basis contains `S` is the principal minor
 `det Q_{S, S}`, and other values of `x` give the probabilities of the mixed events in which some
 columns lie in the basis and others do not. The identity holds for every real `A`: when `M` is
-singular every maximal minor vanishes and both sides are `0`. Applied to the weighted incidence
-matrix of a network it gives the joint law of the edges of the weighted uniform spanning tree.
+singular every maximal minor vanishes and both sides are `0`. Applied to the weighted grounded
+incidence matrix of a finite connected network (the row of one vertex removed, each column scaled
+by the square root of its conductance), it gives the joint law of the edges of the weighted
+uniform spanning tree.
 
 Over any commutative ring in which `det M` is a unit, the weighted Cauchy–Binet formula and
 Sylvester's determinant identity give the multiplicative form
 `∑_s pl_s(A)² ∏_{e ∈ S} (1 + [e ∈ s] y_e) = det M · det (1 + diag(y) Q_{S, S})` for every
 `y : E → R`. Writing `[e ∈ s] + x_e = x_e (1 + [e ∈ s] x_e⁻¹)` turns it into the identity above
-when no `x_e` with `e ∈ S` vanishes, and both sides of the identity are continuous in `x`.
+when every `x_e` with `e ∈ S` is a unit. For general `x`, replace `x_e` by `1 + X (x_e - 1)` over
+`R[X]`: these become units in `R⟦X⟧`, into which `R[X]` embeds, and evaluating at `X = 1` gives
+the identity for `x`, over every commutative ring in which `det M` is a unit.
 
 ## Main results
 
 * `Matrix.sum_plucker_sq_mul_prod_one_add_eq`: the multiplicative form, over a commutative ring
   when `det (A Aᵀ)` is a unit.
-* `Matrix.sum_plucker_sq_mul_prod_eq_of_ne_zero`: the determinantal identity over a field, when
-  `det (A Aᵀ)` and every `x_e` with `e ∈ S` are nonzero.
+* `Matrix.sum_plucker_sq_mul_prod_eq_of_isUnit`: the determinantal identity over a commutative
+  ring, for every `x`, when `det (A Aᵀ)` is a unit.
 * `Matrix.sum_plucker_sq_mul_prod_eq`: the determinantal identity for every real matrix.
 
 ## References
@@ -103,12 +106,44 @@ theorem sum_plucker_sq_mul_prod_one_add_eq {R : Type*} [CommRing R] (A : Matrix 
   simp_rw [← hprod, ← det_mul_diagonal_mul_transpose_eq_sum_plucker_sq,
     hsplit, det_add_mul _ _ hA, ← hQ, Matrix.mul_assoc]
 
-/-- **The determinantal identity over a field, for nonzero `x`.** If the Gram determinant
-`det (A Aᵀ)` is nonzero and no `x e` with `e ∈ S` vanishes, then
-`∑_s pl_s(A)² ∏_{e ∈ S} ([e ∈ s] + x_e) = det (A Aᵀ) · det (Aᵀ (A Aᵀ)⁻¹ A + diag x)_{S, S}`. -/
-theorem sum_plucker_sq_mul_prod_eq_of_ne_zero {K : Type*} [Field K]
-    (A : Matrix (Fin p) E K) (hA : (A * Aᵀ).det ≠ 0) (S : Finset E) {x : E → K}
-    (hx : ∀ e ∈ S, x e ≠ 0) :
+/-- The left side of the determinantal identity commutes with ring homomorphisms. -/
+private theorem map_sum_plucker_sq_mul_prod {R R' : Type*} [CommRing R] [CommRing R']
+    (f : R →+* R') (A : Matrix (Fin p) E R) (S : Finset E) (x : E → R) :
+    f (∑ s : Set.powersetCard E p,
+        plucker A.row s ^ 2 * ∏ e ∈ S, ((if e ∈ (s : Finset E) then 1 else 0) + x e)) =
+      ∑ s : Set.powersetCard E p,
+        plucker (A.map f).row s ^ 2 *
+          ∏ e ∈ S, ((if e ∈ (s : Finset E) then 1 else 0) + f (x e)) := by
+  simp [map_sum, map_prod, apply_ite, plucker_row_map]
+
+omit [LinearOrder E] in
+/-- The Gram determinant commutes with ring homomorphisms. -/
+private theorem det_map_mul_transpose_map {R R' : Type*} [CommRing R] [CommRing R']
+    (f : R →+* R') (A : Matrix (Fin p) E R) : (A.map f * (A.map f)ᵀ).det = f (A * Aᵀ).det := by
+  rw [← transpose_map, ← Matrix.map_mul, RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- The right side of the determinantal identity commutes with ring homomorphisms, when the Gram
+determinant is a unit. -/
+private theorem map_det_mul_det {R R' : Type*} [CommRing R] [CommRing R'] (f : R →+* R')
+    (A : Matrix (Fin p) E R) (hA : IsUnit (A * Aᵀ).det) (S : Finset E) (x : E → R) :
+    f ((A * Aᵀ).det * ((Aᵀ * (A * Aᵀ)⁻¹ * A + diagonal x).submatrix
+        (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E))).det) =
+      (A.map f * (A.map f)ᵀ).det * ((((A.map f)ᵀ * (A.map f * (A.map f)ᵀ)⁻¹ * A.map f +
+        diagonal fun e ↦ f (x e))).submatrix (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E))).det := by
+  have hinv : (A.map f * (A.map f)ᵀ)⁻¹ = (A * Aᵀ)⁻¹.map f := by
+    rw [← transpose_map, ← Matrix.map_mul]
+    refine inv_eq_left_inv ?_
+    rw [← Matrix.map_mul, nonsing_inv_mul _ hA, Matrix.map_one _ f.map_zero f.map_one]
+  rw [map_mul, det_map_mul_transpose_map, hinv]
+  congr 1
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, ← submatrix_map, Matrix.map_add _ (map_add f),
+    Matrix.map_mul, Matrix.map_mul, transpose_map, diagonal_map f.map_zero]
+
+/-- The determinantal identity when every `x e` with `e ∈ S` is a unit: it follows from the
+multiplicative form at `y = x⁻¹`. -/
+private theorem sum_plucker_sq_mul_prod_eq_of_isUnit_apply {R : Type*} [CommRing R]
+    (A : Matrix (Fin p) E R) (hA : IsUnit (A * Aᵀ).det) (S : Finset E) {x : E → R}
+    (hx : ∀ e ∈ S, IsUnit (x e)) :
     ∑ s : Set.powersetCard E p,
         plucker A.row s ^ 2 * ∏ e ∈ S, ((if e ∈ (s : Finset E) then 1 else 0) + x e) =
       (A * Aᵀ).det * ((Aᵀ * (A * Aᵀ)⁻¹ * A + diagonal x).submatrix
@@ -116,28 +151,55 @@ theorem sum_plucker_sq_mul_prod_eq_of_ne_zero {K : Type*} [Field K]
   set Q := Aᵀ * (A * Aᵀ)⁻¹ * A
   -- Factor `x e` out of each `[e ∈ s] + x e`.
   have hfac (s : Finset E) : ∏ e ∈ S, ((if e ∈ s then 1 else 0) + x e) =
-      (∏ e ∈ S, x e) * ∏ e ∈ S, (1 + if e ∈ s then (x e)⁻¹ else 0) := by
+      (∏ e ∈ S, x e) * ∏ e ∈ S, (1 + if e ∈ s then Ring.inverse (x e) else 0) := by
     rw [← prod_mul_distrib]
     refine prod_congr rfl fun e he ↦ ?_
     split_ifs
-    · field_simp [hx e he]
-      ring
+    · rw [mul_add, mul_one, Ring.mul_inverse_cancel _ (hx e he), add_comm]
     · ring
   -- `Q_{S, S} + diag x = diag x · (1 + diag(x⁻¹) Q_{S, S})`.
   have hmat : (Q + diagonal x).submatrix (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E)) =
-      diagonal (fun e : S ↦ x e) * (1 + diagonal (fun e : S ↦ (x e)⁻¹) *
+      diagonal (fun e : S ↦ x e) * (1 + diagonal (fun e : S ↦ Ring.inverse (x e)) *
         Q.submatrix (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E))) := by
-    have hone : diagonal (fun e : S ↦ x e) * diagonal (fun e : S ↦ (x e)⁻¹) = 1 := by
+    have hone : diagonal (fun e : S ↦ x e) * diagonal (fun e : S ↦ Ring.inverse (x e)) = 1 := by
       rw [diagonal_mul_diagonal, ← diagonal_one]
-      exact congrArg diagonal (funext fun e ↦ mul_inv_cancel₀ (hx e e.property))
+      exact congrArg diagonal (funext fun e ↦ Ring.mul_inverse_cancel _ (hx e e.property))
     rw [submatrix_add, Pi.add_apply, Pi.add_apply, submatrix_diagonal _ _ Subtype.val_injective,
       Matrix.mul_add, Matrix.mul_one, ← Matrix.mul_assoc, hone, Matrix.one_mul, add_comm]
     -- `x ∘ Subtype.val` and `fun e ↦ x e` agree by unfolding the composition.
     rfl
   simp_rw [hfac, mul_left_comm _ (∏ e ∈ S, x e), ← mul_sum,
-    sum_plucker_sq_mul_prod_one_add_eq A (Ne.isUnit hA), hmat, det_mul, det_diagonal,
+    sum_plucker_sq_mul_prod_one_add_eq A hA, hmat, det_mul, det_diagonal,
     Finset.prod_coe_sort S x]
   ring
+
+/-- **The determinantal identity over a commutative ring.** If the Gram determinant `det (A Aᵀ)`
+is a unit, then for every set `S` of columns and every `x : E → R`,
+`∑_s pl_s(A)² ∏_{e ∈ S} ([e ∈ s] + x_e) = det (A Aᵀ) · det (Aᵀ (A Aᵀ)⁻¹ A + diag x)_{S, S}`. -/
+theorem sum_plucker_sq_mul_prod_eq_of_isUnit {R : Type*} [CommRing R]
+    (A : Matrix (Fin p) E R) (hA : IsUnit (A * Aᵀ).det) (S : Finset E) (x : E → R) :
+    ∑ s : Set.powersetCard E p,
+        plucker A.row s ^ 2 * ∏ e ∈ S, ((if e ∈ (s : Finset E) then 1 else 0) + x e) =
+      (A * Aᵀ).det * ((Aᵀ * (A * Aᵀ)⁻¹ * A + diagonal x).submatrix
+        (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E))).det := by
+  -- Over `R[X]`, replace `x e` by `y e = 1 + X (x e - 1)`. It becomes a unit in `R⟦X⟧`, where the
+  -- identity holds, so it holds in `R[X]`, and evaluating at `X = 1` gives back `x`.
+  set C := Polynomial.C (R := R)
+  set y : E → Polynomial R := fun e ↦ 1 + Polynomial.X * C (x e - 1)
+  set ι := Polynomial.coeToPowerSeries.ringHom (R := R)
+  have hAC : IsUnit (A.map C * (A.map C)ᵀ).det := by
+    rw [det_map_mul_transpose_map]
+    exact hA.map C
+  have hy : ∀ e ∈ S, IsUnit (ι (y e)) := fun e _ ↦
+    PowerSeries.isUnit_iff_constantCoeff.2 (by simp [y, ι])
+  have hP := sum_plucker_sq_mul_prod_eq_of_isUnit_apply ((A.map C).map ι)
+    (by rw [det_map_mul_transpose_map]; exact hAC.map ι) S hy
+  rw [← map_sum_plucker_sq_mul_prod, ← map_det_mul_det _ _ hAC] at hP
+  have h1 := congrArg (Polynomial.evalRingHom 1) (Polynomial.coe_injective R hP)
+  have hA1 : (A.map C).map (Polynomial.evalRingHom 1) = A := by ext; simp [C]
+  have hy1 (e : E) : Polynomial.evalRingHom 1 (y e) = x e := by simp [y, C]
+  rw [map_sum_plucker_sq_mul_prod, map_det_mul_det _ _ hAC, hA1] at h1
+  simpa only [hy1] using h1
 
 /-- **The determinantal identity for projections.** For a real `p × E` matrix `A`, every set `S`
 of columns and every `x : E → ℝ`,
@@ -154,15 +216,6 @@ theorem sum_plucker_sq_mul_prod_eq (A : Matrix (Fin p) E ℝ) (S : Finset E) (x 
     have h := det_mul_transpose_eq_sum_plucker_sq A
     rw [hA, eq_comm, sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _] at h
     simp [h, hA]
-  -- Shift every `x e` by a common `t`: both sides are continuous in `t`, and they agree whenever
-  -- no `x e + t` with `e ∈ S` vanishes, that is off a finite set.
-  have key := Continuous.ext_on (dense_univ.sdiff_finset (S.image fun e ↦ -x e))
-    (f := fun t : ℝ ↦ ∑ s : Set.powersetCard E p,
-      plucker A.row s ^ 2 * ∏ e ∈ S, ((if e ∈ (s : Finset E) then 1 else 0) + (x e + t)))
-    (g := fun t : ℝ ↦ (A * Aᵀ).det * ((Aᵀ * (A * Aᵀ)⁻¹ * A + diagonal fun e ↦ x e + t).submatrix
-      (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E))).det) (by fun_prop) (by fun_prop)
-    fun t ht ↦ sum_plucker_sq_mul_prod_eq_of_ne_zero A hA S fun e he h ↦
-      ht.2 (mem_image.2 ⟨e, he, by linarith⟩)
-  simpa using congrFun key 0
+  exact sum_plucker_sq_mul_prod_eq_of_isUnit A (Ne.isUnit hA) S x
 
 end Matrix
