@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Admissible
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Action
 public import TauCeti.RepresentationTheory.RestrictScalars
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Admissibility over the localized period ring
@@ -123,17 +124,6 @@ theorem isMaxAdmissible_iff_span_eq_top
 
 section Coefficients
 
--- Stated over any algebra `B`: simplifying over `BMax ℓ` itself unfolds the period ring.
-private theorem baseChangeHom_lsmul_tmul {A R B V : Type*} [CommSemiring A] [CommSemiring R]
-    [Algebra A R] [CommSemiring B] [Algebra A B] [AddCommMonoid V] [Module A V] [Module R V]
-    [IsScalarTower A R V] (a : R) (b : B) (v : V) :
-    (Module.End.baseChangeHom A B V).toRingHom.comp (Algebra.lsmul A A V).toRingHom a
-      (b ⊗ₜ[A] v) = b ⊗ₜ[A] (a • v) := by
-  have h : Module.End.baseChangeHom A B V (Algebra.lsmul A A V a) =
-      (Algebra.lsmul A A V a).baseChange B := LinearMap.baseChangeHom_apply ..
-  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, h,
-    LinearMap.baseChange_tmul, Algebra.lsmul_coe]
-
 variable {R : Type*} [CommRing R] [Algebra ℤ_[ℓ] R] [Module R V] [IsScalarTower ℤ_[ℓ] R V]
 
 variable (ℓ V) in
@@ -147,7 +137,9 @@ def coeffEnd : R →+* Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
 theorem coeffEnd_tmul (a : R) (b : BMax ℓ) (v : V) :
     coeffEnd ℓ V a (b ⊗ₜ[ℤ_[ℓ]] v) = b ⊗ₜ[ℤ_[ℓ]] (a • v) := by
   unfold coeffEnd
-  exact baseChangeHom_lsmul_tmul a b v
+  -- Applied as terms: rewriting here unfolds the period ring and times out.
+  exact (DFunLike.congr_fun (RingHom.comp_apply _ _ a) _).trans
+    (Module.End.baseChangeHom_lsmul_tmul a b v)
 
 end Coefficients
 

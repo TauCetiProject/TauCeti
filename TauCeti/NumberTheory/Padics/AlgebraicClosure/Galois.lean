@@ -240,6 +240,13 @@ theorem isWeilPair_zero_iff {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} :
       (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
   rw [isWeilPair_iff, pow_zero, ← ValuationSubring.mem_inertiaGroup_iff, Subgroup.inv_mem_iff]
 
+/-- The degrees of Weil pairs add under multiplication. -/
+theorem IsWeilPair.mul {s t : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {m n : ℕ}
+    (hs : IsWeilPair p s m) (ht : IsWeilPair p t n) : IsWeilPair p (s * t) (m + n) := by
+  rw [isWeilPair_iff] at hs ht ⊢
+  rw [mul_inv_rev, Nat.add_comm, pow_add]
+  exact ValuationSubring.IsFrob.mul _ _ ht hs
+
 /-- Taking a natural power multiplies the degree of the Weil pair. -/
 theorem IsWeilPair.pow {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {m : ℕ}
     (h : IsWeilPair p s m) (n : ℕ) : IsWeilPair p (s ^ n) (n * m) := by

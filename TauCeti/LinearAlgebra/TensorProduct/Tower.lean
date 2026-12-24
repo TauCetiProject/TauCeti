@@ -90,6 +90,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `algebraMap S K s • id`, so `lTensor K N f` is a `K`-linear equivalence once `algebraMap S K s`
   is a unit.
 * `LinearMap.baseChange_sum`: base change commutes with finite sums of linear maps.
+* `Module.End.baseChangeHom_lsmul_tmul`: the base change of the action of a scalar `a` on `M` sends
+  `b ⊗ m` to `b ⊗ a • m`.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
   `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
   `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
@@ -539,6 +541,18 @@ theorem LinearMap.baseChange_sum {R A M N κ : Type*} [CommSemiring R] [Semiring
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (s : Finset κ)
     (f : κ → M →ₗ[R] N) : (∑ i ∈ s, f i).baseChange A = ∑ i ∈ s, (f i).baseChange A :=
   map_sum (LinearMap.baseChangeHom R A M N) f s
+
+-- Not a `simp` lemma: Mathlib's `simps` lemma for `Module.End.baseChangeHom` already rewrites the
+-- left side, to an expression in `TensorProduct.liftAux`.
+/-- The base change along `R → B` of the action of `a : A` on an `A`-module `M` sends `b ⊗ m` to
+`b ⊗ a • m`. -/
+theorem Module.End.baseChangeHom_lsmul_tmul {R A B M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring B] [Algebra R B] [AddCommMonoid M] [Module R M] [Module A M]
+    [IsScalarTower R A M] (a : A) (b : B) (m : M) :
+    Module.End.baseChangeHom R B M (Algebra.lsmul R R M a) (b ⊗ₜ[R] m) = b ⊗ₜ[R] (a • m) := by
+  have h : Module.End.baseChangeHom R B M (Algebra.lsmul R R M a) =
+      (Algebra.lsmul R R M a).baseChange B := LinearMap.baseChangeHom_apply ..
+  rw [h, LinearMap.baseChange_tmul, Algebra.lsmul_coe]
 
 section Semilinear
 
