@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Function.L1Space.SumNormPow
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.SumSqPow
 import TauCeti.Probability.Distributions.Rademacher.Khintchine
 import TauCeti.Probability.Independence.Symmetrization
 
@@ -227,16 +228,11 @@ theorem integral_norm_sum_iid_pow_le {Ω E : Type*} [MeasurableSpace Ω] [Normed
       (4 * (m : ℝ)) ^ m * (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
   rcases eq_or_ne m 0 with rfl | hm0
   · simp
-  have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.2 hm0
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   set P := Measure.pi (fun _ : Fin k ↦ ν)
   have hYi (i : Fin k) : MemLp (fun a : Fin k → Ω ↦ Y (a i)) (2 * m : ℕ) P := by
     exact_mod_cast hY.comp_measurePreserving (measurePreserving_eval (fun _ : Fin k ↦ ν) i)
-  have hsq_int : Integrable (fun a : Fin k → Ω ↦ ∑ i : Fin k, ‖Y (a i)‖ ^ (2 * m)) P :=
-    integrable_finsetSum univ fun i _ ↦ (hYi i).integrable_norm_pow'
-  have hsum_sq_int : Integrable (fun a : Fin k → Ω ↦ (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m) P :=
-    TauCeti.integrable_sum_norm_sq_pow univ fun i _ ↦ by exact_mod_cast hYi i
   have hmz : ∫ a, ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) ∂P ≤
       (4 * (m : ℝ)) ^ m * ∫ a, (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m ∂P :=
     integral_norm_sum_pow_le_pow_mul_integral
@@ -248,18 +244,11 @@ theorem integral_norm_sum_iid_pow_le {Ω E : Type*} [MeasurableSpace Ω] [Normed
     have heval (i : Fin k) : ∫ a, ‖Y (a i)‖ ^ (2 * m) ∂P = ∫ b, ‖Y b‖ ^ (2 * m) ∂ν :=
       integral_comp_eval (μ := fun _ : Fin k ↦ ν) (i := i) (f := fun b ↦ ‖Y b‖ ^ (2 * m))
         (hY.aestronglyMeasurable.norm.pow (2 * m))
-    calc ∫ a, (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m ∂P
-        ≤ ∫ a, (k : ℝ) ^ (m - 1) * ∑ i : Fin k, ‖Y (a i)‖ ^ (2 * m) ∂P :=
-          integral_mono hsum_sq_int (hsq_int.const_mul _) fun a ↦ by
-            have h := pow_sum_le_card_mul_sum_pow (s := univ) (f := fun i : Fin k ↦ ‖Y (a i)‖ ^ 2)
-              (fun _ _ ↦ sq_nonneg _) (m - 1)
-            simpa only [Nat.sub_add_cancel hm, card_fin, ← pow_mul] using h
-      _ = (k : ℝ) ^ (m - 1) * ((k : ℝ) * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) := by
-          rw [integral_const_mul, integral_finsetSum univ fun i _ ↦ (hYi i).integrable_norm_pow']
-          simp_rw [heval, sum_const, card_fin, nsmul_eq_mul]
-      _ = (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
-          obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : m ≠ 0)
-          simp only [Nat.add_sub_cancel, pow_succ]; ring
+    have h := TauCeti.integral_sum_sq_pow_le (X := fun (i : Fin k) (a : Fin k → Ω) ↦ ‖Y (a i)‖)
+      (A := fun _ : Fin k ↦ (1 : ℝ)) (C := ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) hm0
+      (fun _ ↦ zero_le_one) (fun i ↦ (hYi i).integrable_norm_pow')
+      (fun i ↦ by simpa only [one_pow, mul_one] using (heval i).le)
+    simpa only [sum_const, card_fin, nsmul_eq_mul, mul_one, mul_comm] using h
   rw [mul_assoc]
   exact hmz.trans (mul_le_mul_of_nonneg_left hpm (by positivity))
 

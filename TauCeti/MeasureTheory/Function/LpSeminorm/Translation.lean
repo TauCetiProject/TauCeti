@@ -83,8 +83,8 @@ satisfies `‖fun y ↦ h (x⁻¹ * y) - h y‖_p ≤ δ`, then every `x ∈ A ^
 and every `x ∈ A` satisfies `‖fun y ↦ h (-x + y) - h y‖_p ≤ δ`, then every `x ∈ j • A` satisfies
 `‖fun y ↦ h (-x + y) - h y‖_p ≤ j • δ`. -/]
 theorem eLpNorm_comp_inv_mul_sub_le_of_mem_pow {G E : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul G] [SeminormedAddCommGroup E] {μ : Measure G} [μ.IsMulLeftInvariant]
-    {p : ENNReal} (hp : 1 ≤ p) {h : G → E} {A : Set G} {δ : ENNReal}
+    [MeasurableMul G] [SeminormedAddGroup E] [ContinuousAdd E] {μ : Measure G}
+    [μ.IsMulLeftInvariant] {p : ENNReal} (hp : 1 ≤ p) {h : G → E} {A : Set G} {δ : ENNReal}
     (hA : ∀ x ∈ A, eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ δ)
     (j : ℕ) {x : G} (hx : x ∈ A ^ j) :
     eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ j • δ :=

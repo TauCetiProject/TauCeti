@@ -641,13 +641,8 @@ variable {G : Type*} [Mul G] [MeasurableSpace G] [MeasurableMul G]
 theorem measure_le_measure_mul_of_nonempty {μ : Measure G} [μ.IsMulLeftInvariant] {S A : Set G}
     (hS : S.Nonempty) : μ A ≤ μ (S * A) := by
   obtain ⟨s₀, hs₀⟩ := hS
-  set M := toMeasurable μ (S * A)
-  calc μ A ≤ μ ((s₀ * ·) ⁻¹' M) :=
-        measure_mono fun a ha ↦ subset_toMeasurable μ (S * A) ⟨s₀, hs₀, a, ha, rfl⟩
-    _ = (μ.map (s₀ * ·)) M :=
-        (map_apply (measurable_const_mul s₀) (measurableSet_toMeasurable _ _)).symm
-    _ = μ M := by rw [map_mul_left_eq_self μ s₀]
-    _ = μ (S * A) := measure_toMeasurable _
+  exact (measure_mono (show A ⊆ (s₀ * ·) ⁻¹' (S * A) from fun _ ha ↦ Set.mul_mem_mul hs₀ ha)).trans
+    ((measurePreserving_mul_left μ s₀).measure_preimage_le _)
 
 /-- If `μ A` is positive and finite, `S` is nonempty, and `μ (S * A) ≤ K * μ A` for a
 left-invariant measure `μ`, then `1 ≤ K`. -/

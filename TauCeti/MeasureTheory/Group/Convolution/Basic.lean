@@ -45,9 +45,9 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
-* `MeasureTheory.mconvolution_comp_mul_left_sub`: for integrable `f` and bounded measurable `g`,
-  the difference `(f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y` is the convolution of
-  `z ↦ f (x * z) - f z` with `g` at `y`.
+* `MeasureTheory.mconvolution_comp_mul_left_sub`: when both `z ↦ f (x * z) * g (z⁻¹ * y)` and
+  `z ↦ f z * g (z⁻¹ * y)` are integrable, the difference `(f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y` is
+  the convolution of `z ↦ f (x * z) - f z` with `g` at `y`.
 * `MeasureTheory.mconvolution_map_op_apply`: convolution on the opposite group `Gᵐᵒᵖ` with respect
   to `μ.map MulOpposite.op` reverses the factors.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
@@ -199,19 +199,14 @@ theorem mconvolution_comp_mul_left [MeasurableMul G] [μ.IsMulLeftInvariant] (x 
   simp [mul_assoc]
 
 /-- Left-translation difference identity for a convolution: for a left-invariant measure `μ`,
-an integrable first factor `f`, and a bounded measurable second factor `g`,
+when both `z ↦ f (x * z) * g (z⁻¹ * y)` and `z ↦ f z * g (z⁻¹ * y)` are integrable,
 `(f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y = ((fun z ↦ f (x * z) - f z) ⋆ₘ[μ] g) y`. -/
-theorem mconvolution_comp_mul_left_sub [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant]
-    (hf : Integrable f μ) (hg : Measurable g) {C : ℝ} (hC : ∀ z, ‖g z‖ ≤ C) (x y : G) :
+theorem mconvolution_comp_mul_left_sub [MeasurableMul G] [μ.IsMulLeftInvariant] {x y : G}
+    (hxfg : Integrable (fun z ↦ f (x * z) * g (z⁻¹ * y)) μ)
+    (hfg : Integrable (fun z ↦ f z * g (z⁻¹ * y)) μ) :
     (f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y = ((fun z ↦ f (x * z) - f z) ⋆ₘ[μ] g) y := by
-  have hgm : AEStronglyMeasurable (fun z ↦ g (z⁻¹ * y)) μ :=
-    (hg.comp (measurable_inv.mul_const y)).aestronglyMeasurable
-  have hint (u : G → 𝕜) (hu : Integrable u μ) : Integrable (fun z ↦ u z * g (z⁻¹ * y)) μ :=
-    hu.mul_bdd hgm (.of_forall fun z ↦ hC (z⁻¹ * y))
   rw [congrFun (mconvolution_comp_mul_left (f := f) (g := g) (μ := μ) x) y]
-  exact (sub_mconvolution_apply
-    (hint _ ((measurePreserving_mul_left μ x).integrable_comp_of_integrable hf))
-    (hint _ hf)).symm
+  exact (sub_mconvolution_apply hxfg hfg).symm
 
 /-- Convolution on the opposite group `Gᵐᵒᵖ` with respect to `μ.map MulOpposite.op` reverses the
 factors: `((g ∘ unop) ⋆ₘ[μ.map op] (f ∘ unop)) (op y) = (f ⋆ₘ[μ] g) y`. -/

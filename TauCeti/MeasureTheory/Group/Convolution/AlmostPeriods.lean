@@ -29,8 +29,9 @@ This file provides:
 * **Averaging identity and bounds.** For a null-measurable set `X` with `0 < μ X < ∞`, if the
   translated slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, then `(μ_X ⋆ₘ[μ] h) y - h y` equals the
   average of `h (x⁻¹ * y) - h y` over `x ∈ X`
-  (`MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral`), controlling
-  `μ_X ⋆ₘ[μ] h - h` in pointwise norm
+  (`MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral`). If that slice
+  is merely almost everywhere strongly measurable on `X`, an a.e. bound on `‖h (x⁻¹ * y) - h y‖`
+  controls `μ_X ⋆ₘ[μ] h - h` in pointwise norm
   (`MeasureTheory.norm_measureReal_inv_smul_indicator_one_mconvolution_sub_le`). For an almost
   everywhere strongly measurable `h` and `1 ≤ p`, it controls `μ_X ⋆ₘ[μ] h - h` in `Lᵖ` norm
   (`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one_mconvolution_sub_le`).
@@ -87,16 +88,22 @@ theorem measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral [Mul G] 
     ProbabilityTheory.integral_cond_eq_setAverage,
     ← setAverage_eq, setAverage_fun_sub hh (integrableOn_const hX₁), setAverage_const hX₀ hX₁]
 
-/-- Pointwise bound from averaging over almost periods: if `x ↦ h (x⁻¹ * y)` is integrable on `X`
-and `‖h (x⁻¹ * y) - h y‖ ≤ δ` for `μ`-almost every `x ∈ X`, then `‖(μ_X ⋆ₘ[μ] h) y - h y‖ ≤ δ`. -/
+/-- Pointwise bound from averaging over almost periods: if `x ↦ h (x⁻¹ * y)` is almost everywhere
+strongly measurable on `X` and `‖h (x⁻¹ * y) - h y‖ ≤ δ` for `μ`-almost every `x ∈ X`, then
+`‖(μ_X ⋆ₘ[μ] h) y - h y‖ ≤ δ`. -/
 theorem norm_measureReal_inv_smul_indicator_one_mconvolution_sub_le [Mul G] [Inv G] {μ : Measure G}
     {X : Set G} (hX : NullMeasurableSet X μ) (hX₀ : μ X ≠ 0) (hX₁ : μ X ≠ ∞) {h : G → 𝕜} {y : G}
-    (hh : IntegrableOn (fun x ↦ h (x⁻¹ * y)) X μ) {δ : ℝ}
+    (hh : AEStronglyMeasurable (fun x ↦ h (x⁻¹ * y)) (μ.restrict X)) {δ : ℝ}
     (hδ : ∀ᵐ x ∂μ.restrict X, ‖h (x⁻¹ * y) - h y‖ ≤ δ) :
     ‖((μ.real X)⁻¹ • X.indicator (1 : G → 𝕜) ⋆ₘ[μ] h) y - h y‖ ≤ δ := by
   have : NeZero (μ.restrict X) := ⟨by simpa [Measure.restrict_eq_zero] using hX₀⟩
+  have : IsFiniteMeasure (μ.restrict X) := ⟨by simp [hX₁.lt_top]⟩
+  have hh_int : IntegrableOn (fun x ↦ h (x⁻¹ * y)) X μ :=
+    Integrable.of_bound hh (δ + ‖h y‖) (hδ.mono fun x hx ↦
+      (norm_le_insert' (h (x⁻¹ * y)) (h y)).trans
+        ((add_le_add_right hx _).trans_eq (add_comm _ _)))
   obtain ⟨x₀, hx₀⟩ := hδ.exists
-  rw [measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral hX hX₀ hX₁ hh,
+  rw [measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral hX hX₀ hX₁ hh_int,
     ← setAverage_eq]
   exact TauCeti.norm_setAverage_le_of_norm_le_const_ae' ((norm_nonneg _).trans hx₀)
     ((ae_restrict_iff'₀ hX).1 hδ)
