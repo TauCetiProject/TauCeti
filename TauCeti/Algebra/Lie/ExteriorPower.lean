@@ -41,6 +41,8 @@ module it is degree zero and the trace is zero.
 * `exteriorPower.lieMap_wedge`: the Leibniz rule `f (x ∧ y) = f x ∧ y + x ∧ f y`.
 * `exteriorPower.lieMap_finrank_apply`: in degree `Module.finrank K V` (the top exterior power
   when `V` is finite), `f` acts by `trace f`.
+* `exteriorPower.wedge_lieMap_eq_trace_smul_sub_comp`: the wedge pairing identifies the action on
+  one complementary exterior power with the trace-twisted dual action on the other.
 * `LinearMap.alternatingDerivation_eq_trace_smul`: consequently, `A` acts as a derivation on
   alternating maps of degree `Module.finrank K V` by its trace,
   `∑ᵢ f(v₁, …, A vᵢ, …, vₙ) = trace A • f(v₁, …, vₙ)`.
@@ -151,6 +153,25 @@ theorem _root_.LinearMap.alternatingDerivation_eq_trace_smul [Module.Free K V] {
   have h := congrArg (alternatingMapLinearEquiv f) (lieMap_finrank_apply A (ιMulti K _ v))
   simpa only [LinearMap.alternatingDerivation_apply, _root_.smul_apply,
     lieMap_apply_ιMulti, map_sum, map_smul, alternatingMapLinearEquiv_apply_ιMulti] using h
+
+/-- **Complementary wedge intertwining.**  Under the wedge pairing, the infinitesimal action on
+`⋀ᵏ V` is the trace twist minus precomposition by the action on `⋀ˡ V`.
+
+This is the coordinate-free identity behind the determinant-twisted dual connection on
+complementary exterior powers. -/
+theorem wedge_lieMap_eq_trace_smul_sub_comp [Module.Free K V] {k l : ℕ}
+    (hkl : k + l = Module.finrank K V) (f : Module.End K V) (x : ⋀[K]^k V) :
+    wedge K V k l (lieMap k f x) =
+      LinearMap.trace K V f • wedge K V k l x - (wedge K V k l x).comp (lieMap l f) := by
+  apply LinearMap.ext
+  intro y
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply]
+  apply eq_sub_of_add_eq
+  rw [← lieMap_wedge]
+  have htop : lieMap (k + l) f = LinearMap.trace K V f • LinearMap.id := by
+    rw [hkl]
+    exact LinearMap.ext (lieMap_finrank_apply f)
+  rw [htop, LinearMap.smul_apply, LinearMap.id_apply]
 
 /-- **Endomorphisms are infinitesimally conformal for wedge pairings**: for every trivialization
 `vol` of the exterior power in degree `Module.finrank K V` (the top exterior power when `V` is
