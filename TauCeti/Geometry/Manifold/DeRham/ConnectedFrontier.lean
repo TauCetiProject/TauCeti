@@ -38,9 +38,6 @@ will supply these data once merged.
 * `TauCeti.isPreconnected_frontier_of_boundary_components` and
   `TauCeti.isConnected_frontier_of_boundary_components`: the frontier of `Z` is connected when
   it is covered by disjoint bicollared boundary components of `D`.
-* `TauCeti.isPreconnected_frontier_of_frontier_components` and
-  `TauCeti.isConnected_frontier_of_frontier_components`: the same conclusions from a cover of
-  the whole frontier of `D` (the form supplied by a boundary-component decomposition).
 -/
 
 public section
@@ -142,31 +139,11 @@ theorem range_subset_frontier_of_mem_frontier [LocallyConnectedSpace M] [Preconn
     have hpDc : c.f y' ∈ Dᶜ := connectedComponentIn_subset Dᶜ z₀ hpZ
     exact hpDc hpD
   have hpcl : c.f y' ∈ closure Z := by
-    rw [mem_closure_iff]
-    intro V hVopen hpV
-    have hpre : c.b ⁻¹' V ∈ 𝓝 (y', 0) := by
-      have hcont : ContinuousAt c.b (y', 0) := c.isBicollar.isOpenEmbedding.continuous.continuousAt
-      have hmem : V ∈ 𝓝 (c.b (y', 0)) := by
-        simpa [c.isBicollar.apply_zero y'] using hVopen.mem_nhds hpV
-      exact hcont.preimage_mem_nhds hmem
-    obtain ⟨U, hU, W, hW, hUW⟩ := mem_nhds_prod_iff.mp hpre
-    obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hW
-    let ρ : ℝ := r / 2
-    have hρ : 0 < ρ := half_pos hr
-    have htW : -ρ / 2 ∈ W := by
-      apply hball
-      rw [Metric.mem_ball, Real.dist_eq, sub_zero]
-      have h1 : |(-ρ / 2 : ℝ)| = ρ / 2 := by
-        rw [abs_of_neg (by linarith)]
-        ring
-      dsimp [ρ] at h1 ⊢
-      linarith
-    have htIoo : -ρ / 2 ∈ Ioo (-ρ) 0 := ⟨by linarith, by linarith⟩
-    have hstrip := c.negative_strip_subset_of_frontier hDclosed hρ (Z := Z) rfl hy
-    have hzZ : c.b (y', -ρ / 2) ∈ Z :=
-      hstrip ⟨(y', -ρ / 2), ⟨mem_univ _, htIoo⟩, rfl⟩
-    have hzV : c.b (y', -ρ / 2) ∈ V := hUW ⟨mem_of_mem_nhds hU, htW⟩
-    exact ⟨c.b (y', -ρ / 2), hzV, hzZ⟩
+    have h0 : (0 : ℝ) ∈ closure (Ioo (-1 : ℝ) 0) := by
+      rw [closure_Ioo (by norm_num : (-1 : ℝ) ≠ 0)]
+      norm_num
+    exact closure_mono (c.negative_strip_subset_of_frontier hDclosed one_pos (Z := Z) rfl hy)
+      (c.isBicollar.apply_mem_closure_image (s := Ioo (-1) 0) h0 y')
   rw [frontier_eq_closure_inter_closure]
   refine ⟨hpcl, ?_⟩
   have hpZc : c.f y' ∈ Zᶜ := hpnotZ
@@ -298,8 +275,7 @@ theorem not_two_bicollar_components_in_frontier [TopologicalSpace N₁] [Topolog
   have hγrange : range γ ⊆ (range c₁.f)ᶜ := by
     rintro z ⟨s, rfl⟩
     exact hjoined.somePath_mem s
-  have hγpre : IsPreconnected (range γ) := by
-    simpa [Set.image_univ] using (isPreconnected_univ.image γ γ.continuous.continuousOn)
+  have hγpre : IsPreconnected (range γ) := isPreconnected_range γ.continuous
   have hqneg1_range : qneg1 ∈ range γ := ⟨0, γ.source'⟩
   have hqpos1_range : qpos1 ∈ range γ := ⟨1, γ.target'⟩
   have hrangeB_pre : range γ ⊆ connectedComponentIn (range c₁.f)ᶜ qneg1 :=
@@ -360,7 +336,7 @@ theorem isPreconnected_frontier_of_boundary_components {ι : Type*}
       subset_antisymm hfron_sub hi_sub
     rw [heq]
     have hcont : Continuous (c i).f := (c i).isBicollar.continuous
-    simpa [Set.image_univ] using (isPreconnected_univ.image (c i).f hcont.continuousOn)
+    exact isPreconnected_range hcont
   · have hempty : frontier (connectedComponentIn Dᶜ z₀) = ∅ :=
       Set.not_nonempty_iff_eq_empty.mp hne
     rw [hempty]
@@ -382,36 +358,6 @@ theorem isConnected_frontier_of_boundary_components {ι : Type*}
     IsConnected (frontier (connectedComponentIn Dᶜ z₀)) :=
   ⟨nonempty_frontier_connectedComponentIn_compl hDne hz₀,
     isPreconnected_frontier_of_boundary_components hH hDclosed hDint c hdisj hz₀ hcover⟩
-
-/-- **L2: connected frontier from a cover of the frontier of `D`.** This is the form in which a
-boundary-component decomposition of `D` supplies the cover hypothesis: the frontier of any
-complementary component lies in the frontier of `D`. -/
-theorem isPreconnected_frontier_of_frontier_components {ι : Type*}
-    {N : ι → Type*} [∀ i, TopologicalSpace (N i)] [∀ i, PreconnectedSpace (N i)]
-    [∀ i, CompactSpace (N i)] [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
-    [SigmaCompactSpace M] [LocallyPathConnectedSpace M] [PreconnectedSpace M]
-    (hH : Subsingleton (deRhamCohomology I M 1)) {D : Set M} (hDclosed : IsClosed D)
-    (hDint : IsConnected (interior D)) (c : ∀ i, BoundaryComponentData M (N i) D)
-    (hdisj : ∀ i j, i ≠ j → Disjoint (range (c i).f) (range (c j).f)) {z₀ : M}
-    (hz₀ : z₀ ∈ Dᶜ) (hcover : frontier D ⊆ ⋃ i, range (c i).f) :
-    IsPreconnected (frontier (connectedComponentIn Dᶜ z₀)) :=
-  isPreconnected_frontier_of_boundary_components hH hDclosed hDint c hdisj hz₀
-    ((frontier_connectedComponentIn_compl_subset_frontier (A := D) z₀).trans hcover)
-
-/-- **L2: connected frontier from a cover of the frontier of `D`.** Connected version of
-`isPreconnected_frontier_of_frontier_components`. -/
-theorem isConnected_frontier_of_frontier_components {ι : Type*}
-    {N : ι → Type*} [∀ i, TopologicalSpace (N i)] [∀ i, PreconnectedSpace (N i)]
-    [∀ i, CompactSpace (N i)] [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
-    [SigmaCompactSpace M] [LocallyPathConnectedSpace M] [PreconnectedSpace M]
-    (hH : Subsingleton (deRhamCohomology I M 1)) {D : Set M} (hDclosed : IsClosed D)
-    (hDne : D.Nonempty) (hDint : IsConnected (interior D))
-    (c : ∀ i, BoundaryComponentData M (N i) D)
-    (hdisj : ∀ i j, i ≠ j → Disjoint (range (c i).f) (range (c j).f)) {z₀ : M}
-    (hz₀ : z₀ ∈ Dᶜ) (hcover : frontier D ⊆ ⋃ i, range (c i).f) :
-    IsConnected (frontier (connectedComponentIn Dᶜ z₀)) :=
-  isConnected_frontier_of_boundary_components hH hDclosed hDne hDint c hdisj hz₀
-    ((frontier_connectedComponentIn_compl_subset_frontier (A := D) z₀).trans hcover)
 
 end ConnectedFrontier
 
