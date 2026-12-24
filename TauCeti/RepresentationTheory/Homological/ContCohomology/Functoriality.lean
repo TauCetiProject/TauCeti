@@ -741,6 +741,26 @@ theorem coeffMap_eqToHom {X Y : TopRep R G} (e : X = Y) (n : ℕ) :
 
 end Elementwise
 
+section ResMapZero
+
+/-- A class that restricts to zero also has image zero under a morphism of coefficients along the
+same group homomorphism. -/
+theorem resMap_hom_eq_zero {k : Type w} {G H : Type u} [Ring k] [TopologicalSpace k]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {X : TopRep k G} {W : TopRep k H}
+    (F : TopRep.res (φ : H →* G) X ⟶ W) (n : ℕ) {z : continuousCohomology n X}
+    (hz : (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom z = 0) :
+    (_root_.ContinuousCohomology.resMap φ F n).hom z = 0 := by
+  have hid : _root_.ContinuousCohomology.resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n =
+      (_root_.ContinuousCohomology.resNatTrans k φ n).app X :=
+    (_root_.ContinuousCohomology.resMap_eq_comp φ (𝟙 _) n).trans
+      ((congrArg (_ ≫ ·) ((continuousCohomologyFunctor k H n).map_id _)).trans (Category.comp_id _))
+  rw [hid] at hz
+  rw [_root_.ContinuousCohomology.resMap_eq_comp, TopModuleCat.hom_comp,
+    ContinuousLinearMap.comp_apply, hz, map_zero]
+
+end ResMapZero
+
 end ContinuousCohomology
 
 end TauCeti

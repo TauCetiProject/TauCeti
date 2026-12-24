@@ -61,6 +61,18 @@ theorem map_mem_tateShafarevich (φ : A ⟶ B) {x : continuousCohomology n A}
     ContinuousLinearMap.comp_apply, hx v, _root_.map_zero] at hx'
   exact hx'
 
+/-- **Vanishing of the Tate–Shafarevich group transports along an isomorphism** of
+representations. -/
+theorem tateShafarevich_eq_bot_of_iso (φ : A ≅ B) (h : tateShafarevich f B n = ⊥) :
+    tateShafarevich f A n = ⊥ := by
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
+  have hy : ((continuousCohomologyFunctor _ _ n).map φ.hom).hom x = 0 :=
+    (AddSubgroup.eq_bot_iff_forall _).1 h _ (map_mem_tateShafarevich f n φ.hom hx)
+  have hid := congr(($(((continuousCohomologyFunctor _ _ n).mapIso φ).hom_inv_id)).hom x)
+  rw [Functor.mapIso_hom, Functor.mapIso_inv, TopModuleCat.hom_comp,
+    ContinuousLinearMap.comp_apply, hy, _root_.map_zero] at hid
+  exact hid.symm
+
 /-- **The map of Tate–Shafarevich groups** of a morphism of representations. -/
 noncomputable def tateShafarevichMap (φ : A ⟶ B) :
     tateShafarevich f A n →+ tateShafarevich f B n :=

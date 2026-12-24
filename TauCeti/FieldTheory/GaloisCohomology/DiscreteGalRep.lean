@@ -70,6 +70,12 @@ instance : DiscreteTopology (galRepOfModule R F M).V :=
 def galRepOfModuleEquiv : M ≃+ (galRepOfModule R F M).V :=
   AddEquiv.refl M
 
+/-- The coefficient dictionary commutes with the scalars. -/
+@[simp]
+theorem galRepOfModuleEquiv_map_smul (c : R) (x : M) :
+    galRepOfModuleEquiv R F M (c • x) = c • galRepOfModuleEquiv R F M x :=
+  (rfl)
+
 /-- Finiteness of `(galRepOfModule R F M).V` when `M` is finite. -/
 instance [Finite M] : Finite (galRepOfModule R F M).V :=
   Finite.of_equiv M (galRepOfModuleEquiv R F M).toEquiv

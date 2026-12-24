@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.TateShafarevich
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.BaseChange
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
+import TauCeti.RepresentationTheory.Homological.ContCohomology.TateShafarevich
 
 /-!
 # Vanishing of `Sha²(K, μₙ)` for a number field
@@ -44,7 +45,7 @@ unity the statement for `ℤ/n` can fail for composite `n`; for prime `n` it nee
 
 public section
 
-open IsDedekindDomain NumberField
+open CategoryTheory IsDedekindDomain NumberField
 
 namespace TauCeti.ClassFieldTheory
 
@@ -53,39 +54,44 @@ open _root_.ContinuousCohomology (tateShafarevich)
 
 universe u v
 
-/-- Let `M` be a discrete `G_K`-module isomorphic to `μₙ`. The Brauer class of a class of `H²(G_K,
-M)` in the Tate–Shafarevich kernel of a family of extensions of `K` is split by each of them. -/
-private theorem brBaseChange_h2MuToBr_eq_zero_of_mem_tateShafarevich {K : Type u} [Field K] {n : ℕ}
-    {V : Type v} (E : V → Type u) [∀ v, Field (E v)] [∀ v, Algebra K (E v)]
-    {M : Type u} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
-    (e : M ≃+ KummerCoeff K n) (he : ∀ (g : AbsoluteGaloisGroup K) (m : M), e (g • m) = g • e m)
-    {x : H2 (AbsoluteGaloisGroup K) M}
-    (hx : galRepOfModuleH2Equiv ℤ K M x ∈ tateShafarevich E (galRepOfModule ℤ K M) 2) (v : V) :
-    brBaseChange K (E v) (h2MuToBr n K (galRepOfModuleH2Equiv (ZMod n) K (KummerCoeff K n)
-      (explicitMap2Equiv (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup K) (KummerCoeff K n)
-        (ContinuousMulEquiv.refl _) e continuous_of_discreteTopology
-        continuous_of_discreteTopology (fun g m ↦ he g m) x))) = 0 := by
-  obtain ⟨τ, hτ⟩ := exists_absoluteGaloisGroupMap_eq_map K (E v)
-  have hzero := explicitMap2_eq_zero_of_mem_tateShafarevich E hx v hτ
-    ((kummerCoeffBaseChange n τ).comp e.toAddMonoidHom) fun g m ↦
-      (congrArg _ (he _ m)).trans (kummerCoeffBaseChange_smul n τ g (e m))
-  have hcomp := explicitMap2_comp (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup K)
-    (KummerCoeff K n) (ContinuousMulEquiv.refl _).toContinuousMonoidHom e.toAddMonoidHom
-    continuous_of_discreteTopology (fun g m ↦ he g m) (AbsoluteGaloisGroup (E v))
-    (KummerCoeff (E v) n) (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
-    continuous_of_discreteTopology (kummerCoeffBaseChange_smul n τ)
-  have hequiv := explicitMap2Equiv_apply (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup K)
-    (KummerCoeff K n) (ContinuousMulEquiv.refl _) e continuous_of_discreteTopology
-    continuous_of_discreteTopology (fun g m ↦ he g m) x
-  have hlocal := (congrArg (explicitMap2 (AbsoluteGaloisGroup K) (KummerCoeff K n)
-    (AbsoluteGaloisGroup (E v)) (KummerCoeff (E v) n) (absoluteGaloisGroupMap τ)
-    (kummerCoeffBaseChange n τ) continuous_of_discreteTopology
-    (kummerCoeffBaseChange_smul n τ)) hequiv).trans
-      ((DFunLike.congr_fun hcomp x).symm.trans hzero)
+/-- Let `y` be a class of `H²(Gal(Kˢ/K), μₙ)` whose image in `H²(G_K, μₙ)` restricts to zero
+over an extension `L` of `K`. Then `L` splits the Brauer class of `y`. -/
+private theorem brBaseChange_h2MuToBr_eq_zero_of_resMap_eq_zero {K L : Type u} [Field K] [Field L]
+    [Algebra K L] {n : ℕ} {y : H2 (AbsoluteGaloisGroup K) (KummerCoeff K n)}
+    (hy : (_root_.ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K L))
+      (𝟙 _) 2).hom (galRepOfModuleH2Equiv ℤ K (KummerCoeff K n) y) = 0) :
+    brBaseChange K L (h2MuToBr n K (galRepOfModuleH2Equiv (ZMod n) K (KummerCoeff K n) y)) = 0 := by
+  obtain ⟨τ, hτ⟩ := exists_absoluteGaloisGroupMap_eq_map K L
+  have hlocal : explicitMap2 (AbsoluteGaloisGroup K) (KummerCoeff K n) (AbsoluteGaloisGroup L)
+      (KummerCoeff L n) (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
+      continuous_of_discreteTopology (kummerCoeffBaseChange_smul n τ) y = 0 :=
+    explicitMap2_eq_zero_of_resMap_eq_zero ℤ hτ (kummerCoeffBaseChange n τ).toIntLinearMap
+      (kummerCoeffBaseChange_smul n τ) hy
   rw [brBaseChange_h2MuToBr_galRepOfModuleH2Equiv n τ, hlocal, map_zero, map_zero]
 
 variable (K : Type) [Field K] [NumberField K] {n : ℕ} [NeZero n]
+
+variable (n) in
+/-- **`Sha²(K, μₙ) = 0` for a number field `K`**: a class in `H²(G_K, μₙ)` whose localizations at
+all places, finite and infinite, vanish is zero. -/
+theorem tateShafarevich_two_kummerCoeff_eq_bot :
+    tateShafarevich (GlobalNumberFields.Place.Completion (K := K))
+      (galRepOfModule ℤ K (KummerCoeff K n)) 2 = ⊥ := by
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
+  obtain ⟨y, rfl⟩ := (galRepOfModuleH2Equiv ℤ K (KummerCoeff K n)).surjective x
+  rw [_root_.ContinuousCohomology.mem_tateShafarevich] at hx
+  -- The Brauer class of `y` vanishes at every place, so it is zero.
+  have hbr : h2MuToBr n K (galRepOfModuleH2Equiv (ZMod n) K (KummerCoeff K n) y) = 0 := by
+    refine brLocalization_injective K (Eq.trans ?_ (map_zero _).symm)
+    refine Prod.ext (DFinsupp.ext fun v ↦ ?_) (funext fun w ↦ ?_)
+    · exact (brLocalization_fst_apply K _ v).trans
+        (brBaseChange_h2MuToBr_eq_zero_of_resMap_eq_zero (hx (.inl v)))
+    · exact (brLocalization_snd_apply K _ w).trans
+        (brBaseChange_h2MuToBr_eq_zero_of_resMap_eq_zero (hx (.inr w)))
+  have hn : IsUnit (n : K) := (Nat.cast_ne_zero.2 (NeZero.ne n)).isUnit
+  have hy := h2MuToBr_injective n K hn (hbr.trans (map_zero _).symm)
+  rw [EmbeddingLike.map_eq_zero_iff] at hy
+  rw [hy, map_zero]
 
 /-- **`Sha²(K, M) = 0` for a discrete Galois module `M` isomorphic to `μₙ`** over a number field
 `K`: a class in `H²(G_K, M)` whose localizations at all places, finite and infinite, vanish is
@@ -101,31 +107,28 @@ theorem tateShafarevich_two_eq_bot_of_equiv_kummerCoeff
     ⟨((continuous_of_discreteTopology (f := e.symm)).comp <| continuous_smul.comp <|
       continuous_id.prodMap (continuous_of_discreteTopology (f := e))).congr fun p ↦
         (congrArg e.symm (he p.1 p.2).symm).trans (e.symm_apply_apply _)⟩
-  refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
-  obtain ⟨y, rfl⟩ := (galRepOfModuleH2Equiv ℤ K M).surjective x
-  -- The Brauer class of `y` vanishes at every place, so it is zero.
-  have hbr : h2MuToBr n K (galRepOfModuleH2Equiv (ZMod n) K (KummerCoeff K n)
-      (explicitMap2Equiv (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup K) (KummerCoeff K n)
-        (ContinuousMulEquiv.refl _) e continuous_of_discreteTopology
-        continuous_of_discreteTopology (fun g m ↦ he g m) y)) = 0 := by
-    refine brLocalization_injective K (Eq.trans ?_ (map_zero _).symm)
-    refine Prod.ext (DFinsupp.ext fun v ↦ ?_) (funext fun w ↦ ?_)
-    · exact (brLocalization_fst_apply K _ v).trans
-        (brBaseChange_h2MuToBr_eq_zero_of_mem_tateShafarevich _ e he hx (.inl v))
-    · exact (brLocalization_snd_apply K _ w).trans
-        (brBaseChange_h2MuToBr_eq_zero_of_mem_tateShafarevich _ e he hx (.inr w))
-  have hn : IsUnit (n : K) := (Nat.cast_ne_zero.2 (NeZero.ne n)).isUnit
-  have hy := h2MuToBr_injective n K hn (hbr.trans (map_zero _).symm)
-  rw [EmbeddingLike.map_eq_zero_iff, EmbeddingLike.map_eq_zero_iff] at hy
-  rw [hy, map_zero]
-
-variable (n) in
-/-- **`Sha²(K, μₙ) = 0` for a number field `K`**: a class in `H²(G_K, μₙ)` whose localizations at
-all places, finite and infinite, vanish is zero. -/
-theorem tateShafarevich_two_kummerCoeff_eq_bot :
-    tateShafarevich (GlobalNumberFields.Place.Completion (K := K))
-      (galRepOfModule ℤ K (KummerCoeff K n)) 2 = ⊥ :=
-  tateShafarevich_two_eq_bot_of_equiv_kummerCoeff K (AddEquiv.refl _) fun _ _ ↦ rfl
+  have he' (g : AbsoluteGaloisGroup K) (m : KummerCoeff K n) :
+      e.symm (g • m) = g • e.symm m := by
+    rw [e.symm_apply_eq, he, e.apply_symm_apply]
+  refine _root_.TauCeti.ContinuousCohomology.tateShafarevich_eq_bot_of_iso _ 2
+    (B := galRepOfModule ℤ K (KummerCoeff K n)) ?_ (tateShafarevich_two_kummerCoeff_eq_bot K n)
+  let f : galRepOfModule ℤ K M ⟶ galRepOfModule ℤ K (KummerCoeff K n) :=
+    galRepOfModuleMap e.toAddMonoidHom.toIntLinearMap fun g m ↦ he g m
+  let f' : galRepOfModule ℤ K (KummerCoeff K n) ⟶ galRepOfModule ℤ K M :=
+    galRepOfModuleMap e.symm.toAddMonoidHom.toIntLinearMap fun g m ↦ he' g m
+  have hf (m : M) : f.hom (galRepOfModuleEquiv ℤ K M m) =
+      galRepOfModuleEquiv ℤ K (KummerCoeff K n) (e m) :=
+    galRepOfModuleMap_hom_galRepOfModuleEquiv _ _ _
+  have hf' (m : KummerCoeff K n) : f'.hom (galRepOfModuleEquiv ℤ K (KummerCoeff K n) m) =
+      galRepOfModuleEquiv ℤ K M (e.symm m) :=
+    galRepOfModuleMap_hom_galRepOfModuleEquiv _ _ _
+  refine
+    { hom := f
+      inv := f'
+      hom_inv_id := galRepOfModule_hom_ext fun m ↦ ?_
+      inv_hom_id := galRepOfModule_hom_ext fun m ↦ ?_ }
+  · exact (congrArg f'.hom (hf m)).trans ((hf' _).trans (congrArg _ (e.symm_apply_apply m)))
+  · exact (congrArg f.hom (hf' m)).trans ((hf _).trans (congrArg _ (e.apply_symm_apply m)))
 
 variable {K} in
 /-- **`Sha²(K, ℤ/n) = 0` for a number field `K` that contains a primitive `n`th root of unity**,

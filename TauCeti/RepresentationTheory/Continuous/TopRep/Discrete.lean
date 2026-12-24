@@ -137,4 +137,28 @@ theorem exists_discreteTopRep_res_iso (X : TopRep.{w} R H) [DiscreteTopology X.V
 
 end Quotient
 
+namespace TopRep
+
+universe u₁
+
+/-- An additive map between topological representations that commutes with the scalars and with the
+group is a morphism if the source is discrete. -/
+def homOfAddMonoidHom {k G : Type*} [Ring k] [TopologicalSpace k] [Group G]
+    [TopologicalSpace G] {Y W : TopRep k G} [DiscreteTopology Y.V] (q : Y.V →+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) : Y ⟶ W :=
+  TopRep.ofHom ⟨⟨{ toFun := q, map_add' := q.map_add, map_smul' := hq },
+    continuous_of_discreteTopology⟩, fun h ↦ ContinuousLinearMap.ext (hρ h)⟩
+
+/-- `homOfAddMonoidHom q hq hρ` acts as `q`. -/
+@[simp]
+theorem homOfAddMonoidHom_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Group G]
+    [TopologicalSpace G] {Y W : TopRep k G} [DiscreteTopology Y.V] (q : Y.V →+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) (m : Y.V) :
+    (homOfAddMonoidHom q hq hρ).hom m = q m :=
+  (rfl)
+
+end TopRep
+
 end TauCeti
