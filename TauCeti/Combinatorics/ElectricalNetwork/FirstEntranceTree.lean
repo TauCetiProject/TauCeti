@@ -45,14 +45,12 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*} [MeasurableSpace V] [MeasurableSingletonClass V] (N : ElectricalNetwork V)
 
 /-- **The walk covers the network.** On a preconnected network, in particular on a connected one,
-the random walk, from any initial law, visits every vertex almost surely. -/
+the random walk, from any initial law, visits every vertex almost surely. This is
+`ProbabilityTheory.Kernel.ae_forall_exists_apply_eq_of_finite` for the irreducible walk. -/
 theorem ae_forall_exists_apply_eq [Finite V] (hN : N.graph.Preconnected) (ν : Measure V) :
-    ∀ᵐ ω ∂markovChainLaw ν N.walk, ∀ u, ∃ n, ω n = u := by
-  refine ae_all_iff.2 fun u => ?_
-  filter_upwards [N.walk.ae_hittingAfter_ne_top_of_finite (measurableSet_singleton u)
-    (fun x => (Kernel.reaches_def x u).1 (N.reaches_walk_of_reachable (hN x u)))
-    ν] with ω hω
-  simpa [Function.hittingAfter_eq_top_iff] using hω
+    ∀ᵐ ω ∂markovChainLaw ν N.walk, ∀ u, ∃ n, ω n = u :=
+  have := N.isIrreducible_walk hN
+  N.walk.ae_forall_exists_apply_eq_of_finite ν
 
 /-- **The first-entrance tree of the walk is a spanning tree.** On a preconnected network, in
 particular on a connected one, the first-entrance tree of the random walk, from any initial law, is
@@ -62,7 +60,7 @@ theorem ae_firstEntranceTree_mem_spanningTrees [Fintype V] [DecidableEq V]
     ∀ᵐ ω ∂markovChainLaw ν N.walk, firstEntranceTree ω ∈ N.graph.spanningTrees := by
   filter_upwards [N.ae_forall_exists_apply_eq hN ν, N.walk.ae_forall_apply_singleton_ne_zero ν]
     with ω hcover hstep
-  exact firstEntranceTree_mem_spanningTrees N.graph hcover fun n hn =>
+  exact firstEntranceTree_mem_spanningTrees hcover fun n hn =>
     N.adj_of_walk_apply_singleton_ne_zero hn (hstep n)
 
 end TauCeti.ElectricalNetwork

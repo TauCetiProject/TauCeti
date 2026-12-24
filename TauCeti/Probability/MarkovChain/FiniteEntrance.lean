@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Kernel.Composition.Power
+public import TauCeti.Probability.Kernel.Reachability
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Data.Fintype.Lattice
 
@@ -18,7 +19,8 @@ probability from every state is entered almost surely, from every initial measur
 The set need not be a singleton, and neither irreducibility nor closedness is required.
 The result also transfers to any process with the same path law.
 This is the probabilistic ingredient for eventual entrance into the closed classes
-of a finite chain.
+of a finite chain. For an irreducible finite chain every state is such a set, so the chain
+almost surely visits every state.
 
 The argument uses the maximum of the probabilities of never entering the set.
 If this maximum were positive, a positive transition probability into the set would
@@ -121,6 +123,16 @@ theorem ae_hittingAfter_ne_top_of_finite [Finite S] (κ : Kernel S S) [IsMarkovK
   exact ae_of_all _ fun x => by
     simpa [ae_iff, Function.hittingAfter_eq_top_iff] using
       markovChainKernel_forall_notMem_eq_zero hA hreach x
+
+/-- **A finite irreducible chain visits every state.** From any initial measure, almost every path
+of an irreducible chain on a finite state space visits every state. -/
+theorem ae_forall_exists_apply_eq_of_finite [Finite S] [MeasurableSingletonClass S]
+    (κ : Kernel S S) [IsMarkovKernel κ] [IsIrreducible Measure.count κ] (ν : Measure S) :
+    ∀ᵐ w ∂markovChainLaw ν κ, ∀ x, ∃ n, w n = x := by
+  refine ae_all_iff.2 fun x => ?_
+  filter_upwards [κ.ae_hittingAfter_ne_top_of_finite (measurableSet_singleton x)
+    (fun y => exists_pos_pow_apply_singleton y x) ν] with w hw
+  simpa [Function.hittingAfter_eq_top_iff] using hw
 
 end ProbabilityTheory.Kernel
 

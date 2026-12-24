@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
-public import TauCeti.Combinatorics.SimpleGraph.RootedForest
+public import TauCeti.Combinatorics.SimpleGraph.Arborescence
 
 /-!
 # The first-entrance tree of a path
@@ -19,10 +19,10 @@ steps to a vertex it has not visited before.
 
 When the path visits every vertex, the first-entrance tree is a tree on the whole vertex type: the
 vertex from which the path first enters `u` was visited before `u`, so following these pairs back
-from any vertex leads to `ω 0`, and there is exactly one pair for each vertex other than `ω 0`. If
-moreover each move of the path is along an edge of a graph `G`, the first-entrance tree is a
-spanning tree of `G`. The first-entrance tree is a measurable function of the path, for the product
-σ-algebra on `ℕ → V`.
+from any vertex leads to `ω 0`. So these pairs are the edges of the arborescence that sends each
+vertex `u ≠ ω 0` to `ω (τ_u - 1)`, with the directions forgotten. If moreover each move of the
+path is along an edge of a graph `G`, the first-entrance tree is a spanning tree of `G`. The
+first-entrance tree is a measurable function of the path, for the product σ-algebra on `ℕ → V`.
 
 For the random walk of a connected electrical network, the Aldous–Broder theorem says that the
 first-entrance tree has the law of the weighted uniform spanning tree.
@@ -161,63 +161,36 @@ private theorem find_lt_find (hcover : ∀ u, ∃ n, ω n = u) {u : V} (hu : u �
   have hpos : Nat.find (hcover u) ≠ 0 := fun h0 => hu ((Nat.find_eq_zero _).1 h0).symm
   exact (Nat.find_min' (hcover _) rfl).trans_lt (Nat.sub_lt (Nat.pos_of_ne_zero hpos) Nat.one_pos)
 
-omit [Fintype V] in
-/-- The pair `s(u, ω (τ_u - 1))` of a covering path is not a loop. -/
-private theorem ne_apply_find_sub_one (hcover : ∀ u, ∃ n, ω n = u) {u : V} (hu : u ≠ ω 0) :
-    u ≠ ω (Nat.find (hcover u) - 1) := fun h => by
-  have := find_lt_find hcover hu
-  simp only [← h, lt_self_iff_false] at this
-
 /-- **The first-entrance tree is a tree.** The first-entrance tree of a path visiting every vertex
 spans a tree on the whole vertex type. -/
 theorem isTree_firstEntranceTree (hcover : ∀ u, ∃ n, ω n = u) :
     (fromEdgeSet (firstEntranceTree ω : Set (Sym2 V))).IsTree := by
   set p : V → V := fun u => ω (Nat.find (hcover u) - 1)
-  set H := fromEdgeSet (firstEntranceTree ω : Set (Sym2 V))
-  have hFET := firstEntranceTree_eq_image hcover
-  -- Every vertex is joined to `ω 0`, by induction on the time of its first visit.
-  have hreach : ∀ u, H.Reachable u (ω 0) := by
-    intro u
+  -- The parent map `p` is an arborescence converging to `ω 0`: it fixes `ω 0`, and every other
+  -- vertex is first visited after its parent, so iterating `p` reaches `ω 0`.
+  have hp : IsArborescence (ω 0) p := by
+    refine isArborescence_def.2 ⟨by simp [p, (Nat.find_eq_zero (hcover (ω 0))).2 rfl], fun u => ?_⟩
     induction hτ : Nat.find (hcover u) using Nat.strong_induction_on generalizing u with
     | _ n ih =>
       by_cases hu : u = ω 0
-      · rw [hu]
-      · have hadj : H.Adj u (p u) := by
-          rw [fromEdgeSet_adj, hFET, coe_image, Set.mem_image]
-          exact ⟨⟨u, by simpa using hu, rfl⟩, ne_apply_find_sub_one hcover hu⟩
-        exact hadj.reachable.trans (ih _ (hτ ▸ find_lt_find hcover hu) (p u) rfl)
-  -- Distinct vertices `u, u' ≠ ω 0` give distinct pairs: otherwise each would be visited first.
-  have hinj : Set.InjOn (fun u => s(u, p u)) ↑(univ.erase (ω 0)) := by
-    intro u hu u' hu' huu'
-    simp only [coe_erase, coe_univ, Set.mem_sdiff, Set.mem_univ, Set.mem_singleton_iff,
-      true_and] at hu hu'
-    rcases Sym2.eq_iff.1 huu' with ⟨h, -⟩ | ⟨h, h'⟩
-    · exact h
-    · have h₁ := find_lt_find hcover hu
-      have h₂ := find_lt_find hcover hu'
-      simp only [p] at h h'
-      rw [h'] at h₁
-      rw [← h] at h₂
-      omega
-  have hdiag : ∀ e ∈ firstEntranceTree ω, ¬e.IsDiag := by
-    intro e he
-    rw [hFET, mem_image] at he
-    obtain ⟨u, hu, rfl⟩ := he
-    exact Sym2.mk_isDiag_iff.not.2 (ne_apply_find_sub_one hcover (mem_erase.1 hu).1)
-  have hedge : H.edgeSet = firstEntranceTree ω := by
-    rw [edgeSet_fromEdgeSet, sdiff_eq_left]
-    exact Set.disjoint_left.2 fun e he hd => hdiag e he hd
-  rw [isTree_iff_connected_and_card, hedge, Nat.card_coe_set_eq, Set.ncard_coe_finset, hFET,
-    card_image_of_injOn hinj, card_erase_of_mem (mem_univ _), card_univ,
-    Nat.card_eq_fintype_card]
-  have : Nonempty V := ⟨ω 0⟩
-  refine ⟨(connected_iff_exists_forall_reachable H).2 ⟨ω 0, fun u => (hreach u).symm⟩, ?_⟩
-  have := Fintype.card_pos (α := V)
-  omega
+      · exact ⟨0, hu⟩
+      · obtain ⟨k, hk⟩ := ih _ (hτ ▸ find_lt_find hcover hu) (p u) rfl
+        exact ⟨k + 1, by rw [Function.iterate_succ_apply, hk]⟩
+  -- The first-entrance tree is the parent graph of `p`.
+  convert hp.isTree_parentGraph using 1
+  ext a b
+  simp only [fromEdgeSet_adj, firstEntranceTree_eq_image hcover, coe_image, coe_erase, coe_univ,
+    Set.mem_image, Set.mem_sdiff, Set.mem_univ, Set.mem_singleton_iff, true_and, Sym2.eq_iff,
+    parentGraph_adj]
+  constructor
+  · rintro ⟨⟨x, hx, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩, hab⟩
+    exacts [⟨hab, .inl ⟨hx, rfl⟩⟩, ⟨hab, .inr ⟨hx, rfl⟩⟩]
+  · rintro ⟨hab, ⟨ha, rfl⟩ | ⟨hb, rfl⟩⟩
+    exacts [⟨⟨a, ha, .inl ⟨rfl, rfl⟩⟩, hab⟩, ⟨⟨b, hb, .inr ⟨rfl, rfl⟩⟩, hab⟩]
 
 /-- **The first-entrance tree of a walk on a graph.** If a path visits every vertex and each of its
 moves joins two adjacent vertices of `G`, its first-entrance tree is a spanning tree of `G`. -/
-theorem firstEntranceTree_mem_spanningTrees (G : SimpleGraph V) [Fintype G.edgeSet]
+theorem firstEntranceTree_mem_spanningTrees {G : SimpleGraph V} [Fintype G.edgeSet]
     (hcover : ∀ u, ∃ n, ω n = u) (hstep : ∀ n, ω n ≠ ω (n + 1) → G.Adj (ω n) (ω (n + 1))) :
     firstEntranceTree ω ∈ G.spanningTrees := by
   refine mem_spanningTrees.2 ⟨fun e he => ?_, isTree_firstEntranceTree hcover⟩
