@@ -141,14 +141,20 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a :=
   (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
 
+/-- Permuting the diagonal entries preserves all Cartan exponents. -/
+theorem cartanExponents_diagGL_comp_perm (σ : Equiv.Perm (Fin n)) (d : Fin n → Kˣ) :
+    (GeneralLinearGroup.diagonal (d ∘ σ)).cartanExponents R =
+      (GeneralLinearGroup.diagonal d).cartanExponents R := by
+  have h := permutationGL_mul_diagGL_mul_inv σ⁻¹ d
+  rw [inv_inv, ← map_permutationGL (algebraMap R K), ← map_inv] at h
+  rw [Function.comp_def, ← h, cartanExponents_mul_map_right, cartanExponents_mul_map_left]
+
 /-- Sorting diagonal valuations gives the ordered Smith type, including multiplicities. -/
 theorem cartanExponents_diagGL_zpow_sort (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) :
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a := by
-  have h := permutationGL_mul_diagGL_mul_inv (Tuple.sort a)⁻¹ (fun i ↦ π ^ a i)
-  rw [inv_inv, ← map_permutationGL (algebraMap R K), ← map_inv] at h
-  have hs := congrArg (fun g : GL (Fin n) K ↦ g.cartanExponents R) h
-  simp only [cartanExponents_mul_map_right, cartanExponents_mul_map_left] at hs
+  have hs := (cartanExponents_diagGL_comp_perm (R := R)
+    (Tuple.sort a) (fun i ↦ π ^ a i)).symm
   exact hs.trans (cartanExponents_diagGL_zpow hϖ hπ (Tuple.monotone_sort a))
 
 /-- The Cartan exponents of the identity matrix are all zero. -/
@@ -220,10 +226,8 @@ theorem cartanExponents_mul_of_cartanExponents_eq_zero_right (g : GL (Fin n) K)
 theorem cartanExponents_diagGL_mulSingle_eq (i j : Fin n) (x : Kˣ) :
     (GeneralLinearGroup.diagonal (Pi.mulSingle i x)).cartanExponents R =
       (GeneralLinearGroup.diagonal (Pi.mulSingle j x)).cartanExponents R := by
-  have he := permutationGL_mul_diagGL_mulSingle (Equiv.swap i j) i x
-  rw [Equiv.swap_apply_left, ← map_permutationGL (algebraMap R K)] at he
-  rw [← cartanExponents_mul_map_left (permutationGL (Equiv.swap i j)), he,
-    cartanExponents_mul_map_right]
+  simpa only [Pi.mulSingle_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_right] using
+    cartanExponents_diagGL_comp_perm (R := R) (Equiv.swap i j) (Pi.mulSingle j x)
 
 /-- An integral automorphism has vanishing Cartan exponents. -/
 @[simp]
