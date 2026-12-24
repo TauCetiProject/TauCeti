@@ -121,6 +121,12 @@ theorem le_or_disjoint_of_le (h : Q ≤ P) {q p : α} (hq : q ∈ Q.parts) (hp :
   · exact Or.inl (hp'p ▸ hqp')
   · exact Or.inr ((P.disjoint hp' hp hp'p).mono_left hqp')
 
+/-- Under refinement, a part of the finer partition lies below a part of the coarser one as soon as
+the two have a common non-bottom lower bound. -/
+theorem le_of_le_of_le_of_ne_bot (h : Q ≤ P) {q p x : α} (hq : q ∈ Q.parts) (hp : p ∈ P.parts)
+    (hxq : x ≤ q) (hxp : x ≤ p) (hx : x ≠ ⊥) : q ≤ p :=
+  (le_or_disjoint_of_le h hq hp).resolve_right fun hqp => hx (le_bot_iff.1 (hqp hxq hxp))
+
 /-- Distinct parts of a finite partition, viewed as elements of the subtype of parts, are
 disjoint. -/
 theorem pairwiseDisjoint_subtype_val (P : Finpartition a) (t : Set P.parts) :
