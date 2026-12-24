@@ -18,7 +18,9 @@ and their energy (`TauCeti.ElectricalNetwork.flowEnergyToInfty`), and proves row
 finiteness (`IsUnitFlowToInfty.finite_support`), closure under affine combinations
 (`IsUnitFlowToInfty.affineCombination`),
 infinitude of the vertex type (`IsUnitFlowToInfty.infinite`), energy scaling and definiteness
-(`flowEnergyToInfty_smul`, `flowEnergyToInfty_eq_zero_iff`), and strict positivity on unit flows
+(`flowEnergyToInfty_smul`, `flowEnergyToInfty_eq_zero_iff`), the energy of a flow
+`a x y - a y x` with `a x y * a y x = 0` (`flowEnergyToInfty_sub_swap`), and strict
+positivity on unit flows
 (`IsUnitFlowToInfty.flowEnergyToInfty_pos`). Row finiteness and closure under affine
 combinations hold on locally finite networks. These objects are the competitors in Thomson's
 principle at infinity: on a locally finite connected network with an infinite vertex type, the
@@ -139,6 +141,22 @@ theorem flowEnergyToInfty_smul (c : ℝ) (θ : V → V → ℝ) :
   refine tsum_congr fun x => tsum_congr fun y => ?_
   rw [← ENNReal.ofReal_mul (sq_nonneg c)]
   exact congrArg ENNReal.ofReal (by simp only [Pi.smul_apply, smul_eq_mul]; ring)
+
+/-- If `a x y * a y x = 0` for all `x` and `y`, the energy of the flow `a x y - a y x` is the sum of
+`a x y ^ 2 / N.cond x y` over all ordered pairs. -/
+theorem flowEnergyToInfty_sub_swap {a : V → V → ℝ} (ha : ∀ x y, a x y * a y x = 0) :
+    N.flowEnergyToInfty (fun x y => a x y - a y x) =
+      ∑' x, ∑' y, ENNReal.ofReal (a x y ^ 2 / N.cond x y) := by
+  have h (x y : V) : ENNReal.ofReal ((a x y - a y x) ^ 2 / N.cond x y) =
+      ENNReal.ofReal (a x y ^ 2 / N.cond x y) + ENNReal.ofReal (a y x ^ 2 / N.cond y x) := by
+    rw [sub_sq, mul_assoc, ha, mul_zero, sub_zero]
+    rw [N.symm y x, add_div, ENNReal.ofReal_add
+      (div_nonneg (sq_nonneg _) (N.nonneg _ _)) (div_nonneg (sq_nonneg _) (N.nonneg _ _))]
+  have hswap : ∑' x, ∑' y, ENNReal.ofReal (a y x ^ 2 / N.cond y x) =
+      ∑' x, ∑' y, ENNReal.ofReal (a x y ^ 2 / N.cond x y) := tsum_comm
+  rw [flowEnergyToInfty_def]
+  simp only [h, tsum_add]
+  rw [hswap, ENNReal.add_div, ENNReal.add_halves]
 
 /-- A flow vanishing on zero-conductance pairs has zero energy if and only if it is zero. -/
 theorem flowEnergyToInfty_eq_zero_iff {N : ElectricalNetwork V} {θ : V → V → ℝ}
