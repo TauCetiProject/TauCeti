@@ -112,6 +112,8 @@ lemma isZero_negativeCyclic_homology_connesMixedComplex {n : ℤ} (hn : 2 ≤ n)
 theorem nonempty_negativeCyclic_homology_one_connesMixedComplex_iso :
     Nonempty ((connesMixedComplex k).negativeCyclic.homology 1 ≅ ModuleCat.of k k) := by
   let M := connesMixedComplex k
+  -- The exact sequences below are those for `n = 3` and `n = 2`, at `HC⁻_{3 - 2}` and `HH_{2 - 1}`;
+  -- both degrees reduce to `1` by evaluation of integer literals.
   have : Mono (HomologicalComplex.homologyMap M.fromNegativeCyclic 1) :=
     (M.exact_negativeCyclicHomologyU_homologyMap_fromNegativeCyclic 3).mono_g
       ((isZero_negativeCyclic_homology_connesMixedComplex k (by simp)).eq_of_src _ _)

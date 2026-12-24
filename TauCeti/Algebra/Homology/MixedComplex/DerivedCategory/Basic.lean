@@ -336,6 +336,8 @@ noncomputable def trivialFunctorCompForgetFunctorIso :
     (HomologicalComplex.quasiIso C (ComplexShape.down ℤ))
     (((ofComplexLocalizerMorphism C).functor ⋙ Q C) ⋙ forgetFunctor C)
     HomologicalComplexUpToQuasiIso.Q _ _
+    -- The target of this isomorphism is `ofComplex C ⋙ forget C ⋙ Q`, which is `Q` by definition
+    -- (`ofComplex_comp_forget`), and associators of functors are identities by definition.
     (Functor.isoWhiskerLeft (ofComplex C) (forgetFunctorFactors C))
 
 /-- On chain complexes, `trivialFunctorCompForgetFunctorIso` is the comparison of the
@@ -345,6 +347,8 @@ lemma trivialFunctorCompForgetFunctorIso_hom_app_Q_obj (K : ChainComplex C ℤ) 
     (trivialFunctorCompForgetFunctorIso C).hom.app (HomologicalComplexUpToQuasiIso.Q.obj K) =
       (forgetFunctor C).map ((trivialFunctorFactors C).hom.app K) ≫
         (forgetFunctorFactors C).hom.app ((ofComplex C).obj K) := by
+  -- By definition, this is a component of `Localization.liftNatTrans`. Unfolding with `simp` does
+  -- not apply, as the types agree only up to `ofComplex_comp_forget`.
   refine (Localization.liftNatTrans_app HomologicalComplexUpToQuasiIso.Q
     (HomologicalComplex.quasiIso C (ComplexShape.down ℤ)) _ _ _ _ _ K).trans ?_
   simp only [Functor.comp_obj, Functor.id_obj, Localization.Lifting.compRight_iso,
@@ -359,6 +363,8 @@ lemma trivialFunctorCompForgetFunctorIso_inv_app_Q_obj (K : ChainComplex C ℤ) 
     (trivialFunctorCompForgetFunctorIso C).inv.app (HomologicalComplexUpToQuasiIso.Q.obj K) =
       (forgetFunctorFactors C).inv.app ((ofComplex C).obj K) ≫
         (forgetFunctor C).map ((trivialFunctorFactors C).inv.app K) := by
+  -- By definition, this is a component of `Localization.liftNatTrans`. Unfolding with `simp` does
+  -- not apply, as the types agree only up to `ofComplex_comp_forget`.
   refine (Localization.liftNatTrans_app HomologicalComplexUpToQuasiIso.Q
     (HomologicalComplex.quasiIso C (ComplexShape.down ℤ)) _ _ _ _ _ K).trans ?_
   simp [trivialFunctorFactors]
