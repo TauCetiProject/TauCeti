@@ -17,6 +17,10 @@ colimits of parallel pairs (hence cokernels) and every object is the cokernel of
 between objects at which `α` is invertible, then `α` is an isomorphism. This is how a natural
 transformation between colimit-preserving functors out of a module category is shown to be an
 isomorphism from its values on generators.
+
+Conversely, a natural transformation invertible on a diagram and at the point of a colimit cocone
+transfers preservation of that colimit between its source and target
+(`TauCeti.preservesColimit_iff_of_natTrans`).
 -/
 
 public section
@@ -35,6 +39,19 @@ theorem isIso_app_coconePt_of_forall_isIso_app {J : Type*} [Category* J] {K : J 
   have (j : J) : IsIso ((Functor.whiskerLeft K α).app j) := h j
   have : IsIso (Functor.whiskerLeft K α) := NatIso.isIso_of_isIso_app _
   exact isIso_app_coconePt_of_preservesColimit K α c hc
+
+/-- A natural transformation `α : F ⟶ G` which is invertible on the objects of a diagram and on
+the point of a colimit cocone shows that `F` preserves this colimit if and only if `G` does. -/
+theorem preservesColimit_iff_of_natTrans {J : Type*} [Category* J] {K : J ⥤ C}
+    {c : Cocone K} (hc : IsColimit c) (hK : ∀ j, IsIso (α.app (K.obj j)))
+    (hpt : IsIso (α.app c.pt)) : PreservesColimit K F ↔ PreservesColimit K G := by
+  let e : K ⋙ F ≅ K ⋙ G := NatIso.ofComponents (fun j ↦ asIso (α.app (K.obj j)))
+    fun f ↦ α.naturality (K.map f)
+  let E := IsColimit.equivOfNatIsoOfIso e (F.mapCocone c) (G.mapCocone c)
+    (Cocone.ext (asIso (α.app c.pt)) fun j ↦ by simp [e])
+  exact ⟨fun _ ↦ preservesColimit_of_preserves_colimit_cocone hc (E (isColimitOfPreserves F hc)),
+    fun _ ↦ preservesColimit_of_preserves_colimit_cocone hc
+      (E.symm (isColimitOfPreserves G hc))⟩
 
 /-- A natural transformation between functors preserving colimits of shape `WalkingParallelPair`
 (hence cokernels) is an isomorphism if every object is the cokernel of a morphism between objects
