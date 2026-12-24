@@ -167,17 +167,6 @@ open scoped ENNReal NNReal InnerProductSpace
 
 variable {T : ℝ}
 
-/-- Parseval's identity for a square-integrable function on the circle, expressed without
-passing to its `Lp` equivalence class. -/
-theorem MeasureTheory.MemLp.hasSum_sq_fourierCoeff [Fact (0 < T)] {f : AddCircle T → ℂ}
-    (hf : MemLp f 2 AddCircle.haarAddCircle) :
-    HasSum (fun k ↦ ‖AddCircle.fourierCoeff f k‖ ^ 2)
-      (∫ x, ‖f x‖ ^ 2 ∂AddCircle.haarAddCircle) := by
-  have h := AddCircle.hasSum_sq_fourierCoeff (hf.toLp f)
-  rw [AddCircle.fourierCoeff_congr_ae hf.coeFn_toLp] at h
-  rwa [integral_congr_ae (hf.coeFn_toLp.mono fun x hx ↦ by
-    simpa only using congrArg (fun z : ℂ ↦ ‖z‖ ^ 2) hx)] at h
-
 namespace TauCeti
 
 /-- **Distinct indices give distinct Fourier monomials.** At the point `T / 2 / (m - n)` the two
