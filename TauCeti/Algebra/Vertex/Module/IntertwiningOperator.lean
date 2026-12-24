@@ -39,6 +39,8 @@ The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: t
 
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator`: intertwining operators, with
   their `K`-vector space structure.
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.map`: transport by
+  weak-module morphisms in both inputs and in the output.
 
 ## Main results
 
@@ -133,6 +135,66 @@ variable {B : A.WeakModule M} {C : A.WeakModule N} {D : A.WeakModule P}
 theorem mode_injective :
     Function.Injective (mode : IntertwiningOperator B C D → K → M →ₗ[K] N →ₗ[K] P) :=
   fun _ _ ↦ IntertwiningOperator.ext
+
+/-! ### Transport along module morphisms -/
+
+section Map
+
+variable {M' N' P' : Type*} [AddCommGroup M'] [Module K M']
+  [AddCommGroup N'] [Module K N'] [AddCommGroup P'] [Module K P']
+  {B' : A.WeakModule M'} {C' : A.WeakModule N'} {D' : A.WeakModule P'}
+
+/-- Precompose in both inputs and postcompose in the output along weak-module morphisms.
+The construction follows the first-input and output composition proofs in Fedor K. Popov's
+Lean_VOA, `VOA/Maintained/Intertwining/Huang/FusionUnit.lean` at
+72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1. -/
+def map (I : IntertwiningOperator B C D) (f : Hom B' B) (g : Hom C' C) (h : Hom D D') :
+    IntertwiningOperator B' C' D' where
+  mode r := ((I.mode r).compl₁₂ f.toLinearMap g.toLinearMap).compr₂ h.toLinearMap
+  exists_forall_mode_add_eq_zero x y r := by
+    obtain ⟨d, hd⟩ := I.exists_forall_mode_add_eq_zero (f x) (g y) r
+    exact ⟨d, fun i hi ↦ by
+      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, Hom.coe_toLinearMap,
+        hd i hi, map_zero]⟩
+  mode_L_neg_one r x y := by
+    simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, Hom.coe_toLinearMap,
+      Hom.map_L_apply, I.mode_L_neg_one, map_smul]
+  jacobi a x y m n r := by
+    have lhs := (B.field a).hasFiniteSupport_intertwining_jacobi_lhs I.mode (f x) (g y) m n r
+    have rhs := (C.field a).hasFiniteSupport_intertwining_jacobi_rhs (D.field a) I.mode
+      (f x) (g y) m n r (I.exists_forall_mode_add_eq_zero (f x) (g y) r)
+    have eq := congrArg (fun z ↦ h z) (I.jacobi a (f x) (g y) m n r)
+    rw [map_finsum h lhs, map_finsum h rhs] at eq
+    simpa only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, Hom.coe_toLinearMap,
+      Hom.map_ncoeff_field_apply, Function.comp_apply, map_zsmul, map_sub] using eq
+
+/-- Transport acts on each mode by applying the two input maps and then the output map. -/
+@[simp]
+theorem map_mode_apply (I : IntertwiningOperator B C D)
+    (f : Hom B' B) (g : Hom C' C) (h : Hom D D') (r : K) (x : M') (y : N') :
+    (I.map f g h).mode r x y = h (I.mode r (f x) (g y)) := (rfl)
+
+/-- Transport along three identity morphisms fixes the intertwining operator. -/
+@[simp]
+theorem map_id (I : IntertwiningOperator B C D) :
+    I.map (Hom.id B) (Hom.id C) (Hom.id D) = I := by
+  apply mode_injective
+  exact funext fun r ↦ LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ by simp
+
+variable {M'' N'' P'' : Type*} [AddCommGroup M''] [Module K M'']
+  [AddCommGroup N''] [Module K N''] [AddCommGroup P''] [Module K P'']
+  {B'' : A.WeakModule M''} {C'' : A.WeakModule N''} {D'' : A.WeakModule P''}
+
+/-- Successive transports compose contravariantly in the inputs and covariantly in the output. -/
+@[simp]
+theorem map_map (I : IntertwiningOperator B C D) (f : Hom B' B) (g : Hom C' C)
+    (h : Hom D D') (f' : Hom B'' B') (g' : Hom C'' C') (h' : Hom D' D'') :
+    (I.map f g h).map f' g' h' = I.map (f.comp f') (g.comp g') (h'.comp h) := by
+  apply mode_injective
+  exact funext fun r ↦ LinearMap.ext fun x ↦ LinearMap.ext fun y ↦
+    by simp only [map_mode_apply, Hom.comp_apply]
+
+end Map
 
 /-! ### The vector space of intertwining operators -/
 
