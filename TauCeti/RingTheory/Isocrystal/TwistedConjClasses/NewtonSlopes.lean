@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.KottwitzInvariant
 import TauCeti.Algebra.BigOperators.Expect
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
