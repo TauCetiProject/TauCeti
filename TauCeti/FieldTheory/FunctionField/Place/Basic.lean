@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Integral
 public import Mathlib.RingTheory.Valuation.IsTrivialOn
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import TauCeti.RingTheory.Valuation.IsTrivialOn
+import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Surjective
@@ -57,6 +58,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   Mathlib's uniformizers as the elements of order one — Stichtenoth's prime elements — and
   `TauCeti.Place.exists_eq_zpow_mul_unit` writing every nonzero `f : F` as `t ^ (ord_P f)` times
   a unit of `𝒪_P`.
+* `TauCeti.Place.natCard_residueField`: over `q` constants, a residue field finite over the
+  constants has `q ^ deg P` elements.
 * `TauCeti.Place.ord_add_eq_min_of_ord_ne`: the strict triangle inequality (Stichtenoth,
   Lemma 1.1.11), together with the finite-sum estimates
   `TauCeti.Place.sum_ne_zero_of_forall_ord_lt`, `TauCeti.Place.ord_sum_eq_of_forall_lt`,
@@ -248,6 +251,12 @@ theorem ord_zpow_eq_zero {P : Place k F} {f : Fˣ} (hf : P.ord (f : F) = 0) (n :
     P.ord ((f ^ n : Fˣ) : F) = 0 := by
   rw [← P.ordAddMonoidHom_apply] at hf ⊢
   rw [ofMul_zpow, map_zsmul, hf, smul_zero]
+
+/-- A finite product of order-zero units has order zero. -/
+theorem ord_prod_eq_zero {ι : Type*} {P : Place k F} {s : Finset ι} {f : ι → Fˣ}
+    (h : ∀ i ∈ s, P.ord (f i) = 0) : P.ord ((∏ i ∈ s, f i : Fˣ) : F) = 0 := by
+  rw [Units.coe_prod, ord_prod _ _ (fun i _ ↦ (f i).ne_zero)]
+  exact Finset.sum_eq_zero h
 
 /-- **A quotient of order-zero units has order zero.** -/
 theorem ord_div_eq_zero {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0)
@@ -734,6 +743,12 @@ theorem degree_eq_finrank : P.degree = Module.finrank k P.ResidueField := (rfl)
 theorem one_le_degree [Module.Finite k P.ResidueField] : 1 ≤ P.degree := by
   rw [degree_eq_finrank]
   exact Module.finrank_pos
+
+/-- The residue field at a place of degree `d` has `q ^ d` elements, where `q` is the number of
+constants. For an infinite constant field both sides are `0`, as `d` is positive. -/
+theorem natCard_residueField [Module.Finite k P.ResidueField] :
+    Nat.card P.ResidueField = Nat.card k ^ P.degree := by
+  rw [Module.natCard_eq_pow_finrank (K := k), degree_eq_finrank]
 
 /-- A place has degree one exactly when every residue is the residue of a constant: the
 **rational** places (Stichtenoth, Definition 1.1.14). -/

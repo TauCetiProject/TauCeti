@@ -36,12 +36,16 @@ ideles: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹` since `g` and `h` are unitary, and 
 
 ## Main definitions
 
+* `TauCeti.WeilData.pairFlipScalar`: the scalar `κ = α c conj α⁻¹` of the finite part of the flip.
 * `TauCeti.WeilData.pairFlip`: the change of coordinates `x ↦ (1, c α / conj α) · ε_{s′} x* ε_s`.
 
 ## Main results
 
 * `TauCeti.WeilData.pairFlip_realEquiv_apply`, `TauCeti.WeilData.pairFlip_finEquiv_apply`: the
   real and finite parts of the flip.
+* `TauCeti.WeilData.pairFlip_finEquiv_smul`: the finite part is conjugate-linear over the finite
+  adeles.
+* `TauCeti.WeilData.star_pairFlipScalar_mul_self`: `conj κ · κ = -1`.
 * `TauCeti.WeilData.pairFlip_equiv_adelicUncurry`: on adelic matrices the flip is
   `Y ↦ (ε_{s′} Y_∞* ε_s, (c α / conj α) Y_f*)`.
 * `TauCeti.WeilData.pairFlip_equiv_onHom_smul`: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹`.
@@ -70,6 +74,28 @@ namespace WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : Type*} {c : (integralAdeles (𝓞 E) E)ˣ} (hc : star c * c = -1)
+
+/-- The finite part `α c conj α⁻¹` of the flip `x ↦ (1, α c conj α⁻¹) · ε_{s′} x* ε_s`. -/
+def pairFlipScalar (c : (integralAdeles (𝓞 E) E)ˣ) : 𝔸ᶠ[E] :=
+  (W.α : 𝔸ᶠ[E]) * ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * star ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E])
+
+/-- The scalar of the flip is `α c conj α⁻¹`. -/
+theorem pairFlipScalar_def (c : (integralAdeles (𝓞 E) E)ˣ) :
+    W.pairFlipScalar c = (W.α : 𝔸ᶠ[E]) * ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) *
+      star ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) :=
+  (rfl)
+
+include hc in
+/-- The scalar `κ = α c conj α⁻¹` of the flip satisfies `conj κ · κ = -1`. -/
+theorem star_pairFlipScalar_mul_self :
+    star (W.pairFlipScalar c) * W.pairFlipScalar c = -1 := by
+  have hα : (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) = 1 := W.α.mul_inv
+  have hα' := congrArg star hα
+  rw [star_mul', star_one] at hα'
+  rw [pairFlipScalar_def, star_mul', star_mul', star_star]
+  linear_combination coe_star_mul_self_eq_neg_one hc +
+    star ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) *
+      (star (W.α : 𝔸ᶠ[E]) * star ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) * hα + hα')
 
 variable (c) in
 /-- The finite part `z ↦ c · z*` of the flip, for a unit `c` of `Ô`. -/
@@ -136,15 +162,21 @@ theorem pairFlip_finEquiv_apply (z : n × n' → 𝔸ᶠ[E]) (p : n' × n) :
     (W.pairFlip hc s s').finEquiv z p = ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * star (z p.swap) :=
   flipFinEquiv_apply z p
 
+/-- The finite part of the flip is conjugate-linear over the finite adeles. -/
+theorem pairFlip_finEquiv_smul (a : 𝔸ᶠ[E]) (z : n × n' → 𝔸ᶠ[E]) :
+    (W.pairFlip hc s s').finEquiv (a • z) = star a • (W.pairFlip hc s s').finEquiv z := by
+  funext p
+  rw [Pi.smul_apply, pairFlip_finEquiv_apply, pairFlip_finEquiv_apply, Pi.smul_apply,
+    smul_eq_mul, smul_eq_mul, star_mul', mul_left_comm]
+
 /-- On the adelic vector of an adelic `n × n′` matrix `Y`, the flip is
-`Y ↦ (ε_{s′} Y_∞* ε_s, (α c conj α⁻¹) Y_f*)`. -/
+`Y ↦ (ε_{s′} Y_∞* ε_s, κ Y_f*)`, with `κ = α c conj α⁻¹`. -/
 theorem pairFlip_equiv_adelicUncurry
     (Y : Matrix n n' (InfiniteAdeleRing E) × Matrix n n' 𝔸ᶠ[E]) :
     (W.pairFlip hc s s').equiv (adelicUncurry E n n' Y) = adelicUncurry E n' n
       (diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * Y.1ᴴ *
           diagonal (fun j ↦ ((s j : ℤ) : InfiniteAdeleRing E)),
-        ((W.α : 𝔸ᶠ[E]) * ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) *
-          star ((W.α⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E])) • Y.2ᴴ) := by
+        W.pairFlipScalar c • Y.2ᴴ) := by
   rw [← W.coordEquiv.apply_symm_apply (adelicUncurry E n n' Y), CoordChange.equiv_coordEquiv,
     coordEquiv_symm_apply, coordEquiv_apply]
   refine Prod.ext ?_ ?_
@@ -164,7 +196,7 @@ theorem pairFlip_equiv_adelicUncurry
     simp only [adelicUncurry_apply, finCoord_symm_apply, Units.smul_def, finCoord_apply,
       Pi.smul_apply, pairFlip_finEquiv_apply, vec, Prod.snd_swap, Prod.fst_swap, transpose_apply,
       smul_eq_mul, star_mul', transpose_mul, diagonal_transpose, transpose_smul, vec_smul,
-      conjTranspose_apply]
+      conjTranspose_apply, pairFlipScalar_def]
     ring
 
 /-- The flip carries `y ↦ g y h⁻¹` to `x ↦ h x g⁻¹`: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹` for `g ∈ G(s)`,
