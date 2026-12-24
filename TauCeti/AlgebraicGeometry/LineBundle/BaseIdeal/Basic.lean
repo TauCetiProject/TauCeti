@@ -115,11 +115,8 @@ theorem zeroIdealSheaf_hom_app {K : InvertibleSheaf X} (e : L.obj ≅ K.obj) (s 
   -- Precomposition with `e` identifies the duals of `K` and `L`.
   let d : (ihom K.obj).obj (𝟙_ X.Modules) ≅ (ihom L.obj).obj (𝟙_ X.Modules) :=
     (MonoidalClosed.internalHom.mapIso e.op).app (𝟙_ X.Modules)
-  have he :
-      K.obj.unitHomEquivTop.symm (e.hom.app ⊤ s) = L.obj.unitHomEquivTop.symm s ≫ e.hom := by
-    rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply]
   have h : K.evaluationEquiv (e.hom.app ⊤ s) = d.hom ≫ L.evaluationEquiv s := by
-    rw [evaluationEquiv_apply, evaluationEquiv_apply, he]
+    rw [evaluationEquiv_apply, evaluationEquiv_apply, ← unitHomEquivTop_symm_comp]
     exact dualHomUnitEquiv_symm_comp (L.obj.unitHomEquivTop.symm s) e.hom
   rw [zeroIdealSheaf_def, zeroIdealSheaf_def, h, Hom.imageIdealSheaf_comp_iso]
 

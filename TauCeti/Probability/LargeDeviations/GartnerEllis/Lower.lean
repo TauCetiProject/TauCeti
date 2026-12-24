@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
-import TauCeti.Analysis.Convex.EpigraphOperations
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
@@ -187,9 +187,7 @@ theorem IsExposedPoint.mem_interior_of_tendsto [MeasurableSpace E] [OpensMeasura
     (h0 : (0 : E) ∈ closure {t | Λ t < ⊤}) : η ∈ interior {t | Λ t < ⊤} := by
   refine hy.mem_interior ?_ h0
   simp only [lt_top_iff_ne_top]
-  refine convex_setOf_ne_top (convex_epigraph_of_tendsto (.of_forall fun i ↦ ?_) hΛ)
-  simpa only [inv_inv, div_eq_inv_mul] using
-    convex_epigraph_inv_mul_log_lintegral_exp (inv_nonneg.2 (ε i).coe_nonneg) (μ i)
+  exact convex_setOf_ne_top (convex_epigraph_of_tendsto_log_lintegral_exp hΛ)
 
 end ExposedPoint
 
