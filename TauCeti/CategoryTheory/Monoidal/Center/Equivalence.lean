@@ -508,6 +508,30 @@ def mapEquivalenceTransIso :
       rfl)
     (fun g ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
 
+/-- The identity comparison is monoidal. -/
+instance : NatTrans.IsMonoidal (mapEquivalenceReflIso C).hom where
+  unit := by
+    ext
+    exact (show (𝟙 _ ≫ ε (CategoryTheory.Equivalence.refl : C ≌ C).functor) ≫ 𝟙 (𝟙_ C) = 𝟙 _ by
+      simp)
+  tensor X Y := by
+    ext
+    exact (show (𝟙 _ ≫ μ (CategoryTheory.Equivalence.refl : C ≌ C).functor X.1 Y.1) ≫ 𝟙 _ =
+      (𝟙 X.1 ⊗ₘ 𝟙 Y.1) ≫ 𝟙 _ by simp)
+
+/-- The composition comparison is monoidal. -/
+instance : NatTrans.IsMonoidal (mapEquivalenceTransIso e f).hom where
+  unit := by
+    ext
+    exact (show (𝟙 _ ≫ ε (e.trans f).functor) ≫ 𝟙 _ =
+      (𝟙 _ ≫ ε f.functor) ≫ f.functor.map (𝟙 _ ≫ ε e.functor) by
+      simp [Functor.LaxMonoidal.comp_ε])
+  tensor X Y := by
+    ext
+    exact (show (𝟙 _ ≫ μ (e.trans f).functor X.1 Y.1) ≫ 𝟙 _ =
+      (𝟙 _ ⊗ₘ 𝟙 _) ≫ (𝟙 _ ≫ μ f.functor (e.functor.obj X.1) (e.functor.obj Y.1)) ≫
+        f.functor.map (𝟙 _ ≫ μ e.functor X.1 Y.1) by simp [Functor.LaxMonoidal.comp_μ])
+
 end CategoryTheory.Center
 
 end
