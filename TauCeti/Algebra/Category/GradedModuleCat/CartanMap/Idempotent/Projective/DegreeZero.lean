@@ -18,13 +18,12 @@ So if `f` is primitive in `A₀`, the graded module `A f` has no idempotent grad
 other than `0` and the identity and is indecomposable among the finite graded projectives. The
 idempotent `f` need not be primitive in `A`.
 
-If moreover the homogeneous pieces of `A` are finite over an Artinian coefficient ring, `1` is a
-sum of orthogonal primitive idempotents of `A₀`. These idempotents exhaust the finite graded
-indecomposable projectives up to shift. Hence every finite graded indecomposable projective is an
-internal shift `(A f){d}` of such an `A f`. No positivity of the grading is needed. If the
-coefficient ring is a field and `A` also vanishes below some degree, finitely many of these `A f`,
-pairwise non-isomorphic up to shift, have classes forming a basis of `K₀^gr(proj A)` over
-`ℤ[q,q⁻¹]`.
+If `A₀` is Artinian, `1` is a sum of orthogonal primitive idempotents of `A₀`. These idempotents
+exhaust the finite graded indecomposable projectives up to shift when the finite graded
+projectives form a Krull–Schmidt category. Both conditions hold when the homogeneous pieces of
+`A` are finite over an Artinian coefficient ring. Over a field, if the homogeneous pieces are
+finite-dimensional and vanish below some degree, finitely many of these `A f`, pairwise
+non-isomorphic up to shift, have classes forming a basis of `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`.
 
 For a quotient of graded algebras along which degree-zero idempotents lift, such as the
 quotient map from a quiver Hecke algebra to a cyclotomic quotient, it follows that every finite
@@ -40,8 +39,8 @@ a degree-zero idempotent upstairs.
 * `TauCeti.indecomposable_gradedIdempotentProjective`: `A f` is indecomposable for `f`
   primitive in `A₀`.
 * `TauCeti.exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective`:
-  over a graded algebra with homogeneous pieces finite over an Artinian coefficient ring, every
-  finite graded indecomposable projective is a shift of `A f` for an idempotent `f` primitive in
+  every finite graded indecomposable projective over an algebra with Artinian degree zero and
+  Krull–Schmidt finite graded projectives is a shift of `A f` for an idempotent `f` primitive in
   `A₀`.
 * `TauCeti.exists_basis_laurentK0_gradedIdempotentProjective`: over a field, if the homogeneous
   pieces of `A` are finite-dimensional and vanish below some degree, finitely many such `A f` have
@@ -121,21 +120,18 @@ end Indecomposable
 
 section Classification
 
-variable {k : Type uk} [CommRing k] [IsArtinianRing k] {A : Type uA} [Ring A] [Algebra k A]
-  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜] [∀ p, Module.Finite k (𝒜 p)]
+variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜] [IsArtinianRing (𝒜 0)]
+  [IsKrullSchmidt (gradedFiniteProjectiveModules 𝒜).FullSubcategory]
 
 /-- A complete family of orthogonal primitive idempotents of `A₀` whose graded projectives
-`A eᵢ` exhaust the finite graded indecomposable projectives up to shift. -/
+`A eᵢ` exhaust the finite graded indecomposable projectives up to shift, when `A₀` is Artinian
+and the finite graded projectives form a Krull–Schmidt category. -/
 theorem exists_isPrimitiveIdempotent_isExhaustiveGradedIndecomposableProjectiveFamily :
     ∃ (n : ℕ) (e : Fin n → 𝒜 0) (hprim : ∀ i, IsPrimitiveIdempotent (e i)),
       CompleteOrthogonalIdempotents e ∧
       IsExhaustiveGradedIndecomposableProjectiveFamily fun i ↦ gradedIdempotentProjective
         (SetLike.GradeZero.isIdempotentElem_coe.2 (hprim i).isIdempotentElem) (e i).property := by
-  -- The ring structure of `A₀` is that of the degree-zero subalgebra, finite-dimensional over `k`.
-  have : Module.Finite k (SetLike.GradeZero.subalgebra 𝒜) :=
-    inferInstanceAs (Module.Finite k (𝒜 0))
-  have : IsArtinianRing (SetLike.GradeZero.subalgebra 𝒜) := IsArtinianRing.of_finite k _
-  have : IsArtinianRing (𝒜 0) := this
   obtain ⟨n, e, he, hprim⟩ := exists_completeOrthogonalIdempotents_isPrimitiveIdempotent (𝒜 0)
   have hI (i : Fin n) : (Ideal.span {(e i : A)} : Ideal A).IsHomogeneous 𝒜 :=
     Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, (e i).property⟩
@@ -145,8 +141,8 @@ theorem exists_isPrimitiveIdempotent_isExhaustiveGradedIndecomposableProjectiveF
       (fun i => indecomposable_gradedIdempotentProjective (hprim i))⟩
 
 /-- **Every finite graded indecomposable projective is a shift of `A f`** for an idempotent `f`
-of degree zero that is primitive in the degree-zero part `A₀`, over a graded algebra whose
-homogeneous pieces are finite over an Artinian coefficient ring. -/
+of degree zero that is primitive in the Artinian degree-zero part `A₀`, when the finite graded
+projectives form a Krull–Schmidt category. -/
 theorem exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective
     (M : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) (hM : Indecomposable M) :
     ∃ (f : 𝒜 0) (hf : IsPrimitiveIdempotent f) (d : ℤ),
@@ -161,7 +157,8 @@ theorem exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProje
 /-- **Degree-zero idempotents lifted along a map give exhaustive graded projectives.** Let
 `π : B → A` be multiplicative and `B₀ ⊆ B` a subset sent into `A₀`, such that every idempotent of
 `A₀` is the image of an idempotent of `B₀`. Then the graded projectives `A π(b)`, for the
-idempotents `b ∈ B₀`, exhaust the finite graded indecomposable projectives up to shift. This
+idempotents `b ∈ B₀`, exhaust the finite graded indecomposable projectives up to shift, when
+`A₀` is Artinian and the finite graded projectives form a Krull–Schmidt category. This
 applies to a quotient map of graded algebras along which degree-zero idempotents lift. -/
 theorem isExhaustiveGradedIndecomposableProjectiveFamily_gradedIdempotentProjective_map
     {B F : Type*} [Mul B] [FunLike F B A] [MulHomClass F B A] (π : F) {B₀ : Set B}
@@ -207,6 +204,9 @@ theorem exists_basis_laurentK0_gradedIdempotentProjective {b : ℤ} (h𝒜 : ∀
             (hf j).isIdempotentElem) (f j).property).obj.shiftObj d,
             gradedFiniteProjectiveModules_shiftObj
               (gradedIdempotentProjective _ _).property d⟩) := by
+  have : Module.Finite k (SetLike.GradeZero.subalgebra 𝒜) :=
+    inferInstanceAs (Module.Finite k (𝒜 0))
+  have : IsArtinianRing (𝒜 0) := IsArtinianRing.of_finite k (SetLike.GradeZero.subalgebra 𝒜)
   obtain ⟨n, e, hprim, -, hP⟩ :=
     exists_isPrimitiveIdempotent_isExhaustiveGradedIndecomposableProjectiveFamily (𝒜 := 𝒜)
   obtain ⟨s, B, hB, hs, hnoniso⟩ := exists_basis_laurentK0_projective h𝒜 _

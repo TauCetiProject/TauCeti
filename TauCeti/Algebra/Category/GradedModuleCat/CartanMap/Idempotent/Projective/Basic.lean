@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.ProjectiveBasis
 import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
-import TauCeti.CategoryTheory.ObjectProperty.Retract
+import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
@@ -26,8 +26,9 @@ maps through shifted idempotent ideals. Its local endomorphism ring makes one su
 invertible, and indecomposability of that ideal turns the resulting retract into an isomorphism.
 This argument needs no positivity assumption on the grading.
 
-If the coefficient ring is a field, the grading is bounded below, and the `eᵢ` are moreover
-primitive idempotents of `A` whose ungraded left ideals `A eᵢ` are pairwise nonisomorphic, then
+If the coefficient ring is a field, the homogeneous pieces are finite-dimensional, the grading
+is bounded below, and the `eᵢ` are primitive idempotents of `A` whose ungraded left ideals
+`A eᵢ` are pairwise nonisomorphic, then
 the classes `[A eᵢ]` form a basis of `K₀^gr(proj A)` over
 `ℤ[q,q⁻¹]`. A graded endomorphism or isomorphism is in particular an `A`-linear one, so
 indecomposability of the ungraded module `A eᵢ` makes the graded module `A eᵢ` indecomposable,
@@ -46,9 +47,10 @@ vanishes. This is the projective counterpart of the basis of graded heads.
 ## Main definitions
 
 * `TauCeti.gradedIdempotentProjectiveBasisOfPrimitive`: the basis `[A eᵢ]` of `K₀^gr(proj A)` for
-  primitive idempotents with pairwise nonisomorphic left ideals, over a bounded-below grading.
+  primitive idempotents with pairwise nonisomorphic left ideals, over a bounded-below grading
+  with finite-dimensional homogeneous pieces.
 * `TauCeti.gradedIdempotentProjectiveBasis`: the same basis when the degree-zero piece of a
-  nonnegatively graded algebra is spanned by the `eᵢ`.
+  nonnegatively graded algebra with finite-dimensional homogeneous pieces is spanned by the `eᵢ`.
 
 ## Main results
 
@@ -362,19 +364,16 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalId
       _ = 𝟙 M.obj := by
         rw [sum_freeIdempotentProjection_inclusion he he₀ hI d, Category.id_comp, hσ]
   have : IsLocalRing (End M) := (IsKrullSchmidt.indecomposable_iff_isLocalRing_end M).1 hM
-  -- A sum equal to the identity in the local endomorphism ring has an invertible summand.
-  have hunit : IsUnit (∑ r : J, ∑ i : I, End.of (α r i ≫ β r i)) := by
-    convert isUnit_one (M := End M)
-    apply End.ext
-    simpa only [End.sum_asHom, End.one_asHom] using hsum
-  obtain ⟨r, -, hr⟩ := IsLocalRing.exists_of_isUnit_sum hunit
-  obtain ⟨i, -, hi⟩ := IsLocalRing.exists_of_isUnit_sum hr
-  have hcomp : IsIso (α r i ≫ β r i) := (isUnit_iff_isIso _).1 hi
-  have hP : Indecomposable (P r i) := indecomposable_shiftObj (hind i) (d r)
-  -- The corresponding retract of an indecomposable ideal is the entire ideal.
-  have hα : IsIso (α r i) := isIso_of_isIso_comp
-    (fun h => hM.1 ((IsZero.iff_id_eq_zero M).2 h))
-    (fun f hf => idempotent_eq_zero_or_id_of_indecomposable hP hf) (α r i) (β r i) hcomp
+  let Q : J × I → (gradedFiniteProjectiveModules 𝒜).FullSubcategory :=
+    fun j ↦ P j.1 j.2
+  let h : Retract M (⨁ Q) :=
+    { i := biproduct.lift fun j ↦ α j.1 j.2
+      r := biproduct.desc fun j ↦ β j.1 j.2
+      retract := by rw [biproduct.lift_desc, Fintype.sum_prod_type, hsum] }
+  obtain ⟨⟨r, i⟩, hi⟩ := exists_isIso_comp_π_of_retract Q
+    (fun j ↦ (IsKrullSchmidt.indecomposable_iff_isLocalRing_end (Q j)).1
+      (indecomposable_shiftObj (hind j.2) (d j.1))) h
+  have : IsIso (α r i) := by simpa only [h, biproduct.lift_π] using hi
   exact ⟨i, d r, ⟨asIso (α r i)⟩⟩
 
 end Exhaustive

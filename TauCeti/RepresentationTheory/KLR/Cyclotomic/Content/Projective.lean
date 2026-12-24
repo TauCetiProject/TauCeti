@@ -65,8 +65,12 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_contentMkGradedAlgHom (
       (fun a : {a : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner //
           a ∈ QuiverHeckeAlgebra.contentGradedPiece P ν 0 ∧ IsIdempotentElem a} =>
         gradedIdempotentProjective (a.property.2.map (contentMkGradedAlgHom P Λ ν))
-          ((contentMkGradedAlgHom P Λ ν).map_mem a.property.1)) :=
-  isExhaustiveGradedIndecomposableProjectiveFamily_gradedIdempotentProjective_map
+          ((contentMkGradedAlgHom P Λ ν).map_mem a.property.1)) := by
+  have : Module.Finite k (SetLike.GradeZero.subalgebra (contentGradedPiece P Λ (n := n) ν)) :=
+    inferInstanceAs (Module.Finite k (contentGradedPiece P Λ (n := n) ν 0))
+  have : IsArtinianRing (contentGradedPiece P Λ (n := n) ν 0) :=
+    IsArtinianRing.of_finite k (SetLike.GradeZero.subalgebra (contentGradedPiece P Λ (n := n) ν))
+  exact isExhaustiveGradedIndecomposableProjectiveFamily_gradedIdempotentProjective_map
     (contentMkGradedAlgHom P Λ ν) (fun _ hb => (contentMkGradedAlgHom P Λ ν).map_mem hb)
     fun _ hx hxe => by
       simpa only [contentMkGradedAlgHom_apply, SetLike.mem_coe] using

@@ -59,11 +59,11 @@ variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
 
 /-- **The pieces of a finitely generated graded module over a locally finite graded algebra are
 finitely generated** over the coefficient ring. -/
-instance instFinitePiece [GradedAlgebra 𝒜] [∀ p, Module.Finite k (𝒜 p)]
+instance instFinitePiece [DirectSum.Decomposition 𝒜] [∀ p, Module.Finite k (𝒜 p)]
     (M : GradedModuleCat.{v} 𝒜) [Module.Finite A M] (p : ℤ) :
     Module.Finite k (M.grading.piece p) :=
-  GradedModule.moduleFinite_piece 𝒜 inferInstance M.grading.piece id Function.injective_id
-    (fun i j a ha m hm ↦ by
+  GradedModule.moduleFinite_piece 𝒜 inferInstance M.grading.piece id
+    (fun d ↦ Set.finite_singleton d) (fun i j a ha m hm ↦ by
       rw [id_eq, add_comm]
       exact SetLike.GradedSMul.smul_mem ha hm) p
 

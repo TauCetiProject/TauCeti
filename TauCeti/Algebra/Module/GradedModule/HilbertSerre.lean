@@ -530,7 +530,8 @@ theorem hilbertSerre (A : Type u) [CommRing A] [IsArtinianRing A]
   let := MvPolynomial.gradedAlgebra (σ := σ) (R := A)
   have hfin : ∀ d, Module.Finite A (ℳ d) ∧ Module.length A (ℳ d) ≠ ⊤ := fun d ↦
     ⟨moduleFinite_piece (MvPolynomial.homogeneousSubmodule σ A)
-        (fun i ↦ TauCeti.homogeneousSubmodule_moduleFinite i) ℳ (↑) Nat.cast_injective hgraded d,
+        (fun i ↦ TauCeti.homogeneousSubmodule_moduleFinite i) ℳ (↑)
+        (fun d ↦ (Set.finite_singleton d).preimage Nat.cast_injective.injOn) hgraded d,
       length_piece_ne_top (MvPolynomial.homogeneousSubmodule σ A)
         (fun i ↦ TauCeti.homogeneousSubmodule_moduleFinite i) ℳ hgraded d⟩
   obtain ⟨d₀, hd₀⟩ := exists_forall_lt_forall_mem_piece_eq_zero (b := 0)

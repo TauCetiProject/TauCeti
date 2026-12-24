@@ -66,9 +66,13 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_mkAlgHom :
       (fun a : {a : QuiverHeckeAlgebra P n //
           a ∈ QuiverHeckeAlgebra.gradedPiece P n 0 ∧ IsIdempotentElem a} =>
         gradedIdempotentProjective (a.property.2.map (mkAlgHom (Λ := Λ)))
-          (mkAlgHom_mem_gradedPiece a.property.1)) :=
-  isExhaustiveGradedIndecomposableProjectiveFamily_gradedIdempotentProjective_map mkAlgHom
-    (fun _ hb => mkAlgHom_mem_gradedPiece hb)
+          (mkAlgHom_mem_gradedPiece a.property.1)) := by
+  have : Module.Finite k (SetLike.GradeZero.subalgebra (gradedPiece P n Λ)) :=
+    inferInstanceAs (Module.Finite k (gradedPiece P n Λ 0))
+  have : IsArtinianRing (gradedPiece P n Λ 0) :=
+    IsArtinianRing.of_finite k (SetLike.GradeZero.subalgebra (gradedPiece P n Λ))
+  exact isExhaustiveGradedIndecomposableProjectiveFamily_gradedIdempotentProjective_map
+    mkAlgHom (fun _ hb => mkAlgHom_mem_gradedPiece hb)
     fun _ hx hxe => exists_isIdempotentElem_mem_gradedPiece_zero_mkAlgHom_eq hx hxe
 
 /-- **The classes `[R^Λₙ ē]` span `K₀^gr(proj R^Λₙ)`** over `ℤ[q,q⁻¹]`, for `ē` running over the

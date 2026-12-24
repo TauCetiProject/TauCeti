@@ -186,7 +186,7 @@ section Independence
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} {I : Type uI}
 
-variable [GradedAlgebra 𝒜] {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥)
+variable [DirectSum.Decomposition 𝒜] {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥)
 
 include h𝒜 in
 /-- A nonzero finite graded projective is not isomorphic to a nontrivial shift of itself, over a
