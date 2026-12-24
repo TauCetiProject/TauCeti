@@ -19,8 +19,10 @@ Suppose that objects `Q 0, Q 1, …` are given with an isomorphism `𝟙_ C ≅ 
 `m n : V ⊗ Q n ⟶ Q (n + 1)`, such that `m 0` is an isomorphism and `m (n + 1)` is a cokernel of the
 cup, as a morphism from `tensorPow V n` to `V ⊗ Q (n + 1)`. If the evaluation of the self-duality
 is an epimorphism, then the iterated product `tensorPow V n ⟶ Q n` is the universal morphism which
-kills the generators (`TauCeti.tensorPowQuotient_exists_desc`). For the standard representation of
-`SL₂` the objects `Q n` are the binary forms of degree `n`, in every characteristic.
+kills the generators: a morphism out of `tensorPow V n` kills the generators if and only if it
+factors through the iterated product, and then the factorization is unique
+(`TauCeti.tlGen_comp_eq_zero_iff_existsUnique`). For the standard representation of `SL₂` the
+objects `Q n` are the binary forms of degree `n`, in every characteristic.
 
 If moreover the quantum integers `[1], …, [n]` at the loop value are units, then the Jones–Wenzl
 projection exists, and it is a splitting of this quotient: `Q n` is the image of the Jones–Wenzl
@@ -101,9 +103,15 @@ private theorem epi_tensorPowCap [Epi (ε_ V V)] : ∀ n, Epi (tensorPowCap V n)
     exact inferInstanceAs (Epi ((α_ V V (𝟙_ C)).inv ≫ ε_ V V ▷ 𝟙_ C ≫ (λ_ (𝟙_ C)).hom))
   | n + 1 => epi_of_epi_fac (whiskerLeft_tensorPowCup_comp_tensorPowCap V n)
 
-/-- **The iterated product is the universal morphism which kills the Temperley–Lieb generators**, if
-the evaluation of the self-duality is an epimorphism, the first two products are isomorphisms and
-every morphism out of `V ⊗ Q (n + 1)` which kills the cup factors through the next product. -/
+/-- Every morphism out of `tensorPow V n` which kills the Temperley–Lieb generators factors through
+the iterated product, if the evaluation of the self-duality is an epimorphism, `r₀` and `m 0` are
+isomorphisms and every morphism out of `V ⊗ Q (n + 1)` which kills the cup factors through
+`m (n + 1)`.
+
+This is only the existence of a factorization. For the universal property one also needs that the
+iterated product kills the generators (`tlGen_comp_tensorPowQuotient`, if the products are zero on
+the cups) and that factorizations are unique (`epi_tensorPowQuotient`, if `r₀` and all `m n` are
+epimorphisms); see `tlGen_comp_eq_zero_iff_existsUnique`. -/
 theorem tensorPowQuotient_exists_desc [IsIso r₀] [IsIso (m 0)] [Epi (ε_ V V)]
     (hm : ∀ (n : ℕ) (W : C) (s : V ⊗ Q (n + 1) ⟶ W),
       tensorPowCup V n ≫ V ◁ tensorPowQuotient r₀ m (n + 1) ≫ s = 0 → ∃ t, s = m (n + 1) ≫ t)
@@ -140,6 +148,25 @@ theorem epi_tensorPowQuotient [Epi r₀] [∀ n, Epi (m n)] (n : ℕ) :
     rw [tensorPowQuotient_succ]
     exact epi_comp _ _
 
+/-- **The iterated product is the universal morphism which kills the Temperley–Lieb generators.**
+A morphism out of `tensorPow V n` kills the generators if and only if it factors through the
+iterated product, and then the factorization is unique. The hypotheses are that the evaluation of
+the self-duality is an epimorphism, `r₀` and `m 0` are isomorphisms, all `m n` are epimorphisms, the
+products are zero on the cups (`h0`), and every morphism out of `V ⊗ Q (n + 1)` which kills the cup
+factors through `m (n + 1)` (`hm`). -/
+theorem tlGen_comp_eq_zero_iff_existsUnique [IsIso r₀] [IsIso (m 0)] [∀ n, Epi (m n)]
+    [Epi (ε_ V V)] (h0 : ∀ n, tensorPowCup V n ≫ tensorPowQuotient r₀ m (n + 2) = 0)
+    (hm : ∀ (n : ℕ) (W : C) (s : V ⊗ Q (n + 1) ⟶ W),
+      tensorPowCup V n ≫ V ◁ tensorPowQuotient r₀ m (n + 1) ≫ s = 0 → ∃ t, s = m (n + 1) ≫ t)
+    {n : ℕ} {W : C} (g : tensorPow V n ⟶ W) :
+    (∀ i, i + 1 < n → tlGen V n i ≫ g = 0) ↔ ∃! s, tensorPowQuotient r₀ m n ≫ s = g := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · obtain ⟨s, rfl⟩ := tensorPowQuotient_exists_desc r₀ m hm g hg
+    have := epi_tensorPowQuotient r₀ m n
+    exact ⟨s, rfl, fun t ht ↦ (cancel_epi _).1 ht⟩
+  · rintro ⟨s, rfl, -⟩ i hi
+    rw [← Category.assoc, tlGen_comp_tensorPowQuotient r₀ m h0 hi, Limits.zero_comp]
+
 end Quotient
 
 section JonesWenzl
@@ -160,9 +187,7 @@ theorem tensorPowTLHom_comp_eq_aug_smul {n : ℕ} {W : C} {r : tensorPow V n ⟶
     rw [AlgHom.commutes, AlgHom.commutes, End.algebraMap_asHom, Linear.smul_comp, Category.id_comp,
       Algebra.algebraMap_self_apply]
   | add x y hx hy =>
-    rw [map_add, map_add, add_smul, ← hx, ← hy]
-    -- The sum of two endomorphisms is their sum as morphisms.
-    exact Preadditive.add_comp _ _ _ _ _ _
+    rw [map_add, map_add, add_smul, ← hx, ← hy, End.add_asHom, Preadditive.add_comp]
   | mul x y hx hy =>
     rw [map_mul, map_mul, End.mul_asHom, Category.assoc, hx, Linear.comp_smul, hy, smul_smul]
 
@@ -171,14 +196,14 @@ private theorem tlGen_comp_tensorPowTLHom {n : ℕ} {x : TemperleyLieb R δ n}
     (hx : ∀ i, x * e δ i = 0) {i : ℕ} (hi : i + 1 < n) :
     tlGen V n i ≫ (tensorPowTLHom V hδ n x).asHom = 0 := by
   have h := congrArg (fun y ↦ (tensorPowTLHom V hδ n y).asHom) (hx ⟨i, by omega⟩)
-  rw [map_mul, tensorPowTLHom_e, End.mul_asHom, map_zero] at h
-  -- The zero endomorphism is the zero morphism.
-  exact h
+  rwa [map_mul, tensorPowTLHom_e, End.mul_asHom, map_zero, End.zero_asHom] at h
 
 /-- **The Jones–Wenzl projection splits the universal quotient.** Let `r : tensorPow V n ⟶ P` be an
-epimorphism which kills the Temperley–Lieb generators and through which every such morphism factors.
-If the quantum integers `[1], …, [n]` are units, then `r` has a section `s` with
-`r ≫ s` the action of the Jones–Wenzl projection. So `P` is the image of the projection. -/
+epimorphism which kills the Temperley–Lieb generators and through which every endomorphism of
+`tensorPow V n` that kills the generators factors; the iterated product `tensorPowQuotient` is an
+example, under the hypotheses of `tlGen_comp_eq_zero_iff_existsUnique`. If the quantum integers
+`[1], …, [n]` are units, then `r` has a section `s` with `r ≫ s` the action of the Jones–Wenzl
+projection. So `P` is the image of the projection. -/
 theorem exists_comp_eq_tensorPowTLHom_jonesWenzl {n : ℕ}
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) {P : C} (r : tensorPow V n ⟶ P) [Epi r]
     (hr : ∀ i, i + 1 < n → tlGen V n i ≫ r = 0)
