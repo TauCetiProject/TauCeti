@@ -23,8 +23,9 @@ the commutation of `F` with the shift.
 * `CochainComplex.singleMapHomologicalComplex_inv_app_comp_shiftIso`: the comparison of single
   complexes commutes with the shift identifications.
 
-The Hom complex from a single object is the degreewise coyoneda complex. This comparison is
-adapted from Paul-Lez/HodgeConjecture, commit 2ead713179628a3c738197d5996f51c8a9c886ac,
+The Hom complex from an object concentrated in degree zero is the degreewise coyoneda complex.
+This comparison is adapted from Paul-Lez/HodgeConjecture, commit
+2ead713179628a3c738197d5996f51c8a9c886ac,
 HodgeConjecture/Mathlib/Algebra/Homology/HomComplexSingle.lean.
 -/
 
@@ -97,6 +98,7 @@ lemma fromSingleZeroIsoPreadditiveCoyoneda_inv_f_apply
     DFunLike.coe (F := (X ⟶ K.X n) →+ Cochain ((singleFunctor C 0).obj X) K n)
       ((fromSingleZeroIsoPreadditiveCoyoneda X K).inv.f n).hom f =
       Cochain.fromSingleMk f (zero_add n) := by
-  rfl
+  change (Cochain.fromSingleEquiv (zero_add n)).symm f = _
+  exact Cochain.fromSingleEquiv_symm_apply (h := zero_add n) f
 
 end CochainComplex.HomComplex

@@ -38,7 +38,8 @@ universe, the additive Hom equivalence identifies `R ⋙ preadditiveCoyoneda.obj
 single-object counterpart of Mathlib's `CategoryTheory.Adjunction.compPreadditiveYonedaIso`.
 
 For adjunctions from abelian groups, the image of the lifted integers corepresents the right
-adjoint, with independent target Hom universes. This comparison is adapted from
+adjoint after lifting its values from universe `w` to target Hom universe `max v w`. This
+comparison is adapted from
 Paul-Lez/HodgeConjecture, commit 2ead713179628a3c738197d5996f51c8a9c886ac,
 HodgeConjecture/Definitions/AlgebraicGeometry/Cohomology/GlobalSections.lean.
 -/

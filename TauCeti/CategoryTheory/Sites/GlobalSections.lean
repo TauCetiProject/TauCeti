@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
-public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Sites.Abelian
@@ -25,9 +23,10 @@ with its inverse cancellation formula. Global sections preserve a short exact se
 last map is epimorphic on sections at a terminal object
 (`CategoryTheory.ShortComplex.ShortExact.map_Γ_of_epi_sections`).
 
-For abelian sheaves, the constant integer sheaf corepresents global sections
-(`CategoryTheory.Sheaf.constantIntegersPreadditiveCoyonedaIsoΓ`). The comparison uses the native
-`Sheaf.Γ` and its adjunction. The sections are lifted to the universe of sheaf morphisms.
+For abelian sheaves, the constant integer sheaf corepresents global sections via
+`CategoryTheory.GrothendieckTopology.constantIntegersPreadditiveCoyonedaIsoΓ`. The comparison
+uses the native `Sheaf.Γ` and its adjunction. The sections are lifted to the universe of sheaf
+morphisms.
 
 This comparison is adapted from Paul-Lez/HodgeConjecture,
 commit 2ead713179628a3c738197d5996f51c8a9c886ac,
@@ -141,7 +140,7 @@ theorem map_Γ_of_epi_sections {C : Type*} [Category* C] {J : GrothendieckTopolo
 
 end CategoryTheory.ShortComplex.ShortExact
 
-namespace CategoryTheory.Sheaf
+namespace CategoryTheory.GrothendieckTopology
 
 universe w
 
@@ -156,7 +155,7 @@ puts the sections in the universe of sheaf morphisms without restricting the sit
 def constantIntegersPreadditiveCoyonedaIsoΓ :
     preadditiveCoyoneda.obj
         (op ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) ≅
-      Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u} :=
+      Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u} :=
   Adjunction.preadditiveCoyonedaObjULiftIntIso.{w, u}
     (constantSheafΓAdj J AddCommGrpCat.{w})
 
@@ -167,8 +166,8 @@ lemma constantIntegersPreadditiveCoyonedaIsoΓ_hom_app_apply
     (f : (constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F) :
     DFunLike.coe
       (F := ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F) →+
-        ULift.{u} ((Γ J AddCommGrpCat.{w}).obj F))
-      ((constantIntegersPreadditiveCoyonedaIsoΓ J).hom.app F).hom f =
+        ULift.{u} ((Sheaf.Γ J AddCommGrpCat.{w}).obj F))
+      ((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app F).hom f =
       ULift.up (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _ f) (ULift.up 1)) := by
   exact Adjunction.preadditiveCoyonedaObjULiftIntIso_hom_app_apply
     (constantSheafΓAdj J AddCommGrpCat.{w}) F f
@@ -177,14 +176,14 @@ lemma constantIntegersPreadditiveCoyonedaIsoΓ_hom_app_apply
 @[simp]
 lemma constantIntegersPreadditiveCoyonedaIsoΓ_inv_app_apply
     (F : Sheaf J AddCommGrpCat.{w})
-    (s : ULift.{u} ((Γ J AddCommGrpCat.{w}).obj F)) :
+    (s : ULift.{u} ((Sheaf.Γ J AddCommGrpCat.{w}).obj F)) :
     DFunLike.coe
-      (F := ULift.{u} ((Γ J AddCommGrpCat.{w}).obj F) →+
+      (F := ULift.{u} ((Sheaf.Γ J AddCommGrpCat.{w}).obj F) →+
         ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F))
-      ((constantIntegersPreadditiveCoyonedaIsoΓ J).inv.app F).hom s =
+      ((J.constantIntegersPreadditiveCoyonedaIsoΓ).inv.app F).hom s =
       ((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _).symm
         ((AddCommGrpCat.uliftZMultiplesAddEquiv _).symm s.down) := by
   exact Adjunction.preadditiveCoyonedaObjULiftIntIso_inv_app_apply
     (constantSheafΓAdj J AddCommGrpCat.{w}) F s
 
-end CategoryTheory.Sheaf
+end CategoryTheory.GrothendieckTopology
