@@ -92,7 +92,7 @@ theorem _root_.MeasureTheory.LocallyIntegrable.martingaleOnCover_shiftedDyadicFi
       (fun n x => ⨍ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), f y ∂μ)
       (shiftedDyadicFiltration a) μ := by
   by_cases hE : CompleteSpace E
-  · exact martingaleOnCover_of_isRelativeCondExp
+  · exact StronglyAdapted.martingaleOnCover_of_isRelativeCondExp
       (fun n => stronglyMeasurable_comp_shiftedDyadicIndex a n
         fun m => ⨍ y in shiftedDyadicCube a (-n) m, f y ∂μ)
       (hf.sigmaIntegrable_shiftedDyadicFiltration a)
@@ -136,7 +136,6 @@ theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_
     ((isRelativeCondExp_shiftedDyadicFiltration a hf' 0).memLp hp.le hf)
   · simpa only [Measure.restrict_univ] using h
   · rw [Measure.restrict_univ]
-    exact s.eq_empty_or_nonempty.imp (by rintro rfl; exact measure_empty)
-      (measure_eq_top_of_measurableSet_iInf_shiftedDyadicFiltration hs)
+    exact hs.measure_eq_zero_or_top_of_iInf_shiftedDyadicFiltration
 
 end TauCeti

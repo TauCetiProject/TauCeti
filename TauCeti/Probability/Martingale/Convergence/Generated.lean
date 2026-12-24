@@ -112,7 +112,8 @@ theorem _root_.MeasureTheory.MemLp.exists_martingaleOnCover_ae_eq [Preorder ι]
       ∀ i, f i =ᵐ[μ] g i := by
   choose g hgm hfg using fun i ↦ (hf i).exists_finStronglyMeasurable_trim_ae_eq
   have hgrel (i : ι) : IsRelativeCondExp (ℱ.le i) μ u (g i) := (hf i).congr_right (hfg i)
-  exact ⟨g, martingaleOnCover_of_isRelativeCondExp (fun i ↦ (hgm i).stronglyMeasurable)
+  exact ⟨g, StronglyAdapted.martingaleOnCover_of_isRelativeCondExp
+    (fun i ↦ (hgm i).stronglyMeasurable)
     (fun i ↦ hu.sigmaIntegrable (ℱ.le i) hp) hgrel, hgrel, hfg⟩
 
 /-- **An `Lᵖ` limit generates the martingale.** Let `f` be a martingale on a cover indexed by a

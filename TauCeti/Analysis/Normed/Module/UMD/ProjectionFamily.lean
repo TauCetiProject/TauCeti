@@ -49,7 +49,7 @@ private theorem CubeBound.norm_sum_range_conditionalDifference_le
   have heq (n : ℕ) : relativeCondExpLpCLM 𝕜 p (F.le n) f =ᵐ[μ] g n :=
     (h n).aestronglyMeasurable.ae_eq_mk
   have hg : MartingaleOnCover g F μ :=
-    martingaleOnCover_of_isRelativeCondExp
+    StronglyAdapted.martingaleOnCover_of_isRelativeCondExp
       (fun n ↦ (h n).aestronglyMeasurable.stronglyMeasurable_mk)
       (fun n ↦ (Lp.memLp f).sigmaIntegrable (F.le n) Fact.out) fun n ↦ (h n).congr_right (heq n)
   have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover hg Fact.out hp

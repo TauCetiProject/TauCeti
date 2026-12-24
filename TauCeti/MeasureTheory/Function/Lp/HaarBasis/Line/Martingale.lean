@@ -121,7 +121,7 @@ theorem martingaleOnCover_dyadicGridAvg [CompleteSpace E] (b : ℤ → ℝ)
     apply sigmaIntegrable_comap_iff.mpr
     simpa only [preimage_dyadicGridIndex_singleton] using
       fun j ↦ hf.integrableOn_dyadicGridCell b k j
-  exact martingaleOnCover_of_isRelativeCondExp
+  exact StronglyAdapted.martingaleOnCover_of_isRelativeCondExp
     (fun k ↦ stronglyMeasurable_dyadicGridAvg b hb k f) hσ hce
 
 /-- A finite Haar multiplier is a transform of the grid-average differences. The
