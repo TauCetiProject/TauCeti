@@ -164,6 +164,17 @@ theorem two_mul_toReal_inv_ofReal_strichartzExponent_add (hα : 0 ≤ α) :
     ← two_div_strichartzExponent_add (E := E) (α := α) (by positivity)]
   ring
 
+/-- For `α > 0`, `d ≥ 1` and `dα ≤ 4`, both exponents of the Strichartz pair `(q, α + 2)` exceed
+`2`, since `2 < α + 2 ≤ q`. In particular the pair is admissible and not the endpoint. -/
+theorem two_lt_ofReal_add_two_and_two_lt_ofReal_strichartzExponent (hα : 0 < α)
+    (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4) :
+    2 < ENNReal.ofReal (α + 2) ∧ 2 < ENNReal.ofReal (strichartzExponent E α) := by
+  have hr : 2 < ENNReal.ofReal (α + 2) := by
+    rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
+    linarith
+  exact ⟨hr, hr.trans_le
+    (ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd))⟩
+
 /-- Outside the range `α > 0`, `d > 0`, one of the exponents `q` and `α + 2` is not positive. -/
 private theorem ofReal_strichartzExponent_eq_zero_or (h : ¬(0 < α ∧ 0 < finrank ℝ E)) :
     ENNReal.ofReal (strichartzExponent E α) = 0 ∨ ENNReal.ofReal (α + 2) = 0 := by

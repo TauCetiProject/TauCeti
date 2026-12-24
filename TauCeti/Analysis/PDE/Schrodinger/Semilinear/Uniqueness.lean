@@ -61,27 +61,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 local notation "R" => ENNReal.ofReal (α + 2)
 local notation "Q" => ENNReal.ofReal (strichartzExponent E α)
 
-/-- The retarded Strichartz estimate at the pair `(q, α + 2)`, with forcing in its dual space,
-in the range `dα ≤ 4`, where `q ≥ α + 2 > 2` so the pair is admissible and not the endpoint. -/
-private theorem exists_eLpNorm_eLpNorm_schrodingerRetardedL_le_of_mul_le_four (hα : 0 < α)
-    (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4) :
-    ∃ C : ℝ≥0, ∀ {I : Set ℝ}, MeasurableSet I →
-      ∀ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent (volume.restrict I),
-        eLpNorm (fun t ↦ eLpNorm (schrodingerRetardedL (Q).conjExponent (R).conjExponent I Φ t)
-          R volume) Q volume ≤ C * ‖Φ‖ₑ := by
-  have hr : 2 < R := by
-    rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
-    linarith
-  have hq := hr.trans_le
-    (ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd))
-  have hn : Q = 2 → 2 < finrank ℝ E := fun h ↦ (hq.ne' h).elim
-  have hqr := two_mul_toReal_inv_ofReal_strichartzExponent_add (E := E) hα.le
-  have : (Q).conjExponent.HolderConjugate Q :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hq.le)).symm
-  have : (R).conjExponent.HolderConjugate R :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hr.le)).symm
-  exact exists_eLpNorm_eLpNorm_schrodingerRetardedL_le hE hq.le hn hqr hq.le hn hqr
-
 /-- **The nonlinear estimate on an interval past the agreement time.** Let `Φ` and `Ψ` represent
 the nonlinearities `g(u)` and `g(v)` of two solutions in the dual Strichartz space on `(0, b]`. If
 the solutions agree on `[0, a]` and `J = (a, b]`, with `b < T`, has length at most `1`, then
