@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Statistics.Bayes.Leapfrog.Quadratic
-import Mathlib.Tactic.Module
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Examples: the modified energy of the leapfrog step
@@ -20,12 +20,12 @@ import Mathlib.Tactic.NormNum
   the steps from `(0, 1)` alternate the sign of the momentum while the position grows linearly.
 * For the rotation `A q = i q` of the plane `ℂ`, which is not symmetric, the modified energy changes
   from `-1 / 32` to `3 / 32` in one step of size `1 / 2`. The symmetry hypothesis of
-  `TauCeti.quadraticModifiedEnergy_leapfrogStep` cannot be dropped.
+  `LinearMap.IsSymmetric.quadraticModifiedEnergy_leapfrogStep` cannot be dropped.
 -/
 
 public section
 
-open Complex
+open Complex LinearMap
 
 namespace TauCeti.Examples.LeapfrogQuadratic
 

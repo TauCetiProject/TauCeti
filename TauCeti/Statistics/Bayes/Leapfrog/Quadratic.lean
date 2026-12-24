@@ -6,32 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
-public import TauCeti.Statistics.Bayes.Leapfrog
+public import TauCeti.Statistics.Bayes.Leapfrog.Basic
 import Mathlib.Tactic.Module
 
 /-!
 # The leapfrog step for a quadratic potential
 
-For a symmetric operator `A` of a real inner product space, the potential `U q = ⟪q, A q⟫ / 2` has
-gradient `A`. The leapfrog step `leapfrogStep A h` does not conserve the Hamiltonian
-`U q + ‖p‖² / 2`, but it conserves exactly the **modified energy**
+Let `A` be a symmetric operator of a real inner product space and `U q = ⟪q, A q⟫ / 2`. If `A` is
+continuous, it is the gradient of the potential `U`; the results below are algebraic and need only
+symmetry. The leapfrog step `leapfrogStep A h` need not conserve the Hamiltonian `U q + ‖p‖² / 2`,
+but it conserves exactly the **modified energy**
 
   `‖p‖² / 2 + ⟪q, A q⟫ / 2 - h² / 8 * ‖A q‖²`,
 
 for every step size `h`. So the energy error after any number of steps is `h² / 8` times the change
-of `‖A q‖²`; it does not accumulate.
+of `‖A q‖²`. It stays bounded as long as `‖A q‖` does along the trajectory, which can fail for large
+step sizes.
 
 ## Main definitions
 
-* `TauCeti.quadraticModifiedEnergy A h`: the modified energy of the leapfrog step with step size `h`
-  for the operator `A`.
+* `LinearMap.quadraticModifiedEnergy A h`: the modified energy of the leapfrog step with step size
+  `h` for the operator `A`.
 
 ## Main results
 
-* `TauCeti.quadraticModifiedEnergy_leapfrogStep`,
-  `TauCeti.quadraticModifiedEnergy_iterate_leapfrogStep`: the modified energy is conserved by
-  leapfrog steps when `A` is symmetric.
-* `TauCeti.hamiltonian_iterate_leapfrogStep_sub`: the energy error of `n` leapfrog steps.
+* `LinearMap.IsSymmetric.quadraticModifiedEnergy_leapfrogStep`,
+  `LinearMap.IsSymmetric.quadraticModifiedEnergy_iterate_leapfrogStep`: the modified energy is
+  conserved by leapfrog steps when `A` is symmetric.
+* `LinearMap.IsSymmetric.hamiltonian_iterate_leapfrogStep_sub`: the energy error of `n` leapfrog
+  steps.
 
 ## References
 
@@ -44,11 +47,12 @@ public section
 
 noncomputable section
 
+open TauCeti
 open scoped InnerProductSpace
 
-namespace TauCeti
+namespace LinearMap
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The **modified energy** `‖p‖² / 2 + ⟪q, A q⟫ / 2 - h² / 8 * ‖A q‖²` of the leapfrog step with
 step size `h` for a linear operator `A`: the Hamiltonian of the potential `⟪q, A q⟫ / 2`, corrected
@@ -79,10 +83,16 @@ theorem quadraticModifiedEnergy_neg (A : E →ₗ[ℝ] E) (h : ℝ) :
   ext z
   simp [quadraticModifiedEnergy_def]
 
+/-- Negating the momentum does not change the modified energy. -/
+@[simp]
+theorem quadraticModifiedEnergy_neg_snd (A : E →ₗ[ℝ] E) (h : ℝ) (q p : E) :
+    quadraticModifiedEnergy A h (q, -p) = quadraticModifiedEnergy A h (q, p) := by
+  simp [quadraticModifiedEnergy_def]
+
 /-- Flipping the momentum does not change the modified energy. -/
 theorem quadraticModifiedEnergy_momentumFlip (A : E →ₗ[ℝ] E) (h : ℝ) (z : E × E) :
     quadraticModifiedEnergy A h (momentumFlip z) = quadraticModifiedEnergy A h z := by
-  simp [quadraticModifiedEnergy_def]
+  simp
 
 /-- The modified energy at the momentum `r + (h / 2) • A q`, in terms of `r`. The leapfrog step uses
 it at both of its end points with the same `r`, the momentum between the two half kicks. -/
@@ -95,8 +105,8 @@ private theorem quadraticModifiedEnergy_add_smul (A : E →ₗ[ℝ] E) (h : ℝ)
 
 /-- **The leapfrog step conserves the modified energy** of a symmetric operator `A`, for every step
 size. -/
-theorem quadraticModifiedEnergy_leapfrogStep {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric) (h : ℝ)
-    (z : E × E) :
+theorem IsSymmetric.quadraticModifiedEnergy_leapfrogStep {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric)
+    (h : ℝ) (z : E × E) :
     quadraticModifiedEnergy A h (leapfrogStep A h z) = quadraticModifiedEnergy A h z := by
   obtain ⟨q, p⟩ := z
   -- `r` is the momentum after the first half kick.
@@ -112,29 +122,29 @@ theorem quadraticModifiedEnergy_leapfrogStep {A : E →ₗ[ℝ] E} (hA : A.IsSym
   ring
 
 /-- Any number of leapfrog steps conserves the modified energy of a symmetric operator. -/
-theorem quadraticModifiedEnergy_iterate_leapfrogStep {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric) (h : ℝ)
-    (n : ℕ) (z : E × E) :
-    quadraticModifiedEnergy A h ((leapfrogStep A h)^[n] z) = quadraticModifiedEnergy A h z := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Function.iterate_succ_apply', quadraticModifiedEnergy_leapfrogStep hA, ih]
+theorem IsSymmetric.quadraticModifiedEnergy_iterate_leapfrogStep {A : E →ₗ[ℝ] E}
+    (hA : A.IsSymmetric) (h : ℝ) (n : ℕ) (z : E × E) :
+    quadraticModifiedEnergy A h ((leapfrogStep A h)^[n] z) = quadraticModifiedEnergy A h z :=
+  congrFun (Function.iterate_invariant (g := quadraticModifiedEnergy A h)
+    (funext (hA.quadraticModifiedEnergy_leapfrogStep h)) n) z
 
 /-- **The energy error of the leapfrog method for a quadratic potential.** After `n` leapfrog steps
 the Hamiltonian has changed by `h² / 8` times the change of `‖A q‖²`. -/
-theorem hamiltonian_iterate_leapfrogStep_sub {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric) (h : ℝ) (n : ℕ)
-    (z : E × E) :
+theorem IsSymmetric.hamiltonian_iterate_leapfrogStep_sub {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric)
+    (h : ℝ) (n : ℕ) (z : E × E) :
     hamiltonian (fun q ↦ ⟪q, A q⟫_ℝ / 2) ((leapfrogStep A h)^[n] z) -
         hamiltonian (fun q ↦ ⟪q, A q⟫_ℝ / 2) z =
       h ^ 2 / 8 * (‖A ((leapfrogStep A h)^[n] z).1‖ ^ 2 - ‖A z.1‖ ^ 2) := by
-  have := quadraticModifiedEnergy_iterate_leapfrogStep hA h n z
+  have := hA.quadraticModifiedEnergy_iterate_leapfrogStep h n z
   simp only [quadraticModifiedEnergy_def] at this
   linarith
 
 /-- The energy error of one leapfrog step for a quadratic potential. -/
-theorem hamiltonian_leapfrogStep_sub {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric) (h : ℝ) (z : E × E) :
+theorem IsSymmetric.hamiltonian_leapfrogStep_sub {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric) (h : ℝ)
+    (z : E × E) :
     hamiltonian (fun q ↦ ⟪q, A q⟫_ℝ / 2) (leapfrogStep A h z) -
         hamiltonian (fun q ↦ ⟪q, A q⟫_ℝ / 2) z =
       h ^ 2 / 8 * (‖A (leapfrogStep A h z).1‖ ^ 2 - ‖A z.1‖ ^ 2) :=
-  hamiltonian_iterate_leapfrogStep_sub hA h 1 z
+  hA.hamiltonian_iterate_leapfrogStep_sub h 1 z
 
-end TauCeti
+end LinearMap
