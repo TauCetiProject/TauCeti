@@ -606,9 +606,8 @@ private theorem integralPowColon_mono (f : R) : Monotone (integralPowColon (K :=
 `integralPowColon f 1` is the unit ideal. -/
 private theorem integralPowColon_one_eq_top {f : R} (hf : algebraMap R K f = 0) :
     integralPowColon (K := K) f 1 = ⊤ :=
-  (Ideal.eq_top_iff_one _).mpr <| Submodule.mem_colon.mpr fun x hx ↦ by
-    rw [one_smul]
-    exact mem_integralPow.mpr ⟨(mem_integralPow.mp hx).1, 0, by
+  Submodule.colon_eq_top_iff_le.mpr fun x hx ↦
+    mem_integralPow.mpr ⟨(mem_integralPow.mp hx).1, 0, by
       rw [map_zero, pow_one, Algebra.smul_def, hf, zero_mul]⟩
 
 /-- **The local step.** If the integral closure of `R_𝔭` in `K` is finite, then some ideal
