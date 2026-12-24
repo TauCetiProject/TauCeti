@@ -37,6 +37,8 @@ of `K` is the class of a crossed product, i.e. that the crossed-product construc
   cocycle attached to a splitting of `A` has the Brauer class of `A`.
 * `TauCeti.BrauerGroup.exists_crossedProductClass_eq_of_isSplittingField`: every central simple
   algebra split by a finite Galois `L/K` has the Brauer class of a crossed product over `L`.
+* `TauCeti.Algebra.IsSplittingField.isCentral`, `TauCeti.Algebra.IsSplittingField.isSimpleRing`: a
+  nontrivial algebra with a splitting field is central simple.
 * `TauCeti.Algebra.IsSplittingField.exists_algEquiv_crossedProduct`: an algebra of dimension
   `[L : K] ^ 2` split by a finite Galois `L/K` is isomorphic to a crossed product over `L`.
 
@@ -55,6 +57,31 @@ open Matrix Matrix.GeneralLinearGroup
 universe u
 
 namespace TauCeti
+
+section CentralSimple
+
+variable {K : Type*} {A L : Type u} [Field K] [Ring A] [Algebra K A] [Field L] [Algebra K L]
+  [Nontrivial A]
+
+/-- A nontrivial algebra with a splitting field is central: the matrix algebra is central, and
+centrality descends from `L ⊗[K] A` to `A`. -/
+theorem Algebra.IsSplittingField.isCentral (h : Algebra.IsSplittingField K A L) :
+    Algebra.IsCentral K A := by
+  obtain ⟨m, ⟨φ⟩⟩ := (Algebra.isSplittingField_iff K A L).1 h
+  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
+  have : Algebra.IsCentral L (L ⊗[K] A) := .of_algEquiv L _ _ φ.symm
+  exact .of_baseChange (L := L)
+
+/-- A nontrivial algebra with a splitting field is simple: the matrix algebra is simple, and
+simplicity descends from `L ⊗[K] A` to `A`. -/
+theorem Algebra.IsSplittingField.isSimpleRing (h : Algebra.IsSplittingField K A L) :
+    IsSimpleRing A := by
+  obtain ⟨m, ⟨φ⟩⟩ := (Algebra.isSplittingField_iff K A L).1 h
+  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
+  have : IsSimpleRing (L ⊗[K] A) := .of_ringEquiv φ.symm.toRingEquiv inferInstance
+  exact .of_baseChange (K := K) (L := L)
+
+end CentralSimple
 
 -- `A` and `L` live in the universe of `K`: the proof uses the group law of `BrauerGroup.{u, u} K`,
 -- in which the class of `Aᵐᵒᵖ` is the inverse of the class of `A`.
@@ -233,13 +260,8 @@ theorem Algebra.IsSplittingField.exists_algEquiv_crossedProduct
   have := h.finiteDimensional
   have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := K)
     (hdim ▸ pow_pos Module.finrank_pos 2)
-  -- the matrix algebra is central simple, and central simplicity descends from `L ⊗[K] A` to `A`
-  obtain ⟨m, ⟨φ⟩⟩ := (Algebra.isSplittingField_iff K A L).1 h
-  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
-  have : Algebra.IsCentral L (L ⊗[K] A) := .of_algEquiv L _ _ φ.symm
-  have : IsSimpleRing (L ⊗[K] A) := .of_ringEquiv φ.symm.toRingEquiv inferInstance
-  have : Algebra.IsCentral K A := .of_baseChange (L := L)
-  have : IsSimpleRing A := .of_baseChange (K := K) (L := L)
+  have := h.isCentral
+  have := h.isSimpleRing
   obtain ⟨c, hc⟩ := BrauerGroup.exists_crossedProductClass_eq_of_isSplittingField h
   rw [BrauerGroup.crossedProductClass_def] at hc
   exact ⟨c, BrauerGroup.nonempty_algEquiv_of_mk_eq_mk_of_finrank_eq hc.symm
