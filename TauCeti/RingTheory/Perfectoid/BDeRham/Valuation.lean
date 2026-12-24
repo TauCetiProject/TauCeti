@@ -20,7 +20,7 @@ public import TauCeti.RingTheory.Huber.ValuedField
 public import TauCeti.RingTheory.WittVector.PadicInt
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.RingTheory.Ideal.RegularPrincipal
 
 /-!
 # The native de Rham valuation ring
@@ -42,14 +42,19 @@ Mathlib's `BDeRhamPlus` is a discrete valuation domain whose maximal ideal is th
 (`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is a field. In particular,
 this applies to the valuation ring of any complete algebraically closed field over `ℚ_p`.
 The residue
-map is obtained by extending the localized Fontaine map through its kernel-adic completion.
+map `bDeRhamPlusResidue`, defined for every ring `C = R[1/p]`, is obtained by extending the
+localized Fontaine map through its kernel-adic completion.
 The argument uses a regular generator of the integral Fontaine kernel; no choice of
 cyclotomic roots is needed.
 
 The plus carrier and its localization `B_dR` are `ℚ_p`-algebras, through `ℤ_p = W(𝔽_p) → W(R♭)`
 (`bDeRhamPlusPadicAlgebra`, `bDeRhamPadicAlgebra`). A nonzerodivisor `ξ` generating the kernel of
 `θ : W(R♭) → R` stays a nonzerodivisor in the plus carrier (`isRegular_toBDeRhamPlus`), and then
-`B_dR⁺ → B_dR` is injective (`algebraMap_bDeRhamPlus_injective_of_isRegular`).
+`B_dR⁺ → B_dR` is injective (`algebraMap_bDeRhamPlus_injective_of_isRegular`). Over a nonzero
+integral perfectoid ring every generator of the kernel of `θ` on the plus carrier is a
+nonzerodivisor, and `B_dR⁺ → B_dR` is injective
+(`TauCeti.Perfectoid.IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span`,
+`TauCeti.Perfectoid.IsIntegralPerfectoid.algebraMap_bDeRhamPlus_injective`).
 The plus carrier also has a rational-algebra structure and is complete for its extended
 Fontaine kernel when the localized kernel is finitely generated, in particular over a
 complete perfectoid field and over an integral perfectoid ring. For a characteristic-zero
@@ -286,6 +291,43 @@ theorem fontaineThetaBDeRhamPlus_toBDeRhamPlus (x : WittVector p (PreTilt R p)) 
   rw [toBDeRhamPlus_eq_of, fontaineThetaBDeRhamPlus_of, fontaineThetaInvertP_eq_map,
     IsLocalization.Away.map, IsLocalization.map_eq]
 
+section Residue
+
+variable (C : Type*) [CommRing C] [Algebra R C] [IsLocalization.Away (p : R) C]
+
+/-- **Fontaine's map with values in a ring `C = R[1/p]`**: the map `BDeRhamPlus R p → R[1/p]`
+followed by the identification of `R[1/p]` with a given localization `C` of `R` away from `p`, such
+as the ambient field of a valuation subring. -/
+noncomputable def bDeRhamPlusResidue : BDeRhamPlus R p →+* C :=
+  (IsLocalization.algEquiv (Submonoid.powers (p : R))
+    (Localization.Away (p : R)) C).toRingHom.comp (fontaineThetaBDeRhamPlus R p)
+
+/-- The residue map is Fontaine's map to `R[1/p]` followed by the identification `R[1/p] ≃ C`. -/
+theorem bDeRhamPlusResidue_apply (x : BDeRhamPlus R p) :
+    bDeRhamPlusResidue R p C x = IsLocalization.algEquiv (Submonoid.powers (p : R))
+      (Localization.Away (p : R)) C (fontaineThetaBDeRhamPlus R p x) := (rfl)
+
+/-- On Witt vectors, the residue map is Fontaine's integral map followed by the structure map
+`R → C`. -/
+@[simp]
+theorem bDeRhamPlusResidue_of (x : WittVector p (PreTilt R p)) :
+    bDeRhamPlusResidue R p C (toBDeRhamPlus R p x) = algebraMap R C (fontaineTheta R p x) := by
+  rw [bDeRhamPlusResidue_apply, fontaineThetaBDeRhamPlus_toBDeRhamPlus, AlgEquiv.commutes]
+
+/-- Passing from `R[1/p]` to `C` does not change the kernel of Fontaine's map. -/
+@[simp]
+theorem ker_bDeRhamPlusResidue :
+    RingHom.ker (bDeRhamPlusResidue R p C) = RingHom.ker (fontaineThetaBDeRhamPlus R p) :=
+  RingHom.ker_comp_of_injective _ (AlgEquiv.injective _)
+
+/-- The residue map is surjective whenever the integral Fontaine map is. -/
+theorem surjective_bDeRhamPlusResidue (h : Function.Surjective (fontaineTheta R p)) :
+    Function.Surjective (bDeRhamPlusResidue R p C) :=
+  (IsLocalization.algEquiv (Submonoid.powers (p : R)) _ C).surjective.comp
+    (surjective_fontaineThetaBDeRhamPlus R p h)
+
+end Residue
+
 /-- A generator `ξ` of `ker (fontaineTheta R p)` generates `ker (fontaineThetaBDeRhamPlus R p)`. -/
 theorem ker_fontaineThetaBDeRhamPlus_eq_span {ξ : WittVector p (PreTilt R p)}
     (hξ : RingHom.ker (fontaineTheta R p) = span {ξ}) :
@@ -352,9 +394,8 @@ theorem isRegular_toBDeRhamPlus {ξ : WittVector p (PreTilt R p)} (hreg : IsRegu
   have key (I : Ideal L) (hI : I = span {algebraMap _ L ξ}) :
       IsRegular (algebraMap L (AdicCompletion I L) (algebraMap _ L ξ)) := by
     subst hI
-    exact IsRegular.adicCompletion <| isRegular_iff_mem_nonZeroDivisors.mpr <|
-      IsLocalization.map_nonZeroDivisors_le (Submonoid.powers (p : WittVector p (PreTilt R p))) L
-        (Submonoid.mem_map_of_mem _ (isRegular_iff_mem_nonZeroDivisors.mp hreg))
+    exact .adicCompletion <| (IsLocalization.toLocalizationMap
+      (Submonoid.powers (p : WittVector p (PreTilt R p))) L).map_isRegular hreg
   -- `BDeRhamPlus` is by definition the completion along the kernel, which `ξ` generates.
   exact key _ (ker_fontaineThetaInvertP_eq_span R p hξ)
 
@@ -403,8 +444,7 @@ theorem algebraMap_bDeRhamPlus_injective_of_isRegular {ξ : WittVector p (PreTil
     Function.Injective (algebraMap (BDeRhamPlus R p) (BDeRham R p)) := by
   rw [toBDeRhamPlus_eq_of] at hreg
   have := isLocalization_away_bDeRham R p (ker_fontaineThetaInvertP_eq_span R p hker)
-  exact IsLocalization.injective _
-    (Submonoid.powers_le.mpr (isRegular_iff_mem_nonZeroDivisors.mp hreg))
+  exact (IsLocalization.Away.injective_iff_isRegular _).mpr hreg
 
 /-- Let `ξ` generate the kernel of `θ : W(R♭) → R`, and let `B_dR⁺` be a discrete valuation ring
 whose maximal ideal is the kernel of `θ`. Then the map `B_dR⁺ → B_dR` is injective. -/
@@ -457,6 +497,27 @@ instance Perfectoid.IsIntegralPerfectoid.isAdicComplete_bDeRhamPlus
   isAdicComplete_bDeRhamPlus_of_fg A p
     (Perfectoid.IsIntegralPerfectoid.fg_ker_fontaineThetaInvertP p A)
 
+variable {p A} in
+/-- A generator of the kernel of `θ` on `B_dR⁺(A)`, for a nonzero integral perfectoid ring `A`, is a
+nonzerodivisor. -/
+theorem Perfectoid.IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
+    {t : BDeRhamPlus A p} (ht : RingHom.ker (fontaineThetaBDeRhamPlus A p) = span {t}) :
+    IsRegular t := by
+  obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  have hreg := isRegular_toBDeRhamPlus A p
+    (isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span hξ)) hξ
+  rw [isRegular_iff_mem_nonZeroDivisors, ← span_singleton_mem_spanSubmonoid_nonZeroDivisors_iff]
+    at hreg ⊢
+  rwa [← ht, ker_fontaineThetaBDeRhamPlus_eq_span A p hξ]
+
+/-- For a nonzero integral perfectoid ring `A`, the map `B_dR⁺(A) → B_dR(A)` is injective. -/
+theorem Perfectoid.IsIntegralPerfectoid.algebraMap_bDeRhamPlus_injective :
+    Function.Injective (algebraMap (BDeRhamPlus A p) (BDeRham A p)) := by
+  obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  exact algebraMap_bDeRhamPlus_injective_of_isRegular A p hξ
+    (isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
+      (ker_fontaineThetaBDeRhamPlus_eq_span A p hξ))
+
 end IntegralPerfectoid
 
 section AlgebraicallyClosed
@@ -465,36 +526,18 @@ variable (p : ℕ) [Fact p.Prime]
     (C : Type*) [Field C] [CharZero C] (R : ValuationSubring C)
     [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
-local instance : IsLocalization.Away (p : R) C := by
+/-- The ambient field `C` of the `p`-adically complete valuation subring `R` is `R[1/p]`. This is
+the localization through which `bDeRhamPlusResidue R p C` takes values in `C`. -/
+instance isLocalization_away_natCast_valuationSubring : IsLocalization.Away (p : R) C := by
   apply PreValuationRing.isLocalization_away_of_isFractionRing
   intro h
   exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
     (congrArg Subtype.val h : (p : C) = 0)
 
-/-- The canonical residue map from the native plus carrier to the ambient valued field. -/
-noncomputable def bDeRhamPlusResidue : BDeRhamPlus R p →+* C :=
-  (IsLocalization.algEquiv (Submonoid.powers (p : R))
-    (Localization.Away (p : R)) C).toRingHom.comp (fontaineThetaBDeRhamPlus R p)
-
-/-- On Witt vectors, the native residue map is Fontaine's integral map followed by inclusion
-into the ambient field. -/
-@[simp]
-theorem bDeRhamPlusResidue_of (x : WittVector p (PreTilt R p)) :
-    bDeRhamPlusResidue p C R (toBDeRhamPlus R p x) =
-      algebraMap R C (fontaineTheta R p x) := by
-  rw [bDeRhamPlusResidue, RingHom.comp_apply, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
-  exact AlgEquiv.commutes _ (fontaineTheta R p x)
-
-/-- Passing from `R[1/p]` to the ambient field does not change the native Fontaine kernel. -/
-theorem ker_bDeRhamPlusResidue :
-    RingHom.ker (bDeRhamPlusResidue p C R) = RingHom.ker (fontaineThetaBDeRhamPlus R p) := by
-  unfold bDeRhamPlusResidue
-  exact RingHom.ker_comp_of_injective _ (AlgEquiv.injective _)
-
 variable [IsAlgClosed C]
 
 private theorem deRham_data :
-    Function.Surjective (fontaineThetaInvertP R p) ∧
+    Function.Surjective (fontaineTheta R p) ∧
     ∃ ξ : Localization.Away (p : WittVector p (PreTilt R p)), IsRegular ξ ∧
       RingHom.ker (fontaineThetaInvertP R p) = span {ξ} ∧
       (RingHom.ker (fontaineThetaInvertP R p)).IsMaximal := by
@@ -519,8 +562,7 @@ private theorem deRham_data :
     exact ⟨y, by rw [hy, sub_self]; exact dvd_zero _⟩
   obtain ⟨ξ, -, hξ, hker⟩ :=
     WittVector.exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta hreg hbij
-  have hs := surjective_fontaineThetaInvertP R p
-    (WittVector.surjective_fontaineTheta_of_frobeniusModPow_surjective hbij.2)
+  have hs := WittVector.surjective_fontaineTheta_of_frobeniusModPow_surjective hbij.2
   have hker' := ker_fontaineThetaInvertP_eq_span R p hker
   have hfield := (IsLocalization.algEquiv (Submonoid.powers (p : R))
     (Localization.Away (p : R)) C).toRingEquiv.toMulEquiv.isField (Field.toIsField C)
@@ -529,7 +571,7 @@ private theorem deRham_data :
     (IsLocalization.nonZeroDivisors_le_comap
       (Submonoid.powers (p : WittVector p (PreTilt R p)))
       (Localization.Away (p : WittVector p (PreTilt R p))) hξ), hker',
-    RingHom.ker_isMaximal_of_surjective _ hs⟩
+    RingHom.ker_isMaximal_of_surjective _ (surjective_fontaineThetaInvertP R p hs)⟩
 
 /-- The native de Rham plus carrier of an algebraically closed characteristic-zero field
 with `p`-adically complete valuation ring is a discrete valuation domain. -/
@@ -596,23 +638,18 @@ theorem bDeRham_isField : IsField (BDeRham R p) := by
   exact (IsFractionRing.toField (BDeRhamPlus R p)).toIsField _
 
 /-- The native residue map onto the algebraically closed ambient field is surjective. -/
-theorem surjective_bDeRhamPlusResidue : Function.Surjective (bDeRhamPlusResidue p C R) := by
-  obtain ⟨hs, -⟩ := deRham_data p C R
-  have hs' : Function.Surjective (fontaineThetaBDeRhamPlus R p) := by
-    intro x
-    obtain ⟨y, rfl⟩ := hs x
-    exact ⟨AdicCompletion.of _ _ y, rfl⟩
-  exact (IsLocalization.algEquiv (Submonoid.powers (p : R))
-    (Localization.Away (p : R)) C).surjective.comp hs'
+theorem surjective_bDeRhamPlusResidue_of_isAlgClosed :
+    Function.Surjective (bDeRhamPlusResidue R p C) :=
+  surjective_bDeRhamPlusResidue R p C (deRham_data p C R).1
 
 /-- The maximal ideal of the native de Rham plus ring of an algebraically closed
 characteristic-zero field with `p`-adically complete valuation ring is the kernel of Fontaine's
 map. -/
 theorem maximalIdeal_bDeRhamPlus_of_isAlgClosed :
     IsLocalRing.maximalIdeal (BDeRhamPlus R p) = RingHom.ker (fontaineThetaBDeRhamPlus R p) := by
-  rw [← ker_bDeRhamPlusResidue p C R]
-  exact (IsLocalRing.eq_maximalIdeal
-    (RingHom.ker_isMaximal_of_surjective _ (surjective_bDeRhamPlusResidue p C R))).symm
+  rw [← ker_bDeRhamPlusResidue R p C]
+  exact (IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _
+    (surjective_bDeRhamPlusResidue_of_isAlgClosed p C R))).symm
 
 end AlgebraicallyClosed
 

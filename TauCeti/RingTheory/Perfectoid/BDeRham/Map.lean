@@ -32,6 +32,8 @@ does for a ring isomorphism, `bDeRhamPlusMap p f` extends to
   `TauCeti.bDeRhamPlusMap_id`, `TauCeti.bDeRhamPlusMap_comp`,
   `TauCeti.fontaineThetaBDeRhamPlus_bDeRhamPlusMap`: functoriality of `BDeRhamPlus` and naturality
   of `fontaineThetaBDeRhamPlus`.
+* `TauCeti.bDeRhamPlusResidue_bDeRhamPlusMap`: naturality of `bDeRhamPlusResidue`, Fontaine's map
+  with values in a given ring `C = R[1/p]`.
 * `TauCeti.bDeRhamPlusMap_of`: `bDeRhamPlusMap p f` extends the map `W(R♭)[1/p] → W(S♭)[1/p]`.
 * `TauCeti.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap`: a ring isomorphism carries a
   generator of the kernel of `θ` on `BDeRhamPlus` to a generator.
@@ -46,10 +48,6 @@ does for a ring isomorphism, `bDeRhamPlusMap p f` extends to
   `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_map`: every ring
   homomorphism of nonzero integral perfectoid rings carries the kernel of `θ` onto generators of the
   kernel of `θ`, on `W(R♭)[1/p]` and on `BDeRhamPlus`, so it induces a map on `BDeRham`.
-* `TauCeti.Perfectoid.IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span`,
-  `TauCeti.Perfectoid.IsIntegralPerfectoid.algebraMap_bDeRhamPlus_injective`: over a nonzero
-  integral perfectoid ring, generators of the kernel of `θ` on `BDeRhamPlus` are nonzerodivisors and
-  `BDeRhamPlus` embeds in `BDeRham`.
 
 ## Provenance
 
@@ -204,6 +202,23 @@ theorem fontaineThetaBDeRhamPlus_bDeRhamPlusMap (f : R →+* S) (x : BDeRhamPlus
     fontaineThickeningProj_comp_fontaineThickeningMap, RingHom.comp_apply,
     fontaineThickeningProj_evalₐ]
 
+/-- The residue map `bDeRhamPlusResidue` to a ring `C = R[1/p]` is natural: for `f : R →+* S`,
+`D = S[1/p]` and a ring homomorphism `g : C →+* D` extending `f`, it intertwines `bDeRhamPlusMap p f`
+with `g`. -/
+theorem bDeRhamPlusResidue_bDeRhamPlusMap {C D : Type*} [CommRing C] [Algebra R C]
+    [IsLocalization.Away (p : R) C] [CommRing D] [Algebra S D] [IsLocalization.Away (p : S) D]
+    {f : R →+* S} {g : C →+* D} (hg : g.comp (algebraMap R C) = (algebraMap S D).comp f)
+    (x : BDeRhamPlus R p) :
+    bDeRhamPlusResidue S p D (bDeRhamPlusMap p f x) = g (bDeRhamPlusResidue R p C x) := by
+  have h : (IsLocalization.algEquiv (Submonoid.powers (p : S)) (Localization.Away (p : S)) D :
+      _ →+* D).comp (Localization.awayNatCastMap p f) =
+        g.comp (IsLocalization.algEquiv (Submonoid.powers (p : R)) (Localization.Away (p : R)) C :
+          _ →+* C) :=
+    IsLocalization.ringHom_ext (Submonoid.powers (p : R)) <| RingHom.ext fun y ↦ by
+      simpa using congr($hg y).symm
+  rw [bDeRhamPlusResidue_apply, bDeRhamPlusResidue_apply, fontaineThetaBDeRhamPlus_bDeRhamPlusMap]
+  exact congr($h (fontaineThetaBDeRhamPlus R p x))
+
 variable {T : Type*} [CommRing T] [Fact ¬IsUnit (p : T)] [IsAdicComplete (span {(p : T)}) T]
 
 /-- `bDeRhamPlusMap p f` extends the map `W(R♭)[1/p] → W(S♭)[1/p]` induced by `f`. -/
@@ -340,31 +355,11 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span_map (f : A →+* B) {t : BDeRhamPlu
     (ht : RingHom.ker (fontaineThetaBDeRhamPlus A p) = span {t}) :
     RingHom.ker (fontaineThetaBDeRhamPlus B p) = span {bDeRhamPlusMap p f t} := by
   obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-  rw [ker_fontaineThetaBDeRhamPlus_eq_span B p (WittVector.ker_fontaineTheta_eq_span_map f hξ),
-    ← bDeRhamPlusMap_toBDeRhamPlus, ← Set.image_singleton, ← map_span,
-    ← ker_fontaineThetaBDeRhamPlus_eq_span A p hξ, ht, map_span, Set.image_singleton]
-
-variable {p} in
-/-- A generator of the kernel of `θ` on `B_dR⁺(A)`, for a nonzero integral perfectoid ring `A`, is a
-nonzerodivisor. -/
-theorem isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span {t : BDeRhamPlus A p}
-    (ht : RingHom.ker (fontaineThetaBDeRhamPlus A p) = span {t}) : IsRegular t := by
-  obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-  have hreg := isRegular_toBDeRhamPlus A p
-    (isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span hξ)) hξ
-  obtain ⟨u, hu⟩ := mem_span_singleton.mp
-    (ht ▸ ker_fontaineThetaBDeRhamPlus_eq_span A p hξ ▸ mem_span_singleton_self _ :
-      toBDeRhamPlus A p ξ ∈ span {t})
-  rw [isRegular_iff_mem_nonZeroDivisors] at hreg ⊢
-  exact (mul_mem_nonZeroDivisors.mp (hu ▸ hreg)).1
-
-/-- For a nonzero integral perfectoid ring `A`, the map `B_dR⁺(A) → B_dR(A)` is injective. -/
-theorem algebraMap_bDeRhamPlus_injective :
-    Function.Injective (algebraMap (BDeRhamPlus A p) (BDeRham A p)) := by
-  obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-  exact algebraMap_bDeRhamPlus_injective_of_isRegular A p hξ
-    (isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
-      (ker_fontaineThetaBDeRhamPlus_eq_span A p hξ))
+  have h := congrArg (map (bDeRhamPlusMap p f))
+    ((ker_fontaineThetaBDeRhamPlus_eq_span A p hξ).symm.trans ht)
+  simp only [map_span, Set.image_singleton, bDeRhamPlusMap_toBDeRhamPlus] at h
+  exact (ker_fontaineThetaBDeRhamPlus_eq_span B p
+    (WittVector.ker_fontaineTheta_eq_span_map f hξ)).trans h
 
 end Perfectoid.IsIntegralPerfectoid
 

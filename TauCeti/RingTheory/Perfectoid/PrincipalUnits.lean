@@ -10,10 +10,10 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.RingTheory.Perfectoid.Basic
 
 import Mathlib.Algebra.CharP.Lemmas
-import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.RingTheory.Huber.Normed
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Perfectoid Tate rings from `p`-th roots of principal units
@@ -140,22 +140,6 @@ private theorem exists_dvd_natCast (hO : ∀ x : A, x ∈ O ↔ ‖x‖ ≤ 1)
         (pow_lt_pow_right₀ h (Nat.sub_lt hp.pos one_pos)))
     exact ih hz hzu ⟨⟨u, (hO u).mpr hun⟩, Subtype.ext (by simpa using hu)⟩
 
-/-- Let `O` be integrally closed in `A` and let `b ∈ O` be a unit of `A` such that `p` is divisible
-by `b ^ (2 * p)` in `O`. If `1 + b ^ p x` has a `p`-th root `z + 1` in `O`, then `x` is a `p`-th
-power modulo `b ^ p`: modulo `p z` the equation reads `z ^ p = b ^ p x`, so `b` divides `z`, and
-`x ≡ (z / b) ^ p`. -/
-private theorem exists_pow_dvd_sub_pow_of_add_one_pow_eq {A : Type*} [CommRing A] {O : Subring A}
-    [IsIntegrallyClosedIn O A] {p : ℕ} [Fact p.Prime] {b e x z : O} (hb : IsUnit (b : A))
-    (hpe : (p : O) = b ^ p * (b ^ p * e)) (hz : (z + 1) ^ p = 1 + b ^ p * x) :
-    ∃ w, b ^ p ∣ x - w ^ p := by
-  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq (Fact.out : p.Prime) z 1
-  have hzr : z ^ p = b ^ p * (x - b ^ p * e * z * r) := by
-    linear_combination hz - hr - z * r * hpe
-  obtain ⟨w, rfl⟩ := (IsIntegrallyClosedIn.pow_dvd_pow_iff (NeZero.ne p) hb).mp ⟨_, hzr⟩
-  have hw : w ^ p = x - b ^ p * e * (b * w) * r := Subtype.ext <| (hb.pow p).mul_left_cancel <| by
-    simpa [mul_pow] using congrArg Subtype.val hzr
-  exact ⟨w, e * (b * w) * r, by rw [hw]; ring⟩
-
 end Root
 
 /-- **Uniform Banach rings with `p`-th roots near `1` are perfectoid.** Let `A` be a complete normed
@@ -179,32 +163,26 @@ theorem isPerfectoidTateRing_of_isPowMul {A : Type*} [NormedCommRing A] [Complet
   have hϖ1 : ‖ϖ‖ < 1 :=
     (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hA).mp hϖ.isTopologicallyNilpotent
   obtain ⟨t, ht⟩ := hϖ.isUnit.exists_right_inv
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show 0 < (‖t‖ + 1)⁻¹ by positivity) hpA
-  have hdvd : (⟨ϖ, (hO _).mpr hϖ1.le⟩ : powerBoundedSubring A) ∣ p ^ (n + 1) := by
-    refine ⟨⟨t * p ^ (n + 1), (hO _).mpr ?_⟩, Subtype.ext (by simp [← mul_assoc, ht])⟩
-    calc ‖t * p ^ (n + 1)‖ ≤ ‖t‖ * ‖(p : A)‖ ^ (n + 1) :=
-          (norm_mul_le _ _).trans_eq (congrArg _ (hA _ n.succ_pos))
-      _ ≤ (‖t‖ + 1) * (‖t‖ + 1)⁻¹ := by
-          gcongr
-          · linarith
-          · exact (pow_le_pow_of_le_one (norm_nonneg _) hpA.le n.le_succ).trans hn.le
-      _ = 1 := mul_inv_cancel₀ (by positivity)
+  obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
+    ((isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hA).mpr hpA)
+    ((isOpen_powerBoundedSubring A).mem_nhds (zero_mem _)) (t * p)
+  have hdvd : (⟨ϖ, (hO _).mpr hϖ1.le⟩ : powerBoundedSubring A) ∣ p ^ (n + 1) :=
+    ⟨⟨_, hn⟩, Subtype.ext (by simp [← mul_assoc, ht, pow_succ'])⟩
   obtain ⟨x, hxu, hx, hxp⟩ := exists_dvd_natCast hO hA hpA hroot n hϖ1 hϖ.isUnit hdvd
   obtain ⟨y, hyu, hy, hyx⟩ := exists_pow_dvd_of_dvd_natCast hO hA hpA hroot hx hxu hxp
   obtain ⟨b, hbu, hb, hby⟩ := exists_pow_dvd_of_dvd_natCast hO hA hpA hroot hy hyu
     ((dvd_pow_self y (NeZero.ne p)).trans (hyx.trans hxp))
-  obtain ⟨e, he⟩ : b ^ p * b ^ p ∣ (p : powerBoundedSubring A) := by
-    rw [← pow_add, ← two_mul]
+  have hbp : b ^ (2 * p) ∣ (p : powerBoundedSubring A) := by
     refine (pow_dvd_pow b (Nat.mul_le_mul_right p (Fact.out : p.Prime).two_le)).trans ?_
     rw [pow_mul]
     exact (pow_dvd_pow_of_dvd hby p).trans (hyx.trans hxp)
-  rw [mul_assoc] at he
-  refine .of_surjective b (.of_norm_lt_one hbu hb) ⟨_, he⟩ fun x ↦ ?_
+  refine .of_surjective b (.of_norm_lt_one hbu hb)
+    ((pow_dvd_pow b (Nat.le_mul_of_pos_left p two_pos)).trans hbp) fun x ↦ ?_
   have hbx : ‖((b ^ p * x : powerBoundedSubring A) : A)‖ < 1 := by
     rw [← mul_pow_sub_one (NeZero.ne p), mul_assoc]
     exact (norm_mul_le _ _).trans_lt <|
       (mul_le_of_le_one_right (norm_nonneg _) ((hO _).mp (b ^ (p - 1) * x).property)).trans_lt hb
   obtain ⟨z, -, -, hz, -⟩ := exists_add_one_pow_eq hO hA hpA hroot hbx
-  exact exists_pow_dvd_sub_pow_of_add_one_pow_eq hbu he hz
+  exact IsIntegrallyClosedIn.exists_pow_dvd_sub_pow_of_add_one_pow_eq Fact.out hbu hbp hz
 
 end TauCeti.Perfectoid
