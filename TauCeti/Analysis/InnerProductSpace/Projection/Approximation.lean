@@ -18,7 +18,9 @@ vector is a limit along `l` of vectors `w i ∈ U i`; the subspaces need not be 
 sequence of finite-element spaces on refined meshes. By the best-approximation property, the
 orthogonal projections onto `U i` then converge pointwise to the identity, and since they have
 norm at most `1`, they also map convergent families to convergent families. Mathlib's
-`Submodule.starProjection_tendsto_self` is the case of a monotone family with dense union.
+`Submodule.starProjection_tendsto_self` is the case of a monotone family with dense union. For
+every separable set there is an increasing sequence of finite-dimensional subspaces whose
+projections converge pointwise to the identity on its closure.
 
 For mutually orthogonal subspaces `V i` that admit orthogonal projections, every vector in the
 closure of `⨆ i, V i` is the unconditional sum of its projections onto the `V i`. This expansion
@@ -35,7 +37,8 @@ to the Wiener chaoses.
   tends to `0`, the projections of `v` onto `U i` converge to `v`.
 * `TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection`:
   for a separable set `S`, the projections onto the members of some increasing sequence of
-  finite-dimensional subspaces converge to the identity at every point of `S`.
+  finite-dimensional subspaces converge to the identity at every point of the closure
+  of `S`.
 * `OrthogonalFamily.hasSum_starProjection`: for an orthogonal family of subspaces `V i`, every
   vector in the closure of their span is the sum of its projections onto the `V i`.
 * `OrthogonalFamily.sum_norm_sq_starProjection_le` and
@@ -87,13 +90,14 @@ theorem tendsto_starProjection_self_of_tendsto_infDist {v : E}
   rw [tendsto_iff_dist_tendsto_zero]
   simpa only [dist_comm _ v, dist_starProjection_eq_infDist] using hv
 
+variable (𝕜) in
 /-- **Finite-dimensional approximation of a separable set.** For a separable subset `S` of an inner
 product space, there is an increasing sequence of finite-dimensional subspaces such that the
-orthogonal projections of every `x ∈ S` onto them converge to `x`. -/
+orthogonal projections of every `x` in the closure of `S` onto them converge to `x`. -/
 theorem _root_.TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection
     {S : Set E} (hS : TopologicalSpace.IsSeparable S) :
     ∃ (V : ℕ → Submodule 𝕜 E) (_ : ∀ n, FiniteDimensional 𝕜 (V n)), Monotone V ∧
-      ∀ x ∈ S, Tendsto (fun n ↦ (V n).starProjection x) atTop (𝓝 x) := by
+      ∀ x ∈ closure S, Tendsto (fun n ↦ (V n).starProjection x) atTop (𝓝 x) := by
   obtain ⟨V, hV, hfin, hlim⟩ := hS.exists_monotone_finiteDimensional_tendsto_infDist 𝕜
   exact ⟨V, hfin, hV, fun x hx ↦ tendsto_starProjection_self_of_tendsto_infDist (hlim x hx)⟩
 
