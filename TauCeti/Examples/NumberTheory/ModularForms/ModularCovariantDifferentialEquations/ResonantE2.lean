@@ -41,8 +41,15 @@ linear equations on simply connected domains continues them to solutions `Ψ₁`
 upper half-plane. The translation law `Ψ₂(τ + 1) = Ψ₂(τ) + 2πi c Ψ₁(τ)` holds everywhere because
 both sides are analytic and agree above that height.
 
-Nothing is claimed about modularity of the coefficients (a constant `β` is not of weight two),
-about the solutions away from the disc, or about uniqueness.
+The two global solutions form a basis of all holomorphic solutions on the upper half-plane. Their
+Wronskian `W(Ψ₁, Ψ₂) = Ψ₁ Ψ₂' - Ψ₁' Ψ₂` is nonzero at every point, because a vanishing Wronskian
+gives a nontrivial combination with zero initial jet, which vanishes identically by uniqueness for
+the monic equation. Given a holomorphic solution `F` and any base point `τ₀`, the coefficients
+`u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and `v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` make `u Ψ₁ + v Ψ₂`
+match the value and derivative of `F` at `τ₀`, so `F = u Ψ₁ + v Ψ₂` by the same uniqueness, and
+these are the only such coefficients.
+
+Nothing is claimed about modularity of the coefficients (a constant `β` is not of weight two).
 -/
 
 public section
@@ -802,13 +809,13 @@ theorem secondOrderSerreOperator_eq_zero_of_isSolution (β : ℂ) {Y : ℂ → �
   have h2 : (2 * π * I : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 two_pi_I_ne_zero
   exact (mul_eq_zero.mp h).resolve_left h2
 
-/-- **Global logarithmic solutions and their translation matrix.** Let `ordinarySolution β` and
+/-- **Global logarithmic solutions, ambient form.** Let `ordinarySolution β` and
 `logSolution β n₂ c b` solve the Serre equation at the lifts of the slit disc of radius `1 / 2`,
-with convergent series. Then there are functions `Ψ₁`, `Ψ₂` on the whole upper half-plane that
-solve the Serre equation at every point, agree with `y₁`, `y₂` where `Im τ > log 2 / 2π`, and
-satisfy `Ψ₁(τ + 1) = Ψ₁(τ)` and `Ψ₂(τ + 1) = Ψ₂(τ) + 2πi c Ψ₁(τ)` everywhere. The translation
-law at low height follows from analyticity, not from moving points by integers. -/
-theorem exists_global_log_solutions (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ)
+with convergent series. Then there are global solutions `G₁`, `G₂` of the monic `τ`-form of the
+Serre equation on the upper half-plane that agree with `y₁`, `y₂` where `Im τ > log 2 / 2π` and
+satisfy `G₁(z + 1) = G₁(z)` and `G₂(z + 1) = G₂(z) + 2πi c G₁(z)` everywhere. The translation law
+at low height follows from analyticity, not from moving points by integers. -/
+theorem exists_global_log_solutions_ambient (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ)
     (ha : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ a β s * q ^ s)
     (hb : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s)
     (hord : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
@@ -819,12 +826,9 @@ theorem exists_global_log_solutions (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ)
       secondOrderSerreOperator 12 (B₁ β) B₀
         (fun τ ↦ logSolution β n₂ c b (Function.Periodic.qParam 1 τ))
         (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0) :
-    ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
-      (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ Ψ₁ τ = 0) ∧
-      (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ Ψ₂ τ = 0) ∧
-      (∀ τ : UpperHalfPlane, (τ : ℂ) ∈ Hc → Ψ₁ τ = y₁ β τ ∧ Ψ₂ τ = y₂ β c n₂ b τ) ∧
-      ∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
-        Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * c * Ψ₁ τ := by
+    ∃ G₁ G₂ : ℂ → ℂ, (serreEquation β).IsSolution G₁ ∧ (serreEquation β).IsSolution G₂ ∧
+      (∀ τ : UpperHalfPlane, (τ : ℂ) ∈ Hc → G₁ τ = y₁ β τ ∧ G₂ τ = y₂ β c n₂ b τ) ∧
+      ∀ z ∈ U, G₁ (z + 1) = G₁ z ∧ G₂ (z + 1) = G₂ z + 2 * π * I * c * G₁ z := by
   have hagree : ∀ z ∈ strip, ∀ (F : UpperHalfPlane → ℂ) (G : ℂ → ℂ),
       (∀ τ : UpperHalfPlane, |τ.re| < 1 / 2 → F τ = G τ) →
         F (UpperHalfPlane.ofComplex z) = G z := by
@@ -867,13 +871,9 @@ theorem exists_global_log_solutions (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ)
     (fun z hz ↦ (hG₂.analyticOnNhd z hz).add (analyticAt_const.mul (hG₁.analyticOnNhd z hz)))
     fun z hz ↦ by
       rw [hG₂Y (hHc1 z hz), hG₂Y hz, hG₁Y hz, (Y_add_one β c n₂ b z).2]
-  refine ⟨fun τ ↦ G₁ τ, fun τ ↦ G₂ τ, secondOrderSerreOperator_eq_zero_of_isSolution β hG₁,
-    secondOrderSerreOperator_eq_zero_of_isSolution β hG₂, fun τ hτ ↦ ?_, fun τ ↦ ?_⟩
-  · exact ⟨(hG₁Y hτ).trans (y₁_eq_Y₁ β τ).symm, (hG₂Y hτ).trans (y₂_eq_Y₂ β c n₂ b τ).symm⟩
-  · have hτU : (τ : ℂ) ∈ U := τ.im_pos
-    simp only [UpperHalfPlane.coe_vadd, ofReal_one]
-    rw [add_comm (1 : ℂ)]
-    exact ⟨ht₁ _ hτU, ht₂ _ hτU⟩
+  exact ⟨G₁, G₂, hG₁, hG₂,
+    fun τ hτ ↦ ⟨(hG₁Y hτ).trans (y₁_eq_Y₁ β τ).symm, (hG₂Y hτ).trans (y₂_eq_Y₂ β c n₂ b τ).symm⟩,
+    fun z hz ↦ ⟨ht₁ z hz, ht₂ z hz⟩⟩
 
 /-- Global solutions with a translation law of this form are linearly independent, once the
 first agrees above height `log 2 / 2π` with a nonvanishing `y₁`. -/
@@ -892,36 +892,240 @@ theorem linearIndependent_global {β c : ℂ} (hc : c ≠ 0) {Ψ₁ Ψ₂ : Uppe
   exact linearIndependent_of_vadd_one (mul_ne_zero two_pi_I_ne_zero hc) (fun τ ↦ (htrans τ).1)
     (fun τ ↦ by rw [(htrans τ).2, mul_assoc]) ⟨τ, by rw [hagree τ hτHc]; exact hτ⟩
 
+/-! ### Completeness of the solution space -/
+
+/-- The Wronskian at `τ` of two functions on the upper half-plane, with derivatives taken in the
+ambient variable `τ ∈ ℂ`. -/
+noncomputable def wronskian (f g : UpperHalfPlane → ℂ) (τ : UpperHalfPlane) : ℂ :=
+  f τ * deriv (g ∘ UpperHalfPlane.ofComplex) τ - deriv (f ∘ UpperHalfPlane.ofComplex) τ * g τ
+
+open scoped Manifold in
+/-- A holomorphic function on the upper half-plane solving the Serre equation at every point
+gives, through `ofComplex`, a solution of the monic `τ`-form of the equation. -/
+theorem isSolution_comp_ofComplex (β : ℂ) {F : UpperHalfPlane → ℂ}
+    (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F)
+    (hS : ∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ F τ = 0) :
+    (serreEquation β).IsSolution (F ∘ UpperHalfPlane.ofComplex) := by
+  have han : AnalyticOnNhd ℂ (F ∘ UpperHalfPlane.ofComplex) U :=
+    (UpperHalfPlane.mdifferentiable_iff.mp hF).analyticOnNhd U.isOpen
+  refine ((serreEquation β).isSolution_iff _).mpr ⟨han, fun z hz ↦ ?_⟩
+  rw [serreEquation_eq hz]
+  have h := sq_mul_secondOrderSerreOperator β hz Filter.EventuallyEq.rfl (han z hz)
+  rw [hS, mul_zero] at h
+  exact h.symm
+
+/-- **Cramer's rule for the monic Serre equation.** If two solutions `G₁`, `G₂` have nonzero
+Wronskian `W` at `z₀`, every solution `Y` equals `u G₁ + v G₂` on the upper half-plane, where
+`u = (Y G₂' - Y' G₂)(z₀) / W` and `v = (G₁ Y' - G₁' Y)(z₀) / W`. -/
+theorem eqOn_wronskian_combination (β : ℂ) {G₁ G₂ Y : ℂ → ℂ}
+    (h₁ : (serreEquation β).IsSolution G₁) (h₂ : (serreEquation β).IsSolution G₂)
+    (hY : (serreEquation β).IsSolution Y) {z₀ : ℂ} (hz₀ : z₀ ∈ U)
+    (hW : G₁ z₀ * deriv G₂ z₀ - deriv G₁ z₀ * G₂ z₀ ≠ 0) :
+    Set.EqOn Y (fun z ↦
+      (Y z₀ * deriv G₂ z₀ - deriv Y z₀ * G₂ z₀) / (G₁ z₀ * deriv G₂ z₀ - deriv G₁ z₀ * G₂ z₀) *
+          G₁ z +
+        (G₁ z₀ * deriv Y z₀ - deriv G₁ z₀ * Y z₀) /
+          (G₁ z₀ * deriv G₂ z₀ - deriv G₁ z₀ * G₂ z₀) * G₂ z) U := by
+  set W := G₁ z₀ * deriv G₂ z₀ - deriv G₁ z₀ * G₂ z₀
+  set u := (Y z₀ * deriv G₂ z₀ - deriv Y z₀ * G₂ z₀) / W
+  set v := (G₁ z₀ * deriv Y z₀ - deriv G₁ z₀ * Y z₀) / W
+  have hK : (serreEquation β).IsSolution (fun z ↦ u * G₁ z + v * G₂ z) :=
+    ((h₁.const_smul u).add (h₂.const_smul v)).congr fun z _ ↦ by simp
+  have hd : HasDerivAt (fun z ↦ u * G₁ z + v * G₂ z) (u * deriv G₁ z₀ + v * deriv G₂ z₀) z₀ :=
+    (((h₁.analyticOnNhd z₀ hz₀).differentiableAt.hasDerivAt.const_mul u).add
+      ((h₂.analyticOnNhd z₀ hz₀).differentiableAt.hasDerivAt.const_mul v))
+  refine hY.eqOn_of_isPreconnected_of_iteratedDeriv_eq
+    (convex_halfSpace_im_gt (0 : ℝ)).isPreconnected hK hz₀ fun j ↦ ?_
+  fin_cases j
+  · simp only [iteratedDeriv_zero, u, v]
+    field_simp
+    ring
+  · simp only [iteratedDeriv_one, hd.deriv, u, v]
+    field_simp
+    ring
+
+/-- Two solutions of the monic Serre equation whose restrictions to the upper half-plane are
+linearly independent have nonzero Wronskian at every point. -/
+theorem wronskian_ne_zero (β : ℂ) {G₁ G₂ : ℂ → ℂ}
+    (h₁ : (serreEquation β).IsSolution G₁) (h₂ : (serreEquation β).IsSolution G₂)
+    (hli : LinearIndependent ℂ ![fun τ : UpperHalfPlane ↦ G₁ τ, fun τ ↦ G₂ τ]) {z₀ : ℂ}
+    (hz₀ : z₀ ∈ U) : G₁ z₀ * deriv G₂ z₀ - deriv G₁ z₀ * G₂ z₀ ≠ 0 := by
+  intro hW
+  obtain ⟨w, hw0, hw⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr
+    (show (!![G₁ z₀, G₂ z₀; deriv G₁ z₀, deriv G₂ z₀]).det = 0 by
+      rw [Matrix.det_fin_two_of]; linear_combination hW)
+  have hw₀ : w 0 * G₁ z₀ + w 1 * G₂ z₀ = 0 := by
+    have := congrFun hw 0
+    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one,
+      Pi.zero_apply] at this
+    linear_combination this
+  have hw₁ : w 0 * deriv G₁ z₀ + w 1 * deriv G₂ z₀ = 0 := by
+    have := congrFun hw 1
+    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one,
+      Pi.zero_apply] at this
+    linear_combination this
+  have hK : (serreEquation β).IsSolution (fun z ↦ w 0 * G₁ z + w 1 * G₂ z) :=
+    ((h₁.const_smul (w 0)).add (h₂.const_smul (w 1))).congr fun z _ ↦ by simp
+  have hd : HasDerivAt (fun z ↦ w 0 * G₁ z + w 1 * G₂ z)
+      (w 0 * deriv G₁ z₀ + w 1 * deriv G₂ z₀) z₀ :=
+    (((h₁.analyticOnNhd z₀ hz₀).differentiableAt.hasDerivAt.const_mul _).add
+      ((h₂.analyticOnNhd z₀ hz₀).differentiableAt.hasDerivAt.const_mul _))
+  have h0 := hK.eqOn_of_isPreconnected_of_iteratedDeriv_eq
+    (convex_halfSpace_im_gt (0 : ℝ)).isPreconnected (serreEquation β).isSolution_zero hz₀
+    fun j ↦ by
+      fin_cases j
+      · simpa using hw₀
+      · simpa [hd.deriv] using hw₁
+  have hst := LinearIndependent.pair_iff.mp hli (w 0) (w 1) (funext fun τ ↦ by
+    simpa using h0 (show (τ : ℂ) ∈ U from τ.im_pos))
+  exact hw0 (funext fun i ↦ by fin_cases i <;> simp [hst.1, hst.2])
+
+/-- The Wronskian of the restrictions of two solutions is the ambient Wronskian. -/
+theorem wronskian_eq (G₁ G₂ : ℂ → ℂ) (τ : UpperHalfPlane) :
+    wronskian (fun τ ↦ G₁ τ) (fun τ ↦ G₂ τ) τ = G₁ τ * deriv G₂ τ - deriv G₁ τ * G₂ τ := by
+  have hz : (τ : ℂ) ∈ U := τ.im_pos
+  rw [wronskian, (ofComplex_eventuallyEq hz).deriv_eq, (ofComplex_eventuallyEq hz).deriv_eq]
+
+open scoped Manifold in
+/-- **Completeness and uniqueness for a basis of global solutions.** Let `G₁`, `G₂` be solutions
+of the monic Serre equation whose restrictions `Ψ₁`, `Ψ₂` to the upper half-plane are linearly
+independent. At every `τ₀` the Wronskian `W = W(Ψ₁, Ψ₂)(τ₀)` is nonzero, and for every
+holomorphic solution `F` of the Serre equation on the upper half-plane, `F = u Ψ₁ + v Ψ₂` holds
+exactly for `u = W(F, Ψ₂)(τ₀) / W` and `v = W(Ψ₁, F)(τ₀) / W`. -/
+theorem wronskian_ne_zero_and_eq_iff (β : ℂ) {G₁ G₂ : ℂ → ℂ}
+    (h₁ : (serreEquation β).IsSolution G₁) (h₂ : (serreEquation β).IsSolution G₂)
+    (hli : LinearIndependent ℂ ![fun τ : UpperHalfPlane ↦ G₁ τ, fun τ ↦ G₂ τ])
+    (τ₀ : UpperHalfPlane) :
+    wronskian (fun τ ↦ G₁ τ) (fun τ ↦ G₂ τ) τ₀ ≠ 0 ∧
+      ∀ F : UpperHalfPlane → ℂ, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F →
+        (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ F τ = 0) → ∀ u v : ℂ,
+          ((∀ τ, F τ = u * G₁ τ + v * G₂ τ) ↔
+            u = wronskian F (fun τ ↦ G₂ τ) τ₀ / wronskian (fun τ ↦ G₁ τ) (fun τ ↦ G₂ τ) τ₀ ∧
+              v = wronskian (fun τ ↦ G₁ τ) F τ₀ /
+                wronskian (fun τ ↦ G₁ τ) (fun τ ↦ G₂ τ) τ₀) := by
+  have hz₀ : (τ₀ : ℂ) ∈ U := τ₀.im_pos
+  have hW := wronskian_ne_zero β h₁ h₂ hli hz₀
+  rw [wronskian_eq]
+  refine ⟨hW, fun F hF hS ↦ ?_⟩
+  have hY := isSolution_comp_ofComplex β hF hS
+  have hrep := eqOn_wronskian_combination β h₁ h₂ hY hz₀ hW
+  have hFτ : ∀ τ : UpperHalfPlane, (F ∘ UpperHalfPlane.ofComplex) τ = F τ := fun τ ↦ by
+    simp [UpperHalfPlane.ofComplex_apply]
+  have hrep' : ∀ τ : UpperHalfPlane, F τ =
+      wronskian F (fun τ ↦ G₂ τ) τ₀ / (G₁ τ₀ * deriv G₂ τ₀ - deriv G₁ τ₀ * G₂ τ₀) * G₁ τ +
+        wronskian (fun τ ↦ G₁ τ) F τ₀ / (G₁ τ₀ * deriv G₂ τ₀ - deriv G₁ τ₀ * G₂ τ₀) * G₂ τ := by
+    intro τ
+    have h := hrep (show (τ : ℂ) ∈ U from τ.im_pos)
+    have hz : (τ₀ : ℂ) ∈ U := hz₀
+    simp only [hFτ] at h
+    rw [h, wronskian, wronskian, (ofComplex_eventuallyEq hz).deriv_eq,
+      (ofComplex_eventuallyEq hz).deriv_eq]
+  intro u v
+  constructor
+  · intro huv
+    have hst := LinearIndependent.pair_iff.mp hli
+      (u - wronskian F (fun τ ↦ G₂ τ) τ₀ / (G₁ τ₀ * deriv G₂ τ₀ - deriv G₁ τ₀ * G₂ τ₀))
+      (v - wronskian (fun τ ↦ G₁ τ) F τ₀ / (G₁ τ₀ * deriv G₂ τ₀ - deriv G₁ τ₀ * G₂ τ₀))
+      (funext fun τ ↦ by
+        have h1 := huv τ
+        have h2 := hrep' τ
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+        linear_combination h2 - h1)
+    exact ⟨sub_eq_zero.mp hst.1, sub_eq_zero.mp hst.2⟩
+  · rintro ⟨rfl, rfl⟩
+    exact hrep'
+
+open scoped Manifold in
+/-- **A complete basis of global logarithmic solutions.** Under the hypotheses of
+`exists_global_log_solutions_ambient` and `c ≠ 0`, there are linearly independent solutions
+`Ψ₁`, `Ψ₂` of the Serre equation on the whole upper half-plane, with translation matrix
+`[[1, 2πi c], [0, 1]]`, such that at every `τ₀` their Wronskian is nonzero and every holomorphic
+solution `F` is `u Ψ₁ + v Ψ₂` exactly for `u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and
+`v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)`. -/
+theorem exists_global_log_basis (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (hc : c ≠ 0)
+    (ha : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ a β s * q ^ s)
+    (hb : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s)
+    (hord : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
+      secondOrderSerreOperator 12 (B₁ β) B₀
+        (fun τ ↦ ordinarySolution β (Function.Periodic.qParam 1 τ))
+        (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0)
+    (hlog : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
+      secondOrderSerreOperator 12 (B₁ β) B₀
+        (fun τ ↦ logSolution β n₂ c b (Function.Periodic.qParam 1 τ))
+        (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0) :
+    ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
+      (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ Ψ₁ τ = 0) ∧
+      (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ Ψ₂ τ = 0) ∧
+      LinearIndependent ℂ ![Ψ₁, Ψ₂] ∧
+      (∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
+        Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * c * Ψ₁ τ) ∧
+      ∀ τ₀ : UpperHalfPlane, wronskian Ψ₁ Ψ₂ τ₀ ≠ 0 ∧
+        ∀ F : UpperHalfPlane → ℂ, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F →
+          (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ F τ = 0) → ∀ u v : ℂ,
+            ((∀ τ, F τ = u * Ψ₁ τ + v * Ψ₂ τ) ↔
+              u = wronskian F Ψ₂ τ₀ / wronskian Ψ₁ Ψ₂ τ₀ ∧
+                v = wronskian Ψ₁ F τ₀ / wronskian Ψ₁ Ψ₂ τ₀) := by
+  obtain ⟨G₁, G₂, hG₁, hG₂, hag, htr⟩ :=
+    exists_global_log_solutions_ambient β c n₂ b ha hb hord hlog
+  have htr' : ∀ τ : UpperHalfPlane, G₁ ((1 : ℝ) +ᵥ τ : UpperHalfPlane) = G₁ τ ∧
+      G₂ ((1 : ℝ) +ᵥ τ : UpperHalfPlane) = G₂ τ + 2 * π * I * c * G₁ τ := fun τ ↦ by
+    simp only [UpperHalfPlane.coe_vadd, ofReal_one]
+    rw [add_comm (1 : ℂ)]
+    exact htr _ τ.im_pos
+  have hli := linearIndependent_global (Ψ₁ := fun τ ↦ G₁ τ) (Ψ₂ := fun τ ↦ G₂ τ) hc ha
+    (fun τ hτ ↦ (hag τ hτ).1) htr'
+  exact ⟨fun τ ↦ G₁ τ, fun τ ↦ G₂ τ, secondOrderSerreOperator_eq_zero_of_isSolution β hG₁,
+    secondOrderSerreOperator_eq_zero_of_isSolution β hG₂, hli, htr',
+    wronskian_ne_zero_and_eq_iff β hG₁ hG₂ hli⟩
+
+open scoped Manifold in
 /-- **Global solutions at the integer difference `β = 7 / 6`.** There are linearly independent
 functions `Ψ₁`, `Ψ₂` on the whole upper half-plane solving the Serre equation everywhere, with
-translation matrix `[[1, 8πi], [0, 1]]`. -/
+translation matrix `[[1, 8πi], [0, 1]]`. At every `τ₀` their Wronskian is nonzero, and every
+holomorphic solution `F` is `u Ψ₁ + v Ψ₂` exactly for the Cramer coefficients
+`u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and `v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)`. -/
 theorem exists_global_resonant : ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
     (∀ τ, secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀ Ψ₁ τ = 0) ∧
     (∀ τ, secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀ Ψ₂ τ = 0) ∧
     LinearIndependent ℂ ![Ψ₁, Ψ₂] ∧
-    ∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
-      Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 8 * π * I * Ψ₁ τ := by
+    (∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
+      Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 8 * π * I * Ψ₁ τ) ∧
+    ∀ τ₀ : UpperHalfPlane, wronskian Ψ₁ Ψ₂ τ₀ ≠ 0 ∧
+      ∀ F : UpperHalfPlane → ℂ, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F →
+        (∀ τ, secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀ F τ = 0) → ∀ u v : ℂ,
+          ((∀ τ, F τ = u * Ψ₁ τ + v * Ψ₂ τ) ↔
+            u = wronskian F Ψ₂ τ₀ / wronskian Ψ₁ Ψ₂ τ₀ ∧
+              v = wronskian Ψ₁ F τ₀ / wronskian Ψ₁ Ψ₂ τ₀) := by
   obtain ⟨b, -, hb, hlog⟩ := exists_resonant_log_solution
   obtain ⟨ha, hord⟩ := ordinarySolution_spec (7 / 6) fun n hn ↦ indicialShift_seven_sixths hn
-  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hag, htr⟩ := exists_global_log_solutions (7 / 6) 4 0 b ha hb hord
-    (by simpa using hlog)
-  refine ⟨Ψ₁, Ψ₂, h₁, h₂, linearIndependent_global (by norm_num) ha (fun τ hτ ↦ (hag τ hτ).1) htr,
-    fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩⟩
+  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hli, htr, hcomp⟩ :=
+    exists_global_log_basis (7 / 6) 4 0 b (by norm_num) ha hb hord (by simpa using hlog)
+  exact ⟨Ψ₁, Ψ₂, h₁, h₂, hli, fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩, hcomp⟩
 
+open scoped Manifold in
 /-- **Global solutions at the double root `β = 1 / 6`.** There are linearly independent functions
 `Ψ₁`, `Ψ₂` on the whole upper half-plane solving the Serre equation everywhere, with translation
-matrix `[[1, 2πi], [0, 1]]`. -/
+matrix `[[1, 2πi], [0, 1]]`. At every `τ₀` their Wronskian is nonzero, and every holomorphic
+solution `F` is `u Ψ₁ + v Ψ₂` exactly for the Cramer coefficients
+`u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and `v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)`. -/
 theorem exists_global_double : ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
     (∀ τ, secondOrderSerreOperator 12 (B₁ (1 / 6)) B₀ Ψ₁ τ = 0) ∧
     (∀ τ, secondOrderSerreOperator 12 (B₁ (1 / 6)) B₀ Ψ₂ τ = 0) ∧
     LinearIndependent ℂ ![Ψ₁, Ψ₂] ∧
-    ∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
-      Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * Ψ₁ τ := by
+    (∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
+      Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * Ψ₁ τ) ∧
+    ∀ τ₀ : UpperHalfPlane, wronskian Ψ₁ Ψ₂ τ₀ ≠ 0 ∧
+      ∀ F : UpperHalfPlane → ℂ, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F →
+        (∀ τ, secondOrderSerreOperator 12 (B₁ (1 / 6)) B₀ F τ = 0) → ∀ u v : ℂ,
+          ((∀ τ, F τ = u * Ψ₁ τ + v * Ψ₂ τ) ↔
+            u = wronskian F Ψ₂ τ₀ / wronskian Ψ₁ Ψ₂ τ₀ ∧
+              v = wronskian Ψ₁ F τ₀ / wronskian Ψ₁ Ψ₂ τ₀) := by
   obtain ⟨b, -, hb, hlog⟩ := exists_double_log_solution
   obtain ⟨ha, hord⟩ := ordinarySolution_spec (1 / 6) fun n hn ↦ indicialShift_one_sixth hn
-  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hag, htr⟩ := exists_global_log_solutions (1 / 6) 1 1 b ha hb hord
-    (by simpa using hlog)
-  refine ⟨Ψ₁, Ψ₂, h₁, h₂, linearIndependent_global one_ne_zero ha (fun τ hτ ↦ (hag τ hτ).1) htr,
-    fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩⟩
+  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hli, htr, hcomp⟩ :=
+    exists_global_log_basis (1 / 6) 1 1 b one_ne_zero ha hb hord (by simpa using hlog)
+  exact ⟨Ψ₁, Ψ₂, h₁, h₂, hli, fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩, hcomp⟩
 
 end TauCeti.ModularCovariantDifferentialEquations.ResonantE2
