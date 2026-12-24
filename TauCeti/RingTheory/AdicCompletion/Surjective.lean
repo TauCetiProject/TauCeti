@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import Mathlib.Algebra.Polynomial.Module.AEval
+import Mathlib.RingTheory.AdicCompletion.Noetherian
+import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
-# Surjectivity of an algebra map by successive approximation
+# Surjectivity by successive approximation
 
 Mathlib's `surjective_of_mk_map_comp_surjective` reduces surjectivity of a ring map `ψ : R → B`
 from an `IR`-adically precomplete ring to surjectivity of its reduction modulo `IR.map ψ`. Here it
@@ -22,10 +28,37 @@ modulo `J.map f` to an element of the image of `f : R →+* A`, then the same ho
 power `(J.map f) ^ n`. It iterates Mathlib's
 `AdicCompletion.exists_smodEq_pow_smul_top_and_smodEq_pow_add_one_smul_top`.
 
+For a principal ideal the map need not be linear: an additive map which carries multiplication by
+`a` to multiplication by `b` is surjective as soon as it is surjective modulo `b`. Lifts of
+Frobenius and difference operators are of this kind.
+
+Over a Noetherian local target `B` with maximal ideal `𝔪`, Nakayama's lemma turns the cotangent
+space `𝔪 / 𝔪 ^ 2` into a test for surjectivity: a map `φ : A → B` from an `I`-adically
+precomplete ring with `φ (I) ⊆ 𝔪` is surjective as soon as it is surjective onto the residue field
+and `I` generates `𝔪` modulo `𝔪 ^ 2`. For a homomorphism of local rings with `I` the maximal
+ideal, this is the statement that `φ` is surjective exactly when the relative cotangent space
+`𝔪 / (𝔪 ^ 2 + 𝔪_A B)` vanishes, given surjectivity on residue fields.
+
 ## Main results
 
 * `TauCeti.surjective_of_isPrecomplete_of_lifts_generators`: the criterion above.
+* `AddMonoidHom.surjective_of_forall_exists_sub_eq_smul`: the criterion for additive maps which
+  carry multiplication by `a` to multiplication by `b`.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
+* `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
+  onto a Noetherian local ring.
+* `IsLocalRing.surjective_iff_maximalIdeal_le_sup_map`: for a homomorphism from a local ring that
+  is precomplete for its maximal ideal and surjective onto the residue field, surjectivity is
+  equivalent to the vanishing of the relative cotangent space.
+
+## References
+
+* [Stacks Project, Lemma 10.20.1 (00DV)](https://stacks.math.columbia.edu/tag/00DV), Nakayama's
+  lemma.
+* [Stacks Project, Lemma 90.4.2 (06GZ)](https://stacks.math.columbia.edu/tag/06GZ):
+  surjectivity of a map of complete local rings is detected on relative cotangent spaces.
+* [Stacks Project, Lemma 90.4.6 (06SD)](https://stacks.math.columbia.edu/tag/06SD), whose proof
+  uses the nonvanishing of the relative cotangent space of a map that is not surjective.
 -/
 
 public section
@@ -100,3 +133,77 @@ theorem surjective_of_isPrecomplete_of_lifts_generators {A B R : Type*} [CommRin
   exact ⟨x, by simpa [q, ψA] using hx⟩
 
 end TauCeti
+
+open Polynomial in
+/-- **Successive approximation.** Let `f : M → N` be an additive map which carries multiplication by
+`a` to multiplication by `b`, where `M` is `a`-adically precomplete and `N` is `b`-adically
+separated. If `f` is surjective modulo `b`, then `f` is surjective. For a linear map this is
+Mathlib's `surjective_of_mkQ_comp_surjective` for a principal ideal. -/
+theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [CommRing R]
+    [CommRing S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] {a : R} {b : S}
+    [IsPrecomplete (Ideal.span {a}) M] [IsHausdorff (Ideal.span {b}) N] (f : M →+ N)
+    (hf : ∀ x, f (a • x) = b • f x) (h : ∀ y, ∃ x z, y - f x = b • z) :
+    Function.Surjective f := by
+  -- `f` is linear over `ℤ[X]`, where `X` acts on `M` as `a` and on `N` as `b`
+  let := (aeval (R := ℤ) a).toAlgebra
+  let := (aeval (R := ℤ) b).toAlgebra
+  let := Module.compHom M (algebraMap ℤ[X] R)
+  let := Module.compHom N (algebraMap ℤ[X] S)
+  have : IsScalarTower ℤ[X] R M := .of_compHom ..
+  have : IsScalarTower ℤ[X] S N := .of_compHom ..
+  have ha : algebraMap ℤ[X] R X = a := by simp [RingHom.algebraMap_toAlgebra]
+  have hb : algebraMap ℤ[X] S X = b := by simp [RingHom.algebraMap_toAlgebra]
+  -- both maps below are out of `Module.AEval ℤ M a`, which is `M` with `X` acting as `a`
+  let e : Module.AEval ℤ M a ≃ₗ[ℤ[X]] M := .ofAEval a (.refl ℤ M) fun x ↦ by
+    rw [← algebraMap_smul R X, ha, LinearEquiv.refl_apply, LinearEquiv.refl_apply]
+  let F : M →ₗ[ℤ[X]] N := .comp (.ofAEval a f.toIntLinearMap fun x ↦ by
+    rw [← algebraMap_smul S X, hb]
+    exact hf x) e.symm.toLinearMap
+  have hF (x : M) : F x = f x := by simp [F, e, LinearEquiv.ofAEval, LinearMap.ofAEval]
+  have : IsPrecomplete (Ideal.span {(X : ℤ[X])}) M :=
+    IsPrecomplete.map_algebraMap_iff (S := R).1 (by simpa [Ideal.map_span, ha])
+  have : IsHausdorff (Ideal.span {(X : ℤ[X])}) N :=
+    IsHausdorff.map_algebraMap_iff (S := S).1 (by simpa [Ideal.map_span, hb])
+  suffices Function.Surjective F from (funext hF : ⇑F = f) ▸ this
+  refine surjective_of_mkQ_comp_surjective (I := Ideal.span {(X : ℤ[X])}) fun y ↦ ?_
+  obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
+  obtain ⟨x, z, hz⟩ := h y
+  refine ⟨x, (Submodule.Quotient.eq _).2 ?_⟩
+  rw [← neg_mem_iff, neg_sub, hF]
+  refine Submodule.mem_span_singleton_smul_top_iff.2 ⟨z, ?_⟩
+  rw [← algebraMap_smul S, hb]
+  exact hz.symm
+
+namespace IsLocalRing
+
+variable {A B : Type*} [CommRing A] [CommRing B] [IsLocalRing B] [IsNoetherianRing B]
+
+/-- **Surjectivity from the cotangent space.** Let `A` be `I`-adically precomplete, let `B` be a
+Noetherian local ring with maximal ideal `𝔪`, and let `φ : A →+* B` carry `I` into `𝔪`. If every
+element of `B` is congruent modulo `𝔪` to an element of the image of `φ`, and `𝔪 ⊆ 𝔪 ^ 2 + I B`,
+then `φ` is surjective. -/
+theorem surjective_of_maximalIdeal_le_sup_map {I : Ideal A} [IsPrecomplete I A] {φ : A →+* B}
+    (hI : I.map φ ≤ maximalIdeal B) (hres : ∀ b, ∃ a, b - φ a ∈ maximalIdeal B)
+    (hcot : maximalIdeal B ≤ maximalIdeal B ^ 2 ⊔ I.map φ) : Function.Surjective φ := by
+  -- By Nakayama's lemma `I` generates the maximal ideal of `B`.
+  have heq : I.map φ = maximalIdeal B := hI.antisymm <|
+    Submodule.le_of_le_smul_of_le_jacobson (IsNoetherian.noetherian _)
+      (ringJacobson_eq_maximalIdeal B).ge (by rwa [smul_eq_mul, ← pow_two, sup_comm])
+  have : IsHausdorff (I.map φ) B := heq ▸ inferInstance
+  refine surjective_of_mk_map_comp_surjective (I := I) φ fun y ↦ ?_
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+  obtain ⟨a, ha⟩ := hres b
+  exact ⟨a, Ideal.Quotient.eq.2 (heq ▸ neg_sub b (φ a) ▸ neg_mem ha)⟩
+
+/-- **Surjectivity is the vanishing of the relative cotangent space.** Let `φ : A →+* B` be a ring
+homomorphism from a local ring `A`, precomplete for its maximal ideal `𝔪_A`, to a Noetherian local
+ring `B` with maximal ideal `𝔪`, and suppose `φ` is surjective onto the residue field of `B`. Then
+`φ` is surjective exactly when `𝔪 ⊆ 𝔪 ^ 2 + 𝔪_A B`, that is, when `𝔪 / (𝔪 ^ 2 + 𝔪_A B) = 0`. -/
+theorem surjective_iff_maximalIdeal_le_sup_map [IsLocalRing A] [IsPrecomplete (maximalIdeal A) A]
+    {φ : A →+* B} (hres : ∀ b, ∃ a, b - φ a ∈ maximalIdeal B) :
+    Function.Surjective φ ↔ maximalIdeal B ≤ maximalIdeal B ^ 2 ⊔ (maximalIdeal A).map φ :=
+  have := IsLocalHom.of_forall_exists_sub_mem_maximalIdeal hres
+  ⟨fun h ↦ (map_maximalIdeal_of_surjective φ h).ge.trans le_sup_right,
+    surjective_of_maximalIdeal_le_sup_map (map_maximalIdeal_le φ) hres⟩
+
+end IsLocalRing

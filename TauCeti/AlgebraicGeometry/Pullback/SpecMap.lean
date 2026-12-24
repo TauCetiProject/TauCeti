@@ -52,6 +52,8 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   identifies an affine base change over its new base.
 * `CategoryTheory.IsPullback.exists_split`: a scheme split over a commutative ring stays split
   after affine base change, with the same finite index type.
+* `TauCeti.AlgebraicGeometry.exists_isPullback_of_algEquiv_tensorProduct`: an affine scheme over
+  `Spec S` whose algebra of functions is `S ⊗[R] A` is the base change of `Spec A`.
 * `TauCeti.AlgebraicGeometry.tensorProductChart`: affine charts `Spec A ⟶ X` and `Spec B ⟶ Y`
   over an affine chart `Spec C ⟶ Z` give an affine chart `Spec (A ⊗[C] B)` of a fibre product of
   `X ⟶ Z ⟵ Y`.
@@ -116,6 +118,16 @@ lemma isPullback_SpecMap_polynomial (R S : Type u) [CommRing R] [CommRing S] [Al
   exact isPullback_SpecMap_of_isPushout _ _ _ _
     (CommRingCat.isPushout_of_isPushout R S R[X] S[X]).flip
 
+/-- Extension of polynomial coefficients commutes with the structure morphisms to the
+spectra of the coefficient rings. -/
+@[reassoc]
+theorem SpecMap_polynomial_comp_algebraMap {R S : Type u} [CommRing R] [CommRing S]
+    (f : R →+* S) :
+    Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom f)) ≫ Spec.algebraMap R R[X] =
+      Spec.algebraMap S S[X] ≫ Spec.map (CommRingCat.ofHom f) :=
+  letI : Algebra R S := f.toAlgebra
+  (isPullback_SpecMap_polynomial R S).w
+
 end Polynomial
 
 /-- An `R`-algebra isomorphism `B ≃ₐ[R] C` identifies `Spec B` with `Spec C` as schemes over
@@ -136,6 +148,13 @@ noncomputable def overSpecIsoOfAlgEquiv {R B C : Type u} [CommRing R] [CommRing 
 theorem overSpecIsoOfAlgEquiv_hom_left {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
     [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
     (overSpecIsoOfAlgEquiv e).hom.left = Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
+  (rfl)
+
+/-- The inverse comparison is the spectrum map of the algebra equivalence. -/
+@[simp]
+theorem overSpecIsoOfAlgEquiv_inv_left {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
+    [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
+    (overSpecIsoOfAlgEquiv e).inv.left = Spec.map (CommRingCat.ofHom e.toRingHom) :=
   (rfl)
 
 /-- An algebraic identification of a base-changed algebra induces an isomorphism over the
@@ -163,6 +182,24 @@ theorem pullbackSpecIsoOfAlgEquiv_hom_left (R B T C : Type u)
       (pullbackSymmetry (Spec.algebraMap R B) (Spec.algebraMap R T)).hom ≫
         (pullbackSpecIso R T B).hom ≫ Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
   (rfl)
+
+/-- If `V` is affine over `Spec S` and `Γ(V, ⊤) ≅ S ⊗[R] A` as `S`-algebras, then `V` is the base
+change of `Spec A` along `Spec S ⟶ Spec R`. -/
+theorem exists_isPullback_of_algEquiv_tensorProduct {R S A : Type u} [CommRing R] [CommRing S]
+    [CommRing A] [Algebra R S] [Algebra R A] {V : Scheme.{u}} [IsAffine V] (v : V ⟶ Spec (.of S))
+    [Algebra S Γ(V, ⊤)]
+    (halg : algebraMap S Γ(V, ⊤) = ((Scheme.ΓSpecIso (.of S)).inv ≫ v.appTop).hom)
+    (e : Γ(V, ⊤) ≃ₐ[S] S ⊗[R] A) :
+    ∃ top : V ⟶ Spec (.of A), IsPullback top v (Spec.algebraMap R A) (Spec.algebraMap R S) := by
+  have hv : V.isoSpec.hom ≫ Spec.algebraMap S Γ(V, ⊤) = v := by
+    simp [Spec.algebraMap, halg, Spec.map_comp, Scheme.isoSpec_hom_naturality_assoc,
+      Scheme.isoSpec_Spec_hom]
+  let i : Over.mk v ≅ Over.mk (pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R S)) :=
+    Over.isoMk (g := Over.mk (Spec.algebraMap S Γ(V, ⊤))) V.isoSpec hv ≪≫
+      (pullbackSpecIsoOfAlgEquiv R A S Γ(V, ⊤) e.symm).symm
+  have hi : i.hom.left ≫ pullback.snd _ _ = v := Over.w i.hom
+  exact ⟨i.hom.left ≫ pullback.fst _ _, .of_iso_pullback
+    ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ ((Over.forget _).mapIso i) rfl hi⟩
 
 /-- **A split scheme stays split after base change.** If `s : S ⟶ Spec L` is identified with
 `Spec (ι → L) ⟶ Spec L`, then every base change `s' : S' ⟶ Spec F` of `s` along

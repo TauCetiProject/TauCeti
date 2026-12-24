@@ -51,13 +51,13 @@ theorem teichmuller_padic_two : TauCeti.teichmuller 𝒪[ℚ_[2]] = 1 := by
   have h : Nat.card 𝓀[ℚ_[2]]ˣ = 1 := by rw [Nat.card_units, Padic.natCard_residueField]
   have := (Nat.card_eq_one_iff_unique.1 h).1
   ext x
-  rw [Subsingleton.elim x 1, map_one, MonoidHom.one_apply]
+  rw [Subsingleton.elim x 1, map_one, one_apply]
 
 /-- Every nonzero residue class of `ℤ_2` has Teichmüller representative `1`. -/
 @[simp]
 theorem teichmullerLift_padic_two_of_ne_zero {a : 𝓀[ℚ_[2]]} (ha : a ≠ 0) :
     teichmullerLift ℚ_[2] a = 1 := by
-  rw [← Units.val_mk0 ha, ← coe_teichmuller_apply, teichmuller_padic_two, MonoidHom.one_apply,
+  rw [← Units.val_mk0 ha, ← coe_teichmuller_apply, teichmuller_padic_two, one_apply,
     Units.val_one]
 
 /-- The prime `5`, as a `Fact`, so that `ℚ_[5]` can be written. -/

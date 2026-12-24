@@ -164,7 +164,7 @@ private theorem negative_matrix (s : Seed c row u B) (k : K) :
     Finsupp.equivFunOnFinite.symm (fun i ↦ (-s.state.exchange.matrix i k)⁺) =
       ((s.state.polynomial k).degree : ℤ) • negativeVector s k := by
   ext i
-  simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.smul_apply, smul_eq_mul,
+  simp only [Finsupp.coe_equivFunOnFinite_symm, smul_apply, smul_eq_mul,
     negativeVector]
   rw [← s.state.mul_dividedColumn k i]
   simp only [posPart_def, negPart_def, ← mul_neg]
@@ -315,7 +315,7 @@ omit [DecidableEq K] in
 private theorem unit_mul_coordinate_mem (s : Seed c row u B) (k : K)
     (hE : IsUnit (s.exchangeElement k)) :
     ((hE.unit * s.chart.monomial (Finsupp.single (row k) 1) : Bˣ) : B) ∈
-      s.chart.subalgebra (Finsupp.applyAddHom (row k)).ker := by
+      s.chart.subalgebra (FunLike.evalAddMonoidHom _ (row k)).ker := by
   rw [Units.val_mul, IsUnit.unit_spec]
   exact s.exchangeElement_mul_monomial_mem_subalgebra k (fun _ _ ↦ by simp)
 

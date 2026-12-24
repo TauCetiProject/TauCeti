@@ -10,10 +10,9 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 public import Mathlib.RingTheory.LocalRing.Defs
-import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
-import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 
 /-!
 # Interval modules and interval decompositions
@@ -37,6 +36,8 @@ uses that ranks are additive over coproducts (`TauCeti.rankInv_sigma`).
 
 * `TauCeti.intervalModule R I hI`: the interval module of an order-connected set `I`.
 * `TauCeti.IntervalDecomposition V`: an interval decomposition of `V`.
+* `TauCeti.intervalModuleFiberHom I J s t`: the partial identity from the space of the interval
+  module of `I` at `s` to that of `J` at `t`.
 
 ## Main results
 
@@ -50,6 +51,14 @@ uses that ranks are additive over coproducts (`TauCeti.rankInv_sigma`).
 * `TauCeti.rankInv_eq_encard_of_decomposition_Ico`: for a decomposition into half-open bars
   `[b j, d j)`, the persistent Betti number at `s ≤ t` counts the bars with `b j ≤ s` and
   `t < d j`.
+* `TauCeti.intervalModuleFiberHom_self`: the partial identity of a fiber to itself is the
+  identity.
+* `TauCeti.intervalModuleFiberHom_comp`: the partial identities `I_s → J_t → K_u` between fibers
+  of interval modules compose to the partial identity `I_s → K_u` when `t ∈ J` whenever `s ∈ I`
+  and `u ∈ K`.
+* `TauCeti.isIso_intervalModule_map`: the structure maps inside the interval are isomorphisms.
+* `TauCeti.intervalModule_comp_eq_zero_of_ne`: an endomorphism factoring through a different
+  interval module vanishes.
 * `TauCeti.intervalModule_end_app_injective` and `TauCeti.intervalModuleEndRingEquiv`:
   evaluation at a point of the interval determines and realizes all fiber endomorphisms.
 * `TauCeti.intervalModuleEndOfFiber`: extend an endomorphism of a fiber on the support.
@@ -57,8 +66,6 @@ uses that ranks are additive over coproducts (`TauCeti.rankInv_sigma`).
   a local endomorphism ring.
 * `CategoryTheory.Iso.intervalModule_eq`: over a nontrivial ring, isomorphic interval modules
   have the same support interval.
-* `TauCeti.IntervalDecomposition.exists_equiv_of_finite`: finite interval decompositions over a
-  local ring agree up to reindexing, by `TauCeti.exists_equiv_iso_of_biproduct_iso_of_isLocalRing`.
 
 The coefficient ring `R` lives in `Type`, as the space of an interval module is `R` itself and
 persistence modules take values in `ModuleCat.{0}`; the usual setting is a field.
@@ -158,6 +165,90 @@ theorem intervalModule_map_ne_zero [Nontrivial R] (f : s ⟶ t) (hs : s ∈ I) (
     ((intervalModuleObjEquiv hs).symm 1)
   simp [h] at this
 
+section FiberHom
+
+variable {J K : Set ℝ} {hJ : J.OrdConnected} {hK : K.OrdConnected} {u : ℝ}
+
+open scoped Classical in
+/-- The partial identity between fibers of two interval modules: the map from the space of
+`intervalModule R I hI` at `s` to the space of `intervalModule R J hJ` at `t` that is the identity
+of `R` when `s ∈ I` and `t ∈ J`, and zero otherwise. The structure maps of an interval module are
+the partial identities between its own fibers (`TauCeti.intervalModule_map_eq_fiberHom`), and
+partial identities between different interval modules can be used to construct interleavings
+when the endpoints of the intervals are close (`TauCeti.isInterleaved_intervalModule`). -/
+def intervalModuleFiberHom (I J : Set ℝ) {hI : I.OrdConnected} {hJ : J.OrdConnected} (s t : ℝ) :
+    (intervalModule R I hI).obj s ⟶ (intervalModule R J hJ).obj t :=
+  if h : s ∈ I ∧ t ∈ J then
+    ModuleCat.ofHom ((intervalModuleObjEquiv (hI := hJ) h.2).symm.toLinearMap ∘ₗ
+      (intervalModuleObjEquiv (hI := hI) h.1).toLinearMap)
+  else 0
+
+/-- A partial identity out of a point outside the first interval is zero. -/
+@[simp]
+theorem intervalModuleFiberHom_of_notMem_left (hs : s ∉ I) :
+    intervalModuleFiberHom (R := R) (hI := hI) (hJ := hJ) I J s t = 0 :=
+  dite_eq_right fun h ↦ hs h.1
+
+/-- A partial identity into a point outside the second interval is zero. -/
+@[simp]
+theorem intervalModuleFiberHom_of_notMem_right (ht : t ∉ J) :
+    intervalModuleFiberHom (R := R) (hI := hI) (hJ := hJ) I J s t = 0 :=
+  dite_eq_right fun h ↦ ht h.2
+
+/-- Inside both intervals, a partial identity is the identity of `R`. -/
+@[simp]
+theorem intervalModuleObjEquiv_fiberHom_hom_apply (hs : s ∈ I) (ht : t ∈ J)
+    (x : (intervalModule R I hI).obj s) :
+    intervalModuleObjEquiv ht ((intervalModuleFiberHom (hJ := hJ) I J s t).hom x) =
+      intervalModuleObjEquiv hs x := by
+  have key : intervalModuleFiberHom (R := R) (hI := hI) (hJ := hJ) I J s t =
+      ModuleCat.ofHom ((intervalModuleObjEquiv (hI := hJ) ht).symm.toLinearMap ∘ₗ
+        (intervalModuleObjEquiv (hI := hI) hs).toLinearMap) :=
+    dite_eq_left ⟨hs, ht⟩
+  simp [key]
+
+/-- Two maps between fibers of interval modules agree when they agree inside both intervals. -/
+theorem intervalModule_obj_hom_ext {f g : (intervalModule R I hI).obj s ⟶
+      (intervalModule R J hJ).obj t}
+    (h : ∀ (_ : s ∈ I) (ht : t ∈ J) (x : (intervalModule R I hI).obj s),
+      intervalModuleObjEquiv ht (f.hom x) = intervalModuleObjEquiv ht (g.hom x)) : f = g := by
+  by_cases hs : s ∈ I
+  · by_cases ht : t ∈ J
+    · exact ModuleCat.hom_ext (LinearMap.ext fun x ↦ (intervalModuleObjEquiv ht).injective
+        (h hs ht x))
+    · have := subsingleton_intervalModule_obj (R := R) (hI := hJ) ht
+      exact (ModuleCat.isZero_of_subsingleton _).eq_of_tgt _ _
+  · have := subsingleton_intervalModule_obj (R := R) (hI := hI) hs
+    exact (ModuleCat.isZero_of_subsingleton _).eq_of_src _ _
+
+/-- The structure maps of an interval module are the partial identities between its fibers. -/
+theorem intervalModule_map_eq_fiberHom (f : s ⟶ t) :
+    (intervalModule R I hI).map f = intervalModuleFiberHom I I s t := by
+  by_cases hs : s ∈ I
+  · refine intervalModule_obj_hom_ext fun _ ht x ↦ ?_
+    rw [intervalModuleObjEquiv_map_hom_apply f hs ht, intervalModuleObjEquiv_fiberHom_hom_apply hs]
+  · rw [intervalModule_map_of_notMem_left f hs, intervalModuleFiberHom_of_notMem_left hs]
+
+/-- The partial identity of a fiber of an interval module to itself is the identity. -/
+@[simp]
+theorem intervalModuleFiberHom_self :
+    intervalModuleFiberHom (R := R) (hI := hI) (hJ := hI) I I s s = 𝟙 _ := by
+  rw [← intervalModule_map_eq_fiberHom (𝟙 s), CategoryTheory.Functor.map_id]
+
+/-- **Composition of partial identities.** The partial identities `I_s → J_t → K_u` compose to the
+partial identity `I_s → K_u` provided `t ∈ J` whenever `s ∈ I` and `u ∈ K`. -/
+theorem intervalModuleFiberHom_comp (h : s ∈ I → u ∈ K → t ∈ J) :
+    intervalModuleFiberHom (hI := hI) (hJ := hJ) I J s t ≫
+        intervalModuleFiberHom (R := R) (hI := hJ) (hJ := hK) J K t u =
+      intervalModuleFiberHom I K s u := by
+  refine intervalModule_obj_hom_ext fun hs hu x ↦ ?_
+  have ht := h hs hu
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, intervalModuleObjEquiv_fiberHom_hom_apply ht hu,
+    intervalModuleObjEquiv_fiberHom_hom_apply hs ht,
+    intervalModuleObjEquiv_fiberHom_hom_apply hs hu]
+
+end FiberHom
+
 /-- Every interval module is pointwise finitely generated (over a field, pointwise
 finite-dimensional). -/
 theorem isPFD_intervalModule : IsPFD (intervalModule R I hI) :=
@@ -169,6 +260,59 @@ private theorem surjective_intervalModule_map (f : s ⟶ t) (hs : s ∈ I) (ht :
   ⟨(intervalModuleObjEquiv hs).symm (intervalModuleObjEquiv ht y),
     (intervalModuleObjEquiv ht).injective <| by
       rw [intervalModuleObjEquiv_map_hom_apply f hs ht, LinearEquiv.apply_symm_apply]⟩
+
+/-- Structure maps between points of the support of an interval module are isomorphisms. -/
+theorem isIso_intervalModule_map (f : s ⟶ t) (hs : s ∈ I) (ht : t ∈ I) :
+    IsIso ((intervalModule R I hI).map f) := by
+  refine (ConcreteCategory.isIso_iff_bijective _).2
+    ⟨?_, surjective_intervalModule_map f hs ht⟩
+  intro x y h
+  apply (intervalModuleObjEquiv hs).injective
+  rw [← intervalModuleObjEquiv_map_hom_apply f hs ht x, h,
+    intervalModuleObjEquiv_map_hom_apply f hs ht y]
+
+section
+
+variable {J : Set ℝ} {hJ : J.OrdConnected}
+
+/-- If two maps in opposite directions are both nonzero at a common point, the first
+interval cannot extend beyond the second in either direction. -/
+private theorem subset_of_intervalModule_app_ne_zero
+    (f : intervalModule R I hI ⟶ intervalModule R J hJ)
+    (g : intervalModule R J hJ ⟶ intervalModule R I hI)
+    {t : ℝ} (hf : f.app t ≠ 0) (hg : g.app t ≠ 0) : I ⊆ J := by
+  have ht : t ∈ I := by
+    by_contra hn
+    have := subsingleton_intervalModule_obj (R := R) (hI := hI) hn
+    exact hg ((ModuleCat.isZero_of_subsingleton _).eq_of_tgt _ _)
+  intro s hs
+  by_contra hn
+  rcases le_total s t with h | h
+  · have := isIso_intervalModule_map (R := R) (hI := hI) (homOfLE h) hs ht
+    apply hf
+    apply (cancel_epi ((intervalModule R I hI).map (homOfLE h))).1
+    rw [f.naturality, intervalModule_map_of_notMem_left _ hn, comp_zero, comp_zero]
+  · have := isIso_intervalModule_map (R := R) (hI := hI) (homOfLE h) ht hs
+    apply hg
+    apply (cancel_mono ((intervalModule R I hI).map (homOfLE h))).1
+    rw [← g.naturality, intervalModule_map_of_notMem_right _ hn, zero_comp, zero_comp]
+
+/-- An endomorphism of an interval module that factors through an interval module on
+a different support is zero. -/
+theorem intervalModule_comp_eq_zero_of_ne (hne : I ≠ J)
+    (f : intervalModule R I hI ⟶ intervalModule R J hJ)
+    (g : intervalModule R J hJ ⟶ intervalModule R I hI) : f ≫ g = 0 := by
+  apply NatTrans.ext
+  funext t
+  rw [NatTrans.comp_app, NatTrans.app_zero]
+  by_cases hf : f.app t = 0
+  · rw [hf, zero_comp]
+  by_cases hg : g.app t = 0
+  · rw [hg, comp_zero]
+  exact (hne (Set.Subset.antisymm (subset_of_intervalModule_app_ne_zero f g hf hg)
+    (subset_of_intervalModule_app_ne_zero g f hg hf))).elim
+
+end
 
 /-- The range of a structure map `V_s → V_t` of an interval module is zero unless `s, t ∈ I`. -/
 private theorem subsingleton_range_intervalModule_map (f : s ⟶ t)
@@ -301,15 +445,11 @@ theorem intervalModule_end_app_injective (ht : t ∈ I) :
   by_cases hb : b ∈ I
   · rcases le_total b t with hbt | htb
     · let f : b ⟶ t := homOfLE hbt
-      have : Mono (F.map f) := (ModuleCat.mono_iff_injective (F.map f)).2 fun x y hxy ↦
-        (intervalModuleObjEquiv hb).injective <| by
-          rw [← intervalModuleObjEquiv_map_hom_apply f hb ht x, hxy,
-            intervalModuleObjEquiv_map_hom_apply f hb ht y]
+      have := isIso_intervalModule_map (R := R) (hI := hI) f hb ht
       exact (cancel_mono (F.map f)).1 <| by
         rw [← α.asHom.naturality f, ← β.asHom.naturality f, ht']
     · let f : t ⟶ b := homOfLE htb
-      have : Epi (F.map f) := (ModuleCat.epi_iff_surjective (F.map f)).2
-        (surjective_intervalModule_map f ht hb)
+      have := isIso_intervalModule_map (R := R) (hI := hI) f ht hb
       exact (cancel_epi (F.map f)).1 <| by rw [α.asHom.naturality f, β.asHom.naturality f, ht']
   · have := subsingleton_intervalModule_obj (R := R) (hI := hI) hb
     exact (ModuleCat.isZero_of_subsingleton (F.obj b)).eq_of_tgt _ _
@@ -418,24 +558,5 @@ theorem _root_.CategoryTheory.Iso.intervalModule_eq [Nontrivial R]
     let l := (intervalModuleObjEquiv (hI := hA) hb).symm.trans (e.app b).toLinearEquiv
     exact one_ne_zero (l.injective (Subsingleton.elim (l 1) (l 0)))
   exact Set.Subset.antisymm (subset_of_iso e) (subset_of_iso e.symm)
-
-/-- Finite interval decompositions of isomorphic persistence modules over a local ring have
-the same intervals, with multiplicity. The matching need not be canonical if an interval
-appears more than once. The proof follows the uniqueness argument in
-Chazal–de Silva–Glisse–Oudot, *The Structure and Stability of Persistence Modules*, Thm. 2.7,
-using Krull–Remak–Schmidt–Azumaya. -/
-theorem IntervalDecomposition.exists_equiv_of_finite [IsLocalRing R] {W : PersistenceModule R}
-    (D : IntervalDecomposition R V) (E : IntervalDecomposition R W)
-    [Finite D.ι] [Finite E.ι] (e : V ≅ W) :
-    ∃ σ : D.ι ≃ E.ι, ∀ j, D.I j = E.I (σ j) := by
-  let X := fun j ↦ intervalModule R (D.I j) (D.ordConnected j)
-  let Y := fun j ↦ intervalModule R (E.I j) (E.ordConnected j)
-  have : HasFiniteBiproducts (PersistenceModule R) := HasFiniteBiproducts.of_hasFiniteCoproducts
-  have eXY : ⨁ X ≅ ⨁ Y :=
-    biproduct.isoCoproduct X ≪≫ D.iso.symm ≪≫ e ≪≫ E.iso ≪≫ (biproduct.isoCoproduct Y).symm
-  obtain ⟨σ, hσ⟩ := exists_equiv_iso_of_biproduct_iso_of_isLocalRing X Y
-    (fun j ↦ isLocalRing_end_intervalModule (D.nonempty j))
-    (fun j ↦ isLocalRing_end_intervalModule (E.nonempty j)) eXY
-  exact ⟨σ, fun j ↦ (hσ j).some.intervalModule_eq⟩
 
 end TauCeti

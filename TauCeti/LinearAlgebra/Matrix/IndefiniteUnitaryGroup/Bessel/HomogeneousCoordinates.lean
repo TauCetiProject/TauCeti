@@ -55,11 +55,20 @@ frame.
   Eichler matrices are invertible.
 * `Matrix.besselEichler_mul_besselDualCols`: `E(ω, μ)` sends the tuple `e* + e a + x c`
   (`Matrix.besselDualCols a c`) to `e* + e (a + ωᴴ c - μ) + x (c - ω)`.
+* `Matrix.besselEichler_apply_eStar`: the `e*`-columns of `E(ω, μ)` are `besselDualCols (-μ) (-ω)`.
+* `Matrix.besselEichler_zero_mul_apply_inl`, `Matrix.besselEichler_zero_mul_apply_inr`:
+  `E(0, μ) g` subtracts `μ` times the `e*`-rows of `g` from its `e`-rows and keeps its other rows.
+* `Matrix.conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols`: the split-form Gram
+  matrix of `besselDualCols a c` is `a + aᴴ + cᴴ * c`.
 * `TauCeti.star_besselEichler_mul_splitGram_mul_besselEichler`: for `μ + μᴴ = ωᴴ ω` the Eichler
   matrix is an isometry of the split form of `diag(1_κ, -N)`, for every `N`; it is block
   unitriangular for the levels and fixes the frame, so it lies in `U⁰`.
 * `TauCeti.besselEichler_besselOmega_besselMu`: for `N` not a zero divisor every `u ∈ U⁰` is the
   Eichler matrix of `(ω(u), μ(u))`.
+* `Matrix.besselEichler_mul_apply_x`: `E(ω, μ) g` subtracts `ω` times the `e*`-rows of `g` from its
+  `x`-rows.
+* `TauCeti.smul_conjTranspose_mul_self_mem_besselEichlerParams`: for `τ + star τ = 1`, the pair
+  `(ω, τ ωᴴ ω)` gives an element of `U⁰`.
 
 ## References
 
@@ -69,7 +78,18 @@ frame.
   `New.RealPlace.eichlerMatrix_mul` and `New.RealPlace.mem_besselU0_iff_unipotentOf`. There `U⁰`
   is parametrised by a complex `ϱ × κ` matrix and a real `ϱ × ϱ` matrix; here it is identified
   with the pairs `(ω, μ)` with `μ + μᴴ = ωᴴ ω`, over any commutative ring with involution.
+* `Matrix.besselEichler_zero_mul_apply_inl` adapts the move of
+  `New.Filling.exists_frameImage_mul_eq_add_fromRows` in
+  `src/New/Spanning/RemainingTerms/FrameCount.lean` of leanprover-community/riemann-hypothesis
+  at `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0,
+  Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 * H. Xue, *Bessel models for real unitary groups: the tempered case*, Duke Math. J. 172 (2023).
+* `Matrix.besselEichler_mul_apply_x` and
+  `TauCeti.smul_conjTranspose_mul_self_mem_besselEichlerParams` adapt the move of
+  `New.Filling.exists_framePartX₀_mul_eq_sub_smul` in
+  `src/New/Spanning/RemainingTerms/FrameParts.lean` of leanprover-community/riemann-hypothesis
+  at `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0,
+  Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -175,10 +195,10 @@ coercion of `u⁻¹`. -/
   ext a b
   have hab := congrFun (congrFun h (.inr (.inr a))) (.inr (.inr b))
   simp only [Matrix.mul_apply, conjTranspose_apply, Fintype.sum_sum_type, Matrix.one_apply,
-    splitGram_inl_eStar, splitGram_middle_eStar, splitGram_eStar_eStar, splitGram_eStar_inl,
-    splitGram_eStar_middle, mul_ite, mul_one, mul_zero, ite_mul, one_mul, zero_mul,
-    Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.sum_const_zero,
-    add_zero] at hab
+    hyperbolicGram_inl_eStar, hyperbolicGram_middle_eStar, hyperbolicGram_eStar_eStar,
+    hyperbolicGram_eStar_inl, hyperbolicGram_eStar_middle, mul_ite, mul_one, mul_zero, ite_mul,
+    one_mul, zero_mul, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
+    Finset.sum_const_zero, add_zero] at hab
   simpa [InvMemClass.coe_inv] using hab.symm
 
 end FrameFixing
@@ -198,13 +218,12 @@ theorem apply_inl_x_of_mem_besselU0 (hu : u ∈ besselU0 ϱ (middleGram N)) (a :
   simp only [Matrix.mul_apply, conjTranspose_apply, Fintype.sum_sum_type, Finset.univ_unique,
     PUnit.default_eq_unit, Finset.sum_singleton, apply_eStar_of_mem_frameFixingSubgroup hU.2,
     Matrix.one_apply, Sum.inr.injEq, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte, splitGram_inl_inl, zero_mul, Finset.sum_const_zero,
-    splitGram_inl_middle, add_zero, splitGram_inl_eStar, zero_add,
+    Finset.mem_univ, ↓reduceIte, hyperbolicGram_inl_inl, zero_mul, Finset.sum_const_zero,
+    hyperbolicGram_inl_middle, add_zero, hyperbolicGram_inl_eStar, zero_add,
     apply_middle_middle_of_mem_besselU hU.1, Sum.inl.injEq, apply_ite (star : R → R), star_one,
-    star_zero, splitGram_middle_inl, splitGram_middle_middle, splitGram_middle_eStar, ite_mul,
-    one_mul, middleGram_inl_inl, Finset.sum_ite_eq, middleGram_inl_inr, reduceCtorEq,
-    splitGram_eStar_inl, splitGram_eStar_middle,
-    splitGram_eStar_eStar] at h
+    star_zero, hyperbolicGram_middle_inl, hyperbolicGram_middle_middle, hyperbolicGram_middle_eStar,
+    ite_mul, one_mul, middleGram_inl_inl, Finset.sum_ite_eq, middleGram_inl_inr, reduceCtorEq,
+    hyperbolicGram_eStar_inl, hyperbolicGram_eStar_middle, hyperbolicGram_eStar_eStar] at h
   rw [besselOmega_apply, ← neg_eq_of_add_eq_zero_right h]
   simp
 
@@ -243,12 +262,13 @@ theorem besselMu_add_conjTranspose (hu : u ∈ frameFixingSubgroup ϱ (middleGra
   simp only [Matrix.mul_apply, conjTranspose_apply, Fintype.sum_sum_type, Finset.univ_unique,
     PUnit.default_eq_unit, Finset.sum_singleton, apply_eStar_of_mem_frameFixingSubgroup hu,
     Matrix.one_apply, Sum.inr.injEq, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte, splitGram_inl_inl, zero_mul, Finset.sum_const_zero,
-    splitGram_inl_middle, add_zero, splitGram_inl_eStar, zero_add, splitGram_middle_inl,
-    splitGram_middle_middle, splitGram_middle_eStar, middleGram_inl_inl, ite_mul, one_mul,
-    Finset.sum_ite_eq, middleGram_inl_inr, middleGram_inr_inl, middleGram_inr_inr, neg_mul,
-    mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup hu, neg_zero, apply_ite (star : R → R),
-    star_one, star_zero, splitGram_eStar_inl, splitGram_eStar_middle, splitGram_eStar_eStar] at h
+    Finset.mem_univ, ↓reduceIte, hyperbolicGram_inl_inl, zero_mul, Finset.sum_const_zero,
+    hyperbolicGram_inl_middle, add_zero, hyperbolicGram_inl_eStar, zero_add,
+    hyperbolicGram_middle_inl, hyperbolicGram_middle_middle, hyperbolicGram_middle_eStar,
+    middleGram_inl_inl, ite_mul, one_mul, Finset.sum_ite_eq, middleGram_inl_inr, middleGram_inr_inl,
+    middleGram_inr_inr, neg_mul, mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup hu, neg_zero,
+    apply_ite (star : R → R), star_one, star_zero, hyperbolicGram_eStar_inl,
+    hyperbolicGram_eStar_middle, hyperbolicGram_eStar_eStar] at h
   simp only [Matrix.add_apply, besselMu_apply, conjTranspose_apply, star_neg, Matrix.mul_apply,
     besselOmega_apply, mul_neg, neg_mul, neg_neg]
   linear_combination -h
@@ -330,6 +350,12 @@ theorem besselEichler_apply_besselFrame (ω : Matrix κ (Fin ϱ) R) (μ : Matrix
   induction b using Fin.lastCases <;> rcases i with a | (i | ⟨⟩) | a <;>
     simp [besselEichler_def, Matrix.one_apply]
 
+/-- The `e*`-columns of the Eichler matrix `besselEichler ω μ` are `besselDualCols (-μ) (-ω)`. -/
+theorem besselEichler_apply_eStar (ω : Matrix κ (Fin ϱ) R) (μ : Matrix (Fin ϱ) (Fin ϱ) R)
+    (i : BesselIndex ϱ κ) (b : Fin ϱ) :
+    besselEichler ω μ i (.inr (.inr b)) = besselDualCols (-μ) (-ω) i b := by
+  rcases i with a | (x | ⟨⟩) | a <;> simp [besselEichler_def, besselDualCols_def]
+
 variable [Fintype κ]
 
 /-- **The composition law of Eichler matrices**:
@@ -338,6 +364,16 @@ theorem besselEichler_mul (ω ω' : Matrix κ (Fin ϱ) R) (μ μ' : Matrix (Fin 
     besselEichler ω μ * besselEichler ω' μ' = besselEichler (ω + ω') (μ + μ' + ωᴴ * ω') := by
   ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;>
     simp [besselEichler_def, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] <;> abel
+
+/-- **The `x`-rows of `E(ω, μ) g`.** The Eichler matrix subtracts from the coordinate of each
+column of `g` at `x_i` the combination `Σ_c ω_{ic}` of its coordinates at `e*_c`. -/
+@[simp] theorem besselEichler_mul_apply_x (ω : Matrix κ (Fin ϱ) R)
+    (μ : Matrix (Fin ϱ) (Fin ϱ) R) {ν : Type*} (g : Matrix (BesselIndex ϱ κ) ν R) (i : κ)
+    (b : ν) :
+    (besselEichler ω μ * g) (.inr (.inl (.inl i))) b =
+      g (.inr (.inl (.inl i))) b - ∑ c, ω i c * g (.inr (.inr c)) b := by
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, besselEichler_def, Matrix.one_apply,
+    sub_eq_add_neg]
 
 /-- The Eichler matrix of `(ω, μ)` is invertible, with inverse the Eichler matrix of
 `(-ω, ωᴴ ω - μ)`. -/
@@ -361,7 +397,40 @@ theorem besselEichler_mul_besselDualCols (ω c : Matrix κ (Fin ϱ) R)
     simp [besselEichler_def, besselDualCols_def, Matrix.mul_apply, Fintype.sum_sum_type,
       Matrix.one_apply] <;> abel
 
+/-- The Eichler matrix `E(0, μ)` subtracts `μ` times the `e*`-rows from the `e`-rows: row `e_a`
+of `E(0, μ) g` is row `e_a` of `g` minus `Σ_c μ_{ac}` times row `e*_c` of `g`. -/
+@[simp] theorem besselEichler_zero_mul_apply_inl (μ : Matrix (Fin ϱ) (Fin ϱ) R)
+    {ν : Type*} (g : Matrix (BesselIndex ϱ κ) ν R) (a : Fin ϱ) (b : ν) :
+    (besselEichler (0 : Matrix κ (Fin ϱ) R) μ * g) (.inl a) b =
+      g (.inl a) b - ∑ c, μ a c * g (.inr (.inr c)) b := by
+  simp [besselEichler_def, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply,
+    sub_eq_add_neg]
+
+/-- The Eichler matrix `E(0, μ)` leaves the rows of `g` off the first isotropic block unchanged. -/
+@[simp] theorem besselEichler_zero_mul_apply_inr (μ : Matrix (Fin ϱ) (Fin ϱ) R)
+    {ν : Type*} (g : Matrix (BesselIndex ϱ κ) ν R) (i : (κ ⊕ Unit) ⊕ Fin ϱ) (b : ν) :
+    (besselEichler (0 : Matrix κ (Fin ϱ) R) μ * g) (.inr i) b = g (.inr i) b := by
+  rcases i with (i | ⟨⟩) | i <;>
+    simp [besselEichler_def, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
 end Ring
+
+/-- The split-form Gram matrix of `besselDualCols a c` is `a + aᴴ + cᴴ * c`. -/
+theorem conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols [Ring R] [StarRing R]
+    [Fintype κ] (N : R) (a : Matrix (Fin ϱ) (Fin ϱ) R) (c : Matrix κ (Fin ϱ) R) :
+    (besselDualCols a c)ᴴ * splitGram ϱ (middleGram (κ := κ) N) * besselDualCols a c =
+      a + aᴴ + cᴴ * c := by
+  have hm : middleGram (κ := κ) N * fromRows c (0 : Matrix Unit (Fin ϱ) R) = fromRows c 0 := by
+    ext (i | ⟨⟩) b <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have hJD : splitGram ϱ (middleGram (κ := κ) N) * besselDualCols a c =
+      fromRows 1 (fromRows (fromRows c 0) a) := by
+    rw [besselDualCols_def, splitGram, hyperbolicGram_eq_fromBlocks]
+    simp [fromBlocks_mul_fromRows, fromCols_mul_fromRows, hm]
+  rw [Matrix.mul_assoc, hJD, besselDualCols_def]
+  simp only [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows,
+    conjTranspose_one, conjTranspose_zero, Matrix.mul_one, Matrix.one_mul, Matrix.zero_mul,
+    add_zero]
+  abel
 
 /-- The inverse of the Eichler matrix of `(ω, μ)` is the Eichler matrix of `(-ω, ωᴴ ω - μ)`. -/
 @[simp] theorem inv_besselEichler [CommRing R] [StarAddMonoid R] [Fintype κ]
@@ -389,6 +458,15 @@ def besselEichlerParams : Set (Matrix κ (Fin ϱ) R × Matrix (Fin ϱ) (Fin ϱ) 
   (Iff.rfl)
 
 end Ring
+
+/-- **The elements `E(ω, τ ωᴴ ω)` of `U⁰`.** If `τ + star τ = 1`, then `μ = τ ωᴴ ω` satisfies
+`μ + μᴴ = ωᴴ ω`, so every `ω` is the first coordinate of an element of `U⁰`
+(`TauCeti.besselEichlerU0`). -/
+theorem smul_conjTranspose_mul_self_mem_besselEichlerParams [CommRing R] [StarRing R] {τ : R}
+    (hτ : τ + star τ = 1) (ω : Matrix κ (Fin ϱ) R) :
+    (ω, τ • (ωᴴ * ω)) ∈ besselEichlerParams R ϱ κ := by
+  rw [mem_besselEichlerParams, conjTranspose_smul, conjTranspose_mul, conjTranspose_conjTranspose,
+    ← add_smul, hτ, one_smul]
 
 variable [CommRing R] [StarRing R] [DecidableEq κ] {ω : Matrix κ (Fin ϱ) R}
   {μ : Matrix (Fin ϱ) (Fin ϱ) R}

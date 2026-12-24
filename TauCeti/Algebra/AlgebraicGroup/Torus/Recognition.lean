@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Recognition
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.CommHopfAlgCat
 
 /-!
 # Recognizing tori from semisimple geometric points

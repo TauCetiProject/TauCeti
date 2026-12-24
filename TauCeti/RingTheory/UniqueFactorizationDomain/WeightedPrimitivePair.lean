@@ -61,7 +61,7 @@ theorem exists_eq_pow_mul_and_forall_isUnit_of_pow_dvd {m n : ℕ} (hm : m ≠ 0
   obtain ⟨ℓ, ⟨a₁, rfl⟩, ⟨b₁, rfl⟩, hℓ⟩ := hmin
   have hne : a₁ ≠ 0 ∨ b₁ ≠ 0 := h.imp right_ne_zero_of_mul right_ne_zero_of_mul
   have hlt : Prod.Lex DvdNotUnit DvdNotUnit (a₁, b₁) (ℓ ^ m * a₁, ℓ ^ n * b₁) := by
-    rw [Prod.lex_def]
+    rw [Prod.lex_iff]
     by_cases ha₁ : a₁ = 0
     · exact .inr ⟨by simp [ha₁], hne.resolve_left (not_not.mpr ha₁), ℓ ^ n,
         mt (isUnit_pow_iff hn).mp hℓ, mul_comm _ _⟩

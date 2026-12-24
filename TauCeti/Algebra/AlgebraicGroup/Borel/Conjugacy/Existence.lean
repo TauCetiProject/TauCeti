@@ -70,7 +70,7 @@ private theorem exists_proper_smooth_connected_of_not_isSolvable
   have hDN : D ≤ N := (le_vanishingIdeal_iff S D).mpr le_rfl
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H N) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
   refine ⟨N.identityComponent, ?_, N.smooth_identityComponent,
     N.geometricallyConnected_identityComponent, ?_⟩
   · intro hP
@@ -78,8 +78,7 @@ private theorem exists_proper_smooth_connected_of_not_isSolvable
   · intro B hB
     obtain ⟨g, hg⟩ := hcontain B ((isBorelOverAlgClosed_iff _ _ _).mp hB).2.prop
     have hBg := hB.conjugate g⁻¹
-    have hDB : D ≤ B.conjugate g⁻¹ := by
-      simpa using conjugate_mono g⁻¹ hg
+    have hDB : D ≤ B.conjugate g⁻¹ := (conjugate_le_iff_le_conjugate_inv D B g).mp hg
     let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H (B.conjugate g⁻¹)) :=
       (smoothCommHopfAlgProperty_iff _).mp
         ((isBorelOverAlgClosed_iff _ _ _).mp hBg).2.prop.smooth

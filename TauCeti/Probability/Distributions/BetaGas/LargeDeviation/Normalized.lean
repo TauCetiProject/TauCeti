@@ -34,8 +34,11 @@ the minimizers of the energy, so its infimum off a weakly open set `U` containin
 is positive. Given the free-energy lower bound at `m`, the empirical measure therefore leaves `U`
 with probability tending to `0`: it converges in probability to the set of equilibrium measures.
 
-For the Gaussian potential `V x = x ^ 2 / 2` both free-energy bounds are available at `m = 3 / 4`,
-the minimum energy, attained only by the standard semicircle law. The free energy therefore
+For a continuous potential whose confinement term tends to infinity, the free-energy lower bound
+`TauCeti.Probability.le_liminf_log_betaGasPartitionFunction` and the upper bound
+`TauCeti.Probability.limsup_log_betaGasPartitionFunction_le` give the free energy
+`N⁻² log Z_N → -(β / 2) inf E_V`. For the Gaussian potential `V x = x ^ 2 / 2` the infimum is
+`m = 3 / 4`, attained only by the standard semicircle law. The free energy therefore
 converges, `N⁻² log Z_N → -(β / 2) (3 / 4)`, both normalized bounds hold with `m = 3 / 4`, and
 the empirical measure converges in probability to the semicircle law.
 
@@ -45,12 +48,18 @@ Throughout, `N = n + 1` particles are indexed by `n : ℕ` and the inverse speed
 
 * `TauCeti.Probability.limsup_betaGasMeasure_le_of_isClosed`: the closed-set upper bound for the
   normalized beta gas, given a free-energy lower bound.
+* `TauCeti.Probability.le_liminf_betaGasMeasure_of_le_liminf_betaGasWeight`: given a free-energy
+  upper bound, a liminf bound for the unnormalized gas shifts to the normalized gas.
 * `TauCeti.Probability.le_liminf_betaGasMeasure_of_mem_nhds`: the local lower bound for the
   normalized beta gas at a measure with a bounded density, given a free-energy upper bound.
 * `TauCeti.Probability.tendsto_betaGasMeasure_compl`: given a free-energy lower bound at the
   minimum energy, the empirical measure converges in probability to the energy minimizers.
-* `TauCeti.Probability.tendsto_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two`: the
-  Gaussian free energy `N⁻² log Z_N → -(β / 2) (3 / 4)`.
+* `TauCeti.Probability.tendsto_coe_inv_sq_mul_log_betaGasPartitionFunction`: for a continuous
+  potential whose confinement term tends to infinity, the free energy
+  `N⁻² log Z_N → -(β / 2) inf E_V`.
+* `TauCeti.Probability.tendsto_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two` and
+  `TauCeti.Probability.le_liminf_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two`: the
+  Gaussian free energy `N⁻² log Z_N → -(β / 2) (3 / 4)` and its lower half.
 * `TauCeti.Probability.limsup_betaGasMeasure_sq_div_two_le_of_isClosed`: the closed-set upper
   bound for the normalized Gaussian beta gas, with rate `(β / 2) (inf_F E_V - 3 / 4)`.
 * `TauCeti.Probability.le_liminf_betaGasMeasure_sq_div_two_of_mem_nhds`: the local lower bound
@@ -77,7 +86,7 @@ variable {V : ℝ → ℝ} {β : ℝ}
 
 /-- Dividing the law of the empirical measure by a positive partition function subtracts the
 scaled free energy from the scaled logarithm of every mass. -/
-private theorem coe_mul_log_map_betaGasMeasure (e : ℝ≥0) {n : ℕ}
+theorem coe_mul_log_map_betaGasMeasure (e : ℝ≥0) {n : ℕ}
     (hpos : 0 < betaGasPartitionFunction (n + 1) β V) (A : Set (ProbabilityMeasure ℝ)) :
     ((e : ℝ) : EReal) * ENNReal.log ((betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype A) =
       -(((e : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))) +
@@ -133,6 +142,34 @@ theorem limsup_betaGasMeasure_le_of_isClosed (hV : LowerSemicontinuous V)
     (.inl (ne_top_of_le_ne_top (EReal.coe_ne_top _) hzle))).trans
     ((add_le_add hzle hW).trans_eq (add_comm _ _))
 
+/-- **Normalizing a lower bound.** Let the weights of `N = n + 1` particles be eventually
+integrable, and let the free energy satisfy `limsup N⁻² log Z_N ≤ -(β / 2) m`. Then a lower bound
+`L` for the liminf rate at speed `N²` of a set `U` under the unnormalized gas gives the lower bound
+`L + (β / 2) m` under the beta-gas probability measure. -/
+theorem le_liminf_betaGasMeasure_of_le_liminf_betaGasWeight {m : ℝ}
+    (hZ : limsup (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+        ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))) atTop ≤
+      ((-(β / 2) * m : ℝ) : EReal))
+    (hw : ∀ᶠ n : ℕ in atTop, Integrable (betaGasWeight (n + 1) β V))
+    {U : Set (ProbabilityMeasure ℝ)} {L : EReal}
+    (hL : L ≤ liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
+      ((volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
+        empiricalMeasureOfFintype U)) atTop) :
+    L + ((β / 2 * m : ℝ) : EReal) ≤
+      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+        ENNReal.log ((betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype U)) atTop := by
+  -- The free energies, scaled by the inverse speed.
+  set z : ℕ → EReal := fun n ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+    ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))
+  have hzle : ((β / 2 * m : ℝ) : EReal) ≤ liminf (fun n ↦ -z n) atTop := by
+    rw [← Pi.neg_def, EReal.liminf_neg,
+      ← neg_neg ((β / 2 * m : ℝ) : EReal), EReal.neg_le_neg_iff, ← EReal.coe_neg]
+    exact hZ.trans_eq (by ring_nf)
+  -- Dividing by the partition function subtracts the scaled free energy.
+  rw [liminf_congr (hw.mono fun n hn ↦ coe_mul_log_map_betaGasMeasure _
+    (betaGasPartitionFunction_pos_of_integrable _ _ _ hn) U)]
+  exact (add_comm _ _).trans_le ((add_le_add hzle hL).trans EReal.le_liminf_add)
+
 /-- **Local lower bound for the normalized beta gas at a measure with a bounded density.** Let `V`
 have kernel bounded below, let the weights of `N = n + 1` particles be eventually integrable, and
 let the free energy satisfy `limsup N⁻² log Z_N ≤ -(β / 2) m`. If a probability measure
@@ -149,18 +186,9 @@ theorem le_liminf_betaGasMeasure_of_mem_nhds {m : ℝ}
     {U : Set (ProbabilityMeasure ℝ)} (hU : U ∈ 𝓝 μ) :
     ((-(β / 2) : ℝ) : EReal) * logarithmicEnergy V μ + ((β / 2 * m : ℝ) : EReal) ≤
       liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log ((betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype U)) atTop := by
-  -- The free energies, scaled by the inverse speed.
-  set z : ℕ → EReal := fun n ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-    ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))
-  have hzle : ((β / 2 * m : ℝ) : EReal) ≤ liminf (fun n ↦ -z n) atTop := by
-    rw [← Pi.neg_def, EReal.liminf_neg,
-      ← neg_neg ((β / 2 * m : ℝ) : EReal), EReal.neg_le_neg_iff, ← EReal.coe_neg]
-    exact hZ.trans_eq (by ring_nf)
-  rw [liminf_congr (hw.mono fun n hn ↦ coe_mul_log_map_betaGasMeasure _
-    (betaGasPartitionFunction_pos_of_integrable _ _ _ hn) U)]
-  exact (add_comm _ _).trans_le ((add_le_add hzle
-    (le_liminf_betaGasWeight_of_mem_nhds hc hμ ha hV hU)).trans EReal.le_liminf_add)
+        ENNReal.log ((betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype U)) atTop :=
+  le_liminf_betaGasMeasure_of_le_liminf_betaGasWeight hZ hw
+    (le_liminf_betaGasWeight_of_mem_nhds hc hμ ha hV hU)
 
 /-- **Convergence to the equilibrium measures.** Let `V` be a lower semicontinuous confining
 potential with `exp (-(β / 2) V)` integrable, let `m` be its minimum logarithmic energy, and let
@@ -179,9 +207,7 @@ theorem tendsto_betaGasMeasure_compl (hV : LowerSemicontinuous V)
     Tendsto (fun n : ℕ ↦ (betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype Uᶜ) atTop
       (𝓝 0) := by
   -- The kernel is bounded below, so the integrable weight forces `0 < β`.
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
-  have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel
-    (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)) hint
+  have hβ := pos_of_integrable_of_tendsto_logarithmicConfinement hconf hint
   -- The centred energy is a good rate function vanishing only at the minimizers.
   obtain ⟨r, hr0, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 <|
     (isGoodRateFunction_logarithmicEnergyRate hV hconf).biInf_pos hU.isClosed_compl
@@ -208,6 +234,18 @@ theorem tendsto_betaGasMeasure_compl (hV : LowerSemicontinuous V)
     (tendsto_inv_natCast_add_one_pow_atTop_nhds_zero two_ne_zero)
     ((limsup_betaGasMeasure_le_of_isClosed hV hconf hint hZ hU.isClosed_compl).trans_lt hlt)
 
+/-- **Free energy of a continuous potential.** For a continuous potential `V` whose confinement
+term tends to infinity, with `exp (-(β / 2) V)` integrable, the partition functions of `N = n + 1`
+particles satisfy `N⁻² log Z_N → -(β / 2) inf E_V`. -/
+theorem tendsto_coe_inv_sq_mul_log_betaGasPartitionFunction (hV : Continuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
+    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) :
+    Tendsto (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+      ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))) atTop
+      (𝓝 (((-(β / 2) : ℝ) : EReal) * ⨅ μ, logarithmicEnergy V μ)) :=
+  tendsto_of_le_liminf_of_limsup_le (le_liminf_log_betaGasPartitionFunction hV hconf hint)
+    (limsup_log_betaGasPartitionFunction_le hV.lowerSemicontinuous hconf hint)
+
 /-- **Gaussian free energy.** For the quadratic potential `V x = x ^ 2 / 2` and `0 < β`, the
 partition functions of `N = n + 1` particles satisfy `N⁻² log Z_N → -(β / 2) (3 / 4)`; here
 `3 / 4` is the minimum logarithmic energy, attained by the standard semicircle law. -/
@@ -216,11 +254,20 @@ theorem tendsto_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two (hβ : 0 
       ENNReal.log (ENNReal.ofReal
         (betaGasPartitionFunction (n + 1) β fun x ↦ x ^ 2 / 2))) atTop
       (𝓝 ((-(β / 2) * (3 / 4) : ℝ) : EReal)) := by
-  refine tendsto_of_le_liminf_of_limsup_le
-    (le_liminf_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two hβ)
-    ((limsup_log_betaGasPartitionFunction_le lowerSemicontinuous_sq_div_two
-      tendsto_logarithmicConfinement_sq_div_two (integrable_exp_neg_mul_sq_div_two hβ)).trans_eq ?_)
-  rw [iInf_logarithmicEnergy_sq_div_two, ← EReal.coe_mul]
+  have h := tendsto_coe_inv_sq_mul_log_betaGasPartitionFunction (β := β) (by fun_prop)
+    tendsto_logarithmicConfinement_sq_div_two (integrable_exp_neg_mul_sq_div_two hβ)
+  rwa [iInf_logarithmicEnergy_sq_div_two, ← EReal.coe_mul] at h
+
+/-- **Gaussian free-energy lower bound.** For the quadratic potential `V x = x ^ 2 / 2` and
+`0 < β`, the partition functions of `N = n + 1` particles satisfy
+`liminf N⁻² log Z_N ≥ -(β / 2) (3 / 4)`; here `3 / 4` is the minimum logarithmic energy
+(`TauCeti.Probability.iInf_logarithmicEnergy_sq_div_two`). -/
+theorem le_liminf_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two (hβ : 0 < β) :
+    ((-(β / 2) * (3 / 4) : ℝ) : EReal) ≤
+      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+        ENNReal.log (ENNReal.ofReal
+          (betaGasPartitionFunction (n + 1) β fun x ↦ x ^ 2 / 2))) atTop :=
+  (tendsto_coe_inv_sq_mul_log_betaGasPartitionFunction_sq_div_two hβ).liminf_eq.ge
 
 /-- **Closed-set upper bound for the normalized Gaussian beta gas.** For the quadratic potential
 `V x = x ^ 2 / 2` and `0 < β`, the law of the empirical measure under the beta-gas probability

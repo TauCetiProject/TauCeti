@@ -36,12 +36,16 @@ structure theorems on homogenization and partial derivatives are stated in terms
   circuit exactly when each entry is such a step of a straight-line program.
 * `TauCeti.Circuit.exists_val_extend`: extending a circuit by further steps of a straight-line
   program.
-* `TauCeti.Circuit.exists_val_append`, `TauCeti.Circuit.exists_val_snoc`: concatenating two
-  circuits, and appending one gate to a circuit.
+* `TauCeti.Circuit.snoc`: appending one gate to a circuit, keeping its gates and values.
+* `TauCeti.Circuit.exists_val_append`: concatenating two circuits.
 * `TauCeti.Computes.mono`, `TauCeti.Computes.gate₂`, `TauCeti.Computes.add`,
   `TauCeti.Computes.mul`, `TauCeti.Computes.aeval`: padding, a binary gate applied to two
   computed polynomials, sums and products, and substitution of variables and constants for the
   variables.
+* `TauCeti.Computes.neg`, `TauCeti.Computes.sub`: over a commutative ring, negations and
+  differences, by way of the constant `-1`.
+* `Finset.computes_sum`, `Finset.computes_prod`: gate counts for finite sums and
+  products of computed polynomials.
 * `TauCeti.exists_computes`, `TauCeti.exists_computesAll`: every polynomial, and every finite
   family of polynomials, is computed by some circuit.
 * `TauCeti.Computes.totalDegree_le`: a polynomial computed with `s` gates has total degree at
@@ -265,20 +269,44 @@ theorem exists_val_append (c₁ : Circuit V R s) (c₂ : Circuit V R t) :
   · rw [hc, Fin.val_castAdd, hl₁]
   · rw [hc, Fin.val_natAdd, hl₂, seq_lt]
 
-/-- Appending one gate `g` to a circuit with `s` gates gives a circuit with `s + 1` gates with
-the same values below `s` and the value of `g` at the last position. -/
-theorem exists_val_snoc (c : Circuit V R s) (g : Gate V R s) :
-    ∃ c' : Circuit V R (s + 1), (∀ k, c'.val (Fin.castSucc k) = c.val k) ∧
-      c'.val (Fin.last s) = g.eval c.val := by
-  set l : ℕ → MvPolynomial V R := fun k ↦ if k < s then c.seq k else g.eval c.val with hl
-  have hl₁ (k : Fin s) : l k = c.val k := by simp [hl, seq_lt]
-  have hls : l s = g.eval c.val := by simp [hl]
-  obtain ⟨c', hc'⟩ := c.exists_val_extend (t := s + 1) hl₁ fun k hks hk ↦ by
-    obtain rfl : k = s := by omega
-    exact Gate.exists_eval_eq_iff.mp ⟨g, by rw [hls]; exact congrArg g.eval (funext hl₁)⟩
-  refine ⟨c', fun k ↦ ?_, ?_⟩
-  · rw [hc', Fin.val_castSucc, hl₁]
-  · rw [hc', Fin.val_last, hls]
+/-- The circuit with `s + 1` gates obtained by appending the gate `g` to a circuit with `s`
+gates: its gate at `Fin.castSucc k` is `c k`, and its last gate is `g`. -/
+def snoc (c : Circuit V R s) (g : Gate V R s) : Circuit V R (s + 1) :=
+  Fin.snoc (α := fun k ↦ Gate V R k) c g
+
+omit [CommSemiring R] in
+@[simp]
+theorem snoc_castSucc (c : Circuit V R s) (g : Gate V R s) (k : Fin s) :
+    c.snoc g k.castSucc = c k :=
+  Fin.snoc_castSucc (α := fun k ↦ Gate V R k) ..
+
+omit [CommSemiring R] in
+@[simp]
+theorem snoc_last (c : Circuit V R s) (g : Gate V R s) : c.snoc g (Fin.last s) = g :=
+  Fin.snoc_last (α := fun k ↦ Gate V R k) ..
+
+/-- Appending a gate keeps the values at the earlier positions. -/
+@[simp]
+theorem val_snoc_castSucc (c : Circuit V R s) (g : Gate V R s) (k : Fin s) :
+    (c.snoc g).val k.castSucc = c.val k := by
+  induction k using WellFoundedLT.induction with
+  | ind k ih =>
+    rw [val_apply, val_apply c k, snoc_castSucc]
+    exact congrArg (c k).eval (funext fun i ↦ ih (Fin.castLT i (i.isLt.trans k.isLt)) i.isLt)
+
+/-- The value at the appended position is the value of the appended gate on the values of the
+circuit. -/
+@[simp]
+theorem val_snoc_last (c : Circuit V R s) (g : Gate V R s) :
+    (c.snoc g).val (Fin.last s) = g.eval c.val := by
+  rw [val_apply, snoc_last]
+  exact congrArg g.eval (funext fun i ↦ c.val_snoc_castSucc g i)
+
+/-- Appending a gate keeps every value of the circuit among the values. -/
+theorem range_val_subset_range_val_snoc (c : Circuit V R s) (g : Gate V R s) :
+    Set.range c.val ⊆ Set.range (c.snoc g).val := by
+  rintro _ ⟨k, rfl⟩
+  exact ⟨k.castSucc, c.val_snoc_castSucc g k⟩
 
 /-- The value at position `k` of a circuit has total degree at most `2 ^ k`. -/
 theorem totalDegree_val_le (c : Circuit V R s) (k : Fin s) :
@@ -435,8 +463,8 @@ theorem Computes.gate₂ (hf : Computes f s) (hg : Computes g t)
   obtain ⟨c₁, k₁, rfl⟩ := hf
   obtain ⟨c₂, k₂, rfl⟩ := hg
   obtain ⟨c, hc₁, hc₂⟩ := c₁.exists_val_append c₂
-  obtain ⟨c', -, hc'⟩ := c.exists_val_snoc (op (Fin.castAdd t k₁) (Fin.natAdd s k₂))
-  exact ⟨c', Fin.last _, by rw [hc', hop, hc₁, hc₂]⟩
+  exact ⟨c.snoc (op (Fin.castAdd t k₁) (Fin.natAdd s k₂)), Fin.last _,
+    by rw [Circuit.val_snoc_last, hop, hc₁, hc₂]⟩
 
 /-- If `f` is computed with `s` gates and `g` with `t` gates, then `f + g` is computed with
 `s + t + 1` gates. -/
@@ -449,6 +477,32 @@ theorem Computes.add (hf : Computes f s) (hg : Computes g t) :
 theorem Computes.mul (hf : Computes f s) (hg : Computes g t) :
     Computes (f * g) (s + t + 1) :=
   hf.gate₂ hg .mul (· * ·) Gate.eval_mul
+
+/-- If each `f i`, `i ∈ s`, is computed with `t i` gates, then `∑ i ∈ s, f i` is computed with
+`∑ i ∈ s, (t i + 1) + 1` gates: the constant `0`, then one addition per member. -/
+theorem _root_.Finset.computes_sum {ι : Type*} (s : Finset ι) {f : ι → MvPolynomial V R}
+    {t : ι → ℕ} (h : ∀ i ∈ s, Computes (f i) (t i)) :
+    Computes (∑ i ∈ s, f i) (∑ i ∈ s, (t i + 1) + 1) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using computes_C (V := V) (0 : R)
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact ((h a (s.mem_insert_self a)).add (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))).mono
+      (by omega)
+
+/-- If each `f i`, `i ∈ s`, is computed with `t i` gates, then `∏ i ∈ s, f i` is computed with
+`∑ i ∈ s, (t i + 1) + 1` gates: the constant `1`, then one multiplication per member. -/
+theorem _root_.Finset.computes_prod {ι : Type*} (s : Finset ι) {f : ι → MvPolynomial V R}
+    {t : ι → ℕ} (h : ∀ i ∈ s, Computes (f i) (t i)) :
+    Computes (∏ i ∈ s, f i) (∑ i ∈ s, (t i + 1) + 1) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using computes_C (V := V) (1 : R)
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.sum_insert ha]
+    exact ((h a (s.mem_insert_self a)).mul (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))).mono
+      (by omega)
 
 /-- Every polynomial is computed by some circuit. -/
 theorem exists_computes (f : MvPolynomial V R) : ∃ s, Computes f s := by
@@ -509,5 +563,23 @@ theorem Computes.totalDegree_le (hf : Computes f s) : f.totalDegree ≤ 2 ^ (s -
   exact (c.totalDegree_val_le k).trans (Nat.pow_le_pow_right two_pos (by omega))
 
 end Computes
+
+section CommRing
+
+variable {V : Type u} {R : Type v} [CommRing R] {f g : MvPolynomial V R} {s t : ℕ}
+
+/-- If `f` is computed with `s` gates, then `-f` is computed with `s + 2` gates: multiply by the
+constant `-1`. -/
+theorem Computes.neg (hf : Computes f s) : Computes (-f) (s + 2) := by
+  have h := (computes_C (V := V) (-1 : R)).mul hf
+  rwa [map_neg, map_one, neg_one_mul, add_comm 1 s] at h
+
+/-- If `f` is computed with `s` gates and `g` with `t` gates, then `f - g` is computed with
+`s + t + 3` gates: add `f` to the product of `g` by the constant `-1`. -/
+theorem Computes.sub (hf : Computes f s) (hg : Computes g t) : Computes (f - g) (s + t + 3) := by
+  rw [sub_eq_add_neg]
+  exact hf.add hg.neg
+
+end CommRing
 
 end TauCeti
