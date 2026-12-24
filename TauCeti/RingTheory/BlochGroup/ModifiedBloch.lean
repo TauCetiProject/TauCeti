@@ -179,37 +179,35 @@ theorem map_projFiveTerm (f : F →+* F') (X Y : OnePoint F) :
 
 end Map
 
-/-- The finite points in `TauCeti.lift_projFiveTerm_eq_zero`, given also the values
-`g((1 - x)⁻¹) = g(x) - g(0)` on the orbit of `x` under inversion and `z ↦ 1 - z`. -/
+/-- The finite points in `TauCeti.lift_projFiveTerm_eq_zero`. Here `(0, 0)` and `(1, 1)` need not be
+excluded. -/
 private theorem lift_projFiveTerm_coe_coe_eq_zero {G : Type*} [AddCommGroup G]
     {g : OnePoint F → G}
     (h1 : g ((1 : F) : OnePoint F) = 0) (hinfty : g ∞ = -g ((0 : F) : OnePoint F))
     (hinv : ∀ x : F, x ≠ 0 → x ≠ 1 → g ((x⁻¹ : F) : OnePoint F) = -g (x : OnePoint F))
     (hsub : ∀ x : F, x ≠ 0 → x ≠ 1 →
       g ((1 - x : F) : OnePoint F) = g ((0 : F) : OnePoint F) - g (x : OnePoint F))
-    (hinvsub : ∀ x : F, x ≠ 0 → x ≠ 1 →
-      g (((1 - x)⁻¹ : F) : OnePoint F) = g (x : OnePoint F) - g ((0 : F) : OnePoint F))
     (h₅ : ∀ x y : F, IsFiveTermAdmissible x y →
       g (x : OnePoint F) - g (y : OnePoint F) + g ((y * x⁻¹ʳ : F) : OnePoint F) -
         g (((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ : F) : OnePoint F) +
         g (((1 - x) * (1 - y)⁻¹ʳ : F) : OnePoint F) = 0)
-    {x y : F} (h : IsProjFiveTermAdmissible (x : OnePoint F) y) :
-    FreeAddCommGroup.lift g (projFiveTerm x y) = 0 := by
+    (x y : F) : FreeAddCommGroup.lift g (projFiveTerm x y) = 0 := by
   have hne {z : F} (hz : z ≠ 1) : 1 - z ≠ 0 := sub_ne_zero.2 (Ne.symm hz)
-  rw [isProjFiveTermAdmissible_iff] at h
   -- The degenerate pairs: `y ∈ {0, 1}`, `x ∈ {0, 1}` or `x = y`.
   rcases eq_or_ne y 0 with rfl | hy
   · rcases eq_or_ne x 1 with rfl | hx1
     · simp [projFiveTerm, h1]
-    have hx : x ≠ 0 := by rintro rfl; simp at h
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp [projFiveTerm, h1]
     simp [projFiveTerm, hx, hsub x hx hx1]
   rcases eq_or_ne y 1 with rfl | hy1
   · rcases eq_or_ne x 0 with rfl | hx
     · simp [projFiveTerm, h1, hinfty]
-    have hx1 : x ≠ 1 := by rintro rfl; simp at h
+    rcases eq_or_ne x 1 with rfl | hx1
+    · simp [projFiveTerm, h1]
     simp [projFiveTerm, hx, hinv x hx hx1, h1]
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [projFiveTerm, hy, hne hy1, hinvsub y hy hy1]
+  · simp [projFiveTerm, hy, hne hy1, hinv _ (hne hy1) (by simpa using hy), hsub y hy hy1]
   rcases eq_or_ne x 1 with rfl | hx1
   · simp [projFiveTerm, hy, hne hy1, one_sub_inv_ne_zero hy1, h1]
   rcases eq_or_ne x y with rfl | hxy
@@ -234,14 +232,10 @@ theorem lift_projFiveTerm_eq_zero {G : Type*} [AddCommGroup G] {g : OnePoint F �
         g (((1 - x) * (1 - y)⁻¹ʳ : F) : OnePoint F) = 0)
     {X Y : OnePoint F} (h : IsProjFiveTermAdmissible X Y) :
     FreeAddCommGroup.lift g (projFiveTerm X Y) = 0 := by
-  have hne {z : F} (hz : z ≠ 1) : 1 - z ≠ 0 := sub_ne_zero.2 (Ne.symm hz)
-  -- The values at the other points of the orbit of `x` under the inversion and `z ↦ 1 - z`.
+  -- The value at `1 - x⁻¹`, from the laws for inversion and `z ↦ 1 - z`.
   have hsubinv {x : F} (hx : x ≠ 0) (hx1 : x ≠ 1) :
       g ((1 - x⁻¹ : F) : OnePoint F) = g ((0 : F) : OnePoint F) + g (x : OnePoint F) := by
     rw [hsub _ (inv_ne_zero hx) (inv_ne_one.2 hx1), hinv x hx hx1, sub_neg_eq_add]
-  have hinvsub (x : F) (hx : x ≠ 0) (hx1 : x ≠ 1) :
-      g (((1 - x)⁻¹ : F) : OnePoint F) = g (x : OnePoint F) - g ((0 : F) : OnePoint F) := by
-    rw [hinv _ (hne hx1) (by simpa using hx), hsub x hx hx1, neg_sub]
   -- The pairs with `∞`, then the finite points.
   induction X using OnePoint.rec with
   | infty =>
@@ -257,7 +251,7 @@ theorem lift_projFiveTerm_eq_zero {G : Type*} [AddCommGroup G] {g : OnePoint F �
       simp only [projFiveTerm, coe_projDiv_infty, map_some, sub_zero, ne_eq, hy,
         not_false_eq_true, coe_projDiv_coe, one_div, one_sub_inv_ne_zero hy1, map_infty,
         infty_projDiv, map_add, map_sub, lift_apply_of, hinfty,
-        hinvsub _ (inv_ne_zero hy) (inv_ne_one.2 hy1), hinv y hy hy1]
+        hinv _ (one_sub_inv_ne_zero hy1) (by simpa using hy), hsubinv hy hy1]
       abel
   | coe x =>
     induction Y using OnePoint.rec with
@@ -270,7 +264,7 @@ theorem lift_projFiveTerm_eq_zero {G : Type*} [AddCommGroup G] {g : OnePoint F �
       rcases eq_or_ne x 1 with rfl | hx1
       · simp [projFiveTerm, h1]
       simp [projFiveTerm, hx, hsubinv hx hx1]
-    | coe y => exact lift_projFiveTerm_coe_coe_eq_zero h1 hinfty hinv hsub hinvsub h₅ h
+    | coe y => exact lift_projFiveTerm_coe_coe_eq_zero h1 hinfty hinv hsub h₅ x y
 
 /-! ### The boundary -/
 
@@ -329,9 +323,21 @@ theorem projBoundary_of_coe_one_sub (x : F) :
   rw [projBoundary_of_coe, projBoundary_of_coe, eq_neg_iff_add_eq_zero, add_comm, h]
 
 /-- **Every extended five-term element is a cycle** of the boundary of the projective
-presentation. -/
-theorem projBoundary_projFiveTerm {X Y : OnePoint F} (h : IsProjFiveTermAdmissible X Y) :
+presentation. This includes the pairs `(0, 0)`, `(1, 1)` and `(∞, ∞)`, which are not admissible:
+with the value `∞` of `OnePoint.projDiv` at indeterminate quotients, all five symbols are then among
+`[0]`, `[1]` and `[∞]`. -/
+theorem projBoundary_projFiveTerm (X Y : OnePoint F) :
     projBoundary F (projFiveTerm X Y) = 0 := by
+  by_cases h : IsProjFiveTermAdmissible X Y
+  swap
+  · rw [isProjFiveTermAdmissible_iff, Classical.not_imp] at h
+    obtain ⟨rfl, h⟩ := h
+    rcases eq_or_ne X ((0 : F) : OnePoint F) with rfl | h0
+    · simp [projFiveTerm]
+    rcases eq_or_ne X ((1 : F) : OnePoint F) with rfl | h1
+    · simp [projFiveTerm]
+    obtain rfl : X = ∞ := by simpa [h0, h1] using h
+    simp [projFiveTerm]
   have hlift : projBoundary F = FreeAddCommGroup.lift fun X => projBoundary F (of X) :=
     lift_ext _ _ fun X => by rw [lift_apply_of]
   rw [hlift]
@@ -365,7 +371,7 @@ theorem projFiveTermRelations_le_iff {H : AddSubgroup (FreeAddCommGroup (OnePoin
 /-- The extended five-term relations are cycles: `C ≤ ker d`. -/
 theorem projFiveTermRelations_le_ker_projBoundary :
     projFiveTermRelations F ≤ (projBoundary F).ker :=
-  projFiveTermRelations_le_iff.2 fun _ _ h => projBoundary_projFiveTerm h
+  projFiveTermRelations_le_iff.2 fun X Y _ => projBoundary_projFiveTerm X Y
 
 variable (F) in
 /-- The *extended pre-Bloch group* `ℤ[ℙ¹(F)] / C`: the free abelian group on the projective line

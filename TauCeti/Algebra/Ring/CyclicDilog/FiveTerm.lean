@@ -195,13 +195,26 @@ private theorem cyclicDilog_kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy 
     (1 - (y / x) ^ n) * (x / z) ^ n * (-1) ^ n * y ^ (n * (n - 1) / 2) * cyclicDilog n ζ 1 *
       cyclicDilog n ζ (x / (y * z)) * q3
 
+/-- At a point `(x, y, z)` of the hypersurface with `x ^ n ≠ y ^ n`, neither `z ^ n` nor
+`(y * z / x) ^ n` is `1`. -/
+private theorem pow_ne_one_and_mul_div_pow_ne_one (hxy : x ^ n ≠ y ^ n)
+    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) : z ^ n ≠ 1 ∧ (y * z / x) ^ n ≠ 1 := by
+  have hzn : z ^ n ≠ 1 := fun h ↦ hxy (by linear_combination hrel - (1 - y ^ n) * h)
+  refine ⟨hzn, ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hn : n ≠ 0 := by rintro rfl; simp at hxy
+    simp [hn]
+  rw [div_pow, mul_pow, ne_eq, div_eq_one_iff_eq (pow_ne_zero n hx)]
+  exact fun h ↦ hzn (by linear_combination hrel + h)
+
 /-- The Kashaev–Mangazeev–Stroganov identity in terms of Kummer values. -/
 private theorem kummerValue_kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0)
-    (hxn : x ^ n ≠ 1) (hxy : x ^ n ≠ y ^ n) (hzn : z ^ n ≠ 1) (hwn : (y * z / x) ^ n ≠ 1)
+    (hxn : x ^ n ≠ 1) (hxy : x ^ n ≠ y ^ n)
     (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     kummerValue n ζ x⁻¹ * kummerValue n ζ y * kummerValue n ζ z⁻¹ =
       powerClassHom Eˣ n (Units.mk0 y hy) ^ (n * (n - 1) / 2) * kummerValue n ζ (y / x) *
         kummerValue n ζ (x / (y * z)) := by
+  obtain ⟨hzn, hwn⟩ := pow_ne_one_and_mul_div_pow_ne_one hxy hrel
   have hz := ne_zero_of_one_sub_pow_mul_pow_eq hxn hrel
   have hyn : y ^ n ≠ 1 := fun h ↦ hxn (by linear_combination hrel + z ^ n * h)
   have hD1 := cyclicDilog_one_ne_zero hζ
@@ -252,11 +265,8 @@ theorem kummerValue_fiveTerm (hζ : ζ ^ n = 1) (hx : x ≠ 0) (hxn : x ^ n ≠ 
     rw [zero_mul, zero_div, div_mul_cancel, div_mul_eq_mul_div,
       kummerValue_mul_kummerValue_of_pow_add_pow_eq_one hζ (by rw [hrel]; ring), div_self']
   have hz := ne_zero_of_one_sub_pow_mul_pow_eq hxn hrel
-  have hzn : z ^ n ≠ 1 := fun h ↦ hxy (by linear_combination hrel - (1 - y ^ n) * h)
-  have hwn : (y * z / x) ^ n ≠ 1 := by
-    rw [div_pow, mul_pow, ne_eq, div_eq_one_iff_eq (pow_ne_zero n hx)]
-    exact fun h ↦ hzn (by linear_combination hrel + h)
-  have key := kummerValue_kms hp hx hy hxn hxy hzn hwn hrel
+  obtain ⟨hzn, hwn⟩ := pow_ne_one_and_mul_div_pow_ne_one hxy hrel
+  have key := kummerValue_kms hp hx hy hxn hxy hrel
   have ix := kummerValue_mul_kummerValue_inv hp (Units.mk0 x hx) hxn
   have hT := kummerValue_mul_kummerValue_inv_sq hζ (Units.mk0 x hx)
   rw [ix, inv_pow, inv_eq_one, sq] at hT
