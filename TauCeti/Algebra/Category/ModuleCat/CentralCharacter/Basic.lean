@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Colimits
+public import TauCeti.Algebra.Category.ModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Inf
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
