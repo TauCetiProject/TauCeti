@@ -275,7 +275,7 @@ theorem quantumInteger_natCast_eq_sum {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) 
   rw [Finset.sum_congr rfl hterm, quantumInteger, div_eq_iff hq, geom_sum₂_mul]
   simp only [zpow_neg, zpow_natCast, inv_pow]
 
-/-- The geometric sum `∑_(i ≤ n) q^(2i)` is `q^n [n + 1]_q`. -/
+/-- If `q - q⁻¹ ≠ 0`, then the geometric sum `∑_(i ≤ n) q^(2i)` is `q^n [n + 1]_q`. -/
 theorem sum_range_pow_two_mul_eq_pow_mul_quantumInteger {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     ∑ i ∈ Finset.range (n + 1), q ^ (2 * i) = q ^ n * quantumInteger q ((n : ℤ) + 1) := by
   have hq0 := ne_zero_of_sub_inv_ne_zero hq
@@ -287,6 +287,19 @@ theorem sum_range_pow_two_mul_eq_pow_mul_quantumInteger {q : K} (hq : q - q⁻¹
   congr 1
   push_cast
   ring
+
+/-- If `q - q⁻¹ ≠ 0`, then `∑ k ≤ n, q^(-2k) = q⁻ⁿ [n + 1]_q`. This is the form of
+`sum_range_pow_two_mul_eq_pow_mul_quantumInteger` with negative exponents. -/
+theorem sum_range_zpow_neg_two_pow_eq_zpow_neg_mul_quantumInteger {q : K}
+    (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), (q ^ (-2 : ℤ)) ^ k =
+      q ^ (-n : ℤ) * quantumInteger q ((n : ℤ) + 1) := by
+  have hq' : q⁻¹ - q⁻¹⁻¹ ≠ 0 := by rwa [inv_inv, ← neg_sub, neg_ne_zero]
+  have h := sum_range_pow_two_mul_eq_pow_mul_quantumInteger hq' n
+  rw [quantumInteger_inv, inv_pow, ← zpow_natCast, ← zpow_neg] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [pow_mul, inv_pow, zpow_neg, zpow_ofNat]
 
 /-- The symmetric quantum integers satisfy the usual three-term recurrence. -/
 theorem quantumInteger_add_one (q : K) (r : ℤ) :
