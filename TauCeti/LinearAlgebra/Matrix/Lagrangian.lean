@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
@@ -85,25 +85,13 @@ theorem mem_span_range_col_of_forall_dotProduct_eq_zero [DecidableEq n] [Finite 
     {A : Matrix n n K} (hA : IsUnit A.det) {k : Matrix n p K} {x : n → K}
     (hx : ∀ w, (kᴴ * A) *ᵥ w = 0 → star x ⬝ᵥ A *ᵥ w = 0) :
     x ∈ Submodule.span K (Set.range k.col) := by
-  classical
   have := Fintype.ofFinite p
-  -- The functional `star x ⬝ᵥ A *ᵥ ·` vanishes on the common kernel of the rows of `kᴴ A`, so it
-  -- is a combination `c ᵥ* (kᴴ A)` of them.
-  let F : (n → K) →ₗ[K] K :=
-    { toFun w := star x ⬝ᵥ A *ᵥ w
-      map_add' v w := by simp only [mulVec_add, dotProduct_add]
-      map_smul' a w := by simp only [mulVec_smul, dotProduct_smul, RingHom.id_apply] }
-  have h : ⨅ i, LinearMap.ker ((LinearMap.proj i).comp (kᴴ * A).mulVecLin) ≤ LinearMap.ker F :=
-    fun w hw ↦ hx w <| funext fun i ↦ (Submodule.mem_iInf _).1 hw i
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 (mem_span_of_iInf_ker_le_ker h)
-  have hrow : star x ᵥ* A = (c ᵥ* kᴴ) ᵥ* A := dotProduct_eq _ _ fun w ↦ by
-    have h := congr($hc w)
-    rw [← dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec]
-    exact h.symm.trans (by simp [LinearMap.sum_apply, dotProduct])
-  rw [← range_mulVecLin]
-  refine ⟨star c, star_injective ?_⟩
-  rw [mulVecLin_apply, star_mulVec, star_star]
-  exact (vecMul_injective_of_isUnit ((isUnit_iff_isUnit_det A).2 hA) hrow).symm
+  -- By the Fredholm alternative, test against every `z` with `z ᵥ* k = 0`, using `w = A⁻¹ star z`.
+  rw [← range_mulVecLin, mem_range_mulVecLin_iff_forall_vecMul_eq_zero]
+  intro z hz
+  have h := hx (A⁻¹ *ᵥ star z) (by
+    rw [mulVec_mulVec, mul_nonsing_inv_cancel_right _ _ hA, ← star_vecMul, hz, star_zero])
+  rwa [mulVec_mulVec, mul_nonsing_inv _ hA, one_mulVec, star_dotProduct_star, star_eq_zero] at h
 
 end Field
 
