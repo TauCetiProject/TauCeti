@@ -292,24 +292,6 @@ theorem kernelExpansion_single (S : ι → X × Bool) [DecidableEq ι] (i : ι) 
     kernelExpansion H S (Pi.single i t) = (t * labelSign (S i).2) • RKHS.kerFun H (S i).1 1 := by
   rw [kernelExpansion, Fintype.linearCombination_apply_single, smul_smul]
 
-/-- Moving one coordinate of a dual point changes the dual objective by a concave quadratic in
-the step. -/
-theorem kernelDual_add_single (S : ι → X × Bool) [DecidableEq ι] (α : ι → ℝ) (i : ι) (t : ℝ) :
-    kernelDual H S (α + Pi.single i t) = kernelDual H S α +
-      (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1) * t -
-        t ^ 2 * ‖RKHS.kerFun H (S i).1 1‖ ^ 2 / 2 := by
-  rw [kernelDual_eq_add_sum_sub_norm_sq S α, add_sub_cancel_left, kernelExpansion_single]
-  -- Only the term `j = i` of the linear part survives.
-  have hs : ∑ j, (1 - labelSign (S j).2 * kernelExpansion H S α (S j).1) *
-      ((α + Pi.single i t : ι → ℝ) j - α j) =
-      (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1) * t := by
-    simp only [Pi.add_apply, add_sub_cancel_left, Pi.single_apply, mul_ite, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  have hn : ‖(t * labelSign (S i).2) • RKHS.kerFun H (S i).1 1‖ ^ 2 =
-      t ^ 2 * ‖RKHS.kerFun H (S i).1 1‖ ^ 2 := by
-    simp [norm_smul, mul_pow, abs_labelSign]
-  rw [hs, hn]
-
 /-- Moving a dual point along a direction `d` changes the dual objective by a concave quadratic
 in the step. -/
 theorem kernelDual_add_smul (S : ι → X × Bool) (α d : ι → ℝ) (t : ℝ) :
@@ -322,6 +304,17 @@ theorem kernelDual_add_smul (S : ι → X × Bool) (α d : ι → ℝ) (t : ℝ)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_sub_cancel_left]
   ring
+
+/-- Moving one coordinate of a dual point changes the dual objective by a concave quadratic in
+the step. -/
+theorem kernelDual_add_single (S : ι → X × Bool) [DecidableEq ι] (α : ι → ℝ) (i : ι) (t : ℝ) :
+    kernelDual H S (α + Pi.single i t) = kernelDual H S α +
+      (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1) * t -
+        t ^ 2 * ‖RKHS.kerFun H (S i).1 1‖ ^ 2 / 2 := by
+  have h := kernelDual_add_smul (H := H) S α (Pi.single i 1) t
+  rw [← Pi.single_smul', smul_eq_mul, mul_one] at h
+  simpa [kernelExpansion_single, Pi.single_apply, norm_smul, mul_pow, abs_labelSign,
+    mul_comm t] using h
 
 /-- A maximizer of the dual objective on the box satisfies complementary slackness: moving one
 coordinate inside the box does not increase the dual objective. -/
