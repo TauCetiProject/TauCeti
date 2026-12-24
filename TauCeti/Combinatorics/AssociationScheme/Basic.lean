@@ -287,7 +287,7 @@ theorem card_mul_intersectionNumber (i j k : Fin (d + 1)) :
     exact_mod_cast h0
 
 /-- Summing a matrix that is constant on class `k` against `A_k`. -/
-private theorem sum_adjMat_mul_of_eq {k : Fin (d + 1)} {f : X → X → ℝ} {c : ℝ}
+theorem sum_adjMat_mul_of_eq {k : Fin (d + 1)} {f : X → X → ℝ} {c : ℝ}
     (hf : ∀ x y, rel x y = k → f x y = c) :
     ∑ x, ∑ y, adjMat rel k x y * f x y = #{p : X × X | rel p.1 p.2 = k} * c := by
   have : ∀ x y, adjMat rel k x y * f x y = (if rel x y = k then 1 else 0) * c := by

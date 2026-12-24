@@ -44,20 +44,6 @@ variable {X : Type*} [Fintype X] {d : ℕ} {rel : X → X → Fin (d + 1)}
 
 variable [DecidableEq X]
 
-private theorem exists_posSemidef_inner_adjMat_eq_vecMul (h : IsAssocScheme rel)
-    (hE : IsPrimitiveIdempotents rel E) {b : Fin (d + 1) → ℝ} (hb : ∀ j, 0 ≤ b j) :
-    ∃ B ∈ bmAlgebra rel, B.PosSemidef ∧
-      (fun i ↦ ⟪adjMat rel i, B⟫) = b ᵥ* eigenmatrix rel E := by
-  refine ⟨∑ j, (b j / (E j).trace) • E j, ?_, ?_, ?_⟩
-  · exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hE.mem_bmAlgebra j)
-  · exact posSemidef_sum _ fun j _ ↦
-      (hE.posSemidef h j).smul (div_nonneg (hb j) (hE.posSemidef h j).trace_nonneg)
-  · rw [inner_adjMat_eq_vecMul_eigenmatrix h hE]
-    congr 1
-    funext j
-    simp [Finset.mul_sum, hE.complete.toOrthogonalIdempotents.mul_eq,
-      trace_smul, hE.trace_ne_zero]
-
 /-- A vector is realized as the class sums of a positive semidefinite matrix vanishing
 on the edges of the class graph exactly when it vanishes on the selected nonzero
 classes and its transform by the second eigenmatrix is nonnegative. No trace
@@ -71,7 +57,7 @@ theorem exists_posSemidef_classGraph_iff (h : IsAssocScheme rel)
   · rintro ⟨B, hB, hR, rfl⟩
     constructor
     · intro i hi hi0
-      refine inner_adjMat_eq_zero_of_forall B i fun x y hxy ↦ hR x y ?_
+      refine inner_adjMat_eq_zero_of_forall rel B i fun x y hxy ↦ hR x y ?_
       exact (h.classGraph_adj R x y).2
         ⟨fun he ↦ hi0 (hxy.symm.trans ((h.rel_eq_zero_iff x y).2 he)), hxy.symm ▸ hi⟩
     · intro j
