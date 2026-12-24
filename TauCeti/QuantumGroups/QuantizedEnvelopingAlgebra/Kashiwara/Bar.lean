@@ -6,31 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.FieldExtension
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseParameter
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar
 
 /-!
-# Bar involutions of the quantized enveloping algebra
+# Kashiwara's bar involution
 
-An involution of the coefficient field carrying the nonzero quantum parameter to its inverse
-induces two semilinear involutions of the quantized enveloping algebra. Both invert the torus.
-Lusztig's bar fixes the Drinfeld–Jimbo generators, and Kashiwara's bar fixes the normalized
-generators. Thus each fixes the divided powers in its own normalization. Kashiwara's bar
-commutes with his two anti-involutions. These formulas allow the bar to be used on integral
-forms and in semilinear actions on modules. Over `ℚ(v)`, take `q = RatFunc.X` and the scalar
-involution `TauCeti.RatFunc.branchPointAut ℚ (Equiv.swap 0 2)`, which exchanges zero and infinity.
-
-## Main definitions
-
-* `lusztigBar`: the bar involution fixing `e` and `f`.
-* `kashiwaraBar`: the bar involution fixing `normalizedE` and `normalizedF`.
+Kashiwara's bar is Lusztig's bar transported through the normalization equivalence. It fixes
+`normalizedE` and `normalizedF` and their divided powers, inverts the torus, and commutes
+with Kashiwara's two anti-involutions. It is semilinear for an involution of the coefficient
+field carrying the nonzero quantum parameter to its inverse.
 
 ## References
 
 * M. Kashiwara, *Global crystal bases of quantum groups*, Duke Math. J. 69 (1993), 455–485,
   (1.2.1)–(1.2.3).
-* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
-  §3.1.
 -/
 
 public section
@@ -45,75 +34,16 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
-private def lusztigBarHom : U →+* U :=
-  (inverseParameterEquiv D hq).toRingEquiv.toRingHom.comp (mapRingHom σ hσ)
-
-@[simp] private theorem lusztigBarHom_e (i : ι) :
-    lusztigBarHom D hq hσ (e D q i) = e D q i := by
-  simp [lusztigBarHom]
-
-@[simp] private theorem lusztigBarHom_f (i : ι) :
-    lusztigBarHom D hq hσ (f D q i) = f D q i := by
-  simp [lusztigBarHom]
-
-@[simp] private theorem lusztigBarHom_k (y : Y) :
-    lusztigBarHom D hq hσ (k D q y) = k D q (-y) := by
-  simp [lusztigBarHom]
-
-@[simp] private theorem lusztigBarHom_smul (c : K) (x : U) :
-    lusztigBarHom D hq hσ (c • x) = σ c • lusztigBarHom D hq hσ x := by
-  simp [lusztigBarHom]
-
-include hσ₂ in
-private theorem lusztigBarHom_involutive : Function.Involutive (lusztigBarHom D hq hσ) := by
-  intro x
-  have hscalar (c : K) : σ (σ c) = c := hσ₂ c
-  induction x using QuantizedEnvelopingAlgebra.induction <;>
-    simp_all [Algebra.algebraMap_eq_smul_one]
-
-/-- Lusztig's bar involution is semilinear for `σ`, fixes the Drinfeld–Jimbo root generators,
-and inverts the torus. -/
-def lusztigBar : U ≃+* U :=
-  RingEquiv.ofBijective (lusztigBarHom D hq hσ)
-    (lusztigBarHom_involutive D hq hσ hσ₂).bijective
-
-@[simp] theorem lusztigBar_e (i : ι) :
-    lusztigBar D hq hσ hσ₂ (e D q i) = e D q i := lusztigBarHom_e D hq hσ i
-
-@[simp] theorem lusztigBar_f (i : ι) :
-    lusztigBar D hq hσ hσ₂ (f D q i) = f D q i := lusztigBarHom_f D hq hσ i
-
-@[simp] theorem lusztigBar_k (y : Y) :
-    lusztigBar D hq hσ hσ₂ (k D q y) = k D q (-y) := lusztigBarHom_k D hq hσ y
-
-/-- Lusztig's bar sends the normalized raising generator to `Kᵢ Eᵢ`. -/
-@[simp] theorem lusztigBar_normalizedE (i : ι) :
-    lusztigBar D hq hσ hσ₂ (normalizedE D q i) = simpleK D q i * e D q i := by
-  simp [normalizedE_def, simpleKInv_def, simpleK_def]
-
-/-- Lusztig's bar sends the normalized lowering generator to `Fᵢ Kᵢ⁻¹`. -/
-@[simp] theorem lusztigBar_normalizedF (i : ι) :
-    lusztigBar D hq hσ hσ₂ (normalizedF D q i) = f D q i * simpleKInv D q i := by
-  simp [normalizedF_def, simpleK_def, simpleKInv_def]
-
-/-- Lusztig's bar acts on the coefficients by the scalar involution. -/
-@[simp] theorem lusztigBar_smul (c : K) (x : U) :
-    lusztigBar D hq hσ hσ₂ (c • x) = σ c • lusztigBar D hq hσ hσ₂ x :=
-  lusztigBarHom_smul D hq hσ c x
-
-@[simp] theorem lusztigBar_algebraMap (c : K) :
-    lusztigBar D hq hσ hσ₂ (algebraMap K U c) = algebraMap K U (σ c) := by
-  simp [Algebra.algebraMap_eq_smul_one]
-
-/-- Applying Lusztig's bar twice gives the identity. -/
-@[simp] theorem lusztigBar_lusztigBar (x : U) :
-    lusztigBar D hq hσ hσ₂ (lusztigBar D hq hσ hσ₂ x) = x :=
-  lusztigBarHom_involutive D hq hσ hσ₂ x
-
 /-- Kashiwara's bar is Lusztig's bar transported to the normalized generators. -/
 def kashiwaraBar : U ≃+* U :=
   (kashiwaraEquiv D q).symm.toRingEquiv.trans
     ((lusztigBar D hq hσ hσ₂).trans (kashiwaraEquiv D q).toRingEquiv)
+
+/-- Transporting Lusztig's bar through the normalization equivalence gives Kashiwara's bar. -/
+@[simp] theorem kashiwaraBar_kashiwaraEquiv (x : U) :
+    kashiwaraBar D hq hσ hσ₂ (kashiwaraEquiv D q x) =
+      kashiwaraEquiv D q (lusztigBar D hq hσ hσ₂ x) := by
+  simp [kashiwaraBar]
 
 @[simp] theorem kashiwaraBar_normalizedE (i : ι) :
     kashiwaraBar D hq hσ hσ₂ (normalizedE D q i) = normalizedE D q i := by
@@ -126,6 +56,14 @@ def kashiwaraBar : U ≃+* U :=
 @[simp] theorem kashiwaraBar_k (y : Y) :
     kashiwaraBar D hq hσ hσ₂ (k D q y) = k D q (-y) := by
   simp [kashiwaraBar]
+
+@[simp] theorem kashiwaraBar_simpleK (i : ι) :
+    kashiwaraBar D hq hσ hσ₂ (simpleK D q i) = simpleKInv D q i := by
+  simp [simpleK_def, simpleKInv_def]
+
+@[simp] theorem kashiwaraBar_simpleKInv (i : ι) :
+    kashiwaraBar D hq hσ hσ₂ (simpleKInv D q i) = simpleK D q i := by
+  simp [simpleK_def, simpleKInv_def]
 
 /-- Kashiwara's bar sends the Drinfeld–Jimbo raising generator to `Kᵢ⁻¹ eᵢ`. -/
 @[simp] theorem kashiwaraBar_e (i : ι) :
@@ -170,32 +108,30 @@ theorem kashiwaraBar_unop_kashiwaraPhi (x : U) :
   induction x using normalized_induction D q <;>
     simp_all [Algebra.algebraMap_eq_smul_one]
 
-/-- Lusztig's bar fixes every divided power of a Drinfeld–Jimbo raising generator. -/
-@[simp] theorem lusztigBar_quantumDividedPower_e (i : ι) (n : ℕ) :
-    lusztigBar D hq hσ hσ₂ (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) =
-      quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n := by
-  rw [map_quantumDividedPower_of_map_smul σ _ (lusztigBar_smul D hq hσ hσ₂),
-    map_pow, hσ, inv_pow, quantumDividedPower_inv, lusztigBar_e]
+/-- The inverse of Kashiwara's bar is itself. -/
+@[simp] theorem kashiwaraBar_symm :
+    (kashiwaraBar D hq hσ hσ₂).symm = kashiwaraBar D hq hσ hσ₂ := by
+  ext x
+  apply (kashiwaraBar D hq hσ hσ₂).injective
+  simp
 
-/-- Lusztig's bar fixes every divided power of a Drinfeld–Jimbo lowering generator. -/
-@[simp] theorem lusztigBar_quantumDividedPower_f (i : ι) (n : ℕ) :
-    lusztigBar D hq hσ hσ₂ (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n) =
-      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n := by
-  rw [map_quantumDividedPower_of_map_smul σ _ (lusztigBar_smul D hq hσ hσ₂),
-    map_pow, hσ, inv_pow, quantumDividedPower_inv, lusztigBar_f]
+/-- Kashiwara's bar commutes with divided powers at every natural power of the parameter. -/
+@[simp] theorem kashiwaraBar_quantumDividedPower (m : ℕ) (x : U) (n : ℕ) :
+    kashiwaraBar D hq hσ hσ₂ (quantumDividedPower (q ^ m) x n) =
+      quantumDividedPower (q ^ m) (kashiwaraBar D hq hσ hσ₂ x) n := by
+  rw [map_quantumDividedPower_of_map_smul σ _ (kashiwaraBar_smul D hq hσ hσ₂),
+    map_pow, hσ, inv_pow, quantumDividedPower_inv]
 
 /-- Kashiwara's bar fixes every divided power of a normalized raising generator. -/
-@[simp] theorem kashiwaraBar_quantumDividedPower_normalizedE (i : ι) (n : ℕ) :
+theorem kashiwaraBar_quantumDividedPower_normalizedE (i : ι) (n : ℕ) :
     kashiwaraBar D hq hσ hσ₂ (quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) n) =
       quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) n := by
-  rw [map_quantumDividedPower_of_map_smul σ _ (kashiwaraBar_smul D hq hσ hσ₂),
-    map_pow, hσ, inv_pow, quantumDividedPower_inv, kashiwaraBar_normalizedE]
+  simp
 
 /-- Kashiwara's bar fixes every divided power of a normalized lowering generator. -/
-@[simp] theorem kashiwaraBar_quantumDividedPower_normalizedF (i : ι) (n : ℕ) :
+theorem kashiwaraBar_quantumDividedPower_normalizedF (i : ι) (n : ℕ) :
     kashiwaraBar D hq hσ hσ₂ (quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n) =
       quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n := by
-  rw [map_quantumDividedPower_of_map_smul σ _ (kashiwaraBar_smul D hq hσ hσ₂),
-    map_pow, hσ, inv_pow, quantumDividedPower_inv, kashiwaraBar_normalizedF]
+  simp
 
 end TauCeti.QuantizedEnvelopingAlgebra

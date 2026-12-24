@@ -41,8 +41,9 @@ private noncomputable def inverseParameterHom {p : K} (hq : q ≠ 0) (hp : p = q
       conjugate_f := fun y i => by
         simpa only [map_neg, neg_neg, inv_zpow'] using k_mul_f_mul_k_neg D q (-y) i
       commutator_self := fun i => by
-        rw [e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def, inv_pow, inv_inv,
-          ← neg_sub (q ^ D.symmetrizer i), inv_neg, neg_smul, ← smul_neg, neg_sub, neg_neg]
+        simp only [e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def, inv_pow, inv_inv, neg_neg]
+        rw [← neg_sub (q ^ D.symmetrizer i), ← neg_sub (k D q (D.simpleTorus i)),
+          inv_neg, neg_smul_neg]
       commutator_ne := fun hij => e_mul_f_sub_f_mul_e_of_ne D q hij
       radical_e := fun x hx => freeAlgebraLift_e_eq_zero_of_mem_halfRadical (hrad ▸ hx)
       radical_f := fun x hx => freeAlgebraLift_f_eq_zero_of_mem_halfRadical (hrad ▸ hx) }
@@ -89,5 +90,21 @@ noncomputable def inverseParameterEquiv (hq : q ≠ 0) :
 @[simp] theorem inverseParameterEquiv_symm_k (hq : q ≠ 0) (y : Y) :
     (inverseParameterEquiv D hq).symm (k D q y) = k D q⁻¹ (-y) :=
   (AlgEquiv.symm_apply_eq _).mpr (by simp)
+
+@[simp] theorem inverseParameterEquiv_simpleK (hq : q ≠ 0) (i : ι) :
+    inverseParameterEquiv D hq (simpleK D q⁻¹ i) = simpleKInv D q i := by
+  simp [simpleK_def, simpleKInv_def]
+
+@[simp] theorem inverseParameterEquiv_simpleKInv (hq : q ≠ 0) (i : ι) :
+    inverseParameterEquiv D hq (simpleKInv D q⁻¹ i) = simpleK D q i := by
+  simp [simpleK_def, simpleKInv_def]
+
+@[simp] theorem inverseParameterEquiv_symm_simpleK (hq : q ≠ 0) (i : ι) :
+    (inverseParameterEquiv D hq).symm (simpleK D q i) = simpleKInv D q⁻¹ i := by
+  simp [simpleK_def, simpleKInv_def]
+
+@[simp] theorem inverseParameterEquiv_symm_simpleKInv (hq : q ≠ 0) (i : ι) :
+    (inverseParameterEquiv D hq).symm (simpleKInv D q i) = simpleK D q⁻¹ i := by
+  simp [simpleK_def, simpleKInv_def]
 
 end TauCeti.QuantizedEnvelopingAlgebra
