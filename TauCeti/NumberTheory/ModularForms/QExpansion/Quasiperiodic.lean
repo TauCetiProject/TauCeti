@@ -121,8 +121,7 @@ private theorem eventually_zero_of_quasiperiodic_norm_gt_one {h : ℝ} {u : ℂ}
       intro z
       rw [Nat.cast_succ, add_mul, one_mul, add_comm, ← vadd_vadd, htrans, ih, pow_succ]
       ring
-  change {z | f z = 0} ∈ atImInfty
-  rw [UpperHalfPlane.atImInfty_mem]
+  rw [Filter.eventually_iff, UpperHalfPlane.atImInfty_mem]
   refine ⟨A, fun z hz => ?_⟩
   by_contra hzero
   have hnorm : 0 < ‖f z‖ := norm_pos_iff.mpr hzero
@@ -174,8 +173,7 @@ private theorem exists_tendsto_of_unit_modulus_quasiperiodic
     simpa only [hbetau] using htrans z
 
 /-- A bounded holomorphic scalar function with a nonzero real translation and an arbitrary
-complex multiplier has a finite cusp limit. A multiplier whose norm is not one forces zero
-near the cusp. -/
+complex multiplier has a finite cusp limit. -/
 theorem exists_tendsto_of_quasiperiodic {h : ℝ} (hh : h ≠ 0) {u : ℂ}
     {f : UpperHalfPlane → ℂ} (htrans : ∀ z, f (h +ᵥ z) = u * f z)
     (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f) :

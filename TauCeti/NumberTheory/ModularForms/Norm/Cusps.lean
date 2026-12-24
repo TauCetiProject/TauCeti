@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Norm.Trace
 public import TauCeti.NumberTheory.ModularForms.Norm.Valence
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # The cusp term of the general-level valence formula

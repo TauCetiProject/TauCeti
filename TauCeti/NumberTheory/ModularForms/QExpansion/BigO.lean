@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
-
 public import TauCeti.Analysis.Analytic.ConvergenceRadius
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 

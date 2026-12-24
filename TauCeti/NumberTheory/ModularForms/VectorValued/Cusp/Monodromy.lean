@@ -11,14 +11,16 @@ public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Automorphy
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Extension
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Cusp monodromy
 
 Bounded holomorphic maps into finite-dimensional complex inner product spaces with normal
 translation monodromy have vector limits at infinity.
-Integral cusp data supply vector and norm limits for the compactified quotient. A limit is fixed
-by continuous monodromy; a holomorphic map bounded by the norm of its cusp limit is constant.
+Integral cusp data supply vector and norm limits for the compactified quotient.
+A holomorphic map with unitary monodromy under a nonzero translation, whose norm is bounded
+everywhere by the norm of its cusp limit, is constant.
 -/
 
 namespace TauCeti.UpperHalfPlane
@@ -62,7 +64,8 @@ theorem exists_tendsto_of_normal_quasiperiodic
       (b.toBasis.equivFunL.symm.continuous.tendsto L).comp hrepr⟩
 
 /-- A cusp datum for an integral modular subgroup has an integral scaling with the same cusp
-and cusp orbit in which a bounded holomorphic automorphic vector map has a finite limit. -/
+and cusp orbit in which a bounded holomorphic automorphic vector map with unitary multiplier
+has a finite limit. -/
 theorem exists_integral_cuspDatum_tendsto_inv_smul
     {G : Subgroup SL(2, ℤ)}
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
@@ -85,8 +88,9 @@ theorem exists_integral_cuspDatum_tendsto_inv_smul
   · exact TauCeti.Subgroup.CuspDatum.mdifferentiable_inv_smul E F hhol
   · exact TauCeti.Subgroup.CuspDatum.isBoundedAtImInfty_inv_smul hbdd E g hEs
 
-/-- Every cusp orbit has a cusp datum with both a vector limit in its inverse scaling coordinate
-and the corresponding norm limit as its scaled height tends to infinity. -/
+/-- Let `F : ℍ → V` be holomorphic, automorphic of weight zero under `G` with unitary multiplier
+`ρ`, and bounded near every cusp. Each cusp orbit has a cusp datum `D` and a `v : V` with
+`F (D.scaling⁻¹ • z) → v` at `i∞` and `‖F z‖ → ‖v‖` as `(D.scaling • z).im → ∞`. -/
 theorem exists_cuspDatum_tendsto_inv_smul_and_norm
     {G : Subgroup SL(2, ℤ)}
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]

@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Constant terms at the cusps
