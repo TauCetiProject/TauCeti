@@ -370,8 +370,9 @@ theorem jumpSize_eq_dist_of_tendsto {f : CadlagUnit E} {t : I} {e : E} (ht : 0 <
   rw [jumpSize_eq_dist, leftLim_eq_of_isBot fun _ ↦ unitInterval.nonneg', dist_self]
 
 /-- Constant paths do not jump. -/
-@[simp] theorem jumpSize_const (e : E) (t : I) : (const e).jumpSize t = 0 :=
-  (jumpSize_eq_zero_iff _ t).2 continuousAt_const
+@[simp] theorem jumpSize_const (e : E) (t : I) : (const e).jumpSize t = 0 := by
+  rw [jumpSize_eq_zero_iff, funext (const_apply e)]
+  exact continuousAt_const
 
 private theorem edist_eq_ofReal_j1Dist (f g : CadlagUnit E) :
     edist f g = ENNReal.ofReal (j1Dist f g) := by

@@ -10,7 +10,6 @@ public import Mathlib.Topology.Metrizable.Basic
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Metrizable.Uniformity
-import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.LeftRightLim
 

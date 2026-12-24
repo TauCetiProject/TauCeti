@@ -83,10 +83,11 @@ theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
 /-- The multiples `T * s` of the points `s` of the unit interval are exactly the times of the
 half-line up to `T`. -/
 theorem range_mul_toNNReal (T : ℝ≥0) : range (fun s ↦ T * toNNReal s) = Iic T := by
-  refine Subset.antisymm (range_subset_iff.2 fun s ↦
-    mem_Iic.2 (mul_le_of_le_one_right' (toNNReal_le_one s))) fun t ht ↦ ?_
-  obtain ⟨s, hs⟩ := mem_range_toNNReal.2 (div_le_one_of_le₀ (mem_Iic.1 ht) zero_le)
-  exact ⟨s, by simpa only [hs] using mul_div_cancel_of_imp' fun h ↦ by simpa [h] using ht⟩
+  have h : range toNNReal = Icc 0 1 := by
+    ext t
+    rw [mem_range_toNNReal, mem_Icc, and_iff_right zero_le]
+  rw [range_comp' (T * ·) toNNReal, h, image_mul_left_Icc zero_le zero_le_one, mul_zero, mul_one,
+    ← bot_eq_zero, Icc_bot]
 
 /-- The unit interval as the interval `[0, 1]` of `ℝ≥0`. -/
 noncomputable def orderIsoIic : I ≃o Iic (1 : ℝ≥0) :=

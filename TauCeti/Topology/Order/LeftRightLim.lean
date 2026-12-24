@@ -150,10 +150,10 @@ end TauCeti
 
 /-- In a preregular space, `f.leftLim a` is inseparable from every limit of `f` from the left at
 `a`, provided `a` is not isolated on the left. In a Hausdorff space the two are equal:
-`Function.leftLim_eq_of_tendsto`. -/
+`leftLim_eq_of_tendsto`. -/
 @[to_dual /-- In a preregular space, `f.rightLim a` is inseparable from every limit of `f` from the
 right at `a`, provided `a` is not isolated on the right. In a Hausdorff space the two are equal:
-`Function.rightLim_eq_of_tendsto`. -/]
+`rightLim_eq_of_tendsto`. -/]
 theorem Filter.Tendsto.inseparable_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [OrderTopology X] [TopologicalSpace Y] [R1Space Y] {f : X → Y} {a : X} {y : Y}
     [(𝓝[<] a).NeBot] (h : Tendsto f (𝓝[<] a) (𝓝 y)) : Inseparable (f.leftLim a) y :=

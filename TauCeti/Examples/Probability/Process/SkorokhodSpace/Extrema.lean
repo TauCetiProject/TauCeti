@@ -25,11 +25,17 @@ explicit real step paths:
 
 open Filter Function Set TauCeti.Cadlag
 open TauCeti.Examples.SkorokhodFiniteDimensional
-open scoped NNReal
+open scoped NNReal Topology
 
 public noncomputable section
 
 namespace TauCeti.Examples.CadlagExtrema
+
+/-- The path `1_{[a, ∞)}` is nondecreasing, so it is its own running supremum. -/
+theorem runningSup_unitStep (a : ℝ≥0) : (unitStep a).runningSup = unitStep a :=
+  (runningSup_eq_self_iff _).2 fun s t hst ↦ by
+    simp only [unitStep_apply]
+    split_ifs with h1 h2 <;> first | exact absurd (h1.trans hst) h2 | norm_num
 
 -- The running supremum of `1_{[1, ∞)} - 1_{[2, ∞)}`, which is `1_{[1, ∞)}` before the time `2` and
 -- `0` from then on, is `1_{[1, ∞)}`.
@@ -58,6 +64,12 @@ theorem twoSteps_apply (t : ℝ≥0) :
 
 -- The largest jump of `1_{[1, ∞)} + 2 · 1_{[2, ∞)}` on `[0, 3]` is `2`, at the time `2`.
 example : twoSteps.maxJump 3 = 2 := by
+  have h2 : twoSteps.jumpSize 2 = 2 := by
+    have hlim : Tendsto (unitStep 1) (𝓝[<] 2) (𝓝 (unitStep 1 2)) :=
+      (continuousAt_unitStep one_lt_two.ne').tendsto.mono_left nhdsWithin_le_nhds
+    rw [twoSteps, jumpSize_concat_of_tendsto two_pos hlim, unitStep_apply, ite_eq_left one_le_two,
+      Cadlag.const_apply]
+    norm_num [Real.dist_eq]
   -- The jump at a time `t` just before which the path has the constant value `c`.
   have key {s t : ℝ≥0} {c : ℝ} (hst : s < t) (h : ∀ u, s ≤ u → u < t → twoSteps u = c) :
       twoSteps.jumpSize t = |c - twoSteps t| := by
@@ -73,15 +85,13 @@ example : twoSteps.maxJump 3 = 2 := by
         simp [twoSteps_apply, not_le.2 hu1, not_le.2 (hu1.trans one_lt_two)], twoSteps_apply,
         ite_eq_right (not_le.2 (h1.trans_lt one_lt_two))]
       split_ifs <;> norm_num
-    rcases le_or_gt t 2 with h2 | h2
-    · rw [key (c := 1) h1 fun u hu hut ↦ by simp [twoSteps_apply, hu, hut.trans_le h2],
-        twoSteps_apply, ite_eq_left h1.le]
-      split_ifs <;> norm_num
-    · rw [key (c := 3) h2 fun u hu _ ↦ by norm_num [twoSteps_apply, hu, one_le_two.trans hu]]
-      norm_num [twoSteps_apply, h1.le, h2.le]
-  · refine le_trans (le_of_eq ?_) (le_maxJump twoSteps (t := 2) (by norm_num))
-    rw [key (c := 1) one_lt_two fun u hu hu2 ↦ by simp [twoSteps_apply, hu, hu2]]
-    norm_num [twoSteps_apply]
+    rcases lt_trichotomy t 2 with ht | rfl | ht
+    · rw [key (c := 1) h1 fun u hu hut ↦ by simp [twoSteps_apply, hu, hut.trans ht]]
+      norm_num [twoSteps_apply, h1.le, not_le.2 ht]
+    · exact h2.le
+    · rw [key (c := 3) ht fun u hu _ ↦ by norm_num [twoSteps_apply, hu, one_le_two.trans hu]]
+      norm_num [twoSteps_apply, h1.le, ht.le]
+  · exact h2.symm.trans_le (le_maxJump twoSteps (by norm_num))
 
 -- The single downward jump of `-1_{[1, ∞)}`, at the horizon `1`, has size `1`.
 example : (concat 1 (const (0 : ℝ)) (const (-1))).maxJump 1 = 1 := by
@@ -100,12 +110,9 @@ example : (concat 1 (const (0 : ℝ)) (const (-1))).maxJump 1 = 1 := by
 
 -- The running supremum at time `1` is not continuous at `1_{[1, ∞)}`, which jumps at `1`.
 example : ¬ContinuousAt (fun x : Cadlag ℝ ↦ x.runningSup 1) (unitStep 1) := by
-  have hsup (a : ℝ≥0) : (unitStep a).runningSup = unitStep a :=
-    (runningSup_eq_self_iff _).2 fun s t hst ↦ by
-      simp only [unitStep_apply]
-      split_ifs with h1 h2 <;> first | exact absurd (h1.trans hst) h2 | norm_num
   intro h
-  simpa [comp_def, hsup, unitStep_apply] using h.tendsto.comp (tendsto_unitStep one_pos)
+  simpa [comp_def, runningSup_unitStep, unitStep_apply] using
+    h.tendsto.comp (tendsto_unitStep one_pos)
 
 /-- For `a > 0`, the largest jump of `1_{[a, ∞)}` on `[0, T]` is `1` if `a ≤ T` and `0`
 otherwise. -/

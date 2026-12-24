@@ -85,6 +85,7 @@ section Extrema
 theorem dist_iSup_le (f g : CadlagUnit ℝ) : dist (⨆ t, f t) (⨆ t, g t) ≤ dist f g := by
   refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
   obtain ⟨r, -, hr⟩ := exists_orderIso_of_dist_lt hc
+  simp only [Real.dist_eq] at hr
   rw [← r.surjective.iSup_comp g]
   simpa only [image_univ, sSup_range, Real.dist_eq] using
     Real.abs_sSup_image_sub_sSup_image_le_of_abs_le (U := univ) (dist_nonneg.trans hc.le)
@@ -94,6 +95,7 @@ theorem dist_iSup_le (f g : CadlagUnit ℝ) : dist (⨆ t, f t) (⨆ t, g t) ≤
 theorem dist_iInf_le (f g : CadlagUnit ℝ) : dist (⨅ t, f t) (⨅ t, g t) ≤ dist f g := by
   refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
   obtain ⟨r, -, hr⟩ := exists_orderIso_of_dist_lt hc
+  simp only [Real.dist_eq] at hr
   rw [← r.surjective.iInf_comp g]
   simpa only [image_univ, sInf_range, Real.dist_eq] using
     Real.abs_sInf_image_sub_sInf_image_le_of_abs_le (U := univ) (dist_nonneg.trans hc.le)

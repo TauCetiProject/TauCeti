@@ -8,7 +8,6 @@ module
 import TauCeti.Examples.Probability.Process.SkorokhodSpace.Extrema
 import TauCeti.Examples.Probability.Process.SkorokhodSpace.Unit.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Unit.Extrema
-import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # Checks: extrema and the largest jump on the unit interval
@@ -33,11 +32,8 @@ namespace TauCeti.Examples.CadlagUnitExtrema
 
 -- The supremum of `1_{{1}}` is `1`, its value at the final time, and its infimum is `0`.
 example : ⨆ t, finalStep t = 1 := by
-  rw [finalStep_eq_restrictUnit, iSup_restrictUnit]
-  refine le_antisymm ((runningSup_le_iff _).2 fun s _ ↦ ?_) ?_
-  · rw [unitStep_apply]
-    split_ifs <;> norm_num
-  · simpa [unitStep_apply] using self_le_runningSup (unitStep 1) 1
+  rw [finalStep_eq_restrictUnit, iSup_restrictUnit, runningSup_unitStep, unitStep_apply,
+    ite_eq_left le_rfl]
 
 example : ⨅ t, finalStep t = 0 := by
   rw [finalStep_eq_restrictUnit, iInf_restrictUnit]
