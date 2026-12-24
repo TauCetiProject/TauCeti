@@ -17,7 +17,8 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
 The half-scale similitudes `cellMap` form the iterated function system `sierpinskiIFS` whose
 attractor is the Sierpiński gasket. This file records their exact distance scaling, Lipschitz
 bound, injectivity, fixed corners, and agreement at shared edge midpoints; the fixed corners lie
-in every attractor of the system (`corner_mem_of_isAttractor`).
+in every attractor of the system (`corner_mem_of_isAttractor`). The three side midpoints, where
+the cells of level `1` meet, are distinct and are not corners.
 -/
 
 public section
@@ -94,6 +95,24 @@ theorem isFixedPt_cellMap (i : Fin 3) : Function.IsFixedPt (cellMap i) (corner i
 /-- The two maps send each other’s corners to the same edge midpoint. -/
 theorem cellMap_corner_comm (i j : Fin 3) : cellMap i (corner j) = cellMap j (corner i) := by
   simpa only [cellMap_apply] using midpoint_comm (R := ℝ) (corner i) (corner j)
+
+/-- The midpoint of the side opposite the corner `pᵢ` is not a corner. -/
+theorem midpoint_corner_ne_corner (i k : Fin 3) :
+    midpoint ℝ (corner (i + 1)) (corner (i + 2)) ≠ corner k := by
+  intro h
+  have h01 := And.intro (congrArg (· 0) h) (congrArg (· 1) h)
+  simp only [midpoint_eq_smul_add, PiLp.smul_apply, PiLp.add_apply, corner_apply_zero,
+    corner_apply_one, smul_eq_mul] at h01
+  fin_cases i <;> fin_cases k <;> norm_num [eq_comm (a := (0 : ℝ))] at h01
+
+/-- The midpoints of the three sides of the triangle are distinct. -/
+theorem midpoint_corner_injective :
+    Function.Injective fun i : Fin 3 ↦ midpoint ℝ (corner (i + 1)) (corner (i + 2)) := by
+  intro i j h
+  have h0 := congrArg (· 0) h
+  simp only [midpoint_eq_smul_add, PiLp.smul_apply, PiLp.add_apply, corner_apply_zero,
+    smul_eq_mul] at h0
+  fin_cases i <;> fin_cases j <;> norm_num at h0 <;> rfl
 
 /-- The Sierpiński system: the three maps `cellMap i`, each with ratio `1 / 2`. -/
 def sierpinskiIFS : IFS (Fin 3) Plane where

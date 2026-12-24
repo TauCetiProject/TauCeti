@@ -20,6 +20,11 @@ edge set. `sum_edges_succ` splits a sum over these unordered edges without multi
 this is the combinatorial identity used to decompose graph energies into cell energies.
 The same decomposition gives `card_edges`, the exact count `3^(m+1)`.
 
+The images of the three side midpoints under the words of level `m` are distinct points outside
+`V_m` (`wordMap_midpoint_injective`, `wordMap_midpoint_notMem_vertices`), because a point of a cell
+other than its corners lies in no other cell of that level. So prescribing values at these points
+never conflicts with values given on `V_m`, nor with each other.
+
 See J. Kigami, *Harmonic calculus on p.c.f. self-similar sets* (1993), Definition 1.6
 and Example 8.2.
 -/
@@ -127,5 +132,37 @@ theorem card_edges (m : ℕ) : (edges m).card = 3 ^ (m + 1) := by
   | succ m ih =>
     have h := sum_edges_succ m (fun _ ↦ (1 : ℕ))
     simpa [ih, pow_succ, Nat.mul_comm] using h
+
+/-! ### The images of the side midpoints -/
+
+/-- The midpoint of a side of the triangle lies in the solid triangle. -/
+private theorem midpoint_corner_mem_convexHull (i : Fin 3) :
+    midpoint ℝ (corner (i + 1)) (corner (i + 2)) ∈ convexHull ℝ (range corner) :=
+  (convex_convexHull ℝ _).midpoint_mem (subset_convexHull ℝ _ (mem_range_self _))
+    (subset_convexHull ℝ _ (mem_range_self _))
+
+/-- The images `F_w(midpoint(pᵢ₊₁, pᵢ₊₂))` of the side midpoints under the words of one level are
+pairwise distinct: each determines its word and its side. -/
+theorem wordMap_midpoint_injective (m : ℕ) :
+    Function.Injective fun p : (Fin m → Fin 3) × Fin 3 ↦
+      sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2))) := by
+  rintro ⟨w, i⟩ ⟨v, j⟩ h
+  obtain rfl : w = v := List.ofFn_injective <| eq_of_wordMap_eq_wordMap (by simp)
+    (midpoint_corner_mem_convexHull i) (midpoint_corner_mem_convexHull j)
+    (fun ⟨k, hk⟩ ↦ midpoint_corner_ne_corner i k hk.symm) h
+  obtain rfl : i = j := midpoint_corner_injective (isSimilarity_sierpinskiIFS.injective_wordMap _ h)
+  rfl
+
+/-- The image `F_w(midpoint(pᵢ₊₁, pᵢ₊₂))` of a side midpoint under a word of length `m` is not a
+vertex of level `m`. -/
+theorem wordMap_midpoint_notMem_vertices {m : ℕ} (w : Fin m → Fin 3) (i : Fin 3) :
+    sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) ∉
+      vertices m := by
+  intro hx
+  obtain ⟨v, k, hv⟩ := mem_vertices.1 hx
+  obtain rfl : w = v := List.ofFn_injective <| eq_of_wordMap_eq_wordMap (by simp)
+    (midpoint_corner_mem_convexHull i) (subset_convexHull ℝ _ (mem_range_self k))
+    (fun ⟨k, hk⟩ ↦ midpoint_corner_ne_corner i k hk.symm) hv.symm
+  exact midpoint_corner_ne_corner i k (isSimilarity_sierpinskiIFS.injective_wordMap _ hv.symm)
 
 end TauCeti.SierpinskiGasket

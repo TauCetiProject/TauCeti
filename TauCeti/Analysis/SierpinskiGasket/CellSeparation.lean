@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Topology
 public import TauCeti.Analysis.SierpinskiGasket.Basic
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 /-!
 # Separation of cells of the Sierpiński gasket
@@ -17,6 +18,8 @@ If points of the two copies are closer than the altitude
 `(√3 / 2) (1 / 2)^m`, the copies share a corner (`exists_common_corner_of_dist_lt`). This
 allows one to compare values of a function at nearby points by its oscillation within cells,
 passing through the shared corner.
+Consequently a point of a cell other than its corners lies in no other cell of the same level
+(`eq_of_wordMap_eq_wordMap`).
 
 The proof strips off the common prefix of the words. At the first different letters `i, j`,
 the two copies must approach the junction `cellMap i (corner j)`. Projecting onto the altitude
@@ -244,6 +247,22 @@ theorem exists_common_corner_of_mem_inter {w v : List (Fin 3)} (hlen : w.length 
   have hi := subsingleton_inter_wordMap_image_convexHull hlen hne hz
     ⟨mem_image_of_mem _ (hc i), ⟨corner j, hc j, he.symm⟩⟩
   exact ⟨i, j, hi, hi.trans he⟩
+
+/-- The Sierpiński system is a similarity system: each cell map halves all distances. -/
+theorem isSimilarity_sierpinskiIFS : sierpinskiIFS.IsSimilarity :=
+  ⟨fun i x y ↦ by rw [sierpinskiIFS_apply, dist_cellMap, sierpinskiIFS_ratio]; push_cast; ring⟩
+
+/-- A point of the solid triangle other than a corner determines its solid cell: if its images
+under two words of the same length coincide with images of points of the triangle, the words are
+equal. -/
+theorem eq_of_wordMap_eq_wordMap {w v : List (Fin 3)} (hlen : w.length = v.length) {x y : Plane}
+    (hx : x ∈ convexHull ℝ (range corner)) (hy : y ∈ convexHull ℝ (range corner))
+    (hxc : x ∉ range corner) (h : sierpinskiIFS.wordMap w x = sierpinskiIFS.wordMap v y) :
+    w = v := by
+  by_contra hne
+  obtain ⟨i, -, hi, -⟩ := exists_common_corner_of_mem_inter hlen hne
+    ⟨mem_image_of_mem _ hx, ⟨y, hy, h.symm⟩⟩
+  exact hxc ⟨i, (isSimilarity_sierpinskiIFS.injective_wordMap w hi).symm⟩
 
 /-- Disjoint cells of the same level are at least one cell altitude apart. This applies both
 to the solid triangle and to an attractor, by `corner_mem_of_isAttractor` and

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.Network
 public import TauCeti.Combinatorics.ElectricalNetwork.Energy
+import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!
@@ -31,7 +32,9 @@ when `g` follows the rule at the three midpoints: the trace on the corners of th
 network with unit conductances is `3/5` times the level-`0` network, and multiplying by `5/3`
 makes the least renormalised energy of an extension equal to the energy one level down. Since the
 edges of level `m + 1` lie in the cells of level `m`, each a scaled copy of the level-`1` picture,
-the comparison of `E_(m+1)` with `E_m` reduces to this identity cell by cell.
+the comparison of `E_(m+1)` with `E_m` reduces to this identity cell by cell, through the
+self-similar identity `E_(m+1)(f) = (5/3) ∑ᵢ E_m(f ∘ Fᵢ)` (`energy_succ`), which holds because the
+edges of level `m + 1` are the disjoint images of those of level `m` under the three cell maps.
 
 ## Main definitions
 
@@ -43,6 +46,9 @@ the comparison of `E_(m+1)` with `E_m` reduces to this identity cell by cell.
   squared differences of `f` over the edges of level `m`.
 * `TauCeti.SierpinskiGasket.energy_eq_zero_iff`: `E_m(f) = 0` exactly when `f` is constant on
   `V_m`.
+* `TauCeti.SierpinskiGasket.energy_succ`: the self-similar identity
+  `E_(m+1)(f) = (5/3) ∑ᵢ E_m(f ∘ Fᵢ)`, and its iterate
+  `TauCeti.SierpinskiGasket.energy_add_eq_sum_comp_wordMap` over the cells of level `m`.
 * `TauCeti.SierpinskiGasket.sum_energy_zero_comp_cellMap`: the energy identity on one cell, with
   the deviations from the `(2/5, 2/5, 1/5)` rule; its consequences
   `TauCeti.SierpinskiGasket.mul_energy_zero_le_sum_energy_zero_comp_cellMap` (the inequality) and
@@ -155,6 +161,43 @@ theorem energy_zero (f : Plane → ℝ) :
     simp
   rw [energy_eq_sum_edges, he, sum_image mk_corner_corner_add_one_injective.injOn]
   simp
+
+/-! ### The self-similar identity -/
+
+/-- **The self-similar identity at a finite level.** The level-`(m + 1)` energy of `f` is `5/3`
+times the sum of the level-`m` energies of its restrictions `f ∘ Fᵢ` to the three cells of
+level `1`. -/
+theorem energy_succ (m : ℕ) (f : Plane → ℝ) :
+    energy (m + 1) f = 5 / 3 * ∑ i, energy m (f ∘ cellMap i) := by
+  simp only [energy_eq_sum_edges, sum_edges_succ, mul_sum, pow_succ]
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ x y =>
+    simp only [Sym2.map_mk, Sym2.lift_mk, Function.comp_apply]
+    ring
+
+/-- **The iterated self-similar identity.** The level-`(m + n)` energy of `f` is `(5/3)^m` times
+the sum, over the words `w` of length `m`, of the level-`n` energies of the restrictions
+`f ∘ F_w` to the cells of level `m`. -/
+theorem energy_add_eq_sum_comp_wordMap (m n : ℕ) (f : Plane → ℝ) :
+    energy (m + n) f = (5 / 3 : ℝ) ^ m *
+      ∑ w : Fin m → Fin 3, energy n (f ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
+  induction m generalizing f with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.add_right_comm, energy_succ]
+    simp_rw [ih]
+    rw [← (Fin.consEquiv fun _ ↦ Fin 3).sum_comp, Fintype.sum_prod_type]
+    simp [List.ofFn_succ, IFS.wordMap_cons, Function.comp_assoc, mul_sum, pow_succ, mul_assoc,
+      mul_comm]
+
+/-- **The level energy as a sum over cells.** `E_m(f)` is `(5/3)^m` times the sum, over the words
+`w` of length `m`, of the level-`0` energies of the restrictions `f ∘ F_w` to the cells of
+level `m`. -/
+theorem energy_eq_sum_energy_zero_comp_wordMap (m : ℕ) (f : Plane → ℝ) :
+    energy m f = (5 / 3 : ℝ) ^ m *
+      ∑ w : Fin m → Fin 3, energy 0 (f ∘ sierpinskiIFS.wordMap (List.ofFn w)) :=
+  energy_add_eq_sum_comp_wordMap m 0 f
 
 /-! ### The energy on one cell and the `(2/5, 2/5, 1/5)` rule -/
 
