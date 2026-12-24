@@ -209,7 +209,7 @@ family of changes of coordinates over a compact parameter space `P`, each fixing
 preserving `Q(u, v) = -‖u‖² + ‖v‖²` on the ball of radius `r`, where it is differentiable with
 derivatives `D p y` jointly continuous in `p` and `y`.
 Write `N p u = (D p 0 (u, 0)).1` for the negative block of the derivative at the origin. Its polar
-factor depends continuously on `p`, and there is one `δ₀ > 0` such that for every `δ ≤ δ₀` the
+factor is an isometry depending continuously on `p`. For some `δ₀ > 0` and all `0 < δ ≤ δ₀`, the
 maps `u ↦ T p (u, 0)` on the disc `‖u‖ ≤ δ` of `E` are homotopic to `u ↦ ((N p).polarFactor u, 0)`
 by a single homotopy, continuous in `p`, through maps `g` with values in the prescribed
 neighbourhood `V` of the origin and with `Q (g u) ≤ -‖u‖²`. -/
@@ -219,13 +219,14 @@ theorem exists_negativeDisc_homotopy_family (hr : 0 < r)
     (hQ : ∀ p, ∀ y ∈ ball (0 : E × F) r,
       -‖(T p y).1‖ ^ 2 + ‖(T p y).2‖ ^ 2 = -‖y.1‖ ^ 2 + ‖y.2‖ ^ 2)
     {V : Set (E × F)} (hV : V ∈ 𝓝 0) :
-    Continuous (fun p ↦ ((ContinuousLinearMap.fst ℝ E F).comp
+    ∃ h : P → E →ₗᵢ[ℝ] E,
+      (∀ p, ⇑(h p) = ((ContinuousLinearMap.fst ℝ E F).comp
         ((D p 0).comp (ContinuousLinearMap.inl ℝ E F))).polarFactor) ∧
+      (Continuous fun p ↦ (h p).toContinuousLinearMap) ∧
       ∃ δ₀ > 0, ∀ δ ∈ Ioc 0 δ₀, (∀ w ∈ closedBall (0 : E) δ, (w, (0 : F)) ∈ ball 0 r) ∧
         ∃ H : C(P × I × closedBall (0 : E) δ, E × F),
           (∀ p w, H (p, 0, w) = T p ((w : E), 0)) ∧
-          (∀ p w, H (p, 1, w) = (((ContinuousLinearMap.fst ℝ E F).comp
-            ((D p 0).comp (ContinuousLinearMap.inl ℝ E F))).polarFactor w, 0)) ∧
+          (∀ p w, H (p, 1, w) = (h p w, 0)) ∧
           ∀ p t w, H (p, t, w) ∈ V ∧
             -‖(H (p, t, w)).1‖ ^ 2 + ‖(H (p, t, w)).2‖ ^ 2 ≤ -‖(w : E)‖ ^ 2 := by
   -- The proof runs the three stages of `HasFDerivAt.exists_negativeDisc_homotopy` with the
@@ -249,7 +250,13 @@ theorem exists_negativeDisc_homotopy_family (hr : 0 < r)
   have hNc : Continuous N := continuous_const.clm_comp hCc
   have hPc : Continuous fun p ↦ (N p).polarFactor :=
     ContinuousLinearMap.continuousOn_polarFactor.comp_continuous hNc fun p ↦ (hNpos p).isUnit
-  refine ⟨hPc, min (ρ / 2) (s / (2 * L)), lt_min (by positivity) (by positivity),
+  let h (p : P) := (N p).polarIsometry
+    (ContinuousLinearMap.injective_of_forall_norm_le (M := 1) fun u ↦ by simpa using hN p u)
+  have hh (p : P) : ⇑(h p) = (N p).polarFactor := (N p).coe_polarIsometry _
+  refine ⟨h, hh, hPc.congr fun p ↦ by
+    ext u
+    simp only [LinearIsometry.coe_toContinuousLinearMap, hh],
+    min (ρ / 2) (s / (2 * L)), lt_min (by positivity) (by positivity),
     fun δ hδ ↦ ?_⟩
   have hδρ : δ < ρ := hδ.2.trans_lt ((min_le_left _ _).trans_lt (by linarith))
   have hδs : L * δ < s := by
@@ -309,7 +316,9 @@ theorem exists_negativeDisc_homotopy_family (hr : 0 < r)
   let H := H₁.trans H₂
   refine ⟨fun w hw' ↦ hwr ⟨w, hw'⟩,
     ⟨fun q ↦ H (q.2.1, (q.1, q.2.2)), H.continuous.comp (by fun_prop)⟩,
-    fun p w ↦ H.apply_zero (p, w), fun p w ↦ H.apply_one (p, w), fun p t w ↦ H.prop t (p, w)⟩
+    fun p w ↦ H.apply_zero (p, w), fun p w ↦ ?_, fun p t w ↦ H.prop t (p, w)⟩
+  rw [hh]
+  exact H.apply_one (p, w)
 
 end Family
 

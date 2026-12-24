@@ -92,9 +92,10 @@ theorem TauCeti.HomogeneousBesovSpace.exists_fourierMultiplierCLM_toDistr_eq_and
   filter_upwards [eventually_le_atBot a] with b hb
   rw [← sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hb, sub_apply]
 
-/-- **Below the critical order, `𝓢'_h` does not depend on the bump function.** Let `s < n/p`, where
-`n` is the dimension of `E` and `n/∞ = 0`. If `u ∈ \dot B^s_{p,q}` lies in the space `𝓢'_h` of the
-bump function `φ`, then it lies in the space `𝓢'_h` of every bump function `φ'`. -/
+/-- **Below the critical order, membership of a Besov distribution in `𝓢'_h` does not depend on the
+bump function.** Let `s < n/p`, where `n` is the dimension of `E` and `n/∞ = 0`. If
+`u ∈ \dot B^s_{p,q}` lies in the space `𝓢'_h` of the bump function `φ`, then it lies in the space
+`𝓢'_h` of every bump function `φ'`. -/
 theorem TemperedDistribution.MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_lt
     {φ : ContDiffBump (0 : E)} {q : ℝ≥0∞} {u : 𝓢'(E, F)} (hu : u.MemHomogeneousBesov φ s p q)
     (hs : s < finrank ℝ E * p.toReal⁻¹) (hφ : u ∈ vanishingAtLowFrequencies F φ)

@@ -169,8 +169,9 @@ theorem continuousWithinAt_of_mul [NormedSpace ℝ E] [HasContDiffBump E]
   filter_upwards [φ.eventuallyEq_one.filter_mono nhdsWithin_le_nhds] with t ht
   rw [ht, Pi.one_apply, one_mul]
 
-/-- Every radius `r` is at most some dyadic dilate `2^N φ.rIn` of the inner radius, so every point
-lies in a ball on which `φ (2^{-N} ·) = 1`. -/
+/-- Every radius `r` is at most some dyadic dilate `2^N φ.rIn` of the inner radius. For a bump
+function `φ` centred at `0`, it follows that every point of norm at most `r` lies in the ball on
+which `φ (2^{-N} ·) = 1`. -/
 theorem exists_le_two_pow_mul_rIn {E : Type*} {c : E} (φ : ContDiffBump c) (r : ℝ) :
     ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
   obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
