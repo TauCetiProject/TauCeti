@@ -12,6 +12,7 @@ import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.PowersStormer
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Compressions with multiplicity and Ozawa's lemma
@@ -191,14 +192,8 @@ theorem twoNormDefect_compressionWithMultiplicity :
       ∑ r : Fin a, ∑ s : Fin b, (if (r : ℕ) = s then 1 else 0 : ℂ) = (min a b : ℕ) := by
     have h (r : Fin a) : ∑ s : Fin b, (if (r : ℕ) = s then 1 else 0 : ℂ) =
         if (r : ℕ) < b then 1 else 0 := by
-      rw [Fin.sum_univ_eq_sum_range (fun s ↦ if (r : ℕ) = s then (1 : ℂ) else 0) b]
-      simp
-    simp only [h]
-    rw [Fin.sum_univ_eq_sum_range (fun r ↦ if r < b then (1 : ℂ) else 0) a, Finset.sum_boole,
-      ← Finset.card_range (min a b)]
-    congr 2
-    ext r
-    simp
+      simpa using TauCeti.sum_ite_eq_val (fun _ : Fin b ↦ (1 : ℂ)) (r : ℕ)
+    simp only [h, Finset.sum_boole, Fin.card_filter_val_lt]
   -- The diagonal of `φ(T)⋆φ(T)` over the block of `e j` counts each `|⟪e i, T e j⟫|²` as often as
   -- there are pairs of equal indices below `k i` and `k j`.
   have hmul : ∑ x, (star (compressionWithMultiplicity e k T) *

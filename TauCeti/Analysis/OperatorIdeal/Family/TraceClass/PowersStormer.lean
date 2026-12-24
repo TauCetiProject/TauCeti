@@ -96,12 +96,8 @@ theorem IsPositive.hilbertSchmidtEnergy_sub_le (hA : A.IsPositive) (hB : B.IsPos
     let : NormedAlgebra ℝ (E →L[𝕜] E) := .restrictScalars ℝ 𝕜 _
     have : IsScalarTower ℝ 𝕜 (E →L[𝕜] E) := .of_algebraMap_eq' rfl
     have hsqrt {C : E →L[𝕜] E} (hC : C.IsPositive) : cfc Real.sqrt (C * C) = C := by
-      have hsa : IsSelfAdjoint C := hC.isSelfAdjoint
-      conv_lhs => rw [← cfc_id' ℝ C, ← cfc_mul (fun x : ℝ ↦ x) (fun x ↦ x) C]
-      rw [← cfc_comp' Real.sqrt (fun x : ℝ ↦ x * x) C]
-      conv_rhs => rw [← cfc_id' ℝ C]
-      exact cfc_congr fun x hx ↦
-        Real.sqrt_mul_self (spectrum_nonneg_of_nonneg (nonneg_iff_isPositive.2 hC) hx)
+      rw [← cfcₙ_eq_cfc, ← CFC.sqrt_eq_real_sqrt (C * C) hC.isSelfAdjoint.mul_self_nonneg,
+        CFC.sqrt_mul_self C (nonneg_iff_isPositive.2 hC)]
     have hsa {C : E →L[𝕜] E} (hC : C.IsPositive) : IsSelfAdjoint (C * C) := by
       simpa [hC.isSelfAdjoint.star_eq] using IsSelfAdjoint.star_mul_self C
     have h := (isCompactOperator_of_nuclearENorm_ne_top htop).cfc_sub_cfc

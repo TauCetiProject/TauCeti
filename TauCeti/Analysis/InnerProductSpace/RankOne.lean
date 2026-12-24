@@ -38,8 +38,8 @@ are compact operators (`InnerProductSpace.isCompactOperator_rankOne`,
 `n` of them has rank at most `n` (`InnerProductSpace.rank_sum_rankOne_le`). For orthonormal
 families `(eᵢ)` and `(fᵢ)` the finite partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions
 (`Orthonormal.norm_sum_rankOne_le_one`), and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
-(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`). Operators `Σ_{i ∈ s} cᵢ eᵢ ⊗ eᵢ*` diagonal along
-one orthonormal family multiply coefficientwise
+(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`). Operators `Σ_{i ∈ s} cᵢ fᵢ ⊗ eᵢ*`
+and `Σ_{i ∈ s} dᵢ eᵢ ⊗ gᵢ*` compose coefficientwise when the middle family `(eᵢ)` is orthonormal
 (`Orthonormal.sum_smul_rankOne_comp_sum_smul_rankOne`).
 
 For orthogonal `x` and `y`, the symmetrized operator `ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm
@@ -208,13 +208,17 @@ namespace Orthonormal
 open InnerProductSpace
 open scoped InnerProductSpace
 
-/-- **Products of diagonal operators.** Operators diagonal along the same orthonormal family
-multiply coefficientwise: `(Σᵢ cᵢ eᵢ ⊗ eᵢ*) (Σᵢ dᵢ eᵢ ⊗ eᵢ*) = Σᵢ cᵢ dᵢ eᵢ ⊗ eᵢ*`. -/
-theorem sum_smul_rankOne_comp_sum_smul_rankOne {𝕜 E ι : Type*} [RCLike 𝕜]
-    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] {e : ι → E}
-    (he : Orthonormal 𝕜 e) (s : Finset ι) (c d : ι → 𝕜) :
-    (∑ i ∈ s, c i • rankOne 𝕜 (e i) (e i)) ∘L (∑ i ∈ s, d i • rankOne 𝕜 (e i) (e i)) =
-      ∑ i ∈ s, (c i * d i) • rankOne 𝕜 (e i) (e i) := by
+/-- **Products of diagonal operators.** Sums of rank-one operators through a common orthonormal
+family `(eᵢ)` compose coefficientwise:
+`(Σᵢ cᵢ fᵢ ⊗ eᵢ*) (Σᵢ dᵢ eᵢ ⊗ gᵢ*) = Σᵢ cᵢ dᵢ fᵢ ⊗ gᵢ*` for arbitrary families `(fᵢ)` and `(gᵢ)`.
+For `f = g = e` this is the product of two operators diagonal along `(eᵢ)`. -/
+theorem sum_smul_rankOne_comp_sum_smul_rankOne {𝕜 E F G ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [InnerProductSpace 𝕜 G] {e : ι → E}
+    (he : Orthonormal 𝕜 e) (s : Finset ι) (c d : ι → 𝕜) (f : ι → F) (g : ι → G) :
+    (∑ i ∈ s, c i • rankOne 𝕜 (f i) (e i)) ∘L (∑ i ∈ s, d i • rankOne 𝕜 (e i) (g i)) =
+      ∑ i ∈ s, (c i * d i) • rankOne 𝕜 (f i) (g i) := by
   ext x
   simp only [ContinuousLinearMap.comp_apply, _root_.sum_apply, _root_.smul_apply,
     rankOne_apply, smul_smul]

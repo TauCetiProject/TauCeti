@@ -31,9 +31,9 @@ function `f` continuous on the spectrum of `T`. Unlike the finite-dimensional st
 the complex functional calculus of a compact normal operator, using
 `IsCompactOperator.eventually_mem_spectrum_imp_eq`.
 
-The functional calculus also preserves compact perturbations: polynomials do, as the compact
-operators form a two-sided ideal, and this ideal is closed, so the Weierstrass approximation theorem
-extends this to continuous functions.
+The functional calculus also preserves compact perturbations: polynomials do
+(`IsCompactOperator.aeval_sub_aeval`), and the ideal of compact operators is closed, so the
+Weierstrass approximation theorem extends this to continuous functions.
 
 ## Main results
 
@@ -89,18 +89,6 @@ section CompactPerturbation
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
 
-open Polynomial in
-omit [CompleteSpace E] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
-/-- If `S - T` is compact, then so is `p(S) - p(T)` for every real polynomial `p`. -/
-private theorem isCompactOperator_aeval_sub_aeval {S T : E →L[𝕜] E}
-    (h : IsCompactOperator (S - T)) (p : ℝ[X]) :
-    IsCompactOperator (aeval S p - aeval T p : E →L[𝕜] E) := by
-  rw [← TauCeti.CalkinAlgebra.mk_eq_mk_iff] at h ⊢
-  have hp (R : E →L[𝕜] E) := p.hom_eval₂ (algebraMap ℝ (E →L[𝕜] E))
-    (TauCeti.CalkinAlgebra.mk 𝕜 E : (E →L[𝕜] E) →+* TauCeti.CalkinAlgebra 𝕜 E) R
-  simp only [RingHom.coe_coe] at hp
-  rw [aeval_def, aeval_def, hp, hp, h]
-
 open Filter Topology in
 /-- **The functional calculus preserves compact perturbations.** If `S` and `T` are self-adjoint
 operators on a Hilbert space over `ℝ` or `ℂ` and `S - T` is compact, then `f(S) - f(T)` is compact
@@ -133,7 +121,7 @@ theorem cfc_sub_cfc {S T : E →L[𝕜] E} (h : IsCompactOperator (S - T))
     exact tendsto_cfc_fun (hu.mono hsub) (.of_forall fun n ↦ (p n).continuous.continuousOn)
   exact isCompactOperator_of_tendsto
     ((hlim S hS Set.subset_union_left).sub (hlim T hT Set.subset_union_right))
-    (.of_forall fun n ↦ isCompactOperator_aeval_sub_aeval h (p n))
+    (.of_forall fun n ↦ h.aeval_sub_aeval (p n))
 
 end CompactPerturbation
 
