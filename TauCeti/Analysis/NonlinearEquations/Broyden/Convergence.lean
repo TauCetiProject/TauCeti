@@ -36,6 +36,7 @@ a suitable `c`, so that the maps `B_k` stay uniformly close to `A`.
 
 ## Main results
 
+* `TauCeti.norm_sub_sub_fderiv_le`: the quadratic mean value inequality on the ball `B(x⋆, κ)`.
 * `TauCeti.norm_broydenUpdate_sub_fderiv_le`: bounded deterioration,
   `‖B₊ - f' x⋆‖ ≤ ‖B - f' x⋆‖ + (γ / 2) (‖x - x⋆‖ + ‖x + s - x⋆‖)` for an arbitrary step `s`
   with `x, x + s ∈ B(x⋆, κ)`.
@@ -61,8 +62,11 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSp
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {f' : E → E →L[𝕜] F} {xStar : E}
   {κ γ : ℝ}
 
-/-- The quadratic mean value inequality on the ball `B(x⋆, κ)`, for the real structure of `E`. -/
-private lemma norm_sub_sub_fderiv_le (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
+/-- **The quadratic mean value inequality on a ball**, for the real structure underlying the inner
+product space `E` over `𝕜`. If `f` has derivative `f' x` at every `x` of the ball `B(x⋆, κ)`, with
+`‖f' x - f' x⋆‖ ≤ γ ‖x - x⋆‖` there, then for `x, y` in the ball
+`‖f y - f x - f' x⋆ (y - x)‖ ≤ (γ / 2) (‖x - x⋆‖ + ‖y - x⋆‖) ‖y - x‖`. -/
+theorem norm_sub_sub_fderiv_le (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
     (hLip : ∀ x ∈ ball xStar κ, ‖f' x - f' xStar‖ ≤ γ * ‖x - xStar‖) {x y : E}
     (hx : x ∈ ball xStar κ) (hy : y ∈ ball xStar κ) :
     ‖f y - f x - f' xStar (y - x)‖ ≤ γ / 2 * (‖x - xStar‖ + ‖y - xStar‖) * ‖y - x‖ := by

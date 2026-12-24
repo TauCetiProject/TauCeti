@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 
 /-!
@@ -34,7 +35,9 @@ basis-sum condition in terms of projections. For this frame-function condition, 
 The projection of `w` onto the line `𝕜 ∙ v` has norm `‖⟪v, w⟫‖ / ‖v‖`
 (`Submodule.norm_starProjection_singleton_apply`). Composed with a symmetric operator `T`, it is
 `x ↦ ‖v‖⁻² ⟪T v, x⟫ v`, of operator norm `‖T v‖ / ‖v‖`
-(`LinearMap.IsSymmetric.norm_starProjection_singleton_comp`).
+(`LinearMap.IsSymmetric.norm_starProjection_singleton_comp`). In the other order, any continuous
+linear map `T` composed with this projection is the normalized rank-one operator
+`x ↦ ‖v‖⁻² ⟪v, x⟫ T v` (`ContinuousLinearMap.comp_starProjection_singleton`).
 -/
 
 public section
@@ -76,6 +79,14 @@ theorem isStarProjection_and_finrank_range_eq_one_iff [CompleteSpace E] {p : E �
       ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
   rw [isStarProjection_iff_isSymmetricProjection,
     isSymmetricProjection_and_finrank_range_eq_one_iff]
+
+/-- A continuous linear map `T` composed with the orthogonal projection onto the line `𝕜 ∙ v` is
+the normalized rank-one operator `x ↦ ‖v‖⁻² ⟪v, x⟫ T v`. For `v = 0` both sides are `0`. -/
+theorem comp_starProjection_singleton {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (T : E →L[𝕜] F) (v : E) :
+    T ∘L (𝕜 ∙ v).starProjection = TauCeti.rankOneDivNormSq 𝕜 (T v) v := by
+  ext x
+  simp [Submodule.starProjection_singleton, TauCeti.rankOneDivNormSq_apply, div_eq_inv_mul]
 
 end ContinuousLinearMap
 

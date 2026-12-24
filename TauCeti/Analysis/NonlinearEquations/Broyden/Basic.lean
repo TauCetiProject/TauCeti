@@ -119,10 +119,8 @@ projection onto `(𝕜 ∙ s)ᗮ`. -/
 theorem broydenUpdate_eq_comp_add (B : E →L[𝕜] F) (s : E) (y : F) :
     broydenUpdate B s y = B ∘L (𝕜 ∙ s)ᗮ.starProjection + rankOneDivNormSq 𝕜 y s := by
   ext v
-  rw [broydenUpdate_apply, add_apply, ContinuousLinearMap.comp_apply,
-    rankOneDivNormSq_apply,
-    Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton, map_sub,
-    map_smul, div_eq_inv_mul, RCLike.ofReal_pow, smul_sub]
+  simp [broydenUpdate_apply, rankOneDivNormSq_apply, Submodule.starProjection_orthogonal_val,
+    Submodule.starProjection_singleton, div_eq_inv_mul, smul_sub]
   abel
 
 /-- The change of Broyden's update is the normalized rank-one operator of `y - B s` and `s`. -/

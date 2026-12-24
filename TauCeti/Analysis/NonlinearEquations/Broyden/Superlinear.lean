@@ -11,11 +11,11 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.NonlinearEquations.Broyden.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Calculus.MeanValue.Quadratic
+import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Pythagoras
 import TauCeti.Analysis.NonlinearEquations.Broyden.Convergence
 import TauCeti.Analysis.NonlinearEquations.DennisMore
+import TauCeti.Analysis.SpecificLimits.SqrtSubSq
 
 /-!
 # Superlinear convergence of Broyden's method
@@ -35,7 +35,8 @@ Hilbert–Schmidt norm `c_k = ‖A⁻¹ (f(x_(k+1)) - f(x_k) - A s_k)‖ / ‖s_
 `‖A⁻¹‖ (|γ| / 2) (‖e_k‖ + ‖e_(k+1)‖)`. By Pythagoras across the line through `s_k`, the first
 term has Hilbert–Schmidt norm `√(‖D_k‖²_HS - θ_k²)`
 (`TauCeti.hilbertSchmidtNorm_broydenUpdate_le`). When the errors `e_k` are summable, so are the
-`c_k`, the norms `‖D_k‖_HS` stay bounded, and telescoping shows that `∑ θ_k²` converges. Hence
+`c_k`, the norms `‖D_k‖_HS` stay bounded, and telescoping shows that `∑ θ_k²` converges
+(`TauCeti.summable_sq_of_le_sqrt_sub_sq_add`). Hence
 `θ_k → 0`, so `‖(B_k - A) s_k‖ / ‖s_k‖ → 0`, which is the Dennis–Moré condition, and the
 Dennis–Moré characterization (`TauCeti.superlinear_iff_dennisMore_isLittleO`) gives the
 superlinear rate. The linear convergence theorem supplies summable errors.
@@ -60,7 +61,7 @@ superlinear rate. The linear convergence theorem supplies summable errors.
 
 public section
 
-open ContinuousLinearMap Filter Metric Asymptotics Finset
+open ContinuousLinearMap Filter Metric Asymptotics
 open scoped Topology ENNReal
 
 namespace TauCeti
@@ -83,56 +84,10 @@ theorem hilbertSchmidtNorm_broydenUpdate_le [InnerProductSpace 𝕜 F] [Complete
     rw [← hilbertSchmidtEnergy_comp_starProjection_add_orthogonal B b (𝕜 ∙ s),
       ENNReal.add_ne_top] at hB
     exact hB.2
-  have hR : (rankOneDivNormSq 𝕜 y s).hilbertSchmidtNorm = ‖y‖ / ‖s‖ := by
-    rw [rankOneDivNormSq_def, hilbertSchmidtNorm_smul, hilbertSchmidtNorm_rankOne, norm_inv,
-      norm_pow, RCLike.norm_ofReal, abs_norm]
-    rcases eq_or_ne ‖s‖ 0 with hs | hs
-    · simp [hs]
-    · field_simp
-  rw [broydenUpdate_eq_comp_add, ← hR,
+  rw [broydenUpdate_eq_comp_add, ← hilbertSchmidtNorm_rankOneDivNormSq (𝕜 := 𝕜) y s,
     ← sq_hilbertSchmidtNorm_comp_starProjection_orthogonal_singleton B s b hB,
     Real.sqrt_sq (hilbertSchmidtNorm_nonneg _)]
   exact hilbertSchmidtNorm_add_le _ _ b hP
-
-/-- The summation lemma behind the Dennis–Moré condition. If `0 ≤ θ_k ≤ a_k` and
-`a_(k+1) ≤ √(a_k² - θ_k²) + c_k` with `c_k ≥ 0` summable, then `∑ θ_k²` converges. Indeed the
-`a_k` stay below `M = a_0 + ∑ c_k`, and `θ_k² ≤ 2 M (a_k - a_(k+1) + c_k)` telescopes. -/
-private lemma summable_sq_of_le_sqrt_sub_sq_add {a θ c : ℕ → ℝ} (hθ : ∀ k, 0 ≤ θ k)
-    (hθa : ∀ k, θ k ≤ a k) (hc0 : ∀ k, 0 ≤ c k) (hc : Summable c)
-    (hrec : ∀ k, a (k + 1) ≤ √(a k ^ 2 - θ k ^ 2) + c k) :
-    Summable fun k ↦ θ k ^ 2 := by
-  have ha (k : ℕ) : 0 ≤ a k := (hθ k).trans (hθa k)
-  -- `r_k = √(a_k² - θ_k²)` lies in `[0, a_k]` and `r_k² = a_k² - θ_k²`.
-  have hr (k : ℕ) : 0 ≤ √(a k ^ 2 - θ k ^ 2) ∧ √(a k ^ 2 - θ k ^ 2) ≤ a k ∧
-      √(a k ^ 2 - θ k ^ 2) ^ 2 = a k ^ 2 - θ k ^ 2 :=
-    ⟨Real.sqrt_nonneg _, Real.sqrt_le_iff.2 ⟨ha k, by nlinarith [hθ k]⟩,
-      Real.sq_sqrt (by nlinarith [hθ k, hθa k])⟩
-  set M := a 0 + ∑' k, c k
-  have hpart (n : ℕ) : ∑ k ∈ range n, c k ≤ ∑' k, c k :=
-    hc.sum_le_tsum _ fun k _ ↦ hc0 k
-  have hM (n : ℕ) : a n ≤ M := by
-    have h : a n ≤ a 0 + ∑ k ∈ range n, c k := by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        rw [sum_range_succ]
-        linarith [hrec n, (hr n).2.1]
-    linarith [hpart n]
-  -- `θ_k² = (a_k - r_k) (a_k + r_k) ≤ 2 M (a_k - r_k) ≤ 2 M (a_k - a_(k+1) + c_k)`.
-  have hkey (k : ℕ) : θ k ^ 2 ≤ 2 * M * (a k - a (k + 1) + c k) := by
-    obtain ⟨h0, h1, h2⟩ := hr k
-    have hMk := hM k
-    nlinarith [mul_le_mul_of_nonneg_left (show a k + √(a k ^ 2 - θ k ^ 2) ≤ 2 * M by linarith)
-      (sub_nonneg.2 h1), mul_le_mul_of_nonneg_left (show a k - √(a k ^ 2 - θ k ^ 2) ≤
-        a k - a (k + 1) + c k by linarith [hrec k]) (show 0 ≤ 2 * M by linarith [ha k])]
-  have hsum (n : ℕ) : ∑ k ∈ range n, θ k ^ 2 ≤ 2 * M * (a 0 - a n + ∑ k ∈ range n, c k) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [sum_range_succ, sum_range_succ]
-      linarith [hkey n]
-  refine summable_of_sum_range_le (c := 2 * M * M) (fun k ↦ sq_nonneg _) fun n ↦ (hsum n).trans ?_
-  exact mul_le_mul_of_nonneg_left (by linarith [ha n, hpart n]) (by linarith [ha 0, hM 0])
 
 variable [NormedSpace 𝕜 F] {f : E → F} {f' : E → E →L[𝕜] F} {xStar : E} {κ γ : ℝ}
 
@@ -149,9 +104,7 @@ private lemma summable_norm_apply_sub_sub_div {G : Type*} [NormedAddCommGroup G]
       ‖x (k + 1) - x k‖ := by
   refine .of_nonneg_of_le (fun k ↦ by positivity) (fun k ↦ ?_)
     (((hsum.add ((summable_nat_add_iff 1).2 hsum)).mul_left (‖L‖ * |γ| / 2)))
-  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
-  have h := (convex_ball xStar κ).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
-    (fun w hw ↦ (hf w hw).hasFDerivWithinAt) hLip (hball k) (hball (k + 1))
+  have h := norm_sub_sub_fderiv_le hf hLip (hball k) (hball (k + 1))
   refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity) ((L.le_opNorm _).trans ?_)
   calc ‖L‖ * ‖f (x (k + 1)) - f (x k) - f' xStar (x (k + 1) - x k)‖
       ≤ ‖L‖ * (γ / 2 * (‖x k - xStar‖ + ‖x (k + 1) - xStar‖) * ‖x (k + 1) - x k‖) := by
@@ -195,8 +148,9 @@ private lemma tendsto_dennisMore_broydenSeq [FiniteDimensional 𝕜 E] (A : E �
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   have hθ2 : Summable fun k ↦ (‖(L ∘L (B k - A')) (s k)‖ / ‖s k‖) ^ 2 := by
     refine summable_sq_of_le_sqrt_sub_sq_add (a := fun k ↦ (L ∘L (B k - A')).hilbertSchmidtNorm)
-      (fun k ↦ by positivity) (fun k ↦ ?_) (fun k ↦ by positivity) hc (fun k ↦ ?_)
-    · refine div_le_of_le_mul₀ (norm_nonneg _) (hilbertSchmidtNorm_nonneg _) ?_
+      (fun k ↦ ?_) hc (fun k ↦ ?_)
+    · rw [abs_of_nonneg (by positivity)]
+      refine div_le_of_le_mul₀ (norm_nonneg _) (hilbertSchmidtNorm_nonneg _) ?_
       refine ((L ∘L (B k - A')).le_opNorm _).trans ?_
       gcongr
       exact norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b)
@@ -222,9 +176,8 @@ private lemma broydenSeq_superlinear_of_not_isInvertible {x₀ : E} {B₀ : E �
     (fun k ↦ (broydenSeq f x₀ B₀ (k + 1)).1 - xStar) =o[atTop]
       fun k ↦ (broydenSeq f x₀ B₀ k).1 - xStar := by
   have hconst (k : ℕ) : broydenSeq f x₀ B₀ (k + m) = broydenSeq f x₀ B₀ m := by
-    induction k with
-    | zero => rw [zero_add]
-    | succ k ih => rw [add_right_comm, broydenSeq_succ, ih, broydenStep_of_not_isInvertible f hm]
+    rw [broydenSeq_add, broydenSeq_def, Prod.mk.eta,
+      Function.iterate_fixed (broydenStep_of_not_isInvertible f hm)]
   have hzero : (broydenSeq f x₀ B₀ m).1 - xStar = 0 := by
     have h := (summable_nat_add_iff m).2 hsum
     simp only [hconst, summable_const_iff, norm_eq_zero] at h
@@ -267,12 +220,8 @@ theorem broydenSeq_superlinear_of_summable [FiniteDimensional 𝕜 E] (A : E ≃
     rw [norm_eq_zero.1 h, map_zero, norm_zero]), isLittleO_norm_norm] at hDM
   -- `f` is strictly differentiable at `x⋆`, since `f'` is continuous there.
   have hstrict : HasStrictFDerivAt f (A : E →L[𝕜] F) xStar := by
-    have hcont : ContinuousAt f' xStar := by
-      rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-      refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _)
-        (eventually_of_mem (ball_mem_nhds _ hκ) hLip) ?_
-      simpa using ((continuous_id.sub (continuous_const (y := xStar))).norm.const_mul γ).tendsto
-        xStar
+    have hcont : ContinuousAt f' xStar := continuousAt_of_locally_lipschitz hκ γ fun y hy ↦ by
+      simpa only [dist_eq_norm] using hLip y (mem_ball.2 hy)
     rw [← hA]
     exact hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt
       (eventually_of_mem (ball_mem_nhds _ hκ) hf) hcont
@@ -302,16 +251,10 @@ theorem broydenSeq_superlinear [FiniteDimensional 𝕜 E] (A : E ≃L[𝕜] F) (
     broydenSeq_linear A hκ hf hLip hzero hA (r := 2⁻¹) (by norm_num)
   refine ⟨δ, hδ, δB, hδB, fun x₀ B₀ hx₀ hB₀ ↦ ?_⟩
   obtain ⟨hk, hlim⟩ := hlin x₀ B₀ hx₀ hB₀
-  -- The errors are bounded by `2⁻ᵏ ‖x₀ - x⋆‖`, so they are summable.
-  have herr (k : ℕ) : ‖(broydenSeq f x₀ B₀ k).1 - xStar‖ ≤ 2⁻¹ ^ k * ‖x₀ - xStar‖ := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', mul_assoc]
-      exact (hk k).2.trans (mul_le_mul_of_nonneg_left ih (by norm_num))
+  -- The errors contract by the factor `1 / 2`, so they are summable by the ratio test.
   have hsum : Summable fun k ↦ ‖(broydenSeq f x₀ B₀ k).1 - xStar‖ :=
-    .of_nonneg_of_le (fun _ ↦ norm_nonneg _) herr
-      ((summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_right _)
+    summable_of_ratio_norm_eventually_le (r := 2⁻¹) (by norm_num)
+      (.of_forall fun k ↦ by simpa only [norm_norm] using (hk k).2)
   exact ⟨fun k ↦ (hk k).1, hlim,
     broydenSeq_superlinear_of_summable A hκ hf hLip hA hsum⟩
 

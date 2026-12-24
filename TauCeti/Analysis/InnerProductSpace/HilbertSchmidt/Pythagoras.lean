@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
+import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
 
 /-!
 # Pythagoras for Hilbert–Schmidt energy
@@ -119,16 +120,7 @@ onto `𝕜 ∙ s`, leaves an operator of Hilbert–Schmidt norm `‖T s‖ / ‖
 `s = 0`. -/
 theorem hilbertSchmidtNorm_comp_starProjection_singleton (T : E →L[𝕜] F) (s : E) :
     (T ∘L (𝕜 ∙ s).starProjection).hilbertSchmidtNorm = ‖T s‖ / ‖s‖ := by
-  -- `T ∘ pr_s` is the rank-one operator `⟪s, ·⟫ T s` divided by `‖s‖²`.
-  have h : T ∘L (𝕜 ∙ s).starProjection =
-      ((‖s‖ : 𝕜) ^ 2)⁻¹ • InnerProductSpace.rankOne 𝕜 (T s) s := by
-    ext v
-    simp [Submodule.starProjection_singleton, smul_smul, div_eq_inv_mul]
-  rw [h, hilbertSchmidtNorm_smul, hilbertSchmidtNorm_rankOne, norm_inv, norm_pow,
-    RCLike.norm_ofReal, abs_norm]
-  rcases eq_or_ne ‖s‖ 0 with hs | hs
-  · simp [hs]
-  · field_simp
+  rw [comp_starProjection_singleton, hilbertSchmidtNorm_rankOneDivNormSq]
 
 /-- **Pythagoras across a line in the source.** For an operator `T` of finite energy and any
 vector `s`, discarding the line through `s`, by composing with the orthogonal projection onto
