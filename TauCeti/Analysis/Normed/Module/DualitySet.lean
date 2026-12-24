@@ -96,9 +96,12 @@ theorem exists_le_two_mul_re_apply_sub (x : E) (c : ℝ) :
   obtain ⟨J, hJx, hJ⟩ := dualitySet_nonempty 𝕜 x
   refine ⟨(c : 𝕜) • J, le_of_eq ?_⟩
   rw [smul_apply, hJx, smul_eq_mul, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, RCLike.ofReal_re,
-    norm_smul, RCLike.norm_ofReal, hJ, mul_pow, sq_abs,
-    mul_div_right_comm, sq c, mul_self_div_self]
-  ring
+    norm_smul, RCLike.norm_ofReal, hJ]
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · rw [mul_pow, sq_abs]
+    field_simp
+    ring
 
 /-- The duality set of the zero vector consists of the zero functional alone. -/
 @[simp]
