@@ -12,6 +12,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
 public import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.Complex.SlitPlane
 
@@ -33,7 +34,10 @@ stage equations are nonsingular and the method does not amplify the solution. It
 **L-stable** if moreover `‖R z‖ → 0` as `z → ∞`, so that very stiff components are damped out in a
 single step.
 
-This file proves both facts on the test equation, and computes the stability regions of the
+The stability region of an explicit method is bounded, and the method is not A-stable, unless its
+stability function, a polynomial, is constant; for a consistent method it is not.
+
+This file proves these facts, and computes the stability regions of the
 explicit Euler, implicit Euler, implicit midpoint and trapezoidal methods: the closed disc of
 radius `1` about `-1`, the exterior of the open disc of radius `1` about `1`, and, for the last
 two, the closed left half-plane. The implicit Euler method is L-stable; the implicit midpoint and
@@ -52,6 +56,12 @@ to `(1 + z/2) / (1 - z/2)` for `z ≠ 2`, tends to `-1` at infinity.
   stability region, then `‖Y n‖ ≤ ‖Y 0‖`.
 * `TauCeti.ButcherTableau.tendsto_norm_oneStepSeq_increment_smul_atTop`: with a constant step
   `h` and `‖R (h λ)‖ > 1`, the numerical solution from `Y 0 ≠ 0` is unbounded.
+* `TauCeti.ButcherTableau.isBounded_stabilityRegion_iff_of_isExplicit`,
+  `TauCeti.ButcherTableau.isAStable_iff_of_isExplicit`: the stability region of an explicit tableau
+  is bounded unless `bᵀ A ^ m 𝟙 = 0` for every `m`, and only then is the tableau A-stable.
+* `TauCeti.ButcherTableau.isBounded_stabilityRegion_of_isExplicit`,
+  `TauCeti.ButcherTableau.not_isAStable_of_isExplicit`: an explicit method with `∑ i, b i ≠ 0`, for
+  instance a consistent one, has a bounded stability region and is not A-stable.
 * `TauCeti.stabilityRegion_explicitEuler`: the explicit Euler region is the closed disc
   `‖z + 1‖ ≤ 1`.
 * `TauCeti.stabilityFunction_implicitEuler`, `TauCeti.stabilityRegion_implicitEuler`,
@@ -69,6 +79,7 @@ to `(1 + z/2) / (1 - z/2)` for `z ≠ 2`, tends to `-1` at infinity.
 
 * D. Mirzaei, *Lecture notes: numerical solution of ODEs*, arXiv:2412.19959, 2024, Definitions 2.5,
   3.3 and 3.5 and Sections 2.4, 3.3 and 3.4.
+* J. C. Butcher, *Runge–Kutta methods*, Scholarpedia **2**(9):3147, 2007, section Stability.
 * E. Hairer and G. Wanner, *Solving Ordinary Differential Equations II*, 2nd ed., Springer, 1996,
   Sections IV.2 and IV.3.
 -/
@@ -133,6 +144,84 @@ theorem zero_mem_stabilityRegion : (0 : ℂ) ∈ T.stabilityRegion := by
 theorem mem_stabilityRegion_iff_of_isExplicit (hT : T.IsExplicit) {z : ℂ} :
     z ∈ T.stabilityRegion ↔ ‖T.stabilityFunction z‖ ≤ 1 := by
   simp [mem_stabilityRegion_iff, det_one_sub_smul_eq_one_of_isExplicit hT]
+
+/-- The stability region of an A-stable tableau is unbounded, since it contains a half-plane. -/
+theorem IsAStable.not_isBounded_stabilityRegion (hT : T.IsAStable) :
+    ¬Bornology.IsBounded T.stabilityRegion := fun h ↦ by
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp h
+  have h1 := hC ((-(|C| + 1) : ℝ) : ℂ) (isAStable_iff.mp hT _ (by
+    rw [Complex.ofReal_re]
+    linarith [abs_nonneg C]))
+  rw [Complex.norm_real, norm_neg, Real.norm_of_nonneg (by positivity)] at h1
+  linarith [le_abs_self C]
+
+/-! ### Explicit methods -/
+
+section Explicit
+
+variable (hT : T.IsExplicit)
+include hT
+
+/-- If `bᵀ A ^ m 𝟙 ≠ 0` for some `m`, the stability function of an explicit tableau, which is a
+polynomial, satisfies `‖R z‖ → ∞` as `z → ∞`. -/
+theorem tendsto_norm_stabilityFunction_atTop_of_isExplicit {m : ℕ}
+    (hm : T.b ⬝ᵥ (T.A ^ m *ᵥ fun _ ↦ 1) ≠ 0) :
+    Tendsto (fun z ↦ ‖T.stabilityFunction z‖) (cocompact ℂ) atTop := by
+  have hms : m < s := lt_of_not_ge fun h ↦ hm <| by
+    simp [pow_eq_zero_of_le h hT.pow_eq_zero]
+  -- `R` is the value of a polynomial whose coefficient at `X ^ (m + 1)` is `bᵀ A ^ m 𝟙`.
+  let c (k : ℕ) : ℂ := ((T.b ⬝ᵥ (T.A ^ k *ᵥ fun _ ↦ 1) : ℝ) : ℂ)
+  let P : Polynomial ℂ := 1 + ∑ k ∈ range s, Polynomial.C (c k) * Polynomial.X ^ (k + 1)
+  have hP (z : ℂ) : T.stabilityFunction z = P.eval z := by
+    simp [stabilityFunction_eq_of_isExplicit hT, P, c, Polynomial.eval_finsetSum]
+  have hcoeff : P.coeff (m + 1) = c m := by
+    simp [P, Polynomial.coeff_one, Polynomial.coeff_X_pow, hms]
+  have hdeg : 0 < P.degree := lt_of_lt_of_le (by exact_mod_cast m.succ_pos)
+    (Polynomial.le_degree_of_ne_zero (n := m + 1)
+      (by rw [hcoeff]; exact Complex.ofReal_ne_zero.mpr hm))
+  simpa only [hP] using P.tendsto_norm_atTop hdeg tendsto_norm_cocompact_atTop
+
+/-- The stability region of an explicit tableau with `bᵀ A ^ m 𝟙 = 0` for every `m` is all of
+`ℂ`. -/
+theorem stabilityRegion_eq_univ_of_isExplicit
+    (h : ∀ m, T.b ⬝ᵥ (T.A ^ m *ᵥ fun _ ↦ 1) = 0) : T.stabilityRegion = Set.univ :=
+  Set.eq_univ_of_forall fun z ↦ by
+    simp [mem_stabilityRegion_iff_of_isExplicit hT, stabilityFunction_eq_of_isExplicit hT, h]
+
+/-- **Bounded stability regions.** The stability region of an explicit tableau is bounded if and
+only if `bᵀ A ^ m 𝟙 ≠ 0` for some `m`, that is, if its stability function is not constant. -/
+theorem isBounded_stabilityRegion_iff_of_isExplicit :
+    Bornology.IsBounded T.stabilityRegion ↔ ∃ m, T.b ⬝ᵥ (T.A ^ m *ᵥ fun _ ↦ 1) ≠ 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hm⟩ ↦ ?_⟩
+  · by_contra! h0
+    rw [stabilityRegion_eq_univ_of_isExplicit hT h0] at h
+    exact NoncompactSpace.noncompact_univ (X := ℂ) (h.isCompact_closure.of_isClosed_subset
+      isClosed_univ subset_closure)
+  · have h := (tendsto_norm_stabilityFunction_atTop_of_isExplicit hT hm).eventually_gt_atTop 1
+    rw [← Metric.cobounded_eq_cocompact] at h
+    refine Bornology.isBounded_def.mpr (h.mono fun z hz hz' ↦ ?_)
+    exact hz.not_ge ((mem_stabilityRegion_iff_of_isExplicit hT).mp hz')
+
+/-- **The stability region of an explicit method is bounded** if `∑ i, b i ≠ 0`, in particular if
+the method is consistent, `∑ i, b i = 1`. -/
+theorem isBounded_stabilityRegion_of_isExplicit (hb : ∑ i, T.b i ≠ 0) :
+    Bornology.IsBounded T.stabilityRegion :=
+  (isBounded_stabilityRegion_iff_of_isExplicit hT).mpr ⟨0, by simpa [dotProduct] using hb⟩
+
+/-- An explicit tableau is A-stable only in the degenerate case `bᵀ A ^ m 𝟙 = 0` for every `m`, in
+which its stability function is the constant `1`. -/
+theorem isAStable_iff_of_isExplicit :
+    T.IsAStable ↔ ∀ m, T.b ⬝ᵥ (T.A ^ m *ᵥ fun _ ↦ 1) = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [isAStable_iff, stabilityRegion_eq_univ_of_isExplicit hT h]⟩
+  by_contra! hm
+  exact h.not_isBounded_stabilityRegion ((isBounded_stabilityRegion_iff_of_isExplicit hT).mpr hm)
+
+/-- **An explicit method is not A-stable** if `∑ i, b i ≠ 0`, in particular if it is consistent,
+`∑ i, b i = 1`. -/
+theorem not_isAStable_of_isExplicit (hb : ∑ i, T.b i ≠ 0) : ¬T.IsAStable := fun h ↦
+  hb (by simpa [dotProduct] using (isAStable_iff_of_isExplicit hT).mp h 0)
+
+end Explicit
 
 /-! ### The test equation -/
 
