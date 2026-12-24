@@ -130,7 +130,7 @@ private theorem weightTorusCoordinateMap_determinantGroupLike_diagonalTorusWeigh
     (GeneralLinear.weightTorusCoordinateMap (R := R) (diagonalTorusWeight.{u} r)).hom
       (GeneralLinear.determinantGroupLike R (r + 1) :
         GeneralLinear.coordinateHopfAlgebra R (r + 1)) = 1 :=
-  GeneralLinear.weightTorusCoordinateMap_determinantGroupLike _
+  GeneralLinear.weightTorusCoordinateMap_determinantGroupLike_eq_one _
     (sum_diagonalTorusWeight_eq_zero r)
 
 /-- **The coordinate morphism of the diagonal torus of `SL_{r+1}`.** It restricts functions on

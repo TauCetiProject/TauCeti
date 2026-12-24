@@ -141,7 +141,7 @@ theorem specialLinearDefiningHopfIdeal_le_kostantToralDefiningIdeal :
     exact (SpecialLinear.definingHopfIdeal_toIdeal_le_ker_iff ℤ (r + 1) _).2
       (rootCoordinateMap_determinantGroupLike r k)
   · exact (SpecialLinear.definingHopfIdeal_toIdeal_le_ker_iff ℤ (r + 1) _).2
-      (GeneralLinear.weightTorusCoordinateMap_determinantGroupLike (R := ℤ) (weight r)
+      (GeneralLinear.weightTorusCoordinateMap_determinantGroupLike_eq_one (R := ℤ) (weight r)
         (sum_weight_eq_zero r))
 
 /-- Every matrix-valued point of the full-weight type `A_r` carrier has determinant one. -/

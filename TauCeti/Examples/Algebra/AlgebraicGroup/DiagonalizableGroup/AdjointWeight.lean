@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determi
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.Algebra.MonoidAlgebra.NotReduced
 
 /-!
@@ -44,19 +45,10 @@ section Torus
 
 variable (n : ℕ)
 
-/-- A split torus has no nontrivial adjoint weight for itself. -/
-theorem nontrivialAdjointWeights_id_torus :
-    Derivation.nontrivialAdjointWeights
-      (BialgHom.id k (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)))) = ∅ := by
-  rw [← BialgHom.centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty]
-  refine le_antisymm ((BialgHom.centralizerHopfIdeal_le_kerOfSurjective _
-    Function.surjective_id).trans fun x hx ↦ ?_) bot_le
-  exact HopfIdeal.mem_bot.mpr ((HopfIdeal.mem_kerOfSurjective _ _).mp hx)
-
 /-- For `G = T` the subgroup `Q` is trivial, so `D(X ⧸ Q) = T`. -/
 example : Subgroup.closure (Derivation.nontrivialAdjointWeights
     (BialgHom.id k (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))))) = ⊥ := by
-  rw [nontrivialAdjointWeights_id_torus, Subgroup.closure_empty]
+  rw [Derivation.nontrivialAdjointWeights_eq_empty_of_isCocomm, Subgroup.closure_empty]
 
 /-- For `G = T` every character extends, with exponent `1`. -/
 example (x : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :
