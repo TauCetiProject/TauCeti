@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Continuous.Transport
 public import TauCeti.RepresentationTheory.Irreducible
 
 import TauCeti.Order.CompleteLattice.Basic
+import TauCeti.RepresentationTheory.Subrepresentation.Map
 
 /-!
 # The orthogonal decomposition of a unitary representation into irreducibles
@@ -222,9 +223,9 @@ pairwise orthogonal.
 This is `ContRepresentation.IsUnitary.exists_orthogonal_irreducible_decomposition` carried
 back along the equivalence of continuous representations
 `ContRepresentation.congrEquiv : π.Equiv (congr e π)`: each block `U i` of the unitary model pulls
-back to `(U i).toSubmodule.map e.symm`, which is `π`-invariant because `e` intertwines `π` with
-`congr e π`, and irreducibility, internality and the dimension count travel along the linear
-equivalence `e.symm` restricted to it.
+back to its image under `e.symm`, a subrepresentation of `π` (`Subrepresentation.map`) because `e`
+intertwines `π` with `congr e π`, and irreducibility, internality and the dimension count travel
+along the linear equivalence `e.symm` restricted to it.
 
 Orthogonality is not stated inside `V`, which carries no inner product here: `e` is there
 precisely because `π` need not preserve one, and the form the blocks are orthogonal for is the
@@ -259,32 +260,28 @@ theorem exists_orthogonal_irreducible_decomposition_of_congr {e : V ≃L[𝕜] W
     have h := hint g ((e : V ≃ₗ[𝕜] W).symm w)
     rw [LinearEquiv.apply_symm_apply] at h
     rw [← h, LinearEquiv.symm_apply_apply]
-  have hmem : ∀ (i : Fin n) (v : V),
-      v ∈ (U i).toSubmodule.map ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V) ↔
-        (e : V ≃ₗ[𝕜] W) v ∈ (U i).toSubmodule := fun i v ↦ Submodule.mem_map_equiv _
-  have hinv : ∀ (i : Fin n) (g : G) ⦃v : V⦄,
-      v ∈ (U i).toSubmodule.map ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V) →
-        (π.toRepresentation : Representation 𝕜 G V) g v ∈
-          (U i).toSubmodule.map ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V) := by
-    intro i g v hv
-    refine (hmem i _).mpr ?_
-    rw [hint g v]
-    exact (U i).apply_mem_toSubmodule g ((hmem i v).mp hv)
-  refine ⟨n, fun i ↦ ⟨(U i).toSubmodule.map ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V), hinv i⟩,
-    fun i ↦ ?_, fun i j hij v hv w hw ↦ ?_, ?_, ?_⟩
-  · refine Representation.isIrreducible_of_linearEquiv
-      ((e : V ≃ₗ[𝕜] W).symm.submoduleMap (U i).toSubmodule) (fun g x ↦ Subtype.ext ?_) (hirr i)
-    simp only [LinearEquiv.submoduleMap_apply, Subrepresentation.toRepresentation_apply]
-    exact hsymm g x
+  -- The inverse of `e` as an equivalence of representations: the blocks are images under it.
+  let E : (ContinuousLinearEquiv.congr e π).toRepresentation.Equiv π.toRepresentation :=
+    .mk (e : V ≃ₗ[𝕜] W).symm fun g ↦ LinearMap.ext (hsymm g)
+  let S (i : Fin n) : Subrepresentation π.toRepresentation := (U i).map E.toIntertwiningMap
+  have hS (i : Fin n) :
+      (S i).toSubmodule = (U i).toSubmodule.map ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V) :=
+    Subrepresentation.toSubmodule_map _ _
+  have hmem (i : Fin n) (v : V) : v ∈ (S i).toSubmodule ↔ e v ∈ (U i).toSubmodule := by
+    rw [hS]
+    exact Submodule.mem_map_equiv _
+  let F (i : Fin n) : (U i).toRepresentation.Equiv (S i).toRepresentation :=
+    E.ofSubrepresentations (U i) (S i) (hS i).symm
+  refine ⟨n, S, fun i ↦ (F i).isIrreducible (hirr i), fun i j hij v hv w hw ↦ ?_, ?_, ?_⟩
   · exact horth hij ⟨_, (hmem i v).mp hv⟩ ⟨_, (hmem j w).mp hw⟩
   · obtain ⟨hindep, htop⟩ :=
       (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mp hinternal
+    simp only [hS]
     refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
       ⟨hindep.map_orderIso (Submodule.orderIsoMapComap (e : V ≃ₗ[𝕜] W).symm), ?_⟩
     rw [← Submodule.map_iSup, htop, Submodule.map_top, LinearEquiv.range]
   · rw [(e : V ≃ₗ[𝕜] W).finrank_eq, hdim]
-    exact Finset.sum_congr rfl fun i _ ↦
-      ((e : V ≃ₗ[𝕜] W).symm.submoduleMap (U i).toSubmodule).finrank_eq
+    exact Finset.sum_congr rfl fun i _ ↦ (F i).toLinearEquiv.finrank_eq
 
 end Congr
 

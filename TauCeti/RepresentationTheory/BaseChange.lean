@@ -16,7 +16,8 @@ public import TauCeti.RepresentationTheory.QuotSMulTop
 public import TauCeti.RepresentationTheory.RestrictScalars
 -- Non-public: flat base change of kernels (`LinearMap.tensorKerEquiv`) and, through this import,
 -- of finite products (`TensorProduct.piRight`) are used only to construct the invariant and
--- intertwiner comparisons.
+-- intertwiner comparisons, and `LinearMap.lTensor_injective_of_exact_of_flat` only in the proof of
+-- `Representation.IntertwiningMap.baseChange_injective_of_exact`.
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.GroupTheory.GroupAction.Closure
 -- Non-public: the finite-product tensor criterion is used only in the fixed-vector proof, and the
@@ -33,8 +34,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Torsion
 -- `FGModuleCat.hom_hom_add` are used only inside the proofs of the `FDRep` base-change API.
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 -- Non-public: the bundling lemmas `FDRep.character_of` and `FDRep.character_ρ`, the projection
--- lemmas `FDRep.hom_hom_hom_comm`, `FDRep.tensorUnit_ρ` and `FDRep.tensor_ρ`, and the isomorphism
--- constructor `LinearEquiv.toFDRepIso` are used only inside proofs and definition bodies.
+-- lemmas `FDRep.hom_hom_hom_comm` and `FDRep.tensorUnit_ρ`, the equivalence `FDRep.tprodEquiv`, and
+-- the isomorphism constructor `LinearEquiv.toFDRepIso` are used only inside proofs and definition
+-- bodies.
 import TauCeti.RepresentationTheory.FDRep.Basic
 -- Non-public: `LinearMap.IsProj.baseChangeEquiv` is used only in the proof of
 -- `Representation.invariantsBaseChangeMap_bijective_of_isProj`.
