@@ -10,7 +10,6 @@ import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
-import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.MvPolynomial.IntegralTotalDegree
@@ -69,7 +68,7 @@ private theorem mem_span_of_isIntegral {ι : Type*} {t : ι → L} (ht : IsTrans
   have hσ (c : D) : σ c = c ^ Nat.card K := by simp [σ]
   -- `ψ` as a semilinear map over `D`
   let F : L →ₛₗ[σ] L := { ψ with map_smul' := fun c a ↦ by simp [Algebra.smul_def, hψ, hσ] }
-  have hF (y : L) : F y = ψ y := rfl
+  have hF (y : L) : F y = ψ y := by simp [F]
   have hfix : fixedPoints F = {y | ψ y = y} := Set.ext fun y ↦ by simp [IsFixedPt, hF]
   have : Finite ι := finite_of_isTranscendenceBasis ht
   have : IsScalarTower D (MvPolynomial ι D) L := .of_algebraMap_eq fun c ↦ by simp [halg]
@@ -106,7 +105,8 @@ private theorem mem_adjoin_of_isTranscendenceBasis {ι : Type*} {t : ι → L}
     (hψ : ∀ c : D, ψ (algebraMap D L c) = algebraMap D L (c ^ Nat.card K))
     (htψ : ∀ i, ψ (t i) = t i) (x : L) : x ∈ adjoin D {y | ψ y = y} := by
   let : Algebra (MvPolynomial ι D) L := (MvPolynomial.aeval (R := D) t).toAlgebra
-  have halg (P : MvPolynomial ι D) : algebraMap _ L P = MvPolynomial.aeval t P := rfl
+  have halg (P : MvPolynomial ι D) : algebraMap _ L P = MvPolynomial.aeval t P := by
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
   have := ht.isAlgebraic_mvPolynomial halg
   -- a multiple of `x` is integral over the polynomial ring
   obtain ⟨y, hy0, hy⟩ :=
@@ -164,14 +164,14 @@ theorem adjoin_fixed_inter_eq {S Z : Set L}
     exact fun y hy ↦ Subfield.mem_comap.1 (hle hy)
   have : Algebra.EssFiniteType D N := essFiniteType_iff.2 <| fg_adjoin_of_finite (hT.union hZ)
   have : Algebra.IsAlgebraic (adjoin D (Subtype.val ⁻¹' T : Set N)) N := by
-    have hle : T ∪ Z ⊆ (algebraicClosure (adjoin D T) L).restrictScalars D := by
-      refine Set.union_subset (fun y hy ↦ ?_) fun z hz ↦ ?_
-      · exact mem_algebraicClosure_iff.2
-          (isAlgebraic_algebraMap (⟨y, subset_adjoin _ _ hy⟩ : adjoin D T))
-      · exact mem_algebraicClosure_iff.2 (IsAlgebraic.tower_top_of_subset (adjoin.mono _ _ _
-          (Set.subset_union_left.trans (hzT hz))) (hT₁Z z hz))
+    have hle : T ∪ Z ⊆ (AlgebraicIndependent.matroid D L).closure T :=
+      Set.union_subset (Matroid.subset_closure _ T) fun z hz ↦
+        Matroid.closure_subset_closure _ (Set.subset_union_left.trans (hzT hz))
+          (mem_matroid_closure_iff_isAlgebraic_adjoin.2 (hT₁Z z hz))
     exact isAlgebraic_adjoin_preimage_val hTN fun x hx ↦
-      mem_algebraicClosure_iff.1 (adjoin_le_iff.2 hle hx)
+      mem_matroid_closure_iff_isAlgebraic_adjoin.1 <|
+        Matroid.closure_subset_closure_of_subset_closure hle <|
+          mem_matroid_closure_iff_isAlgebraic_adjoin.2 (isAlgebraic_algebraMap (⟨x, hx⟩ : N))
   intro z hz
   have h := mem_adjoin_of_isAlgebraic (S := Subtype.val ⁻¹' T) (ψ := ψ.restrict N N hψN) (K := K)
     (fun c ↦ Subtype.ext (hψ c)) (fun s hs ↦ Subtype.ext (hS _ (hTS hs)))

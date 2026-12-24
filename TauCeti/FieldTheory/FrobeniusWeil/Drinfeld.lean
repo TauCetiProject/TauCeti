@@ -83,16 +83,16 @@ private noncomputable def acl (S : Set Ω) : IntermediateField k Ω :=
 private theorem mem_acl {S : Set Ω} {x : Ω} : x ∈ acl k S ↔ IsAlgebraic (adjoin k S) x :=
   mem_algebraicClosure_iff
 
-private theorem adjoin_le_acl (S : Set Ω) : adjoin k S ≤ acl k S := fun x hx ↦
-  mem_acl.2 (isAlgebraic_algebraMap (⟨x, hx⟩ : adjoin k S))
+private theorem coe_acl (S : Set Ω) :
+    (acl k S : Set Ω) = (AlgebraicIndependent.matroid k Ω).closure S :=
+  Set.ext fun _ ↦ mem_acl.trans mem_matroid_closure_iff_isAlgebraic_adjoin.symm
 
 private theorem subset_acl (S : Set Ω) : S ⊆ acl k S :=
-  (subset_adjoin k S).trans (adjoin_le_acl S)
+  coe_acl (k := k) S ▸ Matroid.subset_closure _ S
 
-private theorem acl_le_acl {S T : Set Ω} (h : S ⊆ acl k T) : acl k S ≤ acl k T := fun x hx ↦ by
-  have h1 : IsAlgebraic (algebraicClosure (adjoin k T) Ω) x :=
-    (mem_acl.1 hx).tower_top_of_subset (adjoin_le_iff.2 h)
-  exact mem_acl.2 (h1.restrictScalars _)
+private theorem acl_le_acl {S T : Set Ω} (h : S ⊆ acl k T) : acl k S ≤ acl k T := by
+  rw [← SetLike.coe_subset_coe, coe_acl, coe_acl]
+  exact Matroid.closure_subset_closure_of_subset_closure (coe_acl (k := k) T ▸ h)
 
 private theorem acl_mono {S T : Set Ω} (h : S ⊆ T) : acl k S ≤ acl k T :=
   acl_le_acl (h.trans (subset_acl T))
@@ -110,9 +110,11 @@ private instance [IsAlgClosed Ω] (S : Set Ω) : IsAlgClosed (acl k S) :=
 private theorem map_mem_acl (ψ : Ω →ₐ[k] Ω) {S T : Set Ω} (h : ∀ s ∈ S, ψ s ∈ acl k T) {x : Ω}
     (hx : x ∈ acl k S) : ψ x ∈ acl k T := by
   have h' : adjoin k S ≤ (acl k T).comap ψ := adjoin_le_iff.2 h
-  have h1 : IsAlgebraic (acl k T) (ψ x) := (mem_acl.1 hx).ringHom_of_comp_eq
-    (((ψ : Ω →+* Ω).comp (algebraMap (adjoin k S) Ω)).codRestrict (acl k T) fun c ↦ h' c.property)
-    (ψ : Ω →+* Ω) (RingHom.injective _) rfl
+  let f : adjoin k S →+* acl k T :=
+    ((ψ : Ω →+* Ω).comp (algebraMap (adjoin k S) Ω)).codRestrict (acl k T) fun c ↦ h' c.property
+  have hf (c : adjoin k S) : (f c : Ω) = ψ c := RingHom.codRestrict_apply _ (acl k T) _ c
+  have h1 : IsAlgebraic (acl k T) (ψ x) := (mem_acl.1 hx).ringHom_of_comp_eq f (ψ : Ω →+* Ω)
+    f.injective (RingHom.ext hf)
   exact acl_le_acl (S := acl k T) subset_rfl
     (mem_acl.2 (h1.tower_top_of_subset (subset_adjoin k _)))
 
@@ -139,20 +141,20 @@ private theorem mem_acl_of_map_eq {W T : Set Ω} (ψ : Ω →ₐ[k] Ω)
     (hW : ∀ w ∈ W, ψ w = w ^ Nat.card k) (hT : ∀ t ∈ T, ψ t = t) {y : Ω} (hy : ψ y = y)
     (hyWT : y ∈ acl k (W ∪ T)) : y ∈ acl k T := by
   obtain ⟨s, hs⟩ := (AlgebraicIndependent.matroid k Ω).exists_isBasis T
-  obtain ⟨hs, hsT, hTs⟩ := AlgebraicIndependent.matroid_isBasis_iff.1 hs
-  have hTs' : T ⊆ acl k s := fun t ht ↦ mem_acl.2 (isAlgebraic_adjoin_iff.2 (hTs t ht))
+  have hTs : T ⊆ acl k s := coe_acl (k := k) s ▸ hs.subset_closure
   by_contra hyT
-  have hys : Transcendental (Algebra.adjoin k (id '' s)) y := by
-    rw [Set.image_id, ← transcendental_adjoin_iff]
-    exact fun h ↦ hyT (acl_mono hsT (mem_acl.2 h))
+  have hys : y ∉ (AlgebraicIndependent.matroid k Ω).closure s := by
+    rwa [hs.closure_eq_closure, ← coe_acl]
   have h1 := algebraicIndependent_acl ψ hW (x := ((↑) : ↥(insert y s) → Ω))
-    (by rintro ⟨x, rfl | hx⟩; exacts [hy, hT x (hsT hx)]) (hs.insert hys)
-  have h2 := ((AlgebraicIndepOn.insert_iff (R := acl k W) (x := id) (s := s) (i := y)
-    fun h ↦ hyT (acl_mono hsT (subset_acl s h))).1 h1).2
-  rw [Set.image_id, ← transcendental_adjoin_iff] at h2
+    (by rintro ⟨x, rfl | hx⟩; exacts [hy, hT x (hs.subset hx)])
+    (hs.indep.notMem_closure_iff.1 hys).1
+  have h2 := (AlgebraicIndependent.matroid_indep_iff.2 h1).notMem_closure_sdiff_of_mem
+    (Set.mem_insert y s)
+  rw [Set.insert_sdiff_self_of_notMem fun h ↦ hys (Matroid.mem_closure_of_mem _ h),
+    mem_matroid_closure_iff_isAlgebraic_adjoin] at h2
   exact h2 (isAlgebraic_adjoin_of_mem_acl (subset_acl W) (acl_le_acl (T := W ∪ s) (Set.union_subset
     (Set.subset_union_left.trans (subset_acl _))
-    (hTs'.trans (acl_mono Set.subset_union_right))) hyWT))
+    (hTs.trans (acl_mono Set.subset_union_right))) hyWT))
 
 /-- If an endomorphism `ψ` is the `q`-power map on the elements algebraic over `W` and fixes `T`,
 then a finite set `Z` of elements algebraic over `W` and `T` that generates a `ψ`-stable extension
@@ -419,7 +421,7 @@ variable (k F κ Q Ω) in
 private theorem adjoin_gen_univ : (adjoin k (gen (Set.range (algebraMap κ Ω))
     (coord k F κ Q Ω) Set.univ) : Set Ω) = Set.range (algebraMap Q Ω) := by
   let _ : Algebra k Q := Algebra.compHom Q (algebraMap k κ)
-  have : IsScalarTower k κ Q := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower k κ Q := .of_algebraMap_eq (Algebra.compHom_algebraMap_apply _ _)
   have : IsScalarTower k Q Ω := .of_algebraMap_eq fun c ↦ by
     rw [IsScalarTower.algebraMap_apply k κ Ω, IsScalarTower.algebraMap_apply k κ Q,
       ← IsScalarTower.algebraMap_apply κ Q Ω]
@@ -499,7 +501,8 @@ private theorem exists_extension_of_hasWeilDegree (L : CoordinateLift k F κ Q �
   have hφ := FiniteField.frobeniusAlgEquivFieldRange_apply k k (E i)
   let φ := FiniteField.frobeniusAlgEquivFieldRange k k (E i) ^ n.toAdd
   let _ : Algebra (E i) Ω := (L.toRingHom i).toAlgebra
-  have hL (y : E i) : algebraMap (E i) Ω y = L.toRingHom i y := rfl
+  have hL (y : E i) : algebraMap (E i) Ω y = L.toRingHom i y := by
+    rw [RingHom.algebraMap_toAlgebra]
   have : IsScalarTower k (E i) Ω := .of_algebraMap_eq fun c ↦ by
     rw [hL, L.toRingHom_algebraMap_base, ← IsScalarTower.algebraMap_apply]
   let e : E i ≃ₐ[k] E i := .ofCommutes (w.toRingEquiv.trans φ.toRingEquiv) fun c ↦ by
@@ -544,7 +547,7 @@ private theorem exists_toWeilGroup_eq_mulSingle (L : CoordinateLift k F κ Q Ω 
     (w : weilGroup k (F i) (E i)) :
     ∃ σ : frobeniusWeilGroup k F κ Q Ω, toWeilGroup L σ = Pi.mulSingle i w := by
   let _ : Algebra k Ω := Algebra.compHom Ω (algebraMap k κ)
-  have : IsScalarTower k κ Ω := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower k κ Ω := .of_algebraMap_eq (Algebra.compHom_algebraMap_apply _ _)
   obtain ⟨n, hn⟩ := mem_weilGroup_iff.1 w.property
   obtain ⟨f, hf, hf0, hfA⟩ := exists_extension_of_hasWeilDegree L hn
   obtain ⟨σ₀, hσ₀⟩ := exists_hasPartialFrobeniusDegree (k := k) (F := F) (κ := κ) (Q := Q)
@@ -601,7 +604,7 @@ theorem apply_eq_of_toWeilGroup_ofGeometric_eq_one (L : CoordinateLift k F κ Q 
     {τ : Ω ≃ₐ[Q] Ω} (hτ : toWeilGroup L (ofGeometric k F κ Q Ω τ) = 1) {x : Ω} (hx : x ∈ M) :
     τ x = x := by
   let _ : Algebra k Ω := Algebra.compHom Ω (algebraMap k κ)
-  have : IsScalarTower k κ Ω := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower k κ Ω := .of_algebraMap_eq (Algebra.compHom_algebraMap_apply _ _)
   set P : Set Ω := Set.range (algebraMap κ Ω)
   set A := coord k F κ Q Ω
   have huniv := adjoin_gen_univ k F κ Q Ω
