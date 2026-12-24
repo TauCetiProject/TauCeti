@@ -56,8 +56,7 @@ theorem exists_hasStandardEtaleSurjectionOn_of_finrank_tensor_kaehlerDifferentia
     (h_cot : Module.finrank k (k ⊗[B] Ω[B⁄R]) ≤ d) :
     ∃ (z : Fin d → B) (f : B), algebraMap B k f ≠ 0 ∧
       letI : Algebra (MvPolynomial (Fin d) R) B := (MvPolynomial.aeval z).toRingHom.toAlgebra
-      ∃ (C : StandardEtalePair (MvPolynomial (Fin d) R))
-        (π : C.Ring →ₐ[MvPolynomial (Fin d) R] Away f), Function.Surjective π := by
+      HasStandardEtaleSurjectionOn (MvPolynomial (Fin d) R) f := by
   obtain ⟨z, z_span⟩ := KaehlerDifferential.exists_span_range_tmul_D_eq_top_of_finrank_le h_cot
   let : Algebra (MvPolynomial (Fin d) R) B := (MvPolynomial.aeval z).toRingHom.toAlgebra
   have : IsScalarTower R (MvPolynomial (Fin d) R) B :=
@@ -67,8 +66,8 @@ theorem exists_hasStandardEtaleSurjectionOn_of_finrank_tensor_kaehlerDifferentia
   have unram : IsUnramifiedAt (MvPolynomial (Fin d) R) (RingHom.ker (algebraMap B k)) :=
     isUnramifiedAt_of_span_range_tmul_D_eq_top (R := R) MvPolynomial.X
       (by simpa [RingHom.algebraMap_toAlgebra] using z_span)
-  obtain ⟨f, hf, C, π, hπ⟩ := unram.exists_hasStandardEtaleSurjectionOn
-  exact ⟨z, f, hf, C, π, hπ⟩
+  obtain ⟨f, hf, h⟩ := unram.exists_hasStandardEtaleSurjectionOn
+  exact ⟨z, f, hf, h⟩
 
 /-- Let `R` be integrally closed, and let `S` be a quotient of a standard étale algebra over the
 polynomial ring `R[X₁, …, X_d]`, with a map to a domain `V` in which `R[X₁, …, X_d]` embeds. Then

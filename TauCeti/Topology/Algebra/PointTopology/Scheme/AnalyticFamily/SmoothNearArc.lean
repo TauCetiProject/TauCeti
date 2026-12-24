@@ -38,13 +38,14 @@ the arc because `R` is normal (`Algebra.exists_isStandardSmoothOfRelativeDimensi
 
 ## Main results
 
-* `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.eq_zero_of_fderiv_algebraMap_eq_zero`: along
-  an immersive family, the functions from a ring over which a chart is formally unramified are not
-  all constant to first order in a nonzero direction.
-* `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.eq_zero_of_sectionValue_algebraMap_eq_zero`:
-  such functions, if they are `d` in number, are algebraically independent at the point.
-* `TauCeti.SchemePointTopology.exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt`: the
-  smoothness criterion.
+In the namespace `TauCeti.SchemePointTopology`:
+
+* `IsAnalyticImmersionAt.eq_zero_of_fderiv_sectionValue_algebraMap_eq_zero`: along an immersive
+  family, the functions from a ring over which a chart is formally unramified are not all constant
+  to first order in a nonzero direction.
+* `IsAnalyticImmersionAt.eq_zero_of_sectionValue_algebraMap_eq_zero`: such functions, if they are
+  `d` in number, are algebraically independent at the point.
+* `exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt`: the smoothness criterion.
 
 ## Provenance
 
@@ -74,7 +75,7 @@ variable {R 𝕜 : Type u} [CommRing R] [NontriviallyNormedField 𝕜] [Algebra 
 over `A`, and let the point `φ w₀` of a family that is an analytic immersion at `w₀` lie in the
 basic open of `f`. If the functions coming from `A` are constant to first order along the family in
 the direction `v`, then `v = 0`. -/
-theorem IsAnalyticImmersionAt.eq_zero_of_fderiv_algebraMap_eq_zero {P : Type*}
+theorem IsAnalyticImmersionAt.eq_zero_of_fderiv_sectionValue_algebraMap_eq_zero {P : Type*}
     [NormedAddCommGroup P] [NormedSpace 𝕜 P] {φ : P → Points (R := 𝕜) s} {w₀ : P} {A : Type u}
     [CommRing A] {W : X.Opens} (hW : IsAffineOpen W) [Algebra A Γ(X, W)] {f : Γ(X, W)}
     [Algebra.FormallyUnramified A (Localization.Away f)] (h_imm : IsAnalyticImmersionAt φ w₀)
@@ -145,7 +146,8 @@ theorem IsAnalyticImmersionAt.eq_zero_of_sectionValue_algebraMap_eq_zero [Comple
   -- The derivative of `Z` at `w₀` is injective, hence surjective.
   have h_der : Function.Injective (fderiv 𝕜 Z w₀) := by
     refine (injective_iff_map_eq_zero _).mpr fun v hv ↦
-      h_imm.eq_zero_of_fderiv_algebraMap_eq_zero (A := MvPolynomial (Fin d) R) hW hf fun P ↦ ?_
+      h_imm.eq_zero_of_fderiv_sectionValue_algebraMap_eq_zero (A := MvPolynomial (Fin d) R) hW hf
+        fun P ↦ ?_
     have h_eq : (fun w ↦ (φ w).val.sectionValue (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) P))
         =ᶠ[𝓝 w₀] (fun y : Fin d → 𝕜 ↦ MvPolynomial.aeval y P) ∘ Z :=
       h_ev.mono fun w hw ↦ h_val w hw P
