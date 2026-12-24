@@ -85,6 +85,14 @@ theorem inner_sphereGreatCircle_left (p q : sphere (0 : E) 1)
   rw [real_inner_comm]
   simp [inner_add_right, real_inner_smul_right, hpq]
 
+/-- A vector orthogonal to the two defining vectors of a great circle is orthogonal to every
+point on the circle. -/
+theorem inner_coe_sphereGreatCircle_eq_zero
+    (p q : sphere (0 : E) 1) (hpq : ⟪(p : E), q⟫_ℝ = 0)
+    (a : E) (hap : ⟪a, p⟫_ℝ = 0) (haq : ⟪a, q⟫_ℝ = 0) (t : ℝ) :
+    ⟪a, sphereGreatCircle p q hpq t⟫_ℝ = 0 := by
+  simp [coe_sphereGreatCircle, inner_add_right, real_inner_smul_right, hap, haq]
+
 /-- On a two-dimensional inner product space, every point of the unit circle lies on the great
 circle through orthogonal unit vectors `p` and `q`, at an angle in `(-π, π]`. -/
 theorem exists_mem_Ioc_sphereGreatCircle_eq (hE : finrank ℝ E = 2)
