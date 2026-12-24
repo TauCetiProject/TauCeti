@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.LinearAlgebra.Countable
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ComplexEmbed
@@ -67,7 +68,8 @@ theorem exists_ringEquiv_padicAlgCl_apply_eq (p : ℕ) [Fact p.Prime] {z : ℂ}
   obtain ⟨σ, hσ⟩ :=
     Padic.exists_ringEquiv_complex_apply_algebraMap p (PadicAlgCl p) (algebraMap k ℂ)
   have hgen : algebraMap k (PadicAlgCl p) (IntermediateField.AdjoinSimple.gen ℚ z) = r :=
-    IntermediateField.algHomAdjoinIntegralEquiv_symm_apply_gen ℚ hz _
+    (AlgHom.algebraMap_toAlgebra_apply φ₀ _).trans
+      (IntermediateField.algHomAdjoinIntegralEquiv_symm_apply_gen ℚ hz _)
   refine ⟨σ.symm, σ.symm_apply_eq.mpr ?_⟩
   rw [← hgen, hσ, IntermediateField.AdjoinSimple.algebraMap_gen]
 
