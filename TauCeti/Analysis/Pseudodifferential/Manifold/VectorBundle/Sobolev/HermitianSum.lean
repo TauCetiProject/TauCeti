@@ -944,17 +944,21 @@ theorem exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt (hm 
   refine ⟨J₁.symm.toContinuousLinearMap ∘L T₁₁, J₁.symm.toContinuousLinearMap ∘L T₁₂,
     J₂.symm.toContinuousLinearMap ∘L T₂₁, J₂.symm.toContinuousLinearMap ∘L T₂₂,
     fun u v h ↦ ?_, fun u v h ↦ ?_, fun u v h ↦ ?_, fun u v h ↦ ?_, ?_⟩
-  · rw [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap] at h
-    rw [ContinuousLinearMap.comp_apply, show T₁₁ _ = _ from h, ContinuousLinearEquiv.coe_coe, hJ₁,
+  · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap,
+      WithLp.toLp_fst] at h
+    rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₁,
       sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
-  · rw [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inrLinearMap] at h
-    rw [ContinuousLinearMap.comp_apply, show T₁₂ _ = _ from h, ContinuousLinearEquiv.coe_coe, hJ₁,
+  · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inrLinearMap,
+      WithLp.toLp_fst] at h
+    rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₁,
       sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
-  · rw [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap] at h
-    rw [ContinuousLinearMap.comp_apply, show T₂₁ _ = _ from h, ContinuousLinearEquiv.coe_coe, hJ₂,
+  · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap,
+      WithLp.toLp_snd] at h
+    rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₂,
       sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
-  · rw [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inrLinearMap] at h
-    rw [ContinuousLinearMap.comp_apply, show T₂₂ _ = _ from h, ContinuousLinearEquiv.coe_coe, hJ₂,
+  · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inrLinearMap,
+      WithLp.toLp_snd] at h
+    rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₂,
       sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
   · have := exists_pos_forall_norm_comp_sectionChartSobolevExtension_sub_lt he ψ t ρ hρ b he₁ ψ₁ t₁
       ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ (hφ := hφ) (hχφ := hχφ)

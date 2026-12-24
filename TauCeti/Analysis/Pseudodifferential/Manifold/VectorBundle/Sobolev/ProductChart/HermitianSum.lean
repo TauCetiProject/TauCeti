@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Principa
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.HermitianSum
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity.Prod
 public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor.ContMDiff
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Adjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart.BlockApproximation
 
@@ -279,65 +278,6 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpa
   {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁, E₁⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
   {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); W₀, F₀⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); W₁, F₁⟯}
   {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); W₁, F₁⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); W₀, F₀⟯}
-
-omit [SecondCountableTopology M] [ContinuousFiberNorm V₀ E₀] [ContinuousFiberNorm V₁ E₁]
-  [IsFiniteMeasure μ] [∀ x, FiniteDimensional ℂ (E₀ x)] [∀ x, FiniteDimensional ℂ (E₁ x)] in
-/-- A classical operator `P` and its formal adjoint `P'` are sums of chart quantizations modulo
-order `-∞`, over the same charts, trivializations and cutoffs, whose terms have principal symbols
-`θᵢ σ_m(P)` and `θᵢ σ_m(P)†` for the same weights `θᵢ ≥ 0` adding up to `1`. -/
-private theorem exists_sub_sum_sectionChartQuantization_mem_and_formalAdjoint
-    [IsFiniteMeasureOnCompacts μ]
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hgE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V₀ E₀)
-    (hgE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V₁ E₁)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
-    ∃ (S : Finset M) (e : S → OpenPartialHomeomorph M (CoordinateSpace n))
-      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-      (hE₀ : ∀ i, (e i).source ⊆ (trivializationAt V₀ E₀ (i : M)).baseSet)
-      (hE₁ : ∀ i, (e i).source ⊆ (trivializationAt V₁ E₁ (i : M)).baseSet)
-      (φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-      (a : S → ClassicalSymbol n V₀ V₁ m) (a' : S → ClassicalSymbol n V₁ V₀ m),
-      (∀ i x, 0 ≤ (e i).cutoffPullback (he i) (θ i) 1 x) ∧
-      (∀ x, ∑ i, (e i).cutoffPullback (he i) (θ i) 1 x = 1) ∧
-      (∀ i, EqOn (φ i) 1 (support (θ i))) ∧
-      P - ∑ i, (e i).sectionChartQuantization (he i) (trivializationAt V₀ E₀ (i : M))
-          (trivializationAt V₁ E₁ (i : M)) (φ i) (ψ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE₁ i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₀ i)) (a i) ∈
-        sectionSmoothingPseudodifferentialOperators ∧
-      P' - ∑ i, (e i).sectionChartQuantization (he i) (trivializationAt V₁ E₁ (i : M))
-          (trivializationAt V₀ E₀ (i : M)) (φ i) (ψ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE₀ i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₁ i)) (a' i) ∈
-        sectionSmoothingPseudodifferentialOperators ∧
-      (∀ i x ξ, sectionClassicalPrincipalSymbol m ((e i).sectionChartQuantization (he i)
-          (trivializationAt V₀ E₀ (i : M)) (trivializationAt V₁ E₁ (i : M)) (φ i) (ψ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE₁ i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₀ i)) (a i)) x ξ =
-        ((e i).cutoffPullback (he i) (θ i) 1 x : ℂ) • sectionClassicalPrincipalSymbol m P x ξ) ∧
-      ∀ i x ξ, sectionClassicalPrincipalSymbol m ((e i).sectionChartQuantization (he i)
-          (trivializationAt V₁ E₁ (i : M)) (trivializationAt V₀ E₀ (i : M)) (φ i) (ψ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE₀ i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₁ i)) (a' i)) x ξ =
-        ((e i).cutoffPullback (he i) (θ i) 1 x : ℂ) •
-          sectionSymbolAdjoint V₀ V₁ (sectionClassicalPrincipalSymbol m P) x ξ := by
-  have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hgE₀
-    hgE₁ hP hPP'
-  rw [← sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq
-    hμ hgE₀ hgE₁ hP hPP']
-  obtain ⟨S, e, he, hE₀, hE₁, φ, ψ, θ, hθ₀, hθ, hφθ, hM, hM'⟩ :=
-    exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
-      (n := n) (M := M) (V := V₀) (E := E₀) (W := V₁) (F := E₁)
-  obtain ⟨a, haP, ha⟩ := hM m P hP
-  obtain ⟨a', haP', ha'⟩ := hM' m P' hP'
-  rw [← Finset.sum_coe_sort] at haP haP'
-  exact ⟨S, fun i ↦ e i, fun i ↦ he i, fun i ↦ hE₀ i, fun i ↦ hE₁ i, fun i ↦ φ i, fun i ↦ ψ i,
-    fun i ↦ θ i, fun i ↦ a i, fun i ↦ a' i, fun i ↦ hθ₀ i,
-    fun x ↦ (Finset.sum_coe_sort S _).trans (hθ x),
-    fun i z hz ↦ hφθ i z (subset_tsupport _ hz), haP, haP', fun i ↦ ha i, fun i ↦ ha' i⟩
 
 /-! ### Values on classes of pure tensors -/
 
