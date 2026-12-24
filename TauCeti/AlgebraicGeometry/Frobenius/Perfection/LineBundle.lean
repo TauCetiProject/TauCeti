@@ -42,7 +42,7 @@ tensor products, powers and duals.
   `AlgebraicGeometry.Scheme.lineBundleClass_pullback_fromPerfectionStage_eq_iff`.
 * `AlgebraicGeometry.Scheme.isAmple_pullback_fromPerfectionStage_iff`: a line-bundle class becomes
   ample on the perfection exactly when some Frobenius pullback of it is ample.
-* `AlgebraicGeometry.Scheme.lineBundleClass_pullback_perfection_pullback_fromPerfectionStage`: a
+* `AlgebraicGeometry.Scheme.Hom.lineBundleClass_pullback_perfection_pullback_fromPerfectionStage`: a
   morphism `f : X ⟶ Y` acts on finite-stage descriptions by `f^*`, at the same stage.
 
 ## References
@@ -64,6 +64,13 @@ namespace AlgebraicGeometry.Scheme
 noncomputable section
 
 variable {X : Scheme.{u}} {p : ℕ} [Fact p.Prime] {hX : (p : Γ(X, ⊤)) = 0}
+
+/- The descent results are applied to the limit cone `isLimitPerfectionConeWhisker`. Its stages are
+`X`, its projection at `i` is `fromPerfectionStage` at `(frobeniusTowerIndex.functor.obj i).unop`,
+and its transition morphisms are the iterated Frobenius of the difference of two stages. These
+identities hold by unfolding `Cone.whisker`, `perfectionCone` and `frobeniusTower`. They occur in
+the types of the pulled-back sheaves and classes, where rewriting is not possible, so the proofs
+below pass from the cone to the projections by definitional unfolding. -/
 
 /-- **Line bundles on the perfection come from a finite Frobenius stage.** Every invertible sheaf on
 the perfection of a quasi-compact quasi-separated scheme `X` over `𝔽_p` is the pullback of an
@@ -196,7 +203,7 @@ theorem isAmple_pullback_fromPerfectionStage_iff {n : ℕ} {a : LineBundleClass 
     exact hk.pullback _
 
 /-- Pullback along the perfection of `f : X ⟶ Y` is pullback along `f` at every stage. -/
-theorem lineBundleClass_pullback_perfection_pullback_fromPerfectionStage {X Y : Scheme.{u}}
+theorem Hom.lineBundleClass_pullback_perfection_pullback_fromPerfectionStage {X Y : Scheme.{u}}
     (f : X ⟶ Y) (hX : (p : Γ(X, ⊤)) = 0) (hY : (p : Γ(Y, ⊤)) = 0) (n : ℕ) (b : LineBundleClass Y) :
     LineBundleClass.pullback (f.perfection p hX hY)
         (LineBundleClass.pullback (Y.fromPerfectionStage p hY n) b) =

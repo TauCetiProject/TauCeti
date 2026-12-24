@@ -35,6 +35,12 @@ schemes.
   projections exhibit `X^perf` as the limit of the tower.
 * `AlgebraicGeometry.Scheme.isLimitPerfectionConeWhisker`: the same limit over the index category
   `AlgebraicGeometry.Scheme.frobeniusTowerIndex` in the universe of the schemes.
+* `AlgebraicGeometry.Scheme.frobeniusTowerOver`: the Frobenius tower as a diagram over its zeroth
+  stage.
+* `AlgebraicGeometry.Scheme.perfectionConeOver`: the perfection, over `X` through its projection to
+  the `n`-th stage, as a cone on that diagram;
+  `AlgebraicGeometry.Scheme.isLimitForgetMapConePerfectionConeOver` shows that the underlying cone
+  of schemes is a limit.
 
 ## Main results
 
@@ -195,6 +201,15 @@ theorem iterateFrobenius_comp_fromPerfectionStage_add (n k : ℕ) :
       X.fromPerfectionStage p hX k := by
   rw [iterateFrobenius_naturality _ hX, Nat.add_comm, fromPerfectionStage_comp_iterateFrobenius]
 
+/-- The projection to stage `n + 1` precomposed with the absolute Frobenius of the perfection is the
+projection to stage `n`. -/
+@[reassoc (attr := simp)]
+theorem frobenius_comp_fromPerfectionStage_succ (n : ℕ) :
+    (X.perfection p hX).frobenius p (X.natCast_perfection_eq_zero p hX) ≫
+        X.fromPerfectionStage p hX (n + 1) =
+      X.fromPerfectionStage p hX n := by
+  rw [frobenius_naturality _ hX, fromPerfectionStage_succ_comp_frobenius]
+
 variable {X p hX} in
 /-- The projection to the `n`-th stage is the only `n`-fold Frobenius root of the structure
 morphism of the perfection. -/
@@ -273,6 +288,49 @@ as a limit over a category in the universe of the schemes. -/
 def isLimitPerfectionConeWhisker :
     IsLimit ((X.perfectionCone p hX).whisker frobeniusTowerIndex.{u}.functor) :=
   (X.isLimitPerfectionCone p hX).whiskerEquivalence frobeniusTowerIndex
+
+/-! ### The tower over its zeroth stage -/
+
+/-- The Frobenius tower of `X` as a diagram of schemes over its zeroth stage: the `k`-th stage is
+`X`, with structure morphism the `k`-fold absolute Frobenius `X ⟶ X`. -/
+-- Exposed, so that the `k`-th stage is `X` over `F^k` by definition.
+@[expose, simps]
+def frobeniusTowerOver : ℕᵒᵖ ⥤ Over X where
+  obj k := Over.mk (X.iterateFrobenius p hX k.unop)
+  map {k l} f := Over.homMk ((X.frobeniusTower p hX).map f) <| by
+    have := leOfHom f.unop
+    simp [← iterateFrobenius_add, Nat.sub_add_cancel this]
+  map_id k := by ext1; exact (X.frobeniusTower p hX).map_id k
+  map_comp f g := by ext1; exact (X.frobeniusTower p hX).map_comp f g
+
+/-- The perfection of `X`, regarded as a scheme over `X` through its projection to the `n`-th stage
+of the Frobenius tower, with its projections to the stages `n + k`. -/
+-- Exposed, so that its point is the perfection over `X` by definition.
+@[expose, simps]
+def perfectionConeOver (n : ℕ) : Cone (X.frobeniusTowerOver p hX) where
+  pt := Over.mk (X.fromPerfectionStage p hX n)
+  π :=
+    { app k := Over.homMk (X.fromPerfectionStage p hX (n + k.unop))
+        (X.fromPerfectionStage_comp_iterateFrobenius p hX n k.unop)
+      naturality k l f := by
+        ext1
+        have h := X.fromPerfectionStage_comp_iterateFrobenius p hX (n + l.unop) (k.unop - l.unop)
+        rw [Nat.add_assoc, Nat.add_sub_cancel' (leOfHom f.unop)] at h
+        exact (Category.id_comp _).trans h.symm }
+
+/-- The underlying cone of schemes of `perfectionConeOver` is a limit cone. -/
+def isLimitForgetMapConePerfectionConeOver (n : ℕ) :
+    IsLimit ((Over.forget X).mapCone (X.perfectionConeOver p hX n)) :=
+  -- The `n`-fold Frobenius of the perfection identifies it with the cone `perfectionCone`.
+  let φ : X.perfection p hX ≅ X.perfection p hX :=
+    asIso ((X.perfection p hX).iterateFrobenius p (X.natCast_perfection_eq_zero p hX) n)
+  (X.isLimitPerfectionCone p hX).ofIsoLimit <| Cone.ext φ fun k ↦
+    (X.iterateFrobenius_comp_fromPerfectionStage_add p hX n k.unop).symm
+
+/-- The stages of the Frobenius tower are affine over the zeroth stage. -/
+instance isAffineHom_frobeniusTowerOver_obj_hom (k : ℕᵒᵖ) :
+    IsAffineHom ((X.frobeniusTowerOver p hX).obj k).hom :=
+  inferInstanceAs (IsAffineHom (X.iterateFrobenius p hX k.unop))
 
 end
 

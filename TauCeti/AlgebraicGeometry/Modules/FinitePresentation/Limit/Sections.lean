@@ -56,11 +56,12 @@ private def bigSectionsEquivQcoh (T : Over S) :
     Γ((pullback T.hom).obj F, ⊤) ≃
       (qcohPseudofunctor.presheafHom (𝟙_ (TauCeti.AlgebraicGeometry.QuasicoherentSheaf S))
         ⟨F, hF⟩).obj (op T) :=
-  (bigSectionsEquiv F T).trans
-    { toFun φ := ObjectProperty.homMk φ
-      invFun φ := φ.hom
-      left_inv _ := rfl
-      right_inv _ := rfl }
+  -- By definition, the sections of `presheafHom` are the morphisms between the pulled-back
+  -- quasi-coherent sheaves, that is, morphisms in a full subcategory of the modules.
+  (bigSectionsEquiv F T).trans ((ObjectProperty.fullyFaithfulι _).homEquiv
+    (X := (qcohPseudofunctor.map T.hom.op.toLoc).toFunctor.obj
+      (𝟙_ (TauCeti.AlgebraicGeometry.QuasicoherentSheaf S)))
+    (Y := (qcohPseudofunctor.map T.hom.op.toLoc).toFunctor.obj ⟨F, hF⟩)).symm
 
 private lemma bigSectionsEquivQcoh_bigSectionsRestrict {T T' : Over S} (f : T ⟶ T')
     (s : Γ((pullback T'.hom).obj F, ⊤)) :
@@ -68,6 +69,7 @@ private lemma bigSectionsEquivQcoh_bigSectionsRestrict {T T' : Over S} (f : T �
       (qcohPseudofunctor.presheafHom (𝟙_ (TauCeti.AlgebraicGeometry.QuasicoherentSheaf S))
         ⟨F, hF⟩).map f.op (bigSectionsEquivQcoh F T' s) := by
   refine ObjectProperty.hom_ext _ ?_
+  -- By definition, the restriction maps of `presheafHom` are the `pullHom` of the pseudofunctor.
   have h := qcohPseudofunctor_pullHom_hom
     (M₁ := 𝟙_ (TauCeti.AlgebraicGeometry.QuasicoherentSheaf S))
     (M₂ := (⟨F, hF⟩ : TauCeti.AlgebraicGeometry.QuasicoherentSheaf S))
@@ -162,22 +164,22 @@ stages.** Here `D` is an inverse system of schemes affine over a quasi-compact q
 scheme `S`, and `F.bigPresheaf` sends `h : T ⟶ S` to `Γ(T, h^* F)`. -/
 def isColimitBigPresheafMapCocone (hc : IsLimit ((Over.forget S).mapCone c)) :
     IsColimit (F.bigPresheaf.presheaf.mapCocone c.op) := by
-  refine TauCeti.AddCommGrpCat.isColimitOfJointlySurjective _ (fun x ↦ ?_) fun i j x y h ↦ ?_
-  · obtain ⟨j, y, hy⟩ := exists_bigSectionsRestrict_π_eq_of_isLimit F hc x
+  have hsurj (x : Γ((pullback c.pt.hom).obj F, ⊤)) : ∃ (j : Jᵒᵖᵒᵖ)
+      (y : Γ((pullback (D.obj j.unop).hom).obj F, ⊤)),
+        bigSectionsRestrict F (c.π.app j.unop) y = x := by
+    obtain ⟨j, y, hy⟩ := exists_bigSectionsRestrict_π_eq_of_isLimit F hc x
     exact ⟨op (op j), y, hy⟩
-  · -- Move both sections to a common stage `k`, where the previous comparison applies.
-    let k := IsFiltered.max i.unop.unop j.unop.unop
-    let a : i.unop.unop ⟶ k := IsFiltered.leftToMax _ _
-    let b : j.unop.unop ⟶ k := IsFiltered.rightToMax _ _
-    obtain ⟨m, d, hd⟩ := exists_bigSectionsRestrict_map_eq_of_isLimit F hc
-      (((bigSectionsRestrict_cone_w F c a.op x).trans h).trans
-        (bigSectionsRestrict_cone_w F c b.op y).symm)
-    refine ⟨op (op m), (a ≫ d).op.op, (b ≫ d).op.op, ?_⟩
-    have hm {l : J} (e : l ⟶ k) (z : Γ((pullback (D.obj (op l)).hom).obj F, ⊤)) :
-        bigSectionsRestrict F (D.map (e ≫ d).op) z =
-          bigSectionsRestrict F (D.map d.op) (bigSectionsRestrict F (D.map e.op) z) := by
-      rw [← bigSectionsRestrict_comp, ← D.map_comp, ← op_comp]
-    exact ((hm a x).trans hd).trans (hm b y).symm
+  -- The maps of `bigPresheaf` are `bigSectionsRestrict` by definition
+  -- (`bigPresheaf_presheaf_comp_forget_map_apply`).
+  have h : IsColimit ((CategoryTheory.forget AddCommGrpCat).mapCocone
+      (F.bigPresheaf.presheaf.mapCocone c.op)) :=
+    Types.FilteredColimit.isColimitOf' _ _
+      (fun x ↦ (hsurj x).imp fun _ ⟨y, hy⟩ ↦ ⟨y, hy.symm⟩) fun i x y hxy ↦ by
+        obtain ⟨j, a, ha⟩ := exists_bigSectionsRestrict_map_eq_of_isLimit F hc
+          (i := i.unop.unop) (x := x) (y := y) hxy
+        exact ⟨op (op j), a.op.op, ha⟩
+  exact TauCeti.AddCommGrpCat.isColimitOfJointlySurjective _ hsurj
+    fun _ _ _ _ hxy ↦ (Types.FilteredColimit.isColimit_eq_iff _ h).1 hxy
 
 end
 
