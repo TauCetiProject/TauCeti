@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
+public import TauCeti.RingTheory.Valuation.Approximation
 public import TauCeti.Topology.Algebra.GroupWithZero.Order
 import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 
 /-!
 # Discreteness of an absolute value
@@ -22,6 +24,13 @@ this is also the criterion for its valuation ring to be a discrete valuation rin
 The bridge is Mathlib's `Subgroup.isCyclic_iff_discreteTopology` applied to the value
 group of `AbsoluteValue.toValuation`. The trivial absolute value has a discrete value
 group too, but its valuation ring is the whole field.
+
+`AbsoluteValue.exists_uniformizer_of_forall_eq_zpow` gives a uniformizer of a nontrivial absolute
+value whose nonzero values are powers of one nonzero real number.
+
+The real absolute value of a `ℤᵐ⁰`-valued valuation is discrete
+(`Valuation.isDiscrete_toRealAbsoluteValue`), because such a valuation takes no value strictly
+between `exp (-1)` and `1`.
 -/
 
 public section
@@ -95,6 +104,36 @@ theorem isDiscrete_iff_discreteTopology_valueGroup {K : Type*} [DivisionRing K]
     rw [← Set.mem_singleton_iff, ← he]
     exact ⟨⟨Units.val_lt_val.mp hax', hy.trans hb⟩, u.mem_valueGroup (Set.mem_range_self x)⟩
 
+/-- If the nonzero values of a nontrivial absolute value `v` are powers of a real number `c ≠ 0`,
+then `v` has a uniformizer: an element `π` with `0 < v π < 1` such that every nonzero value of `v`
+is a power of `v π`. -/
+theorem exists_uniformizer_of_forall_eq_zpow (hnt : v.IsNontrivial) {c : ℝ} (hc : c ≠ 0)
+    (h : ∀ x : K, x ≠ 0 → ∃ n : ℤ, v x = c ^ n) :
+    ∃ π : K, 0 < v π ∧ v π < 1 ∧ ∀ x : K, x ≠ 0 → ∃ n : ℤ, v x = v π ^ n := by
+  -- The group of nonzero values is contained in the powers of `c`, so it is cyclic.
+  let f : Kˣ →* ℝˣ := Units.map v.toMonoidHom
+  have hle : f.range ≤ Subgroup.zpowers (Units.mk0 c hc) := by
+    rintro _ ⟨x, rfl⟩
+    obtain ⟨n, hn⟩ := h x x.ne_zero
+    exact ⟨n, Units.ext (by simp [f, hn])⟩
+  obtain ⟨g, hg⟩ := f.range.isCyclic_iff_exists_zpowers_eq.mp (Subgroup.isCyclic_of_le hle)
+  obtain ⟨p, rfl⟩ : g ∈ f.range := hg ▸ Subgroup.mem_zpowers g
+  have hpow (x : K) (hx : x ≠ 0) : ∃ n : ℤ, v x = v p ^ n := by
+    obtain ⟨n, hn⟩ : f (Units.mk0 x hx) ∈ Subgroup.zpowers (f p) := hg ▸ ⟨_, rfl⟩
+    exact ⟨n, by simpa [f] using congrArg Units.val hn.symm⟩
+  have hp : v p ≠ 1 := fun hp ↦ by
+    obtain ⟨x, hx0, hx1⟩ := hnt
+    obtain ⟨n, hn⟩ := hpow x hx0
+    exact hx1 (by rw [hn, hp, one_zpow])
+  -- The uniformizer is the generator with value less than `1`.
+  rcases lt_or_gt_of_ne hp with hlt | hgt
+  · exact ⟨p, v.pos p.ne_zero, hlt, hpow⟩
+  · refine ⟨p⁻¹, v.pos (inv_ne_zero p.ne_zero), ?_, fun x hx ↦ ?_⟩
+    · rw [map_inv₀]
+      exact inv_lt_one_of_one_lt₀ hgt
+    · obtain ⟨n, hn⟩ := hpow x hx
+      exact ⟨-n, by rw [hn, map_inv₀, inv_zpow, zpow_neg, inv_inv]⟩
+
 /-- For a nontrivial nonarchimedean absolute value, discreteness is equivalent to the
 valuation ring being a discrete valuation ring. -/
 theorem isDiscrete_iff_isDiscreteValuationRing (hv : IsNonarchimedean v) (hnt : v.IsNontrivial) :
@@ -113,3 +152,21 @@ theorem isDiscrete_iff_isDiscreteValuationRing (hv : IsNonarchimedean v) (hnt : 
     infer_instance
 
 end AbsoluteValue
+
+namespace Valuation
+
+open scoped NNReal WithZero
+
+/-- The real absolute value of a `ℤᵐ⁰`-valued valuation is discrete: the valuation takes no value
+strictly between `exp (-1)` and `1`. -/
+theorem isDiscrete_toRealAbsoluteValue {K : Type*} [DivisionRing K] (v : Valuation K ℤᵐ⁰) :
+    v.toRealAbsoluteValue.IsDiscrete := by
+  have h2 : (1 : ℝ≥0) < 2 := one_lt_two
+  refine ⟨WithZeroMulInt.toNNReal h2.ne_zero (WithZero.exp (-1)), ?_, fun x hx ↦ ?_⟩
+  · exact_mod_cast (WithZeroMulInt.toNNReal_lt_one_iff h2).mpr
+      (TauCeti.lt_one_iff_le_exp_neg_one.mpr le_rfl)
+  · rw [toRealAbsoluteValue_apply]
+    exact_mod_cast (WithZeroMulInt.toNNReal_strictMono h2).monotone
+      (TauCeti.lt_one_iff_le_exp_neg_one.mp ((toRealAbsoluteValue_lt_one_iff v).mp hx))
+
+end Valuation

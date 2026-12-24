@@ -48,11 +48,8 @@ theorem rankOne_E_weightedInteriorMass {k : ℕ} (hk : 3 ≤ k) (hkEven : Even k
       wronskianInteriorMass (k : ℤ) 1 (fun _ : Fin 1 => (ModularForm.E hk : ℍ → ℂ))
         (fun _ => (ModularForm.E hk).holo') hρ = (k : ℚ) / 12 := by
   have hfne : (ModularForm.E hk : ℍ → ℂ) ≠ 0 := by
-    intro h
-    apply EisensteinSeries.E_ne_zero hk hkEven
-    ext z
-    exact congrFun h z
-  exact rankOne_modularForm_weightedInteriorMass (ModularForm.E hk) hfne
+    simpa only [ne_eq, FunLike.coe_zero_iff] using EisensteinSeries.E_ne_zero hk hkEven
+  exact (ModularForm.E hk).rankOne_wronskianInteriorMass hfne
     (ModularForm.qExpansionOrderAtCusp_E hk hkEven)
 
 /-- The rank-one `E₄` family has covariance and weighted interior mass `1/3`. -/
@@ -65,8 +62,8 @@ theorem rankOne_E₄_weightedInteriorMass :
   obtain ⟨hρ, hmass⟩ :=
     rankOne_E_weightedInteriorMass (k := 4) (by norm_num) (by norm_num)
   refine ⟨hρ, ?_⟩
-  convert hmass using 1
-  norm_num
+  norm_num only [Nat.cast_ofNat] at hmass ⊢
+  exact hmass
 
 /-- The rank-one `E₆` family has covariance and weighted interior mass `1/2`. -/
 theorem rankOne_E₆_weightedInteriorMass :
@@ -78,8 +75,8 @@ theorem rankOne_E₆_weightedInteriorMass :
   obtain ⟨hρ, hmass⟩ :=
     rankOne_E_weightedInteriorMass (k := 6) (by norm_num) (by norm_num)
   refine ⟨hρ, ?_⟩
-  convert hmass using 1
-  norm_num
+  norm_num only [Nat.cast_ofNat] at hmass ⊢
+  exact hmass
 
 /-- The rank-one Wronskian of `Δ⁻¹` has normalized cusp mass `-1`. -/
 theorem rankOne_invDiscriminant_cuspMass :
@@ -88,10 +85,7 @@ theorem rankOne_invDiscriminant_cuspMass :
   rw [wronskianCuspMass_eq]
   rw [wronskianCuspOrder_eq]
   rw [modularWronskian_fin_one]
-  -- Expanding the stated normalized cusp mass leaves exactly the scalar order divided by twelve.
-  change (((meromorphicOrderAt
-    (cuspFunction 1 fun z => (ModularForm.discriminant z)⁻¹ ^ 12) 0).untop₀ : ℤ) : ℚ) /
-      12 = -1
+  simp only [Pi.inv_apply]
   have heq : (fun z => (ModularForm.discriminant z)⁻¹ ^ (12 : ℕ)) =
       (fun z => ModularForm.discriminant z ^ (-12 : ℤ)) := by
     funext z
@@ -104,6 +98,6 @@ theorem rankOne_invDiscriminant_zeroFree (z : ℍ) :
     modularWronskian (-12) (fun _ : Fin 1 => (ModularForm.discriminant⁻¹ : ℍ → ℂ)) z ≠ 0 := by
   rw [congrFun (modularWronskian_fin_one (-12)
     (fun _ : Fin 1 => (ModularForm.discriminant⁻¹ : ℍ → ℂ))) z]
-  exact inv_ne_zero (ModularForm.discriminant_ne_zero z)
+  simpa only [Pi.inv_apply] using inv_ne_zero (ModularForm.discriminant_ne_zero z)
 
 end TauCeti.GlobalWronskianValence

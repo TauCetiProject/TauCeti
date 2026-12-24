@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.FiniteSupport.Basic
 public import TauCeti.NumberTheory.ModularForms.GlobalWronskianValence.Cusp
 
 /-!
@@ -244,9 +245,7 @@ theorem WronskianClearingData.orderOfVanishingAt {r : ℕ} {k : ℤ}
     TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
       (ModularFormClass.holo CuspForm.discriminant) z.im_pos
   rw [d.coe_form, ← Pi.pow_def, mul_comm, orderOfVanishingAt_def]
-  simp only [Function.comp_def, Pi.mul_apply, Pi.pow_apply]
-  change (meromorphicOrderAt ((ModularForm.discriminant ∘ ofComplex) ^ m *
-    (modularWronskian k F ∘ ofComplex) ^ 12) (z : ℂ)).untop₀ = _
+  rw [Pi.mul_comp, Pi.pow_comp, Pi.pow_comp]
   rw [meromorphicOrderAt_mul_of_ne_zero (hΔ.pow m)
     (by simpa using pow_ne_zero m (ModularForm.discriminant_ne_zero z))]
   simpa only [orderOfVanishingAt_def, Function.comp_def, Pi.pow_def, Nat.cast_ofNat] using
@@ -289,11 +288,9 @@ theorem hasFiniteSupport_wronskianOrderOnOrbit {r : ℕ} {k : ℤ}
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ) :
     Function.HasFiniteSupport (wronskianOrderOnOrbit k ρ F hF hρ) := by
-  refine (ModularForm.hasFiniteSupport_orderOfVanishingOnOrbit d.form).subset ?_
-  intro q hq
-  simp only [Function.mem_support] at hq ⊢
-  rw [d.orderOfVanishingOnOrbit hF hρ]
-  omega
+  simpa [d.orderOfVanishingOnOrbit hF hρ] using
+    Function.HasFiniteSupport.fun_comp (g := fun n : ℤ => n / 12)
+      (ModularForm.hasFiniteSupport_orderOfVanishingOnOrbit d.form) (by simp)
 
 /-- The elliptic-weighted actual divisor also has finite support. -/
 theorem hasFiniteSupport_weightedWronskianOrderOnOrbit {r : ℕ} {k : ℤ}
@@ -303,14 +300,9 @@ theorem hasFiniteSupport_weightedWronskianOrderOnOrbit {r : ℕ} {k : ℤ}
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ) :
     Function.HasFiniteSupport (weightedWronskianOrderOnOrbit k ρ F hF hρ) := by
-  refine (hasFiniteSupport_wronskianOrderOnOrbit d hF hρ).subset ?_
-  intro q hq
-  simp only [Function.mem_support] at hq ⊢
-  intro hord
-  apply hq
-  unfold weightedWronskianOrderOnOrbit
-  rw [hord]
-  simp
+  simpa [d.weightedOrderOfVanishingOnOrbit hF hρ] using
+    Function.HasFiniteSupport.fun_comp (g := fun n : ℚ => n / 12)
+      (ModularForm.hasFiniteSupport_weightedOrderOfVanishingOnOrbit d.form) (by simp)
 
 /-- The complete weighted global divisor identity for the actual modular Wronskian.
 The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
@@ -555,7 +547,7 @@ theorem wronskian_zeroFree_of_native_cusp_order {r : ℕ} {k : ℤ}
 
 /-- A nonzero level-one modular form of cusp order zero supplies covariance
 and interior mass `k/12`. -/
-theorem rankOne_modularForm_weightedInteriorMass {k : ℤ}
+theorem _root_.ModularForm.rankOne_wronskianInteriorMass {k : ℤ}
     (f : ModularForm
       (Matrix.SpecialLinearGroup.mapGL ℝ : SL(2, ℤ) →* GL (Fin 2) ℝ).range k)
     (hfne : (f : ℍ → ℂ) ≠ 0)

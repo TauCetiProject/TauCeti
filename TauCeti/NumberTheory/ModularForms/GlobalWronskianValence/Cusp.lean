@@ -50,10 +50,10 @@ theorem exists_isBigO_modularWronskian_exp {r : ℕ} (k : ℤ) (F : Fin r → �
       fun z => Real.exp (Cplus i * z.im) :=
     TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_left _ _) (hgrowth i)
   let rate : Equiv.Perm (Fin r) → ℝ := fun σ =>
-    ∑ i : Fin r, (2 : ℝ) ^ i.val * Cplus (σ i)
+    ∑ i : Fin r, Cplus (σ i)
   let D : ℝ := ∑ σ : Equiv.Perm (Fin r), rate σ
   have hrate (σ : Equiv.Perm (Fin r)) : 0 ≤ rate σ := by
-    exact Finset.sum_nonneg fun i _ => mul_nonneg (by positivity) (hCplus (σ i))
+    exact Finset.sum_nonneg fun i _ => hCplus (σ i)
   have hD : 0 ≤ D := Finset.sum_nonneg fun σ _ => hrate σ
   refine ⟨D, hD, ?_⟩
   let T : Equiv.Perm (Fin r) → ℍ → ℂ := fun σ z =>
@@ -66,7 +66,7 @@ theorem exists_isBigO_modularWronskian_exp {r : ℕ} (k : ℤ) (F : Fin r → �
         Asymptotics.IsBigO.finsetProd
           (fun (i : Fin r) (_ : i ∈ Finset.univ) =>
             serreIter_isBigO_exp k i.val (hF (σ i))
-              (hCplus (σ i)) (hgrowthplus (σ i)))
+              (hgrowthplus (σ i)))
     have hσ : T σ =O[UpperHalfPlane.atImInfty]
         fun z => Real.exp (rate σ * z.im) := by
       simpa [T] using hp.const_mul_left (((Equiv.Perm.sign σ : ℤ) : ℂ))
@@ -292,10 +292,10 @@ theorem wronskianCuspMass_linear_change {r : ℕ} (k : ℤ)
       (fun z => modularWronskian k F z ^ 12)
   unfold wronskianCuspMass wronskianCuspOrder
   rw [meromorphicOrderAt_congr heq]
-  -- Pi.smul_def and smul_eq_mul identify this constant multiplication with function smul.
-  change ((meromorphicOrderAt
-      (c • cuspFunction 1 (fun z => modularWronskian k F z ^ 12)) 0).untop₀ : ℚ) / 12 = _
-  rw [meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hc]
+  simpa only [Pi.smul_def, smul_eq_mul] using
+    congrArg (fun n : WithTop ℤ => (n.untop₀ : ℚ) / 12)
+      (meromorphicOrderAt_const_smul_eq_meromorphicOrderAt
+        (f := cuspFunction 1 fun z => modularWronskian k F z ^ 12) (x := 0) hc)
 
 /-- The scalar twelfth power remains nonzero when the original analytic component family is
 linearly independent. -/
@@ -304,21 +304,6 @@ theorem wronskian_pow_twelve_ne_zero {r : ℕ} (k : ℤ) (F : Fin r → ℍ → 
     (hli : LinearIndependent ℂ F) :
     (fun z => modularWronskian k F z ^ 12) ≠ 0 := by
   simpa only [Pi.pow_def] using pow_ne_zero 12 (modularWronskian_ne_zero hF hli k)
-
-/-- Every sufficiently large discriminant power makes `W¹²Δᵐ` a native modular form. -/
-theorem eventually_exists_wronskian_clearing {r : ℕ} (k : ℤ)
-    (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
-    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
-    (hρ : ∀ γ i, (F i) ∣[k] γ =
-      fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
-    ∀ᶠ m : ℕ in atTop, ∃ G : ModularForm (⊤ : Subgroup SL(2, ℤ))
-        (12 * totalWeight r k + 12 * m),
-      ⇑G = (fun z => modularWronskian k F z ^ 12) * ModularForm.discriminant ^ m :=
-  IsWeakForm.eventually_exists_modularForm_coe_eq_mul_discriminant_pow
-    (isWeakForm_modularWronskian_pow_twelve k ρ F hF hρ C hgrowth)
 
 /-- A native modular form equal to `W¹²Δᵐ`. These data require no component-growth premise;
 that premise is used by the existence theorem to supply sufficiently large clearing exponents. -/
@@ -338,8 +323,8 @@ theorem eventually_nonempty_wronskianClearingData {r : ℕ} (k : ℤ)
     (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp (C i * z.im)) :
     ∀ᶠ m : ℕ in atTop, Nonempty (WronskianClearingData k F m) := by
-  filter_upwards [eventually_exists_wronskian_clearing k ρ F hF hρ C hgrowth]
-    with m hm
+  filter_upwards [(isWeakForm_modularWronskian_pow_twelve k ρ F hF
+    hρ C hgrowth).eventually_exists_modularForm_coe_eq_mul_discriminant_pow] with m hm
   rw [Subgroup.map_top] at hm
   obtain ⟨G, hG⟩ := hm
   exact ⟨⟨G, hG⟩⟩
@@ -348,18 +333,9 @@ theorem eventually_nonempty_wronskianClearingData {r : ℕ} (k : ℤ)
 theorem WronskianClearingData.form_ne_zero_iff {r : ℕ} {k : ℤ} {F : Fin r → ℍ → ℂ}
     {m : ℕ} (d : WronskianClearingData k F m) :
     (⇑d.form : ℍ → ℂ) ≠ 0 ↔ (fun z => modularWronskian k F z ^ 12) ≠ 0 := by
-  rw [d.coe_form]
-  constructor
-  · intro hd hW
-    apply hd
-    rw [hW, zero_mul]
-  · intro hW hprod
-    apply hW
-    funext z
-    have hz := congrFun hprod z
-    simp only [Pi.mul_apply, Pi.pow_apply] at hz
-    exact (mul_eq_zero.mp hz).resolve_right
-      (pow_ne_zero m (ModularForm.discriminant_ne_zero z))
+  have hΔ : IsUnit ModularForm.discriminant :=
+    Pi.isUnit_iff.mpr fun z => (ModularForm.discriminant_ne_zero z).isUnit
+  rw [d.coe_form, ne_eq, ne_eq, (hΔ.pow m).mul_left_eq_zero]
 
 /-- A clearing form is nonzero when the analytic component family is linearly independent. -/
 theorem WronskianClearingData.form_ne_zero {r : ℕ} {k : ℤ} {F : Fin r → ℍ → ℂ}

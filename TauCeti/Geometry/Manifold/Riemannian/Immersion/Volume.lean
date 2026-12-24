@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
-import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Orientation
 
 /-!
 # Volume of a Riemannian immersion
@@ -153,12 +153,10 @@ theorem immersionVolume_eq_riemannianTotalVolume [CompactSpace N] {k : ℕ}
   set g' := g.pullback f hfs hinj
   let : RiemannianBundle (fun x : N ↦ TangentSpace I' x) := ⟨g'.toRiemannianMetric⟩
   let Φ : WithMetric g' ≃ₘ^∞⟮I', I'⟯ N := WithMetric.diffeomorph g' ∞
-  let oW : Manifold.Orientation I' (WithMetric g') (Fin k) :=
-    o.pullback (Φ.contMDiff.of_le (by simp)) (fun x ↦ Φ.isInvertible_mfderiv (by simp)) o.card_eq
-  have ho : ∀ x, oW.IsOrientationPreservingAt o Φ x :=
-    o.isOrientationPreservingAt_pullback (Φ.contMDiff.of_le (by simp))
-      (fun x ↦ Φ.isInvertible_mfderiv (by simp)) o.card_eq
-  have hvol : mpullback I' I' Φ (riemannianVolumeForm o) = riemannianVolumeForm oW :=
+  have ho (x : WithMetric g') : (o.withMetric g').IsOrientationPreservingAt o Φ x :=
+    o.isOrientationPreservingAt_diffeomorph g' ∞ x
+  have hvol : mpullback I' I' Φ (riemannianVolumeForm o) =
+      riemannianVolumeForm (o.withMetric g') :=
     mpullback_riemannianVolumeForm_of_isOrientationPreservingAt ho fun x v w ↦ by
       rw [WithMetric.coe_diffeomorph, g'.inner_riemannianBundle]
       exact (WithMetric.inner_def x v w).symm
@@ -167,7 +165,8 @@ theorem immersionVolume_eq_riemannianTotalVolume [CompactSpace N] {k : ℕ}
   rw [immersionVolume_eq_integralTopForm_pullback g f hf hfs,
     ← Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt ho
       (by simp),
-    Φ.coe_toHomeomorph, hvol, integralTopForm_riemannianVolumeForm oW]
+    Φ.coe_toHomeomorph, hvol,
+    integralTopForm_riemannianVolumeForm (o.withMetric g')]
 
 /-- Compute the compact immersion volume using the pullback at a common order of regularity. -/
 theorem immersionVolume_eq_riemannianTotalVolume_ofLE [CompactSpace N] {k : ℕ} {r : ℕ∞ω}

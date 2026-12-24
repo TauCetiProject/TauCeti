@@ -56,10 +56,8 @@ theorem periodic_modularWronskian_comp_ofComplex {r : ℕ} (k : ℤ)
       (hρ (ModularGroup.T ^ (12 : ℤ)))) τ
   have hdet : Matrix.det
       (ρ (ModularGroup.T ^ (12 : ℤ)) : Matrix (Fin r) (Fin r) ℂ) = 1 := by
-    rw [← determinantCharacter_apply]
-    have h := congrArg (fun u : ℂˣ => (u : ℂ))
-      (determinantCharacter_pow_twelve_eq_one ρ ModularGroup.T)
-    simpa [map_pow] using h
+    rw [zpow_ofNat, map_pow, Units.val_pow_eq_pow_val, Matrix.det_pow,
+      determinant_pow_twelve_eq_one]
   rw [TauCeti.ModularForm.slash_T_zpow_apply, hdet, one_mul] at hslash
   simpa using hslash
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.RingTheory.DeRham.Complex
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 
@@ -38,6 +39,10 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
 * `TauCeti.DeRham.pullback_dlogForm`: pullback sends `du / u` to `d(f u) / (f u)`.
 * `TauCeti.DeRham.pullback_d`: pullback commutes with the de Rham differential.
 * `TauCeti.DeRham.pullback_toAlgHom_smul`: pullback along a scalar-tower map is `B`-linear.
+* `TauCeti.DeRham.exteriorPower_map_mapBaseChange_baseChangeEquiv`: for a tower `R → A → S`,
+  pullback `Ωʳ_(A/R) → Ωʳ_(S/R)` is `⋀ʳ` of `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` on `1 ⊗ α`.
+* `TauCeti.DeRham.exteriorPower_map_map_d`: for a tower `R → A → S`, the change-of-base map
+  `Ω•_(S/R) → Ω•_(S/A)` commutes with the de Rham differential.
 * `TauCeti.DeRham.pullback_wedge`, `TauCeti.DeRham.pullback_wedgeLeft`: pullback preserves wedge
   products and left wedging with a `1`-form.
 * `TauCeti.DeRham.pullback_id`, `TauCeti.DeRham.pullback_comp`,
@@ -290,6 +295,56 @@ end
 end TowerSquare
 
 end Pullback
+
+section ChangeOfBase
+
+open scoped TensorProduct
+
+public section
+
+variable {R A S : Type*} [CommRing R] [CommRing A] [CommRing S] [Algebra R A] [Algebra R S]
+  [Algebra A S] [IsScalarTower R A S]
+
+variable (S) in
+/-- For a tower `R → A → S`, the pullback `Ωʳ_(A/R) → Ωʳ_(S/R)` of `α` is the image of `1 ⊗ α`
+under `S ⊗[A] Ωʳ_(A/R) ≃ ⋀ʳ (S ⊗[A] Ω[A⁄R])` (`exteriorPower.baseChangeEquiv`) followed by `⋀ʳ`
+of `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]`. -/
+theorem exteriorPower_map_mapBaseChange_baseChangeEquiv {r : ℕ} (α : Forms R A r) :
+    exteriorPower.map r (KaehlerDifferential.mapBaseChange R A S)
+        (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α)) =
+      pullback (IsScalarTower.toAlgHom R A S) r α := by
+  induction α using induction_elementary with
+  | add _ _ h h' => simp only [TensorProduct.tmul_add, map_add, h, h']
+  | elem c v =>
+    rw [pullback_elementary, elementary_def, elementary_def, TensorProduct.tmul_smul,
+      ← algebraMap_smul S c, map_smul, map_smul, exteriorPower.baseChangeEquiv_tmul_ιMulti,
+      one_smul, exteriorPower.map_apply_ιMulti]
+    simp [Function.comp_def]
+
+/-- For a tower `R → A → S`, the map `Ωⁿ_(S/R) → Ωⁿ_(S/A)` induced by `Ω[S⁄R] → Ω[S⁄A]` commutes
+with the de Rham differentials: it is a morphism of de Rham complexes. -/
+@[simp]
+theorem exteriorPower_map_map_d {n : ℕ} (ω : Forms R S n) :
+    exteriorPower.map (n + 1) (KaehlerDifferential.map R A S S) (d R S n ω) =
+      d A S n (exteriorPower.map n (KaehlerDifferential.map R A S S) ω) := by
+  have h : (exteriorPower.map (n + 1) (KaehlerDifferential.map R A S S)).restrictScalars R ∘ₗ
+        d R S n =
+      (d A S n).restrictScalars R ∘ₗ
+        (exteriorPower.map n (KaehlerDifferential.map R A S S)).restrictScalars R :=
+    forms_hom_ext fun c v ↦ by
+      have hmap : exteriorPower.map n (KaehlerDifferential.map R A S S) (elementary R c v) =
+          elementary A c v := by
+        simp [elementary_def, exteriorPower.map_apply_ιMulti, Function.comp_def]
+      simp only [LinearMap.comp_apply, LinearMap.coe_restrictScalars, hmap, d_elementary,
+        exteriorPower.map_apply_ιMulti]
+      congr 1
+      ext i
+      cases i using Fin.cases <;> simp
+  exact LinearMap.congr_fun h ω
+
+end
+
+end ChangeOfBase
 
 section ComplexMap
 

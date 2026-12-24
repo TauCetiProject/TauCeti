@@ -148,10 +148,10 @@ lemma orderOfVanishingAt_const (c : ℂ) (z : ℍ) :
 including the totalized zero order of nonmeromorphic and identically zero germs. -/
 theorem orderOfVanishingAt_const_mul (c : ℂ) (hc : c ≠ 0) (f : ℍ → ℂ) (z : ℍ) :
     orderOfVanishingAt (fun w => c * f w) z = orderOfVanishingAt f z := by
-  simp only [orderOfVanishingAt_def, Function.comp_def]
-  change (meromorphicOrderAt (c • (f ∘ ofComplex)) (z : ℂ)).untop₀ = _
-  rw [meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hc]
-  rfl
+  simpa only [orderOfVanishingAt_def, Function.comp_def, Pi.smul_def, smul_eq_mul] using
+    congrArg WithTop.untop₀
+      (meromorphicOrderAt_const_smul_eq_meromorphicOrderAt (f := f ∘ ofComplex)
+        (x := (z : ℂ)) hc)
 
 /-- The zero function has vanishing order zero everywhere, by the order-zero convention.
 
