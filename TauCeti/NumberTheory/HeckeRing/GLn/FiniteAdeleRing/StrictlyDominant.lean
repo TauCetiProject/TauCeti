@@ -77,6 +77,7 @@ def strictlyDominantAt : NonUnitalSubalgebra S (HeckeRing Δ H S) where
     · exact hg fun hgD ↦ hD (by rw [hfD, hgD, add_zero])
     · exact hf hfD
   mul_mem' {f g} hf hg D hD x hx := by
+    rw [HeckeCosetModule.mul_def] at hD
     obtain ⟨D₁, D₂, h₁, h₂, x₁, hx₁, x₂, hx₂, rfl⟩ :=
       HeckeCosetModule.exists_mul_eq_of_mul_apply_ne_zero hD hx
     rw [map_mul, map_mul]
@@ -113,11 +114,9 @@ theorem mem_strictlyDominantAt_of_forall_exists
   rw [← doubleCoset_eq_of_mem hg] at hx
   obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.1 hx
   obtain ⟨s, hs, hsg⟩ := mem_strictlyDominant_iff.1 h
-  obtain ⟨c, hc, d, hd, h_eq⟩ := mem_doubleCoset.1 hsg
-  refine mem_strictlyDominant_iff.2 ⟨s, hs, mem_doubleCoset.2
-    ⟨_, mul_mem (hH a ha) hc, _, mul_mem hd (hH b hb), ?_⟩⟩
-  rw [map_mul, map_mul, map_mul, map_mul, h_eq]
-  simp only [mul_assoc]
+  refine mem_strictlyDominant_iff.2 ⟨s, hs, ?_⟩
+  rw [map_mul, map_mul, map_mul, map_mul]
+  exact mul_mul_mem_doubleCoset (hH a ha) hsg (hH b hb)
 
 /-- **Strictly dominant Hecke elements are regular.** If `f` is nonzero only at double cosets that
 are strictly dominant at `w`, then `f` is regular, if `𝒪_w` is compact. -/
