@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Quiver
+public import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Quiver parameters for quiver Hecke algebras
@@ -65,9 +66,7 @@ noncomputable def quiverParametersOfCounts : Parameters (quiverDatumOfCounts h) 
       rw [add_comm (h j i) (h i j),
         ← Nat.choose_symm_of_eq_add (by omega : h i j + h j i = q + p)]
       congr 1
-      rw [neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (n := h j i + (p : ℕ))]
-      congr 1
-      omega
+      exact neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
     · have hc' : ¬ (q : ℕ) + p = h j i + h i j := by omega
       simp only [hc, hc', ite_false]
 
@@ -147,9 +146,8 @@ theorem Q_quiverParametersOfCounts_of_ne {i j : I} (hij : i ≠ j) :
   simp only [quiverParametersOfCounts_s, Finset.sum_fin_eq_sum_range, dite_eq_ite]
   obtain ⟨M, hM⟩ : ∃ M, h i j + h j i = M + 1 := ⟨_, (Nat.succ_pred_eq_of_ne_zero h0).symm⟩
   have hji : (-1 : k) ^ h j i = (-1) ^ h i j * (-1) ^ (M + 1) := by
-    rw [← hM, ← pow_add, neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (n := _ + _)]
-    congr 1
-    omega
+    rw [← hM, ← pow_add]
+    exact neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
   rw [he, he', hM, hji]
   -- Collapse to complementary exponents, then compare with sub_pow term by term.
   -- The leading coefficients supply the two endpoints of the binomial expansion.
@@ -159,10 +157,7 @@ theorem Q_quiverParametersOfCounts_of_ne {i j : I} (hij : i ≠ j) :
         C ((-1) ^ h i j) *
           ((-1) ^ (x + (M + 1)) * X 0 ^ x * X 1 ^ (M + 1 - x) *
             ((M + 1).choose x : MvPolynomial (Fin 2) k)) := by
-    have hs : (-1 : MvPolynomial (Fin 2) k) ^ (M + 1 - x) = (-1) ^ (x + (M + 1)) := by
-      rw [neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (n := x + (M + 1))]
-      congr 1
-      omega
+    have hs := (neg_one_pow_add_eq_sub (α := MvPolynomial (Fin 2) k) hx).symm
     simp only [pow_add (-1 : k), map_mul, map_pow, map_neg, map_one, map_natCast, hs]
     ring
   rw [Finset.sum_congr rfl (sum_binomial_lower k (h i j) M), Finset.sum_range_succ']
