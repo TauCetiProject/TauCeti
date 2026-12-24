@@ -40,9 +40,9 @@ the infinitesimal form of this statement.
 (`TauCeti.IsRootPlaneDecomposition.exists_opens_forall_apply_eq_chamberMap`). Every root vanishing
 at `p` vanishes at `μ₊ y`, so `𝔤_{B p}` stabilizes `B (μ₊ y)`
 (`TauCeti.IsRootPlaneDecomposition.lieAnnihilator_le_lieAnnihilator`), and the component of `μ`
-along `⁅ξ, η⁆` vanishes on `Y` near `z`: `B q ⁅ξ, η⁆ = 0` whenever `ξ` stabilizes `B q`. A
-component constant along `Y` whose generator lies in the coadjoint stabilizer of `μ z` has a
-generator vanishing at `z`
+along `⁅ξ, η⁆` vanishes on `Y` near `z`: `B q ⁅ξ, η⁆ = 0` whenever `ξ` stabilizes `B q`. If `ζ`
+lies in the coadjoint stabilizer of `μ z` and the component of `μ` along `ζ` is constant on `Y`
+near `z`, then the generator of `ζ` vanishes at `z`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_of_eventually_apply_eq`).
 
 ## Main results

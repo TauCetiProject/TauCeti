@@ -86,8 +86,9 @@ point with `μ(g • y) = B q'` for `q'` in the closed chamber, then `g` fixes `
 * `isSymplecticSubmanifoldEmbedding_coe_crossSection_kirillovOpens`, in the namespace
   `TauCeti.SmoothTwoForm.IsMomentMap`: the cross-section of `μ` along `S` in its Kirillov locus is
   a symplectic submanifold.
-* `TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_of_eventually_apply_eq`: a generator in the
-  coadjoint stabilizer whose component of `μ` is constant along the cross-section vanishes.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_of_eventually_apply_eq`: if `ζ` lies in the
+  coadjoint stabilizer of `μ(z)` and the component `μ_ζ` is constant on the cross-section near `z`,
+  then the generator of `ζ` vanishes at `z`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`:
   the cross-section at `p` contains the fibres of `μ` over the open star of `p`.
 * `mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq`, in the namespace
@@ -167,8 +168,8 @@ theorem isSymplecticSubmanifoldEmbedding_coe_crossSection_kirillovOpens [FiniteD
 
 /-! ### Isotropy from components constant along the cross-section -/
 
-/-- **A component constant along the cross-section has a vanishing generator.** Suppose `σ` is
-nondegenerate and the cocycle of `μ` vanishes along the cross-section
+/-- **The generator of a component constant on the cross-section near `z` vanishes at `z`.** Suppose
+`σ` is nondegenerate and the cocycle of `μ` vanishes along the cross-section
 `Y = {x ∈ kirillovOpens S | μ(x) ∈ S°}`. Let `z ∈ Y` and let `ζ` lie in the coadjoint stabilizer
 `𝔤_{μ(z)}` of `μ(z)`. If the component `μ_ζ` is constant on `Y` near `z`, then `ζ` lies in the
 isotropy algebra of `z`: `ζ_M(z) = 0`.
