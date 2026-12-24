@@ -102,11 +102,7 @@ theorem boltzmannEntropy_eq_toReal_klDiv_gibbsMeasure_sub (hi : Integrable W ρ)
   have hac := (klDiv_ne_top_iff.1 hk).1.trans (gibbsMeasure_absolutelyContinuous W)
   have : NeZero (volume : Measure X) := ⟨fun h ↦
     NeZero.ne ρ (Measure.absolutelyContinuous_zero_iff.mp (h ▸ hac))⟩
-  have he : (((klDiv ρ (gibbsMeasure W)).toReal : ℝ) : EReal) =
-      (klDiv ρ (gibbsMeasure W) : EReal) := by
-    rw [← EReal.toReal_coe_ennreal]
-    exact EReal.coe_toReal (by simpa) (EReal.coe_ennreal_ne_bot _)
-  rw [EReal.coe_sub, he,
+  rw [EReal.coe_sub, EReal.coe_ennreal_toReal hk,
     klDiv_gibbsMeasure_eq_boltzmannEntropy_add
       (integrable_exp_neg_of_klDiv_gibbsMeasure_ne_top hk) hi,
     EReal.add_sub_cancel_right]

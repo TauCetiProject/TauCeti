@@ -87,8 +87,8 @@ Jordan–Kinderlehrer–Otto step is unique.
   potential bounded below is narrowly lower semicontinuous on probability measures.
 * `StrongConvexOn.potentialEnergy_map_le`: the convexity inequality of the potential energy of an
   `m`-strongly convex potential along the interpolation of a plan.
-* `StrongConvexOn.potentialEnergy_interpolation_le`: integrability and the real integral bound
-  for interpolation along a transport map between laws with finite second moments.
+* `StrongConvexOn.integrable_and_integral_map_smul_add_smul_le`: integrability
+  and the real integral bound along a transport map between laws with finite second moments.
 * `StrongConvexOn.geodesicallyConvex_potentialEnergy`: the potential energy of an `m`-strongly
   convex potential with at most quadratic negative part is `m`-geodesically convex on the
   `2`-Wasserstein space of a separable Banach space.
@@ -605,7 +605,7 @@ end Convexity
 /-- Along a transport map between laws with finite second moments, a strongly convex potential
 integrable at both endpoints stays integrable and satisfies the displacement bound for its
 integral. The modulus may have either sign. -/
-theorem _root_.StrongConvexOn.potentialEnergy_interpolation_le
+theorem _root_.StrongConvexOn.integrable_and_integral_map_smul_add_smul_le
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {V : E → ℝ} {κ : ℝ} {μ ν : Measure E}
     [IsProbabilityMeasure μ]
