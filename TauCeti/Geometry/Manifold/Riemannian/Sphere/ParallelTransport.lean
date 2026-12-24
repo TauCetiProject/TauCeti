@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Pullback
 
 /-!
@@ -19,15 +20,19 @@ the great circle `t ↦ cos t p + sin t q`, the gradient of the height function 
 tangent field whose ambient image is the constant `a`. Its covariant derivative vanishes by
 the sphere height Hessian formula (`TauCeti.alongCurve_mgradient_inner_coe_sphere`).
 
-This computes parallel transport around the spherical triangle with vertices three orthonormal
-vectors `p, q, r` and three right angles
-(`TauCeti.exists_parallel_sphereGreatCircle_of_orthonormal`). Along the edge from `p` to `q`
-the vector `r` is transported to itself; along the edge from `q` to `r` the transported vector
-is the velocity of the edge, which turns `r` into `-q`; along the edge from `r` back to `p` the
-vector `-q` is transported to itself. The transport around the triangle takes the tangent
-vector `r` at `p` to the orthogonal vector `-q`. This exhibits path dependence of parallel
-transport and explains the choice of a radial geodesic when defining a frame by transport in
-a normal neighbourhood.
+This gives explicit parallel fields along the edges of the spherical triangle with vertices three
+orthonormal vectors `p, q, r` and three right angles
+(`TauCeti.exists_parallel_sphereGreatCircle_of_orthonormal`). Along the edge from `p` to `q` the
+field is constantly `r` in the ambient space; along the edge from `q` to `r` it is the velocity of
+the edge, which turns `r` into `-q`; along the edge from `r` back to `p` it is constantly `-q`.
+
+Parallel fields along a curve are determined by one value
+(`CovariantDerivative.IsMetricCompatible.eq_of_alongCurve_eq_zero_of_mdifferentiableAt`), so these
+fields compute the parallel transport: every parallel field carried around the triangle from the
+tangent vector `r` at `p` returns to `p` as the orthogonal vector `-q`
+(`TauCeti.mvfderiv_coe_eq_neg_of_parallel_sphereGreatCircle`). The constant path at `p` transports
+`r` to itself, so parallel transport depends on the path. This is why a frame defined by transport
+in a normal neighbourhood uses the radial geodesics.
 
 ## References
 
@@ -83,12 +88,13 @@ theorem alongCurve_mgradient_inner_coe_sphereGreatCircle_eq_zero
     ((contMDiff_sphereGreatCircle p q hpq).mdifferentiable (by simp) t),
     inner_coe_sphereGreatCircle_eq_zero p q hpq a hap haq t, neg_zero, zero_smul]
 
-/-- **Parallel transport around a spherical triangle with three right angles.** For orthonormal
+/-- **Parallel fields around a spherical triangle with three right angles.** For orthonormal
 `p, q, r ∈ Sⁿ`, let `γ₁, γ₂, γ₃` be the great-circle edges from `p` to `q`, from `q` to `r` and
 from `r` to `p`, each parametrized by `[0, π / 2]`. There are smooth parallel fields `P₁, P₂, P₃`
 along them, read in the ambient space through the differential of the inclusion, with `P₁` going
-from `r` to `r`, `P₂` from `r` to `-q`, and `P₃` from `-q` to `-q`. So the transport around the
-triangle takes the tangent vector `r` at `p` to the orthogonal vector `-q`. -/
+from `r` to `r`, `P₂` from `r` to `-q`, and `P₃` from `-q` to `-q`. So these fields carry the
+tangent vector `r` at `p` around the triangle to the orthogonal vector `-q`. By
+`mvfderiv_coe_eq_neg_of_parallel_sphereGreatCircle`, every choice of parallel fields does. -/
 theorem exists_parallel_sphereGreatCircle_of_orthonormal
     (p q r : sphere (0 : E) 1) (hpq : ⟪(p : E), q⟫_ℝ = 0) (hqr : ⟪(q : E), r⟫_ℝ = 0)
     (hrp : ⟪(r : E), p⟫_ℝ = 0) :
@@ -129,5 +135,55 @@ theorem exists_parallel_sphereGreatCircle_of_orthonormal
     mvfderiv_coe_mgradient_inner_coe_sphereGreatCircle r p hrp _ hnegqr hnegqp _⟩
   · simpa using mvfderiv_coe_curveVelocity_sphereGreatCircle q r hqr 0
   · simpa using mvfderiv_coe_curveVelocity_sphereGreatCircle q r hqr (π / 2)
+
+/-- **Parallel transport around a spherical triangle with three right angles.** For orthonormal
+`p, q, r ∈ Sⁿ`, let `P₁, P₂, P₃` be differentiable parallel fields along the great-circle edges
+from `p` to `q`, from `q` to `r` and from `r` to `p`, each parametrized by `[0, π / 2]`. If `P₁`
+starts at the tangent vector `r` at `p`, and `P₂` and `P₃` start where the preceding field ends,
+then `P₃` ends at the orthogonal tangent vector `-q` at `p`. Tangent vectors are read in the
+ambient space through the differential of the inclusion. -/
+theorem mvfderiv_coe_eq_neg_of_parallel_sphereGreatCircle
+    (p q r : sphere (0 : E) 1) (hpq : ⟪(p : E), q⟫_ℝ = 0) (hqr : ⟪(q : E), r⟫_ℝ = 0)
+    (hrp : ⟪(r : E), p⟫_ℝ = 0)
+    {P₁ : ∀ t, TangentSpace (𝓡 n) (sphereGreatCircle p q hpq t)}
+    {P₂ : ∀ t, TangentSpace (𝓡 n) (sphereGreatCircle q r hqr t)}
+    {P₃ : ∀ t, TangentSpace (𝓡 n) (sphereGreatCircle r p hrp t)}
+    (hP₁ : ∀ t ∈ Icc 0 (π / 2),
+      MDifferentiableAt 𝓘(ℝ) (𝓡 n).tangent (fun s ↦ (⟨_, P₁ s⟩ : TangentBundle (𝓡 n) _)) t ∧
+        alongCurve (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)) _ P₁ t = 0)
+    (hP₂ : ∀ t ∈ Icc 0 (π / 2),
+      MDifferentiableAt 𝓘(ℝ) (𝓡 n).tangent (fun s ↦ (⟨_, P₂ s⟩ : TangentBundle (𝓡 n) _)) t ∧
+        alongCurve (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)) _ P₂ t = 0)
+    (hP₃ : ∀ t ∈ Icc 0 (π / 2),
+      MDifferentiableAt 𝓘(ℝ) (𝓡 n).tangent (fun s ↦ (⟨_, P₃ s⟩ : TangentBundle (𝓡 n) _)) t ∧
+        alongCurve (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)) _ P₃ t = 0)
+    (h₁ : mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) _ (P₁ 0) = r)
+    (h₂ : mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) _ (P₂ 0) =
+      mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) _ (P₁ (π / 2)))
+    (h₃ : mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) _ (P₃ 0) =
+      mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) _ (P₂ (π / 2))) :
+    mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) _ (P₃ (π / 2)) = -q := by
+  obtain ⟨Q₁, Q₂, Q₃, hQ₁, hQ₂, hQ₃, h₁₀, h₁₁, h₂₀, h₂₁, h₃₀, h₃₁⟩ :=
+    exists_parallel_sphereGreatCircle_of_orthonormal (n := n) p q r hpq hqr hrp
+  -- Uniqueness along one edge, with the initial values compared in the ambient space.
+  have huniq {γ : ℝ → sphere (0 : E) 1} {P Q : ∀ t, TangentSpace (𝓡 n) (γ t)}
+      (hP : ∀ t ∈ Icc 0 (π / 2),
+        MDifferentiableAt 𝓘(ℝ) (𝓡 n).tangent (fun s ↦ (⟨γ s, P s⟩ : TangentBundle (𝓡 n) _)) t ∧
+          alongCurve (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)) γ P t = 0)
+      (hQ : ∀ t, ContMDiffAt 𝓘(ℝ) (𝓡 n).tangent ∞
+        (fun s ↦ (⟨γ s, Q s⟩ : TangentBundle (𝓡 n) _)) t ∧
+          alongCurve (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)) γ Q t = 0)
+      (h : mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) (γ 0) (P 0) =
+        mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) (γ 0) (Q 0)) : P (π / 2) = Q (π / 2) :=
+    (isMetricCompatible_leviCivitaConnection (𝓡 n)).eq_of_alongCurve_eq_zero_of_mdifferentiableAt
+      isPreconnected_Icc (fun t ht ↦ (hP t ht).1)
+      (fun t _ ↦ (hQ t).1.mdifferentiableAt (by simp)) (fun t ht ↦ (hP t ht).2)
+      (fun t _ ↦ (hQ t).2) (left_mem_Icc.2 (by positivity)) (right_mem_Icc.2 (by positivity))
+      (injective_mvfderiv_subtypeVal_sphere _ h)
+  have e₁ := huniq hP₁ hQ₁ (h₁.trans h₁₀.symm)
+  have e₂ := huniq hP₂ hQ₂ (by rw [h₂, e₁]; exact h₁₁.trans h₂₀.symm)
+  have e₃ := huniq hP₃ hQ₃ (by rw [h₃, e₂]; exact h₂₁.trans h₃₀.symm)
+  rw [e₃]
+  exact h₃₁
 
 end TauCeti
