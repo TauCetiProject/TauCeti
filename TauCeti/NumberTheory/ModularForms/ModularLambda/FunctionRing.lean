@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
-import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
 import TauCeti.RingTheory.LaurentSeries.PolynomialPart
 
@@ -46,15 +45,6 @@ simple pole with leading coefficient `1`. The difference is bounded at every cus
   elements of `R[λ, λ⁻¹, (1 - λ)⁻¹]`.
 * `TauCeti.ModularForm.isWeakForm_Gamma_two_iff_mem_adjoin`: the weak forms of weight `0` on `Γ(2)`
   are the elements of `ℂ[λ, λ⁻¹, (1 - λ)⁻¹]`.
-* `TauCeti.ModularForm.exists_isWeakForm_laurentQExpansion_coeff_eq`: every finite principal part at
-  the three cusps `∞`, `0`, `1`, read in `t = exp (π i τ)` through the representatives `1`, `S` and
-  `T S`, is realized by a weak form of weight `0` on `Γ(2)`, a polynomial in `16 / λ`,
-  `16 / (1 - λ)` and `16 (1 - λ)`;
-  `TauCeti.ModularForm.exists_eq_const_of_laurentQExpansion_coeff_eq_zero`: a weak form with no
-  principal part at any cusp is constant, so the realization is unique up to a constant.
-* `TauCeti.ModularForm.laurentQExpansion_sixteen_div_modularLambda_coeff`: `16 / λ = t⁻¹ + O(1)`,
-  and `TauCeti.ModularForm.laurentQExpansion_coeff_eq_zero_of_isBoundedAtImInfty`: a weak form
-  bounded at `i∞` has no negative coefficients there.
 
 ## References
 
@@ -205,14 +195,27 @@ private theorem eq_zero_of_tendsto_zero {f : ℍ → ℂ} (hf : IsWeakForm (Gamm
   obtain ⟨F, hF⟩ := exists_modularForm_coe_eq_iff.mpr ⟨hf, fun g ↦ by
     rcases Int.even_or_odd (g 1 0) with hc | hc
     · obtain ⟨γ, hγ, m, rfl⟩ := exists_mem_Gamma_two_eq_mul_T_zpow hc
-      rw [SlashAction.slash_mul, hf.slash_eq γ hγ, SL_slash_zero]
-      refine (h₀.comp (tendsto_comap_iff.mpr ?_)).isBigO_one ℝ
-      simp only [Function.comp_def, ModularGroup.im_T_zpow_smul]
-      exact tendsto_comap
+      rw [SlashAction.slash_mul, hf.slash_eq γ hγ, _root_.ModularForm.SL_slash]
+      exact UpperHalfPlane.IsBoundedAtImInfty.slash 0
+        (by simp [-map_zpow, ModularGroup.coe_T_zpow]) (h₀.isBigO_one ℝ)
     · exact hbdd g hc⟩
   obtain ⟨c, hc⟩ := _root_.ModularForm.eq_const_of_weight_zero F
   obtain rfl : f = Function.const ℍ c := hF.symm.trans hc
   rw [tendsto_nhds_unique tendsto_const_nhds h₀, Function.const_zero]
+
+/-- Slashing in weight `0` commutes with evaluating a polynomial. -/
+private theorem aeval_slash_zero {R : Type*} [CommSemiring R] [Algebra R ℂ] (g : ℍ → ℂ) (P : R[X]) (γ : SL(2, ℤ)) :
+    (aeval g P) ∣[(0 : ℤ)] γ = aeval (g ∣[(0 : ℤ)] γ) P := by
+  rw [SL_slash_zero, SL_slash_zero]
+  funext τ
+  simp only [Polynomial.aeval_pi_apply]
+
+/-- A polynomial in a function tending to a finite limit at `i∞` is bounded there. -/
+private theorem isBoundedAtImInfty_aeval {R : Type*} [CommSemiring R] [Algebra R ℂ] {g : ℍ → ℂ} {ℓ : ℂ}
+    (hg : Tendsto g atImInfty (𝓝 ℓ)) (P : R[X]) : IsBoundedAtImInfty (aeval g P) := by
+  refine Tendsto.isBigO_one ℝ (c := aeval ℓ P) (((P.continuous_aeval.tendsto ℓ).comp hg).congr
+    fun τ ↦ ?_)
+  exact (congrFun (Polynomial.aeval_pi_apply g P) τ).symm
 
 variable {R : Type*} [CommRing R] [Algebra R ℂ]
 
@@ -237,16 +240,16 @@ private theorem exists_aeval_eq_of_isBoundedAtImInfty {f : ℍ → ℂ} (hf : Is
         UpperHalfPlane.laurentQExpansion_aeval (meromorphicAt hy), hu, HahnSeries.coeff_sub,
         hP n hn, sub_self]
     rw [← hz 0 le_rfl]
-    exact UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero two_pos
-      (by simpa using hd.periodic_level) (meromorphicAt hd)
-      (HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ hz n (WithTop.coe_lt_coe.mp hn).le)
+    have horder := HahnSeries.le_orderTop_iff_forall.mpr
+      fun n hn ↦ hz n (WithTop.coe_lt_coe.mp hn).le
+    simpa [CongruenceSubgroup.strictLevel_Gamma] using
+      hd.tendsto_slash_atImInfty 1
+        (by simpa [CongruenceSubgroup.strictLevel_Gamma] using horder)
   · intro g hg
     obtain ⟨ℓ, -, hℓ⟩ := exists_tendsto_inv_modularLambda_div_sixteen hg
     rw [SlashAction.sub_slash]
-    refine (hbdd g hg).sub (Tendsto.isBigO_one ℝ (c := aeval ℓ P) ?_)
-    rw [SL_slash_zero]
-    refine ((P.continuous_aeval.tendsto ℓ).comp hℓ).congr fun τ ↦ ?_
-    exact (congrFun (Polynomial.aeval_pi_apply _ P) _).symm
+    rw [aeval_slash_zero]
+    exact (hbdd g hg).sub (isBoundedAtImInfty_aeval (by simpa only [SL_slash_zero] using hℓ) P)
 
 /-- **Clearing the poles.** For every weak form `f` of weight `0` on `Γ(2)` there is `m` such that
 the only pole of `f (y (y - 16)) ^ m`, with `y = 16 / λ`, is at `∞`: the function `y (y - 16)`
@@ -374,275 +377,5 @@ theorem isWeakForm_Gamma_two_iff_mem_adjoin {f : ℍ → ℂ} :
       f ∈ Algebra.adjoin ℂ {fun τ : ℍ ↦ modularLambda τ, (fun τ : ℍ ↦ modularLambda τ)⁻¹,
         (1 - fun τ : ℍ ↦ modularLambda τ)⁻¹} := by
   simp [mem_adjoin_modularLambda_iff (R := ℂ) (isUnit_iff_ne_zero.mpr two_ne_zero)]
-
-/-! ### Principal parts at the three cusps
-
-At the cusps `∞`, `0`, `1` of `Γ(2)`, represented by `1`, `S` and `T S`, use the local parameter
-`t = exp (π i τ)` of width `2` after slashing by the representative. The functions
-`y = 16 / λ`, `y₀ = 16 / (1 - λ)` and `y₁ = 16 (1 - λ)` satisfy `y₀ ∣ S = y` and `y₁ ∣ (T S) = y`
-exactly, and each of them is bounded at the other two cusps. Since `y = t⁻¹ + ⋯`, polynomials in
-`y`, `y₀` and `y₁` realize every prescribed finite principal part at the three cusps at once. -/
-
-/-- A weak form of weight `0` on `Γ(2)` that is bounded at `i∞` has no negative coefficients in its
-expansion in `t = exp (π i τ)`. -/
-theorem laurentQExpansion_coeff_eq_zero_of_isBoundedAtImInfty {F : ℍ → ℂ}
-    (hF : IsWeakForm (Gamma 2) 0 F) (hb : IsBoundedAtImInfty F) {n : ℤ} (hn : n < 0) :
-    (UpperHalfPlane.laurentQExpansion 2 F).coeff n = 0 := by
-  have hper : Function.Periodic (F ∘ ofComplex) 2 := by simpa using hF.periodic_level
-  rw [UpperHalfPlane.laurentQExpansion_of_analyticAt
-    (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_zero_of_eventually_mdifferentiableAt two_pos
-      hper
-      (Eventually.of_forall fun τ ↦ hF.mdifferentiable τ) hb), PowerSeries.coeff_coe]
-  simp [hn]
-
-/-- Slashing by `γ` in weight `0` commutes with evaluating a polynomial. -/
-private theorem aeval_slash_zero (g : ℍ → ℂ) (P : ℂ[X]) (γ : SL(2, ℤ)) :
-    (aeval g P) ∣[(0 : ℤ)] γ = aeval (g ∣[(0 : ℤ)] γ) P := by
-  rw [SL_slash_zero, SL_slash_zero]
-  funext τ
-  rw [aeval_fn_apply, aeval_fn_apply]
-
-/-- `λ(S τ) = 1 - λ(τ)`. -/
-private theorem modularLambda_S_smul (τ : ℍ) :
-    modularLambda ↑(ModularGroup.S • τ) = 1 - modularLambda τ := by
-  rw [ModularGroup.coe_S_smul, modularLambda_neg_one_div τ.im_pos]
-
-/-- `λ(T S τ) = (λ(τ) - 1) / λ(τ)`. -/
-private theorem modularLambda_T_mul_S_smul (τ : ℍ) :
-    modularLambda ↑((ModularGroup.T * ModularGroup.S) • τ) =
-      (modularLambda τ - 1) / modularLambda τ := by
-  simpa using modularLambda_T_mul_S_mul_T_zpow_smul 0 τ
-
-/-- `λ → 0` at `i∞`. -/
-private theorem tendsto_modularLambda_atImInfty :
-    Tendsto (fun τ : ℍ ↦ modularLambda τ) atImInfty (𝓝 0) :=
-  tendsto_modularLambda.comp UpperHalfPlane.tendsto_coe_atImInfty
-
-/-- The three generators: `y = 16 / λ`, `y₀ = 16 / (1 - λ)` and `y₁ = 16 (1 - λ)`. -/
-private theorem isWeakForm_inv_modularLambda_mul_sixteen :
-    IsWeakForm (Gamma 2) 0 (fun τ : ℍ ↦ 16 / modularLambda τ) := by
-  convert isWeakForm_inv_modularLambda_div_sixteen using 1
-  funext τ
-  rw [Pi.inv_apply, inv_div]
-
-private theorem isWeakForm_sixteen_div_one_sub_modularLambda :
-    IsWeakForm (Gamma 2) 0 (fun τ : ℍ ↦ 16 / (1 - modularLambda τ)) := by
-  simpa [Pi.smul_def, div_eq_mul_inv] using isWeakForm_inv_one_sub_modularLambda.smul (16 : ℂ)
-
-private theorem isWeakForm_sixteen_mul_one_sub_modularLambda :
-    IsWeakForm (Gamma 2) 0 (fun τ : ℍ ↦ 16 * (1 - modularLambda τ)) := by
-  simpa [Pi.smul_def] using isWeakForm_one_sub_modularLambda.smul (16 : ℂ)
-
-/-- `y₀ ∣ S = y`. -/
-private theorem sixteen_div_one_sub_modularLambda_slash_S :
-    (fun τ : ℍ ↦ 16 / (1 - modularLambda τ)) ∣[(0 : ℤ)] ModularGroup.S =
-      fun τ : ℍ ↦ 16 / modularLambda τ := by
-  rw [SL_slash_zero]
-  funext τ
-  rw [modularLambda_S_smul, sub_sub_cancel]
-
-/-- `y₁ ∣ (T S) = y`. -/
-private theorem sixteen_mul_one_sub_modularLambda_slash_T_mul_S :
-    (fun τ : ℍ ↦ 16 * (1 - modularLambda τ)) ∣[(0 : ℤ)] (ModularGroup.T * ModularGroup.S) =
-      fun τ : ℍ ↦ 16 / modularLambda τ := by
-  rw [SL_slash_zero]
-  funext τ
-  have h := modularLambda_ne_zero τ.im_pos
-  rw [modularLambda_T_mul_S_smul]
-  field_simp
-  ring
-
-/-- A polynomial in a function tending to a limit at `i∞` is bounded at `i∞`. -/
-private theorem isBoundedAtImInfty_aeval {g : ℍ → ℂ} {ℓ : ℂ} (hg : Tendsto g atImInfty (𝓝 ℓ))
-    (P : ℂ[X]) : IsBoundedAtImInfty (aeval g P) := by
-  refine Tendsto.isBigO_one ℝ (c := aeval ℓ P) (((P.continuous_aeval.tendsto ℓ).comp hg).congr
-    fun τ ↦ ?_)
-  exact (aeval_fn_apply P g τ).symm
-
-/-- The expansion of a polynomial in `y = 16 / λ` at `∞`, below the constant term, is that of the
-polynomial in `t⁻¹ u`. -/
-private theorem laurentQExpansion_aeval_inv_modularLambda_mul_sixteen (P : ℂ[X]) :
-    UpperHalfPlane.laurentQExpansion 2 (aeval (fun τ : ℍ ↦ 16 / modularLambda τ) P) =
-      aeval (UpperHalfPlane.laurentQExpansion 2 (fun τ : ℍ ↦ 16 / modularLambda τ)) P :=
-  UpperHalfPlane.laurentQExpansion_aeval (meromorphicAt isWeakForm_inv_modularLambda_mul_sixteen) P
-
-/-- **`16 / λ = t⁻¹ + O(1)`**: in `t = exp (π i τ)`, the expansion of `16 / λ` at `∞` has
-coefficient `1` at `t⁻¹` and no lower terms. -/
-theorem laurentQExpansion_sixteen_div_modularLambda_coeff :
-    (UpperHalfPlane.laurentQExpansion 2 (fun τ : ℍ ↦ 16 / modularLambda τ)).coeff (-1) = 1 ∧
-      ∀ n < -1, (UpperHalfPlane.laurentQExpansion 2 (fun τ : ℍ ↦ 16 / modularLambda τ)).coeff n =
-        0 := by
-  obtain ⟨u, hu₁, hu⟩ := exists_laurentQExpansion_inv_modularLambda_div_sixteen
-  have hy : UpperHalfPlane.laurentQExpansion 2 (fun τ : ℍ ↦ 16 / modularLambda τ) =
-      HahnSeries.single (-1) 1 *
-        ((u.map (Int.castRingHom ℂ) : PowerSeries ℂ) : LaurentSeries ℂ) := by
-    rw [← hu]
-    congr 1
-    funext τ
-    rw [Pi.inv_apply, inv_div]
-  refine ⟨?_, fun n hn ↦ ?_⟩
-  · rw [hy, HahnSeries.coeff_single_mul, one_mul, sub_self, PowerSeries.coeff_coe]
-    simp [hu₁]
-  · rw [hy, HahnSeries.coeff_single_mul, one_mul, PowerSeries.coeff_coe]
-    simp only [sub_neg_eq_add, PowerSeries.coeff_map, Int.coe_castRingHom]
-    exact ite_eq_left (by omega)
-
-/-- The limits of the generators at the cusps where they are not the local pole function. -/
-private theorem tendsto_generators :
-    Tendsto ((fun τ : ℍ ↦ 16 / modularLambda τ) ∣[(0 : ℤ)] ModularGroup.S) atImInfty (𝓝 16) ∧
-    Tendsto ((fun τ : ℍ ↦ 16 / modularLambda τ) ∣[(0 : ℤ)] (ModularGroup.T * ModularGroup.S))
-      atImInfty (𝓝 0) ∧
-    Tendsto (fun τ : ℍ ↦ 16 / (1 - modularLambda τ)) atImInfty (𝓝 16) ∧
-    Tendsto ((fun τ : ℍ ↦ 16 / (1 - modularLambda τ)) ∣[(0 : ℤ)]
-      (ModularGroup.T * ModularGroup.S)) atImInfty (𝓝 0) ∧
-    Tendsto (fun τ : ℍ ↦ 16 * (1 - modularLambda τ)) atImInfty (𝓝 16) ∧
-    Tendsto ((fun τ : ℍ ↦ 16 * (1 - modularLambda τ)) ∣[(0 : ℤ)] ModularGroup.S) atImInfty
-      (𝓝 0) := by
-  have hlam := tendsto_modularLambda_atImInfty
-  have hinv1 := ((hlam.const_sub (1 : ℂ)).inv₀ (by norm_num)).const_mul (16 : ℂ)
-  rw [sub_zero, inv_one, mul_one] at hinv1
-  have hzero := hlam.const_mul (16 : ℂ)
-  rw [mul_zero] at hzero
-  refine ⟨?_, ?_, hinv1.congr fun τ ↦ by simp only [div_eq_mul_inv], ?_, ?_, ?_⟩
-  · rw [SL_slash_zero]
-    refine hinv1.congr fun τ ↦ ?_
-    rw [modularLambda_S_smul, div_eq_mul_inv]
-  · rw [SL_slash_zero]
-    have h := hzero.div (hlam.sub_const 1) (by norm_num)
-    rw [zero_div] at h
-    refine h.congr fun τ ↦ ?_
-    rw [modularLambda_T_mul_S_smul, div_div_eq_mul_div]
-    rfl
-  · rw [SL_slash_zero]
-    refine hzero.congr fun τ ↦ ?_
-    have h0 := modularLambda_ne_zero τ.im_pos
-    rw [modularLambda_T_mul_S_smul]
-    field_simp
-    ring
-  · have h := (hlam.const_sub (1 : ℂ)).const_mul (16 : ℂ)
-    rwa [sub_zero, mul_one] at h
-  · rw [SL_slash_zero]
-    refine hzero.congr fun τ ↦ ?_
-    rw [modularLambda_S_smul, sub_sub_cancel]
-
-/-- If two of three weak forms are polynomials in functions with limits at `i∞`, the negative
-coefficients of the sum are those of the remaining one. -/
-private theorem laurentQExpansion_coeff_aeval_add_add {g₁ g₂ g₃ : ℍ → ℂ} {ℓ₂ ℓ₃ : ℂ}
-    (h₁ : IsWeakForm (Gamma 2) 0 g₁) (h₂ : IsWeakForm (Gamma 2) 0 g₂)
-    (h₃ : IsWeakForm (Gamma 2) 0 g₃) (t₂ : Tendsto g₂ atImInfty (𝓝 ℓ₂))
-    (t₃ : Tendsto g₃ atImInfty (𝓝 ℓ₃)) (P₁ P₂ P₃ : ℂ[X]) {n : ℤ} (hn : n < 0) :
-    (UpperHalfPlane.laurentQExpansion 2 (aeval g₁ P₁ + aeval g₂ P₂ + aeval g₃ P₃)).coeff n =
-      (UpperHalfPlane.laurentQExpansion 2 (aeval g₁ P₁)).coeff n := by
-  have hA := h₁.aeval P₁
-  have hB := h₂.aeval P₂
-  have hC := h₃.aeval P₃
-  rw [UpperHalfPlane.laurentQExpansion_add (meromorphicAt (hA.add hB)) (meromorphicAt hC),
-    UpperHalfPlane.laurentQExpansion_add (meromorphicAt hA) (meromorphicAt hB),
-    HahnSeries.coeff_add, HahnSeries.coeff_add,
-    laurentQExpansion_coeff_eq_zero_of_isBoundedAtImInfty hB (isBoundedAtImInfty_aeval t₂ P₂) hn,
-    laurentQExpansion_coeff_eq_zero_of_isBoundedAtImInfty hC (isBoundedAtImInfty_aeval t₃ P₃) hn,
-    add_zero, add_zero]
-
-/-- **Every finite principal part at the three cusps of `Γ(2)` is realized.** Given Laurent series
-`Finf`, `F₀`, `F₁` with finitely many negative terms, there is a weak form `f` of weight `0` on
-`Γ(2)` whose expansions in `t = exp (π i τ)` at the cusps `∞`, `0`, `1`, read through the
-representatives `1`, `S` and `T S`, have the negative coefficients of `Finf`, `F₀` and `F₁`. There
-is no obstruction: `f` is a polynomial in `16 / λ`, `16 / (1 - λ)` and `16 (1 - λ)`. -/
-theorem exists_isWeakForm_laurentQExpansion_coeff_eq (Finf F₀ F₁ : LaurentSeries ℂ) {N : ℕ}
-    (hinf : ∀ n < -(N : ℤ), Finf.coeff n = 0) (h₀ : ∀ n < -(N : ℤ), F₀.coeff n = 0)
-    (h₁ : ∀ n < -(N : ℤ), F₁.coeff n = 0) :
-    ∃ f : ℍ → ℂ, IsWeakForm (Gamma 2) 0 f ∧ ∀ n < 0,
-      (UpperHalfPlane.laurentQExpansion 2 f).coeff n = Finf.coeff n ∧
-      (UpperHalfPlane.laurentQExpansion 2 (f ∣[(0 : ℤ)] ModularGroup.S)).coeff n = F₀.coeff n ∧
-      (UpperHalfPlane.laurentQExpansion 2
-        (f ∣[(0 : ℤ)] (ModularGroup.T * ModularGroup.S))).coeff n = F₁.coeff n := by
-  set y : ℍ → ℂ := fun τ ↦ 16 / modularLambda τ
-  set y₀ : ℍ → ℂ := fun τ ↦ 16 / (1 - modularLambda τ)
-  set y₁ : ℍ → ℂ := fun τ ↦ 16 * (1 - modularLambda τ)
-  have hy := isWeakForm_inv_modularLambda_mul_sixteen
-  have hy₀ := isWeakForm_sixteen_div_one_sub_modularLambda
-  have hy₁ := isWeakForm_sixteen_mul_one_sub_modularLambda
-  -- Match each principal part by a polynomial in `y = t⁻¹ u`, `u` with constant term `1`.
-  obtain ⟨u, hu₁, hu⟩ := exists_laurentQExpansion_inv_modularLambda_div_sixteen
-  have hyu : UpperHalfPlane.laurentQExpansion 2 y = HahnSeries.single (-1) 1 *
-      ((u.map (Int.castRingHom ℂ) : PowerSeries ℂ) : LaurentSeries ℂ) := by
-    rw [← hu]
-    congr 1
-    funext τ
-    rw [Pi.inv_apply, inv_div]
-  have hpoly (F : LaurentSeries ℂ) (hF : ∀ n < -(N : ℤ), F.coeff n = 0) :
-      ∃ P : ℂ[X], ∀ n ≤ 0,
-        (UpperHalfPlane.laurentQExpansion 2 (aeval y P)).coeff n = F.coeff n := by
-    obtain ⟨P, -, hP⟩ := exists_natDegree_le_and_coeff_aeval_single_mul_eq (R := ℂ)
-      (u := u.map (Int.castRingHom ℂ)) (by simp) (by simp [hu₁]) hF (fun n _ ↦ ⟨_, rfl⟩)
-    refine ⟨P, fun n hn ↦ ?_⟩
-    rw [laurentQExpansion_aeval_inv_modularLambda_mul_sixteen, hyu]
-    simpa using hP n hn
-  obtain ⟨Pinf, hPinf⟩ := hpoly Finf hinf
-  obtain ⟨P₀, hP₀⟩ := hpoly F₀ h₀
-  obtain ⟨P₁, hP₁⟩ := hpoly F₁ h₁
-  obtain ⟨hyS, hyTS, hy₀1, hy₀TS, hy₁1, hy₁S⟩ := tendsto_generators
-  refine ⟨aeval y Pinf + aeval y₀ P₀ + aeval y₁ P₁, ((hy.aeval _).add (hy₀.aeval _)).add
-    (hy₁.aeval _), fun n hn ↦ ⟨?_, ?_, ?_⟩⟩
-  · rw [laurentQExpansion_coeff_aeval_add_add hy hy₀ hy₁ hy₀1 hy₁1 _ _ _ hn, hPinf n hn.le]
-  · rw [SlashAction.add_slash, SlashAction.add_slash, aeval_slash_zero, aeval_slash_zero,
-      aeval_slash_zero, sixteen_div_one_sub_modularLambda_slash_S, add_comm (aeval _ Pinf),
-      laurentQExpansion_coeff_aeval_add_add hy (hy.slash_of_normal _) (hy₁.slash_of_normal _)
-        hyS hy₁S _ _ _ hn, hP₀ n hn.le]
-  · rw [SlashAction.add_slash, SlashAction.add_slash, aeval_slash_zero, aeval_slash_zero,
-      aeval_slash_zero, sixteen_mul_one_sub_modularLambda_slash_T_mul_S, add_comm,
-      ← add_assoc, laurentQExpansion_coeff_aeval_add_add hy (hy.slash_of_normal _)
-        (hy₀.slash_of_normal _) hyTS hy₀TS _ _ _ hn, hP₁ n hn.le]
-
-/-- A weak form of weight `0` on `Γ(2)` without negative coefficients at `i∞` tends to its constant
-coefficient there. -/
-private theorem tendsto_of_laurentQExpansion_coeff_eq_zero {F : ℍ → ℂ}
-    (hF : IsWeakForm (Gamma 2) 0 F)
-    (h : ∀ n < 0, (UpperHalfPlane.laurentQExpansion 2 F).coeff n = 0) :
-    Tendsto F atImInfty (𝓝 ((UpperHalfPlane.laurentQExpansion 2 F).coeff 0)) :=
-  UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero two_pos
-    (by simpa using hF.periodic_level) (meromorphicAt hF)
-    (HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ h n (WithTop.coe_lt_coe.mp hn))
-
-/-- Translating by `T ^ m` does not change a limit at `i∞`. -/
-private theorem tendsto_slash_T_zpow {F : ℍ → ℂ} {ℓ : ℂ} (hF : Tendsto F atImInfty (𝓝 ℓ))
-    (m : ℤ) : Tendsto (F ∣[(0 : ℤ)] (ModularGroup.T ^ m)) atImInfty (𝓝 ℓ) := by
-  rw [SL_slash_zero]
-  refine hF.comp (tendsto_comap_iff.mpr ?_)
-  simp only [Function.comp_def, ModularGroup.im_T_zpow_smul]
-  exact tendsto_comap
-
-/-- **Uniqueness up to a constant.** A weak form of weight `0` on `Γ(2)` with no principal part at
-any of the cusps `∞`, `0`, `1` (read through the representatives `1`, `S`, `T S`) is constant. So
-two weak forms realizing the same principal parts differ by a constant. -/
-theorem exists_eq_const_of_laurentQExpansion_coeff_eq_zero {f : ℍ → ℂ}
-    (hf : IsWeakForm (Gamma 2) 0 f)
-    (h : ∀ n < 0, (UpperHalfPlane.laurentQExpansion 2 f).coeff n = 0 ∧
-      (UpperHalfPlane.laurentQExpansion 2 (f ∣[(0 : ℤ)] ModularGroup.S)).coeff n = 0 ∧
-      (UpperHalfPlane.laurentQExpansion 2
-        (f ∣[(0 : ℤ)] (ModularGroup.T * ModularGroup.S))).coeff n =
-        0) :
-    ∃ c : ℂ, f = Function.const ℍ c := by
-  have h1 := tendsto_of_laurentQExpansion_coeff_eq_zero hf fun n hn ↦ (h n hn).1
-  have hS := tendsto_of_laurentQExpansion_coeff_eq_zero (hf.slash_of_normal ModularGroup.S)
-    fun n hn ↦ (h n hn).2.1
-  have hTS := tendsto_of_laurentQExpansion_coeff_eq_zero
-    (hf.slash_of_normal (ModularGroup.T * ModularGroup.S)) fun n hn ↦ (h n hn).2.2
-  obtain ⟨F, hF⟩ := exists_modularForm_coe_eq_iff.mpr ⟨hf, fun g ↦ by
-    rcases Int.even_or_odd (g 1 0) with hc | hc
-    · obtain ⟨γ, hγ, m, rfl⟩ := exists_mem_Gamma_two_eq_mul_T_zpow hc
-      rw [SlashAction.slash_mul, hf.slash_eq γ hγ]
-      exact (tendsto_slash_T_zpow h1 m).isBigO_one ℝ
-    rcases Int.even_or_odd (g 0 0) with ha | ha
-    · obtain ⟨γ, hγ, m, rfl⟩ := exists_mem_Gamma_two_eq_mul_S_mul_T_zpow ha
-      rw [mul_assoc, SlashAction.slash_mul, hf.slash_eq γ hγ, SlashAction.slash_mul]
-      exact (tendsto_slash_T_zpow hS m).isBigO_one ℝ
-    · obtain ⟨γ, hγ, m, rfl⟩ := exists_mem_Gamma_two_eq_mul_T_mul_S_mul_T_zpow ha hc
-      rw [show γ * ModularGroup.T * ModularGroup.S * ModularGroup.T ^ m =
-          γ * ((ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ m) by simp only [mul_assoc],
-        SlashAction.slash_mul, hf.slash_eq γ hγ, SlashAction.slash_mul]
-      exact (tendsto_slash_T_zpow hTS m).isBigO_one ℝ⟩
-  obtain ⟨c, hc⟩ := _root_.ModularForm.eq_const_of_weight_zero F
-  exact ⟨c, hF.symm.trans hc⟩
 
 end TauCeti.ModularForm
