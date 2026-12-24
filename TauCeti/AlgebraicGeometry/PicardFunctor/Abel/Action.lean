@@ -58,7 +58,7 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
 curve, the curve difference between a point and its translate does not depend on the point:
 `j(x, g • x) = j(y, g • y)`. The identity holds over every test scheme, whenever the
 degree-zero Picard component is representable; no section of `f` is needed. -/
-theorem lift_smul_comp_curveDifference [HasPicardComponent f 0] {T : Over (Spec (.of k))}
+theorem lift_smul_comp_curveDifference_eq [HasPicardComponent f 0] {T : Over (Spec (.of k))}
     (g : T ⟶ G) (x y : T ⟶ Over.mk f) :
     lift x (g • x) ≫ curveDifference f = lift y (g • y) ≫ curveDifference f := by
   have : IsProper (Over.mk f).hom := ‹IsProper f›
@@ -79,7 +79,7 @@ theorem graphDivisorIdealClass_div_smul_eq [HasPicardComponent f 0] {K : Type u}
       graphDivisorIdealClass f y / graphDivisorIdealClass f (g • y) := by
   have h := congrArg (fun z ↦ Multiplicative.ofAdd
     ((picardComponentRepresentableBy f 0).homEquiv z).val)
-    (lift_smul_comp_curveDifference f g x y)
+    (lift_smul_comp_curveDifference_eq f g x y)
   simp only [picardComponentRepresentableBy_homEquiv_lift_comp_curveDifference_val] at h
   rw [abelMapToPicFppf_app_apply f (g • x), abelMapToPicFppf_app_apply f x,
     abelMapToPicFppf_app_apply f (g • y), abelMapToPicFppf_app_apply f y] at h
