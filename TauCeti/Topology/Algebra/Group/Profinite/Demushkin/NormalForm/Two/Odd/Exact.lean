@@ -14,9 +14,9 @@ public import TauCeti.Topology.Algebra.Group.Profinite.Free.Automorphism
 # Labute's normal form for the dyadic Demushkin groups of odd rank
 
 Let `F = freeProP 2 (Fin n)` be the free pro-`2` group on an odd number `n` of generators and let
-`r ∈ Φ(F)` be a relator presenting a Demushkin group `G = ⟨x₁, …, x_n ∣ r⟩`. Since `n` is odd, the
-cup form of `G` is not alternating and `q(G) = 2`. Labute's Theorem 3 says that a continuous
-automorphism of `F` carries `r` to one of the words
+`r` be a relator presenting a Demushkin group `G = ⟨x₁, …, x_n ∣ r⟩`, so that `r ∈ Φ(F)`. Since `n`
+is odd, the cup form of `G` is not alternating and `q(G) = 2`. Labute's Theorem 3 says that a
+continuous automorphism of `F` carries `r` to one of the words
 
   `x₁² x₂^{2^f} (x₂, x₃)(x₄, x₅) ⋯ (x_{n-1}, x_n)`, `2 ≤ f < ∞`, or
   `x₁² (x₂, x₃)(x₄, x₅) ⋯ (x_{n-1}, x_n)`, the value `f = ∞`,
