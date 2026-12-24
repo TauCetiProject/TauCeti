@@ -27,8 +27,8 @@ invariant under conjugation by elementary matrices.
 
 ## Main results
 
-* `Ideal.StandardForm.map_eq_value`: `ψ` is computed by standard forms from its restriction to the
-  matrices `L(a, 0)`.
+* `Ideal.StandardForm.monoidHom_apply_eq_value`: `ψ` is computed by standard forms from
+  its restriction to the matrices `L(a, 0)`.
 * `Ideal.monoidHom_ext_of_forall_leftCornerGL`: if every matrix of `GL_{n+1}(A, I)` has a standard
   form, two homomorphisms invariant under conjugation by elementary matrices are equal as soon as
   they agree on the matrices `L(a, 0)`.
@@ -63,7 +63,7 @@ include hψ in
 /-- **A homomorphism is computed by standard forms**: for `n ≥ 2`, if `ψ` is invariant under
 conjugation by elementary matrices and restricts to `κ` on the matrices `L(a, 0)`, its value at a
 matrix with a standard form `L(a, y) e_{n,0}(t) R(b, p)` is `κ a * κ b`. -/
-theorem StandardForm.map_eq_value (hn : 2 ≤ n)
+theorem StandardForm.monoidHom_apply_eq_value (hn : 2 ≤ n)
     {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
     (hκ : ∀ a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
       ψ ⟨leftCornerGL (a : GL (Fin n) A) 0, (leftCornerGL_mem_ker_map_quotientMk_iff I _ _).2
@@ -115,8 +115,8 @@ theorem monoidHom_ext_of_forall_leftCornerGL (hn : 2 ≤ n)
         exact congrArg ψ (Subtype.ext (by simp [leftCornerGL_mul_leftCornerGL])) }
   refine MonoidHom.ext fun x ↦ ?_
   obtain ⟨s⟩ := hex x x.property
-  rw [StandardForm.map_eq_value (κ := κ) hψ hn (fun _ ↦ rfl) x s,
-    StandardForm.map_eq_value (κ := κ) hψ' hn (fun _ ↦ (h _ _).symm) x s]
+  rw [StandardForm.monoidHom_apply_eq_value (κ := κ) hψ hn (fun _ ↦ rfl) x s,
+    StandardForm.monoidHom_apply_eq_value (κ := κ) hψ' hn (fun _ ↦ (h _ _).symm) x s]
 
 end Uniqueness
 
@@ -189,7 +189,7 @@ theorem eq_standardFormValueHom (hn : 2 ≤ n)
     ψ = I.standardFormValueHom κ hrel hconj hex hσ := by
   refine MonoidHom.ext fun x ↦ ?_
   obtain ⟨s⟩ := hex x x.property
-  rw [StandardForm.map_eq_value hψ hn h x s, standardFormValueHom_apply,
+  rw [StandardForm.monoidHom_apply_eq_value hψ hn h x s, standardFormValueHom_apply,
     standardFormValue_eq_value κ hrel hconj s]
 
 end Homomorphism

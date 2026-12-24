@@ -69,9 +69,9 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 * `Ideal.standardFormValue_leftCornerGL_mul`, `Ideal.standardFormValue_mul_rightCornerGL`: under
   the hypotheses of `Ideal.StandardForm.value_eq_value`, covariance under left corner matrices on
   the left and right corner matrices on the right.
-* `Ideal.standardFormValue_comp`, `Ideal.standardFormValue_ofLE`: naturality under
-  postcomposition and, under the hypotheses of `Ideal.StandardForm.value_eq_value` at the larger
-  level, under enlarging the ideal.
+* `Ideal.standardFormValue_comp`, `Ideal.standardFormValue_ofLE`, `Ideal.standardFormValue_map`:
+  naturality under postcomposition and, under the hypotheses of
+  `Ideal.StandardForm.value_eq_value` at the target, under enlarging the ideal and under base change.
 * `Ideal.standardFormValue_mem_mrange`, `Ideal.standardFormValue_mem_range`: the value function
   lands in the image of `κ`.
 * `Ideal.nonempty_standardForm_leftCornerGL_mul_iff`,
@@ -704,6 +704,18 @@ theorem value_ofLE {J : Ideal A} (hIJ : I ≤ J)
       s.value (κ.comp (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hIJ))) := by
   simp only [value_def, ofLE_a, ofLE_b, MonoidHom.coe_comp, Function.comp_apply]
 
+/-- Values are natural under base change: if `κ` at the image under `f : B → A` of a matrix of
+`GL_n(B, J)` agrees with `κ'` at that matrix, then the image of a standard form has the same value
+under `κ` as the standard form has under `κ'`. -/
+theorem value_map {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A) (h : J ≤ I.comap f)
+    {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
+    {κ' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker →* C}
+    (hκ : ∀ (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker)
+      (y : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker),
+        (y : GL (Fin n) A) = GeneralLinearGroup.map f x → κ y = κ' x)
+    {g : GL (Fin (n + 1)) B} (s : J.StandardForm g) : (s.map f h).value κ = s.value κ' := by
+  rw [value_def, value_def, hκ _ _ (s.coe_map_a f h), hκ _ _ (s.coe_map_b f h)]
+
 /-- **Independence of the standard form** (Bass–Milnor–Serre, §8): if `κ` takes equal values at
 matrices in oriented relation `Rel I t` at the first index with `t ∈ I`, and is invariant under
 conjugation by elementary matrices, then any two standard forms of a matrix have the same value. -/
@@ -858,6 +870,28 @@ theorem standardFormValue_ofLE {J : Ideal A} (hIJ : I ≤ J)
       (κ.comp (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hIJ))) g := by
   rw [standardFormValue, dite_eq_left ⟨hg.some.ofLE hIJ⟩, standardFormValue, dite_eq_left hg,
     ← StandardForm.value_ofLE hIJ]
+  exact StandardForm.value_eq_value κ hrel hconj _ _
+
+/-- **The value function is natural under base change**: if `κ` at the image under `f : B → A` of a
+matrix of `GL_n(B, J)` agrees with `κ'` at that matrix, then the value function of `κ` at the image
+of a matrix with a standard form is the value function of `κ'` at that matrix. -/
+theorem standardFormValue_map {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A)
+    (h : J ≤ I.comap f)
+    {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
+    {κ' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker →* C}
+    (hrel : ∀ t ∈ I, ∀ x x' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+      I.OrientedRel 0 t ((x : GL (Fin n) A) : Matrix (Fin n) (Fin n) A)
+        ((x' : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) → κ x = κ x')
+    (hconj : ∀ e ∈ elementarySubgroup (Fin n) A,
+      ∀ x x' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+        (x' : GL (Fin n) A) = e * x * e⁻¹ → κ x' = κ x)
+    (hκ : ∀ (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk J)).ker)
+      (y : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker),
+        (y : GL (Fin n) A) = GeneralLinearGroup.map f x → κ y = κ' x)
+    {g : GL (Fin (n + 1)) B} (hg : Nonempty (J.StandardForm g)) :
+    I.standardFormValue κ (GeneralLinearGroup.map f g) = J.standardFormValue κ' g := by
+  rw [standardFormValue, dite_eq_left ⟨hg.some.map f h⟩, standardFormValue, dite_eq_left hg,
+    ← StandardForm.value_map f h hκ]
   exact StandardForm.value_eq_value κ hrel hconj _ _
 
 variable
