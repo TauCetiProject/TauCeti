@@ -58,8 +58,8 @@ surjective.
   of points, over the base ring and over a test algebra.
 * `Module.Grassmannian.piLocus`: the ideal cutting out the direct sums.
 * `Module.Grassmannian.totalTransitionLocus`: for a point `T` of the Grassmannian of `Fin m → M`,
-  the ideal of the conditions that `T` is the direct sum of the members listed by `e` of a
-  compatible family.
+  the ideal of the conditions that `T` is a direct sum, that the transitions carry its summands into
+  one another, and that the summands of a repeated member agree.
 
 ## Main results
 

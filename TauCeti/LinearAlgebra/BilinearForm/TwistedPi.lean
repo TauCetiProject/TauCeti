@@ -32,7 +32,7 @@ fixed point `i` of `σ`.
   alternating if the forms at `i` and `σ i` are negative transposes of each other and the forms at
   the fixed points are alternating.
 * `LinearMap.BilinForm.isPerfPair_twistedPi`: the twisted orthogonal sum of perfect pairings along
-  a permutation is a perfect pairing.
+  a bijection is a perfect pairing.
 * `LinearMap.BilinForm.baseChange_twistedPi_apply`: the base change of a twisted orthogonal sum in
   terms of the base changes of its members.
 
@@ -89,10 +89,12 @@ theorem isAlt_twistedPi {B : ι → LinearMap.BilinForm R M} {σ : ι → ι} (h
   · rw [hσ i, hB]
   · rw [h, (hfix i h).self_eq_zero]
 
-/-- **Perfect twisted sums.** The twisted orthogonal sum of perfect pairings along a permutation of
-the index set is a perfect pairing. -/
-instance isPerfPair_twistedPi (B : ι → LinearMap.BilinForm R M) [∀ i, (B i).IsPerfPair]
-    (σ : Equiv.Perm ι) : (twistedPi B σ).IsPerfPair := by
+/-- **Perfect twisted sums.** The twisted orthogonal sum of perfect pairings along a bijective
+self-map of the index set is a perfect pairing. -/
+theorem isPerfPair_twistedPi (B : ι → LinearMap.BilinForm R M) [∀ i, (B i).IsPerfPair]
+    {σ : ι → ι} (hσ : σ.Bijective) : (twistedPi B σ).IsPerfPair := by
+  obtain ⟨σ, rfl⟩ : ∃ τ : Equiv.Perm ι, ⇑τ = σ :=
+    ⟨.ofBijective σ hσ, Equiv.coe_ofBijective σ hσ⟩
   have h : twistedPi B σ = (pi B).compl₁₂ (LinearEquiv.refl R (ι → M)).toLinearMap
       (LinearEquiv.funCongrLeft R M σ).toLinearMap := by
     ext x y

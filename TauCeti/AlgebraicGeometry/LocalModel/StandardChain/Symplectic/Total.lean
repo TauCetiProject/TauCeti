@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.Basi
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Total.Pairing
 
 import TauCeti.Data.Fin.Rev
-import TauCeti.Order.Fin.Basic
+import TauCeti.Order.Fin.Neg
 
 /-!
 # The Lagrangian total-lattice embedding of a standard symplectic lattice chain
@@ -188,8 +188,7 @@ theorem piBaseChange_standardSymplecticChain_eq_orthogonal (hinj : Function.Inje
         (piBaseChange (k := fun _ : Fin n ↦ m)
           fun i ↦ (pairingSchemeHomEquiv g).val (e i)).toSubmodule := by
   have : (LinearMap.BilinForm.twistedPi (fun _ ↦ toBilin' (JAntidiag m R)) σ).IsPerfPair :=
-    LinearMap.BilinForm.isPerfPair_twistedPi _
-      (Equiv.ofBijective σ (Finite.injective_iff_bijective.1 hinj))
+    LinearMap.BilinForm.isPerfPair_twistedPi _ (Finite.injective_iff_bijective.1 hinj)
   -- the base change of the total lattice is free of rank `n (m + m)`
   have hrank (p : PrimeSpectrum A) :
       Module.rankAtStalk (R := A) (A ⊗[R] (Fin n → Fin (m + m) → R)) p =
@@ -238,46 +237,6 @@ theorem standardChainSegment_surjective {k δ : ℕ} (h : r ≤ 2 * k + 1 + δ) 
 
 variable {h : ℕ} {b : Fin r → Fin h}
 
-/-- For a strictly increasing `b`, the map `j ↦ -b (-j - δ)` is strictly increasing, where `δ = 0`
-if `b 0 = 0` and `δ = 1` otherwise. -/
-private theorem strictMono_neg_apply_neg_sub (hb : StrictMono b) : StrictMono fun j ↦
-    -b (-j - Fin.ofNat r (if (b 0).val = 0 then 0 else 1)) := by
-  intro j j' hj
-  have : NeZero h := (b 0).neZero
-  by_cases h0 : (b 0).val = 0
-  · have hpos {i : Fin r} (hi : i ≠ 0) : (b i).val ≠ 0 := by
-      have := Fin.lt_def.1 (hb (Fin.pos_iff_ne_zero.2 hi))
-      omega
-    have hj' : -j' ≠ 0 := neg_ne_zero.2 (Fin.pos_iff_ne_zero.1 ((Fin.zero_le j).trans_lt hj))
-    have hc : Fin.ofNat r 0 = 0 := Fin.ext (by simp)
-    simp only [h0, ite_true, hc, sub_zero]
-    by_cases hj0 : j = 0
-    · have hb0 : b 0 = 0 := Fin.ext (by simpa using h0)
-      rw [hj0, neg_zero, hb0, neg_zero, Fin.pos_iff_ne_zero, neg_ne_zero]
-      exact fun h ↦ hpos hj' (by simp [h])
-    · exact Fin.neg_lt_neg_of_val_ne_zero (hpos hj')
-        (hb (Fin.neg_lt_neg_of_val_ne_zero (fun h ↦ hj0 (Fin.ext (by simpa using h))) hj))
-  · simp only [h0, ite_false, Fin.neg_sub_ofNat_one]
-    have := Fin.le_def.1 (hb.monotone (Fin.zero_le j'.rev))
-    exact Fin.neg_lt_neg_of_val_ne_zero (by omega) (hb (Fin.rev_lt_rev.2 hj))
-
-/-- **The duality of a self-dual standard chain.** If the lattice indices of a strictly increasing
-chain `b` are stable under `j ↦ -j`, the dual of the `i`th lattice is the `(-i)`th one if `b 0 = 0`,
-and the `(-i-1)`st one otherwise. -/
-theorem standardChain_apply_neg_sub_eq_neg (hb : StrictMono b) (hdual : ∀ i, ∃ j, b j = -b i)
-    (i : Fin r) : b (-i - Fin.ofNat r (if (b 0).val = 0 then 0 else 1)) = -b i := by
-  have : NeZero h := (b 0).neZero
-  -- `j ↦ -b (-j - c)` is another strictly increasing enumeration of the lattice indices
-  have hf := strictMono_neg_apply_neg_sub hb
-  set c := Fin.ofNat r (if (b 0).val = 0 then 0 else 1)
-  have hrange : Set.range (fun j ↦ -b (-j - c)) = Set.range b := by
-    refine Set.Subset.antisymm (Set.range_subset_iff.2 fun j ↦ hdual _)
-      (Set.range_subset_iff.2 fun j ↦ ?_)
-    obtain ⟨j', hj'⟩ := hdual j
-    exact ⟨-j' - c, by simp [hj']⟩
-  rw [← neg_eq_iff_eq_neg]
-  exact congrFun ((hf.range_inj_of_wellFoundedLT hb).1 hrange) i
-
 /-- **The duality on a symmetric segment is the order reversal.** For a strictly increasing
 self-dual chain `b`, let `δ = 0` if `b 0 = 0` and `δ = 1` otherwise. In the segment of the lattices
 numbered `-k-δ, …, k`, the dual of the `i`th term from the left is the `i`th term from the right. -/
@@ -285,7 +244,7 @@ theorem apply_standardChainSegment_rev (hb : StrictMono b) (hdual : ∀ i, ∃ j
     {k δ : ℕ} (hδ : δ = if (b 0).val = 0 then 0 else 1) (i : Fin (2 * k + 1 + δ)) :
     b (standardChainSegment r k δ i.rev) = -b (standardChainSegment r k δ i) := by
   subst hδ
-  rw [standardChainSegment_rev, standardChain_apply_neg_sub_eq_neg hb hdual]
+  rw [standardChainSegment_rev, hb.apply_neg_sub_eq_neg hdual]
 
 variable (R π) in
 /-- **The Lagrangian total-lattice embedding of a symmetric segment.** Let `a` be a strictly
