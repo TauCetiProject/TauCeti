@@ -49,8 +49,8 @@ the quadratic order of discriminant `-n`.
 * `TauCeti.BinaryQuadraticForm.nat_card_posDefProperClass`: so there are
   `#(primitiveReducedForms D)` such classes, and finitely many of them.
 * `TauCeti.BinaryQuadraticForm.sum_reducedForms_eq_sum_sum_primitiveReducedForms`: a sum over
-  the reduced forms of discriminant `-D` is a sum over the `g` with `g² ∣ D` and the primitive
-  reduced forms `f` of discriminant `-D / g²` of the summand at `g • f`.
+  `reducedForms D` (for `D ≠ 0`, the reduced forms of discriminant `-D`) is a sum over the `g` with
+  `g² ∣ D` and the primitive reduced forms `f` of discriminant `-D / g²` of the summand at `g • f`.
 * `TauCeti.BinaryQuadraticForm.sum_reducedFormWeight_primitiveReducedForms`: the weighted count of
   the primitive reduced forms of discriminant `-n` is `2 h / w`.
 * `TauCeti.hurwitzClassNumber_eq_sum_card_primitiveReducedForms`: the Hurwitz class number is
@@ -171,10 +171,11 @@ theorem nat_card_posDefProperClass : Nat.card (PosDefProperClass D) = #(primitiv
 
 /-! ### Imprimitive forms and the Hurwitz class number -/
 
-/-- **Reduced forms split by their content**: a sum over the reduced forms of discriminant `-D` is
-the sum, over the `g` with `g² ∣ D` and the primitive reduced forms `f` of discriminant `-D / g²`,
-of the summand at `g • f`. Each reduced form is `g • f` for its content `g` and its primitive part
-`f`, and for no other such pair. -/
+/-- **Reduced forms split by their content**: a sum over `reducedForms D` is the sum, over the `g`
+with `g² ∣ D` and the primitive reduced forms `f` of discriminant `-D / g²`, of the summand at
+`g • f`. For `D ≠ 0` the set `reducedForms D` consists of the reduced forms of discriminant `-D`,
+and each of them is `g • f` for its content `g` and its primitive part `f`, and for no other such
+pair. For `D = 0` both sides are `0`, since `reducedForms 0` is empty. -/
 theorem sum_reducedForms_eq_sum_sum_primitiveReducedForms {M : Type*} [AddCommMonoid M]
     (D : ℕ) (φ : BinaryQuadraticForm ℤ → M) :
     ∑ f ∈ reducedForms D, φ f = ∑ g ∈ D.divisors with g ^ 2 ∣ D,
@@ -219,9 +220,10 @@ theorem sum_reducedForms_eq_sum_sum_primitiveReducedForms {M : Type*} [AddCommMo
   · intro f _
     rw [natCast_zsmul, content_smul_primPart]
 
-/-- **Reduced forms counted by their content**: the number of reduced forms of discriminant `-D`
-is the sum over the `g` with `g² ∣ D` of the number of primitive reduced forms of discriminant
-`-D / g²`. -/
+/-- **Reduced forms counted by their content**: the cardinality of `reducedForms D` is the sum over
+the `g` with `g² ∣ D` of the number of primitive reduced forms of discriminant `-D / g²`. For
+`D ≠ 0` it is the number of reduced forms of discriminant `-D`; for `D = 0` both sides are `0`,
+since `reducedForms 0` is empty. -/
 theorem card_reducedForms (D : ℕ) :
     #(reducedForms D) = ∑ g ∈ D.divisors with g ^ 2 ∣ D, #(primitiveReducedForms (D / g ^ 2)) := by
   simp only [card_eq_sum_ones]
