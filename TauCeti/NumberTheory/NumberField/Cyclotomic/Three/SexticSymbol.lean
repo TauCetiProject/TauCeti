@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Primary
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Sextic
-import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.CubicReciprocity
 
 /-!
@@ -32,11 +31,6 @@ variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {3} ℚ K]
 
 namespace TauCeti
 
-/-- The third cyclotomic field contains all sixth roots of unity. -/
-local instance instIsCyclotomicExtensionSix : IsCyclotomicExtension {6} ℚ K :=
-  (IsCyclotomicExtension.singleton_two_mul_iff_of_odd (by decide : Odd 3)).mpr
-    ⟨two_ne_zero, inferInstance⟩
-
 /-- The sextic symbol of four at `c ≡ 1 (mod 3)` is the cubic symbol of `c` modulo two.
 Both sides vanish when the denominator is even. -/
 theorem IsOneModThree.sexticResidueSymbol_four
@@ -48,8 +42,6 @@ theorem IsOneModThree.sexticResidueSymbol_four
   have hr := hc.cubic_reciprocity h2
   rw [map_neg, powerResidueSymbolIdeal_neg (by decide), powerResidueSymbolIdeal_span_singleton_neg]
     at hr
-  have hN₃ := (isPrimaryEisenstein_neg_iff.mpr hc).absNorm_span_singleton_coprime_three
-  rw [span_singleton_neg] at hN₃
-  rw [Ideal.sexticResidueSymbol_four ι hN₃, hr]
+  rw [Ideal.sexticResidueSymbol_four ι, hr]
 
 end TauCeti

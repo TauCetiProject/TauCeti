@@ -32,8 +32,10 @@ proof for nonrational primary primes.
 The rational calculation uses `(1 - ω)² = -3ω`, the triviality of the cubic residue symbol of
 coprime rational integers, and the value of the symbol at a root of unity.
 
-For `d ≡ 1 (mod 3)`, `IsPrimitiveRoot.powerResidueSymbolIdeal_of_mod_nine` reads the cubic
-symbols of `ω` and `λ = 1 + 2ω` from the expansion of `d` modulo nine, including composite `d`.
+For `d ≡ 1 (mod 3)`,
+`IsPrimitiveRoot.powerResidueSymbolIdeal_mk_toInteger_and_one_add_two_mul_toInteger_of_mod_nine`
+reads the cubic symbols of `ω` and `λ = 1 + 2ω` from the expansion of `d` modulo nine,
+including composite `d`.
 
 ## References
 
@@ -260,14 +262,7 @@ theorem powerResidueSymbolIdeal_mk_one_sub_toInteger {a b : ℤ}
   obtain ⟨m, n, he, hs⟩ := hζ.one_sub_coordinates (isOneModThree_neg_iff.mpr hπ)
   rw [neg_neg] at he
   rw [powerResidueSymbolIdeal_span_singleton_neg] at hs
-  -- Divisibility by zero compares the two coordinates exactly.
-  have hd : ((0 : ℤ) : 𝓞 K) ∣ ((a - (3 * m - 1) : ℤ) : 𝓞 K) +
-      ((b - 3 * n : ℤ) : 𝓞 K) * hζ.toInteger := by
-    rw [Int.cast_zero, zero_dvd_iff]
-    push_cast at he ⊢
-    linear_combination he
-  have ha := (hζ.intCast_dvd_intCast_add_intCast_mul_toInteger_iff (by decide) |>.mp hd).1
-  rw [zero_dvd_iff] at ha
+  have ha := ((hζ.intCast_add_intCast_mul_toInteger_inj (by decide)).mp he).1
   rwa [show (a + 1) / 3 = m by omega]
 
 /- The primary prime of norm seven has trivial symbol. -/
@@ -281,16 +276,15 @@ example : ((powerResidueSymbolIdeal
 /-- **Cubic supplements modulo nine.** If `d ≡ 1 + aλ² + bλ³` modulo nine, where
 `λ = 1 + 2ζ`, the cubic symbols of `ζ` and `λ` are `ζ ^ a` and `ζ ^ (-b)`.
 The digits may be arbitrary integers and the denominator may be composite. -/
-theorem powerResidueSymbolIdeal_of_mod_nine {d : 𝓞 K} {a b : ℤ}
+theorem powerResidueSymbolIdeal_mk_toInteger_and_one_add_two_mul_toInteger_of_mod_nine
+    {d : 𝓞 K} {a b : ℤ}
     (hd : (9 : 𝓞 K) ∣ d - (1 + a * (1 + 2 * hζ.toInteger) ^ 2 +
       b * (1 + 2 * hζ.toInteger) ^ 3)) :
     (powerResidueSymbolIdeal (span {d}) 3 (Ideal.Quotient.mk _ hζ.toInteger) : K) = ζ ^ a ∧
     (powerResidueSymbolIdeal (span {d}) 3
       (Ideal.Quotient.mk _ (1 + 2 * hζ.toInteger)) : K) = ζ ^ (-b) := by
-  have hw : hζ.toInteger ^ 2 = -hζ.toInteger - 1 := IsCyclotomicExtension.Rat.Three.eta_sq hζ
-  have hl : (1 + 2 * hζ.toInteger) ^ 2 = -3 := by linear_combination 4 * hw
   have h1 := hζ.isOneModThree_iff_exists_mod_nine.mpr ⟨a, b, hd⟩
-  rw [pow_succ _ 2, hl] at hd
+  rw [pow_succ _ 2, hζ.one_add_two_mul_toInteger_sq] at hd
   obtain ⟨x, y, he⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) (-d)
   have hd' : ((9 : ℤ) : 𝓞 K) ∣ ((3 * (a + b) - 1 - x : ℤ) : 𝓞 K) +
       ((6 * b - y : ℤ) : 𝓞 K) * hζ.toInteger := by
@@ -310,9 +304,7 @@ theorem powerResidueSymbolIdeal_of_mod_nine {d : 𝓞 K} {a b : ℤ}
     omega
   rw [ha] at hz
   refine ⟨hz, ?_⟩
-  have heq : 1 + 2 * hζ.toInteger = hζ.toInteger * (1 - hζ.toInteger) := by
-    linear_combination hw
-  rw [heq, map_mul, map_mul]
+  rw [hζ.one_add_two_mul_toInteger_eq, map_mul, map_mul]
   rw [RingOfIntegers.coe_eq_algebraMap, map_mul]
   simp only [← RingOfIntegers.coe_eq_algebraMap]
   rw [hz, hs, ← zpow_add₀ (hζ.ne_zero (by decide))]

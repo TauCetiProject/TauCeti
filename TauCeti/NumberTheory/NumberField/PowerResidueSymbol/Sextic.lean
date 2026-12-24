@@ -26,7 +26,7 @@ These are equalities of `MulChar`s: even the zeroth and sixth powers take value 
 nonunits. This convention matters when decomposing Gauss sums into local factors.
 
 `Ideal.sexticResidueSymbol_four` evaluates the character at four via the cubic symbol of two
-when the norm is prime to three, including even norms.
+for every ideal, including ideals of even norm.
 
 ## Reference
 
@@ -107,7 +107,7 @@ theorem sexticResidueSymbol_sq (h𝔞 : (absNorm 𝔞).Coprime 6) :
 
 /-- The sextic symbol of four equals the cubic symbol of two at the same ideal.
 For even norm both sides vanish. -/
-theorem sexticResidueSymbol_four (h𝔞 : (absNorm 𝔞).Coprime 3) :
+theorem sexticResidueSymbol_four :
     haveI := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
     sexticResidueSymbol 𝔞 ι 4 = ι (powerResidueSymbolIdeal 𝔞 3 (Quotient.mk 𝔞 2)) := by
   have := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
@@ -118,8 +118,26 @@ theorem sexticResidueSymbol_four (h𝔞 : (absNorm 𝔞).Coprime 3) :
   by_cases h : IsCoprime (span {(2 : 𝓞 K)}) 𝔞
   · have hN₂ : (absNorm 𝔞).Coprime 2 :=
       absNorm_coprime_of_isCoprime_span_natCast (by simpa using h.symm)
-    rw [← MulChar.pow_apply' _ (by decide : 2 ≠ 0),
-      sexticResidueSymbol_sq ι (hN₂.mul_right h𝔞), MulChar.ringHomComp_apply]
+    clear h hfour
+    rw [sexticResidueSymbol_apply, ← map_pow]
+    apply congrArg ι
+    induction 𝔞 using UniqueFactorizationMonoid.induction_on_prime with
+    | h₁ => simp at hN₂
+    | h₂ 𝔞 hu =>
+      obtain rfl := isUnit_iff.mp hu
+      simp
+    | h₃ 𝔞 P h𝔞₀ hP ih =>
+      have : P.IsMaximal := (isPrime_of_prime hP).isMaximal hP.ne_zero
+      rw [map_mul, Nat.coprime_mul_iff_left] at hN₂
+      rw [powerResidueSymbolIdeal_mul_right hP.ne_zero h𝔞₀,
+        powerResidueSymbolIdeal_mul_right hP.ne_zero h𝔞₀, mul_pow, ih hN₂.2]
+      congr 1
+      rw [powerResidueSymbolIdeal_of_isMaximal, powerResidueSymbolIdeal_of_isMaximal]
+      by_cases h₃ : (absNorm P).Coprime 3
+      · exact powerResidueSymbol_pow_div (hN₂.1.mul_right h₃) (by decide : 3 ∣ 6) _
+      · have h₆ : ¬(absNorm P).Coprime 6 := fun h₆ ↦ h₃ (h₆.of_dvd_right (by decide))
+        rw [powerResidueSymbol_of_not_coprime h₆, powerResidueSymbol_of_not_coprime h₃,
+          ← MulChar.pow_apply' _ (by decide : 2 ≠ 0), one_pow]
   · rw [sexticResidueSymbol_apply, powerResidueSymbolIdeal_mk_eq_zero_iff.mpr h,
       powerResidueSymbolIdeal_mk_eq_zero_iff.mpr h, map_zero, zero_pow (by decide)]
 

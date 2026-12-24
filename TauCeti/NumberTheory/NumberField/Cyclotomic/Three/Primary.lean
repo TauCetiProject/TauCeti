@@ -290,18 +290,16 @@ theorem isOneModThree_iff_exists_mod_nine [CharZero K] [IsCyclotomicExtension {3
     {d : 𝓞 K} :
     IsOneModThree d ↔ ∃ a b : ℤ, (9 : 𝓞 K) ∣ d - (1 + a * (1 + 2 * hζ.toInteger) ^ 2 +
       b * (1 + 2 * hζ.toInteger) ^ 3) := by
-  have hw : hζ.toInteger ^ 2 = -hζ.toInteger - 1 := IsCyclotomicExtension.Rat.Three.eta_sq hζ
-  have hl : (1 + 2 * hζ.toInteger) ^ 2 = -3 := by linear_combination 4 * hw
   rw [isOneModThree_iff]
   constructor
   · rintro ⟨t, ht⟩
     obtain ⟨x, y, he⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) t
     refine ⟨-x - y, y, y * hζ.toInteger, ?_⟩
-    rw [pow_succ _ 2, hl]
+    rw [pow_succ _ 2, hζ.one_add_two_mul_toInteger_sq]
     push_cast
     linear_combination ht - 3 * he
   · rintro ⟨a, b, t, ht⟩
-    rw [pow_succ _ 2, hl] at ht
+    rw [pow_succ _ 2, hζ.one_add_two_mul_toInteger_sq] at ht
     refine ⟨3 * t - a - b * (1 + 2 * hζ.toInteger), ?_⟩
     linear_combination ht
 
