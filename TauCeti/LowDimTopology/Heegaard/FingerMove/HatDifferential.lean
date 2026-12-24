@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.FingerMove.Left
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # The hat differential between old generators after a finger move
@@ -63,6 +64,9 @@ This is done in the modules `TauCeti.LowDimTopology.Heegaard.FingerMove.Cancella
   `TauCeti.HeegaardRegionSystem.hatCoefficient_leftFingerMove_leftFingerMoveGeneratorEquiv`: the
   hat differential of the finger move across a `β`-arc having the finger on its left, between any
   two of its generators, is that of the finger move of the diagram with the `β`-curves reversed.
+* `TauCeti.HeegaardRegionSystem.domLCongr_comp_hatDifferential_leftFingerMove` and
+  `TauCeti.HeegaardRegionSystem.hatDifferential_reverseBeta_fingerMove_comp_self`: the resulting
+  identification of the two hat differentials, and of whether they square to zero.
 
 ## References
 
@@ -193,6 +197,28 @@ theorem hatCoefficient_leftFingerMove_leftFingerMoveGeneratorEquiv (χ' : Region
       (H.reverseBeta.fingerMove hP).hatCoefficient χ' x y := by
   rw [hatCoefficient_def, hatCoefficient_def,
     hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv]
+
+/-- Reversing the `β`-curves back intertwines the hat differentials of the finger move of the
+reversed diagram and of the finger move across a `β`-arc having the finger on its left. -/
+theorem domLCongr_comp_hatDifferential_leftFingerMove (χ' : Region ⊕ Fin 2 → ℤ) :
+    (Finsupp.domLCongr (R := ZMod 2) (M := ZMod 2)
+        (H.leftFingerMoveGeneratorEquiv hP)).toLinearMap ∘ₗ
+        (H.reverseBeta.fingerMove hP).hatDifferential χ' =
+      (H.leftFingerMove hP).hatDifferential χ' ∘ₗ
+        (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP)).toLinearMap :=
+  (H.leftFingerMoveGeneratorEquiv hP).domLCongr_comp_hatDifferential
+    (hatCoefficient_leftFingerMove_leftFingerMoveGeneratorEquiv hP χ')
+
+/-- If the hat differential after a finger move across a `β`-arc having the finger on its left
+squares to zero, so does the hat differential after the finger move of the reversed diagram. -/
+theorem hatDifferential_reverseBeta_fingerMove_comp_self {χ : Region → ℤ} {e : ℤ}
+    (hd : (H.leftFingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) ∘ₗ
+      (H.leftFingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) = 0) :
+    (H.reverseBeta.fingerMove hP).hatDifferential (H.reverseBeta.fingerMoveEuler P χ e) ∘ₗ
+      (H.reverseBeta.fingerMove hP).hatDifferential (H.reverseBeta.fingerMoveEuler P χ e) = 0 := by
+  rw [fingerMoveEuler_reverseBeta]
+  exact (LinearEquiv.comp_self_eq_zero_iff_of_comp_eq _
+    (H.domLCongr_comp_hatDifferential_leftFingerMove hP _)).mp hd
 
 /-- **The counted domains after a finger move across a `β`-arc having the finger on its left.** The
 domains counted by the hat differential of the new diagram between two old generators are the

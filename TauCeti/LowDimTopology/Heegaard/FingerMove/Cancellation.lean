@@ -124,7 +124,7 @@ variable [DecidableEq Region] [Fintype Point] [Fintype Region] {H hP}
 
 /-- The hat differential has coefficient one from a generator using the second new point to its
 partner, when the original diagram is weakly admissible. -/
-private theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipEquiv (hW : H.WeaklyAdmissible)
+theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipEquiv (hW : H.WeaklyAdmissible)
     (χ : Region → ℤ) (e : ℤ) (g : H.fingerMoveTipGenerators hP 1) :
     (H.fingerMove hP).hatCoefficient (H.fingerMoveEuler P χ e) g
       (H.fingerMoveTipEquiv hP 1 0 g) = 1 := by

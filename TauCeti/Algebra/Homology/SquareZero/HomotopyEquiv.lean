@@ -360,6 +360,36 @@ theorem homologyEquiv_symm_apply (c : e.homology he) :
     (E.homologyEquiv hd he).symm c = LinearMap.homologyMap E.inv he hd E.inv_comm c :=
   LinearMap.homologyEquivOfHomotopy_symm_apply _ _ _ _ _ _ _ _ c
 
+/-- The inverse equivalence induces the inverse isomorphism of homologies. -/
+@[simp]
+theorem homologyEquiv_symm : E.symm.homologyEquiv he hd = (E.homologyEquiv hd he).symm := by
+  ext c
+  simp
+
+variable (d) in
+/-- The identity induces the identity on homology. -/
+@[simp]
+theorem homologyEquiv_refl : (refl d).homologyEquiv hd hd = LinearEquiv.refl R (d.homology hd) := by
+  ext c
+  simp
+
+/-- A composite of equivalences induces the composite of the isomorphisms of homologies. -/
+@[simp]
+theorem homologyEquiv_trans (hq : q ∘ₗ q = 0) :
+    (E.trans E').homologyEquiv hd hq = (E.homologyEquiv hd he).trans (E'.homologyEquiv he hq) := by
+  ext c
+  simp
+
+/-- The chain homotopy equivalence of an isomorphism of complexes `f` induces the isomorphism of
+homologies `LinearEquiv.homologyEquiv` of `f`. -/
+@[simp]
+theorem homologyEquiv_ofLinearEquiv (f : M ≃ₗ[R] N)
+    (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearMap) :
+    (ofLinearEquiv f hf).homologyEquiv hd he = f.homologyEquiv hd he hf := by
+  ext c
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  simp
+
 end Homology
 
 /-- The composite of graded chain homotopy equivalences, with homotopies of the same degree `c`,

@@ -24,11 +24,15 @@ Let `R` be the region which the finger leaves into, on the left of the arc of th
 the finger starts. The identification is proved for a weakly admissible diagram in two cases.
 
 * **`R` contains a basepoint.** A counted domain from a generator using the second new point to an
-  old generator would have to cover `R`, so there is none, and the correction term of the
-  cancellation vanishes. Neither diagram has to be nice.
-* **`R` is a bigon, and both diagrams are nice.** Every counted domain is then a single bigon or
-  rectangle. The domain `R` of the original diagram is cut by the finger, so it is no longer counted
-  directly, and the correction term of the cancellation restores exactly this domain.
+  old generator would have to cover `R`, so there is none
+  (`TauCeti.HeegaardRegionSystem.hatDomains_fingerMove_eq_empty_of_mem_range_basepoint`), and the
+  correction term of the cancellation vanishes. Neither diagram has to be nice.
+* **`R` is a bigon, and both diagrams are nice.** A counted domain between distinct generators of a
+  nice diagram then has total multiplicity at most one on the regions with two corners
+  (`TauCeti.HeegaardRegionSystem.IsNice.sum_cornerCount_eq_two_le_one_of_ne`), among them the two
+  pieces of `R` cut by the finger. The domain `R` of the original diagram is cut by the finger, so
+  it is no longer counted directly, and the correction term of the cancellation restores exactly
+  this domain.
 
 These are the regions in which the finger of a nice isotopy may end. The finger considered here
 crosses a single arc of a `β`-curve; both possible sides of that arc are treated, the second one by
@@ -44,14 +48,13 @@ a homology. The corresponding statement for the original diagram is a consequenc
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatHomotopyEquivLeftFingerMove`: the same for a
   finger move across a `β`-arc having the finger on its left.
 
-The isomorphism of hat homologies which such an equivalence induces is
-`TauCeti.LinearHomotopyEquiv.homologyEquiv`.
+Their chain maps and homotopies are given by
+`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatHomotopyEquivFingerMove_hom` and its companions,
+through the cancellation of the new generators. The isomorphism of hat homologies which such an
+equivalence induces is `TauCeti.LinearHomotopyEquiv.homologyEquiv`.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.hatDomains_fingerMove_eq_empty_of_mem_range_basepoint`: when `R`
-  contains a basepoint, no domain from a generator using the second new point to an old generator
-  is counted.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.domLCongr_comp_hatDifferential_fingerMove`: the
   reduced differential of the cancellation is the hat differential of the original diagram.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatDifferential_comp_self_of_fingerMove`: the hat
@@ -84,68 +87,7 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 variable [DecidableEq Point] {P : FingerPath Point} {hP : H.IsFingerPath P}
 
-section Corners
-
-variable {g g' : (H.fingerMove hP).Generator} {D : Region ⊕ Fin 2 → ℤ}
-
-/-- The corner conditions of a domain of the new diagram at the two new points, read along the
-`α`-curve of the finger. -/
-private theorem corner_eq (hD : (H.fingerMove hP).IsDomainBetween g g' D) :
-    D (Sum.inr 0) - D (Sum.inl (H.alphaRight P.alphaStart)) -
-        (D (Sum.inl (H.betaLeft P.betaStart)) - D (Sum.inr 1)) =
-      (H.fingerMove hP).generatorChain g' (Sum.inr 0) -
-        (H.fingerMove hP).generatorChain g (Sum.inr 0) ∧
-    D (Sum.inl (H.betaLeft P.betaStart)) - D (Sum.inr 1) -
-        (D (Sum.inl (H.alphaLeft P.alphaStart)) - D (Sum.inl (H.alphaRight P.alphaStart))) =
-      (H.fingerMove hP).generatorChain g' (Sum.inr 1) -
-        (H.fingerMove hP).generatorChain g (Sum.inr 1) := by
-  have h (k : Fin 2) := congrFun (isDomainBetween_iff.mp hD).1 (Sum.inr k)
-  have h0 := h 0
-  have h1 := h 1
-  simp only [alphaArcBoundary_apply, alphaBoundary_apply, fingerMove_alphaNext,
-    fingerMove_alphaLeft, fingerMove_alphaRight, fingerMoveAlphaNext_symm_inr_zero,
-    fingerMoveAlphaNext_symm_inr_one, fingerMoveAlphaLeft_inl, fingerMoveAlphaRight_inl,
-    hP.alphaStart_mem_alphaLeftCut, hP.alphaStart_notMem_alphaRightCut, ite_true, ite_false,
-    fingerMoveAlphaLeft_inr_zero, fingerMoveAlphaRight_inr_zero, fingerMoveAlphaLeft_inr_one,
-    fingerMoveAlphaRight_inr_one, Pi.sub_apply] at h0 h1
-  exact ⟨h0, h1⟩
-
-/-- An old generator uses neither new point. -/
-private theorem generatorChain_old (x : H.Generator) (k : Fin 2) :
-    (H.fingerMove hP).generatorChain (H.fingerMoveGenerator hP x) (Sum.inr k) = 0 := by
-  simp
-
-/-- A generator using the new point `Sum.inr k` does not use the other one. -/
-private theorem generatorChain_tip {k : Fin 2} (hg : g ∈ H.fingerMoveTipGenerators hP k)
-    (j : Fin 2) :
-    (H.fingerMove hP).generatorChain g (Sum.inr j) = if k = j then 1 else 0 := by
-  rw [← fingerMoveTipGenerator_eq_self hg, generatorChain_fingerMoveTipGenerator_inr]
-
-end Corners
-
 variable [DecidableEq Region] [Fintype Point] [Fintype Region] {χ : Region → ℤ} {e : ℤ}
-
-section Basepoint
-
-/-- When the finger leaves into a region containing a basepoint, no domain is counted from a
-generator using the second new point to an old generator: such a domain covers the rest of the
-region of the finger, which contains the basepoint. -/
-theorem hatDomains_fingerMove_eq_empty_of_mem_range_basepoint
-    (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint) (χ' : Region ⊕ Fin 2 → ℤ)
-    {g : (H.fingerMove hP).Generator} (hg : g ∈ H.fingerMoveTipGenerators hP 1)
-    (y : H.Generator) :
-    (H.fingerMove hP).hatDomains χ' g (H.fingerMoveGenerator hP y) = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
-  obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨z, hz'⟩ := hR
-  have hR0 : D (Sum.inl (H.alphaLeft P.alphaStart)) = 0 := by simpa [hz'] using hz z
-  obtain ⟨h0, h1⟩ := corner_eq hD
-  have hcut := hD0 (Sum.inr 0)
-  simp only [generatorChain_old, generatorChain_tip hg, Pi.zero_apply] at h0 h1 hcut
-  simp at h0 h1
-  omega
-
-end Basepoint
 
 section Bigon
 
@@ -181,39 +123,38 @@ private theorem cornerCount_pieces :
   omega
 
 include h' hW hc hz in
-/-- A counted domain of the new diagram has total multiplicity at most one on the two pieces of the
-bigon cut by the finger and on the tip. -/
-private theorem sum_pieces_le_one {g g' : (H.fingerMove hP).Generator} {D : Region ⊕ Fin 2 → ℤ}
+/-- **The multiplicities of a counted domain near the finger.** For a domain of the new diagram
+counted from `g` to `g'`: the corner conditions at the two new points, the bound by one of its
+total multiplicity on the two pieces of the bigon cut by the finger and on the tip, and the
+nonnegativity of its multiplicities on these three regions and on the two regions across the arcs
+of the finger. -/
+private theorem multiplicities_le {g g' : (H.fingerMove hP).Generator} {D : Region ⊕ Fin 2 → ℤ}
     (hD : D ∈ (H.fingerMove hP).hatDomains (H.fingerMoveEuler P χ e) g g') :
-    D (Sum.inr 0) + D (Sum.inl (H.alphaLeft P.alphaStart)) + D (Sum.inr 1) ≤ 1 := by
+    D (Sum.inr 0) - D (Sum.inl (H.alphaRight P.alphaStart)) -
+        (D (Sum.inl (H.betaLeft P.betaStart)) - D (Sum.inr 1)) =
+      (H.fingerMove hP).generatorChain g' (Sum.inr 0) -
+        (H.fingerMove hP).generatorChain g (Sum.inr 0) ∧
+    D (Sum.inl (H.betaLeft P.betaStart)) - D (Sum.inr 1) -
+        (D (Sum.inl (H.alphaLeft P.alphaStart)) - D (Sum.inl (H.alphaRight P.alphaStart))) =
+      (H.fingerMove hP).generatorChain g' (Sum.inr 1) -
+        (H.fingerMove hP).generatorChain g (Sum.inr 1) ∧
+    D (Sum.inr 0) + D (Sum.inl (H.alphaLeft P.alphaStart)) + D (Sum.inr 1) ≤ 1 ∧
+    0 ≤ D (Sum.inr 0) ∧ 0 ≤ D (Sum.inl (H.alphaLeft P.alphaStart)) ∧ 0 ≤ D (Sum.inr 1) ∧
+    0 ≤ D (Sum.inl (H.alphaRight P.alphaStart)) ∧ 0 ≤ D (Sum.inl (H.betaLeft P.betaStart)) := by
   have hne : g ≠ g' := by
     rintro rfl
     simp [(WeaklyAdmissible.fingerMove H hP hW).hatDomains_self, -mem_hatDomains_iff] at hD
   obtain ⟨hD, hDz, hD0, hμ⟩ := mem_hatDomains_iff.mp hD
   obtain ⟨h0, h1⟩ := cornerCount_pieces h' hc hz
-  refine le_trans ?_ (h'.sum_cornerCount_eq_two_le_one_of_ne hD hD0 hDz hne hμ.le)
+  refine ⟨hD.fingerMove_corner_eq.1, hD.fingerMove_corner_eq.2,
+    le_trans ?_ (h'.sum_cornerCount_eq_two_le_one_of_ne hD hD0 hDz hne hμ.le), hD0 _, hD0 _, hD0 _,
+    hD0 _, hD0 _⟩
   refine le_trans (le_of_eq ?_) (Finset.sum_le_sum_of_subset_of_nonneg
     (s := {Sum.inr 0, Sum.inl (H.alphaLeft P.alphaStart), Sum.inr 1}) ?_ fun r _ _ => hD0 r)
   · rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton, add_assoc]
   · simp [Finset.insert_subset_iff, h0, h1]
 
 /-! ### The coefficients at the new generators -/
-
-omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
-/-- The points of a generator using a new point. -/
-private theorem point_fingerMoveTipGenerator {y : (H.fingerMove hP).Generator}
-    {hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart} (k : Fin 2) :
-    (H.fingerMove hP).point (H.fingerMoveTipGenerator hP y hy k) =
-      Function.update ((H.fingerMove hP).point y) (H.alpha P.alphaStart) (Sum.inr k) := by
-  ext i
-  simp [fingerMoveTipGenerator_val, Function.update_apply]
-
-omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
-/-- The points of an old generator. -/
-private theorem point_fingerMoveGenerator (x : H.Generator) :
-    (H.fingerMove hP).point (H.fingerMoveGenerator hP x) = Sum.inl ∘ H.point x := by
-  ext i
-  simp
 
 include h' hW hc hz in
 /-- A domain counted from an old generator to one using the first new point covers the cut-off
@@ -224,9 +165,7 @@ private theorem covers_cut {x : H.Generator} {g : (H.fingerMove hP).Generator}
       (H.fingerMoveGenerator hP x) g) :
     D (Sum.inr 0) ≠ 0 ∧ D ((H.fingerMove hP).alphaRight (Sum.inl P.alphaStart)) = 0 ∧
       D ((H.fingerMove hP).betaLeft (Sum.inl P.alphaStart)) = 0 := by
-  have hsum := sum_pieces_le_one h' hW hc hz hD
-  obtain ⟨hD, -, hD0, -⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨h0, h1⟩ := corner_eq hD
+  obtain ⟨h0, h1, hsum, -, hR, ht, hS, hR'⟩ := multiplicities_le h' hW hc hz hD
   have hβ : (H.fingerMove hP).betaLeft (Sum.inl P.alphaStart) =
       Sum.inl (H.betaLeft P.betaStart) := by
     rw [← betaStart_eq (hP := hP) hc]
@@ -234,12 +173,9 @@ private theorem covers_cut {x : H.Generator} {g : (H.fingerMove hP).Generator}
   have hα : (H.fingerMove hP).alphaRight (Sum.inl P.alphaStart) =
       Sum.inl (H.alphaRight P.alphaStart) := by
     simp [hP.alphaStart_notMem_alphaRightCut]
-  have hS := hD0 (Sum.inl (H.alphaRight P.alphaStart))
-  have hR' := hD0 (Sum.inl (H.betaLeft P.betaStart))
-  have hR := hD0 (Sum.inl (H.alphaLeft P.alphaStart))
-  have ht := hD0 (Sum.inr 1)
-  rw [generatorChain_old, generatorChain_tip hg] at h0 h1
-  simp only [Pi.zero_apply, ite_true, Fin.zero_eq_one_iff, OfNat.ofNat_ne_one, ite_false] at *
+  simp only [generatorChain_fingerMoveGenerator, Sum.elim_inr, Pi.zero_apply,
+    generatorChain_inr_of_mem_fingerMoveTipGenerators hg, ite_true, Fin.zero_eq_one_iff,
+    OfNat.ofNat_ne_one, ite_false] at h0 h1
   rw [hα, hβ]
   omega
 
@@ -253,15 +189,10 @@ private theorem covers_rest {y : H.Generator} {g : (H.fingerMove hP).Generator}
     D (Sum.inl (H.alphaLeft P.alphaStart)) ≠ 0 ∧
       D ((H.fingerMove hP).alphaRight (Sum.inr 1)) = 0 ∧
         D ((H.fingerMove hP).betaLeft (Sum.inr 1)) = 0 := by
-  have hsum := sum_pieces_le_one h' hW hc hz hD
-  obtain ⟨hD, -, hD0, -⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨h0, h1⟩ := corner_eq hD
-  have hS := hD0 (Sum.inl (H.alphaRight P.alphaStart))
-  have hR' := hD0 (Sum.inl (H.betaLeft P.betaStart))
-  have hcut := hD0 (Sum.inr 0)
-  have ht := hD0 (Sum.inr 1)
-  rw [generatorChain_old, generatorChain_tip hg] at h0 h1
-  simp only [Pi.zero_apply, ite_true, one_ne_zero, ite_false] at *
+  obtain ⟨h0, h1, hsum, hcut, -, ht, hS, hR'⟩ := multiplicities_le h' hW hc hz hD
+  simp only [generatorChain_fingerMoveGenerator, Sum.elim_inr, Pi.zero_apply,
+    generatorChain_inr_of_mem_fingerMoveTipGenerators hg, ite_true, one_ne_zero,
+    ite_false] at h0 h1
   rw [fingerMove_alphaRight, fingerMove_betaLeft, fingerMoveAlphaRight_inr_one,
     fingerMoveBetaLeft_inr_one]
   omega
@@ -276,24 +207,15 @@ private theorem hatCoefficient_old_tip (x : H.Generator) {g : (H.fingerMove hP).
       open scoped Classical in if H.point x (H.alpha P.alphaStart) = P.alphaStart ∧
         (H.fingerMove hP).point g = Function.update (Sum.inl ∘ H.point x) (H.alpha P.alphaStart)
           (Sum.inr 0) then 1 else 0 := by
-  have hW' := WeaklyAdmissible.fingerMove H hP hW
-  have hc' := (cornerCount_pieces h' hc hz).1
   have hα : (H.fingerMove hP).alphaLeft (Sum.inl P.alphaStart) = Sum.inr 0 := by
     simp [hP.alphaStart_mem_alphaLeftCut]
   have hβ : (H.fingerMove hP).betaRight (Sum.inl P.alphaStart) = Sum.inr 0 := by
     rw [← betaStart_eq (hP := hP) hc]
     simp [hP.betaStart_mem_betaRightCut]
-  split_ifs with hx
-  · exact h'.hatCoefficient_eq_one hW' hc' (by simp) hα hβ
-      (by rw [point_fingerMoveGenerator]; simpa using hx.1)
-      (by rw [point_fingerMoveGenerator]; simpa using hx.2)
-      fun D hD => covers_cut h' hW hc hz hg hD
-  · by_contra hne
-    obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hne
-    obtain ⟨h1, h2, h3⟩ := covers_cut h' hW hc hz hg hD
-    obtain ⟨-, hx1, hx2⟩ := h'.eq_single_of_mem_hatDomains hW' hc' hα hβ hD h1 h2 h3
-    rw [point_fingerMoveGenerator] at hx1 hx2
-    exact hx ⟨by simpa using hx1, by simpa using hx2⟩
+  rw [h'.hatCoefficient_eq_ite ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ g)
+    (cornerCount_pieces h' hc hz).1 (by simp) hα hβ fun D hD => covers_cut h' hW hc hz hg hD,
+    point_fingerMoveGenerator]
+  simp
 
 include h' hW hc hz in
 /-- **From the second new point to the old generators.** The hat differential joins a generator `g`
@@ -305,22 +227,14 @@ private theorem hatCoefficient_tip_old {g : (H.fingerMove hP).Generator}
       open scoped Classical in if Sum.inl ∘ H.point y =
         Function.update ((H.fingerMove hP).point g) (H.alpha P.alphaStart)
           (Sum.inl (H.alphaNext P.alphaStart)) then 1 else 0 := by
-  have hW' := WeaklyAdmissible.fingerMove H hP hW
-  have hc' := (cornerCount_pieces h' hc hz).2
   have hα : (H.fingerMove hP).alphaLeft (Sum.inr 1) = Sum.inl (H.alphaLeft P.alphaStart) := by
     simp
   have hβ : (H.fingerMove hP).betaRight (Sum.inr 1) = Sum.inl (H.alphaLeft P.alphaStart) := by
     simp [hP.alphaLeft_alphaStart_eq_betaRight_betaStart]
-  split_ifs with hy
-  · exact h'.hatCoefficient_eq_one hW' hc' (by simpa using hz) hα hβ (by simpa using hg)
-      (by rw [point_fingerMoveGenerator]; simpa using hy)
-      fun D hD => covers_rest h' hW hc hz hg hD
-  · by_contra hne
-    obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hne
-    obtain ⟨h1, h2, h3⟩ := covers_rest h' hW hc hz hg hD
-    obtain ⟨-, -, hy2⟩ := h'.eq_single_of_mem_hatDomains hW' hc' hα hβ hD h1 h2 h3
-    rw [point_fingerMoveGenerator] at hy2
-    exact hy (by simpa using hy2)
+  rw [h'.hatCoefficient_eq_ite ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ _)
+    (cornerCount_pieces h' hc hz).2 (by simpa using hz) hα hβ
+    fun D hD => covers_rest h' hW hc hz hg hD, point_fingerMoveGenerator]
+  simp [mem_fingerMoveTipGenerators.mp hg]
 
 include h' hW hc hz in
 /-- **Between the two new points.** The hat differential joins a generator using the second new
@@ -329,16 +243,12 @@ private theorem eq_of_hatCoefficient_tip_tip_ne_zero {g g' : H.fingerMoveTipGene
     (hne : (H.fingerMove hP).hatCoefficient (H.fingerMoveEuler P χ e) g
       (H.fingerMoveTipEquiv hP 1 0 g') ≠ 0) : g = g' := by
   obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hne
-  have hsum := sum_pieces_le_one h' hW hc hz hD
+  obtain ⟨h0, h1, hsum, hcut, hR, -, hS, hR'⟩ := multiplicities_le h' hW hc hz hD
   obtain ⟨hD, hDz, hD0, hμ⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨h0, h1⟩ := corner_eq hD
-  have hS := hD0 (Sum.inl (H.alphaRight P.alphaStart))
-  have hR' := hD0 (Sum.inl (H.betaLeft P.betaStart))
-  have hR := hD0 (Sum.inl (H.alphaLeft P.alphaStart))
-  have hcut := hD0 (Sum.inr 0)
-  rw [generatorChain_tip g.property, generatorChain_tip (H.fingerMoveTipEquiv hP 1 0 g').property]
-    at h0 h1
-  simp only [Pi.zero_apply, ite_true, one_ne_zero, zero_ne_one, ite_false] at h0 h1 hS hR' hR hcut
+  rw [generatorChain_inr_of_mem_fingerMoveTipGenerators g.property,
+    generatorChain_inr_of_mem_fingerMoveTipGenerators
+      (H.fingerMoveTipEquiv hP 1 0 g').property] at h0 h1
+  simp only [ite_true, one_ne_zero, zero_ne_one, ite_false] at h0 h1
   have ht : 1 ≤ D (Sum.inr 1) := by omega
   -- Remove the tip: what is left is a nonnegative domain of Maslov index zero.
   have hT := single_inr_one_mem_hatDomains_fingerMove (hP := hP) (y := g')
@@ -391,13 +301,14 @@ private theorem hatCoefficient_eq_add (x y : H.Generator) :
     have hS : 0 ≤ D (H.alphaRight P.alphaStart) := hD0 _
     have hR' : 0 ≤ D (H.betaLeft P.alphaStart) := hD0 _
     rw [alphaBoundary_apply] at hlt
-    exact h.eq_single_of_mem_hatDomains hW hc rfl hβ hD (by omega) (by omega) (by omega)
+    exact h.eq_single_of_mem_hatDomains (hW.weaklyAdmissibleAt χ y) hc rfl hβ hD (by omega)
+      (by omega) (by omega)
   rw [hab]
   split_ifs with hxy
   · rw [show H.hatDomains χ x y \
         {D | H.alphaBoundary D P.alphaStart ≤ D (H.betaLeft P.alphaStart)} =
         {Pi.single (H.alphaLeft P.alphaStart) 1} from Set.eq_singleton_iff_unique_mem.mpr
-      ⟨⟨hW.single_mem_hatDomains hχ hc hz rfl hβ hxy.1 hxy.2, by
+      ⟨⟨single_mem_hatDomains_of_cornerCount_eq_two hχ hc hz rfl hβ hxy.1 hxy.2, by
         simp [alphaRight_ne_of_cornerCount_eq_two hc rfl,
           betaLeft_ne_of_cornerCount_eq_two hc rfl hβ]⟩,
         fun D hD => (hlost hD.1 (not_le.mp hD.2)).1⟩, Set.ncard_singleton, Nat.cast_one]
@@ -452,10 +363,7 @@ private theorem symm_pivot_single (h' : (H.fingerMove hP).IsNice (H.fingerMoveEu
       (H.fingerMove hP).point_injective <| by
         rw [hl.2, coe_fingerMoveTipEquiv_apply, point_fingerMoveTipGenerator, hk,
           Function.update_idem]
-    have h1 := hW.hatCoefficient_fingerMoveTipGenerator_one_zero (hP := hP) (y := k)
-      (hy := fst_alpha_of_mem_fingerMoveTipGenerators k.property) χ e
-    rw [fingerMoveTipGenerator_eq_self k.property] at h1
-    rw [hgk, coe_fingerMoveTipEquiv_apply, h1]
+    rw [hgk, hW.hatCoefficient_fingerMoveTipEquiv χ e k]
   · by_contra hne
     obtain rfl := eq_of_hatCoefficient_tip_tip_ne_zero h' hW hc hz (Ne.symm hne)
     exact hl ⟨hx, by rw [hpoint, hk, Function.update_idem]⟩
@@ -576,6 +484,21 @@ theorem WeaklyAdmissible.hatHomotopyEquivFingerMove_inv :
   rw [hatHomotopyEquivFingerMove, LinearHomotopyEquiv.trans_inv,
     LinearHomotopyEquiv.ofLinearEquiv_inv, LinearContraction.toLinearHomotopyEquiv_inv]
 
+/-- The homotopy of a finger move on the old generators vanishes. -/
+@[simp]
+theorem WeaklyAdmissible.hatHomotopyEquivFingerMove_homotopyHomInvId :
+    (hW.hatHomotopyEquivFingerMove hP hR hd).homotopyHomInvId = 0 := by
+  simp [hatHomotopyEquivFingerMove]
+
+/-- The homotopy of a finger move on the new diagram is minus the homotopy of the cancellation of
+the new generators. -/
+@[simp]
+theorem WeaklyAdmissible.hatHomotopyEquivFingerMove_homotopyInvHomId :
+    (hW.hatHomotopyEquivFingerMove hP hR hd).homotopyInvHomId =
+      -LinearMap.blockEliminationHomotopy
+        (hW.bijective_blockEliminationPivot_fingerMove hP χ e) := by
+  simp [hatHomotopyEquivFingerMove]
+
 /-- **The stable object is unchanged by a finger move** leaving into a region which contains a
 basepoint, or which is a bigon when both diagrams are nice. -/
 theorem WeaklyAdmissible.hatStableObject_fingerMove [Fintype Basepoint] :
@@ -617,34 +540,17 @@ private theorem reverseBeta_region_condition :
   rw [leftFingerMove_def] at hR
   simpa using hR
 
-/-- Reversing the `β`-curves back intertwines the hat differentials of the two finger moves. -/
-private theorem domLCongr_comp_hatDifferential_leftFingerMove :
-    (Finsupp.domLCongr (R := ZMod 2) (M := ZMod 2)
-        (H.leftFingerMoveGeneratorEquiv hP)).toLinearMap ∘ₗ
-        (H.reverseBeta.fingerMove hP).hatDifferential (H.reverseBeta.fingerMoveEuler P χ e) =
-      (H.leftFingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) ∘ₗ
-        (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP)).toLinearMap := by
-  rw [fingerMoveEuler_reverseBeta]
-  exact domLCongr_comp_hatDifferential _
-    (hatCoefficient_leftFingerMove_leftFingerMoveGeneratorEquiv hP _)
-
-include hd in
-private theorem hatDifferential_fingerMove_reverseBeta_comp_self :
-    (H.reverseBeta.fingerMove hP).hatDifferential (H.reverseBeta.fingerMoveEuler P χ e) ∘ₗ
-      (H.reverseBeta.fingerMove hP).hatDifferential (H.reverseBeta.fingerMoveEuler P χ e) = 0 :=
-  (LinearEquiv.comp_self_eq_zero_iff_of_comp_eq _
-    (domLCongr_comp_hatDifferential_leftFingerMove (χ := χ) (e := e) hP)).mp hd
-
 include hW hR hd in
 /-- If the hat differential of the diagram after a finger move across a `β`-arc having the finger on
 its left squares to zero, so does that of the original diagram. -/
 theorem WeaklyAdmissible.hatDifferential_comp_self_of_leftFingerMove :
     H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0 :=
-  (LinearEquiv.comp_self_eq_zero_iff_of_comp_eq _ (domLCongr_comp_hatDifferential
-    H.reverseBetaGeneratorEquiv (H.hatCoefficient_reverseBeta χ))).mp
+  (LinearEquiv.comp_self_eq_zero_iff_of_comp_eq _
+    (H.reverseBetaGeneratorEquiv.domLCongr_comp_hatDifferential
+      (H.hatCoefficient_reverseBeta χ))).mp
     (((weaklyAdmissible_reverseBeta H).mpr hW).hatDifferential_comp_self_of_fingerMove hP
       (reverseBeta_region_condition hP hR)
-      (hatDifferential_fingerMove_reverseBeta_comp_self hP hd))
+      (H.hatDifferential_reverseBeta_fingerMove_comp_self hP hd))
 
 /-- **A finger move across a `β`-arc having the finger on its left is a chain homotopy equivalence
 of hat complexes**, for a finger leaving into a region which contains a basepoint, or which is a
@@ -655,12 +561,60 @@ noncomputable def WeaklyAdmissible.hatHomotopyEquivLeftFingerMove :
     LinearHomotopyEquiv (H.hatDifferential χ)
       ((H.leftFingerMove hP).hatDifferential (H.fingerMoveEuler P χ e)) :=
   ((LinearHomotopyEquiv.ofLinearEquiv (Finsupp.domLCongr H.reverseBetaGeneratorEquiv)
-    (domLCongr_comp_hatDifferential _ (H.hatCoefficient_reverseBeta χ))).trans
+    (H.reverseBetaGeneratorEquiv.domLCongr_comp_hatDifferential
+      (H.hatCoefficient_reverseBeta χ))).trans
     (((weaklyAdmissible_reverseBeta H).mpr hW).hatHomotopyEquivFingerMove hP
       (reverseBeta_region_condition hP hR)
-      (hatDifferential_fingerMove_reverseBeta_comp_self hP hd))).trans
+      (H.hatDifferential_reverseBeta_fingerMove_comp_self hP hd))).trans
     (LinearHomotopyEquiv.ofLinearEquiv (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP))
-      (domLCongr_comp_hatDifferential_leftFingerMove hP))
+      (fingerMoveEuler_reverseBeta (H := H) P ▸
+        H.domLCongr_comp_hatDifferential_leftFingerMove hP _))
+
+/-- The chain map of a finger move across a `β`-arc having the finger on its left is that of the
+reversed diagram, read through the reversals of the `β`-curves. -/
+@[simp]
+theorem WeaklyAdmissible.hatHomotopyEquivLeftFingerMove_hom :
+    (hW.hatHomotopyEquivLeftFingerMove hP hR hd).hom =
+      (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP)).toLinearMap ∘ₗ
+        (((weaklyAdmissible_reverseBeta H).mpr hW).fingerMoveTipContraction hP χ e
+          (H.hatDifferential_reverseBeta_fingerMove_comp_self hP hd)).incl ∘ₗ
+        (Finsupp.domLCongr (H.reverseBeta.fingerMoveGeneratorComplEquiv hP)).toLinearMap ∘ₗ
+        (Finsupp.domLCongr H.reverseBetaGeneratorEquiv).toLinearMap := by
+  simp only [hatHomotopyEquivLeftFingerMove, LinearHomotopyEquiv.trans_hom,
+    LinearHomotopyEquiv.ofLinearEquiv_hom, hatHomotopyEquivFingerMove_hom, LinearMap.comp_assoc]
+
+/-- The inverse chain map of a finger move across a `β`-arc having the finger on its left is that
+of the reversed diagram, read through the reversals of the `β`-curves. -/
+@[simp]
+theorem WeaklyAdmissible.hatHomotopyEquivLeftFingerMove_inv :
+    (hW.hatHomotopyEquivLeftFingerMove hP hR hd).inv =
+      (Finsupp.domLCongr H.reverseBetaGeneratorEquiv).symm.toLinearMap ∘ₗ
+        (Finsupp.domLCongr (H.reverseBeta.fingerMoveGeneratorComplEquiv hP)).symm.toLinearMap ∘ₗ
+        (((weaklyAdmissible_reverseBeta H).mpr hW).fingerMoveTipContraction hP χ e
+          (H.hatDifferential_reverseBeta_fingerMove_comp_self hP hd)).proj ∘ₗ
+        (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP)).symm.toLinearMap := by
+  simp only [hatHomotopyEquivLeftFingerMove, LinearHomotopyEquiv.trans_inv,
+    LinearHomotopyEquiv.ofLinearEquiv_inv, hatHomotopyEquivFingerMove_inv, LinearMap.comp_assoc]
+
+/-- The homotopy of a finger move across a `β`-arc having the finger on its left on the old
+generators vanishes. -/
+@[simp]
+theorem WeaklyAdmissible.hatHomotopyEquivLeftFingerMove_homotopyHomInvId :
+    (hW.hatHomotopyEquivLeftFingerMove hP hR hd).homotopyHomInvId = 0 := by
+  simp [hatHomotopyEquivLeftFingerMove]
+
+/-- The homotopy of a finger move across a `β`-arc having the finger on its left on the new
+diagram is minus the homotopy of the cancellation of the new generators of the reversed diagram,
+read through the reversal of the `β`-curves. -/
+@[simp]
+theorem WeaklyAdmissible.hatHomotopyEquivLeftFingerMove_homotopyInvHomId :
+    (hW.hatHomotopyEquivLeftFingerMove hP hR hd).homotopyInvHomId =
+      -((Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP)).toLinearMap ∘ₗ
+        LinearMap.blockEliminationHomotopy
+          (((weaklyAdmissible_reverseBeta H).mpr hW).bijective_blockEliminationPivot_fingerMove
+            hP χ e) ∘ₗ
+        (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP)).symm.toLinearMap) := by
+  simp [hatHomotopyEquivLeftFingerMove]
 
 /-- **The stable object is unchanged by a finger move across a `β`-arc having the finger on its
 left**, leaving into a region which contains a basepoint, or which is a bigon when both diagrams

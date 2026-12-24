@@ -255,6 +255,18 @@ theorem generatorChain_eq_sum_single [DecidableEq Point] (g : D.Generator) :
     exact Pi.single_eq_of_ne this 1
   · simp
 
+/-- **The `0`-chain after moving one point.** If `g'` is obtained from `g` by replacing its point
+on the `α`-curve of `q` by `q`, their `0`-chains differ by the unit chain at `q` minus the one at
+the replaced point. -/
+theorem generatorChain_sub_generatorChain_of_point_eq_update [DecidableEq Point]
+    {g g' : D.Generator} {q : Point}
+    (h : D.point g' = Function.update (D.point g) (D.alpha q) q) :
+    D.generatorChain g' - D.generatorChain g =
+      Pi.single q 1 - Pi.single (D.point g (D.alpha q)) 1 := by
+  rw [generatorChain_eq_sum_single, generatorChain_eq_sum_single, ← Finset.sum_sub_distrib,
+    Finset.sum_eq_single (D.alpha q) (fun i _ hi => by rw [h, Function.update_of_ne hi, sub_self])
+      (by simp), h, Function.update_self]
+
 /-- A generator is determined by its `0`-chain: its point on each `α`-curve is the unique point of
 that curve where the chain is nonzero. -/
 theorem generatorChain_injective : Function.Injective D.generatorChain := by

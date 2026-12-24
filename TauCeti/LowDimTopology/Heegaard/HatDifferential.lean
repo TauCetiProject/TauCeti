@@ -167,6 +167,21 @@ theorem WeaklyAdmissible.hatDomains_self (hW : H.WeaklyAdmissible) (χ : Region 
   obtain rfl := weaklyAdmissible_iff.mp hW D (isDomainBetween_self_iff.mp ⟨hD, hz⟩) hD0
   simp at hμ
 
+/-- In a diagram weakly admissible at `y`, a domain counted by the hat differential from `x` to `y`
+which is at least another one is equal to it: their difference is a nonnegative periodic domain of
+Maslov index zero. -/
+theorem WeaklyAdmissibleAt.eq_of_mem_hatDomains_of_le (hW : H.WeaklyAdmissibleAt χ y)
+    {E : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x y) (hle : E ≤ D) :
+    D = E := by
+  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
+  have hμ := hE.neg.maslovIndex_add χ hD
+  rw [maslovIndex_neg, hEμ, hDμ, neg_add_cancel] at hμ
+  have h0 := weaklyAdmissibleAt_iff.mp hW _ (isDomainBetween_self_iff.mp ⟨hE.neg.add hD,
+    fun z => by rw [Pi.add_apply, Pi.neg_apply, hDz z, hEz z, neg_zero, add_zero]⟩) hμ
+    fun r => by simpa using hle r
+  exact (neg_add_eq_zero.mp h0).symm
+
 /-- In a diagram without nonzero periodic domains at most one domain is counted by the hat
 differential between two generators: two of them differ by a periodic domain. -/
 theorem subsingleton_hatDomains_of_periodicDomains_eq_bot (hP : H.periodicDomains = ⊥)
@@ -333,7 +348,7 @@ theorem hatDifferential_apply (c : H.Generator →₀ ZMod 2) (y : H.Generator) 
 
 /-- A bijection between the generators of two diagrams which preserves the coefficients of the hat
 differentials intertwines the hat differentials. -/
-theorem domLCongr_comp_hatDifferential {n' : ℕ} {Point' Region' Basepoint' : Type*}
+theorem _root_.Equiv.domLCongr_comp_hatDifferential {n' : ℕ} {Point' Region' Basepoint' : Type*}
     [Fintype Point'] [DecidableEq Region'] [Fintype Region']
     {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {χ' : Region' → ℤ}
     (E : H.Generator ≃ H'.Generator)

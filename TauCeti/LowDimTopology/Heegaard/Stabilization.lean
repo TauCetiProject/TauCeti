@@ -625,7 +625,7 @@ theorem hatDifferential_comp_stabilizeChainEquiv :
     (H.stabilize r₀).hatDifferential (stabilizeEuler χ r₀) ∘ₗ
         (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap =
       (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap ∘ₗ H.hatDifferential χ :=
-  (domLCongr_comp_hatDifferential (H.stabilizeGeneratorEquiv r₀) (by simp)).symm
+  ((H.stabilizeGeneratorEquiv r₀).domLCongr_comp_hatDifferential (by simp)).symm
 
 end Differential
 
