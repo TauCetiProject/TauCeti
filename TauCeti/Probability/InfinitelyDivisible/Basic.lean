@@ -33,9 +33,9 @@ probability law `μ` is *infinitely divisible* (`TauCeti.IsInfinitelyDivisible`)
 `n ≥ 1` it is `iidSumLaw ν n` for some probability law `ν` on the same space, an `n`-th root of
 `μ`.
 
-On a real inner product space the characteristic function of `iidSumLaw ν n` is `(charFun ν)ⁿ`.
-The zero-free result below holds in finite dimensions; convolution and affine closure follow
-from convolution-power algebra.
+On a second-countable real inner product space the characteristic function of `iidSumLaw ν n` is
+`(charFun ν)ⁿ`, for a σ-finite measure `ν`. The zero-free result below holds in finite dimensions;
+convolution and affine closure follow from convolution-power algebra.
 
 * **No zeros (finite dimensions).** If `ν` is an `(n + 1)`-st root of `μ`, the law of `x - y`
   under `ν ⊗ ν` has characteristic function `‖charFun μ‖ ^ (2 / (n + 1))`. These functions tend
@@ -63,12 +63,14 @@ from convolution-power algebra.
 * `TauCeti.iidSumLaw_eq_convolutionPower`, `TauCeti.charFun_iidSumLaw`: for a finite measure,
   `iidSumLaw μ n` is the `n`-th convolution power of `μ`; for a σ-finite measure its
   characteristic function is `(charFun μ)ⁿ`.
-* `MeasureTheory.Measure.charFun_map_smul_sub_prod_iidSumLaw`: for a σ-finite measure `μ`, the
-  square of `t ↦ ‖charFun μ (r • t)‖ ^ n` is the characteristic function of the symmetrized sum
-  `r • (x - y)`, with `x` and `y` drawn independently from `iidSumLaw μ n`.
-* `TauCeti.tendstoInDistribution_smul_sub_prod_iidSumLaw_iff`: symmetrized sums of draws from a
-  probability law converge in distribution to the difference of two independent draws from a
-  probability law `ν` exactly when these moduli converge to `‖charFun ν t‖` for every `t`.
+* `MeasureTheory.Measure.charFun_map_smul_sub_prod_iidSumLaw`: for a σ-finite measure `μ` on a
+  second-countable real inner product space, the square of `t ↦ ‖charFun μ (r • t)‖ ^ n` is the
+  characteristic function of the symmetrized sum `r • (x - y)`, with `x` and `y` drawn
+  independently from `iidSumLaw μ n`.
+* `TauCeti.tendstoInDistribution_smul_sub_prod_iidSumLaw_iff`: on a finite-dimensional real
+  inner product space, symmetrized sums of draws from a probability law converge in distribution
+  to the difference of two independent draws from a probability law `ν` exactly when these moduli
+  converge to `‖charFun ν t‖` for every `t`.
 * `ProbabilityTheory.iIndepFun.map_sum_range_eq_iidSumLaw`: the sum `X 0 + ⋯ + X (n - 1)` of
   independent identically distributed random variables has law `iidSumLaw (P.map (X 0)) n`.
 * `TauCeti.IsInfinitelyDivisible.charFun_ne_zero`: the characteristic function of an infinitely
@@ -266,9 +268,9 @@ theorem charFun_iidSumLaw [SecondCountableTopology E] (μ : Measure E) [SigmaFin
   rw [iidSumLaw_def, charFun_map_sum_pi_eq_pow, Fintype.card_fin]
 
 /-- **Symmetrized sums.** Let `x` and `y` be independent, each the sum of `n` independent draws from
-a σ-finite measure `μ`. The characteristic function of the law of `r • (x - y)` is the square of
-`t ↦ ‖charFun μ (r • t)‖ ^ n`. When `μ` is not a probability law, the image of the product measure
-takes the place of the law. -/
+a σ-finite measure `μ` on a second-countable real inner product space. The characteristic function
+of the law of `r • (x - y)` is the square of `t ↦ ‖charFun μ (r • t)‖ ^ n`. When `μ` is not a
+probability law, the image of the product measure takes the place of the law. -/
 theorem _root_.MeasureTheory.Measure.charFun_map_smul_sub_prod_iidSumLaw
     [SecondCountableTopology E] (μ : Measure E) [SigmaFinite μ] (n : ℕ) (r : ℝ) (t : E) :
     charFun (((iidSumLaw μ n).prod (iidSumLaw μ n)).map fun p ↦ r • (p.1 - p.2)) t =
