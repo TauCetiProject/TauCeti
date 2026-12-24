@@ -85,8 +85,11 @@ has rank `1`. -/
 @[simp] theorem finrank_quotient_augmentation {R : Type u} [CommRing R]
     (A : _root_.CommHopfAlgCat.{v} R) :
     Module.finrank R (_root_.CommHopfAlgCat.quotient A (augmentation R A)) = 1 := by
-  change Module.finrank R (A ⧸ (augmentation R A).toIdeal) = 1
-  rw [augmentation_toIdeal, AlgHom.finrank_quotient_ker]
+  have h := AlgHom.finrank_quotient_ker (Bialgebra.counitAlgHom R A)
+  rw [← augmentation_toIdeal] at h
+  -- The coordinate ring of `CommHopfAlgCat.quotient A I` is `A ⧸ I.toIdeal` by definition, so
+  -- `h` is the statement about that quotient.
+  exact h
 
 end HopfIdeal
 
