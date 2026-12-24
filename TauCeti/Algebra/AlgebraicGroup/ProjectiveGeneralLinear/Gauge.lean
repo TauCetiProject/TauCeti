@@ -94,8 +94,7 @@ theorem isIsomorphic_objEquiv_powerSeries
   obtain ⟨A', rfl⟩ := tangentOfMatrix_surjective n d'
   obtain ⟨⟨g, hg⟩, -⟩ := (PowerSeries.matrixGauge_constantCoeff_bijective A A').surjective 1
   exact GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨pointOfMatrix n g, by
-    rw [pointGauge_pointOfMatrix_tangentOfMatrix, matrixGauge_def, coe_restrictScalars,
-      ← matrixGauge_def, hg]⟩
+    rw [pointGauge_pointOfMatrix_tangentOfMatrix, matrixGauge_restrictScalars, hg]⟩
 
 -- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
