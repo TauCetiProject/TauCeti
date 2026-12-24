@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.Limits
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
 
@@ -22,12 +23,23 @@ If a functor `F : A ⥤ B` preserves limits of shape `K`, then so does the induc
 `sheafCompose J F : Sheaf J A ⥤ Sheaf J B`
 (`CategoryTheory.Sheaf.preservesLimitsOfShape_sheafCompose`), since limits of sheaves are computed
 on the underlying presheaves (Mathlib's `CategoryTheory.Sites.Limits`).
+Dually, `sheafCompose J F` preserves those colimits of shape `K` that are computed sectionwise
+and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`).
 
 Sheafifying sectionwise composition also preserves finite limits when the coefficient functor
 does (`CategoryTheory.Sheaf.preservesFiniteLimits_composeAndSheafify`), and so does the constant
 sheaf functor when sheafification is left exact
 (`CategoryTheory.Sheaf.preservesFiniteLimits_constantSheaf`). The constant sheaf functor
-preserves all colimits (`CategoryTheory.Sheaf.preservesColimitsOfSize_constantSheaf`).
+preserves all colimits (`CategoryTheory.Sheaf.preservesColimitsOfSize_constantSheaf`). A functor
+out of a category of sheaves preserves colimits of a given shape as soon as its composite with
+sheafification does (`CategoryTheory.Sheaf.preservesColimitsOfShape_of_presheafToSheaf_comp`).
+
+For a diagram of sheaves of any shape, with values in any category, the map from the colimit of the
+underlying presheaves to the colimit of the sheaves becomes an isomorphism after sheafification
+(`CategoryTheory.Sheaf.W_isColimit_desc`). For concrete categories it is locally injective and
+locally surjective (`CategoryTheory.Sheaf.isLocallyInjective_isColimit_desc`,
+`CategoryTheory.Sheaf.isLocallySurjective_isColimit_desc`). On sections, a composite of morphisms of
+sheaves applies the two morphisms in turn (`CategoryTheory.Sheaf.comp_hom_app_apply`).
 
 For sheaves of types, the sections of a binary product `F ⨯ G` over `W` are pairs of sections:
 any sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`
@@ -49,6 +61,12 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
 
+/-- Sheaves have a zero object when their coefficient category has zero morphisms and a
+terminal object. No sheafification is required. -/
+noncomputable instance hasZeroObject {A : Type*} [Category* A] [HasZeroMorphisms A]
+    [HasTerminal A] : HasZeroObject (Sheaf J A) :=
+  hasZeroObject_of_hasTerminal_object
+
 /-- If `F` preserves limits of shape `K`, then so does the induced functor on sheaves, since limits
 of sheaves are computed on the underlying presheaves. -/
 instance preservesLimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Category* B]
@@ -63,6 +81,22 @@ instance preservesLimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Catego
     inferInstanceAs
       (PreservesLimitsOfShape K (sheafToPresheaf J A ⋙ (Functor.whiskeringRight _ _ _).obj F))
   exact preservesLimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J B)
+
+/-- If colimits of shape `K` of `A`-valued sheaves are computed sectionwise and `F` preserves
+colimits of shape `K`, then so does the induced functor on sheaves. -/
+theorem preservesColimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Category* B]
+    (F : A ⥤ B) [J.HasSheafCompose F] (K : Type*) [Category* K]
+    [∀ X : Cᵒᵖ, PreservesColimitsOfShape K (sheafToPresheaf J A ⋙ (evaluation _ _).obj X)]
+    [PreservesColimitsOfShape K F] :
+    PreservesColimitsOfShape K (sheafCompose J F) := by
+  -- Sectionwise, `sheafCompose J F` is `F` applied to the sections over `X`.
+  have (X : Cᵒᵖ) : PreservesColimitsOfShape K
+      (sheafCompose J F ⋙ sheafToPresheaf J B ⋙ (evaluation _ _).obj X) :=
+    inferInstanceAs
+      (PreservesColimitsOfShape K ((sheafToPresheaf J A ⋙ (evaluation _ _).obj X) ⋙ F))
+  have : PreservesColimitsOfShape K (sheafCompose J F ⋙ sheafToPresheaf J B) :=
+    preservesColimitsOfShape_of_evaluation _ _ this
+  exact preservesColimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J B)
 
 /-- Applying a left exact functor `F` sectionwise to sheaves is left exact. -/
 instance preservesFiniteLimits_sheafCompose {A B : Type*} [Category* A] [Category* B]
@@ -89,6 +123,78 @@ preserves colimits, followed by sheafification, which is a left adjoint. -/
 instance preservesColimitsOfSize_constantSheaf (A : Type*) [Category* A] [HasWeakSheafify J A] :
     PreservesColimitsOfSize.{w', w''} (constantSheaf J A) :=
   inferInstanceAs (PreservesColimitsOfSize (Functor.const Cᵒᵖ ⋙ presheafToSheaf J A))
+
+variable {J} in
+/-- A functor out of a category of sheaves commutes with colimits of a given shape as soon as its
+composite with sheafification does. -/
+theorem preservesColimitsOfShape_of_presheafToSheaf_comp {A B K : Type*} [Category* A]
+    [Category* B] [Category* K] [HasWeakSheafify J A] [HasColimitsOfShape K A]
+    (T : Sheaf J A ⥤ B) [PreservesColimitsOfShape K (presheafToSheaf J A ⋙ T)] :
+    PreservesColimitsOfShape K T where
+  preservesColimit {D} := by
+    let e : (D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A ≅ D :=
+      Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft D (sheafificationNatIso J A).symm ≪≫
+        D.rightUnitor
+    have h := colimit.isColimit (D ⋙ sheafToPresheaf J A)
+    have : PreservesColimit ((D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A) T :=
+      preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves (presheafToSheaf J A) h)
+        (isColimitOfPreserves (presheafToSheaf J A ⋙ T) h)
+    exact preservesColimit_of_iso_diagram T e
+
+section ColimitComparison
+
+variable {J} {I : Type*} [Category* I] {A : Type*} [Category* A] {FA : A → A → Type*}
+  {CA : A → Type w} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA]
+  {K : I ⥤ Sheaf J A}
+
+/-- A composite of morphisms of sheaves acts on sections by applying the two morphisms in turn. -/
+lemma comp_hom_app_apply {F G H : Sheaf J A} (f : F ⟶ G) (g : G ⟶ H) {W : Cᵒᵖ}
+    (s : ToType (F.obj.obj W)) : (f ≫ g).hom.app W s = g.hom.app W (f.hom.app W s) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+
+/-- Moving a section along the diagram does not change its image in the cocone point. -/
+lemma ι_app_map_app (c : Cocone K) {i j : I} (φ : i ⟶ j) {W : Cᵒᵖ}
+    (s : ToType ((K.obj i).obj.obj W)) :
+    (c.ι.app j).hom.app W ((K.map φ).hom.app W s) = (c.ι.app i).hom.app W s := by
+  rw [← c.w φ, comp_hom_app_apply]
+
+variable [HasWeakSheafify J A] {c : Cocone K} {E : Cocone (K ⋙ sheafToPresheaf J A)}
+
+omit [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] in
+/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
+colimit of the diagram becomes an isomorphism after sheafification. The diagram can have any
+shape. -/
+lemma W_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
+    J.W (hE.desc ((sheafToPresheaf J A).mapCocone c)) := by
+  have hE' := Sheaf.isColimitSheafifyCocone E hE
+  let e : (Sheaf.sheafifyCocone E).pt ≅ c.pt := hE'.coconePointUniqueUpToIso hc
+  let u : sheafify J E.pt ≅ c.pt.obj := (sheafToPresheaf J A).mapIso e
+  have h : hE.desc ((sheafToPresheaf J A).mapCocone c) = toSheafify J E.pt ≫ u.hom := by
+    refine (hE.uniq ((sheafToPresheaf J A).mapCocone c) _ fun i ↦ ?_).symm
+    -- `sheafify J E.pt` is the presheaf underlying `(Sheaf.sheafifyCocone E).pt` only by unfolding,
+    -- so the two composites are compared as terms, not by rewriting.
+    have h : (E.ι.app i ≫ toSheafify J E.pt) ≫ u.hom = (c.ι.app i).hom :=
+      (congrArg (· ≫ u.hom) (Sheaf.sheafifyCocone_ι_app_val E i).symm).trans
+        (congrArg (·.hom) (hE'.comp_coconePointUniqueUpToIso_hom hc i))
+    rwa [Category.assoc] at h
+  rw [h]
+  exact J.W.comp_mem _ _ (J.W_toSheafify E.pt) (MorphismProperty.of_isIso J.W u.hom)
+
+variable [J.WEqualsLocallyBijective A]
+
+/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
+colimit of the diagram is locally injective. -/
+lemma isLocallyInjective_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
+    Presheaf.IsLocallyInjective J (hE.desc ((sheafToPresheaf J A).mapCocone c)) :=
+  ((J.W_iff_isLocallyBijective _).1 (W_isColimit_desc hE hc)).1
+
+/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
+colimit of the diagram is locally surjective. -/
+lemma isLocallySurjective_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
+    Presheaf.IsLocallySurjective J (hE.desc ((sheafToPresheaf J A).mapCocone c)) :=
+  ((J.W_iff_isLocallyBijective _).1 (W_isColimit_desc hE hc)).2
+
+end ColimitComparison
 
 variable {J} in
 /-- Sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`. -/

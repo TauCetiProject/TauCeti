@@ -198,8 +198,8 @@ commuting with `J`: the hypotheses on `P` of the coarse bounds hold. -/
 theorem inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry :
     (∀ x (a b : V x), ⟪P x a, b⟫ = ⟪a, P x b⟫) ∧ (∀ x s, P x (P x s) = P x s) ∧
       ∀ x, (P x).comp (J x) = (J x).comp (P x) := by
-  have hJ (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x)
-  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x) (hκJ x)
+  have hJ (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x)
+  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x)
   exact ⟨fun x ↦ inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add (hPu x),
     fun x ↦ apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x) (hu₁ x),
     fun x ↦ comp_eq_comp_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x)⟩
@@ -270,8 +270,9 @@ private theorem
       64 * ‖L x - D x‖ ^ 2 + 64 * ‖D x‖ ^ 2 + 32 * c₁ ^ 2 * ‖σ x‖ ^ 2 := by
     have h := innerCovariantDerivative_le_of_phaseForm_eq_zero hcov
       ((hJs x).mdifferentiableAt (by simp)) (hJp x)
-      (fun y ↦ inner_apply_eq_neg_inner_apply_of_isometry (κ y) (hκJ y))
-      (apply_apply_eq_neg_of_isometry (κ x) (hκJ x)) ((hu x).mdifferentiableAt (by simp)) hu₁ hPu
+      (fun y ↦ inner_apply_eq_neg_inner_apply_of_isometry (κ y).toLinearIsometry (hκJ y))
+      (apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x))
+      ((hu x).mdifferentiableAt (by simp)) hu₁ hPu
       ((hP x).mdifferentiableAt (by simp)) (hphase x) θ ((hσ x).mdifferentiableAt (by simp))
       (hL x)
     have hE : (finrank ℝ E : ℝ) = 4 := mod_cast
@@ -511,8 +512,9 @@ theorem integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection {C
       funext y
       simp [hPσ y]
     refine norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero hQ he₀ he₂ hρ
-      ((hJs x).mdifferentiableAt (by simp)) (hJ₀ x) (hu x) (hu₁ x) (hcan x) (τ x) (κ x) (hκc x)
-      (hκJ x) (hτJ x) (hu₀ x) (hDu x) (fun s w ↦ hb s x w) (hf x) (hg x)
+      ((hJs x).mdifferentiableAt (by simp)) (hJ₀ x) (hu x) (hu₁ x) (hcan x) (τ x)
+      (κ x).toLinearIsometry (κ x).toLinearIsometry (hκc x) (hκJ x) (hκJ x) (hτJ x) (hu₀ x) (hDu x)
+      (fun s w ↦ hb s x w) (hf x) (hg x)
       ((hβ x).mdifferentiableAt (by simp)) ?_ (hL x) (hDbar x)
     rw [hsplit]
     exact hD x
@@ -599,8 +601,9 @@ private theorem integral_innerCovariantDerivative_le_of_unitSectionConnection {C
   have hpt (x : M) : cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ≤
       16 * ‖L x - Dbar x‖ ^ 2 + 16 * ‖Dbar x‖ ^ 2 + 16 * c₀ ^ 2 := by
     have h := innerCovariantDerivative_smul_add_smul_le ((hJs x).mdifferentiableAt (by simp))
-      (hJ₀ x) (inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x))
-      (apply_apply_eq_neg_of_isometry (κ x) (hκJ x)) (hu x) (hu₁ x) (fun s w ↦ hb s x w)
+      (hJ₀ x) (inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x))
+      (apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x)) (hu x) (hu₁ x)
+      (fun s w ↦ hb s x w)
       (hf x) (hg x) (hL x)
     rw [← hφe] at h
     have hE : (finrank ℝ E : ℝ) = 4 := mod_cast

@@ -26,9 +26,9 @@ import TauCeti.Algebra.Lie.Sl2.Spectrum
 An `sl₂` triple `t : IsSl2Triple h e f` in `Lie(G)` grades `Lie(G)` into the `(n : k)`-eigenspaces
 `𝔤(n)` of `ad h`. Composing `IsSl2Triple.sl2CoordinateMap : H ⟶ O(SL₂)` with
 `SpecialLinear.simpleCorootCocharacter 1 k 0` upgrades this grading to `G = Spec H` via
-`IsSl2Triple.cocharacter : H →ₐc[k] k[T;T⁻¹]`, whose unit tangent differential is `h`. Via
-`AddMonoidAlgebra.toMultiplicativeBialgEquiv`, the `m`-weight space on any `H`-comodule equals the
-`(m : k)`-eigenspace of `h` (`weightSpace_cocharacter_eq_eigenspace`), so `t.cocharacter` acts on
+`IsSl2Triple.cocharacter : H →ₐc[k] k[T;T⁻¹]`, whose unit tangent differential is `h`.
+On any `H`-comodule the `m`-weight space equals the `(m : k)`-eigenspace of `h`
+(`cocharacterWeightSpace_cocharacter_eq_eigenspace`), so `t.cocharacter` acts on
 eigenspaces via `s ^ m` (`basePointsRepresentation_pointsHom_cocharacter_of_mem_eigenspace`) and
 its adjoint action on `Lie(G)` is `TauCeti.gradingAut`
 (`adDerivationLieEquiv_pointsHom_cocharacter`). Moreover, `P_G(t.cocharacter)`,
@@ -136,13 +136,11 @@ theorem cocharacter_adDerivationLieEquiv (t : IsSl2Triple h e f) (g : WithConv (
     (DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g) a)
 
 /-- **Weight spaces of `t.cocharacter` are `h`-eigenspaces** on every `H`-comodule `V`. -/
-theorem weightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (V : Type w) [AddCommGroup V]
-    [Module k V] [Comodule k H V] (m : ℤ) :
-    DiagonalizableGroup.weightSpace V
-        (((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp
-          t.cocharacter).toCoalgHom) (Multiplicative.ofAdd m) =
+theorem cocharacterWeightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (V : Type w)
+    [AddCommGroup V] [Module k V] [Comodule k H V] (m : ℤ) :
+    t.cocharacter.cocharacterWeightSpace V m =
       Module.End.eigenspace (Comodule.differential (R := k) (H := H) (M := V) h) (m : k) := by
-  rw [t.cocharacter.weightSpace_cocharacter_eq_eigenspace V m, t.derivationComp_cocharacter_unit]
+  rw [t.cocharacter.cocharacterWeightSpace_eq_eigenspace V m, t.derivationComp_cocharacter_unit]
 
 /-- **Point action on eigenspaces.** For every `H`-comodule `V` and every unit `s : kˣ`, the point
 `t.cocharacter(s)` acts on the `(m : k)`-eigenspace of `Comodule.differential h` by `s ^ m`. -/
@@ -151,8 +149,8 @@ theorem basePointsRepresentation_pointsHom_cocharacter_of_mem_eigenspace (t : Is
     (hv : v ∈ Module.End.eigenspace (Comodule.differential (R := k) (H := H) (M := V) h) (m : k)) :
     Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom k t.cocharacter s) v =
       ((s ^ m : kˣ) : k) • v :=
-  t.cocharacter.basePointsRepresentation_pointsHom_of_mem_weightSpace s
-    ((t.weightSpace_cocharacter_eq_eigenspace V m).symm ▸ hv)
+  t.cocharacter.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s
+    ((t.cocharacterWeightSpace_cocharacter_eq_eigenspace V m).symm ▸ hv)
 
 /-- **Adjoint weight spaces of `t.cocharacter` are `ad h`-eigenspaces.** -/
 theorem adjointWeightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (m : ℤ) :
@@ -194,8 +192,8 @@ theorem adDerivationLieEquiv_pointsHom_cocharacter (t : IsSl2Triple h e f) (s : 
       (Cocharacter.pointsHom k t.cocharacter s))).toLinearEquiv.toLinearMap) fun j y hy ↦ ?_) d
   obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).surjective y
   rw [← t.map_cotangentLinearEquiv_adjointWeightSpace j, Submodule.mem_map_equiv,
-    LinearEquiv.symm_apply_apply, Derivation.adjointWeightSpace_eq_weightSpace,
-    t.weightSpace_cocharacter_eq_eigenspace] at hy
+    LinearEquiv.symm_apply_apply, t.cocharacter.adjointWeightSpace_eq_cocharacterWeightSpace,
+    t.cocharacterWeightSpace_cocharacter_eq_eigenspace] at hy
   have hact := t.basePointsRepresentation_pointsHom_cocharacter_of_mem_eigenspace
     (Module.Dual k (Bialgebra.CotangentSpace k H)) s hy
   have hend := Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint

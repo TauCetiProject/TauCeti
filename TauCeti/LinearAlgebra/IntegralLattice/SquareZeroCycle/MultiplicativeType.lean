@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Dynkin
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Roots
 public import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Tactic.DeriveFintype
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
@@ -479,15 +480,15 @@ private theorem targetGram_posDef (t : MultiplicativeBoundaryType) :
     simpa [targetGram, DynkinType.cartanMatrix_A] using
       (DynkinType.isSimplyLaced_A 4).posDef_map_intCast_cartanMatrix
   | a5 =>
-    rw [TauCeti.Matrix.posDef_map_intCast_iff, targetGram_a5, Matrix.posDef_submatrix_equiv,
+    rw [Matrix.posDef_map_intCast_iff, targetGram_a5, Matrix.posDef_submatrix_equiv,
       Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff]
-    constructor <;> apply TauCeti.Matrix.posDef_map_intCast_iff.mp
+    constructor <;> apply (Matrix.posDef_map_intCast_iff (K := ℚ)).mp
     · simpa only [DynkinType.cartanMatrix_A, DynkinType.rank_A] using
         (DynkinType.isSimplyLaced_A 2).posDef_map_intCast_cartanMatrix
     · simpa only [DynkinType.cartanMatrix_A, DynkinType.rank_A] using
         (DynkinType.isSimplyLaced_A 1).posDef_map_intCast_cartanMatrix
   | a6 =>
-    exact TauCeti.Matrix.posDef_map_intCast_iff.mpr
+    exact Matrix.posDef_map_intCast_iff.mpr
       (a6.targetGram_isSymm.posDef_of_card_le_two (by simp) (by decide) (by decide))
   | a7 | a7Prime => rw [targetGram, Matrix.posDef_fin_one_iff]; decide
   | a8 => exact Matrix.PosDef.of_isEmpty _

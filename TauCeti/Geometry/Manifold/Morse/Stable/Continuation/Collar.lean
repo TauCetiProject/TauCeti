@@ -108,9 +108,8 @@ representing parametrized chain systems
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `IsMorseSmalePair.manifoldMorseIndex_le_of_mem_morseContinuationSpace`,
-  `IsMorseSmalePair.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary`: a configuration
-  from `p` to `r` has `ind r ≤ ind p`, and a broken one `ind r < ind p`.
+* `IsMorseSmalePair.manifoldMorseIndex_le_of_mem_morseContinuationSpace`: a configuration from `p`
+  to `r` has `ind r ≤ ind p`.
 * `IsMorseSmalePair.finite_morseContinuationSpace`,
   `IsMorseSmalePair.finite_morseContinuationSpaceBoundary`: the continuation spaces of dimension
   zero are finite, and so are the boundaries of those of dimension at most one.
@@ -198,17 +197,6 @@ theorem manifoldMorseIndex_le_of_mem_morseContinuationSpace
     manifoldMorseIndex 𝓘(ℝ, E) f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ p :=
   not_lt.1 fun hlt ↦
     ((isMorseSmaleMap_coe_id h).isEmpty_morseContinuationSpace h₀ h₁ hf₀ hlt).false ⟨uv, huv⟩
-
-/-- **A broken configuration lowers the index.** For a Morse–Smale pair of Morse–Smale
-pseudo-gradients adapted to Morse functions, the boundary of the continuation space from `p` to `r`
-is empty unless `ind r < ind p`. -/
-theorem manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary
-    {uv : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r}
-    (huv : uv ∈ hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r) :
-    manifoldMorseIndex 𝓘(ℝ, E) f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ p :=
-  not_le.1 fun hle ↦ by
-    rw [(isMorseSmaleMap_coe_id h).morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hle] at huv
-    exact huv
 
 /-- **The rigid continuation spaces are finite.** For a Morse–Smale pair of Morse–Smale
 pseudo-gradients adapted to Morse functions, if `ind p ≤ ind r` no configuration from `p` to `r` is

@@ -11,20 +11,28 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Bas
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.Algebra.TensorProduct.Galois
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
 # Galois action and fields of definition of cocharacter conjugacy classes
 
 Automorphisms of the scalar ring act on cocharacters of a base-changed affine group and
-preserve conjugacy. Over the algebraic closure the resulting absolute Galois action gives the
-stabilizer used in defining the reflex field of a Shimura datum.
+preserve conjugacy. Over the algebraic closure this gives an action of the absolute Galois group on
+cocharacter classes. For a group over `ℚ`, the action of `Gal(ℂ/ℚ)` on classes over `ℂ` gives the
+stabilizer defining the reflex field `TauCeti.Shimura.PureDatum.reflexField` of a Shimura datum. An
+automorphism fixing the coefficients of a cocharacter fixes the cocharacter; in particular,
+automorphisms fix every cocharacter of a split group of multiplicative type.
 
 The field of definition is the fixed field of the class stabilizer. For a finite-type group over
-an integral extension, the stabilizer is open in the Krull topology. Over a Galois extension the
-field of definition then has finite degree over the base, and its fixing subgroup is the class
-stabilizer. A group homomorphism over the base can only shrink the field of definition.
+an integral extension, the stabilizer is open in the Krull topology. Over any extension, a class
+with open stabilizer has that stabilizer as the fixing subgroup of its field of definition. The
+field of definition of a class with open stabilizer has finite degree over the base when the base
+is the fixed field of the automorphism group. This covers finite-type groups over a Galois
+extension, and algebraically closed, possibly transcendental extensions of a perfect field, such as
+`ℂ / ℚ`. A group homomorphism over the base can only shrink the field of definition.
 
 See J. S. Milne, *Introduction to Shimura varieties*, §12.
 -/
@@ -127,6 +135,45 @@ theorem smul_ofHom (σ : K ≃ₐ[k] K) (μ : baseChange (K := K) H ⟶ L) :
     σ • ofHom μ = ofHom (scalarConjCocharacter σ μ) :=
   scalarConjClass_ofHom σ μ
 
+/-- An automorphism fixes a cocharacter `μ` if it fixes the coefficients of the Laurent polynomials
+`μ (1 ⊗ h)`, for `h` in a generating set of the coordinate algebra. -/
+theorem scalarConjCocharacter_eq_self_of_forall_coeff_eq {σ : K ≃ₐ[k] K} {s : Set H}
+    (hs : Algebra.adjoin k s = ⊤) {μ : baseChange (K := K) H ⟶ L}
+    (hμ : ∀ h ∈ s, ∀ n, σ ((μ.hom (1 ⊗ₜ h)).coeff n) = (μ.hom (1 ⊗ₜ h)).coeff n) :
+    scalarConjCocharacter σ μ = μ := by
+  apply CommHopfAlgCat.hom_ext
+  apply BialgHom.coe_toAlgHom_injective
+  apply (AlgHom.liftEquiv k K H _).symm.injective
+  apply AlgHom.ext_of_adjoin_eq_top hs
+  intro h hh
+  simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom]
+  rw [scalarConjCocharacter_hom_one_tmul σ μ h]
+  ext n
+  rw [AddMonoidAlgebra.coeff_mapRingEquiv]
+  exact hμ h hh n
+
+/-- **Automorphisms fix the cocharacters of a split group of multiplicative type**, such as a split
+torus: a cocharacter over an extension `K` with connected spectrum sends each character defined over
+`k` to a power of the coordinate, whose coefficients are `0` and `1`. -/
+theorem scalarConjCocharacter_eq_self_of_span_groupLike [ConnectedSpace (PrimeSpectrum K)]
+    (hH : Submodule.span k (Set.range (GroupLike.val (R := k) (A := H))) = ⊤)
+    (σ : K ≃ₐ[k] K) (μ : baseChange (K := K) H ⟶ L) : scalarConjCocharacter σ μ = μ := by
+  refine scalarConjCocharacter_eq_self_of_forall_coeff_eq
+    (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hH) ?_
+  rintro _ ⟨g, rfl⟩ n
+  obtain ⟨m, hm, -⟩ := (AddMonoidAlgebra.isGroupLikeElem_iff_eq_single _).mp
+    ((groupLikeBaseChange (K := K) g).isGroupLikeElem_val.map μ.hom)
+  rw [val_groupLikeBaseChange] at hm
+  rw [hm, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs <;> simp
+
+/-- Automorphisms fix the cocharacter classes of a split group of multiplicative type. -/
+theorem smul_eq_self_of_span_groupLike [ConnectedSpace (PrimeSpectrum K)]
+    (hH : Submodule.span k (Set.range (GroupLike.val (R := k) (A := H))) = ⊤)
+    (σ : K ≃ₐ[k] K) (X : CocharacterClass (baseChange (K := K) H)) : σ • X = X :=
+  CocharacterClass.induction_on X fun μ ↦ by
+    rw [smul_ofHom, scalarConjCocharacter_eq_self_of_span_groupLike hH]
+
 /-- The class map induced by a group homomorphism over the base ring commutes with
 transport by scalar automorphisms. -/
 theorem map_baseChangeMap_smul (σ : K ≃ₐ[k] K) (f : G ⟶ H)
@@ -162,33 +209,52 @@ section FieldOfDefinition
 
 variable {k K : Type u} [Field k] [Field K] [Algebra k K] {H G : CommHopfAlgCat.{u} k}
 
+/-- **A cocharacter defined over an intermediate field represents a class preserved by the
+automorphisms fixing that field.** The cocharacter `μ` is defined over `F` when the Laurent
+polynomials `μ (1 ⊗ h)` have coefficients in `F`, which only has to be checked for `h` in a
+generating set of the coordinate algebra. -/
+theorem fixingSubgroup_le_stabilizer_ofHom {F : IntermediateField k K} {s : Set H}
+    (hs : Algebra.adjoin k s = ⊤)
+    {μ : baseChange (K := K) H ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)}
+    (hμ : ∀ h ∈ s, ∀ n, (μ.hom (1 ⊗ₜ h)).coeff n ∈ F) :
+    F.fixingSubgroup ≤ MulAction.stabilizer Gal(K/k) (ofHom μ) := by
+  intro σ hσ
+  rw [MulAction.mem_stabilizer_iff, smul_ofHom,
+    scalarConjCocharacter_eq_self_of_forall_coeff_eq hs fun h hh n ↦
+      (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _ (hμ h hh n)]
+
+/-- **A cocharacter with integral coefficients is defined over a finite extension**, for a group of
+finite type: on some generating set of the coordinate algebra, the Laurent polynomials `μ (1 ⊗ h)`
+have coefficients in one finite subextension. The extension `K` may be transcendental over `k`, as
+`ℂ` over `ℚ` is. -/
+theorem exists_finiteDimensional_forall_coeff_mem [Algebra.FiniteType k H]
+    {μ : baseChange (K := K) H ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)}
+    (hμ : ∀ (h : H) n, IsIntegral k ((μ.hom (1 ⊗ₜ h)).coeff n)) :
+    ∃ (F : IntermediateField k K) (s : Set H), FiniteDimensional k F ∧ Algebra.adjoin k s = ⊤ ∧
+      ∀ h ∈ s, ∀ n, (μ.hom (1 ⊗ₜ h)).coeff n ∈ F := by
+  classical
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
+  let S : Finset K := s.biUnion fun h ↦ (μ.hom (1 ⊗ₜ h)).coeff.frange
+  have hS : ∀ x ∈ S, IsIntegral k x := fun x hx ↦ by
+    obtain ⟨h, -, hx⟩ := Finset.mem_biUnion.mp hx
+    obtain ⟨n, rfl⟩ := (Finsupp.mem_frange.mp hx).2
+    exact hμ h n
+  refine ⟨IntermediateField.adjoin k (S : Set K), s,
+    IntermediateField.finiteDimensional_adjoin hS, hs, fun h hh n ↦ ?_⟩
+  by_cases hn : (μ.hom (1 ⊗ₜ h)).coeff n = 0
+  · exact hn ▸ zero_mem _
+  · exact IntermediateField.subset_adjoin _ _ (Finset.mem_biUnion.mpr
+      ⟨h, hh, Finsupp.mem_frange.mpr ⟨hn, n, rfl⟩⟩)
+
 /-- Over an integral field extension, the stabilizer of a cocharacter class of a finite-type
 group is open in the Krull topology. -/
 theorem isOpen_stabilizer [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
     (X : CocharacterClass (baseChange (K := K) H)) :
     IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k)) := by
-  classical
   refine CocharacterClass.induction_on X fun μ ↦ ?_
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  let e := AddMonoidAlgebra.scalarTensorBialgEquiv k K (G := ℤ)
-  let U (h : s) : OpenSubgroup Gal(K/k) :=
-    ⟨MulAction.stabilizer Gal(K/k) (e.symm (μ.hom (1 ⊗ₜ (h : H)))),
-      ScalarAut.stabilizer_isOpen_of_isIntegral _⟩
-  refine Subgroup.isOpen_mono (H₁ := (OpenSubgroup.iInfOfFinite U).toSubgroup)
-    ?_ (OpenSubgroup.iInfOfFinite U).isOpen
-  intro σ hσ
-  rw [MulAction.mem_stabilizer_iff, smul_ofHom]
-  apply congrArg ofHom
-  apply CommHopfAlgCat.hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  apply (AlgHom.liftEquiv k K H _).symm.injective
-  apply AlgHom.ext_of_adjoin_eq_top hs
-  intro h hh
-  simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom]
-  rw [scalarConjCocharacter_hom_one_tmul σ μ h, ← AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm]
-  have hfix : σ • e.symm (μ.hom (1 ⊗ₜ h)) = e.symm (μ.hom (1 ⊗ₜ h)) :=
-    MulAction.mem_stabilizer_iff.mp (Subgroup.mem_iInf.mp hσ ⟨h, hh⟩)
-  rw [hfix, BialgEquiv.apply_symm_apply]
+  obtain ⟨F, s, _, hs, hF⟩ := exists_finiteDimensional_forall_coeff_mem (μ := μ)
+    fun _ _ ↦ Algebra.IsIntegral.isIntegral _
+  exact Subgroup.isOpen_mono (fixingSubgroup_le_stabilizer_ofHom hs hF) F.fixingSubgroup_isOpen
 
 /-- The field of definition of a cocharacter class after base change is the fixed field of its
 stabilizer in the automorphism group of the extension. -/
@@ -208,30 +274,59 @@ theorem mem_fieldOfDefinition_iff (X : CocharacterClass (baseChange (K := K) H))
     x ∈ X.fieldOfDefinition ↔ ∀ σ ∈ MulAction.stabilizer Gal(K/k) X, σ x = x := by
   rw [fieldOfDefinition_eq_fixedField, IntermediateField.mem_fixedField_iff]
 
+/-- Over any extension, if the class stabilizer is open then the automorphisms fixing the field of
+definition are exactly those preserving the class. -/
+theorem fixingSubgroup_fieldOfDefinition_of_isOpen {X : CocharacterClass (baseChange (K := K) H)}
+    (hX : IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k))) :
+    X.fieldOfDefinition.fixingSubgroup = MulAction.stabilizer Gal(K/k) X := by
+  rw [fieldOfDefinition_eq_fixedField]
+  exact IntermediateField.fixingSubgroup_fixedField_of_isOpen hX
+
+/-- Over an integral extension, the automorphisms fixing the field of definition of a cocharacter
+class of a finite-type group are exactly those preserving the class. -/
+@[simp]
+theorem fixingSubgroup_fieldOfDefinition [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
+    (X : CocharacterClass (baseChange (K := K) H)) :
+    X.fieldOfDefinition.fixingSubgroup = MulAction.stabilizer Gal(K/k) X :=
+  fixingSubgroup_fieldOfDefinition_of_isOpen (isOpen_stabilizer X)
+
+/-- If `k` is the fixed field of `Gal(K/k)`, the field of definition of a cocharacter class with
+open stabilizer has finite degree over `k`. The hypothesis on `k` holds if `K / k` is Galois, and
+also if `k` is perfect and `K` is algebraically closed, possibly transcendental over `k`. -/
+theorem finiteDimensional_fieldOfDefinition_of_isOpen [IsGaloisGroup Gal(K/k) k K]
+    {X : CocharacterClass (baseChange (K := K) H)}
+    (hX : IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k))) :
+    FiniteDimensional k X.fieldOfDefinition := by
+  rw [fieldOfDefinition_eq_fixedField]
+  exact IntermediateField.finiteDimensional_fixedField_of_isOpen hX
+
 /-- Over a Galois extension, the field of definition of a cocharacter class of a finite-type
 group has finite degree over the base. -/
 instance instFiniteDimensionalFieldOfDefinition [IsGalois k K] [Algebra.FiniteType k H]
     (X : CocharacterClass (baseChange (K := K) H)) :
-    FiniteDimensional k X.fieldOfDefinition := by
-  rw [fieldOfDefinition_eq_fixedField]
-  exact IntermediateField.finiteDimensional_fixedField_of_isOpen (isOpen_stabilizer X)
+    FiniteDimensional k X.fieldOfDefinition :=
+  finiteDimensional_fieldOfDefinition_of_isOpen (isOpen_stabilizer X)
 
-/-- The automorphisms fixing the field of definition are exactly those preserving the class. -/
-@[simp]
-theorem fixingSubgroup_fieldOfDefinition [IsGalois k K] [Algebra.FiniteType k H]
-    (X : CocharacterClass (baseChange (K := K) H)) :
-    X.fieldOfDefinition.fixingSubgroup = MulAction.stabilizer Gal(K/k) X := by
-  rw [fieldOfDefinition_eq_fixedField]
-  exact IntermediateField.fixingSubgroup_fixedField_of_isOpen (isOpen_stabilizer X)
-
-/-- A candidate field contains the field of definition exactly when its fixing subgroup
-preserves the class. -/
-theorem fieldOfDefinition_le_iff [IsGalois k K] [Algebra.FiniteType k H]
-    (X : CocharacterClass (baseChange (K := K) H)) {F : IntermediateField k K} :
+/-- An intermediate field `F` that is the fixed field of `Gal(K/F)` contains the field of definition
+of a class with open stabilizer exactly when its fixing subgroup preserves the class. The
+hypothesis on `F` holds if `F` is perfect and `K` is algebraically closed, possibly transcendental
+over `F`. -/
+theorem fieldOfDefinition_le_iff_of_isOpen
+    {X : CocharacterClass (baseChange (K := K) H)}
+    (hX : IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k)))
+    {F : IntermediateField k K} [IsGaloisGroup Gal(K/F) F K] :
     X.fieldOfDefinition ≤ F ↔ F.fixingSubgroup ≤ MulAction.stabilizer Gal(K/k) X := by
   rw [fieldOfDefinition_eq_fixedField]
-  exact IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isClosed
-    (Subgroup.isClosed_of_isOpen _ (isOpen_stabilizer X))
+  exact IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isOpen hX
+
+/-- Over an integral extension, an intermediate field `F` that is the fixed field of `Gal(K/F)`
+contains the field of definition of a cocharacter class of a finite-type group exactly when its
+fixing subgroup preserves the class. The hypothesis on `F` holds if `K / k` is Galois. -/
+theorem fieldOfDefinition_le_iff [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
+    (X : CocharacterClass (baseChange (K := K) H)) {F : IntermediateField k K}
+    [IsGaloisGroup Gal(K/F) F K] :
+    X.fieldOfDefinition ≤ F ↔ F.fixingSubgroup ≤ MulAction.stabilizer Gal(K/k) X :=
+  fieldOfDefinition_le_iff_of_isOpen (isOpen_stabilizer X)
 
 /-- A group homomorphism can only shrink the field of definition of a cocharacter class. -/
 theorem fieldOfDefinition_map_baseChangeMap_le (f : G ⟶ H)

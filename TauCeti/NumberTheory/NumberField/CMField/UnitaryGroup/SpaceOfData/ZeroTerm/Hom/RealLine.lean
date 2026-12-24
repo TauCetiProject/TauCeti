@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Target.Adapted
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.NamedVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Line
 
 /-!
@@ -24,6 +24,15 @@ real mixed models are maps between the Fock spaces of the real coordinates of `H
 over the infinite adeles. On a real insertion `v ⊗ f` the term along the line is
 `λ₊(α)(v ⊗ f) = λ^ℝ₊(α_∞) v ⊗ λ₊(0, α_f)(pr_∞ f)`, and likewise for `λ₋`.
 
+When `f = Ψ·vac` is a vacuum named by a function `Ψ`, Schwartz–Bruhat above a set `P` of finite
+places disjoint from its conjugate, the finite part is computed by the slices of named data
+(`TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_schrodingerOp_dataVacuum`): `λ₊(α)` sends
+`v ⊗ Ψ·vac` to a multiple of `λ^ℝ₊(α_∞) v ⊗ (Ψ_z)_0·vac`, where `Ψ_z` is the slice of `Ψ` at the
+finite point `z` of `α` for the splitting induced by `A` and `(Ψ_z)_0` its slice at `0` for the
+splitting induced by `X`, and likewise for `λ₋` with the roles of `A` and `X` exchanged. The
+value of `(Ψ_z)_0` at `y` only involves `Ψ_z` at the points with no component along the frame `l`
+of `X`.
+
 ## Main definitions
 
 * `TauCeti.IsotropicSplitting.realLineTerm`, `TauCeti.IsotropicSplitting.realDualLineTerm`: the
@@ -35,6 +44,9 @@ over the infinite adeles. On a real insertion `v ⊗ f` the term along the line 
   `TauCeti.IsotropicSplitting.dualLineTerm_realIntegrated`:
   `λ₊(α)(v ⊗ f) = λ^ℝ₊(α_∞) v ⊗ λ₊(0, α_f)(pr_∞ f)` and
   `λ₋(α)(v ⊗ f) = λ^ℝ₋(α_∞) v ⊗ λ₋(0, α_f)(pr_∞ f)`.
+* `TauCeti.IsotropicSplitting.lineTerm_realIntegrated_schrodingerOp_dataVacuum`,
+  `TauCeti.IsotropicSplitting.dualLineTerm_realIntegrated_schrodingerOp_dataVacuum`: the terms
+  along the line on `v ⊗ Ψ·vac`, as the two successive slices of `Ψ`.
 
 ## References
 
@@ -48,12 +60,18 @@ Here the frames have any rank, and each real term is the composite of two real m
 the splittings induced by `A` and by `X`, following the definitions of `λ₊` and `λ₋` as a slice
 followed by a zero term; the real mixed models are those of any families with the mixed law,
 nonzero at `0`. The equations on real insertions are added here.
+
+The terms along the line on named vacua are the first step of
+`New.Exchange.exists_lineTerm_localDatum` in `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of the
+same repository, which computes the term along the line of the composite splitting by one slice
+of a local datum (`New.Exchange.slice_localDatum`). Here each term is a slice followed by a zero
+term of two splittings, so the computation is two slices of named data, the second at `0`.
 -/
 
 public section
 noncomputable section
 
-open Matrix MeasureTheory NumberField
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix MeasureTheory NumberField
 open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
@@ -135,6 +153,56 @@ theorem lineTerm_realIntegrated
   rw [h_fin, (isAdapted_homSource A T' hA).apply_zero_apply_realIntegrated W h₄ h₇ hT₁ hT₁0 hT₂
     (isAdapted_homTarget X S hX) hT₂0, realLineTerm_def, adelicUncurry_apply]
 
+open scoped Classical in
+include hA hX in
+/-- **The term along the line on a real insertion of a named vacuum.** Let the slices of the
+splittings induced by `A` and `X` have the mixed law, be nonzero at `0`, and send the vacuum to
+`c₁ vac` and `c₂ vac` at `0`. Let `P` be a set of finite places disjoint from its conjugate and `Ψ`
+be Schwartz–Bruhat above `P`. Then `λ₊(α)(v ⊗ Ψ·vac)` is `c_z c₂` times
+`λ^ℝ₊(α_∞) v ⊗ (Ψ_z)_0·vac`, where `z = κ⁻¹ x_{T′}⁻¹ k_X α_f` with `κ` the scaling idele of `W`,
+`Ψ_z` is the slice of `Ψ` at `z` for the splitting induced by `A`, `(Ψ_z)_0` its slice at `0` for
+the splitting induced by `X`, and `c_z = c₁` if `z` is integral at every place outside
+`P ∪ conj P` and `0` otherwise. -/
+theorem lineTerm_realIntegrated_schrodingerOp_dataVacuum
+    (hT₁ : (A.homSource T').IsMixedLaw W ((A.homSource T').slice W μ θ θ₁))
+    (hT₁0 : (A.homSource T').slice W μ θ θ₁ 0 ≠ 0)
+    (hT₂ : (X.homTarget S).IsMixedLaw W ((X.homTarget S).slice W μ' θ₁ θ₀))
+    (hT₂0 : (X.homTarget S).slice W μ' θ₁ θ₀ 0 ≠ 0) {c₁ c₂ : ℂ}
+    (hc₁ : (A.homSource T').slice W μ θ θ₁ 0 (W.dataVacuum _) = c₁ • W.dataVacuum _)
+    (hc₂ : (X.homTarget S).slice W μ' θ₁ θ₀ 0 (W.dataVacuum _) = c₂ • W.dataVacuum _)
+    {P : Set (HeightOneSpectrum (𝓞 E))}
+    (hc : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
+    {Ψ : (m' × n' → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove P Ψ)
+    (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E])
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) :
+    A.lineTerm X W μ μ' θ θ₁ θ₀ α (W.realIntegrated _ v
+        (W.schrodingerOp _ hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ (W.dataVacuum _))) =
+      (if W.α⁻¹ • vec (X.finiteSplitting.k * α.2)ᵀ ∈
+          integralBox (K := E) (P ∪ HeightOneSpectrum.conjPlace ⁻¹' P)ᶜ
+        then c₁ * c₂ else 0) •
+        W.realIntegrated _ (A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 α.1 v)
+          (W.schrodingerOp _ hc ⟨(X.homTarget S).sliceDatum 1 (S.homTargetScaling q) W P
+            ((A.homSource T').sliceDatum 1 (T'.homScaling p) W P Ψ
+              (W.α⁻¹ • vec (X.finiteSplitting.k * α.2)ᵀ)) 0,
+            W.mem_range_schrodingerCombination hc
+              ((isAdapted_homTarget X S hX).isSchwartzBruhatAbove_sliceDatum W P hc
+                ((isAdapted_homSource A T' hA).isSchwartzBruhatAbove_sliceDatum W P hc hΨ _) 0)⟩
+            (W.dataVacuum _)) := by
+  set z := W.α⁻¹ • vec (X.finiteSplitting.k * α.2)ᵀ
+  -- The slice index of `λ₊(0, α_f)` is the finite vector of `z`.
+  have h_idx : adelicUncurry E m' p (X.infiniteSplitting.k * (0 : Matrix q p (InfiniteAdeleRing E)),
+      X.finiteSplitting.k * α.2) = W.finVec z := by
+    rw [finVec_apply, smul_inv_smul, adelicUncurry_apply, Matrix.mul_zero, transpose_zero,
+      vec_zero]
+  have h_fin := W.projReal_eq_self_of_mem_finitePart (pairSigns t' s')
+    (W.schrodingerOp_mem_finitePart hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩
+      (W.dataVacuum_mem_finitePart (pairSigns t' s')))
+  rw [A.lineTerm_realIntegrated X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0, h_fin,
+    A.lineTerm_eq_zeroTerm_comp_homSlice X W μ μ' θ θ₁ θ₀, ContinuousLinearMap.comp_apply,
+    homSlice_eq_slice_adelicMulVec, h_idx, ← slice_zero,
+    (isAdapted_homSource A T' hA).apply_zero_apply_schrodingerOp_dataVacuum W h₄ h₇ hT₁ hT₂
+      (isAdapted_homTarget X S hX) hc hc₁ hc₂ hΨ z, map_smul]
+
 end Positive
 
 /-! ### The real dual term along the line -/
@@ -192,6 +260,19 @@ variable {μ : Measure (((q × n' → InfiniteAdeleRing E) × (q × n' → 𝔸�
   {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ} {θ₂ : W.spaceOfData (pairSigns t s') →L[ℂ] ℂ}
   {θ₀ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
 
+omit [DecidableEq (InfinitePlace E)] in
+/-- The slice index `α lCoord_A` of `λ₋(α)` is `(t⁻¹)*` applied to `α lCoord_A x_{S′}`, for the
+target scaling `t = 1 ⊗ (x_{S′}*)ᵀ` of `Hom(S′, T′)`. -/
+theorem adelicUncurry_mul_lCoord_eq_adelicMulVec
+    (β : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E]) :
+    adelicUncurry E q n' (β.1 * A.lCoord.map (algebraMap E _),
+        β.2 * A.lCoord.map (algebraMap E _)) =
+      (adelicInvStar (S'.homTargetScaling q)).adelicMulVec (adelicUncurry E q n'
+        (β.1 * A.infiniteSplitting.lCoord, β.2 * A.finiteSplitting.lCoord)) := by
+  rw [adelicMulVec_adelicInvStar_homTargetScaling, infiniteSplitting_lCoord,
+    finiteSplitting_lCoord]
+  simp only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
 /-- **The dual term along the line on a real insertion**: if the slices of the splittings induced
 by `X` and `A` have the mixed law and are nonzero at `0`, then
 `λ₋(α)(v ⊗ f) = λ^ℝ₋(α_∞) v ⊗ λ₋(0, α_f)(pr_∞ f)`. -/
@@ -206,18 +287,9 @@ theorem dualLineTerm_realIntegrated
     A.dualLineTerm X W μ μ' θ θ₂ θ₀ α (W.realIntegrated _ v f) =
       W.realIntegrated _ (A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 α.1 v)
         (A.dualLineTerm X W μ μ' θ θ₂ θ₀ (0, α.2) (W.projReal _ f)) := by
-  -- the slice index `α lCoord_A` is `(t⁻¹)*` applied to `α lCoord_A x_{S′}`
-  have h_pt (β : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E]) :
-      adelicUncurry E q n' (β.1 * A.lCoord.map (algebraMap E _),
-          β.2 * A.lCoord.map (algebraMap E _)) =
-        (adelicInvStar (S'.homTargetScaling q)).adelicMulVec (adelicUncurry E q n'
-          (β.1 * A.infiniteSplitting.lCoord, β.2 * A.finiteSplitting.lCoord)) := by
-    rw [adelicMulVec_adelicInvStar_homTargetScaling, infiniteSplitting_lCoord,
-      finiteSplitting_lCoord, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc,
-      Matrix.mul_assoc, ← Units.val_mul, ← Units.val_mul, mul_inv_cancel, mul_inv_cancel,
-      Units.val_one, Units.val_one, Matrix.mul_one, Matrix.mul_one]
   rw [dualLineTerm_def, dualLineTerm_def, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, h_pt, h_pt, ← slice_zero]
+    ContinuousLinearMap.comp_apply, adelicUncurry_mul_lCoord_eq_adelicMulVec,
+    adelicUncurry_mul_lCoord_eq_adelicMulVec, ← slice_zero]
   have h_fin : adelicUncurry E q n'
       ((0 : Matrix q p (InfiniteAdeleRing E)) * A.infiniteSplitting.lCoord,
         α.2 * A.finiteSplitting.lCoord) =
@@ -226,6 +298,56 @@ theorem dualLineTerm_realIntegrated
     simp only [adelicUncurry_apply, Matrix.zero_mul, transpose_zero, vec_zero]
   rw [h_fin, (isAdapted_homTarget X S' hX).apply_zero_apply_realIntegrated W h₄ h₇ hT₃ hT₃0 hT₄
     (isAdapted_homSource A T hA) hT₄0, realDualLineTerm_def, adelicUncurry_apply]
+
+open scoped Classical in
+include hA hX in
+/-- **The dual term along the line on a real insertion of a named vacuum.** Let the slices of the
+splittings induced by `X` and `A` have the mixed law, be nonzero at `0`, and send the vacuum to
+`c₁ vac` and `c₂ vac` at `0`. Let `P` be a set of finite places disjoint from its conjugate and `Ψ`
+be Schwartz–Bruhat above `P`. Then `λ₋(α)(v ⊗ Ψ·vac)` is `c_z c₂` times
+`λ^ℝ₋(α_∞) v ⊗ (Ψ_z)_0·vac`, where `z = κ⁻¹ α_f lCoord_A x_{S′}` with `κ` the scaling idele of
+`W`, `Ψ_z` is the slice of `Ψ` at `z` for the splitting induced by `X`, `(Ψ_z)_0` its slice at `0`
+for the splitting induced by `A`, and `c_z = c₁` if `z` is integral at every place outside
+`P ∪ conj P` and `0` otherwise. -/
+theorem dualLineTerm_realIntegrated_schrodingerOp_dataVacuum
+    (hT₃ : (X.homTarget S').IsMixedLaw W ((X.homTarget S').slice W μ θ θ₂))
+    (hT₃0 : (X.homTarget S').slice W μ θ θ₂ 0 ≠ 0)
+    (hT₄ : (A.homSource T).IsMixedLaw W ((A.homSource T).slice W μ' θ₂ θ₀))
+    (hT₄0 : (A.homSource T).slice W μ' θ₂ θ₀ 0 ≠ 0) {c₁ c₂ : ℂ}
+    (hc₁ : (X.homTarget S').slice W μ θ θ₂ 0 (W.dataVacuum _) = c₁ • W.dataVacuum _)
+    (hc₂ : (A.homSource T).slice W μ' θ₂ θ₀ 0 (W.dataVacuum _) = c₂ • W.dataVacuum _)
+    {P : Set (HeightOneSpectrum (𝓞 E))}
+    (hc : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
+    {Ψ : (m' × n' → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove P Ψ)
+    (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E])
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) :
+    A.dualLineTerm X W μ μ' θ θ₂ θ₀ α (W.realIntegrated _ v
+        (W.schrodingerOp _ hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ (W.dataVacuum _))) =
+      (if W.α⁻¹ • vec (α.2 * A.finiteSplitting.lCoord)ᵀ ∈
+          integralBox (K := E) (P ∪ HeightOneSpectrum.conjPlace ⁻¹' P)ᶜ
+        then c₁ * c₂ else 0) •
+        W.realIntegrated _ (A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 α.1 v)
+          (W.schrodingerOp _ hc ⟨(A.homSource T).sliceDatum 1 (T.homScaling p) W P
+            ((X.homTarget S').sliceDatum 1 (S'.homTargetScaling q) W P Ψ
+              (W.α⁻¹ • vec (α.2 * A.finiteSplitting.lCoord)ᵀ)) 0,
+            W.mem_range_schrodingerCombination hc
+              ((isAdapted_homSource A T hA).isSchwartzBruhatAbove_sliceDatum W P hc
+                ((isAdapted_homTarget X S' hX).isSchwartzBruhatAbove_sliceDatum W P hc hΨ _) 0)⟩
+            (W.dataVacuum _)) := by
+  set z := W.α⁻¹ • vec (α.2 * A.finiteSplitting.lCoord)ᵀ
+  -- The slice index of `λ₋(0, α_f)` is the finite vector of `z`.
+  have h_idx : adelicUncurry E q n'
+      ((0 : Matrix q p (InfiniteAdeleRing E)) * A.infiniteSplitting.lCoord,
+        α.2 * A.finiteSplitting.lCoord) = W.finVec z := by
+    rw [finVec_apply, smul_inv_smul, adelicUncurry_apply, Matrix.zero_mul, transpose_zero,
+      vec_zero]
+  have h_fin := W.projReal_eq_self_of_mem_finitePart (pairSigns t' s')
+    (W.schrodingerOp_mem_finitePart hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩
+      (W.dataVacuum_mem_finitePart (pairSigns t' s')))
+  rw [A.dualLineTerm_realIntegrated X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0, h_fin, dualLineTerm_def,
+    ContinuousLinearMap.comp_apply, adelicUncurry_mul_lCoord_eq_adelicMulVec, h_idx, ← slice_zero,
+    (isAdapted_homTarget X S' hX).apply_zero_apply_schrodingerOp_dataVacuum W h₄ h₇ hT₃ hT₄
+      (isAdapted_homSource A T hA) hc hc₁ hc₂ hΨ z, map_smul]
 
 end Negative
 

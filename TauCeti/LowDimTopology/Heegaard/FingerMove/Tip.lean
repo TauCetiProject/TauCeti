@@ -25,7 +25,12 @@ gives two generators `TauCeti.HeegaardRegionSystem.fingerMoveTipGenerator hP y h
 `… 1`, which agree with `y` away from `A` and use the new point `Sum.inr 0`, respectively
 `Sum.inr 1`, on `A`. Every generator of the new diagram is either an old generator or one of these
 (`TauCeti.HeegaardRegionSystem.exists_eq_fingerMoveGenerator_or_eq_fingerMoveTipGenerator`), and
-the two kinds are distinct.
+the two kinds are distinct. The generators using `Sum.inr k` form the set
+`TauCeti.HeegaardRegionSystem.fingerMoveTipGenerators hP k`; replacing the new point is a
+bijection `TauCeti.HeegaardRegionSystem.fingerMoveTipEquiv` between the two sets, and the
+generators using neither new point are exactly the old ones
+(`TauCeti.HeegaardRegionSystem.compl_union_fingerMoveTipGenerators`,
+`TauCeti.HeegaardRegionSystem.fingerMoveGeneratorComplEquiv`).
 
 **The tip joins each pair.** The tip `Pi.single (Sum.inr 1) 1` is a domain from the generator
 using `Sum.inr 1` to the one using `Sum.inr 0`
@@ -72,6 +77,11 @@ the hat differential joins them with coefficient one in that direction and zero 
 
 * `TauCeti.HeegaardRegionSystem.fingerMoveTipGenerator`: the generator of the new diagram which
   agrees with `y` away from the `α`-curve of the finger and uses a new point on it.
+* `TauCeti.HeegaardRegionSystem.fingerMoveTipGenerators`: the generators of the new diagram using
+  a given new point.
+* `TauCeti.HeegaardRegionSystem.fingerMoveTipEquiv`: exchanging the new point.
+* `TauCeti.HeegaardRegionSystem.fingerMoveGeneratorComplEquiv`: the old generators are the
+  generators using neither new point.
 * `TauCeti.HeegaardRegionSystem.leftFingerMoveTipGenerator`: the same for the finger move across a
   `β`-arc having the finger on its left.
 
@@ -263,6 +273,123 @@ theorem generatorChain_fingerMoveTipGenerator_sub (k l : Fin 2) :
     fin_cases k <;> fin_cases l <;> fin_cases j <;> simp
 
 end Generator
+
+section TipGenerators
+
+/-- The generators of the diagram after a finger move using the new point `Sum.inr k` on the
+`α`-curve of the finger. -/
+def fingerMoveTipGenerators (k : Fin 2) : Set (H.fingerMove hP).Generator :=
+  {g | (g.2 (H.alpha P.alphaStart) : Point ⊕ Fin 2) = Sum.inr k}
+
+variable {H hP} {g : (H.fingerMove hP).Generator} {k : Fin 2}
+
+@[simp]
+theorem mem_fingerMoveTipGenerators :
+    g ∈ H.fingerMoveTipGenerators hP k ↔
+      (g.2 (H.alpha P.alphaStart) : Point ⊕ Fin 2) = Sum.inr k :=
+  Iff.rfl
+
+/-- A generator using a new point matches the `α`-curve of the finger with the `β`-curve it
+crosses, on which the new points lie. -/
+theorem fst_alpha_of_mem_fingerMoveTipGenerators (hg : g ∈ H.fingerMoveTipGenerators hP k) :
+    g.1 (H.alpha P.alphaStart) = H.beta P.betaStart := by
+  have hβ := (H.fingerMove hP).beta_coe g (H.alpha P.alphaStart)
+  rw [mem_fingerMoveTipGenerators.mp hg] at hβ
+  simpa using hβ.symm
+
+theorem fingerMoveTipGenerator_mem_fingerMoveTipGenerators (y : (H.fingerMove hP).Generator)
+    (hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart) (k : Fin 2) :
+    H.fingerMoveTipGenerator hP y hy k ∈ H.fingerMoveTipGenerators hP k :=
+  fingerMoveTipGenerator_val_alpha k
+
+/-- A generator using the new point `Sum.inr k` is the generator using `Sum.inr k` built from
+itself. -/
+theorem fingerMoveTipGenerator_eq_self (hg : g ∈ H.fingerMoveTipGenerators hP k) :
+    H.fingerMoveTipGenerator hP g (fst_alpha_of_mem_fingerMoveTipGenerators hg) k = g := by
+  refine (H.fingerMove hP).point_injective (funext fun i => ?_)
+  by_cases hi : i = H.alpha P.alphaStart
+  · subst hi
+    simpa using hg.symm
+  · simp [hi]
+
+/-- For distinct `k ≠ l`, the generators using `Sum.inr k` and those using `Sum.inr l` are
+disjoint. -/
+theorem disjoint_fingerMoveTipGenerators {k l : Fin 2} (hkl : k ≠ l) :
+    Disjoint (H.fingerMoveTipGenerators hP k) (H.fingerMoveTipGenerators hP l) :=
+  Set.disjoint_left.mpr fun _ hk hl => hkl (Sum.inr_injective (hk.symm.trans hl))
+
+variable (H hP) in
+/-- **Exchanging the new point.** The generators using the new point `Sum.inr k` correspond to
+those using `Sum.inr l`, by replacing the point on the `α`-curve of the finger with `Sum.inr l`.
+For `k ≠ l` this exchanges the two new points; for `k = l` it is the identity. -/
+def fingerMoveTipEquiv (k l : Fin 2) :
+    H.fingerMoveTipGenerators hP k ≃ H.fingerMoveTipGenerators hP l where
+  toFun g := ⟨H.fingerMoveTipGenerator hP g
+    (fst_alpha_of_mem_fingerMoveTipGenerators g.property) l,
+    fingerMoveTipGenerator_mem_fingerMoveTipGenerators _ _ l⟩
+  invFun g := ⟨H.fingerMoveTipGenerator hP g
+    (fst_alpha_of_mem_fingerMoveTipGenerators g.property) k,
+    fingerMoveTipGenerator_mem_fingerMoveTipGenerators _ _ k⟩
+  left_inv g := Subtype.ext <| by
+    simp only [fingerMoveTipGenerator_fingerMoveTipGenerator]
+    exact fingerMoveTipGenerator_eq_self g.property
+  right_inv g := Subtype.ext <| by
+    simp only [fingerMoveTipGenerator_fingerMoveTipGenerator]
+    exact fingerMoveTipGenerator_eq_self g.property
+
+@[simp]
+theorem coe_fingerMoveTipEquiv_apply {k l : Fin 2} (g : H.fingerMoveTipGenerators hP k) :
+    (H.fingerMoveTipEquiv hP k l g : (H.fingerMove hP).Generator) =
+      H.fingerMoveTipGenerator hP g (fst_alpha_of_mem_fingerMoveTipGenerators g.property) l :=
+  (rfl)
+
+@[simp]
+theorem fingerMoveTipEquiv_symm {k l : Fin 2} :
+    (H.fingerMoveTipEquiv hP k l).symm = H.fingerMoveTipEquiv hP l k :=
+  (rfl)
+
+variable (H hP) in
+/-- **The old generators are the generators using neither new point.** -/
+theorem compl_union_fingerMoveTipGenerators :
+    (H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ =
+      Set.range (H.fingerMoveGenerator hP) := by
+  ext g
+  simp only [Set.mem_compl_iff, Set.mem_union, mem_fingerMoveTipGenerators, not_or,
+    Set.mem_range]
+  refine ⟨fun ⟨h₁, h₀⟩ => ?_, ?_⟩
+  · rcases H.exists_eq_fingerMoveGenerator_or_eq_fingerMoveTipGenerator hP g with
+      ⟨x, rfl⟩ | ⟨hy, k, hk⟩
+    · exact ⟨x, rfl⟩
+    · rw [hk, fingerMoveTipGenerator_val_alpha] at h₁ h₀
+      fin_cases k <;> simp_all
+  · rintro ⟨x, rfl⟩
+    simp
+
+variable (H hP) in
+/-- The old generators, as the generators of the diagram after the finger move using neither new
+point. -/
+noncomputable def fingerMoveGeneratorComplEquiv :
+    H.Generator ≃ ((H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ :
+      Set (H.fingerMove hP).Generator) :=
+  (Equiv.ofInjective _ (H.fingerMoveGenerator_injective hP)).trans
+    (Equiv.subtypeEquivRight fun g => by rw [compl_union_fingerMoveTipGenerators])
+
+@[simp]
+theorem coe_fingerMoveGeneratorComplEquiv_apply (x : H.Generator) :
+    (H.fingerMoveGeneratorComplEquiv hP x : (H.fingerMove hP).Generator) =
+      H.fingerMoveGenerator hP x := by
+  simp [fingerMoveGeneratorComplEquiv]
+
+/-- The inverse of `TauCeti.HeegaardRegionSystem.fingerMoveGeneratorComplEquiv` recovers the old
+generator. -/
+@[simp]
+theorem fingerMoveGenerator_fingerMoveGeneratorComplEquiv_symm_apply
+    (g : ((H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ :
+      Set (H.fingerMove hP).Generator)) :
+    H.fingerMoveGenerator hP ((H.fingerMoveGeneratorComplEquiv hP).symm g) = g := by
+  rw [← coe_fingerMoveGeneratorComplEquiv_apply, Equiv.apply_symm_apply]
+
+end TipGenerators
 
 section Tip
 

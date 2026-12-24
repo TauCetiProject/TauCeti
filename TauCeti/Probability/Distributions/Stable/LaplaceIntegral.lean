@@ -18,7 +18,7 @@ one, and a logarithmic expression at shape one. These evaluations give the close
 the stable Laplace exponent, including the sine-compensation location correction.
 
 The Gamma-mixture calculation follows the characteristic-exponent proof in
-`TauCeti/Probability/Distributions/Stable/LevyKhintchine.lean`.
+`TauCeti/Probability/Distributions/Stable/LevyMeasure/LevyKhintchine.lean`.
 
 ## References
 

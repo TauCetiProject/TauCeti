@@ -261,7 +261,7 @@ private noncomputable def evalCoalgHom :
   __ := (evalAlgEquiv k H).toLinearMap
   counit_comp := by
     ext x
-    simp [counit_apply, LinearMap.convOne_apply]
+    simp [counit_apply]
   map_comp_comul := by
     ext x
     apply (dualDistribEquiv k (ConvolutionDual k H)).injective

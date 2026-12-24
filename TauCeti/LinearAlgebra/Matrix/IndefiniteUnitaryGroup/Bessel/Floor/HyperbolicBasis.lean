@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Hermitian.HyperbolicBasis
 
 /-!
 # Hyperbolic bases of the floors
@@ -41,6 +42,8 @@ here.
 
 ## Main results
 
+* `TauCeti.nonempty_hyperbolicBasis_one`: the standard form of rank at least two has a hyperbolic
+  basis when `-1 = star c * c` and `1 = τ + star τ`.
 * `TauCeti.HyperbolicBasis.col_floorBasis`: the columns of `F.floorBasis ϱ b`, with a `simp` lemma
   for each kind of column.
 * `TauCeti.HyperbolicBasis.floorBasis_apply_eq_zero`,
@@ -50,6 +53,7 @@ here.
 * `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a hyperbolic basis is hermitian.
 * `Fin.floorPairIncl_injective`, `Fin.mem_range_floorPairIncl`: `a.floorPairIncl` enumerates the
   indices of `V_a` without repetition.
+* `Fin.extend_floorPairIncl`: extension by zero along `a.floorPairIncl`, coordinate by coordinate.
 * `Matrix.splitGram_submatrix_floorPairIncl`: in the order `a.floorPairIncl`, the split form on
   `V_a` is a hyperbolic plane plus the form on `V_{a+1}`.
 
@@ -91,6 +95,28 @@ structure HyperbolicBasis {μ : Type*} [Fintype μ] (T : Matrix μ μ A) (ι : T
   gram_eq : basisMatrixᴴ * T * basisMatrix = splitGram 1 (splitGram m (1 : Matrix ι ι A))
   /-- The number of basis vectors is the dimension. -/
   card_eq : Fintype.card μ = Fintype.card (SplitIndex 1 (SplitIndex m ι))
+
+/-- When `star c * c = -1` and `τ + star τ = 1`, the standard form on `A^κ`, `#κ ≥ 2`, has a
+hyperbolic basis: one hyperbolic pair and `#κ - 2` orthonormal vectors. -/
+theorem nonempty_hyperbolicBasis_one {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hκ : 2 ≤ Fintype.card κ) {c τ : A} (hc : star c * c = -1) (hτ : τ + star τ = 1) :
+    Nonempty (HyperbolicBasis (1 : Matrix κ κ A) (Fin (Fintype.card κ - 2)) 0) := by
+  obtain ⟨B, hB⟩ := exists_conjTranspose_mul_eq_fromBlocks_hyperbolic hκ hc hτ
+  -- put the two vectors of the hyperbolic pair first and last
+  let col : SplitIndex 1 (SplitIndex 0 (Fin (Fintype.card κ - 2))) →
+      Fin 2 ⊕ Fin (Fintype.card κ - 2) :=
+    Sum.elim (fun _ ↦ .inl 0)
+      (Sum.elim (Sum.elim Fin.elim0 (Sum.elim .inr Fin.elim0)) fun _ ↦ .inl 1)
+  refine ⟨⟨B.submatrix id col, ?_, ?_⟩⟩
+  · rw [Matrix.mul_one, conjTranspose_submatrix,
+      ← submatrix_mul _ _ col id col Function.bijective_id, hB]
+    ext (i | (i | i | i) | i) (j | (j | j | j) | j) <;>
+      first
+        | exact i.elim0
+        | exact j.elim0
+        | simp [col, splitGram, Matrix.one_apply, eq_iff_true_of_subsingleton]
+  · simp
+    omega
 
 /-- The indices `a < ϱ` with `b ≤ a`: the hyperbolic pairs `e_a`, `e*_a` of the split form that
 lie in `V_b`. -/
@@ -428,6 +454,35 @@ theorem floorPairIncl_injective (a : Fin ϱ) : Injective (a.floorPairIncl (μ :=
 theorem mem_range_floorPairIncl (a : Fin ϱ) (i : SplitIndex ϱ μ) :
     i ∈ Set.range a.floorPairIncl ↔ (a : ℕ) ≤ splitFloor i := by
   rcases i with c | j | c <;> simp [floorPairIncl, Fin.ext_iff] <;> omega
+
+/-- Extension by zero along `a.floorPairIncl`: the coordinate at `e*_a`, the extension of the
+coordinates of `V_{a+1}`, and the coordinate at `e_a`. -/
+theorem extend_floorPairIncl {A : Type*} [Semiring A] [DecidableEq μ] (a : Fin ϱ)
+    (x : SplitIndex 1 {i : SplitIndex ϱ μ // (a : ℕ) + 1 ≤ splitFloor i} → A) :
+    Function.extend a.floorPairIncl x 0 = x (.inr (.inr 0)) • Pi.single (.inr (.inr a)) 1 +
+      Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 +
+        x (.inl 0) • Pi.single (.inl a) 1 := by
+  ext i
+  by_cases hi : i ∈ Set.range a.floorPairIncl
+  · obtain ⟨k, rfl⟩ := hi
+    rw [a.floorPairIncl_injective.extend_apply]
+    rcases k with c | ⟨j, hj⟩ | c
+    · rw [Subsingleton.elim c 0]
+      simp
+    · rw [floorPairIncl_inr_inl, Pi.add_apply, Pi.add_apply,
+        Subtype.val_injective.extend_apply _ _ ⟨j, hj⟩]
+      have h1 : (Pi.single (.inr (.inr a)) 1 : SplitIndex ϱ μ → A) j = 0 :=
+        Pi.single_eq_of_ne (by rintro rfl; simp at hj) _
+      have h2 : (Pi.single (.inl a) 1 : SplitIndex ϱ μ → A) j = 0 :=
+        Pi.single_eq_of_ne (by rintro rfl; simp at hj) _
+      simp [h1, h2]
+    · rw [Subsingleton.elim c 0]
+      simp
+  · rw [Function.extend_apply' _ _ _ hi]
+    rw [mem_range_floorPairIncl] at hi
+    rw [Pi.add_apply, Pi.add_apply,
+      Function.extend_val_apply' (p := fun j ↦ (a : ℕ) + 1 ≤ splitFloor j) (by omega)]
+    rcases i with c | j | c <;> simp_all [Pi.single_apply, Fin.ext_iff] <;> omega
 
 end Fin
 

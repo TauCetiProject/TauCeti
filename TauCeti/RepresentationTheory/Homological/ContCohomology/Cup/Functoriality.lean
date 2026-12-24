@@ -171,28 +171,29 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R]
   {X Y Z : TopRep.{max v w} R G} (P : TopPairing X Y Z)
 
 /-- **Naturality of the cup product in the coefficients** (NSW (1.4.2)): coefficient morphisms
-`f`, `g`, `h` intertwining the pairings `P` and `P'` satisfy
-`coeffMap h (a ⌣ b) = coeffMap f a ⌣ coeffMap g b`. -/
+`f`, `g`, `h` intertwining the pairings `P` and `P'` satisfy `Hᵐ⁺ⁿ(h) (a ⌣ b) = Hᵐ(f) a ⌣ Hⁿ(g) b`,
+writing `Hⁿ(f)` for `(continuousCohomologyFunctor R G n).map f`. -/
 theorem cup_coeffMap {X' Y' Z' : TopRep.{max v w} R G} (P' : TopPairing X' Y' Z')
     (f : X ⟶ X') (g : Y ⟶ Y') (h : Z ⟶ Z')
     (hcompat : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = P'.bil (f x) (g y)) (m n : ℕ)
     (a : continuousCohomology m X) (b : continuousCohomology n Y) :
-    ContinuousCohomology.coeffMap h (m + n) (P.cup m n a b) =
-      P'.cup m n (ContinuousCohomology.coeffMap f m a) (ContinuousCohomology.coeffMap g n b) := by
-  simp only [ContinuousCohomology.coeffMap_def]
+    (continuousCohomologyFunctor _ _ (m + n)).map h (P.cup m n a b) =
+      P'.cup m n ((continuousCohomologyFunctor _ _ m).map f a)
+        ((continuousCohomologyFunctor _ _ n).map g b) := by
+  simp only [continuousCohomologyFunctor_map]
   exact P.cup_map P' (ContinuousMonoidHom.id G) f g h hcompat m n a b
 
 /-- Naturality of the cup product in the coefficients of the right factor only: coefficient
 morphisms `g`, `h` with `h (P.bil x y) = P'.bil x (g y)` satisfy
-`coeffMap h (a ⌣ b) = a ⌣' coeffMap g b`. This is `cup_coeffMap` with `f = 𝟙 X`. -/
+`Hᵐ⁺ⁿ(h) (a ⌣ b) = a ⌣' Hⁿ(g) b`. This is `cup_coeffMap` with `f = 𝟙 X`. -/
 theorem cup_coeffMap_left_id {Y' Z' : TopRep.{max v w} R G} (P' : TopPairing X Y' Z')
     (g : Y ⟶ Y') (h : Z ⟶ Z')
     (hcompat : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = P'.bil x (g y)) (m n : ℕ)
     (a : continuousCohomology m X) (b : continuousCohomology n Y) :
-    ContinuousCohomology.coeffMap h (m + n) (P.cup m n a b) =
-      P'.cup m n a (ContinuousCohomology.coeffMap g n b) := by
+    (continuousCohomologyFunctor _ _ (m + n)).map h (P.cup m n a b) =
+      P'.cup m n a ((continuousCohomologyFunctor _ _ n).map g b) := by
   have := P.cup_coeffMap P' (𝟙 X) g h (fun x y ↦ by rw [hcompat, CategoryTheory.id_apply]) m n a b
-  rwa [ContinuousCohomology.coeffMap_id] at this
+  rwa [CategoryTheory.Functor.map_id] at this
 
 /-- Naturality of the cup product of homogeneous cochains in the coefficients of the left factor
 only: coefficient morphisms `f`, `h` with `h (P.bil x y) = P'.bil (f x) y` satisfy

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FinitePoint
 
 /-!
 # The five Weierstrass models over `𝔽₂`
@@ -62,13 +63,17 @@ equations over `𝔽₂` up to change of variables. Ellipticity is needed for th
 equation `y² = x³` also has three points. The `j`-invariant does not classify: the models `0`, `2`
 and `4` all have `j = 0`.
 
-Finally the four-point group of model `3` is cyclic: on `y² + x y = x³ + x` the point `(1, 0)` has
+Finally the point group of the `i`-th model is cyclic of order `i + 1`. Each generator is checked
+by computing its multiples with the chord and tangent formulas; in particular the four-point group
+of model `3` is cyclic and not the Klein four-group: on `y² + x y = x³ + x` the point `(1, 0)` has
 order four, with `2 • (1, 0) = (0, 0)`.
 
 ## Main definitions
 
 * `TauCeti.F2Model`: the five Weierstrass models over `ZMod 2`, indexed by `Fin 5` in increasing
   order of point count.
+* `TauCeti.F2Model.generator`: a generator of the point group of each model.
+* `TauCeti.F2Model.pointAddEquiv`: the point group of the `i`-th model is `ZMod (i + 1)`.
 
 ## Main results
 
@@ -86,13 +91,17 @@ order four, with `2 • (1, 0) = (0, 0)`.
 * `WeierstrassCurve.exists_variableChange_smul_eq_iff_pointCount_eq`: two elliptic equations
   over `ZMod 2` are related by a change of variables exactly when they have the same number of
   points.
-* `TauCeti.addOrderOf_F2Model_three_some_one_zero` and `TauCeti.isAddCyclic_F2Model_three`: the
-  point `(1, 0)` of model `3` has order four, so the four-point group of model `3` is cyclic.
+* `TauCeti.card_point_F2Model`: the point group of the `i`-th model has `i + 1` elements.
+* `TauCeti.addOrderOf_F2Model_generator`: the generator of the `i`-th model has order `i + 1`.
+* `TauCeti.isAddCyclic_point_F2Model`: the point group of every model is cyclic.
+* `TauCeti.addOrderOf_F2Model_three_some_one_zero`: the point `(1, 0)` of model `3` has order
+  four, so the four-point group is not the Klein four-group.
 
 ## References
 
 * S. Schröer, *There is no Enriques surface over the integers*, arXiv:2004.07025v3,
-  Proposition 3.3 and the table preceding it, for the five classes and their point counts.
+  Proposition 3.3 and the table preceding it, for the five classes, their point counts and their
+  cyclic point groups.
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.1, Appendix A.
 -/
 
@@ -293,7 +302,93 @@ namespace TauCeti
 
 open WeierstrassCurve
 
-/-! ### The point group of model `3` -/
+/-! ### The cyclic point groups of the five models
+
+The point group of the `i`-th model has `i + 1` elements and is cyclic. The generators are the
+point at infinity on model `0`, `(0, 0)` on models `1`, `2` and `4`, and `(1, 0)` on model `3`.
+Their multiples, up to the first return to the point at infinity, are
+
+| model | multiples of the generator |
+|-------|----------------------------|
+| 1 | `(0, 0)` |
+| 2 | `(0, 0)`, `(0, 1)` |
+| 3 | `(1, 0)`, `(0, 0)`, `(1, 1)` |
+| 4 | `(0, 0)`, `(1, 1)`, `(1, 0)`, `(0, 1)` |
+
+each computed with the chord and tangent formulas. For the prime orders `2`, `3` and `5` it
+suffices that the multiples return to the point at infinity at that step; for order four the
+doubling `2 • (1, 0) = (0, 0)` on model `3`, a point other than infinity, rules out the Klein
+four-group.
+-/
+
+/-- **The point group of the `i`-th model has `i + 1` elements.** -/
+theorem card_point_F2Model (i : Fin 5) : Nat.card (F2Model i).toAffine.Point = i + 1 := by
+  rw [← pointCount_eq_card_point, pointCount_F2Model]
+
+/-! #### Model `1`: `y² + x y = x³ + x² + x` -/
+
+/-- `(0, 0)` is a nonsingular point of `y² + x y = x³ + x² + x`. -/
+theorem nonsingular_F2Model_one_zero_zero : (F2Model 1).toAffine.Nonsingular 0 0 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_one]
+  decide
+
+/-- On `y² + x y = x³ + x² + x`, the point `(0, 0)` has order two: its tangent is vertical. -/
+theorem F2Model_one_some_zero_zero_add_self :
+    (Affine.Point.some _ _ nonsingular_F2Model_one_zero_zero +
+        Affine.Point.some _ _ nonsingular_F2Model_one_zero_zero : (F2Model 1).toAffine.Point) =
+      0 :=
+  Affine.Point.add_self_of_Y_eq <| by simp only [Affine.negY, F2Model_one]; decide
+
+/-- On `y² + x y = x³ + x² + x`, the point `(0, 0)` has order two. -/
+theorem addOrderOf_F2Model_one_some_zero_zero :
+    addOrderOf (Affine.Point.some _ _ nonsingular_F2Model_one_zero_zero :
+      (F2Model 1).toAffine.Point) = 2 :=
+  addOrderOf_eq_prime (by rw [two_nsmul, F2Model_one_some_zero_zero_add_self])
+    (Affine.Point.some_ne_zero _)
+
+/-! #### Model `2`: `y² + y = x³` -/
+
+/-- `(0, 0)` is a nonsingular point of `y² + y = x³`. -/
+theorem nonsingular_F2Model_two_zero_zero : (F2Model 2).toAffine.Nonsingular 0 0 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_two]
+  decide
+
+/-- `(0, 1)` is a nonsingular point of `y² + y = x³`. -/
+theorem nonsingular_F2Model_two_zero_one : (F2Model 2).toAffine.Nonsingular 0 1 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_two]
+  decide
+
+/-- On `y² + y = x³`, doubling `(0, 0)` gives `(0, 1)`: the tangent at `(0, 0)` is the
+horizontal line `y = 0`, which meets the curve only there. -/
+theorem F2Model_two_some_zero_zero_add_self :
+    (Affine.Point.some _ _ nonsingular_F2Model_two_zero_zero +
+        Affine.Point.some _ _ nonsingular_F2Model_two_zero_zero : (F2Model 2).toAffine.Point) =
+      Affine.Point.some _ _ nonsingular_F2Model_two_zero_one := by
+  have hy : (0 : ZMod 2) ≠ (F2Model 2).toAffine.negY 0 0 := by
+    simp only [Affine.negY, F2Model_two]
+    decide
+  rw [Affine.Point.add_of_Y_ne hy, Affine.Point.some.injEq]
+  -- the kernel evaluates the division in the slope, which `decide` cannot unfold
+  simp only [Affine.addX, Affine.addY, Affine.negAddY, Affine.negY, Affine.slope, F2Model_two]
+  decide +kernel
+
+/-- On `y² + y = x³`, the point `(0, 1)` is the negative of `(0, 0)`. -/
+theorem F2Model_two_some_zero_one_add_some_zero_zero :
+    (Affine.Point.some _ _ nonsingular_F2Model_two_zero_one +
+        Affine.Point.some _ _ nonsingular_F2Model_two_zero_zero : (F2Model 2).toAffine.Point) =
+      0 :=
+  Affine.Point.add_of_Y_eq rfl <| by simp only [Affine.negY, F2Model_two]; decide
+
+/-- On `y² + y = x³`, the point `(0, 0)` has order three. -/
+theorem addOrderOf_F2Model_two_some_zero_zero :
+    addOrderOf (Affine.Point.some _ _ nonsingular_F2Model_two_zero_zero :
+      (F2Model 2).toAffine.Point) = 3 :=
+  addOrderOf_eq_prime
+    (by rw [succ_nsmul, two_nsmul, F2Model_two_some_zero_zero_add_self,
+      F2Model_two_some_zero_one_add_some_zero_zero])
+    (Affine.Point.some_ne_zero _)
+
+/-! #### Model `3`: `y² + x y = x³ + x` -/
 
 /-- `(1, 0)` is a nonsingular point of `y² + x y = x³ + x`. -/
 theorem nonsingular_F2Model_three_one_zero : (F2Model 3).toAffine.Nonsingular 1 0 := by
@@ -302,6 +397,11 @@ theorem nonsingular_F2Model_three_one_zero : (F2Model 3).toAffine.Nonsingular 1 
 
 /-- `(0, 0)` is a nonsingular point of `y² + x y = x³ + x`. -/
 theorem nonsingular_F2Model_three_zero_zero : (F2Model 3).toAffine.Nonsingular 0 0 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_three]
+  decide
+
+/-- `(1, 1)` is a nonsingular point of `y² + x y = x³ + x`. -/
+theorem nonsingular_F2Model_three_one_one : (F2Model 3).toAffine.Nonsingular 1 1 := by
   rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_three]
   decide
 
@@ -329,6 +429,24 @@ theorem F2Model_three_some_zero_zero_add_self :
       0 :=
   Affine.Point.add_self_of_Y_eq <| by simp only [Affine.negY, F2Model_three]; decide
 
+/-- On `y² + x y = x³ + x`, adding `(1, 0)` to `(0, 0)` gives `(1, 1)`: the chord through them
+is the line `y = 0`. -/
+theorem F2Model_three_some_zero_zero_add_some_one_zero :
+    (Affine.Point.some _ _ nonsingular_F2Model_three_zero_zero +
+        Affine.Point.some _ _ nonsingular_F2Model_three_one_zero : (F2Model 3).toAffine.Point) =
+      Affine.Point.some _ _ nonsingular_F2Model_three_one_one := by
+  rw [Affine.Point.add_of_X_ne (by decide), Affine.Point.some.injEq]
+  -- the kernel evaluates the division in the slope, which `decide` cannot unfold
+  simp only [Affine.addX, Affine.addY, Affine.negAddY, Affine.negY, Affine.slope, F2Model_three]
+  decide +kernel
+
+/-- On `y² + x y = x³ + x`, the point `(1, 1)` is the negative of `(1, 0)`. -/
+theorem F2Model_three_some_one_one_add_some_one_zero :
+    (Affine.Point.some _ _ nonsingular_F2Model_three_one_one +
+        Affine.Point.some _ _ nonsingular_F2Model_three_one_zero : (F2Model 3).toAffine.Point) =
+      0 :=
+  Affine.Point.add_of_Y_eq rfl <| by simp only [Affine.negY, F2Model_three]; decide
+
 /-- On `y² + x y = x³ + x`, the point `(1, 0)` has order four. -/
 theorem addOrderOf_F2Model_three_some_one_zero :
     addOrderOf (Affine.Point.some _ _ nonsingular_F2Model_three_one_zero :
@@ -341,14 +459,161 @@ theorem addOrderOf_F2Model_three_some_one_zero :
     exact Affine.Point.some_ne_zero _
   · rw [pow_succ, pow_one, mul_nsmul, h2, two_nsmul, F2Model_three_some_zero_zero_add_self]
 
-/-- **The four-point group of `y² + x y = x³ + x` is cyclic**, generated by `(1, 0)`; it is not
-the Klein four-group. -/
-theorem isAddCyclic_F2Model_three : IsAddCyclic (F2Model 3).toAffine.Point := by
-  have hcard : Nat.card (F2Model 3).toAffine.Point = 4 := by
-    rw [← pointCount_eq_card_point, pointCount_F2Model]
-    rfl
-  have : Finite (F2Model 3).toAffine.Point := Nat.finite_of_card_ne_zero (by rw [hcard]; decide)
-  exact isAddCyclic_of_addOrderOf_eq_card _ <|
-    addOrderOf_F2Model_three_some_one_zero.trans hcard.symm
+/-! #### Model `4`: `y² + y = x³ + x²` -/
+
+/-- `(0, 0)` is a nonsingular point of `y² + y = x³ + x²`. -/
+theorem nonsingular_F2Model_four_zero_zero : (F2Model 4).toAffine.Nonsingular 0 0 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_four]
+  decide
+
+/-- `(1, 1)` is a nonsingular point of `y² + y = x³ + x²`. -/
+theorem nonsingular_F2Model_four_one_one : (F2Model 4).toAffine.Nonsingular 1 1 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_four]
+  decide
+
+/-- `(1, 0)` is a nonsingular point of `y² + y = x³ + x²`. -/
+theorem nonsingular_F2Model_four_one_zero : (F2Model 4).toAffine.Nonsingular 1 0 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_four]
+  decide
+
+/-- `(0, 1)` is a nonsingular point of `y² + y = x³ + x²`. -/
+theorem nonsingular_F2Model_four_zero_one : (F2Model 4).toAffine.Nonsingular 0 1 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_four]
+  decide
+
+/-- On `y² + y = x³ + x²`, doubling `(0, 0)` gives `(1, 1)`: the tangent at `(0, 0)` has
+slope `0`. -/
+theorem F2Model_four_some_zero_zero_add_self :
+    (Affine.Point.some _ _ nonsingular_F2Model_four_zero_zero +
+        Affine.Point.some _ _ nonsingular_F2Model_four_zero_zero : (F2Model 4).toAffine.Point) =
+      Affine.Point.some _ _ nonsingular_F2Model_four_one_one := by
+  have hy : (0 : ZMod 2) ≠ (F2Model 4).toAffine.negY 0 0 := by
+    simp only [Affine.negY, F2Model_four]
+    decide
+  rw [Affine.Point.add_of_Y_ne hy, Affine.Point.some.injEq]
+  -- the kernel evaluates the division in the slope, which `decide` cannot unfold
+  simp only [Affine.addX, Affine.addY, Affine.negAddY, Affine.negY, Affine.slope, F2Model_four]
+  decide +kernel
+
+/-- On `y² + y = x³ + x²`, adding `(0, 0)` to `(1, 1)` gives `(1, 0)`: the chord through them
+has slope `1`. -/
+theorem F2Model_four_some_one_one_add_some_zero_zero :
+    (Affine.Point.some _ _ nonsingular_F2Model_four_one_one +
+        Affine.Point.some _ _ nonsingular_F2Model_four_zero_zero : (F2Model 4).toAffine.Point) =
+      Affine.Point.some _ _ nonsingular_F2Model_four_one_zero := by
+  rw [Affine.Point.add_of_X_ne (by decide), Affine.Point.some.injEq]
+  -- the kernel evaluates the division in the slope, which `decide` cannot unfold
+  simp only [Affine.addX, Affine.addY, Affine.negAddY, Affine.negY, Affine.slope, F2Model_four]
+  decide +kernel
+
+/-- On `y² + y = x³ + x²`, adding `(0, 0)` to `(1, 0)` gives `(0, 1)`: the chord through them
+is the line `y = 0`. -/
+theorem F2Model_four_some_one_zero_add_some_zero_zero :
+    (Affine.Point.some _ _ nonsingular_F2Model_four_one_zero +
+        Affine.Point.some _ _ nonsingular_F2Model_four_zero_zero : (F2Model 4).toAffine.Point) =
+      Affine.Point.some _ _ nonsingular_F2Model_four_zero_one := by
+  rw [Affine.Point.add_of_X_ne (by decide), Affine.Point.some.injEq]
+  -- the kernel evaluates the division in the slope, which `decide` cannot unfold
+  simp only [Affine.addX, Affine.addY, Affine.negAddY, Affine.negY, Affine.slope, F2Model_four]
+  decide +kernel
+
+/-- On `y² + y = x³ + x²`, the point `(0, 1)` is the negative of `(0, 0)`. -/
+theorem F2Model_four_some_zero_one_add_some_zero_zero :
+    (Affine.Point.some _ _ nonsingular_F2Model_four_zero_one +
+        Affine.Point.some _ _ nonsingular_F2Model_four_zero_zero : (F2Model 4).toAffine.Point) =
+      0 :=
+  Affine.Point.add_of_Y_eq rfl <| by simp only [Affine.negY, F2Model_four]; decide
+
+/-- On `y² + y = x³ + x²`, the point `(0, 0)` has order five. -/
+theorem addOrderOf_F2Model_four_some_zero_zero :
+    addOrderOf (Affine.Point.some _ _ nonsingular_F2Model_four_zero_zero :
+      (F2Model 4).toAffine.Point) = 5 :=
+  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+  addOrderOf_eq_prime
+    (by rw [succ_nsmul, succ_nsmul, succ_nsmul, two_nsmul, F2Model_four_some_zero_zero_add_self,
+      F2Model_four_some_one_one_add_some_zero_zero, F2Model_four_some_one_zero_add_some_zero_zero,
+      F2Model_four_some_zero_one_add_some_zero_zero])
+    (Affine.Point.some_ne_zero _)
+
+/-! #### The five point groups -/
+
+/-- **The generator of the point group of the `i`-th model**: the point at infinity on model `0`,
+`(0, 0)` on models `1`, `2` and `4`, and `(1, 0)` on model `3`. -/
+def F2Model.generator : (i : Fin 5) → (F2Model i).toAffine.Point
+  | 0 => 0
+  | 1 => .some _ _ nonsingular_F2Model_one_zero_zero
+  | 2 => .some _ _ nonsingular_F2Model_two_zero_zero
+  | 3 => .some _ _ nonsingular_F2Model_three_one_zero
+  | 4 => .some _ _ nonsingular_F2Model_four_zero_zero
+
+/-- The generator of model `0` is the point at infinity, its only point. -/
+@[simp]
+theorem F2Model.generator_zero : F2Model.generator 0 = 0 := (rfl)
+
+/-- The generator of model `1` is `(0, 0)`. -/
+@[simp]
+theorem F2Model.generator_one :
+    F2Model.generator 1 = .some _ _ nonsingular_F2Model_one_zero_zero := (rfl)
+
+/-- The generator of model `2` is `(0, 0)`. -/
+@[simp]
+theorem F2Model.generator_two :
+    F2Model.generator 2 = .some _ _ nonsingular_F2Model_two_zero_zero := (rfl)
+
+/-- The generator of model `3` is `(1, 0)`. -/
+@[simp]
+theorem F2Model.generator_three :
+    F2Model.generator 3 = .some _ _ nonsingular_F2Model_three_one_zero := (rfl)
+
+/-- The generator of model `4` is `(0, 0)`. -/
+@[simp]
+theorem F2Model.generator_four :
+    F2Model.generator 4 = .some _ _ nonsingular_F2Model_four_zero_zero := (rfl)
+
+/-- **The generator of the `i`-th model has order `i + 1`**, the number of points. -/
+theorem addOrderOf_F2Model_generator (i : Fin 5) : addOrderOf (F2Model.generator i) = i + 1 := by
+  fin_cases i
+  · exact addOrderOf_zero
+  · exact addOrderOf_F2Model_one_some_zero_zero
+  · exact addOrderOf_F2Model_two_some_zero_zero
+  · exact addOrderOf_F2Model_three_some_one_zero
+  · exact addOrderOf_F2Model_four_some_zero_zero
+
+/-- Every point of the `i`-th model is a multiple of its generator. -/
+theorem mem_zmultiples_F2Model_generator (i : Fin 5) (P : (F2Model i).toAffine.Point) :
+    P ∈ AddSubgroup.zmultiples (F2Model.generator i) := by
+  rw [AddSubgroup.eq_top_of_card_eq (AddSubgroup.zmultiples (F2Model.generator i)) <| by
+    rw [Nat.card_zmultiples, addOrderOf_F2Model_generator, card_point_F2Model]]
+  exact AddSubgroup.mem_top P
+
+/-- **The point group of every model is cyclic**, generated by `TauCeti.F2Model.generator`. In
+particular the four-point group of model `3` is not the Klein four-group. -/
+instance isAddCyclic_point_F2Model (i : Fin 5) : IsAddCyclic (F2Model i).toAffine.Point :=
+  ⟨⟨_, mem_zmultiples_F2Model_generator i⟩⟩
+
+/-- **The point group of the `i`-th model is `ℤ / (i + 1)`**, with the generator
+`TauCeti.F2Model.generator i` sent to `1`. -/
+noncomputable def F2Model.pointAddEquiv (i : Fin 5) :
+    (F2Model i).toAffine.Point ≃+ ZMod (i + 1) :=
+  (zmodAddEquivOfGenerator (mem_zmultiples_F2Model_generator i) (card_point_F2Model i)).symm
+
+/-- The isomorphism `TauCeti.F2Model.pointAddEquiv` sends the generator to `1`. -/
+@[simp]
+theorem F2Model.pointAddEquiv_generator (i : Fin 5) :
+    F2Model.pointAddEquiv i (F2Model.generator i) = 1 :=
+  zmodAddEquivOfGenerator_symm_apply_generator _ (card_point_F2Model i)
+
+/-- The inverse of `TauCeti.F2Model.pointAddEquiv` sends the class of `n` to `n` times the
+generator. -/
+@[simp]
+theorem F2Model.pointAddEquiv_symm_intCast (i : Fin 5) (n : ℤ) :
+    (F2Model.pointAddEquiv i).symm n = n • F2Model.generator i :=
+  zmodAddEquivOfGenerator_apply_intCast _ (card_point_F2Model i) n
+
+/-- The inverse of `TauCeti.F2Model.pointAddEquiv` sends `1` to the generator. -/
+@[simp]
+theorem F2Model.pointAddEquiv_symm_one (i : Fin 5) :
+    (F2Model.pointAddEquiv i).symm 1 = F2Model.generator i :=
+  zmodAddEquivOfGenerator_apply_one _ (card_point_F2Model i)
 
 end TauCeti

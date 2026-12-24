@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.Complex.OneAddOfRealMul
+import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 

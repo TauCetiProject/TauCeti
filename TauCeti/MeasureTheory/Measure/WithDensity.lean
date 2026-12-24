@@ -37,7 +37,9 @@ price of restricting Lebesgue measure to that part and inserting the absolute de
 weight. The substitution `x = t ^ 2` on the positive half-line is the case a square-root law needs.
 
 A weight `exp ∘ g` whose exponent is bounded above almost everywhere keeps a finite measure finite.
-A weight equal to one on a measurable set leaves the mass of that set unchanged.
+A weight equal to one on a measurable set leaves the mass of that set unchanged, and a weight
+extended by zero off a null-measurable set weights the restriction to that set
+(`MeasureTheory.withDensity_indicator₀`).
 A measure restricted to a measurable set and then weighted still lives on that set.
 
 The topological support of a weighted measure is also computed: an almost-everywhere nonzero
@@ -88,6 +90,8 @@ requiring the reference measure itself to be sigma-finite.
 * `MeasureTheory.Measure.support_withDensity_ofReal`: for a measure positive on nonempty open
   sets, a continuous nonnegative real density has the same topological support as the measure it
   defines.
+* `AEMeasurable.mul_of_withDensity`: a function almost everywhere measurable for a weighted
+  measure, multiplied by the weight, is almost everywhere measurable for the reference measure.
 * `MeasureTheory.withDensity_apply_eq_self_of_eqOn_one`: a weight equal to one on a measurable set
   does not change the mass of that set.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
@@ -123,6 +127,8 @@ requiring the reference measure itself to be sigma-finite.
   along a map injective and differentiable on a measurable set.
 * `TauCeti.MeasureTheory.map_sq_withDensity_restrict_Ioi`: its instance for squaring on the
   positive half-line.
+* `MeasureTheory.integral_snd_withDensity`: integration against the second marginal after
+  weighting by a nonnegative function of the first coordinate.
 
 -/
 public section
@@ -497,6 +503,17 @@ theorem _root_.AEMeasurable.withDensity {α β : Type*} [MeasurableSpace α] [Me
     AEMeasurable f (μ.withDensity w) :=
   hf.mono_ac (withDensity_absolutelyContinuous _ _)
 
+/-- A function almost everywhere measurable for a weighted measure becomes almost everywhere
+measurable for the reference measure once multiplied by the weight. -/
+theorem _root_.AEMeasurable.mul_of_withDensity {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g (μ.withDensity f)) :
+    AEMeasurable (fun x ↦ f x * g x) μ := by
+  refine (hf.mul hg.measurable_mk.aemeasurable).congr ?_
+  filter_upwards [(ae_withDensity_iff' hf).1 hg.ae_eq_mk] with x hx
+  by_cases h : f x = 0
+  · simp [h]
+  · simp [hx h]
+
 /-- Weighting by a fixed density preserves domination of measures. -/
 @[gcongr]
 theorem withDensity_mono_measure {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
@@ -510,6 +527,17 @@ theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] 
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
     μ.withDensity f s = μ s := by
   rw [withDensity_apply _ hs, setLIntegral_congr_fun hs hf, Pi.one_def, setLIntegral_one]
+
+/-- The null-measurable version of `MeasureTheory.withDensity_indicator`: weighting `μ` by `f`
+extended by zero off a null-measurable set `s` is weighting `μ⌞s` by `f`. -/
+theorem withDensity_indicator₀ {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α}
+    (hs : NullMeasurableSet s μ) (f : α → ℝ≥0∞) :
+    μ.withDensity (s.indicator f) = (μ.restrict s).withDensity f := by
+  ext1 t ht
+  have hs' : NullMeasurableSet s (μ.restrict t) :=
+    hs.mono_ac Measure.restrict_le_self.absolutelyContinuous
+  rw [withDensity_apply _ ht, withDensity_apply _ ht, lintegral_indicator₀ hs',
+    Measure.restrict_restrict₀ hs', Measure.restrict_restrict ht, Set.inter_comm]
 
 /-- A measure is absolutely continuous with respect to itself weighted by an almost-everywhere
 positive real density: the weight `ENNReal.ofReal ∘ w` vanishes only on a null set, so weighting
@@ -599,6 +627,18 @@ theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
   funext fun x ↦ (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).1 <| congrFun
     ((withDensity_eq_iff_of_continuous (ENNReal.continuous_ofReal.comp hp)
       (ENNReal.continuous_ofReal.comp hq)).1 h) x
+
+/-- Integrating against the second marginal after weighting by a nonnegative function of
+the first coordinate. -/
+theorem integral_snd_withDensity {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
+    (m : Measure (A × B)) {g : A → ℝ} (hg : Measurable g) (hg₀ : ∀ a, 0 ≤ g a)
+    {f : B → ℝ} (hf : AEStronglyMeasurable f (m.withDensity fun p ↦ ENNReal.ofReal (g p.1)).snd) :
+    ∫ y, f y ∂(m.withDensity fun p ↦ ENNReal.ofReal (g p.1)).snd =
+      ∫ p, g p.1 * f p.2 ∂m := by
+  rw [Measure.snd, integral_map measurable_snd.aemeasurable hf,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (hg₀ _), smul_eq_mul]
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/

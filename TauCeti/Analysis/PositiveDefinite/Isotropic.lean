@@ -10,10 +10,12 @@ public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.CompletelyMonotone.Composition
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
+import TauCeti.Analysis.InnerProductSpace.RegularSimplex
 import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
 
 /-!
-# Isotropic correlation functions valid in every dimension
+# Isotropic correlation functions
 
 A function `φ` on `[0, ∞)` is an *isotropic correlation function on `ℝ^d`* if it is continuous
 on `[0, ∞)`, `φ(0) = 1`, and `x ↦ φ(‖x‖)` is positive definite on `ℝ^d`; these functions form
@@ -27,6 +29,12 @@ This applies to every continuous completely monotone `φ` with `φ(0) = 1`, sinc
 Bernstein function, and to the powered exponential `e^{-c|t|^α}` (`c ≥ 0`) and the generalized
 Cauchy family `(1 + |t|^α)^{-β/α}` (`β ≥ 0`) for `0 < α ≤ 2`, since `t^{α/2}` is a Bernstein
 function for `α ≤ 2`.
+
+In a fixed dimension, positive definiteness on finitely many points already bounds a member of
+`Φ_d` from below. The `d + 1` vertices of a regular simplex with edge `t` give `φ(t) ≥ -1/d`. A
+value `φ(t₀) = 1` at `t₀ > 0` means perfect correlation at distance `t₀`, which makes every vector
+of norm `t₀` a period of `φ(‖·‖)`; for `d ≥ 2`, isosceles triangles then propagate the value `1`
+to every distance, so `φ ≡ 1`. The correlation `cos ∈ Φ_1` shows that `d ≥ 2` is needed.
 
 ## Main definitions
 
@@ -42,6 +50,9 @@ function for `α ≤ 2`.
   with `φ(0) = 1` lies in `Φ_∞`.
 * `TauCeti.exp_neg_rpow_mem_isotropicClassInf`: the powered exponential family.
 * `TauCeti.cauchyType_mem_isotropicClassInf`: the generalized Cauchy family.
+* `TauCeti.neg_inv_le_of_mem_isotropicClass`: the simplex bound `φ ≥ -1/d` for `φ ∈ Φ_d`.
+* `TauCeti.eq_one_of_mem_isotropicClass`: for `d ≥ 2`, a member of `Φ_d` equal to `1` at some
+  `t₀ > 0` is identically `1` on `[0, ∞)`.
 
 ## References
 
@@ -51,6 +62,9 @@ function for `α ≤ 2`.
   the American Statistical Association 97 (2002), (9), p. 593.
 * J.-P. Chilès and P. Delfiner, *Geostatistics: Modeling Spatial Uncertainty*, 2nd ed., Wiley,
   2012, pp. 72–73.
+* B. Matérn, *Spatial Variation*, 2nd ed., Lecture Notes in Statistics 36, Springer, 1986, p. 13.
+* R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer, 2007, Theorem 5.7.1,
+  p. 115.
 
 The definitions and the completely monotone members follow `MSSS/RandomFields/Isotropic.lean`
 (`MSSS.isotropicClass`, `MSSS.isotropicClassInf`,
@@ -64,6 +78,7 @@ public section
 noncomputable section
 
 open Set
+open scoped ComplexOrder
 
 namespace TauCeti
 
@@ -151,5 +166,86 @@ theorem cauchyType_mem_isotropicClassInf {α β : ℝ} (hα₀ : 0 ≤ α) (hα�
   · rcases hα₀.eq_or_lt with rfl | hα
     · simp
     · simp [Real.zero_rpow hα.ne']
+
+/-! ### Lower bounds in a fixed dimension -/
+
+/-- **The simplex bound** (Matérn, p. 13; Adler–Taylor, Theorem 5.7.1): a member of `Φ_d`,
+`d ≥ 1`, is at least `-1/d` on `[0, ∞)`. The `d + 1` vertices of a regular simplex with edge `t`
+in `ℝ^d` give `(d + 1)(1 + d φ(t)) ≥ 0`. -/
+theorem neg_inv_le_of_mem_isotropicClass {d : ℕ} (hd : 1 ≤ d) {φ : ℝ → ℝ}
+    (hφ : φ ∈ isotropicClass d) {t : ℝ} (ht : 0 ≤ t) : -(d : ℝ)⁻¹ ≤ φ t := by
+  obtain ⟨x, hx⟩ := EuclideanSpace.exists_pairwise_dist_eq d ht
+  have hdist (i j : Fin (d + 1)) :
+      (φ ‖x i - x j‖ : ℂ) = φ t + if i = j then 1 - (φ t : ℂ) else 0 := by
+    split_ifs with hij
+    · simp [hij, hφ.2.1]
+    · rw [← dist_eq_norm, hx hij, add_zero]
+  -- With all coefficients `1`, the quadratic form at the vertices is `(d + 1)(1 + d φ(t))`.
+  have hsum : (0 : ℂ) ≤ (((d + 1) * (1 + d * φ t) : ℝ) : ℂ) := by
+    convert hφ.2.2.sum_nonneg (fun _ ↦ (1 : ℂ)) x using 1
+    simp only [hdist, map_one, mul_one, one_mul, Finset.sum_add_distrib, Finset.sum_ite_eq,
+      Finset.mem_univ, ite_true, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
+    push_cast
+    ring
+  have h₁ : 0 ≤ 1 + d * φ t :=
+    (mul_nonneg_iff_of_pos_left (by positivity : (0 : ℝ) < d + 1)).1
+      (Complex.zero_le_real.1 hsum)
+  calc -(d : ℝ)⁻¹ = -1 / d := by rw [neg_div, one_div]
+    _ ≤ φ t := (div_le_iff₀' (by exact_mod_cast hd)).2 (by linarith)
+
+/-- Perfect correlation at distance `a` in dimension `d ≥ 2` gives `φ = 1` on `[0, 2a]`:
+every `y` with `‖y‖ = a` is a period of `φ(‖·‖)`, and the isosceles triangle with legs `a` and base
+`r ≤ 2a` gives `φ(r) = φ(a)`. -/
+private theorem eq_one_of_mem_isotropicClass_of_le_two_mul {d : ℕ} (hd : 2 ≤ d) {φ : ℝ → ℝ}
+    (hφ : φ ∈ isotropicClass d) {a : ℝ} (hφa : φ a = 1) {r : ℝ} (hr₀ : 0 ≤ r)
+    (hr : r ≤ 2 * a) : φ r = 1 := by
+  have ha : 0 ≤ a := by linarith
+  set e : Fin d → EuclideanSpace ℝ (Fin d) := fun i ↦ EuclideanSpace.single i 1
+  have ho : Orthonormal ℝ e := EuclideanSpace.orthonormal_single
+  have h01 : (⟨0, by omega⟩ : Fin d) ≠ ⟨1, by omega⟩ := by simp [Fin.ext_iff]
+  have hnorm (u w : ℝ) :
+      ‖u • e ⟨0, by omega⟩ + w • e ⟨1, by omega⟩‖ = √(u ^ 2 + w ^ 2) := by
+    have := norm_smul_add_smul_sq (𝕜 := ℝ) (by simpa using ho.2 h01) u w
+    rw [← Real.sqrt_sq (norm_nonneg _)]
+    simpa [ho.1] using congrArg Real.sqrt this
+  set h := √(a ^ 2 - (r / 2) ^ 2)
+  have hh : h ^ 2 = a ^ 2 - (r / 2) ^ 2 := Real.sq_sqrt (by nlinarith)
+  -- the apex `z` and the leg `y` of the isosceles triangle `0, z, z + y = r e₀`
+  set z := (r / 2) • e ⟨0, by omega⟩ + h • e ⟨1, by omega⟩
+  set y := (r / 2) • e ⟨0, by omega⟩ + (-h) • e ⟨1, by omega⟩
+  have hz : ‖z‖ = a := by
+    rw [hnorm, hh]
+    simpa using Real.sqrt_sq ha
+  have hy : ‖y‖ = a := by
+    rw [hnorm, neg_sq, hh]
+    simpa using Real.sqrt_sq ha
+  have hzy : z + y = r • e ⟨0, by omega⟩ + (0 : ℝ) • e ⟨1, by omega⟩ := by
+    simp only [z, y, zero_smul, add_zero, neg_smul]
+    rw [add_add_add_comm, ← add_smul, add_halves, add_neg_cancel, add_zero]
+  have hper := hφ.2.2.periodic (h := y) (by simp [hy, hφa, hφ.2.1])
+  have := hper z
+  simp only at this
+  rw [hzy, hnorm, hz] at this
+  simpa [Real.sqrt_sq hr₀, hφa] using this
+
+/-- **Rigidity** (Matérn, p. 13): for `d ≥ 2`, a member of `Φ_d` with `φ(t₀) = 1` at some
+`t₀ > 0` is identically `1` on `[0, ∞)`. Perfect correlation at a distance `a > 0` forces
+`φ = 1` on `[0, 2a]`, and doubling the distance reaches every `t ≥ 0`. For `d = 1` the
+correlation `cos` is a counterexample at `t₀ = 2π`. -/
+theorem eq_one_of_mem_isotropicClass {d : ℕ} (hd : 2 ≤ d) {φ : ℝ → ℝ}
+    (hφ : φ ∈ isotropicClass d) {t₀ : ℝ} (ht₀ : 0 < t₀) (h1 : φ t₀ = 1) :
+    ∀ t, 0 ≤ t → φ t = 1 := by
+  have hpow (n : ℕ) : φ (2 ^ n * t₀) = 1 := by
+    induction n with
+    | zero => simpa using h1
+    | succ n ih =>
+      exact eq_one_of_mem_isotropicClass_of_le_two_mul hd hφ ih (by positivity)
+        (by rw [pow_succ]; linarith)
+  intro t ht
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (t / t₀) one_lt_two
+  refine eq_one_of_mem_isotropicClass_of_le_two_mul hd hφ (hpow n) ht ?_
+  have := (div_lt_iff₀ ht₀).1 hn
+  nlinarith [pow_pos (two_pos : (0 : ℝ) < 2) n]
 
 end TauCeti

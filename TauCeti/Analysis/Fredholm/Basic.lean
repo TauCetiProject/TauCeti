@@ -62,6 +62,10 @@ intended throughout.
   `ContinuousLinearMap.FredholmPackage.quasiInverse` of a Fredholm package of `T` satisfies
   `T ∘L pkg.quasiInverse ∘L T = T`. Mathlib's `ContinuousLinearMap.FredholmPackage.isQuasiInverse`
   only says that it inverts `T` up to maps of finite rank.
+* `ContinuousLinearMap.FredholmPackage.isTopCompl_ker_decDom_X₁`,
+  `ContinuousLinearMap.FredholmPackage.isTopCompl_decCodom_X₀_range`: the essential domain summand
+  of a Fredholm package of `T` is a topological complement of the kernel of `T`, and the range of
+  `T` is a topological complement of the inessential codomain summand.
 * `ContinuousLinearMap.IsFredholm.restrictScalars`: a Fredholm operator over `𝕜'` stays Fredholm
   over a subfield `𝕜` with `𝕜'` finite-dimensional over `𝕜`; for instance, the realification of
   a complex Fredholm operator is Fredholm. Its index is computed by
@@ -280,6 +284,20 @@ theorem apply_quasiInverse_apply (pkg : FredholmPackage T) (x : E) :
 @[simp]
 theorem comp_quasiInverse_comp (pkg : FredholmPackage T) : T ∘L pkg.quasiInverse ∘L T = T :=
   ext pkg.apply_quasiInverse_apply
+
+/-- The essential domain summand of a Fredholm package of `T` is a topological complement of the
+kernel of `T`. -/
+theorem isTopCompl_ker_decDom_X₁ [ContinuousSub E] (pkg : FredholmPackage T) :
+    T.ker.IsTopCompl pkg.decDom.X₁ := by
+  rw [pkg.ker_eq]
+  exact pkg.decDom.isTopCompl.symm
+
+/-- The inessential codomain summand of a Fredholm package of `T` is a topological complement of
+the range of `T`. -/
+theorem isTopCompl_decCodom_X₀_range [ContinuousSub F] (pkg : FredholmPackage T) :
+    pkg.decCodom.X₀.IsTopCompl T.range := by
+  rw [pkg.range_eq]
+  exact pkg.decCodom.isTopCompl.symm
 
 end FredholmPackage
 

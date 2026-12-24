@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
+import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
@@ -13,8 +14,11 @@ public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.HomCongr
+public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Sites.LeftExact
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.CategoryTheory.Sites.LocallyBijective
+import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # The relative Picard fppf sheaf
@@ -33,9 +37,14 @@ component, require additional geometric input.
   an additive commutative group;
 * `TauCeti.AlgebraicGeometry.relativePicardAddPresheafMk`: the canonical section represented by
   a line-bundle class;
+* `TauCeti.AlgebraicGeometry.relativePicardGrpPresheaf`: the relative Picard presheaf with values
+  in groups, and `TauCeti.AlgebraicGeometry.relativePicardAddPresheafForgetIso`, which identifies
+  its underlying presheaf of sets with that of the additive one;
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheaf`: its fppf sheafification;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf`: the canonical map from
   `T ↦ Pic(X_T) / Pic(T)` to the relative Picard fppf sheaf;
+* `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem`: two
+  classes have the same image exactly when their equalizer sieve is fppf covering;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheafOfMul`: the same map on the relative Picard
   presheaf written multiplicatively;
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafHomEquiv`: the universal property of the
@@ -76,12 +85,47 @@ theorem relativePicardAddPresheaf_eq :
     relativePicardAddPresheaf f = relativePicardPresheaf f ⋙ CommGrpCat.toAddCommGrp := by
   rw [relativePicardAddPresheaf]
 
+/-- The relative Picard presheaf with values in groups, forgetting commutativity. -/
+abbrev relativePicardGrpPresheaf : (Over S)ᵒᵖ ⥤ GrpCat.{u + 1} :=
+  relativePicardPresheaf f ⋙ forget₂ CommGrpCat GrpCat
+
+/-- The additive relative Picard presheaf and the group-valued relative Picard presheaf have the
+same underlying presheaf of sets. -/
+def relativePicardAddPresheafForgetIso :
+    relativePicardAddPresheaf f ⋙ forget AddCommGrpCat ≅
+      relativePicardGrpPresheaf f ⋙ forget GrpCat :=
+  Functor.isoWhiskerRight (eqToIso (relativePicardAddPresheaf_eq f)) _ ≪≫
+    NatIso.ofComponents (fun T ↦ Equiv.toIso
+      (Additive.toMul (α := (relativePicardPresheaf f).obj T))) (fun _ ↦ rfl)
+
+/-- The values of the relative Picard presheaf of a morphism of schemes in universe `u` are
+`u`-small. -/
+instance small_relativePicardGrpPresheaf :
+    FunctorToTypes.Small.{u} (relativePicardGrpPresheaf f ⋙ forget GrpCat) := fun T ↦
+  small_of_surjective (β := (relativePicardPresheaf f).obj T) QuotientGroup.mk_surjective
+
 /-- The section of the additive relative Picard presheaf represented by a line-bundle class. -/
 def relativePicardAddPresheafMk (T : (Over S)ᵒᵖ)
     (a : LineBundleClass (pullback T.unop.hom f)) : (relativePicardAddPresheaf f).obj T :=
   by
     unfold relativePicardAddPresheaf
     exact Additive.ofMul (QuotientGroup.mk a)
+
+/-- `relativePicardAddPresheafForgetIso` sends the additive section represented by a line-bundle
+class to the relative Picard class of that line-bundle class. -/
+lemma relativePicardAddPresheafForgetIso_hom_app_mk (T : (Over S)ᵒᵖ)
+    (a : LineBundleClass (pullback T.unop.hom f)) :
+    (relativePicardAddPresheafForgetIso f).hom.app T (relativePicardAddPresheafMk f T a) =
+      (QuotientGroup.mk a : (relativePicardPresheaf f).obj T) :=
+  (rfl)
+
+/-- The inverse of `relativePicardAddPresheafForgetIso` sends the relative Picard class of a
+line-bundle class to the additive section it represents. -/
+lemma relativePicardAddPresheafForgetIso_inv_app_mk (T : (Over S)ᵒᵖ)
+    (a : LineBundleClass (pullback T.unop.hom f)) :
+    (relativePicardAddPresheafForgetIso f).inv.app T
+      (QuotientGroup.mk a : (relativePicardPresheaf f).obj T) = relativePicardAddPresheafMk f T a :=
+  (rfl)
 
 /-- Transport along `relativePicardAddPresheaf_eq` sends a represented additive section to the
 corresponding multiplicative class, written additively. -/
@@ -348,6 +392,17 @@ instance isLocallyInjective_relativePicardToFppfSheaf :
     Presheaf.IsLocallyInjective (Scheme.fppfTopology.over S) (relativePicardToFppfSheaf f) := by
   rw [relativePicardToFppfSheaf_eq]
   infer_instance
+
+/-- Two relative Picard classes have the same image in the fppf sheafification exactly when
+they agree fppf locally on the test scheme. -/
+theorem relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem {T : Over S}
+    (a b : (relativePicardAddPresheaf f).obj (op T)) :
+    (relativePicardToFppfSheaf f).app (op T) a =
+        (relativePicardToFppfSheaf f).app (op T) b ↔
+      Presheaf.equalizerSieve a b ∈ Scheme.fppfTopology.over S T :=
+  Presheaf.app_eq_iff_equalizerSieve_mem (Scheme.fppfTopology.over S)
+    (relativePicardToFppfSheaf f)
+    ((relativePicardFppfSheaf f).isSheaf_obj_comp (forget AddCommGrpCat)).isSeparated a b
 
 /-- Every section of the relative Picard fppf sheaf is fppf-locally represented by a section
 of the relative Picard presheaf. -/

@@ -15,6 +15,7 @@ import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.ZMod.LocalRing
+import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -49,6 +50,9 @@ cleared. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinit
 * `Matrix.natCard_SL_zmod_eq_prod_factorization`: the order of `SL n (ℤ/N)` as a product over the
   prime powers exactly dividing `N`.
 * `TauCeti.natCard_SL_fin_two`, `TauCeti.natCard_SL_fin_two_zmod`: `|SL₂(𝔽_q)| = q (q² - 1)`.
+* `TauCeti.not_sq_dvd_natCard_SL_fin_two_zmod`: `p²` does not divide `|SL₂(𝔽_p)|`.
+* `Subgroup.index_SL_fin_two_of_natCard_eq`: a subgroup of `SL₂(𝔽_q)` of order `q` has index
+  `q² - 1`.
 * `TauCeti.natCard_SL_fin_two_zmod_prime_pow`: `|SL₂(ℤ/p^kℤ)| = p^(3k - 2) (p² - 1)` for `1 ≤ k`.
 * `TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors`: `|SL₂(ℤ/N)| = N³ ∏_{p ∣ N} (1 - 1/p²)`.
 
@@ -171,6 +175,13 @@ theorem natCard_SL_fin_two_zmod (p : ℕ) [Fact p.Prime] :
     Nat.card SL(2, ZMod p) = p * (p ^ 2 - 1) := by
   rw [natCard_SL_fin_two, Nat.card_zmod]
 
+/-- `p ^ 2` does not divide `|SL₂(𝔽_p)| = p (p ^ 2 - 1)`. -/
+theorem not_sq_dvd_natCard_SL_fin_two_zmod (p : ℕ) [Fact p.Prime] :
+    ¬ p ^ 2 ∣ Nat.card SL(2, ZMod p) := by
+  have hp : p.Prime := Fact.out
+  rw [natCard_SL_fin_two_zmod, pow_two p, Nat.mul_dvd_mul_iff_left hp.pos, ← pow_two]
+  exact hp.coprime_iff_not_dvd.1 (Nat.coprime_pow_sub_one hp.ne_zero two_ne_zero)
+
 /-- **The order of `SL₂(ℤ/p^kℤ)`** for a prime `p` and `1 ≤ k` is `p ^ (3 * k - 2) * (p ^ 2 - 1)`.
 -/
 theorem natCard_SL_fin_two_zmod_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
@@ -200,3 +211,14 @@ theorem natCard_SL_fin_two_zmod_mul_prod_primeFactors (N : ℕ) :
   ring
 
 end TauCeti
+
+namespace Subgroup
+
+/-- Every subgroup of `SL₂(𝔽_q)` whose order is `q` has index `q ^ 2 - 1`. -/
+theorem index_SL_fin_two_of_natCard_eq {F : Type*} [Field F] [Finite F] (H : Subgroup SL(2, F))
+    (hH : Nat.card H = Nat.card F) : H.index = Nat.card F ^ 2 - 1 := by
+  have h := H.index_mul_card
+  rw [hH, TauCeti.natCard_SL_fin_two] at h
+  exact Nat.eq_of_mul_eq_mul_right Nat.card_pos (by rw [h, mul_comm])
+
+end Subgroup
