@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PatternRace.Race
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -75,27 +76,14 @@ private def blockSpells (X : ℕ → Ω → α) (w : List α) (r : ℕ) : Set Ω
 private def noBlockSpells (X : ℕ → Ω → α) (w : List α) (r : ℕ) : Set Ω :=
   ⋂ r' ∈ Finset.range r, (blockSpells X w r')ᶜ
 
-/-- The blocks of `L` consecutive draws are pairwise disjoint. -/
-private theorem pairwise_disjoint_block (L : ℕ) :
-    Pairwise (Function.onFun Disjoint fun r : ℕ ↦ Set.Ico (r * L) (r * L + L)) := by
-  -- Of two different blocks, the earlier one ends before the later one starts.
-  have key : ∀ {r r' : ℕ}, r < r' → r * L + L ≤ r' * L := fun hr ↦ by
-    simpa [Nat.succ_mul] using Nat.mul_le_mul_right L (Nat.succ_le_of_lt hr)
-  intro r r' hr
-  refine Set.disjoint_left.2 fun n hn hn' ↦ ?_
-  rw [Set.mem_Ico] at hn hn'
-  rcases Nat.lt_or_gt_of_ne hr with hr | hr
-  · have := key hr
-    omega
-  · have := key hr
-    omega
-
 /-- If the `r`-th block spells `w`, then `w` is a suffix of the word seen at the end of that
 block. -/
 private theorem isSuffix_observed_of_mem_blockSpells {w : List α} {r : ℕ} {ω : Ω} (h : List α)
     (hω : ω ∈ blockSpells X w r) : w <:+ observed h X ω (r * w.length + w.length) := by
   have hblock : (List.ofFn fun k : Fin w.length ↦ X (r * w.length + k) ω) = w :=
-    (congrArg List.ofFn (funext (Set.mem_iInter.1 hω))).trans List.ofFn_getElem
+    (congrArg List.ofFn (funext fun k ↦
+      Set.mem_singleton_iff.1 (Set.mem_preimage.1 (Set.mem_iInter.1 hω k)))).trans
+      List.ofFn_getElem
   rw [observed_add, hblock]
   exact List.suffix_append _ _
 
@@ -118,8 +106,8 @@ private theorem setOf_lt_raceTime_subset_noBlockSpells (hne : A i ≠ []) (j : �
   intro ω hω
   simp only [noBlockSpells, Set.mem_iInter, Finset.mem_range, Set.mem_compl_iff]
   intro r hr hmem
-  have hle : r * (A i).length + (A i).length ≤ j * (A i).length := by
-    simpa [Nat.succ_mul] using Nat.mul_le_mul_right (A i).length (Nat.succ_le_of_lt hr)
+  have hle : r * (A i).length + (A i).length ≤ j * (A i).length :=
+    Nat.add_one_mul r _ ▸ Nat.mul_le_mul_right _ hr
   exact (raceTime_le_of_mem_blockSpells hne hmem).not_gt
     (lt_of_le_of_lt (Nat.cast_le.2 hle) hω)
 
@@ -198,8 +186,13 @@ private theorem measure_blockSpells (hX : IsIIDLetters P X μ) (w : List α) (r 
 private theorem measure_noBlockSpells (hX : IsIIDLetters P X μ) (w : List α) (r : ℕ) :
     P (noBlockSpells X w r) = (1 - (w.map fun a ↦ μ {a}).prod) ^ r := by
   have := hX.isProbabilityMeasure
-  have hind := hX.indep.iIndep_blockSigma (fun _ n _ ↦ hX.measurable n)
-    (pairwise_disjoint_block w.length)
+  -- The blocks `[r L, (r + 1) L)` are pairwise disjoint.
+  have hdisj : Pairwise (Function.onFun Disjoint fun r : ℕ ↦
+      Set.Ico (r * w.length) (r * w.length + w.length)) := by
+    simpa only [Order.succ_eq_add_one, Nat.add_one_mul] using
+      Monotone.pairwise_disjoint_on_Ico_succ (f := fun r : ℕ ↦ r * w.length)
+        fun _ _ h ↦ Nat.mul_le_mul_right _ h
+  have hind := hX.indep.iIndep_blockSigma (fun _ n _ ↦ hX.measurable n) hdisj
   rw [noBlockSpells,
     hind.meas_biInter fun r' _ ↦ (measurableSet_blockSigma_blockSpells w r').compl]
   simp only [prob_compl_eq_one_sub (measurableSet_blockSpells hX.measurable w _),
