@@ -59,6 +59,15 @@ theorem wedge_ιMulti (u : Fin k → M) (v : Fin l → M) :
   apply Subtype.ext
   simp only [coe_wedge, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_mul_ιMulti]
 
+/-- The wedge product of two vectors, viewed in degree one, is their exterior product. -/
+@[simp]
+theorem wedge_oneEquiv_symm_oneEquiv_symm (x y : M) :
+    wedge R M 1 1 ((oneEquiv R M).symm x) ((oneEquiv R M).symm y) = ιMulti R 2 ![x, y] := by
+  rw [oneEquiv_symm_apply, oneEquiv_symm_apply, wedge_ιMulti]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
+
 /-- The wedge of two disjoint exterior basis vectors is the basis vector of their union after
 multiplying the first vector by the shuffle sign. The result is viewed in the exterior algebra to
 allow any degree indexing the union. -/

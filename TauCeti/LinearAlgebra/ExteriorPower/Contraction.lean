@@ -63,19 +63,14 @@ private theorem contraction_pairing_coordinate (hM : finrank R M = 2) (vol : ⋀
     have h := (b.sum_repr v).symm
     rw [Fin.sum_univ_two] at h
     exact h
-  have hw (x y : M) : wedge R M 1 1 ((oneEquiv R M).symm x) ((oneEquiv R M).symm y) =
-      ιMulti R 2 ![x, y] := by
-    rw [oneEquiv_symm_apply, oneEquiv_symm_apply, wedge_ιMulti]
-    congr 1
-    funext i
-    fin_cases i <;> rfl
   have hb : (fun i : Fin 2 ↦ b i) = ![b 0, b 1] := by
     funext i
     fin_cases i <;> rfl
   rw [hv]
   simp only [map_add, map_sub, map_smul, LinearMap.add_apply,
     LinearMap.smul_apply, smul_eq_mul]
-  simp only [hw, ιMulti_two_self, map_zero, ιMulti_two_swap (b 0) (b 1), map_neg]
+  simp only [wedge_oneEquiv_symm_oneEquiv_symm, ιMulti_two_self, map_zero,
+    ιMulti_two_swap (b 0) (b 1), map_neg]
   rw [← hb]
   linear_combination ((b.repr v) 0 * f (b 0) + (b.repr v) 1 * f (b 1)) * hc
 
@@ -124,6 +119,16 @@ theorem contractTwoEquiv_exteriorPowerFinrankEquiv (hkl : 1 + 1 = finrank R M)
     rw [LinearEquiv.symm_apply_eq, LinearEquiv.trans_apply, hs,
       b.exteriorPowerFinrankEquiv_apply_ιMulti_family]
   rw [contractTwoEquiv_apply, hvol, contract_oneEquiv_symm_ιMulti_two]
+
+/-- **Coordinates of the inverse volume contraction.** For the volume of a basis `b₀, b₁`, the
+vector `x₀ b₀ + x₁ b₁` is the contraction of the covector `x₁ b₀* - x₀ b₁*`. -/
+theorem contractTwoEquiv_symm_exteriorPowerFinrankEquiv (hkl : 1 + 1 = finrank R M)
+    (b : Basis (Fin 2) R M) (x : M) :
+    (contractTwoEquiv hkl b.exteriorPowerFinrankEquiv).symm x =
+      b.repr x 1 • b.coord 0 - b.repr x 0 • b.coord 1 := by
+  rw [LinearEquiv.symm_apply_eq, contractTwoEquiv_exteriorPowerFinrankEquiv]
+  conv_lhs => rw [← b.sum_repr x, Fin.sum_univ_two]
+  simp [add_comm]
 
 /-- Inverse contraction pairs a vector with another vector by their wedge. -/
 @[simp]
