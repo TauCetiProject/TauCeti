@@ -127,9 +127,10 @@ section
 
 variable {k n : Type*} [CommRing k] [IsReduced k] [CharP k p] [Fintype n] [DecidableEq n]
 
-/-- In dimension at most `p`, every protected inertia element acts with order dividing `p`. -/
+/-- In dimension at most `p ^ r`, protected inertia elements act with order dividing `p ^ r`. -/
 theorem pow_eq_one {G : Type*} [Group G] {ρ : G →* GL n k} {I : Subgroup G}
-    (h : ρ.IsProtectedAt I) (hn : Fintype.card n ≤ p) (σ : G) (hσ : σ ∈ I) : ρ σ ^ p = 1 :=
+    (h : ρ.IsProtectedAt I) {r : ℕ} (hn : Fintype.card n ≤ p ^ r) (σ : G) (hσ : σ ∈ I) :
+    ρ σ ^ p ^ r = 1 :=
   pow_eq_one_of_isNilpotent_sub_one (h.isNilpotent_sub_one σ hσ) hn
 
 variable {ρ : Field.absoluteGaloisGroup K →* GL n k}
@@ -140,12 +141,9 @@ include h hc hp hn
 
 /-- Away from the residue characteristic, the inertia image of a locally constant
 protected representation of dimension at most `p` has order exactly `p`. -/
-theorem natCard_map_inertiaSubgroup : Nat.card ((inertiaSubgroup K).map ρ) = p := by
-  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
-  have ht := topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ
-  rw [map_inertiaSubgroup_eq_zpowers_of_pow_eq_one hc hp 1 (by simpa using h.pow_eq_one hn) ht,
-    Nat.card_zpowers]
-  exact orderOf_eq_of_pow_eq_one_on_inertiaSubgroup hc hp (h.pow_eq_one hn) h.not_le_ker hτ
+theorem natCard_map_inertiaSubgroup : Nat.card ((inertiaSubgroup K).map ρ) = p :=
+  natCard_map_inertiaSubgroup_of_pow_eq_one hc hp
+    (by simpa only [pow_one] using h.pow_eq_one (r := 1) (by simpa using hn)) h.not_le_ker
 
 /-- For a locally constant representation of dimension at most `p` away from the
 residue characteristic, protection survives restriction precisely at ramification index
@@ -157,7 +155,8 @@ theorem comp_absoluteGaloisGroupExtend_iff
     (ρ.comp (absoluteGaloisGroupExtend K L ι)).IsProtectedAt (inertiaSubgroup L) ↔
       ¬ p ∣ ramificationIndex K L := by
   rw [isProtectedAt_iff, inertiaSubgroup_le_ker_comp_absoluteGaloisGroupExtend_iff_dvd
-    ι hc hp (h.pow_eq_one hn) h.not_le_ker]
+    ι hc hp (by simpa only [pow_one] using h.pow_eq_one (r := 1) (by simpa using hn))
+      h.not_le_ker]
   exact and_iff_left fun σ hσ ↦ h.isNilpotent_sub_one _
     ((absoluteGaloisGroupExtend_mem_inertiaSubgroup_iff ι).2 hσ)
 
@@ -169,9 +168,8 @@ variable {k : Type*} [Field k] [CharP k p] {ρ : Field.absoluteGaloisGroup K →
 
 include h in
 private theorem pow_eq_one_fin_two :
-    ∀ σ ∈ inertiaSubgroup K, ρ σ ^ p ^ 1 = 1 := by
-  rw [pow_one]
-  exact h.pow_eq_one (by simpa using (Fact.out : p.Prime).two_le)
+    ∀ σ ∈ inertiaSubgroup K, ρ σ ^ p ^ 1 = 1 :=
+  h.pow_eq_one (by simpa using (Fact.out : p.Prime).two_le)
 
 include h hc hp
 

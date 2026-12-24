@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Commute.Single
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 
 /-!
@@ -32,14 +33,8 @@ theorem isConj_upperRightHom_one_of_isNilpotent_sub_one
     (hg : IsNilpotent (g.val - 1)) (hne : g ≠ 1) : IsConj g (upperRightHom 1) := by
   have hns : g.val ∉ Set.range (Matrix.scalar (Fin 2)) := by
     rintro ⟨a, ha⟩
-    have hi : Function.Injective (Matrix.scalar (Fin 2) (α := k)) :=
-      fun _ _ ↦ Matrix.scalar_inj.mp
-    have hz : IsNilpotent (a - 1) := (IsNilpotent.map_iff hi).mp (by
-      rw [map_sub, ha, map_one]
-      exact hg)
-    apply hne
-    apply Units.ext
-    rw [← ha, sub_eq_zero.mp (isNilpotent_iff_eq_zero.mp hz), map_one, Units.val_one]
+    exact hne (Units.ext (Matrix.eq_one_of_isNilpotent_sub_one_of_commute_single hg
+      fun i j _ ↦ ha ▸ (Matrix.scalar_commute a (Commute.all a) _).symm))
   have hc := Matrix.charpoly_add_of_commute_of_isNilpotent (Commute.one_left _) hg
   rw [add_sub_cancel, charpoly_eq_charpoly_iff_fin_two] at hc
   have hu : upperRightHom (1 : k) = TauCeti.jordanGL 1 1 := by

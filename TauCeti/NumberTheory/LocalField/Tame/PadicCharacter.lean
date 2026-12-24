@@ -132,10 +132,12 @@ theorem topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top
     (Subgroup.zpowers (inertiaPadicTameCharacter K hℓ τ)).topologicalClosure = ⊤ := by
   have : NeZero ℓ := ⟨ne_zero_of_coprime_ringChar hℓ⟩
   let t := PrimeToPTateModule.toPadicTateTwist (E := AlgebraicClosure K) ℓ hℓ
-  have hs : Function.Surjective t.toMonoidHom :=
-    Function.Surjective.of_comp (g := inertiaTameCharacter K)
-      (inertiaPadicTameCharacter_surjective K hℓ)
+  have hs : Function.Surjective t.toMonoidHom := by
+    intro y
+    obtain ⟨σ, hσ⟩ := inertiaPadicTameCharacter_surjective K hℓ y
+    exact ⟨inertiaTameCharacter K σ, (inertiaPadicTameCharacter_apply σ).symm.trans hσ⟩
   have ht := hs.denseRange.topologicalClosure_map_subgroup t.continuous hτ
+  rw [inertiaPadicTameCharacter_apply]
   rwa [MonoidHom.map_zpowers] at ht
 
 /-- **The kernel of the `ℓ`-adic tame character**: `σ ∈ I_K` has trivial `ℓ`-adic tame character

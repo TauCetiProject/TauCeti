@@ -280,6 +280,17 @@ theorem absoluteGaloisGroupExtend_apply_separableClosureRingEquiv
   rw [absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupExtend]
   exact galoisSubgroupEquiv_apply_separableClosureRingEquiv K L σ _ x
 
+/-- On the image of a separable element in the algebraic closure, the extended automorphism
+acts by transporting the original action along the identification of separable closures. -/
+theorem absoluteGaloisGroupExtend_apply_coe_separableClosureRingEquiv
+    (τ : Field.absoluteGaloisGroup L) (z : SeparableClosure L) :
+    DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (absoluteGaloisGroupExtend K L σ τ)
+        (separableClosureRingEquiv K L σ z : AlgebraicClosure K) =
+      (separableClosureRingEquiv K L σ (absoluteGaloisGroupRestrictEquiv L τ z) :
+        AlgebraicClosure K) :=
+  (coe_absoluteGaloisGroupRestrictEquiv_apply K _ (separableClosureRingEquiv K L σ z)).symm.trans
+    (congrArg Subtype.val (absoluteGaloisGroupExtend_apply_separableClosureRingEquiv K L σ τ z))
+
 /-- The embedding `G_L → G_K` induced by an embedding of a finite extension is continuous. -/
 theorem continuous_absoluteGaloisGroupExtend : Continuous (absoluteGaloisGroupExtend K L σ) :=
   (absoluteGaloisGroupRestrictEquiv K).symm.continuous_toFun.comp <|

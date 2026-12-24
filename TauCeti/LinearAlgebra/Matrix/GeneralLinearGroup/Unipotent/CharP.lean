@@ -14,8 +14,8 @@ import TauCeti.RingTheory.Polynomial.Nilpotent
 /-!
 # Powers of unipotent matrices in prime characteristic
 
-Over a reduced ring of prime characteristic, the characteristic bounds the exponent of
-each unipotent matrix whose size is at most the characteristic.
+Over a reduced ring of prime characteristic `p`, a unipotent matrix has order dividing
+any power of `p` at least as large as its size.
 -/
 
 public section
@@ -24,17 +24,17 @@ namespace Matrix.GeneralLinearGroup
 
 variable {n : Type*} [Fintype n]
 
-/-- In dimension at most the prime characteristic, the characteristic power of a
-unipotent matrix over a reduced ring is the identity. -/
+/-- In dimension at most `p ^ r`, the `p ^ r`-th power of a unipotent matrix over a
+reduced ring of prime characteristic `p` is the identity. -/
 theorem pow_eq_one_of_isNilpotent_sub_one [DecidableEq n] {R : Type*} [CommRing R]
-    [IsReduced R] {p : ℕ} [Fact p.Prime] [CharP R p] {g : GL n R}
-    (hg : IsNilpotent (g.val - 1)) (hn : Fintype.card n ≤ p) : g ^ p = 1 := by
+    [IsReduced R] {p r : ℕ} [Fact p.Prime] [CharP R p] {g : GL n R}
+    (hg : IsNilpotent (g.val - 1)) (hn : Fintype.card n ≤ p ^ r) : g ^ p ^ r = 1 := by
   cases isEmpty_or_nonempty n
   · exact Subsingleton.elim _ _
   have h := Matrix.pow_eq_zero_of_charpoly_eq_X_pow
     (sub_eq_zero.mp (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent hg).eq_zero)
   have hp := pow_eq_zero_of_le hn h
-  rw [sub_pow_char_of_commute _ (Commute.one_right _), one_pow, sub_eq_zero] at hp
+  rw [sub_pow_char_pow_of_commute p r (Commute.one_right _), one_pow, sub_eq_zero] at hp
   exact Units.ext hp
 
 end Matrix.GeneralLinearGroup

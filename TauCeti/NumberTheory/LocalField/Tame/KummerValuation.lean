@@ -163,6 +163,7 @@ theorem inertiaPadicKummerCharacter_eq_one_of_mem_unitFiltration_zero {u : Kˣ}
 
 /-- For `p` prime to the residue characteristic, the level-`p` Kummer character of `a` is
 trivial on inertia exactly when `p` divides the normalized valuation of `a`. -/
+@[simp]
 theorem inertiaKummerCharacter_eq_one_iff_dvd {p : ℕ} (hp : p.Coprime (ringChar 𝓀[K])) (a : Kˣ) :
     inertiaKummerCharacter K p hp a = 1 ↔ (p : ℤ) ∣ (normalizedValuation K a).toAdd := by
   have : NeZero p := ⟨ne_zero_of_coprime_ringChar hp⟩
@@ -172,12 +173,11 @@ theorem inertiaKummerCharacter_eq_one_iff_dvd {p : ℕ} (hp : p.Coprime (ringCha
   · intro h
     obtain ⟨σ, hσ⟩ := proj_inertiaTameCharacter_surjective K
       ⟨p, ne_zero_of_coprime_ringChar hp, hp⟩ hζ.toRootsOfUnity
-    have ho : orderOf hζ.toRootsOfUnity = p := by
-      refine Eq.trans ?_ hζ.eq_orderOf.symm
-      conv_rhs => rw [← hζ.val_toRootsOfUnity_coe, orderOf_units, Subgroup.orderOf_coe]
+    have hr : IsPrimitiveRoot hζ.toRootsOfUnity p :=
+      IsPrimitiveRoot.coe_submonoidClass_iff.mp (IsPrimitiveRoot.coe_units_iff.mp hζ)
     dsimp only at hσ
     have he := inertiaKummerCharacter_apply_eq_proj_zpow hp a σ
-    rw [h, one_apply, hσ, eq_comm, ← orderOf_dvd_iff_zpow_eq_one, ho] at he
+    rw [h, one_apply, hσ, eq_comm, hr.zpow_eq_one_iff_dvd] at he
     exact he
   · rintro ⟨n, hn⟩
     ext σ : 1
