@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Index
+public import Mathlib.RingTheory.Spectrum.Maximal.Defs
+import Mathlib.RingTheory.LocalProperties.Submodule
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -26,6 +29,7 @@ submonoid `M : Submonoid R`, the saturation `saturation M P` consists of all `x 
 ## Main results
 
 * `Submodule.mem_saturation_iff`: `x ∈ saturation M P ↔ ∃ r ∈ M, r • x ∈ P`.
+* `Submodule.iInf_saturation_primeCompl`: recovery from saturations at maximal ideals.
 * `Submodule.isClosed_saturation_iff`: the closed submodules of `saturation M` are those closed
   under cancelling scalar multiplication by elements of `M`.
 * `Submodule.saturation_mono_left`: monotonicity in `M`.
@@ -240,6 +244,16 @@ theorem relIndex_saturation (P : Submodule R X) (M : Submonoid R) :
   have hindex := AddSubgroup.relIndex_ker (saturation M P).toAddSubgroup P.mkQ.toAddMonoidHom
   rw [← LinearMap.ker_toAddSubgroup, ker_mkQ] at hindex
   exact hindex.trans (congrArg (fun S : AddSubgroup (X ⧸ P) ↦ Nat.card S) hmap')
+
+/-- A submodule can be recovered by intersecting its saturations at maximal ideals. -/
+theorem iInf_saturation_primeCompl (B : Submodule R X) :
+    (⨅ p : MaximalSpectrum R, saturation p.asIdeal.primeCompl B) = B := by
+  refine le_antisymm ?_ (le_iInf fun _ ↦ (saturation _).le_closure _)
+  intro x hx
+  refine mem_of_localization_maximal (fun P _ ↦ LocalizedModule P.primeCompl X)
+    (fun P _ ↦ LocalizedModule.mkLinearMap P.primeCompl X) x B fun P hP ↦ ?_
+  rw [← IsLocalizedModule.mk'_one P.primeCompl, mk'_mem_localized₀_iff]
+  simpa [mem_saturation_iff] using (mem_iInf _).mp hx ⟨P, hP⟩
 
 end CommRing
 

@@ -29,43 +29,7 @@ namespace Submodule
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- A submodule can be recovered by intersecting its saturations at maximal ideals. -/
-theorem iInf_saturation_primeCompl (B : Submodule R V) :
-    (⨅ p : MaximalSpectrum R, saturation p.asIdeal.primeCompl B) = B := by
-  refine le_antisymm ?_ (le_iInf fun _ ↦ (saturation _).le_closure _)
-  intro x hx
-  by_contra hn
-  have ht : B.colon {x} ≠ ⊤ := by
-    intro h
-    have hm : (1 : R) ∈ B.colon {x} := by rw [h]; trivial
-    exact hn (by simpa using mem_colon_singleton.mp hm)
-  obtain ⟨p, hp, hle⟩ := Ideal.exists_le_maximal _ ht
-  obtain ⟨r, hr, h⟩ := mem_saturation_iff.mp (((mem_iInf _).mp hx) ⟨p, hp⟩)
-  exact hr (hle (mem_colon_singleton.mpr h))
-
-section DimensionOne
-
-variable [Ring.DimensionLEOne R]
-
-/-- Distinct maximal ideals separate denominators modulo any nonzero ideal in
-dimension at most one. -/
-theorem _root_.Ideal.exists_mul_mem_of_ne_maximal {p q : Ideal R} [p.IsMaximal] [q.IsMaximal]
-    (hpq : p ≠ q) {I : Ideal R} (hI : I ≠ ⊥) :
-    ∃ a ∈ p.primeCompl, ∃ b ∈ q.primeCompl, a * b ∈ I := by
-  by_contra h
-  have hd : Disjoint (I : Set R) (↑(p.primeCompl ⊔ q.primeCompl) : Set R) := by
-    rw [Set.disjoint_left]
-    intro x hx hs
-    obtain ⟨a, ha, b, hb, rfl⟩ := Submonoid.mem_sup.mp hs
-    exact h ⟨a, ha, b, hb, hx⟩
-  obtain ⟨J, hj, hle, hdis⟩ := I.exists_le_prime_disjoint _ hd
-  have hm := hj.isMaximal (ne_bot_of_le_ne_bot hI hle)
-  have he (P : Ideal R) [P.IsMaximal] (hp : P.primeCompl ≤ p.primeCompl ⊔ q.primeCompl) :
-      J = P := hm.eq_of_le (Ideal.IsMaximal.ne_top inferInstance) fun x hx ↦
-    by_contra fun hn ↦ Set.disjoint_left.mp hdis hx (hp hn)
-  exact hpq ((he p le_sup_left).symm.trans (he q le_sup_right))
-
-variable [IsNoetherianRing R]
+variable [Ring.DimensionLEOne R] [IsNoetherianRing R]
 
 /-- A vector misses only finitely many local lattices if each presentation contains
 a nonzero multiple of the vector and there are only finitely many presentations. -/
@@ -86,7 +50,7 @@ theorem finite_notMem_saturation_primeCompl (B : MaximalSpectrum R → Submodule
 
 /-- Membership in the prescribed localization at `p` allows one denominator outside
 `p` to clear all remaining local membership conditions simultaneously. -/
-theorem mem_saturation_iInf_primeCompl (B : MaximalSpectrum R → Submodule R V)
+theorem mem_saturation_iInf_saturation_primeCompl (B : MaximalSpectrum R → Submodule R V)
     (hB : (Set.range B).Finite) (x : V) (hx : ∀ p, (B p).colon {x} ≠ ⊥)
     (p : MaximalSpectrum R) (hp : x ∈ saturation p.asIdeal.primeCompl (B p)) :
     x ∈ saturation p.asIdeal.primeCompl (⨅ q, saturation q.asIdeal.primeCompl (B q)) := by
@@ -98,7 +62,7 @@ theorem mem_saturation_iInf_primeCompl (B : MaximalSpectrum R → Submodule R V)
     have hn : x ∉ saturation q.val.asIdeal.primeCompl (B q) :=
       hf.mem_toFinset.mp q.property
     have hd : p.asIdeal ≠ q.val.asIdeal := fun e ↦ hn (MaximalSpectrum.ext e ▸ hp)
-    obtain ⟨a, ha, b, hb, hab⟩ := Ideal.exists_mul_mem_of_ne_maximal hd (hx q)
+    obtain ⟨a, ha, b, hb, hab⟩ := Ideal.exists_mul_mem_of_isMaximal_of_ne_of_ne_bot hd (hx q)
     refine ⟨a, ha, mem_saturation_iff.mpr ⟨b, hb, ?_⟩⟩
     rw [← mul_smul, mul_comm]
     exact mem_colon_singleton.mp hab
@@ -116,11 +80,12 @@ variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
 
 include K in
 /-- The intersection recovers each prescribed local lattice. -/
-theorem saturation_iInf_primeCompl (B : MaximalSpectrum R → Submodule R V)
+theorem saturation_iInf_saturation_primeCompl (B : MaximalSpectrum R → Submodule R V)
     (hB : (Set.range B).Finite) [∀ p, IsFullLattice K (B p)] (p : MaximalSpectrum R) :
     saturation p.asIdeal.primeCompl (⨅ q, saturation q.asIdeal.primeCompl (B q)) =
       saturation p.asIdeal.primeCompl (B p) := by
-  refine le_antisymm ?_ fun x hx ↦ mem_saturation_iInf_primeCompl B hB x (fun q ↦ ?_) p hx
+  refine le_antisymm ?_ fun x hx ↦
+    mem_saturation_iInf_saturation_primeCompl B hB x (fun q ↦ ?_) p hx
   · exact ((saturation _).monotone (iInf_le _ p)).trans_eq ((saturation _).idempotent _)
   · obtain ⟨d, hd, hm⟩ := IsLattice.exists_ne_zero_smul_mem K (B q)
       IsFullLattice.span_eq_top x
@@ -130,7 +95,7 @@ theorem saturation_iInf_primeCompl (B : MaximalSpectrum R → Submodule R V)
     exact hd h
 
 /-- The global lattice is finitely generated and spans the generic fibre. -/
-theorem isFullLattice_iInf_primeCompl [Nontrivial R] (B : MaximalSpectrum R → Submodule R V)
+theorem isFullLattice_iInf_saturation_primeCompl (B : MaximalSpectrum R → Submodule R V)
     (hB : (Set.range B).Finite) [∀ p, IsFullLattice K (B p)] :
     IsFullLattice K (⨅ q, saturation q.asIdeal.primeCompl (B q)) := by
   refine { toIsLattice := IsLattice.of_fg K ?_, span_eq_top := ?_ }
@@ -140,14 +105,16 @@ theorem isFullLattice_iInf_primeCompl [Nontrivial R] (B : MaximalSpectrum R → 
     apply hf.of_le
     rw [← iInf_saturation_primeCompl (iSup S)]
     exact iInf_mono fun p ↦ (saturation _).monotone (le_iSup S ⟨_, Set.mem_range_self p⟩)
-  · obtain ⟨m, hm, _⟩ := Ideal.exists_le_maximal (⊥ : Ideal R) bot_ne_top
+  · have := (algebraMap R K).domain_nontrivial
+    obtain ⟨m, hm, _⟩ := Ideal.exists_le_maximal (⊥ : Ideal R) bot_ne_top
     let p : MaximalSpectrum R := ⟨m, hm⟩
     let L := ⨅ q, saturation q.asIdeal.primeCompl (B q)
     refine top_unique ?_
     rw [← IsFullLattice.span_eq_top (A := K) (M := B p)]
     refine span_le.mpr fun x hx ↦ ?_
     have h : x ∈ saturation p.asIdeal.primeCompl L := by
-      rw [show L = _ from rfl, saturation_iInf_primeCompl K B hB p]
+      unfold L
+      rw [ saturation_iInf_saturation_primeCompl K B hB p]
       exact (saturation _).le_closure _ hx
     obtain ⟨d, hd, h⟩ := mem_saturation_iff.mp h
     have hn : d ≠ 0 := fun he ↦ hd (he.symm ▸ p.asIdeal.zero_mem)
@@ -158,7 +125,7 @@ theorem isFullLattice_iInf_primeCompl [Nontrivial R] (B : MaximalSpectrum R → 
 
 /-- A family with a common presentation off a finite set determines a unique
 global lattice. The presentations at the exceptional points are arbitrary. -/
-theorem existsUnique_isFullLattice_of_finite_modifications [Nontrivial R]
+theorem existsUnique_isFullLattice_of_finite_modifications
     (M : Submodule R V) [IsFullLattice K M] (L : MaximalSpectrum R → Submodule R V)
     (hL : ∀ p, ∃ B : Submodule R V, IsFullLattice K B ∧
       saturation p.asIdeal.primeCompl B = L p)
@@ -181,12 +148,10 @@ theorem existsUnique_isFullLattice_of_finite_modifications [Nontrivial R]
     · exact Set.mem_insert _ _
     · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ (by assumption))
   have : ∀ p, IsFullLattice K (B p) := fun p ↦ (hb p).1
-  refine ⟨_, ⟨isFullLattice_iInf_primeCompl K B hB,
-    fun p ↦ (saturation_iInf_primeCompl K B hB p).trans (hb p).2⟩, ?_⟩
+  refine ⟨_, ⟨isFullLattice_iInf_saturation_primeCompl K B hB,
+    fun p ↦ (saturation_iInf_saturation_primeCompl K B hB p).trans (hb p).2⟩, ?_⟩
   intro N hN
   rw [← iInf_saturation_primeCompl N]
   exact iInf_congr fun p ↦ (hN.2 p).trans (hb p).2.symm
-
-end DimensionOne
 
 end Submodule

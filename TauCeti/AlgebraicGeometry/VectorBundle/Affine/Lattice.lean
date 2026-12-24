@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
+import Mathlib.RingTheory.Flat.EquationalCriterion
+import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.Algebra.Module.Lattice.Family
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 
 /-!
 # Affine vector bundles from local lattices
 
-On a principal ideal domain, the lattice reconstructed from a family of local
-lattices is free of the generic rank. Its associated sheaf gives the bundle on
+On a Dedekind domain, the lattice reconstructed from a family of local
+lattices is projective of the generic rank. Its associated sheaf gives the bundle on
 this affine chart.
 -/
 
@@ -24,10 +27,10 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- Construct a finite locally free sheaf on the spectrum of a PID from prescribed
+/-- Construct a finite locally free sheaf on the spectrum of a Dedekind domain from prescribed
 local lattices with one common rational presentation outside a finite set. -/
 theorem exists_isFiniteLocallyFree_tilde_of_local_lattices {R : CommRingCat.{u}}
-    [IsDomain R] [IsPrincipalIdealRing R] (K : Type*) [Field K] [Algebra R K]
+    [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
     [IsFractionRing R K] {V : Type u} [AddCommGroup V] [Module R V] [Module K V]
     [IsScalarTower R K V] (M : Submodule R V) [IsFullLattice K M]
     (L : MaximalSpectrum R → Submodule R V)
@@ -36,12 +39,14 @@ theorem exists_isFiniteLocallyFree_tilde_of_local_lattices {R : CommRingCat.{u}}
     (hfin : {p | saturation p.asIdeal.primeCompl M ≠ L p}.Finite) :
     ∃ B : Submodule R V, IsFullLattice K B ∧
       (∀ p, saturation p.asIdeal.primeCompl B = L p) ∧
-      Module.Free R B ∧ Module.finrank R B = Module.finrank K V ∧
+      Module.finrank R B = Module.finrank K V ∧
       Scheme.Modules.isFiniteLocallyFree (Spec R) (tilde (ModuleCat.of R B)) := by
   obtain ⟨B, ⟨hB, he⟩, _⟩ := existsUnique_isFullLattice_of_finite_modifications K M L hL hfin
-  have := IsLattice.free K B
+  have := Module.IsTorsionFree.trans_faithfulSMul R K V
   have := IsLattice.finite K B
-  exact ⟨B, hB, he, inferInstance, IsFullLattice.finrank_eq K B,
+  have := Module.finitePresentation_of_finite R B
+  have : Module.Projective R B := Module.Flat.projective_of_finitePresentation
+  exact ⟨B, hB, he, IsFullLattice.finrank_eq K B,
     isFiniteLocallyFree_tilde (ModuleCat.of R B)⟩
 
 end TauCeti.AlgebraicGeometry
