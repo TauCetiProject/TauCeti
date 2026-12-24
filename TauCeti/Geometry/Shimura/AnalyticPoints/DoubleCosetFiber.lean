@@ -79,9 +79,15 @@ theorem doubleCoset_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
   exact AdelicPoints.doubleCosetEquivOrbitRelQuotient_symm_mk K a
 
 /-- Every double coset is attained, because `X` is nonempty. -/
-theorem doubleCoset_surjective : Function.Surjective (doubleCoset (D := D) (K := K)) := by
-  rintro ⟨a⟩
-  exact ⟨mk K (Classical.arbitrary D.Point) a, doubleCoset_mk _ a⟩
+theorem doubleCoset_surjective : Function.Surjective (doubleCoset (D := D) (K := K)) :=
+  (AdelicPoints.doubleCosetEquivOrbitRelQuotient K).symm.surjective.comp
+    BalancedProduct.orbitProj_surjective
+
+/-- When `X` is a single point, a class `[x, a]_K` is determined by the double coset of `a`. -/
+theorem doubleCoset_injective [Subsingleton D.Point] :
+    Function.Injective (doubleCoset (D := D) (K := K)) :=
+  (AdelicPoints.doubleCosetEquivOrbitRelQuotient K).symm.injective.comp
+    BalancedProduct.orbitProj_injective
 
 /-- For an open level the projection to the double cosets is locally constant. -/
 theorem isLocallyConstant_doubleCoset (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :

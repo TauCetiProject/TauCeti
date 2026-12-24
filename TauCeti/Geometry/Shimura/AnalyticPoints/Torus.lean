@@ -55,14 +55,7 @@ variable [Subsingleton D.Point] (K : Subgroup D.FiniteAdelicPoints)
 
 /-- When `X` is a single point, `Sh_K(G, X)` is the set of double cosets `G(ℚ)\G(𝔸_f)/K`. -/
 def equivDoubleCosets : AnalyticPoints D K ≃ DoubleCosets D K :=
-  .ofBijective doubleCoset
-    ⟨fun s t h ↦ by
-      cases s with | mk x a
-      cases t with | mk y b
-      rw [doubleCoset_mk, doubleCoset_mk, DoubleCoset.eq] at h
-      obtain ⟨_, ⟨q, rfl⟩, k, hk, rfl⟩ := h
-      exact mk_eq_mk_iff.2 ⟨q, k, hk, Subsingleton.elim _ _, rfl⟩,
-    doubleCoset_surjective⟩
+  .ofBijective doubleCoset ⟨doubleCoset_injective, doubleCoset_surjective⟩
 
 /-- The bijection with the double cosets sends `[x, a]_K` to the double coset of `a`. -/
 @[simp]

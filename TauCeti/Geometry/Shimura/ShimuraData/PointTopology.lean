@@ -69,18 +69,9 @@ instance instContinuousSMulOrbit : ContinuousSMul (WithConv (H →ₐ[ℝ] ℝ))
 instance instT2SpaceOrbit : T2Space X.orbit := by
   obtain ⟨h⟩ := X.nonempty_orbit.to_subtype
   refine t2Space_orbitTopology (G := WithConv (H →ₐ[ℝ] ℝ)) h ?_
-  -- A real point fixes `h` exactly when it commutes with the image of every point of `S`.
-  have hset : (MulAction.stabilizer (WithConv (H →ₐ[ℝ] ℝ)) h : Set (WithConv (H →ₐ[ℝ] ℝ))) =
-      ⋂ (A : CommAlgCat.{0} ℝ) (s : WithConv (DeligneTorus.S →ₐ[ℝ] A)),
-        {g | Commute (AlgHom.mapValue (Algebra.ofId ℝ A) g)
-          (BialgHom.mapDomain (A := A) h.val.hom s)} := by
-    ext g
-    simp only [Set.mem_iInter, Set.mem_ofPred_eq, AlgHom.mapValue_apply,
-      ← HopfAlgebra.extendPoint_apply]
-    exact Subtype.ext_iff.trans (CommHopfAlgCat.Hom.mem_stabilizer_iff h.val g)
-  rw [hset]
-  exact isClosed_iInter fun A ↦ isClosed_iInter fun s ↦
-    PointTopology.isClosed_setOf_commute_mapValue _
+  convert h.val.isClosed_stabilizer using 1
+  ext g
+  exact Subtype.ext_iff
 
 /-- A homomorphism of groups induces a continuous map of conjugacy classes. -/
 theorem continuous_mapPoint (f : K ⟶ H) : Continuous (mapPoint f X) :=

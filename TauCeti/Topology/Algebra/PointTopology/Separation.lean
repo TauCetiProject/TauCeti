@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 
@@ -40,6 +41,8 @@ and second countable when `H` is of finite type.
   `TauCeti.PointTopology.locallyCompactSpace_of_finiteType` made an instance.
 * `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
   of `k`-points of an affine group scheme is closed.
+* `CommHopfAlgCat.Hom.isClosed_stabilizer`: the centralizer of a homomorphism of affine group
+  schemes in the group of `k`-points of its target is closed.
 
 ## References
 
@@ -165,3 +168,19 @@ theorem isClosed_setOf_commute_mapValue (u : WithConv (H →ₐ[k] L)) :
 end Centralizer
 
 end TauCeti.PointTopology
+
+open CategoryTheory in
+open scoped TauCeti.PointTopology in
+/-- **Centralizers of homomorphisms are closed.** Let `h` be a homomorphism of affine group schemes
+from `Spec L` to `Spec H` over `k`, where `L` is free as a `k`-module, for instance over a field.
+The `k`-points of `Spec H` that fix `h` under conjugation form a closed subgroup. -/
+theorem CommHopfAlgCat.Hom.isClosed_stabilizer {k : Type*} [CommRing k] [TopologicalSpace k]
+    [T2Space k] {H L : CommHopfAlgCat k} [Module.Free k L] (h : H ⟶ L) :
+    IsClosed (MulAction.stabilizer (WithConv (H →ₐ[k] k)) h : Set (WithConv (H →ₐ[k] k))) := by
+  -- A point fixes `h` exactly when it commutes with the image of the universal point of `Spec L`.
+  convert TauCeti.PointTopology.isClosed_setOf_commute_mapValue
+    (BialgHom.mapDomain (A := L) h.hom (WithConv.toConv (AlgHom.id k L))) using 1
+  ext g
+  rw [SetLike.mem_coe, Set.mem_ofPred_eq, AlgHom.mapValue_apply]
+  exact (h.mem_stabilizer_iff_commute_universal g).trans <| by
+    rw [TauCeti.HopfAlgebra.extendPoint_apply]
