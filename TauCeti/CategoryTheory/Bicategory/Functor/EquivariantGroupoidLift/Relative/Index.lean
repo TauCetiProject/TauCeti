@@ -112,10 +112,13 @@ instance : (gaugeTrivial Γ H).IsMultiplicative where
   id_mem X := by
     refine ⟨by simp, ?_⟩
     rw [Grothendieck.id_fiber, eqToHom_map]
+    -- Both sides are `eqToHom`s in `Γ X.base`; the source on the left is written through
+    -- `equivariantParameters`, whose first component is `Γ` by definition.
     rfl
   comp_mem {X Y Z} φ ψ := by
     rintro ⟨h, hφ⟩ ⟨h', hψ⟩
-    refine ⟨by rw [← h', ← h, Grothendieck.comp_base, Γ.map_comp]; rfl, ?_⟩
+    refine ⟨by rw [← h', ← h, Grothendieck.comp_base, Γ.map_comp, Cat.Hom.comp_toFunctor,
+      Functor.comp_obj], ?_⟩
     rw [Grothendieck.comp_fiber, Functor.map_comp, Functor.map_comp, gaugeProj_map, hφ, hψ,
       eqToHom_map]
     -- What remains is a composite of `eqToHom`s in `Γ Z.base`, with objects written through
@@ -125,9 +128,9 @@ instance : (gaugeTrivial Γ H).IsMultiplicative where
 
 variable {Γ H} in
 /-- Transport arrows over the arrows of `A` have trivial component in `Γ`. -/
-theorem gaugeTrivial_homOfEq {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.base)
+theorem gaugeTrivial_toTransportOfEq {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.base)
     (h : ((equivariantParameters Γ H).map u).toFunctor.obj X.fiber = Y.fiber) :
-    gaugeTrivial Γ H (Grothendieck.homOfEq u h) :=
+    gaugeTrivial Γ H (Grothendieck.toTransportOfEq u h) :=
   ⟨congrArg _root_.Prod.fst h, eqToHom_map (gaugeProj Y.base) h⟩
 
 variable {Γ H} in
@@ -148,8 +151,8 @@ variable {Γ H}
 
 /-- The one-object category of `H R`, included in the prescribed index category at the parameter
 `p`. -/
--- The body is exposed so that `loopInclusion_comp_inclusion` holds by definition, which the types
--- of the fibre comparisons of a relative lift use.
+-- The body is exposed so that `loopInclusion_comp_wideSubcategoryInclusion` holds by definition,
+-- which the types of the fibre comparisons of a relative lift use.
 @[expose] def loopInclusion (R : A) (p : Γ.obj R) :
     SingleObj (H.obj R) ⥤ PrescribedParameters Γ H :=
   letI K := Prod.sectR p (SingleObj (H.obj R)) ⋙ Grothendieck.ι (equivariantParameters Γ H) R
@@ -158,27 +161,40 @@ variable {Γ H}
     map_id x := WideSubcategory.hom_ext _ (K.map_id x)
     map_comp a b := WideSubcategory.hom_ext _ (K.map_comp a b) }
 
+@[simp]
+theorem loopInclusion_obj (R : A) (p : Γ.obj R) (x : SingleObj (H.obj R)) :
+    (loopInclusion (H := H) R p).obj x =
+      ⟨(Grothendieck.ι (equivariantParameters Γ H) R).obj (p, x)⟩ :=
+  rfl
+
+@[simp]
+theorem loopInclusion_map_hom (R : A) (p : Γ.obj R) {x y : SingleObj (H.obj R)} (a : x ⟶ y) :
+    ((loopInclusion (H := H) R p).map a).hom =
+      (Grothendieck.ι (equivariantParameters Γ H) R).map (𝟙 p ×ₘ a) :=
+  rfl
+
 /-- In the total index category, `loopInclusion R p` is the inclusion of `{p} × SingleObj (H R)` in
 the fibre over `R`. -/
-theorem loopInclusion_comp_inclusion (R : A) (p : Γ.obj R) :
+theorem loopInclusion_comp_wideSubcategoryInclusion (R : A) (p : Γ.obj R) :
     loopInclusion (H := H) R p ⋙ wideSubcategoryInclusion _ =
       Prod.sectR p (SingleObj (H.obj R)) ⋙ Grothendieck.ι (equivariantParameters Γ H) R :=
   rfl
 
 /-- The transport arrow from `(R, p)` to `(S, q)` over `u : R ⟶ S`, for `u p = q`, as an arrow of
 the prescribed index category. -/
--- The body is exposed so that its image in the total index category unfolds to `homOfEq`.
+-- The body is exposed so that its image in the total index category unfolds to `toTransportOfEq`.
 @[expose] def prescribedTransport {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
     (h : (Γ.map u).toFunctor.obj p = q) :
     (loopInclusion (H := H) R p).obj (SingleObj.star _) ⟶
       (loopInclusion S q).obj (SingleObj.star _) :=
-  ⟨Grothendieck.homOfEq u (congrArg (·, SingleObj.star (H.obj S)) h), gaugeTrivial_homOfEq ..⟩
+  ⟨Grothendieck.toTransportOfEq u (congrArg (·, SingleObj.star (H.obj S)) h),
+    gaugeTrivial_toTransportOfEq ..⟩
 
 @[simp]
 theorem prescribedTransport_hom {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
     (h : (Γ.map u).toFunctor.obj p = q) :
     (prescribedTransport (H := H) u h).hom =
-      Grothendieck.homOfEq u (congrArg (·, SingleObj.star (H.obj S)) h) :=
+      Grothendieck.toTransportOfEq u (congrArg (·, SingleObj.star (H.obj S)) h) :=
   rfl
 
 /-- The transport arrows are natural for the monoids: an element `a : H R` followed by the transport
@@ -200,6 +216,19 @@ trivial component in `H R`. -/
 -- total pseudofunctor of a relative lift along this inclusion.
 @[expose] def gaugeInclusion (R : A) : Γ.obj R ⥤ RelativeParameters Γ H :=
   Prod.sectL (Γ.obj R) (SingleObj.star (H.obj R)) ⋙ Grothendieck.ι (equivariantParameters Γ H) R
+
+@[simp]
+theorem gaugeInclusion_obj (R : A) (p : Γ.obj R) :
+    (gaugeInclusion (H := H) R).obj p =
+      (Grothendieck.ι (equivariantParameters Γ H) R).obj (p, SingleObj.star (H.obj R)) :=
+  rfl
+
+@[simp]
+theorem gaugeInclusion_map (R : A) {p q : Γ.obj R} (g : p ⟶ q) :
+    (gaugeInclusion (H := H) R).map g =
+      (Grothendieck.ι (equivariantParameters Γ H) R).map
+        (g ×ₘ 𝟙 (SingleObj.star (H.obj R))) :=
+  rfl
 
 /-- The transport arrows are natural for the parameter categories: an arrow `g` of `Γ R` followed by
 the transport arrow over `u` is the transport arrow followed by `u g`. -/

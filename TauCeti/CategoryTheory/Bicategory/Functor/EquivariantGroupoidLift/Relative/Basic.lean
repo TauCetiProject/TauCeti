@@ -32,10 +32,12 @@ The rest of the structure is derived.
 * For each `R`, restriction to the fibre over `R` is an `EquivariantGroupoidLift` of the categories
   `C_R(p)` with their actions of `H R`: `RelativeEquivariantLift.lift`.
 * For each `u : R ⟶ S` there is a strong transformation `RelativeEquivariantLift.baseChange` from
-  the joint pseudofunctor of the lift over `R` to the pullback of that over `S`. It is a
-  `Pseudofunctor.fiberBaseChange`, so `Pseudofunctor.fiberBaseChangeId` and
-  `Pseudofunctor.fiberBaseChangeComp` are its unit and composition isomorphisms, and satisfy the
-  associativity and unit laws.
+  the joint pseudofunctor of the lift over `R` to the pullback of that over `S`. It is
+  `L.joint.fiberBaseChange u G` for `G = (equivariantParameters Γ H).map u`; in general `G` is any
+  functor with a proof that it equals `(equivariantParameters Γ H).map u`. The unit isomorphism
+  `Pseudofunctor.fiberBaseChangeId` is stated for `u = 𝟙 R` and `G = 𝟭`, and the composition
+  isomorphism `Pseudofunctor.fiberBaseChangeComp` for a composite arrow and a composite `G ⋙ G'`;
+  they satisfy the associativity and unit laws.
 * The fibre comparisons identify it with the prescribed `B_u(p)`, compatibly with the actions of
   `H R` and `H S`: `RelativeEquivariantLift.comparisonBaseChange`.
 * The transport functors on the prescribed categories commute with `B_u`, compatibly with
@@ -138,7 +140,7 @@ actions of `H R`. -/
     EquivariantGroupoidLift (Γ.obj R) (prescribedAction P R) where
   joint := (Grothendieck.ι (equivariantParameters Γ H) R).toPseudofunctor.comp L.joint
   -- The two iterated pullbacks to `SingleObj (H R)` are pullbacks along the same functor, by
-  -- `loopInclusion_comp_inclusion`.
+  -- `loopInclusion_comp_wideSubcategoryInclusion`.
   comparison p :=
     (Pseudofunctor.pullbackCompInv _ _ L.joint).vcomp
       ((Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _)
@@ -199,9 +201,7 @@ theorem baseChange_app {R S : A} (u : R ⟶ S) (p : Γ.obj R) :
 pseudofunctor followed by the fibre comparison at `q` is isomorphic to the fibre comparison at `p`
 followed by the prescribed base change. This is an isomorphism of strong transformations over
 `SingleObj (H R)`, so it is compatible with the actions of `H R` and `H S`. The components of the
-base change on the left are those of `L.baseChange u`, by `baseChange_app`. The isomorphisms for
-`𝟙 R` and for composites in `A` are given by the coherence laws of the strong transformation
-`L.comparison`. -/
+base change on the left are those of `L.baseChange u`, by `baseChange_app`. -/
 noncomputable def comparisonBaseChange {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
     (h : (Γ.map u).toFunctor.obj p = q) :
     ((wideSubcategoryInclusion (gaugeTrivial Γ H)).toPseudofunctor.comp L.joint).mapNatTrans
@@ -234,6 +234,7 @@ noncomputable def totalMapIso {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) :
       (Cat.Hom.toNatIso (L.comparison.naturality φ.toLoc)) ≪≫
     (L.fiberEquivalence X.obj).invFunIdAssoc (P.map φ.toLoc).toFunctor
 
+@[simp]
 theorem totalMapIso_hom_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M : P.obj ⟨X⟩) :
     (L.totalMapIso φ).hom.app M =
       (L.comparison.naturality φ.toLoc).hom.toNatTrans.app
@@ -242,6 +243,7 @@ theorem totalMapIso_hom_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M 
   rw [totalMapIso]
   exact congrArg (_ ≫ ·) (Equivalence.invFunIdAssoc_hom_app ..)
 
+@[simp]
 theorem totalMapIso_inv_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M : P.obj ⟨X⟩) :
     (L.totalMapIso φ).inv.app M =
       (P.map φ.toLoc).toFunctor.map ((L.fiberEquivalence X.obj).counitInv.app M) ≫
@@ -261,6 +263,7 @@ noncomputable def transportBaseChangeIso {R S : A} (u : R ⟶ S) {p p' : Γ.obj 
       (L.total.isoMapOfCommSq (CommSq.mk ((gaugeInclusionBaseChange u).naturality g)).toLoc) ≪≫
     Functor.isoWhiskerRight (L.totalMapIso (prescribedTransport u rfl)) _
 
+@[simp]
 theorem transportBaseChangeIso_hom_app {R S : A} (u : R ⟶ S) {p p' : Γ.obj R} (g : p ⟶ p')
     (M : fiber (prescribedAction P R) p) :
     (L.transportBaseChangeIso u g).hom.app M =
@@ -271,6 +274,7 @@ theorem transportBaseChangeIso_hom_app {R S : A} (u : R ⟶ S) {p p' : Γ.obj R}
             ((L.totalMapIso (prescribedTransport u rfl)).hom.app M) :=
   (rfl)
 
+@[simp]
 theorem transportBaseChangeIso_inv_app {R S : A} (u : R ⟶ S) {p p' : Γ.obj R} (g : p ⟶ p')
     (M : fiber (prescribedAction P R) p) :
     (L.transportBaseChangeIso u g).inv.app M =

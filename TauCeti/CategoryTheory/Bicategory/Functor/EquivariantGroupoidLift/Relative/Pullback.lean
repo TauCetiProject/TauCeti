@@ -62,9 +62,11 @@ theorem relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)
 categories. -/
 theorem gaugeTrivial_relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
     {φ : X ⟶ Y} (hφ : gaugeTrivial (K ⋙ Γ) (K ⋙ H) φ) :
-    gaugeTrivial Γ H ((relativeParametersPre K).map φ) :=
-  let ⟨h, e⟩ := (gaugeTrivial_iff φ).1 hφ
-  (gaugeTrivial_iff _).2 ⟨h, e⟩
+    gaugeTrivial Γ H ((relativeParametersPre K).map φ) := by
+  rw [gaugeTrivial_iff] at hφ ⊢
+  -- `relativeParametersPre K` keeps the fibre component of `φ`, and `(K ⋙ Γ).map φ.base` is
+  -- `Γ.map (K.map φ.base)` by definition, so the two conditions are the same.
+  exact hφ
 
 /-- The functor of prescribed index categories induced by a functor `K` of coefficient
 categories. -/
@@ -77,8 +79,20 @@ categories. -/
   map_id X := WideSubcategory.hom_ext _ ((relativeParametersPre K).map_id X.obj)
   map_comp φ ψ := WideSubcategory.hom_ext _ ((relativeParametersPre K).map_comp φ.hom ψ.hom)
 
+@[simp]
+theorem prescribedParametersPre_obj (X : PrescribedParameters (K ⋙ Γ) (K ⋙ H)) :
+    (prescribedParametersPre (Γ := Γ) (H := H) K).obj X = ⟨(relativeParametersPre K).obj X.obj⟩ :=
+  rfl
+
+@[simp]
+theorem prescribedParametersPre_map_hom {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)}
+    (φ : X ⟶ Y) :
+    ((prescribedParametersPre (Γ := Γ) (H := H) K).map φ).hom =
+      (relativeParametersPre K).map φ.hom :=
+  rfl
+
 /-- The two induced functors agree on the prescribed arrows. -/
-theorem prescribedParametersPre_comp_inclusion :
+theorem prescribedParametersPre_comp_wideSubcategoryInclusion :
     prescribedParametersPre (Γ := Γ) (H := H) K ⋙ wideSubcategoryInclusion _ =
       wideSubcategoryInclusion _ ⋙ relativeParametersPre K :=
   rfl
@@ -104,7 +118,7 @@ variable {P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂
     RelativeEquivariantLift ((prescribedParametersPre K).toPseudofunctor.comp P) where
   joint := (relativeParametersPre K).toPseudofunctor.comp L.joint
   -- The two iterated pullbacks are pullbacks along the same functor, by
-  -- `prescribedParametersPre_comp_inclusion`.
+  -- `prescribedParametersPre_comp_wideSubcategoryInclusion`.
   comparison :=
     (Pseudofunctor.pullbackCompInv (wideSubcategoryInclusion _) (relativeParametersPre K)
       L.joint).vcomp
@@ -124,11 +138,13 @@ theorem pullback_fiberEquivalence (X : RelativeParameters (K ⋙ Γ) (K ⋙ H)) 
   rfl
 
 /-- The total pseudofunctor of the restriction has the functors of that of `L`. -/
+@[simp]
 theorem pullback_total_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y) :
     (L.pullback K).total.map φ.toLoc = L.total.map ((relativeParametersPre K).map φ).toLoc :=
   rfl
 
 /-- Over `R : A'`, the transport functors of the restriction are those of `L` over `K R`. -/
+@[simp]
 theorem pullback_lift_transport (R : A') {p q : Γ.obj (K.obj R)} (g : p ⟶ q) :
     ((L.pullback K).lift R).transport g = (L.lift (K.obj R)).transport g :=
   congrArg (fun φ : (gaugeInclusion (Γ := Γ) (H := H) (K.obj R)).obj p ⟶

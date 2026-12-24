@@ -16,8 +16,8 @@ the canonical identification of the fiber objects. These identities allow natura
 conditions on the total category to be checked using fiber inclusions and base arrows.
 
 A base arrow `u` together with an equality `(C.map u) x = y` of fibre objects determines the
-transport arrow `Grothendieck.homOfEq u`, and these arrows compose strictly. When `C.map u` is
-presented by an equal functor `G`, they form a natural transformation
+transport arrow `Grothendieck.toTransportOfEq u`, and these arrows compose strictly. When
+`C.map u` is presented by an equal functor `G`, they form a natural transformation
 `Grothendieck.ιNatTransOfEq u G : ι C c ⟶ G ⋙ ι C d`. Unlike for `Grothendieck.ιNatTrans`, whose
 target is written with `C.map u` itself, the unit and composition laws of `ιNatTransOfEq` are
 equalities of natural transformations between functors written with `𝟭` and `G ⋙ G'`, with no
@@ -97,20 +97,20 @@ whose fibre components correspond under `C.map u`. Its fibre component is an `eq
 -- The body is exposed so that `ιNatTransOfEq`, whose naturality is that of `ιNatTrans`, and the
 -- base arrows of a pseudofunctor on the total category typecheck by unfolding.
 @[expose, simps]
-def homOfEq {X Y : Grothendieck C} (u : X.base ⟶ Y.base)
+def toTransportOfEq {X Y : Grothendieck C} (u : X.base ⟶ Y.base)
     (h : (C.map u).toFunctor.obj X.fiber = Y.fiber) : X ⟶ Y :=
   ⟨u, eqToHom h⟩
 
 @[simp]
-theorem homOfEq_id (X : Grothendieck C) : homOfEq (𝟙 X.base) (by simp) = 𝟙 X :=
+theorem toTransportOfEq_id (X : Grothendieck C) : toTransportOfEq (𝟙 X.base) (by simp) = 𝟙 X :=
   -- Both arrows are the pair of `𝟙 X.base` and an `eqToHom` in the fibre.
   rfl
 
 @[reassoc (attr := simp)]
-theorem homOfEq_comp_homOfEq {X Y Z : Grothendieck C} (u : X.base ⟶ Y.base)
+theorem toTransportOfEq_comp_toTransportOfEq {X Y Z : Grothendieck C} (u : X.base ⟶ Y.base)
     (v : Y.base ⟶ Z.base) (h : (C.map u).toFunctor.obj X.fiber = Y.fiber)
     (h' : (C.map v).toFunctor.obj Y.fiber = Z.fiber) :
-    homOfEq u h ≫ homOfEq v h' = homOfEq (u ≫ v) (by simp [h, h']) := by
+    toTransportOfEq u h ≫ toTransportOfEq v h' = toTransportOfEq (u ≫ v) (by simp [h, h']) := by
   refine Grothendieck.ext _ _ rfl ?_
   -- The fibre component is a composite of `eqToHom`s, but its middle objects are written with the
   -- composite in `Grothendieck C`, so the `eqToHom` lemmas are applied as terms.
@@ -121,11 +121,11 @@ theorem homOfEq_comp_homOfEq {X Y Z : Grothendieck C} (u : X.base ⟶ Y.base)
 
 /-- The canonical transport `ιNatTrans u`, for a base arrow `u` whose action on fibres is presented
 by a functor `G` equal to `C.map u`. -/
--- The body is exposed so that its components unfold to `homOfEq`.
+-- The body is exposed so that its components unfold to `toTransportOfEq`.
 @[expose, simps]
 def ιNatTransOfEq {c d : D} (u : c ⟶ d) (G : C.obj c ⥤ C.obj d) (h : (C.map u).toFunctor = G) :
     ι C c ⟶ G ⋙ ι C d where
-  app x := homOfEq u (congrArg (fun K ↦ K.obj x) h)
+  app x := toTransportOfEq u (congrArg (fun K ↦ K.obj x) h)
   naturality x y f := by
     subst h
     exact (ιNatTrans u).naturality f
@@ -133,13 +133,13 @@ def ιNatTransOfEq {c d : D} (u : c ⟶ d) (G : C.obj c ⥤ C.obj d) (h : (C.map
 /-- For `G = C.map u`, the transformation `ιNatTransOfEq u G` is `ιNatTrans u`. -/
 theorem ιNatTransOfEq_rfl {c d : D} (u : c ⟶ d) :
     ιNatTransOfEq (C := C) u (C.map u).toFunctor rfl = ιNatTrans u :=
-  -- The fibre component of `homOfEq u rfl` is `eqToHom rfl`.
+  -- The fibre component of `toTransportOfEq u rfl` is `eqToHom rfl`.
   rfl
 
 @[simp]
 theorem ιNatTransOfEq_id (c : D) (h : (C.map (𝟙 c)).toFunctor = 𝟭 (C.obj c)) :
     ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h = 𝟙 (ι C c) :=
-  -- Componentwise this is `homOfEq_id`.
+  -- Componentwise this is `toTransportOfEq_id`.
   rfl
 
 /-- Transport along `u` and then along `v` is transport along `u ≫ v = w`, presented by the
@@ -153,6 +153,6 @@ theorem ιNatTransOfEq_comp_whiskerLeft {c d e : D} (u : c ⟶ d) (v : d ⟶ e) 
       ιNatTransOfEq w (G ⋙ G') h'' := by
   subst hw
   ext x
-  exact homOfEq_comp_homOfEq ..
+  exact toTransportOfEq_comp_toTransportOfEq ..
 
 end CategoryTheory.Grothendieck
