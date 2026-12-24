@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -76,6 +77,10 @@ section Basic
 variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
 
+private theorem mulLeft_add (a b : ExteriorAlgebra R M) :
+    LinearMap.mulLeft R (a + b) = LinearMap.mulLeft R a + LinearMap.mulLeft R b :=
+  LinearMap.ext fun y ↦ by simp [add_mul]
+
 /-- Auxiliary step map for `generalizedContractLeft`, following Mathlib's
 `CliffordAlgebra.contractLeftAux`. -/
 private def generalizedContractLeftAux (φ : M →ₗ[R] N) :
@@ -88,18 +93,14 @@ private def generalizedContractLeftAux (φ : M →ₗ[R] N) :
         (LinearMap.snd R (ExteriorAlgebra R M) (N ⊗[R] ExteriorAlgebra R M))
   map_add' m₁ m₂ := by
     refine LinearMap.ext fun ⟨x, z⟩ ↦ ?_
-    have hadd : LinearMap.mulLeft R (ExteriorAlgebra.ι R m₁ + ExteriorAlgebra.ι R m₂) =
-        LinearMap.mulLeft R (ExteriorAlgebra.ι R m₁) +
-          LinearMap.mulLeft R (ExteriorAlgebra.ι R m₂) :=
-      map_add (LinearMap.mul R (ExteriorAlgebra R M)) _ _
     simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.fst_apply,
-      LinearMap.snd_apply, TensorProduct.mk_apply, map_add, hadd, LinearMap.lTensor_add]
+      LinearMap.snd_apply, TensorProduct.mk_apply, map_add, mulLeft_add, LinearMap.lTensor_add]
     abel
   map_smul' r m := by
     refine LinearMap.ext fun ⟨x, z⟩ ↦ ?_
     have hsmul : LinearMap.mulLeft R (r • ExteriorAlgebra.ι R m) =
         r • LinearMap.mulLeft R (ExteriorAlgebra.ι R m) :=
-      map_smul (LinearMap.mul R (ExteriorAlgebra R M)) r _
+      LinearMap.ext fun y ↦ by simp
     simp only [RingHom.id_apply, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply,
       LinearMap.fst_apply, LinearMap.snd_apply, TensorProduct.mk_apply, map_smul, hsmul,
       LinearMap.lTensor_smul, smul_sub]
@@ -214,25 +215,17 @@ theorem generalizedContractLeft_mul (φ : M →ₗ[R] N) (x y : ExteriorAlgebra 
       zero_add, involute.commutes, hmul, LinearMap.lTensor_smul, LinearMap.lTensor_id,
       LinearMap.smul_apply, LinearMap.id_apply]
   | add a b iha ihb =>
-    have hadd : LinearMap.mulLeft R (involute (Q := (0 : QuadraticForm R M)) a +
-          involute (Q := (0 : QuadraticForm R M)) b) =
-        LinearMap.mulLeft R (involute (Q := (0 : QuadraticForm R M)) a) +
-          LinearMap.mulLeft R (involute (Q := (0 : QuadraticForm R M)) b) :=
-      map_add (LinearMap.mul R (ExteriorAlgebra R M)) _ _
-    simp only [add_mul, map_add, iha, ihb, hadd, LinearMap.lTensor_add, LinearMap.add_apply]
+    simp only [add_mul, map_add, iha, ihb, mulLeft_add, LinearMap.lTensor_add, LinearMap.add_apply]
     abel
   | ι_mul a m iha =>
     have hcomm : LinearMap.mulRight R y ∘ₗ LinearMap.mulLeft R (ExteriorAlgebra.ι R m) =
         LinearMap.mulLeft R (ExteriorAlgebra.ι R m) ∘ₗ LinearMap.mulRight R y :=
-      (LinearMap.commute_mulLeft_right (ExteriorAlgebra.ι R m) y).eq.symm
+      LinearMap.ext fun z ↦ by simp [mul_assoc]
     have hmulneg : LinearMap.mulLeft R
           (-(ExteriorAlgebra.ι R m * involute (Q := (0 : QuadraticForm R M)) a)) =
         -(LinearMap.mulLeft R (ExteriorAlgebra.ι R m) ∘ₗ
-          LinearMap.mulLeft R (involute (Q := (0 : QuadraticForm R M)) a)) := by
-      rw [show LinearMap.mulLeft R
-          (-(ExteriorAlgebra.ι R m * involute (Q := (0 : QuadraticForm R M)) a)) =
-          -LinearMap.mulLeft R (ExteriorAlgebra.ι R m * involute (Q := (0 : QuadraticForm R M)) a)
-          from map_neg (LinearMap.mul R (ExteriorAlgebra R M)) _, LinearMap.mulLeft_mul]
+          LinearMap.mulLeft R (involute (Q := (0 : QuadraticForm R M)) a)) :=
+      LinearMap.ext fun z ↦ by simp [mul_assoc]
     simp only [mul_assoc, generalizedContractLeft_ι_mul, iha, map_sub, map_add, map_mul,
       involute_ι, neg_mul, hmulneg, LinearMap.lTensor_tmul, LinearMap.mulRight_apply,
       LinearMap.lTensor_neg, LinearMap.neg_apply, ← LinearMap.lTensor_comp_apply, hcomm]
@@ -267,8 +260,8 @@ theorem lTensor_map_generalizedContractLeft {M' : Type*} [AddCommGroup M'] [Modu
           (ExteriorAlgebra.map f).toLinearMap :=
       LinearMap.ext fun y ↦ by simp
     simp only [generalizedContractLeft_ι_mul, map_mul, ExteriorAlgebra.map_apply_ι, map_sub,
-      LinearMap.lTensor_tmul, ← LinearMap.lTensor_comp_apply, hcomm, ← iha]
-    rfl
+      LinearMap.lTensor_tmul, ← LinearMap.lTensor_comp_apply, hcomm, ← iha,
+      LinearMap.comp_apply, AlgHom.toLinearMap_apply]
 
 /-- Specializing `N = R` recovers the ordinary left contraction `CliffordAlgebra.contractLeft`. -/
 @[simp]
@@ -402,8 +395,7 @@ theorem lTensor_map_exteriorPowerGeneralizedContractLeft {M' : Type*} [AddCommGr
   refine exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
   simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
     exteriorPowerGeneralizedContractLeft_apply_ιMulti, map_sum, map_smul, LinearMap.lTensor_tmul,
-    exteriorPower.map_apply_ιMulti]
-  rfl
+    exteriorPower.map_apply_ιMulti, Function.comp_def, Fin.removeNth_comp]
 
 /-- For `N = R`, the graded generalized interior product is the ordinary left contraction
 `CliffordAlgebra.contractLeft`. -/
