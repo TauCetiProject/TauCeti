@@ -9,7 +9,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
-public import TauCeti.LinearAlgebra.Dual.BaseChange
+
+import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # Extension of scalars of a pairing
@@ -44,9 +45,8 @@ sides to differ, as they do for the weights and coweights of a root pairing.
   commutes with precomposition by linear maps and with scalar multiplication.
 * `LinearMap.BilinForm.baseChange_eq_baseChangePairing`: for a bilinear form, the extended
   pairing is the base change of the form.
-* `LinearMap.baseChangePairing_eq_baseChangeEvaluation_comp`: the extended pairing is the base
-  change of `p : M → Dual R N` followed by the evaluation map
-  `TauCeti.Module.Dual.baseChangeEvaluation`.
+* `LinearMap.baseChangePairing_eq_liftBaseChange_comp`: the extended pairing is the base change of
+  `p : M → Dual R N` followed by the evaluation map from `S ⊗[R] Dual R N` to `Dual S (S ⊗[R] N)`.
 * `LinearMap.bijective_baseChangePairing`: if `p` is bijective onto `Dual R N` and `N` is finite
   and projective, then the extended pairing is bijective onto `Dual S (S ⊗[R] N)`.
 * `LinearMap.tensorProduct_mk_injective_of_injective`: for a faithful algebra `S`, the map
@@ -112,20 +112,22 @@ theorem tensorProduct_mk_injective_of_injective [FaithfulSMul R S] (hp : Functio
   simpa using congr($(congrArg (p.baseChangePairing S) h) (1 ⊗ₜ n))
 
 /-- On the `M`-side, the extended pairing is the base change of `p`, viewed as a map into
-`Dual R N`, followed by the evaluation map from `S ⊗[R] Dual R N` to `Dual S (S ⊗[R] N)`. -/
-theorem baseChangePairing_eq_baseChangeEvaluation_comp :
-    p.baseChangePairing S =
-      TauCeti.Module.Dual.baseChangeEvaluation ∘ₗ p.baseChange S := by
-  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
-  simp
+`Dual R N`, followed by the evaluation map from `S ⊗[R] Dual R N` to `Dual S (S ⊗[R] N)`, the
+`S`-linear extension of `Dual.baseChange S`. If `N` is finite and projective, the evaluation map is
+the equivalence `TauCeti.Module.Dual.baseChangeEvaluationEquiv`. -/
+theorem baseChangePairing_eq_liftBaseChange_comp :
+    p.baseChangePairing S = (Dual.baseChange S).liftBaseChange S ∘ₗ p.baseChange S := by
+  rw [baseChangePairing, liftBaseChange_comp]
 
 /-- If `p` identifies `M` with `Dual R N` and `N` is finite and projective, then the extended
 pairing identifies `S ⊗[R] M` with `Dual S (S ⊗[R] N)`. -/
 theorem bijective_baseChangePairing [Projective R N] [Module.Finite R N]
     (hp : Function.Bijective p) : Function.Bijective (p.baseChangePairing S) := by
-  rw [baseChangePairing_eq_baseChangeEvaluation_comp,
-    ← TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap]
+  have h : (Dual.baseChange S).liftBaseChange S =
+      (TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := R) (M := N)).toLinearMap :=
+    TensorProduct.AlgebraTensorModule.ext fun a φ ↦ by
+      simp [Dual.baseChangeEvaluation_tmul_eq_smul]
+  rw [baseChangePairing_eq_liftBaseChange_comp, h]
   exact TauCeti.Module.Dual.baseChangeEvaluationEquiv.bijective.comp
     ((LinearEquiv.ofBijective p hp).baseChange R S _ _).bijective
 
