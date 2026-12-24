@@ -13,9 +13,9 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Algebra.CyclicQuotient
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.List.OfFn
-import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The `p`-power commutator subspace
@@ -99,13 +99,8 @@ private theorem rotateWords_pow_self (n : ℕ) : rotateWords (n + 2) ^ (n + 2) =
       intro w
       rw [pow_succ, Equiv.Perm.mul_apply, ih, pow_succ', rotateWords_apply, Equiv.Perm.coe_mul,
         Function.comp_assoc]
-  have hrot : finRotate (n + 2) ^ (n + 2) = 1 := by
-    have h := (isCycle_finRotate (n := n)).orderOf
-    rw [supportFinset_finRotate, card_univ, Fintype.card_fin] at h
-    have h1 := pow_orderOf_eq_one (finRotate (n + 2))
-    rwa [h] at h1
   ext w : 1
-  rw [hpow, hrot, Equiv.Perm.coe_one, Function.comp_id, Equiv.Perm.one_apply]
+  rw [hpow, Fin.finRotate_pow_self, Equiv.Perm.coe_one, Function.comp_id, Equiv.Perm.one_apply]
 
 /-- The words fixed by rotation are the two constant words. -/
 private theorem filter_rotateWords_eq (n : ℕ) :

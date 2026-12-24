@@ -52,6 +52,7 @@ From these data one gets a measure `θ_l` on `G_l` for every floor `l`
   `θ_l` on each floor.
 * `TauCeti.measurable_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is measurable.
 * `TauCeti.PlaceData.isUnit_gram`: the matrix `T` of a place datum is invertible.
+* `TauCeti.PlaceData.measureH_ne_zero`: the measure `μ_H` is nonzero.
 * `TauCeti.PlaceData.ae_floorMeasure_mem_floorFixingSubgroup`: `θ_l` is carried by `G_l`.
 
 ## Attribution
@@ -187,6 +188,10 @@ include F in
 theorem isUnit_gram : IsUnit T := by
   obtain ⟨u, hu, -⟩ := F.exists_det_eq
   exact (isUnit_iff_isUnit_det T).2 (hu ▸ u.isUnit)
+
+/-- The measure `μ_H` of a place datum is nonzero. -/
+@[simp]
+theorem measureH_ne_zero : F.measureH ≠ 0 := NeZero.ne _
 
 /-! ### The measures of the floors -/
 

@@ -105,12 +105,17 @@ injection.
   `M ≃ ∏ i, R ⧸ 𝔪 ^ e i` computes the elementary divisors, as its positive exponents.
 * `TauCeti.IsDiscreteValuationRing.exists_linearEquiv_pi_elementaryDivisors`: a module of finite
   length decomposes with its elementary divisors as exponents.
+* `nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq` (same namespace): a module of finite
+  length is `∏ i, R ⧸ 𝔪 ^ e i` exactly when `M ⧸ 𝔪 ^ k M` has length `∑ i, min k (e i)` for
+  every `k`.
 * `TauCeti.IsDiscreteValuationRing.exists_monotone_linearEquiv_pi_quotient_pow`: the same with `n`
   nondecreasing exponents, padded with zeros, for any `n` at least the number of generators.
 * `TauCeti.IsDiscreteValuationRing.elementaryDivisors_add_replicate_eq_of_linearEquiv`: the
   exponents of any decomposition are the elementary divisors padded with zeros.
 * `TauCeti.IsDiscreteValuationRing.eq_of_monotone_of_linearEquiv`: these `n` nondecreasing
   exponents are unique, padded zeros included.
+* `TauCeti.IsDiscreteValuationRing.nonempty_linearEquiv_iff_elementaryDivisors_eq`: two modules of
+  finite length are isomorphic exactly when they have the same elementary divisors.
 * `TauCeti.IsDiscreteValuationRing.length_eq_sum_elementaryDivisors`,
   `TauCeti.IsDiscreteValuationRing.card_elementaryDivisors` and
   `TauCeti.IsDiscreteValuationRing.natCard_eq_pow_sum_elementaryDivisors`: length, minimal number
@@ -467,6 +472,29 @@ theorem exists_linearEquiv_pi_elementaryDivisors (hM : IsFiniteLength R M) :
   rw [elementaryDivisors_eq_of_linearEquiv g, eq_comm, Multiset.filter_eq_self]
   simp [he]
 
+/-- **The lengths of the truncations determine the type.** A module `M` of finite length is
+isomorphic to `∏ i, R ⧸ 𝔪 ^ e i` exactly when `M ⧸ 𝔪 ^ k M` has length `∑ i, min k (e i)` for every
+`k`. Zero exponents are allowed. -/
+theorem nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq (hM : IsFiniteLength R M)
+    {ι : Type*} [Fintype ι] {e : ι → ℕ} :
+    Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) ↔
+      ∀ k, length R (M ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R M)) = (∑ i, min k (e i) : ℕ) := by
+  refine ⟨fun ⟨f⟩ ↦ length_quotient_pow_maximalIdeal_smul_top f, fun h ↦ ?_⟩
+  -- Write both sides as products with positive exponents.
+  have : Subsingleton (R ⧸ maximalIdeal R ^ 0) := by simp
+  obtain ⟨n, d, -, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
+  obtain ⟨m, d', hd', -, ⟨g⟩⟩ := LinearEquiv.exists_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) d
+  obtain ⟨m', e', he', -, ⟨g'⟩⟩ := LinearEquiv.exists_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) e
+  obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_of_forall_sum_min_eq hd' he' fun k ↦ by
+    have h₁ := length_quotient_pow_maximalIdeal_smul_top (f.trans g) k
+    have h₂ := length_quotient_pow_maximalIdeal_smul_top g' k
+    rw [length_quotient_pow_maximalIdeal_smul_top (LinearEquiv.refl R _)] at h₂
+    rw [h] at h₁
+    exact_mod_cast h₁.symm.trans h₂
+  obtain rfl : d' = e' ∘ σ := funext hσ
+  exact ⟨f.trans <| g.trans <|
+    (LinearEquiv.piCongrLeft R (fun j ↦ R ⧸ maximalIdeal R ^ e' j) σ).trans g'.symm⟩
+
 /-- **The length of a module of finite length** is the sum of its elementary divisors. -/
 theorem length_eq_sum_elementaryDivisors (hM : IsFiniteLength R M) :
     length R M = (elementaryDivisors R M).sum := by
@@ -530,17 +558,33 @@ theorem elementaryDivisors_add_replicate_eq_of_linearEquiv {ι : Type*} [Fintype
   rw [hc, Nat.add_sub_cancel_left, ← hz, Multiset.filter_add_not]
 
 /-- **Uniqueness of the ordered exponents, padded zeros included.** If
-`M ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e i` and `M ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e' i` with `e` and `e'`
-nondecreasing, then `e = e'`. -/
-theorem eq_of_monotone_of_linearEquiv {n : ℕ} {e e' : Fin n → ℕ} (he : Monotone e)
-    (he' : Monotone e') (f : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i)
-    (f' : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e' i) :
+`M ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e i` and `N ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e' i` with `e` and `e'`
+nondecreasing, and `M` and `N` have the same elementary divisors, for instance because `M = N`,
+then `e = e'`. -/
+theorem eq_of_monotone_of_linearEquiv {N : Type*} [AddCommGroup N] [Module R N] {n : ℕ}
+    {e e' : Fin n → ℕ} (he : Monotone e) (he' : Monotone e')
+    (h : elementaryDivisors R M = elementaryDivisors R N)
+    (f : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) (f' : N ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e' i) :
     e = e' := by
   have hm : univ.val.map e = univ.val.map e' := by
-    rw [← elementaryDivisors_add_replicate_eq_of_linearEquiv f,
+    rw [← elementaryDivisors_add_replicate_eq_of_linearEquiv f, h,
       ← elementaryDivisors_add_replicate_eq_of_linearEquiv f']
   exact Sym.ofFn_injOn_monotone he he' (Sym.coe_injective (by
     rw [Sym.coe_ofFn, Sym.coe_ofFn, ← Fin.univ_val_map, ← Fin.univ_val_map, hm]))
+
+/-- **Elementary divisors classify the modules of finite length**: two of them are isomorphic
+exactly when they have the same elementary divisors. -/
+theorem nonempty_linearEquiv_iff_elementaryDivisors_eq {N : Type*} [AddCommGroup N] [Module R N]
+    (hM : IsFiniteLength R M) (hN : IsFiniteLength R N) :
+    Nonempty (M ≃ₗ[R] N) ↔ elementaryDivisors R M = elementaryDivisors R N := by
+  refine ⟨fun ⟨f⟩ ↦ elementaryDivisors_congr f, fun h ↦ ?_⟩
+  -- Both modules are products over the same number of factors, with increasing exponents.
+  obtain ⟨e, he, ⟨f⟩⟩ := exists_monotone_linearEquiv_pi_quotient_pow hM le_rfl
+  obtain ⟨e', he', ⟨f'⟩⟩ := exists_monotone_linearEquiv_pi_quotient_pow hN
+    (n := (⊤ : Submodule R M).spanFinrank)
+    (by rw [← card_elementaryDivisors hM, h, card_elementaryDivisors hN])
+  obtain rfl := eq_of_monotone_of_linearEquiv he he' h f f'
+  exact ⟨f.trans f'.symm⟩
 
 /-- A module of finite length has no elementary divisors exactly when it is trivial. -/
 theorem elementaryDivisors_eq_zero_iff (hM : IsFiniteLength R M) :

@@ -33,8 +33,9 @@ matrices act on these loops through `Matrix.mulVec` (`Matrix.smulVecHom_comp_tor
 the representatives used to compute the fundamental group and first homology of a torus
 naturally in the matrix.
 
-The covering map `(ι → K) → (ι → AddCircle p)`, for a period `p` in a topological ring `K`,
-intertwines `Matrix.smulVecHom A` with multiplication of vectors by `A`
+The covering map `(ι → ℝ) → ∀ i, AddCircle (p i)`, `t ↦ ([t i])ᵢ`, is surjective
+(`AddCircle.surjective_coe_pi`). The covering map `(ι → K) → (ι → AddCircle p)`, for a period `p`
+in a topological ring `K`, intertwines `Matrix.smulVecHom A` with multiplication of vectors by `A`
 (`Matrix.smulVecHom_coe_pi`), so `[t]` lies in the kernel of `Matrix.smulVecHom A` exactly when
 `A t` has its coordinates in `pℤ` (`Matrix.coe_mem_ker_smulVecHom_iff`). The kernel is stated for
 the coercion of `Matrix.smulVecHom A` to an additive monoid homomorphism, the simp-normal form of
@@ -83,6 +84,15 @@ theorem torusLoop_apply (p : ι → ℝ) (n : ι → ℤ) (t : I) (i : ι) :
   (rfl)
 
 end TauCeti
+
+namespace AddCircle
+
+/-- The covering map `(ι → ℝ) → (∀ i, AddCircle (p i))`, `t ↦ ([t i])ᵢ`, is surjective. -/
+theorem surjective_coe_pi {ι : Type*} (p : ι → ℝ) :
+    Function.Surjective fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i)) :=
+  Function.Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective
+
+end AddCircle
 
 namespace Matrix
 

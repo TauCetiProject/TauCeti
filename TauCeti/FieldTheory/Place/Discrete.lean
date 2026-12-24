@@ -11,7 +11,6 @@ public import TauCeti.FieldTheory.Place.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 
 import TauCeti.Algebra.GroupWithZero.Range
-import TauCeti.RingTheory.Valuation.Approximation
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Surjective
@@ -32,6 +31,14 @@ order on `Kˣ` depends only on the place.
 * `TauCeti.Field.Place.exists_forall_ord_eq` is weak approximation for orders.
   It transports `Valuation.exists_forall_sub_eq_exp` to distinct discrete places.
   No assumption on the residue fields or on the characteristic is needed.
+* `Valuation.fieldPlace` is the place of a nontrivial `ℤᵐ⁰`-valued valuation, the class of
+  its real absolute value `Valuation.toRealAbsoluteValue`. It is discrete, equivalent valuations
+  give the same place, and a surjective valuation is recovered as the normalized valuation of
+  its place (`Valuation.valuation_fieldPlace`). Conversely every discrete place is the place of
+  its normalized valuation (`TauCeti.Field.Place.fieldPlace_valuation`), so the discrete places
+  are exactly the places of the `ℤᵐ⁰`-valued valuations
+  (`TauCeti.Field.Place.isDiscrete_iff_exists_fieldPlace_eq`). This is how the place types
+  defined by normalized valuations are compared with `TauCeti.Field.Place`.
 
 ## References
 
@@ -227,5 +234,115 @@ theorem ord_surjective : Function.Surjective (v.ord hv) := by
   obtain ⟨x, hx⟩ := exists_forall_ord_eq (fun _ : Unit ↦ v) (Function.injective_of_subsingleton _)
     (fun _ ↦ hv) (fun _ ↦ n)
   exact ⟨x, hx ()⟩
+
+end TauCeti.Field.Place
+
+/-! ### The place of a discrete valuation -/
+
+namespace Valuation
+
+open TauCeti.Field
+open scoped WithZero
+
+variable {K : Type*} [Field K] (u : Valuation K ℤᵐ⁰) [u.IsNontrivial]
+
+/-- The **place of a discrete valuation**: the place of the real absolute value
+`Valuation.toRealAbsoluteValue` of a nontrivial `ℤᵐ⁰`-valued valuation. It depends only on the
+order that the valuation induces on the field: equivalent valuations have the same place
+(`Valuation.fieldPlace_eq_fieldPlace_iff`). -/
+def fieldPlace : Place K :=
+  .mk u.toRealAbsoluteValue ((toRealAbsoluteValue_isNontrivial_iff u).mpr inferInstance)
+
+/-- The place of a discrete valuation is the place of its real absolute value. -/
+theorem fieldPlace_def :
+    u.fieldPlace =
+      .mk u.toRealAbsoluteValue ((toRealAbsoluteValue_isNontrivial_iff u).mpr inferInstance) :=
+  (rfl)
+
+/-- The representative of the place of a discrete valuation is equivalent to its real absolute
+value. -/
+theorem isEquiv_rep_fieldPlace : u.fieldPlace.rep.IsEquiv u.toRealAbsoluteValue :=
+  Place.isEquiv_rep_mk _ _
+
+/-- The representative of the place of a discrete valuation compares two elements as the valuation
+does. -/
+@[simp]
+theorem rep_fieldPlace_le_iff {x y : K} : u.fieldPlace.rep x ≤ u.fieldPlace.rep y ↔ u x ≤ u y :=
+  (isEquiv_rep_fieldPlace u).le_iff_le.trans (toRealAbsoluteValue_le_iff u)
+
+/-- The representative of the place of a discrete valuation compares two elements strictly as the
+valuation does. -/
+@[simp]
+theorem rep_fieldPlace_lt_iff {x y : K} : u.fieldPlace.rep x < u.fieldPlace.rep y ↔ u x < u y :=
+  (isEquiv_rep_fieldPlace u).lt_iff_lt.trans (toRealAbsoluteValue_lt_iff u)
+
+/-- The representative of the place of a discrete valuation is at most `1` exactly where the
+valuation is. -/
+@[simp]
+theorem rep_fieldPlace_le_one_iff {x : K} : u.fieldPlace.rep x ≤ 1 ↔ u x ≤ 1 :=
+  (isEquiv_rep_fieldPlace u).le_one_iff.trans (toRealAbsoluteValue_le_one_iff u)
+
+/-- The representative of the place of a discrete valuation is less than `1` exactly where the
+valuation is. -/
+@[simp]
+theorem rep_fieldPlace_lt_one_iff {x : K} : u.fieldPlace.rep x < 1 ↔ u x < 1 :=
+  (isEquiv_rep_fieldPlace u).lt_one_iff.trans (toRealAbsoluteValue_lt_one_iff u)
+
+variable {u} in
+/-- Two discrete valuations have the same place if and only if they are equivalent. -/
+@[simp]
+theorem fieldPlace_eq_fieldPlace_iff {w : Valuation K ℤᵐ⁰} [w.IsNontrivial] :
+    u.fieldPlace = w.fieldPlace ↔ u.IsEquiv w :=
+  Place.mk_eq_mk.trans (toRealAbsoluteValue_isEquiv_iff u w)
+
+/-- The place of a discrete valuation is nonarchimedean. -/
+@[simp]
+theorem not_isArchimedean_fieldPlace : ¬ u.fieldPlace.IsArchimedean :=
+  Place.isArchimedean_mk_iff.not.mpr (not_not.mpr (isNonarchimedean_toRealAbsoluteValue u))
+
+/-- The place of a discrete valuation is discrete. -/
+@[simp]
+theorem isDiscrete_fieldPlace : u.fieldPlace.IsDiscrete :=
+  Place.isDiscrete_mk_iff.mpr
+    ⟨isNonarchimedean_toRealAbsoluteValue u, isDiscrete_toRealAbsoluteValue u⟩
+
+/-- The valuation subring of the place of a discrete valuation is the valuation subring of the
+valuation. -/
+@[simp]
+theorem valuationSubring_fieldPlace :
+    u.fieldPlace.valuationSubring u.not_isArchimedean_fieldPlace = u.valuationSubring := by
+  ext x
+  rw [Place.mem_valuationSubring_iff, rep_fieldPlace_le_one_iff, mem_valuationSubring_iff]
+
+/-- A surjective `ℤᵐ⁰`-valued valuation is the normalized valuation of its place. -/
+theorem valuation_fieldPlace (hu : Function.Surjective u) :
+    u.fieldPlace.valuation u.isDiscrete_fieldPlace = u :=
+  (Place.valuation_eq_iff _ hu).mpr (valuationSubring_fieldPlace u)
+
+/-- The normalized order at the place of a surjective `ℤᵐ⁰`-valued valuation is the order of the
+valuation. -/
+theorem ord_fieldPlace (hu : Function.Surjective u) (x : Kˣ) :
+    u.fieldPlace.ord u.isDiscrete_fieldPlace x = u.ord (x : K) := by
+  rw [Place.ord_def, valuation_fieldPlace u hu]
+
+end Valuation
+
+namespace TauCeti.Field.Place
+
+open scoped WithZero
+
+variable {K : Type*} [Field K] {v : Place K}
+
+/-- A discrete place is the place of its normalized valuation. -/
+@[simp]
+theorem fieldPlace_valuation (hv : v.IsDiscrete) : (v.valuation hv).fieldPlace = v :=
+  eq_of_valuationSubring_eq (v.valuation hv).not_isArchimedean_fieldPlace hv.not_isArchimedean
+    ((v.valuation hv).valuationSubring_fieldPlace.trans (valuationSubring_valuation hv))
+
+/-- The discrete places are exactly the places of the nontrivial `ℤᵐ⁰`-valued valuations. -/
+theorem isDiscrete_iff_exists_fieldPlace_eq :
+    v.IsDiscrete ↔ ∃ (u : Valuation K ℤᵐ⁰) (_ : u.IsNontrivial), u.fieldPlace = v :=
+  ⟨fun hv ↦ ⟨v.valuation hv, inferInstance, fieldPlace_valuation hv⟩,
+    fun ⟨u, _, hu⟩ ↦ hu ▸ u.isDiscrete_fieldPlace⟩
 
 end TauCeti.Field.Place
