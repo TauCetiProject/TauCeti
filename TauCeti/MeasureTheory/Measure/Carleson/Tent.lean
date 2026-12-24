@@ -15,8 +15,9 @@ import Mathlib.MeasureTheory.Covering.Vitali
 Let `X` be a pseudometric space. As in `TauCeti.MeasureTheory.Measure.Carleson.Basic`, the ambient
 space for the upper half-space `X × (0, ∞)` is `X × ℝ`. The **tent** over a set `O ⊆ X` is
 `T(O) = {(y, t) | 0 < t ∧ B(y, t) ⊆ O}` (`Set.tent`): the points of the upper half-space whose
-ball lies in `O`. The set `O` is arbitrary; it need not be open. The two bounds on the measure of a
-tent assume that open subsets of `X` are measurable (`OpensMeasurableSpace X`).
+ball lies in `O`. The set `O` is arbitrary; it need not be open. The measurability of tents and the
+two bounds on their measure assume that open subsets of `X` are measurable
+(`OpensMeasurableSpace X`).
 
 Tents are the regions in **Carleson's tent bound**: if open subsets of `X` are measurable, `μ` is
 doubling with constant `D`, and a measure `ν` on `X × ℝ` is at most `C * μ B` on the Carleson box
@@ -29,7 +30,7 @@ maximal function of `F`, and they are the regions on which the atoms of tent spa
 * `Set.tent_iInter`, `Set.tent_inter`: tents commute with nonempty intersections.
 * `Set.iUnion_tent_subset`, `Set.union_tent_subset`: a union of tents lies in the tent over the
   union.
-* `Set.measurableSet_tent`: the tent over any set is measurable.
+* `Set.measurableSet_tent`: if open subsets of `X` are measurable, so is the tent over any set.
 * `TauCeti.Carleson.carlesonBox_subset_tent_ball`: the Carleson box over `B(x, r)` lies in the tent
   over `B(x, 2 * r)`.
 * `TauCeti.IsDoubling.measure_tent_le_of_forall_measure_carlesonBox_le`: the tent bound, from a
@@ -114,8 +115,9 @@ theorem iUnion_tent_subset {ι : Sort*} (O : ι → Set X) : ⋃ i, tent (O i) �
 theorem union_tent_subset (O₁ O₂ : Set X) : tent O₁ ∪ tent O₂ ⊆ tent (O₁ ∪ O₂) :=
   union_subset (tent_mono subset_union_left) (tent_mono subset_union_right)
 
-/-- The tent over any set `O`, measurable or not, is measurable: it is the intersection of the open
-upper half-space with the closed set of all `(y, t)` such that `t ≤ d(z, y)` for every `z ∉ O`. -/
+/-- If open subsets of `X` are measurable, then the tent over any set `O`, measurable or not, is
+measurable: it is the intersection of the open upper half-space with the closed set of all `(y, t)`
+such that `t ≤ d(z, y)` for every `z ∉ O`. -/
 @[simp, measurability]
 theorem measurableSet_tent [MeasurableSpace X] [OpensMeasurableSpace X] (O : Set X) :
     MeasurableSet (tent O) := by
