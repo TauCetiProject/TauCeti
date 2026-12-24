@@ -26,7 +26,10 @@ in `𝓞_ℂ_[p]`. Indeed `‖ϖ♭♯‖ ^ e = ‖p‖`, and `θ` of a nonzero 
 `e ϖ♭♯ ^ (e - 1)`, has norm at most `‖θ(P')(ϖ♭♯)‖`.
 
 For a Kummer chart, `e ϖ♭♯ ^ (e - 1)` divides `p ^ d` with `d = differentBound`, the bound for
-the different used in the depth estimates of Kisin modules.
+the different used in the depth estimates of Kisin modules. The abstract bound
+`RingHom.map_aeval_derivative_X_pow_sub_dvd_pow` has the same exponent, for any pre-valuation ring
+and under hypotheses of Weierstrass division and lifting of divisibility; for charts of `𝓞_ℂ_[p]`
+the bound by `e ϖ♭♯ ^ (e - 1)` is sharper.
 
 ## Main results
 
@@ -114,18 +117,16 @@ theorem eval_derivative_dvd_of_monic
   set D := P.derivative.map ((𝓞_ℂ_[p]).subtype.comp (thetaConst p 𝓞_ℂ_[p] f)) with hDdef
   have heval : (((P.derivative.map (thetaConst p 𝓞_ℂ_[p] f)).eval π : 𝓞_ℂ_[p]) : ℂ_[p]) =
       D.eval (π : ℂ_[p]) := by
-    rw [hDdef, ← Polynomial.map_map]
-    exact (Polynomial.eval_map_apply (𝓞_ℂ_[p]).subtype π).symm
+    rw [hDdef, ← Polynomial.map_map, ← ValuationSubring.subtype_apply,
+      ← ValuationSubring.subtype_apply π, Polynomial.eval_map_apply]
   have hD : D.natDegree < c.e := by
     rw [hDdef, ← hdeg]
     exact natDegree_map_le.trans_lt
       (natDegree_derivative_lt (by rw [hdeg]; exact c.e_ne_zero))
   have hc (i : ℕ) : D.coeff i = 0 ∨ ∃ m : ℤ, ‖D.coeff i‖ = ‖(p : ℂ_[p])‖ ^ m := by
-    rw [hDdef, coeff_map]
-    refine (PadicComplexInt.thetaConst_eq_zero_or_norm_eq_pow c.f_ne_zero _).imp_right ?_
-    rintro ⟨m, hm⟩
-    -- `hm` is about the coercion of the `θ`-value, the goal about its image under `subtype`
-    exact ⟨m, by rw [zpow_natCast]; exact hm⟩
+    rw [hDdef, coeff_map, RingHom.comp_apply, ValuationSubring.subtype_apply]
+    exact (PadicComplexInt.thetaConst_eq_zero_or_norm_eq_pow c.f_ne_zero _).imp_right
+      fun ⟨m, hm⟩ ↦ ⟨m, by rw [zpow_natCast, hm]⟩
   -- the coefficient of degree `e - 1` of `P'` is `e`, as `P` is monic of degree `e`
   have hcoeff : D.coeff (c.e - 1) = c.e := by
     rw [hDdef, ← hdeg, coeff_map, coeff_derivative_natDegree_sub_one, hmon.leadingCoeff, one_mul,
