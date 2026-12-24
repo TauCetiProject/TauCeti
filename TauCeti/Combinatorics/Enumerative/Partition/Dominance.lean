@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Data.List.Lex
-import TauCeti.Algebra.Order.BigOperators.Group.List
 
 /-!
 # Dominance order on partitions
@@ -183,18 +182,6 @@ theorem lex_le_of_dominates {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν
   rcases eq_or_ne μ ν with rfl | hne
   · exact le_rfl
   · exact TauCeti.PartitionLex.partition_le_iff.mpr (lex_lt_of_dominates_of_ne h hne).le
-
-/-- A partition has at most as many parts as each partition that it dominates. -/
-theorem Dominates.card_parts_le {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν) :
-    μ.parts.card ≤ ν.parts.card := by
-  by_contra! hlt
-  have hk := h ν.parts.card
-  rw [List.take_of_length_le (by simp), sum_sort_parts] at hk
-  have hlen : ν.parts.card < (μ.parts.sort (· ≥ ·)).length := by simpa using hlt
-  have hgap := List.sum_take_add_le_sum_take (c := 1)
-    (fun a ha ↦ μ.parts_pos ((Multiset.mem_sort _).1 ha)) hlen hlen
-  rw [List.take_length, sum_sort_parts] at hgap
-  omega
 
 /-- The one-part partition dominates every partition of the same natural number. -/
 @[simp]
