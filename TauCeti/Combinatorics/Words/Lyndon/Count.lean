@@ -31,7 +31,8 @@ where `L(d)` is the number of Lyndon words of length `d`.
   `n` and a position in it, and the words of length `n`.
 * `List.sum_divisors_mul_card_isLyndon`: `∑_{d ∣ n} d · L(d) = |α| ^ n` for `n ≥ 1`.
 * `List.natCast_mul_card_isLyndon_eq_sum_moebius`: `n · L(n) = ∑_{d ∣ n} μ(d) |α| ^ (n / d)`.
-* `List.sum_divisors_moebius_mul_pow_nonneg`: `0 ≤ ∑_{d ∣ n} μ(d) a ^ (n / d)` for natural `a`.
+* `Int.sum_divisors_moebius_mul_natCast_pow_nonneg`: `0 ≤ ∑_{d ∣ n} μ(d) a ^ (n / d)` for
+  natural `a`.
 
 ## References
 
@@ -214,18 +215,18 @@ theorem natCast_mul_card_isLyndon_eq_sum_moebius (n : ℕ) :
   simp only [Int.cast_id] at this
   rw [← this, Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * (Nat.card α : ℤ) ^ b)]
 
-/-- The necklace sum `∑_{d ∣ n} μ(d) a ^ (n / d)` is nonnegative for every natural number `a`,
-since it is `n` times the number of Lyndon words of length `n` over `a` letters. -/
-theorem sum_divisors_moebius_mul_pow_nonneg (a n : ℕ) :
-    0 ≤ ∑ d ∈ n.divisors, μ d * (a : ℤ) ^ (n / d) := by
-  have h := natCast_mul_card_isLyndon_eq_sum_moebius (α := Fin a) n
-  rw [Nat.card_fin] at h
-  rw [← h]
-  positivity
-
 /-- The roadmap form, over the alphabet `Fin k`: `∑_{d ∣ n} d · L(k, d) = kⁿ`. -/
 example (k n : ℕ) (hn : 0 < n) :
     ∑ d ∈ n.divisors, d * Nat.card {w : Fin d → Fin k // IsLyndon (ofFn w)} = k ^ n := by
   simpa using sum_divisors_mul_card_isLyndon (α := Fin k) hn
 
 end List
+
+/-- The necklace sum `∑_{d ∣ n} μ(d) a ^ (n / d)` is nonnegative for every natural number `a`,
+since it is `n` times the number of Lyndon words of length `n` over `a` letters. -/
+theorem Int.sum_divisors_moebius_mul_natCast_pow_nonneg (a n : ℕ) :
+    0 ≤ ∑ d ∈ n.divisors, μ d * (a : ℤ) ^ (n / d) := by
+  have h := List.natCast_mul_card_isLyndon_eq_sum_moebius (α := Fin a) n
+  rw [Nat.card_fin] at h
+  rw [← h]
+  positivity

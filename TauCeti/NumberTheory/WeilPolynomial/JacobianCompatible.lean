@@ -121,8 +121,8 @@ theorem isJacobianCompatible_monic_one (q : ℕ) : IsJacobianCompatible q monic_
   simp only [virtualCurveCount_monic_one]
   rw [Nat.sum_divisors_apply_div_left r fun a b ↦ μ a * ((q : ℤ) ^ b + 1)]
   simp only [mul_add, sum_add_distrib]
-  exact add_nonneg (List.sum_divisors_moebius_mul_pow_nonneg q r)
-    (by simpa using List.sum_divisors_moebius_mul_pow_nonneg 1 r)
+  exact add_nonneg (Int.sum_divisors_moebius_mul_natCast_pow_nonneg q r)
+    (by simpa using Int.sum_divisors_moebius_mul_natCast_pow_nonneg 1 r)
 
 /-- `(X ^ 2 - 2) ^ 2` is not Jacobian compatible at `2`: its second curve count is `-3`. -/
 example (hP : ((X ^ 2 - C 2) ^ 2 : ℤ[X]).Monic) : ¬ IsJacobianCompatible 2 hP := by
