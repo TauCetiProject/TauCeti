@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 
+import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
