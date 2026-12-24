@@ -31,9 +31,9 @@ It keeps the elliptic curve, and it depends on `ζ`. It intertwines the diamond 
 `⟨a⟩(E, α) = (E, α ∘ [a])` and `⟨a⟩(E, P) = (E, aP)`
 (`ModuliProblem.multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom`).
 
-For `N ≥ 4` it follows that the multiplicative level problem over `B` is rigid and is represented by
-the modular curve `Y₁(N)` over `B`, with a universal marking which carries `ζ` to the universal
-point `(0, 0)` of the Tate normal form (`ModuliProblem.multiplicativeLevelRepresentableBy`,
+For `N ≥ 4` it follows that the multiplicative level problem over `B` is represented by the modular
+curve `Y₁(N)` over `B`, with a universal marking which carries `ζ` to the universal point `(0, 0)`
+of the Tate normal form (`ModuliProblem.multiplicativeLevelRepresentableBy`,
 `ModuliProblem.comp_multiplicativeLevelRepresentableBy_homEquiv`). So over `B` the curve `Y_μ(N)`
 exists and is isomorphic to `Y₁(N)`.
 
@@ -53,8 +53,6 @@ exists and is isomorphic to `Y₁(N)`.
 * `ModuliProblem.multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom`: the
   isomorphism commutes with the diamond operators, also on each object
   (`multiplicativeLevelDiamondHom_app_multiplicativeLevelIsoGammaOne_hom_app`).
-* `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_multiplicativeLevel`: the multiplicative level
-  problem over `B` is rigid for `N ≥ 4`.
 
 ## References
 
@@ -215,13 +213,6 @@ theorem multiplicativeLevelDiamondHom_app_multiplicativeLevelIsoGammaOne_hom_app
       (multiplicativeLevelIsoGammaOne hζ).hom.app Y ≫ (gammaOneDiamondHom a).app Y := by
   rw [← NatTrans.comp_app, multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom,
     NatTrans.comp_app]
-
-include hζ in
-/-- **Multiplicative level structures are rigid for `N ≥ 4`** over a base with a primitive section
-of `μ_N`. -/
-theorem isRigid_multiplicativeLevel (h4 : 4 ≤ N) : (multiplicativeLevel B N).IsRigid :=
-  (isRigid_gammaOne B N hζ.natCast_residueField_ne_zero h4).of_hom
-    (multiplicativeLevelIsoGammaOne hζ).hom
 
 /-- **The curve `Y_μ(N)` over a base with a primitive root of unity.** For `N ≥ 4` and a primitive
 section `ζ` of `μ_N` over `B`, the modular curve `Y₁(N)` over `B` represents the multiplicative

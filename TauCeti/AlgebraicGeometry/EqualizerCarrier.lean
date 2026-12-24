@@ -39,6 +39,8 @@ they differ.
   equalizer of a point and the point given by a section is the set where they agree.
 * `TauCeti.AlgebraicGeometry.range_equalizer_ι_left_of_section`: the image of the equalizer of
   two sections is the set of points of the base at which they agree.
+* `TauCeti.AlgebraicGeometry.left_apply_eq_iff_of_isPullback`: the base changes of two sections
+  along `f` agree at a point exactly when the sections agree at its image under `f`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_forall_ne`: two sections have empty equalizer
   exactly when they agree at no point of the base.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_ne`: over a field, two points of a scheme
@@ -184,6 +186,31 @@ theorem isEmpty_equalizer_iff_forall_ne {X : Over S} (Q R : 𝟙_ (Over S) ⟶ X
     IsEmpty (equalizer Q R).left ↔ ∀ s, Q.left s ≠ R.left s := by
   rw [← Set.range_eq_empty_iff, range_equalizer_ι_left_of_section, Set.eq_empty_iff_forall_notMem]
   rfl
+
+/-- **Where the base changes of two sections agree.** Let `G'` be the base change of `G` along
+`f : S' ⟶ S`, with projection `g`, and let the sections `x'` and `y'` of `G'` lie over the sections
+`x` and `y` of `G`. Then `x'` and `y'` take the same value at a point `s'` of `S'` exactly when `x`
+and `y` take the same value at `f s'`. -/
+theorem left_apply_eq_iff_of_isPullback {G : Over S} {G' : Over S'} {f : S' ⟶ S}
+    {g : G'.left ⟶ G.left} (hg : IsPullback g G'.hom G.hom f) {x y : 𝟙_ (Over S) ⟶ G}
+    {x' y' : 𝟙_ (Over S') ⟶ G'} (hx : x'.left ≫ g = f ≫ x.left) (hy : y'.left ≫ g = f ≫ y.left)
+    (s' : S') : x'.left s' = y'.left s' ↔ x.left (f s') = y.left (f s') := by
+  -- agreeing at `s'` means agreeing after restriction to `Spec κ(s')`
+  let t := S'.fromSpecResidueField s'
+  obtain ⟨p⟩ : Nonempty (Spec (S'.residueField s')) := inferInstance
+  have ht : t p = s' := Scheme.fromSpecResidueField_apply s' p
+  have hx' : x'.left ≫ G'.hom = 𝟙 S' := Over.w x'
+  have hy' : y'.left ≫ G'.hom = 𝟙 S' := Over.w y'
+  have h' := comp_eq_comp_iff_of_section hx' hy' t p
+  have h : (t ≫ f) ≫ x.left = (t ≫ f) ≫ y.left ↔ x.left (f (t p)) = y.left (f (t p)) :=
+    comp_eq_comp_iff_of_section (f := G.hom) (Over.w x) (Over.w y) (t ≫ f) p
+  have key : t ≫ x'.left = t ≫ y'.left ↔ (t ≫ f) ≫ x.left = (t ≫ f) ≫ y.left := by
+    rw [Category.assoc, Category.assoc, ← hx, ← hy]
+    exact ⟨fun e ↦ by rw [reassoc_of% e],
+      fun e ↦ hg.hom_ext (by simpa using e) (by simp [hx', hy'])⟩
+  have hs : x'.left (t p) = y'.left (t p) ↔ x.left (f (t p)) = y.left (f (t p)) :=
+    h'.symm.trans (key.trans h)
+  rwa [ht] at hs
 
 /-- **Equalizers of points over a field.** Over a field `K`, two `K`-points of a scheme over
 `Spec K` have empty equalizer exactly when they are distinct: `Spec K` has a single point, and

@@ -31,6 +31,9 @@ onto `ZMod N`, which is how Lawrence and Venkatesh use it.
   dividing every `(y i).val`.
 * `ZMod.natCard_closure_range_eq_top_eq_jordanTotient`: there are `J_k(N)` generating families
   indexed by a finite type of cardinality `k`.
+* `ZMod.addOrderOf_eq_iff_closure_range_eq_top` and
+  `ZMod.natCard_addOrderOf_eq_eq_jordanTotient`: the generating families are the elements of order
+  `N` of the group of all families, so there are `J_k(N)` elements of order `N` in `(ZMod N)ᵏ`.
 
 ## References
 
@@ -78,6 +81,34 @@ theorem closure_range_eq_top_iff [NeZero N] {ι : Type*} (y : ι → ZMod N) :
     rw [natCast_eq_zero_iff] at hc
     exact Nat.dvd_of_mul_dvd_mul_left Nat.card_pos ((dvd_of_eq hN).trans hc)
 
+/-- A family of residues has order `N` in the group of all families exactly when it generates
+`ZMod N`. -/
+theorem addOrderOf_eq_iff_closure_range_eq_top [NeZero N] {ι : Type*} (y : ι → ZMod N) :
+    addOrderOf y = N ↔ AddSubgroup.closure (Set.range y) = ⊤ := by
+  have hy : N • y = 0 := by ext; simp
+  rw [closure_range_eq_top_iff]
+  refine ⟨fun h d hdN hd ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := hdN
+    have hmy : m • y = 0 := by
+      ext i
+      obtain ⟨c, hc⟩ := hd i
+      rw [Pi.smul_apply, ← natCast_zmod_val (y i), hc, nsmul_eq_mul, ← Nat.cast_mul,
+        Pi.zero_apply, natCast_eq_zero_iff, hm]
+      exact ⟨c, by ring⟩
+    have hm0 : 0 < m := Nat.pos_of_ne_zero fun h0 ↦ NeZero.ne N (by rw [hm, h0, mul_zero])
+    refine Nat.dvd_one.mp (Nat.dvd_of_mul_dvd_mul_right hm0 ?_)
+    rw [← hm, one_mul, ← h]
+    exact addOrderOf_dvd_of_nsmul_eq_zero hmy
+  · obtain ⟨d, hd⟩ := addOrderOf_dvd_of_nsmul_eq_zero hy
+    have h1 := h d (hd ▸ dvd_mul_left _ _) fun i ↦ ?_
+    · rw [h1, mul_one] at hd; exact hd.symm
+    have : ((addOrderOf y * (y i).val : ℕ) : ZMod N) = 0 := by
+      simpa using congrFun (addOrderOf_nsmul_eq_zero y) i
+    rw [natCast_eq_zero_iff] at this
+    refine Nat.dvd_of_mul_dvd_mul_left (Nat.pos_of_ne_zero fun h0 ↦ NeZero.ne N ?_)
+      ((dvd_of_eq hd.symm).trans this)
+    rw [hd, h0, zero_mul]
+
 /-- **Counting generating tuples of `ZMod N`.** The families of residues modulo `N` indexed by a
 finite type of cardinality `k` that generate `ZMod N` as an additive group are counted by
 Jordan's totient function `J_k(N) = N ^ k ∏_{p ∣ N} (1 - p⁻ᵏ)`. -/
@@ -122,5 +153,12 @@ theorem natCard_closure_range_eq_top_eq_jordanTotient (ι : Type*) [Finite ι] (
         rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
     _ = ∑ d ∈ N.divisors, μ d * ((N / d : ℕ) : ℤ) ^ Nat.card ι :=
         sum_congr rfl fun d hd ↦ by rw [hcount d hd]
+
+/-- **Counting elements of order `N` in `(ZMod N)ᵏ`.** For a finite index type of cardinality `k`,
+Jordan's totient function `J_k(N) = N ^ k ∏_{p ∣ N} (1 - p⁻ᵏ)` counts the elements of order `N` of
+the group of families of residues modulo `N`. For `k = 1` this is Euler's totient function. -/
+theorem natCard_addOrderOf_eq_eq_jordanTotient (ι : Type*) [Finite ι] (N : ℕ) [NeZero N] :
+    (Nat.card {y : ι → ZMod N // addOrderOf y = N} : ℤ) = jordanTotient (Nat.card ι) N := by
+  simp only [addOrderOf_eq_iff_closure_range_eq_top, natCard_closure_range_eq_top_eq_jordanTotient]
 
 end ZMod
