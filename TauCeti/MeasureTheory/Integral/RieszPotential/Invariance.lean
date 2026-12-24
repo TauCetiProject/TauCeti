@@ -11,10 +11,10 @@ public import TauCeti.MeasureTheory.Integral.RieszPotential.Kelvin
 /-!
 # Kelvin invariance of Riesz energy
 
-Simultaneous Kelvin transformation preserves mutual Riesz energy
-(`TauCeti.rieszMutualEnergy_rieszKelvin`). In particular, inversion with the Kelvin weight
-preserves the energy of a single measure (`TauCeti.energy_rieszKelvin`), so it preserves
-the class of finite-energy measures that do not charge the centre.
+If neither measure charges the common centre, simultaneous Kelvin transformation preserves
+their mutual Riesz energy (`TauCeti.rieszMutualEnergy_rieszKelvin`). In particular, the Kelvin
+transform preserves the energy of any measure that does not charge the centre
+(`TauCeti.energy_rieszKelvin`), so it preserves the class of such measures with finite energy.
 
 The weight in the outer integral cancels the factor from the transformation of potentials.
 This works for extended nonnegative integrals, including infinite energies.
