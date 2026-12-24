@@ -431,7 +431,7 @@ theorem eval_localTerm_eq_eval_zero_mul {ι : Type*} [Fintype ι] (α : ι → �
         starRingEnd_apply, hμj]
     rw [roots_map_star, hroots, Multiset.map_map, key, Finset.prod_eq_multiset_prod,
       Multiset.map_map]
-    rfl
+    simp only [Function.comp_def, starRingEnd_apply]
   rw [hμj, herase] at hL
   rw [hL]
   simp only [prod_map_isLieRoot_eq_mul P _ μ _ t, prod_mul_distrib, prod_filter_isLieRoot P hcount]

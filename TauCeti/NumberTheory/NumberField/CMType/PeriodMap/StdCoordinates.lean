@@ -66,8 +66,11 @@ theorem IsPeriodMap.exists_std_equiv [DecidableEq n] {V : Type*} [AddCommGroup V
     (F ∘ₗ LinearMap.proj (R := ℝ) φ₀).prod
       (LinearMap.pi fun φ : {φ : Φ // φ ≠ φ₀} ↦ LinearMap.proj (R := ℝ) (φ : Φ))
   have hG (y : Φ → n → ℂ) : G y = (F (y φ₀), fun φ : {φ : Φ // φ ≠ φ₀} ↦ y φ) := rfl
-  have hGb : Function.Bijective G :=
-    (hFb.prodMap Function.bijective_id).comp (Equiv.funSplitAt φ₀ (n → ℂ)).bijective
+  have hG' : ⇑G = Prod.map F id ∘ Equiv.funSplitAt φ₀ (n → ℂ) :=
+    funext fun y ↦ by simp [hG]
+  have hGb : Function.Bijective G := by
+    rw [hG']
+    exact (hFb.prodMap Function.bijective_id).comp (Equiv.funSplitAt φ₀ (n → ℂ)).bijective
   have hGI (y : Φ → n → ℂ) : G (Φ.periodStructure φ₀ J y) = I • G y := by
     rw [hG, hG, periodStructure_apply_self, hFI, Prod.smul_mk]
     congr 1
