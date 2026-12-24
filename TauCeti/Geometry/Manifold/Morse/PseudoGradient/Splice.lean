@@ -88,7 +88,7 @@ theorem smul_of_eventually_eq_one (hX : IsAdaptedPseudoGradient f X) {r : M → 
 function `f`, and suppose that they agree near the level `f⁻¹(c)`, on the points whose
 value lies in a neighbourhood of `c`. Then the field equal to `Y` below the level `c` and to `X`
 from the level `c` on is adapted to `f`. -/
-theorem ite_lt (hX : IsAdaptedPseudoGradient f X) (hY : IsAdaptedPseudoGradient f Y)
+theorem ite_lt (hY : IsAdaptedPseudoGradient f Y) (hX : IsAdaptedPseudoGradient f X)
     (hXY : ∀ᶠ u in 𝓝 c, ∀ x, f x = u → Y x = X x) :
     IsAdaptedPseudoGradient f fun x ↦ if f x < c then Y x else X x := by
   have hf : Continuous f := hX.mdifferentiable.continuous

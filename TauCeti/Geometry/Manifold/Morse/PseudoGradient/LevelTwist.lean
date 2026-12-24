@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.RegularValue.Partial
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.LinearAlgebra.Span.Range
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 
 /-!
@@ -113,8 +114,7 @@ theorem levelTwist_apply : hX.levelTwist ρ V t x =
 @[simp]
 theorem levelTwist_zero : hX.levelTwist ρ V 0 x = x := by
   have h1 := congrFun (orderedFlowOf_zero V) (hX.flow (f x - c) x)
-  rw [levelTwist_apply, smul_zero, show (0 : Fin k → ℝ) = fun _ ↦ 0 from rfl, h1, id_eq,
-    ← Flow.map_add]
+  rw [levelTwist_apply, smul_zero, Pi.zero_def, h1, id_eq, ← Flow.map_add]
   simp
 
 /-- The level twist fixes the points whose value is outside the support of the bump function. -/
@@ -311,38 +311,6 @@ theorem mpullback_levelTwistDiffeomorph_of_notMem_closedBall (hx : f x ∉ close
 
 end Preserving
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The derivative of `f` vanishes along the combination `df(Y) • X - df(X) • Y`. -/
-private theorem mfderiv_apply_smul_sub_smul (X Y : (x : M) → TangentSpace 𝓘(ℝ, E) x) (x : M) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x (mvfderiv 𝓘(ℝ, E) f x (Y x) • X x -
-      mvfderiv 𝓘(ℝ, E) f x (X x) • Y x) = 0 := by
-  have h : mvfderiv 𝓘(ℝ, E) f x (mvfderiv 𝓘(ℝ, E) f x (Y x) • X x -
-      mvfderiv 𝓘(ℝ, E) f x (X x) • Y x) = 0 := by
-    rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, sub_self]
-  rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- At a point where `df(X) ≠ 0`, the field `X` and the combinations `df(Y i) • X - df(X) • Y i`
-span the tangent space if the fields `Y i` do. -/
-private theorem span_range_cons_eq_top {k : ℕ} (X : (x : M) → TangentSpace 𝓘(ℝ, E) x)
-    (Y : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x) {z : M}
-    (hz : mvfderiv 𝓘(ℝ, E) f z (X z) ≠ 0)
-    (hY : Submodule.span ℝ (range fun i ↦ Y i z) = ⊤) :
-    Submodule.span ℝ (range fun i ↦ (Fin.cons (α := fun _ ↦ (x : M) → TangentSpace 𝓘(ℝ, E) x) X
-      (fun i x ↦ mvfderiv 𝓘(ℝ, E) f x (Y i x) • X x - mvfderiv 𝓘(ℝ, E) f x (X x) • Y i x) :
-        Fin (k + 1) → (x : M) → TangentSpace 𝓘(ℝ, E) x) i z) = ⊤ := by
-  set S := Submodule.span ℝ (range fun i ↦ (Fin.cons (α := fun _ ↦ (x : M) → TangentSpace 𝓘(ℝ, E) x)
-    X (fun i x ↦ mvfderiv 𝓘(ℝ, E) f x (Y i x) • X x - mvfderiv 𝓘(ℝ, E) f x (X x) • Y i x) :
-      Fin (k + 1) → (x : M) → TangentSpace 𝓘(ℝ, E) x) i z)
-  have h0 : X z ∈ S := Submodule.subset_span ⟨0, rfl⟩
-  refine eq_top_iff.2 (hY.symm.le.trans (Submodule.span_le.2 ?_))
-  rintro _ ⟨i, rfl⟩
-  have hi : mvfderiv 𝓘(ℝ, E) f z (Y i z) • X z - mvfderiv 𝓘(ℝ, E) f z (X z) • Y i z ∈ S :=
-    Submodule.subset_span ⟨i.succ, rfl⟩
-  have h := S.sub_mem (S.smul_mem (mvfderiv 𝓘(ℝ, E) f z (Y i z)) h0) hi
-  rw [sub_sub_cancel] at h
-  exact (S.smul_mem_iff hz).1 h
-
 /-- Near the level, the level twist followed by the flow of `X` is conjugate by the flow of `X` to
 the ordered flow of the fields `X, V 0, …, V (k - 1)`. -/
 private theorem flow_levelTwist_eq (hx : f x ∈ closedBall c ρ.rIn) (s : Fin (k + 1) → ℝ) :
@@ -380,7 +348,10 @@ theorem exists_eventually_forall_surjective_mfderiv_flow_levelTwist
   have hV (i : Fin k) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
       (fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M)) :=
     ((hdf (hY i)).smul_section hX.contMDiff).sub_section ((hdf hX.contMDiff).smul_section (hY i))
-  refine ⟨k, V, hV, fun i x ↦ mfderiv_apply_smul_sub_smul X (Y i) x, ?_⟩
+  refine ⟨k, V, hV, fun i x ↦ ?_, ?_⟩
+  · have h := (mvfderiv 𝓘(ℝ, E) f x).toLinearMap.apply_smul_sub_smul_eq_zero (X x) (Y i x)
+    rwa [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] at h
   -- The fields `X, V 0, …, V (k - 1)` are smooth and span the tangent spaces along the level `c`.
   let W : Fin (k + 1) → (x : M) → TangentSpace 𝓘(ℝ, E) x :=
     Fin.cons (α := fun _ ↦ (x : M) → TangentSpace 𝓘(ℝ, E) x) X V
@@ -389,10 +360,14 @@ theorem exists_eventually_forall_surjective_mfderiv_flow_levelTwist
     Fin.cases hX.contMDiff hV i
   have hWc (i : Fin (k + 1)) : IsCompleteVectorField (W i) :=
     isCompleteVectorField_of_compactSpace ((hW i).of_le (by simp))
-  have hWspan (z : M) (hz : f z = c) : Submodule.span ℝ (range fun i ↦ W i z) = ⊤ :=
-    span_range_cons_eq_top X Y (by
-      rw [hunit z (by rw [hz]; exact mem_ball_self ρ.rOut_pos)]
-      norm_num) (hspan z (mem_univ z))
+  have hWspan (z : M) (hz : f z = c) : Submodule.span ℝ (range fun i ↦ W i z) = ⊤ := by
+    have h := Submodule.span_range_cons_smul_sub_smul_eq_top (mvfderiv 𝓘(ℝ, E) f z).toLinearMap
+      (x := X z) (isUnit_iff_ne_zero.2 (by
+        rw [ContinuousLinearMap.coe_coe, hunit z (by rw [hz]; exact mem_ball_self ρ.rOut_pos)]
+        norm_num)) (hspan z (mem_univ z))
+    -- The values of the fields `W` at `z` are the family of the linear-algebra statement.
+    refine (congrArg (fun g ↦ Submodule.span ℝ (range g)) (funext fun i ↦ ?_)).trans h
+    cases i using Fin.cases <;> rfl
   -- So their ordered flow moves the points of the level in all directions, for small times.
   have hO := isOpen_setOf_surjective_mfderiv_left (contMDiff_orderedFlowOf_uncurry (n := ⊤) le_top
     hW hWc) (by exact_mod_cast le_top)

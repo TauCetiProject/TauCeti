@@ -63,7 +63,7 @@ other.
 
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.of_forall_isMorseSmaleAcross`: it is enough to check
   the Morse–Smale condition across levels separating the critical values.
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleAcross.of_mpullback`: the condition across a level
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleAcross.mpullback`: the condition across a level
   is invariant under pullback by a diffeomorphism preserving `f`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isMorseSmaleAcross`: making the condition hold across one
   level by a change near that level, without destroying it across the others.
@@ -200,7 +200,7 @@ private theorem exists_diffeomorph_transverse (hX : IsAdaptedPseudoGradient f X)
 
 /-- The Morse–Smale condition across a level passes to the pullback of the pseudo-gradient by a
 diffeomorphism preserving `f`. -/
-theorem IsMorseSmaleAcross.of_mpullback {hX : IsAdaptedPseudoGradient f X}
+theorem IsMorseSmaleAcross.mpullback {hX : IsAdaptedPseudoGradient f X}
     (h : hX.IsMorseSmaleAcross c) (θ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) (hfθ : f ∘ θ = f)
     (hY : IsAdaptedPseudoGradient f (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) θ X)) :
     hY.IsMorseSmaleAcross c := by
@@ -280,7 +280,7 @@ theorem exists_isMorseSmaleAcross (hX : IsAdaptedPseudoGradient f X) (hf : IsMor
   -- The field `Z = θ^* X` is adapted to `f`; `Y` is `Z` below the level and `X` above it.
   have hZ : IsAdaptedPseudoGradient f (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) θ X) := by
     simpa only [hfθ] using hX.mpullback θ
-  have hY := hX.ite_lt hZ hθc
+  have hY := hZ.ite_lt hX hθc
   set Z := VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) θ X
   set Y : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ if f x < c then Z x else X x
   have hZs := preimage_stableSet_diffeomorph hZ hX (θ.mfderiv_apply_mpullback (by simp) X)
@@ -301,7 +301,7 @@ theorem exists_isMorseSmaleAcross (hX : IsAdaptedPseudoGradient f X) (hf : IsMor
       rw [← hZs b] at hyb ⊢
       exact hθ a (θ b) y hy hya hyb
   refine ⟨Y, hY, fun x hx ↦ by simp only [Y, Z, hθU x hx, ite_self], hYc, fun d hd ↦ ?_⟩
-  exact hYc.of_splice hX hY hZ hη hYX hYZ hd (hd.of_mpullback θ hfθ hZ)
+  exact hYc.of_splice hX hY hZ hη hYX hYZ hd (hd.mpullback θ hfθ hZ)
 
 /-- **Making the Morse–Smale condition hold across finitely many levels.** -/
 private theorem exists_forall_isMorseSmaleAcross_of_unit (hX : IsAdaptedPseudoGradient f X)
