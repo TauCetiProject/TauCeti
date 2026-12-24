@@ -21,7 +21,9 @@ there are local rings (`nontrivial_stalk_quotient_iff`, `isLocalRing_stalk_quoti
 all of `X` exactly when `𝒥` is a proper ideal over every nonempty open set
 (`support_eq_univ_iff`). A morphism `g : T ⟶ X` which is inducing on points and kills only
 sections of `𝒥` detects `𝒥` on germs: a section of `O_X` whose image has zero germ at `x` lies in
-`𝒥` near `g x` (`exists_map_mem_sections_of_germ_eq_zero`).
+`𝒥` near `g x` (`exists_map_mem_sections_of_germ_eq_zero`). If such a `g`, surjective on stalks,
+factors as `φ ≫ ι` through a morphism `ι` which kills `𝒥` and is surjective on stalks, and `φ` is a
+homeomorphism on points, then `φ` is an isomorphism (`isIso_of_comp_eq_of_isHomeomorph`).
 
 Suppose now that `𝒥` is a proper ideal over every nonempty open set. Then the quotient sheaf
 `O_X ⧸ 𝒥` on the underlying space of `X` has local stalks, and `X.quotient 𝒥 h𝒥 = (X, O_X ⧸ 𝒥)` is
@@ -176,6 +178,28 @@ theorem stalkMap_eq_zero_of_stalkMap_comp_eq_zero {T Y : LocallyRingedSpace.{u}}
   refine (stalkMap_germ_apply ι W' (φ.base x) hxW' _).trans ?_
   rw [hι W' _ hs, map_zero]
 
+/-- Let `φ : T ⟶ Y` and `ι : Y ⟶ X` be morphisms of locally ringed spaces with `φ ≫ ι = g`, where
+`ι` kills `𝒥` and is surjective on stalks, and `g` is inducing on points, kills only sections of `𝒥`
+and is surjective on stalks. If `φ` is a homeomorphism on points, it is an isomorphism: its stalk
+maps are bijective, so it is an open immersion, and it is surjective on points. -/
+theorem isIso_of_comp_eq_of_isHomeomorph {T Y : LocallyRingedSpace.{u}} (φ : T ⟶ Y) (ι : Y ⟶ X)
+    (g : T ⟶ X) (hφ : φ ≫ ι = g)
+    (hι : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
+      ι.c.app (op U) s = 0)
+    (hιs : ∀ y, Function.Surjective (ι.stalkMap y))
+    (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), g.c.app (op U) s = 0 →
+      s ∈ 𝒥.sections (op U))
+    (hb : Topology.IsInducing g.base) (hs : ∀ x, Function.Surjective (g.stalkMap x))
+    (hφb : IsHomeomorph φ.base) : IsIso φ := by
+  subst hφ
+  have hstalk (x : T) : IsIso (φ.stalkMap x) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr
+      (stalkMap_bijective_of_comp φ ι x (hιs _) (hs x)
+        (stalkMap_eq_zero_of_stalkMap_comp_eq_zero φ ι hι hg hb x))
+  have : IsOpenImmersion φ := IsOpenImmersion.of_stalk_iso φ hφb.isOpenEmbedding
+  have : Epi φ.base := (TopCat.epi_iff_surjective _).mpr hφb.surjective
+  exact IsOpenImmersion.to_iso φ
+
 /-! ### The quotient locally ringed space -/
 
 variable (X 𝒥)
@@ -303,16 +327,10 @@ whose sheaf map kills `𝒥` factors through `X.quotient 𝒥 h𝒥` (`quotientL
     T ⟶ X.quotient 𝒥 h𝒥 where
   base := g.base
   c := (𝒥.quotientLift _ (le_idealKernel_c g hg)).hom
+  -- the stalk map of `g` is the surjective stalk map of `quotientι` followed by that of the lift
   prop x := by
-    -- the stalk map of `g` is the surjective stalk map of `quotientι` followed by that of the lift
-    have hg' : IsLocalHom
-        ((quotientLiftHom (h𝒥 := h𝒥) g hg ≫ quotientιHom X 𝒥 h𝒥).stalkMap x).hom := by
-      rw [quotientLiftHom_comp_quotientιHom]
-      exact g.prop x
-    rw [PresheafedSpace.stalkMap.comp] at hg'
-    refine ⟨fun a ha ↦ ?_⟩
-    obtain ⟨b, rfl⟩ := stalkMap_surjective_aux X 𝒥 h𝒥 ((quotientLiftHom g hg).base x) a
-    exact (hg'.map_nonunit b ha).map _
+    exact isLocalHom_stalkMap_of_comp_eq_of_surjective (quotientLiftHom g hg) (X.quotientι 𝒥 h𝒥) g
+      (quotientLiftHom_comp_quotientιHom g hg) x (quotientι_stalkMap_surjective X 𝒥 h𝒥 _)
 
 /-- The morphism of presheafed spaces underlying `quotientLift` is `quotientLiftHom`. -/
 private theorem quotientLift_toHom (g : T ⟶ X)
@@ -378,24 +396,9 @@ theorem isIso_quotientLift (g : T ⟶ X)
     (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) ↔
       g.c.app (op U) s = 0)
     (hb : IsHomeomorph g.base) (hs : ∀ x, Function.Surjective (g.stalkMap x)) :
-    IsIso (quotientLift (h𝒥 := h𝒥) g fun U s ↦ (hg U s).mp) := by
-  set φ := quotientLift (h𝒥 := h𝒥) g fun U s ↦ (hg U s).mp
-  have hφ : φ ≫ X.quotientι 𝒥 h𝒥 = g := quotientLift_quotientι _ _
-  have hg' : ∀ (U : Opens X) (s : X.presheaf.obj (op U)),
-      (φ ≫ X.quotientι 𝒥 h𝒥).c.app (op U) s = 0 → s ∈ 𝒥.sections (op U) := by
-    rw [hφ]
-    exact fun U s ↦ (hg U s).mpr
-  have hb' : Topology.IsInducing (φ ≫ X.quotientι 𝒥 h𝒥).base := by
-    rw [hφ]
-    exact hb.isInducing
-  rw [← hφ] at hs
-  have hstalk (x : T) : IsIso (φ.stalkMap x) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr
-      (bijective_stalkMap_of_comp φ _ x (quotientι_stalkMap_surjective X 𝒥 h𝒥 _) (hs x)
-        (stalkMap_eq_zero_of_stalkMap_comp_eq_zero φ _
-          (fun U s ↦ (quotientι_c_app_eq_zero_iff X 𝒥 h𝒥).mpr) hg' hb' x))
-  have : IsOpenImmersion φ := IsOpenImmersion.of_stalk_iso φ hb.isOpenEmbedding
-  have : Epi φ.base := (TopCat.epi_iff_surjective _).mpr hb.surjective
-  exact IsOpenImmersion.to_iso φ
+    IsIso (quotientLift (h𝒥 := h𝒥) g fun U s ↦ (hg U s).mp) :=
+  isIso_of_comp_eq_of_isHomeomorph _ (X.quotientι 𝒥 h𝒥) g (quotientLift_quotientι _ _)
+    (fun _ _ ↦ (quotientι_c_app_eq_zero_iff X 𝒥 h𝒥).mpr) (quotientι_stalkMap_surjective X 𝒥 h𝒥)
+    (fun U s ↦ (hg U s).mpr) hb.isInducing hs hb
 
 end AlgebraicGeometry.LocallyRingedSpace

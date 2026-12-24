@@ -15,9 +15,10 @@ Let `X` be a locally ringed space and `𝒥 ⊆ O_X` an ideal sheaf. Its support
 set of points near which `𝒥` is nowhere the unit ideal, is closed, and it is the support of the
 quotient sheaf `O_X ⧸ 𝒥`. The closed subspace cut out by `𝒥` is the locally ringed space
 `X.closedSubspace 𝒥 = (Z, ι⁻¹(O_X ⧸ 𝒥))`, where `ι : Z → X` is the inclusion and `ι⁻¹` the inverse
-image of sheaves; its stalk at `z` is `O_{X,z} ⧸ 𝒥_z` (`closedSubspaceStalkIso`). Nilpotents are
-kept: nothing is radicalized. Unlike `AlgebraicGeometry.LocallyRingedSpace.quotient`, which needs
-`𝒥` to be a proper ideal over every nonempty open set, no condition on `𝒥` is imposed.
+image of sheaves; its stalk at `z` is the stalk `(O_X ⧸ 𝒥)_z` of the quotient sheaf
+(`closedSubspaceStalkIso`). Nilpotents are kept: nothing is radicalized. Unlike
+`AlgebraicGeometry.LocallyRingedSpace.quotient`, which needs `𝒥` to be a proper ideal over every
+nonempty open set, no condition on `𝒥` is imposed.
 
 The canonical morphism `X.closedSubspaceι 𝒥 : X.closedSubspace 𝒥 ⟶ X` is the inclusion on points,
 with the projection `O_X ⟶ O_X ⧸ 𝒥` followed by the unit `O_X ⧸ 𝒥 ⟶ ι_* ι⁻¹(O_X ⧸ 𝒥)` as sheaf
@@ -29,13 +30,13 @@ map. It
 * has kernel `𝒥`: a section of `O_X` maps to zero exactly when it is a section of `𝒥`
   (`closedSubspaceι_c_app_eq_zero_iff`).
 
-A morphism of locally ringed spaces `g : T ⟶ X` whose sheaf map kills `𝒥` sends every point into
-the support of `𝒥` (`base_mem_support`) and factors uniquely through `X.closedSubspaceι 𝒥`
-(`closedSubspaceLift`, `closedSubspaceLift_closedSubspaceι`, `closedSubspaceι_hom_ext`). The
-sheaf map of the factorization corresponds, under the adjunction between inverse and direct images
-along `ι`, to the morphism `O_X ⧸ 𝒥 ⟶ g_* O_T` induced by the sheaf map of `g`. The three
-properties above determine the closed subspace: a morphism `g : T ⟶ X` which is a closed embedding
-on points, is surjective on stalks and has kernel exactly `𝒥` induces an isomorphism
+A morphism of locally ringed spaces `g : T ⟶ X` whose sheaf map kills `𝒥` sends every point into the
+support of `𝒥` (`base_mem_support`) and factors uniquely through `X.closedSubspaceι 𝒥`
+(`closedSubspaceLift`, `closedSubspaceLift_closedSubspaceι`, `closedSubspaceι_hom_ext`). The sheaf
+map of the factorization corresponds, under the adjunction between inverse and direct images along
+`ι`, to the morphism `O_X ⧸ 𝒥 ⟶ g_* O_T` induced by the sheaf map of `g` (`closedSubspaceLift_c`).
+The three properties above determine the closed subspace: a morphism `g : T ⟶ X` which is a closed
+embedding on points, is surjective on stalks and has kernel exactly `𝒥` induces an isomorphism
 `T ≅ X.closedSubspace 𝒥` over `X` (`isIso_closedSubspaceLift`).
 
 Equivalently, `g` factors through `X.closedSubspaceι 𝒥` exactly when its sheaf map kills `𝒥`
@@ -90,6 +91,13 @@ theorem supportι_apply (z : X.support 𝒥) : X.supportι 𝒥 z = z.val :=
 /-- The points of the closed subspace are the points of the support of `𝒥`. -/
 @[simp]
 theorem closedSubspace_carrier : (X.closedSubspace 𝒥).carrier = TopCat.of (X.support 𝒥) :=
+  (rfl)
+
+/-- The structure sheaf of the closed subspace is the inverse image `ι⁻¹(O_X ⧸ 𝒥)` along the
+inclusion of the support. -/
+@[simp]
+theorem closedSubspace_presheaf : (X.closedSubspace 𝒥).presheaf =
+    ((TopCat.Sheaf.pullback CommRingCat.{u} (X.supportι 𝒥)).obj 𝒥.quotient).obj :=
   (rfl)
 
 /-- **The stalks of the closed subspace.** The stalk of the closed subspace at a point `z` of the
@@ -148,6 +156,7 @@ private theorem closedSubspaceι_toHom : (X.closedSubspaceι 𝒥).toHom = close
 
 /-- The sheaf map of the canonical morphism to `X` is the projection `O_X ⟶ O_X ⧸ 𝒥` followed by
 the unit of the adjunction between inverse and direct images along the inclusion of the support. -/
+@[simp]
 theorem closedSubspaceι_c : (X.closedSubspaceι 𝒥).c = 𝒥.toQuotient.hom ≫
     ((TopCat.Sheaf.pullbackPushforwardAdjunction CommRingCat.{u} (X.supportι 𝒥)).unit.app
       𝒥.quotient).hom :=
@@ -279,22 +288,21 @@ private theorem liftHom_comp_closedSubspaceιHom (g : T ⟶ X)
 /-- **The universal property of the closed subspace.** A morphism of locally ringed spaces
 `g : T ⟶ X` whose sheaf map kills `𝒥` factors through `X.closedSubspace 𝒥`
 (`closedSubspaceLift_closedSubspaceι`), uniquely (`closedSubspaceι_hom_ext`). -/
-noncomputable def closedSubspaceLift (g : T ⟶ X)
+@[expose] noncomputable def closedSubspaceLift (g : T ⟶ X)
     (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
       g.c.app (op U) s = 0) :
-    T ⟶ X.closedSubspace 𝒥 where
-  toHom := liftHom g hg
-  prop t := by
-    -- the stalk map of `g` is the surjective stalk map of `closedSubspaceι` followed by that of the
-    -- lift
-    have hg' : IsLocalHom
-        ((liftHom g hg ≫ closedSubspaceιHom X 𝒥).stalkMap t).hom := by
-      rw [liftHom_comp_closedSubspaceιHom]
-      exact g.prop t
-    rw [PresheafedSpace.stalkMap.comp] at hg'
-    refine ⟨fun a ha ↦ ?_⟩
-    obtain ⟨b, rfl⟩ := closedSubspaceιHom_stalkMap_surjective X 𝒥 ((liftHom g hg).base t) a
-    exact (hg'.map_nonunit b ha).map _
+    T ⟶ X.closedSubspace 𝒥 :=
+  let b : T.toTopCat ⟶ TopCat.of (X.support 𝒥) :=
+    TopCat.ofHom ⟨fun t ↦ ⟨g.base t, base_mem_support g hg t⟩, g.base.hom.continuous.subtype_mk _⟩
+  { base := b
+    c := (((TopCat.Sheaf.pullbackPushforwardAdjunction CommRingCat.{u} (X.supportι 𝒥)).homEquiv
+      𝒥.quotient ((TopCat.Sheaf.pushforward CommRingCat.{u} b).obj T.sheaf)).symm
+        (𝒥.quotientLift ⟨g.c⟩ (le_idealKernel_c g hg))).hom
+    -- the stalk map of `g` is the surjective stalk map of `closedSubspaceι` followed by that of
+    -- the lift
+    prop t := by
+      exact isLocalHom_stalkMap_of_comp_eq_of_surjective (liftHom g hg) (X.closedSubspaceι 𝒥) g
+        (liftHom_comp_closedSubspaceιHom g hg) t (closedSubspaceι_stalkMap_surjective X 𝒥 _) }
 
 /-- The morphism of presheafed spaces underlying `closedSubspaceLift` is `liftHom`. -/
 private theorem closedSubspaceLift_toHom (g : T ⟶ X)
@@ -309,6 +317,19 @@ theorem closedSubspaceLift_base_apply (g : T ⟶ X)
     (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
       g.c.app (op U) s = 0) (t : T) :
     ((closedSubspaceLift g hg).base t).val = g.base t :=
+  (rfl)
+
+/-- The sheaf map of the lift corresponds, under the adjunction between inverse and direct images
+along the inclusion of the support, to the morphism `O_X ⧸ 𝒥 ⟶ g_* O_T` induced by the sheaf map
+of `g`. -/
+@[simp]
+theorem closedSubspaceLift_c (g : T ⟶ X)
+    (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
+      g.c.app (op U) s = 0) :
+    (closedSubspaceLift g hg).c = (((TopCat.Sheaf.pullbackPushforwardAdjunction CommRingCat.{u}
+      (X.supportι 𝒥)).homEquiv 𝒥.quotient
+        ((TopCat.Sheaf.pushforward CommRingCat.{u} (closedSubspaceLift g hg).base).obj
+          T.sheaf)).symm (𝒥.quotientLift ⟨g.c⟩ (le_idealKernel_c g hg))).hom :=
   (rfl)
 
 /-- The lift composed with the canonical morphism to `X` is the given morphism. -/
@@ -345,6 +366,9 @@ theorem closedSubspaceι_hom_ext {f₁ f₂ : T ⟶ X.closedSubspace 𝒥}
       (TopCat.Sheaf.pushforward CommRingCat.{u} (X.supportι 𝒥)).map (ψ c₁) =
       𝒥.toQuotient ≫ adj.unit.app 𝒥.quotient ≫
         (TopCat.Sheaf.pushforward CommRingCat.{u} (X.supportι 𝒥)).map (ψ c₂) := by
+    -- composites in `TopCat.Sheaf` and the direct image `TopCat.Sheaf.pushforward.map` are, by
+    -- definition, those of the underlying presheaves, so after `ext1` the goal is the presheaf
+    -- equation `hc` up to reassociation
     ext1
     exact (Category.assoc _ _ _).symm.trans ((eq_of_heq hc).trans (Category.assoc _ _ _))
   rw [cancel_epi] at hc'
@@ -372,16 +396,16 @@ instance : Mono (X.closedSubspaceι 𝒥) :=
 
 /-! ### Uniqueness of the closed subspace -/
 
-/-- A morphism `g : T ⟶ X` which is a closed embedding on points and whose sheaf map kills only
-sections of `𝒥` has image containing the support of `𝒥`: over the complement of the image, the
-sections of `O_T` are zero, so `𝒥` is the unit ideal there. -/
+/-- A morphism `g : T ⟶ X` whose image on points is closed and whose sheaf map kills only sections
+of `𝒥` has image containing the support of `𝒥`: over the complement of the image, the sections of
+`O_T` are zero, so `𝒥` is the unit ideal there. -/
 private theorem support_subset_range (g : T ⟶ X)
     (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), g.c.app (op U) s = 0 →
       s ∈ 𝒥.sections (op U))
-    (hb : IsClosedEmbedding g.base) : X.support 𝒥 ⊆ Set.range g.base := by
+    (hb : IsClosed (Set.range g.base)) : X.support 𝒥 ⊆ Set.range g.base := by
   intro x hx
   by_contra hxg
-  let U : Opens X := ⟨(Set.range g.base)ᶜ, hb.isClosed_range.isOpen_compl⟩
+  let U : Opens X := ⟨(Set.range g.base)ᶜ, hb.isOpen_compl⟩
   have hU : (Opens.map g.base).obj U = ⊥ :=
     le_bot_iff.mp fun t ht ↦ (ht ⟨t, rfl⟩).elim
   have h := CommRingCat.subsingleton_of_isTerminal (T.sheaf.isTerminalOfEqEmpty hU)
@@ -397,7 +421,6 @@ theorem isIso_closedSubspaceLift (g : T ⟶ X)
     (hb : IsClosedEmbedding g.base) (hs : ∀ x, Function.Surjective (g.stalkMap x)) :
     IsIso (closedSubspaceLift g fun U s ↦ (hg U s).mp) := by
   set φ := closedSubspaceLift g fun U s ↦ (hg U s).mp with hφdef
-  have hφ : φ ≫ X.closedSubspaceι 𝒥 = g := closedSubspaceLift_closedSubspaceι _ _
   -- on points, `φ` is a bijective embedding onto the support
   have hbase : IsHomeomorph φ.base := by
     refine isHomeomorph_iff_isEmbedding_surjective.mpr ⟨⟨IsInducing.of_comp φ.base.hom.continuous
@@ -405,27 +428,10 @@ theorem isIso_closedSubspaceLift (g : T ⟶ X)
     · convert hb.isInducing using 1
       exact funext fun t ↦ closedSubspaceLift_base_apply g (fun U s ↦ (hg U s).mp) t
     · simpa [hφdef] using congrArg Subtype.val h
-    · obtain ⟨t, ht⟩ := support_subset_range g (fun U s ↦ (hg U s).mpr) hb z.property
+    · obtain ⟨t, ht⟩ := support_subset_range g (fun U s ↦ (hg U s).mpr) hb.isClosed_range z.property
       exact ⟨t, Subtype.ext ht⟩
-  -- `g = φ ≫ closedSubspaceι` kills only sections of `𝒥` and is inducing, so the germs it kills are
-  -- killed by the inclusion of the closed subspace
-  have hg' : ∀ (U : Opens X) (s : X.presheaf.obj (op U)),
-      (φ ≫ X.closedSubspaceι 𝒥).c.app (op U) s = 0 → s ∈ 𝒥.sections (op U) := by
-    rw [hφ]
-    exact fun U s ↦ (hg U s).mpr
-  have hb' : IsInducing (φ ≫ X.closedSubspaceι 𝒥).base := by
-    rw [hφ]
-    exact hb.isInducing
-  have hs' (x : T) : Function.Surjective ((φ ≫ X.closedSubspaceι 𝒥).stalkMap x) := by
-    rw [hφ]
-    exact hs x
-  have hstalk (x : T) : IsIso (φ.stalkMap x) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr
-      (bijective_stalkMap_of_comp φ _ x (closedSubspaceι_stalkMap_surjective X 𝒥 _) (hs' x)
-        (stalkMap_eq_zero_of_stalkMap_comp_eq_zero φ _
-          (fun U s ↦ (closedSubspaceι_c_app_eq_zero_iff X 𝒥).mpr) hg' hb' x))
-  have : IsOpenImmersion φ := IsOpenImmersion.of_stalk_iso φ hbase.isOpenEmbedding
-  have : Epi φ.base := (TopCat.epi_iff_surjective _).mpr hbase.surjective
-  exact IsOpenImmersion.to_iso φ
+  exact isIso_of_comp_eq_of_isHomeomorph φ (X.closedSubspaceι 𝒥) g
+    (closedSubspaceLift_closedSubspaceι _ _) (fun _ _ ↦ (closedSubspaceι_c_app_eq_zero_iff X 𝒥).mpr)
+    (closedSubspaceι_stalkMap_surjective X 𝒥) (fun U s ↦ (hg U s).mpr) hb.isInducing hs hbase
 
 end AlgebraicGeometry.LocallyRingedSpace
