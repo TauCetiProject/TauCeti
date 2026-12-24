@@ -50,13 +50,10 @@ and every `2`-torsion point of every fibre
 
 ## Main definitions
 
-* `TauCeti.SiegelFamily.fiberMap`: the additive map `X_Ω → X_{M · Ω}`, `[z] ↦ [(C Ω + D)⁻ᵀ z]`.
 * `TauCeti.SiegelFamily.torsionEquiv`: the isomorphism `X_Ω[N] ≃ ℤ^{2g} ⧸ N ℤ^{2g}`.
 
 ## Main results
 
-* `TauCeti.SiegelFamily.smul_fiberHomeomorph`: the action of `Sp_{2g}(ℤ)` on the family restricts
-  to the fibre maps.
 * `TauCeti.SiegelFamily.torsionEquiv_eq` and `TauCeti.SiegelFamily.coe_torsionEquiv_symm_mk`: the
   identification sends `[β]` to `l mod N` when `N β = Π_Ω(l)`, and `l mod N` to `[N⁻¹ Π_Ω(l)]`.
 * `TauCeti.SiegelFamily.torsionEquiv_torsionByMap_fiberMap`: on `N`-torsion, the fibre map of `M`
@@ -93,38 +90,6 @@ namespace SiegelFamily
 open SiegelUpperHalfSpace
 
 variable {g : ℕ}
-
-/-! ### The fibre maps -/
-
-/-- The fibre map `R_M(Ω) = (C Ω + D)⁻ᵀ` carries the period lattice at `Ω` into the period lattice
-at `M · Ω`. -/
-theorem range_siegelPeriod_le_comap (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g) :
-    LinearMap.range (siegelPeriod Ω) ≤
-      (LinearMap.range (siegelPeriod (M • Ω))).comap (siegelFiberCocycle M Ω).toIntLinearMap :=
-  LinearMap.range_le_comap_range_of_comp_eq (LinearMap.ext fun l ↦ (siegelPeriod_smul M Ω l).symm)
-
-/-- **The fibre map** of `M = [[A, B], [C, D]]` in `Sp_{2g}(ℤ)`: the additive map from the fibre
-over `Ω` to the fibre over `M · Ω` induced by the complex linear map `z ↦ (C Ω + D)⁻ᵀ z`
-(`TauCeti.siegelFiberCocycle`). It is the restriction of the action of `M` on the family
-(`TauCeti.SiegelFamily.smul_fiberHomeomorph`). -/
-def fiberMap (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g) :
-    fiber Ω →+ fiber (M • Ω) :=
-  (LinearMap.range (siegelPeriod Ω)).orbitRelQuotientMap _ (siegelFiberCocycle M Ω).toIntLinearMap
-    (range_siegelPeriod_le_comap M Ω)
-
-/-- The fibre map sends the class of `z` to the class of `(C Ω + D)⁻ᵀ z`. -/
-@[simp]
-theorem fiberMap_mk (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g) (z : Fin g → ℂ) :
-    fiberMap M Ω (Quotient.mk _ z) = Quotient.mk _ (siegelFiberCocycle M Ω z) :=
-  Submodule.orbitRelQuotientMap_mk _ _ _ _ z
-
-/-- **The action of `Sp_{2g}(ℤ)` restricts to the fibre maps**: `M` sends the point `x` of the fibre
-over `Ω` to the point `fiberMap M Ω x` of the fibre over `M · Ω`. -/
-theorem smul_fiberHomeomorph (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g)
-    (x : fiber Ω) :
-    M • (fiberHomeomorph Ω x : SiegelFamily g) = fiberHomeomorph (M • Ω) (fiberMap M Ω x) := by
-  induction x using Quotient.inductionOn with
-  | h z => rw [fiberHomeomorph_mk, fiberMap_mk, fiberHomeomorph_mk, smul_mk]
 
 /-! ### Torsion of the fibres -/
 
@@ -171,9 +136,11 @@ private theorem torsionEquiv_torsionByMap_of_mk {M : symplecticGroup (Fin g) ℤ
     torsionEquiv N Ω' (torsionByMap (N : ℤ) φ.toIntLinearMap x) =
       QuotSMulTop.map (N : ℤ) (siegelLatticeRepresentation M) (torsionEquiv N Ω x) := by
   subst h
-  obtain rfl : φ = fiberMap M Ω :=
-    AddMonoidHom.ext fun x ↦ Quotient.inductionOn x fun z ↦ (hφ z).trans (fiberMap_mk M Ω z).symm
-  simp only [torsionEquiv, LinearMap.orbitRelQuotientTorsionByδEquiv_apply, fiberMap]
+  obtain rfl : φ = (LinearMap.range (siegelPeriod Ω)).orbitRelQuotientMap _
+      (siegelFiberCocycle M Ω).toIntLinearMap (range_siegelPeriod_le_comap M Ω) :=
+    AddMonoidHom.ext fun x ↦ Quotient.inductionOn x fun z ↦ by
+      rw [hφ, Submodule.orbitRelQuotientMap_mk, AddMonoidHom.coe_toIntLinearMap]
+  simp only [torsionEquiv, LinearMap.orbitRelQuotientTorsionByδEquiv_apply]
   exact (siegelPeriod Ω).orbitRelQuotientTorsionByδ_torsionByMap (injective_siegelPeriod Ω) _
     (injective_siegelPeriod (M • Ω)) (φ := (siegelFiberCocycle M Ω).toIntLinearMap)
     (ψ := siegelLatticeRepresentation M)
