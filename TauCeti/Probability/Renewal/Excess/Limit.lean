@@ -22,12 +22,14 @@ distribution of the excess life `E_t = S_{N_t + 1} - t` as `t → ∞` is govern
 interval limits applied to the excess-tail representation `P(x < E_t) = (F((· + x, ∞)) ∗ U) t`
 together with infinite-mean excess escape (`TauCeti.Probability.Renewal.Excess.Escape`):
 
-* **Conditional transfer from interval limits**: whenever forward renewal-interval masses
-  converge at rate `((∫⁻ u, u ∂F)⁻¹).toReal` and `F` has finite extended mean, the excess tail,
-  distribution function, real cumulative distribution function, and law converge to
-  `F.equilibriumExcessLaw`, whose density on `(0, ∞)` is `F((t, ∞)) / μ`. The interval limit is
-  an explicit input there, and these results must not be applied to a lattice law merely because
-  its mean is finite.
+* **Conditional transfer from interval limits**: these results take as an explicit input that
+  forward renewal-interval masses converge at rate `((∫⁻ u, u ∂F)⁻¹).toReal`, and they must not be
+  applied to a lattice law merely because its mean is finite. Their limit is
+  `F.equilibriumExcessLaw`, whose density on `(0, ∞)` is `F((t, ∞)) / μ`. If `F {0} < 1`, then
+  `P(E_t ≤ x)` converges with no assumption on the mean `μ`; both sides vanish when the mean is
+  infinite. The excess tail converges when `μ` is finite, and the real cumulative distribution
+  function converges when `μ` is finite and `F {0} < 1`. The distribution of `(E_t : ℝ)` converges
+  to any realization of the equilibrium law.
 * **Nonlattice interarrival laws**: for every nonlattice law `F`, `P(E_t ≤ x)` converges to
   `F.equilibriumExcessLaw.real (Iic x) = μ⁻¹ * ∫ s in Ioc 0 x, F((s, ∞))` without any
   finiteness assumption on the mean `μ`. Moreover, `F.equilibriumExcessLaw` is a probability
