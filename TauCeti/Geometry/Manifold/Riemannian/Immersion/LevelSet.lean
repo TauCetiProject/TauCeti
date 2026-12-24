@@ -47,7 +47,8 @@ For a regular value `a` of a smooth function `ρ`, the unit gradient `grad ρ / 
 (`TauCeti.contMDiff_normalize_mgradient_regularLevel`) unit
 (`TauCeti.norm_normalize_mgradient_regularLevel`) normal field
 (`TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`) along the inclusion of the
-regular level set `ρ⁻¹(a)`.
+regular level set `ρ⁻¹(a)`. The opposite field `-grad ρ / |grad ρ|` points into the sublevel
+`{ρ ≤ a}` (`TauCeti.mvfderiv_neg_normalize_mgradient_neg`).
 
 For a regular sublevel `D = {ρ ≤ a}` the inclusion carries the inward unit normal to
 `-grad ρ / |grad ρ|` (`TauCeti.mfderiv_inwardUnitNormal_scalarRegularSublevel`) and the boundary
@@ -70,6 +71,8 @@ values in the level set `{ρ = a}` these formulas read `⟪B, ν_in⟫ = II` and
   `TauCeti.norm_normalize_mgradient_regularLevel` and
   `TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`: the unit gradient is a
   smooth unit normal field along a regular level set.
+* `TauCeti.mvfderiv_neg_normalize_mgradient_neg`: `ρ` decreases along the opposite of its unit
+  gradient at the points of a regular level set.
 * `TauCeti.norm_immersionShapeOperatorAt_normalize_mgradient_add_smul_le`: the shape operator of
   an isometric immersion into a level set of a function whose Hessian is close to a multiple of
   the metric is close to a multiple of the identity.
@@ -257,6 +260,15 @@ theorem norm_normalize_mgradient_regularLevel [IsManifold J 1 N]
     (hreg : IsRegularValue J 𝓘(ℝ) ρ a) (q : {x : N // ρ x = a}) :
     ‖NormedSpace.normalize (mgradient J ρ q)‖ = 1 :=
   NormedSpace.norm_normalize (hreg.isRegularPoint q.property).mgradient_ne_zero
+
+omit [IsManifold J ∞ N] [J.Boundaryless] in
+/-- The unit normal `-grad ρ / |grad ρ|` of the regular level set `ρ⁻¹(a)` points into the sublevel
+`{ρ ≤ a}`: `ρ` decreases along it. -/
+theorem mvfderiv_neg_normalize_mgradient_neg [IsManifold J 1 N]
+    (hreg : IsRegularValue J 𝓘(ℝ) ρ a) (q : {x : N // ρ x = a}) :
+    mvfderiv J ρ (q : N) (-NormedSpace.normalize (mgradient J ρ q)) < 0 := by
+  rw [map_neg, mvfderiv_normalize_mgradient, neg_lt_zero, norm_pos_iff]
+  exact (hreg.isRegularPoint q.property).mgradient_ne_zero
 
 /-- The unit gradient of `ρ` is a normal vector of a regular level set of `ρ`. -/
 theorem normalize_mgradient_regularLevel_mem_orthogonalNormalSpace {n : ℕ}
