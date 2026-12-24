@@ -53,6 +53,11 @@ outer cutoff is needed.
 * `TauCeti.hilbertTruncated_eq_setIntegral_Ioi`: the truncations as integrals over a half line.
 * `TauCeti.hasHilbertTransformAt_comp_mul_add_iff`: the Hilbert transform commutes with
   translations and positive dilations, and anticommutes with the reflection.
+* `TauCeti.maximalHilbertTransform_le_iff`, `TauCeti.maximalHilbertTransform_le`: bounds on the
+  maximal Hilbert transform from bounds on the truncations.
+* `TauCeti.maximalHilbertTransform_const_smul`, `TauCeti.maximalHilbertTransform_neg`,
+  `TauCeti.maximalHilbertTransform_comp_mul_add`: the maximal Hilbert transform under scalars,
+  negation and affine changes of variable.
 
 ## Provenance
 
@@ -156,6 +161,17 @@ def maximalHilbertTransform (f : ℝ → E) (x : ℝ) : ℝ≥0∞ :=
 theorem maximalHilbertTransform_def (f : ℝ → E) (x : ℝ) :
     maximalHilbertTransform f x = ⨆ ε > (0 : ℝ), ‖hilbertTruncated f ε x‖ₑ :=
   (rfl)
+
+/-- The maximal Hilbert transform at `x` is at most `c` exactly when every truncation with `ε > 0`
+is. -/
+theorem maximalHilbertTransform_le_iff {c : ℝ≥0∞} :
+    maximalHilbertTransform f x ≤ c ↔ ∀ ε > 0, ‖hilbertTruncated f ε x‖ₑ ≤ c := by
+  rw [maximalHilbertTransform_def, iSup₂_le_iff]
+
+/-- A bound on every truncation with `ε > 0` bounds the maximal Hilbert transform. -/
+theorem maximalHilbertTransform_le {c : ℝ≥0∞} (h : ∀ ε > 0, ‖hilbertTruncated f ε x‖ₑ ≤ c) :
+    maximalHilbertTransform f x ≤ c :=
+  maximalHilbertTransform_le_iff.2 h
 
 /-- Each truncation is bounded by the maximal Hilbert transform. For `ε ≤ 0` the truncation is
 the integral over the whole line, which is the limit of the truncations with `ε > 0` when it
@@ -362,6 +378,7 @@ theorem hilbertTruncated_const (c : E) (ε x : ℝ) : hilbertTruncated (fun _ �
 `0` (`hilbertTruncated_const`). For a nonzero constant this value comes only from the convention
 that a non-integrable Bochner integral is `0`: the truncated integrals do not converge absolutely,
 and there is no principal value in the classical sense. -/
+@[simp]
 theorem hasHilbertTransformAt_const (c : E) (x : ℝ) : HasHilbertTransformAt (fun _ ↦ c) 0 x := by
   simp only [hasHilbertTransformAt_iff, hilbertTruncated_const, tendsto_const_nhds]
 
@@ -385,6 +402,19 @@ theorem hilbertTransform_const (c : E) (x : ℝ) : hilbertTransform (fun _ ↦ c
 @[simp] theorem hilbertTransform_neg (f : ℝ → E) (x : ℝ) :
     hilbertTransform (fun y ↦ -f y) x = -hilbertTransform f x := by
   simpa only [neg_one_smul] using hilbertTransform_const_smul (-1 : ℝ) f x
+
+/-- The maximal Hilbert transform of `c • f` is `‖c‖ₑ` times that of `f`. -/
+theorem maximalHilbertTransform_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (x : ℝ) :
+    maximalHilbertTransform (fun y ↦ c • f y) x = ‖c‖ₑ * maximalHilbertTransform f x := by
+  simp only [maximalHilbertTransform_def, hilbertTruncated_const_smul, eNorm_smul,
+    ENNReal.mul_iSup]
+
+/-- The maximal Hilbert transform of `-f` is that of `f`. -/
+@[simp] theorem maximalHilbertTransform_neg (f : ℝ → E) :
+    maximalHilbertTransform (fun y ↦ -f y) = maximalHilbertTransform f := by
+  funext x
+  simp only [maximalHilbertTransform_def, hilbertTruncated_neg, eNorm_neg]
 
 /-! ### Affine changes of variable -/
 
@@ -440,5 +470,21 @@ theorem hilbertTransform_comp_mul_add (f : ℝ → E) (a b x : ℝ) :
   exact hilbertTransform_eq_of_hasHilbertTransformAt_iff (Real.sign a • ·) (smul_zero _)
     (fun M ↦ ⟨(Real.sign a)⁻¹ • M, smul_inv_smul₀ hs M⟩)
     fun _ ↦ hasHilbertTransformAt_comp_mul_add_iff ha
+
+/-- For `a ≠ 0`, the maximal Hilbert transform of `f (a · + b)` at `x` is that of `f` at
+`a x + b`: the truncation radii `ε` and `|a| ε` run over the same positive reals. -/
+theorem maximalHilbertTransform_comp_mul_add (f : ℝ → E) {a : ℝ} (ha : a ≠ 0) (b x : ℝ) :
+    maximalHilbertTransform (fun t ↦ f (a * t + b)) x = maximalHilbertTransform f (a * x + b) := by
+  have hs : ‖Real.sign a‖ₑ = 1 := by
+    rcases Real.sign_apply_eq_of_ne_zero a ha with h | h <;> simp [h]
+  have h (ε : ℝ) : ‖hilbertTruncated (fun t ↦ f (a * t + b)) ε x‖ₑ =
+      ‖hilbertTruncated f (|a| * ε) (a * x + b)‖ₑ := by
+    rw [hilbertTruncated_comp_mul_add, eNorm_smul, hs, one_mul]
+  refine le_antisymm (maximalHilbertTransform_le fun ε _ ↦ ?_)
+    (maximalHilbertTransform_le fun ε _ ↦ ?_)
+  · rw [h]
+    exact eNorm_hilbertTruncated_le_maximalHilbertTransform f _ _
+  · rw [← mul_div_cancel₀ ε (abs_ne_zero.2 ha), ← h]
+    exact eNorm_hilbertTruncated_le_maximalHilbertTransform _ _ _
 
 end TauCeti

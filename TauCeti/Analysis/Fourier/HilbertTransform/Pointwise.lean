@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.Lp.InvKernel
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Existence of the Hilbert transform at points of Hölder continuity
@@ -65,26 +66,6 @@ theorem hasHilbertTransformAt_of_integrableOn_Ioi
   filter_upwards [self_mem_nhdsWithin, hf] with ε hε hfε
   exact (hilbertTruncated_eq_setIntegral_Ioi (le_of_lt hε) hfε).symm
 
-/-- A Hölder bound of order `r` near `x` bounds the odd difference quotient at `x` by a multiple of
-`t ^ (r - 1)`. -/
-private theorem norm_inv_smul_sub_le {δ : ℝ} {C r : ℝ≥0}
-    (hH : HolderOnWith C r f (Metric.ball x δ)) {t : ℝ} (ht : t ∈ Ioo 0 δ) :
-    ‖t⁻¹ • (f (x - t) - f (x + t))‖ ≤ C * 2 ^ (r : ℝ) * t ^ ((r : ℝ) - 1) := by
-  have hmem₁ : x - t ∈ Metric.ball x δ := by
-    simpa [Real.dist_eq, abs_of_pos ht.1] using ht.2
-  have hmem₂ : x + t ∈ Metric.ball x δ := by
-    simpa [Real.dist_eq, abs_of_pos ht.1] using ht.2
-  have hdist : dist (x - t) (x + t) = 2 * t := by
-    rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (by linarith [ht.1])]
-    ring
-  have h := hH.dist_le hmem₁ hmem₂
-  rw [hdist, Real.mul_rpow two_pos.le ht.1.le, dist_eq_norm] at h
-  rw [norm_smul, norm_inv, Real.norm_of_nonneg ht.1.le, Real.rpow_sub_one ht.1.ne']
-  calc t⁻¹ * ‖f (x - t) - f (x + t)‖ ≤ t⁻¹ * (C * (2 ^ (r : ℝ) * t ^ (r : ℝ))) := by
-        gcongr
-        exact inv_nonneg.2 ht.1.le
-    _ = C * 2 ^ (r : ℝ) * (t ^ (r : ℝ) / t) := by ring
-
 /-- **Existence at points of Hölder continuity.** If `f` is in `Lᵖ`, `1 ≤ p < ∞`, and is Hölder
 continuous of some positive order on a ball around `x`, then the principal value exists at `x` and
 is `π⁻¹` times the integral of the odd difference quotient. -/
@@ -107,7 +88,7 @@ theorem hasHilbertTransformAt_of_holderOnWith {p : ℝ≥0∞} (hp : 1 ≤ p) (h
     (intervalIntegral.integrableOn_Ioo_rpow_iff hδ).2 (by linarith [NNReal.coe_pos.2 hr])
   exact (hpow.const_mul _).mono'
     (measurable_inv.aestronglyMeasurable.smul hsub.aestronglyMeasurable).restrict
-    (ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦ norm_inv_smul_sub_le hH ht)
+    (ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦ hH.norm_inv_smul_sub_le ht)
 
 /-- **Existence at points of continuous differentiability.** If `f` is in `Lᵖ`, `1 ≤ p < ∞`, and is
 continuously differentiable near `x`, then the principal value exists at `x`. -/

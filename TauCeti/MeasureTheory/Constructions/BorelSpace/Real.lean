@@ -56,10 +56,12 @@ theorem ENNReal.measurable_edist : Measurable fun z : ℝ≥0∞ × ℝ≥0∞ �
 namespace Real
 
 /-- The truncation region about the origin is measurable. -/
+@[measurability]
 theorem measurableSet_lt_abs (ε : ℝ) : MeasurableSet {t : ℝ | ε < |t|} :=
   measurableSet_lt measurable_const (by fun_prop)
 
 /-- The truncation region about `x` is measurable. -/
+@[measurability]
 theorem measurableSet_lt_abs_sub (ε x : ℝ) : MeasurableSet {y : ℝ | ε < |x - y|} :=
   measurableSet_lt measurable_const (by fun_prop)
 
