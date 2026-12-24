@@ -155,11 +155,11 @@ theorem IsUltrametricDist.norm_intCast_le_norm_one {R : Type*} [SeminormedRing R
 /-- In a seminormed ring whose seminorm is power-multiplicative and ultrametric, every element
 integral over `ℤ` has norm at most `1`. This is the norm analogue of
 `AbsoluteValue.apply_le_one_of_isIntegral_int`, and like it a case of
-`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul`. -/
+`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le`. -/
 theorem IsUltrametricDist.norm_le_one_of_isIntegral {R : Type*} [SeminormedRing R]
     [IsUltrametricDist R] (hR : IsPowMul (‖·‖ : R → ℝ)) {x : R} (hx : IsIntegral ℤ x) :
     ‖x‖ ≤ 1 :=
-  isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul norm_nonneg norm_mul_le hR
+  isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le norm_nonneg norm_mul_le hR
     (fun z ↦ eq_intCast (algebraMap ℤ R) z ▸ (norm_intCast_le_norm_one z).trans hR.map_one_le_one)
     hx
 
@@ -680,7 +680,7 @@ theorem norm_prod_sub_prod_le_mul_prod {ι R : Type*} [SeminormedCommRing R]
     · simpa using hfg a (by simp)
     have hmem : ∀ i ∈ s, i ∈ insert a s := fun i hi ↦ Finset.mem_insert_of_mem hi
     have hprod : ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, M i :=
-      (TauCeti.norm_prod_le_prod_norm_of_nonempty hs f).trans
+      (Finset.norm_prod_le' s hs f).trans
         (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i hi ↦ hf i (hmem i hi))
     have htail := ih (fun i hi ↦ hf i (hmem i hi)) (fun i hi ↦ hg i (hmem i hi))
       (fun i hi ↦ hfg i (hmem i hi))
@@ -721,7 +721,7 @@ theorem norm_prod_sub_prod_le {ι R : Type*} [SeminormedCommRing R]
     · have hpos : 0 < s.card := Finset.card_pos.mpr hs
       have hcard2 : s.card - 1 ≠ 0 := by omega
       have hprod_le (h : ι → R) (hh : ∀ i ∈ s, ‖h i‖ ≤ 0) : ‖∏ i ∈ s, h i‖ ≤ 0 :=
-        calc ‖∏ i ∈ s, h i‖ ≤ ∏ i ∈ s, ‖h i‖ := TauCeti.norm_prod_le_prod_norm_of_nonempty hs h
+        calc ‖∏ i ∈ s, h i‖ ≤ ∏ i ∈ s, ‖h i‖ := Finset.norm_prod_le' s hs h
           _ ≤ ∏ _i ∈ s, (0 : ℝ) := Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) hh
           _ = 0 := by simp [hs.ne_empty]
       have hsub : ‖∏ i ∈ s, f i - ∏ i ∈ s, g i‖ ≤ 0 :=

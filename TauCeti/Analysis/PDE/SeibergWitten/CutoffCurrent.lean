@@ -20,6 +20,7 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
@@ -38,7 +39,10 @@ Write `s = |α|²`. Away from the zeros of `α` the pair has the gauge-invariant
 
 `τ = Im (conj α ∇_a α) / s = Im (α⁻¹ dα) + b`,
 
-whose first summand is the differential of a local branch of `arg α`. The modulus is governed by
+whose first summand is the differential of a local branch of `arg α`. So `b - τ` is the connection
+form of the canonical connection of `α`, for which `α / |α|` is parallel; it is flat
+(`extDeriv_sub_covariantPhaseForm`), and `|τ| ≤ |∇_a α| / |α|`
+(`norm_covariantPhaseForm_le_norm_covariantDeriv_div`). The modulus is governed by
 the real part instead: `ds = 2 Re (conj α ∇_a α)`, so `|ds| ≤ 2 |α| |∇_a α|`
 (`fderiv_norm_sq_apply_eq_re_conj_mul_covariantDeriv`,
 `norm_fderiv_norm_sq_le_mul_norm_covariantDeriv`), while `|dα| ≤ |∇_a α| + |b| |α|`
@@ -58,7 +62,8 @@ where `χ` is a cutoff function vanishing near `0` and equal to `1` above a thre
 * `χ(s) τ` and `Θ` are smooth (`contDiff_cutoffPhaseForm`, `contDiff_cutoffCurrent`);
 * `Θ` is closed (`extDeriv_cutoffCurrent`);
 * `Θ` vanishes where `s > c`, because there `dτ = db`; hence its support lies in `{s ≤ c}`
-  (`tsupport_cutoffCurrent_subset`);
+  (`tsupport_cutoffCurrent_subset`), and it has compact support when `s > c` outside a compact
+  set (`hasCompactSupport_cutoffCurrent`);
 * `Θ` and `χ(s) τ` are invariant under gauge transformations
   `(b, α) ↦ (b - Im (u⁻¹ du), u α)` by unit-modulus functions `u`, which is how they are defined
   on a nontrivial line from local trivializations (`cutoffCurrent_sub_phaseForm_mul`);
@@ -81,8 +86,10 @@ Given an almost complex structure `J`, the cutoff phase form also has a modulus 
 `TauCeti.SeibergWitten.modulusPotential χ` when `χ` is continuous and vanishes near `0`
 (`hasDerivAt_modulusPotential`); it is `Cⁿ⁺¹` for a `Cⁿ` cutoff
 (`contDiff_modulusPotential_of_contDiff`), and it is `log s` above a threshold `c < 1` beyond which
-`χ = 1` (`modulusPotential_eq_log`). If `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then
-`|H(s)| ≤ |s - 1| / c` and `‖E‖ ≤ (2 / √c) ‖∂bar_a α‖` pointwise
+`χ = 1` (`modulusPotential_eq_log`). Below the threshold the core defect `H(s) - log s` lies
+between `0` and `log c - log s`: `log s ≤ H(s)` when `χ ≤ 1` (`log_le_modulusPotential`), and
+`H(s) ≤ log c` when `0 ≤ χ ≤ 1` (`modulusPotential_le_log`). If `χ` vanishes on `[0, c)` and
+`|χ| ≤ 1`, then `|H(s)| ≤ |s - 1| / c` and `‖E‖ ≤ (2 / √c) ‖∂bar_a α‖` pointwise
 (`abs_modulusPotential_le`, `norm_cutoffDBarForm_le`). Since `Θ - i F_a = d(χ(s) τ)`, its pairing
 with a test form `ζ` is the pairing of `χ(s) τ = d^c_J H(s) + E` with `dζ`; after an integration
 by parts in the first term, these pointwise bounds reduce that pairing to integral bounds on
@@ -301,6 +308,38 @@ theorem covariantPhaseForm_apply_eq_div (h : α x ≠ 0) (v : E) :
   rw [normSq_apply]
   ring
 
+/-- **The covariant phase form is bounded by the covariant derivative**: away from the zeros of
+`α`, `‖τ‖ ≤ ‖∇_a α‖ / |α|`, since `τ(v) = Im (conj α ∇_v α) / |α|²`. The covariant phase form is
+the difference `b - (b - τ)` of the connection form and that of the canonical connection of `α`,
+which makes `α / |α|` parallel. -/
+theorem norm_covariantPhaseForm_le_norm_covariantDeriv_div (h : α x ≠ 0) :
+    ‖covariantPhaseForm b α x‖ ≤ ‖covariantDeriv b α x‖ / ‖α x‖ := by
+  have : 0 < ‖α x‖ := norm_pos_iff.2 h
+  refine ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  have hv : v = fun _ ↦ v 0 := funext fun i ↦ by rw [Subsingleton.elim i 0]
+  rw [Fin.prod_univ_one, hv, covariantPhaseForm_apply_eq_div h, Real.norm_eq_abs, abs_div,
+    abs_of_pos (normSq_pos.2 h), normSq_eq_norm_sq]
+  calc |(conj (α x) * covariantDeriv b α x (v 0)).im| / ‖α x‖ ^ 2
+      ≤ ‖α x‖ * (‖covariantDeriv b α x‖ * ‖v 0‖) / ‖α x‖ ^ 2 := by
+        gcongr
+        refine (abs_im_le_norm _).trans ?_
+        rw [norm_mul, Complex.norm_conj]
+        gcongr
+        exact (covariantDeriv b α x).le_opNorm _
+    _ = ‖covariantDeriv b α x‖ / ‖α x‖ * ‖v 0‖ := by
+        field_simp
+
+/-- **The canonical connection of a section is flat away from its zeros**: the connection form
+`b - τ = -Im (α⁻¹ dα)` of the canonical connection of `α`, for which `α / |α|` is parallel, is
+closed at every point where `α` is `C²` and nonzero, whatever `b`. -/
+theorem extDeriv_sub_covariantPhaseForm (hα : ContDiffAt ℝ 2 α x) (h : α x ≠ 0) :
+    extDeriv (b - covariantPhaseForm b α) x = 0 := by
+  have hb : b - covariantPhaseForm b α = -phaseForm α := by
+    ext y : 1
+    simp only [Pi.sub_apply, covariantPhaseForm_apply, Pi.neg_apply]
+    abel
+  rw [hb, extDeriv_neg, extDeriv_phaseForm hα h, neg_zero]
+
 /-- The covariant phase form is invariant under gauge transformations
 `(b, α) ↦ (b - Im (u⁻¹ du), u α)` at points where `α` does not vanish. -/
 theorem covariantPhaseForm_sub_phaseForm_mul (hu : DifferentiableAt ℝ u x)
@@ -435,6 +474,23 @@ theorem tsupport_cutoffCurrent_subset {c : ℝ} (hc : 0 ≤ c) (hα : ContDiff �
     exact hlt.not_ge hc
   exact hx (cutoffCurrent_eq_zero hα.contDiffAt h₀
     (eventuallyEq_of_mem (Ioi_mem_nhds hlt) hχ))
+
+/-- The cutoff current vanishes where `|α|² > c`, if `χ` vanishes near `0` and `χ = 1` on
+`(c, ∞)`. -/
+theorem cutoffCurrent_eq_zero_of_lt (hα : ContDiffAt ℝ 2 α x) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ}
+    (hχ₁ : EqOn χ 1 (Ioi c)) (hx : c < normSq (α x)) : cutoffCurrent χ b α x = 0 := by
+  refine cutoffCurrent_eq_zero hα (fun h ↦ ?_) (eventuallyEq_of_mem (Ioi_mem_nhds hx) hχ₁)
+  rw [h, normSq_zero] at hx
+  exact (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).not_gt hx
+
+/-- **Compact support of the cutoff current.** If `χ` vanishes near `0`, `χ = 1` on `(c, ∞)` and
+`|α|² > c` outside a compact set, the cutoff current has compact support. -/
+theorem hasCompactSupport_cutoffCurrent (hα : ContDiff ℝ 2 α) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ}
+    (hχ₁ : EqOn χ 1 (Ioi c)) (hvac : ∀ᶠ x in cocompact E, c < normSq (α x)) :
+    HasCompactSupport (cutoffCurrent χ b α) := by
+  obtain ⟨K, hK, hKs⟩ := hasBasis_cocompact.eventually_iff.1 hvac
+  exact HasCompactSupport.intro hK fun x hx ↦
+    cutoffCurrent_eq_zero_of_lt hα.contDiffAt hχ₀ hχ₁ (hKs hx)
 
 /-! ### Gauge invariance -/
 
@@ -834,6 +890,67 @@ theorem abs_modulusPotential_le {c : ℝ} (hc : 0 < c) (hχc : ∀ t, 0 < t → 
   · calc |χ t| / t ≤ 1 / t := div_le_div_of_nonneg_right (hχ₁ t) ht₀.le
       _ ≤ 1 / c := one_div_le_one_div_of_le hc htc
       _ = c⁻¹ := one_div c
+
+/-- **The modulus potential lies above the logarithm.** If `χ ≤ 1` and `χ = 1` on `(c, ∞)` with
+`c < 1`, then `log s ≤ H(s)` for every `s > 0`: the core defect `H(s) - log s` is nonnegative. It
+vanishes for `s > c` (`modulusPotential_eq_log`). -/
+theorem log_le_modulusPotential {c s : ℝ} (hχ₁ : ∀ t, χ t ≤ 1) (hc : c < 1)
+    (hχ : EqOn χ 1 (Ioi c)) (hs : 0 < s) : Real.log s ≤ modulusPotential χ s := by
+  rcases lt_or_ge c s with hcs | hsc
+  · exact (modulusPotential_eq_log hc hχ hcs hs).ge
+  have hs₁ : s ≤ 1 := hsc.trans hc.le
+  -- `log s = -∫ₛ¹ t⁻¹` and `H(s) = -∫ₛ¹ χ(t) / t`, with `χ(t) / t ≤ t⁻¹` on `[s, 1]`; if
+  -- `χ(t) / t` is not integrable on `[s, 1]`, then `H(s) = 0 ≥ log s`.
+  have hinv : IntervalIntegrable (fun t : ℝ ↦ t⁻¹) volume s 1 :=
+    intervalIntegral.intervalIntegrable_inv (fun t ht ↦ (hs.trans_le (by
+      simpa [hs₁] using ht.1)).ne') continuousOn_id
+  rw [modulusPotential, intervalIntegral.integral_symm, ← neg_neg (Real.log s), neg_le_neg_iff,
+    ← Real.log_inv, ← one_div, ← integral_inv_of_pos hs one_pos]
+  by_cases hint : IntervalIntegrable (fun t ↦ χ t / t) volume s 1
+  · refine intervalIntegral.integral_mono_on hs₁ hint hinv fun t ht ↦ ?_
+    rw [div_eq_mul_inv]
+    exact mul_le_of_le_one_left (inv_nonneg.2 (hs.trans_le ht.1).le) (hχ₁ t)
+  · rw [intervalIntegral.integral_undef hint, integral_inv_of_pos hs one_pos]
+    exact Real.log_nonneg ((one_le_div hs).2 hs₁)
+
+/-- **The modulus potential on the core is at most `log c`.** If `χ` is measurable with values in
+`[0, 1]` and `χ = 1` on `(c, ∞)`, then `H(s) ≤ log c` for `0 < s ≤ c`: since `χ ≥ 0`, `H` is
+nondecreasing, and `H(c) ≤ log c` because `χ ≤ 1`, with equality when `c < 1`. Together with
+`log_le_modulusPotential`, the core defect `H(s) - log s` lies between `0` and `log c - log s` on
+`(0, c]` when `c < 1`. -/
+theorem modulusPotential_le_log {c s : ℝ} (hχm : Measurable χ) (hχ₁ : ∀ t, χ t ∈ Icc 0 1)
+    (hχ : EqOn χ 1 (Ioi c)) (hs : 0 < s) (hsc : s ≤ c) :
+    modulusPotential χ s ≤ Real.log c := by
+  have hc₀ : 0 < c := hs.trans_le hsc
+  -- `χ(t) / t` is integrable on every interval of positive numbers, being bounded by `t⁻¹`.
+  have hinv {a : ℝ} (ha : 0 < a) : IntervalIntegrable (fun t : ℝ ↦ t⁻¹) volume 1 a :=
+    intervalIntegral.intervalIntegrable_inv (fun t ht ↦ ((lt_min one_pos ha).trans_le
+      ht.1).ne') continuousOn_id
+  have hint {a : ℝ} (ha : 0 < a) : IntervalIntegrable (fun t ↦ χ t / t) volume 1 a := by
+    refine (hinv ha).mono_fun (hχm.div measurable_id).aestronglyMeasurable
+      (.of_forall fun t ↦ ?_)
+    dsimp only
+    rw [norm_div, norm_inv, div_eq_mul_inv]
+    exact mul_le_of_le_one_left (inv_nonneg.2 (norm_nonneg _))
+      (abs_le.2 ⟨by linarith [(hχ₁ t).1], (hχ₁ t).2⟩)
+  -- `H(c) ≤ log c = ∫₁ᶜ t⁻¹`: for `c < 1`, `χ = 1` on `(c, 1]`; for `c ≥ 1`, `χ(t) / t ≤ t⁻¹`.
+  have hHc : modulusPotential χ c ≤ Real.log c := by
+    have hlog : Real.log c = ∫ t in (1 : ℝ)..c, t⁻¹ := by
+      rw [integral_inv_of_pos one_pos hc₀, div_one]
+    rw [modulusPotential, hlog]
+    rcases lt_or_ge c 1 with hc | hc
+    · refine (intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ ?_)).le
+      rw [uIoc_of_ge hc.le] at ht
+      rw [hχ ht.1, Pi.one_apply, one_div]
+    · refine intervalIntegral.integral_mono_on hc (hint hc₀) (hinv hc₀) fun t ht ↦ ?_
+      rw [div_eq_mul_inv]
+      exact mul_le_of_le_one_left (inv_nonneg.2 (one_pos.trans_le ht.1).le) (hχ₁ t).2
+  -- `H(c) - H(s) = ∫ₛᶜ χ(t) / t ≥ 0`.
+  have hsub := intervalIntegral.integral_interval_sub_left (hint hc₀) (hint hs)
+  have hnn : 0 ≤ ∫ t in s..c, χ t / t :=
+    intervalIntegral.integral_nonneg hsc fun t ht ↦ div_nonneg (hχ₁ t).1 (hs.trans_le ht.1).le
+  simp only [modulusPotential] at hsub hHc ⊢
+  linarith
 
 /-! ### The modulus-potential decomposition of the cutoff phase form -/
 

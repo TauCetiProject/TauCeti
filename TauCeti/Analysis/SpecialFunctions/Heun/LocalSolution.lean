@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Group.Basic
@@ -39,6 +41,10 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
   analytic there.
 * `TauCeti.isHeunSolutionOn_heunLocal`: for `γ ∉ {0, -1, -2, …}` the sum solves Heun's equation
   on that disc minus `0`; `TauCeti.heunLocal_isHeunSolutionOn` collects these facts.
+* `AnalyticAt.heunOperator`, `AnalyticOnNhd.heunOperator`: Heun's operator `TauCeti.heunOperator`
+  applied to an analytic function is analytic.
+* `TauCeti.IsHeunSolutionOn.of_analyticOnNhd`: a function analytic on a preconnected open set that
+  solves Heun's equation on a nonempty open subset solves it on the whole set off `0`, `1`, `a`.
 * `TauCeti.eventuallyEq_mul_heunLocal`, `TauCeti.heunLocal_unique`: for `a ≠ 0` and
   `γ ∉ {0, -1, -2, …}`, a solution on a punctured neighbourhood of `0` that is analytic at `0` is
   `w(0) Hl` near `0`.
@@ -525,5 +531,39 @@ theorem heunLocal_unique (ha : a ≠ 0) (hγ : ∀ n : ℕ, γ ≠ -n) {w : ℂ 
     (hw1 : w 0 = 1) :
     w =ᶠ[𝓝 0] heunLocal a q α β γ δ := by
   simpa [hw1] using eventuallyEq_mul_heunLocal ha hγ (ball_mem_nhds 0 hr) hw hw0
+
+/-- Heun's operator `D` applied to a function analytic at `z` is analytic at `z`. -/
+theorem _root_.AnalyticAt.heunOperator {f : ℂ → ℂ} {z : ℂ} (hf : AnalyticAt ℂ f z) :
+    AnalyticAt ℂ (TauCeti.heunOperator a α β γ δ f) z := by
+  have h1 := hf.deriv
+  have _ := h1.deriv
+  rw [show TauCeti.heunOperator a α β γ δ f = _ from funext (heunOperator_apply a α β γ δ f)]
+  fun_prop
+
+/-- Heun's operator `D` applied to a function analytic on a neighbourhood of `s` is analytic on a
+neighbourhood of `s`. -/
+theorem _root_.AnalyticOnNhd.heunOperator {f : ℂ → ℂ} {s : Set ℂ} (hf : AnalyticOnNhd ℂ f s) :
+    AnalyticOnNhd ℂ (TauCeti.heunOperator a α β γ δ f) s :=
+  fun z hz ↦ (hf z hz).heunOperator
+
+open Set in
+/-- A function that is analytic on a preconnected open set `U` and solves Heun's equation on a
+nonempty open subset `V ⊆ U` solves it on `U` without the singular points `0`, `1` and `a`. -/
+theorem IsHeunSolutionOn.of_analyticOnNhd {w : ℂ → ℂ} {U V : Set ℂ}
+    (h : IsHeunSolutionOn a q α β γ δ w V) (hU : IsPreconnected U) (hw : AnalyticOnNhd ℂ w U)
+    (hV : IsOpen V) (hVU : V ⊆ U) (hne : V.Nonempty) :
+    IsHeunSolutionOn a q α β γ δ w (U \ {0, 1, a}) := by
+  -- The equation, cleared of denominators, is the vanishing of a function analytic on `U`.
+  set E : ℂ → ℂ := fun z ↦ heunOperator a α β γ δ w z - q * w z
+  have hE : AnalyticOnNhd ℂ E U := hw.heunOperator.sub (analyticOnNhd_const.mul hw)
+  have hfin : ({0, 1, a} : Set ℂ).Finite := toFinite _
+  obtain ⟨z₀, hz₀V, hz₀⟩ := (hfin.countable.dense_compl ℂ).inter_open_nonempty V hV hne
+  have h₀ : E =ᶠ[𝓝 z₀] 0 := by
+    filter_upwards [(hV.sdiff hfin.isClosed).mem_nhds ⟨hz₀V, hz₀⟩] with z hz
+    exact sub_eq_zero.mpr
+      (((isHeunSolutionOn_iff_eq_mul fun _ ↦ And.right).mp (h.mono sdiff_subset)).2 z hz)
+  have hE0 := hE.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU (hVU hz₀V) h₀
+  exact (isHeunSolutionOn_iff_eq_mul fun _ ↦ And.right).mpr
+    ⟨hw.differentiableOn.mono sdiff_subset, fun z hz ↦ sub_eq_zero.mp (hE0 hz.1)⟩
 
 end TauCeti

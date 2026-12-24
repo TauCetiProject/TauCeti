@@ -8,13 +8,15 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.Chebotarev.RationalRamifiedPrimes
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.ResidueCongruence
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.Quadratic.Basic
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Quadratic characters of `G_ℚ` at Frobenius elements
@@ -145,7 +147,7 @@ theorem apply_eq_one_of_isArithFrobAtIntegralPrime_of_mod_eq_one
       (Nat.prime_iff_prime_int.1 hqp) hq2).1 (hvE hqp))
     (Multiquadratic.isSquare_intCast_zmod_of_forall_mem_ramifiedPrimes hmin hgen hsf hq
       fun s hs _ ↦ ?_) hQv hσ
-  obtain ⟨w, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq
+  obtain ⟨w, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ)
     (NumberField.prime_of_mem_ramifiedPrimes hs)
   exact hramE w ((Chebotarev.mem_ramifiedPrimes_rat_iff w).2 hs)
 

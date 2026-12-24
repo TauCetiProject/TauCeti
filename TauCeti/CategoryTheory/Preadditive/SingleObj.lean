@@ -22,6 +22,7 @@ with `Ring.toIntAlgebra`, or with `Algebra.id ℤ` when `A = ℤ`. The isomorphi
 ## Main results
 
 * `CategoryTheory.SingleObj.linear : Linear R (SingleObj A)`, an instance.
+* `CategoryTheory.SingleObj.toEndAlgEquiv : A ≃ₐ[R] End (star A)`.
 * The instances `(SingleObj.mulOppositeEquiv A).functor.Additive` and `.Linear R`.
 * The instances making `MulEquiv.toSingleObjEquiv` of a ring isomorphism additive, and that of
   an `R`-algebra isomorphism additive and `R`-linear.
@@ -67,6 +68,24 @@ example : Linear.preadditiveIntLinear (C := SingleObj A) = linear ℤ A := by
 /-- The same holds for `A = ℤ` with the algebra `Algebra.id ℤ`. -/
 example : Linear.preadditiveIntLinear (C := SingleObj ℤ) = @linear ℤ ℤ _ _ (Algebra.id ℤ) := by
   with_reducible_and_instances rfl
+
+/-- The `R`-algebra of endomorphisms of the unique object of `SingleObj A` is canonically `A`. -/
+def toEndAlgEquiv : A ≃ₐ[R] End (star A) where
+  __ := toEndRingEquiv A
+  -- The scalar action on the hom group of `SingleObj A` is the action on `A`.
+  map_smul' r a := by
+    ext
+    exact (End.smul_asHom r (End.of (X := star A) a)).symm
+
+/-- A ring element is sent to the endomorphism with that element as its underlying arrow. -/
+@[simp]
+theorem toEndAlgEquiv_apply (a : A) : toEndAlgEquiv R A a = End.of a :=
+  (rfl)
+
+/-- The inverse algebra equivalence takes the underlying arrow of an endomorphism. -/
+@[simp]
+theorem toEndAlgEquiv_symm_apply (f : End (star A)) : (toEndAlgEquiv R A).symm f = f.asHom :=
+  (rfl)
 
 /-- The isomorphism
 `SingleObj Aᵐᵒᵖ ≌ (SingleObj A)ᵒᵖ` is additive. -/

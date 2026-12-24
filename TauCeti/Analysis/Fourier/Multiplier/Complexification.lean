@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Complexification.Conjugation
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Multiplier.Conjugation
 
 /-!
@@ -21,6 +23,8 @@ no smoothness, reflexivity or separability assumption is needed.
 realization and its real restriction from a core estimate. The real restriction is characterized
 on every real `Lᵖ` input by the isometric inclusion into the Gaussian complexification. Thus
 quantitative multiplier estimates pass to real targets without changing constants.
+`ContinuousLinearMap.apply_real_schwartz_smul_of_fourier` identifies their action on
+real Schwartz functions tensored with a vector by the scalar Fourier formula.
 
 ## References
 
@@ -42,6 +46,62 @@ variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)] {m : V → ℂ}
 
 namespace ContinuousLinearMap
+
+/-- On a real Schwartz function tensored with a vector, a real restriction acts by the
+real part of the scalar Fourier multiplier formula. No symmetry assumption on the symbol
+is needed once the intertwining real operator is given. -/
+theorem apply_real_schwartz_smul_of_fourier
+    (A : Lp X p (volume : Measure V) →L[ℝ] Lp X p (volume : Measure V))
+    (T : Lp (GaussianComplexification p X) p (volume : Measure V) →L[ℂ]
+      Lp (GaussianComplexification p X) p (volume : Measure V))
+    (hT : ∀ (b : V → GaussianComplexification p X) (_hb : Integrable b)
+      (hbp : MemLp (𝓕⁻ b) p volume),
+      (T (hbp.toLp (𝓕⁻ b)) : V → GaussianComplexification p X) =ᵐ[volume]
+        𝓕⁻ (fun ξ ↦ m ξ • b ξ))
+    (hA : ∀ f, T ((gaussianReal (p := p)).compLpₗᵢ p volume f) =
+      (gaussianReal (p := p)).compLpₗᵢ p volume (A f))
+    (φ : SchwartzMap V ℝ) (u : X) :
+    (A ((φ.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ u)).toLp p volume) : V → X)
+      =ᵐ[volume] fun x ↦
+      (𝓕⁻ (fun ξ ↦ m ξ * 𝓕 (fun y : V ↦ (φ y : ℂ)) ξ) x).re • u := by
+  let s := φ.postcompCLM Complex.ofRealCLM
+  let L := ContinuousLinearMap.toSpanSingleton ℂ (gaussianReal (p := p) u)
+  let f := s.postcompCLM L
+  let r := φ.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ u)
+  have hinput : f.toLp p volume =
+      (gaussianReal (p := p)).compLpₗᵢ p volume (r.toLp p volume) := by
+    apply Lp.ext
+    filter_upwards [f.coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume,
+      (gaussianReal (p := p)).coeFn_compLpₗᵢ (r.toLp p volume),
+      r.coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume] with x hf hg hr
+    simp only [hf, hg, hr, f, s, L, r, SchwartzMap.postcompCLM_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, Complex.ofRealCLM_apply,
+      Complex.coe_smul, map_smul]
+  have hf_coe : (f : V → GaussianComplexification p X) =
+      fun y ↦ s y • gaussianReal (p := p) u := by
+    funext y
+    simp [f, L, SchwartzMap.postcompCLM_apply, ContinuousLinearMap.toSpanSingleton_apply]
+  have hfreq : 𝓕 (f : V → GaussianComplexification p X) =
+      fun ξ ↦ 𝓕 (s : V → ℂ) ξ • gaussianReal (p := p) u := by
+    funext ξ
+    rw [hf_coe]
+    exact fourier_smul_const _ _ ξ
+  have hout : 𝓕⁻ (fun ξ ↦ m ξ • 𝓕 (f : V → GaussianComplexification p X) ξ) =
+      fun x ↦ 𝓕⁻ (fun ξ ↦ m ξ * 𝓕 (s : V → ℂ) ξ) x •
+        gaussianReal (p := p) u := by
+    funext x
+    simpa only [Real.fourierInv_eq_fourier_neg, hfreq, smul_smul] using
+      fourier_smul_const (fun ξ ↦ m ξ * 𝓕 (s : V → ℂ) ξ) (gaussianReal (p := p) u) (-x)
+  have hTf := TauCeti.fourierMultiplier_apply_schwartz_of_frequency
+    (m := fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (GaussianComplexification p X)) hT f
+  rw [hinput, hA] at hTf
+  filter_upwards [hTf, (gaussianReal (p := p)).coeFn_compLpₗᵢ (A (r.toLp p volume))]
+    with x htx hax
+  have hx := congrArg GaussianComplexification.reCLM (hax.symm.trans htx)
+  have hs : (s : V → ℂ) = fun y ↦ (φ y : ℂ) := by
+    ext y
+    simp [s, SchwartzMap.postcompCLM_apply]
+  simpa [hout, hs] using hx
 
 /-- A conjugate-symmetric scalar Fourier multiplier on Gaussian-valued `Lᵖ` has a unique
 real restriction, with the same operator norm. -/

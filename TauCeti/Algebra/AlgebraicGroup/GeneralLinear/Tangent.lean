@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
@@ -137,11 +137,7 @@ private theorem tangentPoint_matrix_fst (d : Derivation R (H (R := R) n)
       (1 : Matrix (Fin n) (Fin n)
         (Bialgebra.CounitAlgebra R (H (R := R) n) B)) i j := by
   let q := derivationMulEquivTangentKer R (H (R := R) n) B (.ofAdd d)
-  have hqmem : q.val ∈ (dualNumberReduction R (H (R := R) n) B).ker := by
-    rw [← tangentKer_def]
-    exact q.prop
-  have hq : dualNumberReduction R (H (R := R) n) B q.val = 1 :=
-    MonoidHom.mem_ker.mp hqmem
+  have hq := dualNumberReduction_tangentKer q
   have h := congrArg (pointsMulEquiv (R := R)
     (A := Bialgebra.CounitAlgebra R (H (R := R) n) B) n) hq
   rw [dualNumberReduction_def, pointsMulEquiv_mapValue] at h
@@ -211,7 +207,8 @@ private theorem tangentMatrix_injective :
       exact congr_fun (congr_fun hde i) j
   exact congrArg Multiplicative.toAdd htag
 
-private theorem tangentMatrix_surjective :
+/-- Every matrix is the matrix of a tangent vector to `GLₙ` at the identity. -/
+theorem tangentMatrix_surjective :
     Function.Surjective (tangentMatrix (R := R) (B := B) n) := by
   intro X
   let C := Bialgebra.CounitAlgebra R (H (R := R) n) B

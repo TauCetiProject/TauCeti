@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.LinearPMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Domain-aware intertwining of partial linear maps
@@ -18,8 +19,11 @@ of `B`. The relation composes and is preserved by zero maps, addition, scalar
 multiplication and finite sums. It specializes to the usual bounded-operator equation.
 
 Keeping domain transport in the relation is essential for passing intertwining identities
-through inverses of unbounded operators. The resolvent characterization is developed in
-`TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining`.
+through inverses of unbounded operators. If the two maps are both injective or both
+noninjective, the intertwiner also intertwines their graph inverses
+(`LinearPMap.Intertwines.inverse`, and for bounded operators
+`ContinuousLinearMap.intertwines_inverse_toPMap_top`). The resolvent characterization is
+developed in `TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining`.
 
 ## References
 
@@ -56,6 +60,28 @@ theorem intertwines_iff_forall_mem_graph :
   · have hmem (x : A.domain) : X x ∈ B.domain :=
       B.mem_domain_iff.mpr ⟨_, h _ (A.mem_graph x)⟩
     exact ⟨hmem, fun x => (B.image_iff (hmem x)).mpr (h _ (A.mem_graph x))⟩
+
+/-- Intertwining passes to graph inverses when the maps are both injective or both
+noninjective. In the latter case the inverses are zero on their respective ranges,
+and the intertwiner still sends the first range into the second. -/
+theorem Intertwines.inverse (hX : A.Intertwines B X) (hker : A.ker = ⊥ ↔ B.ker = ⊥) :
+    A.inverse.Intertwines B.inverse X := by
+  rw [intertwines_iff_forall_mem_graph]
+  intro p hp
+  obtain ⟨y, rfl⟩ := A.inverse.mem_graph_iff'.mp hp
+  have hy : (y : E) ∈ A.toFun.range := by rw [← inverse_domain]; exact y.property
+  obtain ⟨x, hx⟩ := hy
+  have heq : B ⟨_, hX.mem_domain x⟩ = X y :=
+    (hX.apply_eq x).symm.trans (congrArg X hx)
+  have hmem : X y ∈ B.inverse.domain := by
+    rw [inverse_domain, LinearMap.mem_range]
+    exact ⟨_, heq⟩
+  apply (B.inverse.image_iff hmem).mp
+  by_cases hA : A.ker = ⊥
+  · rw [inverse_apply_eq hA y.property x.property hx,
+      inverse_apply_eq (hker.mp hA) hmem (hX.mem_domain x) heq]
+  · rw [inverse_apply_eq_zero_of_ker_ne_bot hA,
+      inverse_apply_eq_zero_of_ker_ne_bot (mt hker.mpr hA), _root_.map_zero]
 
 /-- The identity intertwines a partial operator with itself. -/
 @[simp] theorem intertwines_id (A : E →ₗ.[𝕜] E) :
@@ -114,3 +140,15 @@ the equality of the two continuous linear compositions. -/
     refine ⟨fun _ => Submodule.mem_top, fun x => ?_⟩
     rcases x with ⟨x, hx⟩
     simpa [LinearMap.toPMap_apply] using DFunLike.congr_fun h x
+
+/-- **Intertwining inverses of bounded operators.** If `X S = T X` for everywhere-defined bounded
+operators that are both injective or both noninjective, then `X` intertwines their graph
+inverses. -/
+theorem ContinuousLinearMap.intertwines_inverse_toPMap_top {S : E →L[𝕜] E} {T : F →L[𝕜] F}
+    {X : E →L[𝕜] F} (h : X ∘L S = T ∘L X)
+    (hinj : Function.Injective S ↔ Function.Injective T) :
+    ((S : E →ₗ[𝕜] E).toPMap ⊤).inverse.Intertwines ((T : F →ₗ[𝕜] F).toPMap ⊤).inverse X := by
+  refine ((intertwines_toPMap_top_iff S T X).2 h).inverse ?_
+  rw [LinearMap.toPMap_ker, LinearMap.toPMap_ker, top_inf_eq, top_inf_eq, LinearMap.ker_eq_bot,
+    LinearMap.ker_eq_bot]
+  exact hinj

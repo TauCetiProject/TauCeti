@@ -42,27 +42,38 @@ namespace BasedTopologicalSpace
   basepoint := Path.refl X.basepoint
 
 /-- The `k`-fold iterated loop space `Ω^[k] X`, the `k`-th iterate of `loopSpace` at `X`. -/
--- Exposed for the same reason as `loopSpace`.
-@[expose] def iteratedLoopSpace (X : BasedTopologicalSpace.{u}) (k : ℕ) :
-    BasedTopologicalSpace.{u} :=
-  loopSpace^[k] X
+-- Exposed for the same reason as `loopSpace`. Defined by recursion peeling the innermost loop
+-- space, `Ω^[k + 1] X = Ω^[k] (Ω X)`, rather than as `loopSpace^[k] X`: since lean4#16694 the
+-- core `Nat.iterate` unfolds `f^[k + 1]` as `f ∘ f^[k]`, while the maps and homeomorphisms out of
+-- `iteratedLoopSpace` are defined by recursion on this inner-peeling unfolding.
+@[expose] def iteratedLoopSpace : BasedTopologicalSpace.{u} → ℕ → BasedTopologicalSpace.{u}
+  | X, 0 => X
+  | X, k + 1 => iteratedLoopSpace X.loopSpace k
 
 /-- The zeroth iterated loop space is the space itself. -/
 @[simp]
 theorem iteratedLoopSpace_zero (X : BasedTopologicalSpace.{u}) : X.iteratedLoopSpace 0 = X :=
-  Function.iterate_zero_apply _ _
+  (rfl)
 
-/-- The `(k + 1)`-fold iterated loop space is the `k`-fold iterated loop space of the loop space,
-the form in which the iterate unfolds. -/
+/-- The `(k + 1)`-fold iterated loop space is the `k`-fold iterated loop space of the loop space:
+the defining recursion of `iteratedLoopSpace`. For the iterate form see
+`iteratedLoopSpace_eq_iterate` and `iteratedLoopSpace_succ'`. -/
 @[simp]
 theorem iteratedLoopSpace_succ (X : BasedTopologicalSpace.{u}) (k : ℕ) :
     X.iteratedLoopSpace (k + 1) = X.loopSpace.iteratedLoopSpace k :=
-  Function.iterate_succ_apply _ _ _
+  (rfl)
+
+/-- The iterated loop space is the `k`-th iterate of `loopSpace`. -/
+theorem iteratedLoopSpace_eq_iterate (X : BasedTopologicalSpace.{u}) (k : ℕ) :
+    X.iteratedLoopSpace k = loopSpace^[k] X := by
+  induction k generalizing X with
+  | zero => rfl
+  | succ k ih => rw [iteratedLoopSpace_succ, ih, Function.iterate_succ_apply]
 
 /-- The `(k + 1)`-fold iterated loop space is the loop space of the `k`-fold one. -/
 theorem iteratedLoopSpace_succ' (X : BasedTopologicalSpace.{u}) (k : ℕ) :
-    X.iteratedLoopSpace (k + 1) = (X.iteratedLoopSpace k).loopSpace :=
-  Function.iterate_succ_apply' _ _ _
+    X.iteratedLoopSpace (k + 1) = (X.iteratedLoopSpace k).loopSpace := by
+  rw [iteratedLoopSpace_eq_iterate, iteratedLoopSpace_eq_iterate, Function.iterate_succ_apply']
 
 /-- A loop in the loop space is a function on the unit interval. -/
 instance (X : BasedTopologicalSpace.{u}) :

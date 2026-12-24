@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fintype.Fiber
 public import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Base-adapted splittings of hermitian spaces with an adelic frame
@@ -26,6 +28,9 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.conjTranspose_infiniteSplitting_k_mul_self`,
+  `TauCeti.IsotropicSplitting.IsBaseAdapted.infiniteSplitting_lCoord_mul_conjTranspose_self`: the
+  columns of `k` and the rows of `lCoord` are orthonormal at the infinite places.
 * `TauCeti.IsotropicSplitting.adelicLevi_fst_mul_adelicFrames_fst`,
   `TauCeti.IsotropicSplitting.adelicLevi_snd_mul_adelicFrames_snd`: the adelic Levi element
   `m(a, g₀)` acts on the adelic frames by `diag((a⁻¹)*, a, g₀)`.
@@ -36,19 +41,30 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
 * `TauCeti.IsotropicSplitting.isBaseAdapted_hyperbolic`: the hyperbolic splitting of the hyperbolic
   space `H_p` over a space of rank zero, with `l` the first and `k` the second copy of `p`, is
   base-adapted.
-* `TauCeti.IsotropicSplitting.isBaseAdapted_removePlanes`: the splitting of `H_q ⊕ V` over `V`
-  that removes the planes is base-adapted.
+* `TauCeti.IsotropicSplitting.isBaseAdapted_removeHyperbolic`: the splitting
+  `TauCeti.IsotropicSplitting.removeHyperbolic` of `H_q ⊕ V` over `V` that removes the planes is
+  base-adapted.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.swap`: exchanging `k` and `l` keeps a splitting
   base-adapted.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.comp`: the composite of two base-adapted splittings is
   base-adapted.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.reindex`: reindexing the frames keeps a splitting
   base-adapted.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.reindexAmbient`: renumbering the coordinates of `V`
+  along a bijection, with the rows of the frames (`TauCeti.IsotropicSplitting.reindexAmbient`),
+  keeps a splitting base-adapted.
+* `TauCeti.IsotropicSplitting.exists_isBaseAdapted`: **base-adapted splittings exist.** Given
+  integral finite adeles `c` with `conj c · c = −1` and `ε` with `ε + conj ε = 1`, for signs `t`
+  that are, after renumbering, those of `|p|` hyperbolic planes followed by the signs of `V₀`, there
+  is a space with signs `t` and a base-adapted splitting of it over `V₀` along `p`.
+* `TauCeti.IsotropicSplitting.exists_isBaseAdapted_of_card_eq`: the same, finding the
+  renumbering itself: if each sign occurs in `t` exactly `|p|` more times than in the signs of
+  `V₀`, there are a space `V` of signs `t` and a base-adapted splitting of `V` over `V₀` along `p`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.splitOff`: splitting off hyperbolic planes from a
   base-adapted splitting along `p ⊕ q` gives a base-adapted splitting over `H_q ⊕ V₀` along `p`.
   Composing this transported splitting with the transported splitting that removes the planes
   recovers the original splitting
-  (`TauCeti.IsotropicSplitting.splitOff_copy_comp_removePlanes_copy`, following
+  (`TauCeti.IsotropicSplitting.splitOff_copy_comp_removeHyperbolic`, following
   `TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`).
 
 In the statements involving `H_p`, its frame is the one of
@@ -67,6 +83,13 @@ The notion and these results follow `New.Exchange.IsBaseAdapted`, `New.hyperboli
 `src/Lib/Weil/MixedModel/AdaptedSplitting.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
 formalization here is independent of that code.
+`TauCeti.IsotropicSplitting.exists_isBaseAdapted` follows `New.Exchange.exists_isBaseAdapted` in
+`src/New/Determinant/Exchange/RemovingPlanes.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), which states the hypothesis on the signs by
+their number and their count of minus signs.
+`TauCeti.IsotropicSplitting.exists_isBaseAdapted_of_card_eq` states that hypothesis by the
+number of occurrences of each sign instead.
 -/
 
 public section
@@ -239,6 +262,38 @@ theorem isBaseAdapted_iff {V : FramedHermitianSpace E s} {V₀ : FramedHermitian
     {D : IsotropicSplitting V.gram V₀.gram p} :
     IsBaseAdapted V V₀ D ↔ IsOrthoIntegral (adelicFrames V V₀ D) :=
   Iff.rfl
+
+/-- The finite frames `x⁻¹ k`, `x⁻¹ ι x₀` and `x⁻¹ l` of a base-adapted splitting are integral. -/
+theorem IsBaseAdapted.finiteSplitting_mem_integralAdeles {V : FramedHermitianSpace E s}
+    {V₀ : FramedHermitianSpace E s₀} {D : IsotropicSplitting V.gram V₀.gram p}
+    (hD : IsBaseAdapted V V₀ D) (i : n) :
+    (∀ j, D.finiteSplitting.k i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) ∧
+      (∀ j, D.finiteSplitting.ι i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) ∧
+        ∀ j, D.finiteSplitting.l i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  have h_mem := (isBaseAdapted_iff.1 hD).mem_integralAdeles i
+  rw [adelicFrames_snd_eq_fromCols_finiteSplitting] at h_mem
+  exact ⟨fun j ↦ h_mem (.inl (.inr j)), fun j ↦ h_mem (.inr j), fun j ↦ h_mem (.inl (.inl j))⟩
+
+/-- For a base-adapted splitting the columns of `k` are orthonormal at the infinite places. -/
+theorem IsBaseAdapted.conjTranspose_infiniteSplitting_k_mul_self {V : FramedHermitianSpace E s}
+    {V₀ : FramedHermitianSpace E s₀} {D : IsotropicSplitting V.gram V₀.gram p}
+    (hD : IsBaseAdapted V V₀ D) : D.infiniteSplitting.kᴴ * D.infiniteSplitting.k = 1 := by
+  have h := (isBaseAdapted_iff.1 hD).conjTranspose_mul_self
+  rw [adelicFrames_fst_eq_fromCols_infiniteSplitting] at h
+  ext i j
+  simpa only [Matrix.mul_apply, conjTranspose_apply, fromCols_apply_inl, fromCols_apply_inr,
+    Matrix.one_apply, Sum.inl.injEq, Sum.inr.injEq] using
+    congrFun₂ h (.inl (.inr i)) (.inl (.inr j))
+
+/-- For a base-adapted splitting the rows of `lCoord` are orthonormal at the infinite places. -/
+theorem IsBaseAdapted.infiniteSplitting_lCoord_mul_conjTranspose_self
+    {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+    {D : IsotropicSplitting V.gram V₀.gram p} (hD : IsBaseAdapted V V₀ D) :
+    D.infiniteSplitting.lCoord * D.infiniteSplitting.lCoordᴴ = 1 := by
+  rw [lCoord_def, conjTranspose_mul, D.infiniteSplitting.isHermitian.eq,
+    conjTranspose_conjTranspose, Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal _),
+    diagonal_intCast_units_mul_self, Matrix.one_mul,
+    hD.conjTranspose_infiniteSplitting_k_mul_self]
 
 /-! ### Shared ring-level frame algebra -/
 
@@ -445,6 +500,38 @@ theorem IsBaseAdapted.reindex {p' : Type*} [Fintype p'] [DecidableEq p']
   exact (isBaseAdapted_iff.mp hD).submatrix (Equiv.refl n)
     (Equiv.sumCongr (Equiv.sumCongr e.symm e.symm) (Equiv.refl n₀)).injective
 
+/-! ### Reindexing the ambient space -/
+
+/-- The adelic frames of `D.reindexAmbient e`, a splitting of `V.reindex e`, are those of `D` with
+their rows reindexed along `e`. -/
+theorem adelicFrames_reindexAmbient {n' : Type*} [Fintype n'] [DecidableEq n']
+    (V : FramedHermitianSpace E s) (V₀ : FramedHermitianSpace E s₀)
+    (D : IsotropicSplitting V.gram V₀.gram p) (e : n ≃ n') :
+    adelicFrames (V.reindex e) V₀
+        ((D.reindexAmbient e).copy (by rw [FramedHermitianSpace.gram_reindex]) rfl) =
+      ((adelicFrames V V₀ D).1.submatrix e.symm id,
+        (adelicFrames V V₀ D).2.submatrix e.symm id) := by
+  set D' := (D.reindexAmbient e).copy (A' := (V.reindex e).gram) (by
+    rw [FramedHermitianSpace.gram_reindex]) rfl
+  have hl : D'.l = D.l.submatrix e.symm id := (copy_l _ _ _).trans (reindexAmbient_l _ _)
+  have hk : D'.k = D.k.submatrix e.symm id := (copy_k _ _ _).trans (reindexAmbient_k _ _)
+  have hι : D'.ι = D.ι.submatrix e.symm id := (copy_ι _ _ _).trans (reindexAmbient_ι _ _)
+  refine Prod.ext ?_ ?_ <;>
+  · simp only [adelicFrames_fst, adelicFrames_snd, FramedHermitianSpace.frame_reindex, hl, hk, hι,
+      ← map_inv, Equiv.coe_reindexGL, ← submatrix_map, submatrix_mul_equiv]
+    ext i ((j | j) | j) <;> simp [Matrix.mul_apply]
+
+/-- **Reindexing the ambient space keeps a splitting base-adapted**: if `D` is a base-adapted
+splitting of `V` over `V₀`, then `D.reindexAmbient e` is a base-adapted splitting of
+`V.reindex e` over `V₀`. -/
+theorem IsBaseAdapted.reindexAmbient {n' : Type*} [Fintype n'] [DecidableEq n']
+    {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+    {D : IsotropicSplitting V.gram V₀.gram p} (hD : IsBaseAdapted V V₀ D) (e : n ≃ n') :
+    IsBaseAdapted (V.reindex e) V₀
+      ((D.reindexAmbient e).copy (by rw [FramedHermitianSpace.gram_reindex]) rfl) := by
+  rw [isBaseAdapted_iff, adelicFrames_reindexAmbient]
+  exact (isBaseAdapted_iff.mp hD).submatrix e.symm Function.injective_id
+
 /-! ### Composition -/
 
 /-- The adelic frames of `D₁.comp D₂` are, up to column order, the product of the adelic frames of
@@ -480,6 +567,34 @@ theorem IsBaseAdapted.comp {V : FramedHermitianSpace E s} {V₁ : FramedHermitia
 
 variable {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 1)
 
+section RemoveHyperbolic
+
+variable (V : FramedHermitianSpace E s₀) (r : Type*) [Fintype r] [DecidableEq r]
+
+/-- The splitting of the orthogonal sum `H_r ⊕ V` of the hyperbolic space `H_r` and `V` over `V`
+that removes the hyperbolic planes (`TauCeti.IsotropicSplitting.removePlanes`), with `l` the first
+and `k` the second copy of `r`. -/
+def removeHyperbolic :
+    IsotropicSplitting ((FramedHermitianSpace.hyperbolic r hc hε).sum V).gram V.gram r :=
+  (removePlanes r V.isHermitian_gram V.isUnit_gram).copy
+    (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl
+
+/-- The frame `k` of the splitting that removes the planes is the second copy of `r`. -/
+@[simp] theorem removeHyperbolic_k :
+    (removeHyperbolic hc hε V r).k = fromRows (fromRows 0 1) 0 := by
+  rw [removeHyperbolic, copy_k, removePlanes_k]
+
+/-- The frame `l` of the splitting that removes the planes is the first copy of `r`. -/
+@[simp] theorem removeHyperbolic_l :
+    (removeHyperbolic hc hε V r).l = fromRows (fromRows 1 0) 0 := by
+  rw [removeHyperbolic, copy_l, removePlanes_l]
+
+/-- The core embedding of the splitting that removes the planes is the inclusion of `V`. -/
+@[simp] theorem removeHyperbolic_ι : (removeHyperbolic hc hε V r).ι = fromRows 0 1 := by
+  rw [removeHyperbolic, copy_ι, removePlanes_ι]
+
+end RemoveHyperbolic
+
 /-- The adelic frames of the hyperbolic splitting are the inverse frame of `H_p`, padded by the
 empty core. -/
 theorem adelicFrames_hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpty n₀]
@@ -496,11 +611,10 @@ theorem adelicFrames_hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpty
 
 /-- The adelic frames of the splitting that removes `q` hyperbolic planes from `H_q ⊕ V` are the
 block sum of the inverse frame of `H_q` and `1`. -/
-theorem adelicFrames_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
+theorem adelicFrames_removeHyperbolic (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     adelicFrames ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
-        ((removePlanes (R := E) q V.isHermitian_gram V.isUnit_gram).copy
-          (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) =
+        (removeHyperbolic hc hε V q) =
       (fromBlocks (↑(FramedHermitianSpace.hyperbolic q hc hε).frame.1⁻¹ :
           Matrix (q ⊕ q) (q ⊕ q) (InfiniteAdeleRing E)) 0 0 1,
         fromBlocks (↑(FramedHermitianSpace.hyperbolic q hc hε).frame.2⁻¹ :
@@ -535,22 +649,20 @@ theorem adelicFrames_splitOff (V : FramedHermitianSpace E s) (V₀ : FramedHermi
       (congrArg Prod.snd (FramedHermitianSpace.frame_sum _ _)) D _ _ _ _
 
 /-- **Framed factorization through plane removal**: composing the transported splitting from
-`IsBaseAdapted.splitOff` with the transported splitting from `isBaseAdapted_removePlanes` recovers
-`D`. -/
-theorem splitOff_copy_comp_removePlanes_copy
+`IsBaseAdapted.splitOff` with the splitting `removeHyperbolic` from `isBaseAdapted_removeHyperbolic`
+recovers `D`. -/
+theorem splitOff_copy_comp_removeHyperbolic
     {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
     (D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)) :
     (D.splitOff.copy (A₀' := ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀).gram) rfl
         (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic])).comp
-      ((removePlanes (R := E) q V₀.isHermitian_gram V₀.isUnit_gram).copy
-        (A' := ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀).gram)
-        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) =
+      (removeHyperbolic hc hε V₀ q) =
       D := by
   have h := D.splitOff_comp_removePlanes
   ext1
-  · simpa only [comp_k, copy_k, copy_ι] using congrArg IsotropicSplitting.k h
-  · simpa only [comp_l, copy_l, copy_ι] using congrArg IsotropicSplitting.l h
-  · simpa only [comp_ι, copy_ι] using congrArg IsotropicSplitting.ι h
+  · simpa only [comp_k, copy_k, copy_ι, removeHyperbolic] using congrArg IsotropicSplitting.k h
+  · simpa only [comp_l, copy_l, copy_ι, removeHyperbolic] using congrArg IsotropicSplitting.l h
+  · simpa only [comp_ι, copy_ι, removeHyperbolic] using congrArg IsotropicSplitting.ι h
 
 /-! ### Levi elements on the adelic frames -/
 
@@ -646,20 +758,35 @@ theorem isBaseAdapted_hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpt
 
 /-- **The splitting that removes the planes is base-adapted**: the splitting of `H_q ⊕ V` over `V`
 along `q`, with `l` the first and `k` the second copy of `q` in `H_q`, for integral `c` and `ε`. -/
-theorem isBaseAdapted_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
+theorem isBaseAdapted_removeHyperbolic (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     IsBaseAdapted ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
-      ((removePlanes (R := E) q V.isHermitian_gram V.isUnit_gram).copy
-        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) := by
-  rw [isBaseAdapted_iff, adelicFrames_removePlanes]
+      (removeHyperbolic hc hε V q) := by
+  rw [isBaseAdapted_iff, adelicFrames_removeHyperbolic]
   exact (FramedHermitianSpace.isOrthoIntegral_inv_frame_hyperbolic q hc hε hcO hεO).fromBlocks
     (IsOrthoIntegral.one (n := n₀))
+
+include hc hε in
+/-- **Base-adapted splittings exist**: if the signs `t` on `r` are, along a bijection
+`e : (p ⊕ p) ⊕ n₀ ≃ r`, those of `|p|` hyperbolic planes followed by the signs of `V₀`, then
+there are a space `V` with signs `t` and a base-adapted splitting of `V` over `V₀` along `p`. Here
+`c` and `ε` are integral finite adeles with `conj c · c = −1` and `ε + conj ε = 1`, and they give
+the frame of `H_p`: the space is `H_p ⊕ V₀` renumbered along `e`, and the splitting is the one that
+removes the planes. -/
+theorem exists_isBaseAdapted (V₀ : FramedHermitianSpace E s₀) {r : Type*} [Fintype r]
+    [DecidableEq r] {t : r → ℤˣ} (e : (p ⊕ p) ⊕ n₀ ≃ r)
+    (he : t ∘ e = Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀) :
+    ∃ (V : FramedHermitianSpace E t) (D : IsotropicSplitting V.gram V₀.gram p),
+      IsBaseAdapted V V₀ D := by
+  obtain rfl : Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀ ∘ e.symm = t := by
+    rw [← he, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+  exact ⟨_, _, (isBaseAdapted_removeHyperbolic hc hε hcO hεO p V₀).reindexAmbient e⟩
 
 /-- **Splitting off hyperbolic planes keeps a splitting base-adapted**: if `D` is a base-adapted
 splitting of `V` over `V₀` along `p ⊕ q`, then `D.splitOff` (transported to the Gram matrix of
 `H_q ⊕ V₀`) is a base-adapted splitting of `V` over `H_q ⊕ V₀` along `p`, for integral `c` and `ε`.
 Composing this transported splitting with the transported plane-removal splitting recovers `D`
-(`TauCeti.IsotropicSplitting.splitOff_copy_comp_removePlanes_copy`, following
+(`TauCeti.IsotropicSplitting.splitOff_copy_comp_removeHyperbolic`, following
 `TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`). -/
 theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
     {D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)} (hD : IsBaseAdapted V V₀ D) :
@@ -673,5 +800,26 @@ theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHerm
       ((FramedHermitianSpace.isOrthoIntegral_frame_hyperbolic q hc hε hcO hεO).fromBlocks
         (IsOrthoIntegral.one (n := n₀))))
   simpa only [Equiv.coe_refl] using h
+
+include hc hε in
+/-- **Base-adapted splittings exist for given sign counts**: if each sign occurs in
+`t : r → ℤˣ` exactly `card p` more times than in the signs `s₀` of `V₀`, then there are a
+hermitian space `V` with an adelic frame of signs `t` and a base-adapted splitting of `V` over
+`V₀` along `p`, for integral finite adeles `c` with `conj c · c = −1` and `ε` with
+`ε + conj ε = 1`. -/
+theorem exists_isBaseAdapted_of_card_eq (V₀ : FramedHermitianSpace E s₀) {r : Type*}
+    [Fintype r] [DecidableEq r] {t : r → ℤˣ}
+    (ht : ∀ σ : ℤˣ, Nat.card {i // t i = σ} = Nat.card p + Nat.card {i // s₀ i = σ}) :
+    ∃ (V : FramedHermitianSpace E t) (D : IsotropicSplitting V.gram V₀.gram p),
+      IsBaseAdapted V V₀ D := by
+  -- The signs of `H_p ⊕ V₀` occur as often as those of `t`, so they are `t` up to a bijection.
+  let u : (p ⊕ p) ⊕ n₀ → ℤˣ := Sum.elim (Sum.elim 1 (-1)) s₀
+  have hu (σ : ℤˣ) : Nat.card {a // u a = σ} = Nat.card {i // t i = σ} := by
+    rw [ht, Nat.card_congr Equiv.subtypeSum, Nat.card_sum, Nat.card_congr Equiv.subtypeSum,
+      Nat.card_sum]
+    rcases Int.units_eq_one_or σ with rfl | rfl <;> simp [u]
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq (u := u) (v := t) fun σ ↦ by
+    simpa only [Function.occCount_def] using hu σ
+  exact exists_isBaseAdapted hc hε hcO hεO V₀ e he
 
 end TauCeti.IsotropicSplitting
