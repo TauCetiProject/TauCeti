@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Completed étale lifts along a regular principal ideal
@@ -125,12 +126,9 @@ private theorem bijective_completionLift : Function.Bijective (L.completionLift 
       exact (ε.symm_apply_eq.2 hx.symm).symm
     rw [this]
     exact ε.symm.bijective.comp (AlgEquiv.bijective _)
-  refine L.isDerivedComplete_completion.bijective_of_bijective_quotSMulTop_map (u := h.toLinearMap)
-    hC (Ideal.mem_span_singleton_self f) hfC ?_
-  have hn := congrArg DFunLike.coe (QuotSMulTop.equivQuotTensor_naturality f h.toLinearMap)
-  rw [LinearMap.coe_comp, LinearMap.coe_comp] at hn
-  exact ((QuotSMulTop.equivQuotTensor f C).bijective.of_comp_iff' _).1
-    (hn ▸ hred.comp (QuotSMulTop.equivQuotTensor f L.completion).bijective)
+  exact L.isDerivedComplete_completion.bijective_of_bijective_quotSMulTop_map (u := h.toLinearMap)
+    hC (Ideal.mem_span_singleton_self f) hfC
+    ((QuotSMulTop.map_bijective_iff_lTensor f h.toLinearMap).mpr hred)
 
 /-- **Completed étale lifts are determined by their reduction.** Let `C` be a commutative
 `B`-algebra which is derived `(f)`-complete and on which `f` acts injectively, with a marking
@@ -166,6 +164,17 @@ theorem completionEquiv_unique (h : L.completion →ₐ[B] C)
     h = L.completionEquiv hC hfC ε :=
   ((L.reduceMap_eq_id_iff hC hfC ε (Submodule.fg_span_singleton f)).1 hh).trans
     (AlgHom.ext fun _ ↦ rfl)
+
+include hC hfC in
+/-- A derived `(f)`-complete algebra on which `f` acts injectively admits a unique isomorphism
+from the completed étale lift respecting the markings. -/
+theorem existsUnique_completionEquiv_of_isDerivedComplete :
+    ∃! e : L.completion ≃ₐ[B] C,
+      (L.completionMarking (Submodule.fg_span_singleton f)).reduceEquiv ε e = AlgEquiv.refl := by
+  refine ⟨L.completionEquiv hC hfC ε, L.reduceEquiv_completionEquiv hC hfC ε, fun e he ↦ ?_⟩
+  refine AlgEquiv.coe_toAlgHom_injective (L.completionEquiv_unique hC hfC ε e ?_)
+  rw [← AlgEquiv.toAlgHom_reduceEquiv, he]
+  rfl
 
 end Algebra
 
@@ -260,10 +269,7 @@ theorem existsUnique_completion_algEquiv_of_derivedComplete (hf : f ∈ B⁰) {C
       (L.completionMarking (Submodule.fg_span_singleton f)).reduceEquiv ε e = AlgEquiv.refl := by
   have hC' := derivedComplete_singleFunctor_iff.1 hC
   have hfC := (isZero_homology_neg_one_derivedReduction_single_iff.{w, w'} hf).1 h
-  refine ⟨L.completionEquiv hC' hfC ε, L.reduceEquiv_completionEquiv hC' hfC ε, fun e he ↦ ?_⟩
-  refine AlgEquiv.coe_toAlgHom_injective (L.completionEquiv_unique hC' hfC ε e ?_)
-  rw [← AlgEquiv.toAlgHom_reduceEquiv, he]
-  rfl
+  exact L.existsUnique_completionEquiv_of_isDerivedComplete hC' hfC ε
 
 end Derived
 

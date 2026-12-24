@@ -282,6 +282,14 @@ theorem map_bijective_iff_mapQSMulTop (r : R) (f : N →ₗ[R] M) :
     (Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_smul r ⊤))), h,
     Bijective.of_comp_iff' (LinearEquiv.bijective _)]
 
+/-- Reduction modulo `r` is bijective exactly when base change to `R ⧸ (r)` is bijective. -/
+theorem map_bijective_iff_lTensor (r : R) (f : N →ₗ[R] M) :
+    Bijective (QuotSMulTop.map r f) ↔ Bijective (f.lTensor (R ⧸ Ideal.span {r})) := by
+  have h := congrArg DFunLike.coe (equivQuotTensor_naturality r f)
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
+  rw [← Bijective.of_comp_iff' (equivQuotTensor r M).bijective, h,
+    Bijective.of_comp_iff _ (equivQuotTensor r N).bijective]
+
 /-- The reduction of `f` modulo `r` is injective exactly when `f x ∈ r N` forces `x ∈ r M`. -/
 theorem map_injective_iff_comap_smul_top_le {r : R} {f : M →ₗ[R] N} :
     Injective (QuotSMulTop.map r f) ↔ (r • ⊤ : Submodule R N).comap f ≤ r • ⊤ := by

@@ -95,12 +95,7 @@ theorem bijective_iff_bijective_lTensor_quotient [IsAdicComplete (Ideal.span {r}
     [IsHausdorff (Ideal.span {r}) M] :
     Bijective f ↔ Bijective (f.lTensor (R ⧸ Ideal.span {r})) := by
   refine ⟨fun hf ↦ ((LinearEquiv.ofBijective f hf).lTensor _).bijective, fun hf ↦ ?_⟩
-  have hq : Bijective (QuotSMulTop.map r f) := by
-    have h := congr(⇑$(QuotSMulTop.equivQuotTensor_naturality r f))
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
-    apply Bijective.of_comp_left _ (QuotSMulTop.equivQuotTensor r M).injective
-    rw [h]
-    exact hf.comp (QuotSMulTop.equivQuotTensor r N).bijective
+  have hq := (QuotSMulTop.map_bijective_iff_lTensor r f).mpr hf
   apply Bijective.of_comp_left _ (AdicCompletion.of_injective (Ideal.span {r}) M)
   have h : AdicCompletion.of (Ideal.span {r}) M ∘ f =
       AdicCompletion.map (Ideal.span {r}) f ∘ AdicCompletion.of (Ideal.span {r}) N :=

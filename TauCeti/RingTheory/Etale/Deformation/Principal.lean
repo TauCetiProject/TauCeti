@@ -105,13 +105,9 @@ include hC in
 Only the target needs to be `r`-torsion-free. -/
 theorem existsUnique_completionEquiv :
     ∃! e : L.completion ≃ₐ[B] C,
-      (L.completionMarking (Submodule.fg_span_singleton r)).reduceEquiv ε e = AlgEquiv.refl := by
-  have hD : IsDerivedComplete (span {r}) C :=
-    (isDerivedComplete_map_iff (S := C)).mp IsDerivedComplete.of_isAdicComplete
-  refine ⟨L.completionEquiv hD hC ε, L.reduceEquiv_completionEquiv hD hC ε, fun e he ↦ ?_⟩
-  refine AlgEquiv.coe_toAlgHom_injective (L.completionEquiv_unique hD hC ε e ?_)
-  rw [← AlgEquiv.toAlgHom_reduceEquiv, he]
-  rfl
+      (L.completionMarking (Submodule.fg_span_singleton r)).reduceEquiv ε e = AlgEquiv.refl :=
+  L.existsUnique_completionEquiv_of_isDerivedComplete
+    ((isDerivedComplete_map_iff (S := C)).mp IsDerivedComplete.of_isAdicComplete) hC ε
 
 end Complete
 
