@@ -568,14 +568,11 @@ theorem mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero [CommRing k] [Group G] [
     (h : ∑ i ∈ Finset.range n, ofMulAction k G X (g ^ i) v = 0) :
     v ∈ LinearMap.range (ofMulAction k G X g - LinearMap.id) := by
   rw [mem_range_ofMulAction_sub_id_iff]
-  -- each translate of `v` by a power of `g` has the orbit sums of `v`
-  have hpow (i : ℕ) : mapDomainLinearMap k k (Quotient.mk (orbitRel (Subgroup.zpowers g) X))
-      (ofMulAction k G X (g ^ i) v) =
-        mapDomainLinearMap k k (Quotient.mk (orbitRel (Subgroup.zpowers g) X)) v := by
-    rw [← ofMulAction_subgroup (Subgroup.zpowers g) ⟨g ^ i, Subgroup.npow_mem_zpowers g i⟩,
-      mapDomainLinearMap_orbitRel_mk_ofMulAction]
-  have hsum := congrArg (mapDomainLinearMap k k (Quotient.mk (orbitRel (Subgroup.zpowers g) X))) h
-  simp only [map_sum, hpow, Finset.sum_const, Finset.card_range, map_zero] at hsum
+  -- the sum of `n` translates of `v` has the orbit sums of `n • v`
+  have hsum := sum_apply_sub_card_nsmul_mem_coinvariantsKer (ofMulAction k (Subgroup.zpowers g) X)
+    (Finset.range n) (fun i ↦ ⟨g ^ i, Subgroup.npow_mem_zpowers g i⟩) v
+  simp only [ofMulAction_subgroup, h, Finset.card_range, zero_sub, neg_mem_iff,
+    coinvariantsKer_ofMulAction_eq_ker, LinearMap.mem_ker, map_nsmul] at hsum
   refine MonoidAlgebra.coeff_injective (hn.finsupp ?_)
   simpa only [MonoidAlgebra.coeff_smul] using
     congrArg MonoidAlgebra.coeff (hsum.trans (smul_zero n).symm)
