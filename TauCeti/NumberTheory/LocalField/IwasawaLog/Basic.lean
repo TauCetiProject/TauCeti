@@ -113,7 +113,8 @@ theorem localIwasawaLog_norm_eq_trace (p : ℕ) [Fact p.Prime] (F : Type*) {E : 
     (hL.map_algHom_of_finiteDimensional (σ.restrictScalars ℚ_[p]) x).symm
 
 /-- Any normalized Iwasawa logarithms of the two fields in a tower of finite extensions of the
-p-adics carry the relative norm to the trace. -/
+p-adics carry the relative norm to the trace. Neither normalization can be dropped: for
+`F = E = ℚ_[p]`, a nonzero constant function in place of one of the logarithms fails at `x = 1`. -/
 theorem IsIwasawaLog.map_norm_eq_trace {p : ℕ} [Fact p.Prime] {F E : Type*}
     [NormedField F] [NormedField E] [NormedAlgebra ℚ_[p] F] [NormedAlgebra ℚ_[p] E]
     [Algebra F E] [FiniteDimensional ℚ_[p] E] {L_F : F → F} {L_E : E → E}
