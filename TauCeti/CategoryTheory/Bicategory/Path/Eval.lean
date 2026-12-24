@@ -164,11 +164,10 @@ theorem eval_comp (p : Path a b) (q : Path b c) : (p.comp q).eval = p.eval ≫ q
 
 /-- In a strict bicategory, evaluation of a path with one appended arrow is composition. -/
 theorem eval_cons (p : Path a b) (f : b ⟶ c) : (p.cons f).eval = p.eval ≫ f := by
-  cases p with
-  | nil => exact (Strict.id_comp f).symm
-  | cons p g => rfl
+  exact eval_comp p f.toPath
 
-private theorem evalCons_eq_eqToIso (p : Path a b) (f : b ⟶ c) :
+/-- In a strict bicategory, the comparison for appending one arrow is boundary transport. -/
+theorem evalCons_eq_eqToIso (p : Path a b) (f : b ⟶ c) :
     evalCons p f = eqToIso (eval_cons p f) := by
   cases p with
   | nil =>

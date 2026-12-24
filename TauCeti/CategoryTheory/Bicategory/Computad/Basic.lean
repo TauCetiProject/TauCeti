@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.EqToHom
 public import TauCeti.CategoryTheory.Bicategory.Basic
+public import TauCeti.CategoryTheory.Bicategory.Strict.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
 
@@ -356,20 +357,6 @@ def expr : ∀ {a b : S.Obj} {p q : Path a b}, S.Expr p q → (I.path p ⟶ I.pa
   | _, _, _, _, .whiskerRight η r =>
     eqToHom (I.path_comp _ r) ≫ expr η ▷ I.path r ≫ eqToHom (I.path_comp _ r).symm
 
-private theorem conj_id_whiskerLeft {D : Type*} [Bicategory D] [Bicategory.Strict D] {x y : D}
-    {f : x ⟶ x} (hf : f = 𝟙 x) {g g' k k' : x ⟶ y} (η : g ⟶ g') (h₁ : k = f ≫ g)
-    (h₂ : f ≫ g' = k') (h₃ : k = g) (h₄ : g' = k') :
-    eqToHom h₁ ≫ f ◁ η ≫ eqToHom h₂ = eqToHom h₃ ≫ η ≫ eqToHom h₄ := by
-  subst hf h₃ h₄
-  simp [Strict.leftUnitor_eqToIso]
-
-private theorem conj_whiskerRight_id {D : Type*} [Bicategory D] [Bicategory.Strict D] {x y : D}
-    {f : y ⟶ y} (hf : f = 𝟙 y) {g g' k k' : x ⟶ y} (η : g ⟶ g') (h₁ : k = g ≫ f)
-    (h₂ : g' ≫ f = k') (h₃ : k = g) (h₄ : g' = k') :
-    eqToHom h₁ ≫ η ▷ f ≫ eqToHom h₂ = eqToHom h₃ ≫ η ≫ eqToHom h₄ := by
-  subst hf h₃ h₄
-  simp [Strict.rightUnitor_eqToIso]
-
 private theorem expr_eq_of_rel {a b : S.Obj} {p q : Path a b} {η θ : S.Expr p q}
     (h : Rel η θ) : I.expr η = I.expr θ := by
   induction h with
@@ -436,27 +423,13 @@ theorem pathLift_map₂_cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
 
 /-- The pseudofunctor from the free strict `2`-category induced by an interpretation. It sends a
 path to the composite, bracketed from the left, of the images of its arrows. -/
--- This is `I.pathLift` followed by evaluation of paths. The object and arrow maps are given
--- directly since they must compute in the types of `2`-morphisms during simplification.
+-- Override the data so exported cell types compute directly as evaluated paths.
 @[expose, implicit_reducible]
-def lift : S.Free ⥤ᵖ C where
-  obj x := I.obj x.as
-  map p := (I.toPrefunctor.mapPath p).eval
-  map₂ η := I.pathLift.map₂ η
-  map₂_id p := by exact I.pathLift.map₂_id p
-  map₂_comp η θ := by exact I.pathLift.map₂_comp η θ
-  mapId x := (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).mapId x
-  mapComp p q := (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).mapComp p q
-  map₂_whisker_left p _ _ η := by
-    exact (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).map₂_whisker_left p η
-  map₂_whisker_right η r := by
-    exact (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).map₂_whisker_right η r
-  map₂_associator p q r := by
-    exact (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).map₂_associator p q r
-  map₂_left_unitor p := by
-    exact (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).map₂_left_unitor p
-  map₂_right_unitor p := by
-    exact (I.pathLift.toPseudofunctor.comp (Paths.evaluation C)).map₂_right_unitor p
+def lift : S.Free ⥤ᵖ C :=
+  { I.pathLift.toPseudofunctor.comp (Paths.evaluation C) with
+    obj x := I.obj x.as
+    map p := (I.toPrefunctor.mapPath p).eval
+    map₂ η := I.pathLift.map₂ η }
 
 /-- Evaluation of the path-valued lift is the induced pseudofunctor. -/
 theorem pathLift_comp_evaluation :
@@ -495,12 +468,9 @@ theorem lift_map₂_cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
 /-- The strict pseudofunctor from the free strict `2`-category induced by an interpretation in a
 strict bicategory. -/
 @[expose, implicit_reducible]
-def strictLift [Bicategory.Strict C] : StrictPseudofunctor S.Free C where
-  toPseudofunctor := I.lift
-  map_id x := (I.pathLift.comp (Paths.strictEvaluation C)).map_id x
-  mapId_eq_eqToIso x := (I.pathLift.comp (Paths.strictEvaluation C)).mapId_eq_eqToIso x
-  map_comp p q := (I.pathLift.comp (Paths.strictEvaluation C)).map_comp p q
-  mapComp_eq_eqToIso p q := (I.pathLift.comp (Paths.strictEvaluation C)).mapComp_eq_eqToIso p q
+def strictLift [Bicategory.Strict C] : StrictPseudofunctor S.Free C :=
+  { I.pathLift.comp (Paths.strictEvaluation C) with
+    toPseudofunctor := I.lift }
 
 @[simp]
 theorem strictLift_toPseudofunctor [Bicategory.Strict C] :
@@ -573,6 +543,12 @@ def ofStrictPseudofunctor (F : StrictPseudofunctor S.Free C) : S.Interpretation 
   map e := F.map (Free.ofPath e.toPath)
   cell {_ _ p q} α := eqToHom (by exact (map_ofPath F p).symm) ≫ F.map₂ (Free.cell α) ≫
     eqToHom (by exact map_ofPath F q)
+
+/-- Restriction evaluates each boundary path to its image under the strict pseudofunctor. -/
+theorem ofStrictPseudofunctor_eval_mapPath (F : StrictPseudofunctor S.Free C)
+    {a b : S.Obj} (p : Path a b) :
+    F.map (Free.ofPath p) = ((ofStrictPseudofunctor F).toPrefunctor.mapPath p).eval :=
+  map_ofPath F p
 
 @[simp]
 theorem ofStrictPseudofunctor_obj (F : StrictPseudofunctor S.Free C) (a : S.Obj) :

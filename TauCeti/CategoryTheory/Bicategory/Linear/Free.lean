@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Linear.Functor
 public import TauCeti.CategoryTheory.Linear.Free
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
 # The free linear bicategory on a bicategory
@@ -213,29 +214,6 @@ instance bicategory : Bicategory.{max w w', v} (Linearization R B) where
   triangle {x y z} f g := by
     exact pre_post_triangle R (a := x.as) (b := y.as) (c := z.as) f g
 
-private theorem eq_id_comp_comp_id {C : Type*} [Category* C] {X Y : C} {f g : X ⟶ Y}
-    (h : f = g) : f = 𝟙 X ≫ g ≫ 𝟙 Y := by
-  simp [h]
-
-section
-
-variable {D : Type*} [Bicategory D] {x y z t : D}
-
-private theorem id_comp_id_whiskerRight_comp (f : x ⟶ y) (η : 𝟙 x ≫ f ⟶ f) :
-    𝟙 (𝟙 x ≫ f) ≫ 𝟙 (𝟙 x) ▷ f ≫ η = η := by
-  simp
-
-private theorem id_comp_whiskerLeft_id_comp (f : x ⟶ y) (η : f ≫ 𝟙 y ⟶ f) :
-    𝟙 (f ≫ 𝟙 y) ≫ f ◁ 𝟙 (𝟙 y) ≫ η = η := by
-  simp
-
-private theorem id_comp_associator_comp (f : x ⟶ y) (g : y ⟶ z) (h : z ⟶ t)
-    (η : (f ≫ g) ≫ h ⟶ f ≫ g ≫ h) :
-    𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ η ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h) = η := by
-  simp
-
-end
-
 /-- The strict pseudofunctor from `B` to its linearization, which is the identity on objects and
 `1`-morphisms and sends a `2`-morphism to the corresponding basis element. -/
 -- The object and arrow maps must compute in the types of `2`-morphisms during simplification.
@@ -249,15 +227,29 @@ def embedding : StrictPseudofunctor B (Linearization R B) where
   map₂_comp {a b} _ _ _ η θ := (Free.embedding R (a ⟶ b)).map_comp η θ
   mapId _ := Iso.refl _
   mapComp _ _ := Iso.refl _
-  map₂_whisker_left f _ _ η := by exact eq_id_comp_comp_id (pre_emb R f η).symm
-  map₂_whisker_right η h := by exact eq_id_comp_comp_id (post_emb R η h).symm
+  map₂_whisker_left f _ _ η := by
+    dsimp only [Iso.refl_hom, Iso.refl_inv]
+    erw [Category.id_comp, Category.comp_id]
+    exact (pre_emb R f η).symm
+  map₂_whisker_right η h := by
+    dsimp only [Iso.refl_hom, Iso.refl_inv]
+    erw [Category.id_comp, Category.comp_id]
+    exact (post_emb R η h).symm
   map₂_left_unitor {a b} f := by
-    exact (id_comp_id_whiskerRight_comp (x := (⟨a⟩ : Linearization R B)) (y := ⟨b⟩) f _).symm
+    let f' : (⟨a⟩ : Linearization R B) ⟶ ⟨b⟩ := f
+    change (λ_ f').hom = 𝟙 _ ≫ 𝟙 _ ▷ f' ≫ (λ_ f').hom
+    simp
   map₂_right_unitor {a b} f := by
-    exact (id_comp_whiskerLeft_id_comp (x := (⟨a⟩ : Linearization R B)) (y := ⟨b⟩) f _).symm
+    let f' : (⟨a⟩ : Linearization R B) ⟶ ⟨b⟩ := f
+    change (ρ_ f').hom = 𝟙 _ ≫ f' ◁ 𝟙 _ ≫ (ρ_ f').hom
+    simp
   map₂_associator {a b c d} f g h := by
-    exact (id_comp_associator_comp (x := (⟨a⟩ : Linearization R B)) (y := ⟨b⟩) (z := ⟨c⟩)
-      (t := ⟨d⟩) f g h _).symm
+    let f' : (⟨a⟩ : Linearization R B) ⟶ ⟨b⟩ := f
+    let g' : (⟨b⟩ : Linearization R B) ⟶ ⟨c⟩ := g
+    let h' : (⟨c⟩ : Linearization R B) ⟶ ⟨d⟩ := h
+    change (α_ f' g' h').hom =
+      𝟙 _ ≫ 𝟙 _ ▷ h' ≫ (α_ f' g' h').hom ≫ f' ◁ 𝟙 _ ≫ 𝟙 _
+    simp
 
 @[simp]
 theorem embedding_mapId (a : B) : (embedding R).mapId a = Iso.refl _ := rfl
@@ -287,7 +279,7 @@ def basis {a b : B} (f g : a ⟶ b) :
     Module.Basis (f ⟶ g) R ((embedding R).map f ⟶ (embedding R).map g) :=
   -- The Free hom module, including addition and scalar multiplication, is definitionally
   -- Finsupp; embedding.map₂ sends η to Finsupp.single η 1.
-  .ofRepr (.refl R ((f ⟶ g) →₀ R))
+  Finsupp.basisSingleOne
 
 @[simp]
 theorem basis_apply {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
