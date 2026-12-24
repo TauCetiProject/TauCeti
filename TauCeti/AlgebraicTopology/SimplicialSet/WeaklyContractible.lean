@@ -50,8 +50,8 @@ Kan–Quillen model structure and is not proved here.
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
   vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Evaluation commutes with
-  postcomposition (`SSet.ihom_map_evalAt`), and precomposition with `i` followed by evaluation at
-  `x` is evaluation at `i x` (`SSet.pre_app_evalAt`). The lemma `SSet.curry_evalAt`
+  postcomposition (`SSet.ihom_map_evalAt`), and with restriction along a map
+  (`SSet.pre_app_comp_evalAt`). The lemma `SSet.curry_evalAt`
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
@@ -113,20 +113,22 @@ lemma ihom_map_evalAt {X Y : SSet.{u}} (x : K _⦋0⦌) (f : X ⟶ Y) :
   simp
 
 variable {K} in
+/-- Restricting along `f : K ⟶ L` and evaluating at a vertex `x` of `K` is evaluation at `f x`. -/
+@[reassoc (attr := simp)]
+lemma pre_app_comp_evalAt {L : SSet.{u}} (f : K ⟶ L) (x : K _⦋0⦌) (Z : SSet.{u}) :
+    (pre f).app Z ≫ evalAt x Z = evalAt (f.app _ x) Z := by
+  -- Move `(pre f).app Z` past the pairing with the vertex; then `ihom.ev` turns it into `f`.
+  have h : (pre f).app Z ≫ lift (const x) (𝟙 _) = lift (const x) (𝟙 _) ≫ K ◁ (pre f).app Z := by
+    ext : 1 <;> simp
+  rw [evalAt_eq, evalAt_eq, reassoc_of% h, id_tensor_pre_app_comp_ev]
+  simp [lift_whiskerRight_assoc]
+
+variable {K} in
 /-- Evaluating a curried map at a vertex `x` of `K` restricts it to `x` on the first factor. -/
 @[reassoc (attr := simp)]
 lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
     curry f ≫ evalAt x Z = lift (const x) (𝟙 Y) ≫ f := by
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
-
-variable {K} in
-/-- Precomposition with `i : K ⟶ L` followed by evaluation at a vertex `x` of `K` is evaluation at
-the vertex `i x` of `L`. -/
-@[reassoc (attr := simp)]
-lemma pre_app_evalAt {L : SSet.{u}} (i : K ⟶ L) (x : K _⦋0⦌) (Z : SSet.{u}) :
-    (pre i).app Z ≫ evalAt x Z = evalAt (i.app _ x) Z := by
-  rw [← curry_uncurry ((pre i).app Z), curry_evalAt, uncurry_pre, lift_whiskerRight_assoc,
-    const_comp, ← evalAt_eq]
 
 variable {K} in
 /-- Evaluating the curried form of `f : K ⊗ Y ⟶ Z` at a vertex `x` of `K` sends a simplex `y` of

@@ -100,7 +100,7 @@ theorem isEquivalence_of_forall_exists_map_pre {K C : SSet.{u}} [Quasicategory C
   intro x
   obtain ⟨L, κ, y, rfl, hκ⟩ := h x
   refine (isEquivalence_iff_of_edge_eq ?_).1 (hκ.map (evalAt y C))
-  simp only [map_edge, ← NatTrans.comp_app_apply, pre_app_evalAt]
+  simp only [map_edge, ← NatTrans.comp_app_apply, pre_app_comp_evalAt]
 
 /-- An edge of the function complex out of a pushout is an equivalence if both restrictions are. -/
 lemma isEquivalence_of_isPushout [Quasicategory C] {X₀ X₁ X₂ X : SSet.{u}}
