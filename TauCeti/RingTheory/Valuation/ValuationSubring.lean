@@ -13,8 +13,8 @@ public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
-import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.GroupTheory.Divisible.Prime
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Surjective
 
@@ -856,18 +856,11 @@ power, for every `n ≠ 0`. -/
 theorem surjective_pow_valueGroup_of_forall_prime {K : Type*} [Field K] (A : ValuationSubring K)
     (h : ∀ ℓ : ℕ, ℓ.Prime → ∀ y : K, ∃ c : K, A.valuation c ^ ℓ = A.valuation y) {n : ℕ}
     (hn : n ≠ 0) : Function.Surjective fun γ : A.ValueGroupˣ ↦ γ ^ n := by
-  induction n using Nat.recOnMul with
-  | zero => exact absurd rfl hn
-  | one => exact fun γ ↦ ⟨γ, pow_one γ⟩
-  | mul a b ha hb =>
-    obtain ⟨ha0, hb0⟩ := mul_ne_zero_iff.mp hn
-    simpa [Function.comp_def, pow_mul] using (hb hb0).comp (ha ha0)
-  | prime ℓ hℓ =>
-    intro γ
-    obtain ⟨y, hy⟩ := A.valuation_surjective γ
-    obtain ⟨c, hc⟩ := h ℓ hℓ y
-    obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := γ) (n := ℓ)).mpr ⟨_, (hc.trans hy).symm⟩
-    exact ⟨u, hu.symm⟩
+  refine TauCeti.surjective_pow_of_forall_prime_dvd hn fun ℓ hℓ _ γ ↦ ?_
+  obtain ⟨y, hy⟩ := A.valuation_surjective γ
+  obtain ⟨c, hc⟩ := h ℓ hℓ y
+  obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := γ) (n := ℓ)).mpr ⟨_, (hc.trans hy).symm⟩
+  exact ⟨u, hu.symm⟩
 
 /-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
 field `K`. -/

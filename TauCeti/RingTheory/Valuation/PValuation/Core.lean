@@ -156,10 +156,7 @@ theorem IsPValuation.valuation_away_eq_one (hV : IsPValuation p d V) {π : K}
   have hπinv : π⁻¹ ∈ V.away (p : V) := V.mem_away_iff.mpr ⟨1, (V.valuation_le_one_iff _).mp <| by
     rw [pow_one, map_mul, map_inv₀, ← div_eq_mul_inv]
     exact_mod_cast div_le_one_of_le₀ hp zero_le⟩
-  refine le_antisymm (((V.away (p : V)).valuation_le_one_iff _).mpr
-    (V.le_away _ ((V.valuation_le_one_iff _).mp hπ1))) ?_
-  have h := ((V.away (p : V)).valuation_le_one_iff _).mpr hπinv
-  rw [map_inv₀] at h
-  exact (inv_le_one₀ ((Valuation.pos_iff _).mpr hπ0)).mp h
+  exact ((V.away (p : V)).valuation_eq_one_iff_mem_and_inv_mem hπ0).mpr
+    ⟨V.le_away _ ((V.valuation_le_one_iff _).mp hπ1), hπinv⟩
 
 end TauCeti

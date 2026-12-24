@@ -336,11 +336,15 @@ theorem IsPValuation.existsUnique_algEquiv_henselization (hV : IsPValuation p d 
     (hWV : W.comap (algebraMap K M) = V) :
     ∃! e : V.HenselizationField ≃ₐ[K] M,
       W.comap (e : V.HenselizationField →+* M) = V.henselization := by
-  refine ⟨AlgEquiv.ofBijective (ValuationSubring.henselizationLiftAlgHom hWV)
-    (hV.henselizationLift_bijective hΓ hW hWV),
-    ValuationSubring.comap_henselizationLift _ hWV, fun e he ↦ AlgEquiv.ext fun x ↦ ?_⟩
-  exact DFunLike.congr_fun (ValuationSubring.eq_henselizationLift _ hWV (e : _ →+* M)
-    (RingHom.ext e.commutes) he.ge) x
+  have hbij : Function.Bijective (ValuationSubring.henselizationLiftAlgHom hWV) := by
+    simpa using hV.henselizationLift_bijective hΓ hW hWV
+  refine ⟨AlgEquiv.ofBijective _ hbij, ?_, fun e he ↦ AlgEquiv.coe_toAlgHom_injective ?_⟩
+  · beta_reduce
+    rw [← AlgEquiv.toAlgHom_toRingHom, AlgEquiv.toAlgHom_ofBijective,
+      ValuationSubring.comap_henselizationLiftAlgHom]
+  · rw [AlgEquiv.toAlgHom_ofBijective]
+    exact ValuationSubring.eq_henselizationLiftAlgHom hWV _
+      (by rw [AlgEquiv.toAlgHom_toRingHom, he])
 
 /-- **Any two p-adic closures are isomorphic** (Prestel–Roquette, Theorem 3.2). Let `V` be a
 p-valuation of p-rank `d` whose value group is a `ℤ`-group. Then any two henselian algebraic
