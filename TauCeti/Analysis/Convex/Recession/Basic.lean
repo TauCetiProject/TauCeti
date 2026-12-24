@@ -5,14 +5,15 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Analysis.LocallyConvex.Bounded
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Algebra.AsymptoticCone
 public import Mathlib.Order.Filter.AtTopBot.Basic
-public import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Convex.PathConnected
@@ -44,7 +45,10 @@ the empty set is the whole space by its universal definition.
   nonempty closed convex sets.
 * `Convex.salient_recessionCone_iff`: the recession cone of a nonempty closed convex set is salient
   exactly when the set contains no line.
-* `Bornology.IsBounded.recessionCone_eq_bot`: a nonempty bounded set has zero recession cone.
+* `Set.salient_recessionCone_of_extremePoints_nonempty`: a set with an extreme point has a salient
+  recession cone.
+* `Bornology.IsVonNBounded.recessionCone_eq_bot`: a nonempty von Neumann bounded set has zero
+  recession cone.
 * `Convex.isOpen_inter_convexHull_frontier`: the part of an open convex set lying in the convex
   hull of its frontier is open.
 * `AffineMap.eventually_mem_atBot_iff`: the backward-ray eventual-membership criterion.
@@ -180,6 +184,26 @@ theorem recessionCone_setOf_forall_eq (g : ι → (V →ᵃ[R] R))
 
 end Inequalities
 
+section ExtremePoints
+
+variable {R V : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+  [AddCommGroup V] [Module R V]
+
+/-- The recession cone of a set with an extreme point is salient. No convexity, closedness or
+topology is needed. -/
+theorem salient_recessionCone_of_extremePoints_nonempty {P : Set V}
+    (h : (P.extremePoints R).Nonempty) :
+    (recessionCone R P : ConvexCone R V).Salient := by
+  obtain ⟨p, hp⟩ := h
+  intro v hv hv0 hnv
+  -- `p` is the midpoint of `p + v` and `p - v`
+  have hmem (w : V) (hw : w ∈ recessionCone R P) : p + w ∈ P := by
+    simpa using mem_recessionCone.1 hw p hp.1 1 zero_le_one
+  exact hv0 (add_eq_left.1 (hp.2 (hmem v hv) (hmem (-v) hnv)
+    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩))
+
+end ExtremePoints
+
 section Topology
 
 variable {R V : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
@@ -251,6 +275,22 @@ theorem _root_.Convex.salient_recessionCone_iff {P : Set V} (hconvex : Convex �
     · exact mem_recessionCone.1 hv x hx t ht
     · simpa using mem_recessionCone.1 hnv x hx (-t) (neg_nonneg.2 ht)
 
+/-- The recession cone of a nonempty von Neumann bounded set in a Hausdorff real topological vector
+space is zero. -/
+theorem _root_.Bornology.IsVonNBounded.recessionCone_eq_bot [T2Space V] {P : Set V}
+    (hb : Bornology.IsVonNBounded ℝ P) (hne : P.Nonempty) : recessionCone ℝ P = ⊥ := by
+  obtain ⟨x, hx⟩ := hne
+  refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
+  -- `t⁻¹ • (x + t • v)` tends to `0`, since `P` is bounded, and to `v`
+  have h0 : Tendsto (fun t : ℝ ↦ t⁻¹ • (x + t • v)) atTop (𝓝 0) :=
+    hb.smul_tendsto_zero ((eventually_ge_atTop 0).mono (mem_recessionCone.1 hv x hx))
+      tendsto_inv_atTop_zero
+  have h1 : Tendsto (fun t : ℝ ↦ t⁻¹ • x + v) atTop (𝓝 v) := by
+    simpa using ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const x).add_const v
+  refine tendsto_nhds_unique (h1.congr' ?_) h0
+  filter_upwards [eventually_ne_atTop 0] with t ht
+  rw [smul_add, inv_smul_smul₀ ht]
+
 /-- **The part of an open convex set in the convex hull of its frontier is open**: if `s` is an open
 convex set in a real topological vector space, then `s ∩ convexHull ℝ (frontier s)` is open. -/
 theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex ℝ s)
@@ -299,15 +339,6 @@ theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex 
   exact (hso.frontier_eq ▸ hξ i).2 (by convert h using 1; module)
 
 end Asymptotic
-
-/-- The recession cone of a nonempty bounded set is zero. -/
-theorem _root_.Bornology.IsBounded.recessionCone_eq_bot {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {P : Set V} (hb : Bornology.IsBounded P) (hne : P.Nonempty) :
-    recessionCone ℝ P = ⊥ := by
-  obtain ⟨x, hx⟩ := hne
-  refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
-  exact asymptoticCone_subset_singleton_of_bounded hb
-    (TauCeti.mem_asymptoticCone_of_forall_add_smul_mem (mem_recessionCone.1 hv x hx))
 
 end Set
 
