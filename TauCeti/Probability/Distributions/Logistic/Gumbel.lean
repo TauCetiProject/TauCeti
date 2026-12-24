@@ -83,13 +83,7 @@ theorem hasLaw_sub_gumbelMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
     (hX : HasLaw X (TauCeti.Probability.gumbelMeasure m₁ s) P)
     (hY : HasLaw Y (TauCeti.Probability.gumbelMeasure m₂ s) P) :
     HasLaw (fun ω => X ω - Y ω) (TauCeti.Probability.logisticMeasure (m₁ - m₂) s) P := by
-  have : IsFiniteMeasure (TauCeti.Probability.gumbelMeasure m₁ s) := by
-    rcases le_or_gt s 0 with hs | hs
-    · rw [TauCeti.Probability.gumbelMeasure_of_nonpos hs]
-      infer_instance
-    · have := TauCeti.Probability.isProbabilityMeasure_gumbelMeasure hs m₁
-      infer_instance
-  have : IsFiniteMeasure P := hX.isFiniteMeasure_iff.2 this
+  have : IsFiniteMeasure P := hX.isFiniteMeasure
   have hsub : HasLaw (fun z : ℝ × ℝ => z.1 - z.2)
       (TauCeti.Probability.logisticMeasure (m₁ - m₂) s)
       ((TauCeti.Probability.gumbelMeasure m₁ s).prod
