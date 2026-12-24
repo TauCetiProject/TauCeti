@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
-public import TauCeti.Analysis.Complex.PowerSeries.Rescale
+public import TauCeti.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Fourier.Aliasing
 public import TauCeti.Analysis.Fourier.FourierCoeffOn
 public import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
@@ -36,27 +36,27 @@ private noncomputable def circleRestriction (H : ℂ → ℂ) (r : ℝ) (θ : �
   H ((r : ℂ) * circleMap 0 1 θ)
 
 private lemma hasSum_scaledCoeff (H : ℂ → ℂ) (ρ r : ℝ)
-    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 < r) (hrρ : r < ρ)
+    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
     HasSum (fun n : ℕ ↦ z ^ n * scaledCoeff H r n) (H ((r : ℂ) * z)) := by
-  have hrz := Complex.mapsTo_ofReal_mul_ball hr.le hrρ hz
+  have hrz := Complex.mapsTo_ofReal_mul_ball hr hrρ hz
   have ht := Complex.hasSum_taylorSeries_on_ball hH.differentiableOn hrz
   refine ht.congr_fun fun n ↦ ?_
   simp only [scaledCoeff, sub_zero, smul_eq_mul, div_eq_mul_inv, mul_pow]
   ring
 
 private lemma fourierCoeff_circleRestriction_nat (H : ℂ → ℂ) (ρ r : ℝ)
-    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 < r) (hrρ : r < ρ)
+    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     (n : ℕ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) n = scaledCoeff H r n := by
-  exact (hH.comp_ofReal_mul_ball hr.le hrρ).fourierCoeffOn_circleMap_eq_of_hasSum
+  exact (hH.comp_ofReal_mul_ball hr hrρ).fourierCoeffOn_circleMap_eq_of_hasSum
     (hasSum_scaledCoeff H ρ r hH hr hrρ) n
 
 private lemma fourierCoeff_circleRestriction_neg (H : ℂ → ℂ) (ρ r : ℝ)
-    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 < r) (hrρ : r < ρ)
+    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     {n : ℤ} (hn : n < 0) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) n = 0 := by
-  have h := (hH.comp_ofReal_mul_ball hr.le hrρ).fourierCoeff_comp_toCircle_eq_zero hn
+  have h := (hH.comp_ofReal_mul_ball hr hrρ).fourierCoeff_comp_toCircle_eq_zero hn
   rw [TauCeti.fourierCoeff_comp_toCircle (fun w ↦ H ((r : ℂ) * w))] at h
   unfold circleRestriction
   exact h
@@ -75,10 +75,10 @@ private lemma norm_scaledCoeff_le (H : ℂ → ℂ) (ρ M r : ℝ)
 
 private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
     (hρ : 0 < ρ) (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ))
-    (hM : ∀ z ∈ sphere (0 : ℂ) ρ, ‖H z‖ ≤ M) (hr : 0 < r) (hrρ : r < ρ) :
+    (hM : ∀ z ∈ sphere (0 : ℂ) ρ, ‖H z‖ ≤ M) (hr : 0 ≤ r) (hrρ : r < ρ) :
     Summable fun n : ℤ ↦
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) n‖ := by
-  have hq0 : 0 ≤ r / ρ := div_nonneg hr.le hρ.le
+  have hq0 : 0 ≤ r / ρ := div_nonneg hr hρ.le
   have hq1 : r / ρ < 1 := (div_lt_one hρ).2 hrρ
   have hs_nat : Summable fun n : ℕ ↦
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) n‖ := by
@@ -86,7 +86,7 @@ private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
     · exact fun _ ↦ norm_nonneg _
     · intro n
       rw [fourierCoeff_circleRestriction_nat H ρ r hH hr hrρ n]
-      exact norm_scaledCoeff_le H ρ M r hρ hH hM hr.le n
+      exact norm_scaledCoeff_le H ρ M r hρ hH hM hr n
   have hs_neg_tail : Summable fun n : ℕ ↦
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) (-((n : ℤ) + 1))‖ := by
     have hzero (n : ℕ) :
@@ -97,9 +97,9 @@ private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
   exact Summable.of_nat_of_neg_add_one hs_nat hs_neg_tail
 
 private lemma continuousOn_circleRestriction (H : ℂ → ℂ) (ρ r : ℝ)
-    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 < r) (hrρ : r < ρ) :
+    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ) :
     ContinuousOn (circleRestriction H r) (Set.Icc 0 (2 * π)) := by
-  refine (hH.comp_ofReal_mul_ball hr.le hrρ).continuousOn_ball.comp (by fun_prop) ?_
+  refine (hH.comp_ofReal_mul_ball hr hrρ).continuousOn_ball.comp (by fun_prop) ?_
   intro θ _hθ
   simp only [mem_closedBall_zero_iff, norm_circleMap_zero, abs_one, le_refl]
 
@@ -126,14 +126,14 @@ theorem norm_normalizedDFT_sub_taylorCoeff_le
     (H : ℂ → ℂ) (ρ M r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ))
     (hM : ∀ z ∈ sphere (0 : ℂ) ρ, ‖H z‖ ≤ M)
-    (hr : 0 < r) (hrρ : r < ρ) (N : ℕ) [NeZero N]
+    (hr : 0 ≤ r) (hrρ : r < ρ) (N : ℕ) [NeZero N]
     (k : ℕ) (hk : k < N) :
     ‖(N : ℂ)⁻¹ * ZMod.dft (fun j : ZMod N ↦
         H ((r : ℂ) * Complex.exp
           (2 * (Real.pi : ℂ) * Complex.I * (j.val : ℂ) / (N : ℂ)))) (k : ZMod N) -
       (iteratedDeriv k H 0 / (k.factorial : ℂ)) * (r : ℂ) ^ k‖ ≤
       M * (r / ρ) ^ (k + N) / (1 - (r / ρ) ^ N) := by
-  have hρ : 0 < ρ := hr.trans hrρ
+  have hρ : 0 < ρ := hr.trans_lt hrρ
   have hs := summable_circleRestriction H ρ M r hρ hH hM hr hrρ
   have hf := continuousOn_circleRestriction H ρ r hH hr hrρ
   have halias := (TauCeti.hasSum_sampleDFT_and_norm_sub_le
@@ -141,11 +141,12 @@ theorem norm_normalizedDFT_sub_taylorCoeff_le
   rw [sampleDFT_circleRestriction_eq H r N k,
     fourierCoeff_circleRestriction_nat H ρ r hH hr hrρ k] at halias
   exact halias.trans (tsum_norm_alias_le_geometric
-    (AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r)) (scaledCoeff H r) M (r / ρ)
-    N k (div_nonneg hr.le hρ.le) ((div_lt_one hρ).2 hrρ) hk
-    (fourierCoeff_circleRestriction_nat H ρ r hH hr hrρ)
+    (AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r)) M (r / ρ)
+    N k (div_nonneg hr hρ.le) ((div_lt_one hρ).2 hrρ) hk
     (fourierCoeff_circleRestriction_neg H ρ r hH hr hrρ)
-    (norm_scaledCoeff_le H ρ M r hρ hH hM hr.le))
+    (fun n ↦ by
+      rw [fourierCoeff_circleRestriction_nat H ρ r hH hr hrρ n]
+      exact norm_scaledCoeff_le H ρ M r hρ hH hM hr n))
 
 end
 

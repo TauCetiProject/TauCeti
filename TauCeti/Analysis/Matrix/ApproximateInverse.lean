@@ -129,10 +129,11 @@ namespace Matrix
 
 open scoped Matrix.Norms.Operator
 
-/-- Approximate matrix data transfer a preconditioner defect bound to the exact matrix. -/
+/-- Approximate rectangular matrix data transfer a preconditioner defect bound to the exact
+matrix. -/
 theorem norm_one_sub_mul_le_of_approximate_matrix
-    {𝕜 n : Type*} [SeminormedRing 𝕜] [Fintype n] [DecidableEq n]
-    (A A₀ R : Matrix n n 𝕜) (a η₀ σ : ℝ)
+    {𝕜 m n : Type*} [SeminormedRing 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
+    (A A₀ : Matrix m n 𝕜) (R : Matrix n m 𝕜) (a η₀ σ : ℝ)
     (hA : ‖A - A₀‖ ≤ a) (hdefect : ‖1 - R * A₀‖ ≤ η₀) (hR : ‖R‖ ≤ σ) :
     ‖1 - R * A‖ ≤ η₀ + σ * a := by
   have hσ0 : 0 ≤ σ := (norm_nonneg R).trans hR
@@ -141,16 +142,18 @@ theorem norm_one_sub_mul_le_of_approximate_matrix
     ‖(1 : Matrix n n 𝕜) - R * A‖ =
         ‖((1 : Matrix n n 𝕜) - R * A₀) + R * (A₀ - A)‖ := by
           congr 1
-          noncomm_ring
+          rw [Matrix.mul_sub]
+          abel
     _ ≤ ‖(1 : Matrix n n 𝕜) - R * A₀‖ + ‖R * (A₀ - A)‖ := norm_add_le _ _
-    _ ≤ η₀ + ‖R‖ * ‖A₀ - A‖ := add_le_add hdefect (norm_mul_le _ _)
+    _ ≤ η₀ + ‖R‖ * ‖A₀ - A‖ := add_le_add hdefect (Matrix.linfty_opNorm_mul _ _)
     _ ≤ η₀ + σ * a := by
       gcongr
 
 /-- Matrix and right-hand-side perturbations transfer a preconditioned residual bound. -/
 theorem norm_mulVec_residual_le_of_approximate_system
-    {𝕜 n : Type*} [SeminormedRing 𝕜] [Fintype n] [DecidableEq n]
-    (A A₀ R : Matrix n n 𝕜) (b b₀ c₀ : n → 𝕜) (a β δ₀ σ : ℝ)
+    {𝕜 m n : Type*} [SeminormedRing 𝕜] [Fintype m] [Fintype n]
+    (A A₀ : Matrix m n 𝕜) (R : Matrix n m 𝕜) (b b₀ : m → 𝕜) (c₀ : n → 𝕜)
+    (a β δ₀ σ : ℝ)
     (hA : ‖A - A₀‖ ≤ a) (hb : ‖b - b₀‖ ≤ β)
     (hresidual : ‖R *ᵥ (b₀ - A₀ *ᵥ c₀)‖ ≤ δ₀) (hR : ‖R‖ ≤ σ) :
     ‖R *ᵥ (b - A *ᵥ c₀)‖ ≤ δ₀ + σ * (β + a * ‖c₀‖) := by
@@ -178,11 +181,14 @@ theorem norm_mulVec_residual_le_of_approximate_system
     _ ≤ δ₀ + σ * (β + a * ‖c₀‖) := by
       gcongr
 
-/-- Perturbation bounds hold before contraction; only the coefficient enclosure
-requires the strict defect bound. Applies directly over ℝ or ℂ in induced norms. -/
+/-- Given an exact solution `A *ᵥ c = b` and approximate data `A₀`, `b₀`, `c₀`, the first two
+conclusions bound the preconditioned defect and residual. If that defect bound is strictly below
+one, the third conclusion encloses the exact coefficient vector `c` around `c₀`. The matrices may
+be rectangular, with `A : Matrix m n 𝕜` and `R : Matrix n m 𝕜`. -/
 theorem coefficient_enclosure_of_approximate_system
-    {𝕜 n : Type*} [SeminormedRing 𝕜] [Fintype n] [DecidableEq n]
-    (A A₀ R : Matrix n n 𝕜) (b b₀ c c₀ : n → 𝕜)
+    {𝕜 m n : Type*} [SeminormedRing 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
+    (A A₀ : Matrix m n 𝕜) (R : Matrix n m 𝕜)
+    (b b₀ : m → 𝕜) (c c₀ : n → 𝕜)
     (a β η₀ δ₀ σ : ℝ)
     (hc : A *ᵥ c = b)
     (hA : ‖A - A₀‖ ≤ a) (hb : ‖b - b₀‖ ≤ β)

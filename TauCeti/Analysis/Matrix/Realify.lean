@@ -23,7 +23,7 @@ For an arbitrary `𝕜`-matrix `A`, we also record that `A.realify` has twice th
 norm (`Matrix.sum_sq_realify`) and the same Euclidean `ℓ²` operator norm
 (`Matrix.l2_opNorm_realify`) as `A`.
 
-The induced row-sum infinity norm of a rectangular complex matrix lies between the original
+The induced row-sum infinity norm of a rectangular matrix over an `RCLike` field lies between the original
 norm and `√2` times that norm after realification
 (`Matrix.linfty_opNorm_le_linfty_opNorm_realify`,
 `Matrix.linfty_opNorm_realify_le_sqrt_two_mul`).
@@ -249,12 +249,12 @@ open scoped Matrix.Norms.Operator
 
 /-- The induced row-sum infinity norm does not decrease under rectangular realification. -/
 theorem linfty_opNorm_le_linfty_opNorm_realify
-    {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n ℂ) :
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
     ‖A‖ ≤ ‖A.realify‖ := by
   refine linfty_opNorm_le_of_sum_norm_le (norm_nonneg _) fun i ↦ ?_
   calc
     (∑ j, ‖A i j‖) ≤ ∑ j, (|RCLike.re (A i j)| + |RCLike.im (A i j)|) :=
-      Finset.sum_le_sum fun j _ ↦ Complex.norm_le_abs_re_add_abs_im (A i j)
+      Finset.sum_le_sum fun j _ ↦ RCLike.norm_le_abs_re_add_abs_im (A i j)
     _ = ∑ q, ‖A.realify (Sum.inl i) q‖ := by
       simp only [Fintype.sum_sum_type, realify_apply_inl_inl, realify_apply_inl_inr,
         Real.norm_eq_abs, abs_neg, Finset.sum_add_distrib]
@@ -262,19 +262,19 @@ theorem linfty_opNorm_le_linfty_opNorm_realify
 
 /-- The nonnegative row-sum operator norm does not decrease under realification. -/
 theorem linfty_opNNNorm_le_linfty_opNNNorm_realify
-    {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n ℂ) :
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
     ‖A‖₊ ≤ ‖A.realify‖₊ := by
   exact_mod_cast linfty_opNorm_le_linfty_opNorm_realify A
 
 /-- Rectangular realification increases the induced infinity norm by at most `√2`. -/
 theorem linfty_opNorm_realify_le_sqrt_two_mul
-    {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n ℂ) :
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
     ‖A.realify‖ ≤ Real.sqrt 2 * ‖A‖ := by
   have hrow (i : m) :
       (∑ j, (|RCLike.re (A i j)| + |RCLike.im (A i j)|)) ≤ Real.sqrt 2 * ‖A‖ := by
     calc
       _ ≤ ∑ j, Real.sqrt 2 * ‖A i j‖ := Finset.sum_le_sum fun j _ ↦
-        Complex.abs_re_add_abs_im_le_sqrt_two_mul_norm (A i j)
+        RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm (A i j)
       _ = Real.sqrt 2 * ∑ j, ‖A i j‖ := (Finset.mul_sum _ _ _).symm
       _ ≤ Real.sqrt 2 * ‖A‖ :=
         mul_le_mul_of_nonneg_left (sum_norm_le_linfty_opNorm A i) (Real.sqrt_nonneg _)

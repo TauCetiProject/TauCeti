@@ -35,6 +35,8 @@ there is no aliasing: `sampleDFT N f k = c_k` for `2|k| < N`.
 * `TauCeti.norm_sub_le_tsum_aliases`: the tail estimate shared by sample and translate aliasing.
 * `TauCeti.hasSum_sampleDFT_and_norm_sub_le`: the aliasing formula and its error bound.
 * `TauCeti.sampleDFT_eq_of_band`: no aliasing for band-limited data.
+* `TauCeti.tsum_norm_alias_le_geometric`: a geometric bound for the nonzero aliases of a
+  one-sided sequence.
 
 ## References
 
@@ -180,8 +182,8 @@ theorem sampleDFT_eq_of_band {N : ℕ} [NeZero N] (f : ℝ → ℂ)
   have h := (hasSum_sampleDFT_and_norm_sub_le (N := N) f hf hs k).1
   simpa using h.unique (hasSum_single 0 hzero)
 
-private lemma alias_neg_eq_zero
-    (c : ℤ → ℂ) (N k : ℕ) (hk : k < N)
+private lemma alias_neg_eq_zero {E : Type*} [SeminormedAddCommGroup E]
+    (c : ℤ → E) (N k : ℕ) (hk : k < N)
     (hcoeff_neg : ∀ {n : ℤ}, n < 0 → c n = 0)
     (l : ℤ) (hl : l < 0) :
     (if l = 0 then 0 else
@@ -219,21 +221,21 @@ private lemma tsum_alias_error_le_geometric (err : ℤ → ℝ) (C p : ℝ)
       rw [tsum_geometric_of_lt_one hp0 hp1]
       ring
 
-/-- Geometric decay of nonnegative coefficients bounds the nonzero aliases of an integer
-sequence. -/
-theorem tsum_norm_alias_le_geometric (c : ℤ → ℂ) (A : ℕ → ℂ) (M q : ℝ)
+/-- Geometric decay of a one-sided sequence in a seminormed additive commutative group bounds
+the sum of its nonzero aliases. -/
+theorem tsum_norm_alias_le_geometric {E : Type*} [SeminormedAddCommGroup E]
+    (c : ℤ → E) (M q : ℝ)
     (N k : ℕ) (hq0 : 0 ≤ q) (hq1 : q < 1) (hk : k < N)
-    (hcoeff_nat : ∀ n : ℕ, c n = A n)
     (hcoeff_neg : ∀ {n : ℤ}, n < 0 → c n = 0)
-    (hA_bound : ∀ n : ℕ, ‖A n‖ ≤ M * q ^ n) :
+    (hc_bound : ∀ n : ℕ, ‖c n‖ ≤ M * q ^ n) :
     (∑' l : ℤ, if l = 0 then 0 else
       ‖c ((k : ℤ) + l * N)‖) ≤
       M * q ^ (k + N) / (1 - q ^ N) := by
   let err : ℤ → ℝ := fun l ↦ if l = 0 then 0 else
     ‖c ((k : ℤ) + l * N)‖
   have hN0 : N ≠ 0 := Nat.ne_of_gt ((Nat.zero_le k).trans_lt hk)
-  have hM0 : 0 ≤ M := (norm_nonneg (A 0)).trans (by simpa only [pow_zero, mul_one]
-    using (hA_bound 0))
+  have hM0 : 0 ≤ M := (norm_nonneg (c 0)).trans (by simpa only [Int.ofNat_zero, pow_zero, mul_one]
+    using (hc_bound 0))
   have herr_neg (l : ℤ) (hl : l < 0) : err l = 0 :=
     alias_neg_eq_zero c N k hk hcoeff_neg l hl
   have hqN0 : 0 ≤ q ^ N := pow_nonneg hq0 N
@@ -244,8 +246,8 @@ theorem tsum_norm_alias_le_geometric (c : ℤ → ℂ) (A : ℕ → ℂ) (M q : 
     · positivity
     · have hindex : (k : ℤ) + ((n + 1 : ℕ) : ℤ) * N = ((k + (n + 1) * N : ℕ) : ℤ) := by
         push_cast; ring
-      rw [hindex, hcoeff_nat]
-      refine (hA_bound (k + (n + 1) * N)).trans_eq ?_
+      rw [hindex]
+      refine (hc_bound (k + (n + 1) * N)).trans_eq ?_
       rw [show k + (n + 1) * N = (k + N) + N * n by ring, pow_add, pow_mul]
       ring
   exact tsum_alias_error_le_geometric err (M * q ^ (k + N)) (q ^ N) hqN0 hqN1
