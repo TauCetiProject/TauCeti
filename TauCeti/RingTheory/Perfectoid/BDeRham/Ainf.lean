@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Perfectoid.ACris.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Action
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Filtration
 
+import TauCeti.Algebra.Algebra.SMulDistribClass
+
 /-!
 # `B_dR` as an algebra over `A_inf`
 
@@ -31,8 +33,8 @@ The algebra structures are scoped instances in `BDeRham`, built on the `ℤ_[p]`
 ## Main statements
 
 * `BDeRham.smul_algebraMap_ainf`: the structure map `A_inf → B_dR` is equivariant.
-* `BDeRham.smul_ainf_smul`, `BDeRham.smul_padicInt_smul`: `g (a b) = g(a) g(b)` for `a ∈ A_inf` and
-  `b ∈ B_dR`, and `g (z b) = z g(b)` for `z ∈ ℤ_[p]`.
+* `BDeRham.instSMulDistribClassAinf`, `BDeRham.instSMulCommClassPadicInt`: `g (a b) = g(a) g(b)`
+  for `a ∈ A_inf` and `b ∈ B_dR`, and `g (z b) = z g(b)` for `z ∈ ℤ_[p]`.
 * `Submodule.ainf_smul_mem`: a `B_dR⁺`-submodule of `B_dR` is stable under `A_inf`.
 * `TauCeti.shiftedToBDeRham_eq_algebraMap`, `TauCeti.smul_shiftedToBDeRham`: `ι_a` is `φ ^ (-a)`
   followed by the structure map `A_inf → B_dR`, and it is equivariant.
@@ -88,16 +90,14 @@ theorem smul_algebraMap_ainf (g : G) (r : WittVector p (PreTilt R p)) :
 
 /-- The action on `B_dR` is semilinear over the action on `A_inf`: `g (a b) = g(a) g(b)` for
 `a ∈ A_inf` and `b ∈ B_dR`. -/
-theorem smul_ainf_smul (g : G) (a : WittVector p (PreTilt R p)) (b : BDeRham R p) :
-    g • (a • b) = (g • a) • (g • b) := by
-  rw [Algebra.smul_def, Algebra.smul_def, smul_mul', smul_algebraMap_ainf]
+scoped instance instSMulDistribClassAinf :
+    SMulDistribClass G (WittVector p (PreTilt R p)) (BDeRham R p) :=
+  ⟨fun g a b ↦ by rw [Algebra.smul_def, Algebra.smul_def, smul_mul', smul_algebraMap_ainf]⟩
 
 /-- The action on `B_dR` is `ℤ_[p]`-linear. -/
-theorem smul_padicInt_smul (g : G) (z : ℤ_[p]) (b : BDeRham R p) :
-    g • (z • b) = z • (g • b) := by
-  rw [← algebraMap_smul (WittVector p (PreTilt R p)) z b, smul_ainf_smul,
-    ← algebraMap_smul (WittVector p (PreTilt R p)) z (g • b), RingHom.algebraMap_toAlgebra,
-    WittVector.smul_def, TauCeti.WittVector.map_padicIntHom]
+scoped instance instSMulCommClassPadicInt : SMulCommClass G ℤ_[p] (BDeRham R p) :=
+  TauCeti.MulSemiringAction.smulCommClass_of_smulDistribClass ℤ_[p]
+    (WittVector p (PreTilt R p)) G (BDeRham R p)
 
 end Action
 

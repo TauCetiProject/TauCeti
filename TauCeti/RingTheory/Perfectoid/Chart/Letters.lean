@@ -109,7 +109,7 @@ theorem letterFrob_pow_apply (a : ℕ) (i : Letter A p f) : (letterFrob A p f ^ 
   rw [Equiv.Perm.coe_pow, funext letterFrob_apply, pow_iterate]
 
 /-- The letter `a` steps before `i`: the letter `i'` with `i' ^ (p ^ a) = i`
-(`Letter.stepBack_pow`). -/
+(`Letter.pow_stepBack`). -/
 def Letter.stepBack (i : Letter A p f) (a : ℕ) : Letter A p f :=
   (letterFrob A p f ^ a).symm i
 
@@ -120,25 +120,25 @@ theorem Letter.stepBack_def (i : Letter A p f) (a : ℕ) :
 
 /-- The `p ^ a`-th power of the letter `a` steps before `i` is `i`. -/
 @[simp]
-theorem Letter.stepBack_pow (i : Letter A p f) (a : ℕ) : i.stepBack a ^ p ^ a = i := by
+theorem Letter.pow_stepBack (i : Letter A p f) (a : ℕ) : i.stepBack a ^ p ^ a = i := by
   rw [← letterFrob_pow_apply, stepBack_def, Equiv.apply_symm_apply]
 
 /-- The letter `a` steps before `i ^ (p ^ a)` is `i`. -/
 @[simp]
-theorem Letter.pow_stepBack (i : Letter A p f) (a : ℕ) :
+theorem Letter.stepBack_pow (i : Letter A p f) (a : ℕ) :
     Letter.stepBack (i ^ p ^ a) a = i := by
   rw [← letterFrob_pow_apply, stepBack_def, Equiv.symm_apply_apply]
 
 /-- Zero steps before `i` is `i`. -/
 @[simp]
 theorem Letter.stepBack_zero (i : Letter A p f) : i.stepBack 0 = i := by
-  simpa using i.stepBack_pow 0
+  simpa using i.pow_stepBack 0
 
 /-- Going `a + b` steps back is going `a` steps back and then `b` steps back. -/
 theorem Letter.stepBack_add (i : Letter A p f) (a b : ℕ) :
     i.stepBack (a + b) = (i.stepBack a).stepBack b := by
   rw [stepBack_def, Equiv.symm_apply_eq, letterFrob_pow_apply, add_comm, pow_add, pow_mul,
-    stepBack_pow, stepBack_pow]
+    pow_stepBack, pow_stepBack]
 
 end Frobenius
 

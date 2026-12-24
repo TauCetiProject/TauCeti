@@ -15,8 +15,14 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 # Frobenius and Galois actions on `W(C♭)`
 
 Let `C♭` be the fraction field of the tilt of `𝓞_ℂ_[p]`. The ring `W(C♭)` is an algebra over
-`ℤ_[p]` and over `A_inf = W(𝓞_ℂ_[p]♭)`. This file packages its Frobenius `φ` and the action of
-`σ ∈ Gal(PadicAlgCl p / ℚ_p)` on it as `ℤ_[p]`-linear automorphisms, semilinear over `A_inf`.
+`ℤ_[p]` and over `A_inf = W(𝓞_ℂ_[p]♭)`. This file provides these structures and shows that the
+Frobenius `φ` of `W(C♭)` and the action on it of `σ ∈ Gal(PadicAlgCl p / ℚ_p)`, or of any group
+acting on `𝓞_ℂ_[p]`, are semilinear over `A_inf`.
+
+Both are also `ℤ_[p]`-linear automorphisms of `W(C♭)`, by results valid for Witt vectors of general
+rings of characteristic `p`: `φ` is `TauCeti.WittVector.frobeniusLinearEquiv p (CFlat p)`, and the
+action of `σ` is Mathlib's `DistribMulAction.toLinearEquiv ℤ_[p] (WittVector p (CFlat p)) σ`, by the
+instance `WittVector.smulCommClass_padicInt`. They commute, by `WittVector.frobenius_smul`.
 
 The `ℤ_[p]`-linearity is what allows one to extend them to the module `W(C♭) ⊗_{ℤ_[p]} L` of a
 `ℤ_[p]`-lattice `L` with an action `ρ` of a Galois group, as `φ ⊗ id` and `σ ⊗ ρ σ`. The
@@ -32,18 +38,16 @@ The algebra structures over `ℤ_[p]` and `A_inf` are scoped instances in
 ## Main definitions
 
 * `TauCeti.PadicComplexInt.CFlat`: the field `C♭`.
-* `TauCeti.PadicComplexInt.frobWittCFlat`: the Frobenius of `W(C♭)`, a `ℤ_[p]`-linear
-  automorphism.
-* `TauCeti.PadicComplexInt.galWittCFlat`: the action of `σ` on `W(C♭)`, a `ℤ_[p]`-linear
-  automorphism.
+* `TauCeti.PadicComplexInt.wittCFlatAlgebraPadicInt`,
+  `TauCeti.PadicComplexInt.wittCFlatAlgebraAinf`: `W(C♭)` as an algebra over `ℤ_[p]` and over
+  `A_inf`.
 
 ## Main statements
 
-* `TauCeti.PadicComplexInt.frobWittCFlat_smul`, `TauCeti.PadicComplexInt.galWittCFlat_smul`: the
-  two automorphisms are semilinear over the Frobenius of `A_inf` and the action of `σ` on `A_inf`.
-
-The two automorphisms commute, by `WittVector.frobenius_smul`; `simp` proves this from
-`frobWittCFlat_apply` and `galWittCFlat_apply`.
+* `TauCeti.PadicComplexInt.frobeniusEquiv_ainf_smul`: `φ (r x) = φ(r) φ(x)` for `r ∈ A_inf` and
+  `x ∈ W(C♭)`.
+* `TauCeti.PadicComplexInt.wittCFlatSMulDistribClass`: `σ (r x) = σ(r) σ(x)` for `r ∈ A_inf` and
+  `x ∈ W(C♭)`.
 
 ## Provenance
 
@@ -93,46 +97,20 @@ scoped instance : IsScalarTower ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))
   IsScalarTower.of_algebraMap_eq fun x ↦
     (TauCeti.WittVector.map_padicIntHom p (algebraMap _ (CFlat p)) x).symm
 
-/-- The Frobenius of `W(C♭)`, a `ℤ_[p]`-linear automorphism. -/
-def frobWittCFlat : WittVector p (CFlat p) ≃ₗ[ℤ_[p]] WittVector p (CFlat p) where
-  __ := WittVector.frobeniusEquiv p (CFlat p)
-  map_smul' c x := by
-    simp [Algebra.smul_def, algebraMap_padicInt_wittCFlat_apply,
-      TauCeti.WittVector.frobenius_padicIntHom]
-
-/-- `frobWittCFlat` is the Witt-vector Frobenius. -/
-@[simp]
-theorem frobWittCFlat_apply (x : WittVector p (CFlat p)) :
-    frobWittCFlat x = WittVector.frobeniusEquiv p (CFlat p) x :=
-  (rfl)
-
 /-- The Frobenius of `W(C♭)` is semilinear over the Frobenius of `A_inf`. -/
-theorem frobWittCFlat_smul (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) (x : WittVector p (CFlat p)) :
-    frobWittCFlat (r • x) =
-      WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) r • frobWittCFlat x := by
-  simp only [frobWittCFlat_apply, Algebra.smul_def, map_mul, algebraMap_ainf_wittCFlat_apply,
+theorem frobeniusEquiv_ainf_smul (r : WittVector p (PreTilt 𝓞_ℂ_[p] p))
+    (x : WittVector p (CFlat p)) :
+    WittVector.frobeniusEquiv p (CFlat p) (r • x) =
+      WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) r •
+        WittVector.frobeniusEquiv p (CFlat p) x := by
+  simp only [Algebra.smul_def, map_mul, algebraMap_ainf_wittCFlat_apply,
     WittVector.map_frobeniusEquiv]
 
-/-- The action of `σ` on `W(C♭)`, a `ℤ_[p]`-linear automorphism. -/
-def galWittCFlat (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    WittVector p (CFlat p) ≃ₗ[ℤ_[p]] WittVector p (CFlat p) where
-  __ := MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
-    (WittVector p (CFlat p)) σ
-  map_smul' c x := by
-    simp [Algebra.smul_def, algebraMap_padicInt_wittCFlat_apply, WittVector.smul_def,
-      TauCeti.WittVector.map_padicIntHom]
-
-/-- `galWittCFlat σ` is the action of `σ` on `W(C♭)`. -/
-@[simp]
-theorem galWittCFlat_apply (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
-    (x : WittVector p (CFlat p)) : galWittCFlat σ x = σ • x :=
-  (rfl)
-
-/-- The action of `σ` on `W(C♭)` is semilinear over its action on `A_inf`. -/
-theorem galWittCFlat_smul (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
-    (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) (x : WittVector p (CFlat p)) :
-    galWittCFlat σ (r • x) = (σ • r) • galWittCFlat σ x := by
-  simp only [galWittCFlat_apply, Algebra.smul_def, smul_mul', algebraMap_ainf_wittCFlat_apply,
-    WittVector.map_algebraMap_fractionRing_smul]
+/-- The action of a group on `W(C♭)` through its action on `𝓞_ℂ_[p]` is semilinear over its action
+on `A_inf`. -/
+scoped instance wittCFlatSMulDistribClass {G : Type*} [Group G] [MulSemiringAction G 𝓞_ℂ_[p]] :
+    SMulDistribClass G (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (WittVector p (CFlat p)) :=
+  ⟨fun g r x ↦ by simp only [Algebra.smul_def, smul_mul', algebraMap_ainf_wittCFlat_apply,
+    WittVector.map_algebraMap_fractionRing_smul]⟩
 
 end TauCeti.PadicComplexInt

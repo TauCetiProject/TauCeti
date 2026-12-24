@@ -37,10 +37,6 @@ namespace TauCeti.PadicComplexInt.KummerChart
 variable {p : ℕ} [Fact p.Prime] {Γ : Type*} [Group Γ]
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {ε : PreTilt 𝓞_ℂ_[p] p} (k : KummerChart j ε)
 
-/-- The residue degree `f` of a Kummer chart is nonzero, so its letters form a finite cyclic
-group. -/
-instance : NeZero k.f := ⟨k.chart.f_ne_zero⟩
-
 /-- The chart subgroup fixes the Teichmüller lifts of the letters. -/
 theorem smul_letterTeich {g : Γ} (hg : g ∈ k.subgroup) (i : Perfectoid.Letter 𝓞_ℂ_[p] p k.f) :
     j g • (k.chart.letterTeich i : WittVector p (PreTilt 𝓞_ℂ_[p] p)) = k.chart.letterTeich i := by
