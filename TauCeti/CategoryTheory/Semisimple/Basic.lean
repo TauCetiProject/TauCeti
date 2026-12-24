@@ -10,8 +10,9 @@ public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
-public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
+public import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 public import TauCeti.CategoryTheory.Simple.Basic
 
 /-!
@@ -20,10 +21,10 @@ public import TauCeti.CategoryTheory.Simple.Basic
 An object is semisimple when it is isomorphic to a finite biproduct of simple objects, and an
 abelian category is finite semisimple when every object is semisimple. This file introduces both
 properties. Zero objects, simple objects and finite biproducts of semisimple objects are
-semisimple, and an equivalence of categories preserves and reflects semisimple objects. A nonzero
-morphism between a simple object and a semisimple object splits, by Schur's lemma. In a finite
-semisimple category every object is therefore injective, since a finite biproduct of injective
-objects is injective, so every monomorphism splits.
+semisimple, and an equivalence of categories preserves and reflects semisimple objects. In a
+preadditive category with kernels, a nonzero morphism between a simple object and a semisimple
+object splits, by Schur's lemma. In a finite semisimple category every object is therefore
+injective, since a finite biproduct of injective objects is injective, so every monomorphism splits.
 
 The decomposition condition is independent of a choice of coefficient field. Linearity and
 finite-dimensionality of morphism spaces are separate hypotheses when they are needed.
@@ -37,8 +38,8 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
   `CategoryTheory.IsSemisimpleObject.biproduct` and `CategoryTheory.IsSemisimpleObject.biprod`: zero
   objects and simple objects are semisimple, and so are finite and binary biproducts of semisimple
   objects.
-* `CategoryTheory.IsSemisimpleObject.obj_iff`: an equivalence preserves and reflects semisimple
-  objects.
+* `CategoryTheory.Functor.isSemisimpleObject_obj_iff`: an equivalence preserves and reflects
+  semisimple objects.
 * `TauCeti.IsFiniteSemisimpleCategory`: every object is semisimple
   (`TauCeti.IsFiniteSemisimpleCategory.iff_forall_isSemisimpleObject`).
 * `TauCeti.IsFiniteSemisimpleCategory.SimpleDecomp`,
@@ -49,11 +50,13 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
   of an object into simple objects.
 * `TauCeti.IsFiniteSemisimpleCategory.of_equivalence`: transport finite semisimplicity across an
   equivalence.
-* `TauCeti.isSplitMono_of_nonzero_from_simple` and `TauCeti.isSplitEpi_of_nonzero_to_simple`: a
-  nonzero morphism from a simple object to a semisimple one (resp. from a semisimple object to a
-  simple one) is a split monomorphism (resp. split epimorphism).
-* `TauCeti.exists_nonzero_from_simple_iff_exists_nonzero_to_simple`: a simple object maps
-  nontrivially to a semisimple object exactly when the latter maps nontrivially to it.
+* `TauCeti.isSplitMono_of_nonzero_from_simple` and `TauCeti.isSplitEpi_of_nonzero_to_simple`: in a
+  preadditive category with kernels, a nonzero morphism from a simple object to a semisimple one
+  (resp. from a semisimple object to a simple one) is a split monomorphism (resp. split
+  epimorphism).
+* `TauCeti.exists_nonzero_from_simple_iff_exists_nonzero_to_simple`: in a preadditive category with
+  kernels, a simple object maps nontrivially to a semisimple object exactly when the latter maps
+  nontrivially to it.
 * `TauCeti.exists_simple_hom_ne_zero`: a nonzero semisimple object receives a nonzero morphism from
   a simple object.
 * `TauCeti.IsFiniteSemisimpleCategory.injective`: every object of a finite semisimple category is
@@ -61,12 +64,16 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
 * `TauCeti.IsFiniteSemisimpleCategory.splitMonoCategory`: every monomorphism of a finite
   semisimple category splits.
 * `CategoryTheory.Functor.hom_ext_of_simple`: a morphism out of the image of a semisimple object
-  under an additive functor is determined by its composites with the images of morphisms from simple
-  objects.
-* `TauCeti.exists_simple_isSplitMono_comp_of_ne_zero`: a nonzero morphism between semisimple objects
-  is a split monomorphism after precomposition with some nonzero morphism from a simple object.
-* `TauCeti.natTrans_ext_of_simple`: a natural transformation out of an additive functor is
-  determined by its components at the simple objects.
+  under a functor preserving finite coproducts is determined by its composites with the images of
+  morphisms from simple objects.
+* `CategoryTheory.Functor.exists_simple_of_nonzero_to_obj`: a nonzero morphism into the image of a
+  semisimple object under a functor preserving finite products gives a nonzero morphism into the
+  image of one of its simple constituents.
+* `TauCeti.exists_simple_isSplitMono_comp_of_ne_zero`: in a preadditive category with kernels, a
+  nonzero morphism between semisimple objects is a split monomorphism after precomposition with some
+  nonzero morphism from a simple object.
+* `TauCeti.natTrans_ext_of_simple`: a natural transformation out of a functor on a finite semisimple
+  category which preserves finite coproducts is determined by its components at the simple objects.
 -/
 
 public section
@@ -159,10 +166,8 @@ theorem biprod [HasBinaryBiproduct X Y] (hX : IsSemisimpleObject X) (hY : IsSemi
   exact IsSemisimpleObject.prop_of_iso (biproduct.uniqueUpToIso _ hb).symm
     (biproduct _ fun | .left => hX | .right => hY)
 
-instance [HasFiniteBiproducts C] : (IsSemisimpleObject (C := C)).IsClosedUnderFiniteProducts where
-  isClosedUnderLimitsOfShape _ _ := ⟨fun _ ⟨p⟩ ↦ IsSemisimpleObject.prop_of_iso
-    ((biproduct.isLimit _).conePointsIsoOfNatIso p.isLimit Discrete.natIsoFunctor.symm)
-    (biproduct _ fun j ↦ p.prop_diag_obj ⟨j⟩)⟩
+instance [HasFiniteBiproducts C] : (IsSemisimpleObject (C := C)).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun _ _ S h ↦ biproduct S h
 
 instance [HasFiniteBiproducts C] :
     (IsSemisimpleObject (C := C)).IsClosedUnderFiniteCoproducts where
@@ -183,7 +188,7 @@ theorem obj (h : IsSemisimpleObject X) (F : C ⥤ D) [F.IsEquivalence] :
 
 /-- An equivalence of categories preserves and reflects semisimple objects. -/
 @[simp]
-theorem obj_iff (F : C ⥤ D) [F.IsEquivalence] :
+theorem _root_.CategoryTheory.Functor.isSemisimpleObject_obj_iff (F : C ⥤ D) [F.IsEquivalence] :
     IsSemisimpleObject (F.obj X) ↔ IsSemisimpleObject X :=
   ⟨fun h ↦ IsSemisimpleObject.prop_of_iso (F.asEquivalence.unitIso.app X).symm (h.obj F.inv),
     fun h ↦ h.obj F⟩
@@ -216,7 +221,7 @@ variable {D : Type u'} [Category.{v'} D] [Abelian D]
 /-- Finite semisimplicity is preserved by an equivalence of abelian categories. -/
 theorem of_equivalence (e : C ≌ D) [IsFiniteSemisimpleCategory C] :
     IsFiniteSemisimpleCategory D where
-  isSemisimpleObject _ := (IsSemisimpleObject.obj_iff e.inverse).mp (isSemisimpleObject _)
+  isSemisimpleObject _ := e.inverse.isSemisimpleObject_obj_iff.mp (isSemisimpleObject _)
 
 /-- An abelian category is finite semisimple exactly when each of its objects is semisimple. -/
 theorem iff_forall_isSemisimpleObject :
@@ -353,19 +358,36 @@ instance splitMonoCategory : SplitMonoCategory C :=
 
 end IsFiniteSemisimpleCategory
 
-/-- The images under an additive functor of the morphisms from simple objects into a semisimple
-object `X` are jointly epimorphic: two morphisms out of `F.obj X` agreeing after precomposition
-with every `F.map s`, for `s : S ⟶ X` with `S` simple, are equal. -/
+/-- The images under a functor preserving finite coproducts of the morphisms from simple objects
+into a semisimple object `X` are jointly epimorphic: two morphisms out of `F.obj X` agreeing after
+precomposition with every `F.map s`, for `s : S ⟶ X` with `S` simple, are equal. -/
 theorem _root_.CategoryTheory.Functor.hom_ext_of_simple {C D : Type*} [Category* C]
-    [Preadditive C] [Category* D] [Preadditive D] (F : C ⥤ D) [F.Additive] {X : C}
+    [HasZeroMorphisms C] [Category* D] (F : C ⥤ D) [PreservesFiniteCoproducts F] {X : C}
     (hX : IsSemisimpleObject X) {Z : D} {f g : F.obj X ⟶ Z}
     (h : ∀ (S : C) [Simple S] (s : S ⟶ X), F.map s ≫ f = F.map s ≫ g) : f = g := by
   obtain ⟨ι, _, a, _, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hX
-  -- The identity of `X` is the sum of the composites through the summands of `⨁ a`.
-  rw [← Category.id_comp f, ← Category.id_comp g, ← F.map_id,
-    ← sum_comp_eq_id_of_iso_biproduct e, F.map_sum, Preadditive.sum_comp, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [F.map_comp, Category.assoc, Category.assoc, h]
+  -- `F` preserves the coproduct `⨁ a`, so it suffices to compare on the summands.
+  rw [← cancel_epi (F.map e.inv)]
+  refine (isColimitOfPreserves F (biproduct.isColimit a)).hom_ext fun ⟨i⟩ ↦ ?_
+  simpa using h (a i) (biproduct.ι a i ≫ e.inv)
+
+/-- A nonzero morphism into the image `F.obj X` of a semisimple object under a functor preserving
+finite products gives a nonzero morphism into `F.obj W` for some simple constituent `W` of `X`: a
+summand of a decomposition of `X` into simple objects. -/
+theorem _root_.CategoryTheory.Functor.exists_simple_of_nonzero_to_obj {C D : Type*} [Category* C]
+    [HasZeroMorphisms C] [Category* D] [HasZeroMorphisms D] (F : C ⥤ D)
+    [PreservesFiniteProducts F] {X : C} (hX : IsSemisimpleObject X) {U : D} {f : U ⟶ F.obj X}
+    (hf : f ≠ 0) :
+    ∃ (W : C) (_ : Simple W) (g : U ⟶ F.obj W) (j : W ⟶ X), g ≠ 0 ∧ j ≠ 0 := by
+  obtain ⟨ι, _, a, ha, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hX
+  obtain ⟨i, hi⟩ : ∃ i, f ≫ F.map (e.hom ≫ biproduct.π a i) ≠ 0 := by
+    by_contra! h
+    -- `F` preserves the product `⨁ a`, so `f` vanishes if its components do.
+    refine hf ((cancel_mono (F.map e.hom)).1 ?_)
+    refine (isLimitOfPreserves F (biproduct.isLimit a)).hom_ext fun ⟨i⟩ ↦ ?_
+    simpa using h i
+  exact ⟨a i, ha i, _, biproduct.ι a i ≫ e.inv, hi,
+    fun h ↦ Simple.not_isZero (a i) (.of_mono_eq_zero _ h)⟩
 
 /-- A nonzero morphism `f : X ⟶ Y` of semisimple objects stays nonzero on some simple object
 mapping to `X`: there is a nonzero `a : S ⟶ X` with `S` simple and `a ≫ f` a split
@@ -382,12 +404,12 @@ theorem exists_simple_isSplitMono_comp_of_ne_zero {C : Type*} [Category* C] [Pre
   exact h S inferInstance s (by rintro rfl; exact hs (zero_comp))
     (isSplitMono_of_nonzero_from_simple hY hs)
 
-/-- In a finite semisimple category, a natural transformation out of an additive functor is
-determined by its components at the simple objects. -/
+/-- In a finite semisimple category, a natural transformation out of a functor preserving finite
+coproducts is determined by its components at the simple objects. -/
 theorem natTrans_ext_of_simple {C : Type u} [Category.{v} C] [Abelian C]
-    [IsFiniteSemisimpleCategory C] {D : Type u'} [Category.{v'} D] [Preadditive D]
-    {F G : C ⥤ D} [F.Additive] {α β : F ⟶ G} (h : ∀ (X : C) [Simple X], α.app X = β.app X) :
-    α = β := by
+    [IsFiniteSemisimpleCategory C] {D : Type u'} [Category.{v'} D]
+    {F G : C ⥤ D} [PreservesFiniteCoproducts F] {α β : F ⟶ G}
+    (h : ∀ (X : C) [Simple X], α.app X = β.app X) : α = β := by
   ext X
   refine F.hom_ext_of_simple (IsFiniteSemisimpleCategory.isSemisimpleObject X) fun S _ s ↦ ?_
   rw [α.naturality, β.naturality, h]

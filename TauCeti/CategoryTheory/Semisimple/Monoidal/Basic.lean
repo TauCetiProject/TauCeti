@@ -12,18 +12,20 @@ public import TauCeti.CategoryTheory.Semisimple.Basic
 # Simple constituents of tensor products
 
 A simple constituent of a semisimple object `Y` is a simple object with a nonzero morphism to `Y`.
-In a monoidal category, this file relates the simple constituents of a tensor product `X ⊗ Y` to
-those of a semisimple factor.
+In a monoidal category which is preadditive, this file relates the simple constituents of a tensor
+product `X ⊗ Y` to those of a semisimple factor. The results on whiskering need kernels, for Schur's
+lemma, and those extracting a constituent need the tensor product to be additive in each variable.
 
 ## Main results
 
-* `TauCeti.comp_whiskerRight_ne_zero` and `TauCeti.comp_whiskerLeft_ne_zero`: a nonzero morphism
-  into `X ⊗ Y` stays nonzero after whiskering a nonzero morphism from a simple factor to a
-  semisimple object onto it.
+* `TauCeti.comp_whiskerRight_ne_zero` and `TauCeti.comp_whiskerLeft_ne_zero`: if the category has
+  kernels (`[HasKernels C]`), a nonzero morphism into `X ⊗ Y` stays nonzero after whiskering a
+  nonzero morphism from a simple factor to a semisimple object onto it.
 * `TauCeti.exists_simple_of_nonzero_to_tensor_left` and
-  `TauCeti.exists_simple_of_nonzero_to_tensor_right`: a nonzero morphism into `X ⊗ Y` gives a
-  nonzero morphism into `W ⊗ Y` (resp. `X ⊗ W`) for a simple constituent `W` of the semisimple
-  factor `X` (resp. `Y`).
+  `TauCeti.exists_simple_of_nonzero_to_tensor_right`: if the tensor product is additive in each
+  variable (`[MonoidalPreadditive C]`), a nonzero morphism into `X ⊗ Y` gives a nonzero morphism
+  into `W ⊗ Y` (resp. `X ⊗ W`) for a simple constituent `W` of the semisimple factor `X`
+  (resp. `Y`).
 -/
 
 public section
@@ -64,32 +66,14 @@ variable [MonoidalPreadditive C]
 for some simple constituent `W` of `X`: a summand of a decomposition of `X` into simple objects. -/
 theorem exists_simple_of_nonzero_to_tensor_left {U X Y : C} (hX : IsSemisimpleObject X)
     {f : U ⟶ X ⊗ Y} (hf : f ≠ 0) :
-    ∃ (W : C) (_ : Simple W) (g : U ⟶ W ⊗ Y) (j : W ⟶ X), g ≠ 0 ∧ j ≠ 0 := by
-  obtain ⟨ι, _, a, ha, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hX
-  obtain ⟨i, hi⟩ : ∃ i, f ≫ (e.hom ≫ biproduct.π a i) ▷ Y ≠ 0 := by
-    by_contra! h
-    -- `f` is the sum of its composites through the objects `a i ⊗ Y`.
-    refine hf ?_
-    rw [← Category.comp_id f, ← id_whiskerRight, ← sum_comp_eq_id_of_iso_biproduct e,
-      sum_whiskerRight, Preadditive.comp_sum]
-    exact Finset.sum_eq_zero fun i _ ↦ by rw [comp_whiskerRight, reassoc_of% h i, zero_comp]
-  exact ⟨a i, ha i, _, biproduct.ι a i ≫ e.inv, hi,
-    fun h ↦ Simple.not_isZero (a i) (.of_mono_eq_zero _ h)⟩
+    ∃ (W : C) (_ : Simple W) (g : U ⟶ W ⊗ Y) (j : W ⟶ X), g ≠ 0 ∧ j ≠ 0 :=
+  (tensorRight Y).exists_simple_of_nonzero_to_obj hX hf
 
 /-- A nonzero morphism into `X ⊗ Y`, with `Y` semisimple, gives a nonzero morphism into `X ⊗ W`
 for some simple constituent `W` of `Y`: a summand of a decomposition of `Y` into simple objects. -/
 theorem exists_simple_of_nonzero_to_tensor_right {U X Y : C} (hY : IsSemisimpleObject Y)
     {f : U ⟶ X ⊗ Y} (hf : f ≠ 0) :
-    ∃ (W : C) (_ : Simple W) (g : U ⟶ X ⊗ W) (j : W ⟶ Y), g ≠ 0 ∧ j ≠ 0 := by
-  obtain ⟨ι, _, a, ha, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hY
-  obtain ⟨i, hi⟩ : ∃ i, f ≫ X ◁ (e.hom ≫ biproduct.π a i) ≠ 0 := by
-    by_contra! h
-    -- `f` is the sum of its composites through the objects `X ⊗ a i`.
-    refine hf ?_
-    rw [← Category.comp_id f, ← whiskerLeft_id, ← sum_comp_eq_id_of_iso_biproduct e,
-      whiskerLeft_sum, Preadditive.comp_sum]
-    exact Finset.sum_eq_zero fun i _ ↦ by rw [whiskerLeft_comp, reassoc_of% h i, zero_comp]
-  exact ⟨a i, ha i, _, biproduct.ι a i ≫ e.inv, hi,
-    fun h ↦ Simple.not_isZero (a i) (.of_mono_eq_zero _ h)⟩
+    ∃ (W : C) (_ : Simple W) (g : U ⟶ X ⊗ W) (j : W ⟶ Y), g ≠ 0 ∧ j ≠ 0 :=
+  (tensorLeft X).exists_simple_of_nonzero_to_obj hY hf
 
 end TauCeti

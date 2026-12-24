@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.VonNeumannRegular
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
 import TauCeti.RingTheory.Semisimple.Regular
 
@@ -224,7 +225,7 @@ theorem _root_.CategoryTheory.IsSemisimpleObject.isSemisimpleRing_end [HasKernel
     simp [p, mul_assoc]
   · -- The projections onto the summands add up to `1`.
     have h1 : ∑ i, p i = 1 := End.ext <| by
-      simpa [p, End.sum_asHom] using sum_comp_eq_id_of_iso_biproduct e
+      simpa [p, End.sum_asHom] using e.sum_comp_eq_id_of_biproduct
     rw [← mul_one a, ← h1, Finset.mul_sum]
     exact Submodule.sum_mem _ fun i _ ↦
       Submodule.mem_iSup_of_mem i (Ideal.mul_mem_left _ a (Ideal.mem_span_singleton_self _))

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Semisimple.Multiplicity
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 
 /-!
 # Simple multiplicities of finite biproducts

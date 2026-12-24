@@ -20,7 +20,7 @@ Lengths, multiplicities of simple constituents and additive invariants are such 
 
 ## Main results
 
-* `TauCeti.sum_comp_eq_id_of_iso_biproduct`
+* `CategoryTheory.Iso.sum_comp_eq_id_of_biproduct`
 * `TauCeti.apply_biproduct_eq_sum`
 -/
 
@@ -34,8 +34,8 @@ universe w v u
 
 /-- An isomorphism with a finite biproduct decomposes the identity as the sum of the composites
 through the summands. -/
-theorem sum_comp_eq_id_of_iso_biproduct {C : Type u} [Category.{v} C] [Preadditive C]
-    {J : Type w} [Fintype J] {f : J → C} [HasBiproduct f] {X : C} (e : X ≅ ⨁ f) :
+theorem _root_.CategoryTheory.Iso.sum_comp_eq_id_of_biproduct {C : Type u} [Category.{v} C]
+    [Preadditive C] {J : Type w} [Fintype J] {f : J → C} [HasBiproduct f] {X : C} (e : X ≅ ⨁ f) :
     ∑ j, (e.hom ≫ biproduct.π f j) ≫ biproduct.ι f j ≫ e.inv = 𝟙 X :=
   calc ∑ j, (e.hom ≫ biproduct.π f j) ≫ biproduct.ι f j ≫ e.inv
       = e.hom ≫ (∑ j, biproduct.π f j ≫ biproduct.ι f j) ≫ e.inv := by
