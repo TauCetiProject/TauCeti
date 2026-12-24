@@ -580,21 +580,18 @@ as a subrepresentation of `ρ.quotientToKerInvariants red hred`. -/
 noncomputable def kerInvariantsInf (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
     (hred : Function.Surjective red) (W : Subrepresentation ρ) :
     Subrepresentation (ρ.quotientToKerInvariants red hred) where
-  toSubmodule := (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 ⊓ W.toSubmodule).comap
-    (Submodule.subtype _)
+  toSubmodule := W.toSubmodule.submoduleOf (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1)
   apply_mem_toSubmodule q x hx := by
     obtain ⟨h, rfl⟩ := hred q
-    refine ⟨(ρ.quotientToKerInvariants red hred (red h) x).property, ?_⟩
-    simp only [Submodule.coe_subtype, quotientToKerInvariants_apply_red]
-    exact W.apply_mem_toSubmodule _ hx.2
+    rw [Submodule.mem_submoduleOf, quotientToKerInvariants_apply_red]
+    exact W.apply_mem_toSubmodule _ (Submodule.mem_submoduleOf.1 hx)
 
 /-- The underlying submodule of `ρ.kerInvariantsInf red hred W`: the kernel-fixed vectors in `W`,
 inside all kernel-fixed vectors. -/
 theorem kerInvariantsInf_toSubmodule (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
     (hred : Function.Surjective red) (W : Subrepresentation ρ) :
     (ρ.kerInvariantsInf red hred W).toSubmodule =
-      (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 ⊓ W.toSubmodule).comap
-        (Submodule.subtype _) :=
+      W.toSubmodule.submoduleOf (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
   (rfl)
 
 /-- A kernel-fixed vector lies in `ρ.kerInvariantsInf red hred W` exactly when it lies in `W`. -/
@@ -603,7 +600,7 @@ theorem mem_kerInvariantsInf_iff {ρ : Representation k G V} {H : Subgroup G} {r
     {hred : Function.Surjective red} {W : Subrepresentation ρ}
     {x : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1} :
     x ∈ ρ.kerInvariantsInf red hred W ↔ (x : V) ∈ W :=
-  ⟨fun h ↦ h.2, fun h ↦ ⟨x.property, h⟩⟩
+  Submodule.mem_submoduleOf
 
 end Quotient
 

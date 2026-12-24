@@ -117,13 +117,10 @@ theorem HasLabel.map {V' : Type*} [AddCommMonoid V'] [Module k V'] {ρ' : Repres
     (hLinj : Injective L) : ρ'.HasLabel red χ (L v) := by
   obtain ⟨hv, ℓ, hℓ, h⟩ := h
   refine ⟨fun g hg ↦ by rw [← hL, hv g hg], ℓ, hℓ, ?_⟩
-  have hfin : (support fun x ↦ χ x⁻¹ • ρ (ℓ x) v).Finite := by
-    by_contra hinf
-    exact h (finsum_of_infinite_support hinf)
   rw [labelSum_def] at h ⊢
   have hsum : ∑ᶠ x, χ x⁻¹ • ρ' (ℓ x) (L v) = L (∑ᶠ x, χ x⁻¹ • ρ (ℓ x) v) := by
-    rw [map_finsum L hfin]
-    exact finsum_congr fun x ↦ by rw [map_smul, hL]
+    simp only [← hL, ← map_smul]
+    exact (L.toAddMonoidHom.map_finsum_of_injective hLinj _).symm
   rw [hsum]
   exact (map_ne_zero_iff L hLinj).2 h
 
@@ -137,10 +134,11 @@ theorem HasLabel.smul (h : ρ.HasLabel red χ v) {c : k} (hc : IsSMulRegular V c
 `ρ ∘ f` along `red ∘ f` exactly when it has label `χ` for `ρ` along `red`. -/
 theorem hasLabel_comp_iff {G' : Type*} [Monoid G'] {f : G' →* G} (hf : Surjective f) :
     HasLabel (ρ.comp f) (red.comp f) χ v ↔ ρ.HasLabel red χ v := by
-  refine ⟨fun ⟨hv, ℓ, hℓ, h⟩ ↦ ⟨fun g hg ↦ ?_, f ∘ ℓ, hℓ, h⟩,
+  refine ⟨fun ⟨hv, ℓ, hℓ, h⟩ ↦ ⟨fun g hg ↦ ?_, f ∘ ℓ, hℓ, ?_⟩,
     fun ⟨hv, ℓ, hℓ, h⟩ ↦ ⟨fun g hg ↦ hv (f g) hg, surjInv hf ∘ ℓ, fun x ↦ ?_, ?_⟩⟩
   · obtain ⟨g, rfl⟩ := hf g
     exact hv g hg
+  · simpa only [labelSum_def, MonoidHom.coe_comp, comp_apply] using h
   · simp only [MonoidHom.coe_comp, comp_apply, surjInv_eq hf, hℓ]
   · simpa only [labelSum_def, MonoidHom.coe_comp, comp_apply, surjInv_eq hf] using h
 
@@ -198,16 +196,18 @@ theorem hasNonzeroTraceAround_heckeOperator_extend [Fintype Q] (ρ : Representat
   set σ := W'.toRepresentation
   let e : W'.toSubmodule ≃ₗ[k] ↥(Y ⊓ W.toSubmodule) :=
     (LinearEquiv.ofEq _ _ (ρ.kerInvariantsInf_toSubmodule red hred W)).trans
-      (Submodule.comapSubtypeEquivOfLe inf_le_left)
+      (W.toSubmodule.submoduleOfEquivInf Y)
   have hT (x : V) (hx : x ∈ Y) : ρ.heckeOperator (red.ker.map H.subtype)
       (extend H.subtype ((fun q ↦ τ.character q⁻¹) ∘ red) 0) x =
         ∑ q, τ.character q⁻¹ • ρ (r q) x :=
     ρ.heckeOperator_extend_apply_eq_sum red _ hx (fun q _ ↦ hr q) (fun _ _ ↦ Finset.mem_univ _)
-  have hσ (q : Q) (x : W'.toSubmodule) : ((σ q x : Y) : V) = ρ (r q) x :=
-    ρ.quotientToKerInvariants_apply red hred q _ (hr q)
-  have he (y : W'.toSubmodule) : ((e y : ↥(Y ⊓ W.toSubmodule)) : V) = ((y : Y) : V) := by
-    simp only [e, LinearEquiv.trans_apply, Submodule.comapSubtypeEquivOfLe_apply_coe,
-      LinearEquiv.coe_ofEq_apply]
+  have hσ (q : Q) (x : W'.toSubmodule) : ((σ q x : Y) : V) = ρ (r q) x := by
+    simp only [σ, Subrepresentation.coe_toRepresentation_apply]
+    exact ρ.quotientToKerInvariants_apply red hred q _ (hr q)
+  -- Both `LinearEquiv.ofEq` and `Submodule.submoduleOfEquivInf` keep the underlying vector; the
+  -- latter is defined by its components and has no `_apply` lemma in Mathlib.
+  have he (y : W'.toSubmodule) : ((e y : ↥(Y ⊓ W.toSubmodule)) : V) = ((y : Y) : V) :=
+    (rfl)
   have he' (z : ↥(Y ⊓ W.toSubmodule)) : (((e.symm z : W'.toSubmodule) : Y) : V) = z := by
     rw [← he, LinearEquiv.apply_symm_apply]
   have hrestr : LinearMap.restrict _ h_maps = e.conj (∑ q, τ.character q⁻¹ • σ q) := by
