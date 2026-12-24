@@ -223,19 +223,24 @@ theorem exists_nodup_path_vertices_length_iff_exists_nodup_isChain :
 def nodupPathVertexCounts (V : Type*) [_root_.Quiver V] : Set ℕ :=
   insert 0 (Nat.succ '' nodupPathLengths V)
 
+/-- The path vertex counts are zero and the successors of the path arrow counts. -/
+theorem nodupPathVertexCounts_def :
+    nodupPathVertexCounts V = insert 0 (Nat.succ '' nodupPathLengths V) := by
+  rw [nodupPathVertexCounts]
+
 /-- A path vertex count is zero or is attained by a path with distinct vertices. -/
 @[simp]
 theorem mem_nodupPathVertexCounts_iff :
     k ∈ nodupPathVertexCounts V ↔
       k = 0 ∨ ∃ (a b : V) (p : Path a b), p.vertices.Nodup ∧ p.vertices.length = k := by
-  cases k <;> simp [nodupPathVertexCounts]
+  cases k <;> simp [nodupPathVertexCounts_def]
 
 /-- If the longest paths without repeated vertices have `k` arrows, their maximum number
 of vertices is `k + 1`. -/
 theorem _root_.IsGreatest.nodupPathVertexCounts (h : IsGreatest (nodupPathLengths V) k) :
     IsGreatest (nodupPathVertexCounts V) (k + 1) := by
   have hs : Monotone Nat.succ := fun _ _ ↦ Nat.succ_le_succ
-  simpa [TauCeti.Quiver.nodupPathVertexCounts] using (hs.map_isGreatest h).insert 0
+  simpa [TauCeti.Quiver.nodupPathVertexCounts_def] using (hs.map_isGreatest h).insert 0
 
 /-- If a quiver has at most `n` vertices, the greatest vertex count of a path without
 repetitions is the largest `k ≤ n` admitting a chain of `k` distinct vertices joined by arrows.
