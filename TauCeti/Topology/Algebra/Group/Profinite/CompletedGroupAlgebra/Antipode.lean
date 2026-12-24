@@ -105,6 +105,7 @@ theorem antipode_unop_antipode (x : completedGroupAlgebra R Γ) :
   unop_injective (antipodeFun_antipodeFun R Γ x)
 
 /-- The inverse of the antipode is the antipode, read through `unop`. -/
+@[simp]
 theorem antipode_symm_apply (y : (completedGroupAlgebra R Γ)ᵐᵒᵖ) :
     (antipode R Γ).symm y = (antipode R Γ y.unop).unop :=
   (rfl)

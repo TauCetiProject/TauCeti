@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Bas
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CosetBasis
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Regular
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Jacobson
@@ -86,6 +87,8 @@ Coates–Fukaya–Kato–Sujatha–Venjakob.
   `TauCeti.completedGroupAlgebra.mem_canonicalSubmonoid_iff_finite_quotient`,
   `TauCeti.completedGroupAlgebra.mem_canonicalSubmonoid_iff_isRightRegular`: the criteria of
   CFKSV's Lemma 2.1 for membership in the canonical submonoid relative to `H`.
+* `TauCeti.completedGroupAlgebra.mem_rightCanonicalSubmonoid`: the defining finiteness condition for
+  right modules.
 * `TauCeti.completedGroupAlgebra.mem_rightCanonicalSubmonoid_iff_unop_antipode_mem`: the antipode
   exchanges the right and left canonical submonoids.
 * `TauCeti.completedGroupAlgebra.mem_rightCanonicalSubmonoid_iff_module_finite_quotient`,
@@ -111,15 +114,6 @@ universe u v w
 variable (R : Type u) [CommRing R] {Γ : Type v} [Group Γ] [TopologicalSpace Γ]
   {K : Type w} [Group K] [TopologicalSpace K]
 
-/-- Left multiplication on `R[[Γ]]` is compatible with the action of `R[[K]]` through `map R φ`:
-`(c • x) * y = c • (x * y)`. -/
-theorem isScalarTower_map (φ : K →* Γ) (hφ : Continuous φ) :
-    letI := (map R φ hφ).toRingHom.toModule
-    IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
-      (completedGroupAlgebra R Γ) :=
-  letI := (map R φ hφ).toRingHom.toModule
-  ⟨fun _ _ _ ↦ by simp only [RingHom.toModule_smul, smul_eq_mul, mul_assoc]⟩
-
 /-- The **canonical submonoid** of the completed group algebra `R[[Γ]]` relative to a continuous
 homomorphism `φ : K →* Γ`: the `f` such that `R[[Γ]] ⧸ R[[Γ]] f` is a finitely generated
 `R[[K]]`-module, `R[[K]]` acting through `map R φ`. For the inclusion of a closed normal subgroup
@@ -128,7 +122,8 @@ homomorphism `φ : K →* Γ`: the `f` such that `R[[Γ]] ⧸ R[[Γ]] f` is a fi
 noncomputable def canonicalSubmonoid (φ : K →* Γ) (hφ : Continuous φ) :
     Submonoid (completedGroupAlgebra R Γ) :=
   letI := (map R φ hφ).toRingHom.toModule
-  haveI := isScalarTower_map R φ hφ
+  haveI : IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
+      (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower (map R φ hφ).toRingHom
   TauCeti.canonicalSubmonoid (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
 
 variable {R}
@@ -137,18 +132,21 @@ variable {R}
 `R[[K]]`, acting through `map R φ`. -/
 theorem mem_canonicalSubmonoid {φ : K →* Γ} {hφ : Continuous φ} {f : completedGroupAlgebra R Γ} :
     letI := (map R φ hφ).toRingHom.toModule
-    haveI := isScalarTower_map R φ hφ
+    haveI : IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
+        (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower (map R φ hφ).toRingHom
     f ∈ canonicalSubmonoid R φ hφ ↔ Module.Finite (completedGroupAlgebra R K)
       (completedGroupAlgebra R Γ ⧸ Submodule.span (completedGroupAlgebra R Γ) {f}) :=
   letI := (map R φ hφ).toRingHom.toModule
-  haveI := isScalarTower_map R φ hφ
+  haveI : IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
+      (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower (map R φ hφ).toRingHom
   TauCeti.mem_canonicalSubmonoid
 
 /-- Units of `R[[Γ]]`, for instance group elements, are canonical. -/
 theorem mem_canonicalSubmonoid_of_isUnit {φ : K →* Γ} {hφ : Continuous φ}
     {u : completedGroupAlgebra R Γ} (hu : IsUnit u) : u ∈ canonicalSubmonoid R φ hφ :=
   letI := (map R φ hφ).toRingHom.toModule
-  haveI := isScalarTower_map R φ hφ
+  haveI : IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
+      (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower (map R φ hφ).toRingHom
   TauCeti.mem_canonicalSubmonoid_of_isUnit hu
 
 variable (R)
@@ -163,8 +161,11 @@ theorem canonicalSubmonoid_comp_subtype_of_isOpen [SeparatelyContinuousMul K] (�
   let _ := (map R φ hφ).toRingHom.toModule
   let _ := (map R H.subtype continuous_subtypeVal).toRingHom.toModule
   let _ := (map R (φ.comp H.subtype) (hφ.comp continuous_subtypeVal)).toRingHom.toModule
-  have := isScalarTower_map R φ hφ
-  have := isScalarTower_map R (φ.comp H.subtype) (hφ.comp continuous_subtypeVal)
+  have : IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
+      (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower (map R φ hφ).toRingHom
+  have : IsScalarTower (completedGroupAlgebra R H) (completedGroupAlgebra R Γ)
+      (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower
+        (map R (φ.comp H.subtype) (hφ.comp continuous_subtypeVal)).toRingHom
   have : IsScalarTower (completedGroupAlgebra R H) (completedGroupAlgebra R K)
       (completedGroupAlgebra R Γ) := ⟨fun c b a ↦ by
     simp only [RingHom.toModule_smul, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_mul,
@@ -179,7 +180,9 @@ theorem canonicalSubmonoid_subtype_eq_top_of_isOpen [SeparatelyContinuousMul Γ]
     (hH : IsOpen (H : Set Γ)) [H.FiniteIndex] :
     canonicalSubmonoid R H.subtype continuous_subtypeVal = ⊤ :=
   let _ := (map R H.subtype continuous_subtypeVal).toRingHom.toModule
-  have := isScalarTower_map R H.subtype continuous_subtypeVal
+  have : IsScalarTower (completedGroupAlgebra R H) (completedGroupAlgebra R Γ)
+      (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower
+        (map R H.subtype continuous_subtypeVal).toRingHom
   TauCeti.canonicalSubmonoid_eq_top_iff.mpr (finite_of_isOpen R hH)
 
 section Right
@@ -192,43 +195,64 @@ which the cyclic right module `R[[Γ]] ⧸ f R[[Γ]]` is finitely generated over
 opposite rings, `op f` is canonical in `R[[Γ]]ᵐᵒᵖ` relative to `R[[K]]ᵐᵒᵖ`. The antipode
 exchanges it with the canonical submonoid. -/
 
-/-- Left multiplication on `R[[Γ]]ᵐᵒᵖ` is compatible with the action of `R[[K]]ᵐᵒᵖ` through
-`(map R φ hφ).op`: this is the compatibility of the right actions on `R[[Γ]]`. -/
-theorem isScalarTower_map_op (φ : K →* Γ) (hφ : Continuous φ) :
-    letI := (map R φ hφ).toRingHom.op.toModule
-    IsScalarTower (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ
-      (completedGroupAlgebra R Γ)ᵐᵒᵖ :=
-  letI := (map R φ hφ).toRingHom.op.toModule
-  ⟨fun _ _ _ ↦ by simp only [RingHom.toModule_smul, smul_eq_mul, mul_assoc]⟩
-
 /-- The **right canonical submonoid** of `R[[Γ]]` relative to a continuous homomorphism
 `φ : K →* Γ`: the `f` such that the cyclic right module `R[[Γ]] ⧸ f R[[Γ]]` is finitely generated
 as a right `R[[K]]`-module, `R[[K]]` acting through `map R φ`. In terms of opposite rings, `op f`
 lies in the canonical submonoid of `R[[Γ]]ᵐᵒᵖ` relative to `R[[K]]ᵐᵒᵖ`
-(`mem_rightCanonicalSubmonoid`). For the canonical Ore set of a compact `p`-adic Lie group it
-agrees with `canonicalSubmonoid` (`rightCanonicalSubmonoid_eq_canonicalSubmonoid`). -/
+(`mem_rightCanonicalSubmonoid_iff_op_mem`). For the canonical Ore set of a compact `p`-adic Lie
+group it agrees with `canonicalSubmonoid` (`rightCanonicalSubmonoid_eq_canonicalSubmonoid`). -/
 noncomputable def rightCanonicalSubmonoid (φ : K →* Γ) (hφ : Continuous φ) :
     Submonoid (completedGroupAlgebra R Γ) :=
   letI := (map R φ hφ).toRingHom.op.toModule
-  haveI := isScalarTower_map_op R φ hφ
+  haveI : IsScalarTower (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ
+      (completedGroupAlgebra R Γ)ᵐᵒᵖ := SMul.comp.isScalarTower (map R φ hφ).toRingHom.op
   (TauCeti.canonicalSubmonoid (completedGroupAlgebra R K)ᵐᵒᵖ
     (completedGroupAlgebra R Γ)ᵐᵒᵖ).unop
 
 variable {R}
 
-/-- An element `f` is right canonical relative to `φ` exactly when
-`R[[Γ]]ᵐᵒᵖ ⧸ R[[Γ]]ᵐᵒᵖ (op f)`, that is `R[[Γ]] ⧸ f R[[Γ]]`, is finite over `R[[K]]ᵐᵒᵖ`, acting
-through `(map R φ).op`. -/
+/-- An element `f` is right canonical relative to `φ` exactly when `op f` lies in the canonical
+submonoid of the opposite ring `R[[Γ]]ᵐᵒᵖ` relative to `R[[K]]ᵐᵒᵖ`, acting through
+`(map R φ).op`. -/
+theorem mem_rightCanonicalSubmonoid_iff_op_mem {φ : K →* Γ} {hφ : Continuous φ}
+    {f : completedGroupAlgebra R Γ} :
+    letI := (map R φ hφ).toRingHom.op.toModule
+    haveI : IsScalarTower (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ
+        (completedGroupAlgebra R Γ)ᵐᵒᵖ := SMul.comp.isScalarTower (map R φ hφ).toRingHom.op
+    f ∈ rightCanonicalSubmonoid R φ hφ ↔ MulOpposite.op f ∈
+      TauCeti.canonicalSubmonoid (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ :=
+  Submonoid.mem_unop
+
+/-- An element `f` is right canonical relative to `φ` exactly when the cyclic right module
+`R[[Γ]] ⧸ f R[[Γ]]` is finite over `R[[K]]`, acting on the right of `R[[Γ]]` through `map R φ`.
+Right modules are modules over the opposite ring, so `R[[K]]ᵐᵒᵖ` acts through `(map R φ).op`. -/
 theorem mem_rightCanonicalSubmonoid {φ : K →* Γ} {hφ : Continuous φ}
     {f : completedGroupAlgebra R Γ} :
     letI := (map R φ hφ).toRingHom.op.toModule
-    haveI := isScalarTower_map_op R φ hφ
+    letI := Module.compHom (completedGroupAlgebra R Γ) (map R φ hφ).toRingHom.op
+    haveI : IsScalarTower (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ
+        (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower (map R φ hφ).toRingHom.op
     f ∈ rightCanonicalSubmonoid R φ hφ ↔ Module.Finite (completedGroupAlgebra R K)ᵐᵒᵖ
-      ((completedGroupAlgebra R Γ)ᵐᵒᵖ ⧸
-        Submodule.span (completedGroupAlgebra R Γ)ᵐᵒᵖ {MulOpposite.op f}) :=
-  letI := (map R φ hφ).toRingHom.op.toModule
-  haveI := isScalarTower_map_op R φ hφ
-  Submonoid.mem_unop.trans TauCeti.mem_canonicalSubmonoid
+      (completedGroupAlgebra R Γ ⧸ Submodule.span (completedGroupAlgebra R Γ)ᵐᵒᵖ {f}) := by
+  let := (map R φ hφ).toRingHom.op.toModule
+  let := Module.compHom (completedGroupAlgebra R Γ) (map R φ hφ).toRingHom.op
+  have : IsScalarTower (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ
+      (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower (map R φ hφ).toRingHom.op
+  have : IsScalarTower (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ
+      (completedGroupAlgebra R Γ)ᵐᵒᵖ := SMul.comp.isScalarTower (map R φ hφ).toRingHom.op
+  rw [mem_rightCanonicalSubmonoid_iff_op_mem, TauCeti.mem_canonicalSubmonoid]
+  -- `x ↦ op x` identifies `R[[Γ]] ⧸ f R[[Γ]]` with `R[[Γ]]ᵐᵒᵖ ⧸ R[[Γ]]ᵐᵒᵖ (op f)`, compatibly with
+  -- the actions of `R[[K]]ᵐᵒᵖ`.
+  let e := (AlgEquiv.opOp R (completedGroupAlgebra R Γ)).quotSpanSingletonOpEquiv f
+  refine (Module.Finite.equiv_iff (e.toAddEquiv.toLinearEquiv fun c q ↦ ?_)).symm
+  induction q using Submodule.Quotient.induction_on with
+  | H x =>
+    have he (y : completedGroupAlgebra R Γ) :
+        e (Submodule.Quotient.mk y) = Submodule.Quotient.mk (MulOpposite.op y) :=
+      AlgEquiv.quotSpanSingletonOpEquiv_mk _ _ y
+    rw [← Submodule.Quotient.mk_smul, LinearEquiv.coe_toAddEquiv]
+    exact (he _).trans <| (Submodule.Quotient.mk_smul _ c (MulOpposite.op x)).trans <|
+      congrArg (c • ·) (he x).symm
 
 /-- **The antipode exchanges the right and left canonical submonoids**: `f` is right canonical
 relative to `φ` exactly when its antipode is canonical relative to `φ`. -/
@@ -237,13 +261,16 @@ theorem mem_rightCanonicalSubmonoid_iff_unop_antipode_mem {φ : K →* Γ} {hφ 
     f ∈ rightCanonicalSubmonoid R φ hφ ↔ (antipode R Γ f).unop ∈ canonicalSubmonoid R φ hφ := by
   let := (map R φ hφ).toRingHom.toModule
   let := (map R φ hφ).toRingHom.op.toModule
-  have := isScalarTower_map R φ hφ
-  have := isScalarTower_map_op R φ hφ
+  have : IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
+      (completedGroupAlgebra R Γ) := SMul.comp.isScalarTower (map R φ hφ).toRingHom
+  have : IsScalarTower (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ
+      (completedGroupAlgebra R Γ)ᵐᵒᵖ := SMul.comp.isScalarTower (map R φ hφ).toRingHom.op
   refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
   · -- Transport along `(antipode R Γ).symm : R[[Γ]]ᵐᵒᵖ ≃ R[[Γ]]`.
     have := RingHom.map_mem_canonicalSubmonoid
       ((antipode R Γ).symm : (completedGroupAlgebra R Γ)ᵐᵒᵖ →+* completedGroupAlgebra R Γ)
-      (antipode R Γ).symm.surjective (antipode R K).symm (fun b x ↦ ?_) (Submonoid.mem_unop.mp hf)
+      (antipode R Γ).symm.surjective (antipode R K).symm (fun b x ↦ ?_)
+      (mem_rightCanonicalSubmonoid_iff_op_mem.mp hf)
     · simp only [RingHom.coe_coe, antipode_symm_apply, MulOpposite.unop_op] at this
       exact this
     simp only [RingHom.toModule_smul, RingHom.op_apply_apply, AlgHom.toRingHom_eq_coe,
@@ -253,7 +280,7 @@ theorem mem_rightCanonicalSubmonoid_iff_unop_antipode_mem {φ : K →* Γ} {hφ 
       ((antipode R Γ) : completedGroupAlgebra R Γ →+* (completedGroupAlgebra R Γ)ᵐᵒᵖ)
       (antipode R Γ).surjective (antipode R K) (fun b x ↦ ?_) hf
     · simp only [RingHom.coe_coe, antipode_unop_antipode] at this
-      exact Submonoid.mem_unop.mpr this
+      exact mem_rightCanonicalSubmonoid_iff_op_mem.mpr this
     simp only [RingHom.toModule_smul, RingHom.op_apply_apply, AlgHom.toRingHom_eq_coe,
       RingHom.coe_coe, map_mul, antipode_map]
 
@@ -385,7 +412,8 @@ private theorem _root_.MonoidHom.map_mem_canonicalSubmonoid_of_mem (ι : K →* 
     map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f ∈
       TauCeti.canonicalSubmonoid R (completedGroupAlgebra R (G ⧸ J)) := by
   let := (map R ι hι).toRingHom.toModule
-  have := isScalarTower_map R ι hι
+  have : IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R G)
+      (completedGroupAlgebra R G) := SMul.comp.isScalarTower (map R ι hι).toRingHom
   refine RingHom.map_mem_canonicalSubmonoid
     (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk).toRingHom
     (map_surjective R _ QuotientGroup.continuous_mk (QuotientGroup.mk'_surjective J))
@@ -413,7 +441,8 @@ private theorem mem_canonicalSubmonoid_of_finite_quotient (hφ : Function.Surjec
         {mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)})) :
     f ∈ canonicalSubmonoid R ι hι := by
   let := (map R ι hι).toRingHom.toModule
-  have := isScalarTower_map R ι hι
+  have : IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R G)
+      (completedGroupAlgebra R G) := SMul.comp.isScalarTower (map R ι hι).toRingHom
   let ψ : completedGroupAlgebra R G →+* completedGroupAlgebra k (G ⧸ J) :=
     (mapRingHom (G ⧸ J) φ).comp (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk).toRingHom
   have hψ : Function.Surjective ψ := (mapRingHom_surjective hφ hφc).comp
@@ -637,17 +666,6 @@ theorem mem_rightCanonicalSubmonoid_iff_module_finite_quotient (hφ : Function.S
     map_mk_unop_antipode]
   exact (Module.Finite.equiv_iff ((antipode R (G ⧸ J)).quotSpanSingletonOpEquiv _)).symm
 
-omit [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [T2Space R]
-  [TotallyDisconnectedSpace R] in
-/-- Over the field `k`, left and right regularity agree in `k[[G ⧸ J]]` when `G ⧸ H ≅ ℤ_p`. -/
-private theorem isLeftRegular_iff_isRightRegular_residue [TotallyDisconnectedSpace G]
-    {H : Subgroup G} [H.Normal] (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p]) (hJH : J ≤ H)
-    (hJ : IsOpen (J.subgroupOf H : Set H)) (x : completedGroupAlgebra k (G ⧸ J)) :
-    IsLeftRegular x ↔ IsRightRegular x :=
-  have : IsAdicComplete (IsLocalRing.maximalIdeal k) k :=
-    IsLocalRing.maximalIdeal_eq_bot (R := k) ▸ IsAdicComplete.bot k
-  isLeftRegular_iff_isRightRegular_quotient (by simp) e hJH hJ x
-
 /-- **The canonical submonoid is two-sided.** Let `H` be a normal subgroup of the profinite group
 `G` with `G ⧸ H ≅ ℤ_p`, and `J ≤ H` a pro-`p` subgroup, open in `H` and normal in `G`. With
 `φ : R → k` as in `mem_canonicalSubmonoid_iff_finite_quotient_of_isProP`, `R[[G]] ⧸ f R[[G]]` is
@@ -668,7 +686,7 @@ theorem rightCanonicalSubmonoid_eq_canonicalSubmonoid [TotallyDisconnectedSpace 
   ext f
   rw [mem_rightCanonicalSubmonoid_iff_finite_quotient hφ hφJ hφc hH hJH hJ hJp,
     ← isLeftRegular_iff_finite_quotient_span_op_quotient e hJH hJ,
-    isLeftRegular_iff_isRightRegular_residue e hJH hJ,
+    isLeftRegular_iff_isRightRegular_quotient (O := k) (by simp) e hJH hJ,
     mem_canonicalSubmonoid_iff_isRightRegular hφ hφJ hφc e hJH hJ hJp]
 
 /-- **Criteria for membership in the canonical submonoid**, left regularity. In the setting of
@@ -684,7 +702,7 @@ theorem mem_canonicalSubmonoid_iff_isLeftRegular [TotallyDisconnectedSpace G]
       IsLeftRegular
         (mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)) := by
   rw [mem_canonicalSubmonoid_iff_isRightRegular hφ hφJ hφc e hJH hJ hJp,
-    isLeftRegular_iff_isRightRegular_residue e hJH hJ]
+    isLeftRegular_iff_isRightRegular_quotient (O := k) (by simp) e hJH hJ]
 
 end MembershipCriteria
 

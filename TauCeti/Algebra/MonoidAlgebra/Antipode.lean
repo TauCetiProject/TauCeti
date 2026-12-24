@@ -86,16 +86,6 @@ theorem antipode_mapAlgHom {R A B G : Type*} [CommSemiring R] [CommSemiring A] [
     HopfAlgebra.antipode B (mapAlgHom G f x) = mapAlgHom G f (HopfAlgebra.antipode A x) :=
   antipode_mapRingHom f.toRingHom x
 
-/-- The antipode commutes with transport along an isomorphism of groups. -/
-@[simp]
-theorem antipode_domCongr {R S A G H : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
-    [HopfAlgebra R A] [Algebra S A] [Group G] [Group H] (e : G ≃* H) (x : MonoidAlgebra A G) :
-    HopfAlgebra.antipode R (domCongr S A e x) = domCongr S A e (HopfAlgebra.antipode R x) := by
-  induction x using induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single g r => simp
-
 /-- The antipode commutes with mapping the group along a group homomorphism: inversion commutes
 with group homomorphisms. -/
 @[simp]
@@ -106,6 +96,13 @@ theorem antipode_mapDomain {R A G H : Type*} [CommSemiring R] [Semiring A] [Hopf
   | zero => simp
   | add x y hx hy => simp only [mapDomain_add, map_add, hx, hy]
   | single g r => simp
+
+/-- The antipode commutes with transport along an isomorphism of groups. -/
+@[simp]
+theorem antipode_domCongr {R S A G H : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
+    [HopfAlgebra R A] [Algebra S A] [Group G] [Group H] (e : G ≃* H) (x : MonoidAlgebra A G) :
+    HopfAlgebra.antipode R (domCongr S A e x) = domCongr S A e (HopfAlgebra.antipode R x) :=
+  antipode_mapDomain e.toMonoidHom x
 
 /-- The antipode of a group algebra preserves the augmentation: it only inverts the group
 elements, leaving the coefficients unchanged. This is `HopfAlgebra.counit_antipode` read through

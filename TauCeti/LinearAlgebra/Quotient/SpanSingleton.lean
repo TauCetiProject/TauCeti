@@ -330,4 +330,12 @@ theorem quotSpanSingletonOpEquiv_mk (e : A ≃ₐ[R] Bᵐᵒᵖ) (y x : A) :
     e.quotSpanSingletonOpEquiv y (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x).unop :=
   (rfl)
 
+/-- The inverse of `quotSpanSingletonOpEquiv e y` sends the class of `z` to the class of
+`e.symm (op z)`. -/
+@[simp]
+theorem quotSpanSingletonOpEquiv_symm_mk (e : A ≃ₐ[R] Bᵐᵒᵖ) (y : A) (z : B) :
+    (e.quotSpanSingletonOpEquiv y).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk (e.symm (MulOpposite.op z)) :=
+  (rfl)
+
 end AlgEquiv
