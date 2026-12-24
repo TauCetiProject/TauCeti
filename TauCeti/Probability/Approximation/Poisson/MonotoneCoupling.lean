@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
-public import TauCeti.Probability.Approximation.Poisson.LocalDependence
+public import TauCeti.Probability.Approximation.Poisson.Occurrences
 
 /-!
 # Poisson approximation by monotone couplings
