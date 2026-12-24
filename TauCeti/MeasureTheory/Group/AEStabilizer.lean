@@ -44,9 +44,11 @@ choose one direction that tests invariance of events under the group.
 
 * `MeasureTheory.NullMeasurableSet.tendsto_measure_symmDiff_preimage_smul` gives
   continuity in measure of preimages under translations.
-* `MeasureTheory.Measure.measure_symmDiff_double_coset` shows that the measure of the
-  symmetric difference depends only on the double coset of the a.e. stabilizer.
-* `MeasureTheory.NullMeasurableSet.mem_aestabilizer_of_tendsto_mul_mul` puts a limit
+* `MeasureTheory.Measure.measure_symmDiff_preimage_mul_mul_smul_of_mem_aestabilizer` and
+  `MeasureTheory.Measure.measure_symmDiff_preimage_add_add_vadd_of_mem_addAestabilizer`
+  show that the measure of the symmetric difference is constant on double cosets.
+* `MeasureTheory.NullMeasurableSet.mem_aestabilizer_of_tendsto_mul_mul` and
+  `MeasureTheory.NullMeasurableSet.mem_addAestabilizer_of_tendsto_add_add` put a limit
   of such double cosets in the a.e. stabilizer when the middle factors tend to the identity.
 * `TauCeti.measure_smul_inter_eq_of_mem_closure_aestabilizer` and
   `TauCeti.measure_vadd_inter_eq_of_mem_closure_aestabilizer` preserve measures of intersections
@@ -169,7 +171,10 @@ theorem inv_mem_aestabilizer_iff {g : G} {A : Set X} :
 
 /-- Multiplication on either side by an element of the a.e. stabilizer of `A`
 preserves the measure of the symmetric difference of `A` and its preimage. -/
-theorem _root_.MeasureTheory.Measure.measure_symmDiff_double_coset
+@[to_additive measure_symmDiff_preimage_add_add_vadd_of_mem_addAestabilizer
+  /-- Addition on either side by an element of the additive a.e. stabilizer of `A`
+  preserves the measure of the symmetric difference of `A` and its preimage. -/]
+theorem _root_.MeasureTheory.Measure.measure_symmDiff_preimage_mul_mul_smul_of_mem_aestabilizer
     (μ : Measure X) [SMulInvariantMeasure G X μ] {A : Set X} {u v : G}
     (hu : u ∈ aestabilizer G μ A) (hv : v ∈ aestabilizer G μ A) (g : G) :
     μ ((((u * g * v) • ·) ⁻¹' A) ∆ A) = μ (((g • ·) ⁻¹' A) ∆ A) := by
@@ -209,6 +214,10 @@ variable [TopologicalSpace G] [TopologicalSpace X] [R1Space X]
 /-- Let `A` be a null measurable event of finite measure. Suppose `g i` tends to the
 identity and both outer factors eventually preserve `A` almost everywhere.
 If `u i * g i * v i` tends to `b`, then `b` preserves `A` almost everywhere. -/
+@[to_additive mem_addAestabilizer_of_tendsto_add_add
+  /-- Suppose `g i` tends to zero and the outer terms eventually preserve the null
+  measurable set `A` of finite measure almost everywhere. If `u i + g i + v i` tends
+  to `b`, then `b` preserves `A` almost everywhere. -/]
 theorem _root_.MeasureTheory.NullMeasurableSet.mem_aestabilizer_of_tendsto_mul_mul
     {ι : Type*} {l : Filter ι} [l.NeBot] {g u v : ι → G} {b : G} {A : Set X}
     (hA : NullMeasurableSet A μ) (hf : μ A ≠ ∞) (hg : Tendsto g l (𝓝 1))
@@ -224,7 +233,7 @@ theorem _root_.MeasureTheory.NullMeasurableSet.mem_aestabilizer_of_tendsto_mul_m
   apply nonpos_iff_eq_zero.mp
   apply ge_of_tendsto hsum
   filter_upwards [hu, hv] with i hi hj
-  rw [← μ.measure_symmDiff_double_coset hi hj (g i),
+  rw [← μ.measure_symmDiff_preimage_mul_mul_smul_of_mem_aestabilizer hi hj (g i),
     symmDiff_comm _ ((b • ·) ⁻¹' A)]
   exact measure_symmDiff_le _ _ _
 
