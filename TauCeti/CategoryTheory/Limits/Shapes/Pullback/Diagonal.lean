@@ -17,6 +17,11 @@ lies in the diagonal of `f`: the base change of `Y ×_X Y ⟶ X` along `g` facto
 
 `CategoryTheory.Limits.isPullback_diagonal_baseChange` identifies the base change of a diagonal.
 It yields `Scheme.Pullback.mem_range_diagonal_baseChange_iff` for distinct fibre powers.
+
+A fibre product `X₁ ×_Y X₂` of `f : X₁ ⟶ Y` and `g : X₂ ⟶ Y` is the base change of the absolute
+diagonal `Y ⟶ Y × Y` along `f × g : X₁ × X₂ ⟶ Y × Y` (`CategoryTheory.IsPullback.isPullback_diag`).
+In particular this holds for kernel pairs. The product `X₁ × X₂` is any product cone, so that the
+statement applies to the image of a product under a functor preserving it.
 -/
 
 public section
@@ -70,3 +75,36 @@ theorem isPullback_diagonal_baseChange {C : Type*} [Category* C]
       using congrArg (· ≫ pullback.fst _ _) hm
 
 end CategoryTheory.Limits
+
+namespace CategoryTheory
+
+open Limits
+
+variable {C : Type*} [Category* C]
+
+/-- **A fibre product is a base change of the diagonal.** Let `R` be a fibre product of
+`f : X₁ ⟶ Y` and `g : X₂ ⟶ Y` with projections `p₁` and `p₂`, and let `P` be a product `X₁ × X₂`
+with projections `q₁` and `q₂`. Then `(p₁, p₂) : R ⟶ P` is the base change of the diagonal of `Y`
+along `f × g : P ⟶ Y × Y`. -/
+theorem IsPullback.isPullback_diag {R X₁ X₂ Y P : C} [HasBinaryProduct Y Y] {f : X₁ ⟶ Y}
+    {g : X₂ ⟶ Y} {p₁ : R ⟶ X₁} {p₂ : R ⟶ X₂} (hR : IsPullback p₁ p₂ f g) {q₁ : P ⟶ X₁}
+    {q₂ : P ⟶ X₂} (hP : IsLimit (BinaryFan.mk q₁ q₂)) {j : R ⟶ P}
+    (h₁ : j ≫ q₁ = p₁) (h₂ : j ≫ q₂ = p₂) :
+    IsPullback (p₁ ≫ f) j (diag Y) (prod.lift (q₁ ≫ f) (q₂ ≫ g)) := by
+  refine .of_isLimit' ⟨?_⟩ (PullbackCone.IsLimit.mk _
+    (fun c ↦ hR.lift (c.snd ≫ q₁) (c.snd ≫ q₂) ?_) (fun c ↦ ?_) (fun c ↦ ?_) fun c m _ hm ↦ ?_)
+  · ext
+    · simp [reassoc_of% h₁]
+    · simp [reassoc_of% h₂, hR.w]
+  · have h := c.condition
+    exact ((by simpa using (congrArg (· ≫ prod.fst) h).symm : (c.snd ≫ q₁) ≫ f = c.fst)).trans
+      (by simpa using congrArg (· ≫ prod.snd) h)
+  · simpa using (congrArg (· ≫ prod.fst) c.condition).symm
+  · refine BinaryFan.IsLimit.hom_ext hP ?_ ?_
+    · simp [h₁]
+    · simp [h₂]
+  · refine hR.hom_ext ?_ ?_
+    · simp [← hm, h₁]
+    · simp [← hm, h₂]
+
+end CategoryTheory
