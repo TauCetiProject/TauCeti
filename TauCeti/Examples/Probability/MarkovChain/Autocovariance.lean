@@ -46,7 +46,7 @@ theorem not_summable_covariance_switchingChain :
     have hterm (k : ℕ) : 2 * cov[fun ω : ℕ → Bool ↦ bif ω 0 then (-1 : ℝ) else 1,
         fun ω ↦ bif ω (k + 1) then (-1 : ℝ) else 1;
         markovChainLaw (twoStateEquilibrium 1 1) (twoStateChain 1 1)] = 2 * (-1) ^ (k + 1) := by
-      rw [covariance_twoStateChain 1 1 (by norm_num) (fun x ↦ bif x then (-1 : ℝ) else 1) (k + 1),
+      rw [covariance_twoStateChain 1 1 (fun x ↦ bif x then (-1 : ℝ) else 1) (k + 1),
         hvar]
       norm_num
     have h0 := (hs.congr hterm).tendsto_atTop_zero.norm

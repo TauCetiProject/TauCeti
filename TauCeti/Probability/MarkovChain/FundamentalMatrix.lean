@@ -52,6 +52,8 @@ and `Z`.
   `ProbabilityTheory.Kernel.Invariant.stationaryMatrix_mul_inv`: left multiplication of
   `(1 - P + Π)⁻¹` by `Π` gives `Π` after scaling by the total mass of the invariant measure,
   or without scaling for an invariant probability measure.
+* `ProbabilityTheory.Kernel.inv_mul_stationaryMatrix`: `(1 - P + Π)⁻¹ Π = Π` for a probability
+  measure, invariant or not.
 * `ProbabilityTheory.Kernel.fundamentalMatrix`: the fundamental matrix `Z = (1 - P + Π)⁻¹ - Π`.
 * `ProbabilityTheory.Kernel.one_sub_transitionMatrix_mul_fundamentalMatrix` and
   `ProbabilityTheory.Kernel.fundamentalMatrix_mul_one_sub_transitionMatrix`:
@@ -213,14 +215,21 @@ theorem Invariant.stationaryMatrix_mul_inv
 
 variable {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π]
 
+/-- For a Markov kernel and a probability measure, `(1 - P + Π)⁻¹ Π = Π` whenever `1 - P + Π` is
+invertible. The measure need not be invariant. -/
+theorem inv_mul_stationaryMatrix [IsMarkovKernel κ]
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    (1 - κ.transitionMatrix + π.stationaryMatrix)⁻¹ * π.stationaryMatrix = π.stationaryMatrix := by
+  have h := Matrix.nonsing_inv_mul_cancel_left _ π.stationaryMatrix
+    ((Matrix.isUnit_iff_isUnit_det _).mp hA)
+  rwa [one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix] at h
+
 /-- The fundamental matrix annihilates the stationary matrix from the right: `Z Π = 0`. -/
 theorem fundamentalMatrix_mul_stationaryMatrix [IsMarkovKernel κ]
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     κ.fundamentalMatrix π * π.stationaryMatrix = 0 := by
-  have h := Matrix.nonsing_inv_mul_cancel_left _ π.stationaryMatrix
-    ((Matrix.isUnit_iff_isUnit_det _).mp hA)
-  rw [one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix] at h
-  rw [fundamentalMatrix_def, sub_mul, h, Measure.stationaryMatrix_mul_self, sub_self]
+  rw [fundamentalMatrix_def, sub_mul, inv_mul_stationaryMatrix hA,
+    Measure.stationaryMatrix_mul_self, sub_self]
 
 /-- For an invariant probability measure, the fundamental matrix annihilates the stationary
 matrix from the left: `Π Z = 0`. -/
@@ -268,11 +277,10 @@ theorem fundamentalMatrix_mul_one_sub_transitionMatrix [IsMarkovKernel κ] (hπ 
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     κ.fundamentalMatrix π * (1 - κ.transitionMatrix) = 1 - π.stationaryMatrix := by
   have hdet := (Matrix.isUnit_iff_isUnit_det _).mp hA
-  have hAstat := Matrix.nonsing_inv_mul_cancel_left _ π.stationaryMatrix hdet
-  rw [one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix] at hAstat
   have hP : 1 - κ.transitionMatrix =
       (1 - κ.transitionMatrix + π.stationaryMatrix) - π.stationaryMatrix := by abel
-  rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.nonsing_inv_mul _ hdet, hAstat,
+  rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.nonsing_inv_mul _ hdet,
+    inv_mul_stationaryMatrix hA,
     hπ.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix,
     Measure.stationaryMatrix_mul_self]
   abel

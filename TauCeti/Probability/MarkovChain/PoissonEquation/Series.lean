@@ -87,16 +87,14 @@ theorem Invariant.tendsto_cesaro_fundamentalMatrix_of_isUnit (hπ : κ.Invariant
     simpa using (((tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const (Q 1)).sub
       hlim).const_mul A⁻¹
   have hZ : κ.fundamentalMatrix π = A⁻¹ * (Q 0 - 0) := by
-    have hPi : A⁻¹ * π.stationaryMatrix = π.stationaryMatrix := by
-      nth_rw 1 [← one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix κ π]
-      exact Matrix.nonsing_inv_mul_cancel_left _ _ hdet
     rw [fundamentalMatrix_def, ← hAdef, sub_zero, show Q 0 = 1 - π.stationaryMatrix by simp [Q],
-      mul_sub, mul_one, hPi]
+      mul_sub, mul_one, inv_mul_stationaryMatrix hA]
   rw [hZ]
   refine ((tendsto_const_nhds.sub hmean).const_mul A⁻¹).congr' ?_
   filter_upwards [eventually_ne_atTop 0] with n hn
   -- `A` maps the Cesàro mean to `Q 0 - n⁻¹ Σ_{t < n} Q (t + 1)`, by summation by parts.
-  rw [← sum_range_one_sub_div_smul_sub Q hn, ← sum_congr rfl fun t _ ↦ congrArg _ (hstep t)]
+  rw [← sum_range_one_sub_div_smul_sub Q (Nat.cast_ne_zero.2 hn),
+    ← sum_congr rfl fun t _ ↦ congrArg _ (hstep t)]
   simp_rw [← Matrix.mul_smul]
   rw [← mul_sum, Matrix.nonsing_inv_mul_cancel_left _ _ hdet]
 

@@ -517,9 +517,8 @@ theorem Invariant.one_sub_transitionMatrix_add_stationaryMatrix_mul_pow_sub [Dec
       (κ.transitionMatrix ^ t - π.stationaryMatrix) -
         (κ.transitionMatrix ^ (t + 1) - π.stationaryMatrix) := by
   have hPiP : π.stationaryMatrix * κ.transitionMatrix ^ t = π.stationaryMatrix := by
-    induction t with
-    | zero => simp
-    | succ t ih => rw [pow_succ, ← mul_assoc, ih, hπ.stationaryMatrix_mul_transitionMatrix]
+    rw [← transitionMatrix_pow,
+      Invariant.stationaryMatrix_mul_transitionMatrix (κ := κ ^ t) (hπ.pow_comp t)]
   rw [mul_sub, add_mul, sub_mul, one_mul, add_mul, sub_mul, one_mul,
     transitionMatrix_mul_stationaryMatrix, Measure.stationaryMatrix_mul_self, hPiP, ← pow_succ']
   abel

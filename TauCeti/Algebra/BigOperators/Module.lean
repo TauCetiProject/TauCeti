@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Module
-public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.LinearMap.Defs
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
-import Mathlib.Tactic.Module
+import Mathlib.Algebra.Field.Basic
+import Mathlib.Tactic.Abel
 
 /-!
 # Sums in modules: summation by parts and centring at a weighted mean
@@ -92,10 +92,10 @@ theorem sum_Icc_add_two_by_parts' {R M : Type*} [Ring R] [AddCommGroup M] [Modul
             ((g (i + 2) - g (i + 1)) - (g (i + 1) - g i)) := by
   simpa using sum_Icc_add_two_by_parts'_sub f g 0 m
 
-/-- **Summation by parts for a Cesàro mean.** For `n ≠ 0`,
+/-- **Summation by parts for a Cesàro mean.** If `n ≠ 0` in `K`,
 `∑_{t < n} (1 - t / n) • (Q t - Q (t + 1)) = Q 0 - n⁻¹ • ∑_{t < n} Q (t + 1)`. -/
-theorem sum_range_one_sub_div_smul_sub {K M : Type*} [Field K] [CharZero K] [AddCommGroup M]
-    [Module K M] (Q : ℕ → M) {n : ℕ} (hn : n ≠ 0) :
+theorem sum_range_one_sub_div_smul_sub {K M : Type*} [DivisionRing K] [AddCommGroup M]
+    [Module K M] (Q : ℕ → M) {n : ℕ} (hn : (n : K) ≠ 0) :
     ∑ t ∈ range n, (1 - (t : K) / n) • (Q t - Q (t + 1)) =
       Q 0 - (n : K)⁻¹ • ∑ t ∈ range n, Q (t + 1) := by
   have h (m : ℕ) : ∑ t ∈ range m, (1 - (t : K) / n) • (Q t - Q (t + 1)) =
@@ -103,10 +103,10 @@ theorem sum_range_one_sub_div_smul_sub {K M : Type*} [Field K] [CharZero K] [Add
     induction m with
     | zero => simp
     | succ m ih =>
-      rw [sum_range_succ, ih, sum_range_succ]
-      push_cast
-      module
-  rw [h n, div_self (Nat.cast_ne_zero.2 hn), sub_self, zero_smul, sub_zero]
+      rw [sum_range_succ, ih, sum_range_succ, Nat.cast_succ, add_div, one_div]
+      simp only [sub_smul, add_smul, smul_sub, smul_add, one_smul]
+      abel
+  rw [h n, div_self hn, sub_self, zero_smul, sub_zero]
 
 end Finset
 
