@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -25,6 +26,7 @@ This file collects elementary lemmas about suprema and infima of sets of real nu
   `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
 * `Real.le_of_forall_le_half_or_le`: halving. If every value of a function bounded above is at
   most half of each nonnegative upper bound or at most `c ≥ 0`, the function is at most `c`.
+* `Real.sSup_image_mul_const_Icc`: the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`.
 -/
 
 public section
@@ -132,5 +134,10 @@ theorem le_of_forall_le_half_or_le {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB :
         linarith
     · exact h'
   exact (h_le_sup x).trans h_sup_le
+
+/-- For `a ≤ b`, the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`. -/
+theorem sSup_image_mul_const_Icc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
+    sSup ((· * c) '' Icc a b) = max (a * c) (b * c) := by
+  rw [← uIcc_of_le hab, image_mul_const_uIcc, uIcc, csSup_Icc min_le_max]
 
 end Real
