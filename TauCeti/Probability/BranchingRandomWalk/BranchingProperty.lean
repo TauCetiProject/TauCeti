@@ -158,14 +158,10 @@ theorem measurable_position_familyFiltration {n : ℕ} {u : Address} (hu : u.len
 /-- The ancestral path of an address of length at most `n` is measurable for
 `familyFiltration n`. -/
 theorem measurable_path_familyFiltration {n : ℕ} {u : Address} (hu : u.length ≤ n) (k : ℕ) :
-    Measurable[familyFiltration n] fun ω : Environment ↦ path k ω u := by
-  refine DependsOn.measurable_cylinderEvents_of_measurable (fun ω ω' h ↦ funext fun j ↦ ?_)
+    Measurable[familyFiltration n] fun ω : Environment ↦ path k ω u :=
+  DependsOn.measurable_cylinderEvents_of_measurable
+    (fun _ _ h ↦ path_congr (fun i hi ↦ h _ (by rw [mem_ofPred_eq, List.length_take]; omega)) k)
     (measurable_path k u)
-  rw [path_apply, path_apply]
-  refine position_congr fun i hi ↦ h _ ?_
-  rw [List.length_take] at hi
-  rw [mem_ofPred_eq, List.length_take, List.length_take]
-  omega
 
 /-- The path measure of generation `n` is measurable for `familyFiltration n`. -/
 theorem measurable_pathMeasure_familyFiltration (n : ℕ) :
