@@ -23,6 +23,8 @@ projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change al
 `T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
+Swapping the factors of a paired map yields the graph of its first component followed by base
+change along its second component (`lift_left_comp_pullbackSymmetry_hom`).
 Postcomposing a point with a monomorphism over the base also makes its graph a pullback
 of the resulting graph (`isPullback_graphSection_comp_of_mono`).
 A morphism over `S` carrying one section to another carries their base-changed sections to each
@@ -93,6 +95,15 @@ lemma graphSection_comp_pullback_map_eq_lift {T T' : Over S}
     graphSection x ≫ ((Over.pullback f).map φ).left =
       (CartesianMonoidalCategory.lift φ x).left := by
   apply pullback.hom_ext <;> simp [graphSection, Over.lift_left]
+
+/-- Swapping the factors of a pair of points over `S` gives the graph of the first point
+followed by change of parameter along the second point. -/
+lemma lift_left_comp_pullbackSymmetry_hom {T A B : Over S} (x : T ⟶ A) (a : T ⟶ B) :
+    (CartesianMonoidalCategory.lift x a).left ≫ (pullbackSymmetry A.hom B.hom).hom =
+      graphSection (show T ⟶ Over.mk A.hom from x) ≫ ((Over.pullback A.hom).map a).left := by
+  rw [graphSection_comp_pullback_map_eq_lift]
+  simpa only [Over.comp_left, Over.braiding_hom_left] using
+    congrArg Over.Hom.left (CartesianMonoidalCategory.lift_braiding_hom x a)
 
 /-- A graph followed by change of parameter is the morphism with the prescribed parameter
 and point projections. -/
@@ -184,6 +195,17 @@ lemma baseChangeSection_eq_lift_left {Y : Over S} (x : 𝟙_ (Over S) ⟶ Y) (T 
     baseChangeSection Y.hom x.left (x.w.trans Over.tensorUnit_hom) T =
       (lift (𝟙 T) (toUnit T ≫ x)).left := by
   apply pullback.hom_ext <;> simp
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- Swapping a base-changed section yields the diagonal followed by base change along the
+constant point determined by the section. -/
+lemma baseChangeSection_comp_pullbackSymmetry_hom {A B : Over S} (b : 𝟙_ (Over S) ⟶ B) :
+    baseChangeSection B.hom b.left (b.w.trans Over.tensorUnit_hom) A ≫
+      (pullbackSymmetry A.hom B.hom).hom =
+      graphSection (show A ⟶ Over.mk A.hom from 𝟙 A) ≫
+        ((Over.pullback A.hom).map (toUnit A ≫ b)).left := by
+  rw [baseChangeSection_eq_lift_left]
+  exact lift_left_comp_pullbackSymmetry_hom (𝟙 A) (toUnit A ≫ b)
 
 /-- Over a scheme with at most one point, a point of a base change that projects into the image
 of a section is the value of the base-changed section. -/
@@ -285,6 +307,16 @@ def baseChangePointToBase {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :
 lemma baseChangePointToBase_left {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :
     (baseChangePointToBase f g x).left = x.left ≫ pullback.snd g f :=
   (rfl)
+
+/-- A point of a base change is the pullback lift of the test scheme's structure map and
+the corresponding point over the original base. -/
+lemma left_eq_pullback_lift_baseChangePointToBase {T : Over S'}
+    (x : T ⟶ Over.mk (pullback.fst g f)) :
+    x.left = pullback.lift T.hom (baseChangePointToBase f g x).left
+      (baseChangePointToBase f g x).w.symm := by
+  apply pullback.hom_ext
+  · exact x.w.trans (pullback.lift_fst _ _ _).symm
+  · simp
 
 /-- Transporting a point to the original base commutes with precomposition in the test scheme. -/
 @[reassoc (attr := simp)]

@@ -74,6 +74,24 @@ theorem existsUnique_mk_pullback_universalRigidifiedLineBundle_eq {T : Over S}
   simp only [mk_pullback_universalRigidifiedLineBundle]
   exact hP.homEquiv.existsUnique_congr_right.mpr (hι.existsUnique_of_mem_range hc)
 
+/-- If `a` classifies `L`, a parameter `d` recovers `L` as a rigidified line bundle exactly
+when `d = a`, provided the map on classes at the test scheme is injective. -/
+theorem eq_iff_nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundle
+    {T : Over S} (hι : Function.Injective (incl.app (op T)))
+    {L : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)} {a : T ⟶ P}
+    (ha : Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_pullback_map f x₀ hx₀ a) (hP.universalRigidifiedLineBundle incl)) L))
+    (d : T ⟶ P) :
+    d = a ↔ Nonempty (RigidifiedIso
+      (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ d)
+        (hP.universalRigidifiedLineBundle incl)) L) := by
+  have ha' := RigidifiedLineBundleClass.mk_eq_mk_iff.mpr ha
+  have hc : RigidifiedLineBundleClass.mk L ∈ Set.range (incl.app (op T)) :=
+    ⟨hP.homEquiv a, (hP.mk_pullback_universalRigidifiedLineBundle incl a).symm.trans ha'⟩
+  have hu := hP.existsUnique_mk_pullback_universalRigidifiedLineBundle_eq incl hι hc
+  exact ⟨fun h ↦ h.symm ▸ ha, fun hd ↦ hu.unique
+    (RigidifiedLineBundleClass.mk_eq_mk_iff.mpr hd) ha'⟩
+
 end
 
 end CategoryTheory.Functor.RepresentableBy

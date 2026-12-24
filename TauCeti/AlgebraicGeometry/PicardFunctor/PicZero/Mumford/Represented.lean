@@ -149,18 +149,9 @@ theorem eq_mumfordPicardZeroMorphism_iff (d : G ⟶ P) :
       Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
         (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) d)
         hP.rigidifiedPicardZeroUniversalBundle) (mumfordRigidifiedLineBundle L)) := by
-  have hM :=
-    nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle_mumfordPicardZeroMorphism
-      hP hc
-  constructor
-  · rintro rfl
-    exact hM
-  · intro hIso
-    have hclasses := (RigidifiedLineBundleClass.mk_eq_mk_iff.mpr hIso).trans
-      (RigidifiedLineBundleClass.mk_eq_mk_iff.mpr hM).symm
-    rw [mk_pullback_rigidifiedPicardZeroUniversalBundle,
-      mk_pullback_rigidifiedPicardZeroUniversalBundle] at hclasses
-    exact hP.homEquiv'.injective (rigidifiedPicardZeroFunctorι_app_injective G (op G) hclasses)
+  exact hP.eq_iff_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle
+    (nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle_mumfordPicardZeroMorphism
+      hP hc) d
 
 end
 
