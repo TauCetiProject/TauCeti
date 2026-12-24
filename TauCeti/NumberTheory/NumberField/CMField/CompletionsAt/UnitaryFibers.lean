@@ -113,13 +113,6 @@ theorem continuous_unitaryToFibers (hJ' : ∀ i, J.map (restrictTo (fiber_subset
     Continuous (unitaryToFibers hJ') :=
   continuous_pi fun i ↦ continuous_unitaryRestrict (fiber_subset V blk i) (hJ' i)
 
-/-- Two matrices over `E_V` agree when their restrictions to all the fibres agree. -/
-theorem matrix_ext_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
-    {M M' : Matrix m m (CompletionsAt E V)}
-    (h : ∀ i, M.map (restrictTo (fiber_subset V blk i)) =
-      M'.map (restrictTo (fiber_subset V blk i))) : M = M' :=
-  Matrix.ext fun a b ↦ (eq_iff_restrictTo_fibers hblk).2 fun i ↦ congrFun (congrFun (h i) a) b
-
 /-- A matrix over `E_V` is integral exactly when its restrictions to the fibres are. -/
 theorem mem_matrix_integers_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*} [Fintype m]
     [DecidableEq m] {M : Matrix m m (CompletionsAt E V)} :

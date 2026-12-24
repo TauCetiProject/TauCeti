@@ -54,7 +54,8 @@ def piContinuousMulEquiv (e : R ≃+* ∀ i, S i) (hc : Continuous e) (hc' : Con
         (Units.continuous_coe_inv.comp (continuous_subtypeVal.comp
           (continuous_apply i))).matrix_elem a b
       refine (hc'.comp (continuous_pi h_inv)).congr fun u ↦ ?_
-      exact (coe_piEquiv_symm_apply he hJ u⁻¹ a b).symm.trans (by rw [map_inv]; rfl)
+      simpa only [Function.comp_apply, Pi.inv_apply, map_inv, Subgroup.coe_inv,
+        MulEquiv.invFun_eq_symm] using (coe_piEquiv_symm_apply he hJ u⁻¹ a b).symm
 
 /-- As a function, `piContinuousMulEquiv` is `piEquiv`. -/
 @[simp]

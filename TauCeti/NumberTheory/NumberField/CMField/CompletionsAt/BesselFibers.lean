@@ -101,18 +101,12 @@ theorem mem_besselU_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w)
     x ∈ besselU ϱ T ↔
       ∀ i, unitaryToFibers (map_restrictTo_splitGram hT') x i ∈
         besselU ϱ (T' i) := by
-  simp only [mem_besselU_iff_forall_le, coe_unitaryToFibers_apply]
-  constructor
-  · intro h i a b hab
-    rw [h a b hab, Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
-  · intro h a b hab
-    refine (eq_iff_restrictTo_fibers hblk).2 fun i ↦ ?_
-    have h' : restrictTo (fiber_subset V blk i)
-        (((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)) a b) =
-        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) a b :=
-      h i a b hab
+  refine ⟨fun h i ↦ ?_, fun h ↦ (mem_besselU_iff_forall_le _ _).2 fun a b hab ↦
+    (eq_iff_restrictTo_fibers hblk).2 fun i ↦ ?_⟩
+  · rw [mem_besselU, ← map_restrictTo_coe (map_restrictTo_splitGram hT')]
+    exact ((mem_besselU _ _).1 h).map _
+  · have h' := (mem_besselU_iff_forall_le _ _).1 (h i) a b hab
+    rw [coe_unitaryToFibers_apply] at h'
     rw [h', Matrix.one_apply, Matrix.one_apply]
     split_ifs <;> simp
 

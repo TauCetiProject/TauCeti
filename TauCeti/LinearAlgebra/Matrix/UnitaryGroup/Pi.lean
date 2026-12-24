@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # Unitary groups over a ring isomorphic to a product of rings
@@ -46,20 +47,18 @@ theorem mem_unitaryGroupOf_iff_forall_piEquiv {e : R ≃+* ∀ i, S i}
       ∀ i, GeneralLinearGroup.piEquiv S (GeneralLinearGroup.mapEquiv n e g) i ∈
         unitaryGroupOf (J' i) := by
   let f (i : ι) : R →+* S i := (Pi.evalRingHom S i).comp e.toRingHom
-  -- The equation for the component at `i` is the image under `f i` of the equation for `g`.
-  have h_map (i : ι) : (star (g : Matrix n n R) * J * g).map (f i) =
-      star ((GeneralLinearGroup.map (f i) g : GL n (S i)) : Matrix n n (S i)) * J' i *
-        (GeneralLinearGroup.map (f i) g : GL n (S i)) := by
-    rw [Matrix.map_mul, Matrix.map_mul, star_eq_conjTranspose, conjTranspose_map _ (he · i),
-      ← star_eq_conjTranspose, ← hJ, GeneralLinearGroup.val_map_apply]
-    rfl
+  have hf (i : ι) (r : R) : f i r = e r i := by simp [f]
+  have hf_star (i : ι) (r : R) : f i (star r) = star (f i r) := by simp only [hf, he]
+  have hJf (i : ι) : J.map (f i) = J' i := by simp only [← hJ, ← hf]
   simp only [GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map]
-  refine ⟨fun hg i ↦ ?_, fun hg ↦ mem_unitaryGroupOf_iff.2 ?_⟩
-  · rw [mem_unitaryGroupOf_iff, ← h_map, mem_unitaryGroupOf_iff.1 hg]
-    exact hJ i
-  · refine Matrix.ext fun a b ↦ e.injective (funext fun i ↦ ?_)
-    exact congrFun (congrFun ((h_map i).trans ((mem_unitaryGroupOf_iff.1 (hg i)).trans
-      (hJ i).symm)) a) b
+  refine ⟨fun hg i ↦ ?_, fun hg ↦ mem_unitaryGroupOf_iff.2 <|
+    ext_of_map_injective_family (fun i ↦ f i) (fun a b hab ↦ e.injective <| funext fun i ↦ by
+      simpa only [hf] using congrFun hab i) fun i ↦ ?_⟩
+  · rw [← hJf]
+    exact map_mem_unitaryGroupOf (hf_star i) hg
+  · rw [star_eq_conjTranspose, ← conjTranspose_map_mul_mul (hf_star i), hJf,
+      ← GeneralLinearGroup.val_map_apply, ← star_eq_conjTranspose]
+    exact mem_unitaryGroupOf_iff.1 (hg i)
 
 namespace unitaryGroupOf
 
