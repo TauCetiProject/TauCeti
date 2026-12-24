@@ -314,10 +314,9 @@ theorem exists_valuationSubring_eq_finiteValueSubring {Z : CommRingCat.{u} ⥤ T
   · simp [denominator, ht]
   · -- `φ` is local, and `t⁻¹` is not a unit of `V` when `t ∉ V`
     have h_nonunit : ¬IsUnit (V.denominator (algebraMap P q.ResidueField t)) := by
-      intro h
-      have h1 := (V.valuation_eq_one_iff _).1 h
-      rw [ValuationSubring.coe_denominator_of_notMem V ht, map_inv₀, inv_eq_one] at h1
-      exact ht ((V.valuation_le_one_iff _).1 h1.le)
+      rw [← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
+        ← ValuationSubring.coe_mem_nonunits_iff, ValuationSubring.coe_denominator_of_notMem V ht]
+      exact V.inv_mem_nonunits_iff.2 (.inr ht)
     simp only [ValuationSubring.mem_toSubring, ht, iff_false]
     intro h
     have h2 :

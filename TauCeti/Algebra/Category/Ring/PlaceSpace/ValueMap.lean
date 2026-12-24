@@ -376,14 +376,12 @@ theorem bijective_valueMap {ξ : Z.obj (CommRingCat.of P)}
       -- the naturality square of `valueMap` at `loc`; `coyoneda` acts by postcomposition
       rw [show y = U.toFunctor.map loc x from rfl, NatTrans.naturality_apply]
       rfl
-    -- unfold `x₀`, `y` and `U.toFunctor.map` on the underlying places: the left side is the image
-    -- of `⟦projHom j ≫ π⟧` under `σ(x)` and then `loc`
-    change (placeSpace Z α z).map loc ((placeSpace Z α z).map ((valueMap Z α z q J B).app C x)
-      (Quotient.mk _ (projHom j ≫ π))) = y.val
-    rw [placeSpace_map_mk, placeSpace_map_mk, hy, ← h1, h2]
-    simp only [Category.assoc]
-    -- the two sides differ only in that `j` is unfolded to the place `(q, V)` on the right
-    rfl
+    -- the left side is the image of `x₀`, the class of `projHom j ≫ π`, under `σ(x)` and then `loc`
+    have hx₀ : x₀.val = Quotient.mk (placeSpaceSetoid Z α z R) (projHom j ≫ π) := rfl
+    rw [← Subfunctor.toFunctor_map_val U loc x, Subfunctor.toFunctor_map_val,
+      ← Functor.map_comp_apply, hx₀, placeSpace_map_mk]
+    refine Eq.trans ?_ hy.symm
+    rw [← h1, h2, Category.assoc]
   · -- the image of `x₀` under `φ` has the values `π ≫ φ`, and `π` is surjective
     have h_comp : π ≫ (valueMap Z α z q J B).app C (U.toFunctor.map φ x₀) = π ≫ φ :=
       h_val (φ := π ≫ φ) rfl

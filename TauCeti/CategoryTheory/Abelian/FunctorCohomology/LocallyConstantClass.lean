@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TestRing
 
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Corepresentable
+
 /-!
 # The class in `H⁰` of a locally constant function
 
@@ -56,31 +58,15 @@ variable (Λ : Type w) [AddCommGroup Λ]
 
 /-- The map `ℤ[Hom(R, -)|_Test] ⟶ LC_Λ` of a locally constant function `g` on `Spec R`: it sends
 the generator of `φ : R ⟶ A` to the pull-back of `g` along `Spec A → Spec R`. It is defined by the
-additive Yoneda lemma for the corepresentation of `Hom(R, -)` on rings by `R`. -/
+additive Yoneda lemma for the corepresentation of `Hom(R, -)` on rings by `R`, restricted to test
+rings (`CategoryTheory.Functor.CorepresentableBy.extComparisonValueHom`). -/
 def locallyConstantFreeHom (R : CommRingCat.{u}) :
     LocallyConstant (PrimeSpectrum R) Λ →+
       ((CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op R)) ⋙ AddCommGrpCat.free ⟶
-        locallyConstant Λ) where
-  toFun g := Functor.whiskerLeft CommRingCat.isTestRing.ι
-    (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-      (Functor.CorepresentableBy.coyoneda (op R))).freeHomAddEquiv
-        (CommRingCat.locallyConstantSpec Λ)).symm g)
-  map_zero' := by
-    rw [map_zero]
-    rfl
-  map_add' g g' := by
-    rw [map_add]
-    rfl
-
-/-- The map of `g` is the whiskering by the inclusion of test rings of the map that the
-corepresentation of `Hom(R, -)` by `R` attaches to `g`. -/
-theorem locallyConstantFreeHom_apply (R : CommRingCat.{u})
-    (g : LocallyConstant (PrimeSpectrum R) Λ) :
-    locallyConstantFreeHom Λ R g = Functor.whiskerLeft CommRingCat.isTestRing.ι
-      (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-        (Functor.CorepresentableBy.coyoneda (op R))).freeHomAddEquiv
-          (CommRingCat.locallyConstantSpec Λ)).symm g) :=
-  (rfl)
+        locallyConstant Λ) :=
+  (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+    (Functor.CorepresentableBy.coyoneda (op R))).extComparisonValueHom
+      (F := CommRingCat.locallyConstantSpec Λ) CommRingCat.isTestRing.ι (𝟙 _) (𝟙 _)
 
 /-- The map of a locally constant function `g` on `Spec R` sends the generator of `φ : R ⟶ A` to
 the pull-back of `g` along `Spec A → Spec R`. -/
@@ -88,8 +74,11 @@ theorem locallyConstantFreeHom_app_freeMk (R : CommRingCat.{u})
     (g : LocallyConstant (PrimeSpectrum R) Λ)
     {A : TestRingCat.{u}} (φ : ULift.{w} (R ⟶ A.obj)) :
     (locallyConstantFreeHom Λ R g).app A (AddCommGrpCat.freeMk φ) =
-      (CommRingCat.locallyConstantSpec Λ).map φ.down g :=
-  uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk (CommRingCat.locallyConstantSpec Λ) g φ
+      (CommRingCat.locallyConstantSpec Λ).map φ.down g := by
+  rw [AddCommGrpCat.freeMk_eq_of]
+  exact (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+    (Functor.CorepresentableBy.coyoneda (op R))).extComparisonValueHom_apply_app_of
+      (F := CommRingCat.locallyConstantSpec Λ) CommRingCat.isTestRing.ι (𝟙 _) (𝟙 _) g φ
 
 /-- For a test ring `B`, the map of `g` is the one that the corepresentation of `Hom(B, -)|_Test`
 by `B` attaches to `g`. -/
@@ -132,26 +121,12 @@ theorem cohomologyMap_locallyConstantClass {Y Y' : CommRingCat.{u} ⥤ Type (max
   congr 1
   rw [cohomologyMap_apply, Ext.mk₀_comp_mk₀]
   congr 1
-  -- whiskering by `ι` commutes with whiskering by `free` up to the associator, which is the
-  -- identity by definition
-  have hw : Functor.whiskerRight (Functor.whiskerLeft CommRingCat.isTestRing.ι
-      (uliftCoyoneda.{w}.map φ.op)) AddCommGrpCat.free = Functor.whiskerLeft
-        CommRingCat.isTestRing.ι (Functor.whiskerRight (uliftCoyoneda.{w}.map φ.op)
-          AddCommGrpCat.free) := rfl
-  rw [locallyConstantFreeHom_apply, locallyConstantFreeHom_apply, hw,
-    ← Functor.whiskerLeft_comp]
-  congr 1
-  apply ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-    (Functor.CorepresentableBy.coyoneda (op R'))).freeHomAddEquiv _).injective
-  rw [AddEquiv.apply_symm_apply, Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp
-    (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-      (Functor.CorepresentableBy.coyoneda (op R)))
-    (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-      (Functor.CorepresentableBy.coyoneda (op R'))),
-    AddEquiv.apply_symm_apply]
-  -- the left side is the map of `homEquiv.symm (Hom(φ, -) (homEquiv (𝟙 R')))`, which is
-  -- `φ ≫ 𝟙 R'`, that is `φ`, by the definition of the corepresentation by `ULift.up`
-  rfl
+  -- both maps send the generator of `ψ : R' ⟶ A` to the pull-back of `g` along `φ ≫ ψ`
+  refine NatTrans.ext (funext fun A ↦ AddCommGrpCat.free_hom_ext fun ψ ↦ ?_)
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
+    AddCommGrpCat.free_map_apply, locallyConstantFreeHom_app_freeMk,
+    locallyConstantFreeHom_app_freeMk]
+  exact congr($((CommRingCat.locallyConstantSpec Λ).map_comp φ ψ.down) g)
 
 /-- A map `q : Y ⟶ Hom(R, -)` is *acyclic* for `Λ` if the classes of the locally constant
 functions on `Spec R` are exactly `H⁰_Λ(Y)`, each once, and `Y` has no cohomology in positive
