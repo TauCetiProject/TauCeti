@@ -84,24 +84,25 @@ attribute [local instance] tensorLeftAction
 
 variable {A B}
 
+/-! The lemmas on morphisms, associators and unitors below are not `@[simp]`: the projections of
+`CategoryTheory.ObjectProperty.fullSubcategoryMonoidalLeftActionStruct` already rewrite their
+left-hand sides, to a form that no longer mentions this action. -/
+
 theorem actionObj_obj (M : (finiteProjectiveModules A).FullSubcategory)
     (X : (finiteProjectiveModules B).FullSubcategory) :
     (M ⊙ₗ X).obj = ModuleCat.of B (X.obj ⊗[A] M.obj) :=
   rfl
 
-@[simp]
 theorem actionHomRight_hom_hom (M : (finiteProjectiveModules A).FullSubcategory)
     {X Y : (finiteProjectiveModules B).FullSubcategory} (f : X ⟶ Y) :
     (M ⊴ₗ f).hom.hom = AlgebraTensorModule.rTensor A M.obj f.hom.hom :=
   rfl
 
-@[simp]
 theorem actionHomLeft_hom_hom {M N : (finiteProjectiveModules A).FullSubcategory} (f : M ⟶ N)
     (X : (finiteProjectiveModules B).FullSubcategory) :
     (f ⊵ₗ X).hom.hom = AlgebraTensorModule.lTensor B X.obj f.hom.hom :=
   rfl
 
-@[simp]
 theorem actionAssocIso_hom_hom_hom_tmul (M N : (finiteProjectiveModules A).FullSubcategory)
     (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (m : M.obj) (n : N.obj) :
     (αₗ M N X).hom.hom.hom (x ⊗ₜ[A] (m ⊗ₜ[A] n)) = (x ⊗ₜ[A] n) ⊗ₜ[A] m :=
@@ -109,7 +110,6 @@ theorem actionAssocIso_hom_hom_hom_tmul (M N : (finiteProjectiveModules A).FullS
   congr(($(ObjectProperty.monoidalLeftActionRestrict_actionAssocIso _ M N X.obj)).hom.hom
     (x ⊗ₜ[A] (m ⊗ₜ[A] n)))
 
-@[simp]
 theorem actionAssocIso_inv_hom_hom_tmul (M N : (finiteProjectiveModules A).FullSubcategory)
     (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (m : M.obj) (n : N.obj) :
     (αₗ M N X).inv.hom.hom ((x ⊗ₜ[A] n) ⊗ₜ[A] m) = x ⊗ₜ[A] (m ⊗ₜ[A] n) :=
@@ -117,7 +117,6 @@ theorem actionAssocIso_inv_hom_hom_tmul (M N : (finiteProjectiveModules A).FullS
   congr(($(ObjectProperty.monoidalLeftActionRestrict_actionAssocIso _ M N X.obj)).inv.hom
     ((x ⊗ₜ[A] n) ⊗ₜ[A] m))
 
-@[simp]
 theorem actionUnitIso_hom_hom_hom_tmul (X : (finiteProjectiveModules B).FullSubcategory)
     (x : X.obj) (a : A) :
     (λₗ[(finiteProjectiveModules A).FullSubcategory] X).hom.hom.hom (x ⊗ₜ[A] a) = a • x :=
@@ -126,7 +125,6 @@ theorem actionUnitIso_hom_hom_hom_tmul (X : (finiteProjectiveModules B).FullSubc
     (finiteProjectiveModules A) X.obj)).hom.hom (x ⊗ₜ[A] a)).trans
       (ModuleCat.actionUnitIso_hom_tmul X.obj x a)
 
-@[simp]
 theorem actionUnitIso_inv_hom_hom_apply (X : (finiteProjectiveModules B).FullSubcategory)
     (x : X.obj) :
     (λₗ[(finiteProjectiveModules A).FullSubcategory] X).inv.hom.hom x = x ⊗ₜ[A] (1 : A) :=
