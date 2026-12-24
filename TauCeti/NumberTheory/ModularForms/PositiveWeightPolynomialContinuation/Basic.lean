@@ -58,7 +58,9 @@ monodromy, the q-expansion, the differential equation and the Wronskian of this 
   subsets the components are a basis of solutions. This file does not show that the operator
   coefficients actually have a pole at the zero.
 
-Holomorphy suffices for the Wronskian and the meromorphic coefficient results. Linear
+The Wronskian and minimality results need only finite-order regularity at the evaluation point;
+for `k = 0` they need no regularity. Component annihilation needs only continuity at that point,
+and includes the zeros of `h`. Holomorphy suffices for the meromorphic coefficients. Linear
 independence and the dimension formula require only continuity and `h ≠ 0`; the local basis assumes
 nonvanishing on its connected open domain. The transformation law and translate-span inclusion
 use `SlashInvariantFormClass`; the span equality uses `ModularFormClass` and `[Γ.FiniteIndex]`.
@@ -717,16 +719,17 @@ theorem analyticOnNhd_positiveWeightOperatorCoefficient (n r : ℕ) {h : ℍ →
   generalize (↑ₕh) = H at ha hi ⊢
   fun_prop
 
-/-- For holomorphic `h`, every component `τ ^ i h(τ)`, `i ≤ k`, is annihilated by the
-order-`k + 1` operator wherever `h` does not vanish. -/
-theorem positiveWeightOperator_continuationFunction (k : ℕ) {h : ℍ → ℂ} (hh : MDiff h)
-    (i : Fin (k + 1)) (τ : ℍ) (hτ : h τ ≠ 0) :
+/-- If the complex-coordinate lift of `h` is continuous at `τ`, every component
+`τ ^ i h(τ)`, `i ≤ k`, is annihilated by the order-`k + 1` operator at `τ`.
+At a zero of `h`, no continuity is required. -/
+theorem positiveWeightOperator_continuationFunction (k : ℕ) {h : ℍ → ℂ}
+    (i : Fin (k + 1)) (τ : ℍ) (hh : h τ = 0 ∨ ContinuousAt (↑ₕh) (τ : ℂ)) :
     positiveWeightOperator k h (continuationFunction h i) (τ : ℂ) = 0 := by
-  have hdiff : DifferentiableAt ℂ (↑ₕh) (τ : ℂ) :=
-    (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hh τ.im_pos).differentiableAt
+  by_cases hτ : h τ = 0
+  · rw [positiveWeightOperator_def, comp_ofComplex, hτ, zero_mul]
   have hτ' : (↑ₕh) (τ : ℂ) ≠ 0 := by
     simpa [ofComplex_apply] using hτ
-  have hne : ∀ᶠ z in 𝓝 (τ : ℂ), (↑ₕh) z ≠ 0 := hdiff.continuousAt.eventually_ne hτ'
+  have hne : ∀ᶠ z in 𝓝 (τ : ℂ), (↑ₕh) z ≠ 0 := (hh.resolve_left hτ).eventually_ne hτ'
   have hquot :
       (fun z ↦ (↑ₕ(continuationFunction h i)) z / (↑ₕh) z) =ᶠ[𝓝 (τ : ℂ)]
         fun z ↦ z ^ (i : ℕ) := by
@@ -738,11 +741,15 @@ theorem positiveWeightOperator_continuationFunction (k : ℕ) {h : ℍ → ℂ} 
     Nat.descFactorial_eq_zero_iff_lt.mpr i.isLt]
   simp
 
-/-- For holomorphic `h`, the Wronskian of the components `h, τh, ..., τᵏh`, read in the complex
-coordinate, is `(∏ i!, i = 0..k) h ^ (k + 1)` on the upper half-plane. -/
-theorem derivWronskian_continuationFunction (k : ℕ) {h : ℍ → ℂ} (hh : MDiff h) (τ : ℍ) :
+/-- At a point where the complex-coordinate lift of `h` is `C^k`, the Wronskian of the
+components `h, τh, ..., τᵏh` is `(∏ i!, i = 0..k) h ^ (k + 1)`. For `k = 0` no regularity
+is required. -/
+theorem derivWronskian_continuationFunction (k : ℕ) {h : ℍ → ℂ} (τ : ℍ)
+    (hh : k = 0 ∨ ContDiffAt ℂ (k : ℕ) (↑ₕh) (τ : ℂ)) :
     TauCeti.derivWronskian (fun i : Fin (k + 1) ↦ ↑ₕ(continuationFunction h i)) τ =
       (∏ i : Fin (k + 1), ((i : ℕ).factorial : ℂ)) * h τ ^ (k + 1) := by
+  rcases hh with rfl | hh
+  · simp [TauCeti.derivWronskian_fin_one, continuationFunction_apply]
   have hgerm (i : Fin (k + 1)) : (↑ₕ(continuationFunction h i)) =ᶠ[𝓝 (τ : ℂ)]
       (fun w : ℂ ↦ w ^ (i : ℕ)) * (↑ₕh) := by
     filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
@@ -750,29 +757,31 @@ theorem derivWronskian_continuationFunction (k : ℕ) {h : ℍ → ℂ} (hh : MD
   rw [TauCeti.derivWronskian_eq_of_eventuallyEq hgerm,
     TauCeti.derivWronskian_mul_right (f := fun i : Fin (k + 1) ↦ fun w : ℂ ↦ w ^ (i : ℕ))
       (fun i ↦ by fun_prop)
-      (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hh τ.im_pos).contDiffAt,
+      (by simpa only [Nat.add_sub_cancel_right] using hh),
     TauCeti.derivWronskian_pow, comp_ofComplex]
 
-/-- For holomorphic `h`, the Wronskian of the components vanishes exactly at the zeros of `h`. -/
-theorem derivWronskian_continuationFunction_eq_zero_iff (k : ℕ) {h : ℍ → ℂ} (hh : MDiff h)
-    (τ : ℍ) :
+/-- With pointwise `C^k` regularity, or with `k = 0`, the Wronskian vanishes exactly
+at the zeros of `h`. -/
+theorem derivWronskian_continuationFunction_eq_zero_iff (k : ℕ) {h : ℍ → ℂ} (τ : ℍ)
+    (hh : k = 0 ∨ ContDiffAt ℂ (k : ℕ) (↑ₕh) (τ : ℂ)) :
     TauCeti.derivWronskian (fun i : Fin (k + 1) ↦ ↑ₕ(continuationFunction h i)) τ = 0 ↔
       h τ = 0 := by
-  rw [derivWronskian_continuationFunction k hh]
+  rw [derivWronskian_continuationFunction k τ hh]
   have hfactorial : (∏ i : Fin (k + 1), ((i : ℕ).factorial : ℂ)) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun i _ ↦ by exact_mod_cast Nat.factorial_ne_zero (i : ℕ)
   simp [hfactorial]
 
-/-- For holomorphic `h` and a point `τ` with `h τ ≠ 0`, no nonzero scalar differential
+/-- With pointwise `C^k` regularity (unneeded when `k = 0`) and `h τ ≠ 0`, no nonzero differential
 expression of order at most `k` annihilates all `k + 1` components at `τ`. Thus the order-`k + 1`
 operator `positiveWeightOperator` is minimal. -/
-theorem pointwiseDifferentialExpression_coefficients_eq_zero (k : ℕ) {h : ℍ → ℂ} (hh : MDiff h)
-    (τ : ℍ) (a : Fin (k + 1) → ℂ) (hτ : h τ ≠ 0)
+theorem pointwiseDifferentialExpression_coefficients_eq_zero (k : ℕ) {h : ℍ → ℂ} (τ : ℍ)
+    (hh : k = 0 ∨ ContDiffAt ℂ (k : ℕ) (↑ₕh) (τ : ℂ))
+    (a : Fin (k + 1) → ℂ) (hτ : h τ ≠ 0)
     (ha : ∀ i : Fin (k + 1), ∑ r : Fin (k + 1),
       a r * iteratedDeriv (r : ℕ) (↑ₕ(continuationFunction h i)) (τ : ℂ) = 0) :
     a = 0 :=
   TauCeti.eq_zero_of_derivWronskian_ne_zero
-    ((derivWronskian_continuationFunction_eq_zero_iff k hh τ).not.mpr hτ) ha
+    ((derivWronskian_continuationFunction_eq_zero_iff k τ hh).not.mpr hτ) ha
 
 /-- On every connected open subset `s` of the upper half-plane avoiding the zeros of `h`, every
 solution `y` of `h · D^(k+1)(y / h) = 0` with `y / h` complex-differentiable on `s` is uniquely a
