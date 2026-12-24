@@ -85,11 +85,9 @@ theorem IdealSheafData.IsEffectiveCartier.isNormalScheme_of_isReduced_subscheme
   have hq : U.property.fromSpec q ∉ I.support := fun hmem ↦ by
     have hz := (I.fromSpec_preimage_support U.property).le hmem
     exact hap (hz (hUa ▸ Ideal.mem_span_singleton_self a))
-  have := U.property.isOpenImmersion_fromSpec
-  obtain ⟨_, _⟩ := (U.property.fromSpec.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
-    q).mp (h _ hq)
-  let e := (Spec.stalkIso Γ(X, U) q).commRingCatIsoToRingEquiv
-  exact ⟨e.symm.toMulEquiv.isDomain _, .of_equiv e⟩
+  have hn := (U.property.isDomain_and_isIntegrallyClosed_stalk_iff
+    ⟨_, U.property.fromSpec_mem q⟩).mp (h _ hq)
+  rwa [U.property.primeIdealOf_fromSpec] at hn
 
 namespace Hom
 
