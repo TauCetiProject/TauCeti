@@ -139,6 +139,7 @@ theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : �
     (Eq.congr_left ((Ideal.quotientMulEquivQuotientProd_snd _ _ hc _).trans
       (Ideal.Quotient.factor_mk _ _)))
 
+include hc in
 /-- **Generators with a prescribed residue exist.** If `𝔮` and `𝔣` have coprime finite parts, every
 residue unit `u` of `𝔮` is the residue of some totally positive `α` in `𝓞 K` congruent to one modulo
 `𝔣.finitePart` and generating a nonzero ideal prime to `𝔮 * 𝔣`. -/
