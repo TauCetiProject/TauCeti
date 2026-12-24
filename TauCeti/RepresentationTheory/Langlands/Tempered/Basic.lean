@@ -11,20 +11,23 @@ public import TauCeti.GroupTheory.CrossedCocycle.MulMap
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
-# Tempered and essentially tempered parameters
+# Tempered and essentially tempered crossed cocycles
 
 Let `W` act on a topological group `G` through `α`. A homomorphism `W → G ⋊ W` over `W` is the
 same as a crossed cocycle `c : W → G`, its `G`-coordinate. For the Weil group `W` of a local field
 acting on the complex points `G` of a dual group, `G ⋊ W` is the L-group and the continuous
-crossed cocycles are the parameters `W → ᴸG`.
+crossed cocycles are the continuous L-homomorphisms `W → ᴸG`. Langlands parameters are those which
+moreover have semisimple values. The definitions and results here do not need that condition, so
+they are stated for crossed cocycles.
 
-Such a parameter is **tempered** if the values of `c` are relatively compact in `G`, and
+A crossed cocycle `c` is **tempered** if its values are relatively compact in `G`, and
 **essentially tempered** if their images are relatively compact in `G ⧸ Z(G)`. A crossed cocycle
 `a` with values in the centre can be multiplied into `c`, giving the central twist `w ↦ a w * c w`.
-A central twist has the same image in `G ⧸ Z(G)`, so every parameter with a tempered central twist
-is essentially tempered.
+A central twist has the same image in `G ⧸ Z(G)`, so every crossed cocycle with a tempered central
+twist is essentially tempered.
 
 The converse needs a complement to a compact subgroup of the centre. Suppose that there is a
 continuous equivariant homomorphism `e : G → Z(G)` with `e (e z) = e z` for `z` in the centre, such
@@ -44,10 +47,13 @@ the centre.
 * `TauCeti.CrossedCocycle.isTempered_smul_iff`,
   `TauCeti.CrossedCocycle.isEssentiallyTempered_smul_iff`: both properties are invariant under
   conjugation by an element of `G` with relatively compact orbit.
+* `TauCeti.CrossedCocycle.isTempered_smul_iff_of_finite_range`,
+  `TauCeti.CrossedCocycle.isEssentiallyTempered_smul_iff_of_finite_range`: they are invariant under
+  conjugation by `G` when `W` acts through finitely many automorphisms.
 * `TauCeti.CrossedCocycle.isTempered_centralTwist_iff`,
   `TauCeti.CrossedCocycle.isEssentiallyTempered_centralTwist_iff`: the behaviour under twists.
 * `TauCeti.CrossedCocycle.isEssentiallyTempered_of_isMulCommutative`: for commutative `G` every
-  parameter is essentially tempered.
+  crossed cocycle is essentially tempered.
 * `TauCeti.CrossedCocycle.isEssentiallyTempered_iff_exists_isTempered_centralTwist`: the
   criterion for essential temperedness.
 
@@ -69,17 +75,23 @@ variable {Γ H : Type*} [Monoid Γ] [Group H] {α : Γ →* MulAut H}
 /-! ### Central twists -/
 
 /-- The action on the centre induced by an action on a group. -/
-abbrev centerAction (α : Γ →* MulAut H) : Γ →* MulAut (Subgroup.center H) :=
+def centerAction (α : Γ →* MulAut H) : Γ →* MulAut (Subgroup.center H) :=
   (MulAut.characteristic (Subgroup.center H)).comp α
+
+/-- The action on the centre is the restriction of the action on the group. -/
+@[simp]
+theorem coe_centerAction_apply (α : Γ →* MulAut H) (γ : Γ) (z : Subgroup.center H) :
+    (centerAction α γ z : H) = α γ z := by
+  rw [centerAction, MonoidHom.comp_apply, MulAut.characteristic_apply_apply_coe]
 
 /-- The **central twist** `γ ↦ a γ * c γ` of a crossed cocycle `c` by a crossed cocycle `a` with
 values in the centre. -/
 def centralTwist (c : CrossedCocycle α) (a : CrossedCocycle (centerAction α)) :
     CrossedCocycle α :=
   c.mulMap (Subgroup.center H).subtype (fun γ z ↦ by
-    have hz := ((centerAction α γ z).property.comm (c γ)).symm
-    rw [twistAction_apply, eq_mul_inv_iff_mul_eq]
-    exact hz.symm) a
+    rw [twistAction_apply, eq_mul_inv_iff_mul_eq, subtype_apply, subtype_apply,
+      ← coe_centerAction_apply]
+    exact (centerAction α γ z).property.comm (c γ)) a
 
 variable (c : CrossedCocycle α) (a b : CrossedCocycle (centerAction α))
 
@@ -218,6 +230,19 @@ theorem isEssentiallyTempered_smul_iff {h : H}
     (h • c).IsEssentiallyTempered ↔ c.IsEssentiallyTempered := by
   refine ⟨fun hc ↦ ?_, fun hc ↦ hc.smul hh⟩
   simpa using hc.smul (h := h⁻¹) (by simpa using hh.closure_range_inv)
+
+/-- Temperedness is invariant under conjugation if the action is through finitely many
+automorphisms. -/
+theorem isTempered_smul_iff_of_finite_range (hα : (range α).Finite) (h : H) :
+    (h • c).IsTempered ↔ c.IsTempered :=
+  isTempered_smul_iff ((hα.image fun θ ↦ θ h).subset (range_comp (· h) α).subset).isCompact.closure
+
+/-- Essential temperedness is invariant under conjugation if the action is through finitely many
+automorphisms. -/
+theorem isEssentiallyTempered_smul_iff_of_finite_range (hα : (range α).Finite) (h : H) :
+    (h • c).IsEssentiallyTempered ↔ c.IsEssentiallyTempered :=
+  isEssentiallyTempered_smul_iff ((hα.image fun θ ↦ (θ h : H ⧸ Subgroup.center H)).subset
+    (range_comp (fun θ : MulAut H ↦ (θ h : H ⧸ Subgroup.center H)) α).subset).isCompact.closure
 
 /-! ### The criterion -/
 

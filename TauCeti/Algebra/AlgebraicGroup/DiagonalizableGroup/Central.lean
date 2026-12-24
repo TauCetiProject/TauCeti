@@ -9,8 +9,10 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Character
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 
 /-!
 # Central diagonalizable subgroups and the derived subgroup
@@ -43,6 +45,8 @@ centralizer ideal `BialgHom.centralizerHopfIdeal π`.
   group.
 * `BialgHom.exists_groupLike_map_eq_single_pow`: a positive power of every character of a central
   closed diagonalizable subgroup extends to a character of the ambient group.
+  `BialgHom.exists_mapGroupLike_eq_pow` states this for a subgroup given by a coordinate algebra
+  spanned by its characters.
 * `BialgHom.moduleFinite_quotient_sup_derivedDefiningIdeal`: **a central diagonalizable subgroup
   of an affine group of finite type over a field meets the derived subgroup in a finite
   subgroup.**
@@ -230,6 +234,29 @@ theorem exists_groupLike_map_eq_single_pow (π : H →ₐc[k] MonoidAlgebra k X)
   exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot π
     ((centralizerHopfIdeal_eq_bot_iff_isCentral π hπ).mpr hcentral) (V := H)
     (weightSpace_self_ne_bot_of_surjective hπ x)
+
+/-- **Every character of a central closed diagonalizable subgroup has a power extending to a
+character**, for a subgroup whose coordinate algebra `C` is spanned by its characters. This is
+`BialgHom.exists_groupLike_map_eq_single_pow`, transported along the isomorphism of `C` with the
+group algebra of its characters. -/
+theorem exists_mapGroupLike_eq_pow {C : Type*} [CommRing C] [HopfAlgebra k C] {f : H →ₐc[k] C}
+    (hf : Function.Surjective f) (hcentral : (HopfIdeal.kerOfSurjective f hf).IsCentral)
+    (hC : Submodule.span k (Set.range (GroupLike.val (R := k) (A := C))) = ⊤)
+    (ψ : GroupLike k C) :
+    ∃ n, 0 < n ∧ ∃ χ : GroupLike k H, f.mapGroupLike χ = ψ ^ n := by
+  let e := GroupLike.evaluationBialgEquiv k C hC
+  let π : H →ₐc[k] MonoidAlgebra k (GroupLike k C) := (BialgHom.ofClass e.symm).comp f
+  have hπf (h : H) : π h = e.symm (f h) := by rw [BialgHom.comp_apply, BialgHom.coe_ofClass]
+  have hπ : Function.Surjective π := by
+    rw [funext hπf]
+    exact e.symm.surjective.comp hf
+  have hker : HopfIdeal.kerOfSurjective π hπ = HopfIdeal.kerOfSurjective f hf := by
+    ext h
+    simp [hπf]
+  obtain ⟨n, hn, χ, hχ⟩ := π.exists_groupLike_map_eq_single_pow hπ (hker ▸ hcentral) ψ
+  refine ⟨n, hn, χ, GroupLike.val_injective ?_⟩
+  rw [val_mapGroupLike, ← e.apply_symm_apply (f χ), ← hπf, hχ]
+  simp [e]
 
 /-- **A central diagonalizable subgroup meets the derived subgroup in a finite subgroup**, given
 a finite-dimensional representation whose matrix coefficients generate the coordinate algebra.

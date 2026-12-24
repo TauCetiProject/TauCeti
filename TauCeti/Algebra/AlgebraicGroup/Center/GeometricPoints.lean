@@ -28,6 +28,7 @@ the `k`-points of the center with the abstract center of the group of `k`-points
   statement.
 * `TauCeti.CommHopfAlgCat.range_mapDomain_mkQuotient_centerDefiningIdeal`: the points of the
   center are the central points.
+* `TauCeti.CommHopfAlgCat.centerPointsEquiv`: the resulting isomorphism of groups.
 -/
 
 public section
@@ -89,5 +90,36 @@ theorem range_mapDomain_mkQuotient_centerDefiningIdeal [IsAlgClosed k]
     refine (AlgHom.isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_center (K := k)
       g.ofConv (fun p ↦ ?_) hx).eq_zero
     rwa [Subsingleton.elim p (AlgHom.id k k), AlgHom.id_comp]
+
+/-- **The points of the center are the center of the points.** Over an algebraically closed field,
+the group of points of the center of an affine group of finite type with reduced coordinate algebra
+is isomorphic to the center of its group of points. -/
+noncomputable def centerPointsEquiv [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{v} k)
+    [Algebra.FiniteType k H] [IsReduced H] :
+    WithConv (quotient H (centerDefiningIdeal H) →ₐ[k] k) ≃*
+      Subgroup.center (WithConv (H →ₐ[k] k)) :=
+  (MonoidHom.ofInjective (BialgHom.mapDomain_injective_of_surjective _
+    (mkQuotient_surjective H (centerDefiningIdeal H)))).trans
+      (MulEquiv.subgroupCongr (range_mapDomain_mkQuotient_centerDefiningIdeal H))
+
+/-- The equivalence `centerPointsEquiv` is the inclusion of the points of the center. -/
+@[simp]
+theorem coe_centerPointsEquiv_apply [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{v} k)
+    [Algebra.FiniteType k H] [IsReduced H]
+    (z : WithConv (quotient H (centerDefiningIdeal H) →ₐ[k] k)) :
+    (centerPointsEquiv H z : WithConv (H →ₐ[k] k)) =
+      BialgHom.mapDomain (mkQuotient H (centerDefiningIdeal H)).hom z := by
+  rw [centerPointsEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
+
+/-- The inclusion of the points of the center sends the point corresponding to a central point `z`
+to `z`. -/
+@[simp]
+theorem mapDomain_mkQuotient_centerPointsEquiv_symm [IsAlgClosed k]
+    (H : _root_.CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H]
+    (z : Subgroup.center (WithConv (H →ₐ[k] k))) :
+    BialgHom.mapDomain (mkQuotient H (centerDefiningIdeal H)).hom ((centerPointsEquiv H).symm z) =
+      (z : WithConv (H →ₐ[k] k)) := by
+  rw [← coe_centerPointsEquiv_apply, MulEquiv.apply_symm_apply]
 
 end TauCeti.CommHopfAlgCat

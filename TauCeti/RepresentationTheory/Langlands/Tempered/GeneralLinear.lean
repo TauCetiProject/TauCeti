@@ -11,14 +11,14 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Analysis.Normed.Field.ZPowers
 
 /-!
-# Tempered parameters of general linear groups
+# Tempered crossed cocycles of general linear groups
 
-For the split group `GL_n` the dual group is `GL_n(ℂ)` with trivial action, so parameters are
+For the split group `GL_n` the dual group is `GL_n(ℂ)` with trivial action, so crossed cocycles are
 homomorphisms `r : Γ → GL_n(ℂ)`. This file compares the general notions with the classical ones.
 
-* A parameter of `GL_n` is tempered exactly when it is bounded in the sense of
+* A homomorphism to `GL_n(ℂ)` is tempered exactly when it is bounded in the sense of
   `TauCeti.ClassFieldTheory.IsBoundedParameter`.
-* A parameter of `GL₁` is tempered exactly when it is unitary. It is always essentially tempered,
+* A homomorphism to `ℂˣ` is tempered exactly when it is unitary. It is always essentially tempered,
   by `TauCeti.CrossedCocycle.isEssentiallyTempered_of_isMulCommutative`.
 * If a sum of characters `χ₁ ⊕ ⋯ ⊕ χ_n` is essentially tempered, then `‖χ_i‖ = ‖χ_j‖` for all `i`
   and `j`. So `χ‖·‖^s ⊕ χ‖·‖^{-s}` is not essentially tempered for real `s ≠ 0`, and in particular
@@ -43,13 +43,13 @@ namespace TauCeti.CrossedCocycle
 
 variable {Γ : Type*} [Monoid Γ]
 
-/-- A parameter of `GL_n` is tempered exactly when it is bounded. -/
+/-- A homomorphism to `GL_n(ℂ)` is tempered exactly when it is bounded. -/
 theorem isTempered_iff_isBoundedParameter {Γ : Type*} [Group Γ] {n : ℕ}
     {c : CrossedCocycle (1 : Γ →* MulAut (GL (Fin n) ℂ))} :
     c.IsTempered ↔ ClassFieldTheory.IsBoundedParameter (equivMonoidHom c) := by
   rw [isTempered_iff, ClassFieldTheory.isBoundedParameter_iff, funext (equivMonoidHom_apply c)]
 
-/-- A parameter of `GL₁` is tempered exactly when it is unitary. -/
+/-- A homomorphism to `ℂˣ` is tempered exactly when it is unitary. -/
 theorem isTempered_iff_norm_eq_one {c : CrossedCocycle (1 : Γ →* MulAut ℂˣ)} :
     c.IsTempered ↔ ∀ γ, ‖(c γ : ℂ)‖ = 1 := by
   simpa only [isTempered_iff, funext (equivMonoidHom_apply c), equivMonoidHom_apply] using

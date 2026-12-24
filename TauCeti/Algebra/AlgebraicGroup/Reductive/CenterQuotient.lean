@@ -84,9 +84,11 @@ theorem mapGroupLike_mkQuotient_centerDefiningIdeal_injective
   have hy' : IsGroupLikeElem k y :=
     (isGroupLikeElem_map_iff_of_injective G.centerQuotientι.hom hinj).1
       (hy ▸ χ.isGroupLikeElem_val)
-  have h1 := congr(($(hG.semisimple_centerQuotient.groupLike_eq_one ⟨y, hy'⟩)).val)
+  have h1 : y = 1 := by
+    simpa only [GroupLike.val_one] using
+      congr(($(hG.semisimple_centerQuotient.groupLike_eq_one ⟨y, hy'⟩)).val)
   refine GroupLike.val_injective ?_
-  rw [← hy, show y = 1 from h1, map_one, GroupLike.val_one]
+  rw [← hy, h1, map_one, GroupLike.val_one]
 
 /-- The comparison `G_der → G^ad` is a quotient homomorphism: if `G → Q` is a quotient of a
 reductive group by its center, then its restriction `G_der → Q` to the derived subgroup is

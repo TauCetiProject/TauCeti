@@ -43,8 +43,6 @@ neighbourhood inside any given identity neighbourhood.
   contains `V * K` for an open superset `V` of `A`. Outer regularity arguments use it to thicken
   an arbitrary set to an open one.
 * `IsClosed.div_right_of_isCompact`, with its additive form `IsClosed.sub_right_of_isCompact`.
-* `IsCompact.closure_range_comp`: a continuous map preserves relative compactness of the range of
-  a family.
 * `IsCompact.closure_range_mul` and `IsCompact.closure_range_inv`, with their additive forms:
   families with relatively compact range are closed under pointwise products and inverses.
 -/
@@ -146,14 +144,6 @@ theorem IsClosed.div_right_of_isCompact {G : Type*} [TopologicalSpace G] [Group 
     IsClosed (t / s) := by
   rw [div_eq_mul_inv]
   exact ht.mul_right_of_isCompact hs.inv
-
-/-- The image under a continuous map of a family with relatively compact range has relatively
-compact range. -/
-theorem IsCompact.closure_range_comp {ι X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    [R1Space Y] {f : ι → X} (hf : IsCompact (closure (range f))) {g : X → Y}
-    (hg : Continuous g) : IsCompact (closure (range (g ∘ f))) := by
-  rw [range_comp]
-  exact (hf.image hg).closure_of_subset (image_mono subset_closure)
 
 /-- The pointwise product of two families with relatively compact range has relatively compact
 range. -/
