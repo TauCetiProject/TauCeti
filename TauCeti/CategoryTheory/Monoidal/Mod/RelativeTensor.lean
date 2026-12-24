@@ -304,6 +304,36 @@ theorem rightModTensorRegularIso_inv_app_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
   erw [actRight_one_assoc ((ofRightMod A).obj M)]
   rw [Iso.inv_hom_id_assoc]
 
+variable {V W} in
+/-- The comparison for successive relative tensor products is natural in both bimodules.
+Horizontal composition of the induced transformations is as in Mac Lane,
+*Categories for the Working Mathematician*, §II.5. -/
+@[reassoc]
+theorem rightModTensorCompIso_hom_naturality {V' : Bimod A B} {W' : Bimod B D}
+    (f : V ⟶ V') (g : W ⟶ W') :
+    NatTrans.hcomp (rightModTensorMap f) (rightModTensorMap g) ≫
+        (rightModTensorCompIso V' W').hom =
+      (rightModTensorCompIso V W).hom ≫
+        rightModTensorMap (whiskerRight f W ≫ whiskerLeft V' g) := by
+  apply NatTrans.ext
+  funext M
+  apply Mod.hom_ext
+  apply Quiver.Hom.unmop_inj
+  apply rightModTensor_hom_ext W
+  rw [← cancel_epi (rightModTensorπ V M ▷ W.X)]
+  simp only [Functor.NatTrans.hcomp_eq_whiskerRight_comp_whiskerLeft, NatTrans.comp_app,
+    Functor.whiskerRight_app, Functor.whiskerLeft_app, Mod.comp_hom', unmop_comp, Category.assoc]
+  rw [rightModTensorπ_map_hom_assoc, ← comp_whiskerRight_assoc,
+    rightModTensorπ_rightModTensorMap_app_hom, comp_whiskerRight_assoc]
+  rw [rightModTensorπ_rightModTensorMap_app_hom_assoc,
+    ← whisker_exchange_assoc (rightModTensorπ V' M) g.hom]
+  simp only [rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom,
+    rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom_assoc,
+    rightModTensorπ_rightModTensorMap_app_hom, comp_hom']
+  rw [← whiskerLeft_comp_assoc, tensorπ_whiskerRight_hom_assoc, tensorπ_whiskerLeft_hom]
+  simp only [whiskerLeft_comp, Category.assoc, associator_naturality_middle_assoc,
+    associator_naturality_right_assoc]
+
 end Composition
 
 
