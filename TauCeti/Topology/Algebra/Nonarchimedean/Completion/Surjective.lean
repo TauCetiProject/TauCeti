@@ -28,8 +28,6 @@ how completion commutes with passing to an open quotient (Bourbaki, *General Top
 ## Main results
 
 * `AddMonoidHom.isOpenMap_completion`: the induced map on completions is open.
-* `AddMonoidHom.isOpenMap_of_comp_completionMap_eq`: a homomorphism on completions is open if the
-  map induced by `f` factors through it.
 * `AddMonoidHom.surjective_completion`: it is surjective when `f` is.
 * `AddMonoidHom.ker_completion`: its kernel is the closure of the image of the kernel of `f`.
 -/
@@ -105,27 +103,6 @@ theorem isOpenMap_completion [NonarchimedeanAddGroup G] [(𝓝 (0 : G)).IsCounta
     (image_closure_image_coe_mem_nhds hf hopen
       (hV.comp_strictMono fun a b hab ↦ Nat.add_lt_add_left hab n))
     ((Set.image_mono hn).trans (Set.image_preimage_subset _ _))
-
-/-- **Openness through a factorisation.** Let `f : G → H` be a continuous open homomorphism out of a
-first-countable nonarchimedean additive group, and let `i : G → K` be any map. If the map on
-completions induced by `f` is the map induced by `i` followed by a homomorphism `g` from the
-completion of `K` to that of `H`, then `g` is open. -/
-theorem isOpenMap_of_comp_completionMap_eq [NonarchimedeanAddGroup G]
-    [(𝓝 (0 : G)).IsCountablyGenerated] {K F : Type*} [AddCommGroup K] [UniformSpace K]
-    [IsUniformAddGroup K] [FunLike F (Completion K) (Completion H)]
-    [AddMonoidHomClass F (Completion K) (Completion H)] (g : F) {i : G → K}
-    (f : G →+ H) (hf : Continuous f) (hopen : IsOpenMap f)
-    (h : ∀ w, g (Completion.map i w) = f.completion hf w) : IsOpenMap g := by
-  -- `g` kills the image of zero, so it is unchanged by translation by it.
-  have hc : g (Completion.map i 0) = 0 := by rw [h, map_zero]
-  have htr : g ∘ (Completion.map i 0 + ·) = g := funext fun x ↦ by simp [hc]
-  rw [IsTopologicalAddGroup.isOpenMap_iff_nhds_zero]
-  refine (IsTopologicalAddGroup.isOpenMap_iff_nhds_zero.mp
-    (f.isOpenMap_completion hf hopen)).trans ?_
-  rw [← funext h]
-  refine (Filter.map_map.symm.trans_le
-    (Filter.map_mono (Completion.continuous_map.tendsto 0))).trans_eq ?_
-  rw [← map_add_left_nhds_zero, Filter.map_map, htr]
 
 /-- **A continuous open surjection out of a first-countable nonarchimedean additive group induces
 a surjection on the separated completions.** -/

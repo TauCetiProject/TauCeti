@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Huber.WeightedEval.Completion
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenIdeal
 
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.FirstCountable
+import TauCeti.Topology.Algebra.Group.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Surjective
 
 /-!
@@ -453,7 +454,6 @@ theorem weightedRationalEvalHom_surjective :
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
-  have _ := isCountablyGenerated_nhds_zero_weightedPolynomials (hT := hW)
   have hopen := isOpenMap_weightedPolyEvalHom P T s S hden hW
   rw [← locUniformSpace_toTopologicalSpace P T s S hden] at hopen
   intro y
@@ -472,12 +472,14 @@ theorem isOpenMap_weightedRationalEvalHom :
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
-  have _ := isCountablyGenerated_nhds_zero_weightedPolynomials (hT := hW)
   have hopen := isOpenMap_weightedPolyEvalHom P T s S hden hW
   rw [← locUniformSpace_toTopologicalSpace P T s S hden] at hopen
-  exact AddMonoidHom.isOpenMap_of_comp_completionMap_eq _ _
-    (continuous_weightedPolyEvalHom_locUniformSpace P T s S hden hW) hopen
-    (congrFun (weightedRationalEvalHom_comp_completionMap P T s S hden hW))
+  refine AddMonoidHom.isOpenMap_of_isOpenMap_comp _ Completion.continuous_map
+    (j := Completion.map
+      (Subtype.val : weightedPolynomials (rationalWeight T s) hW → _)) ?_
+  rw [Function.comp_def, weightedRationalEvalHom_comp_completionMap P T s S hden hW]
+  exact AddMonoidHom.isOpenMap_completion _
+      (continuous_weightedPolyEvalHom_locUniformSpace P T s S hden hW) hopen
 
 /-- **The evaluation map `A⟨X⟩_{T ∪ {s}} → A⟨T/s⟩` is an open quotient map**: it presents the
 rational localisation of a Huber ring as a topological quotient of a weighted restricted

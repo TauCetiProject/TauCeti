@@ -65,7 +65,7 @@ instance isCountablyGenerated_nhds_zero_weightedRestrictedSubring
     exact ⟨V n, trivial, le_rfl⟩
 
 /-- If `𝓝 (0 : A)` is countably generated, so is `𝓝 0` in the subring `A[X]` of `A⟨X⟩_T`. -/
-theorem isCountablyGenerated_nhds_zero_weightedPolynomials
+instance isCountablyGenerated_nhds_zero_weightedPolynomials
     [(𝓝 (0 : A)).IsCountablyGenerated] {T : Fin k → Set A} {hT : IsWeightFamily T} :
     (𝓝 (0 : weightedPolynomials T hT)).IsCountablyGenerated := by
   rw [nhds_induced, ZeroMemClass.coe_zero]
