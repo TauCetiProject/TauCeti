@@ -19,10 +19,11 @@ injectivity of the inverse adjunction equivalence give a criterion for equality 
 into the action of the right adjoint.
 
 If an object `Z` has a right (left) dual, its action functor is therefore a right (left) adjoint
-(`MonoidalLeftAction.isRightAdjoint_actionLeft_of_hasRightDual`,
-`MonoidalLeftAction.isLeftAdjoint_actionLeft_of_hasLeftDual`). So over a rigid monoidal category
-every action functor preserves all limits and colimits, and the action is exact in the module
-variable.
+(`MonoidalLeftAction.isRightAdjoint_actionLeft`,
+`MonoidalLeftAction.isLeftAdjoint_actionLeft`), as for the regular action in
+`TauCeti.isRightAdjoint_tensorLeft` and `TauCeti.isLeftAdjoint_tensorLeft`. So over
+a rigid monoidal category every action functor preserves all limits and colimits, and the action
+is exact in the module variable.
 
 ## References
 
@@ -155,13 +156,13 @@ all limits and colimits; for an abelian category `M` it is exact. -/
 
 /-- If `Z` has a right dual, the action functor of `Z` is a right adjoint: it is right adjoint to
 the action functor of `Zᘁ`. -/
-instance isRightAdjoint_actionLeft_of_hasRightDual (Z : C) [HasRightDual Z] :
+instance isRightAdjoint_actionLeft (Z : C) [HasRightDual Z] :
     (actionLeft M Z).IsRightAdjoint :=
   (actionLeftAdjunction (M := M) Z Zᘁ).isRightAdjoint
 
 /-- If `Z` has a left dual, the action functor of `Z` is a left adjoint: it is left adjoint to the
 action functor of `ᘁZ`. -/
-instance isLeftAdjoint_actionLeft_of_hasLeftDual (Z : C) [HasLeftDual Z] :
+instance isLeftAdjoint_actionLeft (Z : C) [HasLeftDual Z] :
     (actionLeft M Z).IsLeftAdjoint :=
   (actionLeftAdjunction (M := M) (ᘁZ) Z).isLeftAdjoint
 
