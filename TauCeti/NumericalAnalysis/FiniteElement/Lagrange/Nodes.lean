@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Lagrange nodes on simplices
@@ -204,17 +205,8 @@ theorem range_node_one (K : Affine.Simplex R V d) :
     Set.range (K.node 1) = Set.range K.points := by
   apply Set.Subset.antisymm
   · rintro _ ⟨α, rfl⟩
-    -- A multi-index of degree one has a single nonzero entry, equal to one.
-    obtain ⟨i, hi⟩ : ∃ i, α.val i ≠ 0 := by
-      by_contra! h
-      simpa [h] using α.sum_eq
-    have hsum := (add_sum_erase univ α.val (mem_univ i)).trans α.sum_eq
-    have hj : ∀ j ∈ univ.erase i, α.val j = 0 := sum_eq_zero_iff.1 (by omega)
-    have hi1 : α.val i = 1 := by rwa [sum_eq_zero hj, add_zero] at hsum
-    refine ⟨i, ?_⟩
-    rw [node_def, sum_eq_single i (fun j _ h ↦ by simp [hj j (mem_erase.2 ⟨h, mem_univ j⟩)])
-      (by simp), hi1]
-    simp
+    obtain ⟨i, hi⟩ := Fintype.exists_eq_ite_of_sum_eq_one α.sum_eq
+    exact ⟨i, by simp [node_def, hi]⟩
   · rintro _ ⟨i, rfl⟩
     refine ⟨⟨Pi.single i 1, Finset.Nat.mem_antidiagonalTuple.2 (by simp)⟩, ?_⟩
     simp [node_def, Pi.single_apply, ite_smul]

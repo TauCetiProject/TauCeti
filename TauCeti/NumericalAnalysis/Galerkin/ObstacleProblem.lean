@@ -77,7 +77,7 @@ theorem IsObstacleSolution.norm_gradient_sub_sq_le {K Kh : Set (W1p0 mu Omega 2)
   let F : W1p0 mu Omega 2 →ₗ[ℝ] ℝ := (dirichletForcing f).toLinearMap
   have hF (z : W1p0 mu Omega 2) : F z = ⟪f, W1p.value (z : W1p mu Omega 2)⟫_ℝ :=
     dirichletForcing_apply f z
-  have h := falk_energy_error_le G J F (u := u) (uh := uh) (v := v) (vh := vh) (g := -L - f)
+  have h := G.falk_energy_error_le J F (u := u) (uh := uh) (v := v) (vh := vh) (g := -L - f)
     (fun z => by rw [hG, hG, hF, hJ]; exact hres z)
     (by rw [hG, hG, hF]; exact hu.inner_value_sub_le hv)
     (by rw [hG, hG, hF]; exact huh.inner_value_sub_le hvh)

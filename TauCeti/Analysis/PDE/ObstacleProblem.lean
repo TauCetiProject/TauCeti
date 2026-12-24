@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # The obstacle problem
@@ -25,9 +26,12 @@ subset of it, so the notion of solution is defined for an arbitrary set of compe
 
 * `TauCeti.PDE.obstacleSet`: the functions of `H¹₀(Ω)` lying above the obstacle, a convex set
   (`TauCeti.PDE.convex_obstacleSet`).
-* `TauCeti.PDE.exists_mem_obstacleSet_value_ae_eq_max`: on a bounded domain, the maximum of a
-  function of `H¹₀(Ω)` and an obstacle in `H¹(Ω) ∩ C(closure Ω)` that is nonpositive on the frontier
-  lies in it.
+* `TauCeti.PDE.mem_obstacleSet_iff_of_continuousOn`: for functions continuous on `closure Ω`, lying
+  above the obstacle means lying above it at every point of `closure Ω`.
+* `TauCeti.PDE.exists_mem_obstacleSet_value_ae_eq_max`: if the obstacle set of an obstacle in
+  `H¹(Ω)` is nonempty, it contains the maximum of the obstacle and any function of `H¹₀(Ω)`.
+* `TauCeti.PDE.obstacleSet_nonempty`: on a bounded domain, the obstacle set of an obstacle in
+  `H¹(Ω) ∩ C(closure Ω)` that is nonpositive on the frontier is nonempty.
 * `TauCeti.PDE.IsObstacleSolution`: solutions of the variational inequality over a set.
 
 ## References
@@ -66,40 +70,72 @@ theorem mem_obstacleSet {v : W1p0 mu Omega 2} :
 theorem convex_obstacleSet : Convex ℝ (obstacleSet mu Omega χ) := by
   intro v hv w hw a b ha hb hab
   rw [mem_obstacleSet] at hv hw ⊢
-  filter_upwards [hv, hw, W1p.value_add_ae (a • (v : W1p mu Omega 2)) (b • (w : W1p mu Omega 2)),
-    W1p.value_smul_ae a (v : W1p mu Omega 2), W1p.value_smul_ae b (w : W1p mu Omega 2)]
-    with x hvx hwx h h₁ h₂
-  rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul, h, Pi.add_apply, h₁, h₂,
-    Pi.smul_apply, Pi.smul_apply]
+  rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul]
+  filter_upwards [hv, hw, W1p.value_add_ae_of_ae_eq
+    (W1p.value_smul_ae_of_ae_eq a (Filter.EventuallyEq.refl _ (W1p.value (v : W1p mu Omega 2))))
+    (W1p.value_smul_ae_of_ae_eq b (Filter.EventuallyEq.refl _ (W1p.value (w : W1p mu Omega 2))))]
+    with x hvx hwx h
+  rw [h]
   exact convex_Ici (χ x) hvx hwx ha hb hab
 
-/-- **Lifting above the obstacle.** Let `Ω` be bounded, and let the obstacle `χ` be continuous on
-`closure Ω`, nonpositive on `frontier Ω` and represent an element of `H¹(Ω)`. Then for every
-`w ∈ H¹₀(Ω)` the function `max w χ` belongs to `H¹₀(Ω)`, and it lies above the obstacle. In
-particular the obstacle problem has competitors. -/
-theorem exists_mem_obstacleSet_value_ae_eq_max
-    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+/-- **The obstacle condition for continuous functions.** If the obstacle `χ` and a representative
+`g` of `u ∈ H¹₀(Ω)` are continuous on `closure Ω`, then `u` lies above the obstacle if and only if
+`χ ≤ g` at every point of `closure Ω`. -/
+theorem mem_obstacleSet_iff_of_continuousOn {g : EuclideanSpace ℝ ι → ℝ}
     (hχ : ContinuousOn χ (closure (Omega : Set (EuclideanSpace ℝ ι))))
-    (hχ0 : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)), χ x ≤ 0) {G : W1p mu Omega 2}
-    (hG : W1p.value G =ᵐ[mu.restrict Omega] χ) (w : W1p0 mu Omega 2) :
+    (hg : ContinuousOn g (closure (Omega : Set (EuclideanSpace ℝ ι)))) {u : W1p0 mu Omega 2}
+    (hug : W1p.value (u : W1p mu Omega 2) =ᵐ[mu.restrict Omega] g) :
+    u ∈ obstacleSet mu Omega χ ↔ ∀ x ∈ closure (Omega : Set (EuclideanSpace ℝ ι)), χ x ≤ g x := by
+  rw [mem_obstacleSet]
+  refine ⟨fun hu => le_on_closure (ContinuousOn.le_of_ae_le (μ := mu) Omega.isOpen
+    (hχ.mono subset_closure) (hg.mono subset_closure) ?_) hχ hg, fun h => ?_⟩
+  · filter_upwards [hu, hug] with x hx hgx
+    exact hgx ▸ hx
+  · filter_upwards [hug, ae_restrict_mem Omega.isOpen.measurableSet] with x hgx hx
+    exact hgx ▸ h x (subset_closure hx)
+
+/-- **Lifting above the obstacle.** Let the obstacle `χ` represent an element of `H¹(Ω)`, and
+suppose that some function of `H¹₀(Ω)` lies above it. Then for every `w ∈ H¹₀(Ω)` the function
+`max w χ` belongs to `H¹₀(Ω)`, and it lies above the obstacle. -/
+theorem exists_mem_obstacleSet_value_ae_eq_max (hne : (obstacleSet mu Omega χ).Nonempty)
+    {G : W1p mu Omega 2} (hG : W1p.value G =ᵐ[mu.restrict Omega] χ) (w : W1p0 mu Omega 2) :
     ∃ v ∈ obstacleSet mu Omega χ, W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
       fun x => max (W1p.value (w : W1p mu Omega 2) x) (χ x) := by
-  -- `max w χ = w + (χ - w)⁺`.
-  have hP := W1p.posPart_add_mem_w1p0Submodule (p := 2) (by norm_num) hb (-w).property hχ hχ0 hG
-  set P := W1p.posPart (p := 2) (by norm_num) (-(w : W1p mu Omega 2) + G)
+  obtain ⟨u, hu⟩ := hne
+  -- `max w χ = w + (χ - w)⁺`, and `χ - w` lies below `u - w ∈ H¹₀(Ω)`.
+  have hP : W1p.posPart (p := 2) (by norm_num) (G - (w : W1p mu Omega 2)) ∈
+      w1p0Submodule mu Omega 2 := by
+    refine W1p.posPart_sub_mem_w1p0Submodule_of_le _ (w - u).property ?_
+    filter_upwards [hG, mem_obstacleSet.1 hu] with x hx hux
+    exact hx ▸ hux
+  set P := W1p.posPart (p := 2) (by norm_num) (G - (w : W1p mu Omega 2))
   have hval : W1p.value ((w + ⟨P, hP⟩ : W1p0 mu Omega 2) : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
       fun x => max (W1p.value (w : W1p mu Omega 2) x) (χ x) := by
     rw [Submodule.coe_add]
     filter_upwards [W1p.value_add_ae (w : W1p mu Omega 2) P,
-      Lp.coeFn_posPart (W1p.value (-(w : W1p mu Omega 2) + G)),
-      W1p.value_add_ae (-(w : W1p mu Omega 2)) G, W1p.value_neg_ae (w : W1p mu Omega 2), hG]
-      with x h₁ h₂ h₃ h₄ h₅
-    rw [h₁, Pi.add_apply, W1p.value_posPart, h₂, h₃, Pi.add_apply, h₄, Pi.neg_apply, h₅,
-      ← max_add_add_left, add_zero, add_neg_cancel_left, max_comm]
+      Lp.coeFn_posPart (W1p.value (G - (w : W1p mu Omega 2))),
+      W1p.value_sub_ae G (w : W1p mu Omega 2), hG] with x h₁ h₂ h₃ h₄
+    rw [h₁, Pi.add_apply, W1p.value_posPart, h₂, h₃, Pi.sub_apply, h₄, ← max_add_add_left,
+      add_zero, add_sub_cancel, max_comm]
   refine ⟨_, ?_, hval⟩
   rw [mem_obstacleSet]
   filter_upwards [hval] with x hx
   exact hx ▸ le_max_right _ _
+
+/-- **The obstacle problem has competitors.** If `Ω` is bounded and the obstacle `χ` is continuous
+on `closure Ω`, nonpositive on `frontier Ω` and represents an element of `H¹(Ω)`, then some function
+of `H¹₀(Ω)` lies above it, for instance its positive part. -/
+theorem obstacleSet_nonempty (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hχ : ContinuousOn χ (closure (Omega : Set (EuclideanSpace ℝ ι))))
+    (hχ0 : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)), χ x ≤ 0) {G : W1p mu Omega 2}
+    (hG : W1p.value G =ᵐ[mu.restrict Omega] χ) : (obstacleSet mu Omega χ).Nonempty := by
+  have hP := W1p.posPart_add_mem_w1p0Submodule (p := 2) (by norm_num) hb (zero_mem _) hχ hχ0 hG
+  rw [zero_add] at hP
+  refine ⟨⟨_, hP⟩, ?_⟩
+  rw [mem_obstacleSet]
+  filter_upwards [Lp.coeFn_posPart (W1p.value G), hG] with x h₁ h₂
+  rw [W1p.value_posPart, h₁, h₂]
+  exact le_max_left _ _
 
 /-! ### Solutions of the variational inequality -/
 

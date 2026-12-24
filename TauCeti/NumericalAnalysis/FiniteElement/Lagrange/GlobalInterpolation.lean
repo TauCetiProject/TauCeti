@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 
 /-!
@@ -43,39 +41,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {d : ℕ} [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-omit [Fact (1 ≤ p)] in
-/-- Bounds between two `Lᵖ` classes on the cells of a mesh, with one constant, give the bound on the
-open mesh domain. -/
-private theorem norm_le_mul_norm_of_forall_cellOpen (M : SimplicialMesh d) {E F : Type*}
-    [NormedAddCommGroup E] [NormedAddCommGroup F]
-    {f : Lp E p (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
-    {g : Lp F p (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))} {c : ℝ}
-    (hc : 0 ≤ c)
-    (h : ∀ i, eLpNorm f p (volume.restrict ((M.cell i).cellOpen : Set _)) ≤
-      ENNReal.ofReal c * eLpNorm g p (volume.restrict ((M.cell i).cellOpen : Set _))) :
-    ‖f‖ ≤ c * ‖g‖ := by
-  have hbound : eLpNorm f p (volume.restrict M.domainOpens) ≤
-      ENNReal.ofReal c * eLpNorm g p (volume.restrict M.domainOpens) := by
-    have hm := M.restrict_domainOpens.trans M.restrict_domain
-    -- Rewrite only the measure of each seminorm, keeping the representatives fixed.
-    simp only [hm]
-    refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun i => ?_
-    rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-      ← (M.cell i).coe_cellOpen]
-    exact h i
-  rw [Lp.norm_def, Lp.norm_def, ← ENNReal.toReal_ofReal hc, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _)) hbound
-
-/-- A norm bound `‖f'‖ ≤ c ‖g'‖` between `Lᵖ` classes on a smaller set, read off for the functions
-`f` and `g` they restrict. -/
-private theorem eLpNorm_le_of_norm_le_of_ae_eq {α E F : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure α} {f : α → E} {g : α → F}
-    {f' : Lp E p μ} {g' : Lp F p μ} (hf : f' =ᵐ[μ] f) (hg : g' =ᵐ[μ] g) {c : ℝ} (hc : 0 ≤ c)
-    (h : ‖f'‖ ≤ c * ‖g'‖) : eLpNorm f p μ ≤ ENNReal.ofReal c * eLpNorm g p μ := by
-  rw [← eLpNorm_congr_ae hf, ← eLpNorm_congr_ae hg, ← Lp.eNorm_def, ← Lp.eNorm_def,
-    ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul hc]
-  exact ENNReal.ofReal_le_ofReal h
 
 /-- **Interpolation error on the mesh domain.** Let `1 ≤ k`, `s ≤ k`, `1 ≤ p ≤ ∞`, and let
 `d < (s + 1) p`, or `p = 1` and `d ≤ s + 1`. For every real `σ` there is `C ≥ 0` such that for every
@@ -118,23 +83,22 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le_of_eqOn_globalNodes (�
       (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) hDv)).symm
   rw [Wkp.seminorm_succ_self_apply]
   constructor
-  · refine norm_le_mul_norm_of_forall_cellOpen M (by positivity) fun i => ?_
+  · refine M.norm_le_mul_norm_of_forall_cellOpen (by positivity) fun i => ?_
     obtain ⟨e, he, heb⟩ := hC₀M M hM u f v hf hu hv hvf i
     rw [Wkp.seminorm_zero_apply, ← Wkp.value_firstOrder, hrep i he, Wkp.seminorm_succ_self_apply,
       Nat.sub_zero] at heb
-    refine eLpNorm_le_of_norm_le_of_ae_eq (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) D)
-      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) (by positivity)
-      (heb.trans ?_)
+    refine Lp.eLpNorm_le_mul_eLpNorm_of_norm_le
+      (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) D)
+      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) (heb.trans ?_)
     gcongr
     exacts [pow_nonneg (M.cell i).cellDiam_nonneg _, le_max_left _ _, (M.cell i).cellDiam_nonneg,
       hdiam i]
-  · refine norm_le_mul_norm_of_forall_cellOpen M (by positivity) fun i => ?_
+  · refine M.norm_le_mul_norm_of_forall_cellOpen (by positivity) fun i => ?_
     obtain ⟨e, he, heb⟩ := hC₁M M hM u f v hf hu hv hvf i
     rw [Wkp.seminorm_one_apply, hrep i he, Wkp.seminorm_succ_self_apply, Nat.add_sub_cancel] at heb
-    refine eLpNorm_le_of_norm_le_of_ae_eq
+    refine Lp.eLpNorm_le_mul_eLpNorm_of_norm_le
       (W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) D)
-      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) (by positivity)
-      (heb.trans ?_)
+      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) (heb.trans ?_)
     gcongr
     exacts [pow_nonneg (M.cell i).cellDiam_nonneg _, le_max_right _ _, (M.cell i).cellDiam_nonneg,
       hdiam i]

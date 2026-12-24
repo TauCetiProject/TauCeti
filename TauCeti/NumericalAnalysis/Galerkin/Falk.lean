@@ -30,10 +30,11 @@ for `A` also allow `α = 0`, where `‖A‖² / (2 α) = 0` and they hold trivia
 * `TauCeti.falk_error_le_of_abs_residual_le`: Falk's estimate with the residual bounded by an
   arbitrary function `ρ`.
 * `TauCeti.falk_obstacle_error_le`: Falk's estimate, with the residual measured in the dual norm.
-* `TauCeti.falk_obstacle_error_le_of_pivot`: if `A u - f = ⟪g, J ·⟫` for a bounded linear map
-  `J : V → H` into a real inner product space, the residual terms are measured in `H`.
-* `TauCeti.falk_energy_error_le`: the same estimate for a form `⟪G ·, G ·⟫` in the seminorm
-  `‖G ·‖`, for an arbitrary linear functional `f`. No Poincaré-type inequality enters.
+* `TauCeti.falk_obstacle_error_le_of_pivot`: if `A u - f = ⟪g, J ·⟫` for a linear map `J : V → H`
+  into a real inner product space, the residual terms are measured in `H`. Neither `f` nor `J` need
+  be bounded.
+* `LinearMap.falk_energy_error_le`: the same estimate for a form `⟪G ·, G ·⟫` in the seminorm
+  `‖G ·‖`. No Poincaré-type inequality enters.
 
 ## References
 
@@ -72,8 +73,9 @@ theorem falk_error_le_of_abs_residual_le (A : V →L[ℝ] StrongDual ℝ V) (f :
   set e := u - uh
   set d := u - vh
   let r : V →ₗ[ℝ] ℝ := A u - f
-  have hr (w : V) : r w = A u w - f w := rfl
-  replace hρ (w : V) : |r w| ≤ ρ w := hρ w
+  have hr (w : V) : r w = A u w - f w := by
+    rw [LinearMap.sub_apply, ContinuousLinearMap.coe_coe]
+  replace hρ (w : V) : |r w| ≤ ρ w := (hr w).symm ▸ hρ w
   have hrv : 0 ≤ r (v - u) := by
     rw [hr, sub_nonneg]
     exact hsol
@@ -113,17 +115,20 @@ theorem falk_obstacle_error_le (A : V →L[ℝ] StrongDual ℝ V) (f : StrongDua
       ‖A u - f‖ * (‖uh - v‖ + ‖u - vh‖) + ‖A‖ ^ 2 / (2 * α) * ‖u - vh‖ ^ 2 := by
   rw [mul_add]
   exact falk_error_le_of_abs_residual_le A f hα hcoerce (ρ := fun w ↦ ‖A u - f‖ * ‖w‖)
-    (fun w ↦ (A u - f).le_opNorm w) (hsol v hv) (hdisc vh hvh)
+    (fun w ↦ by
+      rw [ContinuousLinearMap.coe_coe, ← sub_apply, ← Real.norm_eq_abs]
+      exact (A u - f).le_opNorm w) (hsol v hv) (hdisc vh hvh)
 
 /-- **Falk's estimate with a pivot space**: if the residual `A u - f` is represented as
-`w ↦ ⟪g, J w⟫` by some `g ∈ H` through a bounded linear map `J : V → H` into a real seminormed
+`w ↦ ⟪g, J w⟫` by some `g ∈ H` through a linear map `J : V → H` into a real seminormed
 inner product space, the residual terms are measured in `H`:
 `(α / 2) ‖u - u_h‖² ≤ ‖g‖ (‖J (u_h - v)‖ + ‖J (u - v_h)‖) + (‖A‖² / (2 α)) ‖u - v_h‖²`,
-for a coercive bounded form `A` with constant `α ≥ 0` (trivial for `α = 0`). -/
+for a coercive bounded form `A` with constant `α ≥ 0` (trivial for `α = 0`). Neither the linear
+functional `f` nor `J` need be bounded. -/
 theorem falk_obstacle_error_le_of_pivot {H : Type*} [SeminormedAddCommGroup H]
-    [InnerProductSpace ℝ H] (A : V →L[ℝ] StrongDual ℝ V) (f : StrongDual ℝ V) {α : ℝ}
-    (hα : 0 ≤ α) (hcoerce : ∀ v, α * ‖v‖ ^ 2 ≤ A v v) (J : V →L[ℝ] H) (K Kh : Set V) {u uh : V}
-    {g : H} (hg : ∀ w, (A u - f) w = ⟪g, J w⟫_ℝ)
+    [InnerProductSpace ℝ H] (A : V →L[ℝ] StrongDual ℝ V) (f : V →ₗ[ℝ] ℝ) {α : ℝ}
+    (hα : 0 ≤ α) (hcoerce : ∀ v, α * ‖v‖ ^ 2 ≤ A v v) (J : V →ₗ[ℝ] H) (K Kh : Set V) {u uh : V}
+    {g : H} (hg : ∀ w, A u w - f w = ⟪g, J w⟫_ℝ)
     (hsol : ∀ v ∈ K, f (v - u) ≤ A u (v - u))
     (hdisc : ∀ v ∈ Kh, f (v - uh) ≤ A uh (v - uh))
     {v vh : V} (hv : v ∈ K) (hvh : vh ∈ Kh) :
@@ -131,8 +136,11 @@ theorem falk_obstacle_error_le_of_pivot {H : Type*} [SeminormedAddCommGroup H]
       ‖g‖ * (‖J (uh - v)‖ + ‖J (u - vh)‖) + ‖A‖ ^ 2 / (2 * α) * ‖u - vh‖ ^ 2 := by
   rw [mul_add]
   exact falk_error_le_of_abs_residual_le A f hα hcoerce (ρ := fun w ↦ ‖g‖ * ‖J w‖)
-    (fun w ↦ (congrArg abs (hg w)).trans_le (abs_real_inner_le_norm g (J w))) (hsol v hv)
-    (hdisc vh hvh)
+    (fun w ↦ by rw [hg]; exact abs_real_inner_le_norm g (J w)) (hsol v hv) (hdisc vh hvh)
+
+end TauCeti
+
+namespace LinearMap
 
 /-- **Falk's estimate in an energy seminorm.** Let `G : X → E` and `J : X → H` be linear maps from
 a real vector space into real seminormed inner product spaces, and let `f` be a linear functional on
@@ -153,18 +161,20 @@ theorem falk_energy_error_le {X E H : Type*} [AddCommGroup X] [Module ℝ X]
   let : NormedSpace ℝ X := .induced ℝ X E G
   have hnorm (w : X) : ‖w‖ = ‖G w‖ := rfl
   let A : X →L[ℝ] StrongDual ℝ X := LinearMap.mkContinuous₂
-    ((innerₛₗ ℝ).compl₁₂ G G) 1 fun x y ↦ by
+    ((innerₗ E).compl₁₂ G G) 1 fun x y ↦ by
       rw [one_mul, LinearMap.compl₁₂_apply, hnorm, hnorm]
       exact norm_inner_le_norm (𝕜 := ℝ) (G x) (G y)
-  have hA (x y : X) : A x y = ⟪G x, G y⟫_ℝ := rfl
+  have hA (x y : X) : A x y = ⟪G x, G y⟫_ℝ := by
+    simp only [A, LinearMap.mkContinuous₂_apply, LinearMap.compl₁₂_apply, innerₗ_apply_apply]
   have hA1 : ‖A‖ ≤ 1 := LinearMap.mkContinuous₂_norm_le _ zero_le_one _
-  have h := falk_error_le_of_abs_residual_le A f zero_le_one
-    (fun w ↦ by rw [hA, real_inner_self_eq_norm_sq, one_mul, hnorm])
-    (ρ := fun w ↦ ‖g‖ * ‖J w‖)
-    (fun w ↦ by rw [hA, hg]; exact abs_real_inner_le_norm g (J w)) hsol hdisc
+  -- Only the competitors `v` and `v_h` are tested.
+  have h := TauCeti.falk_obstacle_error_le_of_pivot A f zero_le_one
+    (fun w ↦ by rw [hA, real_inner_self_eq_norm_sq, one_mul, hnorm]) J {v} {vh}
+    (fun w ↦ by rw [hA, hg]) (Set.forall_mem_singleton.2 (by rwa [hA]))
+    (Set.forall_mem_singleton.2 (by rwa [hA])) (Set.mem_singleton v) (Set.mem_singleton vh)
   have hA2 : ‖A‖ ^ 2 * ‖u - vh‖ ^ 2 ≤ ‖u - vh‖ ^ 2 :=
     mul_le_of_le_one_left (sq_nonneg _) (pow_le_one₀ (ContinuousLinearMap.opNorm_nonneg A) hA1)
   rw [← hnorm, ← hnorm]
   linarith
 
-end TauCeti
+end LinearMap

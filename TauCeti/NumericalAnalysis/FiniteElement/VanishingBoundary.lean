@@ -9,13 +9,10 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
-import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.Wkp.ContinuousRepresentative.Boundary
-import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
-import TauCeti.NumericalAnalysis.FiniteElement.Cell
 
 /-!
 # Continuous representatives with zero boundary values on a mesh
@@ -42,6 +39,13 @@ the extensions of all cells containing `x` vanish at `x`.
 
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
   Springer, 2008, Sections 1.6 and 4.4.
+* [Tau Ceti PR #66631](https://github.com/TauCetiProject/TauCeti/pull/66631), whose
+  `HasConnectedStars.exists_continuousOn_domain_eqOn` glues continuous extensions from the cells of
+  a mesh with connected stars, and whose `SharesFacet.closedInterior_inter_subset_closure` is the
+  density statement used there. `TauCeti.SimplicialMesh.continuousOn_indicator_domainOpens` compares
+  the extensions across shared facets in the same way. It does not assume connected stars: there the
+  extensions agree along chains joining any two cells of a star, here they vanish along a chain to a
+  boundary facet, by the zero boundary values.
 -/
 
 public section
@@ -78,10 +82,8 @@ theorem continuousOn_indicator_domainOpens [NeZero d] {M : SimplicialMesh d}
   have hstep {a b : Fin M.numCells} (hab : M.SharesFacet a b) {x : EuclideanSpace ℝ (Fin d)}
       (hxa : x ∈ (M.cell a).closedInterior) (hxb : x ∈ (M.cell b).closedInterior)
       (h0 : g b x = 0) : g a x = 0 := by
-    have hcard := (M.sharesFacet_iff_card_inter a b).1 hab
-    rw [← ncard_coe_finset, Finset.coe_inter, M.coe_cellVertices, M.coe_cellVertices] at hcard
-    obtain ⟨j, hj⟩ :=
-      (M.cell a).exists_range_faceOpposite_points_eq_of_ncard_eq inter_subset_left hcard
+    obtain ⟨j, hj⟩ := (M.cell a).exists_range_faceOpposite_points_eq_of_ncard_eq
+      inter_subset_left ((M.sharesFacet_iff_ncard_inter a b).1 hab)
     have hF : (M.cell a).closedInterior ∩ (M.cell b).closedInterior =
         ((M.cell a).faceOpposite j).closedInterior := by
       rw [M.conforming a b, ← hj, Affine.Simplex.convexHull_eq_closedInterior]
@@ -127,14 +129,10 @@ private theorem exists_continuousOn_closedInterior_eqOn_cellOpen (M : Simplicial
     (fun z hz => (M.cell i).convex_cellOpen.starConvex ((M.cell i).ball_subset_cellOpen hspan hz))
     hkp (Wkp.restrictL hle k u)
   rw [(M.cell i).closure_cellOpen ((M.cell i).cellOpen_nonempty hspan)] at hg
-  refine ⟨g, hg, Measure.eqOn_open_of_ae_eq (μ := volume) ?_ (M.cell i).cellOpen.isOpen
-    ((Wkp.continuousOn_preciseRepresentative_of_card_lt_mul hkp u).mono hle)
-    (hg.mono (M.cell i).cellOpen_subset_closedInterior)⟩
-  have h₁ := ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hle)
-    (Wkp.ae_eq_preciseRepresentative k u)
-  exact (Filter.EventuallyEq.symm h₁).trans <| (Wkp.value_restrictL_ae hle k u).symm.trans <|
-    (Wkp.ae_eq_preciseRepresentative k _).trans <|
-      hgf.symm.aeEq_restrict (M.cell i).cellOpen.isOpen.measurableSet
+  -- The precise representative is local, so restriction to the open cell does not change it there.
+  exact ⟨g, hg, fun x hx => (MeasureTheory.preciseRepresentative_congr_ae_nhds
+    ((M.cell i).cellOpen.isOpen.mem_nhds hx) (Wkp.value_restrictL_ae hle k u).symm).trans
+      (hgf hx).symm⟩
 
 /-- A function continuous on a closed cell and representing there a function of `W^{1,p}_0` of the
 open mesh domain vanishes on the facets of the cell contained in the frontier of the region: it
@@ -214,14 +212,10 @@ theorem exists_continuousOn_domain_eqOn_zero_frontier (M : SimplicialMesh d) {p 
       (measure_mono M.domainOpens_subset_domain))
   have : Fact ((1 : ℝ≥0∞) ≤ (d + 1 : ℕ)) := ⟨by exact_mod_cast d.succ_pos⟩
   have hval := Wkp.value_ofExponentLEL_ae (p := (d + 1 : ℕ)) le_top (s + 1) u
-  have hfirst : Wkp.firstOrder s (Wkp.ofExponentLEL (p := (d + 1 : ℕ)) le_top (s + 1) u) =
-      W1p.ofExponentLE le_top (Wkp.firstOrder s u) := by
-    refine W1p.ext_value_ae ?_
-    rwa [Wkp.value_firstOrder, W1p.coeFn_value_ofExponentLE, Wkp.value_firstOrder]
   obtain ⟨f, hf, hf0, huf⟩ := M.exists_continuousOn_domain_eqOn_zero_frontier_of_ne_top
     (ENNReal.natCast_ne_top (d + 1))
     (.inl (by exact_mod_cast (by nlinarith : d < (s + 1) * (d + 1))))
-    (hfirst ▸ W1p.ofExponentLE_mem_w1p0Submodule le_top hu)
+    (Wkp.firstOrder_ofExponentLEL_mem_w1p0Submodule le_top hu)
   exact ⟨f, hf, hf0, hval.symm.trans huf⟩
 
 end TauCeti.SimplicialMesh

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.ObstacleProblem
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.GlobalInterpolation
 import TauCeti.NumericalAnalysis.FiniteElement.VanishingBoundary
@@ -24,8 +23,8 @@ functions with zero boundary values that lie above `χ` at the vertices of the m
 (`TauCeti.discreteObstacleSet`). Such a function may lie below `χ` inside a cell, so the
 approximation is not conforming.
 
-If the solution `u` and the obstacle belong to `H²(Ω)`, the error is of first order in the energy
-norm (`TauCeti.exists_obstacle_P1_rate`):
+If the solution `u` and the obstacle `χ` belong to `H²(Ω)` and `χ` is continuous on `closure Ω`, the
+error is of first order in the energy norm (`TauCeti.exists_obstacle_P1_rate`):
 
 `‖∇(u - u_h)‖² ≤ C h² ((‖f‖ + |u|_{2,2}) (|χ|_{2,2} + |u|_{2,2}) + |u|_{2,2}²)`,
 
@@ -78,28 +77,8 @@ theorem convex_discreteObstacleSet {Ω : Opens (EuclideanSpace ℝ (Fin d))} {M 
   refine ⟨a • v' + b • w', add_mem (Submodule.smul_mem _ a hv') (Submodule.smul_mem _ b hw'), ?_,
     fun i l => convex_Ici (χ ((M.cell i).points l)) (hv i l) (hw i l) ha hb hab⟩
   rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul]
-  filter_upwards [hvv', hww',
-    W1p.value_add_ae (a • (v : W1p volume Ω 2)) (b • (w : W1p volume Ω 2)),
-    W1p.value_smul_ae a (v : W1p volume Ω 2), W1p.value_smul_ae b (w : W1p volume Ω 2)]
-    with x h₁ h₂ h h₃ h₄
-  rw [h, Pi.add_apply, h₃, h₄, Pi.add_apply, Pi.smul_apply, Pi.smul_apply, h₁, h₂, Pi.smul_apply,
-    Pi.smul_apply]
-
-/-- An obstacle continuous on the mesh region that lies below a function of `H¹₀` almost everywhere
-lies below every continuous representative of it on the whole mesh region. -/
-private theorem le_of_mem_obstacleSet {M : SimplicialMesh d} {χ g : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hχ : ContinuousOn χ M.domain) {u : W1p0 volume M.domainOpens 2}
-    (hu : u ∈ obstacleSet volume M.domainOpens χ) (hg : ContinuousOn g M.domain)
-    (hug : W1p.value (u : W1p volume M.domainOpens 2) =ᵐ[volume.restrict M.domainOpens] g)
-    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ M.domain) : χ x ≤ g x := by
-  have hmin : ContinuousOn (fun x => min (χ x) (g x)) M.domain := hχ.inf hg
-  have hΩ : EqOn (fun x => min (χ x) (g x)) χ M.domainOpens := by
-    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ M.domainOpens.isOpen
-      (hmin.mono M.domainOpens_subset_domain) (hχ.mono M.domainOpens_subset_domain)
-    filter_upwards [mem_obstacleSet.1 hu, hug] with x h₁ h₂
-    exact min_eq_left (h₂ ▸ h₁)
-  exact min_eq_left_iff.1 <|
-    hΩ.of_subset_closure hmin hχ M.domainOpens_subset_domain M.closure_domainOpens.ge hx
+  exact W1p.value_add_ae_of_ae_eq (W1p.value_smul_ae_of_ae_eq a hvv')
+    (W1p.value_smul_ae_of_ae_eq b hww')
 
 /-- **The nodal interpolant is a discrete competitor.** Let `g` be continuous on the mesh region,
 zero on its frontier and above the obstacle `χ`. Then the piecewise linear nodal interpolant of `g`
@@ -119,13 +98,13 @@ private theorem exists_mem_discreteObstacleSet_eqOn_globalNodes {M : SimplicialM
   rw [hvg (M.points_mem_globalNodes_one i a)]
   exact hχg _ (M.closedInterior_subset_domain i ((M.cell i).point_mem_closedInterior a))
 
-/-- **Lifting a discrete function above the obstacle.** Let the obstacle `χ` be continuous on the
-mesh region, nonpositive on its frontier and represent `G ∈ H¹`, and let `X ∈ H¹` be represented by
-its piecewise linear nodal interpolant. For `u_h` in the discrete obstacle set there is `v ∈ H¹₀`
+/-- **Lifting a discrete function above the obstacle.** Let the obstacle `χ` represent `G ∈ H¹` and
+lie below some function of `H¹₀`, and let `X ∈ H¹` be represented by its piecewise linear nodal
+interpolant. For `u_h` in the discrete obstacle set there is `v ∈ H¹₀`
 above the obstacle, namely `max u_h χ`, with `‖u_h - v‖ ≤ ‖G - X‖` in `L²`. -/
 private theorem exists_mem_obstacleSet_norm_value_sub_le {M : SimplicialMesh d}
-    {χ x' : EuclideanSpace ℝ (Fin d) → ℝ} (hχ : ContinuousOn χ M.domain)
-    (hχ0 : ∀ x ∈ frontier M.domain, χ x ≤ 0) {G X : W1p volume M.domainOpens 2}
+    {χ x' : EuclideanSpace ℝ (Fin d) → ℝ} (hne : (obstacleSet volume M.domainOpens χ).Nonempty)
+    {G X : W1p volume M.domainOpens 2}
     (hG : W1p.value G =ᵐ[volume.restrict M.domainOpens] χ) (hx' : x' ∈ M.lagrangeSpace 1)
     (hxχ : EqOn x' χ (M.globalNodes 1))
     (hX : W1p.value X =ᵐ[volume.restrict M.domainOpens] x') {uh : W1p0 volume M.domainOpens 2}
@@ -134,10 +113,7 @@ private theorem exists_mem_obstacleSet_norm_value_sub_le {M : SimplicialMesh d}
       ‖W1p.value ((uh : W1p volume M.domainOpens 2) - (v : W1p volume M.domainOpens 2))‖ ≤
         ‖W1p.value (G - X)‖ := by
   obtain ⟨w, hw, huw, hχw⟩ := huh
-  obtain ⟨v, hv, hvmax⟩ := exists_mem_obstacleSet_value_ae_eq_max
-    (M.isCompact_domain.isBounded.subset M.domainOpens_subset_domain)
-    (by rwa [M.closure_domainOpens])
-    (by rwa [M.coe_domainOpens, M.frontier_interior_domain]) hG uh
+  obtain ⟨v, hv, hvmax⟩ := exists_mem_obstacleSet_value_ae_eq_max hne hG uh
   refine ⟨v, hv, Lp.norm_le_norm_of_ae_le ?_⟩
   filter_upwards [hvmax, huw, hG, hX, W1p.value_sub_ae G X,
     W1p.value_sub_ae (uh : W1p volume M.domainOpens 2) (v : W1p volume M.domainOpens 2),
@@ -147,11 +123,8 @@ private theorem exists_mem_obstacleSet_norm_value_sub_le {M : SimplicialMesh d}
     (fun i a => (hxχ (M.points_mem_globalNodes_one i a)).trans_le (hχw i a))
     (M.domainOpens_subset_domain hx)
   rw [h₅, h₆, Pi.sub_apply, Pi.sub_apply, h₁, h₂, h₃, h₄, Real.norm_eq_abs, Real.norm_eq_abs]
-  rcases le_total (w x) (χ x) with h | h
-  · rw [max_eq_right h, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h)]
-    exact (sub_le_sub_left hle _).trans (le_abs_self _)
-  · rw [max_eq_left h, sub_self, abs_zero]
-    exact abs_nonneg _
+  simpa only [max_eq_right hle, max_comm, abs_sub_comm] using
+    abs_max_sub_max_le_abs (χ x) (x' x) (w x)
 
 /-- Collecting the interpolation bounds in Falk's estimate into one constant. -/
 private theorem falk_bound_le {C h A S X e₀ e₁ e₂ n : ℝ} (hC : 0 ≤ C) (hA : 0 ≤ A) (hS : 0 ≤ S)
@@ -201,20 +174,21 @@ theorem exists_obstacle_P1_rate [NeZero d] (hd : d ≤ 3) (σ : ℝ) :
   have hshape (i) : ((T n).cell i).cellDiam ≤ σ * ((T n).cell i).cellInball := by
     rw [Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def]
     exact isShapeRegular_iff.1 hσ n i
-  rw [(T n).closure_domainOpens] at hχ
   -- `v_h` is the nodal interpolant of `u`.
   obtain ⟨g, hg, hg0, hwg⟩ := (T n).exists_continuousOn_domain_eqOn_zero_frontier
     hsob (u := w) (hw ▸ u.property)
-  have hχg (x) (hx : x ∈ (T n).domain) : χ x ≤ g x :=
-    le_of_mem_obstacleSet hχ hu.mem hg (by rwa [← hw, Wkp.value_firstOrder]) hx
+  have hχg : ∀ x ∈ (T n).domain, χ x ≤ g x := by
+    rw [← (T n).closure_domainOpens] at hg ⊢
+    exact (mem_obstacleSet_iff_of_continuousOn hχ hg
+      (by rwa [← hw, Wkp.value_firstOrder])).1 hu.mem
+  rw [(T n).closure_domainOpens] at hχ
   obtain ⟨V, hVmem, v', hv', hv'g, hV⟩ :=
     exists_mem_discreteObstacleSet_eqOn_globalNodes hg0 hχg
   obtain ⟨hV₀, hV₁⟩ := hCM (T n) hshape w g v' hg hwg hv' hv'g V hV
   -- `v` is the maximum of `u_h` and the obstacle.
   obtain ⟨x', hx', hx'χ⟩ := (T n).exists_mem_lagrangeSpace_eqOn_nodes one_pos χ
   obtain ⟨X, hX, -⟩ := (T n).exists_W1p_of_mem_lagrangeSpace (p := 2) hx'
-  obtain ⟨v, hv, huv⟩ := exists_mem_obstacleSet_norm_value_sub_le hχ
-    (fun x hx => (hχg x ((T n).isClosed_domain.frontier_subset hx)).trans_eq (hg0 hx))
+  obtain ⟨v, hv, huv⟩ := exists_mem_obstacleSet_norm_value_sub_le ⟨u, hu.mem⟩
     (G := Wkp.firstOrder 1 wχ) (by rwa [Wkp.value_firstOrder]) hx' hx'χ hX huh.mem
   have hX₀ := huv.trans (hCM (T n) hshape wχ χ x' hχ hwχ hx' hx'χ X hX).1
   rw [hw] at hV₀ hV₁

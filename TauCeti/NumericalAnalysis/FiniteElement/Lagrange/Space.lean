@@ -8,7 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
 # Global Lagrange finite element spaces

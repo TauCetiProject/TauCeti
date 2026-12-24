@@ -56,6 +56,11 @@ a cell.
   Springer, 2008, Section 3.3, (3.3.11).
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
   2021, Definition 8.11.
+* [Tau Ceti PR #66631](https://github.com/TauCetiProject/TauCeti/pull/66631), whose
+  `SharesFacet.closedInterior_inter_subset_closure` proves that the interior points of the region
+  are dense in the intersection of two cells sharing a facet. The density of the interior points in
+  a facet that is not a boundary facet, and the lemma on the relative interior of a facet behind it,
+  follow that argument.
 -/
 
 public section
@@ -170,6 +175,23 @@ private theorem mem_interior_cell_iff {i : Fin M.numCells} {x : EuclideanSpace �
   exact (M.cell i).mem_interior_iff_coord_pos (M.affineSpan_cell_eq_top i)
 
 /-! ### Points of the relative interior of a facet -/
+
+/-- The points of the relative interior of a facet of a cell are dense in the closed facet. -/
+private theorem mem_closure_setOf_coord_pos {i : Fin M.numCells} {j : Fin (d + 1)}
+    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ ((M.cell i).faceOpposite j).closedInterior) :
+    x ∈ closure {w | (M.bc i).coord j w = 0 ∧ ∀ l, l ≠ j → 0 < (M.bc i).coord l w} := by
+  obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
+  have hc := (M.cell i).coord_affineBasis_faceOppositeCentroid (M.affineSpan_cell_eq_top i) j
+  -- `x` lies in the closure of the open segment to the centroid of the facet, on which all
+  -- barycentric coordinates except the one of the opposite vertex are positive.
+  refine closure_mono ?_ (segment_subset_closure_openSegment
+    (left_mem_segment ℝ x ((M.cell i).faceOppositeCentroid j)))
+  rintro w ⟨a, b, ha, hb, hab, rfl⟩
+  refine ⟨?_, fun l hl => ?_⟩
+  · rw [Convex.combo_affine_apply hab, hxj, hc, ite_eq_left rfl, smul_zero, smul_zero, add_zero]
+  · rw [Convex.combo_affine_apply hab, hc, ite_eq_right hl]
+    have : (0 : ℝ) < d := Nat.cast_pos.mpr (NeZero.pos d)
+    exact add_pos_of_nonneg_of_pos (mul_nonneg ha.le (hx0 l)) (by positivity)
 
 /-- A point of the relative interior of a boundary facet lies in the frontier of the mesh region:
 near it the region is the single cell. -/
@@ -301,27 +323,15 @@ theorem closedInterior_faceOpposite_subset_closure_inter_domainOpens {i : Fin M.
   simp only [isBoundaryFacet_iff, not_forall, not_not] at h
   obtain ⟨i', hi', hF⟩ := h
   intro x hx
-  obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
-  have hc := (M.cell i).coord_affineBasis_faceOppositeCentroid (M.affineSpan_cell_eq_top i) j
-  -- `x` lies in the closure of the open segment to the centroid of the facet, on which all
-  -- barycentric coordinates except the one of the opposite vertex are positive.
-  refine closure_mono ?_ (segment_subset_closure_openSegment
-    (left_mem_segment ℝ x ((M.cell i).faceOppositeCentroid j)))
-  rintro w ⟨a, b, ha, hb, hab, rfl⟩
-  have hwj : (M.bc i).coord j (a • x + b • (M.cell i).faceOppositeCentroid j) = 0 := by
-    rw [Convex.combo_affine_apply hab, hxj, hc, ite_eq_left rfl, smul_zero, smul_zero, add_zero]
-  have hw (l : Fin (d + 1)) (hl : l ≠ j) :
-      0 < (M.bc i).coord l (a • x + b • (M.cell i).faceOppositeCentroid j) := by
-    rw [Convex.combo_affine_apply hab, hc, ite_eq_right hl]
-    have : (0 : ℝ) < d := Nat.cast_pos.mpr (NeZero.pos d)
-    exact add_pos_of_nonneg_of_pos (mul_nonneg ha.le (hx0 l)) (by positivity)
+  refine closure_mono ?_ (M.mem_closure_setOf_coord_pos hx)
+  rintro w ⟨hwj, hw⟩
   exact ⟨M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp (M.mem_cell_of_coord hwj hw), hwj⟩,
     M.coe_domainOpens ▸ interior_mono (union_subset (M.closedInterior_subset_domain i)
       (M.closedInterior_subset_domain i')) (M.mem_interior_union_of_shared hi' hF hwj hw)⟩
 
 /-- Another cell with all vertices of a facet of the cell `i` shares a facet with `i`: it does not
 have the remaining vertex, since the open cells are disjoint. -/
-private theorem sharesFacet_of_range_subset {i i' : Fin M.numCells} {j : Fin (d + 1)}
+theorem sharesFacet_of_range_faceOpposite_subset {i i' : Fin M.numCells} {j : Fin (d + 1)}
     (hi : i' ≠ i) (hF : range ((M.cell i).faceOpposite j).points ⊆ range (M.cell i').points) :
     M.SharesFacet i i' := by
   have hj : (M.cell i).points j ∉ range (M.cell i').points := fun hj => by
@@ -342,11 +352,9 @@ private theorem sharesFacet_of_range_subset {i i' : Fin M.numCells} {j : Fin (d 
       exact ⟨l, fun hlj => hj (hlj ▸ hl), rfl⟩
     · rw [Affine.Simplex.range_faceOpposite_points]
       exact image_subset_range _ _
-  classical
-  rw [sharesFacet_iff_card_inter, ← ncard_coe_finset, Finset.coe_inter, coe_cellVertices,
-    coe_cellVertices, hinter, Affine.Simplex.range_faceOpposite_points,
-    ncard_image_of_injective _ (M.cell i).independent.injective, ncard_compl, ncard_singleton,
-    Nat.card_fin, Nat.add_sub_cancel]
+  rw [sharesFacet_iff_ncard_inter, hinter,
+    ncard_range_of_injective ((M.cell i).faceOpposite j).independent.injective, Nat.card_fin,
+    Nat.sub_add_cancel NeZero.one_le]
 
 /-! ### The frontier of the mesh region -/
 
@@ -355,23 +363,9 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
     {i : Fin M.numCells} {j : Fin (d + 1)} (hb : M.IsBoundaryFacet i j) :
     ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain := by
   intro x hx
-  obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
-  -- The centroid `c` of the facet has positive coordinates off `j`, and the points of the
-  -- segment from `x` to `c` other than `x` lie in the relative interior of the facet.
-  have hc := (M.cell i).coord_affineBasis_faceOppositeCentroid (M.affineSpan_cell_eq_top i) j
-  set c := (M.cell i).faceOppositeCentroid j
-  have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap x c ε) (𝓝[>] 0) (𝓝 x) :=
-    (AffineMap.tendsto_lineMap_zero x c).mono_left nhdsWithin_le_nhds
-  refine isClosed_frontier.mem_of_tendsto hlim ?_
-  filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
-  have hcoord (l : Fin (d + 1)) : (M.bc i).coord l (AffineMap.lineMap x c ε) =
-      (1 - ε) * (M.bc i).coord l x + ε * (M.bc i).coord l c := by
-    rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring]
-  refine M.mem_frontier_of_isBoundaryFacet hb (by rw [hcoord, hxj, hc, ite_eq_left rfl]; ring)
-    fun l hl => ?_
-  rw [hcoord, hc, ite_eq_right hl]
-  have : 0 < ε * (d : ℝ)⁻¹ := mul_pos hε.1 (inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos d)))
-  nlinarith [hx0 l, hε.2]
+  refine closure_minimal ?_ isClosed_frontier (M.mem_closure_setOf_coord_pos hx)
+  rintro w ⟨hwj, hw⟩
+  exact M.mem_frontier_of_isBoundaryFacet hb hwj hw
 
 /-- The set of points of the mesh region lying on a face of codimension two of a cell, that is,
 with two vanishing barycentric coordinates in some cell containing them. -/
@@ -514,7 +508,7 @@ theorem exists_reflTransGen_isBoundaryFacet_of_mem_frontier {x : EuclideanSpace 
   obtain ⟨i', hi', hF⟩ := hb
   have hi'x := hrcell i' _ hwB (M.closedInterior_faceOpposite_subset_iff.2 hF hwf)
   exact hwF.2 (interior_mono (union_subset (hSmem ha) (hSmem (ha.tail
-    ⟨M.sharesFacet_of_range_subset hi' hF, hrcell a _ hwB hwa, hi'x⟩)))
+    ⟨M.sharesFacet_of_range_faceOpposite_subset hi' hF, hrcell a _ hwB hwa, hi'x⟩)))
     (M.mem_interior_union_of_shared hi' hF hwj hw))
 
 /-- Every frontier point of the mesh region lies in a closed boundary facet. -/
