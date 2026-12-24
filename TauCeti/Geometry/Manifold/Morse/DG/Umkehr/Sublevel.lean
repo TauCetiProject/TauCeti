@@ -26,9 +26,15 @@ to `M` relative to `W`. Conjugated by the Poincaré–Lefschetz dualities
 * `φ_! : H_k(W', ∂W'; 𝓕) → H_{k + n - n'}(W, ∂W; g^* 𝓕)`;
 * `φ_! : H_k(V'; 𝓕) → H_{k + n - n'}(V; g^* 𝓕)`.
 
-This file constructs both at the chain level, for DG local systems `𝓕`, next to the Umkehr map
+This file constructs both on the DG Morse models, for DG local systems `𝓕`, next to the Umkehr map
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom` of the closed manifolds, and proves that
-the three commute with the maps of the pair sequences.
+the three commute with the maps of the pair sequences. Every statement here is about the specified
+DG Morse complexes and their homology. The geometric readings above, and the ones in the
+docstrings below, are only the intended interpretation: identifying these DG Morse complexes with
+the homology of the pairs needs, besides regularity of the levels, twisting and continuation chain
+systems representing the trajectory and continuation spaces with orientations compatible with the
+dualities (automatic in characteristic two), and in general the dualities are twisted by the
+orientation local systems. That comparison, and the twisted versions, are not treated here.
 
 **The maps.** As for closed manifolds, the chain side carries the negatives `-f₁` and `-f₀` and the
 backward readings of the twisting chain systems. The critical points of `-f₁` below `-b`, those of
@@ -76,8 +82,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `δ_comp_shiftMap_dgMorseStrictSublevelComplexUmkehrHom`: on DG Morse homology they commute with
   the connecting maps up to the sign `(-1)^(n' - n)`.
 * `IsMorseSmale.quasiIso_dgMorseStrictSublevelComplexUmkehrHom_id`,
-  `IsMorseSmale.quasiIso_dgMorseSuperlevelComplexUmkehrHom_id`: along the identity they are
-  quasi-isomorphisms.
+  `IsMorseSmale.quasiIso_dgMorseSuperlevelComplexUmkehrHom_id`: along the identity, with equal
+  levels, they are quasi-isomorphisms when the diagonal continuation chains at the relevant critical
+  points have unit augmentation.
 
 ## References
 
@@ -147,7 +154,8 @@ conjugate of the cochain pullback relative to the sublevels
 above `a` (`dgMorseStrictSublevelPoincareLefschetzIso`). It runs from the strict sublevel DG Morse
 complex of `-f₁` at `-b`, on the critical points with `f₁ > b`, to that of `-f₀` at `-a`, on the
 critical points with `f₀ > a`, shifted by `n' - n`. For regular values this is the chain-level form
-of `H_k({f₁ ≥ b}; 𝓕) → H_{k + n - n'}({f₀ ≥ a}; g^* 𝓕)`. -/
+of `H_k({f₁ ≥ b}; 𝓕) → H_{k + n - n'}({f₀ ≥ a}; g^* 𝓕)`, under the comparison with geometric
+homology described in the module docstring. -/
 noncomputable def dgMorseStrictSublevelComplexUmkehrHom (𝓕 : DGLocalSystem Y y₀ R) :
     (hX₁.neg hf₁).dgMorseStrictSublevelComplex hf₁.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
@@ -189,7 +197,8 @@ theorem dgMorseStrictSublevelComplexUmkehrHom_def (𝓕 : DGLocalSystem Y y₀ R
 (`dgMorseSuperlevelPoincareLefschetzIso`). It runs from the superlevel DG Morse complex of `-f₁` at
 `-b`, on the critical points with `f₁ ≤ b`, to that of `-f₀` at `-a`, on the critical points with
 `f₀ ≤ a`, shifted by `n' - n`. For regular values this is the chain-level form of
-`H_k({f₁ ≤ b}, f₁⁻¹(b); 𝓕) → H_{k + n - n'}({f₀ ≤ a}, f₀⁻¹(a); g^* 𝓕)`. -/
+`H_k({f₁ ≤ b}, f₁⁻¹(b); 𝓕) → H_{k + n - n'}({f₀ ≤ a}, f₀⁻¹(a); g^* 𝓕)`, under the comparison with
+geometric homology described in the module docstring. -/
 noncomputable def dgMorseSuperlevelComplexUmkehrHom (𝓕 : DGLocalSystem Y y₀ R) :
     (hX₁.neg hf₁).dgMorseSuperlevelComplex hf₁.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
@@ -452,7 +461,8 @@ connecting map of the pair sequence of `-f₁` at `-b` followed by the Umkehr ma
 `(-1)^(n' - n)` times the Umkehr map of the sublevels relative to their boundaries followed by the
 connecting map of the pair sequence of `-f₀` at `-a`. For regular values this is the square
 `∂ ∘ φ_! = (-1)^(n' - n) φ_! ∘ ∂` between `H_*({f₁ ≤ b}, f₁⁻¹(b); 𝓕)` and
-`H_*({f₀ ≥ a}; g^* 𝓕)`. -/
+`H_*({f₀ ≥ a}; g^* 𝓕)`, under the comparison with geometric homology described in the module
+docstring. -/
 @[reassoc]
 theorem δ_comp_shiftMap_dgMorseStrictSublevelComplexUmkehrHom (𝓕 : DGLocalSystem Y y₀ R)
     (i j i' j' : ℤ) (hij : i + 1 = j) (hi : (Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E + i = i')

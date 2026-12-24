@@ -66,9 +66,12 @@ On the underlying functions both pullbacks are given by the formula for the coch
 with the sum restricted to the critical points of `f₁` on the given side of `b`
 (`twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f`,
 `twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f`). Along the identity of `M`, with
-`a = b`, they are quasi-isomorphisms like the cochain pullback itself
-(`IsMorseSmale.quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id`,
-`IsMorseSmale.quasiIso_dgMorseSublevelCochainPullbackHom_id`).
+`a = b`, they are quasi-isomorphisms like the cochain pullback itself, provided the diagonal chains
+of the continuation chain system have unit augmentation at the critical points above `a`, for the
+relative cochain pullback
+(`IsMorseSmale.quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id`), and at those at or below
+`a`, for the cochain pullback of the sublevels
+(`IsMorseSmale.quasiIso_dgMorseSublevelCochainPullbackHom_id`).
 
 Conjugated by the Poincaré–Lefschetz dualities of
 `TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Lefschetz`, these pullbacks of pairs become
@@ -98,8 +101,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f`: the pullbacks of pairs on the
   underlying functions.
 * `IsMorseSmale.quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id`,
-  `IsMorseSmale.quasiIso_dgMorseSublevelCochainPullbackHom_id`: along the identity they are
-  quasi-isomorphisms.
+  `IsMorseSmale.quasiIso_dgMorseSublevelCochainPullbackHom_id`: along the identity, with equal
+  levels, they are quasi-isomorphisms when the diagonal continuation chains at the corresponding
+  critical points have unit augmentation.
 
 ## References
 
