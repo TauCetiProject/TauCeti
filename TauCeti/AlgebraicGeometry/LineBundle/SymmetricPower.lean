@@ -179,12 +179,13 @@ theorem sectionAlgebraObjXIso_hom_naturality {S : Scheme.{u}} (f : X ⟶ S) [Qua
   dsimp only [sectionAlgebraObjXIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom,
     ObjectProperty.ι_map]
   rw [← Functor.map_comp_assoc, objTensorPowIsoSymmetricPower_hom_hom_naturality,
-    Functor.map_comp_assoc]
+    symmetricPower_map_hom]
   -- The two changes of degree in the middle cancel. The goal mixes `Symⁿ L` as an object of
   -- `InvertibleSheaf X` and of `SheafOfModules`, which agree only after unfolding, so the
   -- cancellation is an `erw` whose side goal is the identification `sectionAlgebra_obj_obj_X`.
-  erw [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  · -- `((symmetricPower X n).map φ).hom` is `Symⁿ φ.hom` by definition.
+  erw [eqToIso.hom, Functor.map_comp_assoc, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
+  · -- The two sides now agree up to the proofs inside `eqToHom` and the category instances.
     rfl
   · exact (sectionAlgebra_obj_obj_X f L n).symm
 
