@@ -359,8 +359,7 @@ theorem trivializationGenerator_freePUnitIsoUnit_trans (M : X.Modules) {U : X.Op
     trivializationGenerator M (TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ f) =
       f.hom.val.app (op (Over.mk (𝟙 U))) (1 : Γ(X, U)) := by
   rw [trivializationGenerator, trivializationCoordinate_symm_apply,
-    trivializationCoordinateIso_freePUnitIsoUnit_trans]
-  rfl
+    trivializationCoordinateIso_freePUnitIsoUnit_trans, Iso.symm_inv]
 
 /-- The chosen trivialization reads the restriction of its basis section to any open subset
 `W ≤ V` as the constant coordinate one. -/

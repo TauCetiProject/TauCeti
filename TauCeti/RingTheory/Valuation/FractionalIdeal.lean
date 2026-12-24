@@ -46,6 +46,8 @@ theorem mem_span_singleton_iff_valuation_le {x y : K} :
     x ∈ Submodule.span v.valuationSubring.toSubring {y} ↔ v x ≤ v y := by
   rw [← v.spanSingleton_le_spanSingleton_iff_valuation_le, FractionalIdeal.spanSingleton_le_iff_mem,
     FractionalIdeal.mem_spanSingleton, Submodule.mem_span_singleton]
+  -- The carrier of the valuation subring is unchanged by toSubring. Both scalar actions
+  -- are multiplication by the same element of K.
   rfl
 
 /-- Two elements span the same submodule over the valuation ring exactly when
