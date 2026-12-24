@@ -90,6 +90,16 @@ theorem urnProportion_le_one {a : ι → ℝ} (ha : ∀ j, 0 ≤ a j) (X : ℕ �
     (add_nonneg (sum_nonneg fun j _ => ha j) n.cast_nonneg)
   exact_mod_cast (card_filter_le _ _).trans (card_range n).le
 
+/-- The proportions are bounded by `(|a c| + n) / |∑ j, a j + n|`, whatever the signs of the
+weights. -/
+theorem abs_urnProportion_le (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (n : ℕ) (ω : Ω) :
+    |urnProportion a X c n ω| ≤ (|a c| + n) / |∑ j, a j + n| := by
+  rw [urnProportion_def, abs_div]
+  refine div_le_div_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
+  rw [Nat.abs_cast]
+  gcongr
+  exact (card_filter_le _ _).trans (card_range n).le
+
 /-- The proportions of all colours sum to `1`, provided the total weight `∑ j, a j + n` is
 nonzero. -/
 theorem sum_urnProportion (a : ι → ℝ) (X : ℕ → Ω → ι) {n : ℕ} (hn : ∑ j, a j + (n : ℝ) ≠ 0)
@@ -168,11 +178,8 @@ theorem integrable_urnProportion [IsFiniteMeasure μ] (a : ι → ℝ) (c : ι) 
     (hg.comp_aemeasurable (AEMeasurable.of_eval hX)).aestronglyMeasurable.congr
       (ae_of_all _ fun ω => (urnProportion_eq_of_forall_eq a c fun _ => rfl).symm)
   refine Integrable.of_bound hm ((|a c| + n) / |∑ j, a j + n|) (ae_of_all _ fun ω => ?_)
-  rw [urnProportion_def, Real.norm_eq_abs, abs_div]
-  refine div_le_div_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
-  rw [Nat.abs_cast]
-  gcongr
-  exact (card_filter_le _ _).trans (card_range n).le
+  rw [Real.norm_eq_abs]
+  exact abs_urnProportion_le a X c n ω
 
 /-- **The predictive rule of a Pólya urn.** Given the first `n` draws, the next draw has colour
 `c` with conditional probability `urnProportion a X c n = (a c + #{i < n | X i = c}) /
