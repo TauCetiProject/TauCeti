@@ -47,7 +47,9 @@ line `ℂ`, in particular, the open unit disc of characters is Gelfand-open and 
 ## Main definitions
 
 * `TauCeti.holomorphicStructureSheaf.globalSectionsHomeomorphOfFinite`: on a finite charted space,
-  point evaluation bundled as a homeomorphism `X ≃ₜ (𝒪_X(⊤) →ₐ[ℂ] ℂ)`.
+  point evaluation bundled as a homeomorphism `X ≃ₜ (𝒪_X(⊤) →ₐ[ℂ] ℂ)`. Its inverse sends a
+  character to the point at which it evaluates
+  (`TauCeti.holomorphicStructureSheaf.evalTopAlgHom_globalSectionsHomeomorphOfFinite_symm`).
 
 ## Main results
 
@@ -186,6 +188,22 @@ theorem globalSectionsHomeomorphOfFinite_apply (x : X) :
     globalSectionsHomeomorphOfFinite I X x = evalTopAlgHom I X x :=
   (rfl)
 
+/-- A character of `𝒪_X(⊤)` is evaluation at the point that `globalSectionsHomeomorphOfFinite`
+assigns to it. -/
+@[simp]
+theorem evalTopAlgHom_globalSectionsHomeomorphOfFinite_symm
+    (φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :
+    evalTopAlgHom I X ((globalSectionsHomeomorphOfFinite I X).symm φ) = φ :=
+  (globalSectionsHomeomorphOfFinite I X).apply_symm_apply φ
+
+/-- A global section takes the value `φ s` at the point that `globalSectionsHomeomorphOfFinite`
+assigns to the character `φ`. -/
+theorem apply_globalSectionsHomeomorphOfFinite_symm
+    (φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ)
+    (s : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
+    s ⟨(globalSectionsHomeomorphOfFinite I X).symm φ, trivial⟩ = φ s := by
+  rw [← evalTopAlgHom_apply, evalTopAlgHom_globalSectionsHomeomorphOfFinite_symm]
+
 /-- On a finite charted space `X`, every character `φ : 𝒪_X(⊤) →ₐ[ℂ] ℂ` is isolated by a single
 basic Zariski open set `{φ} = basicZariskiOpen s`. -/
 theorem exists_basicZariskiOpen_eq_singleton_of_finite
@@ -280,7 +298,9 @@ theorem topology_lt_zariskiTopology_of_isSteinManifold
   obtain ⟨x₀⟩ := ‹Nonempty X›
   have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
   have : PerfectSpace H := I.toHomeomorph.symm.perfectSpace
-  obtain ⟨x₁, hx₁_ne, hx₁_conn⟩ := ChartedSpace.exists_ne_mem_connectedComponent H x₀
+  have : LocallyConnectedSpace X := ChartedSpace.locallyConnectedSpace H X
+  have : PerfectSpace X := ChartedSpace.perfectSpace (H := H)
+  obtain ⟨x₁, hx₁_ne, hx₁_conn⟩ := exists_ne_mem_connectedComponent x₀
   obtain ⟨f, hf, hfx⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := I) hx₁_ne
   let s : (holomorphicStructureSheaf I X).obj.obj (op ⊤) :=
     ofContMDiff (fun x : (⊤ : Opens X) ↦ f x.val) (hf.contMDiff.comp contMDiff_subtypeVal)

@@ -9,7 +9,11 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
-# Contraction along surjections on prime spectra
+# Prime kernels and contraction along surjections on prime spectra
+
+A ring homomorphism from a commutative semiring into a nontrivial semiring without zero divisors has
+a prime kernel; `RingHom.kerPrimeSpectrum` is this kernel as a point of the prime spectrum of the
+source. Precomposing with a ring homomorphism contracts it (`RingHom.kerPrimeSpectrum_comp`).
 
 `RingHom.primeSpectrumOrderIsoZeroLocusOfSurj_apply_coe` computes Mathlib's
 `Ideal.primeSpectrumOrderIsoZeroLocusOfSurj` as contraction.
@@ -21,6 +25,33 @@ spectra if every prime is the kernel of a member of the family.
 -/
 
 public section
+
+namespace RingHom
+
+variable {A R : Type*} [CommSemiring A] [Semiring R] [Nontrivial R] [NoZeroDivisors R]
+
+/-- The kernel of a ring homomorphism `φ : A →+* R` from a commutative semiring into a nontrivial
+semiring without zero divisors, as a point of `PrimeSpectrum A`. -/
+def kerPrimeSpectrum (φ : A →+* R) : PrimeSpectrum A :=
+  ⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩
+
+/-- The prime ideal underlying `φ.kerPrimeSpectrum` is the kernel of `φ`. -/
+@[simp]
+theorem kerPrimeSpectrum_asIdeal (φ : A →+* R) : φ.kerPrimeSpectrum.asIdeal = RingHom.ker φ :=
+  (rfl)
+
+/-- An element of `A` lies in `φ.kerPrimeSpectrum` if and only if `φ` vanishes on it. -/
+theorem mem_kerPrimeSpectrum_asIdeal (φ : A →+* R) (a : A) :
+    a ∈ φ.kerPrimeSpectrum.asIdeal ↔ φ a = 0 := by
+  rw [kerPrimeSpectrum_asIdeal, RingHom.mem_ker]
+
+/-- The prime kernel of `φ.comp f` is the contraction along `f` of the prime kernel of `φ`. -/
+theorem kerPrimeSpectrum_comp {B : Type*} [CommSemiring B] (φ : A →+* R) (f : B →+* A) :
+    (φ.comp f).kerPrimeSpectrum = PrimeSpectrum.comap f φ.kerPrimeSpectrum := by
+  ext b
+  simp
+
+end RingHom
 
 /-- For a surjective ring homomorphism `f` with kernel `I`, the order isomorphism onto the
 zero locus of `I` sends each prime to its contraction along `f`. -/

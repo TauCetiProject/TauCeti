@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import TauCeti.RingTheory.Spectrum.Prime.AlgHom
+public import TauCeti.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.Algebra.Pi
 
@@ -275,27 +275,27 @@ section PrimeSpectrum
 variable {k A R : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
   [Semiring R] [Algebra k R] [Nontrivial R] [NoZeroDivisors R]
 
-/-- Pulling back `PrimeSpectrum.basicOpen a` along `kerPrimeSpectrum` recovers
+/-- Pulling back `PrimeSpectrum.basicOpen a` along the prime kernel `φ ↦ ker φ` recovers
 `basicZariskiOpen a`. -/
-theorem _root_.AlgHom.preimage_kerPrimeSpectrum_basicOpen (a : A) :
-    AlgHom.kerPrimeSpectrum (k := k) (R := R) ⁻¹'
+theorem preimage_kerPrimeSpectrum_basicOpen (a : A) :
+    (fun φ : A →ₐ[k] R ↦ (φ : A →+* R).kerPrimeSpectrum) ⁻¹'
       (PrimeSpectrum.basicOpen a : Set (PrimeSpectrum A)) =
       basicZariskiOpen a := by
   ext φ
   simp
 
 /-- Over a nontrivial semiring without zero divisors, `zariskiTopology` on `A →ₐ[k] R` for a
-commutative `k`-algebra `A` is the topology induced from `PrimeSpectrum.zariskiTopology` along
-`kerPrimeSpectrum`. -/
+commutative `k`-algebra `A` is the topology induced from `PrimeSpectrum.zariskiTopology` along the
+prime kernel `φ ↦ ker φ`. -/
 theorem zariskiTopology_eq_induced_kerPrimeSpectrum :
     (zariskiTopology : TopologicalSpace (A →ₐ[k] R)) =
-      TopologicalSpace.induced (AlgHom.kerPrimeSpectrum (k := k) (A := A) (R := R))
+      TopologicalSpace.induced (fun φ : A →ₐ[k] R ↦ (φ : A →+* R).kerPrimeSpectrum)
         PrimeSpectrum.zariskiTopology := by
   rw [PrimeSpectrum.isTopologicalBasis_basic_opens.eq_generateFrom, induced_generateFrom_eq,
     zariskiTopology_eq_generateFrom]
   congr 1
   ext U
-  simp only [mem_image, mem_range, exists_exists_eq_and, AlgHom.preimage_kerPrimeSpectrum_basicOpen]
+  simp only [mem_image, mem_range, exists_exists_eq_and, preimage_kerPrimeSpectrum_basicOpen]
 
 end PrimeSpectrum
 
@@ -332,39 +332,12 @@ theorem exists_basicZariskiOpen_pi_eq_singleton [Nontrivial R]
     (hR : ∀ e f : R, e * f = 0 → e + f = 1 → e = 0 ∨ f = 0) (φ : (ι → R) →ₐ[R] R) :
     ∃ f : ι → R, basicZariskiOpen f = {φ} := by
   classical
-  have := Fintype.ofFinite ι
-  have heval (ψ : (ι → R) →ₐ[R] R) : ∃ i, ψ = Pi.evalAlgHom R (fun _ ↦ R) i := by
-    have hentries (i : ι) : ψ (Pi.single i 1) = 0 ∨ ψ (Pi.single i 1) = 1 := by
-      have hadd : ψ (Pi.single i 1) + ψ (Function.update 1 i 0) = 1 := by
-        rw [← map_add, ← map_one ψ]
-        congr 1
-        ext j
-        obtain rfl | hj := eq_or_ne j i <;> simp [*]
-      have hmul : ψ (Pi.single i 1) * ψ (Function.update 1 i 0) = 0 := by
-        rw [← map_mul, ← map_zero ψ]
-        congr 1
-        ext j
-        obtain rfl | hj := eq_or_ne j i <;> simp [*]
-      exact (hR _ _ hmul hadd).imp id fun h ↦ by simpa [h] using hadd
-    obtain ⟨u, hu⟩ := (AlgHom.pi fun _ : Unit ↦ ψ).exists_apply_eq_comp_of_entries
-      (fun i _ ↦ hentries i)
-    exact ⟨u (), AlgHom.ext fun s ↦ hu s ()⟩
-  obtain ⟨i, rfl⟩ := heval φ
+  obtain ⟨i, rfl⟩ := φ.exists_eq_piEvalAlgHom_of_mul_eq_zero hR
   refine ⟨Pi.single i 1, Set.ext fun ψ ↦ ?_⟩
-  obtain ⟨j, rfl⟩ := heval ψ
-  simp only [mem_basicZariskiOpen_iff, Pi.evalAlgHom_apply, mem_singleton_iff]
-  constructor
-  · intro hj
-    have hji : j = i := by
-      by_contra hne
-      exact hj (Pi.single_eq_of_ne hne 1)
-    subst j
-    rfl
-  · intro h
-    have he : (Pi.single i 1 : ι → R) j = 1 := by
-      simpa only [Pi.evalAlgHom_apply, Pi.single_eq_same] using
-        DFunLike.congr_fun h (Pi.single i 1)
-    exact he.trans_ne one_ne_zero
+  obtain ⟨j, rfl⟩ := ψ.exists_eq_piEvalAlgHom_of_mul_eq_zero hR
+  rw [mem_basicZariskiOpen_iff, mem_singleton_iff, (Pi.evalAlgHom_injective R ι R).eq_iff,
+    Pi.evalAlgHom_apply, Pi.single_apply]
+  simp
 
 /-- If `1` is not the sum of two nonzero elements with product `0` in the commutative semiring `R`,
 the Zariski topology on the characters `(ι → R) →ₐ[R] R` of a finite power of `R` is the discrete

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import Mathlib.Data.Finset.DenselyOrdered
 
 /-!
 # Metric neighborhoods and subbasis of the point topology
@@ -54,14 +55,11 @@ vary. -/
 theorem hasBasis_nhds_dist_lt (φ₀ : A →ₐ[k] R) :
     (𝓝 φ₀).HasBasis (fun p : Finset A × ℝ ↦ 0 < p.2)
       (fun p ↦ {φ : A →ₐ[k] R | ∀ a ∈ p.1, dist (φ a) (φ₀ a) < p.2}) := by
-  classical
   have hdir (I : Set A) (δ : A → ℝ) (hI : I.Finite) (hδ : ∀ a ∈ I, 0 < δ a) :
       ∃ ε : ℝ, 0 < ε ∧ ∀ a ∈ I, Metric.ball (φ₀ a) ε ⊆ Metric.ball (φ₀ a) (δ a) := by
-    by_cases h : hI.toFinset.Nonempty
-    · refine ⟨_, (Finset.lt_inf'_iff h).2 fun a ha ↦ hδ a (hI.mem_toFinset.mp ha), ?_⟩
-      intro a ha
-      exact Metric.ball_subset_ball (Finset.inf'_le δ (hI.mem_toFinset.mpr ha))
-    · exact ⟨1, one_pos, fun a ha ↦ False.elim (h ⟨a, hI.mem_toFinset.mpr ha⟩)⟩
+    obtain ⟨ε, hε, h⟩ := (Set.finite_singleton (0 : ℝ)).exists_between' (hI.image δ)
+      (by simpa using hδ)
+    exact ⟨ε, hε 0 rfl, fun a ha ↦ Metric.ball_subset_ball (h _ (mem_image_of_mem δ ha)).le⟩
   rw [isEmbedding_coeFn.isInducing.nhds_eq_comap, nhds_pi]
   have h := (Filter.hasBasis_pi_same_index (fun a ↦ Metric.nhds_basis_ball) hdir).comap
     (fun φ : A →ₐ[k] R ↦ (φ : A → R))

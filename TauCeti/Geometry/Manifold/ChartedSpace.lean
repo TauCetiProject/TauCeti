@@ -222,19 +222,6 @@ theorem ChartedSpace.perfectSpace {H X : Type*} [TopologicalSpace H] [PerfectSpa
     [TopologicalSpace X] [ChartedSpace H X] : PerfectSpace X :=
   perfectSpace_iff_forall_not_isolated.2 fun x ↦ (chartAt H x).nhdsNE_neBot (mem_chart_source H x)
 
-/-- If the model space is locally connected and has no isolated points, every point of a charted
-space has another point in its connected component. -/
-theorem ChartedSpace.exists_ne_mem_connectedComponent (H : Type*) {X : Type*}
-    [TopologicalSpace H] [LocallyConnectedSpace H] [PerfectSpace H]
-    [TopologicalSpace X] [ChartedSpace H X] (x : X) :
-    ∃ y ≠ x, y ∈ connectedComponent x := by
-  have := ChartedSpace.perfectSpace (H := H) (X := X)
-  have := ChartedSpace.locallyConnectedSpace H X
-  have hx : connectedComponent x ∈ 𝓝 x :=
-    isOpen_connectedComponent.mem_nhds mem_connectedComponent
-  obtain ⟨y, hne, hconn⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin {x}ᶜ hx)
-  exact ⟨y, hne, hconn⟩
-
 /-- A charted space over a first countable space is first countable: the neighbourhoods of `x` are
 the images under the inverse of the chart at `x` of those of `chartAt H x x`. -/
 theorem ChartedSpace.firstCountableTopology {H X : Type*} [TopologicalSpace H]
