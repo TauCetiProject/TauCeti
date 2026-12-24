@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
+import Mathlib.Topology.MetricSpace.Cover
 import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.TotalVariation
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -177,40 +178,37 @@ private theorem exists_finite_rational_edist_toGHPSpace_lt [CompactSpace X] [Non
     [BorelSpace X] (μ : ProbabilityMeasure X) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ p ∈ finiteRational ∩ {p | (p.measure : Measure p.Rep).IsOpenPosMeasure},
       edist (toGHPSpace X μ) p < ε := by
-  obtain ⟨δ, hδ, hδε⟩ : ∃ δ : ℝ, 0 < δ ∧ 4 * ENNReal.ofReal δ < ε := by
-    obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := 4) (by simp) hε.ne'
-    exact ⟨δ, hδ, by simpa [mul_comm] using hδε⟩
+  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := 4) (by simp) hε.ne'
   -- A finite `δ`-net `s`, with a probability measure `ν₀` on it.
-  obtain ⟨t, -, ht, hcover⟩ := finite_cover_balls_of_compact (isCompact_univ (X := X)) hδ
+  obtain ⟨t, -, ht, hcover⟩ :=
+    Metric.exists_finite_isCover_of_isCompact hδ.ne' (isCompact_univ (X := X))
   lift t to Finset X using ht with s
-  have hs (x : X) : ∃ y ∈ s, edist x y ≤ ENNReal.ofReal δ := by
-    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcover (mem_univ x))
-    exact ⟨y, hy, (edist_lt_ofReal.2 hxy).le⟩
-  obtain ⟨ν₀, hν₀⟩ := (μ : Measure X).exists_probabilityMeasure_ghpEDist_le hs
+  obtain ⟨ν₀, hν₀⟩ := (μ : Measure X).exists_probabilityMeasure_ghpEDist_le
+    fun x ↦ hcover (mem_univ x)
   have : Nonempty s := nonempty_of_isProbabilityMeasure (ν₀ : Measure s)
   -- Rational weights `ν` on `s`, and rational distances.
   obtain ⟨ν, hν, hνq, hνδ⟩ := (ν₀ : Measure s).exists_rat_tvDist_lt hδ
   obtain ⟨ν, rfl⟩ : ∃ ν' : ProbabilityMeasure s, (ν' : Measure s) = ν :=
     ⟨ν.toProbabilityMeasure, ν.coe_toProbabilityMeasure⟩
-  obtain ⟨h, hh, hhδ⟩ := exists_rat_btwn hδ
+  obtain ⟨h, hh, hhδ⟩ := exists_rat_btwn (NNReal.coe_pos.2 hδ)
   obtain ⟨p, hp, hνp⟩ := exists_finite_rational_edist_toGHPSpace_le ν hνq hh
-  have hμν₀ : edist (toGHPSpace X μ) (toGHPSpace s ν₀) ≤ 2 * ENNReal.ofReal δ := by
+  have hμν₀ : edist (toGHPSpace X μ) (toGHPSpace s ν₀) ≤ 2 * δ := by
     rwa [edist_comm, ν₀.edist_toGHPSpace]
-  have hν₀ν : edist (toGHPSpace s ν₀) (toGHPSpace s ν) ≤ ENNReal.ofReal δ := by
+  have hν₀ν : edist (toGHPSpace s ν₀) (toGHPSpace s ν) ≤ δ := by
     rw [ν₀.edist_toGHPSpace]
     refine (ghpEDist_le_levyProkhorovEDist _ _).trans
       ((Measure.levyProkhorovEDist_le_etvDist _ _).trans ?_)
     rw [← ofReal_tvDist]
-    exact ENNReal.ofReal_le_ofReal hνδ.le
+    exact ENNReal.ofReal_le_of_le_toReal hνδ.le
   refine ⟨p, hp, lt_of_le_of_lt ?_ hδε⟩
   calc edist (toGHPSpace X μ) p
       ≤ edist (toGHPSpace X μ) (toGHPSpace s ν₀) +
           edist (toGHPSpace s ν₀) (toGHPSpace s ν) + edist (toGHPSpace s ν) p :=
         edist_triangle4 _ _ _ _
-    _ ≤ 2 * ENNReal.ofReal δ + ENNReal.ofReal δ + ENNReal.ofReal δ := by
+    _ ≤ 2 * δ + δ + δ := by
         gcongr
-        exact hνp.trans (ENNReal.ofReal_le_ofReal hhδ.le)
-    _ = 4 * ENNReal.ofReal δ := by ring
+        exact hνp.trans (ENNReal.ofReal_le_of_le_toReal hhδ.le)
+    _ = δ * 4 := by ring
 
 /-- The classes of finite metric spaces with rational distances and *positive* rational weights are
 dense. In particular the classes of the compact metric probability spaces whose measure has full

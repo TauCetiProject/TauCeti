@@ -28,18 +28,10 @@ namespace MeasureTheory.Measure
 infinite unless both measures are finite. -/
 theorem levyProkhorovEDist_le_etvDist {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
     (μ ν : Measure X) : levyProkhorovEDist μ ν ≤ etvDist μ ν := by
-  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
-  swap
-  · exact le_top.trans_eq (etvDist_of_not_isFiniteMeasure hfin).symm
-  obtain ⟨_, _⟩ := hfin
   refine levyProkhorovEDist_le_of_forall _ _ _ fun ε B hε hε' _ ↦ ?_
   have hsub : B ⊆ thickening ε.toReal B :=
     self_subset_thickening (ENNReal.toReal_pos (pos_of_gt hε).ne' hε'.ne) B
-  have hμν : (⨆ (A : Set X) (_ : MeasurableSet A), μ A - ν A) ≤ ε :=
-    (le_self_add.trans_eq etvDist_eq_iSup_sub_add_iSup_sub.symm).trans hε.le
-  have hνμ : (⨆ (A : Set X) (_ : MeasurableSet A), ν A - μ A) ≤ ε :=
-    (le_add_self.trans_eq etvDist_eq_iSup_sub_add_iSup_sub.symm).trans hε.le
-  exact ⟨(measure_le_add_of_iSup_sub_le hμν B).trans (by gcongr),
-    (measure_le_add_of_iSup_sub_le hνμ B).trans (by gcongr)⟩
+  exact ⟨B.measure_le_add_etvDist.trans (by gcongr),
+    B.measure_le_add_etvDist.trans (by rw [etvDist_comm]; gcongr)⟩
 
 end MeasureTheory.Measure
