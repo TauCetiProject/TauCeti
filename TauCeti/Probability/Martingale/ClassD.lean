@@ -51,9 +51,10 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   `TauCeti.IsClassDL.integrable_stoppedValue`.
 * `TauCeti.IsClassD.isClassDL`: class D implies class DL. The converse holds on a time domain with
   a greatest element (`TauCeti.IsClassDL.isClassD`).
-* `TauCeti.IsClassD.add`, `TauCeti.IsClassD.neg`, `TauCeti.IsClassD.sub`, and the same for class DL:
-  the two classes are closed under sums, negatives and differences. For progressive processes they
-  pass to processes with smaller norm (`TauCeti.IsClassD.mono_eNorm`) and depend only on the norm
+* `TauCeti.IsClassD.add`, `TauCeti.IsClassD.neg`, `TauCeti.IsClassD.sub`,
+  `TauCeti.IsClassD.const_smul`, and the same for class DL: the two classes are closed under sums,
+  negatives, differences and scalar multiples. For progressive processes they pass to processes with
+  smaller norm (`TauCeti.IsClassD.mono_eNorm`) and depend only on the norm
   (`TauCeti.isClassD_iff_norm`, `TauCeti.isClassDL_iff_norm`).
 * `MeasureTheory.Filtration.isStable_isClassD`, `MeasureTheory.Filtration.isStable_isClassDL`: the
   two classes are stable under stopping. Stopping a process of class DL at a bounded stopping time
@@ -223,6 +224,12 @@ protected theorem IsClassD.add (hX : IsClassD X ℱ μ) (hY : IsClassD Y ℱ μ)
     IsClassD (X + Y) ℱ μ := by
   simpa only [sub_neg_eq_add] using hX.sub hY.neg
 
+/-- A scalar multiple of a process of class D is of class D. -/
+protected theorem IsClassD.const_smul {𝕜 : Type*} [NormedRing 𝕜] [MulActionWithZero 𝕜 E]
+    [IsBoundedSMul 𝕜 E] (hX : IsClassD X ℱ μ) (c : 𝕜) : IsClassD (c • X) ℱ μ := by
+  simp only [isClassD_iff, stoppedValue_const_smul]
+  simpa only [Pi.smul_def] using hX.uniformIntegrable.const_smul c
+
 /-- The opposite of a process of class DL is of class DL. -/
 protected theorem IsClassDL.neg (hX : IsClassDL X ℱ μ) : IsClassDL (-X) ℱ μ := by
   simp only [isClassDL_iff, stoppedValue_neg]
@@ -239,6 +246,12 @@ protected theorem IsClassDL.sub (hX : IsClassDL X ℱ μ) (hY : IsClassDL Y ℱ 
 protected theorem IsClassDL.add (hX : IsClassDL X ℱ μ) (hY : IsClassDL Y ℱ μ) :
     IsClassDL (X + Y) ℱ μ := by
   simpa only [sub_neg_eq_add] using hX.sub hY.neg
+
+/-- A scalar multiple of a process of class DL is of class DL. -/
+protected theorem IsClassDL.const_smul {𝕜 : Type*} [NormedRing 𝕜] [MulActionWithZero 𝕜 E]
+    [IsBoundedSMul 𝕜 E] (hX : IsClassDL X ℱ μ) (c : 𝕜) : IsClassDL (c • X) ℱ μ := by
+  simp only [isClassDL_iff, stoppedValue_const_smul]
+  exact fun T ↦ by simpa only [Pi.smul_def] using (hX.uniformIntegrable T).const_smul c
 
 /-- A process indistinguishable from a process of class D is of class D. -/
 protected theorem IsClassD.congr (hX : IsClassD X ℱ μ) (h : ∀ᵐ ω ∂μ, ∀ t, X t ω = Y t ω) :
@@ -451,6 +464,25 @@ theorem HasLocallyIntegrableSup.locally_isClassD (hX : HasLocallyIntegrableSup X
 end Localization
 
 end TauCeti
+
+namespace MeasureTheory.Filtration
+
+open TauCeti
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
+  [NormedAddCommGroup E]
+
+/-- The class D is stable under stopping. -/
+theorem isStable_isClassD (ℱ : Filtration ι mΩ) (μ : Measure Ω) :
+    IsStable ℱ fun X : ι → Ω → E ↦ IsClassD X ℱ μ := fun _ hX _ hτ ↦
+  (hX.indicator (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥)).nullMeasurableSet).stoppedProcess hτ
+
+/-- The class DL is stable under stopping. -/
+theorem isStable_isClassDL (ℱ : Filtration ι mΩ) (μ : Measure Ω) :
+    IsStable ℱ fun X : ι → Ω → E ↦ IsClassDL X ℱ μ := fun _ hX _ hτ ↦
+  (hX.indicator (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥)).nullMeasurableSet).stoppedProcess hτ
+
+end MeasureTheory.Filtration
 
 namespace TauCeti
 

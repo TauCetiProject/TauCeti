@@ -62,8 +62,9 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
   `Lᵖ` bound;
 * `MeasureTheory.UniformIntegrable.comp` — uniform integrability passes to reindexed families;
 * `MeasureTheory.UniformIntegrable.neg`, `MeasureTheory.UniformIntegrable.sub`,
-  `MeasureTheory.UniformIntegrable.indicator` — uniform integrability, including a uniform `Lᵖ`
-  bound, passes to termwise negatives, differences and restrictions to one set;
+  `MeasureTheory.UniformIntegrable.const_smul`, `MeasureTheory.UniformIntegrable.indicator` —
+  uniform integrability, including a uniform `Lᵖ` bound, passes to termwise negatives, differences,
+  multiples by one scalar and restrictions to one set;
 * `TauCeti.uniformIntegrable_of_setIntegral_le` — over a finite measure, a family of
   nonnegative integrable real functions with uniformly small upper-tail integrals is uniformly
   integrable;
@@ -156,6 +157,21 @@ variable {α β ι : Type*} [MeasurableSpace α] [NormedAddCommGroup β] {μ : M
 /-- The termwise negative of a uniformly integrable family is uniformly integrable. -/
 protected theorem neg (hf : UniformIntegrable f p μ) : UniformIntegrable (-f) p μ :=
   ⟨hf.unifIntegrable.neg, by simpa only [Pi.neg_apply, eLpNorm_neg] using hf.iSup_eLpNorm_lt⟩
+
+/-- Multiplying every member of a uniformly integrable family by one scalar gives a uniformly
+integrable family. -/
+protected theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [MulActionWithZero 𝕜 β]
+    [IsBoundedSMul 𝕜 β] (hf : UniformIntegrable f p μ) (c : 𝕜) :
+    UniformIntegrable (c • f) p μ := by
+  refine ⟨tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [mul_zero] using
+      ENNReal.Tendsto.const_mul (a := ‖c‖ₑ) hf.unifIntegrable (.inr eNorm_ne_top))
+    (fun _ ↦ zero_le) fun ε ↦ ?_, ?_⟩
+  · simp only [ENNReal.mul_iSup]
+    exact iSup_mono fun i ↦ iSup₂_mono fun s _ ↦ eLpNorm_const_smul_le
+  · refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top (eNorm_lt_top (x := c)) hf.iSup_eLpNorm_lt)
+    rw [ENNReal.mul_iSup]
+    exact iSup_mono fun i ↦ eLpNorm_const_smul_le
 
 /-- Restricting every member of a uniformly integrable family to one null-measurable set gives a
 uniformly integrable family. -/
