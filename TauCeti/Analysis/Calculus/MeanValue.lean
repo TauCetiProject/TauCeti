@@ -372,7 +372,7 @@ end UniformContinuousOn
 
 namespace IsCompact
 
-open Metric
+open Metric Topology
 
 /-- **A first-order remainder estimate uniform over compact sets of points and parameters.** Let
 `G · u` have derivative `G' x u` at every point `x` of an open set `O`, for every parameter `u` of a
@@ -382,7 +382,7 @@ whenever `x ∈ S`, `u ∈ U` and `‖x' - x‖ < δ`. Derivatives may be taken 
 scalar field. -/
 theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y Z : Type*}
     [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [PseudoMetricSpace Z] {G : X → Z → Y}
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [TopologicalSpace Z] {G : X → Z → Y}
     {G' : X → Z → X →L[𝕜] Y} {S O : Set X} {U : Set Z} (hS : IsCompact S) (hU : IsCompact U)
     (hO : IsOpen O) (hSO : S ⊆ O) (hG : ∀ u ∈ U, ∀ x ∈ O, HasFDerivAt (G · u) (G' x u) x)
     (hG' : ContinuousOn (Function.uncurry G') (O ×ˢ U)) {c : ℝ} (hc : 0 < c) :
@@ -399,18 +399,26 @@ theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y Z : Type*}
       fun q hq ↦ ⟨hq.1, q.2.property⟩
   have hF : ∀ p ∈ S ×ˢ (univ : Set U), ContinuousAt F p := fun p hp ↦
     hFO.continuousAt ((hO.prod isOpen_univ).mem_nhds ⟨hSO hp.1, trivial⟩)
-  obtain ⟨δ, hδ, hδF⟩ := Metric.mem_uniformity_dist.1
-    ((hS.prod (isCompact_iff_isCompact_univ.1 hU)).uniformContinuousAt_of_continuousAt F hF
-      (Metric.dist_mem_uniformity hc))
+  have hFe : ∀ p ∈ S ×ˢ (univ : Set U),
+      ∀ᶠ q : X × (X × U) in 𝓝 ((0 : X), p), ‖F (q.2.1 + q.1, q.2.2) - F q.2‖ < c := by
+    intro p hp
+    have h₁ : ContinuousAt (fun q : X × (X × U) ↦ F (q.2.1 + q.1, q.2.2)) (0, p) :=
+      ContinuousAt.comp_of_eq (hF p hp) (by fun_prop) (by simp)
+    have h₂ : ContinuousAt (fun q : X × (X × U) ↦ F q.2) (0, p) :=
+      (hF p hp).comp_of_eq continuousAt_snd rfl
+    exact (h₁.sub h₂).norm (Iio_mem_nhds (by simpa using hc))
+  obtain ⟨δ, hδ, hδF⟩ := Metric.eventually_nhds_iff.1
+    ((hS.prod (isCompact_iff_isCompact_univ.1 hU)).eventually_forall_of_forall_eventually
+      (P := fun h p ↦ ‖F (p.1 + h, p.2) - F p‖ < c) hFe)
   refine ⟨min δ r, lt_min hδ hr, fun x hx u hu x' hx' ↦ ?_⟩
   have hball : ball x (min δ r) ⊆ O := fun z hz ↦
     hrO (mem_thickening_iff.2 ⟨x, hx, (mem_ball.1 hz).trans_le (min_le_right _ _)⟩)
   refine (convex_ball x (min δ r)).norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := (G · u))
     (fun z hz ↦ (hG u hu z (hball hz)).hasFDerivWithinAt) (fun z hz ↦ ?_)
     (mem_ball_self (lt_min hδ hr)) (mem_ball_iff_norm.2 hx')
-  rw [← dist_eq_norm, dist_comm]
-  refine (hδF (a := (x, ⟨u, hu⟩)) (b := (z, ⟨u, hu⟩)) ?_ ⟨hx, trivial⟩).le
-  simpa [Prod.dist_eq, dist_comm] using (mem_ball.1 hz).trans_le (min_le_left _ _)
+  have hz : dist (z - x) 0 < δ := by
+    simpa [dist_eq_norm] using (mem_ball_iff_norm.1 hz).trans_le (min_le_left _ _)
+  simpa [F] using (hδF hz (x, ⟨u, hu⟩) ⟨hx, trivial⟩).le
 
 end IsCompact
 
