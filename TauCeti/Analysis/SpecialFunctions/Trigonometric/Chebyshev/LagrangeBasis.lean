@@ -54,6 +54,9 @@ polynomial of degree at most `n` dominated by `M |U n|` at the zeros of `T (n + 
 * A. Shadrin, *Twelve proofs of the Markov inequality*, in *Approximation Theory: a volume dedicated
   to Borislav Bojanov*, Marin Drinov Academic Publishing House, Sofia, 2004, §4.1. The comparison
   with `U n` is the interpolation step of I. Schur's proof given there.
+* [Tau Ceti PR #55312](https://github.com/TauCetiProject/TauCeti/pull/55312) by Vilin97 (closed,
+  unmerged), an earlier formalization, for the plan of the comparison with `U n` at the zeros of
+  `T (n + 1)`.
 -/
 
 public section
@@ -163,14 +166,14 @@ private theorem sum_abs_eval_U_mul_eval_basis {n : ℕ} {x : ℝ} (hx : chebyshe
   simp only [abs_mul, ← mul_sum]
   congr 1
   rcases lt_or_ge x 0 with hneg | hpos
-  · rw [← abs_neg, ← sum_neg_distrib, abs_of_nonneg]
+  · rw [← abs_neg, ← sum_neg_distrib, abs_sum_of_nonneg]
     · refine sum_congr rfl fun i _ ↦ abs_of_nonpos (inv_nonpos.mpr ?_)
       linarith [(abs_lt.mp (abs_of_neg hneg ▸ hlt i)).1]
-    · refine sum_nonneg fun i _ ↦ neg_nonneg.mpr (inv_nonpos.mpr ?_)
+    · refine fun i _ ↦ neg_nonneg.mpr (inv_nonpos.mpr ?_)
       linarith [(abs_lt.mp (abs_of_neg hneg ▸ hlt i)).1]
   · have hle (i : ℕ) : 0 ≤ (x - chebyshevRoot (n + 1) i)⁻¹ :=
       inv_nonneg.mpr (sub_nonneg.mpr (abs_le.mp (abs_of_nonneg hpos ▸ (hlt i).le)).2)
-    rw [abs_of_nonneg (sum_nonneg fun i _ ↦ hle i)]
+    rw [abs_sum_of_nonneg fun i _ ↦ hle i]
     exact sum_congr rfl fun i _ ↦ abs_of_nonneg (hle i)
 
 end TauCeti

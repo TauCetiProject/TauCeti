@@ -133,7 +133,7 @@ theorem abs_chebyshevRoot_le_chebyshevRoot_zero (n i : ℕ) :
   · simp
   -- Every `chebyshevRoot n i` is a root of `T n`, hence one of the points with index below `n`.
   have hroot : chebyshevRoot n i ∈ (T ℝ n).roots := by
-    rw [mem_roots (fun h ↦ by simpa [h] using T_eval_one (R := ℝ) n)]
+    rw [mem_roots (T_ne_zero ℝ n)]
     exact eval_T_real_chebyshevRoot hn i
   rw [roots_T_real_eq_map_chebyshevRoot, Multiset.mem_map] at hroot
   obtain ⟨j, hj, hji⟩ := hroot

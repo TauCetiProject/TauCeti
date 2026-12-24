@@ -16,9 +16,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 # Real trigonometric polynomials
 
 The real trigonometric polynomial of degree at most `n` with coefficients `a` and `b` is
-`trigPoly n a b θ = ∑_{k ≤ n} (a k cos kθ + b k sin kθ)`. The class is closed under differentiation,
-under translation of the variable and under taking odd parts, and the coefficients of the results
-are given explicitly.
+`trigPoly n a b θ = ∑_{k ≤ n} (a k cos kθ + b k sin kθ)`. It is linear in the coefficients. The
+class is closed under differentiation, under translation of the variable and under taking odd parts,
+and the coefficients of the results are given explicitly.
 
 The Chebyshev polynomials translate between trigonometric and algebraic polynomials. If `p` is a
 polynomial of degree at most `n`, then `p(cos θ)` is a cosine polynomial of degree at most `n`,
@@ -30,8 +30,10 @@ at `cos θ` of a polynomial of degree less than `n`, because `U (k - 1) (cos θ)
 * `TauCeti.trigPoly`: the trigonometric polynomial `θ ↦ ∑_{k ≤ n} (a k cos kθ + b k sin kθ)`.
 * `TauCeti.trigPoly_zero_right`: without sine terms it is the cosine polynomial
   `TauCeti.cosinePolynomial n a`.
+* `TauCeti.trigPoly_add`, `TauCeti.trigPoly_smul`: linearity in the coefficients.
+* `TauCeti.trigPoly_eq_of_le`: vanishing coefficients may be added at the top.
 * `TauCeti.hasDerivAt_trigPoly`, `TauCeti.deriv_trigPoly`: its derivative.
-* `TauCeti.trigPoly_add`: its translates.
+* `TauCeti.trigPoly_apply_add`: its translates.
 * `TauCeti.trigPoly_sub_trigPoly_neg`: its odd part is its sine part.
 * `TauCeti.chebyshevProj_cos`: in the variable `x = cos θ`, Chebyshev projections are cosine
   polynomials.
@@ -69,6 +71,35 @@ theorem trigPoly_succ (n : ℕ) (a b : ℕ → ℝ) (θ : ℝ) :
       (a (n + 1) * cos ((n + 1 : ℕ) * θ) + b (n + 1) * sin ((n + 1 : ℕ) * θ)) := by
   rw [trigPoly_def, trigPoly_def, sum_range_succ]
 
+/-- Raising the degree bound from `n` to `m` does not change the trigonometric polynomial when the
+added coefficients vanish. -/
+theorem trigPoly_eq_of_le {n m : ℕ} {a b : ℕ → ℝ} (hnm : n ≤ m)
+    (ha : ∀ k, n < k → k ≤ m → a k = 0) (hb : ∀ k, n < k → k ≤ m → b k = 0) (θ : ℝ) :
+    trigPoly m a b θ = trigPoly n a b θ := by
+  rw [trigPoly_def, trigPoly_def]
+  refine (sum_subset (range_subset_range.2 (by omega)) fun k hkm hkn ↦ ?_).symm
+  rw [mem_range] at hkm hkn
+  rw [ha k (by omega) (by omega), hb k (by omega) (by omega), zero_mul, zero_mul, add_zero]
+
+/-- The value of a trigonometric polynomial at `0` is the sum of its cosine coefficients. -/
+@[simp]
+theorem trigPoly_apply_zero (n : ℕ) (a b : ℕ → ℝ) :
+    trigPoly n a b 0 = ∑ k ∈ range (n + 1), a k := by
+  simp [trigPoly_def]
+
+/-- Adding the coefficients adds the trigonometric polynomials. -/
+@[simp]
+theorem trigPoly_add (n : ℕ) (a a' b b' : ℕ → ℝ) (θ : ℝ) :
+    trigPoly n (a + a') (b + b') θ = trigPoly n a b θ + trigPoly n a' b' θ := by
+  simp only [trigPoly_def, Pi.add_apply, ← sum_add_distrib]
+  exact sum_congr rfl fun k _ ↦ by ring
+
+/-- Scaling the coefficients scales the trigonometric polynomial. -/
+@[simp]
+theorem trigPoly_smul (n : ℕ) (c : ℝ) (a b : ℕ → ℝ) (θ : ℝ) :
+    trigPoly n (c • a) (c • b) θ = c * trigPoly n a b θ := by
+  simp only [trigPoly_def, Pi.smul_apply, smul_eq_mul, mul_sum, mul_add, mul_assoc]
+
 /-- A trigonometric polynomial without sine terms is a cosine polynomial. -/
 @[simp]
 theorem trigPoly_zero_right (n : ℕ) (a : ℕ → ℝ) (θ : ℝ) :
@@ -88,6 +119,7 @@ theorem hasDerivAt_trigPoly (n : ℕ) (a b : ℕ → ℝ) (θ : ℝ) :
 
 /-- The derivative of a trigonometric polynomial, as a trigonometric polynomial of the same
 degree. -/
+@[simp]
 theorem deriv_trigPoly (n : ℕ) (a b : ℕ → ℝ) :
     deriv (trigPoly n a b) = trigPoly n (fun k ↦ k * b k) (fun k ↦ -(k * a k)) :=
   funext fun θ ↦ (hasDerivAt_trigPoly n a b θ).deriv
@@ -104,7 +136,7 @@ theorem continuous_trigPoly (n : ℕ) (a b : ℕ → ℝ) : Continuous (trigPoly
 
 /-- The translate `θ ↦ t(x + θ)` of a trigonometric polynomial `t` is a trigonometric polynomial of
 the same degree. -/
-theorem trigPoly_add (n : ℕ) (a b : ℕ → ℝ) (x θ : ℝ) :
+theorem trigPoly_apply_add (n : ℕ) (a b : ℕ → ℝ) (x θ : ℝ) :
     trigPoly n a b (x + θ) =
       trigPoly n (fun k ↦ a k * cos (k * x) + b k * sin (k * x))
         (fun k ↦ b k * cos (k * x) - a k * sin (k * x)) θ := by

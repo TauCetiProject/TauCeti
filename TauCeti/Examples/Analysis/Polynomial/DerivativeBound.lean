@@ -40,7 +40,7 @@ theorem le_of_forall_abs_deriv_trigPoly_le {n : ℕ} {C : ℝ}
   have ht : trigPoly n 0 (Pi.single n 1) = fun θ ↦ sin (n * θ) := funext fun θ ↦ by
     simp [trigPoly_def, Pi.single_apply]
   have h := hC 0 (Pi.single n 1) 1 (fun θ ↦ by rw [ht]; exact abs_sin_le_one _) 0
-  simpa [deriv_trigPoly, trigPoly_def, Pi.single_apply] using h
+  simpa [Pi.single_apply] using h
 
 /-- Bernstein's inequality for `T 3 = 4x³ - 3x` is an equality at `0`. -/
 theorem sqrt_one_sub_sq_mul_abs_eval_derivative_T_three :
@@ -58,7 +58,8 @@ theorem sq_le_of_forall_abs_eval_derivative_le {n : ℕ} {C : ℝ}
   simpa [derivative_T_eval_one] using h
 
 /-- Both inequalities for `x³`: `√(1 - x²) · 3x² ≤ 3` and `3x² ≤ 9` on `[-1, 1]`. -/
-theorem abs_eval_derivative_X_pow_three_le {x : ℝ} (hx : x ∈ Set.Icc (-1 : ℝ) 1) :
+theorem sqrt_one_sub_sq_mul_three_mul_sq_le_and_three_mul_sq_le {x : ℝ}
+    (hx : x ∈ Set.Icc (-1 : ℝ) 1) :
     √(1 - x ^ 2) * (3 * x ^ 2) ≤ 3 ∧ 3 * x ^ 2 ≤ 9 := by
   have hbound : ∀ y ∈ Set.Icc (-1 : ℝ) 1, |(X ^ 3 : ℝ[X]).eval y| ≤ 1 := fun y hy ↦ by
     rw [eval_pow, eval_X, abs_pow]

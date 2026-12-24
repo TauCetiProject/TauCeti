@@ -50,6 +50,9 @@ derivative, whose hypothesis is the algebraic form of Bernstein's inequality.
   (4.1)–(4.3), Theorem 4.1 and I. Schur's proof.
 * Q. Sun, *Elementary Approximation Theory*, lecture notes, 2011, Theorem 2.1.1, for the
   trigonometric form, there with a different proof.
+* [Tau Ceti PR #55312](https://github.com/TauCetiProject/TauCeti/pull/55312) by Vilin97 (closed,
+  unmerged), an earlier formalization of these inequalities, for the plan of the proof: the
+  reduction to Schur's inequality and the comparison with `U n`.
 -/
 
 public section
@@ -125,7 +128,7 @@ absolute value by `n M`. -/
 theorem abs_deriv_trigPoly_le (n : ℕ) (a b : ℕ → ℝ) {M : ℝ} (hM : ∀ θ, |trigPoly n a b θ| ≤ M)
     (x : ℝ) : |deriv (trigPoly n a b) x| ≤ n * M := by
   rcases n with _ | n
-  · simp [deriv_trigPoly]
+  · simp
   -- The sine coefficients of `θ ↦ t(x + θ)`, and the polynomial `q` with
   -- `sin θ · q(cos θ) = (t(x + θ) - t(x - θ)) / 2`.
   set c : ℕ → ℝ := fun k ↦ b k * cos (k * x) - a k * sin (k * x) with hc
@@ -136,7 +139,7 @@ theorem abs_deriv_trigPoly_le (n : ℕ) (a b : ℕ → ℝ) {M : ℝ} (hM : ∀ 
   have hodd (θ : ℝ) : |q.eval (cos θ) * sin θ| ≤ M := by
     have h := trigPoly_sub_trigPoly_neg (n + 1)
       (fun k ↦ a k * cos (k * x) + b k * sin (k * x)) c θ
-    rw [← trigPoly_add, ← trigPoly_add] at h
+    rw [← trigPoly_apply_add, ← trigPoly_apply_add] at h
     rw [hq, eval_cos_sum_U_mul_sin, abs_le]
     constructor <;> linarith [abs_le.mp (hM (x + θ)), abs_le.mp (hM (x + -θ))]
   have hone : deriv (trigPoly (n + 1) a b) x = q.eval 1 := by
