@@ -207,6 +207,16 @@ theorem baseChangePointMulEquiv_naturality_left
   simp only [baseChangePointMulEquiv_apply]
   exact (Over.mapPullbackAdj s).homEquiv_naturality_left_symm f p
 
+/-- The point-group equivalence is natural in the group scheme: base change of a homomorphism
+`f : G ⟶ H` acts on points as `f`. -/
+theorem baseChangePointMulEquiv_naturality_right
+    (s : Y ⟶ X) {G H : Grp (Over X)} (f : G ⟶ H) (T : Over Y)
+    (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
+    baseChangePointMulEquiv s H T (p ≫ ((Over.pullback s).mapGrp.map f).hom.hom) =
+      baseChangePointMulEquiv s G T p ≫ f.hom.hom := by
+  simp only [baseChangePointMulEquiv_apply]
+  exact (Over.mapPullbackAdj s).homEquiv_naturality_right_symm p f.hom.hom
+
 /-- Pullback of group schemes along an arbitrary base morphism preserves finite limits. In
 particular, it preserves kernels. -/
 noncomputable instance pullbackMapGrp_preservesFiniteLimits (s : Y ⟶ X) :
