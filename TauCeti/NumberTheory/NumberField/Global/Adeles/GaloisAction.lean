@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
@@ -46,6 +47,10 @@ finite ideles and finite adeles via `adicCompletionCongr`
 `TauCeti.GlobalNumberFields.finiteAdeleEquiv_single`). At a place `u` fixed by an automorphism
 `σ` of `L`, the component at `u` of the transport along `σ ^ i` is the `i`-th power of the action
 of `σ` on `L_u` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_pow_apply_of_valuation_eq`).
+An automorphism of `L` over `K` preserves the place of `K` below a place of `L`
+(`IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`), so its transport fixes
+the indicator of the places above a set of places of `K`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne_primesAbove`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
 structure induced by the field isomorphism (for the finite adeles,
@@ -534,6 +539,28 @@ automorphism. -/
 theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing (𝓞 L) L) :
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
+
+variable {K L} in
+/-- Transport along an automorphism of `L` over `K` fixes the indicator of the finite places of
+`L` above a set of finite places of `K`. -/
+theorem finiteAdeleEquiv_indicatorOne_primesAbove (σ : L ≃ₐ[K] L)
+    (S : Set (HeightOneSpectrum (𝓞 K))) :
+    finiteAdeleEquiv L L σ.toRingEquiv
+        (FiniteAdeleRing.indicatorOne (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S)) =
+      FiniteAdeleRing.indicatorOne (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S) := by
+  rw [finiteAdeleEquiv_indicatorOne]
+  congr 1
+  ext u
+  constructor
+  · rintro ⟨v, hv, rfl⟩
+    simpa only [HeightOneSpectrum.mem_primesAbove_iff,
+      HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv] using hv
+  · intro hu
+    let e := HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv)
+    refine ⟨e.symm u, ?_, e.apply_symm_apply u⟩
+    have h := HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv σ (e.symm u)
+    rw [Equiv.apply_symm_apply] at h
+    rwa [HeightOneSpectrum.mem_primesAbove_iff, ← h, ← HeightOneSpectrum.mem_primesAbove_iff]
 
 /-- A power of finite-adele transport along a field automorphism equals transport along the
 corresponding power of the automorphism. Adapted from `New.adeleMap_gal_pow` in
