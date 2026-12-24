@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -67,11 +68,12 @@ private lemma exists_forall_apply_le_of_sub_mem {B : LinearMap.BilinForm R W}
   obtain ⟨_, ⟨u, hu, rfl⟩, n, hn, hun⟩ := Submodule.mem_sup.mp
     (hcompl.sup_eq_top ▸ Submodule.mem_top : g x ∈ U.map g.linear ⊔ B.orthogonal (U.map g.linear))
   have hgn : g (x - u) = n := by
-    rw [sub_eq_add_neg, add_comm, ← vadd_eq_add, g.map_vadd, map_neg, vadd_eq_add, ← hun]
-    abel
+    rw [← add_left_inj (g.linear u), ← g.map_add_eq_add_linear, sub_add_cancel, ← hun, add_comm]
   refine ⟨x - u, by simpa using hu, fun q hq ↦ ?_⟩
-  have hq' : g q = g.linear (q - x + u) + n := by
-    rw [map_add, add_assoc, hun, ← vsub_eq_sub, g.linear_apply_vsub, vsub_eq_sub, sub_add_cancel]
+  have hq' : g q = n + g.linear (q - x + u) := by
+    rw [← hgn, ← g.map_add_eq_add_linear]
+    congr 1
+    abel
   have hperp : B (g.linear (q - x + u)) n = 0 :=
     hn _ (Submodule.mem_map_of_mem (add_mem hq hu))
   have hperp' : B n (g.linear (q - x + u)) = 0 := hB.isRefl _ _ hperp

@@ -52,6 +52,9 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   and its value at a base point, `f x = f.linear (x -ᵥ a) +ᵥ f a`.
 * `AffineEquiv.apply_eq_linear_add`: an affine equivalence between modules is its linear part
   followed by the translation by the image of `0`.
+* `AffineEquiv.map_add_eq_add_linear`: `f (x + v) = f x + f.linear v` for an affine equivalence `f`
+  between modules.
+* `AffineEquiv.linear_mul`: the linear part of a product is the product of the linear parts.
 * `AffineEquiv.toAffineEquiv_linear_eq_self_iff`: an affine equivalence `g` between modules is
   `g.linear.toAffineEquiv` if and only if `g 0 = 0`.
 * `AffineEquiv.ofLinearEquiv_linear_eq_self_iff`: an affine automorphism `g` sends `a` to `b` if
@@ -104,6 +107,16 @@ theorem apply_eq_linear_vsub_vadd {P₁ P₂ : Type*} [AddTorsor V₁ P₁] [Add
 `f 0`; this is `AffineMap.decomp` evaluated at a point. -/
 theorem apply_eq_linear_add (f : V₁ ≃ᵃ[k] V₂) (x : V₁) : f x = f.linear x + f 0 :=
   congrFun f.toAffineMap.decomp x
+
+/-- An affine equivalence between modules sends `x + v` to `f x + f.linear v`. This is
+`AffineEquiv.map_vadd` for modules. -/
+theorem map_add_eq_add_linear (f : V₁ ≃ᵃ[k] V₂) (x v : V₁) : f (x + v) = f x + f.linear v := by
+  rw [add_comm, ← vadd_eq_add, f.map_vadd, vadd_eq_add, add_comm]
+
+/-- The linear part of a product of affine automorphisms is the product of the linear parts. -/
+theorem linear_mul {P₁ : Type*} [AddTorsor V₁ P₁] (f g : P₁ ≃ᵃ[k] P₁) :
+    (f * g).linear = f.linear * g.linear := by
+  simpa only [linearHom_apply] using map_mul linearHom f g
 
 /-- The inverse of an affine equivalence `f` between modules sends `0` to
 `f.linear.symm (-f 0)`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.TwistedConjClasses.Reduction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
+import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.AffineSpace.Displacement
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Hom
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.UniqueScale
@@ -142,10 +143,9 @@ private lemma corootForm_linear_mul_coweightAffineHom [Fintype ι] (g : P.extend
     (δ : P.Aut) (x y : N) :
     P.CorootForm ((g.val * P.coweightAffineHom δ).linear x)
       ((g.val * P.coweightAffineHom δ).linear y) = P.CorootForm x y := by
-  rw [← AffineEquiv.linearHom_apply, map_mul, AffineEquiv.linearHom_apply,
-    AffineEquiv.linearHom_apply, linear_coweightAffineHom, mul_apply_eq_comp,
-    mul_apply_eq_comp, P.corootForm_apply_apply_of_mem_closure_range_coreflection
-      (P.mem_extendedAffineWeylGroup_iff.mp g.property).1, δ.corootForm_coweightEquiv_symm]
+  simp only [AffineEquiv.linear_mul, linear_coweightAffineHom, mul_apply_eq_comp]
+  rw [P.corootForm_apply_apply_of_mem_closure_range_coreflection
+    (P.mem_extendedAffineWeylGroup_iff.mp g.property).1, δ.corootForm_coweightEquiv_symm]
 
 /-- **Reduction to minimal displacement.** Let `δ` be a based automorphism and `σ` the conjugation
 by it. Every element `f` of the extended affine Weyl group reduces, by `σ`-conjugations with affine

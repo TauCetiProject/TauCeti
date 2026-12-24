@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.Analysis.Convex.Polyhedron.QuadraticMinimum
+import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -50,10 +51,12 @@ public section
 
 namespace TauCeti
 
-/-- `AffineMap.linear_apply_vsub` for an affine automorphism of a module. -/
-private lemma linear_sub_apply {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
-    (h : V ≃ᵃ[R] V) (x y : V) : h.linear (x - y) = h x - h y :=
-  h.toAffineMap.linear_apply_vsub x y
+/-- The linear part of `h` carries the displacement `p - h⁻¹ p` of `h⁻¹ p` to that of `p`. -/
+private lemma linear_sub_inv_apply {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    (h : V ≃ᵃ[R] V) (p : V) : h.linear (p - h⁻¹ p) = h p - p := by
+  have h₁ := h.map_add_eq_add_linear (h⁻¹ p) (p - h⁻¹ p)
+  rw [add_sub_cancel, AffineEquiv.inv_def, h.apply_symm_apply] at h₁
+  exact eq_sub_of_add_eq' h₁.symm
 
 /-- If the linear part of `h` fixes the displacement `h p - p`, the powers of `h` move `p` along a
 line: `hⁿ p = p + n (h p - p)`. -/
@@ -63,21 +66,12 @@ theorem pow_apply_eq_add_nsmul_of_linear_apply_sub_eq {R V : Type*} [Ring R] [Ad
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ', AffineEquiv.coe_mul, Function.comp_apply, ih, add_comm p, ← vadd_eq_add,
-      h.map_vadd, map_nsmul, hp, vadd_eq_add, succ_nsmul]
+    rw [pow_succ', AffineEquiv.coe_mul, Function.comp_apply, ih, h.map_add_eq_add_linear,
+      map_nsmul, hp, succ_nsmul]
     abel
 
 variable {R V κ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup V]
   [Module R V] {B : LinearMap.BilinForm R V}
-
-/-- A linear map that preserves the values `B x x` of a symmetric form preserves the form. -/
-private lemma apply_apply_of_apply_self (hB : LinearMap.IsSymm B) {L : V ≃ₗ[R] V}
-    (hL : ∀ x, B (L x) (L x) = B x x) (x y : V) : B (L x) (L y) = B x y := by
-  have h := hL (x + y)
-  have h₁ : B y x = B x y := hB.eq y x
-  have h₂ : B (L y) (L x) = B (L x) (L y) := hB.eq (L y) (L x)
-  simp only [map_add, LinearMap.add_apply, hL, h₁, h₂] at h
-  linarith
 
 /-- **If the linear part of an affine isometry `h` fixes the displacement of `p`, then `p` has
 minimal displacement.** -/
@@ -87,10 +81,11 @@ theorem apply_sub_self_le_of_linear_apply_sub_eq {Q : QuadraticForm R V} (hQ : �
   obtain ⟨B, hB, rfl⟩ := Q.exists_isSymm_toQuadraticMap_eq two_ne_zero.isUnit
   simp only [LinearMap.BilinMap.toQuadraticMap_apply] at hQ hh ⊢
   have hx : h x - x = (h p - p) + (h.linear (x - p) - (x - p)) := by
-    rw [linear_sub_apply]
-    abel
+    rw [← add_sub_add_comm, ← h.map_add_eq_add_linear, add_sub_cancel]
+  have hiso : B.IsOrthogonal h.linear := LinearMap.isOrthogonal_of_forall_apply_same _
+    (IsRegular.of_ne_zero two_ne_zero).left hB hh
   have hperp : B (h p - p) (h.linear (x - p) - (x - p)) = 0 := by
-    rw [map_sub, ← apply_apply_of_apply_self hB hh (h p - p) (x - p), hp, sub_self]
+    rw [map_sub, ← hiso (h p - p) (x - p), hp, sub_self]
   rw [hx]
   generalize h.linear (x - p) - (x - p) = y at hperp ⊢
   generalize h p - p = d at hperp ⊢
@@ -111,15 +106,14 @@ private lemma conj_reflection_apply_sub {R V : Type*} [Ring R] [AddCommGroup V] 
     (s * h * s⁻¹) p - p = (h p - p) - f (h p - p) • v := by
   have hsp : s⁻¹ p = p := by
     rw [AffineEquiv.inv_def, AffineEquiv.symm_apply_eq, hs, hp, sub_self, zero_smul, sub_zero]
-  rw [AffineEquiv.coe_mul, AffineEquiv.coe_mul, Function.comp_apply, Function.comp_apply, hsp, hs,
-    map_sub, hp]
+  simp only [AffineEquiv.coe_mul, Function.comp_apply, hsp, hs, map_sub, hp]
   abel
 
 /-- At a point of a polyhedron where the direction of steepest descent of the displacement of `h`
 points into the polyhedron, that direction is zero if the displacement is minimal. -/
 private lemma eq_zero_of_isMinOn [Finite κ] (hB : LinearMap.IsSymm B)
     (hpos : B.toQuadraticMap.PosDef) {f : κ → Module.Dual R V} {c : κ → R} {h : V ≃ᵃ[R] V}
-    (hh : ∀ x y, B (h.linear x) (h.linear y) = B x y) {p : V} (hp : p ∈ polyhedron f c)
+    (hh : B.IsOrthogonal h.linear) {p : V} (hp : p ∈ polyhedron f c)
     (hmin : ∀ q ∈ polyhedron f c, B (h p - p) (h p - p) ≤ B (h q - q) (h q - q))
     (hact : ∀ k ∈ activeSet f c p, 0 ≤ f k ((h p - p) + (h⁻¹ p - p))) :
     (h p - p) + (h⁻¹ p - p) = 0 := by
@@ -130,13 +124,15 @@ private lemma eq_zero_of_isMinOn [Finite κ] (hB : LinearMap.IsSymm B)
   set e := h.linear w - w with he
   have hee : 0 ≤ B e e := hpos.nonneg e
   -- The derivative of half the squared displacement in the direction `w` is `-B(w, w)`.
-  have hd : h.linear (p - h⁻¹ p) = h p - p := by
-    rw [linear_sub_apply, AffineEquiv.inv_def, h.apply_symm_apply]
-  have hde : B (h p - p) e = -B w w := by
-    rw [he, map_sub, ← hd, hh, hd, ← LinearMap.sub_apply, ← map_sub, ← LinearMap.neg_apply,
-      ← map_neg, hw]
-    congr 2
+  have hdw : p - h⁻¹ p = (h p - p) - w := by
+    rw [hw]
     abel
+  have hde : B (h p - p) e = -B w w :=
+    calc B (h p - p) e
+      _ = B (h.linear (p - h⁻¹ p)) (h.linear w) - B (h p - p) w := by
+        rw [he, map_sub, linear_sub_inv_apply]
+      _ = B ((h p - p) - w) w - B (h p - p) w := by rw [hh, hdw]
+      _ = -B w w := by rw [map_sub, LinearMap.sub_apply, sub_sub_cancel_left]
   -- Take a step `s` in the direction `w` that is short enough.
   set s := min t (B w w / (B e e + 1)) with hs
   have hs0 : 0 < s := lt_min ht (by positivity)
@@ -147,8 +143,7 @@ private lemma eq_zero_of_isMinOn [Finite κ] (hB : LinearMap.IsSymm B)
   have hle := hmin _ (hslack s (by rw [abs_of_pos hs0]; exact min_le_left _ _)
     fun k hk ↦ mul_nonneg hs0.le (hact k hk))
   have hstep : h (p + s • w) - (p + s • w) = (h p - p) + s • e := by
-    rw [add_comm p, ← vadd_eq_add, h.map_vadd, vadd_eq_add, vadd_eq_add, map_smul, he, smul_sub]
-    abel
+    rw [h.map_add_eq_add_linear, map_smul, he, smul_sub, add_sub_add_comm]
   have hsymm : B e (h p - p) = B (h p - p) e := hB.eq _ _
   rw [hstep] at hle
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hsymm,
@@ -214,9 +209,10 @@ theorem exists_mem_polyhedron_linear_apply_sub_eq [FiniteDimensional R V] [Finit
     rw [hw', map_sub B, map_smul B, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul] at hle
     nlinarith
   refine ⟨h, hhX, p, hpC, ?_⟩
-  have hw := eq_zero_of_isMinOn hB hQ (apply_apply_of_apply_self hB (hiso h hhX)) hpC hmin hact
+  have hw := eq_zero_of_isMinOn hB hQ (LinearMap.isOrthogonal_of_forall_apply_same _
+    (IsRegular.of_ne_zero two_ne_zero).left hB (hiso h hhX)) hpC hmin hact
   have hd : h p - p = p - h⁻¹ p := by rw [← sub_eq_zero, ← hw]; abel
   conv_lhs => rw [hd]
-  rw [linear_sub_apply, AffineEquiv.inv_def, h.apply_symm_apply]
+  exact linear_sub_inv_apply h p
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
-import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Tactic.Linarith
 
 /-!
 # Straight elements for a length function
@@ -88,8 +88,8 @@ end Monoid
 variable {G : Type*} [Group G] {τ : G →* G} {ℓ : G → ℕ} {w : G}
 
 /-- A `τ`-conjugation by `g` lowers the lengths of all twisted norms by at most `ℓ g⁻¹ + ℓ g`. -/
-theorem length_twistedNorm_le_of_twistedConj (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
-    (hτ : ∀ x, ℓ (τ x) = ℓ x) (g w : G) (n : ℕ) :
+theorem length_twistedNorm_le_length_twistedNorm_twistedConj_add
+    (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hτ : ∀ x, ℓ (τ x) = ℓ x) (g w : G) (n : ℕ) :
     ℓ (τ.twistedNorm n w) ≤ ℓ (τ.twistedNorm n (g * w * (τ g)⁻¹)) + (ℓ g⁻¹ + ℓ g) := by
   have h : τ.twistedNorm n w =
       g⁻¹ * τ.twistedNorm n (g * w * (τ g)⁻¹) * (⇑τ)^[n] g := by
@@ -110,7 +110,7 @@ theorem length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤ �
   have h1 : ℓ 1 = 0 := by simpa using hw 0
   by_contra! hlt
   -- Compare the twisted norms of length `ℓ g⁻¹ + ℓ g + 1`.
-  have h := length_twistedNorm_le_of_twistedConj hmul hτ g w (ℓ g⁻¹ + ℓ g + 1)
+  have h := length_twistedNorm_le_length_twistedNorm_twistedConj_add hmul hτ g w (ℓ g⁻¹ + ℓ g + 1)
   have h' := length_twistedNorm_le h1 hmul hτ (g * w * (τ g)⁻¹) (ℓ g⁻¹ + ℓ g + 1)
   rw [hw] at h
   nlinarith
@@ -135,7 +135,8 @@ theorem of_length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤
       rw [show ℓ ((⇑τ)^[n * r] (τ.twistedNorm n v)) = ℓ (τ.twistedNorm n v) from
         congrFun (Function.iterate_invariant (funext hτ) (n * r)) _] at this
       nlinarith
-  have h := length_twistedNorm_le_of_twistedConj hmul hτ g w (n * (ℓ g⁻¹ + ℓ g + 1))
+  have h := length_twistedNorm_le_length_twistedNorm_twistedConj_add hmul hτ g w
+    (n * (ℓ g⁻¹ + ℓ g + 1))
   rw [hw, ← hv] at h
   have := hdefect (ℓ g⁻¹ + ℓ g + 1)
   nlinarith [Nat.mul_le_mul_left (n * (ℓ g⁻¹ + ℓ g + 1)) hg]
