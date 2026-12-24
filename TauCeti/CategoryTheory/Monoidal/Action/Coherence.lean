@@ -74,6 +74,12 @@ noncomputable def actionTensorLeftIso (m : M) (Y : C) :
     X ⊴ₗ f ⊵ₗ m = (αₗ X Y m).inv ≫ (X ◁ f) ⊵ₗ m ≫ (αₗ X Z m).hom := by
   simp
 
+/-- The interchange law of the action, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_action_exchange (c : C) {w x : C} {y z : M} (f : w ⟶ x) (g : y ⟶ z) :
+    c ⊴ₗ w ⊴ₗ g ≫ c ⊴ₗ f ⊵ₗ z = c ⊴ₗ f ⊵ₗ y ≫ c ⊴ₗ x ⊴ₗ g := by
+  rw [← actionHomRight_comp, ← actionHomRight_comp, action_exchange]
+
 /-- The inverse tensor left unitor acts through the inverse action unitor. -/
 @[reassoc] theorem leftUnitor_inv_actionHom (X : C) (m : M) :
     (λ_ X).inv ⊵ₗ m = (λₗ (X ⊙ₗ m)).inv ≫ (αₗ (𝟙_ C) X m).inv := by

@@ -23,17 +23,15 @@ is needed: module endofunctors commute with the action of `C` through their line
 
 * `TauCeti.ModuleFunctor.productAction`: the left action of `C × ModuleFunctor R C M M` on `M`.
 * `TauCeti.ModuleFunctor.productAction_productActionCommute_hom_app`: the exchange of the
-  separated actions of `c` and `F` (main's `productActionCommute`) is the oplax lineator of `F`,
-  conjugated by action unitors; main's mixed pentagons for product actions therefore apply to
+  separated actions of `c` and `F` (`productActionCommute`) is the oplax lineator of `F`,
+  conjugated by action unitors; `productActionCommute_tensorC` and `productActionCommute_tensorD` in
+  `TauCeti.CategoryTheory.Monoidal.Action.Product.Commute.Coherence` therefore apply to
   lineators of module endofunctors.
-* `TauCeti.ModuleFunctor.productActionUnitIso F`: the action of `(𝟙_ C, F)` is `F`, naturally in
+* `TauCeti.ModuleFunctor.actionLeftUnitProdIso F`: the action of `(𝟙_ C, F)` is `F`, naturally in
   equivariant transformations.
-* The unbundled coherence lemmas `productAction_actionAssocIso_hom_naturality`,
-  `productAction_associator_actionHom` and their companions, stated for the action of `C` and
-  the lineators of module endofunctors.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -47,15 +45,8 @@ variable {R : Type*} [Semiring R] {C : Type*} [Category* C] [MonoidalCategory C]
 
 namespace ModuleFunctor
 
-/-- Naturality of an equivariant transformation, acted on by `c`. -/
-@[reassoc]
-theorem actionHomRight_naturality (c : C) {F G : ModuleFunctor R C M M} (τ : F ⟶ G) {m m' : M}
-    (g : m ⟶ m') : c ⊴ₗ F.toFunctor.map g ≫ c ⊴ₗ τ.val.app m' =
-      c ⊴ₗ τ.val.app m ≫ c ⊴ₗ G.toFunctor.map g := by
-  rw [← actionHomRight_comp, ← actionHomRight_comp, τ.val.naturality]
-
 /-- Bifunctoriality of the product action, in unbundled form. -/
-theorem productAction_actionHom_comp {c c' c'' : C} {F F' F'' : ModuleFunctor R C M M}
+private theorem productAction_actionHom_comp {c c' c'' : C} {F F' F'' : ModuleFunctor R C M M}
     {d d' d'' : M} (f₁ : c ⟶ c')
     (f₂ : c' ⟶ c'') (τ₁ : F ⟶ F') (τ₂ : F' ⟶ F'') (g₁ : d ⟶ d') (g₂ : d' ⟶ d'') :
     ((f₁ ≫ f₂) ⊵ₗ F.toFunctor.obj d ≫ c'' ⊴ₗ (τ₁ ≫ τ₂).val.app d) ≫
@@ -65,54 +56,9 @@ theorem productAction_actionHom_comp {c c' c'' : C} {F F' F'' : ModuleFunctor R 
   simp only [comp_actionHomLeft, comp_val, NatTrans.comp_app, actionHomRight_comp, Category.assoc,
     Functor.map_comp, action_exchange_assoc, actionHomRight_naturality_assoc]
 
-
-/-- Left-linearity of an equivariant transformation, acted on by `c`. -/
-@[reassoc]
-theorem actionHomRight_μₗ_comp_app (c c' : C) {F G : ModuleFunctor R C M M} (τ : F ⟶ G) (x : M) :
-    c ⊴ₗ μₗ F.toFunctor c' x ≫ c ⊴ₗ τ.val.app (c' ⊙ₗ x) =
-      c ⊴ₗ c' ⊴ₗ τ.val.app x ≫ c ⊴ₗ μₗ G.toFunctor c' x := by
-  rw [← actionHomRight_comp, ← actionHomRight_comp, NatTrans.IsLeftLinear.μₗ_comp_app]
-
-/-- Naturality of a lineator in the acting object, acted on by `c`. -/
-@[reassoc]
-theorem actionHomRight_μₗ_naturality_left (c : C) {c' c'' : C} (F : ModuleFunctor R C M M)
-    (g : c' ⟶ c'') (x : M) :
-    c ⊴ₗ μₗ F.toFunctor c' x ≫ c ⊴ₗ F.toFunctor.map (g ⊵ₗ x) =
-      c ⊴ₗ g ⊵ₗ F.toFunctor.obj x ≫ c ⊴ₗ μₗ F.toFunctor c'' x := by
-  rw [← actionHomRight_comp, ← actionHomRight_comp, μₗ_naturality_left]
-
-/-- Naturality of a lineator in the acted-on object, acted on by `c`. -/
-@[reassoc]
-theorem actionHomRight_μₗ_naturality_right (c c' : C) (F : ModuleFunctor R C M M) {x x' : M}
-    (h : x ⟶ x') :
-    c ⊴ₗ μₗ F.toFunctor c' x ≫ c ⊴ₗ F.toFunctor.map (c' ⊴ₗ h) =
-      c ⊴ₗ c' ⊴ₗ F.toFunctor.map h ≫ c ⊴ₗ μₗ F.toFunctor c' x' := by
-  rw [← actionHomRight_comp, ← actionHomRight_comp, μₗ_naturality_right]
-
-omit [Preadditive M] in
-/-- The interchange law of the action, acted on by `c`. -/
-@[reassoc]
-theorem actionHomRight_action_exchange (c : C) {w x : C} {y z : M} (f : w ⟶ x) (g : y ⟶ z) :
-    c ⊴ₗ w ⊴ₗ g ≫ c ⊴ₗ f ⊵ₗ z = c ⊴ₗ f ⊵ₗ y ≫ c ⊴ₗ x ⊴ₗ g := by
-  rw [← actionHomRight_comp, ← actionHomRight_comp, action_exchange]
-
-/-- A lineator followed by its inverse, acted on by `c`. -/
-@[reassoc (attr := simp)]
-theorem actionHomRight_μₗ_δₗ (c c' : C) (F : ModuleFunctor R C M M) (x : M) :
-    c ⊴ₗ μₗ F.toFunctor c' x ≫ c ⊴ₗ δₗ F.toFunctor c' x = 𝟙 _ := by
-  rw [← actionHomRight_comp, Functor.LeftLinear.μₗ_comp_δₗ, actionHomRight_id]
-
-/-- Associativity of a lineator, acted on by `c`. -/
-@[reassoc]
-theorem actionHomRight_μₗ_associativity (c c' c'' : C) (F : ModuleFunctor R C M M) (x : M) :
-    c ⊴ₗ μₗ F.toFunctor (c' ⊗ c'') x ≫ c ⊴ₗ F.toFunctor.map (αₗ c' c'' x).hom =
-      c ⊴ₗ (αₗ c' c'' (F.toFunctor.obj x)).hom ≫ c ⊴ₗ c' ⊴ₗ μₗ F.toFunctor c'' x ≫
-        c ⊴ₗ μₗ F.toFunctor c' (c'' ⊙ₗ x) := by
-  simp only [← actionHomRight_comp, μₗ_associativity]
-
 -- associativity naturality
 /-- Naturality of the product action associator, in unbundled form. -/
-theorem productAction_actionAssocIso_hom_naturality {c₁ c₂ c₃ c₄ : C}
+private theorem productAction_actionAssocIso_hom_naturality {c₁ c₂ c₃ c₄ : C}
     {F₁ F₂ F₃ F₄ : ModuleFunctor R C M M} {d₁ d₂ : M}
     (f : c₁ ⟶ c₂) (τ : F₁ ⟶ F₂) (g : c₃ ⟶ c₄) (σ : F₃ ⟶ F₄) (h : d₁ ⟶ d₂) :
     (((f ⊗ₘ g) ⊵ₗ F₁.toFunctor.obj (F₃.toFunctor.obj d₁) ≫ (c₂ ⊗ c₄) ⊴ₗ (τ ⊗ₘ σ).val.app d₁) ≫
@@ -133,8 +79,8 @@ theorem productAction_actionAssocIso_hom_naturality {c₁ c₂ c₃ c₄ : C}
     actionHomRight_μₗ_naturality_right, actionHomRight_action_exchange_assoc, Iso.hom_inv_id_assoc]
 
 /-- Left whiskering in `C × D` acts through the associator, in unbundled form. -/
-theorem productAction_whiskerLeft_actionHomLeft (c : C) {c' c'' : C} (F : ModuleFunctor R C M M)
-    {G G' : ModuleFunctor R C M M}
+private theorem productAction_whiskerLeft_actionHomLeft (c : C) {c' c'' : C}
+    (F : ModuleFunctor R C M M) {G G' : ModuleFunctor R C M M}
     (g : c' ⟶ c'') (σ : G ⟶ G') (m : M) :
     (c ◁ g) ⊵ₗ F.toFunctor.obj (G.toFunctor.obj m) ≫ (c ⊗ c'') ⊴ₗ F.toFunctor.map (σ.val.app m) =
       ((αₗ c c' (F.toFunctor.obj (G.toFunctor.obj m))).hom ≫
@@ -145,11 +91,11 @@ theorem productAction_whiskerLeft_actionHomLeft (c : C) {c' c'' : C} (F : Module
   simp only [whiskerLeft_actionHomLeft, tensor_actionHomRight, Category.assoc,
     Iso.inv_hom_id_assoc, Functor.map_comp, actionHomRight_comp,
     actionHomRight_μₗ_naturality_left_assoc, actionHomRight_μₗ_naturality_right_assoc,
-    actionHomRight_μₗ_δₗ_assoc]
+    actionHomRight_hom_inv_assoc c (Functor.LeftLinear.μₗIso F.toFunctor c'' (G'.toFunctor.obj m))]
 
 /-- Right whiskering in `C × D` acts through the associator, in unbundled form. -/
-theorem productAction_whiskerRight_actionHomLeft {c c' : C} (c'' : C) {F F' : ModuleFunctor R C M M}
-    (G : ModuleFunctor R C M M)
+private theorem productAction_whiskerRight_actionHomLeft {c c' : C} (c'' : C)
+    {F F' : ModuleFunctor R C M M} (G : ModuleFunctor R C M M)
     (g : c ⟶ c') (τ : F ⟶ F') (m : M) :
     (g ▷ c'') ⊵ₗ F.toFunctor.obj (G.toFunctor.obj m) ≫ (c' ⊗ c'') ⊴ₗ τ.val.app (G.toFunctor.obj m) =
       ((αₗ c c'' (F.toFunctor.obj (G.toFunctor.obj m))).hom ≫
@@ -159,11 +105,14 @@ theorem productAction_whiskerRight_actionHomLeft {c c' : C} (c'' : C) {F F' : Mo
       (c' ⊴ₗ δₗ F'.toFunctor c'' (G.toFunctor.obj m) ≫
         (αₗ c' c'' (F'.toFunctor.obj (G.toFunctor.obj m))).inv) := by
   simp only [tensor_actionHomRight, Category.assoc, action_exchange_assoc, actionHomLeft_action,
-    actionHomRight_μₗ_comp_app_assoc, actionHomRight_μₗ_δₗ_assoc, Iso.hom_inv_id_assoc]
+    actionHomRight_μₗ_comp_app_assoc,
+    actionHomRight_hom_inv_assoc c' (Functor.LeftLinear.μₗIso F'.toFunctor c'' (G.toFunctor.obj m)),
+    Iso.hom_inv_id_assoc]
 
 /-- The pentagon of the product action, in unbundled form: the action pentagon of `C` and the
 associativity of lineators. -/
-theorem productAction_associator_actionHom (c c' c'' : C) (F G H : ModuleFunctor R C M M) (m : M) :
+private theorem productAction_associator_actionHom (c c' c'' : C)
+    (F G H : ModuleFunctor R C M M) (m : M) :
     ((α_ c c' c'').hom ⊵ₗ F.toFunctor.obj (G.toFunctor.obj (H.toFunctor.obj m)) ≫
         (c ⊗ c' ⊗ c'') ⊴ₗ (α_ F G H).hom.val.app m) ≫
       ((αₗ c (c' ⊗ c'') (F.toFunctor.obj (G.toFunctor.obj (H.toFunctor.obj m)))).hom ≫
@@ -180,20 +129,25 @@ theorem productAction_associator_actionHom (c c' c'' : C) (F G H : ModuleFunctor
     actionHomRight_μₗ_associativity_assoc, actionHomRight_μₗ_naturality_right,
     associator_actionHom_assoc, tensor_actionHomRight, Iso.inv_hom_id_assoc,
     Iso.cancel_iso_hom_left]
+  -- The tensor functor object `(F ⊗ G).toFunctor.obj x` reduces to
+  -- `F.toFunctor.obj (G.toFunctor.obj x)`; `erw` matches the two action associators.
   erw [Iso.inv_hom_id_assoc]
 
+omit [Preadditive M] [Linear R M] in
 /-- The left unitor of the product action, in unbundled form. -/
-theorem productAction_leftUnitor_actionHom (c : C) (F : ModuleFunctor R C M M) (m : M) :
-    (λ_ c).hom ⊵ₗ F.toFunctor.obj m ≫ c ⊴ₗ 𝟙 _ =
-      ((αₗ (𝟙_ C) c (F.toFunctor.obj m)).hom ≫ 𝟙_ C ⊴ₗ 𝟙 _) ≫
-        (λₗ (c ⊙ₗ F.toFunctor.obj m)).hom := by
+private theorem productAction_leftUnitor_actionHom (c : C) (x : M) :
+    (λ_ c).hom ⊵ₗ x ≫ c ⊴ₗ 𝟙 _ =
+      ((αₗ (𝟙_ C) c (x)).hom ≫ 𝟙_ C ⊴ₗ 𝟙 _) ≫
+        (λₗ (c ⊙ₗ x)).hom := by
   simp only [leftUnitor_actionHom, actionHomRight_id, Category.comp_id]
 
 /-- The right unitor of the product action, in unbundled form: the unitality of lineators. -/
-theorem productAction_rightUnitor_actionHom (c : C) (F : ModuleFunctor R C M M) (m : M) :
-    (ρ_ c).hom ⊵ₗ F.toFunctor.obj m ≫ c ⊴ₗ 𝟙 _ =
-      ((αₗ c (𝟙_ C) (F.toFunctor.obj m)).hom ≫ c ⊴ₗ μₗ F.toFunctor (𝟙_ C) m) ≫
-        c ⊴ₗ F.toFunctor.map (λₗ m).hom := by
+private theorem productAction_rightUnitor_actionHom {D : Type*} [Category* D]
+    [MonoidalLeftAction C D] {D' : Type*} [Category* D'] [MonoidalLeftAction C D']
+    (c : C) (F : D ⥤ D') [F.LaxLeftLinear C] (m : D) :
+    (ρ_ c).hom ⊵ₗ F.obj m ≫ c ⊴ₗ 𝟙 _ =
+      ((αₗ c (𝟙_ C) (F.obj m)).hom ≫ c ⊴ₗ μₗ F (𝟙_ C) m) ≫
+        c ⊴ₗ F.map (λₗ m).hom := by
   simp only [rightUnitor_actionHom, μₗ_unitality, actionHomRight_id, Category.comp_id,
     Category.assoc, ← actionHomRight_comp]
 
@@ -208,17 +162,20 @@ instance productAction : MonoidalLeftAction (C × ModuleFunctor R C M M) M where
   actionAssocIso x y m := αₗ x.1 y.1 (x.2.toFunctor.obj (y.2.toFunctor.obj m)) ≪≫
     (actionLeft M x.1).mapIso (Functor.LeftLinear.μₗIso x.2.toFunctor y.1 (y.2.toFunctor.obj m))
   actionUnitIso m := λₗ m
-  actionHom_comp f₁ f₂ g₁ g₂ := productAction_actionHom_comp f₁.1 f₂.1 f₁.2 f₂.2 g₁ g₂
+  actionHom_comp f₁ f₂ g₁ g₂ := by exact productAction_actionHom_comp f₁.1 f₂.1 f₁.2 f₂.2 g₁ g₂
   actionAssocIso_hom_naturality f g h :=
-    productAction_actionAssocIso_hom_naturality f.1 f.2 g.1 g.2 h
+    by exact productAction_actionAssocIso_hom_naturality f.1 f.2 g.1 g.2 h
   actionUnitIso_hom_naturality f := actionUnitIso_hom_naturality f
   whiskerLeft_actionHomLeft x _ _ f m :=
-    productAction_whiskerLeft_actionHomLeft x.1 x.2 f.1 f.2 m
+    by exact productAction_whiskerLeft_actionHomLeft x.1 x.2 f.1 f.2 m
   whiskerRight_actionHomLeft x f m :=
-    productAction_whiskerRight_actionHomLeft x.1 x.2 f.1 f.2 m
-  associator_actionHom x y z m := productAction_associator_actionHom x.1 y.1 z.1 x.2 y.2 z.2 m
-  leftUnitor_actionHom x m := productAction_leftUnitor_actionHom x.1 x.2 m
-  rightUnitor_actionHom x m := productAction_rightUnitor_actionHom x.1 x.2 m
+    by exact productAction_whiskerRight_actionHomLeft x.1 x.2 f.1 f.2 m
+  associator_actionHom x y z m := by
+    exact productAction_associator_actionHom x.1 y.1 z.1 x.2 y.2 z.2 m
+  leftUnitor_actionHom x m := by
+    exact productAction_leftUnitor_actionHom x.1 (x.2.toFunctor.obj m)
+  rightUnitor_actionHom x m := by
+    exact productAction_rightUnitor_actionHom x.1 x.2.toFunctor m
 
 variable {R C M}
 
@@ -228,54 +185,108 @@ variable {R C M}
 
 /-- The associator of the product action is the action associator of `C` followed by the
 lineator of the first module endofunctor. -/
-theorem productAction_actionAssocIso_hom (c c' : C) (F G : ModuleFunctor R C M M) (m : M) :
+@[simp] theorem productAction_actionAssocIso_hom (c c' : C) (F G : ModuleFunctor R C M M) (m : M) :
     (αₗ (c, F) (c', G) m).hom = (αₗ c c' (F.toFunctor.obj (G.toFunctor.obj m))).hom ≫
       c ⊴ₗ μₗ F.toFunctor c' (G.toFunctor.obj m) := (rfl)
 
 /-- The inverse associator of the product action. -/
-theorem productAction_actionAssocIso_inv (c c' : C) (F G : ModuleFunctor R C M M) (m : M) :
+@[simp] theorem productAction_actionAssocIso_inv (c c' : C) (F G : ModuleFunctor R C M M) (m : M) :
     (αₗ (c, F) (c', G) m).inv = c ⊴ₗ δₗ F.toFunctor c' (G.toFunctor.obj m) ≫
       (αₗ c c' (F.toFunctor.obj (G.toFunctor.obj m))).inv := (rfl)
 
 /-- A morphism `(f, τ)` of `C × ModuleFunctor R C M M` acts by `f ⊵ₗ F m ≫ c' ⊴ₗ τ m`. -/
-theorem productAction_actionHomLeft {c c' : C} {F F' : ModuleFunctor R C M M}
+@[simp] theorem productAction_actionHomLeft {c c' : C} {F F' : ModuleFunctor R C M M}
     (f : (c, F) ⟶ (c', F')) (m : M) :
     f ⊵ₗ m = f.1 ⊵ₗ F.toFunctor.obj m ≫ c' ⊴ₗ f.2.val.app m := (rfl)
 
 /-- The unitor of the product action is the action unitor of `C`. -/
-theorem productAction_actionUnitIso_hom (m : M) :
+@[simp] theorem productAction_actionUnitIso_hom (m : M) :
     (λₗ[C × ModuleFunctor R C M M] m).hom = (λₗ[C] m).hom := (rfl)
 
+/-- The product action on a morphism of `M` uses the functor map. -/
+@[simp] theorem productAction_actionHomRight (c : C) (F : ModuleFunctor R C M M)
+    {m m' : M} (g : m ⟶ m') :
+    (c, F) ⊴ₗ g = c ⊴ₗ F.toFunctor.map g := (rfl)
+
+/-- The product action on a pair of morphisms. -/
+@[simp] theorem productAction_actionHom {c c' : C} {F G : ModuleFunctor R C M M}
+    {m m' : M} (f : (c, F) ⟶ (c', G)) (g : m ⟶ m') :
+    f ⊙ₗₘ g = (f.1 ⊵ₗ F.toFunctor.obj m ≫ c' ⊴ₗ f.2.val.app m) ≫
+      c' ⊴ₗ G.toFunctor.map g := (rfl)
+
+/-- The inverse unitor of the product action is the inverse action unitor of `C`. -/
+@[simp] theorem productAction_actionUnitIso_inv (m : M) :
+    (λₗ[C × ModuleFunctor R C M M] m).inv = (λₗ[C] m).inv := (rfl)
+
 /-- The action of `(𝟙_ C, F)` is the module endofunctor `F`, through the action unitor. -/
-def productActionUnitIso (F : ModuleFunctor R C M M) :
+def actionLeftUnitProdIso (F : ModuleFunctor R C M M) :
     actionLeft M ((𝟙_ C, F) : C × ModuleFunctor R C M M) ≅ F.toFunctor :=
   NatIso.ofComponents (fun m ↦ λₗ (F.toFunctor.obj m)) fun f ↦
     (actionUnitIso_hom_naturality (F.toFunctor.map f)).symm
 
+/-- The forward unit comparison is the action unitor. -/
+@[simp] theorem actionLeftUnitProdIso_hom_app (F : ModuleFunctor R C M M) (m : M) :
+    (actionLeftUnitProdIso F).hom.app m = (λₗ (F.toFunctor.obj m)).hom := (rfl)
+
+/-- The inverse unit comparison is the inverse action unitor. -/
+@[simp] theorem actionLeftUnitProdIso_inv_app (F : ModuleFunctor R C M M) (m : M) :
+    (actionLeftUnitProdIso F).inv.app m = (λₗ (F.toFunctor.obj m)).inv := (rfl)
+
 /-- The identification of the action of `(𝟙_ C, F)` with `F` is natural in equivariant
 transformations. -/
-theorem productActionUnitIso_hom_naturality {F G : ModuleFunctor R C M M} (τ : F ⟶ G) (m : M) :
-    (Prod.mkHom (𝟙 (𝟙_ C)) τ ⊵ₗ m) ≫ (productActionUnitIso G).hom.app m =
-      (productActionUnitIso F).hom.app m ≫ τ.val.app m := by
-  change (𝟙 (𝟙_ C) ⊵ₗ F.toFunctor.obj m ≫ 𝟙_ C ⊴ₗ τ.val.app m) ≫ (λₗ (G.toFunctor.obj m)).hom =
-    (λₗ (F.toFunctor.obj m)).hom ≫ τ.val.app m
-  rw [id_actionHomLeft, Category.id_comp, actionUnitIso_hom_naturality]
+@[reassoc] theorem actionLeftUnitProdIso_hom_naturality {F G : ModuleFunctor R C M M}
+    (τ : F ⟶ G) (m : M) :
+    (Prod.mkHom (𝟙 (𝟙_ C)) τ ⊵ₗ m) ≫ (actionLeftUnitProdIso G).hom.app m =
+      (actionLeftUnitProdIso F).hom.app m ≫ τ.val.app m := by
+  simp only [productAction_actionHomLeft, actionLeftUnitProdIso_hom_app,
+    id_actionHomLeft, Category.id_comp]
+  exact (actionUnitIso_hom_naturality (C := C) (τ.val.app m)).symm
 
 /-- The exchange of the separated actions of `c` and of `F`, in the sense of
 `productActionCommute`, is the oplax lineator `F (c ⊙ₗ m) ⟶ c ⊙ₗ F m` of `F`, conjugated by
 action unitors. -/
-theorem productAction_productActionCommute_hom_app (c : C) (F : ModuleFunctor R C M M) (m : M) :
+@[simp] theorem productAction_productActionCommute_hom_app (c : C)
+    (F : ModuleFunctor R C M M) (m : M) :
     (productActionCommute M c F).hom.app m =
       (λₗ (F.toFunctor.obj (c ⊙ₗ m))).hom ≫ δₗ F.toFunctor c m ≫
         c ⊴ₗ (λₗ (F.toFunctor.obj m)).inv := by
   rw [productActionCommute_hom_app, productAction_actionAssocIso_inv,
     productAction_actionAssocIso_hom, productAction_actionHomLeft, Prod.productActorExchange_hom]
-  change (𝟙_ C ⊴ₗ δₗ F.toFunctor c m ≫ (αₗ (𝟙_ C) c (F.toFunctor.obj m)).inv) ≫
-      (((λ_ c).hom ≫ (ρ_ c).inv) ⊵ₗ F.toFunctor.obj m ≫ (c ⊗ 𝟙_ C) ⊴ₗ (𝟙 _ ≫ 𝟙 _)) ≫
-      (αₗ c (𝟙_ C) (F.toFunctor.obj m)).hom ≫ c ⊴ₗ 𝟙 _ = _
+  -- The exchange component is a map of composed action functors; expose only its Hom type.
+  change (_ : 𝟙_ C ⊙ₗ F.toFunctor.obj (c ⊙ₗ m) ⟶
+    c ⊙ₗ (𝟙_ C ⊙ₗ F.toFunctor.obj m)) = _
+  dsimp only [Prod.mkHom, prodMonoidal]
+  rw [comp_val, NatTrans.comp_app, rightUnitor_hom_val, leftUnitor_inv_val,
+    Functor.leftUnitor_hom_app, Functor.rightUnitor_inv_app, tensorUnit_μₗ]
+  -- Normalize product-actor projections and evaluation of identity/composite module functors.
+  -- Rewriting their functor equalities would also change the dependent lineator instances.
+  dsimp (config := { instances := true }) only [productAction, prodMonoidal,
+    ModuleFunctor.monoidalCategory, ModuleFunctor.comp, ModuleFunctor.id,
+    Functor.comp_obj, Functor.id_obj]
   simp only [unit_actionHomRight, μₗ_unitality, Category.assoc, comp_actionHomLeft,
     leftUnitor_actionHom, rightUnitor_inv_actionHom, δₗ_unitality_inv, actionHomRight_comp,
     Category.comp_id, actionHomRight_id, Iso.inv_hom_id, Iso.inv_hom_id_assoc]
+
+/-- The inverse exchange is the lax lineator, conjugated by action unitors. -/
+@[simp] theorem productAction_productActionCommute_inv_app (c : C)
+    (F : ModuleFunctor R C M M) (m : M) :
+    (productActionCommute M c F).inv.app m =
+      c ⊴ₗ (λₗ (F.toFunctor.obj m)).hom ≫ μₗ F.toFunctor c m ≫
+        (λₗ (F.toFunctor.obj (c ⊙ₗ m))).inv := by
+  let e := λₗ[C] (F.toFunctor.obj (c ⊙ₗ m)) ≪≫
+    (Functor.LeftLinear.μₗIso F.toFunctor c m).symm ≪≫
+    ((actionLeft M c).mapIso (λₗ[C] (F.toFunctor.obj m))).symm
+  have h : (productActionCommute M c F).app m = e := by
+    apply Iso.ext
+    exact productAction_productActionCommute_hom_app c F m
+  calc
+    _ = e.inv := congrArg Iso.inv h
+    _ = _ := by
+      dsimp only [e, Iso.trans, Iso.symm, Functor.mapIso, Functor.LeftLinear.μₗIso, actionLeft]
+      -- Identify the map of `actionLeft M c` with the right action on morphisms.
+      change (c ⊴ₗ (λₗ (F.toFunctor.obj m)).hom ≫ μₗ F.toFunctor c m) ≫
+        (λₗ (F.toFunctor.obj (c ⊙ₗ m))).inv = _
+      rw [Category.assoc]
 
 end ModuleFunctor
 

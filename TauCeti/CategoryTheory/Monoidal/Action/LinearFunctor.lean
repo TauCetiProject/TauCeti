@@ -784,3 +784,53 @@ lemma selfLeftAction_μₗ_comp_app {G : C ⥤ C} [F.LaxLeftLinear C] [G.LaxLeft
 end SelfAction
 
 end CategoryTheory.MonoidalCategory
+
+namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+open Functor.LaxLeftLinear
+
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+  {D : Type*} [Category* D] [MonoidalLeftAction C D]
+  {D' : Type*} [Category* D'] [MonoidalLeftAction C D']
+
+omit [MonoidalLeftAction C D] in
+/-- Naturality of a natural transformation, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_naturality (c : C) {F G : D ⥤ D'} (τ : F ⟶ G) {m m' : D}
+    (g : m ⟶ m') : c ⊴ₗ F.map g ≫ c ⊴ₗ τ.app m' =
+      c ⊴ₗ τ.app m ≫ c ⊴ₗ G.map g := by
+  rw [← actionHomRight_comp, ← actionHomRight_comp, τ.naturality]
+
+/-- Left-linearity of an equivariant transformation, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_μₗ_comp_app (c c' : C) {F G : D ⥤ D'}
+    [F.LaxLeftLinear C] [G.LaxLeftLinear C] (τ : F ⟶ G) [NatTrans.IsLeftLinear τ C] (x : D) :
+    c ⊴ₗ μₗ F c' x ≫ c ⊴ₗ τ.app (c' ⊙ₗ x) =
+      c ⊴ₗ c' ⊴ₗ τ.app x ≫ c ⊴ₗ μₗ G c' x := by
+  rw [← actionHomRight_comp, ← actionHomRight_comp, NatTrans.IsLeftLinear.μₗ_comp_app]
+
+/-- Naturality of a lineator in the acting object, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_μₗ_naturality_left (c : C) {c' c'' : C} (F : D ⥤ D') [F.LaxLeftLinear C]
+    (g : c' ⟶ c'') (x : D) :
+    c ⊴ₗ μₗ F c' x ≫ c ⊴ₗ F.map (g ⊵ₗ x) =
+      c ⊴ₗ g ⊵ₗ F.obj x ≫ c ⊴ₗ μₗ F c'' x := by
+  rw [← actionHomRight_comp, ← actionHomRight_comp, μₗ_naturality_left]
+
+/-- Naturality of a lineator in the acted-on object, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_μₗ_naturality_right (c c' : C) (F : D ⥤ D') [F.LaxLeftLinear C] {x x' : D}
+    (h : x ⟶ x') :
+    c ⊴ₗ μₗ F c' x ≫ c ⊴ₗ F.map (c' ⊴ₗ h) =
+      c ⊴ₗ c' ⊴ₗ F.map h ≫ c ⊴ₗ μₗ F c' x' := by
+  rw [← actionHomRight_comp, ← actionHomRight_comp, μₗ_naturality_right]
+
+/-- Associativity of a lineator, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_μₗ_associativity (c c' c'' : C) (F : D ⥤ D') [F.LaxLeftLinear C] (x : D) :
+    c ⊴ₗ μₗ F (c' ⊗ c'') x ≫ c ⊴ₗ F.map (αₗ c' c'' x).hom =
+      c ⊴ₗ (αₗ c' c'' (F.obj x)).hom ≫ c ⊴ₗ c' ⊴ₗ μₗ F c'' x ≫
+        c ⊴ₗ μₗ F c' (c'' ⊙ₗ x) := by
+  simp only [← actionHomRight_comp, μₗ_associativity]
+
+end CategoryTheory.MonoidalCategory.MonoidalLeftAction
