@@ -220,20 +220,12 @@ private theorem exists_gradient_ae_eq_sub_and_forall_energyFormH1_eq
   have hsub : hGP.toLp = hG2.toLp - hP2.toLp := by
     rw [← MemLp.toLp_sub]
     exact MemLp.toLp_congr _ _ (ae_of_all _ fun x => by simp only [Pi.sub_apply]; abel)
-  have hfφ : ⟪hf.toLp, W1p.value (W1p.ofTestFunctionₗ volume B 2 φ)⟫_ℝ =
-      ∫ x in B, f x * φ x := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hf.coeFn_toLp, W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ]
-      with x hx hφx
-    rw [hx, hφx]
-    simp [mul_comm]
   have hlin : energyFormH1 a 0 0 (W1p.restrictL hBU' u - L) (W1p.ofTestFunctionₗ volume B 2 φ) =
       energyFormH1 a 0 0 (W1p.restrictL hBU' u) (W1p.ofTestFunctionₗ volume B 2 φ) -
         energyFormH1 a 0 0 L (W1p.ofTestFunctionₗ volume B 2 φ) := by
     simp only [Pi.zero_def, ← energyFormH1L_apply ha, map_sub, sub_apply]
   rw [hlin, h1, h2, ← inner_toLp_gradient_ofTestFunctionₗ hGP φ, hsub, inner_sub_left,
-    ← hfφ]
+    ← hf.inner_toLp_value_ofTestFunctionₗ φ]
   ring
 
 /-- **The square mean oscillation on a smaller set.** If `B(x, t) ⊆ B(z, s) ⊆ U` and `g ∈ L²(U)`,
