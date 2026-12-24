@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.MeanValue.CompLipschitz
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -134,11 +135,11 @@ theorem mem_futureDomainOfDependence : p ∈ futureDomainOfDependence κ D S ↔
 theorem futureDomainOfDependence_subset : futureDomainOfDependence κ D S ⊆ D := fun _ h ↦ h.1
 
 /-- A past causal curve in a subset of the half-space `[t₀, ∞) × E` which is defined at the time
-`t₀` is past-inextendible. -/
-theorem IsPastCausalCurve.isPastInextendible_of_left_mem (hD : D ⊆ Ici t₀ ×ˢ univ)
-    (hx : IsPastCausalCurve κ D p J x) (ht₀ : t₀ ∈ J) : IsPastInextendible κ D p J x :=
-  isPastInextendible_iff.2 fun _ _ hy hJ _ ↦ Subset.antisymm (fun _ ht ↦
-    hx.ordConnected.out ht₀ hx.isGreatest.1 ⟨(hD (hy.mem _ ht)).1, hy.isGreatest.2 ht⟩) hJ
+`t₀` is defined exactly on `[t₀, p.1]`. By `isPastInextendible_Icc` it is past-inextendible. -/
+theorem IsPastCausalCurve.eq_Icc_of_left_mem (hD : D ⊆ Ici t₀ ×ˢ univ)
+    (hx : IsPastCausalCurve κ D p J x) (ht₀ : t₀ ∈ J) : J = Icc t₀ p.1 :=
+  Subset.antisymm (fun s hs ↦ ⟨(hD (hx.mem s hs)).1, hx.isGreatest.2 hs⟩)
+    (hx.ordConnected.out ht₀ hx.isGreatest.1)
 
 /-- Let `D ⊆ [t₀, ∞) × E` and let `p` depend on a subset `S` of the slice at the time `t₀`. Then
 every past-inextendible causal curve in `D` ending at `p` is defined on `[t₀, p.1]`, and it starts
@@ -149,8 +150,7 @@ theorem IsPastInextendible.eq_Icc_and_mem_of_mem_futureDomainOfDependence
     J = Icc t₀ p.1 ∧ (t₀, x t₀) ∈ S := by
   obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
   obtain rfl : t = t₀ := (hS htS).1
-  exact ⟨Subset.antisymm (fun s hs ↦ ⟨(hD (hx.mem s hs)).1, hx.isGreatest.2 hs⟩)
-    (hx.ordConnected.out ht hx.isGreatest.1), htS⟩
+  exact ⟨hx.eq_Icc_of_left_mem hD ht, htS⟩
 
 omit [NormedSpace ℝ E] in
 /-- Membership in the characteristic boundary. -/
@@ -233,16 +233,26 @@ theorem isPastInextendible_Icc (hD : ∀ q ∈ D, t₀ ≤ q.1) :
     IsPastInextendible κ D p (Icc t₀ p.1) x := fun _ _ hy hJ _ ↦
   Subset.antisymm (fun t ht ↦ ⟨hD _ (hy.mem t ht), hy.isGreatest.2 ht⟩) hJ
 
+/-- A uniform motion of velocity `w` in `D` is a causal curve if `w` lies in the cones along it. -/
+theorem isCausalCurve_add_smul (hJ : J.OrdConnected) (a : ℝ) (y w : E)
+    (hD : ∀ t ∈ J, (t, y + (t - a) • w) ∈ D)
+    (hw : ∀ t ∈ J, ‖w - (κ (t, y + (t - a) • w)).2‖ ≤ (κ (t, y + (t - a) • w)).1) :
+    IsCausalCurve κ D J fun t ↦ y + (t - a) • w := by
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ y + (t - a) • w) w t := by
+    simpa using (((hasDerivAt_id t).sub_const a).smul_const w).const_add y
+  refine ⟨hJ, hD, ?_, ?_⟩
+  · have : ContDiff ℝ 1 fun t : ℝ ↦ y + (t - a) • w := by fun_prop
+    exact this.locallyLipschitz.locallyLipschitzOn
+  · filter_upwards [hJ.convex.ae_mem_interior] with t hn htJ
+    rw [derivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 (hn htJ)), (hd t).deriv]
+    exact ⟨(hd t).differentiableAt.differentiableWithinAt, hw t htJ⟩
+
 /-- For a constant field `(c₀, v₀)`, the segment on `[t₀, p.1]` that ends at `p` and has a constant
 velocity `u` in the cone, `‖u - v₀‖ ≤ c₀`, is a past causal curve in every set containing it. -/
 theorem isPastCausalCurve_segment {c₀ : ℝ} {u v₀ : E} (hu : ‖u - v₀‖ ≤ c₀) (hp : t₀ ≤ p.1)
     (hmem : ∀ t ∈ Icc t₀ p.1, (t, p.2 + (t - p.1) • u) ∈ D) :
-    IsPastCausalCurve (fun _ ↦ (c₀, v₀)) D p (Icc t₀ p.1) fun t ↦ p.2 + (t - p.1) • u := by
-  have hC : ContDiff ℝ 1 fun t : ℝ ↦ p.2 + (t - p.1) • u := by fun_prop
-  refine isPastCausalCurve_Icc hp hmem hC.locallyLipschitz.locallyLipschitzOn
-    (fun t _ ↦ ⟨u, ?_, hu⟩) (by simp)
-  simpa using
-    ((((hasDerivAt_id t).sub_const p.1).smul_const u).const_add p.2).hasDerivWithinAt
+    IsPastCausalCurve (fun _ ↦ (c₀, v₀)) D p (Icc t₀ p.1) fun t ↦ p.2 + (t - p.1) • u :=
+  ⟨isCausalCurve_add_smul ordConnected_Icc _ _ _ hmem fun _ _ ↦ hu, isGreatest_Icc hp, by simp⟩
 
 end Curves
 

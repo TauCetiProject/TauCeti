@@ -169,8 +169,9 @@ theorem causalPast_inter_subset (hD : D ⊆ Ici t₀ ×ˢ univ) (hS : S ⊆ {t�
   rintro ⟨t, y⟩ ⟨⟨J, x, hx, hq, hxq⟩, ht, -⟩
   obtain rfl : t = t₀ := ht
   obtain rfl : x t = y := hxq
-  exact ((hx.isPastInextendible_of_left_mem hD hq).eq_Icc_and_mem_of_mem_futureDomainOfDependence hx
-    hD hS hp).2
+  obtain rfl := hx.eq_Icc_of_left_mem hD hq
+  have hinext := isPastInextendible_Icc (κ := κ) (p := p) (x := x) fun q hq ↦ (hD hq).1
+  exact (hinext.eq_Icc_and_mem_of_mem_futureDomainOfDependence hx hD hS hp).2
 
 /-- **Causal pasts are compact.** Let `κ = (c, v)` be a continuous cone field on a locally closed
 subset `D` of `[t₀, ∞) × E`, for example a relatively open one, with `E` finite-dimensional. If `p`

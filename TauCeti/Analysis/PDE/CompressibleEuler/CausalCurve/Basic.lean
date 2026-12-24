@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence
+public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -16,7 +16,7 @@ import TauCeti.Topology.Order.Interval.Basic
 # Causal curves of a sound-cone field: restriction, localisation and straight segments
 
 The causal curves of a cone field `κ = (c, v)` on a subset `D` of the spacetime `ℝ × E` are defined
-in `TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence`. This file has the elementary
+in `TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic`. This file has the elementary
 operations on them, and the existence of straight causal curves near a point.
 
 ## Main results
@@ -136,20 +136,6 @@ theorem IsCausalCurve.union (h₁ : IsCausalCurve κ D J₁ x) (h₂ : IsCausalC
     exact ht₂ (ht.resolve_left fun h' ↦ (hb₁.2 h').not_gt h)
 
 /-! ### Straight causal curves -/
-
-/-- A uniform motion of velocity `w` in `D` is a causal curve if `w` lies in the cones along it. -/
-theorem isCausalCurve_add_smul (hJ : J.OrdConnected) (a : ℝ) (y w : E)
-    (hD : ∀ t ∈ J, (t, y + (t - a) • w) ∈ D)
-    (hw : ∀ t ∈ J, ‖w - (κ (t, y + (t - a) • w)).2‖ ≤ (κ (t, y + (t - a) • w)).1) :
-    IsCausalCurve κ D J fun t ↦ y + (t - a) • w := by
-  have hd (t : ℝ) : HasDerivAt (fun t ↦ y + (t - a) • w) w t := by
-    simpa using (((hasDerivAt_id t).sub_const a).smul_const w).const_add y
-  refine ⟨hJ, hD, ?_, ?_⟩
-  · have : ContDiff ℝ 1 fun t : ℝ ↦ y + (t - a) • w := by fun_prop
-    exact this.locallyLipschitz.locallyLipschitzOn
-  · filter_upwards [hJ.convex.ae_mem_interior] with t hn htJ
-    rw [derivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 (hn htJ)), (hd t).deriv]
-    exact ⟨(hd t).differentiableAt.differentiableWithinAt, hw t htJ⟩
 
 /-- **Local existence of straight causal curves.** Let `κ = (c, v)` be continuous at `p` within `D`,
 and `T` an interval such that `D` is a neighbourhood of `p` within `T × E`. If `‖u - v(p)‖ < c(p)`
