@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.Algebra.Algebra.Epi
 
 /-!
 # Tensor overlaps and coactions
@@ -35,12 +35,18 @@ notions determine each other:
   Its coassociativity is the cocycle condition at `m ⊗ 1 ⊗ 1`.
 * a coaction `d` gives the transition map `TauCeti.TensorOverlap.transition d`,
   `m ⊗ b ↦ Σ aᵢ ⊗ b nᵢ`, with inverse `TauCeti.TensorOverlap.transitionInv d`,
-  `s ⊗ m ↦ Σ s nᵢ ⊗ aᵢ`; both inverse laws and the cocycle condition are coassociativity
-  contracted along suitable trilinear maps.
+  `s ⊗ m ↦ Σ s nᵢ ⊗ aᵢ`. The cocycle condition is coassociativity contracted along a suitable
+  trilinear map, and the inverse laws follow in the same way with the counit law. Both maps are
+  linear for the first factors by definition, and compatible with the second factors by
+  `TauCeti.TensorOverlap.transition_tmul_mul` and `TauCeti.TensorOverlap.transitionInv_tmul_smul`.
 * the two constructions are mutually inverse (`TauCeti.TensorOverlap.transition_coaction`,
   `TauCeti.TensorOverlap.coaction_transition`), and an `S`-linear map intertwines two overlaps
   exactly when it intertwines their coactions
   (`TauCeti.TensorOverlap.lTensor_comp_eq_comp_rTensor_iff`).
+
+If `R → S` is a ring epimorphism, for instance a quotient map or a localization, then the
+multiplication `S ⊗_R M → M` is an isomorphism, and every tensor overlap on `M` is the swap
+`m ⊗ b ↦ b ⊗ m` (`TauCeti.TensorOverlap.apply_eq_comm_of_isEpi`).
 
 The bundled statement, an equivalence between the category of tensor overlaps and the category
 of coalgebras for Mathlib's comonad of `ModuleCat.extendRestrictScalarsAdj`, is in
@@ -121,6 +127,12 @@ theorem transition_tmul (m : M) (b : S) :
     transition d (m ⊗ₜ b) = (Algebra.lsmul R R M b).baseChange S (d m) := by
   simp [transition]
 
+/-- If `d m = ∑ aᵢ ⊗ nᵢ`, then `θ_d (m ⊗ b) = ∑ aᵢ ⊗ b nᵢ`, for any such expression of `d m`. -/
+theorem transition_tmul_of_eq_sum {ι : Type*} {I : Finset ι} {a : ι → S} {n : ι → M} {m : M}
+    (h : d m = ∑ i ∈ I, a i ⊗ₜ n i) (b : S) :
+    transition d (m ⊗ₜ b) = ∑ i ∈ I, a i ⊗ₜ (b • n i) := by
+  simp [h]
+
 /-- The inverse `ψ_d : S ⊗_R M → M ⊗_R S` of the transition map of a coaction `d`: if
 `d m = Σ aᵢ ⊗ nᵢ`, then `ψ_d (s ⊗ m) = Σ s nᵢ ⊗ aᵢ`. -/
 def transitionInv : S ⊗[R] M →ₗ[S] M ⊗[R] S :=
@@ -130,6 +142,12 @@ def transitionInv : S ⊗[R] M →ₗ[S] M ⊗[R] S :=
 theorem transitionInv_tmul (s : S) (m : M) :
     transitionInv d (s ⊗ₜ m) = s • TensorProduct.comm R S M (d m) := by
   simp [transitionInv]
+
+/-- If `d m = ∑ aᵢ ⊗ nᵢ`, then `ψ_d (s ⊗ m) = ∑ s nᵢ ⊗ aᵢ`, for any such expression of `d m`. -/
+theorem transitionInv_tmul_of_eq_sum {ι : Type*} {I : Finset ι} {a : ι → S} {n : ι → M} {m : M}
+    (h : d m = ∑ i ∈ I, a i ⊗ₜ n i) (s : S) :
+    transitionInv d (s ⊗ₜ m) = ∑ i ∈ I, (s • n i) ⊗ₜ a i := by
+  simp [h, Finset.smul_sum, smul_tmul']
 
 end Transition
 
@@ -257,6 +275,15 @@ theorem transition_tmul_mul (m : M) (b c : S) :
       (Algebra.lsmul R R M c).baseChange S (transition d (m ⊗ₜ b)) := by
   rw [transition_tmul, transition_tmul, map_mul, Module.End.mul_eq_comp, LinearMap.baseChange_comp,
     LinearMap.comp_apply]
+
+/-- The inverse transition map of a coaction is compatible with the second factors:
+`ψ_d (s ⊗ c m) = (1 ⊗ c) • ψ_d (s ⊗ m)`. -/
+theorem transitionInv_tmul_smul (s c : S) (m : M) :
+    transitionInv d (s ⊗ₜ (c • m)) =
+      (LinearMap.mulLeft R c).lTensor M (transitionInv d (s ⊗ₜ m)) := by
+  rw [transitionInv_tmul, transitionInv_tmul, map_smul, ← LinearMap.smul_lTensor,
+    LinearMap.lTensor_comm, AlgebraTensorModule.smul_eq_lsmul_rTensor c,
+    show Algebra.lsmul R R S c = LinearMap.mulLeft R c by ext; simp]
 
 /-- The map `a ⊗ t ⊗ v ↦ a ⊗ b t ⊗ c v`, used for the cocycle condition of `θ_d`. -/
 private def scaleTail (b c : S) : S ⊗[R] (S ⊗[R] M) →ₗ[R] S ⊗[R] (S ⊗[R] M) :=
@@ -468,6 +495,31 @@ theorem liftBaseChange_coaction (m : M) :
     rw [mulRight_symm_tmul_liftBaseChange hθ, coaction_apply]
     simp [θ', mulRight_tmul]
   rw [← hinv (μ (coaction θ' m)), hidem, hinv]
+
+include hcocycle in
+/-- If `R → S` is a ring epimorphism, every tensor overlap on `M` is the swap `m ⊗ b ↦ b ⊗ m`: it is
+the identity of `M` under `M ⊗_R S ≅ M ≅ S ⊗_R M`. Compatibility with the second factors is
+automatic here, so it is not assumed. -/
+theorem apply_eq_comm_of_isEpi [Algebra.IsEpi R S] (x : M ⊗[R] S) :
+    θ x = TensorProduct.comm R M S x := by
+  -- The multiplication `S ⊗_R M → M` is bijective, so `a ⊗ n = 1 ⊗ a n` and `n ⊗ a = a n ⊗ 1`.
+  have hS (a : S) (n : M) : a ⊗ₜ[R] n = 1 ⊗ₜ (a • n) :=
+    (TensorProduct.lid' R S M).injective (by simp)
+  have hM (n : M) (a : S) : n ⊗ₜ[R] a = (a • n) ⊗ₜ 1 :=
+    (TensorProduct.comm R M S).injective (by simpa using hS a n)
+  -- So `θ (n ⊗ 1) = 1 ⊗ k` for some `k`. The cocycle condition at `n ⊗ 1 ⊗ 1` then says
+  -- `θ (k ⊗ 1) = 1 ⊗ k`, and `k = n` because `θ` is injective.
+  have h (n : M) : θ (n ⊗ₜ 1) = 1 ⊗ₜ n := by
+    obtain ⟨k, hk⟩ := (TensorProduct.lid' R S M).symm.surjective (θ (n ⊗ₜ 1))
+    rw [TensorProduct.lid'_symm_apply] at hk
+    have hk' : θ (k ⊗ₜ 1) = 1 ⊗ₜ k := (TensorProduct.lid' R S (S ⊗[R] M)).symm.injective <| by
+      simpa [← hk] using baseChange12_assoc_coaction hcocycle n
+    have hkn := congr(TensorProduct.lid' R S M (TensorProduct.comm R M S
+      $(θ.injective (hk'.trans hk))))
+    rw [← hk, show k = n by simpa using hkn]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul n b => rw [hM, h, TensorProduct.comm_tmul]
 
 end Diagonal
 
