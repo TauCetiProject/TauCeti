@@ -7,14 +7,13 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.TorAmplitude
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
-import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
-import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
 
 /-!
 # Complete flatness in the derived category
@@ -30,8 +29,8 @@ tensor product `(M ⊗^L_A A/I) ⊗^L_{A/I} N` has cohomology only in degrees `a
 A flat module `M` placed in degree zero is `I`-completely flat for every ideal `I`: it is K-flat, so
 its derived reduction is the ordinary scalar extension `A/I ⊗_A M` in degree zero, which is flat
 over `A/I`. Likewise a faithfully flat module is `I`-completely faithfully flat. A completely flat
-object has complete Tor-amplitude `[0, 0]`, since its derived reduction is a K-flat complex in
-degree zero.
+object has complete Tor-amplitude `[0, 0]`, since a flat `A/I`-module in degree zero has Tor
+amplitude in `[0, 0]`.
 
 ## Main definitions
 
@@ -56,7 +55,7 @@ degree zero.
   faithfully flat.
 
 The derived reduction of a flat module in degree zero is computed by
-`TauCeti.derivedExtendScalarsSingleIso`, and its flatness over `A/I` by
+`RingHom.derivedExtendScalarsSingleIso`, and its flatness over `A/I` by
 `ModuleCat.flat_extendScalars` and `ModuleCat.faithfullyFlat_extendScalars`. For arbitrary modules
 in degree zero, `ModuleCat.isCompletelyFlat_single_iff` and
 `ModuleCat.isCompletelyFaithfullyFlat_single_iff` in `CompletelyFlat/Tor.lean` compare these
@@ -105,13 +104,14 @@ def IsCompletelyFaithfullyFlat (M : DerivedCategory (ModuleCat.{u} A)) : Prop :=
     Nonempty ((derivedReduction I).obj M ≅ (singleFunctor _ 0).obj F)
 
 /-- **Complete Tor-amplitude.** An object `M` of `D(A)` has `I`-complete Tor-amplitude in
-`[a, b]` when for every `A/I`-module `N` the derived tensor product
-`(M ⊗^L_A A/I) ⊗^L_{A/I} N[0]` has vanishing cohomology outside the degrees `a ≤ n ≤ b`. -/
-def HasCompleteTorAmplitude (a b : ℤ) (M : DerivedCategory (ModuleCat.{u} A)) : Prop :=
-  ∀ (N : ModuleCat.{u} (A ⧸ I)) (n : ℤ), n < a ∨ b < n →
-    IsZero ((homologyFunctor (ModuleCat.{u} (A ⧸ I)) n).obj
-      (((derivedTensor (ModuleCat.{u} (A ⧸ I))).obj ((derivedReduction I).obj M)).obj
-        ((singleFunctor _ 0).obj N)))
+`[a, b]` when its derived reduction `M ⊗^L_A A/I` has Tor amplitude in `[a, b]`: for every
+`A/I`-module `N` the derived tensor product `(M ⊗^L_A A/I) ⊗^L_{A/I} N[0]` has vanishing cohomology
+outside the degrees `a ≤ n ≤ b`. This is the inverse image of `DerivedCategory.torAmplitude` under
+the derived reduction, so invariance under isomorphisms is `ObjectProperty.prop_of_iso`, and
+enlarging the interval is `ObjectProperty.inverseImage_monotone` applied to
+`DerivedCategory.torAmplitude_mono`. -/
+abbrev HasCompleteTorAmplitude (a b : ℤ) : ObjectProperty (DerivedCategory (ModuleCat.{u} A)) :=
+  (torAmplitude (ModuleCat.{u} (A ⧸ I)) a b).inverseImage (derivedReduction I)
 
 variable {I}
 
@@ -153,12 +153,11 @@ theorem isCompletelyFaithfullyFlat_iff_homology {M : DerivedCategory (ModuleCat.
     Module.FaithfullyFlat.of_linearEquiv _ _ e.symm.toLinearEquiv⟩
   isCompletelyFaithfullyFlat_iff.trans (exists_iso_singleFunctor_iff P _ 0)
 
-/-- The defining condition of `I`-complete Tor-amplitude in `[a, b]`. -/
+/-- The defining condition of `I`-complete Tor-amplitude in `[a, b]`: the derived reduction has Tor
+amplitude in `[a, b]`. -/
 theorem hasCompleteTorAmplitude_iff {a b : ℤ} {M : DerivedCategory (ModuleCat.{u} A)} :
-    HasCompleteTorAmplitude I a b M ↔ ∀ (N : ModuleCat.{u} (A ⧸ I)) (n : ℤ), n < a ∨ b < n →
-      IsZero ((homologyFunctor (ModuleCat.{u} (A ⧸ I)) n).obj
-        (((derivedTensor (ModuleCat.{u} (A ⧸ I))).obj ((derivedReduction I).obj M)).obj
-          ((singleFunctor _ 0).obj N))) :=
+    HasCompleteTorAmplitude I a b M ↔
+      torAmplitude (ModuleCat.{u} (A ⧸ I)) a b ((derivedReduction I).obj M) :=
   Iff.rfl
 
 /-- A completely faithfully flat object is completely flat. -/
@@ -180,35 +179,12 @@ theorem IsCompletelyFaithfullyFlat.of_iso {M M' : DerivedCategory (ModuleCat.{u}
   obtain ⟨F, hF, ⟨e'⟩⟩ := h
   exact ⟨F, hF, ⟨(derivedReduction I).mapIso e.symm ≪≫ e'⟩⟩
 
-/-- Complete Tor-amplitude is invariant under isomorphism in `D(A)`. -/
-theorem HasCompleteTorAmplitude.of_iso {a b : ℤ} {M M' : DerivedCategory (ModuleCat.{u} A)}
-    (h : HasCompleteTorAmplitude I a b M) (e : M ≅ M') :
-    HasCompleteTorAmplitude I a b M' := fun N n hn ↦
-  (h N n hn).of_iso ((homologyFunctor _ n).mapIso
-    (((derivedTensor _).mapIso ((derivedReduction I).mapIso e.symm)).app _))
-
-/-- Complete Tor-amplitude in `[a, b]` implies complete Tor-amplitude in every larger interval. -/
-theorem HasCompleteTorAmplitude.mono {a b a' b' : ℤ} {M : DerivedCategory (ModuleCat.{u} A)}
-    (h : HasCompleteTorAmplitude I a b M) (ha : a' ≤ a) (hb : b ≤ b') :
-    HasCompleteTorAmplitude I a' b' M := fun N n hn ↦
-  h N n (hn.imp (fun h' ↦ h'.trans_le ha) (fun h' ↦ hb.trans_lt h'))
-
 /-- **Completely flat objects have complete Tor-amplitude `[0, 0]`.** If the derived reduction
-of `M` is a flat `A/I`-module `F` in degree zero, then for every `A/I`-module `N` the derived
-tensor product `F ⊗^L_{A/I} N` is computed by the K-flat complex `F[0]`, and is concentrated in
-degree zero. -/
+of `M` is a flat `A/I`-module in degree zero, then it has Tor amplitude in `[0, 0]`. -/
 theorem IsCompletelyFlat.hasCompleteTorAmplitude {M : DerivedCategory (ModuleCat.{u} A)}
     (h : IsCompletelyFlat I M) : HasCompleteTorAmplitude I 0 0 M := by
   obtain ⟨F, hF, ⟨e⟩⟩ := h
-  intro N n hn
-  have hn' : n ≠ 0 := by omega
-  let S := HomologicalComplex.single (ModuleCat.{u} (A ⧸ I)) (.up ℤ) 0
-  have e' := (homologyFunctor _ n).mapIso
-    (((derivedTensor _).mapIso (e ≪≫ (singleFunctorIsoCompQ _ 0).app F)).app
-        ((singleFunctor _ 0).obj N) ≪≫
-      ((derivedTensor _).obj (Q.obj (S.obj F))).mapIso ((singleFunctorIsoCompQ _ 0).app N) ≪≫
-      CochainComplex.derivedTensorKFlatLeftIso (S.obj F) (S.obj N))
-  exact IsZero.of_iso (isZero_homology_tensor_single_single_of_ne F N 0 0 n (by simpa using hn')) e'
+  exact (torAmplitude _ 0 0).prop_of_iso e.symm (torAmplitude_singleFunctor_obj_of_flat F 0)
 
 end TauCeti.DerivedDeRham
 
@@ -225,12 +201,12 @@ variable {A : Type u} [CommRing A] {I : Ideal A}
 `I`-completely flat for every ideal `I`. -/
 theorem isCompletelyFlat_single (M : ModuleCat.{u} A) [Module.Flat A M] :
     IsCompletelyFlat I ((singleFunctor _ 0).obj M) :=
-  ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M⟩⟩
+  ⟨_, inferInstance, ⟨RingHom.derivedExtendScalarsSingleIso _ M 0⟩⟩
 
 /-- **Faithfully flat modules are completely faithfully flat.** A faithfully flat `A`-module
 placed in degree zero is `I`-completely faithfully flat for every ideal `I`. -/
 theorem isCompletelyFaithfullyFlat_single (M : ModuleCat.{u} A) [Module.FaithfullyFlat A M] :
     IsCompletelyFaithfullyFlat I ((singleFunctor _ 0).obj M) :=
-  ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M⟩⟩
+  ⟨_, inferInstance, ⟨RingHom.derivedExtendScalarsSingleIso _ M 0⟩⟩
 
 end ModuleCat
