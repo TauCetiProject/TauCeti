@@ -33,7 +33,9 @@ The Nash blowup and its projection are abbreviations for a Nash modification and
 So the results on Nash modifications apply directly. In particular
 `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase` says that `ν` is proper, and
 `AlgebraicGeometry.Scheme.Modules.nashModificationRestrictIso` is the isomorphism
-`ν⁻¹(X_sm^{(d)}) ≅ X_sm^{(d)}`.
+`ν⁻¹(X_sm^{(d)}) ≅ X_sm^{(d)}`. Over a reduced ring the Nash blowup is reduced, even if `X` is not,
+by the instances `TauCeti.AlgebraicGeometry.isReduced_smoothLocusOfDim` and
+`AlgebraicGeometry.Scheme.Hom.isReduced_image`.
 
 ## Main definitions
 
@@ -51,8 +53,6 @@ So the results on Nash modifications apply directly. In particular
   `TauCeti.AlgebraicGeometry.isIso_nashCotangentπ`: a scheme smooth of relative dimension `d` is its
   own Nash blowup, with Nash cotangent bundle `Ω_{X/R}`.
 * `TauCeti.AlgebraicGeometry.isEmpty_nashBlowup`: in any other dimension its Nash blowup is empty.
-* `TauCeti.AlgebraicGeometry.isReduced_nashBlowup`: over a reduced ring, every Nash blowup is
-  reduced.
 * `TauCeti.AlgebraicGeometry.witness_nashBlowupHom` and
   `TauCeti.AlgebraicGeometry.isModification_nashBlowupHom`: over a field, for `X` pure of dimension
   `d` with dense smooth locus, `ν` is a modification with witness `X_sm`.
@@ -101,10 +101,6 @@ abbrev nashBlowupι : nashBlowup R X d ⟶ Scheme.Modules.grassmannian (X.relati
   Scheme.Modules.nashModificationι (X.relativeDifferentials R) d (smoothLocusOfDim R X d)
     (isFiniteLocallyFree_pullback_relativeDifferentials R _)
     (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)
-
-/-- The Nash blowup of a scheme `X` over a reduced ring is reduced, even if `X` is not. -/
-instance isReduced_nashBlowup [_root_.IsReduced R] : IsReduced (nashBlowup R X d) :=
-  inferInstance
 
 /-- The **Nash cotangent bundle** `L` on the Nash blowup: the quotient of `ν^* Ω_{X/R}` classified
 by the inclusion of the Nash blowup into the relative Grassmannian. -/

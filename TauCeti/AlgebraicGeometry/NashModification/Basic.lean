@@ -383,7 +383,7 @@ isomorphism if and only if `F` has a finite locally free quotient of constant ra
 theorem isIso_nashModificationToBase_iff_of_dense [IsReduced X] (hU : Dense (U : Set X)) :
     IsIso (nashModificationToBase F r U hF hr) ↔
       ∃ (E : FiniteLocallyFreeSheaf.FixedRank X r) (q : F ⟶ E.obj.obj), Epi q :=
-  have : IsDominant U.ι := ⟨by rwa [DenseRange, Scheme.Opens.range_ι]⟩
+  have : IsDominant U.ι := Opens.isDominant_ι hU
   have : IsSchemeTheoreticallyDominant U.ι := .of_isDominant _
   isIso_nashModificationToBase_iff F r U hF hr
 

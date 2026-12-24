@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Syntomic.FittingIdeal
 public import TauCeti.RingTheory.Kaehler.Hypersurface
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.RingTheory.Kaehler.Polynomial
+public import Mathlib.Algebra.Polynomial.Bivariate
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Check: the cusp is not smooth
@@ -35,7 +37,7 @@ public section
 noncomputable section
 
 open AlgebraicGeometry MvPolynomial KaehlerDifferential
-open TauCeti.CuspDifferentialsExample (cuspPolynomial cuspX cuspY cuspX_def cuspY_def cuspY_sq)
+open TauCeti.CuspDifferentialsExample (cuspPolynomial cuspX cuspY cuspX_def mk_X_eq_cuspY)
 
 namespace TauCeti.CuspNotSmoothExample
 
@@ -109,45 +111,33 @@ theorem exists_not_isRegularLocalRing [PerfectField k] :
   by_contra! h
   exact not_smooth_toBase k ((Scheme.Hom.smooth_iff_isRegularLocalRing_closedPoints _).mpr h)
 
-/-- The presentations `k[x, y]/(y² − x³)` and `(k[x])[y]/(y² − x³)` of the cusp ring agree. -/
+/-- The presentations `k[x, y]/(y² − x³)` and `(k[x])[y]/(y² − x³)` of the cusp ring agree: the
+isomorphism is induced by `k[x, y] ≃ (k[x])[y]`. -/
 def mvCuspRingEquiv : CuspRing k ≃ₐ[k] CuspDifferentialsExample.CuspRing k :=
-  .ofAlgHom
-    (Ideal.Quotient.liftₐ _ (aeval ![cuspX k, cuspY k]) fun a ha ↦ by
-      obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-      simp [cuspY_sq])
-    (AdjoinRoot.liftAlgHom _ (Polynomial.aeval (Ideal.Quotient.mk _ (X 0)))
-      (Ideal.Quotient.mk _ (X 1)) (by
-        rw [cuspPolynomial, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C,
-          RingHom.coe_coe, Polynomial.aeval_X_pow]
-        rw [← map_pow, ← map_pow, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
-        exact Ideal.mem_span_singleton_self _))
-    (by
-      ext
-      · simp only [AlgHom.comp_apply, AdjoinRoot.liftAlgHom_of, Polynomial.aeval_X,
-          AdjoinRoot.coe_ofAlgHom, Ideal.Quotient.liftₐ_apply]
-        exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp [cuspX_def])
-      · simp only [AlgHom.comp_apply, AdjoinRoot.liftAlgHom_root, Ideal.Quotient.liftₐ_apply]
-        exact (Ideal.Quotient.lift_mk _ _ _).trans (by simp [cuspY_def]))
-    (Ideal.Quotient.algHom_ext _ (algHom_ext fun i ↦ by
-      simp only [AlgHom.comp_apply, Ideal.Quotient.liftₐ_apply]
-      refine (congrArg _ (Ideal.Quotient.lift_mk _ _ _)).trans ?_
-      fin_cases i <;> simp [cuspX_def, cuspY_def]))
+  (Ideal.quotientEquivAlg _ (Ideal.span {cuspPolynomial k})
+    (Polynomial.Bivariate.equivMvPolynomial k).symm
+    (by simp [Ideal.map_span, cuspPolynomial])).trans
+      ((Polynomial.quotientSpanAlgEquivAdjoinRoot (cuspPolynomial k)).restrictScalars k)
+
+/-- The isomorphism of presentations is induced by `k[x, y] ≃ (k[x])[y]`. -/
+theorem mvCuspRingEquiv_mk (p : MvPolynomial (Fin 2) k) :
+    mvCuspRingEquiv k (Ideal.Quotient.mk _ p) =
+      AdjoinRoot.mk _ ((Polynomial.Bivariate.equivMvPolynomial k).symm p) := by
+  rw [mvCuspRingEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
+    AlgEquiv.restrictScalars_apply, Polynomial.quotientSpanAlgEquivAdjoinRoot_mk]
 
 /-- The isomorphism of presentations sends the class of `x` to `x`. -/
 @[simp]
 theorem mvCuspRingEquiv_mk_X_zero :
     mvCuspRingEquiv k (Ideal.Quotient.mk _ (X 0)) = cuspX k := by
-  -- The map is induced by the evaluation at `(x, y)`, by definition.
-  change aeval ![cuspX k, cuspY k] (X 0) = _
-  simp
+  rw [mvCuspRingEquiv_mk, Polynomial.Bivariate.equivMvPolynomial_symm_X_0, AdjoinRoot.mk_C,
+    cuspX_def]
 
 /-- The isomorphism of presentations sends the class of `y` to `y`. -/
 @[simp]
 theorem mvCuspRingEquiv_mk_X_one :
     mvCuspRingEquiv k (Ideal.Quotient.mk _ (X 1)) = cuspY k := by
-  -- The map is induced by the evaluation at `(x, y)`, by definition.
-  change aeval ![cuspX k, cuspY k] (X 1) = _
-  simp
+  rw [mvCuspRingEquiv_mk, Polynomial.Bivariate.equivMvPolynomial_symm_X_1, mk_X_eq_cuspY]
 
 /-- The inverse isomorphism of presentations sends `x` to the class of `x`. -/
 @[simp]

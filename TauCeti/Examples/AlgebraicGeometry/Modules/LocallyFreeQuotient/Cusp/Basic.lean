@@ -12,8 +12,10 @@ public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Algebra.Polynomial.Smooth
 import TauCeti.Examples.AlgebraicGeometry.Scheme.CuspidalCurveNotNormal
 import TauCeti.RingTheory.KrullDimension.PureDimension
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The cusp and its differentials
@@ -91,9 +93,6 @@ private def curveParam : AdjoinRoot (poly (0 : k) 3) →ₐ[k] k[X] where
 
 /-- The cusp is geometrically reduced: its coordinate ring embeds in `k[t]`. -/
 instance isGeometricallyReduced_cuspRing : Algebra.IsGeometricallyReduced k (CuspRing k) :=
-  have : Algebra.IsGeometricallyReduced k k[X] :=
-    (Algebra.isGeometricallyReduced_field_iff k _).mpr
-      (isReduced_of_injective _ (polyEquivTensor k (AlgebraicClosure k)).symm.injective)
   have : Algebra.IsGeometricallyReduced k (AdjoinRoot (poly (0 : k) 3)) :=
     .of_injective (curveParam k) (param_injective 0 _)
   .of_injective (cuspRingEquiv k).toAlgHom (cuspRingEquiv k).injective
