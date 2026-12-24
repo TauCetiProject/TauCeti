@@ -761,9 +761,10 @@ with the indices `0` and `1` in Lean), it is required that `2 x = 0` implies `x 
 coefficients, and that `lam` vanishes on one of the two simple roots at this fork.
 
 Neither condition can be dropped. In the usual coordinates of type `D₄`, take `μ = (2, 2, 2, 0)`,
-`lam = 0` and `H = α₃^∨ + α₄^∨` over the field with two elements, or `μ = (3, 3, 3, 0)`,
-`lam = (1, 1, 1, 0)` and `H = α₃^∨ - α₄^∨` over the field with three elements. In both cases
-`l_H = 3`, while the root bounds of `-α₃` and `-α₄` are `2`. -/
+`lam = 0` and `H = α₃^∨ + α₄^∨` over the field with two elements, or `μ = (4, 4, 4, 0)`,
+`lam = (2, 2, 2, 0)` and `H = α₃^∨ - α₄^∨` over the field with three elements. All these
+coweights lie in the coroot lattice. In both cases `l_H = 3`, while the root bounds of `-α₃` and
+`-α₄` are `2`. -/
 theorem isLeast_image_rootTangentBound (hω : L.IsMinusculeTestFamily ω)
     (hμ : μ ∈ L.modPAbelianCoweights) (hlam : lam ∈ dominantChamber P.flip b.flip)
     (hle : P.flip.rootLE b.flip lam μ)
