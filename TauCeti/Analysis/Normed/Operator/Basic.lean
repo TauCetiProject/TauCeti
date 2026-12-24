@@ -65,7 +65,13 @@ combination of `‖K - K'‖` and `‖M - M'‖` (`ContinuousLinearMap.norm_comp
 using the triple-composition bound `ContinuousLinearMap.opNorm_comp_comp_le`, which also bounds
 the difference of two inverses through the resolvent identity,
 `‖f⁻¹ - g⁻¹‖ ≤ ‖f⁻¹‖ ‖g - f‖ ‖g⁻¹‖`
-(`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). Precomposition by an
+(`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). An operator of the form
+`a - b ∘ T ∘ M` changes by at most
+`‖a - a'‖ + ‖b - b'‖ ‖T‖ ‖M‖ + ‖b'‖ ‖T - T'‖ ‖M‖ + ‖b'‖ ‖T'‖ ‖M - M'‖`
+(`ContinuousLinearMap.norm_sub_comp_comp_sub_le`); for `T = H⁻¹` with the inverses bounded by `c`,
+`M` by `C` and `b'` by `B`, the change of the implicit hypergradient `a - b ∘ H⁻¹ ∘ M` is at most
+`‖a - a'‖ + ‖b - b'‖ C c + B (‖M - M'‖ c + ‖H - H'‖ C c²)`
+(`ContinuousLinearMap.IsInvertible.norm_sub_comp_inverse_comp_sub_le`). Precomposition by an
 operator `T`, as a map between spaces of operators, has norm at most `‖T‖`
 (`ContinuousLinearMap.norm_precomp_le`). Composing a `K`-Lipschitz family of operators `g` with an
 operator `T` of norm at most `β` gives `‖T ∘ (g x - g y)‖ ≤ β K dist x y`
@@ -531,6 +537,55 @@ theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[�
   rw [hsplit]
   exact norm_add₃_le.trans (add_le_add (add_le_add h₁ (opNorm_comp_comp_le _ _ _))
     (opNorm_comp_comp_le _ _ _))
+
+/-- The perturbation estimate for an operator of the form `a - b ∘ T ∘ M`:
+`‖(a - b ∘ T ∘ M) - (a' - b' ∘ T' ∘ M')‖ ≤
+‖a - a'‖ + ‖b - b'‖ ‖T‖ ‖M‖ + ‖b'‖ ‖T - T'‖ ‖M‖ + ‖b'‖ ‖T'‖ ‖M - M'‖`.
+The middle factor `T` changes in the third term only, and the outer factor `b` enters the last two
+terms through `b'` alone. -/
+theorem norm_sub_comp_comp_sub_le {Z U : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    [SeminormedAddCommGroup U] [NormedSpace 𝕜 U] (a a' : X →L[𝕜] Y) (b b' : Z →L[𝕜] Y)
+    (T T' : U →L[𝕜] Z) (M M' : X →L[𝕜] U) :
+    ‖(a - b.comp (T.comp M)) - (a' - b'.comp (T'.comp M'))‖ ≤
+      ‖a - a'‖ + ‖b - b'‖ * ‖T‖ * ‖M‖ + ‖b'‖ * ‖T - T'‖ * ‖M‖ + ‖b'‖ * ‖T'‖ * ‖M - M'‖ := by
+  have hsplit : (a - b.comp (T.comp M)) - (a' - b'.comp (T'.comp M')) =
+      (a - a') - (b - b').comp (T.comp M) - b'.comp ((T - T').comp M) -
+        b'.comp (T'.comp (M - M')) := by
+    ext v
+    simp only [sub_apply, coe_comp, Function.comp_apply, map_sub]
+    abel
+  rw [hsplit]
+  refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add
+    ((norm_sub_le _ _).trans (add_le_add le_rfl ?_)) ?_)) ?_) <;>
+    exact opNorm_comp_comp_le _ _ _
+
+/-- The perturbation estimate for an operator of the form `a - b ∘ H⁻¹ ∘ M` with `H` invertible,
+under a uniform bound `c` on the two inverses, a bound `C` on `M` and a bound `B` on `b'`:
+`‖(a - b ∘ H⁻¹ ∘ M) - (a' - b' ∘ H'⁻¹ ∘ M')‖ ≤
+‖a - a'‖ + ‖b - b'‖ C c + B (‖M - M'‖ c + ‖H - H'‖ C c²)`.
+When `a` and `b` are the partial derivatives of an outer objective in the hyperparameter and in
+the weights, and `M` and `H` the mixed and the weight second derivatives of a strongly convex inner
+objective, `a - b ∘ H⁻¹ ∘ M` is the implicit hypergradient of the bilevel problem, and this is the
+estimate of its change between two points used by Ghadimi and Wang (*Approximation methods for
+bilevel programming*, 2018, Lemma 2.2, decomposition (2.11)). -/
+theorem IsInvertible.norm_sub_comp_inverse_comp_sub_le {Z U : Type*} [SeminormedAddCommGroup Z]
+    [NormedSpace 𝕜 Z] [SeminormedAddCommGroup U] [NormedSpace 𝕜 U] {H H' : Z →L[𝕜] U}
+    (hH : H.IsInvertible) (hH' : H'.IsInvertible) (a a' : X →L[𝕜] Y) (b b' : Z →L[𝕜] Y)
+    (M M' : X →L[𝕜] U) {c C B : ℝ} (hc : ‖H.inverse‖ ≤ c) (hc' : ‖H'.inverse‖ ≤ c)
+    (hM : ‖M‖ ≤ C) (hb' : ‖b'‖ ≤ B) :
+    ‖(a - b.comp (H.inverse.comp M)) - (a' - b'.comp (H'.inverse.comp M'))‖ ≤
+      ‖a - a'‖ + ‖b - b'‖ * C * c + B * (‖M - M'‖ * c + ‖H - H'‖ * C * c ^ 2) := by
+  have hc0 : 0 ≤ c := (norm_nonneg _).trans hc
+  have hB : 0 ≤ B := (norm_nonneg _).trans hb'
+  have hinv : ‖H.inverse - H'.inverse‖ ≤ c * ‖H - H'‖ * c := by
+    refine (hH.norm_inverse_sub_inverse_le hH').trans ?_
+    rw [norm_sub_rev H']
+    gcongr
+  calc _ ≤ ‖a - a'‖ + ‖b - b'‖ * ‖H.inverse‖ * ‖M‖ + ‖b'‖ * ‖H.inverse - H'.inverse‖ * ‖M‖ +
+        ‖b'‖ * ‖H'.inverse‖ * ‖M - M'‖ := norm_sub_comp_comp_sub_le _ _ _ _ _ _ _ _
+    _ ≤ ‖a - a'‖ + ‖b - b'‖ * c * C + B * (c * ‖H - H'‖ * c) * C + B * c * ‖M - M'‖ := by
+        gcongr
+    _ = ‖a - a'‖ + ‖b - b'‖ * C * c + B * (‖M - M'‖ * c + ‖H - H'‖ * C * c ^ 2) := by ring
 
 section Inverse
 
