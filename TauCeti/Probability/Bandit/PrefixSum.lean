@@ -19,7 +19,9 @@ Its centered counterpart `prefixNoise` subtracts the mean once for each play act
 observed. The cap gives a deterministic bound on the sum of squared weights in
 `hasSubgaussianMGF_weightedNoise`, even when the policy chooses arms adaptively.
 
-The difference of two such noises controls comparisons in explore-then-commit. For
+The difference of two such noises controls comparisons in explore-then-commit, and
+`measureReal_prefixSum_le_prefixSum_le` bounds the probability that the first rewards rank
+two arms against the order of their means. For
 confidence indices, a union bound over positive pull counts gives one-sided bounds on
 the empirical mean simultaneously at all times up to a fixed horizon. The strict tail
 bound `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_add_le` at scale zero also covers
@@ -259,6 +261,30 @@ theorem measureReal_prefixSum_sub_le_neg_le (m n : ℕ) {ε : ℝ} (hε : 0 ≤ 
   rintro ω ⟨hm, hω⟩
   simpa only [Set.mem_ofPred_eq, Pi.neg_apply, neg_neg, prefixNoise_eq_sub, min_eq_left hm]
     using neg_le_neg hω
+
+/-- Probability that the first `m` rewards of the arm `a` add up to at least those of an arm `b`
+of no smaller mean, on trajectories which reach `m` plays of both arms. -/
+theorem measureReal_prefixSum_le_prefixSum_le (b : ι)
+    (hb : HasSubgaussianMGF (fun x ↦ x - mean ν b) c (ν b : Measure ℝ))
+    (hab : mean ν a ≤ mean ν b) (m n : ℕ) :
+    (banditLaw ν π).real {ω | m ≤ pullCount a n ω ∧ m ≤ pullCount b n ω ∧
+      prefixSum b m n ω ≤ prefixSum a m n ω} ≤
+        Real.exp (-(m * (mean ν b - mean ν a) ^ 2) / (4 * c)) := by
+  have h := (hasSubgaussianMGF_prefixNoise_sub ν π a ha b hb m n).measure_ge_le
+    (mul_nonneg m.cast_nonneg (sub_nonneg.2 hab))
+  have hexp : -((m : ℝ) * (mean ν b - mean ν a)) ^ 2 / (2 * ((c * (2 * m) : ℝ≥0) : ℝ)) =
+      -(m * (mean ν b - mean ν a) ^ 2) / (4 * c) := by
+    rcases eq_or_ne m 0 with rfl | hm
+    · simp
+    · rw [← mul_div_mul_left (-(m * (mean ν b - mean ν a) ^ 2)) (4 * (c : ℝ))
+        (Nat.cast_ne_zero.2 hm)]
+      push_cast
+      ring_nf
+  rw [hexp] at h
+  refine le_trans (measureReal_mono ?_) h
+  rintro ω ⟨hma, hmb, hω⟩
+  rw [Set.mem_ofPred_eq, prefixNoise_eq_sub, prefixNoise_eq_sub, min_eq_left hma, min_eq_left hmb]
+  linarith
 
 end Concentration
 
