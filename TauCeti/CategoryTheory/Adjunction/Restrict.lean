@@ -100,7 +100,9 @@ variable {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) {P : ObjectProperty C} {Q :
   (hL : ∀ X : P.FullSubcategory, Q ((P.ι ⋙ L).obj X))
   (hR : ∀ Y : Q.FullSubcategory, P ((Q.ι ⋙ R).obj Y))
 
-/-- An adjunction `L ⊣ R` restricts to full subcategories preserved by `L` and `R`. -/
+/-- An adjunction `L ⊣ R` restricts to full subcategories preserved by `L` and `R`. On underlying
+morphisms its bijection is that of `adj`: this follows from `fullSubcategory_unit_app_hom` and
+`fullSubcategory_counit_app_hom` by `Adjunction.homEquiv_unit` and `Adjunction.homEquiv_counit`. -/
 noncomputable def fullSubcategory : Q.lift (P.ι ⋙ L) hL ⊣ P.lift (Q.ι ⋙ R) hR :=
   adj.restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι (Iso.refl _) (Iso.refl _)
 
