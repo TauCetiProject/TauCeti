@@ -353,6 +353,22 @@ theorem toMatrix_eq_diagonal_iff
   · simp [h, Matrix.toLin_self, Matrix.diagonal_apply]
   · simp [hf, Matrix.toLin_self, Matrix.diagonal_apply]
 
+/-- If the columns of `b` are eigenvectors of an invertible matrix, its inverse is diagonal
+in that basis with reciprocal diagonal entries. -/
+theorem toMatrix_mulVecLin_inv_eq_diagonal {K ι : Type*} [Semifield K] [Fintype ι]
+    [DecidableEq ι] (b : Module.Basis ι K (ι → K)) {s : (Matrix ι ι K)ˣ} {d : ι → K}
+    (he : ∀ i, (s : Matrix ι ι K) *ᵥ b i = d i • b i) :
+    LinearMap.toMatrix b b (↑s⁻¹ : Matrix ι ι K).mulVecLin = Matrix.diagonal d⁻¹ := by
+  rw [b.toMatrix_eq_diagonal_iff]
+  intro i
+  rw [Matrix.mulVecLin_apply, Pi.inv_apply]
+  have h : d i • ((↑s⁻¹ : Matrix ι ι K) *ᵥ b i) = b i := by
+    rw [← Matrix.mulVec_smul, ← he i, Matrix.mulVec_mulVec, Units.inv_mul, Matrix.one_mulVec]
+  have hd : d i ≠ 0 := by
+    intro hz
+    exact b.ne_zero i (by simpa only [hz, zero_smul] using h.symm)
+  exact ((inv_smul_eq_iff₀ hd).mpr h.symm).symm
+
 end Module.Basis
 
 namespace Matrix

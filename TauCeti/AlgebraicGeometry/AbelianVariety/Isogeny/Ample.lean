@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Finite
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 
 /-!
@@ -23,6 +24,11 @@ not both zero, so this class is ample, and a proper morphism along which some cl
 an ample class is finite. Multiplication by `n` is an endomorphism, so finiteness makes it an
 isogeny.
 
+Every abelian variety carries an ample line-bundle class
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple`), so multiplication by every nonzero
+integer is an isogeny on every abelian variety over every field
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy`).
+
 When `n` is nonzero in `K` this also follows from the tangent space
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy_of_ne_zero`). The point here is the
 characteristic `p` of `K`, where multiplication by `p` acts as zero on the tangent space.
@@ -33,7 +39,9 @@ Consequences: a positive-dimensional `A` has `[n] ≠ 0` for every `n ≠ 0`, an
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy_of_isAmple`: multiplication by every
-  nonzero integer is an isogeny.
+  nonzero integer is an isogeny on an abelian variety with a given ample class.
+* `TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy`: multiplication by every nonzero
+  integer is an isogeny on every abelian variety.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy_ne_one_of_isAmple`: in positive dimension it is
   not the zero homomorphism.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.CoefficientHom.ofHom_injective_of_isAmple`: integral
@@ -69,6 +77,13 @@ theorem isIsogeny_mulBy_of_isAmple (A : AbelianVariety K) {c : LineBundleClass A
     exact LineBundleClass.isFinite_zpow_id_left_of_isAmple hample
       (LineBundleClass.cubeClass_eq_one c) hn
   exact isIsogeny_of_isFinite _ le_rfl
+
+/-- **Multiplication by a nonzero integer on an abelian variety is an isogeny**, over every field
+and in every characteristic, including multiplication by the characteristic itself. -/
+theorem isIsogeny_mulBy (A : AbelianVariety K) {n : ℤ} (hn : n ≠ 0) :
+    IsIsogeny (mulBy A n) := by
+  obtain ⟨c, hc⟩ := A.exists_isAmple
+  exact isIsogeny_mulBy_of_isAmple A hc hn
 
 /-- On a positive-dimensional abelian variety carrying an ample line-bundle class,
 multiplication by a nonzero integer is not the zero homomorphism `1`. -/

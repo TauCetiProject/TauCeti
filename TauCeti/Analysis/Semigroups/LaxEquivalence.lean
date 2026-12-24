@@ -24,6 +24,8 @@ and a local error bound along the exact orbit.
 
 ## Main results
 
+* `IsStableScheme.add_of_isBigO`: stability survives perturbations of size `O(τ)`, with the
+  explicit power bound of `Semigroups.norm_add_pow_le`.
 * `IsConvergentScheme.isStableScheme`: on a Banach space, a convergent scheme is stable. Otherwise
   powers of unbounded norm at steps tending to zero, with discrete times converging along a
   subsequence, would contradict the Banach–Steinhaus theorem.
@@ -88,6 +90,22 @@ theorem isStableScheme_zero (C : ℝ≥0 → X →L[ℝ] X) : IsStableScheme C 0
   have hmul : (n : ℝ≥0) * τ = 0 := le_antisymm hn bot_le
   have hn₀ : n = 0 := Nat.cast_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_right hτ.ne' )
   simp only [hn₀, pow_zero, le_refl]
+
+/-- **Stability survives perturbations of size `O(τ)`.** If the scheme `C` is stable up to time
+`T` and `‖B τ‖ = O(τ)` as `τ → 0⁺`, then the perturbed scheme `τ ↦ C τ + B τ` is stable up to
+`T`. If the powers of `C` are bounded by `K` and `‖B τ‖ ≤ L τ` for small `τ`, the powers of the
+perturbed scheme are bounded by `K e^(K L T)` (`Semigroups.norm_add_pow_le`). -/
+theorem IsStableScheme.add_of_isBigO {C B : ℝ≥0 → X →L[ℝ] X} {T : ℝ≥0}
+    (hC : IsStableScheme C T) (hB : B =O[𝓝[>] 0] fun τ : ℝ≥0 ↦ (τ : ℝ)) :
+    IsStableScheme (fun τ ↦ C τ + B τ) T := by
+  obtain ⟨τ₀, hτ₀, K, hK⟩ := isStableScheme_iff.mp hC
+  obtain ⟨L, hL⟩ := hB.bound
+  obtain ⟨τ₁, hτ₁, hτ₁L⟩ := mem_nhdsGT_iff_exists_Ioc_subset.mp hL
+  refine isStableScheme_iff.mpr ⟨min τ₀ τ₁, lt_min hτ₀ hτ₁, K * Real.exp (K * L * T),
+    fun τ hτ hle n hn ↦ norm_add_pow_le C B
+      (fun σ hσ hσle m hm ↦ hK σ hσ (hσle.trans (min_le_left _ _)) m hm)
+      (fun σ hσ hσle ↦ ?_) hτ hle hn⟩
+  simpa only [Set.mem_ofPred_eq, NNReal.norm_eq] using hτ₁L ⟨hσ, hσle.trans (min_le_right _ _)⟩
 
 end Stability
 

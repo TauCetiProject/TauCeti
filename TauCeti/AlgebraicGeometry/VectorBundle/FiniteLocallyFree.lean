@@ -353,6 +353,22 @@ instance : (toFinitelyPresented X).Full :=
 instance : (toFinitelyPresented X).Faithful :=
   ObjectProperty.faithful_ιOfLE _
 
+variable {X} in
+/-- The underlying sheaf of a finite locally free sheaf `E`, viewed as a finitely presented sheaf,
+is that of `E`. -/
+@[simp]
+lemma toModules_obj_toFinitelyPresented_obj (E : FiniteLocallyFreeSheaf X) :
+    (FinitelyPresentedSheaf.toModules X).obj ((toFinitelyPresented X).obj E) = E.obj :=
+  (rfl)
+
+variable {X} in
+/-- The underlying morphism of a morphism `f` of finite locally free sheaves, viewed as a morphism
+of finitely presented sheaves, is that of `f`. -/
+@[simp]
+lemma toModules_map_toFinitelyPresented_map {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) :
+    (FinitelyPresentedSheaf.toModules X).map ((toFinitelyPresented X).map f) = f.hom :=
+  (rfl)
+
 section Monoidal
 
 open Functor.OplaxMonoidal Functor.LaxMonoidal
