@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Convergence.UniformIntegrable
-public import TauCeti.Probability.Process.Filtration.StoppedValue
+public import TauCeti.Probability.Process.StoppedValue.Limit
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Process.Stopping
 

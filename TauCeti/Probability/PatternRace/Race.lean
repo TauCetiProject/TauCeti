@@ -10,7 +10,7 @@ public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.Probability.PatternRace.Correlation
 import TauCeti.Data.List.DropRight
 import TauCeti.Probability.Independence.DisjointBlocks
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The race between patterns and its fair-game identity

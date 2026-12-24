@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.BorelCantelli
 public import Mathlib.Basic.ENNReal.Real
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Ruin of an embedded random walk

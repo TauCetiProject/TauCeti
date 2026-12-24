@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
-public import TauCeti.Probability.Process.Filtration.StoppedValue
+public import TauCeti.Probability.Process.StoppedValue.Limit
 public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -49,7 +49,8 @@ surely.
 * Stopping, under the same assumptions: for a stopping time `τ`, possibly infinite, the stopped
   process `X^τ` is a square-integrable martingale (`IsSquareIntegrable.stoppedProcess`) with
   `‖X^τ_t‖_{L²} ≤ ‖X_t‖_{L²}` (`IsSquareIntegrable.eLpNorm_stoppedProcess_le`), and being a
-  square-integrable martingale is a stable property (`isStable_isSquareIntegrable`).
+  square-integrable martingale is a stable property
+  (`MeasureTheory.Filtration.isStable_isSquareIntegrable`).
 * Terminal value `X_∞ = ℱ.limitProcess X μ`, if moreover the values are in a space with the
   Radon–Nikodým property, such as a Hilbert space: `X_∞` is in `L²` and
   `sup_t ‖X_t‖_{L²} = ‖X_∞‖_{L²}` (`IsSquareIntegrable.memLp_limitProcess`,
@@ -321,9 +322,9 @@ end IsSquareIntegrable
 
 /-- Being a square-integrable martingale is stable under stopping, for a finite measure and times in
 a second-countable linear order with its order topology. -/
-theorem isStable_isSquareIntegrable [OrderBot ι] [OrderTopology ι] [SecondCountableTopology ι]
-    [CompleteSpace E] (ℱ : Filtration ι mΩ) (μ : Measure Ω) [IsFiniteMeasure μ] :
-    IsStable ℱ fun X : ι → Ω → E ↦ IsSquareIntegrable X ℱ μ :=
+theorem _root_.MeasureTheory.Filtration.isStable_isSquareIntegrable [OrderBot ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [CompleteSpace E] (ℱ : Filtration ι mΩ) (μ : Measure Ω)
+    [IsFiniteMeasure μ] : IsStable ℱ fun X : ι → Ω → E ↦ IsSquareIntegrable X ℱ μ :=
   isStable_iff_stopIndicator.2 fun _ hX _ hτ ↦ hX.stopIndicator hτ
 
 /-! ### The terminal value -/
@@ -370,6 +371,15 @@ theorem tendsto_eLpNorm_two_limitProcess [Nonempty ι] (hE : HasRNP E)
     (ae_of_all _ fun ω ↦ (hX.isCadlag ω).isRightContinuous) ENNReal.ofNat_ne_top
     (hX.memLp_limitProcess hE)
 
+/-- **Doob's `L²` inequality** with the terminal value: `E[sup_t ‖X_t‖²] ≤ 4 E[‖X_∞‖²]` for a
+square-integrable martingale with values in a space with the Radon–Nikodým property. -/
+theorem lintegral_iSup_eNorm_sq_le_limitProcess (hE : HasRNP E) (hX : IsSquareIntegrable X ℱ μ) :
+    ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ 2 ∂μ ≤ 4 * ∫⁻ ω, ‖ℱ.limitProcess X μ ω‖ₑ ^ 2 ∂μ := by
+  have hconst : ENNReal.ofReal (2 / (2 - 1)) ^ (2 : ℝ) = 4 := by norm_num
+  simpa only [hconst, ENNReal.rpow_two] using
+    hX.martingale.lintegral_iSup_eNorm_rpow_le_limitProcess hE hX.uniformIntegrable
+      (ae_of_all _ fun ω ↦ (hX.isCadlag ω).isRightContinuous) one_lt_two
+
 /-- Conversely, a uniformly integrable martingale with càdlàg paths, with values in a space with the
 Radon–Nikodým property, is square integrable if its terminal value is in `L²`. -/
 theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_of_memLp_limitProcess (hE : HasRNP E)
@@ -408,17 +418,6 @@ theorem limitProcess_stoppedProcess (hE : HasRNP E) (hX : IsSquareIntegrable X �
     ℱ.limitProcess (stoppedProcess X τ) μ =ᵐ[μ] ℱ.stoppedValue' X τ μ := by
   borelize ι
   exact (hX.hasLimitProcess hE).limitProcess_stoppedProcess hX.isStronglyProgressive hτ
-
-/-- **Doob's `L²` inequality** with the terminal value: `E[sup_t ‖X_t‖²] ≤ 4 E[‖X_∞‖²]` for a
-square-integrable martingale with values in a space with the Radon–Nikodým property. -/
-theorem lintegral_iSup_eNorm_sq_le_limitProcess (hE : HasRNP E) (hX : IsSquareIntegrable X ℱ μ) :
-    ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ 2 ∂μ ≤ 4 * ∫⁻ ω, ‖ℱ.limitProcess X μ ω‖ₑ ^ 2 ∂μ := by
-  have := hE.completeSpace
-  refine hX.lintegral_iSup_eNorm_sq_le.trans (mul_le_mul_right (iSup_le fun t ↦ ?_) _)
-  rw [lintegral_enorm_pow_eq_eLpNorm_pow two_ne_zero (hX.memLp_two t).aestronglyMeasurable,
-    lintegral_enorm_pow_eq_eLpNorm_pow two_ne_zero (hX.memLp_limitProcess hE).aestronglyMeasurable]
-  exact pow_le_pow_left ((le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t).trans_eq
-    (hX.iSup_eLpNorm_eq_eLpNorm_limitProcess hE)) 2
 
 end IsSquareIntegrable
 

@@ -11,12 +11,13 @@ public import Mathlib.Probability.Process.LimitProcess
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.Convergence.Generated
 import TauCeti.Probability.Martingale.Convergence.RadonNikodym
-import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.MaximalInequality.Lp
 import TauCeti.Topology.UniformSpace.Cauchy
 
 /-!
@@ -57,11 +58,15 @@ martingale, but not for the convergence of a closed one or the properties of its
   `MeasureTheory.Martingale.tendsto_eLpNorm_limitProcess_of_ae_eq_condExp`: the terminal value of a
   right-continuous closed martingale is its almost sure limit and closes it, with its `Lᵖ` norm for
   `p ≥ 1` and convergence to it in `Lᵖ` for `p < ∞` when it belongs to `Lᵖ`.
+* `MeasureTheory.Martingale.lintegral_iSup_eNorm_rpow_le_limitProcess_of_ae_eq_condExp`: Doob's `Lᵖ`
+  inequality `E[sup_t ‖X_t‖ ^ p] ≤ (p / (p - 1)) ^ p E[‖X_∞‖ ^ p]` for a right-continuous closed
+  martingale and `1 < p < ∞`.
 * `MeasureTheory.Martingale.ae_tendsto_limitProcess`,
   `MeasureTheory.Martingale.condExp_limitProcess_ae_eq`,
   `MeasureTheory.Martingale.iSup_eLpNorm_eq_eLpNorm_limitProcess`,
-  `MeasureTheory.Martingale.tendsto_eLpNorm_limitProcess`: the same results for a right-continuous
-  uniformly integrable martingale.
+  `MeasureTheory.Martingale.tendsto_eLpNorm_limitProcess`,
+  `MeasureTheory.Martingale.lintegral_iSup_eNorm_rpow_le_limitProcess`: the same results for a
+  right-continuous uniformly integrable martingale.
 
 ## References
 
@@ -324,6 +329,26 @@ theorem iSup_eLpNorm_eq_eLpNorm_limitProcess_of_ae_eq_condExp [Nonempty ι] (hX 
       (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ).aestronglyMeasurable
       (hX.ae_tendsto_limitProcess_of_ae_eq_condExp hRC hZ)
 
+/-- **Doob's `Lᵖ` maximal inequality** with the terminal value, for a closed martingale `X` with
+almost surely right-continuous paths and `1 < p < ∞`:
+`E[sup_t ‖X_t‖ ^ p] ≤ (p / (p - 1)) ^ p E[‖X_∞‖ ^ p]`. Both sides may be infinite. -/
+theorem lintegral_iSup_eNorm_rpow_le_limitProcess_of_ae_eq_condExp (hX : Martingale X 𝓕 P)
+    (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {Z : Ω → E} (hZ : ∀ i, X i =ᵐ[P] P[Z | 𝓕 i])
+    {p : ℝ} (hp : 1 < p) :
+    ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ p ∂P ≤
+      ENNReal.ofReal (p / (p - 1)) ^ p * ∫⁻ ω, ‖𝓕.limitProcess X P ω‖ₑ ^ p ∂P := by
+  refine (hX.lintegral_iSup_eNorm_rpow_le_iSup hRC hp).trans
+    (mul_le_mul_right (iSup_le fun t ↦ ?_) _)
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  have hint {Y : Ω → E} (hY : Integrable Y P) :
+      ∫⁻ ω, ‖Y ω‖ₑ ^ p ∂P = eLpNorm Y (ENNReal.ofReal p) P ^ p := by
+    simpa only [ENNReal.toReal_ofReal hp0.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
+      (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top hY.aestronglyMeasurable
+  rw [hint (hX.integrable t), hint (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ),
+    ← eLpNorm_congr_ae (hX.condExp_limitProcess_ae_eq_of_ae_eq_condExp hRC hZ t)]
+  gcongr
+  exact eLpNorm_condExp_le_eLpNorm _ (ENNReal.one_le_ofReal.2 hp.le)
+
 /-- A closed martingale with almost surely right-continuous paths whose terminal value is in `Lᵖ`,
 `p < ∞`, converges to it in `Lᵖ`. If `p ≥ 1`, the terminal value is in `Lᵖ` as soon as the
 martingale is bounded in `Lᵖ`, by
@@ -390,6 +415,19 @@ theorem iSup_eLpNorm_eq_eLpNorm_limitProcess [Nonempty ι] (hE : TauCeti.HasRNP 
   have := hE.completeSpace
   obtain ⟨Z, -, -, hZ, -⟩ := hX.exists_ae_eq_condExp_of_uniformIntegrable hE hUI
   exact hX.iSup_eLpNorm_eq_eLpNorm_limitProcess_of_ae_eq_condExp hRC hZ hp
+
+/-- **Doob's `Lᵖ` maximal inequality** with the terminal value, for a uniformly integrable
+martingale `X` with almost surely right-continuous paths and values in a space with the
+Radon–Nikodým property, and `1 < p < ∞`:
+`E[sup_t ‖X_t‖ ^ p] ≤ (p / (p - 1)) ^ p E[‖X_∞‖ ^ p]`. Both sides may be infinite. -/
+theorem lintegral_iSup_eNorm_rpow_le_limitProcess (hE : TauCeti.HasRNP E) (hX : Martingale X 𝓕 P)
+    (hUI : UniformIntegrable X 1 P) (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {p : ℝ}
+    (hp : 1 < p) :
+    ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ p ∂P ≤
+      ENNReal.ofReal (p / (p - 1)) ^ p * ∫⁻ ω, ‖𝓕.limitProcess X P ω‖ₑ ^ p ∂P := by
+  have := hE.completeSpace
+  obtain ⟨Z, -, -, hZ, -⟩ := hX.exists_ae_eq_condExp_of_uniformIntegrable hE hUI
+  exact hX.lintegral_iSup_eNorm_rpow_le_limitProcess_of_ae_eq_condExp hRC hZ hp
 
 /-- A uniformly integrable martingale with almost surely right-continuous paths whose terminal value
 is in `Lᵖ`, `p < ∞`, converges to it in `Lᵖ`. If `p ≥ 1`, the terminal value is in `Lᵖ` as soon as

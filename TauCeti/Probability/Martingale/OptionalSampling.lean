@@ -9,7 +9,7 @@ public import Mathlib.Probability.Martingale.OptionalStopping
 import Mathlib.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Conditional optional sampling for supermartingales and norms of stopped martingales

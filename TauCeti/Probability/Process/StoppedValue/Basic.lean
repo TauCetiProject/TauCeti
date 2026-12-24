@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Function.Piecewise
 public import TauCeti.Data.Set.Countable
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Measurability of stopped values
@@ -319,17 +320,11 @@ theorem StronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range
     obtain ⟨v, hv⟩ := v
     induction v using WithTop.recTopCoe with
     | top =>
-      refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on
-        (m := ⨆ i, ℱ i) (hτ.measurableSpace_le' _ htop) (fun t ht ↦ ⟨ht, fun i ↦ ?_⟩)
+      exact StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on
+        (m := ⨆ i, ℱ i) (hτ.measurableSpace_le' _ htop)
+        (fun t ht ↦ (hτ.measurableSet_eq_top_inter_iff t).2 ht)
         (((hX _).mono (le_iSup ℱ _)).indicator (hτ.measurableSpace_le' _ htop))
         (fun ω hω ↦ Set.indicator_of_notMem hω _)
-      have : {ω | τ ω = ⊤} ∩ t ∩ {ω | τ ω ≤ i} = ∅ := by
-        ext ω
-        simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-        rintro ⟨⟨h, -⟩, h'⟩
-        simp [h] at h'
-      rw [this]
-      exact @MeasurableSet.empty _ (ℱ i)
     | coe i =>
       have hslice : MeasurableSet[ℱ i] (s ⟨i, hv⟩) := hτ.measurableSet_eq_of_countable_range hc i
       refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hslice

@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Process.Stopping
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The prophet inequality

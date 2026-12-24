@@ -11,7 +11,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.BrownianMotion.UsualFiltration
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Stopping
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The strong Markov property of Brownian motion
