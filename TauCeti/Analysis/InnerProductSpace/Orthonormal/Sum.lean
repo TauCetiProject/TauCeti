@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.LinearAlgebra.BilinearMap.Sum
 
 /-!
 # Expansions and contractions against orthonormal families and bases
@@ -43,6 +44,8 @@ curvature:
   `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`.
 * `OrthonormalBasis.sum_erase_norm_repr_sq_eq`: Parseval with one coordinate removed,
   `∑ j ≠ i₀, ‖b.repr x j‖ ^ 2 = ‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2`.
+* `OrthonormalBasis.apply_apply_eq_sum`: a bilinear map `B` with values in a module satisfies
+  `B v w = ∑ i, ∑ j, (⟪b i, v⟫ * ⟪c j, w⟫) • B (b i) (c j)` in a pair of orthonormal bases.
 * `OrthonormalBasis.sum_apply_mul_inner_mul_inner`: a scalar-valued bilinear map `B` satisfies
   `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y` in a pair of orthonormal bases.
 * `OrthonormalBasis.bilin_eq_inner_mul_sum_add_sum_sum_inner_starProjection`: the same expansion
@@ -189,13 +192,21 @@ section TwoBases
 variable {𝕜 E F ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [Fintype ι] [Fintype κ]
 
+/-- **A bilinear map in orthonormal bases**: `B v w` is the sum over `i` and `j` of the products
+`⟪b i, v⟫ ⟪c j, w⟫` times the values `B (b i) (c j)`. -/
+theorem apply_apply_eq_sum {G : Type*} [AddCommMonoid G] [Module 𝕜 G] (b : OrthonormalBasis ι 𝕜 E)
+    (c : OrthonormalBasis κ 𝕜 F) (B : E →ₗ[𝕜] F →ₗ[𝕜] G) (v : E) (w : F) :
+    B v w = ∑ i, ∑ j, (⟪b i, v⟫_𝕜 * ⟪c j, w⟫_𝕜) • B (b i) (c j) := by
+  conv_lhs => rw [← b.sum_repr' v, ← c.sum_repr' w]
+  rw [LinearMap.apply_sum_smul_sum_smul]
+  simp only [smul_smul]
+
 /-- A scalar-valued bilinear map is recovered from its values on a pair of orthonormal bases:
 `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y`. -/
 theorem sum_apply_mul_inner_mul_inner (u : OrthonormalBasis ι 𝕜 E)
     (v : OrthonormalBasis κ 𝕜 F) (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (x : E) (y : F) :
     ∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜 = B x y := by
-  simp_rw [mul_right_comm _ ⟪u _, x⟫_𝕜, ← Finset.sum_mul, v.sum_apply_mul_inner]
-  exact u.sum_apply_mul_inner (B.flip y) x
+  simp only [u.apply_apply_eq_sum v B x y, smul_eq_mul, mul_comm, mul_left_comm, mul_assoc]
 
 /-- **Splitting a bilinear map along `ν` and the subspace orthogonal to it.** For orthonormal bases
 `(uᵢ)` of `E` and `(vⱼ)` of `F`,
