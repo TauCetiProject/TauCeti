@@ -68,15 +68,14 @@ theorem exists_compactExhaustion_fillIn_univ_scalarRegularSublevel [FiniteDimens
   have := I.locallyPathConnectedSpace_of_chartedSpace M
   have := Manifold.locallyCompact_of_finiteDimensional I (M := M)
   obtain ⟨K, g, hK⟩ := exists_compactExhaustion_isConnected_scalarRegularSublevel (I := I) p
-  have hKpre : ∀ n, IsPreconnected (K n) := fun n => (hK n).2.2.2.1.isPreconnected
-  have hKne : ∀ n, (K n).Nonempty := fun n => (hK n).2.2.2.1.nonempty
+  have hKconn : ∀ n, IsConnected (K n) := fun n => (hK n).2.2.2.1
   have hp : ∀ n, p ∈ interior (K n) := fun n => (hK n).2.2.1
   have hX : ∀ x : M, ¬IsCompact (connectedComponent x) := not_isCompact_connectedComponent
   have hKclosed : ∀ n, IsClosed (K n) := fun n => (K.isCompact n).isClosed
   have hLapply : ∀ n, K.fillIn hX n = fillIn univ (K n) := fun n =>
     CompactExhaustion.fillIn_apply K hX n
   have hLconn : ∀ n, IsConnected (fillIn univ (K n)) := fun n =>
-    (hKclosed n).isConnected_fillIn isOpen_univ (hKpre n) (hKne n)
+    IsConnected.fillIn (by rw [← compl_eq_univ_sdiff]; exact (hKclosed n).isOpen_compl) (hKconn n)
   have hpint : ∀ n, p ∈ interior (fillIn univ (K n)) := fun n =>
     interior_mono ((fillIn univ).le_closure (K n)) (hp n)
   have hfront : ∀ n, frontier (fillIn univ (K n)) ⊆ frontier (K n) := fun n =>

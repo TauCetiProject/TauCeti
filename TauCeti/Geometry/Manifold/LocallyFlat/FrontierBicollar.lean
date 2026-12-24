@@ -24,28 +24,31 @@ hypotheses it needs:
 * `TauCeti.FrontierBicollar.preimage_eq`, `TauCeti.FrontierBicollar.apply_mem_iff` and
   `TauCeti.FrontierBicollar.apply_mem_frontier_iff`: for closed `D`, membership in `D` and in its
   frontier along the bicollar is characterized by the depth `p.2`;
+* `TauCeti.FrontierBicollar.apply_zero`: the zero slice of the bicollar is `f`, and
+  `TauCeti.FrontierBicollar.ext`: the structure is determined by its bicollar `b`;
 * `TauCeti.FrontierBicollar.apply_mem_interior_iff`: membership in `interior D` along the bicollar
   is characterized by positive depth;
 * `TauCeti.FrontierBicollar.range_subset_closure_interior`: the image of `f` lies in the closure of
   `interior D`;
 * `TauCeti.FrontierBicollar.image_Iio_subset_connectedComponentIn_compl_of_mem_frontier`: for
-  closed `D` and preconnected domain `N`, if a point of the image lies in the frontier of a
-  complementary component `Z` of `D`, then the whole negative side of the bicollar lies in `Z`;
+  preconnected domain `N`, if a point of the image lies in the frontier of a complementary component
+  `Z` of `D`, then the whole negative side of the bicollar lies in `Z`;
 * `TauCeti.FrontierBicollar.range_subset_frontier_connectedComponentIn_compl_of_mem_frontier`: for
-  closed `D` and preconnected domain `N`, if one point of the image lies in `frontier Z`, then the
-  whole image lies there.
+  preconnected domain `N`, if one point of the image lies in `frontier Z`, then the whole image lies
+  there.
 
 ## Main results
 
 * `TauCeti.FrontierBicollar`: bicollar data for a bicollared subset of `frontier D` with
   prescribed sides.
 * `TauCeti.FrontierBicollar.preimage_eq`: `c.b ⁻¹' D = univ ×ˢ Ici 0` for closed `D`.
+* `TauCeti.FrontierBicollar.apply_zero` and `TauCeti.FrontierBicollar.ext`: the zero slice of the
+  bicollar is the collared map, and the bicollar `b` determines the structure.
 * `TauCeti.FrontierBicollar.image_Iio_subset_connectedComponentIn_compl_of_mem_frontier`: for
-  closed `D` and preconnected domain `N`, the negative side lies in the complementary component
-  whose frontier meets the image.
+  preconnected domain `N`, the negative side lies in the complementary component whose frontier
+  meets the image.
 * `TauCeti.FrontierBicollar.range_subset_frontier_connectedComponentIn_compl_of_mem_frontier`: for
-  closed `D` and preconnected domain `N`, an image meeting `frontier Z` lies wholly in
-  `frontier Z`.
+  preconnected domain `N`, an image meeting `frontier Z` lies wholly in `frontier Z`.
 -/
 
 public section
@@ -79,6 +82,21 @@ namespace FrontierBicollar
 
 variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] {D : Set M}
 
+/-- The zero slice of the bicollar is the collared map. -/
+@[simp]
+theorem apply_zero (c : FrontierBicollar M N D) (y : N) : c.b (y, 0) = c.f y :=
+  c.isBicollar.apply_zero y
+
+/-- A frontier bicollar is determined by its bicollar map, since the collared map is its zero
+slice. -/
+@[ext]
+theorem ext {c c' : FrontierBicollar M N D} (h : c.b = c'.b) : c = c' := by
+  have hf : c.f = c'.f := funext fun y => by
+    rw [← c.apply_zero y, ← c'.apply_zero y, h]
+  cases c
+  cases c'
+  simp_all
+
 /-- For a closed set `D`, membership in `D` along the bicollar is exactly nonnegative depth:
 `c.b ⁻¹' D = univ ×ˢ Ici 0`, so `c.b (y, t) ∈ D ↔ 0 ≤ t`. -/
 theorem preimage_eq (c : FrontierBicollar M N D) (hDclosed : IsClosed D) :
@@ -91,7 +109,7 @@ theorem preimage_eq (c : FrontierBicollar M N D) (hDclosed : IsClosed D) :
     exact c.image_Iio_subset_compl ⟨(y, t), ⟨mem_univ _, lt_of_not_ge ht⟩, rfl⟩ h
   · intro ht
     rcases eq_or_lt_of_le ht with rfl | hpos
-    · rw [c.isBicollar.apply_zero]
+    · rw [c.apply_zero]
       exact hDclosed.frontier_subset (c.range_subset_frontier ⟨y, rfl⟩)
     · exact interior_subset (c.image_Ioi_subset_interior ⟨(y, t), ⟨mem_univ _, hpos⟩, rfl⟩)
 
@@ -114,7 +132,7 @@ theorem apply_mem_interior_iff (c : FrontierBicollar M N D) {p : N × ℝ} :
     rcases lt_or_eq_of_le (le_of_not_gt ht) with ht' | rfl
     · exact c.image_Iio_subset_compl ⟨(y, t), ⟨mem_univ _, ht'⟩, rfl⟩ (interior_subset h)
     · have hfr : c.b (y, 0) ∈ frontier D := by
-        rw [c.isBicollar.apply_zero]
+        rw [c.apply_zero]
         exact c.range_subset_frontier ⟨y, rfl⟩
       exact Set.disjoint_left.mp disjoint_interior_frontier h hfr
   · intro ht
@@ -137,7 +155,7 @@ theorem apply_mem_frontier_iff (c : FrontierBicollar M N D) (hD : IsClosed D) {p
   · intro ht
     have ht' : t = 0 := ht
     subst ht'
-    rw [c.isBicollar.apply_zero]
+    rw [c.apply_zero]
     exact c.range_subset_frontier ⟨y, rfl⟩
 
 /-- The image of the collared hypersurface lies in the closure of the interior of `D`. -/
@@ -149,52 +167,78 @@ theorem range_subset_closure_interior (c : FrontierBicollar M N D) :
   simp
 
 /-- If a point `f y` of a frontier bicollar lies in the frontier of a complementary component `Z`
-of a closed set `D`, then the whole negative side of the bicollar lies in `Z`. The domain `N` is
-assumed preconnected so that the negative side is preconnected. -/
+of `D`, then the whole negative side of the bicollar lies in `Z`. The domain `N` is assumed
+preconnected so that the negative side is preconnected. -/
 theorem image_Iio_subset_connectedComponentIn_compl_of_mem_frontier [PreconnectedSpace N]
-    (c : FrontierBicollar M N D) (hDclosed : IsClosed D) {z₀ : M} {y : N}
+    (c : FrontierBicollar M N D) {z₀ : M} {y : N}
     (hy : c.f y ∈ frontier (connectedComponentIn Dᶜ z₀)) :
     c.b '' (univ ×ˢ Iio (0 : ℝ)) ⊆ connectedComponentIn Dᶜ z₀ := by
   set Z := connectedComponentIn Dᶜ z₀
   -- Since `f y ∈ closure Z`, the open collar `range b` around `f y` meets `Z`.
-  have hVopen : IsOpen (range c.b) := by
-    simpa [image_univ] using c.isBicollar.isOpenEmbedding.isOpenMap univ isOpen_univ
   have hmem : c.f y ∈ range c.b := c.isBicollar.range_subset_range ⟨y, rfl⟩
-  obtain ⟨z, hzV, hzZ⟩ := mem_closure_iff.mp hy.1 (range c.b) hVopen hmem
+  obtain ⟨z, hzV, hzZ⟩ :=
+    mem_closure_iff.mp hy.1 (range c.b) c.isBicollar.isOpenEmbedding.isOpen_range hmem
   obtain ⟨⟨y', t⟩, rfl⟩ := hzV
-  -- `z ∈ Z ⊆ Dᶜ` lies off the collared image, hence at negative depth.
+  -- `z ∈ Z ⊆ Dᶜ`.
   have hzDc : c.b (y', t) ∈ Dᶜ := connectedComponentIn_subset Dᶜ z₀ hzZ
-  have htneg : t < 0 := by
-    by_contra ht
-    exact hzDc ((c.apply_mem_iff hDclosed).mpr (le_of_not_gt ht))
-  have hz_neg : c.b (y', t) ∈ c.b '' (univ ×ˢ Iio (0 : ℝ)) :=
-    ⟨(y', t), ⟨mem_univ _, htneg⟩, rfl⟩
-  -- The whole negative side is preconnected and lies in `Dᶜ`, so it is trapped in `Z`.
+  -- The whole negative side is preconnected and lies in `Dᶜ`.
   have hneg_pre : IsPreconnected (c.b '' (univ ×ˢ Iio (0 : ℝ))) :=
     (isPreconnected_univ.prod isPreconnected_Iio).image c.b
       c.isBicollar.isOpenEmbedding.continuous.continuousOn
+  -- Some point of the negative side at the fibre over `y'` lies in `Z`.
+  have hmemZ : ∃ s : ℝ, s < 0 ∧ c.b (y', s) ∈ Z := by
+    by_cases ht : t < 0
+    · exact ⟨t, ht, hzZ⟩
+    · have ht0 : t = 0 := by
+        rcases lt_or_eq_of_le (le_of_not_gt ht) with ht' | ht'
+        · exact absurd (interior_subset
+            (c.image_Ioi_subset_interior ⟨(y', t), ⟨mem_univ _, ht'⟩, rfl⟩)) hzDc
+        · exact ht'.symm
+      -- At depth zero the fibre is `f y'`, which lies in `Z ⊆ Dᶜ`; the segment from the
+      -- negative side up to depth zero stays in `Dᶜ` and connects it to `Z`.
+      have hseg_pre : IsPreconnected (c.b '' ({y'} ×ˢ Icc (-1 : ℝ) 0)) :=
+        (isPreconnected_singleton.prod isPreconnected_Icc).image c.b
+          c.isBicollar.isOpenEmbedding.continuous.continuousOn
+      have hsegDc : c.b '' ({y'} ×ˢ Icc (-1 : ℝ) 0) ⊆ Dᶜ := by
+        rintro _ ⟨⟨y'', u⟩, ⟨hy'', hu⟩, rfl⟩
+        simp only [mem_singleton_iff] at hy''
+        rw [hy'']
+        rcases lt_or_eq_of_le hu.2 with hu' | rfl
+        · exact c.image_Iio_subset_compl ⟨(y', u), ⟨mem_univ _, hu'⟩, rfl⟩
+        · simpa [ht0] using hzDc
+      have h0Z : c.b (y', 0) ∈ Z := by simpa [ht0] using hzZ
+      have hsegZ : c.b '' ({y'} ×ˢ Icc (-1 : ℝ) 0) ⊆ Z := by
+        have h := hseg_pre.subset_connectedComponentIn
+          ⟨(y', 0), ⟨rfl, by norm_num⟩, rfl⟩ hsegDc
+        rwa [← connectedComponentIn_eq h0Z] at h
+      exact ⟨-1, by norm_num, hsegZ ⟨(y', -1), ⟨rfl, by norm_num⟩, rfl⟩⟩
+  obtain ⟨s, hsneg, hsbZ⟩ := hmemZ
+  have hz_neg : c.b (y', s) ∈ c.b '' (univ ×ˢ Iio (0 : ℝ)) :=
+    ⟨(y', s), ⟨mem_univ _, hsneg⟩, rfl⟩
+  -- Since the negative side meets `Z` and lies in `Dᶜ`, it is trapped in `Z`.
   have hnegZ : c.b '' (univ ×ˢ Iio (0 : ℝ)) ⊆ Z := by
     have h := hneg_pre.subset_connectedComponentIn hz_neg c.image_Iio_subset_compl
-    rwa [← connectedComponentIn_eq hzZ] at h
+    rwa [← connectedComponentIn_eq hsbZ] at h
   simpa [Z] using hnegZ
 
 /-- If one point of a frontier bicollar lies in the frontier of a complementary component `Z`,
-then, for closed `D` and preconnected domain `N`, the whole image lies in `frontier Z`. -/
+then, for preconnected domain `N`, the whole image lies in `frontier Z`. -/
 theorem range_subset_frontier_connectedComponentIn_compl_of_mem_frontier [PreconnectedSpace N]
-    (c : FrontierBicollar M N D) (hDclosed : IsClosed D) {z₀ : M} {y : N}
+    (c : FrontierBicollar M N D) {z₀ : M} {y : N}
     (hy : c.f y ∈ frontier (connectedComponentIn Dᶜ z₀)) :
     range c.f ⊆ frontier (connectedComponentIn Dᶜ z₀) := by
   set Z := connectedComponentIn Dᶜ z₀
   intro p hp
   obtain ⟨y', rfl⟩ := hp
-  have hpD : c.f y' ∈ D := hDclosed.frontier_subset (c.range_subset_frontier ⟨y', rfl⟩)
-  have hpnotZ : c.f y' ∉ Z := fun hpZ => connectedComponentIn_subset Dᶜ z₀ hpZ hpD
   have hpcl : c.f y' ∈ closure Z := by
     have h0 : (0 : ℝ) ∈ closure (Iio (0 : ℝ)) := by simp
-    exact closure_mono (c.image_Iio_subset_connectedComponentIn_compl_of_mem_frontier hDclosed hy)
+    exact closure_mono (c.image_Iio_subset_connectedComponentIn_compl_of_mem_frontier hy)
       (c.isBicollar.apply_mem_closure_image (s := Iio (0 : ℝ)) h0 y')
+  have hpcomp : c.f y' ∈ closure Zᶜ :=
+    closure_mono (subset_compl_comm.mpr (connectedComponentIn_subset Dᶜ z₀))
+      (frontier_subset_closure (c.range_subset_frontier ⟨y', rfl⟩))
   rw [frontier_eq_closure_inter_closure]
-  exact ⟨hpcl, subset_closure hpnotZ⟩
+  exact ⟨hpcl, hpcomp⟩
 
 end FrontierBicollar
 

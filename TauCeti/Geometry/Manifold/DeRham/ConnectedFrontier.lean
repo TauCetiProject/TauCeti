@@ -108,7 +108,7 @@ theorem frontier_connectedComponentIn_compl_inter_closure_interior_subset_range_
   -- `Z` is preconnected, contains a point of the negative side, and avoids `range c.f`.
   have hZsubB : Z ⊆ B := by
     have hnegZ : c.b (y, (-1 : ℝ)) ∈ Z :=
-      c.image_Iio_subset_connectedComponentIn_compl_of_mem_frontier hDclosed hy
+      c.image_Iio_subset_connectedComponentIn_compl_of_mem_frontier hy
         ⟨(y, (-1 : ℝ)), ⟨mem_univ _, by norm_num⟩, rfl⟩
     have hZsub : Z ⊆ (range c.f)ᶜ := by
       intro x hx hxr
@@ -144,7 +144,7 @@ theorem isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRha
     obtain ⟨y₁, hy₁⟩ := hpi
     have hy₁fr : (c i).f y₁ ∈ frontier Z := by rwa [hy₁]
     have hi_sub : range (c i).f ⊆ frontier Z :=
-      (c i).range_subset_frontier_connectedComponentIn_compl_of_mem_frontier hDclosed hy₁fr
+      (c i).range_subset_frontier_connectedComponentIn_compl_of_mem_frontier hy₁fr
     have hfron_sub : frontier Z ⊆ range (c i).f := by
       intro q hq
       obtain ⟨j, hqj⟩ := mem_iUnion.mp (hcover hq)
