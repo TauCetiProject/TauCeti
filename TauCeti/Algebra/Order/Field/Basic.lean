@@ -108,6 +108,8 @@ radius `ε`.
   `f + εw` to `f` when `w` is bounded above.
 * `TauCeti.one_div_add_one_div_le_two_div`: for `0 < b ≤ c`, the sum `1 / b + 1 / c` is at most
   `2 / b`.
+* `TauCeti.lt_add_div_two_iff_sub_add_sub_pos`: a midpoint `(a + b) / 2` exceeds `θ` exactly when
+  `(a - θ) + (b - θ)` is positive.
 * `TauCeti.le_of_sq_div_sub_sq_div_le`: an upper bound on `a` from `a ≤ R + b` and an upper bound
   on `b² / (2τ) - a² / (2τ₀)`, for `0 < τ < τ₀`.
 * `TauCeti.pos_of_mem_Ioo_neg_one_div`: if `t ∈ (-1 / s, 1 / s)` then `0 < s`.
@@ -401,6 +403,12 @@ theorem sub_mul_mul_one_add_sq_neg_of_lt {α : Type*} [Field α] [LinearOrder α
   have h4 : ε * (1 + n ^ 2) ≤ ε * (c * (1 + n ^ 2)) :=
     mul_le_mul_of_nonneg_left (le_mul_of_one_le_left (by positivity) hc) hε.le
   nlinarith [mul_le_mul_of_nonneg_left h3 hε.le]
+
+/-- The midpoint `(a + b) / 2` exceeds `θ` exactly when the deviations `a - θ` and `b - θ` have a
+positive sum. -/
+theorem lt_add_div_two_iff_sub_add_sub_pos {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b θ : K} : θ < (a + b) / 2 ↔ 0 < a - θ + (b - θ) := by
+  constructor <;> intro h <;> linarith
 
 /-- The normalized position `(c - a) / (b - a)` of a point `c ∈ [a, b]` lies in `[0, 1]`. For a
 degenerate interval `a = b` it is `0`. -/

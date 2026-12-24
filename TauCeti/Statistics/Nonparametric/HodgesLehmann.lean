@@ -9,6 +9,8 @@ public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.LinearAlgebra.Matrix.UpperEntries
 public import TauCeti.Statistics.Nonparametric.SignedRank
 
+import TauCeti.Algebra.Order.Field.Basic
+
 /-!
 # The Hodges–Lehmann estimator
 
@@ -72,6 +74,11 @@ theorem walshCount_def (x : Fin n → ℝ) (t : ℝ) :
     walshCount x t = #{p : Fin n × Fin n | p.1 ≤ p.2 ∧ (x p.1 + x p.2) / 2 ≤ t} :=
   (rfl)
 
+/-- The empty sample has no Walsh averages. -/
+@[simp]
+theorem walshCount_fin_zero (x : Fin 0 → ℝ) (t : ℝ) : walshCount x t = 0 := by
+  simp [walshCount_def]
+
 /-- The number of Walsh averages at most `t` is nondecreasing in `t`. -/
 theorem monotone_walshCount (x : Fin n → ℝ) : Monotone (walshCount x) := fun s t hst ↦ by
   simp only [walshCount_def]
@@ -90,11 +97,6 @@ theorem walshCount_of_forall_le {x : Fin n → ℝ} {t : ℝ} (h : ∀ i, x i �
     walshCount x t = n * (n + 1) / 2 := by
   rw [← walshCount_add_card_lt x t, left_eq_add, card_eq_zero, filter_eq_empty_iff]
   exact fun p _ hp ↦ hp.2.not_ge (by linarith [h p.1, h p.2])
-
-/-- If `m` indices enumerate the pairs `i ≤ j`, then `m = n(n + 1)/2`. -/
-private theorem card_walsh_eq_of_equiv {m : ℕ} (e : Fin m ≃ upperTriangle n) :
-    n * (n + 1) / 2 = m := by
-  rw [← card_upperTriangle, ← Fintype.card_congr e, Fintype.card_fin]
 
 /-- Along an enumeration of the pairs `i ≤ j`, `walshCount` counts the entries at most `t` of the
 tuple of Walsh averages. -/
@@ -152,23 +154,15 @@ theorem hodgesLehmann_eq_orderStatistic {m : ℕ}
       orderStatistic k fun k ↦ (x (e k).val.1 + x (e k).val.2) / 2 := by
     simp only [← card_filter_walsh_le e, ← orderStatistic_le_iff]
     exact csInf_Ici
-  simp only [hodgesLehmann_def, ite_eq_right hn, card_walsh_eq_of_equiv e, hlower, hupper, ← hInf]
-
-/-- The pairs `i ≤ j` of indices of a nonempty sample can be listed. -/
-private theorem exists_equiv_pairs (hn : n ≠ 0) :
-    ∃ m, Nonempty (Fin (m + 1) ≃ upperTriangle n) := by
-  have i : Fin n := ⟨0, Nat.pos_of_ne_zero hn⟩
-  have : Nonempty (upperTriangle n) := ⟨⟨(i, i), le_rfl⟩⟩
-  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero
-    (Fintype.card_ne_zero (α := upperTriangle n))
-  exact ⟨m, ⟨(Fintype.equivFinOfCardEq hm).symm⟩⟩
+  simp only [hodgesLehmann_def, ite_eq_right hn, card_upperTriangle_eq_of_equiv e, hlower, hupper,
+    ← hInf]
 
 /-- The Hodges–Lehmann estimator is measurable. -/
 @[fun_prop]
 theorem measurable_hodgesLehmann : Measurable (hodgesLehmann (n := n)) := by
   rcases eq_or_ne n 0 with rfl | hn
   · exact measurable_of_countable _
-  obtain ⟨m, ⟨e⟩⟩ := exists_equiv_pairs hn
+  obtain ⟨m, ⟨e⟩⟩ := exists_nonempty_equiv_upperTriangle hn
   simp only [funext (hodgesLehmann_eq_orderStatistic e)]
   fun_prop
 
@@ -176,7 +170,7 @@ theorem measurable_hodgesLehmann : Measurable (hodgesLehmann (n := n)) := by
 estimator is `0` by convention, which is not translation equivariant. -/
 theorem hodgesLehmann_add_const (hn : n ≠ 0) (x : Fin n → ℝ) (c : ℝ) :
     hodgesLehmann (fun i ↦ x i + c) = hodgesLehmann x + c := by
-  obtain ⟨m, ⟨e⟩⟩ := exists_equiv_pairs hn
+  obtain ⟨m, ⟨e⟩⟩ := exists_nonempty_equiv_upperTriangle hn
   have h (k : Fin (m + 1)) :
       orderStatistic k (fun l ↦ (x (e l).val.1 + c + (x (e l).val.2 + c)) / 2) =
         orderStatistic k (fun l ↦ (x (e l).val.1 + x (e l).val.2) / 2) + c := by
@@ -193,7 +187,7 @@ theorem hodgesLehmann_smul (a : ℝ) (x : Fin n → ℝ) :
     hodgesLehmann (a • x) = a * hodgesLehmann x := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  obtain ⟨m, ⟨e⟩⟩ := exists_equiv_pairs hn
+  obtain ⟨m, ⟨e⟩⟩ := exists_nonempty_equiv_upperTriangle hn
   have h : (fun l ↦ ((a • x) (e l).val.1 + (a • x) (e l).val.2) / 2) =
       (a * ·) ∘ fun l ↦ (x (e l).val.1 + x (e l).val.2) / 2 := by
     ext l
@@ -220,18 +214,13 @@ theorem hodgesLehmann_add_const_smul (hn : n ≠ 0) (x : Fin n → ℝ) (c a : �
 
 /-! ### Tukey's identity -/
 
-/-- A Walsh average of `x` exceeds `θ` exactly when the sum of the two entries of `x - θ` is
-positive. -/
-private theorem lt_walsh_iff {a b θ : ℝ} : θ < (a + b) / 2 ↔ 0 < (a - θ) + (b - θ) := by
-  constructor <;> intro h <;> linarith
-
 /-- The signed-rank statistic of `x - θ` is at least the number of Walsh averages of `x` above
 `θ`. Equality can fail when `|x i - θ| = |x j - θ|` for some `i ≠ j`. -/
 theorem card_lt_walsh_le_signedRankStatistic_sub (x : Fin n → ℝ) (θ : ℝ) :
     (#{p : Fin n × Fin n | p.1 ≤ p.2 ∧ θ < (x p.1 + x p.2) / 2} : ℝ) ≤
       signedRankStatistic fun i ↦ x i - θ := by
   rw [signedRankStatistic_eq_card, Nat.cast_le]
-  simp only [lt_walsh_iff]
+  simp only [lt_add_div_two_iff_sub_add_sub_pos]
   -- A pair with a positive sum is counted with the member of larger value in second place.
   refine card_le_card_of_surjOn (fun p ↦ (min p.1 p.2, max p.1 p.2)) ?_
   rintro ⟨i, j⟩ hp
@@ -251,7 +240,7 @@ theorem signedRankStatistic_sub_eq {x : Fin n → ℝ} (hx : Function.Injective 
       #{p : Fin n × Fin n | p.1 ≤ p.2 ∧ θ < (x p.1 + x p.2) / 2} := by
   refine le_antisymm ?_ (card_lt_walsh_le_signedRankStatistic_sub x θ)
   rw [signedRankStatistic_eq_card, Nat.cast_le]
-  simp only [lt_walsh_iff]
+  simp only [lt_add_div_two_iff_sub_add_sub_pos]
   have habs {i j : Fin n} (h : |x i - θ| = |x j - θ|) : i = j := by
     by_contra hij
     rcases abs_eq_abs.1 h with h | h
@@ -287,10 +276,10 @@ estimator. -/
 theorem lt_hodgesLehmann_of_walshCount_lt {x : Fin n → ℝ} {θ : ℝ}
     (h : walshCount x θ < ((n * (n + 1) / 2 : ℕ) : ℝ) / 2) : θ < hodgesLehmann x := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [walshCount_def] at h
-  obtain ⟨m, ⟨e⟩⟩ := exists_equiv_pairs hn
+  · simp at h
+  obtain ⟨m, ⟨e⟩⟩ := exists_nonempty_equiv_upperTriangle hn
   have hcount : walshCount x θ * 2 < m + 1 := by
-    rw [card_walsh_eq_of_equiv e, lt_div_iff₀ two_pos] at h
+    rw [card_upperTriangle_eq_of_equiv e, lt_div_iff₀ two_pos] at h
     exact_mod_cast h
   have hlt (k : Fin (m + 1)) (hk : m / 2 ≤ k) :
       θ < orderStatistic k fun l ↦ (x (e l).val.1 + x (e l).val.2) / 2 := by
@@ -305,10 +294,10 @@ theorem hodgesLehmann_lt_of_lt_walshCount {x : Fin n → ℝ} {θ : ℝ}
     (hθ : ∀ i j, (x i + x j) / 2 ≠ θ)
     (h : ((n * (n + 1) / 2 : ℕ) : ℝ) / 2 < walshCount x θ) : hodgesLehmann x < θ := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [walshCount_def] at h
-  obtain ⟨m, ⟨e⟩⟩ := exists_equiv_pairs hn
+  · simp at h
+  obtain ⟨m, ⟨e⟩⟩ := exists_nonempty_equiv_upperTriangle hn
   have hcount : m + 1 < walshCount x θ * 2 := by
-    rw [card_walsh_eq_of_equiv e, div_lt_iff₀ two_pos] at h
+    rw [card_upperTriangle_eq_of_equiv e, div_lt_iff₀ two_pos] at h
     exact_mod_cast h
   have hlt (k : Fin (m + 1)) (hk : (k : ℕ) ≤ (m + 1) / 2) :
       (orderStatistic k fun l ↦ (x (e l).val.1 + x (e l).val.2) / 2) < θ := by

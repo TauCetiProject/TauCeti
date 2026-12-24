@@ -19,7 +19,9 @@ and their upper-triangular entries, over any type of entries.
 ## Main declarations
 
 * `TauCeti.upperTriangle` — the index type of upper-triangular positions.
-* `TauCeti.card_upperTriangle` — there are `p * (p + 1) / 2` such positions.
+* `TauCeti.card_upperTriangle` — there are `p * (p + 1) / 2` such positions;
+  `TauCeti.card_upperTriangle_eq_of_equiv` reads the count off an enumeration, and
+  `TauCeti.exists_nonempty_equiv_upperTriangle` gives one for `p ≠ 0`.
 * `Matrix.upperEntries` — the entries of a square matrix on or above the diagonal.
 * `Matrix.ofUpperEntries` — the symmetric matrix with prescribed entries on and above the
   diagonal; it inverts `Matrix.upperEntries` on symmetric matrices
@@ -40,6 +42,22 @@ abbrev upperTriangle (p : ℕ) := {ij : Fin p × Fin p // ij.1 ≤ ij.2}
 theorem card_upperTriangle (p : ℕ) : Fintype.card (upperTriangle p) = p * (p + 1) / 2 := by
   rw [← Fintype.card_congr (Sym2.sortEquiv (α := Fin p)), Sym2.card, Fintype.card_fin,
     Nat.choose_two_right, Nat.add_sub_cancel, mul_comm]
+
+/-- If `m` indices enumerate the on-or-above-diagonal positions of a `p × p` matrix, then
+`m = p * (p + 1) / 2`. -/
+theorem card_upperTriangle_eq_of_equiv {p m : ℕ} (e : Fin m ≃ upperTriangle p) :
+    p * (p + 1) / 2 = m := by
+  rw [← card_upperTriangle, ← Fintype.card_congr e, Fintype.card_fin]
+
+/-- For `p ≠ 0` the on-or-above-diagonal positions of a `p × p` matrix can be listed as
+`Fin (m + 1)` for some `m`. -/
+theorem exists_nonempty_equiv_upperTriangle {p : ℕ} (hp : p ≠ 0) :
+    ∃ m, Nonempty (Fin (m + 1) ≃ upperTriangle p) := by
+  have i : Fin p := ⟨0, Nat.pos_of_ne_zero hp⟩
+  have : Nonempty (upperTriangle p) := ⟨⟨(i, i), le_rfl⟩⟩
+  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero
+    (Fintype.card_ne_zero (α := upperTriangle p))
+  exact ⟨m, ⟨(Fintype.equivFinOfCardEq hm).symm⟩⟩
 
 end TauCeti
 
