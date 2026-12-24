@@ -38,7 +38,8 @@ private theorem integrable_natCast_of_offspringMean_eq_one {ν : Measure ℕ}
     (h : ν.offspringMean = 1) : Integrable (fun k : ℕ ↦ (k : ℝ)) ν :=
   Measure.offspringMean_lt_top_iff.mp (h ▸ ENNReal.one_lt_top)
 
-private theorem integral_natCast_eq_one_of_offspringMean_eq_one {ν : Measure ℕ}
+/-- An offspring law of mean `1` has real mean `1`. -/
+theorem integral_natCast_eq_one_of_offspringMean_eq_one {ν : Measure ℕ}
     (h : ν.offspringMean = 1) : ∫ k : ℕ, (k : ℝ) ∂ν = 1 := by
   have heq := (Measure.offspringMean_eq_ofReal_integral
     (integrable_natCast_of_offspringMean_eq_one h)).symm.trans h

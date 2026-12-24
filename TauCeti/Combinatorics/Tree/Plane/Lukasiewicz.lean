@@ -485,6 +485,18 @@ theorem forestWalk_succ (x : ℕ → ℕ) (k : ℕ) :
     forestWalk x (k + 1) = forestWalk x k + ((x k : ℤ) - 1) := by
   simp only [forestWalk_eq_sum, sum_range_succ]
 
+/-- The walk at time `k` depends only on the first `k` offspring numbers. -/
+theorem forestWalk_congr {x y : ℕ → ℕ} {k : ℕ} (h : ∀ i < k, x i = y i) :
+    forestWalk x k = forestWalk y k := by
+  simp only [forestWalk_eq_sum]
+  exact sum_congr rfl fun i hi ↦ by rw [h i (mem_range.1 hi)]
+
+/-- The walk after a time `i`, relative to its value there, is the walk of the shifted
+sequence. -/
+theorem forestWalk_add (x : ℕ → ℕ) (i k : ℕ) :
+    forestWalk x (i + k) = forestWalk x i + forestWalk (fun j ↦ x (i + j)) k := by
+  simp only [forestWalk_eq_sum, sum_range_add]
+
 /-- Reading a word starting at index `i` adds its Łukasiewicz path to the walk at `i`. -/
 theorem forestWalk_add_eq_lukasiewiczPath {x : ℕ → ℕ} {i k : ℕ} {w : List ℕ}
     (hx : ∀ j < k, x (i + j) = w.getD j 0) (hk : k ≤ w.length) :

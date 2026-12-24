@@ -35,6 +35,8 @@ more than `k` sets by the sum of their outer measures divided by `k + 1`.
   `MeasureTheory.lintegral_enat_le_tsum`: `∫⁻ x, (f x : ℝ≥0∞) ∂μ` equals
   `∑' k, μ {x | (k : ℕ∞) < f x}` when strict superlevel sets are null-measurable (in particular
   measurable), and is bounded above by `∑' k, μ {x | (k : ℕ∞) < f x}` for arbitrary `f : β → ℕ∞`.
+* `AEMeasurable.lintegral_sum_range_eq_tsum`: the weighted version for an `ℕ`-valued function `f`,
+  `∫⁻ x, ∑ i < f x, g i ∂μ = ∑' i, g i * μ {x | i < f x}`.
 * `ENNReal.le_encard_setOf_natCast_lt`: an extended nonnegative number is at most the number of
   natural numbers below it.
 * `MeasureTheory.lintegral_le_tsum_measure_natCast_lt`: for an arbitrary `f : β → ℝ≥0∞`,
@@ -103,6 +105,21 @@ theorem lintegral_enat_le_tsum {β : Type*} [MeasurableSpace β] (μ : Measure �
     ∫⁻ x, (f x : ℝ≥0∞) ∂μ ≤ ∑' k : ℕ, μ {x | (k : ℕ∞) < f x} :=
   (lintegral_congr fun _ => by simp).trans_le
     (lintegral_encard_setOf_le_tsum μ fun (k : ℕ) x => (k : ℕ∞) < f x)
+
+/-- **Weighted tail-sum formula.** For an almost everywhere measurable `ℕ`-valued function `f` and
+weights `g i : ℝ≥0∞`, the integral of `∑ i < f x, g i` is the sum of the weights `g i` times the
+measures of the sets `{x | i < f x}`. The weights `g i = 1` give the integral of `f` itself. -/
+theorem _root_.AEMeasurable.lintegral_sum_range_eq_tsum {β : Type*} [MeasurableSpace β]
+    {μ : Measure β} {f : β → ℕ} (hf : AEMeasurable f μ) (g : ℕ → ℝ≥0∞) :
+    ∫⁻ x, ∑ i ∈ Finset.range (f x), g i ∂μ = ∑' i, g i * μ {x | i < f x} := by
+  have hm (i : ℕ) : NullMeasurableSet {x | i < f x} μ := nullMeasurableSet_lt aemeasurable_const hf
+  have hsum (x : β) : ∑ i ∈ Finset.range (f x), g i =
+      ∑' i, {x | i < f x}.indicator (fun _ ↦ g i) x := by
+    rw [sum_eq_tsum_indicator]
+    exact tsum_congr fun i ↦ by simp [Set.indicator_apply]
+  simp only [hsum]
+  rw [lintegral_tsum fun i ↦ aemeasurable_const.indicator₀ (hm i)]
+  simp only [lintegral_indicator_const₀ (hm _)]
 
 /-- An extended nonnegative number `r` is at most the number of natural numbers below it. -/
 theorem _root_.ENNReal.le_encard_setOf_natCast_lt (r : ℝ≥0∞) :
