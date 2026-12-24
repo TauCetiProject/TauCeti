@@ -145,13 +145,9 @@ theorem integralTopForm_mpullback_pos {σ : SmoothTwoForm I X} (hσ : SmoothTwoF
     ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)
   have hhol := isPseudoholomorphic_iff.1 C.isPseudoholomorphic
   rw [← SmoothForm.coe_mpullback C.toFun C.contMDiff]
-  refine (integralTopForm_mpullback_nonneg C.contMDiff ho hhol fun c v ↦
-    SmoothTwoForm.Tames.eval₂_nonneg hσ _ _).lt_of_ne fun h ↦ ?_
-  -- A vanishing integral would force the differential to vanish, but `u` is an immersion.
   obtain ⟨c⟩ := (inferInstance : Nonempty C.carrier)
-  have h0 := mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero C.contMDiff ho hhol
-    (fun c v hv ↦ SmoothTwoForm.tames_iff.1 hσ _ v hv) h.symm c
-  exact C.mfderiv_ne_zero c h0
+  exact TauCeti.integralTopForm_mpullback_pos C.contMDiff ho hhol
+    (fun c v hv ↦ SmoothTwoForm.tames_iff.1 hσ _ v hv) (C.mfderiv_ne_zero c)
 
 variable [T2Space X] [SigmaCompactSpace X]
 
