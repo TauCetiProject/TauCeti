@@ -32,6 +32,8 @@ as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_mini
 * `Matrix.norm_det_le_one_add_pow`, `Matrix.one_sub_pow_le_norm_det`, `Matrix.norm_det_mem_Icc`:
   if `‖M - 1‖ ≤ η`, then `‖det M‖ ≤ (1 + η) ^ |n|`, and if also `η ≤ 1`, then
   `(1 - η) ^ |n| ≤ ‖det M‖`.
+* `Matrix.norm_det_sub_one_le`: if `‖M - 1‖ ≤ η`, then
+  `‖det M - 1‖ ≤ |n| * (1 + η) ^ (|n| - 1) * η`.
 -/
 
 public section
@@ -184,5 +186,17 @@ theorem one_sub_pow_le_norm_det {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1�
 theorem norm_det_mem_Icc {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1) :
     ‖M.det‖ ∈ Set.Icc ((1 - η) ^ Fintype.card n) ((1 + η) ^ Fintype.card n) :=
   ⟨one_sub_pow_le_norm_det hM hη, norm_det_le_one_add_pow hM⟩
+
+/-- **The determinant is near `1` near the identity.** If `‖M - 1‖ ≤ η` in the `ℓ²` operator norm,
+then `‖det M - 1‖ ≤ n * (1 + η) ^ (n - 1) * η`, where `n` is the size of `M`. -/
+theorem norm_det_sub_one_le {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) :
+    ‖M.det - 1‖ ≤ Fintype.card n * (1 + η) ^ (Fintype.card n - 1) * η := by
+  have hη : 0 ≤ η := (norm_nonneg _).trans hM
+  have hmax : max ‖M‖ ‖(1 : Matrix n n 𝕜)‖ ≤ 1 + η :=
+    max_le ((norm_le_norm_add_norm_sub' M 1).trans (add_le_add l2_opNorm_one_le hM))
+      (l2_opNorm_one_le.trans (by linarith))
+  have h := norm_det_sub_le_l2_opNorm M 1
+  rw [det_one] at h
+  exact h.trans (by gcongr)
 
 end Matrix

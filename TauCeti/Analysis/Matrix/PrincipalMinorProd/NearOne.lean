@@ -23,6 +23,8 @@ principal minors `Matrix.principalMinorProd` of matrices over `ℝ` or `ℂ` clo
 
 * `Matrix.norm_principalMinor_mem_Icc`: if `‖M - 1‖ ≤ η ≤ 1`, then
   `(1 - η) ^ |s| ≤ ‖det M_s‖ ≤ (1 + η) ^ |s|` for every principal minor `det M_s`.
+* `Matrix.norm_principalMinor_sub_one_le`: if `‖M - 1‖ ≤ η` and `2 |s| η ≤ 1`, then
+  `‖det M_s - 1‖ ≤ 2 |s| η`.
 * `Matrix.one_sub_le_norm_principalMinorProd`: for `‖M - 1‖ ≤ η` and `|w a| ≤ N`,
   `1 - 4 N n η ≤ ‖m_w(M)‖`, where `n` is the size of `M`.
 * `Matrix.norm_inv_principalMinorProd_sub_one_le`: for `‖M - 1‖ ≤ η`, `|v a| ≤ N` and
@@ -30,11 +32,11 @@ principal minors `Matrix.principalMinorProd` of matrices over `ℝ` or `ℂ` clo
 
 ## Implementation notes
 
-The principal minor bounds restrict `Matrix.norm_det_mem_Icc` and the perturbation bound
-`Matrix.norm_det_sub_le_l2_opNorm` to principal submatrices. Products of principal minors are
-then bounded factor by factor using `Matrix.principalMinorProd_eq_prod_Ioc`: from below through
-the norms of the factors, and for the inverse product through the quotient bound
-`TauCeti.norm_div_sub_one_le` and Mathlib's `Finset.norm_prod_one_add_sub_one_le`.
+The principal minor bounds restrict `Matrix.norm_det_mem_Icc` and `Matrix.norm_det_sub_one_le`
+to principal submatrices. Products of principal minors are then bounded factor by factor using
+`Matrix.principalMinorProd_eq_prod_Ioc`: from below through the norms of the factors, and for the
+inverse product through the quotient bound `TauCeti.norm_div_sub_one_le` and Mathlib's
+`Finset.norm_prod_one_add_sub_one_le`.
 
 ## References
 
@@ -67,6 +69,27 @@ theorem norm_principalMinor_mem_Icc {M : Matrix m m 𝕜} {η : ℝ} (hM : ‖M 
   simpa only [Fintype.card_coe] using
     norm_det_mem_Icc
       ((l2_opNorm_submatrix_sub_one_le M (Subtype.val_injective (p := (· ∈ s)))).trans hM) hη
+
+/-- **Principal minors are near `1` near the identity.** If `‖M - 1‖ ≤ η` and `2 |s| η ≤ 1`, the
+principal minor of `M` on `s` satisfies `‖det M_s - 1‖ ≤ 2 |s| η`. -/
+theorem norm_principalMinor_sub_one_le {M : Matrix m m 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η)
+    {s : Finset m} (hη : 2 * s.card * η ≤ 1) : ‖M.principalMinor s - 1‖ ≤ 2 * s.card * η := by
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans hM
+  have hsη : 0 ≤ (s.card : ℝ) * η := by positivity
+  have hexp : (1 + η) ^ s.card ≤ Real.exp (s.card * η) := by
+    simpa using Real.prod_one_add_le_exp_sum s (f := fun _ ↦ η) fun _ ↦ hη0
+  have hexp2 := (le_abs_self _).trans
+    (Real.abs_exp_sub_one_le (x := s.card * η) (by rw [abs_of_nonneg hsη]; linarith))
+  rw [abs_of_nonneg hsη] at hexp2
+  have hpow : (1 + η) ^ (s.card - 1) ≤ 2 :=
+    (pow_le_pow_right₀ (by linarith) (Nat.sub_le _ _)).trans (by linarith)
+  have h := norm_det_sub_one_le
+    ((l2_opNorm_submatrix_sub_one_le M (Subtype.val_injective (p := (· ∈ s)))).trans hM)
+  rw [Fintype.card_coe] at h
+  rw [principalMinor_def]
+  calc _ ≤ s.card * (1 + η) ^ (s.card - 1) * η := h
+    _ ≤ s.card * 2 * η := by gcongr
+    _ = 2 * s.card * η := by ring
 
 /-- The bounds of `Matrix.norm_principalMinor_mem_Icc`, made uniform in `s` with the size `n` of
 `M` as exponent. -/
@@ -135,38 +158,6 @@ theorem one_sub_le_norm_principalMinorProd {M : Matrix m m 𝕜} {η : ℝ} (hM 
   push_cast at hbern
   nlinarith [mul_le_mul_of_nonneg_left hq (by positivity : (0 : ℝ) ≤ c * N)]
 
-/-- If `‖M - 1‖ ≤ η` and `2 n η ≤ 1`, every principal minor of `M` satisfies
-`‖det M_s - 1‖ ≤ 2 n η`, where `n` is the size of `M`. -/
-private theorem norm_principalMinor_sub_one_le {M : Matrix m m 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η)
-    (hη : 2 * Fintype.card m * η ≤ 1) (s : Finset m) :
-    ‖M.principalMinor s - 1‖ ≤ 2 * Fintype.card m * η := by
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans hM
-  have hsub := (l2_opNorm_submatrix_sub_one_le M (Subtype.val_injective (p := (· ∈ s)))).trans hM
-  set A := M.submatrix (Subtype.val : s → m) (Subtype.val : s → m)
-  have hA : max ‖A‖ ‖(1 : Matrix s s 𝕜)‖ ≤ 1 + η := by
-    refine max_le ?_ (l2_opNorm_one_le.trans (by linarith))
-    calc ‖A‖ = ‖(A - 1) + 1‖ := by rw [sub_add_cancel]
-      _ ≤ ‖A - 1‖ + ‖(1 : Matrix s s 𝕜)‖ := norm_add_le _ _
-      _ ≤ η + 1 := add_le_add hsub l2_opNorm_one_le
-      _ = 1 + η := add_comm _ _
-  have hcard : s.card ≤ Fintype.card m := card_le_univ s
-  have hexp : (1 + η) ^ Fintype.card m ≤ Real.exp (Fintype.card m * η) := by
-    simpa using Real.prod_one_add_le_exp_sum (univ : Finset m) (f := fun _ ↦ η) fun _ ↦ hη0
-  have hnη : 0 ≤ (Fintype.card m : ℝ) * η := by positivity
-  have hexp2 := (le_abs_self _).trans
-    (Real.abs_exp_sub_one_le (x := Fintype.card m * η) (by rw [abs_of_nonneg hnη]; linarith))
-  rw [abs_of_nonneg hnη] at hexp2
-  have hpow : max ‖A‖ ‖(1 : Matrix s s 𝕜)‖ ^ (s.card - 1) ≤ 2 := by
-    calc _ ≤ (1 + η) ^ (s.card - 1) := pow_le_pow_left₀ (by positivity) hA _
-      _ ≤ (1 + η) ^ Fintype.card m := pow_le_pow_right₀ (by linarith) (by omega)
-      _ ≤ 2 := by linarith
-  have h := norm_det_sub_le_l2_opNorm A 1
-  rw [det_one, Fintype.card_coe] at h
-  rw [principalMinor_def]
-  calc ‖A.det - 1‖ ≤ s.card * max ‖A‖ ‖(1 : Matrix s s 𝕜)‖ ^ (s.card - 1) * ‖A - 1‖ := h
-    _ ≤ Fintype.card m * 2 * η := by gcongr
-    _ = 2 * Fintype.card m * η := by ring
-
 /-- If `‖x - 1‖ ≤ δ`, `‖D - 1‖ ≤ δ` and `9 δ ≤ 1`, then `‖D / x - 1‖ ≤ 3 δ`. -/
 private theorem norm_div_sub_one_le_three_mul {x D : 𝕜} {δ : ℝ} (hx : ‖x - 1‖ ≤ δ)
     (hD : ‖D - 1‖ ≤ δ) (hδ : 9 * δ ≤ 1) : ‖D / x - 1‖ ≤ 3 * δ := by
@@ -190,8 +181,9 @@ theorem norm_inv_principalMinorProd_sub_one_le {M : Matrix m m 𝕜} {η : ℝ} 
     exact_mod_cast (Int.natAbs_pos.2 ha).trans_le (hv a)
   have hcη : 18 * (c * η) ≤ 1 := by
     nlinarith [mul_le_mul_of_nonneg_right hN1 (by positivity : (0 : ℝ) ≤ c * η)]
-  have hx (s : Finset m) : ‖M.principalMinor s - 1‖ ≤ 2 * c * η :=
-    norm_principalMinor_sub_one_le hM (by linarith) s
+  have hx (s : Finset m) : ‖M.principalMinor s - 1‖ ≤ 2 * c * η := by
+    have hs : (s.card : ℝ) * η ≤ c * η := by gcongr; exact card_le_univ s
+    linarith [norm_principalMinor_sub_one_le hM (s := s) (by linarith)]
   have hdet : ‖M.det - 1‖ ≤ 2 * c * η := by simpa only [principalMinor_univ] using hx univ
   have hdet0 : M.det ≠ 0 := fun h ↦ by
     rw [h, zero_sub, norm_neg, norm_one] at hdet
