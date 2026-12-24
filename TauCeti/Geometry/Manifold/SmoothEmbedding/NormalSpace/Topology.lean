@@ -108,41 +108,35 @@ theorem isClosedEmbedding_normalBundle_mk (f : SmoothEmbedding I J n M N) (hn : 
     IsClosedEmbedding
       (TotalSpace.mk' K (E := fun y => f.isImmersion.NormalSpace y hn) x) := by
   have := I.t1Space M
-  have := J.t1Space N
   have hq := f.isImmersion.isQuotientMap_normalClassL x hn
   have hcont : Continuous (f.isImmersion.normalClass x hn) :=
     hq.continuous.congr (f.isImmersion.normalClassL_apply x hn)
-  let T : TangentSpace J (f x) → TotalSpace F ((f : M → N) *ᵖ (TangentSpace J)) :=
-    fun v => ⟨x, v⟩
-  have hT : Continuous T :=
-    (inducing_pullbackTotalSpaceEmbedding F (TangentSpace J) (f : M → N)).continuous_iff.2
-      (continuous_const.prodMk (FiberBundle.continuous_totalSpaceMk F (TangentSpace J) (f x)))
-  refine .of_continuous_injective_isClosedMap ?_ (fun a b h => by cases h; rfl) fun C hC => ?_
+  -- Bundle `f` as a continuous map, to install the fibre bundle structure on the pullback.
+  let g : C(M, N) := ⟨f, f.contMDiff.continuous⟩
+  have hT : IsClosedEmbedding (TotalSpace.mk' F (E := (f : M → N) *ᵖ (TangentSpace J)) x) :=
+    FiberBundle.totalSpaceMk_isClosedEmbedding F ((g : M → N) *ᵖ (TangentSpace J)) x
+  refine .of_continuous_injective_isClosedMap ?_
+    (TotalSpace.mk_injective (F := K) (E := fun y => f.isImmersion.NormalSpace y hn) x)
+    fun C hC => ?_
   · rw [hq.continuous_iff]
-    refine ((f.isQuotientMap_normalQuotientMap (K := K) hn).continuous.comp hT).congr fun v => ?_
-    simp [T, f.isImmersion.normalClassL_apply]
+    refine ((f.isQuotientMap_normalQuotientMap (K := K) hn).continuous.comp hT.continuous).congr
+      fun v => ?_
+    exact congrArg (TotalSpace.mk x) (f.isImmersion.normalClassL_apply x hn v).symm
   rw [← (f.isQuotientMap_normalQuotientMap (K := K) hn).isClosed_preimage]
-  have hD : IsClosed (TotalSpace.mk' F (E := TangentSpace J) (f x) ''
-      (f.isImmersion.normalClass x hn ⁻¹' C)) :=
-    (FiberBundle.totalSpaceMk_isClosedEmbedding F (TangentSpace J) (f x)).isClosedMap _
-      (hC.preimage hcont)
-  -- A representative lies over the image of `C` when it sits over `x` and its class lies in `C`.
   have heq : f.normalQuotientMap (K := K) hn ⁻¹'
         (TotalSpace.mk' K (E := fun y => f.isImmersion.NormalSpace y hn) x '' C) =
-      pullbackTotalSpaceEmbedding (f : M → N) ⁻¹' ({x} ×ˢ
-        (TotalSpace.mk' F (E := TangentSpace J) (f x) ''
-          (f.isImmersion.normalClass x hn ⁻¹' C))) := by
+      TotalSpace.mk' F (E := (f : M → N) *ᵖ (TangentSpace J)) x ''
+        (f.isImmersion.normalClass x hn ⁻¹' C) := by
     ext ⟨y, v⟩
     constructor
     · rintro ⟨w, hw, h⟩
       cases h
-      exact ⟨rfl, v, hw, rfl⟩
-    · rintro ⟨rfl, u, hu, h⟩
+      exact ⟨v, hw, rfl⟩
+    · rintro ⟨u, hu, h⟩
       cases h
       exact ⟨_, hu, rfl⟩
   rw [heq]
-  exact (isClosed_singleton.prod hD).preimage
-    (inducing_pullbackTotalSpaceEmbedding F (TangentSpace J) (f : M → N)).continuous
+  exact hT.isClosedMap _ (hC.preimage hcont)
 
 section Map
 
