@@ -75,6 +75,7 @@ theorem lineFlipScalar_def (𝔪 : Modulus E) :
 
 /-- The flip scalar of a line modulo `𝔪` is the scalar `(conj α / α) z⁻¹`, for the unitary
 generator `z` of `𝔪`. -/
+@[simp]
 theorem coe_lineFlipScalar (𝔪 : Modulus E) :
     (W.lineFlipScalar 𝔪 : GL Unit 𝔸ᶠ[E]) = GeneralLinearGroup.scalar Unit
       (star W.α * W.α⁻¹ * (Unitary.toUnits 𝔪.unitaryGenerator)⁻¹) := by

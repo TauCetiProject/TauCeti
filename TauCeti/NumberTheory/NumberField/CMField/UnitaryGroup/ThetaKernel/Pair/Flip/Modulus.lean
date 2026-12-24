@@ -102,66 +102,6 @@ theorem pairFlip_map_dataHeisenbergRep_neg_projectPlaces (w : n' × n → integr
       ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (w p : 𝔸ᶠ[E]))) * h
   rw [hy, W.pairFlip_map_dataHeisenbergRep_finVec_dataVacuum hc]
 
-omit [DecidableEq (InfinitePlace E)] in
-include ht in
-/-- **The size of the constant of a scalar above `𝔪`.** For the scalar `z⁻¹` on `ι`, with `z = t`
-above the support `S` of `𝔪`, `|χ_𝔸(det g_S)|² · #(R_𝔪^ι) = 1`, where `R_𝔪 = Ô / 𝔪 Ô`. -/
-theorem norm_sq_adelicChar_finitePart_det_cutGL_mul_card {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {g : GL ι 𝔸ᶠ[E]} {z : (𝔸ᶠ[E])ˣ}
-    (hgz : g = GeneralLinearGroup.scalar ι z⁻¹)
-    (hzt : indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) * (z : 𝔸ᶠ[E]) =
-      indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) * (t : 𝔸ᶠ[E]))
-    [Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)] :
-    ‖(W.adelicChar.finitePart (det ((isIdempotentElem_indicatorOne
-      (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))).cutGL g)) : ℂ)‖ ^ 2 *
-        Fintype.card (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) = 1 := by
-  set e := indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
-  set u : 𝔸ᶠ[E] := e * ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) + (1 - e)
-  -- `m = u t = e_S + (1 - e_S) t` is a local unit everywhere: it is `1` above `S`, and `t_v` at the
-  -- places `v ∉ S`, which do not divide `𝔪`
-  set m : 𝔸ᶠ[E] := e + (1 - e) * (t : 𝔸ᶠ[E])
-  have hum : u * (t : 𝔸ᶠ[E]) = m := by
-    have hz : (z : 𝔸ᶠ[E]) * ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = 1 := z.mul_inv
-    linear_combination (-((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) * hzt + e * hz
-  have hm (v : HeightOneSpectrum (𝓞 E)) : Valued.v (m v) = 1 := by
-    by_cases hv : v ∈ (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
-    · rw [FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
-        FiniteAdeleRing.one_apply, indicatorOne_apply_of_mem hv, sub_self, zero_mul, add_zero,
-        map_one]
-    · rw [FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
-        FiniteAdeleRing.one_apply, indicatorOne_apply_of_notMem hv, sub_zero, one_mul, zero_add]
-      exact valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq 𝔪.finitePart_ne_bot ht
-        fun h ↦ hv (Finset.mem_coe.2 ((𝔪.mem_support_iff v).2 h))
-  have hmu : IsUnit m := FiniteAdeleRing.isUnit_iff.2
-    ⟨fun v h ↦ one_ne_zero (by rw [← hm v, h, map_zero]), Filter.Eventually.of_forall hm⟩
-  have hm1 : NumberField.FiniteAdeleRing.genIndex E m = 1 := by
-    have h1 : toFractionalIdeal hmu.unit = 1 := toFractionalIdeal_eq_one_iff.2 fun v ↦
-      adicOrd_eq_zero_iff.2 (by rw [IsUnit.unit_spec]; exact hm v)
-    rw [← hmu.unit_spec, NumberField.FiniteAdeleRing.genIndex_units, h1, Units.val_one, map_one]
-  have hdet : ((det ((isIdempotentElem_indicatorOne
-      (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))).cutGL g) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) =
-        u ^ Fintype.card ι := by
-    have hdiag : e • (diagonal fun _ : ι ↦ ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) +
-        (1 - e) • (1 : Matrix ι ι _) = diagonal fun _ ↦ u := by
-      rw [← diagonal_one, ← diagonal_smul, ← diagonal_smul, diagonal_add]
-      congr 1
-      funext i
-      rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_one]
-    rw [val_det_apply, IsIdempotentElem.val_cutGL, hgz, GeneralLinearGroup.coe_scalar,
-      scalar_apply, hdiag, det_diagonal, Finset.prod_const, Finset.card_univ]
-  have hgen : NumberField.FiniteAdeleRing.genIndex E u * (Ideal.absNorm 𝔪.finitePart : ℚ) = 1 := by
-    have h := NumberField.FiniteAdeleRing.genIndex_units t
-    rw [ht, FractionalIdeal.coe_mk0, FractionalIdeal.coeIdeal_absNorm] at h
-    rw [← h, ← map_mul, hum, hm1]
-  have hgenR := congrArg (Rat.cast : ℚ → ℝ) hgen
-  push_cast at hgenR
-  rw [W.norm_finitePart_adelicChar_sq, hdet, map_pow,
-    Fintype.card_fun, ← Nat.card_eq_fintype_card
-      (α := integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
-    natCard_quotient_completedIdeal E 𝔪.finitePart_ne_bot]
-  push_cast
-  rw [← mul_pow, hgenR, one_pow]
-
 end TauCeti.WeilData
 
 namespace TauCeti.WeilData
