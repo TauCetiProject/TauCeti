@@ -156,7 +156,8 @@ theorem exists_linearMap_eigenclass (hF : Antitone F) (hab : a < b)
     obtain ⟨y, hy, hx, ht⟩ := hz x
     exact (hL x y hx ht).trans hy
 
-private theorem exists_graded_residual (hF : Antitone F) (hab : a ≤ b)
+/-- Reduce a vector to degree `b` by subtracting an image of the shifted operator. -/
+theorem exists_graded_residual (hF : Antitone F) (hab : a ≤ b)
     (hT : ∀ i ∈ Set.Icc a b, ∀ x ∈ F i, T x - μ i • x ∈ F (i + 1))
     (hu : ∀ i ∈ Set.Ico a b, IsUnit (μ i - μ b)) (x : F a) :
     ∃ y : F a, x.val - (T - μ b • 1) y.val ∈ F b := by
