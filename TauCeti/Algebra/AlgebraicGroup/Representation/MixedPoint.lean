@@ -292,8 +292,8 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
   exact (Comodule.isMixed_endOfPoint_iff_of_bijective
     (Comodule.transportToHom (R := k) (C := H) e) (he ▸ e.bijective) g.ofConv).mp (hg _)
 
-/-- Every element of the eigenvalue group `Λ_g` of a mixed rational point `g` is a Weil `q`-number of
-some integer weight. -/
+/-- Every element of the eigenvalue group `Λ_g` of a mixed rational point `g` is a Weil `q`-number
+of some integer weight. -/
 theorem IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup [Algebra ℚ k]
     {g : WithConv (H →ₐ[k] k)} (hg : IsMixedPoint q g) {z : kˣ} (hz : z ∈ eigenvalueSubgroup g) :
     ∃ n : ℤ, IsWeilNumber q n (z : k) := by
