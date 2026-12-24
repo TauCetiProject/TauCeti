@@ -79,7 +79,7 @@ there is `a ∈ GL_n(E)` with `a* J a = J'`. -/
 theorem exists_star_mul_gram_mul_eq (V W : FramedHermitianSpace E s) :
     ∃ a : GL ι E, star (a : Matrix ι ι E) * V.gram * a = W.gram := by
   obtain ⟨X, hX⟩ := exists_conjTranspose_mul_gram_mul_eq V W
-  obtain ⟨A, hA⟩ := IsCMField.exists_conjTranspose_mul_mul_eq W.isHermitian_gram W.isUnit_gram hX
+  obtain ⟨A, hA⟩ := IsCMField.exists_conjTranspose_mul_mul_eq V.isHermitian_gram hX
   have hA' : IsUnit A := isUnit_of_mul_isUnit_right (hA ▸ W.isUnit_gram)
   refine ⟨hA'.unit, ?_⟩
   rw [IsUnit.unit_spec, star_eq_conjTranspose]
