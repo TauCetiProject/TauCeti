@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.GaloisAction
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
