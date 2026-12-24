@@ -12,7 +12,6 @@ import Mathlib.Tactic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.SquaredDistance
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
-import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Sum
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.MeasureTheory.Covering.NetMultiplicity
 
@@ -172,12 +171,9 @@ private theorem profile_le {m ℓ R t L L₁ L₂ : ℝ} (hm : 1 < m) (hℓ : 4 
   have hτ0 (h : 2 * R ^ 2 < t) : τ < 0 := by
     have : 2 < t / R ^ 2 := (lt_div_iff₀ (by positivity)).2 h
     linarith
-  have hS₂ (h : 1 < τ) : deriv (deriv Real.smoothTransition) τ = 0 := by
-    have h : deriv Real.smoothTransition =ᶠ[𝓝 τ] fun _ ↦ 0 :=
-      (lt_mem_nhds h).mono fun _ hy ↦ Real.smoothTransition.deriv_of_one_le hy.le
-    rw [h.deriv_eq, deriv_const]
   have herr := cutoff_error_le hm hR ht (hL₁ τ) (hL₂ τ)
-    (fun h ↦ Real.smoothTransition.deriv_of_one_le (hτ1 h).le) (fun h ↦ hS₂ (hτ1 h))
+    (fun h ↦ Real.smoothTransition.deriv_of_one_le (hτ1 h).le)
+    (fun h ↦ Real.smoothTransition.deriv_deriv_of_one_lt (hτ1 h))
     (fun h ↦ Real.smoothTransition.deriv_of_nonpos (hτ0 h).le)
     (fun h ↦ Real.smoothTransition.deriv_deriv_of_neg (hτ0 h))
   have hpow : t * (1 + t) ^ (-m - 1) ≤ (1 + t) ^ (-m) := by
@@ -263,9 +259,6 @@ private theorem sq_mul_laplaceBeltrami_radial {p q : M} {ρ h : ℝ} {G : ℝ �
     h ^ 2 * laplaceBeltrami I (fun y ↦ G (dist p y ^ 2 / h ^ 2)) q =
       deriv G (dist p q ^ 2 / h ^ 2) * laplaceBeltrami I (fun y ↦ dist p y ^ 2) q +
         4 * (dist p q ^ 2 / h ^ 2) * deriv (deriv G) (dist p q ^ 2 / h ^ 2) := by
-  have hd : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ dist p y ^ 2) q :=
-    ((hn.contMDiffOn_dist_sq subset_rfl).contMDiffAt
-      (Metric.isOpen_ball.mem_nhds hq)).of_le (by simp)
   set k : ℝ → ℝ := fun s ↦ G ((h ^ 2)⁻¹ * s)
   have hk : ContDiffAt ℝ 2 k (dist p q ^ 2) :=
     ContDiffAt.comp (dist p q ^ 2) (by simpa only [div_eq_inv_mul] using hG)
@@ -276,14 +269,12 @@ private theorem sq_mul_laplaceBeltrami_radial {p q : M} {ρ h : ℝ} {G : ℝ �
       (h ^ 2)⁻¹ * ((h ^ 2)⁻¹ * deriv (deriv G) ((h ^ 2)⁻¹ * s)) := by
     rw [hk₁, deriv_const_mul_field]
     exact congrArg _ (deriv_comp_mul_left (h ^ 2)⁻¹ (deriv G) s)
-  have hcomp : (fun y ↦ G (dist p y ^ 2 / h ^ 2)) = k ∘ fun y ↦ dist p y ^ 2 := by
+  have hcomp : (fun y ↦ G (dist p y ^ 2 / h ^ 2)) = fun y ↦ k (dist p y ^ 2) := by
     funext y
-    simp only [k, Function.comp_apply, div_eq_inv_mul]
-  rw [hcomp, laplaceBeltrami_comp_of_contMDiffAt (f := fun y ↦ dist p y ^ 2) hk hd,
-    hn.norm_mgradient_dist_sq subset_rfl hq, hk₂, hk₁]
+    simp only [k, div_eq_inv_mul]
+  rw [hcomp, hn.laplaceBeltrami_comp_dist_sq subset_rfl hq hk, hk₂, hk₁]
   simp only [div_eq_inv_mul]
   field_simp
-  ring
 
 /-- A radial profile `G` which vanishes on `[2 R², ∞)`, rescaled to a normal ball of radius
 larger than `2 R h`, is a globally smooth function. -/
@@ -301,15 +292,11 @@ private theorem contMDiff_radial {p : M} {ρ h R : ℝ} {G : ℝ → ℝ} (hh : 
     refine hG0 _ ((le_div_iff₀ (by positivity)).2 ?_)
     have := pow_le_pow_left₀ (by positivity) hz.le 2
     nlinarith [sq_nonneg (R * h)]
-  refine ⟨fun y ↦ ?_, hzero⟩
-  rcases lt_or_ge (dist p y) ρ with hy | hy
-  · have hd := (hn.contMDiffOn_dist_sq subset_rfl).contMDiffAt
-      (Metric.isOpen_ball.mem_nhds (Metric.mem_ball'.2 hy))
-    have hGd : ContDiffAt ℝ ∞ (fun s ↦ G (s / h ^ 2)) (dist p y ^ 2) :=
-      ContDiffAt.comp (dist p y ^ 2) (hG (dist p y ^ 2 / h ^ 2) (by positivity))
-        (contDiffAt_id.div_const (h ^ 2))
-    exact ContMDiffAt.comp (f := fun y ↦ dist p y ^ 2) y hGd.contMDiffAt hd
-  · exact contMDiffAt_const.congr_of_eventuallyEq (hzero y (hρ.trans_le hy))
+  refine ⟨hn.contMDiff_comp_dist_sq (G := fun s ↦ G (s / h ^ 2)) subset_rfl (by positivity) hρ
+    (fun t ht ↦ ContDiffAt.comp t (hG _ (div_nonneg ht (by positivity)))
+      (contDiffAt_id.div_const _))
+    (fun t ht ↦ hG0 _ ((le_div_iff₀ (by positivity)).2 ?_)), hzero⟩
+  nlinarith [sq_nonneg (R * h)]
 
 /-- The barrier about one centre `p`, at scale `h` and truncated at distance `2 R h`, with constants
 uniform in `p`, `h` and `R`. -/
@@ -388,7 +375,7 @@ private theorem exists_barrier_of_localBarrier {v : M → M → ℝ} {B c e r h 
   · simpa only [Pi.smul_def, smul_eq_mul, Pi.mul_def] using
       (contMDiff_const (c := 2 / c)).mul hu
   · exact mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ ↦ (hvB p x).1)
-  · change 2 / c * ∑ p ∈ S, v p x ≤ _
+  · rw [Pi.smul_apply, smul_eq_mul]
     rw [hsum _ x fun p hp ↦ (hv0 p x hp).1]
     have h1 := Finset.sum_le_card_nsmul (S.filter (dist · x ≤ r)) _ _ fun p _ ↦ (hvB p x).2
     rw [nsmul_eq_mul] at h1

@@ -22,6 +22,8 @@ manifold, and its gradient has norm `|ψ' (d(p, ·))|` everywhere.
 * `TauCeti.Manifold.IsNormalDomain.contMDiff_comp_dist_of_eqOn`: `ψ (d(p, ·))` is `C^n` if `ψ` is.
 * `TauCeti.Manifold.IsNormalDomain.norm_mgradient_comp_dist_of_eqOn`:
   `|grad (ψ ∘ d(p, ·))| = |ψ' ∘ d(p, ·)|` for differentiable `ψ`.
+* `TauCeti.Manifold.IsNormalDomain.norm_mgradient_dist_sq`: `|grad d(p, ·)²| = 2 d(p, ·)` on a
+  normal ball.
 
 ## References
 
@@ -96,5 +98,18 @@ theorem IsNormalDomain.norm_mgradient_comp_dist_of_eqOn
   · rw [mgradient_comp_deriv (hψ _)
       ((h.contMDiffAt_dist hU hxR hne).mdifferentiableAt (by simp)),
       norm_smul, h.norm_mgradient_dist hU hxR hne, mul_one, Real.norm_eq_abs]
+
+/-- The gradient of the squared distance from the centre of a normal ball has norm twice the
+distance. -/
+theorem IsNormalDomain.norm_mgradient_dist_sq {q : M} (h : IsNormalDomain I M p U)
+    (hU : Metric.ball 0 R ⊆ U) (hq : q ∈ Metric.ball p R) :
+    ‖mgradient I (fun x ↦ dist p x ^ 2) q‖ = 2 * dist p q := by
+  rcases eq_or_ne q p with rfl | hne
+  · simp
+  have hd := (h.contMDiffAt_dist hU hq hne).mdifferentiableAt (by simp)
+  have hcomp : (fun x ↦ dist p x ^ 2) = (fun t : ℝ ↦ t ^ 2) ∘ fun x ↦ dist p x := rfl
+  rw [hcomp, mgradient_comp_deriv (differentiableAt_pow 2) hd, norm_smul,
+    h.norm_mgradient_dist hU hq hne]
+  simp
 
 end TauCeti.Manifold

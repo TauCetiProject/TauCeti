@@ -32,8 +32,8 @@ Two is less than four, so the barrier of
 `TauCeti.Manifold.exists_forall_contMDiff_barrier_of_card_le` applies at the scale `r^(-1/2)`, and
 `q` is bounded on all of `M`, independently of `r`. The upper bound on the energy follows from
 Taubes's differential inequality for the energy of balls and a bound on the total energy
-(`TauCeti.SeibergWitten.exists_forall_measure_closedBall_le_of_ae_le`), which gives a second form of
-the statement.
+(`TauCeti.exists_forall_measure_closedBall_le_of_ae_le`), which gives a second form of the
+statement.
 
 The measure `μ` is arbitrary, and the differential inequality for `q`, the energy bounds and the
 differential inequality for the energy of balls are hypotheses.
@@ -109,7 +109,8 @@ the function `E(σ) = μ (closedBall x σ)` satisfies
 `E(σ) ≤ (σ / 2) (1 + A σ) (1 + A₁ r^(-1/2)) E'(σ) + A₂ σ⁴` at almost every
 `σ ∈ (c₀ r^(-1/2), σ₀)`. Then `q ≤ C` everywhere for `r ≥ r₀`, where `C` and `r₀` do not depend on
 `r`, `μ`, `α` and `q`. -/
-theorem exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le_of_ae_le [BorelSpace M]
+theorem exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le_of_ae_le
+    [OpensMeasurableSpace M]
     (hE : finrank ℝ E = 4) {a A A₁ A₂ m c₀ σ₀ s κ K : ℝ} (ha : 0 < a) (hA : 0 ≤ A) (hA₁ : 0 ≤ A₁)
     (hA₂ : 0 ≤ A₂) (hm : 0 ≤ m) (hc₀ : 0 < c₀) (hσ₀ : 0 < σ₀) (hs : 0 < s) (hκ : 0 < κ)
     (hK : 0 ≤ K) :
