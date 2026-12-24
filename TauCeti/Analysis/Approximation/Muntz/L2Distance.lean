@@ -30,8 +30,11 @@ determinant formula.
 
 ## Main results
 
+* `TauCeti.memLp_two_rpow_Ioo`: for `λ > -1/2` the power `x ^ λ` is in `L²(0, 1)`.
 * `TauCeti.iInf_integral_sq_rpow_sub_sum`: for `q > -1/2` and distinct `λₖ > -1/2`,
   `⨅ c, ∫₀¹ (x ^ q - ∑ₖ cₖ x ^ λₖ) ^ 2 = (2q + 1)⁻¹ ∏ₖ ((q - λₖ) / (q + λₖ + 1)) ^ 2`.
+* `TauCeti.infDist_toLp_rpow_span_sq`: the same identity for the squared distance in `L²(0, 1)`
+  from `x ^ q` to the span of the `x ^ λₖ`.
 
 ## References
 
@@ -55,7 +58,7 @@ open scoped InnerProductSpace ENNReal
 namespace TauCeti
 
 /-- For `λ > -1/2` the power `x ↦ x ^ λ` is in `L²(0, 1)`. -/
-private theorem memLp_two_rpow_Ioo {r : ℝ} (hr : -1 / 2 < r) :
+theorem memLp_two_rpow_Ioo {r : ℝ} (hr : -1 / 2 < r) :
     MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioo 0 1)) :=
   (memLp_rpow_restrict_Ioo_iff zero_lt_one ENNReal.ofNat_ne_top).2
     (by rw [ENNReal.toReal_ofNat]; linarith)
@@ -182,5 +185,16 @@ theorem iInf_integral_sq_rpow_sub_sum {ι : Type*} [Fintype ι] {q : ℝ} (hq : 
   refine mul_left_cancel₀ hdet ?_
   rw [← hcompl]
   ring
+
+/-- **The `L²` distance from a power to a span of powers**, as a distance in `L²(0, 1)`: for
+`q > -1/2` and distinct exponents `λₖ > -1/2`, the squared distance from `x ^ q` to the span of
+the `x ^ λₖ` is `(2q + 1)⁻¹ ∏ₖ ((q - λₖ) / (q + λₖ + 1)) ^ 2`. -/
+theorem infDist_toLp_rpow_span_sq {ι : Type*} [Fintype ι] {q : ℝ} (hq : -1 / 2 < q)
+    {lam : ι → ℝ} (hlam : ∀ k, -1 / 2 < lam k) (hinj : Function.Injective lam) :
+    Metric.infDist (memLp_two_rpow_Ioo hq).toLp
+        (Submodule.span ℝ (range fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp) : Set _) ^ 2 =
+      (2 * q + 1)⁻¹ * ∏ k, ((q - lam k) / (q + lam k + 1)) ^ 2 := by
+  rw [← iInf_integral_sq_rpow_sub_sum_eq_infDist_sq hq hlam,
+    iInf_integral_sq_rpow_sub_sum hq hlam hinj]
 
 end TauCeti
