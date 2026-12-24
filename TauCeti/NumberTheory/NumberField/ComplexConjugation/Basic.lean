@@ -256,7 +256,8 @@ theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsH
     c ∉ (AlgEquiv.restrictScalarsHom F : Gal(Ω/K) →* Gal(Ω/F)).range := by
   rintro ⟨τ, rfl⟩
   -- `τ` and its restriction of scalars are the same ring automorphism of `Ω`
-  have hτ : ComplexEmbedding.IsConj ι τ := hc
+  have hτ : ComplexEmbedding.IsConj ι τ := RingHom.ext fun x ↦ by
+    simpa using RingHom.congr_fun hc x
   exact not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _) (isReal_mk_iff.2 hτ.isReal_comp)
 
 end TauCeti.NumberField

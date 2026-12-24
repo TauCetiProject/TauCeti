@@ -71,8 +71,8 @@ theorem apply_algebraMap_of_mem_map_inertiaSubgroup [IsScalarTower R S Ω]
     (IsLocalization.liftAlgHom (M := w.primeCompl) (f := Algebra.ofId S A) hu).restrictScalars R
   let γ : A →ₐ[R] A :=
     { MulSemiringAction.toRingHom (A.decompositionSubgroup F) A g with
-      commutes' := fun r ↦ Subtype.ext <|
-        (coe_decompositionSubgroup_smul A g _).trans <| by rw [hR, AlgEquiv.commutes] }
+      commutes' := fun r ↦ Subtype.ext <| by
+        simp [coe_decompositionSubgroup_smul, hR] }
   -- by definition, `γ` is the action of `g`
   have hγ (a : A) : γ a = g • a := rfl
   have h : γ.comp f = f := by
@@ -82,8 +82,9 @@ theorem apply_algebraMap_of_mem_map_inertiaSubgroup [IsScalarTower R S Ω]
     rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, hγ, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq]
     exact (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A g).1 hg (f x)
-  have hs : f (algebraMap S _ s) = algebraMap S A s :=
-    IsLocalization.lift_eq (M := w.primeCompl) hu s
+  have hs : f (algebraMap S _ s) = algebraMap S A s := by
+    rw [AlgHom.restrictScalars_apply, IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.ofId_apply]
   rw [Subgroup.subtype_apply, ← hSA, ← coe_decompositionSubgroup_smul, ← hγ, ← hs,
     ← AlgHom.comp_apply, h]
 

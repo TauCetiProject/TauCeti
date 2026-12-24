@@ -96,8 +96,9 @@ theorem restrictScalarsHom_restrictScalarsRetraction (σ : Gal(Ω/F)) :
     restrictScalarsHom F (restrictScalarsRetraction hc σ) =
       TauCeti.lWord (restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range
         ((restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range.indexTwoTransversal c)
-        (QuotientGroup.mk 1) σ :=
-  congrArg Subtype.val (MulEquiv.apply_symm_apply (MonoidHom.ofInjective _) _)
+        (QuotientGroup.mk 1) σ := by
+  rw [← MonoidHom.ofInjective_apply (restrictScalarsHom_injective F), restrictScalarsRetraction,
+    MulEquiv.apply_symm_apply]
 
 /-- The retraction of an automorphism coming from `Gal(Ω/E)` restricts back to it. -/
 theorem restrictScalarsHom_restrictScalarsRetraction_of_mem {σ : Gal(Ω/F)}
