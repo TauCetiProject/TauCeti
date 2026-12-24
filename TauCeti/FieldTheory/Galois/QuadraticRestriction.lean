@@ -28,7 +28,7 @@ as `σ` if `σ` comes from `Gal(Ω/E)`, and as `σ c` otherwise. It is a left in
 of scalars (`AlgEquiv.restrictScalarsRetraction_restrictScalars`), continuous for the Krull
 topologies (`AlgEquiv.continuous_restrictScalarsRetraction`) and multiplicative on the image of
 `Gal(Ω/E)` (`AlgEquiv.restrictScalarsRetraction_mul_of_mem`). When `c * c = 1`, as for a complex
-conjugation, it sends `σ c` to the image of `σ` (`AlgEquiv.restrictScalarsRetraction_mul_self`),
+conjugation, it sends `σ c` to the image of `σ` (`AlgEquiv.restrictScalarsRetraction_mul_right`),
 and on the other coset it is multiplicative up to conjugating the second factor by `c`
 (`AlgEquiv.restrictScalarsRetraction_mul_of_notMem`). Conjugation by `c` is Tau Ceti's
 `RingEquiv.algAutCongr` along `c` and the restriction of `c` to `E`, which restricts to
@@ -155,7 +155,7 @@ variable (hcc : c * c = 1)
 include hcc
 
 /-- For `c * c = 1`, the retraction sends `σ c` to the retraction of `σ`. -/
-theorem restrictScalarsRetraction_mul_self (σ : Gal(Ω/F)) :
+theorem restrictScalarsRetraction_mul_right (σ : Gal(Ω/F)) :
     restrictScalarsRetraction hc (σ * c) = restrictScalarsRetraction hc σ := by
   have hU := index_range_restrictScalarsHom_eq_two_of_notMem hc
   refine restrictScalarsHom_injective F ?_
@@ -172,12 +172,12 @@ theorem restrictScalarsRetraction_mul_self (σ : Gal(Ω/F)) :
 @[simp]
 theorem restrictScalarsRetraction_restrictScalars_mul (τ : Gal(Ω/E)) :
     restrictScalarsRetraction hc (τ.restrictScalars F * c) = τ := by
-  rw [restrictScalarsRetraction_mul_self hc hcc, restrictScalarsRetraction_restrictScalars]
+  rw [restrictScalarsRetraction_mul_right hc hcc, restrictScalarsRetraction_restrictScalars]
 
 /-- For `c * c = 1`, the retraction sends `c` to `1`. -/
 @[simp]
 theorem restrictScalarsRetraction_self : restrictScalarsRetraction hc c = 1 := by
-  simpa using restrictScalarsRetraction_mul_self hc hcc 1
+  simpa using restrictScalarsRetraction_mul_right hc hcc 1
 
 /-- For `c * c = 1`, on an automorphism `g` not coming from `Gal(Ω/E)` the retraction is
 multiplicative up to conjugating the second factor by `c`. -/

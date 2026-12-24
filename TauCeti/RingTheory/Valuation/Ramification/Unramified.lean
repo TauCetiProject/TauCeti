@@ -58,10 +58,14 @@ theorem apply_algebraMap_of_mem_map_inertiaSubgroup [IsScalarTower R S Ω]
   let _ : Algebra S A := ((algebraMap S Ω).codRestrict A.toSubring hA.algebraMap_mem).toAlgebra
   let _ : Algebra R A := ((algebraMap S A).comp (algebraMap R S)).toAlgebra
   have : IsScalarTower R S A := .of_algebraMap_eq fun _ ↦ rfl
-  have hR (r : R) : (algebraMap R A r : Ω) = algebraMap F Ω (algebraMap R F r) :=
-    (IsScalarTower.algebraMap_apply R S Ω r).symm.trans (IsScalarTower.algebraMap_apply R F Ω r)
-  have hu (m : w.primeCompl) : IsUnit (Algebra.ofId S A m) :=
-    (A.valuation_eq_one_iff _).2 ((hA.valuation_algebraMap_eq_one_iff _).2 m.property)
+  -- by definition, the structure map of `A` over `S` is that of `Ω`, with values in `A`
+  have hSA (t : S) : (algebraMap S A t : Ω) = algebraMap S Ω t := rfl
+  have hR (r : R) : (algebraMap R A r : Ω) = algebraMap F Ω (algebraMap R F r) := by
+    rw [IsScalarTower.algebraMap_apply R S A, hSA, ← IsScalarTower.algebraMap_apply R S Ω,
+      IsScalarTower.algebraMap_apply R F Ω]
+  have hu (m : w.primeCompl) : IsUnit (Algebra.ofId S A m) := by
+    rw [Algebra.ofId_apply, A.valuation_eq_one_iff, hSA, hA.valuation_algebraMap_eq_one_iff]
+    exact m.property
   -- `f` is the inclusion of the localization at `w` in `A`, and `γ` is the action of `g` on `A`
   let f : Localization.AtPrime w →ₐ[R] A :=
     (IsLocalization.liftAlgHom (M := w.primeCompl) (f := Algebra.ofId S A) hu).restrictScalars R
@@ -69,16 +73,19 @@ theorem apply_algebraMap_of_mem_map_inertiaSubgroup [IsScalarTower R S Ω]
     { MulSemiringAction.toRingHom (A.decompositionSubgroup F) A g with
       commutes' := fun r ↦ Subtype.ext <|
         (coe_decompositionSubgroup_smul A g _).trans <| by rw [hR, AlgEquiv.commutes] }
-  have h : γ.comp f = f :=
-    TauCeti.Algebra.FormallyUnramified.ext_of_quotient_eq R (Localization.AtPrime w)
+  -- by definition, `γ` is the action of `g`
+  have hγ (a : A) : γ a = g • a := rfl
+  have h : γ.comp f = f := by
+    refine TauCeti.Algebra.FormallyUnramified.ext_of_quotient_eq R (Localization.AtPrime w)
       (IsLocalRing.maximalIdeal A) (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge
-      (AlgHom.ext fun x ↦ Ideal.Quotient.eq.2 <|
-        (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A g).1 hg (f x))
+      (AlgHom.ext fun x ↦ ?_)
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, hγ, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq]
+    exact (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A g).1 hg (f x)
   have hs : f (algebraMap S _ s) = algebraMap S A s :=
     IsLocalization.lift_eq (M := w.primeCompl) hu s
-  have hγ := DFunLike.congr_fun h (algebraMap S _ s)
-  rw [AlgHom.comp_apply, hs] at hγ
-  exact congrArg Subtype.val hγ
+  rw [Subgroup.subtype_apply, ← hSA, ← coe_decompositionSubgroup_smul, ← hγ, ← hs,
+    ← AlgHom.comp_apply, h]
 
 /-- **`Gal(Ω/K)` contains the inertia where `K/F` is unramified.** Let `K` be the fraction field of
 `S` and `A` a valuation subring of `Ω` centred at a prime `w` of `S` at which `S/R` is unramified.
