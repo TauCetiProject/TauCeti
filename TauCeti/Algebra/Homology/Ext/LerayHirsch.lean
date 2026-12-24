@@ -548,12 +548,13 @@ theorem isLerayHirschBasis_of_isColimit [∀ n, Finite (LerayHirschIndex d n)]
       rwa [lerayHirschDegPrecomp_apply, lerayHirschDegPrecomp_apply,
         ← Ext.coproductAddEquiv_apply hc,
         ← Ext.coproductAddEquiv_apply hc] at this
-    · -- Finiteness of `LerayHirschIndex d n` makes this direct sum a product.
+    · -- Finiteness of `LerayHirschIndex d n` lets us assemble a direct sum from its components.
       have := Fintype.ofFinite (LerayHirschIndex d n)
-      refine ⟨(addEquivProd fun p : LerayHirschIndex d n ↦ Ext.{w} c.pt L p.val.snd).symm
-        fun p ↦ (Ext.coproductAddEquiv hc L _).symm fun j ↦ b j p, funext fun j ↦ ?_⟩
-      ext p
-      exact Ext.mk₀_comp_coproductAddEquiv_symm hc L _ (fun j ↦ b j p) j
+      refine ⟨∑ p : LerayHirschIndex d n,
+        of (fun p : LerayHirschIndex d n ↦ Ext.{w} c.pt L p.val.snd) p
+          ((Ext.coproductAddEquiv hc L _).symm fun j ↦ b j p), funext fun j ↦ ?_⟩
+      simp only [R, map_sum, lerayHirschDegPrecomp_of, Ext.mk₀_comp_coproductAddEquiv_symm,
+        DirectSum.sum_univ_of]
   refine (Bijective.of_comp_iff' eB.bijective _).1 ?_
   rw [hcomm]
   exact (Bijective.piMap fun j ↦ hX j n).comp hR
