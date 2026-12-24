@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.MulAction
 
@@ -662,17 +663,9 @@ reflection-invariant measure that is finite on compact sets, such as Lebesgue me
 theorem integrable_comp_abs {E : Type*} [NormedAddCommGroup E] {μ : Measure ℝ}
     [μ.IsNegInvariant] [IsFiniteMeasureOnCompacts μ] {f : ℝ → E}
     (hf : IntegrableOn f (Set.Ioi 0) μ) : Integrable (fun x : ℝ => f |x|) μ := by
-  have hIoi : IntegrableOn (fun x : ℝ => f |x|) (Set.Ioi 0) μ :=
-    hf.congr_fun (fun x hx => by rw [abs_of_pos hx]) measurableSet_Ioi
-  have hIic : IntegrableOn (fun x : ℝ => f |x|) (Set.Iic 0) μ := by
-    have hIoi' : IntegrableOn (fun x : ℝ => f |x|) (Set.Ioi (-(0 : ℝ))) μ := by
-      simpa only [neg_zero] using hIoi
-    have hIio : IntegrableOn (fun x : ℝ => f |-x|) (Set.Iio 0) μ := hIoi'.comp_neg_Iio (c := 0)
-    rw [integrableOn_Iic_iff_integrableOn_Iio'
-      (hb := isCompact_singleton.measure_lt_top.ne)]
-    simpa only [abs_neg] using hIio
-  rw [← integrableOn_univ, ← Set.Iic_union_Ioi (a := (0 : ℝ))]
-  exact hIic.union hIoi
+  have h := memLp_one_iff_integrable.mpr hf
+  exact memLp_one_iff_integrable.mp
+    (h.comp_abs_of_measure_singleton_ne_top isCompact_singleton.measure_lt_top.ne)
 
 /-- A function whose norm is eventually at least a positive constant at `atTop` is not integrable
 on any right half-line: it is bounded below in norm on a set of infinite measure. -/

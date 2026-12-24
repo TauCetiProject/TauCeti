@@ -80,3 +80,18 @@ theorem MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs {E : Type*}
     [NormedAddCommGroup E] [Module ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
     (hf : IntegrableOn f (Ioi 0) μ) : Integrable (fun x : ℝ ↦ Real.sign x • f |x|) μ := by
   exact memLp_one_iff_integrable.mp (memLp_one_iff_integrable.mpr hf).sign_smul_comp_abs
+
+open scoped ENNReal in
+/-- The complex-valued odd extension, written using multiplication, belongs to `Lᵖ` for a
+reflection-invariant measure whenever the original function belongs to `Lᵖ` on `(0, ∞)`. -/
+theorem MeasureTheory.MemLp.sign_mul_comp_abs {μ : Measure ℝ} [μ.IsNegInvariant]
+    {f : ℝ → ℂ} {p : ℝ≥0∞} (hf : MemLp f p (μ.restrict (Ioi 0))) :
+    MemLp (fun x ↦ (Real.sign x : ℂ) * f |x|) p μ := by
+  simpa only [Complex.real_smul] using hf.sign_smul_comp_abs
+
+/-- The complex-valued odd extension, written using multiplication, is integrable for a
+reflection-invariant measure whenever the original function is integrable on `(0, ∞)`. -/
+theorem MeasureTheory.IntegrableOn.integrable_sign_mul_comp_abs {μ : Measure ℝ}
+    [μ.IsNegInvariant] {f : ℝ → ℂ} (hf : IntegrableOn f (Ioi 0) μ) :
+    Integrable (fun x ↦ (Real.sign x : ℂ) * f |x|) μ := by
+  exact memLp_one_iff_integrable.mp (memLp_one_iff_integrable.mpr hf).sign_mul_comp_abs

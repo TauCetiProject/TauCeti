@@ -45,7 +45,7 @@ private theorem integral_Ioi_eq_of_even {E : Type*} [NormedAddCommGroup E] [Norm
   have hfold := setIntegral_setOf_nonneg_of_even (μ := volume) (.of_forall heven)
     (g := id) measurable_id.aemeasurable (.of_forall fun _ ↦ rfl)
     (measure_singleton (0 : ℝ))
-  change ∫ x in Ici (0 : ℝ), F x = _ at hfold
+  rw [show {x : ℝ | 0 ≤ id x} = Ici 0 from rfl] at hfold
   rwa [integral_Ici_eq_integral_Ioi, h, integral_comp_abs_eq_two_smul,
     inv_smul_smul₀ two_ne_zero] at hfold
 
@@ -55,16 +55,14 @@ theorem memLp_fourierCos_two (hf : IntegrableOn f (Ioi 0))
     (hf₂ : MemLp f 2 (volume.restrict (Ioi 0))) : MemLp (fourierCos f) 2 := by
   rw [funext (fourierCos_eq_fourier hf)]
   exact (MeasureTheory.integrable_comp_abs hf).memLp_fourier_two
-    (hf₂.comp_abs (measure_singleton 0))
+    (hf₂.comp_abs_of_measure_singleton_ne_top measure_singleton_lt_top.ne)
 
 /-- The Fourier sine transform of a function in `L¹ ∩ L²` on `(0, ∞)` is square integrable
 on the real line. -/
 theorem memLp_fourierSin_two (hf : IntegrableOn f (Ioi 0))
     (hf₂ : MemLp f 2 (volume.restrict (Ioi 0))) : MemLp (fourierSin f) 2 := by
   rw [funext (fourierSin_eq_fourier hf)]
-  have he : Integrable (fun x : ℝ ↦ (Real.sign x : ℂ) * f |x|) := by
-    simpa only [real_smul] using hf.integrable_sign_smul_comp_abs
-  exact (he.memLp_fourier_two (by simpa only [real_smul] using hf₂.sign_smul_comp_abs)).const_mul I
+  exact (hf.integrable_sign_mul_comp_abs.memLp_fourier_two hf₂.sign_mul_comp_abs).const_mul I
 
 /-- **Parseval's identity for the Fourier cosine transform** on `L¹ ∩ L²` of the positive
 half-line. -/
@@ -74,8 +72,9 @@ theorem integral_fourierCos_mul_conj (hf : IntegrableOn f (Ioi 0))
     ∫ ξ in Ioi (0 : ℝ), fourierCos f ξ * conj (fourierCos g ξ) =
       ∫ x in Ioi (0 : ℝ), f x * conj (g x) := by
   have h := (MeasureTheory.integrable_comp_abs hg).integral_inner_fourier_fourier
-    (hg₂.comp_abs (measure_singleton 0)) (MeasureTheory.integrable_comp_abs hf)
-    (hf₂.comp_abs (measure_singleton 0))
+    (hg₂.comp_abs_of_measure_singleton_ne_top measure_singleton_lt_top.ne)
+    (MeasureTheory.integrable_comp_abs hf)
+    (hf₂.comp_abs_of_measure_singleton_ne_top measure_singleton_lt_top.ne)
   simp only [RCLike.inner_apply, ← fourierCos_eq_fourier hf, ← fourierCos_eq_fourier hg] at h
   exact integral_Ioi_eq_of_even (fun ξ ↦ by simp) h
 
@@ -86,13 +85,8 @@ theorem integral_fourierSin_mul_conj (hf : IntegrableOn f (Ioi 0))
     (hg₂ : MemLp g 2 (volume.restrict (Ioi 0))) :
     ∫ ξ in Ioi (0 : ℝ), fourierSin f ξ * conj (fourierSin g ξ) =
       ∫ x in Ioi (0 : ℝ), f x * conj (g x) := by
-  have hf' : Integrable (fun x : ℝ ↦ (Real.sign x : ℂ) * f |x|) := by
-    simpa only [real_smul] using hf.integrable_sign_smul_comp_abs
-  have hg' : Integrable (fun x : ℝ ↦ (Real.sign x : ℂ) * g |x|) := by
-    simpa only [real_smul] using hg.integrable_sign_smul_comp_abs
-  have h := hg'.integral_inner_fourier_fourier
-    (by simpa only [real_smul] using hg₂.sign_smul_comp_abs) hf'
-    (by simpa only [real_smul] using hf₂.sign_smul_comp_abs)
+  have h := hg.integrable_sign_mul_comp_abs.integral_inner_fourier_fourier
+    hg₂.sign_mul_comp_abs hf.integrable_sign_mul_comp_abs hf₂.sign_mul_comp_abs
   have hleft : (∫ ξ, fourierSin f ξ * conj (fourierSin g ξ)) =
       ∫ ξ, ⟪𝓕 (fun x : ℝ ↦ (Real.sign x : ℂ) * g |x|) ξ,
         𝓕 (fun x : ℝ ↦ (Real.sign x : ℂ) * f |x|) ξ⟫ := by
