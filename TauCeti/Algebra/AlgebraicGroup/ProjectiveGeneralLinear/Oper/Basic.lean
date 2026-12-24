@@ -100,11 +100,8 @@ theorem matrixGauge_transvection_one_zero_apply_one_zero {R A : Type*} [CommSemi
     (M : Matrix (Fin 2) (Fin 2) A) :
     D.matrixGauge (SpecialLinearGroup.transvection h x : GL (Fin 2) A) M 1 0 =
       M 1 0 + x * (M 0 0 - M 1 1) - x ^ 2 * M 0 1 - D x := by
-  rw [matrixGauge_def, ← map_inv, SpecialLinearGroup.coe_GL_coe_matrix,
-    SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.coe_inv,
-    SpecialLinearGroup.coe_transvection_one_zero, adjugate_fin_two_of, Matrix.eta_fin_two M]
-  simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two, Matrix.map_apply, of_apply,
-    cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, map_one_eq_zero]
+  rw [matrixGauge_def, Matrix.eta_fin_two M]
+  simp [Matrix.inv_def, Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two_of]
   ring
 
 end Derivation
@@ -325,7 +322,8 @@ theorem exists_isOper_pointGauge {K : Type*} [Field K] [Algebra R K] {D : Deriva
   suffices ∃ x, A 1 0 + x * (A 0 0 - A 1 1) - x ^ 2 * A 0 1 - D x ≠ 0 from this.imp fun x hx ↦ by
     rwa [pointGauge_pointOfMatrix_tangentOfMatrix, isOper_tangentOfMatrix_iff,
       D.matrixGauge_transvection_one_zero_apply_one_zero, isUnit_iff_ne_zero]
-  -- Otherwise `D x = b x (1 - x)` for all `x`, and the Leibniz rule for `x ^ 2` gives `D = 0`.
+  -- Otherwise `D x = A 0 1 * (x * (1 - x))` for all `x`, and the Leibniz rule for `x ^ 2` forces
+  -- `D = 0`.
   by_contra! h
   have h0 : A 1 0 = 0 := by simpa using h 0
   have h1 : A 0 0 - A 1 1 = A 0 1 := by

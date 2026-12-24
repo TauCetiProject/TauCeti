@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Gauge
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
+public import TauCeti.RingTheory.LaurentSeries.Derivative
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
 
 /-!
@@ -29,7 +31,8 @@ matrix; it does when `B` is local
 
 As an application, all connections on the trivial `PGLₙ`-torsor over the formal disc over a
 `ℚ`-algebra are isomorphic, because this holds for connection matrices
-(`PowerSeries.matrixGauge_constantCoeff_bijective`).
+(`PowerSeries.matrixGauge_constantCoeff_bijective`). So their restrictions to the punctured formal
+disc are isomorphic too.
 
 ## Main results
 
@@ -37,6 +40,8 @@ As an application, all connections on the trivial `PGLₙ`-torsor over the forma
   terms of matrices.
 * `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_powerSeries`: any two `PGLₙ`-connections
   on the formal disc over a `ℚ`-algebra are isomorphic.
+* `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg`: so are their
+  restrictions to the punctured formal disc.
 -/
 
 public section
@@ -80,6 +85,29 @@ theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
   obtain ⟨⟨g, hg⟩, -⟩ := (PowerSeries.matrixGauge_constantCoeff_bijective A A').surjective 1
   exact Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr
     ⟨pointOfMatrix n g, by rw [pointGauge_pointOfMatrix_tangentOfMatrix, hg]⟩
+
+-- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+open scoped PowerSeries in
+/-- The restrictions to the punctured formal disc of any two `PGLₙ`-connections on the formal disc
+over a `ℚ`-algebra `R` are isomorphic. -/
+theorem isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg [Algebra ℚ R]
+    (d d' : Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) R⟦X⟧)) :
+    CategoryTheory.IsIsomorphic
+      (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d))
+      (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d')) := by
+  have h (f : R⟦X⟧) : relativeLaurentSeriesDerivation R R (HahnSeries.ofPowerSeriesAlg ℤ R f) =
+      HahnSeries.ofPowerSeriesAlg ℤ R (d⁄dX f) := by
+    simp only [HahnSeries.coe_ofPowerSeriesAlg, relativeLaurentSeriesDerivation_apply,
+      PowerSeries.coe_derivative]
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_powerSeries n d d'
+  have j := (Derivation.GaugeGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ R) _ h).mapIso i
+  rw [Derivation.GaugeGroupoid.map_obj_objEquiv, Derivation.GaugeGroupoid.map_obj_objEquiv] at j
+  exact ⟨j⟩
 
 end
 

@@ -26,8 +26,11 @@ oper isomorphisms.
 
 By the results of `Derivation.IsomonodromyGroupoid`, its comparison functor to the gauge groupoid is
 fully faithful, and it is an equivalence exactly when every connection on the trivial torsor is
-gauge equivalent to an oper. This last condition is not proved here; for `PGL₂` it is in
-`TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Isomonodromy`.
+gauge equivalent to an oper. This last condition is not proved here. An analogue for the
+`PGL₂`-specific predicate `TauCeti.ProjectiveGeneralLinear.IsOper`, over a field in which `2` is
+invertible, with a nonzero derivation, is
+`TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq`; that predicate is not compared
+with `Derivation.IsOper` here.
 
 When the roots span the character lattice of `T`, every oper can be normalized by a point of the
 torus. So the opers of the form `f + v`, with `f = ∑ᵢ fᵢ` and `v ∈ 𝔟 ⊗ B`, already give an
@@ -137,17 +140,52 @@ commutative algebra `S`. -/
   map_comp f g := ConcreteCategory.hom_ext _ _ fun A ↦ Subtype.ext <| by
     simp [HahnSeries.mapAlgHom_comp, Derivation.mapValue_comp]
 
+/-- Over `S` the functor takes the value the set of opers over `S⸨t⸩`. -/
+theorem operFunctor_obj (S : CommAlgCat.{y} R) :
+    (operFunctor e).obj S =
+      {A : Derivation R H (Bialgebra.CounitAlgebra R H S⸨X⸩) // Derivation.IsOper e A} :=
+  (rfl)
+
+/-- Base change of an oper along `f : S ⟶ S'` applies `f` to the coefficients of its connection. -/
+@[simp]
+theorem coe_operFunctor_map_apply {S S' : CommAlgCat.{y} R} (f : S ⟶ S')
+    (A : (operFunctor e).obj S) :
+    ((operFunctor e).map f A).val = Derivation.mapValue (HahnSeries.mapAlgHom f.hom) A.val :=
+  (rfl)
+
 /-- **The isomonodromy groupoids of opers** on the punctured formal disc, as a functor from
 commutative algebras to groupoids. An arrow over `S` is a loop in `G(S⸨t⸩)`, and the comparison with
 the gauge groupoid is `TauCeti.HopfAlgebra.isomonodromyGroupoidToGauge`. -/
 @[expose] noncomputable def operIsomonodromyGroupoidFunctor :
     CommAlgCat.{y} R ⥤ Grpd.{max u y, max u y} :=
-  isomonodromyGroupoidFunctor (F := operFunctor e) (fun _ ↦ Subtype.val) fun _ _ ↦ rfl
+  isomonodromyGroupoidFunctor (F := operFunctor e) (fun _ ↦ Subtype.val) fun f A ↦
+    (coe_operFunctor_map_apply e f A).symm
 
 /-- Over `S` the functor takes the value the isomonodromy groupoid of opers over `S⸨t⸩`. -/
 theorem operIsomonodromyGroupoidFunctor_obj (S : CommAlgCat.{y} R) :
     (operIsomonodromyGroupoidFunctor e).obj S =
       Grpd.of ((relativeLaurentSeriesDerivation R S).OperIsomonodromyGroupoid e) :=
   (rfl)
+
+/-- Base change along `f : S ⟶ S'` sends an oper to its image under `f`. -/
+@[simp]
+theorem operIsomonodromyGroupoidFunctor_map_obj_objEquiv {S S' : CommAlgCat.{y} R} (f : S ⟶ S')
+    (A : {A : Derivation R H (Bialgebra.CounitAlgebra R H S⸨X⸩) // Derivation.IsOper e A}) :
+    ((operIsomonodromyGroupoidFunctor e).map f).obj
+        (Derivation.IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation R S)
+          Subtype.val A) =
+      Derivation.IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation R S') Subtype.val
+        ⟨Derivation.mapValue (HahnSeries.mapAlgHom f.hom) A.val, A.property.mapValue _⟩ :=
+  isomonodromyGroupoidFunctor_map_obj_objEquiv (F := operFunctor e) _
+    (fun f A ↦ (coe_operFunctor_map_apply e f A).symm) f A
+
+/-- Base change along `f : S ⟶ S'` acts on gauge transformations as the loop group functor. -/
+@[simp]
+theorem gauge_operIsomonodromyGroupoidFunctor_map {S S' : CommAlgCat.{y} R} (f : S ⟶ S')
+    {a b : (operIsomonodromyGroupoidFunctor e).obj S} (g : a ⟶ b) :
+    Derivation.IsomonodromyGroupoid.gauge (((operIsomonodromyGroupoidFunctor e).map f).map g) =
+      (loopGroup R H).map f (Derivation.IsomonodromyGroupoid.gauge g) :=
+  gauge_isomonodromyGroupoidFunctor_map (F := operFunctor e) _
+    (fun f A ↦ (coe_operFunctor_map_apply e f A).symm) f g
 
 end TauCeti.HopfAlgebra

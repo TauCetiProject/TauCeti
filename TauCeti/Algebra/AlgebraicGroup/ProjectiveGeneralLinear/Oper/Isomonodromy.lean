@@ -15,19 +15,21 @@ import TauCeti.RingTheory.HahnSeries.PowerSeries
 
 Let `B` be a commutative ring with a derivation `D`. A `PGL₂`-oper in canonical form is a connection
 `D + [[0, q], [1, 0]]` on the trivial torsor, given by its coordinate `q ∈ B`. The **isomonodromy
-groupoid** of `PGL₂`-opers (`TauCeti.ProjectiveGeneralLinear.OperIsomonodromyGroupoid`) has the
-coordinates `q` as objects, and its arrows `q ⟶ q'` are all points `g ∈ PGL₂(B)` carrying the
-connection with coordinate `q` to that with coordinate `q'`. It is `Isom_Op`, in the notation of
-Frenkel and Gaitsgory, in the canonical coordinate.
+groupoid** of `PGL₂`-opers in canonical form
+(`TauCeti.ProjectiveGeneralLinear.OperTangentIsomonodromyGroupoid`) has the coordinates `q` as
+objects, and its arrows `q ⟶ q'` are all points `g ∈ PGL₂(B)` carrying the connection with
+coordinate `q` to that with coordinate `q'`. It is `Isom_Op`, in the notation of Frenkel and
+Gaitsgory, in the canonical coordinate.
 
 * If `2` is invertible in `B`, using the canonical coordinate loses nothing: the groupoid is
   equivalent to the isomonodromy groupoid of all opers on the trivial torsor
   (`TauCeti.ProjectiveGeneralLinear.coordinateOperEquivalence`).
-* It is not the groupoid of opers and oper isomorphisms: the arrows given by upper triangular
-  matrices are the identities (`TauCeti.ProjectiveGeneralLinear.gauge_mem_map_GL2Borel_iff`), but
-  over the punctured formal disc over a `ℚ`-algebra `R` any two opers without a pole are isomorphic,
-  and the automorphism group of each of them is isomorphic to `PGL₂(R)`. For the coordinates `0`
-  and `1` an explicit isomorphism is in
+* It is not the groupoid of opers and oper isomorphisms: if `2` is not a zero divisor in `B`, the
+  arrows given by upper triangular matrices are the identities
+  (`TauCeti.ProjectiveGeneralLinear.gauge_mem_map_GL2Borel_iff`), but over the punctured formal disc
+  over a `ℚ`-algebra `R` any two opers without a pole are isomorphic, and the automorphism group of
+  each of them is isomorphic to `PGL₂(R)`. For the coordinates `0` and `1` an explicit isomorphism
+  is in
   `TauCeti.ProjectiveGeneralLinear.pointGauge_operGaugeZeroOne`.
 * Over a field `K` in which `2` is invertible, with a nonzero derivation, every connection on the
   trivial torsor is gauge equivalent to one in canonical form. So the isomonodromy groupoid is
@@ -43,19 +45,20 @@ Coherent families over the isomonodromy groupoid therefore descend to the gauge 
 
 ## Main definitions
 
-* `TauCeti.ProjectiveGeneralLinear.OperIsomonodromyGroupoid D`: the isomonodromy groupoid of
+* `TauCeti.ProjectiveGeneralLinear.OperTangentIsomonodromyGroupoid D`: the isomonodromy groupoid of
   `PGL₂`-opers in canonical form.
 * `TauCeti.ProjectiveGeneralLinear.coordinateOperEquivalence D`: its equivalence with that of all
   opers on the trivial torsor.
 * `TauCeti.ProjectiveGeneralLinear.operGaugeEquivalence`: its equivalence with the gauge groupoid,
-  over a field with a nonzero derivation.
-* `TauCeti.ProjectiveGeneralLinear.operIsomonodromyGroupoidFunctor k`: the isomonodromy groupoids on
-  the punctured formal disc, as a functor of the coefficient algebra.
+  over a field in which `2` is invertible, with a nonzero derivation.
+* `TauCeti.ProjectiveGeneralLinear.operTangentIsomonodromyGroupoidFunctor k`: the isomonodromy
+  groupoids on the punctured formal disc, as a functor of the coefficient algebra.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq`: over a field with a nonzero
-  derivation every connection is gauge equivalent to an oper in canonical form.
+* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq`: over a field in which `2`
+  is invertible, with a nonzero derivation, every connection is gauge equivalent to an oper in
+  canonical form.
 * `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_ofPowerSeries`: opers without a pole are
   isomorphic in the isomonodromy groupoid.
 * `TauCeti.ProjectiveGeneralLinear.nonempty_mulEquiv_aut_ofPowerSeries`: their automorphisms.
@@ -88,14 +91,14 @@ variable {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B]
 /-- **The isomonodromy groupoid of `PGL₂`-opers** in canonical form: its objects are the coordinates
 `q ∈ B` of the connections `D + [[0, q], [1, 0]]`, and its arrows are all gauge transformations in
 `PGL₂(B)` between them, upper triangular or not. -/
-abbrev OperIsomonodromyGroupoid : Type _ := D.IsomonodromyGroupoid (operTangent R (B := B))
+abbrev OperTangentIsomonodromyGroupoid : Type _ := D.IsomonodromyGroupoid (operTangent R (B := B))
 
 variable {D} in
 /-- **The arrows preserving the reductions to the Borel subgroup are the identities**, if `2` is not
 a zero divisor: an arrow between opers in canonical form is given by an upper triangular matrix
 exactly when it is an identity. -/
-theorem gauge_mem_map_GL2Borel_iff (h2 : IsLeftRegular (2 : B)) {a b : OperIsomonodromyGroupoid D}
-    (f : a ⟶ b) :
+theorem gauge_mem_map_GL2Borel_iff (h2 : IsLeftRegular (2 : B))
+    {a b : OperTangentIsomonodromyGroupoid D} (f : a ⟶ b) :
     IsomonodromyGroupoid.gauge f ∈ (GL2Borel B).map (pointOfMatrix (R := R) 2) ↔
       ∃ h : a = b, f = eqToHom h := by
   refine ⟨?_, ?_⟩
@@ -113,7 +116,7 @@ theorem gauge_mem_map_GL2Borel_iff (h2 : IsLeftRegular (2 : B)) {a b : OperIsomo
 groupoid of opers in canonical form is equivalent to that of all `PGL₂`-opers on the trivial
 torsor. -/
 noncomputable def coordinateOperEquivalence [Invertible (2 : B)] :
-    OperIsomonodromyGroupoid D ≌ D.IsomonodromyGroupoid
+    OperTangentIsomonodromyGroupoid D ≌ D.IsomonodromyGroupoid
       (Subtype.val : {d : Derivation R (coordinateHopfAlgebra 2 R)
         (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B) // IsOper d} → _) :=
   let F := IsomonodromyGroupoid.reindex D
@@ -139,7 +142,7 @@ theorem coordinateOperEquivalence_functor_obj_objEquiv [Invertible (2 : B)] (q :
 /-- The equivalence does not change the gauge transformations. -/
 @[simp]
 theorem gauge_coordinateOperEquivalence_functor_map [Invertible (2 : B)]
-    {a b : OperIsomonodromyGroupoid D} (f : a ⟶ b) :
+    {a b : OperTangentIsomonodromyGroupoid D} (f : a ⟶ b) :
     IsomonodromyGroupoid.gauge ((coordinateOperEquivalence D).functor.map f) =
       IsomonodromyGroupoid.gauge f :=
   IsomonodromyGroupoid.gauge_reindex_map _ _ f
@@ -169,7 +172,7 @@ theorem exists_pointGauge_operTangent_eq (hD : D ≠ 0) (d : Derivation R (coord
 connections on the trivial `PGL₂`-torsor, over a field in which `2` is invertible, with a nonzero
 derivation. The functor is the comparison functor, sending `q` to `D + [[0, q], [1, 0]]`. -/
 noncomputable def operGaugeEquivalence (hD : D ≠ 0) :
-    OperIsomonodromyGroupoid D ≌ D.GaugeGroupoid (coordinateHopfAlgebra 2 R) :=
+    OperTangentIsomonodromyGroupoid D ≌ D.GaugeGroupoid (coordinateHopfAlgebra 2 R) :=
   haveI := IsomonodromyGroupoid.essSurj_toGaugeGroupoid_iff.mpr
     (exists_pointGauge_operTangent_eq hD)
   haveI : (IsomonodromyGroupoid.toGaugeGroupoid D (operTangent R (B := K))).IsEquivalence := {}
@@ -190,59 +193,67 @@ section Laurent
 -- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-/-- **The isomonodromy groupoids of `PGL₂`-opers on the punctured formal disc**, as a functor from
-commutative `k`-algebras to groupoids: the objects over `S` are the Laurent series `q ∈ S⸨t⸩`, and
-the arrows are loops in `PGL₂(S⸨t⸩)`. -/
-@[expose] noncomputable def operIsomonodromyGroupoidFunctor (k : Type u) [CommRing k] :
+/-- **The isomonodromy groupoids of `PGL₂`-opers** in canonical form on the punctured formal disc,
+as a functor from commutative `k`-algebras to groupoids: the objects over `S` are the Laurent series
+`q ∈ S⸨t⸩`, and the arrows are loops in `PGL₂(S⸨t⸩)`. -/
+@[expose] noncomputable def operTangentIsomonodromyGroupoidFunctor (k : Type u) [CommRing k] :
     CommAlgCat.{max u v} k ⥤ Grpd.{max u v, max u v} :=
   HopfAlgebra.isomonodromyGroupoidFunctor (F := CommAlgCat.laurentSeries k ⋙ forget _)
     (fun S (q : S⸨X⸩) ↦ operTangent k q) fun {S _} f (q : S⸨X⸩) ↦
       mapValue_operTangent (HahnSeries.mapAlgHom f.hom) q
 
-/-- Over `S` the functor takes the value the isomonodromy groupoid of opers over `S⸨t⸩`. -/
-theorem operIsomonodromyGroupoidFunctor_obj (k : Type u) [CommRing k]
+/-- Over `S` the functor takes the value the isomonodromy groupoid of opers in canonical form over
+`S⸨t⸩`. -/
+theorem operTangentIsomonodromyGroupoidFunctor_obj (k : Type u) [CommRing k]
     (S : CommAlgCat.{max u v} k) :
-    (operIsomonodromyGroupoidFunctor.{u, v} k).obj S =
-      Grpd.of (OperIsomonodromyGroupoid (relativeLaurentSeriesDerivation k S)) :=
+    (operTangentIsomonodromyGroupoidFunctor.{u, v} k).obj S =
+      Grpd.of (OperTangentIsomonodromyGroupoid (relativeLaurentSeriesDerivation k S)) :=
   (rfl)
+
+/-- Base change along `f : S ⟶ S'` applies `f` to the coefficients of the coordinate `q`. -/
+@[simp]
+theorem operTangentIsomonodromyGroupoidFunctor_map_obj_objEquiv {k : Type u} [CommRing k]
+    {S S' : CommAlgCat.{max u v} k} (f : S ⟶ S') (q : S⸨X⸩) :
+    ((operTangentIsomonodromyGroupoidFunctor.{u, v} k).map f).obj
+        (IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k S) (operTangent k) q) =
+      IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k S') (operTangent k)
+        (HahnSeries.mapAlgHom f.hom q) :=
+  HopfAlgebra.isomonodromyGroupoidFunctor_map_obj_objEquiv
+    (F := CommAlgCat.laurentSeries k ⋙ forget _) _
+    (fun {S _} f (q : S⸨X⸩) ↦ mapValue_operTangent (HahnSeries.mapAlgHom f.hom) q) f q
+
+/-- Base change along `f : S ⟶ S'` acts on gauge transformations as the loop group functor. -/
+@[simp]
+theorem gauge_operTangentIsomonodromyGroupoidFunctor_map {k : Type u} [CommRing k]
+    {S S' : CommAlgCat.{max u v} k} (f : S ⟶ S')
+    {a b : (operTangentIsomonodromyGroupoidFunctor.{u, v} k).obj S} (g : a ⟶ b) :
+    IsomonodromyGroupoid.gauge (((operTangentIsomonodromyGroupoidFunctor.{u, v} k).map f).map g) =
+      (HopfAlgebra.loopGroup k (coordinateHopfAlgebra 2 k)).map f (IsomonodromyGroupoid.gauge g) :=
+  HopfAlgebra.gauge_isomonodromyGroupoidFunctor_map
+    (F := CommAlgCat.laurentSeries k ⋙ forget _) _
+    (fun {S _} f (q : S⸨X⸩) ↦ mapValue_operTangent (HahnSeries.mapAlgHom f.hom) q) f g
 
 /-- **The rank-one comparison on the punctured formal disc** over a field `K` in which `2` is
 invertible: the isomonodromy groupoid of `PGL₂`-opers over `K⸨t⸩` is equivalent to the gauge
 groupoid of all connections on the trivial `PGL₂`-torsor. -/
 noncomputable def laurentOperGaugeEquivalence (k : Type u) [CommRing k] (K : Type v) [Field K]
-    [Algebra k K] [Invertible (2 : K⸨X⸩)] :
-    OperIsomonodromyGroupoid (relativeLaurentSeriesDerivation k K) ≌
+    [Algebra k K] [Invertible (2 : K)] :
+    OperTangentIsomonodromyGroupoid (relativeLaurentSeriesDerivation k K) ≌
       (relativeLaurentSeriesDerivation k K).GaugeGroupoid (coordinateHopfAlgebra 2 k) :=
+  letI : Invertible (2 : K⸨X⸩) :=
+    (Invertible.map (HahnSeries.C : K →+* K⸨X⸩) 2).copy 2 (map_ofNat _ 2).symm
   operGaugeEquivalence fun h ↦ by simpa using congr($h (HahnSeries.single 1 1))
 
 /-- The rank-one comparison is given by the comparison functor. -/
 @[simp]
 theorem laurentOperGaugeEquivalence_functor (k : Type u) [CommRing k] (K : Type v) [Field K]
-    [Algebra k K] [Invertible (2 : K⸨X⸩)] :
+    [Algebra k K] [Invertible (2 : K)] :
     (laurentOperGaugeEquivalence k K).functor =
       IsomonodromyGroupoid.toGaugeGroupoid (relativeLaurentSeriesDerivation k K)
         (operTangent k) :=
   operGaugeEquivalence_functor _
 
 variable {R : Type u} [CommRing R] [Algebra ℚ R]
-
-/-- The restrictions to the punctured disc of two `PGL₂`-connections on the formal disc are
-isomorphic, as the connections themselves are. -/
-private theorem isIsomorphic_objEquiv_mapValue (d d' : Derivation R (coordinateHopfAlgebra 2 R)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) R⟦X⟧)) :
-    IsIsomorphic
-      (GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R R)
-        (mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d))
-      (GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R R)
-        (mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d')) := by
-  have h (f : R⟦X⟧) : relativeLaurentSeriesDerivation R R (HahnSeries.ofPowerSeriesAlg ℤ R f) =
-      HahnSeries.ofPowerSeriesAlg ℤ R (d⁄dX f) := by
-    simp only [HahnSeries.coe_ofPowerSeriesAlg, relativeLaurentSeriesDerivation_apply,
-      PowerSeries.coe_derivative]
-  obtain ⟨i⟩ := isIsomorphic_objEquiv_powerSeries 2 d d'
-  have j := (GaugeGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ R) _ h).mapIso i
-  rw [GaugeGroupoid.map_obj_objEquiv, GaugeGroupoid.map_obj_objEquiv] at j
-  exact ⟨j⟩
 
 /-- **Opers without a pole are isomorphic in the isomonodromy groupoid**, over a `ℚ`-algebra: for
 power series `q` and `q'`, some loop in `PGL₂(R⸨t⸩)` carries the connection of the oper with
@@ -255,7 +266,7 @@ theorem isIsomorphic_objEquiv_ofPowerSeries (q q' : R⟦X⟧) :
         (q : R⸨X⸩))
       (IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation R R) (operTangent R)
         (q' : R⸨X⸩)) := by
-  have h := isIsomorphic_objEquiv_mapValue (operTangent R q) (operTangent R q')
+  have h := isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg 2 (operTangent R q) (operTangent R q')
   rw [mapValue_operTangent, mapValue_operTangent, HahnSeries.coe_ofPowerSeriesAlg] at h
   exact IsomonodromyGroupoid.isIsomorphic_objEquiv_iff.mpr
     (GaugeGroupoid.isIsomorphic_objEquiv_iff.mp h)
@@ -269,7 +280,7 @@ theorem nonempty_mulEquiv_aut_ofPowerSeries (q : R⟦X⟧) :
       Aut (IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation R R) (operTangent R)
         (q : R⸨X⸩))) := by
   have : HasUniqueDiv R := .of_module_rat R
-  obtain ⟨i⟩ := isIsomorphic_objEquiv_mapValue 0 (operTangent R q)
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg 2 0 (operTangent R q)
   rw [map_zero, mapValue_operTangent, HahnSeries.coe_ofPowerSeriesAlg] at i
   exact ⟨(((HopfAlgebra.constantLoopMulEquivAutZero R).trans (Aut.autMulEquivOfIso i)).trans
     (GaugeGroupoid.stabilizerMulEquivAut _ _).symm).trans
