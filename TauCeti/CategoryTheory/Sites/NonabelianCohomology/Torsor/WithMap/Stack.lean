@@ -138,18 +138,16 @@ private lemma full_toDescentData (hf : Sieve.ofArrows Y f ∈ J S) :
         ((torsorPseudofunctor G).map (f i).op.toLoc).toFunctor.map α = (Φ.hom i).left :=
       ⟨_, fun i ↦ ((torsorWithMapForget X).map_preimage_mapDescentData_map
         (.ofFullyFaithful _) Φ i).trans (torsorWithMapForget_mapPullHom (Φ.hom i))⟩
-    refine ⟨CostructuredArrow.homMk α (hom_ext
-      ((X.over S).sheaf.hom_ext_of_restrict hf fun i Z ↦ ConcreteCategory.hom_ext _ _ fun p ↦ ?_)),
-        DescentData.hom_ext fun i ↦ CostructuredArrow.hom_ext _ _ (hα i)⟩
     -- After restriction, `α` is the morphism `Φ.hom i`, which commutes with the maps to `X`.
-    have key :
-        α.hom.hom.app (op ((Over.map (f i)).obj Z)) p = (Φ.hom i).left.hom.hom.app (op Z) p :=
-      (Torsor.overMapPullback_map_hom_hom_app (f i) α (op Z) p).symm.trans
-        (congrArg (fun χ : (Torsor.overMapPullback (f i)).obj A'.left ⟶
-          (Torsor.overMapPullback (f i)).obj B'.left ↦ χ.hom.hom.app (op Z) p) (hα i))
-    exact (congrArg (B'.hom.hom.hom.app (op ((Over.map (f i)).obj Z))) key).trans
-      (congrArg (fun χ : ((TorsorWithMap.overMapPullback (f i)).obj A').left.sheaf ⟶
-        (X.over (Y i)).sheaf ↦ χ.hom.app (op Z) p) (left_hom_comp_hom_hom (Φ.hom i)))
+    have key (i : ι) : (J.overMapPullback _ (f i)).map (α.hom ≫ B'.hom.hom) =
+        (J.overMapPullback _ (f i)).map A'.hom.hom :=
+      ((J.overMapPullback _ (f i)).map_comp _ _).trans
+        ((congrArg (· ≫ (J.overMapPullback _ (f i)).map B'.hom.hom)
+          ((Torsor.overMapPullback_map_hom (f i) α).symm.trans
+            (congrArg Torsor.Hom.hom (hα i)))).trans (left_hom_comp_hom_hom (Φ.hom i)))
+    exact ⟨CostructuredArrow.homMk α (hom_ext ((X.over S).sheaf.hom_ext_of_restrict hf fun i Z ↦
+        congr(($(key i)).hom.app (op Z)))),
+      DescentData.hom_ext fun i ↦ CostructuredArrow.hom_ext _ _ (hα i)⟩
 
 /-- The maps to `X` of the objects of a descent datum `D` of torsors with a map to `X`, as a
 morphism from the underlying descent datum of sheaves to the descent datum of `X.over S`, whose

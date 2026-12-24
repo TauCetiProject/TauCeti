@@ -665,13 +665,11 @@ lemma hom_ext_of_restrict {ι : Type*} {S : C} {Y : ι → C} {f : ∀ i, Y i �
       b.hom.app (op ((Over.map (f i)).obj Z))) : a = b := by
   refine (((J.coversTop_over_mk_iff f).2 hf).jointlyFaithful_overPullback A).map_injective
     fun i ↦ ?_
-  ext ⟨W⟩
-  -- `W.left` is isomorphic to the image of `Over.mk W.hom.left` under `Over.map (f i)`.
-  let e : W.left ≅ (Over.map (f i)).obj (Over.mk W.hom.left) :=
-    Over.isoMk (Iso.refl _) (by simpa using Over.w W.hom)
-  exact (cancel_epi (P.obj.map e.hom.op)).1 ((a.hom.naturality e.hom.op).trans
-    ((congrArg (· ≫ M.obj.map e.hom.op) (h i (Over.mk W.hom.left))).trans
-      (b.hom.naturality e.hom.op).symm))
+  -- The iterated slice over `Over.mk (f i)` is `Over (Y i)`.
+  refine ((Over.mk (f i)).iteratedSliceEquiv.inverse.sheafPushforwardContinuous A
+    (J.over (Over.mk (f i)).left) ((J.over S).over (Over.mk (f i)))).map_injective ?_
+  ext ⟨Z⟩
+  exact h i Z
 
 /-- An isomorphism between the restrictions of two sheaves to `Over Y` restricts, along
 `f : V ⟶ Y`, to an isomorphism between their restrictions to `Over V`. -/

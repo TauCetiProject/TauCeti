@@ -127,12 +127,12 @@ the torsor; the pseudofunctor of torsors with a map to `X` lies over that of tor
 @[expose]
 def overMapPullback (a : V ⟶ U) : TorsorWithMap X U ⥤ TorsorWithMap X V :=
   (toTorsor X U ⋙ Torsor.overMapPullback a).toCostructuredArrow _ _
-    (fun A ↦ (MulActionSheaf.overMapPullback a).map A.hom) (fun {B A} f ↦ by
-      ext T (p : A.left.sheaf.obj.obj (op ((Over.map a).obj T.unop)))
-      exact (congrArg (B.hom.hom.hom.app (op ((Over.map a).obj T.unop)))
-        (Torsor.overMapPullback_map_hom_hom_app a f.left T p)).trans
-          (congrArg (fun k : A.left.sheaf ⟶ (X.over U).sheaf ↦
-            k.hom.app (op ((Over.map a).obj T.unop)) p) (left_hom_comp_hom_hom f)))
+    (fun A ↦ (MulActionSheaf.overMapPullback a).map A.hom) (fun {B _} f ↦ by
+      refine hom_ext ((congrArg (· ≫ (J.overMapPullback (Type w) a).map B.hom.hom)
+        (Torsor.overMapPullback_map_hom a f.left)).trans ?_)
+      -- Restriction preserves the composite `f.left.hom ≫ B.hom.hom`, the map of the source of `f`.
+      exact ((J.overMapPullback (Type w) a).map_comp _ _).symm.trans
+        (congrArg (J.overMapPullback (Type w) a).map (left_hom_comp_hom_hom f)))
 
 /-- The torsor of the restriction is the restriction of the torsor. -/
 @[simp]
