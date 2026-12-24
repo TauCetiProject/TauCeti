@@ -11,10 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
-import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
-import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.MeasureTheory.Function.Lp.Dilation
@@ -323,14 +321,6 @@ theorem setIntegral_closedInterior_eq {G : Type*} [NormedAddCommGroup G] [Normed
   rw [← K.cellMap_image_fullSimplex, integral_image_eq_integral_abs_det_fderiv_smul volume
     (isClosed_fullSimplex n).measurableSet (fun x _ ↦ hderiv x) K.cellMap_injective.injOn,
     integral_smul]
-
-/-- Lebesgue measure restricted to the open cell and to the closed cell agree. -/
-theorem restrict_cellOpen :
-    (volume : Measure (EuclideanSpace ℝ (Fin n))).restrict K.cellOpen =
-      volume.restrict K.closedInterior := by
-  rw [coe_cellOpen]
-  exact Measure.restrict_congr_set
-    (interior_ae_eq_of_null_frontier (K.convex_closedInterior.addHaar_frontier volume))
 
 /-- Composing with the cell map is translating by `v₀`, then composing with the Jacobian. -/
 theorem comp_cellJacobian_eq_comp_cellMap {F : Type*} (v : EuclideanSpace ℝ (Fin n) → F) :

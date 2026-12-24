@@ -8,7 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.Analysis.Sobolev.W1p.Basic
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 
 /-!
@@ -132,13 +131,6 @@ section Polynomial
 
 variable {ι : Type*} {n : ℕ} (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
   (hK : affineSpan ℝ (range K.points) = ⊤)
-
-include K hK in
-/-- A Euclidean space spanned by a simplex has finitely many coordinates. -/
-private theorem finite_of_affineSpan_eq_top : Finite ι := by
-  classical
-  have := (K.affineBasis hK).finiteDimensional
-  exact (PiLp.linearIndependent_single_one (ι := ι) 2 ℝ).finite
 
 /-- The bubble function of an `n`-simplex is a polynomial of degree at most `n + 1`. -/
 theorem bubble_mem_polynomialsDegLE : K.bubble hK ∈ polynomialsDegLE ι (n + 1) := by

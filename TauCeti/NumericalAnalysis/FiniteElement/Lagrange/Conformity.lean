@@ -10,6 +10,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 
 /-!
 # Sobolev conformity of Lagrange finite element spaces
@@ -57,7 +58,7 @@ public section
 noncomputable section
 
 open Set MeasureTheory TopologicalSpace
-open scoped ENNReal Gradient Topology
+open scoped ENNReal Gradient InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -82,6 +83,15 @@ theorem exists_W1p_of_mem_lagrangeSpace (hf : f ∈ M.lagrangeSpace k) :
       W1p.gradient u =ᵐ[volume.restrict M.domainOpens] ∇ f := by
   obtain ⟨K, hK⟩ := M.exists_lipschitzOnWith_of_mem_lagrangeSpace hf
   exact M.exists_W1p_of_lipschitzOnWith hK
+
+/-- The product of a directional derivative of an element of `W^{1,p}` of the open mesh domain and a
+Lagrange function is integrable, for every `1 ≤ p ≤ ∞`. -/
+theorem integrable_inner_gradient_mul_of_mem_lagrangeSpace (u : W1p volume M.domainOpens p)
+    (hf : f ∈ M.lagrangeSpace k) (e : EuclideanSpace ℝ (Fin d)) :
+    Integrable (fun x ↦ ⟪W1p.gradient u x, e⟫_ℝ * f x) (volume.restrict M.domainOpens) := by
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  obtain ⟨r, hr, -⟩ := M.exists_W1p_of_mem_lagrangeSpace (p := p.conjExponent) hf
+  exact (W1p.integrable_inner_gradient_mul_value u r e).congr (.mul .rfl hr)
 
 /-- **Conformity of the Lagrange space in `W^{1,p}_0`.** For `1 ≤ p < ∞`, a Lagrange function that
 vanishes on the frontier of the mesh region is the value of an element of `W^{1,p}_0` of the open

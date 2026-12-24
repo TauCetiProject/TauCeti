@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Topology
 
 /-!
 # The space of cell bubbles of a simplicial mesh
@@ -111,6 +109,13 @@ theorem eqOn_cellBubble (i : Fin M.numCells) :
       (M.cell i).closedInterior :=
   eqOn_indicator
 
+omit [NeZero d] in
+/-- The bubble of a cell vanishes off its closed cell. -/
+@[simp]
+theorem cellBubble_of_notMem {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)}
+    (hx : x ∉ (M.cell i).closedInterior) : M.cellBubble i x = 0 :=
+  indicator_of_notMem hx _
+
 /-- The bubble of one cell vanishes on every other closed cell. -/
 theorem eqOn_cellBubble_zero_of_ne {i j : Fin M.numCells} (hij : i ≠ j) :
     EqOn (M.cellBubble i) 0 (M.cell j).closedInterior := by
@@ -122,18 +127,18 @@ theorem eqOn_cellBubble_zero_of_ne {i j : Fin M.numCells} (hij : i ≠ j) :
       rw [← (M.cell i).interior_closedInterior hspan] at hx
       rw [← (M.cell j).closure_cellOpen ((M.cell j).cellOpen_nonempty
         (M.affineSpan_cell_eq_top j)), Affine.Simplex.coe_cellOpen] at hxj
-      obtain ⟨y, hyi, hyj⟩ := mem_closure_iff.1 hxj _ isOpen_interior hx
-      exact disjoint_left.1 (M.disjoint_interior_closedInterior hij) hyi hyj
+      exact disjoint_left.1
+        ((M.disjoint_interior_closedInterior hij).closure_right isOpen_interior) hx hxj
     rw [(M.cell i).mem_interior_iff_coord_pos hspan, not_forall] at hx
     obtain ⟨l, hl⟩ := hx
     have hnonneg := ((M.cell i).mem_closedInterior_iff_coord_nonneg hspan).1 hxi
     rw [M.eqOn_cellBubble i hxi, Affine.Simplex.bubble_apply]
     exact Finset.prod_eq_zero (Finset.mem_univ l) (le_antisymm (not_lt.1 hl) (hnonneg l))
-  · exact indicator_of_notMem hxi _
+  · exact M.cellBubble_of_notMem hxi
 
 theorem cellBubble_mem_bubbleSpace (i : Fin M.numCells) : M.cellBubble i ∈ M.bubbleSpace := by
-  refine ⟨M.mem_lagrangeSpace_iff.2 ⟨fun x hx ↦ indicator_of_notMem
-    (fun h ↦ hx (M.closedInterior_subset_domain i h)) _, fun j ↦ ?_⟩, fun j l x hx ↦ ?_⟩
+  refine ⟨M.mem_lagrangeSpace_iff.2 ⟨fun x hx ↦ M.cellBubble_of_notMem
+    fun h ↦ hx (M.closedInterior_subset_domain i h), fun j ↦ ?_⟩, fun j l x hx ↦ ?_⟩
   · obtain rfl | hij := eq_or_ne i j
     · exact ⟨_, (M.cell i).bubble_mem_polynomialsDegLE _, M.eqOn_cellBubble i⟩
     · exact ⟨0, zero_mem _, M.eqOn_cellBubble_zero_of_ne hij⟩

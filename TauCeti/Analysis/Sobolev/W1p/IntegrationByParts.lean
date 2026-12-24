@@ -208,6 +208,14 @@ theorem W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
     (G.comp (W1p.gradient (p := p)))).continuous.congr fun w ↦ by
       simp only [add_apply, ContinuousLinearMap.comp_apply]
 
+omit [FiniteDimensional ℝ E] in
+/-- For Hölder conjugate exponents, the product of a directional derivative of an element of
+`W^{1,p}(Ω)` and an element of `W^{1,q}(Ω)` is integrable on `Ω`. -/
+theorem W1p.integrable_inner_gradient_mul_value {q : ENNReal} [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (f : W1p mu Omega p) (g : W1p mu Omega q) (v : E) :
+    Integrable (fun x ↦ ⟪W1p.gradient f x, v⟫_ℝ * W1p.value g x) (mu.restrict Omega) :=
+  ((Lp.memLp (W1p.gradient f)).inner_const v).integrable_mul (Lp.memLp (W1p.value g))
+
 /-- **Integration by parts in `W^{1,p} × W^{1,q}_0`.** For `f ∈ W^{1,p}(Ω)` and `g ∈ W^{1,q}_0(Ω)`
 with Hölder conjugate exponents and a direction `v`, `∫_Ω ⟪∇f, v⟫ g = -∫_Ω f ⟪∇g, v⟫`. The open set
 `Ω` may be unbounded and its frontier arbitrary. -/
