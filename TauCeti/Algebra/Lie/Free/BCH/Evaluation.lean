@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Free.BCH
-import TauCeti.Algebra.Lie.Rat
+public import TauCeti.Algebra.Lie.BCHGroup
 
 /-!
 # Evaluation of the Baker–Campbell–Hausdorff series
@@ -19,6 +18,9 @@ The evaluated terms through degree three are
 `0`, `x + y`, `½ ⁅x, y⁆` and `1/12 (⁅x, ⁅x, y⁆⁆ + ⁅y, ⁅y, x⁆⁆)`.
 By `LieHom.map_bchSeriesTerm`, a Lie homomorphism between rational Lie algebras preserves
 each term even when the homomorphism is defined over another commutative ring.
+The degree-`(n + 1)` term lies in the `n`-th term of the lower central series
+(`TauCeti.bchSeriesTerm_succ_mem_lowerCentralSeries`), so in a nilpotent Lie algebra the series is
+finite, and its sum is the BCH product `TauCeti.bch` (`TauCeti.bch_eq_sum_bchSeriesTerm`).
 
 Given a topology on the Lie algebra, `TauCeti.bchSum x y` sums these evaluations by degree.
 It is defined for every pair and takes the value zero if the series is not summable
@@ -67,6 +69,26 @@ theorem _root_.LieHom.map_bchSeriesTerm {L' : Type*} [LieRing L'] [LieAlgebra �
     f (bchSeriesTerm x y n) = bchSeriesTerm (f x) (f y) n := by
   simp only [bchSeriesTerm_def, ← f.toRatLieHom_apply, ← LieHom.comp_apply,
     FreeLieAlgebra.comp_lift_pair]
+
+/-- The degree-`(n + 1)` BCH term lies in the `n`-th term of the lower central series, since it is a
+combination of brackets of `n + 1` elements. -/
+theorem bchSeriesTerm_succ_mem_lowerCentralSeries (x y : L) (n : ℕ) :
+    bchSeriesTerm x y (n + 1) ∈ LieModule.lowerCentralSeries ℚ L L n := by
+  rw [bchSeriesTerm_def]
+  refine LieIdeal.map_lowerCentralSeries_le n (LieIdeal.mem_map ?_)
+  rw [← LieSubmodule.mem_toSubmodule, FreeLieAlgebra.lowerCentralSeries_toSubmodule_eq_iSup]
+  exact Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem (Nat.lt_succ_self n)
+    (FreeLieAlgebra.bchTerm (n + 1)).property)
+
+/-- **The BCH product is the sum of the BCH series.** In a nilpotent Lie algebra over `ℚ` of class
+at most `c`, the terms of degree greater than `c` vanish, and the remaining ones add up to the BCH
+product. -/
+theorem bch_eq_sum_bchSeriesTerm [LieRing.IsNilpotent L] {c : ℕ}
+    (hc : LieModule.lowerCentralSeries ℚ L L c = ⊥) (x y : L) :
+    bch x y = ∑ n ∈ Finset.range (c + 1), bchSeriesTerm x y n := by
+  rw [bch_eq_liftQ x y (LieHom.lowerCentralSeries_le_ker _ hc),
+    ← FreeLieAlgebra.mk_sum_range_bchTerm, LieIdeal.liftQ_apply, map_sum]
+  simp only [bchSeriesTerm_def]
 
 /-- The BCH series has zero constant term. -/
 @[simp]
@@ -118,6 +140,13 @@ theorem bchSeriesTerm_zero_left_of_ne_one (y : L) {n : ℕ} (hn : n ≠ 1) :
 theorem bchSeriesTerm_zero_right_of_ne_one (x : L) {n : ℕ} (hn : n ≠ 1) :
     bchSeriesTerm x 0 n = 0 :=
   bchSeriesTerm_eq_zero_of_lie_eq_zero (lie_zero x) hn
+
+/-- Every term of the BCH series of `-x` and `x` vanishes. -/
+@[simp]
+theorem bchSeriesTerm_neg_self (x : L) (n : ℕ) : bchSeriesTerm (-x) x n = 0 := by
+  obtain rfl | hn := eq_or_ne n 1
+  · rw [bchSeriesTerm_one, neg_add_cancel]
+  · exact bchSeriesTerm_eq_zero_of_lie_eq_zero (by rw [neg_lie, lie_self, neg_zero]) hn
 
 variable [TopologicalSpace L]
 

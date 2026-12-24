@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
-public import TauCeti.CategoryTheory.DG.HomotopyCategory
+public import TauCeti.CategoryTheory.DG.Transport
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Basic
 
@@ -749,10 +749,7 @@ theorem map_coh_heq {α β : Fin (m + 1) →o Fin (n + 1)} {i j : Fin (m + 1)}
   · rw [x.mapCoh_eq_coh α h, x.mapCoh_eq_coh β (by rwa [← himg, ← hi, ← hj])]
     exact x.coh_heq hi hj himg
   · rw [x.mapCoh_eq_zero α h, x.mapCoh_eq_zero β (by rwa [← himg, ← hi, ← hj])]
-    have h0 : ∀ {a a' b b' : C}, a = a' → b = b' → (0 : DGHom R d a b) ≍ (0 : DGHom R d a' b') := by
-      rintro _ _ _ _ rfl rfl
-      rfl
-    exact h0 (congrArg x.obj hi) (congrArg x.obj hj)
+    exact dgHom_zero_heq_zero (congrArg x.obj hi) (congrArg x.obj hj)
 
 /-- The coherences of the pullback along a strictly monotone map are those of the images. -/
 theorem map_coh_of_strictMono (hα : StrictMono α) {i j : Fin (m + 1)} {S : Finset (Fin (m + 1))}
@@ -901,6 +898,14 @@ theorem edge_obj {X Y : C} (f : dgCycles R X Y) : (edge f).obj = ![X, Y] := rfl
 theorem edge_coh_zero_one {X Y : C} (f : dgCycles R X Y) :
     (edge f).coh 0 1 ∅ 0 (by decide) (empty_subset _) (by simp) = f.val :=
   castDeg_self R rfl _
+
+/-- Transporting a closed morphism along equalities of its source and target does not change its
+edge. -/
+@[simp]
+theorem edge_dgCyclesCast {X X' Y Y' : C} (hX : X = X') (hY : Y = Y') (f : dgCycles R X Y) :
+    edge (dgCyclesCast hX hY f) = edge f := by
+  subst hX hY
+  rw [dgCyclesCast_rfl]
 
 /-- A coherence without interior vertices is a closed degree-zero morphism. -/
 theorem coh_empty_mem_dgCycles (i j : Fin (n + 1)) (hij : i ≤ j) :
