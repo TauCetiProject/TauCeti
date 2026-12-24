@@ -234,10 +234,8 @@ theorem residueProductPairing_single_tmul_right (u : currentAlgebra R L) (n : â„
   induction u using TensorProduct.inductionOn with
   | add u v hu hv => simp only [map_add, LinearMap.add_apply, hu, hv, mul_add]
   | tmul f y =>
-    have h := HahnSeries.coeff_mul_single_add (r := r) (x := f) (a := -1 - n) (b := n)
-    rw [sub_add_cancel] at h
-    simp only [residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply, h, coeff_tmul,
-      map_smul, LinearMap.smul_apply, smul_eq_mul]
+    simp only [residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply,
+      HahnSeries.coeff_mul_single, coeff_tmul, map_smul, LinearMap.smul_apply, smul_eq_mul]
     ring
 
 variable {Î¦}
