@@ -197,31 +197,76 @@ theorem vadd_eventuallyEq_smul_iff (hh : 0 < h) (hfper : Periodic (f ∘ ofCompl
   rw [← laurentQExpansion_eq_laurentQExpansion_iff hh (periodic_vadd_comp_ofComplex hfper x)
     hζper (meromorphicAt_cuspFunction_vadd hh hfper hf x) hζ,
     laurentQExpansion_vadd hh hfper hf x, laurentQExpansion_smul hf]
-  refine ⟨fun H m hm ↦ ?_, fun H ↦ ?_⟩
-  · by_contra hne
-    exact hm (LaurentSeries.coeff_eq_zero_of_rescale_eq_smul H
-      (by rwa [Units.val_zpow_eq_zpow_val, Units.val_mk0]))
-  · ext m
-    rw [LaurentSeries.coeff_rescale, HahnSeries.coeff_smul, smul_eq_mul]
-    by_cases hm : (laurentQExpansion h f).coeff m = 0
-    · rw [hm, mul_zero, mul_zero]
-    · rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, H m hm]
+  simp only [LaurentSeries.rescale_eq_smul_iff, Units.val_zpow_eq_zpow_val, Units.val_mk0]
 
-/-- **Translation eigenfunctions on the whole upper half-plane.** For a holomorphic `h`-periodic
-`f` with meromorphic cusp function, `f (x + τ) = ζ f (τ)` for every `τ` exactly when every nonzero
+private theorem mdifferentiable_comp_vadd (hfhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (x : ℝ) :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun τ : ℍ ↦ f (x +ᵥ τ) := by
+  simpa only [_root_.UpperHalfPlane.upperRightHom_smul, comp_def] using hfhol.comp
+    (mdifferentiable_smul (g := Matrix.GeneralLinearGroup.upperRightHom x) (by simp))
+
+/-- A holomorphicfunction with meromorphic cusp function at positive width is periodic. -/
+private theorem periodic_of_meromorphicAt_cuspFunction {h : ℝ} {f : ℍ → ℂ}
+    (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0)
+    (hfhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) : Periodic (f ∘ ofComplex) h := by
+  have hq : Tendsto (fun τ : ℍ ↦ 𝕢 h τ) atImInfty (𝓝[≠] 0) :=
+    (Periodic.qParam_tendsto hh).comp tendsto_coe_atImInfty
+  obtain ⟨A, hA⟩ := (atImInfty_mem _).mp (hq.eventually hf.eventually_analyticAt)
+  let B := max A 0
+  let F := f ∘ ofComplex
+  let G := cuspFunction h f ∘ 𝕢 h
+  have hF : AnalyticOnNhd ℂ F upperHalfPlaneSet :=
+    (UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet
+  have hB {z : ℂ} (hz : B < z.im) : 0 < z.im := (le_max_right A 0).trans_lt hz
+  have hG : AnalyticOnNhd ℂ G {z : ℂ | B < z.im} := by
+    intro z hz
+    have hz' : B < z.im := hz
+    have hc := hA (⟨z, hB hz'⟩ : ℍ) ((le_max_left A 0).trans hz'.le)
+    have ha : AnalyticAt ℂ (fun t : ℂ ↦ (2 * Real.pi * Complex.I) * t / h) z := by
+      fun_prop
+    exact hc.comp ha.cexp'
+  let r := Real.exp (-2 * Real.pi * (B + 1) / h)
+  have hr : 0 < r := Real.exp_pos _
+  have hr' : (r : ℂ) ∈ Complex.slitPlane := Complex.ofReal_mem_slitPlane.mpr hr
+  have h0 : B < (Periodic.invQParam h (r : ℂ)).im := by
+    rw [Periodic.im_invQParam, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr]
+    dsimp only [r]
+    rw [Real.log_exp]
+    have he : -h / (2 * Real.pi) * (-2 * Real.pi * (B + 1) / h) = B + 1 := by
+      field_simp [hh.ne', Real.pi_ne_zero]
+    rw [he]
+    linarith
+  have hloc : F =ᶠ[𝓝 (Periodic.invQParam h (r : ℂ))] G := by
+    filter_upwards [TauCeti.Periodic.invQParam_qParam_eventuallyEq hh.ne' hr'] with z hz
+    simp only [F, G, Function.comp_apply, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero
+      (Periodic.qParam_ne_zero z), hz, id_eq]
+  have hF' : AnalyticOnNhd ℂ F {z : ℂ | B < z.im} := fun z hz ↦ hF z (hB hz)
+  have hFG := hF'.eqOn_of_preconnected_of_eventuallyEq hG
+    (convex_halfSpace_im_gt B).isPreconnected h0 hloc
+  have hEq : (fun τ : ℍ ↦ f (h +ᵥ τ)) = f := eq_of_forall_im_gt_eq B
+    ((UpperHalfPlane.mdifferentiable_iff.mp (mdifferentiable_comp_vadd hfhol h)).analyticOnNhd
+      isOpen_upperHalfPlaneSet) hF
+    fun τ hτ ↦ by
+      have hτ' : B < (h +ᵥ τ).im := by simpa only [vadd_im] using hτ
+      have heq : F ((h +ᵥ τ : ℍ) : ℂ) = F (τ : ℂ) := by
+        rw [hFG hτ', hFG hτ]
+        change cuspFunction h f (𝕢 h ((h +ᵥ τ : ℍ) : ℂ)) = cuspFunction h f (𝕢 h τ)
+        congr 1
+        simpa only [coe_vadd, add_comm] using TauCeti.Periodic.periodic_qParam h (τ : ℂ)
+      simpa only [F, Function.comp_apply, ofComplex_apply] using heq
+  exact periodic_comp_ofComplex_iff.mpr (congrFun hEq)
+
+/-- **Translation eigenfunctions on the whole upper half-plane.** For a holomorphic `f` with
+meromorphic cusp function at positive width `h`, `f (x + τ) = ζ f (τ)` for every `τ` exactly when every nonzero
 Laurent coefficient `a(m)` of `f` has phase `(𝕢 h x) ^ m = ζ`. -/
-theorem vadd_eq_smul_iff (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
-    (hf : MeromorphicAt (cuspFunction h f) 0) (hfhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (x : ℝ)
-    (ζ : ℂ) :
+theorem vadd_eq_smul_iff (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0)
+    (hfhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (x : ℝ) (ζ : ℂ) :
     (fun τ ↦ f (x +ᵥ τ)) = ζ • f ↔
       ∀ m : ℤ, (laurentQExpansion h f).coeff m ≠ 0 → 𝕢 h x ^ m = ζ := by
-  rw [← vadd_eventuallyEq_smul_iff hh hfper hf x ζ]
+  rw [← vadd_eventuallyEq_smul_iff hh (periodic_of_meromorphicAt_cuspFunction hh hf hfhol) hf x ζ]
   refine ⟨fun H ↦ by rw [H], fun H ↦ ?_⟩
-  have htr : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun τ : ℍ ↦ f (x +ᵥ τ) := by
-    simpa only [upperRightHom_smul, comp_def] using hfhol.comp
-      (mdifferentiable_smul (g := Matrix.GeneralLinearGroup.upperRightHom x) (by simp))
   exact eq_of_eventuallyEq_atImInfty
-    ((UpperHalfPlane.mdifferentiable_iff.mp htr).analyticOnNhd isOpen_upperHalfPlaneSet)
+    ((UpperHalfPlane.mdifferentiable_iff.mp (mdifferentiable_comp_vadd hfhol x)).analyticOnNhd
+      isOpen_upperHalfPlaneSet)
     ((UpperHalfPlane.mdifferentiable_iff.mp (hfhol.const_smul ζ)).analyticOnNhd
       isOpen_upperHalfPlaneSet) H
 
@@ -256,10 +301,8 @@ theorem vadd_one_eventuallyEq_exp_smul_iff {w : ℕ} (hw : 0 < w) (L : ℤ)
   refine forall₂_congr fun m _ ↦ ?_
   have hq : 𝕢 (w : ℝ) ((1 : ℝ) : ℂ) ^ m =
       Complex.exp (2 * Real.pi * Complex.I * (m / w)) := by
-    rw [Periodic.qParam, ← Complex.exp_intCast_mul]
-    congr 1
-    push_cast
-    ring
+    rw [TauCeti.Periodic.qParam_zpow]
+    simp only [Complex.ofReal_one, Complex.ofReal_natCast, mul_one, mul_div_assoc]
   rw [hq, Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff]
   constructor
   · rintro ⟨n, hn⟩
