@@ -93,18 +93,9 @@ theorem tendsto_quantile_generalizedGammaMeasure_nhdsGT_zero (a c s : ℝ) :
   · simp [generalizedGammaMeasure_of_not_valid h]
   obtain ⟨ha, hc, hs⟩ := h
   let _ := isProbabilityMeasure_generalizedGammaMeasure ha hc hs
-  apply EReal.tendsto_coe.2
-  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
-  · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with u hu
-    have hq : 0 < (generalizedGammaMeasure a c s).quantile u := by
-      rw [Measure.lt_quantile_iff _ hu.1 hu.2, cdf_generalizedGammaMeasure_eq ha hc hs]
-      simpa using hu.1
-    exact hb.trans hq
-  · have hbF := (cdf_generalizedGammaMeasure_pos_iff ha hc hs).2 (by linarith : 0 < b / 2)
-    filter_upwards [Ioo_mem_nhdsGT hbF] with u hu
-    exact lt_of_le_of_lt ((Measure.quantile_le_iff _ hu.1
-      (hu.2.trans (cdf_generalizedGammaMeasure_lt_one ha hc hs (b / 2)))).2
-        (hu.2.le)) (by linarith : b / 2 < b)
+  exact Measure.tendsto_quantile_nhdsGT_zero_of_ae_le_of_cdf_pos _
+    ((ae_pos_generalizedGammaMeasure a c s).mono fun _ hx ↦ hx.le)
+    (fun _ hx ↦ (cdf_generalizedGammaMeasure_pos_iff ha hc hs).2 hx)
 
 /-- Quantiles tend to positive infinity as the level increases to one. -/
 theorem tendsto_quantile_generalizedGammaMeasure_nhdsLT_one
