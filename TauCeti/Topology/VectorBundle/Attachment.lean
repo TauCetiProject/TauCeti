@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Additivity.Relative
 public import TauCeti.AlgebraicTopology.Cohomology.Attach
+public import TauCeti.AlgebraicTopology.Singular.Attach
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Push
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
@@ -222,7 +223,7 @@ theorem isIso_singularHomologyMap_of_attach_gaugeDiscBundle
     (fun v hv ↦ mem_range_gaugeDiscSpherePair_map.2 (hfX v hv)) hfcover
     (isOpen_outerCollar hρ.continuous) range_gaugeDiscSpherePair_map_subset_outerCollar
     (discCollar hρ) (discCollar_zero hρ) (fun t _ ↦ discCollar_of_mem_range hρ t)
-    (fun t _ ↦ discCollar_mem_outerCollar hρ t) (fun _ ↦ discCollar_one_mem_range hρ)
+    (fun _ ↦ discCollar_one_mem_range hρ)
 
 /-- **Attaching a disc bundle induces isomorphisms on relative cohomology.** Under the hypotheses
 of `TauCeti.isIso_singularHomologyMap_of_attach_gaugeDiscBundle`, the map of pairs
@@ -375,7 +376,6 @@ private lemma isIso_singularHomologyMap_sigmaCofanIsColimit_desc
     (union_range_sigmaCofanIsColimit_desc f hfcover)
     (isOpen_sigmaOuterCollar fun a ↦ (hρ a).continuous) range_sigma_map_subset_sigmaOuterCollar
     (sigmaDiscCollar hρ) (sigmaDiscCollar_zero hρ) (fun t _ ↦ sigmaDiscCollar_of_mem_range hρ t)
-    (fun t _ ↦ sigmaDiscCollar_mem_sigmaOuterCollar hρ t)
     (fun _ ↦ sigmaDiscCollar_one_mem_range hρ)
 
 /-- The cohomology form of `isIso_singularHomologyMap_sigmaCofanIsColimit_desc`. -/
