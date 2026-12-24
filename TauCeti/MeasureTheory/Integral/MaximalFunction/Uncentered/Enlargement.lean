@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Basic
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.Indicator
+import TauCeti.MeasureTheory.Measure.MeasurableHull
 
 /-!
 # The enlargement of a set by the maximal function
@@ -82,7 +83,7 @@ theorem IsDoubling.measure_maximalEnlargement_le [OpensMeasurableSpace X] {D : �
     simp_rw [eNorm_indicator_eq_indicator_eNorm, Pi.one_apply, eNorm_one]
     exact lintegral_indicator_one_le s
   calc μ (maximalEnlargement μ s) = 2 * (1 / 2 * μ (maximalEnlargement μ s)) := by
-        rw [one_div, ← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+        rw [one_div, ENNReal.mul_inv_cancel_left two_ne_zero ENNReal.ofNat_ne_top]
     _ ≤ 2 * (D ^ 2 * ∫⁻ x, ‖s.indicator (1 : X → ℝ) x‖ₑ ∂μ) :=
         mul_le_mul' le_rfl (mul_meas_lt_uncenteredMaximalFunction_le hD _ _)
     _ ≤ 2 * (D ^ 2 * μ s) := mul_le_mul' le_rfl (mul_le_mul' le_rfl hs)
@@ -95,17 +96,19 @@ theorem measure_ball_le_two_mul_measure_sdiff_of_not_subset_maximalEnlargement
     [OpensMeasurableSpace X] {y : X} {r : ℝ} (hμ : μ (ball y r) ≠ ∞)
     (h : ¬ ball y r ⊆ maximalEnlargement μ s) : μ (ball y r) ≤ 2 * μ (ball y r \ s) := by
   obtain ⟨x, hx, hxs⟩ := not_subset.1 h
-  -- `v` is a measurable part of `s`, and `B \ v` has the same measure as `B \ s`.
-  let v := ball y r \ toMeasurable μ (ball y r \ s)
-  have hv : MeasurableSet v := measurableSet_ball.diff (measurableSet_toMeasurable _ _)
-  have hvs : v ⊆ s := sdiff_subset_comm.1 (subset_toMeasurable _ _)
+  obtain ⟨A, hsA, hAB, hA, hμA⟩ :=
+    exists_measurableSet_subset_measure_eq (μ := μ) measurableSet_ball
+      (sdiff_subset : ball y r \ s ⊆ ball y r)
+  -- `v` is a measurable part of `s`, and `B \ v = A` has the same measure as `B \ s`.
+  let v := ball y r \ A
+  have hv : MeasurableSet v := measurableSet_ball.diff hA
+  have hvs : v ⊆ s := sdiff_subset_comm.1 hsA
   have hM : uncenteredMaximalFunction μ (v.indicator (1 : X → ℝ)) x ≤ 1 / 2 :=
     not_lt.1 fun hlt => hxs (maximalEnlargement_mono hvs (mem_maximalEnlargement.2 hlt))
-  have hle : μ (ball y r \ v) ≤ μ (ball y r \ s) :=
-    (measure_mono ((Set.sdiff_sdiff_right_self _ _).trans_subset inter_subset_right)).trans_eq
-      (measure_toMeasurable _)
+  have hle : μ (ball y r \ v) = μ (ball y r \ s) := by
+    rw [Set.sdiff_sdiff_cancel_left hAB, hμA]
   exact (hv.nullMeasurableSet
     |>.measure_ball_le_two_mul_measure_sdiff_of_uncenteredMaximalFunction_indicator_le_half
-      hμ hx hM).trans (mul_le_mul' le_rfl hle)
+      hμ hx hM).trans (mul_le_mul' le_rfl hle.le)
 
 end TauCeti
