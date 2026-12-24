@@ -87,9 +87,9 @@ private theorem contDiffOn_uncurry_frameCoordinates_comp_extChartAt_symm
         ContMDiffMap.chartIteratedFDeriv ((e i).frameCoordinates (hU i) (c j t)) x m (hm m)
           ⟨z, hz⟩ := by
     rw [ContMDiffMap.chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_of_isOpen m hΩ hz]
-  refine TauCeti.contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv (f := f) hΩ
-    (fun j t ↦ (((e i).frameCoordinates (hU i) (c j t)).contMDiff.comp_contMDiffOn
-      (contMDiffOn_extChartAt_symm x)).contDiffOn) (fun j m ↦ ?_) (fun j m t z hz ↦ ?_)
+  refine TauCeti.contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv (f := f) hΩ isOpen_univ
+    (fun j t _ ↦ (((e i).frameCoordinates (hU i) (c j t)).contMDiff.comp_contMDiffOn
+      (contMDiffOn_extChartAt_symm x)).contDiffOn) (fun j m ↦ ?_) (fun j m t _ z hz ↦ ?_)
   · -- Continuity of the curve makes the chart jets jointly continuous.
     have hg := (continuous_frameTopology_iff e U hU).1
       (continuous_iff_continuousAt.2 fun t ↦ TauCeti.continuousAt_of_tendsto_slope (hc j t))
