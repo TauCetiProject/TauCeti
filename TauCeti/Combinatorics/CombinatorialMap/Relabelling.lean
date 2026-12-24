@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
+public import TauCeti.Combinatorics.CombinatorialMap.Graph
 import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
@@ -14,8 +15,8 @@ import TauCeti.GroupTheory.Perm.PermCongr
 A bijection `e : D ≃ D'` between two types of darts carries a combinatorial map `M` on `D` to the
 map `M.transport e` on `D'`, whose rotation and edge involution are those of `M` read through `e`.
 The two maps have the same cells: `e` induces bijections between their vertices, edges and faces,
-and the degrees and connectedness agree. If the types of darts are finite, then the Euler
-characteristic, the genus and planarity also agree.
+and the degrees, the graphs, the graph distances and connectedness agree. If the types of darts
+are finite, then the Euler characteristic, the genus and planarity also agree.
 
 For `D' = D` this is an action of `Equiv.Perm D` on the maps on `D`: `τ • M` has rotation
 `τ σ τ⁻¹` and edge involution `τ α τ⁻¹`. The lemma `TauCeti.CombinatorialMap.smul_eq_transport`
@@ -36,6 +37,8 @@ symmetry**. The type of darts can be infinite in this statement.
   `TauCeti.CombinatorialMap.transportEdgeEquiv`,
   `TauCeti.CombinatorialMap.transportFaceEquiv`: the bijections between the cells of `M` and those
   of `M.transport e`.
+* `TauCeti.CombinatorialMap.transportGraphIso`: the graph of `M` is isomorphic to that of
+  `M.transport e`.
 * The action of `Equiv.Perm D` on `TauCeti.CombinatorialMap D` by relabelling.
 
 ## Main statements
@@ -43,6 +46,8 @@ symmetry**. The type of darts can be infinite in this statement.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
   `TauCeti.CombinatorialMap.isPlanar_transport_iff`: transport preserves the global invariants.
+* `TauCeti.CombinatorialMap.dist_graph_transport`, `TauCeti.CombinatorialMap.dist_graph_smul`:
+  transport and relabelling preserve the graph distance.
 * `TauCeti.CombinatorialMap.toPermutationTriple_smul`: relabelling a map relabels its triple.
 * `TauCeti.CombinatorialMap.permCongr_mem_automorphismGroup_iff`: the relabellings fixing a map
   are the automorphisms of its triple.
@@ -215,6 +220,46 @@ theorem faceDegree_transport (d : D') :
   exact Perm.minimalPeriod_eq_of_forall_sameCycle_iff e.symm fun _ ↦
     Perm.sameCycle_permCongr_iff _ e
 
+/-! ### The graph of the transported map -/
+
+/-- The graph of a map is isomorphic to the graph of its transport along `e`, through the bijection
+of the vertices. -/
+noncomputable def transportGraphIso : M.graph ≃g (M.transport e).graph where
+  toEquiv := M.transportVertexEquiv e
+  map_rel_iff' {x y} := by
+    obtain ⟨d, rfl⟩ := M.vertexOf_surjective x
+    obtain ⟨d', rfl⟩ := M.vertexOf_surjective y
+    simp only [transportVertexEquiv_vertexOf, graph_adj_iff_exists_dart, ne_eq,
+      vertexOf_transport_eq_iff, symm_apply_apply, transport_α, permCongr_apply]
+    exact and_congr_right fun _ ↦ (e.exists_congr_left (p := fun d'' ↦
+      M.vertexOf d'' = M.vertexOf d ∧ M.vertexOf (M.α d'') = M.vertexOf d')).symm
+
+/-- The isomorphism of graphs is the bijection of the vertices. -/
+theorem coe_transportGraphIso : ⇑(M.transportGraphIso e) = M.transportVertexEquiv e := (rfl)
+
+/-- The isomorphism of graphs sends the vertex of `d` to the vertex of `e d`. -/
+@[simp]
+theorem transportGraphIso_vertexOf (d : D) :
+    M.transportGraphIso e (M.vertexOf d) = (M.transport e).vertexOf (e d) := by
+  rw [coe_transportGraphIso, transportVertexEquiv_vertexOf]
+
+/-- Transport preserves the extended graph distance between the vertices of two darts. -/
+@[simp]
+theorem edist_graph_transport (d d' : D) :
+    (M.transport e).graph.edist ((M.transport e).vertexOf (e d))
+        ((M.transport e).vertexOf (e d')) =
+      M.graph.edist (M.vertexOf d) (M.vertexOf d') := by
+  simpa using (M.transportGraphIso e).edist_eq (M.vertexOf d) (M.vertexOf d')
+
+/-- **Transport preserves distances**: the vertices of `e d` and `e d'` are at the same graph
+distance in the transported map as the vertices of `d` and `d'` in the map. -/
+@[simp]
+theorem dist_graph_transport (d d' : D) :
+    (M.transport e).graph.dist ((M.transport e).vertexOf (e d))
+        ((M.transport e).vertexOf (e d')) =
+      M.graph.dist (M.vertexOf d) (M.vertexOf d') := by
+  simpa using (M.transportGraphIso e).dist_eq (M.vertexOf d) (M.vertexOf d')
+
 /-! ### The global invariants of the transported map -/
 
 /-- The cartographic group of the transported map is the transported cartographic group. -/
@@ -302,7 +347,7 @@ theorem smul_α : (τ • M).α = τ * M.α * τ⁻¹ := by
   simp [permCongr_eq_mul]
 
 -- The type of a cell depends on the map, so `simp` cannot rewrite `τ • M` with `smul_eq_transport`
--- in an equality of cells. The next three lemmas are stated for `τ • M` for this reason.
+-- in an equality of cells. The next four lemmas are stated for `τ • M` for this reason.
 /-- Two darts start at the same vertex of `τ • M` iff their preimages under `τ` do so in
 `M`. -/
 @[simp]
@@ -323,6 +368,14 @@ theorem edgeOf_smul_eq_iff {d d' : D} :
 theorem faceOf_smul_eq_iff {d d' : D} :
     (τ • M).faceOf d = (τ • M).faceOf d' ↔ M.faceOf (τ.symm d) = M.faceOf (τ.symm d') :=
   M.faceOf_transport_eq_iff τ
+
+/-- **Relabelling preserves distances**: the vertices of `τ d` and `τ d'` are at the same graph
+distance in `τ • M` as the vertices of `d` and `d'` in `M`. -/
+@[simp]
+theorem dist_graph_smul (d d' : D) :
+    (τ • M).graph.dist ((τ • M).vertexOf (τ d)) ((τ • M).vertexOf (τ d')) =
+      M.graph.dist (M.vertexOf d) (M.vertexOf d') :=
+  M.dist_graph_transport τ d d'
 
 /-- **Relabelling a map relabels its triple.** Through a numbering `e` of the darts, relabelling
 by `τ` is the action of the transported permutation on permutation triples. -/
