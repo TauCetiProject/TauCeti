@@ -60,14 +60,30 @@ theorem coe_comp (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) :
 theorem const_apply (y : M') (x : M) : (const y : C^n⟮I, M; I', M'⟯) x = y :=
   rfl
 
+/-- The first projection `C^n` map coerces to `Prod.fst`. -/
+@[simp]
+theorem coe_fst : ⇑(fst : C^n⟮I.prod I', M × M'; I, M⟯) = Prod.fst :=
+  rfl
+
 /-- The first projection `C^n` map evaluates to `Prod.fst`. -/
 @[simp, grind =]
 theorem fst_apply (p : M × M') : (fst : C^n⟮I.prod I', M × M'; I, M⟯) p = p.1 :=
   rfl
 
+/-- The second projection `C^n` map coerces to `Prod.snd`. -/
+@[simp]
+theorem coe_snd : ⇑(snd : C^n⟮I.prod I', M × M'; I', M'⟯) = Prod.snd :=
+  rfl
+
 /-- The second projection `C^n` map evaluates to `Prod.snd`. -/
 @[simp, grind =]
 theorem snd_apply (p : M × M') : (snd : C^n⟮I.prod I', M × M'; I', M'⟯) p = p.2 :=
+  rfl
+
+/-- The product of two `C^n` maps coerces to the function `x ↦ (f x, g x)`. -/
+@[simp]
+theorem coe_prodMk (f : C^n⟮J, N; I, M⟯) (g : C^n⟮J, N; I', M'⟯) :
+    ⇑(f.prodMk g) = fun x ↦ (f x, g x) :=
   rfl
 
 /-- The product of two `C^n` maps evaluates to the pair of their values. -/

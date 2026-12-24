@@ -109,12 +109,17 @@ theorem prod_neg_neg : (-P).prod (-Q) = -P.prod Q := by
   simp only [prod_apply, ContMDiffSection.coe_neg, Pi.neg_apply, _root_.neg_apply]
   exact (neg_add _ _).symm
 
+/-- Rescaling both factors by the same real number rescales the product. -/
+theorem prod_smul_smul (c : ℝ) : (c • P).prod (c • Q) = c • P.prod Q := by
+  ext z α
+  simp [prod_apply, mul_add]
+
 /-! ### The projections -/
 
 /-- In positive degree, the first projection relates `P + Q` to `P`. -/
 theorem isRelated_fst [NeZero k] (P : MultivectorField I M k) (Q : MultivectorField J N k) :
     IsRelated ContMDiffMap.fst (P.prod Q) P := by
-  refine (isRelated_iff_of_coe_eq (funext ContMDiffMap.fst_apply)).2 fun z α ↦ ?_
+  refine (isRelated_iff_of_coe_eq ContMDiffMap.coe_fst).2 fun z α ↦ ?_
   have h := P.prod_apply_add Q z α 0
   rw [(Q z.2).map_zero, add_zero] at h
   simpa only [Pi.zero_apply, ContinuousLinearMap.zero_comp, add_zero] using h
@@ -122,7 +127,7 @@ theorem isRelated_fst [NeZero k] (P : MultivectorField I M k) (Q : MultivectorFi
 /-- In positive degree, the second projection relates `P + Q` to `Q`. -/
 theorem isRelated_snd [NeZero k] (P : MultivectorField I M k) (Q : MultivectorField J N k) :
     IsRelated ContMDiffMap.snd (P.prod Q) Q := by
-  refine (isRelated_iff_of_coe_eq (funext ContMDiffMap.snd_apply)).2 fun z β ↦ ?_
+  refine (isRelated_iff_of_coe_eq ContMDiffMap.coe_snd).2 fun z β ↦ ?_
   have h := P.prod_apply_add Q z 0 β
   rw [(P z.1).map_zero, zero_add] at h
   simpa only [Pi.zero_apply, ContinuousLinearMap.zero_comp, zero_add] using h
@@ -134,8 +139,7 @@ theorem isRelated_fst_iff [NeZero k] [Nonempty N] :
     IsRelated ContMDiffMap.fst (P₁.prod Q) P₂ ↔ P₁ = P₂ := by
   refine ⟨fun h ↦ (isRelated_fst P₁ Q).eq_of_surjective h ?_,
     by rintro rfl; exact isRelated_fst _ _⟩
-  rw [show ⇑(ContMDiffMap.fst : C^∞⟮I.prod J, M × N; I, M⟯) = Prod.fst from
-    funext ContMDiffMap.fst_apply]
+  rw [ContMDiffMap.coe_fst]
   exact Prod.fst_surjective
 
 /-- In positive degree, the second projection relates `P + Q` to `Q` and to no other multivector
@@ -145,8 +149,7 @@ theorem isRelated_snd_iff [NeZero k] [Nonempty M] :
     IsRelated ContMDiffMap.snd (P.prod Q₁) Q₂ ↔ Q₁ = Q₂ := by
   refine ⟨fun h ↦ (isRelated_snd P Q₁).eq_of_surjective h ?_,
     by rintro rfl; exact isRelated_snd _ _⟩
-  rw [show ⇑(ContMDiffMap.snd : C^∞⟮I.prod J, M × N; J, N⟯) = Prod.snd from
-    funext ContMDiffMap.snd_apply]
+  rw [ContMDiffMap.coe_snd]
   exact Prod.snd_surjective
 
 /-! ### Maps into and between products -/
@@ -173,7 +176,8 @@ theorem IsRelated.prodMap {E₁ H₁ M₁ E₂ H₂ N₁ : Type*} [NormedAddComm
 theorem isRelated_diag_prod_neg_iff :
     IsRelated (ContMDiffMap.id.prodMk ContMDiffMap.id : C^∞⟮I, M; I.prod I, M × M⟯) P
       (P.prod (-P)) ↔ P = 0 := by
-  rw [isRelated_iff_of_coe_eq (f := fun x ↦ (x, x)) (funext fun x ↦ ContMDiffMap.prodMk_apply ..)]
+  refine (isRelated_iff_of_coe_eq (f := fun x ↦ (x, x))
+    (by simp only [ContMDiffMap.coe_prodMk, ContMDiffMap.id_apply])).trans ?_
   refine ⟨fun h ↦ ?_, by rintro rfl x α; simp [prod_apply]⟩
   ext x α
   -- Evaluate on `½ αᵢ ∘ d pr₁ + ½ αᵢ ∘ d pr₂`, whose pullback along the diagonal is `αᵢ`.

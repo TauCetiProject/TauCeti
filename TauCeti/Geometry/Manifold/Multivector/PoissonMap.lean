@@ -123,11 +123,8 @@ theorem prod_poissonBracket_comp_fst_comp_snd (π : MultivectorField I M 2)
   have h := π.prod_apply_add π' z ![mvfderiv I f z.1, 0] ![0, mvfderiv J g z.2]
   rw [(π z.1).map_coord_zero 1 rfl, (π' z.2).map_coord_zero 0 rfl, add_zero] at h
   rw [poissonBracket_apply, ContMDiffMap.mvfderiv_comp (by simp),
-    ContMDiffMap.mvfderiv_comp (by simp),
-    show ⇑(ContMDiffMap.fst : C^∞⟮I.prod J, M × N; I, M⟯) = Prod.fst from
-      funext ContMDiffMap.fst_apply,
-    show ⇑(ContMDiffMap.snd : C^∞⟮I.prod J, M × N; J, N⟯) = Prod.snd from
-      funext ContMDiffMap.snd_apply, ContMDiffMap.coe_zero, Pi.zero_apply, ← h]
+    ContMDiffMap.mvfderiv_comp (by simp), ContMDiffMap.coe_fst, ContMDiffMap.coe_snd,
+    ContMDiffMap.coe_zero, Pi.zero_apply, ← h]
   refine congrArg _ (funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩))
   · simp only [Matrix.cons_val_zero, ContinuousLinearMap.zero_comp, add_zero]
   · simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, ContinuousLinearMap.zero_comp,
