@@ -50,6 +50,9 @@ such sums.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.frame_sum_fst_inv_mul_fromRows`,
+  `TauCeti.FramedHermitianSpace.frame_sum_snd_inv_mul_fromRows`: the coordinates of the first block
+  of columns of `V ⊕ V′` in its frame.
 * `TauCeti.infiniteAdelicUnitaryGroup.reindexGL_mem_iff`: reindexing an invertible matrix along
   `e` with `s ∘ e.symm = t` carries `G_∞(s)` onto `G_∞(t)`.
 * `TauCeti.adelicUnitaryGroup.mem_sumElim_iff`: the components of the elements of `G(Sum.elim s s′)`
@@ -267,6 +270,24 @@ theorem frame_sum :
     (V.sum V').frame =
       (fromBlocksGL (V.frame.1, V'.frame.1), fromBlocksGL (V.frame.2, V'.frame.2)) :=
   (rfl)
+
+/-- The coordinates of the first block of columns of `V ⊕ V′` in its frame, at the infinite
+places: `diag(x, x′)⁻¹ (1; 0) = (x⁻¹; 0)`. -/
+theorem frame_sum_fst_inv_mul_fromRows :
+    (((V.sum V').frame.1⁻¹ : GL (ι ⊕ κ) (InfiniteAdeleRing E)) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) (InfiniteAdeleRing E)) *
+        (fromRows (1 : Matrix ι ι E) (0 : Matrix κ ι E)).map (algebraMap E _) =
+      fromRows (((V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _)) 0 := by
+  simp [frame_sum, ← map_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_map]
+
+/-- The coordinates of the first block of columns of `V ⊕ V′` in its frame, at the finite
+places: `diag(x, x′)⁻¹ (1; 0) = (x⁻¹; 0)`. -/
+theorem frame_sum_snd_inv_mul_fromRows :
+    (((V.sum V').frame.2⁻¹ : GL (ι ⊕ κ) (FiniteAdeleRing (𝓞 E) E)) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) (FiniteAdeleRing (𝓞 E) E)) *
+        (fromRows (1 : Matrix ι ι E) (0 : Matrix κ ι E)).map (algebraMap E _) =
+      fromRows (((V.frame.2⁻¹ : GL ι (FiniteAdeleRing (𝓞 E) E)) : Matrix ι ι _)) 0 := by
+  simp [frame_sum, ← map_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_map]
 
 /-- **Moving an orthogonal sum blockwise**: `(V ⊕ V′) · diag(g, g′) = V · g ⊕ V′ · g′`. -/
 theorem sum_smul (g : adelicUnitaryGroup E s) (g' : adelicUnitaryGroup E s') :
