@@ -25,8 +25,9 @@ strong operator topology: `g ↦ τ_g(x) v` is norm continuous for every `x ∈ 
 `v` (`CovariantRepresentation.continuous_vonNeumannAction_apply_apply`). Since each `τ_g` is a
 star map, the same holds for `g ↦ τ_g(x)⋆ v`.
 
-The general spatial action preserves all existing suprema in the Loewner order and has
-strong-star continuous orbits.
+Each `τ_g` is normal because it preserves every existing supremum in the Loewner order on `M`
+(`VonNeumannAlgebra.isLUB_image_spatialAction`). The strong continuity of `U` gives strong-star
+continuity of each orbit `g ↦ τ_g(x)` (`VonNeumannAlgebra.continuous_ofCLM_spatialAction`).
 
 Applied to the GNS covariant representation `CStarAction.gnsCovariantRepresentation` of an
 invariant state `ω`, for example a β-KMS state with `β ≠ 0`, this is the extension of the
