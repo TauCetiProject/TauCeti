@@ -81,10 +81,11 @@ rings, with comparison isomorphisms for tensor units and tensor products. These 
 to torsion modules and do not require the coefficient algebra to be flat.
 
 The comparison for tensor products is the equivalence of unbundled representations
-`TauCeti.baseChangeTprodEquiv`, from which the bundled comparisons are built. Scalar extension
-keeps an intertwining map surjective, and keeps a pair `φ, ψ` exact when `ψ` is surjective, for
-every coefficient algebra. If moreover `φ` is injective, then `A ⊗ φ` is injective as soon as the
-target of `ψ` is flat; there the flatness is asked of the module, not of the algebra.
+`Representation.baseChangeTprodEquiv`, from which the bundled comparisons are built. Scalar
+extension keeps an intertwining map surjective, and keeps a pair `φ, ψ` exact when `ψ` is
+surjective, for every coefficient algebra. If moreover `φ` is injective, then `A ⊗ φ` is
+injective as soon as the target of `ψ` is flat; there the flatness is asked of the module, not of
+the algebra.
 
 ## Main declarations
 
@@ -156,8 +157,8 @@ target of `ψ` is flat; there the flatness is asked of the module, not of the al
 * `TauCeti.baseChangeComapEquiv`: the base change of the permutation module `X →₀ R` is `A[X]`.
 * `Representation.baseChangeRestrictScalarsIntEquiv`: a `ZMod n`-representation is its own
   reduction, `ZMod n ⊗_ℤ ρ.restrictScalars ℤ ≅ ρ`.
-* `TauCeti.baseChangeTprodEquiv`: the base change of a tensor product of representations is the
-  tensor product of the base changes.
+* `Representation.baseChangeTprodEquiv`: the base change of a tensor product of representations is
+  the tensor product of the base changes.
 * `TauCeti.baseChangeFDRepHom` and `TauCeti.baseChangeFDRep`: scalar extension of an equivariant
   map, and scalar extension as an additive functor `FDRep k G ⥤ FDRep k' G`.
 * `TauCeti.baseChangeFDRepUnitIso` and `TauCeti.baseChangeFDRepTensorIso`: the comparison
@@ -294,6 +295,54 @@ theorem baseChangeProdEquiv_tmul (ρ : Representation R G W) (σ : Representatio
   TensorProduct.prodRight_tmul R A A W X a (w, x)
 
 end BaseChangeProd
+
+section BaseChangeTprod
+
+variable {k : Type u} (k' : Type v) [CommSemiring k] [CommSemiring k'] [Algebra k k']
+
+/-- **Base change of a tensor product of representations**: extending the scalars of a
+tensor product of representations gives the tensor product of the extensions. This is
+`AlgebraTensorModule.distribBaseChange` promoted to an equivalence of representations;
+the FDRep-level isomorphism `TauCeti.baseChangeFDRepTensorIso` is built from it by
+transport along `FDRep.tprodEquiv` on both sides.
+
+The statement follows PaperLib's `baseChangeTprodEquiv` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+noncomputable def baseChangeTprodEquiv {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W) :
+    (baseChange k' (ρ.tprod σ)).Equiv ((baseChange k' ρ).tprod (baseChange k' σ)) :=
+  .mk (AlgebraTensorModule.distribBaseChange k k' V W) fun g ↦ by ext v w; simp
+
+/-- On pure tensors, `Representation.baseChangeTprodEquiv` is
+`AlgebraTensorModule.distribBaseChange`: it sends `a ⊗ₜ (v ⊗ₜ w)` to
+`(a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w)`. -/
+@[simp]
+theorem baseChangeTprodEquiv_tmul {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W)
+    (a : k') (v : V) (w : W) :
+    baseChangeTprodEquiv k' ρ σ (a ⊗ₜ (v ⊗ₜ w)) = (a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w) :=
+  AlgebraTensorModule.distribBaseChange_tmul k k' v w a
+
+/-- The linear equivalence underlying `Representation.baseChangeTprodEquiv` is
+`AlgebraTensorModule.distribBaseChange`. -/
+@[simp]
+theorem toLinearEquiv_baseChangeTprodEquiv {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W) :
+    (baseChangeTprodEquiv k' ρ σ).toLinearEquiv =
+      AlgebraTensorModule.distribBaseChange k k' V W :=
+  (rfl)
+
+/-- On pure tensors, the inverse of `Representation.baseChangeTprodEquiv` multiplies the two
+coefficients: it sends `(a ⊗ₜ v) ⊗ₜ (b ⊗ₜ w)` to `(a * b) ⊗ₜ (v ⊗ₜ w)`. -/
+@[simp]
+theorem baseChangeTprodEquiv_symm_tmul {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W)
+    (a b : k') (v : V) (w : W) :
+    (baseChangeTprodEquiv k' ρ σ).symm ((a ⊗ₜ v) ⊗ₜ (b ⊗ₜ w)) = (a * b) ⊗ₜ (v ⊗ₜ w) :=
+  AlgebraTensorModule.distribBaseChange_symm_tmul k k' v w a b
+
+end BaseChangeTprod
 
 section BaseChangeTower
 
@@ -1233,74 +1282,6 @@ end Comap
 
 end PermutationRepresentation
 
-section BaseChangeTprod
-
-open TensorProduct
-
-universe u v w
-
-variable {k : Type u} (k' : Type v) [CommSemiring k] [CommSemiring k'] [Algebra k k']
-  {G : Type w} [Monoid G]
-
-/-- **Base change of a tensor product of representations**: extending the scalars of a
-tensor product of representations gives the tensor product of the extensions. This is
-`AlgebraTensorModule.distribBaseChange` promoted to an equivalence of representations;
-the FDRep-level isomorphism `TauCeti.baseChangeFDRepTensorIso` is built from it by
-transport along `FDRep.tprodEquiv` on both sides.
-
-The statement follows PaperLib's `baseChangeTprodEquiv` in
-`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
-google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
-noncomputable def baseChangeTprodEquiv {V W : Type*} [AddCommMonoid V] [Module k V]
-    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W) :
-    (Representation.baseChange k' (ρ.tprod σ)).Equiv
-      ((Representation.baseChange k' ρ).tprod (Representation.baseChange k' σ)) :=
-  .mk (AlgebraTensorModule.distribBaseChange k k' V W) fun g => by
-    refine LinearMap.ext fun z => ?_
-    induction z using TensorProduct.inductionOn with
-    | tmul a x =>
-        induction x using TensorProduct.inductionOn with
-        | tmul v w =>
-            simp [Representation.baseChange_apply, Representation.tprod_apply,
-              TensorProduct.map_tmul, LinearMap.baseChange_tmul]
-        | add x y hx hy =>
-            simp only [LinearMap.comp_apply, Representation.baseChange_apply,
-              LinearMap.baseChange_tmul, Representation.tprod_apply, TensorProduct.tmul_add,
-              map_add] at hx hy ⊢
-            rw [hx, hy]
-    | add x y hx hy =>
-        simp only [LinearMap.comp_apply, map_add, hx, hy]
-
-/-- On pure tensors, `TauCeti.baseChangeTprodEquiv` is
-`AlgebraTensorModule.distribBaseChange`: it sends `a ⊗ₜ (v ⊗ₜ w)` to
-`(a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w)`. -/
-@[simp]
-theorem baseChangeTprodEquiv_tmul {V W : Type*} [AddCommMonoid V] [Module k V]
-    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W)
-    (a : k') (v : V) (w : W) :
-    baseChangeTprodEquiv k' ρ σ (a ⊗ₜ (v ⊗ₜ w)) = (a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w) :=
-  AlgebraTensorModule.distribBaseChange_tmul k k' v w a
-
-/-- The linear equivalence underlying `TauCeti.baseChangeTprodEquiv` is
-`AlgebraTensorModule.distribBaseChange`. -/
-@[simp]
-theorem toLinearEquiv_baseChangeTprodEquiv {V W : Type*} [AddCommMonoid V] [Module k V]
-    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W) :
-    (baseChangeTprodEquiv k' ρ σ).toLinearEquiv =
-      AlgebraTensorModule.distribBaseChange k k' V W :=
-  (rfl)
-
-/-- On pure tensors, the inverse of `TauCeti.baseChangeTprodEquiv` multiplies the two
-coefficients: it sends `(a ⊗ₜ v) ⊗ₜ (b ⊗ₜ w)` to `(a * b) ⊗ₜ (v ⊗ₜ w)`. -/
-@[simp]
-theorem baseChangeTprodEquiv_symm_tmul {V W : Type*} [AddCommMonoid V] [Module k V]
-    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W)
-    (a b : k') (v : V) (w : W) :
-    (baseChangeTprodEquiv k' ρ σ).symm ((a ⊗ₜ v) ⊗ₜ (b ⊗ₜ w)) = (a * b) ⊗ₜ (v ⊗ₜ w) :=
-  AlgebraTensorModule.distribBaseChange_symm_tmul k k' v w a b
-
-end BaseChangeTprod
-
 section FDRepBaseChange
 
 open CategoryTheory MonoidalCategory TensorProduct
@@ -1390,7 +1371,7 @@ noncomputable def baseChangeFDRepUnitIso :
 
 /-- **Tensor products are preserved**: extending the scalars of a tensor product of
 representations gives the tensor product over `k'` of the extensions. This is
-`TauCeti.baseChangeTprodEquiv` transported along `FDRep.tprodEquiv` on both sides. -/
+`Representation.baseChangeTprodEquiv` transported along `FDRep.tprodEquiv` on both sides. -/
 noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
     (FDRep.of (Representation.baseChange k' (X ⊗ Y).ρ) : FDRep k' G) ≅
       FDRep.of (Representation.baseChange k' X.ρ) ⊗
@@ -1402,7 +1383,8 @@ noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
     -- `FDRep.of`-wrapped base changes; its source is stated with `(FDRep.of ρ).ρ`,
     -- which is `ρ` by `FDRep.of_ρ'` (`rfl`), so it matches the target of
     -- `baseChangeTprodEquiv k' X.ρ Y.ρ` only through that identification.
-    (((FDRep.tprodEquiv X Y).baseChange k').trans (baseChangeTprodEquiv k' X.ρ Y.ρ)).trans
+    (((FDRep.tprodEquiv X Y).baseChange k').trans
+      (Representation.baseChangeTprodEquiv k' X.ρ Y.ρ)).trans
       (FDRep.tprodEquiv (FDRep.of (Representation.baseChange k' X.ρ))
         (FDRep.of (Representation.baseChange k' Y.ρ))).symm
   E.toLinearEquiv.toFDRepIso fun g x => by

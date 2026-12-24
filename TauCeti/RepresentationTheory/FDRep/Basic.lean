@@ -353,7 +353,7 @@ theorem op_smul_apply {R : Type u} {G : Type v} [CommRing R] [Monoid G] (A : FDR
 open MonoidalCategory in
 /-- **The tensor unit of `FDRep R G` carries the trivial action**, read on the underlying linear
 maps: this is `CategoryTheory.Action.tensorUnit_ρ` stated for `FDRep.ρ` rather than for
-`Action.ρ`, the `FDRep` counterpart of Mathlib's `Rep.tensorUnit_ρ`. -/
+`Action.ρ`. The equality of representations is `FDRep.tensorUnit_ρ_eq_trivial`. -/
 theorem tensorUnit_ρ {R : Type u} {G : Type v} [CommRing R] [Monoid G] (g : G) :
     (𝟙_ (FDRep R G)).ρ g = LinearMap.id := (rfl)
 

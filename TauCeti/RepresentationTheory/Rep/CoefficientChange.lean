@@ -118,10 +118,7 @@ def restrictScalars : Rep.{w} B G ⥤ Rep.{w} A G where
     letI := Module.restrictScalars A B W
     haveI := IsScalarTower.restrictScalars A B V
     haveI := IsScalarTower.restrictScalars A B W
-    ofHom
-      { toLinearMap := f.hom.toLinearMap.restrictScalars A
-        isIntertwining' g := LinearMap.ext fun v ↦ by
-          simpa using LinearMap.congr_fun (f.hom.isIntertwining' g) v }
+    ofHom (f.hom.restrictScalars A)
 
 variable {A}
 

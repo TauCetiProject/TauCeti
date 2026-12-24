@@ -86,9 +86,13 @@ variable {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module k V₁] [Module R V₁
 /-- An intertwining map of representations over `k`, read as an intertwining map of the
 representations with scalars restricted to `R`: the representation counterpart of
 `LinearMap.restrictScalars`. -/
+-- Exposed because the exposed functor `Rep.restrictScalars` acts on morphisms by it, and the
+-- adjunction and comparison isomorphisms of that functor hold by unfolding its values.
+@[expose]
 def restrictScalars (f : IntertwiningMap ρ₁ ρ₂) :
     IntertwiningMap (ρ₁.restrictScalars R) (ρ₂.restrictScalars R) :=
-  (f.toLinearMap.restrictScalars R).intertwiningMap_of_isIntertwiningMap _ _ f.isIntertwining
+  (f.toLinearMap.restrictScalars R).intertwiningMap_of_isIntertwiningMap _ _ fun g v ↦ by
+    simpa using f.isIntertwining _ _ g v
 
 /-- Restricting scalars does not change the values of an intertwining map. -/
 @[simp]
