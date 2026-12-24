@@ -9,7 +9,6 @@ public import TauCeti.Probability.LocalLimit.FirstHit
 public import TauCeti.Probability.RandomWalk.Simple
 import TauCeti.Probability.Distributions.Gaussian.DecimalBounds
 import TauCeti.Probability.Distributions.Gaussian.Smooth
-import TauCeti.Probability.LocalLimit.RealLattice
 import TauCeti.Probability.RandomWalk.Endpoints
 import TauCeti.Probability.RandomWalk.HittingTime
 
@@ -21,8 +20,7 @@ so `τₖ`, the first time at which the walk started at `k` is at `0`, obeys the
 with `g` the density of `N(0, 1)`, over the `k` with the parity of `n`:
 `|(√n / 2) · n · P(τₖ = n) - k · g(-k / √n)| ≤ ε k`.
 
-The local limit theorem for the position of the walk, `localLimit_simpleRandomWalk`, comes first.
-The first example states the one for `τₖ`, and the limit `n ^ (3 / 2) · P(τₖ = n) → 2 k / √(2π)` for
+The first example states this theorem, and the limit `n ^ (3 / 2) · P(τₖ = n) → 2 k / √(2π)` for
 fixed `k` along the `n` with the parity of `k`. The second is the numerical error at `n = 100`,
 `k = 10`. The third is the degenerate case `k = 0`, where `{τₖ = n}` is empty for `n ≥ 1`, and the
 last shows that the estimate is false without the parity condition.
@@ -37,57 +35,6 @@ namespace TauCeti.Examples.LocalLimitFirstHit
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
-/-- The Rademacher law on the line is carried by `1 + 2ℤ`. -/
-theorem rademacherMeasure_setOf_not_exists_eq_one_add_two_mul :
-    rademacherMeasure {x | ¬ ∃ j : ℤ, x = 1 + 2 * j} = 0 := by
-  refine ae_iff.1 ((ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
-    HasLaw.id.map_eq).mono fun x hx ↦ ?_)
-  rcases hx with hx | hx
-  · exact ⟨0, by simpa using hx⟩
-  · exact ⟨-1, hx.trans (by norm_num)⟩
-
-/-- The Rademacher law on the line is carried by no coset `b + hℤ` with `h > 2`. -/
-theorem rademacherMeasure_setOf_not_exists_eq_add_mul_ne_zero (b : ℝ) {h : ℝ} (hh : 2 < h) :
-    rademacherMeasure {x | ¬ ∃ j : ℤ, x = b + h * j} ≠ 0 := by
-  intro h0
-  have hmem (x : ℝ) (hx : rademacherMeasure {x} ≠ 0) : ∃ j : ℤ, x = b + h * j := by
-    by_contra hxj
-    exact hx (measure_mono_null (Set.singleton_subset_iff.2 hxj) h0)
-  obtain ⟨i, hi⟩ := hmem 1 (by simp)
-  obtain ⟨j, hj⟩ := hmem (-1) (by simp)
-  have hij : h * ((i - j : ℤ) : ℝ) = 2 := by push_cast; linarith
-  have hpos : (0 : ℝ) < ((i - j : ℤ) : ℝ) := by
-    by_contra! hle
-    nlinarith
-  have hone : (1 : ℝ) ≤ ((i - j : ℤ) : ℝ) := by exact_mod_cast Int.cast_pos.1 hpos
-  nlinarith
-
-/-- **The local limit theorem for the simple random walk**: uniformly over the integers `j` with the
-parity of `n`, `(√n / 2) · P(Sₙ = j) - g(j / √n) → 0`, where `g` is the density of `N(0, 1)`. -/
-theorem localLimit_simpleRandomWalk (h : IsSimpleRandomWalk P ξ) :
-    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℤ, 2 ∣ j - n →
-      |√(n : ℝ) / 2 * P.real {ω | ∑ i ∈ range n, ξ i ω = j} -
-        gaussianPDFReal 0 1 (j / √(n : ℝ))| ≤ ε := by
-  have := h.indep.isProbabilityMeasure
-  have hlaw := (h.hasLaw 0).intCast_of_signLaw
-  intro ε hε
-  filter_upwards [localLimit_lattice_real (fun i ω ↦ (ξ i ω : ℝ))
-    (h.indep.comp (fun _ ↦ (Int.cast : ℤ → ℝ)) fun _ ↦ .of_discrete)
-    (fun i ↦ (h.identDistrib i 0).comp .of_discrete) 1 2
-    (hlaw.map_eq ▸ rademacherMeasure_setOf_not_exists_eq_one_add_two_mul)
-    (fun b _ hh ↦ hlaw.map_eq ▸ rademacherMeasure_setOf_not_exists_eq_add_mul_ne_zero b hh) ε hε]
-    with n hn j ⟨i, hi⟩
-  obtain rfl : j = n + 2 * i := by linarith
-  have hn := hn i
-  rw [hlaw.integral_rademacherMeasure, hlaw.variance_rademacherMeasure] at hn
-  have hset : {ω | ∑ i ∈ range n, ξ i ω = n + 2 * i} =
-      {ω | ∑ i ∈ range n, (ξ i ω : ℝ) = n * 1 + 2 * i} := by
-    ext ω
-    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, mul_one]
-    exact_mod_cast Iff.rfl
-  rw [hset]
-  simpa using hn
-
 /-- For the simple random walk, uniformly over the `k` with the parity of `n`,
 `|(√n / 2) · n · P(τₖ = n) - k · g(-k / √n)| ≤ ε k`, where `g` is the density of `N(0, 1)`. For
 fixed `k`, `n ^ (3 / 2) · P(τₖ = n) → 2 k / √(2π)` along the `n` with `k + n` even. -/
@@ -100,18 +47,16 @@ example (h : IsSimpleRandomWalk P ξ) :
         P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, ξ i ω) ∧
           (k : ℤ) + ∑ i ∈ range n, ξ i ω = 0})
       (atTop ⊓ 𝓟 {n | 2 ∣ (k : ℤ) + n}) (𝓝 (2 * k / √(2 * Real.pi))) := by
-  have hloc : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℤ, ((2 : ℕ) : ℤ) ∣ j - n * 1 →
-      |√(n : ℝ) / (2 : ℕ) * P.real {ω | ∑ i ∈ range n, ξ i ω = j} -
-        gaussianPDFReal 0 1 ((j - 0) / √(n : ℝ))| ≤ ε := by
-    simpa using localLimit_simpleRandomWalk h
+  have hspan : (P.map (ξ 0)).HasMaximalSpan 1 2 := (h.hasLaw 0).map_eq ▸ hasMaximalSpan_signLaw
+  have hlaw := (h.hasLaw 0).intCast_of_signLaw
+  have hmean := hlaw.integral_rademacherMeasure
+  have hvar := hlaw.variance_rademacherMeasure
   refine ⟨?_, fun k ↦ ?_⟩
-  · simpa using h.indep.localLimit_firstHit_of_localLimit (h.identDistrib · 0)
-      (h.ae_neg_one_le 0) (b := 0) hloc
-  · simpa [gaussianPDFReal_zero_one, div_eq_mul_inv] using
-      h.indep.tendsto_mul_measureReal_firstHit_of_localLimit (h.identDistrib · 0)
-        (h.ae_neg_one_le 0) (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) (b := 0)
-        (y := 0) (by simp)
-        (contDiff_gaussianPDFReal 0 1 (n := 0)).continuous.continuousAt hloc k
+  · simpa [hmean, hvar] using h.indep.localLimit_firstHit_gaussianPDFReal (h.identDistrib · 0)
+      (h.ae_neg_one_le 0) hspan
+  · simpa [hvar, gaussianPDFReal_zero_one, div_eq_mul_inv] using
+      h.indep.tendsto_mul_sqrt_mul_measureReal_firstHit (h.identDistrib · 0) (h.ae_neg_one_le 0)
+        hspan hmean k
 
 /-- At `n = 100` and `k = 10` the error in the local limit theorem is at most `k / 2000`: the two
 terms are `50 · P(S₁₀₀ = -10) = 2.4237…` and `10 · g(-1) = 2.4197…`. -/

@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 public import Mathlib.Probability.Distributions.Uniform
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -14,7 +15,8 @@ import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 # The fair-sign law on the integers
 
 The integer Rademacher law `signLaw` assigns half the mass to each of `1` and `-1`.
-It is invariant under negation, and its image in the reals is `rademacherMeasure`.
+It is invariant under negation, its image in the reals is `rademacherMeasure`, and it has maximal
+span `2` on `1 + 2ℤ`.
 It is the image of the uniform law on the signs `ℤˣ`, and on a finite product the image of the
 uniform law on sign vectors is the product of copies of `signLaw`, or of `rademacherMeasure` in
 the reals.
@@ -70,6 +72,11 @@ theorem signLaw_map_neg : signLaw.map (fun x : ℤ ↦ -x) = signLaw := by
 /-- The integer fair-sign law is invariant under negation. -/
 instance : signLaw.IsNegInvariant :=
   ⟨by simpa only [Measure.neg_def] using signLaw_map_neg⟩
+
+/-- The integer fair-sign law has maximal span `2`, carried by the odd integers `1 + 2ℤ`. -/
+theorem hasMaximalSpan_signLaw : signLaw.HasMaximalSpan 1 2 := by
+  rw [signLaw, Measure.hasMaximalSpan_bernoulliMeasure_iff]
+  norm_num
 
 /-- Casting the integer fair-sign law to `ℝ` gives the Rademacher law. -/
 @[simp] theorem signLaw_map_intCast : signLaw.map (Int.cast : ℤ → ℝ) = rademacherMeasure := by

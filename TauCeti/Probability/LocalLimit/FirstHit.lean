@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
-public import TauCeti.Probability.LocalLimit.MaximalSpan.One
+public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import TauCeti.Probability.Distributions.Gaussian.Smooth
-import TauCeti.Probability.LocalLimit.Lattice
+import TauCeti.Probability.LocalLimit.RealLattice
 import TauCeti.Probability.RandomWalk.HittingTime
 
 /-!
@@ -28,11 +28,11 @@ for every `ε > 0`, all large `n` and all `k` with `d ∣ k + n c`. The error is
 so the estimate is informative both for fixed `k` and for `k` of the order of `a n`.
 
 The transfer does not depend on the norming `a`, the centering `b` or the function `g`. For steps of
-maximal span one the local limit theorem for `Sₙ` holds at the scale `√n` without any moment
-hypothesis, and so does the resulting estimate for `τₖ`. For centred steps of variance
-`σ² ∈ (0, ∞)` it gives `n ^ (3 / 2) · P(τₖ = n) → k / √(2πσ²)`. For `k = 1` and steps `ξ - 1`, with
-`ξ` the number of children in a critical Galton–Watson tree, `τ₁` has the law of the number of
-vertices of the tree.
+maximal span `d` on `c + dℤ` the local limit theorem for `Sₙ` holds at the scale `√n` without any
+moment hypothesis, and so does the resulting estimate for `τₖ`. For centred steps of variance
+`σ² ∈ (0, ∞)` it gives `n ^ (3 / 2) · P(τₖ = n) → d k / √(2πσ²)` along the `n` with
+`d ∣ k + n c`. For `k = 1` and steps `ξ - 1`, with `ξ` the number of children in a critical
+Galton–Watson tree, `τ₁` has the law of the number of vertices of the tree.
 
 In all statements `{τₖ = n}` is written out as the event that `k + S_s > 0` for all `s < n` and
 `k + Sₙ = 0`. The two events agree almost surely, since almost surely the walk does not jump over
@@ -49,7 +49,7 @@ In all statements `{τₖ = n}` is written out as the event that `k + S_s > 0` f
   point `k`, `n · a n · P(τₖ = n) → d k g(-y)`, where `y` is the limit of `b n / a n`.
 * `ProbabilityTheory.iIndepFun.localLimit_firstHit_gaussianPDFReal` and
   `ProbabilityTheory.iIndepFun.tendsto_mul_sqrt_mul_measureReal_firstHit`: the first and the third
-  statement at the scale `√n`, for steps of maximal span one.
+  statement at the scale `√n`, for steps of maximal span `d` on `c + dℤ`.
 
 ## References
 
@@ -196,47 +196,59 @@ theorem tendsto_mul_measureReal_firstHit_of_localLimit (hindep : iIndepFun Y P)
 
 end Transfer
 
+/-- The local limit theorem for integer laws of maximal span `d` on `c + dℤ`, stated at the integers
+`j` with `d ∣ j - n c`, the form in which the transfer to first passage times takes it. -/
+private theorem localLimit_of_hasMaximalSpan (hindep : iIndepFun Y P)
+    (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hspan : (P.map (Y 0)).HasMaximalSpan c d) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℤ, (d : ℤ) ∣ j - n * c →
+      |√(n : ℝ) / d * P.real {ω | ∑ i ∈ range n, Y i ω = j} -
+        gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal
+          ((j - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
+  intro ε hε
+  filter_upwards [TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan Y hindep hident hspan
+    ε hε] with n hn j ⟨i, hi⟩
+  obtain rfl : j = n * c + d * i := by linarith
+  simpa using hn i
+
 /-- **The local limit theorem for first passage times at the scale `√n`.** Let `Y i` be independent
 identically distributed integer random variables with `Y 0 ≥ -1` almost surely, whose law has
-maximal span one, and let `m` and `σ²` be the mean and the variance of `Y 0`. Let `τₖ` be the first
-time at which the walk `k + Y 0 + ⋯` is at `0`, and `g` the density of `N(0, σ²)`. Then for every
-`ε > 0`, for all large `n` and all `k : ℕ`,
-`|√n · n · P(τₖ = n) - k · g((-k - n m) / √n)| ≤ ε k`. No moment is assumed: if `Y 0` is not square
-integrable, then `σ² = 0` by the convention of `variance`, and `g = 0`. -/
+maximal span `d` on `c + dℤ`, and let `m` and `σ²` be the mean and the variance of `Y 0`. Let `τₖ`
+be the first time at which the walk `k + Y 0 + ⋯` is at `0`, and `g` the density of `N(0, σ²)`. Then
+for every `ε > 0`, for all large `n` and all `k : ℕ` with `d ∣ k + n c`,
+`|(√n / d) · n · P(τₖ = n) - k · g((-k - n m) / √n)| ≤ ε k`. No moment is assumed: if `Y 0` is not
+square integrable, then `σ² = 0` by the convention of `variance`, and `g = 0`. For maximal span one,
+take `c = 0` and `d = 1`. -/
 theorem localLimit_firstHit_gaussianPDFReal (hindep : iIndepFun Y P)
     (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hstep : ∀ᵐ ω ∂P, -1 ≤ Y 0 ω)
-    (hspan : (P.map (Y 0)).HasMaximalSpanOne) :
-    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ,
-      |√(n : ℝ) * n * P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
+    (hspan : (P.map (Y 0)).HasMaximalSpan c d) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, (d : ℤ) ∣ k + n * c →
+      |√(n : ℝ) / d * n * P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
           (k : ℤ) + ∑ i ∈ range n, Y i ω = 0} -
         k * gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal
-          ((-k - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε * k := by
-  have := hindep.isProbabilityMeasure
-  have hloc := TauCeti.Probability.localLimit_lattice Y hindep hident hspan
-  simpa using hindep.localLimit_firstHit_of_localLimit (c := 0) (d := 1) hident hstep
-    (by simpa using hloc)
+          ((-k - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε * k :=
+  hindep.localLimit_firstHit_of_localLimit hident hstep
+    (hindep.localLimit_of_hasMaximalSpan hident hspan)
 
 /-- **First passage times of a centred left-continuous walk.** Let `Y i` be independent identically
 distributed integer random variables with mean `0` and `Y 0 ≥ -1` almost surely, whose law has
-maximal span one, and let `τₖ` be the first time at which the walk `k + Y 0 + ⋯` is at `0`. Then
-`n · √n · P(τₖ = n) → k g(0)`, where `g` is the density of `N(0, σ²)` and `σ²` the variance of
-`Y 0`. No moment is assumed: if `Y 0` is not square integrable, then `σ² = 0` by the convention of
-`variance`, `g = 0` and the limit is `0`; the condition on the mean then holds also when `Y 0` is
-not integrable, by the convention of the integral. -/
+maximal span `d` on `c + dℤ`, and let `τₖ` be the first time at which the walk `k + Y 0 + ⋯` is at
+`0`. Then `n · √n · P(τₖ = n) → d k g(0)` along the `n` with `d ∣ k + n c`, where `g` is the density
+of `N(0, σ²)` and `σ²` the variance of `Y 0`. No moment is assumed: if `Y 0` is not square
+integrable, then `σ² = 0` by the convention of `variance`, `g = 0` and the limit is `0`; the
+condition on the mean then holds also when `Y 0` is not integrable, by the convention of the
+integral. The statement is vacuous if only finitely many `n` satisfy `d ∣ k + n c`. -/
 theorem tendsto_mul_sqrt_mul_measureReal_firstHit (hindep : iIndepFun Y P)
     (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hstep : ∀ᵐ ω ∂P, -1 ≤ Y 0 ω)
-    (hspan : (P.map (Y 0)).HasMaximalSpanOne) (hmean : P[fun ω ↦ (Y 0 ω : ℝ)] = 0) (k : ℕ) :
+    (hspan : (P.map (Y 0)).HasMaximalSpan c d) (hmean : P[fun ω ↦ (Y 0 ω : ℝ)] = 0) (k : ℕ) :
     Tendsto (fun n : ℕ ↦ n * √(n : ℝ) *
         P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
           (k : ℤ) + ∑ i ∈ range n, Y i ω = 0})
-      atTop (𝓝 (k * gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal 0)) := by
-  have := hindep.isProbabilityMeasure
-  have hloc := TauCeti.Probability.localLimit_lattice Y hindep hident hspan
+      (atTop ⊓ 𝓟 {n | (d : ℤ) ∣ k + n * c})
+      (𝓝 (d * k * gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal 0)) := by
+  have hloc := hindep.localLimit_of_hasMaximalSpan hident hspan
   simp only [hmean, mul_zero] at hloc
-  generalize (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal = v at hloc ⊢
-  simpa using hindep.tendsto_mul_measureReal_firstHit_of_localLimit (c := 0) (d := 1) hident hstep
+  simpa using hindep.tendsto_mul_measureReal_firstHit_of_localLimit hident hstep
     (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) (b := 0) (y := 0) (by simp)
-    (TauCeti.Probability.contDiff_gaussianPDFReal 0 _ (n := 0)).continuous.continuousAt
-    (by simpa using hloc) k
+    (TauCeti.Probability.contDiff_gaussianPDFReal 0 _ (n := 0)).continuous.continuousAt hloc k
 
 end ProbabilityTheory.iIndepFun

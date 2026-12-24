@@ -106,7 +106,7 @@ theorem IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq
       rw [hsum _ (by omega), Nat.sub_sub_self hjn, hn] at this
       omega
   rw [hE, hZ]
-  exact natCast_mul_measure_firstHit_eq hY.indep (hY.identDistrib · 0) hY.ae_neg_one_le k n
+  exact natCast_mul_measure_firstHit_eq hY.indep (hY.identDistrib · 0) (hY.ae_neg_one_le 0) k n
 
 /-- `m` times the probability that the walk is positive at times `1, ..., m` and ends at
 `m - 2 * j` is `(m - 2 * j) * C(m, j) / 2 ^ m`, with truncated subtraction in `ℕ`: for `m < 2 * j`
