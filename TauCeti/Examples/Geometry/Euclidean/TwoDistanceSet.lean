@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.Geometry.Euclidean.TwoDistanceSet
 import TauCeti.Analysis.InnerProductSpace.RegularSimplex
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Data.Set.PowersetCard
 
 /-!
 # Examples of two-distance sets
@@ -103,8 +105,9 @@ example : dist (ZMod.stdAddChar (1 : ZMod 5)) (ZMod.stdAddChar (0 : ZMod 5)) =
       2 * Real.sin (Real.pi / 5) ∧
     dist (ZMod.stdAddChar (2 : ZMod 5)) (ZMod.stdAddChar (0 : ZMod 5)) =
       2 * Real.sin (2 * Real.pi / 5) :=
-  ⟨by rw [ZMod.dist_stdAddChar, sub_zero, show (1 : ZMod 5).val = 1 from rfl]; simp,
-    by rw [ZMod.dist_stdAddChar, sub_zero, show (2 : ZMod 5).val = 2 from rfl]; simp [mul_comm]⟩
+  ⟨by rw [ZMod.dist_stdAddChar, sub_zero, ZMod.val_one'' (by decide : 5 ≠ 1)]; simp,
+    by rw [ZMod.dist_stdAddChar, sub_zero, ZMod.val_ofNat_of_lt (by decide : 2 < 5)]
+       simp [mul_comm]⟩
 
 -- Blokhuis's bound applies to the pentagon, and reads `5 ≤ C(4, 2) = 6`.
 example : #pentagon ≤ (finrank ℝ ℂ + 2).choose 2 ∧ (finrank ℝ ℂ + 2).choose 2 = 6 :=
@@ -126,12 +129,8 @@ theorem indicatorPoint_apply [DecidableEq ι] (s : Finset ι) (i : ι) :
     indicatorPoint s i = if i ∈ s then 1 else 0 := by
   simp [indicatorPoint, Set.indicator_apply]
 
-theorem indicatorPoint_injective : Function.Injective (indicatorPoint (ι := ι)) := by
-  classical
-  intro s t h
-  ext i
-  have := congr($h i)
-  by_cases hs : i ∈ s <;> by_cases ht : i ∈ t <;> simp [hs, ht] at this ⊢
+theorem indicatorPoint_injective : Function.Injective (indicatorPoint (ι := ι)) :=
+  fun _ _ h ↦ coe_injective (Set.indicator_one_inj ℝ (WithLp.toLp_injective 2 h))
 
 variable [Fintype ι]
 
@@ -139,7 +138,8 @@ variable [Fintype ι]
 @[simp]
 theorem inner_indicatorPoint [DecidableEq ι] (s t : Finset ι) :
     ⟪indicatorPoint s, indicatorPoint t⟫ = #(s ∩ t) := by
-  simp [PiLp.inner_apply, ← ite_and, ← mem_inter]
+  rw [indicatorPoint, indicatorPoint, EuclideanSpace.inner_toLp_toLp, star_trivial,
+    Matrix.indicator_one_dotProduct_indicator_one, inter_comm]
 
 /-- The squared distance of two indicator points is `#s + #t - 2 #(s ∩ t)`. -/
 theorem dist_indicatorPoint_sq [DecidableEq ι] (s t : Finset ι) :
@@ -165,8 +165,9 @@ theorem dist_indicatorPoint_eq_sqrt_two (hs : #s = 2) (ht : #t = 2) (hne : s ≠
     (hst : ¬Disjoint s t) : dist (indicatorPoint s) (indicatorPoint t) = √2 := by
   classical
   have h1 : 0 < #(s ∩ t) := card_pos.mpr (not_disjoint_iff_nonempty_inter.mp hst)
-  have h2 : #(s ∩ t) < #s := card_lt_card <| inter_subset_left.ssubset_of_ne fun h ↦
-    hne (eq_of_subset_of_card_le (inter_eq_left.mp h) (by omega))
+  have h2 : #(s ∩ t) < 2 := Set.powersetCard.card_inter_lt_of_ne
+    (s := ⟨s, Set.powersetCard.mem_iff.mpr hs⟩) (t := ⟨t, Set.powersetCard.mem_iff.mpr ht⟩)
+    fun h ↦ hne (congrArg Subtype.val h)
   have h3 : #(s ∩ t) = 1 := by omega
   refine (sq_eq_sq₀ dist_nonneg (Real.sqrt_nonneg 2)).mp ?_
   rw [dist_indicatorPoint_sq, hs, ht, h3, Real.sq_sqrt two_pos.le]
