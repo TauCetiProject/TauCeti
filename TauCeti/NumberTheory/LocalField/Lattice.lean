@@ -132,19 +132,10 @@ theorem _root_.Module.Basis.isOpen_span_range {ι : Type*} (b : Basis ι E V) :
 /-- **A submodule is open in its span**, for the subspace topology on the `E`-span of an
 `𝒪[E]`-submodule of `V`. -/
 theorem isOpen_preimage_val_span (M : Submodule 𝒪[E] V) :
-    IsOpen ((↑) ⁻¹' (M : Set V) : Set (span E (M : Set V))) := by
-  -- the sum of `M` and a complement of its span is open in `V`
-  obtain ⟨W, hW⟩ := (span E (M : Set V)).exists_isCompl
-  have hopen : IsOpen ((M ⊔ W.restrictScalars 𝒪[E] : Submodule 𝒪[E] V) : Set V) := by
-    refine isOpen_of_span_eq_top (eq_top_iff.2 (hW.sup_eq_top.ge.trans (sup_le ?_ ?_)))
-    · exact span_mono (le_sup_left (a := M))
-    · exact fun w hw ↦ subset_span (mem_sup_right hw)
-  convert hopen.preimage continuous_subtypeVal using 1
-  refine Subset.antisymm (preimage_mono (le_sup_left (a := M))) fun x hx ↦ ?_
-  obtain ⟨m, hm, w, hw, h⟩ := mem_sup.1 hx
-  have hw0 : w = 0 := disjoint_def.1 hW.disjoint w
-    (add_sub_cancel_left m w ▸ h ▸ sub_mem x.property (subset_span hm)) hw
-  simpa [← h, hw0] using hm
+    IsOpen ((↑) ⁻¹' (M : Set V) : Set (span E (M : Set V))) :=
+  -- the preimage is by definition the underlying set of this inverse image submodule
+  isOpen_of_span_eq_top (M := M.comap ((span E (M : Set V)).subtype.restrictScalars 𝒪[E]))
+    span_span_coe_preimage
 
 variable (L : Submodule 𝒪[E] V) [IsFullLattice E L]
 
