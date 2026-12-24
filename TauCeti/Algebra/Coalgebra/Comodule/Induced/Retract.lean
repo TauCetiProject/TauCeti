@@ -8,11 +8,9 @@ module
 public import TauCeti.Algebra.Bialgebra.IdempotentKernel
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
-import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
-import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Cover
 import TauCeti.Algebra.Coalgebra.Hom.Section
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
 # Retracts of corestricted comodules
@@ -188,39 +186,22 @@ theorem exists_retract_corestrict [Module.Projective R C] (f : C →ₗc[R] D) (
   let I := Comodule.induced f M
   let _ : Comodule R D I := Comodule.Corestrict f
   let s : Comodule.Hom R D M I := Comodule.inducedSection hl hr hc
-  -- A finite subcomodule of the induced comodule that contains the image of the section.
-  obtain ⟨N, hN, hMN⟩ := Subcomodule.exists_finite_subcomodule_of_fg (R := R) (C := C)
+  -- A finite comodule that covers the image of the section in the induced comodule.
+  obtain ⟨Y, k, hk, hsk⟩ := Comodule.exists_fgComoduleCat_injective_hom.{u, v, _, x} (C := C)
     (LinearMap.range s.toLinearMap) (Submodule.fg_range s.toLinearMap)
-  -- The type of elements of `N` is by definition that of the underlying submodule.
-  have : Module.Finite R N := hN
-  let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
-  -- Transport it to the universe of `M`.
-  have : Small.{max u x} R := small_max.{x} R
-  have : Small.{max u x} N := Module.Finite.small R N
-  let t : N ≃ₗ[R] Shrink.{max u x} N := (Shrink.linearEquiv R N).symm
-  let _ := Comodule.Transport (C := C) t
-  let Y : FGComoduleCat.{u, v, max u x} R C := ⟨ComoduleCat.transport R C t, Module.Finite.equiv t⟩
-  let _ : Comodule R D N := Comodule.Corestrict f
   let _ : Comodule R D Y := Comodule.Corestrict (M := Y) f
   have : Module.Flat R D := .of_retract j f (comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
-  -- The section factors through `N`.
-  have hs (m : M) : s m ∈ LinearMap.range
-      (Comodule.corestrictHom f (Subcomodule.subtype N)).toLinearMap :=
-    ⟨⟨_, hMN ⟨m, rfl⟩⟩, Subcomodule.subtype_apply ..⟩
-  let s' : Comodule.Hom R D M N :=
-    s.codRestrictOfInjective (Comodule.corestrictHom f (Subcomodule.subtype N))
-      (Subcomodule.subtype_injective _) hs
-  have hs' (m : M) : Subcomodule.subtype N (s' m) = s m :=
-    s.codRestrictOfInjective_comp_apply (Comodule.corestrictHom f (Subcomodule.subtype N))
-      (Subcomodule.subtype_injective _) hs m
-  let i := (Comodule.corestrictHom (N := Y) f (Comodule.transportToHom t)).comp s'
-  let p : Comodule.Hom R D Y M := (Comodule.inducedEval f).comp
-    (Comodule.corestrictHom (M := Y) f ((Subcomodule.subtype N).comp (Comodule.transportInvHom t)))
+  -- The section factors through `Y`.
+  have hs (m : M) : s m ∈ LinearMap.range (Comodule.corestrictHom (M := Y) f k).toLinearMap :=
+    hsk ⟨m, rfl⟩
+  let i : Comodule.Hom R D M Y :=
+    s.codRestrictOfInjective (Comodule.corestrictHom (M := Y) f k) hk hs
+  let p : Comodule.Hom R D Y M :=
+    (Comodule.inducedEval f).comp (Comodule.corestrictHom (M := Y) f k)
   have hpi (m : M) : p (i m) = m := by
-    dsimp only [p, i]
-    simp only [Comodule.Hom.comp_apply, Comodule.corestrictHom_apply,
-      Comodule.transportToHom_apply, Comodule.transportInvHom_apply, t.symm_apply_apply]
-    rw [hs']
+    have hi : Comodule.corestrictHom (M := Y) f k (i m) = s m :=
+      s.codRestrictOfInjective_comp_apply (Comodule.corestrictHom (M := Y) f k) hk hs m
+    rw [Comodule.Hom.comp_apply, hi]
     exact Comodule.inducedEval_inducedSection hl hr hc m
   refine ⟨Y, ⟨⟨ObjectProperty.homMk i, ObjectProperty.homMk p, ?_⟩⟩⟩
   refine ObjectProperty.hom_ext _ (ComoduleCat.hom_ext _ _ fun m ↦ ?_)
