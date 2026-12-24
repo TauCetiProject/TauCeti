@@ -12,38 +12,49 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 /-!
 # Gaussian binomials at roots of cyclotomic polynomials
 
-At a root `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring, the Gaussian binomial
-coefficients `[n k]_ζ` with `0 < k < n` vanish. The proof computes at the root of `Φ_n` in the
-domain `ℤ[X]/(Φ_n)`, which is a primitive `n`-th root of unity, and specializes to `ζ`.
+At a root `ζ` of the cyclotomic polynomial `Φ_l` in any commutative ring, the Gaussian binomial
+coefficient `[n k]_ζ` vanishes when `l` divides `n` but not `k`; in particular `[l k]_ζ = 0` for
+`0 < k < l`. The proof computes at the root of `Φ_l` in the domain `ℤ[X]/(Φ_l)`, which is a
+primitive `l`-th root of unity for `l ≠ 0`, and specializes to `ζ`.
+
+The analogue for the symmetric quantum binomials over a field is
+`TauCeti.quantumBinomial_eq_zero_of_dvd_of_not_dvd`.
 
 ## Main results
 
-* `TauCeti.gaussianBinomial_eq_zero_of_isRoot_cyclotomic`: `[n k]_ζ = 0` for `0 < k < n` at a root
-  `ζ` of `Φ_n`.
+* `TauCeti.gaussianBinomial_eq_zero_of_isRoot_cyclotomic`: `[n k]_ζ = 0` for `l ∣ n` and `¬ l ∣ k`
+  at a root `ζ` of `Φ_l`.
 -/
 
 public section
 
-open Finset Polynomial
+open Polynomial
 
 namespace TauCeti
 
-/-- At a root `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring, `[n k]_ζ = 0` for
-`0 < k < n`. In a domain every primitive `n`-th root of unity is such a root
-(`IsPrimitiveRoot.isRoot_cyclotomic`). -/
-theorem gaussianBinomial_eq_zero_of_isRoot_cyclotomic {R : Type*} [CommRing R] {ζ : R} {n k : ℕ}
-    (hζ : (cyclotomic n R).IsRoot ζ) (hk : k ≠ 0) (hkn : k < n) : gaussianBinomial ζ n k = 0 := by
-  have : NeZero n := ⟨by omega⟩
-  -- In the domain `ℤ[X]/(Φ_n)` the root `z` of `Φ_n` is primitive, so `(z; z)_k ≠ 0`.
-  have hz := isPrimitiveRoot_root_adjoinRoot_cyclotomic_int (n := n)
-  have h := gaussianBinomial_mul_qPochhammer (AdjoinRoot.root (cyclotomic n ℤ)) n k
-  rw [prod_eq_zero (mem_range.2 (Nat.pos_of_ne_zero hk)) (by simp [hz.pow_eq_one])] at h
-  have h0 := (mul_eq_zero.1 h).resolve_right fun h0 ↦ by
-    obtain ⟨i, hi, hi1⟩ := qPochhammer_eq_zero_iff.1 h0
-    exact hz.pow_ne_one_of_pos_of_lt i.succ_ne_zero (by have := hi; omega) (by rwa [pow_succ'])
+/-- At a root `ζ` of the cyclotomic polynomial `Φ_l` in any commutative ring, `[n k]_ζ = 0` when
+`l` divides `n` but not `k`. In a domain every primitive `l`-th root of unity with `l > 0` is such a
+root (`IsPrimitiveRoot.isRoot_cyclotomic`). -/
+theorem gaussianBinomial_eq_zero_of_isRoot_cyclotomic {R : Type*} [CommRing R] {ζ : R} {l n k : ℕ}
+    (hζ : (cyclotomic l R).IsRoot ζ) (hn : l ∣ n) (hk : ¬ l ∣ k) : gaussianBinomial ζ n k = 0 := by
+  rcases eq_or_ne l 0 with rfl | hl
+  · exact gaussianBinomial_eq_zero_of_lt ζ (by simp_all [Nat.pos_iff_ne_zero])
+  have : NeZero l := ⟨hl⟩
+  -- The root `z` of `Φ_l` in the domain `ℤ[X]/(Φ_l)` is primitive, so `1 - z ^ k ≠ 0`.
+  have hz := isPrimitiveRoot_root_adjoinRoot_cyclotomic_int (n := l)
+  have h : gaussianBinomial (AdjoinRoot.root (cyclotomic l ℤ)) n k = 0 := by
+    induction k with
+    | zero => exact absurd (dvd_zero l) hk
+    | succ k ih =>
+      refine (mul_eq_zero.1 ?_).resolve_left
+        (sub_ne_zero_of_ne fun h ↦ hk ((hz.pow_eq_one_iff_dvd _).1 h.symm))
+      rw [gaussianBinomial_succ_right_eq]
+      by_cases hlk : l ∣ k
+      · rw [(hz.pow_eq_one_iff_dvd _).2 (Nat.dvd_sub hn hlk), sub_self, zero_mul]
+      · rw [ih hlk, mul_zero]
   -- Specialize along `z ↦ ζ`.
-  have hζ' : (cyclotomic n ℤ).eval₂ (Int.castRingHom R) ζ = 0 := by
+  have hζ' : (cyclotomic l ℤ).eval₂ (Int.castRingHom R) ζ = 0 := by
     rw [eval₂_eq_eval_map, map_cyclotomic, hζ.eq_zero]
-  simpa using congrArg (AdjoinRoot.lift (Int.castRingHom R) ζ hζ') h0
+  simpa using congrArg (AdjoinRoot.lift (Int.castRingHom R) ζ hζ') h
 
 end TauCeti

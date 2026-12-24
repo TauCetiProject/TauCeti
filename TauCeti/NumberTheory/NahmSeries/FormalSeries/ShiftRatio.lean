@@ -363,7 +363,8 @@ theorem one_sub_nahmShiftRatio_nsmul_single [DecidableEq ι] {m : ℕ}
   -- At a root of `Φ_m` only the first and the last term of the sum survive.
   have h := sum_gaussianBinomial_mul_nahmShiftRatio hA q j (m + 1)
   rw [Finset.sum_range_succ, Finset.sum_range_succ', Finset.sum_eq_zero fun k hk ↦ by
-    rw [gaussianBinomial_eq_zero_of_isRoot_cyclotomic hq k.succ_ne_zero (by simpa using hk),
+    rw [gaussianBinomial_eq_zero_of_isRoot_cyclotomic hq dvd_rfl
+        (Nat.not_dvd_of_pos_of_lt k.succ_pos (by simpa using hk)),
       zero_mul, map_zero, zero_mul, zero_mul], hsign, gaussianBinomial_self] at h
   rw [← h]
   simp
