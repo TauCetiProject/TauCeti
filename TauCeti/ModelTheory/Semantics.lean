@@ -49,6 +49,12 @@ as realization at some tuple.
 
 `FirstOrder.Language.Sentence.realize_ex_bdEqual_self_iff` says that a sentence `∃ x, t = t`,
 such as `∃ x, x = x`, holds exactly in the nonempty structures.
+
+`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` transfers finite
+satisfiability: if every formula true at a tuple `a` is true at a tuple `b`, then finitely many
+formulas in further variables that have a common solution over `a` have one over `b`. This is how
+partial types with parameters move along elementary embeddings and along embeddings of
+substructures into models of a theory with quantifier elimination.
 -/
 
 public section
@@ -193,6 +199,16 @@ the nonempty structures. The case `t = x` is the sentence `∃ x, x = x`. -/
 theorem Sentence.realize_ex_bdEqual_self_iff {L : Language} {M : Type*} [L.Structure M]
     (t : L.Term (Empty ⊕ Fin 1)) : M ⊨ (∃' (t =' t) : L.Sentence) ↔ Nonempty M := by
   simp [Sentence.Realize, Formula.Realize]
+
+/-- If every formula true at `a : α → M` is true at `b : α → N`, then every finite set of formulas
+in the further variables `γ` that is realized together over `a` is realized together over `b`. -/
+theorem Formula.exists_forall_realize_of_forall_realize_imp {L : Language} {α γ M N : Type*}
+    [L.Structure M] [L.Structure N] [Finite γ] {a : α → M} {b : α → N}
+    (hab : ∀ φ : L.Formula α, φ.Realize a → φ.Realize b) (s : Finset (L.Formula (α ⊕ γ)))
+    (hs : ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x)) :
+    ∃ y : γ → N, ∀ φ ∈ s, φ.Realize (Sum.elim b y) := by
+  -- Apply `hab` to the existential closure of the conjunction of `s`.
+  simpa using hab ((Formula.iInf fun φ : s => (φ : L.Formula (α ⊕ γ))).iExs γ) (by simpa using hs)
 
 end Language
 
