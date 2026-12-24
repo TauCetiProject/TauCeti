@@ -39,7 +39,7 @@ a compact manifold without boundary (`TauCeti.SmoothCollar.isManifold_double`). 
 diffeomorphism is the inverse of the inclusion of the interior of `W` into `N`, followed by the
 first inclusion of that interior into `D(W)`. Both are injective local diffeomorphisms: the
 first by the inverse function theorem on the interior
-(`ContMDiff.isLocalDiffeomorph_comp_subtypeVal_interior`), since the inclusion of `W` into
+(`ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior`), since the inclusion of `W` into
 `N` has invertible derivatives (`TauCeti.isInvertible_mfderiv_subtypeVal_scalarRegularSublevel`),
 the second by `TauCeti.SmoothCollar.isLocalDiffeomorph_double_inl_interior`. A point of `N` is added
 to `K` so that the interior of `W` is nonempty, as the inverse of an injective local
@@ -101,7 +101,7 @@ theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace {K : Set N}
   let ι : (𝓡∂ (n + 1)).interior {x | f x ≤ c} → N := fun x ↦ x.val.val
   have hι : IsLocalDiffeomorph (𝓡 (n + 1)) I ∞ ι :=
     (contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm f.contMDiff
-      ).isLocalDiffeomorph_comp_subtypeVal_interior hm fun x _ ↦
+      ).contMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior hm fun x _ ↦
         isInvertible_mfderiv_subtypeVal_scalarRegularSublevel (f.contMDiff.of_le hm) hreg hn x
   obtain ⟨x₀, hx₀⟩ := htne hN
   have hx₀c : f x₀ < c := hKc (mem_union_right _ hx₀)
