@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Periodic
 public import TauCeti.AlgebraicTopology.CyclicCategory.Basic
-public import TauCeti.Data.Int.Range
+public import TauCeti.Data.Int.Periodic
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
 import TauCeti.AlgebraicTopology.CyclicCategory.Relations
 import TauCeti.AlgebraicTopology.CyclicCategory.Factorization
@@ -25,15 +24,14 @@ the tuple `(y₀, …, yₘ)` with
 yⱼ = ∏ xᵢ   over f (j - 1) < i ≤ f j, in increasing order of i,
 ```
 
-where `x` is extended to a function on `ℤ` of period `n + 1`. This is a contravariant action, and it
-depends only on the image of `f` in Connes' cyclic category `Λ`. The coface maps act by the
-Hochschild faces, the codegeneracy maps insert `1`, and the cyclic operator rotates. So the
-simplicial and cyclic identities of the cyclic bar construction all follow from the functoriality of
-this one formula.
+where `x` is extended to a function on `ℤ` of period `n + 1` (`TauCeti.periodicExtension`). This is
+a contravariant action, and it depends only on the image of `f` in Connes' cyclic category `Λ`. The
+coface maps act by the Hochschild faces, the codegeneracy maps insert `1`, and the cyclic operator
+rotates. So the simplicial and cyclic identities of the cyclic bar construction all follow from the
+functoriality of this one formula.
 
 ## Main definitions
 
-* `TauCeti.ParacyclicCategory.periodicExtension x`: the periodic extension of a tuple to `ℤ`.
 * `TauCeti.ParacyclicCategory.barMap f x`: the action of `f` on the tuple `x`.
 
 ## Main results
@@ -65,49 +63,6 @@ namespace TauCeti.ParacyclicCategory
 
 variable {M N : Type*} {n : ℕ} {a b c : ParacyclicCategory}
 
-/-- The extension of a tuple `(x₀, …, xₙ)` to a function on `ℤ` of period `n + 1`. -/
-def periodicExtension (x : Fin (n + 1) → M) (i : ℤ) : M :=
-  x (Int.divModEquiv (n + 1) i).2
-
-/-- The periodic extension takes the value `x r` at `r + q (n + 1)`. -/
-@[simp]
-lemma periodicExtension_add_mul (x : Fin (n + 1) → M) (r : Fin (n + 1)) (q : ℤ) :
-    periodicExtension x ((r : ℕ) + q * ((n : ℤ) + 1)) = x r := by
-  have h := (Int.divModEquiv (n + 1)).apply_symm_apply (q, r)
-  rw [Int.divModEquiv_symm_apply, add_comm (_ * _), Nat.cast_succ] at h
-  rw [periodicExtension, h]
-
-/-- The periodic extension agrees with `x` on `0, …, n`. -/
-@[simp]
-lemma periodicExtension_natCast (x : Fin (n + 1) → M) (r : Fin (n + 1)) :
-    periodicExtension x (r : ℕ) = x r := by
-  simpa using periodicExtension_add_mul x r 0
-
-/-- The entry before `x₀` in the periodic extension is `xₙ`. -/
-@[simp]
-lemma periodicExtension_neg_one (x : Fin (n + 1) → M) :
-    periodicExtension x (-1) = x (Fin.last n) := by
-  simpa using periodicExtension_add_mul x (Fin.last n) (-1)
-
-/-- Every integer is `r + q (n + 1)` with `0 ≤ r ≤ n`. -/
-private lemma exists_eq_add_mul (n : ℕ) (i : ℤ) :
-    ∃ (r : Fin (n + 1)) (q : ℤ), i = (r : ℕ) + q * ((n : ℤ) + 1) := by
-  refine ⟨(Int.divModEquiv (n + 1) i).2, (Int.divModEquiv (n + 1) i).1, ?_⟩
-  have h := (Int.divModEquiv (n + 1)).symm_apply_apply i
-  rw [Int.divModEquiv_symm_apply, add_comm] at h
-  exact_mod_cast h.symm
-
-/-- The periodic extension has period `n + 1`. -/
-lemma periodic_periodicExtension (x : Fin (n + 1) → M) :
-    Function.Periodic (periodicExtension x) ((n : ℤ) + 1) := by
-  intro i
-  obtain ⟨r, q, rfl⟩ := exists_eq_add_mul n i
-  rw [add_assoc, ← add_one_mul, periodicExtension_add_mul, periodicExtension_add_mul]
-
-/-- Applying a map to every entry commutes with the periodic extension. -/
-lemma comp_periodicExtension (φ : M → N) (x : Fin (n + 1) → M) :
-    φ ∘ periodicExtension x = periodicExtension (φ ∘ x) := (rfl)
-
 section Monoid
 
 variable [Monoid M] [Monoid N]
@@ -136,35 +91,34 @@ private lemma barMap_apply_of_eq {f : a ⟶ b} {j : Fin (a.len + 1)} {u v : ℤ}
 private lemma barMap_apply_of_eq_natCast {f : a ⟶ b} {j : Fin (a.len + 1)} {l : Fin (b.len + 1)}
     (h₁ : f ((j : ℕ) - 1) = (l : ℕ) - 1) (h₂ : f (j : ℕ) = (l : ℕ)) (x : Fin (b.len + 1) → M) :
     barMap f x j = x l := by
-  rw [barMap_apply_of_eq h₁ h₂, sub_add_cancel, Int.range_add_one_right, List.map_singleton,
+  rw [barMap_apply_of_eq h₁ h₂, sub_add_cancel, Int.range_succ_singleton, List.map_singleton,
     List.prod_singleton, periodicExtension_natCast]
-
-/-- Translating a window by a multiple of the period does not change the product over it. -/
-private lemma prod_map_range_add_mul (x : Fin (n + 1) → M) (u v q : ℤ) :
-    ((Int.range (u + q * ((n : ℤ) + 1) + 1) (v + q * ((n : ℤ) + 1) + 1)).map
-      (periodicExtension x)).prod =
-      ((Int.range (u + 1) (v + 1)).map (periodicExtension x)).prod := by
-  rw [add_right_comm u, add_right_comm v, ← Int.map_add_right_range, List.map_map]
-  exact congrArg List.prod
-    (List.map_congr_left fun i _ ↦ (periodic_periodicExtension x).int_mul q i)
 
 /-- The formula defining `barMap f x` holds for the periodic extension at every integer. -/
 lemma periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i : ℤ) :
     periodicExtension (barMap f x) i =
       ((Int.range (f (i - 1) + 1) (f i + 1)).map (periodicExtension x)).prod := by
-  obtain ⟨r, q, rfl⟩ := exists_eq_add_mul a.len i
-  rw [periodicExtension_add_mul, barMap_apply, map_add_mul_len, add_sub_right_comm,
-    map_add_mul_len, prod_map_range_add_mul]
+  -- The right hand side is periodic in `i`, and agrees with `barMap f x` on `0, …, m`.
+  have h : Function.Periodic
+      (fun i ↦ ((Int.range (f (i - 1) + 1) (f i + 1)).map (periodicExtension x)).prod)
+      ((a.len + 1 : ℕ) : ℤ) := fun i ↦ by
+    have hf (i : ℤ) : f (i + ((a.len + 1 : ℕ) : ℤ)) = f i + ((b.len + 1 : ℕ) : ℤ) := by
+      simpa using map_add_mul_len f i 1
+    simp only [add_sub_right_comm i, hf, add_right_comm _ _ (1 : ℤ),
+      (periodic_periodicExtension x).map_range_add_add]
+  exact (congrArg (periodicExtension · i) (funext (barMap_apply f x))).trans
+    (congrFun (periodicExtension_comp_natCast h) i)
 
 /-- The products over the windows of `barMap f x` telescope. -/
 lemma prod_map_range_periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i j : ℤ) :
     ((Int.range (i + 1) (j + 1)).map (periodicExtension (barMap f x))).prod =
       ((Int.range (f i + 1) (f j + 1)).map (periodicExtension x)).prod := by
   rcases le_total j i with hij | hij
-  · rw [Int.range_eq_nil (by omega), Int.range_eq_nil (by have := f.monotone_coe hij; omega)]
+  · have := f.monotone_coe hij
+    rw [Int.range_eq_nil_of_le (by omega), Int.range_eq_nil_of_le (by omega)]
     rfl
   induction j, hij using Int.leInduction with
-  | base => simp [Int.range_eq_nil]
+  | base => simp [Int.range_eq_nil_of_le]
   | succ j hij ih =>
     have hf : f i ≤ f j := f.monotone_coe hij
     have hf' : f j ≤ f (j + 1) := f.monotone_coe (by omega)
@@ -191,7 +145,10 @@ lemma barMap_eq_of_homRel {f g : a ⟶ b} (h : homRel f g) (x : Fin (b.len + 1) 
     barMap f x = barMap g x := by
   obtain ⟨k, hk⟩ := (homRel_iff f g).1 h
   ext j
-  rw [barMap_apply, barMap_apply, hk, hk, prod_map_range_add_mul]
+  have hx : Function.Periodic (periodicExtension x) (k * ((b.len : ℤ) + 1)) := by
+    simpa using (periodic_periodicExtension x).int_mul k
+  rw [barMap_apply, barMap_apply, hk, hk, add_right_comm (f (_ - 1)), add_right_comm (f (j : ℕ)),
+    hx.map_range_add_add]
 
 /-- A homomorphism of monoids commutes with the action of `Λ_∞` on tuples. -/
 lemma comp_barMap {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (f : a ⟶ b)
@@ -206,7 +163,7 @@ lemma barMap_τ (x : Fin (n + 1) → M) : barMap (τ n) x = x ∘ (finRotate (n 
   have h : barMap (τ n) x j = periodicExtension x ((j : ℕ) - 1) := by
     rw [barMap_apply, τ_apply, τ_apply, sub_add_cancel]
     nth_rw 2 [← sub_add_cancel ((j : ℕ) : ℤ) 1]
-    rw [add_sub_cancel_right, Int.range_add_one_right, List.map_singleton, List.prod_singleton]
+    rw [add_sub_cancel_right, Int.range_succ_singleton, List.map_singleton, List.prod_singleton]
   rw [h, Function.comp_apply]
   cases j using Fin.cases with
   | zero => simp [Fin.finRotate_symm_zero, -finRotate_symm_apply]
@@ -227,16 +184,9 @@ lemma barMap_fromSimplex_map_δ (i : Fin (n + 2)) (x : Fin (n + 2) → M) :
       exact (barMap_comp _ _ x).trans (h 0 _)
   intro i x
   refine funext fun (k : Fin (n + 1)) ↦ ?_
-  have h₁ : fromSimplex.map (SimplexCategory.δ i.castSucc) ((k : ℕ) - 1) =
-      if (k : ℕ) ≤ i then ((k : ℕ) : ℤ) - 1 else (k : ℕ) := by
-    rcases Nat.eq_zero_or_pos k with h0 | h0
-    · rw [h0, Nat.cast_zero, zero_sub, fromSimplex_map_δ_apply_neg_one _ (by simp; omega)]
-      simp
-    · rw [show ((k : ℕ) : ℤ) - 1 = ((k - 1 : ℕ) : ℤ) by omega,
-        fromSimplex_map_δ_apply_natCast _ (by omega), Fin.val_castSucc]
-      split_ifs <;> omega
+  have h₁ := fromSimplex_map_δ_apply_natCast_sub_one i.castSucc (Nat.le_of_lt_succ i.isLt) k.isLt.le
   have h₂ := fromSimplex_map_δ_apply_natCast i.castSucc (Nat.le_of_lt_succ k.isLt)
-  rw [Fin.val_castSucc] at h₂
+  rw [Fin.val_castSucc] at h₁ h₂
   rw [hochschildFace_castSucc]
   rcases lt_trichotomy (k : ℕ) i with h | h | h
   · rw [Fin.contractNth_apply_of_lt _ _ _ _ h]
@@ -248,7 +198,7 @@ lemma barMap_fromSimplex_map_δ (i : Fin (n + 2)) (x : Fin (n + 2) → M) :
     rw [ite_eq_right h.not_lt] at h₂
     refine (barMap_apply_of_eq h₁ h₂ x).trans ?_
     rw [← Int.range_append_range (b := (k : ℕ) + 1) (by omega) (by omega), sub_add_cancel,
-      Int.range_add_one_right, Int.range_add_one_right, List.singleton_append, List.map_cons,
+      Int.range_succ_singleton, Int.range_succ_singleton, List.singleton_append, List.map_cons,
       List.map_singleton, List.prod_pair]
     exact congrArg₂ (· * ·) (periodicExtension_natCast x k.castSucc)
       (by simpa using periodicExtension_natCast x k.succ)
@@ -262,20 +212,13 @@ lemma barMap_fromSimplex_map_δ (i : Fin (n + 2)) (x : Fin (n + 2) → M) :
 lemma barMap_fromSimplex_map_σ (i : Fin (n + 1)) (x : Fin (n + 1) → M) :
     barMap (fromSimplex.map (SimplexCategory.σ i)) x = i.succ.insertNth 1 x := by
   refine funext fun (k : Fin (n + 2)) ↦ ?_
-  have h₁ : fromSimplex.map (SimplexCategory.σ i) ((k : ℕ) - 1) =
-      if (i : ℕ) + 1 < k then ((k : ℕ) : ℤ) - 2 else (k : ℕ) - 1 := by
-    rcases Nat.eq_zero_or_pos k with h0 | h0
-    · rw [h0, Nat.cast_zero, zero_sub, fromSimplex_map_σ_apply_neg_one]
-      simp
-    · rw [show ((k : ℕ) : ℤ) - 1 = ((k - 1 : ℕ) : ℤ) by omega,
-        fromSimplex_map_σ_apply_natCast _ (by omega)]
-      split_ifs <;> omega
+  have h₁ := fromSimplex_map_σ_apply_natCast_sub_one i k.isLt.le
   have h₂ := fromSimplex_map_σ_apply_natCast i (Nat.le_of_lt_succ k.isLt)
   induction k using Fin.succAboveCases i.succ with
   | x =>
     rw [Fin.insertNth_apply_same]
     refine (barMap_apply_of_eq h₁ h₂ x).trans ?_
-    simp [Int.range_eq_nil]
+    simp [Int.range_eq_nil_of_le]
   | p l =>
     rw [Fin.insertNth_apply_succAbove]
     have hl := Fin.val_succAbove i.succ l
@@ -289,40 +232,17 @@ section CommMonoid
 
 variable [CommMonoid M]
 
-/-- In a commutative monoid, the product over a window of length `n + 1` is the product of all
-entries of the tuple. -/
-private lemma prod_map_range_period (x : Fin (n + 1) → M) (u : ℤ) :
-    ((Int.range (u + 1) (u + ((n : ℤ) + 1) + 1)).map (periodicExtension x)).prod = ∏ i, x i := by
-  let c (u : ℤ) := ((Int.range (u + 1) (u + ((n : ℤ) + 1) + 1)).map (periodicExtension x)).prod
-  have hc (u : ℤ) : c (u + 1) = c u := by
-    -- Both windows contain `(u + 1, u + n + 1]`; the entries left over are one period apart.
-    have h := periodic_periodicExtension x (u + 1)
-    simp only [c]
-    rw [← Int.range_append_range (a := u + 1 + 1) (b := u + 1 + ((n : ℤ) + 1)) (by omega)
-        (by omega), add_right_comm u ((n : ℤ) + 1) 1,
-      ← Int.range_append_range (a := u + 1) (b := u + 1 + 1) (by omega) (by omega),
-      Int.range_add_one_right, Int.range_add_one_right, List.map_append, List.map_append,
-      List.prod_append, List.prod_append, mul_comm, List.map_singleton, List.map_singleton, h]
-  have h₀ : c (-1) = ∏ i, x i := by
-    simp only [c]
-    rw [neg_add_cancel, neg_add_eq_sub, sub_add_cancel, ← Nat.cast_succ, Int.range_zero_natCast,
-      List.map_ofFn, List.prod_ofFn]
-    simp
-  suffices h : c u = c 0 by
-    have := hc (-1)
-    rw [neg_add_cancel] at this
-    exact h.trans (this.trans h₀)
-  induction u using Int.induction_on with
-  | zero => rfl
-  | succ i ih => rw [hc, ih]
-  | pred i ih => rw [← hc, sub_add_cancel, ih]
-
 /-- In a commutative monoid, the action of `Λ_∞` on tuples preserves the product of the entries. -/
 @[simp]
 lemma prod_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) : ∏ j, barMap f x j = ∏ i, x i := by
-  have h := map_add_mul_len f (-1) 1
-  rw [← prod_map_range_period (barMap f x) (-1), prod_map_range_periodicExtension_barMap f x,
-    ← one_mul ((a.len : ℤ) + 1), h, one_mul, prod_map_range_period]
+  -- Both sides are products of a periodic extension over an interval of the length of a period.
+  have key {n : ℕ} (y : Fin (n + 1) → M) (u : ℤ) :
+      ∏ i, y i =
+        ((Int.range (u + 1) (u + 1 * ((n : ℤ) + 1) + 1)).map (periodicExtension y)).prod := by
+    have h := (periodic_periodicExtension y).prod_map_range_add (u + 1)
+    rw [add_right_comm, Nat.cast_succ] at h
+    simpa using h.symm
+  rw [key _ (-1), prod_map_range_periodicExtension_barMap, map_add_mul_len, ← key]
 
 end CommMonoid
 
@@ -347,9 +267,8 @@ lemma exists_barMap_eq_zero (f : a ⟶ b) {x : Fin (b.len + 1) → P} (hx : ∃ 
     rw [periodicExtension_barMap]
     exact List.prod_eq_zero (List.mem_map.2
       ⟨(i : ℕ), Int.mem_range_iff.2 ⟨by omega, by omega⟩, by rw [periodicExtension_natCast, hi]⟩)
-  obtain ⟨r, q, h⟩ := exists_eq_add_mul m z
-  rw [h, periodicExtension_add_mul] at hz
-  exact ⟨r, hz⟩
+  rw [periodicExtension_apply] at hz
+  exact ⟨_, hz⟩
 
 end MonoidWithZero
 

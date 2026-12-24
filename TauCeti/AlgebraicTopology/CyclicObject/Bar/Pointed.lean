@@ -143,23 +143,32 @@ lemma elim_mk {β : Sort*} (d : β) (F : (Fin (a.len + 1) → P) → β) {x : Fi
   Pointed.smashPow.elim_mk (X := Pointed.of (0 : P)) d F hx
 
 /-- The cyclic operator is `t(x₀, …, xₙ) = (xₙ, x₀, …, xₙ₋₁)`. -/
+@[simp]
 lemma map_τ_mk (x : Fin (n + 1) → P) :
     ((reducedCyclicBar P).map (CyclicCategory.τ n).op).toFun (mk (a := .mk n) x) =
       mk (a := .mk n) (x ∘ (finRotate (n + 1)).symm) :=
+  -- `CyclicCategory.τ n` is `toCyclic.map (ParacyclicCategory.τ n)` by definition. The lemma
+  -- `toCyclic_map_τ` cannot be used to rewrite, as the objects agree only up to unfolding.
   (map_toCyclic_map_mk (ParacyclicCategory.τ n) x).trans
     (congrArg _ (ParacyclicCategory.barMap_τ x))
 
 /-- The faces are the Hochschild faces. -/
+@[simp]
 lemma map_δ_mk (i : Fin (n + 2)) (x : Fin (n + 2) → P) :
     ((reducedCyclicBar P).map (CyclicCategory.fromSimplex.map (SimplexCategory.δ i)).op).toFun
       (mk (a := .mk (n + 1)) x) = mk (a := .mk n) (hochschildFace i x) :=
+  -- `CyclicCategory.fromSimplex` is `ParacyclicCategory.fromSimplex ⋙ toCyclic` by definition; see
+  -- `map_τ_mk` for why this is not a rewrite.
   (map_toCyclic_map_mk (ParacyclicCategory.fromSimplex.map (SimplexCategory.δ i)) x).trans
     (congrArg _ (ParacyclicCategory.barMap_fromSimplex_map_δ i x))
 
 /-- The degeneracy `sᵢ` inserts `1` after the `i`-th entry. -/
+@[simp]
 lemma map_σ_mk (i : Fin (n + 1)) (x : Fin (n + 1) → P) :
     ((reducedCyclicBar P).map (CyclicCategory.fromSimplex.map (SimplexCategory.σ i)).op).toFun
       (mk (a := .mk n) x) = mk (a := .mk (n + 1)) (i.succ.insertNth 1 x) :=
+  -- `CyclicCategory.fromSimplex` is `ParacyclicCategory.fromSimplex ⋙ toCyclic` by definition; see
+  -- `map_τ_mk` for why this is not a rewrite.
   (map_toCyclic_map_mk (ParacyclicCategory.fromSimplex.map (SimplexCategory.σ i)) x).trans
     (congrArg _ (ParacyclicCategory.barMap_fromSimplex_map_σ i x))
 
@@ -231,6 +240,10 @@ private def cyclicBarWithZeroApp (a : CyclicCategory) :
     mk (WithZero.coeMonoidHom ∘ x)
   map_point := rfl
 
+private lemma cyclicBarWithZeroApp_some {a : CyclicCategory} (x : Fin (a.len + 1) → M) :
+    (cyclicBarWithZeroApp M a).toFun (some x) = mk (WithZero.coeMonoidHom ∘ x) :=
+  rfl
+
 private lemma cyclicBarWithZeroApp_bijective (a : CyclicCategory) :
     Function.Bijective (cyclicBarWithZeroApp M a).toFun := by
   have h₀ (x : Fin (a.len + 1) → M) : mk (P := WithZero M) (WithZero.coeMonoidHom ∘ x) ≠
@@ -240,14 +253,16 @@ private lemma cyclicBarWithZeroApp_bijective (a : CyclicCategory) :
     · rfl
     · exact absurd h.symm (h₀ y)
     · exact absurd h (h₀ x)
-    · rcases mk_eq_mk_iff.1 h with h | ⟨⟨i, hi⟩, -⟩
+    · have h' := (cyclicBarWithZeroApp_some M x).symm.trans (h.trans (cyclicBarWithZeroApp_some M y))
+      rcases mk_eq_mk_iff.1 h' with h | ⟨⟨i, hi⟩, -⟩
       · exact congrArg some (WithZero.coe_injective.comp_left h)
       · exact absurd hi WithZero.coe_ne_zero
   · refine mk_surjective.forall.2 fun x ↦ ?_
     by_cases hx : ∃ i, x i = 0
     · exact ⟨none, (mk_eq_point_iff.2 hx).symm⟩
     · push Not at hx
-      refine ⟨some fun i ↦ WithZero.unzero (hx i), congrArg mk (funext fun i ↦ ?_)⟩
+      refine ⟨some fun i ↦ WithZero.unzero (hx i),
+        (cyclicBarWithZeroApp_some M _).trans (congrArg mk (funext fun i ↦ ?_))⟩
       exact WithZero.coe_unzero (hx i)
 
 /-- **`B^cy(M)₊ ≅ B^cy(M₊)`.** The reduced cyclic bar construction of a monoid `M` with a disjoint
@@ -259,13 +274,23 @@ def cyclicBarWithZeroIso :
     fun a b f ↦ Pointed.Hom.ext (funext fun y ↦ by
       rcases y with _ | x
       · exact (((reducedCyclicBar (WithZero M)).map (toCyclic.map f).op).map_point).symm
-      · exact (congrArg mk (ParacyclicCategory.comp_barMap WithZero.coeMonoidHom f x)).trans
-          (map_toCyclic_map_mk f _).symm)
+      · -- `typeToPointed.map g` sends `some x` to `some (g x)` by definition.
+        exact (cyclicBarWithZeroApp_some M (barMap f x)).trans <|
+          (congrArg mk (ParacyclicCategory.comp_barMap WithZero.coeMonoidHom f x)).trans <|
+            (map_toCyclic_map_mk f _).symm.trans
+              (congrArg _ (cyclicBarWithZeroApp_some M x).symm))
 
 @[simp]
 lemma cyclicBarWithZeroIso_hom_app_some (a : CyclicCategory) (x : Fin (a.len + 1) → M) :
     ((cyclicBarWithZeroIso M).hom.app (op a)).toFun (some x) = mk fun i ↦ (x i : WithZero M) :=
   (rfl)
+
+@[simp]
+lemma cyclicBarWithZeroIso_inv_app_mk (a : CyclicCategory) (x : Fin (a.len + 1) → M) :
+    ((cyclicBarWithZeroIso M).inv.app (op a)).toFun (mk fun i ↦ (x i : WithZero M)) = some x :=
+  (congrArg _ (cyclicBarWithZeroIso_hom_app_some M a x).symm).trans
+    (congrFun (congrArg Pointed.Hom.toFun ((cyclicBarWithZeroIso M).hom_inv_id_app (op a)))
+      (some x))
 
 /-- **`B^cy({0, 1}) ≅ S⁰`.** The reduced cyclic bar construction of the monoid with zero `{0, 1}` is
 the constant cyclic pointed set on the pointed set with two elements. -/

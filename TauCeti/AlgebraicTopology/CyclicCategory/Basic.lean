@@ -12,6 +12,7 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.AddConstMap
+import TauCeti.Data.Int.DivMod
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -136,17 +137,11 @@ lemma id_apply (x : ℤ) : (𝟙 a : a ⟶ a) x = x := rfl
 lemma comp_apply (f : a ⟶ b) (g : b ⟶ c) (x : ℤ) :
     (f ≫ g) x = g (f x) := rfl
 
-private lemma exists_eq_add_mul (m : ℕ) (x : ℤ) :
-    ∃ r q : ℤ, 0 ≤ r ∧ r < (m : ℤ) + 1 ∧ x = r + q * ((m : ℤ) + 1) :=
-  have hc : (0 : ℤ) < (m : ℤ) + 1 := by positivity
-  ⟨_, _, Int.emod_nonneg x hc.ne', Int.emod_lt_of_pos x hc,
-    (Int.emod_add_ediv_mul x ((m : ℤ) + 1)).symm⟩
-
 /-- A morphism `[m] ⟶ [n]` is determined by its values at `0, …, m`. -/
 lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f r = g r) : f = g := by
   ext x
-  obtain ⟨r, q, h0, h1, rfl⟩ := exists_eq_add_mul a.len x
-  rw [map_add_mul_len, map_add_mul_len, ← Int.toNat_of_nonneg h0, h _ (by omega)]
+  obtain ⟨r, hr, q, rfl⟩ := Int.exists_lt_eq_add_mul a.len.succ_pos x
+  rw [mul_comm, Nat.cast_succ, map_add_mul_len, map_add_mul_len, h r (Nat.le_of_lt_succ hr)]
 
 /-- The map `ℤ →+c[m + 1, n + 1] ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to
 `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/

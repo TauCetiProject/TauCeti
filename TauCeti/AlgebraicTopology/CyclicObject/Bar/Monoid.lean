@@ -81,21 +81,32 @@ lemma map_toCyclic_map {a b : ParacyclicCategory} (f : a ⟶ b) (x : Fin (b.len 
   rfl
 
 /-- The cyclic operator is `t(x₀, …, xₙ) = (xₙ, x₀, …, xₙ₋₁)`. -/
+@[simp]
 lemma map_τ (x : Fin (n + 1) → M) :
     (cyclicBar M).map (CyclicCategory.τ n).op x = x ∘ (finRotate (n + 1)).symm :=
-  barMap_τ x
+  -- `CyclicCategory.τ n` is `toCyclic.map (ParacyclicCategory.τ n)` by definition. The lemma
+  -- `toCyclic_map_τ` cannot be used to rewrite, as the objects agree only up to unfolding.
+  (map_toCyclic_map (ParacyclicCategory.τ n) x).trans (barMap_τ x)
 
 /-- The faces are the Hochschild faces. -/
+@[simp]
 lemma map_δ (i : Fin (n + 2)) (x : Fin (n + 2) → M) :
     (cyclicBar M).map (CyclicCategory.fromSimplex.map (SimplexCategory.δ i)).op x =
       hochschildFace i x :=
-  barMap_fromSimplex_map_δ i x
+  -- `CyclicCategory.fromSimplex` is `ParacyclicCategory.fromSimplex ⋙ toCyclic` by definition; see
+  -- `map_τ` for why this is not a rewrite.
+  (map_toCyclic_map (ParacyclicCategory.fromSimplex.map (SimplexCategory.δ i)) x).trans
+    (barMap_fromSimplex_map_δ i x)
 
 /-- The degeneracy `sᵢ` inserts `1` after the `i`-th entry. -/
+@[simp]
 lemma map_σ (i : Fin (n + 1)) (x : Fin (n + 1) → M) :
     (cyclicBar M).map (CyclicCategory.fromSimplex.map (SimplexCategory.σ i)).op x =
       i.succ.insertNth 1 x :=
-  barMap_fromSimplex_map_σ i x
+  -- `CyclicCategory.fromSimplex` is `ParacyclicCategory.fromSimplex ⋙ toCyclic` by definition; see
+  -- `map_τ` for why this is not a rewrite.
+  (map_toCyclic_map (ParacyclicCategory.fromSimplex.map (SimplexCategory.σ i)) x).trans
+    (barMap_fromSimplex_map_σ i x)
 
 end cyclicBar
 
@@ -103,7 +114,6 @@ variable {M} {N O : Type u} [Monoid N] [Monoid O]
 
 /-- The morphism of cyclic sets induced by a homomorphism of monoids, applying it to every entry
 of a tuple. -/
-@[expose]
 def cyclicBarMap (φ : M →* N) : cyclicBar M ⟶ cyclicBar N :=
   ConnesCyclicObject.homMk (fun a ↦ TypeCat.ofHom fun x : Fin (a.unop.len + 1) → M ↦ φ ∘ x)
     fun _ _ f ↦ ConcreteCategory.hom_ext _ _ fun x ↦ comp_barMap φ f x
@@ -111,16 +121,16 @@ def cyclicBarMap (φ : M →* N) : cyclicBar M ⟶ cyclicBar N :=
 @[simp]
 lemma cyclicBarMap_app_apply (φ : M →* N) (a : CyclicCategoryᵒᵖ) (x : Fin (a.unop.len + 1) → M) :
     (cyclicBarMap φ).app a x = φ ∘ x :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma cyclicBarMap_id : cyclicBarMap (.id M) = 𝟙 (cyclicBar M) :=
-  rfl
+  (rfl)
 
 @[reassoc]
 lemma cyclicBarMap_comp (φ : M →* N) (ψ : N →* O) :
     cyclicBarMap (ψ.comp φ) = cyclicBarMap φ ≫ cyclicBarMap ψ :=
-  rfl
+  (rfl)
 
 variable (M) in
 /-- The cyclic bar construction of the trivial monoid is the constant cyclic set on a point. -/

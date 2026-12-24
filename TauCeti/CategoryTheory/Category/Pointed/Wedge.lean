@@ -62,10 +62,16 @@ lemma mem_range_wedgeSummandι_app {l : L} {c : C} {a : X.obj c} :
     a ∈ Set.range ((wedgeSummandι ℓ hℓ l).app c).toFun ↔ a = (X.obj c).point ∨ ℓ c a = l := by
   simp [wedgeSummand]
 
+/-- In every degree, the inclusion of the summand with label `l` is injective. -/
+lemma wedgeSummandι_app_injective (l : L) (c : C) :
+    Function.Injective ((wedgeSummandι ℓ hℓ l).app c).toFun :=
+  Subtype.val_injective
+
 instance (l : L) : Mono (wedgeSummandι ℓ hℓ l) where
   right_cancellation f g h := by
     ext c z
-    exact Subtype.ext (congrFun (congrArg Hom.toFun (NatTrans.congr_app h c)) z)
+    exact wedgeSummandι_app_injective ℓ hℓ l c
+      (congrFun (congrArg Hom.toFun (NatTrans.congr_app h c)) z)
 
 variable {ℓ hℓ}
 
