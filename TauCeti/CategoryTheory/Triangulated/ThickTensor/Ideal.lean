@@ -159,6 +159,15 @@ lemma thickTensorIdealClosure_singleton_unit :
   apply le_thickTensorIdealClosure
   exact (singleton_iff _ _).mpr rfl
 
+/-- If a class of objects closed under left tensoring by arbitrary objects, such as a thick tensor
+ideal, contains a cone of `f`, then it contains a cone of `X ◁ f`, provided that `X ⊗ -` is a
+triangle functor. -/
+lemma trW_whiskerLeft [TensorLE (⊤ : ObjectProperty C) P P] (X : C) [(tensorLeft X).CommShift ℤ]
+    [(tensorLeft X).IsTriangulated] {Y Z : C} {f : Y ⟶ Z} (hf : P.trW f) : P.trW (X ◁ f) := by
+  obtain ⟨K, g, h, hT, hK⟩ := hf
+  simpa using trW.mk P ((tensorLeft X).map_distinguished _ hT)
+    (by simpa using prop_tensor_of_tensorLE_top X hK)
+
 section Zero
 
 variable [∀ X : C, (tensorLeft X).PreservesZeroMorphisms]

@@ -62,7 +62,8 @@ Jordan-chain basis.
   `P_{a - 2 k}` under it is the kernel of `N ^ (k + 1) : gr_a → gr_{a - 2 k - 2}`, with its
   membership form `Module.End.mem_comap_gradedPiecePowMap_primitivePart_iff`.
 * `Module.End.IsMonodromyFiltration.gradedPiecePowMap_bijective`: `N ^ r` induces a
-  bijection `gr_{c + r} → gr_{c - r}`.
+  bijection `gr_{c + r} → gr_{c - r}`, so that graded pieces in degrees symmetric about `c` have
+  the same rank (`Module.End.IsMonodromyFiltration.finrank_gradedPiece_eq_of_add_eq`).
 * `Module.End.IsMonodromyFiltration.inf_comap_pow_of_le` and
   `Module.End.IsMonodromyFiltration.inf_comap_of_lt`: `N ^ k` is injective on `gr_i` for
   `c + k ≤ i`, so the primitive parts vanish above the centre.
@@ -491,6 +492,21 @@ theorem gradedPiecePowMap_bijective (hF : N.IsMonodromyFiltration c F) (r : ℕ)
   rw [Function.Bijective, Subquotient.map_injective_iff, Subquotient.map_surjective_iff,
     hF.inf_comap_pow, hF.map_pow_sup]
   exact ⟨le_rfl, le_rfl⟩
+
+open TauCeti in
+/-- **Symmetry of the monodromy filtration.** The graded pieces of a monodromy filtration in two
+degrees symmetric about the centre have the same rank. -/
+theorem finrank_gradedPiece_eq_of_add_eq (hF : N.IsMonodromyFiltration c F) {a b : ℤ}
+    (hab : a + b = 2 * c) :
+    Module.finrank R (GradedPiece F a) = Module.finrank R (GradedPiece F b) := by
+  have h (r : ℕ) := (LinearEquiv.ofBijective _ (hF.gradedPiecePowMap_bijective r)).finrank_eq
+  obtain ⟨r, hr | hr⟩ := Int.eq_nat_or_neg (a - c)
+  · obtain rfl : a = c + r := by omega
+    obtain rfl : b = c - r := by omega
+    exact h r
+  · obtain rfl : a = c - r := by omega
+    obtain rfl : b = c + r := by omega
+    exact (h r).symm
 
 /-- For a monodromy filtration centred at `c`, the map `gr_a → gr_b`, `b = a - 2 k`, induced by
 `N ^ k` is injective as soon as `c + k ≤ a`. This is the graded-piece form of
