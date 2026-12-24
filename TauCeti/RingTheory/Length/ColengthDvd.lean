@@ -147,7 +147,7 @@ theorem _root_.Module.End.IsOntoUpToColength.exists_length_quotient_le {p : O} {
       l * Module.length O (O ⧸ Ideal.span {p}) := by
   obtain ⟨-, l, hl, hl_dvd⟩ := Module.End.isOntoUpToColength_iff.1 h_onto
   exact ⟨l, hl, (hl_dvd.length_quotient_le (pow_ne_zero l hp)).trans_eq
-    (TauCeti.length_quotient_span_pow_eq (mem_nonZeroDivisors_of_ne_zero hp) l)⟩
+    (TauCeti.length_quotient_span_pow_eq (mem_nonZeroDivisors_of_ne_zero hp).2 l)⟩
 
 end KrullDimLE
 
