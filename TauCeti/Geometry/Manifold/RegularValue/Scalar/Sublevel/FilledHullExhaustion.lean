@@ -28,6 +28,10 @@ it produces:
   interior, has frontier contained in `frontier (K n)`, and every component of `M \ L n` has
   noncompact closure.
 
+The construction does not split on compactness: `CompactExhaustion.fillIn` applies because every
+compact connected component of `M` meets each stage, `M` being preconnected and every stage
+containing `p` in its interior.
+
 ## Main results
 
 * `TauCeti.exists_compactExhaustion_fillIn_univ_scalarRegularSublevel`: the manifold-level
@@ -74,44 +78,22 @@ theorem exists_compactExhaustion_fillIn_univ_scalarRegularSublevel [FiniteDimens
   have hKconn : ∀ n, IsConnected (K n) := fun n => (hK n).2.2.2.1
   have hp : ∀ n, p ∈ interior (K n) := fun n => (hK n).2.2.1
   have hKclosed : ∀ n, IsClosed (K n) := fun n => (K.isCompact n).isClosed
-  by_cases hM : CompactSpace M
-  · -- On a compact manifold every filling in the whole space is the whole space.
-    have : CompactSpace M := hM
-    have hfill : ∀ n, fillIn univ (K n) = univ := fun n => fillIn_univ_eq_univ (K n)
-    have hconnUniv : IsConnected (univ : Set M) := ⟨⟨p, mem_univ p⟩, isPreconnected_univ⟩
-    let L : CompactExhaustion M :=
-      { toFun := fun _ => univ
-        isCompact' := fun _ => isCompact_univ
-        subset_interior_succ' := fun _ => by simp
-        iUnion_eq' := by
-          ext x
-          simp }
-    refine ⟨K, L, g, hK, ?_, ?_, ?_⟩
-    · intro n
-      rw [hfill n]
-      rfl
-    · intro n
-      refine ⟨?_, ?_, ?_⟩
-      · change IsConnected (univ : Set M)
-        exact hconnUniv
-      · change p ∈ interior (univ : Set M)
-        simp
-      · change frontier (univ : Set M) ⊆ frontier (K n)
-        simp
-    · intro n x hx
-      exact absurd (by change x ∈ (univ : Set M); exact mem_univ x) hx
-  · have : NoncompactSpace M := not_compactSpace_iff.mp hM
-    have hX : ∀ x : M, ¬IsCompact (connectedComponent x) := not_isCompact_connectedComponent
-    refine ⟨K, K.fillIn hX, g, hK, fun n => CompactExhaustion.fillIn_apply K hX n, ?_, ?_⟩
-    · intro n
-      rw [CompactExhaustion.fillIn_apply K hX n]
-      refine ⟨?_, ?_, ?_⟩
-      · exact IsConnected.fillIn (by rw [← compl_eq_univ_sdiff]; exact (hKclosed n).isOpen_compl)
-          (hKconn n)
-      · exact interior_mono ((fillIn univ).le_closure (K n)) (hp n)
-      · exact (isOpen_univ.sdiff (hKclosed n)).frontier_fillIn_subset_frontier
-    · intro n x hx
-      rw [CompactExhaustion.fillIn_apply K hX n] at hx ⊢
-      exact not_isCompact_closure_connectedComponentIn_compl_fillIn_univ hx
+  -- Every compact connected component of `M` is the whole space, hence meets each stage, since
+  -- `M` is preconnected and `p` lies in the interior of every stage.
+  have hX : ∀ n x, IsCompact (connectedComponent x) → (connectedComponent x ∩ K n).Nonempty := by
+    intro n x _
+    rw [PreconnectedSpace.connectedComponent_eq_univ]
+    exact ⟨p, mem_univ p, interior_subset (hp n)⟩
+  refine ⟨K, K.fillIn hX, g, hK, fun n => CompactExhaustion.fillIn_apply K hX n, ?_, ?_⟩
+  · intro n
+    rw [CompactExhaustion.fillIn_apply K hX n]
+    refine ⟨?_, ?_, ?_⟩
+    · exact IsConnected.fillIn (by rw [← compl_eq_univ_sdiff]; exact (hKclosed n).isOpen_compl)
+        (hKconn n)
+    · exact interior_mono ((fillIn univ).le_closure (K n)) (hp n)
+    · exact (isOpen_univ.sdiff (hKclosed n)).frontier_fillIn_subset_frontier
+  · intro n x hx
+    rw [CompactExhaustion.fillIn_apply K hX n] at hx ⊢
+    exact not_isCompact_closure_connectedComponentIn_compl_fillIn_univ hx
 
 end TauCeti

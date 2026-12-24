@@ -75,7 +75,7 @@ theorem isRungeCompactPair_empty_right {Ω : Set ℂ} :
   rw [isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset
     isClosed_empty hΩ (empty_subset Ω),
     filledHull_eq_self (by simpa using isPreconnected_univ)
-      (by simpa using NormedSpace.unbounded_univ ℂ ℂ)]
+      (by rw [compl_empty]; exact NormedSpace.unbounded_univ ℂ ℂ)]
   simp
 
 /-- A set `K` forms a Runge compact pair with `∅` if and only if `K = ∅`. -/

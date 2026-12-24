@@ -52,7 +52,6 @@ regularity assumptions on `K`. The related frontier bound in
   and diameter.
 * `TauCeti.diam_le_diam_of_subset_filledHull` and
   `IsPreconnected.diam_le_diam_of_disjoint` — sets enclosed by a bounded `K` are no wider than `K`.
-* `TauCeti.filledHull_empty` — the empty hull is empty in a nontrivial real normed space.
 * `TauCeti.connectedComponentIn_compl_eq_of_unbounded_component` — the unbounded complementary
   component of a bounded set is unique in dimension at least two.
 * `TauCeti.mem_filledHull_or_mem_filledHull_of_notMem_connectedComponentIn` — of two points in
@@ -194,15 +193,10 @@ theorem _root_.IsPreconnected.diam_le_diam_of_disjoint (hS : IsPreconnected S) (
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : Set E}
 
-/-- The filled hull of the empty set is empty in a nontrivial real normed space. This does not
-extend to seminormed spaces with identically zero seminorm. -/
+/-- A nontrivial real normed space is unbounded. -/
 @[simp]
-theorem filledHull_empty [Nontrivial E] : filledHull (∅ : Set E) = ∅ := by
-  apply filledHull_eq_self
-  · rw [compl_empty]
-    exact isPreconnected_univ
-  · rw [compl_empty]
-    exact NormedSpace.unbounded_univ ℝ E
+theorem not_isBounded_univ_of_nontrivial [Nontrivial E] : ¬ IsBounded (univ : Set E) :=
+  NormedSpace.unbounded_univ ℝ E
 
 variable {x y : E}
 

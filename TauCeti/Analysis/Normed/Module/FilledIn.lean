@@ -26,8 +26,8 @@ connectedness of punctured open sets in real dimension greater than one
 (`IsPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank`) supply two further operations on
 domain-relative filled sets, independent of compact exhaustions:
 
-* In a proper real normed space, filling a compact set `K` inside an open set `Ω` produces a
-  compact set (`IsCompact.fillIn`), combining `IsClosed.fillIn` with enclosure inside
+* In a proper real normed space, filling a compact set `K` in a set `Ω` with `Ω \ K` open produces
+  a compact set (`IsCompact.fillIn`), combining `IsClosed.fillIn` with enclosure inside
   `TauCeti.filledHull K` (`TauCeti.fillIn_subset_filledHull`).
 * When `1 < Module.rank ℝ E` and `Ω \ K` is open, inserting a single point `z` into a set `K` filled
   in `Ω` preserves `TauCeti.IsFilledIn` (`TauCeti.IsFilledIn.insert`), since puncturing a connected
@@ -38,7 +38,8 @@ Both results enter the topological identification of `TauCeti.holomorphicHull Ω
 
 ## Main results
 
-* `IsCompact.fillIn`: filling a compact set inside an open set produces a compact set.
+* `IsCompact.fillIn`: filling a compact set in a set whose difference with it is open produces a
+  compact set.
 * `TauCeti.IsFilledIn.insert`: inserting a point preserves `TauCeti.IsFilledIn` in real dimension
   greater than one.
 
@@ -58,13 +59,12 @@ open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
 
-/-- In a proper real normed space, filling a compact set `K` inside an open set `Ω` produces a
-compact set. -/
-protected theorem IsCompact.fillIn {K Ω : Set E} (hK : IsCompact K) (hΩ : IsOpen Ω) :
+/-- In a proper real normed space, filling a compact set `K` in a set `Ω` with `Ω \ K` open
+produces a compact set. -/
+protected theorem IsCompact.fillIn {K Ω : Set E} (hK : IsCompact K) (hΩK : IsOpen (Ω \ K)) :
     IsCompact (TauCeti.fillIn Ω K) :=
-  isCompact_of_isClosed_isBounded (hK.isClosed.fillIn (hΩ.sdiff hK.isClosed))
-    ((isBounded_filledHull.mpr hK.isBounded).subset
-      (fillIn_subset_filledHull (hΩ.sdiff hK.isClosed)))
+  isCompact_of_isClosed_isBounded (hK.isClosed.fillIn hΩK)
+    ((isBounded_filledHull.mpr hK.isBounded).subset (fillIn_subset_filledHull hΩK))
 
 end CompactFill
 

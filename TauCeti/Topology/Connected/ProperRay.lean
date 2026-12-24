@@ -149,7 +149,8 @@ theorem exists_locallyFinite_range_path (hX : ∀ x : X, ¬IsCompact (connectedC
   -- A path meeting `K N` lies on a ray starting in the compact filled hull of `K N`, and is
   -- among the first `N + 1` paths of that ray.
   have hfin := hp.finite_nonempty_inter_compact
-    ((K.isCompact N).isCompact_setOf_isCompact_closure_connectedComponentIn_compl hX)
+    ((K.isCompact N).isCompact_setOf_isCompact_closure_connectedComponentIn_compl
+      (fun x hx => absurd hx (hX x)))
   refine ((hfin.prod (Set.finite_le_nat N)).subset fun ⟨i, k⟩ ⟨y, hyq, hyK⟩ ↦ ?_)
   have hmeet : ¬range (q i k) ⊆ (K N)ᶜ := fun h ↦ h hyq hyK
   refine ⟨⟨p i, rfl, not_not.1 fun h ↦ hmeet (hq i k N (Or.inl h))⟩, ?_⟩
