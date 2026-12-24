@@ -93,7 +93,7 @@ outer measure. -/
 form.** For sets `X`, `Y` and `Z` in a measurable additive group with an s-finite measure
 invariant under left translation and negation, `μ (X + -Z) * μ Y ≤ μ (X + -Y) * μ (Y + -Z)`,
 where sum sets are measured by the outer measure. -/]
-theorem ruzsa_triangle {X Y Z : Set G} :
+theorem ruzsa_triangle (X Y Z : Set G) :
     μ (X * Z⁻¹) * μ Y ≤ μ (X * Y⁻¹) * μ (Y * Z⁻¹) := by
   let A := toMeasurable μ (X * Y⁻¹)
   let B := toMeasurable μ (Y * Z⁻¹)
@@ -143,8 +143,8 @@ measure. -/
 `Y` and `Z` in a measurable additive group with an s-finite measure invariant under left
 translation and negation, `μ (X - Z) * μ Y ≤ μ (X - Y) * μ (Y - Z)`, where difference sets are
 measured by the outer measure. -/]
-theorem ruzsa_triangle_div {X Y Z : Set G} :
+theorem ruzsa_triangle_div (X Y Z : Set G) :
     μ (X / Z) * μ Y ≤ μ (X / Y) * μ (Y / Z) := by
-  simpa only [div_eq_mul_inv] using ruzsa_triangle (μ := μ) (X := X) (Y := Y) (Z := Z)
+  simpa only [div_eq_mul_inv] using ruzsa_triangle (μ := μ) X Y Z
 
 end MeasureTheory
