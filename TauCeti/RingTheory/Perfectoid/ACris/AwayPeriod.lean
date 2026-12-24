@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.ACris.Galois
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Galois
 
 import TauCeti.RingTheory.Localization.Action
 
