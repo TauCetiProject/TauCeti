@@ -24,7 +24,7 @@ with a nonzero integer multiple in `Δ`. It is the saturation `Submodule.saturat
 
 * `AddSubgroup.mem_divisionHull`: `x ∈ Δ.divisionHull ↔ ∃ n : ℤ, n ≠ 0 ∧ n • x ∈ Δ`.
 * `AddSubgroup.le_divisionHull`, `AddSubgroup.divisionHull_mono` and
-  `AddSubgroup.divisionHull_divisionHull`: the closure operator facts of the saturation.
+  `AddSubgroup.divisionHull_divisionHull`: the closure operator facts.
 * `AddSubgroup.divisionHull_bot`: the division hull of `⊥` is the torsion subgroup.
 * `AddSubgroup.comap_divisionHull` and `AddSubgroup.map_divisionHull_le`: the division hull and
   homomorphisms.
@@ -58,11 +58,12 @@ theorem mem_divisionHull {Δ : AddSubgroup G} {x : G} :
 
 /-- A subgroup lies in its division hull. -/
 theorem le_divisionHull (Δ : AddSubgroup G) : Δ ≤ Δ.divisionHull :=
-  (Submodule.saturation ℤ⁰).le_closure Δ.toIntSubmodule
+  fun x hx ↦ mem_divisionHull.2 ⟨1, one_ne_zero, by simpa using hx⟩
 
 /-- The division hull is monotone. -/
-theorem divisionHull_mono : Monotone (divisionHull (G := G)) := fun _ _ h ↦
-  (Submodule.saturation ℤ⁰).monotone (AddSubgroup.toIntSubmodule.monotone h)
+theorem divisionHull_mono : Monotone (divisionHull (G := G)) := fun _ _ h _ hx ↦
+  let ⟨n, hn, hx⟩ := mem_divisionHull.1 hx
+  mem_divisionHull.2 ⟨n, hn, h hx⟩
 
 /-- The division hull of the division hull is the division hull. -/
 @[simp]
@@ -80,9 +81,9 @@ theorem divisionHull_bot : (⊥ : AddSubgroup G).divisionHull = AddCommGroup.tor
 /-- The preimage of the division hull of `Δ` under `f` is the division hull of the preimage
 of `Δ`. -/
 theorem comap_divisionHull (f : G →+ H) (Δ : AddSubgroup H) :
-    Δ.divisionHull.comap f = (Δ.comap f).divisionHull :=
-  congrArg Submodule.toAddSubgroup
-    (Submodule.comap_saturation f.toIntLinearMap Δ.toIntSubmodule ℤ⁰)
+    Δ.divisionHull.comap f = (Δ.comap f).divisionHull := by
+  ext x
+  simp
 
 /-- The image of the division hull of `Δ` under `f` lies in the division hull of the image
 of `Δ`. -/
