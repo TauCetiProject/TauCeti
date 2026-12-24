@@ -57,6 +57,8 @@ formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)
 
 * `TauCeti.RamifiedWittVector.gaussNorm_add_le_max`, `TauCeti.RamifiedWittVector.gaussNorm_mul_le`:
   the Gauss norm is nonarchimedean and submultiplicative.
+* `TauCeti.RamifiedWittVector.exists_gaussTerm_eq_gaussNorm`: a Gauss norm whose terms tend to zero
+  is attained.
 * `TauCeti.RamifiedWittVector.gaussNorm_teichmuller`: `|[a]|_ρ = f(a) ^ ρ`.
 * `TauCeti.RamifiedWittVector.gaussNorm_verschiebung`: `|V x|_ρ = c |x|_{ρ / q}`.
 * `TauCeti.RamifiedWittVector.gaussNorm_algebraMap_self_mul_le`,
@@ -80,7 +82,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing MvPolynomial
+open IsLocalRing MvPolynomial Filter Topology
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
 
@@ -105,6 +107,11 @@ theorem gaussTerm_def (f : A → ℝ) (c ρ : ℝ) (x : W A) (n : ℕ) :
 theorem gaussTerm_zero_right (f : A → ℝ) (c ρ : ℝ) (x : W A) :
     gaussTerm f c ρ x 0 = f (x.coeff 0) ^ ρ := by
   simp [gaussTerm_def]
+
+/-- The terms of a Gauss norm in terms of those for `c = 1` and `ρ = 1`. -/
+theorem gaussTerm_eq_rpow_mul_pow (hf : ∀ a, 0 ≤ f a) (c ρ : ℝ) (x : W A) (n : ℕ) :
+    gaussTerm f c ρ x n = gaussTerm f 1 1 x n ^ ρ * c ^ n := by
+  rw [gaussTerm_def, gaussTerm_def, one_pow, mul_one, ← Real.rpow_mul (hf _), one_div_mul_eq_div]
 
 /-- The Gauss norm of `x` is finite: the terms `cⁿ f(xₙ) ^ (ρ / qⁿ)` are bounded. -/
 def HasGaussNorm (f : A → ℝ) (c ρ : ℝ) (x : W A) : Prop :=
@@ -139,6 +146,22 @@ theorem gaussTerm_nonneg (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (x : W A) (n : �
 
 theorem gaussNorm_nonneg (hf : ∀ a, 0 ≤ f a) (x : W A) : 0 ≤ gaussNorm f c ρ x :=
   Real.iSup_nonneg' ⟨0, by simpa using Real.rpow_nonneg (hf _) ρ⟩
+
+/-- **A Gauss norm whose terms tend to zero is attained.** -/
+theorem exists_gaussTerm_eq_gaussNorm (hf : ∀ a, 0 ≤ f a)
+    (h : Tendsto (gaussTerm f c ρ x) atTop (𝓝 0)) :
+    ∃ n, gaussTerm f c ρ x n = gaussNorm f c ρ x := by
+  suffices ∃ n, ∀ m, gaussTerm f c ρ x m ≤ gaussTerm f c ρ x n from
+    this.imp fun n hn ↦ ((HasGaussNorm.of_forall_le hn).gaussTerm_le n).antisymm (gaussNorm_le hn)
+  by_cases h0 : ∀ m, gaussTerm f c ρ x m ≤ 0
+  · exact ⟨0, fun m ↦ (h0 m).trans (by
+      rw [gaussTerm_zero_right]
+      exact Real.rpow_nonneg (hf _) ρ)⟩
+  · push Not at h0
+    obtain ⟨m, hm⟩ := h0
+    refine continuous_of_discreteTopology.exists_forall_ge' m ?_
+    rw [cocompact_eq_atTop]
+    exact (h.eventually_lt_const hm).mono fun _ ↦ le_of_lt
 
 /-- The junk value of the Gauss norm when it is not finite. -/
 theorem gaussNorm_of_not_hasGaussNorm (h : ¬ HasGaussNorm f c ρ x) : gaussNorm f c ρ x = 0 :=

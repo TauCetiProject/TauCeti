@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Interval
-
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Power-multiplicativity of Gauss norms on ramified Witt vectors
@@ -25,9 +24,6 @@ is after decreasing the value `c` of `π`, and one lets this smaller value tend 
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.exists_gaussTerm_eq_gaussNorm`: a Gauss norm whose terms tend to zero
-  is attained.
-* `TauCeti.RamifiedWittVector.isNonarchimedean_of_isPowMul`: `f` is nonarchimedean.
 * `TauCeti.RamifiedWittVector.isPowMul_gaussSeminorm`,
   `TauCeti.RamifiedWittVector.isPowMul_gaussSeminormIcc`: the Gauss norms, and their maximum for
   an interval, are power-multiplicative.
@@ -49,41 +45,10 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
-/-- **A Gauss norm whose terms tend to zero is attained.** -/
-theorem exists_gaussTerm_eq_gaussNorm {f : A → ℝ} {c ρ : ℝ} {x : W A} (hf : ∀ a, 0 ≤ f a)
-    (h : Tendsto (gaussTerm f c ρ x) atTop (𝓝 0)) :
-    ∃ n, gaussTerm f c ρ x n = gaussNorm f c ρ x := by
-  suffices ∃ n, ∀ m, gaussTerm f c ρ x m ≤ gaussTerm f c ρ x n from
-    this.imp fun n hn ↦ ((HasGaussNorm.of_forall_le hn).gaussTerm_le n).antisymm (gaussNorm_le hn)
-  by_cases h0 : ∀ m, gaussTerm f c ρ x m ≤ 0
-  · exact ⟨0, fun m ↦ (h0 m).trans (by
-      rw [gaussTerm_zero_right]
-      exact Real.rpow_nonneg (hf _) ρ)⟩
-  · push Not at h0
-    obtain ⟨m, hm⟩ := h0
-    refine continuous_of_discreteTopology.exists_forall_ge' m ?_
-    rw [cocompact_eq_atTop]
-    exact (h.eventually_lt_const hm).mono fun _ ↦ le_of_lt
-
 variable [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
 
 variable {f : RingSeminorm A} {c ρ r s : ℝ} {x : RamifiedWittVector π A}
-
-omit [Fact (π ∈ nonZeroDivisors O)] in
-/-- A power-multiplicative ring seminorm on an algebra in which `π = 0` is nonarchimedean, since
-such an algebra has positive characteristic. -/
-theorem isNonarchimedean_of_isPowMul (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) :
-    IsNonarchimedean f :=
-  f.isNonarchimedean_of_isPowMul hpow fun n ↦ by
-    simpa using hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero
-      (Fact.out : maximalIdeal O = _).le hπ (n : O)
-
-omit [Fact (π ∈ nonZeroDivisors O)] in
-/-- A power-multiplicative ring seminorm on an algebra in which `π = 0` is at most `1` on `O`. -/
-theorem apply_algebraMap_le_one_of_isPowMul (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
-    (a : O) : f (algebraMap O A a) ≤ 1 :=
-  hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (Fact.out : maximalIdeal O = _).le hπ a
 
 /-- If the Gauss norm of `x` is attained at the index `0`, then `|x|² ≤ |x²|`. -/
 private theorem sq_gaussNorm_le_of_gaussTerm_zero (hpow : IsPowMul f)
@@ -127,8 +92,8 @@ private theorem sq_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π = 0
     (hc : 0 < c) (hc1 : c ≤ 1) (n : ℕ) : ∀ {ρ : ℝ}, 0 < ρ → ∀ {x : W A}, HasGaussNorm f c ρ x →
       gaussTerm f c ρ x n = gaussNorm f c ρ x →
         gaussNorm f c ρ x ^ 2 ≤ gaussNorm f c ρ (x ^ 2) := by
-  have hf := isNonarchimedean_of_isPowMul (π := π) hpow hπ
-  have hO := apply_algebraMap_le_one_of_isPowMul (π := π) hpow hπ
+  have hf := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   induction n with
   | zero =>
     exact fun hρ _ hx h ↦
@@ -170,8 +135,8 @@ private theorem sq_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π = 0
 private theorem gaussNorm_sq (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 < c)
     (hc1 : c ≤ 1) (hρ : 0 < ρ) (hx : HasGaussNorm f c ρ x) :
     gaussNorm f c ρ (x ^ 2) = gaussNorm f c ρ x ^ 2 := by
-  have hf := isNonarchimedean_of_isPowMul (π := π) hpow hπ
-  have hO := apply_algebraMap_le_one_of_isPowMul (π := π) hpow hπ
+  have hf := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   refine le_antisymm (by rw [sq, sq]; exact gaussNorm_mul_le hf hO hπ hc hc1 hρ hx hx) ?_
   have hxx : HasGaussNorm f c ρ (x ^ 2) := sq x ▸ hx.mul hf hO hπ hc hc1 hρ hx
   have hmono {d : ℝ} (hd : 0 ≤ d) (hdc : d ≤ c) (y : W A) (n : ℕ) :
@@ -208,8 +173,10 @@ private theorem gaussNorm_sq (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (
 /-- **The Gauss norms are power-multiplicative** if `f` is. -/
 theorem isPowMul_gaussSeminorm (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 < c)
     (hc1 : c ≤ 1) (hρ : 0 < ρ) :
-    IsPowMul (gaussSeminorm (π := π) (isNonarchimedean_of_isPowMul (π := π) hpow hπ)
-      (apply_algebraMap_le_one_of_isPowMul (π := π) hpow hπ) hπ hc hc1 hρ) :=
+    IsPowMul (gaussSeminorm (π := π)
+      (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      hπ hc hc1 hρ) :=
   RingSeminorm.isPowMul_of_forall_map_sq _ fun x ↦ by
     simpa using gaussNorm_sq hpow hπ hc hc1 hρ ((mem_gaussSubalgebra ..).1 x.property)
 
@@ -217,8 +184,10 @@ theorem isPowMul_gaussSeminorm (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
 is. -/
 theorem isPowMul_gaussSeminormIcc (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 < c)
     (hc1 : c ≤ 1) (hr : 0 < r) (hs : 0 < s) :
-    IsPowMul (gaussSeminormIcc (π := π) (isNonarchimedean_of_isPowMul (π := π) hpow hπ)
-      (apply_algebraMap_le_one_of_isPowMul (π := π) hpow hπ) hπ hc hc1 hr hs) :=
+    IsPowMul (gaussSeminormIcc (π := π)
+      (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      hπ hc hc1 hr hs) :=
   RingSeminorm.isPowMul_of_forall_map_sq _ fun x ↦ by
     have hx := (mem_gaussSubalgebraIcc ..).1 x.property
     simp only [gaussSeminormIcc_apply, SubmonoidClass.coe_pow, gaussNorm_sq hpow hπ hc hc1 hr hx.1,

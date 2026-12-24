@@ -69,12 +69,9 @@ section Terms
 
 variable {f : A → ℝ} {c ρ : ℝ} {x : RamifiedWittVector π A}
 
-/-- The terms of a Gauss norm in terms of those for `c = 1` and `ρ = 1`. -/
-theorem gaussTerm_eq_rpow_mul_pow (hf : ∀ a, 0 ≤ f a) (c ρ : ℝ) (x : W A) (n : ℕ) :
-    gaussTerm f c ρ x n = gaussTerm f 1 1 x n ^ ρ * c ^ n := by
-  rw [gaussTerm_def, gaussTerm_def, one_pow, mul_one, ← Real.rpow_mul (hf _), one_div_mul_eq_div]
-
-/-- The terms of the Gauss norms of a bounded vector decay geometrically. -/
+/-- The `n`-th term of the Gauss norm of a bounded vector for the exponent `ρ` is at most
+`|x| ^ ρ cⁿ`, where `|x|` is the Gauss norm for `c = 1` and `ρ = 1`. In particular, the terms decay
+geometrically if `c < 1`. -/
 theorem HasGaussNorm.gaussTerm_le_rpow_mul_pow (h : HasGaussNorm f 1 1 x) (hf : ∀ a, 0 ≤ f a)
     (hc : 0 ≤ c) (hρ : 0 ≤ ρ) (n : ℕ) :
     gaussTerm f c ρ x n ≤ gaussNorm f 1 1 x ^ ρ * c ^ n := by
@@ -119,7 +116,8 @@ theorem mem_boundedSubalgebra_iff :
     · exact (gaussTerm_nonneg (apply_nonneg f) zero_le_one x 0).trans (h 0)
     · simpa using (apply_nonneg f _).trans (h 0)
 
-/-- Bounded vectors have finite Gauss norms for all values of `π` and all exponents. -/
+/-- Bounded vectors have finite Gauss norms for all values `0 ≤ c ≤ 1` of `π` and all exponents
+`ρ ≥ 0`. -/
 theorem hasGaussNorm_of_mem_boundedSubalgebra (h : x ∈ boundedSubalgebra (f := f) hf hO hπ)
     (hc : 0 ≤ c) (hc1 : c ≤ 1) (hρ : 0 ≤ ρ) : HasGaussNorm f c ρ x := by
   rw [mem_boundedSubalgebra] at h
@@ -198,8 +196,10 @@ theorem boundedSeminormIcc_algebraMap_self_mul (hpow : IsPowMul f) (hc : 0 < c) 
 power-multiplicative. -/
 theorem isPowMul_boundedSeminormIcc {f : RingSeminorm A} (hpow : IsPowMul f) (hc : 0 < c)
     (hc1 : c ≤ 1) (hr : 0 < r) (hs : 0 < s) :
-    IsPowMul (boundedSeminormIcc (π := π) (isNonarchimedean_of_isPowMul (π := π) hpow hπ)
-      (apply_algebraMap_le_one_of_isPowMul (π := π) hpow hπ) hπ hc hc1 hr hs) := fun x n hn ↦ by
+    IsPowMul (boundedSeminormIcc (π := π)
+      (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      hπ hc hc1 hr hs) := fun x n hn ↦ by
   simpa [boundedSeminormIcc] using isPowMul_gaussSeminormIcc hpow hπ hc hc1 hr hs
     (Subalgebra.inclusion (boundedSubalgebra_le_gaussSubalgebraIcc _ _ hπ hc hc1 hr hs) x) hn
 

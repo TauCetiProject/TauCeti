@@ -84,8 +84,8 @@ local notation "W" => RamifiedWittVector π
 
 /-- The bounded ramified Witt vectors. -/
 local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
-  (isNonarchimedean_of_isPowMul (π := π) hpow hπ)
-  (apply_algebraMap_le_one_of_isPowMul (π := π) hpow hπ) hπ
+  (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+  (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
 
 /-! ### The dense subring -/
 
@@ -140,6 +140,16 @@ private theorem norm_def (x : L) : ‖x‖ = (boundedSeminormIcc _ _ hπ hc.1 hc
 theorem norm_algebraMap (x : Wᵇ) :
     ‖algebraMap Wᵇ L x‖ = max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) := by
   rw [norm_def, RingSeminorm.localization_algebraMap, boundedSeminormIcc_apply]
+
+/-- **The norm of a fraction**: `‖x / πⁿ‖` is the maximum of the two Gauss norms of `x`, divided by
+`cⁿ`. -/
+@[simp]
+theorem norm_mk' (x : Wᵇ) (n : ℕ) :
+    ‖IsLocalization.mk' L x (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _)‖ =
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) / c ^ n := by
+  rw [norm_def, RingSeminorm.localization_mk' _ _ (RingSeminorm.map_pow_mul_of_forall_map_mul_eq
+    (boundedSeminormIcc_algebraMap_self_mul _ _ hπ hpow hc.1 hc.2.le hr hs) n),
+    boundedSeminormIcc_apply]
 
 /-- Multiplication by `π` multiplies the norm by `c`. -/
 @[simp]
