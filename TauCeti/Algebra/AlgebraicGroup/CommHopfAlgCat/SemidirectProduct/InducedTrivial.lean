@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SemidirectProduct
-public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial.Subalgebra
-import TauCeti.Algebra.Algebra.Subalgebra.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.InducedTrivial
 
 /-!
 # Induction from the normal factor of a semidirect product
 
-Let `L = N ⋊ Q` be a semidirect product of affine group schemes over a commutative ring. The
+Let `L = N ⋊ Q` be a semidirect product of affine group schemes over a commutative ring. The normal
+factor `N` is the kernel of the projection `L → Q`, and the projection has a section. So the
 comodule induced from the trivial comodule along the inclusion of `N`, the functions `O(L/N)`, is
 the regular comodule `O(Q)` of the quotient, on which `L` acts through the projection. Together with
 `TauCeti.Comodule.tensorInducedTrivialLift` this turns an `N`-equivariant map `W → M` of
@@ -26,6 +26,8 @@ the regular comodule `O(Q)` of the quotient, on which `L` acts through the proje
 
 ## Main results
 
+* `TauCeti.GrpObj.Action.kerOfSurjective_coordinateInl`: the normal factor is the kernel of the
+  projection to the acting factor.
 * `TauCeti.GrpObj.Action.one_tmul_mem_inducedTrivial_coordinateInl_iff`: a function is invariant
   under translation by the normal factor exactly when it comes from the acting factor.
 * `TauCeti.GrpObj.Action.coordinateRightHomInducedTrivial_bijective`: the morphism `O(Q) → O(L/N)`
@@ -47,17 +49,81 @@ universe u
 
 noncomputable section
 
-attribute [local instance] Comodule.cofree
-
 variable {k : Type u} [CommRing k]
 variable {H K : _root_.CommHopfAlgCat.{u} k}
 variable (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
 
-private theorem coordinateInl_comp_coordinateRightHom :
-    (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H).toLinearMap ∘ₗ
-        (A.coordinateRightHom.hom : K →ₐ[k] A.coordinateHopfAlgebra).toLinearMap =
-      Algebra.linearMap k H ∘ₗ Coalgebra.counit :=
-  LinearMap.ext A.coordinateInl_coordinateRightHom
+/-- On coordinate algebras, the inclusion of the normal factor is evaluation of the right tensor
+factor at the identity. -/
+theorem coordinateInl_apply (c : A.coordinateHopfAlgebra) :
+    A.coordinateInl.hom c = Algebra.TensorProduct.rid k k H
+      (Algebra.TensorProduct.map (AlgHom.id k H) (Bialgebra.counitAlgHom k K)
+        (A.coordinateAlgEquiv c)) := by
+  have hcounit (t : A.coordinateHopfAlgebra ⊗[k] A.coordinateHopfAlgebra) :
+      Algebra.TensorProduct.map (AlgHom.id k H) (Bialgebra.counitAlgHom k K)
+        (Algebra.TensorProduct.map (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H)
+          (A.coordinateInr.hom : A.coordinateHopfAlgebra →ₐ[k] K) t) =
+      (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H).toLinearMap.rTensor k
+        (Coalgebra.counit.lTensor A.coordinateHopfAlgebra t) := by
+    induction t with
+    | add s t hs ht => simp only [map_add, hs, ht]
+    | tmul a b =>
+      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul,
+        LinearMap.rTensor_tmul, AlgHom.id_apply, Bialgebra.counitAlgHom_apply]
+      exact congrArg _ (CoalgHomClass.counit_comp_apply A.coordinateInr.hom b)
+  rw [← A.map_coordinateInl_coordinateInr_comul, hcounit, Bialgebra.comulAlgHom_apply,
+    Coalgebra.lTensor_counit_comul, LinearMap.rTensor_tmul, Algebra.TensorProduct.rid_tmul,
+    one_smul]
+  -- What remains is the coercion of the bialgebra morphism to a linear map.
+  rfl
+
+/-- On coordinate algebras, the inclusion of the normal factor is surjective: it is a closed
+immersion. -/
+theorem coordinateInl_surjective : Function.Surjective A.coordinateInl.hom := fun h ↦
+  ⟨A.coordinateAlgEquiv.symm (h ⊗ₜ 1), by
+    rw [coordinateInl_apply, AlgEquiv.apply_symm_apply, Algebra.TensorProduct.map_tmul, map_one,
+      Algebra.TensorProduct.rid_tmul, one_smul, AlgHom.id_apply]⟩
+
+/-- **The normal factor is the kernel of the projection.** The Hopf ideal of the normal factor of a
+semidirect product is the kernel Hopf ideal of the projection to the acting factor. -/
+theorem kerOfSurjective_coordinateInl :
+    HopfIdeal.kerOfSurjective A.coordinateInl.hom A.coordinateInl_surjective =
+      CommHopfAlgCat.kernelHopfIdeal A.coordinateRightHom := by
+  let I := CommHopfAlgCat.kernelHopfIdeal A.coordinateRightHom
+  -- Modulo the kernel ideal, `h ⊗ x` is `h ⊗ 1` times the counit of `x`.
+  have key (t : H ⊗[k] K) : A.coordinateAlgEquiv.symm t - A.coordinateAlgEquiv.symm
+      (Algebra.TensorProduct.rid k k H (Algebra.TensorProduct.map (AlgHom.id k H)
+        (Bialgebra.counitAlgHom k K) t) ⊗ₜ 1) ∈ I.toIdeal := by
+    induction t with
+    | add s t hs ht =>
+      simp only [map_add, TensorProduct.add_tmul, add_sub_add_comm]
+      exact add_mem hs ht
+    | tmul h x =>
+      have hx := CommHopfAlgCat.mem_kernelHopfIdeal_of_mem_augmentation A.coordinateRightHom
+        (x := x - algebraMap k K (Coalgebra.counit x))
+        (by rw [map_sub, Bialgebra.counit_algebraMap, sub_self])
+      rw [coordinateRightHom_apply] at hx
+      have hmul := I.toIdeal.mul_mem_left (A.coordinateAlgEquiv.symm (h ⊗ₜ 1))
+        (HopfIdeal.mem_toIdeal.mpr hx)
+      rw [← map_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
+        TensorProduct.tmul_sub, map_sub, Algebra.algebraMap_eq_smul_one,
+        ← TensorProduct.smul_tmul] at hmul
+      rwa [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.rid_tmul, AlgHom.id_apply,
+        Bialgebra.counitAlgHom_apply]
+  refine le_antisymm (fun c hc ↦ ?_) ?_
+  · rw [HopfIdeal.mem_kerOfSurjective, coordinateInl_apply] at hc
+    have h := key (A.coordinateAlgEquiv c)
+    rwa [hc, TensorProduct.zero_tmul, map_zero, sub_zero, AlgEquiv.symm_apply_apply,
+      HopfIdeal.mem_toIdeal] at h
+  · rw [CommHopfAlgCat.kernelHopfIdeal_def, HopfIdeal.map_le_iff]
+    intro x hx
+    rw [HopfIdeal.mem_augmentation] at hx
+    rw [HopfIdeal.mem_kerOfSurjective, coordinateInl_coordinateRightHom, hx,
+      map_zero]
+
+/-- On coordinate algebras, the projection to the acting factor is injective. -/
+theorem coordinateRightHom_injective : Function.Injective A.coordinateRightHom.hom :=
+  Function.LeftInverse.injective A.coordinateInr_coordinateRightHom
 
 variable [Module.Flat k A.coordinateHopfAlgebra]
 
@@ -65,28 +131,11 @@ variable [Module.Flat k A.coordinateHopfAlgebra]
 exactly when the function `c` is pulled back from the acting factor. -/
 theorem one_tmul_mem_inducedTrivial_coordinateInl_iff {c : A.coordinateHopfAlgebra} :
     (1 : k) ⊗ₜ[k] c ∈ Comodule.inducedTrivial A.coordinateInl.hom ↔
-      c ∈ Set.range A.coordinateRightHom.hom := by
-  rw [Comodule.one_tmul_mem_inducedTrivial_iff]
-  constructor
-  · intro h
-    refine ⟨A.coordinateInr.hom c, ?_⟩
-    have h' := congrArg (LinearMap.lTensor H
-      (A.coordinateInr.hom : A.coordinateHopfAlgebra →ₐ[k] K).toLinearMap) h
-    rw [LinearMap.lTensor_tmul, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor] at h'
-    rw [coordinateRightHom_apply]
-    apply A.coordinateAlgEquiv.injective
-    rw [AlgEquiv.apply_symm_apply, ← A.map_coordinateInl_coordinateInr_comul c]
-    exact h'.symm
-  · rintro ⟨x, rfl⟩
-    rw [← CoalgHomClass.map_comp_comul_apply A.coordinateRightHom.hom x]
-    change (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H).toLinearMap.rTensor _
-      (TensorProduct.map (A.coordinateRightHom.hom : K →ₐ[k] A.coordinateHopfAlgebra).toLinearMap
-        (A.coordinateRightHom.hom : K →ₐ[k] A.coordinateHopfAlgebra).toLinearMap
-        (Coalgebra.comul x)) = 1 ⊗ₜ[k] A.coordinateRightHom.hom x
-    rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_map, A.coordinateInl_comp_coordinateRightHom,
-      ← LinearMap.map_comp_rTensor,
-      LinearMap.comp_apply, Coalgebra.rTensor_counit_comul, TensorProduct.map_tmul]
-    simp
+      c ∈ Set.range A.coordinateRightHom.hom :=
+  CommHopfAlgCat.one_tmul_mem_inducedTrivial_iff_mem_range A.coordinateInl_surjective
+    A.kerOfSurjective_coordinateInl
+    (CommHopfAlgCat.Hom.coinvariants_kernelHopfIdeal_eq_range_of_leftInverse _
+      (A.coordinateInr.hom : A.coordinateHopfAlgebra →+* K) A.coordinateInr_coordinateRightHom)
 
 /-- The morphism from the regular comodule of the acting factor, viewed as a comodule of the
 semidirect product along the projection, to the comodule induced from the trivial comodule of the
@@ -94,84 +143,38 @@ normal factor. It sends `x` to `1 ⊗ x`, with `x` pulled back to the semidirect
 def coordinateRightHomInducedTrivial :
     letI := Comodule.Corestrict (R := k) (M := K) A.coordinateRightHom.hom.toCoalgHom
     Comodule.Hom k A.coordinateHopfAlgebra K (Comodule.inducedTrivial A.coordinateInl.hom) :=
-  letI : Comodule k H k := Comodule.trivial
-  letI := Comodule.Corestrict (R := k) (M := K) A.coordinateRightHom.hom.toCoalgHom
-  letI := Comodule.Corestrict (R := k) (M := K) A.coordinateInl.hom.toCoalgHom
-  Comodule.inducedLift A.coordinateInl.hom.toCoalgHom
-    { toLinearMap := Coalgebra.counit
-      map_coact := LinearMap.ext fun x ↦ by
-        change TensorProduct.map Coalgebra.counit LinearMap.id
-          ((A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H).toLinearMap.lTensor K
-            ((A.coordinateRightHom.hom : K →ₐ[k] A.coordinateHopfAlgebra).toLinearMap.lTensor K
-              (Coalgebra.comul x))) = Coalgebra.counit (R := k) x ⊗ₜ[k] 1
-        rw [← LinearMap.lTensor_comp_apply, A.coordinateInl_comp_coordinateRightHom,
-          LinearMap.lTensor_comp_apply, Coalgebra.lTensor_counit_comul]
-        simp }
+  Comodule.pullbackToInducedTrivial A.coordinateRightHom.hom A.coordinateInl.hom fun x ↦
+    A.one_tmul_mem_inducedTrivial_coordinateInl_iff.mpr ⟨x, rfl⟩
 
 -- Not a `simp` lemma: `simp` rewrites the carrier of `coordinateHopfAlgebra` to a tensor product.
 /-- The morphism `O(Q) → O(L/N)` sends `x` to `1 ⊗ x`. -/
 theorem coe_coordinateRightHomInducedTrivial_apply (x : K) :
     (A.coordinateRightHomInducedTrivial x : k ⊗[k] A.coordinateHopfAlgebra) =
-      1 ⊗ₜ[k] A.coordinateRightHom.hom x := by
-  let : Comodule k H k := Comodule.trivial
-  let := Comodule.Corestrict (R := k) (M := K) A.coordinateRightHom.hom.toCoalgHom
-  let := Comodule.Corestrict (R := k) (M := K) A.coordinateInl.hom.toCoalgHom
-  refine (Comodule.coe_inducedLift_apply ..).trans ?_
-  change TensorProduct.map Coalgebra.counit LinearMap.id
-    ((A.coordinateRightHom.hom : K →ₐ[k] A.coordinateHopfAlgebra).toLinearMap.lTensor K
-      (Coalgebra.comul x)) = _
-  rw [← LinearMap.rTensor_def, ← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-    ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul,
-    LinearMap.lTensor_tmul]
-  rfl
+      1 ⊗ₜ[k] A.coordinateRightHom.hom x :=
+  Comodule.coe_pullbackToInducedTrivial_apply _ x
 
 /-- **Induction from the normal factor.** The comodule induced from the trivial comodule of the
 normal factor of a semidirect product is the regular comodule of the acting factor. -/
 theorem coordinateRightHomInducedTrivial_bijective :
-    Function.Bijective A.coordinateRightHomInducedTrivial := by
-  refine ⟨fun x y h ↦ ?_, fun t ↦ ?_⟩
-  · have h' := congrArg (fun t ↦ TensorProduct.lid k _ (Subtype.val t)) h
-    simp only [coe_coordinateRightHomInducedTrivial_apply, TensorProduct.lid_tmul, one_smul] at h'
-    simpa only [coordinateInr_coordinateRightHom] using congrArg A.coordinateInr.hom h'
-  · obtain ⟨c, hc⟩ : ∃ c, (t : k ⊗[k] A.coordinateHopfAlgebra) = 1 ⊗ₜ[k] c :=
-      ⟨TensorProduct.lid k _ t,
-        by rw [← TensorProduct.lid_symm_apply, LinearEquiv.symm_apply_apply]⟩
-    obtain ⟨x, hx⟩ :=
-      A.one_tmul_mem_inducedTrivial_coordinateInl_iff.mp (hc ▸ t.property)
-    exact ⟨x, Subtype.ext (by rw [coe_coordinateRightHomInducedTrivial_apply, hx, hc])⟩
+    Function.Bijective A.coordinateRightHomInducedTrivial :=
+  Comodule.pullbackToInducedTrivial_bijective A.coordinateRightHom_injective
+    fun _ ↦ A.one_tmul_mem_inducedTrivial_coordinateInl_iff
 
 /-- **Functions on the quotient by the normal factor.** The pullback of functions along the
 projection is an isomorphism of algebras from the coordinate algebra of the acting factor to the
 algebra of the comodule induced from the trivial comodule of the normal factor. -/
 def coordinateRightHomInducedTrivialEquiv :
     K ≃ₐ[k] Comodule.inducedTrivialSubalgebra A.coordinateInl.hom :=
-  AlgHom.equivOfRangeEq
-    ((Algebra.TensorProduct.includeRight :
-      A.coordinateHopfAlgebra →ₐ[k] k ⊗[k] A.coordinateHopfAlgebra).comp
-        (A.coordinateRightHom.hom : K →ₐ[k] A.coordinateHopfAlgebra))
-    (fun x y h ↦ A.coordinateRightHomInducedTrivial_bijective.1 <| Subtype.ext <|
-      (A.coe_coordinateRightHomInducedTrivial_apply x).trans
-        (h.trans (A.coe_coordinateRightHomInducedTrivial_apply y).symm))
-    (by
-      ext t
-      rw [AlgHom.mem_range, Comodule.mem_inducedTrivialSubalgebra]
-      constructor
-      · rintro ⟨x, rfl⟩
-        have hx := (A.coordinateRightHomInducedTrivial x).property
-        rw [coe_coordinateRightHomInducedTrivial_apply] at hx
-        exact hx
-      · intro ht
-        obtain ⟨x, hx⟩ := A.coordinateRightHomInducedTrivial_bijective.2 ⟨t, ht⟩
-        exact ⟨x, (A.coe_coordinateRightHomInducedTrivial_apply x).symm.trans
-          (congrArg Subtype.val hx)⟩)
+  Comodule.pullbackEquivInducedTrivial A.coordinateRightHom_injective
+    fun _ ↦ A.one_tmul_mem_inducedTrivial_coordinateInl_iff
 
 -- Not a `simp` lemma, for the same reason as `coe_coordinateRightHomInducedTrivial_apply`.
 /-- The isomorphism of algebras is the morphism of comodules `coordinateRightHomInducedTrivial`. -/
 theorem coe_coordinateRightHomInducedTrivialEquiv_apply (x : K) :
     (A.coordinateRightHomInducedTrivialEquiv x : k ⊗[k] A.coordinateHopfAlgebra) =
-      A.coordinateRightHomInducedTrivial x := by
-  rw [coe_coordinateRightHomInducedTrivial_apply, coordinateRightHomInducedTrivialEquiv]
-  exact AlgHom.coe_equivOfRangeEq_apply _ _ _ x
+      A.coordinateRightHomInducedTrivial x :=
+  (Comodule.coe_pullbackEquivInducedTrivial_apply _ _ x).trans
+    (A.coe_coordinateRightHomInducedTrivial_apply x).symm
 
 end
 

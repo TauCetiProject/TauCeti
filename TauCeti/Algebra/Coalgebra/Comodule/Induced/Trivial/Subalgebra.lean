@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial
+import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 
 /-!
 # The algebra of functions on a quotient
@@ -39,23 +40,24 @@ variable [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
 /-- The comodule induced from the trivial comodule along a morphism `f : C → D` of bialgebras, as a
 subalgebra of `R ⊗ C`. -/
 def inducedTrivialSubalgebra : Subalgebra R (R ⊗[R] C) :=
-  let φ : C →ₐ[R] D ⊗[R] C := (Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C)).comp
-    (Bialgebra.comulAlgHom R C)
-  have mem_iff (c : C) : (1 : R) ⊗ₜ[R] c ∈ inducedTrivial f ↔ φ c = 1 ⊗ₜ[R] c :=
-    one_tmul_mem_inducedTrivial_iff f
-  have eq_tmul (t : R ⊗[R] C) : ∃ c : C, t = 1 ⊗ₜ[R] c :=
-    ⟨TensorProduct.lid R C t, by
-      rw [← TensorProduct.lid_symm_apply, LinearEquiv.symm_apply_apply]⟩
-  have one_mem : (1 : R ⊗[R] C) ∈ inducedTrivial f := by
-    rw [Algebra.TensorProduct.one_def, mem_iff, map_one, Algebra.TensorProduct.one_def]
+  have mem_iff (c : C) : (1 : R) ⊗ₜ[R] c ∈ inducedTrivial f ↔
+      c ∈ (1 : GroupLike R D).leftWeightSubcomodule f.toCoalgHom :=
+    -- The trivial coaction is by definition the one attached to the group-like element `1`.
+    one_tmul_mem_induced_groupLike_iff f.toCoalgHom (1 : GroupLike R D)
+  have surj : Function.Surjective (TensorProduct.mk R R C 1) :=
+    TensorProduct.mk_surjective R C R Function.surjective_id
+  have one_mem : (1 : R ⊗[R] C) ∈ inducedTrivial f :=
+    (mem_iff 1).mpr (GroupLike.one_mem_leftWeightSubcomodule f)
   { carrier := {t | t ∈ inducedTrivial f}
     add_mem' := fun hs ht ↦ add_mem hs ht
     mul_mem' := fun {s t} hs ht ↦ by
-      obtain ⟨c, rfl⟩ := eq_tmul s
-      obtain ⟨d, rfl⟩ := eq_tmul t
-      rw [Set.mem_ofPred_eq, mem_iff] at hs ht
-      rw [Set.mem_ofPred_eq, Algebra.TensorProduct.tmul_mul_tmul, mul_one, mem_iff, map_mul, hs, ht,
+      obtain ⟨c, rfl⟩ := surj s
+      obtain ⟨d, rfl⟩ := surj t
+      have h := GroupLike.mul_mem_leftWeightSubcomodule ((mem_iff c).mp hs) ((mem_iff d).mp ht)
+      rw [one_mul] at h
+      rw [Set.mem_ofPred_eq, TensorProduct.mk_apply, TensorProduct.mk_apply,
         Algebra.TensorProduct.tmul_mul_tmul, mul_one]
+      exact (mem_iff _).mpr h
     algebraMap_mem' := fun r ↦ by
       rw [Algebra.algebraMap_eq_smul_one]
       exact SMulMemClass.smul_mem r one_mem }

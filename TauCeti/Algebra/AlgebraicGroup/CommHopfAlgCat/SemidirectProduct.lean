@@ -206,15 +206,6 @@ theorem rightHom_pointMulEquiv
   rw [grpObjPointsMulEquiv_symm_mapDomain, A.grpObjMap_coordinateRightHom, A.comp_rightHom]
   rfl
 
-private theorem rightHom_hom_hom
-    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
-    letI := A.semidirectProductGrpObj
-    A.rightHom.hom.hom = CartesianMonoidalCategory.snd _ _ := by
-  let _ := A.semidirectProductGrpObj
-  have h := A.comp_rightHom (𝟙 _)
-  rwa [Category.id_comp, SemidirectProduct.rightHom_eq_right, pointMulEquiv_right,
-    Category.id_comp] at h
-
 /-- On coordinate algebras, the projection to the acting factor is the inclusion of the right tensor
 factor. This is not a `simp` lemma, because it would hide `coordinateRightHom` from the lemmas on
 its composites with `coordinateInl` and `coordinateInr`. -/
@@ -222,9 +213,13 @@ theorem coordinateRightHom_apply
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) (x : K) :
     A.coordinateRightHom.hom x = A.coordinateAlgEquiv.symm (1 ⊗ₜ x) := by
   let _ := A.semidirectProductGrpObj
-  change A.rightHom.hom.hom.unop.hom x = _
-  rw [A.rightHom_hom_hom]
-  rfl
+  have h := A.grpObjMap_coordinateRightHom
+  rw [A.rightHom_hom_hom] at h
+  have h' := congrArg (fun f ↦ f.unop.hom x) h
+  rw [CommHopfAlgCat.Hom.grpObjMap_unop] at h'
+  -- In the opposite of commutative algebras, the second projection is by definition the inclusion
+  -- of the right tensor factor, and `coordinateAlgEquiv` is the identity on elements.
+  exact h'
 
 -- Not a `simp` lemma: `simp` rewrites the carrier of `coordinateHopfAlgebra` to a tensor product.
 /-- The inclusion of the acting factor followed by the projection is the identity, on coordinate
@@ -234,11 +229,13 @@ theorem coordinateInr_coordinateRightHom
     A.coordinateInr.hom (A.coordinateRightHom.hom x) = x := by
   let _ := A.semidirectProductGrpObj
   have h : A.inr.hom.hom ≫ A.rightHom.hom.hom = 𝟙 _ := by
-    have h := A.pointMulEquiv_comp_inr (𝟙 _)
-    rw [Category.id_comp] at h
-    rw [comp_rightHom, h]
-    rfl
-  exact congrArg (fun f ↦ f.unop.hom x) h
+    rw [A.rightHom_hom_hom]
+    exact A.inr_hom_snd
+  rw [← A.grpObjMap_coordinateInr, ← A.grpObjMap_coordinateRightHom] at h
+  have h' := congrArg (fun f ↦ f.unop.hom x) h
+  rw [unop_comp, CommHopfAlgCat.Hom.grpObjMap_unop, CommHopfAlgCat.Hom.grpObjMap_unop] at h'
+  -- Composites and identities of commutative algebras are by definition those of functions.
+  exact h'
 
 -- Not a `simp` lemma: `simp` rewrites the carrier of `coordinateHopfAlgebra` to a tensor product.
 /-- The inclusion of the normal factor followed by the projection is trivial, on coordinate
@@ -249,11 +246,13 @@ theorem coordinateInl_coordinateRightHom
       algebraMap k H (Coalgebra.counit x) := by
   let _ := A.semidirectProductGrpObj
   have h : A.inl.hom.hom ≫ A.rightHom.hom.hom = 1 := by
-    have h := A.pointMulEquiv_comp_inl (𝟙 _)
-    rw [Category.id_comp] at h
-    rw [comp_rightHom, h]
-    rfl
-  exact congrArg (fun f => f.unop.hom x) h
+    rw [A.rightHom_hom_hom]
+    exact A.inl_hom_snd
+  rw [← A.grpObjMap_coordinateInl, ← A.grpObjMap_coordinateRightHom] at h
+  have h' := congrArg (fun f ↦ f.unop.hom x) h
+  rw [unop_comp, CommHopfAlgCat.Hom.grpObjMap_unop, CommHopfAlgCat.Hom.grpObjMap_unop] at h'
+  -- The unit of the group of morphisms is by definition the counit followed by the unit map.
+  exact h'
 
 private theorem points_trans_pointMulEquiv_apply
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))

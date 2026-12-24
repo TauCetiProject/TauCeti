@@ -360,6 +360,17 @@ theorem comp_rightHom {X : C} (x : X ⟶ N ⊗ G) :
     (yonedaGrpFullyFaithful.map_preimage (A.pointIso.hom ≫ A.rightHomNatTrans))
   exact h.trans (A.rightHomNatTrans_app_apply (op X) _)
 
+-- Not a `simp` lemma: it would rewrite the left side of the `simp` lemma `comp_rightHom`.
+/-- The canonical projection to the acting factor is the second projection of the underlying
+product. -/
+theorem rightHom_hom_hom :
+    letI := A.semidirectProductGrpObj
+    A.rightHom.hom.hom = snd N G := by
+  let _ := A.semidirectProductGrpObj
+  have h := A.comp_rightHom (𝟙 (N ⊗ G))
+  rwa [Category.id_comp, SemidirectProduct.rightHom_eq_right, pointMulEquiv_right,
+    Category.id_comp] at h
+
 end Action
 
 end TauCeti.GrpObj
