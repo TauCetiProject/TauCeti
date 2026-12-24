@@ -59,6 +59,7 @@ theorem quiverDatum_cartan_of_ne {i j : I} (h : i ≠ j) :
 theorem quiverDatum_symmetrizer (i : I) : (quiverDatum arrow).symmetrizer i = 1 := (rfl)
 
 /-- The leading exponent for distinct colours counts both arrows. -/
+@[simp]
 theorem edgeDegree_quiverDatum {i j : I} (h : i ≠ j) :
     edgeDegree (quiverDatum arrow) i j =
       (if arrow i j then 1 else 0) + (if arrow j i then 1 else 0) := by
@@ -98,7 +99,7 @@ theorem isHomogeneous_quiverParameters : (quiverParameters arrow k).IsHomogeneou
   split
   next ha =>
     obtain ⟨⟨hij, hji⟩, hp, hq⟩ := ha
-    exact (hw (by simp [hp, hq, edgeDegree_quiverDatum arrow h, hij, hji])).elim
+    exact (hw (by simp [hp, hq, h, hij, hji])).elim
   next => rfl
 
 /-- The quiver parameters induce the standard grading of the presented algebra. -/
@@ -107,20 +108,22 @@ instance : Fact (quiverParameters arrow k).IsHomogeneous :=
 
 /-- A single forward arrow gives the quadratic polynomial v - u. -/
 @[simp]
-theorem Q_quiverParameters_of_arrow {i j : I} (h : i ≠ j)
+theorem Q_quiverParameters_of_arrow {i j : I}
     (hij : arrow i j) (hji : ¬ arrow j i) :
     (quiverParameters arrow k).Q i j = X 1 - X 0 := by
+  have h : i ≠ j := by
+    rintro rfl
+    exact hji hij
   rw [Parameters.Q_of_cartan_ne_zero _ h]
-  · simp [quiverParameters_s, edgeDegree_quiverDatum arrow h,
-      edgeDegree_quiverDatum arrow h.symm, hij, hji, sub_eq_add_neg, add_comm]
+  · simp [quiverParameters_s, h, h.symm, hij, hji, sub_eq_add_neg, add_comm]
   · simp [quiverDatum_cartan_of_ne arrow h, hij, hji]
 
 /-- A single backward arrow gives the quadratic polynomial u - v. -/
 @[simp]
-theorem Q_quiverParameters_of_reverse_arrow {i j : I} (h : i ≠ j)
+theorem Q_quiverParameters_of_reverse_arrow {i j : I}
     (hij : ¬ arrow i j) (hji : arrow j i) :
     (quiverParameters arrow k).Q i j = X 0 - X 1 := by
-  rw [← Parameters.rename_swap_Q, Q_quiverParameters_of_arrow arrow k h.symm hji hij]
+  rw [← Parameters.rename_swap_Q, Q_quiverParameters_of_arrow arrow k hji hij]
   simp
 
 /-- Opposite arrows give the negative square of the difference of the dot variables. -/
@@ -137,9 +140,9 @@ theorem Q_quiverParameters_of_arrows {i j : I} (h : i ≠ j)
       subst m n
       simp [Fin.sum_univ_two, map_ofNat]
     have hi : edgeDegree (quiverDatum arrow) i j = 2 := by
-      simp [edgeDegree_quiverDatum arrow h, hij, hji]
+      simp [h, hij, hji]
     have hj : edgeDegree (quiverDatum arrow) j i = 2 := by
-      simp [edgeDegree_quiverDatum arrow h.symm, hij, hji]
+      simp [h.symm, hij, hji]
     simp only [quiverParameters_t, hij, hji, ite_true, Units.val_neg, Units.val_one,
       map_neg, map_one, neg_one_mul, quiverParameters_s, true_and]
     rw [hsum _ _ hi hj, hi, hj]
@@ -154,8 +157,8 @@ theorem Q_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
   by_cases hij : arrow i j <;> by_cases hji : arrow j i
   · simp [h, hij, hji]
     ring
-  · simp [h, hij, hji]
-  · simp [h, hij, hji]
+  · simp [hij, hji]
+  · simp [hij, hji]
   · simp [h, hij, hji]
 
 /-- The braid defect for distinct colours in variables u, u', v. With a single arrow it
