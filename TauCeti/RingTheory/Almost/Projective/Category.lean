@@ -72,7 +72,8 @@ theorem isInternallyProjective_toAlmost (P : ModuleCat.{u} V) [Module.Projective
   -- so it lands in the range, then lift along the surjection onto that range.
   let q := (elements S).map f
   let g' := ((adjElements S).homEquiv P Y g).hom
-  have hr (x : P) : ε • g' x ∈ LinearMap.range q.hom := exists_elements_lift_smul S f (g' x) hε
+  have hr (x : P) : ε • g' x ∈ LinearMap.range q.hom :=
+    LinearMap.mem_range.2 (exists_elements_lift_smul S f (g' x) hε)
   let k := (ε • g').codRestrict (LinearMap.range q.hom) hr
   obtain ⟨l, hl⟩ := Module.projective_lifting_property q.hom.rangeRestrict k
     q.hom.surjective_rangeRestrict

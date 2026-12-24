@@ -241,7 +241,8 @@ theorem exists_elements_lift_smul {M N : Module S} (φ : M ⟶ N) [Epi φ] (x : 
     (NatIso.naturality_2' (adjElements S).counit φ).symm
   have h := (epi_toAlmost_map_iff S ((elements S).map φ)).1 (hφ ▸ inferInstance)
   have hx := h.smul_eq_zero hε (Submodule.Quotient.mk x)
-  rwa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hx
+  rwa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+    LinearMap.mem_range] at hx
 
 /-- The almost-Hom formula for `Hom(V^a, N^a)`:
 `Hom(V^a, N^a) ≅ Hom_V(m~ ⊗[V] V, N) ≅ Hom_V(m~, N)`. -/
