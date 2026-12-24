@@ -126,6 +126,7 @@ theorem valued_det_proj_conjPlace_mul_valued_det_proj_eq_one (w : HeightOneSpect
   rw [hdet, hdet, ← FiniteAdeleRing.valued_star_apply, ← map_mul, ← FiniteAdeleRing.mul_apply, h,
     FiniteAdeleRing.one_apply, map_one]
 
+open FiniteAdeleRing in
 /-- If `g k` is integral, for `g` unitary and `k ∈ GL_ι(Ô)`, then `det (g k)` is an integral
 unit. -/
 theorem det_mul_mem_integralUnits (g : finiteAdelicUnitaryGroup E ι)
