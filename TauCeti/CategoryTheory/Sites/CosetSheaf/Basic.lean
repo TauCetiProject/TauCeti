@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.CosetPresheaf
+import TauCeti.CategoryTheory.Sites.LocallyBijective
+import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # The quotient sheaf of a group presheaf by a subgroup presheaf
@@ -247,11 +249,8 @@ theorem π_app_eq_iff_equalizerSieve_mem (X : Cᵒᵖ) (g g' : G.obj X) :
       Presheaf.equalizerSieve (F := cosetPresheaf.{w'} i)
         (cosetPresheaf.mk i X g) (cosetPresheaf.mk i X g') ∈ J X.unop := by
   rw [π_app_up, π_app_up]
-  refine ⟨Presheaf.equalizerSieve_mem J (toSheafify J (cosetPresheaf i)) _ _, fun hS ↦ ?_⟩
-  refine (((isSheaf_iff_isSheaf_of_type _ _).mp
-    (cosetSheaf J i).property).isSeparated _ hS).ext fun Y f hf ↦ ?_
-  rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply]
-  exact congrArg _ hf
+  exact Presheaf.app_eq_iff_equalizerSieve_mem J (toSheafify J (cosetPresheaf i))
+    ((cosetSheaf.{w'} J i).isSheaf_obj_comp (forget (Type (max w w')))).isSeparated _ _
 
 /-- **Fibres of the projection, when the cosets are separated.** If the coset presheaf is
 separated, which by `cosetPresheaf.isSeparated_iff` means that membership in the image of `N` is
