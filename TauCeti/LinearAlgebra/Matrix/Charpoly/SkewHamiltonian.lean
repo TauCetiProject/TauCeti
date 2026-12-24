@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Group.Even
 import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 
 /-!
@@ -61,20 +62,16 @@ theorem exists_monic_charpoly_eq_sq_of_transpose_eq_neg_of_diag_eq_zero {Ω A : 
     ∃ Q : R[X], Q.Monic ∧ A.charpoly = Q ^ 2 := by
   -- The matrix `(X - A)ᵀ Ω = X Ω - Aᵀ Ω` over `R[X]` is skew-symmetric with zero diagonal.
   let M : Matrix ι ι R[X] := (charmatrix A)ᵀ * Ω.map C
-  have hM (i j : ι) : M i j = X * C (Ω i j) - C ((Aᵀ * Ω) i j) := by
-    have : M = (X : R[X]) • Ω.map C - (Aᵀ * Ω).map C := by
-      simp only [M, charmatrix, RingHom.mapMatrix_apply, transpose_sub, sub_mul, Matrix.map_mul,
-        transpose_map, scalar_apply, diagonal_transpose, smul_eq_diagonal_mul]
-    rw [this, Matrix.sub_apply, Matrix.smul_apply, map_apply, map_apply, smul_eq_mul]
-  have hΩji (i j : ι) : Ω j i = -Ω i j := by simpa using congrFun (congrFun hΩ i) j
-  have hAji (i j : ι) : (Aᵀ * Ω) j i = -(Aᵀ * Ω) i j := by simpa using congrFun (congrFun hA i) j
+  have hM : M = (X : R[X]) • Ω.map C - (Aᵀ * Ω).map C := by
+    simp only [M, charmatrix, RingHom.mapMatrix_apply, transpose_sub, sub_mul, Matrix.map_mul,
+      transpose_map, scalar_apply, diagonal_transpose, smul_eq_diagonal_mul]
   -- So its determinant `charpoly A · det Ω` is a square, as is `det Ω`.
   have hMsq : IsSquare M.det := by
     refine isSquare_det_of_transpose_eq_neg_of_diag_eq_zero ?_ fun i ↦ ?_
-    · refine Matrix.ext fun i j ↦ ?_
-      simp only [transpose_apply, Matrix.neg_apply, hM, hΩji i j, hAji i j, map_neg]
-      ring
-    · simp [hM, hΩd, hAd]
+    · rw [hM, transpose_sub, transpose_smul, transpose_map_of_transpose_eq_neg C hΩ,
+        transpose_map_of_transpose_eq_neg C hA, smul_neg, neg_sub_neg, neg_sub]
+    · rw [hM, Matrix.sub_apply, Matrix.smul_apply, map_apply, map_apply, hΩd, hAd]
+      simp
   have hdetM : M.det = A.charpoly * C Ω.det := by
     rw [Matrix.charpoly, det_mul, det_transpose, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
   -- Cancelling the unit square `C (det Ω)`, `charpoly A` is a square, with a monic square root.

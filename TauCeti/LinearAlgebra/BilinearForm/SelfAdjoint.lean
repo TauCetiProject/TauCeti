@@ -18,8 +18,8 @@ nondegenerate form on a finite-dimensional vector space, every bilinear form ari
 from a unique endomorphism, so the self-adjoint endomorphisms correspond to the symmetric
 bilinear forms: on a space of dimension `n` they make up a space of dimension `n (n + 1) / 2`.
 Likewise, for an alternating form `B`, an endomorphism `A` is self-adjoint when the form
-`(x, y) ↦ B(A x, y)` is alternating; over a commutative ring without zero divisors in which
-`2 ≠ 0` the converse holds too.
+`(x, y) ↦ B(A x, y)` is alternating; over a commutative ring in which `2` is left regular the
+converse holds too.
 
 The file also records the self-adjoint endomorphisms built from vectors. For any bilinear form
 `B`, the endomorphism `x ↦ B(x, u) w` has the adjoint `x ↦ B(w, x) u`. So for symmetric `B` the
@@ -32,9 +32,9 @@ conjugates `x ↦ B(u, x) w` to `x ↦ B(e u, x) e w`.
   `(x, y) ↦ B(A x, y)` is symmetric.
 * `LinearMap.BilinForm.IsAlt.isSelfAdjoint_of_isAlt_compLeft`: for an alternating form `B`, `A`
   is self-adjoint when `(x, y) ↦ B(A x, y)` is alternating.
-* `LinearMap.BilinForm.IsAlt.isAlt_compLeft_iff`: over a commutative ring without zero divisors
-  in which `2 ≠ 0`, `A` is self-adjoint for an alternating form `B` exactly when
-  `(x, y) ↦ B(A x, y)` is alternating.
+* `LinearMap.BilinForm.IsAlt.isAlt_compLeft_iff`: over a commutative ring in which `2` is left
+  regular, `A` is self-adjoint for an alternating form `B` exactly when `(x, y) ↦ B(A x, y)` is
+  alternating.
 * `LinearMap.BilinForm.finrank_selfAdjointSubmodule`: for a nondegenerate symmetric form on a
   space of dimension `n`, the self-adjoint endomorphisms make up a space of dimension
   `n (n + 1) / 2`.
@@ -104,17 +104,17 @@ theorem IsAlt.isSelfAdjoint_of_isAlt_compLeft (hB : B.IsAlt) (h : (B.compLeft A)
   rw [compLeft_apply, compLeft_apply] at h'
   linear_combination hB.neg_eq (A y) x - h'
 
-/-- For an alternating bilinear form `B` over a commutative ring without zero divisors in which
-`2 ≠ 0`, an endomorphism `A` is self-adjoint exactly when the bilinear form `(x, y) ↦ B(A x, y)`
-is alternating. -/
-theorem IsAlt.isAlt_compLeft_iff [NoZeroDivisors R] (hB : B.IsAlt) (h2 : (2 : R) ≠ 0) :
+/-- For an alternating bilinear form `B` over a commutative ring in which `2` is left regular (for
+instance a ring without zero divisors in which `2 ≠ 0`), an endomorphism `A` is self-adjoint
+exactly when the bilinear form `(x, y) ↦ B(A x, y)` is alternating. -/
+theorem IsAlt.isAlt_compLeft_iff (hB : B.IsAlt) (h2 : IsLeftRegular (2 : R)) :
     (B.compLeft A).IsAlt ↔ B.IsSelfAdjoint A := by
   refine ⟨hB.isSelfAdjoint_of_isAlt_compLeft, fun hA ↦ ?_⟩
   intro x
   have h : 2 * B (A x) x = 0 := by
     linear_combination hA x x - hB.neg_eq x (A x)
   rw [compLeft_apply]
-  exact (mul_eq_zero.1 h).resolve_left h2
+  exact h2.mul_left_eq_zero_iff.mp h
 
 end CommRing
 
