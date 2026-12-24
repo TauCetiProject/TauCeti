@@ -83,6 +83,16 @@ theorem restrict_map (f : J ↪ I) (φ : k →+* k') :
     (P.map φ).restrict f = (P.restrict f).map φ := by
   ext <;> simp only [restrict_t, restrict_s, map_t, map_s]
 
+/-- Restricting the colours of rescaled parameters restricts the dot and crossing scales. -/
+@[simp]
+theorem restrict_rescale (f : J ↪ I) (μ : I → kˣ)
+    (κ : ∀ i j : I, i ≠ j → kˣ) :
+    (P.rescale μ κ).restrict f =
+      (P.restrict f).rescale (μ ∘ f) (fun i j h ↦ κ (f i) (f j) (f.injective.ne h)) := by
+  ext
+  · simp only [restrict_t, rescale_t, edgeDegree_restrict, Function.comp_apply]
+  · simp only [restrict_s, rescale_s, Fin.val_cast, Function.comp_apply]
+
 /-- The quadratic relation polynomial is unchanged on retained colours. -/
 @[simp]
 theorem Q_restrict (f : J ↪ I) (i j : J) :
