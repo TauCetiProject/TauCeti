@@ -157,7 +157,7 @@ theorem le_or_le_of_sub_le (h : IsDyadicInterval a b) {n : ℕ}
   · exact .inr (div_le_div_of_nonneg_right (by exact_mod_cast hj) (pow_nonneg zero_le_two _))
 
 /-- A shorter standard dyadic interval lies on one side of the midpoint. -/
-theorem le_midpoint_or_midpoint_le (h : IsDyadicInterval a b) (hcd : IsDyadicInterval c d)
+theorem le_add_div_two_or_add_div_two_le (h : IsDyadicInterval a b) (hcd : IsDyadicInterval c d)
     (hlen : d - c < b - a) : d ≤ (a + b) / 2 ∨ (a + b) / 2 ≤ c := by
   obtain ⟨k, n, rfl, rfl⟩ := h
   rw [← sub_div, add_sub_cancel_left] at hlen

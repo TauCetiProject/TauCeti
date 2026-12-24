@@ -16,7 +16,7 @@ A subdivision records the two endpoints of each interval, in order. Adjacent int
 meet at a common endpoint. The empty list subdivides a degenerate interval.
 
 The key to recovering a binary tree from a subdivision is
-`List.IsDyadicSubdivision.exists_eq_append_midpoint`. Unless the subdivision of a standard
+`List.IsDyadicSubdivision.exists_eq_append_add_div_two`. Unless the subdivision of a standard
 interval is trivial, the midpoint is a boundary between cells. The two sublists determined by
 this cut are unique by `List.IsDyadicSubdivision.append_inj`.
 -/
@@ -151,12 +151,12 @@ theorem sub_lt_sub_of_one_lt_length_of_mem (h : L.IsDyadicSubdivision a b)
       linarith [hJ.lt]
 
 /-- Every nontrivial subdivision of a standard dyadic interval splits at its midpoint. -/
-theorem exists_eq_append_midpoint (h : L.IsDyadicSubdivision a b)
+theorem exists_eq_append_add_div_two (h : L.IsDyadicSubdivision a b)
     (hab : IsDyadicInterval a b) (hlen : 1 < L.length) :
     ∃ P Q, L = P ++ Q ∧ IsDyadicSubdivision P a ((a + b) / 2) ∧
       IsDyadicSubdivision Q ((a + b) / 2) b :=
   h.exists_eq_append_of_forall_le_or_le ⟨hab.halves.1.lt.le, hab.halves.2.lt.le⟩ fun _ hI =>
-    hab.le_midpoint_or_midpoint_le (h.isDyadicInterval hI)
+    hab.le_add_div_two_or_add_div_two_le (h.isDyadicInterval hI)
       (h.sub_lt_sub_of_one_lt_length_of_mem hlen hI)
 
 end IsDyadicSubdivision

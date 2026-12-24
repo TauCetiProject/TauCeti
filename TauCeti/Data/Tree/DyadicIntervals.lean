@@ -124,7 +124,7 @@ theorem existsUnique_leafIntervals_eq (h : L.IsDyadicSubdivision a b)
   | _ n ih =>
     have hpos := List.length_pos_iff.mpr (h.lt_iff_ne_nil.mp hab.lt)
     by_cases hlen : 1 < L.length
-    · obtain ⟨P, Q, rfl, hP, hQ⟩ := h.exists_eq_append_midpoint hab hlen
+    · obtain ⟨P, Q, rfl, hP, hQ⟩ := h.exists_eq_append_add_div_two hab hlen
       rw [List.length_append] at hn
       have hp := List.length_pos_iff.mpr (hP.lt_iff_ne_nil.mp hab.halves.1.lt)
       have hq := List.length_pos_iff.mpr (hQ.lt_iff_ne_nil.mp hab.halves.2.lt)
@@ -201,5 +201,5 @@ example (T : BinaryTree Unit) : T.dyadicIntervals ≠ [(0, 1 / 4), (1 / 4, 3 / 4
   rw [heq] at h
   have hI : IsDyadicInterval (1 / 4) (3 / 4) :=
     h.isDyadicInterval (I := (1 / 4, 3 / 4)) (by simp)
-  have := isDyadicInterval_zero_one.le_midpoint_or_midpoint_le hI (by norm_num)
+  have := isDyadicInterval_zero_one.le_add_div_two_or_add_div_two_le hI (by norm_num)
   norm_num at this
