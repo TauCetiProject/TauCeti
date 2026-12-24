@@ -369,14 +369,14 @@ theorem posDef_unitarizingMatrix (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
 
 /-- For `h : AlgebraicHaar A`, the transpose of the unitarizing matrix of any finite basis is
 `U * D * Uᴴ` with `U` unitary and `D` diagonal with positive real entries. This is
-`Matrix.PosDef.exists_unitary_diagonal` with the coercion `ℝ → ℂ` written as
-`Complex.ofReal`. -/
+`Matrix.PosDef.exists_unitary_mul_diagonal_mul_conjTranspose` with the coercion `ℝ → ℂ` written
+as `Complex.ofReal`. -/
 theorem exists_transpose_unitarizingMatrix_eq (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
     ∃ (U : Matrix ι ι ℂ) (d : ι → ℝ), U ∈ unitary (Matrix ι ι ℂ) ∧
       (∀ i, 0 < d i) ∧
       (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ := by
   simpa only [RCLike.ofReal_eq_complex_ofReal] using
-    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
+    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_mul_diagonal_mul_conjTranspose
 
 /-- For `h : AlgebraicHaar A`, the unitarizing matrix satisfies `Tr Ft = Tr Ft⁻¹`. -/
 theorem trace_unitarizingMatrix_eq_trace_inv (h : AlgebraicHaar A) (b : Basis ι ℂ M) :

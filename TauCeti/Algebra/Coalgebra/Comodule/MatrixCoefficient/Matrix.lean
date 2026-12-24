@@ -39,9 +39,10 @@ character of the represented group: the determinant character of the comodule.
 * `TauCeti.Comodule.comul_coefficientMatrix_eq_sum`, `Module.Basis.coefficientMatrixRepr`, and
   `TauCeti.Comodule.counit_coefficientMatrix`: the coalgebra identities and `Coalgebra.Repr`
   packaging.
-* `TauCeti.Comodule.map_convMul_coefficientMatrix` and
-  `TauCeti.Comodule.map_convMul_id_convMul_coefficientMatrix`: a convolution product of linear
-  maps takes the coefficient matrix to the product of the matrices of values.
+* `TauCeti.Comodule.map_convMul_coefficientMatrix`: a convolution product of linear maps takes the
+  coefficient matrix to the product of the matrices of values.
+* `TauCeti.Comodule.map_convMul_id_convMul_coefficientMatrix`: `φ * id * ψ` takes the coefficient
+  matrix `u` to `φ (u) * u * ψ (u)`.
 * `TauCeti.Comodule.coefficientMatrix_mul_map_antipode` and
   `TauCeti.Comodule.map_antipode_mul_coefficientMatrix`: the two inverse-matrix identities.
 * `TauCeti.Comodule.isUnit_det_coefficientMatrix`: the determinant is a unit.
