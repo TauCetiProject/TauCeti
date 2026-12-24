@@ -149,12 +149,13 @@ theorem mem_hull_of_convex (hs : Convex 𝕜 s) (h0 : (0 : V) ∈ s) :
   constructor
   · intro hx
     have hle : hull 𝕜 s ≤ (ConvexCone.hull 𝕜 s).toPointedCone hpointed :=
-      Submodule.span_le.2 ConvexCone.subset_hull
-    exact hle hx
+      Submodule.span_le.2 fun y hy ↦
+        (ConvexCone.mem_toPointedCone hpointed y).2 (ConvexCone.subset_hull hy)
+    exact (ConvexCone.mem_toPointedCone hpointed x).1 (hle hx)
   · intro hx
     have hle : ConvexCone.hull 𝕜 s ≤ (hull 𝕜 s : ConvexCone 𝕜 V) :=
-      ConvexCone.hull_min subset_hull
-    exact hle hx
+      ConvexCone.hull_min fun _ hy ↦ mem_toConvexCone.2 (subset_hull hy)
+    exact mem_toConvexCone.1 (hle hx)
 
 end HullConvex
 
