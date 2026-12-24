@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ComoduleAction
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 
 /-!
 # The adjoint action on the tangent scheme

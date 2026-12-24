@@ -30,7 +30,14 @@ Kronecker product `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` is equivalent, for restri
 `⟨a a', b b', c c'⟩`, since a matrix of size `a a' × b b'` is an `a × b` matrix of blocks of size
 `a' × b'`.
 
-The usual algorithm bounds the tensor rank by `a * b * c` over any commutative semiring.
+Over any commutative semiring, approximate decompositions are preserved by all six permutations
+of the sizes and combine under Kronecker products. A degree-`h` approximation with `r` terms
+therefore gives one of degree `h * s` with `r ^ s` terms for the sizes `a ^ s`, `b ^ s`, `c ^ s`;
+in degree `0`, the tensor rank of `⟨a ^ s, b ^ s, c ^ s⟩` is at most the `s`-th power of that of
+`⟨a, b, c⟩`.
+
+The usual algorithm bounds the tensor rank by `a * b * c` over any commutative semiring, and
+enlarging the sizes, by padding the matrices with zeros, can only increase it.
 Over a nontrivial commutative semiring, identity submatrices in the output and first input
 flattenings give lower bounds on border rank. For outer and scalar products these bounds
 match the usual algorithm.
@@ -50,6 +57,16 @@ match the usual algorithm.
 * `TauCeti.CoordTensor.tensorRank_mmRect_rotate`, `TauCeti.CoordTensor.tensorRank_mmRect_reverse`:
   `⟨b, c, a⟩` and `⟨c, b, a⟩` have the tensor rank of `⟨a, b, c⟩`.
 * `TauCeti.CoordTensor.tensorRank_mmRect_le`: the usual algorithm uses `a * b * c` products.
+* `TauCeti.CoordTensor.mmRect_restrictLE_mmRect`, `TauCeti.CoordTensor.tensorRank_mmRect_mono`:
+  `⟨a, b, c⟩` is a restriction of `⟨a', b', c'⟩` for larger sizes, so its tensor rank is monotone
+  in the sizes.
+* `TauCeti.CoordTensor.tensorRank_mmRect_pow_le_pow`: the tensor rank of
+  `⟨a ^ k, b ^ k, c ^ k⟩` is at most the `k`-th power of that of `⟨a, b, c⟩`.
+* `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_rotate`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_reverse`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_mul`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_pow`: approximate decompositions for
+  permuted sizes, products and powers.
 * `TauCeti.CoordTensor.mul_le_borderRank_mmRect_of_pos_middle` and
   `TauCeti.CoordTensor.mul_le_borderRank_mmRect_of_pos_right`: over a nontrivial commutative
   semiring, the border rank is at least `a * c` if `0 < b` and at least `a * b` if `0 < c`.
@@ -62,7 +79,11 @@ match the usual algorithm.
 
 * M. Bläser, *Fast matrix multiplication*, Theory of Computing Library, Graduate Surveys 5 (2013),
   Lemma 5.5 and p. 24.
+  For products of approximate decompositions and their use in Bini's theorem, see
+  Theorems 6.3 and 6.6.
   See also Lemma 7.1 for the outer and scalar products in Schönhage's example.
+* D. Bini, *Relations between exact and approximate bilinear algorithms. Applications*,
+  Calcolo 17 (1980), 87–97.
 * A. Schönhage, *Partial and total matrix multiplication*, SIAM J. Comput. 10 (1981).
 * A. Wigderson and J. Zuiddam, *Asymptotic spectra: theory, applications and extensions*, 2022,
   Example 2.21.
@@ -188,6 +209,74 @@ theorem tensorRank_mmRect_le : (mmRect F a b c).tensorRank ≤ a * b * c := by
   refine ⟨A, B, D, fun x y z => ?_⟩
   simp only [Fintype.sum_prod_type, A, B, D, ite_and, ite_mul, one_mul, zero_mul]
   simp [Finset.sum_ite_irrel, mmRectArray_apply, ite_and]
+
+/-- For `a ≤ a'`, `b ≤ b'` and `c ≤ c'`, `⟨a, b, c⟩` is a restriction of `⟨a', b', c'⟩`: it
+reads off the coordinates of `⟨a', b', c'⟩` at the index pairs lying in the smaller ranges, as
+multiplying matrices padded by zeros multiplies their upper left blocks. -/
+theorem mmRect_restrictLE_mmRect {a' b' c' : ℕ} (ha : a ≤ a') (hb : b ≤ b') (hc : c ≤ c') :
+    (mmRect F a b c).restrictLE (mmRect F a' b' c') := by
+  -- An index pair `(u, v)` is sent to the same pair in the larger ranges.
+  let e {m n m' n' : ℕ} (hm : m ≤ m') (hn : n ≤ n') (x : Fin (m * n)) : Fin (m' * n') :=
+    finProdFinEquiv (Fin.castLE hm x.divNat, Fin.castLE hn x.modNat)
+  rw [mmRect_eq_ofArray3, mmRect_eq_ofArray3]
+  refine ofArray3_restrictLE_ofArray3 (e ha hb) (e hb hc) (e hc ha) fun x y z => ?_
+  simp only [e, mmRectArray_apply, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv,
+    Fin.castLE_inj]
+
+/-- The tensor rank of `⟨a, b, c⟩` is monotone in each of the three sizes. -/
+theorem tensorRank_mmRect_mono {a' b' c' : ℕ} (ha : a ≤ a') (hb : b ≤ b') (hc : c ≤ c') :
+    (mmRect F a b c).tensorRank ≤ (mmRect F a' b' c').tensorRank :=
+  tensorRank_le_of_restrictLE (mmRect_restrictLE_mmRect F a b c ha hb hc)
+
+namespace HasBorderDecomposition
+
+variable {F a b c} {h r : ℕ}
+
+/-- Rotating the three sizes preserves the degree and term count of an approximate
+decomposition of rectangular matrix multiplication. -/
+theorem mmRect_rotate (ht : (mmRect F a b c).HasBorderDecomposition h r) :
+    (mmRect F b c a).HasBorderDecomposition h r := by
+  rwa [mmRect_rotate_eq, hasBorderDecomposition_ofArray3_rotate_iff, ← mmRect_eq_ofArray3]
+
+/-- Reversing the three sizes preserves the degree and term count of an approximate
+decomposition of rectangular matrix multiplication. -/
+theorem mmRect_reverse (ht : (mmRect F a b c).HasBorderDecomposition h r) :
+    (mmRect F c b a).HasBorderDecomposition h r := by
+  rw [mmRect_reverse_eq, hasBorderDecomposition_ofArray3_swap_iff]
+  rw [mmRect_eq_ofArray3] at ht
+  exact ht.of_restrictLE (antisymmRel_restrictLE_ofArray3 finMulCommEquiv finMulCommEquiv
+    finMulCommEquiv fun _ _ _ => rfl).1
+
+/-- For componentwise products of the three sizes, approximate decompositions combine
+by adding the degrees and multiplying the term counts. -/
+theorem mmRect_mul {a' b' c' h' r' : ℕ} (ht : (mmRect F a b c).HasBorderDecomposition h r)
+    (hu : (mmRect F a' b' c').HasBorderDecomposition h' r') :
+    (mmRect F (a * a') (b * b') (c * c')).HasBorderDecomposition (h + h') (r * r') :=
+  (ht.mul hu).of_restrictLE (antisymmRel_restrictLE_mmRect_mul F a b c a' b' c').2
+
+/-- Raising the three sizes to the power `s` gives an approximate decomposition of degree
+`h * s` with `r ^ s` terms from one of degree `h` with `r` terms. -/
+theorem mmRect_pow (ht : (mmRect F a b c).HasBorderDecomposition h r) (s : ℕ) :
+    (mmRect F (a ^ s) (b ^ s) (c ^ s)).HasBorderDecomposition (h * s) (r ^ s) := by
+  induction s with
+  | zero =>
+    simp only [pow_zero, mul_zero, hasBorderDecomposition_zero_iff, ← tensorRank_le_iff]
+    simpa only [one_mul] using tensorRank_mmRect_le F 1 1 1
+  | succ s ih =>
+    simpa only [pow_succ, Nat.mul_succ] using ih.mmRect_mul ht
+
+end HasBorderDecomposition
+
+/-- The tensor rank of `⟨a ^ k, b ^ k, c ^ k⟩` is at most the `k`-th power of that of
+`⟨a, b, c⟩`, as `⟨a ^ k, b ^ k, c ^ k⟩` is a restriction of the `k`-th Kronecker power of
+`⟨a, b, c⟩`. -/
+theorem tensorRank_mmRect_pow_le_pow (k : ℕ) :
+    (mmRect F (a ^ k) (b ^ k) (c ^ k)).tensorRank ≤ (mmRect F a b c).tensorRank ^ k := by
+  have h : (mmRect F a b c).HasBorderDecomposition 0 (mmRect F a b c).tensorRank :=
+    hasBorderDecomposition_zero_iff.2 (tensorRank_le_iff.1 le_rfl)
+  have hk := h.mmRect_pow k
+  rw [zero_mul, hasBorderDecomposition_zero_iff] at hk
+  exact tensorRank_le_iff.2 hk
 
 variable [Nontrivial F]
 

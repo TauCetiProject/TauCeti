@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -20,10 +22,10 @@ For a scalar `c` and an affine isometry `e : V ≃ᵃⁱ[𝕜] V₂` between nor
 isometry `TauCeti.dilateConj c e` has the linear part of `e` and translation part `c • e 0`. For
 `c ≠ 0` it is the conjugate `y ↦ c • e (c⁻¹ • y)` of `e` by the dilations by `c`.
 
-The derivative of an affine isometry equivalence has norm at most one. Composing a function with
-an affine isometry equivalence preserves the norms of its iterated derivatives: on the right in
-every order, and on the left in every positive order, since the translation part only shifts
-the values. These are the affine forms of Mathlib's
+The derivative of an affine isometry equivalence is its linear part, so it has norm at most one.
+Composing a function with an affine isometry equivalence preserves the norms of its iterated
+derivatives: on the right in every order, and on the left in every positive order, since the
+translation part only shifts the values. These are the affine forms of Mathlib's
 `LinearIsometryEquiv.norm_iteratedFDeriv_comp_right` and
 `LinearIsometryEquiv.norm_iteratedFDeriv_comp_left`. Likewise, composing a map with affine
 isometries on both sides keeps the Hölder constant of its derivative.
@@ -39,8 +41,13 @@ isometries on both sides keeps the Hölder constant of its derivative.
   isometry equivalence is the inverse of its linear part.
 * `AffineIsometryEquiv.symm_refl`, `AffineIsometryEquiv.linearIsometryEquiv_refl`: the inverse
   and the linear part of the identity are the identity.
+* `AffineIsometryEquiv.linearIsometryEquiv_one`, `AffineIsometryEquiv.linearIsometryEquiv_mul`:
+  taking linear parts is multiplicative.
+* `AffineIsometryEquiv.map_add_smul`: `e (x + t • v) = e x + t • e₀ v`, for `e₀` the linear part.
 * `AffineIsometryEquiv.linearIsometryEquiv_constVAdd`: the linear part of a translation is the
   identity.
+* `AffineIsometryEquiv.hasFDerivAt`, `AffineIsometryEquiv.fderiv`: the derivative of an affine
+  isometry equivalence is its linear part.
 * `AffineIsometryEquiv.norm_fderiv_le`: the derivative of an affine isometry equivalence has norm
   at most one.
 * `AffineIsometryEquiv.image_frontier`: an affine isometry equivalence maps frontiers to frontiers.
@@ -95,12 +102,56 @@ theorem linearIsometryEquiv_refl {𝕜 V P : Type*} [NormedField 𝕜] [Seminorm
     (refl 𝕜 P).linearIsometryEquiv = LinearIsometryEquiv.refl 𝕜 V :=
   rfl
 
+/-- The linear part of the identity, as the unit of the group of affine isometry equivalences, is
+the identity. -/
+@[simp]
+theorem linearIsometryEquiv_one {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] :
+    (1 : P ≃ᵃⁱ[𝕜] P).linearIsometryEquiv = 1 :=
+  rfl
+
+/-- The linear part of a product of affine isometry equivalences is the product of the linear
+parts. -/
+@[simp]
+theorem linearIsometryEquiv_mul {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] (e e' : P ≃ᵃⁱ[𝕜] P) :
+    (e * e').linearIsometryEquiv = e.linearIsometryEquiv * e'.linearIsometryEquiv :=
+  rfl
+
+/-- An affine isometry equivalence between normed spaces maps the line through `x` in the direction
+`v` to the line through the image of `x` in the image direction under its linear part. -/
+theorem map_add_smul {𝕜 V V₂ : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [SeminormedAddCommGroup V₂] [NormedSpace 𝕜 V₂] (e : V ≃ᵃⁱ[𝕜] V₂)
+    (x : V) (t : 𝕜) (v : V) : e (x + t • v) = e x + t • e.linearIsometryEquiv v := by
+  simpa using e.toAffineEquiv.toAffineMap.map_add_smul x t v
+
 /-- The linear part of a translation is the identity. -/
 @[simp]
 theorem linearIsometryEquiv_constVAdd {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
     [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] (v : V) :
     (constVAdd 𝕜 P v).linearIsometryEquiv = LinearIsometryEquiv.refl 𝕜 V :=
   rfl
+
+/-- An affine isometry equivalence has its linear part as derivative at every point. -/
+@[fun_prop]
+protected theorem hasFDerivAt {𝕜 W W₂ : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedAddCommGroup W₂] [NormedSpace 𝕜 W₂]
+    (e : W ≃ᵃⁱ[𝕜] W₂) {x : W} :
+    HasFDerivAt e (e.linearIsometryEquiv.toContinuousLinearEquiv : W →L[𝕜] W₂) x := by
+  convert e.toAffineIsometry.toContinuousAffineMap.hasFDerivAt (x := x) using 1
+  · ext z
+    simp
+  · ext z
+    simpa using (e.map_vsub z 0).trans
+      (e.toAffineIsometry.toContinuousAffineMap.contLinear_apply_vsub z 0).symm
+
+/-- The Fréchet derivative of an affine isometry equivalence at every point is its linear part. -/
+@[simp]
+protected theorem fderiv {𝕜 W W₂ : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedAddCommGroup W₂] [NormedSpace 𝕜 W₂]
+    (e : W ≃ᵃⁱ[𝕜] W₂) {x : W} :
+    fderiv 𝕜 e x = (e.linearIsometryEquiv.toContinuousLinearEquiv : W →L[𝕜] W₂) :=
+  e.hasFDerivAt.fderiv
 
 /-- The Fréchet derivative of an affine isometry equivalence has norm at most one. -/
 theorem norm_fderiv_le {𝕜 W W₂ : Type*} [NontriviallyNormedField 𝕜]

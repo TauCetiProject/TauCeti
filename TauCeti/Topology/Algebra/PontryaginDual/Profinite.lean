@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 
 /-!
 # Pontryagin biduality for profinite abelian groups and discrete abelian torsion groups
@@ -123,7 +124,8 @@ theorem eval_injective_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalS
 theorem isMulTorsion_of_compactSpace_of_nonarchimedean {K : Type*} [Group K] [TopologicalSpace K]
     [CompactSpace K] [NonarchimedeanGroup K] : IsMulTorsion (PontryaginDual K) :=
   fun χ ↦ (ContinuousMonoidHom.isOfFinOrder_coe χ).mp
-    (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker χ.isOpen_ker_of_nonarchimedean)
+    (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker
+      (χ.isOpen_ker_of_nonarchimedean Circle.hasNoSmallSubgroups))
 
 section Compact
 
@@ -136,7 +138,7 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
     (S : Finset (PontryaginDual K)) : ∃ x : K, ∀ χ ∈ S, eval x χ = φ χ := by
   have hU : (⋂ χ ∈ S, (χ.ker : Set K)) ∈ 𝓝 (1 : K) :=
     (Filter.biInter_finset_mem S).2 fun χ _ ↦
-      χ.isOpen_ker_of_nonarchimedean.mem_nhds χ.ker.one_mem
+      (χ.isOpen_ker_of_nonarchimedean Circle.hasNoSmallSubgroups).mem_nhds χ.ker.one_mem
   obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean _ hU
   let q := QuotientTopGroup.mk N.toSubgroup
   have : Finite (K ⧸ N.toSubgroup) := N.toSubgroup.quotient_finite_of_isOpen N.isOpen

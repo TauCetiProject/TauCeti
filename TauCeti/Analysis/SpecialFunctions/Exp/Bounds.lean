@@ -46,6 +46,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`: exponential bounds on a neck
   `|s - R_k| ≤ R_k - ρ`, beyond it and on a family of ends combine into one, with the slowest rate,
   the largest constant and the largest height.
+* `TauCeti.exists_pos_forall_mem_eventually_le_mul_exp`: exponential bounds on finitely many ends
+  combine into one, with the slowest rate, the largest constant and the largest height.
 * `TauCeti.not_exists_ofReal_mul_exp_le_mul_exp`: for `K > 0` and `k < μ`, `K exp (-k t)` is not
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
@@ -83,6 +85,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp`: the same, for the values of two
   functions on a set, with the quotient chosen as a function.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
+* `TauCeti.abs_exp_mul_sub_exp_mul_le`: `|exp a u - exp b v| ≤ exp a (|u - v| + s exp D |v|)`
+  when `|a - b| ≤ s` and `|a - b| ≤ D`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
 * `TauCeti.abs_exp_neg_le_one`: `|exp (-t)| ≤ 1` for `0 ≤ t`, and
@@ -260,6 +264,35 @@ theorem exists_pos_eventually_le_mul_exp_of_neck_of_ends {ι α : Type*} {l : Fi
     exact (hk s (hρB'.trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
       ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
       (hρB.trans (hρB'.trans hs)))
+
+/-- **One choice of constants for finitely many ends.** Eventual bounds
+`h_{r,k}(s, t) ≤ C_r e^{-κ_r s}` for `s ≥ ρ_r` and `t ∈ [0, 1]`, with `κ_r > 0` and `ρ_r ≥ 0`, for
+every member `r` of a finite set `E`, all hold with one constant, the slowest rate and the largest
+height. This merges the bounds on the ends of a punctured surface that do not break. -/
+theorem exists_pos_forall_mem_eventually_le_mul_exp {ι α : Type*} {l : Filter ι}
+    {E : Set α} (hE : E.Finite) {h : α → ι → ℝ → ℝ → ℝ}
+    (hB : ∀ r ∈ E, ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      h r k s t ≤ C * exp (-(κ * s))) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ r ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      h r k s t ≤ C * exp (-(κ * s)) := by
+  induction E, hE using Set.Finite.induction_on with
+  | empty => exact ⟨0, 1, one_pos, 0, le_rfl, fun r hr ↦ absurd hr (Set.notMem_empty r)⟩
+  | @insert a E _ _ ih =>
+    obtain ⟨Ca, κa, hκa, ρa, hρa, ha⟩ := hB a (Set.mem_insert a E)
+    obtain ⟨CE, κE, hκE, ρE, hρE, hE⟩ := ih fun r hr ↦ hB r (Set.mem_insert_of_mem a hr)
+    have hC : 0 ≤ max (max Ca CE) 0 := le_max_right _ _
+    refine ⟨max (max Ca CE) 0, min κa κE, lt_min hκa hκE, max ρa ρE,
+      hρa.trans (le_max_left _ _), fun r hr ↦ ?_⟩
+    -- Each bound holds with the larger constant, the slower rate and the larger height.
+    rcases Set.mem_insert_iff.1 hr with rfl | hr
+    · filter_upwards [ha] with k hk s hs t ht
+      exact (hk s ((le_max_left _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+        ((le_max_left _ _).trans (le_max_left _ _)) hC (min_le_left _ _)
+        (hρa.trans ((le_max_left _ _).trans hs)))
+    · filter_upwards [hE r hr] with k hk s hs t ht
+      exact (hk s ((le_max_right _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+        ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
+        (hρE.trans ((le_max_right _ _).trans hs)))
 
 /-- **Sharpness of an exponential rate.** For `K > 0` and `k < μ`, the function `K exp (-k t)` is
 not bounded by `C exp (-μ t)` for large `t`, for any `C > 0`. The comparison is stated for
@@ -567,6 +600,24 @@ theorem abs_exp_sub_one_le_mul_exp {t a b : ℝ} (hta : |t| ≤ a) (htb : |t| �
     |exp t - 1| ≤ a * exp b :=
   (abs_exp_sub_one_le_mul_exp_abs t).trans <|
     mul_le_mul hta (exp_le_exp.mpr htb) (exp_nonneg _) ((abs_nonneg t).trans hta)
+
+/-- Comparison of two weighted values: if `|a - b| ≤ s` and `|a - b| ≤ D`, then
+`|exp a * u - exp b * v| ≤ exp a * (|u - v| + s * exp D * |v|)`. As in
+`abs_exp_sub_one_le_mul_exp`, the linear error scale `s` is separate from the coarser uniform
+bound `D` inside the exponential factor. -/
+theorem abs_exp_mul_sub_exp_mul_le {a b u v s D : ℝ} (hs : |a - b| ≤ s) (hD : |a - b| ≤ D) :
+    |exp a * u - exp b * v| ≤ exp a * (|u - v| + s * exp D * |v|) := by
+  rw [abs_sub_comm] at hs hD
+  have key : exp a * u - exp b * v = exp a * ((u - v) - (exp (b - a) - 1) * v) := by
+    rw [exp_sub]
+    field_simp
+    ring
+  rw [key, abs_mul, abs_of_pos (exp_pos a)]
+  gcongr
+  refine (abs_sub _ _).trans ?_
+  rw [abs_mul]
+  gcongr
+  exact abs_exp_sub_one_le_mul_exp hs hD
 
 /-- `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real `t`. The right-hand side is the power series
 `∑ 2 · 4ⁿ t ^ (2n + 2) / (2n)!`, so this bounds `(exp t - 1)²` by a series of even powers. -/

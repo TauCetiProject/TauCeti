@@ -10,7 +10,7 @@ public import TauCeti.Topology.Connected.AtInfinity
 
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Convex.PathConnected
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 
 /-!
 # The model ends of a polygonal domain are preconnected at infinity

@@ -54,8 +54,10 @@ and nonnegative weights `ρᵢ` adding up to `1`, such that every classical pseu
 `P` of every order `m` is a sum of chart quantizations of classical symbols of order `m` modulo
 order `-∞`, the chart terms having principal symbols `ρᵢ σ_m(P)`
 (`TauCeti.exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`).
-Since the weights do not depend on `P`, they distribute the principal symbols of several operators
-from the sections of `E` to those of `F` over the same charts with the same factors.
+The same data decompose the operators from the sections of `F` to those of `E`, with the frames
+exchanged, and the output cutoffs are `1` on the supports of the weights. Since the weights do not
+depend on the operator, they distribute the principal symbols of several operators, in both
+directions, over the same charts with the same factors, as for an operator and its formal adjoint.
 Consequently the classical pseudodifferential operators of order `m` between the bundles are
 exactly the operators spanned by chart quantizations of classical symbols of order `m`, up to
 operators of order `-∞`
@@ -98,8 +100,8 @@ asymptotic summation, to constructions on symbols chart by chart. These are the 
   chart term `Op_{eᵢ}(aᵢ) = ρᵢ P χᵢ` has principal symbol `ρᵢ σ_m(P)`.
 * `TauCeti.exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`:
   on a compact manifold, fixed charts, cutoffs and weights exhibit every classical
-  pseudodifferential operator between the bundles as a sum of chart quantizations modulo order
-  `-∞`, whose chart terms have principal symbols `ρᵢ σ_m(P)`.
+  pseudodifferential operator between the bundles, in either direction, as a sum of chart
+  quantizations modulo order `-∞`, whose chart terms have principal symbols `ρᵢ σ_m(P)`.
 * `TauCeti.sectionClassicalPseudodifferentialOperators_eq_span_sectionChartQuantization_sup`: on a
   compact manifold, the classical pseudodifferential operators of order `m` between the bundles are
   the span of the chart quantizations plus the operators of order `-∞`.
@@ -600,17 +602,58 @@ section Compact
 
 variable [CompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
+omit [CompactSpace M] in
+/-- One direction of
+`TauCeti.exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`:
+for finitely many charts `eₓ` whose sources lie in the base sets of trivializations `tₓ` of `E` and
+`t'ₓ` of `F`, weights `ρₓ` whose pullbacks add up to `1`, cutoffs `χₓ` equal to `1` near their
+supports and `ψₓ` equal to `1` on the supports of the `χₓ`, every classical `P` of order `m` is the
+sum of its chart terms `Op_{eₓ}(aₓ)` modulo order `-∞`, with principal symbols `ρₓ σ_m(P)`. -/
+private theorem exists_sub_sum_sectionChartQuantization_mem_and_sectionClassicalPrincipalSymbol
+    {s : Finset M} {e : M → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (t : M → Trivialization V (π V E)) [∀ x, MemTrivializationAtlas (t x)]
+    (t' : M → Trivialization W (π W F)) [∀ x, MemTrivializationAtlas (t' x)]
+    (hE : ∀ x, (e x).source ⊆ (t x).baseSet) (hF : ∀ x, (e x).source ⊆ (t' x).baseSet)
+    {ρ χ ψ : ∀ x, 𝓓(⟨(e x).target, (e x).open_target⟩, ℝ)}
+    (hρ : ∑ x ∈ s, (e x).complexCutoffPullback (he x) (ρ x) 1 = 1)
+    (hχ : ∀ x, ∀ᶠ y in 𝓝ˢ (tsupport (ρ x)), χ x y = 1)
+    (hψ : ∀ x, ∀ y ∈ tsupport (χ x), ψ x y = 1)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ a : ∀ _ : M, ClassicalSymbol n V W m,
+      P - ∑ x ∈ s, (e x).sectionChartQuantization (he x) (t x) (t' x) (χ x) (ψ x)
+          (((e x).symm_image_tsupport_subset_source (χ x)).trans (hF x))
+          (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hE x)) (a x) ∈
+        sectionSmoothingPseudodifferentialOperators ∧
+      ∀ x y (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ),
+        sectionClassicalPrincipalSymbol m ((e x).sectionChartQuantization (he x) (t x) (t' x)
+            (χ x) (ψ x) (((e x).symm_image_tsupport_subset_source (χ x)).trans (hF x))
+            (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hE x)) (a x)) y ξ =
+          ((e x).cutoffPullback (he x) (ρ x) 1 y : ℂ) •
+            sectionClassicalPrincipalSymbol m P y ξ := by
+  -- `a x` is the symbol of the chart compression of `P` by `ρ x` and `χ x`.
+  choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
+    (t x) (hE x) hP (t' x) (hF x) (ρ x) (χ x)
+  exact ⟨a, sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
+    hE hF hP hρ (fun x _ ↦ hχ x) (fun x _ ↦ ha x)
+    (fun x _ ↦ (hχ x).self_of_nhdsSet) (fun x _ ↦ hψ x),
+    fun x ↦ (e x).sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_smul (he x) _ _
+      (hE x) (hF x) hP (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (ha x)
+      (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (hψ x)⟩
+
 /-- **On a compact manifold, operators between bundles are finite sums of chart quantizations
 modulo order `-∞`.** If `M` is compact, there are finitely many points `x`, charts `eₓ` of the
 maximal atlas whose sources lie in the base sets of the trivializations of `E` and `F` at `x`,
 cutoffs `φₓ`, `ψₓ` in their targets, and weights `ρₓ` in their targets whose pullbacks `ρₓ ∘ eₓ`,
-extended by `0` off the chart sources, are nonnegative and add up to `1`, with the following
-property. Every classical pseudodifferential operator `P` of any order `m` from the sections of `E`
-to those of `F` differs from a sum `∑ₓ Op_{eₓ}(aₓ)` of chart quantizations of classical symbols
-`aₓ` of order `m` by an operator of order `-∞`, and each chart term has principal symbol
-`σ_m(Op_{eₓ}(aₓ))(y, ξ) = ρₓ(eₓ y) σ_m(P)(y, ξ)`. The charts, cutoffs and weights do not depend on
-`P`, so the same weights distribute the principal symbols of different operators from the sections
-of `E` to those of `F` over the charts. -/
+extended by `0` off the chart sources, are nonnegative and add up to `1`, with `φₓ = 1` on the
+support of `ρₓ`, with the following property. Every classical pseudodifferential operator `P` of
+any order `m` from the sections of `E` to those of `F` differs from a sum `∑ₓ Op_{eₓ}(aₓ)` of chart
+quantizations of classical symbols `aₓ` of order `m` by an operator of order `-∞`, and each chart
+term has principal symbol `σ_m(Op_{eₓ}(aₓ))(y, ξ) = ρₓ(eₓ y) σ_m(P)(y, ξ)`. The same holds for
+every classical `P'` from the sections of `F` to those of `E`, with the frames exchanged. The
+charts, cutoffs and weights do not depend on the operator, so the same weights distribute the
+principal symbols of operators in both directions over the same charts, as for an operator and its
+formal adjoint. -/
 theorem exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators :
     ∃ (s : Finset M) (e : M → OpenPartialHomeomorph M (CoordinateSpace n))
       (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -619,7 +662,8 @@ theorem exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodiffer
       (φ ψ ρ : ∀ x, 𝓓(⟨(e x).target, (e x).open_target⟩, ℝ)),
       (∀ x y, 0 ≤ (e x).cutoffPullback (he x) (ρ x) 1 y) ∧
         (∀ y, ∑ x ∈ s, (e x).cutoffPullback (he x) (ρ x) 1 y = 1) ∧
-        ∀ (m : ℝ) (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        (∀ x, ∀ z ∈ tsupport (ρ x), φ x z = 1) ∧
+        (∀ (m : ℝ) (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
           Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
           P ∈ sectionClassicalPseudodifferentialOperators m →
             ∃ a : ∀ _ : M, ClassicalSymbol n V W m,
@@ -634,31 +678,44 @@ theorem exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodiffer
                     (((e x).symm_image_tsupport_subset_source (φ x)).trans (hF x))
                     (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hE x)) (a x)) y ξ =
                   ((e x).cutoffPullback (he x) (ρ x) 1 y : ℂ) •
-                    sectionClassicalPrincipalSymbol m P y ξ := by
+                    sectionClassicalPrincipalSymbol m P y ξ) ∧
+        ∀ (m : ℝ) (P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+          P' ∈ sectionClassicalPseudodifferentialOperators m →
+            ∃ a' : ∀ _ : M, ClassicalSymbol n W V m,
+              P' - ∑ x ∈ s, (e x).sectionChartQuantization (he x) (trivializationAt W F x)
+                  (trivializationAt V E x) (φ x) (ψ x)
+                  (((e x).symm_image_tsupport_subset_source (φ x)).trans (hE x))
+                  (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hF x)) (a' x) ∈
+                sectionSmoothingPseudodifferentialOperators ∧
+              ∀ x y (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ),
+                sectionClassicalPrincipalSymbol m ((e x).sectionChartQuantization (he x)
+                    (trivializationAt W F x) (trivializationAt V E x) (φ x) (ψ x)
+                    (((e x).symm_image_tsupport_subset_source (φ x)).trans (hE x))
+                    (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hF x)) (a' x)) y ξ =
+                  ((e x).cutoffPullback (he x) (ρ x) 1 y : ℂ) •
+                    sectionClassicalPrincipalSymbol m P' y ξ := by
   -- At each `x`, a chart `e x` of the maximal atlas at `x` over which both bundles are trivial.
   choose e he hx hE hF using fun x : M ↦
     exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
   -- Cutoffs `ρ x` in the charts `e x` at the finitely many `x ∈ s` whose pullbacks are
   -- nonnegative and add up to `1`; `χ x` and `ψ x` are cutoffs equal to `1` near the supports of
-  -- `ρ x` and `χ x`, and `a x` is the chart symbol of `P`.
+  -- `ρ x` and `χ x`.
   obtain ⟨s, ρ, hρ0, hρ⟩ := exists_sum_complexCutoffPullback_eq_one e he hx
   choose χ _ hχ _ using fun x ↦
     (ρ x).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) Filter.univ_mem
   obtain ⟨ψ, hψ⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) χ
-  refine ⟨s, e, he, hE, hF, χ, ψ, ρ, hρ0, fun y ↦ ?_, fun m P hP ↦ ?_⟩
+  refine ⟨s, e, he, hE, hF, χ, ψ, ρ, hρ0, fun y ↦ ?_, fun x ↦ (hχ x).self_of_nhdsSet,
+    fun m P hP ↦ ?_, fun m P' hP' ↦ ?_⟩
   · have := congr($hρ y)
     simp only [ContMDiffMap.coe_sum, Finset.sum_apply,
       OpenPartialHomeomorph.complexCutoffPullback_one_apply, ContMDiffMap.coe_one,
       Pi.one_apply] at this
     exact_mod_cast this
-  choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
-    (trivializationAt V E x) (hE x) hP (trivializationAt W F x) (hF x) (ρ x) (χ x)
-  exact ⟨a, sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
-    hE hF hP hρ (fun x _ ↦ hχ x) (fun x _ ↦ ha x)
-    (fun x _ ↦ (hχ x).self_of_nhdsSet) (fun x _ ↦ hψ x),
-    fun x ↦ (e x).sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_smul (he x) _ _
-      (hE x) (hF x) hP (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (ha x)
-      (fun y hy ↦ (hχ x).self_of_nhdsSet y hy) (hψ x)⟩
+  · exact exists_sub_sum_sectionChartQuantization_mem_and_sectionClassicalPrincipalSymbol he _ _
+      hE hF hρ hχ hψ hP
+  · exact exists_sub_sum_sectionChartQuantization_mem_and_sectionClassicalPrincipalSymbol he _ _
+      hF hE hρ hχ hψ hP'
 
 variable (n M V E W F m) in
 /-- **On a compact manifold, the classical pseudodifferential operators between bundles are the
@@ -681,7 +738,7 @@ theorem sectionClassicalPseudodifferentialOperators_eq_span_sectionChartQuantiza
         sectionSmoothingPseudodifferentialOperators := by
   refine le_antisymm (fun P hP ↦ ?_) (sup_le (Submodule.span_le.2 ?_)
     (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators m))
-  · obtain ⟨s, e, he, hE, hF, φ, ψ, _, -, -, h⟩ :=
+  · obtain ⟨s, e, he, hE, hF, φ, ψ, _, -, -, -, h, -⟩ :=
       exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
         (n := n) (M := M) (V := V) (E := E) (W := W) (F := F)
     obtain ⟨a, ha, -⟩ := h m P hP
