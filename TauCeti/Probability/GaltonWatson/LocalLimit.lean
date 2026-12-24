@@ -96,33 +96,32 @@ theorem hasMaximalSpan_map_natCast_offspringSpan (h0 : ν {0} ≠ 0) (hd : ν.of
     refine hh.not_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero hd) (dvd_offspringSpan_iff.2 fun k hk ↦ ?_))
     exact Int.natCast_dvd_natCast.1 ((dvd_sub_left hb).1 (H k ((hatom k).trans_ne hk)))
 
-/-- For a law on `ℕ` charging `0` and some `k ≠ 0`, the first of a sequence of independent numbers
+/-- For a law on `ℕ` charging `0` and some `k ≠ 0`, each number of a family of independent numbers
 of law `ν`, read as an integer, has maximal span `ν.offspringSpan`. -/
 theorem hasMaximalSpan_map_natCast_eval_infinitePi [IsProbabilityMeasure ν] (h0 : ν {0} ≠ 0)
-    (hd : ν.offspringSpan ≠ 0) :
-    ((infinitePi fun _ : ℕ ↦ ν).map fun ω ↦ (ω 0 : ℤ)).HasMaximalSpan 0 ν.offspringSpan := by
-  have hlaw : (infinitePi fun _ : ℕ ↦ ν).map (fun ω ↦ (ω 0 : ℤ)) = ν.map (Nat.cast : ℕ → ℤ) :=
-    ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
-      (f := (Nat.cast : ℕ → ℤ)) .of_discrete).map_eq 0
+    (hd : ν.offspringSpan ≠ 0) {ι : Type*} (i : ι) :
+    ((infinitePi fun _ : ι ↦ ν).map fun ω ↦ (ω i : ℤ)).HasMaximalSpan 0 ν.offspringSpan := by
+  have hlaw : (infinitePi fun _ : ι ↦ ν).map (fun ω ↦ (ω i : ℤ)) = ν.map (Nat.cast : ℕ → ℤ) :=
+    ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).comp
+      (f := (Nat.cast : ℕ → ℤ)) .of_discrete).map_eq i
   rw [hlaw]
   exact hasMaximalSpan_map_natCast_offspringSpan h0 hd
 
-/-- The probability that `n` independent numbers of law `ν` add up to `k`, on the space of sequences
-and with integer values. -/
-theorem infinitePi_real_setOf_sum_natCast_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] (n k : ℕ) :
-    (infinitePi fun _ : ℕ ↦ ν).real {ω | ∑ i ∈ Finset.range n, (ω i : ℤ) = k} =
-      (ν.convolutionPower n).real {k} := by
-  have h := infinitePi_setOf_sum_mem ν (Finset.range n) (T := {k})
-    MeasurableSet.of_discrete.nullMeasurableSet
-  rw [Finset.card_range] at h
+/-- The probability that finitely many numbers, indexed by `s`, of a family of independent numbers
+of law `ν` add up to `k`, with integer values. -/
+theorem infinitePi_real_setOf_sum_natCast_eq (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    {ι : Type*} (s : Finset ι) (k : ℕ) :
+    (infinitePi fun _ : ι ↦ ν).real {ω | ∑ i ∈ s, (ω i : ℤ) = k} =
+      (ν.convolutionPower s.card).real {k} := by
+  have h := infinitePi_setOf_sum_mem ν s (T := {k}) MeasurableSet.of_discrete.nullMeasurableSet
   rw [measureReal_def, measureReal_def, ← h]
   simp only [Set.mem_singleton_iff, ← Nat.cast_sum, Nat.cast_inj]
 
-/-- The mean of the first of a sequence of independent numbers of law `ν` is the mean of `ν`. If
+/-- The mean of each number of a family of independent numbers of law `ν` is the mean of `ν`. If
 `ν` has no finite mean, both sides are `0` by the convention of the Bochner integral. -/
-theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν] :
-    ∫ ω : ℕ → ℕ, (ω 0 : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
-  ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).hasLaw 0).integral_comp
+theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν] {ι : Type*}
+    (i : ι) : ∫ ω : ι → ℕ, (ω i : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
+  ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
     (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
 
 /-- **The local limit theorem for sums of offspring numbers.** Let `ν` be a law on `ℕ` charging
@@ -148,15 +147,15 @@ theorem localLimit_convolutionPower_offspringSpan (ν : Measure ℕ) [IsProbabil
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
   have hcast := hiid.comp (f := (Nat.cast : ℕ → ℤ)) .of_discrete
   have hspan : (P.map fun ω ↦ (ω 0 : ℤ)).HasMaximalSpan 0 d :=
-    hasMaximalSpan_map_natCast_eval_infinitePi h0 hd
+    hasMaximalSpan_map_natCast_eval_infinitePi h0 hd 0
   filter_upwards [localLimit_lattice_of_hasMaximalSpan (P := P) (fun i ω ↦ (ω i : ℤ))
     hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0) hspan ε hε] with n hn k
   have hsum : P.real {ω | ∑ i ∈ Finset.range n, (ω i : ℤ) = d * (k : ℤ)} =
       (ν.convolutionPower n).real {d * k} := by
-    exact_mod_cast infinitePi_real_setOf_sum_natCast_eq ν n (d * k)
+    simpa using infinitePi_real_setOf_sum_natCast_eq ν (Finset.range n) (d * k)
   have hvar : Var[fun ω : ℕ → ℕ ↦ (ω 0 : ℝ); P] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).variance_fun_comp .of_discrete
-  have hmean : ∫ ω, (ω 0 : ℝ) ∂P = ∫ k, (k : ℝ) ∂ν := integral_natCast_eval_infinitePi ν
+  have hmean : ∫ ω, (ω 0 : ℝ) ∂P = ∫ k, (k : ℝ) ∂ν := integral_natCast_eval_infinitePi ν 0
   simpa only [hsum, Int.cast_natCast, hvar, hmean, Int.cast_zero, mul_zero, zero_add] using hn k
 
 /-! ### Critical laws -/

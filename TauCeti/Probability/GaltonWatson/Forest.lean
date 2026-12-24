@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
@@ -47,6 +48,10 @@ vertices of a BGW forest.
 * `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_hittingAfter` and
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_hittingAfter`: the number of vertices has the law of
   the first-passage time.
+* `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_lt` and
+  `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero`: `r` trees do not have
+  `n < r` vertices in total, nor any finite number if `r ≠ 0` and the offspring law does not charge
+  `0`.
 * `MeasureTheory.Measure.bgwForestLaw_setOf_le_sum_vertexCount` and
   `MeasureTheory.Measure.bgwLaw_setOf_le_vertexCount`: there are at least `n` vertices with the
   probability that the walk has not reached its end before time `n`.
@@ -201,6 +206,25 @@ theorem bgwForestLaw_sum_vertexCount_eq_zero_of_lt {r n : ℕ} (hr : n < r) :
       fun i _ ↦ (F i).one_le_vertexCount
   rw [hF.out, Nat.cast_le] at hle
   omega
+
+variable {ν} in
+/-- Finite trees have leaves, so a forest of `r ≠ 0` independent BGW trees has `n` vertices with
+probability `0` when the offspring law does not charge `0`. For `r = 0` the forest is empty, and
+has `0` vertices. -/
+theorem bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero (h0 : ν {0} = 0) {r : ℕ} (hr : r ≠ 0)
+    (n : ℕ) : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
+  let i : Fin r := ⟨0, Nat.pos_of_ne_zero hr⟩
+  have hae : ∀ᵐ T ∂bgwLaw ν, ∀ m : ℕ, T.vertexCount ≠ (m : ℕ∞) := ae_all_iff.2 fun m ↦ by
+    simpa [ae_iff] using bgwLaw_vertexCount_eq_zero_of_apply_zero h0 m
+  have hF : ∀ᵐ F ∂bgwForestLaw ν r, ∀ m : ℕ, (F i).vertexCount ≠ (m : ℕ∞) := by
+    rw [bgwForestLaw_def]
+    exact (measurePreserving_eval (fun _ ↦ bgwLaw ν) i).quasiMeasurePreserving.ae hae
+  refine measure_eq_zero_iff_ae_notMem.2 (hF.mono fun F hF hn ↦ ?_)
+  -- The first tree is finite, as it has at most `n` vertices.
+  have hle : (F i).vertexCount ≤ n :=
+    (Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ i)).trans_eq hn
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 (ne_top_of_le_ne_top (ENat.natCast_ne_top n) hle)
+  exact hF m hm.symm
 
 /-- `r` independent BGW trees have at least `n` vertices in total, possibly infinitely many, with
 the probability that the walk with steps `x i - 1` stays above `-r` before time `n`. -/

@@ -13,7 +13,7 @@ import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.IdenticallyDistributed
-import TauCeti.Probability.LocalLimit.LatticeBound
+import TauCeti.Probability.LocalLimit.Lattice.Bound
 
 /-!
 # Tail bounds for the size of Bienaymé–Galton–Watson trees and forests
@@ -65,15 +65,6 @@ variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
 /-! ### Exactly `n` vertices -/
 
-/-- An offspring law of mean at least `1` and finite second moment has a real mean at least `1`. -/
-private theorem one_le_integral_natCast (hmean : 1 ≤ ν.offspringMean)
-    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) : 1 ≤ ∫ k, (k : ℝ) ∂ν := by
-  have hfin : ν.offspringMean ≠ ⊤ := by
-    simpa [offspringMean_def, hasFiniteIntegral_iff_eNorm] using
-      (hν.integrable one_le_two).hasFiniteIntegral.ne
-  rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def]
-  simpa using ENNReal.toReal_mono hfin hmean
-
 /-- For `n ≥ 1` and `r ≤ n`, `n` offspring numbers add up to `n - r` with probability at most
 `C √n / (n + r²)`: as the mean is at least `1`, the value `n - r` is at distance at least `r` from
 the mean of the sum. -/
@@ -89,44 +80,22 @@ private theorem exists_convolutionPower_real_sub_le (hmean : 1 ≤ ν.offspringM
     (P := infinitePi fun _ : ℕ ↦ ν) (fun i ω ↦ (ω i : ℤ))
     hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0)
     (hasMaximalSpan_map_natCast_eval_infinitePi h0
-      (offspringSpan_pos_of_offspringMean_ne_zero (one_pos.trans_le hmean).ne').ne')
+      (offspringSpan_pos_of_offspringMean_ne_zero (one_pos.trans_le hmean).ne').ne' 0)
     (by simpa only [Int.cast_natCast] using hL2)
   refine ⟨C, by simpa using (mul_nonneg (by positivity) measureReal_nonneg).trans (hC 1 0),
     fun n r hr ↦ ?_⟩
   have h := hC n ((n - r : ℕ) : ℤ)
-  rw [infinitePi_real_setOf_sum_natCast_eq] at h
+  rw [infinitePi_real_setOf_sum_natCast_eq, card_range] at h
   simp only [Int.cast_natCast, integral_natCast_eval_infinitePi, Nat.cast_sub hr, Int.cast_sub] at h
   refine le_trans ?_ h
+  have h1 : 1 ≤ ∫ k, (k : ℝ) ∂ν := by
+    rwa [offspringMean_eq_ofReal_integral (hν.integrable one_le_two), ENNReal.one_le_ofReal]
+      at hmean
   have hdist : (r : ℝ) ≤ n * ∫ k, (k : ℝ) ∂ν - (n - r) := by
-    linarith [le_mul_of_one_le_right (n.cast_nonneg (α := ℝ)) (one_le_integral_natCast hmean hν)]
+    linarith [le_mul_of_one_le_right (n.cast_nonneg (α := ℝ)) h1]
   gcongr ?_ * _
   rw [← neg_sq ((n : ℝ) - r - _), neg_sub]
   gcongr
-
-/-- A forest whose trees have no leaf does not have `n ≥ 1` vertices: `n` offspring numbers that are
-at least `1` do not add up to `n - r` for `1 ≤ r ≤ n`. -/
-private theorem natCast_mul_bgwForestLaw_sum_vertexCount_eq_zero (h0 : ν {0} = 0) (r n : ℕ) :
-    n * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
-  rcases le_or_gt r n with hr | hr
-  · rw [natCast_mul_bgwForestLaw_sum_vertexCount _ hr]
-    rcases r.eq_zero_or_pos with rfl | hr0
-    · simp
-    have hae : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∀ i, x i ≠ 0 := ae_all_iff.2 fun i ↦
-      (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).quasiMeasurePreserving.ae
-        (p := (· ≠ 0)) (by simpa [ae_iff] using h0)
-    have hsum := infinitePi_setOf_sum_mem ν (range n) (T := {n - r})
-      MeasurableSet.of_discrete.nullMeasurableSet
-    rw [card_range] at hsum
-    refine mul_eq_zero_of_right _ (hsum.symm.trans (measure_mono_null (fun x hx ↦ ?_)
-      (ae_iff.1 hae)))
-    rw [Set.mem_ofPred_eq]
-    intro h
-    have hle : ∑ _i ∈ range n, 1 ≤ ∑ i ∈ range n, x i :=
-      sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 (h i)
-    rw [Set.mem_ofPred_eq, Set.mem_singleton_iff] at hx
-    simp only [sum_const, card_range, smul_eq_mul, mul_one] at hle
-    omega
-  · simp [bgwForestLaw_sum_vertexCount_eq_zero_of_lt _ hr]
 
 /-- For an offspring law of mean at least `1` and finite variance, a forest of `r` independent BGW
 trees has `n ≥ 1` vertices with probability at most `C r / (√n (n + r²))`. -/
@@ -137,10 +106,11 @@ theorem exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le
         C * r * √(n : ℝ) := by
   by_cases h0 : ν {0} = 0
   · refine ⟨0, fun n r ↦ ?_⟩
-    have h := congrArg ENNReal.toReal
-      (natCast_mul_bgwForestLaw_sum_vertexCount_eq_zero h0 r n)
-    rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def] at h
-    simp [h]
+    rcases eq_or_ne r 0 with rfl | hr
+    · rcases eq_or_ne n 0 with rfl | hn
+      · simp
+      · simp [eq_comm (a := (0 : ℕ∞)), hn]
+    · simp [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero h0 hr n]
   obtain ⟨C, hC0, hC⟩ := exists_convolutionPower_real_sub_le hmean hν h0
   refine ⟨C, fun n r ↦ ?_⟩
   rcases le_or_gt r n with hr | hr
@@ -174,14 +144,15 @@ theorem exists_mul_sqrt_mul_bgwLaw_real_vertexCount_le (ν : Measure ℕ) [IsPro
       (P := infinitePi fun _ : ℕ ↦ ν) (fun i ω ↦ (ω i : ℤ))
       hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0)
       (hasMaximalSpan_map_natCast_eval_infinitePi hν.1
-        (offspringSpan_pos_of_offspringMean_ne_zero hν.2).ne')
+        (offspringSpan_pos_of_offspringMean_ne_zero hν.2).ne' 0)
     refine ⟨C, fun n ↦ ?_⟩
     rcases n.eq_zero_or_pos with rfl | hn
     · simpa using hC 0 1
     have hK := congrArg ENNReal.toReal (natCast_mul_bgwLaw_vertexCount ν hn)
     simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def] at hK
-    rw [mul_right_comm, hK, mul_comm, ← infinitePi_real_setOf_sum_natCast_eq]
-    exact hC n _
+    have h := hC n ((n - 1 : ℕ) : ℤ)
+    rw [infinitePi_real_setOf_sum_natCast_eq, card_range] at h
+    rwa [mul_right_comm, hK, mul_comm]
   · refine ⟨1, fun n ↦ ?_⟩
     rcases lt_or_ge n 2 with hn | hn
     · interval_cases n <;> simp
