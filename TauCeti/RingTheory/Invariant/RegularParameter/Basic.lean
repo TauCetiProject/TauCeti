@@ -81,9 +81,9 @@ private theorem exists_smul_sub_mem (hy : maximalIdeal A = I.map (algebraMap R A
     have hg : g • y ∈ I.map (algebraMap R A) ⊔ span {y} := by
       rw [← hy, ← IsLocalRing.smul_maximalIdeal g]
       exact smul_mem_pointwise_smul g y _ (hy ▸ mem_sup_right (mem_span_singleton_self y))
-    obtain ⟨x, hx, z, hz, h⟩ := Submodule.mem_sup.1 hg
-    obtain ⟨u, rfl⟩ := mem_span_singleton'.1 hz
-    exact ⟨u, by rwa [← h, add_sub_cancel_right]⟩
+    rw [sup_comm, mem_span_singleton_sup] at hg
+    obtain ⟨u, x, hx, h⟩ := hg
+    exact ⟨u, by rwa [← h, add_sub_cancel_left]⟩
   have hmap (g : G) {a : A} (ha : a ∈ I.map (algebraMap R A)) : g • a ∈ I.map (algebraMap R A) := by
     simpa using I.map_le_comap_toAlgHom g ha
   by_cases hyI : y ∈ I.map (algebraMap R A)
@@ -123,6 +123,17 @@ private theorem sup_span_orbitProd [Fintype G]
     exact sub_mem (mem_sup_right (mem_span_singleton_self _)) (mem_sup_left hu)
 
 omit [Group G] [MulSemiringAction G A] [SMulCommClass G R A] in
+/-- Modulo the generators from `R`, the maximal ideal multiplies `y ^ n` into `(y ^ (n + 1))`. -/
+private theorem mul_pow_mem_sup_span (hy : maximalIdeal A = I.map (algebraMap R A) ⊔ span {y})
+    {b : A} (hb : b ∈ maximalIdeal A) (n : ℕ) :
+    b * y ^ n ∈ I.map (algebraMap R A) ⊔ span {y ^ (n + 1)} := by
+  rw [hy, sup_comm, mem_span_singleton_sup] at hb
+  obtain ⟨c, x, hx, rfl⟩ := hb
+  rw [add_mul, mul_assoc, ← pow_succ']
+  exact add_mem (mem_sup_right (mul_mem_left _ c (mem_span_singleton_self _)))
+    (mem_sup_left (mul_mem_right _ _ hx))
+
+omit [Group G] [MulSemiringAction G A] [SMulCommClass G R A] in
 /-- If `R` maps onto the residue field, every element of `A` is a polynomial of degree less than `n`
 in `y` with coefficients in `R`, modulo `y ^ n` and the generators from `R`. -/
 private theorem exists_mem_span_pow_sub_mem
@@ -134,25 +145,21 @@ private theorem exists_mem_span_pow_sub_mem
   | zero => exact ⟨0, zero_mem _, by simp⟩
   | succ n ih =>
     obtain ⟨p, hp, h⟩ := ih
-    obtain ⟨x, hx, z, hz, hxz⟩ := Submodule.mem_sup.1 h
-    obtain ⟨b, rfl⟩ := mem_span_singleton'.1 hz
+    rw [sup_comm, mem_span_singleton_sup] at h
+    obtain ⟨b, x, hx, hxb⟩ := h
     obtain ⟨r, hr⟩ := hres (residue A b)
     have hb : b - algebraMap R A r ∈ maximalIdeal A := by
       rw [← residue_eq_zero_iff, map_sub, sub_eq_zero, ← hr,
         IsScalarTower.algebraMap_apply R A (ResidueField A), ResidueField.algebraMap_eq]
-    rw [hy] at hb
-    obtain ⟨x', hx', z', hz', hxz'⟩ := Submodule.mem_sup.1 hb
-    obtain ⟨c, rfl⟩ := mem_span_singleton'.1 hz'
     refine ⟨p + r • y ^ n, add_mem (Submodule.span_mono ?_ hp)
       (Submodule.smul_mem _ _ (Submodule.subset_span ⟨Fin.last n, rfl⟩)), ?_⟩
     · rintro _ ⟨i, rfl⟩
       exact ⟨i.castSucc, rfl⟩
-    · have : a - (p + r • y ^ n) = (x + x' * y ^ n) + c * y ^ (n + 1) := by
+    · have : a - (p + r • y ^ n) = (b - algebraMap R A r) * y ^ n + x := by
         rw [Algebra.smul_def]
-        linear_combination -hxz - y ^ n * hxz'
+        linear_combination -hxb
       rw [this]
-      exact add_mem (mem_sup_left (add_mem hx (mul_mem_right _ _ hx')))
-        (mem_sup_right (mem_span_singleton'.2 ⟨c, rfl⟩))
+      exact add_mem (mul_pow_mem_sup_span hy hb n) (mem_sup_left hx)
 
 omit [Group G] [MulSemiringAction G A] [SMulCommClass G R A] in
 private theorem map_le_of_eq (hy : maximalIdeal A = I.map (algebraMap R A) ⊔ span {y}) :
@@ -229,26 +236,21 @@ private theorem map_maximalIdeal_le_sup_span_pow [IsLocalRing R]
   | zero => simp
   | succ n ih =>
     refine map_le_iff_le_comap.2 fun s hs ↦ ?_
-    obtain ⟨x, hx, z, hz, hxz⟩ := Submodule.mem_sup.1
-      (ih (Nat.le_of_succ_le hn) (mem_map_of_mem _ hs))
-    obtain ⟨a, rfl⟩ := mem_span_singleton'.1 hz
+    have hs' := ih (Nat.le_of_succ_le hn) (mem_map_of_mem _ hs)
+    rw [sup_comm, mem_span_singleton_sup] at hs'
+    obtain ⟨a, x, hx, hxa⟩ := hs'
     have ha : a ∈ maximalIdeal A := by
       by_contra ha
       have hyn : y ^ n ∈ (maximalIdeal R).map (algebraMap R A) := by
         refine (Ideal.unit_mul_mem_iff_mem _ (notMem_maximalIdeal.1 ha)).1 ?_
-        rw [← eq_sub_iff_add_eq'] at hxz
-        rw [hxz]
+        rw [eq_sub_of_add_eq hxa]
         exact sub_mem (mem_map_of_mem _ hs) (map_mono hI hx)
       have h := b.basis.mem_smul_top_iff.1 ((mem_map_algebraMap_iff _).1 hyn) ⟨n, hn⟩
       have hb : b.basis ⟨n, hn⟩ = y ^ n := by rw [b.basis_eq_pow, hgen]
       rw [← hb, b.basis.repr_self, Finsupp.single_eq_same] at h
       exact (maximalIdeal.isMaximal R).ne_top ((eq_top_iff_one _).2 h)
-    rw [hy] at ha
-    obtain ⟨x', hx', z', hz', rfl⟩ := Submodule.mem_sup.1 ha
-    obtain ⟨c, rfl⟩ := mem_span_singleton'.1 hz'
-    rw [mem_comap, ← hxz, add_mul, ← add_assoc, mul_assoc, ← pow_succ']
-    exact add_mem (mem_sup_left (add_mem hx (mul_mem_right _ _ hx')))
-      (mem_sup_right (mem_span_singleton'.2 ⟨c, rfl⟩))
+    rw [mem_comap, ← hxa]
+    exact add_mem (mul_pow_mem_sup_span hy ha n) (mem_sup_left hx)
 
 /-- **The maximal ideal of the invariants.** In the situation of `exists_powerBasis_gen_eq`, the
 maximal ideal of `R` is generated by the given invariants and the orbit product `∏ g, g • y`. -/
@@ -277,12 +279,14 @@ theorem isRegularLocalRing_of_maximalIdeal_eq {A : Type*} [CommRing A] [IsRegula
     (hres : Function.Surjective (algebraMap R (ResidueField A))) : IsRegularLocalRing R := by
   -- The image of `G` in the ring automorphisms of `A` acts faithfully, with the same invariants.
   let Γ := (MulSemiringAction.toRingAut G A).range
+  -- By definition, the image of `g` acts as `g`.
+  have hsmul (g : G) (a : A) : (⟨MulSemiringAction.toRingAut G A g, g, rfl⟩ : Γ) • a = g • a := rfl
   have : Finite Γ := .of_surjective _ (MulSemiringAction.toRingAut G A).rangeRestrict_surjective
   have : SMulCommClass Γ R A := ⟨by
     rintro ⟨_, g, rfl⟩ r a
-    exact smul_comm g r a⟩
+    simpa only [hsmul] using smul_comm g r a⟩
   have : Algebra.IsInvariant R A Γ := ⟨fun a ha ↦
-    Algebra.IsInvariant.isInvariant (G := G) a fun g ↦ ha ⟨_, g, rfl⟩⟩
+    Algebra.IsInvariant.isInvariant (G := G) a fun g ↦ (hsmul g a).symm.trans (ha _)⟩
   obtain ⟨b, -⟩ := exists_powerBasis_gen_eq (G := Γ) hy hres
   have : Module.Free R A := .of_basis b.basis
   exact IsRegularLocalRing.of_faithfullyFlat (S := A)
