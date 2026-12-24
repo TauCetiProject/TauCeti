@@ -39,33 +39,6 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {a : ℤ × (ι → ℤ) → ℝ≥0∞} {A : ℝ≥0∞}
 
-/-- If `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`, then the measure with mass `a_Q` at
-the index of `Q` gives every set `T` of dyadic cubes a mass of at most `A |⋃_{Q ∈ T} Q|`. -/
-private theorem withDensity_count_le
-    (ha : ∀ k m, ∑' q : {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube k m}, a q ≤
-      A * volume (dyadicCube k m)) (T : Set (ℤ × (ι → ℤ))) :
-    Measure.count.withDensity a T ≤ A * volume (⋃ q ∈ T, dyadicCube q.1 q.2) := by
-  set μ := Measure.count.withDensity a
-  have hμ (S : Set (ℤ × (ι → ℤ))) : μ S = ∑' q : S, a q := by
-    rw [tsum_subtype, withDensity_apply _ .of_discrete, ← lintegral_indicator .of_discrete,
-      lintegral_count]
-  -- Move the mass of `Q` to a point of the Carleson box of `Q` that is in no box of lower level.
-  let z : ℤ × (ι → ℤ) → (ι → ℝ) × ℝ := fun q ↦ (fun i ↦ ((q.2 i : ℝ) + 2⁻¹) * 2 ^ q.1, 2 ^ q.1)
-  have hzm : Measurable z := .of_discrete
-  have hν : (μ.map z).dyadicCarlesonNorm ≤ A := by
-    refine Measure.dyadicCarlesonNorm_le_iff.2 fun k m ↦ ?_
-    rw [Measure.map_apply hzm (measurableSet_dyadicCarlesonBox k m)]
-    refine le_trans (measure_mono fun q hq ↦ ?_) ((hμ _).trans_le (ha k m))
-    obtain ⟨hqm, -, hqk⟩ := mem_dyadicCarlesonBox.1 (mem_preimage.1 hq)
-    have h := dyadicCube_subset_dyadicCube ((zpow_le_zpow_iff_right₀ one_lt_two).1 hqk)
-      (centre_mem_dyadicCube q.1 q.2)
-    rwa [mem_dyadicCube.1 hqm] at h
-  have hT : T ⊆ z ⁻¹' ⋃ q ∈ T, dyadicCarlesonBox q.1 q.2 := fun q hq ↦ mem_biUnion hq <|
-    mem_dyadicCarlesonBox.2 ⟨centre_mem_dyadicCube q.1 q.2, zpow_pos two_pos q.1, le_rfl⟩
-  calc μ T ≤ μ.map z (⋃ q ∈ T, dyadicCarlesonBox q.1 q.2) :=
-        (measure_mono hT).trans (Measure.le_map_apply hzm.aemeasurable _)
-    _ ≤ A * _ := ((μ.map z).measure_biUnion_dyadicCarlesonBox_le T).trans (by gcongr)
-
 /-- **The dyadic Carleson embedding theorem.** Let `a_Q ≥ 0` be weights on the dyadic cubes with
 `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. Then for every `1 < p < ∞` and every
 function `f` on `ℝⁿ`, measurable or not,
@@ -79,7 +52,10 @@ theorem tsum_mul_setLAverage_enorm_rpow_le {F : Type*} [ENorm F]
   set μ := Measure.count.withDensity a
   let avg : ℤ × (ι → ℤ) → ℝ≥0∞ := fun q ↦ ⨍⁻ x in dyadicCube q.1 q.2, ‖f x‖ₑ
   have hlevel (t) : μ {q | t < avg q} ≤ (A • volume) {x | t < dyadicMaximalFunction f x} := by
-    refine (withDensity_count_le ha _).trans ?_
+    have hμ : μ {q | t < avg q} = ∑' q : {q | t < avg q}, a q := by
+      rw [tsum_subtype, withDensity_apply _ .of_discrete, ← lintegral_indicator .of_discrete,
+        lintegral_count]
+    refine (hμ.trans_le (tsum_le_mul_volume_biUnion_dyadicCube ha _)).trans ?_
     rw [smul_apply, smul_eq_mul]
     gcongr
     refine iUnion₂_subset fun q hq x hx ↦ ?_

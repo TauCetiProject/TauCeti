@@ -31,6 +31,8 @@ balls, and records the cone reduction for vector-valued Carleson estimates.
   cubes `Q`.
 * `MeasureTheory.Measure.measure_biUnion_dyadicCarlesonBox_le`: the Carleson condition for the
   boxes over an arbitrary family of dyadic cubes.
+* `TauCeti.tsum_le_mul_volume_biUnion_dyadicCube`: the Carleson packing condition for weights on the
+  dyadic cubes extends from single cubes to arbitrary families.
 * `MeasureTheory.Measure.dyadicCarlesonNorm_le_div_of_sawtooth`: the John–Nirenberg lemma for
   Carleson measures.
 * `MeasureTheory.Measure.measure_ball_prod_Ioc_le_dyadicCarlesonNorm` and
@@ -205,8 +207,8 @@ theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ)
       rw [Finset.set_biUnion_insert, Finset.set_biUnion_insert]
       by_cases h : ∃ q' ∈ s, dyadicCube q.val.1 q.val.2 ⊆ dyadicCube q'.val.1 q'.val.2
       · obtain ⟨q', hq', hsub⟩ := h
-        rw [union_eq_right.2 fun x hx => mem_iUnion₂.2
-          ⟨q', hq', dyadicCarlesonBox_subset_dyadicCarlesonBox (hmin q' hq') hsub hx⟩]
+        rw [union_eq_right.2 (subset_iUnion₂_of_subset q' hq'
+          (dyadicCarlesonBox_subset_dyadicCarlesonBox (hmin q' hq') hsub))]
         exact ih.trans (by gcongr; exact subset_union_right)
       · push Not at h
         rw [measure_union' (disjoint_iUnion₂_right.2 fun q' hq' =>
@@ -214,12 +216,42 @@ theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ)
           (measurableSet_dyadicCube _ _), mul_add]
         exact (measure_union_le _ _).trans (add_le_add (ν.measure_dyadicCarlesonBox_le _ _) ih)
   have hdir : Directed (· ⊆ ·) fun s : Finset T => ⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2 :=
-    directed_of_isDirected_le fun s t hst => iUnion₂_subset fun q hq x hx =>
-      mem_iUnion₂.2 ⟨q, Finset.mem_of_subset hst hq, hx⟩
+    directed_of_isDirected_le fun _ _ h => biUnion_subset_biUnion_left (Finset.coe_subset.2 h)
   rw [biUnion_eq_iUnion, iUnion_eq_iUnion_finset, hdir.measure_iUnion]
   refine iSup_le fun s => (key s).trans ?_
   gcongr
-  exact iUnion₂_subset fun q _ x hx => mem_iUnion₂.2 ⟨q.val, q.property, hx⟩
+  rw [biUnion_eq_iUnion T]
+  exact iUnion₂_subset_iUnion _ _
+
+/-- **The Carleson packing condition on families of dyadic cubes.** If `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|`
+for every dyadic cube `Q`, then `∑_{Q ∈ T} a_Q ≤ A |⋃_{Q ∈ T} Q|` for every set `T` of dyadic
+cubes. -/
+theorem _root_.TauCeti.tsum_le_mul_volume_biUnion_dyadicCube {a : ℤ × (ι → ℤ) → ℝ≥0∞} {A : ℝ≥0∞}
+    (ha : ∀ k m, ∑' q : {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube k m}, a q ≤
+      A * volume (dyadicCube k m)) (T : Set (ℤ × (ι → ℤ))) :
+    ∑' q : T, a q ≤ A * volume (⋃ q ∈ T, dyadicCube q.1 q.2) := by
+  -- Put the mass `a_Q` at a point of the Carleson box of `Q` that is in no box of lower level.
+  let z : ℤ × (ι → ℤ) → (ι → ℝ) × ℝ := fun q => (fun i => ((q.2 i : ℝ) + 2⁻¹) * 2 ^ q.1, 2 ^ q.1)
+  let ν := Measure.sum fun q => a q • Measure.dirac (z q)
+  have hν {S : Set ((ι → ℝ) × ℝ)} (hS : MeasurableSet S) : ν S = ∑' q : z ⁻¹' S, a q := by
+    rw [tsum_subtype, Measure.sum_apply _ hS]
+    refine tsum_congr fun q => ?_
+    rw [_root_.smul_apply, Measure.dirac_apply' _ hS, smul_eq_mul]
+    by_cases h : z q ∈ S <;> simp [h]
+  have hA : ν.dyadicCarlesonNorm ≤ A := by
+    refine Measure.dyadicCarlesonNorm_le_iff.2 fun k m => ?_
+    rw [hν (measurableSet_dyadicCarlesonBox k m)]
+    refine (tsum_mono_subtype a fun q hq => ?_).trans (ha k m)
+    obtain ⟨hqm, -, hqk⟩ := mem_dyadicCarlesonBox.1 (mem_preimage.1 hq)
+    have h := dyadicCube_subset_dyadicCube ((zpow_le_zpow_iff_right₀ one_lt_two).1 hqk)
+      (centre_mem_dyadicCube q.1 q.2)
+    rwa [mem_dyadicCube.1 hqm] at h
+  have hT : T ⊆ z ⁻¹' ⋃ q ∈ T, dyadicCarlesonBox q.1 q.2 := fun q hq => mem_biUnion hq <|
+    mem_dyadicCarlesonBox.2 ⟨centre_mem_dyadicCube q.1 q.2, zpow_pos two_pos q.1, le_rfl⟩
+  calc ∑' q : T, a q ≤ ν (⋃ q ∈ T, dyadicCarlesonBox q.1 q.2) :=
+        (tsum_mono_subtype a hT).trans_eq (hν (.biUnion T.to_countable
+          fun q _ => measurableSet_dyadicCarlesonBox q.1 q.2)).symm
+    _ ≤ A * _ := (ν.measure_biUnion_dyadicCarlesonBox_le T).trans (by gcongr)
 
 /-! ### The John–Nirenberg lemma for Carleson measures -/
 
