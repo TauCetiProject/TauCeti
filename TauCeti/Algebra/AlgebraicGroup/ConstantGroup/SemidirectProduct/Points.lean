@@ -99,11 +99,11 @@ theorem ofConv_semidirectPoint_apply (x : WithConv (H →ₐ[R] A) ⋊[pointsAct
   rw [← lift_ofId_comp_eval_coordinateAlgEquiv, semidirectPoint, MonoidHom.comp_apply,
     MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, (action ρ).ofConv_pointMulEquiv_symm,
     AlgHom.comp_apply]
-  congr 2
-  · exact grpObjPointsMulEquiv_symm_unop_hom H (op (.of R A)) x.left
-  · refine (grpObjPointsMulEquiv_symm_unop_hom (.of R (coordinateRing R Γ)) (op (.of R A))
-      (AlgHom.mapValue (Algebra.ofId R A) (toPoints R Γ x.right))).trans ?_
-    simp
+  congr 2 <;>
+    simp only [SemidirectProduct.map_left, SemidirectProduct.map_right, MulEquiv.toMonoidHom_eq_coe,
+      MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply, toPoints_apply] <;>
+    rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, Quiver.Hom.unop_op,
+      CommAlgCat.hom_ofHom]
 
 /-- The points of the semidirect product are natural in the algebra of values. -/
 theorem mapValue_semidirectPoint {B : Type u} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
