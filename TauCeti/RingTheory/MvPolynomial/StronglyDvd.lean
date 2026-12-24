@@ -22,14 +22,14 @@ discriminant of binary forms, the vectors at which `p ^ 2` strongly divides `f` 
 residue classes modulo `p`, which a geometric sieve controls, while the weakly divisible ones are
 counted by a separate, uniformity estimate.
 
-Strong divisibility depends only on `a` modulo `p`; weak divisibility depends only on `a`
-modulo `q` when `p ∣ q`. If `q ∣ p` then strong divisibility is just `q ∣ f(a)`, so there is no
-weak divisibility; in particular there are no weak multiples of `p` itself. When `p` is a
-non-zero-divisor, the first-order Taylor expansion `f(a + p b) ≡ f(a) + p ∑ᵢ bᵢ ∂ᵢf(a)` modulo
-`p ^ 2` gives the gradient criterion: `p ^ 2` strongly divides `f` at `a` if and only if
-`p ^ 2 ∣ f(a)` and `p ∣ ∂ᵢf(a)` for every `i`. Consequently the reduction of `a` along any ring
-homomorphism killing `p` (such as `ℤ → ℤ/pℤ`) lies on the common zero locus of `f` and all its
-partial derivatives.
+Strong divisibility depends only on `a` modulo `p`; for a fixed `p`, both strong and weak
+divisibility depend only on `a` modulo `q`. If `q ∣ p` then strong divisibility is just `q ∣ f(a)`,
+so there is no weak divisibility; in particular there are no weak multiples of `p` itself. When `p`
+is a non-zero-divisor, the first-order Taylor expansion `f(a + p b) ≡ f(a) + p ∑ᵢ bᵢ ∂ᵢf(a)` modulo
+`p ^ 2` gives the gradient criterion: `p ^ 2` strongly divides `f` at `a` if and only if `p ^ 2 ∣
+f(a)` and `p ∣ ∂ᵢf(a)` for every `i`. Consequently the reduction of `a` along any ring homomorphism
+killing `p` (such as `ℤ → ℤ/pℤ`) lies on the common zero locus of `f` and all its partial
+derivatives.
 
 ## Main definitions
 
@@ -41,8 +41,9 @@ partial derivatives.
 * `MvPolynomial.stronglyDvdAt_iff`, `MvPolynomial.weaklyDvdAt_iff`: the defining conditions.
 * `MvPolynomial.stronglyDvdAt_iff_forall_add_smul`: strong divisibility in terms of the
   translates `a + p • b`.
-* `MvPolynomial.stronglyDvdAt_congr`, `MvPolynomial.weaklyDvdAt_congr`: strong divisibility
-  depends only on `a` modulo `p`, and weak divisibility only on `a` modulo `q` when `p ∣ q`.
+* `MvPolynomial.stronglyDvdAt_congr`: strong divisibility depends only on `a` modulo `p`.
+* `MvPolynomial.stronglyDvdAt_congr_of_dvd_sub`, `MvPolynomial.weaklyDvdAt_congr`: for a fixed
+  `p`, strong and weak divisibility depend only on `a` modulo `q`.
 * `MvPolynomial.dvd_eval_iff_stronglyDvdAt_or_weaklyDvdAt`: `q ∣ f(a)` exactly when `q`
   divides `f` at `a` strongly or weakly (and never both).
 * `MvPolynomial.stronglyDvdAt_iff_dvd_eval_of_dvd`, `MvPolynomial.not_weaklyDvdAt_of_dvd`: if
@@ -134,10 +135,18 @@ theorem dvd_eval_iff_stronglyDvdAt_or_weaklyDvdAt :
     q ∣ eval a f ↔ f.StronglyDvdAt p q a ∨ f.WeaklyDvdAt p q a :=
   ⟨fun h ↦ (em _).imp_right fun hs ↦ ⟨h, hs⟩, fun h ↦ h.elim StronglyDvdAt.dvd_eval (·.1)⟩
 
-/-- When `p ∣ q`, weak divisibility depends only on the point modulo `q`. -/
-theorem weaklyDvdAt_congr (hpq : p ∣ q) (h : ∀ i, q ∣ a' i - a i) :
+/-- Strong divisibility by `q` depends only on the point modulo `q`: moving the point by a
+multiple of `q` moves all its translates by the same multiple of `q`. -/
+theorem stronglyDvdAt_congr_of_dvd_sub (h : ∀ i, q ∣ a' i - a i) :
+    f.StronglyDvdAt p q a' ↔ f.StronglyDvdAt p q a := by
+  simp only [stronglyDvdAt_iff_forall_add_smul]
+  exact forall_congr' fun b ↦
+    dvd_iff_dvd_of_dvd_sub (dvd_eval_sub_of_forall_dvd_sub f fun i ↦ by simpa using h i)
+
+/-- Weak divisibility by `q` depends only on the point modulo `q`. -/
+theorem weaklyDvdAt_congr (h : ∀ i, q ∣ a' i - a i) :
     f.WeaklyDvdAt p q a' ↔ f.WeaklyDvdAt p q a := by
-  rw [weaklyDvdAt_iff, weaklyDvdAt_iff, stronglyDvdAt_congr fun i ↦ hpq.trans (h i),
+  rw [weaklyDvdAt_iff, weaklyDvdAt_iff, stronglyDvdAt_congr_of_dvd_sub h,
     dvd_iff_dvd_of_dvd_sub (dvd_eval_sub_of_forall_dvd_sub f h)]
 
 /-- If `q ∣ p`, then `q` strongly divides `f` at `a` modulo `p` exactly when it divides the
