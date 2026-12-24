@@ -109,8 +109,9 @@ private lemma im_add_mul_pos (hz : 0 < z.im) (hm : 0 ≤ m.im) : 0 < (z + t * m)
   rw [im_add_mul]
   positivity
 
-/-- For `Im m ≥ 0`, adding `t m` does not decrease the imaginary part. -/
-private lemma im_le_im_add_mul_of_nonneg (hm : 0 ≤ m.im) : z.im ≤ (z + t * m).im := by
+/-- For `Im m ≥ 0`, the point `z + t m` lies at least as high as `z`. In the Pastur equation this
+bounds the point at which `m_ν` is evaluated away from the real axis. -/
+theorem im_le_im_add_mul_of_nonneg (hm : 0 ≤ m.im) : z.im ≤ (z + t * m).im := by
   rw [im_add_mul]
   exact le_add_of_nonneg_right (mul_nonneg t.coe_nonneg hm)
 

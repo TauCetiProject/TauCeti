@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Semicircle.Pastur
 public import TauCeti.Probability.FreeProbability.Law.RTransform
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.CompactSupport
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.MeasureTheory.Measure.Support.Bounded
@@ -41,11 +41,11 @@ carries it to the lower half-plane.
 
 For an arbitrary probability measure `ν` the Pastur equation still has exactly one solution at each
 point of the upper half-plane, and these solutions still form the resolvent transform of a
-probability measure. The proof approximates `ν` by its images `νₖ` under truncations, which have
-compact support. By the stability of the Pastur equation
-(`TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto_sub`) the resolvent transforms of
-`νₖ ⊞ σ₀` tend to the solutions for `ν`. These satisfy `iy m(iy) → -1` as `y → ∞`, so no mass
-escapes to infinity and the measures `νₖ ⊞ σ₀` converge weakly to the required measure.
+probability measure. The proof approximates `ν` by compactly supported probability measures `νₖ`
+(`MeasureTheory.ProbabilityMeasure.exists_tendsto_isCompact_support`). By the stability of the
+Pastur equation (`TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto_sub`) the resolvent
+transforms of `νₖ ⊞ σ₀` tend to the solutions for `ν`. These satisfy `iy m(iy) → -1` as `y → ∞`,
+so no mass escapes to infinity and the measures `νₖ ⊞ σ₀` converge weakly to the required measure.
 
 ## Main results
 
@@ -208,28 +208,6 @@ theorem eq_freeConv_semicircleReal_of_isPasturSolution {μ : Measure ℝ} [IsFin
 
 /-! ### The solution as a resolvent transform -/
 
-/-- Every probability measure on `ℝ` is a weak limit of compactly supported ones, for instance of
-its images under the truncations `x ↦ max (-k) (min k x)`. -/
-private theorem exists_tendsto_isCompact_support (ν : ProbabilityMeasure ℝ) :
-    ∃ νs : ℕ → ProbabilityMeasure ℝ,
-      (∀ k, IsCompact (νs k : Measure ℝ).support) ∧ Tendsto νs atTop (𝓝 ν) := by
-  let X (k : ℕ) (x : ℝ) : ℝ := max (-k) (min k x)
-  have hX (k : ℕ) : Measurable (X k) := by fun_prop
-  have hlim : TendstoInDistribution X atTop id (fun _ ↦ (ν : Measure ℝ)) (ν : Measure ℝ) := by
-    refine tendstoInDistribution_of_ae_tendsto (fun k ↦ (hX k).aemeasurable) aemeasurable_id
-      (.of_forall fun x ↦ tendsto_const_nhds.congr' ?_)
-    filter_upwards [eventually_ge_atTop ⌈|x|⌉₊] with k hk
-    have hxk := abs_le.1 (Nat.ceil_le.1 hk)
-    simp only [X, id_eq, min_eq_right hxk.2, max_eq_right hxk.1]
-  refine ⟨fun k ↦ ((ν : Measure ℝ).map (X k)).toProbabilityMeasure, fun k ↦ ?_, ?_⟩
-  · refine Measure.isCompact_support_of_ae_norm_le (r := k) ?_
-    refine (ae_map_iff (hX k).aemeasurable (measurableSet_le measurable_norm measurable_const)).2
-      (.of_forall fun x ↦ abs_le.2 ⟨le_max_left _ _, max_le ?_ (min_le_left _ _)⟩)
-    exact neg_le_self k.cast_nonneg
-  · have hid : ((ν : Measure ℝ).map id).toProbabilityMeasure = ν := Subtype.ext Measure.map_id
-    have h : Tendsto _ atTop (𝓝 ((ν : Measure ℝ).map id).toProbabilityMeasure) := hlim.tendsto
-    rwa [hid] at h
-
 /-- Solutions `f` of the Pastur equation of a probability measure have the asymptotics
 `iy f(iy) → -1` as `y → ∞` of the resolvent transform of a probability measure. -/
 private theorem tendsto_mul_I_mul_of_isPasturSolution {f : ℂ → ℂ}
@@ -282,7 +260,8 @@ theorem existsUnique_forall_isPasturSolution_resolventTransform (ν : Measure �
     exact Measure.ext_of_resolventTransform fun z hz ↦
       ((hμ' z hz).unique (hf z hz) hz).trans (hμ z hz).symm
   -- Approximate `ν` by compactly supported `νs k` and take a limit of the laws `νs k ⊞ σ₀`.
-  obtain ⟨νs, hνs, hνlim⟩ := exists_tendsto_isCompact_support ⟨ν, inferInstance⟩
+  obtain ⟨νs, hνs, hνlim⟩ := ProbabilityMeasure.exists_tendsto_isCompact_support
+    (ν := ⟨ν, inferInstance⟩) (isTightMeasureSet_singleton (μ := ν))
   let μs (k : ℕ) : ProbabilityMeasure ℝ := ⟨(νs k : Measure ℝ).freeConv (semicircleReal 0 t),
     Measure.isProbabilityMeasure_freeConv (hνs k) (isCompact_support_semicircleReal 0 t)⟩
   have hμs (z : ℂ) (hz : 0 < z.im) :

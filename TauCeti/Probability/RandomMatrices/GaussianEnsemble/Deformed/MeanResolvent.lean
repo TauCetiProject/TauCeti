@@ -425,8 +425,8 @@ private theorem norm_integral_deformedResolvent_sub_le (β : ℕ) (hD : D.IsHerm
     ∂(Measure.pi fun _ ↦ gaussianReal 0 1)
   set w := z + s ^ 2 * M with hw_def
   have hwim : z.im ≤ w.im := by
-    rw [hw_def, Complex.add_im, ← Complex.ofReal_pow, Complex.im_ofReal_mul]
-    exact le_add_of_nonneg_right (mul_nonneg (sq_nonneg s) hM.le)
+    rw [hw_def, ← Complex.ofReal_pow]
+    exact im_le_im_add_mul_of_nonneg (t := ⟨s ^ 2, sq_nonneg s⟩) hM.le
   have hw : 0 < w.im := hz.trans_le hwim
   have hu := (isUnit_iff_isUnit_det _).1 (hD.isUnit_sub_smul_one_of_im_ne_zero (z := w) hw.ne')
   rw [← nonsing_inv_mul_cancel_left (A := D - w • 1)
@@ -548,10 +548,8 @@ theorem tendsto_integral_normalizedResolventTrace_add_smul_gaussianEnsemble
   have h := (hG n).norm_integral_normalizedResolventTrace_add_smul_gaussianEnsemble_sub_le (β := β)
     (hD n) √(t : ℝ) hz
   have hw : 0 < (z + t * ∫ ω, (D n + √(t : ℝ) • gaussianEnsemble β (n + 1)
-      (G n ω)).normalizedResolventTrace z ∂P).im := by
-    rw [Complex.add_im, Complex.im_ofReal_mul]
-    have := him n
-    positivity
+      (G n ω)).normalizedResolventTrace z ∂P).im :=
+    hz.trans_le (im_le_im_add_mul_of_nonneg (him n).le)
   rw [resolventTransform_spectralMeasure _ _ ((hD n).notMem_spectrum_of_im_ne_zero hw.ne')]
   rwa [← Complex.ofReal_pow, Real.sq_sqrt t.coe_nonneg] at h
 
@@ -571,9 +569,6 @@ theorem tendsto_norm_integral_inv_add_smul_gaussianEnsemble_sub
     ∫ ω, (D n + √(t : ℝ) • gaussianEnsemble β (n + 1) (G n ω)).normalizedResolventTrace z ∂P
   have hM : Tendsto M atTop (𝓝 m) :=
     tendsto_integral_normalizedResolventTrace_add_smul_gaussianEnsemble hG hD hν hz hm
-  have hle {c : ℂ} (hc : 0 < c.im) : z.im ≤ (z + t * c).im := by
-    rw [Complex.add_im, Complex.im_ofReal_mul]
-    exact le_add_of_nonneg_right (mul_nonneg t.coe_nonneg hc.le)
   have hbound : Tendsto (fun n ↦ z.im⁻¹ * ‖(t : ℂ) * (M n - m)‖ * z.im⁻¹) atTop (𝓝 0) := by
     simpa using (((hM.sub_const m).const_mul (t : ℂ)).norm.const_mul z.im⁻¹).mul_const z.im⁻¹
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
@@ -582,8 +577,9 @@ theorem tendsto_norm_integral_inv_add_smul_gaussianEnsemble_sub
     (hG n).im_integral_normalizedResolventTrace_add_smul_gaussianEnsemble_pos (hD n) √(t : ℝ) hz
   have h₁ := (hG n).norm_integral_inv_add_smul_gaussianEnsemble_sub_le (β := β) (hD n) √(t : ℝ) hz
   rw [← Complex.ofReal_pow, Real.sq_sqrt t.coe_nonneg] at h₁
-  have hw₁ : 0 < (z + t * M n).im := hz.trans_le (hle him)
-  have hw₂ : 0 < (z + t * m).im := hz.trans_le (hle hm.im_pos)
+  have hle := im_le_im_add_mul_of_nonneg (t := t) (z := z) him.le
+  have hw₁ : 0 < (z + t * M n).im := hz.trans_le hle
+  have hw₂ : 0 < (z + t * m).im := hz.trans_le hm.im_le_im_add_mul
   have h₂ := (hD n).norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_parameter
     (z := z + t * M n) (w := z + t * m) hw₁.ne' hw₂.ne'
   refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add ?_ (h₂.trans ?_))
@@ -591,6 +587,6 @@ theorem tendsto_norm_integral_inv_add_smul_gaussianEnsemble_sub
   · simp only [RCLike.im_eq_complex_im]
     rw [abs_of_pos hw₁, abs_of_pos hw₂, add_sub_add_left_eq_sub, ← mul_sub]
     gcongr
-    exacts [hle him, hle hm.im_pos]
+    exact hm.im_le_im_add_mul
 
 end TauCeti.Probability
