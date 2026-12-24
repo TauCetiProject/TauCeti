@@ -131,7 +131,8 @@ private theorem IsNondegenerate.norm_rectangleIntegral_middle_le
 omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- **From small to bounded energy.** Let `ρ ≥ 0` be continuous on a band, with integral at most
 `E₀` over one period of the band. If the integral of `φ` over `[x, y] × [0, 1]` is at most `C`
-whenever the lower integral of `ρ` is at most `δ`, then it is always at most `(⌈E₀ / δ⌉ + 1) C`. -/
+whenever the lower integral of `ρ` is at most `δ`, then it is always at most
+`(⌈max E₀ 0 / δ⌉₊ + 1) C`. -/
 private theorem norm_rectangleIntegral_le_mul_of_setLIntegral_le [IsManifold I 1 M]
     (hφ : IsSmoothForm I 0 φ) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (Ioo a b ×ˢ univ))
     {ρ : ℝ × ℝ → ℝ} {δ C E₀ : ℝ} (hρ : ContinuousOn ρ (Ioo a b ×ˢ univ))
@@ -219,7 +220,7 @@ private theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_le_mul_add
     (hx.1.trans_le hx') (hy'.trans_lt hy.2) hu hper
   rw [← hφ.setIntegral_eq_rectangleIntegral_of_eqOn hu' (Prod.mk_le_mk.2 ⟨hxy', zero_le_one⟩)
     fun z hz ↦ (heq z ⟨hz.1.1, hz.2.1⟩).symm, ← Icc_prod_Icc]
-  refine (norm_setIntegral_le_of_forall_norm_le
+  refine (norm_setIntegral_le_mul_add_measureReal_of_norm_le_mul_add_one
     (ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) (measurableSet_Icc.prod
       measurableSet_Icc) (isCompact_Icc.prod isCompact_Icc).measure_lt_top.ne hD hA₀
     (fun z hz ↦ hA ((hu.contMDiffAt ((isOpen_Ioo.prod isOpen_univ).mem_nhds

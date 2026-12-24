@@ -115,7 +115,7 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_
   refine ⟨A * (max E₀ 0 + volume.real D), fun u hu hfl hE R hR ↦ ?_⟩
   have hRT : Complex.equivRealProdCLM.symm ⁻¹' truncation R ⊆ D := fun _ hz ↦ truncation_mono hR hz
   have hRc := isCompact_preimage_truncation R
-  refine (norm_setIntegral_le_of_forall_norm_le (ρ := ω.floerEnergyDensity
+  refine (norm_setIntegral_le_mul_add_measureReal_of_norm_le_mul_add_one (ρ := ω.floerEnergyDensity
     (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
     (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)
     hRc.measurableSet hRc.measure_lt_top.ne

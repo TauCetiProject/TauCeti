@@ -10,15 +10,16 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 # Integrals of functions dominated by an affine function of a density
 
-If `‖f‖ ≤ A (ρ + 1)` on a set `D` of finite measure, for a density `ρ` whose lower integral over
-a larger set is at most `E₀`, then `‖∫_D f‖ ≤ A (E₀ + μ D)`. Neither `f` nor `ρ` needs
-to be measurable or integrable: the bound passes through lower integrals. This is the form in which
-an energy bound controls the integral of a quantity that is pointwise at most the energy density
-plus a constant.
+If `‖f‖ ≤ A (ρ + 1)` on a measurable set `D` of finite measure, for a constant `A ≥ 0` and a
+density `ρ` whose lower integral over a larger set is at most `E₀`, then
+`‖∫_D f‖ ≤ A (max E₀ 0 + μ D)`. Neither `f` nor `ρ` needs to be measurable or integrable: the bound
+passes through lower integrals. This is the form in which an energy bound controls the integral of a
+quantity that is pointwise at most the energy density plus a constant.
 
 ## Main results
 
-* `TauCeti.norm_setIntegral_le_of_forall_norm_le`: the bound `A (max E₀ 0 + μ D)`.
+* `TauCeti.norm_setIntegral_le_mul_add_measureReal_of_norm_le_mul_add_one`: the bound
+  `A (max E₀ 0 + μ D)`.
 -/
 
 public section
@@ -29,13 +30,13 @@ open scoped ENNReal
 namespace TauCeti
 
 /-- **Integrals dominated by an affine function of a density.** If `‖f‖ ≤ A (ρ + 1)` on a
-measurable set `D` of finite measure, and the lower integral of `ρ` over a set containing `D` is at
-most `E₀`, then `‖∫_D f‖ ≤ A (max E₀ 0 + μ D)`. No measurability of `f` or `ρ`
+measurable set `D` of finite measure, with `A ≥ 0`, and the lower integral of `ρ` over a set
+containing `D` is at most `E₀`, then `‖∫_D f‖ ≤ A (max E₀ 0 + μ D)`. No measurability of `f` or `ρ`
 is needed. -/
-theorem norm_setIntegral_le_of_forall_norm_le {α G : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {f : α → G} {ρ : α → ℝ} {D S : Set α} {A E₀ : ℝ}
-    (hD : MeasurableSet D) (hDv : μ D ≠ ∞) (hDS : D ⊆ S) (hA : 0 ≤ A)
-    (hf : ∀ z ∈ D, ‖f z‖ ≤ A * (ρ z + 1))
+theorem norm_setIntegral_le_mul_add_measureReal_of_norm_le_mul_add_one {α G : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup G] [NormedSpace ℝ G] {f : α → G}
+    {ρ : α → ℝ} {D S : Set α} {A E₀ : ℝ} (hD : MeasurableSet D) (hDv : μ D ≠ ∞) (hDS : D ⊆ S)
+    (hA : 0 ≤ A) (hf : ∀ z ∈ D, ‖f z‖ ≤ A * (ρ z + 1))
     (hE : ∫⁻ z in S, ENNReal.ofReal (ρ z) ∂μ ≤ ENNReal.ofReal E₀) :
     ‖∫ z in D, f z ∂μ‖ ≤ A * (max E₀ 0 + μ.real D) := by
   have h : ‖∫ z in D, f z ∂μ‖ₑ ≤ ENNReal.ofReal (A * (max E₀ 0 + μ.real D)) :=
