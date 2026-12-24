@@ -102,11 +102,11 @@ def lift : ContentCyclotomicQuiverHeckeAlgebra P Λ ν →ₐ[k] B := by
   rw [CyclotomicQuiverHeckeAlgebra.lift_mkAlgHom, contentIdempotent_def, map_sum]
   simp only [QuiverHeckeAlgebra.lift_e]
   rw [← h.sum_idempotents]
-  refine Finset.sum_subset (Finset.filter_subset _ _) fun i hi hout ↦ hE i ?_
-  exact fun hcontent ↦ hout (Finset.mem_filter.mpr ⟨hi, hcontent⟩)
+  exact Finset.sum_filter_of_ne fun i _ hne ↦ not_not.mp fun hi ↦ hne (hE i hi)
 
 /-- On strand-algebra representatives, the cyclotomic lift agrees with the ordinary
 quiver Hecke lift. -/
+@[simp]
 theorem lift_strandProjection (x :
     QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
     lift h hE hΛ (strandProjection P Λ ν x) = QuiverHeckeAlgebra.lift E Y Ψ h x := by
@@ -114,19 +114,16 @@ theorem lift_strandProjection (x :
     CyclotomicQuiverHeckeAlgebra.lift_mkAlgHom]
 
 /-- The lift takes a projected sequence idempotent to its specified image. -/
-@[simp]
 theorem lift_e (i : Fin ν.degree → ν.support) :
     lift h hE hΛ (strandProjection P Λ ν (e i)) = E i := by
   rw [lift_strandProjection, QuiverHeckeAlgebra.lift_e]
 
 /-- The lift takes a projected dot to its specified image. -/
-@[simp]
 theorem lift_y (r : Fin ν.degree) :
     lift h hE hΛ (strandProjection P Λ ν (y r)) = Y r := by
   rw [lift_strandProjection, QuiverHeckeAlgebra.lift_y]
 
 /-- The lift takes a projected crossing to its specified image. -/
-@[simp]
 theorem lift_psi (r : Fin (ν.degree - 1)) :
     lift h hE hΛ (strandProjection P Λ ν (psi r)) = Ψ r := by
   rw [lift_strandProjection, QuiverHeckeAlgebra.lift_psi]
@@ -134,7 +131,8 @@ theorem lift_psi (r : Fin (ν.degree - 1)) :
 /-- Maps out of the fixed-content cyclotomic quotient agree if they agree on the projected
 idempotents of the chosen content, the projected dots and the projected crossings. -/
 @[ext]
-theorem hom_ext {f g : ContentCyclotomicQuiverHeckeAlgebra P Λ ν →ₐ[k] B}
+theorem hom_ext {B : Type*} [Semiring B] [Algebra k B]
+    {f g : ContentCyclotomicQuiverHeckeAlgebra P Λ ν →ₐ[k] B}
     (he : ∀ i : Seq ν,
       f (strandProjection P Λ ν (e (Seq.supportSeqEquiv ν i).val)) =
         g (strandProjection P Λ ν (e (Seq.supportSeqEquiv ν i).val)))
@@ -142,13 +140,13 @@ theorem hom_ext {f g : ContentCyclotomicQuiverHeckeAlgebra P Λ ν →ₐ[k] B}
     (hψ : ∀ r, f (strandProjection P Λ ν (psi r)) = g (strandProjection P Λ ν (psi r))) :
     f = g := by
   have hfg : f.comp (strandProjection P Λ ν) = g.comp (strandProjection P Λ ν) := by
-    refine QuiverHeckeAlgebra.hom_ext (fun i ↦ ?_) hy hψ
-    by_cases hi : content i = ν.subtypeDomain (· ∈ ν.support)
-    · simpa only [AlgHom.comp_apply, Equiv.apply_symm_apply] using
-        he ((Seq.supportSeqEquiv ν).symm ⟨i, hi⟩)
-    · simp [strandProjection_e_of_ne i hi]
-  exact AlgHom.ext fun z ↦ by
-    obtain ⟨x, rfl⟩ := strandProjection_surjective z
-    exact AlgHom.congr_fun hfg x
+    apply AlgHom.toRingHom_injective
+    refine QuiverHeckeAlgebra.ringHom_ext (fun a ↦ ?_) (fun i ↦ ?_) hy hψ
+    · simp only [AlgHom.coe_toRingHom, AlgHom.commutes]
+    · by_cases hi : content i = ν.subtypeDomain (· ∈ ν.support)
+      · simpa only [AlgHom.coe_toRingHom, AlgHom.comp_apply, Equiv.apply_symm_apply] using
+          he ((Seq.supportSeqEquiv ν).symm ⟨i, hi⟩)
+      · simp [strandProjection_e_of_ne i hi]
+  exact (AlgHom.cancel_right strandProjection_surjective).mp hfg
 
 end TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
