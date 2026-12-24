@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.DirectSum.Basic
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.Exponent
+public import Mathlib.GroupTheory.ResiduallyFinite
 public import Mathlib.LinearAlgebra.DFinsupp
+import TauCeti.GroupTheory.ResiduallyFinite
 
 /-!
 # Elements divisible by every positive integer
@@ -22,9 +24,9 @@ may be larger. For a number field `F` and positive even `n`, the finite subgroup
 compared with the wild kernel of `F`.
 
 The subgroup is functorial, identified by isomorphisms, compatible with products and direct sums,
-the whole group for a divisible group, and zero for a group of bounded exponent and for `ℤ`. For a
-finite subgroup `T`, the intersections `T ⊓ m A` equal `T ⊓ div A` for every nonzero multiple `m`
-of a single positive `m₀`
+the whole group for a divisible group, and zero for residually finite groups, groups of bounded
+exponent and `ℤ`. For a finite subgroup `T`, the intersections `T ⊓ m A` equal `T ⊓ div A` for every
+nonzero multiple `m` of a single positive `m₀`
 (`TauCeti.AddCommGroup.exists_inf_range_nsmul_eq_inf_divisibleSubgroup`): finitely many moduli
 exclude the finitely many elements of `T` outside `div A`. When `T` contains `div A`, these
 intersections are `div A` itself. A modulus annihilating `T` need not be such an `m₀`.
@@ -45,8 +47,9 @@ intersections are `div A` itself. A modulus annihilating `T` need not be such an
 * `TauCeti.AddCommGroup.divisibleSubgroup_prod`, `TauCeti.AddCommGroup.divisibleSubgroup_pi`,
   `TauCeti.AddCommGroup.mem_divisibleSubgroup_directSum_iff`: products and direct sums.
 * `TauCeti.AddCommGroup.divisibleSubgroup_eq_bot_of_exponentExists`,
-  `TauCeti.AddCommGroup.divisibleSubgroup_int`: `div A = 0` for groups of bounded exponent, in
-  particular finite groups, and for `ℤ`.
+  `TauCeti.AddCommGroup.divisibleSubgroup_eq_bot_of_residuallyFinite`,
+  `TauCeti.AddCommGroup.divisibleSubgroup_int`: `div A = 0` for groups of bounded exponent,
+  residually finite groups and `ℤ`.
 * `TauCeti.AddCommGroup.exists_inf_range_nsmul_eq_inf_divisibleSubgroup`,
   `TauCeti.AddCommGroup.exists_inf_range_nsmul_eq_divisibleSubgroup`: the eventual
   multiplication-intersection theorem.
@@ -218,10 +221,13 @@ theorem divisibleSubgroup_eq_bot_of_exponentExists (h : AddMonoid.ExponentExists
   obtain ⟨y, rfl⟩ := mem_divisibleSubgroup_iff.1 hx _ (AddMonoid.exponent_ne_zero.2 h)
   exact (mem_bot).2 (AddMonoid.exponent_nsmul_eq_zero y)
 
-/-- A finite group has `div A = 0`. -/
+/-- A residually finite group has `div A = 0`. -/
 @[simp]
-theorem divisibleSubgroup_eq_bot_of_finite [Finite A] : divisibleSubgroup A = ⊥ :=
-  divisibleSubgroup_eq_bot_of_exponentExists AddMonoid.ExponentExists.of_finite
+theorem divisibleSubgroup_eq_bot_of_residuallyFinite [AddGroup.ResiduallyFinite A] :
+    divisibleSubgroup A = ⊥ :=
+  (AddSubgroup.eq_bot_iff_forall _).2 fun _ hx ↦
+    AddGroup.ResiduallyFinite.eq_zero_of_forall_exists_nsmul_eq fun n ↦
+      mem_divisibleSubgroup_iff.1 hx n n.ne_zero
 
 end Exponent
 

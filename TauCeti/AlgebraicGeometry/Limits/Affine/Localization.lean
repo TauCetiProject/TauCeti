@@ -126,6 +126,22 @@ lemma localizationAwaySpecCone_π_app_comp_algebraMap (s : (Finset M)ᵒᵖ) :
   dsimp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom]
   exact M.localizationAwayRingCocone_ι_app_comp_algebraMap S s.unop
 
+/-- A property `P` of a leg of `Submonoid.localizationAwaySpecCone` holds for a map
+`Spec S ⟶ Spec R[1/f]` over `Spec R`, for some `f ∈ M`. Here `P` is stated for all `R`-algebras `C`
+and maps `Spec S ⟶ Spec C`, so it can include data over the member of the diagram. -/
+theorem exists_localizationAway_of_stage
+    (P : ∀ C : CommAlgCat.{u} R, (Spec (.of S) ⟶ Spec (.of C)) → Prop) (s : (Finset M)ᵒᵖ)
+    (h : P (M.localizationAwayDiagram.obj s.unop) ((M.localizationAwaySpecCone S).π.app s)) :
+    ∃ (f : M) (k : Spec (.of S) ⟶ Spec (.of (Localization.Away (f : R)))),
+      k ≫ Spec.algebraMap R (Localization.Away (f : R)) = Spec.algebraMap R S ∧
+        P (.of R (Localization.Away (f : R))) k := by
+  have hs : ∃ k : Spec (.of S) ⟶ Spec (.of (M.localizationAwayDiagram.obj s.unop)),
+      k ≫ Spec.algebraMap R (M.localizationAwayDiagram.obj s.unop) = Spec.algebraMap R S ∧
+        P (M.localizationAwayDiagram.obj s.unop) k :=
+    ⟨_, M.localizationAwaySpecCone_π_app_comp_algebraMap S s, h⟩
+  rw [M.localizationAwayDiagram_obj] at hs
+  exact ⟨⟨∏ x ∈ s.unop, (x : R), M.prod_mem fun x _ ↦ x.property⟩, hs⟩
+
 end Submonoid
 
 namespace AlgebraicGeometry.IsAffineOpen
