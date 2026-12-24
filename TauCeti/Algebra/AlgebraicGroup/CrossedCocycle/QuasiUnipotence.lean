@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
-public import TauCeti.GroupTheory.CrossedCocycle.Functor
+public import TauCeti.GroupTheory.CrossedCocycle.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.ConjugatePow
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.GroupTheory.NormalSubgroup.FinitePower
@@ -31,7 +31,7 @@ of `W` with values in a domain has a unipotent value there.
 
 public section
 
-open CategoryTheory WithConv
+open WithConv
 
 universe u v w
 
@@ -41,15 +41,15 @@ open _root_.TauCeti.HopfAlgebra
 
 variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H]
   {Q : Type v} [Group Q]
-  (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut ((pointsFunctor (R := k) (H := H)).obj R))
   {W : Type w} [Group W] (η : W →* Q)
 
 /-- Let `σ * τ * σ⁻¹` and `τ ^ N` agree modulo a finite normal subgroup `B`, with `1 < N` and with
 `η σ` of finite order. Then some positive power `t` of `τ` acts trivially, satisfies
 `σ * t * σ⁻¹ = t ^ N`, and has a unipotent value under each crossed cocycle with values in a
 domain. -/
-theorem exists_pos_isUnipotentPoint_apply_pow {K : CommAlgCat.{u} k} [IsDomain K]
-    (c : CrossedCocycle ((φ K).comp η)) (B : Subgroup W) [B.Normal] [Finite B] {σ τ : W}
+theorem exists_pos_isUnipotentPoint_apply_pow {K : Type u} [CommRing K] [IsDomain K]
+    [Algebra k K] (φ : Q →* MulAut (WithConv (H →ₐ[k] K)))
+    (c : CrossedCocycle (φ.comp η)) (B : Subgroup W) [B.Normal] [Finite B] {σ τ : W}
     {N : ℕ} (hN : 1 < N) (hrel : σ * τ * σ⁻¹ / τ ^ N ∈ B) (hσ : IsOfFinOrder (η σ)) :
     ∃ m : ℕ, 0 < m ∧ η (τ ^ m) = 1 ∧ σ * τ ^ m * σ⁻¹ = (τ ^ m) ^ N ∧
       IsUnipotentPoint (k := k) (H := H) (K := K) (c (τ ^ m)) := by
@@ -69,8 +69,8 @@ theorem exists_pos_isUnipotentPoint_apply_pow {K : CommAlgCat.{u} k} [IsDomain K
     refine mul_right_cancel (b := η τ ^ m₁) ?_
     rw [pow_sub_one_mul (Nat.ne_of_gt (Nat.zero_lt_of_lt hNd)), one_mul]
     exact h2.symm
-  have hαt : ((φ K).comp η) t = 1 := by rw [MonoidHom.comp_apply, hηt, map_one]
-  have hασ : ((φ K).comp η) (σ ^ d) = 1 := by rw [MonoidHom.comp_apply, map_pow, hσd, map_one]
+  have hαt : (φ.comp η) t = 1 := by rw [MonoidHom.comp_apply, hηt, map_one]
+  have hασ : (φ.comp η) (σ ^ d) = 1 := by rw [MonoidHom.comp_apply, map_pow, hσd, map_one]
   have hrel' : c (σ ^ d) * c t * (c (σ ^ d))⁻¹ = c t ^ N ^ d := by
     rw [← c.apply_pow_of_eq_one hαt,
       ← pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow (hconj _) d,

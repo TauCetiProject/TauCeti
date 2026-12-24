@@ -148,26 +148,43 @@ private theorem exists_forall_map_eq_smul {B : Subgroup W} {σ τ b : W} {β : B
       C.map ((𝒢).map (ev (n r : k))).hom (fun γ x ↦ hφ (ev (n r : k)) (η γ) x) = c (s r) • c := by
   have hα {x : W} (hx : η x = 1) : ((φ (.of k k)).comp η) x = 1 := by
     rw [MonoidHom.comp_apply, hx, map_one]
-  let i : CommAlgCat.of k k ⟶ CommAlgCat.of k k[X] := CommAlgCat.ofHom (Algebra.ofId k k[X])
-  have hconst (a : k) (x : (𝒢).obj (.of k k)) :
-      ((𝒢).map (ev a)).hom (((𝒢).map i).hom x) = x := by
-    exact (pointsFunctor_map_eq_mapValue (ev a) _).trans
-      ((congrArg (AlgHom.mapValue (aeval a)) (pointsFunctor_map_eq_mapValue i x)).trans
-        ((AlgHom.mapValue_mapValue_ofId (aeval a) x).trans
-          (DFunLike.congr_fun AlgHom.mapValue_id x)))
-  refine exists_forall_map_eq φ hφ η hn (fun r ↦ c (s r) • c) hgen ?_
-  simp only [c.apply_smul_apply_of_eq_one (hα (hs _))]
-  rintro w (hw | rfl | rfl)
-  · refine ⟨((𝒢).map i).hom (c (β ⟨w, hw⟩)), fun r ↦ ?_⟩
+  let E (x : (𝒢).obj (.of k k)) : (𝒢).obj (.of k k[X]) := extendPoint H (.of k k[X]) x
+  have hconst (a : k) (x : (𝒢).obj (.of k k)) : ((𝒢).map (ev a)).hom (E x) = x :=
+    (mapPoints_extendPoint (ev a) x).trans (extendPoint_self H x)
+  have h₀ : ∀ w ∈ (B : Set W) ∪ {τ, σ}, ∃ z : (𝒢).obj (.of k k[X]),
+      ∀ r, ((𝒢).map (ev (n r : k))).hom z = (c (s r) • c) w := by
+    simp only [c.apply_smul_apply_of_eq_one (hα (hs _))]
+    rintro w (hw | rfl | rfl)
+    swap
+    · refine ⟨E (c b) * φ (.of k k[X]) (η b) v, fun r ↦ ?_⟩
+      have h1 : ((𝒢).map (ev (n r : k))).hom (φ (.of k k[X]) (η b) v) =
+          φ _ (η b) (((𝒢).map (ev (n r : k))).hom v) := hφ _ _ _
+      have h2 : ((𝒢).map (ev (n r : k))).hom v = c t ^ n r :=
+        (pointsFunctor_map_eq_mapValue (ev (n r : k)) v).trans (hv (n r))
+      rw [map_mul ((𝒢).map (ev (n r : k))).hom, hconst, h1, h2, hτ, c.apply_mul,
+        MonoidHom.comp_apply, c.apply_pow_of_eq_one (hα ht)]
+    swap
+    · exact ⟨E (c w), fun r ↦ by rw [hconst, hσ]⟩
+    refine ⟨E (c (β ⟨w, hw⟩)), fun r ↦ ?_⟩
     rw [hconst, ← hB r ⟨w, hw⟩]
-  · refine ⟨((𝒢).map i).hom (c b) * φ (.of k k[X]) (η b) v, fun r ↦ ?_⟩
-    have h1 : ((𝒢).map (ev (n r : k))).hom (φ (.of k k[X]) (η b) v) =
-        φ _ (η b) (((𝒢).map (ev (n r : k))).hom v) := hφ _ _ _
-    have h2 : ((𝒢).map (ev (n r : k))).hom v = c t ^ n r :=
-      (pointsFunctor_map_eq_mapValue (ev (n r : k)) v).trans (hv (n r))
-    rw [map_mul, hconst, h1, h2, hτ, c.apply_mul, MonoidHom.comp_apply,
-      c.apply_pow_of_eq_one (hα ht)]
-  · exact ⟨((𝒢).map i).hom (c w), fun r ↦ by rw [hconst, hσ]⟩
+  have hmap (a : k) (γ : W) (z : WithConv (H →ₐ[k] k[X])) :
+      AlgHom.mapValue (aeval a) ((φ (.of k k[X])).comp η γ z) =
+        (φ (.of k k)).comp η γ (AlgHom.mapValue (aeval a) z) :=
+    (pointsFunctor_map_eq_mapValue (ev a) _).symm.trans <|
+      (hφ (ev a) (η γ) z).trans <|
+        congrArg (φ (.of k k) (η γ)) (pointsFunctor_map_eq_mapValue (ev a) z)
+  -- The same two actions, on the points as algebra homomorphisms.
+  let α₁ : W →* MulAut (WithConv (H →ₐ[k] k[X])) := (φ (.of k k[X])).comp η
+  let α₀ : W →* MulAut (WithConv (H →ₐ[k] k)) := (φ (.of k k)).comp η
+  obtain ⟨C₁, hC₁⟩ := CrossedCocycle.exists_forall_map_eq (α := α₁) (β := α₀) hn
+    (fun r ↦ hmap (n r : k))
+    (fun r ↦ c (s r) • c) hgen fun w hw ↦ (h₀ w hw).imp fun z hz r ↦
+      (pointsFunctor_map_eq_mapValue (ev (n r : k)) z).symm.trans (hz r)
+  let C : CrossedCocycle ((φ (.of k k[X])).comp η) := C₁
+  refine ⟨C, fun r ↦ CrossedCocycle.ext fun γ ↦ ?_⟩
+  refine (CrossedCocycle.map_apply _ _ C γ).trans ?_
+  exact (pointsFunctor_map_eq_mapValue (ev (n r : k)) (C γ)).trans <|
+    (CrossedCocycle.map_apply _ _ C₁ γ).symm.trans (DFunLike.congr_fun (hC₁ r) γ)
 
 /-- If the conjugate of `t` by `s r` is `t ^ (m * n r + r₀)`, then the crossed cocycle over `k[X]`
 which interpolates the conjugates of `c` has at `t` the value `v (m * X + r₀)`. -/
@@ -185,7 +202,7 @@ private theorem mapValue_apply_eq {m r₀ : ℕ} (hst : ∀ r, s r * t * (s r)�
     rw [AlgHom.mapValue_mapValue, ← Polynomial.aeval_algHom, hp]
   rw [← hcomp]
   congr 1
-  refine eq_of_infinite_mapValue_aeval_eq hn ?_
+  refine hn.eq_of_mapValue_aeval_eq ?_
   rintro _ ⟨r, rfl⟩
   have h1 : (m * n r + r₀ : k) = ((m * n r + r₀ : ℕ) : k) := by push_cast; rfl
   have h2 : AlgHom.mapValue (aeval (n r : k)) (C t) = (c (s r) • c) t :=
@@ -228,7 +245,7 @@ theorem exists_pos_apply_pow_eq_one_of_isClosed_orbit :
     rw [div_eq_mul_inv]
     exact ‹B.Normal›.mem_comm hrel
   obtain ⟨m, hm, hηm, hconj, hu⟩ :=
-    exists_pos_isUnipotentPoint_apply_pow φ η (K := .of k k) c B hN hrel' hσ
+    exists_pos_isUnipotentPoint_apply_pow (K := k) η (φ (.of k k)) c B hN hrel' hσ
   obtain ⟨p, hp⟩ := CharP.exists k
   obtain rfl | hp0 := eq_or_ne p 0
   swap
@@ -294,8 +311,7 @@ theorem finite_image_normalClosure_of_isClosed_orbit :
     (c '' (Subgroup.normalClosure ((B : Set W) ∪ {τ}) : Set W)).Finite := by
   have h :=
     finite_map_toSemidirectHom_normalClosure_of_isClosed_orbit φ hφ η e hc B hN hrel hgen hσ
-  refine ((Set.finite_coe_iff.1 h).image SemidirectProduct.left).subset ?_
-  rintro _ ⟨γ, hγ, rfl⟩
-  exact ⟨_, Subgroup.mem_map_of_mem _ hγ, c.left_toSemidirectHom γ⟩
+  simpa only [Subgroup.coe_map, Set.image_image, CrossedCocycle.left_toSemidirectHom] using
+    (Set.finite_coe_iff.1 h).image SemidirectProduct.left
 
 end TauCeti.crossedCocycleFunctor

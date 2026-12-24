@@ -238,7 +238,7 @@ theorem exists_infinite_conj_pow_eq [Finite N] {σ τ : G} {q d m : ℕ} (hq : 1
   have hN (j : ℕ) : σ ^ j * τ * (σ ^ j)⁻¹ / τ ^ q ^ j ∈ N := by
     refine QuotientGroup.eq_iff_div_mem.1 ?_
     simpa only [QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.mk_pow] using
-      pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow h1 j
+      TauCeti.pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow h1 j
   let F (r : ℕ) : Fin m × (N → N) × N :=
     (⟨q ^ (d * r) % m, Nat.mod_lt _ hm⟩,
       fun x ↦ ⟨σ ^ (d * r) * x * (σ ^ (d * r))⁻¹, ‹N.Normal›.conj_mem x x.property _⟩,

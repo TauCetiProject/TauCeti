@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Logarithm
 import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
@@ -30,7 +31,24 @@ universe u
 
 namespace TauCeti.HopfAlgebra
 
-variable {k H : Type u} [Field k] [CharZero k] [CommRing H] [_root_.HopfAlgebra k H]
+variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
+
+/-- The right translation by a unipotent point is locally unipotent on the coordinate algebra. -/
+theorem IsUnipotentPoint.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero
+    {u : WithConv (H →ₐ[k] k)} (hu : IsUnipotentPoint u) (x : H) :
+    ∃ n : ℕ, (((rightTranslationAlgHom u).toLinearMap - 1) ^ n) x = 0 := by
+  let T := (rightTranslationAlgHom u).toLinearMap
+  let E := Comodule.endOfPoint H u.ofConv
+  let e := TensorProduct.lid k H
+  have h : Function.Semiconj e E T := fun z ↦ by
+    obtain ⟨y, rfl⟩ := e.symm.surjective z
+    rw [e.apply_symm_apply]
+    exact Comodule.lid_endOfPoint_regular u y
+  obtain ⟨n, hn⟩ := hu.exists_pow_endOfPoint_sub_one_apply_eq_zero H (e.symm x)
+  refine ⟨n, ?_⟩
+  rw [← e.apply_symm_apply x, ← Module.End.map_pow_sub_one_apply e h, hn, map_zero]
+
+variable [CharZero k]
 
 /-- The powers of a unipotent point `u` are the values at the natural numbers of the polynomial
 curve `t ↦ exp (t * log u)`. -/
@@ -39,17 +57,7 @@ theorem IsUnipotentPoint.exists_mapValue_aeval_natCast_eq_pow {u : WithConv (H �
     ∃ v : WithConv (H →ₐ[k] k[X]), ∀ n : ℕ, AlgHom.mapValue (aeval (n : k)) v = u ^ n := by
   let : Algebra ℚ k := DivisionRing.toRatAlgebra
   let : Algebra ℚ H := Algebra.compHom H (algebraMap ℚ k)
-  let T := (rightTranslationAlgHom u).toLinearMap
-  let E := Comodule.endOfPoint H u.ofConv
-  let e := TensorProduct.lid k H
-  have h : Function.Semiconj e E T := fun z ↦ by
-    obtain ⟨y, rfl⟩ := e.symm.surjective z
-    rw [e.apply_symm_apply]
-    exact Comodule.lid_endOfPoint_regular u y
-  have hT (x : H) : ∃ n : ℕ, ((T - 1) ^ n) x = 0 := by
-    obtain ⟨n, hn⟩ := hu.exists_pow_endOfPoint_sub_one_apply_eq_zero H (e.symm x)
-    refine ⟨n, ?_⟩
-    rw [← e.apply_symm_apply x, ← Module.End.map_pow_sub_one_apply e h, hn, map_zero]
+  have hT := hu.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero
   let d := logPoint u hT
   have hd := exists_iterate_leftInvariantDerivation_logPoint_eq_zero u hT
   have h1 : Bialgebra.expPointAt d hd (1 : k) = u := by
