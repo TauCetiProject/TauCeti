@@ -59,6 +59,7 @@ theorem kerFun_one_inner (x : X) (h : H) : ⟪kerFun H x 1, h⟫_𝕜 = h x := b
 
 /-- The value at `s` of a finite combination of kernel vectors:
 `(∑ᵢ cᵢ K_{xᵢ})(s) = ∑ᵢ cᵢ K(s, xᵢ)`. -/
+@[simp]
 theorem sum_smul_kerFun_one_apply {ι : Type*} [Fintype ι] (x : ι → X) (c : ι → 𝕜) (s : X) :
     (∑ i, c i • kerFun H (x i) 1) s = ∑ i, c i * kernel H s (x i) 1 := by
   rw [← eval_apply, map_sum]
