@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.Algebra.Category.Grp.Adjunctions
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
+import TauCeti.LinearAlgebra.Alternating.IdealCongruence
 import TauCeti.LinearAlgebra.Matrix.Determinant.DotProductMinor
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -28,6 +30,13 @@ has a witness exactly when it is unimodular, so `CategoryTheory.Witnessed.cocycl
 this cocycle into a class relative to `𝔸^d ∖ 0`. The witnesses are taken among `d`-tuples in
 `A ⊕ A^ι`, and only their components in `A` enter the relation and the cocycle.
 
+For a functor `R` on Hodge pairs corepresented by `c = (A, A^ι)`, a `d`-tuple `f` in `A ⊕ A^ι`
+gives a map `R ⟶ 𝔸^d`, and so pulls `[dT/T]` back to a class `[f_ι / f_A]` relative to a
+subfunctor `U` of `R` on which `f` is unimodular. The second half of the file proves the
+transformation law of these pull-backs: they are compared with the *generalized fractions*
+`[x / f_A]`, the classes of the cocycles `(σ, l_1, …, l_d) ↦ det(l_1, …, l_d) · σ(x)` with
+`l(f_A) = 1`, which vanish when the coefficient of `x` lies in the ideal spanned by `f_A`.
+
 ## Main definitions
 
 * `TauCeti.CommAlgCat.HodgePair.symbolRel d`: the witness relation `l(v) = 1` between `d`-tuples
@@ -38,19 +47,48 @@ this cocycle into a class relative to `𝔸^d ∖ 0`. The witnesses are taken am
   witnessed boundary `CategoryTheory.Witnessed.boundary`.
 * `TauCeti.CommAlgCat.HodgePair.symbolClass d`: the symbol `[dT/T]`, a class in the Hodge
   cohomology (`CategoryTheory.Functor.HodgeCohomology`) of `ℤ[𝔸^d] / ℤ[𝔸^d ∖ 0]` in degree `d`.
+* `TauCeti.CommAlgCat.HodgePair.tupleMap e f`: the map `R ⟶ 𝔸^d` of a `d`-tuple `f` in `A ⊕ A^ι`,
+  for `R` corepresented by `c = (A, A^ι)` via `e`.
+* `TauCeti.CommAlgCat.HodgePair.symbolPullback e f hf`: the pull-back `[f_ι / f_A]` of the
+  cocycle class of `symbolCocycle d` along the induced map `ℤ[R] / ℤ[U] ⟶ ℤ[𝔸^d] / ℤ[𝔸^d ∖ 0]`
+  (`CategoryTheory.Subfunctor.relativeFreeMap`).
+* `TauCeti.CommAlgCat.HodgePair.fracRel`, `TauCeti.CommAlgCat.HodgePair.fracCochain` and
+  `TauCeti.CommAlgCat.HodgePair.fracCocycle`: the witness relation, cochain and cocycle of the
+  generalized fractions with denominator `f`.
+* `TauCeti.CommAlgCat.HodgePair.fracClass e f hf`: the generalized fraction `x ↦ [x / f_A]`.
 
 ## Main results
 
 * `TauCeti.CommAlgCat.HodgePair.exists_symbolRel`: every unimodular point has a witness.
 * `TauCeti.CommAlgCat.HodgePair.symbolCochain_app_freeMk`: the value of the cochain on a generator.
-* `TauCeti.CommAlgCat.HodgePair.boundary_comp_symbolCochain`: the cochain is a cocycle, by the
-  vanishing of the alternating sum of maximal minors
-  (`Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`).
+* `TauCeti.CommAlgCat.HodgePair.boundary_comp_eq_zero_of_app_freeMk_reindex`: a cochain whose
+  values on the faces of a point are `det (B without row j) • w`, for a matrix `B` whose rows take
+  the value `1` on a vector, is a cocycle, by the vanishing of the alternating sum of maximal
+  minors (`Matrix.sum_neg_one_pow_zsmul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`).
+  Both `TauCeti.CommAlgCat.HodgePair.boundary_comp_symbolCochain` and
+  `TauCeti.CommAlgCat.HodgePair.boundary_comp_fracCochain` are instances.
 * `TauCeti.CommAlgCat.HodgePair.toExt_symbolClass`,
   `TauCeti.CommAlgCat.HodgePair.symbolClass_def`: the symbol is the cocycle class of
   `symbolCocycle d`, transported along the identification
   `CategoryTheory.Subfunctor.whiskerLeftCokernelFreeIso` of `ℤ[𝔸^d] / ℤ[𝔸^d ∖ 0]` restricted to
   Hodge pairs with the relative chains of the restricted subfunctor.
+* `TauCeti.CommAlgCat.HodgePair.tupleMap_app_apply`, `TauCeti.CommAlgCat.HodgePair.mem_fracRel_iff`,
+  `TauCeti.CommAlgCat.HodgePair.fracCochain_app_freeMk`,
+  `TauCeti.CommAlgCat.HodgePair.fracClass_apply`, `TauCeti.CommAlgCat.HodgePair.symbolPullback_def`:
+  the values of the definitions above.
+* `TauCeti.CommAlgCat.HodgePair.symbolPullback_eq_comp_toExt_symbolClass`: `[f_ι / f_A]` is the
+  pull-back of the symbol `symbolClass d` along `tupleMap e f`.
+* `TauCeti.CommAlgCat.HodgePair.symbolPullback_comp_exteriorAction`: if `f_A = M g_A`, then
+  `a • [g_ι / g_A] = [a det M · g_ι / f_A]`, the action of `a ∈ k` being composition with
+  `exteriorAction a`.
+* `TauCeti.CommAlgCat.HodgePair.symbolPullback_eq_zero`: the pull-back vanishes along a tuple that
+  is unimodular at every point of `R`.
+* `TauCeti.CommAlgCat.HodgePair.fracClass_smul_eq_zero`: `[r • x / f_A] = 0` for `r` in the
+  ideal spanned by `f_A`.
+* `TauCeti.CommAlgCat.HodgePair.symbolPullback_transformation`: the transformation law. If
+  `f_A = M g_A`, `f_ι ≡ N g_ι` and `det N ≡ a · det M` modulo the ideal spanned by `f_A`, with
+  `a ∈ k`, then `[f_ι / f_A] = a • [g_ι / g_A]`; `toExt_symm_symbolPullback_transformation` is the
+  same statement in `ExtWithAction exteriorAction`, where `a` acts by scalar multiplication.
 
 ## References
 
@@ -62,6 +100,14 @@ this cocycle into a class relative to `𝔸^d ∖ 0`. The witnesses are taken am
   `New.Variety.exists_jouanolouRel_of_unimodular`, `New.Variety.detCochain`,
   `New.Variety.detCocycle`, `New.Variety.volumeForm`, `New.Variety.symbolClass`; generalized from
   fields to commutative rings, with the witnesses taken in the square-zero extensions.
+* The pull-backs, generalized fractions and the transformation law are adapted from
+  `src/Lib/Cohomology/Hodge/GrothendieckSymbol.lean` of `leanprover-community/riemann-hypothesis`
+  at commit `bc0e48a9c6`, declarations
+  `New.Variety.grothendieckSymbol`, `New.Variety.fractionClass`,
+  `New.Variety.smul_grothendieckSymbol_eq_fractionClass`, `New.Variety.fractionClass_smul_eq_zero`
+  and `New.Variety.grothendieckSymbol_transformation`. Here the congruence of the numerators is
+  reduced to `AlternatingMap.map_apply_eq_map_smul_pi_of_sub_mem` instead of an expansion in a
+  basis of wedges.
 -/
 
 public section
@@ -123,16 +169,10 @@ private noncomputable def symbolCochainFun (d : ℕ) (X : HodgePair.{u} k)
 noncomputable def symbolCochain (d : ℕ) :
     Witnessed.functor (symbolRel (k := k) d) d ⋙ AddCommGrpCat.free ⟶ exteriorAddCommGrp where
   app X := AddCommGrpCat.freeDesc (symbolCochainFun d X)
-  naturality X Y f := AddCommGrpCat.freeDesc_naturality
+  naturality _ _ f := AddCommGrpCat.freeDesc_naturality
     (F := Witnessed.functor (symbolRel d) d) (H := exteriorAddCommGrp) (symbolCochainFun d) f
-    fun t ↦ by
-    rw [symbolCochainFun, symbolCochainFun, exteriorAddCommGrp_map_apply,
-      ExteriorAlgebra.semilinearMap_smul, ExteriorAlgebra.semilinearMap_ιMulti]
-    refine congrArg₂ (· • ·) ((congrArg Matrix.det ?_).trans (AlgHom.map_det _ _).symm)
-      (congrArg _ (funext fun j ↦ ?_))
-    · ext i j
-      exact AlgHom.fst_trivSqZeroExtMapAlgHom f.alg.hom f.mod _
-    · exact AlgHom.snd_trivSqZeroExtMapAlgHom f.alg.hom f.mod _
+    -- `(Witnessed.functor (symbolRel d) d).map f` is `(sqZeroExt.map f).hom` on each coordinate.
+    fun _ ↦ (exteriorAddCommGrp_map_det_smul_ιMulti f _ _).symm
 
 /-- The value of `symbolCochain d` on a generator. -/
 lemma symbolCochain_app_freeMk (d : ℕ) {X : HodgePair.{u} k}
@@ -144,38 +184,56 @@ lemma symbolCochain_app_freeMk (d : ℕ) {X : HodgePair.{u} k}
   dsimp only [symbolCochain]
   exact AddCommGrpCat.freeDesc_apply _ t
 
+/-- A cochain `φ` on points with `d` witnesses is a cocycle if there are, for each point `t` with
+`d + 1` witnesses, a `(d + 1) × d` matrix `B t` and a vector `v t` over the base algebra with
+`B t i ⬝ᵥ v t = 1` for every row `i`, and `w t ∈ ⋀_A A^ι`, such that `φ` takes the value
+`det (B t without row j) • w t` on the `j`-th face of `t`: the alternating sum of these maximal
+minors vanishes. -/
+lemma boundary_comp_eq_zero_of_app_freeMk_reindex {V L : HodgePair.{u} k ⥤ Type u}
+    {rel : Subfunctor (V ⊗ L)} {d : ℕ}
+    (φ : Witnessed.functor rel d ⋙ AddCommGrpCat.free ⟶ exteriorAddCommGrp)
+    (B : ∀ X, (Witnessed.functor rel (d + 1)).obj X → Matrix (Fin (d + 1)) (Fin d) X.baseAlg)
+    (v : ∀ X, (Witnessed.functor rel (d + 1)).obj X → Fin d → X.baseAlg)
+    (w : ∀ X, (Witnessed.functor rel (d + 1)).obj X →
+      ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))
+    (hB : ∀ X t i, B X t i ⬝ᵥ v X t = 1)
+    (hφ : ∀ X t (j : Fin (d + 1)),
+      φ.app X (AddCommGrpCat.freeMk ((Witnessed.reindex rel j.succAbove).app X t)) =
+        (((B X t).submatrix j.succAbove id).det • w X t :
+          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))) :
+    Witnessed.boundary rel d ≫ φ = 0 := by
+  refine AddCommGrpCat.free_natTrans_ext fun X t ↦ ?_
+  rw [NatTrans.comp_app, AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.free_comp_apply,
+    Witnessed.boundary_app_of]
+  refine (map_sum (φ.app X).hom _ _).trans ?_
+  have e (j : Fin (d + 1)) : (φ.app X).hom ((-1 : ℤ) ^ (j : ℕ) •
+      (FreeAddCommGroup.of ((Witnessed.reindex rel j.succAbove).app X t) :
+        (Witnessed.functor rel d ⋙ AddCommGrpCat.free).obj X)) =
+      ((-1 : ℤ) ^ (j : ℕ) • ((B X t).submatrix j.succAbove id).det) •
+        (w X t : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :=
+    (map_zsmul (φ.app X).hom _ _).trans ((congrArg _ ((congrArg _
+      (AddCommGrpCat.freeMk_eq_of _)).symm.trans (hφ X t j))).trans
+      (smul_assoc (_ : ℤ) (_ : X.baseAlg)
+        (_ : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))).symm)
+  have hz : ∑ j : Fin (d + 1), ((-1 : ℤ) ^ (j : ℕ) • ((B X t).submatrix j.succAbove id).det) •
+      (w X t : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) = 0 := by
+    rw [← Finset.sum_smul,
+      Matrix.sum_neg_one_pow_zsmul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one _
+        (v X t) (hB X t), zero_smul]
+  exact (Finset.sum_congr rfl fun j _ ↦ e j).trans hz
+
 /-- The cochain of Grothendieck's symbol is a cocycle: the alternating sum of the maximal minors
 of a `(d + 1) × d` matrix whose rows all take the value `1` on a vector vanishes. -/
 lemma boundary_comp_symbolCochain (d : ℕ) :
-    Witnessed.boundary (symbolRel (k := k) d) d ≫ symbolCochain d = 0 := by
-  refine AddCommGrpCat.free_natTrans_ext fun X t ↦ ?_
-  have h := Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one
-    (fun i j ↦ (t.val.2 i j).fst) (fun j ↦ (t.val.1 j).fst) fun i ↦ t.property i
-  have h' : ∑ j : Fin (d + 1), ((-1 : ℤ) ^ (j : ℕ) •
-      (Matrix.submatrix (fun i l ↦ (t.val.2 i l).fst) j.succAbove id).det) = 0 := by
-    simpa only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] using h
-  rw [NatTrans.comp_app, AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.free_comp_apply,
-    Witnessed.boundary_app_of]
-  refine (map_sum ((symbolCochain d).app X).hom _ _).trans ?_
-  have e (j : Fin (d + 1)) : ((symbolCochain d).app X).hom ((-1 : ℤ) ^ (j : ℕ) •
-      (FreeAddCommGroup.of ((Witnessed.reindex _ j.succAbove).app X t) :
-        (Witnessed.functor (symbolRel d) d ⋙ AddCommGrpCat.free).obj X)) =
-      ((-1 : ℤ) ^ (j : ℕ) • (Matrix.submatrix (fun i l ↦ (t.val.2 i l).fst) j.succAbove id).det) •
-        (ExteriorAlgebra.ιMulti X.baseAlg d (fun l ↦ (t.val.1 l).snd) :
-          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) := by
-    refine (map_zsmul ((symbolCochain d).app X).hom _ _).trans
-      ((congrArg _ ?_).trans (smul_assoc (_ : ℤ) (_ : X.baseAlg)
-        (_ : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))).symm)
-    refine (congrArg _ (AddCommGrpCat.freeMk_eq_of _)).symm.trans
-      ((symbolCochain_app_freeMk d _).trans ?_)
-    simp only [Witnessed.reindex_app_fst, Witnessed.reindex_app_snd]
-    rfl
-  have hz : ∑ j : Fin (d + 1), ((-1 : ℤ) ^ (j : ℕ) •
-      (Matrix.submatrix (fun i l ↦ (t.val.2 i l).fst) j.succAbove id).det) •
-        (ExteriorAlgebra.ιMulti X.baseAlg d (fun l ↦ (t.val.1 l).snd) :
-          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) = 0 := by
-    rw [← Finset.sum_smul, h', zero_smul]
-  exact (Finset.sum_congr rfl fun j _ ↦ e j).trans hz
+    Witnessed.boundary (symbolRel (k := k) d) d ≫ symbolCochain d = 0 :=
+  boundary_comp_eq_zero_of_app_freeMk_reindex (symbolCochain d)
+    (fun _ t i l ↦ (t.val.2 i l).fst) (fun _ t j ↦ (t.val.1 j).fst)
+    (fun X t ↦ ExteriorAlgebra.ιMulti X.baseAlg d fun l ↦ (t.val.1 l).snd)
+    (fun _ t i ↦ t.property i) fun X t j ↦ by
+      refine (symbolCochain_app_freeMk d _).trans ?_
+      simp only [Witnessed.reindex_app_fst, Witnessed.reindex_app_snd]
+      -- The witnesses of the `j`-th face are those of `t` composed with `j.succAbove`.
+      rfl
 
 /-- The cocycle of Grothendieck's symbol, on the cokernel of the witnessed boundary in degree
 `d`. -/
@@ -188,6 +246,268 @@ noncomputable def symbolCocycle (d : ℕ) :
 lemma cokernel_π_symbolCocycle (d : ℕ) :
     cokernel.π _ ≫ symbolCocycle (k := k) d = symbolCochain d :=
   cokernel.π_desc _ _ _
+
+section Pullback
+
+open Matrix
+
+variable {R : HodgePair.{u} k ⥤ Type u} {c : HodgePair.{u} k} (e : R.CorepresentableBy c) {d : ℕ}
+
+/-- A `d`-tuple `f` in `A ⊕ A^ι` as a map `R ⟶ 𝔸^d` on Hodge pairs, for `R` corepresented by
+`c = (A, A^ι)`: a point `σ : c ⟶ X` of `R` goes to the image of `f` in `X`. This is the Yoneda
+map of `f` (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). -/
+def tupleMap (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) : R ⟶ 𝔸ₕ d :=
+  (e.natTransEquiv (𝔸ₕ d)).symm f
+
+/-- The `i`-th entry of `tupleMap e f` at a point `σ` of `R` is the image of `f i` under `σ`.
+Not `@[simp]`: `simp` first unfolds the codomain `𝔸ₕ d` through `Functor.comp_obj` and
+`opOp_obj`. -/
+lemma tupleMap_app_apply (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {X : HodgePair.{u} k} (x : R.obj X) (i : Fin d) :
+    (tupleMap e f).app X x i = (sqZeroExt.map (e.homEquiv.symm x)).hom (f i) :=
+  -- `𝔸ₕ d` maps a tuple entrywise by `sqZeroExt.map`.
+  congrFun (e.natTransEquiv_symm_apply_app (𝔸ₕ d) f x) i
+
+/-- The witness relation of the generalized fractions with denominator `f`: a point `x` of `R`
+and a pair `(x, l)` with `l(f(x)) = 1`, read on the components in `A`. -/
+def fracRel (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) :
+    Subfunctor (R ⊗ (R ⊗ 𝔸ₕ d)) :=
+  Subfunctor.graph (CartesianMonoidalCategory.fst R (𝔸ₕ d)) ⊓
+    (symbolRel d).preimage (tupleMap e f ⊗ₘ CartesianMonoidalCategory.snd R (𝔸ₕ d))
+
+/-- Membership in `fracRel e f`. -/
+@[simp]
+lemma mem_fracRel_iff (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {X : HodgePair.{u} k} {p : (R ⊗ (R ⊗ 𝔸ₕ d)).obj X} :
+    p ∈ (fracRel e f).obj X ↔
+      p.2.1 = p.1 ∧ ((tupleMap e f).app X p.1, p.2.2) ∈ (symbolRel d).obj X := by
+  simp only [fracRel, Subfunctor.min_obj, Set.mem_inter_iff, Subfunctor.preimage_obj,
+    Set.mem_preimage]
+  -- The projections and `⊗ₘ` of type-valued functors act on the components of pairs.
+  exact and_congr (Subfunctor.mem_graph_obj _ p) Iff.rfl
+
+/-- On a subfunctor `U` of `R` on which `f` is unimodular, every point has a witness for
+`fracRel e f`. -/
+lemma exists_fracRel (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f))
+    (X : HodgePair.{u} k) (x : R.obj X) (hx : x ∈ U.obj X) :
+    ∃ p : (R ⊗ 𝔸ₕ d).obj X, (x, p) ∈ (fracRel e f).obj X := by
+  obtain ⟨l, hl⟩ := exists_symbolRel d X _ (hf X hx)
+  exact ⟨(x, l), (mem_fracRel_iff e f).mpr ⟨rfl, hl⟩⟩
+
+/-- The value of the fraction cochain of `x ∈ ⋀_A A^ι` on a generator `(σ, l_1, …, l_d)`. -/
+private noncomputable def fracCochainFun (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) (X : HodgePair.{u} k)
+    (t : (Witnessed.functor (fracRel e f) d).obj X) :
+    ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg) :=
+  Matrix.det (fun i j ↦ ((t.val.2 i).2 j).fst) •
+    ExteriorAlgebra.semilinearMap (e.homEquiv.symm t.val.1).mod x
+
+/-- The fraction cochain of `x ∈ ⋀_A A^ι` with denominator `f`: a point `σ` of `R` with witnesses
+`l_1, …, l_d` goes to `det(l_1, …, l_d) · σ(x)`. -/
+noncomputable def fracCochain (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
+    Witnessed.functor (fracRel e f) d ⋙ AddCommGrpCat.free ⟶ exteriorAddCommGrp where
+  app X := AddCommGrpCat.freeDesc (fracCochainFun e f x X)
+  naturality X Y g := AddCommGrpCat.freeDesc_naturality
+    (F := Witnessed.functor (fracRel e f) d) (H := exteriorAddCommGrp) (fracCochainFun e f x) g
+    fun t ↦ by
+    rw [fracCochainFun, fracCochainFun, exteriorAddCommGrp_map_apply,
+      ExteriorAlgebra.semilinearMap_smul]
+    refine congrArg₂ (· • ·) ((congrArg Matrix.det ?_).trans (AlgHom.map_det _ _).symm) ?_
+    · ext i j
+      rw [Witnessed.functor_map_apply_snd]
+      exact fst_sqZeroExt_map_hom_apply g _
+    · rw [Witnessed.functor_map_apply_fst, ← exteriorAddCommGrp_map_apply,
+        ← exteriorAddCommGrp_map_apply, ← exteriorAddCommGrp_map_apply, ← e.homEquiv_symm_comp,
+        Functor.map_comp]
+      exact ConcreteCategory.comp_apply (exteriorAddCommGrp.map (e.homEquiv.symm t.val.1))
+        (exteriorAddCommGrp.map g) x
+
+/-- The value of `fracCochain e f x` on a generator. -/
+lemma fracCochain_app_freeMk (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) {X : HodgePair.{u} k}
+    (t : (Witnessed.functor (fracRel e f) d).obj X) :
+    (fracCochain e f x).app X (AddCommGrpCat.freeMk t) =
+      (Matrix.det (fun i j ↦ ((t.val.2 i).2 j).fst) •
+        ExteriorAlgebra.semilinearMap (e.homEquiv.symm t.val.1).mod x :
+          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) := by
+  dsimp only [fracCochain]
+  exact AddCommGrpCat.freeDesc_apply _ t
+
+/-- The fraction cochain is a cocycle. -/
+lemma boundary_comp_fracCochain (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
+    Witnessed.boundary (fracRel e f) d ≫ fracCochain e f x = 0 :=
+  boundary_comp_eq_zero_of_app_freeMk_reindex (fracCochain e f x)
+    (fun _ t i l ↦ ((t.val.2 i).2 l).fst) (fun X t j ↦ ((tupleMap e f).app X t.val.1 j).fst)
+    (fun _ t ↦ ExteriorAlgebra.semilinearMap (e.homEquiv.symm t.val.1).mod x)
+    (fun _ t i ↦ ((mem_fracRel_iff e f).mp (t.property i)).2) fun X t j ↦ by
+      -- `rw`, not `simp`: the ring map of the point enters the type of `semilinearMap`.
+      rw [fracCochain_app_freeMk, Witnessed.reindex_app_fst]
+      simp only [Witnessed.reindex_app_snd]
+      -- The witnesses of the `j`-th face are those of `t` composed with `j.succAbove`.
+      rfl
+
+/-- The fraction cocycle of `x ∈ ⋀_A A^ι` with denominator `f`, on the cokernel of the witnessed
+boundary in degree `d`. -/
+noncomputable def fracCocycle (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
+    cokernel (Witnessed.boundary (fracRel e f) d) ⟶ exteriorAddCommGrp :=
+  cokernel.desc _ (fracCochain e f x) (boundary_comp_fracCochain e f x)
+
+/-- `fracCocycle e f x` is induced by `fracCochain e f x`. -/
+@[reassoc (attr := simp)]
+lemma cokernel_π_fracCocycle (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
+    cokernel.π _ ≫ fracCocycle e f x = fracCochain e f x :=
+  cokernel.π_desc _ _ _
+
+/-- The fraction cocycle is additive in the numerator. -/
+lemma fracCocycle_add (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (x y : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
+    fracCocycle e f (x + y) = fracCocycle e f x + fracCocycle e f y := by
+  refine (cancel_epi (cokernel.π _)).1 ?_
+  rw [Preadditive.comp_add, cokernel_π_fracCocycle, cokernel_π_fracCocycle,
+    cokernel_π_fracCocycle]
+  refine AddCommGrpCat.free_natTrans_ext fun X t ↦ ?_
+  refine (fracCochain_app_freeMk e f (x + y) t).trans ?_
+  rw [map_add, smul_add, NatTrans.app_add, AddCommGrpCat.hom_add_apply, fracCochain_app_freeMk,
+    fracCochain_app_freeMk]
+  -- The same sum, in `⋀_B B^κ` and in the value of `exteriorAddCommGrp` at `X`.
+  rfl
+
+/-- For a `d × d` matrix `M` over `A`, the map `(σ, l) ↦ l · σ(M)` on pairs of a point `σ` of `R`
+and a `d`-tuple `l` in the square-zero extension, read on the components in the base algebra. -/
+private noncomputable def vecMulWitness (M : Matrix (Fin d) (Fin d) c.baseAlg) :
+    R ⊗ 𝔸ₕ d ⟶ 𝔸ₕ d where
+  app X := TypeCat.ofHom fun p j ↦
+    inl (((fun i ↦ (p.2 i).fst) ᵥ* M.map (e.homEquiv.symm p.1).alg.hom) j)
+  naturality X Y g := by
+    have key (σ : c ⟶ X) (l : Fin d → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) (j : Fin d) :
+        (sqZeroExt.map g).hom (inl (((fun i ↦ (l i).fst) ᵥ* M.map σ.alg.hom) j)) =
+          inl (((fun i ↦ ((sqZeroExt.map g).hom (l i)).fst) ᵥ* M.map (σ ≫ g).alg.hom) j) := by
+      rw [sqZeroExt_map_hom_inl]
+      refine congrArg inl ?_
+      simp only [fst_sqZeroExt_map_hom_apply, comp_alg]
+      rw [CommAlgCat.hom_comp, AlgHom.coe_comp, ← Matrix.map_map]
+      -- `ConcreteCategory.hom` and `CommAlgCat.Hom.hom` agree on morphisms of algebras.
+      exact g.alg.hom.toRingHom.map_vecMul (M.map σ.alg.hom) (fun i ↦ (l i).fst) j
+    ext p
+    funext j
+    have h := key (e.homEquiv.symm p.1) p.2 j
+    rw [e.homEquiv_symm_comp] at h
+    exact h.symm
+
+/-- The components in the base algebra of `vecMulWitness e M` at `(σ, l)` are `l · σ(M)`, by
+definition of `vecMulWitness`. -/
+private lemma fst_vecMulWitness_app_apply (M : Matrix (Fin d) (Fin d) c.baseAlg)
+    {X : HodgePair.{u} k}
+    (p : (R ⊗ 𝔸ₕ d).obj X) (j : Fin d) :
+    ((vecMulWitness e M).app X p j).fst =
+      ((fun i ↦ (p.2 i).fst) ᵥ* M.map (e.homEquiv.symm p.1).alg.hom) j :=
+  fst_inl _ _
+
+/-- If `f_A = M g_A`, the map `(tupleMap e g, vecMulWitness e M)` sends the witness relation of the
+fractions with denominator `f` to the witness relation `symbolRel d`: if `l(σ f_A) = 1`, then
+`(l · σ(M))(σ g_A) = 1`. -/
+private lemma tupleMap_vecMulWitness_mem_symbolRel
+    (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {M : Matrix (Fin d) (Fin d) c.baseAlg} (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst)
+    (X : HodgePair.{u} k) (x : R.obj X) (p : (R ⊗ 𝔸ₕ d).obj X)
+    (hp : (x, p) ∈ (fracRel e f).obj X) :
+    ((tupleMap e g).app X x, (vecMulWitness e M).app X p) ∈ (symbolRel (k := k) d).obj X := by
+  obtain ⟨x', l⟩ := p
+  obtain ⟨hx, hl⟩ := (mem_fracRel_iff e f).mp hp
+  -- The first component of the witness `(x', l)` is the base point `x`.
+  dsimp only at hx hl
+  subst hx
+  rw [mem_symbolRel_iff] at hl ⊢
+  have hG : (fun j ↦ ((tupleMap e g).app X x' j).fst) =
+      (e.homEquiv.symm x').alg.hom ∘ fun j ↦ (g j).fst :=
+    funext fun j ↦ (congrArg TrivSqZeroExt.fst (tupleMap_app_apply e g x' j)).trans
+      (fst_sqZeroExt_map_hom_apply _ (g j))
+  have hF : (fun j ↦ ((tupleMap e f).app X x' j).fst) =
+      M.map (e.homEquiv.symm x').alg.hom *ᵥ fun j ↦ ((tupleMap e g).app X x' j).fst := by
+    funext j
+    rw [hG, tupleMap_app_apply]
+    exact (fst_sqZeroExt_map_hom_apply _ (f j)).trans ((congrArg _ (congrFun hM j)).trans
+      ((e.homEquiv.symm x').alg.hom.toRingHom.map_mulVec M _ j))
+  -- The witness `vecMulWitness e M` has base components `l ᵥ* σ(M)`.
+  exact (congrArg (· ⬝ᵥ _) (funext fun j ↦ fst_vecMulWitness_app_apply e M (x', l) j)).trans
+    ((dotProduct_mulVec _ _ _).symm.trans ((congrArg _ hF.symm).trans hl))
+
+/-- For `f_A = M g_A`, the comparison of `m`-witnessed points from the fraction relation of `f` to
+`symbolRel d`, along `tupleMap e g` on points and `vecMulWitness e M` on witnesses. -/
+private noncomputable def fracToSymbol (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {M : Matrix (Fin d) (Fin d) c.baseAlg} (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst)
+    (m : ℕ) :
+    Witnessed.functor (fracRel e f) m ⟶ 𝟭 _ ⋙ Witnessed.functor (symbolRel (k := k) d) m :=
+  Functor.witnessedComparison (𝟭 _) (symbolRel d) (fracRel e f) (tupleMap e g)
+    (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) m
+
+/-- If some entry of `g` has a unit base component, every point of `R` lies over the unimodular
+vectors along `tupleMap e g`. -/
+lemma mem_preimage_tupleMap_of_isUnit (g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {i : Fin d} (hi : IsUnit (g i).fst) (X : HodgePair.{u} k) (x : R.obj X) :
+    x ∈ (((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e g)).obj X :=
+  (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).mpr ((mem_unimodular_iff k).mpr
+    (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨i, rfl⟩)
+      (by
+        rw [tupleMap_app_apply]
+        exact (isUnit_iff_isUnit_fst.2 hi).map (sqZeroExt.map (e.homEquiv.symm x)).hom)))
+
+/-- On `d`-witnessed points, `fracToSymbol` pulls the symbol cochain followed by the action of
+`a ∈ k` back to the fraction cochain of `a det M · g_ι`, since
+`det(l · σ(M)) = det l · σ(det M)`. -/
+private lemma whiskerRight_fracToSymbol_comp_symbolCochain_comp_exteriorAction
+    (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {M : Matrix (Fin d) (Fin d) c.baseAlg} (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst)
+    (a : k) :
+    Functor.whiskerRight (fracToSymbol e f g hM d) AddCommGrpCat.free ≫ symbolCochain d ≫
+        (exteriorAction a).asHom =
+      fracCochain e f ((algebraMap k c.baseAlg a * M.det) •
+        ExteriorAlgebra.ιMulti c.baseAlg d fun i ↦ (g i).snd) := by
+  refine AddCommGrpCat.free_natTrans_ext fun X t ↦ ?_
+  rw [fracCochain_app_freeMk]
+  have hcmp : (Functor.whiskerRight (fracToSymbol e f g hM d) AddCommGrpCat.free).app X
+      (AddCommGrpCat.freeMk t) = AddCommGrpCat.freeMk ((fracToSymbol e f g hM d).app X t) :=
+    AddCommGrpCat.free_map_apply _ _
+  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, hcmp, symbolCochain_app_freeMk]
+  -- `exteriorAddCommGrp` is `moduleCoeff` of the exterior algebra, so its action is `a • _`.
+  refine (Functor.moduleScalarAction_app_apply
+    (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) a X _).trans ?_
+  have hx (i : Fin d) : (t.val.2 i).1 = t.val.1 := ((mem_fracRel_iff e f).mp (t.property i)).1
+  have hW : det (fun i j ↦ (((fracToSymbol e f g hM d).app X t).val.2 i j).fst) =
+      det (fun i j ↦ ((t.val.2 i).2 j).fst) * det (M.map (e.homEquiv.symm t.val.1).alg.hom) := by
+    rw [← det_mul (M := fun i j ↦ ((t.val.2 i).2 j).fst)]
+    refine congrArg det (funext fun i ↦ funext fun j ↦ ?_)
+    rw [fracToSymbol, Functor.witnessedComparison_app_val_snd]
+    refine (fst_vecMulWitness_app_apply e M _ j).trans ?_
+    rw [hx]
+    exact congrFun (Matrix.mul_apply_eq_vecMul (fun i j ↦ ((t.val.2 i).2 j).fst)
+      (M.map (e.homEquiv.symm t.val.1).alg.hom) i).symm j
+  have hG : (fun j ↦ (((fracToSymbol e f g hM d).app X t).val.1 j).snd) =
+      (e.homEquiv.symm t.val.1).mod ∘ fun j ↦ (g j).snd := by
+    refine funext fun j ↦ ?_
+    rw [fracToSymbol, Functor.witnessedComparison_app_val_fst, tupleMap_app_apply]
+    exact snd_sqZeroExt_map_hom_apply _ _
+  refine (congrArg
+    (fun y : (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)).obj X ↦ a • y)
+    (congrArg₂ (fun (r : X.baseAlg) v ↦ r • ExteriorAlgebra.ιMulti X.baseAlg d v) hW hG)).trans ?_
+  simp only [ExteriorAlgebra.semilinearMap_smul, ExteriorAlgebra.semilinearMap_ιMulti, map_mul]
+  have key (B : X.baseAlg) (φ : c.baseAlg →ₐ[k] X.baseAlg)
+      (y : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
+      a • (B * (M.map φ).det) • y =
+        B • ((φ : c.baseAlg →+* X.baseAlg) (algebraMap k c.baseAlg a) *
+          (φ : c.baseAlg →+* X.baseAlg) M.det) • y := by
+    rw [AlgHom.coe_toRingHom, AlgHom.commutes, AlgHom.map_det, AlgHom.mapMatrix_apply,
+      ← algebraMap_smul X.baseAlg a, smul_smul, smul_smul, mul_left_comm]
+  exact key _ _ _
+
+end Pullback
 
 variable [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
 
@@ -219,5 +539,195 @@ lemma symbolClass_def (d : ℕ) :
       (Witnessed.cocycleClass (exists_symbolRel d) exteriorAddCommGrp d (symbolCocycle d))
       (zero_add d)) :=
   (AddEquiv.eq_symm_apply _).2 (toExt_symbolClass d)
+
+section Pullback
+
+open Matrix
+
+variable {R : HodgePair.{u} k ⥤ Type u} {c : HodgePair.{u} k} (e : R.CorepresentableBy c) {d : ℕ}
+
+
+/-- The generalized fraction `[x / f]` of `x ∈ ⋀_A A^ι` with denominator a `d`-tuple `f` in
+`A ⊕ A^ι`: the class, relative to a subfunctor `U` of `R` on which `f` is unimodular, of the cocycle
+`(σ, l_1, …, l_d) ↦ det(l_1, …, l_d) · σ(x)` on points with witnesses `l_j(f) = 1`. -/
+noncomputable def fracClass (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f)) :
+    ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg) →+
+      Ext.{t} (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) exteriorAddCommGrp d :=
+  (Witnessed.cocycleClass (exists_fracRel e f hf) exteriorAddCommGrp d).comp
+    (AddMonoidHom.mk' (fracCocycle e f) (fracCocycle_add e f))
+
+/-- The generalized fraction `[x / f_A]` is the cocycle class of `fracCocycle e f x`. -/
+@[simp]
+lemma fracClass_apply (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f))
+    (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
+    fracClass e f hf x =
+      Witnessed.cocycleClass (exists_fracRel e f hf) exteriorAddCommGrp d (fracCocycle e f x) :=
+  (rfl)
+
+/-- The pull-back `[f_ι / f_A]` of Grothendieck's cocycle class along a `d`-tuple `f` in
+`A ⊕ A^ι` that is unimodular on `U`. -/
+noncomputable def symbolPullback (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f)) :
+    Ext.{t} (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) exteriorAddCommGrp d :=
+  (Ext.mk₀ (U.relativeFreeMap ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt)
+    (tupleMap e f) hf)).comp
+    (Witnessed.cocycleClass (exists_symbolRel d) exteriorAddCommGrp d (symbolCocycle d))
+    (zero_add d)
+
+/-- `symbolPullback e f hf` is the cocycle class of `symbolCocycle d`, pulled back along the map
+of relative free functors induced by `tupleMap e f`. -/
+lemma symbolPullback_def (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f)) :
+    symbolPullback e f hf =
+      (Ext.mk₀ (U.relativeFreeMap ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt)
+        (tupleMap e f) hf)).comp
+        (Witnessed.cocycleClass (exists_symbolRel d) exteriorAddCommGrp d (symbolCocycle d))
+        (zero_add d) :=
+  (rfl)
+
+/-- `[f_ι / f_A]` is the pull-back of Grothendieck's symbol `symbolClass d` along `tupleMap e f`,
+through the identification `CategoryTheory.Subfunctor.whiskerLeftCokernelFreeIso`. -/
+lemma symbolPullback_eq_comp_toExt_symbolClass
+    (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f)) :
+    symbolPullback e f hf =
+      (Ext.mk₀ (U.relativeFreeMap ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt)
+        (tupleMap e f) hf ≫
+          ((unimodular.{u, 0, u} k (Fin d)).whiskerLeftCokernelFreeIso sqZeroExt).inv)).comp
+        (ExtWithAction.toExt _ (symbolClass.{t} (k := k) d)) (zero_add d) := by
+  rw [toExt_symbolClass, ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀,
+    Category.assoc, Iso.inv_hom_id, Category.comp_id, symbolPullback_def]
+
+/-- Let `f` and `g` be `d`-tuples in `A ⊕ A^ι`, unimodular on `U`, whose components in `A`
+satisfy `f_A = M g_A` for a matrix `M` over `A`. Then `a • [g_ι / g_A] = [a det M · g_ι / f_A]` for
+every `a ∈ k`. -/
+lemma symbolPullback_comp_exteriorAction
+    (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f))
+    (hg : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e g))
+    {M : Matrix (Fin d) (Fin d) c.baseAlg}
+    (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst) (a : k) :
+    (symbolPullback e g hg).comp (Ext.mk₀ (exteriorAction a).asHom) (add_zero d) =
+      fracClass e f hf ((algebraMap k c.baseAlg a * M.det) •
+        ExteriorAlgebra.ιMulti c.baseAlg d fun i ↦ (g i).snd) := by
+  -- `fracToSymbol` commutes with reindexing; `freeComparisonMap (𝟭 _)` is `whiskerRight _ free`.
+  have hre {m n : ℕ} (σ : Fin m → Fin n) :
+      Functor.whiskerRight (Witnessed.reindex (fracRel e f) σ) AddCommGrpCat.free ≫
+          Functor.whiskerRight (fracToSymbol e f g hM m) AddCommGrpCat.free =
+        Functor.whiskerRight (fracToSymbol e f g hM n) AddCommGrpCat.free ≫
+          (𝟭 _).map (Functor.whiskerRight (Witnessed.reindex (symbolRel (k := k) d) σ)
+            AddCommGrpCat.free) :=
+    Functor.witnessedComparison_reindex (𝟭 _) (symbolRel d) (fracRel e f) (tupleMap e g)
+      (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) σ
+  have h := Witnessed.map_cocycleClass (exists_symbolRel d) (exists_fracRel e f hf) (𝟭 _)
+    (exteriorAction a).asHom (fun m ↦ Functor.whiskerRight (fracToSymbol e f g hM m)
+      AddCommGrpCat.free)
+    (Functor.cokernel_π_relativeFreeMap_comp_fromRelative (symbolRel d) (fracRel e f)
+      (tupleMap e g) (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) hg
+      (exists_symbolRel d))
+    hre (symbolCocycle d)
+  rw [Ext.id_mapExactFunctor] at h
+  rw [symbolPullback, Ext.comp_assoc_of_third_deg_zero]
+  refine h.trans (congrArg (Witnessed.cocycleClass (exists_fracRel e f hf) exteriorAddCommGrp d)
+    ((cancel_epi (cokernel.π _)).1 ?_))
+  rw [Witnessed.cokernel_π_cokernelMap_assoc, AddMonoidHom.mk'_apply, cokernel_π_fracCocycle,
+    Functor.id_map, Functor.id_map, cokernel_π_symbolCocycle_assoc]
+  exact whiskerRight_fracToSymbol_comp_symbolCochain_comp_exteriorAction e f g hM a
+
+/-- If `tupleMap e g` sends every point of `R` to a unimodular vector, the pull-back of
+Grothendieck's symbol along `g` vanishes. -/
+lemma symbolPullback_eq_zero (g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {U : Subfunctor R}
+    (hg : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e g))
+    (h : ∀ (X : HodgePair.{u} k) (x : R.obj X),
+      x ∈ (((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage
+        (tupleMap e g)).obj X) :
+    symbolPullback e g hg = 0 := by
+  rw [symbolPullback, Subfunctor.relativeFreeMap_eq_zero_of_range_le _ _ _ hg
+    (by rintro X _ ⟨x, rfl⟩; exact h X x), Ext.mk₀_zero, Ext.zero_comp]
+
+/-- The generalized fraction of `r • x` with denominator `f` vanishes when `r` lies in the ideal
+spanned by the components of `f` in `A`. -/
+theorem fracClass_smul_eq_zero (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f))
+    {r : c.baseAlg} (hr : r ∈ Ideal.span (Set.range fun i ↦ (f i).fst))
+    (m : Fin d → c.Index → c.baseAlg) :
+    fracClass e f hf (r • ExteriorAlgebra.ιMulti c.baseAlg d m) = 0 := by
+  -- Let `g` have the `i`-th basis vector as components in `A`. With `v` the components of `f` in
+  -- `A`, `v = M (fst ∘ g)` for `M = updateCol 1 i v` of determinant `v i`. As `g` is unimodular
+  -- everywhere, its symbol is `0`. The factor `s` is put into the `i`-th component in `A^ι`.
+  have h_gen (i : Fin d) (s : c.baseAlg) :
+      fracClass e f hf ((s * (f i).fst) • ExteriorAlgebra.ιMulti c.baseAlg d m) = 0 := by
+    let g (j : Fin d) : TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg) :=
+      ((Pi.single i 1 : Fin d → c.baseAlg) j, Function.update m i (s • m i) j)
+    have hM : (fun j ↦ (f j).fst) = updateCol 1 i (fun j ↦ (f j).fst) *ᵥ fun j ↦ (g j).fst := by
+      -- The components of `g` in `A` are the `i`-th basis vector.
+      rw [show (fun j ↦ (g j).fst) = Pi.single i 1 from rfl, mulVec_single_one]
+      funext j
+      rw [col_apply, updateCol_self]
+    have h_top := mem_preimage_tupleMap_of_isUnit e g (i := i) (by simp [g])
+    have h := symbolPullback_comp_exteriorAction e f g hf (fun X x _ ↦ h_top X x) hM 1
+    have h0 := symbolPullback_eq_zero e g (U := U) (fun X x _ ↦ h_top X x) h_top
+    rw [h0, Ext.zero_comp, map_one, one_mul, ← cramer_apply,
+      cramer_one, one_apply_eq_self] at h
+    -- By definition, the components of `g` in `A^ι` are `update m i (s • m i)`.
+    have hι : ExteriorAlgebra.ιMulti c.baseAlg d (fun j ↦ (g j).snd) =
+        s • ExteriorAlgebra.ιMulti c.baseAlg d m := by
+      rw [show (fun j ↦ (g j).snd) = Function.update m i (s • m i) from rfl,
+        AlternatingMap.map_update_smul, Function.update_eq_self]
+    rw [hι, smul_smul] at h
+    rw [mul_comm]
+    exact h.symm
+  obtain ⟨t, rfl⟩ := Ideal.mem_span_range_iff_exists_fun.1 hr
+  rw [Finset.sum_smul, map_sum]
+  exact Finset.sum_eq_zero fun i _ ↦ h_gen i (t i)
+
+/-- **Transformation law of Grothendieck's symbol.** Let `f` and `g` be `d`-tuples in `A ⊕ A^ι`
+on whose pull-backs `U` lies over the unimodular vectors, and let `I` be the ideal spanned by the
+components `v` of `f` in `A`. If `v = M (fst ∘ g)`, the components in `A^ι` satisfy
+`(f i).snd ≡ ∑ l, N i l • (g l).snd` modulo `I`, and `det N ≡ a · det M` modulo `I` with `a ∈ k`,
+then the pull-back of `[dT/T]` along `f` is `a` times its pull-back along `g`. -/
+theorem symbolPullback_transformation (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f))
+    (hg : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e g))
+    (M N : Matrix (Fin d) (Fin d) c.baseAlg) (a : k)
+    (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst)
+    (hN : ∀ (i : Fin d) (j : c.Index),
+      (f i).snd j - ∑ l, N i l * (g l).snd j ∈ Ideal.span (Set.range fun i ↦ (f i).fst))
+    (ha : N.det - algebraMap k c.baseAlg a * M.det ∈ Ideal.span (Set.range fun i ↦ (f i).fst)) :
+    symbolPullback e f hf =
+      (symbolPullback e g hg).comp (Ext.mk₀ (exteriorAction a).asHom) (add_zero d) := by
+  have h_left : symbolPullback e f hf =
+      fracClass e f hf (ExteriorAlgebra.ιMulti c.baseAlg d fun i ↦ (f i).snd) := by
+    have h := symbolPullback_comp_exteriorAction e f f hf hf (one_mulVec _).symm 1
+    rwa [map_one, End.one_asHom, Ext.comp_mk₀_id, map_one, det_one, one_mul, one_smul] at h
+  rw [h_left, symbolPullback_comp_exteriorAction e f g hf hg hM a]
+  exact AlternatingMap.map_apply_eq_map_smul_pi_of_sub_mem (ExteriorAlgebra.ιMulti c.baseAlg d)
+    _ (fracClass e f hf) (fun r hr m ↦ fracClass_smul_eq_zero e f hf hr m) N hN ha
+
+
+/-- The transformation law `symbolPullback_transformation` in `ExtWithAction exteriorAction`, where
+`a ∈ k` acts by scalar multiplication: `[f_ι / f_A] = a • [g_ι / g_A]`. -/
+theorem toExt_symm_symbolPullback_transformation
+    (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) {U : Subfunctor R}
+    (hf : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f))
+    (hg : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e g))
+    (M N : Matrix (Fin d) (Fin d) c.baseAlg) (a : k)
+    (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst)
+    (hN : ∀ (i : Fin d) (j : c.Index),
+      (f i).snd j - ∑ l, N i l * (g l).snd j ∈ Ideal.span (Set.range fun i ↦ (f i).fst))
+    (ha : N.det - algebraMap k c.baseAlg a * M.det ∈ Ideal.span (Set.range fun i ↦ (f i).fst)) :
+    (ExtWithAction.toExt (exteriorAction (k := k))).symm (symbolPullback e f hf) =
+      a • (ExtWithAction.toExt (exteriorAction (k := k))).symm (symbolPullback e g hg) := by
+  rw [ExtWithAction.smul_toExt_symm, symbolPullback_transformation e f g hf hg M N a hM hN ha]
+end Pullback
 
 end TauCeti.CommAlgCat.HodgePair
