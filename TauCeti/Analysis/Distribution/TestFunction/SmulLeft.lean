@@ -457,10 +457,8 @@ noncomputable def smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) :
 theorem smulLeftCLMOfContDiffOn_apply (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) (x : E) :
     smulLeftCLMOfContDiffOn hg φ x = g x • φ x := by
   let : NontriviallyNormedField 𝕜 := { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
-  rw [smulLeftCLMOfContDiffOn, applyFieldCLM_apply]
-  -- The scalar action on continuous linear maps is evaluated pointwise.
-  change g x • (ContinuousLinearMap.id 𝕜 F) (φ x) = _
-  rw [ContinuousLinearMap.id_apply]
+  rw [smulLeftCLMOfContDiffOn, applyFieldCLM_apply, _root_.smul_apply,
+    ContinuousLinearMap.id_apply]
 
 /-- A multiple of a test function by a function `C^n` on `Ω`, as a function, is the pointwise
 product. -/
