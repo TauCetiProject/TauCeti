@@ -27,8 +27,8 @@ overlap because their ratio vectors differ by a unit.
 * `WeierstrassCurve.SectionEquation`: the Weierstrass equation for the section ratios on every
   chart.
 * `WeierstrassCurve.projModelMapOfSections`: the glued morphism to the projective model.
-* `WeierstrassCurve.Projective.equation_sectionRatio_of_frame`: the Weierstrass equation for the
-  coefficients of the sections in a local frame gives it for their ratios.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.equation_sectionRatio_of_frame`: the Weierstrass
+  equation for the coefficients of the sections in a local frame gives it for their ratios.
 * `WeierstrassCurve.ι_projModelMapOfSections`: on each chart it is the point given by the
   ratios.
 * `WeierstrassCurve.eq_projModelMapOfSections_iff`: it is the only morphism with these
@@ -50,23 +50,15 @@ open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace TauCeti.A
 
 universe u
 
-namespace WeierstrassCurve
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} (W : WeierstrassCurve R)
-  (L : InvertibleSheaf X) (s : Fin 3 → Γ(L.obj, ⊤)) (c : R →+* Γ(X, ⊤))
-
-/-- The homogeneous Weierstrass equation for three sections in their local trivializations. -/
-abbrev SectionEquation : Prop :=
-  ∀ i, (W.toProjective.map
-    ((X.presheaf.map (L.obj.nonvanishingLocus (s i)).leTop.op).hom.comp c)).Equation
-      (L.sectionRatio s i)
-
-open Scheme.Modules in
+open _root_.AlgebraicGeometry.Scheme.Modules in
 /-- **The Weierstrass equation in a local frame.** Let `V` lie in the chart where `s i`
 generates `L`, and let `e` be a section of `L` over `V` with `s k = P k • e` on `V` for every `k`.
 If `P` satisfies a projective Weierstrass equation over `Γ(X, V)`, so do the ratios `s k / s i`
 restricted to `V`. -/
-theorem Projective.equation_sectionRatio_of_frame (i : Fin 3) {V : X.Opens}
+theorem equation_sectionRatio_of_frame {X : Scheme.{u}} (L : InvertibleSheaf X)
+    (s : Fin 3 → Γ(L.obj, ⊤)) (i : Fin 3) {V : X.Opens}
     (hV : V ≤ L.obj.nonvanishingLocus (s i)) (e : Γ(L.obj, V)) (P : Fin 3 → Γ(X, V))
     (hs : ∀ k, L.obj.presheaf.map V.leTop.op (s k) = P k • e)
     (W' : WeierstrassCurve.Projective Γ(X, V)) (hP : W'.Equation P) :
@@ -88,6 +80,19 @@ theorem Projective.equation_sectionRatio_of_frame (i : Fin 3) {V : X.Opens}
   have hv : P = P i • (ψ ∘ L.sectionRatio s i) := funext fun k ↦
     (hcoeff k).symm.trans (mul_comm _ _)
   exact (W'.equation_smul _ hunit).mp (hv ▸ hP)
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace WeierstrassCurve
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} (W : WeierstrassCurve R)
+  (L : InvertibleSheaf X) (s : Fin 3 → Γ(L.obj, ⊤)) (c : R →+* Γ(X, ⊤))
+
+/-- The homogeneous Weierstrass equation for three sections in their local trivializations. -/
+abbrev SectionEquation : Prop :=
+  ∀ i, (W.toProjective.map
+    ((X.presheaf.map (L.obj.nonvanishingLocus (s i)).leTop.op).hom.comp c)).Equation
+      (L.sectionRatio s i)
 
 variable (h : W.SectionEquation L s c)
 

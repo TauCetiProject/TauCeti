@@ -136,7 +136,7 @@ theorem sectionEquation_weierstrassPoleCoordinates (c : Fin 6 → R) (φ : R →
       (X.presheaf.map (TopologicalSpace.Opens.leTop _).op).hom = (X.presheaf.map V.leTop.op).hom :=
     X.presheaf_map_homOfLE_comp hVU le_top
   rw [WeierstrassCurve.Projective.map, WeierstrassCurve.map_map, ← RingHom.comp_assoc, hφ]
-  exact WeierstrassCurve.Projective.equation_sectionRatio_of_frame (L.objTensorPow 3) _ i hVU _ _
+  exact (L.objTensorPow 3).equation_sectionRatio_of_frame _ i hVU _ _
     (map_weierstrassPoleCoordinates_of_frame L.obj (φ (c 5)) z x y e a b d ha hb hd) _ hP
 
 /-- **The weight-three coordinates generate.** Under a weighted pole relation, if `z` and `y` have
