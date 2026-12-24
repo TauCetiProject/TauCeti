@@ -288,10 +288,7 @@ theorem iff_forall_pullback_snd [P.IsStableUnderBaseChange]
   -- Instance search does not recover this parent of the `IsMultiplicative` instance.
   have : IsStableUnderComposition @Etale.{u} := IsMultiplicative.toIsStableUnderComposition
   exact ⟨U, W, a ≫ pullback.fst f b, c ≫ b, k,
-    ha.comp ((relative_isStableUnderBaseChange _).of_isPullback
-        (IsPullback.of_hasPullback f b).flip hb.etale)
-      ((relative_isStableUnderBaseChange _).of_isPullback
-        (IsPullback.of_hasPullback f b).flip hb.surjective),
+    ha.comp_of_isPullback hb.etale hb.surjective (IsPullback.of_hasPullback f b).flip,
     (relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})).comp_mem _ _ hc hb.etale,
     by rw [Category.assoc, pullback.condition, reassoc_of% w], hk⟩
 
