@@ -14,7 +14,8 @@ public import TauCeti.RingTheory.Idempotents.Corner.Grading
 A central idempotent in filtration degree zero induces a projection of associated graded
 algebras. Its kernel consists of the elements killed by the degree-zero symbol of that
 idempotent. Thus the associated graded of the induced filtration on the corner is precisely the
-block selected by this symbol.
+block selected by this symbol; `IsIdempotentElem.associatedGradedCornerEquiv` is the resulting
+algebra isomorphism.
 -/
 
 public section
@@ -89,5 +90,53 @@ theorem associatedGradedCompress_symbol_self :
   rw [associatedGradedCompress_symbol, ← symbol_zero_one (he.one_mem_grading_one F h₁)]
   congr 1
   exact Subtype.ext (by simpa only [compressAlgHom_apply] using he.compressAlgHom_self R hc)
+
+include he in
+/-- The degree-zero symbol of an idempotent in filtration degree zero is idempotent. -/
+theorem isIdempotentElem_symbol :
+    IsIdempotentElem (symbol F h₁ 0 ⟨e, Fact.out⟩) := by
+  have h : e ∈ F 0 := Fact.out
+  rw [IsIdempotentElem, ← totalSymbol_of_mem h₁ h, totalSymbol_mul_totalSymbol h₁ h h, he.eq,
+    add_zero]
+
+private theorem restrictCorner_associatedGradedCompress_bijective :
+    Function.Bijective ((he.isIdempotentElem_symbol F h₁).restrictCorner
+      (he.associatedGradedCompress hc F h₁)
+      (he.associatedGradedCompress_symbol_self hc F h₁)) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · rw [restrictCorner_apply, associatedGradedCompress_eq_zero_iff, mul_corner_val] at hx
+    exact Subtype.ext hx
+  · obtain ⟨x, rfl⟩ := he.associatedGradedCompress_surjective hc F h₁ y
+    refine ⟨(he.isIdempotentElem_symbol F h₁).compress x, ?_⟩
+    rw [restrictCorner_apply, val_compress, map_mul, map_mul,
+      associatedGradedCompress_symbol_self, one_mul, mul_one]
+
+/-- **The associated graded of a central corner is a corner of the associated graded.** For a
+central idempotent `e` in filtration degree zero, compression identifies the corner at the
+degree-zero symbol of `e` with the associated graded of the induced filtration on `eBe`. -/
+def associatedGradedCornerEquiv :
+    (he.isIdempotentElem_symbol F h₁).Corner ≃ₐ[R]
+      AssociatedGraded (he.grading F) (he.one_mem_grading_one F h₁) :=
+  AlgEquiv.ofBijective _ (he.restrictCorner_associatedGradedCompress_bijective hc F h₁)
+
+/-- The corner isomorphism is compression of the underlying associated graded element. -/
+theorem associatedGradedCornerEquiv_apply (x : (he.isIdempotentElem_symbol F h₁).Corner) :
+    he.associatedGradedCornerEquiv hc F h₁ x = he.associatedGradedCompress hc F h₁ x.val := by
+  rw [associatedGradedCornerEquiv, AlgEquiv.ofBijective_apply, restrictCorner_apply]
+
+/-- The corner isomorphism sends the block component of `x` to the compression of `x`. -/
+@[simp]
+theorem associatedGradedCornerEquiv_compress (x : AssociatedGraded F h₁) :
+    he.associatedGradedCornerEquiv hc F h₁ ((he.isIdempotentElem_symbol F h₁).compress x) =
+      he.associatedGradedCompress hc F h₁ x := by
+  rw [associatedGradedCornerEquiv_apply, val_compress, map_mul, map_mul,
+    associatedGradedCompress_symbol_self, one_mul, mul_one]
+
+/-- The inverse corner isomorphism sends the compression of `x` to the block component of `x`. -/
+@[simp]
+theorem associatedGradedCornerEquiv_symm_associatedGradedCompress (x : AssociatedGraded F h₁) :
+    (he.associatedGradedCornerEquiv hc F h₁).symm (he.associatedGradedCompress hc F h₁ x) =
+      (he.isIdempotentElem_symbol F h₁).compress x := by
+  rw [AlgEquiv.symm_apply_eq, associatedGradedCornerEquiv_compress]
 
 end IsIdempotentElem

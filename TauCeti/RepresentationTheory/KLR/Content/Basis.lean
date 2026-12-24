@@ -19,7 +19,8 @@ chosen reduced word `ω` of `w`.
 
 For an arbitrary colour set, `ContentQuiverHeckeAlgebra P ν` is defined using the finite
 support of `ν`. Its basis is indexed by permutations, exponent vectors and `Seq ν`,
-so the basis theorem holds without a finiteness assumption on the colour set.
+so the basis theorem holds without a finiteness assumption on the colour set. Passing to any
+finite colour set containing the support preserves normal forms.
 
 Grouping the basis by crossing word, `contentCrossingPolynomialFamilyEquiv` writes every
 element of `R(ν)` uniquely as `∑_w ψ_(ω w) f_w(y)` for fixed-content polynomial families `f_w`,
@@ -225,6 +226,23 @@ theorem val_basisOfReducedWords_apply
         (MvPolynomial.monomial x.2.1 (1 : k)) *
           e (fun r => (⟨x.2.2 r, x.2.2.apply_mem_support r⟩ : ν.support)) := by
   simp [basisOfReducedWords]
+
+variable {P ν} in
+/-- The finite-colour realization sends the normal form with source sequence `i` to the normal
+form with the same crossing word and dot exponents, and source sequence `j` with `f ∘ j = i`. -/
+theorem algEquivOfEmbedding_contentNormalForm {J : Type*} [Fintype J] [DecidableEq J]
+    {A' : SymmetrizableDatum J} {P' : Parameters A' k} {μ : J →₀ ℕ} (f : J ↪ I)
+    (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j) (hμ : μ.embDomain f = ν)
+    (τ : List (Fin (ν.degree - 1))) (a : Fin ν.degree →₀ ℕ)
+    (i : {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)})
+    (j : {j : Fin ν.degree → J // content j = μ}) (hij : f ∘ j.val = Subtype.val ∘ i.val) :
+    algEquivOfEmbedding f hQ hμ (contentNormalForm _ τ a i) = contentNormalForm μ τ a j := by
+  have hj := Finsupp.supportEmbeddingOfEmbDomain_comp_eq_of_comp_eq hμ hij
+  rw [← AlgEquiv.eq_symm_apply]
+  apply Subtype.ext
+  rw [val_algEquivOfEmbedding_symm_apply, val_contentNormalForm, val_contentNormalForm, ← hj,
+    map_mul, restrictColors_e_comp]
+  simp [map_list_prod, Function.comp_def]
 
 end ContentQuiverHeckeAlgebra
 

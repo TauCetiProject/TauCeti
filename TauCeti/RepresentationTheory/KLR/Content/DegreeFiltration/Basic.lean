@@ -50,6 +50,12 @@ theorem contentIdempotent_mem_degreeFiltration (ν : I →₀ ℕ) :
     contentIdempotent (P := P) (n := n) ν ∈ degreeFiltration P n 0 :=
   gradedPiece_le_degreeFiltration P n 0 (contentIdempotent_mem_gradedPiece P ν)
 
+/-- The content idempotent lies in filtration degree zero, as an instance for the associated
+graded of the corresponding corner. -/
+instance (ν : I →₀ ℕ) :
+    Fact (contentIdempotent (P := P) (n := n) ν ∈ degreeFiltration P n 0) :=
+  ⟨contentIdempotent_mem_degreeFiltration ν⟩
+
 /-- The fixed-content degree filtration is increasing. -/
 theorem contentDegreeFiltration_mono (ν : I →₀ ℕ) :
     Monotone (contentDegreeFiltration (P := P) (n := n) ν) :=
@@ -61,6 +67,11 @@ instance (ν : I →₀ ℕ) :
     SetLike.GradedMonoid (contentDegreeFiltration (P := P) (n := n) ν) :=
   (isIdempotentElem_contentIdempotent ν).gradedMonoid
     (degreeFiltration P n) (contentIdempotent_mem_degreeFiltration ν)
+
+/-- The unit of a content block belongs to degree at most one. -/
+theorem one_mem_contentDegreeFiltration_one (ν : I →₀ ℕ) :
+    1 ∈ contentDegreeFiltration (P := P) (n := n) ν 1 :=
+  contentDegreeFiltration_mono ν zero_le_one (SetLike.one_mem_graded _)
 
 /-- The induced degree filtration is an integer-indexed ring filtration. -/
 instance (ν : I →₀ ℕ) : IsRingFiltration
