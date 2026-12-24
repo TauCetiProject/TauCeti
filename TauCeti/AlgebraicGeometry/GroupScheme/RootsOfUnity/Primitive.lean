@@ -248,10 +248,9 @@ theorem exists_pow_left_apply_eq (z : (mu S N).X.left) :
   let K := (mu S N).X.left.residueField z
   let t : Spec (.of K) ⟶ (mu S N).X.left := (mu S N).X.left.fromSpecResidueField z
   let f : Spec (.of K) ⟶ S := t ≫ (mu S N).X.hom
-  have hpb := isPullback_diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f
-  let ξ : 𝟙_ (Over (Spec (.of K))) ⟶ (mu (Spec (.of K)) N).X :=
-    Over.homMk (hpb.lift t (𝟙 _) (Category.id_comp f).symm) (hpb.lift_snd _ _ _)
-  have hξ : ξ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f = t := hpb.lift_fst _ _ _
+  let ξ := muSectionPullback N t (muTautologicalSection S N)
+  have hξ : ξ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f = t :=
+    (eq_muSectionPullback_muTautologicalSection_iff t).mp rfl
   obtain ⟨k, -, hk⟩ := (isPrimitiveSection_iff_isPrimitiveRoot.mp
     (hζ.pullback f)).eq_pow_of_mem_rootsOfUnity (muPointsMulEquiv K N ξ).property
   have hk' : muSectionPullback N f (ζ ^ k) = ξ := (muPointsMulEquiv K N).injective <|
@@ -358,13 +357,12 @@ theorem exists_isPrimitiveSection (hN : ∀ s : S, (N : S.residueField s) ≠ 0)
   have : IsClosedImmersion U.ι := (Scheme.Opens.isClosedImmersion_ι_iff U).mpr <|
     isClosed_primitiveLocus _ fun z ↦ (mu S N).X.hom.natCast_residueField_ne_zero_iff.mpr (hN _)
   refine ⟨U, U.ι ≫ (mu S N).X.hom, muSectionPullback N U.ι (muTautologicalSection S N),
-    inferInstance, inferInstance, ⟨fun s ↦ ?_⟩,
+    inferInstance, inferInstance, Scheme.Hom.surjective_of_geometricPoint_lifts _ fun K _ _ t ↦ ?_,
     (isPrimitiveSection_muSectionPullback_iff _).mpr (by simp [U])⟩
-  have : NeZero (N : S.residueField s) := ⟨hN s⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot
-    (AlgebraicClosure (S.residueField s)) N
-  obtain ⟨v, hv⟩ := hζ.isPrimitiveSection.exists_comp_eq (S.fromSpecAlgebraicClosure s)
-  obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (S.residueField s)))) := inferInstance
-  exact ⟨v p, by rw [← Scheme.Hom.comp_apply, hv, Scheme.fromSpecAlgebraicClosure_apply]⟩
+  obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
+  have : NeZero (N : K) := ⟨(Spec.natCast_residueField_ne_zero_iff p).mp
+    (t.natCast_residueField_ne_zero_iff.mpr (hN _))⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K N
+  exact hζ.isPrimitiveSection.exists_comp_eq t
 
 end TauCeti.GroupScheme

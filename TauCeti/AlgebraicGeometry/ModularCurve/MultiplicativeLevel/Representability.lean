@@ -136,13 +136,14 @@ theorem finrank_multiplicativeLevel_rep_hom (X : EllObj B) (s : X.base) :
 /-- **The multiplicative level problem is surjective over `Ell/B`** where `N` is invertible: every
 elliptic curve has a multiplicative level structure in each geometric fibre. -/
 theorem hasProperty_surjective_multiplicativeLevel : D.HasProperty @Surjective := by
-  refine D.hasProperty_iff.mpr fun X ↦ ⟨fun s ↦ not_not.mp fun h ↦ ?_⟩
+  refine D.hasProperty_iff.mpr fun X ↦ ?_
   have := D.hasProperty_iff.mp (hasProperty_isFinite_multiplicativeLevel hN D) X
   have := D.hasProperty_iff.mp (hasProperty_etale_multiplicativeLevel hN D) X
-  -- the rank vanishes outside the image, but it is `J₂(N) > 0`
-  have h0 := finrank_multiplicativeLevel_rep_hom hN D X s
-  rw [((D.rep X).hom.finrank_eq_zero_iff_notMem_range s).mpr h] at h0
-  exact (ArithmeticFunction.jordanTotient_pos two_ne_zero (NeZero.ne N)).ne h0
+  -- a finite flat morphism is surjective if its rank is positive, and here the rank is `J₂(N) > 0`
+  refine (Scheme.Hom.one_le_finrank_iff_surjective (D.rep X).hom).mp fun s ↦
+    Int.natCast_pos.mp ?_
+  rw [finrank_multiplicativeLevel_rep_hom hN D X s]
+  exact ArithmeticFunction.jordanTotient_pos two_ne_zero (NeZero.ne N)
 
 /-- **Multiplicative level structures are rigid for `N ≥ 4`** where `N` is invertible: an
 automorphism of an elliptic curve which fixes a closed immersion `μ_N ↪ E[N]` is the identity. -/

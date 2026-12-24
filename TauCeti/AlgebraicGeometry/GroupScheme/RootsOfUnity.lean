@@ -188,18 +188,12 @@ theorem eq_muSectionPullback_muTautologicalSection_iff (z : S' ⟶ (mu S N).X.le
     {ζ : 𝟙_ (Over S') ⟶ (mu S' N).X} :
     ζ = muSectionPullback N z (muTautologicalSection S N) ↔
       ζ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (z ≫ (mu S N).X.hom) = z := by
-  have hζ : ζ.left ≫ (mu S' N).X.hom = 𝟙 S' := Over.w ζ
-  have hτ : (muTautologicalSection S N).left ≫ (mu _ N).X.hom = 𝟙 (mu S N).X.left :=
-    Over.w (muTautologicalSection S N)
-  rw [eq_muSectionPullback_iff, diagonalizableBaseChangeMap_comp]
-  refine ⟨fun h ↦ ?_, fun h ↦ (isPullback_diagonalizableBaseChangeMap
-    (ULift.{u} (ZMod N)) (mu S N).X.hom).hom_ext ?_ ?_⟩
-  · rw [reassoc_of% h, muTautologicalSection_left_comp, Category.comp_id]
-  · rw [Category.assoc, Category.assoc, muTautologicalSection_left_comp, Category.comp_id, h]
-  · rw [Category.assoc, diagonalizableBaseChangeMap_hom, reassoc_of% hζ, Category.assoc, hτ,
-      Category.comp_id]
-    -- the identity is that of `(𝟙_ (Over S')).left`, which is `S'` by definition
-    exact Category.id_comp z
+  have h : (muSectionPullback N z (muTautologicalSection S N)).left ≫
+      diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (z ≫ (mu S N).X.hom) = z := by
+    rw [diagonalizableBaseChangeMap_comp, muSectionPullback_left_comp_assoc,
+      muTautologicalSection_left_comp, Category.comp_id]
+  exact ⟨fun hζ ↦ hζ ▸ h, fun hζ ↦ Over.hom_ext_of_isPullback
+    (isPullback_diagonalizableBaseChangeMap _ (z ≫ (mu S N).X.hom)) (hζ.trans h.symm)⟩
 
 end Points
 
