@@ -51,9 +51,7 @@ example {n : ℕ} (hn : Even n) (c : ℝ) :
         ∫ x, 1 * (gaussianPDFReal (X x 0) (1 - ((0 : I) : ℝ)).toNNReal 0 / gaussianPDFReal 0 1 0)
           ∂P| = 1 := by
   intro P X
-  have hX (x : Fin n → ℕ) : X x 0 = 0 := by
-    simpa [X] using interpolate_apply_of_mul_eq (n := n) (k := 0) (s := 0)
-      (fun j ↦ ((List.ofFn x).lukasiewiczPath j : ℝ) / c) (by simp)
+  have hX (x : Fin n → ℕ) : X x 0 = 0 := by simp [X]
   simp [P, hX, cond_binary_eq_zero hn, (gaussianPDFReal_pos 0 1 0 one_ne_zero).ne']
 
 /-- For geometric offspring of parameter `p ≠ 0`, two words of length `n` and sum `n - 1` have the

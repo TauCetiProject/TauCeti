@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.ContinuousMap.Ordered
 public import Mathlib.Topology.UnitInterval
+public import TauCeti.Analysis.Convex.Sequence.Interpolation
 public import TauCeti.Analysis.SpecialFunctions.Hat
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.Topology.UnitInterval
 
 /-!
 # Linear interpolation on the unit interval
@@ -37,6 +40,10 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   vanish at `t` is at distance less than `1 / n` from `t`.
 * `TauCeti.tendsto_interpolate`: the interpolations of a continuous path at the points `k / n`
   converge to it uniformly.
+* `TauCeti.interpolate_apply_eq_linearInterpolate`: the interpolation at speed `n` is the
+  interpolation `TauCeti.linearInterpolate` of the sequence on the real line, at the time `n s`.
+* `TauCeti.interpolate_congr`, `TauCeti.interpolate_mono`: the interpolation depends only on
+  `f 0, …, f n`, and is monotone in these values.
 -/
 
 public section
@@ -117,23 +124,19 @@ theorem interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I}
 `k ≤ ⌈n s⌉`. -/
 theorem interpolate_apply_congr {n : ℕ} {f g : ℕ → ℝ} {s : I}
     (h : ∀ k ≤ ⌈(n : ℝ) * s⌉₊, f k = g k) : interpolate n f s = interpolate n g s := by
-  have hfl := Nat.floor_le (mul_nonneg n.cast_nonneg s.property.1 : (0 : ℝ) ≤ n * s)
+  have hmem := Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s)
   have hle : ⌊(n : ℝ) * s⌋₊ ≤ ⌈(n : ℝ) * s⌉₊ := Nat.floor_le_ceil _
-  rcases hfl.eq_or_lt with heq | hlt
+  rcases hmem.1.eq_or_lt with heq | hlt
   · rw [interpolate_apply_of_mul_eq f heq.symm, interpolate_apply_of_mul_eq g heq.symm, h _ hle]
-  · have hmem : (n : ℝ) * s ∈ Set.Icc (⌊(n : ℝ) * s⌋₊ : ℝ) (⌊(n : ℝ) * s⌋₊ + 1) :=
-      ⟨hfl, (Nat.lt_floor_add_one _).le⟩
-    rw [interpolate_apply_of_mem_Icc f hmem, interpolate_apply_of_mem_Icc g hmem, h _ hle,
+  · rw [interpolate_apply_of_mem_Icc f hmem, interpolate_apply_of_mem_Icc g hmem, h _ hle,
       h _ (Nat.lt_ceil.2 hlt)]
 
 /-- The interpolation at `s` differs from the value `f ⌈n s⌉` at the first grid point from `s` on by
 at most the increment of `f` between `⌊n s⌋` and `⌈n s⌉`. At a grid point both sides are `0`. -/
 theorem abs_interpolate_apply_sub_ceil_le (n : ℕ) (f : ℕ → ℝ) (s : I) :
     |interpolate n f s - f ⌈(n : ℝ) * s⌉₊| ≤ |f ⌈(n : ℝ) * s⌉₊ - f ⌊(n : ℝ) * s⌋₊| := by
-  have hs : (0 : ℝ) ≤ n * s := mul_nonneg n.cast_nonneg s.property.1
-  have hl := Nat.floor_le hs
+  obtain ⟨hl, hj⟩ := natCast_mul_mem_Ico_floor n s
   set j := ⌊(n : ℝ) * s⌋₊
-  have hj : (n : ℝ) * s < j + 1 := Nat.lt_floor_add_one _
   rcases hl.eq_or_lt with heq | hlt
   · have hceil : ⌈(n : ℝ) * s⌉₊ = j := by rw [← heq, Nat.ceil_natCast]
     simp [interpolate_apply_of_mul_eq f heq.symm, hceil]
@@ -158,15 +161,13 @@ theorem natCast_mul_projIcc_div {n k : ℕ} (hk : k ≤ n) :
 grid points `j / n` and `k / n`. -/
 theorem le_interpolate_apply {n j k : ℕ} {f : ℕ → ℝ} {c : ℝ} (h : ∀ i ∈ Set.Icc j k, c ≤ f i)
     {s : I} (hj : (j : ℝ) ≤ n * s) (hk : (n : ℝ) * s ≤ k) : c ≤ interpolate n f s := by
-  have hs : (0 : ℝ) ≤ n * s := j.cast_nonneg.trans hj
-  have hl := Nat.floor_le hs
+  obtain ⟨hl, hl'⟩ := natCast_mul_mem_Ico_floor n s
   have hjl : j ≤ ⌊(n : ℝ) * s⌋₊ := Nat.le_floor hj
   have hlk : ⌊(n : ℝ) * s⌋₊ ≤ k := Nat.floor_le_of_le hk
   have hfl := h _ ⟨hjl, hlk⟩
   rcases hlk.eq_or_lt with hlk | hlk
   · rwa [interpolate_apply_of_mul_eq f (hk.antisymm (hlk ▸ hl)), ← hlk]
-  · have hl' := (Nat.lt_floor_add_one ((n : ℝ) * s)).le
-    rw [interpolate_apply_of_mem_Icc f ⟨hl, hl'⟩]
+  · rw [interpolate_apply_of_mem_Icc f ⟨hl, hl'.le⟩]
     -- the value is an average of two consecutive terms of `f`
     nlinarith [h _ ⟨hjl.trans (Nat.le_succ _), hlk⟩]
 
@@ -237,5 +238,46 @@ theorem tendsto_interpolate (x : C(I, ℝ)) :
         _ < δ := hNδ
   rw [Finset.sum_filter_of_ne fun k _ h ↦ left_ne_zero_of_smul h] at hmem
   simpa only [interpolate_apply, smul_eq_mul, mul_comm, Metric.mem_closedBall] using hmem
+
+/-- The interpolation starts at `f 0`. -/
+@[simp] theorem interpolate_apply_zero (n : ℕ) (f : ℕ → ℝ) : interpolate n f 0 = f 0 :=
+  interpolate_apply_of_mul_eq f (by simp)
+
+/-- The interpolation ends at `f n`. -/
+@[simp] theorem interpolate_apply_one (n : ℕ) (f : ℕ → ℝ) : interpolate n f 1 = f n :=
+  interpolate_apply_of_mul_eq f (by simp)
+
+/-- The interpolation at speed `n` samples, at the time `n s`, the interpolation of the sequence
+on the real line. -/
+theorem interpolate_apply_eq_linearInterpolate (n : ℕ) (f : ℕ → ℝ) (s : I) :
+    interpolate n f s = linearInterpolate f (n * s) := by
+  rw [linearInterpolate_def]
+  exact interpolate_apply_of_mem_Icc f (Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s))
+
+/-- The interpolation at speed `n` depends only on the values `f 0, …, f n`. -/
+theorem interpolate_congr {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k = g k) :
+    interpolate n f = interpolate n g :=
+  ContinuousMap.ext fun s ↦ interpolate_apply_congr fun k hk ↦
+    h k (hk.trans (Nat.ceil_le.2 (mul_le_of_le_one_right n.cast_nonneg s.property.2)))
+
+/-- The interpolation at speed `n` is monotone in the values `f 0, …, f n`. -/
+theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤ g k) :
+    interpolate n f ≤ interpolate n g := by
+  refine ContinuousMap.le_def.2 fun s ↦ ?_
+  simp only [interpolate_apply]
+  exact Finset.sum_le_sum fun k hk ↦ mul_le_mul_of_nonneg_right
+    (h k (Finset.mem_range_succ_iff.1 hk)) (hatFunction_nonneg _)
+
+/-- The interpolation at speed `0` is constant, equal to `f 0`. -/
+@[simp] theorem interpolate_zero_left (f : ℕ → ℝ) :
+    interpolate 0 f = ContinuousMap.const I (f 0) := by
+  ext s
+  exact interpolate_apply_of_mul_eq f (by simp)
+
+/-- The interpolation of a constant sequence is constant. -/
+@[simp] theorem interpolate_const (n : ℕ) (a : ℝ) :
+    interpolate n (fun _ ↦ a) = ContinuousMap.const I a := by
+  ext s
+  simp [interpolate_apply_eq_linearInterpolate, linearInterpolate_def]
 
 end TauCeti
