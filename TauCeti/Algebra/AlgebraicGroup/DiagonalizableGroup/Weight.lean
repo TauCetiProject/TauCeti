@@ -52,8 +52,11 @@ specialization to the adjoint representation.
   generated as a module has finitely many nonzero weight submodules after corestriction.
 * `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
   weight submodule after corestriction.
+* `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_eq_top`: if one weight submodule is all of
+  the comodule, then every other weight submodule is zero.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
-  along `q : X →* Y` sums the weight submodules over the fibres of `q`.
+  along `q : X →* Y` sums the weight submodules over the fibres of `q`; for injective `q` it
+  preserves them (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective`).
 * `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
   functionals of `R[X]`, pulled back along `π`, are orthogonal idempotents for convolution.
 * `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff`: convolution by the
@@ -176,6 +179,20 @@ theorem exists_weightSpace_ne_bot [Nontrivial V] (π : C →ₗc[R] MonoidAlgebr
   rw [iSup_eq_bot.mpr h] at htop
   exact bot_ne_top htop
 
+variable {V} in
+/-- If `V` is the whole `x`-weight submodule after corestriction, then no other weight occurs. -/
+theorem weightSpace_eq_bot_of_eq_top {π : C →ₗc[R] MonoidAlgebra R X} {x y : X}
+    (h : weightSpace V π x = ⊤) (hy : y ≠ x) : weightSpace V π y = ⊥ :=
+  disjoint_top.mp (h ▸ (isInternal_weightSpace V π).submodule_iSupIndep.pairwiseDisjoint hy)
+
+variable {V} in
+/-- If a nontrivial `V` is the whole `x`-weight submodule after corestriction, then `x` is the
+only weight whose weight submodule is all of `V`. -/
+theorem weightSpace_eq_top_iff_of_eq_top [Nontrivial V] {π : C →ₗc[R] MonoidAlgebra R X}
+    {x y : X} (h : weightSpace V π x = ⊤) : weightSpace V π y = ⊤ ↔ y = x := by
+  refine ⟨fun hy ↦ by_contra fun hyx ↦ ?_, fun hy ↦ hy ▸ h⟩
+  exact top_ne_bot (hy.symm.trans (weightSpace_eq_bot_of_eq_top h hyx))
+
 /-- **Pushing the characters forward along a monoid homomorphism collects weight submodules.** For
 `q : X →* Y`, the `y`-weight submodule after corestricting along `R[q] ∘ π` is the sum of the
 `x`-weight submodules for `π` over the characters `x` with `q x = y`.
@@ -218,6 +235,15 @@ theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
   exact Submodule.sum_mem _ fun x _ ↦ by
     rw [Comodule.weightDecomposition_apply]
     exact hcomp x
+
+/-- Pushing the characters forward along an injective homomorphism `q` preserves the weight
+submodules: the vectors of weight `q x` for `R[q] ∘ π` are the vectors of weight `x` for `π`. -/
+theorem weightSpace_mapDomainBialgHom_comp_of_injective [Monoid X] {Y : Type*} [Monoid Y]
+    (π : C →ₗc[R] MonoidAlgebra R X) {q : X →* Y} (hq : Function.Injective q) (x : X) :
+    weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) (q x) =
+      weightSpace V π x := by
+  rw [weightSpace_mapDomainBialgHom_comp, ← Set.image_singleton, Set.preimage_image_eq _ hq,
+    iSup_singleton]
 
 end Decomposition
 

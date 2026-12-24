@@ -440,8 +440,8 @@ theorem roughLaplacian_projected_unitSectionConnection_smul_add_smul
       (hu.mdifferentiableAt (by simp)) (hJu.mdifferentiableAt (by simp)) (hcomm y)
   rw [roughLaplacian_add _ _ (hf.smul_section hu) (hg.smul_section hJu),
     roughLaplacian_smul _ hf hu, roughLaplacian_smul _ hg hJu,
-    roughLaplacian_eq_zero_of_apply_eq_zero _ _ hu h₀,
-    roughLaplacian_eq_zero_of_apply_eq_zero _ _ hJu h₁, h₀, h₁]
+    roughLaplacian_eq_zero_of_apply_eq_zero _ _ h₀,
+    roughLaplacian_eq_zero_of_apply_eq_zero _ _ h₁, h₀, h₁]
   simp only [Pi.zero_apply, smul_zero, zero_apply, sub_zero, zero_sub]
   module
 

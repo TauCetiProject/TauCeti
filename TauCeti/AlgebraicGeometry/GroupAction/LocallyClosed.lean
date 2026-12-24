@@ -130,10 +130,7 @@ theorem left_apply_mem_orbit_iff (x y : 𝟙_ (Over (Spec (.of k))) ⟶ X)
   rw [orbit_inter_closedPoints] at hy
   obtain ⟨g, b, hb⟩ := Set.mem_iUnion.mp hy
   obtain rfl : b = IsLocalRing.closedPoint k := Subsingleton.elim (α := Spec (.of k)) _ _
-  refine ⟨g, Over.OverMorphism.ext ?_⟩
-  simpa only [Category.id_comp] using
-    (TauCeti.AlgebraicGeometry.comp_eq_comp_iff_of_section (Over.w (g • x)) (Over.w y) (𝟙 _)
-      (IsLocalRing.closedPoint k)).mpr hb
+  exact ⟨g, (TauCeti.AlgebraicGeometry.left_apply_eq_iff_eq _ _ _).mp hb⟩
 
 end RationalPoints
 

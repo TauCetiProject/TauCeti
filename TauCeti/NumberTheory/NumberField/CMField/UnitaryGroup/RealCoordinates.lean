@@ -168,6 +168,12 @@ theorem norm_realCoord_apply (y : InfinitePlace E × n → ℂ) (i : n) (w : Inf
   rw [← Φ.norm_completionEmbedding, completionEmbedding_realCoord_apply, norm_mul,
     Complex.norm_real, Real.norm_of_nonneg (W.realScale_pos w).le]
 
+/-- The real coordinates `κ⁻¹ x` at `(w, i)` have norm `κ_w⁻¹ |x_{i,w}|`. -/
+theorem norm_realCoord_symm_apply (x : n → InfiniteAdeleRing E) (w : InfinitePlace E) (i : n) :
+    ‖W.realCoord.symm x (w, i)‖ = (W.realScale w)⁻¹ * ‖x i w‖ := by
+  rw [realCoord_symm_apply, norm_mul, norm_inv, Complex.norm_real,
+    Real.norm_of_nonneg (W.realScale_pos w).le, Φ.norm_completionEmbedding]
+
 /-- If every component of `x ∈ E_∞^n` has norm at most `B ≥ 0`, then the real coordinates
 `κ⁻¹ x` have norm at most `(∑_w κ_w⁻¹) B`. -/
 theorem norm_realCoord_symm_le [Fintype n] {x : n → InfiniteAdeleRing E} {B : ℝ} (hB : 0 ≤ B)

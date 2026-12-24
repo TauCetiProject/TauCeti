@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.ProdStdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Associator
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
@@ -30,6 +31,10 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
 * `SSet.square.coconeIso`: the isomorphism `Λ[2, 0] ⋆ Δ[0] ≅ Δ[1] ⊗ Δ[1]`.
 * `SSet.square.spanIso`, `SSet.square.cospanIso`: the isomorphisms `Δ[0] ⋆ ∂Δ[1] ≅ Λ[2, 0]` and
   `∂Δ[1] ⋆ Δ[0] ≅ Λ[2, 2]`.
+* `SSet.square.diagonal f`: the diagonal square `(a, b) ↦ f (a ⊓ b)` of an edge `f`, whose edges
+  into `(1, 1)` are `f` and whose edges out of `(0, 0)` are identities
+  (`SSet.square.edgeFst_diagonal_one_edge`, `SSet.square.edgeFst_diagonal_zero_edge` and their
+  `edgeSnd` analogues).
 
 ## Main results
 
@@ -41,11 +46,19 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
   `SSet.square.ι_one_comp_inl_comp_coconeIso_hom`: the cone point is the vertex `(1, 1)`, and the
   edges of the span from `0` to `1` and to `2` are the edges of the square from `(0, 0)` to
   `(1, 0)` and to `(0, 1)`.
+* `SSet.square.stdSimplexIso_inv_comp_map_comp_coneIso_hom`: the edge of the cone from the cone
+  point to the vertex `0` of the cospan is the edge of the square from `(0, 0)` to `(1, 0)`; it is
+  computed on vertices, which determine edges of the square (`SSet.square.hom_ext_stdSimplex_one`).
 * `SSet.square.map_spanIso_hom_comp_coconeIso_hom`: the two descriptions of the square, as the
   cocone `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]` and as the cone `Δ[0] ⋆ (∂Δ[1] ⋆ Δ[0])`, correspond under the
   associator of the join.
 * `SSet.square.inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom`: under these descriptions, `∂Δ[1]`
   consists of the vertices `(1, 0)` and `(0, 1)`.
+* `SSet.square.vertex_flip`, `SSet.square.edgeFst_flip_edge`, `SSet.square.edgeSnd_flip_edge`:
+  transposing a square interchanges the coordinates of its vertices and its edges in the two
+  directions.
+* `SSet.square.δ_rev_tensorHom_id_comp_eq_iff`: two squares agree along sides with fixed first
+  coordinate exactly when their edges along these sides are equal.
 
 ## Implementation notes
 
@@ -454,6 +467,29 @@ lemma ι_one_comp_inr_comp_coneIso_hom :
   rw [yonedaEquiv_lift_comp_toStdSimplex_apply, stdSimplex.yonedaEquiv_comp_apply]
   fin_cases t <;> rfl
 
+/-- Maps `Δ[1] ⟶ Δ[1] ⊗ Δ[1]`, the edges of the square, are determined by their two vertices. -/
+lemma hom_ext_stdSimplex_one {f g : (Δ[1] : SSet.{u}) ⟶ Δ[1] ⊗ Δ[1]}
+    (h₀ : stdSimplex.δ 0 ≫ f = stdSimplex.δ 0 ≫ g) (h₁ : stdSimplex.δ 1 ≫ f = stdSimplex.δ 1 ≫ g) :
+    f = g := by
+  -- Through `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the two vertices are the two factors of the join.
+  refine (cancel_epi (join.stdSimplexIso.{u} 0 0).hom (g := f) (h := g)).1 ?_
+  refine CartesianMonoidalCategory.hom_ext _ _ (join.hom_ext_stdSimplex ?_ ?_)
+    (join.hom_ext_stdSimplex ?_ ?_) <;>
+  simp only [← join.δ_one_comp_stdSimplexIso_inv, ← join.δ_zero_comp_stdSimplexIso_inv,
+    Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% h₀, reassoc_of% h₁]
+
+/-- The edge of `Δ[0] ⋆ Λ[2, 2]` from the cone point to the vertex `0` of the cospan is the edge
+of the square from `(0, 0)` to `(1, 0)`. -/
+lemma stdSimplexIso_inv_comp_map_comp_coneIso_hom :
+    (join.stdSimplexIso 0 0).inv ≫ join.map (𝟙 Δ[0]) (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) ≫
+      coneIso.{u}.hom =
+    CartesianMonoidalCategory.lift (𝟙 Δ[1]) (const (stdSimplex.const 1 0 _)) := by
+  refine hom_ext_stdSimplex_one ?_ ?_
+  · rw [reassoc_of% join.δ_zero_comp_stdSimplexIso_inv, join.inr_map_assoc]
+    simp [stdSimplex.const_const_eq_δ_rev]
+  · rw [reassoc_of% join.δ_one_comp_stdSimplexIso_inv, join.inl_map_assoc]
+    simp [stdSimplex.const_const_eq_δ_rev]
+
 /-- The cone point of `Λ[2, 0] ⋆ Δ[0]` is the vertex `(1, 1)` of the square. -/
 @[reassoc (attr := simp)]
 lemma inr_comp_coconeIso_hom : join.inr _ _ ≫ coconeIso.{u}.hom =
@@ -686,6 +722,13 @@ lemma vertex_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) : vertex τ a b =
     yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.δ a.rev) (stdSimplex.δ b.rev) ≫ τ) :=
   (rfl)
 
+/-- Transposing a square interchanges its two vertex coordinates. -/
+@[simp]
+lemma vertex_flip (σ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) :
+    vertex ((β_ (Δ[1] : SSet.{u}) Δ[1]).hom ≫ σ) a b = vertex σ b a := by
+  rw [vertex_def, vertex_def, ← Category.assoc]
+  rw [CartesianMonoidalCategory.lift_braiding_hom]
+
 /-- The edge of a square from the vertex `(0, b)` to the vertex `(1, b)`. -/
 noncomputable def edgeFst (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
     C.Edge (vertex τ 0 b) (vertex τ 1 b) :=
@@ -732,6 +775,39 @@ lemma edgeSnd_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a : Fin 2) : (edgeSnd τ a).edg
     (CartesianMonoidalCategory.lift (const (stdSimplex.const 1 a _)) (𝟙 Δ[1]) ≫ τ) :=
   (rfl)
 
+/-- Transposing a square interchanges its edges in the two directions. -/
+@[simp]
+lemma edgeSnd_flip_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a : Fin 2) :
+    (edgeSnd ((β_ (Δ[1] : SSet.{u}) Δ[1]).hom ≫ τ) a).edge = (edgeFst τ a).edge := by
+  rw [edgeSnd_edge, edgeFst_edge, ← Category.assoc, CartesianMonoidalCategory.lift_braiding_hom]
+
+/-- Transposing a square interchanges its edges in the two directions. -/
+@[simp]
+lemma edgeFst_flip_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
+    (edgeFst ((β_ (Δ[1] : SSet.{u}) Δ[1]).hom ≫ τ) b).edge = (edgeSnd τ b).edge := by
+  rw [edgeFst_edge, edgeSnd_edge, ← Category.assoc, CartesianMonoidalCategory.lift_braiding_hom]
+
+/-- The side of the square with first coordinate `a` factors through its projection to the second
+coordinate. -/
+lemma δ_rev_tensorHom_id (a : Fin 2) :
+    stdSimplex.δ a.rev ⊗ₘ 𝟙 (Δ[1] : SSet.{u}) = CartesianMonoidalCategory.snd _ _ ≫
+      CartesianMonoidalCategory.lift (const (stdSimplex.const 1 a _)) (𝟙 _) := by
+  apply CartesianMonoidalCategory.hom_ext
+  · rw [CartesianMonoidalCategory.tensorHom_fst, Category.assoc, CartesianMonoidalCategory.lift_fst,
+      comp_const, ← stdSimplex.const_const_eq_δ_rev, comp_const]
+  · simp
+
+/-- Two squares agree along the sides with first coordinates `a` and `b` exactly when the edges
+of the squares along these sides are equal. -/
+lemma δ_rev_tensorHom_id_comp_eq_iff (σ τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) :
+    (stdSimplex.δ a.rev ⊗ₘ 𝟙 Δ[1]) ≫ σ = (stdSimplex.δ b.rev ⊗ₘ 𝟙 Δ[1]) ≫ τ ↔
+      (edgeSnd σ a).edge = (edgeSnd τ b).edge := by
+  have : IsSplitEpi (CartesianMonoidalCategory.snd (Δ[0] : SSet.{u}) Δ[1]) :=
+    ⟨⟨{ section_ := CartesianMonoidalCategory.lift (stdSimplex.isTerminalObj₀.from _) (𝟙 _)
+        id := CartesianMonoidalCategory.lift_snd _ _ }⟩⟩
+  rw [δ_rev_tensorHom_id, δ_rev_tensorHom_id, Category.assoc, Category.assoc, cancel_epi,
+    edgeSnd_edge, edgeSnd_edge, yonedaEquiv.apply_eq_iff_eq]
+
 /-! ### Squares with given corners -/
 
 /-- The corners `(1, 0)` and `(0, 1)` of a square. -/
@@ -742,6 +818,51 @@ noncomputable def corners (τ : Δ[1] ⊗ Δ[1] ⟶ C) : (∂Δ[1] : SSet.{u}) �
 lemma corners_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
     corners τ = boundary.descOne (vertex τ 1 0) (vertex τ 0 1) :=
   (rfl)
+
+/-! ### The diagonal square of an edge -/
+
+/-- The *diagonal square* `(a, b) ↦ f (a ⊓ b)` of an edge `f : y ⟶ x`, the composite of `f` with
+the contraction `SSet.stdSimplex.contraction 1` of `Δ[1]`. Its edges into `(1, 1)` are `f`, and its
+edges out of `(0, 0)` are the identity of `y`. -/
+noncomputable def diagonal (f : Δ[1] ⟶ C) : Δ[1] ⊗ Δ[1] ⟶ C :=
+  (stdSimplex.contraction 1).h ≫ f
+
+lemma diagonal_def (f : Δ[1] ⟶ C) : diagonal f = (stdSimplex.contraction 1).h ≫ f :=
+  (rfl)
+
+/-- The edge of the diagonal square of `f` from `(0, 1)` to `(1, 1)` is `f`. -/
+@[simp]
+lemma edgeFst_diagonal_one_edge (f : Δ[1] ⟶ C) : (edgeFst (diagonal f) 1).edge = yonedaEquiv f := by
+  -- The side `b = 1` of the square is the end `ι₁` of the contraction, where it is the identity.
+  rw [edgeFst_edge, diagonal_def, ← stdSimplex.obj₀Equiv_symm_apply, lift_const_one_eq_comp_ι₁,
+    Category.id_comp, Homotopy.h₁_assoc, Category.id_comp]
+
+/-- The edge of the diagonal square of `f` from `(0, 0)` to `(1, 0)` is the identity of the source
+of `f`. -/
+@[simp]
+lemma edgeFst_diagonal_zero_edge (f : Δ[1] ⟶ C) :
+    (edgeFst (diagonal f) 0).edge = C.σ 0 (C.δ 1 (yonedaEquiv f)) := by
+  -- The side `b = 0` of the square is the end `ι₀` of the contraction, where it is constant at `0`.
+  rw [edgeFst_edge, diagonal_def, ← stdSimplex.obj₀Equiv_symm_apply, lift_const_zero_eq_comp_ι₀,
+    Category.id_comp, Homotopy.h₀_assoc]
+  simp only [σ_zero_eq_yonedaEquiv_const, ← stdSimplex.yonedaEquiv_δ_comp,
+    stdSimplex.δ_one_eq_const, const_comp, yonedaEquiv_const]
+
+/-- The edge of the diagonal square of `f` from `(1, 0)` to `(1, 1)` is `f`. -/
+@[simp]
+lemma edgeSnd_diagonal_one_edge (f : Δ[1] ⟶ C) : (edgeSnd (diagonal f) 1).edge = yonedaEquiv f := by
+  rw [edgeSnd_edge, diagonal_def, ← stdSimplex.obj₀Equiv_symm_apply,
+    stdSimplex.lift_const_one_contraction_h_assoc, Category.id_comp]
+
+/-- The edge of the diagonal square of `f` from `(0, 0)` to `(0, 1)` is the identity of the source
+of `f`. -/
+@[simp]
+lemma edgeSnd_diagonal_zero_edge (f : Δ[1] ⟶ C) :
+    (edgeSnd (diagonal f) 0).edge = C.σ 0 (C.δ 1 (yonedaEquiv f)) := by
+  rw [edgeSnd_edge, diagonal_def, ← stdSimplex.obj₀Equiv_symm_apply,
+    stdSimplex.lift_const_zero_contraction_h_assoc]
+  simp only [σ_zero_eq_yonedaEquiv_const, ← stdSimplex.yonedaEquiv_δ_comp,
+    stdSimplex.δ_one_eq_const, const_comp, yonedaEquiv_const]
 
 end square
 
