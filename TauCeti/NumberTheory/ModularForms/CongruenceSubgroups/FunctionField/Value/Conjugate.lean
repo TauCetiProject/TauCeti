@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.CyclotomicJ
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -40,9 +41,11 @@ every Fricke value `f_a(τ)` to `f_{aM}(τ)` for some matrix `M`, then `σ(F(τ)
 `F ∈ F_N` without poles on `ℍ`
 (`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFunction`): a law
 of this shape for the values at `τ` follows from its case of the Fricke functions, which generate
-`F_N` over `ℚ(ζ_N)(j)`. At an imaginary quadratic point `τ` and for `σ` fixing `K(j(τ))`, the
-reciprocity law of complex multiplication is such a law, with `M` a multiplication matrix; this
-file does not prove its Fricke case.
+`F_N` over `ℚ(ζ_N)(j)`. The comparison of `M` with `γ` works for any family of functions without
+poles on `ℍ` that the general linear action permutes through their residue indices
+(`TauCeti.apply_vecMul_inv_mul_eq_of_forall_map_apply_eq`). At an imaginary quadratic point `τ`
+and for `σ` fixing `K(j(τ))`, the reciprocity law of complex multiplication is such a law, with
+`M` a multiplication matrix; this file does not prove its Fricke case.
 
 ## References
 
@@ -182,6 +185,42 @@ theorem exists_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq {τ 
   rw [unop_modularFunctionFieldGLAction_modularFunctionFieldConst, hc] at h
   exact (OnePoint.coe_injective h).symm
 
+/-- **Two matrices inducing the same action on an equivariant family.** Let `σ` act on the
+values at `τ` of the functions of `F_N` without poles on `ℍ` through `γ ∈ GL(2, ℤ/Nℤ)`. Let
+`P a b ∈ F_N` be a family without poles on `ℍ`, with values `p a b` at the interior points and
+permuted by the general linear action, and let `M ∈ GL(2, ℤ/Nℤ)` satisfy
+`σ(p a b (τ)) = p (a M) (b M) (τ)` for all nonzero `a`, `b`. Then `M⁻¹ γ` fixes the values
+`p a b (τ)`. The Fricke functions, taken as `P a _ = f_a`, are such a family. -/
+theorem apply_vecMul_inv_mul_eq_of_forall_map_apply_eq {τ : ℍ} {σ : ℂ →+* ℂ}
+    {M γ : GL (Fin 2) (ZMod N)}
+    (hγ : ∀ F : modularFunctionField N,
+      (∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ')) ≠ ∞) → ∀ z : ℂ,
+      (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) = z →
+        (unop (modularFunctionFieldGLAction N γ) F :
+            MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+            (ofQuotient (Quotient.mk _ τ)) = σ z)
+    (P : (Fin 2 → ZMod N) → (Fin 2 → ZMod N) → modularFunctionField N)
+    (p : (Fin 2 → ZMod N) → (Fin 2 → ZMod N) → ℍ → ℂ)
+    (hp : ∀ a b τ', (P a b : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+      (ofQuotient (Quotient.mk _ τ')) = p a b τ')
+    (hP : ∀ (g : GL (Fin 2) (ZMod N)) a b, unop (modularFunctionFieldGLAction N g) (P a b) =
+      P (a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) (b ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))))
+    (hM : ∀ a b : Fin 2 → ZMod N, a ≠ 0 → b ≠ 0 →
+      σ (p a b τ) = p (a ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N)))
+        (b ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) τ)
+    {a b : Fin 2 → ZMod N} (ha : a ≠ 0) (hb : b ≠ 0) :
+    p (a ᵥ* ((M⁻¹ * γ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))
+      (b ᵥ* ((M⁻¹ * γ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = p a b τ := by
+  set m : Matrix (Fin 2) (Fin 2) (ZMod N) :=
+    ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) with hm
+  have h := hγ (P (a ᵥ* m) (b ᵥ* m)) (fun τ' ↦ by simp [hp]) _ (hp _ _ τ)
+  rw [hP, hp, hM _ _ ((M⁻¹).vecMul_ne_zero ha) ((M⁻¹).vecMul_ne_zero hb),
+    OnePoint.coe_eq_coe] at h
+  simpa only [Matrix.vecMul_vecMul, hm, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+    Matrix.vecMul_one] using h
+
 /-- **The value law follows from the Fricke values.** Let `τ` be a point of the upper half-plane
 with `j(τ) ≠ 0, 1728`, that is `E₄(τ) E₆(τ) ≠ 0`, let `σ` be a ring endomorphism of `ℂ` fixing
 `j(τ)`, and let `M ∈ GL(2, ℤ/Nℤ)` satisfy `σ(f_a(τ)) = f_{aM}(τ)` for every Fricke function `f_a`,
@@ -201,23 +240,12 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFu
         (ofQuotient (Quotient.mk _ τ)) = σ z := by
   obtain ⟨γ, -, hγ⟩ := exists_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
     (N := N) hσ
-  -- On the Fricke values `γ` and `M` agree, so `M⁻¹ γ` fixes them all and is `± 1`.
-  have hfricke (a : Fin 2 → ZMod N) :
-      frickeFunction (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = σ (frickeFunction a τ) := by
-    have h := hγ (frickeModularFunction a) (fun τ' ↦ by simp) (frickeFunction a τ)
-      (by simp only [coe_frickeModularFunction, frickeMeromorphicFunction_ofQuotient_mk])
-    simpa only [unop_modularFunctionFieldGLAction_frickeModularFunction,
-      coe_frickeModularFunction, frickeMeromorphicFunction_ofQuotient_mk,
-      OnePoint.coe_eq_coe] using h
-  have hpm : M⁻¹ * γ = 1 ∨ M⁻¹ * γ = -1 := by
-    refine (forall_frickeFunction_vecMul_apply_eq_iff h₄ h₆ (M⁻¹ * γ)).mp fun a ha ↦ ?_
-    have ha' : a ᵥ* ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 := by
-      intro h0
-      apply ha
-      simpa [Matrix.vecMul_vecMul] using
-        congrArg (· ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) h0
-    rw [Units.val_mul, ← Matrix.vecMul_vecMul, hfricke, hM _ ha', Matrix.vecMul_vecMul,
-      ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.vecMul_one]
+  -- `M⁻¹ γ` fixes the Fricke values, so it is `± 1`.
+  have hpm : M⁻¹ * γ = 1 ∨ M⁻¹ * γ = -1 :=
+    (forall_frickeFunction_vecMul_apply_eq_iff h₄ h₆ (M⁻¹ * γ)).mp fun a ha ↦
+      apply_vecMul_inv_mul_eq_of_forall_map_apply_eq hγ (fun a _ ↦ frickeModularFunction a)
+        (fun a _ ↦ frickeFunction a) (by simp) (fun g a _ ↦ by simp)
+        (fun a _ ha _ ↦ hM a ha) ha ha
   have hMγ : modularFunctionFieldGLAction N γ = modularFunctionFieldGLAction N M := by
     rcases hpm with h | h
     · rw [inv_mul_eq_one.mp h]
