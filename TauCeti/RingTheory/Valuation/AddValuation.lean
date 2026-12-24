@@ -54,7 +54,8 @@ they induce on the ring.
   valuation.
 * `AddValuation.map_one_sub_mul_eq`: `v (1 - a * c) = v (b - 1)` when `a ≡ b` and `c ≡ 1` up to
   a valuation `M > v (b - 1)` and `0 ≤ v a`.
-* `AddValuation.map_zpow`: over a division ring, `v (x ^ n) = n • v x` for integers `n`.
+* `AddValuation.map_zpow`: over a division ring, `v (x ^ n) = n • v x` for integers `n`;
+  `AddValuation.map_zpow_of_map_eq_one`: for `v x = 1`, `v (x ^ n) = n`.
 * `AddValuation.map_inv_of_map_eq_zero`, `AddValuation.map_inv_sub_inv`,
   `AddValuation.map_sub_one_le_map_zpow_sub_one`: over a division ring, elements of valuation `0`.
 * `AddValuation.eq_zero_of_eq_top_of_forall_ne_zero`: an additive valuation taking integer
@@ -450,6 +451,17 @@ theorem map_zpow {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ] (v : AddValu
   obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
   · rw [zpow_natCast, v.map_pow, natCast_zsmul]
   · rw [zpow_neg, zpow_natCast, v.map_inv, v.map_pow, neg_zsmul, natCast_zsmul]
+
+/-- Over a division ring, the `n`-th power of an element of valuation `1` has valuation `n`, for
+every integer `n`. -/
+theorem map_zpow_of_map_eq_one {v : AddValuation K (WithTop ℤ)} {x : K} (hx : v x = 1) (n : ℤ) :
+    v (x ^ n) = n := by
+  rw [map_zpow, hx]
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [natCast_zsmul, nsmul_one]
+    rfl
+  · rw [neg_zsmul, natCast_zsmul, nsmul_one]
+    rfl
 
 /-- If `(ϖ ^ k)⁻¹ • z` lies in a submodule over the ring of integers of
 `AddValuation.toValuation v`, then so does `(ϖ ^ n)⁻¹ • z` for every `n ≤ k`, when `ϖ ≠ 0` has

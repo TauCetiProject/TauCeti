@@ -388,6 +388,17 @@ theorem superbasicFrobenius_apply_add [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ 
     superbasicFrobenius m σ ϖ x (j + Fin.ofNat h m) = ϖ ^ (((j : ℕ) + m) / h) * σ (x j) := by
   simp [superbasicFrobenius_apply]
 
+/-- `b σ` sends `c e_j` to `ϖ ^ ((j + m) / h) σ(c) e_{j + m}`, for `j + m` taken modulo `h`. -/
+theorem superbasicFrobenius_single [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (j : Fin h) (c : K) :
+    superbasicFrobenius m σ ϖ (Pi.single j c) =
+      Pi.single (j + Fin.ofNat h m) (ϖ ^ (((j : ℕ) + m) / h) * σ c) := by
+  ext k
+  obtain ⟨i, rfl⟩ : ∃ i, k = i + Fin.ofNat h m := ⟨k - Fin.ofNat h m, by simp⟩
+  rw [superbasicFrobenius_apply_add]
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  · simp [hij]
+
 /-- The contribution of the coordinate `j + m` of `b σ (x)` to its leading index is that of the
 coordinate `j` of `x`, plus `m`. -/
 private theorem map_superbasicFrobenius_apply_add [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
