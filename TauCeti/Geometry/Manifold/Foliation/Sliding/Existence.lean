@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Foliation.EndpointMap
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Analysis.SpecialFunctions.ConcaveTruncation
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.CoordinateMap
 
 /-!
 # Existence of slidings
@@ -62,7 +64,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup Q] [NormedSpace ℝ Q] {m : ℕ∞ω}
   {N₀ : Type*} [TopologicalSpace N₀] {ι₀ : N₀ → M} {z₀ : N₀} {γ : ℝ → M}
 
-/-! ### Smooth cutoffs and clamps of the time parameter -/
+/-! ### Smooth cutoffs of the time parameter -/
 
 /-- A smooth function of the time, `0` up to `u` and `1` from `v` on. -/
 private def cutoff (u v t : ℝ) : ℝ :=
@@ -80,69 +82,22 @@ private theorem cutoff_of_ge {u v t : ℝ} (huv : u < v) (ht : v ≤ t) : cutoff
 private theorem cutoff_mem_Icc (u v t : ℝ) : cutoff u v t ∈ Icc (0 : ℝ) 1 :=
   ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
 
-/-- A smooth function of the time which is the identity up to `σ` and stays in `[σ, σ + ε]`
-afterwards; it stops a path shortly after the time `σ`. -/
-private theorem exists_clamp (σ : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ ρ : ℝ → ℝ, ContDiff ℝ 1 ρ ∧ (∀ t ≤ σ, ρ t = t) ∧ ∀ t, σ ≤ t → ρ t ∈ Icc σ (σ + ε) := by
-  have hσ : σ < σ + ε := lt_add_of_pos_right σ hε
-  refine ⟨fun t ↦ σ + (t - σ) * (1 - cutoff σ (σ + ε) t),
-    contDiff_const.add ((contDiff_id.sub contDiff_const).mul
-      (contDiff_const.sub (contDiff_cutoff _ _))),
-    fun t ht ↦ by simp [cutoff_of_le hσ ht], fun t ht ↦ ?_⟩
-  have h₀ := cutoff_mem_Icc σ (σ + ε) t
-  rcases le_or_gt t (σ + ε) with htε | htε
-  · refine ⟨le_add_of_nonneg_right (mul_nonneg (sub_nonneg.2 ht) (sub_nonneg.2 h₀.2)), ?_⟩
-    have : (t - σ) * (1 - cutoff σ (σ + ε) t) ≤ (t - σ) * 1 :=
-      mul_le_mul_of_nonneg_left (by linarith [h₀.1]) (sub_nonneg.2 ht)
-    linarith
-  · simp only [cutoff_of_ge hσ htε.le, sub_self, mul_zero, add_zero]
-    exact ⟨le_rfl, hσ.le⟩
-
-/-- A clamp at `σ` maps `[a, 1]` into `[a, σ + ε]` for `a ≤ σ`. -/
-private theorem mapsTo_clamp {σ ε : ℝ} {ρ : ℝ → ℝ} (hρ₁ : ∀ t ≤ σ, ρ t = t)
-    (hρ₂ : ∀ t, σ ≤ t → ρ t ∈ Icc σ (σ + ε)) {a : ℝ} (ha : a ≤ σ) :
-    MapsTo ρ (Icc a 1) (Icc a (σ + ε)) := fun t ht ↦ by
-  rcases le_total t σ with h | h
-  · have hσ' := (hρ₂ σ le_rfl).2
-    rw [hρ₁ σ le_rfl] at hσ'
-    rw [hρ₁ t h]
-    exact ⟨ht.1, by linarith⟩
-  · exact ⟨ha.trans (hρ₂ t h).1, (hρ₂ t h).2⟩
-
-/-! ### Leafwise curves near a time -/
-
-/-- A curve with constant transverse coordinate and `C¹` horizontal coordinate in a foliation chart
-is leafwise. -/
-private theorem IsFoliationChart.isLeafwiseAt_symm_comp_mk
-    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m)
-    {p : ℝ → P} {w : Q} {t : ℝ} (hp : ContDiffWithinAt ℝ 1 p (Icc 0 1) t)
-    (ht : t ∈ Icc (0 : ℝ) 1) (hpt : (p t, w) ∈ φ.target) :
-    F.IsLeafwiseAt (fun u ↦ φ.symm (p u, w)) t :=
-  isLeafwiseAt_iff.2
-    ⟨((φ.symm.contMDiffOn.contMDiffAt (φ.open_target.mem_nhds hpt)).of_le hm).comp_contMDiffWithinAt
-        t (hp.prodMk contDiffWithinAt_const).contMDiffWithinAt,
-      hφ.curveVelocityWithin_symm_comp_mk_mem (zero_lt_one.trans_le hm).ne'
-        (hp.differentiableWithinAt one_ne_zero) (uniqueDiffOn_Icc zero_lt_one t ht) hpt⟩
-
-/-- The horizontal coordinate in a chart of a curve that is `C¹` within `s` at `t` is `C¹` within
-`s` at `t`. -/
-private theorem contDiffWithinAt_fst_comp {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
-    (hm : 1 ≤ m) {c : ℝ → M} {s : Set ℝ} {t : ℝ} (hc : ContMDiffWithinAt 𝓘(ℝ, ℝ) I 1 c s t)
-    (ht : c t ∈ φ.source) : ContDiffWithinAt ℝ 1 (fun u ↦ (φ (c u)).1) s t :=
-  (contMDiffWithinAt_iff_contDiffWithinAt.1
-    (((φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds ht)).of_le hm).comp_contMDiffWithinAt
-      t hc)).fst
-
 /-! ### Blending a family into a chart -/
+
+/-- The flat coordinates, at the time `t`, of the path in the plaque of `c a` of the chart `φ`
+whose horizontal coordinate moves, between the times `(2a + b) / 3` and `(a + 2b) / 3`, from that
+of `c` (stopped outside `[a, b]`) to `x`. -/
+private def blendCoord (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) (a b : ℝ) (x : ℝ → P)
+    (c : ℝ → M) (t : ℝ) : P × Q :=
+  ((1 - cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t) • (φ (c (max a (min t b)))).1 +
+    cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t • x t, (φ (c a)).2)
 
 /-- The path `c` up to the time `a`, then in the chart `φ` the path in the plaque of `c a` whose
 horizontal coordinate moves, between the times `(2a + b) / 3` and `(a + 2b) / 3`, from that of `c`
 to `x`. -/
 private def blendPath (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) (a b : ℝ) (x : ℝ → P)
     (c : ℝ → M) (t : ℝ) : M :=
-  if t ≤ a then c t else
-    φ.symm ((1 - cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t) • (φ (c (max a (min t b)))).1 +
-      cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t • x t, (φ (c a)).2)
+  if t ≤ a then c t else φ.symm (blendCoord φ a b x c t)
 
 section blendPath
 
@@ -152,28 +107,25 @@ private theorem blendPath_of_le {t : ℝ} (ht : t ≤ a) : blendPath φ a b x c 
   simp [blendPath, ht]
 
 private theorem blendPath_of_lt {t : ℝ} (ht : a < t) :
-    blendPath φ a b x c t =
-      φ.symm ((1 - cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t) • (φ (c (max a (min t b)))).1 +
-        cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t • x t, (φ (c a)).2) := by
+    blendPath φ a b x c t = φ.symm (blendCoord φ a b x c t) := by
   simp [blendPath, ht.not_ge]
 
 private theorem blendPath_of_lt_of_le (hab : a < b) {t : ℝ} (ht : a < t)
     (ht' : (a + 2 * b) / 3 ≤ t) : blendPath φ a b x c t = φ.symm (x t, (φ (c a)).2) := by
-  rw [blendPath_of_lt ht, cutoff_of_ge (by linarith) ht']
+  rw [blendPath_of_lt ht, blendCoord, cutoff_of_ge (by linarith) ht']
   simp
 
 /-- The point of the blended path, in flat coordinates, lies in the target of the chart. -/
 private theorem blendPath_mem_target (hφ : F.IsFoliationChart φ) (hab : a ≤ b)
     (hc : MapsTo c (Icc a b) φ.source) {w : Q} (hx : ∀ t ∈ Icc a 1, (x t, w) ∈ φ.target)
-    {t : ℝ} (ht : t ∈ Icc a 1) :
-    ((1 - cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t) • (φ (c (max a (min t b)))).1 +
-      cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t • x t, (φ (c a)).2) ∈ φ.target := by
+    {t : ℝ} (ht : t ∈ Icc a 1) : blendCoord φ a b x c t ∈ φ.target := by
   obtain ⟨A, B, hA, htarget⟩ := hφ.exists_target_eq_prod
   have hy := φ.map_source (hc ⟨le_max_left _ _, max_le hab (min_le_right _ _)⟩ :
     c (max a (min t b)) ∈ φ.source)
   have hxt := hx t ht
   have hca := φ.map_source (hc ⟨le_rfl, hab⟩)
-  rw [htarget] at hy hxt hca ⊢
+  rw [blendCoord, htarget]
+  rw [htarget] at hy hxt hca
   have hβ := cutoff_mem_Icc ((2 * a + b) / 3) ((a + 2 * b) / 3) t
   exact ⟨hA hy.1 hxt.1 (sub_nonneg.2 hβ.2) hβ.1 (sub_add_cancel 1 _), hca.2⟩
 
@@ -187,8 +139,8 @@ private theorem blendPath_eq_of_le (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) 
   have hab' : Icc a t ⊆ Icc a b := Icc_subset_Icc le_rfl htb
   have hw := hφ.snd_eq_of_isLeafwisePath hm hc (Icc_subset_Icc ha (htb.trans hb))
     (hcs.mono_left hab') h.le
-  rw [blendPath_of_lt h, cutoff_of_le (by linarith) ht, max_eq_right (le_min h.le (h.le.trans htb)),
-    min_eq_left htb, hw]
+  rw [blendPath_of_lt h, blendCoord, cutoff_of_le (by linarith) ht,
+    max_eq_right (le_min h.le (h.le.trans htb)), min_eq_left htb, hw]
   simpa using φ.left_inv (hcs ⟨h.le, htb⟩)
 
 /-- The blended path of a leafwise path is a leafwise path. -/
@@ -209,11 +161,11 @@ private theorem isLeafwisePath_blendPath (hφ : F.IsFoliationChart φ) (hm : 1 �
   rcases lt_or_ge t b with h₂ | h₂
   · -- Inside `(a, b)`, the horizontal coordinate is a convex combination of `C¹` curves.
     have hy : ContDiffWithinAt ℝ 1 (fun u ↦ (φ (c (max a (min u b)))).1) (Icc 0 1) t := by
-      refine (contDiffWithinAt_fst_comp hm (hc.contMDiffOn t ht)
-        (hcs ⟨hat.le, h₂.le⟩)).congr_of_eventuallyEq (nhdsWithin_le_nhds ?_)
-        (by rw [min_eq_left h₂.le, max_eq_right hat.le])
+      refine (φ.contDiffWithinAt_comp_of_contMDiffWithinAt hm (hc.contMDiffOn t ht)
+        (hcs ⟨hat.le, h₂.le⟩)).fst.congr_of_eventuallyEq (nhdsWithin_le_nhds ?_)
+        (by rw [min_eq_left h₂.le, max_eq_right hat.le, Function.comp_apply])
       filter_upwards [Ioo_mem_nhds hat h₂] with u hu
-      rw [min_eq_left hu.2.le, max_eq_right hu.1.le]
+      rw [min_eq_left hu.2.le, max_eq_right hu.1.le, Function.comp_apply]
     have hβ := (contDiff_cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3)).contDiffWithinAt (s := Icc 0 1)
       (x := t)
     refine (hφ.isLeafwiseAt_symm_comp_mk hm (((contDiffWithinAt_const.sub hβ).smul hy).add
@@ -221,8 +173,8 @@ private theorem isLeafwisePath_blendPath (hφ : F.IsFoliationChart φ) (hm : 1 �
     filter_upwards [Ioi_mem_nhds hat] with u hu
     exact blendPath_of_lt hu
   · -- After the cutoff ends, the horizontal coordinate is `x`.
-    rw [show cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t = 1 from cutoff_of_ge (by linarith)
-      (by linarith)] at hmem
+    rw [blendCoord, show cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t = 1 from
+      cutoff_of_ge (by linarith) (by linarith)] at hmem
     simp only [sub_self, zero_smul, one_smul, zero_add] at hmem
     refine (hφ.isLeafwiseAt_symm_comp_mk hm (hx t ⟨hat, ht.2⟩) ht hmem).congr
       (nhdsWithin_le_nhds ?_) ht
@@ -237,7 +189,7 @@ private theorem blendPath_eq_symm (hab : a < b) (hcs : MapsTo c (Icc a b) φ.sou
   rcases ht.eq_or_lt with rfl | hat
   · rw [blendPath_of_le le_rfl, hxeq a ⟨le_rfl, hab.le⟩, Prod.mk.eta]
     exact (φ.left_inv (hcs ⟨le_rfl, hab.le⟩)).symm
-  rw [blendPath_of_lt hat]
+  rw [blendPath_of_lt hat, blendCoord]
   congr 2
   rcases le_or_gt t b with htb | htb
   · rw [max_eq_right (le_min hat.le (hat.le.trans htb)), min_eq_left htb,
@@ -268,16 +220,12 @@ private theorem continuousOn_blendPath {φ : PartialDiffeomorph I 𝓘(ℝ, P ×
   -- After the time `a`, the family is given in the chart by a continuous formula.
   have hat : a < t := by linarith
   have he : (Function.uncurry fun z ↦ blendPath φ a b x (Γ z)) =ᶠ[𝓝 (z, t)] fun q ↦
-      φ.symm ((1 - cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) q.2) •
-        (φ (Γ q.1 (max a (min q.2 b)))).1 + cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) q.2 • x q.2,
-        (φ (Γ q.1 a)).2) := by
+      φ.symm (blendCoord φ a b x (Γ q.1) q.2) := by
     filter_upwards [prod_mem_nhds univ_mem (Ioi_mem_nhds hat)] with q hq
     exact blendPath_of_lt hq.2
   refine ContinuousWithinAt.congr_of_eventuallyEq ?_ (nhdsWithin_le_nhds he) he.self_of_nhds
   refine ContinuousAt.comp_continuousWithinAt (x := (z, t)) (s := V ×ˢ Icc 0 1)
-    (f := fun q : N₀ × ℝ ↦ ((1 - cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) q.2) •
-      (φ (Γ q.1 (max a (min q.2 b)))).1 + cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) q.2 • x q.2,
-      (φ (Γ q.1 a)).2))
+    (f := fun q : N₀ × ℝ ↦ blendCoord φ a b x (Γ q.1) q.2)
     (φ.symm.continuousAt (blendPath_mem_target hφ hab.le (hsrc z hz) hxw ⟨hat.le, ht.2⟩)) ?_
   have hmem (u : ℝ) : max a (min u b) ∈ Icc a b :=
     ⟨le_max_left _ _, max_le hab.le (min_le_right _ _)⟩
@@ -361,9 +309,9 @@ private theorem exists_isSliding_id_blendPath_comp
     (fun t ht ↦ by
       rw [heq ⟨ha.trans ht.1, ht.2⟩]
       exact hγφ ⟨ht.1, ht.2.trans (hbc.trans hcd)⟩)
-    (fun t ht ↦ contDiffWithinAt_fst_comp hm
+    (fun t ht ↦ (φ.contDiffWithinAt_comp_of_contMDiffWithinAt hm
       ((hγ.contMDiffOn _ (hρ01 ⟨ha.trans ht.1.le, ht.2⟩)).comp t
-        (hρ.contMDiff t).contMDiffWithinAt hρ01) (hγφ (hρm ⟨ht.1.le, ht.2⟩)))
+        (hρ.contMDiff t).contMDiffWithinAt hρ01) (hγφ (hρm ⟨ht.1.le, ht.2⟩))).fst)
     (fun t ht ↦ by
       rw [hΓa, ← hw _ (hρm ht)]
       exact φ.map_source (hγφ (hρm ht)))
@@ -386,10 +334,15 @@ private theorem exists_isSliding_id_extend {φ : PartialDiffeomorph I 𝓘(ℝ, 
     (hs : F.IsSliding ι₀ id (Γ z₀) z₀ U Γ fun z ↦ Γ z 1) (heq : EqOn (Γ z₀) γ (Icc 0 s)) :
     ∃ (V : Set N₀) (Γ' : N₀ → ℝ → M),
       F.IsSliding ι₀ id (Γ' z₀) z₀ V Γ' (fun z ↦ Γ' z 1) ∧ EqOn (Γ' z₀) γ (Icc 0 s') := by
-  obtain ⟨ρ, hρ, hρ₁, hρ₂⟩ := exists_clamp s' hε
+  -- Stop `γ` shortly after the time `s'` by a smooth truncation of the time.
+  have hs'' : s' < s' + ε := lt_add_of_pos_right s' hε
   obtain ⟨V, -, -, hsl, heq'⟩ := exists_isSliding_id_blendPath_comp hφ hm hγ hs hs₁ hs₁s hss'
-    (le_add_of_nonneg_right hε.le) hs'ε hsrc heq hρ hρ₁ (mapsTo_clamp hρ₁ hρ₂ (hs₁s.le.trans hss'))
-  exact ⟨V, fun z ↦ blendPath φ s₁ s (fun t ↦ (φ (γ (ρ t))).1) (Γ z), hsl, heq'⟩
+    hs''.le hs'ε hsrc heq (contDiff_concaveTruncation (n := 1) _ _)
+    (fun t ht ↦ concaveTruncation_of_le_left hs''.le ht) fun t ht ↦
+      ⟨(le_min ht.1 (hs₁s.le.trans hss')).trans (min_le_concaveTruncation _ _ _),
+        concaveTruncation_le_right hs'' t⟩
+  exact ⟨V, fun z ↦ blendPath φ s₁ s (fun t ↦ (φ (γ (concaveTruncation s' (s' + ε) t))).1) (Γ z),
+    hsl, heq'⟩
 
 /-- In a foliation chart, translating a `C¹` horizontal curve `x` starting at the horizontal
 coordinate of `ι₀ z₀` by the horizontal displacement of `ι₀ z`, in the plaque of `ι₀ z`, gives a
@@ -461,9 +414,13 @@ private theorem exists_isSliding_id_start {φ : PartialDiffeomorph I 𝓘(ℝ, P
       rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg ht.1]
       linarith [ht.2, min_le_left (δ / 3) (1 / 2)]
     exact hδγ ⟨hb, ht.1, ht.2.trans hσ1⟩
-  obtain ⟨ρ, hρ, hρ₁, hρ₂⟩ := exists_clamp σ hσ
-  have hρm : MapsTo ρ (Icc 0 1) (Icc 0 (2 * σ)) := by
-    simpa [two_mul] using mapsTo_clamp hρ₁ hρ₂ hσ.le
+  -- Stop `γ` shortly after the time `σ` by a smooth truncation of the time.
+  set ρ := concaveTruncation σ (2 * σ)
+  have h2σ : σ < 2 * σ := by linarith
+  have hρ : ContDiff ℝ 1 ρ := contDiff_concaveTruncation (n := 1) _ _
+  have hρ₁ (t : ℝ) (ht : t ≤ σ) : ρ t = t := concaveTruncation_of_le_left h2σ.le ht
+  have hρm : MapsTo ρ (Icc 0 1) (Icc 0 (2 * σ)) := fun t ht ↦
+    ⟨(le_min ht.1 hσ.le).trans (min_le_concaveTruncation _ _ _), concaveTruncation_le_right h2σ t⟩
   have hw (u : ℝ) (hu : u ∈ Icc 0 (2 * σ)) : (φ (γ u)).2 = (φ (γ 0)).2 :=
     (hφ.snd_eq_of_isLeafwisePath (zero_lt_one.trans_le hm).ne' hγ
       (Icc_subset_Icc le_rfl (hu.2.trans hσ1)) (fun v hv ↦ (hγσ v ⟨hv.1, hv.2.trans hu.2⟩).1)
@@ -478,9 +435,10 @@ private theorem exists_isSliding_id_start {φ : PartialDiffeomorph I 𝓘(ℝ, P
   obtain ⟨V, hV, hVo, hz₀V⟩ := eventually_nhds_iff.1 hev
   have hx (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       ContDiffWithinAt ℝ 1 (fun t ↦ (φ (γ (ρ t))).1) (Icc 0 1) t :=
-    contDiffWithinAt_fst_comp hm ((hγ.contMDiffOn _ ⟨(hρm ht).1, (hρm ht).2.trans hσ1⟩).comp t
-      (hρ.contMDiff t).contMDiffWithinAt fun u hu ↦ ⟨(hρm hu).1, (hρm hu).2.trans hσ1⟩)
-      (hγσ _ (hρm ht)).1
+    (φ.contDiffWithinAt_comp_of_contMDiffWithinAt hm
+      ((hγ.contMDiffOn _ ⟨(hρm ht).1, (hρm ht).2.trans hσ1⟩).comp t
+        (hρ.contMDiff t).contMDiffWithinAt fun u hu ↦ ⟨(hρm hu).1, (hρm hu).2.trans hσ1⟩)
+      (hγσ _ (hρm ht)).1).fst
   -- The translated curves stay in the ball of radius `r` about `φ (γ 0)`.
   have hmem (z : N₀) (hz : z ∈ V) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       ((φ (γ (ρ t))).1 + ((φ (ι₀ z)).1 - (φ (ι₀ z₀)).1), (φ (ι₀ z)).2) ∈ φ.target := by
