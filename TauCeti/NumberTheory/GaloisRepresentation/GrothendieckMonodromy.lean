@@ -22,8 +22,8 @@ Let `K` be a nonarchimedean local field and `ℓ` a prime different from its res
 Let `E` be a normed field extension of `ℚ_ℓ`, for example a finite extension, the completion `ℂ_ℓ`
 of an algebraic closure, or a complete field with infinite residue field. Let `ρ` be a continuous
 representation of the absolute Galois group `G_K` on a finite-dimensional `E`-vector space `V`.
-After a choice of an isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ`, the `ℓ`-adic tame character is a homomorphism
-`t : I_K → ℤ_ℓ`.
+After a choice of an isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ`, the `ℓ`-adic tame character becomes the tame
+coordinate `t : I_K → ℤ_ℓ` (`TauCeti.inertiaTameCoordinate`).
 
 **Theorem** (Grothendieck). There is a unique nilpotent endomorphism `N` of `V` with
 `ρ σ = exp (t σ • N)` on an open subgroup of the inertia group `I_K`. It satisfies
@@ -53,9 +53,9 @@ of `I_K` with an automorphism of `V` that intertwines it with its Frobenius conj
 * `TauCeti.exists_hasExpMonodromy_of_semiconjBy`: existence of the monodromy operator for a
   representation of inertia with a Frobenius intertwiner.
 * `TauCeti.exists_hasExpMonodromy_inertiaSubgroup`: existence of the monodromy operator.
-* `Representation.HasExpMonodromy.unique_inertiaPadicTameCharacter`: its uniqueness, from the
-  nonvanishing of the tame character on open subgroups of inertia
-  (`TauCeti.exists_isUnit_algebraMap_inertiaPadicTameCharacter`).
+* `Representation.HasExpMonodromy.unique_inertiaTameCoordinate`: its uniqueness, from the
+  unit values of the tame coordinate on open subgroups of inertia
+  (`TauCeti.exists_isUnit_algebraMap_inertiaTameCoordinate`).
 * `Representation.HasExpMonodromy.comp_eq_localCyclotomicCharacter_smul_comp`: the conjugation
   relation with the cyclotomic character.
 * `TauCeti.existsUnique_isNilpotent_forall_apply_eq_sum`: the theorem, with the exponential written
@@ -144,23 +144,23 @@ section Unique
 variable {E V : Type*} [CommRing E] [Algebra ℚ_[ℓ] E] [AddCommGroup V] [Module E V] [Module ℚ V]
 
 /-- **Uniqueness of the monodromy.** A representation of the inertia group has at most one
-exponential monodromy for the `ℓ`-adic tame character. -/
-theorem _root_.Representation.HasExpMonodromy.unique_inertiaPadicTameCharacter
+exponential monodromy for the tame coordinate. -/
+theorem _root_.Representation.HasExpMonodromy.unique_inertiaTameCoordinate
     {ρ : Representation E (inertiaSubgroup K) V} {N N' : Module.End E V}
     (hN : ρ.HasExpMonodromy
-      (fun σ ↦ algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) N)
+      (fun σ ↦ algebraMap ℚ_[ℓ] E (inertiaTameCoordinate K hℓ T σ).toAdd) N)
     (hN' : ρ.HasExpMonodromy
-      (fun σ ↦ algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) N') :
+      (fun σ ↦ algebraMap ℚ_[ℓ] E (inertiaTameCoordinate K hℓ T σ).toAdd) N') :
     N = N' :=
-  hN.unique hN' (exists_isUnit_algebraMap_inertiaPadicTameCharacter hℓ T)
+  hN.unique hN' (exists_isUnit_algebraMap_inertiaTameCoordinate hℓ T)
 
 /-- **The conjugation relation.** If the restriction of `ρ` to inertia has exponential monodromy `N`
-for the `ℓ`-adic tame character, then `ρ w N = χ(w) N ρ w` for each `w ∈ G_K`, where `χ` is the
+for the tame coordinate, then `ρ w N = χ(w) N ρ w` for each `w ∈ G_K`, where `χ` is the
 `ℓ`-adic cyclotomic character. -/
 theorem _root_.Representation.HasExpMonodromy.comp_eq_localCyclotomicCharacter_smul_comp
     {ρ : Representation E (Field.absoluteGaloisGroup K) V} {N : Module.End E V}
     (hN : Representation.HasExpMonodromy (ρ.comp (inertiaSubgroup K).subtype)
-      (fun σ ↦ algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) N)
+      (fun σ ↦ algebraMap ℚ_[ℓ] E (inertiaTameCoordinate K hℓ T σ).toAdd) N)
     (w : Field.absoluteGaloisGroup K) :
     ρ w ∘ₗ N = algebraMap ℚ_[ℓ] E (localCyclotomicCharacter ℓ K w : ℤ_[ℓ]) • (N ∘ₗ ρ w) := by
   rw [← LinearMap.smul_comp]
@@ -168,12 +168,11 @@ theorem _root_.Representation.HasExpMonodromy.comp_eq_localCyclotomicCharacter_s
     fun J hJ ↦ ?_
   · exact ContinuousAut.continuous_mulAut_conjNormal w
   · simp [← Module.End.mul_eq_comp, ← map_mul]
-  · obtain ⟨σ, hσ, hu⟩ := exists_isUnit_algebraMap_inertiaPadicTameCharacter (E := E) hℓ T J hJ
+  · obtain ⟨σ, hσ, hu⟩ := exists_isUnit_algebraMap_inertiaTameCoordinate (E := E) hℓ T J hJ
     refine ⟨σ, hσ, hu, ?_⟩
     have h := congrArg (fun x : ℤ_[ℓ] ↦ algebraMap ℚ_[ℓ] E x)
       (toAdd_inertiaTameCoordinate_conjNormal hℓ T w σ)
-    simpa only [PadicInt.coe_mul, map_mul, toAdd_inertiaTameCoordinate,
-      MulEquiv.coe_toMonoidHom] using h
+    simpa only [PadicInt.coe_mul, map_mul, MulEquiv.coe_toMonoidHom] using h
 
 end Unique
 
@@ -220,15 +219,15 @@ theorem exists_isOpen_forall_apply_eq_one_of_inertiaPadicTameCharacter_eq_one
 /-- **Existence in Grothendieck's monodromy theorem, for representations of inertia.** Let `ρ` be a
 representation of `I_K` on a finite-dimensional vector space over a normed extension of `ℚ_ℓ`,
 continuous in each vector. Suppose that an automorphism `F` of `V` intertwines `ρ` with its
-conjugate by an arithmetic Frobenius lift `φ`. Then `ρ` has exponential monodromy for the `ℓ`-adic
-tame character. This applies to the restriction to inertia of a representation of the Galois group
+conjugate by an arithmetic Frobenius lift `φ`. Then `ρ` has exponential monodromy for the tame
+coordinate. This applies to the restriction to inertia of a representation of the Galois group
 and of a representation of the Weil group. -/
 theorem exists_hasExpMonodromy_of_semiconjBy [Module ℚ V]
     {ρ : Representation E (inertiaSubgroup K) V} (hρ : ∀ v, Continuous (ρ · v))
     {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ) (F : (Module.End E V)ˣ)
     (hF : ∀ σ, SemiconjBy (F : Module.End E V) (ρ σ) (ρ (MulAut.conjNormal φ σ))) :
     ∃ N : Module.End E V, ρ.HasExpMonodromy
-      (fun σ ↦ algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) N := by
+      (fun σ ↦ algebraMap ℚ_[ℓ] E (inertiaTameCoordinate K hℓ T σ).toAdd) N := by
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   have := IsModuleTopology.toContinuousSMul E V
@@ -238,7 +237,6 @@ theorem exists_hasExpMonodromy_of_semiconjBy [Module ℚ V]
     exists_isOpen_forall_apply_eq_one_of_inertiaPadicTameCharacter_eq_one hℓ hρ
   have hker : ∀ σ ∈ J, inertiaTameCoordinate K hℓ T σ = 1 → ρ σ = 1 := fun σ hσ h ↦
     hJρ σ hσ ((inertiaTameCoordinate_eq_one_iff hℓ T).1 h)
-  simp only [← toAdd_inertiaTameCoordinate hℓ T]
   -- Shrink `J` to the elements whose conjugate by `φ` is also in `J`.
   refine Representation.exists_hasExpMonodromy (t := inertiaTameCoordinate K hℓ T)
     (J := J ⊓ J.comap (MulAut.conjNormal φ).toMonoidHom) hρ (inertiaTameCoordinate_surjective hℓ T)
@@ -264,11 +262,11 @@ variable {ρ : Representation E (Field.absoluteGaloisGroup K) V}
 
 /-- **Existence in Grothendieck's monodromy theorem.** The restriction to inertia of a
 representation of `G_K` on a finite-dimensional vector space over a normed extension of `ℚ_ℓ`,
-continuous in each vector, has exponential monodromy for the `ℓ`-adic tame character. -/
+continuous in each vector, has exponential monodromy for the tame coordinate. -/
 theorem exists_hasExpMonodromy_inertiaSubgroup [Module ℚ V] (hρ : ∀ v, Continuous (ρ · v)) :
     ∃ N : Module.End E V,
       Representation.HasExpMonodromy (ρ.comp (inertiaSubgroup K).subtype)
-      (fun σ ↦ algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) N := by
+      (fun σ ↦ algebraMap ℚ_[ℓ] E (inertiaTameCoordinate K hℓ T σ).toAdd) N := by
   obtain ⟨φ, hφ⟩ := exists_isArithFrobeniusLift K
   refine exists_hasExpMonodromy_of_semiconjBy hℓ T (fun v ↦ (hρ v).comp continuous_subtypeVal) hφ
     (ρ.toHomUnits φ) fun σ ↦ ?_
@@ -277,9 +275,10 @@ theorem exists_hasExpMonodromy_inertiaSubgroup [Module ℚ V] (hρ : ∀ v, Cont
 /-- **Grothendieck's `ℓ`-adic monodromy theorem.** Let `K` be a nonarchimedean local field, `ℓ` a
 prime different from its residue characteristic and `ρ` a representation of `G_K` on a
 finite-dimensional vector space `V` over a normed extension of `ℚ_ℓ`, continuous in each vector. Fix
-an isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and let `t = T ∘ t_ℓ`. There is a unique nilpotent endomorphism
-`N` of `V` with `ρ w N = χ(w) N ρ w` for all `w ∈ G_K`, where `χ` is the `ℓ`-adic cyclotomic
-character, and `ρ σ = ∑_{i < dim V} (t σ) ^ i / i! • N ^ i` on an open subgroup of inertia. -/
+an isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and let `t = T ∘ t_ℓ` be the tame coordinate. There is a unique
+nilpotent endomorphism `N` of `V` with `ρ w N = χ(w) N ρ w` for all `w ∈ G_K`, where `χ` is the
+`ℓ`-adic cyclotomic character, and `ρ σ = ∑_{i < dim V} (t σ) ^ i / i! • N ^ i` on an open subgroup
+of inertia. -/
 theorem existsUnique_isNilpotent_forall_apply_eq_sum (hρ : ∀ v, Continuous (ρ · v)) :
     ∃! N : Module.End E V, IsNilpotent N ∧
       (∀ w, ρ w ∘ₗ N =
@@ -287,8 +286,8 @@ theorem existsUnique_isNilpotent_forall_apply_eq_sum (hρ : ∀ v, Continuous (�
       ∃ J : Subgroup (inertiaSubgroup K), IsOpen (J : Set (inertiaSubgroup K)) ∧
         ∀ σ ∈ J, ρ (σ : Field.absoluteGaloisGroup K) =
           ∑ i ∈ Finset.range (Module.finrank E V),
-            ((algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) ^ i /
-              (i.factorial : E)) • N ^ i := by
+            (algebraMap ℚ_[ℓ] E (inertiaTameCoordinate K hℓ T σ).toAdd ^ i / (i.factorial : E)) •
+              N ^ i := by
   let _ : Algebra ℚ E := ((algebraMap ℚ_[ℓ] E).comp (algebraMap ℚ ℚ_[ℓ])).toAlgebra
   let _ : Module ℚ V := .compHom V (algebraMap ℚ E)
   obtain ⟨N, hN⟩ := exists_hasExpMonodromy_inertiaSubgroup hℓ T hρ
@@ -296,6 +295,6 @@ theorem existsUnique_isNilpotent_forall_apply_eq_sum (hρ : ∀ v, Continuous (�
     (Representation.hasExpMonodromy_iff_exists_isOpen_sum hN.isNilpotent).1 hN⟩,
     fun N' ⟨hN', _, hJ⟩ ↦ ?_⟩
   exact ((Representation.hasExpMonodromy_iff_exists_isOpen_sum
-    (ρ := ρ.comp (inertiaSubgroup K).subtype) hN').2 hJ).unique_inertiaPadicTameCharacter hℓ T hN
+    (ρ := ρ.comp (inertiaSubgroup K).subtype) hN').2 hJ).unique_inertiaTameCoordinate hℓ T hN
 
 end TauCeti

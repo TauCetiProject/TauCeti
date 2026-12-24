@@ -93,8 +93,7 @@ variable (hℓ : ℓ.Coprime (ringChar 𝓀[K]))
 /-- **The tame coordinate of the Weil group** for an element `Φ` of degree one: the function
 `τ_Φ(w) = t(w Φ^(-deg w))`, where `t : I_K → ℤ_ℓ` is the tame coordinate of inertia. -/
 def weilTameCoordinate (w : WeilGroup K) : ℤ_[ℓ] :=
-  (inertiaTameCoordinate K hℓ T 
-    ⟨_, weilToAbsolute_mul_zpow_mem_inertiaSubgroup hΦ w⟩).toAdd
+  (inertiaTameCoordinate K hℓ T ⟨_, weilToAbsolute_mul_zpow_mem_inertiaSubgroup hΦ w⟩).toAdd
 
 /-- The value of the tame coordinate on `σ Φ ^ n`, for `σ` in inertia, is the tame coordinate of
 `σ`. Each element of the Weil group has this form. -/

@@ -32,7 +32,7 @@ times the coordinate of `σ`.
   character.
 * `TauCeti.exists_toAdd_inertiaTameCoordinate_ne_zero`: each open subgroup of inertia contains an
   element at which it is not zero.
-* `TauCeti.exists_isUnit_algebraMap_inertiaPadicTameCharacter`: in a commutative `ℚ_ℓ`-algebra, its
+* `TauCeti.exists_isUnit_algebraMap_inertiaTameCoordinate`: in a commutative `ℚ_ℓ`-algebra, its
   image takes a unit value on each open subgroup.
 * `TauCeti.toAdd_inertiaTameCoordinate_eq_mul`: the dependence on the choice of `T`.
 
@@ -60,7 +60,8 @@ noncomputable def inertiaTameCoordinate : inertiaSubgroup K →ₜ* Multiplicati
 
 variable {K}
 
-/-- The tame coordinate is the image under `T` of the `ℓ`-adic tame character. -/
+/-- The tame coordinate is the image under `T` of the `ℓ`-adic tame character. This is not a `simp`
+lemma, as the statements about inertia and the Weil group use the tame coordinate itself. -/
 theorem toAdd_inertiaTameCoordinate (σ : inertiaSubgroup K) :
     (inertiaTameCoordinate K hℓ T σ).toAdd = T (inertiaPadicTameCharacter K hℓ σ).toAdd := by
   simp [inertiaTameCoordinate]
@@ -115,14 +116,13 @@ theorem exists_toAdd_inertiaTameCoordinate_ne_zero {J : Subgroup (inertiaSubgrou
   rw [map_pow, hσ, toAdd_pow, toAdd_ofAdd, nsmul_one]
   exact Nat.cast_ne_zero.2 hn.ne'
 
-/-- The `ℓ`-adic tame character, followed by `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and the map to a commutative
-`ℚ_ℓ`-algebra `E`, takes a unit value on each open subgroup of inertia. -/
-theorem exists_isUnit_algebraMap_inertiaPadicTameCharacter {E : Type*} [CommRing E]
+/-- Each open subgroup of inertia contains an element at which the tame coordinate with values in a
+commutative `ℚ_ℓ`-algebra `E` is a unit. -/
+theorem exists_isUnit_algebraMap_inertiaTameCoordinate {E : Type*} [CommRing E]
     [Algebra ℚ_[ℓ] E] (J : Subgroup (inertiaSubgroup K))
     (hJ : IsOpen (J : Set (inertiaSubgroup K))) :
-    ∃ σ ∈ J, IsUnit (algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) := by
+    ∃ σ ∈ J, IsUnit (algebraMap ℚ_[ℓ] E (inertiaTameCoordinate K hℓ T σ).toAdd) := by
   obtain ⟨σ, hσ, h⟩ := exists_toAdd_inertiaTameCoordinate_ne_zero hℓ T hJ
-  rw [toAdd_inertiaTameCoordinate] at h
   exact ⟨σ, hσ, (IsUnit.mk0 _ (PadicInt.coe_ne_zero.2 h)).map (algebraMap ℚ_[ℓ] E)⟩
 
 /-- Two isomorphisms `T, T' : ℤ_ℓ(1) ≃ ℤ_ℓ` give tame coordinates that differ by the factor

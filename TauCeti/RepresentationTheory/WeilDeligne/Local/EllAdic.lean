@@ -92,7 +92,7 @@ theorem exists_hasExpMonodromy_weilGroup (hρ : ∀ v, Continuous (ρ · v)) :
       simp [SemiconjBy, ← map_mul, h]
   refine ⟨N, (Representation.hasExpMonodromy_comp_iff hc.continuous hc.isOpenMap).1 ?_⟩
   convert hN using 2 with σ
-  simp [toAdd_inertiaTameCoordinate]
+  simp
 
 /-- A representation of the Weil group on a finite-dimensional vector space over a normed extension
 of `ℚ_ℓ` has exponential monodromy exactly when it is continuous in each vector. -/
