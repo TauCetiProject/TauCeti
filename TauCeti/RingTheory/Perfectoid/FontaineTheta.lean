@@ -208,6 +208,19 @@ theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : WittVector p (Pre
     Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero h
   exact IsAdicComplete.le_jacobson _ (mem_span_singleton_self _)
 
+/-- If the kernel of Fontaine's map is principal, every distinguished element of the
+kernel generates it. -/
+theorem ker_fontaineTheta_eq_span_of_isDistinguished {ξ η : WittVector p (PreTilt A p)}
+    (hξ : RingHom.ker (fontaineTheta A p) = span {ξ})
+    (hη : η ∈ RingHom.ker (fontaineTheta A p)) (hd : η.IsDistinguished) :
+    RingHom.ker (fontaineTheta A p) = span {η} := by
+  have h₀ := coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta
+    (hξ ▸ mem_span_singleton_self ξ : ξ ∈ RingHom.ker (fontaineTheta A p))
+  rw [hξ] at hη ⊢
+  obtain ⟨y, rfl⟩ := mem_span_singleton'.mp hη
+  exact (span_singleton_mul_left_unit
+    ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson h₀ y).mp hd).1 ξ).symm
+
 /-- **Fontaine's map modulo `p`.** For every `x : W(A♭)`, `θ x` agrees modulo `p` with the sharp
 `(x₀)♯` of its zeroth Witt coordinate: both reduce to the zeroth coordinate of `x₀` in `A ⧸ p`. -/
 theorem natCast_dvd_fontaineTheta_sub_untilt (x : WittVector p (PreTilt A p)) :

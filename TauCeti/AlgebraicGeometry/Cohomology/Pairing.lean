@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 import TauCeti.AlgebraicGeometry.Cohomology.FilteredColimit
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
@@ -23,7 +22,7 @@ import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 
 A functional on the cohomology of a fixed sheaf induces a functional on the cohomology of any
 sheaf mapping to it. Bijectivity of this pairing is preserved by finite biproducts, descends
-through a suitable presentation, and passes to filtered colimits of quasi-coherent sheaves.
+through a suitable presentation, and passes to filtered colimits.
 -/
 
 public section
@@ -138,11 +137,11 @@ theorem bijective_cohomologyFunctionalHom_of_presentation {P Q F : X.Modules}
     simpa only [cohomologyFunctionalHom_comp, hφ, LinearMap.comp_apply] using
       LinearMap.congr_fun h y
 
-/-- If a cohomology pairing is bijective at each stage of a filtered diagram of quasi-coherent
-sheaves on a quasi-compact quasi-separated scheme, it is bijective on the colimit. -/
+/-- If a cohomology pairing is bijective at each stage of a filtered diagram of sheaves of modules
+on a quasi-compact quasi-separated scheme, it is bijective on the colimit. -/
 theorem bijective_cohomologyFunctionalHom_of_isColimit [CompactSpace X] [QuasiSeparatedSpace X]
     {J : Type u} [SmallCategory J] [IsFiltered J] {K : J ⥤ X.Modules} {c : Cocone K}
-    (hc : IsColimit c) (hK : ∀ j, (K.obj j).IsQuasicoherent)
+    (hc : IsColimit c)
     (h : ∀ j, Function.Bijective (cohomologyFunctionalHom τ (K.obj j))) :
     Function.Bijective (cohomologyFunctionalHom τ c.pt) := by
   constructor
@@ -168,8 +167,10 @@ theorem bijective_cohomologyFunctionalHom_of_isColimit [CompactSpace X] [QuasiSe
                    simpa only [cohomologyFunctionalHom_comp, hφ] using hw
                  · exact (Category.comp_id (φ i)).symm } }
     refine ⟨hc.desc c', LinearMap.ext fun x ↦ ?_⟩
-    have hH := TauCeti.AlgebraicGeometry.Scheme.Modules.isColimitMapCoconeCohomologyFunctor
-      hK hc n
+    have := TauCeti.AlgebraicGeometry.Scheme.Modules.preservesColimitsOfShape_cohomologyFunctor
+      (X := X) n J
+    have hH := isColimitOfPreserves (TauCeti.AlgebraicGeometry.Scheme.Modules.cohomologyFunctor X n)
+      hc
     obtain ⟨j, (y : Scheme.Modules.Cohomology (K.obj j) n), hy⟩ :=
       Concrete.isColimit_exists_rep _ hH x
     have hx : cohomologyMapBaseLinear R X (c.ι.app j) n y = x := by
