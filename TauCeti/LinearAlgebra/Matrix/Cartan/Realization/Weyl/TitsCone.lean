@@ -162,7 +162,7 @@ linear combination of simple roots. -/
 theorem sub_smul_mem_root_hull (w : W) {lam : Dual K H} (hlam : R.IsDominant lam) :
     lam - w • lam ∈ Δ :=
   R.sub_smul_mem_of_step hdiag hoff hzero w lam (Δ).toAddSubmonoid
-    fun _ hβ i ↦ PointedCone.smul_mem Δ (R.isDominant_iff.mp hlam i) (R.posRootCone_le_hull hβ)
+    fun _ hβ i ↦ PointedCone.smul_mem Δ (R.isDominant_iff.mp hlam i) (R.posRootCone_le_root_hull hβ)
 
 include hoff hzero in
 /-- A Weyl translate of a dominant weight is dominant exactly when it equals that weight. -/
@@ -214,7 +214,7 @@ theorem parabolic_eq_stabilizer {lam : Dual K H} (hlam : R.IsDominant lam) :
         R.smul_sub_mul_weylSimple_smul (diag_map_intCast hdiag) v i lam
     -- Both differences lie in the salient cone, so this reflection step fixes the weight.
     have hstep : v • lam - lam ∈ Δ :=
-      hdiff ▸ PointedCone.smul_mem Δ (R.isDominant_iff.mp hlam i) (R.posRootCone_le_hull hβ)
+      hdiff ▸ PointedCone.smul_mem Δ (R.isDominant_iff.mp hlam i) (R.posRootCone_le_root_hull hβ)
     have hvlam := sub_eq_zero.mp (R.eq_zero_of_mem_root_hull_of_neg_mem hstep (by
       simpa only [neg_sub] using R.sub_smul_mem_root_hull hdiag hoff hzero v hlam))
     have hzero_smul : lam (R.coroot i) • (v • R.root i) = 0 :=

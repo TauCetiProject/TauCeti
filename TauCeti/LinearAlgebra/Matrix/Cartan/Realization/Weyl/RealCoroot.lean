@@ -251,6 +251,7 @@ theorem realCoroot_root (i : I) : ν (R.root i) = R.coroot i := by
 
 include hoff hzero in
 /-- **Coroots are Weyl-equivariant**: `(w β)^∨ = w(β^∨)` for every functional `β`. -/
+@[simp]
 theorem realCoroot_smul (w : W) (β : Dual K H) :
     ν (w • β) = ι w (ν β) := by
   by_cases hβ : β ∈ Φ
@@ -341,8 +342,8 @@ theorem not_apply_realCoroot_lt_zero {μ : Dual K H} (hμ : R.IsDominant μ) {β
     rw [realReflection_smul, sub_sub_cancel]
   have hn : -(μ (ν β) • β) ∈ Δ := by
     simpa only [neg_smul] using
-      PointedCone.smul_mem _ (neg_nonneg.mpr hneg.le) (R.posRootCone_le_hull hpos)
-  exact hneg.ne (R.eq_zero_of_smul_mem_hull (R.ne_zero_of_mem_realRoots _ hβ)
+      PointedCone.smul_mem _ (neg_nonneg.mpr hneg.le) (R.posRootCone_le_root_hull hpos)
+  exact hneg.ne (R.eq_zero_of_smul_mem_root_hull_of_neg_mem (R.ne_zero_of_mem_realRoots _ hβ)
     (hsub ▸ R.sub_smul_mem_root_hull hdiag hoff hzero _ hμ) hn)
 
 include hoff hzero in
