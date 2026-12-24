@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Triangulated.Slicing.Basic
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Triangulated.HomExact
-import TauCeti.CategoryTheory.Triangulated.TriangleIso
+import TauCeti.CategoryTheory.Triangulated.Triangle.Iso
 import Mathlib.Tactic.Linarith
 
 /-!
