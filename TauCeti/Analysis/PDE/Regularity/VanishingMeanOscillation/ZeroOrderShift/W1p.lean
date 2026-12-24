@@ -942,13 +942,13 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
   have h1 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (g := (W1p.gradient u : E → E))
     (Φ := fun k x => ψ k x • W1p.gradient u x)
     (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
-      filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => (hb k).1
+      filter_upwards [hev x] with k hk using by simp [hk])) hε (.of_forall fun k => (hb k).1)
   have h2 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (g := √κ • (W1p.value u : E → ℝ))
     (Φ := fun k => √κ • fun x => ψ k x * W1p.value u x)
     (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
-      filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => by
+      filter_upwards [hev x] with k hk using by simp [hk])) hε (.of_forall fun k => by
       rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)]
-      exact (hb k).2
+      exact (hb k).2)
   rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)] at h2
   calc _ ≤ C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) +
         C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) := add_le_add h1 h2
