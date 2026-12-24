@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -124,12 +125,9 @@ same series, so this needs no convergence. -/
 @[simp, norm_cast]
 theorem _root_.Complex.ofReal_ordinaryHypergeometric (a b c x : ℝ) :
     ((₂F₁ a b c x : ℝ) : ℂ) = ₂F₁ (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) := by
-  have h (n : ℕ) (y : ℝ) :
-      (((ascPochhammer ℝ n).eval y : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (y : ℂ) :=
-    ((ascPochhammer_eval₂ Complex.ofRealHom n y).trans
-      (Polynomial.eval₂_at_apply Complex.ofRealHom y)).symm
   simp only [ordinaryHypergeometric_eq_tsum, Complex.ofReal_tsum, smul_eq_mul, Complex.ofReal_mul,
-    Complex.ofReal_inv, Complex.ofReal_natCast, Complex.ofReal_pow, h]
+    Complex.ofReal_inv, Complex.ofReal_natCast, Complex.ofReal_pow,
+    Complex.ascPochhammer_eval_ofReal]
 
 /-- The coefficient `cₙ` of `₂F₁(a, b; c; ·)` written as the quotient
 `(a)ₙ (b)ₙ / ((c)ₙ n!)`, the form in which DLMF 15.2.1 prints the terms of the series. -/

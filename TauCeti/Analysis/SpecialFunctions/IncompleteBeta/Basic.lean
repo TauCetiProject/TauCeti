@@ -134,14 +134,10 @@ At `a = 0` both sides vanish: for `x ≠ 0` the reciprocal `t⁻¹` is not inter
 `x ^ 0 / 0 = 0`. -/
 @[simp]
 theorem incompleteBeta_one_right (ha : 0 ≤ a) : incompleteBeta a 1 x = x ^ a / a := by
+  rcases ha.eq_or_lt with rfl | ha
+  · rw [incompleteBeta_zero_left, div_zero]
   rw [incompleteBeta_def, sub_self]
   simp only [Real.rpow_zero, mul_one]
-  rcases ha.eq_or_lt with rfl | ha
-  · rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    rw [div_zero, intervalIntegral.integral_undef]
-    simp_rw [zero_sub, Real.rpow_neg_one]
-    simp [hx.symm]
   rw [integral_rpow (Or.inl (by linarith)), sub_add_cancel, Real.zero_rpow ha.ne', sub_zero]
 
 /-- At `x = 1` the incomplete beta function is Euler's beta function: `B_1(a, b) = Β(a, b)` for
