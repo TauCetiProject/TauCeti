@@ -23,7 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenva
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
-import TauCeti.Algebra.Group.Hom.Rational
+import TauCeti.Algebra.Group.Hom.Sign
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
@@ -300,7 +300,8 @@ theorem weight_eq_zero_of_forall_le_parabolic_imp_eq_bot
   have hz : DiagonalizableGroup.pairing z ψ = 0 := by
     by_contra h
     exact hμ (eq_bot_iff.mpr
-      ((hle M z).trans (hH.cocharacterWeightSpace_eq_bot (hirr l hl) M h).le))
+      ((hle M z).trans
+        (hH.cocharacterWeightSpace_eq_bot_of_parabolicDefiningHopfIdeal_eq_bot (hirr l hl) M h).le))
   have h := hsign z (Set.mem_singleton z)
   rwa [hz, sign_zero, eq_comm, sign_eq_zero_iff, neg_eq_zero] at h
 

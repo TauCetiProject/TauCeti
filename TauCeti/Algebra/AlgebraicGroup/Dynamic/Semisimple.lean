@@ -31,8 +31,8 @@ of `k[T, T⁻¹]`. A nonzero weight would give a function that restricts to a no
 
 * `semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal_eq_bot`:
   a central cocharacter of a semisimple group has no nonzero weights.
-* `semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot`: the same conclusion when
-  the dynamic parabolic is the whole group.
+* `semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot_of_parabolicDefiningHopfIdeal_eq_bot`:
+  the same conclusion when the dynamic parabolic is the whole group.
 
 ## References
 
@@ -88,10 +88,10 @@ theorem cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal_eq_bot
 
 /-- **A cocharacter of a semisimple group whose dynamic parabolic is the whole group has no nonzero
 weights.** -/
-theorem cocharacterWeightSpace_eq_bot (hH : semisimpleCommHopfAlgProperty k H)
-    {l : H →ₐc[k] LaurentPolynomial k} (hl : parabolicDefiningHopfIdeal l = ⊥) (M : Type*)
-    [AddCommMonoid M] [Module k M] [Comodule k H M] {n : ℤ} (hn : n ≠ 0) :
-    l.cocharacterWeightSpace M n = ⊥ :=
+theorem cocharacterWeightSpace_eq_bot_of_parabolicDefiningHopfIdeal_eq_bot
+    (hH : semisimpleCommHopfAlgProperty k H) {l : H →ₐc[k] LaurentPolynomial k}
+    (hl : parabolicDefiningHopfIdeal l = ⊥) (M : Type*) [AddCommMonoid M] [Module k M]
+    [Comodule k H M] {n : ℤ} (hn : n ≠ 0) : l.cocharacterWeightSpace M n = ⊥ :=
   hH.cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal_eq_bot
     ((hH.reductive.leviDefiningHopfIdeal_eq_bot_iff l).mpr hl) M hn
 
