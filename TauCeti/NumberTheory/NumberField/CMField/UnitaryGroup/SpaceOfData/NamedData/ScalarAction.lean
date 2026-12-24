@@ -9,9 +9,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.R
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Residue
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
 
 /-!
 # A scalar above a modulus on named point masses
