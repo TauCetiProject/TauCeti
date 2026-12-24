@@ -12,7 +12,6 @@ import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 
 /-!
@@ -42,12 +41,13 @@ variable {f g : ℝ → ℂ}
 private theorem integral_Ioi_eq_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F G : ℝ → E} (heven : Function.Even F) (h : ∫ x, F x = ∫ x, G |x|) :
     ∫ x in Ioi (0 : ℝ), F x = ∫ x in Ioi (0 : ℝ), G x := by
-  have hfold := setIntegral_setOf_nonneg_of_even (μ := volume) (.of_forall heven)
-    (g := id) measurable_id.aemeasurable (.of_forall fun _ ↦ rfl)
-    (measure_singleton (0 : ℝ))
-  rw [show {x : ℝ | 0 ≤ id x} = Ici 0 from rfl] at hfold
-  rwa [integral_Ici_eq_integral_Ioi, h, integral_comp_abs_eq_two_smul,
-    inv_smul_smul₀ two_ne_zero] at hfold
+  have habs : (∫ x, F |x|) = ∫ x, F x := by
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    rcases abs_choice x with hx | hx
+    · exact congrArg F hx
+    · exact (congrArg F hx).trans (heven x)
+  apply (smul_right_inj (two_ne_zero : (2 : ℝ) ≠ 0)).mp
+  rwa [← habs, integral_comp_abs_eq_two_smul (f := F), integral_comp_abs_eq_two_smul (f := G)] at h
 
 /-- The Fourier cosine transform of a function in `L¹ ∩ L²` on `(0, ∞)` is square integrable
 on the real line. -/
