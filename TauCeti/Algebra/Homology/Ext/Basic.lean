@@ -29,9 +29,7 @@ This file collects general `Ext` API that Mathlib does not state in this form:
 * `CategoryTheory.Abelian.Ext.comp_assoc_of_first_deg_zero`: associativity of composition when the
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
-  with the class of a composite is the composite of the precompositions; and
-  `CategoryTheory.ShortComplex.ShortExact.extClass_comp_mk₀_comp`: the naturality of extension
-  classes applied to a class;
+  with the class of a composite is the composite of the precompositions;
 * the functor `Extⁿ(X, -)` of `CategoryTheory.Abelian.linearExtFunctorObj` is `R`-linear
   (`CategoryTheory.Abelian.linearExtFunctorObj_linear`), so that results about linear functors,
   such as their preservation of almost-pro-zero diagrams, apply to it;
@@ -496,17 +494,6 @@ theorem precomp_mk₀_comp {X X' X'' : C} (Y : C) (α' : X'' ⟶ X') (α : X' �
       (mk₀ α').precomp Y (zero_add n) ∘ (mk₀ α).precomp Y (zero_add n) := by
   ext x
   simp [mk₀_comp_mk₀_assoc]
-
-/-- The naturality of extension classes along a morphism `φ` of short exact sequences, applied to
-a class `x`: pulling `x` back along `φ.τ₁` and then along the extension class of `S₁` agrees with
-pulling it back along the extension class of `S₂` and then along `φ.τ₃`. -/
-theorem _root_.CategoryTheory.ShortComplex.ShortExact.extClass_comp_mk₀_comp
-    {S₁ S₂ : ShortComplex C} (h₁ : S₁.ShortExact) (h₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) {T : C}
-    {n : ℕ} (x : Ext.{w} S₂.X₁ T n) :
-    h₁.extClass.comp ((mk₀ φ.τ₁).comp x (zero_add n)) (add_comm 1 n) =
-      (mk₀ φ.τ₃).comp (h₂.extClass.comp x (add_comm 1 n)) (zero_add (n + 1)) := by
-  rw [← comp_assoc_of_second_deg_zero, ShortComplex.ShortExact.extClass_naturality h₁ h₂ φ]
-  exact comp_assoc _ _ _ _ _ (by omega)
 
 end CategoryTheory.Abelian.Ext
 

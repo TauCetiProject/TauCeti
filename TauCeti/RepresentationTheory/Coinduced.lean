@@ -212,6 +212,12 @@ theorem coindSupport_mk_inv_mem_iff {f : σ.coindV H.subtype} {g : G} :
   intro hg
   exact hx (hcov.trans (by rw [hg, map_zero]))
 
+/-- A coinduced function vanishes at `g` if its support is contained in a set which does not contain
+the coset of `g⁻¹`. -/
+theorem coindV_apply_eq_zero_of_coindSupport_subset {f : σ.coindV H.subtype} {U : Set (G ⧸ H)}
+    (hfU : coindSupport f ⊆ U) {g : G} (hg : (↑g⁻¹ : G ⧸ H) ∉ U) : f.val g = 0 :=
+  of_not_not fun h ↦ hg (hfU (coindSupport_mk_inv_mem_iff.2 h))
+
 /-- Quotient support is the image of ordinary function support under the inverse coset map. -/
 theorem coindSupport_def (f : σ.coindV H.subtype) :
     coindSupport f = (fun g : G ↦ (↑g⁻¹ : G ⧸ H)) '' support f.val := (rfl)

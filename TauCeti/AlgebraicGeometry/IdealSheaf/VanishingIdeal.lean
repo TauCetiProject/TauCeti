@@ -51,6 +51,8 @@ discrete valuation ring.
   closed subset `W` restricts to a morphism of the reduced induced closed subschemes.
 * `Scheme.IdealSheafData.isDominant_subschemeMap_vanishingIdeal_closure_singleton`: the induced
   morphism from the reduced closure of `x` to that of `f x` is dominant.
+* `Scheme.Hom.closureMap`: the morphism from the reduced closure of `x` to that of `f x` induced
+  by `f`. It is compatible with the inclusions (`Scheme.Hom.closureMap_subschemeι`) and dominant.
 * `Scheme.Hom.isDominant_subschemeι_vanishingIdeal_closure_singleton_comp`: for a generalizing
   morphism to an irreducible scheme, for instance a flat one, the reduced closure of a generic point
   of the source maps dominantly to the target.
@@ -371,6 +373,35 @@ theorem isDominant_subschemeι_vanishingIdeal_closure_singleton_comp {X W : Sche
   rw [isDominant_iff_genericPoint_eq, Scheme.Hom.comp_apply,
     subschemeι_genericPoint_vanishingIdeal_closure_singleton,
     hf.apply_eq_genericPoint_of_mem_genericPoints f.continuous hξ]
+
+/-! ### The induced morphism on reduced closures of points -/
+
+section closureMap
+
+open IdealSheafData
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
+
+/-- The morphism from the reduced closure of `x` to the reduced closure of `f x` induced by `f`. -/
+noncomputable def closureMap :
+    (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme ⟶
+      (vanishingIdeal ⟨closure {f x}, isClosed_closure⟩).subscheme :=
+  subschemeMap _ _ f <| vanishingIdeal_le_map_vanishingIdeal f <|
+    (Set.mapsTo_singleton.mpr (Set.mem_singleton (f x))).closure f.continuous
+
+/-- The morphism induced by `f` on the reduced closures of `x` and `f x` is compatible with their
+inclusions. -/
+@[reassoc (attr := simp)]
+lemma closureMap_subschemeι :
+    f.closureMap x ≫ (vanishingIdeal ⟨closure {f x}, isClosed_closure⟩).subschemeι =
+      (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι ≫ f :=
+  subschemeMap_subschemeι _ _ _ _
+
+/-- The morphism induced by `f` on the reduced closures of `x` and `f x` is dominant. -/
+instance isDominant_closureMap : IsDominant (f.closureMap x) :=
+  isDominant_subschemeMap_vanishingIdeal_closure_singleton f rfl _
+
+end closureMap
 
 /-! ### Reduced closed complements of opens -/
 
