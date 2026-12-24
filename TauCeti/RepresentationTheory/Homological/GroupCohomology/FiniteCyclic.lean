@@ -38,10 +38,11 @@ For a `k`-module `M` with the trivial action, `ρ(g) - 𝟙` vanishes and the no
 by the order `|G|`, so `Hⁱ(G, M)` is the `|G|`-torsion `M[|G|]` for odd `i`
 (`Rep.FiniteCyclicGroup.groupCohomologyTrivialLinearEquivOdd`) and `M / |G| M` for positive even
 `i` (`Rep.FiniteCyclicGroup.groupCohomologyTrivialLinearEquivEven`). When `|G|` kills `M`, every
-`Hⁱ(G, M)` therefore has the same `finrank` as `M`
-(`Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy`); for instance
-`Hⁱ(ℤ/p, 𝔽_p)` is one-dimensional in every degree. These are the cohomological counterparts of
-`Rep.FiniteCyclicGroup.groupHomologyTrivialLinearEquivOdd` and
+`Hⁱ(G, M)` is therefore isomorphic to `M`
+(`Rep.FiniteCyclicGroup.nonempty_linearEquiv_groupCohomology_trivial_of_isTorsionBy`), so has the
+same `finrank` (`Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy`); for
+instance `Hⁱ(ℤ/p, 𝔽_p)` is one-dimensional in every degree. These are the cohomological
+counterparts of `Rep.FiniteCyclicGroup.groupHomologyTrivialLinearEquivOdd` and
 `Rep.FiniteCyclicGroup.groupHomologyTrivialLinearEquivEven`.
 
 In degree `2` it then makes the map explicit on cocycles. Let `n` be the order of `G`. A
@@ -100,8 +101,14 @@ Frobenius.
   represented by an element fixed by the generator.
 * `Rep.FiniteCyclicGroup.groupCohomologyπOdd_surjective`: in odd degree every class is represented
   by an element killed by the norm.
-* `Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy`: if `|G|` kills the
-  trivial coefficients `M`, then `Hⁱ(G, M)` has the same `finrank` as `M` in every degree.
+* `Rep.FiniteCyclicGroup.isZero_groupCohomology_even_iff`: positive even-degree cohomology
+  vanishes exactly when every element fixed by the generator is a norm.
+* `Rep.FiniteCyclicGroup.isZero_groupCohomology_odd_iff`: odd-degree cohomology vanishes exactly
+  when every element killed by the norm lies in the image of `ρ(g) - 𝟙`.
+* `Rep.FiniteCyclicGroup.nonempty_linearEquiv_groupCohomology_trivial_of_isTorsionBy`,
+  `Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy`: if `|G|` kills the
+  trivial coefficients `M`, then `Hⁱ(G, M)` is isomorphic to `M`, so has the same `finrank`, in
+  every degree.
 * `Rep.FiniteCyclicGroup.addOrderOf_groupCohomologyπEven_one`: the class of `1` has order `|G|`
   in `H²(G, ℤ)`.
 * `Rep.FiniteCyclicGroup.carryCocycle_apply`,
@@ -168,6 +175,28 @@ theorem groupCohomologyπOdd_surjective (i : ℕ) (hi : Odd i) :
   have h₁ : Epi (subCompNormHom A g).moduleCatCyclesIso.inv := inferInstance
   have h₂ : Epi (subCompNormHom A g).homologyπ := inferInstance
   exact epi_comp' h₁ (epi_comp' h₂ inferInstance)
+
+include hg in
+/-- **Vanishing of positive even-degree cohomology of a finite cyclic group.** In a positive even
+degree, the cohomology of `A` is zero exactly when every element fixed by the generator `g` lies
+in the image of the norm. -/
+theorem isZero_groupCohomology_even_iff (i : ℕ) [NeZero i] (hi : Even i) :
+    Limits.IsZero (groupCohomology A i) ↔
+      LinearMap.ker (applyAsHom A g - 𝟙 A).hom.toLinearMap ≤
+        LinearMap.range A.norm.asHom.hom.toLinearMap := by
+  rw [(groupCohomologyIsoEven A g hg i hi).isZero_iff, ← ShortComplex.exact_iff_isZero_homology]
+  exact ShortComplex.moduleCat_exact_iff_ker_sub_range _
+
+include hg in
+/-- **Vanishing of odd-degree cohomology of a finite cyclic group.** In an odd degree, the
+cohomology of `A` is zero exactly when every element killed by the norm lies in the image of
+`ρ(g) - 𝟙`. -/
+theorem isZero_groupCohomology_odd_iff (i : ℕ) (hi : Odd i) :
+    Limits.IsZero (groupCohomology A i) ↔
+      LinearMap.ker A.norm.asHom.hom.toLinearMap ≤
+        LinearMap.range (applyAsHom A g - 𝟙 A).hom.toLinearMap := by
+  rw [(groupCohomologyIsoOdd A g hg i hi).isZero_iff, ← ShortComplex.exact_iff_isZero_homology]
+  exact ShortComplex.moduleCat_exact_iff_ker_sub_range _
 
 /-! ### Trivial coefficients -/
 
@@ -894,23 +923,30 @@ theorem subsingleton_groupCohomology_trivial_even_of_isRootableBy
 
 /-- **The cohomology of a finite cyclic group with coefficients killed by its order.** If `G` is
 a finite cyclic group and `M` is a `k`-module with the trivial action on which multiplication by
-`|G|` vanishes, then `Hⁱ(G, M)` has the same `finrank` as `M` in every degree `i`. For instance, the
-cohomology of `ℤ/p` with coefficients in `𝔽_p` is one-dimensional in every degree. -/
-theorem finrank_groupCohomology_trivial_of_isTorsionBy
+`|G|` vanishes, then `Hⁱ(G, M)` is isomorphic to `M` in every degree `i`. -/
+theorem nonempty_linearEquiv_groupCohomology_trivial_of_isTorsionBy
     (hM : Module.IsTorsionBy k M (Nat.card G : k)) (i : ℕ) :
-    Module.finrank k (groupCohomology (Rep.trivial k G M) i) = Module.finrank k M := by
+    Nonempty (groupCohomology (Rep.trivial k G M) i ≃ₗ[k] M) := by
   classical
   have := Fintype.ofFinite G
   let : CommGroup G := IsCyclic.commGroup
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
   rcases Nat.even_or_odd i with hi | hi
   · rcases eq_or_ne i 0 with rfl | hi₀
-    · exact (groupCohomology.H0IsoOfIsTrivial (Rep.trivial k G M)).toLinearEquiv.finrank_eq
+    · exact ⟨(groupCohomology.H0IsoOfIsTrivial (Rep.trivial k G M)).toLinearEquiv⟩
     · have : NeZero i := ⟨hi₀⟩
-      rw [(groupCohomologyTrivialLinearEquivEven k g hg M i hi).finrank_eq,
-        hM.quotSMulTopEquiv.finrank_eq]
-  · rw [(groupCohomologyTrivialLinearEquivOdd k g hg M i hi).finrank_eq,
-      (Module.isTorsionBy_iff_torsionBy_eq_top _).1 hM, finrank_top]
+      exact ⟨(groupCohomologyTrivialLinearEquivEven k g hg M i hi).trans hM.quotSMulTopEquiv⟩
+  · exact ⟨(groupCohomologyTrivialLinearEquivOdd k g hg M i hi).trans
+      (LinearEquiv.ofTop _ ((Module.isTorsionBy_iff_torsionBy_eq_top _).1 hM))⟩
+
+/-- If `G` is a finite cyclic group and `M` is a `k`-module with the trivial action on which
+multiplication by `|G|` vanishes, then `Hⁱ(G, M)` has the same `finrank` as `M` in every degree
+`i`. For instance, the cohomology of `ℤ/p` with coefficients in `𝔽_p` is one-dimensional in every
+degree. -/
+theorem finrank_groupCohomology_trivial_of_isTorsionBy
+    (hM : Module.IsTorsionBy k M (Nat.card G : k)) (i : ℕ) :
+    Module.finrank k (groupCohomology (Rep.trivial k G M) i) = Module.finrank k M :=
+  (nonempty_linearEquiv_groupCohomology_trivial_of_isTorsionBy k M hM i).some.finrank_eq
 
 end Rep.FiniteCyclicGroup
 

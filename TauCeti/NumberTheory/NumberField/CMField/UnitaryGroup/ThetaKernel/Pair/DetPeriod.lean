@@ -11,8 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Level.Basic
 public import
   TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Determinant
--- Non-public: `Matrix.kronecker_mulVec_uncurry` reads the Kronecker action on matrices.
-import TauCeti.LinearAlgebra.Matrix.Vec
+-- Non-public: `Matrix.of_curry_kronecker_one_mulVec` reads the Kronecker action on matrices.
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 -- Non-public: `χ ∘ det` is a sum of point indicators.
 import TauCeti.Algebra.BigOperators.Pi
 
@@ -154,14 +154,8 @@ theorem detKernel_mul_right
   have hkron (A : Matrix n n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart))
       (r : n × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :
       (Matrix.of fun i j ↦ ((A ⊗ₖ (1 : Matrix n n _)) *ᵥ r) (i, j)) =
-        A * Matrix.of fun i j ↦ r (i, j) := by
-    have h := kronecker_mulVec_uncurry A (Function.curry r) (1 : Matrix n n _)
-    rw [Function.uncurry_curry, transpose_one, Matrix.mul_one] at h
-    ext i j
-    rw [Matrix.of_apply, h]
-    -- `Function.uncurry M (i, j)` is `M i j`, and `Function.curry r` is the matrix
-    -- `Matrix.of fun i j ↦ r (i, j)`.
-    rfl
+        A * Matrix.of fun i j ↦ r (i, j) :=
+    of_curry_kronecker_one_mulVec A r
   rw [detKernel_apply, hp, W.modKernel_mul_ofFinite_right α α h₄ h₇ h𝔪 θ k.property,
     modKernel_smul_left, detKernel_apply]
   simp only [hkron]
@@ -173,13 +167,14 @@ If `χ` is a multiplicative character of `Ô ⧸ 𝔪 Ô` with `α(det k) = χ(d
 @[simp]
 theorem detKernel_mulChar_det_mul_right
     {χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ}
-    (hα : ∀ k : integralAdelicUnitaryGroup E n, (α.val (det E s (ofFinite E s k)) : ℂ) =
-      χ (integralAdelicUnitaryReduction E n 𝔪.finitePart k : Matrix n n _).det)
+    (hα : ∀ k : integralAdelicUnitaryGroup E n,
+      (α.val (finiteAdelicUnitaryGroup.detNormOneIdele E (k : finiteAdelicUnitaryGroup E n)) : ℂ) =
+        χ (integralAdelicUnitaryReduction E n 𝔪.finitePart k : Matrix n n _).det)
     (h : finiteAdelicUnitaryGroup E n) (k : integralAdelicUnitaryGroup E n) :
     W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ x.det) (h * k) =
       W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ x.det) h := by
   set A := integralAdelicUnitaryReduction E n 𝔪.finitePart k
-  rw [detKernel_mul_right, hα k, mul_detKernel_apply]
+  rw [detKernel_mul_right, det_ofFinite, hα k, mul_detKernel_apply]
   refine congrArg (fun Ψ ↦ W.detKernel α h₄ h₇ θ h𝔪 c Ψ h) (funext fun x ↦ ?_)
   rw [Pi.smul_apply, smul_eq_mul, ← map_mul, ← det_mul, Units.mul_inv_cancel_left]
 
@@ -292,7 +287,9 @@ theorem detPeriod_eq_finsum
           V.finiteRationalPoints) : ℚ)⁻¹ • W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ.val x.det) (r q) :=
   doubleCosetClassSum_eq_finsum
     (fun _ hγ ↦ detKernel_mul_left_of_mem_finiteRationalPoints hθ hαe he hs _ hγ)
-    (fun k hk g ↦ detKernel_mulChar_det_mul_right χ.property g ⟨k, hk⟩) r hr
+    (fun k hk g ↦ detKernel_mulChar_det_mul_right
+      (fun k ↦ det_ofFinite (s := s) (k : finiteAdelicUnitaryGroup E n) ▸ χ.property k) g ⟨k, hk⟩)
+    r hr
 
 variable {W α h₄ h₇ θ h𝔪 c V} in
 /-- **The period as a class sum of sums over `GL_n`**, at any representatives. Let `χ` satisfy

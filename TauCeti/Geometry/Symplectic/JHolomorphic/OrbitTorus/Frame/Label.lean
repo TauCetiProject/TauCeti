@@ -141,8 +141,8 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_frame (b : Module.Basis (Fin 2)
     isSymmetric_frameConnection (fun x y ↦ by simpa using real_inner_I_mul_left x y)
       ((hΦ1.differentiable one_ne_zero) t) (hΦ t) hσΦ v w
   rw [← orbitTorusTwistSign_toMatrix_dysonSeriesLeft_frameConnection b hΦ1 hΦ hseam]
-  have key := torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd (q := 1) (j := 0) one_pos
-    one_pos (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring)
+  have key := torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd (q := 1) (n := 1)
+    (j := 0) (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring)
     (frameConnection_periodic (hΦ1.differentiable one_ne_zero) hΦ hseam) hsym hν hμ hνμ χ
   rwa [pow_one] at key
 

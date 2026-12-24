@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 A choice of scalars `c i` changes the simple-generator norms of the half algebra pairing.
 On words this multiplies the original pairing by the product of `c i` over the letters in
-one word. When the norms are units, the radical is independent of this choice and the descended
+one word, so on the component of multidegree `ν` the form is multiplied by `∏ᵢ cᵢ^(νᵢ)`. When the
+norms are units, the radical is independent of this choice and the descended
 form is nondegenerate, also on each multidegree component. In particular one can use Lusztig's
 norms `(1 - qᵢ⁻²)⁻¹` on the same algebra.
 
@@ -194,14 +195,13 @@ theorem halfPairingWithNorms_mul_generator_left (i : I) (x y : Half χ hχ) :
       c i * halfPairingWithNorms χ hχ c x (halfRemoveRight χ hχ i y) := by
   simp [halfPairingWithNorms_apply, halfPairing_mul_generator_left]
 
-/-- The descended diagonal scaling preserves the multidegree. -/
-theorem halfScale_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
-    (hx : x ∈ halfGradedPiece χ hχ ν) : halfScale χ hχ c x ∈ halfGradedPiece χ hχ ν := by
-  rw [halfGradedPiece_eq_wordSpan] at hx ⊢
-  exact GradedAlgebra.map_mem_of_mem_wordSpan (halfScale χ hχ c) (AddMonoidHom.id _)
-    (fun i => by
-      rw [halfScale_generator, ← halfGradedPiece_eq_wordSpan]
-      exact Submodule.smul_mem _ _ (halfGenerator_mem_halfGradedPiece χ hχ i)) hx
+/-- **Changing the generator norms**: on the component of multidegree `ν`, the form with generator
+norms `c i` is `∏ᵢ cᵢ^(νᵢ)` times the form for which the generators have norm one. -/
+theorem halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ ν) (y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c x y = (ν.prod fun i n => c i ^ n) * halfPairing χ hχ x y := by
+  rw [halfPairingWithNorms_apply, halfScale_eq_smul_of_mem_halfGradedPiece χ hχ c hx, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
 
 /-- The form with generator norms pairs distinct multidegree components to zero. -/
 theorem halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)
@@ -232,6 +232,16 @@ theorem halfPairingWithNorms_restrict_nondegenerate (hc : ∀ i, IsUnit (c i)) (
 
 end Half
 
+/-- Over a field, Lusztig's form with nonzero generator norms is perfect on each multidegree
+component. -/
+theorem isPerfPair_halfPairingWithNorms_restrict {K I : Type*} [Field K] [DecidableEq I]
+    (χ : I → I → K) (hχ : ∀ i j, χ i j = χ j i) (c : I → K) (hc : ∀ i, IsUnit (c i))
+    (ν : I →₀ ℕ) :
+    ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).IsPerfPair :=
+  have h := halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν
+  .of_bijective _ (((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).toDual
+    h).bijective
+
 namespace CartanDatum
 
 variable {K I X Y : Type*} [Field K] [DecidableEq I] [AddCommGroup X] [AddCommGroup Y]
@@ -247,6 +257,18 @@ def lusztigHalfPairing :
 theorem lusztigHalfPairing_def : D.lusztigHalfPairing q =
     halfPairingWithNorms (cartanBraiding D q) (cartanBraiding_symm D q)
       (fun i => (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹) := (rfl)
+
+/-- On the component of multidegree `ν`, Lusztig's form is `∏ᵢ (1 - qᵢ⁻²)^(-νᵢ)` times the form for
+which the generators have norm one. For `q = v⁻¹` the latter is Kashiwara's form for the parameter
+`v`, and the factor is `∏ᵢ (1 - vᵢ²)^(-νᵢ)`. -/
+theorem lusztigHalfPairing_eq_mul_of_mem_halfGradedPiece {ν : I →₀ ℕ}
+    {x : Half (cartanBraiding D q) (cartanBraiding_symm D q)}
+    (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν)
+    (y : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    D.lusztigHalfPairing q x y =
+      (ν.prod fun i n => (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ ^ n) *
+        halfPairing (cartanBraiding D q) (cartanBraiding_symm D q) x y := by
+  rw [lusztigHalfPairing_def, halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece _ _ _ hx]
 
 /-- The simple generators are orthogonal for Lusztig's form, with norms `(1 - qᵢ⁻²)⁻¹`. -/
 @[simp]

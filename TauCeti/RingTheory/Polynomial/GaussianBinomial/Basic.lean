@@ -52,6 +52,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
   `n < k`, and `[n n]_t = 1`.
 * `TauCeti.gaussianBinomial_one`: `[n k]_1 = n.choose k`.
 * `TauCeti.gaussianBinomial_symm`: `[n n-k]_t = [n k]_t` for `k ≤ n`.
+* `TauCeti.pow_mul_gaussianBinomial_inv`: reciprocity, `t^(m k) [m+k k]_(t⁻¹) = [m+k k]_t` for a
+  unit `t`.
 * `TauCeti.gaussianBinomial_one_sq`: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
@@ -339,6 +341,31 @@ theorem gaussianBinomial_succ_succ' {R : Type*} [Semiring R] (t : R) (n k : ℕ)
     ← gaussianBinomial_symm t (by omega : k + 1 ≤ k + (m + 1)),
     show k + (m + 1) + 1 - (k + 1) = m + 1 by omega, show k + (m + 1) - k = m + 1 by omega,
     show k + (m + 1) - (k + 1) = m by omega, gaussianBinomial_succ_succ, add_comm]
+
+/-- **Reciprocity**: `t^(m k) [m+k k]_(t⁻¹) = [m+k k]_t` for a unit `t`; as a polynomial in `t`, the
+Gaussian binomial `[m+k k]` is palindromic of degree `m k`. -/
+theorem pow_mul_gaussianBinomial_inv {R : Type*} [CommSemiring R] (t : Rˣ) (m k : ℕ) :
+    (t : R) ^ (m * k) * gaussianBinomial (↑t⁻¹ : R) (m + k) k =
+      gaussianBinomial (t : R) (m + k) k := by
+  induction k generalizing m with
+  | zero => simp
+  | succ k ihk =>
+    induction m with
+    | zero => simp
+    | succ m ihm =>
+      -- Compare the successor recursion at `t⁻¹` with the mirrored recursion at `t`.
+      have h₁ := gaussianBinomial_succ_succ (↑t⁻¹ : R) (m + 1 + k) k
+      have h₂ := gaussianBinomial_succ_succ' (t : R) (m + 1 + k) k
+      rw [Nat.add_sub_cancel] at h₂
+      rw [show m + 1 + k = m + (k + 1) by omega] at h₁ h₂
+      rw [show m + 1 + (k + 1) = m + (k + 1) + 1 by omega, h₁, h₂, ← ihm,
+        show m + (k + 1) = m + 1 + k by omega, ← ihk (m + 1)]
+      have hinv : (t : R) ^ (k + 1) * (↑t⁻¹ : R) ^ (k + 1) = 1 := by
+        rw [← mul_pow, Units.mul_inv, one_pow]
+      calc _ = (t : R) ^ (m + 1) * (t ^ ((m + 1) * k) * gaussianBinomial (↑t⁻¹ : R) (m + 1 + k) k) +
+            (t : R) ^ (k + 1) * (↑t⁻¹ : R) ^ (k + 1) *
+              (t ^ (m * (k + 1)) * gaussianBinomial (↑t⁻¹ : R) (m + 1 + k) (k + 1)) := by ring
+        _ = _ := by rw [hinv, one_mul]
 
 /-- The two Gaussian binomials at adjacent lower indices agree after multiplication by their
 respective factors `1 - t^(k+1)` and `1 - t^(n-k)`. -/

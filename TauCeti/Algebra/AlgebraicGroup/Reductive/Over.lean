@@ -89,6 +89,12 @@ theorem fiber (hH : reductiveCommHopfAlgPropertyOver R H)
   reductiveCommHopfAlgProperty.of_baseChange (K := AlgebraicClosure k)
     (((reductiveCommHopfAlgPropertyOver_iff k _).mp (hH.baseChange k)).2 (AlgebraicClosure k))
 
+/-- Over a field, a reductive group scheme over the base is a reductive group. -/
+protected theorem reductiveCommHopfAlgProperty {k : Type u} [Field k]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} (hG : reductiveCommHopfAlgPropertyOver k G) :
+    reductiveCommHopfAlgProperty k G :=
+  .of_baseChange (hG.fiber k)
+
 /-- **Reductivity descends along faithfully flat base change.** If `R → S` is faithfully flat and
 `S ⊗[R] H` is reductive over `S`, then `H` is reductive over `R`, in every characteristic. -/
 theorem of_baseChange_of_faithfullyFlat (S : Type u) [CommRing S] [Algebra R S]

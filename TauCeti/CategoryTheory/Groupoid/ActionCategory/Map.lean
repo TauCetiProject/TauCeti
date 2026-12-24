@@ -67,8 +67,8 @@ two slice presentations of the same orbit space.
   homomorphism and source an image point.
 * `CategoryTheory.ActionCategory.essSurj_map_iff`: for a group action on the target, it is
   essentially surjective exactly when every point lies in the orbit of an image point.
-* `CategoryTheory.ActionCategory.mapEquivalence`: mutually inverse equivariant maps for the same
-  monoid induce inverse functors preserving labels.
+* `CategoryTheory.ActionCategory.mapEquivalence`: a bijection equivariant along an isomorphism of
+  monoids induces an equivalence, which relabels arrows by the isomorphism.
 * `CategoryTheory.ActionCategory.restrict`: the full inclusion of the action category on an
   invariant subset.
 * `CategoryTheory.ActionCategory.restrictLift`: a functor whose objects lie in the invariant subset
@@ -256,62 +256,69 @@ theorem essSurj_map_iff {H : Type*} [Group H] [MulAction H Y] (ψ : M →* H) (g
     obtain ⟨x, hx⟩ := h y
     exact ⟨objEquiv M X x, by rw [map_obj]; exact isIsomorphic_iff_orbitRel.mpr hx⟩
 
-/-- An equivariant map and its inverse give an equivalence of action categories.
-Both functors keep the arrow labels. -/
-def mapEquivalence [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+/-- An isomorphism `φ` of monoids, a map `e` equivariant along `φ` and an inverse `d` of `e` give an
+equivalence of action categories. Its functors relabel arrows by `φ` and by `φ.symm`; for `φ` the
+identity both keep the labels. -/
+def mapEquivalence (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
-    ActionCategory M X ≌ ActionCategory M Y := by
+    ActionCategory M X ≌ ActionCategory N Y := by
   -- X and Y can lie in different universes, whereas Elements.equivalenceOfIso
   -- requires both actions to take values in the same category of types.
-  let d' := e.inverse d hd he
-  refine ⟨map (MonoidHom.id M) e, map (MonoidHom.id M) d',
+  refine ⟨map (φ : M →* N) e, map (φ.symm : N →* M) (e.inverse' d φ.apply_symm_apply hd he),
     NatIso.ofComponents (fun a ↦ Functor.Elements.isoMk (Iso.refl _)
       ((one_smul M a.back).trans (hd a.back).symm)) ?_,
     NatIso.ofComponents (fun b ↦ Functor.Elements.isoMk (Iso.refl _)
-      ((one_smul M (e (d b.back))).trans (he b.back))) ?_, ?_⟩
+      ((one_smul N (e (d b.back))).trans (he b.back))) ?_, ?_⟩
   · intro a b f
-    exact Functor.Elements.hom_ext ((one_mul f.hom).trans (mul_one f.hom).symm)
+    exact Functor.Elements.hom_ext <| (one_mul f.hom).trans <|
+      (φ.symm_apply_apply f.hom).symm.trans (mul_one _).symm
   · intro a b f
-    exact Functor.Elements.hom_ext ((one_mul f.hom).trans (mul_one f.hom).symm)
+    exact Functor.Elements.hom_ext <| (one_mul _).trans <|
+      (φ.apply_symm_apply f.hom).trans (mul_one f.hom).symm
   · intro a
-    exact Functor.Elements.hom_ext (one_mul (1 : M))
+    exact Functor.Elements.hom_ext ((one_mul _).trans (map_one φ))
 
 /-- The forward functor is the map induced by the equivariant map. -/
 @[simp]
-theorem mapEquivalence_functor [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+theorem mapEquivalence_functor (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
-    (mapEquivalence e d hd he).functor = map (MonoidHom.id M) e :=
+    (mapEquivalence φ e d hd he).functor = map (φ : M →* N) e :=
   (rfl)
 
 /-- The inverse functor is the map induced by the inverse equivariant map. -/
 @[simp]
-theorem mapEquivalence_inverse [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+theorem mapEquivalence_inverse (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
-    (mapEquivalence e d hd he).inverse = map (MonoidHom.id M) (e.inverse d hd he) :=
+    (mapEquivalence φ e d hd he).inverse =
+      map (φ.symm : N →* M) (e.inverse' d φ.apply_symm_apply hd he) :=
   (rfl)
 
+/-- The unit of the equivalence of action categories has label `1`. -/
 @[simp]
-theorem mapEquivalence_unit_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+theorem mapEquivalence_unit_app_hom (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M X) :
-    ((mapEquivalence e d hd he).unit.app a).hom = (1 : M) :=
+    ((mapEquivalence φ e d hd he).unit.app a).hom = (1 : M) :=
   (rfl)
 
+/-- The inverse of the unit of the equivalence of action categories has label `1`. -/
 @[simp]
-theorem mapEquivalence_unitInv_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+theorem mapEquivalence_unitInv_app_hom (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M X) :
-    ((mapEquivalence e d hd he).unitInv.app a).hom = (1 : M) :=
+    ((mapEquivalence φ e d hd he).unitInv.app a).hom = (1 : M) :=
   (rfl)
 
+/-- The counit of the equivalence of action categories has label `1`. -/
 @[simp]
-theorem mapEquivalence_counit_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
-    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M Y) :
-    ((mapEquivalence e d hd he).counit.app a).hom = (1 : M) :=
+theorem mapEquivalence_counit_app_hom (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory N Y) :
+    ((mapEquivalence φ e d hd he).counit.app a).hom = (1 : N) :=
   (rfl)
 
+/-- The inverse of the counit of the equivalence of action categories has label `1`. -/
 @[simp]
-theorem mapEquivalence_counitInv_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
-    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M Y) :
-    ((mapEquivalence e d hd he).counitInv.app a).hom = (1 : M) :=
+theorem mapEquivalence_counitInv_app_hom (φ : M ≃* N) (e : X →ₑ[(φ : M →* N)] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory N Y) :
+    ((mapEquivalence φ e d hd he).counitInv.app a).hom = (1 : N) :=
   (rfl)
 
 section SingleObj

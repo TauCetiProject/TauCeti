@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Lie.Nilpotent
 public import Mathlib.Algebra.Lie.Solvable
 -- Private: `fin_cases` is used only inside proofs.
 import Mathlib.Tactic.FinCases
+-- Private: used only for the private coordinates on `𝔫⁺`.
+import TauCeti.LinearAlgebra.Matrix.Block.StrictlyTriangular
 
 /-!
 # The standard Borel subalgebra of `gl n R`, and the two nilpotent triangles
@@ -407,17 +409,10 @@ This is the coordinate system behind the `Module.Free` and `Module.Finite` insta
 as with the coordinates on `sl n R` in `TauCeti/Algebra/Lie/GeneralLinear/Finrank.lean`, it is
 private: the two instances are the public content. -/
 private def strictUpperTriangularEquivFun :
-    strictUpperTriangular R n ≃ₗ[R] ({p : n × n // p.1 < p.2} → R) where
-  toFun A p := (A : Matrix n n R) p.val.1 p.val.2
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun g := ⟨of fun i j => if h : i < j then g ⟨(i, j), h⟩ else 0,
-    mem_strictUpperTriangular_iff.mpr fun _ _ hij => dite_eq_right (not_lt.mpr hij)⟩
-  left_inv A := Subtype.ext <| Matrix.ext fun i j => by
-    by_cases hij : i < j
-    · simp [hij]
-    · simp [hij, mem_strictUpperTriangular_iff.mp A.property i j (not_lt.mp hij)]
-  right_inv g := funext fun _ => dite_eq_left _
+    strictUpperTriangular R n ≃ₗ[R] ({p : n × n // p.1 < p.2} → R) :=
+  (LinearEquiv.ofEq (strictUpperTriangular R n).toSubmodule (strictBlockTriangularSubmodule R id)
+    (Submodule.ext fun _ => mem_strictUpperTriangular_iff.trans
+      mem_strictBlockTriangularSubmodule.symm)).trans (strictBlockTriangularEquiv R id)
 
 /-- **`𝔫⁺` is a free module**, on the raising matrix units `Eᵢⱼ` with `i < j`: the entries above
 the diagonal are free coordinates. -/

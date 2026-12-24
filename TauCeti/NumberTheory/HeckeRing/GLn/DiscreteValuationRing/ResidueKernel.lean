@@ -9,9 +9,11 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.Residue.Kernel
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-
 
 /-!
 # The single cosets of `GL_n(R) η_j GL_n(R)` and kernels of reductions
@@ -36,8 +38,15 @@ reduction `kⁿ → kⁿ` of an integral representative of `g`, written `ker g` 
   (`Matrix.finrank_residueKer_eq_of_associated_det`).
 * `HeckeRing.GLn.exists_residueKer_minusculeDiagLift_mul_eq`: every `j`-dimensional subspace of
   `kⁿ` is that kernel for some `η_j u` with `u ∈ K₀`.
-* `HeckeRing.GLn.exists_mul_eq_smul_one_and_residueKer_eq`: in particular every subspace of `kⁿ`
-  is the kernel of the reduction of an integral `A` with `A B = ϖ 1` for an integral `B`.
+* `HeckeRing.GLn.exists_generalLinearGroup_residueKer_eq`: over any local ring, for a non-unit `ϖ`
+  and any finite index type `ι`, every subspace of `k^ι` is the kernel of the reduction of an
+  integral `A` with `A B = ϖ 1` for an integral `B`
+  (`Matrix.exists_mul_eq_smul_one_and_residueKer_eq`), where `A` is the matrix of an element of
+  `GL_ι(K)`, for a field `K` in which `ϖ` is not zero.
+* `HeckeRing.GLn.forall_mul_inv_apply_mem_range_iff`: for such an `A` with image `g ∈ GL_ι(K)`, a
+  matrix `y g⁻¹` is integral exactly when `y` is integral and its reduction kills `ker g`.
+* `HeckeRing.GLn.map_det_eq_pow_finrank_residueKer`: a character `χ` of `Kˣ` trivial on `Rˣ` has the
+  value `χ(π) ^ dim (ker g)` at `det g`.
 * `HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps`: for `j ≤ n` and each
   `j`-dimensional subspace `U` of `kⁿ` let `γ_U` be the image of an integral `A` with `A B = ϖ 1`
   for an integral `B` and with `ker Ā = U`; then the left cosets `γ_Uᵀ K₀` are distinct and their
@@ -62,7 +71,10 @@ The description of `K₀ η_j K₀` and of its single cosets by the kernel of th
 from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic PBC),
 `Lib/Weil/Unramified/HeckeGL.lean`, declarations `New.basicDoubleCoset_eq`,
 `New.mul_inv_mem_localIntGL_iff`, `New.basicCosetRep` and
-`New.basicCosetRep_mem_and_residueKer_eq`. The coset system of transposed representatives
+`New.basicCosetRep_mem_and_residueKer_eq`. The integrality criterion
+`HeckeRing.GLn.forall_mul_inv_apply_mem_range_iff` is adapted from `New.v_mul_inv_le_one_iff` in the
+same file, in the version of <https://github.com/leanprover-community/riemann-hypothesis> (commit
+`bc0e48a9c6`, Apache 2.0, descended from grh-lean). The coset system of transposed representatives
 `HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps` is adapted from the coverage and
 distinctness arguments of `New.heckeFun_basicDoubleCoset_inv` and `New.heckeGL_eq_sum` in the same
 file.
@@ -73,6 +85,95 @@ public section
 open Matrix Module IsLocalRing DoubleCoset TauCeti
 
 namespace HeckeRing.GLn
+
+section LocalRing
+
+variable {R : Type*} [CommRing R] [IsLocalRing R] {ϖ : R} {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Representatives in `GL_ι(K)` for the subspaces of the residue space.** Let `ϖ` be a non-unit
+of a local ring `R` whose image in the field `K` is not zero. Every subspace `U` of `k^ι` is the
+kernel of the reduction of an integral matrix `A` with `A B = ϖ 1` for an integral `B`, and the
+image of `A` is the matrix of some `γ ∈ GL_ι(K)`. -/
+theorem exists_generalLinearGroup_residueKer_eq {K : Type*} [Field K] [Algebra R K]
+    (hϖ : ¬IsUnit ϖ) (h0 : algebraMap R K ϖ ≠ 0)
+    (U : Submodule (ResidueField R) (ι → ResidueField R)) :
+    ∃ (γ : GL ι K) (A B : Matrix ι ι R),
+      A.map (algebraMap R K) = γ ∧ A * B = ϖ • 1 ∧ A.residueKer = U := by
+  obtain ⟨A, B, hAB, hU⟩ := Matrix.exists_mul_eq_smul_one_and_residueKer_eq hϖ U
+  have hdet : (A.map (algebraMap R K)).det ≠ 0 :=
+    (isLeftRegular_det_left_of_mul_eq_smul_one (IsRegular.of_ne_zero h0).left
+      (map_mul_eq_smul_one _ hAB)).ne_zero
+  exact ⟨GeneralLinearGroup.mkOfDetNeZero _ hdet, A, B, rfl, hAB, hU⟩
+
+end LocalRing
+
+section FiniteIndex
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  {K : Type*} [CommRing K] [Algebra R K] {ϖ : R} {π : Kˣ} {a ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- If the image in a nontrivial ring `K` of an integral matrix `A` with zero reduction is
+invertible, and the index type is nonempty, then `R → K` is injective. Otherwise a uniformizer would
+map to a nilpotent, and so would `A`, whose entries it divides. -/
+theorem injective_algebraMap_of_residueKer_eq_top [Nontrivial K] [Nonempty ι] {γ : GL ι K}
+    {A : Matrix ι ι R} (hA : A.map (algebraMap R K) = γ) (hU : A.residueKer = ⊤) :
+    Function.Injective (algebraMap R K) := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have hA0 : A.map (residue R) = 0 := by
+    ext i j
+    have hj : Pi.single j 1 ∈ A.residueKer := hU ▸ Submodule.mem_top
+    simpa using congrFun (mem_residueKer.1 hj) i
+  obtain ⟨C, rfl⟩ := (map_eq_zero_iff_exists_eq_smul (f := residue R)
+    (ker_residue.trans hϖ.maximalIdeal_eq)).1 hA0
+  have hγ : (γ : Matrix ι ι K) = algebraMap R K ϖ • C.map (algebraMap R K) := by
+    rw [← hA]
+    ext i j
+    simp
+  refine IsDiscreteValuationRing.injective_of_not_isNilpotent_map _ hϖ fun ⟨k, hk⟩ ↦
+    (γ ^ k).ne_zero ?_
+  rw [Units.val_pow_eq_pow_val, hγ, smul_pow, hk, zero_smul]
+
+/-- **Integrality of `y γ⁻¹` and the kernel of the reduction.** Let `γ ∈ GL_ι(K)` be the image of an
+integral matrix `A` with `A B = ϖ 1` for an integral `B`. For a matrix `y` over `K`, the matrix
+`y γ⁻¹` is integral exactly when `y` is the image of an integral matrix `Y` whose reduction kills
+the kernel of the reduction of `A`. -/
+theorem forall_mul_inv_apply_mem_range_iff (hϖ : Irreducible ϖ) {γ : GL ι K} {A B : Matrix ι ι R}
+    (hA : A.map (algebraMap R K) = γ) (hAB : A * B = ϖ • 1) (y : Matrix a ι K) :
+    (∀ i j, (y * ((γ⁻¹ : GL ι K) : Matrix ι ι K)) i j ∈ (algebraMap R K).range) ↔
+      ∃ Y : Matrix a ι R, Y.map (algebraMap R K) = y ∧
+        A.residueKer ≤ LinearMap.ker (Y.map (residue R)).mulVecLin := by
+  constructor
+  · intro h
+    choose Z hZ using fun i j ↦ RingHom.mem_range.1 (h i j)
+    have hZ' : (Matrix.of Z).map (algebraMap R K) = y * ((γ⁻¹ : GL ι K) : Matrix ι ι K) :=
+      Matrix.ext hZ
+    refine ⟨Matrix.of Z * A, ?_, (exists_eq_mul_iff_residueKer_le hϖ hAB).1 ⟨_, rfl⟩⟩
+    rw [Matrix.map_mul, hZ', hA, Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+      Matrix.mul_one]
+  · rintro ⟨Y, rfl, hker⟩ i j
+    obtain ⟨Z, rfl⟩ := (exists_eq_mul_iff_residueKer_le hϖ hAB).2 hker
+    rw [Matrix.map_mul, hA, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+      Matrix.mul_one]
+    exact ⟨Z i j, rfl⟩
+
+/-- **An unramified character at a representative.** Let `χ` be a character of `Kˣ` trivial on
+`Rˣ`, and let `γ ∈ GL_ι(K)` be the image of an integral matrix `A` with `A B = ϖ 1` for an integral
+`B`. Then `χ(det γ) = χ(π) ^ d`, where `d` is the dimension of the kernel of the reduction of
+`A`. -/
+theorem map_det_eq_pow_finrank_residueKer {M : Type*} [Monoid M] (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (χ : Kˣ →* M)
+    (hχ : ∀ u : Rˣ, χ (Units.map (algebraMap R K).toMonoidHom u) = 1)
+    {γ : GL ι K} {A B : Matrix ι ι R} (hA : A.map (algebraMap R K) = γ) (hAB : A * B = ϖ • 1) :
+    χ (GeneralLinearGroup.det γ) = χ π ^ finrank (ResidueField R) A.residueKer := by
+  obtain ⟨u, hu⟩ := (associated_det_pow_finrank_residueKer hϖ hAB).symm
+  have hdet : GeneralLinearGroup.det γ =
+      π ^ finrank (ResidueField R) A.residueKer * Units.map (algebraMap R K).toMonoidHom u := by
+    ext
+    rw [GeneralLinearGroup.val_det_apply, ← hA, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← hu]
+    simp [hπ]
+  rw [hdet, map_mul, hχ, mul_one, map_pow]
+
+end FiniteIndex
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {ϖ : R}
@@ -108,19 +209,6 @@ theorem exists_residueKer_minusculeDiagLift_mul_eq (hϖ : Irreducible ϖ) {j : �
   refine exists_residueKer_mul_eq (minusculeDiagLift ϖ n j) ?_
   rw [hW, finrank_residueKer_eq_of_associated_det hϖ
     (minusculeDiagLift_mul_minusculeDiagLiftCompl ϖ n j) (by rw [det_minusculeDiagLift ϖ hj])]
-
-/-- **Representatives for the subspaces of the residue space.** For a uniformizer `ϖ`, every
-subspace `W` of `kⁿ` is the kernel of the reduction of an integral matrix `A` with `A B = ϖ 1` for
-an integral `B`: for `W` of dimension `j`, take `A = diag(ϖ^{(j)}, 1^{(n - j)}) u` with
-`u ∈ GL_n(R)`. -/
-theorem exists_mul_eq_smul_one_and_residueKer_eq (hϖ : Irreducible ϖ)
-    (W : Submodule (ResidueField R) (Fin n → ResidueField R)) :
-    ∃ A B : Matrix (Fin n) (Fin n) R, A * B = ϖ • 1 ∧ A.residueKer = W := by
-  obtain ⟨u, hu⟩ := exists_residueKer_minusculeDiagLift_mul_eq hϖ (W := W) rfl
-  refine ⟨_, ((u⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) *
-    minusculeDiagLiftCompl ϖ n (finrank (ResidueField R) W), ?_, hu⟩
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (u : Matrix (Fin n) (Fin n) R), ← Units.val_mul,
-    mul_inv_cancel, Units.val_one, Matrix.one_mul, minusculeDiagLift_mul_minusculeDiagLiftCompl]
 
 /-- **The double coset `K₀ η_j K₀`.** For `j ≤ n`, an element `g ∈ GL_n(K)` lies in
 `GL_n(R) η_j GL_n(R)` exactly when it is the image of an integral matrix `A` with

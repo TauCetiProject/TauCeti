@@ -58,6 +58,9 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   `f` is.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
   `GL n (A × B) ≃* GL n A × GL n B` and its inverse are continuous.
+* `Matrix.GeneralLinearGroup.continuous_prodEquiv`,
+  `Matrix.GeneralLinearGroup.continuous_prodEquiv_symm`: over commutative rings, Mathlib's
+  isomorphism `GL n (R × S) ≃* GL n R × GL n S` and its inverse are continuous.
 * `Matrix.GeneralLinearGroup.eventually_eq_one_of_retract`: a matrix representation that is a
   retract of one that is eventually trivial on a neighborhood of `1` in `H'` is eventually trivial
   on a neighborhood of `1` in `H`.
@@ -140,6 +143,24 @@ theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq 
     (Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.snd A B)).toMonoidHom)
       (continuous_id.matrix_map continuous_snd))).congr fun w ↦
     Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
+
+/-- Taking the two components of an invertible matrix over a product `R × S` of commutative rings,
+`Matrix.GeneralLinearGroup.prodEquiv`, is continuous for the units topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_prodEquiv {n R S : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [TopologicalSpace R] [CommRing S] [TopologicalSpace S] :
+    Continuous (prodEquiv n R S) :=
+  ((Continuous.generalLinearGroup_map (f := RingHom.fst R S) continuous_fst).prodMk
+    (Continuous.generalLinearGroup_map (f := RingHom.snd R S) continuous_snd)).congr
+    fun m ↦ (prodEquiv_apply n R S m).symm
+
+/-- Assembling an invertible matrix over a product `R × S` of commutative rings from its
+components, the inverse of `Matrix.GeneralLinearGroup.prodEquiv`, is continuous for the units
+topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_prodEquiv_symm {n R S : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [TopologicalSpace R] [CommRing S] [TopologicalSpace S] :
+    Continuous (prodEquiv n R S).symm :=
+  TauCeti.continuous_prodEquivGL_symm.congr fun p ↦ Units.ext <| by
+    ext i j <;> simp
 
 /-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
 `R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,

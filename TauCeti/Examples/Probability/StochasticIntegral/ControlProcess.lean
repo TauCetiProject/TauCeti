@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.SingleJump
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 import TauCeti.Algebra.Order.Group.Indicator
 
@@ -12,9 +13,9 @@ import TauCeti.Algebra.Order.Group.Indicator
 # The control process of a single jump
 
 Let `X` be the deterministic process `x 1_{[r, ∞)}`, with a single jump of height `x` at a time
-`r > ⊥`. Its elementary integral is `(V ●[B] X)_t = 1_{r ≤ t} B (V_r) x`, and the process
-`A = ‖B‖ ‖x‖ 1_{[r, ∞)}` is a control process of `X` (`ContinuousLinearMap.IsControlProcess`), for
-every filtration and measure.
+`r > ⊥`, that is `MeasureTheory.singleJump` at the constant time `r`. Its elementary integral is
+`(V ●[B] X)_t = 1_{r ≤ t} B (V_r) x`, and the process `A = ‖B‖ ‖x‖ 1_{[r, ∞)}` is a control process
+of `X` (`ContinuousLinearMap.IsControlProcess`), for every filtration and measure.
 
 The Stieltjes measure of the path of `A` is `‖B‖ ‖x‖` times the Dirac mass at `r`. If `r < τ`, both
 `A_{τ-}` and the mass of `(⊥, τ)` are `‖B‖ ‖x‖`, and the control inequality is the bound
@@ -34,22 +35,21 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableS
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] {𝓕 : Filtration ι mΩ}
 
-/-- The deterministic process with a single jump, of height `x`, at time `r`. -/
-def singleJump (r : ι) (x : F) (t : ι) (_ : Ω) : F := (Ici r).indicator (fun _ ↦ x) t
-
-omit [OrderBot ι] [NormedSpace ℝ F] in
-/-- The value of a single jump: `x` from time `r` on, and `0` before. -/
-@[simp]
-theorem singleJump_apply (r : ι) (x : F) (t : ι) (ω : Ω) :
-    singleJump r x t ω = (Ici r).indicator (fun _ ↦ x) t :=
-  (rfl)
+omit [OrderBot ι] in
+/-- The path of a process with a single jump at the deterministic time `r` is the step function
+`ξ ω 1_{[r, ∞)}`. -/
+theorem singleJump_coe_apply {H : Type*} [Zero H] (r : ι) (ξ : Ω → H) (t : ι) (ω : Ω) :
+    singleJump (fun _ ↦ (r : WithTop ι)) ξ t ω = (Ici r).indicator (fun _ ↦ ξ ω) t := by
+  classical
+  simp [singleJump_apply, indicator_apply]
 
 /-- The elementary integral against a single jump of height `x` at a time `r > ⊥` is a single jump
 at `r`, of height `B (V r) x`. -/
 theorem integral_singleJump (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G) {r : ι} (hr : ⊥ < r)
     (x : F) (t : ι) (ω : Ω) :
-    (V ●[B] singleJump r x) t ω = (Ici r).indicator (fun _ ↦ B (V r ω) x) t := by
-  rw [SimpleProcess.integral_apply, V.apply_of_ne_bot hr.ne']
+    (V ●[B] singleJump (fun _ ↦ (r : WithTop ι)) fun _ ↦ x) t ω =
+      singleJump (fun _ ↦ (r : WithTop ι)) (fun ω ↦ B (V r ω) x) t ω := by
+  simp only [SimpleProcess.integral_apply, V.apply_of_ne_bot hr.ne', singleJump_coe_apply]
   by_cases ht : r ≤ t
   · rw [indicator_of_mem (mem_Ici.2 ht), map_sum, sum_apply]
     refine Finset.sum_congr rfl fun p hp ↦ ?_
@@ -67,22 +67,30 @@ variable [TopologicalSpace ι] [OrderTopology ι] [CompactIccSpace ι] [Measurab
 /-- Let `X` have a single jump, of height `x`, at a time `r > ⊥`. The process with a single jump at
 `r`, of height `‖B‖ * ‖x‖`, is a control process of `X`. -/
 theorem isControlProcess_singleJump (x : F) {r : ι} (hr : ⊥ < r) (B : E →L[ℝ] F →L[ℝ] G) :
-    B.IsControlProcess (singleJump r x) (singleJump r (‖B‖ * ‖x‖)) 𝓕 P where
-  adapted _ := measurable_const
-  nonneg t _ := indicator_nonneg (fun _ _ ↦ by positivity) t
-  monotone _ := (IsUpperSet.Ici r).monotone_indicator monotoneOn_const fun _ _ ↦ by positivity
-  isRightContinuous _ := (isCadlag_indicator_Ici r _).isRightContinuous
+    B.IsControlProcess (singleJump (fun _ ↦ (r : WithTop ι)) fun _ ↦ x)
+      (singleJump (fun _ ↦ (r : WithTop ι)) fun _ ↦ ‖B‖ * ‖x‖) 𝓕 P where
+  adapted t := by
+    simpa only [funext (singleJump_coe_apply r _ t)] using measurable_const
+  nonneg t ω := by
+    rw [singleJump_coe_apply]
+    exact indicator_nonneg (fun _ _ ↦ by positivity) t
+  monotone ω := by
+    simpa only [singleJump_coe_apply] using
+      (IsUpperSet.Ici r).monotone_indicator monotoneOn_const fun _ _ ↦ by positivity
+  isRightContinuous ω := (isCadlag_singleJump _ _ ω).isRightContinuous
   lintegral_iSup_le V τ _ := by
     rw [Measure.controlNormSq_def]
     refine lintegral_mono fun ω ↦ iSup₂_le fun t ht ↦ ?_
-    rw [integral_singleJump V B hr]
+    rw [integral_singleJump V B hr, singleJump_coe_apply]
     by_cases hrt : r ≤ t
     swap
     · simp [hrt]
     have hrτ : (r : WithTop ι) < τ ω := (WithTop.coe_le_coe.2 hrt).trans_lt ht
-    have h_meas : stieltjesMeasureOfMono (singleJump r (‖B‖ * ‖x‖) · ω) =
-        ENNReal.ofReal (‖B‖ * ‖x‖) • Measure.dirac r :=
-      stieltjesMeasureOfMono_indicator_Ici (fun h ↦ (h ⊥).not_gt hr) (by positivity)
+    have h_meas : stieltjesMeasureOfMono
+        (singleJump (fun _ ↦ (r : WithTop ι)) (fun _ : Ω ↦ ‖B‖ * ‖x‖) · ω) =
+        ENNReal.ofReal (‖B‖ * ‖x‖) • Measure.dirac r := by
+      simp only [singleJump_coe_apply]
+      exact stieltjesMeasureOfMono_indicator_Ici (fun h ↦ (h ⊥).not_gt hr) (by positivity)
     have h_mem : r ∈ {s : ι | ⊥ < s ∧ (s : WithTop ι) < τ ω} := ⟨hr, hrτ⟩
     calc ‖(Ici r).indicator (fun _ ↦ B (V r ω) x) t‖ₑ ^ 2
         ≤ (ENNReal.ofReal (‖B‖ * ‖x‖) * ‖V r ω‖ₑ) ^ 2 := by
