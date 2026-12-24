@@ -161,29 +161,10 @@ theorem comp_broydenUpdate {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 
 the orthogonal complement of `s` and sends `s` to `y`. For `s = 0` the bound is `‖B‖ ≤ ‖B‖`. -/
 theorem norm_broydenUpdate_le (B : E →L[𝕜] F) (s : E) (y : F) :
     ‖broydenUpdate B s y‖ ≤ ‖B‖ + ‖y‖ / ‖s‖ := by
-  rcases eq_or_ne s 0 with rfl | hs
-  · simp
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  -- With `P` the orthogonal projection onto `𝕜 ∙ s`, `P v = c s` and `B₊ v = B (v - P v) + c y`.
-  set c : 𝕜 := ((‖s‖ : 𝕜) ^ 2)⁻¹ * inner 𝕜 s v with hc_def
-  have hP : (𝕜 ∙ s).starProjection v = c • s := by
-    rw [Submodule.starProjection_singleton, div_eq_inv_mul, RCLike.ofReal_pow]
-  have hv : broydenUpdate B s y v = B (((𝕜 ∙ s)ᗮ).starProjection v) + c • y := by
-    rw [broydenUpdate_apply, ← hc_def, Submodule.starProjection_orthogonal_val, hP, map_sub,
-      map_smul, smul_sub]
-    abel
-  have hc : ‖c‖ * ‖s‖ ≤ ‖v‖ := by
-    rw [← norm_smul, ← hP]
-    exact Submodule.norm_starProjection_apply_le _ v
-  have hc' : ‖c‖ ≤ ‖v‖ / ‖s‖ := (le_div_iff₀ (norm_pos_iff.2 hs)).2 hc
-  rw [hv]
-  calc ‖B (((𝕜 ∙ s)ᗮ).starProjection v) + c • y‖ ≤ ‖B‖ * ‖v‖ + ‖v‖ / ‖s‖ * ‖y‖ := by
-        refine norm_add_le_of_le ((B.le_opNorm _).trans ?_) ?_
-        · gcongr
-          exact Submodule.norm_starProjection_apply_le _ v
-        · rw [norm_smul]
-          gcongr
-    _ = (‖B‖ + ‖y‖ / ‖s‖) * ‖v‖ := by ring
+  rw [broydenUpdate_eq_comp_add, ← norm_rankOneDivNormSq (𝕜 := 𝕜) y s]
+  refine (norm_add_le _ _).trans (add_le_add_left ?_ _)
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) (Submodule.starProjection_norm_le _))
 
 /-- **Invertibility of Broyden's update.** For an invertible `B` and a nonzero step `s`, the
 update `B₊` is invertible if and only if `⟪s, B⁻¹ y⟫ ≠ 0`. -/

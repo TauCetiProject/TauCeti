@@ -12,6 +12,7 @@ public import TauCeti.Analysis.NonlinearEquations.Broyden.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Pythagoras
 import TauCeti.Analysis.NonlinearEquations.Broyden.Convergence
 import TauCeti.Analysis.NonlinearEquations.DennisMore
@@ -75,8 +76,7 @@ Hilbert–Schmidt energy, a step `s` and a difference `y`, Broyden's update sati
 removes the part `‖B s‖ / ‖s‖` of `B` along `s`, and adds a rank-one operator of norm
 `‖y‖ / ‖s‖`. -/
 theorem hilbertSchmidtNorm_broydenUpdate_le [InnerProductSpace 𝕜 F] [CompleteSpace E]
-    [CompleteSpace F] {ι : Type*}
-    (B : E →L[𝕜] F) (s : E) (y : F) (b : HilbertBasis ι 𝕜 E)
+    {ι : Type*} (B : E →L[𝕜] F) (s : E) (y : F) (b : HilbertBasis ι 𝕜 E)
     (hB : B.hilbertSchmidtEnergy b ≠ ∞) :
     (broydenUpdate B s y).hilbertSchmidtNorm ≤
       √(B.hilbertSchmidtNorm ^ 2 - (‖B s‖ / ‖s‖) ^ 2) + ‖y‖ / ‖s‖ := by
@@ -104,7 +104,8 @@ private lemma summable_norm_apply_sub_sub_div {G : Type*} [NormedAddCommGroup G]
       ‖x (k + 1) - x k‖ := by
   refine .of_nonneg_of_le (fun k ↦ by positivity) (fun k ↦ ?_)
     (((hsum.add ((summable_nat_add_iff 1).2 hsum)).mul_left (‖L‖ * |γ| / 2)))
-  have h := norm_sub_sub_fderiv_le hf hLip (hball k) (hball (k + 1))
+  have h := norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball hf hLip (hball k)
+    (hball (k + 1))
   refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity) ((L.le_opNorm _).trans ?_)
   calc ‖L‖ * ‖f (x (k + 1)) - f (x k) - f' xStar (x (k + 1) - x k)‖
       ≤ ‖L‖ * (γ / 2 * (‖x k - xStar‖ + ‖x (k + 1) - xStar‖) * ‖x (k + 1) - x k‖) := by
@@ -150,10 +151,8 @@ private lemma tendsto_dennisMore_broydenSeq [FiniteDimensional 𝕜 E] (A : E �
     refine summable_sq_of_le_sqrt_sub_sq_add (a := fun k ↦ (L ∘L (B k - A')).hilbertSchmidtNorm)
       (fun k ↦ ?_) hc (fun k ↦ ?_)
     · rw [abs_of_nonneg (by positivity)]
-      refine div_le_of_le_mul₀ (norm_nonneg _) (hilbertSchmidtNorm_nonneg _) ?_
-      refine ((L ∘L (B k - A')).le_opNorm _).trans ?_
-      gcongr
-      exact norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b)
+      exact ((L ∘L (B k - A')).ratio_le_opNorm _).trans
+        (norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b))
     · rw [hupd]
       exact hilbertSchmidtNorm_broydenUpdate_le _ _ _ b (hilbertSchmidtEnergy_ne_top _ b)
   have hθ := (Real.continuous_sqrt.tendsto 0).comp hθ2.tendsto_atTop_zero
