@@ -42,6 +42,7 @@ metrics of positive scalar curvature on a torus. The harmonic side of that argum
 * `TauCeti.concaveTruncation_le_self`, `TauCeti.min_le_concaveTruncation`,
   `TauCeti.concaveTruncation_pos`: it lies between `min s a` and `s`, so it is positive on `(0, ∞)`
   when `a > 0`.
+* `TauCeti.concaveTruncation_le_right`: for `a < b` it is at most `b`.
 
 ## Implementation notes
 
@@ -212,6 +213,13 @@ theorem min_le_concaveTruncation (a b s : ℝ) : min s a ≤ concaveTruncation a
     linarith
   · rw [min_eq_right hs]
     exact (concaveTruncation_left a b).symm.le.trans (monotone_concaveTruncation a b hs)
+
+/-- For `a < b`, the concave truncation is at most `b`. -/
+theorem concaveTruncation_le_right (hab : a < b) (s : ℝ) : concaveTruncation a b s ≤ b := by
+  rcases le_total s b with hs | hs
+  · exact (concaveTruncation_le_self hab.le s).trans hs
+  · rw [concaveTruncation_of_right_le hab hs]
+    exact concaveTruncation_le_self hab.le b
 
 /-- For `0 < a`, the concave truncation is positive on `(0, ∞)`. -/
 theorem concaveTruncation_pos (ha : 0 < a) (hs : 0 < s) : 0 < concaveTruncation a b s :=
