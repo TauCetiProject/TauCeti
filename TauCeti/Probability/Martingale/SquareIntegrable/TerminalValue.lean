@@ -8,8 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.InnerProduct
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.Probability.Martingale.LpLimit
+import TauCeti.Probability.Martingale.Convergence.Generated
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -100,10 +99,11 @@ theorem inner_eq_integral_inner_toL2 (X Y : SquareIntegrable E P 𝓕) :
 `E[X_∞ | 𝓕_t] = X_t`. -/
 theorem condExp_toL2 [IsFiniteMeasure P] (X : SquareIntegrable E P 𝓕) (t : ι) :
     P[toL2 E P 𝓕 X | 𝓕 t] =ᵐ[P] X t := by
-  refine (X.isSquareIntegrable.martingale.ae_eq_condExp_of_tendsto_eLpNorm_one ?_ t).symm
-  refine TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two <|
-    ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 X.tendsto_evalL2).congr fun s ↦ ?_
-  exact eLpNorm_congr_ae ((coeFn_evalL2 s X).sub .rfl)
+  have hlim : Tendsto (fun s ↦ eLpNorm (X s - (toL2 E P 𝓕 X : Ω → E)) 2 P) atTop (𝓝 0) :=
+    ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 X.tendsto_evalL2).congr fun s ↦
+      eLpNorm_congr_ae ((coeFn_evalL2 s X).sub .rfl)
+  exact ((X.isSquareIntegrable.martingale.martingaleOnCover.isRelativeCondExp_of_tendsto_eLpNorm
+    one_le_two hlim t).ae_eq_condExp ((Lp.memLp _).integrable one_le_two)).symm
 
 /-- The terminal value of a square-integrable martingale is measurable for `⨆ t, 𝓕_t`. -/
 theorem aestronglyMeasurable_toL2 (X : SquareIntegrable E P 𝓕) :
