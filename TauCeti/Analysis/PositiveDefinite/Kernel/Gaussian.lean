@@ -109,6 +109,29 @@ theorem gaussianKernel_le_one (σ : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
   rw [gaussianKernel_eq_exp_neg_mul, Real.exp_le_one_iff, neg_nonpos]
   positivity
 
+/-- The Gaussian kernel depends on the bandwidth `σ` only through `σ²`. -/
+@[simp]
+theorem gaussianKernel_neg (σ : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
+    gaussianKernel (-σ) x y = gaussianKernel σ x y := by
+  simp [gaussianKernel_def]
+
+/-- At bandwidth `0` the formula of the Gaussian kernel gives the constant kernel `1`, since
+`-‖x - y‖² / 0 = 0` in Lean's division. -/
+@[simp]
+theorem gaussianKernel_zero (x y : EuclideanSpace ℝ (Fin d)) : gaussianKernel 0 x y = 1 := by
+  simp [gaussianKernel_def]
+
+/-- The Gaussian kernel takes the value `1` exactly on the diagonal, or everywhere when
+`σ = 0`. -/
+theorem gaussianKernel_eq_one_iff {σ : ℝ} {x y : EuclideanSpace ℝ (Fin d)} :
+    gaussianKernel σ x y = 1 ↔ σ = 0 ∨ x = y := by
+  simp [gaussianKernel_eq_exp_neg_mul, sub_eq_zero]
+
+/-- Off the diagonal, the Gaussian kernel with `σ ≠ 0` is less than `1`. -/
+theorem gaussianKernel_lt_one {σ : ℝ} (hσ : σ ≠ 0) {x y : EuclideanSpace ℝ (Fin d)}
+    (hxy : x ≠ y) : gaussianKernel σ x y < 1 :=
+  (gaussianKernel_le_one σ x y).lt_of_ne fun h ↦ (gaussianKernel_eq_one_iff.1 h).elim hσ hxy
+
 /-- The Gaussian kernel is jointly continuous. -/
 theorem continuous_gaussianKernel (σ : ℝ) :
     Continuous fun p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) ↦
