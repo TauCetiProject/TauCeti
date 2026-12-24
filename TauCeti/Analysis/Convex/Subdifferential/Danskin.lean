@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Convex.DirectionalDerivative
 
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.DualHull
-import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Convex.Subdifferential.Bounded
 import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
 import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Topology.Semicontinuity.CompactInfimum
 
 /-!
 # Danskin's theorem
@@ -36,6 +37,7 @@ product space also for the inner product.
 
 ## Main results
 
+* `IsCompact.convexOn_iSup`: the maximum of a compact family of convex functions is convex.
 * `IsCompact.isGreatest_dirDeriv_iSup`: the directional derivative of the maximum is the largest
   directional derivative over the active indices.
 * `IsCompact.isGreatest_dirDeriv_iSup_fderiv` and `IsCompact.isGreatest_dirDeriv_iSup_gradient`:
@@ -46,8 +48,9 @@ product space also for the inner product.
 * `IsCompact.subdifferential_topDualPairing_flip_iSup_eq_convexHull` and
   `IsCompact.subdifferential_iSup_eq_convexHull`: **Danskin's theorem**, for derivatives and for
   gradients.
-* `IsCompact.hasGradientAt_iSup`: if all active functions have the same gradient at `x`, then this
-  is the gradient of the maximum at `x`.
+* `IsCompact.hasFDerivAt_iSup` and `IsCompact.hasGradientAt_iSup`: if all active functions have the
+  same derivative, or gradient, at `x`, then this is the derivative, or gradient, of the maximum
+  at `x`.
 
 Bounds for the Fréchet superdifferential of an infimum of a family that is not convex are in
 `TauCeti.Analysis.Calculus.FrechetSubdifferential.Danskin`.
@@ -70,20 +73,22 @@ namespace IsCompact
 
 variable {E T : Type*} [TopologicalSpace T] {K : Set T} {φ : E → T → ℝ}
 
-/-- Each member of an upper semicontinuous family on a compact set is at most the supremum. -/
-private theorem le_iSup_of_mem (hK : IsCompact K) (hφ : ∀ y, UpperSemicontinuousOn (φ y) K)
-    (y : E) {t : T} (ht : t ∈ K) : φ y t ≤ ⨆ s : K, φ y s :=
-  le_ciSup_set ((hφ y).bddAbove_of_isCompact hK) ht
-
-/-- The supremum of an upper semicontinuous family on a nonempty compact set is attained. -/
-private theorem exists_mem_eq_iSup (hK : IsCompact K) (hne : K.Nonempty)
-    (hφ : ∀ y, UpperSemicontinuousOn (φ y) K) (y : E) : ∃ t ∈ K, φ y t = ⨆ s : K, φ y s := by
-  obtain ⟨t, ht, hmax⟩ := (hφ y).exists_isMaxOn hne hK
-  exact ⟨t, ht, (hmax.iSup_eq ht).symm⟩
-
 section VectorSpace
 
 variable [AddCommGroup E] [Module ℝ E]
+
+/-- **A pointwise maximum of convex functions is convex.** Let `K` be a nonempty compact set, let
+`φ (·) t` be convex on `s` for every `t ∈ K`, and let `φ y (·)` be upper semicontinuous on `K` for
+every `y ∈ s`. Then `f y = ⨆ t : K, φ y t` is convex on `s`. -/
+theorem convexOn_iSup {s : Set E} (hK : IsCompact K) (hne : K.Nonempty)
+    (hconv : ∀ t ∈ K, ConvexOn ℝ s (φ · t)) (hφ : ∀ y ∈ s, UpperSemicontinuousOn (φ y) K) :
+    ConvexOn ℝ s fun y ↦ ⨆ t : K, φ y t := by
+  have : Nonempty K := hne.to_subtype
+  refine ⟨(hconv _ hne.some_mem).1, fun y hy z hz a b ha hb hab ↦ ciSup_le fun t ↦ ?_⟩
+  refine ((hconv t t.property).2 hy hz ha hb hab).trans ?_
+  gcongr
+  · exact (hφ y hy).le_iSup_of_mem hK t.property
+  · exact (hφ z hz).le_iSup_of_mem hK t.property
 
 /-- For every pairing, a subgradient at `x` of a member of the family that is active at `x` is a
 subgradient of the supremum at `x`. -/
@@ -94,7 +99,7 @@ private theorem subdifferential_subset_subdifferential_iSup {F : Type*} [AddComm
     subdifferential B (fun y ↦ (φ y t : EReal)) x ⊆
       subdifferential B (fun y ↦ ((⨆ s : K, φ y s : ℝ) : EReal)) x :=
   subdifferential_subset_subdifferential_of_le B
-    (fun y ↦ EReal.coe_le_coe_iff.2 (hK.le_iSup_of_mem hφ y ht)) (EReal.coe_le_coe_iff.2 hact.ge)
+    (fun y ↦ EReal.coe_le_coe_iff.2 ((hφ y).le_iSup_of_mem hK ht)) (EReal.coe_le_coe_iff.2 hact.ge)
 
 /-- If the maximum `f` of a compact family satisfies `f x + s * c ≤ f (x + s • d)` for all `s > 0`,
 then so does a single member of the family, with `f x` on the left. -/
@@ -107,14 +112,11 @@ private theorem exists_forall_iSup_add_mul_le (hK : IsCompact K) (hne : K.Nonemp
   have hmono {t : T} (ht : t ∈ K) {s s' : ℝ} (hs : 0 < s) (hss' : s ≤ s')
       (h : M + s * c ≤ φ (x + s • d) t) : M + s' * c ≤ φ (x + s' • d) t := by
     have hs' : 0 < s' := hs.trans_le hss'
-    have hle : φ x t ≤ M := hK.le_iSup_of_mem hφ x ht
-    have hcv := (hconv t ht).2 (mem_univ x) (mem_univ (x + s' • d))
-      (sub_nonneg.2 ((div_le_one hs').2 hss')) (div_pos hs hs').le (sub_add_cancel 1 (s / s'))
-    have hpt : (1 - s / s') • x + (s / s') • (x + s' • d) = x + s • d := by
-      rw [smul_add, smul_smul, div_mul_cancel₀ s hs'.ne']
-      module
-    rw [hpt, smul_eq_mul, smul_eq_mul] at hcv
-    have hw := mul_le_mul_of_nonneg_left hle (sub_nonneg.2 ((div_le_one hs').2 hss'))
+    have hle : φ x t ≤ M := (hφ x).le_iSup_of_mem hK ht
+    have hcv := EReal.coe_le_coe_iff.1 <|
+      (hconv t ht).convex_epigraph_coe.apply_add_smul_le_of_convex_epigraph
+        (f := fun y ↦ (φ y t : EReal)) (d := d) (c := φ (x + s' • d) t)
+        (EReal.coe_le_coe_iff.2 hle) le_rfl hs.le hss'
     refine le_of_mul_le_mul_left ?_ (div_pos hs hs')
     have hsc : s / s' * (s' * c) = s * c := by rw [← mul_assoc, div_mul_cancel₀ s hs'.ne']
     linarith
@@ -132,7 +134,7 @@ private theorem exists_forall_iSup_add_mul_le (hK : IsCompact K) (hne : K.Nonemp
     obtain ⟨s, hs, -⟩ := hu t ht
     exact ⟨s, hs⟩
   obtain ⟨s₀, -, hmin⟩ := u.exists_min_image (fun s ↦ (s : ℝ)) hune
-  obtain ⟨t, ht, hmax⟩ := hK.exists_mem_eq_iSup hne hφ (x + (s₀ : ℝ) • d)
+  obtain ⟨t, ht, hmax⟩ := (hφ (x + (s₀ : ℝ) • d)).exists_mem_eq_iSup hK hne
   obtain ⟨s, hs, hlt⟩ := hu t ht
   have h := hmono ht s₀.property (hmin s hs) (hmax.symm ▸ hc s₀ s₀.property)
   linarith
@@ -155,14 +157,14 @@ theorem isGreatest_dirDeriv_iSup (hK : IsCompact K) (hne : K.Nonempty)
   have hupper : ∀ t ∈ {t | t ∈ K ∧ φ x t = f x},
       dirDeriv (fun y ↦ (φ y t : EReal)) x d ≤ dirDeriv (fun y ↦ (f y : EReal)) x d :=
     fun t ht ↦ dirDeriv_le_dirDeriv_of_le
-      (fun y ↦ EReal.coe_le_coe_iff.2 (hK.le_iSup_of_mem hφ y ht.1))
+      (fun y ↦ EReal.coe_le_coe_iff.2 ((hφ y).le_iSup_of_mem hK ht.1))
       (EReal.coe_le_coe_iff.2 ht.2.ge)
   suffices h : ∃ t ∈ {t | t ∈ K ∧ φ x t = f x},
       dirDeriv (fun y ↦ (f y : EReal)) x d ≤ dirDeriv (fun y ↦ (φ y t : EReal)) x d by
     obtain ⟨t, ht, hle⟩ := h
     exact ⟨⟨t, ht, (hupper t ht).antisymm hle⟩, forall_mem_image.2 hupper⟩
   rcases eq_or_ne (dirDeriv (fun y ↦ (f y : EReal)) x d) ⊥ with hbot | hbot
-  · obtain ⟨t, ht⟩ := hK.exists_mem_eq_iSup hne hφ x
+  · obtain ⟨t, ht⟩ := (hφ x).exists_mem_eq_iSup hK hne
     exact ⟨t, ht, hbot ▸ bot_le⟩
   have htop : dirDeriv (fun y ↦ (f y : EReal)) x d ≠ ⊤ :=
     ne_top_of_le_ne_top (EReal.coe_ne_top _) ((dirDeriv_le one_pos).trans_eq (hquot f 1))
@@ -176,15 +178,17 @@ theorem isGreatest_dirDeriv_iSup (hK : IsCompact K) (hne : K.Nonempty)
       linarith
   -- It is active, as convexity along the segment from `x` to `x + d` shows when `s ↓ 0`.
   have hact : φ x t = f x := by
-    refine (hK.le_iSup_of_mem hφ x ht).antisymm ?_
+    refine ((hφ x).le_iSup_of_mem hK ht).antisymm ?_
     have hlim (a b : ℝ) : Tendsto (fun s : ℝ ↦ a + s * b) (𝓝[>] 0) (𝓝 a) :=
       ((by fun_prop : Continuous fun s : ℝ ↦ a + s * b).tendsto' 0 a (by simp)).mono_left
         nhdsWithin_le_nhds
     refine le_of_tendsto_of_tendsto (hlim (f x) c) (hlim (φ x t) (φ (x + d) t - φ x t)) ?_
     filter_upwards [Ioo_mem_nhdsGT (zero_lt_one (α := ℝ))] with s hs
-    have hcv := (hconv t ht).2 (mem_univ x) (mem_univ (x + d)) (sub_nonneg.2 hs.2.le) hs.1.le
-      (sub_add_cancel 1 s)
-    rw [show (1 - s) • x + s • (x + d) = x + s • d by module, smul_eq_mul, smul_eq_mul] at hcv
+    have hcv := EReal.coe_le_coe_iff.1 <|
+      (hconv t ht).convex_epigraph_coe.apply_add_smul_le_of_convex_epigraph
+        (f := fun y ↦ (φ y t : EReal)) (x := x) (d := d) (t := 1) (c := φ (x + d) t)
+        le_rfl (by simp) hs.1.le hs.2.le
+    rw [div_one] at hcv
     linarith [hle s hs.1]
   refine ⟨t, ⟨ht, hact⟩, hc.trans_le (le_dirDeriv_iff.2 fun s hs ↦ ?_)⟩
   rw [hquot (φ · t), EReal.coe_le_coe_iff, le_inv_mul_iff₀ hs, hact]
@@ -241,7 +245,7 @@ private theorem isCompact_iUnion_subdifferential (hK : IsCompact K)
       rw [show φ x t = f x from hact] at h
       exact ⟨(u, ⟨t, ht⟩), h, rfl⟩
     · rintro ⟨⟨u, t⟩, h, rfl⟩
-      have hact : φ x t = f x := (hK.le_iSup_of_mem hφ x t.property).antisymm
+      have hact : φ x t = f x := ((hφ x).le_iSup_of_mem hK t.property).antisymm
         (by simpa only [sub_self, map_zero, add_zero] using h x)
       exact ⟨t, ⟨t.property, hact⟩, fun y ↦ hact.symm ▸ h y⟩
   · -- Every member of the union is a subgradient of the maximum.
@@ -348,22 +352,16 @@ theorem subdifferential_iSup_eq_convexHull (hK : IsCompact K) (hne : K.Nonempty)
     (fun _ ↦ EReal.coe_ne_bot _) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
     (by simpa only [EReal.toReal_coe] using (hd t ht.1 ht.2).hasGradientAt)
 
-/-- **The gradient of a maximum whose active functions share a gradient.** In the situation of
-`IsCompact.subdifferential_iSup_eq_convexHull`, if every `φ (·) t` with `t ∈ K` and `φ x t = f x`
-has the gradient `g` at `x`, for instance because there is only one such `t`, then
-`f y = ⨆ t : K, φ y t` has the gradient `g` at `x`. -/
-theorem hasGradientAt_iSup (hK : IsCompact K) (hne : K.Nonempty)
+/-- The inner product space case of `IsCompact.hasFDerivAt_iSup`, from which the general case
+follows by a linear change of variables. -/
+private theorem hasGradientAt_iSup_of_forall (hK : IsCompact K) (hne : K.Nonempty)
     (hconv : ∀ t ∈ K, ConvexOn ℝ univ (φ · t)) (hφ : ∀ y, UpperSemicontinuousOn (φ y) K) {x g : E}
     (hg : ∀ t ∈ K, φ x t = ⨆ s : K, φ x s → HasGradientAt (φ · t) g x) :
     HasGradientAt (fun y ↦ ⨆ t : K, φ y t) g x := by
-  have : Nonempty K := hne.to_subtype
-  have hf : ConvexOn ℝ univ fun y ↦ ⨆ t : K, φ y t :=
-    uniformConvexOn_zero.1 (uniformConvexOn_ciSup
-      (fun t : K ↦ uniformConvexOn_zero.2 (hconv t t.property))
-      fun y _ ↦ image_eq_range (φ y) K ▸ (hφ y).bddAbove_of_isCompact hK)
+  have hf := hK.convexOn_iSup hne hconv fun y _ ↦ hφ y
   have hsub : subdifferential (innerₗ E) (fun y ↦ ((⨆ t : K, φ y t : ℝ) : EReal)) x = {g} := by
     have himg : (fun t ↦ gradient (φ · t) x) '' {t | t ∈ K ∧ φ x t = ⨆ s : K, φ x s} = {g} := by
-      obtain ⟨t, ht⟩ := hK.exists_mem_eq_iSup hne hφ x
+      obtain ⟨t, ht⟩ := (hφ x).exists_mem_eq_iSup hK hne
       refine eq_singleton_iff_unique_mem.2 ⟨⟨t, ht, (hg t ht.1 ht.2).gradient⟩, ?_⟩
       exact forall_mem_image.2 fun t ht ↦ (hg t ht.1 ht.2).gradient
     rw [hK.subdifferential_iSup_eq_convexHull hne hconv hφ
@@ -374,5 +372,43 @@ theorem hasGradientAt_iSup (hK : IsCompact K) (hne : K.Nonempty)
     (hsub ▸ mem_singleton g) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _) hdiff
 
 end InnerProduct
+
+section Differentiability
+
+/-- **The derivative of a maximum whose active functions share a derivative.** In the situation of
+`IsCompact.subdifferential_topDualPairing_flip_iSup_eq_convexHull`, if every `φ (·) t` with `t ∈ K`
+and `φ x t = f x` has the derivative `f'` at `x`, for instance because there is only one such `t`,
+then `f y = ⨆ t : K, φ y t` has the derivative `f'` at `x`. -/
+theorem hasFDerivAt_iSup [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    (hK : IsCompact K) (hne : K.Nonempty) (hconv : ∀ t ∈ K, ConvexOn ℝ univ (φ · t))
+    (hφ : ∀ y, UpperSemicontinuousOn (φ y) K) {x : E} {f' : StrongDual ℝ E}
+    (hd : ∀ t ∈ K, φ x t = ⨆ s : K, φ x s → HasFDerivAt (φ · t) f' x) :
+    HasFDerivAt (fun y ↦ ⨆ t : K, φ y t) f' x := by
+  -- Transport the family to Euclidean space, where the subdifferential of the maximum at a point
+  -- is a singleton and Rockafellar's criterion applies.
+  let e := toEuclidean (E := E)
+  obtain ⟨x, rfl⟩ := e.symm.surjective x
+  refine e.symm.comp_right_hasFDerivAt_iff.1 ?_
+  have h := hK.hasGradientAt_iSup_of_forall (φ := fun y ↦ φ (e.symm y)) (x := x)
+    (g := (InnerProductSpace.toDual ℝ _).symm (f'.comp e.symm.toContinuousLinearMap)) hne
+    (fun t ht ↦ (hconv t ht).comp_linearMap e.symm.toLinearMap) (fun y ↦ hφ (e.symm y))
+    fun t ht hact ↦ by
+      rw [hasGradientAt_iff_hasFDerivAt, LinearIsometryEquiv.apply_symm_apply]
+      exact e.symm.comp_right_hasFDerivAt_iff.2 (hd t ht hact)
+  rwa [hasGradientAt_iff_hasFDerivAt, LinearIsometryEquiv.apply_symm_apply] at h
+
+/-- **The gradient of a maximum whose active functions share a gradient.** In the situation of
+`IsCompact.subdifferential_iSup_eq_convexHull`, if every `φ (·) t` with `t ∈ K` and `φ x t = f x`
+has the gradient `g` at `x`, for instance because there is only one such `t`, then
+`f y = ⨆ t : K, φ y t` has the gradient `g` at `x`. -/
+theorem hasGradientAt_iSup [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    (hK : IsCompact K) (hne : K.Nonempty) (hconv : ∀ t ∈ K, ConvexOn ℝ univ (φ · t))
+    (hφ : ∀ y, UpperSemicontinuousOn (φ y) K) {x g : E}
+    (hg : ∀ t ∈ K, φ x t = ⨆ s : K, φ x s → HasGradientAt (φ · t) g x) :
+    HasGradientAt (fun y ↦ ⨆ t : K, φ y t) g x :=
+  hasGradientAt_iff_hasFDerivAt.2 <| hK.hasFDerivAt_iSup hne hconv hφ fun t ht hact ↦
+    (hg t ht hact).hasFDerivAt
+
+end Differentiability
 
 end IsCompact
