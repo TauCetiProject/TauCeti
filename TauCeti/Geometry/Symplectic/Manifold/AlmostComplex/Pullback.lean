@@ -63,8 +63,7 @@ family of almost complex structures on a mapping torus has to reach after one tu
   `TauCeti.ContMDiffAlmostComplexStructure.pullback_neg`: regularity downgrade and negation.
 * The corresponding `TauCeti.SmoothAlmostComplexStructure` theorems are the infinite-order
   specializations of these results.
-* `TauCeti.SmoothAlmostComplexStructure.pullback_neg` shows that smooth pullback commutes with
-  negation.
+* `Diffeomorph.pullback_neg` shows that smooth pullback commutes with negation.
 * `TauCeti.SmoothAlmostComplexStructure.pullback_mul`,
   `TauCeti.SmoothAlmostComplexStructure.pullback_one`: pullback is a right action of the group of
   self-diffeomorphisms.
@@ -330,7 +329,7 @@ theorem pullback_apply (x : M) (v : TangentSpace I x) :
 
 /-- Negating a smooth almost complex structure commutes with pullback. -/
 @[simp]
-theorem pullback_neg : pullback h (-J) = -pullback h J := by
+theorem _root_.Diffeomorph.pullback_neg : pullback h (-J) = -pullback h J := by
   ext x v
   simp only [pullback_apply, neg_apply, map_neg]
 

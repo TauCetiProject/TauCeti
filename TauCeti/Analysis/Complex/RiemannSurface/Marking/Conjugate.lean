@@ -108,7 +108,7 @@ theorem pullbackComplexStructure_precompReversing [IsManifold I ∞ S] [IsManifo
   delta precompReversing
   rw [Diffeomorph.toRestrictScalarsSelfModel_ofRestrictScalarsSelfModel,
     pullback_trans, pullback_trans, Conjugate.pullback_toConjDiffeomorph_ofComplexManifold,
-    SmoothAlmostComplexStructure.pullback_neg, SmoothAlmostComplexStructure.pullback_neg]
+    Diffeomorph.pullback_neg, φ.pullback_neg _]
 
 /-- A common orientation-reversing change of reference preserves smooth marked equivalence. -/
 theorem Equivalent.precompReversing {X Y : MarkedRiemannSurface.{v} o} (h : X.Equivalent Y)
@@ -122,7 +122,7 @@ theorem Equivalent.precompReversing {X Y : MarkedRiemannSurface.{v} o} (h : X.Eq
       ofComplexManifold ℂ (Conjugate X.carrier) := by
     dsimp only [e, cY]
     rw [pullback_trans, pullback_trans, Conjugate.pullback_toConjDiffeomorph_ofComplexManifold,
-      SmoothAlmostComplexStructure.pullback_neg,
+      Diffeomorph.pullback_neg,
       Diffeomorph.pullback_ofComplexManifold_restrictScalarsSelf]
     exact pullback_symm_eq_of_pullback_eq Conjugate.pullback_toConjDiffeomorph_ofComplexManifold
   rw [equivalent_iff]
@@ -204,7 +204,7 @@ theorem _root_.Diffeomorph.changeReferenceReversing_changeReferenceReversing
     have hcc : pullback (c.trans c') (ofComplexManifold ℂ (Conjugate (Conjugate X.carrier))) =
         ofComplexManifold ℂ X.carrier := by
       simp only [c, c', pullback_trans, Conjugate.pullback_toConjDiffeomorph_ofComplexManifold,
-        SmoothAlmostComplexStructure.pullback_neg, SmoothAlmostComplexStructure.neg_neg]
+        Diffeomorph.pullback_neg, SmoothAlmostComplexStructure.neg_neg]
     symm
     apply Quotient.sound
     refine setoid_r_iff.mpr (equivalent_iff.mpr ⟨(c.trans c').ofComplexStructurePullback hcc, ?_⟩)
