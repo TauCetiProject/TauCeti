@@ -5,17 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Function.Jacobian
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
-import TauCeti.RingTheory.Norm.RCLike
 
 /-!
 # The coordinate measure and the invariant measure on self-adjoint matrices
@@ -40,11 +37,6 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 
 ## Main declarations
 
-* `Matrix.abs_det_selfAdjointConjugate`: the real-linear congruence `X ↦ C * X * Cᴴ` has
-  determinant of absolute value `‖det C‖ ^ (2 + d (m - 1))`, for `𝕜 = ℝ` and `𝕜 = ℂ` at once.
-* `Matrix.re_det_coe_selfAdjointConjugate_apply`: it multiplies the determinant by `‖det C‖ ^ 2`.
-* `MeasureTheory.lintegral_comp_selfAdjointConjugate`: the congruence change of variables for every
-  additive Haar measure, over `ℝ` and `ℂ` at once.
 * `TauCeti.SelfAdjointMatrix.coordVolume`, `TauCeti.SelfAdjointMatrix.coordVolume_real`,
   `TauCeti.SelfAdjointMatrix.coordVolume_complex`: the coordinate measure.
 * `TauCeti.SelfAdjointMatrix.lintegral_comp_selfAdjointConjugate_coordVolume`: the congruence
@@ -53,12 +45,8 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
   `TauCeti.SelfAdjointMatrix.map_selfAdjointConjugate_invMeasure`: the invariant measure of the
   cone and its invariance under congruence.
 
-## Provenance
-
-`MeasureTheory.lintegral_comp_selfAdjointConjugate` generalises from `ℂ` to `RCLike` a statement
-adapted from `New.lintegral_eq_det_mul_comp_congruence` in
-`src/Lib/DiscreteSeries/Haar/GramCoordinates.lean` of grh-lean
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+The determinant of the congruence and its change of variables for a general additive Haar measure
+are in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence`.
 
 ## References
 
@@ -75,98 +63,6 @@ noncomputable section
 
 open MeasureTheory Module
 open scoped ENNReal ComplexOrder TauCeti.SelfAdjointMatrix
-
-namespace Matrix
-
-variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
-
-/-- **The determinant of the congruence on self-adjoint matrices**, over `ℝ` and `ℂ` at once:
-the real-linear map `X ↦ C * X * Cᴴ` has determinant of absolute value
-`‖det C‖ ^ (2 + d (m - 1))`, where `d = finrank ℝ 𝕜`. This is `|det C| ^ (m + 1)` over `ℝ` and
-`|det C| ^ (2 m)` over `ℂ`. -/
-theorem abs_det_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜) :
-    |LinearMap.det (selfAdjointConjugate ℝ C)| = ‖C.det‖ ^ (2 + finrank ℝ 𝕜 * (m - 1)) := by
-  rcases m with _ | m
-  · rw [LinearMap.det_eq_one_of_subsingleton, det_fin_zero, abs_one, norm_one, one_pow]
-  obtain h | h := RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜)
-  · -- Over `ℝ`: transport the congruence to the real symmetric matrices.
-    have hd : finrank ℝ 𝕜 = 1 := by
-      rw [(RCLike.realLinearIsometryEquiv h).toLinearEquiv.finrank_eq, finrank_self]
-    -- When `I = 0`, the real part `RCLike.re` is the ring isomorphism `RCLike.realRingEquiv h`.
-    have hre : ⇑(RCLike.realRingEquiv h : 𝕜 →+* ℝ) = RCLike.re := rfl
-    have hmul (M N : Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜) :
-        (M * N).map RCLike.re = M.map RCLike.re * N.map RCLike.re := by
-      rw [← hre]
-      exact Matrix.map_mul
-    have hct : Cᴴ.map RCLike.re = (C.map RCLike.re)ᵀ := by
-      ext i j
-      simp [RCLike.star_def, RCLike.conj_re]
-    have hconj : (selfAdjointRealEquiv (ι := Fin (m + 1)) h).toLinearMap ∘ₗ
-        selfAdjointConjugate ℝ C ∘ₗ (selfAdjointRealEquiv (ι := Fin (m + 1)) h).symm.toLinearMap =
-          symmetricCongruenceLinearMap (C.map RCLike.re) := by
-      refine LinearMap.ext fun B ↦ Subtype.ext ?_
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.coe_toLinearMap, coe_selfAdjointRealEquiv_apply, coe_selfAdjointConjugate_apply,
-        coe_symmetricCongruenceLinearMap_apply, hmul, hmul, hct,
-        ← coe_selfAdjointRealEquiv_apply h, LinearEquiv.apply_symm_apply]
-    have hdet : (C.map RCLike.re).det = RCLike.re C.det := by
-      rw [← hre]
-      exact (RingHom.map_det _ C).symm
-    have hnorm : |RCLike.re C.det| = ‖C.det‖ := by
-      -- The real part is the isometry `RCLike.realLinearIsometryEquiv h`, by `hre`.
-      rw [← Real.norm_eq_abs]
-      exact (RCLike.realLinearIsometryEquiv h).norm_map C.det
-    rw [← LinearMap.det_conj _ (selfAdjointRealEquiv h), hconj, det_symmetricCongruenceLinearMap,
-      hdet, abs_pow, hnorm, hd]
-    congr 1
-    omega
-  · -- Over `ℂ`: the congruence determinant is a power of the norm of `det C`.
-    have hI : (RCLike.I : 𝕜) ≠ 0 := fun h0 ↦ by simp [h0] at h
-    have hd : finrank ℝ 𝕜 = 2 := by
-      rw [(RCLike.complexLinearIsometryEquiv h).toLinearEquiv.finrank_eq,
-        Complex.finrank_real_complex]
-    have hfix (c : 𝕜) (hc : IsSelfAdjoint c) : c ∈ Set.range (algebraMap ℝ 𝕜) :=
-      ⟨RCLike.re c, RCLike.conj_eq_iff_re.1 hc.star_eq⟩
-    have ht : ((Units.mk0 _ hI : 𝕜ˣ) : 𝕜) ∈ skewAdjoint 𝕜 := by
-      rw [skewAdjoint.mem_iff, Units.val_mk0, RCLike.star_def, RCLike.conj_I]
-    rw [det_selfAdjointConjugate hfix ht, abs_pow, TauCeti.RCLike.abs_algebraNorm_eq_norm_pow, hd,
-      ← pow_mul, Fintype.card_fin]
-    congr 1
-    omega
-
-/-- Congruence by `C` multiplies the (real) determinant of a self-adjoint matrix by
-`‖det C‖ ^ 2`. -/
-theorem re_det_coe_selfAdjointConjugate_apply {n : Type*} [Fintype n] [DecidableEq n]
-    (C : Matrix n n 𝕜) (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
-    RCLike.re (selfAdjointConjugate ℝ C X : Matrix n n 𝕜).det =
-      ‖C.det‖ ^ 2 * RCLike.re (X : Matrix n n 𝕜).det := by
-  rw [coe_selfAdjointConjugate_apply, det_mul, det_mul, det_conjTranspose, mul_right_comm,
-    RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.re_ofReal_mul]
-
-end Matrix
-
-namespace MeasureTheory
-
-variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {p : ℕ}
-
-/-- **Change of variables for the congruence of self-adjoint matrices**: for an invertible matrix
-`C` over `𝕜` and an additive Haar measure `μ` on the self-adjoint matrices of size `p`, the
-substitution `T ↦ C * T * Cᴴ` has the real Jacobian `|det C| ^ (2 + d (p - 1))`, with
-`d = finrank ℝ 𝕜`: that is, `d(C T Cᴴ) = |det C| ^ (2 + d (p - 1)) dT`, so
-`∫⁻ g (C T Cᴴ) dT = |det C| ^ (-(2 + d (p - 1))) ∫⁻ g dT`. -/
-theorem lintegral_comp_selfAdjointConjugate
-    (μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜))) [μ.IsAddHaarMeasure]
-    {C : Matrix (Fin p) (Fin p) 𝕜} (hC : C.det ≠ 0)
-    (g : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜) → ℝ≥0∞) :
-    ∫⁻ T, g (Matrix.selfAdjointConjugate ℝ C T) ∂μ =
-      ENNReal.ofReal ((‖C.det‖ ^ (2 + finrank ℝ 𝕜 * (p - 1)))⁻¹) * ∫⁻ T, g T ∂μ := by
-  have habs := Matrix.abs_det_selfAdjointConjugate C
-  have hne : LinearMap.det (Matrix.selfAdjointConjugate ℝ C) ≠ 0 := by
-    rw [← abs_ne_zero, habs]
-    exact pow_ne_zero _ (norm_ne_zero_iff.2 hC)
-  rw [lintegral_comp_linearMap μ hne g, abs_inv, habs]
-
-end MeasureTheory
 
 namespace TauCeti.SelfAdjointMatrix
 

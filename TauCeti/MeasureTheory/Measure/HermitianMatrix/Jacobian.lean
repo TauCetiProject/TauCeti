@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
-import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
+import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 
 /-!
 # Lebesgue Jacobians on complex and Hermitian matrices
@@ -36,7 +36,7 @@ the entries on and above the diagonal.
 
 The first is the case `𝕜 = ℂ` of the change of variables
 `MeasureTheory.lintegral_comp_selfAdjointConjugate` in
-`TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume`. For the second, the real trace form
+`TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence`. For the second, the real trace form
 `Re tr(Xᴴ Y)` is the dot product of the real coordinates of the entries, and for Hermitian `S`,
 `S'`, `T`, `T'` it gives `⟪i S + T, i S' + T'⟫ = ⟪S, S'⟫ + ⟪T, T'⟫`, since `tr(S T')` is real.
 So `(S, T) ↦ i S + T` carries a product of orthonormal bases of the Hermitian matrices to a
