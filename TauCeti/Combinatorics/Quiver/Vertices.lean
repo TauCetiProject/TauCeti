@@ -21,7 +21,9 @@ list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`; 
 vertex lies on `p.comp q` (`Quiver.Path.junction_mem_vertices_comp`). Concatenating
 the arrows between consecutive entries of a list of vertices builds a path with that vertex list
 (`Quiver.Path.exists_vertices_eq_of_isChain`), and conversely consecutive vertices of a path are
-joined by an arrow (`Quiver.Path.isChain_vertices`). Reversing a path reverses its vertex list.
+joined by an arrow (`Quiver.Path.isChain_vertices`). When there is at most one arrow between any two
+vertices, a path is determined by its vertex list (`Quiver.Path.vertices_injective`). Reversing a
+path reverses its vertex list.
 
 For paths without repeated vertices, `TauCeti.Quiver.nodupPathLengths` counts arrows and
 `TauCeti.Quiver.nodupPathVertexCounts` counts vertices with zero adjoined. For a finite quiver,
@@ -96,6 +98,22 @@ theorem isChain_vertices {a b : V} (p : Path a b) :
       Option.mem_some_iff] at hx
     rw [List.head?_singleton, Option.mem_some_iff] at hy
     exact hx ▸ hy ▸ ⟨e⟩
+
+/-- Read backwards, the vertices of a path are its end followed by `Quiver.Path.toList`, which
+lists the sources of the traversed arrows from last to first. -/
+theorem reverse_vertices {a b : V} (p : Path a b) : p.vertices.reverse = b :: p.toList := by
+  induction p with
+  | nil => rfl
+  | cons p e ih => simp [ih]
+
+/-- When there is at most one arrow from any vertex to any other, a path is determined by its
+vertices. -/
+theorem vertices_injective [∀ x y : V, Subsingleton (x ⟶ y)] {a b : V} :
+    Function.Injective (vertices : Path a b → List V) := by
+  intro p q h
+  have h' := congrArg List.reverse h
+  rw [reverse_vertices, reverse_vertices] at h'
+  exact toList_injective _ _ (List.cons_injective h')
 
 /-- A relation holds on consecutive vertices of a concatenation exactly when
 it holds on consecutive vertices of each constituent path.
