@@ -40,7 +40,6 @@ pullback of an equivariant module along the equivariant map `Spec A' → Spec A`
   `TauCeti.IsRelativeHopfModule.baseTensorLid`, `TauCeti.IsRelativeHopfModule.baseTensorRid`,
   `TauCeti.IsRelativeHopfModule.baseTensorComm`: the tensor product of morphisms and the structure
   isomorphisms, as morphisms of comodules.
-* `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_restrictScalars`: restriction of scalars.
 * `TauCeti.IsRelativeHopfModule.baseTensorCancelBaseChange`,
   `TauCeti.IsRelativeHopfModule.baseTensorCancelFree`: transitivity of the base change, and the
   base change of a free module `A ⊗[R] V`.
@@ -436,30 +435,6 @@ theorem isRelativeHopfModule_baseChange :
   isRelativeHopfModule_baseTensor_left R H A A' N A'
 
 end BaseChange
-
-omit [IsRelativeHopfModule R H A M] in
-variable (R H A M) in
-/-- **Restriction of scalars.** Let `B` be a comodule algebra over `A` whose coaction is compatible
-with the action of `A`. Then a relative Hopf module over `B` is a relative Hopf module over `A`. -/
-theorem isRelativeHopfModule_restrictScalars (B : Type*) [Semiring B] [Algebra R B]
-    [ComoduleAlgebra R H B] [Module A B] [IsScalarTower R A B] [IsRelativeHopfModule R H A B]
-    [Module B M] [IsScalarTower R B M] [IsScalarTower A B M] [IsRelativeHopfModule R H B M] :
-    IsRelativeHopfModule R H A M where
-  coact_smul a m := by
-    -- The action of `a` is the action of `a • 1`, and the coaction of `1` is `1`.
-    have h (x : A ⊗[R] H) (y : M ⊗[R] H) :
-        tensorSMul R H B M (tensorSMul R H A B x 1) y = tensorSMul R H A M x y := by
-      induction x with
-      | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
-      | tmul a h =>
-        induction y with
-        | add y y' hy hy' => simp only [map_add, hy, hy']
-        | tmul m h' =>
-          rw [Algebra.TensorProduct.one_def, tensorSMul_tmul_tmul, tensorSMul_tmul_tmul,
-            tensorSMul_tmul_tmul, smul_assoc, one_smul, mul_one]
-    rw [Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul, ← one_smul B m,
-      ← smul_assoc, coact_smul_eq_tensorSMul, coact_smul_eq_tensorSMul (A := A) (N := B),
-      ComoduleAlgebra.coact_one, h, one_smul]
 
 section Cancel
 
