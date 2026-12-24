@@ -31,6 +31,11 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
   multiplier equation.
 * `image_support_laurentQExpansion_pnat_mul_exponentGauge` preserves the nonzero
   coefficients paired with their actual exponents `(n + r) / h`.
+* `exponentGauge_mul` gauges a product at the sum of the exponents, so by
+  `orderTop_laurentQExpansion_exponentGauge_mul` the orders at the cusp add.
+  `exponentGauge_mul_left` and `orderTop_laurentQExpansion_exponentGauge_mul_left` keep the
+  exponent when the first factor is expanded without a gauge, as for multiplication by a scalar
+  modular form.
 -/
 
 public section
@@ -86,7 +91,21 @@ noncomputable def exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ)
   funext τ
   simp only [exponentGauge_apply, Finset.sum_apply, Finset.mul_sum]
 
-variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f : ℍ → ℂ}
+/-- Gauging a product at the sum of two exponents gives the product of the two gauges. -/
+theorem exponentGauge_mul (h : ℝ) (r s : ℂ) (f g : ℍ → ℂ) :
+    exponentGauge h (r + s) (f * g) = exponentGauge h r f * exponentGauge h s g := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.mul_apply, mul_add, add_mul, add_div, neg_add,
+    Complex.exp_add]
+  ring
+
+/-- A factor that is not gauged passes through the gauge. -/
+theorem exponentGauge_mul_left (h : ℝ) (r : ℂ) (g f : ℍ → ℂ) :
+    exponentGauge h r (g * f) = g * exponentGauge h r f := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.mul_apply, mul_left_comm]
+
+variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f g : ℍ → ℂ}
 
 /-- At nonzero width, the gauge is periodic exactly when translation by `h`
 multiplies `f` by `exp (2πi r)`. -/
@@ -205,5 +224,27 @@ theorem image_support_laurentQExpansion_pnat_mul_exponentGauge (hh : 0 < h)
   push_cast
   rw [← hd, ← mul_div_mul_left ((n : ℂ) + r) (h : ℂ) (by positivity : (t : ℂ) ≠ 0)]
   ring
+
+/-! ### Products -/
+
+/-- **Cusp orders add.** If the gauges of `f` and `g` with exponents `r` and `s` are meromorphic
+at the cusp, the order of the gauge of `f * g` with exponent `r + s` is the sum of the orders.
+Thus the leading actual exponents `(n + r) / h` add under multiplication. -/
+theorem orderTop_laurentQExpansion_exponentGauge_mul
+    (hf : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (hg : MeromorphicAt (cuspFunction h (exponentGauge h s g)) 0) :
+    (laurentQExpansion h (exponentGauge h (r + s) (f * g))).orderTop =
+      (laurentQExpansion h (exponentGauge h r f)).orderTop +
+        (laurentQExpansion h (exponentGauge h s g)).orderTop := by
+  rw [exponentGauge_mul, laurentQExpansion_mul hf hg, HahnSeries.orderTop_mul]
+
+/-- Multiplying by a function `g` meromorphic at the cusp keeps the exponent `r` and adds the
+order of `g` to the order of the gauge of `f`. -/
+theorem orderTop_laurentQExpansion_exponentGauge_mul_left
+    (hg : MeromorphicAt (cuspFunction h g) 0)
+    (hf : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0) :
+    (laurentQExpansion h (exponentGauge h r (g * f))).orderTop =
+      (laurentQExpansion h g).orderTop + (laurentQExpansion h (exponentGauge h r f)).orderTop := by
+  rw [exponentGauge_mul_left, laurentQExpansion_mul hg hf, HahnSeries.orderTop_mul]
 
 end TauCeti.UpperHalfPlane
