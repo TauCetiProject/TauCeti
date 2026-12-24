@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.Inequalities.Opial.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
@@ -32,8 +30,6 @@ If moreover `1 / p` is integrable on `[a, b]`, equality holds exactly when
 
 ## Main results
 
-* `AbsolutelyContinuousOnInterval.lintegral_enorm_mul_deriv_le`: Mallows' bound
-  `∫ₐᵇ |f f'| ≤ (∫ₐᵇ |f'|)² / 2`.
 * `AbsolutelyContinuousOnInterval.opial_beesack`: Beesack's inequality.
 * `AbsolutelyContinuousOnInterval.opial_beesack_eq_iff`: its equality case.
 
@@ -68,56 +64,6 @@ open scoped ENNReal
 namespace AbsolutelyContinuousOnInterval
 
 variable {f p : ℝ → ℝ} {a b : ℝ}
-
-/- Mallows' majorant: `|f x| ≤ ∫ₐˣ |f'|` on `[a, b]` for `f` absolutely continuous on `[a, b]`
-with `f a = 0`. -/
-private theorem abs_le_integral_abs_deriv_of_eq_zero (hf : AbsolutelyContinuousOnInterval f a b)
-    (hfa : f a = 0) {x : ℝ} (hx : x ∈ Icc a b) : |f x| ≤ ∫ t in a..x, |deriv f t| := by
-  have h := (hf.mono (uIcc_subset_uIcc left_mem_uIcc
-    (by rw [uIcc_of_le (hx.1.trans hx.2)]; exact hx))).norm_sub_le_integral_norm_deriv_sub
-      (γ := fun _ ↦ 0) (LipschitzWith.const (0 : ℝ)).lipschitzOnWith.absolutelyContinuousOnInterval
-      hfa ⟨hx.1, le_rfl⟩
-  simpa only [Real.norm_eq_abs, deriv_const', sub_zero] using h
-
-/- The first step of Mallows' proof, pointwise: `|f f'| ≤ H |f'|` on `[a, b]`. -/
-private theorem enorm_mul_deriv_le_of_eq_zero (hf : AbsolutelyContinuousOnInterval f a b)
-    (hfa : f a = 0) {x : ℝ} (hx : x ∈ Icc a b) :
-    ‖f x * deriv f x‖ₑ ≤ ENNReal.ofReal ((∫ t in a..x, |deriv f t|) * |deriv f x|) := by
-  rw [Real.eNorm_eq_ofReal_abs, abs_mul]
-  exact ENNReal.ofReal_le_ofReal
-    (mul_le_mul_of_nonneg_right (abs_le_integral_abs_deriv_of_eq_zero hf hfa hx) (abs_nonneg _))
-
-/- The second step of Mallows' proof: `∫ₐᵇ H |f'| = H(b)² / 2`. -/
-private theorem lintegral_ofReal_integral_mul_abs_deriv_eq (hab : a ≤ b)
-    (hf : IntervalIntegrable (deriv f) volume a b) :
-    ∫⁻ x in Ioc a b, ENNReal.ofReal ((∫ t in a..x, |deriv f t|) * |deriv f x|) =
-      ENNReal.ofReal ((∫ t in a..b, |deriv f t|) ^ 2 / 2) := by
-  have hint : IntervalIntegrable (fun t ↦ |deriv f t|) volume a b := hf.abs
-  have hHH : ∫ x in a..b, (∫ t in a..x, |deriv f t|) * |deriv f x| =
-      (∫ t in a..b, |deriv f t|) ^ 2 / 2 := by
-    have h := hint.integral_mul_pow_integral 1
-    norm_num only [pow_one] at h
-    simp_rw [mul_comm _ |deriv f _|, h]
-  have hHi : IntervalIntegrable (fun x ↦ (∫ t in a..x, |deriv f t|) * |deriv f x|) volume a b :=
-    hint.continuousOn_mul (hint.absolutelyContinuousOnInterval_intervalIntegral
-      left_mem_uIcc).continuousOn
-  rw [← hHH, intervalIntegral.integral_of_le hab, ofReal_integral_eq_lintegral_ofReal
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hHi)]
-  refine (ae_restrict_mem measurableSet_Ioc).mono fun x hx ↦ ?_
-  exact mul_nonneg (intervalIntegral.integral_nonneg hx.1.le fun t _ ↦ abs_nonneg _)
-    (abs_nonneg _)
-
-/-- **Mallows' bound.** If `f` is absolutely continuous on `[a, b]` and `f a = 0`, then
-`∫ₐᵇ |f f'| ≤ (∫ₐᵇ |f'|)² / 2`, the left side being a lower integral over `(a, b]`. -/
-theorem lintegral_enorm_mul_deriv_le (hf : AbsolutelyContinuousOnInterval f a b)
-    (hfa : f a = 0) :
-    ∫⁻ x in Ioc a b, ‖f x * deriv f x‖ₑ ≤
-      ENNReal.ofReal ((∫ t in a..b, |deriv f t|) ^ 2 / 2) := by
-  rcases lt_or_ge b a with hab | hab
-  · simp [Ioc_eq_empty (not_lt.2 hab.le)]
-  exact (setLIntegral_mono' measurableSet_Ioc fun _ hx ↦
-    enorm_mul_deriv_le_of_eq_zero hf hfa (Ioc_subset_Icc_self hx)).trans_eq
-      (lintegral_ofReal_integral_mul_abs_deriv_eq hab hf.intervalIntegrable_deriv)
 
 /- The weighted Cauchy–Schwarz step: `(∫ₐᵇ |f'|)² / 2 ≤ (∫ₐᵇ 1 / p) (∫ₐᵇ p f'²) / 2`. -/
 private theorem ofReal_sq_integral_abs_deriv_div_two_le (hab : a ≤ b)
@@ -170,6 +116,12 @@ private theorem lintegral_ofReal_inv_eq_and_pos (hab : a < b)
   filter_upwards [(ae_restrict_iff' measurableSet_Ioc).1 hp] with x hx hxI
   exact ⟨(inv_pos.2 (hx hxI)).ne', hxI⟩
 
+private theorem aemeasurable_of_intervalIntegrable_inv (hab : a ≤ b)
+    (hpi : IntervalIntegrable (fun x ↦ (p x)⁻¹) volume a b) :
+    AEMeasurable p (volume.restrict (Ioc a b)) := by
+  simpa only [Pi.inv_def, inv_inv] using
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hpi).aemeasurable.inv
+
 /- Equality in the weighted Cauchy–Schwarz step makes `∫ₐᵇ p f'²` finite, with real value `B`,
 and `(∫ₐᵇ |f'|)² = (∫ₐᵇ 1 / p) B`. -/
 private theorem integrableOn_mul_sq_deriv_and_sq_eq_of_eq (hab : a < b)
@@ -183,11 +135,8 @@ private theorem integrableOn_mul_sq_deriv_and_sq_eq_of_eq (hab : a < b)
         (∫ t in a..b, (p t)⁻¹) * ∫ x in Ioc a b, p x * deriv f x ^ 2 := by
   obtain ⟨hL, hLpos⟩ := lintegral_ofReal_inv_eq_and_pos hab hp hpi
   have hg : AEMeasurable (fun x ↦ ENNReal.ofReal (p x) * ‖deriv f x‖ₑ ^ 2)
-      (volume.restrict (Ioc a b)) := by
-    have hpm : AEMeasurable p (volume.restrict (Ioc a b)) := by
-      simpa only [Pi.inv_def, inv_inv] using
-        ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le).1 hpi).aemeasurable.inv
-    exact hpm.ennreal_ofReal.mul (by fun_prop)
+      (volume.restrict (Ioc a b)) :=
+    (aemeasurable_of_intervalIntegrable_inv hab.le hpi).ennreal_ofReal.mul (by fun_prop)
   have hBfin : ∫⁻ x in Ioc a b, ENNReal.ofReal (p x) * ‖deriv f x‖ₑ ^ 2 ≠ ⊤ := fun htop ↦
     ENNReal.ofReal_ne_top <| by
       rwa [htop, hL, ENNReal.mul_top (ENNReal.ofReal_pos.2 hLpos).ne',
@@ -285,6 +234,10 @@ private theorem continuousOn_and_monotoneOn_integral_inv
   exact intervalIntegral.integral_nonneg_of_ae_restrict hxy
     (ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc hx.1 hy.2) hnn)
 
+private theorem integral_inv_nonneg (hm : MonotoneOn (fun x ↦ ∫ t in a..x, (p t)⁻¹) (Icc a b))
+    (y : ℝ) (hy : y ∈ Icc a b) : 0 ≤ ∫ t in a..y, (p t)⁻¹ := by
+  simpa using hm (left_mem_Icc.2 (hy.1.trans hy.2)) hy hy.1
+
 /- Equality in `opial_beesack` forces `|f x| = k ∫ₐˣ 1 / p` on `[a, b]` for some `k ≥ 0`: equality
 in the Cauchy–Schwarz step makes `p |f'|` a.e. equal to `k`, and equality in the first step then
 gives `|f| = ∫ₐˣ |f'| = k ∫ₐˣ 1 / p` a.e., hence everywhere by continuity. -/
@@ -298,16 +251,14 @@ private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuous
   rcases le_or_gt b a with hab | hab
   · exact ⟨0, le_rfl, fun x hx ↦ by
       rw [le_antisymm (hx.2.trans hab) hx.1, hfa, abs_zero, zero_mul]⟩
-  have hpm : AEMeasurable p (volume.restrict (Ioc a b)) := by
-    simpa only [Pi.inv_def, inv_inv] using
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le).1 hpi).aemeasurable.inv
+  have hpm := aemeasurable_of_intervalIntegrable_inv hab.le hpi
   have hLM := lintegral_enorm_mul_deriv_le hf hfa
   have hMR := le_antisymm (ofReal_sq_integral_abs_deriv_div_two_le hab.le hf hp hpm) (heq ▸ hLM)
   have hu := ae_mul_abs_deriv_eq_of_eq hab hf hp hpi hMR
   obtain ⟨hPc, hPm⟩ := continuousOn_and_monotoneOn_integral_inv hp hpi
   have hk0 : 0 ≤ (∫ t in a..b, |deriv f t|) / ∫ t in a..b, (p t)⁻¹ :=
     div_nonneg (intervalIntegral.integral_nonneg hab.le fun _ _ ↦ abs_nonneg _)
-      (by simpa using hPm (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le) hab.le)
+      (integral_inv_nonneg hPm b (right_mem_Icc.2 hab.le))
   set k := (∫ t in a..b, |deriv f t|) / ∫ t in a..b, (p t)⁻¹
   have hH (x : ℝ) (hx : x ∈ Icc a b) := integral_abs_deriv_eq_mul hp hu hx
   refine ⟨k, hk0, fun x hx ↦ ?_⟩
@@ -326,8 +277,6 @@ private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuous
     (hLM.trans_lt ENNReal.ofReal_lt_top).ne hmeas
     (by rw [lintegral_ofReal_integral_mul_abs_deriv_eq hab.le hf.intervalIntegrable_deriv, hMR,
       heq])
-  have hP0 (y : ℝ) (hy : y ∈ Icc a b) : 0 ≤ ∫ t in a..y, (p t)⁻¹ := by
-    simpa using hPm (left_mem_Icc.2 hab.le) hy hy.1
   have habs : (fun x ↦ |f x|) =ᵐ[volume.restrict (Icc a b)]
       fun x ↦ k * ∫ t in a..x, (p t)⁻¹ := by
     rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
@@ -335,7 +284,8 @@ private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuous
     have hd : 0 < |deriv f y| := pos_of_mul_pos_right (h2 ▸ hk) h3.le
     rw [Real.eNorm_eq_ofReal_abs, abs_mul, hH y (Ioc_subset_Icc_self hy),
       ENNReal.ofReal_eq_ofReal_iff (by positivity)
-        (mul_nonneg (mul_nonneg hk0 (hP0 y (Ioc_subset_Icc_self hy))) hd.le)] at h1
+        (mul_nonneg (mul_nonneg hk0
+          (integral_inv_nonneg hPm y (Ioc_subset_Icc_self hy))) hd.le)] at h1
     exact mul_right_cancel₀ hd.ne' h1
   refine Measure.eqOn_of_ae_eq habs (hf.continuousOn.mono Icc_subset_uIcc).abs
     (continuousOn_const.mul hPc) ?_ hx
@@ -362,15 +312,13 @@ private theorem opial_beesack_eq_of_eq_mul {c : ℝ} (hp : ∀ᵐ x ∂volume.re
       Filter.mem_of_superset (Icc_mem_nhds hxI.1 hxI.2) hfc
     exact ⟨hxI, by rw [hfe.deriv_eq, ((hx (Icc_subset_uIcc (Ioo_subset_Icc_self hxI)) a
       left_mem_uIcc).const_mul c).deriv]⟩
-  have hP0 (y : ℝ) (hy : y ∈ Icc a b) : 0 ≤ ∫ t in a..y, (p t)⁻¹ := by
-    simpa using hPm (left_mem_Icc.2 hab.le) hy hy.1
   -- Both integrands, pointwise.
   have hleft : ∫⁻ x in Ioc a b, ‖f x * deriv f x‖ₑ = ∫⁻ x in Ioc a b,
       ENNReal.ofReal (c ^ 2 * ((p x)⁻¹ * ∫ t in a..x, (p t)⁻¹)) := by
     refine lintegral_congr_ae ?_
     filter_upwards [hd, hp] with x ⟨hxI, hx⟩ hpx
     rw [hfc x (Ioo_subset_Icc_self hxI), hx, Real.eNorm_eq_ofReal_abs]
-    have := hP0 x (Ioo_subset_Icc_self hxI)
+    have := integral_inv_nonneg hPm x (Ioo_subset_Icc_self hxI)
     rw [show c * (∫ t in a..x, (p t)⁻¹) * (c * (p x)⁻¹) =
       c ^ 2 * ((p x)⁻¹ * ∫ t in a..x, (p t)⁻¹) by ring, abs_of_nonneg (by positivity)]
   have hright : ∫⁻ x in Ioc a b, ENNReal.ofReal (p x) * ‖deriv f x‖ₑ ^ 2 =
@@ -389,7 +337,7 @@ private theorem opial_beesack_eq_of_eq_mul {c : ℝ} (hp : ∀ᵐ x ∂volume.re
   have hnn : 0 ≤ᵐ[volume.restrict (Ioc a b)]
       fun x ↦ c ^ 2 * ((p x)⁻¹ * ∫ t in a..x, (p t)⁻¹) := by
     filter_upwards [hp, ae_restrict_mem measurableSet_Ioc] with x hpx hx
-    have := hP0 x (Ioc_subset_Icc_self hx)
+    have := integral_inv_nonneg hPm x (Ioc_subset_Icc_self hx)
     positivity
   rw [hleft, ← ofReal_integral_eq_lintegral_ofReal
       ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le).1 hint) hnn,
