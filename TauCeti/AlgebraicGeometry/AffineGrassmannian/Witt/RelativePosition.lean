@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
-import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -18,12 +17,13 @@ import TauCeti.RingTheory.WittVector.MapEquiv
 /-!
 # The relative position of Witt vector lattices in families
 
-Let `p` be a prime and `A` a commutative ring. For two finite projective `W(A)`-lattices `Λ` and
-`Λ'` in `W(A)[1/p]ⁿ` and `μ : Fin n → ℤ`, this file defines the pointwise conditions that `Λ'` is
-in relative position `μ` (`TauCeti.AffineGrassmannian.HasWittRelativePosition`), respectively at
-most `μ` (`TauCeti.AffineGrassmannian.HasWittRelativePositionLE`), with respect to `Λ`: they ask
-this of the base changes of `Λ` and `Λ'` along `W(φ)` for every ring map `φ` from `A` to a perfect
-field of characteristic `p`. Over a perfect field they are the relative positions
+Let `p` be a prime, `A` a commutative ring and `ι` a finite type. For two finite projective
+`W(A)`-lattices `Λ` and `Λ'` in `W(A)[1/p]^ι` and `μ : ι → ℤ`, this file defines the pointwise
+conditions that `Λ'` is in relative position `μ`
+(`TauCeti.AffineGrassmannian.HasWittRelativePosition`), respectively at most `μ`
+(`TauCeti.AffineGrassmannian.HasWittRelativePositionLE`), with respect to `Λ`: they ask this of the
+base changes of `Λ` and `Λ'` along `W(φ)` for every ring map `φ` from `A` to a perfect field of
+characteristic `p`. Over a perfect field they are the relative positions
 `TauCeti.ProjectiveLattice.HasRelativePosition` and
 `TauCeti.ProjectiveLattice.HasRelativePositionLE` of the two lattices themselves.
 
@@ -51,13 +51,17 @@ of the ideals of those `ν`.
   position is a closed condition.
 * `TauCeti.AffineGrassmannian.exists_ideal_hasWittRelativePosition_iff`: the exact relative
   position is open in the bounded one.
+* `TauCeti.AffineGrassmannian.HasWittRelativePosition.hasWittRelativePosition_iff_exists_perm`,
+  `TauCeti.AffineGrassmannian.HasWittRelativePosition.hasWittRelativePositionLE_iff_majorizes`: over
+  a nonzero ring with `p = 0`, the relative position is unique up to permutation, and it determines
+  the bounds which hold.
 * `TauCeti.AffineGrassmannian.hasWittRelativePosition_zero_iff`: over a perfect ring, relative
   position zero is equality.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_natCast_iff`: relative to the
   standard lattice, a natural bound is a bound on the type of the quotient.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_diagonal_iff`,
   `TauCeti.AffineGrassmannian.hasWittRelativePosition_standard_diagonal_iff`: the standard lattice
-  and `diag(p^ν) W(A)ⁿ` over a nonzero ring.
+  and `diag(p^ν) W(A)^ι` over a nonzero ring.
 
 ## References
 
@@ -148,23 +152,23 @@ theorem wittTypeLeIdeal_relQuotient_sup_le_ker_iff {μ : ι → ℕ} {m : ℕ} (
 
 end Ideal
 
-variable {n : ℕ} {A : Type u} [CommRing A]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type u} [CommRing A]
 
 /-- **Bounded relative position at perfect fields is a closed condition.** For two `W(A)`-lattices
 `Λ` and `Λ'` there is an ideal `I` of `A` such that, for every ring map `ψ` from `A` to a perfect
 field `K` of characteristic `p`, the base changes of `Λ` and `Λ'` along `W(ψ)` are in relative
 position at most `μ` exactly when `ψ` kills `I`. -/
-private theorem exists_ideal_hasRelativePositionLE_iff (μ : Fin n → ℤ)
+private theorem exists_ideal_hasRelativePositionLE_iff (μ : ι → ℤ)
     (Λ Λ' : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
-      (Fin n → Localization.Away (p : 𝕎 A))) :
-    ∃ I : Ideal A, ∀ ⦃K : Type*⦄ [Field K] [CharP K p] [PerfectRing K p] (ψ : A →+* K),
+      (ι → Localization.Away (p : 𝕎 A))) :
+    ∃ I : Ideal A, ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (ψ : A →+* K),
       HasRelativePositionLE (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) μ
         (Λ.awayNatCastBaseChange (WittVector.map ψ))
         (Λ'.awayNatCastBaseChange (WittVector.map ψ)) ↔ I ≤ RingHom.ker ψ := by
   have huA := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)
   -- Replace `Λ'` by a multiple `p ^ m Λ' ⊆ Λ`, with `m` so large that `μ + m` is nonnegative.
-  obtain ⟨m, hm, ν, hν⟩ : ∃ m : ℕ, GeneralLinearGroup.scalar (Fin n) (huA.unit ^ (m : ℤ)) • Λ' ≤ Λ ∧
-      ∃ ν : Fin n → ℕ, ∀ i, μ i + m = ν i := by
+  obtain ⟨m, hm, ν, hν⟩ : ∃ m : ℕ, GeneralLinearGroup.scalar ι (huA.unit ^ (m : ℤ)) • Λ' ≤ Λ ∧
+      ∃ ν : ι → ℕ, ∀ i, μ i + m = ν i := by
     obtain ⟨_, ⟨m, rfl⟩, hm⟩ := exists_smul_mem (Submonoid.powers (p : 𝕎 A)) Λ' Λ
     refine ⟨m + ∑ i, (μ i).natAbs, (scalar_smul_le_iff _ huA).mpr fun v hv ↦ ?_,
       fun i ↦ (μ i + (m + ∑ i, (μ i).natAbs : ℕ)).toNat, fun i ↦ ?_⟩
@@ -174,17 +178,17 @@ private theorem exists_ideal_hasRelativePositionLE_iff (μ : Fin n → ℤ)
         (Finset.mem_univ i)
       exact (Int.toNat_of_nonneg (by omega)).symm
   obtain ⟨_, ⟨N, rfl⟩, hN⟩ := exists_smul_mem (Submonoid.powers (p : 𝕎 A)) Λ
-    (GeneralLinearGroup.scalar (Fin n) (huA.unit ^ (m : ℤ)) • Λ')
+    (GeneralLinearGroup.scalar ι (huA.unit ^ (m : ℤ)) • Λ')
   refine ⟨wittTypeLeIdeal p A
-      (RelQuotient Λ (GeneralLinearGroup.scalar (Fin n) (huA.unit ^ (m : ℤ)) • Λ')) ν ⊔
-    wittTypeLeIdeal p A (RelQuotient (GeneralLinearGroup.scalar (Fin n) (huA.unit ^ (m : ℤ)) • Λ')
-      (GeneralLinearGroup.scalar (Fin n) (huA.unit ^ (N : ℤ)) • Λ))
-        (fun _ : Unit ↦ Fintype.card (Fin n) * N - ∑ i, ν i), fun K _ _ _ ψ ↦ ?_⟩
+      (RelQuotient Λ (GeneralLinearGroup.scalar ι (huA.unit ^ (m : ℤ)) • Λ')) ν ⊔
+    wittTypeLeIdeal p A (RelQuotient (GeneralLinearGroup.scalar ι (huA.unit ^ (m : ℤ)) • Λ')
+      (GeneralLinearGroup.scalar ι (huA.unit ^ (N : ℤ)) • Λ))
+        (fun _ : Unit ↦ Fintype.card ι * N - ∑ i, ν i), fun K _ _ _ ψ ↦ ?_⟩
   have huK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
   have hΛK := awayNatCastBaseChange_mono (WittVector.map ψ) hm
   obtain ⟨κ, -, ⟨f⟩⟩ := IsDiscreteValuationRing.exists_monotone_linearEquiv_pi_quotient_pow
     (isFiniteLength_relQuotient (Submonoid.powers (p : 𝕎 K))
-      (Λ.awayNatCastBaseChange (WittVector.map ψ)) ((GeneralLinearGroup.scalar (Fin n)
+      (Λ.awayNatCastBaseChange (WittVector.map ψ)) ((GeneralLinearGroup.scalar ι
         (huA.unit ^ (m : ℤ)) • Λ').awayNatCastBaseChange (WittVector.map ψ))) le_rfl
   refine Iff.trans ?_ (wittTypeLeIdeal_relQuotient_sup_le_ker_iff (μ := ν) hm
     ((scalar_smul_le_iff N huA).mpr hN) rfl ψ f).symm
@@ -195,9 +199,9 @@ private theorem exists_ideal_hasRelativePositionLE_iff (μ : Fin n → ℤ)
 /-- **Bounded relative position in families.** The lattice `Λ'` is in relative position at most `μ`
 with respect to `Λ` when this holds for their base changes along `W(φ)` for every ring map `φ`
 from `A` to a perfect field of characteristic `p`. -/
-def HasWittRelativePositionLE (μ : Fin n → ℤ)
+def HasWittRelativePositionLE (μ : ι → ℤ)
     (Λ Λ' : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
-      (Fin n → Localization.Away (p : 𝕎 A))) : Prop :=
+      (ι → Localization.Away (p : 𝕎 A))) : Prop :=
   ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
     HasRelativePositionLE (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) μ
       (Λ.awayNatCastBaseChange (WittVector.map φ)) (Λ'.awayNatCastBaseChange (WittVector.map φ))
@@ -205,16 +209,16 @@ def HasWittRelativePositionLE (μ : Fin n → ℤ)
 /-- **Relative position in families.** The lattice `Λ'` is in relative position `μ` with respect
 to `Λ` when this holds for their base changes along `W(φ)` for every ring map `φ` from `A` to a
 perfect field of characteristic `p`. -/
-def HasWittRelativePosition (μ : Fin n → ℤ)
+def HasWittRelativePosition (μ : ι → ℤ)
     (Λ Λ' : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
-      (Fin n → Localization.Away (p : 𝕎 A))) : Prop :=
+      (ι → Localization.Away (p : 𝕎 A))) : Prop :=
   ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
     HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) μ
       (Λ.awayNatCastBaseChange (WittVector.map φ)) (Λ'.awayNatCastBaseChange (WittVector.map φ))
 
-variable {μ μ' : Fin n → ℤ}
+variable {μ μ' : ι → ℤ}
   {Λ Λ' : ProjectiveLattice (WittVector p A) (Localization.Away (p : WittVector p A))
-    (Fin n → Localization.Away (p : WittVector p A))}
+    (ι → Localization.Away (p : WittVector p A))}
 
 /-- Unfolds `TauCeti.AffineGrassmannian.HasWittRelativePositionLE`. -/
 theorem hasWittRelativePositionLE_iff : HasWittRelativePositionLE μ Λ Λ' ↔
@@ -244,27 +248,27 @@ theorem HasWittRelativePositionLE.mono (h : HasWittRelativePositionLE μ Λ Λ')
 
 /-- The bound on the relative position is only defined up to permutation. -/
 @[simp]
-theorem hasWittRelativePositionLE_comp_perm_iff (σ : Equiv.Perm (Fin n)) :
+theorem hasWittRelativePositionLE_comp_perm_iff (σ : Equiv.Perm ι) :
     HasWittRelativePositionLE (μ ∘ σ) Λ Λ' ↔ HasWittRelativePositionLE μ Λ Λ' := by
   simp only [hasWittRelativePositionLE_iff, hasRelativePositionLE_comp_perm_iff]
 
 /-- The relative position is only defined up to permutation. -/
 @[simp]
-theorem hasWittRelativePosition_comp_perm_iff (σ : Equiv.Perm (Fin n)) :
+theorem hasWittRelativePosition_comp_perm_iff (σ : Equiv.Perm ι) :
     HasWittRelativePosition (μ ∘ σ) Λ Λ' ↔ HasWittRelativePosition μ Λ Λ' := by
   simp only [hasWittRelativePosition_iff, hasRelativePosition_comp_perm_iff]
 
-/-- Translating both lattices by `g ∈ GLₙ(W(A)[1/p])` does not change whether their relative
+/-- Translating both lattices by `g ∈ GL_ι(W(A)[1/p])` does not change whether their relative
 position is at most `μ`. -/
 @[simp]
-theorem hasWittRelativePositionLE_smul_iff (g : GL (Fin n) (Localization.Away (p : 𝕎 A))) :
+theorem hasWittRelativePositionLE_smul_iff (g : GL ι (Localization.Away (p : 𝕎 A))) :
     HasWittRelativePositionLE μ (g • Λ) (g • Λ') ↔ HasWittRelativePositionLE μ Λ Λ' := by
   simp only [hasWittRelativePositionLE_iff, awayNatCastBaseChange_GL_smul,
     hasRelativePositionLE_smul_iff]
 
-/-- Translating both lattices by `g ∈ GLₙ(W(A)[1/p])` does not change their relative position. -/
+/-- Translating both lattices by `g ∈ GL_ι(W(A)[1/p])` does not change their relative position. -/
 @[simp]
-theorem hasWittRelativePosition_smul_iff (g : GL (Fin n) (Localization.Away (p : 𝕎 A))) :
+theorem hasWittRelativePosition_smul_iff (g : GL ι (Localization.Away (p : 𝕎 A))) :
     HasWittRelativePosition μ (g • Λ) (g • Λ') ↔ HasWittRelativePosition μ Λ Λ' := by
   simp only [hasWittRelativePosition_iff, awayNatCastBaseChange_GL_smul,
     hasRelativePosition_smul_iff]
@@ -282,7 +286,7 @@ theorem hasWittRelativePosition_comm :
 /-- Rescaling the second lattice by `p ^ m` adds `m` to every entry of the bound. -/
 theorem hasWittRelativePositionLE_scalar_smul_iff (m : ℤ) :
     HasWittRelativePositionLE (fun i ↦ μ i + m) Λ
-      (GeneralLinearGroup.scalar (Fin n) ((IsLocalization.Away.algebraMap_isUnit
+      (GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
         (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ') ↔
       HasWittRelativePositionLE μ Λ Λ' := by
   simp only [hasWittRelativePositionLE_iff]
@@ -293,7 +297,7 @@ theorem hasWittRelativePositionLE_scalar_smul_iff (m : ℤ) :
 /-- Rescaling the second lattice by `p ^ m` adds `m` to every exponent of the relative position. -/
 theorem hasWittRelativePosition_scalar_smul_iff (m : ℤ) :
     HasWittRelativePosition (fun i ↦ μ i + m) Λ
-      (GeneralLinearGroup.scalar (Fin n) ((IsLocalization.Away.algebraMap_isUnit
+      (GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
         (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ') ↔
       HasWittRelativePosition μ Λ Λ' := by
   simp only [hasWittRelativePosition_iff]
@@ -303,13 +307,13 @@ theorem hasWittRelativePosition_scalar_smul_iff (m : ℤ) :
 
 /-- Over the zero ring, which has no maps to fields, every pair of lattices is in every relative
 position. -/
-theorem hasWittRelativePosition_of_subsingleton [Subsingleton A] (μ : Fin n → ℤ)
+theorem hasWittRelativePosition_of_subsingleton [Subsingleton A] (μ : ι → ℤ)
     (Λ Λ' : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
-      (Fin n → Localization.Away (p : 𝕎 A))) : HasWittRelativePosition μ Λ Λ' :=
+      (ι → Localization.Away (p : 𝕎 A))) : HasWittRelativePosition μ Λ Λ' :=
   fun _ _ _ _ φ ↦ (not_nontrivial A φ.domain_nontrivial).elim
 
 /-- In rank at most one, relative position at most `μ` is relative position `μ`. -/
-theorem hasWittRelativePositionLE_iff_of_subsingleton [Subsingleton (Fin n)] :
+theorem hasWittRelativePositionLE_iff_of_subsingleton [Subsingleton ι] :
     HasWittRelativePositionLE μ Λ Λ' ↔ HasWittRelativePosition μ Λ Λ' := by
   simp only [hasWittRelativePositionLE_iff, hasWittRelativePosition_iff,
     hasRelativePositionLE_iff_of_subsingleton]
@@ -318,69 +322,84 @@ theorem hasWittRelativePositionLE_iff_of_subsingleton [Subsingleton (Fin n)] :
 are equal. -/
 theorem hasWittRelativePosition_zero_iff [PerfectRing A p] (hA : (p : A) = 0) :
     HasWittRelativePosition 0 Λ Λ' ↔ Λ = Λ' := by
-  have := isReduced_of_perfectRing A p
-  let A₀ : (isReducedFpAlgebra.{u} p).FullSubcategory :=
-    ⟨CommRingCat.of A, isReducedFpAlgebra_iff.mpr ⟨this, hA⟩⟩
-  have : PerfectRing A₀.obj p := ‹_›
   refine ⟨fun h ↦ le_antisymm ?_ ?_, ?_⟩
-  · exact (le_iff_forall_perfectField (A := A₀)).mpr fun K _ _ _ φ ↦
-      (h φ).eq.le
-  · exact (le_iff_forall_perfectField (A := A₀)).mpr fun K _ _ _ φ ↦
-      (h φ).eq.ge
+  · exact (le_iff_forall_perfectField hA).mpr fun K _ _ _ φ ↦ (h φ).eq.le
+  · exact (le_iff_forall_perfectField hA).mpr fun K _ _ _ φ ↦ (h φ).eq.ge
   · rintro rfl K _ _ _ φ
     exact (hasRelativePosition_zero_iff (Submonoid.powers (p : 𝕎 K))).mpr rfl
+
+section Uniqueness
+
+variable [Nontrivial A] {a b : ι → ℤ}
+
+/-- Over a nonzero ring with `p = 0`, if `Λ` and `Λ'` are in relative position `a`, they are in
+relative position at most `b` exactly when `a` is majorized by `b`. -/
+theorem HasWittRelativePosition.hasWittRelativePositionLE_iff_majorizes
+    (ha : HasWittRelativePosition a Λ Λ') (hA : (p : A) = 0) :
+    HasWittRelativePositionLE b Λ Λ' ↔ Majorizes a b := by
+  refine ⟨fun h ↦ ?_, ha.hasWittRelativePositionLE.mono⟩
+  obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal A
+  obtain ⟨K, _, _, _, φ, -⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA
+  exact ((ha φ).hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).mp (h φ)
+
+/-- **Uniqueness of the relative position in families.** Over a nonzero ring with `p = 0`, the
+relative position of two lattices is unique up to permutation. -/
+theorem HasWittRelativePosition.exists_perm (ha : HasWittRelativePosition a Λ Λ')
+    (hb : HasWittRelativePosition b Λ Λ') (hA : (p : A) = 0) : ∃ σ : Equiv.Perm ι, a = b ∘ σ :=
+  majorizes_both_iff_exists_perm.mp
+    ⟨(ha.hasWittRelativePositionLE_iff_majorizes hA).mp hb.hasWittRelativePositionLE,
+      (hb.hasWittRelativePositionLE_iff_majorizes hA).mp ha.hasWittRelativePositionLE⟩
+
+/-- Over a nonzero ring with `p = 0`, the relative positions of `Λ` and `Λ'` are the permutations of
+any one of them. -/
+theorem HasWittRelativePosition.hasWittRelativePosition_iff_exists_perm
+    (ha : HasWittRelativePosition a Λ Λ') (hA : (p : A) = 0) :
+    HasWittRelativePosition b Λ Λ' ↔ ∃ σ : Equiv.Perm ι, a = b ∘ σ := by
+  refine ⟨fun hb ↦ ha.exists_perm hb hA, ?_⟩
+  rintro ⟨σ, rfl⟩
+  exact (hasWittRelativePosition_comp_perm_iff σ).mp ha
+
+end Uniqueness
 
 section Diagonal
 
 variable [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))]
-  {ν : Fin n → ℤ}
+  {ν : ι → ℤ}
 
 /-- The standard lattice and `Λ` are in relative position at most a natural `μ` exactly when `Λ`
 has quotient type at most `μ` at every map to a perfect field. -/
-theorem hasWittRelativePositionLE_standard_natCast_iff {μ : Fin n → ℕ} :
+theorem hasWittRelativePositionLE_standard_natCast_iff {μ : ι → ℕ} :
     HasWittRelativePositionLE (fun i ↦ (μ i : ℤ))
-        (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) (Fin n)) Λ ↔
+        (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι) Λ ↔
       ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
         (Λ.awayNatCastBaseChange (WittVector.map φ)).HasQuotientTypeLE μ := by
   simp only [hasWittRelativePositionLE_iff, awayNatCastBaseChange_standard]
   exact forall₄_congr fun _ _ _ _ ↦ forall_congr' fun _ ↦
     hasRelativePositionLE_standard_natCast_iff (WittVector.irreducible p)
 
-/-- The standard lattice and `diag(p^ν) W(A)ⁿ` are in relative position `ν`. -/
-theorem hasWittRelativePosition_standard_diagonal (ν : Fin n → ℤ) :
-    HasWittRelativePosition ν (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) (Fin n))
+/-- The standard lattice and `diag(p^ν) W(A)^ι` are in relative position `ν`. -/
+theorem hasWittRelativePosition_standard_diagonal (ν : ι → ℤ) :
+    HasWittRelativePosition ν (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι)
       (diagonal ν (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A))) :=
   fun _ _ _ _ φ ↦
     (hasRelativePosition_standard_diagonal _ ν).awayNatCastBaseChange (WittVector.map φ) _
 
 variable [Nontrivial A]
 
-/-- Over a nonzero ring with `p = 0`, the standard lattice and `diag(p^ν) W(A)ⁿ` are in relative
+/-- Over a nonzero ring with `p = 0`, the standard lattice and `diag(p^ν) W(A)^ι` are in relative
 position at most `μ` exactly when `ν` is majorized by `μ`. -/
 theorem hasWittRelativePositionLE_standard_diagonal_iff (hA : (p : A) = 0) :
-    HasWittRelativePositionLE μ (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) (Fin n))
-      (diagonal ν (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A))) ↔ Majorizes ν μ := by
-  refine ⟨fun h ↦ ?_, fun h ↦
-    (hasWittRelativePosition_standard_diagonal ν).hasWittRelativePositionLE.mono h⟩
-  obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal A
-  obtain ⟨K, _, _, _, φ, -⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA
-  exact ((hasWittRelativePosition_standard_diagonal ν φ).hasRelativePositionLE_iff_majorizes
-    (WittVector.irreducible p)).mp (h φ)
+    HasWittRelativePositionLE μ (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι)
+      (diagonal ν (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A))) ↔ Majorizes ν μ :=
+  (hasWittRelativePosition_standard_diagonal ν).hasWittRelativePositionLE_iff_majorizes hA
 
-/-- Over a nonzero ring with `p = 0`, the standard lattice and `diag(p^ν) W(A)ⁿ` are in relative
+/-- Over a nonzero ring with `p = 0`, the standard lattice and `diag(p^ν) W(A)^ι` are in relative
 position `μ` exactly when `ν` is a permutation of `μ`. -/
 theorem hasWittRelativePosition_standard_diagonal_iff (hA : (p : A) = 0) :
-    HasWittRelativePosition μ (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) (Fin n))
+    HasWittRelativePosition μ (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι)
       (diagonal ν (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A))) ↔
-        ∃ σ : Equiv.Perm (Fin n), ν = μ ∘ σ := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal A
-    obtain ⟨K, _, _, _, φ, -⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA
-    exact (hasWittRelativePosition_standard_diagonal ν φ).exists_perm (h φ)
-      (WittVector.irreducible p)
-  · rintro ⟨σ, rfl⟩
-    exact (hasWittRelativePosition_comp_perm_iff σ).mp
-      (hasWittRelativePosition_standard_diagonal _)
+        ∃ σ : Equiv.Perm ι, ν = μ ∘ σ :=
+  (hasWittRelativePosition_standard_diagonal ν).hasWittRelativePosition_iff_exists_perm hA
 
 end Diagonal
 
@@ -407,7 +426,7 @@ section Field
 
 variable {K : Type u} [Field K] [CharP K p] [PerfectRing K p]
   {Λ Λ' : ProjectiveLattice (WittVector p K) (Localization.Away (p : WittVector p K))
-    (Fin n → Localization.Away (p : WittVector p K))}
+    (ι → Localization.Away (p : WittVector p K))}
 
 /-- Over a perfect field `K`, the bounded relative position in families is the bounded relative
 position of the two lattices over the discrete valuation ring `W(K)`. -/
@@ -430,13 +449,13 @@ end Field
 /-- **The bounded relative position is closed.** For `W(A)`-lattices `Λ` and `Λ'` there is an ideal
 `I` of `A` such that a ring map `f` from `A` to a reduced ring with `p = 0` carries `(Λ, Λ')` into
 relative position at most `μ` exactly when `f` kills `I`. -/
-theorem exists_ideal_hasWittRelativePositionLE_iff (μ : Fin n → ℤ)
+theorem exists_ideal_hasWittRelativePositionLE_iff (μ : ι → ℤ)
     (Λ Λ' : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
-      (Fin n → Localization.Away (p : 𝕎 A))) :
+      (ι → Localization.Away (p : 𝕎 A))) :
     ∃ I : Ideal A, ∀ {A' : Type u} [CommRing A'] [IsReduced A'] (_ : (p : A') = 0)
       (f : A →+* A'), HasWittRelativePositionLE μ (Λ.awayNatCastBaseChange (WittVector.map f))
         (Λ'.awayNatCastBaseChange (WittVector.map f)) ↔ I ≤ RingHom.ker f := by
-  obtain ⟨I, hI⟩ := exists_ideal_hasRelativePositionLE_iff.{u, u} μ Λ Λ'
+  obtain ⟨I, hI⟩ := exists_ideal_hasRelativePositionLE_iff μ Λ Λ'
   refine ⟨I, fun {A'} _ _ hA' f ↦ ?_⟩
   simp only [hasWittRelativePositionLE_iff, ← awayNatCastBaseChange_comp, ← WittVector.map_comp]
   refine ⟨fun h a ha ↦ eq_zero_of_forall_map_perfectField_eq_zero p hA' fun K _ _ _ φ ↦
@@ -447,17 +466,17 @@ theorem exists_ideal_hasWittRelativePositionLE_iff (μ : Fin n → ℤ)
 there is an ideal `J` of `A` such that a ring map `f` from `A` to a reduced ring with `p = 0`
 carries `(Λ, Λ')` into relative position `μ` exactly when it carries them into relative position
 at most `μ` and `J` generates the unit ideal of the target. -/
-theorem exists_ideal_hasWittRelativePosition_iff (μ : Fin n → ℤ)
+theorem exists_ideal_hasWittRelativePosition_iff (μ : ι → ℤ)
     (Λ Λ' : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
-      (Fin n → Localization.Away (p : 𝕎 A))) :
+      (ι → Localization.Away (p : 𝕎 A))) :
     ∃ J : Ideal A, ∀ {A' : Type u} [CommRing A'] [IsReduced A'] (_ : (p : A') = 0)
       (f : A →+* A'), HasWittRelativePosition μ (Λ.awayNatCastBaseChange (WittVector.map f))
         (Λ'.awayNatCastBaseChange (WittVector.map f)) ↔
       HasWittRelativePositionLE μ (Λ.awayNatCastBaseChange (WittVector.map f))
         (Λ'.awayNatCastBaseChange (WittVector.map f)) ∧ J.map f = ⊤ := by
   -- `J` is the product of the ideals of the finitely many smaller bounds.
-  choose I hI using fun ν : Fin n → ℤ ↦ exists_ideal_hasRelativePositionLE_iff.{u, u} ν Λ Λ'
-  have hfin : {ν : Fin n → ℤ | Majorizes ν μ ∧ ¬ Majorizes μ ν}.Finite :=
+  choose I hI using fun ν : ι → ℤ ↦ exists_ideal_hasRelativePositionLE_iff ν Λ Λ'
+  have hfin : {ν : ι → ℤ | Majorizes ν μ ∧ ¬ Majorizes μ ν}.Finite :=
     (finite_setOf_majorizes μ).subset fun ν hν ↦ hν.1
   refine ⟨∏ ν ∈ hfin.toFinset, I ν, fun {A'} _ _ hA' f ↦ ?_⟩
   simp only [hasWittRelativePositionLE_iff, hasWittRelativePosition_iff,

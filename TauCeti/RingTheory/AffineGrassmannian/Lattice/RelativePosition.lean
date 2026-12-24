@@ -14,7 +14,6 @@ import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The relative position of two lattices

@@ -189,7 +189,7 @@ theorem mem_schubertWittLatticeSubfunctor_iff_forall_perfectField [PerfectRing A
       ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
         (Λ.awayNatCastBaseChange (WittVector.map φ)).HasQuotientTypeLE μ :=
   and_iff_right_of_imp fun h ↦
-    le_iff_forall_perfectField.mpr fun K _ _ _ φ ↦ by
+    (le_iff_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2).mpr fun K _ _ _ φ ↦ by
       rw [awayNatCastBaseChange_standard]
       exact (h φ).le_standard
 
@@ -305,7 +305,7 @@ theorem schubertWittLatticeSubfunctor_obj_subset_bounded [PerfectRing A.obj p] {
     ⟨(diagonal_const_natCast_le_iff m
       (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A.obj))).mp ?_,
       fun v hv ↦ SMulMemClass.smul_mem _ (hΛ.1 hv)⟩)
-  refine le_iff_forall_perfectField.mpr
+  refine (le_iff_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2).mpr
     fun K _ _ _ φ ↦ ?_
   rw [awayNatCastBaseChange_diagonal _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)),
     diagonal_const_natCast_le_iff]

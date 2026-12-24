@@ -49,8 +49,8 @@ detect the vanishing of the quotient (`TauCeti.AffineGrassmannian.eq_of_le_of_fo
   `p = 0` kills the ideal exactly when the base change of `Λ` is contained in that of `Λ'`.
 * `TauCeti.AffineGrassmannian.wittIncidenceIdeal_eq_bot_iff`: over a perfect ring with `p = 0`, the
   ideal is zero exactly when `Λ ⊆ Λ'`.
-* `TauCeti.AffineGrassmannian.le_iff_forall_perfectField`: over a perfect ring, `Λ ⊆ Λ'` can be
-  checked at the maps to perfect fields.
+* `TauCeti.AffineGrassmannian.le_iff_forall_perfectField`: over a perfect ring with `p = 0`,
+  `Λ ⊆ Λ'` can be checked at the maps to perfect fields.
 * `TauCeti.AffineGrassmannian.eq_of_le_of_forall_perfectField`: over any coefficient ring, two
   lattices `Λ ⊆ Λ'` which agree at the maps to perfect fields are equal.
 
@@ -136,21 +136,21 @@ theorem wittIncidenceIdeal_eq_bot_iff [PerfectRing A p] (hA : (p : A) = 0) :
   rwa [WittVector.map_id, awayNatCastBaseChange_id, awayNatCastBaseChange_id,
     (RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id, le_bot_iff] at h
 
-variable {n : ℕ} {A : (isReducedFpAlgebra.{u} p).FullSubcategory}
-  {Λ Λ' : (wittLatticeFunctor p n).obj A}
-
 /-- **Inclusions of Witt vector lattices over a perfect ring are detected by perfect fields.** For
-Witt vector lattices `Λ`, `Λ'` over a perfect ring `A`, `Λ ⊆ Λ'` as soon as this holds after base
-change along every ring map from `A` to a perfect field of characteristic `p`. -/
-theorem le_iff_forall_perfectField [PerfectRing A.obj p] :
-    Λ ≤ Λ' ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
+`W(A)`-lattices `Λ`, `Λ'` over a perfect ring `A` with `p = 0`, `Λ ⊆ Λ'` as soon as this holds after
+base change along every ring map from `A` to a perfect field of characteristic `p`. -/
+theorem le_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) :
+    Λ ≤ Λ' ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
       Λ.awayNatCastBaseChange (WittVector.map φ) ≤
         Λ'.awayNatCastBaseChange (WittVector.map φ) := by
-  have hA := (isReducedFpAlgebra_iff.mp A.property).2
+  have := isReduced_of_perfectRing A p
   refine ⟨fun h K _ _ _ φ ↦ awayNatCastBaseChange_mono _ h, fun h ↦ ?_⟩
   refine (wittIncidenceIdeal_eq_bot_iff hA).mp (eq_bot_iff.mpr fun a ha ↦ ?_)
   exact eq_zero_of_forall_map_perfectField_eq_zero p hA fun K _ _ _ φ ↦
     (wittIncidenceIdeal_le_ker_iff (CharP.cast_eq_zero K p) φ).mpr (h φ) ha
+
+variable {n : ℕ} {A : (isReducedFpAlgebra.{u} p).FullSubcategory}
+  {Λ Λ' : (wittLatticeFunctor p n).obj A}
 
 /-- **Equality of nested Witt vector lattices is detected by perfect fields.** Two lattices
 `Λ ⊆ Λ'` over a coefficient ring `A`, perfect or not, are equal as soon as they are after base

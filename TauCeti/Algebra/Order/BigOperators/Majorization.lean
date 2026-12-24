@@ -74,6 +74,8 @@ with the same total is majorized by every vector.
   rearranging.
 * `TauCeti.weaklyMajorizes_iff_forall_sum_max_sub_le`: in an ordered additive group, the
   stop-loss form of weak majorization, `∑ᵢ max (aᵢ - c) 0 ≤ ∑ᵢ max (bᵢ - c) 0` for every level `c`.
+* `TauCeti.majorizes_iff_forall_sum_min_le`: in an ordered additive group, `a ≺ b` exactly when the
+  totals agree and `∑ᵢ min c bᵢ ≤ ∑ᵢ min c aᵢ` for every level `c`.
 * `TauCeti.majorizes_neg_iff`: in an ordered additive group, majorization is invariant under
   negating both vectors.
 * `TauCeti.majorizes_natCast_iff_forall_sum_min_le`: for natural-number vectors, majorization of
@@ -242,38 +244,6 @@ theorem WeaklyMajorizes.sup_le_sup [OrderBot M] (h : WeaklyMajorizes a b) :
     univ.sup a ≤ univ.sup b :=
   Finset.sup_le fun i _ ↦ h.apply_le (fun j ↦ le_sup (mem_univ j)) i
 
-/-- A lower bound for the coordinates of `b` bounds the coordinates of every vector majorized by
-`b`. -/
-theorem Majorizes.le_apply [IsOrderedCancelAddMonoid M] (h : Majorizes a b) {c : M}
-    (hc : ∀ j, c ≤ b j) (i : ι) : c ≤ a i := by
-  classical
-  -- Compare the sum of the coordinates of `a` other than `a i` with the largest sum of as many
-  -- coordinates of `b`, which leaves out a single coordinate of `b`.
-  have hcard : #(univ.erase i) < Fintype.card ι := card_erase_lt_of_mem (mem_univ i)
-  obtain ⟨s, hs, hsum⟩ := exists_sum_eq_maxSubsetSum ⟨_, hcard⟩ b
-  obtain ⟨j, hj⟩ : ∃ j, sᶜ = {j} := card_eq_one.mp (by
-    grind [card_erase_add_one (mem_univ i), card_add_card_compl s, card_univ])
-  refine le_of_add_le_add_right (a := maxSubsetSum ⟨_, hcard⟩ b) ?_
-  calc c + maxSubsetSum ⟨_, hcard⟩ b ≤ b j + ∑ l ∈ s, b l := by
-        rw [hsum]
-        gcongr
-        exact hc j
-    _ = a i + ∑ l ∈ univ.erase i, a l := by
-        rw [add_sum_erase _ _ (mem_univ i), h.sum, ← sum_compl_add_sum s, hj, sum_singleton]
-    _ ≤ a i + maxSubsetSum ⟨_, hcard⟩ b := by
-        gcongr
-        exact (sum_le_maxSubsetSum rfl).trans (h.sums _)
-
-/-- In a locally finite ordered cancellative monoid such as `ℕ` or `ℤ`, only finitely many vectors
-are majorized by a given one. -/
-theorem finite_setOf_majorizes [IsOrderedCancelAddMonoid M] [LocallyFiniteOrder M] (y : ι → M) :
-    {x : ι → M | Majorizes x y}.Finite := by
-  classical
-  obtain ⟨c, hc⟩ := Finite.exists_ge y
-  obtain ⟨d, hd⟩ := Finite.exists_le y
-  exact (Set.finite_Icc (fun _ ↦ c) fun _ ↦ d).subset fun _ hx ↦
-    ⟨hx.le_apply hc, hx.weaklyMajorizes.apply_le hd⟩
-
 /-- Adding the same constant to all coordinates of both vectors does not affect weak
 majorization. -/
 @[simp]
@@ -376,6 +346,28 @@ theorem majorizes_iff_dominates (x y : Fin n → M) :
 
 end Ordered
 
+/-- A lower bound for the coordinates of `b` bounds the coordinates of every vector majorized by
+`b`. -/
+theorem Majorizes.le_apply [IsOrderedCancelAddMonoid M] (h : Majorizes a b) {c : M}
+    (hc : ∀ j, c ≤ b j) (i : ι) : c ≤ a i := by
+  have : Nonempty ι := ⟨i⟩
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := ι))
+  -- Number the coordinates and compare the last ones of the decreasing rearrangements.
+  let e := (Fintype.equivFinOfCardEq hn).symm
+  have hab := (majorizes_iff_dominates _ _).mp ((majorizes_comp_equiv_iff e).mpr h)
+  simpa using (hc _).trans (hab.apply_last_le_apply (Tuple.antitone_sortDesc _)
+    ((Tuple.sortDesc (a ∘ e)).symm (e.symm i)))
+
+/-- In a locally finite ordered cancellative monoid such as `ℕ` or `ℤ`, only finitely many vectors
+are majorized by a given one. -/
+theorem finite_setOf_majorizes [IsOrderedCancelAddMonoid M] [LocallyFiniteOrder M] (y : ι → M) :
+    {x : ι → M | Majorizes x y}.Finite := by
+  classical
+  obtain ⟨c, hc⟩ := Finite.exists_ge y
+  obtain ⟨d, hd⟩ := Finite.exists_le y
+  exact (Set.finite_Icc (fun _ ↦ c) fun _ ↦ d).subset fun _ hx ↦
+    ⟨hx.le_apply hc, hx.weaklyMajorizes.apply_le hd⟩
+
 /-- **The stop-loss form of weak majorization**: in an ordered additive group, `x ≺_w y` exactly
 when `∑ᵢ max (xᵢ - c) 0 ≤ ∑ᵢ max (yᵢ - c) 0` for every level `c`. -/
 theorem weaklyMajorizes_iff_forall_sum_max_sub_le {M : Type*} [AddCommGroup M] [LinearOrder M]
@@ -410,6 +402,18 @@ theorem weaklyMajorizes_iff_forall_sum_max_sub_le {M : Type*} [AddCommGroup M] [
       _ ≤ ∑ j, max (y j - c) 0 + (k : ℕ) • c := add_le_add_left (h c) _
       _ = maxSubsetSum k y := hc
 
+/-- **The truncated-sum form of majorization**: in an ordered additive group, `x ≺ y` exactly when
+the totals agree and `∑ᵢ min c yᵢ ≤ ∑ᵢ min c xᵢ` for every level `c`. -/
+theorem majorizes_iff_forall_sum_min_le {M : Type*} [AddCommGroup M] [LinearOrder M]
+    [IsOrderedAddMonoid M] {x y : ι → M} :
+    Majorizes x y ↔ ∑ i, x i = ∑ i, y i ∧ ∀ c, ∑ i, min c (y i) ≤ ∑ i, min c (x i) := by
+  have key (z : ι → M) (c : M) : ∑ i, max (z i - c) 0 = ∑ i, z i - ∑ i, min c (z i) := by
+    rw [← sum_sub_distrib]
+    exact sum_congr rfl fun i _ ↦ by rw [← max_sub_sub_left, sub_self]
+  rw [majorizes_iff_weaklyMajorizes, weaklyMajorizes_iff_forall_sum_max_sub_le, and_comm]
+  refine and_congr_right fun h ↦ forall_congr' fun c ↦ ?_
+  rw [key, key, h, sub_le_sub_iff_left]
+
 /-- Negating both vectors does not affect majorization. -/
 @[simp]
 theorem majorizes_neg_iff {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
@@ -417,46 +421,29 @@ theorem majorizes_neg_iff {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrdere
   suffices H : ∀ {x y : ι → M}, Majorizes x y → Majorizes (-x) (-y) from
     ⟨fun h ↦ by simpa only [neg_neg] using H h, H⟩
   intro x y h
-  -- The stop-loss sums of `-z` at the level `c` are those of `z` at `-c` minus a linear term.
+  -- The truncated sums of `-z` at the level `c` are those of `z` at `-c` minus a linear term.
   have key (z : ι → M) (c : M) :
-      ∑ i, max ((-z) i - c) 0 = ∑ i, max (z i - -c) 0 - ∑ i, (z i - -c) := by
+      ∑ i, min c ((-z) i) = ∑ i, min (-c) (z i) - ∑ i, (-c + z i) := by
     rw [← sum_sub_distrib]
     refine sum_congr rfl fun i _ ↦ ?_
-    rw [Pi.neg_apply, show -z i - c = -(z i - -c) by rw [sub_neg_eq_add, neg_add'],
-      eq_sub_iff_add_eq']
-    exact (sub_eq_iff_eq_add.mp (max_zero_sub_max_neg_zero_eq_self _)).symm
-  refine ((weaklyMajorizes_iff_forall_sum_max_sub_le _ _).mpr fun c ↦ ?_).majorizes
-    (by simp [h.sum])
-  rw [key, key, sum_sub_distrib, sum_sub_distrib, h.sum]
-  exact sub_le_sub_right
-    ((weaklyMajorizes_iff_forall_sum_max_sub_le _ _).mp h.weaklyMajorizes _) _
+    rw [← min_add_max (-c) (z i), sub_add_cancel_left, ← min_neg_neg, neg_neg, Pi.neg_apply]
+  refine majorizes_iff_forall_sum_min_le.mpr ⟨by simp [h.sum], fun c ↦ ?_⟩
+  rw [key, key, sum_add_distrib, sum_add_distrib, h.sum]
+  exact sub_le_sub_right ((majorizes_iff_forall_sum_min_le.mp h).2 _) _
 
 /-- For vectors of natural numbers, majorization of the associated integer vectors is equality of
 the totals together with `∑ᵢ min k yᵢ ≤ ∑ᵢ min k xᵢ` for every natural number `k`. -/
 theorem majorizes_natCast_iff_forall_sum_min_le {x y : ι → ℕ} :
     Majorizes (fun i ↦ (x i : ℤ)) (fun i ↦ (y i : ℤ)) ↔
       ∑ i, x i = ∑ i, y i ∧ ∀ k, ∑ i, min k (y i) ≤ ∑ i, min k (x i) := by
-  have key (z : ι → ℕ) (k : ℕ) :
-      ∑ i, max ((z i : ℤ) - k) 0 = (∑ i, z i : ℕ) - (∑ i, min k (z i) : ℕ) := by
-    push_cast
-    rw [← sum_sub_distrib]
-    exact sum_congr rfl fun i _ ↦ by omega
-  rw [majorizes_iff_weaklyMajorizes, weaklyMajorizes_iff_forall_sum_max_sub_le, and_comm]
-  refine (and_congr_left' (by norm_cast)).trans (and_congr_right fun hsum ↦
-    ⟨fun h k ↦ ?_, fun h c ↦ ?_⟩)
-  · have := h k
-    rw [key, key] at this
-    omega
-  · obtain ⟨k, rfl⟩ | hc := em (∃ k : ℕ, (k : ℤ) = c)
-    · rw [key, key]
-      have := h k
-      omega
-    · -- Below zero the truncation has no effect.
-      have hc' (z : ι → ℕ) : ∑ i, max ((z i : ℤ) - c) 0 = ∑ i, ((z i : ℤ) - c) :=
-        sum_max_sub_eq_of_le fun i _ ↦ by
-          by_contra! hi
-          exact hc ⟨c.toNat, by omega⟩
-      rw [hc', hc', sum_sub_distrib, sum_sub_distrib, ← Nat.cast_sum, ← Nat.cast_sum, hsum]
+  rw [majorizes_iff_forall_sum_min_le]
+  refine and_congr (by norm_cast) ⟨fun h k ↦ by exact_mod_cast h k, fun h c ↦ ?_⟩
+  rcases le_or_gt 0 c with hc | hc
+  · lift c to ℕ using hc
+    exact_mod_cast h c
+  · -- A negative level truncates every coordinate to the same value.
+    have hmin (m : ℕ) : min c (m : ℤ) = c := by omega
+    simp only [hmin, le_refl]
 
 /-- Two vectors majorize each other exactly when one is a permutation of the other. -/
 theorem majorizes_both_iff_exists_perm [IsOrderedCancelAddMonoid M] {x y : ι → M} :
