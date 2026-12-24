@@ -58,7 +58,7 @@ instance Localization.isEpi {R : Type*} [CommSemiring R] (M : Submonoid R) :
 
 namespace Algebra.IsEpi
 
-variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [Algebra.IsEpi R A]
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Algebra.IsEpi R A]
   [AddCommMonoid M] [Module R M]
 
 /-- On an epi algebra `A`, an `R`-bilinear map `Φ : A → A → M` factors through the multiplication
