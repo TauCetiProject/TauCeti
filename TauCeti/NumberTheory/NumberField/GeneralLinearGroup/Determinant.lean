@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
 
 /-!
 # The norm of the determinant as a character of `GL_n`
@@ -39,16 +40,24 @@ open Matrix
 namespace TauCeti
 
 /-- The character `z ↦ (∏_σ σ(det z))⁻¹ ^ m` of `GL_n(E)`: the `-m`-th power of the norm of the
-determinant, with the product over the complex embeddings `σ` of `E`. -/
+determinant, with the product over the complex embeddings `σ` of `E`. It is the embedding character
+of the constant algebraic infinity type `-m` (`AlgebraicInfinityType.embeddingCharacter`) composed
+with the determinant. -/
 noncomputable def normDetInvPow (E : Type*) [Field E] [NumberField E] (n : Type*) [Fintype n]
     [DecidableEq n] (m : ℕ) : GL n E →* ℂˣ :=
-  (∏ σ : E →+* ℂ, (Units.map σ.toMonoidHom).comp GeneralLinearGroup.det)⁻¹ ^ m
+  (GlobalNumberFields.AlgebraicInfinityType.embeddingCharacter (K := E) fun _ ↦ -(m : ℤ)).comp
+    GeneralLinearGroup.det
 
 /-- The value of `normDetInvPow E n m` at `z` is the `m`-th power of `∏_σ σ(det z⁻¹)`. -/
 @[simp]
 theorem coe_normDetInvPow_apply {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n]
     [DecidableEq n] (m : ℕ) (z : GL n E) :
     (normDetInvPow E n m z : ℂ) = (∏ σ : E →+* ℂ, σ ((z⁻¹ : GL n E) : Matrix n n E).det) ^ m := by
-  simp [normDetInvPow]
+  rw [normDetInvPow, MonoidHom.comp_apply,
+    GlobalNumberFields.AlgebraicInfinityType.coe_embeddingCharacter_apply, ← Finset.prod_pow]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  rw [_root_.zpow_neg, zpow_natCast, ← inv_pow, ← map_inv₀]
+  congr 2
+  simp
 
 end TauCeti
