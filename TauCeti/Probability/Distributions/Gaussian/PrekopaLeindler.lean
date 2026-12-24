@@ -86,11 +86,12 @@ theorem hasPrekopaLeindler_gaussianReal (m : ℝ) (v : ℝ≥0) {θ : ℝ} (hθ�
     (gaussianReal m v).HasPrekopaLeindler θ := by
   have hmap : MeasurePreserving (fun x ↦ m + √v * x) (stdGaussian ℝ) (gaussianReal m v) := by
     refine ⟨by fun_prop, ?_⟩
-    rw [← Function.comp_def (m + ·) (√(v : ℝ) * ·),
-      ← Measure.map_map (by fun_prop) (by fun_prop), map_const_mul_stdGaussian_real,
-      gaussianReal_map_const_add, zero_add]
-    congr 1
-    exact NNReal.eq (by simp)
+    have hv : NNReal.mk (√v ^ 2) (sq_nonneg _) = v := NNReal.eq (by simp)
+    calc (stdGaussian ℝ).map (fun x ↦ m + √v * x)
+      _ = ((stdGaussian ℝ).map (√v * ·)).map (m + ·) :=
+        (Measure.map_map (by fun_prop) (by fun_prop)).symm
+      _ = (gaussianReal 0 v).map (m + ·) := by rw [map_const_mul_stdGaussian_real, hv]
+      _ = gaussianReal m v := by rw [gaussianReal_map_const_add, zero_add]
   refine (hasPrekopaLeindler_stdGaussian ℝ hθ₀ hθ₁).map _ hmap fun x y ↦ ?_
   simp only [smul_eq_mul]
   ring

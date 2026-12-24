@@ -379,9 +379,12 @@ theorem _root_.Real.tanh_mul_sq_lt {c x : ℝ} (hc : 1 < c) (hx : x ≠ 0) :
   have hc₀ : 0 < c := one_pos.trans hc
   have h := Real.strictAntiOn_tanh_div hx' (mul_pos hc₀ hx') (lt_mul_of_one_lt_left hx' hc)
   rw [div_lt_div_iff₀ (mul_pos hc₀ hx') hx', ← mul_assoc, mul_lt_mul_iff_left₀ hx'] at h
-  rw [← sq_abs (Real.tanh _), Real.abs_tanh, abs_mul, abs_of_pos hc₀, ← sq_abs (Real.tanh x),
-    Real.abs_tanh, ← mul_pow, mul_comm c (Real.tanh _)]
-  exact pow_lt_pow_left₀ h (Real.tanh_nonneg_iff.2 (by positivity)) two_ne_zero
+  have hsq (y : ℝ) : Real.tanh y ^ 2 = Real.tanh |y| ^ 2 := by rw [← Real.abs_tanh, sq_abs]
+  calc Real.tanh (c * x) ^ 2
+    _ = Real.tanh (c * |x|) ^ 2 := by rw [hsq, abs_mul, abs_of_pos hc₀]
+    _ < (Real.tanh |x| * c) ^ 2 :=
+      pow_lt_pow_left₀ h (Real.tanh_nonneg_iff.2 (by positivity)) two_ne_zero
+    _ = c ^ 2 * Real.tanh x ^ 2 := by rw [mul_pow, mul_comm, ← hsq]
 
 /-- The strict bound `tanh² x < x²` for `x ≠ 0`. -/
 theorem _root_.Real.tanh_sq_lt_sq {x : ℝ} (hx : x ≠ 0) : Real.tanh x ^ 2 < x ^ 2 := by

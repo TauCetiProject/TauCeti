@@ -76,10 +76,10 @@ theorem QuasiconvexOn.apply_smul_le_apply_smul {𝕜 E β : Type*} [Field 𝕜] 
     (by linarith [neg_le_of_abs_le hc] : 0 ≤ (1 + a / b) / 2)
     (by linarith [le_of_abs_le hc] : 0 ≤ (1 - a / b) / 2) (by ring)
   have hseg : ((1 + a / b) / 2) • b • x + ((1 - a / b) / 2) • -(b • x) = a • x := by
-    rw [smul_neg, smul_smul, smul_smul, ← sub_eq_add_neg, ← sub_smul]
-    congr 1
-    field_simp
-    ring
+    have hcoef : (1 + a / b) / 2 * b - (1 - a / b) / 2 * b = a := by
+      field_simp
+      ring
+    simp only [smul_neg, smul_smul, ← sub_eq_add_neg, ← sub_smul, hcoef]
   rwa [hfe, max_self, hseg] at h
 
 /-- An even quasiconvex function is smallest at the origin. -/
