@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Splitting
+import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.GroupTheory.GroupExtension.Lift
 
 /-!
@@ -66,34 +67,20 @@ variable {H : Type*} [Group H] (φ : N →* H) (h : H)
 `E →* H` that restricts to `φ` and sends `t` to `h`. -/
 def liftOfInt : E →* H :=
   (SemidirectProduct.lift φ (zpowersHom H h) fun k ↦ by
-    -- Conjugation by `t` corresponds to conjugation by `h`, and so do the powers of both.
-    have h₁ (n : N) : φ (S.conjAct t n) = MulAut.conj h (φ n) :=
-      (hφ n).trans (MulAut.conj_apply h _).symm
-    have h₂ (n : N) : φ ((S.conjAct t)⁻¹ n) = (MulAut.conj h)⁻¹ (φ n) :=
-      (MulAut.conj h).injective (by rw [← h₁, MulAut.apply_inv_self, MulAut.apply_inv_self])
-    have hk (k : ℤ) (n : N) : φ ((S.conjAct t ^ k) n) = (MulAut.conj h ^ k) (φ n) := by
-      induction k generalizing n with
-      | zero => simp
-      | succ k ih =>
-        rw [zpow_add_one, MulAut.mul_apply, ih, h₁, zpow_add_one, MulAut.mul_apply]
-      | pred k ih =>
-        rw [zpow_sub_one, MulAut.mul_apply, ih, h₂, zpow_sub_one, MulAut.mul_apply]
     ext n
-    simpa using hk k.toAdd n).comp
+    have hk := φ.map_mulAut_zpow_apply_eq_conj hφ k.toAdd n
+    rw [← MulAut.conj_apply, map_zpow] at hk
+    simpa using hk).comp
     (S.splittingOfInt ht).semidirectProductMulEquiv.symm.toMonoidHom
 
 @[simp]
 theorem liftOfInt_inl (n : N) : S.liftOfInt ht φ h hφ (S.inl n) = φ n := by
-  have hn := (S.splittingOfInt ht).semidirectProductMulEquiv_inl n
-  simp [liftOfInt, ← hn, -Splitting.semidirectProductMulEquiv_apply]
+  simp [liftOfInt]
 
 @[simp]
 theorem liftOfInt_apply_self : S.liftOfInt ht φ h hφ t = h := by
-  have hs := (S.splittingOfInt ht).semidirectProductMulEquiv_inr (ofAdd 1)
+  have hs := (S.splittingOfInt ht).semidirectProductMulEquiv_symm_splitting (ofAdd 1)
   rw [splittingOfInt_apply, toAdd_ofAdd, zpow_one] at hs
-  have hv : S.liftOfInt ht φ h hφ
-      ((S.splittingOfInt ht).semidirectProductMulEquiv (SemidirectProduct.inr (ofAdd 1))) = h := by
-    simp [liftOfInt, -Splitting.semidirectProductMulEquiv_apply]
-  rwa [hs] at hv
+  simp [liftOfInt, hs]
 
 end GroupExtension

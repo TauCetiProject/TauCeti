@@ -26,6 +26,11 @@ maps `X → Y` from a path-connected CW complex correspond to equivalence classe
 * `MonoidHom.conj`: the conjugate `g ↦ P * r g * P⁻¹` of a homomorphism `r : G →* M` into a
   monoid by a unit `P : Mˣ`, as for `MulAut.conj`, with `MonoidHom.conj_apply` and
   `MonoidHom.conj_inv_apply`.
+
+## Main results
+
+* `MonoidHom.map_mulAut_zpow_apply_eq_conj`: a homomorphism that intertwines an automorphism with
+  conjugation by `h` intertwines the integer powers of both.
 -/
 
 public section
@@ -68,5 +73,24 @@ def conj {G M : Type*} [Monoid G] [Monoid M] (r : G →* M) (P : Mˣ) : G →* M
 theorem conj_inv_apply {G M : Type*} [Monoid G] [Monoid M] (r : G →* M) (P : Mˣ) (g : G) :
     r.conj P⁻¹ g = (P⁻¹).val * r g * P.val := by
   rw [conj_apply, inv_inv]
+
+/-- If a homomorphism `φ` intertwines an automorphism `α` with conjugation by `h`, then it
+intertwines `α ^ k` with conjugation by `h ^ k`, for each integer `k`. This is the compatibility
+that `SemidirectProduct.lift` needs for an action of `ℤ`. -/
+theorem map_mulAut_zpow_apply_eq_conj {N H : Type*} [MulOneClass N] [Group H] (φ : N →* H)
+    {α : MulAut N} {h : H} (hα : ∀ n, φ (α n) = h * φ n * h⁻¹) (k : ℤ) (n : N) :
+    φ ((α ^ k) n) = h ^ k * φ n * (h ^ k)⁻¹ := by
+  have hinv (n : N) : φ (α⁻¹ n) = h⁻¹ * φ n * h := by
+    have hn := hα (α⁻¹ n)
+    rw [MulAut.apply_inv_self] at hn
+    simp [hn, mul_assoc]
+  induction k generalizing n with
+  | zero => simp
+  | succ k ih =>
+    rw [zpow_add_one, MulAut.mul_apply, ih, hα, zpow_add_one]
+    simp only [mul_inv_rev, mul_assoc]
+  | pred k ih =>
+    rw [zpow_sub_one, MulAut.mul_apply, ih, hinv, zpow_sub_one]
+    simp only [mul_inv_rev, inv_inv, mul_assoc]
 
 end MonoidHom
