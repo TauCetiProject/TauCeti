@@ -25,8 +25,8 @@ complexes.
 For the projection `E¹ ⟶ H¹` to the cohomology sheaf this is the cohomology class of `A`. Two
 objects have the same class exactly when they are locally isomorphic, and every section of `H¹` is
 locally a class: `h¹/h⁰(K)` is a relative gerbe over `H¹`
-(`TauCeti.Stack.quotientGroupoidStack.isRelativeGerbe_toCohomologyOne`). Hence `H¹` is the sheaf of
-isomorphism classes of `h¹/h⁰(K)`, naturally in `K`
+(`TauCeti.Stack.quotientGroupoidStack.isRelativeGerbe_toCohomologySheafOneTrans`). Hence `H¹` is the
+sheaf of isomorphism classes of `h¹/h⁰(K)`, naturally in `K`
 (`TauCeti.Stack.quotientGroupoidStack.moduliSheafIso`,
 `TauCeti.Stack.quotientGroupoidStack.moduliSheafIso_hom_naturality`). When `d` is locally surjective
 the stack is a gerbe (`TauCeti.Stack.quotientGroupoidStack.isGerbe_of_locallySurjective`).
@@ -44,6 +44,12 @@ noncomputable section
 universe w v u
 
 open CategoryTheory Limits Opposite Bicategory Pseudofunctor MonoidalCategory TauCeti.TwoTermComplex
+
+/-- The sheaf of sets underlying a sheaf of abelian groups, with sections lifted to the universe
+`max w v`, that of the morphisms of the fibres of the stacks `h¹/h⁰(K)`. -/
+abbrev CategoryTheory.Sheaf.sectionSheaf {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+    (G : Sheaf J AddCommGrpCat.{w}) : Sheaf J (Type (max w v)) :=
+  (sheafCompose J uliftFunctor.{v, w}).obj ((sheafCompose J (forget AddCommGrpCat.{w})).obj G)
 
 namespace TauCeti.Stack.quotientGroupoidStack
 
@@ -73,7 +79,7 @@ private lemma app_eq_of_d_add_eq {U : Cᵒᵖ} {a : (K.obj U).left} {x y : (K.ob
 
 include hg in
 /-- The images under `g` of the local sections of an object `A` glue to a unique section of `G`. -/
-lemma existsUnique_glueSection (A : Obj.{v} J (quotientGroupoid K) U) :
+private lemma existsUnique_glueSection (A : Obj.{v} J (quotientGroupoid K) U) :
     ∃! s : G.obj.obj (op U), ∀ i, (G.obj.map (A.f i).op).hom s = (g.app _).hom (sec A i) := by
   have h := (Presieve.isSheafFor_arrows_iff (G.obj ⋙ forget AddCommGrpCat) A.f).1
     ((Presieve.isSheafFor_iff_generate _).2 (G.isSheaf_obj_comp (forget AddCommGrpCat) _ A.mem))
@@ -100,8 +106,8 @@ image of the corresponding section of `E¹`. -/
 lemma map_comp_glueSection ⦃T : C⦄ ⦃i : A.ι⦄ (a : T ⟶ A.X i) :
     (G.obj.map (a ≫ A.f i).op).hom (glueSection g hg A) =
       (g.app _).hom ((K.map a.op).right.hom (sec A i)) := by
-  rw [op_comp, Functor.map_comp, ← map_app_apply, ← map_glueSection g hg A i]
-  rfl
+  rw [op_comp, Functor.map_comp, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, map_glueSection,
+    map_app_apply]
 
 variable {A} in
 /-- The section `glueSection g hg A` is characterised by its restrictions to the covering family
@@ -130,8 +136,8 @@ lemma glueSection_mapObj (φ : K' ⟶ K) (A : Obj.{v} J (quotientGroupoid K') U)
         (fun U a ↦ (congrArg (g.app U).hom (app_right_apply_hom φ U a)).trans (hg U _)) A :=
   eq_glueSection _ _ fun i ↦ by
     refine (map_glueSection g hg (Obj.mapObj (quotientGroupoidMap φ) A) i).trans ?_
-    rw [sec_mapObj]
-    rfl
+    rw [sec_mapObj, NatTrans.comp_app, Functor.whiskerRight_app, AddCommGrpCat.hom_comp,
+      AddMonoidHom.comp_apply, Arrow.rightFunc_map]
 
 variable [HasPullbacks C]
 
@@ -140,8 +146,8 @@ variable [HasPullbacks C]
 lemma glueSection_pullObj (q : V ⟶ U) :
     glueSection g hg (Obj.pullObj q A) = (G.obj.map q.op).hom (glueSection g hg A) :=
   (eq_glueSection g hg fun i ↦ by
-    rw [sec_pullObj, ← map_comp_glueSection g hg A, pullback.condition, op_comp, Functor.map_comp]
-    rfl).symm
+    rw [sec_pullObj, ← map_comp_glueSection g hg A, pullback.condition, op_comp, Functor.map_comp,
+      AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]).symm
 
 variable [(quotientGroupoid K).IsPrestack J]
 
@@ -181,17 +187,13 @@ lemma glueSection_tensorObj :
     rw [sec_tensorObj, map_add, map_add, ← map_comp_glueSection g hg A,
       ← map_comp_glueSection g hg B, tensorObj_f, pullback.condition]).symm
 
-/-- The sheaf of sets underlying a sheaf of abelian groups, lifted to the universe of the morphisms
-of the fibres of `h¹/h⁰(K)`. -/
-abbrev sectionSheaf (G : Sheaf J AddCommGrpCat.{w}) : Sheaf J (Type (max w v)) :=
-  (sheafCompose J uliftFunctor.{v, w}).obj ((sheafCompose J (forget AddCommGrpCat.{w})).obj G)
-
 open scoped StrongTrans in
 /-- The strong transformation from `h¹/h⁰(K)` to the discrete stack of a sheaf of abelian groups `G`
 given by a map `g : E¹ ⟶ G` which vanishes on the range of `d`: it sends an object to the section
 `glueSection g hg` of `G`. -/
-def glueTrans : quotientGroupoidStack K J ⟶ ofPresheaf.{max (v + 1) u} (sectionSheaf.{w} G).obj :=
-  ofPresheaf.strongTransMk (P := (sectionSheaf.{w} G).obj)
+def glueTrans :
+    quotientGroupoidStack K J ⟶ ofPresheaf.{max (v + 1) u} (Sheaf.sectionSheaf.{w} G).obj :=
+  ofPresheaf.strongTransMk (P := (Sheaf.sectionSheaf.{w} G).obj)
     (fun U A ↦ ULift.up (glueSection (U := U.unop) g hg A))
     (fun φ ↦ congrArg ULift.up (glueSection_eq_of_hom g hg φ))
     (fun q A ↦ congrArg ULift.up (glueSection_pullObj g hg A q.unop))
@@ -281,9 +283,9 @@ variable (J K) [HasPullbacks C] [(quotientGroupoid K).IsPrestack J]
 open scoped StrongTrans in
 /-- The strong transformation from `h¹/h⁰(K)` to the discrete stack of the cohomology sheaf `H¹`,
 sending an object to its cohomology class. -/
-abbrev toCohomologyOneTrans :
+abbrev toCohomologySheafOneTrans :
     quotientGroupoidStack K J ⟶
-      ofPresheaf.{max (v + 1) u} (sectionSheaf.{w} (cohomologySheafOne J K)).obj :=
+      ofPresheaf.{max (v + 1) u} (Sheaf.sectionSheaf.{w} (cohomologySheafOne J K)).obj :=
   glueTrans (toCohomologySheafOne J K) (fun _ ↦ toCohomologySheafOne_app_hom_apply_d J K)
 
 variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
@@ -307,8 +309,8 @@ theorem isomCover_mem_iff_cohomologyClass_eq (A B : Obj.{v} J (quotientGroupoid 
 
 /-- **`h¹/h⁰(K)` is a relative gerbe over `H¹`**: every section of `H¹` is locally the class of an
 object, and objects with the same class are locally isomorphic. -/
-instance isRelativeGerbe_toCohomologyOne :
-    StrongTrans.IsRelativeGerbe (toCohomologyOneTrans J K) J where
+instance isRelativeGerbe_toCohomologySheafOneTrans :
+    StrongTrans.IsRelativeGerbe (toCohomologySheafOneTrans J K) J where
   exists_covering_lift {U} y := by
     let s : (cohomologySheafOne J K).obj.obj (op U) := (ofPresheaf.objEquiv (op U) y).down
     refine ⟨_, Presheaf.imageSieve_mem J (toCohomologySheafOne J K) s, fun V q ⟨x, hx⟩ ↦
@@ -333,8 +335,8 @@ sheaf `H¹`, lifted to the universe of the objects of the fibres. -/
 def moduliSheafIso :
     (quotientGroupoidStack K J).moduliSheaf J ≅
       (sheafCompose J uliftFunctor.{max (v + 1) u, max w v}).obj
-        (sectionSheaf.{w} (cohomologySheafOne J K)) :=
-  StrongTrans.moduliSheafIsoOfIsRelativeGerbe (toCohomologyOneTrans J K)
+        (Sheaf.sectionSheaf.{w} (cohomologySheafOne J K)) :=
+  StrongTrans.moduliSheafIsoOfIsRelativeGerbe (toCohomologySheafOneTrans J K)
 
 /-- The isomorphism `moduliSheafIso` sends the class of an object to its cohomology class. -/
 lemma moduliSheafIso_hom_app_toSheafify_moduliClass (A : Obj.{v} J (quotientGroupoid K) U) :
@@ -344,8 +346,8 @@ lemma moduliSheafIso_hom_app_toSheafify_moduliClass (A : Obj.{v} J (quotientGrou
           ((quotientGroupoidStack K J).moduliClass (U := op U) A)) =
       ULift.up (ULift.up (cohomologyClass A)) := by
   refine (ConcreteCategory.congr_hom (congrArg (fun α ↦ α.app (op U))
-    (StrongTrans.toSheafify_moduliSheafIsoOfIsRelativeGerbe_hom_hom (toCohomologyOneTrans J K)))
-      _).trans ?_
+    (StrongTrans.toSheafify_moduliSheafIsoOfIsRelativeGerbe_hom_hom
+      (toCohomologySheafOneTrans J K))) _).trans ?_
   exact StrongTrans.moduliToPresheaf_app_moduliClass _ _
 
 variable {K} in
@@ -360,17 +362,9 @@ theorem moduliSheafIso_hom_naturality (φ : K ⟶ K') :
   refine Sheaf.hom_ext_iff.2 (sheafify_hom_ext J _ _ (ObjectProperty.FullSubcategory.property _) ?_)
   refine NatTrans.ext (funext fun U ↦ ConcreteCategory.hom_ext _ _ fun c ↦ ?_)
   obtain ⟨A, rfl⟩ := (quotientGroupoidStack K J).moduliClass_surjective U c
-  have h : (toSheafify J (quotientGroupoidStack K J).moduliFunctor) ≫
-      ((quotientGroupoidStackMap φ J).moduliSheafMap J).hom =
-        (quotientGroupoidStackMap φ J).moduliFunctorMap ≫ toSheafify J _ :=
-    (toSheafify_naturality J _).symm
-  have h₁ := (ConcreteCategory.congr_hom (congrArg
-    (fun α : (quotientGroupoidStack K J).moduliFunctor ⟶
-      ((quotientGroupoidStack K' J).moduliSheaf J).obj ↦ α.app U) h)
-    ((quotientGroupoidStack K J).moduliClass (U := U) A)).trans
-      (congrArg ((toSheafify J (quotientGroupoidStack K' J).moduliFunctor).app U)
-        (StrongTrans.moduliFunctorMap_app_moduliClass (quotientGroupoidStackMap φ J) (U := U) A))
-  refine (congrArg ((moduliSheafIso J K').hom.hom.app U) h₁).trans ?_
+  refine (congrArg ((moduliSheafIso J K').hom.hom.app U)
+    (StrongTrans.moduliSheafMap_hom_app_toSheafify_moduliClass (quotientGroupoidStackMap φ J)
+      (U := U) A)).trans ?_
   refine (moduliSheafIso_hom_app_toSheafify_moduliClass J K' (U := U.unop)
     (Obj.mapObj (quotientGroupoidMap φ) A)).trans ?_
   refine Eq.trans ?_ (congrArg (((sheafCompose J uliftFunctor.{max (v + 1) u, max w v}).map

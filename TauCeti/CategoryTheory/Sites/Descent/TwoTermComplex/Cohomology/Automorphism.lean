@@ -42,6 +42,8 @@ noncomputable section
 universe w v u
 
 open CategoryTheory Limits Opposite Bicategory Pseudofunctor MonoidalCategory TauCeti.TwoTermComplex
+open AddCommGrpCat (kerFunctor coe_kerFunctor_map_apply)
+open Sheaf (bandPresheaf bandPresheafMap)
 
 namespace TauCeti.Stack.quotientGroupoidStack
 
@@ -100,10 +102,11 @@ lemma translate_comp (φ : A ⟶ B) : translate A k ≫ φ = φ ≫ translate B 
       localLabel_translate, transition_self, transition_self, zero_add, zero_add, h, add_comm]
 
 variable {A} in
-/-- **Every endomorphism is a translation.** The labels `φ(a, a)` of an endomorphism `φ` at a local
-section `a` of `A` do not depend on `a` and glue to a section of `ker d`. -/
+/-- **Every endomorphism is a translation.** Every endomorphism of an object `A` of `h¹/h⁰(K)` over
+`U` is translation by some section `k` of `ker d` over `U`. -/
 lemma exists_translate_eq (φ : A ⟶ A) : ∃ k, translate A k = φ := by
-  -- The label of `φ` on the diagonal depends only on the base of the local section.
+  -- The labels `φ(a, a)` at a local section `a` of `A` depend only on the base of `a`, so they glue
+  -- to a section of `ker d`.
   have diag ⦃T : C⦄ ⦃i i' : A.ι⦄ (a : T ⟶ A.X i) (a' : T ⟶ A.X i') (h : a ≫ A.f i = a' ≫ A.f i') :
       localLabel φ a a rfl = localLabel φ a' a' rfl := by
     have := (transition_add_localLabel φ a a' a' h rfl).trans
@@ -163,10 +166,8 @@ lemma pullFunctor_map_translate (q : V ⟶ U) :
   hom_ext (A := Obj.pullObj q A) (B := Obj.pullObj q A) fun T i j a b h ↦ by
     refine (localLabel_pullFunctor_map _ _ a b h).trans ((localLabel_translate A k _ _ _).trans
       (Eq.trans ?_ (localLabel_translate (Obj.pullObj q A) _ a b h).symm))
-    rw [transition_pullObj]
-    refine congrArg (_ + ·) (Eq.trans ?_ (map_left_map_left _ _ _).symm)
-    rw [← op_comp, Category.assoc, Category.assoc, pullback.condition]
-    rfl
+    rw [transition_pullObj, Functor.comp_map, coe_kerFunctor_map_apply, map_left_map_left,
+      ← op_comp, Category.assoc, Category.assoc, pullback.condition]
 
 /-- A morphism of complexes sends translation by `k` to translation by its image in `H⁰`. -/
 @[simp]
@@ -178,8 +179,7 @@ lemma mapFunctor_map_translate (φ : K ⟶ K') :
       refine (localLabel_mapFunctor_map φ (translate A k) a b h).trans
         ((congrArg (φ.app (op T)).left.hom (localLabel_translate A k a b h)).trans (Eq.trans ?_
           (localLabel_translate (Obj.mapObj (quotientGroupoidMap φ) A) _ a b h).symm))
-      rw [transition_mapObj, map_add, app_left_map_left]
-      rfl
+      rw [transition_mapObj, map_add, app_left_map_left, coe_kerFunctor_map_apply]
 
 end Translate
 

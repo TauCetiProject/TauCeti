@@ -21,7 +21,7 @@ compatible with isomorphisms of objects and with strong transformations compatib
 of bands.
 
 The coefficients are written multiplicatively and lifted to the universe of the morphisms of the
-fibres (`CategoryTheory.Pseudofunctor.bandPresheaf`).
+fibres (`CategoryTheory.Sheaf.bandPresheaf`).
 
 ## References
 
@@ -35,11 +35,11 @@ universe w t v u' u
 
 open CategoryTheory Bicategory Opposite
 
-namespace CategoryTheory.Pseudofunctor
-
-open scoped StrongTrans
+namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+
+namespace Sheaf
 
 /-- The restriction to `Over U` of a sheaf of abelian groups `A`, as a presheaf of multiplicative
 groups with sections lifted to the universe `max w t`. -/
@@ -50,6 +50,7 @@ def bandPresheaf (A : Sheaf J AddCommGrpCat.{w}) (U : C) : (Over U)ᵒᵖ ⥤ Gr
     GrpCat.uliftFunctor.{t, w}
 
 /-- The restriction maps of `bandPresheaf A U` are those of `A`. -/
+@[simp]
 lemma bandPresheaf_map_apply (A : Sheaf J AddCommGrpCat.{w}) (U : C) {T T' : (Over U)ᵒᵖ}
     (f : T ⟶ T') (a : ULift.{t} (Multiplicative (A.obj.obj (op T.unop.left)))) :
     (bandPresheaf.{w, t} A U).map f a =
@@ -57,18 +58,37 @@ lemma bandPresheaf_map_apply (A : Sheaf J AddCommGrpCat.{w}) (U : C) {T T' : (Ov
   rfl
 
 /-- The map of restricted coefficients induced by a morphism of sheaves of abelian groups. -/
-@[expose]
 def bandPresheafMap {A B : Sheaf J AddCommGrpCat.{w}} (φ : A ⟶ B) (U : C) :
     bandPresheaf.{w, t} A U ⟶ bandPresheaf.{w, t} B U :=
   Functor.whiskerLeft (Over.forget U).op (Functor.whiskerRight φ.hom
     (AddCommGrpCat.toCommGrp ⋙ forget₂ CommGrpCat GrpCat ⋙ GrpCat.uliftFunctor.{t, w}))
 
 /-- The map `bandPresheafMap φ U` applies `φ` to sections. -/
+@[simp]
 lemma bandPresheafMap_app_apply {A B : Sheaf J AddCommGrpCat.{w}} (φ : A ⟶ B) (U : C)
     (T : (Over U)ᵒᵖ) (a : ULift.{t} (Multiplicative (A.obj.obj (op T.unop.left)))) :
     (bandPresheafMap.{w, t} φ U).app T a =
       ULift.up (.ofAdd ((φ.hom.app (op T.unop.left)).hom a.down.toAdd)) :=
-  rfl
+  (rfl)
+
+/-- The identity of a sheaf induces the identity on restricted coefficients. -/
+@[simp]
+lemma bandPresheafMap_id (A : Sheaf J AddCommGrpCat.{w}) (U : C) :
+    bandPresheafMap.{w, t} (𝟙 A) U = 𝟙 _ :=
+  (rfl)
+
+/-- A composite of morphisms of sheaves induces the composite on restricted coefficients. -/
+@[simp, reassoc]
+lemma bandPresheafMap_comp {A B D : Sheaf J AddCommGrpCat.{w}} (φ : A ⟶ B) (ψ : B ⟶ D) (U : C) :
+    bandPresheafMap.{w, t} (φ ≫ ψ) U = bandPresheafMap φ U ≫ bandPresheafMap ψ U :=
+  (rfl)
+
+end Sheaf
+
+namespace Pseudofunctor
+
+open Sheaf
+open scoped StrongTrans
 
 namespace AbelianBanding
 
@@ -98,6 +118,16 @@ lemma automorphismPresheafIso_hom_app_apply (x : F.obj (.mk (op U))) (T : (Over 
     (a : ULift.{t} (Multiplicative (A.obj.obj (op T.unop.left)))) :
     (b.automorphismPresheafIso x).hom.app T a =
       b.mulEquiv T.unop.left ((F.map T.unop.hom.op.toLoc).toFunctor.obj x) a.down :=
+  (rfl)
+
+/-- The inverse of `automorphismPresheafIso` sends an automorphism to the section of the band which
+gives it. -/
+@[simp]
+lemma automorphismPresheafIso_inv_app_apply (x : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
+    (e : (F.automorphismPresheaf x).obj T) :
+    (b.automorphismPresheafIso x).inv.app T e =
+      ULift.up ((b.mulEquiv T.unop.left
+        ((F.map T.unop.hom.op.toLoc).toFunctor.obj x)).symm e) :=
   (rfl)
 
 /-- The identifications of the band with the automorphism groups are compatible with isomorphisms of
@@ -130,4 +160,6 @@ theorem automorphismPresheafIso_hom_comp_automorphismPresheafMap (bG : G.Abelian
 
 end AbelianBanding
 
-end CategoryTheory.Pseudofunctor
+end Pseudofunctor
+
+end CategoryTheory

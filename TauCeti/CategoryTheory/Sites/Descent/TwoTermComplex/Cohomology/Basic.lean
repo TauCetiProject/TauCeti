@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Limits
-public import Mathlib.CategoryTheory.Sites.Limits
+public import TauCeti.Algebra.Category.Grp.ArrowKernel
 public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Basic
-public import TauCeti.CategoryTheory.Sites.Whiskering
+public import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # The cohomology sheaves of a two-term complex of abelian sheaves
@@ -35,7 +34,6 @@ abelian sheaves (`TauCeti.TwoTermComplex.isLimitCohomologySheafZero`,
   a morphism of complexes.
 * `TauCeti.TwoTermComplex.toCohomologySheafOne`: the map `E¹ ⟶ H¹`, locally surjective, whose
   kernel consists of the sections which are locally in the range of `d`.
-* `TauCeti.TwoTermComplex.ofHom`: the two-term complex given by a morphism of abelian presheaves.
 
 ## References
 
@@ -48,52 +46,10 @@ public section
 universe w v u
 
 open CategoryTheory Opposite Limits Pseudofunctor
+open AddCommGrpCat (kerFunctor cokerFunctor)
 open Pseudofunctor.quotientGroupoid (objEquiv label homMk)
 
 namespace TauCeti.TwoTermComplex
-
-section Functors
-
-/-- The square of a morphism of two-term complexes, as an equation of group homomorphisms. -/
-lemma hom_comp_hom {d d' : Arrow AddCommGrpCat.{w}} (φ : d ⟶ d') :
-    φ.right.hom.comp d.hom.hom = d'.hom.hom.comp φ.left.hom :=
-  (congrArg AddCommGrpCat.Hom.hom φ.w).symm
-
-/-- The cohomology `H⁰ = ker d` of a two-term complex `d` of abelian groups. -/
--- The bodies of `kerFunctor` and `cokerFunctor` are exposed so that their values are subgroups and
--- quotient groups in the statements about sections.
-@[expose, simps obj]
-def kerFunctor : Arrow AddCommGrpCat.{w} ⥤ AddCommGrpCat.{w} where
-  obj d := .of d.hom.hom.ker
-  map {d d'} φ := AddCommGrpCat.ofHom ((φ.left.hom.comp d.hom.hom.ker.subtype).codRestrict
-    d'.hom.hom.ker fun a ↦ AddMonoidHom.ker_le_comap_ker_of_comp_eq (hom_comp_hom φ) a.property)
-  map_id _ := rfl
-  map_comp _ _ := rfl
-
-/-- A morphism of two-term complexes acts on `H⁰ = ker d` by its component in degree zero. -/
-@[simp]
-lemma coe_kerFunctor_map_apply {d d' : Arrow AddCommGrpCat.{w}} (φ : d ⟶ d')
-    (a : d.hom.hom.ker) :
-    ((show d'.hom.hom.ker from (kerFunctor.map φ).hom a) : d'.left) = φ.left.hom a :=
-  rfl
-
-/-- The cohomology `H¹ = E¹ ⧸ range d` of a two-term complex `d : E⁰ ⟶ E¹` of abelian groups. -/
-@[expose, simps obj]
-def cokerFunctor : Arrow AddCommGrpCat.{w} ⥤ AddCommGrpCat.{w} where
-  obj d := .of (d.right ⧸ d.hom.hom.range)
-  map φ := AddCommGrpCat.ofHom (QuotientAddGroup.map _ _ φ.right.hom
-    (AddMonoidHom.range_le_comap_range_of_comp_eq (hom_comp_hom φ)))
-  map_id _ := AddCommGrpCat.hom_ext (QuotientAddGroup.addMonoidHom_ext _ rfl)
-  map_comp _ _ := AddCommGrpCat.hom_ext (QuotientAddGroup.addMonoidHom_ext _ rfl)
-
-/-- A morphism of two-term complexes acts on `H¹ = E¹ ⧸ range d` by its component in degree one. -/
-@[simp]
-lemma cokerFunctor_map_mk {d d' : Arrow AddCommGrpCat.{w}} (φ : d ⟶ d') (x : d.right) :
-    (cokerFunctor.map φ).hom (x : d.right ⧸ d.hom.hom.range) =
-      ((φ.right.hom x : d'.right) : d'.right ⧸ d'.hom.hom.range) :=
-  rfl
-
-end Functors
 
 variable {C : Type u} [Category.{v} C]
 
@@ -108,17 +64,19 @@ abbrev cohomologyOne (K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}) : Cᵒᵖ ⥤ Add
   K ⋙ cokerFunctor
 
 /-- The projection `E¹ ⟶ H¹` onto the cohomology presheaf in degree one. -/
-@[expose]
 def toCohomologyOne (K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}) :
     K ⋙ Arrow.rightFunc ⟶ cohomologyOne K where
   app U := AddCommGrpCat.ofHom (QuotientAddGroup.mk' (K.obj U).hom.hom.range)
   naturality _ _ _ := rfl
 
-/-- The projection `E¹ ⟶ H¹` sends a section to its class. -/
+/-- The projection `E¹ ⟶ H¹` sends a section to its class. The domain and the codomain are written
+in simp normal form. -/
+@[simp]
 lemma toCohomologyOne_app_hom_apply (K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}) (U : Cᵒᵖ)
     (x : (K.obj U).right) :
-    ((toCohomologyOne K).app U).hom x = (x : (K.obj U).right ⧸ (K.obj U).hom.hom.range) :=
-  rfl
+    AddCommGrpCat.Hom.hom (X := (K.obj U).right) (Y := cokerFunctor.obj (K.obj U))
+      ((toCohomologyOne K).app U) x = (x : (K.obj U).right ⧸ (K.obj U).hom.hom.range) :=
+  (rfl)
 
 end Presheaf
 
@@ -130,8 +88,7 @@ section Zero
 
 variable {K} in
 /-- **Sections of `H⁰` glue.** If the quotient groupoids of `K` form a prestack, a compatible family
-of sections of `ker d` over the members of a covering sieve comes from a section of `ker d`: such
-sections are the automorphisms of the zero object of the quotient groupoids. -/
+of sections of `ker d` over the members of a covering sieve comes from a section of `ker d`. -/
 lemma exists_ker_map_eq [(quotientGroupoid K).IsPrestack J] {U : C} {R : Sieve U} (hR : R ∈ J U)
     (b : ∀ ⦃T : C⦄ (g : T ⟶ U), R g → (K.obj (op T)).left)
     (hd : ∀ ⦃T : C⦄ (g : T ⟶ U) (hg : R g), (K.obj (op T)).hom.hom (b g hg) = 0)
@@ -139,6 +96,7 @@ lemma exists_ker_map_eq [(quotientGroupoid K).IsPrestack J] {U : C} {R : Sieve U
       (K.map h.op).left.hom (b g hg) = b (h ≫ g) hg') :
     ∃ a : (K.obj (op U)).left, (K.obj (op U)).hom.hom a = 0 ∧
       ∀ ⦃T : C⦄ (g : T ⟶ U) (hg : R g), (K.map g.op).left.hom a = b g hg := by
+  -- Sections of `ker d` are the automorphisms of the zero object of the quotient groupoids.
   obtain ⟨ψ, hψ⟩ := IsPrestack.exists_map_eq (F := quotientGroupoid K) hR
     (M := objEquiv (.mk (op U)) 0) (N := objEquiv (.mk (op U)) 0)
     (fun T g hg ↦ homMk (b g hg) (by rw [hd g hg, zero_add]))
@@ -232,9 +190,12 @@ lemma toCohomologySheafOne_def :
     toCohomologySheafOne J K = toCohomologyOne K ≫ toSheafify J _ :=
   (rfl)
 
-/-- The composite `E⁰ ⟶ E¹ ⟶ H¹` vanishes on sections. -/
+/-- The composite `E⁰ ⟶ E¹ ⟶ H¹` vanishes on sections. The domain is written as `(K.obj U).right`,
+the simp normal form of `(K ⋙ Arrow.rightFunc).obj U`. -/
+@[simp]
 lemma toCohomologySheafOne_app_hom_apply_d {U : Cᵒᵖ} (a : (K.obj U).left) :
-    ((toCohomologySheafOne J K).app U).hom ((K.obj U).hom.hom a) = 0 := by
+    AddCommGrpCat.Hom.hom (X := (K.obj U).right) ((toCohomologySheafOne J K).app U)
+      ((K.obj U).hom.hom a) = 0 := by
   have h : ((toCohomologyOne K).app U).hom ((K.obj U).hom.hom a) = 0 :=
     (QuotientAddGroup.eq_zero_iff _).2 ⟨a, rfl⟩
   exact (congrArg ((toSheafify J (cohomologyOne K)).app U).hom h).trans (map_zero _)
@@ -280,20 +241,10 @@ theorem toCohomologySheafOne_app_hom_eq_iff {U : C} (x y : (K.obj (op U)).right)
     refine QuotientAddGroup.eq.trans ⟨fun ⟨a, ha⟩ ↦ ⟨a, ?_⟩, fun ⟨a, ha⟩ ↦ ⟨a, ?_⟩⟩
     · exact (eq_neg_add_iff_add_eq.1 ha) ▸ add_comm _ _
     · exact eq_neg_add_iff_add_eq.2 ((add_comm _ _).trans ha)
-  constructor
-  · intro h
-    refine ⟨_, Presheaf.equalizerSieve_mem J (toSheafify J (cohomologyOne K)) _ _ h,
-      fun V f hf ↦ (key f).1 hf⟩
-  · rintro ⟨R, hR, h⟩
-    refine (((cohomologySheafOne J K).isSheaf_obj_comp (forget AddCommGrpCat)).isSeparated R hR).ext
-      fun V f hf ↦ ?_
-    have hn (z : (K.obj (op U)).right) :
-        ((cohomologySheafOne J K).obj.map f.op).hom (((toCohomologySheafOne J K).app _).hom z) =
-          ((toSheafify J (cohomologyOne K)).app _).hom
-            (((cohomologyOne K).map f.op).hom (((toCohomologyOne K).app (op U)).hom z)) :=
-      (congr($((toSheafify J (cohomologyOne K)).naturality f.op).hom
-        (((toCohomologyOne K).app (op U)).hom z))).symm
-    exact (hn x).trans ((congrArg _ ((key f).2 (h f hf))).trans (hn y).symm)
+  exact (Presheaf.app_eq_iff_equalizerSieve_mem J (toSheafify J (cohomologyOne K))
+      ((cohomologySheafOne J K).isSheaf_obj_comp (forget AddCommGrpCat)).isSeparated _ _).trans
+    ⟨fun h ↦ ⟨_, h, fun V f hf ↦ (key f).1 hf⟩,
+      fun ⟨R, hR, h⟩ ↦ J.superset_covering (fun V f hf ↦ (key f).2 (h f hf)) hR⟩
 
 end One
 
@@ -301,22 +252,9 @@ end Sheaf
 
 section OfHom
 
-/-- The presheaf of two-term complexes given by a morphism `d : P ⟶ Q` of abelian presheaves. -/
-@[expose, simps]
-def ofHom {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (d : P ⟶ Q) : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w} where
-  obj U := .mk (d.app U)
-  map f := Arrow.homMk (P.map f) (Q.map f) (d.naturality f)
-
 variable {J : GrothendieckTopology C} {A B : Sheaf J AddCommGrpCat.{w}} (d : A ⟶ B)
 
-/-- The quotient groupoids of a two-term complex of abelian sheaves form a prestack. -/
-instance isPrestack_quotientGroupoid_ofHom : (quotientGroupoid (ofHom d.hom)).IsPrestack J :=
-  isPrestack_quotientGroupoid _ J
-    (A.isSheaf_obj_comp (forget AddCommGrpCat))
-    (B.isSheaf_obj_comp (forget AddCommGrpCat)).isSeparated
-
 /-- The inclusion `H⁰ ⟶ A` for a two-term complex `d : A ⟶ B` of abelian sheaves. -/
-@[expose]
 def cohomologySheafZeroι : cohomologySheafZero J (ofHom d.hom) ⟶ A :=
   ⟨{ app U := AddCommGrpCat.ofHom (d.hom.app U).hom.ker.subtype
      naturality _ _ _ := rfl }⟩
@@ -325,7 +263,7 @@ def cohomologySheafZeroι : cohomologySheafZero J (ofHom d.hom) ⟶ A :=
 @[simp]
 lemma cohomologySheafZeroι_hom_app_hom_apply (U : Cᵒᵖ) (a : (d.hom.app U).hom.ker) :
     ((cohomologySheafZeroι d).hom.app U).hom a = a.val :=
-  rfl
+  (rfl)
 
 /-- The composite `H⁰ ⟶ A ⟶ B` vanishes. -/
 @[reassoc (attr := simp)]
@@ -368,19 +306,21 @@ lemma comp_cohomologySheafOneπ : d ≫ cohomologySheafOneπ d = 0 :=
 noncomputable def isColimitCohomologySheafOne :
     IsColimit (CokernelCofork.ofπ (cohomologySheafOneπ d) (comp_cohomologySheafOneπ d)) :=
   -- A morphism `g : B ⟶ Z` with `d ≫ g = 0` factors through the presheaf cokernel.
+  have le_ker {Z : Sheaf J AddCommGrpCat.{w}} (g : B ⟶ Z) (hg : d ≫ g = 0) (U : Cᵒᵖ) :
+      (d.hom.app U).hom.range ≤ (g.hom.app U).hom.ker := by
+    rintro _ ⟨a, rfl⟩
+    exact congr((($hg).hom.app U).hom a)
   letI desc {Z : Sheaf J AddCommGrpCat.{w}} (g : B ⟶ Z) (hg : d ≫ g = 0) :
       cohomologyOne (ofHom d.hom) ⟶ Z.obj :=
-    { app U := AddCommGrpCat.ofHom (QuotientAddGroup.lift _ (g.hom.app U).hom (by
-        rintro _ ⟨a, rfl⟩
-        exact congr((($hg).hom.app U).hom a)))
+    { app U := AddCommGrpCat.ofHom (QuotientAddGroup.lift _ (g.hom.app U).hom (le_ker g hg U))
       naturality U V f := AddCommGrpCat.hom_ext (QuotientAddGroup.addMonoidHom_ext _
         (AddMonoidHom.ext fun b ↦ congr($(g.hom.naturality f).hom b))) }
   CokernelCofork.IsColimit.ofπ _ _
     (fun {Z} g hg ↦ ⟨sheafifyLift J (desc g hg) Z.property⟩)
-    (fun {Z} g hg ↦ Sheaf.hom_ext_iff.2 (by
-      refine (Category.assoc _ _ _).trans
-        ((congrArg (toCohomologyOne _ ≫ ·) (toSheafify_sheafifyLift J _ _)).trans ?_)
-      rfl))
+    (fun {Z} g hg ↦ Sheaf.hom_ext_iff.2 ((Category.assoc _ _ _).trans
+      ((congrArg (toCohomologyOne _ ≫ ·) (toSheafify_sheafifyLift J _ _)).trans
+        (NatTrans.ext (funext fun U ↦ AddCommGrpCat.hom_ext
+          (QuotientAddGroup.lift_comp_mk' _ _ (le_ker g hg U)))))))
     (fun {Z} g hg m hm ↦ Sheaf.hom_ext_iff.2 (sheafifyLift_unique J _ _ _
       (NatTrans.ext (funext fun U ↦ AddCommGrpCat.hom_ext (QuotientAddGroup.addMonoidHom_ext _
         (AddMonoidHom.ext fun b ↦ congr((($hm).hom.app U).hom b)))))))

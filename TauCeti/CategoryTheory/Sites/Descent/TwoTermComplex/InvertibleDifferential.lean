@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
-public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Cohomology.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Picard
 
 /-!
@@ -16,7 +15,8 @@ If the differential of a presheaf `K` of two-term complexes `d : E⁰ ⟶ E¹` o
 bijective over every object, then between any two objects of the stack `h¹/h⁰(K) = [E¹/E⁰]` over the
 same base there is exactly one morphism (`TauCeti.Stack.quotientGroupoidStack.homOfBijective`,
 `TauCeti.Stack.quotientGroupoidStack.subsingleton_hom_of_injective`). As the stack has the zero
-object over every base, it is equivalent to the terminal stack, that is, to the base
+object over every base, its projection to the terminal pseudofunctor, that is, to the base, is an
+equivalence on every fibre
 (`TauCeti.Stack.quotientGroupoidStack.isEquivalence_terminal_lift_app`). In particular this holds
 for an isomorphism of abelian sheaves
 (`TauCeti.Stack.quotientGroupoidStack.isEquivalence_terminal_lift_app_ofHom`).
@@ -43,9 +43,10 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   (A B : Obj.{v} J (quotientGroupoid K) U)
 
 /-- If `d` is injective over every object, there is at most one morphism between two objects of
-`h¹/h⁰(K)`: the differential of a label is determined by the sections of the two objects. -/
+`h¹/h⁰(K)`. -/
 lemma subsingleton_hom_of_injective (hd : ∀ U, Function.Injective (K.obj U).hom.hom) :
     Subsingleton (A ⟶ B) :=
+  -- The differential of a label is determined by the sections of the two objects.
   ⟨fun φ ψ ↦ hom_ext fun T _ _ a b h ↦ hd (op T) (add_right_cancel
     ((d_localLabel_add φ a b h).trans (d_localLabel_add ψ a b h).symm))⟩
 
@@ -72,7 +73,8 @@ def homOfBijective (hd : ∀ U, Function.Bijective (K.obj U).hom.hom) : A ⟶ B 
 
 variable (J) in
 /-- **A two-term complex with invertible differential has contractible quotient stack.** If `d` is
-bijective over every object, then `h¹/h⁰(K)` is equivalent to the terminal stack. -/
+bijective over every object, then the projection of `h¹/h⁰(K)` to the terminal pseudofunctor is an
+equivalence on every fibre. -/
 theorem isEquivalence_terminal_lift_app (hd : ∀ U, Function.Bijective (K.obj U).hom.hom)
     (X : LocallyDiscrete Cᵒᵖ) :
     ((terminal.lift (quotientGroupoidStack K J)).app X).toFunctor.IsEquivalence where
@@ -82,7 +84,8 @@ theorem isEquivalence_terminal_lift_app (hd : ∀ U, Function.Bijective (K.obj U
   essSurj := ⟨fun _ ↦ ⟨𝟙_ (Obj.{v} J (quotientGroupoid K) X.as.unop),
     ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩
 
-/-- **The quotient stack `[Q/P]` of an isomorphism `d : P ≅ Q` of abelian sheaves is the base.** -/
+/-- **The quotient stack `[Q/P]` of an isomorphism `d : P ⟶ Q` of abelian sheaves is the base**: its
+projection to the terminal pseudofunctor is an equivalence on every fibre. -/
 theorem isEquivalence_terminal_lift_app_ofHom {P Q : Sheaf J AddCommGrpCat.{w}} (d : P ⟶ Q)
     [IsIso d] (X : LocallyDiscrete Cᵒᵖ) :
     ((terminal.lift (quotientGroupoidStack (ofHom d.hom) J)).app X).toFunctor.IsEquivalence :=

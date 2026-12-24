@@ -213,6 +213,16 @@ lemma sec_toObjFunctor_obj [HasPullbacks C] [(quotientGroupoid K).IsPrestack J]
     sec ((Obj.toObjFunctor.{v} J (quotientGroupoid K) U).obj (objEquiv (.mk (op U)) x)) i = x :=
   (quotientGroupoid.objEquiv_symm_map_obj _ _).trans (by simp)
 
+/-- The transition sections of the object of `h¹/h⁰(K)` given by a section of `E¹` over `U` are
+zero. -/
+lemma transition_toObjFunctor_obj [HasPullbacks C] [(quotientGroupoid K).IsPrestack J]
+    (x : (K.obj (op U)).right) ⦃T : C⦄ ⦃i j : PUnit⦄ (a b : T ⟶ U) (h : a ≫ 𝟙 U = b ≫ 𝟙 U) :
+    transition ((Obj.toObjFunctor.{v} J (quotientGroupoid K) U).obj (objEquiv (.mk (op U)) x))
+      (i := i) (j := j) a b h = 0 := by
+  obtain rfl : a = b := by simpa using h
+  exact transition_self
+    ((Obj.toObjFunctor.{v} J (quotientGroupoid K) U).obj (objEquiv (.mk (op U)) x)) a h
+
 section Hom
 
 variable [HasPullbacks C] [(quotientGroupoid K).IsPrestack J]
