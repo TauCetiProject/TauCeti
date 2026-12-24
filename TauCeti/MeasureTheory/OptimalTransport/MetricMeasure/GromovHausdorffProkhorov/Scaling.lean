@@ -7,8 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Parametrization
 import TauCeti.Topology.EMetricSpace.Basic
-import TauCeti.Topology.EMetricSpace.MetricCoupling.Infimum
 
 /-!
 # Scaling and the Gromov–Hausdorff–Prokhorov distance
@@ -33,10 +33,18 @@ points at distance `0`.
 
 These bounds are proved for metric couplings whose cross distances are known at the matched points
 (`TauCeti.exists_ghpCost_map_map_le_max_mul_of_edist_eq_mul`,
-`DenseRange.exists_ghpCost_map_map_le`, `DenseRange.exists_ghpCost_map_map_le_edist_mul_ediam`), so
-that they also control the distance between two distinguished points. The versions for the real
-distance are `DenseRange.ghpDist_map_map_le_max_mul_of_dist_eq_mul` and
+`DenseRange.exists_ghpCost_map_map_le_edist_mul_ediam`), so that they also control the distance
+between two distinguished points. The versions for the real distance are
+`DenseRange.ghpDist_map_map_le_max_mul_of_dist_eq_mul` and
 `DenseRange.ghpDist_map_map_le_abs_sub_mul_diam`.
+
+## References
+
+* G. Miermont, *Tessellations of random maps of arbitrary genus*, Ann. Sci. Éc. Norm. Supér. 42
+  (2009), 725–781, arXiv:0712.3688v2, Proposition 6, p. 39, for the bound by a correspondence and a
+  coupling. The bound for two factors uses this argument for the pairs `(g x, h x)` and the image of
+  the measure under `x ↦ (g x, h x)`. Miermont takes the maximum of the Hausdorff and Prokhorov
+  terms; here the cost is their sum.
 -/
 
 public section
@@ -113,34 +121,6 @@ theorem ghpEDist_map_map_le_max_mul_of_edist_eq_mul [PseudoEMetricSpace X]
   obtain ⟨f', hf', -, hcost⟩ :=
     exists_ghpCost_map_map_le_max_mul_of_edist_eq_mul hf hg hh hgm hhm hga hha
   exact ENNReal.div_le_of_le_mul' ((ghpEDist_le_ghpCost hf' _ _).trans hcost)
-
-/-- **Two dense parametrizations, coupled along their source.** Let the a.e.-measurable maps `g` and
-`h` from one measured space have dense ranges, and let the distances they induce on the source
-differ by at most `2 * η`. Then some metric coupling of the two targets places `g x` at distance `η`
-from `h x` for every `x`, and has cost at most `2 * η` for the two images of the measure. -/
-theorem exists_ghpCost_map_map_le {g : X → X'} {h : X → Y'} (hg : DenseRange g)
-    (hh : DenseRange h) {μ : Measure X} (hgm : AEMeasurable g μ) (hhm : AEMeasurable h μ)
-    {η : ℝ≥0∞} (hη : ∀ x x', edist (edist (g x) (g x')) (edist (h x) (h x')) ≤ 2 * η) :
-    ∃ (f : X' → Y' → ℝ≥0∞) (hf : IsMetricCoupling f),
-      (∀ x, f (g x) (h x) = η) ∧ ghpCost hf (μ.map g) (μ.map h) ≤ 2 * η := by
-  have hf := isMetricCoupling_biInf_of_edist_edist_le (C := range fun x ↦ (g x, h x))
-    (forall_mem_range.2 fun x ↦ forall_mem_range.2 (hη x))
-  have hval (x : X) : ⨅ (p : X' × Y') (_ : p ∈ range fun x ↦ (g x, h x)),
-      edist (g x) p.1 + η + edist p.2 (h x) = η :=
-    η.biInf_edist_add_add_edist_eq_of_mem (mem_range_self (f := fun x ↦ (g x, h x)) x)
-  refine ⟨_, hf, hval, ?_⟩
-  let _ := hf.pseudoEMetricSpace
-  have hcross (x : X) : edist (Sum.inl (g x) : X' ⊕ Y') (Sum.inr (h x)) ≤ η := by
-    rw [hf.pseudoEMetricSpace_edist_inl_inr, hval]
-  rw [ghpCost_def, two_mul,
-    ← hg.hausdorffEDist_range_comp hh hf.isometry_inl.continuous hf.isometry_inr.continuous,
-    measurable_inl.aemeasurable.map_map_of_aemeasurable hgm,
-    measurable_inr.aemeasurable.map_map_of_aemeasurable hhm]
-  refine add_le_add (hausdorffEDist_le_of_mem_edist
-    (forall_mem_range.2 fun x ↦ ⟨_, mem_range_self x, hcross x⟩)
-    (forall_mem_range.2 fun x ↦ ⟨_, mem_range_self x, (edist_comm _ _).trans_le (hcross x)⟩)) <|
-    μ.levyProkhorovEDist_map_le_of_edist_le (measurable_inl.comp_aemeasurable hgm)
-      (measurable_inr.comp_aemeasurable hhm) (.of_forall hcross)
 
 /-- **One space scaled by two factors, coupled along itself.** If the a.e.-measurable maps `g` and
 `h` have dense ranges and multiply all distances of `X` by `a` and by `b`, then some metric coupling
