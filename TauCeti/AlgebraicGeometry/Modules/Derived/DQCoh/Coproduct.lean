@@ -200,8 +200,8 @@ private theorem preservesColimit_of_isZero_derivedRestrict {X Y : Scheme.{u}}
     infer_instance
   have := U.ι.derivedRestrictAdjunction.leftAdjoint_preservesColimits
   have hpt : IsZero (U.ι.derivedRestrict.obj (∐ C)) :=
-    ((IsZero.iff_id_eq_zero _).2 (Sigma.hom_ext _ _ fun i ↦ (hCU i).eq_of_src _ _)).of_iso
-      (PreservesCoproduct.iso U.ι.derivedRestrict C)
+    (isColimitOfPreserves U.ι.derivedRestrict (colimit.isColimit (Discrete.functor C))).isZero_pt
+      (Functor.isZero _ fun i ↦ hCU i.as)
   have := hVf _ fun i ↦ DQCoh.restrict V.ι (hC i)
   have := preservesColimit_derivedRestrict_comp V.ι (V.ι ≫ f).totalDirectImage C
   exact (preservesColimit_iff_of_natTrans α (colimit.isColimit _) (fun i ↦ hα (hCU i.as))
