@@ -274,8 +274,8 @@ theorem adZeroRepresentation_eq_one_of_mem_center (ρ : G →* GL n A) {g : G}
   rw [coe_adZeroRepresentation_apply, adRepresentation_eq_one_of_mem_center ρ hg,
     one_apply_eq_self, one_apply_eq_self]
 
-/-- If a group `H` acts on `M` through an injective equivariant map `ψ` to `ad⁰ ρ`, then the kernel of `ρ`
-acts trivially on `M`. -/
+/-- If a group `H` acts on `M` through an injective equivariant map `ψ` to `ad⁰ ρ`, then the kernel
+of `ρ` acts trivially on `M`. -/
 theorem smul_eq_self_of_mem_ker_of_adZeroRepresentation {H M : Type*} [Group H] [SMul H M]
     {ρ : H →* GL n A} {ψ : M → LinearMap.ker (traceLinearMap n A A)} (hinj : Function.Injective ψ)
     (hψ : ∀ (h : H) (m : M), ψ (h • m) = adZeroRepresentation ρ h (ψ m)) {h : H} (hh : h ∈ ρ.ker)
