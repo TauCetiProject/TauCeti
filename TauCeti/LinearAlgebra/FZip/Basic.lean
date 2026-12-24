@@ -79,7 +79,7 @@ def mapGraded (f : M₁ →ₗ[R] M₂) (hA : A₁.map f ≤ A₂) (hB : B₁.ma
 @[simp]
 theorem mapGraded_mk (f : M₁ →ₗ[R] M₂) (hA : A₁.map f ≤ A₂) (hB : B₁.map f ≤ B₂) (x : A₁) :
     mapGraded f hA hB (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨f x, hA (Submodule.mem_map_of_mem x.2)⟩ := by
+      Submodule.Quotient.mk ⟨f x, hA (Submodule.mem_map_of_mem x.property)⟩ := by
   rfl
 
 /-- A map equal to the identity induces the identity on subquotients. -/
