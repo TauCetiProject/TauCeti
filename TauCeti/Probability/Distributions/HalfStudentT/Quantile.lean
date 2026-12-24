@@ -50,10 +50,15 @@ theorem cdf_halfStudentTMeasure_of_nonneg (hν : 0 < ν) (hs : 0 < s) (hx : 0 �
   rw [cdf_halfStudentTMeasure_eq_cdf_map_abs hν hs,
     Measure.cdf_map_abs_of_isNegInvariant _ (div_nonneg hx hs.le)]
 
-/-- Below zero the half-Student t cdf vanishes. -/
+/-- Below zero the half-Student t cdf vanishes, also at invalid parameters, where the law is the
+zero measure. -/
 @[simp]
-theorem cdf_halfStudentTMeasure_of_neg (hν : 0 < ν) (hs : 0 < s) (hx : x < 0) :
+theorem cdf_halfStudentTMeasure_of_neg (ν s : ℝ) (hx : x < 0) :
     cdf (halfStudentTMeasure ν s) x = 0 := by
+  by_cases h : 0 < ν ∧ 0 < s
+  swap
+  · rw [halfStudentTMeasure_of_not_pos h, cdf_zero, ite_eq_right (not_le.2 hx)]
+  obtain ⟨hν, hs⟩ := h
   let _ := isProbabilityMeasure_studentTMeasure hν
   rw [cdf_halfStudentTMeasure_eq_cdf_map_abs hν hs,
     Measure.cdf_map_abs_of_neg _ (div_neg_of_neg_of_pos hx hs)]
@@ -63,7 +68,7 @@ theorem cdf_halfStudentTMeasure_eq (hν : 0 < ν) (hs : 0 < s) (x : ℝ) :
     cdf (halfStudentTMeasure ν s) x =
       if x < 0 then 0 else 2 * cdf (studentTMeasure ν) (x / s) - 1 := by
   split_ifs with hx
-  · exact cdf_halfStudentTMeasure_of_neg hν hs hx
+  · exact cdf_halfStudentTMeasure_of_neg ν s hx
   · exact cdf_halfStudentTMeasure_of_nonneg hν hs (le_of_not_gt hx)
 
 /-- Every valid half-Student t law has a continuous cdf. -/
@@ -99,17 +104,28 @@ theorem strictMonoOn_quantile_halfStudentTMeasure (hν : 0 < ν) (hs : 0 < s) :
     StrictMonoOn (halfStudentTMeasure ν s).quantile (Ioo 0 1) :=
   Measure.strictMonoOn_quantile _ (continuous_cdf_halfStudentTMeasure hν hs)
 
-/-- The half-Student t quantile is continuous on interior probability levels. -/
-theorem continuousOn_quantile_halfStudentTMeasure (hν : 0 < ν) (hs : 0 < s) :
+/-- The half-Student t quantile is continuous on interior probability levels. At invalid parameters
+it is constantly zero. -/
+theorem continuousOn_quantile_halfStudentTMeasure (ν s : ℝ) :
     ContinuousOn (halfStudentTMeasure ν s).quantile (Ioo 0 1) := by
+  by_cases h : 0 < ν ∧ 0 < s
+  swap
+  · rw [halfStudentTMeasure_of_not_pos h, funext Measure.quantile_zero]
+    exact continuousOn_const
+  obtain ⟨hν, hs⟩ := h
   apply Measure.continuousOn_quantile_of_strictMonoOn _ ordConnected_Ici
     (strictMonoOn_cdf_halfStudentTMeasure hν hs)
   intro u hu
   exact (quantile_halfStudentTMeasure_pos hν hs hu).le
 
-/-- Half-Student t quantiles tend to zero as the probability level tends to zero from above. -/
-theorem tendsto_quantile_halfStudentTMeasure_nhdsGT_zero (hν : 0 < ν) (hs : 0 < s) :
+/-- Half-Student t quantiles tend to zero as the probability level tends to zero from above. At
+invalid parameters they are constantly zero. -/
+theorem tendsto_quantile_halfStudentTMeasure_nhdsGT_zero (ν s : ℝ) :
     Tendsto (fun u ↦ ((halfStudentTMeasure ν s).quantile u : EReal)) (𝓝[>] 0) (𝓝 0) := by
+  by_cases h : 0 < ν ∧ 0 < s
+  swap
+  · simp [halfStudentTMeasure_of_not_pos h]
+  obtain ⟨hν, hs⟩ := h
   have hcont := Measure.continuousOn_quantile _
     ((strictMono_cdf_studentTMeasure hν).strictMonoOn _)
   have hhalf : (2⁻¹ : ℝ) ∈ Ioo 0 1 := by norm_num
