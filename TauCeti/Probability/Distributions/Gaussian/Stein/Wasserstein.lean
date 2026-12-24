@@ -52,6 +52,9 @@ against `μ` are controlled by the supremum, while they increase to `∫ |x| dμ
   function lies in the Stein class.
 * `TauCeti.Probability.abs_sub_sub_mul_deriv_le_of_mem_steinClass`: Taylor's formula on the Stein
   class, `|f(y) - f(x) - (y - x) f′(x)| ≤ (y - x)²`.
+* `TauCeti.Probability.abs_integral_sub_mul_sub_sq_mul_deriv_le_of_mem_steinClass`: the
+  second-order Taylor formula for an antiderivative `F` of `f`,
+  `|F(y) - F(x) - (y - x) f(x) - (y - x)² f′(x) / 2| ≤ |y - x|³ / 3`.
 * `TauCeti.Probability.integral_stein_steinSolution`: for continuous `h` integrable against `γ`
   and against a probability measure `μ`, `∫ (f_h′(x) - x f_h(x)) dμ(x) = ∫ h dμ - ∫ h dγ`.
 * `TauCeti.Probability.iSup_steinClass_eq_top_of_not_hasFiniteMoment`: without a finite first
@@ -168,6 +171,36 @@ theorem abs_sub_sub_mul_deriv_le_of_mem_steinClass {f : ℝ → ℝ} (hf : f ∈
     ring
   rw [hrem, hint, Real.norm_eq_abs] at h
   exact h
+
+/-- **Second-order Taylor's formula on the Stein class**, for an antiderivative of `f`: with
+`F(w) = ∫₀ʷ f`, `|F(y) - F(x) - (y - x) f(x) - (y - x)² f′(x) / 2| ≤ |y - x|³ / 3`. The left side
+is the integral from `x` to `y` of the first-order Taylor remainder of `f`, which is at most
+`(t - x)²`. Stein's method of exchangeable pairs applies it to the antisymmetric function
+`F(W′) - F(W)`. -/
+theorem abs_integral_sub_mul_sub_sq_mul_deriv_le_of_mem_steinClass {f : ℝ → ℝ}
+    (hf : f ∈ steinClass) (x y : ℝ) :
+    |(∫ t in x..y, f t) - (y - x) * f x - (y - x) ^ 2 / 2 * deriv f x| ≤ |y - x| ^ 3 / 3 := by
+  obtain ⟨hfd, -, -, -⟩ := mem_steinClass.1 hf
+  have hfi : IntervalIntegrable f volume x y := hfd.continuous.intervalIntegrable x y
+  have hli : IntervalIntegrable (fun t => (t - x) * deriv f x) volume x y :=
+    ((continuous_id.sub continuous_const).mul continuous_const).intervalIntegrable x y
+  -- the left side is the integral of the first-order Taylor remainder `f t - f x - (t - x) f′(x)`
+  have hrem : (∫ t in x..y, f t) - (y - x) * f x - (y - x) ^ 2 / 2 * deriv f x =
+      ∫ t in x..y, (f t - f x - (t - x) * deriv f x) := by
+    rw [intervalIntegral.integral_sub (hfi.sub intervalIntegrable_const) hli,
+      intervalIntegral.integral_sub hfi intervalIntegrable_const, intervalIntegral.integral_const,
+      intervalIntegral.integral_mul_const, intervalIntegral.integral_comp_sub_right fun t => t,
+      integral_id, smul_eq_mul]
+    ring
+  have hsq : ∫ t in x..y, (t - x) ^ 2 = (y - x) ^ 3 / 3 := by
+    rw [intervalIntegral.integral_comp_sub_right fun t => t ^ 2, integral_pow]
+    ring
+  rw [hrem, ← Real.norm_eq_abs]
+  refine (intervalIntegral.norm_integral_le_abs_of_norm_le (g := fun t => (t - x) ^ 2)
+    (.of_forall fun t => ?_) (Continuous.intervalIntegrable (by fun_prop) x y)).trans_eq ?_
+  · rw [Real.norm_eq_abs]
+    exact abs_sub_sub_mul_deriv_le_of_mem_steinClass hf x t
+  · rw [hsq, abs_div, abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
 
 /-- **The integrated Stein equation.** For a continuous `h` integrable against both the standard
 normal law and a probability measure `μ`, the Stein operator applied to the Stein solution `f_h`
