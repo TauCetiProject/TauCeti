@@ -36,9 +36,10 @@ those results can be read for `volume`.
   `TauCeti.UnitAddCircle.measurePreserving_equivIoc`: the covering map restricted to the
   fundamental domain `[0, 1]`, and its inverse reading a point of the circle in `(0, 1]`,
   identify Lebesgue measure on `[0, 1]` with the Haar probability measure.
-* `UnitAddCircle.halfBit_add_half` and `TauCeti.UnitAddCircle.volume_halfBit_preimage`: the
-  half-period bit `UnitAddCircle.halfBit` of the unit circle is flipped by translation by half a
-  period, and is a fair bit.
+* `UnitAddCircle.halfBit_add_half` and
+  `TauCeti.UnitAddCircle.volume_halfBit_preimage_singleton`: the half-period bit
+  `UnitAddCircle.halfBit` of the unit circle is flipped by translation by half a period, and is a
+  fair bit.
 * `open scoped TauCeti.UnitAddTorus.Haar` makes the Haar probability measure the volume on the
   unit circle, as in Mathlib's own proofs, so that results such as
   `UnitAddTorus.orthonormal_mFourier` apply to `volume` directly;
@@ -228,7 +229,8 @@ theorem _root_.UnitAddCircle.halfBit_add_half (t : UnitAddCircle) :
     simp [not_lt.mpr hge, (by linarith [hmem.2] : x - 2⁻¹ < 2⁻¹)]
 
 /-- The half-period bit is a fair bit for the Haar probability measure on the unit circle. -/
-theorem volume_halfBit_preimage (b : Bool) : volume (UnitAddCircle.halfBit ⁻¹' {b}) = 2⁻¹ := by
+theorem volume_halfBit_preimage_singleton (b : Bool) :
+    volume (UnitAddCircle.halfBit ⁻¹' {b}) = 2⁻¹ := by
   have hflip (b : Bool) :
       volume (UnitAddCircle.halfBit ⁻¹' {b}) = volume (UnitAddCircle.halfBit ⁻¹' {!b}) := by
     rw [← measure_preimage_add_right volume ((2⁻¹ : ℝ) : UnitAddCircle)

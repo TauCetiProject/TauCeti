@@ -81,11 +81,6 @@ theorem halfBits_add_single_of_ne {n k : ℕ} {i : Fin n} (hk : k ≠ (i : ℕ))
       Pi.single_eq_of_ne (fun hki ↦ hk (by simp [← hki])), add_zero]
   · rw [halfBits_of_le h, halfBits_of_le h]
 
-/-- Translating a coordinate by half a period flips its half-period bit. -/
-theorem halfBits_add_single_half {n : ℕ} (i : Fin n) (θ : UnitAddTorus (Fin n)) :
-    halfBits n i (θ + Pi.single i ((2⁻¹ : ℝ) : UnitAddCircle)) = !halfBits n i θ := by
-  simp
-
 variable {E : Type*}
 
 /-- On the torus, a Paley–Walsh increment of the half-period bits is the Paley–Walsh increment
@@ -157,7 +152,7 @@ theorem map_bitPrefix_halfBits (n : ℕ) :
     ext θ
     simp [funext_iff]
   rw [hpre, volume_pi_pi]
-  simp [UnitAddCircle.volume_halfBit_preimage]
+  simp [UnitAddCircle.volume_halfBit_preimage_singleton]
 
 /-- **Paley–Walsh increments are coordinate martingale differences on the torus.** The Fourier
 coefficient of increment `j` of a Paley–Walsh path on `(ℝ / ℤ)ⁿ` at a frequency `k` vanishes
