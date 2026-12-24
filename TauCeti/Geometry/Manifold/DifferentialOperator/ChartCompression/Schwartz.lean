@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
 # Reading functions on a manifold in a chart as Schwartz functions
@@ -41,9 +42,10 @@ combined on the chart overlap by the cutoff `φ' · (φ ∘ e ∘ e'⁻¹)`
   cutoffs are, read through the charts.
 * `OpenPartialHomeomorph.cutoffPushforwardSchwartz_mul_apply`: the reading of a product is the
   product of two readings, through cutoffs `ψ` and `χ` with `χ = 1` on the support of `ψ`.
-* `OpenPartialHomeomorph.contDiff_cutoffPushforwardSchwartz_of_contMDiff`: the readings in a chart
-  of a family of functions jointly smooth in a parameter and the point of `M` are jointly smooth in
-  the parameter and the position.
+* `OpenPartialHomeomorph.contMDiff_cutoffPushforwardSchwartz_of_contMDiff`,
+  `OpenPartialHomeomorph.contDiff_cutoffPushforwardSchwartz_of_contMDiff`: the readings in a chart
+  of a family of functions jointly smooth in a parameter, of a manifold or a normed space, and the
+  point of `M` are jointly smooth in the parameter and the position.
 * `mulLeft_ofReal_cutoffPullback_one_complexCutoffPullback_eq_complexCutoffPullback` (in the
   `OpenPartialHomeomorph` namespace): a cutoff `τ` read on `M` absorbs a pullback through a cutoff
   equal to `1` on the support of `τ`.
@@ -147,6 +149,28 @@ theorem cutoffPushforwardSchwartz_mul_apply {ψ χ : 𝓓(⟨e.target, e.open_ta
   · rw [image_eq_zero_of_notMem_tsupport hy, Complex.ofReal_zero, zero_mul, zero_mul, zero_mul]
 
 omit [T2Space M] in
+/-- **Reading a jointly smooth family in a chart.** For a family `g p` of complex-valued smooth
+functions on `M`, jointly smooth in a parameter `p` of a manifold `P` and the point of `M`, the
+readings `(p, y) ↦ ψ(y) g_p(e⁻¹ y)` in a chart are jointly smooth on `P × ℝⁿ`. -/
+theorem contMDiff_cutoffPushforwardSchwartz_of_contMDiff {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+    {J : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+    {g : P → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hg : ContMDiff (J.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun q : P × M ↦ g q.1 q.2) :
+    ContMDiff (J.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+      fun q : P × CoordinateSpace n ↦ e.cutoffPushforwardSchwartz he ψ (g q.1) q.2 := by
+  simp_rw [cutoffPushforwardSchwartz_apply]
+  -- On `P` times the chart target, `(p, y) ↦ g_p(e⁻¹ y)` is smooth, and `ψ` cuts it off there.
+  refine ContMDiffOn.contMDiff_smul_of_tsupport_subset (s := univ ×ˢ e.target)
+    (hg.comp_contMDiffOn ((contMDiffOn_id (s := univ)).prodMap
+      (contMDiffOn_symm_of_mem_maximalAtlas he)))
+    (isOpen_univ.prod e.open_target)
+    (ψ.contDiff.contMDiff.comp contMDiff_snd).contMDiffOn ?_
+  exact (closure_minimal (t := univ ×ˢ tsupport ψ)
+    (fun q hq ↦ ⟨mem_univ _, subset_tsupport ψ hq⟩)
+    (isClosed_univ.prod (isClosed_tsupport ψ))).trans (prod_mono subset_rfl ψ.tsupport_subset)
+
+omit [T2Space M] in
 /-- For a family `g p` of complex-valued smooth functions on `M`, jointly smooth in a parameter `p`
 of a real normed space and the point of `M`, the readings `(p, y) ↦ ψ(y) g_p(e⁻¹ y)` in a chart are
 jointly smooth on the parameter space times `ℝⁿ`. -/
@@ -156,26 +180,8 @@ theorem contDiff_cutoffPushforwardSchwartz_of_contMDiff {ψ : 𝓓(⟨e.target, 
     (hg : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
       fun q : P × M ↦ g q.1 q.2) :
     ContDiff ℝ ∞ fun q : P × CoordinateSpace n ↦ e.cutoffPushforwardSchwartz he ψ (g q.1) q.2 := by
-  simp_rw [cutoffPushforwardSchwartz_apply]
-  -- On the parameter space times the chart target, `(p, y) ↦ g_p(e⁻¹ y)` is smooth.
-  have hG : ContDiffOn ℝ ∞ (fun q : P × CoordinateSpace n ↦ g q.1 (e.symm q.2))
-      (univ ×ˢ e.target) := by
-    have h := hg.comp_contMDiffOn ((contMDiffOn_id (s := univ)).prodMap
-      (contMDiffOn_symm_of_mem_maximalAtlas he))
-    rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
-    exact contMDiffOn_iff_contDiffOn.1 h
-  refine contDiff_iff_contDiffAt.2 fun q ↦ ?_
-  by_cases hq : q.2 ∈ tsupport ψ
-  · have hU : univ ×ˢ e.target ∈ 𝓝 q :=
-      prod_mem_nhds Filter.univ_mem (e.open_target.mem_nhds (ψ.tsupport_subset hq))
-    exact (ψ.contDiff.comp contDiff_snd).contDiffAt.smul (hG.contDiffAt hU)
-  · -- Near `q` the cutoff `ψ` vanishes.
-    refine (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
-    filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds
-      (notMem_tsupport_iff_eventuallyEq.1 hq)] with q' hq'
-    -- `hq'` is the membership of `q'.2` in the zero set of `ψ`.
-    have hψq' : ψ q'.2 = 0 := hq'
-    simp [hψq']
+  have h := contMDiff_cutoffPushforwardSchwartz_of_contMDiff he (ψ := ψ) hg
+  rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiff_iff_contDiff] at h
 
 /-- **Absorbing a cutoff into a pullback.** Multiplying the pullback `(χ₁ f) ∘ e` by a cutoff `τ`
 read on `M` through the chart, where `χ₁` equals `1` on the support of `τ`, gives the pullback
