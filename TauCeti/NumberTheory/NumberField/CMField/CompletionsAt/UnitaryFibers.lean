@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.Fibers
-public import TauCeti.Data.Matrix.Basic
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Pi
 
 /-!
@@ -113,15 +112,6 @@ theorem continuous_unitaryToFibers (hJ' : ∀ i, J.map (restrictTo (fiber_subset
     Continuous (unitaryToFibers hJ') :=
   continuous_pi fun i ↦ continuous_unitaryRestrict (fiber_subset V blk i) (hJ' i)
 
-/-- A matrix over `E_V` is integral exactly when its restrictions to the fibres are. -/
-theorem mem_matrix_integers_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*} [Fintype m]
-    [DecidableEq m] {M : Matrix m m (CompletionsAt E V)} :
-    M ∈ (integers V).matrix ↔
-      ∀ i, M.map (restrictTo (fiber_subset V blk i)) ∈ (integers (fiber V blk i)).matrix := by
-  simp only [Subring.mem_matrix, Matrix.map_apply]
-  exact ⟨fun h i a b ↦ (mem_integers_iff_restrictTo_fibers hblk).1 (h a b) i,
-    fun h a b ↦ (mem_integers_iff_restrictTo_fibers hblk).2 fun i ↦ h i a b⟩
-
 /-- The unitary group over `E_V` is the product of the unitary groups over the fibres:
 `Matrix.unitaryGroupOf.piEquiv` for the ring isomorphism `fibersEquiv`. -/
 def unitaryFibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w)
@@ -137,6 +127,15 @@ theorem coe_unitaryFibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w)
     ⇑(unitaryFibersEquiv hblk hJ') = unitaryToFibers hJ' :=
   funext fun g ↦ funext fun i ↦ unitaryGroupOf.ext <| Matrix.ext fun a b ↦ by
     simp [unitaryFibersEquiv]
+
+/-- The components of the general product decomposition `Matrix.unitaryGroupOf.piEquiv` for
+`fibersEquiv` are the components at the fibres. -/
+theorem piEquiv_fibersEquiv_apply (hblk : ∀ w, blk w.conjPlace = blk w)
+    (he : ∀ r i, fibersEquiv V blk hblk (star r) i = star (fibersEquiv V blk hblk r i))
+    (hJ : ∀ i, J.map (fun r ↦ fibersEquiv V blk hblk r i) = J' i)
+    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) (g : unitaryGroupOf J) (i : ι) :
+    unitaryGroupOf.piEquiv (fibersEquiv V blk hblk) he hJ g i = unitaryToFibers hJ' g i :=
+  unitaryGroupOf.ext <| Matrix.ext fun a b ↦ by simp
 
 /-- Glue unitary matrices over the fibres to one over `E_V`: the inverse of
 `unitaryFibersEquiv`. -/
@@ -216,7 +215,7 @@ variable [MeasurableSpace (CompletionsAt E V)]
   [BorelSpace (unitaryGroupOf J)] [∀ i, BorelSpace (unitaryGroupOf (J' i))]
 
 /-- The decomposition along the fibres is a measurable embedding. -/
-theorem measurableEmbedding_unitaryFibersEquiv [Finite ι] (hblk : ∀ w, blk w.conjPlace = blk w)
+theorem measurableEmbedding_unitaryFibersEquiv [Countable ι] (hblk : ∀ w, blk w.conjPlace = blk w)
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
     MeasurableEmbedding (unitaryFibersEquiv hblk hJ') := by
   rw [← coe_unitaryFibersContinuousMulEquiv]

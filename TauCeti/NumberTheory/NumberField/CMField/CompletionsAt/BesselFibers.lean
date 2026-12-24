@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Circle.BigOperators
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Pi
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.UnitaryFibers
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FiniteBesselFunction
 
 /-!
 # Congruence subgroups and finite Bessel functions over the completions along fibres
@@ -18,7 +15,9 @@ Let `T` be a middle block over the completions `E_V`, `blk` a conjugation-invari
 and `T' i` the restriction of `T` to the fibre at `i`. The block `T` need not be invertible. Under
 the decomposition `NumberField.IsCMField.CompletionsAt.unitaryToFibers` of the unitary group of the
 split form of `T` along the fibres of `blk`, the congruence subgroups, the Bessel unipotent group
-and the finite Bessel function over `E_V` are the products of those over the fibres.
+and the finite Bessel function over `E_V` are the products of those over the fibres. These are the
+cases of the ring isomorphism `NumberField.IsCMField.CompletionsAt.fibersEquiv` of the statements
+over a product of rings in `TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Pi`.
 
 ## Main results
 
@@ -73,25 +72,15 @@ theorem mem_besselCongruenceSubgroup_iff_fibers (hblk : ∀ w, blk w.conjPlace =
         (integers V) g ↔
       ∀ i, unitaryToFibers (map_restrictTo_splitGram hT') x i ∈ besselCongruenceSubgroup ϱ
         (T' i)
-        (integers (fiber V blk i)) (unitsToFibers V blk g i) := by
-  have h_lvl (i : ι) : ((((g⁻¹ : (CompletionsAt E V)ˣ) : CompletionsAt E V) •
-      (((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)) - 1)).map
-        (restrictTo (fiber_subset V blk i))) =
-      (((unitsToFibers V blk g i)⁻¹ : (CompletionsAt E (fiber V blk i))ˣ) :
-        CompletionsAt E (fiber V blk i)) • (((unitaryToFibers (map_restrictTo_splitGram hT') x i :
-          GL (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) - 1) := by
-    rw [← map_restrictTo_coe (map_restrictTo_splitGram hT')]
-    refine Matrix.ext fun a b ↦ ?_
-    simp [Matrix.one_apply, apply_ite (restrictTo (fiber_subset V blk i))]
-  simp only [mem_besselCongruenceSubgroup, mem_subringCongruenceSubgroup]
-  rw [mem_matrix_integers_iff_fibers hblk, mem_matrix_integers_iff_fibers hblk,
-    mem_matrix_integers_iff_fibers hblk]
-  simp only [← Subgroup.coe_inv, map_restrictTo_coe (map_restrictTo_splitGram hT'), map_inv,
-    Pi.inv_apply, h_lvl]
-  exact ⟨fun h i ↦ ⟨h.1 i, h.2.1 i, h.2.2 i⟩,
-    fun h ↦ ⟨fun i ↦ (h i).1, fun i ↦ (h i).2.1, fun i ↦ (h i).2.2⟩⟩
+        (integers (fiber V blk i)) (unitsToFibers V blk g i) :=
+  (mem_besselCongruenceSubgroup_iff_forall_piEquiv (e := fibersEquiv V blk hblk)
+      (fun r i ↦ by simp) (fun i ↦ by simpa using hT' i)
+      (𝒪 := integers V) (𝒪' := fun i ↦ integers (fiber V blk i))
+      (fun r ↦ by simpa only [coe_fibersEquiv, toFibers_apply_eq_restrictTo] using
+        mem_integers_iff_restrictTo_fibers hblk)
+      (g := g) (g' := unitsToFibers V blk g) (fun i ↦ by simp) x).trans
+    (forall_congr' fun i ↦ by
+      rw [piEquiv_fibersEquiv_apply hblk _ _ (map_restrictTo_splitGram hT')])
 
 /-- **The Bessel unipotent group over the fibres.** For a conjugation-invariant `blk`, `x` lies in
 the Bessel unipotent group `U` over `E_V` exactly when each component of `x` under
@@ -100,15 +89,11 @@ theorem mem_besselU_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (x : unitaryGroupOf (splitGram ϱ T)) :
     x ∈ besselU ϱ T ↔
       ∀ i, unitaryToFibers (map_restrictTo_splitGram hT') x i ∈
-        besselU ϱ (T' i) := by
-  refine ⟨fun h i ↦ ?_, fun h ↦ (mem_besselU_iff_forall_le _ _).2 fun a b hab ↦
-    (eq_iff_restrictTo_fibers hblk).2 fun i ↦ ?_⟩
-  · rw [mem_besselU, ← map_restrictTo_coe (map_restrictTo_splitGram hT')]
-    exact ((mem_besselU _ _).1 h).map _
-  · have h' := (mem_besselU_iff_forall_le _ _).1 (h i) a b hab
-    rw [coe_unitaryToFibers_apply] at h'
-    rw [h', Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
+        besselU ϱ (T' i) :=
+  (mem_besselU_iff_forall_piEquiv (e := fibersEquiv V blk hblk)
+      (fun r i ↦ by simp) (fun i ↦ by simpa using hT' i) x).trans
+    (forall_congr' fun i ↦ by
+      rw [piEquiv_fibersEquiv_apply hblk _ _ (map_restrictTo_splitGram hT')])
 
 /-- The simple-root sum of a component is the restriction of the simple-root sum. -/
 theorem besselSimpleRootSum_unitaryToFibers (x : unitaryGroupOf (splitGram ϱ T)) (i : ι) :
@@ -144,40 +129,15 @@ theorem finiteBesselFunction_eq_prod_fibers (hblk : ∀ w, blk w.conjPlace = blk
     finiteBesselFunction ϱ T ψ (integers V) g x =
       ∏ i, finiteBesselFunction ϱ (T' i)
         (ψ' i) (integers (fiber V blk i)) (unitsToFibers V blk g i)
-        (unitaryToFibers (map_restrictTo_splitGram hT') x i) := by
-  have hψO (y : CompletionsAt E V) (hy : y ∈ integers V) : ψ y = 1 := by
-    rw [hψ]
-    exact Finset.prod_eq_one fun i _ ↦ hψO' i _ (restrictTo_mem_integers _ hy)
-  by_cases hx : ∃ u ∈ besselU ϱ T,
-      u⁻¹ * x ∈ besselCongruenceSubgroup ϱ T
-        (integers V) g
-  · -- On `U K(g)` both sides are values of the character, which is a product.
-    obtain ⟨u, hu, hux⟩ := hx
-    have hu_i (i : ι) := (mem_besselU_iff_fibers hT' hblk u).1 hu i
-    have hux_i (i : ι) : (unitaryToFibers (map_restrictTo_splitGram hT') u i)⁻¹ *
-        unitaryToFibers (map_restrictTo_splitGram hT') x i ∈
-        besselCongruenceSubgroup ϱ (T' i)
-          (integers (fiber V blk i)) (unitsToFibers V blk g i) := by
-      have := (mem_besselCongruenceSubgroup_iff_fibers hT' hblk g (u⁻¹ * x)).1 hux i
-      rwa [map_mul, map_inv, Pi.mul_apply, Pi.inv_apply] at this
-    rw [finiteBesselFunction_eq hψO hu hux,
-      Finset.prod_congr rfl fun i _ ↦ finiteBesselFunction_eq (hψO' i) (hu_i i) (hux_i i), hψ,
-      Circle.coe_prod]
-    exact Finset.prod_congr rfl fun i _ ↦ by
-      rw [map_mul, besselSimpleRootSum_unitaryToFibers hT', coe_unitsToFibers_inv]
-  · -- Off `U K(g)` some factor vanishes: otherwise the points of the fibres would glue.
-    rw [finiteBesselFunction_eq_zero hx, eq_comm, Finset.prod_eq_zero_iff]
-    by_contra hne
-    push Not at hne
-    apply hx
-    choose u hu hux using fun i ↦
-      exists_mem_besselU_of_finiteBesselFunction_ne_zero (hne i (Finset.mem_univ i))
-    refine ⟨unitaryOfFibers hblk (map_restrictTo_splitGram hT') u,
-      (mem_besselU_iff_fibers hT' hblk _).2 fun i ↦ ?_,
-      (mem_besselCongruenceSubgroup_iff_fibers hT' hblk g _).2 fun i ↦ ?_⟩
-    · rw [unitaryToFibers_unitaryOfFibers]
-      exact hu i
-    · rw [map_mul, map_inv, Pi.mul_apply, Pi.inv_apply, unitaryToFibers_unitaryOfFibers]
-      exact hux i
+        (unitaryToFibers (map_restrictTo_splitGram hT') x i) :=
+  (finiteBesselFunction_eq_prod_piEquiv (e := fibersEquiv V blk hblk)
+      (fun r i ↦ by simp) (fun i ↦ by simpa using hT' i)
+      (𝒪 := integers V) (𝒪' := fun i ↦ integers (fiber V blk i))
+      (fun r ↦ by simpa only [coe_fibersEquiv, toFibers_apply_eq_restrictTo] using
+        mem_integers_iff_restrictTo_fibers hblk)
+      (g := g) (g' := unitsToFibers V blk g) (fun i ↦ by simp)
+      (fun r ↦ by simpa using hψ r) hψO' x).trans
+    (Finset.prod_congr rfl fun i _ ↦ by
+      rw [piEquiv_fibersEquiv_apply hblk _ _ (map_restrictTo_splitGram hT')])
 
 end NumberField.IsCMField.CompletionsAt
