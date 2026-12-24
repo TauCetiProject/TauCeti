@@ -214,6 +214,14 @@ theorem quotientKerSMulTorsionEquivOfIsPerfPair_mk (x : M) :
     LinearMap.equivOfSurjectiveOfKerEq_apply]
 
 include hB hE hc hs hreg in
+/-- The inverse torsion-free quotient comparison sends `c x` to the class of `x`. -/
+@[simp]
+theorem quotientKerSMulTorsionEquivOfIsPerfPair_symm_apply (x : M) :
+    (φ.quotientKerSMulTorsionEquivOfIsPerfPair B hB hE c hc hs hreg).symm (c x) =
+      Submodule.Quotient.mk (Submodule.Quotient.mk x) := by
+  rw [LinearEquiv.symm_apply_eq, quotientKerSMulTorsionEquivOfIsPerfPair_mk]
+
+include hB hE hc hs hreg in
 /-- Let `E` represent `φ` under a balanced perfect pairing. A surjective `φ`-equivariant
 functional `c` with `c E` a nonzerodivisor induces `Ψ_φ(M) ≃ O ⧸ η_φ`, without requiring
 `M` to be free over `A`. -/
@@ -236,5 +244,15 @@ theorem congruenceModuleEquivOfIsPerfPair_congruenceModuleMk (x : M) :
     φ.congruenceModuleEquivOfIsPerfPair B hB hE c hc hs hreg (φ.congruenceModuleMk M x) =
       Submodule.Quotient.mk (c x) := by
   simp [congruenceModuleEquivOfIsPerfPair, congruenceModuleMk_apply]
+
+include hB hE hc hs hreg in
+/-- The inverse comparison sends `c x` modulo the congruence ideal to the congruence class
+of `x`. -/
+@[simp]
+theorem congruenceModuleEquivOfIsPerfPair_symm_mk (x : M) :
+    (φ.congruenceModuleEquivOfIsPerfPair B hB hE c hc hs hreg).symm
+      (Ideal.Quotient.mk φ.congruenceIdeal (c x)) = φ.congruenceModuleMk M x := by
+  rw [LinearEquiv.symm_apply_eq, congruenceModuleEquivOfIsPerfPair_congruenceModuleMk,
+    Ideal.Quotient.mk_eq_mk]
 
 end AlgHom
