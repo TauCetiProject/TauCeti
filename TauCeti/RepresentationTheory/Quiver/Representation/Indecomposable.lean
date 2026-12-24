@@ -16,9 +16,10 @@ public import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Acyc
 Three representations are attached to a vertex `i` of a quiver `Q`: the simple `Sᵢ`, the projective
 `Pᵢ` and the injective `Iᵢ`. The names `TauCeti.indecProjRep` and `TauCeti.indecInjRep` record the
 expectation that the last two are indecomposable, but neither file proves it. This file does, for
-an **acyclic** quiver, and it needs no Krull-Schmidt theory to do so: over an acyclic quiver the
-trivial path is the only closed path at `i`, so `Pᵢ` and `Iᵢ` are *bricks*, their endomorphism
-spaces are one-dimensional, and `TauCeti.indecomposable_of_finrank_end_eq_one` applies.
+an **acyclic** quiver, and for `Pᵢ` more generally if there are finitely many paths from `i` to `i`.
+It needs no Krull-Schmidt theory to do so: in both cases the trivial path is the only closed path at
+`i`, so the representation is a *brick*, its endomorphism space is one-dimensional, and
+`TauCeti.indecomposable_of_finrank_end_eq_one` applies.
 
 The same path count makes the list irredundant: `Pᵢ ≅ Pⱼ` forces paths `i → j` and `j → i`, which
 over an acyclic quiver forces `i = j`, and dually for the injectives. So over an acyclic quiver the
@@ -26,11 +27,11 @@ vertices index the projectives and the injectives without repetition, the proper
 label the rows and columns of a Cartan matrix.
 
 This argument needs a hypothesis on closed paths. Over the loop quiver, `Pᵢ` is the regular
-representation of `k[X]`, whose endomorphism algebra is `k[X]` itself, so `Pᵢ` is not a brick; the
-statements below therefore carry `Quiver.IsAcyclic Q` rather than being unconditional. For the
-indecomposability of `Pᵢ` it is enough that there are finitely many paths from `i` to `i`, as then
-the trivial path is the only one. What is *not* needed is any finiteness assumption on `Q`, nor an
-algebraically closed base field.
+representation of `k[X]`, whose endomorphism algebra is `k[X]` itself, so `Pᵢ` is not a brick. The
+statements below therefore carry `Quiver.IsAcyclic Q` rather than being unconditional, except
+`TauCeti.indecomposable_indecProjRep`, which asks only for finitely many paths from `i` to `i`: the
+trivial path is then the only one. What is *not* needed is that `Q` has finitely many vertices or
+arrows, nor an algebraically closed base field.
 
 ## Main results
 
