@@ -12,16 +12,16 @@ public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Relative
 
 On a smooth proper geometrically connected curve of genus one, `2g - 2 = 0`. So Riemann–Roch says
 that a line bundle `M` of positive degree has vanishing first cohomology
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.subsingleton_cohomology_one_of_genus_eq_one`) and
+(`InvertibleSheaf.subsingleton_cohomology_one_of_genus_eq_one`) and
 exactly `deg M` independent global sections
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.finrank_cohomology_zero_of_genus_eq_one`).
+(`InvertibleSheaf.finrank_cohomology_zero_eq_eulerDegree_of_genus_eq_one`).
 
 Over a ring `R`, let a proper smooth family of curves with geometrically connected fibres be covered
 by two affine opens, and let `L` be a line bundle on it whose global sections and first cohomology
 are finite modules. If the closed fibres have genus one and `L` has the same degree `d > 0` on all
 of them, then the global sections of `L` are projective of rank `d`, its first cohomology is zero,
 and its global sections commute with every base change
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.cohomology_of_genus_eq_one_fibers`). No section of the
+(`InvertibleSheaf.projective_and_subsingleton_cohomology_of_genus_eq_one`). No section of the
 family is needed.
 
 These are the cases of genus one of the results for line bundles of degree above `2g - 2` in
@@ -62,7 +62,7 @@ theorem subsingleton_cohomology_one_of_genus_eq_one (M : InvertibleSheaf Y)
 
 /-- On a smooth proper geometrically connected curve of genus one, the global sections of a line
 bundle `M` of positive degree have dimension `deg M`. -/
-theorem finrank_cohomology_zero_of_genus_eq_one (M : InvertibleSheaf Y)
+theorem finrank_cohomology_zero_eq_eulerDegree_of_genus_eq_one (M : InvertibleSheaf Y)
     (hg : finrank k (Cohomology (trivial Y).obj 1) = 1) (hM : 0 < M.eulerDegree k) :
     (finrank k (Cohomology M.obj 0) : ℤ) = M.eulerDegree k := by
   rw [M.finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_smooth (by rw [hg]; omega), hg]
@@ -82,7 +82,8 @@ affine opens, and let `L` be a line bundle on `X` whose global sections and firs
 finite `R`-modules. If the closed fibres have genus one and `L` has degree `d > 0` on each of them,
 then the global sections of `L` are projective of rank `d`, its first cohomology vanishes, and its
 global sections commute with base change to every `R`-algebra. -/
-theorem cohomology_of_genus_eq_one_fibers (L : InvertibleSheaf X) {d : ℕ} (hd : 0 < d)
+theorem projective_and_subsingleton_cohomology_of_genus_eq_one (L : InvertibleSheaf X)
+    {d : ℕ} (hd : 0 < d)
     [Module.Finite R (Cohomology L.obj 0)] [Module.Finite R (Cohomology L.obj 1)]
     (hg : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal → finrank p.asIdeal.ResidueField
       (Cohomology (trivial (Limits.pullback (X ↘ Spec (.of R))
@@ -96,7 +97,7 @@ theorem cohomology_of_genus_eq_one_fibers (L : InvertibleSheaf X) {d : ℕ} (hd 
         (g : Y ⟶ X) (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
         Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) := by
-  simpa using L.cohomology_of_two_mul_genus_sub_two_lt_fibers hU hV hUV (γ := 1)
-    (d := d) (by omega) hg hL
+  simpa using L.projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree
+    hU hV hUV (γ := 1) (d := d) (by omega) hg hL
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

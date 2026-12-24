@@ -17,14 +17,14 @@ the multiple `n s` (`TauCeti.AlgebraicGeometry.sectionDivisorLineBundle`). It ha
 every proper fibre over a field. If the fibre is moreover connected of genus one
 and `n > 0`, then by Riemann–Roch the first cohomology of the pullback of `𝒪(n s)` vanishes and
 its global sections have dimension `n`
-(`TauCeti.AlgebraicGeometry.cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one`).
+(`subsingleton_and_finrank_cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one`).
 
 Over a ring `R`, let a proper smooth family with geometrically connected fibres be covered by two
 affine opens, and suppose that the global sections and the first cohomology of `𝒪(n s)` are finite
 modules. Then genus one on the closed fibres makes the global sections projective of rank `n` and
 the first cohomology zero, and the base change map of the global sections is bijective for every
 algebra over the base
-(`TauCeti.AlgebraicGeometry.cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers`). The
+(`projective_and_subsingleton_cohomology_sectionDivisorLineBundle_of_genus_eq_one`). The
 result concerns global sections over an affine base and holds under the cover and finiteness
 hypotheses above.
 
@@ -55,9 +55,10 @@ variable {S X : Scheme.{u}} {π : X ⟶ S} [IsSeparated π] [SmoothOfRelativeDim
 /-- **`𝒪(n s)` on a genus-one fibre.** Let `Y` be a connected proper fibre of genus one over a
 field `k`. Then the pullback of `𝒪(n s)` to `Y` for `n > 0` has vanishing first cohomology and
 global sections of dimension `n`. -/
-theorem cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one (hn : 0 < n) (k : Type u)
-    [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
-    [ConnectedSpace Y] (hg : finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1)
+theorem subsingleton_and_finrank_cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one
+    (hn : 0 < n) (k : Type u) [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [IsProper (Y ↘ Spec (.of k))] [ConnectedSpace Y]
+    (hg : finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1)
     {g : Y ⟶ X} {t : Spec (.of k) ⟶ S} (H : IsPullback g (Y ↘ Spec (.of k)) π t) :
     Subsingleton
         (Cohomology ((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs n)).obj 1) ∧
@@ -75,7 +76,7 @@ theorem cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one (hn : 0 < n
     eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n k H
   have hM : 0 < M.eulerDegree k := by rw [hdeg]; exact_mod_cast hn
   exact ⟨M.subsingleton_cohomology_one_of_genus_eq_one hg hM,
-    by exact_mod_cast (M.finrank_cohomology_zero_of_genus_eq_one hg hM).trans hdeg⟩
+    by exact_mod_cast (M.finrank_cohomology_zero_eq_eulerDegree_of_genus_eq_one hg hM).trans hdeg⟩
 
 end Fibers
 
@@ -92,8 +93,8 @@ opens, and let `n > 0`. If the global sections and the first cohomology of `𝒪
 `R`-modules and the closed fibres have genus one, then the global sections of `𝒪(n s)` are
 projective of rank `n`, its first cohomology vanishes, and its global sections commute with base
 change to every `R`-algebra. -/
-theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn : 0 < n)
-    [Module.Finite R (Cohomology (sectionDivisorLineBundle hs n).obj 0)]
+theorem projective_and_subsingleton_cohomology_sectionDivisorLineBundle_of_genus_eq_one (n : ℕ)
+    (hn : 0 < n) [Module.Finite R (Cohomology (sectionDivisorLineBundle hs n).obj 0)]
     [Module.Finite R (Cohomology (sectionDivisorLineBundle hs n).obj 1)]
     (hg : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal → finrank p.asIdeal.ResidueField
       (Cohomology (InvertibleSheaf.trivial (pullback (X ↘ Spec (.of R))
@@ -107,8 +108,8 @@ theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn
           (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
         Function.Bijective
           (cohomologyBaseChange H.toCommSq (sectionDivisorLineBundle hs n).obj 0) := by
-  refine (sectionDivisorLineBundle hs n).cohomology_of_genus_eq_one_fibers hU hV hUV hn hg
-    fun p _ ↦ ?_
+  refine (sectionDivisorLineBundle hs n).projective_and_subsingleton_cohomology_of_genus_eq_one
+    hU hV hUV hn hg fun p _ ↦ ?_
   let K := p.asIdeal.ResidueField
   let Y := pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
   have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))

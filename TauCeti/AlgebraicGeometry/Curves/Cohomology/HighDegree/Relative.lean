@@ -19,7 +19,7 @@ covered by two affine opens, and let `L` be a line bundle on `X` whose global se
 cohomology are finite modules. If the closed fibres have genus `γ` and `L` has the same degree
 `d > 2γ - 2` on all of them, then the global sections of `L` are projective of rank `d + 1 - γ`, its
 first cohomology is zero, and its global sections commute with every base change
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.cohomology_of_two_mul_genus_sub_two_lt_fibers`).
+(`InvertibleSheaf.projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree`).
 
 The proof combines Riemann–Roch on the closed fibres
 (`TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic`) with cohomology and base change
@@ -58,8 +58,8 @@ opens, and let `L` be a line bundle on `X` whose global sections and first cohom
 then the global sections of `L` are projective of rank `d + 1 - γ`, its first cohomology vanishes,
 and its global sections commute with base change to every `R`-algebra. The rank is written with
 `Int.toNat`; the bound on `d` makes `d + 1 - γ` nonnegative. -/
-theorem cohomology_of_two_mul_genus_sub_two_lt_fibers (L : InvertibleSheaf X)
-    {γ : ℕ} {d : ℤ} (hd : 2 * (γ : ℤ) - 2 < d)
+theorem projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree
+    (L : InvertibleSheaf X) {γ : ℕ} {d : ℤ} (hd : 2 * (γ : ℤ) - 2 < d)
     [Module.Finite R (Cohomology L.obj 0)] [Module.Finite R (Cohomology L.obj 1)]
     (hg : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal → finrank p.asIdeal.ResidueField
       (Cohomology (trivial (Limits.pullback (X ↘ Spec (.of R))

@@ -34,7 +34,7 @@ then the pullback of `𝒪(n s)` to `X'` is `𝒪(n s')`
 
 On every nonempty base change `Y = X ×_S T`, the pullback of `𝒪(s)` has a nonzero global section
 whose zero scheme is the pullback of the image of `s`, the canonical section of the divisor
-(`TauCeti.AlgebraicGeometry.exists_zeroIdealSheaf_eq_pullback_sectionDivisorLineBundle`).
+(`exists_ne_zero_and_zeroIdealSheaf_pullback_sectionDivisorLineBundle_eq_comap_ker`).
 On every proper fibre over a field `k`, the pullback of `𝒪(n s)` has degree `n`
 (`TauCeti.AlgebraicGeometry.eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback`): the
 divisor `n s` is finite of rank `n` over the base, and degree is computed by Euler
@@ -148,7 +148,7 @@ end BaseChange
 the pullback of `𝒪(s)` has a nonzero global section whose zero scheme is the pullback of the image
 of `s`: its zero ideal sheaf is the pullback of the ideal sheaf of `s`. In particular it vanishes
 exactly on the preimage of the image of `s`. -/
-theorem exists_zeroIdealSheaf_eq_pullback_sectionDivisorLineBundle
+theorem exists_ne_zero_and_zeroIdealSheaf_pullback_sectionDivisorLineBundle_eq_comap_ker
     {Y T : Scheme.{u}} [Nonempty Y] {g : Y ⟶ X} {f : Y ⟶ T} {t : T ⟶ S}
     (H : IsPullback g f π t) :
     ∃ z : Γ(((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs 1)).obj, ⊤), z ≠ 0 ∧
