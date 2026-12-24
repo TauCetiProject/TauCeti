@@ -180,11 +180,14 @@ theorem isEmpty_hnFiltration_rankOp_polynomialModule :
   -- `k[x] → k[x]/(x * p)` factors through this quotient, so it kills `p`.
   have hpv' : (F.chain 1).arrow.unop.hom.hom p = 0 := by
     rw [← mul_one p, ← smul_eq_mul, map_smul, ← hpv, Submonoid.smul_def]
+  let q := (F.chain 1).factorThru (quotientSequence k (X * p)).g.op
+    ((rankOp k).factors_chain_one_of_slope_eq_top F
+      (slope_rankOp_quotientSequence k (mul_ne_zero X_ne_zero hp₀)) _)
+  have hq : (F.chain 1).arrow.unop ≫ q.unop = (quotientSequence k (X * p)).g :=
+    Quiver.Hom.op_inj ((F.chain 1).factorThru_arrow _ _)
   have h : (quotientSequence k (X * p)).g.hom.hom p = 0 := by
-    rw [← Quiver.Hom.unop_op (quotientSequence k _).g, ← (F.chain 1).factorThru_arrow
-      (quotientSequence k (X * p)).g.op ((rankOp k).factors_chain_one_of_slope_eq_top F
-        (slope_rankOp_quotientSequence k (mul_ne_zero X_ne_zero hp₀)) _), unop_comp]
-    simp [hpv']
+    rw [← hq]
+    simp only [FGModuleCat.hom_hom_comp, LinearMap.comp_apply, hpv', map_zero]
   exact not_isUnit_X ((mul_dvd_right_iff_isUnit hp₀).1
     ((Ideal.Quotient.eq_zero_iff_dvd (X * p) p).1 h))
 
