@@ -14,8 +14,8 @@ import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 /-!
 # Base change of irreducible polynomials over finite fields
 
-Let `k ⊆ k'` be finite fields of degree `l = [k' : k]`, and let `P ∈ k[X]` be irreducible of
-degree `m` with a root `x` in an extension field `K` of `k'`. Put `d = gcd(m, l)`.
+Let `k'` be a finite field and `k` a subfield, with `l = [k' : k]`, and let `P ∈ k[X]` be
+irreducible of degree `m` with a root `x` in an extension field `K` of `k'`. Put `d = gcd(m, l)`.
 
 Over `k'`, the minimal polynomial of `x` has degree `m / d`
 (`Irreducible.natDegree_minpoly_baseChange`), the `d` polynomials
@@ -70,7 +70,22 @@ namespace Irreducible
 
 section CommonRoot
 
-variable {k k' K : Type*} [Field k] [Finite k] [Field k'] [Finite k'] [Algebra k k']
+/-- A root of an irreducible polynomial over a finite field is integral over every ring that acts
+on it: it is fixed by a power map. -/
+private theorem isIntegral_of_aeval_eq_zero {k K : Type*} [Field k] [Finite k] [Ring K]
+    [Algebra k K] {P : k[X]} (hP : Irreducible P) (R : Type*) [CommRing R] [Algebra R K] {x : K}
+    (hx : aeval x P = 0) : IsIntegral R x := by
+  nontriviality K
+  have := (algebraMap R K).domain_nontrivial
+  have := Fintype.ofFinite k
+  have h := (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
+  have h1 : 1 < Fintype.card k ^ P.natDegree :=
+    Nat.one_lt_pow hP.natDegree_pos.ne' Fintype.one_lt_card
+  refine ⟨X ^ Fintype.card k ^ P.natDegree - X, (monic_X_pow _).sub_of_left ?_, by simp [h]⟩
+  rw [degree_X_pow, degree_X]
+  exact_mod_cast h1
+
+variable {k k' K : Type*} [Field k] [Field k'] [Finite k'] [Algebra k k']
   [Ring K] [Nontrivial K] [Algebra k K] [Algebra k' K]
 
 /-- For irreducible `P` over `k` and `Q` over `k'` with a common root,
@@ -78,6 +93,7 @@ variable {k k' K : Type*} [Field k] [Finite k] [Field k'] [Finite k'] [Algebra k
 theorem natDegree_dvd_iff_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {Q : k'[X]}
     (hQ : Irreducible Q) {x : K} (hxP : aeval x P = 0) (hxQ : aeval x Q = 0) (n : ℕ) :
     Q.natDegree ∣ n ↔ P.natDegree ∣ Module.finrank k k' * n := by
+  have : Finite k := .of_injective _ (algebraMap k k').injective
   have := Fintype.ofFinite k
   have := Fintype.ofFinite k'
   rw [← pow_card_pow_eq_self_iff hQ hxQ, Module.card_eq_pow_finrank (K := k) (V := k'),
@@ -98,16 +114,33 @@ end CommonRoot
 
 section MinimalPolynomial
 
-variable {k k' K : Type*} [Field k] [Finite k] [Field k'] [Finite k'] [Algebra k k']
-  [Field K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+variable {k k' K : Type*} [Field k] [Field k'] [Finite k'] [Algebra k k']
+
+section Ring
+
+variable [Ring K] [IsDomain K] [Algebra k K] [Algebra k' K]
 
 /-- Over a finite field extension `k'/k`, a root `x ∈ K` of an irreducible polynomial `P ∈ k[X]`
 has `k'`-minimal polynomial of degree `P.natDegree / gcd(P.natDegree, [k' : k])`. -/
 theorem natDegree_minpoly_baseChange {P : k[X]} (hP : Irreducible P) {x : K}
     (hx : aeval x P = 0) :
     (minpoly k' x).natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') :=
-  hP.natDegree_eq_div_gcd_of_aeval_eq_zero (irreducible_minpoly_of_aeval_eq_zero hP.ne_zero hx) hx
+  have : Finite k := .of_injective _ (algebraMap k k').injective
+  hP.natDegree_eq_div_gcd_of_aeval_eq_zero
+    (minpoly.irreducible (hP.isIntegral_of_aeval_eq_zero k' hx)) hx
     (minpoly.aeval k' x)
+
+/-- For any root `x ∈ K` of an irreducible `P ∈ k[X]`, `minpoly k' x` generates a field of
+cardinality `|k| ^ lcm(deg P, [k' : k])`. -/
+theorem card_pow_natDegree_minpoly {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0) :
+    Nat.card k' ^ (minpoly k' x).natDegree =
+      Nat.card k ^ Nat.lcm P.natDegree (Module.finrank k k') := by
+  rw [hP.natDegree_minpoly_baseChange hx, Module.natCard_eq_pow_finrank (K := k) (V := k'),
+    ← pow_mul, Nat.gcd_comm, Nat.mul_div_gcd_eq_lcm, Nat.lcm_comm]
+
+end Ring
+
+variable [CommRing K] [IsDomain K] [Algebra k K] [Algebra k' K]
 
 /-- For an irreducible polynomial `P ∈ k[X]` with root `x ∈ K`, the map
 `i ↦ minpoly k' (x ^ |k| ^ i)` is injective on `Fin (gcd(deg P, [k' : k]))`. -/
@@ -115,13 +148,13 @@ theorem minpoly_pow_card_pow_injective {P : k[X]} (hP : Irreducible P) {x : K}
     (hx : aeval x P = 0) :
     Function.Injective fun i : Fin (Nat.gcd P.natDegree (Module.finrank k k')) ↦
       minpoly k' (x ^ (Nat.card k ^ (i : ℕ))) := by
+  have : Finite k := .of_injective _ (algebraMap k k').injective
   have := Fintype.ofFinite k
   have := Fintype.ofFinite k'
-  have : Module.Finite k k' := Module.Finite.of_finite
   intro i j hij
   dsimp only at hij
   have hQ_i : Irreducible (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))) :=
-    irreducible_minpoly_of_aeval_eq_zero hP.ne_zero (aeval_pow_card_pow_eq_zero hx i)
+    minpoly.irreducible (hP.isIntegral_of_aeval_eq_zero k' (aeval_pow_card_pow_eq_zero hx i))
   have hmem : x ^ (Nat.card k ^ (j : ℕ)) ∈
       (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))).aroots K := by
     rw [mem_aroots]
@@ -142,6 +175,8 @@ theorem minpoly_pow_card_pow_injective {P : k[X]} (hP : Irreducible P) {x : K}
     rw [Nat.ModEq, Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt] at hmod
     exact hmod)
 
+variable [IsScalarTower k k' K]
+
 /-- Over a finite field extension `k'/k`, a monic irreducible polynomial `P ∈ k[X]` with root
 `x ∈ K` factors in `k'[X]` as the product of the `gcd(deg P, [k' : k])` distinct minimal
 polynomials `minpoly k' (x ^ |k| ^ i)`. -/
@@ -150,7 +185,7 @@ theorem map_eq_prod_minpoly_pow_card_pow {P : k[X]} (hP : Irreducible P) (hPm : 
     P.map (algebraMap k k') =
       ∏ i : Fin (Nat.gcd P.natDegree (Module.finrank k k')),
         minpoly k' (x ^ (Nat.card k ^ (i : ℕ))) := by
-  have : Module.Finite k k' := Module.Finite.of_finite
+  have : Finite k := .of_injective _ (algebraMap k k').injective
   set d := Nat.gcd P.natDegree (Module.finrank k k')
   let Q : Fin d → k'[X] := fun i ↦ minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))
   have hQ_int (i : Fin d) : IsIntegral k' (x ^ (Nat.card k ^ (i : ℕ))) :=
@@ -191,21 +226,20 @@ theorem map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow {P : k[X]} (hP : Irr
   rw [← hmap, Polynomial.map_mul, Polynomial.map_C, mul_left_comm, ← C_mul, ← map_mul,
     mul_inv_cancel₀ hlc, map_one, C_1, mul_one]
 
-/-- For any root `x ∈ K` of an irreducible `P ∈ k[X]`, `minpoly k' x` generates a field of
-cardinality `|k| ^ lcm(deg P, [k' : k])`. -/
-theorem card_pow_natDegree_minpoly {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0) :
-    Nat.card k' ^ (minpoly k' x).natDegree =
-      Nat.card k ^ Nat.lcm P.natDegree (Module.finrank k k') := by
-  have : Module.Finite k k' := Module.Finite.of_finite
-  rw [hP.natDegree_minpoly_baseChange hx, Module.natCard_eq_pow_finrank (K := k) (V := k'),
-    ← pow_mul, Nat.gcd_comm, Nat.mul_div_gcd_eq_lcm, Nat.lcm_comm]
-
+omit [Finite k'] in
 /-- When `[k' : k] ∣ deg P`, for any root `x ∈ K` of `P`, `minpoly k' x` generates a field of
-the same cardinality `|k| ^ deg P`. -/
+the same cardinality `|k| ^ deg P`. For infinite `k'`, `Nat.card` is `0` on both sides. -/
 theorem card_pow_natDegree_minpoly_eq_of_dvd {P : k[X]} (hP : Irreducible P)
     (hdvd : Module.finrank k k' ∣ P.natDegree) {x : K} (hx : aeval x P = 0) :
     Nat.card k' ^ (minpoly k' x).natDegree = Nat.card k ^ P.natDegree := by
-  rw [hP.card_pow_natDegree_minpoly hx, Nat.lcm_eq_left hdvd]
+  rcases finite_or_infinite k' with _ | _
+  · rw [hP.card_pow_natDegree_minpoly hx, Nat.lcm_eq_left hdvd]
+  · have : Module.Finite k k' :=
+      Module.finite_of_finrank_pos (Nat.pos_of_dvd_of_pos hdvd hP.natDegree_pos)
+    have : Infinite k := not_finite_iff_infinite.1 fun _ ↦
+      _root_.not_finite_iff_infinite.2 ‹_› (Module.finite_of_finite k)
+    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, zero_pow hP.natDegree_pos.ne',
+      zero_pow (minpoly.natDegree_pos (isIntegral_tower_top_of_aeval_eq_zero hP.ne_zero hx)).ne']
 
 end MinimalPolynomial
 
