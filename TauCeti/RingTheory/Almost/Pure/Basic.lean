@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Almost.BasicSetup
 public import TauCeti.RingTheory.Pure.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
@@ -34,7 +35,8 @@ ideal is `m R`. By `TauCeti.Almost.BasicSetup.isAlmostPure_baseChange_iff` it me
 * `TauCeti.Almost.BasicSetup.isAlmostPure_iff_forall_finitePresentation`: almost purity can be
   tested on finitely presented modules.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.isAlmostZero_ker_lTensor`: the kernel of `P ⊗[V] f` is
-  almost zero for `P` in any universe.
+  almost zero for `P` in any universe;
+  `TauCeti.Almost.BasicSetup.IsAlmostPure.isAlmostZero_ker_rTensor` is the version for `f ⊗[V] P`.
 * `TauCeti.Almost.BasicSetup.isAlmostPure_classical_iff`: for the setup `(V, V)`, almost purity is
   purity; `LinearMap.IsPure.isAlmostPure`: a pure map is almost pure for every setup.
 * `TauCeti.Almost.BasicSetup.IsAlmostIso.isAlmostPure`: almost isomorphisms are almost pure, for
@@ -45,6 +47,8 @@ ideal is `m R`. By `TauCeti.Almost.BasicSetup.isAlmostPure_baseChange_iff` it me
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.lTensor`,
   `TauCeti.Almost.BasicSetup.IsAlmostPure.rTensor`: almost purity is stable under tensoring with a
   module.
+* `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul`: the
+  equational form of almost purity, for an exact sequence `M → N → Q → 0` and any linear map.
 * `TauCeti.Almost.BasicSetup.isAlmostPure_of_forall_exists_comp_eq_smul_id`: a map with a
   retraction up to `ε`, for every `ε ∈ m`, is almost pure.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.baseChange`,
@@ -198,6 +202,43 @@ theorem IsAlmostPure.rTensor {f : M →ₗ[V] N} (hf : S.IsAlmostPure f) (P : Ty
   rw [← LinearMap.comm_comp_lTensor_comp_comm_eq]
   exact (((TensorProduct.comm V P N).isPure.isAlmostPure S).comp (hf.lTensor P)).comp
     ((TensorProduct.comm V M P).isPure.isAlmostPure S)
+
+/-- After tensoring on the right with a module in any universe, an almost pure map has almost zero
+kernel. -/
+theorem IsAlmostPure.isAlmostZero_ker_rTensor {f : M →ₗ[V] N} (hf : S.IsAlmostPure f) (P : Type*)
+    [AddCommGroup P] [Module V P] : S.IsAlmostZero (LinearMap.ker (f.rTensor P)) :=
+  (hf.rTensor P).isAlmostZero_ker
+
+/-- **The equational form of almost purity.** Let `M → N → Q → 0` be exact with `M → N` almost
+pure, and let `d : A → B` be any linear map. Then for every `η ∈ m`, each element `z` of `A ⊗ Q`
+killed by `d ⊗ Q` is, after multiplication by `η`, the image of an element of `A ⊗ N` killed by
+`d ⊗ N`. -/
+theorem IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul {f : M →ₗ[V] N}
+    {g : N →ₗ[V] Q} (hf : S.IsAlmostPure f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
+    {A B : Type*} [AddCommGroup A] [Module V A] [AddCommGroup B] [Module V B] (d : A →ₗ[V] B)
+    {z : A ⊗[V] Q} (hz : d.rTensor Q z = 0) {η : V} (hη : η ∈ S.ideal) :
+    ∃ y : A ⊗[V] N, d.rTensor N y = 0 ∧ g.lTensor A y = η • z := by
+  -- Lift `z` to `y ∈ A ⊗ N`. The image of `y` in `B ⊗ N` dies in `B ⊗ Q`, so it is the image
+  -- of some `w ∈ B ⊗ M`.
+  obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective A hg z
+  obtain ⟨w, hw⟩ : d.rTensor N y ∈ LinearMap.range (f.lTensor B) := by
+    rw [← (lTensor_exact B hfg hg).linearMap_ker_eq, LinearMap.mem_ker,
+      LinearMap.lTensor_rTensor_comm, hz]
+  -- In `(B ⧸ d(A)) ⊗ M` the image of `w` is killed by `f`, so by `η`; so `η • w` comes from
+  -- some `v ∈ A ⊗ M`.
+  set C := LinearMap.range d
+  have hwC : C.mkQ.rTensor M w ∈ LinearMap.ker (f.lTensor (B ⧸ C)) := by
+    rw [LinearMap.mem_ker, LinearMap.lTensor_rTensor_comm, hw, ← LinearMap.rTensor_comp_apply,
+      LinearMap.range_mkQ_comp, LinearMap.rTensor_zero, LinearMap.zero_apply]
+  obtain ⟨v, hv⟩ : η • w ∈ LinearMap.range (d.rTensor M) := by
+    rw [← (rTensor_exact M (LinearMap.exact_map_mkQ_range d) C.mkQ_surjective).linearMap_ker_eq,
+      LinearMap.mem_ker, map_smul]
+    exact congrArg Subtype.val ((hf.isAlmostZero_ker_lTensor (B ⧸ C)).smul_eq_zero hη ⟨_, hwC⟩)
+  -- Then `η • y - f(v)` is killed by `d ⊗ N` and maps to `η • z`.
+  refine ⟨η • y - f.lTensor A v, ?_, ?_⟩
+  · rw [map_sub, map_smul, ← LinearMap.lTensor_rTensor_comm, hv, ← hw, map_smul, sub_self]
+  · rw [map_sub, map_smul, ← LinearMap.lTensor_comp_apply, hfg.linearMap_comp_eq_zero,
+      LinearMap.lTensor_zero, LinearMap.zero_apply, sub_zero]
 
 /-- If for every `ε ∈ m` there is a map `p` with `p ∘ f = ε • id`, then `f` is almost pure. -/
 theorem isAlmostPure_of_forall_exists_comp_eq_smul_id
