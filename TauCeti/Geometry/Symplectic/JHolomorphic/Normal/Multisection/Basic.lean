@@ -241,6 +241,7 @@ private theorem triv_cauchyRiemannOperatorPullback_apply_one
   simp only [dbarReading]
   rw [hform, hwx, hpx, hpd, hwd, A.chartZeroOrder_apply_apply_eq_conj_smul hD hz, hZ i _ hz,
     conjWirtingerDeriv_apply, Complex.real_smul, ofReal_inv, ofReal_ofNat]
+  simp only [smul_eq_mul]
   -- The differentials on the two sides are applied to elements of `TangentSpace 𝓘(ℝ, ℂ) x` and of
   -- `ℂ`, which are the same space by definition.
   rfl

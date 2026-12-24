@@ -37,10 +37,8 @@ the value of `D` is the zeroth-order term
 
 ## Main results
 
-* `TauCeti.FiniteBundleAtlas.triv_apply_symm_eq_chartZeroOrder`: the value of `D` on a section with
-  constant fibre coordinate is given by the zeroth-order term.
-* `TauCeti.FiniteBundleAtlas.triv_formPullback_symm_eq_chartZeroOrder`: the pullback of this value
-  along a map `φ`.
+* `TauCeti.FiniteBundleAtlas.triv_formPullback_symm_eq_chartZeroOrder`: the pullback along a map
+  `φ` of the value of `D` on a section with constant fibre coordinate.
 * `TauCeti.FiniteBundleAtlas.triv_cauchyRiemannOperatorPullback_apply`: the pullback operator in a
   bundle chart.
 
@@ -77,32 +75,6 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
   (A : FiniteBundleAtlas E M F V)
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
-
-/-- **A real Cauchy–Riemann operator on a constant section.** On the section with constant fibre
-coordinate `c` in the trivialization of chart `i`, the fibre coordinate of `D` in the direction `η`
-is `Zᵢ c (dz η)`, for the zeroth-order term `Zᵢ` and the coordinate `z` of chart `i`. -/
-theorem triv_apply_symm_eq_chartZeroOrder [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)]
-    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold E M) D) {i : Fin A.n} {y : M}
-    (hy : y ∈ A.dom i) (c : F) (η : TangentSpace 𝓘(ℝ, E) y) :
-    (A.triv i ⟨y, D (fun y ↦ (A.triv i).symm y c) y η⟩).2 =
-      A.chartZeroOrder D i (A.chart i y) c (mvfderiv 𝓘(ℝ, E) (A.chart i) y η) := by
-  have hz : A.chart i y ∈ A.image i := A.mem_image.2 ⟨y, hy, rfl⟩
-  have hs := A.dom_subset_chart_source i hy
-  classical
-  let v : ∀ x, TangentSpace 𝓘(ℝ, E) x := Function.update 0 y η
-  have hv : v y = η := Function.update_self ..
-  have h := A.coord_tangentHom_apply i (D fun y ↦ (A.triv i).symm y c) v hz
-  rw [← A.chartZeroOrder_apply_eq_coord_tangentHom hD hz, A.coord_chart _ hy, hv] at h
-  rw [← h]
-  congr 1
-  -- The chart reading of the vector `η` is its image under the differential of the chart.
-  have h1 := A.tangent.coord_chart v (x := y) hy
-  rw [hv] at h1
-  have h2 := congrArg (fun L : TangentSpace 𝓘(ℝ, E) y →L[ℝ] E ↦ L η)
-    (TangentBundle.continuousLinearMapAt_trivializationAt (I := 𝓘(ℝ, E)) hs)
-  have hb : y ∈ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) (A.center i)).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet]
-  exact h1.trans ((congrFun (Trivialization.coe_linearMapAt_of_mem _ hb) η).symm.trans h2)
 
 variable {E' H X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E' H} [TopologicalSpace X] [ChartedSpace H X]
