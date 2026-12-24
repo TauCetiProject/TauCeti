@@ -66,14 +66,6 @@ theorem ContractingWith.isInvertible_one_sub_spatialFDeriv [HasSummableGeomSerie
     exact hc.isInvertible_one_sub_fderiv x
   · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hΦ, one_def, isInvertible_id]
 
-/-- The spatial derivative of a family with a `q`-Lipschitz slice has norm at most `q` at every
-point. Where joint differentiability fails, the spatial derivative is zero. -/
-theorem LipschitzWith.norm_spatialFDeriv_le (hL : LipschitzWith q fun y ↦ Φ (t, y)) (x : X) :
-    ‖spatialFDeriv (𝕜 := 𝕜) Φ x t‖ ≤ q := by
-  by_cases hΦ : DifferentiableAt 𝕜 Φ (t, x)
-  · exact (hasFDerivAt_timeSlice hΦ).le_of_lipschitz hL
-  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hΦ]
-
 /-- For a contracting slice, the inverse of the identity minus the spatial derivative
 has norm at most `1 / (1 - q)` at every point. -/
 theorem ContractingWith.norm_inverse_one_sub_spatialFDeriv_le

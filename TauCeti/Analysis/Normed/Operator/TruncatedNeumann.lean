@@ -17,8 +17,9 @@ operators `A`, `B` approximates `D`, and
 `ContinuousLinearMap.norm_geom_sum_comp_sub_le` bounds the error by
 `q ^ n ‖D‖ + (‖B - B'‖ + ‖A - A'‖ ‖D‖) ∑_{i<n} q ^ i` whenever `‖A‖ ≤ q`.
 
-The first term is the truncation error of the exact series and decays geometrically when
-`q < 1`; the second is the accumulated effect of the perturbation, which stays bounded by
+The first term bounds the propagated initial error `‖A ^ n ∘ D‖` and decays geometrically when
+`q < 1`; in the unperturbed case `A = A'`, `B = B'` it is a bound on the truncation error of
+the series. The second is the accumulated effect of the perturbation, which stays bounded by
 `(‖B - B'‖ + ‖A - A'‖ ‖D‖) / (1 - q)`. Neither completeness nor invertibility of `1 - A'` is
 used: the equation for `D` replaces them.
 
@@ -43,8 +44,9 @@ variable {𝕜 P X : Type*} [NontriviallyNormedField 𝕜]
 /-- **Truncated Neumann series of a perturbed operator.** If `D = B' + A' ∘ D` and `‖A‖ ≤ q`,
 then the `n`-term Neumann approximation `(∑_{i<n} A ^ i) ∘ B` is within
 `q ^ n ‖D‖ + (‖B - B'‖ + ‖A - A'‖ ‖D‖) ∑_{i<n} q ^ i` of `D`.
-For `A = A'` and `B = B'` only the truncation error `q ^ n ‖D‖` remains. -/
-theorem norm_geom_sum_comp_sub_le {A A' : X →L[𝕜] X} {B B' D : P →L[𝕜] X} {q : ℝ}
+The first term bounds the propagated initial error `‖A ^ n ∘ D‖`. For `A = A'` and `B = B'`
+only it remains, as a bound on the truncation error. -/
+theorem norm_geom_sum_comp_sub_le (A : X →L[𝕜] X) {A' : X →L[𝕜] X} {B B' D : P →L[𝕜] X} {q : ℝ}
     (hA : ‖A‖ ≤ q) (hD : D = B' + A' ∘L D) (n : ℕ) :
     ‖(∑ i ∈ range n, A ^ i) ∘L B - D‖ ≤
       q ^ n * ‖D‖ + (‖B - B'‖ + ‖A - A'‖ * ‖D‖) * ∑ i ∈ range n, q ^ i := by

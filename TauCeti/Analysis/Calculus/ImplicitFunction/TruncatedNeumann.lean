@@ -12,11 +12,13 @@ public import TauCeti.Analysis.Normed.Operator.TruncatedNeumann
 # The truncated Neumann series of the derivative of a parametrized fixed point
 
 Let `Φ : P × X → X` have uniformly `q`-contracting slices on a complete space `X`, and let
-`w = TauCeti.fixedPointMap Φ hc`. Its derivative at `t` is `(1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ`, with the
-partial derivatives taken at the fixed point `(t, w t)`. In practice the inverse is replaced by
+`w = TauCeti.fixedPointMap Φ hc`. If `Φ` is jointly differentiable at `(t, w t)`, the derivative
+of `w` at `t` is `(1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ`, with the partial derivatives taken at the fixed point
+`(t, w t)`. In practice the inverse is replaced by
 the first `k` terms of its Neumann series, and the partial derivatives are evaluated at an
 approximate fixed point `v`, giving `(∑_{i<k} (∂₂Φ (t, v)) ^ i) ∘ ∂₁Φ (t, v)`.
 
+Assuming this joint differentiability,
 `TauCeti.norm_geom_sum_comp_sub_fderiv_fixedPointMap_le` bounds the error of this approximation
 by a truncation term `q ^ k ‖w′ t‖` and a term proportional to the change of the partial
 derivatives between `(t, v)` and `(t, w t)`.
@@ -42,10 +44,11 @@ variable {𝕜 P X : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
   {q : ℝ≥0} {Φ : P × X → X} {t : P} (hc : ∀ t, ContractingWith q fun x ↦ Φ (t, x))
 
-/-- **Truncated Neumann series of the derivative of a fixed point.** With the partial
-derivatives of `Φ` taken at any point `(t, v)`, the `k`-term Neumann approximation
-`(∑_{i<k} (∂₂Φ) ^ i) ∘ ∂₁Φ` of the derivative `w′` of the fixed point `w` at `t` has error at
-most `q ^ k ‖w′‖ + (‖Δ∂₁Φ‖ + ‖Δ∂₂Φ‖ ‖w′‖) ∑_{i<k} q ^ i`, where `Δ` is the change of a partial
+/-- **Truncated Neumann series of the derivative of a fixed point.** Let `Φ` be jointly
+differentiable at the fixed point `(t, w t)`. With the partial derivatives of `Φ` taken at any
+point `(t, v)`, the `k`-term Neumann approximation `(∑_{i<k} (∂₂Φ) ^ i) ∘ ∂₁Φ` of the derivative
+`w′` of the fixed point `w` at `t` has error at most
+`q ^ k ‖w′‖ + (‖Δ∂₁Φ‖ + ‖Δ∂₂Φ‖ ‖w′‖) ∑_{i<k} q ^ i`, where `Δ` is the change of a partial
 derivative between `(t, w t)` and `(t, v)`. -/
 theorem norm_geom_sum_comp_sub_fderiv_fixedPointMap_le
     (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) (v : X) (k : ℕ) :
@@ -56,19 +59,16 @@ theorem norm_geom_sum_comp_sub_fderiv_fixedPointMap_le
             fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X‖ +
           ‖spatialFDeriv (𝕜 := 𝕜) Φ v t - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t‖ *
             ‖fderiv 𝕜 (fixedPointMap Φ hc) t‖) * ∑ i ∈ range k, (q : ℝ) ^ i := by
-  refine norm_geom_sum_comp_sub_le ((hc t).toLipschitzWith.norm_spatialFDeriv_le v) ?_ k
-  -- The derivative `(1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ` solves the linearized fixed-point equation.
-  have hinv := (hc t).isInvertible_one_sub_spatialFDeriv (𝕜 := 𝕜) (fixedPointMap Φ hc t)
-  have h : (1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t) ∘L
-      fderiv 𝕜 (fixedPointMap Φ hc) t = fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X := by
-    rw [fderiv_fixedPointMap hc hΦ, ← comp_assoc, hinv.self_comp_inverse, id_comp]
-  rw [sub_comp, one_def, id_comp] at h
-  exact sub_eq_iff_eq_add.mp h
+  refine norm_geom_sum_comp_sub_le _ ((hc t).toLipschitzWith.norm_spatialFDeriv_le v) ?_ k
+  -- Differentiating `Φ (t, w t) = w t` gives the linearized fixed-point equation.
+  simpa only [apply_fixedPointMap, ← fderiv_fixedPointMap hc hΦ] using
+    (hasFDerivAt_comp_fixedPointMap hc hΦ hΦ).fderiv
 
 /-- **Truncated Neumann series at an approximate fixed point, explicit form.** Suppose
-`‖∂₁Φ (t, w t)‖ ≤ L` and the partial derivatives at `(t, v)` differ from those at `(t, w t)` by
-at most `ν₁ ‖v - w t‖` (for `∂₂Φ`) and `ν₂ ‖v - w t‖` (for `∂₁Φ`). Then the `k`-term Neumann
-approximation at `(t, v)` of the derivative of the fixed point has error at most
+`Φ` is jointly differentiable at the fixed point `(t, w t)`, `‖∂₁Φ (t, w t)‖ ≤ L`, and the partial
+derivatives at `(t, v)` differ from those at `(t, w t)` by at most `ν₁ ‖v - w t‖` (for `∂₂Φ`) and
+`ν₂ ‖v - w t‖` (for `∂₁Φ`). Then the `k`-term Neumann approximation at `(t, v)` of the derivative
+of the fixed point has error at most
 `q ^ k L / (1 - q) + (ν₂ + ν₁ L / (1 - q)) ‖v - w t‖ (1 - q ^ k) / (1 - q)`. -/
 theorem norm_geom_sum_comp_sub_fderiv_fixedPointMap_le_of_norm_sub_le
     (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) {v : X} {L ν₁ ν₂ : ℝ}
