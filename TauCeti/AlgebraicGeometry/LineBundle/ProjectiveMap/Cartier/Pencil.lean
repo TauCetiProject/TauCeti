@@ -5,11 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
-public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem.ComponentDegree
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Pencil
 
 /-!
@@ -36,44 +32,7 @@ open _root_.AlgebraicGeometry.Scheme.Modules _root_.TauCeti.AlgebraicGeometry.Sc
 
 variable {X : Scheme.{u}} (L : InvertibleSheaf X)
 
-/-- A section can be completed to a base-point-free pair precisely when the bundle
-restricts trivially to its zero scheme, assuming vanishing of the lifting obstruction. -/
-theorem mk_pullback_zeroIdealSheaf_eq_one_iff (s : Γ(L.obj, ⊤))
-    (hvan : Subsingleton (Cohomology (L.obj ⊗ (L.zeroIdealSheaf s).sheaf) 1)) :
-    LineBundleClass.mk ((pullback (L.zeroIdealSheaf s).subschemeι).obj L) = 1 ↔
-      ∃ z : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
-  simp only [sup_nonvanishingLocus_eq_top_iff]
-  refine ⟨L.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one _ hvan, ?_⟩
-  rintro ⟨z, hz⟩
-  apply L.mk_pullback_eq_one_of_range_subset_nonvanishingLocus _ z
-  rwa [Scheme.IdealSheafData.range_subschemeι]
-
 variable {I : X.IdealSheafData}
-
-/-- For an effective Cartier divisor `D` on a scheme with `H¹(X, 𝒪_X) = 0`,
-the normal bundle is trivial exactly when a base-point-free pair cuts out `D`
-as the zero scheme of its first member. -/
-theorem mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top
-    (hI : I.IsEffectiveCartier)
-    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
-    (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1)) :
-    LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1 ↔
-      ∃ s z : Γ(L.obj, ⊤), L.zeroIdealSheaf s = I ∧
-        L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
-  obtain ⟨s, hs⟩ := L.exists_zeroIdealSheaf_eq hI hL
-  obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
-  have ht := (subsingleton_cohomology_congr t 1).mpr hvan
-  have pair (u : Γ(L.obj, ⊤)) (hu : L.zeroIdealSheaf u = I) :
-      LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1 ↔
-        ∃ z : Γ(L.obj, ⊤), L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
-    rw [← hu]
-    exact L.mk_pullback_zeroIdealSheaf_eq_one_iff u (by rwa [hu])
-  constructor
-  · intro h
-    obtain ⟨z, hz⟩ := (pair s hs).mp h
-    exact ⟨s, z, hs, hz⟩
-  · rintro ⟨u, z, hu, hz⟩
-    exact (pair u hu).mpr ⟨z, hz⟩
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
@@ -95,7 +54,8 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
   obtain ⟨u, z, hu, hz⟩ :=
     (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
   exact ⟨_, L.iSup_nonvanishingLocus_pair_eq_top hz, L.projectiveMap_appTop_toSpecCoeff _ _ f,
-    (L.comap_ker_coordinatePoint_one_projectiveMap_pair hz f).trans hu⟩
+    (L.comap_ker_coordinatePoint_one_projectiveMap_pair _ _
+      (L.iSup_nonvanishingLocus_pair_eq_top hz)).trans hu⟩
 
 open _root_.AlgebraicGeometry.Scheme.IdealSheafData
 attribute [local instance] MvPolynomial.gradedAlgebra
@@ -137,6 +97,7 @@ theorem exists_comap_ker_eq_of_finrank_lt_of_cover
     exact ht
   exact ⟨_, L.iSup_nonvanishingLocus_pair_eq_top hsup,
     L.projectiveMap_appTop_toSpecCoeff _ _ (X ↘ Spec (.of k)),
-    (L.comap_ker_coordinatePoint_one_projectiveMap_pair hsup (X ↘ Spec (.of k))).trans hu⟩
+    (L.comap_ker_coordinatePoint_one_projectiveMap_pair _ _
+      (L.iSup_nonvanishingLocus_pair_eq_top hsup)).trans hu⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

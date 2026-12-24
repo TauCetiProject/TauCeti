@@ -38,15 +38,14 @@ theorem iSup_nonvanishingLocus_pair_eq_top :
   · simpa [s] using le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 0)
   · simpa [s] using le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
 
-variable {R : Type u} [CommRing R] (f : X ⟶ Spec (.of R))
+variable {R : Type u} [CommRing R]
 
 /-- The fibre of the pencil over `[0:1]` is the zero scheme of the first section. -/
-theorem comap_ker_coordinatePoint_one_projectiveMap_pair :
+@[simp] theorem comap_ker_coordinatePoint_one_projectiveMap_pair
+    (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤)) (c : R →+* Γ(X, ⊤))
+    (hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤) :
     (Proj.coordinatePoint (R := R) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap
-      (L.projectiveMap (fun j : ULift.{u} (Fin 2) ↦ ![u, z] j.down)
-        ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom (L.iSup_nonvanishingLocus_pair_eq_top hz)) =
-          L.zeroIdealSheaf u := by
+      (L.projectiveMap s c hc) = L.zeroIdealSheaf (s ⟨0⟩) := by
   rw [Proj.ker_coordinatePoint_one, comap_zeroIdealSheaf_projectiveMap_coordinate]
-  simp
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

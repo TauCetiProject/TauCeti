@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
 /-!
 # Line bundles of nonpositive degree on a cover by curves
 
+Suppose proper integral curves cover the scheme, their images are closed and locally finite,
+and the bundle pulls back to degree at most zero on each curve.
 A global section is either identically zero or nowhere vanishing on each covering curve.
 The nonvanishing locus is therefore closed as well as open. This applies to reducible
 curves and to covers by the components of a normalization.

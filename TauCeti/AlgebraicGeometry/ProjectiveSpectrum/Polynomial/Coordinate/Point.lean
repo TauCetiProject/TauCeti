@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.LinearEquation
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
@@ -24,7 +25,9 @@ open CategoryTheory MonoidalCategory AlgebraicGeometry
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+namespace AlgebraicGeometry.Scheme
+
+open TauCeti.AlgebraicGeometry
 
 variable {J : Type u}
 
@@ -48,7 +51,7 @@ theorem iSup_nonvanishingLocus_indicator_eq_top (S : Scheme.{u}) [DecidableEq J]
     (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus (s j)) i))
   exact ((nonvanishingLocus_indicator S i i).trans (ite_eq_left rfl)).ge
 
-end TauCeti.AlgebraicGeometry.InvertibleSheaf
+end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Proj
 
@@ -113,14 +116,14 @@ noncomputable def coordinatePoint (i : J) : Spec (.of R) ⟶ Proj 𝒜 := by
   exact (𝟙_ (InvertibleSheaf S)).projectiveMap
     (fun j ↦ if j = i then (1 : Γ(S, ⊤)) else 0)
     ((Scheme.ΓSpecIso (.of R)).inv ≫ Scheme.Hom.appTop (𝟙 S)).hom
-    (iSup_nonvanishingLocus_indicator_eq_top S i)
+    (Scheme.iSup_nonvanishingLocus_indicator_eq_top S i)
 
 /-- The coordinate point is the projective map of the indicator sections. -/
 theorem coordinatePoint_def [dec : DecidableEq J] (i : J) :
     coordinatePoint (R := R) i = (𝟙_ (InvertibleSheaf (Spec (.of R)))).projectiveMap
       (fun j ↦ if j = i then (1 : Γ(Spec (.of R), ⊤)) else 0)
       ((Scheme.ΓSpecIso (.of R)).inv ≫ Scheme.Hom.appTop (𝟙 (Spec (.of R)))).hom
-      (iSup_nonvanishingLocus_indicator_eq_top _ i) := by
+      (Scheme.iSup_nonvanishingLocus_indicator_eq_top _ i) := by
   rw [Subsingleton.elim dec (Classical.typeDecidableEq J)]
   rfl
 
@@ -132,25 +135,22 @@ theorem coordinatePoint_toSpecCoeff (i : J) :
   rw [coordinatePoint_def]
   exact projectiveMap_appTop_toSpecCoeff _ _ _ (𝟙 _)
 
-instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) := by
-  have : IsClosedImmersion (coordinatePoint (R := R) i ≫ Proj.toSpecCoeff 𝒜) := by
-    rw [coordinatePoint_toSpecCoeff]
-    infer_instance
-  exact IsClosedImmersion.of_comp _ (Proj.toSpecCoeff 𝒜)
+instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) :=
+  (coordinatePoint (R := R) i).isClosedImmersion_of_comp_eq_id (coordinatePoint_toSpecCoeff i)
 
 /-- The coordinate point belongs to its own standard chart. -/
 @[simp] theorem coordinatePoint_preimage_basicOpen_self (i : J) :
     coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X i) = ⊤ := by
   classical
   rw [coordinatePoint_def, projectiveMap_preimage_basicOpen]
-  exact (nonvanishingLocus_indicator _ i i).trans (ite_eq_left rfl)
+  exact (Scheme.nonvanishingLocus_indicator _ i i).trans (ite_eq_left rfl)
 
 /-- The coordinate point misses every other standard chart. -/
 @[simp] theorem coordinatePoint_preimage_basicOpen_of_ne {i j : J} (hj : j ≠ i) :
     coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) = ⊥ := by
   classical
   rw [coordinatePoint_def, projectiveMap_preimage_basicOpen]
-  exact (nonvanishingLocus_indicator _ i j).trans (ite_eq_right hj)
+  exact (Scheme.nonvanishingLocus_indicator _ i j).trans (ite_eq_right hj)
 
 /-- The pullback of the hyperplane of the distinguished coordinate is empty. -/
 @[simp]
@@ -162,7 +162,7 @@ theorem comap_zeroIdealSheaf_coordinatePoint_self (i : J) :
   apply bot_unique
   intro x hx
   exact ((notMem_support_zeroIdealSheaf_iff _ _ x).mpr
-    (by rw [nonvanishingLocus_indicator, ite_eq_left rfl]; exact Set.mem_univ _) hx).elim
+    (by rw [Scheme.nonvanishingLocus_indicator, ite_eq_left rfl]; exact Set.mem_univ _) hx).elim
 
 /-- Every other coordinate vanishes at the coordinate point. -/
 @[simp]

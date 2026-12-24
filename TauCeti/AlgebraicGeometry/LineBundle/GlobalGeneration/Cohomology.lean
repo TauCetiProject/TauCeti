@@ -8,6 +8,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
+public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Basic
@@ -225,5 +227,19 @@ theorem isGloballyGenerated_tensorObj_of_subsingleton_cohomology_one {B M : Inve
   have hx : x ∈ U ⊔ M.obj.nonvanishingLocus s := by rw [hUs]; exact Opens.mem_top x
   exact exists_mem_nonvanishingLocus_tensorObj_of_notMem s hU hUs
     ((Opens.mem_sup.mp hx).resolve_right hxs) hxs
+
+variable (L : InvertibleSheaf X)
+
+/-- A section can be completed to a base-point-free pair precisely when the bundle
+restricts trivially to its zero scheme, assuming vanishing of the lifting obstruction. -/
+theorem mk_pullback_zeroIdealSheaf_eq_one_iff (s : Γ(L.obj, ⊤))
+    (hvan : Subsingleton (Cohomology (L.obj ⊗ (L.zeroIdealSheaf s).sheaf) 1)) :
+    LineBundleClass.mk ((pullback (L.zeroIdealSheaf s).subschemeι).obj L) = 1 ↔
+      ∃ z : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
+  simp only [sup_nonvanishingLocus_eq_top_iff]
+  refine ⟨L.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one _ hvan, ?_⟩
+  rintro ⟨z, hz⟩
+  apply L.mk_pullback_eq_one_of_range_subset_nonvanishingLocus _ z
+  rwa [Scheme.IdealSheafData.range_subschemeι]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.ComponentDegree
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
+public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 
@@ -17,10 +20,6 @@ some section of L restricts nontrivially to D. This holds without any assumption
 
 For the dimension formulas suppose H¹(X, 𝒪_X) = 0 and H⁰(X, L) is finite-dimensional.
 Then h⁰(X, L) = h⁰(X, 𝒪_X) + h⁰(D, N), where N is the normal bundle of D in X.
-If D is reduced and preconnected and admits a locally finite closed cover by proper
-integral curves on which L has nonpositive degree, the normal bundle contributes
-h⁰(D, 𝒪_D) when trivial and zero otherwise. This includes anticanonical cycles
-of self-intersection zero meeting every component in degree zero.
 -/
 
 public section
@@ -32,7 +31,36 @@ universe u v
 open TauCeti.AlgebraicGeometry.Scheme.Modules AlgebraicGeometry.Scheme.Modules
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
-variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : X.IdealSheafData}
+
+/-- For an effective Cartier divisor `D` on a scheme with `H¹(X, 𝒪_X) = 0`,
+the normal bundle is trivial exactly when a base-point-free pair cuts out `D`
+as the zero scheme of its first member. -/
+theorem mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top
+    (hI : I.IsEffectiveCartier)
+    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
+    (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1)) :
+    LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1 ↔
+      ∃ s z : Γ(L.obj, ⊤), L.zeroIdealSheaf s = I ∧
+        L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
+  obtain ⟨s, hs⟩ := L.exists_zeroIdealSheaf_eq hI hL
+  obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
+  have ht := (subsingleton_cohomology_congr t 1).mpr hvan
+  have pair (u : Γ(L.obj, ⊤)) (hu : L.zeroIdealSheaf u = I) :
+      LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1 ↔
+        ∃ z : Γ(L.obj, ⊤), L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
+    rw [← hu]
+    exact L.mk_pullback_zeroIdealSheaf_eq_one_iff u (by rwa [hu])
+  constructor
+  · intro h
+    obtain ⟨z, hz⟩ := (pair s hs).mp h
+    exact ⟨s, z, hs, hz⟩
+  · rintro ⟨u, z, hu, hz⟩
+    exact (pair u hu).mpr ⟨z, hz⟩
+
+section
+
+variable (k : Type u) [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
 /-- If the dimension of sections increases on twisting by D, some section of L = 𝒪_X(D)
 restricts nontrivially to D. No vanishing of H¹ is assumed. -/
@@ -43,11 +71,15 @@ theorem exists_pullbackSectionsLE_ne_zero_of_finrank_unit_lt {I : X.IdealSheafDa
     ∃ s : Γ(L.obj, ⊤), I.subschemeι.pullbackSectionsLE L.obj ⊤ ⊤ I.subschemeι.preimage_top.ge s ≠
       0 := by
   obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
-  rw [← finrank_cohomology_congr k t 0] at h
+  rw [← (cohomologyBaseLinearEquivOfIso k t 0).finrank_eq] at h
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
   have he : E.obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ L
   rw [← he] at h ⊢
   exact I.exists_pullbackSectionsLE_ne_zero_of_finrank_lt k E h
+
+end
+
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
 /-- Let L = 𝒪_X(D) for an effective Cartier divisor D. If H⁰(X, L) is finite-dimensional and
 H¹(X, 𝒪_X) vanishes, h⁰(L) is the sum of h⁰(𝒪_X) and the dimension of the space of
@@ -89,37 +121,5 @@ theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier_of_mk_eq_one
   rw [← InvertibleSheaf.pullback_obj_obj]
   obtain ⟨e⟩ := LineBundleClass.mk_eq_one_iff.mp h
   exact finrank_cohomology_congr k e 0
-
-/-- Let L = 𝒪_X(D) for an effective Cartier divisor D.
-Let D be reduced and preconnected with a locally finite closed cover by proper integral
-curves on which L has nonpositive degree. If its normal bundle is nontrivial, then
-h⁰(X, L) = h⁰(X, 𝒪_X). -/
-theorem finrank_cohomology_zero_eq_finrank_unit_of_eulerDegree_pullback_nonpos_of_mk_ne_one
-    {I : X.IdealSheafData}
-    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
-    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
-    [PreconnectedSpace I.subscheme] [IsReduced I.subscheme]
-    {ι : Type v} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ I.subscheme)
-    [∀ i, (Y i).Over (Spec (.of k))] [∀ i, IsIntegral (Y i)]
-    [∀ i, IsProper (Y i ↘ Spec (.of k))] [∀ i, RelativeDimensionLE 1 (Y i ↘ Spec (.of k))]
-    (hc : ∀ i, IsClosed (Set.range (f i))) (hl : LocallyFinite fun i ↦ Set.range (f i))
-    (hcover : ∀ x : I.subscheme, ∃ i, x ∈ Set.range (f i))
-    (hd : ∀ i, ((InvertibleSheaf.pullback (f i)).obj
-      ((InvertibleSheaf.pullback I.subschemeι).obj L)).eulerDegree k ≤ 0)
-    (h : LineBundleClass.mk ((InvertibleSheaf.pullback I.subschemeι).obj L) ≠ 1) :
-    Module.finrank k (Cohomology L.obj 0) = Module.finrank k (Cohomology (𝟙_ X.Modules) 0) := by
-  let N := (InvertibleSheaf.pullback I.subschemeι).obj L
-  have hz := N.subsingleton_of_eulerDegree_pullback_nonpos_of_ne_one f k hc hl hcover hd h
-  dsimp only [N] at hz
-  rw [InvertibleSheaf.pullback_obj_obj] at hz
-  obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
-  rw [← finrank_cohomology_congr k t 0]
-  let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
-  have he : E.obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ L
-  rw [← he]
-  symm
-  apply I.finrank_cohomology_zero_tensor_eq_of_pullbackSectionsLE_eq_zero k E
-  rw [he]
-  exact fun _ ↦ Subsingleton.elim _ _
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -221,7 +221,7 @@ end
 
 open TauCeti.AlgebraicGeometry.Scheme.Modules
 
-variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+variable (k : Type u) [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   (I : X.IdealSheafData)
 
 /-- When all sections restrict to zero, tensoring with the ideal preserves the dimension
