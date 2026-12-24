@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates.CMType
 import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
@@ -28,8 +28,8 @@ definite framed hermitian space of rank `n`, with frame `x = (x_∞, x_f)`. For 
   `0 < Im Φ_w(c) ≤ M` at every infinite place, two distinct such vectors have archimedean
   coordinates at weighted squared distance at least `1 / (2 M)`.
 
-These are the lattice inputs of the uniform bound for the theta values of the vacuum in
-`ShortGRH/ThetaLiftChainsAndTheSeesawIdentity` §1.4 (a).
+These are the lattice inputs of the uniform bound for the theta values of the vacuum,
+`TauCeti.WeilData.norm_apply_dataHeisenbergRep_dataVacuum_sq_le` in `Vacuum/ThetaBound.lean`.
 
 ## Provenance
 
@@ -51,14 +51,6 @@ namespace TauCeti.WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n]
-
-omit [IsCMField E] in
-/-- The sum over a CM type is the sum over the infinite places. -/
-private theorem typeTrace_eq_sum (a : E) : Φ.typeTrace a = ∑ w, Φ.embedding w a := by
-  rw [CMType.typeTrace_apply, ← finsum_set_coe_eq_finsum_mem]
-  change ∑ᶠ φ : Φ, (φ : E →+* ℂ) a = _
-  rw [← finsum_comp_equiv Φ.equivInfinitePlace.symm, finsum_eq_sum_of_fintype]
-  simp only [CMType.coe_equivInfinitePlace_symm_apply]
 
 variable (U : FramedHermitianSpace E (1 : n → ℤˣ))
 
@@ -95,21 +87,14 @@ theorem exists_intCast_eq_sum_norm_rationalVectors_sq {γ : n → E}
   -- The trace is `2 Re Σ_w Φ_w(j c h)`, and `Φ_w(h) = Σ_i |(x_∞⁻¹ γ)_{i,w}|²`.
   have hinf (w : InfinitePlace E) : Φ.embedding w h =
       ∑ i, ((‖(U.rationalVectors γ).1 i w‖ ^ 2 : ℝ) : ℂ) := by
-    let ev : InfiniteAdeleRing E →+* w.Completion := Pi.evalRingHom _ w
-    have hev (a : InfiniteAdeleRing E) : ev a = a w := rfl
-    have H := U.algebraMap_star_dotProduct_gram_mulVec γ γ
-    simp only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one, one_mulVec] at H
-    have H' : Φ.completionEmbedding w (ev (algebraMap E (InfiniteAdeleRing E) h)) =
-        Φ.embedding w h :=
-      Φ.completionEmbedding_algebraMap w h
-    rw [← H', H, U.rationalVectors_apply, dotProduct, map_sum, map_sum]
+    rw [← U.star_dotProduct_signMatrix_mulVec_cmArchCoordsAt Φ w γ,
+      Fock.star_dotProduct_signMatrix_mulVec]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_mul, map_mul, hev, hev, Pi.star_apply, CMType.completionEmbedding_star_apply,
-      Complex.conj_mul', CMType.norm_completionEmbedding]
-    push_cast
-    rfl
+    rw [Complex.conj_mul', U.cmArchCoordsAt_apply, CMType.infiniteAdeleToComplex_apply,
+      CMType.norm_completionEmbedding, U.rationalVectors_apply]
+    simp
   have htr := CMType.algebraMap_trace_eq_two_mul_re_typeTrace Φ (W.j * (c * h))
-  rw [← hm, typeTrace_eq_sum] at htr
+  rw [← hm, CMType.typeTrace_eq_sum_embedding] at htr
   rw [show ((m : ℤ) : ℝ) = algebraMap ℚ ℝ (algebraMap ℤ ℚ m) by simp, htr, Complex.re_sum,
     Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
@@ -137,8 +122,9 @@ theorem inv_two_mul_le_sum_norm_rationalVectors_sub_sq {γ δ : n → E}
   simp only [map_sub, Prod.fst_sub, Pi.sub_apply] at hm
   set S : InfinitePlace E → ℝ := fun w ↦
     ∑ i, ‖(U.rationalVectors γ).1 i w - (U.rationalVectors δ).1 i w‖ ^ 2
-  -- Some archimedean coordinate of `γ - δ` is nonzero.
+  -- Fold `S` into `hm`.
   change (m : ℝ) = -2 * ∑ w, w W.j * (Φ.embedding w c).im * S w at hm
+  -- Some archimedean coordinate of `γ - δ` is nonzero.
   obtain ⟨w₀, hw₀⟩ : ∃ w, 0 < S w := by
     have hpos := pow_pos (U.vectorLength_pos (sub_ne_zero.mpr hne)) 2
     rw [U.vectorLength_sq_eq_sum_norm_archCoordsAt_sq] at hpos

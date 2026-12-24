@@ -34,6 +34,8 @@ finite vacuum.
   datum and the finite datum along the real and finite coordinates.
 * `TauCeti.WeilData.adelicVacuum_ne_zero_iff`: the adelic vacuum is supported on the vectors whose
   finite part lies in `α Ô^n`.
+* `TauCeti.WeilData.norm_adelicVacuum_of_mem`: there it has the absolute value of the Gaussian
+  `exp(−π Σ_{i,w} Im Φ_w(j) |x_{i,w}|²)`.
 * `TauCeti.WeilData.isVacuum_adelicVacuum`: the adelic vacuum is a vacuum for `β_s` and `μ`.
 * `TauCeti.WeilData.spaceOfData`: the space of data `𝒮(V)`.
 * `TauCeti.WeilData.dataVacuum`, `TauCeti.WeilData.dataHeisenbergRep`: the vacuum vector and the
@@ -146,6 +148,22 @@ theorem adelicVacuum_ne_zero_iff (x : (n → InfiniteAdeleRing E) × (n → 𝔸
   rw [W.adelicVacuum_coordEquiv, W.inv_smul_coordEquiv_snd, mul_ne_zero_iff,
     W.finiteVacuum_ne_zero_iff]
   exact and_iff_right (Fock.gaussian_ne_zero _)
+
+omit [DecidableEq n] in
+/-- On the vectors whose finite part lies in `α Ô^n` the adelic vacuum has the absolute value of
+the Gaussian `exp(−π Σ_{i,w} Im Φ_w(j) |x_{i,w}|²)`. -/
+theorem norm_adelicVacuum_of_mem {x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
+    (hx : W.α⁻¹ • x.2 ∈ piIntegralAdeles (𝓞 E) E n) :
+    ‖W.adelicVacuum n x‖ =
+      Real.exp (-(π * ∑ i, ∑ w : InfinitePlace E, w W.j * ‖x.1 i w‖ ^ 2)) := by
+  rw [adelicVacuum, W.norm_vacuum_of_forall_mem (by simpa [mem_piIntegralAdeles] using hx)]
+  simp only [adelicVectorEquiv_apply]
+
+omit [DecidableEq n] in
+/-- Off the vectors whose finite part lies in `α Ô^n` the adelic vacuum vanishes. -/
+theorem adelicVacuum_eq_zero_of_notMem {x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
+    (hx : W.α⁻¹ • x.2 ∉ piIntegralAdeles (𝓞 E) E n) : W.adelicVacuum n x = 0 :=
+  not_not.1 (mt (W.adelicVacuum_ne_zero_iff x).1 hx)
 
 /-! ### The adelic datum as an orthogonal sum -/
 

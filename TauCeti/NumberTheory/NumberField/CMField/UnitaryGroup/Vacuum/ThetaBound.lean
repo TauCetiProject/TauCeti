@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.MovedFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Galois
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 
 /-!
@@ -20,7 +21,9 @@ Let `W` be Weil data for a CM type `Φ` of a CM field `E`, `U` a definite framed
 rank `n` (all signs `+1`), `θ` a theta functional of its rational vectors, and `c ∈ 𝓞 E` with
 `0 < Im Φ_w(c) ≤ M` at every infinite place `w`. The theta values of the vacuum are bounded
 uniformly by the constant `vacuumThetaBound n M`, which depends only on `n`, `M` and the number of
-infinite places of `E`.
+infinite places of `E`:
+`vacuumThetaBound n M = exp (π / (8 M)) 2 ^ (|Φ| |n|) / vol B(0, (2 M)^(-1/2) / 2)`
+(`TauCeti.WeilData.vacuumThetaBound_def`), positive for `M > 0`.
 
 * `TauCeti.WeilData.norm_apply_dataHeisenbergRep_dataVacuum_sq_le`:
   `|θ(ϱ(y) vac)|² ≤ vacuumThetaBound n M` for every adelic vector `y`.
@@ -33,19 +36,18 @@ infinite places of `E`.
   is the Galois ratio of the finite multiplier.
 
 The squared value `|θ(ϱ(y) vac)|²` is the series `Σ_γ ⟨ϱ(y) vac, ϱ(γ) ϱ(y) vac⟩` over the rational
-vectors (`ReproducingModel.IsThetaFunctional.hasSum_innerSL`), whose terms are values of the
-vacuum: Gaussians `exp(-π Σ_w Im Φ_w(j) |u_w|²)` supported on the vectors whose finite coordinates
-lie in `α Ôⁿ`. These vectors are separated
-(`TauCeti.WeilData.inv_two_mul_le_sum_norm_rationalVectors_sub_sq`), so the Gaussian packing bound
-`TauCeti.summable_exp_neg_mul_norm_sq_and_tsum_le_of_separated` applies. The moved vacuum is the
+vectors (`ReproducingModel.IsThetaFunctional.hasSum_innerSL`), whose terms have absolute values
+`|vac(-γ)|`: the Gaussians `exp(-π Σ_w Im Φ_w(j) |u_w|²)` on the vectors whose finite coordinates
+lie in `α Ôⁿ`, and `0` elsewhere. In the coordinates `√(Im Φ_w(j)) u_w` these vectors are
+separated by `(2 M)^(-1/2)` (`TauCeti.WeilData.inv_two_mul_le_sum_norm_rationalVectors_sub_sq`), so
+the Gaussian packing bound `TauCeti.summable_exp_neg_mul_norm_sq_and_tsum_le_of_separated`
+applies. The moved vacuum is the
 vacuum of the moved space (`TauCeti.WeilData.isThetaFunctional_comp_dataWeilRep`). For the
 conjugate, `L vac = c' ω(k) vac` (`TauCeti.WeilData.ScalesTranslations.exists_map_dataVacuum`),
 `|c'|² = ⟨L vac, L vac⟩ ≤ B²` (`TauCeti.WeilData.norm_innerSL_self_le_of_forall_finVec`), and
 `L` commutes with `ϱ_f` and `ω(g)` up to the scaling and `r_σ(g)`.
 
-This is part (a) of `ShortGRH/ThetaLiftChainsAndTheSeesawIdentity` §1.4, with the bound `B` on
-the conjugated values of the vacuum as a hypothesis (it comes from DivisibilityOfThetaDerivatives
-§4.6 (b)).
+The bound `B` on the values `θ(ϱ(finVec z) (L vac))` is a hypothesis of the conjugate bound.
 
 ## Provenance
 
@@ -71,44 +73,28 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The constant `exp (b / 4) (2π / b) ^ (d / 2) / vol B(0, 1/2)` of the Gaussian packing bound in
-`ℂ^{Φ × n}`, for `b = π / (2 M)`. -/
+/-- The constant of the uniform bound `|θ(ϱ(y) vac)|² ≤ vacuumThetaBound n M` on the squared theta
+values of the vacuum: the Gaussian packing constant `exp (π r² / 4) 2 ^ (d / 2) / vol B(0, r / 2)`
+of `exp (-π ‖u‖²)` on `ℂ^{Φ × n}`, at separation `r = (2 M)^(-1/2)`. Here `Φ` is indexed by the
+infinite places of `E`, and `d = 2 |Φ| |n|` is the real dimension of `ℂ^{Φ × n}`. -/
 def vacuumThetaBound (n : Type*) [Fintype n] (M : ℝ) : ℝ :=
-  Real.exp (π / (2 * M) / 4) * (π / (π / (2 * M) / 2)) ^
-    (Module.finrank ℝ (EuclideanSpace ℂ (InfinitePlace E × n)) / 2 : ℝ) /
-      volume.real (ball (0 : EuclideanSpace ℂ (InfinitePlace E × n)) (1 / 2))
+  Real.exp (π / (8 * M)) * 2 ^ (Fintype.card (InfinitePlace E) * Fintype.card n) /
+    volume.real (ball (0 : EuclideanSpace ℂ (InfinitePlace E × n)) ((√(2 * M))⁻¹ / 2))
 
-omit [DecidableEq n] in
-/-- On `α Ô^n` the adelic vacuum has the norm of the Gaussian
-`exp (-π Σ_i Σ_w Im Φ_w(j) |x_{i,w}|²)`. -/
-theorem norm_adelicVacuum_of_mem {x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
-    (hx : W.α⁻¹ • x.2 ∈ piIntegralAdeles (𝓞 E) E n) :
-    ‖W.adelicVacuum n x‖ =
-      Real.exp (-(π * ∑ i, ∑ w : InfinitePlace E, w W.j * ‖x.1 i w‖ ^ 2)) := by
-  classical
-  obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
-  rw [W.inv_smul_coordEquiv_snd] at hx
-  rw [W.adelicVacuum_coordEquiv, norm_mul, W.finiteVacuum_of_mem hx, Circle.norm_coe, mul_one,
-    Fock.norm_gaussian]
-  congr 1
-  have h (w : InfinitePlace E) (i : n) :
-      ‖y (w, i)‖ ^ 2 = 2 * π * w W.j * ‖(W.coordEquiv (y, z)).1 i w‖ ^ 2 := by
-    rw [coordEquiv_apply, norm_realCoord_apply, mul_pow, realScale_sq]
-    have := W.apply_j_pos w
-    field_simp
-  simp only [Fintype.sum_prod_type, h]
-  rw [Finset.sum_comm, neg_div, neg_inj, Finset.sum_div, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_div, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun w _ ↦ ?_
-  ring
+omit [IsCMField E] in
+/-- The defining formula of `vacuumThetaBound`. -/
+theorem vacuumThetaBound_def (n : Type*) [Fintype n] (M : ℝ) :
+    vacuumThetaBound (E := E) n M =
+      Real.exp (π / (8 * M)) * 2 ^ (Fintype.card (InfinitePlace E) * Fintype.card n) /
+        volume.real (ball (0 : EuclideanSpace ℂ (InfinitePlace E × n)) ((√(2 * M))⁻¹ / 2)) := by
+  rw [vacuumThetaBound]
 
-omit [DecidableEq n] in
-/-- Off `α Ô^n` the adelic vacuum vanishes. -/
-theorem adelicVacuum_eq_zero_of_notMem {x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
-    (hx : W.α⁻¹ • x.2 ∉ piIntegralAdeles (𝓞 E) E n) : W.adelicVacuum n x = 0 := by
-  by_contra h
-  exact hx ((W.adelicVacuum_ne_zero_iff x).1 h)
+omit [IsCMField E] in
+/-- The constant `vacuumThetaBound n M` is positive for `M > 0`. -/
+theorem vacuumThetaBound_pos (n : Type*) [Fintype n] {M : ℝ} (hM : 0 < M) :
+    0 < vacuumThetaBound (E := E) n M := by
+  rw [vacuumThetaBound_def]
+  exact div_pos (by positivity) (Metric.measureReal_ball_pos volume _ (by positivity))
 
 variable (U : FramedHermitianSpace E (1 : n → ℤˣ))
 
@@ -126,44 +112,48 @@ private theorem summable_indicator_and_tsum_le {c : 𝓞 E} {M : ℝ}
   obtain ⟨w₀⟩ : Nonempty (InfinitePlace E) := inferInstance
   have hM0 : 0 < M := (hc w₀).trans_le (hM w₀)
   set S : Set (n → E) := {γ | ∀ i, W.α⁻¹ • (U.rationalVectors γ).2 i ∈ integralAdeles (𝓞 E) E}
-  set Q : (n → E) → ℝ := fun γ ↦ ∑ w : InfinitePlace E, w W.j *
-    ∑ i, ‖(U.rationalVectors γ).1 i w‖ ^ 2
-  -- The rescaled archimedean coordinates `v γ`, at mutual distances at least `1` on `S`.
+  -- The archimedean coordinates scaled by `√(Im Φ_w(j))`, at mutual distances at least
+  -- `r = (2 M)^(-1/2)` on `S`.
   let v : (n → E) → EuclideanSpace ℂ (InfinitePlace E × n) := fun γ ↦ (WithLp.equiv 2 _).symm
-    fun p ↦ ((√(2 * M * p.1 W.j) : ℝ) : ℂ) *
-      Φ.completionEmbedding p.1 ((U.rationalVectors γ).1 p.2 p.1)
-  have hv (a b : n → E) : ‖v a - v b‖ ^ 2 = 2 * M * ∑ w : InfinitePlace E, w W.j *
+    fun p ↦ ((√(p.1 W.j) : ℝ) : ℂ) * Φ.completionEmbedding p.1 ((U.rationalVectors γ).1 p.2 p.1)
+  have hv (a b : n → E) : ‖v a - v b‖ ^ 2 = ∑ w : InfinitePlace E, w W.j *
       ∑ i, ‖(U.rationalVectors a).1 i w - (U.rationalVectors b).1 i w‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type, Finset.mul_sum]
+    rw [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [Finset.mul_sum, Finset.mul_sum]
+    rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have := W.apply_j_pos w
     simp only [v, PiLp.sub_apply, WithLp.equiv_symm_apply, ← mul_sub, ← map_sub, norm_mul,
       CMType.norm_completionEmbedding, Complex.norm_real, Real.norm_of_nonneg (sqrt_nonneg _),
-      mul_pow, sq_sqrt (by positivity : (0 : ℝ) ≤ 2 * M * w W.j)]
-    ring
-  have hsep : Pairwise fun a b : S ↦ 1 ≤ dist (v a) (v b) := by
+      mul_pow, sq_sqrt this.le]
+  have hr : 0 < (√(2 * M))⁻¹ := by positivity
+  have hsep : Pairwise fun a b : S ↦ (√(2 * M))⁻¹ ≤ dist (v a) (v b) := by
     intro a b hab
-    have h₁ := W.inv_two_mul_le_sum_norm_rationalVectors_sub_sq U a.property b.property
+    rw [dist_eq_norm, ← pow_le_pow_iff_left₀ hr.le (norm_nonneg _) two_ne_zero, inv_pow,
+      sq_sqrt (by positivity), hv]
+    exact W.inv_two_mul_le_sum_norm_rationalVectors_sub_sq U a.property b.property
       (Subtype.coe_injective.ne hab) hc hM
-    have h₂ : 1 ≤ ‖v a - v b‖ ^ 2 := by
-      rw [hv]
-      calc (1 : ℝ) = 2 * M * (2 * M)⁻¹ := by field_simp
-        _ ≤ _ := by gcongr
-    rw [dist_eq_norm]
-    nlinarith [norm_nonneg (v a - v b)]
-  obtain ⟨hS, hle⟩ := summable_exp_neg_mul_norm_sq_and_tsum_le_of_separated hsep
-    (b := π / (2 * M)) (by positivity)
-  have hexp (a : S) : Real.exp (-(π / (2 * M)) * ‖v a‖ ^ 2) = Real.exp (-(π * Q a)) := by
+  obtain ⟨hS, hle⟩ := summable_exp_neg_mul_norm_sq_and_tsum_le_of_separated hr hsep pi_pos
+  have hexp (a : S) : Real.exp (-π * ‖v a‖ ^ 2) = Real.exp (-(π * ∑ w : InfinitePlace E,
+      w W.j * ∑ i, ‖(U.rationalVectors a).1 i w‖ ^ 2)) := by
     have h := hv a 0
     have h0 (i : n) (w : InfinitePlace E) : (0 : n → InfiniteAdeleRing E) i w = 0 := rfl
     simp only [map_zero, Prod.fst_zero, h0, sub_zero] at h
     rw [show v 0 = 0 by ext; simp [v], sub_zero] at h
-    rw [h]
-    congr 1
+    rw [h, neg_mul]
+  -- The packing constant is `vacuumThetaBound n M`.
+  have hd : (Module.finrank ℝ (EuclideanSpace ℂ (InfinitePlace E × n)) / 2 : ℝ) =
+      (Fintype.card (InfinitePlace E) * Fintype.card n : ℕ) := by
+    rw [← Module.finrank_mul_finrank ℝ ℂ, Complex.finrank_real_complex, finrank_euclideanSpace,
+      Fintype.card_prod]
+    push_cast
+    ring
+  have hπ : π / (π / 2) = 2 := by field_simp
+  have hr2 : π * (√(2 * M))⁻¹ ^ 2 / 4 = π / (8 * M) := by
+    rw [inv_pow, sq_sqrt (by positivity)]
     field_simp
-    rfl
+    ring
+  rw [hd, hπ, Real.rpow_natCast, hr2, ← vacuumThetaBound_def] at hle
   simp only [hexp] at hS hle
   exact ⟨(summable_subtype_iff_indicator).1 hS, by rw [← tsum_subtype S]; exact hle⟩
 
@@ -277,8 +267,8 @@ theorem ScalesTranslations.norm_apply_dataHeisenbergRep_map_le {σ : ℂ →+* �
         W.finHeisenbergOp 1 (b • x) (W.dataWeilRep 1 h₄ h₇ h (W.dataVacuum 1)) := by
     rw [hL.map_finHeisenbergOp (W.dataWeilRep_ofFinite_mem_finitePart h₄ h₇ g
       (W.dataVacuum_mem_finitePart 1)), hL.map_dataWeilRep_ofFinite h₄ h₇ g
-      (W.dataVacuum_mem_finitePart 1), hcL, map_smul, map_smul, map_smul, smul_smul, map_mul]
-    rfl
+      (W.dataVacuum_mem_finitePart 1), hcL, map_smul, map_smul, map_smul, smul_smul]
+    simp only [h, map_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
   rw [hval, map_smul, map_smul, norm_smul, finHeisenbergOp_apply, map_smul, map_smul, norm_smul,
     Circle.norm_coe, one_mul, HeisenbergDatum.Representation.apply_apply, map_smul, norm_smul,
     HeisenbergDatum.norm_apply, one_mul, norm_mul]
