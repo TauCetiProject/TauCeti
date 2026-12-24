@@ -26,7 +26,7 @@ which is invertible by binomial inversion. So an identity between polynomials in
 one element can be rewritten as an identity in its γ-operations, without denominators.
 
 The plethysm of the γ-structure is the one adapted to the γ-filtration `Fⁿ` of an ideal `I`: for
-`x ∈ I`, it sends the symmetric functions of degree `n` into `Fⁿ`.
+`x ∈ I`, it sends the symmetric functions without components of degree less than `n` into `Fⁿ`.
 
 ## Main definitions
 
@@ -37,7 +37,8 @@ The plethysm of the γ-structure is the one adapted to the γ-filtration `Fⁿ` 
 * `TauCeti.SymmetricFunction.plethysm_gammaEquiv`: `(gammaEquiv f)[x]` is the plethysm of `f` with
   `x` in the γ-structure.
 * `TauCeti.SymmetricFunction.plethysm_gamma_mem_gammaFiltration`: the plethysm in the γ-structure of
-  a symmetric function of degree `n` with an element of `I` lies in `Fⁿ`.
+  a symmetric function without components of degree less than `n` with an element of `I` lies in
+  `Fⁿ`.
 
 ## References
 
@@ -105,13 +106,20 @@ theorem plethysm_gamma_gammaEquiv_symm (x : B) (f : SymmetricFunction R) :
   rw [← plethysm_gammaEquiv, AlgEquiv.apply_symm_apply]
 
 /-- **The plethysm in the γ-structure respects the γ-filtration**: for `x ∈ I`, it sends the
-symmetric functions of degree `n`, the isobaric polynomials of weight `n` in the `eₖ`, into `Fⁿ`. -/
+symmetric functions without components of degree less than `n`, the polynomials in the `eₖ` whose
+monomials have weight at least `n`, into `Fⁿ`. -/
 theorem plethysm_gamma_mem_gammaFiltration {I : Ideal B} {x : B} (hx : x ∈ I) {n : ℕ}
-    {f : SymmetricFunction R} (hf : f ∈ summand R (fun k => stableSymmetricSubmodule R k) n) :
+    {f : SymmetricFunction R} (hf : ∀ i < n, f i = 0) :
     plethysm R Λ.gamma x f ∈ Λ.gammaFiltration I n := by
+  classical
   have := SMulMemClass.ofIsScalarTower (Ideal B) R B B
+  rw [← sum_support_of f, map_sum]
+  refine Ideal.sum_mem _ fun i hi => ?_
+  have hin : n ≤ i := not_lt.1 fun h => DFinsupp.mem_support_iff.1 hi (hf i h)
+  refine gammaFiltration_antitone hin ?_
   simpa using plethysm_mem_graded (Λ.gammaFiltration I) (i := 1)
-    (fun k _ => by simpa using gamma_lambda_mem_gammaFiltration hx k) hf
+    (fun k _ => by simpa using gamma_lambda_mem_gammaFiltration hx k)
+    (of_mem_summand (M := fun k => stableSymmetricSubmodule R k) i (f i))
 
 end SymmetricFunction
 

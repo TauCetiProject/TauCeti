@@ -96,12 +96,6 @@ theorem mem_degreeTail_iff {n : ℕ} {x : M} :
     · rw [hx i (lt_of_not_ge hd)]
       exact Submodule.zero_mem _
 
-/-- Degree tails are saturated: a scalar that acts injectively can be cancelled in them. -/
-theorem smul_mem_degreeTail_iff {r : R} (hr : IsSMulRegular M r) {n : ℕ} {x : M} :
-    r • x ∈ degreeTail ℳ d n ↔ x ∈ degreeTail ℳ d n := by
-  simp only [mem_degreeTail_iff, decompose_smul, DirectSum.smul_apply, Submodule.coe_smul]
-  exact forall₂_congr fun i _ => ⟨fun h => hr (by simpa using h), fun h => by rw [h, smul_zero]⟩
-
 /-- Degree tails of an internal direct sum are separated. -/
 theorem iInf_degreeTail_eq_bot : (⨅ n : ℕ, degreeTail ℳ d n) = ⊥ := by
   apply le_antisymm _ bot_le

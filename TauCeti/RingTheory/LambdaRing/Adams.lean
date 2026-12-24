@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GradedMonoid
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.MonoidAlgebra
 public import TauCeti.RingTheory.LambdaRing.UniversalPolynomial
+import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 
@@ -64,6 +66,10 @@ satisfies `ψᵖ x ≡ xᵖ` modulo `p`. Multiplicativity and `ψⁿ ∘ ψᵐ =
 * `TauCeti.PreLambdaStructure.adams_eq_sum`: Newton's recurrence for `ψⁿ`.
 * `TauCeti.PreLambdaStructure.adams_one`, `TauCeti.PreLambdaStructure.adams_two`,
   `TauCeti.PreLambdaStructure.adams_three`: the first three Adams operations.
+* `TauCeti.PreLambdaStructure.adams_mem_graded`: if `λᵏ x` has degree `k • i` for every `k ≥ 1` in a
+  multiplicative family of additive subgroups, then `ψⁿ x` has degree `n • i`.
+* `TauCeti.PreLambdaStructure.map_lambda_sub_pow_mul_mem`: a congruence `ψ (ψⁿ x) ≡ cⁿ ψⁿ x` modulo
+  the next step of a filtration by ideals with torsion-free quotients implies the same for `λⁿ x`.
 * `TauCeti.PreLambdaStructure.adams_eq_aeval_lambdaAdamsPoly`: `ψⁿ x = Nₙ(λ¹ x, λ² x, …)`.
 * `TauCeti.PreLambdaStructure.natCast_dvd_adams_sub_pow`: `ψᵖ x ≡ xᵖ` modulo a prime `p`.
 * `TauCeti.PreLambdaHom.map_adams`: morphisms of pre-λ structures commute with Adams operations.
@@ -215,6 +221,63 @@ theorem adams_three (x : R) :
   rw [adams_eq_sum, show Ico 1 3 = {1, 2} by decide, sum_pair (by decide)]
   simp only [lambda_one, Nat.reduceSub, adams_one, AddMonoidHom.id_apply, adams_two]
   ring
+
+/-! ### Multiplicative filtrations -/
+
+variable {Λ} in
+/-- **The Adams operations multiply degrees**: if `λᵏ x` lies in the graded piece `𝒜 (k • i)` for
+every `k ≠ 0`, then `ψⁿ x` lies in `𝒜 (n • i)`. -/
+theorem adams_mem_graded {ι S : Type*} [AddMonoid ι] [SetLike S R] [AddSubgroupClass S R]
+    {𝒜 : ι → S} [SetLike.GradedMonoid 𝒜] {i : ι} {x : R}
+    (hx : ∀ k ≠ 0, Λ.lambda k x ∈ 𝒜 (k • i)) (n : ℕ) : Λ.adams n x ∈ 𝒜 (n • i) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [adams_eq_sum]
+  refine add_mem (sum_mem fun j hj => ?_) ?_
+  · obtain ⟨hj1, hjn⟩ := mem_Ico.1 hj
+    have h := SetLike.mul_mem_graded (hx j (by omega)) (ih (n - j) (by omega))
+    rw [← add_nsmul, Nat.add_sub_cancel' hjn.le] at h
+    simpa [zsmul_eq_mul, mul_assoc] using zsmul_mem h ((-1) ^ (j + 1))
+  · simpa [zsmul_eq_mul] using zsmul_mem (hx n hn) ((-1) ^ (n + 1) * n)
+
+variable {Λ} in
+/-- **From the Adams operations to the λ-operations.** Let `F` be a decreasing multiplicative
+filtration by ideals with torsion-free quotients, `λⁿ x ∈ F n` for every `n`, and `ψ` a ring
+endomorphism with `ψ (ψⁿ x) ≡ cⁿ ψⁿ x` modulo `F (n + 1)` for every `n`. Then
+`ψ (λⁿ x) ≡ cⁿ λⁿ x` modulo `F (n + 1)`, by Newton's identities. -/
+theorem map_lambda_sub_pow_mul_mem {F : ℕ → Ideal R} [SetLike.GradedMonoid F] (hF : Antitone F)
+    (htors : ∀ n (i : ℕ) (a : R), i ≠ 0 → (i : R) * a ∈ F n → a ∈ F n) (ψ : R →+* R) (c : R)
+    {x : R} (hlambda : ∀ n, Λ.lambda n x ∈ F n)
+    (hψ : ∀ n, ψ (Λ.adams n x) - c ^ n * Λ.adams n x ∈ F (n + 1)) (n : ℕ) :
+    ψ (Λ.lambda n x) - c ^ n * Λ.lambda n x ∈ F (n + 1) := by
+  have hadams (n : ℕ) : Λ.adams n x ∈ F n := by
+    simpa using adams_mem_graded (𝒜 := F) (i := 1) (fun k _ => by simpa using hlambda k) n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  refine htors _ n _ hn ?_
+  -- Newton's identity turns `n (ψ (λⁿ x) - cⁿ λⁿ x)` into a sum over the smaller `λⁱ x`
+  have hsum : ∑ p ∈ antidiagonal n, (-1) ^ p.1 * (ψ (Λ.lambda p.1 x) * ψ (Λ.adams p.2 x) -
+      c ^ n * (Λ.lambda p.1 x * Λ.adams p.2 x)) ∈ F (n + 1) := by
+    refine Ideal.sum_mem _ fun p hp => Ideal.mul_mem_left _ _ ?_
+    rcases eq_or_ne p.2 0 with h0 | h0
+    · simp [h0]
+    rw [mem_antidiagonal] at hp
+    rw [← hp]
+    exact Ideal.mul_sub_pow_mul_mem hF (hlambda p.1) (hadams p.2) (ih p.1 (by omega)) (hψ p.2)
+  have hN := Λ.sum_antidiagonal_lambda_mul_adams n x
+  have hN' := congrArg ψ hN
+  simp only [map_sum, map_mul, map_pow, map_neg, map_one, map_natCast] at hN'
+  have hsum' : ∑ p ∈ antidiagonal n, (-1) ^ p.1 * (ψ (Λ.lambda p.1 x) * ψ (Λ.adams p.2 x) -
+      c ^ n * (Λ.lambda p.1 x * Λ.adams p.2 x)) =
+        (-1) ^ (n + 1) * (n * (ψ (Λ.lambda n x) - c ^ n * Λ.lambda n x)) := by
+    rw [mul_sub, mul_sub, ← mul_assoc, ← hN', mul_left_comm _ (c ^ n), mul_left_comm _ (c ^ n),
+      ← mul_assoc _ _ (Λ.lambda n x), ← hN, mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun p _ => by ring
+  rwa [hsum', Ideal.unit_mul_mem_iff_mem _ (isUnit_one.neg.pow _)] at hsum
 
 /-! ### The universal Adams polynomials -/
 
