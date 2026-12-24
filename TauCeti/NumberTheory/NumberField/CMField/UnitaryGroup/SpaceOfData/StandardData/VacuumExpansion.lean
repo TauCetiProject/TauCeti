@@ -12,15 +12,17 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FinitePointI
 /-!
 # The integral vacuum as an integral combination of translates
 
-Let `F` be a finite datum whose entire theta function is a theta function of the lattice. The
-integral vacuum `c ^ #n • vac` is then a combination of the translates `ϱ(finVec y_j) F`, with
-coefficients of valuation at most `1` and points `y_j` that a fixed integer `b` makes lattice
-points. This is the first half of `ShortGRH/DivisibilityOfThetaDerivatives` §4.9 (c).
+Let `θ` be a lattice-invariant form on the standard space of data with `W.entireThetaHom θ`
+injective, let `c` be a scale at which the values `θ(ϱ(finVec x) vac°)` of the integral vacuum
+`vac° = c ^ #n • vac` are `v`-integral, and let `b` be a natural number with `v b = 1`. Let `F`
+satisfy `θ F = 1`, with entire theta function `Θ_F` fixed by the signed translations along
+`b • 𝔞₀ⁿ`. Then `vac°` is a combination of translates `ϱ(finVec y_j) F`, with coefficients of
+valuation at most `1` and points `y_j` with `b y_j ∈ 𝔞₀ⁿ`.
 
 ## Main results
 
-* `TauCeti.WeilData.exists_finHeisenbergOp_dataHeisenbergRep_finVec_eq_smul`: a Heisenberg
-  translate of `ϱ(finVec x) F` is a root of unity times `ϱ(finVec (x + y)) F`.
+* `TauCeti.WeilData.exists_finHeisenbergOp_dataHeisenbergRep_finVec_eq_smul`: the translate of
+  `ϱ(finVec z) F` by `x` is a scalar of valuation one times `ϱ(finVec (x + z)) F`.
 * `TauCeti.WeilData.exists_integralVacuum_eq_sum_of_entireTheta`: the integral vacuum as an
   integral combination of translates of `F`.
 
@@ -52,21 +54,14 @@ theorem exists_finHeisenbergOp_dataHeisenbergRep_finVec_eq_smul (s : n → ℤˣ
     (x z : n → 𝔸ᶠ[E]) (F : W.spaceOfData s) :
     ∃ a : ℂ, v a = 1 ∧ W.finHeisenbergOp s x (W.dataHeisenbergRep s (W.finVec z) F) =
       a • W.dataHeisenbergRep s (W.finVec (x + z)) F := by
-  refine ⟨(((W.semichar z)⁻¹ : Circle) : ℂ) *
-    (((W.semichar x * W.semichar z / W.semichar (x + z) : Circle) * W.finiteDatum n x z : ℂ) *
-      (W.semichar (x + z) : ℂ)), ?_, ?_⟩
-  · rw [map_mul, map_mul, W.valuation_finHeisenbergOp_scalar v, W.valuation_semichar_inv v,
-      W.valuation_semichar v, one_mul, one_mul]
-  · rw [W.dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul,
-      finHeisenbergOp_finHeisenbergOp, W.dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp,
-      smul_smul, smul_smul]
-    congr 1
-    have h := Circle.coe_mul (W.semichar (x + z)) (W.semichar (x + z))⁻¹
-    rw [mul_inv_cancel, Circle.coe_one] at h
-    linear_combination (((W.semichar z)⁻¹ : Circle) : ℂ) *
-      (((W.semichar x * W.semichar z / W.semichar (x + z) : Circle) : ℂ) * W.finiteDatum n x z) * h
+  refine ⟨(W.semichar x : ℂ) *
+    adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s (W.finVec x) (W.finVec z), ?_, ?_⟩
+  · rw [map_mul, W.valuation_semichar v, W.valuation_adelicHeisenbergDatum_finVec_finVec v,
+      one_mul]
+  · rw [finHeisenbergOp_apply, HeisenbergDatum.Representation.apply_apply, ← W.finVec_add,
+      smul_smul]
 
-/-- **The integral vacuum as an integral combination of translates** (Div §4.9 (c), first half).
+/-- **The integral vacuum as an integral combination of translates.**
 Let `θ` be a form on the standard space of data, invariant under its rational vectors, with
 `W.entireThetaHom θ` injective, and let `c` be a scale whose integral vacuum `c ^ #n • vac` has
 `v`-integral values `θ(ϱ(finVec x) vac°)`. Let `b` be a natural number with `v b = 1`, and `F` a

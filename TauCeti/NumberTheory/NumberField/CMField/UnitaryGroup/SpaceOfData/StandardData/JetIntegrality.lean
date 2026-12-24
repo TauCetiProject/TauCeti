@@ -12,11 +12,13 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.JetInte
 # Integrality of the jets of standard data
 
 The jets of the theta functions of standard data along polynomials with integral
-coefficients are integral at the scale `conj δ * d * a₀`: this is
-`ShortGRH/DivisibilityOfThetaDerivatives` §4.10 (b), from §4.9 (d) and the integrality of jets of
-products of theta functions of CM lattices (§4.10 (a),
-`norm_jetPairing_prod_pow_mul_subst_le_one`). Along a homogeneous polynomial of degree `l`, the
-jet at any other scale `c'` then has norm at most `‖ι (c' / (conj δ * d * a₀))‖ ^ l` (§4.10 (c)).
+coefficients are integral at the scale `conj δ * d * a₀`. This follows from the expansion of
+their jet series as theta products
+(`TauCeti.WeilData.exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData`) and the integrality
+of jets of products of theta functions of CM lattices
+(`PeriodPair.IsCMLattice.norm_jetPairing_prod_pow_mul_subst_le_one`). Along a homogeneous
+polynomial of degree `l`, the jet at any other scale `c'` then has norm at most
+`‖ι (c' / (conj δ * d * a₀))‖ ^ l`.
 
 ## Main results
 
@@ -25,7 +27,8 @@ jet at any other scale `c'` then has norm at most `‖ι (c' / (conj δ * d * a�
 
 ## Attribution
 
-Adapted from `New.Parameters.norm_jet_jetSeries_le_one` in
+Adapted from `New.Parameters.norm_jet_jetSeries_le_one` and
+`New.Parameters.norm_jet_jetSeries_le_pow` in
 `src/New/Derivatives/Vacuum/Divisibility.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
@@ -48,7 +51,7 @@ variable {W} {I : Type*} [Fintype I] {L : PeriodPair} {d : ℕ} {t a₁ : ℂ}
   {b : ℂ} {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
   {F : W.spaceOfData (1 : n → ℤˣ)} {δ : ℂ} {N : ℕ}
 
-/-- **Div §4.10 (b): the jets of standard data are integral.** Under the hypotheses of
+/-- **The jets of standard data are integral.** Under the hypotheses of
 `TauCeti.WeilData.exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData`, let `a₀` make the
 entries of the frame matrix integral under `ι`. Then for every `f` in the standard data
 `𝒟(δ₀, S)` of scale `c ^ #n` and every polynomial `Q` whose coefficients are integral under `ι`,
@@ -95,17 +98,15 @@ theorem norm_map_jetPairing_jetSeries_le_one_of_mem_standardData
   obtain ⟨Q', hQ'⟩ : Q.map ι ∈ Set.range (MvPolynomial.map
       (algebraMap (Subring.unitClosedBall K) K)) := by
     refine MvPolynomial.mem_range_map_iff_coeffs_subset.2 fun x hx ↦ ?_
-    obtain ⟨s, -, rfl⟩ := (Finset.mem_coe.1 hx) |> fun hx ↦ by
-      classical
-      simpa [MvPolynomial.coeffs, MvPolynomial.coeff_map] using hx
+    obtain ⟨s, -, rfl⟩ := MvPolynomial.mem_coeffs_iff.1 (Finset.mem_coe.1 hx)
+    rw [MvPolynomial.coeff_map]
     exact ⟨⟨ι (Q.coeff s), Subring.mem_unitClosedBall.2 (hQ s)⟩, rfl⟩
   have key := h.norm_jetPairing_prod_pow_mul_subst_le_one hd hsq ι ν (fun _ ↦ 1) (k ^ 2 * N) H Q'
   rw [MvPolynomial.map_jetPairing, hH, ← hQ']
   simp only [hB]
-  rw [← prod_sigma_fin_fst (fun i : I × n ↦ m i.1)]
-  simpa only [pow_one, ν] using key
+  simpa only [pow_one, ν, Fintype.prod_sigma, Fin.prod_const] using key
 
-/-- **Div §4.10 (c): the jets of standard data at other scales.** Under the hypotheses of
+/-- **The jets of standard data at other scales.** Under the hypotheses of
 `TauCeti.WeilData.norm_map_jetPairing_jetSeries_le_one_of_mem_standardData`, with
 `conj δ * d * a₀ ≠ 0`, the jet of `f` at a scale `c'` along a homogeneous `Q` of degree `l` with
 integral coefficients has norm at most `‖ι (c' / (conj δ * d * a₀))‖ ^ l`. -/

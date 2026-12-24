@@ -14,8 +14,9 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImag
 # Jets of standard data as theta products
 
 The jet series of a standard datum of level `δ₀`, read through `ι`, is a power of a product of
-copies of `Θ` along linear forms times a series in the substituted coordinates: this is
-`ShortGRH/DivisibilityOfThetaDerivatives` §4.9 (d). The series with this property form a
+copies of `Θ` along linear forms times a series in the substituted coordinates `Y`, where `Θ` and
+`Y` are the Taylor series at `0` of the translated theta function and of the translated `y` of a CM
+lattice, read through `ι`. The series with this property form a
 submodule over the valuation ring (`TauCeti.WeilData.jetMultiples`), which contains the
 translates of the integral vacuum by points made integral by `δ₀` once the vacuum is expanded in
 translates of a resolution product.
@@ -23,8 +24,8 @@ translates of a resolution product.
 ## Main definitions and results
 
 * `TauCeti.WeilData.jetMultiples`: the data whose jet series are multiples of a fixed series.
-* `TauCeti.WeilData.IsResolutionProduct.exists_map_jetSeries_translate_eq_of_dvd`.
-* `TauCeti.WeilData.exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData`: Div §4.9 (d).
+* `TauCeti.WeilData.IsResolutionProduct.exists_map_jetSeries_translate_eq_prod_pow_mul_of_dvd`.
+* `TauCeti.WeilData.exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData`.
 
 ## Attribution
 
@@ -70,12 +71,24 @@ def jetMultiples (hvι : ∀ z, v z ≤ 1 → ‖ι z‖ ≤ 1) (θ : W.spaceOfD
     have hr : ι r ∈ Subring.unitClosedBall K :=
       Subring.mem_unitClosedBall.2 (hvι r ((Valuation.mem_valuationSubring_iff v r).1 r.property))
     refine ⟨(⟨ι r, hr⟩ : Subring.unitClosedBall K) • H, ?_⟩
+    -- `r` acts on the space of data through its image `(r : ℂ)`.
     change (W.jetSeries θ a ((r : ℂ) • g)).map ι = _
     rw [map_smul, MvPowerSeries.smul_eq_C_mul, map_mul, MvPowerSeries.map_C, hH,
       ← MvPowerSeries.coe_substAlgHom hYs, map_smul]
     simp only [Algebra.smul_def, MvPowerSeries.algebraMap_apply, Algebra.algebraMap_ofSubring,
       Subring.subtype_apply]
     ring
+
+/-- Membership in `jetMultiples`: the jet series at `a`, read through `ι`, is `P` times a series
+over the unit ball `𝒪` of `K` in the series `Ys`. -/
+@[simp] theorem mem_jetMultiples_iff {hvι : ∀ z, v z ≤ 1 → ‖ι z‖ ≤ 1}
+    {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {a : ℂ} {P : MvPowerSeries (InfinitePlace E × n) K}
+    {σ : Type*} {Ys : σ → MvPowerSeries (InfinitePlace E × n) K} {hYs : MvPowerSeries.HasSubst Ys}
+    {g : W.spaceOfData (1 : n → ℤˣ)} :
+    g ∈ W.jetMultiples v ι hvι θ a P hYs ↔
+      ∃ H : MvPowerSeries σ (Subring.unitClosedBall K),
+        (W.jetSeries θ a g).map ι = P * MvPowerSeries.subst Ys H :=
+  Iff.rfl
 
 section Resolution
 
@@ -88,7 +101,7 @@ the rows of the frame matrix at the real image of `γ` into the periods of `L`, 
 multiple `k` of `k₀` with `‖ι k‖ = 1`, the jet series at `a` of the translate of `F` by
 `finImage γ`, read through `ι`, is `(∏ᵢ Θ(Bᵢ) ^ m i.1) ^ (k² N)` times a series over `𝒪` in the
 `Y(Bᵢ)`, where `Bᵢ` is the `i`-th row of `(a / conj (k δ)) • frameMatrix`. -/
-theorem IsResolutionProduct.exists_map_jetSeries_translate_eq_of_dvd
+theorem IsResolutionProduct.exists_map_jetSeries_translate_eq_prod_pow_mul_of_dvd
     (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (hsq : Squarefree d)
     (hF : W.IsResolutionProduct L b w m θ (fun i ↦ L.monomialSection t a₁ (m i.1) 0 0) F)
     (hiso : ZLattice.IsIsogeny L.lattice L.lattice (conj δ) N) (hδ : δ ≠ 0) {γ : n → E} {k₀ : ℕ}
@@ -123,22 +136,8 @@ theorem IsResolutionProduct.exists_map_jetSeries_translate_eq_of_dvd
   refine ⟨H, ?_⟩
   rwa [mul_div_cancel₀ _ ((map_ne_zero _).2 hkδ)] at hH
 
-omit [DecidableEq (InfinitePlace E)] [IsUltrametricDist K] [Fintype I] in
-/-- The linear forms `a / conj (k δ)` times the frame rows, substituted into the Taylor series at
-`0` of the translated `Y` of a CM lattice and read through `ι`, can be substituted into power
-series: they have no constant term. -/
-theorem hasSubst_subst_translatedY [Finite I] (h : L.IsCMLattice d t a₁) (a : ℂ) (k : ℕ) :
-    MvPowerSeries.HasSubst fun q : Σ i : I × n, Fin (m i.1) ↦
-      ((taylorSeries (L.translatedY t a₁) 0).map ι).subst
-        (∑ p, ι (a / conj (k * δ) * W.frameMatrix n b w q.1 p) •
-          (MvPowerSeries.X p : MvPowerSeries (InfinitePlace E × n) K)) :=
-  MvPowerSeries.hasSubst_powerSeries_subst
-    (PowerSeries.HasSubst.of_constantCoeff_zero'
-      (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y)
-    fun _ ↦ PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_sum_smul_X _)
-
-/-- **Div §4.9 (d): jets of standard data are divisible by a power of a theta product.** Let `F` be
-a resolution product of the powers `θ ^ m i.1` of the theta function of a CM lattice `L`
+/-- **Jets of standard data are divisible by a power of a theta product.** Let `F` be a resolution
+product of the powers `L.translatedTheta t ^ m i.1` for a CM lattice `L`
 (squarefree `d ≡ 7 mod 8`) along a frame `w` at scale `b`, let `conj δ` be a degree-`N`
 self-isogeny of `L` with `δ ≠ 0`, and let the integral vacuum of scale `c` be the combination
 `∑ e j • ϱ(finVec (finImage (y j))) F` with `v (e j) ≤ 1`. Suppose that every complex number of
@@ -148,7 +147,8 @@ makes `k₀ δ` take the rows of the frame matrix at the real image of `γ` into
 Then for every `f` in the standard data `𝒟(δ₀, S)` of scale `c ^ #n` there is `k` with
 `‖ι k‖ = 1` such that the jet series of `f` at `a`, read through `ι`, is
 `(∏ᵢ Θ(Bᵢ) ^ m i.1) ^ (k² N)` times a series over `𝒪` in the `Y(Bᵢ)`, where `Bᵢ` is the `i`-th
-row of `(a / conj (k δ)) • frameMatrix`. -/
+row of `(a / conj (k δ)) • frameMatrix` and `Θ`, `Y` are the Taylor series at `0` of
+`L.translatedTheta t` and `L.translatedY t a₁` read through `ι`. -/
 theorem exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData
     (hvι : ∀ z, v z ≤ 1 → ‖ι z‖ ≤ 1) (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
     (hsq : Squarefree d)
@@ -172,15 +172,16 @@ theorem exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData
           MvPowerSeries.subst (fun q : Σ i : I × n, Fin (m i.1) ↦
             ((taylorSeries (L.translatedY t a₁) 0).map ι).subst
               (∑ p, ι (a / conj (k * δ) * W.frameMatrix n b w q.1 p) • MvPowerSeries.X p)) H := by
-  have hYs (k : ℕ) := hasSubst_subst_translatedY (W := W) (n := n) (b := b) (w := w) (m := m)
-    (δ := δ) ι h a k
+  have hYs (k : ℕ) := h.hasSubst_subst_translatedY ι (σ := Σ i : I × n, Fin (m i.1))
+    (b := fun q ↦ ∑ p, ι (a / conj (k * δ) * W.frameMatrix n b w q.1 p) •
+      (MvPowerSeries.X p : MvPowerSeries (InfinitePlace E × n) K)) fun _ ↦ by simp
   let M (k : ℕ) := W.jetMultiples v ι hvι θ a
     ((∏ i : I × n, (((taylorSeries (L.translatedTheta t) 0).map ι).subst
       (∑ p, ι (a / conj (k * δ) * W.frameMatrix n b w i p) • MvPowerSeries.X p)) ^ m i.1) ^
         (k ^ 2 * N)) (hYs k)
   suffices hsuff : ∃ k₀ : ℕ, ‖ι k₀‖ = 1 ∧ ∀ k : ℕ, k₀ ∣ k → ‖ι k‖ = 1 → f ∈ M k by
     obtain ⟨k₀, hk₀, hmem⟩ := hsuff
-    exact ⟨k₀, hk₀, hmem k₀ dvd_rfl hk₀⟩
+    exact ⟨k₀, hk₀, (W.mem_jetMultiples_iff v ι).1 (hmem k₀ dvd_rfl hk₀)⟩
   induction hf using W.standardData_induction with
   | mem x hx =>
     -- Each `ϱ_f(x) ϱ(finVec (finImage (y j))) F` is a translate of `F` by a rational vector.
@@ -197,8 +198,9 @@ theorem exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData
       refine ⟨k₀, hk₀, fun k hk hιk ↦ ?_⟩
       rw [hrep, ← hγ]
       exact (M k).smul_mem (⟨e', (Valuation.mem_valuationSubring_iff v _).2 he'.le⟩ :
-        v.valuationSubring) (hF.exists_map_jetSeries_translate_eq_of_dvd ι h hd hsq hiso hδ hγk hk
-          hιk a)
+        v.valuationSubring) ((W.mem_jetMultiples_iff v ι).2
+          (hF.exists_map_jetSeries_translate_eq_prod_pow_mul_of_dvd ι h hd hsq hiso hδ hγk hk
+            hιk a))
     choose k₀ hk₀ hmem using hgen
     refine ⟨∏ j, k₀ j, ?_, fun k hk hιk ↦ ?_⟩
     · rw [Nat.cast_prod, map_prod, norm_prod]

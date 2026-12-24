@@ -231,6 +231,17 @@ theorem exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_
     (((ZLattice.sigmaSignData L.lattice).differentiable_twistedTranslate v
       (L.differentiable_translatedTheta t)).analyticAt 0), ← PowerSeries.rescale_map] using hres
 
+omit [IsUltrametricDist K] in
+/-- Multivariate series `b i` without constant term, finitely many, substituted into the series of
+`y` read through `ι`, can be substituted into multivariate power series. -/
+theorem hasSubst_subst_translatedY (h : L.IsCMLattice d t a₁) (ι : ℂ →+* K) {σ τ : Type*}
+    [Finite σ] {b : σ → MvPowerSeries τ K} (hb : ∀ i, MvPowerSeries.constantCoeff (b i) = 0) :
+    MvPowerSeries.HasSubst fun i ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i) :=
+  MvPowerSeries.hasSubst_powerSeries_subst
+    (HasSubst.of_constantCoeff_zero'
+      (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y)
+    fun i ↦ HasSubst.of_constantCoeff_zero (hb i)
+
 /-- **Products of torsion translates of `θ` under a CM self-isogeny.** Let `δ ≠ 0`, let `conj δ`
 be a degree-`N` self-isogeny of a CM lattice `L` (squarefree `d ≡ 7 mod 8`), and let `δ * v i ∈ Λ`
 for every `i`. For multivariate series `b i` without constant term, the product over `i` of the
@@ -252,7 +263,7 @@ theorem exists_prod_subst_twistedTranslate_eq_prod_pow_mul (h : L.IsCMLattice d 
   have hYs : HasSubst ((taylorSeries (L.translatedY t a₁) 0).map ι) :=
     HasSubst.of_constantCoeff_zero' hY₀
   have hbs (i : σ) : HasSubst (b i) := HasSubst.of_constantCoeff_zero (hb i)
-  have ha := MvPowerSeries.hasSubst_powerSeries_subst hYs hbs
+  have ha := h.hasSubst_subst_translatedY ι hb
   -- On each factor, the series of `T_{v i} θ` at `ι (conj δ) z` is `θ ^ N` times `G i (y)`.
   choose u hu heq using fun i ↦
     h.exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_mul hd hsq ι hiso
