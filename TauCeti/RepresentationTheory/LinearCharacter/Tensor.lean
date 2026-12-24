@@ -127,7 +127,8 @@ noncomputable def ofLinearCharacterTensorIsoOfMulEqOne {χ ψ : G →* kˣ} (h :
 -- Not `@[simp]`: `simp` rewrites the carriers in the left-hand sides of the next two lemmas, so
 -- they would violate `simpNF`.
 /-- `Rep.ofLinearCharacterTensorIsoOfMulEqOne` multiplies the two coordinates of a pure tensor. -/
-theorem ofLinearCharacterTensorIsoOfMulEqOne_hom_tmul {χ ψ : G →* kˣ} (h : χ * ψ = 1) (x y : k) :
+theorem ofLinearCharacterTensorIsoOfMulEqOne_hom_hom_tmul {χ ψ : G →* kˣ} (h : χ * ψ = 1)
+    (x y : k) :
     (ofLinearCharacterTensorIsoOfMulEqOne h).hom.hom (x ⊗ₜ[k] y) = x * y := by
   rw [ofLinearCharacterTensorIsoOfMulEqOne]
   -- The tensor product and the unit of `Rep k G` are by definition `Rep.of` of the tensor product
@@ -141,6 +142,6 @@ theorem ofLinearCharacterTensorIsoOfMulEqOne_hom_tmul {χ ψ : G →* kˣ} (h : 
 theorem ofLinearCharacterTensorIsoOfMulEqOne_inv_hom_apply {χ ψ : G →* kˣ} (h : χ * ψ = 1)
     (x : k) : (ofLinearCharacterTensorIsoOfMulEqOne h).inv.hom x = 1 ⊗ₜ[k] x := by
   have := Rep.inv_hom_apply _ _ (ofLinearCharacterTensorIsoOfMulEqOne h) (1 ⊗ₜ[k] x)
-  rwa [ofLinearCharacterTensorIsoOfMulEqOne_hom_tmul, one_mul] at this
+  rwa [ofLinearCharacterTensorIsoOfMulEqOne_hom_hom_tmul, one_mul] at this
 
 end Rep
