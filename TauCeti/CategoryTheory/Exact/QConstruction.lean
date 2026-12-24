@@ -22,7 +22,8 @@ taken up to an isomorphism of `M` compatible with both legs. The composite of `X
 because deflations are stable under base change, and its projection to `N` is an inflation
 because inflations are stable under base change along deflations.
 
-We obtain `Q(E)` as the category of correspondences `CategoryTheory.Span.CorrespondenceCat` whose
+We obtain `Q(E)` as the category of correspondences
+`TauCeti.CategoryTheory.Bicategory.CorrespondenceCat` whose
 left legs are deflations and whose right legs are inflations. The classifying space of `Q(E)` is
 the space whose loop space is the algebraic K-theory of `E`.
 
@@ -160,9 +161,8 @@ for every Q-morphism. -/
 theorem hom_induction {X Y : C} {motive : (mk E X ⟶ mk E Y) → Prop}
     (h : ∀ (M : C) (p : M ⟶ X) (hp : E.IsDeflation p) (i : M ⟶ Y) (hi : E.IsInflation i),
       motive (homMk p hp i hi))
-    (f : mk E X ⟶ mk E Y) : motive f := by
-  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
-  exact h M p hp i hi
+    (f : mk E X ⟶ mk E Y) : motive f :=
+  CorrespondenceCat.homMk_induction h f
 
 /-- A function on spans `X ↞ M ↣ Y` that takes the same value on spans related by an isomorphism
 of their middle objects compatible with both legs descends to the Q-morphisms `X ⟶ Y`. -/
@@ -204,9 +204,8 @@ theorem homMk_id (X : C) :
 /-- A span whose two legs are the same isomorphism represents an identity Q-morphism. -/
 @[simp]
 theorem homMk_self {X M : C} (e : M ⟶ X) [IsIso e] {hp : E.IsDeflation e}
-    {hi : E.IsInflation e} : homMk e hp e hi = 𝟙 (mk E X) := by
-  rw [← homMk_id, homMk_eq_homMk_iff]
-  exact ⟨asIso e, by simp, by simp⟩
+    {hi : E.IsInflation e} : homMk e hp e hi = 𝟙 (mk E X) :=
+  CorrespondenceCat.homMk_self e
 
 /-- **Composition in the Q-construction.** The composite of `X ↞ M ↣ Y` and `Y ↞ N ↣ Z` is
 represented by the outer span of any pullback `P` of `M ↣ Y ↞ N`. -/
@@ -316,15 +315,8 @@ theorem homMk_comp_ofInflation {X Y Y' M : C} {p : M ⟶ X} (hp : E.IsDeflation 
 /-- A span represents an identity Q-morphism exactly when its two legs are one and the same
 isomorphism. -/
 theorem homMk_eq_id_iff {X M : C} {p i : M ⟶ X} {hp : E.IsDeflation p} {hi : E.IsInflation i} :
-    homMk p hp i hi = 𝟙 (mk E X) ↔ IsIso p ∧ p = i := by
-  constructor
-  · rw [← homMk_id, homMk_eq_homMk_iff]
-    rintro ⟨e, hl, hr⟩
-    simp only [Category.comp_id] at hl hr
-    subst hl hr
-    exact ⟨inferInstance, rfl⟩
-  · rintro ⟨_, rfl⟩
-    exact homMk_self p
+    homMk p hp i hi = 𝟙 (mk E X) ↔ IsIso p ∧ p = i :=
+  CorrespondenceCat.homMk_eq_id_iff
 
 /-- **Isomorphisms of the Q-construction come from isomorphisms of `C`.** The Q-morphism of a
 span is invertible exactly when both legs of the span are isomorphisms. -/
@@ -347,68 +339,53 @@ theorem isIso_ofDeflation_iff {X Y : C} {p : X ⟶ Y} {hp : E.IsDeflation p} :
 
 /-- The isomorphism of the Q-construction attached to an isomorphism `e` of `C`: the Q-morphism
 of the inflation `e.hom`, with inverse the Q-morphism of the inflation `e.inv`. -/
-noncomputable def ofIso {X Y : C} (e : X ≅ Y) : mk E X ≅ mk E Y where
-  hom := ofInflation e.hom (E.isInflation_of_isIso _)
-  inv := ofInflation e.inv (E.isInflation_of_isIso _)
-  hom_inv_id := by simp [← ofInflation_comp]
-  inv_hom_id := by simp [← ofInflation_comp]
+noncomputable def ofIso {X Y : C} (e : X ≅ Y) : mk E X ≅ mk E Y :=
+  CorrespondenceCat.ofIso e
 
 @[simp]
 theorem ofIso_hom {X Y : C} (e : X ≅ Y) :
     (ofIso e : mk E X ≅ mk E Y).hom = ofInflation e.hom (E.isInflation_of_isIso _) :=
-  (rfl)
+  CorrespondenceCat.ofIso_hom e
 
 @[simp]
 theorem ofIso_inv {X Y : C} (e : X ≅ Y) :
     (ofIso e : mk E X ≅ mk E Y).inv = ofInflation e.inv (E.isInflation_of_isIso _) :=
-  (rfl)
+  CorrespondenceCat.ofIso_inv e
 
 /-- `ofIso` sends the identity isomorphism to the identity. -/
 @[simp]
-theorem ofIso_refl (X : C) : ofIso (Iso.refl X) = Iso.refl (mk E X) := by
-  ext
-  exact ofInflation_id X
+theorem ofIso_refl (X : C) : ofIso (Iso.refl X) = Iso.refl (mk E X) :=
+  CorrespondenceCat.ofIso_refl X
 
 /-- `ofIso` is compatible with composition of isomorphisms. -/
 @[simp]
 theorem ofIso_trans {X Y Z : C} (e : X ≅ Y) (f : Y ≅ Z) :
-    ofIso (e ≪≫ f) = (ofIso e ≪≫ ofIso f : mk E X ≅ mk E Z) := by
-  ext
-  exact ofInflation_comp _ _
+    ofIso (e ≪≫ f) = (ofIso e ≪≫ ofIso f : mk E X ≅ mk E Z) :=
+  CorrespondenceCat.ofIso_trans e f
 
 /-- `ofIso` is compatible with inverses of isomorphisms. -/
 @[simp]
 theorem ofIso_symm {X Y : C} (e : X ≅ Y) :
-    ofIso e.symm = (ofIso e : mk E X ≅ mk E Y).symm := by
-  ext
-  simp
+    ofIso e.symm = (ofIso e : mk E X ≅ mk E Y).symm :=
+  CorrespondenceCat.ofIso_symm e
 
 /-- For an isomorphism `e` of `C`, the reversed deflation `e.hom` is the inverse of `ofIso e`. -/
 @[simp]
 theorem ofDeflation_hom {X Y : C} (e : X ≅ Y) :
-    ofDeflation e.hom (E.isDeflation_of_isIso _) = (ofIso e : mk E X ≅ mk E Y).inv := by
-  rw [ofIso_inv, ← homMk_id_right _ _ (E.isInflation_id _),
-    ← homMk_id_left (E.isDeflation_id _), homMk_eq_homMk_iff]
-  exact ⟨e, by simp, by simp⟩
+    ofDeflation e.hom (E.isDeflation_of_isIso _) = (ofIso e : mk E X ≅ mk E Y).inv :=
+  CorrespondenceCat.ofHomRev_hom e
 
 /-- For an isomorphism `e` of `C`, the reversed deflation `e.inv` is `ofIso e`. -/
 @[simp]
 theorem ofDeflation_inv {X Y : C} (e : X ≅ Y) :
-    ofDeflation e.inv (E.isDeflation_of_isIso _) = (ofIso e : mk E X ≅ mk E Y).hom := by
-  rw [ofIso_hom, ← homMk_id_right _ _ (E.isInflation_id _),
-    ← homMk_id_left (E.isDeflation_id _), homMk_eq_homMk_iff]
-  exact ⟨e.symm, by simp, by simp⟩
+    ofDeflation e.inv (E.isDeflation_of_isIso _) = (ofIso e : mk E X ≅ mk E Y).hom :=
+  CorrespondenceCat.ofHomRev_inv e
 
 /-- **The isomorphisms of the Q-construction are those of `C`.** A Q-morphism is an isomorphism
 exactly when it is `ofIso e` for an isomorphism `e` of `C`. -/
 theorem isIso_iff_exists_iso {X Y : C} (f : mk E X ⟶ mk E Y) :
-    IsIso f ↔ ∃ e : X ≅ Y, f = (ofIso e).hom := by
-  refine ⟨fun hf => ?_, fun ⟨e, he⟩ => he ▸ inferInstance⟩
-  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
-  obtain ⟨_, _⟩ := isIso_homMk_iff.1 hf
-  refine ⟨asIso (inv p ≫ i), ?_⟩
-  rw [ofIso_hom, ← homMk_id_left (E.isDeflation_id _), homMk_eq_homMk_iff]
-  exact ⟨asIso p, by simp, by simp⟩
+    IsIso f ↔ ∃ e : X ≅ Y, f = (ofIso e).hom :=
+  CorrespondenceCat.isIso_iff_exists_iso f
 
 open ZeroObject
 
