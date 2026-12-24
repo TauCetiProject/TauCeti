@@ -11,7 +11,6 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 import TauCeti.Algebra.BigOperators.Group.Finset.Subtype
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Probability.Independence.Integration
-import TauCeti.Probability.Moments.Variance
 
 /-!
 # Normal approximation of sums with dependency neighbourhoods
@@ -91,26 +90,6 @@ private theorem integral_sum_mul_sum_eq_variance [IsProbabilityMeasure P]
     (hind i).integral_mul_comp_eq_zero (g := fun u => ∑ j, u j) (hm i)
       (AEMeasurable.of_eval fun j => hm j) (hc i) (by fun_prop)
   rw [integral_add (hint i _) (hint' i), h0, add_zero]
-
-/-- For `f` in the Stein class, `|E[f′(W) (E Y - Y)]| ≤ √(2/π) √(Var Y)`. -/
-private theorem abs_integral_deriv_mul_sub_le [IsProbabilityMeasure P] {f : ℝ → ℝ}
-    (hf : f ∈ steinClass) (W : Ω → ℝ) {Y : Ω → ℝ} (hY : MemLp Y 2 P) :
-    |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P| ≤ √(2 / π) * √(variance Y P) := by
-  obtain ⟨-, -, hd, -⟩ := mem_steinClass.1 hf
-  have hA : Integrable (fun ω => |Y ω - P[Y]|) P :=
-    ((hY.integrable one_le_two).sub (integrable_const _)).abs
-  calc |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P|
-      ≤ ∫ ω, |deriv f (W ω) * (P[Y] - Y ω)| ∂P := abs_integral_le_integral_abs
-    _ ≤ ∫ ω, √(2 / π) * |Y ω - P[Y]| ∂P := by
-      refine integral_mono_of_nonneg (.of_forall fun ω => abs_nonneg _) (hA.const_mul _)
-        (.of_forall fun ω => ?_)
-      simp only [abs_mul]
-      rw [abs_sub_comm]
-      exact mul_le_mul_of_nonneg_right (hd _) (abs_nonneg _)
-    _ = √(2 / π) * ∫ ω, |Y ω - P[Y]| ∂P := integral_const_mul _ _
-    _ ≤ √(2 / π) * √(variance Y P) := by
-      gcongr
-      exact integral_abs_sub_integral_le_sqrt_variance hY
 
 /-- The Taylor remainder `x (f(s/σ) - f(u/σ) - (d/σ) f′(s/σ))` of a function `f` of the Stein
 class, for `s = d + u`, is integrable, and its integral is at most `E[|x| d²] / σ²` in absolute
