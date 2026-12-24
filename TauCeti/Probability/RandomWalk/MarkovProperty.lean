@@ -148,15 +148,16 @@ theorem measure_forall_mem_and_forall_add_partialSum_eq (hind : iIndepFun ξ P)
     simp only [and_assoc, and_comm, and_left_comm]
 
 /-- **The positions of a walk that stays in `A` before a final time.** For times
-`k 0 ≤ ⋯ ≤ k p ≤ n` and `y p ∈ A`, the walk started at `x` stays in `A` before time `n`, is at `z`
-at time `n` and at `y i` at each time `k i` with probability the product of the probabilities of
-the moves from one prescribed position to the next while staying in `A`, and of the probability
-that the walk started at `y p` stays in `A` before time `n - k p`, at which it is at `z`. The point
-`z` can be outside `A`; then `n` is the time at which the walk leaves `A`. -/
+`k 0 ≤ ⋯ ≤ k p ≤ n`, the walk started at `x` stays in `A` before time `n`, is at `z` at time `n` and
+at `y i` at each time `k i` with probability the product of the probabilities of the moves from one
+prescribed position to the next while staying in `A`, and of the probability that the walk started
+at `y p` stays in `A` before time `n - k p`, at which it is at `z`. If `k p = n`, then `y p ∈ A` is
+assumed, since the walk is not required to be in `A` at time `n`. The point `z` can be outside `A`;
+then `n` is the time at which the walk leaves `A`. -/
 theorem measure_forall_lt_mem_and_add_partialSum_eq_and_forall (hind : iIndepFun ξ P)
     (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P) (A : Set α) (x z : α) {p n : ℕ}
     {k : Fin (p + 1) → ℕ} (hk : Monotone k) (hkn : k (Fin.last p) ≤ n) {y : Fin (p + 1) → α}
-    (hy : y (Fin.last p) ∈ A) :
+    (hy : k (Fin.last p) = n → y (Fin.last p) ∈ A) :
     P {ω | ((∀ j < n, x + partialSum ξ j ω ∈ A) ∧ x + partialSum ξ n ω = z) ∧
         ∀ i, x + partialSum ξ (k i) ω = y i} =
       P {ω | (∀ j ≤ k 0, x + partialSum ξ j ω ∈ A) ∧ x + partialSum ξ (k 0) ω = y 0} *
@@ -168,6 +169,6 @@ theorem measure_forall_lt_mem_and_add_partialSum_eq_and_forall (hind : iIndepFun
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkn
   rw [Nat.add_sub_cancel_left, ← hind.measure_forall_mem_and_forall_add_partialSum_eq hident A x hk,
     hind.measure_forall_lt_add_mem_and_forall_eq_mul hident A x z (fun i ↦ hk i.le_last)
-      fun _ ↦ hy]
+      fun hd ↦ hy (by rw [hd, add_zero])]
 
 end ProbabilityTheory.iIndepFun

@@ -173,9 +173,7 @@ theorem tendsto_mul_sqrt_div_two_mul_measureReal_firstPassage (h : IsSimpleRando
   have hloc := h.tendsto_sqrt_div_two_mul_measureReal_partialSum_eq (j := fun _ ↦ 1) (x := 0) hn
     (by simpa using (Real.tendsto_sqrt_atTop.comp hN).const_div_atTop 1)
     (hodd.mono fun i hi ↦ by exact_mod_cast hi.add_one)
-  rw [gaussianPDFReal_zero_one] at hloc
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero,
-    Real.exp_zero, mul_one] at hloc
+  rw [gaussianPDFReal_self, NNReal.coe_one, mul_one] at hloc
   refine hloc.congr fun i ↦ ?_
   have hhit := congrArg ENNReal.toReal
     (h.natCast_mul_measure_forall_lt_nonneg_and_add_partialSum_eq_neg_one (n i) 0)
@@ -198,7 +196,7 @@ private theorem measureReal_firstPassage_and_forall_eq (h : IsSimpleRandomWalk P
           (y (Fin.last p) : ℤ) + partialSum ξ (n - k (Fin.last p)) ω = -1} := by
   have hprod := h.indep.measure_forall_lt_mem_and_add_partialSum_eq_and_forall
     (fun i ↦ (h.hasLaw i).identDistrib (h.hasLaw 0)) (Set.Ici 0) 0 (-1) hk hkn
-    (y := fun r ↦ (y r : ℤ)) (Set.mem_Ici.2 (Int.natCast_nonneg _))
+    (y := fun r ↦ (y r : ℤ)) fun _ ↦ Set.mem_Ici.2 (Int.natCast_nonneg _)
   simp only [zero_add, Set.mem_Ici] at hprod
   simp only [← Set.ofPred_and, measureReal_def, ← ENNReal.toReal_mul, ← ENNReal.toReal_prod,
     ← hprod]

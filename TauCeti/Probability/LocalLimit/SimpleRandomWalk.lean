@@ -11,6 +11,7 @@ public import TauCeti.Probability.RandomWalk.Simple
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.LocalLimit.DeMoivreLaplace
+import TauCeti.Probability.LocalLimit.Lattice
 import TauCeti.Probability.RandomWalk.Endpoints
 
 /-!
@@ -67,13 +68,6 @@ theorem tendsto_sqrt_div_two_mul_measureReal_partialSum_eq (h : IsSimpleRandomWa
     have : |(j i : ℝ)| ≤ m i :=
       h1.le.trans ((mul_le_mul_of_nonneg_right h2 h3.le).trans_eq (Real.mul_self_sqrt (by simp)))
     exact_mod_cast this
-  -- The binomial local limit theorem compares `√m P(S m = j)` with a Gaussian density at
-  -- `j / (2 √m)`.
-  have hdens (y : ℝ) : gaussianPDFReal 0 ((1 / 2 : ℝ) * (1 - 1 / 2)).toNNReal (1 / 2 * y) / 2 =
-      gaussianPDFReal 0 1 y := by
-    rw [show (1 / 2 : ℝ) * (1 - 1 / 2) = (1 / 2) ^ 2 * 1 by norm_num,
-      gaussianPDFReal_zero_toNNReal_sq_mul_mul one_half_pos]
-    simp
   have hclose : Tendsto (fun i ↦ √(m i) / 2 * P.real {ω | partialSum ξ (m i) ω = j i} -
       gaussianPDFReal 0 1 ((j i : ℝ) / √(m i))) l (𝓝 0) := by
     refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
@@ -87,9 +81,13 @@ theorem tendsto_sqrt_div_two_mul_measureReal_partialSum_eq (h : IsSimpleRandomWa
       omega
     have hkj : (j i : ℝ) = 2 * k - m i := by exact_mod_cast hk
     have hi := hi k
-    rw [← h.measureReal_partialSum_eq_binomial, ← hk, unitInterval.coe_half,
-      show ((k : ℝ) - m i * (1 / 2)) / √(m i) = 1 / 2 * (j i / √(m i)) by rw [hkj]; ring] at hi
-    rw [Real.dist_eq, sub_zero, ← hdens, div_mul_eq_mul_div, ← sub_div, abs_div, abs_two]
+    rw [← h.measureReal_partialSum_eq_binomial, ← hk, unitInterval.coe_half] at hi
+    -- The position is the affine image `-m + 2 k` of the binomial variable.
+    have haff := abs_sqrt_div_mul_sub_gaussianPDFReal_eq two_pos (m i)
+      (P.real {ω | partialSum ξ (m i) ω = j i}) (-1) k (1 / 2) (1 / 2 * (1 - 1 / 2))
+    rw [show (2 : ℝ) ^ 2 * (1 / 2 * (1 - 1 / 2)) = 1 by norm_num, Real.toNNReal_one,
+      show (m i : ℝ) * -1 + 2 * k - m i * (-1 + 2 * (1 / 2)) = j i by rw [hkj]; ring] at haff
+    rw [Real.dist_eq, sub_zero, haff]
     linarith
   have hcont : Continuous (gaussianPDFReal 0 1) :=
     (contDiff_gaussianPDFReal 0 1 (n := 0)).continuous
