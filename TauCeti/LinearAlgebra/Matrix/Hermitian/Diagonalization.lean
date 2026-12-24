@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthog
 public import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Diagonalising hermitian matrices by congruence
@@ -49,15 +51,14 @@ theorem exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal {K n : Type*} [Field
   refine ⟨(Pi.basisFun K n).toMatrix b', ?_, fun i ↦ F (b' i) (b' i), ?_⟩
   · have := (Pi.basisFun K n).invertibleToMatrix b'
     exact isUnit_of_invertible _
-  · ext i j
-    have hij : (((Pi.basisFun K n).toMatrix b')ᴴ * J * (Pi.basisFun K n).toMatrix b') i j =
-        F (b' i) (b' j) := by
-      simp only [Matrix.mul_apply, conjTranspose_apply, Basis.toMatrix_apply, Pi.basisFun_repr,
-        Finset.sum_mul, mul_assoc, hF, dotProduct, Pi.star_apply, mulVec, Finset.mul_sum]
-      exact Finset.sum_comm
-    rw [hij, diagonal_apply]
-    split_ifs with h
-    · rw [h]
-    · rw [Basis.reindex_apply, Basis.reindex_apply]
-      exact hb (e.symm.injective.ne h)
+  · -- `b'` is orthogonal, and its Gram matrix is `Bᴴ J B` by the change-of-basis law
+    have hb' : F.IsOrthoᵢ b' := fun i j hij ↦ by
+      rw [Function.onFun, Basis.reindex_apply, Basis.reindex_apply]
+      exact hb (e.symm.injective.ne hij)
+    have h := LinearMap.conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix F (Pi.basisFun K n)
+      (Pi.basisFun K n) b' b' LinearMap.id LinearMap.id
+    rw [LinearMap.toMatrix_id_eq_basis_toMatrix, LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂'] at h
+    rw [h, ← hb'.toMatrix₂_eq_diagonal]
+    ext i j
+    rw [of_apply, LinearMap.toMatrix₂_apply, LinearMap.id_apply, LinearMap.id_apply]
 end Matrix.IsHermitian

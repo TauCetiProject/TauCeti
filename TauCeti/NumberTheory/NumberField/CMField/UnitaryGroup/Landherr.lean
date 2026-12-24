@@ -7,10 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Diagonalization
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.Landherr
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Diagonalization
-import TauCeti.NumberTheory.NumberField.CMField.HasseRepresentation
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 
 /-!
@@ -145,12 +145,8 @@ theorem exists_star_mul_gram_mul_eq_of_isCMField (V W : FramedHermitianSpace E s
   let R := InfiniteAdeleRing E × 𝔸ᶠ[E]
   obtain ⟨X, hX⟩ := exists_conjTranspose_mul_gram_mul_eq V W
   -- A rational diagonalisation `B* J' B = diag(d)` of `J'`.
-  obtain ⟨θ, hθ, hθ0⟩ := IsCMField.exists_complexConj_eq_neg_ne_zero (E := E)
-  have hstar : ∃ z : E, star z ≠ z := ⟨θ, by
-    rw [IsCMField.star_eq_complexConj, hθ, ne_eq, neg_eq_iff_add_eq_zero, ← two_mul]
-    exact mul_ne_zero two_ne_zero hθ0⟩
   obtain ⟨B, hB, d, hBd⟩ := W.isHermitian_gram.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal
-    hstar
+    (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
   have hdu : IsUnit (diagonal d) := hBd ▸ (hB.star.mul W.isUnit_gram).mul hB
   have hd (i : ι) : d i ≠ 0 := ((Pi.isUnit_iff.1 (isUnit_diagonal.1 hdu)) i).ne_zero
   have hd_star (i : ι) : star (d i) = d i := by
