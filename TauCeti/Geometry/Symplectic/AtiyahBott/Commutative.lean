@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Reduced
 public import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
+import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology.Duality
 
 /-!
 # The Atiyah–Bott form on `H¹_A` is symplectic for a commutative structure group
@@ -29,13 +30,22 @@ are Ω-orthogonal to all closed ones are exactly the infinitesimal gauge directi
 (`forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq_of_isMulCommutative`, in the
 namespace `TauCeti.PrincipalBundle`).
 
+The adjoint action of a commutative group is trivial, so the curvature of every connection form
+takes values fixed by it, and these are the cases of
+`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_nondegenerate` and
+`TauCeti.PrincipalBundle.forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq` with no
+condition on the connection.
+
 For a commutative group, `H¹_A(Σ; ad P)` is the de Rham cohomology of `Σ` with coefficients in
 `𝔤` (`TauCeti.PrincipalBundle.adCohomologyOneEquivPi`) and `Ω` is the wedge-and-integration pairing
-of `𝔤`-valued forms paired by `κ`. Its nondegeneracy reduces to Poincaré duality for real
-coefficients (`TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`): if a closed `𝔤`-valued
-one-form `a` on `Σ` has `∫_Σ κ(a ∧ b) = 0` for every closed `b`, then for every `z ∈ 𝔤` the real
-component `κ(a, z)` pairs to zero with every closed real one-form `c`, testing against `b = c z`, so
-it is exact. Every functional on `𝔤` is such a component, `κ` being nondegenerate, so `a` is exact
+of `𝔤`-valued forms paired by `κ`
+(`TauCeti.PrincipalBundle.atiyahBottForm_eq_atiyahBottFormWith_of_isMulCommutative`). For forms on
+`Σ` with values in any finite-dimensional space, nondegeneracy needs no symmetry or invariance of
+`κ`, and follows from Poincaré duality for real coefficients
+(`TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`): if a closed `𝔤`-valued one-form `a` on
+`Σ` has `∫_Σ κ(a ∧ b) = 0` for every closed `b`, then for every `z ∈ 𝔤` the real component
+`κ(a, z)` pairs to zero with every closed real one-form `c`, testing against `b = c z`, so it is
+exact. Every functional on `𝔤` is such a component, `κ` being nondegenerate, so `a` is exact
 (`TauCeti.mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero`).
 
 ## Main results
@@ -130,7 +140,7 @@ variable {B G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
   [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B]
-  [FiniteDimensional ℝ EG] [T2Space G] [IsMulCommutative G]
+  [FiniteDimensional ℝ EG] [IsMulCommutative G]
   {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
   (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
     (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
@@ -138,7 +148,7 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-omit [T2Space B] [FiniteDimensional ℝ EG] [T2Space G] in
+omit [T2Space B] [FiniteDimensional ℝ EG] in
 /-- **For a commutative structure group the Atiyah–Bott form is that of the base**:
 `Ω(a, b) = ∫_Σ κ(a ∧ b)` for tensorial one-forms is the Atiyah–Bott form of the `𝔤`-valued
 one-forms on the base to which they descend. -/
@@ -156,22 +166,9 @@ commutative, and a symmetric nondegenerate invariant bilinear form `κ`, the Ati
 `Ω([a], [b]) = ∫_Σ κ(a ∧ b)` on `H¹_A(Σ; ad P)` is nondegenerate. -/
 theorem adCohomologyOne.atiyahBottForm_nondegenerate_of_isMulCommutative
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) :
-    (adCohomologyOne.atiyahBottForm hκ o hβ hκs hA).Nondegenerate := by
-  refine (adCohomologyOne.atiyahBottForm_isAlt hκ o hβ hκs hA).isRefl
-    |>.nondegenerate_iff_separatingLeft.2 fun x hx ↦ ?_
-  obtain ⟨a, rfl⟩ := adCohomologyOne.mk_surjective hβ hA x
-  obtain ⟨ψ, hψ⟩ := mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero o hκ'
-    ((mem_ker_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA).1 a.property) fun b hb ↦ by
-      have hb' : (adTensorialFormsEquiv G P IB IG 1).symm b ∈
-          LinearMap.ker (adCovariantExtDeriv hβ hA) := by
-        rwa [mem_ker_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA,
-          LinearEquiv.apply_symm_apply]
-      have h := hx (adCohomologyOne.mk hβ hA ⟨_, hb'⟩)
-      rwa [adCohomologyOne.atiyahBottForm_mk_mk,
-        atiyahBottForm_eq_atiyahBottFormWith_of_isMulCommutative, LinearEquiv.apply_symm_apply] at h
-  exact (adCohomologyOne.mk_eq_zero_iff hβ hA a).2
-    (LinearMap.mem_range.1
-      ((mem_range_adCovariantDeriv_iff_of_isMulCommutative hβ hA).2 ⟨ψ, hψ⟩))
+    (adCohomologyOne.atiyahBottForm hκ o hβ hκs hA).Nondegenerate :=
+  adCohomologyOne.atiyahBottForm_nondegenerate hκ o hβ hκs hκ' hA fun g _ _ ↦
+    Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _
 
 /-- **The null directions of the Atiyah–Bott form on the closed tensorial one-forms are the gauge
 directions.** For a commutative structure group, a tensorial one-form `a` with `d_A a = 0` has
@@ -182,13 +179,9 @@ theorem forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq_of_isMulCom
     (a : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     (∀ b : LinearMap.ker (adCovariantExtDeriv hβ hA),
         atiyahBottForm hκ o (a : adTensorialForms G P IB IG 1) b = 0) ↔
-      ∃ ξ, adCovariantDeriv hβ hA ξ = a := by
-  rw [← adCohomologyOne.mk_eq_zero_iff]
-  refine ⟨fun h ↦ (adCohomologyOne.atiyahBottForm_nondegenerate_of_isMulCommutative hκ o hβ hκs
-    hκ' hA).1 _ fun y ↦ ?_, fun h b ↦ ?_⟩
-  · obtain ⟨b, rfl⟩ := adCohomologyOne.mk_surjective hβ hA y
-    rw [adCohomologyOne.atiyahBottForm_mk_mk, h b]
-  · rw [← adCohomologyOne.atiyahBottForm_mk_mk hκ o hβ hκs, h, map_zero, LinearMap.zero_apply]
+      ∃ ξ, adCovariantDeriv hβ hA ξ = a :=
+  forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq hκ o hβ hκs hκ' hA
+    (fun g _ _ ↦ Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _) a
 
 end PrincipalBundle
 

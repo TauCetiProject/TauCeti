@@ -111,23 +111,6 @@ theorem adPairing_baseFormSMul_left_apply (c : SmoothForm IB B ℝ l)
   rw [SmoothForm.wedgeWith_apply_zero_right, baseFormSMul_apply, map_smul,
     _root_.smul_apply, smul_eq_mul]
 
-/-- A pairing `κ(η, ξ)_B` with a section `ξ` of the adjoint bundle vanishes at every base point
-over which `ξ` vanishes. -/
-private theorem adPairing_val_eq_zero (η : adTensorialForms G P IB IG k)
-    (ξ : adTensorialForms G P IB IG 0) {b : B}
-    (hξ : ∀ x, proj G P x = b →
-      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 = 0) :
-    (adPairing κ hκ η ξ).val b = 0 := by
-  obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-  -- Every family of tangent vectors at the base point lifts along the derivative of `π`.
-  refine ContinuousAlternatingMap.ext fun w ↦ ?_
-  choose v hv using fun i ↦
-    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x (w i)
-  have h := adPairing_apply_mfderiv (κ := κ) (hκ := hκ) (η := η) (η' := ξ) x v
-  rw [SmoothForm.wedgeWith_apply_zero_right, hξ x rfl, map_zero] at h
-  rw [show w = fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i) from funext fun i ↦ (hv i).symm,
-    h, zero_apply]
-
 /-- **The integrated pairing of tensorial forms is nondegenerate.** Over an oriented manifold `B`
 of positive dimension `m = k + l`, for a nondegenerate bilinear form `κ` on the Lie algebra
 invariant under the adjoint action, every nonzero tensorial `k`-form `η` pairs nontrivially with
@@ -160,7 +143,8 @@ theorem exists_integralTopForm_adPairing_ne_zero [FiniteDimensional ℝ EB] [T2S
     refine hK.of_isClosed_subset (isClosed_tsupport _) (closure_minimal (fun b hb ↦ ?_)
       hK.isClosed)
     by_contra hbK
-    exact hb (adPairing_val_eq_zero η ξ fun y hy ↦ hξK y (hy ▸ hbK))
+    exact hb (adPairing_val_eq_zero fun y hy ↦ .inr (ContinuousAlternatingMap.ext fun v ↦ by
+      rw [Subsingleton.elim v 0, hξK y (hy ▸ hbK), zero_apply]))
   obtain ⟨c, hc⟩ := SmoothForm.exists_integralTopForm_wedge_ne_zero o hkl hαc hα
   exact ⟨baseFormSMul c ξ, by rwa [adPairing_baseFormSMul]⟩
 
