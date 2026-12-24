@@ -26,9 +26,9 @@ standard lattice to `Λ` and the lattice `diag(ξ^a) Bⁿ` to `Λ'`. Equivalentl
 `e` such that `ξ ^ aᵢ eᵢ` is a basis of `Λ'`. For `Λ = g Bⁿ` and `Λ' = g' Bⁿ` this says that
 `g⁻¹ g'` lies in the double coset `GLₙ(B) diag(ξ^a) GLₙ(B)`
 (`TauCeti.ProjectiveLattice.hasRelativePosition_smul_standard_iff`). The relation is invariant
-under `GLₙ(K)`, under permuting `a`, and under base change of lattices along ring maps. Rescaling
-`Λ'` by `ξ ^ m` adds `m` to every exponent. If `a` is natural, the quotient `Λ ⧸ Λ'` is
-`∏ B ⧸ (ξ ^ aᵢ)`.
+under `GLₙ(K)` and under permuting `a`, and it is preserved by base change of lattices in `B[1/m]ⁿ`
+along ring maps `B → B'`. Rescaling `Λ'` by `ξ ^ m` adds `m` to every exponent. If `a` is natural,
+the quotient `Λ ⧸ Λ'` is `∏ B ⧸ (ξ ^ aᵢ)`.
 
 They are in relative position *at most* `μ` (`TauCeti.ProjectiveLattice.HasRelativePositionLE`)
 when they are in relative position `a` for some `a` majorized by `μ`. In mixed characteristic,
@@ -58,7 +58,7 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.awayNatCastBaseChange`,
-  `TauCeti.ProjectiveLattice.HasRelativePositionLE.awayNatCastBaseChange`: invariance under base
+  `TauCeti.ProjectiveLattice.HasRelativePositionLE.awayNatCastBaseChange`: preservation under base
   change of lattices in `B[1/m]ⁿ`.
 * `TauCeti.ProjectiveLattice.exists_hasRelativePosition`,
   `TauCeti.ProjectiveLattice.exists_monotone_hasRelativePosition`,
@@ -220,8 +220,8 @@ theorem HasRelativePosition.exists_det_eq {g g' : GL n K}
   rw [inv_mul_eq_iff_eq_mul.mp hdet, map_mul]
   simp only [mul_comm, mul_left_comm]
 
-/-- If `Λ` and `Λ'` are in relative position `a` for natural `a`, then `Λ' ⊆ Λ`
-(`TauCeti.ProjectiveLattice.HasRelativePositionLE.ge`) and `Λ ⧸ Λ' ≅ ∏ B ⧸ (ξ ^ aᵢ)`. -/
+/-- If `Λ` and `Λ'` are in relative position `a` for natural `a`, then `Λ ⧸ Λ' ≅ ∏ B ⧸ (ξ ^ aᵢ)`.
+That `Λ' ⊆ Λ` in this case is `TauCeti.ProjectiveLattice.HasRelativePositionLE.ge`. -/
 theorem HasRelativePosition.nonempty_relQuotient_equiv {a : n → ℕ}
     (h : HasRelativePosition hξ (fun i ↦ (a i : ℤ)) Λ Λ') :
     Nonempty (RelQuotient Λ Λ' ≃ₗ[B] ∀ i, B ⧸ Ideal.span {ξ ^ a i}) := by

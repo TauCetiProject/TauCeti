@@ -74,10 +74,10 @@ to the category of perfect `k`-algebras of characteristic `p`.
 
 ## References
 
-* [X. Zhu, *Affine Grassmannians and the geometric Satake in mixed characteristic*][zhu17],
-  §3.1.1 and Lemma 1.22.
-* [X. He, *Geometric and homological properties of affine Deligne-Lusztig varieties*][he14],
-  Definition 1.1.
+* X. Zhu, *Affine Grassmannians and the geometric Satake in mixed characteristic*, Ann. of Math.
+  185 (2017), §3.1.1 and Lemma 1.22.
+* X. He, *Geometric and homological properties of affine Deligne–Lusztig varieties*, Ann. of Math.
+  179 (2014), Definition 1.1.
 -/
 
 public section
