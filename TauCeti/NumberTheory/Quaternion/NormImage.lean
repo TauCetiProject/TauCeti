@@ -41,7 +41,8 @@ scalar then leaves only the conditions at the real places.
   image at a finite place, at an unramified real place and at a ramified real place.
 
 The complex places are covered by
-`QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`, which holds over every
+`TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`,
+which holds over every
 algebraically closed field.
 
 ## References
@@ -102,7 +103,7 @@ theorem mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal
     c ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom (a : F) 0 (b : F))).range ↔
       ∀ w : {w : InfinitePlace F // w.IsReal},
         IsRamifiedAtReal a b w → 0 < embedding_of_isReal w.property (c : F) := by
-  rw [_root_.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff]
+  rw [_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff]
   refine ⟨fun ⟨x, hx⟩ w hw ↦ ?_, fun h ↦ ?_⟩
   · rw [← hx]
     obtain ⟨ha, hb⟩ := isRamifiedAtReal_iff.mp hw
@@ -133,7 +134,7 @@ theorem mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal
     · refine ((QuadraticMap.represents_iff _ _).mpr ⟨u, hu⟩).of_isSquare_div one_ne_zero ?_
       rw [div_one, Real.isSquare_iff]
       exact (h w hw).le
-    · obtain ⟨x, hx⟩ := (embedding_of_isReal w.property).exists_map_normForm_neg_of_pos
+    · obtain ⟨x, hx⟩ := (embedding_of_isReal w.property).exists_map_normForm_neg_of_pos (c₂ := 0)
         (not_isRamifiedAtReal_iff_pos_or_pos.mp hw)
       obtain ⟨y, hy⟩ := (QuadraticMap.represents_iff _ _).mp ((hrep x).atRealPlace w)
       exact _root_.QuadraticForm.represents_of_apply_pos_of_apply_neg _

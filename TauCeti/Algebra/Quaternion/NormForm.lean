@@ -58,9 +58,10 @@ question about `⟨1, -a, -b, ab⟩`.
 * `QuaternionAlgebra.isUnit_iff_normForm_isUnit`: a quaternion is invertible exactly when its norm
   is, and `QuaternionAlgebra.anisotropic_normForm_iff`: over a field, a quaternion algebra is a
   division algebra exactly when its norm form is anisotropic.
-* `QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff`: a unit of `R` is the norm of a
+* `TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff`: a unit of `R`
+  is the norm of a
   unit exactly when it is a value of the norm form, and
-  `QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`: over an
+  `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`: over an
   algebraically closed field every nonzero element is the norm of a unit.
 * `QuaternionAlgebra.equivalent_normForm_weightedSumSquares`: the norm form of `ℍ[R,a,b]` is the
   diagonal form `⟨1, -a, -b, ab⟩`, with the explicit isometry
@@ -177,21 +178,23 @@ theorem isUnit_iff_normForm_isUnit (x : ℍ[R,c₁,c₂,c₃]) :
 
 /-- A unit of `R` is the norm of a unit of the quaternion algebra exactly when it is a value of the
 norm form. -/
-theorem mem_range_units_map_normFormMonoidHom_iff {u : Rˣ} :
-    u ∈ (Units.map (normFormMonoidHom c₁ c₂ c₃)).range ↔
-      (u : R) ∈ Set.range (normForm c₁ c₂ c₃) := by
-  have : IsLocalHom (normFormMonoidHom c₁ c₂ c₃) :=
-    ⟨fun x ↦ (isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr⟩
-  exact (TauCeti.mem_range_iff_exists_units_map_eq (normFormMonoidHom c₁ c₂ c₃) u).symm
+theorem _root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff {u : Rˣ} :
+    u ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range ↔
+      (u : R) ∈ Set.range (_root_.QuaternionAlgebra.normForm c₁ c₂ c₃) := by
+  have : IsLocalHom (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) :=
+    ⟨fun x ↦ (_root_.QuaternionAlgebra.isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr⟩
+  exact (TauCeti.mem_range_iff_exists_units_map_eq
+    (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) u).symm
 
 /-- Over an algebraically closed field every nonzero element is the norm of a unit of a quaternion
 algebra. -/
-theorem range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed {K : Type*} [Field K]
-    [IsAlgClosed K] (c₁ c₂ c₃ : K) : (Units.map (normFormMonoidHom c₁ c₂ c₃)).range = ⊤ := by
-  have h0 : normForm c₁ c₂ c₃ ≠ 0 := fun h ↦ one_ne_zero <|
-    (normForm_one c₁ c₂ c₃).symm.trans (DFunLike.congr_fun h 1)
+theorem _root_.TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed
+    {K : Type*} [Field K] [IsAlgClosed K] (c₁ c₂ c₃ : K) :
+    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range = ⊤ := by
+  have h0 : _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ ≠ 0 := fun h ↦ one_ne_zero <|
+    (_root_.QuaternionAlgebra.normForm_one c₁ c₂ c₃).symm.trans (DFunLike.congr_fun h 1)
   refine eq_top_iff.mpr fun u _ ↦ ?_
-  rw [mem_range_units_map_normFormMonoidHom_iff, ← represents_iff]
+  rw [_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff, ← represents_iff]
   exact QuadraticForm.represents_of_ne_zero_of_isAlgClosed h0 _
 
 /-- **Division or not, by the norm form.** A quaternion algebra over a field is a division algebra,
@@ -249,7 +252,6 @@ theorem equivalent_normForm_weightedSumSquares :
 
 /-- When two is invertible, the norm form of `ℍ[R,a,b]` is nondegenerate if and only if `a` and `b`
 are regular. Over a domain this says that `a` and `b` are nonzero (`isRegular_iff_ne_zero`). -/
-@[simp]
 theorem nondegenerate_normForm_iff [Invertible (2 : R)] :
     (normForm a 0 b).Nondegenerate ↔ IsRegular a ∧ IsRegular b := by
   have hneg {x : R} (hx : IsRegular x) : IsRegular (-x) := by

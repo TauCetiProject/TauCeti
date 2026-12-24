@@ -37,10 +37,10 @@ theorem range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField {
     (a b : Kˣ) :
     (Units.map (QuaternionAlgebra.normFormMonoidHom (a : K) 0 (b : K))).range = ⊤ := by
   refine eq_top_iff.mpr fun u _ ↦ ?_
-  rw [QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff,
+  rw [_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff,
     ← QuadraticMap.represents_iff, ← QuadraticMap.mem_unitValueSet]
   exact QuadraticForm.mem_unitValueSet_of_four_le_finrank _
-    ((QuaternionAlgebra.nondegenerate_normForm_iff _ _).mpr
+    ((_root_.QuaternionAlgebra.nondegenerate_normForm_iff _ _).mpr
       ⟨a.isUnit.isRegular, b.isUnit.isRegular⟩)
     (QuaternionAlgebra.finrank_eq_four _ _ _).ge u
 
