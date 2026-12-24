@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Hull
 public import TauCeti.MeasureTheory.Integral.Bochner.Orbit
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Integral means of operator families
@@ -57,7 +58,7 @@ variable {Ω 𝕜 X Y : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [RCLike �
 scalar weight in the closed unit ball of `Lᵃ(μ)`. Weights are almost everywhere
 classes. For Banach spaces, if every vector orbit lies in the conjugate Lebesgue
 space, every weight in that ball gives an operator
-(`orbitIntegralCLM_mem_integralMeans`, `integrable_smul_apply_of_memLp`). -/
+(`orbitIntegralCLM_mem_integralMeans`, `MeasureTheory.MemLp.integrable_smul`). -/
 def integralMeans (a : ℝ≥0∞) (μ : Measure Ω) (A : Ω → X →L[𝕜] Y) : Set (X →L[𝕜] Y) :=
   {T | ∃ φ : Lp 𝕜 a μ, ‖φ‖ ≤ 1 ∧
     ∀ x, Integrable (fun t ↦ φ t • A t x) μ ∧ T x = ∫ t, φ t • A t x ∂μ}
@@ -112,14 +113,6 @@ theorem familyBound_integralMeans_one_le [CompleteSpace Y]
     _ ≤ 1 * (⨆ U ∈ S, ‖f (U x)‖ₑ) := by gcongr
     _ = _ := one_mul _
 
-omit [NormedSpace ℝ Y] in
-/-- **Hölder for weighted orbits.** If every vector orbit lies in `Lʳ` and `φ` lies
-in `Lᵃ` for conjugate exponents `a` and `r`, every weighted orbit is integrable. -/
-theorem integrable_smul_apply_of_memLp [ENNReal.HolderTriple a r 1] {A : Ω → X →L[𝕜] Y}
-    (hA : ∀ x, MemLp (fun t ↦ A t x) r μ) (φ : Lp 𝕜 a μ) (x : X) :
-    Integrable (fun t ↦ φ t • A t x) μ :=
-  memLp_one_iff_integrable.1 ((Lp.memLp φ).smul (hA x))
-
 omit [NormedSpace ℝ Y] [IsProbabilityMeasure ν] in
 /-- If `A` lies almost everywhere in `S`, its vector orbits are strongly measurable,
 and the equal-moment family bound of `S` is finite for a finite nonzero scalar
@@ -156,7 +149,7 @@ theorem exists_mem_integralMeans [CompleteSpace X] [IsScalarTower ℝ 𝕜 Y]
     [ENNReal.HolderTriple a r 1] (A : Ω → X →L[𝕜] Y)
     (hA : ∀ x, MemLp (fun t ↦ A t x) r μ) (φ : Lp 𝕜 a μ) (hφ : ‖φ‖ ≤ 1) :
     ∃ T ∈ integralMeans a μ A, ∀ x, T x = ∫ t, φ t • A t x ∂μ :=
-  ⟨_, orbitIntegralCLM_mem_integralMeans A φ hφ (integrable_smul_apply_of_memLp hA φ),
+  ⟨_, orbitIntegralCLM_mem_integralMeans A φ hφ (fun x ↦ (Lp.memLp φ).integrable_smul (hA x)),
     orbitIntegralCLM_apply _ _⟩
 
 /-- The constant one in the L¹ integral-means estimate is sharp: on a finite nonzero
