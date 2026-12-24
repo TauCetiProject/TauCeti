@@ -21,6 +21,8 @@ Comparisons between its values reduce to the unit interval by `simp`, with
 `unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
 `unitInterval.toNNReal_inj`.
 The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
+The times of the half-line whose clamping lies in a dense set containing `1` are dense
+(`Dense.preimage_projIcc_coe_nnreal`).
 The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
 by a nonnegative time, as in
 `TauCeti.Topology.PathSpace.Moore.Comparison.Basic`.
@@ -113,3 +115,17 @@ theorem toNNReal_projIcc (t : ℝ) :
   grind
 
 end unitInterval
+
+open unitInterval in
+/-- If `S` is dense in the unit interval and contains `1`, the times `t : ℝ≥0` whose clamping
+`min t 1` lies in `S` are dense in the half-line. -/
+theorem Dense.preimage_projIcc_coe_nnreal {S : Set I} (hS : Dense S) (h1 : 1 ∈ S) :
+    Dense ((fun t : ℝ≥0 ↦ projIcc (0 : ℝ) 1 zero_le_one t) ⁻¹' S) := by
+  refine dense_iff_inter_open.2 fun U hU ⟨t, ht⟩ ↦ ?_
+  rcases le_total t 1 with ht1 | ht1
+  · obtain ⟨s, rfl⟩ := unitInterval.mem_range_toNNReal.2 ht1
+    obtain ⟨u, huU, huS⟩ := hS.inter_open_nonempty _
+      (hU.preimage unitInterval.toNNReal_continuous) ⟨s, ht⟩
+    exact ⟨unitInterval.toNNReal u, huU, by simpa using huS⟩
+  · have hp : projIcc (0 : ℝ) 1 zero_le_one t = 1 := projIcc_eq_one.2 (by exact_mod_cast ht1)
+    exact ⟨t, ht, by rwa [mem_preimage, hp]⟩
