@@ -47,7 +47,8 @@ labels are such identifications.
 
 Finally, the circles of a disjoint union (`TauCeti.PDCode.disjointUnion`) are the circles of the
 two summands, smoothed by the two restrictions of the state
-(`TauCeti.PDCode.disjointUnionResolvedCircleEquiv`).
+(`TauCeti.PDCode.disjointUnionResolvedCircleEquiv`). A coarsening of the union acts separately
+on the two summands (`TauCeti.PDCode.disjointUnionResolvedCircleEquiv_coarseningResolvedCircleMap`).
 
 ## Main definitions
 
@@ -77,11 +78,15 @@ two summands, smoothed by the two restrictions of the state
   bijections commute with saddle correspondences.
 * `TauCeti.PDCode.eqvGen_circleStep_disjointUnion_iff`: two half-edges of a disjoint union lie on
   one circle exactly when they do so within one summand.
+* `TauCeti.PDCode.disjointUnionResolvedCircleEquiv_coarseningResolvedCircleMap`: a coarsening
+  acts independently on the two summands.
 
 ## References
 
 * M. Khovanov, *A categorification of the Jones polynomial*, Duke Math. J. 101 (2000), 359-426,
   §2 (the circles of a resolution).
+* D. Bar-Natan, *Khovanov’s homology for tangles and cobordisms*, Geom. Topol. 9 (2005), §2.6
+  (the product away from the saddle).
 -/
 
 public section
@@ -959,6 +964,59 @@ theorem disjointUnionResolvedCircleEquiv_symm_inr_inr (j : Fin E.crossinglessCom
       .inr (finCongr (D.disjointUnion_crossinglessComponentCount E).symm
         (Fin.natAdd D.crossinglessComponentCount j)) := by
   simp [disjointUnionResolvedCircleEquiv]
+
+
+variable {s} {t : Fin (n + m) → Bool}
+
+/-- A coarsening of a disjoint union acts separately on the resolved circles of each summand.
+In particular, a merge saddle in one summand leaves the circles of an unchanged summand fixed.
+The coarsening hypotheses on the two restrictions follow from the hypothesis on the union. -/
+theorem disjointUnionResolvedCircleEquiv_coarseningResolvedCircleMap
+    (h : ∀ j, s j ≠ t j → ((D.disjointUnion E).circlesAt t j).card = 1) :
+    ∃ (hl : ∀ j, s (Fin.castAdd m j) ≠ t (Fin.castAdd m j) →
+          (D.circlesAt (t ∘ Fin.castAdd m) j).card = 1)
+      (hr : ∀ j, s (Fin.natAdd n j) ≠ t (Fin.natAdd n j) →
+          (E.circlesAt (t ∘ Fin.natAdd n) j).card = 1),
+      ∀ C, D.disjointUnionResolvedCircleEquiv E t
+          ((D.disjointUnion E).coarseningResolvedCircleMap h C) =
+        Sum.map (D.coarseningResolvedCircleMap hl) (E.coarseningResolvedCircleMap hr)
+          (D.disjointUnionResolvedCircleEquiv E s C) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro j hj
+    apply (D.card_circlesAt_eq_one_iff (t ∘ Fin.castAdd m) j).2
+    have he := ((D.disjointUnion E).card_circlesAt_eq_one_iff t (Fin.castAdd m j)).1
+      (h _ hj)
+    simpa only [crossing_disjointUnion_castAdd, disjointUnionCrossingCircleEquiv_mk_inl,
+      Sum.inl.injEq] using congrArg (D.disjointUnionCrossingCircleEquiv E t) he
+  · intro j hj
+    apply (E.card_circlesAt_eq_one_iff (t ∘ Fin.natAdd n) j).2
+    have he := ((D.disjointUnion E).card_circlesAt_eq_one_iff t (Fin.natAdd n j)).1
+      (h _ hj)
+    simpa only [crossing_disjointUnion_natAdd, disjointUnionCrossingCircleEquiv_mk_inr,
+      Sum.inr.injEq] using congrArg (D.disjointUnionCrossingCircleEquiv E t) he
+  · intro C
+    rcases C with C | i
+    · induction C using Quotient.inductionOn with | h x => ?_
+      obtain ⟨x | x, rfl⟩ := (disjointUnionHalfEdgeEquiv n m).surjective x <;>
+        simp only [coarseningResolvedCircleMap_inl_mk, disjointUnionResolvedCircleEquiv_inl_mk_inl,
+          disjointUnionResolvedCircleEquiv_inl_mk_inr, Sum.map_inl, Sum.map_inr]
+      · exact congrArg Sum.inl (D.coarseningResolvedCircleMap_inl_mk _ x).symm
+      · exact congrArg Sum.inr (E.coarseningResolvedCircleMap_inl_mk _ x).symm
+    · obtain ⟨j | j, rfl⟩ :=
+        (finSumFinEquiv.trans
+          (finCongr (D.disjointUnion_crossinglessComponentCount E).symm)).surjective i
+      · have hs := D.disjointUnionResolvedCircleEquiv_symm_inl_inr E s j
+        have ht := D.disjointUnionResolvedCircleEquiv_symm_inl_inr E t j
+        simp only [finSumFinEquiv_apply_left, Equiv.trans_apply]
+        rw [← hs, Equiv.apply_symm_apply]
+        rw [hs, coarseningResolvedCircleMap_inr, ← ht, Equiv.apply_symm_apply]
+        simp
+      · have hs := D.disjointUnionResolvedCircleEquiv_symm_inr_inr E s j
+        have ht := D.disjointUnionResolvedCircleEquiv_symm_inr_inr E t j
+        simp only [finSumFinEquiv_apply_right, Equiv.trans_apply]
+        rw [← hs, Equiv.apply_symm_apply]
+        rw [hs, coarseningResolvedCircleMap_inr, ← ht, Equiv.apply_symm_apply]
+        simp
 
 end DisjointUnion
 
