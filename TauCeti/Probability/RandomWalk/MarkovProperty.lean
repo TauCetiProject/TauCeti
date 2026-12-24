@@ -73,7 +73,9 @@ theorem measure_setOf_and_add_partialSum_shift_eq_mul (hind : iIndepFun ξ P)
   rw [hset, hind.measure_setOf_and_shift_eq_mul (fun i ↦ (hident i).aemeasurable_fst)
     (p := fun s ↦ p fun j ↦ x + ∑ i ∈ range j, s i)
     (q := fun s ↦ r fun j ↦ u + ∑ i ∈ range j, s i) (fun s t h ↦ hp _ _ (hsum x h)) hq,
-    hind.measure_setOf_comp_eq hident (add_right_injective a) hq]
+    hind.measure_setOf_comp_eq (Set.finite_Iio m) (add_right_injective a).injOn
+      (fun i _ ↦ (hident (a + i)).trans (hident i).symm)
+      fun s t h ↦ propext ⟨hq s t h, hq t s fun i hi ↦ (h i hi).symm⟩]
 
 /-- Splitting a constrained path at the last prescribed time `k p`, at which it is at `y p`. The
 walk stays in `A` before time `k p + b` and is at `z` at time `k p + d`. For `b = 0` the constraint

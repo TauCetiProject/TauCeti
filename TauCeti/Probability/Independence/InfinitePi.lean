@@ -9,7 +9,6 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.IdentDistribIndep
-import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -38,8 +37,8 @@ distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
 pushed-forward marginal laws, and independent random variables with a common law keep their joint
 law when they are reindexed along an injective map. For values in a countable space, an event about
-finitely many of the variables then keeps its probability
-(`ProbabilityTheory.iIndepFun.measure_setOf_comp_eq`).
+finitely many independent variables keeps its probability under a reindexing that is injective on
+their indices and preserves their laws (`ProbabilityTheory.iIndepFun.measure_setOf_comp_eq`).
 
 On the product of a probability space with an infinite product of probability measures, the first
 factor and the coordinates of the second factor are independent
@@ -89,19 +88,19 @@ theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω
       ((measurable_pi_iff.mpr fun i => measurable_pi_apply (g i)).comp_aemeasurable hX)).map_eq,
     (h.hasLaw_infinitePi hlaw hX).map_eq]
 
-/-- For independent and identically distributed variables `X 0, X 1, …` with values in a countable
-space, an event about the first `m` variables keeps its probability when the sequence is reindexed
-along an injective map, for instance when it is shifted. -/
-theorem iIndepFun.measure_setOf_comp_eq {Ω β : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
-    [MeasurableSingletonClass β] [Countable β] {P : Measure Ω} {X : ℕ → Ω → β}
-    (h : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {g : ℕ → ℕ}
-    (hg : Function.Injective g) {m : ℕ} {q : (ℕ → β) → Prop}
-    (hq : ∀ x y, (∀ i < m, x i = y i) → q x → q y) :
-    P {ω | q fun i ↦ X (g i) ω} = P {ω | q (X · ω)} := by
-  have hdep : DependsOn q (Set.Iio m) := fun x y hxy ↦
-    propext ⟨hq x y hxy, hq y x fun i hi ↦ (hxy i hi).symm⟩
-  exact (IdentDistrib.pi (fun i ↦ (hident (g i)).trans (hident i).symm) (h.precomp hg)
-    h).measure_mem_eq (hdep.measurable (Set.finite_Iio m)).setOf
+/-- For independent variables `X i` with values in a countable space, an event about the variables
+with index in a finite set `Δ` keeps its probability when the family is reindexed along a map `g`
+which is injective on `Δ` and such that `X (g i)` has the law of `X i` for each `i ∈ Δ`: for
+instance, when an i.i.d. sequence is shifted. -/
+theorem iIndepFun.measure_setOf_comp_eq {Ω ι β : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [MeasurableSingletonClass β] [Countable β] {P : Measure Ω} {X : ι → Ω → β}
+    (h : iIndepFun X P) {g : ι → ι} {Δ : Set ι} (hΔ : Δ.Finite) (hg : Set.InjOn g Δ)
+    (hident : ∀ i ∈ Δ, IdentDistrib (X (g i)) (X i) P P) {q : (ι → β) → Prop}
+    (hq : DependsOn q Δ) : P {ω | q fun i ↦ X (g i) ω} = P {ω | q (X · ω)} := by
+  have : Finite Δ := hΔ.to_subtype
+  obtain ⟨r, rfl⟩ := dependsOn_iff_exists_comp.mp hq
+  exact (IdentDistrib.pi (fun i : Δ ↦ hident i i.property) (h.precomp hg.injective)
+    (h.precomp Subtype.val_injective)).measure_mem_eq (Set.to_countable {x | r x}).measurableSet
 
 /-- The probability that independent random variables with a common law `μ` lie jointly in a set
 `A` is the measure of `A` under the product of copies of `μ`, for a set `A` that is null
