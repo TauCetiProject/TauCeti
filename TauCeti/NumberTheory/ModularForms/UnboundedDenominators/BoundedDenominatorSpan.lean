@@ -138,37 +138,19 @@ namespace IsBoundedDenominatorGenerator
 
 variable {N : ℕ} {f g : ℍ → ℂ}
 
-/-- A generator of `R₂N` has a period `w` dividing `2 N`, the geometric level of its subgroup,
-at which its cusp function is meromorphic at `0`. -/
-private theorem exists_periodic_meromorphicAt (hf : IsBoundedDenominatorGenerator N f) :
-    ∃ w k : ℕ, 0 < w ∧ k * w = 2 * N ∧ Function.Periodic (f ∘ ofComplex) (w : ℝ) ∧
-      MeromorphicAt (cuspFunction (w : ℝ) f) 0 := by
-  obtain ⟨H, _, hH, ⟨k, hk⟩, hfH, -⟩ := hf
-  have hm := hfH.meromorphicAt_cuspFunction_slash 1
-  have hper := periodic_slash_comp_ofComplex hfH.slash_eq 1
-  rw [SlashAction.slash_one, ← Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem hH] at hm hper
-  exact ⟨H.geometricLevel, k, H.geometricLevel_pos, (hk.trans (mul_comm _ _)).symm, hper, hm⟩
-
 /-- A generator of `R₂N` is `2 N`-periodic. -/
 theorem periodic (hf : IsBoundedDenominatorGenerator N f) :
     Function.Periodic (f ∘ ofComplex) (2 * N : ℝ) := by
-  obtain ⟨w, k, -, hk, hper, -⟩ := hf.exists_periodic_meromorphicAt
-  rw [show ((2 * N : ℝ) : ℂ) = k * w by exact_mod_cast hk.symm]
-  exact hper.nat_mul k
+  obtain ⟨H, _, hH, hHN, hfH, -⟩ := hf
+  rw [Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem hH] at hHN
+  exact_mod_cast hfH.periodic_of_strictLevel_dvd hHN
 
 /-- The cusp function of a generator of `R₂N` at period `2 N` is meromorphic at `0`. -/
 theorem meromorphicAt_cuspFunction (hf : IsBoundedDenominatorGenerator N f) :
     MeromorphicAt (cuspFunction (2 * (N : ℝ)) f) 0 := by
-  rcases N.eq_zero_or_pos with rfl | hN
-  · simpa using TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period
-  obtain ⟨w, k, hw, hk, hper, hm⟩ := hf.exists_periodic_meromorphicAt
-  have hk₀ : 0 < k := Nat.pos_of_ne_zero <| by
-    rintro rfl
-    rw [zero_mul] at hk
-    omega
-  have := TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-    (by exact_mod_cast hw) hper hm ⟨k, hk₀⟩
-  rwa [PNat.mk_coe, show ((k : ℕ) : ℝ) * w = 2 * (N : ℝ) by exact_mod_cast hk] at this
+  have hper := hf.periodic
+  obtain ⟨H, -, -, -, hfH, -⟩ := hf
+  exact hfH.meromorphicAt_cuspFunction hper
 
 /-- The expansion of a generator of `R₂N` has rational coefficients. -/
 theorem laurentQExpansion_mem_coeffSubfield_bot (hf : IsBoundedDenominatorGenerator N f) :
@@ -260,8 +242,7 @@ theorem exists_forall_isWeakForm (s : Finset (ℍ → ℂ))
 
 /-- The substitution `t ↦ t ^ d`: the expansion of a generator of `R₂N` at period `2 d N` is its
 expansion at period `2 N` in the variable `t ^ d`. -/
-theorem laurentQExpansion_pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
-    (d : ℕ+) :
+theorem laurentQExpansion_pnat_mul (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
     TauCeti.UpperHalfPlane.laurentQExpansion (2 * ((d : ℕ) * N : ℕ)) f =
       LaurentSeries.expand ℂ d (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) f) := by
   rw [show (2 * (((d : ℕ) * N : ℕ) : ℝ)) = (d : ℕ) * (2 * (N : ℝ)) by push_cast; ring]
@@ -269,7 +250,7 @@ theorem laurentQExpansion_pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerato
     hf.meromorphicAt_cuspFunction d
 
 /-- A generator of `R₂N` is a generator of `R₂dN`. -/
-theorem pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
+theorem pnat_mul (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
     IsBoundedDenominatorGenerator ((d : ℕ) * N) f := by
   have hbd := TauCeti.UpperHalfPlane.hasBoundedDenominators_laurentQExpansion_pnat_mul_iff
     (R := ℤ) hf.periodic hf.meromorphicAt_cuspFunction d
@@ -321,7 +302,7 @@ theorem mem_coeffSubfield_bot_of_mem_boundedDenominatorSpan {N : ℕ+} {x : Laur
     Subfield.mem_extendScalars] at h
 
 /-- **`R₂N` is closed under multiplication**, since products of generators are generators. -/
-theorem mul_mem_boundedDenominatorSpan {N : ℕ+} {x y : LaurentSeries ℂ}
+theorem mul_mem_boundedDenominatorSpan {N : ℕ} {x y : LaurentSeries ℂ}
     (hx : x ∈ boundedDenominatorSpan N) (hy : y ∈ boundedDenominatorSpan N) :
     x * y ∈ boundedDenominatorSpan N := by
   have hxy := Submodule.mul_mem_mul hx hy

@@ -64,6 +64,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Equiv.autFlip_mem_stabilizer_iff`: `autFlip P f` stabilizes a set of root indices,
   such as the support of a base and hence of its flip, exactly when `f` does.
 * `RootPairing.Equiv.autFlip_autCongr`: `autFlip` is natural for equivalences of root pairings.
+* `RootPairing.Equiv.autFlip_mul_inv_mem_weylGroup`: `autFlip` preserves correspondence of
+  automorphisms up to the Weyl group.
 
 ## References
 
@@ -239,6 +241,13 @@ theorem flip_comp (g : Q.Equiv S) (f : P.Equiv Q) : (g.comp f).flip = f.flip.com
 theorem flip_symm (e : P.Equiv Q) : (symm P Q e).flip = symm Q.flip P.flip e.flip :=
   (rfl)
 
+/-- The inverse `P.flip ≃ Q.flip` of the flip of `e : P ≃ Q` acts on the coweight space by the
+inverse of the contravariant coweight map of `e`. -/
+theorem weightEquiv_symm_flip (e : P.Equiv Q) :
+    (symm Q.flip P.flip e.flip).weightEquiv = e.coweightEquiv.symm := by
+  ext x
+  rw [weightEquiv_apply, inv_weightMap, weightEquiv_flip, LinearEquiv.coe_toLinearMap]
+
 /-- Flipping reverses products of automorphisms of a root pairing.
 
 Not a `simp` lemma: `simp` rewrites the product to `RootPairing.Equiv.comp`
@@ -381,6 +390,16 @@ theorem autFlip_autCongr (e : P.Equiv Q) (f : P.Aut) :
     autFlip Q (e.autCongr f) = (Equiv.symm Q.flip P.flip e.flip).autCongr (autFlip P f) := by
   rw [autFlip_apply, autFlip_apply, ← map_inv, autCongr_apply, autCongr_apply, flip_comp,
     flip_comp, flip_symm, comp_assoc, symm_symm]
+
+/-- **Dualizing preserves correspondence up to the Weyl group**: if `g'` and the conjugate `e g e⁻¹`
+differ by the Weyl group of `Q`, then their duals `autFlip Q g'` and `autFlip P g` correspond under
+the inverse of `e.flip` up to the Weyl group. -/
+theorem autFlip_mul_inv_mem_weylGroup (e : P.Equiv Q) {g : P.Aut} {g' : Q.Aut}
+    (h : g' * (e.autCongr g)⁻¹ ∈ Q.weylGroup) :
+    autFlip Q g' * ((Equiv.symm Q.flip P.flip e.flip).autCongr (autFlip P g))⁻¹ ∈
+      Q.flip.weylGroup := by
+  rw [← autFlip_autCongr, ← map_inv, ← map_mul]
+  exact autFlip_mem_weylGroup h
 
 end Equiv
 

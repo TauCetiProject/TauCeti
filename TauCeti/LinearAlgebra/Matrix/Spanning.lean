@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
@@ -29,8 +30,9 @@ over a local ring.
   If the mixed powers of two matrices span, a power of one of them is scalar exactly when it
   commutes with the other.
 * Spanning survives every ring homomorphism `f : R →+* S`: the entrywise images span `M_n(S)`,
-  because the image of `M_n(R)` contains the matrix units. Along a field extension `K / k` it is
-  also reflected: a family over `k` spans `M_n(k)` exactly when it spans `M_n(K)`.
+  because the image of `M_n(R)` contains the matrix units. Equivalently, the endomorphisms of `Sⁿ`
+  they define span `End_S(Sⁿ)`. Along a field extension `K / k` it is also reflected: a family over
+  `k` spans `M_n(k)` exactly when it spans `M_n(K)`.
 * Let `f : O →+* L` be injective, with `O` a Bézout domain. If `a ∈ GL_n(L)` conjugates a
   spanning family of `M_n(O)` into `M_n(O)`, then `a` is a unit of `L` times an element of
   `GL_n(O)`. Conjugating the matrix units shows that every product of an entry of `a⁻¹` and an
@@ -57,6 +59,8 @@ the maximal ideal `𝔪` (`Matrix.mem_ideal_smul_top_iff`).
 * `Matrix.pow_mem_range_scalar_iff_of_mul_eq_mul_pow`: under the conjugation relation
   `A * B = B * A ^ q`, a power `B ^ k` is scalar exactly when `A ^ (q ^ k) = A`.
 * `Matrix.span_range_map_eq_top`: the image of a spanning family under a ring homomorphism spans.
+* `Matrix.span_range_toLin'_map_eq_top`: the endomorphisms of `Sⁿ` defined by the image of a
+  spanning family under a ring homomorphism `R →+* S` span `End_S(Sⁿ)`.
 * `Matrix.span_range_eq_top_iff_span_range_uncurry`: a family of matrices spans exactly when
   the vectors of their entries span the coordinate space.
 * `Matrix.span_range_map_algebraMap_eq_top_iff`: along a field extension, spanning is preserved
@@ -152,6 +156,15 @@ theorem span_range_map_eq_top [Finite n] {S : Type*} [CommSemiring R] [CommSemir
   rw [matrix_eq_sum_single y]
   refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_
   simpa [map_single, smul_single] using P.smul_mem (y i j) (hmap (single i j 1))
+
+/-- If the `v i` span `M_n(R)` and `f : R →+* S` is a ring homomorphism, the endomorphisms of `Sⁿ`
+with matrices `(v i).map f` span `End_S(Sⁿ)`. -/
+theorem span_range_toLin'_map_eq_top [Fintype n] [DecidableEq n] {S : Type*} [CommSemiring R]
+    [CommSemiring S] (f : R →+* S) {v : ι → Matrix n n R} (hv : span R (Set.range v) = ⊤) :
+    span S (Set.range fun i ↦ toLin' ((v i).map f)) = ⊤ := by
+  have h := congrArg (Submodule.map (toLin' : Matrix n n S ≃ₗ[S] _).toLinearMap)
+    (span_range_map_eq_top f hv)
+  simpa [Submodule.map_span, ← Set.range_comp, Function.comp_def] using h
 
 /-- A family of matrices spans `M_n(L)` exactly when the vectors of their entries, indexed by
 `n × n`, span the coordinate space. -/

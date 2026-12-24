@@ -8,11 +8,25 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 
 /-!
-# Vector action of the unipotent floor subgroups `𝒩_{<l}`
+# Vector action of the floor subgroups `𝒩_{<l}` and `H_l`
 
 An element of `𝒩_{<l} = TauCeti.unipotentBelow ϱ T l` agrees with `1` on every entry whose column
 has collapsed level at most that of the row, so outside the rows `e_c` with `c < l` it fixes every
 vector vanishing at `e*_c` for `c < l` (`TauCeti.mulVec_apply_of_mem_unipotentBelow`).
+
+An element of `H_l = TauCeti.floorFixingSubgroup ϱ T l` does not change the coordinates of a vector
+at `e_a` and `e*_a` for `a < l` (`TauCeti.mulVec_apply_inl_of_mem_floorFixingSubgroup`,
+`TauCeti.mulVec_apply_eStar_of_mem_floorFixingSubgroup`), and `H_l` normalises `𝒩_{<l}`
+(`TauCeti.conj_mem_unipotentBelow_of_mem_floorFixingSubgroup`).
+
+## Attribution
+
+The statements on `H_l` are adapted from leanprover-community/riemann-hypothesis at commit
+bc0e48a9c6 (Apache 2.0, descended from https://github.com/lsernau/grh-lean), files
+`src/New/Spanning/Frames/Depth.lean`
+(`New.Floors.mulVec_apply_inl_of_mem_floorGroup`) and
+`src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`
+(`New.Floors.FloorGroups.conj_mem_unipotentBelow`).
 -/
 
 public section
@@ -53,5 +67,48 @@ theorem mulVec_apply_of_mem_unipotentBelow {l : ℕ} {ν : unitaryGroupOf (split
   calc (ν.val.val *ᵥ w) i = ∑ j, ν.val.val i j * w j := Matrix.mulVec_apply_eq_sum _ _ _
     _ = ∑ j, (1 : Matrix _ _ R) i j * w j := Finset.sum_congr rfl fun j _ ↦ hrow j
     _ = w i := by simp [Matrix.one_apply]
+
+/-- An element of `H_l` does not change the coordinate at `e_a`, `a < l`, of a vector. -/
+theorem mulVec_apply_inl_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T l) {a : Fin ϱ} (ha : (a : ℕ) < l) (v : BesselIndex ϱ κ → R) :
+    (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ v) (.inl a) =
+      v (.inl a) := by
+  simp only [mulVec, dotProduct, apply_inl_row_of_mem_floorFixingSubgroup hs ha]
+  exact congrFun (one_mulVec v) _
+
+/-- An element of `H_l` does not change the coordinate at `e*_a`, `a < l`, of a vector. -/
+theorem mulVec_apply_eStar_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T l) {a : Fin ϱ} (ha : (a : ℕ) < l) (v : BesselIndex ϱ κ → R) :
+    (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ v)
+      (.inr (.inr a)) = v (.inr (.inr a)) := by
+  simp only [mulVec, dotProduct, apply_eStar_of_mem_floorFixingSubgroup hs ha]
+  exact congrFun (one_mulVec v) _
+
+/-- **`H_l` normalises `𝒩_{<l}`.** -/
+theorem conj_mem_unipotentBelow_of_mem_floorFixingSubgroup {l : ℕ}
+    {s ν : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
+    (hν : ν ∈ unipotentBelow ϱ T l) : s * ν * s⁻¹ ∈ unipotentBelow ϱ T l := by
+  have h_block {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l) :
+      (s : GL (BesselIndex ϱ κ) R) ∈ blockTriangularGroup R
+        fun i : BesselIndex ϱ κ ↦ if besselFloor i < l then splitLevel i else ϱ := by
+    refine mem_blockTriangularGroup_iff.2 fun i j hij ↦ ?_
+    have h_ne : i ≠ j := by
+      rintro rfl
+      exact lt_irrefl _ hij
+    rw [← Matrix.one_apply_ne h_ne]
+    by_cases hj : besselFloor j < l
+    · exact (mem_floorFixingSubgroup ϱ T).1 hs i j hj
+    · -- `i` has floor below `l` and level above `ϱ`, so it is some `e*_a` with `a < l`
+      have hi : besselFloor i < l := by
+        by_contra hi
+        simp [hi, hj] at hij
+      simp only [hi, hj, ite_true, ite_false] at hij
+      obtain ⟨a, rfl⟩ := exists_eq_eStar_of_lt_splitLevel hij
+      exact apply_eStar_of_mem_floorFixingSubgroup hs (by simpa using hi) j
+  have h := conj_mem_unitriangularSubgroup (h_block (inv_mem hs))
+    ((mem_unitriangularSubgroup _).2 (blockUnitriangular_iff_forall_le.2 (mem_unipotentBelow.1 hν)))
+  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at h
+  refine mem_unipotentBelow.2 fun i k hik ↦ ?_
+  simpa using h i k hik
 
 end TauCeti

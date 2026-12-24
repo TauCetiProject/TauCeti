@@ -282,6 +282,16 @@ theorem quotientsπ_eq_limπ_of_le {x : (quotients J hJ).lim} {n k : ℕ} (h : n
     quotientsπ J hJ n b = (quotients J hJ).limπ n x := by
   rw [← transitionOfLE_quotientsπ J hJ h, hb, ← LinearMap.comp_apply, transitionOfLE_comp_limπ]
 
+variable {J hJ} in
+/-- If `b` represents the `n`-th coordinate of a point `x` of `lim M ⧸ Jₙ`, then `s • b` represents
+that of `s • x`, for scalars acting on both modules through `R`. -/
+theorem quotientsπ_smul_eq {S : Type*} [SMul S R] [SMul S M] [IsScalarTower S R M]
+    [SMul S (quotients J hJ).lim] [IsScalarTower S R (quotients J hJ).lim]
+    {x : (quotients J hJ).lim} {n : ℕ} {b : M}
+    (hb : quotientsπ J hJ n b = (quotients J hJ).limπ n x) (s : S) :
+    quotientsπ J hJ n (s • b) = (quotients J hJ).limπ n (s • x) := by
+  rw [← smul_one_smul R s b, ← smul_one_smul R s x, map_smul, map_smul, hb]
+
 /-! ### Functoriality -/
 
 section Map

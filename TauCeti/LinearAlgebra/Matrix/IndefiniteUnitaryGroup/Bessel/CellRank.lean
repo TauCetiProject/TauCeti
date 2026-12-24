@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Discriminant
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors.Basic
+import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Cell ranks of Bessel translates
@@ -32,9 +37,22 @@ changes the two flags only by unitriangular changes of their spanning families.
 * `TauCeti.BesselHasCellRank`, `TauCeti.besselHasCellRank_inv_mul_mul_iff`: the cell of rank `j`
   and its stability.
 * `TauCeti.besselHasCellRank_zero_one`: for `ϱ ≥ 1` the identity has cell rank `0`.
+* `TauCeti.besselHasCellRank_last_of_besselFrameDiscriminant_ne_zero`: if `N` is self-adjoint and
+  `diag(1_κ, N)` is anisotropic, an isometry with nonzero frame discriminant has cell rank `ϱ + 1`.
+* `TauCeti.BesselNormOnePairOccursFrom.besselFrameDiscriminant_eq_zero`: for self-adjoint `N`,
+  norm-one pairs from an index `i ≤ ϱ` force the frame discriminant to vanish.
+* `TauCeti.BesselHasCellRank.isLeast_besselNormOnePairOccursFrom`,
+  `TauCeti.BesselHasCellRank.unique`: for self-adjoint `N`, the cell rank is the least index from
+  which norm-one pairs occur; a matrix has at most one cell rank.
+* `TauCeti.BesselHasCellRank.of_mul_eq_one`, `TauCeti.besselHasCellRank_inv_iff`: for
+  self-adjoint `N`, an isometry and its inverse have the same cell ranks.
 
-Adapted from `New.Filling.HasCellRank` (`src/New/Spanning/Unfolding/Terms.lean`) and from
-`New.NormOnePairOccursFrom.inv`, `New.NormOnePairOccursFrom.besselU_mul` and
+Adapted from `New.Filling.HasCellRank` and `New.Filling.hasCellRank_last`
+(`src/New/Spanning/Unfolding/Terms.lean`), from `New.Filling.HasCellRank.inv`,
+`New.Filling.HasCellRank.le_of_termDisc_eq_zero`,
+`New.Filling.HasCellRank.isLeast_normOnePairOccursFrom` and `New.Filling.HasCellRank.unique`
+(`src/New/Spanning/RemainingTerms/BorderedDeterminant.lean`), and from
+`New.NormOnePairOccursFrom.besselU_mul` and
 `New.Filling.isStable_hasCellRank` (`src/New/Spanning/Unfolding/Link.lean`) in
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
 lsernau/grh-lean. There the invariance is under the unipotent group `U ⊆ S`, for isometries `γ`.
@@ -49,18 +67,6 @@ namespace TauCeti
 section Pairs
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-omit [StarRing R] [DecidableEq κ] in
-/-- The columns of a product at the frame are the images of the columns of the second factor. -/
-private theorem transpose_submatrix_mul_besselFrame
-    (A γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
-    ((A * γ).submatrix id besselFrame)ᵀ = A.mulVecLin ∘ (γ.submatrix id besselFrame)ᵀ := by
-  funext b i
-  -- The matrices are used as the families of their rows, as in `BesselNormOnePairOccursFrom`, so
-  -- the goal is type-correct only up to unfolding `Matrix`, and `rw` and `simp` cannot see the
-  -- composition. State the entry of `A * γ` at `f_b` explicitly.
-  change (A * γ) i (besselFrame b) = (A *ᵥ fun k ↦ γ k (besselFrame b)) i
-  simp only [Matrix.mul_apply, mulVec, dotProduct]
 
 /-- Norm-one pairs occurring for `γ` from `j` occur for `s⁻¹ γ s'`, for all elements `s` and `s'`
 of the Bessel subgroup `S`. -/
@@ -83,7 +89,7 @@ theorem BesselNormOnePairOccursFrom.inv_mul_mul_of_mem_besselS
   refine besselNormOnePairOccursFrom_iff.2 ⟨c, hc, fun b hb ↦ ?_⟩
   -- Apply `s⁻¹` to the shared vector, then move the first flag back to the frame.
   have hmap := (hpair b hb).map S.mulVecLin
-  rw [← transpose_submatrix_mul_besselFrame S γ, ← transpose_submatrix_mul_besselFrame S 1,
+  rw [← transpose_submatrix_id_mul S γ besselFrame, ← transpose_submatrix_id_mul S 1 besselFrame,
     Matrix.mul_one] at hmap
   have hleft := hmap.of_sub_mem_span fun i _ ↦ by
     simpa only [Matrix.one_mul] using
@@ -173,6 +179,129 @@ theorem besselHasCellRank_zero_one [Nontrivial K] (N : K) (hϱ : 0 < ϱ) :
   · exact pairOccursInColumnsAt_iff.2 ⟨0, 0, rfl⟩
   · simp [besselFrameDiscriminant_def, hdet, hdet']
 
+/-- If `N` is self-adjoint and the form `diag(1_κ, N)` is anisotropic, an isometry `γ` of the split
+form of `diag(1_κ, -N)` with nonzero frame discriminant has cell rank `ϱ + 1`. -/
+theorem besselHasCellRank_last_of_besselFrameDiscriminant_ne_zero {N : K} (hN : star N = N)
+    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
+    (h : besselFrameDiscriminant N γ ≠ 0) : BesselHasCellRank N (Fin.last (ϱ + 1)) γ where
+  normOnePairOccursFrom := besselNormOnePairOccursFrom_iff.2
+    ⟨1, by simp, fun b hb ↦ absurd hb (by simpa using b.isLt)⟩
+  frameMinor_ne_zero := by
+    rw [frameMinor_last]
+    exact fun hZ ↦ h (besselFrameDiscriminant_eq_zero_of_det_eq_zero hN hpos hγ hZ)
+  lt_iff_besselFrameDiscriminant_ne_zero := iff_of_true (by simp) h
+
 end CellRank
+
+section Uniqueness
+
+variable {K : Type*} [CommRing K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- For self-adjoint `N`, if norm-one pairs occur for `γ` from an index `i ≤ ϱ`, the frame
+discriminant of `γ` vanishes. -/
+theorem BesselNormOnePairOccursFrom.besselFrameDiscriminant_eq_zero {N : K} (hN : star N = N)
+    {i : ℕ} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (h : BesselNormOnePairOccursFrom i γ) (hi : i ≤ ϱ) : besselFrameDiscriminant N γ = 0 := by
+  obtain ⟨x, x', hxx', hx, hx', -⟩ := h.exists_mulVec_eq (b := Fin.last ϱ) (by simpa using hi)
+  -- `Z x' = -N x_z` at `z` and `x'_z = 1`, so Cramer's rule at `z` gives `det Z = -N x_z d`.
+  have hZ : frameGram (middleGram N) γ *ᵥ x' = Pi.single (Fin.last ϱ) (-N * x (Fin.last ϱ)) := by
+    simpa using frameGram_mulVec_eq_single_of_mulVec_eq (middleGram N) hxx'
+  have hdet : (frameGram (middleGram N) γ).det = -N * x (Fin.last ϱ) *
+      ((frameGram (middleGram N) γ).submatrix Fin.castSucc Fin.castSucc).det := by
+    have h1 := det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (i := Fin.last ϱ)
+      (hZ.trans (Pi.smul_single_one _ _).symm)
+    rwa [hx', mul_one, det_updateCol_last_single] at h1
+  simp only [besselFrameDiscriminant_def, hdet, star_mul', star_neg, hN]
+  linear_combination
+    (N ^ 2 * ((frameGram (middleGram N) γ).submatrix Fin.castSucc Fin.castSucc).det *
+      star ((frameGram (middleGram N) γ).submatrix Fin.castSucc Fin.castSucc).det) * hx
+
+namespace BesselHasCellRank
+
+variable {N : K} {j : Fin (ϱ + 2)} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+
+/-- A cell rank of a matrix with vanishing frame discriminant is at most `ϱ`. -/
+theorem le_of_besselFrameDiscriminant_eq_zero (h : BesselHasCellRank N j γ)
+    (hdisc : besselFrameDiscriminant N γ = 0) : (j : ℕ) ≤ ϱ :=
+  not_lt.1 fun hlt ↦ h.lt_iff_besselFrameDiscriminant_ne_zero.1 hlt hdisc
+
+/-- If the frame discriminant of `γ` vanishes, a cell rank `j` of `γ` is the least index from which
+norm-one pairs occur for `γ`. -/
+private theorem isLeast_besselNormOnePairOccursFrom_of_besselFrameDiscriminant_eq_zero
+    [IsDomain K] (h : BesselHasCellRank N j γ) (hdisc : besselFrameDiscriminant N γ = 0) :
+    IsLeast {i : ℕ | BesselNormOnePairOccursFrom i γ} j := by
+  have hj := h.le_of_besselFrameDiscriminant_eq_zero hdisc
+  refine ⟨h.normOnePairOccursFrom, fun i hi ↦ not_lt.1 fun hij ↦ h.frameMinor_ne_zero ?_⟩
+  -- The vector shared at `i < j` gives a nonzero `x'` killed by the frame Gram matrix.
+  obtain ⟨x, x', hxx', -, hx'i, habove⟩ :=
+    BesselNormOnePairOccursFrom.exists_mulVec_eq (b := ⟨i, by omega⟩) hi le_rfl
+  have hlast : x (Fin.last ϱ) = 0 :=
+    (habove (Fin.last ϱ) (Fin.mk_lt_mk.2 (by omega))).1
+  refine frameMinor_eq_zero_of_mulVec_eq_zero (x := x') (fun h0 ↦ by simp [h0] at hx'i) ?_
+    fun b hb ↦ (habove b (Fin.mk_lt_mk.2 (by omega))).2
+  rw [frameGram_mulVec_eq_single_of_mulVec_eq _ hxx', hlast, mul_zero, Pi.single_zero]
+
+/-- For self-adjoint `N`, a cell rank `j` of `γ` is the least index from which norm-one pairs occur
+for `γ`. -/
+theorem isLeast_besselNormOnePairOccursFrom [IsDomain K] (hN : star N = N)
+    (h : BesselHasCellRank N j γ) : IsLeast {i : ℕ | BesselNormOnePairOccursFrom i γ} j := by
+  by_cases hdisc : besselFrameDiscriminant N γ = 0
+  · exact h.isLeast_besselNormOnePairOccursFrom_of_besselFrameDiscriminant_eq_zero hdisc
+  -- Otherwise `j = ϱ + 1`, and pairs from any `i ≤ ϱ` would make the discriminant vanish.
+  have hj := h.lt_iff_besselFrameDiscriminant_ne_zero.2 hdisc
+  have := j.isLt
+  refine ⟨h.normOnePairOccursFrom, fun i hi ↦ not_lt.1 fun hij ↦ hdisc ?_⟩
+  exact BesselNormOnePairOccursFrom.besselFrameDiscriminant_eq_zero hN hi (by omega)
+
+/-- A matrix has at most one cell rank. -/
+theorem unique [IsDomain K] (h : BesselHasCellRank N j γ) {j' : Fin (ϱ + 2)}
+    (h' : BesselHasCellRank N j' γ) : j = j' := by
+  by_cases hdisc : besselFrameDiscriminant N γ = 0
+  · exact Fin.ext
+      ((h.isLeast_besselNormOnePairOccursFrom_of_besselFrameDiscriminant_eq_zero hdisc).unique
+        (h'.isLeast_besselNormOnePairOccursFrom_of_besselFrameDiscriminant_eq_zero hdisc))
+  · have := h.lt_iff_besselFrameDiscriminant_ne_zero.2 hdisc
+    have := h'.lt_iff_besselFrameDiscriminant_ne_zero.2 hdisc
+    omega
+
+end BesselHasCellRank
+
+end Uniqueness
+
+section Inverse
+
+variable {K : Type*} [CommRing K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- For self-adjoint `N`, a cell rank of `γ` is one of `γ'` if `γ' γ = 1` and `J γ' = γᴴ J`. -/
+theorem BesselHasCellRank.of_mul_eq_one {N : K} (hN : star N = N) {j : Fin (ϱ + 2)}
+    {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (h : BesselHasCellRank N j γ)
+    (hγ : γ' * γ = 1) (hJ : splitGram ϱ (middleGram N) * γ' = γᴴ * splitGram ϱ (middleGram N)) :
+    BesselHasCellRank N j γ' where
+  normOnePairOccursFrom := h.normOnePairOccursFrom.of_mul_eq_one hγ
+  frameMinor_ne_zero := by
+    rw [frameMinor_eq_star_of_splitGram_mul_eq (isHermitian_middleGram hN) hJ, star_ne_zero]
+    exact h.frameMinor_ne_zero
+  lt_iff_besselFrameDiscriminant_ne_zero := by
+    rw [besselFrameDiscriminant_eq_of_splitGram_mul_eq hN hJ]
+    exact h.lt_iff_besselFrameDiscriminant_ne_zero
+
+/-- For self-adjoint `N`, an isometry `γ` of the split form `J` of `diag(1_κ, -N)` and its inverse
+have the same cell ranks. -/
+theorem besselHasCellRank_inv_iff {N : K} (hN : star N = N) {j : Fin (ϱ + 2)}
+    {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))} :
+    BesselHasCellRank N j (((γ⁻¹ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
+        GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
+      BesselHasCellRank N j ((γ : GL (BesselIndex ϱ κ) K) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) := by
+  have hJ := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf γ.property
+  have hJ' := mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf γ.property
+  rw [star_eq_conjTranspose] at hJ hJ'
+  simp only [InvMemClass.coe_inv]
+  exact ⟨fun h ↦ h.of_mul_eq_one hN (Units.mul_inv _) hJ',
+    fun h ↦ h.of_mul_eq_one hN (Units.inv_mul _) hJ⟩
+
+end Inverse
 
 end TauCeti

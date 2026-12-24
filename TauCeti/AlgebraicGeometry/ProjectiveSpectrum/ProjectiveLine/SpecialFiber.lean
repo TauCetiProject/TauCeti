@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Infini
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Regular
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Irreducible
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Reduced
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # The special fibre of the projective line over a local ring
@@ -19,8 +20,9 @@ formation of `ℙ¹` commutes with base change. Hence it is integral and, `k` be
 
 Over a discrete valuation ring `R`, `ℙ¹_R` is regular
 (`TauCeti.AlgebraicGeometry.projectiveLine.isRegular`) with all points of codimension at most two
-(`TauCeti.AlgebraicGeometry.projectiveLine.coheight_le_two`), and its special fibre is a single
-reduced component `C ≅ ℙ¹_k`:
+(`TauCeti.AlgebraicGeometry.projectiveLine.coheight_le_two`), its generic point lies outside the
+special fibre (`TauCeti.AlgebraicGeometry.projectiveLine.base_genericPoint_ne_closedPoint`), and
+its special fibre is a single reduced component `C ≅ ℙ¹_k`:
 
 * the component has multiplicity one
   (`TauCeti.AlgebraicGeometry.projectiveLine.specialFiberMultiplicity_eq_one`), and order one at
@@ -38,8 +40,16 @@ reduced component `C ≅ ℙ¹_k`:
 
 Uniqueness of the component is
 `AlgebraicGeometry.Scheme.Hom.subsingleton_toFinset_finite_setOf_base_eq_closedPoint`, applied
-with the irreducibility of the special fibre recorded here. These are the properties of `ℙ¹_R` used
-by the intersection theory of its special fibre and of its blowups at rational points.
+with the irreducibility of the special fibre recorded here, as the instance
+`TauCeti.AlgebraicGeometry.projectiveLine.subsingleton_toFinset_finite_setOf_base_eq_closedPoint`;
+the component itself, as an index of the intersection matrix of the special fibre, is
+`TauCeti.AlgebraicGeometry.projectiveLine.specialFiberComponent`. At the point at infinity of the
+special fibre, the local ring is two-dimensional
+(`TauCeti.AlgebraicGeometry.projectiveLine.ringKrullDim_stalk_infinitySection_closedPoint`) and the
+component has order one (`stalkOrder_specialFiberComponent_infinitySection_closedPoint`, in the
+same namespace).
+These are the properties of `ℙ¹_R` used by the intersection theory of its special fibre and of
+its blowups at rational points.
 
 ## References
 
@@ -129,7 +139,7 @@ variable [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- The generic point of `ℙ¹_R` over a discrete valuation ring lies over the generic point of
 `Spec R`, not over the closed point. -/
-private theorem base_genericPoint_ne_closedPoint :
+theorem base_genericPoint_ne_closedPoint :
     (projectiveLine R ↘ Spec (.of R)) (genericPoint (projectiveLine R)) ≠ closedPoint R :=
   Scheme.Hom.base_genericPoint_ne_closedPoint _ (IsDiscreteValuationRing.not_a_field R)
 
@@ -197,6 +207,40 @@ theorem ringKrullDim_stalk_eq_two {p : projectiveLine R} (hp : IsClosed {p})
     not_isClosed_singleton_of_base_eq_closedPoint R ξ hξ ((h.antisymm hξp).eq ▸ hp)
   rw [ringKrullDim_stalk_eq_coheight, le_antisymm (coheight_le_two R p) h2]
   norm_cast
+
+/-- The point at infinity of the special fibre of `ℙ¹_R` has a two-dimensional local ring. -/
+theorem ringKrullDim_stalk_infinitySection_closedPoint :
+    ringKrullDim ((projectiveLine R).presheaf.stalk (infinitySection R (closedPoint R))) = 2 :=
+  ringKrullDim_stalk_eq_two R (isClosed_singleton_infinitySection_closedPoint R)
+    (section_apply (infinitySection_over R) _)
+
+/-- The special fibre of `ℙ¹_R` has only one component. -/
+instance subsingleton_toFinset_finite_setOf_base_eq_closedPoint :
+    Subsingleton ((projectiveLine R ↘ Spec (.of R)).finite_setOf_base_eq_closedPoint
+      ((projectiveLine R ↘ Spec (.of R)).maximalIdeal_ne_bot_of_base_ne_closedPoint
+        (base_genericPoint_ne_closedPoint R)) (base_genericPoint_ne_closedPoint R)).toFinset :=
+  (projectiveLine R ↘ Spec (.of R)).subsingleton_toFinset_finite_setOf_base_eq_closedPoint
+    (base_genericPoint_ne_closedPoint R)
+
+/-- **The component of the special fibre of `ℙ¹_R`**, the special fibre `ℙ¹_k` itself, as an
+index of the intersection matrix of the special fibre. It is the only one
+(`TauCeti.AlgebraicGeometry.projectiveLine.subsingleton_toFinset_finite_setOf_base_eq_closedPoint`).
+-/
+def specialFiberComponent :
+    ((projectiveLine R ↘ Spec (.of R)).finite_setOf_base_eq_closedPoint
+      ((projectiveLine R ↘ Spec (.of R)).maximalIdeal_ne_bot_of_base_ne_closedPoint
+        (base_genericPoint_ne_closedPoint R)) (base_genericPoint_ne_closedPoint R)).toFinset :=
+  Classical.choice <| Finset.Nonempty.to_subtype <| (Set.Finite.toFinset_nonempty _).mpr <|
+    (projectiveLine R ↘ Spec (.of R)).nonempty_setOf_base_eq_closedPoint
+      (base_genericPoint_ne_closedPoint R)
+
+/-- The component of the special fibre of `ℙ¹_R` has order one at the point at infinity. -/
+theorem stalkOrder_specialFiberComponent_infinitySection_closedPoint :
+    (vanishingIdeal ⟨closure {((specialFiberComponent R : CodimensionOnePoint (projectiveLine R)) :
+      projectiveLine R)}, isClosed_closure⟩).stalkOrder (infinitySection R (closedPoint R)) = 1 :=
+  stalkOrder_vanishingIdeal_closure_eq_one R _
+    ((Set.Finite.mem_toFinset _).mp (specialFiberComponent R).property)
+    (section_apply (infinitySection_over R) _)
 
 end DiscreteValuationRing
 

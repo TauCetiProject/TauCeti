@@ -32,6 +32,9 @@ Vendored from mathlib4 PR
 * `HeckeCosetModule.single_mul_single`: the product of two basis elements.
 * `HeckeCosetModule.mul_apply_eq_sum`: the coefficients of a product, expanded along the support
   of the left factor.
+* `HeckeCosetModule.exists_mul_eq_of_mul_apply_ne_zero`: an element of a double coset in the
+  support of a convolution product is a product of elements of double cosets in the supports of the
+  factors — stated for three subgroups and `mul`.
 * `HeckeCosetModule.mul_single_single_of_mulMap_eq`: when the coset decomposition of `D₁ · D₂`
   multiplies into a single coset `D₃` with multiplicity at most one, `[D₁] · [D₂] = [D₃]` —
   stated for three subgroups and `mul`, so it covers the bimodule case, not only the ring.
@@ -137,6 +140,33 @@ lemma single_mul_single {H : Subgroup G} [IsHeckeTriple Δ H H]
     (D₁ D₂ : HeckeCoset Δ H H) (a b : R) :
     single R D₁ a * single R D₂ b = a • b • structureConstants R H H H D₁.rep D₂.rep :=
   mul_single_single R D₁ D₂ a b
+
+variable {R} in
+/-- **The support of a convolution product.** If the product of `f` and `g` is nonzero at the double
+coset `D`, every element of `D` is a product `x₁ x₂` with `x₁` and `x₂` in double cosets where `f`,
+respectively `g`, is nonzero. For the product `f * g` of the Hecke ring, rewrite with
+`HeckeCosetModule.mul_def` first. -/
+theorem exists_mul_eq_of_mul_apply_ne_zero [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    {f : HeckeCosetModule Δ H₁ H₂ R} {g : HeckeCosetModule Δ H₂ H₃ R} {D : HeckeCoset Δ H₁ H₃}
+    (h : mul R f g D ≠ 0) {x : G} (hx : x ∈ D.toSet) :
+    ∃ (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃), f D₁ ≠ 0 ∧ g D₂ ≠ 0 ∧
+      ∃ x₁ ∈ D₁.toSet, ∃ x₂ ∈ D₂.toSet, x₁ * x₂ = x := by
+  rw [mul_eq_sum, sum_apply, sum_def] at h
+  obtain ⟨D₁, -, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  rw [sum_apply, sum_def] at h
+  obtain ⟨D₂, -, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  simp only [smul_apply, structureConstants_apply] at h
+  have h_mult : multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D.rep : G) ≠ 0 := fun h0 ↦
+    h (by simp [h0])
+  refine ⟨D₁, D₂, left_ne_zero_of_mul h, left_ne_zero_of_mul (right_ne_zero_of_mul h), ?_⟩
+  obtain ⟨y, hy, k, hk, h_rep⟩ := mem_doubleCoset.1 (multiplicity_ne_zero_iff.1 h_mult)
+  rw [HeckeCoset.toSet_eq_doubleCoset_rep] at hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.1 hx
+  refine ⟨a * y, ?_, D₂.rep * (k * b), ?_, by simp only [h_rep, mul_assoc]⟩
+  · rw [HeckeCoset.toSet_eq_doubleCoset_rep]
+    exact (mul_mem_doubleCoset_iff ha).2 hy
+  · rw [HeckeCoset.toSet_eq_doubleCoset_rep]
+    exact (mul_mem_doubleCoset_iff_right (mul_mem hk hb)).2 (mem_doubleCoset_self H₂ H₃ _)
 
 /-- **The single-basis-element product criterion.** If every pair in the coset decomposition of
 `D₁ · D₂` multiplies into the single double coset `D₃`, and `D₃` occurs there with multiplicity

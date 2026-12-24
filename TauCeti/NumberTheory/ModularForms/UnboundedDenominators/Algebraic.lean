@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.CongruenceSpan
+public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.CongruenceSpan.Basic
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation

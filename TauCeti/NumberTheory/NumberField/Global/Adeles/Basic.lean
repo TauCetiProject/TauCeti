@@ -127,6 +127,11 @@ theorem InfiniteAdeleRing.mul_apply (x y : InfiniteAdeleRing K) (w : InfinitePla
     (x * y) w = x w * y w :=
   rfl
 
+/-- The multiplicative identity of the infinite adeles is one at every infinite place. -/
+@[simp]
+theorem InfiniteAdeleRing.one_apply (w : InfinitePlace K) : (1 : InfiniteAdeleRing K) w = 1 :=
+  rfl
+
 /-- A numeral of the infinite adeles is that numeral at every infinite place: the ring structure
 of `InfiniteAdeleRing K` is that of the product of the completions. -/
 @[simp]

@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.Divisible.Basic
 public import Mathlib.GroupTheory.Torsion
 
-import Mathlib.Data.Nat.Factorization.Induction
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Torsion subgroups of divisible abelian groups
@@ -20,12 +20,38 @@ group. This allows all natural indices, including zero and composite indices.
 ## Main results
 
 * `TauCeti.AddCommGroup.isDivisible_torsion`: the torsion subgroup is divisible.
-* `TauCeti.AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul`: surjectivity
-  at the prime divisors of `p` suffices for divisibility of the `p`-primary component.
+* `TauCeti.CommGroup.isRootable_primaryComponent_of_surjective_prime_pow`,
+  `TauCeti.AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul`: surjectivity
+  at the prime divisors of `p` suffices for rootability (divisibility) of the `p`-primary
+  component.
 * `TauCeti.AddCommGroup.isDivisible_primaryComponent`: every primary component is divisible.
 -/
 
 public section
+
+namespace TauCeti.CommGroup
+
+/-- The `p`-primary component is rootable if raising to the power of every prime divisor of `p`
+is surjective on the ambient group. -/
+@[to_additive TauCeti.AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul
+/-- The `p`-primary component is divisible if multiplication by every prime divisor of `p` is
+surjective on the ambient group. -/]
+theorem isRootable_primaryComponent_of_surjective_prime_pow {G : Type*} [CommGroup G]
+    (p : ℕ) (h : ∀ q : ℕ, q.Prime → q ∣ p → Function.Surjective (fun x : G ↦ x ^ q)) :
+    (_root_.CommGroup.primaryComponent G p).IsRootable := by
+  refine Subgroup.isRootable_def.2 fun _ hm ↦
+    exists_mem_pow_eq_of_forall_prime (fun q hq x hx ↦ ?_) (Nat.pos_of_ne_zero hm)
+  obtain ⟨k, hk⟩ := _root_.CommGroup.mem_primaryComponent.1 hx
+  by_cases hqp : q ∣ p
+  · obtain ⟨y, rfl⟩ := h q hq hqp x
+    obtain ⟨a, rfl⟩ := hqp
+    refine ⟨y, _root_.CommGroup.mem_primaryComponent.2 ⟨k + 1, ?_⟩, rfl⟩
+    have hexp : (q * a) ^ (k + 1) = q * (q * a) ^ k * a := by ring
+    rw [hexp, pow_mul, pow_mul, hk, one_pow]
+  · obtain ⟨n, hn⟩ := exists_pow_pow_eq_of_coprime hk ((hq.coprime_iff_not_dvd.2 hqp).pow_right k)
+    exact ⟨x ^ n, Subgroup.pow_mem _ hx n, hn⟩
+
+end TauCeti.CommGroup
 
 namespace TauCeti.AddCommGroup
 
@@ -42,41 +68,6 @@ theorem isDivisible_torsion {A : Type*} [AddCommGroup A] [IsDivisibleBy A ℕ] :
     rw [hy]
     exact (mem_torsion x).mp hx
   exact hyfin.of_nsmul hn
-
-/-- The `p`-primary component is divisible if multiplication by every prime divisor of `p`
-is surjective on the ambient group. -/
-theorem isDivisible_primaryComponent_of_surjective_prime_nsmul {A : Type*} [AddCommGroup A]
-    (p : ℕ) (h : ∀ q : ℕ, q.Prime → q ∣ p → Function.Surjective (fun x : A ↦ q • x)) :
-    (primaryComponent A p).IsDivisible := by
-  rw [isDivisible_def]
-  have prime_root (q : ℕ) (hq : q.Prime) (x : A) (hx : x ∈ primaryComponent A p) :
-      ∃ y ∈ primaryComponent A p, q • y = x := by
-    obtain ⟨k, hk⟩ := mem_primaryComponent.mp hx
-    by_cases hqp : q ∣ p
-    · obtain ⟨y, hy⟩ : ∃ y : A, q • y = x := h q hq hqp x
-      obtain ⟨a, ha⟩ := hqp
-      refine ⟨y, mem_primaryComponent.mpr ⟨k + 1, ?_⟩, hy⟩
-      have hcoeff : p ^ (k + 1) = a * (p ^ k * q) := by
-        calc
-          p ^ (k + 1) = p ^ k * p := pow_succ p k
-          _ = a * (p ^ k * q) := by
-            rw [ha]
-            ac_rfl
-      rw [hcoeff, mul_smul, mul_smul, hy, hk, smul_zero]
-    · have hcop : q.Coprime (addOrderOf x) :=
-        ((hq.coprime_iff_not_dvd.mpr hqp).pow_right k).of_dvd_right
-          (addOrderOf_dvd_of_nsmul_eq_zero hk)
-      obtain ⟨a, ha⟩ := exists_nsmul_eq_self_of_coprime hcop
-      exact ⟨a • x, nsmul_mem hx a, (smul_comm q a x).trans ha⟩
-  intro n
-  induction n using induction_on_primes with
-  | zero => simp
-  | one => intro _ x hx; exact ⟨x, hx, one_smul _ _⟩
-  | prime_mul q n hq ih =>
-    intro hn x hx
-    obtain ⟨y, hy, hyx⟩ := prime_root q hq x hx
-    obtain ⟨z, hz, hzy⟩ := ih (fun h ↦ hn (by simp [h])) y hy
-    exact ⟨z, hz, by rw [mul_smul, hzy, hyx]⟩
 
 /-- Every primary component of a divisible abelian group is divisible. -/
 theorem isDivisible_primaryComponent {A : Type*} [AddCommGroup A] [IsDivisibleBy A ℕ]

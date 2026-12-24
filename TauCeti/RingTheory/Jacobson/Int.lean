@@ -18,7 +18,9 @@ import TauCeti.RingTheory.Jacobson.FiniteType
 
 The integers are a Jacobson ring (`Int.instIsJacobsonRing`). Consequently, maximal ideals of
 finitely generated algebras over the integers have finite residue fields, and so contain a prime
-number.
+number. An integer that is not nilpotent in such an algebra is nonzero in some residue field, so
+the algebra has residue fields of a characteristic different from any given prime that is not
+nilpotent in it (`Ideal.exists_isMaximal_charP_quotient_ne_of_finiteType_int`).
 -/
 
 public section
@@ -37,12 +39,29 @@ theorem Ideal.finite_quotient_of_isMaximal_of_finiteType_int {A : Type*} [CommRi
   have : Module.Finite (ℤ ⧸ P.under ℤ) (A ⧸ P) := .of_restrictScalars_finite ℤ _ _
   exact Module.finite_of_finite (ℤ ⧸ P.under ℤ)
 
+/-- The residue field at a maximal ideal of a finite-type `ℤ`-algebra has prime characteristic. -/
+theorem Ideal.exists_prime_charP_quotient_of_isMaximal_of_finiteType_int {A : Type*} [CommRing A]
+    [Algebra ℤ A] [Algebra.FiniteType ℤ A] (P : Ideal A) [P.IsMaximal] :
+    ∃ p : ℕ, p.Prime ∧ CharP (A ⧸ P) p := by
+  have := P.finite_quotient_of_isMaximal_of_finiteType_int
+  exact ⟨ringChar (A ⧸ P), CharP.char_is_prime (A ⧸ P) _, inferInstance⟩
+
 /-- Every maximal ideal of a finite-type `ℤ`-algebra contains a prime number. -/
 theorem Ideal.exists_prime_natCast_mem_of_isMaximal_of_finiteType_int {A : Type*} [CommRing A]
     [Algebra ℤ A] [Algebra.FiniteType ℤ A] (P : Ideal A) [P.IsMaximal] :
     ∃ p : ℕ, p.Prime ∧ (p : A) ∈ P := by
-  -- The residue field is finite, so its characteristic is a prime number.
-  have := P.finite_quotient_of_isMaximal_of_finiteType_int
-  have hp := CharP.char_ne_zero_of_finite (A ⧸ P) (ringChar (A ⧸ P))
-  exact ⟨ringChar (A ⧸ P), (CharP.char_is_prime_or_zero (A ⧸ P) _).resolve_right hp,
-    Ideal.natCast_mem_of_charP_quotient _ P⟩
+  obtain ⟨p, hp, _⟩ := P.exists_prime_charP_quotient_of_isMaximal_of_finiteType_int
+  exact ⟨p, hp, Ideal.natCast_mem_of_charP_quotient _ P⟩
+
+/-- If a natural number `n` is not nilpotent in a finite-type `ℤ`-algebra, then the algebra has a
+residue field whose characteristic is a prime different from `n`. -/
+theorem Ideal.exists_isMaximal_charP_quotient_ne_of_finiteType_int {A : Type*} [CommRing A]
+    [Algebra ℤ A] [Algebra.FiniteType ℤ A] {n : ℕ} (hn : ¬ IsNilpotent (n : A)) :
+    ∃ (P : Ideal A) (p : ℕ), P.IsMaximal ∧ p.Prime ∧ CharP (A ⧸ P) p ∧ p ≠ n := by
+  have : IsJacobsonRing A := isJacobsonRing_of_finiteType (A := ℤ)
+  have hn' : (n : A) ∉ (⊥ : Ideal A).radical := by
+    simpa only [Ideal.mem_radical_iff, Ideal.mem_bot, IsNilpotent] using hn
+  obtain ⟨P, ⟨-, hP⟩, hnP⟩ := Ideal.eq_jacobson_iff_notMem.mp
+    (IsJacobsonRing.out ‹_› (Ideal.radical_isRadical ⊥)) _ hn'
+  obtain ⟨p, hp, _⟩ := P.exists_prime_charP_quotient_of_isMaximal_of_finiteType_int
+  exact ⟨P, p, hP, hp, inferInstance, fun h ↦ hnP (h ▸ Ideal.natCast_mem_of_charP_quotient p P)⟩
