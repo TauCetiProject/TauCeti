@@ -9,7 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.FiberFunctor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.FiberFunctor
 public import TauCeti.Algebra.Coalgebra.Subcomodule.ResolutionProperty
 
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
+import TauCeti.Algebra.Coalgebra.Comodule.Regular
+import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
 # Tannakian reconstruction from finite projective comodules
