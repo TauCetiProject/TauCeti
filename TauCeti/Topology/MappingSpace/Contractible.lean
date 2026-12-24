@@ -9,7 +9,6 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.MappingSpace.Evaluation
 import TauCeti.Topology.Homotopy.Contractible
-import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 
 /-!
 # Mapping spaces out of a contractible space
@@ -49,13 +48,13 @@ def mappingSpaceEvalHomotopyEquiv (v : K) : ContinuousMap.HomotopyEquiv C(K, X) 
   right_inv := by rw [mappingSpaceEval_comp_const']
 
 @[simp]
-lemma mappingSpaceEvalHomotopyEquiv_toFun (v : K) :
-    (mappingSpaceEvalHomotopyEquiv (X := X) v).toFun = mappingSpaceEval v :=
-  (rfl)
+lemma mappingSpaceEvalHomotopyEquiv_apply (v : K) (f : C(K, X)) :
+    mappingSpaceEvalHomotopyEquiv v f = f v :=
+  mappingSpaceEval_apply v f
 
 @[simp]
-lemma mappingSpaceEvalHomotopyEquiv_invFun (v : K) :
-    (mappingSpaceEvalHomotopyEquiv (X := X) v).invFun = ContinuousMap.const' :=
+lemma mappingSpaceEvalHomotopyEquiv_symm_apply (v : K) (x : X) :
+    (mappingSpaceEvalHomotopyEquiv v).symm x = ContinuousMap.const K x :=
   (rfl)
 
 /-- Evaluation `C(K, X) → X` at a point of a contractible locally compact space `K` is a weak

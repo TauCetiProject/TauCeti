@@ -84,6 +84,12 @@ def simplexLiftsMap {m n : SimplexCategoryᵒᵖ} (α : m ⟶ n) :
       (p.liftPrecomp (SimplexCategory.toTop.map α.unop) (TopCat.simplexMap σ)
         (TopCat.simplexMap_map α σ).symm).hom.continuous⟩
 
+/-- A reindexed lift is a lift of the reindexed simplex. -/
+@[simp]
+lemma fst_simplexLiftsMap_apply {m n : SimplexCategoryᵒᵖ} (α : m ⟶ n) (x : p.simplexLiftsObj m) :
+    (p.simplexLiftsMap α x).1 = (TopCat.toSSet.obj B).map α x.1 :=
+  (rfl)
+
 /-- The map underlying a reindexed lift is the composite of the lift with the reindexing map of
 topological simplices. -/
 @[simp]
@@ -101,18 +107,15 @@ the disjoint union, over the singular `n`-simplices `σ` of `B`, of the spaces o
 def simplexLifts : SimplicialObject TopCat.{u} where
   obj := p.simplexLiftsObj
   map := p.simplexLiftsMap
-  map_id n := TopCat.ext fun x ↦ simplexLifts_ext <| (p.coe_simplexLiftsMap_apply (𝟙 n) x).trans <|
-    congrArg (fun f ↦ ContinuousMap.comp
-      (x.2.val : C(SimplexCategory.toTop.{u}.obj n.unop, E)) (TopCat.Hom.hom f))
-      (SimplexCategory.toTop.{u}.map_id n.unop)
-  map_comp {l m _} α β := TopCat.ext fun x ↦ simplexLifts_ext <|
-    (p.coe_simplexLiftsMap_apply (α ≫ β) x).trans <|
-      (congrArg (fun f ↦ ContinuousMap.comp
-        (x.2.val : C(SimplexCategory.toTop.{u}.obj l.unop, E)) (TopCat.Hom.hom f))
-        (SimplexCategory.toTop.{u}.map_comp β.unop α.unop)).trans <|
-      ((p.coe_simplexLiftsMap_apply β (p.simplexLiftsMap α x)).trans <|
-        congrArg (fun f : C(SimplexCategory.toTop.{u}.obj m.unop, E) ↦
-          f.comp (SimplexCategory.toTop.map β.unop).hom) (p.coe_simplexLiftsMap_apply α x)).symm
+  map_id n := TopCat.ext fun x ↦ simplexLifts_ext <| by
+    rw [coe_simplexLiftsMap_apply]
+    simp only [unop_id, CategoryTheory.Functor.map_id, TopCat.hom_id, ContinuousMap.id_apply]
+    exact ContinuousMap.comp_id _
+  map_comp {l m _} α β := TopCat.ext fun x ↦ simplexLifts_ext <| by
+    rw [ConcreteCategory.comp_apply, coe_simplexLiftsMap_apply, coe_simplexLiftsMap_apply,
+      coe_simplexLiftsMap_apply]
+    simp only [unop_comp, CategoryTheory.Functor.map_comp, TopCat.hom_comp]
+    exact (ContinuousMap.comp_assoc _ _ _).symm
 
 /-- The inclusion of the space of lifts of a singular simplex `σ` into the simplicial space of lifts
 of singular simplices. -/

@@ -11,7 +11,7 @@ public import TauCeti.Topology.Category.TopCat.Pullback
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.Homotopy.SerreFibration.Basic
 public import TauCeti.Topology.MappingSpace.Evaluation
-import TauCeti.Geometry.Convex.ConvexSpace.Cube
+import TauCeti.Topology.Homotopy.SerreFibration.Simplex
 import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 import TauCeti.Topology.MappingSpace.Contractible
 
@@ -24,22 +24,24 @@ space of lifts of `g` along `p`, that is, of sections of the base change of `p` 
 
 When `K` is locally compact, currying shows that postcomposition with `p` has the homotopy lifting
 property with respect to `A` as soon as `p` has it with respect to `A × K`
-(`TauCeti.HasHomotopyLiftingProperty.postcomp`). A product of a cube with a simplex is a retract
-of a cube, so if `p` is a Serre fibration, postcomposition with `p` is a Serre fibration on the
-mapping spaces out of every topological simplex
-(`TauCeti.TopCat.mem_serreFibrations_mappingSpace_map`).
+(`TauCeti.HasHomotopyLiftingProperty.postcomp`). A Serre fibration has the homotopy lifting
+property with respect to the product of a cube with a simplex
+(`TauCeti.TopCat.hasHomotopyLiftingProperty_cube_prod_stdSimplex`), so if `p` is a Serre
+fibration, postcomposition with `p` is a Serre fibration on the mapping spaces out of every
+topological simplex (`TauCeti.TopCat.mem_serreFibrations_mappingSpace_map`).
 
 Evaluation at a point `v` of `K` maps the space of lifts of `g` to the fibre of `p` over `g v`
 (`TopCat.Hom.liftEval`). It is the map on fibres of a map of fibrations, evaluation
 `C(K, E) ⟶ E` over evaluation `C(K, B) ⟶ B` (`TopCat.Hom.commSq_mappingSpaceEval`). When `K` is
 contractible and locally compact, both evaluations are homotopy equivalences
-(`TauCeti.isWeakHomotopyEquivalence_mappingSpaceEval`). So for a singular simplex `g` of the base of
+(`TauCeti.mappingSpaceEvalHomotopyEquiv`). So for a singular simplex `g` of the base of
 a Serre fibration, the space of lifts of `g` is weakly equivalent, by evaluation at any point of the
 simplex, to the fibre over the image of that point
 (`TauCeti.TopCat.isWeakHomotopyEquivalence_liftEval`). The evaluations at two different points are
 compared in the base change `{(k, e) | g k = p e}` of `p` along `g`, where they are homotopic
 through the evaluations at the points of a path in `K` (`TopCat.Hom.liftEvalHomotopy`). Lifts can
-also be restricted along a map into `K` (`TopCat.Hom.liftPrecomp`).
+also be restricted along a map into `K` (`TopCat.Hom.liftPrecomp`), functorially
+(`TopCat.Hom.liftPrecomp_id`, `TopCat.Hom.liftPrecomp_comp_liftPrecomp`).
 
 ## References
 
@@ -53,55 +55,15 @@ public section
 
 noncomputable section
 
-open CategoryTheory Convexity
+open CategoryTheory
 
 universe u
 
-/-! ### Homotopy lifting for mapping spaces -/
+/-! ### Mapping spaces of a Serre fibration out of a simplex -/
 
-namespace TauCeti
-
-variable {E B K A : Type*} [TopologicalSpace E] [TopologicalSpace B] [TopologicalSpace K]
-  [TopologicalSpace A]
-
-/-- **The homotopy lifting property for mapping spaces.** If `p` has the homotopy lifting property
-with respect to `A × K` and `K` is locally compact, then postcomposition with `p`, from `C(K, E)` to
-`C(K, B)`, has the homotopy lifting property with respect to `A`. -/
-theorem HasHomotopyLiftingProperty.postcomp [LocallyCompactSpace K] {p : C(E, B)}
-    (h : HasHomotopyLiftingProperty p (A × K)) :
-    HasHomotopyLiftingProperty (p.comp : C(K, E) → C(K, B)) A := by
-  intro f H hH
-  obtain ⟨G, hG, hG₀⟩ := h f.uncurry
-    (H.uncurry.comp ⟨fun x : unitInterval × A × K ↦ ((x.1, x.2.1), x.2.2), by fun_prop⟩)
-    fun a ↦ DFunLike.congr_fun (hH a.1) a.2
-  refine ⟨(G.comp ⟨fun x : (unitInterval × A) × K ↦ (x.1.1, x.1.2, x.2), by fun_prop⟩).curry,
-    funext fun x ↦ ContinuousMap.ext fun k ↦ congrFun hG (x.1, x.2, k),
-    fun a ↦ ContinuousMap.ext fun k ↦ hG₀ (a, k)⟩
-
-namespace TopCat
+namespace TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B}
-
-/-- A Serre fibration has the homotopy lifting property with respect to the product of a cube and a
-finite simplex, which is a retract of a cube. -/
-theorem hasHomotopyLiftingProperty_cube_prod_stdSimplex (hp : serreFibrations p) (n : ℕ)
-    (ι : Type*) [Finite ι] :
-    HasHomotopyLiftingProperty p ((Fin n → unitInterval) × StdSimplex ℝ ι) := by
-  cases isEmpty_or_nonempty ι with
-  | inl h =>
-    intro f H _
-    exact ⟨f.comp ContinuousMap.snd, funext fun z ↦ (not_nonempty_iff.mpr h z.2.2.nonempty).elim,
-      fun _ ↦ rfl⟩
-  | inr h =>
-    obtain ⟨a⟩ := h
-    let := Fintype.ofFinite ι
-    have hc := (mem_serreFibrations_iff_cube.1 hp (Fintype.card (Fin n ⊕ ι))).of_homeomorph
-      ((Homeomorph.sumArrowHomeomorphProdArrow (ι := Fin n) (ι' := ι)
-        (X := unitInterval)).symm.trans
-        (Homeomorph.piCongrLeft (Y := fun _ ↦ unitInterval) (Fintype.equivFin (Fin n ⊕ ι))))
-    exact hc.of_retract ((ContinuousMap.id _).prodMap StdSimplex.cubeCoordinates)
-      ((ContinuousMap.id _).prodMap (StdSimplex.cubeRetraction a))
-      fun x ↦ Prod.ext rfl (StdSimplex.cubeRetraction_cubeCoordinates a x.2)
 
 /-- **Mapping spaces out of a simplex preserve Serre fibrations.** For a Serre fibration `p : E ⟶ B`
 and a topological simplex `Δⁿ`, postcomposition with `p` is a Serre fibration
@@ -112,9 +74,7 @@ theorem mem_serreFibrations_mappingSpace_map (hp : serreFibrations p) (n : Simpl
     ((hasHomotopyLiftingProperty_cube_prod_stdSimplex hp m (Fin (n.len + 1))).of_homeomorph
       ((Homeomorph.refl _).prodCongr Homeomorph.ulift)).postcomp
 
-end TopCat
-
-end TauCeti
+end TauCeti.TopCat
 
 /-! ### Evaluation of lifts -/
 
@@ -123,6 +83,13 @@ namespace TopCat.Hom
 open TauCeti
 
 variable {E B K : TopCat.{u}} (p : E ⟶ B)
+
+/-- A point of the fibre over `g` of postcomposition with `p`, on mapping spaces out of `K`, is a
+lift of `g` along `p`. -/
+@[simp]
+lemma hom_comp_coe_mappingSpace_fiber {g : C(K, B)} (w : ((mappingSpace K).map p).fiber g) :
+    p.hom.comp (w.val : C(K, E)) = g :=
+  (mappingSpace_map_hom_apply K p w.val).symm.trans (apply_coe_fiber ((mappingSpace K).map p) g w)
 
 /-- Evaluation at a point `v` of `K` is a map from postcomposition with `p`, on mapping spaces out
 of `K`, to `p`. -/
@@ -139,7 +106,7 @@ value at `v`, a point of the fibre of `p` over `g v`. The space of lifts of `g` 
 def liftEval (g : C(K, B)) {v : K} {b : B} (h : g v = b) :
     ((mappingSpace K).map p).fiber g ⟶ p.fiber b :=
   TopCat.ofHom ⟨fun w ↦ ⟨DFunLike.coe (F := C(K, E)) w.val v,
-    (DFunLike.congr_fun (show p.hom.comp w.val = g from w.property) v).trans h⟩,
+    (DFunLike.congr_fun (p.hom_comp_coe_mappingSpace_fiber w) v).trans h⟩,
     ((continuous_eval_const (F := C(K, E)) v).comp continuous_subtypeVal).subtype_mk _⟩
 
 @[simp]
@@ -163,7 +130,7 @@ def liftPrecomp {K' : TopCat.{u}} (φ : K' ⟶ K) (g : C(K, B)) {g' : C(K', B)}
     ((mappingSpace K).map p).fiber g ⟶ ((mappingSpace K').map p).fiber g' :=
   TopCat.ofHom ⟨fun w ↦ ⟨ContinuousMap.comp (w.val : C(K, E)) φ.hom,
     (congrArg (fun f : C(K, B) ↦ f.comp φ.hom)
-      (show p.hom.comp w.val = g from w.property)).trans h⟩,
+      (p.hom_comp_coe_mappingSpace_fiber w)).trans h⟩,
     ((ContinuousMap.continuous_precomp (Z := E) φ.hom).comp continuous_subtypeVal).subtype_mk _⟩
 
 @[simp]
@@ -172,9 +139,24 @@ lemma coe_liftPrecomp_apply {K' : TopCat.{u}} (φ : K' ⟶ K) (g : C(K, B)) {g' 
     (p.liftPrecomp φ g h w).val = ContinuousMap.comp (w.val : C(K, E)) φ.hom :=
   (rfl)
 
+/-- Restriction of lifts along the identity is the identity. -/
+@[simp]
+lemma liftPrecomp_id (g : C(K, B)) (h : g.comp (𝟙 K : K ⟶ K).hom = g) :
+    p.liftPrecomp (𝟙 K) g h = 𝟙 _ :=
+  (rfl)
+
+/-- Restricting lifts along `φ` and then along `ψ` is restricting them along `ψ ≫ φ`. -/
+@[reassoc (attr := simp)]
+lemma liftPrecomp_comp_liftPrecomp {K' K'' : TopCat.{u}} (φ : K' ⟶ K) (ψ : K'' ⟶ K')
+    (g : C(K, B)) {g' : C(K', B)} {g'' : C(K'', B)} (h : g.comp φ.hom = g')
+    (h' : g'.comp ψ.hom = g'') :
+    p.liftPrecomp φ g h ≫ p.liftPrecomp ψ g' h' =
+      p.liftPrecomp (ψ ≫ φ) g (by rw [TopCat.hom_comp, ← ContinuousMap.comp_assoc, h, h']) :=
+  (rfl)
+
 /-- Evaluating the restriction of a lift along `φ` at a point is evaluating the lift at the image
 of the point under `φ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma liftPrecomp_comp_liftEval {K' : TopCat.{u}} (φ : K' ⟶ K) (g : C(K, B)) {g' : C(K', B)}
     (h : g.comp φ.hom = g') {v : K'} {b : B} (h' : g' v = b) :
     p.liftPrecomp φ g h ≫ p.liftEval g' h' =
@@ -190,7 +172,7 @@ def liftEvalHomotopy [LocallyCompactSpace K] (g : C(K, B)) {v₀ v₁ : K} (γ :
     TopCat.Homotopy (p.liftEval g h₀ ≫ p.pullbackFiberι (TopCat.ofHom g) h₀)
       (p.liftEval g h₁ ≫ p.pullbackFiberι (TopCat.ofHom g) h₁) where
   toFun x := ⟨(γ x.1, DFunLike.coe (F := C(K, E)) x.2.val (γ x.1)),
-    (DFunLike.congr_fun (show p.hom.comp x.2.val = g from x.2.property) (γ x.1)).symm⟩
+    (DFunLike.congr_fun (p.hom_comp_coe_mappingSpace_fiber x.2) (γ x.1)).symm⟩
   continuous_toFun := by
     have hval : Continuous fun w : ((mappingSpace K).map p).fiber g ↦ w.val :=
       continuous_subtypeVal

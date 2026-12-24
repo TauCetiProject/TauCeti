@@ -89,7 +89,7 @@ theorem isIso_singularCohomologyMap_liftEval (h : g v = b) :
 /-- **Evaluations at two points differ by transport.** Transport along `g : Δⁿ → B` from the fibre
 over `g v₀` to the fibre over `g v₁`, followed by restriction along evaluation of lifts at `v₁`, is
 restriction along evaluation of lifts at `v₀`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem pullbackFiberCohomologyTransport_comp_singularCohomologyMap_liftEval
     (h₀ : g v₀ = b₀) (h₁ : g v₁ = b₁) :
     pullbackFiberCohomologyTransport hp R k M q (_root_.TopCat.ofHom g) h₀ h₁ ≫
@@ -126,10 +126,11 @@ lemma initialVertexRestriction_eq {n : SimplexCategoryᵒᵖ} (σ : (TopCat.toSS
   (rfl)
 
 instance isIso_initialVertexRestriction {n : SimplexCategoryᵒᵖ}
-    (σ : (TopCat.toSSet.obj B).obj n) : IsIso (initialVertexRestriction hp R k M q σ) :=
+    (σ : (TopCat.toSSet.obj B).obj n) : IsIso (initialVertexRestriction hp R k M q σ) := by
   have := isIso_singularCohomologyMap_liftEval hp R k M q (simplexMap σ)
     (v := SimplexCategory.toTopInitialVertex n.unop) rfl
-  inferInstanceAs (IsIso (_ ≫ _))
+  rw [initialVertexRestriction_eq]
+  infer_instance
 
 /-- **Restriction to the lifts of a simplex is compatible with reindexing.** For a reindexing `α` of
 a singular simplex `σ`, transport in the local system of fibre cohomology from the initial vertex of
@@ -170,8 +171,13 @@ theorem map_inv_vertexTransport_comp_initialVertexRestriction {m n : SimplexCate
 variable (p) in
 /-- The cohomology in degree `q` of the simplicial space of lifts of singular simplices along
 `p : E ⟶ B`, as a cosimplicial module. -/
-abbrev simplexLiftsCohomology : CosimplicialObject (ModuleCat.{u} k) :=
-  p.simplexLifts.rightOp ⋙ singularCohomologyFunctor R k M q
+abbrev simplexLiftsCohomology : CosimplicialObject (ModuleCat.{u} k) where
+  obj n := (p.simplexLifts.obj (op n)).singularCohomology R k M q
+  map α := _root_.TopCat.singularCohomologyMap (p.simplexLifts.map α.op) q
+  map_id n := by
+    rw [op_id, CategoryTheory.Functor.map_id, _root_.TopCat.singularCohomologyMap_id]
+  map_comp α β := by
+    rw [op_comp, CategoryTheory.Functor.map_comp, _root_.TopCat.singularCohomologyMap_comp]
 
 variable (p) in
 /-- In each degree, the cohomology of the simplicial space of lifts is the product, over the
@@ -183,59 +189,77 @@ def isLimitFanSimplexLiftsCohomology (n : SimplexCategory) :
   isLimitFanSingularCohomology (fun σ : (TopCat.toSSet.obj B).obj (op n) ↦ p.liftsOfSimplex σ)
     (ModuleCat.{u} A) R k M q
 
+variable {R k M q} in
+/-- Two maps into the cohomology of the simplicial space of lifts in degree `n` are equal if their
+restrictions to the lifts of every singular `n`-simplex of the base are equal. -/
+lemma simplexLiftsCohomology_hom_ext {n : SimplexCategory} {X : ModuleCat.{u} k}
+    {f g : X ⟶ (simplexLiftsCohomology p R k M q).obj n}
+    (h : ∀ σ : (TopCat.toSSet.obj B).obj (op n),
+      f ≫ _root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q =
+        g ≫ _root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q) : f = g :=
+  Fan.IsLimit.hom_ext (isLimitFanSimplexLiftsCohomology p R k M q n) f g h
+
+/-- In degree `n`, the map sending an `n`-cochain `c` of the base with values in the local system of
+fibre cohomology to the class on the space of lifts of singular `n`-simplices which restricts, on
+the lifts of a singular simplex `σ`, to the pullback of `c σ` along evaluation at the initial
+vertex. -/
+def cochainsToSimplexLiftsCohomologyApp (n : SimplexCategory) :
+    (cochains (serreFiberCohomologyLocalSystem hp R k M q)).obj n ⟶
+      (simplexLiftsCohomology p R k M q).obj n :=
+  Fan.IsLimit.lift (isLimitFanSimplexLiftsCohomology p R k M q n) fun σ ↦
+    ModuleCat.ofHom (cochainsEval _ σ) ≫ initialVertexRestriction hp R k M q σ
+
+/-- On the lifts of a singular simplex `σ`, the class of a cochain is the pullback of its value at
+`σ` along evaluation at the initial vertex. -/
+@[reassoc (attr := simp)]
+theorem cochainsToSimplexLiftsCohomologyApp_comp {n : SimplexCategory}
+    (σ : (TopCat.toSSet.obj B).obj (op n)) :
+    cochainsToSimplexLiftsCohomologyApp hp R k M q n ≫
+        _root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q =
+      ModuleCat.ofHom (cochainsEval _ σ) ≫ initialVertexRestriction hp R k M q σ :=
+  Fan.IsLimit.fac (isLimitFanSimplexLiftsCohomology p R k M q n) _ σ
+
 /-- **Cochains with values in the cohomology of the fibres, and the cohomology of lifts.** The map
 of cosimplicial modules sending a cochain `c` of the base with values in the local system of fibre
 cohomology to the class on the simplicial space of lifts which restricts, on the lifts of a singular
 simplex `σ`, to the pullback of `c σ` along evaluation at the initial vertex. -/
 def cochainsToSimplexLiftsCohomology :
     cochains (serreFiberCohomologyLocalSystem hp R k M q) ⟶ simplexLiftsCohomology p R k M q where
-  app n := Fan.IsLimit.lift (isLimitFanSimplexLiftsCohomology p R k M q n) fun σ ↦
-    ModuleCat.ofHom (cochainsEval _ σ) ≫ initialVertexRestriction hp R k M q σ
+  app := cochainsToSimplexLiftsCohomologyApp hp R k M q
   naturality m n α := by
-    refine Fan.IsLimit.hom_ext (isLimitFanSimplexLiftsCohomology p R k M q n) _ _ fun σ ↦ ?_
+    refine simplexLiftsCohomology_hom_ext fun σ ↦ ?_
     have h₁ : (cochains (serreFiberCohomologyLocalSystem hp R k M q)).map α ≫
           ModuleCat.ofHom (cochainsEval _ σ) =
         ModuleCat.ofHom (cochainsEval _ ((TopCat.toSSet.obj B).map α.op σ)) ≫
           (serreFiberCohomologyLocalSystem hp R k M q).map (inv (vertexTransport α.op σ)) := by
       ext c
       exact cochains_map_eval _ α c σ
-    have h₂ : (simplexLiftsCohomology p R k M q).map α ≫
-          _root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q =
-        _root_.TopCat.singularCohomologyMap (p.simplexLiftsι ((TopCat.toSSet.obj B).map α.op σ)) q ≫
-          _root_.TopCat.singularCohomologyMap (p.liftPrecomp (SimplexCategory.toTop.map α)
-            (simplexMap σ) (simplexMap_map α.op σ).symm) q := by
-      rw [← _root_.TopCat.singularCohomologyMap_comp]
-      exact (_root_.TopCat.singularCohomologyMap_comp _ _ q).symm.trans
-        (congrArg (_root_.TopCat.singularCohomologyMap · q) (p.simplexLiftsι_comp_map α.op σ))
-    -- The projections of the fan are the restrictions `singularCohomologyMap (p.simplexLiftsι σ) q`
-    -- by definition, not syntactically, so the two sides are compared by explicit equalities.
-    refine (Category.assoc _ _ _).trans ?_
-    refine (congrArg (_ ≫ ·) (Fan.IsLimit.fac
-      (isLimitFanSimplexLiftsCohomology p R k M q n) _ σ)).trans ?_
-    refine Eq.trans ?_ ((congrArg (_ ≫ ·) h₂).symm.trans (Category.assoc _ _ _).symm)
-    rw [reassoc_of% h₁, map_inv_vertexTransport_comp_initialVertexRestriction]
-    exact ((Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) (Fan.IsLimit.fac
-      (isLimitFanSimplexLiftsCohomology p R k M q m) _ _)).trans (Category.assoc _ _ _)).symm
+    rw [Category.assoc, Category.assoc, ← _root_.TopCat.singularCohomologyMap_comp,
+      p.simplexLiftsι_comp_map, _root_.TopCat.singularCohomologyMap_comp,
+      cochainsToSimplexLiftsCohomologyApp_comp, cochainsToSimplexLiftsCohomologyApp_comp_assoc,
+      reassoc_of% h₁, map_inv_vertexTransport_comp_initialVertexRestriction]
 
-/-- On the lifts of a singular simplex `σ`, the class of a cochain is the pullback of its value at
-`σ` along evaluation at the initial vertex. -/
-@[simp, reassoc]
-theorem cochainsToSimplexLiftsCohomology_app_comp {n : SimplexCategory}
-    (σ : (TopCat.toSSet.obj B).obj (op n)) :
-    (cochainsToSimplexLiftsCohomology hp R k M q).app n ≫
-        _root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q =
-      ModuleCat.ofHom (cochainsEval _ σ) ≫ initialVertexRestriction hp R k M q σ :=
-  Fan.IsLimit.fac (isLimitFanSimplexLiftsCohomology p R k M q n) _ σ
+/-- The component in degree `n` of the map of cosimplicial modules
+`TauCeti.TopCat.cochainsToSimplexLiftsCohomology`. -/
+@[simp]
+lemma cochainsToSimplexLiftsCohomology_app (n : SimplexCategory) :
+    (cochainsToSimplexLiftsCohomology hp R k M q).app n =
+      cochainsToSimplexLiftsCohomologyApp hp R k M q n :=
+  (rfl)
 
+/-- **The cohomology of the lifts computes cochains with values in the cohomology of the fibres.**
+For a Serre fibration `p`, the map from the cosimplicial module of cochains of `B` with values in
+the local system `b ↦ H^q(p⁻¹(b); M)` to the cosimplicial module `s ↦ H^q(simplexLifts p s; M)` is
+an isomorphism. -/
 instance isIso_cochainsToSimplexLiftsCohomology :
     IsIso (cochainsToSimplexLiftsCohomology hp R k M q) := by
   have (n : SimplexCategory) : IsIso ((cochainsToSimplexLiftsCohomology hp R k M q).app n) := by
-    rw [ConcreteCategory.isIso_iff_bijective]
+    rw [cochainsToSimplexLiftsCohomology_app, ConcreteCategory.isIso_iff_bijective]
     have happ (c) (σ : (TopCat.toSSet.obj B).obj (op n)) :
         _root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q
-            ((cochainsToSimplexLiftsCohomology hp R k M q).app n c) =
+            (cochainsToSimplexLiftsCohomologyApp hp R k M q n c) =
           initialVertexRestriction hp R k M q σ (cochainsEval _ σ c) :=
-      ConcreteCategory.congr_hom (cochainsToSimplexLiftsCohomology_app_comp hp R k M q σ) c
+      ConcreteCategory.congr_hom (cochainsToSimplexLiftsCohomologyApp_comp hp R k M q σ) c
     refine ⟨fun c d h ↦ cochains_ext _ fun σ ↦ ?_, fun y ↦ ?_⟩
     · refine ((ConcreteCategory.isIso_iff_bijective _).1
         (isIso_initialVertexRestriction hp R k M q σ)).1 ?_
@@ -243,9 +267,8 @@ instance isIso_cochainsToSimplexLiftsCohomology :
     · refine ⟨eqToHom (cochains_obj _ n).symm fun σ ↦ inv (initialVertexRestriction hp R k M q σ)
         (_root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q y), ?_⟩
       refine Concrete.isLimit_ext _ (isLimitFanSimplexLiftsCohomology p R k M q n) _ _ fun ⟨σ⟩ ↦ ?_
-      refine (happ _ σ).trans ?_
-      rw [cochainsEval_eqToHom_cochains_obj_symm, ← ConcreteCategory.comp_apply, IsIso.inv_hom_id]
-      rfl
+      rw [Fan.mk_π_app, happ, cochainsEval_eqToHom_cochains_obj_symm,
+        ← ConcreteCategory.comp_apply, IsIso.inv_hom_id, ConcreteCategory.id_apply]
   exact NatIso.isIso_of_isIso_app _
 
 /-! ### The second page -/
