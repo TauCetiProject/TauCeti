@@ -134,7 +134,7 @@ theorem iteratedTimeDifference_eq_listTimeDifference (n : ℕ) (h : ℝ≥0) (F 
 
 /-- At a fixed spatial coordinate, the `n`-th time difference is the alternating `n`-th forward
 difference of the one-variable function `t ↦ F (t, v)`. This is the bridge to the generic
-finite-difference theory of `TauCeti/Algebra/Group/ForwardDiff.lean`. -/
+finite-difference theory of `TauCeti/Algebra/Group/ForwardDiff/Basic.lean`. -/
 theorem iteratedTimeDifference_apply_eq_fwdDiff (n : ℕ) (h : ℝ≥0) (F : ℝ≥0 × V → ℂ) (t : ℝ≥0)
     (v : V) :
     iteratedTimeDifference n h F (t, v)

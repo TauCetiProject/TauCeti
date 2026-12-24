@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 
 /-!
 # Uniqueness of polynomial one-parameter subgroups

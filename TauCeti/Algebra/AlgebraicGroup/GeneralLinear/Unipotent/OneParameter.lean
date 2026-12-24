@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Basic
 public import TauCeti.RingTheory.Nilpotent.Log
 public import TauCeti.LinearAlgebra.Matrix.Exponential.Polynomial
 public import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 
 /-!
 # Polynomial one-parameter subgroups through unipotent matrices

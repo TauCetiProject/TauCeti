@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericallyTrivial
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Trivial
 
 /-!
 # Nef line-bundle classes

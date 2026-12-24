@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import TauCeti.Algebra.Group.ForwardDiff
+public import TauCeti.Algebra.Group.ForwardDiff.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
