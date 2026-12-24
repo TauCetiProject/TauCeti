@@ -53,12 +53,9 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   `w ≠ 0`, `‖𝓕 f w‖ ≤ ½ ∫ ‖f (v + h) - f v‖` with `h` of length `(2 ‖w‖)⁻¹`.
 * `TauCeti.exists_norm_fourier_le_mul_one_add_norm_sq_rpow`: if the `L¹` distance between `f` and
   its translate by `h` is `O(‖h‖ ^ α)`, then `‖𝓕 f w‖ ≤ K (1 + ‖w‖²) ^ (-α / 2)`.
-* `TauCeti.pow_mul_norm_fourier_le_norm_fourier_iteratedFDeriv`,
-  `TauCeti.pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv`: if derivatives below order `N`
+* `TauCeti.pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv`: if derivatives below order `N`
   are differentiable and those up to order `N` are integrable, then
-  `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ‖𝓕 (D^N f) w‖` and `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`.
-* `TauCeti.isLittleO_fourier_inv_norm_pow_cocompact`: under the same hypotheses
-  `𝓕 f w = o(‖w‖ ^ (-N))` as `w → ∞`.
+  `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`.
 * `TauCeti.one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset`: if `f` is `C^N`, its closed
   support `tsupport f` is contained in any set `S` of finite outer volume and its derivatives of
   order at most `N` are bounded by `C`, then `(1 + ‖w‖) ^ N ‖𝓕 f w‖ ≤ 2 ^ N C vol(S)`.
@@ -206,16 +203,18 @@ theorem exists_norm_fourier_le_mul_one_add_norm_sq_rpow (hf : Integrable f) {C �
 open MeasureTheory Real in
 /-- **Integration by parts.** If the derivatives of `f` below order `N` are differentiable
 and its derivatives of order at most `N` are integrable, then
-`(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ‖𝓕 (D^N f) w‖`. -/
-theorem pow_mul_norm_fourier_le_norm_fourier_iteratedFDeriv {N : ℕ}
+`(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`. -/
+theorem pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv {N : ℕ}
     (hf : ∀ n < N, Differentiable ℝ (iteratedFDeriv ℝ n f))
     (hf' : ∀ n ≤ N, Integrable (iteratedFDeriv ℝ n f)) (w : V) :
-    (2 * π * ‖w‖) ^ N * ‖𝓕 f w‖ ≤ ‖𝓕 (iteratedFDeriv ℝ N f) w‖ := by
+    (2 * π * ‖w‖) ^ N * ‖𝓕 f w‖ ≤ ∫ v, ‖iteratedFDeriv ℝ N f v‖ := by
   have key := congrFun (Real.fourier_iteratedFDeriv_of_differentiable hf hf') w
   have hle : ‖𝓕 (iteratedFDeriv ℝ N f) w (fun _ ↦ w)‖ ≤
-      ‖𝓕 (iteratedFDeriv ℝ N f) w‖ * ‖w‖ ^ N := by
-    refine ((𝓕 (iteratedFDeriv ℝ N f) w).le_opNorm _).trans_eq ?_
+      (∫ v, ‖iteratedFDeriv ℝ N f v‖) * ‖w‖ ^ N := by
+    refine ((𝓕 (iteratedFDeriv ℝ N f) w).le_opNorm _).trans ?_
     rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    gcongr
+    exact Real.norm_fourier_le_integral_norm _ _
   have heq : ‖𝓕 (iteratedFDeriv ℝ N f) w (fun _ ↦ w)‖ =
       (2 * π * ‖w‖) ^ N * ‖𝓕 f w‖ * ‖w‖ ^ N := by
     rw [key, VectorFourier.fourierPowSMulRight_apply]
@@ -227,41 +226,8 @@ theorem pow_mul_norm_fourier_le_norm_fourier_iteratedFDeriv {N : ℕ}
   rcases eq_or_ne (‖w‖ ^ N) 0 with h | h
   · obtain ⟨hw, hN⟩ := pow_eq_zero_iff'.mp h
     rw [hw, mul_zero, zero_pow hN, zero_mul]
-    exact norm_nonneg _
+    exact integral_nonneg fun _ ↦ norm_nonneg _
   · exact le_of_mul_le_mul_right (heq ▸ hle) (lt_of_le_of_ne (by positivity) (Ne.symm h))
-
-open MeasureTheory Real in
-/-- **Integration by parts.** If the derivatives of `f` below order `N` are differentiable
-and its derivatives of order at most `N` are integrable, then
-`(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`. -/
-theorem pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv {N : ℕ}
-    (hf : ∀ n < N, Differentiable ℝ (iteratedFDeriv ℝ n f))
-    (hf' : ∀ n ≤ N, Integrable (iteratedFDeriv ℝ n f)) (w : V) :
-    (2 * π * ‖w‖) ^ N * ‖𝓕 f w‖ ≤ ∫ v, ‖iteratedFDeriv ℝ N f v‖ :=
-  (pow_mul_norm_fourier_le_norm_fourier_iteratedFDeriv hf hf' w).trans
-    (Real.norm_fourier_le_integral_norm _ _)
-
-open Asymptotics Filter MeasureTheory Real in
-/-- **The Riemann–Lebesgue lemma with derivatives.** If the derivatives of `f` below order `N` are
-differentiable and its derivatives of order at most `N` are integrable, then
-`𝓕 f w = o(‖w‖ ^ (-N))` as `w → ∞`. -/
-theorem isLittleO_fourier_inv_norm_pow_cocompact {N : ℕ}
-    (hf : ∀ n < N, Differentiable ℝ (iteratedFDeriv ℝ n f))
-    (hf' : ∀ n ≤ N, Integrable (iteratedFDeriv ℝ n f)) :
-    𝓕 f =o[cocompact V] fun w ↦ (‖w‖ ^ N)⁻¹ := by
-  have h0 : Tendsto (𝓕 (iteratedFDeriv ℝ N f)) (cocompact V) (nhds 0) :=
-    (tendsto_integral_exp_inner_smul_cocompact _).congr fun w ↦ (Real.fourier_eq _ w).symm
-  have h1 := (isBigO_refl (fun w : V ↦ (‖w‖ ^ N)⁻¹) (cocompact V)).mul_isLittleO
-    ((isLittleO_one_iff ℝ).mpr h0).norm_left
-  simp only [mul_one] at h1
-  refine IsBigO.trans_isLittleO (.of_bound ((2 * π) ^ N)⁻¹ ?_) h1
-  filter_upwards [(tendsto_norm_cocompact_atTop (E := V)).eventually_gt_atTop 0] with w hw
-  have h := pow_mul_norm_fourier_le_norm_fourier_iteratedFDeriv hf hf' w
-  rw [norm_mul, norm_norm, Real.norm_of_nonneg (by positivity)]
-  calc
-    _ ≤ ((2 * π * ‖w‖) ^ N)⁻¹ * ‖𝓕 (iteratedFDeriv ℝ N f) w‖ :=
-      (le_inv_mul_iff₀ (by positivity)).mpr h
-    _ = _ := by rw [mul_pow, mul_inv, mul_assoc]
 
 open MeasureTheory Real in
 /-- **Explicit decay of the Fourier transform.** If `f` is `C^N`, its closed support `tsupport f`
@@ -530,13 +496,16 @@ theorem isLittleO_fourier_inv_pow_cocompact {g : ℝ → E} {n : ℕ}
     (hg : ∀ k < n, Differentiable ℝ (iteratedDeriv k g))
     (hg' : ∀ k ≤ n, Integrable (iteratedDeriv k g)) :
     𝓕 g =o[cocompact ℝ] fun u ↦ (u ^ n)⁻¹ := by
-  rw [← isLittleO_norm_right]
-  simp only [norm_inv, norm_pow]
-  refine isLittleO_fourier_inv_norm_pow_cocompact (fun k hk ↦ ?_) fun k hk ↦ ?_
-  · rw [iteratedFDeriv_eq_equiv_comp]
-    exact (LinearIsometryEquiv.comp_differentiable_iff _).2 (hg k hk)
-  · rw [iteratedFDeriv_eq_equiv_comp]
-    exact (LinearIsometryEquiv.integrable_comp_iff _).2 (hg' k hk)
+  have h := Real.zero_at_infty_fourier (iteratedDeriv n g)
+  -- integrate by parts `n` times
+  rw [fourier_iteratedDeriv_of_differentiable hg hg'] at h
+  have hb : (fun u : ℝ ↦ ((2 * π * Complex.I * u) ^ n)⁻¹) =O[cocompact ℝ] fun u ↦ (u ^ n)⁻¹ :=
+    .of_bound ((2 * π) ^ n)⁻¹ (.of_forall fun u ↦ le_of_eq (by
+      simp [mul_pow, abs_of_pos pi_pos, mul_comm]))
+  refine ((hb.smul_isLittleO ((isLittleO_one_iff ℝ).2 h)).trans_isBigO
+    ((isBigO_refl _ _).congr_left fun u ↦ (mul_one _).symm)).congr' ?_ .rfl
+  filter_upwards [(hasBasis_cocompact.mem_iff).2 ⟨{0}, isCompact_singleton, subset_rfl⟩] with u hu
+  rw [smul_smul, inv_mul_cancel₀ (pow_ne_zero _ (by simpa [pi_ne_zero] using hu)), one_smul]
 
 section Circle
 
