@@ -43,20 +43,6 @@ namespace TauCeti.Probability.PatternRace
 variable {α Ω ι : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace Ω]
   {P : Measure Ω} {X : ℕ → Ω → α} {μ : Measure α}
 
-/-- The probability that the consecutive draws starting at index `n` spell `w` is the product
-of the probabilities of its letters. -/
-theorem IsIIDLetters.measureReal_block_eq (hX : IsIIDLetters P X μ) (n : ℕ) (w : List α) :
-    P.real {ω | (fun k : Fin w.length ↦ X (n + k) ω) = w.get} =
-      (w.map fun a ↦ μ.real {a}).prod := by
-  have : IsProbabilityMeasure μ := (hX.hasLaw 0).isProbabilityMeasure_iff.mp hX.isProbabilityMeasure
-  have hind := hX.indep.precomp (g := fun k : Fin w.length ↦ n + k)
-    (fun _ _ h ↦ Fin.ext (Nat.add_left_cancel h))
-  have hlaw := hind.hasLaw_pi (μ := fun _ : Fin w.length ↦ μ) (fun k ↦ hX.hasLaw (n + k))
-  rw [hlaw.measureReal_eq (p := (· = w.get)) (measurableSet_singleton _)]
-  simp only [Set.ofPred_eq_eq_singleton, measureReal_def, Measure.pi_singleton,
-    ENNReal.toReal_prod, List.get_eq_getElem]
-  exact Fin.prod_univ_fun_getElem w (fun a ↦ (μ {a}).toReal)
-
 /-- For a pattern of length `L > 0` and probability `p`, the probability of surviving `j * L`
 draws is at most `(1 - p) ^ j`. No positivity assumption on the letters is needed. -/
 theorem measureReal_lt_raceTime_le (hX : IsIIDLetters P X μ) (A : ι → List α) (h : List α)
