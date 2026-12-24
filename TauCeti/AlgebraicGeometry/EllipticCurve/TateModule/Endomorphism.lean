@@ -26,6 +26,7 @@ over `F`.
 ## Main definitions
 
 * `TauCeti.Isogeny.Hom.tateModuleMap`: the `ℤ_ℓ`-linear map of Tate modules induced by a morphism.
+* `TauCeti.Isogeny.Hom.tateModuleMapAddHom`: the additive map `f ↦ T_ℓ f`.
 * `TauCeti.Isogeny.Hom.tateModuleRepresentation`: the action of the endomorphism ring on the
   Tate module.
 
@@ -86,6 +87,41 @@ theorem id_tateModuleMap : (id W₁).tateModuleMap ℓ = LinearMap.id :=
 theorem add_tateModuleMap (f g : Hom W₁ W₂) :
     (f + g).tateModuleMap ℓ = f.tateModuleMap ℓ + g.tateModuleMap ℓ :=
   LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp [add_pointMap]
+
+/-- The action of morphisms on Tate modules, as an additive map `f ↦ T_ℓ f`. -/
+def tateModuleMapAddHom :
+    Hom W₁ W₂ →+ (TateModule ℓ W₁.Point →ₗ[ℤ_[ℓ]] TateModule ℓ W₂.Point) where
+  toFun f := f.tateModuleMap ℓ
+  map_zero' := zero_tateModuleMap ℓ
+  map_add' f g := add_tateModuleMap ℓ f g
+
+@[simp]
+theorem tateModuleMapAddHom_apply (f : Hom W₁ W₂) :
+    tateModuleMapAddHom ℓ f = f.tateModuleMap ℓ :=
+  (rfl)
+
+/-- The action on Tate modules commutes with negation. -/
+@[simp]
+theorem neg_tateModuleMap (f : Hom W₁ W₂) : (-f).tateModuleMap ℓ = -f.tateModuleMap ℓ :=
+  (tateModuleMapAddHom ℓ).map_neg f
+
+/-- The action on Tate modules commutes with subtraction. -/
+@[simp]
+theorem sub_tateModuleMap (f g : Hom W₁ W₂) :
+    (f - g).tateModuleMap ℓ = f.tateModuleMap ℓ - g.tateModuleMap ℓ :=
+  (tateModuleMapAddHom ℓ).map_sub f g
+
+/-- The action on Tate modules commutes with integer multiples. -/
+@[simp]
+theorem zsmul_tateModuleMap (n : ℤ) (f : Hom W₁ W₂) :
+    (n • f).tateModuleMap ℓ = n • f.tateModuleMap ℓ :=
+  (tateModuleMapAddHom ℓ).map_zsmul n f
+
+/-- The action on Tate modules commutes with natural multiples. -/
+@[simp]
+theorem nsmul_tateModuleMap (n : ℕ) (f : Hom W₁ W₂) :
+    (n • f).tateModuleMap ℓ = n • f.tateModuleMap ℓ :=
+  (tateModuleMapAddHom ℓ).map_nsmul n f
 
 /-- **The action on Tate modules is functorial.** -/
 @[simp]

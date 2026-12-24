@@ -28,8 +28,8 @@ import TauCeti.Algebra.Ring.IsFormallyReal
 Let `W` be an elliptic curve over a field `F` of characteristic zero, `K` a separably closed Galois
 extension of `F`, `ℓ` a prime, and `V = L ⊗ T_ℓ (W⁄K)` the Tate module with coefficients extended
 to a field `L` of characteristic zero over `ℤ_ℓ`. Let `H ≤ Gal(K / F)` be the subgroup of
-automorphisms fixing every endomorphism of `W⁄K`; for a curve with complex multiplication by an
-order in `T` this is `Gal(K / FT)`.
+automorphisms fixing every endomorphism of `W⁄K`. Informally, for a curve with complex
+multiplication by an order in `T` this is `Gal(K / FT)`; that identification is not proved here.
 
 Suppose that `H` has index two, as happens when `F` is totally real and `W` has geometric complex
 multiplication (`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`). An
@@ -39,11 +39,9 @@ no eigenvector in `V`. Then `T_ℓ u` splits `V` into its eigenspaces for the tw
 The automorphisms in `H` commute with `T_ℓ u`, so they preserve each eigenspace; an automorphism
 outside `H` sends `u` to its dual `-u`, so it anticommutes with `T_ℓ u` and swaps the two
 eigenspaces. Hence each eigenspace is a line, and `V` is induced from the character of `H` on
-either of them
-(`WeierstrassCurve.nonempty_equiv_ind_baseChange_tateModuleGaloisRepresentation`). This is the
-Galois side of the statement that the Galois representation of a CM elliptic curve over a totally
-real field is induced from a character of the Galois group of the CM extension
-(`WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`).
+either of them (`WeierstrassCurve.exists_nonempty_equiv_ind_of_dual_eq_neg`). In particular, the
+Galois representation of a CM elliptic curve over a totally real field is induced from a line stable
+under `H` (`WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`).
 
 ## Main results
 
@@ -52,9 +50,8 @@ real field is induced from a character of the Galois group of the CM extension
 * `WeierstrassCurve.map_eigenspace_baseChange_tateModuleMap_of_mem` and
   `WeierstrassCurve.map_eigenspace_baseChange_tateModuleMap_of_notMem`: the automorphisms in `H`
   preserve each eigenspace, those outside `H` swap them.
-* `WeierstrassCurve.nonempty_equiv_ind_baseChange_tateModuleGaloisRepresentation`: when `H` has
-  index two and `μ` in `L` is a square root of `-deg u`, `V` is induced from the action of `H` on
-  the `μ`-eigenline.
+* `WeierstrassCurve.exists_nonempty_equiv_ind_of_dual_eq_neg`: when `H` has index two and `μ` in
+  `L` is a square root of `-deg u`, `V` is induced from the action of `H` on the `μ`-eigenline.
 * `WeierstrassCurve.exists_nonempty_equiv_ind_of_isFormallyReal` and
   `WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`: over a formally real field, for
   instance a totally real number field, and for `L` algebraically closed, the representation `V` of
@@ -92,10 +89,9 @@ theorem isCompl_eigenspace_baseChange_tateModuleMap [CharZero L]
   refine End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero ?_ ?_
   · have hT : u.tateModuleMap ℓ * u.tateModuleMap ℓ =
         -((u.degree : ℤ) • (1 : End ℤ_[ℓ] (TateModule ℓ (W⁄K).toAffine.Point))) := by
-      simpa only [Hom.tateModuleRepresentation_apply, _root_.map_mul, _root_.map_neg,
-        _root_.map_zsmul, _root_.map_one] using
-        congrArg (Hom.tateModuleRepresentation ℓ (W⁄K).toAffine)
-          (Hom.mul_self_eq_neg_degree_of_dual_eq_neg hu)
+      have h := congrArg (Hom.tateModuleMap ℓ) (Hom.mul_self_eq_neg_degree_of_dual_eq_neg hu)
+      rwa [Hom.mul_def, Hom.one_def, Hom.comp_tateModuleMap, Hom.neg_tateModuleMap,
+        Hom.zsmul_tateModuleMap, Hom.id_tateModuleMap, ← End.mul_eq_comp, ← End.one_eq_id] at h
     refine (sub_smul_one_mul_sub_smul_one_eq_zero_iff (R := L)
       (A := End L (TensorProduct ℤ_[ℓ] L (TateModule ℓ (W⁄K).toAffine.Point)))).mpr ?_
     rw [← LinearMap.baseChange_mul, hT]
@@ -108,7 +104,7 @@ theorem isCompl_eigenspace_baseChange_tateModuleMap [CharZero L]
 `T_ℓ f` of an endomorphism `f` on `V = L ⊗ T_ℓ (W⁄K)`. -/
 theorem map_eigenspace_baseChange_tateModuleMap_of_mem
     (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (μ : L) {σ : K ≃ₐ[F] K}
-    (hσ : σ ∈ (Hom.galoisAction W).ker) :
+    (hσ : σ ∈ (Hom.galoisAction K W).ker) :
     (End.eigenspace ((f.tateModuleMap ℓ).baseChange L) μ).map
         ((W.tateModuleGaloisRepresentation ℓ).baseChange L σ) ≤
       End.eigenspace ((f.tateModuleMap ℓ).baseChange L) μ := by
@@ -123,14 +119,13 @@ variable [CharZero F]
 /-- On `V = L ⊗ T_ℓ (W⁄K)`, an automorphism moving some endomorphism anticommutes with the operator
 `T_ℓ u` of an anti-self-dual endomorphism `u`. -/
 private theorem anticommute_baseChange_tateModuleMap {u : Hom (W⁄K).toAffine (W⁄K).toAffine}
-    (hu : u.dual = -u) {σ : K ≃ₐ[F] K} (hσ : σ ∉ (Hom.galoisAction W).ker) :
+    (hu : u.dual = -u) {σ : K ≃ₐ[F] K} (hσ : σ ∉ (Hom.galoisAction K W).ker) :
     (u.tateModuleMap ℓ).baseChange L * (W.tateModuleGaloisRepresentation ℓ σ).baseChange L +
       (W.tateModuleGaloisRepresentation ℓ σ).baseChange L * (u.tateModuleMap ℓ).baseChange L =
         0 := by
   have h := Hom.tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation ℓ W u σ
-  rw [Hom.galoisConj_eq_dual_of_notMem_ker W hσ, hu, ← Hom.tateModuleRepresentation_apply,
-    _root_.map_neg, Hom.tateModuleRepresentation_apply, LinearMap.neg_comp, neg_eq_iff_add_eq_zero]
-    at h
+  rw [Hom.galoisConj_eq_dual_of_notMem_ker W hσ, hu, Hom.neg_tateModuleMap, LinearMap.neg_comp,
+    neg_eq_iff_add_eq_zero] at h
   rw [End.mul_eq_comp, End.mul_eq_comp, ← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp,
     ← LinearMap.baseChange_add, h, LinearMap.baseChange_zero]
 
@@ -138,19 +133,14 @@ private theorem anticommute_baseChange_tateModuleMap {u : Hom (W⁄K).toAffine (
 `T_ℓ u` of an anti-self-dual endomorphism `u` on `V = L ⊗ T_ℓ (W⁄K)`. -/
 theorem map_eigenspace_baseChange_tateModuleMap_of_notMem
     {u : Hom (W⁄K).toAffine (W⁄K).toAffine} (hu : u.dual = -u) (μ : L) {σ : K ≃ₐ[F] K}
-    (hσ : σ ∉ (Hom.galoisAction W).ker) :
+    (hσ : σ ∉ (Hom.galoisAction K W).ker) :
     (End.eigenspace ((u.tateModuleMap ℓ).baseChange L) μ).map
         ((W.tateModuleGaloisRepresentation ℓ).baseChange L σ) =
       End.eigenspace ((u.tateModuleMap ℓ).baseChange L) (-μ) := by
-  have hσ' : σ⁻¹ ∉ (Hom.galoisAction W).ker := fun h ↦ hσ (by simpa using inv_mem h)
-  refine le_antisymm ?_ fun y hy ↦ ⟨(W.tateModuleGaloisRepresentation ℓ).baseChange L σ⁻¹ y, ?_,
-    Representation.self_inv_apply _ σ y⟩
-  · rw [Submodule.map_le_iff_le_comap, Representation.baseChange_apply]
-    exact End.mapsTo_genEigenspace_neg_of_anticommute
-      (anticommute_baseChange_tateModuleMap W ℓ hu hσ) μ 1
-  · rw [Representation.baseChange_apply]
-    simpa using End.mapsTo_genEigenspace_neg_of_anticommute
-      (anticommute_baseChange_tateModuleMap W ℓ hu hσ') (-μ) 1 hy
+  have h := anticommute_baseChange_tateModuleMap (L := L) W ℓ hu hσ
+  rw [← Representation.baseChange_apply] at h
+  exact End.map_genEigenspace_of_anticommute
+    (LinearEquiv.ofBijective _ (Representation.apply_bijective _ σ)) h μ 1
 
 variable [IsSepClosed K]
 
@@ -159,15 +149,15 @@ variable [IsSepClosed K]
 two. For an anti-self-dual endomorphism `u ≠ 0` and a square root `μ` of `-deg u` in a field `L` of
 characteristic zero, the `μ`-eigenspace of `T_ℓ u` on `V = L ⊗ T_ℓ (W⁄K)` is a line stable under
 `H`, and `V` is induced from the action of `H` on it. -/
-theorem nonempty_equiv_ind_baseChange_tateModuleGaloisRepresentation [CharZero L]
-    (hH : (Hom.galoisAction (K := K) W).ker.index = 2) {u : Hom (W⁄K).toAffine (W⁄K).toAffine}
+theorem exists_nonempty_equiv_ind_of_dual_eq_neg [CharZero L]
+    (hH : (Hom.galoisAction K W).ker.index = 2) {u : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hu : u.dual = -u) (hu0 : u ≠ 0) {μ : L} (hμ : μ * μ = -(u.degree : L)) :
     ∃ V : Subrepresentation (((W.tateModuleGaloisRepresentation ℓ).baseChange L).comp
-        (Hom.galoisAction (K := K) W).ker.subtype),
+        (Hom.galoisAction K W).ker.subtype),
       V.toSubmodule = End.eigenspace ((u.tateModuleMap ℓ).baseChange L) μ ∧
         finrank L V.toSubmodule = 1 ∧
         Nonempty (((W.tateModuleGaloisRepresentation ℓ).baseChange L).Equiv
-          (Representation.ind (A := V.toSubmodule) (Hom.galoisAction (K := K) W).ker.subtype
+          (Representation.ind (A := V.toSubmodule) (Hom.galoisAction K W).ker.subtype
             V.toRepresentation)) := by
   -- The rank of the Tate module is stated with classical decidable equality on `K`.
   obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
@@ -180,14 +170,12 @@ theorem nonempty_equiv_ind_baseChange_tateModuleGaloisRepresentation [CharZero L
     rintro rfl
     rw [mul_zero, zero_eq_neg, Nat.cast_eq_zero, Hom.degree_eq_zero_iff] at hμ
     exact hu0 hμ
-  obtain ⟨σ, hσ⟩ : ∃ σ, σ ∉ (Hom.galoisAction (K := K) W).ker := by
-    by_contra! h
-    rw [← Subgroup.eq_top_iff', ← Subgroup.index_eq_one] at h
-    omega
+  obtain ⟨σ, hσ⟩ := SetLike.exists_notMem_of_ne_top (Hom.galoisAction K W).ker
+    fun h ↦ by simp [h] at hH
   have hcompl := isCompl_eigenspace_baseChange_tateModuleMap W ℓ hu hμ hμ0
   rw [← map_eigenspace_baseChange_tateModuleMap_of_notMem W ℓ hu μ hσ] at hcompl
   let V : Subrepresentation (((W.tateModuleGaloisRepresentation ℓ).baseChange L).comp
-      (Hom.galoisAction (K := K) W).ker.subtype) :=
+      (Hom.galoisAction K W).ker.subtype) :=
     ⟨_, fun τ _ hv ↦ map_eigenspace_baseChange_tateModuleMap_of_mem W ℓ u μ τ.property ⟨_, hv, rfl⟩⟩
   refine ⟨V, rfl, ?_, Subrepresentation.nonempty_equiv_ind_of_isCompl_map hH V hcompl⟩
   -- the two eigenspaces have the same dimension and together span the plane `L ⊗ T_ℓ (W⁄K)`
@@ -207,20 +195,20 @@ a line stable under `H`. -/
 theorem exists_nonempty_equiv_ind_of_isFormallyReal [IsGalois F K] [IsFormallyReal F] [CharZero L]
     [IsAlgClosed L] {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) :
-    (Hom.galoisAction (K := K) W).ker.index = 2 ∧
+    (Hom.galoisAction K W).ker.index = 2 ∧
       ∃ V : Subrepresentation (((W.tateModuleGaloisRepresentation ℓ).baseChange L).comp
-          (Hom.galoisAction (K := K) W).ker.subtype),
+          (Hom.galoisAction K W).ker.subtype),
         finrank L V.toSubmodule = 1 ∧
           Nonempty (((W.tateModuleGaloisRepresentation ℓ).baseChange L).Equiv
-            (Representation.ind (A := V.toSubmodule) (Hom.galoisAction (K := K) W).ker.subtype
+            (Representation.ind (A := V.toSubmodule) (Hom.galoisAction K W).ker.subtype
             V.toRepresentation)) := by
   have hH := Hom.index_ker_galoisAction_eq_two_of_isFormallyReal W hf
   -- `u = f - f̂` is anti-self-dual and nonzero, and `-deg u` has a square root in `L`
   have hu : (f - f.dual).dual = -(f - f.dual) := by rw [Hom.dual_sub, Hom.dual_dual, neg_sub]
   have hu0 : f - f.dual ≠ 0 := fun h ↦ hf (Hom.dual_eq_self_iff.mp (sub_eq_zero.mp h).symm)
   obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq (-((f - f.dual).degree : L)) two_pos
-  obtain ⟨V, -, hV, e⟩ := nonempty_equiv_ind_baseChange_tateModuleGaloisRepresentation W ℓ hH hu
-    hu0 (by rw [← hμ, sq])
+  obtain ⟨V, -, hV, e⟩ := exists_nonempty_equiv_ind_of_dual_eq_neg W ℓ hH hu hu0
+    (by rw [← hμ, sq])
   exact ⟨hH, V, hV, e⟩
 
 /-- **The Tate module of a CM elliptic curve over a totally real field is induced** (Galois half
@@ -230,14 +218,14 @@ endomorphism form a subgroup `H` of index two, and for every algebraically close
 characteristic zero over `ℤ_ℓ`, `L ⊗ T_ℓ W` is induced from a line stable under `H`. -/
 theorem exists_nonempty_equiv_ind_of_isTotallyReal [NumberField F] [NumberField.IsTotallyReal F]
     [DecidableEq (SeparableClosure F)] [CharZero L] [IsAlgClosed L] (hW : W.HasGeometricCM) :
-    (Hom.galoisAction (K := SeparableClosure F) W).ker.index = 2 ∧
+    (Hom.galoisAction (SeparableClosure F) W).ker.index = 2 ∧
       ∃ V : Subrepresentation
           (((W.tateModuleGaloisRepresentation (K := SeparableClosure F) ℓ).baseChange L).comp
-            (Hom.galoisAction (K := SeparableClosure F) W).ker.subtype),
+            (Hom.galoisAction (SeparableClosure F) W).ker.subtype),
         finrank L V.toSubmodule = 1 ∧
           Nonempty (((W.tateModuleGaloisRepresentation ℓ).baseChange L).Equiv
             (Representation.ind (A := V.toSubmodule)
-              (Hom.galoisAction (K := SeparableClosure F) W).ker.subtype V.toRepresentation)) := by
+              (Hom.galoisAction (SeparableClosure F) W).ker.subtype V.toRepresentation)) := by
   -- a totally real field embeds into `ℝ`, so it is formally real
   obtain ⟨w⟩ := (inferInstance : Nonempty (NumberField.InfinitePlace F))
   have : IsFormallyReal F := IsFormallyReal.of_injective

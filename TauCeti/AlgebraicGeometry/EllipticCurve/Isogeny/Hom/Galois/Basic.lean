@@ -297,14 +297,15 @@ variable (W : WeierstrassCurve F) [W.IsElliptic]
 
 /-- Conjugation fixes the unit of the endomorphism ring. -/
 theorem one_galoisConj (σ : K ≃ₐ[F] K) :
-    (1 : Hom (W⁄K).toAffine (W⁄K).toAffine).galoisConj W W σ = 1 :=
-  id_galoisConj W σ
+    (1 : Hom (W⁄K).toAffine (W⁄K).toAffine).galoisConj W W σ = 1 := by
+  rw [one_def, id_galoisConj]
 
 /-- Conjugation is multiplicative on endomorphisms. -/
 theorem mul_galoisConj (f g : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
-    (f * g).galoisConj W W σ = f.galoisConj W W σ * g.galoisConj W W σ :=
-  comp_galoisConj W W W f g σ
+    (f * g).galoisConj W W σ = f.galoisConj W W σ * g.galoisConj W W σ := by
+  rw [mul_def, comp_galoisConj, mul_def]
 
+variable (K) in
 /-- **The Galois action on the endomorphism ring** of `W⁄K`: an `F`-automorphism `σ` of `K` acts by
 the ring automorphism `f ↦ f.galoisConj W W σ`. -/
 noncomputable def galoisAction :
@@ -322,15 +323,15 @@ noncomputable def galoisAction :
 /-- The Galois action is conjugation. -/
 @[simp]
 theorem galoisAction_apply (σ : K ≃ₐ[F] K) (f : Hom (W⁄K).toAffine (W⁄K).toAffine) :
-    galoisAction W σ f = f.galoisConj W W σ :=
+    galoisAction K W σ f = f.galoisConj W W σ :=
   (rfl)
 
 /-- An automorphism acts trivially on the endomorphism ring exactly when it fixes every
 endomorphism. -/
 theorem mem_ker_galoisAction {σ : K ≃ₐ[F] K} :
-    σ ∈ (galoisAction W).ker ↔ ∀ f : Hom (W⁄K).toAffine (W⁄K).toAffine, f.galoisConj W W σ = f := by
-  rw [MonoidHom.mem_ker, RingEquiv.ext_iff]
-  rfl
+    σ ∈ (galoisAction K W).ker ↔
+      ∀ f : Hom (W⁄K).toAffine (W⁄K).toAffine, f.galoisConj W W σ = f := by
+  simp only [MonoidHom.mem_ker, RingEquiv.ext_iff, galoisAction_apply, RingAut.one_apply]
 
 end Action
 

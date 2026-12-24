@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+-- Proof-only: kernels of coprime polynomials in an endomorphism.
+import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.Module
 
 /-!
@@ -120,28 +123,15 @@ theorem exists_eigenvector_of_apply_apply_eq_sq_smul {W : Submodule R M} {c : R}
 
 /-- **The two eigenspaces of a split quadratic are complementary**: if
 `(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` and `ρ₁ - ρ₂` is a unit, the module is the direct sum of the
-`ρ₁`- and `ρ₂`-eigenspaces of `f`, through `(ρ₁ - ρ₂) x = (f - ρ₂ • 1) x - (f - ρ₁ • 1) x`. -/
+`ρ₁`- and `ρ₂`-eigenspaces of `f`. -/
 theorem isCompl_eigenspace_of_sub_smul_one_mul_eq_zero (h : (f - ρ₁ • 1) * (f - ρ₂ • 1) = 0)
     (hρ : IsUnit (ρ₁ - ρ₂)) : IsCompl (f.eigenspace ρ₁) (f.eigenspace ρ₂) := by
-  have h' : (f - ρ₂ • 1) * (f - ρ₁ • 1) = 0 := by
-    rw [TauCeti.sub_smul_one_mul_sub_smul_one, add_comm ρ₂, mul_comm ρ₂,
-      ← TauCeti.sub_smul_one_mul_sub_smul_one, h]
-  -- `(f - ρ • 1) y` lies in the `ρ'`-eigenspace when `(f - ρ' • 1) * (f - ρ • 1) = 0`
-  have hmem {ρ ρ' : R} (hρρ' : (f - ρ' • 1) * (f - ρ • 1) = 0) (y : M) :
-      (f - ρ • 1) y ∈ f.eigenspace ρ' := by
-    rw [mem_eigenspace_iff, ← sub_eq_zero]
-    simpa using congr($hρρ' y)
-  refine ⟨Submodule.disjoint_def.mpr fun x hx₁ hx₂ ↦ hρ.smul_left_cancel.mp ?_,
-    codisjoint_iff.mpr (eq_top_iff.mpr fun x _ ↦ ?_)⟩
-  · rw [mem_eigenspace_iff] at hx₁ hx₂
-    rw [sub_smul, ← hx₁, ← hx₂, sub_self, smul_zero]
-  · obtain ⟨u, hu⟩ := hρ
-    have hx : x = (↑u⁻¹ : R) • (f - ρ₂ • 1) x - (↑u⁻¹ : R) • (f - ρ₁ • 1) x := by
-      rw [← smul_sub]
-      simp only [LinearMap.sub_apply, LinearMap.smul_apply, sub_sub_sub_cancel_left,
-        ← sub_smul, ← hu, smul_smul, Units.inv_mul, one_smul, one_apply_eq_self]
-    rw [hx]
-    exact Submodule.sub_mem_sup (Submodule.smul_mem _ _ (hmem h x))
-      (Submodule.smul_mem _ _ (hmem h' x))
+  have hc := Polynomial.isCoprime_X_sub_C_of_isUnit_sub hρ
+  have haeval (ρ : R) : Polynomial.aeval f (Polynomial.X - Polynomial.C ρ) = f - ρ • 1 := by
+    simp [Algebra.algebraMap_eq_smul_one]
+  rw [eigenspace_def, eigenspace_def, ← haeval, ← haeval]
+  refine ⟨Polynomial.disjoint_ker_aeval_of_isCoprime f hc, codisjoint_iff.mpr ?_⟩
+  rw [Polynomial.sup_ker_aeval_eq_ker_aeval_mul_of_coprime f hc, map_mul, haeval, haeval, h,
+    LinearMap.ker_zero]
 
 end Module.End

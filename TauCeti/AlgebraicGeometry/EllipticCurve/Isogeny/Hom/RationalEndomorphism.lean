@@ -26,9 +26,9 @@ hence an integer (`TauCeti.Isogeny.Hom.dual_eq_self_iff`).
 Thus every endomorphism defined over a formally real field, such as `ℚ`, `ℝ` or a totally real
 number field, is multiplication by a unique integer, including for curves with geometric complex
 multiplication (`WeierstrassCurve.intCastRingHom_bijective_of_isFormallyReal`). Read the other way,
-the differential scalar of a geometric endomorphism which is not an integer, an element of the
-CM field, never lies in a formally real field: a CM field is not contained in a totally real
-field.
+the differential scalar of a geometric endomorphism which is not an integer never lies in a
+formally real field. Informally, this is why a CM field is not contained in a totally real field;
+that statement about fields is not formalised here.
 
 ## Main results
 
@@ -64,8 +64,8 @@ theorem mem_range_intCast_of_endDifferentialRingHom_mem_range {F K : Type*} [Fie
     (by rw [Hom.dual_sub, Hom.dual_dual, neg_sub])
   have hsu : endDifferentialRingHom W (f - f.dual) = algebraMap F K (2 * a - t) := by
     rw [Hom.dual_eq_polar_smul_one_sub f]
-    simp [ha, two_mul]
-    abel
+    simp only [map_sub, map_mul, map_ofNat, map_intCast, ha, zsmul_eq_mul, mul_one]
+    ring
   have hK := congrArg (endDifferentialRingHom W) hu
   rw [map_mul, hsu] at hK
   -- so `[u]² + deg u = 0` in `F`, which forces `deg u = 0`
@@ -82,8 +82,8 @@ multiplication. -/
 theorem intCastRingHom_bijective_of_isFormallyReal {K : Type*} [Field K] [IsFormallyReal K]
     (W : WeierstrassCurve K) [W.IsElliptic] :
     Function.Bijective (Int.castRingHom (Hom W.toAffine W.toAffine)) :=
-  ⟨Int.cast_injective, fun f ↦
-    (mem_range_intCast_of_endDifferentialRingHom_mem_range (F := K) W (f := f) ⟨_, rfl⟩).imp
-      fun _ hn ↦ hn⟩
+  ⟨Int.cast_injective, fun f ↦ by
+    simpa only [Set.mem_range, eq_intCast] using
+      mem_range_intCast_of_endDifferentialRingHom_mem_range (F := K) W (f := f) ⟨_, rfl⟩⟩
 
 end WeierstrassCurve

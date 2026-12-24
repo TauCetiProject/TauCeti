@@ -25,18 +25,18 @@ The scalar `[f]` is a root of `X² - t X + deg f`, where `t` is the trace of `f`
 the same for all endomorphisms at once: an automorphism `σ` either fixes every endomorphism or
 sends every endomorphism to its dual
 (`TauCeti.Isogeny.Hom.forall_galoisConj_eq_or_forall_galoisConj_eq_dual`).
-When `W` has geometric complex multiplication by an order in the imaginary quadratic field `T`,
-the automorphisms of the first kind are those fixing `T` inside `K`, and those of the second kind
-act on `T` by complex conjugation.
 
 If moreover `K / F` is Galois and some endomorphism has its scalar outside `F`, the automorphisms
-fixing every endomorphism form a subgroup of index two, `Gal(K / FT)`
+fixing every endomorphism form a subgroup of index two
 (`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`). This applies whenever `F` is formally real,
 for instance a totally real number field, and `W` has a geometric endomorphism which is not an
-integer: its scalar, an element of the CM field `T`, lies outside `F`
-(`WeierstrassCurve.mem_range_intCast_of_endDifferentialRingHom_mem_range`), so that `T ⊄ F`,
-`[FT : F] = 2`, and the automorphisms outside `Gal(K / FT)` act on the endomorphisms as complex
-conjugation.
+integer: its scalar then lies outside `F`
+(`WeierstrassCurve.mem_range_intCast_of_endDifferentialRingHom_mem_range`).
+
+Informally, if `W` has geometric complex multiplication by an order in the imaginary quadratic field
+`T`, embedded in `K` by the scalars, the automorphisms fixing every endomorphism are those fixing
+`T`, so they form `Gal(K / FT)`, and the others act on `T` by complex conjugation. The field `T` and
+these identifications are not formalised here.
 
 ## Main results
 
@@ -88,7 +88,7 @@ variable [CharZero F]
 
 /-- In characteristic zero an endomorphism is fixed by `σ` exactly when its differential scalar
 is. -/
-theorem galoisConj_eq_iff {f : Hom (W⁄K).toAffine (W⁄K).toAffine} {σ : K ≃ₐ[F] K} :
+theorem galoisConj_eq_self_iff {f : Hom (W⁄K).toAffine (W⁄K).toAffine} {σ : K ≃ₐ[F] K} :
     f.galoisConj W W σ = f ↔
       σ (endDifferentialRingHom (W⁄K) f) = endDifferentialRingHom (W⁄K) f := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
@@ -134,26 +134,25 @@ theorem forall_galoisConj_eq_or_forall_galoisConj_eq_dual (σ : K ≃ₐ[F] K) :
 
 /-- **An automorphism moving some endomorphism sends every endomorphism to its dual**, in
 characteristic zero. -/
-theorem galoisConj_eq_dual_of_notMem_ker {σ : K ≃ₐ[F] K} (hσ : σ ∉ (galoisAction W).ker)
+theorem galoisConj_eq_dual_of_notMem_ker {σ : K ≃ₐ[F] K} (hσ : σ ∉ (galoisAction K W).ker)
     (f : Hom (W⁄K).toAffine (W⁄K).toAffine) : f.galoisConj W W σ = f.dual :=
   (forall_galoisConj_eq_or_forall_galoisConj_eq_dual W σ).resolve_left
     (fun h ↦ hσ ((mem_ker_galoisAction W).mpr h)) f
 
 /-- **The automorphisms fixing every endomorphism form a subgroup of index two**, if `K / F` is
-Galois and some endomorphism has its differential scalar outside `F`. This subgroup is
-`Gal(K / FT)`, for the CM field `T`. -/
+Galois and some endomorphism has its differential scalar outside `F`. -/
 theorem index_ker_galoisAction_eq_two [IsGalois F K] {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : endDifferentialRingHom (W⁄K) f ∉ Set.range (algebraMap F K)) :
-    (galoisAction (K := K) W).ker.index = 2 := by
+    (galoisAction K W).ker.index = 2 := by
   rw [InfiniteGalois.mem_range_algebraMap_iff_fixed] at hf
   push Not at hf
   obtain ⟨σ₀, hσ₀⟩ := hf
-  have hσ₀H : σ₀ ∉ (galoisAction W).ker := fun h ↦
-    hσ₀ ((galoisConj_eq_iff W).mp ((mem_ker_galoisAction W).mp h f))
+  have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦
+    hσ₀ ((galoisConj_eq_self_iff W).mp ((mem_ker_galoisAction W).mp h f))
   refine Subgroup.index_eq_two_iff.mpr ⟨σ₀, fun σ ↦ ?_⟩
-  by_cases hσ : σ ∈ (galoisAction W).ker
+  by_cases hσ : σ ∈ (galoisAction K W).ker
   · refine .inr ⟨hσ, fun h ↦ hσ₀H ?_⟩
-    simpa using (galoisAction W).ker.mul_mem ((galoisAction W).ker.inv_mem hσ) h
+    simpa using (galoisAction K W).ker.mul_mem ((galoisAction K W).ker.inv_mem hσ) h
   · refine .inl ⟨(mem_ker_galoisAction W).mpr fun g ↦ ?_, hσ⟩
     rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hσ₀H,
       galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
@@ -165,7 +164,7 @@ subgroup of index two. -/
 theorem index_ker_galoisAction_eq_two_of_isFormallyReal [IsGalois F K] [IsFormallyReal F]
     {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) :
-    (galoisAction (K := K) W).ker.index = 2 :=
+    (galoisAction K W).ker.index = 2 :=
   index_ker_galoisAction_eq_two W fun h ↦ hf (mem_range_intCast_of_endDifferentialRingHom_mem_range
     (W⁄K) h)
 
