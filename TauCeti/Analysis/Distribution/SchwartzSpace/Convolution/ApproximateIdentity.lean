@@ -19,6 +19,10 @@ product space. For every Schwartz function `f` with values in a complex Banach s
 convolutions of `x ↦ |c ^ n| φ (c • x)` with `f` converge to `f` in the topology of Schwartz space
 as `|c| → ∞` (`SchwartzMap.tendsto_convolution_dilate`).
 
+Convergence in Schwartz space, rather than only in `Lᵖ`, allows passage to the limit inside a
+separately continuous bilinear form on Schwartz functions. In the proof of the `T(1)` theorem this
+recovers the form at `f` from its values at the averages of `f` at the scales `2 ^ J`, as `J → ∞`.
+
 ## References
 
 * E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
