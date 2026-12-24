@@ -20,7 +20,9 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 
 For `A = (a b; c d)` and `f` of weight `k + 1/2`, the principal-branch transform
 `g(z) = f(A z) / (√(c z + d))^(2k+1)` is holomorphic, and its norm is exactly the quotient
-used to define the cusp conditions. This is not the theta slash: `A` need not lie in `Γ₀(4)`.
+used to define the cusp conditions. In contrast, `TauCeti.HalfIntegralForm.thetaSlash` divides
+by `j(A, z)^(2k+1)` with `j(A, z) = θ(A z) / θ(z)`. For `A ∈ Γ₀(4)` the two transforms differ
+by a constant fourth root of unity.
 
 For `Γ ≤ Γ₀(4)`, let `h` be the signed width of `A ∞`. The multiplier relating `g(z + h)`
 and `g(z)` is a fourth root of unity independent of both `f` and `z`, by the theta square law
@@ -29,7 +31,9 @@ As in the construction of `TauCeti.ModularForm.etaMultiplier`, constancy is appl
 nonvanishing factor, not to a quotient involving possible zeros of `f`.
 
 `cuspPhase` records the numerator `r` of the phase `r/4`. The expansion `hasSum_cuspTransform`
-has only exponents `n + r/4`, `n ≥ 0`, in the parameter of width `h`. In particular only cusps
+has only exponents `n + r/4`, `n ≥ 0`, in the parameter of width `h`. For finite-index groups,
+`boundedAtCusps_iff_exists_hasSum_cuspTransform` characterizes the cusp bound by the existence
+of such expansions, assuming only holomorphy and the transformation law. Only cusps
 of phase zero contribute a constant-term condition to
 `isCuspForm_iff_qExpansion_coeff_zero_cuspTransform_eq_zero`.
 
@@ -69,9 +73,11 @@ theorem _root_.MDifferentiable.cuspTransform {f : ℍ → ℂ} (hf : MDifferenti
   have hd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ Complex.sqrt (denom A z)) := by
     simpa only [ModularGroup.denom_apply, ofReal_intCast] using
       mdifferentiable_sqrt_ofReal_mul_add (A 1 0) (A 1 1)
+  have hA : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ A • z) := by
+    simpa only [mapGL_smul] using mdifferentiable_smul (g := mapGL ℝ A) (by simp)
   rw [funext (cuspTransform_apply k A f)]
-  exact (hf.comp (mdifferentiable_smul (by simp : (0 : ℝ) < (mapGL ℝ A).det.val))).div
-    (hd.pow _) fun z ↦ pow_ne_zero _ (sqrt_denom_ne_zero A z)
+  exact (hf.comp hA).div (hd.pow _) fun z ↦
+    pow_ne_zero _ (sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z))
 
 /-- The norm of the principal-branch transform is the branch-free cusp quotient. -/
 theorem norm_cuspTransform (k : ℕ) (A : SL(2, ℤ)) (f : ℍ → ℂ) (z : ℍ) :
@@ -106,14 +112,23 @@ theorem zeroAtCusps_iff_cuspTransform {f : ℍ → ℂ} :
       denom_mapGL_mul A (ModularGroup.T ^ n) z
   rw [cuspTransform_apply, cuspTransform_apply, mul_smul, hd]
 
+/-- An integral translation of the cusp coordinate preserves vanishing at infinity. -/
+@[simp] theorem isZeroAtImInfty_cuspTransform_mul_T_zpow (k : ℕ) (A : SL(2, ℤ)) (n : ℤ)
+    (f : ℍ → ℂ) : IsZeroAtImInfty (cuspTransform k (A * ModularGroup.T ^ n) f) ↔
+      IsZeroAtImInfty (cuspTransform k A f) := by
+  simp only [isZeroAtImInfty_iff, cuspTransform_mul_T_zpow, modular_T_zpow_smul]
+  refine forall_congr' fun ε ↦ imp_congr_right fun _ ↦ exists_congr fun y ↦ ?_
+  refine (AddAction.toPerm (n : ℝ) : Equiv.Perm ℍ).forall_congr fun z ↦ ?_
+  simp only [AddAction.toPerm_apply, vadd_im]
+
 private theorem exists_cusp_multiplier (A γ : SL(2, ℤ)) (hγ : γ ∈ Gamma0 4) :
     ∃ u : ℂ, u ^ 4 = 1 ∧ ∀ z : ℍ, thetaAutomorphy γ (A • z) * Complex.sqrt (denom A z) /
       Complex.sqrt (denom (γ * A : SL(2, ℤ)) z) = u := by
   let D (B : SL(2, ℤ)) (z : ℍ) := Complex.sqrt (denom B z)
   let U (z : ℍ) := thetaAutomorphy γ (A • z) * D A z / D (γ * A) z
   have hU (z : ℍ) : U z ^ 4 = 1 := by
-    have hd : denom (γ * A : SL(2, ℤ)) z = denom γ (A • z : ℍ) * denom A z :=
-      denom_mapGL_mul γ A z
+    have hd : denom (γ * A : SL(2, ℤ)) z = denom γ (A • z : ℍ) * denom A z := by
+      simpa only [ModularGroup.denom_mapGL, ModularGroup.denom_apply] using denom_mapGL_mul γ A z
     have hs : U z ^ 2 = (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) := by
       unfold U D
       rw [div_pow, mul_pow, Complex.sq_sqrt, Complex.sq_sqrt,
@@ -126,12 +141,40 @@ private theorem exists_cusp_multiplier (A γ : SL(2, ℤ)) (hγ : γ ∈ Gamma0 
       continuous_sqrt_ofReal_mul_add (B 1 0) (B 1 1)
   have hUcont : Continuous U :=
     (((mdifferentiable_thetaAutomorphy γ).continuous.comp (continuous_const_smul A)).mul
-      (hcont A)).div (hcont (γ * A)) fun z ↦ sqrt_denom_ne_zero (γ * A) z
+      (hcont A)).div (hcont (γ * A)) fun z ↦ sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z)
   refine ⟨U UpperHalfPlane.I, hU _, fun z ↦ ?_⟩
   exact isPreconnected_univ.constant_of_mapsTo
     (Polynomial.nthRootsFinset 4 (1 : ℂ)).finite_toSet.isDiscrete hUcont.continuousOn
     (fun w _ ↦ (Polynomial.mem_nthRootsFinset (by decide : 0 < 4) _).mpr (hU w))
     (Set.mem_univ z) (Set.mem_univ UpperHalfPlane.I)
+
+/-- For `γ ∈ Γ₀(4)`, left multiplication by `γ` scales the transform by a common fourth
+root of unity for all functions satisfying the transformation law at `γ`. -/
+theorem exists_cuspTransform_mul_left_eq_smul_of_apply_smul (k : ℕ) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Gamma0 4) (A : SL(2, ℤ)) :
+    ∃ c : ℂ, c ^ 4 = 1 ∧ ∀ f : ℍ → ℂ,
+      (∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z) →
+      cuspTransform k (γ * A) f = c • cuspTransform k A f := by
+  obtain ⟨u, hu, hu'⟩ := exists_cusp_multiplier A γ hγ
+  refine ⟨u ^ (2 * k + 1), by rw [pow_right_comm, hu, one_pow], fun f hf ↦ ?_⟩
+  funext z
+  rw [Pi.smul_apply, smul_eq_mul, cuspTransform_apply, mul_smul, hf, cuspTransform_apply,
+    ← hu' z, div_pow, mul_pow]
+  have hD : Complex.sqrt (denom A z) ≠ 0 := sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z)
+  field_simp
+
+/-- The law on `Γ` suffices to compare transforms for representatives related by `±Γ`,
+even before imposing the cusp bound. -/
+theorem exists_cuspTransform_mul_left_eq_smul_of_mem_adjoinNegOne (k : ℕ) (hΓ : Γ ≤ Gamma0 4)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ Γ.adjoinNegOne) (A : SL(2, ℤ)) :
+    ∃ c : ℂ, c ^ 4 = 1 ∧ ∀ f : ℍ → ℂ,
+      (∀ δ ∈ Γ, ∀ z : ℍ, f (δ • z) = thetaAutomorphy δ z ^ (2 * k + 1) * f z) →
+      cuspTransform k (γ * A) f = c • cuspTransform k A f := by
+  have hγ₀ : γ ∈ Gamma0 4 := by
+    rw [← Subgroup.adjoinNegOne_eq_self_iff.mpr (neg_one_mem_Gamma0 (N := 4))]
+    exact Subgroup.adjoinNegOne_mono hΓ hγ
+  obtain ⟨c, hc, he⟩ := exists_cuspTransform_mul_left_eq_smul_of_apply_smul k hγ₀ A
+  exact ⟨c, hc, fun f hf ↦ he f (apply_smul_adjoinNegOne_of_apply_smul hf hγ)⟩
 
 /-- Left multiplication by an element of `±Γ` scales the transform by a fourth root of
 unity independent of the form and the point. -/
@@ -139,21 +182,24 @@ theorem exists_cuspTransform_mul_left_eq_smul (k : ℕ) (hΓ : Γ ≤ Gamma0 4) 
     (hγ : γ ∈ Γ.adjoinNegOne) (A : SL(2, ℤ)) :
     ∃ c : ℂ, c ^ 4 = 1 ∧ ∀ f : HalfIntegralForm k Γ,
       cuspTransform k (γ * A) f = c • cuspTransform k A f := by
-  have hγ₀ : γ ∈ Gamma0 4 := by
-    rw [← Subgroup.adjoinNegOne_eq_self_iff.mpr (neg_one_mem_Gamma0 (N := 4))]
-    exact Subgroup.adjoinNegOne_mono hΓ hγ
-  obtain ⟨u, hu, hu'⟩ := exists_cusp_multiplier A γ hγ₀
-  refine ⟨u ^ (2 * k + 1), by rw [pow_right_comm, hu, one_pow], fun f ↦ ?_⟩
-  funext z
-  rw [Pi.smul_apply, smul_eq_mul, cuspTransform_apply, mul_smul,
-    f.apply_smul_of_mem_adjoinNegOne hγ, cuspTransform_apply, ← hu' z, div_pow, mul_pow]
-  have hD : Complex.sqrt (denom A z) ≠ 0 := sqrt_denom_ne_zero A z
-  field_simp
+  obtain ⟨c, hc, he⟩ := exists_cuspTransform_mul_left_eq_smul_of_mem_adjoinNegOne k hΓ hγ A
+  exact ⟨c, hc, fun f ↦ he f (fun _ ↦ f.apply_smul)⟩
+
+/-- Vanishing of the transform is invariant under left multiplication by `±Γ`. -/
+theorem isZeroAtImInfty_cuspTransform_mul_left {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, ∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z)
+    (hΓ : Γ ≤ Gamma0 4) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ.adjoinNegOne) (A : SL(2, ℤ)) :
+    IsZeroAtImInfty (cuspTransform k (γ * A) f) ↔ IsZeroAtImInfty (cuspTransform k A f) := by
+  obtain ⟨c, hc, he⟩ := exists_cuspTransform_mul_left_eq_smul_of_mem_adjoinNegOne k hΓ hγ A
+  rw [he f hf]
+  simp only [isZeroAtImInfty_iff, Pi.smul_apply, norm_smul,
+    norm_eq_one_of_pow_eq_one hc (by decide), one_mul]
 
 /-! ### The phase of a cusp stabilizer -/
 
 private theorem exists_cuspPhase (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) :
-    ∃ r : Fin 4, ∀ (f : HalfIntegralForm k Γ) (z : ℍ),
+    ∃ r : Fin 4, ∀ f : ℍ → ℂ,
+      (∀ γ ∈ Γ, ∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z) → ∀ z : ℍ,
       cuspTransform k A f ((Γ.signedWidth A : ℝ) +ᵥ z) =
         cexp (2 * π * I / 4) ^ (r : ℕ) * cuspTransform k A f z := by
   let n := Γ.signedWidth A
@@ -162,12 +208,12 @@ private theorem exists_cuspPhase (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, �
   have he : γ * A = A * ModularGroup.T ^ (n : ℤ) := by
     rw [zpow_natCast]
     exact inv_mul_cancel_right _ _
-  obtain ⟨c, hc, hc'⟩ := exists_cuspTransform_mul_left_eq_smul k hΓ hγ A
+  obtain ⟨c, hc, hc'⟩ := exists_cuspTransform_mul_left_eq_smul_of_mem_adjoinNegOne k hΓ hγ A
   obtain ⟨r, hr, hr'⟩ := (isPrimitiveRoot_exp 4 (by decide)).eq_pow_of_pow_eq_one hc
   norm_num only [Nat.cast_ofNat] at hr'
-  refine ⟨⟨r, hr⟩, fun f z ↦ ?_⟩
+  refine ⟨⟨r, hr⟩, fun f hf z ↦ ?_⟩
   simpa only [he, cuspTransform_mul_T_zpow, modular_T_zpow_smul, Int.cast_natCast,
-    Pi.smul_apply, smul_eq_mul, Fin.val_mk, hr'] using congrFun (hc' f) z
+    Pi.smul_apply, smul_eq_mul, Fin.val_mk, hr'] using congrFun (hc' f hf) z
 
 /-- Numerator of the translation phase `r/4` at `A ∞` for weight `k + 1/2`, with the
 signed width. It depends only on the group, weight and cusp orbit, not the representative
@@ -175,12 +221,20 @@ or the form. -/
 def cuspPhase (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) : Fin 4 :=
   (exists_cuspPhase k hΓ A).choose
 
+/-- The theta transformation law alone gives the translation phase at the signed width. -/
+theorem cuspTransform_vadd_of_apply_smul {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, ∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z)
+    (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) (z : ℍ) :
+    cuspTransform k A f ((Γ.signedWidth A : ℝ) +ᵥ z) =
+      cexp (2 * π * I / 4) ^ (cuspPhase k hΓ A : ℕ) * cuspTransform k A f z :=
+  (exists_cuspPhase k hΓ A).choose_spec f hf z
+
 /-- Translation by the signed width multiplies the transform by the indicated fourth root
 of unity. -/
 theorem cuspTransform_vadd (f : HalfIntegralForm k Γ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ))
     (z : ℍ) : cuspTransform k A f ((Γ.signedWidth A : ℝ) +ᵥ z) =
       cexp (2 * π * I / 4) ^ (cuspPhase k hΓ A : ℕ) * cuspTransform k A f z :=
-  (exists_cuspPhase k hΓ A).choose_spec f z
+  cuspTransform_vadd_of_apply_smul (fun _ ↦ f.apply_smul) hΓ A z
 
 /-- The phase is determined by the translation law for `θ^(2k+1)` at any one point. -/
 theorem cuspPhase_eq_iff (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) (r : Fin 4) (z : ℍ) :
@@ -196,7 +250,7 @@ theorem cuspPhase_eq_iff (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) (r :
   refine mul_right_cancel₀ ?_ h
   rw [cuspTransform_apply, thetaPow_apply]
   exact div_ne_zero (pow_ne_zero _ (jacobiTheta_two_mul_ne_zero _))
-    (pow_ne_zero _ (sqrt_denom_ne_zero A _))
+    (pow_ne_zero _ (sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z)))
 
 /-- The phase is invariant under left multiplication by elements of `±Γ`. -/
 theorem cuspPhase_mul_left (k : ℕ) (hΓ : Γ ≤ Gamma0 4) {γ : SL(2, ℤ)}
@@ -227,6 +281,31 @@ theorem cuspPhase_mul_left (k : ℕ) (hΓ : Γ ≤ Gamma0 4) {γ : SL(2, ℤ)}
     periodic_jacobiTheta.nat_mul (Γ.signedWidth 1) _]
 
 /-! ### Fourier expansion and vanishing -/
+
+/-- At a cusp of positive width, boundedness of the transform is equivalent to an expansion
+with nonnegative shifted exponents. No bound at the other cusps is required. -/
+theorem isBoundedAtImInfty_cuspTransform_iff_exists_hasSum {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, ∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z)
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ))
+    (hA : 0 < Γ.signedWidth A) :
+    IsBoundedAtImInfty (cuspTransform k A f) ↔ ∃ c : ℕ → ℂ, ∀ z : ℍ,
+      HasSum (fun n ↦ c n * qParam (4 * Γ.signedWidth A) z ^ (4 * n + cuspPhase k hΓ A))
+        (cuspTransform k A f z) := by
+  simpa only [Nat.cast_ofNat] using UpperHalfPlane.isBoundedAtImInfty_iff_exists_hasSum_of_vadd
+    (Nat.cast_pos.mpr hA) (cuspPhase k hΓ A).isLt (cuspTransform_vadd_of_apply_smul hf hΓ A)
+    (hhol.cuspTransform A)
+
+/-- For a finite-index group the branch-free cusp bound is equivalent to the existence
+of Shimura's shifted expansions at every cusp. -/
+theorem boundedAtCusps_iff_exists_hasSum_cuspTransform [Γ.FiniteIndex] {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, ∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z)
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hΓ : Γ ≤ Gamma0 4) :
+    BoundedAtCusps k f ↔ ∀ A : SL(2, ℤ), ∃ c : ℕ → ℂ, ∀ z : ℍ,
+      HasSum (fun n ↦ c n * qParam (4 * Γ.signedWidth A) z ^ (4 * n + cuspPhase k hΓ A))
+        (cuspTransform k A f z) := by
+  rw [boundedAtCusps_iff_cuspTransform]
+  exact forall_congr' fun A ↦ isBoundedAtImInfty_cuspTransform_iff_exists_hasSum hf hhol hΓ A
+    (Subgroup.signedWidth_pos A)
 
 /-- The expansion at `A ∞` has exponents `n + r/4` in the parameter of signed width `h`,
 where `r = cuspPhase k hΓ A`. The coefficients are those of the ordinary expansion at
