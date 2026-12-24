@@ -53,9 +53,9 @@ The coordinate disagreement event is measurable when singletons in that coordina
 condition as well (`TauCeti.measurableSet_setOf_forall_eq`).
 For a countable index type and a codomain with a measurable diagonal, the event that a measurable
 family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
-When `α` carries the trivial σ-algebra, a measurable set of families `ι → α × β` sees only the
-second components: two families with the same second components both lie in it or both lie
-outside it (`TauCeti.mem_iff_of_forall_snd_eq`).
+When every `α i` carries the trivial σ-algebra, a measurable set of families `∀ i, α i × β i`
+sees only the second components: two families with the same second components both lie in it or
+both lie outside it (`TauCeti.mem_iff_of_forall_snd_eq`).
 
 ## Main definitions
 
@@ -96,19 +96,21 @@ theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [C
   exact .iInter fun x => .iInter fun y =>
     measurableSet_eq_fun ((measurable_pi_apply x).comp hF) ((measurable_pi_apply y).comp hF)
 
-/-- When `α` carries the trivial σ-algebra, a measurable set of families `ι → α × β` sees only the
-second components: two families with the same second components both lie in it or both lie
-outside it. -/
-theorem mem_iff_of_forall_snd_eq {ι α β : Type*} [mα : MeasurableSpace α] [MeasurableSpace β]
-    (hm : mα = ⊥) {T : Set (ι → α × β)} (hT : MeasurableSet T) {ω ω' : ι → α × β}
-    (h : ∀ t, (ω t).2 = (ω' t).2) : ω ∈ T ↔ ω' ∈ T := by
+/-- When every `α i` carries the trivial σ-algebra, a measurable set of families
+`∀ i, α i × β i` sees only the second components: two families with the same second components
+both lie in it or both lie outside it. -/
+theorem mem_iff_of_forall_snd_eq {ι : Type*} {α β : ι → Type*} [mα : ∀ i, MeasurableSpace (α i)]
+    [∀ i, MeasurableSpace (β i)] (hm : ∀ i, mα i = ⊥) {T : Set (∀ i, α i × β i)}
+    (hT : MeasurableSet T) {ω ω' : ∀ i, α i × β i} (h : ∀ i, (ω i).2 = (ω' i).2) :
+    ω ∈ T ↔ ω' ∈ T := by
   -- Every measurable set of families is a preimage under the family of second components.
-  have hpi : (MeasurableSpace.pi : MeasurableSpace (ι → α × β)) =
-      MeasurableSpace.pi.comap (Pi.map fun _ ↦ (Prod.snd : α × β → β)) := by
+  have hpi : (MeasurableSpace.pi : MeasurableSpace (∀ i, α i × β i)) =
+      MeasurableSpace.pi.comap (Pi.map fun i ↦ (Prod.snd : α i × β i → β i)) := by
     rw [MeasurableSpace.comap_piMap]
     congr 1
-    funext
-    rw [Prod.instMeasurableSpace, MeasurableSpace.prod, hm, MeasurableSpace.comap_bot, bot_sup_eq]
+    funext i
+    rw [Prod.instMeasurableSpace, MeasurableSpace.prod, hm i, MeasurableSpace.comap_bot,
+      bot_sup_eq]
   obtain ⟨N, -, rfl⟩ := hpi ▸ hT
   exact Iff.of_eq (congrArg (· ∈ N) (funext h))
 

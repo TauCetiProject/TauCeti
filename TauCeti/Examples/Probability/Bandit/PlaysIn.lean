@@ -214,15 +214,15 @@ variable {ι : Type*} [m : MeasurableSpace ι]
 
 /-- With the trivial `σ`-algebra on the arms there is at most one policy. -/
 theorem subsingleton_policy_of_eq_bot (hm : m = ⊥) : Subsingleton (Policy ι) :=
-  ⟨fun _ _ ↦ Policy.ext (Measure.eq_of_measurableSpace_eq_bot hm _ _) fun _ ↦
-    Kernel.ext fun _ ↦ Measure.eq_of_measurableSpace_eq_bot hm _ _⟩
+  ⟨fun _ _ ↦ Policy.ext (Measure.ext_of_measurableSpace_eq_bot hm (by simp)) fun _ ↦
+    Kernel.ext fun _ ↦ Measure.ext_of_measurableSpace_eq_bot hm (by simp)⟩
 
 /-- With the trivial `σ`-algebra on the arms, every policy plays in the singleton of any arm,
 because every probability measure on the arms is the Dirac measure at that arm. -/
 theorem playsIn_singleton_of_eq_bot (hm : m = ⊥) (π : Policy ι) (a : ι) :
     π.PlaysIn fun _ _ ↦ {a} := by
   have h {μ : Measure ι} [IsProbabilityMeasure μ] : μ {a} = 1 := by
-    rw [Measure.eq_of_measurableSpace_eq_bot hm μ (Measure.dirac a)]
+    rw [Measure.ext_of_measurableSpace_eq_bot hm (μ := μ) (ν := Measure.dirac a) (by simp)]
     exact Measure.dirac_apply_of_mem rfl
   exact Policy.playsIn_iff.2 ⟨fun _ ↦ h, fun _ _ ↦ h⟩
 
@@ -234,7 +234,8 @@ theorem not_ae_arm_zero_eq_of_eq_bot (hm : m = ⊥) {a b : ι} (hab : a ≠ b) (
   -- A measurable superset of the trajectories whose first arm is not `a` contains those whose
   -- arms are all `b`. It sees only the rewards, so it contains every trajectory.
   have hT : toMeasurable (envLaw ρ π) {ω | ¬ (ω 0).1 = a} = Set.univ :=
-    Set.eq_univ_of_forall fun ω ↦ (mem_iff_of_forall_snd_eq hm (measurableSet_toMeasurable _ _)
+    Set.eq_univ_of_forall fun ω ↦ (mem_iff_of_forall_snd_eq (fun _ ↦ hm)
+      (measurableSet_toMeasurable _ _)
       (ω := fun t ↦ (b, (ω t).2)) (ω' := ω) fun _ ↦ rfl).1 (subset_toMeasurable _ _ hab.symm)
   rw [ae_iff, ← measure_toMeasurable, hT, measure_univ]
   exact one_ne_zero
