@@ -17,9 +17,7 @@ import TauCeti.Analysis.Complex.Conformal.Area.Exterior
 import TauCeti.Analysis.Contour.Residue.Exterior
 import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.SquareRoots
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
-import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Topology.Covering.PowerSubstitution
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.IteratedDeriv.CompSq
@@ -30,12 +28,13 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 # Bieberbach's second coefficient bound
 
 This file proves Bieberbach's second coefficient theorem for univalent functions on the unit disc,
-in the form needed for the parabolic branch of the uniformization theorem: if `f : ℂ → ℂ` is
-holomorphic and injective on `𝔻`, then
+if `f : ℂ → ℂ` is holomorphic and injective on `𝔻`, then
 `‖iteratedDeriv 2 f 0‖ ≤ 4 * ‖deriv f 0‖`, and on a general disc `ball c R` with `R > 0`,
 `R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖`. For normalized `f` on `𝔻` with `f 0 = 0` and
 `deriv f 0 = 1` this is `‖iteratedDeriv 2 f 0‖ ≤ 4` (equivalently, the coefficient `a₂` of `z²`
-has `‖a₂‖ ≤ 2`).
+has `‖a₂‖ ≤ 2`). The scale- and translation-invariant form is the coefficient bound behind the
+pre-Schwarzian and compact-subdisc growth estimates of
+`TauCeti.Analysis.Complex.Conformal.UnivalentGrowth`.
 
 The proof is the classical odd-symmetrization argument. Writing `f = w * q` with `q = dslope f 0`,
 the even function `q (z ^ 2)` has a holomorphic square root `s` on `𝔻`, normalized by `s 0 = 1`.
@@ -448,6 +447,53 @@ theorem norm_iteratedDeriv_two_le_four {f : ℂ → ℂ}
   rw [h4]
   nlinarith [norm_nonneg (circleLaurentCoeff g 0 2 (-1))]
 
+/-- The affine map `w ↦ c + R * w` has derivative `R` at every point. -/
+private lemma hasDerivAt_affine (c : ℂ) (R : ℝ) (w : ℂ) :
+    HasDerivAt (fun w : ℂ => c + (R : ℂ) * w) (R : ℂ) w := by
+  simpa using ((hasDerivAt_id w).const_mul (R : ℂ)).const_add c
+
+/-- The derivative of the affine map `w ↦ c + R * w` is the constant map `R`. -/
+private lemma deriv_affine (c : ℂ) (R : ℝ) :
+    deriv (fun w : ℂ => c + (R : ℂ) * w) = fun _ => (R : ℂ) :=
+  funext fun w => (hasDerivAt_affine c R w).deriv
+
+/-- The affine reparametrization `w ↦ f (c + R * w)` has derivative `R * deriv f c` at `0`. -/
+private lemma hasDerivAt_comp_affine {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
+    (hf : DifferentiableAt ℂ f c) :
+    HasDerivAt (fun w : ℂ => f (c + (R : ℂ) * w)) ((R : ℂ) * deriv f c) 0 := by
+  have hf' : HasDerivAt f (deriv f c) (c + (R : ℂ) * 0) := by
+    simpa [show c + (R : ℂ) * 0 = c by ring] using hf.hasDerivAt
+  have h := hf'.comp 0 (hasDerivAt_affine c R 0)
+  simpa [Function.comp_def, mul_comm] using h
+
+/-- Rescaling and recentering a function with `deriv F 0 = D ≠ 0` by `D⁻¹` makes its derivative at
+`0` equal to `1`. -/
+private lemma deriv_normalized_sub_eq_one {F : ℂ → ℂ} {D : ℂ} (hD : D ≠ 0)
+    (hF : HasDerivAt F D 0) :
+    deriv (fun w : ℂ => D⁻¹ * (F w - F 0)) 0 = 1 := by
+  have h := (hF.sub_const (F 0)).const_mul D⁻¹
+  have h1 : D⁻¹ * D = 1 := inv_mul_cancel₀ hD
+  exact h.deriv.trans h1
+
+/-- The second derivative of the affine reparametrization `w ↦ f (c + R * w)` at `0` is `R ^ 2`
+times the second derivative of `f` at `c`. -/
+private lemma iteratedDeriv_two_comp_affine {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
+    (hf : ContDiffAt ℂ 2 f c) :
+    iteratedDeriv 2 (fun w : ℂ => f (c + (R : ℂ) * w)) 0 =
+      (R : ℂ) ^ 2 * iteratedDeriv 2 f c := by
+  have hlinC : ContDiffAt ℂ 2 (fun w : ℂ => c + (R : ℂ) * w) 0 := by fun_prop
+  have hfC : ContDiffAt ℂ 2 f (c + (R : ℂ) * 0) := by
+    simpa [show c + (R : ℂ) * 0 = c by ring] using hf
+  have hcomp := iteratedDeriv_scomp_two (g := f) (f := fun w : ℂ => c + (R : ℂ) * w)
+    (x := 0) hfC hlinC
+  have hlin_deriv0 : deriv (fun w : ℂ => c + (R : ℂ) * w) 0 = (R : ℂ) :=
+    (hasDerivAt_affine c R 0).deriv
+  have hlin_second : iteratedDeriv 2 (fun w : ℂ => c + (R : ℂ) * w) 0 = 0 := by
+    rw [iteratedDeriv_two, deriv_affine]
+    simp
+  have hx : c + (R : ℂ) * 0 = c := by ring
+  simpa [Function.comp_def, hlin_deriv0, hlin_second, hx, smul_eq_mul] using hcomp
+
 /-- **Bieberbach's second coefficient theorem, scale- and translation-invariant form.** For every
 `R > 0` and every holomorphic injective `f` on `ball c R`,
 `R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖`. The unit-disc form is the case `c = 0`, `R = 1`. -/
@@ -475,7 +521,7 @@ theorem norm_iteratedDeriv_two_le_four_mul_norm_deriv {f : ℂ → ℂ} {c : ℂ
   have hD_ne : D ≠ 0 := mul_ne_zero (Complex.ofReal_ne_zero.mpr hR.ne') hfc_ne
   let G : ℂ → ℂ := fun w => D⁻¹ * (f (c + R * w) - f c)
   have hG_diff : DifferentiableOn ℂ G (Metric.ball 0 1) := by
-    change DifferentiableOn ℂ (fun w : ℂ => D⁻¹ * (f (c + R * w) - f c)) (Metric.ball 0 1)
+    dsimp only [G]
     exact (differentiableOn_const D⁻¹).mul (hF_diff.sub_const (f c))
   have hG_inj : Set.InjOn G (Metric.ball 0 1) := by
     intro w1 hw1 w2 hw2 hEq
@@ -487,53 +533,22 @@ theorem norm_iteratedDeriv_two_le_four_mul_norm_deriv {f : ℂ → ℂ} {c : ℂ
       simpa using this
     exact hF_inj hw1 hw2 hfEq
   have hG0 : G 0 = 0 := by simp [G]
+  have hfc : DifferentiableAt ℂ f c :=
+    hf.differentiableAt (Metric.isOpen_ball.mem_nhds (mem_ball_self hR))
   have hG_deriv0 : deriv G 0 = 1 := by
-    have hlin : HasDerivAt (fun w : ℂ => c + (R : ℂ) * w) (R : ℂ) 0 := by
-      have h := ((hasDerivAt_id (0 : ℂ)).const_mul (R : ℂ)).const_add c
-      simpa using h
-    have hfc : DifferentiableAt ℂ f (c + R * 0) := by
-      have hc0 : c + R * 0 = c := by ring
-      rw [hc0]
-      exact hf.differentiableAt (Metric.isOpen_ball.mem_nhds (mem_ball_self hR))
-    have hcomp : HasDerivAt (fun w : ℂ => f (c + R * w)) (deriv f c * R) 0 := by
-      have h := hfc.hasDerivAt.comp 0 hlin
-      simpa [Function.comp_def] using h
-    have hmul := (hcomp.sub_const (f c)).const_mul D⁻¹
-    have hval : D⁻¹ * (deriv f c * R) = 1 := by
-      have hDR : deriv f c * R = D := by dsimp only [D]; ring
-      rw [hDR, inv_mul_cancel₀ hD_ne]
-    have hG_has : HasDerivAt G (D⁻¹ * (deriv f c * R)) 0 := by
-      simpa [G] using hmul
-    exact hG_has.deriv.trans hval
+    have hF_deriv0 : HasDerivAt (fun w : ℂ => f (c + R * w)) D 0 :=
+      hasDerivAt_comp_affine hfc
+    have h := deriv_normalized_sub_eq_one hD_ne hF_deriv0
+    simpa [G] using h
   have hb : ‖iteratedDeriv 2 G 0‖ ≤ 4 :=
     norm_iteratedDeriv_two_le_four hG_diff hG_inj hG0 hG_deriv0
   -- The second derivative of the affine composition `w ↦ f (c + R * w)` at `0`.
   have hF_second : iteratedDeriv 2 (fun w : ℂ => f (c + R * w)) 0 =
       (R : ℂ) ^ 2 * iteratedDeriv 2 f c := by
-    have hlinC : ContDiffAt ℂ 2 (fun w : ℂ => c + (R : ℂ) * w) 0 := by fun_prop
-    have hfC : ContDiffAt ℂ 2 f (c + R * 0) := by
-      have hc0 : c + R * 0 = c := by ring
-      rw [hc0]
-      exact (hf.contDiffOn Metric.isOpen_ball).contDiffAt
+    have hfC : ContDiffAt ℂ 2 f c :=
+      (hf.contDiffOn Metric.isOpen_ball).contDiffAt
         (Metric.isOpen_ball.mem_nhds (mem_ball_self hR))
-    have hcomp := iteratedDeriv_scomp_two (g := f) (f := fun w : ℂ => c + (R : ℂ) * w)
-      (x := 0) (by simpa using hfC) hlinC
-    have hlin_deriv0 : deriv (fun w : ℂ => c + (R : ℂ) * w) 0 = (R : ℂ) := by
-      have h : HasDerivAt (fun w : ℂ => c + (R : ℂ) * w) (R : ℂ) 0 := by
-        have h := ((hasDerivAt_id (0 : ℂ)).const_mul (R : ℂ)).const_add c
-        simpa using h
-      exact h.deriv
-    have hlin_second : iteratedDeriv 2 (fun w : ℂ => c + (R : ℂ) * w) 0 = 0 := by
-      have hlin_deriv : deriv (fun w : ℂ => c + (R : ℂ) * w) = fun _ => (R : ℂ) := by
-        funext w
-        have h : HasDerivAt (fun w : ℂ => c + (R : ℂ) * w) (R : ℂ) w := by
-          have h := ((hasDerivAt_id w).const_mul (R : ℂ)).const_add c
-          simpa using h
-        exact h.deriv
-      rw [show (2 : ℕ) = 1 + 1 from rfl, iteratedDeriv_succ', iteratedDeriv_one, hlin_deriv]
-      simp
-    have hx : c + R * 0 = c := by ring
-    simpa [Function.comp_def, hlin_deriv0, hlin_second, hx, smul_eq_mul] using hcomp
+    exact iteratedDeriv_two_comp_affine hfC
   have hG_second : iteratedDeriv 2 G 0 = D⁻¹ * ((R : ℂ) ^ 2 * iteratedDeriv 2 f c) := by
     have hG_eq : G = fun w : ℂ => (-(D⁻¹ * f c)) + D⁻¹ * f (c + R * w) := by
       funext w
@@ -546,15 +561,11 @@ theorem norm_iteratedDeriv_two_le_four_mul_norm_deriv {f : ℂ → ℂ} {c : ℂ
   simp only [D, norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_eq_abs,
     abs_of_pos hR] at hb
   have hDpos : 0 < R * ‖deriv f c‖ := mul_pos hR (norm_pos_iff.mpr hfc_ne)
-  have hb2 : R ^ 2 * ‖iteratedDeriv 2 f c‖ ≤ 4 * (R * ‖deriv f c‖) := by
-    have hmul := mul_le_mul_of_nonneg_left hb hDpos.le
-    rw [← mul_assoc, mul_inv_cancel₀ hDpos.ne', one_mul, mul_comm (R * ‖deriv f c‖) 4] at hmul
-    exact hmul
+  have hb' : (R ^ 2 * ‖iteratedDeriv 2 f c‖) / (R * ‖deriv f c‖) ≤ 4 := by
+    simpa [div_eq_inv_mul] using hb
+  rw [div_le_iff₀ hDpos] at hb'
   have hb3 : R * (R * ‖iteratedDeriv 2 f c‖) ≤ R * (4 * ‖deriv f c‖) := by
-    calc
-      R * (R * ‖iteratedDeriv 2 f c‖) = R ^ 2 * ‖iteratedDeriv 2 f c‖ := by ring
-      _ ≤ 4 * (R * ‖deriv f c‖) := hb2
-      _ = R * (4 * ‖deriv f c‖) := by ring
+    nlinarith [hb']
   exact le_of_mul_le_mul_left hb3 hR
 
 end TauCeti

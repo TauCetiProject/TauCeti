@@ -22,6 +22,9 @@ Consequently the exponential `t ↦ exp (2π i t / L)` and its conjugate cover t
 Substituting `w = 1/z` in a circle integral reverses the orientation of the circle:
 `∮_{|w| = r} -g(1/w)/w² dw = -∮_{|z| = 1/r} g(z) dz`
 (`TauCeti.Contour.circleIntegral_neg_inv_sq_smul_comp_inv`).
+The sign-free form for the square-weighted integral
+`∮_{|w| = r} g(1/w)/w² dw = ∮_{|z| = 1/r} g(z) dz` is
+`TauCeti.Contour.circleIntegral_inv_sq_smul_comp_inv`.
 -/
 
 public section
@@ -111,5 +114,22 @@ theorem circleIntegral_neg_inv_sq_smul_comp_inv (g : ℂ → E) (r : ℝ) :
     intervalIntegral.integral_comp_neg, neg_zero]
   congr 1
   simpa using hper.intervalIntegral_add_eq (-(2 * π)) 0
+
+/-- **Inversion of the square-weighted circle integral.** Substituting `w = 1 / z` turns the
+circle of radius `r` into the circle of radius `r⁻¹` without a sign:
+`∮ w in C(0, r), (w ^ 2)⁻¹ • g w⁻¹ = ∮ z in C(0, r⁻¹), g z`. -/
+theorem circleIntegral_inv_sq_smul_comp_inv (g : ℂ → E) (r : ℝ) :
+    (∮ w in C(0, r), (w ^ 2)⁻¹ • g w⁻¹) = ∮ z in C(0, r⁻¹), g z := by
+  have hneg : (∮ w in C(0, r), -(w ^ 2)⁻¹ • g w⁻¹) =
+      -(∮ w in C(0, r), (w ^ 2)⁻¹ • g w⁻¹) := by
+    have hfun : (fun w : ℂ => -(w ^ 2)⁻¹ • g w⁻¹) =
+        fun w : ℂ => (-1 : ℂ) • ((w ^ 2)⁻¹ • g w⁻¹) := by
+      funext w
+      rw [neg_smul, neg_one_smul]
+    rw [hfun, circleIntegral.integral_smul]
+    simp
+  have hbase := circleIntegral_neg_inv_sq_smul_comp_inv g r
+  rw [hneg] at hbase
+  exact neg_inj.mp hbase
 
 end TauCeti.Contour

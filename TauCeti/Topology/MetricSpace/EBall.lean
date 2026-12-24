@@ -17,7 +17,7 @@ records set inclusions of finite-radius closed balls, spheres, and closed concen
 `Metric.eball c R \ Metric.closedBall c r` when `ENNReal.ofReal R' < R`. It also records the
   finite-radius counterpart: a sphere of radius `t ∈ [r, R]` lies in the closed concentric annulus
   `Metric.closedBall c R \ Metric.ball c r`.
-  Finally, `eball_top_sdiff_closedBall` identifies the complement of a closed ball with the open
+  Finally, `compl_closedBall` identifies the complement of a closed ball with the open
   exterior of that ball.
 -/
 
@@ -67,10 +67,9 @@ theorem sphere_subset_closedBall_sdiff_ball {r t R : ℝ} (hrt : r ≤ t) (htR :
 
 /-- The complement of the closed ball of radius `r` about `c` is the open exterior of that ball:
 the set of points at distance greater than `r` from `c`. -/
-theorem eball_top_sdiff_closedBall (c : α) (r : ℝ) :
-    Metric.eball c ⊤ \ Metric.closedBall c r = {z : α | r < dist z c} := by
+theorem compl_closedBall (c : α) (r : ℝ) :
+    (closedBall c r)ᶜ = {z : α | r < dist z c} := by
   ext z
-  simp only [Set.mem_sdiff, Set.mem_ofPred_eq, Metric.mem_eball, Metric.mem_closedBall,
-    edist_dist, ENNReal.ofReal_lt_top, true_and, not_le]
+  simp [Metric.mem_closedBall]
 
 end TauCeti
