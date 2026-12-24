@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfect.AlmostDescent.FaithfullyFlat
 public import TauCeti.RingTheory.Perfect.AlmostDescent.Points
 public import TauCeti.RingTheory.Perfectoid.PadicTest.ValuationCover
-import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt
+import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
 import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 import TauCeti.RingTheory.Flat.Descent
 
