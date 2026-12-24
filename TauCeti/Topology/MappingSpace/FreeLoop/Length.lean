@@ -15,14 +15,15 @@ import TauCeti.Topology.PathComponent
 import TauCeti.Topology.Homotopy.Homotopic.With
 
 /-!
-# Loop length and arclength parametrization
+# Loop length and Lipschitz representatives
 
 This file defines the length of a free loop as the total variation of its unit-interval
 representative and proves that a closed path of finite length is joined, in the free loop space,
 to an `L`-Lipschitz closed path in the same free homotopy class, where `L` is the length of the
-original path. The construction uses the cumulative variation function of the path and the
-factorization of a bounded-variation curve through its cumulative variation
-(`LocallyBoundedVariationOn.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn`).
+original path. The construction uses the cumulative variation function of the path and its
+arclength factorization through a `1`-Lipschitz map
+(`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`), which is then
+rescaled to the unit interval.
 
 ## Main definitions
 
@@ -93,44 +94,29 @@ private lemma exists_lipschitz_reparam_of_factor {p : C(I, M)} (hp : p 0 = p 1)
       LipschitzOnWith (eVariationOn p univ).toNNReal q univ ∧
       (∀ t : I, q t = g ((eVariationOn p univ).toReal * (t : ℝ))) := by
   let L : ℝ := (eVariationOn p univ).toReal
-  let Lnn : ℝ≥0 := (eVariationOn p univ).toNNReal
   have hLnonneg : 0 ≤ L := ENNReal.toReal_nonneg
-  have hLnn : (Lnn : ℝ) = L := ENNReal.coe_toNNReal_eq_toReal _
   have hg0 : g 0 = p 0 := by simpa [variationOnFromTo.self] using hgEq 0
-  have hgL : g (eVariationOn p univ).toReal = p 1 := by
-    simpa [variationOnFromTo_unitInterval_one] using hgEq 1
+  have hgL : g L = p 1 := by
+    simpa [L, variationOnFromTo_unitInterval_one] using hgEq 1
   let qfun : I → M := fun t => g (L * (t : ℝ))
-  have hq_lip : LipschitzOnWith Lnn qfun univ := by
-    have hscale : LipschitzOnWith Lnn (fun t : I => L * (t : ℝ)) univ := by
-      have hconst : ‖L‖₊ * 1 = Lnn := by
-        rw [mul_one, Real.nnNorm_of_nonneg hLnonneg]
-        exact NNReal.eq hLnn.symm
-      have h : LipschitzOnWith (‖L‖₊ * 1) (fun t : I => L * (t : ℝ)) univ :=
-        ((lipschitzWith_smul L).comp
-          (LipschitzWith.subtypeVal (Icc (0 : ℝ) 1))).lipschitzOnWith
-      rwa [hconst] at h
-    have hmaps : MapsTo (fun t : I => L * (t : ℝ)) univ (Icc 0 L) := by
-      intro t _
-      constructor
-      · nlinarith [unitInterval.nonneg t, hLnonneg]
-      · nlinarith [unitInterval.le_one t, hLnonneg]
-    have hcomp := hgLip.comp hscale hmaps
-    simpa only [qfun, Function.comp_def, one_mul] using hcomp
-  have hq_cont : Continuous qfun := by
-    rw [← continuousOn_univ]
-    exact hq_lip.continuousOn
-  let q : C(I, M) := ⟨qfun, hq_cont⟩
+  have hq_lip : LipschitzWith L.toNNReal qfun :=
+    lipschitzWith_comp_mul_unitInterval hLnonneg hgLip
+  let q : C(I, M) := ⟨qfun, hq_lip.continuous⟩
   have hq_closed : q 0 = q 1 := by
     -- `q` is `qfun` packaged as a continuous map; unfold the packaging.
     change g (L * ((0 : I) : ℝ)) = g (L * ((1 : I) : ℝ))
     rw [Set.Icc.coe_zero, mul_zero, Set.Icc.coe_one, mul_one, hg0, hgL, hp]
-  refine ⟨q, hq_closed, hq_lip, ?_⟩
+  have hLnn : L.toNNReal = (eVariationOn p univ).toNNReal := ENNReal.toNNReal_toReal_eq _
+  refine ⟨q, hq_closed, ?_, ?_⟩
+  · rw [← hLnn]
+    exact hq_lip.lipschitzOnWith
   intro t
   -- Definitional equality: `q` is `qfun` packaged as a continuous map.
   rfl
 
-/-- The affine interpolation between the scaled factor and the original path, read through the
-cumulative variation factor, is continuous. -/
+/-- Let `L` be the length of `p`. The map sending `(s, t) : I × I` to `g` applied to the affine
+interpolation in `[0, L]` between the parameters `L * t` and `variationOnFromTo p univ 0 t` is
+jointly continuous. -/
 private lemma continuous_homotopyFun {p : C(I, M)} (hfin : eVariationOn p univ < ⊤)
     {g : ℝ → M}
     (hgLip : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal)) :
@@ -220,9 +206,9 @@ private lemma homotopicWith_of_factor {p : C(I, M)} (hp : p 0 = p 1)
       change Hfun (s, 0) = Hfun (s, 1)
       rw [hH0 s, hH1 s, hp] }⟩
 
-/-- **Arclength parametrization.** A closed unit-interval path `p` of finite total variation `L`
-is joined in the free loop space to a closed path in the same free homotopy class which is
-`L`-Lipschitz and has total variation at most `L`. -/
+/-- **Lipschitz representative of a rectifiable closed path.** A closed unit-interval path `p` of
+finite total variation `L` is joined in the free loop space to a closed path in the same free
+homotopy class which is `L`-Lipschitz and has total variation at most `L`. -/
 theorem exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top {p : C(I, M)}
     (hp : p 0 = p 1) (hfin : eVariationOn p univ < ⊤) :
     ∃ q : C(I, M), ∃ hq : q 0 = q 1,

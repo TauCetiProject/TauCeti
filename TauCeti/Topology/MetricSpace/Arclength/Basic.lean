@@ -21,7 +21,9 @@ The construction collapses constant pieces; it does not require an inverse to cu
 It also applies to constant curves, whose length interval is a singleton.
 On the unit interval, a finite-length path factors through a `1`-Lipschitz map
 (`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`); cumulative
-variation itself is studied in `TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`.
+variation itself is studied in `TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`. Rescaling
+such a factor on `[0, L]` by `L` yields an `L`-Lipschitz map on the unit interval
+(`TauCeti.lipschitzWith_comp_mul_unitInterval`).
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
@@ -513,5 +515,18 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : T
   refine ⟨g, hgLip', fun t => ?_⟩
   have h := hgEq ⟨unitInterval.nonneg' (t := t), unitInterval.le_one' (t := t)⟩
   rwa [← unitInterval.univ_eq_Icc] at h
+
+/-- Rescaling a `1`-Lipschitz map on the length interval `[0, L]` by `L` gives an `L`-Lipschitz
+map on the unit interval, `t ↦ g (L * t)`. -/
+theorem lipschitzWith_comp_mul_unitInterval {X : Type*} [PseudoMetricSpace X] {g : ℝ → X}
+    {L : ℝ} (hL : 0 ≤ L) (hg : LipschitzOnWith 1 g (Icc 0 L)) :
+    LipschitzWith L.toNNReal (fun t : I ↦ g (L * (t : ℝ))) := by
+  have harg : ∀ t : I, L * (t : ℝ) ∈ Icc 0 L := fun t =>
+    ⟨mul_nonneg hL (unitInterval.nonneg t), mul_le_of_le_one_right hL (unitInterval.le_one t)⟩
+  refine LipschitzWith.of_dist_le_mul fun s t ↦ ?_
+  have hd := hg.dist_le_mul _ (harg s) _ (harg t)
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hL] at hd
+  rw [Real.coe_toNNReal L hL, Subtype.dist_eq, Real.dist_eq]
+  exact hd
 
 end TauCeti
