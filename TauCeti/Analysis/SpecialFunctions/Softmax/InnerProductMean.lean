@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Congr
+import TauCeti.Algebra.BigOperators.Module
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 
 /-!
@@ -83,22 +83,16 @@ theorem hasFDerivAt_sum_softmax_inner_smul (X : ι → E) (β : ℝ) (ξ : E) :
   simp only [ContinuousLinearMap.comp_apply, sum_apply, ContinuousLinearMap.smulRight_apply,
     smul_apply, hS, ContinuousLinearMap.proj_apply, innerSL_apply_apply, smul_eq_mul]
   set p := softmax fun k ↦ β * ⟪X k, ξ⟫
-  set m := ∑ l, p l • X l
+  set m := ∑ l, p l • X l with hm
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp
   -- Recentring the scores at `m` changes nothing, because the deviations average to zero.
-  have hdev : ∑ j, p j • (X j - m) = 0 := by
-    simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, p, sum_softmax, one_smul, m,
-      sub_self]
-  calc
-    ∑ j, (p j * (β * ⟪X j, w⟫)) • (X j - m)
-        = ∑ j, (p j * (β * ⟪X j, w⟫)) • (X j - m) - (β * ⟪m, w⟫) • ∑ j, p j • (X j - m) := by
-      rw [hdev, smul_zero, sub_zero]
-    _ = β • ∑ j, p j • ⟪X j - m, w⟫ • (X j - m) := by
-      rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [inner_sub_left]
-      module
+  have h := sum_mul_map_sub_smul_sub_sum_smul (p := p) (sum_softmax _) X (β • (innerₗ E).flip w) 0
+  simp only [← hm, sub_zero, LinearMap.smul_apply, LinearMap.flip_apply, innerₗ_apply_apply,
+    smul_eq_mul] at h
+  rw [h, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  module
 
 /-- **The derivative of a softmax mean with inner-product scores is bounded by a second
 moment.** With `p = softmax (k ↦ β * ⟪X k, ξ⟫)`, the derivative of `ξ ↦ ∑ j, p_j • X j` at `ξ`
@@ -120,26 +114,14 @@ theorem norm_fderiv_sum_softmax_inner_smul_le (X : ι → E) (β : ℝ) (ξ c : 
     have hc := sq_nonneg ‖c - m‖
     simp only [norm_sub_rev] at h hc ⊢
     linarith
-  refine ContinuousLinearMap.opNorm_le_bound _
-    (mul_nonneg (abs_nonneg β) (Finset.sum_nonneg fun j _ ↦ mul_nonneg (hp j) (sq_nonneg _)))
-    fun w ↦ ?_
-  simp only [smul_apply, sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
-    norm_smul, Real.norm_eq_abs]
+  simp only [← InnerProductSpace.rankOne_def]
   calc
-    |β| * ‖∑ j, p j • ⟪X j - m, w⟫ • (X j - m)‖
-        ≤ |β| * ∑ j, p j * ‖X j - m‖ ^ 2 * ‖w‖ := by
+    ‖β • ∑ j, p j • InnerProductSpace.rankOne ℝ (X j - m) (X j - m)‖
+        ≤ |β| * ∑ j, p j * ‖X j - m‖ ^ 2 := by
+      rw [norm_smul, Real.norm_eq_abs]
       gcongr
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg (hp j), Real.norm_eq_abs]
-      have hinner := abs_real_inner_le_norm (X j - m) w
-      calc
-        p j * (|⟪X j - m, w⟫| * ‖X j - m‖) ≤ p j * (‖X j - m‖ * ‖w‖ * ‖X j - m‖) :=
-          mul_le_mul_of_nonneg_left (by gcongr) (hp j)
-        _ = p j * ‖X j - m‖ ^ 2 * ‖w‖ := by ring
-    _ ≤ |β| * ∑ j, p j * ‖X j - c‖ ^ 2 * ‖w‖ := by
-      rw [← Finset.sum_mul, ← Finset.sum_mul]
-      gcongr
-    _ = |β| * (∑ j, p j * ‖X j - c‖ ^ 2) * ‖w‖ := by
-      rw [← Finset.sum_mul, mul_assoc]
+      refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun j _ ↦ ?_)
+      rw [norm_smul, InnerProductSpace.norm_rankOne, Real.norm_of_nonneg (hp j), sq]
+    _ ≤ |β| * ∑ j, p j * ‖X j - c‖ ^ 2 := by gcongr
 
 end TauCeti
