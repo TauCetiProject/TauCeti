@@ -24,7 +24,8 @@ Following the category-first convention, this is deduced from the statement for 
 category `SingleObj Aᵐᵒᵖ`, whose modules are the left `A`-modules
 (`TauCeti.ModCat.Submodule.projective_toModCat_iSup_spanSingleton`): under
 `TauCeti.moduleCatEquivModCat`, the submodule spanned by `s` corresponds to the submodule generated
-by the points of `s`.
+by the points of `s`. A module in another universe is first moved, together with `A`, to a common
+universe along `ULift`.
 
 ## References
 
@@ -37,35 +38,37 @@ by the points of `s`.
 
 public section
 
-universe u
+universe u w
 
 open CategoryTheory Opposite TauCeti
 
-variable {A : Type u} [Ring A] [IsVonNeumannRegularRing A] {M : Type u} [AddCommGroup M]
-  [Module A M]
-
-/-- **Kaplansky's theorem**: over a von Neumann regular ring, a countably generated submodule of a
-projective module is projective. Taking `M = A`, countably generated left ideals are projective. -/
-theorem Submodule.projective_span_of_countable [Module.Projective A M] {s : Set M}
-    (hs : s.Countable) : Module.Projective A (span A s) := by
+/-- Kaplansky's theorem when the module lies in the universe of the ring. -/
+private theorem Submodule.projective_span_of_countable_of_univ {A : Type u} [Ring A]
+    [IsVonNeumannRegularRing A] {M : Type u} [AddCommGroup M] [Module A M]
+    [Module.Projective A M] {s : Set M} (hs : s.Countable) :
+    Module.Projective A (span A s) := by
   let E := moduleCatEquivModCat.{u} A
   let N := span A s
+  let star := op (SingleObj.star Aᵐᵒᵖ)
   have : Countable s := hs.to_subtype
   have : Projective (E.functor.obj (ModuleCat.of A M)) :=
     Module.projective_iff_projective_singleObj.1 inferInstance
-  let x (a : s) : (E.functor.obj (ModuleCat.of A M)).obj.obj (op (SingleObj.star Aᵐᵒᵖ)) :=
-    (a : M)
+  let x (a : s) : (E.functor.obj (ModuleCat.of A M)).obj.obj star := (a : M)
   let T := ⨆ a, ModCat.Submodule.spanSingleton (x a)
   have hT : Projective T.toModCat := ModCat.Submodule.projective_toModCat_iSup_spanSingleton x
   let φ := E.functor.map (ModuleCat.ofHom N.subtype)
+  -- `E.functor` keeps the underlying groups and maps, so `φ` sends `n` to `n`.
+  have hφ_apply (n : N) : φ.hom.app star n = (n : M) := by
+    rw [moduleCatEquivModCat_functor_map_hom_app]
+    rfl
   have hφ : ModCat.Submodule.range φ = T := by
     refine le_antisymm (ModCat.Submodule.le_def.2 fun X y hy ↦ ?_)
       (iSup_le fun a ↦ ModCat.Submodule.spanSingleton_le_iff.2
-        ((ModCat.Submodule.mem_range φ).2 ⟨⟨a, subset_span a.property⟩, rfl⟩))
-    obtain rfl : X = op (SingleObj.star Aᵐᵒᵖ) := rfl
+        ((ModCat.Submodule.mem_range φ).2 ⟨⟨a, subset_span a.property⟩, hφ_apply _⟩))
+    obtain rfl : X = star := rfl
     obtain ⟨⟨n, hn⟩, rfl⟩ := (ModCat.Submodule.mem_range φ).1 hy
+    rw [hφ_apply]
     clear hy
-    change n ∈ T.carrier (op (SingleObj.star Aᵐᵒᵖ))
     induction hn using span_induction with
     | mem a ha =>
       exact ModCat.Submodule.le_def.1 (le_iSup (fun a ↦ ModCat.Submodule.spanSingleton (x a))
@@ -73,13 +76,34 @@ theorem Submodule.projective_span_of_countable [Module.Projective A M] {s : Set 
     | zero => exact zero_mem _
     | add _ _ _ _ h₁ h₂ => exact add_mem h₁ h₂
     | smul c m _ h =>
+      -- The morphism `op c` of `SingleObj Aᵐᵒᵖ` acts on `M` as `c • -`.
       have hc := T.map_mem (Quiver.Hom.op (X := SingleObj.star Aᵐᵒᵖ)
         (Y := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op c)) h
       rwa [moduleCatEquivModCat_functor_obj_obj_map] at hc
   have : Mono (ModuleCat.ofHom N.subtype) := (ModuleCat.mono_iff_injective _).2 N.injective_subtype
   have : Mono φ := E.functor.map_mono _
-  let ψ := (ModCat.Submodule.range φ).lift φ le_rfl
-  have : Mono ψ := mono_of_mono_fac ((ModCat.Submodule.range φ).lift_ι φ le_rfl)
-  have : IsIso ψ := isIso_of_mono_of_epi ψ
   rw [Module.projective_iff_projective_singleObj]
-  exact Projective.of_iso (asIso ψ).symm (hφ ▸ hT)
+  exact Projective.of_iso (Subobject.isoOfMkEqMk _ _ (ModCat.Submodule.mk_range_ι φ)) (hφ ▸ hT)
+
+/-- **Kaplansky's theorem**: over a von Neumann regular ring, a countably generated submodule of a
+projective module is projective. Taking `M = A`, countably generated left ideals are projective. -/
+theorem Submodule.projective_span_of_countable {A : Type u} [Ring A] [IsVonNeumannRegularRing A]
+    {M : Type w} [AddCommGroup M] [Module A M] [Module.Projective A M] {s : Set M}
+    (hs : s.Countable) : Module.Projective A (span A s) := by
+  -- Move `A` and `M` to the common universe `max u w`.
+  have : IsVonNeumannRegularRing (ULift.{w} A) := ⟨fun a ↦
+    have ⟨b, hb⟩ := IsVonNeumannRegularRing.exists_mul_mul_eq_self a.down
+    ⟨ULift.up b, ULift.ext hb⟩⟩
+  let σ : A ≃+* ULift.{w} A := ULift.ringEquiv.symm
+  have := RingHomInvPair.of_ringEquiv σ
+  have := RingHomInvPair.of_ringEquiv_symm σ
+  let e : M ≃ₛₗ[(σ : A →+* ULift.{w} A)] ULift.{u} M :=
+    { Equiv.ulift.symm with
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  have : Module.Projective (ULift.{w} A) (ULift.{u} M) := .of_equiv e
+  have := projective_span_of_countable_of_univ (A := ULift.{w} A) (hs.image e)
+  have hspan : (span (ULift.{w} A) (e '' s)).map e.symm.toLinearMap = span A s := by
+    rw [map_span, ← Set.image_comp]
+    simp
+  exact .of_equiv ((e.symm.submoduleMap _).trans (LinearEquiv.ofEq _ _ hspan))

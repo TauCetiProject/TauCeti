@@ -30,7 +30,7 @@ the countably many generators lies in a finite subcoproduct. So the submodule is
 countably generated submodule `S` of a countable coproduct `Q` of representables. Every module over
 a von Neumann regular category is flat, so `Q ⧸ S` is a countably presented flat module. By Jensen's
 lemma it has projective dimension at most `1`, and `S` is projective
-(`TauCeti.ModCat.Submodule.projective_toModCat_range_of_flat`).
+(`TauCeti.ModCat.Submodule.projective_toModCat_range_of_flat_cokernel`).
 
 ## References
 
@@ -50,14 +50,6 @@ open CategoryTheory Limits Opposite
 namespace TauCeti.ModCat.Submodule
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-/-- Composing a morphism with a monomorphism does not change its range, up to isomorphism. -/
-private noncomputable def rangeCompIso {A B F : ModCat.{v} C} (φ : A ⟶ B) (m : B ⟶ F) [Mono m] :
-    (range (φ ≫ m)).toModCat ≅ (range φ).toModCat :=
-  Subobject.isoOfMkEqMk (range (φ ≫ m)).ι ((range φ).ι ≫ m) <| by
-    have := strongEpi_of_epi ((range φ).lift φ le_rfl)
-    rw [mk_range_ι_eq_imageSubobject]
-    exact (Subobject.mk_eq_imageSubobject_of_mono ((range φ).lift φ le_rfl) _).symm
 
 /-- Kaplansky's theorem for the image of a morphism from a countable coproduct of representables. -/
 private theorem projective_toModCat_range [EssentiallySmall.{v} C] [IsVonNeumannRegularCategory C]
@@ -95,7 +87,7 @@ private theorem projective_toModCat_range [EssentiallySmall.{v} C] [IsVonNeumann
           simp only [h, Category.assoc]
       _ = Sigma.ι _ k ≫ g ≫ r.i := by rw [← hgU k, Category.assoc, hU]
   have : (cokernel h).Flat := flat_of_isVonNeumannRegularCategory _
-  have : Projective (range h).toModCat := projective_toModCat_range_of_flat h
+  have : Projective (range h).toModCat := projective_toModCat_range_of_flat_cokernel h
   exact Projective.of_iso ((rangeCompIso h m).symm ≪≫
     eqToIso (congrArg (fun φ ↦ (range φ).toModCat) hh) ≪≫ rangeCompIso g r.i) this
 

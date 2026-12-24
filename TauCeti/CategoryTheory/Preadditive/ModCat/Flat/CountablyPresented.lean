@@ -34,7 +34,7 @@ gives projective dimension at most `1` for any sequential colimit of projectives
 presented flat module has projective dimension at most `1`
 (`TauCeti.ModCat.Flat.hasProjectiveDimensionLE_one_of_cokernel`). Consequently, if a morphism
 between countable coproducts of representables has flat cokernel, then its image is projective
-(`TauCeti.ModCat.Submodule.projective_toModCat_range_of_flat`).
+(`TauCeti.ModCat.Submodule.projective_toModCat_range_of_flat_cokernel`).
 
 Over an essentially small preadditive category, combining this with
 `TauCeti.ModCat.isCardinalPresentable_aleph_one_iff` yields Jensen's lemma: every `ℵ₁`-presentable
@@ -284,12 +284,12 @@ theorem Flat.hasProjectiveDimensionLE_one_of_cokernel {F : ModCat.{v} C} [F.Flat
   exact r.hasProjectiveDimensionLT 2
 
 /-- If the cokernel of a morphism `f` between countable coproducts of representables is flat, then
-the image of `f` is projective: the cokernel has projective dimension at most `1`
-(`Flat.hasProjectiveDimensionLE_one_of_cokernel`), and the image is the kernel of the projection
-of a projective module onto it. -/
-theorem Submodule.projective_toModCat_range_of_flat
+the image of `f` is projective (with no smallness hypothesis on `C`). -/
+theorem Submodule.projective_toModCat_range_of_flat_cokernel
     (f : (∐ fun j ↦ (yoneda C).obj (Y j)) ⟶ ∐ fun i ↦ (yoneda C).obj (Z i)) [(cokernel f).Flat] :
     Projective (Submodule.range f).toModCat := by
+  -- The cokernel has projective dimension at most `1`, and the image is the kernel of the
+  -- projection of the projective module `∐ᵢ Hom(-, Zᵢ)` onto the cokernel.
   have : (cokernel (Submodule.range f).ι).Flat := Flat.of_iso (Submodule.cokernelRangeIso f).symm
   have h₃ : HasProjectiveDimensionLE (cokernel (Submodule.range f).ι) 1 :=
     Flat.hasProjectiveDimensionLE_one_of_cokernel (Submodule.cokernelRangeIso f).symm
