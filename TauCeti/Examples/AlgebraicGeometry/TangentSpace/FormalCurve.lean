@@ -106,7 +106,7 @@ noncomputable abbrev origin (h0 : MvPolynomial.aeval (0 : σ → k) f = 0) :
 
 /-- An algebra homomorphism from the coordinate ring to `k` that kills the coordinates is the
 origin. -/
-private theorem eq_origin (h0 : MvPolynomial.aeval (0 : σ → k) f = 0)
+theorem eq_origin (h0 : MvPolynomial.aeval (0 : σ → k) f = 0)
     {g : HypersurfaceRing f →ₐ[k] k} (hg : ∀ i, g (coord f i) = 0) : g = origin h0 :=
   AlgHom.ext_of_adjoin_eq_top (Ideal.span {f}).adjoin_range_quotient_mk_X_eq_top <|
     Set.forall_mem_range.mpr fun i ↦ by simp [hg]

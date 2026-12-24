@@ -57,6 +57,10 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
 * `MvPolynomial.orderAt_eq_top_iff`: the order is `⊤` exactly for the zero polynomial.
 * `MvPolynomial.orderAt_eq_zero_iff`, `MvPolynomial.orderAt_pos_iff`: the order is positive
   exactly at the zeros of `p`.
+* `MvPolynomial.succ_le_orderAt_iff_homogeneousComponent_eq_zero`: the order exceeds a lower bound
+  `n` exactly when the degree-`n` part of the Taylor shift is zero.
+* `MvPolynomial.homogeneousComponent_mul_of_le_order`: the lowest-degree component of a product is
+  the product of the lowest-degree components.
 * `MvPolynomial.orderAt_mul`: over a domain, the order of a product is the sum of the orders.
 * `MvPolynomial.orderAt_eq_of_associated`: associated polynomials have the same order.
 * `MvPolynomial.orderAt_monomial`: over a domain, a monomial with nonzero coefficient vanishes at
@@ -462,6 +466,15 @@ theorem coe_homogeneousComponent (n : ℕ) (q : MvPolynomial σ R) :
   ext d
   simp [MvPowerSeries.coeff_homogeneousComponent, coeff_homogeneousComponent]
 
+/-- The lowest possible homogeneous component of a product of polynomials is the product of the
+lowest possible homogeneous components. -/
+theorem homogeneousComponent_mul_of_le_order {p q : MvPolynomial σ R} {m n : ℕ}
+    (hp : m ≤ (p : MvPowerSeries σ R).order) (hq : n ≤ (q : MvPowerSeries σ R).order) :
+    homogeneousComponent (m + n) (p * q) =
+      homogeneousComponent m p * homogeneousComponent n q := by
+  rw [← coe_inj, coe_homogeneousComponent, coe_mul, coe_mul, coe_homogeneousComponent,
+    coe_homogeneousComponent, MvPowerSeries.homogeneousComponent_mul_of_le_order hp hq]
+
 /-- Renaming the variables of a polynomial along an injective map does not change its order as a
 power series. -/
 theorem order_coe_rename {f : σ → τ} (hf : Function.Injective f) (p : MvPolynomial σ R) :
@@ -543,6 +556,16 @@ theorem le_orderAt_iff {n : ℕ∞} :
 
 theorem orderAt_le {d : σ →₀ ℕ} (h : (taylor a p).coeff d ≠ 0) : p.orderAt a ≤ d.degree :=
   MvPowerSeries.order_le (by simpa using h)
+
+/-- `p` has order at least `n + 1` at `a` exactly when it has order at least `n` there and the
+degree-`n` homogeneous component of its Taylor shift is zero. -/
+theorem succ_le_orderAt_iff_homogeneousComponent_eq_zero {n : ℕ} :
+    ((n + 1 : ℕ) : ℕ∞) ≤ p.orderAt a ↔
+      n ≤ p.orderAt a ∧ homogeneousComponent n (taylor a p) = 0 := by
+  rw [orderAt_def, ← coe_eq_zero_iff, coe_homogeneousComponent]
+  refine ⟨fun h ↦ ?_, fun h ↦ MvPowerSeries.succ_le_order_of_homogeneousComponent_eq_zero h.1 h.2⟩
+  have hn := (Nat.cast_lt.mpr n.lt_succ_self).trans_le h
+  exact ⟨hn.le, MvPowerSeries.homogeneousComponent_of_lt_order_eq_zero hn⟩
 
 /-- `p` has order exactly `n` at `a` when `n` is the least total degree of a nonzero Taylor
 coefficient of `p` at `a`: some Taylor coefficient of total degree `n` is nonzero, and every
