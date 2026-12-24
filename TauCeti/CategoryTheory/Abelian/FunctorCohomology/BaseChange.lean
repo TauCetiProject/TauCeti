@@ -134,6 +134,16 @@ theorem extBaseChange_comp_lTensor_precompLinearEquiv (M : Type w) [AddCommGroup
     ExtWithAction.toExt_precompLinearEquiv, extBaseChange_tmul]
   exact (Ext.comp_assoc_of_third_deg_zero _ _ _ _).symm
 
+/-- Pointwise form of `extBaseChange_comp_lTensor_precompLinearEquiv`. -/
+theorem extBaseChange_lTensor_precompLinearEquiv_apply (M : Type w) [AddCommGroup M] [Module S M]
+    {N N' : C ⥤ AddCommGrpCat.{w}} {Φ : C ⥤ ModuleCat.{w} S} (e : N ≅ N') (n : ℕ)
+    (x : M ⊗[S] ExtWithAction (moduleScalarAction Φ) N' n) :
+    ExtWithAction.precompLinearEquiv (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n
+        (extBaseChange.{t} M N' Φ n x) =
+      extBaseChange.{t} M N Φ n
+        ((ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M x) :=
+  LinearMap.congr_fun (extBaseChange_comp_lTensor_precompLinearEquiv.{t} M e n) x
+
 /-- A functor `N : C ⥤ AddCommGrpCat` *has flat base change* if `extBaseChange` is bijective in
 every degree for every commutative ring `S`, flat `S`-module `M`, and `Φ : C ⥤ ModuleCat S`. -/
 def HasFlatBaseChange (N : C ⥤ AddCommGrpCat.{w}) : Prop :=
