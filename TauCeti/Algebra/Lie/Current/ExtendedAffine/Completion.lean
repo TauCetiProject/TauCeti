@@ -72,34 +72,22 @@ private theorem extendedLimπ_mul (x y : Û') (n : ℕ) : (eTower).limπ n (x * 
       (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) n)
     x ((eTower).limπ n y) := ModuleTower.limπ_limMul _ x y n
 
-instance : Algebra R Û' where
-  smul r x := algebraMap R UK' r • x
-  algebraMap :=
-    { toFun r := ModuleTower.toLimQuotients _ _ (algebraMap R UK' r)
-      map_one' := congrArg (ModuleTower.toLimQuotients _ _) (map_one _)
-      map_mul' r s := (congrArg (ModuleTower.toLimQuotients _ _) (map_mul _ r s)).trans
-        (ModuleTower.toLimQuotients_mul
-          (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) _ _)
-      map_zero' := by rw [map_zero, map_zero]
-      map_add' r s := by rw [map_add, map_add] }
-  commutes' r x := (ModuleTower.smul_eq_limMul _ _ x).symm.trans
-    (ModuleTower.limMul_toLimQuotients_of_commute _ (fun b ↦ Algebra.commute_algebraMap_right r b)
-      x).symm
-  smul_def' _ x := ModuleTower.smul_eq_limMul _ _ x
+instance : Algebra R Û' :=
+  ModuleTower.limAlgebra (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) R
 
-instance : IsScalarTower R UK' Û' := .of_algebraMap_smul fun _ _ ↦ rfl
+instance : IsScalarTower R UK' Û' :=
+  ModuleTower.isScalarTower_limAlgebra
+    (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 /-- **The canonical algebra map** `U' →ₐ[R] Û'` into the completed extended enveloping algebra. -/
 def toExtendedCompletedEnveloping : UK' →ₐ[R] Û' :=
-  { ModuleTower.toLimRingHom
-      (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) with
-    commutes' r := congrFun (ModuleTower.coe_toLimRingHom _) (algebraMap R UK' r) }
+  ModuleTower.toLimAlgHom (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 local notation "ι'" => toExtendedCompletedEnveloping Φ hΦ hΦs a
 
 @[simp]
 theorem coe_toExtendedCompletedEnveloping : ⇑ι' = ModuleTower.toLimQuotients _ eAnti :=
-  ModuleTower.coe_toLimRingHom _
+  ModuleTower.coe_toLimAlgHom _ R
 
 theorem denseRange_toExtendedCompletedEnveloping : DenseRange ι' := by
   simpa only [coe_toExtendedCompletedEnveloping] using ModuleTower.denseRange_toLimQuotients _ eAnti
