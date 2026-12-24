@@ -359,6 +359,30 @@ noncomputable def jonesWenzlObjZeroTensorIso (h₀ : ∀ k ∈ Finset.Icc 1 0, I
     (Y : Karoubi (TLCat R δ)) : jonesWenzlObj 0 h₀ ⊗ Y ≅ Y :=
   whiskerRightIso (eqToIso (jonesWenzlObj_zero h₀)) Y ≪≫ λ_ Y
 
+@[simp]
+theorem jonesWenzlObjZeroTensorIso_hom_f (h₀ : ∀ k ∈ Finset.Icc 1 0, IsUnit (qInt R δ k))
+    (Y : Karoubi (TLCat R δ)) :
+    (jonesWenzlObjZeroTensorIso h₀ Y).hom.f = (λ_ Y.X).hom ≫ Y.p := by
+  have h : (eqToHom (jonesWenzlObj_zero h₀)).f = 𝟙 (𝟙_ (TLCat R δ)) := by
+    rw [Karoubi.eqToHom_f, jonesWenzlObj_p, jonesWenzlHom_zero]
+    -- `of 0` is the tensor unit by definition, so the transport is along `rfl`.
+    exact Category.comp_id _
+  have key : (𝟙 (𝟙_ (TLCat R δ)) ⊗ₘ Y.p) ≫ (λ_ Y.X).hom ≫ Y.p = (λ_ Y.X).hom ≫ Y.p := by
+    rw [id_tensorHom, leftUnitor_naturality_assoc, Karoubi.idem]
+  exact (congrArg (fun x ↦ (x ⊗ₘ Y.p) ≫ (λ_ Y.X).hom ≫ Y.p) h).trans key
+
+@[simp]
+theorem jonesWenzlObjZeroTensorIso_inv_f (h₀ : ∀ k ∈ Finset.Icc 1 0, IsUnit (qInt R δ k))
+    (Y : Karoubi (TLCat R δ)) :
+    (jonesWenzlObjZeroTensorIso h₀ Y).inv.f = Y.p ≫ (λ_ Y.X).inv := by
+  have h : (eqToHom (jonesWenzlObj_zero h₀).symm).f = 𝟙 (𝟙_ (TLCat R δ)) := by
+    rw [Karoubi.eqToHom_f, Karoubi.tensorUnit_p]
+    -- `of 0` is the tensor unit by definition, so the transport is along `rfl`.
+    exact Category.comp_id _
+  have key : (Y.p ≫ (λ_ Y.X).inv) ≫ (𝟙 (𝟙_ (TLCat R δ)) ⊗ₘ Y.p) = Y.p ≫ (λ_ Y.X).inv := by
+    rw [id_tensorHom, Category.assoc, ← leftUnitor_inv_naturality, Karoubi.idem_assoc]
+  exact (congrArg (fun x ↦ (Y.p ≫ (λ_ Y.X).inv) ≫ (x ⊗ₘ Y.p)) h).trans key
+
 /-! ### The decomposition in the additive and idempotent envelope -/
 
 open Karoubi (toEnvelope)

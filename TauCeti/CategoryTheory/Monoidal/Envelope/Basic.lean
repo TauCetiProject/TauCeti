@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Idempotents.Biproducts
+public import TauCeti.CategoryTheory.Idempotents.Karoubi
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Functor
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
 
@@ -25,8 +25,7 @@ biproducts, thus becomes an isomorphism with a biproduct in the envelope.
 * `CategoryTheory.Idempotents.Karoubi.toEnvelope`: the functor `Karoubi C ⥤ Karoubi (Mat_ C)`. It
   is an abbreviation, so its additive and strong monoidal structures are those of
   `functorExtension₂`.
-* The instances `HasBinaryBiproducts (Karoubi (Mat_ C))` and
-  `PreservesBinaryBiproducts (toEnvelope C)`.
+* The instance `PreservesBinaryBiproducts (toEnvelope C)`.
 -/
 
 public section
@@ -42,10 +41,6 @@ variable (C : Type*) [Category* C] [Preadditive C]
 on `X`. -/
 noncomputable abbrev toEnvelope : Karoubi C ⥤ Karoubi (Mat_ C) :=
   (functorExtension₂ C (Mat_ C)).obj (Mat_.embedding C)
-
-/-- The additive and idempotent envelope has binary biproducts. -/
-instance hasBinaryBiproducts_envelope : HasBinaryBiproducts (Karoubi (Mat_ C)) :=
-  hasBinaryBiproducts_of_finite_biproducts _
 
 /-- The functor to the envelope preserves the binary biproducts that exist in `Karoubi C`. -/
 instance preservesBinaryBiproducts_toEnvelope : PreservesBinaryBiproducts (toEnvelope C) :=
