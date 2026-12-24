@@ -19,8 +19,9 @@ For a process `f` with values in a complete linear order, consider the running s
 these are uncountable suprema, and without path regularity they cannot be reduced to countable
 ones. They are nevertheless measurable when `f` is progressive, under the following assumptions.
 
-* The time set is a partial order with a σ-algebra which is standard Borel, and a topology with
-  closed order whose open sets are measurable.
+* The time set is a partial order, or only a preorder for the supremum strictly before `t`. It has
+  a σ-algebra which is standard Borel, and a topology with closed order whose open sets are
+  measurable.
 * The values are in a complete linear order with a second-countable order topology and its Borel
   σ-algebra.
 * The filtration is complete at the times considered, for an s-finite measure `P`: the trim of `P`
@@ -82,7 +83,7 @@ fixed times and at stopping times, are not in that file.
 
 public section
 
-open Filter Set
+open Set
 
 namespace MeasureTheory
 
@@ -96,14 +97,11 @@ variable {β : Type*} [CompleteLinearOrder β] {f : ι → Ω → β}
 variable [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β]
   [BorelSpace β]
 
-section FixedTime
-
-variable [PartialOrder ι] [OrderClosedTopology ι] {𝓕 : Filtration ι mΩ}
-
 /-- If the filtration is complete at time `t`, the supremum of a progressive process strictly before
-`t` is `𝓕 t`-measurable. -/
-theorem measurable_biSup_lt (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinite P] (t : ι)
-    [(P.trim (𝓕.le t)).IsComplete] : Measurable[𝓕 t] fun ω ↦ ⨆ s < t, f s ω := by
+`t` is `𝓕 t`-measurable. Time may be any preorder. -/
+theorem measurable_biSup_lt [Preorder ι] [OrderClosedTopology ι] {𝓕 : Filtration ι mΩ}
+    (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinite P] (t : ι) [(P.trim (𝓕.le t)).IsComplete] :
+    Measurable[𝓕 t] fun ω ↦ ⨆ s < t, f s ω := by
   refine measurable_of_Ioi (mδ := 𝓕 t) fun a ↦ ?_
   have hs := (𝓕.measurable_progressive_iff (f := Function.uncurry f)).2 hf
     (measurableSet_Ioi (a := a))
@@ -113,12 +111,11 @@ theorem measurable_biSup_lt (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinit
 
 /-- If the filtration is complete at time `t`, the supremum of a progressive process up to `t` is
 `𝓕 t`-measurable. -/
-theorem measurable_biSup_le (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinite P] (t : ι)
-    [(P.trim (𝓕.le t)).IsComplete] : Measurable[𝓕 t] fun ω ↦ ⨆ s ≤ t, f s ω := by
+theorem measurable_biSup_le [PartialOrder ι] [OrderClosedTopology ι] {𝓕 : Filtration ι mΩ}
+    (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinite P] (t : ι) [(P.trim (𝓕.le t)).IsComplete] :
+    Measurable[𝓕 t] fun ω ↦ ⨆ s ≤ t, f s ω := by
   simp only [biSup_le_eq_sup]
   exact (hf.measurable_biSup_lt P t).sup (hf.adapted t)
-
-end FixedTime
 
 variable [LinearOrder ι] [OrderTopology ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
 
@@ -206,14 +203,8 @@ theorem isProgressive_biSup_le (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFi
 process is jointly measurable. -/
 theorem measurable_uncurry_biSup_le (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinite P]
     [∀ t, (P.trim (𝓕.le t)).IsComplete] :
-    Measurable fun p : ι × Ω ↦ ⨆ s ≤ p.1, f s p.2 := by
-  cases isEmpty_or_nonempty ι
-  · exact measurable_of_empty _
-  obtain ⟨a, -, ha⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-  have hle := 𝓕.progressive_le_prod_of_cover a (fun _ ↦ measurableSet_Iic) fun t ↦
-    (ha.eventually_ge_atTop t).exists
-  exact ((𝓕.measurable_progressive_iff (f := fun p : ι × Ω ↦ ⨆ s ≤ p.1, f s p.2)).2
-    (hf.isProgressive_biSup_le P)).mono hle le_rfl
+    Measurable fun p : ι × Ω ↦ ⨆ s ≤ p.1, f s p.2 :=
+  (hf.isProgressive_biSup_le P).measurable
 
 end IsProgressive
 
