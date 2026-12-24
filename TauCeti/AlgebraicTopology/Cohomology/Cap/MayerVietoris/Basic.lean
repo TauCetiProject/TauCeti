@@ -17,8 +17,8 @@ coefficients in a module over a commutative ring `Λ`. For open sets `U` and `V`
 `TauCeti.RelativeClassFamily.dualityMap_mayerVietorisδ` states that the duality maps of `M` and of
 `U ∩ V` intertwine the Mayer–Vietoris connecting maps of cohomology with compact supports and of
 singular homology, with sign `(-1) ^ (p + 1)` in degrees `p + (q + 1) = d`. The equality takes place
-in the homology of the original intersection, for every coefficient module `L` over `Λ`. No
-manifold structure on `M` is needed.
+in the homology of the original intersection, for every coefficient module `L` over `Λ`. The
+space `M` is only assumed Hausdorff; no manifold structure is needed.
 -/
 
 public noncomputable section

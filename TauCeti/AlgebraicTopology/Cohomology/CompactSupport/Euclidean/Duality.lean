@@ -18,11 +18,12 @@ whose image is star-convex, and let `μ` be a compatible family of classes `μ_K
 for `K ⊆ U` compact, whose classes at the points of `U` generate the local homology
 (`TauCeti.RelativeClassFamily.IsGenerating`). Then the duality map
 `D_U : Hᵖ_c(U; G, L) ⟶ H_q(U; L)`, `p + q = d` (`TauCeti.RelativeClassFamily.dualityMap`), is
-bijective (`TauCeti.RelativeClassFamily.bijective_dualityMap_of_starConvex`). In particular the
-duality map of `F` itself is bijective, and so is the duality map of every open subset of `F`
-embedded with convex image (`TauCeti.RelativeClassFamily.bijective_dualityMap_of_convex`). These are
-the case `M = ℝⁿ` of Hatcher's proof of Poincaré duality for noncompact manifolds (Theorem 3.35) and
-the convex step of its induction (Lemma 3.36), from which Poincaré duality for every manifold with a
+bijective (`TauCeti.RelativeClassFamily.IsGenerating.bijective_dualityMap_of_starConvex`). In
+particular the duality map of `F` itself is bijective, and so is the duality map of every open
+subset of `F` embedded with convex image
+(`TauCeti.RelativeClassFamily.IsGenerating.bijective_dualityMap_of_convex`). These are the case
+`M = ℝⁿ` of Hatcher's proof of Poincaré duality for noncompact manifolds (Theorem 3.35) and the
+convex step of its induction (Lemma 3.36), from which Poincaré duality for every manifold with a
 generating family follows (`TauCeti.RelativeClassFamily.IsGenerating.bijective_dualityMap`).
 
 For empty `U` both groups vanish. Otherwise the image of `j` is star-convex about one of its points
@@ -39,10 +40,10 @@ set star-convex about `y`, so capping with it is bijective
 
 ## Main results
 
-* `TauCeti.RelativeClassFamily.bijective_dualityMap_of_starConvex`: Poincaré duality for an
-  open subset of a finite-dimensional real normed space, embedded with star-convex image.
-* `TauCeti.RelativeClassFamily.bijective_dualityMap_of_convex`: Poincaré duality for an open
-  subset embedded with convex image.
+* `TauCeti.RelativeClassFamily.IsGenerating.bijective_dualityMap_of_starConvex`: Poincaré duality
+  for an open subset of a finite-dimensional real normed space, embedded with star-convex image.
+* `TauCeti.RelativeClassFamily.IsGenerating.bijective_dualityMap_of_convex`: Poincaré duality for an
+  open subset embedded with convex image.
 
 ## References
 
@@ -62,28 +63,6 @@ namespace TauCeti
 universe w
 
 namespace RelativeClassFamily
-
-/-- An open embedding `j` carries the class of a generating family along `K` to a class that
-restricts to a generator of the local homology at `j u`, for `u ∈ K`. -/
-private theorem IsGenerating.span_localHomologyRestriction_localHomologyMap {Λ : Type w} [Ring Λ]
-    {G : ModuleCat.{w} Λ} {F U : Type w} [TopologicalSpace F] [T1Space F] [TopologicalSpace U]
-    {d : ℕ} {μ : RelativeClassFamily G U d} (hμ : μ.IsGenerating) {j : C(U, F)}
-    (hj : IsOpenEmbedding j) {K : Compacts U} {T : Set F} {u : U} (hu : u ∈ K) (hT : j ⁻¹' T ⊆ K)
-    (huT : j u ∈ T) :
-    Submodule.span Λ {(localHomologyRestriction G (singleton_subset_iff.2 huT) d
-      (localHomologyMap G j hT d (μ K)))} = ⊤ := by
-  have hx : j ⁻¹' {j u} ⊆ {u} := fun v hv ↦ hj.injective hv
-  have := isIso_localHomologyMap_singleton_of_isOpenEmbedding G j hj (a := u) rfl hx d
-  let E := (asIso (localHomologyMap (A := ModuleCat.{w} Λ) G j hx d)).toLinearEquiv
-  -- The restriction to `j u` is the image of the class of `μ` at `u`.
-  have hc := ConcreteCategory.congr_hom
-    ((localHomologyMap_comp_localHomologyRestriction G j (singleton_subset_iff.2 huT)
-      hT d).trans (localHomologyRestriction_comp_localHomologyMap G j
-        (singleton_subset_iff.2 hu) hx d).symm) (μ K)
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    μ.localHomologyRestriction_apply (K := {u}) (singleton_subset_iff.2 hu)] at hc
-  rw [hc]
-  exact E.span_singleton_apply_eq_top_iff.2 (isGenerating_iff.1 hμ u)
 
 variable {Λ : Type w} [CommRing Λ] [Linear Λ (ModuleCat.{w} Λ)]
   [ModuleCat.IsStandardLinear.{w} Λ] [MonoidalLinear Λ (ModuleCat.{w} Λ)] {G : ModuleCat.{w} Λ}
@@ -107,16 +86,15 @@ private theorem bijective_capOn_of_starConvex [ContractibleSpace U] {j : C(U, F)
     (K.map j j.continuous).isCompact.isBounded hKy huK
       (hμ.span_localHomologyRestriction_localHomologyMap hj hu hjK huK) p q h
   simp only [localHomologyMap_def] at hF
+  rw [capOn_def]
   -- `j_*` is bijective on the homology of the contractible spaces `U` and `F`.
-  have hb := (bijective_singularCapWith_compl_compacts_iff L hj
+  exact (bijective_singularCapWith_compl_compacts_iff L hj
     (ConcreteCategory.bijective_of_isIso _) K h (μ K)).2 hF
-  exact (congrArg Function.Bijective (funext fun α ↦ (μ.capOn_apply L K p q h α).trans
-    (TopPair.singularCapWith_apply _ L (μ K) p q h α).symm)).mpr hb
 
 /-- **Poincaré duality for a star-convex open subset**: for an open embedding `j : U → F` whose
 image is star-convex, the duality map `Hᵖ_c(U; G, L) ⟶ H_q(U; L)` of any generating family of
 relative classes on `U` is bijective, for coefficients `G` free of rank one. -/
-theorem bijective_dualityMap_of_starConvex {j : U → F} (hj : IsOpenEmbedding j) {y : F}
+theorem IsGenerating.bijective_dualityMap_of_starConvex {j : U → F} (hj : IsOpenEmbedding j) {y : F}
     (hU : StarConvex ℝ y (range j)) : Function.Bijective (μ.dualityMap L p q h) := by
   rcases isEmpty_or_nonempty U with hU₀ | ⟨⟨u₀⟩⟩
   · exact μ.bijective_dualityMap_of_isEmpty L h
@@ -131,12 +109,11 @@ theorem bijective_dualityMap_of_starConvex {j : U → F} (hj : IsOpenEmbedding j
 /-- **Poincaré duality for a convex open subset**: for an open embedding `j : U → F` whose image
 is convex, the duality map `Hᵖ_c(U; G, L) ⟶ H_q(U; L)` of any generating family of relative classes
 on `U` is bijective, for coefficients `G` free of rank one. -/
-theorem bijective_dualityMap_of_convex {j : U → F} (hj : IsOpenEmbedding j)
+theorem IsGenerating.bijective_dualityMap_of_convex {j : U → F} (hj : IsOpenEmbedding j)
     (hU : Convex ℝ (range j)) : Function.Bijective (μ.dualityMap L p q h) := by
   rcases (range j).eq_empty_or_nonempty with hU₀ | ⟨y, hy⟩
-  · exact bijective_dualityMap_of_starConvex hμ e hd L h hj (y := 0)
-      (hU₀ ▸ starConvex_empty 0)
-  · exact bijective_dualityMap_of_starConvex hμ e hd L h hj (hU.starConvex hy)
+  · exact hμ.bijective_dualityMap_of_starConvex e hd L h hj (y := 0) (hU₀ ▸ starConvex_empty 0)
+  · exact hμ.bijective_dualityMap_of_starConvex e hd L h hj (hU.starConvex hy)
 
 end RelativeClassFamily
 

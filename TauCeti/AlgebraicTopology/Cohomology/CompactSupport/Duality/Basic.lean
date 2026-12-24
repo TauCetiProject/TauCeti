@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.MayerVietoris
 public import TauCeti.AlgebraicTopology.Cohomology.Point
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeClassFamily
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
-public import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import TauCeti.Order.SupClosed
@@ -38,8 +37,9 @@ local homology. The coefficients `G`, `L` are omitted below.
 For compact `M`, cohomology with compact supports is ordinary cohomology, and the duality map of the
 family of a class of `Hₙ(M; G)` is the cap product with that class
 (`TauCeti.RelativeClassFamily.dualityMap_compactSupportCohomologyIsoOfCompactSpace_inv`).
-Negating the family, as when an orientation is reversed, negates the duality map. For an open
-embedding `j : U → M`, with `U` carrying the pullback of `μ` (`TauCeti.RelativeClassFamily.comap`),
+Negating the family, as when an orientation is reversed, negates the duality map. Let now `M` be
+Hausdorff, as pulling `μ` back along an open embedding uses excision. For an open embedding
+`j : U → M`, with `U` carrying the pullback of `μ` (`TauCeti.RelativeClassFamily.comap`),
 `j` carries the classes on `U` to those on `M`
 (`TauCeti.RelativeClassFamily.localHomologyMap_comap`), and the duality maps commute with the
 extension `j_! : Hᵖ_c(U) ⟶ Hᵖ_c(M)` and the pushforward `j_* : H_q(U) ⟶ H_q(M)`:
@@ -60,9 +60,9 @@ compact `K` along which capping with `μ_K` is bijective
 empty space, where both groups vanish
 (`TauCeti.RelativeClassFamily.bijective_dualityMap_of_isEmpty`).
 
-Bijectivity of the duality map passes to unions of open sets in two cases that need no comparison
-of connecting maps. Throughout, an open subset `U` of `M` carries the pullback of `μ` along
-its inclusion, and whether its duality map is bijective depends only on `U` as a subset of
+For Hausdorff `M`, bijectivity of the duality map passes to unions of open sets in two cases that
+need no comparison of connecting maps. Throughout, an open subset `U` of `M` carries the pullback of
+`μ` along its inclusion, and whether its duality map is bijective depends only on `U` as a subset of
 `M`, not on how it is embedded
 (`TauCeti.RelativeClassFamily.bijective_dualityMap_comap_iff_of_range_eq`).
 
@@ -237,6 +237,12 @@ def capOn (K : Compacts (TopCat.of M)) (p q : ℕ) (h : p + q = n) :
         (TopCat.of M) :=
   (TopPair.ofSubset ((K : Set (TopCat.of M))ᶜ)).singularCapWith L (μ K) p q h
 
+/-- Capping with the class along `K` is capping with the fixed class `μ_K`. -/
+lemma capOn_def (K : Compacts (TopCat.of M)) (p q : ℕ) (h : p + q = n) :
+    μ.capOn L K p q h =
+      (TopPair.ofSubset ((K : Set (TopCat.of M))ᶜ)).singularCapWith L (μ K) p q h :=
+  (rfl)
+
 /-- Capping with the class along `K` evaluates the relative cap product at `μ_K`. -/
 lemma capOn_apply (K : Compacts (TopCat.of M)) (p q : ℕ) (h : p + q = n)
     (α : (TopPair.ofSubset ((K : Set (TopCat.of M))ᶜ)).singularCohomology G Λ L p) :
@@ -254,16 +260,8 @@ lemma singularCohomologyMap_comp_capOn {K K' : Compacts (TopCat.of M)}
         (TopCat.mapsTo_id_compl_compacts hKK')) p ≫
         μ.capOn L K' p q h =
       μ.capOn L K p q h := by
-  have hfst : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).map
-      (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 (TopCat.of M))
-        (TopCat.mapsTo_id_compl_compacts hKK'))) = 𝟙 _ := by
-    rw [TopPair.ofSubsetMap_fst]
-    exact CategoryTheory.Functor.map_id _ _
-  have hμ := μ.localHomologyRestriction_apply hKK'
-  rw [localHomologyRestriction_def] at hμ
-  have := TopPair.singularCohomologyMap_comp_singularCapWith
-    (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (TopCat.mapsTo_id_compl_compacts hKK')) L (μ K') p q h
-  rwa [hfst, hμ, Category.comp_id] at this
+  rw [capOn_def, capOn_def, ← μ.localHomologyRestriction_apply hKK']
+  exact singularCohomologyMap_ofSubsetMap_id_comp_singularCapWith _ L (μ K') p q h
 
 /-- **The duality map** `D_M : Hᵖ_c(M; G, L) ⟶ H_q(M; L)` of a compatible family `μ` of relative
 classes, `p + q = n`: on a class supported in a compact set `K`, the cap product with `μ_K`.
@@ -393,6 +391,23 @@ section OpenEmbedding
 
 variable {U : Type w} [TopologicalSpace U]
 
+omit [Linear Λ (ModuleCat.{w} Λ)] [ModuleCat.IsStandardLinear.{w} Λ]
+  [MonoidalLinear Λ (ModuleCat.{w} Λ)] in
+/-- An open embedding `j : U → M`, as a map of pairs `(U, U ∖ K) ⟶ (M, M ∖ j(K))`, carries the class
+of the pullback of `μ` along a compact `K ⊆ U` to the class of `μ` along `j(K)`. This is
+`TauCeti.RelativeClassFamily.localHomologyMap_comap` for the map of pairs used by
+`TopCat.singularCohomologyComplCompactsMapIso`. -/
+theorem singularHomologyMap_ofSubsetMap_comap {j : C(U, M)} (hj : IsOpenEmbedding j)
+    (K : Compacts (TopCat.of U)) :
+    TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom j)
+        (TopCat.mapsTo_compl_compacts_map hj.injective K)) G n (μ.comap hj K) =
+      μ (K.map (TopCat.ofHom j) (TopCat.ofHom j).hom.continuous) := by
+  have hμ := μ.localHomologyMap_comap hj K
+  -- `rw` cannot use `localHomologyMap_def` here: the compact sets of `μ.comap hj K` and of `hμ` are
+  -- compact sets of `U` and of `TopCat.of U`, which agree only by definition.
+  erw [localHomologyMap_def] at hμ
+  exact hμ
+
 /-- **Naturality of the duality map along open embeddings**: for an open embedding `j : U → M`,
 with the pullback of the family to `U`, `D_M ∘ j_! = j_* ∘ D_U`, where
 `j_! : Hᵖ_c(U; L) ⟶ Hᵖ_c(M; L)` is the extension of compactly supported classes and
@@ -406,13 +421,11 @@ theorem compactSupportCohomologyExtend_dualityMap {j : C(U, M)} (hj : IsOpenEmbe
   refine TopCat.compactSupportCohomology_hom_ext fun K ↦ ?_
   rw [TopCat.compactSupportCohomologyι_comp_extend_assoc, compactSupportCohomologyι_dualityMap,
     compactSupportCohomologyι_dualityMap_assoc, Iso.inv_comp_eq,
-    TopCat.singularCohomologyComplCompactsMapIso_hom]
-  have hμ := μ.localHomologyMap_comap hj K
-  erw [localHomologyMap_def] at hμ
+    TopCat.singularCohomologyComplCompactsMapIso_hom, capOn_def, capOn_def]
   have := TopPair.singularCohomologyMap_comp_singularCapWith
     (TopPair.ofSubsetMap (TopCat.ofHom j) (TopCat.mapsTo_compl_compacts_map hj.injective K)) L
       (μ.comap hj K) p q h
-  rw [TopPair.ofSubsetMap_fst, hμ] at this
+  rw [TopPair.ofSubsetMap_fst, μ.singularHomologyMap_ofSubsetMap_comap hj K] at this
   exact this.symm
 
 /-- **Naturality of the duality map for an open subset**: for an open `W ⊆ M`, with the
@@ -507,10 +520,8 @@ theorem bijective_capOn_comap_iff
     Function.Bijective ((μ.comap hj).capOn L K p q h) ↔
       Function.Bijective (μ.capOn L
         (K.map (TopCat.ofHom j) (TopCat.ofHom j).hom.continuous) p q h) := by
-  have hμ := μ.localHomologyMap_comap hj K
-  erw [localHomologyMap_def] at hμ
-  have := bijective_singularCapWith_compl_compacts_iff L hj hjq K h (μ.comap hj K)
-  rwa [hμ] at this
+  rw [capOn_def, capOn_def, ← μ.singularHomologyMap_ofSubsetMap_comap hj K]
+  exact bijective_singularCapWith_compl_compacts_iff L hj hjq K h (μ.comap hj K)
 
 end OpenEmbedding
 
@@ -523,11 +534,13 @@ variable {p q : ℕ} (h : p + q = n)
 /-- **The duality map of an open subset depends only on the subset.** For open embeddings
 `j : U → M` and `j' : U' → M` with the same image, the duality map of the pullback of `μ` along `j`
 is bijective exactly when that of the pullback of `μ` along `j'` is. -/
-theorem bijective_dualityMap_comap_iff_of_range_eq {U U' : Type w} [TopologicalSpace U] [T2Space U]
-    [TopologicalSpace U'] [T2Space U'] {j : U → M}
-    {j' : U' → M} (hj : IsOpenEmbedding j) (hj' : IsOpenEmbedding j') (hjj' : range j = range j') :
+theorem bijective_dualityMap_comap_iff_of_range_eq {U U' : Type w} [TopologicalSpace U]
+    [TopologicalSpace U'] {j : U → M} {j' : U' → M} (hj : IsOpenEmbedding j)
+    (hj' : IsOpenEmbedding j') (hjj' : range j = range j') :
     Function.Bijective ((μ.comap hj).dualityMap L p q h) ↔
       Function.Bijective ((μ.comap hj').dualityMap L p q h) := by
+  have := hj.isEmbedding.t2Space
+  have := hj'.isEmbedding.t2Space
   -- The homeomorphism `e : U ≃ₜ U'` over `M`, along which the two pullbacks correspond.
   let e : U ≃ₜ U' := hj.isEmbedding.toHomeomorph.trans
     ((Homeomorph.setCongr hjj').trans hj'.isEmbedding.toHomeomorph.symm)

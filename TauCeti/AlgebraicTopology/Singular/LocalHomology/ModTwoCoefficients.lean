@@ -13,41 +13,40 @@ import Mathlib.Algebra.CharP.Two
 import Mathlib.Data.ZMod.Units
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Coefficients
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # Fundamental classes with coefficients in a ring in which two vanishes
 
 Every compact Hausdorff manifold `M` of dimension `n`, orientable or not, has a fundamental class in
 `Hₙ(M; Λ)` for every ring `Λ` in which `2 = 0`
-(`TauCeti.exists_isFundamentalClass_of_two_eq_zero`). More generally this holds for every ring `Λ`
-receiving a homomorphism `φ : K → Λ` from a ring `K` whose only unit is `1`, such as `ZMod 2`
-(`TauCeti.exists_isFundamentalClass_of_ringHom`). The fundamental class over `K` itself is
-`TauCeti.existsUnique_isFundamentalClass_of_subsingleton_units`; over `Λ` it need not be unique, as
-its multiples by units of `Λ` are fundamental classes too.
+(`TauCeti.exists_isFundamentalClass_of_two_eq_zero`). Over `Λ` it need not be unique, as its
+multiples by units of `Λ` are fundamental classes too.
 
-The proof shows that the restriction `Hₙ(M; Λ) → Hₙ(M, M ∖ {x}; Λ)` is surjective at every point `x`
-(`TauCeti.singularHomologyToLocalHomology_surjective_of_ringHom`). By the long exact sequence of the
-pair, this says that `Hₙ₋₁(M ∖ {x}; Λ) → Hₙ₋₁(M; Λ)` is injective
+The proof shows that the restriction `Hₙ(M; N) → Hₙ(M, M ∖ {x}; N)` is surjective at every point
+`x`, for every `Λ`-module `N` (`TauCeti.singularHomologyToLocalHomology_surjective_of_two_eq_zero`).
+By the long exact sequence of the pair, this says that `Hₙ₋₁(M ∖ {x}; N) → Hₙ₋₁(M; N)` is injective
 (`TauCeti.singularHomologyToLocalHomology_surjective_iff`), a statement about absolute homology
-groups which does not change when `Λ` is regarded as a `K`-module, since restriction of scalars
-commutes with singular homology (`CategoryTheory.Functor.singularHomologyFunctorObjCompIso`). For
-chains over `K` with coefficients in a `K`-module `N`, every class of `Hₙ(M, M ∖ {x}; N) ≅ N` is the
-image of the generator of `Hₙ(M, M ∖ {x}; K)` under a map of coefficients `K ⟶ N`, and so it is the
-restriction of the image of the fundamental class over `K`.
+groups which does not change when `N` is regarded as a module over `K = ZMod 2` through the ring
+homomorphism `K → Λ`, since restriction of scalars commutes with singular homology
+(`CategoryTheory.Functor.singularHomologyFunctorObjCompIso`). The only unit of `K` is `1`, so
+there is a unique fundamental class over `K`
+(`TauCeti.existsUnique_isFundamentalClass_of_subsingleton_units`). For chains over `K` with
+coefficients in a `K`-module `N`, every class of `Hₙ(M, M ∖ {x}; N) ≅ N` is the image of the
+generator of `Hₙ(M, M ∖ {x}; K)` under a map of coefficients `K ⟶ N`, and so it is the restriction
+of the image of the fundamental class over `K`.
 
 Hence transport of local homology along loops is trivial, a choice of generator at one point of each
 path component extends to a parallel family of generators, and this family is the family of
-restrictions of a class of `Hₙ(M; Λ)`.
+restrictions of a class of `Hₙ(M; Λ)`. The model space of `M` may live in any universe: the proofs
+replace it by a copy of Euclidean space in the universe of `M`.
 
 ## Main results
 
-* `TauCeti.singularHomologyToLocalHomology_surjective_iff`: every local class at `x` is the
-  restriction of a global one exactly when removing `x` is injective on homology one degree lower.
-* `TauCeti.singularHomologyToLocalHomology_surjective_of_ringHom`: this holds in the top degree of a
-  compact manifold for coefficients over a ring receiving a homomorphism from a ring whose only
-  unit is `1`.
-* `TauCeti.exists_isFundamentalClass_of_ringHom` and
-  `TauCeti.exists_isFundamentalClass_of_two_eq_zero`: fundamental classes over such rings.
+* `TauCeti.singularHomologyToLocalHomology_surjective_of_two_eq_zero`: in the top degree of a
+  compact manifold, with coefficients in a module over a ring in which `2 = 0`, every local class
+  is the restriction of a global one.
+* `TauCeti.exists_isFundamentalClass_of_two_eq_zero`: fundamental classes over such rings.
 
 ## References
 
@@ -61,38 +60,20 @@ noncomputable section
 
 open AlgebraicTopology CategoryTheory Limits Module Set
 
-universe w v u
+universe w v
 
 namespace TauCeti
 
-/-- **Local classes that are restrictions of global classes.** Every class of `Hₙ(M, M ∖ {x}; N)` is
-the image of a class of `Hₙ(M; N)` exactly when the map `Hₘ(M ∖ {x}; N) → Hₘ(M; N)`, for
-`m + 1 = n`, is injective. -/
-theorem singularHomologyToLocalHomology_surjective_iff {Λ : Type u} [Ring Λ] (N : ModuleCat.{w} Λ)
-    {M : Type w} [TopologicalSpace M] (x : M) {m n : ℕ} (h : m + 1 = n) :
-    Function.Surjective (singularHomologyToLocalHomology N x n) ↔
-      Function.Injective (((singularHomologyFunctor (ModuleCat.{w} Λ) m).obj N).map
-        (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).map) := by
-  let P := TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))
-  have hπ : ⇑(singularHomologyToLocalHomology N x n) = P.singularHomologyπ N n :=
-    funext fun μ ↦ singularHomologyToLocalHomology_eq_singularHomologyπ N x μ
-  have h₁ := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (P.singularHomology_exact_relative N n m h)
-  have h₂ := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (P.singularHomology_exact_subspace N n m h)
-  rw [hπ, singularHomologyFunctor_obj_map]
-  -- Both conditions say that the connecting morphism `Hₙ(M, M ∖ {x}; N) ⟶ Hₘ(M ∖ {x}; N)` is zero.
-  constructor
-  · refine fun hs ↦ (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
-    obtain ⟨y, rfl⟩ := (h₂ z).1 hz
-    exact (h₁ y).2 (hs y)
-  · exact fun hi z ↦ (h₁ z).1 (hi (((h₂ _).2 ⟨z, rfl⟩).trans (map_zero _).symm))
+variable {M : Type w} [TopologicalSpace M] [T2Space M] [CompactSpace M] {n : ℕ}
 
-variable {M : Type w} [TopologicalSpace M] [T2Space M] [CompactSpace M] {E : Type w}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ}
+section Model
 
-/-- Over a ring `K` whose only unit is `1`, every top-dimensional local class of a compact manifold,
-with coefficients in any `K`-module, is the restriction of a global class. -/
+variable {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [ChartedSpace E M]
+
+/-- Over a Dedekind-finite ring `K` (for instance a commutative ring) whose only unit is `1`, every
+top-dimensional local class of a compact manifold, with coefficients in any `K`-module, is the
+restriction of a global class. -/
 private theorem singularHomologyToLocalHomology_surjective_of_subsingleton_units {K : Type w}
     [Ring K] [IsDedekindFiniteMonoid K] [Subsingleton Kˣ] (hn : finrank ℝ E = n)
     (N : ModuleCat.{w} K) (x : M) :
@@ -116,13 +97,11 @@ private theorem singularHomologyToLocalHomology_surjective_of_subsingleton_units
   exact (congrArg _ (singularHomologyToLocalHomology_singularHomologyFunctor_map
     (ModuleCat.of K K) φ x ν)).trans (hφ.trans (one_smul K a))
 
-variable {Λ : Type w} [Ring Λ] {K : Type w} [Ring K] [IsDedekindFiniteMonoid K] [Subsingleton Kˣ]
+variable {Λ : Type w} [Ring Λ]
 
-/-- **Local classes over an algebra over a ring with a single unit are global.** Let `φ : K → Λ` be
-a ring homomorphism from a ring `K` whose only unit is `1`, such as `ZMod 2`. On a compact manifold
-of dimension `n`, not necessarily orientable, every class of `Hₙ(M, M ∖ {x}; N)`, for a
-`Λ`-module `N`, is the restriction of a class of `Hₙ(M; N)`. -/
-theorem singularHomologyToLocalHomology_surjective_of_ringHom (φ : K →+* Λ)
+/-- `TauCeti.singularHomologyToLocalHomology_surjective_of_two_eq_zero` for a model space in the
+universe of `M`. -/
+private theorem singularHomologyToLocalHomology_surjective_of_two_eq_zero_aux (h2 : (2 : Λ) = 0)
     (hn : finrank ℝ E = n) (N : ModuleCat.{w} Λ) (x : M) :
     Function.Surjective (singularHomologyToLocalHomology N x n) := by
   rcases n with _ | m
@@ -132,6 +111,12 @@ theorem singularHomologyToLocalHomology_surjective_of_ringHom (φ : K →+* Λ)
         funext fun μ ↦ singularHomologyToLocalHomology_eq_singularHomologyπ N x μ]
     exact (ModuleCat.epi_iff_surjective _).1 inferInstance
   rw [singularHomologyToLocalHomology_surjective_iff N x rfl]
+  -- Regard `N` as a module over `K = ZMod 2`, whose only unit is `1`.
+  let K := ULift.{w} (ZMod 2)
+  have : Subsingleton Kˣ :=
+    (Units.mapEquiv (ULift.ringEquiv (R := ZMod 2)).toMulEquiv).toEquiv.subsingleton
+  let φ : K →+* Λ := (ZMod.castHom (ringChar.dvd (x := 2) (R := Λ) (by exact_mod_cast h2)) Λ).comp
+    (ULift.ringEquiv (R := ZMod 2)).toRingHom
   let F := ModuleCat.restrictScalars.{w} φ
   let i := (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).map
   let η := F.singularHomologyFunctorObjCompIso N m
@@ -149,24 +134,22 @@ theorem singularHomologyToLocalHomology_surjective_of_ringHom (φ : K →+* Λ)
   -- Restriction of scalars does not change the underlying map.
   exact hη.of_comp
 
-/-- **Fundamental classes over an algebra over a ring with a single unit.** Let `φ : K → Λ` be a
-ring homomorphism from a ring `K` whose only unit is `1`, such as `ZMod 2`. Every compact manifold
-`M` of dimension `n`, not necessarily orientable or connected, has a fundamental class in
-`Hₙ(M; Λ)`. -/
-theorem exists_isFundamentalClass_of_ringHom (φ : K →+* Λ) (hn : finrank ℝ E = n) :
+/-- `TauCeti.exists_isFundamentalClass_of_two_eq_zero` for a model space in the universe of `M`. -/
+private theorem exists_isFundamentalClass_of_two_eq_zero_aux (h2 : (2 : Λ) = 0)
+    (hn : finrank ℝ E = n) :
     ∃ μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of Λ Λ) n : ModuleCat.{w} Λ),
       IsFundamentalClass μ := by
   let T {x y : FundamentalGroupoid M} (f : x ⟶ y) :=
     localHomologyTransport (ModuleCat.of Λ Λ) M E n f
   -- Transport along loops is trivial, since every local class is the restriction of a global one.
   have hT (x : FundamentalGroupoid M) (f : x ⟶ x) (z) : T f z = z := by
-    obtain ⟨μ, rfl⟩ := singularHomologyToLocalHomology_surjective_of_ringHom φ hn
+    obtain ⟨μ, rfl⟩ := singularHomologyToLocalHomology_surjective_of_two_eq_zero_aux h2 hn
       (ModuleCat.of Λ Λ) x.as z
     exact localHomologyTransport_singularHomologyToLocalHomology _ hn x.as μ f
   -- Choose a point `b c` and a generator `g c` there for every path component `c` of `M`.
   let b (c : ZerothHomotopy M) : FundamentalGroupoid M := .mk c.out
   let e (c : ZerothHomotopy M) :=
-    localHomologySingletonLinearEquiv (ModuleCat.of Λ Λ) hn (LinearEquiv.refl Λ Λ) (b c).as
+    (localHomologyIsoOfChart (ModuleCat.of Λ Λ) hn (b c).as).toLinearEquiv
   let g (c : ZerothHomotopy M) := (e c).symm 1
   let r (y : M) : b (Quotient.mk _ y) ⟶ .mk y :=
     Path.Homotopic.Quotient.mk (Quotient.mk_out (s := pathSetoid M) y).somePath
@@ -183,16 +166,33 @@ theorem exists_isFundamentalClass_of_ringHom (φ : K →+* Λ) (hn : finrank ℝ
     (r y))).toLinearEquiv.span_singleton_apply_eq_top_iff.2
       ((e _).symm.span_singleton_apply_eq_top_iff.2 Ideal.span_singleton_one)
 
+end Model
+
+variable {E : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [ChartedSpace E M] {Λ : Type w} [Ring Λ]
+
+/-- **Local classes are global for coefficients in which `2 = 0`.** On a compact Hausdorff manifold
+`M` of dimension `n`, not necessarily orientable, and for a module `N` over a ring `Λ` in which
+`2 = 0`, every class of `Hₙ(M, M ∖ {x}; N)` is the restriction of a class of `Hₙ(M; N)`. -/
+theorem singularHomologyToLocalHomology_surjective_of_two_eq_zero (h2 : (2 : Λ) = 0)
+    (hn : finrank ℝ E = n) (N : ModuleCat.{w} Λ) (x : M) :
+    Function.Surjective (singularHomologyToLocalHomology N x n) :=
+  -- Replace the model space by one in the universe of `M`.
+  let _ : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M :=
+    ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [hn])
+  singularHomologyToLocalHomology_surjective_of_two_eq_zero_aux
+    (E := ULift.{w} (EuclideanSpace ℝ (Fin n))) h2 (by simp) N x
+
 /-- **Every compact manifold has a fundamental class for coefficients in which `2 = 0`.** For a
 compact Hausdorff manifold `M` of dimension `n`, not necessarily orientable or connected, and a ring
 `Λ` in which `2 = 0`, there is a fundamental class in `Hₙ(M; Λ)`. -/
 theorem exists_isFundamentalClass_of_two_eq_zero (h2 : (2 : Λ) = 0) (hn : finrank ℝ E = n) :
     ∃ μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of Λ Λ) n : ModuleCat.{w} Λ),
       IsFundamentalClass μ :=
-  have : Subsingleton (ULift.{w} (ZMod 2))ˣ :=
-    (Units.mapEquiv (ULift.ringEquiv (R := ZMod 2)).toMulEquiv).toEquiv.subsingleton
-  exists_isFundamentalClass_of_ringHom ((ZMod.castHom
-    (ringChar.dvd (x := 2) (R := Λ) (by exact_mod_cast h2)) Λ).comp
-      (ULift.ringEquiv (R := ZMod 2)).toRingHom) hn
+  -- Replace the model space by one in the universe of `M`.
+  let _ : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M :=
+    ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [hn])
+  exists_isFundamentalClass_of_two_eq_zero_aux (E := ULift.{w} (EuclideanSpace ℝ (Fin n))) h2
+    (by simp)
 
 end TauCeti

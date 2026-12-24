@@ -53,7 +53,8 @@ with the restriction of `μ`, that its duality map is bijective in every degree:
 
 * on a convex chart domain, which the chart carries onto a convex open subset of `E`
   (`TauCeti.isOpenEmbedding_domRestrict_chartAt_and_convex_range`), it holds by duality for
-  convex open subsets of `E` (`TauCeti.RelativeClassFamily.bijective_dualityMap_of_convex`);
+  convex open subsets of `E`
+  (`TauCeti.RelativeClassFamily.IsGenerating.bijective_dualityMap_of_convex`);
 * it passes from `U`, `V` and `U ∩ V` to `U ∪ V`, by comparing the Mayer–Vietoris sequences of
   cohomology with compact supports and of homology
   (`TauCeti.RelativeClassFamily.bijective_dualityMap_comap_sup`); in the top degree this uses
@@ -132,7 +133,7 @@ private theorem RelativeClassFamily.bijective_dualityMap_comap {E : Type w} [Nor
     exact (μ.comap _).bijective_dualityMap_of_isEmpty L h
   · intro x C U hC hCc hCt hU _ p q h
     obtain ⟨hj, hjc⟩ := isOpenEmbedding_domRestrict_chartAt_and_convex_range hC hCc hCt hU
-    exact bijective_dualityMap_of_convex (hμ.comap U.isOpenEmbedding') e hn L h hj hjc
+    exact (hμ.comap U.isOpenEmbedding').bijective_dualityMap_of_convex e hn L h hj hjc
   · intro U V hU hV hUV p q h
     -- The top degree needs `Hⁿ⁺¹_c(U ∩ V) = 0`, the vanishing above the dimension on `U ∩ V`.
     refine μ.bijective_dualityMap_comap_sup L h hU hV hUV ?_
@@ -217,11 +218,7 @@ theorem exists_bijective_singularCapLinearMap_of_two_eq_zero (h2 : (2 : Λ) = 0)
     ∃ μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of Λ Λ) n : ModuleCat.{w} Λ),
       IsFundamentalClass μ ∧ ∀ (p q : ℕ) (h : p + q = n),
         Function.Bijective ((TopCat.of M).singularCapLinearMap Λ h μ) := by
-  let _ : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M :=
-    ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [hn])
-  obtain ⟨μ, hμ⟩ := exists_isFundamentalClass_of_two_eq_zero (M := M)
-    (E := ULift.{w} (EuclideanSpace ℝ (Fin n))) h2
-      (by rw [finrank_ulift, finrank_euclideanSpace_fin])
+  obtain ⟨μ, hμ⟩ := exists_isFundamentalClass_of_two_eq_zero (M := M) h2 hn
   exact ⟨μ, hμ, fun p q h ↦ hμ.bijective_singularCapLinearMap hn h⟩
 
 end CommRing

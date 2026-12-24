@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.StandardLinear
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.Relative
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
@@ -54,6 +55,9 @@ pairing `μ : M ⊗ S ⟶ N` in an abelian monoidal category.
   structure of `ModuleCat Λ` is any one equal to Mathlib's (`ModuleCat.IsStandardLinear`), so that
   for `Λ = ℤ` it may be the one of a preadditive category.
 * `TopPair.singularCohomologyMap_comp_singularCapWith`: its naturality in maps of pairs.
+* `TauCeti.singularCohomologyMap_ofSubsetMap_id_comp_singularCapWith`: for `S ⊆ T`, capping the
+  pull-back to `Hᵖ(M, M ∖ T)` of a class with `γ ∈ Hₙ(M, M ∖ T)` is capping the class with the
+  restriction of `γ` to `Hₙ(M, M ∖ S)`.
 * `TopPair.singularCap_singularCohomologyδ`: compatibility with the connecting morphisms of the
   pair, `x ⌢ δβ = i_*(∂x ⌢ β)` for `β ∈ Hᵖ(A)`, `x ∈ Hₙ(X, A)` and `i : A ⟶ X` the inclusion.
 
@@ -479,3 +483,29 @@ lemma singularCohomologyMap_comp_singularCapWith {P P' : TopPair.{w}} (f : P ⟶
 end FixedClass
 
 end TopPair
+
+namespace TauCeti
+
+variable {Λ : Type w} [CommRing Λ] [Linear Λ (ModuleCat.{w} Λ)] [ModuleCat.IsStandardLinear.{w} Λ]
+  [MonoidalLinear Λ (ModuleCat.{w} Λ)] {G : ModuleCat.{w} Λ}
+
+/-- **Capping with a restricted local class**: for `S ⊆ T` in a space `M` and a class
+`γ ∈ Hₙ(M, M ∖ T; G)`, pulling a class back along `(M, M ∖ T) ⟶ (M, M ∖ S)` and capping with `γ`
+is capping it with the restriction of `γ` to `Hₙ(M, M ∖ S; G)`. -/
+@[reassoc]
+lemma singularCohomologyMap_ofSubsetMap_id_comp_singularCapWith {M : Type w} [TopologicalSpace M]
+    {S T : Set M} (hST : S ⊆ T) (L : ModuleCat.{w} Λ) {n : ℕ}
+    (γ : (localHomology G T n : ModuleCat.{w} Λ)) (p q : ℕ) (h : p + q = n) :
+    TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of M))
+        (Set.compl_subset_compl.2 hST)) p ≫
+        (TopPair.ofSubset (Tᶜ : Set (TopCat.of M))).singularCapWith L γ p q h =
+      (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularCapWith L
+        (localHomologyRestriction G hST n γ) p q h := by
+  let f := TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (Set.compl_subset_compl.2 hST)
+  have hfst : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).map
+      (TopPair.Hom.fst f) = 𝟙 _ :=
+    (congrArg _ (TopPair.ofSubsetMap_fst _ _)).trans (CategoryTheory.Functor.map_id _ _)
+  have := TopPair.singularCohomologyMap_comp_singularCapWith f L γ p q h
+  rwa [hfst, Category.comp_id, ← localHomologyRestriction_def] at this
+
+end TauCeti

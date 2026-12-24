@@ -235,6 +235,18 @@ def localHomologyIsoOfChart (R : C) {d : ℕ} (hd : finrank ℝ E = d) (x : M) :
       (Homeomorph.subRight (chartAt E x x)) fun y ↦ by simp [sub_eq_zero]) d ≪≫
     Orientation.localHomologyIso R (Module.finBasisOfFinrankEq ℝ E hd).orientation hd
 
+/-- `TauCeti.localHomologyIsoOfChart` is excision onto the chart at `x`, followed by the translation
+taking `chartAt E x x` to `0` and by the identification `H_d(E, E ∖ {0}; R) ≅ R` selected by the
+orientation of the basis `Module.finBasisOfFinrankEq ℝ E hd`. -/
+lemma localHomologyIsoOfChart_def (R : C) {d : ℕ} (hd : finrank ℝ E = d) (x : M) :
+    localHomologyIsoOfChart R hd x =
+      singularHomologyComplSingletonIsoOfChart R (chartAt E x) (mem_chart_source E x) d ≪≫
+        TopPair.singularHomologyMapIso R (TopPair.ofSubsetIso (X := TopCat.of E)
+          (Y := TopCat.of E) (B := ({chartAt E x x}ᶜ : Set E)) (B' := ({0}ᶜ : Set E))
+          (Homeomorph.subRight (chartAt E x x)) fun y ↦ by simp [sub_eq_zero]) d ≪≫
+        Orientation.localHomologyIso R (Module.finBasisOfFinrankEq ℝ E hd).orientation hd :=
+  (rfl)
+
 /-- The identification `H_d(M, M ∖ {x}; R) ≅ R` of `TauCeti.localHomologyIsoOfChart` is natural in
 the coefficients. -/
 @[reassoc]
@@ -242,7 +254,7 @@ lemma localHomologyIsoOfChart_hom_coefficient_naturality {d : ℕ} (hd : finrank
     (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ d ≫
         (localHomologyIsoOfChart R' hd x).hom =
       (localHomologyIsoOfChart R hd x).hom ≫ ψ := by
-  simp only [localHomologyIsoOfChart, Iso.trans_hom, TopPair.singularHomologyMapIso_hom,
+  simp only [localHomologyIsoOfChart_def, Iso.trans_hom, TopPair.singularHomologyMapIso_hom,
     Category.assoc]
   rw [singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality_assoc,
     ← TopPair.singularHomologyMap_singularHomologyCoefficientMap_assoc,

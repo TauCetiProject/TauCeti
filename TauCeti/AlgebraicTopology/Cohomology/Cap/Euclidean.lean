@@ -10,9 +10,7 @@ public import Mathlib.Analysis.Convex.Contractible
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 public import TauCeti.AlgebraicTopology.Singular.Contractible
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
-import TauCeti.CategoryTheory.Linear.Int
 
 /-!
 # Capping with a generating class of a star-convex compact subset of a vector space
@@ -120,15 +118,8 @@ theorem bijective_singularCapWith_of_starConvex (e : G ≃ₗ[Λ] Λ) (hd : finr
   -- By naturality of the cap product, capping the pull-back of a class with `γ` is capping the
   -- class with the restriction `g` of `γ` to `y`.
   have hfg : TopPair.singularCohomologyMap f p ≫ P.singularCapWith L γ p q h =
-      Q.singularCapWith L g p q h := by
-    have hfst : ((singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).map (TopPair.Hom.fst f) =
-        𝟙 _ :=
-      (congrArg _ (TopPair.ofSubsetMap_fst _ _)).trans (CategoryTheory.Functor.map_id _ _)
-    have hg : TopPair.singularHomologyMap f G d γ = g := by
-      simp only [g, localHomologyRestriction_def]
-      rfl
-    have := TopPair.singularCohomologyMap_comp_singularCapWith f L γ p q h
-    rwa [hfst, hg, Category.comp_id] at this
+      Q.singularCapWith L g p q h :=
+    singularCohomologyMap_ofSubsetMap_id_comp_singularCapWith _ L γ p q h
   have hf : IsIso (TopPair.singularCohomologyMap (R := G) (k := Λ) (M := L) f p) :=
     isIso_singularCohomologyMap_compl_of_starConvex _ Λ L hKy hy hK p
   refine (Function.Bijective.of_comp_iff _ (ConcreteCategory.bijective_of_isIso

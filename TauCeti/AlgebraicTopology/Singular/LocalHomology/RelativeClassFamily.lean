@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import Mathlib.Topology.Sets.Compacts
 
+import TauCeti.Topology.Sets.Compacts
+
 /-!
 # Compatible families of relative homology classes along compact sets
 
@@ -35,7 +37,12 @@ point `x` generates the local homology `Hₙ(M, M ∖ {x}; N)`. The family of an
 generating exactly when the class is a fundamental class
 (`TauCeti.RelativeClassFamily.isGenerating_ofHomology_iff`), the family of an orientation always is
 (`TauCeti.HomologicalOrientation.isGenerating_relativeClassFamily`), and the property passes to
-pullbacks along open embeddings (`TauCeti.RelativeClassFamily.IsGenerating.comap`).
+pullbacks along open embeddings (`TauCeti.RelativeClassFamily.IsGenerating.comap`). Under an open
+embedding `j : U → F` into a T₁ space, the class of a generating family along a compact `K ⊆ U`
+goes to a class that restricts to a generator of the local homology at every point of `j(K)`
+(`TauCeti.RelativeClassFamily.IsGenerating.span_localHomologyRestriction_localHomologyMap`).
+Negating a family commutes with `ofHomology` and `comap`, and does not change whether it is
+generating (`TauCeti.RelativeClassFamily.isGenerating_neg_iff`).
 
 ## Main definitions
 
@@ -103,6 +110,7 @@ theorem ext {μ ν : RelativeClassFamily N M n} (h : ∀ K, μ K = ν K) : μ = 
   DFunLike.ext _ _ h
 
 /-- The class along `L` restricts to the class along every compact `K ⊆ L`. -/
+@[simp]
 theorem localHomologyRestriction_apply (μ : RelativeClassFamily N M n) {K L : Compacts M}
     (h : K ≤ L) :
     localHomologyRestriction N (SetLike.coe_subset_coe.2 h) n (μ L) = μ K :=
@@ -150,22 +158,28 @@ theorem ofHomology_top [CompactSpace M]
   exact (ConcreteCategory.congr_hom (localHomologyRestriction_refl N (univ : Set M) n) _).trans
     (ConcreteCategory.id_apply _)
 
+/-- The family of `-μ` is the negative of the family of `μ`. -/
+@[simp]
+theorem ofHomology_neg (μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} Λ)) :
+    ofHomology (-μ) = -ofHomology μ :=
+  ext fun K ↦ by
+    rw [neg_apply, ofHomology_apply, ofHomology_apply, ← map_neg]
+    -- The quotient map starts at the homology of the pair's total space, which is the homology of
+    -- `M` only by definition, so `map_neg` cannot rewrite it.
+    exact congrArg _ (map_neg _ μ)
+
 /-! ### Pulling back along open embeddings -/
 
 section Comap
 
 variable [T2Space M]
 
-omit [T2Space M] in
-/-- The preimage of the image of a compact set under an open embedding is the set itself. -/
-private theorem preimage_map {j : U → M} (hj : IsOpenEmbedding j) (K : Compacts U) :
-    j ⁻¹' (K.map j hj.continuous : Set M) = K := by
-  rw [Compacts.coe_map, hj.injective.preimage_image]
-
 private theorem isIso_localHomologyMap_map (N : ModuleCat.{w} Λ) (n : ℕ) {j : C(U, M)}
     (hj : IsOpenEmbedding j) (K : Compacts U) :
-    IsIso (localHomologyMap (A := ModuleCat.{w} Λ) N j (preimage_map hj K).subset n) :=
-  isIso_localHomologyMap N j hj (preimage_map hj K) (K.map j j.continuous).isCompact.isClosed
+    IsIso (localHomologyMap (A := ModuleCat.{w} Λ) N j
+      (Compacts.preimage_map j.continuous hj.injective K).subset n) :=
+  isIso_localHomologyMap N j hj (Compacts.preimage_map j.continuous hj.injective K)
+    (K.map j j.continuous).isCompact.isClosed
     ((Compacts.coe_map _ K).subset.trans (image_subset_range j K)) n
 
 /-- **The pullback of a family along an open embedding** `j : U → M`: its class along a compact
@@ -176,18 +190,19 @@ def comap (μ : RelativeClassFamily N M n) {j : U → M} (hj : IsOpenEmbedding j
   toFun K :=
     haveI := isIso_localHomologyMap_map N n (j := ⟨j, hj.continuous⟩) hj K
     inv (localHomologyMap (A := ModuleCat.{w} Λ) N ⟨j, hj.continuous⟩
-      (preimage_map hj K).subset n) (μ (K.map j hj.continuous))
+      (Compacts.preimage_map hj.continuous hj.injective K).subset n) (μ (K.map j hj.continuous))
   localHomologyRestriction_toFun' {K L} h := by
     have := isIso_localHomologyMap_map N n (j := ⟨j, hj.continuous⟩) hj K
     have := isIso_localHomologyMap_map N n (j := ⟨j, hj.continuous⟩) hj L
     have hKL : K.map j hj.continuous ≤ L.map j hj.continuous := image_mono h
     apply (ConcreteCategory.bijective_of_isIso (localHomologyMap (A := ModuleCat.{w} Λ) N
-      ⟨j, hj.continuous⟩ (preimage_map hj K).subset n)).1
+      ⟨j, hj.continuous⟩ (Compacts.preimage_map hj.continuous hj.injective K).subset n)).1
     rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
       ← ConcreteCategory.comp_apply, IsIso.inv_hom_id, ConcreteCategory.id_apply,
       localHomologyRestriction_comp_localHomologyMap,
       ← localHomologyMap_comp_localHomologyRestriction N ⟨j, hj.continuous⟩
-        (SetLike.coe_subset_coe.2 hKL) (preimage_map hj L).subset,
+        (SetLike.coe_subset_coe.2 hKL)
+        (Compacts.preimage_map hj.continuous hj.injective L).subset,
       IsIso.inv_hom_id_assoc]
     exact μ.localHomologyRestriction_apply hKL
 
@@ -199,10 +214,10 @@ theorem localHomologyMap_comap_of_le (μ : RelativeClassFamily N M n) {j : C(U, 
     localHomologyMap N j h n (μ.comap hj K) = μ L := by
   have := isIso_localHomologyMap_map N n hj K
   rw [← localHomologyMap_comp_localHomologyRestriction N j (SetLike.coe_subset_coe.2 hL)
-    (preimage_map hj K).subset, ConcreteCategory.comp_apply]
+    (Compacts.preimage_map hj.continuous hj.injective K).subset, ConcreteCategory.comp_apply]
   refine (congrArg _ ?_).trans (μ.localHomologyRestriction_apply hL)
   exact IsIso.inv_hom_id_apply (localHomologyMap (A := ModuleCat.{w} Λ) N j
-    (preimage_map hj K).subset n) _
+    (Compacts.preimage_map hj.continuous hj.injective K).subset n) _
 
 /-- An open embedding `j` carries the class along `K` of the pullback of `μ` to the class of `μ`
 along `j(K)`. -/
@@ -223,7 +238,8 @@ theorem eq_comap_iff {μ : RelativeClassFamily N M n} {j : C(U, M)} (hj : IsOpen
   refine ⟨by rintro rfl; exact μ.localHomologyMap_comap hj, fun h ↦ ext fun K ↦ ?_⟩
   have := isIso_localHomologyMap_map N n hj K
   exact (ConcreteCategory.bijective_of_isIso (localHomologyMap (A := ModuleCat.{w} Λ) N j
-    (preimage_map hj K).subset n)).1 ((h K).trans (μ.localHomologyMap_comap hj K).symm)
+    (Compacts.preimage_map hj.continuous hj.injective K).subset n)).1
+      ((h K).trans (μ.localHomologyMap_comap hj K).symm)
 
 /-- Pulling back along `j'` and then along `j` is pulling back along their composite `k`. -/
 theorem comap_comap_of_comp_eq [T2Space U] (μ : RelativeClassFamily N M n) {j' : U → M}
@@ -238,8 +254,9 @@ theorem comap_comap_of_comp_eq [T2Space U] (μ : RelativeClassFamily N M n) {j' 
     Compacts.map_comp g f g.continuous f.continuous K
   have hg : g ⁻¹' (K.map (g.comp f) (g.comp f).continuous : Set M) ⊆ K.map f f.continuous := by
     rw [hK]
-    exact (preimage_map hj' _).subset
-  rw [← localHomologyMap_comp N f g (preimage_map hj K).subset hg, ConcreteCategory.comp_apply]
+    exact (Compacts.preimage_map hj'.continuous hj'.injective _).subset
+  rw [← localHomologyMap_comp N f g (Compacts.preimage_map hj.continuous hj.injective K).subset hg,
+    ConcreteCategory.comp_apply]
   exact (congrArg _ ((μ.comap hj').localHomologyMap_comap (j := f) hj K)).trans
     (μ.localHomologyMap_comap_of_le (j := g) hj' hK.le hg)
 
@@ -266,6 +283,13 @@ theorem comap_id (μ : RelativeClassFamily N M n) : μ.comap IsOpenEmbedding.id 
   exact (ConcreteCategory.congr_hom (localHomologyMap_id N (SetLike.coe_subset_coe.2 hK) n)
     (μ K)).trans (μ.localHomologyRestriction_apply hK)
 
+/-- Pulling back commutes with negation. -/
+@[simp]
+theorem comap_neg (μ : RelativeClassFamily N M n) {j : U → M} (hj : IsOpenEmbedding j) :
+    (-μ).comap hj = -μ.comap hj :=
+  ((eq_comap_iff (j := ⟨j, hj.continuous⟩) hj).2 fun K ↦ by
+    rw [neg_apply, map_neg, localHomologyMap_comap, neg_apply]).symm
+
 end Comap
 
 /-! ### Generating families -/
@@ -286,8 +310,13 @@ theorem isGenerating_ofHomology_iff
     (ofHomology μ).IsGenerating ↔ IsFundamentalClass μ := by
   rw [isGenerating_iff, isFundamentalClass_iff]
   refine forall_congr' fun x ↦ ?_
-  rw [singularHomologyToLocalHomology_apply]
-  exact Iff.rfl
+  rw [singularHomologyToLocalHomology_apply, ofHomology_apply]
+
+/-- Negating a family does not change whether it is generating. -/
+@[simp]
+theorem isGenerating_neg_iff {μ : RelativeClassFamily N M n} :
+    (-μ).IsGenerating ↔ μ.IsGenerating := by
+  simp only [isGenerating_iff, neg_apply, ← Set.neg_singleton, Submodule.span_neg]
 
 /-- The pullback of a generating family along an open embedding is generating. -/
 theorem IsGenerating.comap [T2Space M] {μ : RelativeClassFamily N M n} (hμ : μ.IsGenerating)
@@ -302,6 +331,27 @@ theorem IsGenerating.comap [T2Space M] {μ : RelativeClassFamily N M n} (hμ : �
     μ.localHomologyMap_comap_of_le (j := f) hj (Compacts.map_singleton _ x).ge hx
   rw [he]
   exact hμ (f x)
+
+/-- An open embedding `j : U → F` carries the class of a generating family along a compact `K` to a
+class that restricts to a generator of the local homology at `j u`, for `u ∈ K`. -/
+theorem IsGenerating.span_localHomologyRestriction_localHomologyMap {F : Type w}
+    [TopologicalSpace F] [T1Space F] {μ : RelativeClassFamily N U n} (hμ : μ.IsGenerating)
+    {j : C(U, F)} (hj : IsOpenEmbedding j) {K : Compacts U} {T : Set F} {u : U} (hu : u ∈ K)
+    (hT : j ⁻¹' T ⊆ K) (huT : j u ∈ T) :
+    Submodule.span Λ {(localHomologyRestriction N (singleton_subset_iff.2 huT) n
+      (localHomologyMap N j hT n (μ K)))} = ⊤ := by
+  have hx : j ⁻¹' {j u} ⊆ {u} := fun v hv ↦ hj.injective hv
+  have := isIso_localHomologyMap_singleton_of_isOpenEmbedding N j hj (a := u) rfl hx n
+  let E := (asIso (localHomologyMap (A := ModuleCat.{w} Λ) N j hx n)).toLinearEquiv
+  -- The restriction to `j u` is the image of the class of `μ` at `u`.
+  have hc := ConcreteCategory.congr_hom
+    ((localHomologyMap_comp_localHomologyRestriction N j (singleton_subset_iff.2 huT)
+      hT n).trans (localHomologyRestriction_comp_localHomologyMap N j
+        (singleton_subset_iff.2 hu) hx n).symm) (μ K)
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    μ.localHomologyRestriction_apply (K := {u}) (singleton_subset_iff.2 hu)] at hc
+  rw [hc]
+  exact E.span_singleton_apply_eq_top_iff.2 (isGenerating_iff.1 hμ u)
 
 end RelativeClassFamily
 
