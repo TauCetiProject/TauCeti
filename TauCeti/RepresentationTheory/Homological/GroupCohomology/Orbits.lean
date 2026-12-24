@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Products
@@ -34,8 +33,6 @@ nonempty.
 * `Rep.groupCohomologyIhom_eq_zero_iff_of_surjective`: the components detect whether a class
   vanishes as soon as the family meets every orbit.
 * `Rep.resStabilizers`: the restrictions to the stabilizers of a family of points.
-* `TauCeti.groupCohomology.map_pre_toRepRes_comp_map_stabilizerEvalHom`: precomposition with the
-  linear extension of an equivariant map induces restriction between stabilizers.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain`: the constant cochains induce the
   restrictions to the stabilizers.
 * `Rep.resStabilizers_zero_injective`: restriction to the stabilizers is injective in degree
@@ -188,31 +185,13 @@ theorem map_constCochain_comp_map_stabilizerEvalHom (y : X) :
       map (stabilizer G y).subtype (𝟙 (res (stabilizer G y).subtype M)) n := by
   rw [← map_comp]
   refine map_congr (MonoidHom.id_comp _) (LinearMap.ext fun (m : M) ↦ ?_) n
-  -- The composite of coefficient maps, read at `m` as an element of `M`.
-  change (stabilizerEvalHom y M).hom ((constCochain k X M).hom m) = m
+  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap, LinearMap.comp_apply,
+    resMap_hom_toLinearMap, Rep.hom_id, Representation.IntertwiningMap.toLinearMap_id,
+    LinearMap.id_apply, Representation.IntertwiningMap.coe_toLinearMap,
+    Representation.IntertwiningMap.coe_toLinearMap]
   refine (stabilizerEvalHom_hom_apply y M ((constCochain k X M).hom m)).trans ?_
   refine (constCochain_hom_apply k X M m (MonoidAlgebra.single y 1)).trans ?_
   simp
-
-/-- For an equivariant map `f : X →[G] Y` with `f a = b`, precomposition with the linear extension
-`k[X] ⟶ k[Y]` of `f` followed by the evaluation at `a` induces the evaluation at `b` followed by
-the restriction from the stabilizer of `b` to the stabilizer of `a`. -/
-@[reassoc]
-theorem map_pre_toRepRes_comp_map_stabilizerEvalHom {Y : Type u} [MulAction G Y] (f : X →[G] Y)
-    {a : X} {b : Y} (h : f a = b) :
-    map (MonoidHom.id G) ((MonoidalClosed.pre (f.toRepRes (φ := MonoidHom.id G) :
-          Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y)).app M) n ≫
-        map (stabilizer G a).subtype (stabilizerEvalHom a M) n =
-      map (stabilizer G b).subtype (stabilizerEvalHom b M) n ≫
-        map (Subgroup.inclusion (f.stabilizer_le_of_apply_eq h))
-          (𝟙 (res (stabilizer G a).subtype M)) n := by
-  let φ : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y := f.toRepRes (φ := MonoidHom.id G)
-  have hφ : φ.hom (MonoidAlgebra.single a 1) = MonoidAlgebra.single b 1 :=
-    (f.toRepRes_hom_single (φ := MonoidHom.id G) a 1).trans
-      (congrArg (MonoidAlgebra.single · 1) h)
-  exact map_comp_map_stabilizerEvalHom ((MonoidalClosed.pre φ).app M)
-    (fun ℓ ↦ (Rep.pre_app_hom_apply φ M ℓ (MonoidAlgebra.single a 1)).trans (congrArg ℓ hφ))
-    (f.stabilizer_le_of_apply_eq h) n
 
 variable {x} (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X))
 

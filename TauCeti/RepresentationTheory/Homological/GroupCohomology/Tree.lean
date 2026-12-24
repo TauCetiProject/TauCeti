@@ -187,6 +187,8 @@ theorem _root_.Rep.exact_resStabilizers_stabilizerDiff
     refine funext_iff.trans (Iff.trans (forall_congr' fun j ↦ ?_)
       (M.groupCohomologyIhom_eq_zero_iff_of_surjective n he _).symm)
     rw [hΦ, Rep.stabilizerDiff_map_stabilizerEvalHom, Pi.zero_apply]
+    -- The two sides print identically; they differ only in instance paths (`Rep.ihom` against
+    -- `ihom`, and the monoid structure of the stabilizer), which `rw` does not unify reducibly.
     exact Iff.rfl
   have hrange (c : groupCohomology M n) : map (MonoidHom.id G) (constCochain k V M) n c = z ↔
       M.resStabilizers v n c = Φ z := by
@@ -221,8 +223,8 @@ theorem _root_.Rep.exact_treeδ_resStabilizers
       map (MonoidHom.id G) (constCochain k V M) (n + 1) c = 0 := by
     refine funext_iff.trans (Iff.trans (forall_congr' fun i ↦ ?_)
       (M.groupCohomologyIhom_eq_zero_iff_of_surjective (n + 1) hv _).symm)
-    rw [Rep.resStabilizers_apply, ← map_constCochain_comp_map_stabilizerEvalHom, Pi.zero_apply]
-    exact Iff.rfl
+    rw [Rep.resStabilizers_apply, ← map_constCochain_comp_map_stabilizerEvalHom, Pi.zero_apply,
+      ConcreteCategory.comp_apply]
   exact hker.trans ((top c).trans
     (M.groupCohomologyIhomOfMulActionEquiv he n).symm.surjective.exists)
 

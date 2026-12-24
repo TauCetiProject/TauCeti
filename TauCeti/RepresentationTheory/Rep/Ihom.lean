@@ -169,8 +169,19 @@ theorem unitNatIso_hom_app_hom_apply (M : Rep.{u} k G) (m : M) (r : k) :
   -- The inverse isomorphism evaluates at `1`, so `ℓ 1 = m`.
   have h : ℓ 1 = m := by
     have h₁ := congr(($(MonoidalClosed.unitNatIso.hom_inv_id_app M)).hom m)
-    rw [MonoidalClosed.unitNatIso_inv_app] at h₁
+    rw [MonoidalClosed.unitNatIso_inv_app, Rep.hom_comp, Rep.hom_comp, Rep.hom_inv_leftUnitor,
+      Rep.hom_id, Representation.IntertwiningMap.id_apply,
+      Representation.IntertwiningMap.comp_apply, Representation.IntertwiningMap.comp_apply,
+      Representation.Equiv.coe_toIntertwiningMap,
+      Representation.TensorProduct.lid_symm_apply] at h₁
     have h₂ := LinearMap.congr_fun (Rep.ihom_ev_app_hom (𝟙_ (Rep.{u} k G)) M) ((1 : k) ⊗ₜ[k] ℓ)
+    rw [Representation.IntertwiningMap.coe_toLinearMap] at h₂
+    -- Now `h₁` says that the evaluation sends `1 ⊗ₜ ℓ` to `m`, and `h₂` that it sends it to
+    -- `TensorProduct.uncurry _ _ _ _ LinearMap.id.flip (1 ⊗ₜ ℓ)`, which is `ℓ 1` by
+    -- `TensorProduct.uncurry_apply`, `LinearMap.flip_apply` and `LinearMap.id_apply`. That last
+    -- step is closed definitionally: Mathlib types the tensor factors in `Rep.ihom_ev_app_hom` as
+    -- `↑(𝟙_ (Rep k G))` and `↑(𝟙_ (Rep k G)) →ₗ[k] ↑M`, so rewriting with these lemmas is not
+    -- type correct and `simp` does not fire.
     exact h₂.symm.trans h₁
   change ℓ r = r • m
   rw [← h, ← map_smul, smul_eq_mul, mul_one]
