@@ -69,8 +69,9 @@ variable {ε : R} (hB : ∀ x y, B y x = ε * B x y)
 @[simp] theorem coe_skewAdjointOfPair (a b : V) : (skewAdjointOfPair hB a b : Module.End R V) =
     (B.flip b).smulRight a - ε • (B.flip a).smulRight b := (rfl)
 
+-- Not `@[simp]`: the `simpNF` linter then reaches the maximal recursion depth.
 /-- The action of `S(a, b)` on a vector. -/
-@[simp] theorem skewAdjointOfPair_lie (a b x : V) :
+theorem skewAdjointOfPair_lie (a b x : V) :
     ⁅skewAdjointOfPair hB a b, x⁆ = B x b • a - (ε * B x a) • b := by
   simp [LieSubalgebra.coe_bracket_of_module, smul_smul]
 
