@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Distribution.Amice.Convolution
-public import TauCeti.NumberTheory.Padics.Distribution.Amice.Derivative
 public import TauCeti.NumberTheory.Padics.Distribution.Psi
 import TauCeti.NumberTheory.Padics.Basic
 
@@ -45,9 +43,10 @@ the factorial weights `‖⌊n / pʰ⌋!‖` of Amice's bases, which decay geome
 Orders add under convolution, the transpose derivative `d` raises the order by one, bounded
 measures and point masses have order `0`, and only the zero distribution has negative order.
 Multiplication by `x`, dilations, `φ`, `ψ` and restriction to residue classes preserve the order,
-since they change each stage seminorm only up to a bounded shift of the level. That
-the `n`-th derivative at zero `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is `log (1 + T) ^ n`, has
-order exactly `n` is in `TauCeti.NumberTheory.Padics.Distribution.Admissible.AmiceVeluVishik`.
+since they change each stage seminorm only up to a bounded shift of the level. When `K` is a normed
+`ℚ_p`-algebra, hence of characteristic zero, the `n`-th derivative at zero `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`,
+whose Amice transform is `log (1 + T) ^ n`, has order exactly `n`; this is in
+`TauCeti.NumberTheory.Padics.Distribution.Admissible.AmiceVeluVishik`.
 
 Colmez defines the distributions of order `r` as those extending continuously to the Banach space
 `C^r(ℤ_p, K)` of functions of class `C^r`, and proves that this is equivalent to the conditions
@@ -306,7 +305,9 @@ theorem mem_admissible_iff_gaussNorm_amiceTransform_le :
         rw [Nat.cast_add_one, mul_add, mul_one, Real.rpow_add natCast_p_pos]
         ring
 
-variable [CharZero K]
+/-- In a normed `ℚ_p`-algebra `p ≠ 0`, so the transpose derivative is defined without assuming
+characteristic zero separately. -/
+local instance neZero_natCast_p : NeZero (p : K) := ⟨natCast_p_ne_zero⟩
 
 /-- **The transpose derivative raises the order by one**: `d μ` is `(r + 1)`-admissible when `μ`
 is `r`-admissible, since `d` multiplies the stage seminorm of level `h` by at most `pʰ`. -/

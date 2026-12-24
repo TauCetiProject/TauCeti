@@ -30,18 +30,22 @@ finite `N`, are given on each disc, and the growth condition produces all the ot
 
 Both halves rest on Taylor expansion. Let `f` be analytic on the discs of level `h`, and let `f_l`
 be the locally polynomial function given on each disc of level `l ≥ h` by the Taylor polynomial of
-`f` of degree `d = ⌊r⌋`. Then `f - f_l` has norm `O(p ^ (-(l - h) (d + 1)))` in `LA_l(K)`, so an
-`r`-admissible distribution sends it to `O(p ^ (r l - (l - h) (d + 1)))`, which tends to zero as
-`r < d + 1`. Hence the values `μ(f_l)` determine a distribution of order `r`. Conversely, for a
-linear form `μ` with the growth above the same estimate shows that the generalized Riemann sums
-`μ(f_l)` converge, and their limit is the extension.
+`f` of degree `d = max(0, ⌊r⌋)`. Then `f - f_l` has norm `O(p ^ (-(l - h) (d + 1)))` in `LA_l(K)`,
+which is negligible against `p ^ (r l)` as `r < d + 1`. For `r ≥ 0` it follows that `f_l` tends to
+`f` in `C^r(ℤ_p, K)`, so the locally polynomial functions of degree at most `d` are dense there
+(`TauCeti.LocallyAnalytic.dense_map_toClassC_locallyPolynomial`) and determine a distribution of
+order `r`, which extends continuously to `C^r(ℤ_p, K)`; only the zero distribution has negative
+order. Conversely, for a linear form `μ` with the growth above the same estimate shows that the
+generalized Riemann sums `μ(f_l)` converge, and their limit is the extension.
 
-The threshold is sharp. The functional `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is
-`log (1 + T) ^ n` (`TauCeti.LocallyAnalyticDistribution.amiceTransform_iterate_derivative`), is
-nonzero and kills every locally polynomial function of degree less than `n`, and it has order
-exactly `n` (`TauCeti.LocallyAnalyticDistribution.iterate_derivative_one_mem_admissible_iff`). For
-`n = N + 1` this is a nonzero distribution of order `N + 1` vanishing on the locally polynomial
-functions of degree at most `N`.
+The threshold is sharp when `K` is moreover a normed `ℚ_p`-algebra, hence of characteristic zero.
+For a nonzero distribution `μ` of order `0`, that is, a nonzero bounded measure, the `n`-th
+transpose derivative `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` is nonzero and kills every locally polynomial function of
+degree less than `n`, and it has order exactly `n`
+(`TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff`). For `n = N + 1` this
+is a nonzero distribution of order `N + 1` vanishing on the locally polynomial functions of degree
+at most `N`. The simplest example is `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, the case `μ = 1`, whose Amice transform
+is `log (1 + T) ^ n` (`TauCeti.LocallyAnalyticDistribution.amiceTransform_iterate_derivative`).
 
 ## Main results
 
@@ -52,10 +56,9 @@ functions of degree at most `N`.
   **Amice–Vélu–Vishik theorem**.
 * `TauCeti.LocallyAnalyticDistribution.existsUnique_classC_extension_iff`: the same theorem for
   functionals on `C^r(ℤ_p, K)`.
-* `TauCeti.LocallyAnalyticDistribution.coe_iterate_derivative_one_apply_eq_zero`,
-  `TauCeti.LocallyAnalyticDistribution.iterate_derivative_one_ne_zero` and
-  `TauCeti.LocallyAnalyticDistribution.iterate_derivative_one_mem_admissible_iff`: the distribution
-  `dⁿδ₀` shows that the threshold is sharp.
+* `TauCeti.LocallyAnalyticDistribution.coe_iterate_derivative_apply_eq_zero` and
+  `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff`: the `n`-th
+  derivatives of nonzero bounded measures, such as `dⁿδ₀`, show that the threshold is sharp.
 
 ## References
 
@@ -94,21 +97,17 @@ theorem eq_zero_of_mem_admissible_of_forall_locallyPolynomial (hN : (⌊r⌋₊ 
     (hμ : μ ∈ admissible p K r)
     (h0 : ∀ f ∈ locallyPolynomial p K K N, (μ : Module.Dual K (LocallyAnalytic p K K)) f = 0) :
     μ = 0 := by
-  obtain ⟨C, hC⟩ := mem_admissible_iff.mp hμ
-  ext h c
-  rw [map_zero, zero_apply, ← norm_le_zero_iff]
-  -- `μ(f)` is the value of `μ` on the Taylor remainder of `f` at every level `m + h`.
-  refine ge_of_tendsto' (by simpa only [mul_zero] using
-    (tendsto_rpow_mul_norm_transitionLE_sub_polynomialTruncation K
-      (Nat.lt_floor_add_one r) c).const_mul C) fun m ↦ ?_
-  set T := transitionLE K (Nat.le_add_left h m) c
-  have hval : stage h μ c = stage (m + h) μ (T - polynomialTruncation K ⌊r⌋₊ T) := by
-    rw [map_sub, stage_apply _ _ (polynomialTruncation _ _ _), h0 _
-      (ofStage_mem_locallyPolynomial hN (polynomialTruncation_mem K T)), sub_zero, stage_apply,
-      stage_apply, ofStage_transitionLE]
-  rw [hval, ← mul_assoc]
-  exact (ContinuousLinearMap.le_opNorm _ _).trans
-    (mul_le_mul_of_nonneg_right (stageSeminorm_apply (m + h) μ ▸ hC (m + h)) (norm_nonneg _))
+  obtain hr | hr := lt_or_ge r 0
+  · rwa [admissible_eq_bot_of_neg hr, Submodule.mem_bot] at hμ
+  lift r to ℝ≥0 using hr
+  rw [show ⌊(r : ℝ)⌋₊ = ⌊r⌋₊ from Nonneg.nat_floor_coe r] at hN
+  -- `μ` extends to a continuous functional on `C^r`, where these functions are dense.
+  obtain ⟨L, rfl⟩ := exists_ofClassCDual_eq hμ
+  have hL : ⇑L = ⇑(0 : ClassC p K r →L[K] K) :=
+    L.continuous.ext_on (dense_map_toClassC_locallyPolynomial p K K hN) continuous_zero <| by
+      rintro _ ⟨f, hf, rfl⟩
+      simpa using h0 f hf
+  rw [DFunLike.coe_injective hL, map_zero]
 
 /-- **Uniqueness in the Amice–Vélu–Vishik theorem.** Two `r`-admissible distributions that agree on
 the locally polynomial functions of degree at most `N` are equal, if `⌊r⌋ ≤ N`. -/
@@ -324,46 +323,35 @@ theorem existsUnique_classC_extension_iff {r : ℝ≥0} (hN : (⌊r⌋₊ : ℕ�
 
 /-! ### Sharpness of the threshold -/
 
-section Sharpness
-
-/-- The distribution `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)` vanishes on the locally polynomial functions of degree at
-most `N`, for `N < n`. -/
-theorem coe_iterate_derivative_one_apply_eq_zero [NeZero (p : K)] {n : ℕ} (hn : N < n)
+/-- The iterated transpose derivative `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` vanishes on the locally polynomial
+functions of degree at most `N`, for `N < n`. -/
+theorem coe_iterate_derivative_apply_eq_zero [NeZero (p : K)]
+    (μ : LocallyAnalyticDistribution p K) {n : ℕ} (hn : N < n)
     {f : LocallyAnalytic p K K} (hf : f ∈ locallyPolynomial p K K N) :
-    (derivative^[n] (1 : LocallyAnalyticDistribution p K) :
-      Module.Dual K (LocallyAnalytic p K K)) f = 0 := by
+    (derivative^[n] μ : Module.Dual K (LocallyAnalytic p K K)) f = 0 := by
   simp [iterate_derivative_apply_eq_zero hn hf]
 
-variable [CharZero K]
-
-variable (p K) in
-/-- The distribution `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)` is nonzero. -/
-theorem iterate_derivative_one_ne_zero (n : ℕ) :
-    derivative^[n] (1 : LocallyAnalyticDistribution p K) ≠ 0 := by
-  have h0 : derivative^[n] (0 : LocallyAnalyticDistribution p K) = 0 :=
-    Function.iterate_fixed (map_zero _) n
-  exact fun h ↦ one_ne_zero (derivative_injective.iterate n (h.trans h0.symm))
-
-/-- **The `n`-th derivative at zero has order exactly `n`.** The distribution `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`,
-whose Amice transform is `log (1 + T) ^ n`, is `r`-admissible exactly when `n ≤ r`. For `n = N + 1`
-it is a nonzero distribution of order `N + 1` that vanishes on the locally polynomial functions of
-degree at most `N`, so the condition `r < N + 1` in the Amice–Vélu–Vishik theorem cannot be
-relaxed. -/
-theorem iterate_derivative_one_mem_admissible_iff [NormedAlgebra ℚ_[p] K] {n : ℕ} :
-    derivative^[n] (1 : LocallyAnalyticDistribution p K) ∈ admissible p K r ↔ (n : ℝ) ≤ r := by
+attribute [local instance] neZero_natCast_p in
+/-- **The `n`-th derivative of a nonzero bounded measure has order exactly `n`.** If `μ ≠ 0` has
+order `0`, then `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` is `r`-admissible exactly when `n ≤ r`. For `n = N + 1` it is a
+nonzero distribution of order `N + 1` that vanishes on the locally polynomial functions of degree
+at most `N`, so the condition `r < N + 1` in the Amice–Vélu–Vishik theorem cannot be relaxed. The
+point mass `μ = δ₀ = 1` (`one_mem_admissible_zero`) gives the `n`-th derivative at zero
+`f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is `log (1 + T) ^ n`. -/
+theorem iterate_derivative_mem_admissible_iff [NormedAlgebra ℚ_[p] K] (hμ0 : μ ≠ 0)
+    (hμ : μ ∈ admissible p K 0) {n : ℕ} :
+    derivative^[n] μ ∈ admissible p K r ↔ (n : ℝ) ≤ r := by
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   refine ⟨fun hr ↦ ?_, fun hr ↦ admissible_mono hr (by
-    simpa using iterate_derivative_mem_admissible n (one_mem_admissible_zero (p := p) (K := K)))⟩
+    simpa using iterate_derivative_mem_admissible n hμ)⟩
   by_contra! hrn
-  refine iterate_derivative_one_ne_zero p K n ?_
+  refine iterate_derivative_ne_zero n hμ0 ?_
   rcases n with _ | n
-  · rw [admissible_eq_bot_of_neg (by simpa using hrn)] at hr
-    exact (Submodule.mem_bot K).mp hr
+  · rwa [admissible_eq_bot_of_neg (by simpa using hrn), Submodule.mem_bot] at hr
   · -- An order less than `n + 1` contradicts uniqueness from the degrees at most `n`.
     refine eq_zero_of_mem_admissible_of_forall_locallyPolynomial (N := n) ?_ hr fun f hf ↦
-      coe_iterate_derivative_one_apply_eq_zero (by exact_mod_cast n.lt_succ_self) hf
+      coe_iterate_derivative_apply_eq_zero μ (by exact_mod_cast n.lt_succ_self) hf
     exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp ((Nat.floor_lt' n.succ_ne_zero).mpr hrn))
-
-end Sharpness
 
 end LocallyAnalyticDistribution
 

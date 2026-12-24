@@ -126,8 +126,8 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
   re-expansion to the final level.
 * `TauCeti.AnalyticStage.norm_transitionLE_le`,
   `TauCeti.AnalyticStage.opNorm_transitionLE_le_one`: every multi-level transition decreases norms.
-* `TauCeti.AnalyticStage.norm_transitionLE_apply_le`: re-expansion from level `h` to level `k`
-  multiplies the coefficients of degree `j` by at most `‖p‖ ^ ((k - h) j)`.
+* `TauCeti.AnalyticStage.norm_transitionLE_apply_le`: after re-expansion of `c` from level `h` to
+  level `k`, each coefficient of degree `j` has norm at most `‖p‖ ^ ((k - h) j) ‖c‖`.
 * `TauCeti.AnalyticStage.eval_transitionLE`, `TauCeti.AnalyticStage.eval_comp_transitionLE`:
   every multi-level transition preserves evaluation.
 * `TauCeti.AnalyticStage.transitionLE_injective`: multi-level transitions are injective under

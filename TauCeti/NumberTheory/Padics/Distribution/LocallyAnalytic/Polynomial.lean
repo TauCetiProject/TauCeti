@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Derivative
-
-import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Locally polynomial functions of bounded degree
@@ -44,9 +41,6 @@ The derivative of order `n > N` kills the locally polynomial functions of degree
   functions of degree at most `N`.
 * `TauCeti.LocallyAnalytic.map_eval_locallyPolynomial`: for `N = k` finite, their evaluations are
   the functions polynomial of degree at most `k` on the discs of some level.
-* `TauCeti.AnalyticStage.rpow_mul_norm_transitionLE_sub_polynomialTruncation_le`,
-  `TauCeti.AnalyticStage.tendsto_rpow_mul_norm_transitionLE_sub_polynomialTruncation`: the Taylor
-  remainder of order `k + 1` against the weights `p ^ (r l)`.
 * `TauCeti.LocallyAnalytic.iterate_derivative_apply_eq_zero`: derivatives of order greater than the
   degree vanish.
 
@@ -57,51 +51,11 @@ The derivative of order `n > N` kills the locally polynomial functions of degree
 
 public section
 
-open Filter Topology
-
 namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime] {E : Type*} [NormedAddCommGroup E]
   [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E]
   (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
-
-namespace AnalyticStage
-
-variable {h : ℕ}
-
-/-- **The Taylor remainder against a weight of order `r`.** Re-expanding `c ∈ LA_h(E)` to level
-`l` and truncating after degree `k` leaves a remainder whose norm, multiplied by `p ^ (r l)`, is at
-most `p ^ (r h) (p ^ (r - (k + 1))) ^ (l - h) ‖c‖`. -/
-theorem rpow_mul_norm_transitionLE_sub_polynomialTruncation_le (r : ℝ) {l : ℕ} (hhl : h ≤ l)
-    (k : ℕ) (c : AnalyticStage p h E) :
-    (p : ℝ) ^ (r * l) * ‖transitionLE S hhl c - polynomialTruncation S k (transitionLE S hhl c)‖ ≤
-      (p : ℝ) ^ (r * h) * ((p : ℝ) ^ (r - (k + 1))) ^ (l - h) * ‖c‖ := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hhl
-  have hp0 : (0 : ℝ) < p := natCast_p_pos
-  refine (mul_le_mul_of_nonneg_left (norm_transitionLE_sub_polynomialTruncation_le S hhl k c)
-    (by positivity)).trans_eq ?_
-  rw [← mul_assoc, Nat.add_sub_cancel_left, PadicInt.norm_p, ← Real.rpow_neg_one,
-    ← Real.rpow_mul_natCast hp0.le, ← Real.rpow_mul_natCast hp0.le, ← Real.rpow_add hp0,
-    ← Real.rpow_add hp0]
-  push_cast
-  ring_nf
-
-/-- **The Taylor remainder is negligible against orders `r < k + 1`.** As the level `l = m + h`
-grows, the remainder of `c ∈ LA_h(E)` after degree `k` on the discs of level `l` is
-`o(p ^ (-r l))`. -/
-theorem tendsto_rpow_mul_norm_transitionLE_sub_polynomialTruncation {r : ℝ} {k : ℕ}
-    (hr : r < k + 1) (c : AnalyticStage p h E) :
-    Tendsto (fun m : ℕ ↦ (p : ℝ) ^ (r * (m + h : ℕ)) *
-      ‖transitionLE S (Nat.le_add_left h m) c -
-        polynomialTruncation S k (transitionLE S (Nat.le_add_left h m) c)‖) atTop (𝓝 0) := by
-  refine squeeze_zero (fun m ↦ by positivity) (fun m ↦
-    rpow_mul_norm_transitionLE_sub_polynomialTruncation_le S r (Nat.le_add_left h m) k c) ?_
-  simp only [Nat.add_sub_cancel]
-  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
-    (Real.rpow_lt_one_of_one_lt_of_neg (one_lt_natCast_p (p := p)) (sub_neg.mpr hr))).const_mul
-      ((p : ℝ) ^ (r * h))).mul_const ‖c‖
-
-end AnalyticStage
 
 namespace LocallyAnalytic
 
@@ -191,28 +145,13 @@ section Derivative
 variable {𝕜 : Type*} [Field 𝕜] [NeZero (p : 𝕜)] [Module 𝕜 E] [ContinuousConstSMul 𝕜 E]
   [SMulCommClass ℤ_[p] 𝕜 E]
 
-/-- The `n`-th derivative vanishes on a stage vector with no coefficients of degree at
-least `n`. -/
-private theorem iterate_derivative_ofStage_eq_zero {h n : ℕ} {c : AnalyticStage p h E}
-    (hc : ∀ a j, n ≤ j → c (a, j) = 0) : (derivative 𝕜)^[n] (ofStage 𝕜 h c) = 0 := by
-  induction n generalizing c with
-  | zero =>
-    have hc0 : c = 0 := by
-      ext ⟨a, j⟩
-      simp [hc]
-    simp [hc0]
-  | succ n ih =>
-    rw [Function.iterate_succ_apply, derivative_ofStage]
-    refine ih fun a j hj ↦ ?_
-    simp [hc a (j + 1) (Nat.succ_le_succ hj)]
-
 /-- **Derivatives of order greater than the degree vanish.** If `f` is locally polynomial of degree
 at most `N < n`, then `f⁽ⁿ⁾ = 0`. -/
 theorem iterate_derivative_apply_eq_zero {n : ℕ} (hn : N < n) {f : LocallyAnalytic p 𝕜 E}
     (hf : f ∈ locallyPolynomial p E 𝕜 N) : (derivative 𝕜)^[n] f = 0 := by
   obtain ⟨h, k, hk, c, hc, rfl⟩ := hf
   have hkn : k < n := Nat.cast_lt.mp (hk.trans_lt hn)
-  exact iterate_derivative_ofStage_eq_zero fun a j hj ↦
+  exact iterate_derivative_ofStage_eq_zero 𝕜 fun a j hj ↦
     (mem_polynomialSubmodule 𝕜 c).mp hc a j (hkn.trans_le hj)
 
 end Derivative

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Module.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.Padics.Distribution.AnalyticStage
+
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Polynomial coefficients in an analytic stage
@@ -30,7 +33,9 @@ polynomial submodules increase with the level as well as with the degree.
 Truncation is a much better approximation after the level has been raised: on the discs of level
 `l ≥ h`, truncating a vector of level `h` after degree `k` leaves a Taylor remainder of norm at
 most `‖p‖ ^ ((l - h) (k + 1))` times that of the vector
-(`norm_transitionLE_sub_polynomialTruncation_le`).
+(`norm_transitionLE_sub_polynomialTruncation_le`). Against a weight `p ^ (r l)` this remainder
+decays geometrically in `l` (`rpow_mul_norm_transitionLE_sub_polynomialTruncation_le`), hence tends
+to zero, as soon as `r < k + 1` (`tendsto_rpow_mul_norm_transitionLE_sub_polynomialTruncation`).
 -/
 
 public section
@@ -315,6 +320,38 @@ theorem norm_transitionLE_sub_polynomialTruncation_le {l : ℕ} (hhl : h ≤ l) 
       (norm_nonneg c))
     exact pow_le_pow_of_le_one (norm_nonneg _) (PadicInt.norm_le_one _)
       (Nat.mul_le_mul_left _ (Nat.lt_of_not_ge hj))
+
+/-- **The Taylor remainder against a weight of order `r`.** Re-expanding `c ∈ LA_h(E)` to level
+`l` and truncating after degree `k` leaves a remainder whose norm, multiplied by `p ^ (r l)`, is at
+most `p ^ (r h) (p ^ (r - (k + 1))) ^ (l - h) ‖c‖`. -/
+theorem rpow_mul_norm_transitionLE_sub_polynomialTruncation_le (r : ℝ) {l : ℕ} (hhl : h ≤ l)
+    (k : ℕ) (c : AnalyticStage p h E) :
+    (p : ℝ) ^ (r * l) * ‖transitionLE S hhl c - polynomialTruncation S k (transitionLE S hhl c)‖ ≤
+      (p : ℝ) ^ (r * h) * ((p : ℝ) ^ (r - (k + 1))) ^ (l - h) * ‖c‖ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hhl
+  have hp0 : (0 : ℝ) < p := natCast_p_pos
+  refine (mul_le_mul_of_nonneg_left (norm_transitionLE_sub_polynomialTruncation_le S hhl k c)
+    (by positivity)).trans_eq ?_
+  rw [← mul_assoc, Nat.add_sub_cancel_left, PadicInt.norm_p, ← Real.rpow_neg_one,
+    ← Real.rpow_mul_natCast hp0.le, ← Real.rpow_mul_natCast hp0.le, ← Real.rpow_add hp0,
+    ← Real.rpow_add hp0]
+  push_cast
+  ring_nf
+
+/-- **The Taylor remainder is negligible against orders `r < k + 1`.** As the level `l = m + h`
+grows, the remainder of `c ∈ LA_h(E)` after degree `k` on the discs of level `l` is
+`o(p ^ (-r l))`. -/
+theorem tendsto_rpow_mul_norm_transitionLE_sub_polynomialTruncation {r : ℝ} {k : ℕ}
+    (hr : r < k + 1) (c : AnalyticStage p h E) :
+    Tendsto (fun m : ℕ ↦ (p : ℝ) ^ (r * (m + h : ℕ)) *
+      ‖transitionLE S (Nat.le_add_left h m) c -
+        polynomialTruncation S k (transitionLE S (Nat.le_add_left h m) c)‖) atTop (𝓝 0) := by
+  refine squeeze_zero (fun m ↦ by positivity) (fun m ↦
+    rpow_mul_norm_transitionLE_sub_polynomialTruncation_le S r (Nat.le_add_left h m) k c) ?_
+  simp only [Nat.add_sub_cancel]
+  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
+    (Real.rpow_lt_one_of_one_lt_of_neg (one_lt_natCast_p (p := p)) (sub_neg.mpr hr))).const_mul
+      ((p : ℝ) ^ (r * h))).mul_const ‖c‖
 
 /-- A polynomial coefficient vector evaluates on each disc as a finite sum in the normalized
 disc coordinate. -/
