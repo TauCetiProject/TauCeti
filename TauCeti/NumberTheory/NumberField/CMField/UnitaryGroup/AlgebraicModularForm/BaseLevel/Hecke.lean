@@ -32,18 +32,19 @@ action, consists of such operators.
 The forms of principal level are kept by the split Hecke operators away from the type and the
 `w j`. The split isotypic spaces of coinduced functions that meet them nontrivially are their
 **eigensystems**; distinct eigensystems meet the forms in independent subspaces (`isotypicPart`).
-On a definite space with finite-dimensional coefficients `ρ` over `ℂ` preserving a positive
-definite form, and with finitely many `w j`, the forms of principal level make up a
-finite-dimensional space, spanned by forms spherical off these places, so it is the direct sum of
-the subspaces `isotypicPart` of its finitely many eigensystems.
-
-For a surjective embedding `j : ℂ → F` into an ultrametric field, a function `t` from the
-eigensystems to `F` acts on the forms of each eigensystem `N` by the scalar `j⁻¹ (t N)`. Given an
-`𝒪`-lattice `Λ` of coinduced functions, `𝒪 = {z | ‖j z‖ ≤ 1}`, the **Hecke algebra** consists of the
-`t` whose action keeps the forms in `Λ`. It is closed when `Λ` is cut out by the conditions
-`‖ev φ‖ ≤ 1` for `j`-semilinear functionals `ev`, as for the integral forms of a weight on the
-standard space. Operators at one place commute with the action of the functions on the
+On a definite space with finite-dimensional coefficients over a field and finitely many `w j`, the
+forms of principal level make up a finite-dimensional space with finitely many eigensystems. When
+the coefficients `ρ` are over `ℂ` and preserve a positive definite form, it is spanned by forms
+spherical off these places, so it is the direct sum of the subspaces `isotypicPart` of its
 eigensystems.
+
+For coefficients over a field `k` and a surjective `j : k → F` into a field, a function `t` from the
+eigensystems to `F` acts on the forms of each eigensystem `N` by the scalar `j⁻¹ (t N)`. For `F`
+ultrametric and an `𝒪`-lattice `Λ` of coinduced functions, `𝒪 = {z | ‖j z‖ ≤ 1}`, the **Hecke
+algebra** consists of the `t` whose action keeps the forms in `Λ`. It is closed when `Λ` is cut
+out by the conditions `‖ev φ‖ ≤ 1` for `j`-semilinear functionals `ev`, as for the integral forms
+of a weight on the standard space. Operators at one place commute with the action of the
+functions on the eigensystems.
 
 ## Main definitions
 
@@ -110,6 +111,15 @@ theorem mem_levelPlaces_iff {v : HeightOneSpectrum (𝓞 E)} :
 
 theorem finite_levelPlaces [Finite J] : (D.levelPlaces w).Finite :=
   D.finite_places.union (Set.finite_iUnion fun _ ↦ Set.toFinite _)
+
+/-- The level places are stable under conjugation. -/
+theorem conjPlace_mem_levelPlaces {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ D.levelPlaces w) :
+    v.conjPlace ∈ D.levelPlaces w := by
+  rw [mem_levelPlaces_iff] at hv ⊢
+  rcases hv with hv | ⟨j, rfl | rfl⟩
+  · exact Or.inl ((Set.ext_iff.1 D.preimage_conjPlace_places v).2 hv)
+  · exact Or.inr ⟨j, Or.inr rfl⟩
+  · exact Or.inr ⟨j, Or.inl (w j).conjPlace_conjPlace⟩
 
 /-- An integral element supported away from the places of the type and the `w j` fixes the forms of
 principal level. -/
@@ -215,10 +225,12 @@ local notation "𝒞" => coind V.finiteRationalEmbedding (V.coefficientRep ρ)
 /-- The forms of principal level at the places `w j` are kept by the Hecke operators `T_{v,j}` at
 the split places `v` away from the places of the type and the `w j`. -/
 theorem splitHeckeOperator_apply_mem_formsOfPrincipalLevel {v : HeightOneSpectrum (𝓞 E)}
-    (hw : v.conjPlace ≠ v) (hwS : v ∉ D.levelPlaces w) (hwcS : v.conjPlace ∉ D.levelPlaces w)
-    (j : ℕ) {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
+    (hw : v.conjPlace ≠ v) (hwS : v ∉ D.levelPlaces w) (j : ℕ)
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
     (hφ : φ ∈ D.formsOfPrincipalLevel w) :
     (𝒞).splitHeckeOperator v hw j φ ∈ D.formsOfPrincipalLevel w := by
+  have hwcS : v.conjPlace ∉ D.levelPlaces w := fun h ↦
+    hwS (v.conjPlace_conjPlace ▸ D.conjPlace_mem_levelPlaces h)
   have hpair : D.places ⊆ ({v, v.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
     rintro u hv (rfl | rfl)
     · exact hwS (Or.inl hv)
@@ -308,21 +320,47 @@ end Split
 
 section Definite
 
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] {V : FramedHermitianSpace E (1 : ι → ℤˣ)} {k W : Type*} [Field k] [AddCommGroup W]
+  [Module k W] {ρ : Representation k (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ)) W} {c : ℕ}
+  (D : BaseLevel V ρ c) {J : Type*} {w : J → HeightOneSpectrum (𝓞 E)}
+
+/-- On a definite space with finite-dimensional coefficients, the forms of principal level at
+finitely many places `w j` make up a finite-dimensional space. -/
+theorem finiteDimensional_formsOfPrincipalLevel [Finite J] [FiniteDimensional k W] :
+    FiniteDimensional k (D.formsOfPrincipalLevel w) := by
+  obtain ⟨L, χ, hL, hle⟩ :=
+    D.exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel (w := w)
+  have := (hL.hasFiniteType_finiteRationalPoints V).finite_doubleCoset
+  exact Submodule.finiteDimensional_of_le hle
+
+end Definite
+
+section DefiniteSplit
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ}
+  {V : FramedHermitianSpace E (1 : Fin n → ℤˣ)} {k W : Type*} [Field k] [AddCommGroup W]
+  [Module k W] {ρ : Representation k (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) W} {c : ℕ}
+  (D : BaseLevel V ρ c) {J : Type*} {w : J → HeightOneSpectrum (𝓞 E)}
+
+/-- When the coefficients are finite-dimensional and there are finitely many places `w j`, there
+are finitely many eigensystems. -/
+theorem finite_eigensystems [Finite J] [FiniteDimensional k W] : (D.eigensystems w).Finite := by
+  have := D.finiteDimensional_formsOfPrincipalLevel (w := w)
+  have := (IsNoetherian.iff_fg (K := k) (V := D.formsOfPrincipalLevel w)).2 this
+  exact Set.finite_coe_iff.1
+    (WellFoundedGT.finite_of_iSupIndep (D.iSupIndep_isotypicPart (w := w)) D.isotypicPart_ne_bot)
+
+end DefiniteSplit
+
+section DefiniteComplex
+
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ}
   {V : FramedHermitianSpace E (1 : Fin n → ℤˣ)} {W : Type*} [AddCommGroup W] [Module ℂ W]
   {ρ : Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) W} {c : ℕ}
   (D : BaseLevel V ρ c) {J : Type*} {w : J → HeightOneSpectrum (𝓞 E)}
 
 local notation "𝒞" => coind V.finiteRationalEmbedding (V.coefficientRep ρ)
-
-/-- On a definite space with finite-dimensional coefficients, the forms of principal level at
-finitely many places `w j` make up a finite-dimensional space. -/
-theorem finiteDimensional_formsOfPrincipalLevel [Finite J] [FiniteDimensional ℂ W] :
-    FiniteDimensional ℂ (D.formsOfPrincipalLevel w) := by
-  obtain ⟨L, χ, hL, hle⟩ :=
-    D.exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel (w := w)
-  have := (hL.hasFiniteType_finiteRationalPoints V).finite_doubleCoset
-  exact Submodule.finiteDimensional_of_le hle
 
 /-- **The forms of principal level are spanned by Hecke eigenforms.** Let the finite-dimensional
 coefficients preserve a positive definite form `B`, and let finitely many places `w j` be given.
@@ -337,7 +375,7 @@ theorem span_isSphericalOff_formsOfPrincipalLevel [Finite J] [FiniteDimensional 
   exact V.span_isSphericalOff_eq_of_le_algebraicModularForms hB hBpos
     (fun _ hφ ↦ D.forms_le ((D.mem_formsOfPrincipalLevel_iff w).1 hφ).1)
     (fun g hg φ hφ ↦ D.apply_eq_of_mem_supportedOn_compl_levelPlaces hg hφ)
-    fun v hv hvS hvcS j φ hφ ↦ D.splitHeckeOperator_apply_mem_formsOfPrincipalLevel hv hvS hvcS j hφ
+    fun v hv hvS _ j φ hφ ↦ D.splitHeckeOperator_apply_mem_formsOfPrincipalLevel hv hvS j hφ
 
 /-- **The forms of principal level are the direct sum of their eigensystems**, when the
 finite-dimensional coefficients preserve a positive definite form and there are finitely many
@@ -365,30 +403,28 @@ theorem isInternal_isotypicPart [Finite J] [FiniteDimensional ℂ W] {B : W →�
     (R := ℂ) (M := D.formsOfPrincipalLevel w) (A := D.isotypicPart w) h1 h2
   exact key
 
-/-- When the coefficients are finite-dimensional and there are finitely many places `w j`, there
-are finitely many eigensystems. -/
-theorem finite_eigensystems [Finite J] [FiniteDimensional ℂ W] : (D.eigensystems w).Finite := by
-  have := D.finiteDimensional_formsOfPrincipalLevel (w := w)
-  have := (IsNoetherian.iff_fg (K := ℂ) (V := D.formsOfPrincipalLevel w)).2 this
-  exact Set.finite_coe_iff.1
-    (WellFoundedGT.finite_of_iSupIndep (D.iSupIndep_isotypicPart (w := w)) D.isotypicPart_ne_bot)
+end DefiniteComplex
 
 /-! ### The Hecke algebra -/
 
-section Hecke
+section EigenAction
 
-variable {F : Type*} [NormedField F] {j : ℂ →+* F}
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {s : Fin n → ℤˣ}
+  {V : FramedHermitianSpace E s} {k W : Type*} [Field k] [AddCommGroup W] [Module k W]
+  {ρ : Representation k (infiniteAdelicUnitaryGroup E s) W} {c : ℕ}
+  (D : BaseLevel V ρ c) {J : Type*} {w : J → HeightOneSpectrum (𝓞 E)} {F : Type*} [Field F]
+  {j : k →+* F}
 
 variable (w) in
 open scoped Classical in
 /-- The **action of the functions on the eigensystems** with values in `F`, for a surjective
-`j : ℂ → F`: a function `t` acts on the forms of the eigensystem `N` as multiplication by
+`j : k → F`: a function `t` acts on the forms of the eigensystem `N` as multiplication by
 `j⁻¹ (t N)`. -/
 noncomputable def eigenAction (h : DirectSum.IsInternal (D.isotypicPart w))
     (hj : Function.Surjective j) :
-    (D.eigensystems w → F) →+* Module.End ℂ (D.formsOfPrincipalLevel w) :=
+    (D.eigensystems w → F) →+* Module.End k (D.formsOfPrincipalLevel w) :=
   h.diagonalAlgHom.toRingHom.comp <|
-    ((RingEquiv.ofBijective j ⟨j.injective, hj⟩).symm : F →+* ℂ).compLeft _
+    ((RingEquiv.ofBijective j ⟨j.injective, hj⟩).symm : F →+* k).compLeft _
 
 open scoped Classical in
 /-- A function `t` acts through the diagonal action of `j⁻¹ ∘ t`. -/
@@ -408,11 +444,11 @@ theorem eigenAction_apply_of_mem (h : DirectSum.IsInternal (D.isotypicPart w))
   exact h.diagonalAlgHom_apply_of_mem _ hy
 
 /-- **Operators at one place commute with the action of the functions on the eigensystems.** -/
-theorem commute_eigenAction_of_mem_localOperators {R' : Type*} [CommSemiring R'] [Algebra R' ℂ]
+theorem commute_eigenAction_of_mem_localOperators {R' : Type*} [CommSemiring R'] [Algebra R' k]
     [Module R' (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))]
-    [IsScalarTower R' ℂ (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))]
+    [IsScalarTower R' k (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))]
     {Λ : Submodule R' (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))} {i : J}
-    {a : (Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars R')).endPreserving ℂ}
+    {a : (Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars R')).endPreserving k}
     (ha : a ∈ D.localOperators w Λ i) (h : DirectSum.IsInternal (D.isotypicPart w))
     (hj : Function.Surjective j) (t : D.eigensystems w → F) :
     Commute (D.eigenAction w h hj t) a.val := by
@@ -421,7 +457,15 @@ theorem commute_eigenAction_of_mem_localOperators {R' : Type*} [CommSemiring R']
   exact (h.forall_commute_diagonalAlgHom_iff a.val).2
     (D.val_mem_familyInvariant_of_mem_localOperators ha) _
 
-variable [IsUltrametricDist F]
+end EigenAction
+
+section HeckeAlgebra
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {s : Fin n → ℤˣ}
+  {V : FramedHermitianSpace E s} {k W : Type*} [Field k] [AddCommGroup W] [Module k W]
+  {ρ : Representation k (infiniteAdelicUnitaryGroup E s) W} {c : ℕ}
+  (D : BaseLevel V ρ c) {J : Type*} {w : J → HeightOneSpectrum (𝓞 E)} {F : Type*} [NormedField F]
+  [IsUltrametricDist F] {j : k →+* F}
 
 local notation "𝒪" => RingHom.integralScalarSubring j
 
@@ -432,7 +476,7 @@ def heckeAlgebra (h : DirectSum.IsInternal (D.isotypicPart w)) (hj : Function.Su
     (Λ : Submodule 𝒪 (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))) :
     Subalgebra (Subring.unitClosedBall F) (D.eigensystems w → F) where
   carrier := {t | D.eigenAction w h hj t ∈
-    (Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).endPreserving ℂ}
+    (Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).endPreserving k}
   mul_mem' ha hb := by rw [Set.mem_ofPred_eq, map_mul]; exact mul_mem ha hb
   add_mem' ha hb := by rw [Set.mem_ofPred_eq, map_add]; exact add_mem ha hb
   algebraMap_mem' r := by
@@ -442,7 +486,7 @@ def heckeAlgebra (h : DirectSum.IsInternal (D.isotypicPart w)) (hj : Function.Su
         RingEquiv.apply_symm_apply]
       exact Subring.mem_unitClosedBall.1 r.property
     have hact : D.eigenAction w h hj (algebraMap _ _ r) =
-        algebraMap ℂ _ ((RingEquiv.ofBijective j ⟨j.injective, hj⟩).symm r) := by
+        algebraMap k _ ((RingEquiv.ofBijective j ⟨j.injective, hj⟩).symm r) := by
       classical
       rw [eigenAction_apply]
       -- the constant function `r` composed with `j⁻¹` is the constant function `j⁻¹ r`
@@ -459,7 +503,7 @@ theorem mem_heckeAlgebra {h : DirectSum.IsInternal (D.isotypicPart w)} {hj : Fun
     {t : D.eigensystems w → F} :
     t ∈ D.heckeAlgebra w h hj Λ ↔
       D.eigenAction w h hj t ∈
-        (Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).endPreserving ℂ :=
+        (Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).endPreserving k :=
   Iff.rfl
 
 /-- **The Hecke algebra is closed** in the functions on the eigensystems, when the lattice is cut
@@ -475,7 +519,7 @@ theorem isClosed_heckeAlgebra (h : DirectSum.IsInternal (D.isotypicPart w))
   have hset : (D.heckeAlgebra w h hj Λ : Set (D.eigensystems w → F)) =
       Subalgebra.comap (D.eigenAction w h hj).toNatAlgHom
         (((Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).restrictScalars
-          ℕ).endPreserving ℂ) := by
+          ℕ).endPreserving k) := by
     ext t
     simp only [SetLike.mem_coe, mem_heckeAlgebra, Subalgebra.mem_comap, mem_endPreserving,
       restrictScalars_mem, RingHom.toNatAlgHom_apply]
@@ -497,9 +541,7 @@ theorem isClosed_heckeAlgebra (h : DirectSum.IsInternal (D.isotypicPart w))
   rw [Submodule.coe_smul, map_smulₛₗ,
     ← RingEquiv.ofBijective_apply j ⟨j.injective, hj⟩, RingEquiv.apply_symm_apply]
 
-end Hecke
-
-end Definite
+end HeckeAlgebra
 
 /-! ### The Hecke algebra of the integral forms -/
 
