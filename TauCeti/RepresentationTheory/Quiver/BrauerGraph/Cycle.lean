@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.BrauerGraph.Quiver
+public import TauCeti.Combinatorics.Quiver.Path.OfFn
 public import TauCeti.Combinatorics.Quiver.Path.Power
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
@@ -35,30 +36,41 @@ theorem active_iterate (h : G.Active d) (n : ℕ) : G.Active (G.map.σ^[n] d) :=
   exact (Function.iterate_iff G.active_rotate n d).2 h
 
 /-- The first `n` successor arrows starting at a dart, traversed in rotation order. -/
-def walk (h : G.Active d) : (n : ℕ) → Path (G.node d) (G.node (G.map.σ^[n] d))
-  | 0 => .nil
-  | n + 1 => Path.cast rfl (congrArg G.node (Function.iterate_succ_apply' G.map.σ n d).symm)
-      ((walk h n).cons (arrow (active_iterate h n)))
+def walk (h : G.Active d) (n : ℕ) : Path (G.node d) (G.node (G.map.σ^[n] d)) :=
+  Path.ofFn (fun i : Fin (n + 1) => G.node (G.map.σ^[i.val] d))
+    (fun i => ⟨G.map.σ^[i.val] d, active_iterate h i.val, rfl,
+      congrArg G.node (Function.iterate_succ_apply' G.map.σ i.val d).symm⟩)
 
 @[simp]
-theorem walk_zero (h : G.Active d) : walk h 0 = .nil := (rfl)
+theorem walk_zero (h : G.Active d) : walk h 0 = .nil := by
+  simp only [walk, Path.ofFn_zero]
 
 theorem walk_succ (h : G.Active d) (n : ℕ) :
-    walk h (n + 1) = Path.cast rfl (congrArg G.node (Function.iterate_succ_apply' G.map.σ n d).symm)
-      ((walk h n).cons (arrow (active_iterate h n))) := (rfl)
+    walk h (n + 1) = (walk h n).cons
+      ⟨G.map.σ^[n] d, active_iterate h n, rfl,
+        congrArg G.node (Function.iterate_succ_apply' G.map.σ n d).symm⟩ := by
+  -- The prefix uses the same iterates since castSucc preserves the index value.
+  unfold walk
+  rw [Path.ofFn_succ]
 
 /-- A one-step walk is the path of the initial successor arrow. -/
 theorem walk_one (h : G.Active d) :
     (⟨_, _, walk h 1⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
-  rw [walk_succ, Quiver.TotalPath.mk_cast_target, walk_zero]
-  -- At iterate zero the starting dart is d, and toPath is nil.cons.
-  rfl
+  have he : (⟨G.map.σ^[0] d, active_iterate h 0, rfl,
+      congrArg G.node (Function.iterate_succ_apply' G.map.σ 0 d).symm⟩ :
+      G.node d ⟶ G.node (G.map.σ d)) = arrow h := by
+    apply Arrow.hom_ext
+    -- At iterate zero the constructed arrow has dart d.
+    exact (arrow_dart h).symm
+  have hs := walk_succ h 0
+  rw [walk_zero, he] at hs
+  -- A singleton path is the empty path followed by its only arrow.
+  exact congrArg (fun p : Path (G.node d) (G.node (G.map.σ d)) =>
+    (⟨_, _, p⟩ : TauCeti.Quiver.TotalPath G.Node)) hs
 
 @[simp]
 theorem length_walk (h : G.Active d) (n : ℕ) : (walk h n).length = n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [walk, ih]
+  simp only [walk, Path.length_ofFn]
 
 /-- A full turn about the incident graph vertex for a periodic dart, or the empty path
 on an infinite rotation orbit. -/

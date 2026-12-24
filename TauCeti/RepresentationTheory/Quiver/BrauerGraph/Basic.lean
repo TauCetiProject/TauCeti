@@ -104,13 +104,6 @@ theorem active_rotate (d : D) : G.Active (G.map.σ d) ↔ G.Active d := by
   · rw [((G.truncated_iff d).mp h).1]
   · simp [Active, h]
 
-/-- Rotation permutes the arrows, even on exceptional components. -/
-def rotation : Equiv.Perm {d // G.Active d} :=
-  G.map.σ.subtypeEquiv (G.active_rotate · |>.symm)
-
-@[simp]
-theorem rotation_apply (d : {d // G.Active d}) : (G.rotation d).val = G.map.σ d.val := (rfl)
-
 end BrauerGraph
 
 end TauCeti
