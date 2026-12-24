@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Clique.ConnectedComponent
 import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Petersen.Connectivity
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Petersen
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
@@ -33,50 +34,25 @@ open Finset SimpleGraph
 
 private abbrev PetersenVertex := {s : Finset (Fin 5) // s.card = 2}
 
-private theorem petersenGraph_component_bounds (S : Finset PetersenVertex) :
-    Nat.card (petersenGraph.induce (↑S : Set PetersenVertex)ᶜ).ConnectedComponent ≤ 4 ∧
-      (Nat.card (petersenGraph.induce (↑S : Set PetersenVertex)ᶜ).ConnectedComponent = 4 →
-        6 ≤ S.card) := by
+private theorem six_le_card_of_petersenGraph_four_components (S : Finset PetersenVertex)
+    (hc : Nat.card (petersenGraph.induce (↑S : Set PetersenVertex)ᶜ).ConnectedComponent = 4) :
+    6 ≤ S.card := by
   classical
-  let H := petersenGraph.induce (↑S : Set PetersenVertex)ᶜ
-  let rep (c : H.ConnectedComponent) : ↥((↑S : Set PetersenVertex)ᶜ) := c.out
-  have hrep (c : H.ConnectedComponent) : H.connectedComponentMk (rep c) = c := Quot.out_eq c
-  have hcomponent (v : ↥((↑S : Set PetersenVertex)ᶜ)) (c : H.ConnectedComponent)
-      (h : petersenGraph.Adj v.val (rep c).val) : H.connectedComponentMk v = c :=
-    (ConnectedComponent.connectedComponentMk_eq_of_adj (induce_adj.mpr h : H.Adj v (rep c))).trans
-      (hrep c)
-  let R : Finset PetersenVertex := univ.image fun c ↦ (rep c).val
-  have hcard : R.card = Nat.card H.ConnectedComponent := by
-    rw [Nat.card_eq_fintype_card, ← card_univ]
-    exact card_image_of_injective _ (fun c d h ↦
-      (hrep c).symm.trans ((congrArg H.connectedComponentMk (Subtype.ext h)).trans (hrep d)))
-  have hindep : petersenGraph.IsIndepSet (R : Set PetersenVertex) := by
-    intro x hx y hy hxy hadj
-    obtain ⟨c, -, rfl⟩ := mem_image.mp (mem_coe.mp hx)
-    obtain ⟨d, -, rfl⟩ := mem_image.mp (mem_coe.mp hy)
-    have hcd := (hrep c).symm.trans (hcomponent (rep c) d hadj)
-    exact hxy (congrArg (fun c ↦ (rep c).val) hcd)
-  refine ⟨by simpa only [hcard, indepNum_petersenGraph] using hindep.card_le_indepNum, ?_⟩
-  intro hc
+  obtain ⟨R, _, hindep, hcard, hneighbor⟩ :=
+    petersenGraph.exists_isIndepSet_card_eq_card_connectedComponent_induce (↑S : Set _)ᶜ
+  have hRcard := hcard.trans hc
   have hsub : Sᶜ ⊆ R := by
     intro v hv
     by_contra hvr
-    let w : ↥((↑S : Set PetersenVertex)ᶜ) := ⟨v, mem_compl.mp hv⟩
-    have hneighbor : (petersenGraph.neighborFinset v ∩ R).card ≤ 1 := by
-      apply card_le_one.mpr
-      intro x hx y hy
-      obtain ⟨hxv, hxR⟩ := mem_inter.mp hx
-      obtain ⟨hyv, hyR⟩ := mem_inter.mp hy
-      obtain ⟨c, -, rfl⟩ := mem_image.mp hxR
-      obtain ⟨d, -, rfl⟩ := mem_image.mp hyR
-      have hcv := hcomponent w c ((petersenGraph.mem_neighborFinset v _).mp hxv)
-      have hdv := hcomponent w d ((petersenGraph.mem_neighborFinset v _).mp hyv)
-      exact congrArg (fun e ↦ (rep e).val) (hcv.symm.trans hdv)
-    rw [card_neighborFinset_inter_petersenGraph hindep (hcard.trans hc) hvr] at hneighbor
+    have h := hneighbor v (mem_compl.mp hv)
+    have hle : (petersenGraph.neighborFinset v ∩ R).card ≤ 1 := by
+      rw [← Set.ncard_coe_finset, coe_inter, coe_neighborFinset]
+      exact Set.ncard_le_one_iff_subsingleton.mpr h
+    rw [card_neighborFinset_inter_petersenGraph hindep hRcard hvr] at hle
     omega
   have hle := card_le_card hsub
   have hsum := card_add_card_compl S
-  rw [hcard, hc] at hle
+  rw [hRcard] at hle
   have hsize : Fintype.card PetersenVertex = 10 := petersenGraph_card.1
   omega
 
@@ -97,9 +73,10 @@ theorem four_mul_card_connectedComponent_petersenGraph_induce_compl_le
   obtain ⟨v, hv⟩ := card_pos.mp (by omega : 0 < S.card)
   have hlt := card_connectedComponent_induce_compl_lt_of_isHamiltonian_induce_ne
     (isHamiltonian_petersenGraph_induce_ne v) hv hcard
-  obtain ⟨hle, heq⟩ := petersenGraph_component_bounds S
+  have hle := petersenGraph.card_connectedComponent_induce_le_indepNum (↑S : Set _)ᶜ
+  rw [indepNum_petersenGraph] at hle
   by_cases h : Nat.card (petersenGraph.induce ((S : Set _)ᶜ)).ConnectedComponent = 4
-  · have := heq h
+  · have := six_le_card_of_petersenGraph_four_components S h
     omega
   · omega
 
