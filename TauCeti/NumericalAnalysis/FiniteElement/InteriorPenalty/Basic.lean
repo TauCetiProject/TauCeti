@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
+public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 
@@ -72,18 +73,6 @@ namespace TauCeti
 namespace SimplicialMesh
 
 variable {d : ℕ} (M : SimplicialMesh d)
-
-/-- The broken polynomials of total degree at most `k` on a mesh: one polynomial per cell, with
-no continuity imposed across facets. -/
-def brokenPoly (k : ℕ) : Submodule ℝ (Fin M.numCells → MvPolynomial (Fin d) ℝ) :=
-  Submodule.pi univ fun _ ↦ restrictTotalDegree (Fin d) ℝ k
-
-/-- A family of polynomials is a broken polynomial of degree at most `k` iff each of its
-polynomials has total degree at most `k`. -/
-@[simp]
-theorem mem_brokenPoly {k : ℕ} {v : Fin M.numCells → MvPolynomial (Fin d) ℝ} :
-    v ∈ M.brokenPoly k ↔ ∀ i, (v i).totalDegree ≤ k := by
-  simp [brokenPoly, Submodule.mem_pi, mem_restrictTotalDegree]
 
 variable [NeZero d]
 

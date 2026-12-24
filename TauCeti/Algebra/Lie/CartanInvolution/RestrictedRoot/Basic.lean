@@ -70,6 +70,8 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   centralizer in `𝔭`.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_sup`: `𝔤_0 = 𝔪 + 𝔞` with
   `𝔪 = 𝔤_0 ∩ 𝔨`.
+* `LieEquiv.IsMaximalAbelianInP.disjoint_restrictedRootSpace_zero_of_disjoint`: a subspace meeting
+  `𝔨 + 𝔞` trivially meets `𝔤_0` trivially.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_iff`: `𝔤_0 = 𝔞` exactly when
   `𝔪 = 0`.
 * `LieEquiv.IsMaximalAbelianInP.map_of_injective`: the image of a maximal abelian subspace `𝔞` of
@@ -393,6 +395,16 @@ theorem restrictedRootSpace_zero_eq_sup (h2 : IsUnit (2 : R)) (hθ : Function.In
     (mem_sup_left ⟨add_mem hx hθx, add_apply_mem_fixedSubalgebra hθ x⟩) (mem_sup_right ?_)
   rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
   exact ⟨sub_mem hx hθx, sub_apply_mem_cartanP hθ x⟩
+
+/-- **A complement of `𝔨 + 𝔞` has no zero weight.** If `𝔞` is maximal abelian in `𝔭`, a
+subspace meeting `𝔨 + 𝔞` trivially meets the centralizer `𝔤_0` of `𝔞` trivially. -/
+theorem disjoint_restrictedRootSpace_zero_of_disjoint {𝔫 : Submodule R L}
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
+    (h : Disjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫) :
+    Disjoint (𝔞.restrictedRootSpace 0) 𝔫 :=
+  -- `𝔤_0 = 𝔪 + 𝔞 ⊆ 𝔨 + 𝔞`
+  h.mono_left <| (h𝔞.restrictedRootSpace_zero_eq_sup h2 hθ).trans_le <|
+    sup_le_sup_right inf_le_right _
 
 /-- **`𝔤_0 = 𝔞` exactly when `𝔪 = 0`**: the centralizer of a maximal abelian subspace `𝔞` of
 `𝔭` is `𝔞` itself exactly when `𝔪 = 𝔤_0 ∩ 𝔨` vanishes. -/

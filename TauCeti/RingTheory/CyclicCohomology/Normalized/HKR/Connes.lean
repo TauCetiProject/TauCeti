@@ -63,7 +63,6 @@ theorem homologyB_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) :
     homologyB R A n (hkrAntisymmetrization R A n ω) =
       hkrAntisymmetrization R A (n + 1) (TauCeti.DeRham.d R A n ω) := by
   induction ω using TauCeti.DeRham.induction_elementary with
-  | zero => rw [map_zero, map_zero, map_zero, map_zero]
   | add ω η hω hη => rw [map_add, map_add, hω, hη, map_add, map_add]
   | elem a₀ a =>
     rw [TauCeti.DeRham.d_elementary_cons, hkrAntisymmetrization_ιMulti,
