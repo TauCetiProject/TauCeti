@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.ProP
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Uniform
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.RootsOfUnity.Congruence
 
 /-!
 # The deep principal units of `O_p` are uniform
@@ -18,27 +21,23 @@ unit groups `H_s = 1 + pˢ O_p`. This file shows that `H_s` is a uniform pro-`p`
 uniform group is topologically isomorphic to `ℤ_pᵈ`, here with `d = [K : ℚ]`, so this is what
 makes `H_s` a chart of `O_pˣ` on which weights can be expanded in coordinates.
 
-Everything rests on the binomial expansion
+Torsion-freeness is Serre's lemma (`TauCeti.eq_one_of_isOfFinOrder_of_pow_dvd_sub_one`): `p` is a
+nonzerodivisor of `O_p` (`TauCeti.NumberField.PadicIntegralAlgebra.isLeftRegular_natCast`), `O_p`
+is `p`-adically separated, being finite over `ℤ_p`, and `p ^ s ≥ 3` when `1 < (p - 1) s`.
+
+Surjectivity of the `p`-th power map rests on the binomial expansion
 (`TauCeti.exists_one_add_prime_pow_succ_nsmul_pow_eq`): for `1 < (p - 1) s` and `a ∈ O_p`,
 
 ```text
 (1 + pˢ a) ^ p ≡ 1 + pˢ⁺¹ a   (mod pˢ⁺² O_p).
 ```
 
-Since `p` is a nonzerodivisor of `O_p` (which is free over `ℤ_p`), this gives two facts.
-
-* A unit `u ∈ H_s` lies in `H_(s+1)` exactly when `u ^ p ∈ H_(s+2)`. Hence a `p`-torsion element
-  of `H_s` lies in every `H_r`, and so is `1`: `H_s` is torsion-free.
-* Every `v ∈ H_(s+1)` is a `p`-th power of an element of `H_s` up to `H_(s+2)`, because `p` lies
-  in the Jacobson radical of `O_p`, so `1 + pˢ a` is a unit. Iterating, `v` lies in the closure
-  of `H_s ^ p`, which is closed as the image of the compact group `H_s`. So the `p`-th power map
-  carries `H_s` onto `H_(s+1)`.
-
-The two algebraic steps hold in any commutative ring: the first for a prime `p` that is a
-nonzerodivisor (`Ideal.pow_mem_principalUnitGroup_span_pow_add_two_iff`), the second for a prime
-`p` in the Jacobson radical (`Ideal.exists_pow_inv_mul_mem_principalUnitGroup_span_pow_add`).
-They apply to `O_p` by `TauCeti.NumberField.PadicIntegralAlgebra.isLeftRegular_natCast` and
-`TauCeti.NumberField.PadicIntegralAlgebra.span_le_jacobson`.
+Since `p` lies in the Jacobson radical of `O_p`
+(`TauCeti.NumberField.PadicIntegralAlgebra.span_le_jacobson`), `1 + pˢ a` is a unit, so every
+`v ∈ H_(s+1)` is a `p`-th power of an element of `H_s` up to `H_(s+2)`. This step holds in any
+commutative ring (`Ideal.exists_pow_inv_mul_mem_principalUnitGroup_span_pow_add`). Iterating, `v`
+lies in the closure of `H_s ^ p`, which is closed as the image of the compact group `H_s`. So the
+`p`-th power map carries `H_s` onto `H_(s+1)`.
 
 In the commutative pro-`p` group `H_s` the Frattini subgroup is the subgroup of `p`-th powers, so
 it is `H_(s+1)`, which is open. Hence `H_s` is topologically finitely generated, and, being
@@ -57,8 +56,6 @@ The bound is sharp for torsion-freeness: `-1` is a nontrivial element of order t
 
 All declarations are in the namespace `TauCeti.NumberField.PadicIntegralAlgebra`.
 
-* `pow_mem_principalUnits_add_two_iff`: for `1 < (p - 1) s` and `u ∈ H_s`,
-  `u ^ p ∈ H_(s+2) ↔ u ∈ H_(s+1)`.
 * `map_powMonoidHom_principalUnits`: for `1 < (p - 1) s`, `H_s ^ p = H_(s+1)`.
 * `isMulTorsionFree_principalUnits`: for `1 < (p - 1) s`, `H_s` is torsion-free.
 * `proPFrattini_principalUnits`: for `1 < (p - 1) s`, the Frattini subgroup of `H_s` is
@@ -85,16 +82,6 @@ open Filter Topology
 namespace TauCeti.NumberField.PadicIntegralAlgebra
 
 variable {K : Type*} [Field K] {p : ℕ} [hp : Fact p.Prime] [NumberField K]
-
-omit [NumberField K] in
-/-- **The `p`-th power map detects the next step of the filtration.** If `1 < (p - 1) s` and
-`u ∈ H_s`, then `u ^ p ∈ H_(s+2)` exactly when `u ∈ H_(s+1)`. -/
-theorem pow_mem_principalUnits_add_two_iff [CharZero K] {s : ℕ} (hs : 1 < (p - 1) * s)
-    {u : (PadicIntegralAlgebra K p)ˣ} (hu : u ∈ principalUnits K p s) :
-    u ^ p ∈ principalUnits K p (s + 2) ↔ u ∈ principalUnits K p (s + 1) := by
-  simp only [principalUnits_def] at hu ⊢
-  exact Ideal.pow_mem_principalUnitGroup_span_pow_add_two_iff hp.out
-    (isLeftRegular_natCast hp.out.ne_zero) hs hu
 
 /-- **The `p`-th powers of `H_s` are `H_(s+1)`.** If `1 < (p - 1) s`, that is, `s ≥ 1` for odd
 `p` and `s ≥ 2` for `p = 2`, the `p`-th power map carries `H_s = 1 + pˢ O_p` onto
@@ -128,22 +115,22 @@ The bound is sharp: `-1` is a nontrivial element of order two of `H_0 = O_pˣ` f
 `H_1` for `p = 2`. -/
 theorem isMulTorsionFree_principalUnits {s : ℕ} (hs : 1 < (p - 1) * s) :
     IsMulTorsionFree (principalUnits K p s) := by
-  have hs0 : s ≠ 0 := by rintro rfl; simp at hs
-  refine ((isProP_principalUnits K p hs0).isMulTorsionFree_iff_pow_eq_one).mpr fun x hx ↦ ?_
-  -- A `p`-torsion element of `H_s` lies in every `H_(s+n)`.
-  have hmem : ∀ n, (x : (PadicIntegralAlgebra K p)ˣ) ∈ principalUnits K p (s + n) := by
-    intro n
-    induction n with
-    | zero => exact x.property
-    | succ n ih =>
-      refine (pow_mem_principalUnits_add_two_iff
-        (hs.trans_le (Nat.mul_le_mul_left _ (Nat.le_add_right s n))) ih).mp ?_
-      rw [← Subgroup.coe_pow, hx, Subgroup.coe_one]
-      exact one_mem _
-  have h : (x : (PadicIntegralAlgebra K p)ˣ) ∈ ⨅ r, principalUnits K p r :=
-    Subgroup.mem_iInf.mpr fun r ↦ principalUnits_antitone K p (Nat.le_add_left r s) (hmem r)
-  rw [iInf_principalUnits, Subgroup.mem_bot] at h
-  exact Subtype.ext h
+  refine .of_not_isOfFinOrder fun x hx hfin ↦ hx <| Subtype.ext <| Units.ext ?_
+  -- Serre's lemma applies in `O_p`, which is `p`-adically separated by Krull's intersection
+  -- theorem over `ℤ_p`.
+  have hsep (y : PadicIntegralAlgebra K p) (hy : ∀ j, (p : PadicIntegralAlgebra K p) ^ j ∣ y) :
+      y = 0 :=
+    (IsHausdorff.of_isLocalRing (Ideal.span {(p : ℤ_[p])}) (PadicIntegralAlgebra K p)
+      (Ideal.span_singleton_ne_top PadicInt.p_nonunit)).haus y fun j ↦
+        SModEq.zero.mpr ((Ideal.mem_span_natCast_pow_smul_top_iff p j y).mpr (hy j))
+  have hk : 3 ≤ p ^ s := by
+    have h := one_add_mul_le_pow_of_sq_nonneg (a := p - 1) (Nat.zero_le _) (Nat.zero_le _)
+      (Nat.zero_le _) s
+    rw [Nat.add_sub_cancel' hp.out.one_le, Nat.cast_id, mul_comm] at h
+    omega
+  exact eq_one_of_isOfFinOrder_of_pow_dvd_sub_one hp.out (isLeftRegular_natCast hp.out.ne_zero)
+    hsep hk (((Units.coeHom _).comp (principalUnits K p s).subtype).isOfFinOrder hfin)
+    (mem_principalUnits_iff.mp x.property)
 
 /-- **The Frattini subgroup of `H_s` is `H_(s+1)`.** If `1 < (p - 1) s`, the pro-`p` Frattini
 subgroup of the commutative pro-`p` group `H_s`, which is its subgroup of `p`-th powers, is

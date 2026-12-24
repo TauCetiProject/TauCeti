@@ -86,9 +86,6 @@ so `1 + I` is an iterated extension of additive groups.
   `u ∈ 1 + (x) ^ s` exactly when `x ^ s ∣ u - 1`.
 * `Ideal.pow_mem_principalUnitGroup_pow_succ`: in a commutative ring, if `(n : R) ∈ I`, then for
   `s ≥ 1` the `n`-th power map sends `1 + I ^ s` into `1 + I ^ (s + 1)`.
-* `Ideal.pow_mem_principalUnitGroup_span_pow_add_two_iff`: for a prime `p` that is a
-  nonzerodivisor and `1 < (p - 1) s`, a unit `u ∈ 1 + (p) ^ s` has `u ^ p ∈ 1 + (p) ^ (s + 2)`
-  exactly when `u ∈ 1 + (p) ^ (s + 1)`.
 * `Ideal.exists_pow_inv_mul_mem_principalUnitGroup_span_pow_add`: for a prime `p` in the
   Jacobson radical and `1 < (p - 1) s`, every unit of `1 + (p) ^ (s + 1)` is the `p`-th power of
   a unit of `1 + (p) ^ s` modulo `1 + (p) ^ (s + n + 1)`, for every `n`.
@@ -401,27 +398,6 @@ private theorem exists_pow_sub_one_eq_prime_pow_succ_mul {p : ℕ} (hp : p.Prime
   simp only [nsmul_eq_mul, Nat.cast_pow] at hw
   rw [Units.val_pow_eq_pow_val, ← sub_add_cancel (u : R) 1, ha, add_comm _ 1, hw,
     add_sub_cancel_left]
-
-/-- **The `p`-th power map detects the next step of the `p`-adic filtration.** Let `p` be a prime
-that is a nonzerodivisor of `R`, and let `1 < (p - 1) s`. A principal unit `u` of `(p) ^ s` has
-`u ^ p ∈ 1 + (p) ^ (s + 2)` exactly when `u ∈ 1 + (p) ^ (s + 1)`. -/
-theorem pow_mem_principalUnitGroup_span_pow_add_two_iff {p : ℕ} (hp : p.Prime)
-    (hreg : IsLeftRegular (p : R)) {s : ℕ} (hs : 1 < (p - 1) * s) {u : Rˣ}
-    (hu : u ∈ (span {(p : R)} ^ s).principalUnitGroup) :
-    u ^ p ∈ (span {(p : R)} ^ (s + 2)).principalUnitGroup ↔
-      u ∈ (span {(p : R)} ^ (s + 1)).principalUnitGroup := by
-  refine ⟨fun h ↦ ?_, fun h ↦
-    pow_mem_principalUnitGroup_pow_succ (mem_span_singleton_self _) s.succ_ne_zero h⟩
-  obtain ⟨a, ha⟩ := mem_principalUnitGroup_span_singleton_pow.mp hu
-  obtain ⟨w, hw⟩ := exists_pow_sub_one_eq_prime_pow_succ_mul hp hs ha
-  obtain ⟨b, hb⟩ := mem_principalUnitGroup_span_singleton_pow.mp h
-  -- `pˢ⁺¹ (a + p w) = pˢ⁺² b`, so `a = p (b - w)` and `u - 1 = pˢ⁺¹ (b - w)`.
-  have hab : a + p * w = p * b := hreg.pow (s + 1)
-    (show (p : R) ^ (s + 1) * (a + p * w) = (p : R) ^ (s + 1) * (p * b) by
-      rw [← hw, hb, pow_succ _ (s + 1), mul_assoc])
-  refine mem_principalUnitGroup_span_singleton_pow.mpr ⟨b - w, ?_⟩
-  rw [ha, eq_sub_of_add_eq hab]
-  ring
 
 /-- One step of the successive approximation of `p`-th roots: if `v = 1 + pˢ⁺¹ a`, then
 `u = 1 + pˢ a` is a unit, and `u ^ p ≡ v` modulo `1 + (p) ^ (s + 2)`. -/
