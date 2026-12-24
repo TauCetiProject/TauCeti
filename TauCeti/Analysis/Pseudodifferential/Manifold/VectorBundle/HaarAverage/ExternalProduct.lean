@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Invariant
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.IsometricAction
 public import TauCeti.Topology.VectorBundle.IsometricAction.Prod
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.ProductAction
 
 /-!
@@ -107,64 +107,6 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
   {HG₂ : Type*} [TopologicalSpace HG₂] {IG₂ : ModelWithCorners ℝ EG₂ HG₂} [IG₂.Boundaryless]
   {G₂ : Type*} [Group G₂] [TopologicalSpace G₂] [IsTopologicalGroup G₂] [ChartedSpace HG₂ G₂]
   [T2Space G₂] [IsManifold IG₂ ∞ G₂] [CompactSpace G₂] [MulAction G₂ M₂]
-
-omit [CompactSpace M₁] [CompactSpace M₂] [NeZero (n₁ + n₂)] in
-/-- `A_χ(a, a†, b, b†)` is a smooth homogeneous symbol between the two direct sums. This is
-`TauCeti.sectionExternalProductCotangentSymbol_adjoint_mem_sectionHomogeneousCotangentSymbols`
-for the real smooth structures of the external tensor products restricted from their complex ones;
-the statement does not involve these structures. -/
-private theorem mem_sectionHomogeneousCotangentSymbols_sectionExternalProductCotangentSymbol_adjoint
-    (χ : ConicCutoff) {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
-    {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
-    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
-    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
-    {k m : ℝ} (hk : 0 < k)
-    (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
-    (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
-    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
-    (ha : a ∈ sectionHomogeneousCotangentSymbols n₁ V₀ E₀ V₁ E₁ m)
-    (hb : b ∈ sectionHomogeneousCotangentSymbols n₂ W₀ F₀ W₁ F₁ m)
-    (hE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₀ E₀)
-    (hE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₁ E₁)
-    (hF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₀ F₀)
-    (hF₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₁ F₁) :
-    sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
-        (sectionSymbolAdjoint W₀ W₁ b) ∈
-      sectionHomogeneousCotangentSymbols (n₁ + n₂)
-        (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
-        (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁)
-        (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
-        (ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁) m := by
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₁ p) := fun _ ↦ NormedSpace.toModule
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₀ p) := fun _ ↦ NormedSpace.toModule
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₁ p) := fun _ ↦ NormedSpace.toModule
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀) (ExternalTensor ℂ E₀ F₀) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₁) (ExternalTensor ℂ E₁ F₁) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₀) (ExternalTensor ℂ E₁ F₀) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₁) (ExternalTensor ℂ E₀ F₁) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₀) (ExternalTensor ℂ E₀ F₀)
-      𝓘(ℝ, CoordinateSpace (n₁ + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₁) (ExternalTensor ℂ E₁ F₁)
-      𝓘(ℝ, CoordinateSpace (n₁ + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀) (ExternalTensor ℂ E₁ F₀)
-      𝓘(ℝ, CoordinateSpace (n₁ + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₁) (ExternalTensor ℂ E₀ F₁)
-      𝓘(ℝ, CoordinateSpace (n₁ + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  exact sectionExternalProductCotangentSymbol_adjoint_mem_sectionHomogeneousCotangentSymbols χ q₁ q₂
-    a b hk hq₁ hq₂ hq₁pos hq₂pos ha hb hE₀ hE₁ hF₀ hF₁
 
 section Quantization
 
@@ -393,8 +335,9 @@ private theorem
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) ∞
   -- Move sections of the source by `g⁻¹`, as the averaging theorem asks.
   choose σ hσ using fun g u ↦ hmove g⁻¹ u
-  have hs := mem_sectionHomogeneousCotangentSymbols_sectionExternalProductCotangentSymbol_adjoint χ
-    hk hq₁ hq₂ hq₁pos hq₂pos ha hb hE₀ hE₁ hF₀ hF₁
+  have hs :=
+    sectionExternalProductCotangentSymbol_adjoint_mem_sectionHomogeneousCotangentSymbols_real χ hk
+      hq₁ hq₂ hq₁pos hq₂pos ha hb hE₀ hE₁ hF₀ hF₁
   obtain ⟨Q, hQ, hQs, hQG⟩ := exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq
     (IG := IG₁.prod IG₂)
     (ρ := (Diffeomorph.prodCongrProdEuclideanHom ℝ n₁ n₂ M₁ M₂ ∞).comp (ρ₁.prodMap ρ₂))

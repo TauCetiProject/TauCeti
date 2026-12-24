@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
@@ -74,6 +75,7 @@ underlying real manifold.
 * `Diffeomorph.constSmul_injective`, `Diffeomorph.infinite_of_faithfulSMul`: for a faithful
   action these diffeomorphisms are distinct, so an infinite group acting faithfully gives
   infinitely many diffeomorphisms.
+* `TauCeti.contMDiff_inv_smul`: for a `C^n` action of a Lie group, `(g, x) ↦ g⁻¹ • x` is `C^n`.
 * `TauCeti.contMDiff_smul_of_mem_zpowers`: if an element of finite order acts by a `C^n` map, so
   does every element of the cyclic group it generates.
 -/
@@ -450,7 +452,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 variable (I n) in
 /-- The diffeomorphism given by a fixed element of a pointwise `Cⁿ` group action. Its inverse is
 scalar multiplication by the inverse group element. -/
-@[to_additive
+-- The body is exposed: fibre maps `E (g⁻¹ • x) → E x` of a group action on a bundle are only maps
+-- from the fibre at the inverse of this diffeomorphism when its value at `x` reduces to `g⁻¹ • x`.
+@[expose, to_additive
 /-- The diffeomorphism given by a fixed element of a pointwise `Cⁿ` additive group action. Its
 inverse is addition by the negated group element. -/]
 def constSmul : M ≃ₘ^n⟮I, I⟯ M where
@@ -525,6 +529,16 @@ theorem infinite_of_faithfulSMul [Infinite G] [FaithfulSMul G M] : Infinite (M �
 end Diffeomorph
 
 namespace TauCeti
+
+/-- For a `C^n` action of a Lie group, `(g, x) ↦ g⁻¹ • x` is `C^n`. -/
+theorem contMDiff_inv_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] [TopologicalSpace HG]
+    (IG : ModelWithCorners 𝕜 EG HG) {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) {G M : Type*} [Group G]
+    [TopologicalSpace G] [ChartedSpace HG G] [TopologicalSpace M] [ChartedSpace H M]
+    [MulAction G M] [LieGroup IG n G] [ContMDiffSMul IG I n G M] :
+    ContMDiff (IG.prod I) I n fun p : G × M ↦ p.1⁻¹ • p.2 :=
+  ((contMDiff_inv IG n).comp contMDiff_fst).smul contMDiff_snd
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H]
