@@ -104,7 +104,7 @@ theorem isSemiperfectCategory_iff_isKrullSchmidt_proj :
     obtain ⟨U, hU, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 hF
     obtain ⟨m, Y, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.1 hU
     choose n Q _ hQ φ using fun j ↦ isSemiperfectCategory_iff_forall_exists_iso_biproduct.1 h (Y j)
-    obtain ⟨k, σ, ψ⟩ := exists_iso_biproduct_comp_of_retract
+    obtain ⟨k, σ, -, ψ⟩ := exists_iso_biproduct_comp_of_retract
       (fun p : Σ j, Fin (n j) ↦ Q p.1 p.2) (fun p ↦ hQ p.1 p.2)
       (r.trans (Retract.ofIso
         (e ≪≫ biproduct.mapIso (fun j ↦ (φ j).some) ≪≫ biproductBiproductIso _ _)))
@@ -124,7 +124,7 @@ theorem proj_eq_isFiniteFree (hC : ∀ X : C, IsLocalRing (End X)) : proj C = is
   have hY (j : Fin m) : IsLocalRing (End ((yoneda C).obj (Y j))) :=
     ((yoneda C).isLocalRing_end_obj_iff (Y j)).2 (hC (Y j))
   let r' := r.trans (Retract.ofIso e)
-  obtain ⟨n, σ, e⟩ := exists_iso_biproduct_comp_of_retract _ hY r'
+  obtain ⟨n, σ, -, e⟩ := exists_iso_biproduct_comp_of_retract _ hY r'
   exact isFiniteFree_iff_exists_iso_biproduct.2 ⟨n, Y ∘ σ, e⟩
 
 /-- Every simple module over a semiperfect preadditive category has a projective cover. -/
