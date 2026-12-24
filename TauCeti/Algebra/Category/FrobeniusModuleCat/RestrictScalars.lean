@@ -311,6 +311,9 @@ private theorem extendRestrictScalarsAdj_homEquiv_hom_f
     ((extendRestrictScalarsAdj f h).homEquiv M N φ).hom.f =
       (ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f := by
   rw [extendRestrictScalarsAdj]
+  -- The type of `restrictFaithful_homEquiv_apply` mentions `(forget _).obj M` where the goal has
+  -- `M.carrier`, and the carrier of `(restrictScalars f h).obj N` is that of the module restriction
+  -- only after unfolding. So `rw` does not find the terms, and the equations are chained instead.
   refine (congrArg (fun g ↦ g.hom.f)
     (Adjunction.restrictFaithful_homEquiv_apply (iC := forget (σ : R →+* R))
       (iD := forget (τ : S →+* S)) _ _ _ _ _ _ _ φ)).trans ?_
@@ -433,6 +436,33 @@ theorem extendRestrictScalarsFiniteProjectiveAdj_unit_app_hom
   rw [extendRestrictScalarsFiniteProjectiveAdj]
   exact Adjunction.fullSubcategory_unit_app_hom _ _ _ _
 
+/-- The bijection on finite projective difference modules is that of `extendRestrictScalarsAdj`. -/
+@[simp]
+theorem extendRestrictScalarsFiniteProjectiveAdj_homEquiv_apply_hom
+    (hfin : letI := f.toModule; Module.Finite R S)
+    (hproj : letI := f.toModule; Module.Projective R S)
+    {M : (isFiniteProjective (σ : R →+* R)).FullSubcategory}
+    {N : (isFiniteProjective (τ : S →+* S)).FullSubcategory}
+    (φ : (extendScalarsFiniteProjective f h).obj M ⟶ N) :
+    ((extendRestrictScalarsFiniteProjectiveAdj f h hfin hproj).homEquiv M N φ).hom =
+      (extendRestrictScalarsAdj f h).homEquiv M.obj N.obj φ.hom := by
+  rw [extendRestrictScalarsFiniteProjectiveAdj]
+  exact Adjunction.fullSubcategory_homEquiv_apply_hom _ _ _ _
+
+/-- The inverse bijection on finite projective difference modules is that of
+`extendRestrictScalarsAdj`. -/
+@[simp]
+theorem extendRestrictScalarsFiniteProjectiveAdj_homEquiv_symm_apply_hom
+    (hfin : letI := f.toModule; Module.Finite R S)
+    (hproj : letI := f.toModule; Module.Projective R S)
+    {M : (isFiniteProjective (σ : R →+* R)).FullSubcategory}
+    {N : (isFiniteProjective (τ : S →+* S)).FullSubcategory}
+    (ψ : M ⟶ (restrictScalarsFiniteProjective f h hfin hproj).obj N) :
+    (((extendRestrictScalarsFiniteProjectiveAdj f h hfin hproj).homEquiv M N).symm ψ).hom =
+      ((extendRestrictScalarsAdj f h).homEquiv M.obj N.obj).symm ψ.hom := by
+  rw [extendRestrictScalarsFiniteProjectiveAdj]
+  exact Adjunction.fullSubcategory_homEquiv_symm_apply_hom _ _ _ _
+
 /-- The counit on finite projective difference modules is that of `extendRestrictScalarsAdj`. -/
 @[simp]
 theorem extendRestrictScalarsFiniteProjectiveAdj_counit_app_hom
@@ -460,6 +490,8 @@ private theorem restrictExtendScalarsAdj_counit_app_frobenius
         (((extendScalars (algebraMap R S) hστ).obj M).frobenius x) =
       M.frobenius ((ModuleCat.restrictExtendScalarsAdj t).counit.app M.carrier x) := by
   rw [ModuleCat.restrictExtendScalarsAdj_counit]
+  -- Here and in the next step elements of `S` are regarded as elements of its restriction of
+  -- scalars, which has the same elements by definition.
   have hc (s : S) : (t ∘ₗ (ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := S) S).hom.hom) s =
       t s := congrArg t (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) S s)
   exact ModuleCat.extendScalarsContraction_app_changeOfRings _ _ (g := (σ : R →+* R))
@@ -476,10 +508,10 @@ private theorem restrictExtendScalarsAdj_toFun_frobenius
         ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier φ.hom.f n) := by
   refine ModuleCat.eq_of_forall_restrictExtendScalarsAdj_counit_app_smul_eq t fun s ↦ ?_
   obtain ⟨s, rfl⟩ := τ.surjective s
-  refine (ModuleCat.restrictExtendScalarsAdj_counit_app_smul_homEquiv t _ _ _).trans ?_
   -- Both sides are `φ (F (s • n))`, moved through the horizontal contraction on the right. The
   -- steps are chained with `Eq.trans` because the carrier of the restricted difference module is
   -- that of the restricted module only after unfolding, so `rw` does not see the terms.
+  refine (ModuleCat.restrictExtendScalarsAdj_counit_app_smul_homEquiv t _ _ _).trans ?_
   refine Eq.trans ?_ (congrArg _ (map_smulₛₗ
     ((extendScalars (algebraMap R S) hστ).obj M).frobenius s _))
   refine Eq.trans ?_ (restrictExtendScalarsAdj_counit_app_frobenius hστ t ht M _).symm
@@ -498,10 +530,7 @@ private theorem restrictExtendScalarsAdj_invFun_frobenius
       M.frobenius
         (((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f n) := by
   let g : N.carrier ⟶ (ModuleCat.extendScalars (algebraMap R S)).obj M.carrier := ψ.hom.f
-  have hg (x : (ModuleCat.restrictScalars (algebraMap R S)).obj N.carrier) :
-      ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm g x =
-        (ModuleCat.restrictExtendScalarsAdj t).counit.app M.carrier (g x) :=
-    congr($((ModuleCat.restrictExtendScalarsAdj t).homEquiv_counit _ _ g) x)
+  have hg := ModuleCat.restrictExtendScalarsAdj_homEquiv_symm_apply t g
   -- `n` is regarded as an element of `N.carrier`, which has the same elements by definition.
   refine (hg _).trans (Eq.trans (congrArg _ ?_) ((restrictExtendScalarsAdj_counit_app_frobenius
     hστ t ht M (g n)).trans (congrArg M.frobenius (hg n).symm)))
@@ -535,6 +564,7 @@ private theorem restrictExtendScalarsAdj_homEquiv_symm_hom_f'
     (((restrictExtendScalarsAdj hστ t ht).homEquiv N M).symm ψ).hom.f =
       ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f := by
   rw [restrictExtendScalarsAdj]
+  -- Chained instead of rewritten, as in `extendRestrictScalarsAdj_homEquiv_hom_f`.
   refine (congrArg (fun g ↦ g.hom.f)
     (Adjunction.restrictFaithful_homEquiv_symm_apply (iC := forget (τ : S →+* S))
       (iD := forget (σ : R →+* R)) _ _ _ _ _ _ _ ψ)).trans ?_
@@ -605,7 +635,9 @@ theorem restrictExtendScalarsAdj_homEquiv_apply_eq_sum
       ∑ i, x i ⊗ₜ[R, algebraMap R S] φ.hom.f (g (y i • n)) := by
   intro g
   rw [restrictExtendScalarsAdj_homEquiv_hom_f]
-  exact ModuleCat.restrictExtendScalarsAdj_homEquiv_apply_eq_sum t _ x y hxy n
+  refine (ModuleCat.restrictExtendScalarsAdj_homEquiv_apply_eq_sum t _ x y hxy n).trans ?_
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (x i ⊗ₜ[R, algebraMap R S] ·)
+    (ModuleCat.comp_apply g φ.hom.f (y i • n))
 
 /-- The unit of the adjunction along `t` sends `n` to `∑ i, x i ⊗ y i • n`, for finite families `x`
 and `y` as in `restrictExtendScalarsAdj_homEquiv_apply_eq_sum`. -/
@@ -632,7 +664,7 @@ theorem extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsAdj_counit_a
   rw [comp_hom_f, ← Adjunction.homEquiv_id]
   have h := extendRestrictScalarsAdj_homEquiv_apply (algebraMap R S) hστ M _ (𝟙 _) m
   rw [restrictScalarsCompForgetIso_hom_app_apply] at h
-  refine (congrArg _ h).trans ?_
+  refine (ModuleCat.comp_apply _ _ m).trans ((congrArg _ h).trans ?_)
   exact congr($(restrictExtendScalarsAdj_counit_app_hom_f hστ t ht M)
     ((1 : S) ⊗ₜ[R, algebraMap R S] m)).trans
     (ModuleCat.restrictExtendScalarsAdj_counit_app_tmul t M.carrier 1 m)
@@ -655,6 +687,32 @@ theorem restrictExtendScalarsFiniteProjectiveAdj_unit_app_hom
       (restrictExtendScalarsAdj hστ t ht).unit.app N.obj := by
   rw [restrictExtendScalarsFiniteProjectiveAdj]
   exact Adjunction.fullSubcategory_unit_app_hom _ _ _ _
+
+/-- The bijection on finite projective difference modules is that of `restrictExtendScalarsAdj`. -/
+@[simp]
+theorem restrictExtendScalarsFiniteProjectiveAdj_homEquiv_apply_hom
+    {N : (isFiniteProjective (τ : S →+* S)).FullSubcategory}
+    {M : (isFiniteProjective (σ : R →+* R)).FullSubcategory}
+    (φ : (restrictScalarsFiniteProjective (algebraMap R S) hστ
+        (RingHom.finite_algebraMap.mpr inferInstance)
+        ((congrArg (fun a : Algebra R S ↦ @Module.Projective R _ S _ a.toModule)
+          toAlgebra_algebraMap).mpr ‹_›)).obj N ⟶ M) :
+    ((restrictExtendScalarsFiniteProjectiveAdj hστ t ht).homEquiv N M φ).hom =
+      (restrictExtendScalarsAdj hστ t ht).homEquiv N.obj M.obj φ.hom := by
+  rw [restrictExtendScalarsFiniteProjectiveAdj]
+  exact Adjunction.fullSubcategory_homEquiv_apply_hom _ _ _ _
+
+/-- The inverse bijection on finite projective difference modules is that of
+`restrictExtendScalarsAdj`. -/
+@[simp]
+theorem restrictExtendScalarsFiniteProjectiveAdj_homEquiv_symm_apply_hom
+    {N : (isFiniteProjective (τ : S →+* S)).FullSubcategory}
+    {M : (isFiniteProjective (σ : R →+* R)).FullSubcategory}
+    (ψ : N ⟶ (extendScalarsFiniteProjective (algebraMap R S) hστ).obj M) :
+    (((restrictExtendScalarsFiniteProjectiveAdj hστ t ht).homEquiv N M).symm ψ).hom =
+      ((restrictExtendScalarsAdj hστ t ht).homEquiv N.obj M.obj).symm ψ.hom := by
+  rw [restrictExtendScalarsFiniteProjectiveAdj]
+  exact Adjunction.fullSubcategory_homEquiv_symm_apply_hom _ _ _ _
 
 /-- The counit on finite projective difference modules is that of `restrictExtendScalarsAdj`. -/
 @[simp]
@@ -696,13 +754,12 @@ of scalars is right adjoint to restriction of scalars on difference modules, wit
 `s ⊗ m ↦ Tr_{L/K} s • m`. The degree of `L / K` may be divisible by the characteristic. -/
 def restrictExtendScalarsTraceAdj :
     restrictScalars (algebraMap K L) h ⊣ extendScalars (algebraMap K L) h :=
-  restrictExtendScalarsAdj h (Algebra.trace K L) fun s ↦ by
-    rw [Algebra.trace_eq_of_equiv_equiv σ τ h s, RingEquiv.apply_symm_apply]
+  restrictExtendScalarsAdj h (Algebra.trace K L) (Algebra.trace_apply_of_equiv_equiv σ τ h)
 
 /-- The adjunction along the trace is `restrictExtendScalarsAdj` for the trace functional. -/
-theorem restrictExtendScalarsTraceAdj_eq
-    (ht : ∀ s, Algebra.trace K L (τ s) = σ (Algebra.trace K L s)) :
-    restrictExtendScalarsTraceAdj h = restrictExtendScalarsAdj h (Algebra.trace K L) ht := by
+theorem restrictExtendScalarsTraceAdj_eq :
+    restrictExtendScalarsTraceAdj h = restrictExtendScalarsAdj h (Algebra.trace K L)
+      (Algebra.trace_apply_of_equiv_equiv σ τ h) := by
   rw [restrictExtendScalarsTraceAdj]
 
 /-- The counit of the adjunction along the trace sends `s ⊗ m` to `Tr_{L/K} s • m`. -/

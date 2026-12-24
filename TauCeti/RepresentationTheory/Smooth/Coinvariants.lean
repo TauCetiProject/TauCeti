@@ -189,6 +189,7 @@ identity. -/
 noncomputable def quotientToCoinvariantsAdjunction :
     quotientToCoinvariantsFunctor.{w} A N ⊣
       resFunctor.{w} A (QuotientTopGroup.mk N) :=
+  -- By definition both functors are the lifts of the ambient functors that `fullSubcategory` needs.
   (Rep.quotientToCoinvariantsAdjunction A N).fullSubcategory _ _
 
 variable {A N}
@@ -197,6 +198,7 @@ variable {A N}
 @[simp]
 theorem quotientToCoinvariantsAdjunction_unit_app (V : SmoothRep.{w} A G) :
     (quotientToCoinvariantsAdjunction A N).unit.app V = quotientToCoinvariantsMkQ A N V := by
+  rw [quotientToCoinvariantsAdjunction]
   exact ObjectProperty.hom_ext _ <| (Adjunction.fullSubcategory_unit_app_hom _ _ _ V).trans
     (Rep.quotientToCoinvariantsAdjunction_unit_app N V.obj)
 

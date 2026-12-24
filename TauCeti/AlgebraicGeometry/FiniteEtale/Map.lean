@@ -115,6 +115,7 @@ theorem mapCompPullbackIso_hom_app_hom (g : T ⟶ S) [IsFinite g] [Etale g] [Mon
 with `g` is left adjoint to base change along `g`; this is Mathlib's `Over.mapPullbackAdj g`
 restricted to finite étale schemes. -/
 noncomputable def mapPullbackAdj (g : T ⟶ S) [IsFinite g] [Etale g] : map g ⊣ pullback g :=
+  -- By definition both functors are the lifts of the ambient functors that `fullSubcategory` needs.
   (Over.mapPullbackAdj g).fullSubcategory _ _
 
 /-- The components of the unit of `map g ⊣ pullback g` are those of the unit of

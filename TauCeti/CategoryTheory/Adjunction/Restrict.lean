@@ -18,7 +18,7 @@ categories of objects with extra structure, `L ⊣ R` holds once the adjunction 
 inverse preserve the morphisms which lift (`Adjunction.restrictFaithful`).
 
 For full subcategories given by object properties, `Adjunction.fullSubcategory` is the restricted
-adjunction. Its unit and counit are those of the original adjunction.
+adjunction. Its unit, its counit and its bijection are those of the original adjunction.
 -/
 
 public section
@@ -101,8 +101,8 @@ variable {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) {P : ObjectProperty C} {Q :
   (hR : ∀ Y : Q.FullSubcategory, P ((Q.ι ⋙ R).obj Y))
 
 /-- An adjunction `L ⊣ R` restricts to full subcategories preserved by `L` and `R`. On underlying
-morphisms its bijection is that of `adj`: this follows from `fullSubcategory_unit_app_hom` and
-`fullSubcategory_counit_app_hom` by `Adjunction.homEquiv_unit` and `Adjunction.homEquiv_counit`. -/
+morphisms its bijection is that of `adj` (`fullSubcategory_homEquiv_apply_hom`,
+`fullSubcategory_homEquiv_symm_apply_hom`). -/
 noncomputable def fullSubcategory : Q.lift (P.ι ⋙ L) hL ⊣ P.lift (Q.ι ⋙ R) hR :=
   adj.restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι (Iso.refl _) (Iso.refl _)
 
@@ -123,6 +123,21 @@ theorem fullSubcategory_counit_app_hom (Y : Q.FullSubcategory) :
   -- only after unfolding `lift`, so the identity laws are chained instead of rewritten.
   exact (Category.id_comp _).trans
     ((congrArg (· ≫ _) (L.map_id _)).trans (Category.id_comp _))
+
+/-- The bijection of the restricted adjunction is that of the original one. -/
+@[simp]
+theorem fullSubcategory_homEquiv_apply_hom {X : P.FullSubcategory} {Y : Q.FullSubcategory}
+    (f : (Q.lift (P.ι ⋙ L) hL).obj X ⟶ Y) :
+    ((adj.fullSubcategory hL hR).homEquiv X Y f).hom = adj.homEquiv X.obj Y.obj f.hom := by
+  simp [homEquiv_unit]
+
+/-- The inverse bijection of the restricted adjunction is that of the original one. -/
+@[simp]
+theorem fullSubcategory_homEquiv_symm_apply_hom {X : P.FullSubcategory} {Y : Q.FullSubcategory}
+    (g : X ⟶ (P.lift (Q.ι ⋙ R) hR).obj Y) :
+    (((adj.fullSubcategory hL hR).homEquiv X Y).symm g).hom =
+      (adj.homEquiv X.obj Y.obj).symm g.hom := by
+  simp [homEquiv_counit]
 
 end FullSubcategory
 

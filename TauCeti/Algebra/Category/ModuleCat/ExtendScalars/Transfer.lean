@@ -30,6 +30,8 @@ extension whose degree is divisible by the characteristic.
 * `ModuleCat.restrictExtendScalarsAdj`: the adjunction `restrictScalars ⊣ extendScalars` attached
   to `t`.
 * `ModuleCat.restrictExtendScalarsAdj_counit_app_tmul`: the counit sends `s ⊗ m` to `t s • m`.
+* `ModuleCat.restrictExtendScalarsAdj_counit_app_smul_homEquiv`: the map `N → S ⊗[R] M`
+  corresponding to `φ` is characterized by its contractions.
 * `ModuleCat.restrictExtendScalarsAdj_homEquiv_apply_eq_sum`: the formula with dual families.
 * `ModuleCat.restrictExtendScalarsAdj_unit_app_apply_eq_sum`: the unit `n ↦ ∑ i, x i ⊗ y i • n`.
 * `ModuleCat.eq_of_forall_restrictExtendScalarsAdj_counit_app_smul_eq`: elements of `S ⊗[R] M` are
@@ -58,6 +60,8 @@ private noncomputable abbrev restrictFunctional :
   t ∘ₗ (restrictScalarsAlgebraMapIso (R := R) (S := S) S).hom.hom
 
 private theorem restrictFunctional_apply (s : S) : restrictFunctional t s = t s :=
+  -- `s` is regarded as an element of the restriction of `S`, which has the same elements by
+  -- definition.
   congrArg t (restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) S s)
 
 private theorem extendScalarsContraction_restrictFunctional_tmul (M : ModuleCat.{max v u₂} R)
@@ -148,16 +152,25 @@ theorem restrictExtendScalarsAdj_counit_app_tmul (M : ModuleCat.{max v u₂} R) 
   rw [restrictExtendScalarsAdj_counit]
   exact extendScalarsContraction_restrictFunctional_tmul t M s m
 
+/-- The map from the restriction of `N` to `M` corresponding to `ψ : N ⟶ S ⊗[R] M` is `ψ` followed
+by the contraction along `t`. -/
+theorem restrictExtendScalarsAdj_homEquiv_symm_apply {N : ModuleCat.{max v u₂} S}
+    {M : ModuleCat.{max v u₂} R} (ψ : N ⟶ (extendScalars (algebraMap R S)).obj M) (n : N) :
+    ((restrictExtendScalarsAdj t).homEquiv N M).symm ψ n =
+      (restrictExtendScalarsAdj t).counit.app M (ψ n) := by
+  rw [Adjunction.homEquiv_counit]
+  exact (ModuleCat.comp_apply _ _ _).trans
+    (congrArg _ (ModuleCat.restrictScalars.map_apply (algebraMap R S) ψ n))
+
 /-- The map `N ⟶ S ⊗[R] M` corresponding to `φ` is characterized by its contractions: that of
 `s` times the image of `n` is `φ (s • n)`. -/
+@[simp]
 theorem restrictExtendScalarsAdj_counit_app_smul_homEquiv {N : ModuleCat.{max v u₂} S}
     {M : ModuleCat.{max v u₂} R} (φ : (restrictScalars (algebraMap R S)).obj N ⟶ M) (s : S)
     (n : N) :
     (restrictExtendScalarsAdj t).counit.app M (s • (restrictExtendScalarsAdj t).homEquiv N M φ n) =
       φ (s • n) := by
-  rw [← map_smul]
-  exact congr($(((restrictExtendScalarsAdj t).homEquiv_counit _ _ _).symm.trans
-    (((restrictExtendScalarsAdj t).homEquiv N M).symm_apply_apply φ)) (s • n))
+  rw [← map_smul, ← restrictExtendScalarsAdj_homEquiv_symm_apply, Equiv.symm_apply_apply]
 
 /-- Two elements of `S ⊗[R] M` are equal if the contractions along `t` of all their `S`-multiples
 are equal. -/

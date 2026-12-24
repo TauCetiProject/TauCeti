@@ -108,14 +108,16 @@ the adjunction `Rep.resKerInvariantsAdjunction` for all representations, restric
 ones. -/
 noncomputable def resKerInvariantsAdjunction :
     resFunctor.{w} A φ ⊣ kerInvariantsFunctor A φ hφ :=
+  -- By definition both functors are the lifts of the ambient functors that `fullSubcategory` needs.
   (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).fullSubcategory _ _
 
 /-- The unit of the adjunction views `m : M` as an invariant vector of the inflation of `M`. -/
 theorem coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply (M : SmoothRep.{w} A Q) (m : M.obj) :
     Subtype.val (((resKerInvariantsAdjunction A φ hφ).unit.app M).hom.hom m) = m := by
   have h : ((resKerInvariantsAdjunction A φ hφ).unit.app M).hom =
-      (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).unit.app M.obj :=
-    Adjunction.fullSubcategory_unit_app_hom _ _ _ M
+      (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).unit.app M.obj := by
+    rw [resKerInvariantsAdjunction]
+    exact Adjunction.fullSubcategory_unit_app_hom _ _ _ M
   exact (congrArg (fun f ↦ Subtype.val (f.hom m)) h).trans
     (Rep.coe_resKerInvariantsAdjunction_unit_app_hom_apply (φ : G →* Q) hφ.surjective M.obj m)
 
@@ -124,8 +126,9 @@ theorem resKerInvariantsAdjunction_counit_app_hom_hom_apply (V : SmoothRep.{w} A
     (v : invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)) :
     ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom v = (v : V.obj) := by
   have h : ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom =
-      (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).counit.app V.obj :=
-    Adjunction.fullSubcategory_counit_app_hom _ _ _ V
+      (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).counit.app V.obj := by
+    rw [resKerInvariantsAdjunction]
+    exact Adjunction.fullSubcategory_counit_app_hom _ _ _ V
   exact (congrArg (fun f ↦ f.hom v) h).trans
     (Rep.resKerInvariantsAdjunction_counit_app_hom_apply (φ : G →* Q) hφ.surjective V.obj v)
 
