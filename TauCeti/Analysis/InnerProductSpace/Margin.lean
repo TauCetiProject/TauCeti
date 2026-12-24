@@ -9,13 +9,13 @@ public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
--- Proof-only: compactness of the convex hull of a finite set, the convexity of a closed
--- half-space, the variational inequality of a nearest point of a convex set, and the normalized
+-- Proof-only: a nearest point of the convex hull of a finite set, the convexity of a closed
+-- half-space, the variational inequality of a nearest point of a convex set, the normalized
 -- vector in the unit ball, and the norm of `(‖c‖ ^ 2)⁻¹ • c`.
-import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 
 /-!
@@ -58,10 +58,11 @@ direction has margin `-1`.
   and the margin is positively homogeneous in the direction.
 * `TauCeti.margin_le_inner_of_mem_convexHull`: the margin is at most `⟪w, c⟫` for every point `c`
   of the convex hull of the family.
+* `TauCeti.margin_le_norm_mul_norm_of_mem_convexHull`, `TauCeti.margin_le_infDist_mul_norm`: the
+  margin of `w` is at most `‖c‖ * ‖w‖` for every point `c` of the hull, hence at most `d * ‖w‖`,
+  where `d` is the distance from the origin to the hull.
 * `TauCeti.margin_le_infDist`: a direction in the closed unit ball has margin at most the
   distance from the origin to the convex hull.
-* `TauCeti.exists_mem_convexHull_norm_eq_infDist`: the convex hull has a nearest point to the
-  origin.
 * `TauCeti.margin_inv_norm_smul_eq`: a nearest point `c` of the hull to the origin gives the
   direction `‖c‖⁻¹ • c` of margin `‖c‖`.
 * `TauCeti.eq_inv_norm_smul_of_margin_eq`: if `c` lies in the hull and `0 < ‖c‖`, the only
@@ -169,49 +170,44 @@ theorem margin_le_inner_of_mem_convexHull (a : ι → E) (w : E) {c : E}
     (range_subset_iff.2 (margin_le_inner a w)) ?_ hc
   simpa only [real_inner_comm w] using convex_setOf_le_inner w (margin a w)
 
+/-- The margin of `w` on `a` is at most `‖c‖ * ‖w‖` for every point `c` of the convex hull of the
+family. -/
+theorem margin_le_norm_mul_norm_of_mem_convexHull (a : ι → E) (w : E) {c : E}
+    (hc : c ∈ convexHull ℝ (range a)) : margin a w ≤ ‖c‖ * ‖w‖ :=
+  (margin_le_inner_of_mem_convexHull a w hc).trans <|
+    (real_inner_le_norm w c).trans_eq (mul_comm _ _)
+
+/-- The margin of `w` on `a` is at most `d * ‖w‖`, where `d` is the distance from the origin to the
+convex hull of the family. -/
+theorem margin_le_infDist_mul_norm (a : ι → E) (w : E) :
+    margin a w ≤ infDist 0 (convexHull ℝ (range a)) * ‖w‖ :=
+  let ⟨_, hc, hnorm⟩ := exists_mem_convexHull_norm_eq_infDist a
+  hnorm ▸ margin_le_norm_mul_norm_of_mem_convexHull a w hc
+
 /-- A direction in the closed unit ball has margin at most the norm of each point of the convex
 hull of the family. -/
 theorem margin_le_norm_of_mem_convexHull (a : ι → E) {w : E} (hw : ‖w‖ ≤ 1) {c : E}
     (hc : c ∈ convexHull ℝ (range a)) : margin a w ≤ ‖c‖ :=
-  (margin_le_inner_of_mem_convexHull a w hc).trans <|
-    (real_inner_le_norm w c).trans (mul_le_of_le_one_left (norm_nonneg c) hw)
+  (margin_le_norm_mul_norm_of_mem_convexHull a w hc).trans
+    (mul_le_of_le_one_right (norm_nonneg c) hw)
 
 /-- A direction in the closed unit ball has margin at most the distance from the origin to the
 convex hull of the family. -/
 theorem margin_le_infDist (a : ι → E) {w : E} (hw : ‖w‖ ≤ 1) :
     margin a w ≤ infDist 0 (convexHull ℝ (range a)) :=
-  (le_infDist (range_nonempty a).convexHull).2 fun c hc => by
-    simpa only [dist_zero_left] using margin_le_norm_of_mem_convexHull a hw hc
-
-/-- The convex hull of a nonempty finite family has a point `c` nearest to the origin:
-`‖c‖ = infDist 0 (convexHull ℝ (range a))`. -/
-theorem exists_mem_convexHull_norm_eq_infDist {κ : Type*} [Finite κ] [Nonempty κ] (a : κ → E) :
-    ∃ c ∈ convexHull ℝ (range a), ‖c‖ = infDist 0 (convexHull ℝ (range a)) := by
-  obtain ⟨c, hc, hdist⟩ :=
-    ((finite_range a).isCompact_convexHull (𝕜 := ℝ)).exists_infDist_eq_dist
-      (range_nonempty a).convexHull 0
-  exact ⟨c, hc, by rw [hdist, dist_zero_left]⟩
+  (margin_le_infDist_mul_norm a w).trans (mul_le_of_le_one_right infDist_nonneg hw)
 
 /-- A direction of margin at least `1` has norm at least `‖c‖⁻¹` for every point `c` of the convex
 hull of the family, in the form `1 ≤ ‖c‖ * ‖w‖`. -/
 theorem one_le_norm_mul_norm_of_one_le_margin {a : ι → E} {w : E} (hw : 1 ≤ margin a w) {c : E}
     (hc : c ∈ convexHull ℝ (range a)) : 1 ≤ ‖c‖ * ‖w‖ :=
-  hw.trans <| (margin_le_inner_of_mem_convexHull a w hc).trans <|
-    (real_inner_le_norm w c).trans_eq (mul_comm _ _)
+  hw.trans (margin_le_norm_mul_norm_of_mem_convexHull a w hc)
 
 /-- A direction of margin at least `1` satisfies `1 ≤ d * ‖w‖`, where `d` is the distance from the
 origin to the convex hull of the family. So `d` is positive and `d⁻¹ ≤ ‖w‖`. -/
 theorem one_le_infDist_mul_norm_of_one_le_margin {a : ι → E} {w : E} (hw : 1 ≤ margin a w) :
-    1 ≤ infDist 0 (convexHull ℝ (range a)) * ‖w‖ := by
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  have hw0 : 0 < ‖w‖ := by
-    have := one_le_norm_mul_norm_of_one_le_margin hw
-      (subset_convexHull ℝ (range a) (mem_range_self i))
-    exact pos_of_mul_pos_right (one_pos.trans_le this) (norm_nonneg _)
-  rw [← div_le_iff₀ hw0]
-  refine (le_infDist (range_nonempty a).convexHull).2 fun c hc => ?_
-  rw [dist_zero_left, div_le_iff₀ hw0]
-  exact one_le_norm_mul_norm_of_one_le_margin hw hc
+    1 ≤ infDist 0 (convexHull ℝ (range a)) * ‖w‖ :=
+  hw.trans (margin_le_infDist_mul_norm a w)
 
 /-- If some direction has margin at least `1`, the convex hull of the family lies at a positive
 distance from the origin. -/

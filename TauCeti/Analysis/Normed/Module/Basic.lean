@@ -316,9 +316,11 @@ theorem norm_sqrt_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [Nor
     Real.sqrt_inv, inv_mul_eq_div, Real.div_sqrt]
 
 /-- Rescaling `x` by `(‖x‖ ^ 2)⁻¹` gives a vector of norm `‖x‖⁻¹`. -/
-theorem norm_inv_norm_sq_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : E) :
+@[simp]
+theorem norm_inv_norm_sq_smul {E : Type*} [Norm E] [SMul ℝ E] [NormSMulClass ℝ E] (x : E) :
     ‖(‖x‖ ^ 2)⁻¹ • x‖ = ‖x‖⁻¹ := by
-  rw [norm_smul, norm_inv, norm_pow, norm_norm, sq, ← div_eq_inv_mul, div_self_mul_self']
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg (sq_nonneg _), sq, ← div_eq_inv_mul,
+    div_self_mul_self']
 
 /-- A binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of vectors of norm at most `c` has norm
 at most `2 ^ r * c`. -/
