@@ -514,8 +514,9 @@ theorem blockLetterRep_letterMatrix (n : ℕ) (g : GL (Fin k) W) :
 
 /-- The entry `(α, β)` of `ρ_n(g)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
 theorem letterRep_apply (g : GL (Fin k) W) (α β : Exponent N k n) :
-    T.letterRep n g α β = (T.twistedAction g (monomial β.val 1)).coeff α.val :=
-  (rfl)
+    T.letterRep n g α β = (T.twistedAction g (monomial β.val 1)).coeff α.val := by
+  have := T.neZero
+  rw [← blockLetterRep_letterMatrix, blockLetterRep_apply, twistedAction_apply]
 
 /-- `letterRep n g` is the matrix of the twisted action of `g` on forms of degree `n` in each
 letter. -/
