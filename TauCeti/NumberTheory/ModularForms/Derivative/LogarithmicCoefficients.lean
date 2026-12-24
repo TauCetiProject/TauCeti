@@ -654,7 +654,8 @@ theorem e2ProductCoefficient_def (w : ℕ) (n₀ n : ℤ) (a : ℤ → Coeff ι)
     e2ProductCoefficient w n₀ n a = a n + ∑ m ∈ convolutionIndices w n₀ n,
       (-24 * (σ 1 m : ℂ)) • a (n - (w * m : ℕ)) := (rfl)
 
-/-- A Serre coefficient is the matrix factor applied to its coefficient plus the finite E₂ convolution. -/
+/-- A Serre coefficient is the matrix factor applied to its coefficient
+plus the finite E₂ convolution. -/
 theorem serreCoefficient_def (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ n : ℤ)
     (a : ℤ → Coeff ι) :
     serreCoefficient w A k n₀ n a = (diagonalStep w A k n).mulVec (a n) +
