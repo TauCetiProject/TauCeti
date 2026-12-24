@@ -30,7 +30,9 @@ and `pairOccursAt_succ` in lsernau/grh-lean, `New/Spanning/Unfolding/Climbing.le
 The leading pair of a relation is adapted from `New.IsTopIndex`, `New.exists_isTopIndex` and
 `New.IsTopIndex.ne_zero_or_ne_zero` in `src/New/Spanning/Unfolding/Climbing.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
-lsernau/grh-lean.
+lsernau/grh-lean. `TauCeti.PairOccursInColumnsAt.mul_apply_eq` is adapted from
+`New.PairOccursAt.frameImage_mul_eq` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of the
+same repository at the same commit.
 -/
 
 public section

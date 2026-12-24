@@ -28,9 +28,9 @@ element of `S` has norm-one pairs from the index `0`.
 
 ## References
 
-Adapted from `New.PairOccursAt.frameImage_mul_eq`, `New.mem_besselS_of_pairOccursAt`,
-`New.PairOccursAt.apply_besselFrame_zero`, `New.Filling.normOnePairOccursFrom_zero_of_mem_besselS`
-in `src/New/Spanning/Unfolding/SquareExpansion.lean` of
+Adapted from `New.mem_besselS_of_pairOccursAt` and
+`New.Filling.normOnePairOccursFrom_zero_of_mem_besselS` in
+`src/New/Spanning/Unfolding/SquareExpansion.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit
 `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC), which descends from
 https://github.com/lsernau/grh-lean. There the statements are about rational points of a filling
@@ -71,9 +71,14 @@ theorem mem_besselS_of_forall_pairOccursInColumnsAt
         (besselFrame a) = 0 := by
     rw [ih a ha (lt_trans (Fin.lt_def.1 ha) b.isLt) i fun c hc ↦
       (Fin.lt_def.1 ha).le.trans (hi c hc), h_one a ha]
-  have h_row := (h b).mul_apply_eq (LinearMap.proj i) h_one h_g
-  rw [one_mul, one_mul] at h_row
-  -- `LinearMap.proj i` applied to a column of `(A.submatrix id besselFrame)ᵀ` is an entry of `A`.
+  -- The coordinate form at `i` reads off the entries of row `i`.
+  have h_entry (A : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (a : Fin (ϱ + 1)) :
+      (LinearMap.proj i : (BesselIndex ϱ κ → R) →ₗ[R] R) ((A.submatrix id besselFrame)ᵀ a) =
+        A i (besselFrame a) := by
+    rw [LinearMap.proj_apply, transpose_apply, submatrix_apply, id_eq]
+  have h_row := (h b).mul_apply_eq (LinearMap.proj i)
+    (fun a ha ↦ (h_entry _ a).trans (h_one a ha)) (fun a ha ↦ (h_entry _ a).trans (h_g a ha))
+  rw [h_entry, h_entry, one_mul, one_mul] at h_row
   exact h_row.symm
 
 /-- An element of the Bessel subgroup has a pair with leading coefficients `1` and `1` at every

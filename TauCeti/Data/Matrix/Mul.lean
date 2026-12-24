@@ -138,6 +138,14 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
 * `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
   `K * Fᵀ * (G * J) = c • 1` from `Gᵀ = G`, `K * J = 1`, and `G * F = c • 1`.
+
+## References
+
+`Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one` is adapted from a step of
+`New.Filling.translateByClassReps_mem_besselS` in
+`src/New/Spanning/Unfolding/SquareExpansion.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean.
 -/
 
 public section
