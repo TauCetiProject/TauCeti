@@ -8,7 +8,9 @@ module
 public import TauCeti.GroupTheory.FixedSubgroup.Orbit.Basic
 public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.GroupTheory.TwistedConjClasses
+import TauCeti.Algebra.Group.Conj
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Fixed points in an orbit and fibres of twisted conjugacy classes
@@ -230,43 +232,21 @@ namespace MonoidHom.TwistedConjClasses
 
 variable {G A : Type*} [Group G] [Group A] {σ : G →* G} {τ : A →* A} {κ : A →* G} {g b : G}
 
+open ConjPoint MulAction
+
 section ConjPoint
 
-/-- The type `G` with the action of `G` by conjugation. It is separate from `G`, on which `G`
-acts by multiplication, and from `ConjAct G`, which is the acting group. -/
-private def ConjPoint (G : Type*) : Type _ := G
-
-/-- An element of `G` as a point of the conjugation action. -/
-private def toPoint : G ≃ ConjPoint G := Equiv.refl G
-
-/-- The action of `G` on `ConjPoint G` by conjugation. -/
-private instance : MulAction G (ConjPoint G) :=
-  MulAction.compHom G (MulAut.conj (G := G))
-
-/-- An element acts on a point by conjugation. -/
-private theorem smul_toPoint (x y : G) : x • toPoint y = toPoint (x * y * x⁻¹) := rfl
-
-/-- A homomorphism is equivariant along itself for the actions by conjugation. -/
-private def pointMap {G' : Type*} [Group G'] (f : G →* G') : ConjPoint G →ₑ[f] ConjPoint G' where
-  toFun p := toPoint (f (toPoint.symm p))
-  map_smul' x p := by
-    obtain ⟨y, rfl⟩ := toPoint.surjective p
-    simp only [smul_toPoint, Equiv.symm_apply_apply, map_mul, map_inv]
-
-/-- The value of `pointMap f` at an element. -/
-private theorem pointMap_toPoint {G' : Type*} [Group G'] (f : G →* G') (x : G) :
-    pointMap f (toPoint x) = toPoint (f x) := rfl
-
-/-- A point fixed by `σ` is fixed by `pointMap σ`. -/
-private theorem pointMap_toPoint_of_map_eq (hg : σ g = g) : pointMap σ (toPoint g) = toPoint g := by
-  rw [pointMap_toPoint, hg]
+/-- A point fixed by `σ` is fixed by `σ.conjPointMap`. -/
+private theorem pointMap_toPoint_of_map_eq (hg : σ g = g) :
+    σ.conjPointMap (toPoint g) = toPoint g := by
+  rw [conjPointMap_toPoint, hg]
 
 /-- The twisted centralizer of `b` consists of the points fixed by `x ↦ b * σ x * b⁻¹`. -/
 private theorem mem_fixedSubgroup_iff_toPoint_mem (x : G) :
     x ∈ fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ) ↔
-      toPoint x ∈ ((pointMap σ).innerTwist b).fixedPoints := by
+      toPoint x ∈ ((σ.conjPointMap).innerTwist b).fixedPoints := by
   rw [mem_fixedSubgroup_conj_comp_iff, MulActionHom.mem_fixedPoints,
-    MulActionHom.innerTwist_apply, pointMap_toPoint, smul_toPoint, toPoint.apply_eq_iff_eq]
+    MulActionHom.innerTwist_apply, conjPointMap_toPoint, smul_toPoint, toPoint.apply_eq_iff_eq]
 
 /-- The conjugacy classes of the twisted centralizer of `b` are its orbits on the points fixed by
 `x ↦ b * σ x * b⁻¹`. -/
@@ -274,30 +254,29 @@ private def conjClassesEquivOrbits (σ : G →* G) (g b : G) :
     {q : ConjClasses (fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ)) //
       ConjClasses.map (Subgroup.subtype _) q = ConjClasses.mk g} ≃
     {q : orbitRel.Quotient (fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ))
-        ((pointMap σ).innerTwist b).fixedPoints //
+        ((σ.conjPointMap).innerTwist b).fixedPoints //
       SubMulAction.orbitRelQuotientMap _ q = Quotient.mk (orbitRel G (ConjPoint G)) (toPoint g)} :=
-  -- The action on `ConjPoint` and the action of `ConjAct` are both `x * y * x⁻¹` by definition, so
-  -- `ConjAct.mem_orbit_conjAct` describes the orbits of the subgroup and those of `G`.
   Equiv.subtypeEquiv
-    (Quotient.congr (toPoint.subtypeEquiv mem_fixedSubgroup_iff_toPoint_mem) fun x y ↦
-      ConjAct.mem_orbit_conjAct.symm.trans <| exists_congr fun _ ↦
-        (toPoint.subtypeEquiv mem_fixedSubgroup_iff_toPoint_mem).injective.eq_iff.symm)
+    (Quotient.congr (toPoint.subtypeEquiv mem_fixedSubgroup_iff_toPoint_mem) fun x y ↦ by
+      rw [orbitRel_apply, mem_orbit_iff]
+      refine (isConj_comm.trans isConj_iff).trans (exists_congr fun c ↦ ?_)
+      simp only [Subtype.ext_iff, SubMulAction.val_smul, Subgroup.smul_def,
+        Equiv.subtypeEquiv_apply, Subgroup.coe_mul, InvMemClass.coe_inv, smul_toPoint,
+        toPoint.apply_eq_iff_eq])
     fun q ↦ by
       induction q using Quotient.inductionOn with | h x =>
-      -- `change` evaluates `ConjClasses.map` and `Quotient.congr` on the representative `x`. Both
-      -- hold by definition. The representative is a `Quotient.mk` and not syntactically a
-      -- `ConjClasses.mk`, so the evaluation lemmas do not match it.
-      change ConjClasses.mk x.val = _ ↔ SubMulAction.orbitRelQuotientMap _ (Quotient.mk _
-        ⟨toPoint x.val, (mem_fixedSubgroup_iff_toPoint_mem _).mp x.property⟩) = _
-      rw [SubMulAction.orbitRelQuotientMap_mk, Quotient.eq, ConjClasses.mk_eq_mk_iff_isConj]
-      exact ConjAct.mem_orbit_conjAct.symm
+      refine Iff.trans ?_ (iff_of_eq (congrArg (fun z ↦ SubMulAction.orbitRelQuotientMap _ z =
+        Quotient.mk (orbitRel G (ConjPoint G)) (toPoint g)) (Quotient.congr_mk _ _ x))).symm
+      rw [SubMulAction.orbitRelQuotientMap_mk, Quotient.eq, ConjClasses.quotient_mk_eq_mk,
+        ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj]
+      exact orbitRel_toPoint_iff.symm
 
 /-- The value of `conjClassesEquivOrbits` on the class of `x` is the orbit of the point `x`. -/
 private theorem conjClassesEquivOrbits_mk {x : fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ)}
     (h : ConjClasses.map (Subgroup.subtype _) (ConjClasses.mk x) = ConjClasses.mk g) :
     (conjClassesEquivOrbits σ g b ⟨ConjClasses.mk x, h⟩).val =
       Quotient.mk (orbitRel (fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ))
-        ((pointMap σ).innerTwist b).fixedPoints)
+        ((σ.conjPointMap).innerTwist b).fixedPoints)
         ⟨toPoint x, (mem_fixedSubgroup_iff_toPoint_mem _).mp x.property⟩ :=
   rfl
 
@@ -307,7 +286,7 @@ private theorem orbitRelQuotientMap_mk_toPoint
     (h : ConjClasses.map (Subgroup.subtype _) (ConjClasses.mk x) = ConjClasses.mk g) :
     SubMulAction.orbitRelQuotientMap _
         (Quotient.mk (orbitRel (fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ))
-        ((pointMap σ).innerTwist b).fixedPoints)
+        ((σ.conjPointMap).innerTwist b).fixedPoints)
         ⟨toPoint x, (mem_fixedSubgroup_iff_toPoint_mem _).mp x.property⟩) =
       Quotient.mk (orbitRel G (ConjPoint G)) (toPoint g) :=
   conjClassesEquivOrbits_mk h ▸ (conjClassesEquivOrbits σ g b ⟨ConjClasses.mk x, h⟩).property
@@ -323,8 +302,8 @@ noncomputable def conjClassesFiberEquiv (hg : σ g = g) (hκ : κ.comp τ = σ.c
       ConjClasses.map (Subgroup.subtype _) q = ConjClasses.mk g} ≃
     {c : τ.TwistedConjClasses // map κ hκ c = mk σ b} :=
   (conjClassesEquivOrbits σ g b).trans <|
-    MulActionHom.fixedPointsFiberEquiv (φ := pointMap σ) (pointMap_toPoint_of_map_eq hg) hκ hinj
-      (hrange.trans (stabilizer_comap_conj_eq_centralizer_singleton g).symm) b
+    MulActionHom.fixedPointsFiberEquiv (φ := σ.conjPointMap) (pointMap_toPoint_of_map_eq hg) hκ hinj
+      (hrange.trans (stabilizer_toPoint g).symm) b
 
 variable (hg : σ g = g) (hκ : κ.comp τ = σ.comp κ) (hinj : Function.Injective κ)
   (hrange : κ.range = Subgroup.centralizer {g})
@@ -340,9 +319,9 @@ theorem coe_conjClassesFiberEquiv_mk {y : G} (hx : (x : G) = y * g * y⁻¹) {t 
   rw [conjClassesFiberEquiv, Equiv.trans_apply,
     show conjClassesEquivOrbits σ g b ⟨ConjClasses.mk x, h⟩ =
         ⟨_, orbitRelQuotientMap_mk_toPoint h⟩ from Subtype.ext (conjClassesEquivOrbits_mk h)]
-  exact MulActionHom.coe_fixedPointsFiberEquiv_mk (φ := pointMap σ)
+  exact MulActionHom.coe_fixedPointsFiberEquiv_mk (φ := σ.conjPointMap)
     (pointMap_toPoint_of_map_eq hg) hκ hinj
-    (hrange.trans (stabilizer_comap_conj_eq_centralizer_singleton g).symm)
+    (hrange.trans (stabilizer_toPoint g).symm)
     (p := ⟨toPoint x, (mem_fixedSubgroup_iff_toPoint_mem _).mp x.property⟩)
     ((congrArg toPoint hx).trans (smul_toPoint y g).symm) ht (orbitRelQuotientMap_mk_toPoint h)
 
@@ -385,15 +364,16 @@ theorem map_conjClassesFiberEquiv_mk {G' A' : Type*} [Group G'] [Group A'] {σ' 
         ⟨_, orbitRelQuotientMap_mk_toPoint h⟩ from Subtype.ext (conjClassesEquivOrbits_mk h),
     show conjClassesEquivOrbits σ' g' b' ⟨ConjClasses.mk x', h'⟩ =
         ⟨_, orbitRelQuotientMap_mk_toPoint h'⟩ from Subtype.ext (conjClassesEquivOrbits_mk h')]
-  exact MulActionHom.map_fixedPointsFiberEquiv_mk (φ := pointMap σ) (φ' := pointMap σ')
+  exact MulActionHom.map_fixedPointsFiberEquiv_mk (φ := σ.conjPointMap) (φ' := σ'.conjPointMap)
     (pointMap_toPoint_of_map_eq hg) hκ hinj
-    (hrange.trans (stabilizer_comap_conj_eq_centralizer_singleton g).symm)
+    (hrange.trans (stabilizer_toPoint g).symm)
     (p := ⟨toPoint x, (mem_fixedSubgroup_iff_toPoint_mem _).mp x.property⟩)
     (pointMap_toPoint_of_map_eq hg') hκ' hinj'
-    (hrange'.trans (stabilizer_comap_conj_eq_centralizer_singleton g').symm)
-    hf hf' hfκ (pointMap f) ((pointMap_toPoint f g).trans (congrArg toPoint hfg)) hb
+    (hrange'.trans (stabilizer_toPoint g').symm)
+    hf hf' hfκ (f.conjPointMap) ((f.conjPointMap_toPoint g).trans (congrArg toPoint hfg)) hb
     (p' := ⟨toPoint x', (mem_fixedSubgroup_iff_toPoint_mem _).mp x'.property⟩)
-    ((congrArg toPoint hx').trans (smul_toPoint z (f x)).symm)
+    (((congrArg toPoint hx').trans (smul_toPoint z (f x)).symm).trans
+      (congrArg (z • ·) (f.conjPointMap_toPoint x).symm))
     (orbitRelQuotientMap_mk_toPoint h) (orbitRelQuotientMap_mk_toPoint h')
 
 end MonoidHom.TwistedConjClasses
