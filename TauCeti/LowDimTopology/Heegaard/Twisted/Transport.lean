@@ -203,6 +203,14 @@ theorem twistedRingEquiv_apply (a : MonoidAlgebra (ZMod 2) (Multiplicative H.per
     T.twistedRingEquiv hT a = T.twistedRingHom a :=
   (rfl)
 
+/-- The inverse of the identification of the group rings sends the monomial `t^{T(P)}` back to
+`t^P`. -/
+@[simp]
+theorem twistedRingEquiv_symm_single (P : H.periodicDomains) (a : ZMod 2) :
+    (T.twistedRingEquiv hT).symm (single (Multiplicative.ofAdd (T.periodicDomainsHom P)) a) =
+      single (Multiplicative.ofAdd P) a := by
+  rw [RingEquiv.symm_apply_eq, twistedRingEquiv_apply, twistedRingHom_single]
+
 /-- The identification of the group rings and its inverse form a pair of inverse ring maps, so that
 the twisted complexes can be compared by semilinear equivalences along it. -/
 instance :

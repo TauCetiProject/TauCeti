@@ -199,22 +199,24 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_twisted_leftFingerMove
     (H.reverseBeta.fingerMoveTipGenerators hP k)
   have : IsStrictOrder _ ((φ 1).symm ⁻¹'o s) :=
     (RelIso.preimage (φ 1).symm s).toRelEmbedding.isStrictOrder
-  refine bijective_blockEliminationPivot_twistedHatDifferential
-    (((φ 1).symm.trans (H.reverseBeta.fingerMoveTipEquiv hP 1 0)).trans (φ 0))
-    (s := (φ 1).symm ⁻¹'o s) (fun k => ?_) (fun k k' hkk' h => ?_)
+  let J := ((φ 1).symm.trans (H.reverseBeta.fingerMoveTipEquiv hP 1 0)).trans (φ 0)
   -- The domains counted between images of generators are those of the reversed diagram.
+  have hJ (g g' : H.reverseBeta.fingerMoveTipGenerators hP 1) :
+      (H.leftFingerMove hP).hatDomains (H.fingerMoveEuler P χ e) (φ 1 g) (J (φ 1 g')) =
+        (H.reverseBeta.fingerMove hP).hatDomains (H.fingerMoveEuler P χ e) g
+          (H.reverseBeta.fingerMoveTipEquiv hP 1 0 g') := by
+    rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.image_apply_coe,
+      Equiv.image_apply_coe, hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv]
+  refine bijective_blockEliminationPivot_twistedHatDifferential J (s := (φ 1).symm ⁻¹'o s)
+    (fun k => ?_) (fun k k' hkk' h => ?_)
   · obtain ⟨g, rfl⟩ := (φ 1).surjective k
     refine ⟨Pi.single (Sum.inr 1) 1, ?_⟩
-    rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.image_apply_coe,
-      Equiv.image_apply_coe, hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv,
-      ← fingerMoveEuler_reverseBeta]
+    rw [hJ, ← fingerMoveEuler_reverseBeta]
     exact hW'.hatDomains_fingerMoveTipEquiv χ e g
   · obtain ⟨g, rfl⟩ := (φ 1).surjective k
     obtain ⟨g', rfl⟩ := (φ 1).surjective k'
-    rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.image_apply_coe,
-      Equiv.image_apply_coe, hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv] at h
-    change s ((φ 1).symm (φ 1 g)) ((φ 1).symm (φ 1 g'))
-    rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+    rw [hJ] at h
+    rw [Order.Preimage, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
     exact hs _ g g' (fun h => hkk' (by rw [h])) h
 
 /-- **Cancelling the new generators of a finger move across a `β`-arc having the finger on its left,
