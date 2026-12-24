@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.SimpleZero
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Cuspidal
 public import TauCeti.RepresentationTheory.Level.Algebra
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Data.Finsupp.Single
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Powers
@@ -16,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LevelCut.Cuspidal
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LevelCut.Trace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Auxiliary
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Parahoric
 
 /-!
@@ -111,14 +113,12 @@ private theorem hasSimpleZero_of_convIndicator_ne_zero {hv : v.conjPlace ≠ v}
     (S := DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal (Pi.mulSingle i π))
       (lineParahoric (v.adicCompletionIntegers E) (v.adicCompletion E) i : Set (GL ι _))
       (lineParahoric (v.adicCompletionIntegers E) (v.adicCompletion E) i)) (fun x hx ↦ by
-    rw [Finset.mem_coe, MonoidAlgebra.coeff_sum] at hx
-    obtain ⟨c, -, hc⟩ := Finset.mem_biUnion.1 (Finsupp.support_finsetSum hx)
-    rw [coeff_single] at hc
-    rw [Finset.mem_singleton.1 (Finsupp.support_single_subset hc)]
+    simp only [Finset.mem_coe, MonoidAlgebra.coeff_sum, coeff_single] at hx
+    obtain ⟨c, -, rfl⟩ :=
+      Finset.mem_image.1 (Finsupp.support_finsetSum_single_subset _ r (fun _ ↦ (1 : ℂ)) hx)
     exact hr c) m hx
   refine hasSimpleZero_of_mem_doubleCoset_pow_lineParahoric (i := i) (π := π)
-    ((IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 hϖ ▸
-      Ideal.mem_span_singleton_self ϖ) hπ hm ?_
+    hϖ.mem_maximalIdeal hπ hm ?_
   rw [← hxj]
   exact DoubleCoset.mul_mem_doubleCoset_pow_of_mem_right hm hx' hj
 

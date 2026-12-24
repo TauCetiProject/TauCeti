@@ -484,9 +484,8 @@ noncomputable def _root_.Subrepresentation.infInvariantsEquiv {H : Type*} [Group
     (S : Subrepresentation ρ) (φ : H →* G) :
     ↥(S.toSubmodule ⊓ invariants (ρ.comp φ)) ≃ₗ[k] invariants (S.toRepresentation.comp φ) :=
   have h : Representation.subrepresentation (ρ.comp φ) S.toSubmodule
-      (fun h _ hv ↦ S.apply_mem_toSubmodule (φ h) hv) = S.toRepresentation.comp φ := by
-    ext h x
-    simp
+      (fun h _ hv ↦ S.apply_mem_toSubmodule (φ h) hv) = S.toRepresentation.comp φ :=
+    (S.res φ).toRepresentation_eq_subrepresentation.symm.trans (S.toRepresentation_res φ)
   (LinearEquiv.ofEq _ _ (inf_comm _ _)).trans <|
     (subrepresentationInvariantsEquiv (ρ.comp φ) (W := S.toSubmodule) _).symm.trans <|
       LinearEquiv.ofEq _ _ (congrArg invariants h)
