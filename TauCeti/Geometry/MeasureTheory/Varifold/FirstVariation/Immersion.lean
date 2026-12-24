@@ -79,7 +79,9 @@ theorem normDet_mul_tangentialDivergence_eq_trace_fderiv {Y : U → U} (hψ : Co
         ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp]
     rw [← map_add, ← h₁, tangentialDivergence_def, ← hLP, TauCeti.traceCLM_apply]
     -- The trace of `A ∘ (L ∘ DX)` over `E` is that of `(L ∘ DX) ∘ A` over `U`.
-    exact LinearMap.trace_comp_comm' (A : U →ₗ[ℝ] E) (L ∘L fderiv ℝ X (ψ t) : E →ₗ[ℝ] U) |>.symm
+    rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.toLinearMap_comp,
+      LinearMap.trace_comp_comm', ← ContinuousLinearMap.toLinearMap_comp,
+      ContinuousLinearMap.comp_assoc]
   have hw : HasFDerivAt (fun s ↦ (fderiv ℝ ψ s).toLinearMap.normDet)
       ((A.toLinearMap.normDet • (TauCeti.traceCLM ℝ U).comp
         (ContinuousLinearMap.compL ℝ U E U L)).comp B) t :=

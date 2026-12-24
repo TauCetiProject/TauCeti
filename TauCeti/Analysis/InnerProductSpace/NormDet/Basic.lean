@@ -248,8 +248,9 @@ omit [FiniteDimensional ℝ V] in
 /-- The norm determinant is the square root of the Gram determinant `det (B† B)`. -/
 theorem ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self [CompleteSpace V]
     (B : U →L[ℝ] V) : B.toLinearMap.normDet = √(B.adjoint ∘L B).det := by
-  rw [← B.normDet_sq]
-  exact (Real.sqrt_sq B.toLinearMap.normDet_nonneg).symm
+  have hsq := B.normDet_sq
+  simp only [RCLike.ofReal_real_eq_id, _root_.id] at hsq
+  rw [← hsq, Real.sqrt_sq B.toLinearMap.normDet_nonneg]
 
 omit [FiniteDimensional ℝ U] in
 /-- The coarea Jacobian `A ↦ A.adjoint.normDet` of a continuous linear map `U →L[ℝ] V` depends

@@ -108,8 +108,8 @@ theorem hasFDerivAt_normDet {A : U →L[ℝ] V} {L : V →L[ℝ] U} (hL : L ∘L
     (hasFDerivAt_id A).clm_adjoint.clm_comp (hasFDerivAt_id A)
   have hdet := HasFDerivAt.comp (f := fun B : U →L[ℝ] V ↦ B.adjoint ∘L B) A
     (hasFDerivAt_det_of_comp_eq_one hinv) hQ
-  have hsq : LinearMap.det (A.adjoint ∘L A).toLinearMap = A.toLinearMap.normDet ^ 2 :=
-    A.normDet_sq.symm
+  have hsq : LinearMap.det (A.adjoint ∘L A).toLinearMap = A.toLinearMap.normDet ^ 2 := by
+    simpa only [RCLike.ofReal_real_eq_id, _root_.id] using A.normDet_sq.symm
   have hd := hdet.sqrt (by
     rw [Function.comp_apply, hsq]
     exact pow_ne_zero 2 hne)
