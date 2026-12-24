@@ -155,7 +155,7 @@ attribute [local instance] Comodule.dual in
 finite-dimensional comodule over a Hopf algebra with injective antipode over a field, and `θ` an
 injective coalgebra endomorphism. The vectors of `M` killed by every functional of a subcomodule
 `W` of the contravariant dual of `M` form a subcomodule of `M`. -/
-theorem exists_forall_mem_iff_forall_mem_contravariantDual_apply_eq_zero
+private theorem exists_forall_mem_iff_forall_mem_contravariantDual_apply_eq_zero
     (hS : Function.Injective (HopfAlgebra.antipode k : H → H)) (hθ : Function.Injective θ)
     (W : letI : Comodule k H (Module.Dual k M) := Comodule.contravariantDual M θ
       Subcomodule k H (Module.Dual k M)) :
