@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.Evaluation
-public import TauCeti.NumberTheory.Transcendental.Yu.AnalyticBound
+public import TauCeti.NumberTheory.Padics.Exp.Disc
+public import TauCeti.NumberTheory.Transcendental.Baker.Delta
 import TauCeti.NumberTheory.Height.FiniteOrder
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 

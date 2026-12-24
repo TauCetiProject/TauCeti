@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Transcendental.Yu.Refinement
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Ultrametric
 import TauCeti.NumberTheory.Height.FiniteOrder
+import TauCeti.NumberTheory.Transcendental.Yu.AnalyticBound
 
 /-!
 # Yu's inductive step: the vanishing at `s / k` and the next stage
