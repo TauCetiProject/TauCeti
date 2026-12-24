@@ -32,8 +32,8 @@ Over a ring of characteristic two, a Laurent polynomial fixed by inversion evalu
 its constant term (`LaurentPolynomial.eval₂_one_eq_coeff_zero_of_invert_eq_self`).
 
 Two facts about the projective line: a polynomial in `T` that equals a polynomial in `T⁻¹` is
-constant (`LaurentPolynomial.eq_C_of_toLaurent_eq_invert`, `H⁰(ℙ¹, 𝒪) = k`), and every Laurent
-polynomial is the sum of a polynomial in `T` and a polynomial in `T⁻¹`
+constant (`LaurentPolynomial.exists_eq_C_of_toLaurent_eq_invert`, `H⁰(ℙ¹, 𝒪) = k`), and
+every Laurent polynomial is the sum of a polynomial in `T` and a polynomial in `T⁻¹`
 (`LaurentPolynomial.surjective_toLaurent_add_invert`, `H¹(ℙ¹, 𝒪) = 0`).
 
 Finally, a family of symmetric Laurent polynomials whose coefficients are read off a nested power
@@ -125,7 +125,7 @@ theorem toLaurent_trunc_sub_invert_of_invert_eq_neg {p : R[T;T⁻¹]} (hp : inve
 
 /-- `H⁰(ℙ¹, 𝒪) = k`: if `P(T) = Q(T⁻¹)` as Laurent polynomials over the commutative semiring `k`,
 then `P` and `Q` are the same constant. -/
-theorem eq_C_of_toLaurent_eq_invert {k : Type*} [CommSemiring k] (P Q : k[X])
+theorem exists_eq_C_of_toLaurent_eq_invert {k : Type*} [CommSemiring k] (P Q : k[X])
     (hPQ : P.toLaurent = invert Q.toLaurent) :
     ∃ c : k, P = Polynomial.C c ∧ Q = Polynomial.C c := by
   -- `trunc` cuts off the negative powers of `T`: it returns `P` on the left side, and of the right

@@ -93,7 +93,7 @@ theorem isTiltTheory_of_isTiltAcyclic
     c.precomp_whiskerRight_ι_surjective_tiltTensorCoeff I M
       (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I))
   exists_notMem_forall_map_eq_zero c I x hx m hm hIm :=
-    c.exists_notMem_of_tiltQuotientMap_eq_zero M I m hm hIm x
+    c.exists_notMem_forall_map_eq_zero_of_tiltQuotientMap_eq_zero M I m hm hIm x
       (c.map_tiltQuotientMap_eq_zero_of_forall_mem_killingMaps I M
         (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I)) x hx)
 

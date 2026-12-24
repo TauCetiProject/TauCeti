@@ -11,7 +11,7 @@ import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.RingTheory.Perfect.Colimit
 import TauCeti.RingTheory.TensorProduct.Maps
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.RingTheory.Perfect.PerfectClosure
 import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.Tactic.Algebraize
 import Mathlib.Tactic.LinearCombination
@@ -24,7 +24,7 @@ projective line over `B` has the two affine charts of the closed subscheme `f V 
 their coordinate rings gives perfect `B`-algebras `B₁`, in which `g ∣ f`, and `B₂`, in which
 `f ∣ g`, glued along a perfected Laurent chart `B₀`. Because `H⁰(ℙ¹, 𝒪) = B` and
 `H¹(ℙ¹, 𝒪) = 0` already at the level of Laurent polynomials
-(`LaurentPolynomial.eq_C_of_toLaurent_eq_invert` and
+(`LaurentPolynomial.exists_eq_C_of_toLaurent_eq_invert` and
 `LaurentPolynomial.surjective_toLaurent_add_invert`), the sequence `B → B₁ × B₂ → B₀ → 0` is
 exact. Its first map stays injective after tensoring with any perfect `S`-algebra, which is
 checked on points in fields. The almost descent argument uses these charts
@@ -121,31 +121,33 @@ private theorem exists_perfection_quotient (B : Type u) [CommRing B] [Algebra S 
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
     exact ⟨n, r, hq⟩
 
-/-- Let S be perfect with p = 0 and i a map from a perfect S-algebra B to an S-algebra A. Suppose
-that for every field k and every map a : B → k some injective map η from k to a perfect S-algebra
-makes η ∘ a factor through i. Then i is injective after tensoring with any perfect S-algebra. -/
+/-- Let p = 0 in S and i a map from a perfect S-algebra B to an S-algebra A. Suppose that every
+map a : B → k to a perfect field k of characteristic p factors through i. Then i is injective
+after tensoring with any perfect S-algebra. -/
 private theorem injective_rTensor_of_field_maps_factor [PerfectRing S p]
     (B : PerfectAlgCat p S) {A : Type u} [CommRing A] [Algebra S A] (i : B.obj →ₐ[S] A)
-    (h_factor : ∀ (k : Type u) [Field k] [Algebra S k] (a : B.obj →ₐ[S] k),
-      ∃ (K : PerfectAlgCat p S) (η : k →ₐ[S] K.obj) (ψ : A →ₐ[S] K.obj),
-        Injective η ∧ ψ.comp i = η.comp a)
+    (h_factor : ∀ (k : Type u) [Field k] [CharP k p] [PerfectRing k p] [Algebra S k]
+      (a : B.obj →ₐ[S] k), ∃ ψ : A →ₐ[S] k, ψ.comp i = a)
     (D : PerfectAlgCat p S) : Injective (i.toLinearMap.rTensor D.obj) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  -- `B ⊗ D` is perfect, so reduced; it suffices that `x` lies in every prime `J`.
+  -- `B ⊗ D` is perfect, so reduced: perfect fields detect its elements.
   have : IsReduced (B.obj ⊗[S] D.obj) :=
     (PerfectAlgCat.isPerfectFpAlgebra_tensorProduct hp B D).isReduced
-  refine IsNilpotent.eq_zero (nilpotent_iff_mem_prime.2 fun J _ ↦ ?_)
-  let φ := IsScalarTower.toAlgHom S (B.obj ⊗[S] D.obj) J.ResidueField
-  obtain ⟨K, η, ψ, h_inj, hψ⟩ := h_factor _ (φ.comp includeLeft)
-  -- `η ∘ φ` factors through `A ⊗ D`, so it kills `x`.
-  have factor (u : B.obj ⊗[S] D.obj) : η (φ u) =
-      productMap ψ (η.comp (φ.comp includeRight)) (i.toLinearMap.rTensor D.obj u) := by
+  refine eq_zero_of_forall_map_perfectField_eq_zero p (natCast_eq_zero_of_algebra hp _)
+    fun K _ _ _ φ ↦ ?_
+  -- `K` is an `S`-algebra through `φ`
+  algebraize [φ.comp (algebraMap S (B.obj ⊗[S] D.obj))]
+  let φ' : B.obj ⊗[S] D.obj →ₐ[S] K := { toRingHom := φ, commutes' := fun _ ↦ rfl }
+  obtain ⟨ψ, hψ⟩ := h_factor K (φ'.comp includeLeft)
+  -- `φ` factors through `A ⊗ D`, so it kills `x`.
+  have factor (u : B.obj ⊗[S] D.obj) :
+      φ' u = productMap ψ (φ'.comp includeRight) (i.toLinearMap.rTensor D.obj u) := by
     induction u with
     | tmul b d =>
-      have hb : ψ (i b) = η (φ (b ⊗ₜ 1)) := AlgHom.congr_fun hψ b
+      have hb : ψ (i b) = φ' (b ⊗ₜ 1) := AlgHom.congr_fun hψ b
       simp [hb, ← map_mul]
     | add u v hu hv => simp [hu, hv]
-  simpa [φ] using show φ x = 0 from h_inj (by simp [factor, hx])
+  exact (factor x).trans (by simp [hx])
 
 end CharPBase
 
@@ -163,24 +165,13 @@ private theorem exists_C_of_toLaurent_sub_invert_eq {R : Type u} [CommRing R] (f
     (h_eq : P.toLaurent - invert Q.toLaurent =
       (C f - C g * X).toLaurent * (U.toLaurent + invert V.toLaurent * T (-1))) :
     ∃ c : R, P - (C f - C g * X) * U = C c ∧ Q - (C g - C f * X) * V = C c := by
-  refine eq_C_of_toLaurent_eq_invert _ _ ?_
+  refine exists_eq_C_of_toLaurent_eq_invert _ _ ?_
   calc (P - (C f - C g * X) * U).toLaurent
       = P.toLaurent - (C f - C g * X).toLaurent * U.toLaurent := by rw [map_sub, map_mul]
     _ = invert Q.toLaurent - invert (C g - C f * X).toLaurent * invert V.toLaurent := by
         rw [invert_toLaurent_C_sub_C_mul_X]
         linear_combination h_eq
     _ = invert (Q - (C g - C f * X) * V).toLaurent := by simp only [map_sub, map_mul]
-
-/-- If p = 0 in S, every S-algebra k that is a field maps injectively to a perfect S-algebra. -/
-private theorem exists_injective_algHom_perfect (hp : (p : S) = 0) (k : Type u)
-    [Field k] [Algebra S k] :
-    ∃ (K : PerfectAlgCat p S) (η : k →ₐ[S] K.obj), Injective η := by
-  have : CharP k p := (charP_iff_prime_eq_zero Fact.out).2 (natCast_eq_zero_of_algebra hp k)
-  algebraize [(PerfectClosure.of k p).comp (algebraMap S k)]
-  exact ⟨⟨.of S (PerfectClosure k p), CommAlgCat.isPerfectFpAlgebra_iff.2
-      ⟨inferInstance, natCast_eq_zero_of_algebra hp _⟩⟩,
-    { toRingHom := PerfectClosure.of k p, commutes' := fun _ ↦ rfl },
-    (PerfectClosure.of k p).injective⟩
 
 omit [Fact p.Prime] in
 /-- On a perfect algebra `A`, the map `x ↦ x ^ p ^ n` is bijective for every `n`. -/
@@ -253,10 +244,10 @@ private theorem exists_eq_of_blowup_glue_eq {B B₁ B₂ B₀ : PerfectAlgCat p 
   exact ⟨r, (bijective_pow_prime_pow B₁ _).injective hy,
     (bijective_pow_prime_pow B₂ _).injective hz⟩
 
+omit [Fact p.Prime] in
 /-- Let p = 0 in S. Suppose maps from B[X] to perfect S-algebras that kill f - g X factor through
 E₁ : B[X] → B₁, and those that kill g - f X factor through E₂ : B[X] → B₂. Then every point
-a : B → k of B in a field becomes, after some injective map η from k to a perfect S-algebra, a
-point that factors through B → B₁ × B₂. -/
+a : B → k of B in a perfect field of characteristic p factors through B → B₁ × B₂. -/
 private theorem exists_factor_through_blowup_charts (hp : (p : S) = 0) {B B₁ B₂ : PerfectAlgCat p S}
     (f g : B.obj)
     (E₁ : B.obj[X] →ₐ[S] B₁.obj) (E₂ : B.obj[X] →ₐ[S] B₂.obj)
@@ -264,18 +255,16 @@ private theorem exists_factor_through_blowup_charts (hp : (p : S) = 0) {B B₁ B
       ∃ ψ : B₁.obj →ₐ[S] K.obj, ψ.comp E₁ = φ)
     (h_lift₂ : ∀ {K : PerfectAlgCat p S} (φ : B.obj[X] →ₐ[S] K.obj), φ (C g - C f * X) = 0 →
       ∃ ψ : B₂.obj →ₐ[S] K.obj, ψ.comp E₂ = φ)
-    (k : Type u) [Field k] [Algebra S k] (a : B.obj →ₐ[S] k) :
-    ∃ (K : PerfectAlgCat p S) (η : k →ₐ[S] K.obj) (ψ : (B₁.obj × B₂.obj) →ₐ[S] K.obj),
-      Injective η ∧ ψ.comp ((E₁.comp CAlgHom).prod (E₂.comp CAlgHom)) = η.comp a := by
-  obtain ⟨K, η, hη⟩ := exists_injective_algHom_perfect hp k
-  -- In `k` either `g ∣ f` or `f ∣ g`, so the point `η ∘ a` of `B` lifts to a chart.
+    (k : Type u) [Field k] [PerfectRing k p] [Algebra S k] (a : B.obj →ₐ[S] k) :
+    ∃ ψ : (B₁.obj × B₂.obj) →ₐ[S] k, ψ.comp ((E₁.comp CAlgHom).prod (E₂.comp CAlgHom)) = a := by
+  let K : PerfectAlgCat p S := ⟨.of S k, (CommAlgCat.isPerfectFpAlgebra_iff (S := .of S k)).2
+    ⟨inferInstance, natCast_eq_zero_of_algebra hp _⟩⟩
+  -- In `k` either `g ∣ f` or `f ∣ g`, so the point `a` of `B` lifts to a chart.
   obtain ⟨w, hw | hw⟩ := PreValuationRing.cond (a g) (a f)
-  · obtain ⟨ψ, hψ⟩ := h_lift₁ (η.comp (aevalTower a w)) (by simp [← hw])
-    exact ⟨K, η, ψ.comp (.fst S _ _), hη,
-      AlgHom.ext fun b ↦ by simpa using AlgHom.congr_fun hψ (C b)⟩
-  · obtain ⟨ψ, hψ⟩ := h_lift₂ (η.comp (aevalTower a w)) (by simp [← hw])
-    exact ⟨K, η, ψ.comp (.snd S _ _), hη,
-      AlgHom.ext fun b ↦ by simpa using AlgHom.congr_fun hψ (C b)⟩
+  · obtain ⟨ψ, hψ⟩ := h_lift₁ (K := K) (aevalTower a w) (by simp [← hw])
+    exact ⟨ψ.comp (.fst S _ _), AlgHom.ext fun b ↦ by simpa using AlgHom.congr_fun hψ (C b)⟩
+  · obtain ⟨ψ, hψ⟩ := h_lift₂ (K := K) (aevalTower a w) (by simp [← hw])
+    exact ⟨ψ.comp (.snd S _ _), AlgHom.ext fun b ↦ by simpa using AlgHom.congr_fun hψ (C b)⟩
 
 /-- The two affine charts of `f V = g U` in the projective line over `B`, perfected.
 For `S` perfect with `p = 0` and `f, g` in a perfect `S`-algebra `B`, there are perfect
@@ -308,7 +297,7 @@ theorem exists_perfect_blowup_charts (hp : (p : S) = 0) [PerfectRing S p] (B : P
     surjective_blowup_difference hp E₁ E₂ E₀ j₁ j₂ hj₁ hj₂ root₀,
     fun ⟨y, z⟩ ↦ ⟨fun hyz ↦ ?_, fun ⟨r, hr⟩ ↦ by simp [← hr, j, i₁, i₂, hj₁, hj₂]⟩,
     injective_rTensor_of_field_maps_factor hp B (i₁.prod i₂)
-      (exists_factor_through_blowup_charts hp f g E₁ E₂ lift₁ lift₂)⟩
+      fun k _ _ _ _ ↦ exists_factor_through_blowup_charts hp f g E₁ E₂ lift₁ lift₂ k⟩
   · exact ⟨E₁ X, by simpa [i₁, sub_eq_zero] using rel₁⟩
   · exact ⟨E₂ X, by simpa [i₂, sub_eq_zero] using rel₂⟩
   · have h_glue : j₁ y = j₂ z := by simpa [j, add_neg_eq_zero] using hyz

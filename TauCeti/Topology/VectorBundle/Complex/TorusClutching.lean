@@ -73,9 +73,13 @@ boundary circle.
 * **Bundle maps.** Semilinear bundle maps carry torus frames to torus frames
   (`TauCeti.IsTorusFrame.map`). Complex-linear bundle maps preserve torus clutching numbers
   (`TauCeti.torusClutchingNumber_map_of_continuousLinearEquiv`) and conjugate-linear ones reverse
-  them (`TauCeti.torusClutchingNumber_map_of_conjugateLinear`). In particular a complex vector
+  them (`TauCeti.torusClutchingNumber_map_of_conjugateLinear`), on every map `u` of the square which
+  agrees on opposite edges whenever its composite with the map of base spaces does. For isomorphisms
+  of bundles over the same base this is every map of the square
+  (`TauCeti.torusClutchingNumber_eq_of_continuousLinearEquiv`,
+  `TauCeti.torusClutchingNumber_eq_neg_of_conjugateLinear`). In particular a complex vector
   bundle with a real structure, a conjugate-linear automorphism of the bundle covering the identity,
-  has torus clutching number `0` on every map of the torus
+  has torus clutching number `0`
   (`TauCeti.torusClutchingNumber_eq_zero_of_conjugateLinear`).
 
 For a symplectic manifold, the vanishing of the first Chern number on all maps of the torus is the
@@ -113,6 +117,8 @@ homotopy classes of loops.
 * `TauCeti.IsTorusFrame.map`: bundle maps carry torus frames to torus frames.
 * `TauCeti.torusClutchingNumber_map_of_continuousLinearEquiv`,
   `TauCeti.torusClutchingNumber_map_of_conjugateLinear`,
+  `TauCeti.torusClutchingNumber_eq_of_continuousLinearEquiv`,
+  `TauCeti.torusClutchingNumber_eq_neg_of_conjugateLinear`,
   `TauCeti.torusClutchingNumber_eq_zero_of_conjugateLinear`: bundle maps and real structures.
 
 ## References
@@ -919,13 +925,22 @@ theorem IsTorusFrame.map {σ₁₂ σ₂₁ : ℂ →+* ℂ} [RingHomInvPair σ�
 
 /-- **Complex-linear bundle maps preserve torus clutching numbers.** Let `Φ x : E x ≃ E' (f x)` be
 complex-linear isomorphisms covering a continuous map `f : X → Y`, continuous as a map of total
-spaces. For a map `u` of the torus, the torus clutching number of `E'` on `f ∘ u` is that of `E` on
-`u`. The model fibres `F` and `F'` may differ. -/
+spaces. The torus clutching number of `E'` on `f ∘ u` is that of `E` on `u`, for every map `u` of
+the square which agrees on opposite edges whenever `f ∘ u` does, for instance a map of the torus,
+or any `u` when `f` is injective. The model fibres `F` and `F'` may differ. -/
 theorem torusClutchingNumber_map_of_continuousLinearEquiv (f : C(X, Y))
     (Φ : ∀ x, E x ≃L[ℂ] E' (f x))
     (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' (f v.proj) (Φ v.proj v.snd))
-    (u : C(Fin 2 → I, X)) (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → I, X))
+    (hu : ((∀ t, f (u ![1, t]) = f (u ![0, t])) ∧ ∀ s, f (u ![s, 1]) = f (u ![s, 0])) →
+      (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]) :
     torusClutchingNumber F' E' (f.comp u) = torusClutchingNumber F E u := by
+  by_cases hfu : (∀ t, f (u ![1, t]) = f (u ![0, t])) ∧ ∀ s, f (u ![s, 1]) = f (u ![s, 0])
+  swap
+  · rw [torusClutchingNumber_eq_zero_of_not_periodic (u := f.comp u) hfu,
+      torusClutchingNumber_eq_zero_of_not_periodic fun h ↦
+        hfu ⟨fun t ↦ congrArg f (h.1 t), fun s ↦ congrArg f (h.2 s)⟩]
+  obtain ⟨hR, hT⟩ := hu hfu
   obtain ⟨τ, hτ⟩ := exists_isTorusFrame (F := F) (E := E) u hR hT
   -- The model fibres are identified through `τ` and `Φ` at a point and a trivialization of `E'`.
   let L : F ≃L[ℂ] F' := ((τ 0).trans (Φ (u 0))).trans
@@ -936,13 +951,22 @@ theorem torusClutchingNumber_map_of_continuousLinearEquiv (f : C(X, Y))
 
 /-- **Conjugate-linear bundle maps reverse torus clutching numbers.** Let `Φ x : E x ≃ E' (f x)` be
 conjugate-linear isomorphisms covering a continuous map `f : X → Y`, continuous as a map of total
-spaces. For a map `u` of the torus, the torus clutching number of `E'` on `f ∘ u` is the negative
-of that of `E` on `u`. The model fibres `F` and `F'` may differ. -/
+spaces. The torus clutching number of `E'` on `f ∘ u` is the negative of that of `E` on `u`, for
+every map `u` of the square which agrees on opposite edges whenever `f ∘ u` does, for instance a
+map of the torus, or any `u` when `f` is injective. The model fibres `F` and `F'` may differ. -/
 theorem torusClutchingNumber_map_of_conjugateLinear (f : C(X, Y))
     (Φ : ∀ x, E x ≃L⋆[ℂ] E' (f x))
     (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' (f v.proj) (Φ v.proj v.snd))
-    (u : C(Fin 2 → I, X)) (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → I, X))
+    (hu : ((∀ t, f (u ![1, t]) = f (u ![0, t])) ∧ ∀ s, f (u ![s, 1]) = f (u ![s, 0])) →
+      (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]) :
     torusClutchingNumber F' E' (f.comp u) = -torusClutchingNumber F E u := by
+  by_cases hfu : (∀ t, f (u ![1, t]) = f (u ![0, t])) ∧ ∀ s, f (u ![s, 1]) = f (u ![s, 0])
+  swap
+  · rw [torusClutchingNumber_eq_zero_of_not_periodic (u := f.comp u) hfu,
+      torusClutchingNumber_eq_zero_of_not_periodic fun h ↦
+        hfu ⟨fun t ↦ congrArg f (h.1 t), fun s ↦ congrArg f (h.2 s)⟩, neg_zero]
+  obtain ⟨hR, hT⟩ := hu hfu
   obtain ⟨τ, hτ⟩ := exists_isTorusFrame (F := F) (E := E) u hR hT
   -- The conjugate-linear isomorphism of the model fibres induced by `τ` and `Φ` at a point.
   let K : F ≃L⋆[ℂ] F' := ((τ 0).trans (Φ (u 0))).trans
@@ -953,15 +977,36 @@ theorem torusClutchingNumber_map_of_conjugateLinear (f : C(X, Y))
 
 end Map
 
+section Iso
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
+  {E' : X → Type*} [∀ x, AddCommGroup (E' x)] [∀ x, Module ℂ (E' x)]
+  [∀ x, TopologicalSpace (E' x)] [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E']
+  [VectorBundle ℂ F' E'] [∀ x, IsTopologicalAddGroup (E' x)] [∀ x, ContinuousSMul ℂ (E' x)]
+
+/-- **Isomorphic complex vector bundles have the same torus clutching numbers**, on every map `u` of
+the square. The model fibres `F` and `F'` may differ. -/
+theorem torusClutchingNumber_eq_of_continuousLinearEquiv (Φ : ∀ x, E x ≃L[ℂ] E' x)
+    (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd))
+    (u : C(Fin 2 → I, X)) : torusClutchingNumber F' E' u = torusClutchingNumber F E u := by
+  simpa using torusClutchingNumber_map_of_continuousLinearEquiv (ContinuousMap.id X) Φ hΦ u id
+
+/-- **Conjugate complex vector bundles have opposite torus clutching numbers**, on every map `u` of
+the square. The model fibres `F` and `F'` may differ. -/
+theorem torusClutchingNumber_eq_neg_of_conjugateLinear (Φ : ∀ x, E x ≃L⋆[ℂ] E' x)
+    (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd))
+    (u : C(Fin 2 → I, X)) : torusClutchingNumber F' E' u = -torusClutchingNumber F E u := by
+  simpa using torusClutchingNumber_map_of_conjugateLinear (ContinuousMap.id X) Φ hΦ u id
+
+end Iso
+
 /-- **A real structure kills torus clutching numbers.** If `E` has a real structure, a family of
 conjugate-linear automorphisms `κ x` of the fibres that is continuous on the total space, then its
-torus clutching number vanishes on every map of the torus. -/
+torus clutching number vanishes on every map of the square. -/
 theorem torusClutchingNumber_eq_zero_of_conjugateLinear (κ : ∀ x, E x ≃L⋆[ℂ] E x)
     (hκ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F v.proj (κ v.proj v.snd))
-    (u : C(Fin 2 → I, X)) (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
-    torusClutchingNumber F E u = 0 := by
-  have h := torusClutchingNumber_map_of_conjugateLinear (ContinuousMap.id X) κ hκ u hR hT
-  rw [ContinuousMap.id_comp] at h
+    (u : C(Fin 2 → I, X)) : torusClutchingNumber F E u = 0 := by
+  have h := torusClutchingNumber_eq_neg_of_conjugateLinear κ hκ u
   omega
 
 end TauCeti

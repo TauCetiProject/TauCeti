@@ -19,7 +19,7 @@ Together with the vanishing of `p` on these coefficients
 theory.
 
 * `TauCeti.PadicTest.hasZariskiDescent_tiltTensorCoeff`: Zariski descent.
-* `TauCeti.PadicTest.exists_notMem_of_tiltQuotientMap_eq_zero`: local vanishing.
+* `TauCeti.PadicTest.exists_notMem_forall_map_eq_zero_of_tiltQuotientMap_eq_zero`: local vanishing.
 
 ## Provenance
 
@@ -84,7 +84,7 @@ theorem hasZariskiDescent_tiltTensorCoeff
 
 /-- A tensor coefficient section killed by the quotient of the tilt vanishes on a neighborhood
 of each maximal ideal containing the specified ideal of the generic fibre. -/
-theorem exists_notMem_of_tiltQuotientMap_eq_zero (c : PadicTest p R)
+theorem exists_notMem_forall_map_eq_zero_of_tiltQuotientMap_eq_zero (c : PadicTest p R)
     (M : ModuleCat.{u} (PreTilt R p)) (I m : Ideal c.GenericRing) (hm : m.IsMaximal) (hIm : I ≤ m)
     (x : c.TiltRing ⊗[PreTilt R p] M)
     (hx : ((Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)).toLinearMap.rTensor M) x = 0) :

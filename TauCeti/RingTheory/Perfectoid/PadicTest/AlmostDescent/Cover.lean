@@ -20,11 +20,13 @@ are tilt acyclic since the tilt functor is fully faithful
 (`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_obj`), and so is an algebra with no
 point in any tilt and zero coefficient value
 (`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_of_isEmpty`). Using the covering test
-of a perfect algebra, every perfect algebra maps to a tilt acyclic algebra through which every
-point in a tilt of a test factors. This is the cover used in the Čech step of almost descent.
+of a perfect algebra, for the tensor coefficients `D ↦ D ⊗ M`, every perfect algebra maps to a
+tilt acyclic perfect algebra through which every point in a tilt of a test factors. This is the
+cover used in the Čech step of almost descent.
 
 * `TauCeti.PadicTest.IsTiltAcyclic`: acyclicity along the tilt.
-* `TauCeti.PadicTest.exists_isTiltAcyclic_cover`: an acyclic cover of a perfect algebra.
+* `TauCeti.PadicTest.exists_isTiltAcyclic_cover`: an acyclic cover of a perfect algebra, for
+  tensor coefficients.
 
 ## Provenance
 
@@ -56,8 +58,8 @@ abbrev IsTiltAcyclic (F : CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})
   IsExtComparisonBijective.{t, t'} tilt (𝟙 (tilt ⋙ F))
     (𝟙 (tilt ⋙ (coyoneda.obj (Opposite.op A) ⋙ AddCommGrpCat.free)))
 
-/-- A perfect algebra admits a map to an acyclic algebra through which every point in the tilt
-of a test factors. -/
+/-- For a module `M`, a perfect algebra admits a map to a perfect algebra that is tilt acyclic for
+`D ↦ D ⊗ M` and through which every point in the tilt of a test factors. -/
 theorem exists_isTiltAcyclic_cover (M : ModuleCat.{u} (PreTilt R p))
     (A : CommAlgCat.{u} (PreTilt R p)) [PerfectRing A p] :
     ∃ (D : CommAlgCat.{u} (PreTilt R p)) (_ : PerfectRing D p) (y : A ⟶ D),
