@@ -26,7 +26,7 @@ topologies, are continuously included. This file proves two facts about it.
   group is path connected (`TauCeti.SmoothForm.pathConnectedSpace_compactIsotopyStabilizer`). On a
   σ-compact manifold a family of elements parametrized by a compact space is continuous exactly when
   it is continuous for the weak Whitney topology and has common compact support
-  (`TauCeti.SmoothForm.continuous_compactIsotopyStabilizer_iff`).
+  (`TauCeti.SmoothForm.continuous_compactIsotopyStabilizer_iff_exists_isCompact`).
 * **Continuity of the flux.** The compactly supported endpoint flux
   `Symp_(c,0)(M, σ) → H¹_c(M) / Γ_(σ,c)` is continuous (`TauCeti.continuous_compactEndpointFlux`),
   for the quotient topology of `H¹_c(M)`
@@ -46,7 +46,8 @@ to the identity while their supports escape to infinity.
 ## Main results
 
 * `TauCeti.SmoothForm.pathConnectedSpace_compactIsotopyStabilizer`: `Symp_(c,0)` is path connected.
-* `TauCeti.SmoothForm.continuous_compactIsotopyStabilizer_iff`: compact families in `Symp_(c,0)`.
+* `TauCeti.SmoothForm.continuous_compactIsotopyStabilizer_iff_exists_isCompact`: compact families
+  in `Symp_(c,0)`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_compactEndpointFlux_eq_neg`: the flux of a
   symplectomorphism supported in `K` and near the identity.
 * `TauCeti.continuous_compactEndpointFlux`: the compactly supported endpoint flux is continuous.
@@ -104,13 +105,13 @@ theorem pathConnectedSpace_compactIsotopyStabilizer :
 compactly supported `σ`-preserving isotopies, parametrized by a compact space, is continuous for the
 inductive limit topology exactly when it is continuous for the weak Whitney topology and all its
 members are the identity outside one compact set. -/
-theorem continuous_compactIsotopyStabilizer_iff [SigmaCompactSpace M] {Y : Type*}
+theorem continuous_compactIsotopyStabilizer_iff_exists_isCompact [SigmaCompactSpace M] {Y : Type*}
     [TopologicalSpace Y] [CompactSpace Y] {u : Y → compactIsotopyStabilizer σ} :
     Continuous u ↔
       (∃ K, IsCompact K ∧ ∀ y, (u y : M ≃ₘ⟮J, J⟯ M) ∈ Diffeomorph.fixingSubgroup Kᶜ) ∧
         Continuous fun y ↦ (u y : M ≃ₘ⟮J, J⟯ M).toContMDiffMap :=
   Diffeomorph.continuous_compactSupportTopology_iff_exists_isCompact fun _ ↦
-    exists_isCompact_mem_fixingSubgroup
+    exists_isCompact_mem_fixingSubgroup_of_mem_compactIsotopyStabilizer
 
 end SmoothForm
 

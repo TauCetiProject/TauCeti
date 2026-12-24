@@ -290,7 +290,7 @@ theorem timeSlice_mem_compactIsotopyStabilizer {Φ : Diffeotopy J ∞ M} {K : Se
 
 /-- An element of the compactly supported isotopy stabilizer of `σ` is the identity outside a
 compact set. -/
-theorem exists_isCompact_mem_fixingSubgroup {φ : M ≃ₘ⟮J, J⟯ M}
+theorem exists_isCompact_mem_fixingSubgroup_of_mem_compactIsotopyStabilizer {φ : M ≃ₘ⟮J, J⟯ M}
     (hφ : φ ∈ compactIsotopyStabilizer σ) :
     ∃ K, IsCompact K ∧ φ ∈ Diffeomorph.fixingSubgroup (I := J) (n := ∞) Kᶜ := by
   obtain ⟨Φ, ⟨K, hK, hΦK⟩, -, rfl⟩ := hφ

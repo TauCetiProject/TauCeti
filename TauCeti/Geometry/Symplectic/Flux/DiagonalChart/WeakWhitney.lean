@@ -43,13 +43,15 @@ is `-[θ]` (`Diffeomorph.flux_eq_neg_of_symm_section_smul_eq_graph`). So `g` lie
 endpoint flux the class of `-[θ]` modulo the flux group
 (`Diffeomorph.eventually_exists_endpointFlux_eq_neg_and_mem`).
 
-**Supports in a compact set.** When `M` is not compact, the first two statements hold for one-forms
-vanishing outside a fixed compact set `K` and for diffeomorphisms equal to the identity outside `K`,
-with the weak Whitney topology of `Diffeomorph.fixingSubgroup Kᶜ`; the paths of graphs are then
-stationary outside `K`
+**Supports in a compact set.** When `M` is not compact, the paths of graphs, and the
+`σ`-preserving diffeotopy ending at `g`, exist for one-forms vanishing outside a fixed compact set
+`K` and for diffeomorphisms equal to the identity outside `K`, with the weak Whitney topology of
+`Diffeomorph.fixingSubgroup Kᶜ`; the paths of graphs are then stationary outside `K`
 (`Diffeomorph.eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact`,
 `Diffeomorph.eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer_of_isCompact`). The
-statements for compact `M` are the case `K = M`.
+statements for compact `M` are the case `K = M`. The compactly supported endpoint flux of such a
+`g` is computed in `TauCeti.Geometry.Symplectic.Flux.CompactSupport.Topology`
+(`TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_compactEndpointFlux_eq_neg`).
 
 **The identity component.** For a symplectic form `σ`, the diffeomorphisms preserving `σ` near the
 identity therefore lie in `G_σ`, with endpoint flux minus the class of a small closed one-form

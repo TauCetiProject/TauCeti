@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Metrizable.Basic
-import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.Metrizable.Diagonal
 
 /-!
 # The fine topology on a group acting by homeomorphisms
@@ -24,8 +24,7 @@ neighbourhoods of the identity for a group topology on `G`, the **fine topology*
 strong, `C⁰` topology.
 
 The point that needs a metric is that every `U` contains the square `V ○ V` of another
-neighbourhood `V`: if `r x` is the distance of `(x, x)` to the complement of `U`, then `r` is
-`1`-Lipschitz, and `V = {(x, y) | d(x, y) < r x / 3}` works.
+neighbourhood `V` (`TauCeti.exists_isOpen_diagonal_subset_forall_mem`).
 
 The use of the fine topology is that it sees the support of an element. An element is supported in
 a compact set `K` when it fixes every point outside `K`.
@@ -56,37 +55,7 @@ open Filter Set Topology
 namespace TauCeti.MulAction
 
 variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
-
-/-- Every open neighbourhood of the diagonal of a metrizable space contains the square of another
-one. -/
-private theorem exists_isOpen_diagonal_subset_forall_mem [TopologicalSpace.MetrizableSpace X]
-    {U : Set (X × X)} (hU : IsOpen U) (hdU : diagonal X ⊆ U) :
-    ∃ V : Set (X × X), IsOpen V ∧ diagonal X ⊆ V ∧
-      ∀ x y z, (x, y) ∈ V → (y, z) ∈ V → (x, z) ∈ U := by
-  let := TopologicalSpace.metrizableSpaceMetric X
-  obtain hUc | hUc := Uᶜ.eq_empty_or_nonempty
-  · exact ⟨univ, isOpen_univ, subset_univ _, fun x y z _ _ ↦ by simp [compl_empty_iff.1 hUc]⟩
-  let r : X → ℝ := fun x ↦ Metric.infDist (x, x) Uᶜ
-  have hr (x : X) : 0 < r x :=
-    (hU.isClosed_compl.notMem_iff_infDist_pos hUc).1 (not_not_intro (hdU (mem_diagonal x)))
-  have hrc : Continuous r :=
-    (Metric.continuous_infDist_pt _).comp (continuous_id.prodMk continuous_id)
-  -- `r` is `1`-Lipschitz, and the `r x`-ball about `x` lies in the fibre of `U`.
-  have hrl (x y : X) : r y ≤ r x + dist x y := by
-    refine (Metric.infDist_le_infDist_add_dist (y := (x, x))).trans_eq ?_
-    rw [Prod.dist_eq, max_self, dist_comm]
-  have hrU (x y : X) (h : dist x y < r x) : (x, y) ∈ U := by
-    by_contra hxy
-    refine (Metric.infDist_le_dist_of_mem (x := (x, x)) (mem_compl hxy)).not_gt ?_
-    simpa [Prod.dist_eq] using h
-  refine ⟨{p | dist p.1 p.2 < r p.1 / 3}, isOpen_lt continuous_dist
-    ((hrc.comp continuous_fst).div_const 3), ?_, fun x y z hxy hyz ↦ hrU x z ?_⟩
-  · rintro ⟨x, y⟩ (rfl : x = y)
-    simpa using hr x
-  · simp only [mem_ofPred_eq] at hxy hyz
-    linarith [dist_triangle x y z, hrl x y, hr x]
-
-variable [ContinuousConstSMul G X] [TopologicalSpace.MetrizableSpace X]
+  [ContinuousConstSMul G X] [TopologicalSpace.MetrizableSpace X]
 
 variable (G X) in
 /-- The sets `N(U) = {g | ∀ x, (x, g • x) ∈ U}`, for `U` an open neighbourhood of the diagonal, as
@@ -104,7 +73,7 @@ private def fineFilterBasis : GroupFilterBasis G where
     exact hdU (one_smul G x).symm
   mul' := by
     rintro _ ⟨U, hU, hdU, rfl⟩
-    obtain ⟨V, hV, hdV, hVU⟩ := exists_isOpen_diagonal_subset_forall_mem hU hdU
+    obtain ⟨V, hV, hdV, hVU⟩ := TauCeti.exists_isOpen_diagonal_subset_forall_mem hU hdU
     refine ⟨_, ⟨V, hV, hdV, rfl⟩, ?_⟩
     rintro _ ⟨g, hg, h, hh, rfl⟩ x
     exact hVU _ _ _ (hh x) (by simpa only [mul_smul] using hg (h • x))

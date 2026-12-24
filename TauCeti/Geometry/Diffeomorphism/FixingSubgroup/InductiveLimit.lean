@@ -54,6 +54,9 @@ The properties expected of an inductive limit topology hold.
 * `Diffeomorph.compactSupportStage G K`: the inclusion of the stage of `K` into `G`.
 * `Diffeomorph.compactSupportTopology G`: the inductive limit topology on `G`. It is a scoped
   instance in `TauCeti.DiffeomorphCompactSupport`.
+* `Diffeomorph.compactSupportGroupTopology G`: the same topology as a `GroupTopology`, the finest
+  one making the inclusions of the stages continuous
+  (`Diffeomorph.compactSupportGroupTopology_le_iff`).
 
 ## References
 
@@ -99,8 +102,9 @@ theorem mem_range_compactSupportStage {G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)} {K
 variable [IsManifold I n M]
 
 /-- The inductive limit topology on a group `G` of diffeomorphisms, bundled with the proof that it
-is a group topology. See `Diffeomorph.compactSupportTopology`. -/
-private def compactSupportGroupTopology (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) : GroupTopology G :=
+is a group topology: the finest group topology for which the inclusions of the stages are continuous
+(`Diffeomorph.compactSupportGroupTopology_le_iff`). See `Diffeomorph.compactSupportTopology`. -/
+def compactSupportGroupTopology (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) : GroupTopology G :=
   .coinduced fun f : Σ K : Compacts M, G.subgroupOf (fixingSubgroup (I := I) (n := n) (K : Set M)ᶜ)
     ↦ compactSupportStage G f.1 f.2
 
@@ -134,13 +138,23 @@ theorem continuous_compactSupportStage {K : Set M} (hK : IsCompact K) :
 
 variable {G}
 
+/-- **The inductive limit topology is the finest group topology making the stages continuous.** A
+group topology on `G` is coarser than the inductive limit topology exactly when the inclusion of the
+stage at every compact set is continuous for it. -/
+theorem compactSupportGroupTopology_le_iff {t : GroupTopology G} :
+    compactSupportGroupTopology G ≤ t ↔
+      ∀ K : Set M, IsCompact K → Continuous[_, t.toTopologicalSpace] (compactSupportStage G K) := by
+  let := t.toTopologicalSpace
+  refine GroupTopology.coinduced_le_iff.trans (continuous_sigma_iff.trans ?_)
+  exact ⟨fun h K hK ↦ h ⟨K, hK⟩, fun h K ↦ h K K.isCompact⟩
+
 /-- **The universal property.** A homomorphism from `G` to a topological group is continuous for
 the inductive limit topology exactly when its restriction to every stage is continuous for the weak
 Whitney topology. -/
 theorem continuous_compactSupportTopology_iff {A F : Type*} [Group A] [TopologicalSpace A]
     [IsTopologicalGroup A] [FunLike F G A] [MonoidHomClass F G A] (g : F) :
     Continuous g ↔ ∀ K : Set M, IsCompact K → Continuous (g ∘ compactSupportStage G K) := by
-  refine (GroupTopology.continuous_coinduced_iff g).trans (continuous_sigma_iff.trans ?_)
+  refine (GroupTopology.continuous_coinduced_dom g).trans (continuous_sigma_iff.trans ?_)
   exact ⟨fun h K hK ↦ h ⟨K, hK⟩, fun h K ↦ h K K.isCompact⟩
 
 /-- **Independence of the exhaustion.** Let `K i` be compact sets such that every compact set lies
@@ -189,13 +203,11 @@ private def pairGroupTopology (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) : GroupTop
   toTopologicalSpace := .induced (pairMap G) inferInstance
   toIsTopologicalGroup := isTopologicalGroup_induced_pairMap
 
-private theorem continuous_sigma_pairGroupTopology :
-    Continuous[_, (pairGroupTopology G).toTopologicalSpace]
-      fun f : Σ K : Compacts M, G.subgroupOf (fixingSubgroup (I := I) (n := n) (K : Set M)ᶜ) ↦
-        compactSupportStage G f.1 f.2 := by
-  refine continuous_induced_rng.2 (continuous_sigma fun K ↦ ?_)
-  have := isTopologicalGroup_fixingSubgroup_compl (I := I) (n := n) K.isCompact
-  have hc := (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := n) (K : Set M)ᶜ).continuous
+private theorem continuous_compactSupportStage_pairGroupTopology {K : Set M} (hK : IsCompact K) :
+    Continuous[_, (pairGroupTopology G).toTopologicalSpace] (compactSupportStage G K) := by
+  refine continuous_induced_rng.2 ?_
+  have := isTopologicalGroup_fixingSubgroup_compl (I := I) (n := n) hK
+  have hc := (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := n) Kᶜ).continuous
   exact (hc.comp continuous_subtypeVal).prodMk (hc.comp (continuous_inv.comp continuous_subtypeVal))
 
 omit [T2Space M] in
@@ -209,8 +221,8 @@ private theorem continuous_pairGroupTopology_toContMDiffMap :
 depends continuously on the diffeomorphism. -/
 theorem continuous_compactSupportTopology_toContMDiffMap :
     Continuous fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
-  continuous_le_dom (GroupTopology.toTopologicalSpace_le.2
-      (GroupTopology.coinduced_le_iff.2 continuous_sigma_pairGroupTopology))
+  continuous_le_dom (GroupTopology.toTopologicalSpace_le.2 (compactSupportGroupTopology_le_iff.2
+      fun _ ↦ continuous_compactSupportStage_pairGroupTopology))
     continuous_pairGroupTopology_toContMDiffMap
 
 variable (G) in
@@ -274,26 +286,30 @@ theorem exists_isCompact_forall_mem_fixingSubgroup [SigmaCompactSpace M]
   have := ProperSpace.of_locallyCompactSpace 𝕜 (E := E)
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
-  -- The inductive limit topology is finer than the fine topology of the action on `M`.
-  have hle : compactSupportTopology G ≤
-      (TauCeti.MulAction.fineGroupTopology G M).toTopologicalSpace := by
-    refine GroupTopology.toTopologicalSpace_le.2 (GroupTopology.coinduced_le_iff.2
-      (@continuous_sigma _ _ _ _ (_) _ fun K ↦ ?_))
-    have := isTopologicalGroup_fixingSubgroup_compl (I := I) (n := n) K.isCompact
-    have : IsTopologicalGroup (G.subgroupOf (fixingSubgroup (I := I) (n := n) (K : Set M)ᶜ)) :=
-      inferInstance
-    refine TauCeti.MulAction.continuous_fineGroupTopology_of_forall_mem_fixingSubgroup
-      (h := compactSupportStage G K) K.isCompact (fun f ↦ ?_) ?_
-    · exact (_root_.mem_fixingSubgroup_iff G).2 fun x hx ↦
-        apply_eq_of_mem_fixingSubgroup f.val.property hx
-    · exact (continuous_fixingSubgroup_eval (K : Set M)ᶜ).comp
-        (continuous_subtypeVal.prodMap continuous_id)
+  -- An element of `G` acts on `M` as the diffeomorphism it is.
+  have hsmul (f : G) (x : M) : f • x = (f : M ≃ₘ^n⟮I, I⟯ M) x := by
+    rw [Subgroup.smul_def, smul_def]
   have hfix (K : Set M) (f : G) :
       f ∈ _root_.fixingSubgroup G Kᶜ ↔ (f : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ := by
-    rw [_root_.mem_fixingSubgroup_iff, mem_fixingSubgroup_iff]
-    rfl
-  have hC' : @IsCompact G (TauCeti.MulAction.fineGroupTopology G M).toTopologicalSpace C := by
-    simpa only [image_id] using @IsCompact.image _ _ (_) (_) _ _ hC (continuous_id_of_le hle)
+    simp only [_root_.mem_fixingSubgroup_iff, hsmul, smul_def]
+  -- The inductive limit topology is finer than the fine topology of the action on `M`.
+  let tf := (TauCeti.MulAction.fineGroupTopology G M).toTopologicalSpace
+  have hle : compactSupportTopology G ≤ tf := by
+    refine GroupTopology.toTopologicalSpace_le.2 (compactSupportGroupTopology_le_iff.2
+      fun K hK ↦ ?_)
+    have := isTopologicalGroup_fixingSubgroup_compl (I := I) (n := n) hK
+    have : IsTopologicalGroup (G.subgroupOf (fixingSubgroup (I := I) (n := n) Kᶜ)) :=
+      inferInstance
+    refine TauCeti.MulAction.continuous_fineGroupTopology_of_forall_mem_fixingSubgroup
+      (h := compactSupportStage G K) hK (fun f ↦ (hfix K _).2 f.val.property) ?_
+    simp only [hsmul, coe_compactSupportStage]
+    exact (continuous_fixingSubgroup_eval Kᶜ).comp (continuous_subtypeVal.prodMap continuous_id)
+  -- So `C` is compact for the fine topology: a cluster point `f` of `F`, that is, one with
+  -- `𝓝 f ⊓ F ≠ ⊥`, stays one for the coarser topology, whose neighbourhood filters are larger.
+  have hC' : @IsCompact G tf C := by
+    intro F _ hF
+    obtain ⟨f, hf, hcl⟩ := hC hF
+    exact ⟨f, hf, Filter.NeBot.mono hcl (inf_le_inf_right F (nhds_mono hle))⟩
   obtain ⟨K, hK, hCK⟩ := TauCeti.MulAction.exists_isCompact_subset_fixingSubgroup hC'
     fun f _ ↦ by simpa only [hfix] using hG f f.property
   exact ⟨K, hK, fun f hf ↦ (hfix K f).1 (hCK hf)⟩
