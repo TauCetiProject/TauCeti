@@ -36,7 +36,11 @@ cross product with `M = H₀(M[0])` (`HomologicalComplex.homologyTensorToHomolog
 and the second map `HomologicalComplex.homologyTensorToTor` is the map
 `HomologicalComplex.homologyToTorLeft` to the Künneth `Tor` term
 (`HomologicalComplex.homologyTensorToTor_eq_homologyToTorLeft`), which is `Tor₁(Hₙ(K), M)` by
-`HomologicalComplex.homologyTorLeftSingleIso`. The file
+`HomologicalComplex.homologyTorLeftSingleIso`.
+
+Both maps are natural in `K` and in `M`. For the second map see
+`HomologicalComplex.homologyTensorToTor_naturality_left` and
+`HomologicalComplex.homologyTensorToTor_naturality_right`. The file
 `TauCeti.Algebra.Homology.UniversalCoefficient.Tensor` treats `M[0] ⊗ L` for a cochain complex `L`
 indexed by `ℤ`.
 
@@ -92,6 +96,23 @@ lemma ι_homologyTorLeftSingleIso_hom (n : I) :
         ((TauCeti.torIsoTor' R 1).inv.app (K.homology n)).app M := by
   simp [homologyTorLeftSingleIso]
 
+variable {K M} in
+/-- The identification `HomologicalComplex.homologyTorLeftSingleIso` is natural in `K` and in `M`:
+the map induced by `Hₚ(φ)` and `H_q(f[0])` corresponds to `Tor₁(Hₙ(φ), f)`. -/
+@[reassoc]
+lemma homologyTorLeftSingleIso_hom_naturality {K' : ChainComplex (ModuleCat.{u} R) I}
+    {M' : ModuleCat.{u} R} (φ : K ⟶ K') (f : M ⟶ M') (n : I) :
+    GradedObject.mapBifunctorMapMap (Tor' (ModuleCat.{u} R) 1) (fun x ↦ x.1 + x.2)
+        (fun p ↦ homologyMap φ p) (fun q ↦ homologyMap ((single _ (.down I) 0).map f) q) n ≫
+      (homologyTorLeftSingleIso K' M' n).hom =
+    (homologyTorLeftSingleIso K M n).hom ≫ ((Tor (ModuleCat.{u} R) 1).map (homologyMap φ n)).app M ≫
+      ((Tor (ModuleCat.{u} R) 1).obj (K'.homology n)).map f := by
+  have h := NatTrans.congr_app ((TauCeti.torIsoTor' R 1).inv.naturality (homologyMap φ n)) M
+  simp only [NatTrans.comp_app] at h
+  simp only [homologyTorLeftSingleIso, Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Category.assoc]
+  rw [mapBifunctorMapObjHomologySingleIso_hom_naturality_assoc, NatTrans.naturality,
+    reassoc_of% h]
+
 end Tor
 
 section Chain
@@ -134,6 +155,38 @@ lemma homologyTensorToTor_eq_homologyToTorLeft (n : I) :
       homologyToTorLeft K ((single _ (.down I) 0).obj M) n ≫
         (homologyTorLeftSingleIso K M n).hom :=
   (rfl)
+
+section Naturality
+
+variable {K M}
+
+/-- The map `HomologicalComplex.homologyTensorToTor` is natural in the complex. -/
+@[reassoc]
+theorem homologyTensorToTor_naturality_left {K' : ChainComplex (ModuleCat.{u} R) I}
+    [∀ p, Projective (cokernel (K'.iCycles p))] [∀ p, Projective (K'.cycles p)] (φ : K ⟶ K')
+    (n : I) :
+    homologyMap (((tensorRight M).mapHomologicalComplex _).map φ) (n + 1) ≫
+        homologyTensorToTor K' M n =
+      homologyTensorToTor K M n ≫ ((Tor (ModuleCat.{u} R) 1).map (homologyMap φ n)).app M := by
+  have h := homologyTorLeftSingleIso_hom_naturality φ (𝟙 M) n
+  rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id] at h
+  simp only [homologyTensorToTor, Category.assoc]
+  rw [← homologyMap_comp_assoc, ← tensorSingleIso_hom_naturality_left, homologyMap_comp_assoc,
+    homologyToTorLeft_naturality_assoc, h]
+
+/-- The map `HomologicalComplex.homologyTensorToTor` is natural in the module. -/
+@[reassoc]
+theorem homologyTensorToTor_naturality_right {M' : ModuleCat.{u} R} (f : M ⟶ M') (n : I) :
+    homologyMap ((NatTrans.mapHomologicalComplex ((tensoringRight _).map f) _).app K) (n + 1) ≫
+        homologyTensorToTor K M' n =
+      homologyTensorToTor K M n ≫ ((Tor (ModuleCat.{u} R) 1).obj (K.homology n)).map f := by
+  have h := homologyTorLeftSingleIso_hom_naturality (𝟙 K) f n
+  rw [homologyMap_id K n, CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp] at h
+  simp only [homologyTensorToTor, Category.assoc]
+  rw [← homologyMap_comp_assoc, ← tensorSingleIso_hom_naturality_right, homologyMap_comp_assoc,
+    homologyToTorLeft_naturality_assoc, h]
+
+end Naturality
 
 /-- For every cycle `z` of `K` and every `m : M`, the class of `z ⊗ m` goes to zero in `Tor₁`. -/
 @[reassoc (attr := simp)]

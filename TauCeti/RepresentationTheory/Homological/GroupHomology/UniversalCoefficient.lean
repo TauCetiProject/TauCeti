@@ -34,7 +34,10 @@ degree `0`, and it is an isomorphism in all degrees when `A` is flat.
   is natural in `A` (`groupHomology.tensorToHomology_naturality`). It is the map of the algebraic
   sequence (`groupHomology.tensorToHomology_eq_homologyTensorToHomology`).
 * `groupHomology.homologyToTor`: the map `Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)`. It is the map of the
-  algebraic sequence (`groupHomology.homologyToTor_eq_homologyTensorToTor`).
+  algebraic sequence (`groupHomology.homologyToTor_eq_homologyTensorToTor`), and it is natural in
+  `A` (`groupHomology.homologyToTor_naturality`).
+* `groupHomology.universalCoefficientShortComplexMap`: the morphism of universal coefficient
+  sequences induced by a linear map `A ⟶ B`.
 * `groupHomology.universalCoefficientShortComplex_shortExact` and
   `groupHomology.universalCoefficientShortComplexSplitting`: the sequence is exact and splits.
 * `groupHomology.isIso_tensorToHomology_zero` and `groupHomology.isIso_tensorToHomology_of_flat`:
@@ -157,6 +160,29 @@ theorem homologyToTor_eq_homologyTensorToTor (n : ℕ) :
       homologyTensorToTor (inhomogeneousChains (Rep.trivial k G k)) (ModuleCat.of k A) n :=
   (rfl)
 
+variable {k G A} in
+/-- The map `Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)` is natural in `A`. -/
+@[reassoc]
+theorem homologyToTor_naturality {B : Type u} [AddCommGroup B] [Module k B] (f : A →ₗ[k] B)
+    (n : ℕ) :
+    map (A := Rep.trivial k G A) (B := Rep.trivial k G B) (MonoidHom.id G)
+        ((Rep.trivialFunctor k G).map (ModuleCat.ofHom f)) (n + 1) ≫ homologyToTor k G B n =
+      homologyToTor k G A n ≫
+        ((Tor (ModuleCat.{u} k) 1).obj (groupHomology (Rep.trivial k G k) n)).map
+          (ModuleCat.ofHom f) := by
+  have h : chainsMap (A := Rep.trivial k G A) (B := Rep.trivial k G B) (MonoidHom.id G)
+          ((Rep.trivialFunctor k G).map (ModuleCat.ofHom f)) ≫ (trivialChainsTensorIso k G B).inv =
+      (trivialChainsTensorIso k G A).inv ≫
+        (NatTrans.mapHomologicalComplex ((tensoringRight (ModuleCat.{u} k)).map (ModuleCat.ofHom f))
+          (ComplexShape.down ℕ)).app (inhomogeneousChains (Rep.trivial k G k)) := by
+    rw [Iso.comp_inv_eq, Category.assoc, trivialChainsTensorIso_hom_naturality,
+      Iso.inv_hom_id_assoc]
+  rw [homologyToTor_eq_homologyTensorToTor, homologyToTor_eq_homologyTensorToTor, Category.assoc]
+  -- `groupHomology.map _ _ n` is by definition the map induced by `chainsMap _ _` on homology
+  refine (homologyMap_comp_assoc _ _ _ _).symm.trans ?_
+  rw [h, homologyMap_comp_assoc]
+  exact congrArg (_ ≫ ·) (homologyTensorToTor_naturality_right (ModuleCat.ofHom f) n)
+
 /-- The composite `Hₙ₊₁(G, k) ⊗ A ⟶ Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)` is zero. -/
 @[reassoc (attr := simp)]
 theorem tensorToHomology_homologyToTor (n : ℕ) :
@@ -171,6 +197,48 @@ theorem tensorToHomology_homologyToTor (n : ℕ) :
 `Hₙ₊₁(G, k) ⊗ A ⟶ Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)`. -/
 abbrev universalCoefficientShortComplex (n : ℕ) : ShortComplex (ModuleCat.{u} k) :=
   ShortComplex.mk _ _ (tensorToHomology_homologyToTor k G A n)
+
+section Map
+
+variable {k G A} {B : Type u} [AddCommGroup B] [Module k B] (f : A →ₗ[k] B) (n : ℕ)
+
+/-- **Naturality of the universal coefficient sequence in the coefficients**: a linear map
+`f : A ⟶ B` induces a morphism of the universal coefficient short complexes. -/
+def universalCoefficientShortComplexMap :
+    universalCoefficientShortComplex k G A n ⟶ universalCoefficientShortComplex k G B n where
+  τ₁ := groupHomology (Rep.trivial k G k) (n + 1) ◁ ModuleCat.ofHom f
+  τ₂ := map (A := Rep.trivial k G A) (B := Rep.trivial k G B) (MonoidHom.id G)
+    ((Rep.trivialFunctor k G).map (ModuleCat.ofHom f)) (n + 1)
+  τ₃ := ((Tor (ModuleCat.{u} k) 1).obj (groupHomology (Rep.trivial k G k) n)).map
+    (ModuleCat.ofHom f)
+  comm₁₂ := tensorToHomology_naturality f (n + 1)
+  comm₂₃ := homologyToTor_naturality f n
+
+/-- On `Hₙ₊₁(G, k) ⊗ A`, the morphism of universal coefficient sequences is `Hₙ₊₁(G, k) ⊗ f`. -/
+@[simp]
+lemma universalCoefficientShortComplexMap_τ₁ :
+    (universalCoefficientShortComplexMap (G := G) f n).τ₁ =
+      groupHomology (Rep.trivial k G k) (n + 1) ◁ ModuleCat.ofHom f :=
+  (rfl)
+
+/-- On `Hₙ₊₁(G, A)`, the morphism of universal coefficient sequences is the map induced by `f`. -/
+@[simp]
+lemma universalCoefficientShortComplexMap_τ₂ :
+    (universalCoefficientShortComplexMap (G := G) f n).τ₂ =
+      map (A := Rep.trivial k G A) (B := Rep.trivial k G B) (MonoidHom.id G)
+        ((Rep.trivialFunctor k G).map (ModuleCat.ofHom f)) (n + 1) :=
+  (rfl)
+
+/-- On `Tor₁(Hₙ(G, k), A)`, the morphism of universal coefficient sequences is
+`Tor₁(Hₙ(G, k), f)`. -/
+@[simp]
+lemma universalCoefficientShortComplexMap_τ₃ :
+    (universalCoefficientShortComplexMap (G := G) f n).τ₃ =
+      ((Tor (ModuleCat.{u} k) 1).obj (groupHomology (Rep.trivial k G k) n)).map
+        (ModuleCat.ofHom f) :=
+  (rfl)
+
+end Map
 
 /-- The universal coefficient short complex of the chains `C(G; k)` is that of `G`. -/
 private def tensorShortComplexIso (n : ℕ) :
