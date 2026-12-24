@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.Real.Sqrt
 
@@ -132,10 +133,11 @@ theorem measureReal_exists_margin_lt_le {Ω ι : Type*} [MeasurableSpace Ω] (μ
       ⋃ k, E k := by
     rintro ω ⟨i, ρ, ⟨hρ, hρr⟩, hlt⟩
     -- `ρ` lies between the grid points `r / 2 ^ (k + 1)` and `r / 2 ^ k`.
-    obtain ⟨k, hk1, hk2⟩ := exists_nat_pow_near ((one_le_div hρ).2 hρr) (one_lt_two (α := ℝ))
-    have hmono : L (r / 2 ^ (k + 1)) i ω ≤ L ρ i ω :=
-      hL i ω (hρk k) ⟨hρ, hρr⟩ ((div_le_iff₀ (by positivity)).2 ((div_lt_iff₀' hρ).1 hk2).le)
-    have hdet := TauCeti.div_add_sqrt_le_of_le (n := n) hc hρ hδ ((le_div_iff₀ hρ).1 hk1)
+    obtain ⟨k, hk1, hk2⟩ :=
+      mem_iUnion.1 ((TauCeti.iUnion_Ioc_div_pow_succ_div_pow one_lt_two r).superset ⟨hρ, hρr⟩)
+    have hmono : L (r / 2 ^ (k + 1)) i ω ≤ L ρ i ω := hL i ω (hρk k) ⟨hρ, hρr⟩ hk1.le
+    have hdet := TauCeti.div_add_sqrt_le_of_le (n := n) hc hρ hδ
+      ((le_div_iff₀' (by positivity)).1 hk2)
     exact mem_iUnion.2 ⟨k, i, by linarith⟩
   have hEk : ∀ k : ℕ, μ (E k) ≤ ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) := by
     intro k
