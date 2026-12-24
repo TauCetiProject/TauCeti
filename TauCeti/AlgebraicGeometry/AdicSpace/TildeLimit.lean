@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Connected
 public import Mathlib.CategoryTheory.Limits.Types.Limits
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
+public import TauCeti.CategoryTheory.Functor.Sections
 
 /-!
 # Tilde-limits of adic spaces
@@ -85,12 +86,10 @@ theorem pointMap_hom_base {c c' : Cone F} (f : c' ⟶ c) (x : c'.pt.obj) :
 determined by its value at one index. -/
 theorem injective_eval_compatiblePoints [IsPreconnected I]
     (hF : ∀ ⦃i j : I⦄ (f : i ⟶ j), Function.Injective (F.map f).hom.base) (i : I) :
-    Function.Injective fun v : compatiblePoints F ↦ v.val i := fun v w h ↦
-  (Functor.sections_ext_iff).2 <| induct_on_objects {j | v.val j = w.val j} h fun {j k} f ↦ by
-    simp only [Set.mem_ofPred_eq]
-    rw [← Functor.sections_property v f, ← Functor.sections_property w f]
-    -- The underlying-set functor sends `F.map f` to `(F.map f).hom.base` by definition.
-    exact (hF f).eq_iff.symm
+    Function.Injective fun v : compatiblePoints F ↦ v.val i :=
+  -- The underlying-set functor sends `F.map f` to `(F.map f).hom.base` by definition.
+  (F ⋙ ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙
+    forget TopCat).eval_section_injective_of_isPreconnected hF i
 
 /-- The elements of the ring of an affinoid open `d` of the vertex of a cone that are images of
 elements of the ring of an affinoid open `e` of some `F.obj i` through which `d` factors. -/
@@ -197,8 +196,9 @@ theorem isTildeLimit_of_isIso_π [IsConnected I] (c : Cone F) [∀ i, IsIso (c.�
     have : IsIso (F.map f) := IsIso.of_isIso_fac_left (c.w f)
     (isHomeomorph_hom_base_of_isIso (F.map f)).injective
   refine ⟨isHomeomorph_iff_isEmbedding_surjective.mpr ⟨?_, ?_⟩, fun x ↦ ?_⟩
-  · exact .of_comp (pointMap c).continuous
-      ((continuous_apply i₀).comp continuous_subtypeVal) (hπ i₀).isEmbedding
+  · refine .of_comp (pointMap c).continuous
+      ((continuous_apply i₀).comp continuous_subtypeVal) ?_
+    simpa only [Function.comp_def, coe_pointMap_apply] using (hπ i₀).isEmbedding
   · refine Function.Surjective.of_comp_left (g := pointMap c) ?_
       (injective_eval_compatiblePoints hF i₀)
     simpa only [Function.comp_def, coe_pointMap_apply] using (hπ i₀).surjective
