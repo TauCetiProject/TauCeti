@@ -53,6 +53,8 @@ of the nonzero objects of the slices are bounded away from zero.
 * `TauCeti.PreStabilityCondition.supportProperty_comp_iff_injective`: for a nonnegative quadratic
   form `Q₀` on `ℂ`, such as `z ↦ |z|²`, the form `Q₀ ∘ Z_ℝ` gives the support property exactly when
   `Z_ℝ` is injective.
+* `TauCeti.StabilityCondition.toPreStabilityCondition_injective`: a stability condition is
+  determined by its pre-stability condition.
 * `TauCeti.StabilityCondition.finite_image_setOf_mass_le`: bounded mass, the classes of the
   objects of mass at most `m` form a finite set.
 * `TauCeti.StabilityCondition.finite_image_setOf_mem_norm_Z_le`: the classes of the objects of
@@ -168,6 +170,12 @@ structure StabilityCondition extends PreStabilityCondition v where
     ∃ Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ), toPreStabilityCondition.SupportProperty Q
 
 namespace StabilityCondition
+
+/-- A stability condition is determined by its pre-stability condition. -/
+theorem toPreStabilityCondition_injective {v : TriangulatedK0.{w} C →+ Λ} :
+    Function.Injective (toPreStabilityCondition : StabilityCondition v → _) := fun _ _ h ↦
+  StabilityCondition.ext (congrArg PreStabilityCondition.slicing h)
+    (congrArg PreStabilityCondition.Z h)
 
 variable {v : TriangulatedK0.{w} C →+ Λ} (σ : StabilityCondition v) [Module.Finite ℤ Λ]
 

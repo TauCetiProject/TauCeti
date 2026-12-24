@@ -34,6 +34,8 @@ finite vacuum.
   datum and the finite datum along the real and finite coordinates.
 * `TauCeti.WeilData.adelicVacuum_ne_zero_iff`: the adelic vacuum is supported on the vectors whose
   finite part lies in `α Ô^n`.
+* `TauCeti.WeilData.norm_adelicVacuum_of_mem`: there it has the absolute value of the Gaussian
+  `exp(−π Σ_{i,w} Im Φ_w(j) |x_{i,w}|²)`.
 * `TauCeti.WeilData.isVacuum_adelicVacuum`: the adelic vacuum is a vacuum for `β_s` and `μ`.
 * `TauCeti.WeilData.spaceOfData`: the space of data `𝒮(V)`.
 * `TauCeti.WeilData.dataVacuum`, `TauCeti.WeilData.dataHeisenbergRep`: the vacuum vector and the
@@ -61,9 +63,12 @@ finite vacuum.
 * `TauCeti.WeilData.innerSL_finHeisenbergOp_rep_dataVacuum`,
   `TauCeti.WeilData.span_finHeisenbergOp_rep_dataVacuum`: for representatives `r(q)` of
   `𝔸_fⁿ / Ôⁿ`, the vectors `ϱ_f(r(q)) vac` are orthonormal and span the finite part `𝒮_f(V)`.
+* `TauCeti.WeilData.dataHeisenbergRep_finVec_dataHeisenbergRep_finVec`:
+  `ϱ(finVec x) ϱ(finVec y) = β_f(x, y) ϱ(finVec (x + y))`.
 * `TauCeti.WeilData.finHeisenbergOp_mem_finitePart`,
-  `TauCeti.WeilData.projReal_eq_self_of_mem_finitePart`: `𝒮_f(V)` is stable under every `ϱ_f(z)`,
-  and `pr_∞ f = f` for `f ∈ 𝒮_f(V)`.
+  `TauCeti.WeilData.dataHeisenbergRep_finVec_mem_finitePart`,
+  `TauCeti.WeilData.projReal_eq_self_of_mem_finitePart`: `𝒮_f(V)` is stable under every `ϱ_f(z)`
+  and every `ϱ(finVec z)`, and `pr_∞ f = f` for `f ∈ 𝒮_f(V)`.
 * `TauCeti.WeilData.projReal_apply_coordEquiv`: `(pr_∞ f)(κ y, α z) = e_∞(y) · f(0, α z)`.
 * `TauCeti.WeilData.map_projReal_eq_integral_realVec`, `TauCeti.WeilData.projReal_projReal`:
   `T (pr_∞ f) = ∫ e(y) T(ϱ(realVec y) f) dμ_∞(y)` for bounded `T`, and `pr_∞` is idempotent.
@@ -151,6 +156,22 @@ theorem adelicVacuum_ne_zero_iff (x : (n → InfiniteAdeleRing E) × (n → 𝔸
   rw [W.adelicVacuum_coordEquiv, W.inv_smul_coordEquiv_snd, mul_ne_zero_iff,
     W.finiteVacuum_ne_zero_iff]
   exact and_iff_right (Fock.gaussian_ne_zero _)
+
+omit [DecidableEq n] in
+/-- On the vectors whose finite part lies in `α Ô^n` the adelic vacuum has the absolute value of
+the Gaussian `exp(−π Σ_{i,w} Im Φ_w(j) |x_{i,w}|²)`. -/
+theorem norm_adelicVacuum_of_mem {x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
+    (hx : W.α⁻¹ • x.2 ∈ piIntegralAdeles (𝓞 E) E n) :
+    ‖W.adelicVacuum n x‖ =
+      Real.exp (-(π * ∑ i, ∑ w : InfinitePlace E, w W.j * ‖x.1 i w‖ ^ 2)) := by
+  rw [adelicVacuum, W.norm_vacuum_of_forall_mem (by simpa [mem_piIntegralAdeles] using hx)]
+  simp only [adelicVectorEquiv_apply]
+
+omit [DecidableEq n] in
+/-- Off the vectors whose finite part lies in `α Ô^n` the adelic vacuum vanishes. -/
+theorem adelicVacuum_eq_zero_of_notMem {x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
+    (hx : W.α⁻¹ • x.2 ∉ piIntegralAdeles (𝓞 E) E n) : W.adelicVacuum n x = 0 :=
+  not_not.1 (mt (W.adelicVacuum_ne_zero_iff x).1 hx)
 
 /-! ### The adelic datum as an orthogonal sum -/
 
@@ -265,6 +286,14 @@ theorem adelicHeisenbergDatum_finVec_finVec (s : n → ℤˣ) (x y : n → 𝔸�
   rw [adelicOrthogonalSum_equiv, HeisenbergDatum.zero_apply, one_mul] at h
   rwa [W.finVec_eq_coordEquiv, W.finVec_eq_coordEquiv]
 
+/-- **The finite Heisenberg relation**: `ϱ(finVec x) ϱ(finVec y) = β_f(x, y) ϱ(finVec (x + y))`. -/
+theorem dataHeisenbergRep_finVec_dataHeisenbergRep_finVec (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E])
+    (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (W.finVec x) (W.dataHeisenbergRep s (W.finVec y) f) =
+      (W.finiteDatum n x y : ℂ) • W.dataHeisenbergRep s (W.finVec (x + y)) f := by
+  rw [HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_finVec_finVec,
+    finVec_add]
+
 /-- The datum `β_s(2y, finVec z)` only sees the finite part of `y`:
 `β_s(y + y, finVec z) = ψ₀(z* α⁻¹ y_f)`. -/
 theorem adelicHeisenbergDatum_add_self_finVec (s : n → ℤˣ)
@@ -374,8 +403,8 @@ theorem finHeisenbergOp_finHeisenbergOp_of_mem (s : n → ℤˣ) {x y : n → �
     W.finHeisenbergOp s x (W.finHeisenbergOp s y f) = W.finHeisenbergOp s (x + y) f := by
   rw [mem_piIntegralAdeles] at hx hy
   -- the semicharacter is additive on `Ôⁿ`
-  simp only [finHeisenbergOp_apply, map_smul, HeisenbergDatum.Representation.apply_apply,
-    adelicHeisenbergDatum_finVec_finVec, finiteDatum_apply, smul_smul, finVec_add,
+  simp only [finHeisenbergOp_apply, map_smul, dataHeisenbergRep_finVec_dataHeisenbergRep_finVec,
+    finiteDatum_apply, smul_smul,
     W.semichar_add_of_forall_mem hx hy, Circle.coe_mul]
   ring_nf
 
@@ -385,8 +414,8 @@ theorem finHeisenbergOp_finHeisenbergOp (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E
     W.finHeisenbergOp s x (W.finHeisenbergOp s y f) =
       ((W.semichar x * W.semichar y / W.semichar (x + y) : Circle) * W.finiteDatum n x y : ℂ) •
         W.finHeisenbergOp s (x + y) f := by
-  simp only [finHeisenbergOp_apply, map_smul, HeisenbergDatum.Representation.apply_apply,
-    adelicHeisenbergDatum_finVec_finVec, smul_smul, finVec_add]
+  simp only [finHeisenbergOp_apply, map_smul, dataHeisenbergRep_finVec_dataHeisenbergRep_finVec,
+    smul_smul]
   congr 1
   have h := Circle.coe_ne_zero (W.semichar (x + y))
   rw [Circle.coe_div, Circle.coe_mul]
@@ -399,9 +428,9 @@ theorem finHeisenbergOp_finHeisenbergOp_eq_smul_swap (s : n → ℤˣ) (x y : n 
     W.finHeisenbergOp s x (W.finHeisenbergOp s y f) =
       (W.selfDualAddChar (star y ⬝ᵥ x) : ℂ) • W.finHeisenbergOp s y (W.finHeisenbergOp s x f) := by
   have hswap := (W.finiteDatum n).apply_mul_apply_swap x y
-  simp only [finHeisenbergOp_apply, map_smul, HeisenbergDatum.Representation.apply_apply,
-    adelicHeisenbergDatum_finVec_finVec, smul_smul, ← W.finiteDatum_sq]
-  rw [add_comm (W.finVec y) (W.finVec x)]
+  simp only [finHeisenbergOp_apply, map_smul, dataHeisenbergRep_finVec_dataHeisenbergRep_finVec,
+    smul_smul, ← W.finiteDatum_sq]
+  rw [add_comm y x]
   congr 1
   -- `ψ₀(y* x) = β_f(x, y)²`, and one copy of `β_f(x, y)` cancels `β_f(y, x)` by `hswap`
   calc _ = (W.semichar x * W.semichar y * W.finiteDatum n x y : ℂ) *
@@ -487,6 +516,14 @@ theorem finHeisenbergOp_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) 
   simpa only [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
     finHeisenbergOp_finHeisenbergOp] using
     Submodule.smul_mem _ _ (W.finHeisenbergOp_vacuum_mem_finitePart s (z + y))
+
+/-- The finite part is stable under the Heisenberg operators of finite vectors:
+`ϱ(finVec z) f ∈ 𝒮_f(V)` for `f ∈ 𝒮_f(V)`. -/
+theorem dataHeisenbergRep_finVec_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸ᶠ[E])
+    {f : W.spaceOfData s} (hf : f ∈ W.finitePart s) :
+    W.dataHeisenbergRep s (W.finVec z) f ∈ W.finitePart s := by
+  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
+  exact Submodule.smul_mem _ _ (W.finHeisenbergOp_mem_finitePart s z hf)
 
 /-- The finite Heisenberg translates `ϱ_f(y) vac` and `ϱ_f(y') vac` of the vacuum are orthogonal
 if `y - y' ∉ Ôⁿ`. -/
