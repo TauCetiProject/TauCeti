@@ -13,7 +13,6 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 import Mathlib.NumberTheory.EulerProduct.Basic
@@ -23,6 +22,7 @@ import TauCeti.NumberTheory.ArithmeticFunction.Liouville
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.EulerProduct.ZetaTwo
 import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Squarefree
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The weight mass of Selberg's sieve for the reciprocal density
@@ -220,6 +220,14 @@ private theorem weightMassMajorant_prime_pow_succ {p : ℕ} (hp : p.Prime) (k : 
   rw [weightMassMajorant, abs_weightMassKernel_apply_prime_pow_succ hp, Nat.cast_pow, hsqrt,
     one_div_pow, mul_one_div]
 
+/-- A sequence `1, a, a r, a r², …` with `|r| < 1` sums to `1 + a (1 - r)⁻¹`: the shape of the
+Euler factors of the majorant and of `∑ c(d) / d`. -/
+private theorem hasSum_of_succ_eq_geometric {f : ℕ → ℝ} {a r : ℝ} (hr : |r| < 1) (h0 : f 0 = 1)
+    (h : ∀ e, f (e + 1) = a * r ^ e) : HasSum f (1 + a * (1 - r)⁻¹) := by
+  have htail : HasSum (fun e ↦ f (e + 1)) (a * (1 - r)⁻¹) := by
+    simpa only [h] using (hasSum_geometric_of_abs_lt_one hr).mul_left a
+  simpa only [h0] using htail.zero_add
+
 /-- The Euler factor of the majorant: `∑ₑ g(p^e) = 1 + 2 / ((p - 1)(√p - 1))`. -/
 private theorem hasSum_weightMassMajorant_prime_pow {p : ℕ} (hp : p.Prime) :
     HasSum (fun e ↦ weightMassMajorant (p ^ e)) (1 + 2 / (((p : ℝ) - 1) * (√p - 1))) := by
@@ -227,28 +235,19 @@ private theorem hasSum_weightMassMajorant_prime_pow {p : ℕ} (hp : p.Prime) :
   have hs1 : 1 < √(p : ℝ) := by
     rw [lt_sqrt zero_le_one]
     linarith
-  have hr0 : 0 ≤ 1 / √(p : ℝ) := by positivity
-  have hr1 : 1 / √(p : ℝ) < 1 := by
-    rw [div_lt_one (by linarith)]
+  have hr : |1 / √(p : ℝ)| < 1 := by
+    rw [abs_of_nonneg (by positivity), div_lt_one (by linarith)]
     exact hs1
-  have h := (hasSum_geometric_of_lt_one hr0 hr1).mul_left (2 / ((p : ℝ) - 1) * (1 / √p))
-  have hfun : (fun e ↦ weightMassMajorant (p ^ (e + 1))) =
-      fun e ↦ 2 / ((p : ℝ) - 1) * (1 / √p) * (1 / √p) ^ e := by
-    funext e
-    rw [weightMassMajorant_prime_pow_succ hp, pow_succ']
-    ring
   have hval : 2 / (((p : ℝ) - 1) * (√p - 1)) =
       2 / ((p : ℝ) - 1) * (1 / √p) * (1 - 1 / √p)⁻¹ := by
     have : √(p : ℝ) - 1 ≠ 0 := by linarith
     have : (p : ℝ) - 1 ≠ 0 := by linarith
     have : √(p : ℝ) ≠ 0 := by linarith
     field_simp
-  have htail : HasSum (fun e ↦ weightMassMajorant (p ^ (e + 1)))
-      (2 / (((p : ℝ) - 1) * (√p - 1))) := by
-    rw [hfun, hval]
-    exact h
-  have h0 := HasSum.zero_add (f := fun e ↦ weightMassMajorant (p ^ e)) htail
-  rwa [pow_zero, weightMassMajorant_one] at h0
+  rw [hval]
+  refine hasSum_of_succ_eq_geometric hr (by rw [pow_zero, weightMassMajorant_one]) fun e ↦ ?_
+  rw [weightMassMajorant_prime_pow_succ hp, pow_succ']
+  ring
 
 /-- The local excess `F(n) = 2 / ((n - 1)(√n - 1))` of the Euler factors of the majorant is
 nonnegative at every natural number. -/
@@ -329,13 +328,12 @@ private theorem sum_filter_primesBelow_two_div_mul_sqrt_sub_one_le (M : ℕ) :
   calc ∑ p ∈ S, 2 / (((p : ℝ) - 1) * (√p - 1))
       ≤ ∑ p ∈ S, 2.6 * (a (p / 2) - a (p / 2 + 1)) := sum_le_sum fun p hp ↦ by
         obtain ⟨h29, hodd, -⟩ := hS hp
-        have hcast : (p : ℝ) = 2 * ((p / 2 : ℕ) : ℝ) + 1 := by
-          conv_lhs => rw [hodd]
-          push_cast
-          ring
-        have h := two_div_mul_sqrt_sub_one_le (t := p) (by exact_mod_cast h29)
-        rw [ha]
-        convert h using 4 <;> rw [hcast] <;> push_cast <;> ring_nf
+        have hsub : (p : ℝ) - 1 = 2 * ((p / 2 : ℕ) : ℝ) := by
+          rw [sub_eq_iff_eq_add]
+          exact_mod_cast hodd
+        have hadd : (p : ℝ) + 1 = 2 * ((p / 2 + 1 : ℕ) : ℝ) := by push_cast; linarith
+        refine (two_div_mul_sqrt_sub_one_le (t := p) (by exact_mod_cast h29)).trans_eq ?_
+        rw [hsub, hadd]
     _ = ∑ m ∈ S.image (· / 2), 2.6 * (a m - a (m + 1)) := by
         rw [sum_image fun p hp q hq hpq ↦ by
           have := (hS hp).2.1
@@ -348,8 +346,9 @@ private theorem sum_filter_primesBelow_two_div_mul_sqrt_sub_one_le (M : ℕ) :
           exact mem_Ico.2 ⟨by omega, by omega⟩
         · exact mul_nonneg (by norm_num) (ha_anti (by have := (mem_Ico.1 hm).1; omega))
     _ = 2.6 * (a 14 - a (14 + (M - 14))) := by
-        rw [← mul_sum, sum_Ico_eq_sum_range, ← sum_range_sub' (fun k ↦ a (14 + k))]
-        rfl
+        rw [← mul_sum, sum_Ico_eq_sum_range]
+        simp only [add_assoc]
+        rw [sum_range_sub' (fun k ↦ a (14 + k)), add_zero]
     _ ≤ 2.6 * a 14 := by
         have : 0 ≤ a (14 + (M - 14)) := by rw [ha]; positivity
         linarith
@@ -455,30 +454,21 @@ private theorem hasSum_weightMassKernel_div_prime_pow {p : ℕ} (hp : p.Prime) :
     HasSum (fun e ↦ weightMassKernel (p ^ e) / ((p ^ e : ℕ) : ℝ))
       (1 + 2 / (((p : ℝ) - 1) * (p + 1))) := by
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
+  have : (p : ℝ) - 1 ≠ 0 := by linarith
+  have : (p : ℝ) + 1 ≠ 0 := by linarith
+  have : (p : ℝ) ≠ 0 := by linarith
   have hr : |(-1 / (p : ℝ))| < 1 := by
     rw [abs_div, abs_neg, abs_one, abs_of_pos (by linarith), div_lt_one (by linarith)]
     linarith
-  have h := (hasSum_geometric_of_abs_lt_one hr).mul_left (2 / (((p : ℝ) - 1) * p))
-  have hfun : (fun e ↦ weightMassKernel (p ^ (e + 1)) / ((p ^ (e + 1) : ℕ) : ℝ)) =
-      fun e ↦ 2 / (((p : ℝ) - 1) * p) * (-1 / (p : ℝ)) ^ e := by
-    funext e
-    have : (p : ℝ) - 1 ≠ 0 := by linarith
-    have : (p : ℝ) ≠ 0 := by linarith
-    rw [weightMassKernel_apply_prime_pow_succ hp, div_pow, Nat.cast_pow]
-    field_simp
-    ring
   have hval : 2 / (((p : ℝ) - 1) * (p + 1)) = 2 / (((p : ℝ) - 1) * p) * (1 - -1 / (p : ℝ))⁻¹ := by
-    have : (p : ℝ) - 1 ≠ 0 := by linarith
-    have : (p : ℝ) + 1 ≠ 0 := by linarith
-    have : (p : ℝ) ≠ 0 := by linarith
     field_simp
     ring
-  have htail : HasSum (fun e ↦ weightMassKernel (p ^ (e + 1)) / ((p ^ (e + 1) : ℕ) : ℝ))
-      (2 / (((p : ℝ) - 1) * (p + 1))) := by
-    rw [hfun, hval]
-    exact h
-  have h0 := HasSum.zero_add (f := fun e ↦ weightMassKernel (p ^ e) / ((p ^ e : ℕ) : ℝ)) htail
-  simpa [isMultiplicative_weightMassKernel.map_one] using h0
+  rw [hval]
+  refine hasSum_of_succ_eq_geometric hr
+    (by simp [isMultiplicative_weightMassKernel.map_one]) fun e ↦ ?_
+  rw [weightMassKernel_apply_prime_pow_succ hp, div_pow, Nat.cast_pow]
+  field_simp
+  ring
 
 /-- **`h(1) = ∑ c(d) / d = 5/2`**: the Euler factors are
 `1 + 2 / ((p - 1)(p + 1)) = (1 - p⁻⁴) / (1 - p⁻²)²`, whose product is
@@ -547,14 +537,6 @@ private theorem abs_tsum_weightMassKernel_div_le {z : ℝ} (hz : 0 < z) :
   rw [Real.norm_eq_abs, abs_div, Nat.abs_cast, weightMassMajorant, div_div, mul_comm √(n : ℝ)]
   exact div_le_div_of_nonneg_left (abs_nonneg _) (by positivity) hsqrt
 
-/-- A summable sequence vanishing at `0`, split after `N`:
-`∑ f = ∑_{1 ≤ n ≤ N} f(n) + ∑_k f(k + N + 1)`. -/
-private theorem sum_Icc_add_tsum_nat_add {f : ℕ → ℝ} (hf : Summable f) (hf₀ : f 0 = 0) (N : ℕ) :
-    ∑ n ∈ Icc 1 N, f n + ∑' k, f (k + (N + 1)) = ∑' n, f n := by
-  rw [← hf.sum_add_tsum_nat_add (N + 1), range_eq_Ico, sum_eq_sum_Ico_succ_bot (Nat.succ_pos N),
-    hf₀]
-  simp only [zero_add, Nat.succ_eq_add_one, Ico_add_one_right_eq_Icc]
-
 /-- **The error of the weight mass**:
 `H₁(z) - 15 z / π² = ∑_{d ≤ z} c(d) R(z / d) - (6 z / π²) ∑_{d > z} c(d) / d`, where `R` is the
 squarefree remainder, from `H₁(z) = ∑_{d ≤ z} c(d) Q(z / d)` and `∑_d c(d) / d = 5/2`. -/
@@ -563,7 +545,7 @@ private theorem selbergWeightMass_sub_eq (z : ℝ) :
       ∑ d ∈ Icc 1 ⌊z⌋₊, weightMassKernel d * squarefreeRemainder (z / d) -
         6 * z / π ^ 2 *
           ∑' k : ℕ, weightMassKernel (k + (⌊z⌋₊ + 1)) / ((k + (⌊z⌋₊ + 1) : ℕ) : ℝ) := by
-  have hsplit := sum_Icc_add_tsum_nat_add hasSum_weightMassKernel_div.summable (by simp) ⌊z⌋₊
+  have hsplit := hasSum_weightMassKernel_div.summable.sum_Icc_add_tsum_nat_add (by simp) ⌊z⌋₊
   rw [hasSum_weightMassKernel_div.tsum_eq] at hsplit
   have hterm (d : ℕ) : weightMassKernel d * squarefreeCount (z / d) =
       weightMassKernel d * squarefreeRemainder (z / d) +
@@ -634,15 +616,15 @@ theorem abs_selbergWeightMass_sub_le {z : ℝ} (hz : 0 ≤ z) :
     _ ≤ 11 / 3 * √z * ∑ d ∈ Icc 1 N, weightMassMajorant d + 11 / 3 * √z * gtail :=
         add_le_add (abs_sum_weightMassKernel_mul_squarefreeRemainder_le z) hsecond
     _ = 11 / 3 * √z * ∑' n, weightMassMajorant n := by
-        rw [← mul_add, sum_Icc_add_tsum_nat_add summable_weightMassMajorant
+        rw [← mul_add, summable_weightMassMajorant.sum_Icc_add_tsum_nat_add
           (by simp [weightMassMajorant]) N]
     _ ≤ 11 / 3 * √z * 50 := by gcongr; exact tsum_weightMassMajorant_le
     _ ≤ 200 * √z := by nlinarith [sqrt_nonneg z]
 
 /-- **The weight mass is at most `1.53 z` from `10⁹` on**, the form of
-`TauCeti.abs_selbergWeightMass_sub_le` that bounds the remainder of the weighted Selberg sieve:
-`15 / π² < 1.52` and `200 √z ≤ 0.01 z` for `z ≥ 4 · 10⁸`. -/
+`TauCeti.abs_selbergWeightMass_sub_le` that bounds the remainder of the weighted Selberg sieve. -/
 theorem selbergWeightMass_le {z : ℝ} (hz : 10 ^ 9 ≤ z) : selbergWeightMass z ≤ 1.53 * z := by
+  -- `15 / π² < 1.52`, and `200 √z ≤ 0.01 z` for `z ≥ 4 · 10⁸`
   have h := (abs_le.1 (abs_selbergWeightMass_sub_le (by linarith))).2
   have hπ : 9.869 ≤ π ^ 2 := by nlinarith [pi_gt_d4]
   have hmain : 15 * z / π ^ 2 ≤ 1.52 * z := by
