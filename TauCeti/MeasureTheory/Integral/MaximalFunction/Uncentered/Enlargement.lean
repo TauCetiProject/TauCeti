@@ -106,7 +106,7 @@ theorem measure_ball_le_two_mul_measure_sdiff_of_not_subset_maximalEnlargement
   have hM : uncenteredMaximalFunction μ (v.indicator (1 : X → ℝ)) x ≤ 1 / 2 :=
     not_lt.1 fun hlt => hxs (maximalEnlargement_mono hvs (mem_maximalEnlargement.2 hlt))
   have hle : μ (ball y r \ v) ≤ μ (ball y r \ s) :=
-    (measure_mono fun z hz =>
+    (measure_mono fun z (hz : z ∈ ball y r \ v) =>
       by_contra fun hzt => (mem_sdiff z).mp hz.2 ⟨(mem_sdiff z).mp hz.1, hzt⟩).trans_eq
       (measure_toMeasurable _)
   exact (hv.nullMeasurableSet
