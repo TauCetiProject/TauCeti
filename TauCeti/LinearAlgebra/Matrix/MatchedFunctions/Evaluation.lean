@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
+import TauCeti.NumberTheory.MulChar.Lemmas
 
 /-!
 # Complementary evaluations of matched data
@@ -73,9 +74,7 @@ theorem mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul
   simp only [map_mul] at hχ
   have hcompat : (χ.domRestrict O) (g : Matrix (b ⊕ a) (b ⊕ a) O).det =
       χ (gA : Matrix (b ⊕ a) (b ⊕ a) A).det := by
-    have hunit : IsUnit (g : Matrix (b ⊕ a) (b ⊕ a) O).det := g.det.isUnit
-    rw [MulChar.domRestrict_apply, ite_eq_left hunit]
-    exact congrArg χ (O.subtype.map_det (g : Matrix (b ⊕ a) (b ⊕ a) O))
+    rw [MulChar.domRestrict_apply_det, GeneralLinearGroup.val_det_apply]
   have he : Φ (X.map O.subtype) = χ (gA : Matrix (b ⊕ a) (b ⊕ a) A).det *
       Ψ (Y.map O.subtype) := by
     simpa only [hgX, hgY, hcompat, Subring.coe_subtype] using h.apply_toRows₂_inv_eq g
