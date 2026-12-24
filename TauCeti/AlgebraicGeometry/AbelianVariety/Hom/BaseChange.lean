@@ -363,6 +363,15 @@ lemma baseChangePointMulEquiv_apply_left (A : AbelianVariety K)
   -- The adjunction's public definition computes its inverse on underlying Over morphisms.
   rfl
 
+/-- On underlying morphisms of schemes, the point comparison is postcomposition with the
+projection from the base change to the original abelian variety. -/
+lemma baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ (A : AbelianVariety K)
+    (L : Type u) [Field L] [Algebra K L] (T : Over (Spec (.of L)))
+    (p : T ⟶ (A.baseChange L).toOver) :
+    (baseChangePointMulEquiv A L T p).left = p.left ≫ A.baseChangeπ L := by
+  rw [baseChangePointMulEquiv_apply_left, Over.comp_left, Over.eqToHom_left, baseChangeπ,
+    Category.assoc]
+
 /-- The point comparison commutes with restriction along maps of test schemes. -/
 lemma baseChangePointMulEquiv_naturality_left (A : AbelianVariety K)
     (L : Type u) [Field L] [Algebra K L] {T U : Over (Spec (.of L))} (g : U ⟶ T)

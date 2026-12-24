@@ -19,7 +19,9 @@ prescribed vector of the same norm (`TauCeti.exists_linearIsometryEquiv_apply_eq
 a two-dimensional real inner product space is identified with `ℂ` by a linear isometry sending a
 given vector to the negative real axis. A nonzero real continuous linear functional can likewise
 be made positive on a prescribed nonzero direction after changing coordinates by a linear isometry
-(`ContinuousLinearMap.exists_linearIsometryEquiv_pos_symm_apply`).
+(`ContinuousLinearMap.exists_linearIsometryEquiv_pos_symm_apply`). For distinct coordinates `i`
+and `j` of `EuclideanSpace ℝ ι`, some linear isometry has `i`-th coordinate `(x i + x j) / √2`
+(`EuclideanSpace.exists_linearIsometryEquiv_apply_eq_add_div_sqrt_two`).
 -/
 
 public section
@@ -68,3 +70,33 @@ theorem exists_linearIsometryEquiv_pos_symm_apply (f : E →L[ℝ] ℝ) (hf : f 
   exact ⟨R, by rwa [R.symm_apply_eq.mpr hR.symm]⟩
 
 end ContinuousLinearMap
+
+namespace EuclideanSpace
+
+variable {ι : Type*} [Fintype ι]
+
+/-- For distinct coordinates `i` and `j`, some linear isometry of `EuclideanSpace ℝ ι` has
+`i`-th coordinate `(x i + x j) / √2`: any isometry sending the unit vector `(e i + e j) / √2`
+to the basis vector `e i`. -/
+theorem exists_linearIsometryEquiv_apply_eq_add_div_sqrt_two {i j : ι} (hij : i ≠ j) :
+    ∃ R : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι,
+      ∀ x, R x i = (x i + x j) / √2 := by
+  classical
+  set e : ι → EuclideanSpace ℝ ι := fun k ↦ EuclideanSpace.single k 1
+  have he (k : ι) (x : EuclideanSpace ℝ ι) : inner ℝ (e k) x = x k := by
+    simp [e, EuclideanSpace.inner_single_left]
+  set w : EuclideanSpace ℝ ι := (√2)⁻¹ • (e i + e j)
+  have hw (x : EuclideanSpace ℝ ι) : inner ℝ w x = (x i + x j) / √2 := by
+    rw [real_inner_smul_left, inner_add_left, he, he, inv_mul_eq_div]
+  have hnorm : ‖e i‖ = ‖w‖ := by
+    have hsq : ‖w‖ ^ 2 = 1 := by
+      rw [← real_inner_self_eq_norm_sq, hw]
+      simp [w, e, hij, hij.symm]
+      field_simp
+      norm_num
+    rw [show ‖e i‖ = 1 by simp [e], ← sq_eq_sq₀ zero_le_one (norm_nonneg w), one_pow, hsq]
+  obtain ⟨R, hR⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq rfl hnorm.symm
+  refine ⟨R, fun x ↦ ?_⟩
+  rw [← he, ← hR, R.inner_map_map, hw]
+
+end EuclideanSpace
