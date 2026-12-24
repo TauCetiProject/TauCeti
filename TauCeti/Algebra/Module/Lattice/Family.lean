@@ -33,7 +33,7 @@ variable [Ring.DimensionLEOne R] [IsNoetherianRing R]
 
 /-- A vector misses only finitely many local lattices if each presentation contains
 a nonzero multiple of the vector and there are only finitely many presentations. -/
-theorem finite_notMem_saturation_primeCompl (B : MaximalSpectrum R → Submodule R V)
+theorem finite_setOfPred_notMem_saturation_primeCompl (B : MaximalSpectrum R → Submodule R V)
     (hB : (Set.range B).Finite) (x : V) (hx : ∀ p, (B p).colon {x} ≠ ⊥) :
     {p | x ∉ saturation p.asIdeal.primeCompl (B p)}.Finite := by
   have hf := hB.biUnion (t := fun L ↦ {p : MaximalSpectrum R | L.colon {x} ≤ p.asIdeal})
@@ -55,7 +55,7 @@ theorem mem_saturation_iInf_saturation_primeCompl (B : MaximalSpectrum R → Sub
     (p : MaximalSpectrum R) (hp : x ∈ saturation p.asIdeal.primeCompl (B p)) :
     x ∈ saturation p.asIdeal.primeCompl (⨅ q, saturation q.asIdeal.primeCompl (B q)) := by
   classical
-  have hf := finite_notMem_saturation_primeCompl B hB x hx
+  have hf := finite_setOfPred_notMem_saturation_primeCompl B hB x hx
   let t := hf.toFinset
   have he (q : t) : ∃ a ∈ p.asIdeal.primeCompl,
       a • x ∈ saturation q.val.asIdeal.primeCompl (B q) := by
