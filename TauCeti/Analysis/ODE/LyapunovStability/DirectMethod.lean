@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.APrioriBound
 import TauCeti.Analysis.ODE.Monotone
 import TauCeti.Topology.Order.Interval.Basic
@@ -33,6 +34,16 @@ the closed ball of radius `ρ`, along which `V` does not increase, so its path u
 in the open ball. Hence every solution on a bounded interval `[0, T)` stays in the closed ball of
 radius `ρ`, and the a priori bound `ContDiff.exists_isIntegralCurveOn_Ici_of_isCompact` provides
 the forward solution that Lyapunov stability requires.
+
+When the derivative of `V` along `f` vanishes on the ball, `V` is a first integral: it is constant
+along every solution that stays in the ball. If moreover `V` takes values other than `V x₀`
+arbitrarily close to `x₀`, then `x₀` is not asymptotically stable
+(`TauCeti.not_isAsymptoticallyStable_of_fderiv_apply_eq_zero`): if `x₀` were Lyapunov stable,
+forward solutions from points close to `x₀` would stay in the ball, so `V` would be constant along
+them, and none from a point where `V` differs from `V x₀` could tend to `x₀`. So the hypotheses of
+Lyapunov's stability theorem alone do not imply asymptotic stability; the strict and
+Krasovskii–LaSalle criteria for it are in
+`TauCeti.Analysis.ODE.LyapunovStability.AsymptoticStability`.
 
 ## References
 
@@ -118,5 +129,34 @@ theorem isLyapunovStable_of_lyapunov [FiniteDimensional ℝ E] (hf : ContDiff �
     exact ⟨γ, mem_forwardSolutions_iff.mpr ⟨h₀, hγ⟩⟩
   · obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.mp hγ
     exact (htrap h₀ hγ t ht Icc_subset_Ici_self).trans hρε
+
+/-- **A first integral rules out asymptotic stability.** Let `V` be differentiable on the ball of
+radius `r > 0` about `x₀`, with zero derivative `fderiv ℝ V x (f x)` along `f` at every point `x`
+of the ball, and let `V` take values other than `V x₀` at points arbitrarily close to `x₀`. Then
+`x₀` is not asymptotically stable: if `x₀` were Lyapunov stable, forward solutions from points
+close to `x₀` would stay in the ball, so `V` would be constant along them, and by continuity of `V`
+at `x₀` none from a point where `V` differs from `V x₀` could tend to `x₀`. This holds in every real
+normed space. -/
+theorem not_isAsymptoticallyStable_of_fderiv_apply_eq_zero (hr : 0 < r)
+    (hV : DifferentiableOn ℝ V (ball x₀ r)) (hconst : ∀ x ∈ ball x₀ r, fderiv ℝ V x (f x) = 0)
+    (hne : ∃ᶠ x in 𝓝 x₀, V x ≠ V x₀) : ¬ IsAsymptoticallyStable f x₀ := by
+  intro h
+  obtain ⟨hst, δ, hδ, hconv⟩ := isAsymptoticallyStable_iff.1 h
+  obtain ⟨η, hη, hstay⟩ := isLyapunovStable_iff.1 hst r hr
+  obtain ⟨x, hVx, hx⟩ := (hne.and_eventually (ball_mem_nhds x₀ (lt_min hη hδ))).exists
+  rw [lt_min_iff] at hx
+  obtain ⟨γ, hγ⟩ := (hconv x hx.2).1
+  obtain ⟨hγ0, hγc⟩ := mem_forwardSolutions_iff.1 hγ
+  have hmaps : ∀ t ∈ Ici (0 : ℝ), γ t ∈ ball x₀ r := fun t ht ↦ (hstay x hx.1).2 γ hγ t ht
+  -- `V` is constant along `γ`, since its derivative along `f` vanishes on the ball.
+  have heq : ∀ t ∈ Ici (0 : ℝ), V (γ t) = V x := fun t ht ↦ hγ0 ▸
+    isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := V ∘ γ) (fun u hu ↦
+      ((hV.differentiableAt (isOpen_ball.mem_nhds (hmaps u hu))).hasFDerivAt.comp_hasDerivWithinAt
+        u (hγc u hu)).congr_deriv (hconst _ (hmaps u hu))) ht self_mem_Ici
+  -- But `V` along `γ` would tend to `V x₀`.
+  have hlim := (hV.continuousOn.continuousAt (ball_mem_nhds x₀ hr)).tendsto.comp
+    ((hconv x hx.2).2 γ hγ)
+  exact hVx (tendsto_nhds_unique (tendsto_const_nhds.congr'
+    ((eventually_ge_atTop 0).mono fun t ht ↦ (heq t ht).symm)) hlim)
 
 end TauCeti
