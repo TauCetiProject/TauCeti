@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.MarkovChain.Mixing
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
 /-!
@@ -29,6 +30,9 @@ the chain started from a probability measure `π`. No finiteness of the state sp
 * `ProbabilityTheory.Kernel.abs_measureReal_preimage_shift_iterate_sub_le_tvToStationary`: after
   a burn-in of `r` steps, path probabilities are within `d(r)` of those of the chain started from
   `π`.
+* `ProbabilityTheory.Kernel.abs_integral_comp_eval_markovChainLaw_sub_integral_le`: on a finite
+  state space, the mean of `g (X t)` is within `c d(t)` of the mean of `g` under `π` when `g` has
+  oscillation at most `c`.
 
 ## References
 
@@ -78,5 +82,22 @@ theorem abs_measureReal_preimage_shift_iterate_sub_le_tvToStationary {B : Set (�
         abs_measureReal_sub_le_tvDist_div_two (by simp) B
     _ = tvDist ((κ ^ r) x) π / 2 := by rw [tvDist_markovChainLaw]
     _ ≤ κ.tvToStationary π r := κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel x
+
+/-- **The bias of one sample.** On a finite state space, for a function `g` with
+`|g x - g y| ≤ c` and any initial probability law `ν`, the mean of `g` at time `t` is within
+`c d(t)` of its mean under a probability measure `π`, where `d(t)` is the worst-case distance of
+the chain to `π`. -/
+theorem abs_integral_comp_eval_markovChainLaw_sub_integral_le [Finite α]
+    [MeasurableSingletonClass α] {κ : Kernel α α} [IsMarkovKernel κ] {π ν : Measure α}
+    [IsProbabilityMeasure π] [IsProbabilityMeasure ν] {g : α → ℝ} {c : ℝ}
+    (hc : ∀ x y, |g x - g y| ≤ c) (t : ℕ) :
+    |∫ ω, g (ω t) ∂markovChainLaw ν κ - ∫ x, g x ∂π| ≤ c * κ.tvToStationary π t := by
+  obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
+  have hg : AEStronglyMeasurable g ((markovChainLaw ν κ).map fun ω ↦ ω t) :=
+    (measurable_of_finite g).aestronglyMeasurable
+  rw [← integral_map (measurable_pi_apply t).aemeasurable hg, Measure.markovChainLaw_map_eval]
+  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp) hc).trans
+    (mul_le_mul_of_nonneg_left (κ.tvDist_pow_comp_div_two_le_tvToStationary ν)
+      ((abs_nonneg _).trans (hc x x)))
 
 end ProbabilityTheory.Kernel

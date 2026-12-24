@@ -68,6 +68,8 @@ of `ℕ∞`, with value `⊤` if there is no such time.
   between starts are summable with sum at most `2 T`.
 * `Kernel.summable_tvToStationary`: for an invariant probability measure with
   `t_mix(1/4) ≤ T`, the distances to stationarity are summable.
+* `Kernel.tsum_tvToStationary_add_le`: under the same hypotheses, the distances to stationarity
+  from time `B` on sum to at most `2 T / 2 ^ (B / T)`.
 
 ## References
 
@@ -567,5 +569,26 @@ theorem summable_tvToStationary [IsProbabilityMeasure π] (hπ : κ.Invariant π
     (hT : κ.mixingTime π (1 / 4) ≤ T) : Summable (κ.tvToStationary π) :=
   (summable_tvBetweenStarts hT).of_nonneg_of_le (fun _ ↦ tvToStationary_nonneg)
     fun _ ↦ tvToStationary_le_tvBetweenStarts κ hπ
+
+/-- For an invariant probability measure `π` with `t_mix(1/4) ≤ T`, the distances to stationarity
+from time `B` on sum to at most `2 T / 2 ^ (B / T)`, with natural division in the exponent. -/
+theorem tsum_tvToStationary_add_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) {T : ℕ}
+    (hT : κ.mixingTime π (1 / 4) ≤ T) (B : ℕ) :
+    ∑' t, κ.tvToStationary π (B + t) ≤ 2 * T / 2 ^ (B / T) := by
+  have hle (t : ℕ) :
+      κ.tvToStationary π (B + t) ≤ κ.tvBetweenStarts t * (1 / 2) ^ (B / T) := calc
+    _ ≤ κ.tvToStationary π (t + B / T * T) :=
+        tvToStationary_antitone (by have := Nat.div_mul_le_self B T; omega)
+    _ ≤ κ.tvToStationary π t * κ.tvBetweenStarts (B / T * T) := tvToStationary_add_le hπ
+    _ ≤ κ.tvBetweenStarts t * (1 / 2) ^ (B / T) :=
+        mul_le_mul (tvToStationary_le_tvBetweenStarts κ hπ) (tvBetweenStarts_mul_le_half_pow hT _)
+          tvBetweenStarts_nonneg tvBetweenStarts_nonneg
+  have hsum := (summable_tvBetweenStarts hT).mul_right ((1 / 2 : ℝ) ^ (B / T))
+  calc ∑' t, κ.tvToStationary π (B + t)
+      ≤ ∑' t, κ.tvBetweenStarts t * (1 / 2) ^ (B / T) :=
+        (hsum.of_nonneg_of_le (fun _ ↦ tvToStationary_nonneg) hle).tsum_le_tsum hle hsum
+    _ = (∑' t, κ.tvBetweenStarts t) * (1 / 2) ^ (B / T) := tsum_mul_right
+    _ ≤ 2 * T * (1 / 2) ^ (B / T) := by gcongr; exact tsum_tvBetweenStarts_le hT
+    _ = 2 * T / 2 ^ (B / T) := by rw [one_div, inv_pow, div_eq_mul_inv]
 
 end ProbabilityTheory.Kernel
