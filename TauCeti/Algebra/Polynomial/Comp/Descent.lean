@@ -42,7 +42,7 @@ namespace Polynomial
 /-- For monic `h` and `q` of degree `s` differing by a polynomial of positive degree `i`,
 the coefficient of `g.comp h - C g.leadingCoeff * q ^ g.natDegree` at
 `(g.natDegree - 1) * s + i` depends only on the leading terms of `g` and `h - q`. -/
-theorem coeff_comp_sub_C_mul_pow_of_isMonicOfDegree {R : Type*} [CommRing R] (g : R[X])
+theorem coeff_comp_sub_C_mul_pow_of_isMonicOfDegree {R : Type*} [Ring R] (g : R[X])
     {h q : R[X]} {s : ℕ} (hh : h.IsMonicOfDegree s) (hq : q.IsMonicOfDegree s)
     (he : 0 < (h - q).natDegree) :
     (g.comp h - C g.leadingCoeff * q ^ g.natDegree).coeff
@@ -51,8 +51,8 @@ theorem coeff_comp_sub_C_mul_pow_of_isMonicOfDegree {R : Type*} [CommRing R] (g 
   have hlow : (g.eraseLead.comp h).natDegree ≤ (g.natDegree - 1) * s :=
     natDegree_comp_le.trans (Nat.mul_le_mul g.eraseLead_natDegree_le hh.natDegree_eq.le)
   have hexp : g.comp h = g.eraseLead.comp h + C g.leadingCoeff * h ^ g.natDegree := by
-    conv_lhs => rw [← g.eraseLead_add_C_mul_X_pow]
-    simp only [add_comp, mul_comp, C_comp, pow_comp, X_comp]
+    conv_lhs => rw [← g.eraseLead_add_monomial_natDegree_leadingCoeff]
+    rw [add_comp, monomial_comp]
   have hz := coeff_eq_zero_of_natDegree_lt (hlow.trans_lt (Nat.lt_add_of_pos_right he))
   rw [hexp, add_sub_assoc, ← mul_sub, coeff_add, hz, zero_add, coeff_C_mul]
   congr 1
@@ -70,23 +70,27 @@ theorem coeff_comp_sub_C_mul_pow_of_isMonicOfDegree {R : Type*} [CommRing R] (g 
     exact ⟨le_rfl, coeff_natDegree⟩
   | succ n ih =>
     have step : h ^ (n + 2) - q ^ (n + 2) =
-        h * (h ^ (n + 1) - q ^ (n + 1)) + q ^ (n + 1) * (h - q) := by
-      rw [mul_sub, mul_sub, mul_comm (q ^ (n + 1)) h, sub_add_sub_cancel,
-        ← pow_succ', ← pow_succ]
+        (h ^ (n + 1) - q ^ (n + 1)) * h + q ^ (n + 1) * (h - q) := by
+      rw [sub_mul, mul_sub, sub_add_sub_cancel, ← pow_succ, ← pow_succ]
     have hq' := hq.pow (n + 1)
     rw [Nat.mul_comm s] at hq'
-    have hi : (n + 1) * s + (h - q).natDegree = s + (n * s + (h - q).natDegree) := by
-      rw [Nat.succ_mul, Nat.add_comm (n * s), Nat.add_assoc]
+    have hi : (n + 1) * s + (h - q).natDegree = n * s + (h - q).natDegree + s := by
+      rw [Nat.succ_mul, Nat.add_right_comm]
     rw [step]
     constructor
     · apply natDegree_add_le_of_degree_le
       · rw [hi]
-        exact natDegree_mul_le_of_le hh.natDegree_eq.le ih.1
+        exact natDegree_mul_le_of_le ih.1 hh.natDegree_eq.le
       · exact natDegree_mul_le_of_le hq'.natDegree_eq.le le_rfl
-    · rw [coeff_add, coeff_mul_add_eq_of_natDegree_le hq'.natDegree_eq.le le_rfl,
-        hi, coeff_mul_add_eq_of_natDegree_le hh.natDegree_eq.le ih.1, ih.2,
-        ← hq'.natDegree_eq, hq'.monic.coeff_natDegree, ← hh.natDegree_eq,
-        hh.monic.coeff_natDegree, coeff_natDegree, Nat.cast_succ (n + 1), add_mul, one_mul]
+    · have hfirst : ((h ^ (n + 1) - q ^ (n + 1)) * h).coeff
+          ((n + 1) * s + (h - q).natDegree) = ((n + 1 : ℕ) : R) * (h - q).leadingCoeff := by
+        rw [hi, coeff_mul_add_eq_of_natDegree_le ih.1 hh.natDegree_eq.le, ih.2,
+          ← hh.natDegree_eq, hh.monic.coeff_natDegree, mul_one]
+      have hsecond : (q ^ (n + 1) * (h - q)).coeff
+          ((n + 1) * s + (h - q).natDegree) = (h - q).leadingCoeff := by
+        rw [coeff_mul_add_eq_of_natDegree_le hq'.natDegree_eq.le le_rfl,
+          ← hq'.natDegree_eq, hq'.monic.coeff_natDegree, one_mul, coeff_natDegree]
+      rw [coeff_add, hfirst, hsecond, Nat.cast_succ (n + 1), add_mul, one_mul]
 
 /-- If a composite and its nonconstant monic right component lift along a ring map, the
 outer polynomial lifts as well. -/
@@ -107,12 +111,10 @@ theorem mem_lifts_of_comp_mem_lifts_left {R S : Type*} [Ring R] [Ring S] {φ : R
   rw [← hm.leadingCoeff_comp hd (g - q), ← coeff_natDegree]
   exact (lifts_iff_coeff_lifts _).mp hl _
 
-variable {F : Type*} [Field F]
-
-/-- A monic right component with constant coefficient in the base field descends whenever
-the composite does and the outer degree is nonzero in the target ring. -/
-theorem mem_lifts_of_comp_mem_lifts_right {K : Type*} [CommRing K] {φ : F →+* K}
-    {g h : K[X]} (hc : g.comp h ∈ lifts φ)
+/-- A monic right component with constant coefficient in the base division ring descends
+whenever the composite does and the outer degree is nonzero in the target ring. -/
+theorem mem_lifts_of_comp_mem_lifts_right {F K : Type*} [DivisionRing F] [Ring K]
+    {φ : F →+* K} {g h : K[X]} (hc : g.comp h ∈ lifts φ)
     (hh : h.Monic) (h0 : h.coeff 0 ∈ Set.range φ) (hg : (g.natDegree : K) ≠ 0) :
     h ∈ lifts φ := by
   by_contra hn
@@ -150,6 +152,8 @@ theorem mem_lifts_of_comp_mem_lifts_right {K : Type*} [CommRing K] {φ : F →+*
   apply hbad
   refine ⟨(a * g.natDegree)⁻¹ * b, ?_⟩
   rw [map_mul, hb, ← mul_assoc g.leadingCoeff, ← mul_assoc, hinv, one_mul]
+
+variable {F : Type*} [Field F]
 
 /-- **Absolute indecomposability** (Schinzel, Theorem 6). An indecomposable polynomial
 whose degree is nonzero in its field of coefficients stays indecomposable under any field
