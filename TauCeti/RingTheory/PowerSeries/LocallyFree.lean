@@ -55,13 +55,13 @@ theorem exists_finset_span_eq_top_free_tensorProduct (P : Type*) [AddCommGroup P
     [Module A⟦X⟧ P] [Module.Finite A⟦X⟧ P] [Module.Projective A⟦X⟧ P] :
     ∃ s : Finset A, Ideal.span (s : Set A) = ⊤ ∧ ∀ f ∈ s,
       Module.Free (Localization.Away f)⟦X⟧ ((Localization.Away f)⟦X⟧ ⊗[A⟦X⟧] P) := by
-  let : Algebra A⟦X⟧ A := PowerSeries.constantCoeff.toAlgebra
+  let : Algebra A⟦X⟧ A := constantCoeffAlgebra
   have := Module.finitePresentation_of_projective A (A ⊗[A⟦X⟧] P)
   obtain ⟨s, hs, hfree⟩ := Module.exists_finset_span_eq_top_free_tensor_away (R := A) (A ⊗[A⟦X⟧] P)
   refine ⟨s, hs, fun f hf ↦ ?_⟩
   let A' := Localization.Away f
   have := hfree f hf
-  let : Algebra A'⟦X⟧ A' := PowerSeries.constantCoeff.toAlgebra
+  let : Algebra A'⟦X⟧ A' := constantCoeffAlgebra
   have := IsScalarTower.of_algebraMap_eq' (R := A⟦X⟧) (S := A'⟦X⟧) (A := A') <| RingHom.ext fun p ↦
     by simp [RingHom.algebraMap_toAlgebra, IsScalarTower.algebraMap_apply A⟦X⟧ A A']
   -- The base change of `P` to `A' = A'⟦X⟧ ⧸ (X)` is the localization of its reduction.

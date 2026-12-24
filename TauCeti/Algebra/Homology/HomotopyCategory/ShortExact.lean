@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.Triangulated
 public import Mathlib.CategoryTheory.Abelian.Refinements
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
@@ -53,7 +53,9 @@ short exact sequences `L ⟶ cone φ ⟶ K⟦1⟧` (`CochainComplex.mappingCone.
 of the components of `τ` form the short exact sequence `G ⟶ cone τ ⟶ F⟦1⟧` of functors
 (`CategoryTheory.NatTrans.shortExact_mappingConeInrShortComplex`).
 
-The long exact cohomology sequence of `L ⟶ cone φ ⟶ K⟦1⟧` shows that the mapping cone of
+The sequence `L ⟶ cone φ ⟶ K⟦1⟧` is short exact
+(`CochainComplex.mappingCone.shortExact_triangleRotateShortComplex`), and its long exact cohomology
+sequence shows that the mapping cone of
 `φ : K ⟶ L` is exact in degree `i` as soon as `L` is exact in degree `i` and `K` is exact in
 degree `i + 1` (`CochainComplex.exactAt_mappingCone`). This is how a lower bound on the degrees in
 which `K` and `L` have cohomology passes to the mapping cone, lowered by one.
@@ -315,12 +317,17 @@ theorem exactAt_mappingCone_iff {K L : CochainComplex C ℤ} (φ : K ⟶ L) (n :
       (Arrow.isoOfNatIso (hnat (n + 1)) (Arrow.mk φ))
   rw [← hzero, hzero_iff, hepi, hmono]
 
+/-- The degreewise split sequence `L ⟶ cone φ ⟶ K⟦1⟧` of a morphism `φ : K ⟶ L` is short exact. -/
+lemma mappingCone.shortExact_triangleRotateShortComplex {K L : CochainComplex C ℤ} (φ : K ⟶ L) :
+    (mappingCone.triangleRotateShortComplex φ).ShortExact :=
+  shortExact_of_degreewise_shortExact _ fun n ↦
+    (mappingCone.triangleRotateShortComplexSplitting φ n).shortExact
+
 /-- The mapping cone of `φ : K ⟶ L` is exact in degree `i` if `L` is exact in degree `i` and `K`
 is exact in degree `j = i + 1`. -/
 theorem exactAt_mappingCone {K L : CochainComplex C ℤ} (φ : K ⟶ L) {i j : ℤ} (hij : i + 1 = j)
     (hL : L.ExactAt i) (hK : K.ExactAt j) : (mappingCone φ).ExactAt i :=
-  (shortExact_of_degreewise_shortExact (mappingCone.triangleRotateShortComplex φ)
-    fun n ↦ (mappingCone.triangleRotateShortComplexSplitting φ n).shortExact).exactAt_X₂ i hL
+  (mappingCone.shortExact_triangleRotateShortComplex φ).exactAt_X₂ i hL
     ((K.exactAt_shift_iff 1 i j (by omega)).2 hK)
 
 end CochainComplex
@@ -367,8 +374,6 @@ sequence `G ⟶ cone τ ⟶ F⟦1⟧` of functors is short exact: objectwise it 
 sequence `CochainComplex.mappingCone.triangleRotateShortComplex`. -/
 lemma shortExact_mappingConeInrShortComplex : (mappingConeInrShortComplex τ).ShortExact :=
   ShortComplex.shortExact_of_forall_evaluation _ fun X ↦
-    HomologicalComplex.shortExact_of_degreewise_shortExact
-      (mappingCone.triangleRotateShortComplex (τ.app X)) fun n ↦
-        (mappingCone.triangleRotateShortComplexSplitting (τ.app X) n).shortExact
+    mappingCone.shortExact_triangleRotateShortComplex (τ.app X)
 
 end CategoryTheory.NatTrans
