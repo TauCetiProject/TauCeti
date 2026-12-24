@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
+public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
-import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 
 /-!
 # The category of relative Hopf modules
@@ -23,8 +21,9 @@ If `R` is a commutative ring, `H` is a commutative Hopf algebra and `A` is commu
 affine group scheme `G = Spec H` acts on `X = Spec A`, and a relative Hopf module is a
 `G`-equivariant quasi-coherent module on `X`.
 
-The category is `R`-linear, and so is the functor that forgets the coaction. This functor is
-faithful and reflects isomorphisms.
+The category is concrete and `R`-linear. It has two forgetful functors: to `A`-modules, which
+forgets the coaction, and to `H`-comodules, which forgets the action of `A`. Both are faithful and
+reflect isomorphisms.
 
 ## Main definitions
 
@@ -33,9 +32,11 @@ faithful and reflects isomorphisms.
   `A`-linear map and the isomorphism of an `A`-linear equivalence that commute with the coactions.
 * `TauCeti.RelativeHopfModuleCat.isoToLinearEquiv`: the `A`-linear equivalence that underlies an
   isomorphism.
-* `TauCeti.RelativeHopfModuleCat.toModuleCat`: the functor that forgets the coaction.
 * `TauCeti.RelativeHopfModuleCat.Hom.toComoduleHom`: the morphism of comodules that underlies a
   morphism, with `TauCeti.RelativeHopfModuleCat.toComoduleHomLinearMap` as its `R`-linear version.
+* `forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A)`: the functor that forgets the coaction.
+* `forget₂ (RelativeHopfModuleCat R H A) (ComoduleCat R H)`: the functor that forgets the action of
+  `A`.
 
 ## Main results
 
@@ -100,6 +101,7 @@ theorem coe_of (N : Type w) [AddCommGroup N] [Module R N] [Module A N] [IsScalar
   (rfl)
 
 /-- A morphism of relative Hopf modules: an `A`-linear map that commutes with the coactions. -/
+@[ext]
 structure Hom (X Y : RelativeHopfModuleCat.{w} R H A) where
   /-- The underlying `A`-linear map. -/
   hom : X →ₗ[A] Y
@@ -116,6 +118,27 @@ instance : Category (RelativeHopfModuleCat.{w} R H A) where
 
 variable {X Y Z : RelativeHopfModuleCat.{w} R H A}
 
+instance : FunLike (Hom X Y) X Y where
+  coe f := f.hom
+  coe_injective _ _ h := Hom.ext (DFunLike.coe_injective h)
+
+instance : LinearMapClass (Hom X Y) A X Y where
+  map_add f := map_add f.hom
+  map_smulₛₗ f := map_smul f.hom
+
+-- An `A`-linear map need not commute with the coactions, so the concrete morphisms are the bundled
+-- `Hom X Y` and not `X →ₗ[A] Y`.
+/-- Relative Hopf modules form a concrete category: a morphism acts as its underlying map. -/
+instance : ConcreteCategory (RelativeHopfModuleCat.{w} R H A) Hom where
+  hom f := f
+  ofHom f := f
+
+-- An equation of functions and not of values, so that it also rewrites `Function.Bijective f`.
+/-- The function of a morphism is the function of its underlying linear map. -/
+@[simp]
+theorem Hom.coe_hom (f : X ⟶ Y) : ⇑(ConcreteCategory.hom f) = f.hom :=
+  (rfl)
+
 /-- The morphism given by an `A`-linear map that commutes with the coactions. -/
 abbrev ofHom (f : X →ₗ[A] Y) (hf : ∀ x, coact (R := R) (C := H) (f x) =
     (f.restrictScalars R).rTensor H (coact x)) : X ⟶ Y :=
@@ -131,8 +154,8 @@ theorem ofHom_hom (f : X ⟶ Y) : ofHom f.hom f.map_coact = f :=
 
 /-- Two morphisms are equal if their underlying linear maps are equal. -/
 @[ext]
-theorem hom_ext {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g := by
-  cases f; cases g; congr
+theorem hom_ext {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g :=
+  Hom.ext h
 
 theorem hom_injective : Function.Injective (Hom.hom : (X ⟶ Y) → (X →ₗ[A] Y)) :=
   fun _ _ ↦ hom_ext
@@ -331,36 +354,78 @@ theorem Hom.toComoduleHom_sum {ι : Type*} (s : Finset ι) (f : ι → (X ⟶ Y)
     Hom.toComoduleHom (∑ i ∈ s, f i) = ∑ i ∈ s, Hom.toComoduleHom (f i) := by
   simp only [← toComoduleHomLinearMap_apply, map_sum]
 
-/-! ### The forgetful functor -/
+/-! ### The forgetful functors
 
-variable (R H A) in
--- Exposed: `RelativeHopfModuleCat/Monoidal.lean` needs `(toModuleCat R H A).obj X` to unfold to
--- `X`.
+The two functors are faithful: each functor `forget₂` is faithful, by
+`CategoryTheory.forget₂_faithful`. -/
+
 /-- The functor to `A`-modules that forgets the coaction. -/
-@[expose, simps]
-def toModuleCat : RelativeHopfModuleCat.{w} R H A ⥤ ModuleCat.{w} A where
-  obj X := .of A X
-  map f := ModuleCat.ofHom f.hom
+instance hasForgetToModuleCat :
+    HasForget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A) where
+  forget₂ :=
+    { obj X := .of A X
+      map f := ModuleCat.ofHom f.hom }
 
-instance : (toModuleCat.{w} R H A).Faithful where
-  -- `(toModuleCat R H A).map f` is `ModuleCat.ofHom f.hom` by definition, so the underlying
-  -- linear map of `h` is the equality of the two `hom` fields.
-  map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
+-- The two lemmas on objects are proved by `rfl`, so `simp` also uses them inside types. Otherwise
+-- it cannot evaluate the image of a morphism on elements.
+@[simp]
+theorem forget₂_moduleCat_obj (X : RelativeHopfModuleCat.{w} R H A) :
+    (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A)).obj X = ModuleCat.of A X :=
+  rfl
 
-instance : (toModuleCat.{w} R H A).Additive where
+@[simp]
+theorem forget₂_moduleCat_map (f : X ⟶ Y) :
+    ((forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A)).map f).hom = f.hom :=
+  (rfl)
+
+instance : (forget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A)).Additive where
 
 open scoped ModuleCat.Algebra in
-/-- The forgetful functor is `R`-linear, where `R` acts on an `A`-module through `A`. -/
-instance : (toModuleCat.{w} R H A).Linear R where
+/-- The functor to `A`-modules is `R`-linear, where `R` acts on an `A`-module through `A`. -/
+instance : (forget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A)).Linear R where
   -- Both sides are evaluated pointwise: `c` acts on a morphism of `A`-modules through the values.
   map_smul f c := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (algebraMap_smul A c (f.hom x)).symm
 
+/-- The functor to `H`-comodules that forgets the action of `A`. -/
+instance hasForgetToComoduleCat :
+    HasForget₂ (RelativeHopfModuleCat.{w} R H A) (ComoduleCat.{u, v, w} R H) where
+  forget₂ :=
+    { obj X := .of R H X
+      map f := ComoduleCat.ofHom R H (Hom.toComoduleHom f) }
+
+@[simp]
+theorem forget₂_comoduleCat_obj (X : RelativeHopfModuleCat.{w} R H A) :
+    (forget₂ (RelativeHopfModuleCat R H A) (ComoduleCat R H)).obj X = ComoduleCat.of R H X :=
+  rfl
+
+@[simp]
+theorem forget₂_comoduleCat_map (f : X ⟶ Y) :
+    (forget₂ (RelativeHopfModuleCat R H A) (ComoduleCat R H)).map f =
+      ComoduleCat.ofHom R H (Hom.toComoduleHom f) :=
+  (rfl)
+
+section CommRing
+
+-- The category `ComoduleCat S H` is preadditive if the base `S` is a commutative ring.
+variable {S : Type u} [CommRing S] [Bialgebra S H] [Algebra S A] [ComoduleAlgebra S H A]
+
+instance : (forget₂ (RelativeHopfModuleCat.{w} S H A) (ComoduleCat.{u, v, w} S H)).Additive where
+  map_add {_ _ _ _} := by simp only [forget₂_comoduleCat_map, Hom.toComoduleHom_add]
+
+/-- Over a commutative ring `S`, the functor to `H`-comodules is `S`-linear. -/
+instance : (forget₂ (RelativeHopfModuleCat.{w} S H A) (ComoduleCat.{u, v, w} S H)).Linear S where
+  map_smul _ _ := by simp only [forget₂_comoduleCat_map, Hom.toComoduleHom_smul]
+
+end CommRing
+
+/-! ### Isomorphisms -/
+
 /-- The `A`-linear equivalence that underlies an isomorphism of relative Hopf modules. -/
 def isoToLinearEquiv (e : X ≅ Y) : X ≃ₗ[A] Y :=
-  ((toModuleCat R H A).mapIso e).toLinearEquiv
+  ((forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A)).mapIso e).toLinearEquiv
 
--- The lemmas on `isoToLinearEquiv` below hold by its definition: `toModuleCat` and
--- `Iso.toLinearEquiv` keep the underlying functions.
+-- The lemmas on `isoToLinearEquiv` below hold by its definition: `forget₂` and `Iso.toLinearEquiv`
+-- keep the underlying functions.
 @[simp]
 theorem isoToLinearEquiv_toLinearMap (e : X ≅ Y) : (isoToLinearEquiv e).toLinearMap = e.hom.hom :=
   (rfl)
@@ -408,9 +473,7 @@ theorem isoMk_isoToLinearEquiv (e : X ≅ Y) (he) : isoMk (isoToLinearEquiv e) h
 
 /-- A morphism of relative Hopf modules is an isomorphism if and only if it is bijective. -/
 theorem isIso_iff_bijective (f : X ⟶ Y) : IsIso f ↔ Function.Bijective f.hom where
-  mp _ := Function.bijective_iff_has_inverse.2
-    ⟨(inv f).hom, fun x ↦ by simpa only [asIso_hom, asIso_inv] using inv_hom_apply (asIso f) x,
-      fun y ↦ by simpa only [asIso_hom, asIso_inv] using hom_inv_apply (asIso f) y⟩
+  mp _ := by simpa only [Hom.coe_hom] using ConcreteCategory.bijective_of_isIso f
   mpr hf := by
     obtain ⟨e, he⟩ : ∃ e : X ≃ₗ[A] Y, e.toLinearMap = f.hom :=
       ⟨LinearEquiv.ofBijective f.hom hf, LinearMap.ext fun _ ↦ LinearEquiv.ofBijective_apply ..⟩
@@ -418,11 +481,11 @@ theorem isIso_iff_bijective (f : X ⟶ Y) : IsIso f ↔ Function.Bijective f.hom
       hom_ext (by rw [isoMk_hom_hom, he])
     exact h ▸ Iso.isIso_hom _
 
-instance : (toModuleCat.{w} R H A).ReflectsIsomorphisms where
-  -- `(toModuleCat R H A).map f` is `ModuleCat.ofHom f.hom` by definition, so its underlying
-  -- function is the one of `f.hom`.
-  reflects f _ := (isIso_iff_bijective f).2
-    (ConcreteCategory.bijective_of_isIso ((toModuleCat R H A).map f))
+/-- A bijective morphism is an isomorphism. So the two functors `forget₂` also reflect
+isomorphisms, by `CategoryTheory.reflectsIsomorphisms_forget₂`. -/
+instance : (forget (RelativeHopfModuleCat.{w} R H A)).ReflectsIsomorphisms where
+  reflects f hf := (isIso_iff_bijective f).2 <| by
+    rwa [ConcreteCategory.forget_map_eq_ofHom, ← bijective_iff_isIso_ofHom, Hom.coe_hom] at hf
 
 end RelativeHopfModuleCat
 

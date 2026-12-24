@@ -30,11 +30,11 @@ modules on `X = Spec A` that are equivariant for the affine group scheme `G = Sp
 * `TauCeti.RelativeHopfModuleCat.monoidalCategory`: the monoidal structure.
 * `TauCeti.RelativeHopfModuleCat.braidedCategory`: the braiding `m ⊗ n ↦ n ⊗ m`.
 * `TauCeti.RelativeHopfModuleCat.symmetricCategory`: the braiding is a symmetry.
-* `TauCeti.RelativeHopfModuleCat.toModuleCatMonoidal`: the functor that forgets the coaction is
-  monoidal. It is also braided.
 
 ## Main results
 
+* `forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A)` is a braided monoidal functor. Its
+  comparison maps are identities (`TauCeti.RelativeHopfModuleCat.forget₂_moduleCat_μ_hom`).
 * `TauCeti.RelativeHopfModuleCat.tensor_ext`: a morphism out of `X ⊗ Y` is determined by its values
   on pure tensors.
 
@@ -96,8 +96,8 @@ noncomputable instance instMonoidalCategoryStruct :
   rightUnitor X := isoMk (TensorProduct.rid A X) <|
     (baseTensorRid R H A X).coact_apply_of_toLinearMap_eq baseTensorRid_toLinearMap
 
--- In this file the simp lemmas are the statements on elements. After a rewrite of the underlying
--- linear map alone, `simp` cannot evaluate it on pure tensors.
+-- The lemmas below on the underlying linear maps are not simp lemmas; the ones on elements are.
+-- After a rewrite of the underlying linear map alone, `simp` cannot evaluate it on pure tensors.
 
 /-- The tensor product of two relative Hopf modules is `X ⊗[A] Y` with the diagonal coaction. -/
 theorem tensorObj_def (X Y : RelativeHopfModuleCat.{w} R H A) : X ⊗ Y = of R H A (X ⊗[A] Y) :=
@@ -231,11 +231,11 @@ theorem tensorUnit_coact_apply (a : A) :
 end Hom
 
 -- The comparisons with the tensor product of `A`-modules are identities, but they are typed only up
--- to unfolding `toModuleCat`. So the two sides of each equation are compared on pure tensors, where
--- the comparisons compute by definition.
+-- to unfolding `forget₂`. So the two sides of each equation are compared on pure tensors, where the
+-- comparisons compute by definition.
 /-- The monoidal category of relative Hopf modules, with the tensor product over `A`. -/
 noncomputable instance monoidalCategory : MonoidalCategory (RelativeHopfModuleCat.{w} R H A) :=
-  Monoidal.induced (toModuleCat R H A)
+  Monoidal.induced (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A))
     { μIso _ _ := Iso.refl _
       εIso := Iso.refl _
       whiskerLeft_eq _ _ _ _ := ModuleCat.hom_ext (TensorProduct.ext' (whiskerLeft_tmul _))
@@ -246,45 +246,53 @@ noncomputable instance monoidalCategory : MonoidalCategory (RelativeHopfModuleCa
       rightUnitor_eq _ := ModuleCat.hom_ext (TensorProduct.ext' rightUnitor_hom_tmul) }
 
 /-- The functor that forgets the coaction is monoidal. -/
-noncomputable instance toModuleCatMonoidal : (toModuleCat.{w} R H A).Monoidal :=
-  Monoidal.fromInducedMonoidal (toModuleCat R H A) _
+noncomputable instance :
+    (forget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A)).Monoidal :=
+  Monoidal.fromInducedMonoidal _ _
 
 section Comparison
 
 variable (X Y : RelativeHopfModuleCat.{w} R H A)
 
-/-- The comparison map of the forgetful functor is the identity of `X ⊗[A] Y`. -/
+-- These lemmas are about the underlying linear maps. If `simp` replaced the comparison maps
+-- themselves by identities, then Mathlib's simp lemmas on monoidal functors, for example
+-- `Functor.Monoidal.μ_δ`, would no longer apply.
+/-- The comparison map of the functor to `A`-modules is the identity of `X ⊗[A] Y`. -/
 @[simp]
-theorem toModuleCat_μ :
-    Functor.LaxMonoidal.μ (toModuleCat R H A) X Y = 𝟙 (ModuleCat.of A (X ⊗[A] Y)) :=
+theorem forget₂_moduleCat_μ_hom :
+    (Functor.LaxMonoidal.μ (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A)) X Y).hom =
+      (LinearMap.id : X ⊗[A] Y →ₗ[A] X ⊗[A] Y) :=
   (rfl)
 
-/-- The inverse comparison map of the forgetful functor is the identity of `X ⊗[A] Y`. -/
+/-- The inverse comparison map of the functor to `A`-modules is the identity of `X ⊗[A] Y`. -/
 @[simp]
-theorem toModuleCat_δ :
-    Functor.OplaxMonoidal.δ (toModuleCat R H A) X Y = 𝟙 (ModuleCat.of A (X ⊗[A] Y)) :=
+theorem forget₂_moduleCat_δ_hom :
+    (Functor.OplaxMonoidal.δ (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A)) X Y).hom =
+      (LinearMap.id : X ⊗[A] Y →ₗ[A] X ⊗[A] Y) :=
   (rfl)
 
-/-- The unit comparison map of the forgetful functor is the identity of `A`. -/
+/-- The unit comparison map of the functor to `A`-modules is the identity of `A`. -/
 @[simp]
-theorem toModuleCat_ε :
-    Functor.LaxMonoidal.ε (toModuleCat.{w} R H A) = 𝟙 (ModuleCat.of A A) :=
+theorem forget₂_moduleCat_ε_hom :
+    (Functor.LaxMonoidal.ε (forget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A))).hom =
+      (LinearMap.id : A →ₗ[A] A) :=
   (rfl)
 
-/-- The inverse unit comparison map of the forgetful functor is the identity of `A`. -/
+/-- The inverse unit comparison map of the functor to `A`-modules is the identity of `A`. -/
 @[simp]
-theorem toModuleCat_η :
-    Functor.OplaxMonoidal.η (toModuleCat.{w} R H A) = 𝟙 (ModuleCat.of A A) :=
+theorem forget₂_moduleCat_η_hom :
+    (Functor.OplaxMonoidal.η (forget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A))).hom =
+      (LinearMap.id : A →ₗ[A] A) :=
   (rfl)
 
 end Comparison
 
 /-- The tensor product of morphisms is additive in each variable. -/
 instance : MonoidalPreadditive (RelativeHopfModuleCat.{w} R H A) :=
-  monoidalPreadditive_of_faithful (toModuleCat R H A)
+  monoidalPreadditive_of_faithful (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A))
 
 -- Mathlib has `MonoidalLinear` for `ModuleCat A` only over `A` itself and not over `R`, so
--- `MonoidalLinear.ofFaithful` does not apply to `toModuleCat R H A`.
+-- `MonoidalLinear.ofFaithful` does not apply to the functor to `ModuleCat A`.
 /-- The tensor product of morphisms is `R`-linear in each variable. -/
 instance : MonoidalLinear R (RelativeHopfModuleCat.{w} R H A) where
   whiskerLeft_smul _ _ _ _ _ := tensor_ext fun _ _ ↦ by simp
@@ -294,7 +302,7 @@ instance : MonoidalLinear R (RelativeHopfModuleCat.{w} R H A) where
 /-- The category of relative Hopf modules for a commutative bialgebra `H` and a commutative
 comodule algebra `A` is braided, with the braiding `m ⊗ n ↦ n ⊗ m`. -/
 noncomputable instance braidedCategory : BraidedCategory (RelativeHopfModuleCat.{w} R H A) :=
-  .ofFaithful (toModuleCat R H A)
+  .ofFaithful (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A))
     (fun X Y ↦ isoMk (TensorProduct.comm A X Y) <|
       (baseTensorComm R H A X Y).coact_apply_of_toLinearMap_eq baseTensorComm_toLinearMap)
     fun _ _ ↦ ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦
@@ -327,12 +335,13 @@ theorem braiding_inv_tmul (x : X) (y : Y) : (β_ X Y).inv.hom (y ⊗ₜ[A] x) = 
 end Braiding
 
 /-- The functor that forgets the coaction is braided. -/
-noncomputable instance : (toModuleCat.{w} R H A).Braided where
+noncomputable instance :
+    (forget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A)).Braided where
   braided _ _ := ModuleCat.hom_ext (TensorProduct.ext' braiding_hom_tmul)
 
 /-- The category of relative Hopf modules for a commutative bialgebra `H` and a commutative
 comodule algebra `A` is symmetric. -/
 noncomputable instance symmetricCategory : SymmetricCategory (RelativeHopfModuleCat.{w} R H A) :=
-  .ofFaithful (toModuleCat R H A)
+  .ofFaithful (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A))
 
 end TauCeti.RelativeHopfModuleCat
