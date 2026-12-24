@@ -951,7 +951,9 @@ theorem invariants_eq_bot_of_finrank_ne_one {ρ : Representation k G V} (h : ρ.
     LinearMap.toSpanSingleton_apply] using hc⟩
 
 /-- **An irreducible representation with a nonzero invariant vector is the trivial
-representation**, the contrapositive of `Representation.IsIrreducible.invariants_eq_bot`. -/
+representation**, the contrapositive of `Representation.IsIrreducible.invariants_eq_bot`. The
+version for the invariants of a normal subgroup is
+`Representation.IsIrreducible.comp_eq_trivial_of_invariants_ne_bot`. -/
 theorem eq_trivial_of_invariants_ne_bot {ρ : Representation k G V} (h : ρ.IsIrreducible)
     (hne : ρ.invariants ≠ ⊥) : ρ = trivial k G V :=
   not_not.1 (mt h.invariants_eq_bot hne)

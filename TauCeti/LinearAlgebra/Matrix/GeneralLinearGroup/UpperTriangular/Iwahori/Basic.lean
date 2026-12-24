@@ -41,8 +41,8 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
   `GL_m(k)`.
 * `TauCeti.index_iwahori_eq_qFactorial`: `[GL_m(R) : Iw]` is the q-factorial of `#m`.
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
-* `TauCeti.iwahoriDiag`: the diagonal modulo `𝔪`, as a homomorphism `Iw →* (m → kˣ)`, with kernel
-  `Iw₁` (`TauCeti.ker_iwahoriDiag`).
+* `TauCeti.iwahoriDiag`: the diagonal modulo `𝔪`, as a homomorphism `Iw →* (m → kˣ)`, surjective
+  (`TauCeti.iwahoriDiag_surjective`) with kernel `Iw₁` (`TauCeti.ker_iwahoriDiag`).
 * `TauCeti.iwahoriQuotientEquiv`: `Iw ⧸ Iw₁ ≃* (m → kˣ)`.
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
 * `TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot`: `Iw₁` lies in the line-stabilizer
@@ -182,6 +182,12 @@ theorem iwahoriDiag_apply_val (g : iwahori m R) (i : m) :
 theorem ker_iwahoriDiag : (iwahoriDiag m R).ker = (iwahoriOne m R).subgroupOf (iwahori m R) :=
   ker_diag
 
+/-- The diagonal modulo the maximal ideal is surjective: every family of units of the residue field
+is the reduced diagonal of an element of the Iwahori subgroup. -/
+theorem iwahoriDiag_surjective : Function.Surjective (iwahoriDiag m R) :=
+  -- `ResidueField R` is `R ⧸ maximalIdeal R` by definition.
+  diag_surjective (ringJacobson_eq_maximalIdeal R).ge
+
 variable (m R) in
 /-- The diagonal modulo the maximal ideal identifies the quotient of the Iwahori subgroup by the
 pro-`p` Iwahori subgroup with `m → kˣ`, for the residue field `k`. -/
@@ -192,6 +198,7 @@ noncomputable def iwahoriQuotientEquiv :
 
 /-- The identification of the Iwahori quotient sends a class to the diagonal modulo the maximal
 ideal of a representative. -/
+@[simp]
 theorem iwahoriQuotientEquiv_mk (g : iwahori m R) :
     iwahoriQuotientEquiv m R (g : iwahori m R ⧸ (iwahoriOne m R).subgroupOf (iwahori m R)) =
       iwahoriDiag m R g :=
@@ -199,7 +206,6 @@ theorem iwahoriQuotientEquiv_mk (g : iwahori m R) :
 
 /-- The identification of the Iwahori quotient sends a class to the diagonal entries of a
 representative, reduced to the residue field. -/
-@[simp]
 theorem iwahoriQuotientEquiv_mk_apply_val (g : iwahori m R) (i : m) :
     ((iwahoriQuotientEquiv m R
         (g : iwahori m R ⧸ (iwahoriOne m R).subgroupOf (iwahori m R)) i : (ResidueField R)ˣ) :

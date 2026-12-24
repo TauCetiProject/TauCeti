@@ -162,6 +162,7 @@ noncomputable def homogeneousFunctionsLift {n : ℕ} {m : ℤ} (u : (Fin 2 → Z
     ring
 
 /-- The value of `TauCeti.homogeneousFunctionsLift` at `f` is `∑ y, f(-y₁, y₀) u(y)`. -/
+@[simp]
 theorem homogeneousFunctionsLift_apply {n : ℕ} {m : ℤ} (u : (Fin 2 → ZMod ℓ) → V)
     (hu : ∀ g y, ρ g (u y) = ZMod.castHom dvd_rfl k
       (GeneralLinearGroup.det (GeneralLinearGroup.map PadicInt.toZMod g) : ZMod ℓ) ^ (m + n) •
@@ -286,6 +287,7 @@ noncomputable def homogeneousFunctionsToSerreWeight (n : ℕ) (m : ℤ) :
 
 /-- `TauCeti.homogeneousFunctionsToSerreWeight` sends `f` to
 `∑ y, f(-y₁, y₀) (y₀ X + y₁ Y)^(ℓ-1-n)`. -/
+@[simp]
 theorem coe_homogeneousFunctionsToSerreWeight_apply {n : ℕ} {m : ℤ}
     (f : homogeneousFunctions ℓ k n) :
     (homogeneousFunctionsToSerreWeight ℓ k n m f : MvPolynomial (Fin 2) k) =

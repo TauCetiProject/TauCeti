@@ -59,12 +59,11 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {k : Type*} [Field k] [CharP k ℓ] {V : T
 /-- **Serre weights are smooth**: a matrix congruent to the identity modulo `ℓ` acts trivially, and
 these matrices form an open subgroup of `GL₂(ℤ_ℓ)`. -/
 instance isSmooth_serreWeight (n : ℕ) (m : ℤ) : (serreWeight ℓ k n m).IsSmooth := by
-  refine ⟨fun v ↦ Subgroup.isOpen_mono (H₁ := (GeneralLinearGroup.map (n := Fin 2)
-    (PadicInt.toZMod (p := ℓ))).ker) (fun g hg ↦ ?_) ?_⟩
-  · rw [Representation.mem_stabilizer, serreWeight_apply_eq_one hg, one_apply_eq_self]
-  · rw [MonoidHom.coe_ker]
-    exact (isOpen_discrete _).preimage
-      (Continuous.generalLinearGroup_map PadicInt.continuous_toZMod)
+  refine Representation.isSmooth_of_isOpen_of_forall_apply_eq
+    (N := (GeneralLinearGroup.map (n := Fin 2) (PadicInt.toZMod (p := ℓ))).ker) ?_
+      fun g hg v ↦ by rw [serreWeight_apply_eq_one hg, one_apply_eq_self]
+  rw [MonoidHom.coe_ker]
+  exact (isOpen_discrete _).preimage (Continuous.generalLinearGroup_map PadicInt.continuous_toZMod)
 
 /-- If `U₀(ℓ)` acts on `v` by `χ_{m₁,m₂}`, then the matrices fixing the first basis vector modulo
 `ℓ`, which lie in `U₀(ℓ)`, act on `v` by `det^m₂`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+import TauCeti.RepresentationTheory.Invariants.NormalSubgroup
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.PGroupInvariants
 
