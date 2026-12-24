@@ -14,6 +14,7 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.TransfiniteComposition
 import TauCeti.CategoryTheory.Subobject.Cokernel
+import TauCeti.Order.CompleteLattice.Basic
 
 /-!
 # Auslander's lemma on well-ordered unions of subobjects
@@ -69,20 +70,14 @@ private lemma monotone_strictSup : Monotone (strictSup A) :=
 private noncomputable abbrev chain : J ⥤ C :=
   (monotone_strictSup A).functor ⋙ Subobject.underlying
 
-private lemma strictSup_eq_iSup {m : J} (hm : Order.IsSuccLimit m) :
-    strictSup A m = ⨆ k : Set.Iio m, strictSup A k := by
-  refine le_antisymm (iSup₂_le fun j hj ↦ ?_)
-    (iSup_le fun k ↦ monotone_strictSup A k.property.le)
-  obtain ⟨k, hjk, hkm⟩ := hm.isSuccPrelimit.nonempty_Ioo_of_lt hj
-  exact le_iSup_of_le ⟨k, hkm⟩ (le_iSup₂_of_le j hjk le_rfl)
-
 variable [WellFoundedLT J]
 
 private instance : (chain A).IsWellOrderContinuous :=
   isWellOrderContinuous_of_subobjectMk_eq_iSup
     ((monotone_strictSup A).functor ⋙ Subobject.representative) fun m hm ↦ by
       dsimp
-      simpa only [Subobject.mk_arrow] using strictSup_eq_iSup A hm
+      simpa only [Subobject.mk_arrow] using
+        TauCeti.biSup_lt_eq_iSup_Iio_biSup_lt A hm.isSuccPrelimit
 
 /-- The cocone over the chain `i ↦ ⋃_{j < i} A j` with vertex `X`, given by the inclusions. -/
 private noncomputable def coconeTop :

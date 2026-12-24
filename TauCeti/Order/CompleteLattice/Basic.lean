@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.CompleteLattice.Basic
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Finset.Range
+public import Mathlib.Order.SuccPred.Limit
 
 import Mathlib.Data.Fin.Basic
 import TauCeti.Data.Fin.Rev
@@ -36,6 +37,8 @@ This file adds supremum and infimum identities for complete lattices that are no
   the supremum over `i ∈ [k, m]`.
 * `TauCeti.iSup_le_two_mul_toNat_add_one_div_two`: reading a family along
   `m ↦ (m.toNat + 1) / 2` over the integers `m ≤ 2 n` reaches exactly the indices `k ≤ n`.
+* `TauCeti.biSup_lt_eq_iSup_Iio_biSup_lt`: below a successor prelimit `m`, the supremum over
+  `j < m` is the supremum over `k < m` of the suprema over `j < k`.
 * `TauCeti.iInf_mem_range_succ_eq_iInf`: for a family with `S j₀ ≤ S j` for all `j ≥ j₀`, the
   infimum of the first `j₀ + 1` members is the infimum of all members.
 -/
@@ -120,6 +123,16 @@ theorem iSup_le_two_mul_toNat_add_one_div_two {α : Type*} [CompleteLattice α] 
   le_antisymm (iSup₂_le fun m hm ↦ le_iSup₂_of_le ((m.toNat + 1) / 2) (by omega) le_rfl)
     (iSup₂_le fun k hk ↦ le_iSup₂_of_le (2 * (k : ℤ)) (by omega)
       (by rw [show ((2 * (k : ℤ)).toNat + 1) / 2 = k by omega]))
+
+/-- **Suprema below a successor prelimit.** If `m` is a successor prelimit, the supremum of `f`
+over `j < m` is the supremum, over `k < m`, of the suprema of `f` over `j < k`. -/
+theorem biSup_lt_eq_iSup_Iio_biSup_lt {ι α : Type*} [Preorder ι] [CompleteLattice α] (f : ι → α)
+    {m : ι} (hm : Order.IsSuccPrelimit m) :
+    ⨆ (j) (_ : j < m), f j = ⨆ k : Set.Iio m, ⨆ (j) (_ : j < (k : ι)), f j := by
+  refine le_antisymm (iSup₂_le fun j hj ↦ ?_)
+    (iSup_le fun k ↦ iSup₂_mono' fun j hj ↦ ⟨j, hj.trans k.property, le_rfl⟩)
+  obtain ⟨k, hjk, hkm⟩ := hm.nonempty_Ioo_of_lt hj
+  exact le_iSup_of_le ⟨k, hkm⟩ (le_iSup₂_of_le j hjk le_rfl)
 
 /-- If `S j₀ ≤ S j` for all `j ≥ j₀`, then the infimum of the first `j₀ + 1` members of the family
 `S` is the infimum of all members. -/
