@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.LaurentSeries.WeightedLattice
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.FieldSimp
+public import TauCeti.LinearAlgebra.Matrix.Curry
 import TauCeti.LinearAlgebra.Monomial
 import TauCeti.Data.ZMod.IntCast
 public import Mathlib.Data.Matrix.Basic
@@ -41,30 +41,6 @@ open scoped LaurentSeries
 
 namespace TauCeti.LaurentSeries
 
-section Curry
-
-variable (S : Type*) [Semiring S] {V : Type*} [AddCommMonoid V] [Module S V]
-  (ι κ : Type*)
-
-/-- Linear equivalence between arrays indexed by pairs and matrices, with row index first.
-The column-major convention is used by `Matrix.vecLinearEquiv`. -/
-private def curryMatrixLinearEquiv : (ι × κ → V) ≃ₗ[S] Matrix ι κ V :=
-  (LinearEquiv.curry S _ _ _).trans (Matrix.ofLinearEquiv S)
-
-/-- The forward map curries the array. -/
-private theorem curryMatrixLinearEquiv_apply (x : ι × κ → V) :
-    curryMatrixLinearEquiv S ι κ x = Matrix.of (Function.curry x) := by
-  ext i j
-  simp [curryMatrixLinearEquiv]
-
-/-- The inverse map uncurries the entries. -/
-private theorem curryMatrixLinearEquiv_symm_apply (X : Matrix ι κ V) :
-    (curryMatrixLinearEquiv S ι κ).symm X = Function.uncurry X := by
-  funext ⟨i, j⟩
-  simp [curryMatrixLinearEquiv, Function.uncurry]
-
-end Curry
-
 variable {R : Type*} [CommSemiring R]
 variable {m n : ℕ} [NeZero m] [NeZero n]
 
@@ -91,6 +67,16 @@ omit [NeZero m] [NeZero n] in
       single ((a + i.val) / (m : ℤ) - (b + j.val) / (n : ℤ)) (u (i, j) : R) *
         rescale (q (i, j)) (x (i, j)) :=
   monomialRescaleEquiv_apply_apply _ _ _ _ _ (i, j)
+
+omit [NeZero m] [NeZero n] in
+/-- Undo a cyclic shift by removing its monomial and then undoing the dilation. -/
+@[simp] theorem cyclicBlockShift_symm_apply (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ)
+    (y : ZMod m × ZMod n → R⸨X⸩) (i : ZMod m) (j : ZMod n) :
+    (cyclicBlockShift a b u q).symm y (i, j) =
+      rescale (q (i, j))⁻¹
+        (single (-((a + i.val) / (m : ℤ) - (b + j.val) / (n : ℤ))) (↑(u (i, j))⁻¹ : R) *
+          y (i + a, j + b)) :=
+  monomialRescaleEquiv_symm_apply _ _ _ _ _ (i, j)
 
 omit [NeZero m] [NeZero n] in
 /-- Evaluate the shifted matrix at an arbitrary pair of indices. -/
@@ -204,6 +190,23 @@ theorem mem_cyclicMatrixLattice_iff_uncurry (c : ℚ)
       Function.uncurry X ∈ weightedLattice S (cyclicWeight m n) c := by
   rw [cyclicMatrixLattice, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     curryMatrixLinearEquiv_symm_apply]
+
+omit [NeZero m] [NeZero n] in
+/-- Raising the weight threshold shrinks the matrix lattice. -/
+theorem cyclicMatrixLattice_antitone : Antitone (cyclicMatrixLattice S (V := V) m n) := by
+  intro c d h X hX
+  rw [mem_cyclicMatrixLattice_iff_uncurry] at hX ⊢
+  exact weightedLattice_antitone h hX
+
+omit [NeZero m] [NeZero n] in
+/-- The matrix lattice as a set is independent of the scalar ring. -/
+theorem coe_cyclicMatrixLattice_eq (c : ℚ) (A : Type*) [Semiring A] [Module A V] :
+    (cyclicMatrixLattice S (V := V) m n c :
+        Set (Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V))) =
+      (cyclicMatrixLattice A (V := V) m n c :
+        Set (Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V))) := by
+  ext
+  simp only [SetLike.mem_coe, mem_cyclicMatrixLattice_iff_uncurry, mem_weightedLattice_iff]
 
 omit [NeZero m] [NeZero n] in
 /-- Entrywise support criterion for the cyclic matrix lattice. -/

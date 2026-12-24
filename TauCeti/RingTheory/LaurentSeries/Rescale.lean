@@ -293,4 +293,15 @@ theorem monomialRescaleEquiv_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : 
       rescale (q (σ.symm i)) (x (σ.symm i)) := by
   simpa only [Equiv.apply_symm_apply] using monomialRescaleEquiv_apply_apply σ e a q x (σ.symm i)
 
+/-- Remove the monomial from the permuted component before reversing the dilation. -/
+@[simp] theorem monomialRescaleEquiv_symm_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
+    (y : ι → R⸨X⸩) (i : ι) :
+    (monomialRescaleEquiv σ e a q).symm y i =
+      rescale (q i)⁻¹ (single (-e i) (↑(a i)⁻¹ : R) * y (σ i)) := by
+  obtain ⟨x, rfl⟩ := (monomialRescaleEquiv σ e a q).surjective y
+  rw [LinearEquiv.symm_apply_apply, monomialRescaleEquiv_apply_apply, ← mul_assoc,
+    single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one, one_mul,
+    ← AlgEquiv.mul_apply, ← map_mul, inv_mul_cancel, map_one]
+  rfl
+
 end TauCeti.LaurentSeries
