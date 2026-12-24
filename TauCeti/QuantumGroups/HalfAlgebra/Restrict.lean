@@ -14,16 +14,18 @@ import TauCeti.Algebra.FreeAlgebra
 /-!
 # The half algebra of a set of simple roots
 
-Let `χ` be a symmetric matrix of scalars indexed by `L` over a commutative ring, `f : I → L` an
-injection and `f_I`, `f_L` the half algebras of the restriction of `χ` and of `χ`. The map
-`θᵢ ↦ θ_(f i)` of `TauCeti.halfRename` has a retraction `f_L → f_I`, the algebra map that sends
-`θ_(f i)` to `θᵢ` and the other generators to `0`, and the two maps are adjoint for Lusztig's forms.
-The image of `f_I` is the sum of the components of `f_L` whose degree is supported on the image of
-`f`, and the skew derivatives, the diagonal scalings and the divided powers restrict to it.
+Let `χ` be a symmetric matrix of scalars indexed by `L` over a commutative ring, `f : I → L` a map
+and `f_I`, `f_L` the half algebras of the pullback of `χ` along `f` and of `χ`. The image of the map
+`θᵢ ↦ θ_(f i)` of `TauCeti.halfRename` is the sum of the components of `f_L` whose degree is
+supported on the image of `f`, and the diagonal scalings and the divided powers restrict to it.
+
+If `f` is injective, then this map is an inclusion with a retraction `f_L → f_I`, the algebra map
+that sends `θ_(f i)` to `θᵢ` and the other generators to `0`. The two maps are adjoint for Lusztig's
+forms, and the inclusion commutes with the skew derivatives.
 
 ## Main definitions
 
-* `TauCeti.halfKillCompl`: the retraction `f_L → f_I`.
+* `TauCeti.halfKillCompl`: the retraction `f_L → f_I`, for an injection `f`.
 
 ## Main results
 
@@ -33,7 +35,7 @@ The image of `f_I` is the sum of the components of `f_L` whose degree is support
   the skew derivatives.
 * `TauCeti.halfRemove_halfRename_of_ne`, `TauCeti.halfRemoveRight_halfRename_of_ne`: the skew
   derivatives at the other indices vanish on the image.
-* `TauCeti.map_halfRename_halfGradedPiece`: the inclusion carries the component of degree `β`
+* `TauCeti.map_halfRename_halfGradedPiece`: `TauCeti.halfRename` carries the component of degree `β`
   onto the component of degree `f_* β`.
 * `TauCeti.toSubmodule_range_halfRename`, `TauCeti.mem_range_halfRename_iff`: the image is the
   sum of the components of degree supported on the image of `f`.
@@ -129,8 +131,8 @@ theorem halfKillCompl_generator_of_ne {l : L} (hl : ∀ i, f i ≠ l) :
 /-- The retraction is a left inverse of the inclusion `TauCeti.halfRename`. -/
 @[simp]
 theorem halfKillCompl_halfRename (x : Half χf hχf) :
-    halfKillCompl χ hχ hf (halfRename χ hχ hf x) = x := by
-  have h : (halfKillCompl χ hχ hf).comp (halfRename χ hχ hf) = AlgHom.id R _ :=
+    halfKillCompl χ hχ hf (halfRename χ hχ f x) = x := by
+  have h : (halfKillCompl χ hχ hf).comp (halfRename χ hχ f) = AlgHom.id R _ :=
     half_algHom_ext_generators _ _ fun i => by simp
   exact DFunLike.congr_fun h x
 
@@ -141,7 +143,7 @@ theorem halfKillCompl_surjective : Function.Surjective (halfKillCompl χ hχ hf)
 /-- An element lies in the image of the inclusion exactly when the retraction followed by the
 inclusion fixes it. -/
 theorem halfRename_halfKillCompl_eq_iff {x : Half χ hχ} :
-    halfRename χ hχ hf (halfKillCompl χ hχ hf x) = x ↔ x ∈ (halfRename χ hχ hf).range := by
+    halfRename χ hχ f (halfKillCompl χ hχ hf x) = x ↔ x ∈ (halfRename χ hχ f).range := by
   refine ⟨fun h => ⟨_, h⟩, ?_⟩
   rintro ⟨y, rfl⟩
   exact congrArg _ (halfKillCompl_halfRename χ hχ hf y)
@@ -150,7 +152,7 @@ theorem halfRename_halfKillCompl_eq_iff {x : Half χ hχ} :
 
 /-- The inclusion and the retraction are adjoint for Lusztig's forms. -/
 theorem halfPairing_halfRename_left (x : Half χf hχf) (y : Half χ hχ) :
-    halfPairing χ hχ (halfRename χ hχ hf x) y =
+    halfPairing χ hχ (halfRename χ hχ f x) y =
       halfPairing χf hχf x (halfKillCompl χ hχ hf y) := by
   obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
   obtain ⟨y, rfl⟩ := halfMk_surjective _ _ y
@@ -159,70 +161,83 @@ theorem halfPairing_halfRename_left (x : Half χf hχf) (y : Half χ hχ) :
 
 /-- The mirror of `TauCeti.halfPairing_halfRename_left`. -/
 theorem halfPairing_halfRename_right (y : Half χ hχ) (x : Half χf hχf) :
-    halfPairing χ hχ y (halfRename χ hχ hf x) =
+    halfPairing χ hχ y (halfRename χ hχ f x) =
       halfPairing χf hχf (halfKillCompl χ hχ hf y) x := by
   rw [(isSymm_halfPairing χ hχ).eq, halfPairing_halfRename_left,
     (isSymm_halfPairing χf hχf).eq]
 
-/-- The inclusion preserves the augmentation. -/
+variable (f) in
+/-- `TauCeti.halfRename` preserves the augmentation. -/
 @[simp]
 theorem halfAugmentation_halfRename (x : Half χf hχf) :
-    halfAugmentation χ hχ (halfRename χ hχ hf x) = halfAugmentation χf hχf x := by
-  have h : (halfAugmentation χ hχ).comp (halfRename χ hχ hf) = halfAugmentation χf hχf :=
+    halfAugmentation χ hχ (halfRename χ hχ f x) = halfAugmentation χf hχf x := by
+  have h : (halfAugmentation χ hχ).comp (halfRename χ hχ f) = halfAugmentation χf hχf :=
     half_algHom_ext_generators _ _ fun i => by simp
   exact DFunLike.congr_fun h x
 
-/-- The inclusion intertwines the diagonal scalings. -/
+variable (f) in
+/-- `TauCeti.halfRename` intertwines the diagonal scalings. -/
 @[simp]
 theorem halfScale_halfRename (c : L → R) (x : Half χf hχf) :
-    halfScale χ hχ c (halfRename χ hχ hf x) =
-      halfRename χ hχ hf (halfScale χf hχf (c ∘ f) x) := by
-  have h : (halfScale χ hχ c).comp (halfRename χ hχ hf) =
-      (halfRename χ hχ hf).comp (halfScale χf hχf (c ∘ f)) :=
+    halfScale χ hχ c (halfRename χ hχ f x) =
+      halfRename χ hχ f (halfScale χf hχf (c ∘ f) x) := by
+  have h : (halfScale χ hχ c).comp (halfRename χ hχ f) =
+      (halfRename χ hχ f).comp (halfScale χf hχf (c ∘ f)) :=
     half_algHom_ext_generators _ _ fun i => by simp
   exact DFunLike.congr_fun h x
 
+include hf in
 /-- The inclusion commutes with the left skew derivatives. -/
 @[simp]
 theorem halfRemove_halfRename (i : I) (x : Half χf hχf) :
-    halfRemove χ hχ (f i) (halfRename χ hχ hf x) =
-      halfRename χ hχ hf (halfRemove χf hχf i x) := by
+    halfRemove χ hχ (f i) (halfRename χ hχ f x) =
+      halfRename χ hχ f (halfRemove χf hχf i x) := by
   obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
   rw [halfRename_halfMk, halfRemove_halfMk, halfRemove_halfMk, halfRename_halfMk,
     freeRemove_lift_ι_comp χ hf]
 
-/-- The left skew derivatives at the indices outside the image of `f` vanish on the image of the
-inclusion. -/
+variable (f) in
+/-- The left skew derivatives at the indices outside the image of `f` vanish on the image of
+`TauCeti.halfRename`. -/
 @[simp]
 theorem halfRemove_halfRename_of_ne {l : L} (hl : ∀ i, f i ≠ l) (x : Half χf hχf) :
-    halfRemove χ hχ l (halfRename χ hχ hf x) = 0 := by
+    halfRemove χ hχ l (halfRename χ hχ f x) = 0 := by
   obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
   rw [halfRename_halfMk, halfRemove_halfMk, freeRemove_lift_ι_comp_of_ne χ hl, map_zero]
 
+include hf in
 /-- The inclusion commutes with the right skew derivatives. -/
 @[simp]
 theorem halfRemoveRight_halfRename (i : I) (x : Half χf hχf) :
-    halfRemoveRight χ hχ (f i) (halfRename χ hχ hf x) =
-      halfRename χ hχ hf (halfRemoveRight χf hχf i x) :=
+    halfRemoveRight χ hχ (f i) (halfRename χ hχ f x) =
+      halfRename χ hχ f (halfRemoveRight χf hχf i x) :=
   half_ext_halfPairing χ hχ fun y => by
-    rw [← halfPairing_mul_generator_left, halfPairing_halfRename_right,
-      halfPairing_halfRename_right, map_mul, halfKillCompl_generator,
+    rw [← halfPairing_mul_generator_left, halfPairing_halfRename_right χ hχ hf,
+      halfPairing_halfRename_right χ hχ hf, map_mul, halfKillCompl_generator,
       halfPairing_mul_generator_left]
 
-/-- The right skew derivatives at the indices outside the image of `f` vanish on the image of the
-inclusion. -/
+variable (f) in
+/-- The right skew derivatives at the indices outside the image of `f` vanish on the image of
+`TauCeti.halfRename`. -/
 @[simp]
 theorem halfRemoveRight_halfRename_of_ne {l : L} (hl : ∀ i, f i ≠ l) (x : Half χf hχf) :
-    halfRemoveRight χ hχ l (halfRename χ hχ hf x) = 0 :=
-  half_ext_halfPairing χ hχ fun y => by
-    rw [← halfPairing_mul_generator_left, halfPairing_halfRename_right, map_mul,
-      halfKillCompl_generator_of_ne χ hχ hf hl, mul_zero, map_zero, map_zero, LinearMap.zero_apply]
+    halfRemoveRight χ hχ l (halfRename χ hχ f x) = 0 := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
+  rw [halfRename_halfMk, halfRemoveRight_halfMk]
+  suffices h : freeRemoveRight χ l (lift R (ι R ∘ f) x) = 0 by rw [h, map_zero]
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simp
+  | grade1 i => simp [(hl i).symm]
+  | mul x y hx hy => simp [freeRemoveRight_mul, hx, hy]
+  | add x y hx hy => simp [hx, hy]
 
 /-! ### The image -/
 
-/-- The inclusion carries the component of degree `β` onto the component of degree `f_* β`. -/
+variable (f) in
+/-- `TauCeti.halfRename` carries the component of degree `β` onto the component of degree
+`f_* β`. -/
 theorem map_halfRename_halfGradedPiece (β : I →₀ ℕ) :
-    (halfGradedPiece χf hχf β).map (halfRename χ hχ hf).toLinearMap =
+    (halfGradedPiece χf hχf β).map (halfRename χ hχ f).toLinearMap =
       halfGradedPiece χ hχ (β.mapDomain f) := by
   rw [halfGradedPiece_eq_wordSpan, halfGradedPiece_eq_wordSpan, AlgHom.map_wordSpan,
     ← wordSpan_comp_single R f]
@@ -230,33 +245,41 @@ theorem map_halfRename_halfGradedPiece (β : I →₀ ℕ) :
   funext i
   simp
 
-/-- The image of the inclusion is the sum of the components of degree `f_* β`. -/
+variable (f) in
+/-- The image of `TauCeti.halfRename` is the sum of the components of degree `f_* β`. -/
 theorem toSubmodule_range_halfRename :
-    Subalgebra.toSubmodule (halfRename χ hχ hf).range =
+    Subalgebra.toSubmodule (halfRename χ hχ f).range =
       ⨆ β : I →₀ ℕ, halfGradedPiece χ hχ (β.mapDomain f) := by
-  simp_rw [← map_halfRename_halfGradedPiece χ hχ hf, ← Submodule.map_iSup,
+  simp_rw [← map_halfRename_halfGradedPiece χ hχ f, ← Submodule.map_iSup,
     (DirectSum.Decomposition.isInternal (halfGradedPiece χf hχf)).submodule_iSup_eq_top]
   ext x
   simp
 
-/-- An element lies in the image of the inclusion exactly when its components have degrees supported
-on the image of `f`. -/
+variable (f) in
+/-- An element lies in the image of `TauCeti.halfRename` exactly when its components have degrees
+supported on the image of `f`. -/
 theorem mem_range_halfRename_iff {x : Half χ hχ} :
-    x ∈ (halfRename χ hχ hf).range ↔
+    x ∈ (halfRename χ hχ f).range ↔
       ∀ ν, (DirectSum.decompose (halfGradedPiece χ hχ) x ν : Half χ hχ) ≠ 0 →
         (ν.support : Set L) ⊆ Set.range f := by
   have hν (ν : L →₀ ℕ) :
       ν ∈ Set.range (Finsupp.mapDomain f) ↔ (ν.support : Set L) ⊆ Set.range f := by
-    rw [Finsupp.mem_range_mapDomain_iff f hf]
+    -- reduce to the injection of the image of `f`
+    have hf : Finsupp.mapDomain (M := ℕ) f =
+        Finsupp.mapDomain Subtype.val ∘ Finsupp.mapDomain (Set.rangeFactorization f) :=
+      funext fun β => by rw [Function.comp_apply, ← Finsupp.mapDomain_comp]; rfl
+    rw [hf, (Finsupp.mapDomain_surjective Set.rangeFactorization_surjective).range_comp,
+      Finsupp.mem_range_mapDomain_iff _ Subtype.val_injective, Subtype.range_coe]
     simp [Set.subset_def, not_imp_comm]
   rw [← Subalgebra.mem_toSubmodule, toSubmodule_range_halfRename,
     ← iSup_range' (halfGradedPiece χ hχ) (Finsupp.mapDomain f),
     TauCeti.DirectSum.mem_iSup_iff_decompose_eq_zero]
   exact forall_congr' fun ν => by rw [hν, not_imp_comm]
 
-/-- The image of the inclusion is generated by the `θ_(f i)`. -/
+variable (f) in
+/-- The image of `TauCeti.halfRename` is generated by the `θ_(f i)`. -/
 theorem range_halfRename :
-    (halfRename χ hχ hf).range =
+    (halfRename χ hχ f).range =
       Algebra.adjoin R (Set.range fun i => halfGenerator χ hχ (f i)) := by
   rw [← Algebra.map_top, ← adjoin_range_halfGenerator, AlgHom.map_adjoin, ← Set.range_comp]
   simp [Function.comp_def]
@@ -270,18 +293,17 @@ section DividedPower
 variable {K : Type*} [Field K] (χ : L → L → K) (hχ : ∀ a b, χ a b = χ b a) {f : I → L}
   (hf : Function.Injective f)
 
-/-- Let `K` be an algebra over a commutative semiring `A`. The subalgebra over `A` generated by the
-divided powers of the `θᵢ` is, inside the half algebra of `χ`, the intersection of the image of the
-inclusion with the subalgebra over `A` generated by all divided powers. -/
-theorem map_adjoin_quantumDividedPower_halfRename {A : Type*} [CommSemiring A] [Algebra A K]
-    (t : L → K) :
+include hf in
+/-- The case of an injection of `map_adjoin_quantumDividedPower_halfRename`. -/
+private theorem map_adjoin_quantumDividedPower_halfRename_of_injective {A : Type*}
+    [CommSemiring A] [Algebra A K] (t : L → K) :
     (Algebra.adjoin A (Set.range fun p : I × ℕ =>
         quantumDividedPower (t (f p.1)) (halfGenerator (fun a b => χ (f a) (f b))
           (fun a b => hχ (f a) (f b)) p.1) p.2)).map
-        ((halfRename χ hχ hf).restrictScalars A) =
+        ((halfRename χ hχ f).restrictScalars A) =
       Algebra.adjoin A (Set.range fun p : L × ℕ =>
         quantumDividedPower (t p.1) (halfGenerator χ hχ p.1) p.2) ⊓
-          (halfRename χ hχ hf).range.restrictScalars A := by
+          (halfRename χ hχ f).range.restrictScalars A := by
   refine le_antisymm (le_inf ?_ ?_) ?_
   · rw [AlgHom.map_adjoin]
     refine Algebra.adjoin_mono ?_
@@ -305,6 +327,34 @@ theorem map_adjoin_quantumDividedPower_halfRename {A : Type*} [CommSemiring A] [
         rw [map_quantumDividedPower, halfKillCompl_generator_of_ne χ hχ hf (not_exists.1 hl),
           quantumDividedPower_zero_elem _ hn]
         exact zero_mem _
+
+variable (f) in
+/-- Let `K` be an algebra over a commutative semiring `A`. The subalgebra over `A` generated by the
+divided powers of the `θᵢ` is, inside the half algebra of `χ`, the intersection of the image of
+`TauCeti.halfRename` with the subalgebra over `A` generated by all divided powers. -/
+theorem map_adjoin_quantumDividedPower_halfRename {A : Type*} [CommSemiring A] [Algebra A K]
+    (t : L → K) :
+    (Algebra.adjoin A (Set.range fun p : I × ℕ =>
+        quantumDividedPower (t (f p.1)) (halfGenerator (fun a b => χ (f a) (f b))
+          (fun a b => hχ (f a) (f b)) p.1) p.2)).map
+        ((halfRename χ hχ f).restrictScalars A) =
+      Algebra.adjoin A (Set.range fun p : L × ℕ =>
+        quantumDividedPower (t p.1) (halfGenerator χ hχ p.1) p.2) ⊓
+          (halfRename χ hχ f).range.restrictScalars A := by
+  -- Both sides depend only on the image of `f`, so one can take the injection of the image.
+  have h := map_adjoin_quantumDividedPower_halfRename_of_injective (A := A) χ hχ
+    (Subtype.val_injective (p := (· ∈ Set.range f))) t
+  rw [AlgHom.map_adjoin, ← Set.range_comp] at h ⊢
+  have hr : (halfRename χ hχ (Subtype.val : Set.range f → L)).range =
+      (halfRename χ hχ f).range := by
+    rw [range_halfRename, range_halfRename]
+    congr 1
+    ext
+    simp
+  rw [← hr, ← h]
+  congr 1
+  ext
+  simp
 
 end DividedPower
 
