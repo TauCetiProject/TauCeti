@@ -24,13 +24,17 @@ sum over `W ⋉ T`
 
 `[ν] J_T(f) = ∑_{w ∈ W} sgn(w) ∑_{t ∈ T} [e^{w ⬝ ν + t}] f`
 
-(`RootPairing.coeff_foldedAlternatization`). All these sums are finite, since `f` has finite
+(`RootPairing.coeff_foldedAlternatization`). The element `J_T(e^x)` is alternating in `x`:
+`J_T(e^{w ⬝ x + t}) = sgn(w) J_T(e^x)` (`RootPairing.foldedAlternatization_single_latticeDotAction`,
+`RootPairing.foldedAlternatization_single_add`). The sums over `T` are finite, since `f` has finite
 support. As `ℤ[M] → ℤ[M ⧸ T]` is a ring homomorphism and `J(f) = Δ f` for Weyl-invariant `f`, the
 Weyl-invariant elements with `J_T(f) = 0` form an ideal of the ring `ℤ[M]^W`, the **fusion ideal**
 (`RootPairing.fusionIdeal`).
 
-Let `χ(λ)` be the Weyl character of `λ` (`RootPairing.weylCharacter`), and let `g` be Weyl
-invariant. The **Kac–Walton formula** has two forms:
+Let `χ(λ)` be the Weyl character of `λ` (`RootPairing.weylCharacter`). Then `J_T(χ(λ)) = J_T(e^λ)`
+(`RootPairing.foldedAlternatization_weylCharacter`), so `J_T(χ(λ))` is alternating in `λ`
+(`RootPairing.foldedAlternatization_weylCharacter_of_sub_mem`). Let `g` be Weyl invariant. The
+**Kac–Walton formula** has two forms:
 
 * `[ν] J_T(χ(λ) g) = ∑_{w, t} sgn(w) [e^{w ⬝ ν + t - λ}] g`, a sum of coefficients of `g`,
   which are weight multiplicities if `g` is a character
@@ -92,6 +96,23 @@ theorem foldedAlternatization_single (x : M) :
   rw [map_zsmul, mapDomainRingHom_apply, mapDomain_single, QuotientAddGroup.mk'_apply,
     latticeDotAction_def]
 
+variable {T} in
+/-- If `T` is stable under `W`, then `J_T(e^{x + t}) = J_T(e^x)` for `t ∈ T`. -/
+theorem foldedAlternatization_single_add (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) {t : M}
+    (ht : t ∈ T) (x : M) :
+    foldedAlternatization P b T (single (x + t) 1) = foldedAlternatization P b T (single x 1) := by
+  rw [foldedAlternatization_single, foldedAlternatization_single]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [latticeDotAction_add, QuotientAddGroup.mk_add_of_mem _ (hT w t ht)]
+
+/-- `J_T(e^{w ⬝ x}) = sgn(w) J_T(e^x)`. -/
+@[simp]
+theorem foldedAlternatization_single_latticeDotAction (w : P.weylGroup) (x : M) :
+    foldedAlternatization P b T (single (latticeDotAction P b w x) 1) =
+      (weylSign P b w : ℤ) • foldedAlternatization P b T (single x 1) := by
+  rw [foldedAlternatization_apply, foldedAlternatization_apply,
+    dotAlternatization_single_latticeDotAction, map_zsmul]
+
 /-- **The coefficients of the folded alternatization are alternating sums over `W ⋉ T`**:
 `[ν] J_T(f) = ∑_w sgn(w) ∑_{t ∈ T} [e^{w ⬝ ν + t}] f`. -/
 theorem coeff_foldedAlternatization (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T)
@@ -137,6 +158,34 @@ theorem foldedAlternatization_weylCharacter (lam : M) :
       foldedAlternatization P b T (single lam 1) := by
   rw [(isWeylInvariant_weylCharacter P b lam).foldedAlternatization_eq, ← map_mul,
     weylDenominator_mul_weylCharacter, foldedAlternatization_apply]
+
+variable {T} in
+/-- If `T` is stable under `W`, then `J_T(χ(λ + t)) = J_T(χ(λ))` for `t ∈ T`. -/
+theorem foldedAlternatization_weylCharacter_add (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T)
+    {t : M} (ht : t ∈ T) (lam : M) :
+    foldedAlternatization P b T (weylCharacter P b (lam + t)) =
+      foldedAlternatization P b T (weylCharacter P b lam) := by
+  rw [foldedAlternatization_weylCharacter, foldedAlternatization_weylCharacter,
+    foldedAlternatization_single_add P b hT ht]
+
+/-- `J_T(χ(w ⬝ λ)) = sgn(w) J_T(χ(λ))`. -/
+theorem foldedAlternatization_weylCharacter_latticeDotAction (w : P.weylGroup) (lam : M) :
+    foldedAlternatization P b T (weylCharacter P b (latticeDotAction P b w lam)) =
+      (weylSign P b w : ℤ) • foldedAlternatization P b T (weylCharacter P b lam) := by
+  rw [foldedAlternatization_weylCharacter, foldedAlternatization_weylCharacter,
+    foldedAlternatization_single_latticeDotAction]
+
+variable {T} in
+/-- **The folded alternatization of Weyl characters is alternating under `W ⋉ T`**:
+if `T` is stable under `W`, then `J_T(χ(w ⬝ λ + t)) = sgn(w) J_T(χ(λ))` for `t ∈ T`. This is stated
+for a weight `μ` congruent to `w ⬝ λ` modulo `T`. -/
+theorem foldedAlternatization_weylCharacter_of_sub_mem
+    (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) {w : P.weylGroup} {lam μ : M}
+    (h : latticeDotAction P b w lam - μ ∈ T) :
+    foldedAlternatization P b T (weylCharacter P b μ) =
+      (weylSign P b w : ℤ) • foldedAlternatization P b T (weylCharacter P b lam) := by
+  rw [← foldedAlternatization_weylCharacter_latticeDotAction,
+    ← foldedAlternatization_weylCharacter_add P b hT h μ, add_sub_cancel]
 
 /-! ### The Kac–Walton formula -/
 
