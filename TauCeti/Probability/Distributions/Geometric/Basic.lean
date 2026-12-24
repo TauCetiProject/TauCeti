@@ -112,16 +112,18 @@ theorem mgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
       (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2 ht]
   exact Real.rpow_one _
 
-/-- The cumulant-generating function of the real cast of a nonzero-parameter geometric law. -/
-theorem cgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
-    (ht : (1 - (p : ℝ)) * exp t < 1) :
-    cgf id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
-      log ((p : ℝ) / (1 - (1 - (p : ℝ)) * exp t)) := by
-  rw [cgf, mgf_id_map_cast_geometricMeasure hp ht]
-
 /-- At success probability zero, Mathlib's totalized geometric law is Dirac at zero. -/
 theorem geometricMeasure_zero : geometricMeasure (0 : unitInterval) = Measure.dirac 0 := by
   simp [geometricMeasure]
+
+/-- The cumulant-generating function of the real cast of a geometric law, on its exact domain. At
+success probability zero both sides are zero. -/
+theorem cgf_id_map_cast_geometricMeasure (ht : (1 - (p : ℝ)) * exp t < 1) :
+    cgf id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
+      log ((p : ℝ) / (1 - (1 - (p : ℝ)) * exp t)) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [geometricMeasure_zero, Measure.map_dirac, cgf, mgf_dirac']
+  rw [cgf, mgf_id_map_cast_geometricMeasure hp ht]
 
 /-- At success probability one, the geometric law is concentrated at zero. -/
 @[simp]

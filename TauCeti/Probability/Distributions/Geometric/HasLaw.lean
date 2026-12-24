@@ -105,13 +105,14 @@ theorem mgf_id_map_cast_geometricMeasure {X : Ω → ℝ} {p : unitInterval}
   rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
     TauCeti.Probability.mgf_id_map_cast_geometricMeasure hp ht]
 
-/-- The cumulant-generating function of a real random variable with a nonzero-parameter geometric
-law, on its exact domain. -/
+/-- The cumulant-generating function of a real random variable with a geometric law, on its exact
+domain. At success probability zero both sides are zero. -/
 theorem cgf_id_map_cast_geometricMeasure {X : Ω → ℝ} {p : unitInterval}
-    (hX : HasLaw X ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) P) (hp : p ≠ 0)
+    (hX : HasLaw X ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) P)
     {t : ℝ} (ht : (1 - (p : ℝ)) * Real.exp t < 1) :
     cgf X P t = Real.log ((p : ℝ) / (1 - (1 - (p : ℝ)) * Real.exp t)) := by
-  rw [cgf, hX.mgf_id_map_cast_geometricMeasure hp ht]
+  rw [cgf, ← mgf_id_map hX.aemeasurable, hX.map_eq, ← cgf,
+    TauCeti.Probability.cgf_id_map_cast_geometricMeasure ht]
 
 /-- The characteristic function of a real random variable with a nonzero-parameter geometric
 law. -/
