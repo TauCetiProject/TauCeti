@@ -62,7 +62,7 @@ For `F = K`, the separable-closure representative rule is
   `decompositionRestrict` intertwines conjugation by compatible ring automorphisms on `G_K^ab`
   and on finite normal layers.
 * `TauCeti.decompositionRestrict_comp`: compatibility with restriction to a normal subextension.
-* `TauCeti.map_restrictNormalHom_map_restrictScalarsHom_decompositionRestrict`: compatibility
+* `AlgHom.map_restrictNormalHom_map_restrictScalarsHom_decompositionRestrict`: compatibility
   with a change of base field `K ⊆ F` of the layer.
 * `TauCeti.isOpen_ker_decompositionRestrict`: the restriction has open kernel.
 
@@ -261,7 +261,7 @@ theorem decompositionRestrict_comp {M : Type*} [Field M] [Algebra K M] [FiniteDi
 /-- **Change of base field of the layer.** For `K ⊆ F ⊆ E`, restricting `G_E^ab` to a finite
 normal layer `N/F`, reading the result in `Gal(N/K)^ab` and restricting along `f : M →ₐ[K] N` to a
 finite normal `M/K` is restricting `G_E^ab` to `Gal(M/K)^ab`. -/
-theorem map_restrictNormalHom_map_restrictScalarsHom_decompositionRestrict
+theorem _root_.AlgHom.map_restrictNormalHom_map_restrictScalarsHom_decompositionRestrict
     {E : Type*} [Field E] [Algebra K E] [Algebra F E] [IsScalarTower K F E]
     {N : Type*} [Field N] [Algebra K N] [Algebra F N] [IsScalarTower K F N]
     [FiniteDimensional F N] [Normal F N]
@@ -280,9 +280,7 @@ theorem map_restrictNormalHom_map_restrictScalarsHom_decompositionRestrict
     rw [decompositionRestrict_mk j τ _ (restrictAlong_commutes j τ), Group.Abelianization.map_of,
       Group.Abelianization.map_of]
     refine (decompositionRestrict_mk ((j.restrictScalars K).comp f) τ _ fun y ↦ ?_).symm
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictNormalHom_commutes,
-      AlgEquiv.restrictScalarsHom_apply, AlgHom.restrictScalars_apply,
-      AlgEquiv.restrictScalars_apply, restrictAlong_commutes, AlgHom.restrictScalars_apply]
+    simp [AlgHom.restrictNormalHom_commutes, restrictAlong_commutes]
   exact DFunLike.congr_fun h x
 
 /-! ### Comparison with restriction along the separable closures -/
