@@ -35,13 +35,10 @@ This file also establishes the further properties of `rallisSeries`:
 * **Right invariance** (`rallisSeries_mul_ofFinite_of_mem`): when `c` is bi-invariant under
   `K₀ ∩ G_f^A` on `G_f^A` and `K₀ ∩ G_f^A ≤ J ≤ K_A`, `rallisSeries c A` preserves right
   `J`-invariance.
-* **Termwise integration and Petersson product** (`hasSum_integral_mul_rallisSeries`,
-  `hasSum_petersson_rallisSeries`): for any measure `ν` on `G(s)`, integrable `y'` and bounded
-  measurable `y`, `Σ_q c(r(q)) · ⟨y', R(x · (1, r(q))) y⟩ = ⟨y', R(x) (rallisSeries c A y)⟩`.
-* **Archimedean convolution and forms of type `e`** (`infiniteConv_rallisSeries`,
-  `rallisSeriesAutomorphic`, `rallisSeriesAutomorphic_mem_formsOfType`,
-  `rallisSeriesAutomorphic_mem_formsOfTypeOfLevel`): `rallisSeries c A` commutes with real
-  convolution and preserves forms of type `e` of level `J` for `K₀ ∩ G_f^A ≤ J ≤ K_A`.
+* **Forms of type `e`** (`rallisSeriesAutomorphic`, `rallisSeriesAutomorphic_mem_formsOfType`,
+  `rallisSeriesAutomorphic_mem_formsOfTypeOfLevel`): `rallisSeries c A` preserves forms of
+  type `e` of level `J` for `K₀ ∩ G_f^A ≤ J ≤ K_A`, via its commutation with real convolution
+  (`infiniteConv_rallisSeries`, in `AutomorphicFunction/TranslateSeries.lean`).
 * **Multiplicativity** (`rallisSeries_union`): for `A₂` disjoint from `A₁ ∪ conj A₁`,
   `rallisSeries c (A₁ ∪ A₂) y = rallisSeries c A₁ (rallisSeries c A₂ y)`.
 * **Injectivity** (`eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`, `eq_zero_of_rallisSeries_eq_zero`):
@@ -62,12 +59,12 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean, commit
 `New.SiegelWeil.rallisSeries`, `New.SiegelWeil.tendstoUniformly_rallisSeries`,
 `New.SiegelWeil.norm_rallisSeries_le`, `New.SiegelWeil.continuous_rallisSeries` and
 `New.SiegelWeil.rallisSeries_comp_mul_left` of `src/Lib/SiegelWeil/UnramifiedSeries/`.
-`New.SiegelWeil.hasSum_petersson_rallisSeries`, `New.SiegelWeil.exists_form_eq_rallisSeries`
+`New.SiegelWeil.exists_form_eq_rallisSeries`
 and `New.SiegelWeil.eq_zero_of_rallisSeries_eq_zero` are adapted from the same source.
 `rallisSeries_union` and `rallisSeries_const` are adapted from
 leanprover-community/riemann-hypothesis at bc0e48a9c6,
 `src/Lib/SiegelWeil/UnramifiedSeries/RallisSeries.lean` (`New.SiegelWeil.rallisSeries_union`,
-`New.SiegelWeil.rallisSeries_const`), which descends from the same source. (feat(UnitaryGroup/Vacuum): forms, Petersson exchange, multiplicativity and injectivity of rallisSeries)
+`New.SiegelWeil.rallisSeries_const`), which descends from the same source.
 -/
 
 public section
@@ -258,90 +255,6 @@ theorem rallisSeries_mul_ofFinite_of_mem
     conv_rhs => rw [hrep, map_mul, ← mul_assoc, hy_inv _ (hJ₁ hk_mem)]
   simp only [MulAction.toPerm_apply, hc_eq, hy_eq]
 
-/-! ### Integration, Petersson product and archimedean convolution -/
-
-/-- **Termwise integration against the series of translates.** For any measure space `(α, μ)`,
-integrable weight `h : α → ℂ`, map `φ : α → G(s)` such that each translate
-`a ↦ y (φ a * (1, r(q)))` is a.e. strongly measurable, bounded `y`, and summable `‖c(r(q))‖`,
-`∫ a, h a * rallisSeries c A y (φ a) ∂μ` is the sum of
-`c(r(q)) * ∫ a, h a * y (φ a * (1, r(q))) ∂μ`. -/
-theorem hasSum_integral_mul_rallisSeries {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {h : α → ℂ} (hh : Integrable h μ) {φ : α → adelicUnitaryGroup E s}
-    (hφ : ∀ q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
-      AEStronglyMeasurable (fun a ↦ y (φ a * adelicUnitaryGroup.ofFinite E s (cosetRep q))) μ) :
-    HasSum
-      (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
-        c (cosetRep q) * ∫ a, h a * y (φ a * adelicUnitaryGroup.ofFinite E s (cosetRep q)) ∂μ)
-      (∫ a, h a * rallisSeries c A y (φ a) ∂μ) := by
-  let supp := Function.support fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
-    ‖c (cosetRep q)‖
-  have : Countable supp := hc.countable_support.to_subtype
-  let f (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) (a : α) : ℂ :=
-    h a * (c (cosetRep q) * y (φ a * adelicUnitaryGroup.ofFinite E s (cosetRep q)))
-  have hf_bound (q) (a) : ‖f q a‖ ≤ ‖h a‖ * (‖c (cosetRep q)‖ * C) := by
-    simp only [f, norm_mul]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hy _) (norm_nonneg _))
-      (norm_nonneg _)
-  have hf_int (q : supp) : Integrable (f q.val) μ :=
-    (hh.norm.mul_const (‖c (cosetRep q.val)‖ * C)).mono'
-      (hh.aestronglyMeasurable.mul (aestronglyMeasurable_const.mul (hφ q.val)))
-      (.of_forall (hf_bound q.val))
-  have hf_sum : Summable fun q : supp ↦ ∫ a, ‖f q.val a‖ ∂μ :=
-    (((hc.subtype (· ∈ supp)).mul_right C).mul_left (∫ a, ‖h a‖ ∂μ)).of_nonneg_of_le
-      (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) fun q ↦ by
-        rw [← integral_mul_const]
-        exact integral_mono (hf_int q).norm (hh.norm.mul_const _) (hf_bound q.val)
-  have h_sub := hasSum_integral_of_summable_integral_norm hf_int hf_sum
-  have h_supp : Function.support (fun q ↦ c (cosetRep q) *
-      ∫ a, h a * y (φ a * adelicUnitaryGroup.ofFinite E s (cosetRep q)) ∂μ) ⊆ supp :=
-    fun q hq hzero ↦ hq (by simp [norm_eq_zero.1 hzero])
-  rw [← hasSum_subtype_iff_of_support_subset h_supp]
-  convert h_sub using 1
-  · funext q
-    simp only [Function.comp_apply, f, mul_left_comm (h _) (c _), integral_const_mul]
-  · refine integral_congr_ae (.of_forall fun a ↦ ?_)
-    dsimp only
-    rw [rallisSeries_def, ← tsum_mul_left]
-    have h_supp_a : Function.support (fun q ↦ f q a) ⊆ supp := fun q hq hzero ↦
-      hq (by simp [f, norm_eq_zero.1 hzero])
-    exact (tsum_subtype_eq_of_support_subset h_supp_a).symm
-
-/-- **Termwise Petersson product of the series of translates.** For any measure `ν` on `G(s)`,
-an integrable function `y'`, a bounded measurable function `y`, summable `‖c(r(q))‖`, and
-`x ∈ G(s)`, the Petersson product `⟨y', R(x) (rallisSeries c A y)⟩` is the sum of
-`c(r(q)) · ⟨y', R(x · (1, r(q))) y⟩`. -/
-theorem hasSum_petersson_rallisSeries [MeasurableSpace (adelicUnitaryGroup E s)]
-    [MeasurableMul₂ (adelicUnitaryGroup E s)] (ν : Measure (adelicUnitaryGroup E s))
-    {y' : adelicUnitaryGroup E s → ℂ} (hy' : Integrable y' ν) (hy_meas : Measurable y)
-    (x : adelicUnitaryGroup E s) :
-    HasSum
-      (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
-        c (cosetRep q) * adelicUnitaryGroup.petersson ν y'
-          (fun g ↦ y (g * x * adelicUnitaryGroup.ofFinite E s (cosetRep q))))
-      (adelicUnitaryGroup.petersson ν y' (fun g ↦ rallisSeries c A y (g * x))) := by
-  simpa only [adelicUnitaryGroup.petersson_def] using
-    hasSum_integral_mul_rallisSeries hc hy (h := fun g ↦ conj (y' g))
-      (Complex.conjCLE.toContinuousLinearMap.integrable_comp hy') (φ := fun g ↦ g * x)
-      fun _ ↦ (hy_meas.comp ((measurable_id.mul_const x).mul_const _)).aestronglyMeasurable
-
-/-- **Archimedean convolution commutes with the series of translates.** For any measure `μ` on
-`G_∞(s)`, an integrable kernel `k`, a bounded continuous function `y`, and summable `‖c(r(q))‖`,
-`R(k) (rallisSeries c A y) = rallisSeries c A (R(k) y)`. -/
-theorem infiniteConv_rallisSeries [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    {μ : Measure (infiniteAdelicUnitaryGroup E s)} {k : infiniteAdelicUnitaryGroup E s → ℂ}
-    (hk : Integrable k μ) (hy_cont : Continuous y) (g : adelicUnitaryGroup E s) :
-    adelicUnitaryGroup.infiniteConv μ k (rallisSeries c A y) g =
-      rallisSeries c A (adelicUnitaryGroup.infiniteConv μ k y) g := by
-  have h := (hasSum_integral_mul_rallisSeries hc hy hk
-    (φ := fun z ↦ g * adelicUnitaryGroup.ofInfinite E s z) fun _ ↦
-      (hy_cont.comp ((continuous_const.mul (adelicUnitaryGroup.continuous_ofInfinite s)).mul
-        continuous_const)).aestronglyMeasurable).tsum_eq
-  rw [adelicUnitaryGroup.infiniteConv_apply, rallisSeries_def, ← h]
-  refine tsum_congr fun q ↦ ?_
-  simp only [adelicUnitaryGroup.infiniteConv_apply, mul_assoc,
-    adelicUnitaryGroup.ofInfinite_mul_ofFinite]
-
 /-! ### Bounded automorphic functions and forms of type `e` -/
 
 omit hy in
@@ -423,8 +336,8 @@ theorem rallisSeriesAutomorphic_mem_formsOfType (V : FramedHermitianSpace E s)
     (hF : F ∈ V.formsOfType μ e) :
     rallisSeriesAutomorphic hc V hc_left hc_right F hF_inv ∈ V.formsOfType μ e := by
   refine (V.mem_formsOfType_iff _).2 fun he g ↦ ?_
-  rw [coe_rallisSeriesAutomorphic, infiniteConv_rallisSeries hc F.val.norm_coe_le_norm he
-    F.continuous]
+  rw [coe_rallisSeriesAutomorphic, infiniteConv_rallisSeries hc F.val.norm_coe_le_norm
+    F.continuous.measurable he]
   exact congrArg (rallisSeries c A · g) (funext fun x ↦ (V.mem_formsOfType_iff F).1 hF he x)
 
 omit hy in
@@ -480,6 +393,8 @@ theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
   have h_bdd : BddAbove (Set.range fun g ↦ ‖y g‖) := ⟨C, by rintro _ ⟨g, rfl⟩; exact hy g⟩
   let M : ℝ := ⨆ g, ‖y g‖
   have hM_nonneg : 0 ≤ M := le_trans (norm_nonneg (y 1)) (le_ciSup h_bdd 1)
+  -- For each `g`, vanishing of the series isolates the trivial-coset term: with
+  -- `M = sup ‖y‖`, the tail bound gives `‖c (cosetRep q₀)‖ * ‖y g‖ ≤ S_tail * M`.
   have h_le (g : adelicUnitaryGroup E s) : ‖c (cosetRep q₀)‖ * ‖y g‖ ≤ S_tail * M := by
     have h0 := congrFun hy_zero g
     rw [Pi.zero_apply, rallisSeries_def,
@@ -498,6 +413,8 @@ theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
   have hc₀_pos : 0 < ‖c (cosetRep q₀)‖ := by
     have hS_nonneg : 0 ≤ S_tail := tsum_nonneg fun q ↦ by split_ifs <;> positivity
     linarith
+  -- Taking the supremum over `g`: since `S_tail < ‖c (cosetRep q₀)‖`, the inequality
+  -- `‖c (cosetRep q₀)‖ * M ≤ S_tail * M` with `M ≥ 0` forces `M = 0`, i.e. `y = 0`.
   have hM_le : M ≤ S_tail * M / ‖c (cosetRep q₀)‖ :=
     ciSup_le fun g ↦ (le_div_iff₀ hc₀_pos).2 (by rw [mul_comm]; exact h_le g)
   have hM_zero : M = 0 := by
@@ -603,6 +520,6 @@ theorem eq_zero_of_rallisSeries_eq_zero {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1 =
     have hf₂_zero : rallisSeries c B₂ f = 0 :=
       h₁ hB₁A (rallisSeries c B₂ f) ⟨_, norm_rallisSeries_le hc₂ hD⟩ h₂_inv h_union
     exact h₂ hB₂A f ⟨D, hD⟩ (fun k hk g ↦ hf_inv k ⟨hk.1, supportedOn_mono
-      (by gcongr <;> simp) hk.2⟩ g) hf₂_zero (feat(UnitaryGroup/Vacuum): forms, Petersson exchange, multiplicativity and injectivity of rallisSeries)
+      (by gcongr <;> simp) hk.2⟩ g) hf₂_zero
 
 end TauCeti.finiteAdelicUnitaryGroup
