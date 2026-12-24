@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.QuasiUnipotentPoint.Monodromy
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Uniqueness
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Weil–Deligne data of the tame group with values in an affine group
@@ -71,7 +71,7 @@ quasi-unipotent. -/
 structure IsQuasiUnipotentTamePair (θ : H →ₐc[R] H) (q : ℕ)
     (z : WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) : Prop where
   /-- The twisted tame relation. -/
-  mul_mapDomain : z.2 * BialgHom.mapDomain θ z.1 = z.1 ^ q * z.2
+  mul_mapDomain_eq_pow_mul : z.2 * BialgHom.mapDomain θ z.1 = z.1 ^ q * z.2
   /-- The value at the generator of tame inertia is quasi-unipotent. -/
   isQuasiUnipotentPoint : IsQuasiUnipotentPoint z.1
 
@@ -82,81 +82,43 @@ structure IsTameWeilDeligneTriple (θ : H →ₐc[R] H) (q : ℕ)
     (z : (WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) ×
       Derivation R H (CounitAlgebra R H R)) : Prop where
   /-- The twisted tame relation. -/
-  mul_mapDomain : z.1.2 * BialgHom.mapDomain θ z.1.1 = z.1.1 ^ q * z.1.2
+  mul_mapDomain_eq_pow_mul : z.1.2 * BialgHom.mapDomain θ z.1.1 = z.1.1 ^ q * z.1.2
   /-- The inertial part has finite order. -/
   isOfFinOrder : IsOfFinOrder z.1.1
   /-- The invariant vector field of the monodromy operator is locally nilpotent. -/
   exists_iterate_eq_zero : ∀ x, ∃ n, (leftInvariantDerivation z.2)^[n] x = 0
   /-- The inertial part fixes the monodromy operator. -/
-  derivationComp_inertia :
+  derivationComp_pointConjugationBialgEquiv_eq :
     derivationComp (pointConjugationBialgEquiv z.1.1).toBialgHom z.2 = z.2
   /-- Frobenius scales the monodromy operator by `q`. -/
-  derivationComp_frobenius :
+  derivationComp_pointConjugationBialgEquiv_derivationComp_eq_nsmul :
     derivationComp (pointConjugationBialgEquiv z.1.2).toBialgHom (derivationComp θ z.2) = q • z.2
-
-/-- The twisted tame relation is preserved by changing a cocycle by a coboundary. -/
-private theorem conj_mul_mapDomain {u F : WithConv (H →ₐ[R] R)}
-    (huF : F * BialgHom.mapDomain θ u = u ^ q * F) (h : WithConv (H →ₐ[R] R)) :
-    h * F * (BialgHom.mapDomain θ h)⁻¹ * BialgHom.mapDomain θ (h * u * h⁻¹) =
-      (h * u * h⁻¹) ^ q * (h * F * (BialgHom.mapDomain θ h)⁻¹) := by
-  calc _ = h * (F * BialgHom.mapDomain θ u) * (BialgHom.mapDomain θ h)⁻¹ := by
-        simp only [map_mul, map_inv]; group
-    _ = _ := by rw [huF, conj_pow]; group
 
 /-- Changing a quasi-unipotent tame pair by a coboundary gives a quasi-unipotent tame pair. -/
 theorem IsQuasiUnipotentTamePair.conj {z : WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)}
     (hz : IsQuasiUnipotentTamePair θ q z) (h : WithConv (H →ₐ[R] R)) :
     IsQuasiUnipotentTamePair θ q
       (h * z.1 * h⁻¹, h * z.2 * (BialgHom.mapDomain θ h)⁻¹) :=
-  ⟨conj_mul_mapDomain hz.mul_mapDomain h,
+  ⟨SemiconjBy.conj_map_pow (θ := BialgHom.mapDomain θ) hz.mul_mapDomain_eq_pow_mul h,
     (isQuasiUnipotentPoint_conj_iff h).mpr hz.isQuasiUnipotentPoint⟩
-
-/-- The points maps of commuting squares of homomorphisms commute. -/
-private theorem mapDomain_mapDomain_of_comp_eq {θ' : K →ₐc[R] K} {f : H →ₐc[R] K}
-    (hf : θ'.comp f = f.comp θ) (u : WithConv (K →ₐ[R] R)) :
-    BialgHom.mapDomain f (BialgHom.mapDomain θ' u) =
-      BialgHom.mapDomain θ (BialgHom.mapDomain f u) := by
-  simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply] using
-    congrArg (fun g : H →ₐc[R] K ↦ BialgHom.mapDomain (A := R) g u) hf
-
-/-- The twisted tame relation is preserved by equivariant homomorphisms. -/
-private theorem map_mul_mapDomain {θ' : K →ₐc[R] K} {f : H →ₐc[R] K}
-    (hf : θ'.comp f = f.comp θ) {u F : WithConv (K →ₐ[R] R)}
-    (huF : F * BialgHom.mapDomain θ' u = u ^ q * F) :
-    BialgHom.mapDomain f F * BialgHom.mapDomain θ (BialgHom.mapDomain f u) =
-      BialgHom.mapDomain f u ^ q * BialgHom.mapDomain f F := by
-  rw [← mapDomain_mapDomain_of_comp_eq hf, ← map_mul, huF, map_mul, map_pow]
 
 /-- An equivariant homomorphism of affine groups preserves quasi-unipotent tame pairs. -/
 theorem IsQuasiUnipotentTamePair.map {θ' : K →ₐc[R] K}
     {z : WithConv (K →ₐ[R] R) × WithConv (K →ₐ[R] R)} (hz : IsQuasiUnipotentTamePair θ' q z)
     {f : H →ₐc[R] K} (hf : θ'.comp f = f.comp θ) :
-    IsQuasiUnipotentTamePair θ q (BialgHom.mapDomain f z.1, BialgHom.mapDomain f z.2) :=
-  ⟨map_mul_mapDomain hf hz.mul_mapDomain, hz.isQuasiUnipotentPoint.mapDomain f⟩
+    IsQuasiUnipotentTamePair θ q (BialgHom.mapDomain f z.1, BialgHom.mapDomain f z.2) := by
+  refine ⟨?_, hz.isQuasiUnipotentPoint.mapDomain f⟩
+  have h : BialgHom.mapDomain f (BialgHom.mapDomain θ' z.1) =
+      BialgHom.mapDomain θ (BialgHom.mapDomain f z.1) := by
+    simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply] using
+      congrArg (fun g : H →ₐc[R] K ↦ BialgHom.mapDomain (A := R) g z.1) hf
+  rw [← h, ← map_mul, hz.mul_mapDomain_eq_pow_mul, map_mul, map_pow]
 
 end Pair
 
 section Equiv
 
 variable [Algebra ℚ H] {θ : H →ₐc[R] H} {q : ℕ}
-
-/-- **Frobenius scales a tangent vector exactly when its exponential satisfies the tame relation**:
-`Ad(F) (dθ d) = q • d` if and only if `F * θ (exp d) = exp d ^ q * F`. -/
-theorem derivationComp_derivationComp_eq_nsmul_iff {F : WithConv (H →ₐ[R] R)}
-    {d : Derivation R H (CounitAlgebra R H R)}
-    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) :
-    derivationComp (pointConjugationBialgEquiv F).toBialgHom (derivationComp θ d) = q • d ↔
-      F * BialgHom.mapDomain θ (toConv (expPoint d hd)) = toConv (expPoint d hd) ^ q * F := by
-  have hθ := θ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d hd
-  have hF := BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero
-    (pointConjugationBialgEquiv F).toBialgHom _ hθ
-  have hq : ∀ x, ∃ n, (leftInvariantDerivation (q • d))^[n] x = 0 := by
-    rw [← Nat.cast_smul_eq_nsmul R]
-    exact exists_iterate_leftInvariantDerivation_smul_eq_zero hd _
-  rw [θ.mapDomain_toConv_expPoint d hd hθ, ← toConv_expPoint_nsmul d hd q hq,
-    ← mul_inv_eq_iff_eq_mul, ← WithConv.toConv_expPoint_pointConjugation F _ hθ hF]
-  refine ⟨fun h ↦ by simp only [h], fun h ↦ ?_⟩
-  exact _root_.Derivation.eq_of_expPoint_eq _ _ hF hq (toConv_injective h)
 
 /-- A quasi-unipotent tame pair decomposes into a Weil–Deligne triple. -/
 theorem IsQuasiUnipotentTamePair.isTameWeilDeligneTriple
@@ -165,7 +127,7 @@ theorem IsQuasiUnipotentTamePair.isTameWeilDeligneTriple
   -- The homomorphism `Ad(F) ∘ θ` sends `u` to `u ^ q`; both parts of `u` are natural.
   have hu := hz.isQuasiUnipotentPoint
   have h : z.2 * BialgHom.mapDomain θ z.1 * z.2⁻¹ = z.1 ^ q :=
-    mul_inv_eq_iff_eq_mul.mpr hz.mul_mapDomain
+    mul_inv_eq_iff_eq_mul.mpr hz.mul_mapDomain_eq_pow_mul
   refine ⟨?_, isOfFinOrder_finOrderPart hu,
     exists_iterate_leftInvariantDerivation_monodromy_eq_zero _,
     derivationComp_pointConjugationBialgEquiv_finOrderPart_monodromy _, ?_⟩
@@ -180,7 +142,7 @@ variable {z : (WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) × Derivati
 /-- In a Weil–Deligne triple `(u₀, F, N)`, the point `u₀` commutes with `exp N`. -/
 theorem IsTameWeilDeligneTriple.commute (hz : IsTameWeilDeligneTriple θ q z) :
     Commute z.1.1 (toConv (expPoint z.2 hz.exists_iterate_eq_zero)) :=
-  (WithConv.commute_toConv_expPoint_iff _).mpr hz.derivationComp_inertia
+  (WithConv.commute_toConv_expPoint_iff _).mpr hz.derivationComp_pointConjugationBialgEquiv_eq
 
 /-- The point `u₀ * exp N` of a Weil–Deligne triple `(u₀, F, N)` gives a quasi-unipotent tame
 pair. -/
@@ -189,10 +151,10 @@ theorem IsTameWeilDeligneTriple.isQuasiUnipotentTamePair
     IsQuasiUnipotentTamePair θ q
       (z.1.1 * toConv (expPoint z.2 hz.exists_iterate_eq_zero), z.1.2) := by
   refine ⟨?_, isQuasiUnipotentPoint_mul_toConv_expPoint hz.isOfFinOrder _ hz.commute⟩
-  have hN := (derivationComp_derivationComp_eq_nsmul_iff hz.exists_iterate_eq_zero).mp
-    hz.derivationComp_frobenius
+  have hN := (WithConv.derivationComp_derivationComp_eq_nsmul_iff hz.exists_iterate_eq_zero).mp
+    hz.derivationComp_pointConjugationBialgEquiv_derivationComp_eq_nsmul
   rw [map_mul, hz.commute.mul_pow]
-  exact SemiconjBy.mul_right hz.mul_mapDomain hN
+  exact SemiconjBy.mul_right hz.mul_mapDomain_eq_pow_mul hN
 
 /-- The triple of the pair `(u₀ * exp N, F)` is `(u₀, F, N)`. -/
 private theorem IsTameWeilDeligneTriple.decomposition (hz : IsTameWeilDeligneTriple θ q z) :

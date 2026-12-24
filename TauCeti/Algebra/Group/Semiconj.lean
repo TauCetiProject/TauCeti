@@ -31,6 +31,8 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
   semiconjugates `T ^ q ^ k` to `T`.
 * `SemiconjBy.exists_iterate_pow_pow`: if `F * θ u = u ^ q * F` for an endomorphism `θ`, then some
   `F'` satisfies `F' * θ^[k] u = u ^ q ^ k * F'`.
+* `SemiconjBy.conj_map_pow`: in a group, the relation `F * θ u = u ^ q * F` is preserved when
+  `(u, F)` is replaced by `(g * u * g⁻¹, g * F * (θ g)⁻¹)`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
   hom `u` out of a group, then `u φ⁻¹` semiconjugates `u τ ^ q` to `u τ`.
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
@@ -56,8 +58,7 @@ theorem SemiconjBy.pow_left_pow_pow {M : Type*} [Monoid M] {T F : M} {q : ℕ}
     exact h.mul_left (ih.pow_right q)
 
 /-- **Iterating a twisted semiconjugation onto a power.** Let `θ` be an endomorphism of a monoid. If
-`F * θ u = u ^ q * F`, then `F' * θ^[k] u = u ^ q ^ k * F'` for the product
-`F' = F * θ F * ⋯ * θ^[k - 1] F`. -/
+`F * θ u = u ^ q * F`, then some `F'` satisfies `F' * θ^[k] u = u ^ q ^ k * F'`. -/
 theorem SemiconjBy.exists_iterate_pow_pow {M : Type*} [Monoid M] {θ : M →* M} {u F : M} {q : ℕ}
     (h : SemiconjBy F (θ u) (u ^ q)) (k : ℕ) : ∃ F', SemiconjBy F' (θ^[k] u) (u ^ q ^ k) := by
   induction k with
@@ -69,6 +70,14 @@ theorem SemiconjBy.exists_iterate_pow_pow {M : Type*} [Monoid M] {θ : M →* M}
     refine ⟨F * θ F', ?_⟩
     rw [Nat.pow_succ', pow_mul]
     exact (h.pow_right (q ^ k)).mul_left hθ
+
+/-- **Twisted conjugation preserves a twisted semiconjugation onto a power.** Let `θ` be an
+endomorphism of a group. If `F * θ u = u ^ q * F`, then the same relation holds for
+`g * u * g⁻¹` and `g * F * (θ g)⁻¹`. -/
+theorem SemiconjBy.conj_map_pow {G : Type*} [Group G] {θ : G →* G} {u F : G} {q : ℕ}
+    (h : SemiconjBy F (θ u) (u ^ q)) (g : G) :
+    SemiconjBy (g * F * (θ g)⁻¹) (θ (g * u * g⁻¹)) ((g * u * g⁻¹) ^ q) :=
+  (((conj_mk g u).pow_right q).mul_left h).mul_left ((conj_mk g u).map θ).inv_symm_left
 
 /-- If a monoid hom `u` out of a group satisfies `u (φ τ φ⁻¹) = u τ ^ q`, then `u φ⁻¹`
 semiconjugates `u τ ^ q` to `u τ`, that is `u φ⁻¹ * u τ ^ q = u τ * u φ⁻¹`. Combined with

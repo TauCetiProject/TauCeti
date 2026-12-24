@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuasiUnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Module.NatInt
 
 /-!
 # The monodromy operator of a quasi-unipotent point
@@ -65,14 +66,11 @@ section Monodromy
 
 variable {g : WithConv (H →ₐ[R] R)}
 
-/-- Division of a tangent vector by a nonzero natural number undoes multiplication by it: the base
-ring is a quotient of `H` by the counit, so nonzero natural numbers are invertible in it. -/
-private theorem inverse_natCast_smul_nsmul {m : ℕ} (hm : m ≠ 0)
-    (d : Derivation R H (CounitAlgebra R H R)) : Ring.inverse (m : R) • m • d = d := by
-  have h : IsUnit (m : R) := by
-    simpa using (isUnit_natCast_of_ne_zero ℚ (A := H) hm).map (_root_.Bialgebra.counitAlgHom R H)
-  rw [← Nat.cast_smul_eq_nsmul R m d]
-  exact (smul_smul _ _ d).trans (by rw [Ring.inverse_mul_cancel _ h, one_smul])
+/-- The base ring is a quotient of `H` by the counit, so nonzero natural numbers are invertible in
+it. -/
+private theorem isUnit_natCast (R H : Type*) [CommRing R] [CommRing H] [_root_.Bialgebra R H]
+    [Algebra ℚ H] {m : ℕ} (hm : m ≠ 0) : IsUnit (m : R) := by
+  simpa using (isUnit_natCast_of_ne_zero ℚ (A := H) hm).map (_root_.Bialgebra.counitAlgHom R H)
 
 /-- The logarithm of one locally unipotent power determines the logarithms of all others. -/
 private theorem nsmul_inverse_smul_logPoint_pow {k m : ℕ} (hm : m ≠ 0)
@@ -83,7 +81,8 @@ private theorem nsmul_inverse_smul_logPoint_pow {k m : ℕ} (hm : m ≠ 0)
   have h₁ := logPoint_pow _ h k (exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero h k)
   have h₂ := logPoint_pow _ hk m (exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero hk m)
   simp only [e] at h₁
-  rw [smul_comm, ← h₁, h₂, inverse_natCast_smul_nsmul hm]
+  rw [smul_comm, ← h₁, h₂]
+  exact Ring.inverse_natCast_smul_nsmul (isUnit_natCast R H hm) _
 
 open Classical in
 /-- **The monodromy operator of a quasi-unipotent point** `g` of an affine group: the tangent vector
@@ -107,8 +106,8 @@ theorem monodromy_eq_inverse_smul_logPoint_pow {m : ℕ} (hm : m ≠ 0)
     monodromy g = Ring.inverse (m : R) • logPoint (g ^ m) h := by
   have hg : IsQuasiUnipotentPoint g := isQuasiUnipotentPoint_iff.mpr ⟨m, hm, h⟩
   have hk := (isQuasiUnipotentPoint_iff.mp hg).choose_spec
-  rw [monodromy, dite_eq_left hg, ← nsmul_inverse_smul_logPoint_pow hm hk.2 h,
-    inverse_natCast_smul_nsmul hk.1]
+  rw [monodromy, dite_eq_left hg, ← nsmul_inverse_smul_logPoint_pow hm hk.2 h]
+  exact Ring.inverse_natCast_smul_nsmul (isUnit_natCast R H hk.1) _
 
 /-- If `g ^ m` is locally unipotent, then `m` times the monodromy operator is its logarithm. -/
 theorem nsmul_monodromy {m : ℕ}
@@ -227,6 +226,7 @@ variable (g h : WithConv (H →ₐ[R] R))
 
 /-- **The monodromy operator is equivariant for conjugation**: the monodromy operator of
 `h * g * h⁻¹` is `Ad(h) N`, for `N` the monodromy operator of `g`. -/
+@[simp]
 theorem monodromy_conj :
     monodromy (h * g * h⁻¹) =
       derivationComp (pointConjugationBialgEquiv h).toBialgHom (monodromy g) := by
@@ -251,6 +251,12 @@ of the exponential of its monodromy operator. If `g` is not quasi-unipotent, thi
 noncomputable def finOrderPart : WithConv (H →ₐ[R] R) :=
   g * (toConv (expPoint (monodromy g)
     (exists_iterate_leftInvariantDerivation_monodromy_eq_zero g)))⁻¹
+
+/-- The defining formula of the part of finite order. -/
+theorem finOrderPart_def :
+    finOrderPart g = g * (toConv (expPoint (monodromy g)
+      (exists_iterate_leftInvariantDerivation_monodromy_eq_zero g)))⁻¹ := by
+  rw [finOrderPart]
 
 /-- **The decomposition of a point** into its part of finite order and the exponential of its
 monodromy operator. -/
@@ -369,16 +375,14 @@ private theorem isQuasiUnipotentPoint_and_monodromy_mul_toConv_expPoint :
     IsQuasiUnipotentPoint (v * toConv (expPoint d hd)) ∧
       monodromy (v * toConv (expPoint d hd)) = d := by
   have hm := hv.orderOf_pos.ne'
-  have hn : ∀ x, ∃ n, (leftInvariantDerivation (orderOf v • d))^[n] x = 0 := by
-    rw [← Nat.cast_smul_eq_nsmul R]
-    exact exists_iterate_leftInvariantDerivation_smul_eq_zero hd _
+  have hn := exists_iterate_leftInvariantDerivation_nsmul_eq_zero hd (orderOf v)
   have e : toConv (expPoint (orderOf v • d) hn) = (v * toConv (expPoint d hd)) ^ orderOf v := by
     rw [hc.mul_pow, pow_orderOf_eq_one, one_mul, toConv_expPoint_nsmul d hd]
   have h := exists_pow_rightTranslationAlgHom_expPoint_sub_one_apply_eq_zero _ hn
   rw [e] at h
-  exact ⟨isQuasiUnipotentPoint_iff.mpr ⟨_, hm, h⟩, by
-    rw [monodromy_eq_inverse_smul_logPoint_pow hm h,
-      logPoint_eq_of_toConv_expPoint_eq _ hn h e, inverse_natCast_smul_nsmul hm]⟩
+  refine ⟨isQuasiUnipotentPoint_iff.mpr ⟨_, hm, h⟩, ?_⟩
+  rw [monodromy_eq_inverse_smul_logPoint_pow hm h, logPoint_eq_of_toConv_expPoint_eq _ hn h e]
+  exact Ring.inverse_natCast_smul_nsmul (isUnit_natCast R H hm) _
 
 /-- The product of a point of finite order and the exponential of a tangent vector that commute is
 quasi-unipotent. -/

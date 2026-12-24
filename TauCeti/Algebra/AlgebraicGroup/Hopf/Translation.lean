@@ -434,8 +434,8 @@ include hg
 theorem exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero (m : ℕ) (x : H) :
     ∃ n : ℕ, (((rightTranslationAlgHom (g ^ m)).toLinearMap - 1) ^ n) x = 0 := by
   have h : (rightTranslationAlgHom (g ^ m)).toLinearMap =
-      (rightTranslationAlgHom g).toLinearMap ^ m :=
-    map_pow ((AlgHom.toEnd (R := R) (A := H)).comp rightTranslationAlgHom) g m
+      (rightTranslationAlgHom g).toLinearMap ^ m := by
+    rw [map_pow, ← AlgHom.toEnd_apply, map_pow, AlgHom.toEnd_apply]
   rw [h, ← geom_sum_mul]
   exact Module.End.exists_pow_mul_apply_eq_zero_of_commute
     (.sum_left _ _ _ fun _ _ ↦ ((Commute.refl _).sub_right (.one_right _)).pow_left _) hg x
@@ -443,14 +443,18 @@ theorem exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero (m : ℕ) (x
 /-- **The inverse of a locally unipotent point is locally unipotent.** -/
 theorem exists_pow_rightTranslationAlgHom_inv_sub_one_apply_eq_zero (x : H) :
     ∃ n : ℕ, (((rightTranslationAlgHom g⁻¹).toLinearMap - 1) ^ n) x = 0 := by
-  let T : WithConv (H →ₐ[R] R) →* Module.End R H := AlgHom.toEnd.comp rightTranslationAlgHom
-  have hT : T g⁻¹ - 1 = -T g⁻¹ * (T g - 1) := by
-    ext y
-    simp [T]
-  have hc : Commute (T g⁻¹) (T g) := (Commute.refl g).inv_left.map T
-  have key := Module.End.exists_pow_mul_apply_eq_zero_of_commute (f := T g - 1)
-    (hc.sub_right (.one_right _)).neg_left hg x
-  rwa [← hT] at key
+  simp only [← AlgHom.toEnd_apply] at hg ⊢
+  have e : AlgHom.toEnd (rightTranslationAlgHom g⁻¹) *
+      AlgHom.toEnd (rightTranslationAlgHom g) = 1 := by
+    rw [← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one]
+  have h : AlgHom.toEnd (rightTranslationAlgHom g⁻¹) - 1 =
+      -AlgHom.toEnd (rightTranslationAlgHom g⁻¹) *
+        (AlgHom.toEnd (rightTranslationAlgHom g) - 1) := by
+    noncomm_ring [e]
+  have hc := (((Commute.refl g).inv_left.map rightTranslationAlgHom).map
+    (AlgHom.toEnd (R := R) (A := H))).sub_right (.one_right _)
+  rw [h]
+  exact Module.End.exists_pow_mul_apply_eq_zero_of_commute hc.neg_left hg x
 
 end TauCeti.HopfAlgebra
 

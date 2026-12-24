@@ -40,8 +40,8 @@ image of tame inertia is quasi-unipotent.
 * `TauCeti.HopfAlgebra.isQuasiUnipotentPoint_iff_of_surjective`: points of a closed subgroup.
 * `TauCeti.HopfAlgebra.isQuasiUnipotentPoint_of_mul_mapDomain_eq_pow_mul`: the criterion for a
   closed subgroup of `GLₙ`.
-* `TauCeti.HopfAlgebra.isQuasiUnipotentPoint_of_finiteType`: the criterion for an affine group of
-  finite type over a field.
+* `TauCeti.HopfAlgebra.isQuasiUnipotentPoint_of_mul_mapDomain_eq_pow_mul_of_finiteType`: the
+  criterion for an affine group of finite type over a field.
 
 ## References
 
@@ -79,20 +79,17 @@ theorem tangentMatrix_monodromy :
     have h' := (exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_iff n _).mp h
     have hlog := tangentMatrix_logPoint n _ h
     rw [map_pow] at h' hlog
-    rw [← nsmul_monodromy h, ← Units.nsmul_monodromy h', ← tangentLinearEquivMatrix_apply,
-      map_nsmul, tangentLinearEquivMatrix_apply] at hlog
+    rw [← nsmul_monodromy h, ← Units.nsmul_monodromy h', map_nsmul] at hlog
     rw [← inv_natCast_smul_nsmul hm (tangentMatrix n _), hlog, inv_natCast_smul_nsmul hm]
   · rw [monodromy_of_not_isQuasiUnipotentPoint hp, Units.monodromy_of_not_isQuasiUnipotent
-      (mt (isQuasiUnipotentPoint_iff n p).mpr hp), ← tangentLinearEquivMatrix_apply, map_zero]
+      (mt (isQuasiUnipotentPoint_iff n p).mpr hp), map_zero]
 
 /-- **The part of finite order of a point of `GLₙ` is that of its matrix.** -/
 theorem pointsMulEquiv_finOrderPart :
     pointsMulEquiv n (finOrderPart p) = Units.finOrderPart (pointsMulEquiv n p) := by
   have hN := exists_iterate_leftInvariantDerivation_monodromy_eq_zero p
-  have h := congrArg (pointsMulEquiv n) (finOrderPart_mul_toConv_expPoint_monodromy p hN)
-  rw [map_mul, pointsMulEquiv_expPoint n _ hN (isNilpotent_tangentMatrix n _ hN),
-    ← eq_mul_inv_iff_mul_eq] at h
-  rw [h, Units.finOrderPart_def]
+  rw [finOrderPart_def, map_mul, map_inv,
+    pointsMulEquiv_expPoint n _ hN (isNilpotent_tangentMatrix n _ hN), Units.finOrderPart_def]
   simp only [tangentMatrix_monodromy]
 
 end TauCeti.GeneralLinear
@@ -156,7 +153,8 @@ affine group of finite type over a field `k` with coordinate ring `H`, and let `
 `k`-algebra that is a `ℚ`-algebra, reduced or not. Let `θ` be an endomorphism of `G` over `A` and
 let `u` and `F` be points of `G` over `A` with `F * θ u = u ^ q * F` and `q ≠ 1`. If an iterate of
 `θ` fixes `u`, then `u` is quasi-unipotent. -/
-theorem isQuasiUnipotentPoint_of_finiteType {θ : A ⊗[k] H →ₐc[A] A ⊗[k] H}
+theorem isQuasiUnipotentPoint_of_mul_mapDomain_eq_pow_mul_of_finiteType
+    {θ : A ⊗[k] H →ₐc[A] A ⊗[k] H}
     {u F : WithConv (A ⊗[k] H →ₐ[A] A)} {q m : ℕ} (hq : q ≠ 1) (hm : m ≠ 0)
     (hθ : (BialgHom.mapDomain θ)^[m] u = u) (h : F * BialgHom.mapDomain θ u = u ^ q * F) :
     IsQuasiUnipotentPoint u := by

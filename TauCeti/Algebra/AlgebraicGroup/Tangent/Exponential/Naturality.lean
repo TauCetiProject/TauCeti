@@ -152,4 +152,21 @@ theorem commute_toConv_expPoint_iff {g : WithConv (H →ₐ[R] R)}
   refine ⟨fun h ↦ Derivation.eq_of_expPoint_eq _ _ hgd hd (toConv_injective h), fun h ↦ ?_⟩
   simp only [h]
 
+/-- **Twisted form of `WithConv.commute_toConv_expPoint_iff`.** For an endomorphism `θ` of the
+affine group and a point `F`, the relation `Ad(F) (dθ d) = q • d` holds if and only if
+`F * θ (exp d) = exp d ^ q * F`. -/
+theorem derivationComp_derivationComp_eq_nsmul_iff {θ : H →ₐc[R] H} {q : ℕ}
+    {F : WithConv (H →ₐ[R] R)} {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) :
+    derivationComp (pointConjugationBialgEquiv F).toBialgHom (derivationComp θ d) = q • d ↔
+      F * BialgHom.mapDomain θ (toConv (expPoint d hd)) = toConv (expPoint d hd) ^ q * F := by
+  have hθ := θ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d hd
+  have hF := BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero
+    (pointConjugationBialgEquiv F).toBialgHom _ hθ
+  have hq := exists_iterate_leftInvariantDerivation_nsmul_eq_zero hd q
+  rw [θ.mapDomain_toConv_expPoint d hd hθ, ← toConv_expPoint_nsmul d hd q hq,
+    ← mul_inv_eq_iff_eq_mul, ← toConv_expPoint_pointConjugation F _ hθ hF]
+  refine ⟨fun h ↦ by simp only [h], fun h ↦ ?_⟩
+  exact Derivation.eq_of_expPoint_eq _ _ hF hq (toConv_injective h)
+
 end WithConv
