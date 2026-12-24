@@ -112,6 +112,15 @@ theorem zeroAtCusps_iff_cuspTransform {f : ℍ → ℂ} :
       denom_mapGL_mul A (ModularGroup.T ^ n) z
   rw [cuspTransform_apply, cuspTransform_apply, mul_smul, hd]
 
+/-- An integral translation of the cusp coordinate preserves boundedness at infinity. -/
+@[simp] theorem isBoundedAtImInfty_cuspTransform_mul_T_zpow (k : ℕ) (A : SL(2, ℤ)) (n : ℤ)
+    (f : ℍ → ℂ) : IsBoundedAtImInfty (cuspTransform k (A * ModularGroup.T ^ n) f) ↔
+      IsBoundedAtImInfty (cuspTransform k A f) := by
+  simp only [isBoundedAtImInfty_iff, cuspTransform_mul_T_zpow, modular_T_zpow_smul]
+  refine exists_congr fun M ↦ exists_congr fun y ↦ ?_
+  refine (AddAction.toPerm (n : ℝ) : Equiv.Perm ℍ).forall_congr fun z ↦ ?_
+  simp only [AddAction.toPerm_apply, vadd_im]
+
 /-- An integral translation of the cusp coordinate preserves vanishing at infinity. -/
 @[simp] theorem isZeroAtImInfty_cuspTransform_mul_T_zpow (k : ℕ) (A : SL(2, ℤ)) (n : ℤ)
     (f : ℍ → ℂ) : IsZeroAtImInfty (cuspTransform k (A * ModularGroup.T ^ n) f) ↔
@@ -184,6 +193,16 @@ theorem exists_cuspTransform_mul_left_eq_smul (k : ℕ) (hΓ : Γ ≤ Gamma0 4) 
       cuspTransform k (γ * A) f = c • cuspTransform k A f := by
   obtain ⟨c, hc, he⟩ := exists_cuspTransform_mul_left_eq_smul_of_mem_adjoinNegOne k hΓ hγ A
   exact ⟨c, hc, fun f ↦ he f (fun _ ↦ f.apply_smul)⟩
+
+/-- Boundedness of the transform at infinity is invariant under left multiplication by `±Γ`. -/
+theorem isBoundedAtImInfty_cuspTransform_mul_left {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, ∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z)
+    (hΓ : Γ ≤ Gamma0 4) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ.adjoinNegOne) (A : SL(2, ℤ)) :
+    IsBoundedAtImInfty (cuspTransform k (γ * A) f) ↔ IsBoundedAtImInfty (cuspTransform k A f) := by
+  obtain ⟨c, hc, he⟩ := exists_cuspTransform_mul_left_eq_smul_of_mem_adjoinNegOne k hΓ hγ A
+  rw [he f hf]
+  simp only [isBoundedAtImInfty_iff, Pi.smul_apply, norm_smul,
+    norm_eq_one_of_pow_eq_one hc (by decide), one_mul]
 
 /-- Vanishing of the transform is invariant under left multiplication by `±Γ`. -/
 theorem isZeroAtImInfty_cuspTransform_mul_left {f : ℍ → ℂ}
