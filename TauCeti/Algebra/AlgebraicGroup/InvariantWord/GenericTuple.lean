@@ -72,6 +72,15 @@ omit [Finite ι] in
 theorem genericTuple_right (s : ι → Q) (i : ι) : (genericTuple φ hφ s i).right = s i :=
   (rfl)
 
+/-- The normal coordinate of the image of a point under a homomorphism of value algebras is the
+image of its normal coordinate. -/
+theorem points_map_left {R S : CommAlgCat.{a} k} (f : R ⟶ S)
+    (y : (points (pointsFunctor (H := H)) φ hφ).obj R) :
+    ((points (pointsFunctor (H := H)) φ hφ).map f y).left = AlgHom.mapValue f.hom y.left := by
+  refine (congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)).trans ?_
+  rw [HopfAlgebra.pointsFunctor_map]
+  exact (HopfAlgebra.mapPoints_apply _ _).trans (AlgHom.mapValue_apply _ _).symm
+
 /-- Each tuple is the image of the generic tuple with the same component in `Q`. -/
 theorem exists_map_genericTuple_eq {R : CommAlgCat.{a} k} {s : ι → Q}
     {x : ι → (points (pointsFunctor (H := H)) φ hφ).obj R} (hx : ∀ i, (x i).right = s i) :
@@ -80,9 +89,9 @@ theorem exists_map_genericTuple_eq {R : CommAlgCat.{a} k} {s : ι → Q}
   have := Fintype.ofFinite ι
   refine ⟨CommAlgCat.ofHom ((tupleEval fun i ↦ (x i).left).comp
     (Shrink.algEquiv k _).toAlgHom), funext fun i ↦ SemidirectProduct.ext ?_ (hx i).symm⟩
-  refine (AlgHom.mapValue_mapValue _ _ _).trans (WithConv.ext ?_)
-  rw [AlgHom.mapValue_apply, ofConv_toConv, ← tupleEval_comp_univTuple (fun i ↦ (x i).left) i]
-  exact AlgHom.ext fun c ↦ congrArg (tupleEval _) ((Shrink.algEquiv k _).apply_symm_apply _)
+  refine (points_map_left _ _).trans ((AlgHom.mapValue_mapValue _ _ _).trans ?_)
+  rw [CommAlgCat.hom_ofHom, AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.comp_id]
+  exact mapValue_tupleEval_univTuple _ i
 
 /-- A morphism out of the coordinate algebra of `H^ι` is determined by the image of the generic
 tuple. With `exists_map_genericTuple_eq` this is the universal property of the generic tuple. -/
@@ -93,13 +102,12 @@ theorem hom_ext_genericTuple {R : CommAlgCat.{a} k} {s : ι → Q}
   have e : f.hom.comp (Shrink.algEquiv k _).symm.toAlgHom =
       g.hom.comp (Shrink.algEquiv k (⨂[k] _ : ι, H)).symm.toAlgHom := by
     refine PiTensorProduct.algHom_ext fun i ↦ ?_
-    have hi : (AlgHom.mapValue f.hom (genericTuple φ hφ s i).left).ofConv =
-        (AlgHom.mapValue g.hom (genericTuple φ hφ s i).left).ofConv :=
-      congrArg (fun x ↦ x.left.ofConv) (congrFun h i)
+    have hi := congrArg (fun x ↦ x.left.ofConv) (congrFun h i)
+    simp only [Function.comp_apply, points_map_left] at hi
     simpa only [genericTuple_left, AlgHom.mapValue_apply, ofConv_toConv, ← AlgHom.comp_assoc,
       univTuple_ofConv] using hi
-  refine CommAlgCat.hom_ext (AlgHom.ext fun c ↦ ?_)
-  simpa using DFunLike.congr_fun e (Shrink.algEquiv k _ c)
+  apply CommAlgCat.hom_ext
+  exact (AlgHom.cancel_right (Shrink.algEquiv k _).symm.surjective).mp e
 
 /-- **A natural function on tuples is determined by the generic tuple.** Two functions on tuples
 that are natural in the algebra and agree at the generic tuple with the component `s` in `Q` agree

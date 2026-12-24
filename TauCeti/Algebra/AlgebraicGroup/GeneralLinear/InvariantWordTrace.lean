@@ -72,6 +72,17 @@ variable (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (q : Q)
   (pointsFunctor (H := coordinateHopfAlgebra k d)).map f ((1 : Q →* MulAut _) q x) =
     (1 : Q →* MulAut _) q ((pointsFunctor (H := coordinateHopfAlgebra k d)).map f x))
 
+/-- Conjugation by an element of the normal factor keeps the acting coordinate. -/
+private theorem conj_inl_right' {N : Type*} [Group N] {φ : Q →* MulAut N} (g : N)
+    (y : N ⋊[φ] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right := by
+  simp
+
+/-- Conjugation by an element of the normal factor, when the action is trivial. -/
+private theorem conj_inl_left_of_one {N : Type*} [Group N] (g : N)
+    (y : N ⋊[(1 : Q →* MulAut N)] Q) :
+    (MulAut.conj (SemidirectProduct.inl g) y).left = g * y.left * g⁻¹ := by
+  simp
+
 /-- The trace of the matrix of a point of `GL_d ⋊ Q`, as an invariant function on `1`-tuples. The
 group `Q` acts trivially. -/
 def traceInvariant :
@@ -80,10 +91,10 @@ def traceInvariant :
     refine mem_invariants.mpr ⟨fun {R S} f x ↦ ?_, fun R g x ↦ ?_⟩
     · refine (AddMonoidHom.map_trace f.hom _).trans (congrArg Matrix.trace ?_)
       exact (Matrix.GeneralLinearGroup.val_map_apply _ _).symm.trans
-        (congrArg Units.val (pointsMulEquiv_mapValue d f.hom (x 0).left).symm)
+        (congrArg Units.val ((pointsMulEquiv_mapValue d f.hom (x 0).left).symm.trans
+          (congrArg (pointsMulEquiv d) (points_map_left f (x 0)).symm)))
     · refine (congrArg (fun y ↦ (pointsMulEquiv d y).val.trace)
-        (SemidirectProduct.conj_inl_left g (x 0))).trans ?_
-      simp only [one_apply, MulAut.one_apply]
+        (conj_inl_left_of_one g (x 0))).trans ?_
       refine (congrArg (fun y : GL (Fin d) R ↦ y.val.trace) ((map_mul (pointsMulEquiv d) _ _).trans
         (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _)))).trans ?_
       exact Matrix.trace_units_conj _ _⟩
@@ -137,11 +148,11 @@ private theorem map_pointsMulEquiv_eq_conj {R : CommAlgCat.{a} k} {θ : R ⟶ R}
     Matrix.GeneralLinearGroup.map (θ.hom : R →+* R) (pointsMulEquiv d y.left) =
       pointsMulEquiv d p * pointsMulEquiv d y.left * (pointsMulEquiv d p)⁻¹ :=
   (pointsMulEquiv_mapValue d θ.hom y.left).symm.trans <|
-    (congrArg (pointsMulEquiv d) (congrArg SemidirectProduct.left h)).trans <|
+    (congrArg (pointsMulEquiv d)
+      ((points_map_left θ y).symm.trans (congrArg SemidirectProduct.left h))).trans <|
       (by
         refine (congrArg (pointsMulEquiv d)
-          (SemidirectProduct.conj_inl_left p y)).trans ?_
-        simp only [one_apply, MulAut.one_apply]
+          (conj_inl_left_of_one p y)).trans ?_
         exact (map_mul (pointsMulEquiv d) _ _).trans
           (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _)))
 
@@ -213,7 +224,7 @@ theorem exists_mem_adjoin_range_wordTrace_eq
       (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).map θ ∘ t =
         MulAut.conj (SemidirectProduct.inl (p g)) ∘ t :=
     exists_map_genericTuple_eq fun l ↦
-      (SemidirectProduct.conj_inl_right (p g) (t l)).trans (genericTuple_right s l)
+      (conj_inl_right' (p g) (t l)).trans (genericTuple_right s l)
   choose θ hθ using hθ
   have hm : ev f ∈ (Algebra.adjoin k (Set.range (wordTrace (n := n) hφ))).map ev := by
     refine mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (FreeGroup.lift X w).val)
@@ -222,7 +233,8 @@ theorem exists_mem_adjoin_range_wordTrace_eq
     · refine MonoidHom.map_eq_conj_of_forall_of ((Units.coeHom _).comp (FreeGroup.lift X))
         FreeGroup.of FreeGroup.ext_hom ((θ g).hom : A →+* A) (algebraMap ℚ A) g (fun l ↦ ?_) w
       rw [MonoidHom.comp_apply, FreeGroup.lift_apply_of, Units.coeHom_apply]
-      refine (congrArg Units.val (map_pointsMulEquiv_eq_conj (congrFun (hθ g) l))).trans ?_
+      refine (Matrix.GeneralLinearGroup.val_map_apply _ _).symm.trans
+        ((congrArg Units.val (map_pointsMulEquiv_eq_conj (congrFun (hθ g) l))).trans ?_)
       simp only [p, c, X, MulEquiv.apply_symm_apply, Units.val_mul, ← map_inv, inv_inv,
         Matrix.GeneralLinearGroup.val_map_apply]
     · exact ⟨_, Algebra.subset_adjoin ⟨w, rfl⟩, wordTrace_apply hφ w A t⟩

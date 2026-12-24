@@ -35,8 +35,6 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 
 * `SemidirectProduct.mul_inl_mul_inv`: conjugating the normal factor by an element `g` applies
   the action of `g.right` and conjugation by `g.left`.
-* `SemidirectProduct.conj_inl_left`, `SemidirectProduct.conj_inl_right`: the coordinates of a
-  conjugate by an element of the normal factor.
 * `SemidirectProduct.inr_mul_inl`: moving the acting group past the normal factor applies the
   action.
 * `SemidirectProduct.commute_inr_inl`: when `a` fixes `t`, `inr a` commutes with `inl t`;
@@ -169,16 +167,6 @@ with `inr g` moved to the right. -/
 theorem inr_mul_inl {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g : Q) (n : N) :
     (inr g * inl n : N ⋊[φ] Q) = inl (φ g n) * inr g := by
   rw [inl_aut, map_inv, inv_mul_cancel_right]
-
-/-- The normal coordinate of the conjugate of `x` by an element `g` of the normal factor. -/
-theorem conj_inl_left {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g : N)
-    (x : N ⋊[φ] Q) : (MulAut.conj (inl g) x).left = g * x.left * φ x.right g⁻¹ := by
-  simp
-
-/-- Conjugation by an element of the normal factor keeps the acting coordinate. -/
-theorem conj_inl_right {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g : N)
-    (x : N ⋊[φ] Q) : (MulAut.conj (inl g) x).right = x.right := by
-  simp
 
 /-- When `a` fixes `t`, the elements `inr a` and `inl t` commute. -/
 theorem commute_inr_inl {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {a : Q} {t : N}
