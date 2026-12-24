@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.RingTheory.Valuation.LocalSubring
-import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
+import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # Simultaneous attainment of polynomial Gauss norms
@@ -47,11 +47,8 @@ theorem exists_forall_norm_coeff_le_norm_eval {σ ι : Type*} (s : Finset ι)
   let v := NormedField.valuation (K := K)
   have := TauCeti.isSepClosed_residueField_of_isIntegrallyClosed (R := v.valuationSubring) K
   obtain ⟨y, hy⟩ := v.exists_val_coeff_le_val_eval fun i : s ↦ P i
-  have hv (a b : K) : v a ≤ v b ↔ ‖a‖ ≤ ‖b‖ := by
-    rw [NormedField.valuation_apply, NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm,
-      coe_nnNorm]
-  refine ⟨algebraMap v.valuationSubring K ∘ y, fun j ↦ ?_, fun i hi d ↦ (hv _ _).1 (hy ⟨i, hi⟩ d)⟩
-  rw [← norm_one (α := K), ← hv, map_one]
-  exact (v.mem_valuationSubring_iff _).1 (y j).property
+  refine ⟨algebraMap v.valuationSubring K ∘ y,
+    fun j ↦ (Valuation.valuationSubring.integers v).norm_algebraMap_le_one (y j), fun i hi d ↦ ?_⟩
+  simpa only [v, NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm] using hy ⟨i, hi⟩ d
 
 end Finset
