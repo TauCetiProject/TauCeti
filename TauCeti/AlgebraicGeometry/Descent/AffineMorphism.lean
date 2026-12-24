@@ -21,7 +21,7 @@ from `S' ×_S X` to `X`: the action `(s, x) ↦ s · x` and the second projectio
 functions, these are two morphisms of quasi-coherent `𝒪_S`-algebras `π_* 𝒪_X ⟶ (π')_* 𝒪_{S' ×_S X}`,
 and this file defines the *descended scheme* `D.descended` as the relative spectrum over `S` of
 their equalizer (`CommMon.equalizerSubalgebraPresheaf`), which is the relative coequalizer
-`AlgebraicGeometry.Scheme.relativeCoequalizer` of the two morphisms. Over an affine open `U` of
+`AlgebraicGeometry.Scheme.Hom.relativeCoequalizer` of the two morphisms. Over an affine open `U` of
 `S` it is the spectrum of the functions on `π⁻¹ U` which are invariant under the descent datum
 (`CommMon.SubalgebraPresheaf.isPullback_relativeSpecCover`); this is the global form of the
 invariant subalgebra `TauCeti.Algebra.DescentDatum.descended` used over an affine base.
@@ -50,7 +50,6 @@ that the part of `X` over `U` is the base change of this chart.
   relative spectrum of the equalizer by `TauCeti.DescentDatum.descended_left` and
   `TauCeti.DescentDatum.descended_hom`;
 * `TauCeti.DescentDatum.toDescended D`: the quotient map `X ⟶ D.descended` over `S`, with
-  `TauCeti.DescentDatum.relativeSpecFunctionsToScheme_toDescended` and
   `TauCeti.DescentDatum.act_toDescended`;
 * `TauCeti.DescentDatum.toBaseChangeDescended D`: the comparison morphism of descent data from `D`
   to the canonical descent datum on the base change of `D.descended`;
@@ -110,7 +109,7 @@ spectrum over `S` of the functions on `X` whose pullbacks along these two morphi
 -- relative spectrum of the equalizer, and the equalizer lemmas rewrite them.
 @[expose, implicit_reducible]
 def descended : Over S :=
-  Over.mk (Scheme.relativeCoequalizerToBase D.act (pullback.snd p (X.hom ≫ p)) (X.hom ≫ p)
+  Over.mk (Scheme.Hom.relativeCoequalizerToBase D.act (pullback.snd p (X.hom ≫ p)) (X.hom ≫ p)
     D.act_comp_hom_comp)
 
 /-- The underlying scheme of the descended scheme is the relative spectrum of the equalizer of
@@ -125,7 +124,7 @@ equalizer. -/
 theorem descended_hom :
     D.descended.hom = CommMon.SubalgebraPresheaf.relativeSpecToBase
       (CommMon.equalizerSubalgebraPresheaf D.actAlgebraMap (sndAlgebraMap p X)) :=
-  (Over.mk_hom _).trans (Scheme.relativeCoequalizerToBase_eq _ _ _ D.act_comp_hom_comp)
+  (Over.mk_hom _).trans (Scheme.Hom.relativeCoequalizerToBase_def _ _ _ D.act_comp_hom_comp)
 
 /-- The descended scheme is affine over `S`. -/
 instance isAffineHom_descended_hom : IsAffineHom D.descended.hom := by
@@ -134,27 +133,19 @@ instance isAffineHom_descended_hom : IsAffineHom D.descended.hom := by
 
 /-- The quotient map from `X` to the scheme descended from `D`. -/
 def toDescended : X.left ⟶ D.descended.left :=
-  Scheme.relativeCoequalizerπ D.act (pullback.snd p (X.hom ≫ p)) (X.hom ≫ p) D.act_comp_hom_comp
-
-/-- Through the identification of `X` with the relative spectrum of its functions over `S`, the
-quotient map is the projection `CommMon.SubalgebraPresheaf.relativeSpecπ`. -/
-@[reassoc]
-theorem relativeSpecFunctionsToScheme_toDescended :
-    (X.hom ≫ p).relativeSpecFunctionsToScheme ≫ D.toDescended =
-      (CommMon.equalizerSubalgebraPresheaf D.actAlgebraMap (sndAlgebraMap p X)).relativeSpecπ := by
-  rw [toDescended, Scheme.relativeSpecFunctionsToScheme_relativeCoequalizerπ]
+  Scheme.Hom.relativeCoequalizerπ D.act (pullback.snd p (X.hom ≫ p)) (X.hom ≫ p) D.act_comp_hom_comp
 
 /-- The quotient map lies over `S`. -/
 @[reassoc (attr := simp)]
 theorem toDescended_hom : D.toDescended ≫ D.descended.hom = X.hom ≫ p := by
   rw [toDescended]
-  exact Scheme.relativeCoequalizerπ_toBase _ _ _ D.act_comp_hom_comp
+  exact Scheme.Hom.relativeCoequalizerπ_toBase _ _ _ D.act_comp_hom_comp
 
 /-- The quotient map is invariant under the descent datum: `s · x` and `x` have the same image. -/
 @[reassoc]
 theorem act_toDescended :
     D.act ≫ D.toDescended = pullback.snd p (X.hom ≫ p) ≫ D.toDescended := by
-  rw [toDescended, Scheme.relativeCoequalizer_condition]
+  rw [toDescended, Scheme.Hom.relativeCoequalizer_condition]
 
 /-- The comparison morphism from `D` to the canonical descent datum on the base change
 `D.descended ×_S S'` of the descended scheme, `x ↦ (D.toDescended x, X.hom x)`. When it is an
@@ -339,7 +330,7 @@ private theorem toSpecΓ_comp_relativeSpecCover {U : S.Opens} (hU : IsAffineOpen
       Spec.map e.hom ≫ Spec.map iE ≫ cE := by
     rw [toDescended, ← Spec.map_comp_assoc, show iE = _ from E.sectionsPresheafι_app (op U),
       RingEquiv.toCommRingCatIso_hom, ← RingEquiv.toRingHom_eq_coe]
-    exact Scheme.fromSpec_relativeCoequalizerπ D.act _ _ D.act_comp_hom_comp hU
+    exact Scheme.Hom.fromSpec_relativeCoequalizerπ D.act _ _ D.act_comp_hom_comp hU
   have hj : (pullbackAlongObj (p := p) U.ι X).left.toSpecΓ ≫ Spec.map γ ≫
       (hU.preimage (X.hom ≫ p)).fromSpec = pullback.fst X.hom (pullback.snd U.ι p) := by
     rw [IsAffineOpen.SpecMap_appLE_fromSpec _ _ (isAffineOpen_top _), IsAffineOpen.fromSpec_top]

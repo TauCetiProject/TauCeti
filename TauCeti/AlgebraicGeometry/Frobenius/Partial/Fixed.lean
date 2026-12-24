@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Coequalizer
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.Pullback
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Etale.PartialFrobenius.Descent
 
@@ -64,12 +64,14 @@ theorem partialFrobenius_appLE_baseRingToStructurePresheaf [P.Over (Spec (.of Ω
       (ΓSpecIso (.of Ω)).inv ≫ (P ↘ Spec (.of Ω)).appLE ⊤ W
         (le_top.trans_eq (Hom.preimage_top _).symm) :=
     baseRingToStructurePresheaf_app_eq_appLE Ω P W
-  rw [hP, hP, ← CommRingCat.comp_apply, Category.assoc, Hom.appLE_comp_appLE,
-    Hom.congr_appLE _ (partialFrobenius_snd h ha) _ _ _ (le_top.trans_eq (Hom.preimage_top _).symm),
-    ← Hom.appLE_comp_appLE _ _ ⊤ ⊤ V' (Hom.preimage_top _).ge
-      (le_top.trans_eq (Hom.preimage_top _).symm),
-    CommRingCat.comp_apply, CommRingCat.comp_apply, CommRingCat.comp_apply, hF, map_pow, map_pow,
-    map_pow]
+  have hc : (P ↘ Spec (.of Ω)).appLE ⊤ V (le_top.trans_eq (Hom.preimage_top _).symm) ≫
+      (partialFrobenius h ha).appLE V V' e =
+      (qPowerFrobenius K g a ha).appLE ⊤ ⊤ (Hom.preimage_top _).ge ≫
+        (P ↘ Spec (.of Ω)).appLE ⊤ V' (le_top.trans_eq (Hom.preimage_top _).symm) := by
+    rw [Hom.appLE_comp_appLE, Hom.appLE_comp_appLE]
+    exact Hom.congr_appLE _ (partialFrobenius_snd h ha) _ _ _ _
+  rw [hP, hP, map_pow, ← CommRingCat.comp_apply, Category.assoc, hc]
+  simp only [CommRingCat.comp_apply, hF, map_pow]
 
 variable {snd : P ⟶ Spec (.of Ω)} (h : IsPullback fst snd f g) (ha : Nat.card K = p ^ a)
 
@@ -78,21 +80,19 @@ private theorem partialFrobenius_appLE_eq_self_iff_of_isAffineOpen
     [PreconnectedSpace (PrimeSpectrum Ω)] {U : X.Opens} (hU : IsAffineOpen U)
     (e : fst ⁻¹ᵁ U ≤ partialFrobenius h ha ⁻¹ᵁ fst ⁻¹ᵁ U) (s : Γ(P, fst ⁻¹ᵁ U)) :
     (partialFrobenius h ha).appLE _ _ e s = s ↔ s ∈ Set.range (fst.app U) := by
+  obtain ⟨γ, rfl⟩ := Spec.map_surjective g
   let : X.Over (Spec (.of K)) := ⟨f⟩
   let : P.Over (Spec (.of Ω)) := ⟨snd⟩
-  let : Algebra K Ω := (Spec.preimage g).hom.toAlgebra
-  have h' : IsPullback fst (P ↘ Spec (.of Ω)) (X ↘ Spec (.of K))
-      (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) := by
-    rwa [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  let : Algebra K Ω := γ.hom.toAlgebra
   let : Algebra K Γ(X, U) := X.algebraOfOver K U
   let : Algebra Ω Γ(P, fst ⁻¹ᵁ U) := P.algebraOfOver Ω (fst ⁻¹ᵁ U)
   let : Algebra Γ(X, U) Γ(P, fst ⁻¹ᵁ U) := (fst.app U).hom.toAlgebra
   let : Algebra K Γ(P, fst ⁻¹ᵁ U) := ((fst.app U).hom.comp (algebraMap K Γ(X, U))).toAlgebra
   have : IsScalarTower K Γ(X, U) Γ(P, fst ⁻¹ᵁ U) := .of_algebraMap_eq' rfl
   have : IsScalarTower K Ω Γ(P, fst ⁻¹ᵁ U) :=
-    Modules.isScalarTower_baseRingToStructurePresheaf_app fst U h'.toCommSq
+    Modules.isScalarTower_baseRingToStructurePresheaf_app fst U h.toCommSq
   have : Algebra.IsPushout K Ω Γ(X, U) Γ(P, fst ⁻¹ᵁ U) :=
-    algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen h' hU
+    algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen h hU
   let φ : Γ(P, fst ⁻¹ᵁ U) →ₐ[Γ(X, U)] Γ(P, fst ⁻¹ᵁ U) :=
     { ((partialFrobenius h ha).appLE _ _ e).hom with
       commutes' := app_comp_partialFrobenius_appLE_apply h ha U e }
@@ -104,19 +104,20 @@ private theorem partialFrobenius_appLE_eq_self_iff_of_isAffineOpen
 and the identity of `P` is `X`. -/
 theorem isIso_relativeCoequalizerToBase_partialFrobenius [ConnectedSpace (PrimeSpectrum Ω)]
     [IsAffineHom fst] :
-    IsIso (relativeCoequalizerToBase (partialFrobenius h ha) (𝟙 P) fst (by simp)) := by
+    IsIso (Hom.relativeCoequalizerToBase (partialFrobenius h ha) (𝟙 P) fst (by simp)) := by
   have : Nonempty (Spec (.of Ω)) := inferInstanceAs (Nonempty (PrimeSpectrum Ω))
-  obtain ⟨_, _⟩ := h.flat_and_surjective_fst_of_subsingleton
+  have : Flat fst := MorphismProperty.of_isPullback h.flip inferInstance
+  have : Surjective fst := Pullback.surjective_fst_of_isPullback_of_subsingleton h
   refine isIso_of_forall_isIso_app_preimage _ (𝟙 X) fun U ↦ ?_
   rw [Hom.id_preimage, ConcreteCategory.isIso_iff_bijective]
-  have hπ (x) := relativeCoequalizerToBase_app_comp_relativeCoequalizerπ_appLE_apply
+  have hπ (x) := Hom.relativeCoequalizerToBase_app_comp_relativeCoequalizerπ_appLE_apply
     (partialFrobenius h ha) (𝟙 P) fst (by simp) U.val
-    (by rw [← Hom.comp_preimage, relativeCoequalizerπ_toBase]) x
+    (by rw [← Hom.comp_preimage, Hom.relativeCoequalizerπ_toBase]) x
   refine ⟨fun x y hxy ↦ fst.app_injective _ ((hπ x).symm.trans (hxy ▸ hπ y)), fun y ↦ ?_⟩
   obtain ⟨x, hx⟩ := (partialFrobenius_appLE_eq_self_iff_of_isAffineOpen h ha U.property _ _).mp
-    ((mem_range_relativeCoequalizerπ_id_appLE fst (partialFrobenius h ha) (by simp) U.val
+    ((Hom.mem_range_relativeCoequalizerπ_id_appLE fst (partialFrobenius h ha) (by simp) U.val
       (by rw [← Hom.comp_preimage, partialFrobenius_fst])).mp ⟨y, rfl⟩)
-  exact ⟨x, relativeCoequalizerπ_appLE_injective _ _ fst _ U.val ((hπ x).trans hx)⟩
+  exact ⟨x, Hom.relativeCoequalizerπ_appLE_injective _ _ fst _ U.val ((hπ x).trans hx)⟩
 
 /-- **Functions fixed by the partial Frobenius.** Let `P = X ×_K Spec Ω` for a finite field `K` and
 a `K`-algebra `Ω` with connected spectrum. Over every open of `X`, the functions on `P` fixed by the
@@ -136,9 +137,9 @@ theorem partialFrobenius_appLE_eq_self_iff [PreconnectedSpace (PrimeSpectrum Ω)
       MorphismProperty.of_isPullback (P := @IsAffineHom) h.flip inferInstance
     have := isIso_relativeCoequalizerToBase_partialFrobenius h ha
     refine ⟨fun hs ↦ ?_, ?_⟩
-    · obtain ⟨y, rfl⟩ := (mem_range_relativeCoequalizerπ_id_appLE fst (partialFrobenius h ha)
+    · obtain ⟨y, rfl⟩ := (Hom.mem_range_relativeCoequalizerπ_id_appLE fst (partialFrobenius h ha)
         (by simp) U e).mpr hs
-      obtain ⟨x, rfl⟩ := (ConcreteCategory.bijective_of_isIso ((relativeCoequalizerToBase
+      obtain ⟨x, rfl⟩ := (ConcreteCategory.bijective_of_isIso ((Hom.relativeCoequalizerToBase
         (partialFrobenius h ha) (𝟙 P) fst (by simp)).app U)).surjective y
       exact ⟨x, by simp⟩
     · rintro ⟨x, rfl⟩

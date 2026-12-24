@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -28,6 +30,8 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
   of the `q`-power Frobenius of `Y` along the projection.
 * `AlgebraicGeometry.Scheme.app_comp_partialFrobenius_appLE`: the partial Frobenius fixes the
   functions coming from `X`.
+* `AlgebraicGeometry.Scheme.partialFrobenius_paste_vert`: the partial Frobenius maps of `W ×_k Y`
+  and `X ×_k Y` are compatible for a morphism `W ⟶ X`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_comp_partialFrobenius_flip`: the composite of the two
   partial Frobenius maps is the `q`-power Frobenius of the product.
 
@@ -87,6 +91,13 @@ that factor is. -/
 instance isIso_partialFrobenius [IsIso (qPowerFrobenius k g a ha)] :
     IsIso (partialFrobenius h ha) :=
   (isPullback_partialFrobenius h ha).isIso_fst_of_isIso
+
+/-- Under the identification of `W ×_k Y` with `W ×_X (X ×_k Y)` for a morphism `w : W ⟶ X`, the
+partial Frobenius of `W ×_k Y` is the base change of the partial Frobenius of `X ×_k Y`. -/
+theorem partialFrobenius_paste_vert {W : Scheme.{u}} (w : W ⟶ X) :
+    partialFrobenius ((IsPullback.of_hasPullback w fst).paste_vert h) ha =
+      Limits.pullback.mapSnd w fst fst (partialFrobenius h ha) (partialFrobenius_fst h ha) := by
+  apply ((IsPullback.of_hasPullback w fst).paste_vert h).hom_ext <;> simp
 
 /-- The composite of the partial Frobenius maps in the two factors is the `q`-power Frobenius of
 the product. -/

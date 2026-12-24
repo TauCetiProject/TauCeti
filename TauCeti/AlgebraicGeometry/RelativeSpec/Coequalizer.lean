@@ -25,25 +25,25 @@ quotient of `T` by the endomorphism.
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.relativeCoequalizer`: the relative coequalizer, with its affine
-  structure morphism `AlgebraicGeometry.Scheme.relativeCoequalizerToBase` and the projection
-  `AlgebraicGeometry.Scheme.relativeCoequalizerπ` from `T`.
-* `AlgebraicGeometry.Scheme.relativeCoequalizerDesc`: the morphism from the relative coequalizer to
-  a scheme affine over `S` induced by a morphism from `T` equalizing `a` and `b`.
+* `AlgebraicGeometry.Scheme.Hom.relativeCoequalizer`: the relative coequalizer, with its affine
+  structure morphism `AlgebraicGeometry.Scheme.Hom.relativeCoequalizerToBase` and the projection
+  `AlgebraicGeometry.Scheme.Hom.relativeCoequalizerπ` from `T`.
+* `AlgebraicGeometry.Scheme.Hom.relativeCoequalizerDesc`: the morphism from the relative coequalizer
+  to a scheme affine over `S` induced by a morphism `u : T ⟶ W` over `S` with `a ≫ u = b ≫ u`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.fromSpec_relativeCoequalizerπ`: over an affine open of `S`, the
+* `AlgebraicGeometry.Scheme.Hom.fromSpec_relativeCoequalizerπ`: over an affine open of `S`, the
   projection is `Spec` of the inclusion of the functions equalized by `a` and `b`.
-* `AlgebraicGeometry.Scheme.relativeCoequalizerπ_appLE_injective` and
-  `AlgebraicGeometry.Scheme.mem_range_relativeCoequalizerπ_appLE`: over every open of `S`, the
+* `AlgebraicGeometry.Scheme.Hom.relativeCoequalizerπ_appLE_injective` and
+  `AlgebraicGeometry.Scheme.Hom.mem_range_relativeCoequalizerπ_appLE`: over every open of `S`, the
   functions on the relative coequalizer are the functions on `T` with the same pullback along `a`
   and `b`.
-* `AlgebraicGeometry.Scheme.mem_range_relativeCoequalizerπ_id_appLE`: the functions on the quotient
-  of `T` by an endomorphism are the functions on `T` fixed by it.
-* `AlgebraicGeometry.Scheme.existsUnique_relativeCoequalizerπ_comp_eq`: the universal property for
-  morphisms to schemes affine over `S`. Uniqueness holds for all schemes separated over `S`
-  (`AlgebraicGeometry.Scheme.relativeCoequalizer_hom_ext`), since the projection is
+* `AlgebraicGeometry.Scheme.Hom.mem_range_relativeCoequalizerπ_id_appLE`: the functions on the
+  quotient of `T` by an endomorphism are the functions on `T` fixed by it.
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_relativeCoequalizerπ_comp_eq`: the universal property
+  for morphisms to schemes affine over `S`. Uniqueness holds for all schemes separated over `S`
+  (`AlgebraicGeometry.Scheme.Hom.relativeCoequalizer_hom_ext`), since the projection is
   scheme-theoretically dominant.
 
 ## References
@@ -59,7 +59,7 @@ open CategoryTheory Limits Opposite TopologicalSpace
 
 universe u
 
-namespace AlgebraicGeometry.Scheme
+namespace AlgebraicGeometry.Scheme.Hom
 
 noncomputable section
 
@@ -85,7 +85,7 @@ def relativeCoequalizerToBase : relativeCoequalizer a b π h ⟶ S :=
   (relativeCoequalizerFunctions a b π h).relativeSpecToBase
 
 /-- The structure morphism of the relative coequalizer is that of the relative spectrum. -/
-theorem relativeCoequalizerToBase_eq :
+theorem relativeCoequalizerToBase_def :
     relativeCoequalizerToBase a b π h =
       (relativeCoequalizerFunctions a b π h).relativeSpecToBase :=
   (rfl)
@@ -129,8 +129,9 @@ instance isAffineHom_relativeCoequalizerπ : IsAffineHom (relativeCoequalizerπ 
 
 /-- The projection to the relative coequalizer is scheme-theoretically dominant. -/
 instance isSchemeTheoreticallyDominant_relativeCoequalizerπ :
-    IsSchemeTheoreticallyDominant (relativeCoequalizerπ a b π h) :=
-  inferInstanceAs (IsSchemeTheoreticallyDominant (_ ≫ _))
+    IsSchemeTheoreticallyDominant (relativeCoequalizerπ a b π h) := by
+  rw [relativeCoequalizerπ]
+  infer_instance
 
 /-- Over an affine open `U` of the base, the projection to the relative coequalizer is, in the chart
 of the relative spectrum over `U`, `Spec` of the inclusion of the functions equalized by `a` and
@@ -143,7 +144,9 @@ theorem fromSpec_relativeCoequalizerπ {U : S.Opens} (hU : IsAffineOpen U) :
         (relativeCoequalizerFunctions a b π h).relativeSpecCover.f ⟨U, hU⟩ := by
   let E := relativeCoequalizerFunctions a b π h
   let V : S.AffineZariskiSite := ⟨U, hU⟩
-  -- Rebind the charts and the ring maps at their explicit sources and targets.
+  -- Rebind the charts and the ring maps at their explicit sources and targets. The objects of the
+  -- covers are these spectra only after unfolding `relativeSpecCover` (`relativeSpecCover_X`),
+  -- which `rw` does not do, so the `change` below restates the goal at the rebound chart.
   let cA : Spec (CommRingCat.of Γ(π.pushforwardStructureAlgebra.X, U)) ⟶
       π.pushforwardStructureAlgebra.relativeSpec :=
     π.pushforwardStructureAlgebra.relativeSpecCover.f V
@@ -311,8 +314,8 @@ theorem mem_range_relativeCoequalizerπ_appLE (U : S.Opens) {s : Γ(T, π ⁻¹�
     (by rw [← Hom.preimage_iSup]; exact Hom.preimage_mono π hcov) _ _ fun V ↦ ?_⟩
   exact ((hres V.property t).symm.trans congr(q.appLE _ _ (hqr _) $(ht V))).trans (hx V)
 
-/-- For an endomorphism `a` of `T` over `S`, the functions on the quotient of `T` by `a`, the relative
-coequalizer of `a` and the identity, are the functions on `T` fixed by `a`. -/
+/-- For an endomorphism `a` of `T` over `S`, the functions on the quotient of `T` by `a`, the
+relative coequalizer of `a` and the identity, are the functions on `T` fixed by `a`. -/
 theorem mem_range_relativeCoequalizerπ_id_appLE (a : T ⟶ T) (h : a ≫ π = 𝟙 T ≫ π) (U : S.Opens)
     (e : π ⁻¹ᵁ U ≤ a ⁻¹ᵁ π ⁻¹ᵁ U) {s : Γ(T, π ⁻¹ᵁ U)} :
     s ∈ Set.range ((relativeCoequalizerπ a (𝟙 T) π h).appLE
@@ -322,14 +325,12 @@ theorem mem_range_relativeCoequalizerπ_id_appLE (a : T ⟶ T) (h : a ≫ π = �
   (mem_range_relativeCoequalizerπ_appLE a (𝟙 T) π h U).trans
     (Eq.congr_right congr($(Hom.appLE_eq_id_of_eq_id rfl (π ⁻¹ᵁ U) le_rfl) s))
 
-/-- Morphisms over `S` from the relative coequalizer to a scheme separated over `S` are determined
-by their composites with the projection. -/
+/-- Morphisms from the relative coequalizer to a scheme separated over `S` which agree over `S` are
+determined by their composites with the projection. -/
 theorem relativeCoequalizer_hom_ext {W : Scheme.{u}} (z : W ⟶ S) [IsSeparated z]
-    {v v' : relativeCoequalizer a b π h ⟶ W} (hv : v ≫ z = relativeCoequalizerToBase a b π h)
-    (hv' : v' ≫ z = relativeCoequalizerToBase a b π h)
+    {v v' : relativeCoequalizer a b π h ⟶ W} (hv : v ≫ z = v' ≫ z)
     (H : relativeCoequalizerπ a b π h ≫ v = relativeCoequalizerπ a b π h ≫ v') : v = v' :=
-  TauCeti.ext_of_isSchemeTheoreticallyDominant (relativeCoequalizerπ a b π h) z
-    (hv.trans hv'.symm) H
+  TauCeti.ext_of_isSchemeTheoreticallyDominant (relativeCoequalizerπ a b π h) z hv H
 
 section Desc
 
@@ -369,7 +370,7 @@ theorem relativeCoequalizerπ_desc :
 @[reassoc (attr := simp)]
 theorem relativeCoequalizerDesc_comp :
     relativeCoequalizerDesc a b π h z u hu hab ≫ z = relativeCoequalizerToBase a b π h := by
-  rw [relativeCoequalizerDesc, relativeCoequalizerToBase_eq, Category.assoc,
+  rw [relativeCoequalizerDesc, relativeCoequalizerToBase_def, Category.assoc,
     Hom.relativeSpecFunctionsToScheme_comp,
     CommMon.SubalgebraPresheaf.relativeSpecDesc_relativeSpecToBase]
 
@@ -381,10 +382,10 @@ theorem existsUnique_relativeCoequalizerπ_comp_eq :
     ∃! v : relativeCoequalizer a b π h ⟶ W,
       v ≫ z = relativeCoequalizerToBase a b π h ∧ relativeCoequalizerπ a b π h ≫ v = u :=
   ⟨relativeCoequalizerDesc a b π h z u hu hab, ⟨by simp, by simp⟩, fun _ hv ↦
-    relativeCoequalizer_hom_ext a b π h z hv.1 (by simp) (by simp [hv.2])⟩
+    relativeCoequalizer_hom_ext a b π h z (by simp [hv.1]) (by simp [hv.2])⟩
 
 end Desc
 
 end
 
-end AlgebraicGeometry.Scheme
+end AlgebraicGeometry.Scheme.Hom

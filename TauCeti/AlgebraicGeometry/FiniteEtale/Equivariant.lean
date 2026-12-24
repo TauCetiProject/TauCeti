@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Finite étale covers equivariant for an endomorphism of the base
@@ -17,12 +19,13 @@ base change along `φ` is an isomorphism, so an equivariant scheme is a finite �
 isomorphism `T ≅ φ^* T`. Morphisms are the morphisms over `S` commuting with the endomorphisms.
 
 If `p : S ⟶ X` satisfies `φ ≫ p = p`, the base change along `p` of a finite étale `X`-scheme `Y`
-is equivariant, through the endomorphism `id × φ` of `Y ×_X S`. This gives a functor
+is equivariant, through the endomorphism `id × φ` of `Y ×_X S`
+(`CategoryTheory.Limits.pullback.mapSnd`). This gives a functor
 `TauCeti.FiniteEtaleScheme.pullbackEquivariant` from finite étale `X`-schemes to equivariant finite
 étale `S`-schemes, which plays the role of the pullback from the quotient of `S` by `φ`.
 
-For `S` a product of schemes over a finite field and `φ` the Frobenius of one of the factors, these
-are the covers with a partial Frobenius of Drinfeld's lemma.
+For `S = X ×_k Y` a product of schemes over a finite field `k` and `φ` the partial Frobenius
+`id × Frob_Y`, these are the covers with a partial Frobenius of Drinfeld's lemma.
 
 ## Main definitions
 
@@ -70,6 +73,15 @@ theorem act_hom (T : Equivariant φ) : T.act ≫ T.cover.obj.hom = T.cover.obj.h
 /-- The endomorphism of an equivariant scheme is an isomorphism if `φ` is. -/
 instance isIso_act (T : Equivariant φ) [IsIso φ] : IsIso T.act :=
   T.isPullback.isIso_fst_of_isIso
+
+/-- The endomorphism of an equivariant scheme is quasi-compact if `φ` is. -/
+instance quasiCompact_act (T : Equivariant φ) [QuasiCompact φ] : QuasiCompact T.act :=
+  MorphismProperty.of_isPullback T.isPullback.flip ‹_›
+
+/-- The endomorphism of an equivariant scheme is scheme-theoretically dominant if `φ` is. -/
+instance isSchemeTheoreticallyDominant_act (T : Equivariant φ) [IsSchemeTheoreticallyDominant φ]
+    [QuasiCompact φ] : IsSchemeTheoreticallyDominant T.act :=
+  .of_isPullback T.isPullback.flip
 
 /-- Morphisms of equivariant finite étale schemes: morphisms over `S` commuting with the
 endomorphisms. -/
@@ -141,55 +153,19 @@ section Pullback
 
 variable {φ : S ⟶ S} (p : S ⟶ X) (hp : φ ≫ p = p)
 
-/-- The endomorphism `id × φ` of the base change `Y ×_X S` along `p : S ⟶ X`, for `φ ≫ p = p`. -/
-noncomputable def pullbackAct (Y : FiniteEtaleScheme X) :
-    Limits.pullback Y.obj.hom p ⟶ Limits.pullback Y.obj.hom p :=
-  pullback.lift (pullback.fst Y.obj.hom p) (pullback.snd Y.obj.hom p ≫ φ)
-    (by rw [Category.assoc, hp, pullback.condition])
-
-/-- The endomorphism `id × φ` is the identity on the first factor. -/
-@[reassoc (attr := simp)]
-theorem pullbackAct_fst (Y : FiniteEtaleScheme X) :
-    pullbackAct p hp Y ≫ pullback.fst Y.obj.hom p = pullback.fst Y.obj.hom p :=
-  pullback.lift_fst _ _ _
-
-/-- The endomorphism `id × φ` lies over `φ`. -/
-@[reassoc (attr := simp)]
-theorem pullbackAct_snd (Y : FiniteEtaleScheme X) :
-    pullbackAct p hp Y ≫ pullback.snd Y.obj.hom p = pullback.snd Y.obj.hom p ≫ φ :=
-  pullback.lift_snd _ _ _
-
-/-- The endomorphism `id × φ` of `Y ×_X S` is the base change of `φ`. -/
-theorem isPullback_pullbackAct (Y : FiniteEtaleScheme X) :
-    IsPullback (pullbackAct p hp Y) (pullback.snd Y.obj.hom p) (pullback.snd Y.obj.hom p) φ := by
-  refine .of_right ?_ (pullbackAct_snd p hp Y) (IsPullback.of_hasPullback Y.obj.hom p)
-  rw [pullbackAct_fst, hp]
-  exact IsPullback.of_hasPullback Y.obj.hom p
-
-/-- The endomorphism `id × φ` of `Y ×_X S` is natural in `Y`. -/
-@[reassoc]
-theorem pullbackAct_comp_map_left {Y Y' : FiniteEtaleScheme X} (f : Y ⟶ Y') :
-    pullbackAct p hp Y ≫ ((Over.pullback p).map f.hom).left =
-      ((Over.pullback p).map f.hom).left ≫ pullbackAct p hp Y' := by
-  have h : ((Over.pullback p).map f.hom).left =
-      pullback.lift (f := Y'.obj.hom) (g := p) (pullback.fst Y.obj.hom p ≫ f.hom.left)
-        (pullback.snd Y.obj.hom p) (by simp [pullback.condition]) := Over.pullback_map_left ..
-  rw [h]
-  apply pullback.hom_ext <;> simp
-
 /-- **Base change to equivariant finite étale schemes.** For `p : S ⟶ X` with `φ ≫ p = p`, the base
 change `Y ×_X S` of a finite étale `X`-scheme `Y` is equivariant for `φ`, through `id × φ`. -/
--- Exposed, since the two sides of `pullbackEquivariant_map_hom` have the same type only by unfolding
--- `pullbackEquivariant`.
+-- Exposed, since the two sides of `pullbackEquivariant_map_hom` have the same type only by
+-- unfolding `pullbackEquivariant`.
 @[expose, simps]
 noncomputable def pullbackEquivariant : FiniteEtaleScheme X ⥤ Equivariant φ where
   obj Y :=
     { cover := (pullback p).obj Y
-      act := pullbackAct p hp Y
-      isPullback := isPullback_pullbackAct p hp Y }
+      act := pullback.mapSnd Y.obj.hom p p φ hp
+      isPullback := isPullback_mapSnd_snd φ p hp Y.obj.hom }
   map f :=
     { hom := (pullback p).map f
-      comm := pullbackAct_comp_map_left p hp f }
+      comm := (isPullback_pullbackMap_left_mapSnd φ p hp f.hom).w.symm }
   map_id _ := Equivariant.hom_ext ((pullback p).map_id _)
   map_comp _ _ := Equivariant.hom_ext ((pullback p).map_comp _ _)
 
