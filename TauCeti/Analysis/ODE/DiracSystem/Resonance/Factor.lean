@@ -22,6 +22,7 @@ normalises the functions `a ↦ sin (a + i p)` of a real variable: the modulus o
 
 * `TauCeti.resonanceFactor_sq_mul_sinh`: `γ(p)² sinh 2p = 2`.
 * `TauCeti.isEquivalent_resonanceFactor`: `γ(p) ~ 2 e^{-p}` as `p → ∞`.
+* `TauCeti.two_mul_exp_neg_le_resonanceFactor`: `2 e^{-p} ≤ γ(p)`.
 * `TauCeti.sq_norm_resonanceFactor_mul_sin`:
   `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`.
 * `TauCeti.tanh_le_sq_norm_resonanceFactor_mul_sin`,
@@ -94,6 +95,16 @@ private theorem resonanceFactor_eq_exp_div (hp : 0 < p) :
     rw [Real.exp_neg, ← Real.exp_natCast_mul]; norm_num
   rw [h2, h3, h4, Real.exp_neg]
   field_simp
+
+/-- `2 e^{-p} ≤ γ(p)` for `p > 0`. -/
+theorem two_mul_exp_neg_le_resonanceFactor (hp : 0 < p) :
+    2 * Real.exp (-p) ≤ resonanceFactor p := by
+  have h : 0 < 1 - Real.exp (-(4 * p)) := by
+    rw [sub_pos, Real.exp_lt_one_iff]
+    linarith
+  rw [resonanceFactor_eq_exp_div hp, le_div_iff₀ (Real.sqrt_pos.2 h)]
+  refine mul_le_of_le_one_right (by positivity) (Real.sqrt_le_one.2 ?_)
+  linarith [Real.exp_pos (-(4 * p))]
 
 /-- `γ(p) ~ 2 e^{-p}` as `p → ∞`. -/
 theorem isEquivalent_resonanceFactor :
