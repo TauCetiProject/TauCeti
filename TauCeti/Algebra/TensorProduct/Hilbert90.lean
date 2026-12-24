@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Invariant.Defs
-public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Algebra.TensorProduct.Galois
@@ -45,9 +43,15 @@ and Galois descent for ideals shows that such an element is a unit.
   `(L ⊗[K] A)ˣ` is a coboundary.
 * `TauCeti.ScalarAut.subsingleton_H1_units`: the same in Mathlib's group cohomology.
 
+For `A = K` the results on cocycles are Mathlib's
+`groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units` and
+`groupCohomology.H1ofAutOnUnitsUnique` (R. Brasca, A. Livingston). The proofs here generalize
+independence of characters and the splitting sum of that file to `L ⊗[K] A`.
+
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter X, §1.
+* `Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90`.
 -/
 
 public section
@@ -114,17 +118,12 @@ theorem isUnit_of_forall_dvd_smul [Algebra.IsInvariant K L Gal(L/K)] {x : L ⊗[
     obtain ⟨m, hm, hIm⟩ := Ideal.exists_le_maximal I hne
     refine hx m hm ?_
     have hmem : x ∈ (Ideal.span {x}).restrictScalars L := Ideal.mem_span_singleton_self x
-    rw [← hW, Submodule.baseChange_eq_span] at hmem
-    refine Submodule.span_induction (p := fun y _ ↦
-      Algebra.TensorProduct.map (AlgHom.id K L) (Ideal.Quotient.mkₐ K m) y = 0)
-      ?_ (map_zero _) (fun y z _ _ hy hz ↦ by rw [map_add, hy, hz, add_zero])
-      (fun c y _ hy ↦ ?_) hmem
-    · rintro _ ⟨a, ha, rfl⟩
-      have haI : a ∈ I := by simpa [I, Ideal.mem_comap] using ha
-      have ham : Ideal.Quotient.mk m a = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hIm haI)
-      simp [ham]
-    · have hcy : c • y = algebraMap L (L ⊗[K] A) c * y := Algebra.smul_def c y
-      rw [hcy, map_mul, hy, mul_zero]
+    rw [← hW] at hmem
+    rw [AlgHom.coe_tensorProduct_map_id]
+    refine LinearMap.mem_ker.1 (Submodule.baseChange_le_iff_le_comap.2 (fun a ha ↦ ?_) hmem)
+    have haI : a ∈ I := by simpa [I, Ideal.mem_comap] using ha
+    have ham : Ideal.Quotient.mk m a = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hIm haI)
+    simp [ham]
   have hone : (1 : A) ∈ I := hI ▸ Submodule.mem_top
   rw [Ideal.mem_comap, map_one, Ideal.mem_span_singleton] at hone
   exact isUnit_of_dvd_one hone

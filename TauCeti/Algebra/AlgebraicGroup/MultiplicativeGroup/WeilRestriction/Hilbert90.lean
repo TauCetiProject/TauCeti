@@ -6,22 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
-public import Mathlib.LinearAlgebra.Basis.VectorSpace
-public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Basic
-import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Algebra.TensorProduct.Hilbert90
 
 /-!
 # Hilbert 90 for the Weil restriction of the multiplicative group
 
-Let `B` be a finite commutative algebra over a field `K`. The affine group `Z = Res_{B/K} 𝔾ₘ` has
-`Z(T) = (B ⊗[K] T)ˣ`. For a finite product `B = ∏ᵢ Kᵢ` of finite separable field extensions this is
-the quasi-trivial torus `∏ᵢ Res_{Kᵢ/K} 𝔾ₘ`, also called an induced torus.
+Let `B` be a finite projective commutative algebra over a commutative ring `K`. The affine group
+`Z = Res_{B/K} 𝔾ₘ` has `Z(T) = (B ⊗[K] T)ˣ`. For a field `K` and a finite product `B = ∏ᵢ Kᵢ` of
+finite separable field extensions this is the quasi-trivial torus `∏ᵢ Res_{Kᵢ/K} 𝔾ₘ`, also called
+an induced torus.
 
-This file proves that `H¹(Gal(L/F), Z(L)) = 0` for every extension field `F` of `K` and every
-finite Galois extension `L/F`. The Galois group acts on points by composition. The field `L` need
-not split `Z`, and `F` need not be algebraic over `K`: the group `Z(L)` is the unit group of
+This file proves that `H¹(Gal(L/F), Z(L)) = 0` for every field `F` that is a `K`-algebra and
+every finite Galois extension `L/F`. The Galois group acts on points by composition.
+The field `L` need not split `Z`, and `F` need not be algebraic over `K`: the group `Z(L)` is the
+unit group of
 `L ⊗[F] (F ⊗[K] B)`, and `F ⊗[K] B` is a finite `F`-algebra, so it has finitely many maximal
 ideals.
 
@@ -43,13 +42,16 @@ open scoped LaurentPolynomial TensorProduct
 
 namespace TauCeti.Algebra.WeilRestriction
 
-variable {K B F L : Type*} [Field K] [CommRing B] [Algebra K B] [Module.Finite K B]
-  [Field F] [Algebra K F] [Field L] [Algebra K L] [Algebra F L] [IsScalarTower K F L]
+variable {K B F L : Type*} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite K B]
+  [Module.Projective K B] [Field F] [Algebra K F] [Field L] [Algebra K L] [Algebra F L]
+  [IsScalarTower K F L]
 
 attribute [local instance low] Units.mulDistribMulActionRight
 
-/-- **Hilbert 90 for the Weil restriction of `𝔾ₘ`.** Let `B` be a finite commutative `K`-algebra,
-`F` an extension field of `K`, and `L/F` a finite Galois extension. Every `1`-cocycle of `Gal(L/F)`
+/-- **Hilbert 90 for the Weil restriction of `𝔾ₘ`.** Let `B` be a finite projective commutative
+algebra over a commutative ring `K`, `F` a field that is a `K`-algebra, and `L/F` a finite Galois
+extension.
+Every `1`-cocycle of `Gal(L/F)`
 with values in the `L`-points of `Res_{B/K} 𝔾ₘ`, on which the Galois group acts by composition, is
 a coboundary. -/
 theorem exists_eq_inv_mul_mapValue_multiplicativeGroup [FiniteDimensional F L] [IsGalois F L]
@@ -91,15 +93,17 @@ theorem exists_eq_inv_mul_mapValue_multiplicativeGroup [FiniteDimensional F L] [
   rw [map_mul, he, e.apply_symm_apply, ← hγ]
   exact mul_div_cancel u (γ • u)
 
-/-- The theorem applies to the group `∏ᵢ Res_{Eᵢ/K} 𝔾ₘ` of a finite family of finite extensions
-`Eᵢ/K`, without a map from `Eᵢ` to `L`. This group is a torus when each `Eᵢ/K` is separable. -/
-example {ι : Type*} [Finite ι] (E : ι → Type*) [∀ i, Field (E i)] [∀ i, Algebra K (E i)]
-    [∀ i, FiniteDimensional K (E i)] [FiniteDimensional F L] [IsGalois F L]
-    (c : Gal(L/F) → WithConv (WeilRestriction K (∀ i, E i) (∀ i, E i)[T;T⁻¹] →ₐ[K] L))
+/-- The theorem applies to the group `∏ᵢ Res_{Eᵢ/k} 𝔾ₘ` of a finite family of finite extensions
+`Eᵢ/k` of a field, without a map from `Eᵢ` to `L`. This group
+is a torus when each `Eᵢ/k` is separable. -/
+example {k : Type*} [Field k] [Algebra k F] [Algebra k L] [IsScalarTower k F L]
+    {ι : Type*} [Finite ι] (E : ι → Type*) [∀ i, Field (E i)] [∀ i, Algebra k (E i)]
+    [∀ i, FiniteDimensional k (E i)] [FiniteDimensional F L] [IsGalois F L]
+    (c : Gal(L/F) → WithConv (WeilRestriction k (∀ i, E i) (∀ i, E i)[T;T⁻¹] →ₐ[k] L))
     (hc : ∀ γ δ, c (γ * δ) =
-      c γ * AlgHom.mapValue (γ.restrictScalars K : L →ₐ[K] L) (c δ)) :
-    ∃ b : WithConv (WeilRestriction K (∀ i, E i) (∀ i, E i)[T;T⁻¹] →ₐ[K] L), ∀ γ : Gal(L/F),
-      c γ = b⁻¹ * AlgHom.mapValue (γ.restrictScalars K : L →ₐ[K] L) b :=
+      c γ * AlgHom.mapValue (γ.restrictScalars k : L →ₐ[k] L) (c δ)) :
+    ∃ b : WithConv (WeilRestriction k (∀ i, E i) (∀ i, E i)[T;T⁻¹] →ₐ[k] L), ∀ γ : Gal(L/F),
+      c γ = b⁻¹ * AlgHom.mapValue (γ.restrictScalars k : L →ₐ[k] L) b :=
   exists_eq_inv_mul_mapValue_multiplicativeGroup c hc
 
 end TauCeti.Algebra.WeilRestriction
