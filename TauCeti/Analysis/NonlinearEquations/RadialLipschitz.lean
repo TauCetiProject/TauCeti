@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.Newton
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -31,7 +32,9 @@ is stated for `A⁻¹ ∘ f'`, so it does not change when `f` is replaced by `T 
 
 and `x⋆` is the only zero of `f` in `B(x⋆, min κ (2 / K))`. For `f x = x - (K / 2) x |x|` on `ℝ`
 the bound is an equality and the iterates from `2 / (3 K)` alternate in sign, so the radius
-`2 / (3 K)` cannot be enlarged.
+`2 / (3 K)` cannot be enlarged, and `f` vanishes at `±2 / K`, so neither can `2 / K`
+(`TauCeti.Examples.RadialLipschitz.not_tendsto_newtonSeq_sub_mul_mul_abs` and
+`TauCeti.Examples.RadialLipschitz.sub_mul_mul_abs_eq_zero_iff`).
 
 The one-step estimate writes `M = A⁻¹ ∘ f' x`. The case `τ = 0` of the condition gives
 `‖M - 1‖ ≤ K ‖x - x⋆‖ < 1`, so `M` is invertible with `‖M⁻¹‖ ≤ 1 / (1 - K ‖x - x⋆‖)` by the
@@ -294,12 +297,8 @@ private lemma radialLipschitz_of_lipschitzOnWith {f' : E → E →L[ℝ] F} {A :
   have hz : xStar + τ • (x - xStar) ∈ ball xStar κ :=
     segment_subset_ball_of_mem hx (by rw [segment_eq_image']; exact ⟨τ, hτ, rfl⟩)
   have hxz : x - (xStar + τ • (x - xStar)) = (1 - τ) • (x - xStar) := by module
-  have hL := lipschitzOnWith_iff_norm_sub_le.1 hf' hx hz
-  rw [hxz, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hτ.2)] at hL
-  calc ‖(A.symm : F →L[ℝ] E) ∘L (f' x - f' (xStar + τ • (x - xStar)))‖
-      ≤ ‖(A.symm : F →L[ℝ] E)‖ * ‖f' x - f' (xStar + τ • (x - xStar))‖ := opNorm_comp_le _ _
-    _ ≤ β * (L₀ * ((1 - τ) * ‖x - xStar‖)) := by gcongr; exact (norm_nonneg _).trans hβ
-    _ = β * L₀ * (1 - τ) * ‖x - xStar‖ := by ring
+  have hL := hf'.norm_clm_comp_sub_le hβ hx hz
+  rwa [dist_eq_norm, hxz, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hτ.2), ← mul_assoc] at hL
 
 /-- **Local quadratic convergence for a Lipschitz derivative.** Let `E` be complete, let `f` have
 derivative `f' x` at every `x ∈ B(x⋆, κ)` with `f'` `L₀`-Lipschitz there, `f x⋆ = 0`, and

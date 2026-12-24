@@ -62,6 +62,9 @@ how the distributional Laplacian of a subharmonic function becomes a measure.
   positive if and only if it is the integral against a regular measure on `Ω`.
 * `MeasureTheory.Measure.ext_of_integral_eq_on_testFunction`: over a finite-dimensional space, a
   regular measure on `Ω` is determined by its integrals of test functions.
+* `MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff`: a measure on a finite-dimensional
+  space that is finite on compact sets is determined by its integrals of smooth compactly supported
+  functions.
 
 ## References
 
@@ -381,6 +384,34 @@ theorem _root_.MeasureTheory.Measure.ext_of_integral_eq_on_testFunction [FiniteD
   have h₀ := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
   exact tendsto_nhds_unique ((hφ.tendsto_integral h₀ ν₁).congr fun n => h (φ n))
     (hφ.tendsto_integral h₀ ν₂)
+
+open scoped ContDiff in
+/-- **Smooth compactly supported functions determine a measure.** Two measures on a
+finite-dimensional space that are finite on compact sets are equal when every smooth compactly
+supported function has the same integral against both. -/
+theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E}
+    [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν]
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∫ y, φ y ∂μ = ∫ y, φ y ∂ν) :
+    μ = ν := by
+  have := (⊤ : Opens E).isOpen.locallyCompactSpace
+  have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens E) → E) :=
+    .subtypeVal (⊤ : Opens E).isOpen.measurableSet
+  have hfin (ρ : Measure E) [IsFiniteMeasureOnCompacts ρ] :
+      IsFiniteMeasureOnCompacts (ρ.comap ((↑) : (⊤ : Opens E) → E)) :=
+    IsFiniteMeasureOnCompacts.comap' ρ continuous_subtypeVal hemb
+  have := hfin μ
+  have := hfin ν
+  have hcomap : μ.comap ((↑) : (⊤ : Opens E) → E) = ν.comap (↑) := by
+    refine Measure.ext_of_integral_eq_on_testFunction fun φ ↦ ?_
+    have hint (ρ : Measure E) :
+        ∫ y : (⊤ : Opens E), φ y ∂ρ.comap (↑) = ∫ y, φ y ∂ρ :=
+      (integral_subtype_comap (⊤ : Opens E).isOpen.measurableSet φ).trans (by simp)
+    rw [hint, hint]
+    exact h φ φ.contDiff φ.hasCompactSupport
+  have hmap (ρ : Measure E) : (ρ.comap ((↑) : (⊤ : Opens E) → E)).map (↑) = ρ :=
+    (map_comap_subtypeVal (⊤ : Opens E).isOpen.measurableSet ρ).trans (by simp)
+  rw [← hmap μ, hcomap, hmap]
 
 /-- The extension to compactly supported continuous functions of a linear functional that is
 nonnegative on nonnegative test functions is again nonnegative on nonnegative functions. -/

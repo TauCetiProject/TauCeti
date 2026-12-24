@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Coordinate action and diagonal stabilizers of unitary matrices
@@ -20,7 +21,8 @@ matrix by its matrix-vector action, and `Matrix.UnitaryGroup.toGL_smul` says tha
 unitary matrix in the general linear group acts on vectors by matrix multiplication.
 `Matrix.UnitaryGroup.coe_nonsing_inv` says that the matrix inverse of a unitary matrix is its
 conjugate transpose, and `Matrix.UnitaryGroup.coe_mul_mul_inv` that conjugation in the unitary group
-is conjugation by an invertible matrix.
+is conjugation by an invertible matrix, so that it preserves the characteristic polynomial
+(`Matrix.UnitaryGroup.charpoly_mul_mul_inv`).
 `Matrix.UnitaryGroup.apply_zero_zero_mem_unitary` says that the single entry of a `1 × 1` unitary
 matrix is unitary; its inverse is then its conjugate
 (`Matrix.UnitaryGroup.apply_zero_zero_inv_eq_star`).
@@ -61,6 +63,9 @@ matrix with the same columns as `A` away from `j`
 the Hermitian dot product `star x ⬝ᵥ y`. A product of matrices `M` with `Mᴴ * M = 1` is unitary
 (`Matrix.list_prod_mem_unitaryGroup`). A matrix `Q` with `Qᴴ (c • 1) Q = c • 1` for a nonzero
 scalar `c` is unitary (`Matrix.mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul`).
+Conjugation by a unitary matrix preserves the characteristic polynomial
+(`Matrix.charpoly_unitary_conj`) and, in the bundled form `Unitary.conjStarAlgAut` and over any
+commutative star semiring, the trace (`Matrix.trace_conjStarAlgAut`).
 
 For a diagonal with distinct entries, two unitary frames give the same conjugate exactly
 when their relative frame is diagonal. This is the sign ambiguity for orthogonal frames
@@ -110,6 +115,11 @@ theorem coe_mul_mul_inv (V U : unitaryGroup n R) :
       (Unitary.toUnits V).val * U * (Unitary.toUnits V).val⁻¹ := by
   rw [← coe_units_inv, ← map_inv, Unitary.val_toUnits_apply, Unitary.val_toUnits_apply,
     Submonoid.coe_mul, Submonoid.coe_mul]
+
+/-- Conjugation in the unitary group preserves the characteristic polynomial. -/
+theorem charpoly_mul_mul_inv (V U : unitaryGroup n R) :
+    ((V * U * V⁻¹ : unitaryGroup n R) : Matrix n n R).charpoly = (U : Matrix n n R).charpoly := by
+  rw [coe_mul_mul_inv, charpoly_units_conj]
 
 /-- A unitary matrix acts on vectors, through the general linear group, by matrix
 multiplication. -/
@@ -335,6 +345,13 @@ theorem charpoly_unitary_conj {n R : Type*} [Fintype n] [DecidableEq n]
     (star U.val * A * U.val).charpoly = A.charpoly := by
   rw [charpoly_mul_comm (star U.val * A) U.val, ← Matrix.mul_assoc,
     Unitary.mul_star_self_of_mem U.property, Matrix.one_mul]
+
+/-- Conjugation by a unitary matrix preserves the trace. -/
+theorem trace_conjStarAlgAut {S R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
+    [DecidableEq n] [SMul S (Matrix n n R)] [IsScalarTower S (Matrix n n R) (Matrix n n R)]
+    [SMulCommClass S (Matrix n n R) (Matrix n n R)] (U : unitary (Matrix n n R))
+    (X : Matrix n n R) : (Unitary.conjStarAlgAut S _ U X).trace = X.trace := by
+  rw [Unitary.conjStarAlgAut_apply, trace_mul_mul_of_mul_eq_one (Unitary.coe_star_mul_self U)]
 
 namespace UnitaryGroup
 
