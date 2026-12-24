@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Iterated integrals of continuous functions with compact support
@@ -39,12 +40,10 @@ variable {α β E : Type*} [TopologicalSpace α] [TopologicalSpace β] [Measurab
 
 /-- Every section `f x` of a continuous compactly supported function of `(x, y)` is integrable for
 a measure that is finite on compact sets. -/
-theorem _root_.Continuous.integrable_section_of_hasCompactSupport_uncurry [R1Space β]
+theorem _root_.Continuous.integrable_section_of_hasCompactSupport_uncurry
     (hf : Continuous (uncurry f)) (hfc : HasCompactSupport (uncurry f)) (x : α) :
     Integrable (f x) ν :=
-  (hf.comp (.prodMk_right x)).integrable_of_hasCompactSupport <|
-    .intro (hfc.image continuous_snd) fun y hy ↦
-      image_eq_zero_of_notMem_tsupport (f := uncurry f) fun h ↦ hy ⟨(x, y), h, rfl⟩
+  (hf.comp (.prodMk_right x)).integrable_of_hasCompactSupport (hfc.comp_prodMk_right x)
 
 /-- Integrating a continuous compactly supported function of `(x, y)` in `y` gives an integrable
 function of `x`, for measures that are finite on compact sets. They need not be s-finite. -/
