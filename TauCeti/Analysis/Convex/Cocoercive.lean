@@ -12,6 +12,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.MeanValue.InnerProduct
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -241,8 +242,8 @@ theorem norm_sub_sq_le_mul_inner_sub_of_hasFDerivWithinAt (hs : Convex ℝ s)
   have hz := hs.segment_subset hy hx hz
   have hp0 : 0 ≤ ⟪g x - g y, x - y⟫_ℝ := hp ▸ (hpos z hz).inner_nonneg_left _
   have hpM : ⟪g x - g y, x - y⟫_ℝ ≤ M * ‖x - y‖ ^ 2 := hp ▸ hM z hz _
-  -- For every `t`, positivity of some `H z` at `t • (x - y) - (g x - g y)` gives a quadratic
-  -- inequality in `t`.
+  -- For every `t`, the off-diagonal bound for the positive operator `H z` at `g x - g y` and
+  -- `t • (x - y)`, for a suitable `z`, gives a quadratic inequality in `t`.
   have key (t : ℝ) : 2 * t * ‖g x - g y‖ ^ 2 - t ^ 2 * ⟪g x - g y, x - y⟫_ℝ ≤
       M * ‖g x - g y‖ ^ 2 := by
     obtain ⟨z, hz, h⟩ :=
@@ -250,14 +251,13 @@ theorem norm_sub_sq_le_mul_inner_sub_of_hasFDerivWithinAt (hs : Convex ℝ s)
     have hz := hs.segment_subset hy hx hz
     generalize g x - g y = d at h ⊢
     generalize x - y = u at h ⊢
-    have hsymm : ⟪H z d, u⟫_ℝ = ⟪H z u, d⟫_ℝ := by
-      rw [← ContinuousLinearMap.coe_coe, (hpos z hz).isSymmetric d u, real_inner_comm]
-    have h0 := (hpos z hz).inner_nonneg_left (t • u - d)
+    have h0 := (hpos z hz).toLinearMap.two_mul_re_inner_le d (t • u)
     have h1 := hM z hz d
     simp only [inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq] at h
-    simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, real_inner_smul_left,
-      real_inner_smul_right, hsymm] at h0
-    nlinarith
+    simp only [RCLike.re_to_real, ContinuousLinearMap.coe_coe, map_smul, real_inner_smul_left,
+      real_inner_smul_right] at h0
+    rw [real_inner_comm (H z d), real_inner_comm (H z u) d, real_inner_comm (H z u) u] at h0
+    linarith
   rcases lt_or_ge 0 M with hM0 | hM0
   · -- For `M > 0` the choice `t = M` gives the claim.
     nlinarith [key M]

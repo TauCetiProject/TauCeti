@@ -526,16 +526,12 @@ theorem Convex.strongConcaveOn_of_hasFDerivWithinAt {f : E → ℝ} {U : Set E} 
   -- has nonpositive second derivative, hence is concave; compare its values at `0`, `1`, `b`.
   set v := y - x
   set c := m * ‖v‖ ^ 2
-  let A : ℝ → E := fun t ↦ x + t • v
+  let A : ℝ → E := AffineMap.lineMap x y
   let I : Set ℝ := A ⁻¹' U
   let g : ℝ → ℝ := fun t ↦ f (A t) + c / 2 * t ^ 2
   let g' : ℝ → ℝ := fun t ↦ D (A t) v + c * t
-  have hA : A = AffineMap.lineMap x y :=
-    funext fun t ↦ by rw [AffineMap.lineMap_apply_module', add_comm]
-  have hIc : Convex ℝ I := by
-    simpa only [I, hA] using hconv.affine_preimage (AffineMap.lineMap x y)
-  have hAd (t : ℝ) : HasDerivWithinAt A v I t := by
-    simpa [A] using (((hasDerivAt_id t).smul_const v).const_add x).hasDerivWithinAt
+  have hIc : Convex ℝ I := hconv.affine_preimage (AffineMap.lineMap x y)
+  have hAd (t : ℝ) : HasDerivWithinAt A v I t := AffineMap.hasDerivWithinAt_lineMap
   have hg (t : ℝ) (ht : t ∈ I) : HasDerivWithinAt g (g' t) I t := by
     have h1 := (hf _ ht).comp_hasDerivWithinAt t (hAd t) (mapsTo_preimage A U)
     exact (h1.add ((hasDerivAt_pow 2 t).const_mul (c / 2)).hasDerivWithinAt).congr_deriv
@@ -551,13 +547,13 @@ theorem Convex.strongConcaveOn_of_hasFDerivWithinAt {f : E → ℝ} {U : Set E} 
       (fun t ht ↦ (hg' t (interior_subset ht)).mono interior_subset) fun t ht ↦ ?_
     linarith [hB (A t) (interior_subset ht : t ∈ I) v]
   have h0 : (0 : ℝ) ∈ I := by simpa [I, A] using hx
-  have h1 : (1 : ℝ) ∈ I := by simpa [I, A, v] using hy
+  have h1 : (1 : ℝ) ∈ I := by simpa [I, A] using hy
   have key := hgc.2 h0 h1 ha hb hab
-  simp only [g, A, v, smul_eq_mul, mul_zero, mul_one, zero_add, add_zero, zero_smul, one_smul,
-    add_sub_cancel, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_pow] at key
-  have ha' : a = 1 - b := by linarith
-  have hAb : x + b • (y - x) = a • x + b • y := by rw [ha']; module
-  rw [hAb] at key
+  have ha' : 1 - b = a := by linarith
+  simp only [g, A, AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one, smul_eq_mul,
+    mul_zero, mul_one, zero_add, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_pow,
+    add_zero] at key
+  rw [AffineMap.lineMap_apply_module, ha'] at key
   rw [norm_sub_rev, smul_eq_mul, smul_eq_mul]
   linear_combination key + (m * ‖y - x‖ ^ 2 * b / 2) * hab
 
