@@ -24,10 +24,10 @@ For a representation `ρ : gl n R → End R M`, this file compares the relation 
 
 * `TauCeti.sum_add_scalar_mul_add_scalar`: adding a scalar `t` to the diagonal of a square array
   `F` adds `2 t ∑ F a a + n t²` to `∑ F a b F b a`.
-* `TauCeti.glRelationCasimir_top_glTraceTwistHom`: the full Casimir operator of a trace twist.
-* `TauCeti.glRelationCasimir_comp_negTransposeLieEquiv`: the relation Casimir operator of the
+* `LieHom.glRelationCasimir_top_glTraceTwistHom`: the full Casimir operator of a trace twist.
+* `LieHom.glRelationCasimir_comp_negTransposeLieEquiv`: the relation Casimir operator of the
   negative-transpose twist is that of `ρ` for the reversed relation;
-  `TauCeti.glRelationCasimir_top_comp_negTransposeLieEquiv` is the case of the full Casimir
+  `LieHom.glRelationCasimir_top_comp_negTransposeLieEquiv` is the case of the full Casimir
   operator.
 
 ## Provenance
@@ -81,7 +81,8 @@ variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
 /-- **The Casimir operator of a trace twist.** Twisting `ρ` by `s tr` adds
 `2 s ∑ ρ (E a a) + n s²` to the full relation Casimir operator, where `n` is the size of the
 matrices. -/
-theorem glRelationCasimir_top_glTraceTwistHom (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (s : R) :
+theorem _root_.LieHom.glRelationCasimir_top_glTraceTwistHom
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (s : R) :
     glRelationCasimir (glTraceTwistHom ρ s) (fun _ _ ↦ True) =
       glRelationCasimir ρ (fun _ _ ↦ True) + (2 * s) • ∑ a, ρ (single a a 1) +
         (card n * s ^ 2) • 1 := by
@@ -96,7 +97,8 @@ theorem glRelationCasimir_top_glTraceTwistHom (ρ : Matrix n n R →ₗ⁅R⁆ M
 /-- **The Casimir operator of the negative-transpose twist** `X ↦ ρ (-Xᵀ)` for a relation `r` is
 the Casimir operator of `ρ` for the reversed relation. -/
 @[simp]
-theorem glRelationCasimir_comp_negTransposeLieEquiv (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M)
+theorem _root_.LieHom.glRelationCasimir_comp_negTransposeLieEquiv
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M)
     (r : n → n → Prop) [DecidableRel r] :
     glRelationCasimir (ρ.comp (negTransposeLieEquiv n R R).toLieHom) r =
       glRelationCasimir ρ (fun a b ↦ r b a) := by
@@ -107,10 +109,10 @@ theorem glRelationCasimir_comp_negTransposeLieEquiv (ρ : Matrix n n R →ₗ⁅
 
 /-- **The full Casimir operator of the negative-transpose twist** `X ↦ ρ (-Xᵀ)` is that of
 `ρ`. -/
-theorem glRelationCasimir_top_comp_negTransposeLieEquiv
+theorem _root_.LieHom.glRelationCasimir_top_comp_negTransposeLieEquiv
     (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) :
     glRelationCasimir (ρ.comp (negTransposeLieEquiv n R R).toLieHom) (fun _ _ ↦ True) =
       glRelationCasimir ρ (fun _ _ ↦ True) :=
-  glRelationCasimir_comp_negTransposeLieEquiv ρ _
+  ρ.glRelationCasimir_comp_negTransposeLieEquiv _
 
 end TauCeti
