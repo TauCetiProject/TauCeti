@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Geometry.Group.WordMetric.Basic
 import Mathlib.Analysis.Normed.Group.Int
+import TauCeti.LinearAlgebra.Basis.IntSpan
 
 /-!
 # Word lengths in free groups and free abelian groups
@@ -52,8 +53,7 @@ variable {M ι : Type*} [AddCommGroup M] (b : Basis ι ℤ M)
 /-- A `ℤ`-basis of an abelian group, as a generating family. -/
 noncomputable def addGenerators : AddGroup.Generators M ι where
   val := b
-  closure_eq_top := by
-    rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+  closure_eq_top := b.addSubgroupClosure_range_eq_top
 
 @[simp]
 theorem addGenerators_val : b.addGenerators.val = b :=

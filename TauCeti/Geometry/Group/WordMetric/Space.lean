@@ -106,10 +106,11 @@ theorem lipschitzWith_map (Q : Group.Generators H κ) (f : G →* H) {M : ℕ}
 metrics. -/]
 theorem isometry_map (Q : Group.Generators H κ) (f : G →* H)
     (hf : ∀ g, Q.wordLength (f g) = P.wordLength g) :
-    Isometry (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) :=
-  Isometry.of_dist_eq fun x y ↦ by
-    simp only [Function.comp_apply, dist_toWithWordMetric]
-    rw [← map_inv, ← map_mul, hf, P.dist_eq_wordLength]
+    Isometry (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) := by
+  let F := Q.toWithWordMetric.toMonoidHom.comp (f.comp P.toWithWordMetric.symm.toMonoidHom)
+  have hF (x : P.WithWordMetric) : ‖F x‖ = ‖x‖ := by
+    simp [F, norm_toWithWordMetric, hf, P.norm_eq_wordLength]
+  simpa [F, MonoidHom.coe_comp] using MonoidHomClass.isometry_of_norm F hF
 
 /-- The identity on the underlying group is Lipschitz from a finite generating family
 to any other family. -/

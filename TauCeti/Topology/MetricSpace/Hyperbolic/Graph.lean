@@ -97,7 +97,7 @@ theorem Walk.dist_map_add_dist_map_eq {Y : Type*} [Dist Y] {g : V → Y}
     (hp : p.length = Γ.dist x y) (hm : m ∈ p.support) :
     Dist.dist (g x) (g m) + Dist.dist (g m) (g y) = Dist.dist (g x) (g y) := by
   simp only [hg]
-  exact_mod_cast Walk.dist_add_dist_of_mem_support hp hm
+  exact_mod_cast Walk.dist_add_dist_eq_of_mem_support hp hm
 
 /-- Let `f` map adjacent vertices to points at distance at most `1`, let `p` be a walk from `x` to
 `y` and let `w` be a point of `X`. If at the image `m` of every vertex of `p` one of the products

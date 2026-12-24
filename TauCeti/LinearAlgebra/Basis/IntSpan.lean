@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 
 /-!
-# The integer span of the standard basis
+# Integer spans of bases
+
+A `ℤ`-basis of an abelian group generates it as an additive group.
 
 For a ring `R` and a finite index type `ι`, the `ℤ`-span of the standard basis
 `Pi.basisFun R ι` of `ι → R` is the set of vectors with integer coordinates: the range of the
@@ -18,11 +20,17 @@ the standard lattice `ℤ^ι` in `ℝ^ι`.
 
 ## Main statements
 
+* `Module.Basis.addSubgroupClosure_range_eq_top`: a `ℤ`-basis generates the additive group.
 * `Pi.coe_span_int_basisFun`: the `ℤ`-span of `Pi.basisFun R ι` is the range of the
   coordinatewise cast from `ι → ℤ`.
 -/
 
 public section
+
+/-- A `ℤ`-basis of an abelian group generates it as an additive group. -/
+theorem Module.Basis.addSubgroupClosure_range_eq_top {ι M : Type*} [AddCommGroup M]
+    (b : Basis ι ℤ M) : AddSubgroup.closure (Set.range b) = ⊤ := by
+  rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
 
 namespace Pi
 

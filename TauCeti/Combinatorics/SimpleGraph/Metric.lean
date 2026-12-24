@@ -35,8 +35,8 @@ steps form a path of length `n`.
 
 * `SimpleGraph.Walk.dist_getVert_eq`: distances along a shortest walk equal the distances
   between the vertex indices.
-* `SimpleGraph.Walk.dist_add_dist_of_mem_support`: the vertices of a shortest walk lie between its
-  endpoints.
+* `SimpleGraph.Walk.dist_add_dist_eq_of_mem_support`: the vertices of a shortest walk lie between
+  its endpoints.
 * `SimpleGraph.dist_eq_zero_of_not_preconnected`: if the graph distance of a graph that is not
   preconnected satisfies the triangle inequality, then it vanishes.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
@@ -112,7 +112,7 @@ theorem Walk.dist_getVert_eq {u v : V} {p : G.Walk u v}
     Walk.drop_getVert, Nat.add_sub_of_le hij, Nat.dist_eq_sub_of_le hij] using hshort.symm
 
 /-- The vertices of a shortest walk from `u` to `v` lie between `u` and `v`. -/
-theorem Walk.dist_add_dist_of_mem_support {u v w : V} {p : G.Walk u v}
+theorem Walk.dist_add_dist_eq_of_mem_support {u v w : V} {p : G.Walk u v}
     (hp : p.length = G.dist u v) (hw : w ∈ p.support) :
     G.dist u w + G.dist w v = G.dist u v := by
   obtain ⟨n, rfl, hn⟩ := Walk.mem_support_iff_exists_getVert.1 hw
