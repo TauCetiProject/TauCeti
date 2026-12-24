@@ -15,12 +15,13 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 A maximal spectral vector of a projection-valued measure is a vector whose diagonal measure
 has the same null sets as the entire projection-valued measure. A countable family with dense span
 gives such a vector, so one exists on every separable Hilbert space, including the zero space.
-The existence proof uses `TauCeti.ProjValMeasure.exists_ae_diag_eq_ae_sum` from
-`TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralType`.
 
 The pure point, absolutely continuous and singular continuous components of a maximal spectral
-vector dominate the diagonal measures of their respective spectral subspaces. In particular,
-the support of its absolutely continuous measure is the entire absolutely continuous spectrum.
+vector dominate the diagonal measures of their respective spectral subspaces.
+
+If a maximal vector's diagonal measure admits a Lebesgue decomposition relative to `ν`, the
+absolutely continuous spectrum is the support of the absolutely continuous part of that measure.
+Equivalently, it is the essential closure of the positive set of its Radon–Nikodym derivative.
 
 ## References
 
@@ -49,7 +50,7 @@ theorem isMaximalSpectralVector_iff (ψ : H) :
 
 /-- Maximality is equivalent to the diagonal measure having the same almost-everywhere filter
 as the projection-valued measure. -/
-theorem isMaximalSpectralVector_iff_ae_eq (ψ : H) :
+theorem isMaximalSpectralVector_iff_ae_diag_eq_ae (ψ : H) :
     P.IsMaximalSpectralVector ψ ↔ MeasureTheory.ae (P.diag ψ) = P.ae := by
   constructor
   · intro h
@@ -63,7 +64,7 @@ theorem exists_isMaximalSpectralVector_of_dense_span {ι : Type*} [Countable ι]
     (htotal : (Submodule.span ℂ (range g)).topologicalClosure = ⊤) :
     ∃ ψ : H, P.IsMaximalSpectralVector ψ := by
   obtain ⟨ψ, hψ⟩ := P.exists_ae_diag_eq_ae_sum g
-  exact ⟨ψ, (P.isMaximalSpectralVector_iff_ae_eq ψ).2
+  exact ⟨ψ, (P.isMaximalSpectralVector_iff_ae_diag_eq_ae ψ).2
     (hψ.trans (P.ae_diag_sum_eq_ae_of_dense_span g htotal))⟩
 
 /-- Every projection-valued measure on a separable Hilbert space has a maximal spectral vector. -/

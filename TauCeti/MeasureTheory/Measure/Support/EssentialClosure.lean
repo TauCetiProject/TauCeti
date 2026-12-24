@@ -42,16 +42,30 @@ noncomputable def essentialClosure (μ : Measure X) (s : Set X) : Set X := (μ.r
 theorem essentialClosure_eq_support_restrict (μ : Measure X) (s : Set X) :
     μ.essentialClosure s = (μ.restrict s).support := (rfl)
 
+/-- A point lies in the essential closure exactly when every member of a measurable
+neighbourhood basis meets the set in positive measure. -/
+theorem _root_.Filter.HasBasis.mem_essentialClosure_iff {ι : Sort*} {p : ι → Prop}
+    {U : ι → Set X} {x : X} {μ : Measure X} {s : Set X} (hl : (𝓝 x).HasBasis p U)
+    (hU : ∀ i, p i → MeasurableSet (U i)) :
+    x ∈ μ.essentialClosure s ↔ ∀ i, p i → 0 < μ (U i ∩ s) := by
+  rw [essentialClosure_eq_support_restrict, hl.mem_measureSupport]
+  exact forall₂_congr fun i hi ↦ by rw [restrict_apply (hU i hi)]
+
 /-- A point belongs to the essential closure exactly when every open neighbourhood meets the set in
 positive measure. -/
 theorem mem_essentialClosure_iff [OpensMeasurableSpace X]
     {μ : Measure X} {s : Set X} {x : X} : x ∈ μ.essentialClosure s ↔
     ∀ U : Set X, IsOpen U → x ∈ U → 0 < μ (U ∩ s) := by
-  rw [essentialClosure_eq_support_restrict, (nhds_basis_opens x).mem_measureSupport]
-  refine forall_congr' fun U ↦ ⟨fun h hU hx ↦ ?_, fun h ⟨hx, hU⟩ ↦ ?_⟩
-  · simpa only [restrict_apply hU.measurableSet] using h ⟨hx, hU⟩
-  · rw [restrict_apply hU.measurableSet]
-    exact h hU hx
+  rw [(nhds_basis_opens x).mem_essentialClosure_iff fun _ h ↦ h.2.measurableSet]
+  exact forall_congr' fun _ ↦ ⟨fun h hU hx ↦ h ⟨hx, hU⟩, fun h ⟨hx, hU⟩ ↦ h hU hx⟩
+
+/-- On the real line, a point belongs to the essential closure exactly when every open interval
+centred at it meets the set in positive measure. -/
+theorem mem_essentialClosure_iff_forall_Ioo {μ : Measure ℝ} {s : Set ℝ} {x : ℝ} :
+    x ∈ μ.essentialClosure s ↔ ∀ ε > 0, 0 < μ (Ioo (x - ε) (x + ε) ∩ s) := by
+  simpa only [Real.ball_eq_Ioo] using
+    (Metric.nhds_basis_ball (x := x)).mem_essentialClosure_iff (μ := μ) (s := s)
+      fun _ _ ↦ measurableSet_ball
 
 /-- The essential closure is closed. -/
 theorem isClosed_essentialClosure (μ : Measure X) (s : Set X) :

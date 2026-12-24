@@ -12,8 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Disjointed
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
-import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -57,8 +57,9 @@ countably carried, which hold under weaker hypotheses.
   vectors.
 * `TauCeti.ProjValMeasure.exists_ae_diag_eq_ae_sum_restrict`: the sum of countably many diagonal
   measures restricted to pairwise disjoint sets has the same null sets as a single diagonal
-  measure. `TauCeti.ProjValMeasure.exists_ae_diag_eq_ae_sum` removes the disjointness requirement
-  by partitioning the spectrum using Radon–Nikodym derivatives.
+  measure.
+* `TauCeti.ProjValMeasure.exists_ae_diag_eq_ae_sum`: the sum of any countable family of diagonal
+  measures has the same null sets as a single diagonal measure.
 * `TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero`:
   vectors charging countably many pairwise disjoint sets glue to a single vector charging all of
   them, whose diagonal measure is dominated by the pieces of the glued diagonal measures.
@@ -195,8 +196,8 @@ theorem exists_diag_eq_singularContinuousPart [MeasurableSingletonClass X]
   exact ⟨g, by rw [hg, P.diag_proj, singularContinuousPart_def, diffusePart_def]⟩
 
 open Function in
-/-- Diagonal measures restricted to countably many pairwise disjoint measurable sets can be
-realised, up to mutual absolute continuity, by a single diagonal measure. -/
+/-- The sum of countably many diagonal measures restricted to pairwise disjoint measurable sets
+has the same null sets as a single diagonal measure. -/
 theorem exists_ae_diag_eq_ae_sum_restrict
     (P : ProjValMeasure X H) {ι : Type*} [Countable ι] {A : ι → Set X}
     (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) (g : ι → H) :
@@ -257,9 +258,8 @@ theorem exists_ae_diag_eq_ae_sum (P : ProjValMeasure X H) {ι : Type*} [Countabl
   let S (i : ι) : Set X := {x | (P.diag (g i)).rnDeriv ν x ≠ 0}
   have hS (i : ι) : MeasurableSet (S i) :=
     ((measurable_rnDeriv _ _) (measurableSet_singleton 0)).compl
-  have hSae (i : ι) : MeasureTheory.ae (P.diag (g i)) = MeasureTheory.ae (ν.restrict (S i)) := by
-    rw [← withDensity_rnDeriv_eq _ _ (hac i)]
-    exact ae_withDensity_eq_ae_restrict (measurable_rnDeriv _ _).aemeasurable
+  have hSae (i : ι) : MeasureTheory.ae (P.diag (g i)) = MeasureTheory.ae (ν.restrict (S i)) :=
+    (hac i).ae_eq_ae_restrict_rnDeriv_ne_zero
   obtain ⟨A, hAS, hA, hd, hcover, _⟩ :=
     Set.countable_univ.exists_measurableSet_pairwiseDisjoint_biUnion_eq (S := S) fun i _ ↦ hS i
   simp only [Set.PairwiseDisjoint, Set.pairwise_univ] at hd
