@@ -15,7 +15,14 @@ For use with resolvents, `FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner` boun
 output distance, and `FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg` expresses monotonicity of
 the relation with pairs `(T x, x - T x)` using the real part of the inner product.
 `FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection` characterizes firm nonexpansiveness by
-nonexpansiveness of the reflection.
+nonexpansiveness of the reflection. `TauCeti.firmlyNonexpansiveOn_tfae` collects these
+characterizations, together with firm nonexpansiveness of the residual map, into one list of
+equivalent conditions (Bauschke–Combettes, Proposition 4.4).
+
+## References
+
+* H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017, Proposition 4.4, p. 70.
 -/
 
 public section
@@ -78,5 +85,21 @@ theorem FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection (T : E → E) (s : S
   rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), hdiff, ← hsum]
   rw [re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four (𝕜 := 𝕜), ← sq, ← sq]
   rw [le_div_iff₀ (by norm_num : (0 : ℝ) < 4), zero_mul, sub_nonneg]
+
+/-- The characterizations of firm nonexpansiveness on a set `s`: `T` is firmly nonexpansive on
+`s`, iff its residual map `x ↦ x - T x` is, iff its reflection `x ↦ 2 T x - x` is nonexpansive
+on `s`, iff `‖T x - T y‖² ≤ Re ⟪x - y, T x - T y⟫` on `s`, iff
+`0 ≤ Re ⟪T x - T y, (x - T x) - (y - T y)⟫` on `s`. This is Bauschke–Combettes,
+Proposition 4.4(i)–(v); over `ℝ` the real parts are the inner products themselves. -/
+theorem firmlyNonexpansiveOn_tfae (T : E → E) (s : Set E) :
+    List.TFAE [FirmlyNonexpansiveOn T s, FirmlyNonexpansiveOn (fun x ↦ x - T x) s,
+      LipschitzOnWith 1 (fun x ↦ (2 : 𝕜) • T x - x) s,
+      ∀ x ∈ s, ∀ y ∈ s, ‖T x - T y‖ ^ 2 ≤ RCLike.re ⟪x - y, T x - T y⟫_𝕜,
+      ∀ x ∈ s, ∀ y ∈ s, 0 ≤ RCLike.re ⟪T x - T y, (x - T x) - (y - T y)⟫_𝕜] := by
+  tfae_have 1 ↔ 2 := (FirmlyNonexpansiveOn_sub_iff T s).symm
+  tfae_have 1 ↔ 3 := FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection T s
+  tfae_have 1 ↔ 4 := FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner T s
+  tfae_have 1 ↔ 5 := FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg T s
+  tfae_finish
 
 end TauCeti
