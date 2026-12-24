@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.WeilNumber.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
@@ -54,19 +55,18 @@ theorem isWeilNumber_iff_mul_complexConj_eq [CharZero K] [IsCMField K] [Algebra.
   -- Under each embedding `φ`, both conditions say that `‖φ x‖ ^ 2 = q ^ n`.
   have key (φ : K →+* ℂ) :
       ‖φ x‖ = (q : ℝ) ^ ((n : ℝ) / 2) ↔ x * complexConj K x = (q : K) ^ n := by
-    have hsq : ((q : ℝ) ^ ((n : ℝ) / 2)) ^ 2 = (q : ℝ) ^ n := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hq0.le, ← Real.rpow_intCast]
-      norm_num
-    rw [← φ.injective.eq_iff, map_mul, complexEmbedding_complexConj, Complex.mul_conj', map_zpow₀,
-      map_ratCast, ← sq_eq_sq₀ (norm_nonneg _) (Real.rpow_nonneg hq0.le _), hsq]
+    have hφ : φ (x * complexConj K x) = (‖φ x‖ : ℂ) ^ 2 := by
+      simp [Complex.mul_conj']
+    rw [← φ.injective.eq_iff, hφ, map_zpow₀, map_ratCast,
+      ← sq_eq_sq₀ (norm_nonneg _) (Real.rpow_nonneg hq0.le _), Real.rpow_div_two_sq hq0.le,
+      Real.rpow_intCast]
     exact_mod_cast Iff.rfl
   exact ⟨fun h ↦ (key (Classical.arbitrary _)).1 (h _), fun h φ ↦ (key φ).2 h⟩
 
-variable [NumberField K] [IsCMField K]
-
 /-- An integer `π` of a CM number field is a Weil `q`-number of weight `w`, for natural numbers `q`
 and `w`, if and only if `1 < q` and the product of `π` and its complex conjugate is `q ^ w`. -/
-theorem isWeilNumber_iff_mul_ringOfIntegersComplexConj_eq {q w : ℕ} {π : 𝓞 K} :
+theorem isWeilNumber_iff_mul_ringOfIntegersComplexConj_eq [CharZero K] [IsCMField K]
+    [Algebra.IsIntegral ℚ K] {q w : ℕ} {π : 𝓞 K} :
     IsWeilNumber (q : ℝ) w (π : K) ↔
       1 < q ∧ π * ringOfIntegersComplexConj K π = (q : 𝓞 K) ^ w := by
   have h := isWeilNumber_iff_mul_complexConj_eq (K := K) (q := q) (n := w) (x := π)
@@ -74,25 +74,7 @@ theorem isWeilNumber_iff_mul_ringOfIntegersComplexConj_eq {q w : ℕ} {π : 𝓞
   rw [h, Nat.one_lt_cast, RingOfIntegers.ext_iff]
   simp
 
-/-- The multiplicity of `v` in the complex conjugate of an ideal `I` is the multiplicity of the
-complex conjugate of `v` in `I`. -/
-private theorem multiplicity_complexConj_smul (v : HeightOneSpectrum (𝓞 K)) (I : Ideal (𝓞 K)) :
-    multiplicity v.asIdeal (complexConj K • I) = multiplicity v.conjPlace.asIdeal I := by
-  have hc : complexConj K * complexConj K = 1 := by
-    ext x
-    simp
-  have h := multiplicity_map_eq (MulDistribMulAction.toMulEquiv (Ideal (𝓞 K)) (complexConj K))
-    (a := complexConj K • v.asIdeal) (b := I)
-  simpa [← mul_smul, hc] using h
-
-/-- For a nonzero ideal `I`, the multiplicity of `v` in the product of `I` and its complex conjugate
-is the sum of the multiplicities of `v` and of its complex conjugate in `I`. -/
-private theorem multiplicity_mul_complexConj_smul (v : HeightOneSpectrum (𝓞 K)) {I : Ideal (𝓞 K)}
-    (hI : I ≠ 0) :
-    multiplicity v.asIdeal (I * complexConj K • I) =
-      multiplicity v.asIdeal I + multiplicity v.conjPlace.asIdeal I := by
-  rw [multiplicity_mul v.prime (.of_prime_left v.prime
-    (mul_ne_zero hI ((smul_ne_zero_iff_ne _).2 hI))), multiplicity_complexConj_smul]
+variable [NumberField K] [IsCMField K]
 
 /-- Let `π` be a Weil `q`-number of weight `w` in the ring of integers of a CM number field, for
 natural numbers `q` and `w`. At every prime `v`, the multiplicities of `v` and of its complex
@@ -104,9 +86,10 @@ theorem IsWeilNumber.multiplicity_add_multiplicity_conjPlace {q w : ℕ} {π : �
       w * multiplicity v.asIdeal (Ideal.span {(q : 𝓞 K)}) := by
   have hπ : Ideal.span {π} ≠ 0 := by
     simpa using h.ne_zero
-  rw [← multiplicity_mul_complexConj_smul v hπ, ← map_ringOfIntegersComplexConj_eq_smul,
-    Ideal.map_span, Set.image_singleton, RingHom.coe_coe, Ideal.span_singleton_mul_span_singleton,
-    (isWeilNumber_iff_mul_ringOfIntegersComplexConj_eq.1 h).2, ← Ideal.span_singleton_pow,
-    multiplicity_pow v.prime]
+  have hmul : Ideal.span {π} * complexConj K • Ideal.span {π} = Ideal.span {(q : 𝓞 K)} ^ w := by
+    rw [← map_ringOfIntegersComplexConj_eq_smul]
+    simp [Ideal.map_span, Ideal.span_singleton_mul_span_singleton, Ideal.span_singleton_pow,
+      (isWeilNumber_iff_mul_ringOfIntegersComplexConj_eq.1 h).2]
+  rw [← v.multiplicity_mul_complexConj_smul hπ, hmul, multiplicity_pow v.prime]
 
 end TauCeti

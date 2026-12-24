@@ -47,7 +47,8 @@ along base change; closed subgroup schemes are treated in
   `P` satisfies `P' ≫ g = f ≫ P`, and `eq_pointsPullback_iff` characterises it by this property.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsPullback_id` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsPullback_comp`: base change of points along
-  the identity square is the identity, and along a pasted square it is the composite.
+  the identity square is the identity, and along a pasted square it is the composite;
+  `pointsPullback_baseChangeMap_comp` is the case of the squares given by `baseChangeMap`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsPullback_universalPoint`: every point of
   every base change of `E` is the base change of the universal point, along the pullback square
   `isPullback_toBaseChangeSelf`.
@@ -204,6 +205,21 @@ theorem pointsPullback_comp {S'' : Scheme.{u}} {E'' : EllipticCurveGeom S''}
     pointsPullback (hg'.paste_horiz hg) (by simp [reassoc_of% h0', h0]) P =
       pointsPullback hg' h0' (pointsPullback hg h0 P) :=
   ((eq_pointsPullback_iff _ _).mpr (by simp)).symm
+
+/-- **Base change of points along the canonical maps between base changes is functorial**: for
+morphisms `l : T₃ ⟶ T₂` and `k : T₂ ⟶ T₁` over `S`, base changing a `T₁`-point of `E_{T₁}` along
+`E.baseChangeMap k` and then along `E.baseChangeMap l` is its base change along
+`E.baseChangeMap (l ≫ k)`. -/
+theorem pointsPullback_baseChangeMap_comp {T₁ T₂ T₃ : Scheme.{u}} {t₁ : T₁ ⟶ S} {t₂ : T₂ ⟶ S}
+    {t₃ : T₃ ⟶ S} (k : T₂ ⟶ T₁) (hk : k ≫ t₁ = t₂) (l : T₃ ⟶ T₂) (hl : l ≫ t₂ = t₃)
+    {m : T₃ ⟶ T₁} (hlk : l ≫ k = m) (Q : 𝟙_ (Over T₁) ⟶ Over.mk (E.baseChange t₁).structureMap) :
+    pointsPullback (E.isPullback_baseChangeMap m (by rw [← hlk, Category.assoc, hk, hl]))
+        (E.zero_baseChangeMap _ _) Q =
+      pointsPullback (E.isPullback_baseChangeMap l hl) (E.zero_baseChangeMap _ _)
+        (pointsPullback (E.isPullback_baseChangeMap k hk) (E.zero_baseChangeMap _ _) Q) := by
+  subst hlk
+  rw [eq_comm, eq_pointsPullback_iff, ← E.baseChangeMap_comp k hk l hl,
+    pointsPullback_left_comp_assoc, pointsPullback_left_comp, Category.assoc]
 
 variable (E) in
 /-- The **universal point** of `E`: the diagonal section of `E ×_S E`, viewed as a point of the

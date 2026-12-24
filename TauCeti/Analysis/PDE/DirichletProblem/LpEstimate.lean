@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.DirichletProblem
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Sobolev.W1p.Truncation
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -364,8 +365,7 @@ private theorem integral_lpProfileDeriv_mul_sq_le (hp : 2 ≤ p) (hk : 0 ≤ k)
     simp only [h1, one_mul, sub_self, zero_div, Real.rpow_zero, mul_one]
     rw [← hfirst]
     norm_num
-  have hconj : (p / 2).HolderConjugate (p / (p - 2)) :=
-    (Real.holderConjugate_iff_eq_conjExponent (by linarith)).2 (by field_simp)
+  have hconj := Real.HolderConjugate.div_two_div_sub_two hp2
   have hmeas : AEStronglyMeasurable (fun x => lpProfileDeriv p k (U x)) μ :=
     (continuous_lpProfileDeriv hp).comp_aestronglyMeasurable hU
   have hdmem : MemLp (fun x => lpProfileDeriv p k (U x)) (ENNReal.ofReal (p / (p - 2))) μ :=

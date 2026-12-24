@@ -12,10 +12,14 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Int.Log
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.LinearIndependent.Extraction.Estimates
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
+import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -44,11 +48,13 @@ form a full lattice `Matrix.GeneralLinearGroup.mixedLattice y` of `(ℝ^{r₁} �
 preimage of the mixed image of `L_y` (`Submodule.mixedImage`) under the action of the infinite
 component of `y`, so it is a full lattice by
 `Matrix.GeneralLinearGroup.isZLattice_mixedImage_frameLattice`.
-Its covolume satisfies `|det y|_𝔸 · covol ≤ (2^{-r₂} √|d_K|) ^ n`: for a fundamental domain `F` of
-this lattice, every translate of `y (F × Ôⁿ)` contains at most one rational vector, and
-Blichfeldt's principle for `Kⁿ` in `𝔸ⁿ`
-(`Matrix.GeneralLinearGroup.exists_ideleNorm_det_mul_measure_le_mul_encard`) compares the measure
-of `y (F × Ôⁿ)` with the covolume of `Kⁿ`. Minkowski's second theorem for the
+Its covolume is `|det y|_𝔸 · covol = (2^{-r₂} √|d_K|) ^ n`: for a fundamental domain `F` of this
+lattice, every translate of `y (F × Ôⁿ)` contains exactly one rational vector. At most one, as two
+of them differ by a vector of `L_y`; at least one, as the torsion classes of `Kⁿ` exhaust
+`(𝔸_f / Ô)ⁿ` (`Matrix.GeneralLinearGroup.torsionClass_surjective`), which fixes the finite
+components, and a point of the lattice then moves the infinite components into `F`. So
+`y (F × Ôⁿ)` is a fundamental domain of `Kⁿ` in `𝔸ⁿ`, and its measure is that of `(F_K × Ô)ⁿ`.
+Minkowski's second theorem for the
 sup-norm unit ball (`ZLattice.prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume`) then
 bounds the product of the successive minima by `√|d_K| ^ n / |det y|_𝔸`, and an extraction through
 the tower `ℚ ⊆ K` (`TauCeti.exists_linearIndependent_comp_finrank_mul_prod_pow_le`) selects a
@@ -64,7 +70,8 @@ All declarations are in the namespace `Matrix.GeneralLinearGroup`.
 
 ## Main results
 
-* `ideleNorm_det_mul_covolume_mixedLattice_le`: the covolume bound.
+* `ideleNorm_det_mul_covolume_mixedLattice`: the covolume,
+  `|det y|_𝔸 · covol = (2^{-r₂} √|d_K|) ^ n`.
 * `ideleNorm_det_mul_prod_successiveMin_mixedLattice_le`: the product of the successive minima.
 * `exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le`: Minkowski's second theorem
   over the adeles.
@@ -87,6 +94,11 @@ All declarations are in the namespace `Matrix.GeneralLinearGroup`.
   through the lower bound `2 ^ r₁ · 2 ^ r₂`
   (`TauCeti.NumberField.mixedEmbedding.two_pow_mul_two_pow_le_volume_real_closedBall`), not
   through its exact value `2 ^ r₁ · π ^ r₂`.
+* The exact covolume follows `New.exists_fundamental_domain_classLattice`,
+  `New.existsUnique_mul_toRealVectors_add_mem` and `volume_real_mul_volÔ_pow_eq_ideleAbs_det` in
+  `src/Lib/General/NumberTheory/LatticeCovolumes.lean` of the same repository and commit, where the
+  lattice is `New.classLattice` in coordinates `(InfinitePlace E → ℂ)ⁿ` for a CM field `E`; here it
+  is the lattice of infinite components in the mixed space, for every number field.
 -/
 
 public section
@@ -104,21 +116,24 @@ variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [Decida
 
 variable (y : GL ι 𝔸[K])
 
+/-- The finite components of `y⁻¹ w` are `y_f⁻¹` applied to the finite components of `w`. -/
+private theorem inv_mulVec_apply_snd (w : ι → 𝔸[K]) (i : ι) :
+    (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ w) i).2 =
+      ((↑(map (RingHom.snd K∞ 𝔸ᶠ[K]) y)⁻¹ : Matrix ι ι 𝔸ᶠ[K]) *ᵥ fun j ↦ (w j).2) i := by
+  have hmap : (↑(map (RingHom.snd K∞ 𝔸ᶠ[K]) y⁻¹) : Matrix ι ι 𝔸ᶠ[K]) =
+      (↑y⁻¹ : Matrix ι ι 𝔸[K]).map (RingHom.snd K∞ 𝔸ᶠ[K]) :=
+    Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j _
+  rw [← map_inv, hmap]
+  exact RingHom.map_mulVec (RingHom.snd K∞ 𝔸ᶠ[K]) _ w i
+
 /-- A rational vector `ξ` lies in `Kⁿ ∩ y_f Ôⁿ`, the frame lattice of the finite component of `y`,
 exactly when every finite component of `y⁻¹ ξ` is integral. -/
 theorem mem_frameLattice_map_snd_iff {ξ : ι → K} :
     ξ ∈ (map (RingHom.snd K∞ 𝔸ᶠ[K]) y).frameLattice ↔
       ∀ i, (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ)) i).2 ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K := by
-  rw [mem_frameLattice_iff, ← map_inv]
-  refine forall_congr' fun i ↦ ?_
-  -- the finite component of `y⁻¹ ξ` is `y_f⁻¹ ξ`: `.2` is `RingHom.snd`, which commutes with `*ᵥ`
-  have hξ : (fun j ↦ algebraMap K 𝔸ᶠ[K] (ξ j)) = RingHom.snd K∞ 𝔸ᶠ[K] ∘ (algebraMap K 𝔸[K] ∘ ξ) :=
-    funext fun j ↦ (AdeleRing.algebraMap_snd_def _ _ (ξ j)).symm
-  have hmap : (↑(map (RingHom.snd K∞ 𝔸ᶠ[K]) y⁻¹) : Matrix ι ι 𝔸ᶠ[K]) =
-      (↑y⁻¹ : Matrix ι ι 𝔸[K]).map (RingHom.snd K∞ 𝔸ᶠ[K]) :=
-    Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j _
-  rw [hξ, hmap, ← RingHom.map_mulVec, RingHom.coe_snd]
+  simp only [mem_frameLattice_iff, inv_mulVec_apply_snd, Function.comp_apply,
+    AdeleRing.algebraMap_snd_def]
 
 open scoped Classical in
 /-- The action `z ↦ y_∞ z` of the infinite component of `y` on `(ℝ^{r₁} × ℂ^{r₂})ⁿ`, the mixed
@@ -292,15 +307,89 @@ private theorem encard_setOf_inv_mulVec_add_mem_fundamentalDomain_le_one {κ : T
   exact sub_eq_zero.1 ((mixedCoord_injective y).eq_iff.1 (h0.trans (map_zero _).symm))
 
 open scoped Classical in
+/-- Let `b` be a real basis of `(ℝ^{r₁} × ℂ^{r₂})ⁿ` whose integral span lies in `mixedLattice y`.
+For every `v ∈ 𝔸ⁿ`, some `ξ ∈ Kⁿ` has `y⁻¹ (ξ + v)` with infinite components, read in the mixed
+space, in the fundamental domain of `b` and with integral finite components. -/
+private theorem exists_inv_mulVec_add_mem_fundamentalDomain {κ : Type*}
+    {b : Module.Basis κ ℝ (ι → mixedSpace K)}
+    (hb : Submodule.span ℤ (Set.range b) ≤ mixedLattice y) (v : ι → 𝔸[K]) :
+    ∃ ξ : ι → K, (fun i ↦ ringEquiv_mixedSpace K
+        (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ + v)) i).1) ∈
+          ZSpan.fundamentalDomain b ∧
+      ∀ i, (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ + v)) i).2 ∈
+        FiniteAdeleRing.integralAdeles (𝓞 K) K := by
+  have : Finite κ := Module.Finite.finite_basis b
+  set g := map (RingHom.snd K∞ 𝔸ᶠ[K]) y
+  -- a rational `ξ₀` with `y_f⁻¹ (ξ₀ + v_f)` integral: `ξ₀` has the torsion class of `-v_f`
+  obtain ⟨ξ₀, hξ₀⟩ := g.torsionClass_surjective fun i ↦
+    Submodule.Quotient.mk (-((↑g⁻¹ : Matrix ι ι 𝔸ᶠ[K]) *ᵥ fun j ↦ (v j).2) i)
+  have h_fin₀ (i : ι) : (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ₀ + v)) i).2 ∈
+      FiniteAdeleRing.integralAdeles (𝓞 K) K := by
+    have h := congrFun hξ₀ i
+    rw [torsionClass_apply, Submodule.Quotient.eq, sub_neg_eq_add, Subalgebra.mem_toSubmodule] at h
+    have h_arg : (fun j ↦ ((algebraMap K 𝔸[K] ∘ ξ₀ + v) j).2) =
+        (fun j ↦ algebraMap K 𝔸ᶠ[K] (ξ₀ j)) + fun j ↦ (v j).2 := by
+      ext1 j
+      simp [AdeleRing.algebraMap_snd_def]
+    rw [inv_mulVec_apply_snd, h_arg, mulVec_add, Pi.add_apply]
+    exact h
+  -- move the infinite components into the fundamental domain by a point of the lattice
+  set x : ι → mixedSpace K := fun i ↦ ringEquiv_mixedSpace K
+    (((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ₀ + v)) i).1
+  obtain ⟨l, hl, -⟩ := ZSpan.exist_unique_vadd_mem_fundamentalDomain b x
+  obtain ⟨ξ₁, hξ₁, hl_eq⟩ := (mem_mixedLattice_iff y).1 (hb l.property)
+  have h_split : algebraMap K 𝔸[K] ∘ (ξ₁ + ξ₀) + v =
+      algebraMap K 𝔸[K] ∘ ξ₁ + (algebraMap K 𝔸[K] ∘ ξ₀ + v) := by
+    ext1 j
+    simp [add_assoc]
+  refine ⟨ξ₁ + ξ₀, ?_, fun i ↦ ?_⟩
+  · convert hl using 1
+    ext1 i
+    rw [h_split, mulVec_add, Pi.add_apply, AdeleRing.fst_add, map_add, ← mixedCoord_apply, hl_eq,
+      Submodule.vadd_def, vadd_eq_add, Pi.add_apply]
+  · rw [h_split, mulVec_add, Pi.add_apply, AdeleRing.snd_add]
+    exact add_mem ((mem_frameLattice_map_snd_iff y).1 hξ₁ i) (h_fin₀ i)
+
+open scoped Classical in
+/-- Let `b` be a real basis of `(ℝ^{r₁} × ℂ^{r₂})ⁿ` with integral span `mixedLattice y`. The
+vectors `x ∈ 𝔸ⁿ` such that `y⁻¹ x` has infinite components, read in the mixed space, in the
+fundamental domain of `b` and integral finite components, form a fundamental domain of `Kⁿ`: each
+translate contains exactly one rational vector. -/
+private theorem isAddFundamentalDomain_preimage_inv_mulVec {κ : Type*}
+    {b : Module.Basis κ ℝ (ι → mixedSpace K)} (hb : Submodule.span ℤ (Set.range b) = mixedLattice y)
+    (μ : Measure (ι → 𝔸[K])) :
+    IsAddFundamentalDomain (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K)
+      ((fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹'
+        {x | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ ZSpan.fundamentalDomain b ∧
+          ∀ i, (x i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}) μ := by
+  have : Finite κ := Module.Finite.finite_basis b
+  have ht : MeasurableSet ((fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹'
+      {x : ι → 𝔸[K] | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ ZSpan.fundamentalDomain b ∧
+        ∀ i, (x i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}) :=
+    (measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem
+      (ZSpan.fundamentalDomain_measurableSet b)
+      (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).measurableSet).preimage
+        (Continuous.matrix_mulVec continuous_const continuous_id).measurable
+  refine .of_existsUnique_sub (fun ξ : ι → K ↦ -(algebraMap K 𝔸[K] ∘ ξ)) (fun g ↦ ?_)
+    ht.nullMeasurableSet fun v ↦ ?_
+  · -- `Kⁿ` is the set of the vectors `-ξ` for `ξ ∈ Kⁿ`
+    rw [mem_pi_principalSubgroup_iff]
+    constructor <;> rintro ⟨ξ, rfl⟩ <;> exact ⟨-ξ, by ext1 i; simp⟩
+  · -- one rational vector `ξ` with `y⁻¹ (ξ + v)` in the domain exists, and at most one
+    simp only [sub_neg_eq_add, Set.mem_preimage, Set.mem_ofPred_eq, add_comm v]
+    obtain ⟨ξ, hξ⟩ := exists_inv_mulVec_add_mem_fundamentalDomain y hb.le v
+    exact ⟨ξ, hξ, fun ξ' hξ' ↦ Set.encard_le_one_iff.1
+      (encard_setOf_inv_mulVec_add_mem_fundamentalDomain_le_one y hb.ge v) _ _ hξ' hξ⟩
+
+open scoped Classical Pointwise in
 /-- **The covolume of the lattice of infinite components.** For `y ∈ GL_ι(𝔸_K)`,
-`|det y|_𝔸 · covol(mixedLattice y) ≤ (2^{-r₂} √|d_K|) ^ #ι`. -/
-theorem ideleNorm_det_mul_covolume_mixedLattice_le :
-    ((ideleNorm (det y) : ℝ≥0) : ℝ) * ZLattice.covolume (mixedLattice y) ≤
+`|det y|_𝔸 · covol(mixedLattice y) = (2^{-r₂} √|d_K|) ^ #ι`. -/
+theorem ideleNorm_det_mul_covolume_mixedLattice :
+    ((ideleNorm (det y) : ℝ≥0) : ℝ) * ZLattice.covolume (mixedLattice y) =
       ((2 : ℝ)⁻¹ ^ InfinitePlace.nrComplexPlaces K * √|(discr K : ℝ)|) ^ Fintype.card ι := by
   set L := mixedLattice y
   set n := Fintype.card ι
   set Ô : Set 𝔸ᶠ[K] := (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])
-  -- a fundamental domain `F` of `L`
   set b := (Module.Free.chooseBasis ℤ L).ofZLatticeBasis ℝ L
   set F := ZSpan.fundamentalDomain b
   rw [ZLattice.covolume_eq_measure_fundamentalDomain L volume
@@ -309,39 +398,27 @@ theorem ideleNorm_det_mul_covolume_mixedLattice_le :
   set μf : Measure 𝔸ᶠ[K] := Measure.addHaar
   set μi : Measure K∞ := volume.map (ringEquiv_mixedSpace K).symm
   have : (Measure.pi fun _ : ι ↦ μi.prod μf).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
-  -- the set `S` of `x` with infinite components in `F` and integral finite components
+  set μ : Measure (ι → 𝔸[K]) := Measure.pi fun _ : ι ↦ μi.prod μf
   set S : Set (ι → 𝔸[K]) := {x | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ F ∧ ∀ i, (x i).2 ∈ Ô}
-  have hS : MeasurableSet S := measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem
-    (ZSpan.fundamentalDomain_measurableSet b)
-    (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).measurableSet
   have hÔ : μf Ô ≠ 0 ∧ μf Ô ≠ ∞ :=
     ⟨(FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).measure_ne_zero μf ⟨0, zero_mem _⟩,
       ((FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 K) (K := K)).measure_lt_top
         (μ := μf)).ne⟩
-  have hF : volume F ≠ ∞ := (ZSpan.fundamentalDomain_isBounded b).measure_lt_top.ne
-  have hμS : (Measure.pi fun _ : ι ↦ μi.prod μf) S = volume F * μf Ô ^ n :=
+  have hμS : μ S = volume F * μf Ô ^ n :=
     measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem μf F Ô
-  obtain ⟨v, hv⟩ := exists_ideleNorm_det_mul_measure_le_mul_encard
-    (Measure.pi fun _ : ι ↦ μi.prod μf) y hS
-    (by rw [hμS]; exact ENNReal.mul_ne_top hF (ENNReal.pow_ne_top hÔ.2))
-  -- a translate of `S` contains at most one rational vector
-  have hcount := encard_setOf_inv_mulVec_add_mem_fundamentalDomain_le_one y
-    ((Module.Free.chooseBasis ℤ L).ofZLatticeBasis_span ℝ L).ge v
-  -- compare `|det y| vol(F) μf(Ô)ⁿ` with `μ((F_K × Ô)ⁿ) = (2^{-r₂} √|d_K| μf(Ô))ⁿ`
-  rw [hμS, measure_pi_adeleFundamentalDomain] at hv
-  have hv' : ((ideleNorm (det y) : ℝ≥0) : ℝ≥0∞) * volume F * μf Ô ^ n ≤
-      ((2 : ℝ≥0∞)⁻¹ ^ InfinitePlace.nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊) ^ n *
-        μf Ô ^ n := by
-    refine (mul_assoc _ _ _).trans_le (hv.trans ?_)
-    rw [← mul_pow]
-    -- membership in `S` is the conjunction in `hcount`
-    exact mul_le_of_le_one_right' (by exact_mod_cast hcount)
-  rw [ENNReal.mul_le_mul_iff_left (pow_ne_zero n hÔ.1) (ENNReal.pow_ne_top hÔ.2)] at hv'
-  -- pass to real numbers: `|det y|_𝔸 · vol(F) ≤ (2^{-r₂} √|d_K|) ^ n`
-  have h := ENNReal.toReal_mono (by finiteness) hv'
+  -- `y S` is a fundamental domain of `Kⁿ`, of measure `|det y| μ(S)`
+  have h_eq : μ ((fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹' S) =
+      μ (Set.univ.pi fun _ ↦ adeleFundamentalDomain K) :=
+    (isAddFundamentalDomain_preimage_inv_mulVec y
+      ((Module.Free.chooseBasis ℤ L).ofZLatticeBasis_span ℝ L)
+        μ).measure_eq_pi_adeleFundamentalDomain
+  rw [Measure.addHaar_preimage_inv_mulVec_adeleRing, hμS, measure_pi_adeleFundamentalDomain,
+    ← mul_assoc, mul_pow] at h_eq
+  rw [ENNReal.mul_left_inj (pow_ne_zero n hÔ.1) (ENNReal.pow_ne_top hÔ.2)] at h_eq
+  have h := congrArg ENNReal.toReal h_eq
   rw [ENNReal.toReal_mul, ENNReal.coe_toReal, ← measureReal_def] at h
-  refine h.trans_eq ?_
-  simp [Int.norm_eq_abs]
+  refine h.trans ?_
+  simp [Int.norm_eq_abs, n]
 
 open scoped Classical in
 /-- **Product of the successive minima of the lattice of infinite components.** For
@@ -382,7 +459,7 @@ theorem ideleNorm_det_mul_prod_successiveMin_mixedLattice_le :
     _ ≤ 2 ^ finrank ℝ (ι → mixedSpace K) *
           ((2 : ℝ)⁻¹ ^ InfinitePlace.nrComplexPlaces K * √|(discr K : ℝ)|) ^ n := by
         gcongr
-        exact ideleNorm_det_mul_covolume_mixedLattice_le y
+        exact (ideleNorm_det_mul_covolume_mixedLattice y).le
     _ = √|(discr K : ℝ)| ^ n * t ^ n := by
         have h1 : (2 : ℝ) ^ InfinitePlace.nrComplexPlaces K *
             2⁻¹ ^ InfinitePlace.nrComplexPlaces K = 1 := by
@@ -540,21 +617,11 @@ theorem exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le_rootDiscr
           ∏ j, frameLength y (v j) ^ (2 * Fintype.card (InfinitePlace K)) ≤
         (Fintype.card (InfinitePlace K) * Fintype.card ι * rootDiscr K) ^
           (Fintype.card (InfinitePlace K) * Fintype.card ι) := by
-  have hd : finrank ℚ K = 2 * Fintype.card (InfinitePlace K) := by
-    rw [IsTotallyComplex.finrank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-      IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
-  have hrd0 : 0 ≤ rootDiscr K := by
-    rw [rootDiscr_def]
-    positivity
-  -- `√|d_K| = rd_K ^ f`, as `rd_K ^ (2 f) = |d_K|`
-  have hrd : √|(discr K : ℝ)| = rootDiscr K ^ Fintype.card (InfinitePlace K) := by
-    have hpow : rootDiscr K ^ (2 * Fintype.card (InfinitePlace K)) = |(discr K : ℝ)| := by
-      rw [rootDiscr_def, ← hd, Int.cast_abs]
-      exact Real.rpow_inv_natCast_pow (abs_nonneg _) finrank_pos.ne'
-    rw [← hpow, pow_mul', Real.sqrt_sq (pow_nonneg hrd0 _)]
+  have hd : finrank ℚ K = 2 * Fintype.card (InfinitePlace K) :=
+    IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
   obtain ⟨v, hv, hmem, hmono, hbound⟩ :=
     exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le y
-  rw [hd, hrd] at hbound
+  rw [hd, TauCeti.NumberField.sqrt_abs_discr_eq_rootDiscr_pow K] at hbound
   refine ⟨v, hv, hmem, hmono, hbound.trans_eq ?_⟩
   rw [mul_assoc, pow_mul, Real.sq_sqrt (by positivity), ← pow_mul, ← mul_pow]
 
