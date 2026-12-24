@@ -85,7 +85,7 @@ theorem sub_vectorComplementProj_mem_range_ι (x : CliffordAlgebra Q) :
 @[simp]
 theorem vectorComplementProj_vectorComplementProj (x : CliffordAlgebra Q) :
     vectorComplementProj Q (vectorComplementProj Q x) = vectorComplementProj Q x := by
-  rw [← Module.End.mul_apply, vectorComplementProj,
+  rw [← mul_apply_eq_comp, vectorComplementProj,
     (LinearMap.isIdempotentElem_id_sub_comp_of_comp_eq_id (choose_comp_ι Q)).eq]
 
 end CliffordAlgebra
