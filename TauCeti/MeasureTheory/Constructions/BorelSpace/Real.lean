@@ -67,11 +67,10 @@ theorem ENNReal.measurable_of_measurableSet_nnratCast_lt {Ω : Type*} {m : Measu
     simp only [Set.mem_preimage, Set.mem_Ioi, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
     refine ⟨fun hx => ?_, fun ⟨q, hxq, hq⟩ => hxq.trans hq⟩
     obtain ⟨q, hq0, hxq, hq⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hx
-    have hcast : (q.toNNRat : ℝ≥0∞) = (Real.toNNReal q : ℝ≥0∞) := by
-      rw [← ENNReal.coe_nnratCast, ENNReal.coe_inj, ← NNReal.coe_inj,
-        Real.coe_toNNReal _ (by exact_mod_cast hq0), ← NNReal.coe_toRealHom, map_nnratCast,
-        ← Rat.cast_nnratCast, Rat.coe_toNNRat q hq0]
-    exact ⟨q.toNNRat, hcast ▸ hxq, hcast ▸ hq⟩
+    lift q to ℚ≥0 using hq0
+    have hcast : ((q : ℚ) : ℝ) = (q : ℝ≥0) := by simp [← NNReal.coe_toRealHom]
+    rw [hcast, Real.toNNReal_coe] at hxq hq
+    exact ⟨q, hxq, hq⟩
   rw [h]
   exact .iUnion fun q => .iUnion fun _ => hf q
 
