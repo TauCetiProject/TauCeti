@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.HyperbolicShift.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.InvariantForm
 import TauCeti.Algebra.Lie.SkewAdjoint
+import TauCeti.Algebra.Lie.SkewAdjoint.OfPair
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
-import TauCeti.Algebra.Lie.Symplectic.Transvection
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.SepClosed
 
@@ -100,7 +100,7 @@ private theorem lie_h_shift (t : IsSl2TripleOrZero h e f)
   have hc : (n : K) - 2 * k + (n - 2 * (n - k : ℕ)) = 0 := by
     rw [Nat.cast_sub (by grind)]
     ring
-  rw [lie_smul, LinearMap.BilinForm.lie_skewAdjointOfPair, hu, hv, map_smul, map_smul,
+  simp only [lie_smul, LinearMap.BilinForm.lie_skewAdjointOfPair, hu, hv, map_smul,
     LinearMap.smul_apply, ← add_smul, hc, zero_smul, smul_zero]
 
 private theorem lie_f_shift (hu : (toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1)) u = 0)
@@ -190,6 +190,8 @@ theorem IsSl2TripleOrZero.exists_isHyperbolicShift (t : IsSl2TripleOrZero h e f)
       lie_f_shift hBε (t.toEnd_f_pow_succ_apply_eq_zero (u n).property)
         (t.toEnd_f_pow_succ_apply_eq_zero (v n).property)
   have hey : ⁅e, y⁆ = 0 := by
+    -- In the adjoint module, `-h` and `f` kill `y`. For the triple `(-h, f, e)` it is thus a
+    -- primitive vector of weight zero, so `e` kills it as well.
     simpa using t.symm.ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f (K := K)
       (M := skewAdjointLieSubalgebra B)
       (Submodule.mem_inf.mpr ⟨by simp [hhy], by simp [hfy]⟩ : y ∈ _ ⊓ _)

@@ -121,6 +121,11 @@ theorem lie_h (s : IsHyperbolicShift K M h e f y J) (t : IsSl2TripleOrZero h e f
     ⁅h, y⁆ = 0 := by
   rw [← t.lie_e_f, lie_lie, s.lie_e, s.lie_f, lie_zero, lie_zero, sub_zero]
 
+/-- The kernel of `y³ - y` on `M`, in terms of brackets. -/
+private theorem mem_ker_toEnd_pow_three_sub {m : M} :
+    m ∈ LinearMap.ker (toEnd K L M y ^ 3 - toEnd K L M y) ↔ ⁅y, ⁅y, ⁅y, m⁆⁆⁆ = ⁅y, m⁆ := by
+  simp [pow_succ, sub_eq_zero]
+
 variable [CharZero K] [FiniteDimensional K M]
 
 /-- **A criterion for hyperbolic shifts.** Let `y` commute with `e` and `f`. If for `n ∈ J` there
@@ -141,14 +146,15 @@ theorem of_forall_lie_mem_span (t : IsSl2TripleOrZero h e f) (hey : ⁅e, y⁆ =
   lie_lie_lie_of_lie_e_eq_zero m hm := by
     suffices hle : LinearMap.ker (toEnd K L M e) ≤
         LinearMap.ker (toEnd K L M y ^ 3 - toEnd K L M y) by
-      simpa [pow_succ, sub_eq_zero] using hle (by simpa using hm)
+      exact mem_ker_toEnd_pow_three_sub.mp (hle (by simpa using hm))
     rw [t.ker_toEnd_e_eq_iSup_inf_eigenspace, iSup_le_iff]
     intro n p hp
+    rw [mem_ker_toEnd_pow_three_sub]
     by_cases hn : n ∈ J
     · obtain ⟨u, -, v, -, -, -, hu, hv, hY⟩ := hJ n hn
       obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp (hY p hp)
-      simp [pow_succ, ← hab, hu, hv]
-    · simp [pow_succ, hJ' n hn p hp]
+      simp [← hab, hu, hv]
+    · simp [hJ' n hn p hp]
   finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one n := by
     split_ifs with hn
     · obtain ⟨u, huP, v, -, hu0, -, hu, hv, hY⟩ := hJ n hn
@@ -171,13 +177,12 @@ theorem lie_lie_lie (s : IsHyperbolicShift K M h e f y J) (t : IsSl2TripleOrZero
   -- The kernel of `y³ - y` is stable under `f` and contains the kernel of `e`.
   have htop := t.eq_top_of_ker_toEnd_e_le
     (N := LinearMap.ker (toEnd K L M y ^ 3 - toEnd K L M y))
+    (fun m hm ↦ mem_ker_toEnd_pow_three_sub.mpr
+      (s.lie_lie_lie_of_lie_e_eq_zero m (by simpa using hm)))
     (fun m hm ↦ by
-      simpa [pow_succ, sub_eq_zero] using s.lie_lie_lie_of_lie_e_eq_zero m (by simpa using hm))
-    (fun m hm ↦ by
-      have hm : ⁅y, ⁅y, ⁅y, m⁆⁆⁆ = ⁅y, m⁆ := by simpa [pow_succ, sub_eq_zero] using hm
-      simp [pow_succ, ← lie_lie_comm_of_lie_eq_zero s.lie_f, hm])
-  have hm : m ∈ LinearMap.ker (toEnd K L M y ^ 3 - toEnd K L M y) := htop ▸ Submodule.mem_top
-  simpa [pow_succ, sub_eq_zero] using hm
+      rw [mem_ker_toEnd_pow_three_sub] at hm ⊢
+      simp [← lie_lie_comm_of_lie_eq_zero s.lie_f, hm])
+  exact mem_ker_toEnd_pow_three_sub.mp (htop ▸ Submodule.mem_top)
 
 /-- A hyperbolic shift is diagonalizable: its eigenspaces span the module. -/
 theorem iSup_eigenspace_toEnd_eq_top (s : IsHyperbolicShift K M h e f y J)
