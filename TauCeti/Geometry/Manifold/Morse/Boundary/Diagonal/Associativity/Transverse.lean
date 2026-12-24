@@ -109,7 +109,8 @@ family of maps.
 * `TauCeti.snd_prod_snd_prod_mfderiv_prod_mfderiv_apply`: the derivative of a tree map, stated in
   `E × E × E × E`.
 * `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
-  transversality at a four-valent vertex.
+  transversality at a four-valent vertex, for families starting at the identity
+  (`TauCeti.mfderiv_apply_zero_mk_of_forall_eq`).
 * `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
   the two sets at the root vertex or at the inner vertex.
 * `TauCeti.IsTreeTransverseAt.of_leftInverse`: reading a tree from its inner vertex, with the
@@ -120,7 +121,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmaleTree`: the Morse–Smale condition for metric flow trees, with its unfolding
   `isMorseSmaleTree_iff` and its pointwise forms
   `IsMorseSmaleTree.isTreeTransverseAt_of_fst_neg`, `IsMorseSmaleTree.isTreeTransverseAt_of_fst_pos`
-  and `IsMorseSmaleTree.isTreeTransverseAt_of_fst_eq_zero`.
+  and `IsMorseSmaleTree.isTreeTransverseAt_of_fst_eq_zero`, and
+  `IsMorseSmaleTree.isTreeTransverseAt_of_fst_nonneg`, which extends the second to length zero.
 * `IsMorseSmaleTree.manifoldMorseIndex_add_le`,
   `IsMorseSmaleTree.manifoldMorseIndex_add_le_of_fst_eq_zero`,
   `IsMorseSmaleTree.morseTreeSlice_eq_empty`: the index count.
@@ -209,6 +211,19 @@ theorem snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk {Ψ : ℝ × M → 
       ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap))) ((0 : ℝ), w) = (w, w, w, w) :=
   (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply ((0 : ℝ), w)).trans (by rw [hΨ])
+
+/-- **The derivative of a family starting at the identity.** If `Φ : ℝ × M → M` is differentiable
+at `(0, v)` and `Φ (0, w) = w` for all `w`, then its derivative at `(0, v)` is the identity on
+`0 × E`. -/
+theorem mfderiv_apply_zero_mk_of_forall_eq {v : M}
+    (hΦ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ (0, v)) (hΦ0 : ∀ w, Φ (0, w) = w)
+    (w : E) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ (0, v) ((0 : ℝ), w) = w := by
+  have hd := hΦ.mfderiv_uncurry_apply_zero_mk (f := curry Φ) w
+  rw [show curry Φ 0 = id from funext hΦ0, mfderiv_id] at hd
+  -- `uncurry (curry Φ)` is `Φ`, and `ContinuousLinearMap.id` applied to `w` is `w`, both by
+  -- definition; `ContinuousLinearMap.id_apply` does not rewrite here, as `w` is stated in `E`
+  -- rather than in the tangent space at `v`.
+  exact hd
 
 /-- **Transversality at a four-valent vertex for a tree map extending it.** If the tree map of
 `Prod.snd` is transverse at `x` to `A × B × C × C'` with a fixed length, so that the tangent spaces
@@ -501,6 +516,22 @@ theorem isTreeTransverseAt_of_fst_eq_zero (h : IsMorseSmaleTree hX₀ hX₁ hX�
     IsTreeTransverseAt E Prod.snd ⊥ (hX₀.flow.unstableSet a) (hX₁.flow.stableSet b)
       (hX₂.flow.stableSet c) (hX₃.flow.stableSet d) x :=
   (h hx).2.2 ht
+
+/-- **Transversality of the second shape down to length zero.** At a tree of nonnegative length the
+tree map of `(t, v) ↦ Φ_{Y'}^t(v)` is transverse to
+`W^u_{X₀}(a) × W^s_{X₁}(b) × W^s_{X₂}(c) × W^s_{X₃}(d)`: at length zero this follows from the
+general position of the four tangent spaces at the four-valent vertex. -/
+theorem isTreeTransverseAt_of_fst_nonneg (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
+    (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a b c d) (ht : 0 ≤ x.1) :
+    IsTreeTransverseAt E (fun y : ℝ × M ↦ hY'.flow y.1 y.2) ⊤ (hX₀.flow.unstableSet a)
+      (hX₁.flow.stableSet b) (hX₂.flow.stableSet c) (hX₃.flow.stableSet d) x := by
+  rcases ht.eq_or_lt with ht | ht
+  · obtain ⟨t, v⟩ := x
+    obtain rfl : 0 = t := ht
+    exact (h.isTreeTransverseAt_of_fst_eq_zero hx rfl).of_snd_bot (by simp)
+      (mfderiv_apply_zero_mk_of_forall_eq
+        ((hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) _) (by simp))
+  · exact h.isTreeTransverseAt_of_fst_pos hx ht
 
 end IsMorseSmaleTree
 
