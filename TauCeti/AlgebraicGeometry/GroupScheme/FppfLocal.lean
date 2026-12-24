@@ -22,6 +22,8 @@ This file proves the formal properties of this construction, for an arbitrary su
 
 * `TauCeti.GroupScheme.exists_cover_of_mem`: if `G` satisfies `P`, it does so fppf-locally,
   over the trivial cover.
+* `TauCeti.GroupScheme.prop_of_baseChange_of_comp_eq_id`: `G` satisfies `P` if it does after
+  base change along a morphism with a section.
 * `TauCeti.GroupScheme.exists_cover_of_iso`: holding fppf-locally is invariant under isomorphism.
 * `TauCeti.GroupScheme.exists_cover_baseChange`: holding fppf-locally is stable under base change,
   since an fppf cover pulls back to an fppf cover.
@@ -51,6 +53,14 @@ theorem exists_cover_of_mem {G : Grp (Over S)} (hG : P G) :
       ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G) :=
   ⟨Scheme.Hom.cover (P := (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}))
     (𝟙 S) ⟨inferInstance, inferInstance⟩, fun _ ↦ hbc _ hG⟩
+
+include hiso hbc in
+/-- A predicate holding after base change along a morphism `f : T ⟶ S` with a section `s` holds
+over `S`, since base change along `f` and then along `s` is base change along the identity. -/
+theorem prop_of_baseChange_of_comp_eq_id {T : Scheme.{u}} {f : T ⟶ S} {s : S ⟶ T}
+    (hs : s ≫ f = 𝟙 S) {G : Grp (Over S)} (hG : P ((Over.pullback f).mapGrp.obj G)) : P G :=
+  hiso ((Over.mapGrpPullbackCompOfEq s hs).app G ≪≫
+    (Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app G) (hbc s hG)
 
 include hiso in
 /-- Holding after base change to an fppf cover is invariant under isomorphism. -/
