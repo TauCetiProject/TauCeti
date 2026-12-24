@@ -8,6 +8,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+
 /-!
 # Constructions of colourings
 
@@ -91,5 +93,14 @@ theorem IsNClique.eq_and_mem_of_coloring_induce_compl {w : V} {S : Finset V}
   split_ifs at hxa with hxw
   · exact ⟨hxa.symm, by rwa [← hxw]⟩
   · exact (ha x hxw hx hxa).elim
+
+/-- A colouring by a finite type indexing a clique gives a colouring with as many colours
+as the clique number. -/
+theorem Coloring.colorable_cliqueNum_of_hom {α : Type*} [Finite α] (c : G.Coloring α)
+    (f : completeGraph α →g G) : G.Colorable G.cliqueNum := by
+  have := Fintype.ofFinite α
+  rw [cliqueNum_eq_of_hom_of_hom c f, completeGraph_eq_top, cliqueNum_top,
+    Nat.card_eq_fintype_card]
+  exact c.colorable
 
 end SimpleGraph

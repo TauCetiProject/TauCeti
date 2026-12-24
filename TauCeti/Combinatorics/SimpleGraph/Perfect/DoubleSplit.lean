@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
@@ -186,21 +186,15 @@ public theorem isPerfect_doubleSplitGraph : (doubleSplitGraph ε).IsPerfect := b
   cases isEmpty_or_nonempty (rightIndices S) with
   | inl h => exact (isBipartite_induce_of_no_right ε S h).isPerfect.colorable_cliqueNum
   | inr h =>
-    -- A colouring and a clique indexed by the same type certify optimality.
-    have optimal {α : Type _} (c : ((doubleSplitGraph ε).induce S).Coloring α)
-        (f : completeGraph α →g (doubleSplitGraph ε).induce S) :
-        ((doubleSplitGraph ε).induce S).Colorable ((doubleSplitGraph ε).induce S).cliqueNum := by
-      have := Finite.of_injective f (Hom.injective_of_top_hom f)
-      have := Fintype.ofFinite α
-      rw [cliqueNum_eq_of_hom_of_hom c f, completeGraph_eq_top, cliqueNum_top,
-        Nat.card_eq_fintype_card]
-      exact c.colorable
+    have : Finite (rightIndices S) := Set.finite_coe_iff.mpr <|
+      ((t.finite_toSet.preimage Sum.inr_injective.injOn).image Prod.fst).subset
+        fun j ⟨b, hb⟩ ↦ ⟨(j, b), hb, rfl⟩
     by_cases hm : ∀ i a, inl (i, a) ∈ S →
         ∃ j : rightIndices S, inr (j.val, a ^^ ε i j) ∉ S
     · -- Any transversal of the represented pairs is a clique.
       obtain ⟨c⟩ := exists_coloring_of_missing ε S hm
       choose b hb using fun j : rightIndices S ↦ j.property
-      refine optimal c ⟨fun j ↦ ⟨inr (j.val, b j), hb j⟩, ?_⟩
+      refine c.colorable_cliqueNum_of_hom ⟨fun j ↦ ⟨inr (j.val, b j), hb j⟩, ?_⟩
       intro j k hjk
       exact induce_adj.mpr ((doubleSplitGraph_adj_inr_inr ε).mpr
         (mt Subtype.ext ((top_adj j k).mp hjk)))
@@ -212,7 +206,7 @@ public theorem isPerfect_doubleSplitGraph : (doubleSplitGraph ε).IsPerfect := b
       let f : Option (rightIndices S) → S
         | none => ⟨inl (i, a), hx⟩
         | some j => ⟨inr (j.val, a ^^ ε i j), hfull j⟩
-      refine optimal c ⟨f, ?_⟩
+      refine c.colorable_cliqueNum_of_hom ⟨f, ?_⟩
       rintro (_ | j) (_ | k) hjk <;>
         simp_all [completeGraph_eq_top, f, Subtype.val_inj]
 
