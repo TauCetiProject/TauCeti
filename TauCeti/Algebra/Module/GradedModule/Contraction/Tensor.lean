@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.Contraction
+public import TauCeti.Algebra.Module.GradedModule.Contraction.Basic
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 import TauCeti.Algebra.DirectSum.Supported
 
