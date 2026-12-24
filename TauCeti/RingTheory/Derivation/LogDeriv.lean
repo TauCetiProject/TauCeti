@@ -36,6 +36,8 @@ Over a differential field, the equation `f′ + a f = 0` has a nonzero solution 
 * `Derivation.val_smul_logDeriv`: `u • logDeriv u = D u`.
 * `Derivation.logDeriv_eq_zero_iff`: `logDeriv u = 0` exactly when `D u = 0`.
 * `Derivation.logDeriv_of_add_eq_one`: `logDeriv b = -(b⁻¹ a) • logDeriv a` when `a + b = 1`.
+* `Derivation.map_logDeriv_comm`: if `D₁ (D₂ u) = D₂ (D₁ u)` for a unit `u`, the same holds for
+  the logarithmic derivatives, `D₁ (u⁻¹ D₂ u) = D₂ (u⁻¹ D₁ u)`.
 * `TauCeti.exists_ne_zero_deriv_add_mul_eq_zero_iff`: the rank-one equation `f′ + a f = 0` has
   a nonzero solution exactly when `a` is a logarithmic derivative.
 -/
@@ -81,6 +83,13 @@ theorem logDeriv_of_add_eq_one {a b : Aˣ} (h : (a : A) + b = 1) :
     D.logDeriv (.ofMul b) = -((↑b⁻¹ : A) * a) • D.logDeriv (.ofMul a) := by
   have hb : (b : A) = 1 - a := eq_sub_of_add_eq' h
   simp [smul_smul, mul_assoc, hb, D.map_sub, D.map_one_eq_zero]
+
+/-- If two derivations of `A` commute on a unit `u`, then the derivative along each of the
+logarithmic derivative of `u` along the other is the same: `D₁ (u⁻¹ D₂ u) = D₂ (u⁻¹ D₁ u)`. -/
+theorem map_logDeriv_comm (D₁ D₂ : Derivation R A A) {u : Aˣ} (h : D₁ (D₂ u) = D₂ (D₁ u)) :
+    D₁ (D₂.logDeriv (.ofMul u)) = D₂ (D₁.logDeriv (.ofMul u)) := by
+  simp only [logDeriv_apply, smul_eq_mul, leibniz, leibniz_of_mul_eq_one _ u.inv_mul, h]
+  ring
 
 end CommRing
 
