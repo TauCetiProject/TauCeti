@@ -84,6 +84,9 @@ Theorem 4.1, and is not formalized here.
 
 * `TauCeti.HeegaardTripleRegionSystem.alphaBetaIntersection_apply_alpha` and its two
   counterparts: each intersection number read along its other curve.
+* `TauCeti.HeegaardTripleRegionSystem.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero` and
+  its five counterparts: each intersection number vanishes when either of the two boundaries it
+  pairs is zero.
 * `TauCeti.HeegaardTripleRegionSystem.IsTriangleDomain.alphaGammaGeneratorPointMeasure_sub` and
   its two counterparts: Sarkar's point measure identity along the three edges of a triangle
   domain.
@@ -348,6 +351,18 @@ theorem betaGammaIntersection_apply_beta [Fintype PointBC] (D E : Region → ℤ
     HeegaardRegionSystem.crossingPairing_apply]
   simp only [betaBoundary_apply, neg_div]
 
+/-- The intersection number `∂_α D · ∂_β E` vanishes when `D` has no `α`-boundary. -/
+theorem alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero [Fintype PointAB] {D : Region → ℤ}
+    (h : T.alphaBoundary D = 0) (E : Region → ℤ) : T.alphaBetaIntersection D E = 0 := by
+  rw [alphaBetaIntersection_apply_alpha, h]
+  simp
+
+/-- The intersection number `∂_α D · ∂_β E` vanishes when `E` has no `β`-boundary. -/
+theorem alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero [Fintype PointAB] {E : Region → ℤ}
+    (h : T.betaBoundary E = 0) (D : Region → ℤ) : T.alphaBetaIntersection D E = 0 := by
+  rw [alphaBetaIntersection_apply, h]
+  simp
+
 /-- The intersection number `∂_β D · ∂_γ E` vanishes when `D` has no `β`-boundary. -/
 theorem betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero [Fintype PointBC] {D : Region → ℤ}
     (h : T.betaBoundary D = 0) (E : Region → ℤ) : T.betaGammaIntersection D E = 0 := by
@@ -377,6 +392,18 @@ theorem gammaAlphaIntersection_apply_gamma [Fintype PointAC] (D E : Region → �
       (HeegaardRegionSystem.crossingPairing_eq_neg T.crossing_alphaGamma E D).symm,
     HeegaardRegionSystem.crossingPairing_apply]
   simp only [gammaBoundary_apply, neg_div]
+
+/-- The intersection number `∂_γ D · ∂_α E` vanishes when `D` has no `γ`-boundary. -/
+theorem gammaAlphaIntersection_eq_zero_of_gammaBoundary_eq_zero [Fintype PointAC] {D : Region → ℤ}
+    (h : T.gammaBoundary D = 0) (E : Region → ℤ) : T.gammaAlphaIntersection D E = 0 := by
+  rw [gammaAlphaIntersection_apply_gamma, h]
+  simp
+
+/-- The intersection number `∂_γ D · ∂_α E` vanishes when `E` has no `α`-boundary. -/
+theorem gammaAlphaIntersection_eq_zero_of_alphaBoundary_eq_zero [Fintype PointAC] {E : Region → ℤ}
+    (h : T.alphaBoundary E = 0) (D : Region → ℤ) : T.gammaAlphaIntersection D E = 0 := by
+  rw [gammaAlphaIntersection_apply, h]
+  simp
 
 /-- Sarkar's point measure identity along `α`: pairing the boundary of `∂_α X` with the point
 measures of `Y` gives `∂Y · ∂_α X = -∂_α X · ∂_β Y + ∂_γ Y · ∂_α X`. -/
@@ -615,8 +642,8 @@ theorem IsAlphaBetaDomainBetween.maslovIndex_add (χ : Region → ℤ)
   have hβ := hD.alphaBetaGeneratorPointMeasure_sub E
   have hα := hE.alphaGammaGeneratorPointMeasure_sub D
   -- `D` has no `γ`-boundary, so its intersection numbers with `γ`-parts vanish.
-  have h₁ : T.gammaAlphaIntersection D E = 0 := by
-    rw [gammaAlphaIntersection_apply_gamma, hDγ]; simp
+  have h₁ : T.gammaAlphaIntersection D E = 0 :=
+    T.gammaAlphaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ E
   have h₂ : ∀ X, T.betaGammaIntersection X D = 0 :=
     T.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ
   simp only [maslovIndex_apply, map_add, add_apply, h₂]
@@ -635,9 +662,10 @@ theorem IsBetaGammaDomainBetween.maslovIndex_add (χ : Region → ℤ)
   have hEβ := hE.alphaBetaGeneratorPointMeasure_sub D
   have hEγ := hE.betaGammaGeneratorPointMeasure_sub D
   -- `D` has no `α`-boundary, so its intersection numbers with `α`-parts vanish.
-  have h₁ : ∀ X, T.alphaBetaIntersection D X = 0 := fun X => by
-    rw [alphaBetaIntersection_apply_alpha, hDα]; simp
-  have h₂ : T.gammaAlphaIntersection E D = 0 := by rw [gammaAlphaIntersection_apply, hDα]; simp
+  have h₁ : ∀ X, T.alphaBetaIntersection D X = 0 :=
+    T.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα
+  have h₂ : T.gammaAlphaIntersection E D = 0 :=
+    T.gammaAlphaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα E
   simp only [maslovIndex_apply, map_add, add_apply]
   rw [h₁] at hβ hEβ
   linarith
@@ -654,7 +682,8 @@ theorem IsTriangleDomain.maslovIndex_add (χ : Region → ℤ) (hE : T.IsTriangl
   have hγ := hD.alphaGammaGeneratorPointMeasure_sub E
   have hEα := hE.alphaGammaGeneratorPointMeasure_sub D
   -- `D` has no `β`-boundary, so its intersection numbers with `β`-parts vanish.
-  have h₁ : T.alphaBetaIntersection E D = 0 := by rw [alphaBetaIntersection_apply, hDβ]; simp
+  have h₁ : T.alphaBetaIntersection E D = 0 :=
+    T.alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ E
   have h₂ : ∀ X, T.betaGammaIntersection D X = 0 :=
     T.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ
   simp only [maslovIndex_apply, map_add, add_apply, h₂]
