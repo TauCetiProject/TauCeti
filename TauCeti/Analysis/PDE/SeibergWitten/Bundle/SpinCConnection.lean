@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMul
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Clifford
-public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Basic
-import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
 
 /-!
 # The `Spinᶜ` connection on the half-spinor bundles is Clifford compatible
@@ -48,9 +46,6 @@ of `v` in `P ×_{Spinᶜ(4)} ℝ⁴`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.VectorModel.toVector_fundamentalLinearMap`: `ξ ∈ spinᶜ(4)` acts on the
-  model vectors by the infinitesimal rotation of `V` given by the first component of
-  `e(ξ) ∈ o(4) × u(1)` (`OrthonormalBasis.orthogonalLieAlgebraEnd`).
 * `TauCeti.SpinCStructure.covariantDerivative_cliffordMul_connectionForm`: the `Spinᶜ` connection
   on the half-spinor bundles satisfies the Leibniz rule for Clifford multiplication by the vectors
   of `E` and the metric connection on `E`.
@@ -96,37 +91,6 @@ local notation "rot" =>
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
   {b : OrthonormalBasis (Fin 4) ℝ V}
-
-/-! ### The infinitesimal action of `Spinᶜ(4)` on the model vectors -/
-
-namespace VectorModel
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The infinitesimal action on the model vectors.** An element `ξ` of `spinᶜ(4)` acts on the
-model vectors by the infinitesimal rotation of `V` given by the first component of
-`e(ξ) ∈ o(4) × u(1)` (`CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv`),
-read through the orthonormal basis `b`: the derivative at the identity of the action by the
-rotation part. -/
-theorem toVector_fundamentalLinearMap (ξ : GroupLieAlgebra IC SpinC) (v : VectorModel hQ b) :
-    toVector (fundamentalLinearMap IC SpinC (VectorModel hQ b) ξ v) =
-      b.orthogonalLieAlgebraEnd (realToOrthogonalProdDetGroupLieAlgebraEquiv 4 hpos ξ).1
-        (toVector v) := by
-  let L : VectorModel hQ b →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
-    ((toVector (hQ := hQ) (b := b)).trans b.repr).toContinuousLinearEquiv
-  have hrot : MDifferentiableAt IC IO (rot : SpinC → EuclideanOrthogonal) 1 :=
-    (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange 4
-      hpos).mdifferentiableAt (by simp)
-  have h := MonoidHom.map_fundamentalLinearMap_groupLieAlgebraMap rot hrot L
-    (fun g v ↦ by
-      simp only [L, ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-        LinearIsometryEquiv.trans_apply, repr_toVector_smul, Submonoid.smul_def,
-        ContinuousLinearMap.smul_def]) ξ v
-  rw [fundamentalLinearMap_unitary_apply,
-    groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_apply] at h
-  apply b.repr.injective
-  exact h.trans (b.repr_orthogonalLieAlgebraEnd _ _).symm
-
-end VectorModel
 
 /-! ### Clifford multiplication in the coordinates of the frames -/
 

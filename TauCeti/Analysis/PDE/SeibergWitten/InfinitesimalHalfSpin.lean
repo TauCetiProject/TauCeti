@@ -9,9 +9,10 @@ public import TauCeti.Analysis.PDE.SeibergWitten.CliffordRestriction
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Orthogonal
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
+public import TauCeti.Topology.VectorBundle.SpinStructure.Vector
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMul
 import TauCeti.Analysis.PDE.SeibergWitten.QuadraticTwoForm
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Contraction
 import TauCeti.LinearAlgebra.Eigenspace.Involution
@@ -53,6 +54,9 @@ differential is the second component of `e` and so vanishes on `e⁻¹(ξ, 0)`. 
 
 ## Main results
 
+* `TauCeti.SpinCStructure.VectorModel.toVector_fundamentalLinearMap`: `ξ ∈ spinᶜ(4)` acts on the
+  model vectors by the infinitesimal rotation of `V` given by the first component of
+  `e(ξ) ∈ o(4) × u(1)` (`OrthonormalBasis.orthogonalLieAlgebraEnd`).
 * `Orientation.HalfSpinModel.fundamentalLinearMap_cliffordMul`: the infinitesimal Clifford
   equivariance of the model half-spinors.
 * `Orientation.HalfSpinModel.`
@@ -88,6 +92,12 @@ local notation "EuclideanOrthogonal" =>
   unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
 local notation "eO" => realToOrthogonalProdDetGroupLieAlgebraEquiv 4 hpos
 
+/-- The rotation part `π : Spinᶜ(4) → SO(4) ⊆ O(4)`, through which `Spinᶜ(4)` acts on the model
+vectors. -/
+local notation "rot" =>
+  ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.comp
+    (realCliffordSpecialOrthogonalToOrthogonal 4) (realToSpecialOrthogonalRange 4 hpos))
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
   {b : OrthonormalBasis (Fin 4) ℝ V}
@@ -98,6 +108,31 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 /-- The positive half-spinors, as the `1`-eigenspace of the chirality operator on which the model
 half-spinors `S⁺` are built. -/
 local notation "SPos" => Module.End.eigenspace (ρ (chirality Q o)) 1
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- **The infinitesimal action on the model vectors.** An element `ξ` of `spinᶜ(4)` acts on the
+model vectors by the infinitesimal rotation of `V` given by the first component of
+`e(ξ) ∈ o(4) × u(1)` (`CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv`),
+read through the orthonormal basis `b`: the derivative at the identity of the action by the
+rotation part. -/
+theorem _root_.TauCeti.SpinCStructure.VectorModel.toVector_fundamentalLinearMap
+    (ξ : GroupLieAlgebra IC SpinC) (v : VectorModel hQ b) :
+    VectorModel.toVector (fundamentalLinearMap IC SpinC (VectorModel hQ b) ξ v) =
+      b.orthogonalLieAlgebraEnd (eO ξ).1 (VectorModel.toVector v) := by
+  let L : VectorModel hQ b →L[ℝ] E4 :=
+    ((VectorModel.toVector (hQ := hQ) (b := b)).trans b.repr).toContinuousLinearEquiv
+  have hrot : MDifferentiableAt IC IO (rot : SpinC → EuclideanOrthogonal) 1 :=
+    (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange 4
+      hpos).mdifferentiableAt (by simp)
+  have h := MonoidHom.map_fundamentalLinearMap_groupLieAlgebraMap rot hrot L
+    (fun g v ↦ by
+      simp only [L, ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+        LinearIsometryEquiv.trans_apply, VectorModel.repr_toVector_smul, Submonoid.smul_def,
+        ContinuousLinearMap.smul_def]) ξ v
+  rw [fundamentalLinearMap_unitary_apply,
+    groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_apply] at h
+  apply b.repr.injective
+  exact h.trans (b.repr_orthogonalLieAlgebraEnd _ _).symm
 
 /-- **The infinitesimal Clifford equivariance of the model half-spinors.** An element `ξ` of
 `spinᶜ(4)` acts on Clifford products by the Leibniz rule
