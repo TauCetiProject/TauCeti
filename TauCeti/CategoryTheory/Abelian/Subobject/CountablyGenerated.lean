@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.Order.ModularLattice.CountablyGenerated
 
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
-import TauCeti.CategoryTheory.Subobject.Limits
+import TauCeti.CategoryTheory.Abelian.Subobject.Retract
 import TauCeti.Order.SupIndep
 
 /-!
@@ -47,27 +47,8 @@ universe w v u
 
 namespace TauCeti
 
-variable {D : Type u} [Category.{v} D]
-
-/-- The image of the section of a retract and the kernel of its retraction are complementary
-subobjects. -/
-theorem _root_.CategoryTheory.Retract.isCompl_mk_kernelSubobject [Abelian D] {X P : D}
-    (h : Retract P X) : IsCompl (Subobject.mk h.i) (kernelSubobject h.r) := by
-  have : Mono (h.i ≫ h.r) := by rw [h.retract]; infer_instance
-  refine ⟨Subobject.disjoint_mk_kernelSubobject h.i h.r, codisjoint_iff.2 (top_le_iff.1 ?_)⟩
-  -- The identity is `h.r ≫ h.i + (𝟙 X - h.r ≫ h.i)`, a sum of maps factoring through each side.
-  set S := Subobject.mk h.i ⊔ kernelSubobject h.r
-  have hS : S.Factors (𝟙 X) := by
-    rw [← add_sub_cancel (h.r ≫ h.i) (𝟙 X)]
-    refine Subobject.factors_add _ _ (Subobject.factors_of_le _ le_sup_left
-      (Subobject.factors_of_factors_right h.r (Subobject.mk_factors_self h.i)))
-      (Subobject.factors_of_le _ le_sup_right (kernelSubobject_factors h.r _ ?_))
-    simp [Preadditive.sub_comp]
-  rw [← (Subobject.isIso_iff_mk_eq_top (𝟙 X)).1 inferInstance]
-  exact Subobject.mk_le_of_comm (S.factorThru (𝟙 X) hS) (S.factorThru_arrow _ hS)
-
-variable [Abelian D] [LocallySmall.{w} D] [WellPowered.{w} D] [HasWidePullbacks.{w} D]
-  [HasCoproducts.{w} D]
+variable {D : Type u} [Category.{v} D] [Abelian D] [LocallySmall.{w} D] [WellPowered.{w} D]
+  [HasWidePullbacks.{w} D] [HasCoproducts.{w} D]
 
 /-- **Kaplansky's theorem** in abelian categories. Let `X` be an object whose subobjects form a
 compactly generated lattice, and suppose that `⊤ : Subobject X` is the supremum of an independent

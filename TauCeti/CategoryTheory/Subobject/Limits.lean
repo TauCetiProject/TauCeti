@@ -164,14 +164,12 @@ theorem isLUB_imageSubobject_cofan {A : C} {ι : Type*} {B : ι → C} {c : Cofa
 /-- If the coproduct inclusions are monomorphisms, their images have least upper bound `⊤`. -/
 theorem isLUB_range_mk_sigma_ι {ι : Type*} (B : ι → C) [HasCoproduct B]
     [∀ i, Mono (Sigma.ι B i)] : IsLUB (Set.range fun i ↦ Subobject.mk (Sigma.ι B i)) ⊤ := by
-  have (i : ι) : Mono (Cofan.inj (colimit.cocone (Discrete.functor B)) i) :=
-    inferInstanceAs (Mono (Sigma.ι B i))
-  have h := isLUB_imageSubobject_cofan (A := ∐ B) (colimit.isColimit (Discrete.functor B)) (𝟙 _)
-  convert h using 1
-  · exact congrArg Set.range (funext fun i ↦ ((imageSubobject_congr
-      (Category.comp_id (Sigma.ι B i))).trans (imageSubobject_mono _)).symm)
-  · exact ((imageSubobject_mono (𝟙 (∐ B))).trans
-      ((Subobject.isIso_iff_mk_eq_top _).1 inferInstance)).symm
+  have (i : ι) : Mono ((Cofan.mk (∐ B) (Sigma.ι B)).inj i) := by
+    rw [cofan_mk_inj]
+    infer_instance
+  have h := isLUB_imageSubobject_cofan (A := ∐ B) (coproductIsCoproduct B) (𝟙 _)
+  simp only [Cofan.mk_pt, cofan_mk_inj, Category.comp_id, imageSubobject_mono] at h
+  rwa [top_eq_id]
 
 /-- The image subobject of `∐ᵢ (S i : C) ⟶ A` is the least upper bound of `S : ι → Subobject A`. -/
 theorem isLUB_imageSubobject_sigmaDesc {A : C} {ι : Type*} (S : ι → Subobject A)
