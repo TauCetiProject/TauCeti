@@ -155,8 +155,8 @@ theorem exists_mem_ker_rayClassToClassGroup_forall_classMap_eq {ι : Type*} [Fin
   refine ⟨residueRayClass 𝔫 v, ?_, fun i ↦ ?_⟩
   · rw [← range_residueSignRayClass]
     exact ⟨(v, 1), (residueRayClass_apply 𝔫 v).symm⟩
-  · rw [← hu i, residueRayClass_apply, classMap_residueSignRayClass, residueRayClass_apply]
-    refine congrArg (residueSignRayClass (𝔮 i)) (Prod.ext (Units.ext ?_) rfl)
+  · rw [← hu i, classMap_residueRayClass]
+    refine congrArg (residueRayClass (𝔮 i)) (Units.ext ?_)
     rw [coe_finiteUnitsMap, ← hv i, Units.coe_map, RingHom.toMonoidHom_eq_coe,
       MonoidHom.coe_ofClass]
 
