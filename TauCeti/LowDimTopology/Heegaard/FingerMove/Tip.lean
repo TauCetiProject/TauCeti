@@ -96,6 +96,9 @@ the hat differential joins them with coefficient one in that direction and zero 
   the domains between new generators.
 * `TauCeti.HeegaardRegionSystem.apply_inr_zero_eq_of_isDomainBetween_fingerMove`: the
   multiplicity of a domain on the piece cut off from the region of the finger.
+* `hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators`, in the namespace
+  `TauCeti.HeegaardRegionSystem`: when the finger leaves into a region containing a basepoint, no
+  domain is counted from a generator using the second new point to an old generator.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatDomains_fingerMoveTipGenerator_one_zero`,
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_one_zero`
   and their counterparts `…_zero_one`: the hat differential joins the two generators of a pair
@@ -596,6 +599,26 @@ theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_zero_one
     (H.fingerMove hP).hatCoefficient χ' (H.fingerMoveTipGenerator hP y hy 0)
       (H.fingerMoveTipGenerator hP y hy 1) = 0 :=
   hatCoefficient_eq_zero_of_hatDomains_eq_empty (hW.hatDomains_fingerMoveTipGenerator_zero_one χ')
+
+/-- **No domain is counted from a generator using the second new point to an old generator** when
+the finger leaves into a region containing a basepoint: by
+`TauCeti.HeegaardRegionSystem.apply_inr_zero_eq_of_isDomainBetween_fingerMove`, the multiplicity of
+such a domain on the piece cut off from that region would be `-1`. -/
+theorem hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators
+    (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint) (χ' : Region ⊕ Fin 2 → ℤ)
+    {g : (H.fingerMove hP).Generator} (hg : g ∈ H.fingerMoveTipGenerators hP 1)
+    (x : H.Generator) :
+    (H.fingerMove hP).hatDomains χ' g (H.fingerMoveGenerator hP x) = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
+  obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨z, hz'⟩ := hR
+  have hDR : D (Sum.inl (H.alphaLeft P.alphaStart)) = 0 := by simpa [← hz'] using hz z
+  have hcut := apply_inr_zero_eq_of_isDomainBetween_fingerMove hD
+  rw [← fingerMoveTipGenerator_eq_self hg, hDR, Fin.sum_univ_two,
+    generatorChain_fingerMoveTipGenerator_inr, generatorChain_fingerMoveTipGenerator_inr] at hcut
+  have h0 := hD0 (Sum.inr 0)
+  simp at hcut h0
+  omega
 
 end Tip
 

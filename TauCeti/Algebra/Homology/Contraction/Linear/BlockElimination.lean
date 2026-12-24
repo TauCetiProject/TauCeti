@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Span.Basic
 public import TauCeti.Algebra.Homology.Contraction.Linear.Basic
 import Mathlib.Tactic.Abel
 import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.LinearAlgebra.Finsupp.LMapDomain
 import TauCeti.LinearAlgebra.Finsupp.Unitriangular
 
 /-!
@@ -162,24 +163,14 @@ theorem blockElimination_single_apply (i j : ((K ∪ L)ᶜ : Set ι)) (a : R) :
 
 section NoReturn
 
-/-- If `d` has no coefficient from the generators in `K` to the generator `j`, then `j` has
-coefficient zero in the boundary of every chain on `K`. -/
-private theorem apply_mapDomain_eq_zero {j : ι}
-    (h : ∀ k ∈ K, d (Finsupp.single k 1) j = 0) (w : K →₀ R) : d (w.mapDomain (↑)) j = 0 := by
-  induction w using Finsupp.induction_linear with
-  | zero => simp
-  | add v w hv hw => rw [mapDomain_add, map_add, add_apply, hv, hw, add_zero]
-  | single k a =>
-    rw [mapDomain_single, ← smul_single_one, map_smul, smul_apply, h k k.property,
-      smul_zero]
-
 /-- **The correction term vanishes when `d` has no coefficients from `K` to the generators outside
 `K ∪ L`**: the reduced differential is then the block of `d` at the remaining generators. -/
 theorem blockElimination_apply_of_forall_eq_zero
     (h : ∀ k ∈ K, ∀ j ∈ (K ∪ L)ᶜ, d (Finsupp.single k 1) j = 0)
     (w : ((K ∪ L)ᶜ : Set ι) →₀ R) (j : ((K ∪ L)ᶜ : Set ι)) :
     blockElimination hZ w j = d (w.mapDomain (↑)) j := by
-  rw [blockElimination_apply, apply_mapDomain_eq_zero fun k hk ↦ h k hk j j.property, sub_zero]
+  rw [blockElimination_apply, d.apply_mapDomain_subtype_eq_zero fun k hk ↦ h k hk j j.property,
+    sub_zero]
 
 end NoReturn
 
@@ -314,7 +305,7 @@ theorem blockEliminationContraction_proj_apply_of_forall_eq_zero
       z.subtypeDomain (· ∈ ((K ∪ L)ᶜ : Set ι)) := by
   ext j
   rw [blockEliminationContraction_proj_apply, sub_apply, sub_eq_self, subtypeDomain_apply]
-  exact apply_mapDomain_eq_zero (fun k hk ↦ h k hk j j.property) _
+  exact d.apply_mapDomain_subtype_eq_zero (fun k hk ↦ h k hk j j.property) _
 
 include hd hKL in
 /-- The reduced differential of block Gaussian elimination squares to zero. -/

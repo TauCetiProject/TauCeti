@@ -37,17 +37,19 @@ piece is its multiplicity on `R` plus the number of new points used by its final
 the number of those used by its initial generator
 (`TauCeti.HeegaardRegionSystem.apply_inr_zero_eq_of_isDomainBetween_fingerMove`). When `R` contains
 a basepoint, a domain avoiding the basepoints from a new generator to an old one therefore has
-multiplicity `-1` there, so it is not counted. Hence the cancellation does not correct the
-coefficients between old generators, which are the images of the old ones
+multiplicity `-1` there, so it is not counted
+(`HeegaardRegionSystem.hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators`).
+Hence the cancellation does not correct the coefficients between old generators, which are the
+images of the old ones
 (`TauCeti.HeegaardRegionSystem.twistedHatCoefficient_fingerMove_of_mem_range_basepoint`), and the
 twisted homologies of the two diagrams are isomorphic, semilinearly along the identification of the
 group rings of their periodic domains
-(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.twistedHomologyEquivFingerMove`).
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTwistedHomologyEquiv`).
 
 The same holds for the finger move across a `β`-arc having the finger on its left
 (`TauCeti.HeegaardRegionSystem.leftFingerMove`), whose generators and counted domains are those of
 the finger move of the diagram with the `β`-curves reversed
-(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.twistedHomologyEquivLeftFingerMove`).
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.leftFingerMoveTwistedHomologyEquiv`).
 
 The reference domains of the new diagram are assumed to extend those of the old one, as those of
 `TauCeti.HeegaardRegionSystem.DomainTransport.referenceDomains` do. Any other choice gives an
@@ -57,8 +59,8 @@ formed, and the same for the original diagram is then a consequence.
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.twistedHomologyEquivFingerMove` and
-  `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.twistedHomologyEquivLeftFingerMove`: the
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTwistedHomologyEquiv` and
+  `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.leftFingerMoveTwistedHomologyEquiv`: the
   isomorphisms of twisted homologies for the two finger moves.
 
 ## Main results
@@ -105,25 +107,6 @@ section Right
 
 variable (hP : H.IsFingerPath P) {r' : (H.fingerMove hP).ReferenceDomains}
 
-variable {hP} in
-/-- When the finger leaves into a region containing a basepoint, no domain is counted from a
-generator using the second new point to an old generator: its multiplicity on the piece cut off from
-that region would be `-1`. -/
-private theorem hatDomains_tip_old_eq_empty
-    (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint) (χ' : Region ⊕ Fin 2 → ℤ)
-    {g : (H.fingerMove hP).Generator} (hg : g ∈ H.fingerMoveTipGenerators hP 1) (y : H.Generator) :
-    (H.fingerMove hP).hatDomains χ' g (H.fingerMoveGenerator hP y) = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
-  obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨z, hz'⟩ := hR
-  have hDR : D (Sum.inl (H.alphaLeft P.alphaStart)) = 0 := by simpa [← hz'] using hz z
-  have hcut := apply_inr_zero_eq_of_isDomainBetween_fingerMove hD
-  rw [← fingerMoveTipGenerator_eq_self hg, hDR, Fin.sum_univ_two,
-    generatorChain_fingerMoveTipGenerator_inr, generatorChain_fingerMoveTipGenerator_inr] at hcut
-  have h0 := hD0 (Sum.inr 0)
-  simp at hcut h0
-  omega
-
 /-- **The pairs of new generators can be cancelled in the twisted hat complex.** When the original
 diagram is weakly admissible, the block of the twisted hat differential of the diagram after a
 finger move, from the chains on the generators using the second new point to the coefficients on
@@ -153,7 +136,7 @@ theorem WeaklyAdmissible.isTwistedCancellation_fingerMove (hW : H.WeaklyAdmissib
   coefficient_eq_zero hg y := by
     rw [fingerMoveDomainTransport_generator]
     exact twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty
-      (hatDomains_tip_old_eq_empty hR _ hg y)
+      (hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators hR _ hg y)
   coefficient_generator x y := by
     rw [fingerMoveDomainTransport_generator]
     exact twistedHatCoefficient_fingerMove_of_mem_range_basepoint hP hr e hR x y
@@ -169,7 +152,7 @@ original diagram is weakly admissible, the region into which the finger leaves t
 contains a basepoint, and the twisted hat differential of the new diagram squares to zero, the
 twisted homologies of the two diagrams are isomorphic, semilinearly along the identification of the
 group rings of their periodic domains. -/
-noncomputable def WeaklyAdmissible.twistedHomologyEquivFingerMove :
+noncomputable def WeaklyAdmissible.fingerMoveTwistedHomologyEquiv :
     (H.twistedHatDifferential r χ).homology
         ((hW.isTwistedCancellation_fingerMove hP hr χ e hR).comp_self_eq_zero hd') ≃ₛₗ[
       ((H.fingerMoveDomainTransport hP).twistedRingEquiv
@@ -182,12 +165,12 @@ noncomputable def WeaklyAdmissible.twistedHomologyEquivFingerMove :
 /-- The isomorphism of twisted homologies sends the class of a cycle `c` of the original diagram to
 the class of any cycle `z` of the new diagram whose coefficient at each old generator is the image
 of that of `c`. -/
-theorem WeaklyAdmissible.twistedHomologyEquivFingerMove_mk_eq_mk
+theorem WeaklyAdmissible.fingerMoveTwistedHomologyEquiv_mk_eq_mk
     {c : LinearMap.ker (H.twistedHatDifferential r χ)}
     {z : LinearMap.ker ((H.fingerMove hP).twistedHatDifferential r' (H.fingerMoveEuler P χ e))}
     (hcz : ∀ x, (z : (H.fingerMove hP).Generator →₀ _) (H.fingerMoveGenerator hP x) =
       (H.fingerMoveDomainTransport hP).twistedRingHom ((c : H.Generator →₀ _) x)) :
-    hW.twistedHomologyEquivFingerMove hP hr χ e hR hd' (Submodule.Quotient.mk c) =
+    hW.fingerMoveTwistedHomologyEquiv hP hr χ e hR hd' (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk z :=
   (hW.isTwistedCancellation_fingerMove hP hr χ e hR).twistedHomologyEquiv_mk_eq_mk hd'
     (by simpa only [fingerMoveDomainTransport_generator] using hcz)
@@ -219,16 +202,20 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_twisted_leftFingerMove
   refine bijective_blockEliminationPivot_twistedHatDifferential
     (((φ 1).symm.trans (H.reverseBeta.fingerMoveTipEquiv hP 1 0)).trans (φ 0))
     (s := (φ 1).symm ⁻¹'o s) (fun k => ?_) (fun k k' hkk' h => ?_)
+  -- The domains counted between images of generators are those of the reversed diagram.
   · obtain ⟨g, rfl⟩ := (φ 1).surjective k
     refine ⟨Pi.single (Sum.inr 1) 1, ?_⟩
-    have := hW'.hatDomains_fingerMoveTipEquiv χ e g
-    rw [fingerMoveEuler_reverseBeta] at this
-    simpa [φ, -coe_fingerMoveTipEquiv_apply] using this
+    rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.image_apply_coe,
+      Equiv.image_apply_coe, hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv,
+      ← fingerMoveEuler_reverseBeta]
+    exact hW'.hatDomains_fingerMoveTipEquiv χ e g
   · obtain ⟨g, rfl⟩ := (φ 1).surjective k
     obtain ⟨g', rfl⟩ := (φ 1).surjective k'
-    have := hs (H.fingerMoveEuler P χ e) g g' (fun h => hkk' (by rw [h]))
-    simpa [φ, Order.Preimage, -coe_fingerMoveTipEquiv_apply] using
-      this (by simpa [φ, -coe_fingerMoveTipEquiv_apply] using h)
+    rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.image_apply_coe,
+      Equiv.image_apply_coe, hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv] at h
+    change s ((φ 1).symm (φ 1 g)) ((φ 1).symm (φ 1 g'))
+    rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+    exact hs _ g g' (fun h => hkk' (by rw [h])) h
 
 /-- **Cancelling the new generators of a finger move across a `β`-arc having the finger on its left,
 out of a basepoint region, leaves the twisted hat complex of the original diagram.** -/
@@ -256,7 +243,8 @@ theorem WeaklyAdmissible.isTwistedCancellation_leftFingerMove (hW : H.WeaklyAdmi
       ← leftFingerMoveGeneratorEquiv_fingerMoveGenerator]
     refine twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty ?_
     exact (hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv hP _ g _).trans
-      (hatDomains_tip_old_eq_empty (H := H.reverseBeta) (by simpa using hR) _ hg _)
+      (hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators (H := H.reverseBeta)
+        (by simpa using hR) _ hg _)
   coefficient_generator x y := by
     rw [leftFingerMoveDomainTransport_generator]
     exact twistedHatCoefficient_leftFingerMove_of_mem_range_basepoint hP hr e hR x y
@@ -270,8 +258,8 @@ variable (hW : H.WeaklyAdmissible)
 
 /-- **A finger move across a `β`-arc having the finger on its left, out of a basepoint region, does
 not change the twisted homology.** The hypotheses are those of
-`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.twistedHomologyEquivFingerMove`. -/
-noncomputable def WeaklyAdmissible.twistedHomologyEquivLeftFingerMove :
+`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTwistedHomologyEquiv`. -/
+noncomputable def WeaklyAdmissible.leftFingerMoveTwistedHomologyEquiv :
     (H.twistedHatDifferential r χ).homology
         ((hW.isTwistedCancellation_leftFingerMove hP hr χ e hR).comp_self_eq_zero hd') ≃ₛₗ[
       ((H.leftFingerMoveDomainTransport hP).twistedRingEquiv
@@ -284,12 +272,12 @@ noncomputable def WeaklyAdmissible.twistedHomologyEquivLeftFingerMove :
 /-- The isomorphism of twisted homologies sends the class of a cycle `c` of the original diagram to
 the class of any cycle `z` of the new diagram whose coefficient at each old generator is the image
 of that of `c`. -/
-theorem WeaklyAdmissible.twistedHomologyEquivLeftFingerMove_mk_eq_mk
+theorem WeaklyAdmissible.leftFingerMoveTwistedHomologyEquiv_mk_eq_mk
     {c : LinearMap.ker (H.twistedHatDifferential r χ)}
     {z : LinearMap.ker ((H.leftFingerMove hP).twistedHatDifferential r' (H.fingerMoveEuler P χ e))}
     (hcz : ∀ x, (z : (H.leftFingerMove hP).Generator →₀ _) (H.leftFingerMoveGenerator hP x) =
       (H.leftFingerMoveDomainTransport hP).twistedRingHom ((c : H.Generator →₀ _) x)) :
-    hW.twistedHomologyEquivLeftFingerMove hP hr χ e hR hd' (Submodule.Quotient.mk c) =
+    hW.leftFingerMoveTwistedHomologyEquiv hP hr χ e hR hd' (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk z :=
   (hW.isTwistedCancellation_leftFingerMove hP hr χ e hR).twistedHomologyEquiv_mk_eq_mk hd'
     (by simpa only [leftFingerMoveDomainTransport_generator] using hcz)

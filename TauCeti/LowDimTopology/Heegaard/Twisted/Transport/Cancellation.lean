@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.Contraction.Linear.BlockElimination
 public import TauCeti.Algebra.Homology.Contraction.Linear.Homology.Equiv
 public import TauCeti.LowDimTopology.Heegaard.Twisted.Transport
-import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!
 # Cancelling the new generators in the twisted hat complex after a move
@@ -45,8 +44,6 @@ coefficients at the old generators are the images of those of `c`
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.DomainTransport.twistedRingEquiv`: the identification of the group
-  rings of the periodic domains.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.IsTwistedCancellation`: the new generators cancel
   in the twisted hat complex, without correcting the coefficients between old generators.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.IsTwistedCancellation.twistedHomologyEquiv`: the
@@ -94,14 +91,6 @@ section Pivot
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {r : H.ReferenceDomains}
   {χ : Region → ℤ}
 
-/-- When exactly one domain is counted between two generators, the twisted coefficient between
-them, a monomial, is a unit of the group ring. -/
-theorem isUnit_twistedHatCoefficient_of_hatDomains_eq_singleton {x y : H.Generator}
-    {D : Region → ℤ} (h : H.hatDomains χ x y = {D}) :
-    IsUnit (H.twistedHatCoefficient r χ x y) := by
-  rw [twistedHatCoefficient_of_hatDomains_eq_singleton h]
-  exact isUnit_single (Group.isUnit _) isUnit_one
-
 /-- **A unitriangular block of the twisted hat differential is bijective.** Let `K` and `L` be sets
 of generators in bijection by `J`, and `s` a strict order on `K`. If exactly one domain is counted
 from `k` to `J k` for every `k`, and domains are counted from `k` to `J k'` with `k ≠ k'` only if
@@ -126,50 +115,6 @@ end Pivot
 namespace DomainTransport
 
 variable (T : H.DomainTransport H')
-
-section Ring
-
-/-- When every periodic domain of the new diagram is the transport of one of the old diagram, the
-transport identifies the group rings of the periodic domains, sending each monomial `t^P` to
-`t^{T(P)}`. -/
-noncomputable def twistedRingEquiv (hT : Surjective T.periodicDomainsHom) :
-    MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) ≃+*
-      MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) :=
-  RingEquiv.ofBijective T.twistedRingHom (T.twistedRingHom_bijective hT)
-
-variable {T} (hT : Surjective T.periodicDomainsHom)
-
-/-- The identification of the group rings is the map induced by the transport. -/
-@[simp]
-theorem twistedRingEquiv_apply (a : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
-    T.twistedRingEquiv hT a = T.twistedRingHom a :=
-  (rfl)
-
-/-- The identification of the group rings and its inverse form a pair of inverse ring maps, so that
-the twisted complexes can be compared by semilinear equivalences along it. -/
-instance :
-    RingHomInvPair
-      (T.twistedRingEquiv hT :
-        MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) →+*
-          MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains))
-      ((T.twistedRingEquiv hT).symm :
-        MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) →+*
-          MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :=
-  .of_ringEquiv _
-
-/-- The inverse of the identification of the group rings and the identification form a pair of
-inverse ring maps. -/
-instance :
-    RingHomInvPair
-      ((T.twistedRingEquiv hT).symm :
-        MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) →+*
-          MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
-      (T.twistedRingEquiv hT :
-        MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) →+*
-          MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains)) :=
-  .of_ringEquiv_symm _
-
-end Ring
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Point']
   [DecidableEq Region'] [Fintype Region']
