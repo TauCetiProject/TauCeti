@@ -152,26 +152,41 @@ noncomputable def ofIsLimit : LooseProduct m n where
     exact eq_of_heq (congr_arg_heq LooseArrow.Hom.cell
       (e.trans (liftOver π ρ H α β hf hg hf' hg').property.symm))
 
-/-- The recovered pairing has the cell of the categorical lift, with the supplied frames. -/
+@[simp]
+theorem ofIsLimit_loose : (ofIsLimit π ρ H).loose = p := (rfl)
+
+/-- Bundling the recovered pairing with its supplied frames gives the categorical lift
+after identifying the recovered loose arrow with the original vertex. -/
 theorem ofIsLimit_lift {c d : D} {q : Loose c d} {h : c ⟶ a ⨯ a'} {k : d ⟶ b ⨯ b'}
+    {f : c ⟶ a} {g : d ⟶ b} {f' : c ⟶ a'} {g' : d ⟶ b'}
+    (α : Cell q m f g) (β : Cell q n f' g')
+    (hf : h ≫ prod.fst = f) (hg : k ≫ prod.fst = g)
+    (hf' : h ≫ prod.snd = f') (hg' : k ≫ prod.snd = g') :
+    (⟨h, k, cast (congrArg (fun r => Cell q r h k) (ofIsLimit_loose π ρ H))
+      ((ofIsLimit π ρ H).lift α β hf hg hf' hg')⟩ :
+        (⟨c, d, q⟩ : LooseArrow D) ⟶ ⟨_, _, p⟩) =
+      BinaryFan.IsLimit.lift H ⟨_, _, α⟩ ⟨_, _, β⟩ :=
+  (liftOver π ρ H α β hf hg hf' hg').property
+
+/-- The recovered pairing has the cell of the categorical lift, with the supplied frames. -/
+theorem ofIsLimit_lift_heq {c d : D} {q : Loose c d} {h : c ⟶ a ⨯ a'} {k : d ⟶ b ⨯ b'}
     {f : c ⟶ a} {g : d ⟶ b} {f' : c ⟶ a'} {g' : d ⟶ b'}
     (α : Cell q m f g) (β : Cell q n f' g')
     (hf : h ≫ prod.fst = f) (hg : k ≫ prod.fst = g)
     (hf' : h ≫ prod.snd = f') (hg' : k ≫ prod.snd = g') :
     (ofIsLimit π ρ H).lift α β hf hg hf' hg' ≍
       (BinaryFan.IsLimit.lift (W := (⟨c, d, q⟩ : LooseArrow D)) H ⟨_, _, α⟩ ⟨_, _, β⟩).cell :=
-  congr_arg_heq LooseArrow.Hom.cell (liftOver π ρ H α β hf hg hf' hg').property
+  (cast_heq (congrArg (fun r => Cell q r h k) (ofIsLimit_loose π ρ H)) _).symm.trans
+    (congr_arg_heq LooseArrow.Hom.cell
+      (ofIsLimit_lift π ρ H α β hf hg hf' hg'))
 
-@[simp]
-theorem ofIsLimit_loose : (ofIsLimit π ρ H).loose = p := (rfl)
+theorem ofIsLimit_fst_heq : (ofIsLimit π ρ H).fst ≍ π := (HEq.rfl)
 
-theorem ofIsLimit_fst : (ofIsLimit π ρ H).fst ≍ π := (HEq.rfl)
-
-theorem ofIsLimit_snd : (ofIsLimit π ρ H).snd ≍ ρ := (HEq.rfl)
+theorem ofIsLimit_snd_heq : (ofIsLimit π ρ H).snd ≍ ρ := (HEq.rfl)
 
 @[simp]
 theorem ofIsLimit_isLimit (P : LooseProduct m n) : ofIsLimit P.fst P.snd P.isLimit = P :=
-  LooseProduct.ext (ofIsLimit_loose ..) (ofIsLimit_fst ..) (ofIsLimit_snd ..)
+  LooseProduct.ext (ofIsLimit_loose ..) (ofIsLimit_fst_heq ..) (ofIsLimit_snd_heq ..)
 
 end LooseProduct
 
@@ -201,7 +216,7 @@ def _root_.CategoryTheory.Limits.IsTerminal.localTerminalOfLooseArrow {p : Loose
     exact (LooseArrow.cell_cast_eq_of_eq e).symm
 
 /-- The local lift is the cell of the terminal morphism with its frames transported. -/
-theorem _root_.CategoryTheory.Limits.IsTerminal.localTerminalOfLooseArrow_lift
+theorem _root_.CategoryTheory.Limits.IsTerminal.localTerminalOfLooseArrow_lift_heq
     {p : Loose a b}
     (H : IsTerminal (⟨a, b, p⟩ : LooseArrow D)) {c d : D} (q : Loose c d)
     (f : c ⟶ a) (g : d ⟶ b) :
