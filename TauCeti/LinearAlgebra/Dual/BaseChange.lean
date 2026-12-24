@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -69,6 +70,9 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   separate vectors when the original module is projective.
 * `TauCeti.Module.Dual.forall_baseChange_apply_mem_iff`: when the original module is projective,
   `z ∈ I • (A ⊗[R] M)` exactly when every base-changed functional takes a value in `I` at `z`.
+* `TensorProduct.eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero`: when `A ⊗[R] M` is
+  projective over `A`, for instance over a field `A`, the `A`-linear extensions of a spanning
+  family of semilinear maps `M → A` separate the points of `A ⊗[R] M`.
 * `TauCeti.Module.Dual.ext_baseChangeEvaluation_one_tmul`: when `A` is projective over `R`,
   elements of `A ⊗[R] Module.Dual R M` are determined by their `baseChangeEvaluation` values
   on `1 ⊗ₜ m`.
@@ -573,3 +577,34 @@ theorem toDualBaseChange_tmul_tmul [Module.Free R V] [Module.Finite R V] (a : A)
   rw [TensorProduct.tmul_eq_smul_one_tmul b, map_smul, h, smul_eq_mul, mul_left_comm, mul_assoc]
 
 end IsBaseChange
+
+namespace TensorProduct
+
+/-- If `A ⊗[R] T` is projective over `A` (for instance, if `A` is a field), the `A`-linear
+extensions of a family `b` of semilinear maps `T →ₛₗ[algebraMap R A] A` that spans all of them
+separate the points of `A ⊗[R] T`. -/
+theorem eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero {R A T ι : Type*}
+    [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid T] [Module R T]
+    [Module.Projective A (A ⊗[R] T)]
+    {b : ι → (T →ₛₗ[algebraMap R A] A)} (hb : ⊤ ≤ Submodule.span A (Set.range b))
+    {y : A ⊗[R] T} (h : ∀ i, (b i).liftBaseChangeSemilinear (σ := RingHom.id A) y = 0) :
+    y = 0 := by
+  refine (Module.forall_dual_apply_eq_zero_iff A y).mp fun φ ↦ ?_
+  -- `φ` is the extension of its restriction `m ↦ φ (1 ⊗ m)`, which lies in the span of `b`.
+  let φ₀ : T →ₛₗ[algebraMap R A] A := φ.comp (mkSemilinear R A)
+  have hφ : φ = φ₀.liftBaseChangeSemilinear (σ := RingHom.id A) :=
+    LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp [φ₀]
+  rw [hφ]
+  refine Submodule.span_induction
+    (p := fun f _ ↦ f.liftBaseChangeSemilinear (σ := RingHom.id A) y = 0) ?_ (by simp)
+    (fun f g _ _ hf hg ↦ by
+      rw [LinearMap.liftBaseChangeSemilinear_add (σ := RingHom.id A) f g, LinearMap.add_apply, hf,
+        hg, add_zero])
+    (fun c f _ hf ↦ by
+      rw [LinearMap.liftBaseChangeSemilinear_smul (σ := RingHom.id A) c f, LinearMap.smul_apply,
+        hf, smul_zero])
+    (hb Submodule.mem_top)
+  rintro _ ⟨i, rfl⟩
+  exact h i
+
+end TensorProduct
