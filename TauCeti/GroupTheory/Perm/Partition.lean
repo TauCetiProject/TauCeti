@@ -31,9 +31,10 @@ the API that a comparison with a multiset of factor degrees needs, on that multi
 
 * `fullCycleType` is the canonical name for the complete cycle-length multiset; its bridge to
   Mathlib's partition API and its sum, identity, conjugacy, and transport lemmas are included.
-* `Equiv.Perm.count_one_parts_partition`, `Equiv.Perm.count_parts_partition_of_ne_one`: the parts
-  equal to one are the fixed points of `σ`, and at every value other than one the multiset counts a
-  part as often as `Equiv.Perm.cycleType` does. Together with Mathlib's
+* `Equiv.Perm.count_one_parts_partition`, `Equiv.Perm.count_one_parts_partition_eq_card_filter`,
+  `Equiv.Perm.count_parts_partition_of_ne_one`: the parts equal to one are the fixed points of
+  `σ`, and at every value other than one the multiset counts a part as often as
+  `Equiv.Perm.cycleType` does. Together with Mathlib's
   `Equiv.Perm.filter_parts_partition_eq_cycleType` these say that no information is gained or
   lost.
 * `Equiv.Perm.parts_partition_eq_cycleType_iff`: the correction is trivial exactly for a
@@ -136,6 +137,15 @@ theorem count_one_parts_partition (σ : Equiv.Perm α) :
     σ.partition.parts.count 1 = Fintype.card α - σ.supportFinset.card := by
   rw [parts_partition, Multiset.count_add, Multiset.count_replicate_self,
     Multiset.count_eq_zero_of_notMem fun h => (one_lt_of_mem_cycleType h).false, zero_add]
+
+/-- The number of parts of `Equiv.Perm.partition` equal to one is the number of points that `σ`
+fixes. -/
+theorem count_one_parts_partition_eq_card_filter (σ : Equiv.Perm α) :
+    σ.partition.parts.count 1 = #{x | σ x = x} := by
+  rw [count_one_parts_partition, ← Finset.card_compl, supportFinset]
+  congr 1
+  ext x
+  simp
 
 /-- At every value other than one, `Equiv.Perm.partition` counts a part as often as
 `Equiv.Perm.cycleType` does. -/
