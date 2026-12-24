@@ -20,12 +20,13 @@ K₀^gr(proj R^Λ(β + ν)) → K₀^gr(proj R^Λ(β)),   [M] ↦ [e(β,ν)M].
 
 For `ν = αᵢ`, multiplying by `qᵢ^(1 - ⟨hᵢ, Λ - β⟩)` gives the action of the normalized functor
 `Eᵢ`. It goes in the opposite direction to the action of `Fᵢ` by induction,
-`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedInductionK0`.
+`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedInductionK0`. Both restriction maps on classes
+are defined over every commutative ring and for all parameters, with finitely many colours.
 
-Over a field, `⟨[P], [N]⟩ = gdim Hom(P, N)` is a pairing of projective classes, the graded Cartan
-map being applied to the second one. Restriction is right adjoint to induction for this
-pairing, and `⟨Fᵢ x, y⟩ = qᵢ^(⟨hᵢ, Λ - β⟩ - 1) ⟨x, Eᵢ y⟩`. The pairing of a projective class with a
-fixed finite-dimensional module is treated in
+Over a field and for homogeneous parameters, `⟨[P], [N]⟩ = gdim Hom(P, N)` is a pairing of
+projective classes, the graded Cartan map being applied to the second one. Restriction is right
+adjoint to induction for this pairing, and `⟨Fᵢ x, y⟩ = qᵢ^(⟨hᵢ, Λ - β⟩ - 1) ⟨x, Eᵢ y⟩`. The
+pairing of a projective class with a fixed finite-dimensional module is treated in
 `TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Pairing`.
 
 ## Main definitions
@@ -79,8 +80,9 @@ theorem gradedFiniteProjectiveModules_gradedColorRestriction_obj {i : I}
       (n := β.degree + (Finsupp.single i 1).degree) (β + Finsupp.single i 1))}
     (hM : gradedFiniteProjectiveModules _ M) :
     gradedFiniteProjectiveModules (contentGradedPiece P Λ (n := β.degree) β)
-      ((gradedColorRestriction P Λ β i).obj M) :=
-  gradedFiniteProjectiveModules_shiftObj
+      ((gradedColorRestriction P Λ β i).obj M) := by
+  rw [gradedColorRestriction_obj]
+  exact gradedFiniteProjectiveModules_shiftObj
     (gradedFiniteProjectiveModules_gradedRestriction_obj P Λ β (Finsupp.single i 1) hM) _
 
 /-- **Graded cyclotomic restriction on graded projective classes**, `[M] ↦ [e(β,ν)M]`, from
@@ -138,6 +140,7 @@ theorem gradedColorRestrictionK0_of
       LaurentK0.of.{max u₁ u₂} _ ⟨(gradedColorRestriction P Λ β i).obj X.obj,
         gradedFiniteProjectiveModules_gradedColorRestriction_obj P Λ β X.property⟩ := by
   rw [gradedColorRestrictionK0_def, LinearMap.smul_apply, gradedRestrictionK0_of]
+  simp only [gradedColorRestriction_obj]
   exact (laurentK0_projective_of_shiftObj ⟨_,
     gradedFiniteProjectiveModules_gradedRestriction_obj P Λ β _ X.property⟩ _).symm
 

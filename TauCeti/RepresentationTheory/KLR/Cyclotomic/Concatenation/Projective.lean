@@ -39,16 +39,6 @@ open MulOpposite
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ) {n m : ℕ}
 
-/-- With finitely many colours, `R^Λₘ` is finitely generated as a left module over the
-cyclotomic algebra on its initial `n ≤ m` strands. -/
-theorem finite_toModule_initialBlockMap (h : n ≤ m) :
-    letI := (initialBlockMap P Λ n m h).toRingHom.toModule
-    Module.Finite (CyclotomicQuiverHeckeAlgebra P n Λ) (CyclotomicQuiverHeckeAlgebra P m Λ) := by
-  let _ := (initialBlockMap P Λ n m h).toRingHom.toModule
-  have : IsScalarTower k (CyclotomicQuiverHeckeAlgebra P n Λ)
-      (CyclotomicQuiverHeckeAlgebra P m Λ) := (initialBlockMap P Λ n m h).isScalarTower_compHom
-  exact Module.Finite.of_restrictScalars_finite k _ _
-
 /-- The one-strand step: `ω` carries the projective right module to the left module. -/
 private theorem projective_toModule_initialBlockMap_succ (n : ℕ) :
     letI := (initialBlockMap P Λ n (n + 1) n.le_succ).toRingHom.toModule
@@ -78,6 +68,7 @@ theorem projective_toModule_initialBlockMap (h : n ≤ m) :
   induction m, h using Nat.le_induction with
   | base =>
     rw [initialBlockMap_self]
+    -- The identity map's `toModule` action unfolds to left multiplication.
     exact inferInstanceAs (Module.Projective (CyclotomicQuiverHeckeAlgebra P n Λ)
       (CyclotomicQuiverHeckeAlgebra P n Λ))
   | succ m hnm ih =>

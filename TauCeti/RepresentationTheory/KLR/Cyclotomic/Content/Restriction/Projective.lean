@@ -123,8 +123,9 @@ private theorem exists_restriction_retract :
         (IsIdempotentElem.compressAlgHom_apply ..).symm
     rw [h, hc]
   have hsmul (z : CyclotomicQuiverHeckeAlgebra P β.degree Λ) (x : (restriction P Λ β ν).obj M) :
-      restrictionInclusion P Λ β ν M (z • x) = c (ι z) • restrictionInclusion P Λ β ν M x :=
-    restrictionInclusion_compressAlgHom_smul P Λ β ν M z x
+      restrictionInclusion P Λ β ν M (z • x) = c (ι z) • restrictionInclusion P Λ β ν M x := by
+    rw [MulAction.compHom_smul_def]
+    exact restrictionInclusion_compressAlgHom_smul P Λ β ν M z x
   have hfix (x : M) : c f • c f • x = c f • x := by rw [← mul_smul, ← map_mul, hf.eq]
   refine ⟨{ restrictionInclusion P Λ β ν M with
       map_smul' := fun z x ↦ (hsmul z x).trans (hsmulM z _).symm },
