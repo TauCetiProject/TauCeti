@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.LeadingRows.Basic
 import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
@@ -34,8 +34,8 @@ and for a finite family of places `Φ`.
 * `TauCeti.DualWeylModule.exists_gramPoly_eq_smul_bideterminant_leadingWedge`: conditional on a
   cleared Gram inverse `gramMatrix R M (μ.dropRows q) * F = c • 1`, every `c • Π_{T₀⁺}` lies in the
   image of `gramPoly R (q + M) μ hμ`.
-* `exists_sum_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_eq_smul_prod_leadingWedge`
-  (in `TauCeti.DualWeylModule`): multi-place version over any finite family of places `Φ`.
+* `TauCeti.DualWeylModule.exists_prodGramPoly_eq_smul_prod_bideterminant_leadingWedge`: multi-place
+  version, for `prodGramPoly` over any finite family of places `Φ`.
 
 ## Provenance
 
@@ -163,9 +163,10 @@ section MultiPlace
 
 /-- **Multi-place leading-row Gram polynomial lift.** Conditional on per-place cleared Gram inverses
 `gramMatrix R (M τ) ((μ τ).dropRows (q τ)) * F τ = c τ • 1` for a finite family of places `Φ`, every
-lifted filling tuple `leadingWedgePi q T₀` has `η` whose multi-place Gram polynomial equals
-`(∏ τ, c τ)` times the product of the lifted bideterminants. -/
-theorem exists_sum_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_eq_smul_prod_leadingWedge
+family `T₀` of column-strict fillings has `η` whose multi-place Gram polynomial `prodGramPoly`
+equals `∏ τ, c τ` times the product of the bideterminants of the lifted fillings
+`leadingWedge (q τ) (T₀ τ)`. -/
+theorem exists_prodGramPoly_eq_smul_prod_bideterminant_leadingWedge
     {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
     {q M n : Φ → ℕ} {μ : Φ → YoungDiagram}
     [∀ τ, DecidableEq (BoundedSSYT (M τ) ((μ τ).dropRows (q τ)))]
@@ -176,26 +177,13 @@ theorem exists_sum_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_eq_smul
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ q τ + n τ)
     (T₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ))) :
     ∃ η : (∀ τ, BoundedSSYT (q τ + M τ) (μ τ)) → R,
-      ∑ U : ∀ τ, BoundedSSYT (q τ + M τ) (μ τ),
-          (kroneckerPi (fun τ ↦ gramMatrix R (q τ + M τ) (μ τ)) *ᵥ η) U •
-            ∏ τ, MvPolynomial.rename (Sigma.mk τ)
-              (bideterminant R (μ τ) (hμ τ) (ssytFilling (U τ))) =
+      prodGramPoly R (fun τ ↦ q τ + M τ) μ hμ η =
         (∏ τ, c τ) • ∏ τ, MvPolynomial.rename (Sigma.mk τ)
           (bideterminant R (μ τ) (hμ τ) (leadingWedge (q τ) (T₀ τ)).filling) := by
   choose η hη using fun τ ↦
     exists_gramPoly_eq_smul_bideterminant_leadingWedge (hGF τ) (hμ τ) (T₀ τ)
   refine ⟨fun U ↦ ∏ τ, η τ (U τ), ?_⟩
-  rw [Matrix.kroneckerPi_mulVec_prod]
-  have hprod : ∏ τ : Φ, MvPolynomial.rename (Sigma.mk τ)
-      (gramPoly R (q τ + M τ) (μ τ) (hμ τ) (η τ)) =
-      (∏ τ, c τ) • ∏ τ, MvPolynomial.rename (Sigma.mk τ)
-        (bideterminant R (μ τ) (hμ τ) (leadingWedge (q τ) (T₀ τ)).filling) := by
-    simp only [hη, map_mul, smul_eq_C_mul, rename_C, Finset.prod_mul_distrib, map_prod]
-  rw [← hprod]
-  simp_rw [gramPoly_apply, map_sum, map_smul]
-  rw [Fintype.prod_sum]
-  refine Finset.sum_congr rfl fun U _ ↦ ?_
-  simp only [smul_eq_C_mul, Finset.prod_mul_distrib, map_prod]
+  simp only [prodGramPoly_prod, hη, map_smul, Finset.prod_smul]
 
 end MultiPlace
 
