@@ -24,7 +24,10 @@ relative diagonal. The resulting pullback square identifies the diagonal with th
 of the identity section under `(x, y) ↦ y⁻¹x`. Over a base with at most one point, every section
 is closed, so every group scheme is separated. This includes spectra of fields and Artinian local
 rings. Neither finite type nor commutativity is needed. A separated commutative group scheme is
-separated as a group scheme (`TauCeti.AlgebraicGeometry.isSeparated_forget₂Grp_obj`).
+separated as a group scheme (`TauCeti.AlgebraicGeometry.isSeparated_forget₂Grp_obj`), and
+separatedness is preserved by base change of (commutative) group schemes
+(`TauCeti.AlgebraicGeometry.isSeparated_pullback_mapGrp_obj`,
+`TauCeti.AlgebraicGeometry.isSeparated_pullback_mapCommGrp_obj`).
 
 ## References
 
@@ -102,5 +105,17 @@ underlying scheme over the base. -/
 instance isSeparated_forget₂Grp_obj {S : Scheme.{u}} (G : CommGrp (Over S)) [IsSeparated G.X.hom] :
     IsSeparated ((CommGrp.forget₂Grp (Over S)).obj G).X.hom :=
   inferInstanceAs (IsSeparated G.X.hom)
+
+/-- The base change of a separated group scheme along any morphism of schemes is separated. -/
+instance isSeparated_pullback_mapGrp_obj {S T : Scheme.{u}} (b : T ⟶ S) (G : Grp (Over S))
+    [IsSeparated G.X.hom] : IsSeparated ((Over.pullback b).mapGrp.obj G).X.hom :=
+  inferInstanceAs (IsSeparated (pullback.snd G.X.hom b))
+
+/-- The base change of a separated commutative group scheme along any morphism of schemes is
+separated. -/
+instance isSeparated_pullback_mapCommGrp_obj {S T : Scheme.{u}} (b : T ⟶ S)
+    (G : CommGrp (Over S)) [IsSeparated G.X.hom] :
+    IsSeparated ((Over.pullback b).mapCommGrp.obj G).X.hom :=
+  inferInstanceAs (IsSeparated (pullback.snd G.X.hom b))
 
 end TauCeti.AlgebraicGeometry
