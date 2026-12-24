@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
+public import TauCeti.RepresentationTheory.Induction.Mackey.Homomorphism
 public import TauCeti.RepresentationTheory.Induction.Transitivity
+import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 
 /-!
 # The Mackey decomposition as an isomorphism of representations
@@ -32,9 +34,14 @@ In Mathlib's convention `Ind_H^G A` is the space of coinvariants `(k[G] ⊗ A)_H
 `⟦h g ⊗ₜ h a⟧ = ⟦g ⊗ₜ a⟧` for `h ∈ H`, and `x ∈ G` acts by `⟦g ⊗ₜ a⟧ ↦ ⟦g x⁻¹ ⊗ₜ a⟧`.  The summand
 of the representative `s` is included through `Rep.mackeyInclusion`.
 
+The decomposition is the case of the inclusion `K → G` in the decomposition along a homomorphism,
+`Rep.mackeyComapDecomposition`.
+
 ## Main definitions
 
 * `Rep.mackeySummand`: the summand `Ind_{K ⊓ sHs⁻¹}^K (Res ({}^s A))` in `Rep k K`.
+* `Rep.mackeySummandEquiv`: its identification with the summand of the decomposition along the
+  inclusion of `K`, `Rep.mackeyComapSummand`.
 * `Rep.mackeyInclusion`: its embedding into `Res_K (Ind_H^G A)`.
 * `Rep.mackeyDirectSum`: the direct sum of the summands over `K \ G / H`, and
   `Rep.mackeySummandFunctor`, `Rep.mackeyDirectSumFunctor`, the same
@@ -103,28 +110,36 @@ theorem mackeySummand_eq_ind_res_conjRep (s : G) (A : Rep.{u} k H) :
   rw [← TauCeti.res_obj_eq_conjRep, mackeySummand, e]
   rfl
 
+variable (H K) in
+/-- The Mackey summand at `s` is the summand at `s` of the decomposition along the inclusion of
+`K` (`Rep.mackeyComapSummand`), by `⟦u ⊗ₜ a⟧ ↦ ⟦u ⊗ₜ a⟧`: the two are induced from equal
+subgroups (`TauCeti.mackeyComap_subtype`). -/
+noncomputable def mackeySummandEquiv (s : G) (A : Rep.{u} k H) :
+    (mackeySummand H K s A).ρ.Equiv (mackeyComapSummand K.subtype s A).ρ :=
+  indCongr (MulEquiv.subgroupCongr (TauCeti.mackeyComap_subtype s H K).symm) (fun _ ↦ by simp)
+    fun y ↦ congrArg A.ρ (Subtype.ext (by simp))
+
 variable (K) in
 /-- The embedding of the Mackey summand at `s` into `Res_K (Ind_H^G A)`,
-`⟦u ⊗ₜ a⟧ ↦ ⟦s⁻¹ u ⊗ₜ a⟧` (`Rep.mackeyInclusion_hom_apply_mk`).  It is the morphism
-corresponding under the induction--restriction adjunction to `a ↦ ⟦s⁻¹ ⊗ₜ a⟧`. -/
+`⟦u ⊗ₜ a⟧ ↦ ⟦s⁻¹ u ⊗ₜ a⟧` (`Rep.mackeyInclusion_hom_apply_mk`). It is `Rep.mackeyComapInclusion`
+for the inclusion of `K`. -/
 noncomputable def mackeyInclusion (s : G) (A : Rep.{u} k H) :
     mackeySummand H K s A ⟶ res K.subtype (ind H.subtype A) :=
-  (indResHomEquiv _ _ _).symm <| ofHom
-    ⟨IndV.mk H.subtype A.ρ s⁻¹, fun m ↦ LinearMap.ext fun a ↦ by
-      -- The two sides are the restricted actions on `mackeySummand` and on `Rep.res K.subtype`,
-      -- both of which are `Representation.ind` by definition of `Rep.res` and `Rep.ind`; `rw`
-      -- cannot reach inside those sealed wrappers, so the goal is restated definitionally.
-      change IndV.mk H.subtype A.ρ s⁻¹ (A.ρ (TauCeti.mackeyToH s H K m) a) =
-        Representation.ind H.subtype A.ρ ((m : K) : G) (IndV.mk H.subtype A.ρ s⁻¹ a)
-      rw [Representation.indV_mk_apply_eq_ind, Subgroup.coe_subtype, TauCeti.coe_mackeyToH_apply]
-      simp [mul_assoc]⟩
+  (mkIso (mackeySummandEquiv H K s A)).hom ≫ mackeyComapInclusion K.subtype s A
 
 -- The public generator-evaluation lemmas in this file deliberately are not simp lemmas: their
 -- `IndV.mk` arguments unfold under simp, so `@[simp]` would violate the `simpNF` linter.
+/-- `Rep.mackeySummandEquiv` on generators: `⟦u ⊗ₜ a⟧ ↦ ⟦u ⊗ₜ a⟧`. -/
+theorem mackeySummandEquiv_mk (s : G) (A : Rep.{u} k H) (u : K) (a : A) :
+    mackeySummandEquiv H K s A (IndV.mk _ (A.ρ.comp (TauCeti.mackeyToH s H K)) u a) =
+      IndV.mk _ (A.ρ.comp (TauCeti.mackeyComapToH K.subtype s H)) u a :=
+  indCongr_mk ..
+
 /-- The embedding of the Mackey summand on generators: `⟦u ⊗ₜ a⟧ ↦ ⟦s⁻¹ u ⊗ₜ a⟧`. -/
 theorem mackeyInclusion_hom_apply_mk (s : G) (A : Rep.{u} k H) (u : K) (a : A) :
-    (mackeyInclusion K s A).hom (IndV.mk _ _ u a) = IndV.mk H.subtype A.ρ (s⁻¹ * u) a := by
-  simp [mackeyInclusion]
+    (mackeyInclusion K s A).hom (IndV.mk _ _ u a) = IndV.mk H.subtype A.ρ (s⁻¹ * u) a :=
+  (congrArg (mackeyComapInclusion K.subtype s A).hom (mackeySummandEquiv_mk s A u a)).trans
+    (mackeyComapInclusion_hom_apply_mk K.subtype s A u a)
 
 variable (H K) in
 /-- The direct sum of the Mackey summands over the double cosets `K \ G / H`, each built from the
@@ -206,161 +221,31 @@ end Summand
 
 section Decomposition
 
-/- The inverse is assembled from the summand inclusions, which send `⟦u ⊗ₜ a⟧` to
-`⟦s⁻¹ u ⊗ₜ a⟧`.  The forward map sends `⟦h s⁻¹ u ⊗ₜ a⟧` to `⟦u ⊗ₜ h⁻¹ a⟧` in the
-summand of `KsH`.  Its construction below factors each `g` as `h s⁻¹ u` and proves that the
-result is independent of the factorization. -/
-
-/-- Every `g : G` factors as `h s⁻¹ u` with `h ∈ H`, `u ∈ K`, and `s` the chosen representative of
-the double coset `K g⁻¹ H`. -/
-private theorem exists_eq_mul_out_inv_mul (g : G) :
-    ∃ h : H, ∃ u : K, g = h * ((DoubleCoset.mk K H g⁻¹).out)⁻¹ * u := by
-  obtain ⟨u, hu, h, hh, e⟩ :=
-    DoubleCoset.eq.mp (DoubleCoset.out_eq' (DoubleCoset.mk K H g⁻¹))
-  refine ⟨⟨h, hh⟩⁻¹, ⟨u, hu⟩⁻¹, ?_⟩
-  generalize (DoubleCoset.mk K H g⁻¹).out = s at e ⊢
-  rw [← inv_inv g, e]
-  simp only [InvMemClass.coe_inv]
-  group
-
 variable (A : Rep.{u} k H)
 
-/-- The component in the summand of `D` of an element `g = h s⁻¹ u` (with `s = D.out`), as a
-linear map `a ↦ ⟦u ⊗ₜ h⁻¹ a⟧`, computed from a chosen factorization. -/
-private noncomputable def mackeyComponent (D : DoubleCoset.Quotient (K : Set G) (H : Set G))
-    (g : G) (hg : ∃ h : H, ∃ u : K, g = h * D.out⁻¹ * u) :
-    A →ₗ[k] mackeySummand H K D.out A :=
-  IndV.mk _ _ hg.choose_spec.choose ∘ₗ A.ρ hg.choose⁻¹
+variable (H K) in
+/-- The chosen representatives of the double cosets `K \ G / H` represent the double cosets of the
+range of the inclusion of `K`. -/
+private theorem bijective_mk_range_subtype_out :
+    Function.Bijective fun D : DoubleCoset.Quotient (K : Set G) (H : Set G) ↦
+      DoubleCoset.mk K.subtype.range H D.out := by
+  rw [K.range_subtype]
+  simpa only [DoubleCoset.out_eq'] using! Function.bijective_id
 
-/-- The component does not depend on the chosen factorization `g = h s⁻¹ u`: two factorizations
-differ by an element of the Mackey subgroup, which the coinvariants relation absorbs. -/
-private theorem mackeyComponent_eq (D : DoubleCoset.Quotient (K : Set G) (H : Set G))
-    (g : G) (hg : ∃ h : H, ∃ u : K, g = h * D.out⁻¹ * u) (h : H) (u : K)
-    (e : g = h * D.out⁻¹ * u) (a : A) :
-    mackeyComponent A D g hg a =
-      IndV.mk _ (A.ρ.comp (TauCeti.mackeyToH D.out H K)) u (A.ρ h⁻¹ a) := by
-  set h' := hg.choose
-  set u' := hg.choose_spec.choose
-  have e' : g = h' * D.out⁻¹ * u' := hg.choose_spec.choose_spec
-  have hconj : (h' : G)⁻¹ * h = D.out⁻¹ * ((u' : G) * (u : G)⁻¹) * D.out := by
-    have e'' : (h : G) * D.out⁻¹ * u = h' * D.out⁻¹ * u' := e.symm.trans e'
-    calc (h' : G)⁻¹ * h = (h' : G)⁻¹ * (h * D.out⁻¹ * u) * (u : G)⁻¹ * D.out := by group
-      _ = (h' : G)⁻¹ * (h' * D.out⁻¹ * u') * (u : G)⁻¹ * D.out := by rw [e'']
-      _ = _ := by group
-  have hm : u' * u⁻¹ ∈ (TauCeti.mackeySubgroup D.out H K).subgroupOf K := by
-    rw [Subgroup.mem_subgroupOf, TauCeti.mem_mackeySubgroup_iff, Subgroup.coe_mul,
-      InvMemClass.coe_inv]
-    exact ⟨K.mul_mem u'.property (K.inv_mem u.property), hconj ▸ H.mul_mem
-        (H.inv_mem h'.property) h.property⟩
-  have key := TauCeti.indV_mk_apply_inv
-    ((TauCeti.mackeySubgroup D.out H K).subgroupOf K).subtype
-    (A.ρ.comp (TauCeti.mackeyToH D.out H K)) ⟨_, hm⟩ u (A.ρ h'⁻¹ a)
-  have hu : ((TauCeti.mackeySubgroup D.out H K).subgroupOf K).subtype ⟨_, hm⟩ * u = u' := by
-    simp
-  have hH : TauCeti.mackeyToH D.out H K ⟨_, hm⟩⁻¹ * h'⁻¹ = h⁻¹ := by
-    ext
-    simp only [Subgroup.coe_mul, InvMemClass.coe_inv, map_inv, TauCeti.coe_mackeyToH_apply]
-    rw [← hconj]
-    group
-  rw [hu] at key
-  simp only [MonoidHom.coe_comp, Function.comp_apply, ← mul_apply_eq_comp, ← map_mul,
-    hH] at key
-  rw [key]
-  rfl
+/-- The direct sum of `Rep.mackeySummandEquiv` over a family of elements of `G`. The family is
+generic, so that elaboration does not have to see through `DoubleCoset.Quotient`. -/
+private noncomputable def directSumMackeySummandIso {ι : Type u} (r : ι → G) :
+    of (directSum fun i ↦ (mackeySummand H K (r i) A).ρ) ≅ mackeyComapDirectSum K.subtype r A :=
+  mkIso (directSumEquivCongr fun i ↦ mackeySummandEquiv H K (r i) A)
 
-/-- The forward map of the Mackey decomposition on the generators `⟦g ⊗ₜ a⟧`, as a family of
-linear maps indexed by `g`. -/
-private noncomputable def mackeyDecompAux (g : G) :
-    A →ₗ[k] mackeyDirectSum H K A :=
-  (DirectSum.lof k (DoubleCoset.Quotient (K : Set G) (H : Set G))
-    (fun D ↦ (mackeySummand H K D.out A : Type u)) (DoubleCoset.mk K H g⁻¹)).comp
-    (mackeyComponent A (DoubleCoset.mk K H g⁻¹) g (exists_eq_mul_out_inv_mul g))
-
-private theorem mackeyDecompAux_eq (D : DoubleCoset.Quotient (K : Set G) (H : Set G))
-    (h : H) (u : K) (a : A) :
-    mackeyDecompAux A ((h : G) * D.out⁻¹ * u) a =
-      DirectSum.lof k (DoubleCoset.Quotient (K : Set G) (H : Set G))
-        (fun D ↦ (mackeySummand H K D.out A : Type u)) D
-        (IndV.mk _ (A.ρ.comp (TauCeti.mackeyToH D.out H K)) u (A.ρ h⁻¹ a)) := by
-  have hD : DoubleCoset.mk K H ((h : G) * D.out⁻¹ * u)⁻¹ = D :=
-    ((DoubleCoset.eq.mpr ⟨(u : G)⁻¹, K.inv_mem u.property, (h : G)⁻¹, H.inv_mem h.property,
-        by group⟩).symm).trans
-      (DoubleCoset.out_eq' D)
-  -- Generalize the double coset of `g⁻¹` so that it can be identified with `D`.
-  have key : ∀ (D' : DoubleCoset.Quotient (K : Set G) (H : Set G)) (_ : D' = D)
-      (hg : ∃ h' : H, ∃ u' : K, (h : G) * D.out⁻¹ * u = h' * D'.out⁻¹ * u'),
-      DirectSum.lof k (DoubleCoset.Quotient (K : Set G) (H : Set G))
-          (fun D ↦ (mackeySummand H K D.out A : Type u)) D'
-          (mackeyComponent A D' _ hg a) =
-        DirectSum.lof k (DoubleCoset.Quotient (K : Set G) (H : Set G))
-          (fun D ↦ (mackeySummand H K D.out A : Type u)) D
-          (IndV.mk _ (A.ρ.comp (TauCeti.mackeyToH D.out H K)) u (A.ρ h⁻¹ a)) := by
-    rintro _ rfl hg
-    rw [mackeyComponent_eq A _ _ hg h u rfl]
-  exact key _ hD _
-
-private theorem mackeyDecompAux_mul (h₀ : H) (g : G) (a : A) :
-    mackeyDecompAux (K := K) A (h₀ * g) (A.ρ h₀ a) = mackeyDecompAux (K := K) A g a := by
-  obtain ⟨h, u, e⟩ := exists_eq_mul_out_inv_mul (H := H) (K := K) g
-  generalize DoubleCoset.mk K H g⁻¹ = D at e
-  subst e
-  rw [← mul_assoc, ← mul_assoc, ← Subgroup.coe_mul, mackeyDecompAux_eq, mackeyDecompAux_eq,
-    ← mul_apply_eq_comp, ← map_mul, mul_inv_rev, inv_mul_cancel_right]
-
-/-- The forward map of the Mackey decomposition, as a linear map. -/
-private noncomputable def indToMackeySum :
-    IndV H.subtype A.ρ →ₗ[k] mackeyDirectSum H K A :=
-  IndV.liftOfFamily H.subtype (fun g ↦ mackeyDecompAux A g) fun h₀ g ↦
-    LinearMap.ext fun a ↦ mackeyDecompAux_mul A h₀ g a
-
-private theorem indToMackeySum_mk (g : G) (a : A) :
-    indToMackeySum (K := K) A (IndV.mk _ _ g a) = mackeyDecompAux A g a :=
-  IndV.liftOfFamily_mk _ _ _ g a
-
-/-- The inverse map of the Mackey decomposition, as a linear map. -/
-private noncomputable def mackeySumToInd : mackeyDirectSum H K A →ₗ[k] IndV H.subtype A.ρ :=
-  DirectSum.toModule k _ _ fun D ↦ (mackeyInclusion K D.out A).hom.toLinearMap
-
-private theorem mackeySumToInd_lof (D : DoubleCoset.Quotient (K : Set G) (H : Set G)) (u : K)
-    (a : A) :
-    mackeySumToInd A (DirectSum.lof k (DoubleCoset.Quotient (K : Set G) (H : Set G))
-        (fun D ↦ (mackeySummand H K D.out A : Type u)) D
-        (IndV.mk _ (A.ρ.comp (TauCeti.mackeyToH D.out H K)) u a)) =
-      IndV.mk H.subtype A.ρ (D.out⁻¹ * u) a := by
-  rw [mackeySumToInd, DirectSum.toModule_lof]
-  exact mackeyInclusion_hom_apply_mk _ _ _ _
-
-private theorem mackeySumToInd_comp_ρ (x : K) :
-    mackeySumToInd A ∘ₗ (mackeyDirectSum H K A).ρ x =
-      (res K.subtype (ind H.subtype A)).ρ x ∘ₗ mackeySumToInd A := by
-  refine DirectSum.linearMap_ext k fun D ↦ LinearMap.ext fun y ↦ ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, directSum_apply,
-    DirectSum.lmap_lof, mackeySumToInd, DirectSum.toModule_lof]
-  exact hom_comm_apply (mackeyInclusion K D.out A) x y
-
-private theorem indToMackeySum_comp_mackeySumToInd :
-    indToMackeySum (K := K) A ∘ₗ mackeySumToInd A = LinearMap.id := by
-  refine DirectSum.linearMap_ext k fun D ↦ IndV.hom_ext _ _ fun u ↦ LinearMap.ext fun a ↦ ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.id_comp]
-  have e : (D.out⁻¹ * u : G) = ((1 : H) : G) * D.out⁻¹ * u := by simp
-  -- `rw` cannot abstract terms whose type mentions `D.out`, so the steps are chained by hand.
-  exact (congrArg (indToMackeySum A) ((mackeySumToInd_lof A D u a).trans
-    (congrArg (fun x ↦ IndV.mk H.subtype A.ρ x a) e))).trans
-    ((indToMackeySum_mk A _ a).trans ((mackeyDecompAux_eq A D 1 u a).trans
-      (by rw [inv_one, map_one, one_apply_eq_self]; rfl)))
-
-private theorem mackeySumToInd_comp_indToMackeySum :
-    mackeySumToInd A ∘ₗ indToMackeySum (K := K) A = LinearMap.id := by
-  refine IndV.hom_ext _ _ fun g ↦ LinearMap.ext fun a ↦ ?_
-  obtain ⟨h, u, e⟩ := exists_eq_mul_out_inv_mul (H := H) (K := K) g
-  generalize DoubleCoset.mk K H g⁻¹ = D at e
-  subst e
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.id_comp]
-  -- `rw` cannot abstract terms whose type mentions `D.out`, so the steps are chained by hand.
-  exact (congrArg (mackeySumToInd A)
-    ((indToMackeySum_mk A _ a).trans (mackeyDecompAux_eq A D h u a))).trans
-    ((mackeySumToInd_lof A D u _).trans ((TauCeti.indV_mk_apply_inv H.subtype A.ρ h _ a).trans
-      (congrArg (fun x ↦ IndV.mk H.subtype A.ρ x a) (mul_assoc _ _ _).symm)))
+private theorem directSumMackeySummandIso_hom_hom_apply_lof {ι : Type u} [DecidableEq ι]
+    (r : ι → G) (i : ι) (x : mackeySummand H K (r i) A) :
+    (directSumMackeySummandIso A r).hom.hom
+        (DirectSum.lof k ι (fun i ↦ (mackeySummand H K (r i) A : Type u)) i x) =
+      DirectSum.lof k ι (fun i ↦ (mackeyComapSummand K.subtype (r i) A : Type u)) i
+        (mackeySummandEquiv H K (r i) A x) := by
+  rw [directSumMackeySummandIso, mkIso_hom_hom_apply]
+  exact directSumEquivCongr_lof (fun i ↦ mackeySummandEquiv H K (r i) A) i x
 
 /-- **The Mackey decomposition formula.**  For subgroups `H` and `K` of `G` and a representation
 `A` of `H`, restricting the induced representation `Ind_H^G A` to `K` gives the direct sum, over
@@ -373,21 +258,8 @@ On generators, `⟦h s⁻¹ u ⊗ₜ a⟧ ↦ ⟦u ⊗ₜ h⁻¹ a⟧` in the su
 (`Rep.mackeyDecompositionNatIso`). -/
 noncomputable def mackeyDecomposition :
     res K.subtype (ind H.subtype A) ≅ mackeyDirectSum H K A :=
-  (mkIso (Representation.Equiv.mk
-    (LinearEquiv.ofLinearMap (mackeySumToInd A) (indToMackeySum A)
-      (mackeySumToInd_comp_indToMackeySum A) (indToMackeySum_comp_mackeySumToInd A))
-    (mackeySumToInd_comp_ρ A))).symm
-
-/-- The Mackey decomposition on generators: `⟦h s⁻¹ u ⊗ₜ a⟧ ↦ ⟦u ⊗ₜ h⁻¹ a⟧` in the summand of the
-double coset `D`, where `s = D.out`, `h ∈ H` and `u ∈ K`.  Every element of `G` can be written in
-this form for a unique `D`. -/
-theorem mackeyDecomposition_hom_hom_apply_mk (D : DoubleCoset.Quotient (K : Set G) (H : Set G))
-    (h : H) (u : K) (a : A) :
-    (mackeyDecomposition A).hom.hom (IndV.mk H.subtype A.ρ (h * D.out⁻¹ * u) a) =
-      DirectSum.lof k (DoubleCoset.Quotient (K : Set G) (H : Set G))
-        (fun D ↦ (mackeySummand H K D.out A : Type u)) D
-        (IndV.mk _ (A.ρ.comp (TauCeti.mackeyToH D.out H K)) u (A.ρ h⁻¹ a)) :=
-  (indToMackeySum_mk A _ a).trans (mackeyDecompAux_eq A D h u a)
+  mackeyComapDecomposition K.subtype (bijective_mk_range_subtype_out H K) A ≪≫
+    (directSumMackeySummandIso A _).symm
 
 /-- The inverse of the Mackey decomposition on generators: `⟦u ⊗ₜ a⟧ ↦ ⟦s⁻¹ u ⊗ₜ a⟧` from the
 summand of the double coset `D`, where `s = D.out`.  It is `Rep.mackeyInclusion` on each
@@ -399,7 +271,28 @@ theorem mackeyDecomposition_inv_hom_apply_lof
           (fun D ↦ (mackeySummand H K D.out A : Type u)) D
           (IndV.mk _ (A.ρ.comp (TauCeti.mackeyToH D.out H K)) u a)) =
       IndV.mk H.subtype A.ρ (D.out⁻¹ * u) a :=
-  mackeySumToInd_lof A D u a
+  (congrArg (mackeyComapDecomposition K.subtype (bijective_mk_range_subtype_out H K) A).inv.hom
+    (directSumMackeySummandIso_hom_hom_apply_lof A
+      (ι := DoubleCoset.Quotient (K : Set G) (H : Set G))
+      Quotient.out D _)).trans
+    ((mackeyComapDecomposition_inv_hom_apply_lof K.subtype _ A D _).trans
+      (mackeyInclusion_hom_apply_mk D.out A u a))
+
+/-- The Mackey decomposition on generators: `⟦h s⁻¹ u ⊗ₜ a⟧ ↦ ⟦u ⊗ₜ h⁻¹ a⟧` in the summand of the
+double coset `D`, where `s = D.out`, `h ∈ H` and `u ∈ K`.  Every element of `G` can be written in
+this form for a unique `D`. -/
+theorem mackeyDecomposition_hom_hom_apply_mk (D : DoubleCoset.Quotient (K : Set G) (H : Set G))
+    (h : H) (u : K) (a : A) :
+    (mackeyDecomposition A).hom.hom (IndV.mk H.subtype A.ρ (h * D.out⁻¹ * u) a) =
+      DirectSum.lof k (DoubleCoset.Quotient (K : Set G) (H : Set G))
+        (fun D ↦ (mackeySummand H K D.out A : Type u)) D
+        (IndV.mk _ (A.ρ.comp (TauCeti.mackeyToH D.out H K)) u (A.ρ h⁻¹ a)) := by
+  have e : IndV.mk H.subtype A.ρ (h * D.out⁻¹ * u) a =
+      IndV.mk H.subtype A.ρ (D.out⁻¹ * u) (A.ρ h⁻¹ a) := by
+    rw [← IndV.mk_map_mul, Subgroup.subtype_apply, mul_assoc]
+  exact (congrArg (mackeyDecomposition A).hom.hom
+    (e.trans (mackeyDecomposition_inv_hom_apply_lof A D u _).symm)).trans
+      congr($((mackeyDecomposition (K := K) A).inv_hom_id).hom _)
 
 variable (H K) in
 /-- **The Mackey decomposition, naturally in the representation**: the functor

@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Index.Pi
 public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Homomorphism
+import TauCeti.RepresentationTheory.Induction.Transitivity
 
 /-!
 # Legwise induction and fusion
@@ -150,7 +151,8 @@ variable {k}
 theorem finrank_legwiseInd {k : Type u} [Field k] [Fintype I] [P.FiniteIndex]
     (V : Rep.{w} k (I → Q)) :
     Module.finrank k ((legwiseInd k p I).obj V) = P.index ^ Fintype.card I * Module.finrank k V :=
-  (Representation.finrank_indV _).trans (by rw [Subgroup.index_pi, Finset.prod_const]; rfl)
+  (Representation.finrank_indV (V.ρ.comp (legwiseHom p I))).trans
+    (by rw [Subgroup.index_pi, Finset.prod_const, Finset.card_univ])
 
 /-- The generator map `v ↦ ⟦l ⊗ₜ v⟧` of the legwise induction of `V`, for `l : I → L`. -/
 noncomputable abbrev legwiseMk (V : Rep.{w} k (I → Q)) (l : I → L) :
@@ -290,8 +292,7 @@ theorem legwiseFusionRetraction_hom_mk (V : Rep.{w} k (I → Q)) (x : legwiseSub
   refine (congrArg (summandToLegwise p hζ V).hom h).trans
     ((IndV.lift_mk _ _ (summandToLegwise_aux p hζ V) l _).trans ?_)
   refine (ind_mk _ _ _ _ _).trans ?_
-  rw [inv_inv, one_mul, ← map_inv]
-  rfl
+  rw [inv_inv, one_mul, ← map_inv, MonoidHom.comp_apply]
 
 /-- The retraction is zero on `⟦g ⊗ₜ v⟧` if `g` is not in `P^I · (L^J ∘ ζ)`, that is, if no lift of
 the legs in `J` induces the cosets of `g`. -/
@@ -326,25 +327,6 @@ theorem legwiseFusion_app_injective (V : Rep.{w} k (I → Q)) :
   Function.LeftInverse.injective (g := (legwiseFusionRetraction p hζ V).hom) fun x ↦
     congr($(legwiseFusion_app_legwiseFusionRetraction p hζ V).hom x)
 
-omit [Group Q] in
-/-- Each tuple of cosets indexed by `I` comes from a tuple indexed by `J` exactly if there is only
-one coset or no legs are fused. -/
-private theorem forall_exists_lift_iff :
-    (∀ g : I → L, ∃ l : J → L, ∀ i, g i * (l (ζ i))⁻¹ ∈ P) ↔ P = ⊤ ∨ Function.Injective ζ := by
-  classical
-  constructor
-  · refine fun h ↦ or_iff_not_imp_right.mpr fun hinj ↦ (Subgroup.eq_top_iff' P).mpr fun x ↦ ?_
-    obtain ⟨i, i', hi, hne⟩ := Function.not_injective_iff.mp hinj
-    obtain ⟨l, hl⟩ := h (Pi.mulSingle i x)
-    have h₁ := hl i
-    have h₂ := hl i'
-    rw [Pi.mulSingle_eq_same] at h₁
-    rw [Pi.mulSingle_eq_of_ne hne.symm, one_mul, ← hi] at h₂
-    exact (P.mul_mem_cancel_right h₂).mp h₁
-  · rintro (rfl | hinj) g
-    · exact ⟨1, fun i ↦ Subgroup.mem_top _⟩
-    · exact ⟨Function.extend ζ g 1, fun i ↦ by simp [hinj.extend_apply]⟩
-
 variable (ζ) in
 /-- The fusion map is surjective if `P = L` or no legs are fused. -/
 theorem legwiseFusion_app_surjective (V : Rep.{w} k (I → Q)) (h : P = ⊤ ∨ Function.Injective ζ) :
@@ -358,7 +340,7 @@ theorem legwiseFusion_app_surjective (V : Rep.{w} k (I → Q)) (h : P = ⊤ ∨ 
     obtain ⟨z, rfl⟩ := hz
     exact ⟨y + z, map_add _ _ _⟩
   | mk g v =>
-    obtain ⟨l, hl⟩ := forall_exists_lift_iff.mpr h g
+    obtain ⟨l, hl⟩ := Subgroup.forall_exists_mul_inv_comp_mem_iff.mpr h g
     let x : legwiseSubgroup P I := ⟨g * (l ∘ ζ)⁻¹, fun i _ ↦ hl i⟩
     refine ⟨legwiseMk p ((resFunctor (funLeftMonoidHom Q ζ)).obj V) l
       (V.ρ (legwiseHom p I x⁻¹) v), (legwiseFusion_app_hom_mk p ζ V l _).trans ?_⟩
@@ -372,7 +354,7 @@ nonzero representation `V`, the fusion map is an isomorphism if and only if `P =
 are fused. -/
 theorem isIso_legwiseFusion_app_iff (V : Rep.{w} k (I → Q)) [Nontrivial V] :
     IsIso ((legwiseFusion k p ζ).app V) ↔ P = ⊤ ∨ Function.Injective ζ := by
-  refine ⟨fun hiso ↦ forall_exists_lift_iff.mp ?_, fun h ↦ ?_⟩
+  refine ⟨fun hiso ↦ Subgroup.forall_exists_mul_inv_comp_mem_iff.mp ?_, fun h ↦ ?_⟩
   · by_contra! ⟨g, hg⟩
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
     have hr : IsIso (legwiseFusionRetraction p hζ V) :=
@@ -392,26 +374,24 @@ theorem finrank_ker_legwiseFusionRetraction {k : Type u} [Field k] [Fintype I] [
     [P.FiniteIndex] (V : Rep.{w} k (I → Q)) :
     Module.finrank k (LinearMap.ker (legwiseFusionRetraction p hζ V).hom.toLinearMap) =
       (P.index ^ Fintype.card I - P.index ^ Fintype.card J) * Module.finrank k V := by
-  have hsurj : Function.Surjective (legwiseFusionRetraction p hζ V).hom :=
-    Function.RightInverse.surjective (g := ((legwiseFusion k p ζ).app V).hom) fun x ↦
-      congr($(legwiseFusion_app_legwiseFusionRetraction p hζ V).hom x)
+  have hli : Function.LeftInverse (legwiseFusionRetraction p hζ V).hom
+      ((legwiseFusion k p ζ).app V).hom := fun x ↦
+    congr($(legwiseFusion_app_legwiseFusionRetraction p hζ V).hom x)
   by_cases hV : FiniteDimensional k V
   · have : FiniteDimensional k
         ((legwiseInd k p I ⋙ resFunctor (funLeftMonoidHom L ζ)).obj V) :=
       Representation.finite_indV (V.ρ.comp (legwiseHom p I))
     have h := LinearMap.finrank_range_add_finrank_ker
       (legwiseFusionRetraction p hζ V).hom.toLinearMap
-    rw [LinearMap.range_eq_top.mpr hsurj, finrank_top] at h
+    rw [LinearMap.range_eq_top.mpr hli.surjective, finrank_top] at h
     have hJ := finrank_legwiseInd p ((resFunctor (funLeftMonoidHom Q ζ)).obj V)
     have hI := finrank_legwiseInd p V
     rw [Nat.sub_mul]
     exact Nat.eq_sub_of_add_eq' ((congrArg (· + _) hJ.symm).trans (h.trans hI))
   · rw [Module.finrank_of_not_finite hV, mul_zero]
     by_cases hg : ∀ g : I → L, ∃ l : J → L, ∀ i, g i * (l (ζ i))⁻¹ ∈ P
-    · have hs := legwiseFusion_app_surjective p ζ V (forall_exists_lift_iff.mp hg)
-      have hli : Function.LeftInverse (legwiseFusionRetraction p hζ V).hom
-          ((legwiseFusion k p ζ).app V).hom := fun x ↦
-        congr($(legwiseFusion_app_legwiseFusionRetraction p hζ V).hom x)
+    · have hs := legwiseFusion_app_surjective p ζ V
+        (Subgroup.forall_exists_mul_inv_comp_mem_iff.mp hg)
       have hinj : Function.Injective (legwiseFusionRetraction p hζ V).hom :=
         (hli.rightInverse_of_surjective hs).injective
       rw [LinearMap.ker_eq_bot.mpr hinj, finrank_bot]
@@ -429,73 +409,59 @@ section Top
 
 variable (p : (⊤ : Subgroup L) →* Q) (V : Rep.{max u v t w} k (I → Q))
 
-/-- For `P = L`, the identity of `V` is equivariant for `L^I`. -/
-private theorem legwiseIndTop_aux (x : legwiseSubgroup (⊤ : Subgroup L) I) :
-    LinearMap.id ∘ₗ (V.ρ.comp (legwiseHom p I)) x =
-      (V.ρ.comp ((p.comp Subgroup.topEquiv.symm.toMonoidHom).compLeft I))
-        ((legwiseSubgroup ⊤ I).subtype x) ∘ₗ LinearMap.id := by
-  have h : legwiseHom p I x = (p.comp Subgroup.topEquiv.symm.toMonoidHom).compLeft I
-      ((legwiseSubgroup ⊤ I).subtype x) := funext fun i ↦ legwiseHom_apply p x i
-  rw [MonoidHom.comp_apply, h]
-  rfl
+variable (L I) in
+/-- The subgroup `L^I` of `L^I` is the whole group. -/
+private def legwiseTopEquiv : legwiseSubgroup (⊤ : Subgroup L) I ≃* (I → L) :=
+  (MulEquiv.subgroupCongr (Subgroup.pi_top _)).trans Subgroup.topEquiv
 
-/-- The components of `Rep.legwiseIndTopIso`. -/
-private noncomputable def legwiseIndTopHom :
-    (legwiseInd k p I).obj V ⟶
-      (resFunctor ((p.comp Subgroup.topEquiv.symm.toMonoidHom).compLeft I)).obj V :=
-  ofHom ⟨IndV.lift _ _ (legwiseIndTop_aux p V), IndV.lift_comp_ind _ _ (legwiseIndTop_aux p V)⟩
+private theorem compLeft_topEquiv_symm_apply (l : I → L) :
+    (p.comp Subgroup.topEquiv.symm.toMonoidHom).compLeft I l =
+      fun i ↦ p ⟨l i, Subgroup.mem_top _⟩ :=
+  funext fun i ↦ congrArg p (Subtype.ext (Subgroup.topEquiv_symm_apply_coe (l i)))
 
-private theorem legwiseIndTopHom_mk (l : I → L) (v : V) :
-    (legwiseIndTopHom p V).hom (legwiseMk p V l v) =
-      V.ρ (fun i ↦ p ⟨l i, Subgroup.mem_top _⟩)⁻¹ v := by
-  refine (IndV.lift_mk _ _ (legwiseIndTop_aux p V) l v).trans ?_
-  rw [MonoidHom.comp_apply, map_inv]
-  rfl
-
-private theorem isIso_legwiseIndTopHom : IsIso (legwiseIndTopHom p V) := by
-  have hinj : Function.LeftInverse (legwiseMk p V 1) (legwiseIndTopHom p V).hom := by
-    refine LinearMap.congr_fun (f := legwiseMk p V 1 ∘ₗ (legwiseIndTopHom p V).hom.toLinearMap)
-      (g := LinearMap.id) (IndV.hom_ext _ _ fun l ↦ LinearMap.ext fun v ↦ ?_)
-    refine (congrArg (legwiseMk p V 1) (legwiseIndTopHom_mk p V l v)).trans ?_
-    let x : legwiseSubgroup (⊤ : Subgroup L) I := ⟨l, fun i _ ↦ Subgroup.mem_top _⟩
-    have h := IndV.mk_one_apply_eq_mk_inv (legwiseSubgroup ⊤ I).subtype
-      (V.ρ.comp (legwiseHom p I)) x⁻¹ v
-    rw [← map_inv, inv_inv] at h
-    have hx : legwiseHom p I x = fun i ↦ p ⟨l i, Subgroup.mem_top _⟩ :=
-      funext fun i ↦ legwiseHom_apply p x i
-    rwa [MonoidHom.comp_apply, (legwiseHom p I).map_inv, hx] at h
-  have hsurj : Function.Surjective (legwiseIndTopHom p V).hom := fun v ↦
-    ⟨legwiseMk p V 1 v, (legwiseIndTopHom_mk p V 1 v).trans (by
-      have h : (fun i : I ↦ p ⟨(1 : I → L) i, Subgroup.mem_top _⟩) = 1 :=
-        funext fun _ ↦ map_one p
-      rw [h, inv_one, map_one]
-      rfl)⟩
-  have := (mono_iff_injective _).mpr hinj.injective
-  have := (epi_iff_surjective _).mpr hsurj
-  exact isIso_of_mono_of_epi _
+private theorem legwiseHom_comp_legwiseTopEquiv_symm :
+    (legwiseHom p I).comp (legwiseTopEquiv L I).symm.toMonoidHom =
+      (p.comp Subgroup.topEquiv.symm.toMonoidHom).compLeft I :=
+  MonoidHom.ext fun l ↦ funext fun i ↦ by
+    rw [compLeft_topEquiv_symm_apply]
+    simp [legwiseTopEquiv]
 
 variable (k I) in
 /-- **The case `P = L`**: legwise induction is restriction along `L^I →* Q^I`, by
-`⟦l ⊗ₜ v⟧ ↦ p(l)⁻¹ v` (`Rep.legwiseIndTopIso_hom_app_hom_mk`). -/
+`⟦l ⊗ₜ v⟧ ↦ p(l)⁻¹ v` (`Rep.legwiseIndTopIso_hom_app_hom_mk`). It is the isomorphism
+`TauCeti.Rep.indFunctorMulEquivIso` for the inclusion of the whole group. -/
 noncomputable def legwiseIndTopIso :
     legwiseInd.{u, v, max u v t w, t} k p I ≅
       resFunctor ((p.comp Subgroup.topEquiv.symm.toMonoidHom).compLeft I) :=
-  haveI := isIso_legwiseIndTopHom.{u, v, w, t} (k := k) (I := I) p
-  NatIso.ofComponents (fun V ↦ asIso (legwiseIndTopHom p V)) fun {V W} φ ↦ by
-    refine legwiseInd_hom_ext p fun l v ↦ ?_
-    -- Composition in `Rep` is sealed, so both sides are restated on the generator `⟦l ⊗ₜ v⟧`.
-    change (legwiseIndTopHom p W).hom (((legwiseInd k p I).map φ).hom (legwiseMk p V l v)) =
-      φ.hom ((legwiseIndTopHom p V).hom (legwiseMk p V l v))
-    rw [legwiseInd_map_hom_mk p φ l v]
-    refine (legwiseIndTopHom_mk p W l _).trans (Eq.trans ?_
-      (congrArg φ.hom (legwiseIndTopHom_mk p V l v)).symm)
-    exact (hom_comm_apply φ _ v).symm
+  -- `(legwiseTopEquiv L I).toMonoidHom` is `(legwiseSubgroup ⊤ I).subtype` by definition.
+  Functor.isoWhiskerLeft (resFunctor (legwiseHom p I))
+      (TauCeti.Rep.indFunctorMulEquivIso.{u, max t v, max t v, w} (k := k)
+        (legwiseTopEquiv L I)) ≪≫
+    TauCeti.Rep.resFunctorCompIso.{u, max t v, max t v, max t v, w} (k := k)
+      (legwiseTopEquiv L I).symm.toMonoidHom (legwiseHom p I) ≪≫
+    eqToIso (congrArg resFunctor (legwiseHom_comp_legwiseTopEquiv_symm p))
 
 /-- The isomorphism `Rep.legwiseIndTopIso` on generators: `⟦l ⊗ₜ v⟧ ↦ p(l)⁻¹ v`. -/
 theorem legwiseIndTopIso_hom_app_hom_mk (l : I → L) (v : V) :
     ((legwiseIndTopIso.{u, v, w, t} k I p).hom.app V).hom (legwiseMk p V l v) =
-      V.ρ (fun i ↦ p ⟨l i, Subgroup.mem_top _⟩)⁻¹ v :=
-  legwiseIndTopHom_mk p V l v
+      V.ρ (fun i ↦ p ⟨l i, Subgroup.mem_top _⟩)⁻¹ v := by
+  -- Restriction along equal homomorphisms is the identity on vectors.
+  have transport : ∀ {g g' : (I → L) →* (I → Q)} (h : g = g'),
+      ((eqToIso (congrArg (resFunctor (k := k)) h)).hom.app V).hom v = v := by
+    rintro g _ rfl
+    rw [eqToIso_refl, Iso.refl_hom, NatTrans.id_app, id_apply]
+  have h₁ : ((legwiseIndTopIso.{u, v, w, t} k I p).hom.app V).hom (legwiseMk p V 1 v) = v := by
+    simp only [legwiseIndTopIso, Iso.trans_hom, NatTrans.comp_app, hom_comp,
+      IntertwiningMap.comp_apply]
+    have h₂ := TauCeti.Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one.{u, max t v, max t v, w}
+      (legwiseTopEquiv L I) ((resFunctor (legwiseHom p I)).obj V) v
+    exact (congrArg _ ((congrArg _ h₂).trans
+      (TauCeti.Rep.resFunctorCompIso_hom_app_apply _ _ V v))).trans
+        (transport (legwiseHom_comp_legwiseTopEquiv_symm p))
+  refine (TauCeti.Rep.ind_hom_apply_mk _
+    ((legwiseIndTopIso.{u, v, w, t} k I p).hom.app V) l v).trans ?_
+  exact (congrArg _ h₁).trans ((LinearMap.congr_fun (coe_res_obj_ρ' _ V l⁻¹) v).trans
+    (by rw [map_inv, compLeft_topEquiv_symm_apply]))
 
 end Top
 

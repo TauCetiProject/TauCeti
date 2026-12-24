@@ -36,6 +36,8 @@ on the groups or on the representations.
   of the representation at each coset.
 * `Representation.indProdEquiv`: induction along `φ` commutes with binary products,
   `Ind (ρ × σ) ≅ Ind ρ × Ind σ`.
+* `Representation.indCongr`: inducing along homomorphisms, and from representations, that an
+  isomorphism of the source groups carries to each other gives equivalent representations.
 * `Representation.indCompMulEquiv`: inducing along `φ.comp e` for an isomorphism `e` is inducing
   `ρ.comp e.symm` along `φ`; in particular induction along an injective homomorphism is induction
   from its range.
@@ -112,6 +114,7 @@ As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator le
 `Representation.IntertwiningMap.ind_mk`,
 `Representation.Equiv.ind_mk`, `Representation.Equiv.ind_symm_mk`,
 `Representation.indProdEquiv_mk`, `Representation.indProdEquiv_symm_mk`,
+`Representation.indCongr_mk`, `Representation.indCongr_symm_mk`,
 `Representation.indCompMulEquiv_mk`, `Representation.indCompMulEquiv_symm_mk`, and
 `Representation.IndV.ofCosetFinsupp_single` are stated with the
 reducible abbreviation `Representation.IndV.mk`, which `simp` unfolds, so they are not `simp`
@@ -358,9 +361,9 @@ Unlike `Rep.indResHomEquiv`, the coefficient ring `k`, groups `G`, `H`, and modu
 `B` may lie in independent universes. -/
 noncomputable def IndV.lift {τ : Representation k H B} (f : A →ₗ[k] B)
     (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) : IndV φ ρ →ₗ[k] B :=
-  IndV.liftOfFamily φ (fun h ↦ τ h⁻¹ ∘ₗ f) fun g h ↦ by
-    rw [LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc, ← Module.End.mul_eq_comp, ← map_mul,
-      mul_inv_rev, inv_mul_cancel_right]
+  IndV.liftOfFamily φ (fun h ↦ τ h⁻¹ ∘ₗ f) fun g h ↦ LinearMap.ext fun a ↦ by
+    have ha : f (ρ g a) = τ (φ g) (f a) := LinearMap.congr_fun (hf g) a
+    simp [ha]
 
 /-- Evaluating `Representation.IndV.lift` on a generator `IndV.mk φ ρ h a` yields `τ h⁻¹ (f a)`. -/
 theorem IndV.lift_mk {τ : Representation k H B} (f : A →ₗ[k] B)
@@ -478,37 +481,49 @@ theorem indProdEquiv_symm_mk (h : H) (a : A) (b : B) :
       IndV.mk φ (ρ.prod σ) h (a, b) := by
   rw [← indProdEquiv_mk, Equiv.symm_apply_apply]
 
-private theorem indV_mk_one_comp_symm {G' : Type*} [Group G'] (e : G' ≃* G)
-    (ρ : Representation k G' A) (g : G') :
-    IndV.mk φ (ρ.comp e.symm.toMonoidHom) 1 ∘ₗ ρ g =
-      Representation.ind φ (ρ.comp e.symm.toMonoidHom) ((φ.comp e.toMonoidHom) g) ∘ₗ
-        IndV.mk φ (ρ.comp e.symm.toMonoidHom) 1 :=
+/-- The generator maps of an induced representation form a compatible family. -/
+private theorem indV_mk_map_mul_comp {G' : Type*} [Group G'] {φ : G →* H} {φ' : G' →* H}
+    {ρ' : Representation k G' A} (e : G ≃* G') (hφ : ∀ g, φ' (e g) = φ g)
+    (hρ : ∀ g, ρ' (e g) = ρ g) (g : G) (h : H) :
+    IndV.mk φ' ρ' (φ g * h) ∘ₗ ρ g = IndV.mk φ' ρ' h :=
   LinearMap.ext fun a ↦ by
-    have h := ind_apply_map_mk_one φ (ρ.comp e.symm.toMonoidHom) (e g) a
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply] at h
-    exact h.symm
+    rw [LinearMap.comp_apply, ← hφ, ← hρ, IndV.mk_map_mul, inv_self_apply]
 
-private theorem indV_mk_one_comp {G' : Type*} [Group G'] (e : G' ≃* G)
-    (ρ : Representation k G' A) (g : G) :
-    IndV.mk (φ.comp e.toMonoidHom) ρ 1 ∘ₗ ρ.comp e.symm.toMonoidHom g =
-      Representation.ind (φ.comp e.toMonoidHom) ρ (φ g) ∘ₗ IndV.mk (φ.comp e.toMonoidHom) ρ 1 :=
-  LinearMap.ext fun a ↦ by
-    have h := ind_apply_map_mk_one (φ.comp e.toMonoidHom) ρ (e.symm g) a
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply] at h
-    exact h.symm
+/-- **Induced representations along isomorphic homomorphisms.** If an isomorphism `e : G ≃* G'`
+carries `φ` to `φ'` and `ρ` to `ρ'`, then the representations induced from `ρ` along `φ` and from
+`ρ'` along `φ'` are equivalent, by `⟦h ⊗ a⟧ ↦ ⟦h ⊗ a⟧`. -/
+noncomputable def indCongr {G' : Type*} [Group G'] {φ : G →* H} {φ' : G' →* H}
+    {ρ' : Representation k G' A} (e : G ≃* G') (hφ : ∀ g, φ' (e g) = φ g)
+    (hρ : ∀ g, ρ' (e g) = ρ g) : Equiv (Representation.ind φ ρ) (Representation.ind φ' ρ') :=
+  have hφ' (g : G') : φ (e.symm g) = φ' g := by rw [← hφ, e.apply_symm_apply]
+  have hρ' (g : G') : ρ (e.symm g) = ρ' g := by rw [← hρ, e.apply_symm_apply]
+  .mk (LinearEquiv.ofLinearMap
+      (IndV.liftOfFamily φ (IndV.mk φ' ρ') (indV_mk_map_mul_comp e hφ hρ))
+      (IndV.liftOfFamily φ' (IndV.mk φ ρ) (indV_mk_map_mul_comp e.symm hφ' hρ'))
+      (IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ by
+        rw [LinearMap.id_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+          IndV.liftOfFamily_mk, IndV.liftOfFamily_mk])
+      (IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ by
+        rw [LinearMap.id_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+          IndV.liftOfFamily_mk, IndV.liftOfFamily_mk]))
+    fun g ↦ IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ by
+      conv_lhs => rw [LinearMap.comp_apply, LinearMap.comp_apply, ind_mk]
+      conv_rhs => rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      rw [LinearEquiv.toLinearMap_ofLinearMap, IndV.liftOfFamily_mk, IndV.liftOfFamily_mk, ind_mk]
 
-private theorem indV_lift_comp_mk {G' : Type*} [Group G'] (e : G' ≃* G)
-    (ρ : Representation k G' A) (h : H) (a : A) :
-    IndV.lift (φ.comp e.toMonoidHom) _ (indV_mk_one_comp_symm φ e ρ)
-        (IndV.mk (φ.comp e.toMonoidHom) ρ h a) =
-      IndV.mk φ (ρ.comp e.symm.toMonoidHom) h a := by
-  rw [IndV.lift_mk, ind_mk, one_mul, inv_inv]
+/-- `Representation.indCongr` sends the generator `⟦h ⊗ a⟧` to `⟦h ⊗ a⟧`. -/
+theorem indCongr_mk {G' : Type*} [Group G'] {φ : G →* H} {φ' : G' →* H}
+    {ρ' : Representation k G' A} (e : G ≃* G') (hφ : ∀ g, φ' (e g) = φ g)
+    (hρ : ∀ g, ρ' (e g) = ρ g) (h : H) (a : A) :
+    indCongr e hφ hρ (IndV.mk φ ρ h a) = IndV.mk φ' ρ' h a :=
+  IndV.liftOfFamily_mk _ _ (indV_mk_map_mul_comp e hφ hρ) h a
 
-private theorem indV_lift_comp_symm_mk {G' : Type*} [Group G'] (e : G' ≃* G)
-    (ρ : Representation k G' A) (h : H) (a : A) :
-    IndV.lift φ _ (indV_mk_one_comp φ e ρ) (IndV.mk φ (ρ.comp e.symm.toMonoidHom) h a) =
-      IndV.mk (φ.comp e.toMonoidHom) ρ h a := by
-  rw [IndV.lift_mk, ind_mk, one_mul, inv_inv]
+/-- The inverse of `Representation.indCongr` sends the generator `⟦h ⊗ a⟧` to `⟦h ⊗ a⟧`. -/
+theorem indCongr_symm_mk {G' : Type*} [Group G'] {φ : G →* H} {φ' : G' →* H}
+    {ρ' : Representation k G' A} (e : G ≃* G') (hφ : ∀ g, φ' (e g) = φ g)
+    (hρ : ∀ g, ρ' (e g) = ρ g) (h : H) (a : A) :
+    (indCongr e hφ hρ).symm (IndV.mk φ' ρ' h a) = IndV.mk φ ρ h a := by
+  rw [← indCongr_mk e hφ hρ, Equiv.symm_apply_apply]
 
 /-- **Induction along a homomorphism precomposed with an isomorphism.** For `e : G' ≃* G`,
 inducing a representation `ρ` of `G'` along `φ.comp e` is inducing `ρ.comp e.symm` along `φ`, by
@@ -518,30 +533,21 @@ noncomputable def indCompMulEquiv {G' : Type*} [Group G'] (e : G' ≃* G)
     (ρ : Representation k G' A) :
     Equiv (Representation.ind (φ.comp e.toMonoidHom) ρ)
       (Representation.ind φ (ρ.comp e.symm.toMonoidHom)) :=
-  .mk (LinearEquiv.ofLinearMap
-      (IndV.lift (φ.comp e.toMonoidHom) _ (indV_mk_one_comp_symm φ e ρ))
-      (IndV.lift φ _ (indV_mk_one_comp φ e ρ))
-      (IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ by
-        rw [LinearMap.id_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-          indV_lift_comp_symm_mk φ e ρ, indV_lift_comp_mk φ e ρ])
-      (IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ by
-        rw [LinearMap.id_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-          indV_lift_comp_mk φ e ρ, indV_lift_comp_symm_mk φ e ρ]))
-    (IndV.lift_comp_ind _ _ (indV_mk_one_comp_symm φ e ρ))
+  indCongr e (fun _ ↦ by simp) fun _ ↦ by simp
 
 /-- `Representation.indCompMulEquiv` sends the generator `⟦h ⊗ a⟧` to `⟦h ⊗ a⟧`. -/
 theorem indCompMulEquiv_mk {G' : Type*} [Group G'] (e : G' ≃* G) (ρ : Representation k G' A)
     (h : H) (a : A) :
     indCompMulEquiv φ e ρ (IndV.mk (φ.comp e.toMonoidHom) ρ h a) =
       IndV.mk φ (ρ.comp e.symm.toMonoidHom) h a :=
-  indV_lift_comp_mk φ e ρ h a
+  indCongr_mk ..
 
 /-- The inverse of `Representation.indCompMulEquiv` sends the generator `⟦h ⊗ a⟧` to `⟦h ⊗ a⟧`. -/
 theorem indCompMulEquiv_symm_mk {G' : Type*} [Group G'] (e : G' ≃* G)
     (ρ : Representation k G' A) (h : H) (a : A) :
     (indCompMulEquiv φ e ρ).symm (IndV.mk φ (ρ.comp e.symm.toMonoidHom) h a) =
-      IndV.mk (φ.comp e.toMonoidHom) ρ h a := by
-  rw [← indCompMulEquiv_mk, Equiv.symm_apply_apply]
+      IndV.mk (φ.comp e.toMonoidHom) ρ h a :=
+  indCongr_symm_mk ..
 
 end Ind
 

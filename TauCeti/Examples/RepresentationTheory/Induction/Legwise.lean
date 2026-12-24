@@ -40,13 +40,10 @@ variable (k Q) in
 /-- The trivial representation of rank one of two legs. -/
 noncomputable abbrev V : Rep.{u} k (Fin 2 → Q) := Rep.trivial k (Fin 2 → Q) k
 
-/-- A subgroup of index two has finite index. -/
-theorem finiteIndex_of_index_eq_two (h : P.index = 2) : P.FiniteIndex := ⟨by simp [h]⟩
-
 /-- Before fusion the rank is `2 ^ 2 = 4`. -/
 theorem finrank_legwiseInd_V (h : P.index = 2) :
     Module.finrank k ((legwiseInd k p (Fin 2)).obj (V k Q)) = 4 := by
-  have := finiteIndex_of_index_eq_two h
+  have : P.FiniteIndex := ⟨by simp [h]⟩
   rw [finrank_legwiseInd, h]
   simp
 
@@ -54,7 +51,7 @@ theorem finrank_legwiseInd_V (h : P.index = 2) :
 theorem finrank_legwiseInd_fuse_V (h : P.index = 2) :
     Module.finrank k ((legwiseInd k p (Fin 1)).obj
       ((resFunctor (funLeftMonoidHom Q fuse)).obj (V k Q))) = 2 := by
-  have := finiteIndex_of_index_eq_two h
+  have : P.FiniteIndex := ⟨by simp [h]⟩
   rw [finrank_legwiseInd, h]
   simp
 
@@ -62,7 +59,7 @@ theorem finrank_legwiseInd_fuse_V (h : P.index = 2) :
 theorem finrank_ker_legwiseFusionRetraction_V (h : P.index = 2) :
     Module.finrank k (LinearMap.ker
       (legwiseFusionRetraction p fuse_surjective (V k Q)).hom.toLinearMap) = 2 := by
-  have := finiteIndex_of_index_eq_two h
+  have : P.FiniteIndex := ⟨by simp [h]⟩
   rw [finrank_ker_legwiseFusionRetraction, h]
   simp
 
