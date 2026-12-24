@@ -17,6 +17,8 @@ generic-fiber map sends `E.bundle.localLattice x` into (resp. onto) `F.bundle.lo
 every point `x : X`, and in dimension at most one it suffices to check codimension-one points. The
 local lattice conditions on `E.connectionIso` also translate directly to conditions on the
 semilinear operator `Φ = A⁻¹ ∘ σ_X` of `E.toFrobeniusModule`.
+
+On a Noetherian space the singular set in codimension one is finite.
 -/
 
 public section
@@ -139,20 +141,17 @@ theorem connectionIso_map_localLattice_eq_iff_image_frobenius_eq
 /-- The singular points of a rational difference connection in codimension one form a
 finite set. This detects a failure in either direction, including when the determinant
 has order zero. -/
-theorem finite_setOf_image_frobenius_ne [NoetherianSpace X]
+theorem finite_setOfPred_image_frobenius_ne [NoetherianSpace X]
     (E : RationalDifferenceConnection σ) :
     {x : CodimensionOnePoint X |
       E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) ≠
         (E.bundle.localLattice x : Set _)}.Finite := by
   let F := (FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle
-  refine ((E.bundle.finite_setOf_not_mapsTo_localLattice F E.connectionIso.hom.hom.hom).union
-    (F.finite_setOf_not_mapsTo_localLattice E.bundle E.connectionIso.inv.hom.hom)).subset ?_
-  intro x hx
-  simp only [Set.mem_union, Set.mem_ofPred_eq]
-  by_contra! h
+  let e := ((finiteProjectiveModules X.functionField).ι.mapIso E.connectionIso).toLinearEquiv
+  refine (E.bundle.finite_setOfPred_image_localLattice_ne F e).subset ?_
+  intro x hx h
   apply hx
-  rw [← connectionIso_map_localLattice_eq_iff_image_frobenius_eq,
-    ModuleCat.fullSubcategory_map_submodule_eq_iff]
-  exact ⟨fun _ hv ↦ h.1 hv, fun _ hw ↦ h.2 hw⟩
+  rw [← connectionIso_map_localLattice_eq_iff_image_frobenius_eq]
+  exact SetLike.coe_injective h
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection

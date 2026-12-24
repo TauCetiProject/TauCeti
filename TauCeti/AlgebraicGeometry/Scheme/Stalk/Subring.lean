@@ -21,6 +21,8 @@ and `IsScalarTower (X.stalkSubring x) X.functionField V` instances on every `k(X
 `stalkSubringOver` from `TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField`. This file also
 shows that regular functions on an open `U` lie in `X.stalkSubring x` for every `x ∈ U`, and
 describes transport along isomorphisms.
+
+Membership in the stalk subring and in spans over it defines open loci.
 -/
 
 public section
@@ -145,7 +147,7 @@ namespace AlgebraicGeometry.Scheme
 variable {X : Scheme.{u}} [IrreducibleSpace X]
 
 /-- The locus where a rational function belongs to the local ring is open. -/
-theorem isOpen_setOf_mem_stalkSubring (f : X.functionField) :
+theorem isOpen_setOfPred_mem_stalkSubring (f : X.functionField) :
     IsOpen {x : X | f ∈ X.stalkSubring x} := by
   refine isOpen_iff_mem_nhds.mpr fun x hx ↦ ?_
   obtain ⟨a, rfl⟩ := (mem_stalkSubring_iff x f).mp hx
@@ -157,12 +159,11 @@ theorem isOpen_setOf_mem_stalkSubring (f : X.functionField) :
 
 /-- Membership in the local span of a fixed set of generic vectors is an open condition.
 The generating set need not be finite. -/
-theorem isOpen_setOf_mem_span_stalkSubring {V : Type*} [AddCommMonoid V]
+theorem isOpen_setOfPred_mem_span_stalkSubring {V : Type*} [AddCommMonoid V]
     [Module X.functionField V] (s : Set V) (v : V) :
     IsOpen {x : X | v ∈ Submodule.span (X.stalkSubring x) s} := by
-  refine isOpen_iff_mem_nhds.mpr fun x hx ↦ ?_
-  suffices ∀ᶠ y in 𝓝 x, v ∈ Submodule.span (X.stalkSubring y) s from this
-  change v ∈ Submodule.span (X.stalkSubring x) s at hx
+  refine isOpen_iff_eventually.mpr fun x hx ↦ ?_
+  simp only [Set.mem_ofPred_eq] at hx ⊢
   induction hx
       using Submodule.span_induction with
   | mem z hz => exact Eventually.of_forall fun _ ↦ Submodule.subset_span hz
@@ -170,7 +171,7 @@ theorem isOpen_setOf_mem_span_stalkSubring {V : Type*} [AddCommMonoid V]
   | add u v _ _ hu hv => exact (hu.and hv).mono fun _ h ↦ Submodule.add_mem _ h.1 h.2
   | smul a z _ hz =>
     have ha : ∀ᶠ y in 𝓝 x, (a : X.functionField) ∈ X.stalkSubring y :=
-      (isOpen_setOf_mem_stalkSubring (a : X.functionField)).mem_nhds a.property
+      (isOpen_setOfPred_mem_stalkSubring (a : X.functionField)).mem_nhds a.property
     exact (ha.and hz).mono fun y h ↦
       (Submodule.span (X.stalkSubring y) s).smul_mem ⟨a.val, h.1⟩ h.2
 

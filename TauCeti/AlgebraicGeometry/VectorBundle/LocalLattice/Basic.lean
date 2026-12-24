@@ -210,6 +210,33 @@ theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {
   rw [← Submodule.restrictScalars_span _ _ hsur, span_range_stalkToGenericFiber_eq_top,
     Submodule.restrictScalars_top]
 
+section
+open Module
+variable (E : FiniteLocallyFreeSheaf X)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- Local lattices are free over the stalk subring, giving bases adapted to a point. -/
+instance free_localLattice (x : X) : Module.Free (X.stalkSubring x) (E.localLattice x) := by
+  rw [localLattice_def]
+  exact Module.Free.of_equiv (LinearEquiv.ofInjective _ (E.stalkToGenericFiber_injective x))
+
+variable {ι : Type*}
+
+/-- At any point a given generic basis can be replaced by one spanning the local lattice. -/
+theorem exists_basis_localLattice_eq_span (x : X)
+    (b : Basis ι X.functionField ((genericFiber X).obj E).obj) :
+    ∃ c : Basis ι X.functionField ((genericFiber X).obj E).obj,
+      E.localLattice x = Submodule.span (X.stalkSubring x) (Set.range c) := by
+  let L := E.localLattice x
+  let a := Free.chooseBasis (X.stalkSubring x) L
+  let d := a.reindex ((a.extendOfIsFullLattice X.functionField).indexEquiv b)
+  refine ⟨d.extendOfIsFullLattice X.functionField, ?_⟩
+  have he : ⇑(d.extendOfIsFullLattice X.functionField) = L.subtype ∘ d :=
+    funext fun i ↦ Basis.extendOfIsFullLattice_apply _ _ _
+  rw [he, Set.range_comp, ← Submodule.map_span, d.span_eq, Submodule.map_subtype_top]
+
+end
+
 /-! ### Regular extension and isomorphism criteria -/
 
 /-- Gluing lifts of `f(s)` over a nonempty open `U`. -/
