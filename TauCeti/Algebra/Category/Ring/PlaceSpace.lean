@@ -283,20 +283,22 @@ theorem mem_finiteValueSubring_iff (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u
 
 end PlaceSpace
 
-/-- The natural transformation `placeSpace Z α z ⟶ Z` sending the class of `f` to `Z.map f z`. -/
-def placeSpaceMap (Z : CommRingCat.{u} ⥤ Type u) (α : D →+* P)
-    (z : Z.obj (prodValuationRing α)) : placeSpace Z α z ⟶ Z where
-  app C := TypeCat.ofHom <| Quotient.lift (fun f ↦ Z.map f z) fun f g h ↦
-    ((placeSpaceSetoid_r Z α z f g).mp h).left
+/-- The natural transformation `placeSpace Z α z ⟶ Z` sending the class of `f` to `Z.map f z`,
+read through `ULift` so that `Z` may take values in a larger universe than `placeSpace Z α z`. -/
+def placeSpaceMap (Z : CommRingCat.{u} ⥤ Type (max u v)) (α : D →+* P)
+    (z : Z.obj (prodValuationRing α)) : placeSpace Z α z ⋙ uliftFunctor.{v} ⟶ Z where
+  app C := TypeCat.ofHom fun x ↦ Quotient.lift (fun f ↦ Z.map f z)
+    (fun f g h ↦ ((placeSpaceSetoid_r Z α z f g).mp h).left) x.down
   naturality _ _ k := by
-    ext x
+    ext ⟨x⟩
     induction x using Quotient.inductionOn with
     | h f => exact Functor.map_comp_apply Z f k z
 
-@[simp]
-theorem placeSpaceMap_app_mk (Z : CommRingCat.{u} ⥤ Type u) (α : D →+* P)
+/-- `placeSpaceMap Z α z` sends the class of `f` to `Z.map f z`. -/
+theorem placeSpaceMap_app_mk (Z : CommRingCat.{u} ⥤ Type (max u v)) (α : D →+* P)
     (z : Z.obj (prodValuationRing α)) {C : CommRingCat.{u}} (f : prodValuationRing α ⟶ C) :
-    (placeSpaceMap Z α z).app C (Quotient.mk (placeSpaceSetoid Z α z C) f) = Z.map f z := by
+    (placeSpaceMap Z α z).app C (ULift.up (Quotient.mk (placeSpaceSetoid Z α z C) f)) =
+      Z.map f z := by
   rfl
 
 end ResiduePlace
