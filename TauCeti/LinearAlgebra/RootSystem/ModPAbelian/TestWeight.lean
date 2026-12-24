@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 
 /-!
 # The root bound of the minuscule test weights
@@ -176,12 +177,6 @@ theorem mem_dominantChamber (hω : L.IsMinusculeTestFamily ω) {i : b.support}
   rw [hω.coroot'_eq_ite hi ⟨j, hj⟩]
   split_ifs <;> simp
 
-/-- The weights in the Weyl orbits of the test weights are minuscule. -/
-theorem isMinuscule_of_mem_orbit (hω : L.IsMinusculeTestFamily ω) {i : b.support}
-    (hi : i ∈ L.testNodes) {χ : X} (hχ : χ ∈ orbit P.weylGroup (ω i)) : P.IsMinuscule χ := by
-  obtain ⟨w, rfl⟩ := hχ
-  exact (hω.isMinuscule hi).smul w
-
 variable [Finite ι]
 
 /-! ### The root bound -/
@@ -205,7 +200,7 @@ theorem rootLE_dominantRepresentative_sub_iff [P.flip.IsReduced]
   refine forall₂_congr fun i hi ↦ forall₂_congr fun χ hχ ↦ ?_
   have h0 := P.toLinearMap_le_of_mem_orbit_weylGroup b (hω.mem_dominantChamber hi) hlam
     (P.flip.rootConeLE_of_rootLE b.flip hle) hχ
-  have h1 := (abs_le.mp (isMinuscule_iff.mp (hω.isMinuscule_of_mem_orbit hi hχ) α)).1
+  have h1 := (abs_le.mp (isMinuscule_iff.mp ((hω.isMinuscule hi).of_mem_orbit hχ) α)).1
   rw [map_sub, map_zsmul, ← LinearMap.flip_apply P.toLinearMap χ (P.coroot α), smul_eq_mul,
     Set.mem_ofPred_eq]
   refine ⟨fun h h2 ↦ ?_, fun h ↦ ?_⟩
@@ -230,24 +225,18 @@ theorem testGaps_coroot'_eq_neg_one_nonempty (hω : L.IsMinusculeTestFamily ω) 
   have hle := (rootLE_dominantRepresentative_iff (zero_mem _) (y := -P.coroot α)
     (by simpa using (Submodule.subset_span (Set.mem_range_self α) : P.coroot α ∈ P.corootSpan ℤ))
     (fun _ _ ↦ zero_lt_one) fun _ ↦ hω.coroot'_eq_ite).mpr fun i hi χ hχ ↦ by
-      have h1 := (abs_le.mp (isMinuscule_iff.mp (hω.isMinuscule_of_mem_orbit hi hχ) α)).1
+      have h1 := (abs_le.mp (isMinuscule_iff.mp ((hω.isMinuscule hi).of_mem_orbit hχ) α)).1
       have h2 : -1 < P.coroot' α χ := lt_of_le_of_ne h1 (Ne.symm (h i hi χ hχ))
       rw [LinearMap.flip_apply] at h2
       rw [map_neg, map_zero]
       omega
-  -- The Weyl translates of `-α^∨` lie below `d`, and `α^∨` is one of them.
-  have key (w : P.flip.weylGroup) : P.flip.rootConeLE b.flip (w • -P.coroot α) 0 := by
-    have hd := P.flip.dominantRepresentative_mem_dominantChamber b.flip (-P.coroot α)
-    obtain ⟨u, hu⟩ := P.flip.dominantRepresentative_mem_orbit b.flip (-P.coroot α)
-    have h := P.flip.rootConeLE_weylGroup_smul_of_mem_dominantChamber b.flip hd (w * u⁻¹)
-    rw [← hu, mul_smul, inv_smul_smul] at h
-    exact P.flip.rootConeLE_trans b.flip h (hu ▸ P.flip.rootConeLE_of_rootLE b.flip hle)
-  have h1 := key 1
-  have h2 := key (weylGroup.ofIdx P.flip α)
-  rw [one_smul] at h1
-  rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, map_neg, ← P.flip_root, reflection_apply_self,
-    neg_neg, ← neg_zero, ← neg_neg (P.flip.root α), rootConeLE_neg_iff] at h2
-  exact P.flip.ne_zero α (neg_eq_zero.mp (P.flip.rootConeLE_antisymm b.flip h1 h2))
+  -- But `0` is the only dominant coweight below `0`, and it is not in the orbit of `-α^∨`.
+  have : P.flip.flip.IsReduced := b.isReduced
+  have h0 := eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone P.flip b.flip
+    (P.flip.dominantRepresentative_mem_dominantChamber b.flip (-P.coroot α))
+    (by simpa [rootLE_iff_sub_mem_posRootCone] using hle)
+  obtain ⟨u, hu⟩ := P.flip.dominantRepresentative_mem_orbit b.flip (-P.coroot α)
+  exact P.flip.ne_zero α (neg_eq_zero.mp ((smul_eq_zero_iff_eq u).mp (hu.trans h0)))
 
 /-- **The root bound is attained**: `j_α` is the least gap of a weight `χ` with
 `⟨χ, α^∨⟩ = -1`. -/

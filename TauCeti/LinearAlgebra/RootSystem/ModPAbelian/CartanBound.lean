@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Base.CartanDifferential
 public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.TestWeight
 import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The Cartan bound of the minuscule test weights
@@ -45,7 +45,6 @@ that `dχ(H) = 0` for all weights `χ` of gap at most `g`. We have to show that 
 
 ## Main definitions
 
-* `RootPairing.Base.cartanDifferential`: the differential `χ ↦ dχ(H)`.
 * `RootPairing.Base.ModPAbelianLabelling.cartanTangentBound`: the least gap `l_H`.
 
 ## Main results
@@ -110,14 +109,6 @@ private theorem eq_zero_of_reflTransGen (S : κ → Set κ)
     simpa [h1] using smul_eq_zero_of_row hrow fun i hi hi' ↦ ih i (h2 i hi hi')
 
 end Row
-
-/-- The entries of the matrix of type `D` in terms of the values of the indices. -/
-private theorem cartanMatrix_D_apply {n : ℕ} (i j : Fin n) :
-    CartanMatrix.D n i j =
-      if (i : ℕ) = j then 2 else if n ≤ 2 then 0 else if (i : ℕ) = 2 ∧ (j : ℕ) < 2 then -1
-      else if (j : ℕ) = 2 ∧ (i : ℕ) < 2 then -1 else if (i : ℕ) + 1 = j ∧ (i : ℕ) ≥ 2 then -1
-      else if (j : ℕ) + 1 = i ∧ (j : ℕ) ≥ 2 then -1 else 0 := by
-  simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]
 
 /-- Decide a statement on nodes of a diagram from the formula `h` for the entries of the matrix. -/
 local macro "diagram_omega" h:ident : tactic =>
@@ -211,6 +202,15 @@ private theorem eq_zero_DR (hn : 3 < n)
     rw [cartanMatrix_D_mulVec_of_lt_two x hj2 (by omega)] at hxj
     exact hc j hj2 (by linarith)
 
+/-- In type `D` all edges are simple. So if a nontrivial path ends at `a`, and `c` vanishes at all
+other nodes, then the row of the last step shows that `c` vanishes at `a` too. -/
+private theorem eq_zero_D_of_forall_ne (ham : a ≠ m) (hc : ∀ i ≠ a, c i = 0)
+    (h : ReflTransGen (Step (CartanMatrix.D n) c) m a) : c a = 0 := by
+  obtain h | ⟨l, -, hne, hl, hrow⟩ := h.cases_tail
+  · exact (ham h).elim
+  have hla : CartanMatrix.D n l a = -1 := by diagram_omega cartanMatrix_D_apply
+  simpa [hla] using smul_eq_zero_of_row hrow fun i hi _ ↦ hc i hi
+
 /-- In type `D^ℍ`, let `x` be nonnegative with `x 2 ≤ 2 g`. The differences `x i - x (i + 1)` do not
 increase along the chain, so from the node `3` on they are at most `g`. If this implies that
 `c i = c (i + 1)`, then `c` vanishes from the last node down to the node `3`. -/
@@ -282,18 +282,11 @@ private theorem eq_zero_DH_of_fork (hn : 3 < n)
   obtain ha | ha | ha : 3 ≤ (a : ℕ) ∨ (a : ℕ) = 2 ∨ (a : ℕ) < 2 := by omega
   · exact h3 a ha
   · exact hc2 a ha
-  obtain h | ⟨l, -, hne, hl, hrow⟩ := h.cases_tail
-  · exact (ham h).elim
-  have hD : CartanMatrix.D n l a = -1 := by
-    have hne' := Fin.val_ne_of_ne hne
-    rw [cartanMatrix_D_apply] at hl ⊢
-    split_ifs at hl ⊢ <;> omega
-  have := smul_eq_zero_of_row hrow (l' := a) fun i hia _ ↦ ?_
-  · simpa [hD] using this
-  · obtain hi | hi | hi : 3 ≤ (i : ℕ) ∨ (i : ℕ) = 2 ∨ i = m := by
-      simp only [Fin.ext_iff, ne_eq] at *
-      omega
-    exacts [h3 i hi, hc2 i hi, hi ▸ hcm]
+  refine eq_zero_D_of_forall_ne ham (fun i hia ↦ ?_) h
+  obtain hi | hi | hi : 3 ≤ (i : ℕ) ∨ (i : ℕ) = 2 ∨ i = m := by
+    simp only [Fin.ext_iff, ne_eq] at *
+    omega
+  exacts [h3 i hi, hc2 i hi, hi ▸ hcm]
 
 /-- In type `D^ℍ`, consider a path that starts at the last node. Then `c` vanishes from there to the
 current node, as long as that is not a node of the fork. -/
@@ -322,17 +315,13 @@ private theorem eq_zero_DH_of_last_of_lt_two (hn : 3 < n) (htwo : ∀ x : A, 2 �
     · diagram_omega cartanMatrix_D_apply
   obtain rfl | has := eq_or_ne a s
   · exact hcs
-  obtain rfl | ⟨l, -, hne, hl, hrow⟩ := h.cases_tail
-  · omega
-  have hla : CartanMatrix.D n l a = -1 := by diagram_omega cartanMatrix_D_apply
-  have := smul_eq_zero_of_row hrow (l' := a) fun i hia _ ↦ ?_
-  · simpa [hla] using this
-  · by_cases hi : 2 ≤ (i : ℕ)
-    · exact hc i hi
-    · obtain rfl : i = s := by
-        simp only [Fin.ext_iff, ne_eq] at *
-        omega
-      exact hcs
+  refine eq_zero_D_of_forall_ne (by rintro rfl; omega) (fun i hia ↦ ?_) h
+  by_cases hi : 2 ≤ (i : ℕ)
+  · exact hc i hi
+  · obtain rfl : i = s := by
+      simp only [Fin.ext_iff, ne_eq] at *
+      omega
+    exact hcs
 
 end D
 
@@ -403,41 +392,6 @@ namespace RootPairing.Base
 variable {ι X Y κ A : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup A]
   {P : RootPairing ι ℤ X Y} {b : P.Base}
 
-/-! ### The differential of a character on the span of the simple coroots -/
-
-/-- **The differential of characters** at the element `H = ∑ᵢ cᵢ ⊗ αᵢ^∨` of the span of the simple
-coroots with coefficients in `A`: it sends the character `χ` to `dχ(H) = ∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ`. -/
-def cartanDifferential (b : P.Base) (c : b.support → A) : X →+ A :=
-  ∑ i : b.support, (zmultiplesHom A (c i)).comp (P.coroot' i).toAddMonoidHom
-
-/-- The defining formula `dχ(H) = ∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ`. -/
-theorem cartanDifferential_apply (c : b.support → A) (χ : X) :
-    b.cartanDifferential c χ = ∑ i : b.support, P.coroot' i χ • c i := by
-  simp [cartanDifferential]
-
-private theorem coroot'_root_eq_cartanMatrix (i j : b.support) :
-    P.coroot' j (P.root i) = b.cartanMatrix i j := by
-  rw [root_coroot'_eq_pairing, ← b.algebraMap_cartanMatrixIn_apply ℤ, eq_intCast, Int.cast_id]
-
-/-- The differentials of the simple roots are given by the rows of the Cartan matrix. -/
-theorem cartanDifferential_root (c : b.support → A) (i : b.support) :
-    b.cartanDifferential c (P.root i) = ∑ j, b.cartanMatrix i j • c j := by
-  simp only [cartanDifferential_apply, coroot'_root_eq_cartanMatrix]
-
-/-- The differential vanishes at `H = 0`. -/
-@[simp]
-theorem cartanDifferential_zero : b.cartanDifferential (0 : b.support → A) = 0 := by
-  ext
-  simp [cartanDifferential_apply]
-
-/-- The differential commutes with every action on the coefficients, `dχ(u H) = u dχ(H)`. -/
-@[simp]
-theorem cartanDifferential_smul {G : Type*} [Monoid G] [DistribMulAction G A] (u : G)
-    (c : b.support → A) (χ : X) :
-    b.cartanDifferential (u • c) χ = u • b.cartanDifferential c χ := by
-  simp only [cartanDifferential_apply, Finset.smul_sum, Pi.smul_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ (smul_comm u _ _).symm
-
 /-! ### The weights in the orbit of a minuscule fundamental weight -/
 
 section Orbit
@@ -469,30 +423,11 @@ private theorem reflTransGen_step_of_coroot'_eq_one (hmin : P.IsMinuscule ω)
     rintro rfl
     exact absurd (hyi.symm.trans ha) (by norm_num)
   by_cases h0 : b.cartanMatrix ⟨i, hi⟩ a = 0
-  · exact ih hyg' (by rw [map_add, ha, coroot'_root_eq_cartanMatrix ⟨i, hi⟩, h0, add_zero])
+  · exact ih hyg' (by rw [map_add, ha, b.coroot'_root_eq_cartanMatrix ⟨i, hi⟩,
+      h0, Int.cast_zero, add_zero])
   · refine (ih hyg' (a := ⟨i, hi⟩) ?_).tail ⟨hia, h0, hrow⟩
     rw [map_add, hyi, root_coroot'_eq_pairing, pairing_same]
     norm_num
-
-/-- The largest value of a dominant coweight `lam` on the orbit of a minuscule fundamental weight
-`ω` at `m`, apart from the value on `ω` itself, is the value on `ω - αₘ`. -/
-private theorem toLinearMap_le_sub_of_ne (hmin : P.IsMinuscule ω)
-    (hdom : ω ∈ dominantChamber P b) (hωm : ∀ j : b.support, m ≠ j → P.coroot' j ω = 0)
-    (hlam : lam ∈ dominantChamber P.flip b.flip) {v : X} (hv : v ∈ orbit P.weylGroup ω)
-    (hvω : v ≠ ω) : P.toLinearMap v lam ≤ P.toLinearMap ω lam - P.root' m lam := by
-  revert hvω
-  refine hmin.orbit_induction hdom (absurd rfl) (fun y _ i hi hyi ih _ ↦ ?_) hv
-  have hadd : P.toLinearMap (y + P.root i) lam = P.toLinearMap y lam + P.root' i lam := by
-    rw [map_add, LinearMap.add_apply]
-  by_cases h : y + P.root i = ω
-  · have hm : m = ⟨i, hi⟩ := by
-      by_contra hne
-      have := hωm _ hne
-      rw [← h, map_add, hyi, root_coroot'_eq_pairing, pairing_same] at this
-      norm_num at this
-    rw [hm, ← h, hadd, add_sub_cancel_right]
-  · exact (le_add_of_nonneg_right ((mem_dominantChamber _ _ _).mp hlam i hi)).trans
-      (hadd ▸ ih h)
 
 end Orbit
 
@@ -565,7 +500,7 @@ private theorem even_coroot'_add_coroot' [Finite ι] (hn : 3 < n)
       P.coroot' (L.node.symm ⟨k, j⟩) (P.root l)) := by
     obtain ⟨⟨k', l'⟩, h⟩ := L.node.symm.surjective ⟨l, hl⟩
     obtain rfl : l = L.node.symm ⟨k', l'⟩ := congr_arg Subtype.val h.symm
-    rw [coroot'_root_eq_cartanMatrix, coroot'_root_eq_cartanMatrix]
+    simp only [coroot'_root_eq_cartanMatrix, Int.cast_id]
     obtain rfl | hkk := eq_or_ne k' k
     · rw [L.cartanMatrix_node_symm, L.cartanMatrix_node_symm,
         ModPAbelianType.cartanMatrix_of_eq_DH hk, ModPAbelianType.cartanMatrix_of_eq_DH hk]
@@ -610,8 +545,8 @@ private theorem exists_mem_orbit_coroot'_eq_sub (hω : L.IsMinusculeTestFamily �
     · rw [map_sub, LinearMap.sub_apply, hχμ]
       exact sub_eq_self.mpr hiμ
     · rw [map_sub, hχ0 l hl, coroot'_root_eq_cartanMatrix, L.cartanMatrix_node_symm_of_ne hl.symm,
-        sub_zero]
-    · rw [map_sub, hχk, coroot'_root_eq_cartanMatrix, L.cartanMatrix_node_symm,
+        Int.cast_zero, sub_zero]
+    · rw [map_sub, hχk, coroot'_root_eq_cartanMatrix, Int.cast_id, L.cartanMatrix_node_symm,
         ModPAbelianType.cartanMatrix_of_eq_DH hk, hi]
       split_ifs <;> omega
 
@@ -647,18 +582,23 @@ private theorem sum_cartanMatrix_smul_eq_zero_of_fork [Finite ι] (hn : 3 < n)
     (hflam : P.root' (L.node.symm ⟨k, f⟩) lam = 0) :
     ∑ j, (L.type k).dynkinType.cartanMatrix f j • c (L.node.symm ⟨k, j⟩) = 0 := by
   have heven := L.even_coroot'_add_coroot' hk hmt hm hn hω hf ha2 hv
-  have habs := abs_le.mp (isMinuscule_iff.mp (hω.isMinuscule_of_mem_orbit hmt hv)
+  have habs := abs_le.mp (isMinuscule_iff.mp ((hω.isMinuscule hmt).of_mem_orbit hv)
     (L.node.symm ⟨k, f⟩))
-  have h := H _ hmt (weylGroup.ofIdx P (L.node.symm ⟨k, f⟩) • v) (mem_orbit_of_mem_orbit _ hv)
-  rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, map_sub, map_sub, map_zsmul,
-    map_zsmul, H _ hmt v hv hvg, zero_sub, LinearMap.sub_apply, LinearMap.smul_apply,
-    show P.toLinearMap (P.root (L.node.symm ⟨k, f⟩)) lam = 0 from hflam, smul_zero, sub_zero] at h
-  rw [← L.sum_cartanMatrix_node_symm_smul, ← cartanDifferential_root]
   rw [ha] at heven
-  obtain hf1 | hf1 : P.coroot' (L.node.symm ⟨k, f⟩) v = 1 ∨
+  have hf1 : P.coroot' (L.node.symm ⟨k, f⟩) v = 1 ∨
       P.coroot' (L.node.symm ⟨k, f⟩) v = -1 := by
     grind
-  all_goals simpa [hf1] using h hvg
+  have hv0 := H _ hmt v hv hvg
+  rw [← L.sum_cartanMatrix_node_symm_smul, ← cartanDifferential_root]
+  obtain hf1 | hf1 := hf1
+  · have hgap : P.toLinearMap (v - P.root (L.node.symm ⟨k, f⟩)) lam = P.toLinearMap v lam := by
+      rw [map_sub, LinearMap.sub_apply]
+      exact sub_eq_self.mpr hflam
+    simpa [hv0] using H _ hmt _ (sub_root_mem_orbit_weylGroup hv hf1) (hgap ▸ hvg)
+  · have hgap : P.toLinearMap (v + P.root (L.node.symm ⟨k, f⟩)) lam = P.toLinearMap v lam := by
+      rw [map_add, LinearMap.add_apply]
+      exact add_eq_left.mpr hflam
+    simpa [hv0] using H _ hmt _ (add_root_mem_orbit_weylGroup hv hf1) (hgap ▸ hvg)
 
 end DH
 
@@ -683,21 +623,22 @@ private theorem eq_zero_of_forall_cartanDifferential_eq_zero
   obtain ⟨x, hx⟩ := b.mem_corootSpan_int_iff_exists.mp
     (P.flip.sub_mem_rootSpan_of_rootLE b.flip hle)
   have hxd (χ : X) : b.cartanDifferential x χ = P.toLinearMap χ μ - P.toLinearMap χ lam := by
-    simp only [← map_sub, hx, map_sum, cartanDifferential_apply, map_zsmul, smul_eq_mul, mul_comm,
-      LinearMap.flip_apply]
+    rw [cartanDifferential_eq_toLinearMap, ← hx, map_sub]
   have hrow (j : b.support) : (b.cartanMatrix *ᵥ x) j = P.root' j μ - P.root' j lam := by
     rw [← map_sub, hx, b.root'_sum_zsmul_coroot, Int.cast_id]
   have hwalk := reflTransGen_step_of_coroot'_eq_one (hω.isMinuscule hi)
     (hω.mem_dominantChamber hi) hne hlam (g := P.toLinearMap (ω i) μ - g)
     (fun χ hχ h ↦ H i hi χ hχ (by linarith)) hv (by linarith) ha
+  have hxm := (hω.cartanDifferential_eq x hi).symm.trans (hxd _)
+  have hx1 : v = ω i ∨ x i + P.root' i lam ≤ g := or_iff_not_imp_left.mpr fun h ↦ by
+    obtain ⟨j, hj, hj1, hjle⟩ := (hω.isMinuscule hi).exists_toLinearMap_le_sub_of_mem_orbit_of_ne
+      (hω.mem_dominantChamber hi) hlam hv h
+    obtain rfl : i = ⟨j, hj⟩ := by
+      by_contra hij
+      exact zero_ne_one ((hne _ hij).symm.trans hj1)
+    linarith
   obtain ⟨⟨k, m⟩, rfl⟩ := L.node.symm.surjective i
   obtain ⟨a, rfl, hwalk'⟩ := L.exists_reflTransGen_step_node_symm hwalk
-  have hxm := (hω.cartanDifferential_eq x hi).symm.trans (hxd _)
-  have hx1 : v = ω (L.node.symm ⟨k, m⟩) ∨
-      x (L.node.symm ⟨k, m⟩) + P.root' (L.node.symm ⟨k, m⟩) lam ≤ g :=
-    or_iff_not_imp_left.mpr fun h ↦ by
-      linarith [toLinearMap_le_sub_of_ne (hω.isMinuscule hi) (hω.mem_dominantChamber hi) hne hlam
-        hv h]
   refine (L.type k).eq_zero_of_reflTransGen_step (L.valid k)
     (x := fun j ↦ x (L.node.symm ⟨k, j⟩)) (c := fun j ↦ c (L.node.symm ⟨k, j⟩)) (g := g)
     (fun j hj ↦ ?_) (fun j ↦ (P.rootLE_flip_iff_forall_nonneg_of_sub_eq b hx).mp hle _)
@@ -791,7 +732,7 @@ theorem exists_rootTangentBound_le_of_mem_testGaps (hω : L.IsMinusculeTestFamil
         P.toLinearMap (ω m) μ - P.toLinearMap χ lam :=
     ((hω.isLeast_rootTangentBound μ lam _).2 <| mem_testGaps.mpr
       ⟨m, hm, v, hv, by simpa [coroot'_reflectionPerm] using h1, rfl⟩).trans (by linarith)
-  have habs := abs_le.mp (isMinuscule_iff.mp (hω.isMinuscule_of_mem_orbit hm hχ) i)
+  have habs := abs_le.mp (isMinuscule_iff.mp ((hω.isMinuscule hm).of_mem_orbit hχ) i)
   have hne : P.coroot' i χ ≠ 0 := left_ne_zero_of_smul hi
   obtain h1 | h1 : P.coroot' i χ = 1 ∨ P.coroot' i χ = -1 := by omega
   · exact key χ hχ h1 le_rfl

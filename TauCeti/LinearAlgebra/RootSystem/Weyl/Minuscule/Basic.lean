@@ -16,7 +16,10 @@ weight `x` is **minuscule** when it pairs with every coroot to `-1`, `0` or `1`
 (`RootPairing.IsMinuscule`). The Weyl translates of a minuscule weight are minuscule
 (`RootPairing.IsMinuscule.smul`). If a weight of the orbit of `x` pairs to `-1` with the coroot of
 `α`, then adding `α` stays in the orbit, and every weight of the orbit of a dominant minuscule
-weight is raised to it in this way by simple roots (`RootPairing.IsMinuscule.orbit_induction`).
+weight is raised to it in this way by simple roots (`RootPairing.IsMinuscule.orbit_induction`). So
+the value of a dominant coweight at any other weight of the orbit is at most its value at `x - αᵢ`
+for some simple root `αᵢ` with `⟨x, αᵢ^∨⟩ = 1`
+(`RootPairing.IsMinuscule.exists_toLinearMap_le_sub_of_mem_orbit_of_ne`).
 
 For a base `b` of `P`, a dominant weight `λ` and a minuscule weight `ν`, the weight `λ + ν` is
 dominant or pairs to `-1` with a simple coroot
@@ -56,11 +59,16 @@ theorem IsMinuscule.smul (hx : P.IsMinuscule x) (w : P.weylGroup) : P.IsMinuscul
     rw [← coroot'_weylGroupToPerm_smul P w⁻¹ i (w • x), inv_smul_smul]
     exact hx _
 
-/-- The weights in the orbit of a minuscule weight are minuscule. -/
-theorem IsMinuscule.of_mem_weylWeightOrbit [Finite P.weylGroup] (hx : P.IsMinuscule x) {y : M}
-    (hy : y ∈ P.weylWeightOrbit x) : P.IsMinuscule y := by
-  obtain ⟨w, rfl⟩ := mem_weylWeightOrbit.mp hy
+/-- The weights in the Weyl orbit of a minuscule weight are minuscule. -/
+theorem IsMinuscule.of_mem_orbit (hx : P.IsMinuscule x) {y : M}
+    (hy : y ∈ MulAction.orbit P.weylGroup x) : P.IsMinuscule y := by
+  obtain ⟨w, rfl⟩ := hy
   exact hx.smul w
+
+/-- The weights in the orbit of a minuscule weight, as a finite set, are minuscule. -/
+theorem IsMinuscule.of_mem_weylWeightOrbit [Finite P.weylGroup] (hx : P.IsMinuscule x) {y : M}
+    (hy : y ∈ P.weylWeightOrbit x) : P.IsMinuscule y :=
+  hx.of_mem_orbit (mem_weylWeightOrbit.mp hy)
 
 /-- **A dominant weight plus a minuscule weight is dominant, or pairs to `-1` with a simple
 coroot.** -/
@@ -75,23 +83,6 @@ theorem IsMinuscule.add_mem_dominantChamber_or (hx : P.IsMinuscule x)
   have h2 := abs_le.mp (hx i)
   rw [map_add] at hlt ⊢
   omega
-
-/-- **Raising a weight inside its Weyl orbit**: if `⟨y, αᵢ^∨⟩ = -1`, then `y + αᵢ` is the reflection
-of `y` in `αᵢ`, so it lies in every Weyl orbit that contains `y`. -/
-theorem add_root_mem_orbit_weylGroup {y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι}
-    (hi : P.coroot' i y = -1) : y + P.root i ∈ MulAction.orbit P.weylGroup x := by
-  have h : weylGroup.ofIdx P i • y = y + P.root i := by
-    rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, hi, neg_one_smul,
-      sub_neg_eq_add]
-  exact h ▸ MulAction.mem_orbit_of_mem_orbit _ hy
-
-/-- **Lowering a weight inside its Weyl orbit**: if `⟨y, αᵢ^∨⟩ = 1`, then `y - αᵢ` is the reflection
-of `y` in `αᵢ`, so it lies in every Weyl orbit that contains `y`. -/
-theorem sub_root_mem_orbit_weylGroup {y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι}
-    (hi : P.coroot' i y = 1) : y - P.root i ∈ MulAction.orbit P.weylGroup x := by
-  have h : weylGroup.ofIdx P i • y = y - P.root i := by
-    rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, hi, one_smul]
-  exact h ▸ MulAction.mem_orbit_of_mem_orbit _ hy
 
 /-- **Two weights of a minuscule orbit that differ by a root**: for `y` in the Weyl orbit of a
 minuscule weight, `y + αᵢ` lies in the same orbit exactly when `⟨y, αᵢ^∨⟩ = -1`. -/
@@ -144,5 +135,25 @@ theorem IsMinuscule.orbit_induction [Finite ι] (hx : P.IsMinuscule x)
     rw [reflection_apply, hi1, neg_one_smul, sub_neg_eq_add] at h
     omega
   exact raise _ ⟨w, rfl⟩ i hi hi1 (ih ⟨_, add_root_mem_orbit_weylGroup ⟨w, rfl⟩ hi1⟩ hsum)
+
+/-- **The second largest value of a dominant coweight on a minuscule orbit**: let `x` be a dominant
+minuscule weight and `c` a dominant coweight. For every weight `y ≠ x` in the Weyl orbit of `x`,
+there is a simple root `αᵢ` with `⟨x, αᵢ^∨⟩ = 1` and `⟨y, c⟩ ≤ ⟨x - αᵢ, c⟩`. -/
+theorem IsMinuscule.exists_toLinearMap_le_sub_of_mem_orbit_of_ne [Finite ι] (hx : P.IsMinuscule x)
+    (hdom : x ∈ dominantChamber P b) {c : N} (hc : c ∈ dominantChamber P.flip b.flip) {y : M}
+    (hy : y ∈ MulAction.orbit P.weylGroup x) (hyx : y ≠ x) :
+    ∃ i ∈ b.support, P.coroot' i x = 1 ∧
+      P.toLinearMap y c ≤ P.toLinearMap x c - P.root' i c := by
+  revert hyx
+  refine hx.orbit_induction hdom (absurd rfl) (fun y _ i hi hyi ih _ ↦ ?_) hy
+  have hadd : P.toLinearMap (y + P.root i) c = P.toLinearMap y c + P.root' i c := by
+    rw [map_add, LinearMap.add_apply]
+  by_cases h : y + P.root i = x
+  · refine ⟨i, hi, ?_, by rw [← h, hadd, add_sub_cancel_right]⟩
+    rw [← h, map_add, hyi, root_coroot'_eq_pairing, pairing_same]
+    norm_num
+  · obtain ⟨j, hj, hj1, hle⟩ := ih h
+    exact ⟨j, hj, hj1, (le_add_of_nonneg_right ((mem_dominantChamber _ _ _).mp hc i hi)).trans
+      (hadd ▸ hle)⟩
 
 end RootPairing
