@@ -77,6 +77,8 @@ isomorphism. The generic factory's hom characterization gives its compatibility 
 
 * The Stacks Project, Cohomology of Sheaves, Lemmas 20.12.2 and 20.12.3 (tags 09SX and 09SY),
   and §20.3.
+* HodgeConjecture PR 184's [HypercohomologyChangeOfRings](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Lemmas/AlgebraicGeometry/Cohomology/HypercohomologyChangeOfRings.lean)
+  is the source for this bounded-below module-to-abelian comparison.
 
 Its arbitrary-resolution characteristic proves compatibility with native all-degree open
   restriction.
@@ -730,7 +732,7 @@ variable {X : TopCat.{u}} {R : Type u} [Ring R]
   [HasDerivedCategory AddCommGrpCat.{u}]
 
 /-- The exact underlying-abelian sheaf functor followed by derived global sections is a
-right derived functor of their composite, since injective module sheaves become flasque. -/
+right derived functor of their composite. -/
 instance isRightDerivedFunctor_mapDerivedCategoryPlus_forget_Γ :
     Functor.IsRightDerivedFunctor
       ((sheafCompose (Opens.grothendieckTopology X)
