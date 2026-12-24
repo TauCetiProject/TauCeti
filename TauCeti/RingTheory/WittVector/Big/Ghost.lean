@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.WittVector.WittPolynomial
-public import TauCeti.RingTheory.WittVector.Big.TruncationSet
+public import TauCeti.RingTheory.WittVector.Big.TruncationSet.Basic
 
 import Mathlib.Algebra.Module.Torsion.Free
 import Mathlib.Algebra.Regular.SMul
