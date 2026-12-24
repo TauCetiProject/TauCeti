@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.PPow
-import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Derivation.Localization
 import TauCeti.RingTheory.Derivation.MapCoeffs
 import TauCeti.RingTheory.Derivation.PCurvature.RankOne
 
@@ -22,7 +20,8 @@ in Katz's `p`-curvature theory:
 * **Hochschild's identity** ([Kat72, (3.5.2.6)]): for every `x : A` (without assuming `x` is a
   unit or non-zero-divisor),
   `D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`.
-* **Deligne's scaling coefficient** ([Kat70, Proposition 5.3]): for every `g : A`,
+* **Deligne's scaling coefficient** ([Kat70, Proposition 5.3], with the sign corrected in
+  [Kat70Err]): for every `g : A`,
   `(g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1))`,
   which rewrites `Derivation.pPow_smul` as
   `(g • D).pPow p = g ^ p • D.pPow p - (g * D^[p - 1] (g ^ (p - 1))) • D`.
@@ -32,7 +31,7 @@ in Katz's `p`-curvature theory:
 * `Derivation.hochschild_identity`: general Hochschild identity in characteristic `p`.
 * `Derivation.smul_iterate_pred_self`: Deligne's formula
   `(g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1))`.
-* `Derivation.pPow_smul_eq_sub`:
+* `Derivation.pPow_smul_eq_add_neg_smul`:
   `(g • D).pPow p = g ^ p • D.pPow p + (-(g * D^[p - 1] (g ^ (p - 1)))) • D`.
 
 ## Implementation notes
@@ -47,9 +46,12 @@ is injective, extend `D.mapCoeffsToPolynomial` to the localization, pull both id
 
 ## References
 
-* N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39** (1970),
-  Proposition 5.3.
-* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+* [Kat70] N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39**
+  (1970), Proposition 5.3. The displayed formula has the wrong sign in front of the coefficient of
+  `D`; see [Kat70Err].
+* [Kat70Err] N. M. Katz, *Erratum to "Nilpotent connections and the monodromy theorem"*,
+  <https://web.math.princeton.edu/~nmk/nilpconnErratum.pdf>.
+* [Kat72] N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
   filtration)*, Invent. Math. **18** (1972), (3.5.2.4)–(3.5.2.6).
 -/
 
@@ -86,7 +88,7 @@ private theorem hochschild_identity_of_unit (p : ℕ) [Fact p.Prime] [CharP A p]
     linear_combination -D^[p] u * hpow
   have hup_ap : (u : A) ^ p * a ^ p = -(D u) ^ p := by
     rw [← mul_pow, show (u : A) * a = -D u by simp only [a]; linear_combination -D u * u.mul_inv]
-    exact map_neg (frobenius A p) (D u)
+    simpa only [frobenius_def] using map_neg (frobenius A p) (D u)
   have hup_iter : (u : A) ^ p * D^[p - 1] a = -D^[p - 1] ((u : A) ^ (p - 1) * D u) := by
     rw [← D.iterate_apply_mul_of_apply_eq_zero
       (D.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) (u : A)) (p - 1) a, hup_a]
@@ -147,16 +149,16 @@ private theorem hochschild_and_deligne_via_loc (p : ℕ) [Fact p.Prime] [CharP A
   let D₂ : Derivation ℤ L L :=
     ((Algebra.linearMap A[X] L).compDer D₁).extendOfIsLocalization (T := L) (Submonoid.powers f)
   let u : Lˣ := (IsLocalization.Away.algebraMap_isUnit f).unit
-  have hu : (u : L) = algebraMap A[X] L f := rfl
-  have hloc : Function.Semiconj (algebraMap A[X] L) D₁ D₂ := fun b ↦
-    (extendOfIsLocalization_algebraMap (Submonoid.powers f)
-      ((Algebra.linearMap A[X] L).compDer D₁) b).symm
+  have hu : (u : L) = algebraMap A[X] L f := IsUnit.unit_spec _
+  have hloc : Function.Semiconj (algebraMap A[X] L) D₁ D₂ := fun b ↦ by
+    simp only [D₂, extendOfIsLocalization_algebraMap, LinearMap.compDer_apply,
+      Algebra.linearMap_apply]
   have hloc_smul :
       Function.Semiconj (algebraMap A[X] L) ⇑(f • D₁) ⇑((algebraMap A[X] L f) • D₂) :=
     fun b ↦ by simp only [_root_.smul_apply, smul_eq_mul, map_mul, hloc b]
   have hev_sc : Function.Semiconj (Polynomial.eval 0) D₁ D := fun b ↦ by
-    simp only [D₁, ← Polynomial.coeff_zero_eq_eval_zero, coeff_mapCoeffsToPolynomial]
-    rfl
+    simp only [D₁, ← Polynomial.coeff_zero_eq_eval_zero, coeff_mapCoeffsToPolynomial,
+      Derivation.restrictScalars_apply]
   have hev_smul : Function.Semiconj (Polynomial.eval 0) ⇑(f • D₁) ⇑(x • D) := fun b ↦ by
     simp only [_root_.smul_apply, smul_eq_mul, Polynomial.eval_mul, hev_sc b, f,
       Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C, zero_add]
@@ -169,11 +171,9 @@ private theorem hochschild_and_deligne_via_loc (p : ℕ) [Fact p.Prime] [CharP A
       rw [← hloc f, ← map_pow, ← map_mul, (hloc.iterate_right (p - 1) _).symm,
         (hloc.iterate_right p f).symm] at hL
       simpa only [map_sub, map_neg, map_pow, map_mul] using hL
-    have hev := congrArg (Polynomial.eval 0) hpoly
-    rw [Polynomial.eval_sub, Polynomial.eval_neg, Polynomial.eval_pow, Polynomial.eval_mul,
-      hev_sc.iterate_right (p - 1), hev_sc.iterate_right p,
-      Polynomial.eval_mul, Polynomial.eval_pow, hev_sc f, hfx] at hev
-    exact hev
+    simpa only [Polynomial.eval_sub, Polynomial.eval_neg, Polynomial.eval_mul, Polynomial.eval_pow,
+      (hev_sc.iterate_right (p - 1)).eq, (hev_sc.iterate_right p).eq, hev_sc.eq, hfx] using
+      congrArg (Polynomial.eval 0) hpoly
   · have hL := smul_iterate_pred_self_of_unit p D₂ u
     rw [hu] at hL
     have hpoly : (f • D₁)^[p - 1] f = -f * D₁^[p - 1] (f ^ (p - 1)) := by
@@ -181,10 +181,9 @@ private theorem hochschild_and_deligne_via_loc (p : ℕ) [Fact p.Prime] [CharP A
       rw [← map_pow, (hloc_smul.iterate_right (p - 1) f).symm,
         (hloc.iterate_right (p - 1) _).symm] at hL
       simpa only [map_neg, map_mul] using hL
-    have hev := congrArg (Polynomial.eval 0) hpoly
-    rw [Polynomial.eval_mul, Polynomial.eval_neg, hev_smul.iterate_right (p - 1),
-      hev_sc.iterate_right (p - 1), Polynomial.eval_pow, hfx] at hev
-    exact hev
+    simpa only [Polynomial.eval_neg, Polynomial.eval_mul, Polynomial.eval_pow,
+      (hev_smul.iterate_right (p - 1)).eq, (hev_sc.iterate_right (p - 1)).eq, hfx] using
+      congrArg (Polynomial.eval 0) hpoly
 
 /-- **Hochschild's identity** ([Kat72, (3.5.2.6)]): in prime characteristic `p`, for any
 derivation `D : Derivation R A A` and any `x : A`,
@@ -193,16 +192,17 @@ theorem hochschild_identity (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation
     D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p :=
   (hochschild_and_deligne_via_loc p D x (Localization.Away (Polynomial.X + Polynomial.C x))).1
 
-/-- **Deligne's scaling coefficient** ([Kat70, Proposition 5.3]): in prime characteristic `p`,
-for any derivation `D : Derivation R A A` and `g : A`,
+/-- **Deligne's scaling coefficient** ([Kat70, Proposition 5.3], with the sign corrected in
+[Kat70Err]): in prime characteristic `p`, for any derivation `D : Derivation R A A` and `g : A`,
 `(g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1))`. -/
 theorem smul_iterate_pred_self (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (g : A) :
     (g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1)) :=
   (hochschild_and_deligne_via_loc p D g (Localization.Away (Polynomial.X + Polynomial.C g))).2
 
-/-- Rewriting `Derivation.pPow_smul` with Deligne's coefficient ([Kat70, Proposition 5.3]):
+/-- Rewriting `Derivation.pPow_smul` with Deligne's coefficient ([Kat70, Proposition 5.3], with the
+sign corrected in [Kat70Err]):
 `(g • D).pPow p = g ^ p • D.pPow p + (-(g * D^[p - 1] (g ^ (p - 1)))) • D`. -/
-theorem pPow_smul_eq_sub (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (g : A) :
+theorem pPow_smul_eq_add_neg_smul (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (g : A) :
     (g • D).pPow p = g ^ p • D.pPow p + (-(g * D^[p - 1] (g ^ (p - 1)))) • D := by
   rw [pPow_smul, smul_iterate_pred_self, neg_mul]
 
