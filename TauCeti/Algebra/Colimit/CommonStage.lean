@@ -28,8 +28,9 @@ the same images in `L` become equal at a common later stage
 
 For a directed system of groups with compatible homomorphisms `φᵢ : Gᵢ → K` and subgroups
 `Hᵢ ≤ Gᵢ` preserved by the transition maps, the supremum of the subgroups `φᵢ(Hᵢ)` of `K` is their
-union (`TauCeti.DirectLimit.mem_iSup_map_iff`). When the `φᵢ` are injective, `φᵢ(g)` lies in it
-exactly when `g` is mapped into some later `Hⱼ` (`TauCeti.DirectLimit.map_mem_iSup_map_iff`).
+union (`TauCeti.DirectLimit.mem_iSup_map_iff`). When two elements of a stage with the same image in
+`K` become equal at a later stage, `φᵢ(g)` lies in it exactly when `g` is mapped into some later
+`Hⱼ` (`TauCeti.DirectLimit.map_mem_iSup_map_iff`).
 
 ## Main results
 
@@ -114,20 +115,22 @@ theorem mem_iSup_map_iff [Nonempty ι] (hφt : ∀ i j (h : i ≤ j), (φ j).com
   simp only [Subgroup.mem_iSup_of_directed hmono.directed_le, Subgroup.mem_map]
 
 /-- For a family of subgroups `Hᵢ` of a directed system of groups which is preserved by the
-transition maps, the image of `g ∈ Gᵢ` under compatible injective homomorphisms lies in the supremum
-of the images of the `Hᵢ` exactly when some transition map sends `g` into the family. -/
-theorem map_mem_iSup_map_iff (hφt : ∀ i j (h : i ≤ j), (φ j).comp (t i j h) = φ i)
-    (hφ : ∀ i, Function.Injective (φ i)) (hH : ∀ i j (h : i ≤ j), (H i).map (t i j h) ≤ H j)
-    {i : ι} {g : G i} :
+transition maps, the image of `g ∈ Gᵢ` under compatible homomorphisms lies in the supremum of the
+images of the `Hᵢ` exactly when some transition map sends `g` into the family. The homomorphisms
+need not be injective: it is enough that two elements of a stage with the same image become equal at
+a later stage, as in a direct limit. -/
+theorem map_mem_iSup_map_iff [DirectedSystem G fun i j h ↦ t i j h]
+    (hφt : ∀ i j (h : i ≤ j), (φ j).comp (t i j h) = φ i)
+    (hker : ∀ i (a b : G i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
+    (hH : ∀ i j (h : i ≤ j), (H i).map (t i j h) ≤ H j) {i : ι} {g : G i} :
     φ i g ∈ ⨆ j, (H j).map (φ j) ↔ ∃ j, ∃ h : i ≤ j, t i j h g ∈ H j := by
   have : Nonempty ι := ⟨i⟩
-  have ht {i j : ι} (h : i ≤ j) (g : G i) : φ j (t i j h g) = φ i g :=
+  have ht (i j : ι) (h : i ≤ j) (g : G i) : φ j (t i j h g) = φ i g :=
     DFunLike.congr_fun (hφt i j h) g
   rw [mem_iSup_map_iff hφt hH]
-  refine ⟨fun ⟨k, g', hg', hgg'⟩ ↦ ?_, fun ⟨j, h, hg⟩ ↦ ⟨j, _, hg, ht h g⟩⟩
-  obtain ⟨j, hkj, hij⟩ := exists_ge_ge k i
-  rw [← ht hkj, ← ht hij] at hgg'
-  exact ⟨j, hij, hφ j hgg' ▸ hH k j hkj ⟨g', hg', rfl⟩⟩
+  refine ⟨fun ⟨k, g', hg', hgg'⟩ ↦ ?_, fun ⟨j, h, hg⟩ ↦ ⟨j, _, hg, ht i j h g⟩⟩
+  obtain ⟨j, hkj, hij, hj, -⟩ := exists_eq_eq_of_eq_eq ht hker hgg' hgg'
+  exact ⟨j, hij, hj ▸ hH k j hkj ⟨g', hg', rfl⟩⟩
 
 end Subgroup
 

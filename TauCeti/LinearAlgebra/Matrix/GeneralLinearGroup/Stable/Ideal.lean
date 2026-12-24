@@ -438,7 +438,8 @@ theorem of_mem_relativeElementarySubgroup_iff {n : ℕ} {u : GL (Fin n) R} :
     of R n u ∈ relativeElementarySubgroup I ↔
       ∃ k, ∃ h : n ≤ k, stabilizeGL R h u ∈ relativeElementarySubgroupGL (Fin k) I := by
   rw [relativeElementarySubgroup_eq_iSup]
-  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) of_injective fun _ _ ↦
+  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL)
+    (fun n _ _ h ↦ ⟨n, le_rfl, congrArg _ (of_injective n h)⟩) fun _ _ ↦
     map_stabilizeGL_relativeElementarySubgroupGL_le
 
 /-- An upper block unipotent matrix whose block has entries in `I` is relative elementary

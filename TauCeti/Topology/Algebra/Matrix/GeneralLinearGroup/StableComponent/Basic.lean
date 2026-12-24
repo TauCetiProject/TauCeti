@@ -162,7 +162,8 @@ theorem of_mem_identityComponent_iff {n : ℕ} {u : GL (Fin n) A} :
       ∃ k, ∃ h : n ≤ k,
         stabilizeGL A h u ∈ Subgroup.connectedComponentOfOne (GL (Fin k) A) := by
   rw [identityComponent]
-  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) of_injective fun _ _ h ↦
+  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL)
+    (fun n _ _ h ↦ ⟨n, le_rfl, congrArg _ (of_injective n h)⟩) fun _ _ h ↦
     Subgroup.map_connectedComponentOfOne_le (continuous_stabilizeGL h)
 
 /-- **The stable identity component is normal**, since each identity component is normal and

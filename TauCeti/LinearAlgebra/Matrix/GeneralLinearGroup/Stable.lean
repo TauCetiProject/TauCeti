@@ -354,7 +354,8 @@ theorem of_mem_elementarySubgroup_iff {n : ℕ} {u : GL (Fin n) A} :
     of A n u ∈ elementarySubgroup A ↔
       ∃ k, ∃ h : n ≤ k, stabilizeGL A h u ∈ TauCeti.elementarySubgroup (Fin k) A := by
   rw [elementarySubgroup]
-  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) of_injective fun _ _ ↦
+  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL)
+    (fun n _ _ h ↦ ⟨n, le_rfl, congrArg _ (of_injective n h)⟩) fun _ _ ↦
     map_stabilizeGL_elementarySubgroup_le
 
 /-- An invertible matrix `u` whose block diagonal stabilization `u ⊕ 1` of size `n + n` is
