@@ -359,6 +359,12 @@ theorem borelDoubleHom_includeB (b : negativeBorel D q) :
     borelDoubleHom hq β hβl hβr (Double.includeB b) = b :=
   Double.lift_includeB _ b
 
+/-- The generator map sends `a ⊗ b` to `a b`. -/
+@[simp]
+theorem borelDoubleHom_pure (a : positiveBorel D q) (b : negativeBorel D q) :
+    borelDoubleHom hq β hβl hβr (Double.pure a b) = a * b :=
+  Double.lift_pure _ a b
+
 /-- **The generator map from the double to `U` is surjective.** -/
 theorem borelDoubleHom_surjective : Function.Surjective (borelDoubleHom hq β hβl hβr) := by
   rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_generator D q, Algebra.adjoin_le_iff]
