@@ -224,20 +224,18 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   (I : X.IdealSheafData)
 
-/-- If imposing vanishing along a closed subscheme strictly lowers the dimension
-of global sections, some section of the vector bundle restricts nontrivially. -/
-theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (E : FiniteLocallyFreeSheaf X)
-    (h : Module.finrank k (Cohomology (E.obj ⊗ I.sheaf) 0) <
-      Module.finrank k (Cohomology E.obj 0)) :
-    ∃ s : Γ(E.obj, ⊤), I.subschemeι.pullbackSectionsLE E.obj ⊤ ⊤ I.subschemeι.preimage_top.ge s ≠
-      0 := by
-  have : FiniteDimensional k (Cohomology E.obj 0) :=
-    Module.finite_of_finrank_pos (Nat.zero_le _ |>.trans_lt h)
+/-- When all sections restrict to zero, tensoring with the ideal preserves the dimension
+of global sections, even without finite-dimensionality. -/
+theorem finrank_cohomology_zero_tensor_eq_of_pullbackSectionsLE_eq_zero
+    (E : FiniteLocallyFreeSheaf X)
+    (hz : ∀ s : Γ(E.obj, ⊤), I.subschemeι.pullbackSectionsLE E.obj ⊤ ⊤
+      I.subschemeι.preimage_top.ge s = 0) :
+    Module.finrank k (Cohomology (E.obj ⊗ I.sheaf) 0) =
+      Module.finrank k (Cohomology E.obj 0) := by
   let j := I.tensorSheafι E.obj
-  have := finite_cohomology_zero_of_mono k j
-  by_contra! hz
-  apply h.not_ge
-  apply LinearMap.finrank_le_finrank_of_surjective (f := cohomologyMapBaseLinear k X j 0)
+  have hi : Function.Injective (cohomologyMapBaseLinear k X j 0) := by
+    simpa only [coe_cohomologyMapBaseLinear] using cohomologyMap_injective j
+  refine (LinearEquiv.ofBijective (cohomologyMapBaseLinear k X j 0) ⟨hi, ?_⟩).finrank_eq
   intro x
   let s := cohomologyZeroBaseLinearEquiv k X E.obj x
   have he := hz s
@@ -258,6 +256,16 @@ theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (E : FiniteLocallyFreeSh
   change (E.obj ◁ I.sheafι).app ⊤ a = _ at ha
   rw [ha]
   exact (ρ_ E.obj).modules_inv_hom_id_app_apply ⊤ s
+
+/-- If imposing vanishing along a closed subscheme strictly lowers the dimension
+of global sections, some section of the vector bundle restricts nontrivially. -/
+theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (E : FiniteLocallyFreeSheaf X)
+    (h : Module.finrank k (Cohomology (E.obj ⊗ I.sheaf) 0) <
+      Module.finrank k (Cohomology E.obj 0)) :
+    ∃ s : Γ(E.obj, ⊤), I.subschemeι.pullbackSectionsLE E.obj ⊤ ⊤ I.subschemeι.preimage_top.ge s ≠
+      0 := by
+  by_contra! hz
+  exact h.ne (I.finrank_cohomology_zero_tensor_eq_of_pullbackSectionsLE_eq_zero k E hz)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

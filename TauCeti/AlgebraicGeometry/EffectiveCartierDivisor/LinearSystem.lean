@@ -90,7 +90,7 @@ theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier_of_mk_eq_one
   obtain ⟨e⟩ := LineBundleClass.mk_eq_one_iff.mp h
   exact finrank_cohomology_congr k e 0
 
-/-- Suppose H¹(X, 𝒪_X) vanishes and H⁰(X, L) is finite-dimensional for L = 𝒪_X(D).
+/-- Let L = 𝒪_X(D) for an effective Cartier divisor D.
 Let D be reduced and preconnected with a locally finite closed cover by proper integral
 curves on which L has nonpositive degree. If its normal bundle is nontrivial, then
 h⁰(X, L) = h⁰(X, 𝒪_X). -/
@@ -98,8 +98,6 @@ theorem finrank_cohomology_zero_eq_finrank_unit_of_eulerDegree_pullback_nonpos_o
     {I : X.IdealSheafData}
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
-    [FiniteDimensional k (Cohomology L.obj 0)]
-    (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1))
     [PreconnectedSpace I.subscheme] [IsReduced I.subscheme]
     {ι : Type v} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ I.subscheme)
     [∀ i, (Y i).Over (Spec (.of k))] [∀ i, IsIntegral (Y i)]
@@ -111,10 +109,17 @@ theorem finrank_cohomology_zero_eq_finrank_unit_of_eulerDegree_pullback_nonpos_o
     (h : LineBundleClass.mk ((InvertibleSheaf.pullback I.subschemeι).obj L) ≠ 1) :
     Module.finrank k (Cohomology L.obj 0) = Module.finrank k (Cohomology (𝟙_ X.Modules) 0) := by
   let N := (InvertibleSheaf.pullback I.subschemeι).obj L
-  have := N.subsingleton_of_eulerDegree_pullback_nonpos_of_ne_one f k hc hl hcover hd h
-  have hz : Module.finrank k Γ(N.obj, ⊤) = 0 := Module.finrank_zero_of_subsingleton
-  rw [finrank_cohomology_zero_eq_add_of_isEffectiveCartier k L hI hL hvan,
-    ← InvertibleSheaf.pullback_obj_obj, finrank_cohomology_zero_eq_finrank_globalSections k N.obj,
-    hz, add_zero]
+  have hz := N.subsingleton_of_eulerDegree_pullback_nonpos_of_ne_one f k hc hl hcover hd h
+  dsimp only [N] at hz
+  rw [InvertibleSheaf.pullback_obj_obj] at hz
+  obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
+  rw [← finrank_cohomology_congr k t 0]
+  let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
+  have he : E.obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ L
+  rw [← he]
+  symm
+  apply I.finrank_cohomology_zero_tensor_eq_of_pullbackSectionsLE_eq_zero k E
+  rw [he]
+  exact fun _ ↦ Subsingleton.elim _ _
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
