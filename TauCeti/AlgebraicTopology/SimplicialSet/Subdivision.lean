@@ -82,6 +82,15 @@ lemma Hom.lastVertexOrderHom_map {n m : SimplexCategory} (f : n ⟶ m)
       congr 1
     _ = _ := Finset.max'_image g.monotone s.finset (s.nonempty.image g)
 
+/-- The `i`-th vertex of the image of a chain of faces under a simplex operator is the image of its
+`i`-th face. -/
+@[simp]
+lemma sd_map_app_obj {n m k : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (c : (sd.obj ⦋n⦌ : SSet.{u}) _⦋k⦌)
+    (i : Fin (k + 1)) :
+    ((sd.map f).app _ c).obj i =
+      NonemptyFiniteChains.map (X := ULift.{u} (Fin (n + 1))) (Y := ULift.{u} (Fin (m + 1)))
+        (c.obj i) (toPartOrd.map f).hom := (rfl)
+
 private lemma sdLastVertexApp_apply (n : SimplexCategory) {d : ℕ}
     (s : (sd.obj n : SSet.{u}) _⦋d⦌) (i : Fin (d + 1)) :
     (nerveMap (lastVertexOrderHom n).monotone.functor ≫
@@ -418,6 +427,7 @@ lemma exists_last_eq_univ_and_sd_map_eq {n k : ℕ}
     -- The simplex operator given by `e` acts on lifted vertices as `g`.
     have h (x) : (∃ a ∈ (F i).preimage g hg.injOn, g a = x) ↔ x ∈ F i := by
       rw [← Finset.mem_image, Finset.image_preimage, Finset.filter_true_of_mem (hmem i)]
+    refine (SimplexCategory.sd_map_app_obj _ _ i).trans ?_
     exact NonemptyFiniteChains.ext (Finset.ext fun x ↦
       (NonemptyFiniteChains.mem_map_iff _ _ x).trans (h x))
 
@@ -446,6 +456,7 @@ lemma exists_last_eq_univ_and_sd_map_yonedaEquiv_symm_eq (X : SSet.{u}) {k : ℕ
   refine ⟨t, (SimplexCategory.sd.map π).app _ c, fun b ↦ ?_, ?_⟩
   · obtain ⟨b', hb'⟩ := SimplexCategory.epi_iff_surjective.1
       (inferInstance : Epi (S.mk x).toNπ) b.down
+    rw [SimplexCategory.sd_map_app_obj]
     exact (NonemptyFiniteChains.mem_map_iff _ _ b).2 ⟨⟨b'⟩, hc ⟨b'⟩, ULift.ext hb'⟩
   · -- Both composites send a chain of faces to its image in `sd X`, by naturality of `sdIso`.
     have key {m : ℕ} (g : ⦋d⦌ ⟶ ⦋m⦌) (σ : Δ[m] ⟶ X) :

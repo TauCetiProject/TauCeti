@@ -107,7 +107,9 @@ lemma mono_nerveMap_of_injective {Q : Type u} [Preorder Q] {f : P → Q} (hf : M
   intro n
   rw [mono_iff_injective]
   intro a b hab
-  exact nerve.ext_of_isThin (funext fun i ↦ h (congrArg (fun z ↦ z.obj i) hab))
+  refine nerve.ext_of_isThin (funext fun i ↦ h ?_)
+  have hi := congrArg (fun z ↦ z.obj i) hab
+  simpa only [nerveMap_app_obj, Monotone.functor_obj] using hi
 
 @[simp] theorem representableBy_homEquiv_obj {m n : ℕ} {α : Type u} [Preorder α]
     (e : α ≃o Fin (n + 1)) (θ : ⦋m⦌ ⟶ ⦋n⦌) (i : Fin (m + 1)) :

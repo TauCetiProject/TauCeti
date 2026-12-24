@@ -98,6 +98,12 @@ lemma sdFaceOrderHom_injective {n : ℕ} (σ : Δ[n] ⟶ X) [Mono σ] :
   rw [Finset.map_subset_map] at h₁ h₂
   exact NonemptyFiniteChains.ext (le_antisymm h₁ h₂)
 
+/-- The faces of a simplex composed with a map of simplicial sets are the images of its faces. -/
+lemma sdFaceOrderHom_comp {Y : SSet.{u}} {n : ℕ} (σ : Δ[n] ⟶ X) (f : X ⟶ Y)
+    (c : NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))) :
+    sdFaceOrderHom (σ ≫ f) c = (sdFaceOrderHom σ c).image f := by
+  rw [sdFaceOrderHom_apply, sdFaceOrderHom_apply, Subcomplex.image_comp]
+
 /-- The faces of a simplex precomposed with a map of standard simplices are the faces spanned
 by the image chains. -/
 lemma sdFaceOrderHom_stdSimplex_map_comp {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌)
@@ -129,6 +135,20 @@ lemma sdFaceNerveMap_app_obj {n k : ℕ} (σ : Δ[n] ⟶ X)
     (c : (SimplexCategory.sd.obj ⦋n⦌ : SSet.{u}) _⦋k⦌) (i : Fin (k + 1)) :
     ((sdFaceNerveMap σ).app _ c).obj i = sdFaceOrderHom σ (c.obj i) := (rfl)
 
+/-- Composing a simplex with a map of simplicial sets takes images of its faces. -/
+@[reassoc]
+lemma sdFaceNerveMap_comp {Y : SSet.{u}} {n : ℕ} (σ : Δ[n] ⟶ X) (f : X ⟶ Y) :
+    sdFaceNerveMap (σ ≫ f) =
+      sdFaceNerveMap σ ≫ nerveMap (Subcomplex.image_monotone f).functor := by
+  ext ⟨k⟩ : 1
+  induction k using SimplexCategory.rec with | _ k
+  apply ConcreteCategory.hom_ext
+  intro c
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
+  refine nerve.ext_of_isThin (funext fun i ↦ ?_)
+  rw [nerveMap_app_obj, sdFaceNerveMap_app_obj, sdFaceNerveMap_app_obj, Monotone.functor_obj]
+  exact sdFaceOrderHom_comp σ f (c.obj i)
+
 /-- The face maps of a simplex and of its precomposition with a map of standard simplices are
 compatible with subdivision. -/
 @[reassoc]
@@ -140,10 +160,13 @@ lemma sd_map_stdSimplex_map_comp_sdFaceNerveMap {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋
   dsimp only [Functor.comp_map] at h
   rw [← Category.assoc, h, Category.assoc]
   congr 1
-  ext ⟨k⟩ c : 4
+  ext ⟨k⟩ : 1
   induction k using SimplexCategory.rec with | _ k
-  apply nerve.ext_of_isThin
-  funext i
+  apply ConcreteCategory.hom_ext
+  intro c
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
+  refine nerve.ext_of_isThin (funext fun i ↦ ?_)
+  rw [sdFaceNerveMap_app_obj, sdFaceNerveMap_app_obj, SimplexCategory.sd_map_app_obj]
   exact (sdFaceOrderHom_stdSimplex_map_comp f σ (c.obj i)).symm
 
 end sdFaceNerveMap
@@ -217,8 +240,10 @@ instance mono_sdToNerveSubcomplex [X.Nonsingular] : Mono (sdToNerveSubcomplex X)
     ((congrArg (fun z ↦ z.obj (Fin.last k)) hab).trans (hlast t d hd)))
   subst hst
   have := Nonsingular.mono' _ s.nonDegenerate
-  obtain rfl : c = d := nerve.ext_of_isThin (funext fun i ↦
-    sdFaceOrderHom_injective _ (congrArg (fun z ↦ z.obj i) hab))
+  obtain rfl : c = d := nerve.ext_of_isThin (funext fun i ↦ by
+    have hi := congrArg (fun z ↦ z.obj i) hab
+    simp only [sdFaceNerveMap_app_obj] at hi
+    exact sdFaceOrderHom_injective _ hi)
   rfl
 
 /-- The subdivision of a nonsingular simplicial set is nonsingular. -/
@@ -242,11 +267,8 @@ lemma sdToNerveSubcomplex_naturality {Y Z : SSet.{u}} (f : Y ⟶ Z) :
   rw [Category.id_comp, ← Functor.map_comp_assoc]
   refine (sd_map_comp_sdToNerveSubcomplex (n := j.left.len) (j.hom ≫ f)).trans
     (.trans ?_ (sd_map_comp_sdToNerveSubcomplex_assoc (n := j.left.len) j.hom _).symm)
-  congr 1
-  ext ⟨k⟩ c : 4
-  apply nerve.ext_of_isThin
-  funext i
-  exact Subcomplex.image_comp _ _ _
+  exact congrArg (stdSimplex.sdIso.hom.app ⦋j.left.len⦌ ≫ ·)
+    (sdFaceNerveMap_comp (n := j.left.len) j.hom f)
 
 /-- Subdivision preserves the boundary inclusions as monomorphisms. This is the case from which
 `preservesMonomorphisms_sd` follows. -/
