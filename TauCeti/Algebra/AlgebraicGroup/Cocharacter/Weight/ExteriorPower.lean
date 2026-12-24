@@ -6,21 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.ComoduleAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
-import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
-# Weights in comodule algebras and exterior powers
+# Weights in exterior powers
 
-Let `l` be a cocharacter with coordinate map `H →ₐc[R] LaurentPolynomial R`. On an algebra with a
-multiplicative and unital `H`-coaction, the weight spaces of `l` form a grading by `ℤ`: the unit has
-weight `0`, and weights add in a product
-(`BialgHom.gradedMonoid_cocharacterWeightSpace_of_isRightComoduleAlgebra`). The exterior algebra of
-an `H`-comodule `V` is such an algebra. So a wedge `v₁ ∧ ⋯ ∧ vₙ` of weight vectors is a weight
-vector of the exterior power `⋀ⁿ V`, and its weight is the sum of the weights of the `vᵢ`
-(`BialgHom.ιMulti_mem_cocharacterWeightSpace`).
+Let `l` be a cocharacter with coordinate map `H →ₐc[R] LaurentPolynomial R`, and `V` an
+`H`-comodule. The exterior algebra of `V` is an algebra with a multiplicative and unital
+`H`-coaction, so weights add in its products
+(`BialgHom.gradedMonoid_cocharacterWeightSpace_of_isRightComoduleAlgebra`). Hence a wedge
+`v₁ ∧ ⋯ ∧ vₙ` of weight vectors is a weight vector of the exterior power `⋀ⁿ V`, and its weight is
+the sum of the weights of the `vᵢ` (`BialgHom.ιMulti_mem_cocharacterWeightSpace`).
 
 ## References
 
@@ -32,35 +30,6 @@ public section
 open TauCeti
 
 namespace BialgHom
-
-section ComoduleAlgebra
-
-variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Semiring A] [Algebra R A]
-  (l : H →ₐc[R] LaurentPolynomial R)
-
-/-- For a multiplicative and unital coaction, the weight spaces of a cocharacter grade the
-algebra: `1` has weight `0`, and weights add in a product. -/
-theorem gradedMonoid_cocharacterWeightSpace_of_isRightComoduleAlgebra [ρ : Comodule R H A]
-    (h : IsRightComoduleAlgebra ρ) : SetLike.GradedMonoid (l.cocharacterWeightSpace A) where
-  one_mem := by
-    simp [h.coact_one, Algebra.TensorProduct.one_def]
-  mul_mem m n a b ha hb := by
-    have hl : l.toLinearMap = (l : H →ₐ[R] LaurentPolynomial R).toLinearMap :=
-      (toAlgHom_toLinearMap l).symm
-    rw [mem_cocharacterWeightSpace, ← AlgHom.toLinearMap_id, hl,
-      ← Algebra.TensorProduct.map_apply_eq_map] at ha hb ⊢
-    rw [h.coact_mul, map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul,
-      LaurentPolynomial.T_add]
-
-/-- The weight spaces of a cocharacter in a comodule algebra form a grading. -/
-instance gradedMonoid_cocharacterWeightSpace [ComoduleAlgebra R H A] :
-    SetLike.GradedMonoid (l.cocharacterWeightSpace A) :=
-  l.gradedMonoid_cocharacterWeightSpace_of_isRightComoduleAlgebra
-    ComoduleAlgebra.isRightComoduleAlgebra
-
-end ComoduleAlgebra
-
-section ExteriorPower
 
 variable {R H V : Type*} [CommRing R] [CommSemiring H] [Bialgebra R H]
   [AddCommGroup V] [Module R V] [Comodule R H V] (l : H →ₐc[R] LaurentPolynomial R)
@@ -84,7 +53,5 @@ theorem ιMulti_mem_cocharacterWeightSpace {n : ℕ} {v : Fin n → V} {wt : Fin
     fun x y h ↦ by simpa using h]
   simpa [ExteriorAlgebra.ιMulti_apply, List.sum_ofFn] using
     SetLike.list_prod_ofFn_mem_graded _ _ hι
-
-end ExteriorPower
 
 end BialgHom

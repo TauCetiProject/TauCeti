@@ -21,31 +21,35 @@ bialgebra morphism `π : C → k[X]`, for instance the inclusion of a split maxi
 *real coweight* is an additive map `ν : X → ℝ`; when `X` is free of finite rank, it is an element of
 `X_*(D(X)) ⊗ ℝ`. For a representation `V` of `G` and an integer `i`, this file defines the
 multiplicity `TauCeti.DiagonalizableGroup.realWeightMultiplicity V π ν i`, the number of weights `χ`
-of `V`, counted with multiplicity, with `2 ν(χ) = i`. If `q > 1` is a real number, this is the
-number of eigenvalues of absolute value `q ^ (i / 2)` of the semisimple element `q ^ ν` on `V`.
+of `V`, counted with multiplicity, with `2 ν(χ) = i`. It is defined over every commutative semiring,
+as a sum of ranks of weight spaces. If `q > 1` is a real number and the base field is `ℂ`, this is
+the number of eigenvalues of absolute value `q ^ (i / 2)` of the semisimple element `q ^ ν` on `V`.
 
 The multiplicity function is finitely supported. It sees every weight of `V` when `ν` is
-*geometric* (`TauCeti.DiagonalizableGroup.IsGeometric`), that is when `2 ν(χ)` is an integer for
-every `χ`. Then `2 ν` is the pairing with a cocharacter `ψ` of `D(X)`, and the multiplicities of `ν`
-are the dimensions of the weight spaces of `V` for the cocharacter of `ψ`. For the diagonal torus of
-`SL₂` and `ν = (1/4, -1/4)`, which is not geometric, the multiplicity function of the standard
-representation is zero.
+*geometric* (`AddMonoidHom.IsGeometric`), that is when `2 ν(χ)` is an integer for every `χ`; if
+`D(X)` is a closed subgroup of `G`, it is enough that `2 ν(χ)` is an integer for the weights `χ` of
+the finite-dimensional representations of `G`. Then `2 ν` is the pairing with a cocharacter `ψ` of
+`D(X)`, and the multiplicities of `ν` are the dimensions of the weight spaces of `V` for the
+cocharacter of `ψ`. For the diagonal torus of `SL₂` and `ν = (1/4, -1/4)`, which is not geometric,
+the multiplicity function of the standard representation is zero.
 
 ## Main definitions
 
-* `TauCeti.DiagonalizableGroup.IsGeometric`: the geometric real coweights.
+* `AddMonoidHom.IsGeometric`: the geometric real coweights.
 * `TauCeti.DiagonalizableGroup.realWeightMultiplicity`: the multiplicity function `i ↦ n_{ν,V}(i)`.
 
 ## Main statements
 
-* `TauCeti.DiagonalizableGroup.isGeometric_iff_exists_pairing`: `ν` is geometric exactly when `2 ν`
+* `AddMonoidHom.isGeometric_iff_exists_pairing`: `ν` is geometric exactly when `2 ν`
   is the pairing with a cocharacter.
+* `AddMonoidHom.isGeometric_iff_forall_weightSpace_ne_bot`: for a closed subgroup `D(X)` of `G`,
+  geometricity is tested on the weights of the finite-dimensional representations of `G`.
 * `TauCeti.DiagonalizableGroup.realWeightMultiplicity_eq_finrank_cocharacterWeightSpace`: the
   multiplicities as dimensions of cocharacter weight spaces.
 * `TauCeti.DiagonalizableGroup.finite_support_realWeightMultiplicity`: finite support.
 * `TauCeti.DiagonalizableGroup.realWeightMultiplicity_dual`: duality changes the sign of the degree.
-* `TauCeti.DiagonalizableGroup.IsGeometric.finsum_realWeightMultiplicity` and
-  `TauCeti.DiagonalizableGroup.IsGeometric.realWeightMultiplicity_tensor`: for geometric `ν` the
+* `AddMonoidHom.IsGeometric.finsum_realWeightMultiplicity` and
+  `AddMonoidHom.IsGeometric.realWeightMultiplicity_tensor`: for geometric `ν` the
   multiplicities add up to the dimension, and tensor products give convolutions.
 
 ## References
@@ -59,25 +63,31 @@ public section
 open Module
 open scoped TensorProduct
 
-namespace TauCeti.DiagonalizableGroup
+universe v
+
+namespace AddMonoidHom
+
+open TauCeti TauCeti.DiagonalizableGroup
 
 section Geometric
 
 variable {X : Type*} [CommGroup X]
 
 /-- A real coweight `ν : X → ℝ` is **geometric** if `2 ν(χ)` is an integer for every character
-`χ : X`. -/
+`χ : X`. For a closed diagonalizable subgroup `D(X)` of an affine group `G` over a field, it is
+enough to check the weights of the finite-dimensional representations of `G`
+(`AddMonoidHom.isGeometric_iff_forall_weightSpace_ne_bot`). -/
 def IsGeometric (ν : Additive X →+ ℝ) : Prop :=
   ∀ χ : X, ∃ n : ℤ, 2 * ν (.ofMul χ) = n
 
 /-- Being geometric, unfolded: `2 ν(χ)` is an integer for every character `χ`. -/
 theorem isGeometric_iff {ν : Additive X →+ ℝ} :
-    IsGeometric ν ↔ ∀ χ : X, ∃ n : ℤ, 2 * ν (.ofMul χ) = n :=
+    ν.IsGeometric ↔ ∀ χ : X, ∃ n : ℤ, 2 * ν (.ofMul χ) = n :=
   Iff.rfl
 
 /-- **A real coweight `ν` is geometric exactly when `2 ν` is the pairing with a cocharacter.** -/
 theorem isGeometric_iff_exists_pairing {ν : Additive X →+ ℝ} :
-    IsGeometric ν ↔ ∃ ψ : X →* Multiplicative ℤ, ∀ χ, 2 * ν (.ofMul χ) = pairing χ ψ := by
+    ν.IsGeometric ↔ ∃ ψ : X →* Multiplicative ℤ, ∀ χ, 2 * ν (.ofMul χ) = pairing χ ψ := by
   refine ⟨fun h ↦ ?_, fun ⟨ψ, hψ⟩ χ ↦ ⟨_, hψ χ⟩⟩
   choose n hn using h
   let ψ : X →* Multiplicative ℤ := .mk' (fun χ ↦ .ofAdd (n χ)) fun χ χ' ↦ by
@@ -87,60 +97,85 @@ theorem isGeometric_iff_exists_pairing {ν : Additive X →+ ℝ} :
     exact congrArg _ (mod_cast this.symm)
   exact ⟨ψ, fun χ ↦ by simp [hn, pairing_def, ψ]⟩
 
+/-- **Geometricity is tested on representations.** Let `D(X)` be a closed diagonalizable subgroup of
+an affine group `G` over a commutative ring, with projective coordinate ring, for instance over a
+field. A real coweight `ν` of `D(X)` is geometric exactly when `2 ν(χ)` is an integer for every
+weight `χ` of every finitely generated representation of `G`. -/
+theorem isGeometric_iff_forall_weightSpace_ne_bot {R : Type*} {C : Type v} [CommRing R]
+    [Nontrivial R] [Ring C] [Bialgebra R C] [Module.Projective R C] {π : C →ₐc[R] MonoidAlgebra R X}
+    (hπ : Function.Surjective π) {ν : Additive X →+ ℝ} :
+    ν.IsGeometric ↔ ∀ (V : Type v) [AddCommGroup V] [Module R V] [Module.Finite R V]
+      [Comodule R C V] (χ : X), weightSpace V π.toCoalgHom χ ≠ ⊥ →
+        ∃ n : ℤ, 2 * ν (.ofMul χ) = n := by
+  refine ⟨fun h V _ _ _ _ χ _ ↦ h χ, fun h χ ↦ ?_⟩
+  obtain ⟨c, hc⟩ := hπ (MonoidAlgebra.single χ 1)
+  obtain ⟨N, hN, hχ⟩ := exists_finite_subcomodule_weightSpace_ne_bot π.toCoalgHom hc
+  exact h N χ hχ
+
 end Geometric
 
-variable {k C X : Type*} [Field k] [CommGroup X]
+end AddMonoidHom
 
-section Bialgebra
+namespace TauCeti.DiagonalizableGroup
 
-variable [Semiring C] [Bialgebra k C] (V W : Type*) [AddCommGroup V] [Module k V] [Comodule k C V]
-  [AddCommGroup W] [Module k W] [Comodule k C W]
-  (π : C →ₐc[k] MonoidAlgebra k X) (ν : Additive X →+ ℝ)
+section Semiring
+
+variable {R C X : Type*} [CommSemiring R] [CommGroup X] [Semiring C] [Bialgebra R C]
+  (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V]
+  (π : C →ₐc[R] MonoidAlgebra R X) (ν : Additive X →+ ℝ)
 
 /-- The **weight multiplicity function** `n_{ν,V}` of a real coweight `ν` on a representation `V`:
-`n_{ν,V}(i)` is the number of weights `χ` of `V`, counted with multiplicity, with `2 ν(χ) = i`. -/
+`n_{ν,V}(i)` is the sum of the ranks of the weight spaces of `V` for the weights `χ` with
+`2 ν(χ) = i`. Over a field and for finite-dimensional `V`, this is the number of such weights,
+counted with multiplicity. -/
 noncomputable def realWeightMultiplicity (i : ℤ) : ℕ :=
-  ∑ᶠ (χ : X) (_ : 2 * ν (.ofMul χ) = i), finrank k (weightSpace V π.toCoalgHom χ)
+  ∑ᶠ (χ : X) (_ : 2 * ν (.ofMul χ) = i), finrank R (weightSpace V π.toCoalgHom χ)
 
-/-- The multiplicity of `i` as a sum of dimensions of weight spaces. -/
+/-- The multiplicity of `i` as a sum of ranks of weight spaces. -/
 theorem realWeightMultiplicity_def (i : ℤ) :
     realWeightMultiplicity V π ν i =
-      ∑ᶠ (χ : X) (_ : 2 * ν (.ofMul χ) = i), finrank k (weightSpace V π.toCoalgHom χ) :=
+      ∑ᶠ (χ : X) (_ : 2 * ν (.ofMul χ) = i), finrank R (weightSpace V π.toCoalgHom χ) :=
   (rfl)
 
-variable {V W}
+/-- **The weight multiplicity function is finitely supported.** -/
+theorem finite_support_realWeightMultiplicity [Nontrivial R] [Module.Finite R V] :
+    (Function.support (realWeightMultiplicity V π ν)).Finite := by
+  refine (((finite_setOf_weightSpace_ne_bot V π.toCoalgHom).image fun χ ↦
+    2 * ν (.ofMul χ)).preimage Int.cast_injective.injOn).subset fun i hi ↦ ?_
+  rw [Function.mem_support, realWeightMultiplicity_def] at hi
+  obtain ⟨χ, hi, hχ⟩ :=
+    exists_ne_zero_of_finsum_mem_ne_zero (s := {χ : X | 2 * ν (.ofMul χ) = i}) hi
+  exact ⟨χ, fun h ↦ hχ (by rw [h, finrank_bot]), hi⟩
+
+variable {V}
 
 /-- In a basis of weight vectors, `n_{ν,V}(i)` is the number of basis vectors whose weight `χ` has
 `2 ν(χ) = i`. -/
-theorem _root_.Module.Basis.realWeightMultiplicity_eq_ncard {ι : Type*} [Finite ι]
-    (b : Basis ι k V) {wt : ι → X} (hb : ∀ j, b j ∈ weightSpace V π.toCoalgHom (wt j)) (i : ℤ) :
+theorem _root_.Module.Basis.realWeightMultiplicity_eq_ncard [StrongRankCondition R] {ι : Type*}
+    [Finite ι] (b : Basis ι R V) {wt : ι → X}
+    (hb : ∀ j, b j ∈ weightSpace V π.toCoalgHom (wt j)) (i : ℤ) :
     realWeightMultiplicity V π ν i = {j | 2 * ν (.ofMul (wt j)) = i}.ncard := by
-  have hfin (χ : X) : finrank k (weightSpace V π.toCoalgHom χ) = ∑ᶠ j ∈ wt ⁻¹' {χ}, 1 := by
+  have hfin (χ : X) : finrank R (weightSpace V π.toCoalgHom χ) = ∑ᶠ j ∈ wt ⁻¹' {χ}, 1 := by
     rw [finsum_one, b.finrank_diagonalizableGroupWeightSpace_eq_card _ hb, ← Nat.card_coe_set_eq]
     exact Nat.card_congr (Equiv.subtypeEquivRight fun j ↦ by simp)
   simp only [realWeightMultiplicity, hfin]
   exact (finsum_mem_fiberwise wt {χ | 2 * ν (.ofMul χ) = i} 1 (Set.toFinite _)).trans
     (finsum_one (s := {j | 2 * ν (.ofMul (wt j)) = i}))
 
-variable [Module.Finite k V] [Module.Finite k W]
+end Semiring
 
-variable (V) in
-/-- **The weight multiplicity function is finitely supported.** -/
-theorem finite_support_realWeightMultiplicity :
-    (Function.support (realWeightMultiplicity V π ν)).Finite := by
-  obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace V π.toCoalgHom
-  refine ((Set.finite_range fun j ↦ 2 * ν (.ofMul (wt j))).preimage
-    Int.cast_injective.injOn).subset fun i hi ↦ ?_
-  rw [Function.mem_support, b.realWeightMultiplicity_eq_ncard π ν hb] at hi
-  exact Set.nonempty_of_ncard_ne_zero hi
+variable {k C X : Type*} [Field k] [CommGroup X]
 
-variable {π ν}
+section Bialgebra
 
-variable (V) in
+variable [Semiring C] [Bialgebra k C] (V W : Type*) [AddCommGroup V] [Module k V] [Comodule k C V]
+  [AddCommGroup W] [Module k W] [Comodule k C W] [Module.Finite k V] [Module.Finite k W]
+  {π : C →ₐc[k] MonoidAlgebra k X} {ν : Additive X →+ ℝ}
+
 /-- **For geometric `ν` the weight multiplicities add up to the dimension.** -/
-theorem IsGeometric.finsum_realWeightMultiplicity (hν : IsGeometric ν) :
+theorem _root_.AddMonoidHom.IsGeometric.finsum_realWeightMultiplicity (hν : ν.IsGeometric) :
     ∑ᶠ i, realWeightMultiplicity V π ν i = finrank k V := by
-  obtain ⟨ψ, hψ⟩ := isGeometric_iff_exists_pairing.mp hν
+  obtain ⟨ψ, hψ⟩ := AddMonoidHom.isGeometric_iff_exists_pairing.mp hν
   obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace V π.toCoalgHom
   simp only [b.realWeightMultiplicity_eq_ncard π ν hb, hψ, Int.cast_inj, ← finsum_one]
   rw [← finsum_mem_univ]
@@ -150,13 +185,12 @@ theorem IsGeometric.finsum_realWeightMultiplicity (hν : IsGeometric ν) :
 
 attribute [local instance] Comodule.tensor
 
-variable (V W) in
 /-- **For geometric `ν` the weight multiplicities of a tensor product are the convolution of those
 of the factors.** -/
-theorem IsGeometric.realWeightMultiplicity_tensor (hν : IsGeometric ν) (i : ℤ) :
+theorem _root_.AddMonoidHom.IsGeometric.realWeightMultiplicity_tensor (hν : ν.IsGeometric) (i : ℤ) :
     realWeightMultiplicity (V ⊗[k] W) π ν i =
       ∑ᶠ a, realWeightMultiplicity V π ν a * realWeightMultiplicity W π ν (i - a) := by
-  obtain ⟨ψ, hψ⟩ := isGeometric_iff_exists_pairing.mp hν
+  obtain ⟨ψ, hψ⟩ := AddMonoidHom.isGeometric_iff_exists_pairing.mp hν
   obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace V π.toCoalgHom
   obtain ⟨κ, _, c, wt', hc⟩ := exists_basis_mem_weightSpace W π.toCoalgHom
   rw [(b.tensorProduct c).realWeightMultiplicity_eq_ncard π ν (wt := fun p ↦ wt p.1 * wt' p.2)
@@ -199,6 +233,7 @@ variable [Semiring C] [HopfAlgebra k C] (V : Type*) [AddCommGroup V] [Module k V
 attribute [local instance] Comodule.dual
 
 /-- **Duality changes the sign of the degree**: `n_{ν,V*}(i) = n_{ν,V}(-i)`. -/
+@[simp]
 theorem realWeightMultiplicity_dual (i : ℤ) :
     realWeightMultiplicity (Module.Dual k V) π ν i = realWeightMultiplicity V π ν (-i) := by
   simp only [realWeightMultiplicity, finrank_weightSpace_dual]

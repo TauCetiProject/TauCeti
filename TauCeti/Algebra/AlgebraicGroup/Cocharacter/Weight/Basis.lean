@@ -40,7 +40,7 @@ namespace BialgHom
 
 universe w
 
-section Span
+section Semiring
 
 variable {R H V ι : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [AddCommMonoid V] [Module R V] [Comodule R H V] (l : H →ₐc[R] LaurentPolynomial R)
@@ -53,6 +53,15 @@ theorem _root_.Module.Basis.cocharacterWeightSpace_eq_span (n : ℤ) :
   simp only [cocharacterWeightSpace_def] at hb ⊢
   simpa using b.diagonalizableGroupWeightSpace_eq_span _ hb (Multiplicative.ofAdd n)
 
+/-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
+dimension of the weight-`n` space is the number of basis vectors of weight `n`. -/
+theorem _root_.Module.Basis.finrank_cocharacterWeightSpace_eq_card [StrongRankCondition R] (n : ℤ) :
+    finrank R (l.cocharacterWeightSpace V n) = Nat.card {i // wt i = n} := by
+  simp only [cocharacterWeightSpace_def] at hb
+  rw [cocharacterWeightSpace_def]
+  exact (b.finrank_diagonalizableGroupWeightSpace_eq_card _ hb (Multiplicative.ofAdd n)).trans
+    (by simp)
+
 /-- In a basis of weight vectors, those of weight at least `a` span the filtration step at `a`. -/
 theorem _root_.Module.Basis.weightFiltration_eq_span (a : ℤ) :
     l.weightFiltration V a = Submodule.span R (b '' {i | a ≤ wt i}) := by
@@ -62,20 +71,10 @@ theorem _root_.Module.Basis.weightFiltration_eq_span (a : ℤ) :
   ext i
   simp
 
-end Span
+end Semiring
 
 variable {k H : Type*} {V : Type w} [Field k] [Semiring H] [Bialgebra k H]
   [AddCommGroup V] [Module k V] [Comodule k H V] (l l' : H →ₐc[k] LaurentPolynomial k)
-
-/-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
-dimension of the weight-`n` space is the number of basis vectors of weight `n`. -/
-theorem _root_.Module.Basis.finrank_cocharacterWeightSpace_eq_card {ι : Type*} (b : Basis ι k V)
-    {wt : ι → ℤ} (hb : ∀ i, b i ∈ l.cocharacterWeightSpace V (wt i)) (n : ℤ) :
-    finrank k (l.cocharacterWeightSpace V n) = Nat.card {i // wt i = n} := by
-  simp only [cocharacterWeightSpace_def] at hb
-  rw [cocharacterWeightSpace_def]
-  exact (b.finrank_diagonalizableGroupWeightSpace_eq_card _ hb (Multiplicative.ofAdd n)).trans
-    (by simp)
 
 variable (V) in
 /-- **Every finite-dimensional representation has a basis of weight vectors** for a given

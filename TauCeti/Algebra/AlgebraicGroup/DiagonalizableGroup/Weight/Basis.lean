@@ -13,8 +13,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 Let `V` be a comodule over a coalgebra `C` and let `π : C → R[X]` be a coalgebra morphism, for
 instance the coordinate morphism of a homomorphism `D(X) → G`. This file describes the weight spaces
 `TauCeti.DiagonalizableGroup.weightSpace V π x` through a basis of `V` consisting of weight vectors.
-The basis vectors of weight `x` span the `x`-weight space, so over a field the multiplicity of `x`
-is the number of basis vectors of weight `x`. Every finite-dimensional `V` over a field has such a
+The basis vectors of weight `x` span the `x`-weight space, so the multiplicity of `x` is the number
+of basis vectors of weight `x`. Every finite-dimensional `V` over a field has such a
 basis.
 
 ## Main statements
@@ -39,29 +39,35 @@ namespace TauCeti.DiagonalizableGroup
 
 universe v w
 
+section Semiring
+
+variable {R C V X ι : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid V] [Module R V] [Comodule R C V] (π : C →ₗc[R] MonoidAlgebra R X)
+  (b : Basis ι R V) {wt : ι → X} (hb : ∀ i, b i ∈ weightSpace V π (wt i)) (x : X)
+include hb
+
 /-- In a basis of weight vectors, those of weight `x` span the `x`-weight space. -/
-theorem _root_.Module.Basis.diagonalizableGroupWeightSpace_eq_span {R C V X ι : Type*}
-    [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid V] [Module R V]
-    [Comodule R C V] (π : C →ₗc[R] MonoidAlgebra R X) (b : Basis ι R V) {wt : ι → X}
-    (hb : ∀ i, b i ∈ weightSpace V π (wt i)) (x : X) :
+theorem _root_.Module.Basis.diagonalizableGroupWeightSpace_eq_span :
     weightSpace V π x = Submodule.span R (b '' {i | wt i = x}) := by
   simp only [weightSpace_eq_comoduleWeightSpace] at hb
   rw [weightSpace_eq_comoduleWeightSpace]
   let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict π
   exact b.comoduleWeightSpace_eq_span wt hb x
 
-variable {k C : Type*} {V : Type w} {X : Type v} [Field k] [AddCommMonoid C] [Module k C]
-  [Coalgebra k C] [AddCommGroup V] [Module k V] [Comodule k C V] (π : C →ₗc[k] MonoidAlgebra k X)
-
 /-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
 dimension of the `x`-weight space is the number of basis vectors of weight `x`. -/
-theorem _root_.Module.Basis.finrank_diagonalizableGroupWeightSpace_eq_card {ι : Type*}
-    (b : Basis ι k V) {wt : ι → X} (hb : ∀ i, b i ∈ weightSpace V π (wt i)) (x : X) :
-    finrank k (weightSpace V π x) = Nat.card {i // wt i = x} := by
+theorem _root_.Module.Basis.finrank_diagonalizableGroupWeightSpace_eq_card
+    [StrongRankCondition R] :
+    finrank R (weightSpace V π x) = Nat.card {i // wt i = x} := by
   simp only [weightSpace_eq_comoduleWeightSpace] at hb
   rw [weightSpace_eq_comoduleWeightSpace]
-  let : Comodule k (MonoidAlgebra k X) V := Comodule.Corestrict π
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict π
   exact b.finrank_comoduleWeightSpace_eq_card wt hb x
+
+end Semiring
+
+variable {k C : Type*} {V : Type w} {X : Type v} [Field k] [AddCommMonoid C] [Module k C]
+  [Coalgebra k C] [AddCommGroup V] [Module k V] [Comodule k C V] (π : C →ₗc[k] MonoidAlgebra k X)
 
 variable (V) in
 /-- **Every finite-dimensional comodule has a basis of weight vectors.** -/

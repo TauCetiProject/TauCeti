@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.RealCoweight
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Multiplicity
@@ -28,7 +27,9 @@ representation of `G` exactly when they are conjugate under `W`
 (`BialgHom.forall_finrank_cocharacterWeightSpace_cocharacter_eq_iff`).
 
 The same holds for real coweights `ν : X → ℝ` that are geometric, that is with `2 ν(χ)` an integer
-for every `χ` (`TauCeti.DiagonalizableGroup.IsGeometric`), and their weight multiplicity functions
+for every `χ` (`AddMonoidHom.IsGeometric`; by
+`AddMonoidHom.isGeometric_iff_forall_weightSpace_ne_bot` it is enough to check the weights of the
+finite-dimensional representations of `G`), and their weight multiplicity functions
 `TauCeti.DiagonalizableGroup.realWeightMultiplicity`
 (`BialgHom.forall_realWeightMultiplicity_eq_iff`). All representations are needed: for `Spin₈`, the
 points `½(1, 1, 1, 1)` and `½(1, 1, 1, -1)` have the same multiplicities on the vector
@@ -61,8 +62,8 @@ namespace BialgHom
 
 section RealWeight
 
-variable {R H X : Type*} [Field R] [CommRing H] [HopfAlgebra R H]
-  [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
+variable {R H X : Type*} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] [CommRing H]
+  [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
 
 /-- **The weight multiplicity function of a real coweight is invariant under the Weyl group.** -/
 theorem realWeightMultiplicity_comp_of_mem_weylGroup (V : Type*) [AddCommGroup V] [Module R V]
@@ -141,14 +142,14 @@ real coweights `ν` and `ν'` of a maximal torus have the same weight multiplici
 finite-dimensional representation of `G` exactly when they are conjugate under the Weyl group. -/
 theorem forall_realWeightMultiplicity_eq_iff
     (hT : HopfIdeal.IsMaximalTorus k H.obj (HopfIdeal.kerOfSurjective π hπ))
-    {ν ν' : Additive X →+ ℝ} (hν : IsGeometric ν) (hν' : IsGeometric ν') :
+    {ν ν' : Additive X →+ ℝ} (hν : ν.IsGeometric) (hν' : ν'.IsGeometric) :
     (∀ (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] [Comodule k H V] (i : ℤ),
       realWeightMultiplicity V π ν i = realWeightMultiplicity V π ν' i) ↔
       ∃ w ∈ weylGroup π hπ, ν'.comp (MonoidHom.toAdditive w.toMonoidHom) = ν := by
   constructor
   · intro h
-    obtain ⟨ψ, hψ⟩ := isGeometric_iff_exists_pairing.mp hν
-    obtain ⟨ψ', hψ'⟩ := isGeometric_iff_exists_pairing.mp hν'
+    obtain ⟨ψ, hψ⟩ := AddMonoidHom.isGeometric_iff_exists_pairing.mp hν
+    obtain ⟨ψ', hψ'⟩ := AddMonoidHom.isGeometric_iff_exists_pairing.mp hν'
     obtain ⟨w, hw, rfl⟩ := exists_mem_weylGroup_comp_eq hT (ψ := ψ) (ψ' := ψ') fun V _ _ _ _ n ↦ by
       rw [← realWeightMultiplicity_eq_finrank_cocharacterWeightSpace hψ, h,
         realWeightMultiplicity_eq_finrank_cocharacterWeightSpace hψ']
