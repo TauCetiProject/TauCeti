@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Henselian.Basic
-public import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 

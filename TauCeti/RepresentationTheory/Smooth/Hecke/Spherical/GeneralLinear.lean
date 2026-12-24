@@ -7,7 +7,9 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
+public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.NumberTheory.HeckeRing.Commensurated
@@ -16,9 +18,10 @@ import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.ValuationSubring
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The spherical line of an irreducible representation of `GL_n`
@@ -36,14 +39,17 @@ The subgroup `GL_n(𝒪)` is compact open of invertible pro-order in `k`
 the other statements of `TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic`, on the vectors
 spanning the invariants and on their Hecke character, apply to it directly.
 
-The bound holds more generally for the integral points over any compact open valuation subring `𝒪`
-of a topological field, and in every characteristic in which `GL_n(𝒪)` has invertible pro-order.
+Both bounds are cases of statements for an open embedding `R → F` of a compact Hausdorff topological
+ring into a topological field, with `k` of any characteristic in which `GL_n(R)` has invertible
+pro-order, when the Hecke algebra of level `GL_n(R)` is commutative. This holds for instance when
+`R` is a compact open valuation subring of `F`
+(`ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`).
 
 ## Main results
 
 * `HeckeRing.GLn.finrank_invariants_integralGL_le_one`,
-  `HeckeRing.GLn.rank_invariants_integralGL_le_one_of_uncountable`: the bound for a compact open
-  valuation subring.
+  `HeckeRing.GLn.rank_invariants_integralGL_le_one_of_uncountable`: the bounds for a compact ring
+  openly embedded in a topological field, with commutative Hecke algebra.
 * `Representation.finrank_spherical_le_one`: the bound for an irreducible admissible representation
   of `GL_n` of a nonarchimedean local field.
 * `Representation.rank_spherical_le_one_of_uncountable`: over an uncountable field, the bound
@@ -56,7 +62,7 @@ of a topological field, and in every characteristic in which `GL_n(𝒪)` has in
 
 public section
 
-open HeckeRing.GLn Matrix Representation TauCeti ValuativeRel
+open HeckeRing.GLn Matrix Representation TauCeti Topology ValuativeRel
 
 universe u
 
@@ -64,38 +70,35 @@ variable {n : Type u} [Fintype n] [DecidableEq n]
 
 namespace HeckeRing.GLn
 
-variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F] [T2Space F]
-  {O : ValuationSubring F} [CompactSpace O]
+variable {R F : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
+  [CompactSpace R] [Field F] [TopologicalSpace F] [IsTopologicalRing F] [Algebra R F]
+  [FiniteStabilizerOrbits (GL n F) (GL n F ⧸ integralGL R F n)]
 
 variable {k V : Type*} [Field k] [IsAlgClosed k] [AddCommGroup V] [Module k V]
+  [IsMulCommutative (HeckeAlgebraLevel (GL n F) (integralGL R F n) k)]
   {ρ : Representation k (GL n F) V} [IsSmooth ρ] [ρ.IsIrreducible]
 
-/-- **The spherical line for `GL_n` over a compact open valuation subring.** Let `𝒪` be a compact
-open valuation subring of a topological field `F`, and `k` an algebraically closed field in which
-`GL_n(𝒪)` has invertible pro-order. If the `GL_n(𝒪)`-invariants of an irreducible smooth
+/-- **The spherical line for `GL_n` over a compact open subring.** Let `R → F` be an open
+embedding of a compact Hausdorff topological ring into a topological field, and `k` an algebraically
+closed field in which `GL_n(R)` has invertible pro-order, such that the Hecke algebra of level
+`GL_n(R)` over `k` is commutative. If the `GL_n(R)`-invariants of an irreducible smooth
 representation of `GL_n(F)` over `k` are finite-dimensional, they have dimension at most one. In the
 infinite-dimensional case `Module.finrank` is `0` and the bound says nothing. -/
-theorem finrank_invariants_integralGL_le_one (hO : IsOpen (O : Set F))
-    (hU : HasUnitProOrder k (integralGL O F n)) :
-    Module.finrank k (invariants (ρ.comp (integralGL O F n).subtype)) ≤ 1 :=
-  have := compactSpace_integralGL (R := O) (K := F) n continuous_subtypeVal
-  have := isHeckeTriple_integralGL (R := O) (K := F) n hO.isOpenEmbedding_subtypeVal
-  HeckeAlgebraLevel.finrank_invariants_le_one
-    (isOpen_integralGL n hO.isOpenEmbedding_subtypeVal) hU
+theorem finrank_invariants_integralGL_le_one (h : IsOpenEmbedding (algebraMap R F))
+    (hU : HasUnitProOrder k (integralGL R F n)) :
+    Module.finrank k (invariants (ρ.comp (integralGL R F n).subtype)) ≤ 1 :=
+  have := compactSpace_integralGL n h.continuous
+  HeckeAlgebraLevel.finrank_invariants_le_one (isOpen_integralGL n h) hU
 
 /-- **The spherical line for `GL_n`, uncountable field.** Over an uncountable algebraically closed
 field, and for a second countable field `F`, the bound of
 `HeckeRing.GLn.finrank_invariants_integralGL_le_one` holds for every irreducible smooth
 representation, with no finiteness assumed. -/
 theorem rank_invariants_integralGL_le_one_of_uncountable [SecondCountableTopology F] [Uncountable k]
-    (hO : IsOpen (O : Set F)) (hU : HasUnitProOrder k (integralGL O F n)) :
-    Module.rank k (invariants (ρ.comp (integralGL O F n).subtype)) ≤ 1 :=
-  have := compactSpace_integralGL (R := O) (K := F) n continuous_subtypeVal
-  have := isHeckeTriple_integralGL (R := O) (K := F) n hO.isOpenEmbedding_subtypeVal
-  have : SecondCountableTopology (Matrix n n F) :=
-    inferInstanceAs (SecondCountableTopology (n → n → F))
-  HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable
-    (isOpen_integralGL n hO.isOpenEmbedding_subtypeVal) hU
+    (h : IsOpenEmbedding (algebraMap R F)) (hU : HasUnitProOrder k (integralGL R F n)) :
+    Module.rank k (invariants (ρ.comp (integralGL R F n).subtype)) ≤ 1 :=
+  have := compactSpace_integralGL n h.continuous
+  HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (isOpen_integralGL n h) hU
     fun _ hW ↦ QuotientGroup.countable_of_isOpen hW
 
 end HeckeRing.GLn
@@ -115,9 +118,7 @@ admissible (`Representation.IsAdmissible`); if they were infinite-dimensional, `
 would be `0` and the bound would say nothing. -/
 theorem finrank_spherical_le_one [IsSmooth ρ] :
     Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 :=
-  have := isHeckeTriple_integralGL (R := 𝒪[F]) (K := F) n
-    (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
-  HeckeAlgebraLevel.finrank_invariants_le_one (isOpen_integralGL_integer F n)
+  finrank_invariants_integralGL_le_one (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
     (hasUnitProOrder_of_algebra ℚ)
 
 /-- **The spherical line for `GL_n` of a local field, without admissibility.** Let `F` be a
@@ -126,11 +127,7 @@ such as `ℂ`. The `GL_n(𝒪[F])`-invariants of every irreducible smooth repres
 over `k` have dimension at most one, so in particular they are finite-dimensional. -/
 theorem rank_spherical_le_one_of_uncountable [Uncountable k] [IsSmooth ρ] :
     Module.rank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 :=
-  have := isHeckeTriple_integralGL (R := 𝒪[F]) (K := F) n
-    (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
-  have : SecondCountableTopology (Matrix n n F) :=
-    inferInstanceAs (SecondCountableTopology (n → n → F))
-  HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (isOpen_integralGL_integer F n)
-    (hasUnitProOrder_of_algebra ℚ) fun _ hW ↦ QuotientGroup.countable_of_isOpen hW
+  rank_invariants_integralGL_le_one_of_uncountable
+    (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal (hasUnitProOrder_of_algebra ℚ)
 
 end Representation

@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Group.SliceIntegral
 import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
-import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CoprimeFactors.BlockLocus
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CoprimeFactors.RadicalIntegral
@@ -26,7 +25,6 @@ import TauCeti.RingTheory.Idempotents.Radical
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
-import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.LocallyConstant.CompactSupport.Eval
 
@@ -104,8 +102,8 @@ private theorem isOpen_integralSubgroup : IsOpen (K_w : Set (GL ι (w.adicComple
 
 omit [IsCMField E] in
 private theorem isCompact_integralSubgroup : IsCompact (K_w : Set (GL ι (w.adicCompletion E))) :=
-  isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL
-    (R := w.adicCompletionIntegers E) (K := w.adicCompletion E) ι continuous_subtypeVal)
+  (isCompact_range (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring
+    (K := w.adicCompletion E) ι).continuous :)
 
 /-! ### Averaging a cuspidal function over conjugation by `GL_n(O_w)` -/
 
