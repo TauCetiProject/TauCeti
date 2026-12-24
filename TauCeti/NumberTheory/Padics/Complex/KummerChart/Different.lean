@@ -120,24 +120,27 @@ theorem eval_derivative_dvd_of_monic
     rw [hDdef, ← hdeg]
     exact natDegree_map_le.trans_lt
       (natDegree_derivative_lt (by rw [hdeg]; exact c.e_ne_zero))
-  have hc (i : ℕ) : D.coeff i = 0 ∨ ∃ m : ℕ, ‖D.coeff i‖ = ‖(p : ℂ_[p])‖ ^ m := by
+  have hc (i : ℕ) : D.coeff i = 0 ∨ ∃ m : ℤ, ‖D.coeff i‖ = ‖(p : ℂ_[p])‖ ^ m := by
     rw [hDdef, coeff_map]
-    exact PadicComplexInt.thetaConst_eq_zero_or_norm_eq_pow c.f_ne_zero _
+    refine (PadicComplexInt.thetaConst_eq_zero_or_norm_eq_pow c.f_ne_zero _).imp_right ?_
+    rintro ⟨m, hm⟩
+    -- `hm` is about the coercion of the `θ`-value, the goal about its image under `subtype`
+    exact ⟨m, by rw [zpow_natCast]; exact hm⟩
   -- the coefficient of degree `e - 1` of `P'` is `e`, as `P` is monic of degree `e`
   have hcoeff : D.coeff (c.e - 1) = c.e := by
     rw [hDdef, ← hdeg, coeff_map, coeff_derivative_natDegree_sub_one, hmon.leadingCoeff, one_mul,
       map_natCast]
   have key := norm_coeff_mul_pow_le_norm_eval
     (norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
-    (PadicComplex.norm_p_lt_one p) c.norm_untilt_uniformizer_pow hD hc (c.e - 1)
+    (PadicComplex.norm_p_lt_one p).ne c.norm_untilt_uniformizer_pow hD hc (c.e - 1)
   rw [hcoeff, ← heval] at key
   rw [PadicComplexInt.dvd_iff_norm_coe_le]
   simpa only [MulMemClass.coe_mul, SubmonoidClass.coe_pow, SubringClass.coe_natCast, norm_mul,
     norm_pow] using key
 
-/-- **The different of a chart of `𝓞_ℂ_[p]`.** Some polynomial `P` over the constants `Λ` (the
-Eisenstein polynomial of the chart) satisfies `P(z) = E G` for a unit `G` of `A_inf` lying in `S`,
-and the image `θ(P')` of its derivative under `θ|_Λ` satisfies `θ(P')(ϖ♭♯) ∣ e ϖ♭♯ ^ (e - 1)`. -/
+/-- **The different of a chart of `𝓞_ℂ_[p]`.** Some polynomial `P` over the constants `Λ`
+satisfies `P(z) = E G` for a unit `G` of `A_inf` lying in `S`, and the image `θ(P')` of its
+derivative under `θ|_Λ` satisfies `θ(P')(ϖ♭♯) ∣ e ϖ♭♯ ^ (e - 1)`. -/
 theorem exists_seriesMap_eq_E_mul_and_eval_derivative_dvd :
     ∃ (P : Polynomial (WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f)))
       (G : WittVector p (PreTilt 𝓞_ℂ_[p] p)), G ∈ c.S ∧ IsUnit G ∧ c.seriesMap P = c.E * G ∧
@@ -187,9 +190,9 @@ theorem eval_derivative_dvd_pow_of_monic
   (k.chart.eval_derivative_dvd_of_monic hmon hdeg).trans
     k.natCast_mul_untilt_pow_dvd_pow_differentBound
 
-/-- **The different bound** for a Kummer chart. Some polynomial `P` over the constants (the
-Eisenstein polynomial of the chart) satisfies `P(z) = E G` for a unit `G` of `A_inf` lying in
-`S`, and `θ(P')(ϖ♭♯) ∣ p ^ d` with `d = differentBound`. -/
+/-- **The different bound** for a Kummer chart. Some polynomial `P` over the constants
+satisfies `P(z) = E G` for a unit `G` of `A_inf` lying in `S`, and `θ(P')(ϖ♭♯) ∣ p ^ d` with
+`d = differentBound`. -/
 theorem exists_seriesMap_eq_E_mul_and_eval_derivative_dvd_pow :
     ∃ (P : Polynomial (WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p k.f)))
       (G : WittVector p (PreTilt 𝓞_ℂ_[p] p)), G ∈ k.chart.S ∧ IsUnit G ∧
