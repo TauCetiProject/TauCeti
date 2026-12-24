@@ -102,9 +102,11 @@ section OrderedGroup
 
 variable [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A] [Archimedean A]
 
-/-- If the gain of `i` is positive and lower semicontinuous on the compact space of
-steps starting in `[a,b]`, sufficiently many occurrences of `i` move the entire region
-`d ≥ a` into `d ≥ b`. The bound is independent of the order and the intervening steps. -/
+/-- Suppose every correspondence in the family weakly increases `d`, which takes values
+in an Archimedean linearly ordered additive group. If the gain in `d` under `i` is positive
+and lower semicontinuous on the compact space of `i`-steps starting at points `x` with
+`d x ∈ [a, b]`, sufficiently many occurrences of `i` move the entire region `d ≥ a` into
+`d ≥ b`. The bound is independent of the choice and order of intervening steps. -/
 theorem exists_le_count_imp_le_of_isCompact [DecidableEq ι]
     (p : ∀ i, E i → X × X) (i : ι) {d : X → A} {a b : A}
     (hmono : ∀ j e, d (p j e).1 ≤ d (p j e).2)
@@ -136,9 +138,14 @@ theorem exists_le_count_imp_le_of_isCompact [DecidableEq ι]
   exact hb.not_ge <| (sub_le_iff_le_add'.mp hN).trans <|
     (add_le_add_right (nsmul_le_nsmul_left hε hw) a).trans h
 
-/-- A single iteration bound works for all products of a finite family of correspondences.
-Each coordinate occurring in the product moves from its lower to its upper threshold.
-The correspondences need not commute. -/
+/-- Suppose every correspondence in a finite family weakly increases every coordinate,
+with values in an Archimedean linearly ordered additive group. For each `i`, assume the
+space of `i`-steps starting at points `x` with `d i x ∈ [a i, b i]` is compact and the
+gain in `d i` is positive and lower semicontinuous on it.
+
+Then a single iteration bound works for all words `w`. If `d i ≥ a i` on the starting set
+for every `i` in `w`, then after at least that many repetitions of `w`, every endpoint
+satisfies `d i ≥ b i` for every `i` in `w`. The correspondences need not commute. -/
 theorem eventually_iterate_image_subset_of_isCompact [Finite ι]
     (p : ∀ i, E i → X × X) (d : ι → X → A) (a b : ι → A)
     (hmono : ∀ i j e, d i (p j e).1 ≤ d i (p j e).2)
@@ -165,12 +172,18 @@ theorem eventually_iterate_image_subset_of_isCompact [Finite ι]
 
 end OrderedGroup
 
-/-- Uniform progress between consecutive integral walls. The `i`-th correspondence
-increases the `i`-th coordinate weakly, with equality possible only at integers, and
-preserves all other coordinates. The band from `m i - ν i` to `m i - η i` misses
-the walls. Every sufficiently high power of any word therefore moves its
-active coordinates into the smaller region. All inactive coordinates agree jointly
-with those of a single starting point.
+/-- Uniform progress between consecutive integral walls. Let the coordinates take values
+in an Archimedean linearly ordered additive group with one. Suppose each correspondence
+`i` in a finite family weakly increases `d i`, with equality possible only at integers,
+and preserves all other coordinates. Since `ν i < 1` and `0 < η i`, the closed band
+`[m i - ν i, m i - η i]` misses the walls. For each `i`, assume the space of `i`-steps
+starting with `d i` in this band is compact and the gain in `d i` is lower semicontinuous
+on it.
+
+These hypotheses give a common iteration bound for all words. If each active coordinate
+starts at or above `m i - ν i`, then after at least that many repetitions of the word
+every endpoint satisfies `d i ≥ m i - η i` for each active index `i`. Its inactive
+coordinates agree jointly with those of a single starting point.
 
 Take a singleton word to move one coordinate, or a list containing every index to
 move all coordinates. For a bounded box, supply global upper bounds on the coordinates
