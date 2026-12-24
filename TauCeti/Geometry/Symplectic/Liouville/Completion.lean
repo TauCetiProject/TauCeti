@@ -69,12 +69,12 @@ point-set description of the end; the identification of the primitive on it with
   `M \ int W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_flowOf`: the Liouville flow of a completion is a global
   flow, satisfying the group law.
-* `TauCeti.IsLiouvilleCompletion.eventually_flowOf_mem`: the backward Liouville trajectory of every
-  point of a completion ends in `W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_eq_globalFlowDiffeomorph`: its time-`t` map is a
   diffeomorphism.
 * `TauCeti.IsLiouvilleCompletion.mpullback_globalFlowDiffeomorph_eq_exp_smul`: this
   diffeomorphism `ψₜ` is conformally symplectic, `ψₜ^* ω = e^t ω`.
+* `TauCeti.IsLiouvilleCompletion.eventually_flowOf_mem`: the backward Liouville trajectory of every
+  point of a completion ends in `W`.
 
 ## References
 
