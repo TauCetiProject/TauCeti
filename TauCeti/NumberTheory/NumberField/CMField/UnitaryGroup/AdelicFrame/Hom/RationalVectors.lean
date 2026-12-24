@@ -47,6 +47,11 @@ Adapted from `New.Seesaw.x_inv_mulVec_matrixToVec` and the trace computations in
 `New.Grading.IsEquivariant.unipotent_mul_constTerm` in `src/Lib/Weil/Periods/ConstantTerm.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+
+`TauCeti.FramedHermitianSpace.mapsTo_onHom_smul_rationalVectors_hom` is adapted from
+`New.Exchange.mem_ratVectors_hom_move` in `src/New/Determinant/Exchange/RemovingPlanes.lean` of the
+same repository and commit. There the frames are related by explicit rational matrices; here the
+hypotheses are that `k` and `k′` carry rational vectors into rational vectors.
 -/
 
 public section
