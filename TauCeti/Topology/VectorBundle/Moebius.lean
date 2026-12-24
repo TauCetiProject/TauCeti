@@ -262,8 +262,6 @@ theorem isEmpty_vectorBundleOrientation_moebiusCore :
   let q : Circle := Circle.exp (-(π / 2))
   have hp : 0 < (p : ℂ).im := by simp [p, Circle.coe_exp]
   have hq : (q : ℂ).im < 0 := by simp [q, Circle.coe_exp]
-  have : MemTrivializationAtlas (moebiusCore.localTriv false) := ⟨⟨false, rfl⟩⟩
-  have : MemTrivializationAtlas (moebiusCore.localTriv true) := ⟨⟨true, rfl⟩⟩
   -- The coordinate change from the chart `true` to the chart `false` is `1` at `p` and `-1` at `q`.
   refine VectorBundleOrientation.isEmpty_of_det_coordChangeL_pos_of_neg hι
     (moebiusCore.localTriv true) (moebiusCore.localTriv false) (isPreconnected_moebiusBaseSet true)

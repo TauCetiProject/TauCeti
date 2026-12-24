@@ -58,6 +58,9 @@ along a middle boundary and counts the circles closed there, is not defined here
   reflections are involutions, and `TauCeti.TLDiagram.reflect_verticalReflect` says they commute.
 * `TauCeti.TLDiagram.reflect_rotate`, `TauCeti.TLDiagram.verticalReflect_rotate`: each reflection
   conjugates the rotation to its inverse.
+* `TauCeti.TLDiagram.verticalReflect_id`, `TauCeti.TLDiagram.reflect_id`,
+  `TauCeti.TLDiagram.reflect_cup`, `TauCeti.TLDiagram.reflect_cap`: both reflections fix the
+  identity diagrams, and horizontal reflection fixes the cup and the cap.
 * `TauCeti.TLDiagram.reflect_dragRight`: horizontal reflection exchanges the two corner drags;
   `TauCeti.TLDiagram.verticalReflect_dragRight` and `TauCeti.TLDiagram.verticalReflect_dragLeft`:
   vertical reflection turns dragging a bottom corner up into dragging a top corner down, and
@@ -402,6 +405,14 @@ theorem reflect_reflect (x : TLDiagram n m) : reflect n m (reflect n m x) = x :=
 theorem reflect_symm (n m : ℕ) : (reflect n m).symm = reflect n m :=
   Equiv.ext fun x => (Equiv.symm_apply_eq _).mpr (reflect_reflect x).symm
 
+/-- Horizontal reflection commutes with transporting a diagram along equalities of boundary
+sizes. -/
+@[simp]
+theorem reflect_cast (hn : n = n') (hm : m = m') (x : TLDiagram n m) :
+    reflect n' m' (cast hn hm x) = cast hn hm (reflect n m x) := by
+  subst hn hm
+  simp
+
 /-- The two reflections commute: mirroring a diagram left to right and turning it upside down
 can be done in either order. -/
 theorem reflect_verticalReflect (x : TLDiagram n m) :
@@ -510,6 +521,14 @@ theorem verticalReflect_id (n : ℕ) : verticalReflect n n (id n) = id n := by
     simp
   · simp
 
+/-- The identity diagram is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_id (n : ℕ) : reflect n n (id n) = id n := by
+  ext : 1
+  · rw [matching_reflect, matching_id, PlanarMatching.reflect_nested,
+      PlanarMatching.rotate_pow_nested]
+  · simp
+
 /-- The **cup** `0 → 2`, joining the two top points, with no circles. -/
 def cup : TLDiagram 0 2 :=
   ⟨⟨⟨swap 0 1, by decide⟩, by decide⟩, 0⟩
@@ -559,6 +578,16 @@ theorem verticalReflect_cap : verticalReflect 2 0 cap = cup := by
       cup_matching_val, cap_matching_val]
     decide
   · simp
+
+/-- The cup is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_cup : reflect 0 2 cup = cup :=
+  TLDiagram.ext ((PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _) (circles_reflect _)
+
+/-- The cap is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_cap : reflect 2 0 cap = cap :=
+  TLDiagram.ext ((PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _) (circles_reflect _)
 
 /-- Dragging the bottom-right corner of the identity on one strand up gives the cup. -/
 theorem dragRight_id_one : dragRight 0 1 (id 1) = cup := by
