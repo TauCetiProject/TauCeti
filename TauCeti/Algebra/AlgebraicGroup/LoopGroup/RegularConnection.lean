@@ -31,7 +31,7 @@ affine group there are no matrices, and the solution is written down instead: `A
 gives a derivation `T` of the coordinate ring `R⟦t⟧ ⊗ H` of the trivial torsor, namely `d/dt` plus
 the left-invariant field of `A`, and the horizontal section through the point `ε` of the fibre at
 `t = 0` is its formal flow `c ↦ ∑ ε (Tⁿ c) tⁿ / n!`
-(`Derivation.existsUnique_algHom_derivative_eq`).
+(`Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq`).
 
 **Consequences.** The loops fixing the trivial connection are the constants, both for positive
 loops and for all loops, so horizontal trivialisation of the source and of the target shows:
@@ -155,17 +155,22 @@ theorem exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq [Algebra ℚ R]
   have hε : (ε : R⟦X⟧ ⊗[k] H →+* R).comp (algebraMap R⟦X⟧ (R⟦X⟧ ⊗[k] H)) = constantCoeff := by
     ext b
     simp [ε, Algebra.TensorProduct.algebraMap_apply]
-  obtain ⟨G, ⟨hGD, hGε⟩, -⟩ := Derivation.existsUnique_algHom_derivative_eq (torsorDerivation D A)
-    (torsorDerivation_tmul_one D A) (ε : R⟦X⟧ ⊗[k] H →+* R) hε
+  obtain ⟨G, ⟨hGD, hGε⟩, -⟩ :=
+    Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq (torsorDerivation D A)
+      (torsorDerivation_tmul_one D A) (ε : R⟦X⟧ ⊗[k] H →+* R) hε
   refine ⟨toConv ((G.restrictScalars k).comp Algebra.TensorProduct.includeRight), ?_, ?_⟩
   · -- `gauge g A = 0` says `g' = g ⋆ A`, that is, horizontality of the section `G` on `1 ⊗ H`.
     rw [Derivation.pointGauge_eq_iff]
     refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
-    simp only [Derivation.coe_zero_linearMap, LinearMap.comp_zero, toConv_zero, zero_mul, sub_zero]
-    exact (hGD _).trans (apply_torsorDerivation_one_tmul D A G h)
+    rw [Derivation.coe_zero_linearMap, LinearMap.comp_zero, toConv_zero, zero_mul, sub_zero,
+      ← apply_torsorDerivation_one_tmul, ← hGD]
+    simp only [D, LinearMap.comp_apply, Derivation.coeFn_coe, Derivation.restrictScalars_apply,
+      AlgHom.toLinearMap_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+      Algebra.TensorProduct.includeRight_apply]
   · refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-    rw [ofConv_positiveLoopEvalZero_apply]
-    exact (hGε _).trans (by simp [ε])
+    rw [ofConv_positiveLoopEvalZero_apply, ofConv_toConv, AlgHom.comp_apply,
+      AlgHom.restrictScalars_apply, hGε]
+    simp [ε]
 
 end Horizontal
 
@@ -184,19 +189,12 @@ theorem pointGaugeStabilizer_derivative_zero [HasUniqueDiv R] :
     rw [ofConv_constantPositiveLoop_apply, ofConv_positiveLoopEvalZero_apply]
     refine derivative.ext ?_ (constantCoeff_C _)
     rw [derivative_C]
-    exact (LinearMap.congr_fun hg h).symm
+    simpa only [LinearMap.comp_apply, LinearMap.zero_apply, Derivation.coeFn_coe,
+      Derivation.restrictScalars_apply, AlgHom.toLinearMap_apply] using
+      (LinearMap.congr_fun hg h).symm
   · rintro ⟨c, rfl⟩
     ext1 h
     simp
-
-variable (k R) in
-/-- A `k`-algebra without additive torsion embeds in a `k`-algebra which is a `ℚ`-algebra. -/
-private theorem exists_injective_algHom_algebra_rat [HasUniqueDiv R] :
-    ∃ (S : Type w) (_ : CommRing S) (_ : Algebra k S) (_ : Algebra ℚ S) (φ : R →ₐ[k] S),
-      Function.Injective φ :=
-  ⟨R ⊗[ℤ] ℚ, inferInstance, inferInstance, Algebra.TensorProduct.rightAlgebra,
-    Algebra.TensorProduct.includeLeft,
-    Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int⟩
 
 /-- The case of a `ℚ`-algebra in `eq_of_pointGauge_eq_of_positiveLoopEvalZero_eq`. -/
 private theorem eq_of_positiveLoopEvalZero_eq_of_rat [Algebra ℚ R]
@@ -208,10 +206,9 @@ private theorem eq_of_positiveLoopEvalZero_eq_of_rat [Algebra ℚ R]
   have := HasUniqueDiv.of_module_rat R
   obtain ⟨u, hu, -⟩ := exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq A 1
   -- Conjugating `g'⁻¹ g` to the trivial connection gives a horizontal loop, which is constant.
-  have hs : u * (g'⁻¹ * g) * u⁻¹ ∈ D.pointGaugeStabilizer (H := H) 0 := by
-    rw [Derivation.mem_pointGaugeStabilizer_iff, D.pointGauge_mul, ← hu,
-      D.pointGauge_inv_pointGauge, D.pointGauge_mul, D.pointGauge_mul, hg, ← hg',
-      D.pointGauge_inv_pointGauge]
+  have hs : u * (g'⁻¹ * g) * u⁻¹ ∈ D.pointGaugeStabilizer (H := H) 0 :=
+    D.mul_mul_inv_mem_pointGaugeStabilizer
+      (by rw [D.pointGauge_mul, hg, ← hg', D.pointGauge_inv_pointGauge]) hu hu
   rw [pointGaugeStabilizer_derivative_zero] at hs
   obtain ⟨c, hc⟩ := hs
   have hc₁ : c = 1 := by
@@ -227,9 +224,13 @@ theorem eq_of_pointGauge_eq_of_positiveLoopEvalZero_eq [HasUniqueDiv R]
     (hg : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A = A')
     (hg' : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g' A = A')
     (h : positiveLoopEvalZero k H R g = positiveLoopEvalZero k H R g') : g = g' := by
-  obtain ⟨S, _, _, _, φ, hφ⟩ := exists_injective_algHom_algebra_rat k R
+  -- Embed `R` in the `ℚ`-algebra `R ⊗[ℤ] ℚ`.
+  let : Algebra ℚ (R ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
+  let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
+  have hφ : Function.Injective φ :=
+    Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
   have key {p : WithConv (H →ₐ[k] R⟦X⟧)} (hp : (d⁄dX.restrictScalars k).pointGauge p A = A') :
-      (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧).pointGauge
+      (d⁄dX.restrictScalars k : Derivation k (R ⊗[ℤ] ℚ)⟦X⟧ (R ⊗[ℤ] ℚ)⟦X⟧).pointGauge
         (AlgHom.mapValue (PowerSeries.mapAlgHom φ) p)
         (Derivation.mapValue (PowerSeries.mapAlgHom φ) A) =
           Derivation.mapValue (PowerSeries.mapAlgHom φ) A' := by
@@ -278,9 +279,8 @@ private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ
       (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R), hv, map_zero]
   -- Between the horizontal trivialisations of `A` and `A'`, the loop `g` becomes constant.
   have hs : AlgHom.mapValue ι u' * g * (AlgHom.mapValue ι u)⁻¹ ∈
-      D.pointGaugeStabilizer (H := H) 0 := by
-    rw [Derivation.mem_pointGaugeStabilizer_iff, ← key hu, D.pointGauge_mul,
-      D.pointGauge_inv_pointGauge, D.pointGauge_mul, hg, key hu', key hu]
+      D.pointGaugeStabilizer (H := H) 0 :=
+    D.mul_mul_inv_mem_pointGaugeStabilizer hg (key hu) (key hu')
   rw [pointGaugeStabilizer_relativeLaurentSeriesDerivation_zero] at hs
   obtain ⟨c, hc⟩ := hs
   have hcι : AlgHom.mapValue ι (constantPositiveLoop k H R c) =
@@ -305,8 +305,11 @@ theorem existsUnique_mapValue_eq_and_pointGauge_eq [HasUniqueDiv R]
         (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge p A = A' := by
   obtain ⟨p, rfl⟩ : ∃ p : WithConv (H →ₐ[k] R⟦X⟧),
       AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g := by
-    -- Extend after embedding `R` in a `ℚ`-algebra; positivity of a loop descends.
-    obtain ⟨S, _, _, _, φ, hφ⟩ := exists_injective_algHom_algebra_rat k R
+    -- Extend after embedding `R` in the `ℚ`-algebra `R ⊗[ℤ] ℚ`; positivity of a loop descends.
+    let : Algebra ℚ (R ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
+    let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
+    have hφ : Function.Injective φ :=
+      Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
     have hφι (B : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
         Derivation.mapValue (HahnSeries.mapAlgHom φ)
             (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) B) =
@@ -319,7 +322,7 @@ theorem existsUnique_mapValue_eq_and_pointGauge_eq [HasUniqueDiv R]
       hφι] at hS
     obtain ⟨q, hq⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat hS
     obtain ⟨p, hp⟩ := (map_mem_range_positiveLoopToLoop_app_iff (f := CommAlgCat.ofHom φ) hφ).1
-      ⟨q, (positiveLoopToLoop_app_apply k H (.of k S) q).trans
+      ⟨q, (positiveLoopToLoop_app_apply k H (.of k (R ⊗[ℤ] ℚ)) q).trans
         (hq.trans (loopGroup_map_apply k H (CommAlgCat.ofHom φ) g).symm)⟩
     exact ⟨p, (positiveLoopToLoop_app_apply k H (.of k R) p).symm.trans hp⟩
   refine ⟨p, ⟨rfl, ?_⟩, fun q hq ↦
@@ -493,6 +496,7 @@ theorem puncturedHomEquiv_id [Algebra ℚ R]
     map_one]
 
 /-- Composition of isomorphisms over the punctured disc corresponds to multiplication in `G(R)`. -/
+@[simp]
 theorem puncturedHomEquiv_comp [Algebra ℚ R]
     {a b c : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H}
     (f : (regularToPuncturedGaugeGroupoid k H R).obj a ⟶

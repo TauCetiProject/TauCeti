@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Gauge
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
-import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RegularConnection
 
 /-!
 # The gauge action of the projective general linear group on connection matrices
@@ -28,8 +28,8 @@ matrix; it does when `B` is local
 (`TauCeti.ProjectiveGeneralLinear.mapPointsFunctor_conjugationMap_app_surjective`).
 
 As an application, all connections on the trivial `PGLₙ`-torsor over the formal disc over a
-`ℚ`-algebra are isomorphic, because this holds for connection matrices
-(`PowerSeries.matrixGauge_constantCoeff_bijective`).
+`ℚ`-algebra are isomorphic, as for every affine group
+(`TauCeti.HopfAlgebra.positiveLoopEvalZero_bijective_of_pointGauge_eq`).
 
 ## Main results
 
@@ -75,11 +75,11 @@ theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
     CategoryTheory.IsIsomorphic
       (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d)
       (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d') := by
-  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective n d
-  obtain ⟨A', rfl⟩ := tangentOfMatrix_surjective n d'
-  obtain ⟨⟨g, hg⟩, -⟩ := (PowerSeries.matrixGauge_constantCoeff_bijective A A').surjective 1
-  exact Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr
-    ⟨pointOfMatrix n g, by rw [pointGauge_pointOfMatrix_tangentOfMatrix, hg]⟩
+  obtain ⟨⟨g, hg⟩, -⟩ :=
+    (HopfAlgebra.positiveLoopEvalZero_bijective_of_pointGauge_eq d d').surjective 1
+  have hD : (d⁄dX.restrictScalars R : Derivation R R⟦X⟧ R⟦X⟧) = d⁄dX :=
+    Derivation.ext fun f ↦ Derivation.restrictScalars_apply R d⁄dX f
+  exact Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨g, hD ▸ hg⟩
 
 end
 

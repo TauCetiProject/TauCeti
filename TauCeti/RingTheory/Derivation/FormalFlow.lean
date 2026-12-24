@@ -28,7 +28,7 @@ The expansion solves the flow equation: its formal derivative is the expansion o
 `D a`. Applied to a derivation `T` of an algebra `C` over `R⟦X⟧` which lifts `d/dX`, this
 gives the horizontal sections of a connection on `C`: a point of `C` over the origin
 extends to exactly one section `C → R⟦X⟧` which intertwines `T` with `d/dX`
-(`Derivation.existsUnique_algHom_derivative_eq`).
+(`Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq`).
 
 If `D x = 1`, the jet map above is surjective: the centered coordinate `x - ε(x)`
 maps to `X`. Consequently the jet ideal has colength exactly `N`. For positive `N`
@@ -131,8 +131,8 @@ over `R⟦X⟧`, for a `ℚ`-algebra `R`, with a derivation `T` lifting `d/dX`: 
 `Spec C` over the formal disc. Every point `ε` of `C` over the origin extends to exactly one
 section `G : C → R⟦X⟧` which is horizontal, that is, which intertwines `T` with `d/dX`. Explicitly
 `G c = ∑ ε (Tⁿ c) Xⁿ / n!`. -/
-theorem existsUnique_algHom_derivative_eq {S R C : Type*} [CommSemiring S] [CommRing R]
-    [Algebra ℚ R] [CommRing C] [Algebra S C] [Algebra R⟦X⟧ C] (T : Derivation S C C)
+theorem existsUnique_algHom_derivative_eq_and_constantCoeff_eq {S R C : Type*} [CommSemiring S]
+    [CommRing R] [Algebra ℚ R] [CommRing C] [Algebra S C] [Algebra R⟦X⟧ C] (T : Derivation S C C)
     (hT : ∀ b : R⟦X⟧, T (algebraMap R⟦X⟧ C b) = algebraMap R⟦X⟧ C (PowerSeries.derivative b))
     (ε : C →+* R) (hε : ε.comp (algebraMap R⟦X⟧ C) = PowerSeries.constantCoeff) :
     ∃! G : C →ₐ[R⟦X⟧] R⟦X⟧, (∀ c, PowerSeries.derivative (G c) = G (T c)) ∧
