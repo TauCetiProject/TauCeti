@@ -55,13 +55,6 @@ namespace CombinatorialMap
 
 variable {D : Type*} {M : CombinatorialMap D}
 
-/-- The edge of a dart `x` lies in the edge cut of a set `S` of vertices iff exactly one of the
-ends of the edge lies in `S`. -/
-theorem edgeOf_mem_edgeCut_iff {S : Set M.Vertex} {x : D} :
-    M.edgeOf x ∈ M.multigraph.edgeCut S ↔
-      (M.vertexOf x ∈ S ∧ M.vertexOf (M.α x) ∉ S) ∨ (M.vertexOf (M.α x) ∈ S ∧ M.vertexOf x ∉ S) :=
-  (M.isLink_edgeOf x).mem_edgeCut_iff
-
 open scoped Classical in
 /-- Over the face of `x`, the Birkhoff sum of the function equal to `a` at `y` and to `0`
 elsewhere is `a` if `y` lies in the face of `x`, and `0` otherwise. -/
@@ -88,7 +81,7 @@ theorem faceOf_α_eq_of_isBridge [Finite D] {d : D} (h : M.multigraph.IsBridge (
     funext x
     have hx : M.edgeOf x ∈ M.multigraph.edgeCut S ↔ x = d ∨ x = M.α d := by
       rw [hS, Set.mem_singleton_iff, eq_comm, edgeOf_eq_edgeOf_iff]
-    rw [edgeOf_mem_edgeCut_iff] at hx
+    rw [(M.isLink_edgeOf x).mem_edgeCut_iff] at hx
     have hd := M.α_free d
     simp only [ψ, Pi.sub_apply, Pi.add_apply, comp_apply, facePerm_apply, vertexOf_σ,
       Pi.single_apply]
@@ -120,7 +113,7 @@ theorem IsPlanar.isBridge_edgeOf_of_faceOf_α_eq [Finite D] (hM : M.IsPlanar) {d
   obtain ⟨x, rfl⟩ := M.edgeOf_surjective e
   have hsep (a b : ZMod 2) : ((a = 1 ∧ ¬b = 1) ∨ (b = 1 ∧ ¬a = 1)) ↔ a - b ≠ 0 := by
     revert a b; decide
-  rw [edgeOf_mem_edgeCut_iff, Set.mem_singleton_iff, eq_comm, edgeOf_eq_edgeOf_iff]
+  rw [(M.isLink_edgeOf x).mem_edgeCut_iff, Set.mem_singleton_iff, eq_comm, edgeOf_eq_edgeOf_iff]
   simp only [Set.mem_ofPred_eq, hsep, ← hc x, w, Pi.add_apply, Pi.single_apply]
   have hd := M.α_free d
   by_cases h₃ : x = d <;> by_cases h₄ : x = M.α d <;> simp_all

@@ -30,9 +30,9 @@ instance the edges of a pointed quadrangulation.
   path iff the darts lie in the same orbit of the cartographic group.
 * `TauCeti.CombinatorialMap.isConnected_iff_graph_connected`: a map is connected iff its graph is
   connected.
-* `TauCeti.CombinatorialMap.IsBipartite.dist_graph_vertexOf_α`,
-  `TauCeti.CombinatorialMap.IsConnected.dist_graph_vertexOf_α`: in a bipartite map, the distances
-  of the two ends of an edge to a vertex of their component differ by exactly `1`.
+* `TauCeti.CombinatorialMap.IsBipartite.dist_graph_vertexOf_α_eq_add_one_or`,
+  `TauCeti.CombinatorialMap.IsConnected.dist_graph_vertexOf_α_eq_add_one_or`: in a bipartite map,
+  the distances of the two ends of an edge to a vertex of their component differ by exactly `1`.
 
 ## References
 
@@ -120,24 +120,21 @@ theorem IsConnected.graph_connected (hM : M.IsConnected) : M.graph.Connected :=
 /-- **Distances across an edge of a bipartite map.** In a bipartite map, if the vertex of `d` is
 joined by a path to `v`, then the distances to `v` of the two ends of the edge of `d` differ by
 exactly `1`. -/
-theorem IsBipartite.dist_graph_vertexOf_α (hM : M.IsBipartite) {v : M.Vertex} {d : D}
-    (hr : M.graph.Reachable (M.vertexOf d) v) :
+theorem IsBipartite.dist_graph_vertexOf_α_eq_add_one_or (hM : M.IsBipartite) {v : M.Vertex}
+    {d : D} (hr : M.graph.Reachable (M.vertexOf d) v) :
     M.graph.dist (M.vertexOf (M.α d)) v = M.graph.dist (M.vertexOf d) v + 1 ∨
       M.graph.dist (M.vertexOf d) v = M.graph.dist (M.vertexOf (M.α d)) v + 1 := by
-  have hadj : M.graph.Adj (M.vertexOf d) (M.vertexOf (M.α d)) :=
-    M.graph_adj_iff_exists_dart.2 ⟨(hM.vertexOf_α_ne d).symm, d, rfl, rfl⟩
-  have hne := hM.isBipartite_graph.dist_ne_of_adj hadj hr.symm
   rw [SimpleGraph.dist_comm (u := M.vertexOf d), SimpleGraph.dist_comm (u := M.vertexOf (M.α d))]
-  have := hadj.diff_dist_adj (u := v)
-  omega
+  exact (hM.isBipartite_graph.dist_eq_dist_add_one_of_adj_of_reachable v
+    (M.graph_adj_iff_exists_dart.2 ⟨(hM.vertexOf_α_ne d).symm, d, rfl, rfl⟩) hr.symm).symm
 
 /-- **Distances across an edge of a connected bipartite map.** In a connected bipartite map, the
 distances to any vertex `v` of the two ends of an edge differ by exactly `1`. -/
-theorem IsConnected.dist_graph_vertexOf_α (hM : M.IsConnected) (hB : M.IsBipartite)
-    (v : M.Vertex) (d : D) :
+theorem IsConnected.dist_graph_vertexOf_α_eq_add_one_or (hM : M.IsConnected)
+    (hB : M.IsBipartite) (v : M.Vertex) (d : D) :
     M.graph.dist (M.vertexOf (M.α d)) v = M.graph.dist (M.vertexOf d) v + 1 ∨
       M.graph.dist (M.vertexOf d) v = M.graph.dist (M.vertexOf (M.α d)) v + 1 :=
-  hB.dist_graph_vertexOf_α (hM.graph_connected.preconnected _ _)
+  hB.dist_graph_vertexOf_α_eq_add_one_or (hM.graph_connected.preconnected _ _)
 
 end CombinatorialMap
 

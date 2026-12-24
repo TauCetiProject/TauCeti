@@ -243,6 +243,12 @@ theorem transportGraphIso_vertexOf (d : D) :
     M.transportGraphIso e (M.vertexOf d) = (M.transport e).vertexOf (e d) := by
   rw [coe_transportGraphIso, transportVertexEquiv_vertexOf]
 
+/-- The inverse isomorphism of graphs sends the vertex of `d` to the vertex of `e.symm d`. -/
+@[simp]
+theorem transportGraphIso_symm_vertexOf (d : D') :
+    (M.transportGraphIso e).symm ((M.transport e).vertexOf d) = M.vertexOf (e.symm d) := by
+  rw [RelIso.symm_apply_eq, transportGraphIso_vertexOf, Equiv.apply_symm_apply]
+
 /-- Transport preserves the extended graph distance between the vertices of two darts. -/
 @[simp]
 theorem edist_graph_transport (d d' : D) :
@@ -347,7 +353,7 @@ theorem smul_α : (τ • M).α = τ * M.α * τ⁻¹ := by
   simp [permCongr_eq_mul]
 
 -- The type of a cell depends on the map, so `simp` cannot rewrite `τ • M` with `smul_eq_transport`
--- in an equality of cells. The next four lemmas are stated for `τ • M` for this reason.
+-- in an equality of cells. The next five lemmas are stated for `τ • M` for this reason.
 /-- Two darts start at the same vertex of `τ • M` iff their preimages under `τ` do so in
 `M`. -/
 @[simp]
@@ -376,6 +382,13 @@ theorem dist_graph_smul (d d' : D) :
     (τ • M).graph.dist ((τ • M).vertexOf (τ d)) ((τ • M).vertexOf (τ d')) =
       M.graph.dist (M.vertexOf d) (M.vertexOf d') :=
   M.dist_graph_transport τ d d'
+
+/-- Relabelling preserves the extended graph distance between the vertices of two darts. -/
+@[simp]
+theorem edist_graph_smul (d d' : D) :
+    (τ • M).graph.edist ((τ • M).vertexOf (τ d)) ((τ • M).vertexOf (τ d')) =
+      M.graph.edist (M.vertexOf d) (M.vertexOf d') :=
+  M.edist_graph_transport τ d d'
 
 /-- **Relabelling a map relabels its triple.** Through a numbering `e` of the darts, relabelling
 by `τ` is the action of the transported permutation on permutation triples. -/
