@@ -40,10 +40,11 @@ file constructs no Tits system on `E^F`. For the Chevalley group itself, where t
 symmetry and the Frobenius map are absent, the three statements are
 `TauCeti.DynkinType.ChevalleyDatum.splitTitsSystem_subgroupU_ne_bot`,
 `TauCeti.DynkinType.ChevalleyDatum.normalCore_splitTitsSystem_subgroupB_inf_subgroupU_eq_bot` and
-`TauCeti.DynkinType.ChevalleyDatum.normalClosure_positivePoints_subgroupOf`. The proof for the
-normal core here is that of
-`TauCeti.DynkinType.ChevalleyDatum.normalCore_titsSystem_subgroupB_le`, with a representative of
-the longest element that is fixed by `F`.
+`TauCeti.DynkinType.ChevalleyDatum.normalClosure_positivePoints_subgroupOf`. The statements on
+the normal core, here and for the Chevalley group itself, are both cases of
+`TauCeti.DynkinType.ChevalleyDatum.normalCore_subgroupOf_le_range_torusPoints_of_le_borelSubgroup`,
+on subgroups of a group containing a representative of the longest element; here the
+representative is fixed by `F`.
 
 * The longest element `w₀` of the Weyl group commutes with the diagram automorphism, because the
   diagram automorphism fixes the base. So `w₀` is the class of an element `n₀` of `N` lying in `R`
@@ -199,25 +200,10 @@ theorem normalCore_borelSubgroup_inf_fixedSubgroup_chevalleyGraphAut_comp_froben
           fixedSubgroup ((t.chevalleyGraphAut ht hσ K : _ →* _).comp
             ((t.scChevalleyDatum ht).frobenius p k K))) := by
   obtain ⟨n, hn, hnw⟩ := t.exists_inversions_weylProjection_eq_posRoots ht hσ p k K horth
-  intro z hz
-  let g : ↥((t.scChevalleyDatum ht).extendedElementarySubgroup K ⊓
-      fixedSubgroup ((t.chevalleyGraphAut ht hσ K : _ →* _).comp
-        ((t.scChevalleyDatum ht).frobenius p k K))) :=
-    ⟨n, Subgroup.mem_inf.mpr
+  exact (t.scChevalleyDatum ht).normalCore_subgroupOf_le_range_torusPoints_of_le_borelSubgroup K n
+    hnw (Subgroup.mem_inf.mpr
       ⟨(t.scChevalleyDatum ht).weylSubgroup_le_extendedElementarySubgroup K n.property,
-        le_iff_mem_imp_mem.mp (iSup_le fun _ ↦ inf_le_left) hn⟩⟩
-  have hzB : (z : (t.scChevalleyDatum ht).points K) ∈ (t.scChevalleyDatum ht).borelSubgroup K :=
-    (Subgroup.mem_inf.mp (Subgroup.mem_subgroupOf.mp (Subgroup.normalCore_le _ hz))).left
-  have hconj : ((g⁻¹ * z * g⁻¹⁻¹ : ↥((t.scChevalleyDatum ht).extendedElementarySubgroup K ⊓
-      fixedSubgroup ((t.chevalleyGraphAut ht hσ K : _ →* _).comp
-        ((t.scChevalleyDatum ht).frobenius p k K)))) : (t.scChevalleyDatum ht).points K) ∈
-      (t.scChevalleyDatum ht).borelSubgroup K :=
-    (Subgroup.mem_inf.mp (Subgroup.mem_subgroupOf.mp (Subgroup.normalCore_le _
-      ((Subgroup.normalCore_normal _).conj_mem z hz g⁻¹)))).left
-  refine Subgroup.mem_subgroupOf.mpr
-    (((t.scChevalleyDatum ht).borelSubgroup_inf_map_borelSubgroup_conj_eq_range_torusPoints K n
-      hnw).le ⟨hzB, _, hconj, ?_⟩)
-  simp [g, MulAut.conj_apply, mul_assoc]
+        le_iff_mem_imp_mem.mp (iSup_le fun _ ↦ inf_le_left) hn⟩) inf_le_left
 
 /-- **The normal core of the fixed points of the Borel subgroup meets the unipotent fixed points
 trivially.** Let `F = γ_σ ∘ Frob_q` with `q = p ^ k`, over a field `K` of exponential
@@ -239,16 +225,11 @@ theorem normalCore_inf_positivePoints_inf_fixedSubgroup_chevalleyGraphAut_comp_f
         ((t.scChevalleyDatum ht).extendedElementarySubgroup K ⊓
           fixedSubgroup ((t.chevalleyGraphAut ht hσ K : _ →* _).comp
             ((t.scChevalleyDatum ht).frobenius p k K))) = ⊥ := by
-  rw [eq_bot_iff]
-  rintro z ⟨hzZ, hzU⟩
-  have hmem : (z : (t.scChevalleyDatum ht).points K) ∈
-      (t.scChevalleyDatum ht).positivePoints K ⊓ ((t.scChevalleyDatum ht).torusPoints K).range :=
-    ⟨(Subgroup.mem_inf.mp (Subgroup.mem_subgroupOf.mp hzU)).left, Subgroup.mem_subgroupOf.mp
-      (t.normalCore_borelSubgroup_inf_fixedSubgroup_chevalleyGraphAut_comp_frobenius_subgroupOf_le
-        ht hσ p k K horth hzZ)⟩
-  rw [(t.scChevalleyDatum ht).positivePoints_inf_range_torusPoints_eq_bot K, Subgroup.mem_bot]
-    at hmem
-  exact Subgroup.mem_bot.mpr (Subtype.ext hmem)
+  obtain ⟨n, hn, hnw⟩ := t.exists_inversions_weylProjection_eq_posRoots ht hσ p k K horth
+  exact (t.scChevalleyDatum ht).normalCore_subgroupOf_inf_subgroupOf_eq_bot_of_le_borelSubgroup K
+    n hnw (Subgroup.mem_inf.mpr
+      ⟨(t.scChevalleyDatum ht).weylSubgroup_le_extendedElementarySubgroup K n.property,
+        le_iff_mem_imp_mem.mp (iSup_le fun _ ↦ inf_le_left) hn⟩) inf_le_left inf_le_left
 
 variable [IsAlgClosed K]
 
