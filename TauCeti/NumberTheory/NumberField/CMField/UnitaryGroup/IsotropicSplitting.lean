@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Li
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Adelic frames of a rational isotropic splitting
@@ -161,11 +162,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 form of the splitting. -/
 theorem gramForm_k_col_k_col {A₀ : Matrix n₀ n₀ E} (D : IsotropicSplitting V.gram A₀ p) (i j : p) :
     V.gramForm (D.k.col i) (D.k.col j) = 0 := by
-  have h := congrFun (congrFun D.gram_kk i) j
-  rw [Matrix.mul_mul_apply, Matrix.zero_apply] at h
-  -- The row `i` of `kᴴ` is `star (k.col i)` and the row `j` of `kᵀ` is `k.col j`.
-  rw [FramedHermitianSpace.gramForm_apply]
-  exact h
+  rw [FramedHermitianSpace.gramForm_apply, ← Matrix.conjTranspose_mul_mul_apply, D.gram_kk,
+    Matrix.zero_apply]
 
 /-! ### The adelic frames -/
 

@@ -37,8 +37,9 @@ pairwise orthogonal vectors span an isotropic subspace.
 * `TauCeti.FramedHermitianSpace.rankOneMap_smul`: moving `S` does not change its rank-one maps.
 * `TauCeti.FramedHermitianSpace.sum_rankOneMap_col`: `∑_j z_j ⟨c_j, ·⟩_S = Z C* J_S` for the columns
   `z_j` of `Z` and `c_j` of `C`.
-* `TauCeti.FramedHermitianSpace.span_rankOneMap_eq_of_span_eq_top`: the rank-one maps of a spanning
-  family span the same subspace as all rank-one maps.
+* `TauCeti.FramedHermitianSpace.span_rankOneMap_eq_of_span_eq_top`: for `u` spanning `E^{n′}` and a
+  fixed family `c`, the maps `u_i ⟨c_j, ·⟩_S` span the same subspace as all the maps
+  `x ⟨c_j, ·⟩_S`, `x ∈ E^{n′}`.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_fst`,
   `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_snd`: the frame coordinates of a
   rank-one map.

@@ -29,8 +29,8 @@ them, so it satisfies the invariance and mean-zero conditions in the definition 
 (`TauCeti.WeilData.IsShortPair`) for the columns of `k`. It is controlled by the differences
 `θ(f) - θ(ϱ(x⁻¹ k b) f)` (`TauCeti.IsotropicSplitting.norm_sub_apply_zeroTerm_le`), so
 `ℓ(ω_{a,b}(g, h) f)` grows at most like a power of `ht_V(g) ht_T(h)`. When `D` splits a single
-plane off `V`, the isotropic vector of the plane lies in the lattice of `V · γ g` with length
-`ht_V(g)⁻¹` for a rational `γ`
+plane off `V` and `ht_V(g) > 1`, the isotropic vector of the plane lies in the lattice of `V · γ g`
+with length `ht_V(g)⁻¹` for a rational `γ`
 (`TauCeti.IsotropicSplitting.exists_k_col_mem_lattice_rationalEmbedding_mul`); with a short basis
 of the lattice of `T · h`, the decay of the theta kernel of a short pair
 (`TauCeti.WeilData.exists_norm_apply_pairWeilRep_mul_pow_le`) then shows that

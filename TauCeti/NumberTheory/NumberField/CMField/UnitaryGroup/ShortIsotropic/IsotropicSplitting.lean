@@ -59,15 +59,12 @@ theorem exists_k_col_mem_lattice_rationalEmbedding_mul (j : p) {g : adelicUnitar
   -- Witt's theorem: a rational point `γ` carries `k_j` to `x`.
   obtain ⟨γ, hγ⟩ := D.exists_mul_k_submatrix_eq
     (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
-    (X := replicateCol Unit x) ⟨fun _ ↦ j, fun _ _ _ ↦ Subsingleton.elim _ _⟩
+    (X := replicateCol Unit x) ⟨fun _ ↦ j, Function.injective_of_subsingleton _⟩
     (mulVec_replicateCol_injective_iff.2 hx0)
     (conjTranspose_replicateCol_mul_mul_replicateCol_eq_zero_iff.2 hiso)
   have h_col : ((γ : GL n E) : Matrix n n E) *ᵥ D.k.col j = x := by
-    funext i
-    have h := congrFun (congrFun hγ i) ()
-    simp only [Matrix.mul_apply, submatrix_apply, id_eq, replicateCol_apply] at h
-    -- The embedding `Unit ↪ p` sends `()` to `j`.
-    exact h
+    simpa only [col_mul_eq_mulVec_col, col_submatrix_eq_comp, Function.comp_id,
+      Function.Embedding.coeFn_mk, col_replicateCol] using congrArg (fun M ↦ M.col ()) hγ
   have hk : D.k.col j = ((γ⁻¹ : unitaryGroupOf V.gram) : GL n E) *ᵥ x := by
     rw [← h_col, mulVec_mulVec, InvMemClass.coe_inv, Units.inv_mul, one_mulVec]
   set U := MulOpposite.op g • V
