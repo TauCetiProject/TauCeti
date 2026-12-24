@@ -115,11 +115,15 @@ public theorem IsSeparating.conjStarAlgEquiv_mem_iff (hs : M.IsSeparating Ω)
     (hinv : ∀ y ∈ M.commutant, V.symm.conjStarAlgEquiv (J.conjOperator y) ∈ N)
     (x : K →L[ℂ] K) : V.conjStarAlgEquiv x ∈ N ↔ x ∈ N := by
   have maps (U : K ≃ₗᵢ[ℂ] K)
-      (hU : ∀ y ∈ M.commutant, U.conjStarAlgEquiv (J.conjOperator y) ∈ N)
-      (z : K →L[ℂ] K) (hz : z ∈ N) : U.conjStarAlgEquiv z ∈ N := by
+      (hU : ∀ y ∈ M.commutant, U.conjStarAlgEquiv (J.conjOperator y) ∈ N) :
+      Set.MapsTo U.conjStarAlgEquiv (N : Set _) (N : Set _) := by
+    intro z hz
     obtain ⟨y, rfl⟩ := J.conjOperator.surjective z
     exact hU y ((hs.conjOperator_mem_iff geo incl y).mp hz)
-  exact (Equiv.forall_apply_mem_iff_iff_mapsTo V.conjStarAlgEquiv.toAlgEquiv.toEquiv
-    (N : Set _) (N : Set _)).mpr ⟨fun _ => maps V hV _, fun _ => maps V.symm hinv _⟩ x
+  have h := Equiv.forall_apply_mem_iff_iff_mapsTo
+    (V.conjStarAlgEquiv.toAlgEquiv : (K →L[ℂ] K) ≃ (K →L[ℂ] K)) (N : Set _) (N : Set _)
+  simp only [AlgEquiv.symm_toEquiv_eq_symm, AlgEquiv.coe_toEquiv, StarAlgEquiv.coe_toAlgEquiv,
+    StarAlgEquiv.coe_symm_toAlgEquiv, V.symm_conjStarAlgEquiv] at h
+  exact h.mpr ⟨maps V hV, maps V.symm hinv⟩ x
 
 end VonNeumannAlgebra
