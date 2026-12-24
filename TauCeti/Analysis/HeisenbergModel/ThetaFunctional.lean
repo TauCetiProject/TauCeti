@@ -69,8 +69,6 @@ cover `G → W / Λ` is computed from the same expansion: the integrand at `g` i
 * `TauCeti.ReproducingModel.exists_isThetaFunctional`: theta functionals exist.
 * `TauCeti.ReproducingModel.isThetaFunctional_evalCLM_zero`: on a trivial group, evaluation at
   `0` is a theta functional.
-* `TauCeti.ReproducingModel.apply_vacuum_ne_zero`: on a trivial group, a nonzero bounded form does
-  not vanish at the vacuum vector.
 * `TauCeti.ReproducingModel.exists_isThetaFunctional_of_ne_zero`: on a trivial group, every nonzero
   bounded form is a theta functional for some finite right-invariant measure.
 * `TauCeti.ReproducingModel.IsThetaFunctional.eq_smul`: invariant bounded forms are multiples of a
@@ -154,14 +152,6 @@ structure IsThetaFunctional (ν : Measure (W ⧸ φ.range)) (θ : ReproducingMod
   isLatticeInvariant : IsLatticeInvariant φ θ
   /-- The mean of `‖θ (ϱ x e)‖²` over `W / φ(I)` is `1`. -/
   integral_norm_sq_eq_one : ∫ q, ‖θ (heisenbergRep (Quotient.out q) vacuum)‖ ^ 2 ∂ν = 1
-
-omit [SecondCountableTopology W] [μ.IsAddHaarMeasure] in
-/-- On a trivial group, a nonzero bounded form does not vanish at the vacuum vector, because every
-vector is a multiple of the vacuum vector. -/
-theorem apply_vacuum_ne_zero [Subsingleton W] {θ : ReproducingModel β μ e →L[ℂ] ℂ} (hθ : θ ≠ 0) :
-    θ vacuum ≠ 0 := fun h ↦
-  hθ <| ContinuousLinearMap.ext fun v ↦ by
-    rw [eq_apply_zero_smul_vacuum v, map_smul, h, smul_zero, _root_.zero_apply]
 
 /-- On a trivial group, every nonzero bounded form is a theta functional for some finite
 right-invariant measure on the quotient: a point mass, scaled so that the mean of `‖θ e‖²` is
