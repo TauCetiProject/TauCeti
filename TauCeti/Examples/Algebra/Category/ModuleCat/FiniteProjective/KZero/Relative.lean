@@ -28,9 +28,10 @@ sequence gives `K₀(R, 0) = 0`. The sequence is exact at its three interior ter
 two-sided ideal, and natural in morphisms of ring/ideal pairs.
 
 Extension of scalars along `ℤ → ℚ` is not full, since `1/2 : ℚ → ℚ` does not come from `ℤ → ℤ`
-(`RingHom.not_full_finiteProjectiveModulesExtendScalars_int_rat`). Still, the unipotent
-automorphisms of `ℚ²` have class zero in the relative group of `ℤ → ℚ` presented by short exact
-sequences of triples, whatever their off-diagonal entry.
+(`RingHom.not_full_finiteProjectiveModulesExtendScalars_int_rat`). Still, the lower
+unipotent automorphisms of `T (P ⊞ Q)`, for `T` this extension of scalars, such as those of `ℚ²`,
+have class zero in the relative group of `ℤ → ℚ` presented by short exact sequences of triples,
+whatever their off-diagonal block.
 -/
 
 public noncomputable section
@@ -228,7 +229,7 @@ example {R : Type} [Ring R] :
   rw [← ofMul_toMul y, ← AlgebraicK1.map_map_of_comp_eq_id hs' y.toMul,
     KZero.Relative.boundary_ofMul_algebraicK1Map_eq_zero]
 
-/-- Let `T` be extension of scalars along `ℤ → ℚ`, and let `u` be the unipotent automorphism of
+/-- Let `T` be extension of scalars along `ℤ → ℚ`, and let `u` be the lower unipotent automorphism of
 `T (P ⊞ Q)` with an arbitrary off-diagonal block `r : T Q ⟶ T P`, such as `1/2 : ℚ ⟶ ℚ` for
 `P = Q = ℤ`, which is not the image of a map of `ℤ`-modules. The triple `(P ⊞ Q, u, P ⊞ Q)` is an
 extension of the identity triple on `Q` by the identity triple on `P`, so its class vanishes in the

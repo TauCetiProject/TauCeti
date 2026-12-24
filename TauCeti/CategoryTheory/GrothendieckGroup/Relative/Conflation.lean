@@ -23,10 +23,10 @@ triples `(P, α, Q)` with `α : T P ≅ T Q`, subject to
 This file constructs that group, `TauCeti.RelativeExactK0 E T`, and compares it with the group
 `TauCeti.RelativeK0 T`, whose presentation asks for additivity on direct sums of triples only.
 Direct sums are short exact sequences for every `E`, so there is a canonical surjection
-`RelativeK0 T →+ RelativeExactK0 E T`. When every conflation of `E` splits, as for the split exact
-structure of any additive category or for the short exact sequences of finitely generated projective
-modules, it is an isomorphism (`TauCeti.RelativeExactK0.fromRelativeK0Equiv`): the two
-presentations define the same group.
+`RelativeK0 T →+ RelativeExactK0 E T`. When `D` is preadditive with binary biproducts and every
+conflation of `E` splits, as for the split exact structure of any additive category or for the short
+exact sequences of finitely generated projective modules, it is an isomorphism
+(`TauCeti.RelativeExactK0.fromRelativeK0Equiv`): the two presentations define the same group.
 
 The point is that a short exact sequence of triples whose components split need not be a direct
 sum of triples. Splittings `P ≅ P' ⊞ P''` and `Q ≅ Q' ⊞ Q''` make `α` triangular, with an
@@ -43,7 +43,8 @@ nevertheless the sum of the classes of its diagonal blocks, by
 * `TauCeti.RelativeExactK0.AdditiveInvariant E T G` and `TauCeti.RelativeExactK0.lift`: its
   universal property.
 * `TauCeti.RelativeExactK0.fromRelativeK0 E T`: the comparison from `RelativeK0 T`, and
-  `TauCeti.RelativeExactK0.fromRelativeK0Equiv`, the isomorphism when every conflation splits.
+  `TauCeti.RelativeExactK0.fromRelativeK0Equiv`, the isomorphism when every conflation splits and
+  `D` is preadditive with binary biproducts.
 * `TauCeti.RelativeExactK0.toExactK0 E T`: the difference map `[P, α, Q] ↦ [P] - [Q]` to the exact
   `K₀` of `E`.
 * `TauCeti.RelativeExactK0.map`: functoriality in commuting squares.
@@ -141,9 +142,10 @@ private theorem exists_isConflation_tripleBiprod (x y : T ⊡ T) :
     ∃ (i : x ⟶ RelativeK0.tripleBiprod T x y) (p : RelativeK0.tripleBiprod T x y ⟶ y)
       (h : i ≫ p = 0), IsConflation E (ShortComplex.mk i p h) :=
   have := preservesBinaryBiproducts_of_preservesBiproducts T
-  -- `tripleBiprod T x y` is by definition the point of the componentwise bicone.
-  ⟨(binaryBicone x y).inl, (binaryBicone x y).snd, (binaryBicone x y).inl_snd,
-    E.conflation_biprodShortComplex x.fst y.fst, E.conflation_biprodShortComplex x.snd y.snd⟩
+  RelativeK0.tripleBiprod_eq_binaryBicone_pt x y ▸
+    -- The components of the bicone are the biproduct bicones, by `binaryBicone_inl_fst` and so on.
+    ⟨(binaryBicone x y).inl, (binaryBicone x y).snd, (binaryBicone x y).inl_snd,
+      E.conflation_biprodShortComplex x.fst y.fst, E.conflation_biprodShortComplex x.snd y.snd⟩
 
 end Conflation
 
@@ -361,10 +363,11 @@ variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasBinaryBiproducts D]
   {T : C ⥤ D} [T.PreservesZeroMorphisms] [PreservesBiproductsOfShape WalkingPair T]
   [EssentiallySmall.{w} C] [LocallySmall.{w} D]
 
-/-- **The two presentations of the relative group agree when every conflation splits.** Imposing
-additivity on direct sums of triples or on all short exact sequences of triples gives the same
-group. The hypothesis holds for the split exact structure of any additive category, by
-`TauCeti.ExactStructure.split_conflation`; the functor `T` need not be full. -/
+/-- **The two presentations of the relative group agree when every conflation splits**, for `D`
+preadditive with binary biproducts: imposing additivity on direct sums of triples or on all short
+exact sequences of triples then gives the same group. The hypothesis on conflations holds for the
+split exact structure of any additive category, by `TauCeti.ExactStructure.split_conflation`; the
+functor `T` need not be full. -/
 noncomputable def fromRelativeK0Equiv
     (h : ∀ {S : ShortComplex C}, E.Conflation S → Nonempty S.Splitting) :
     RelativeK0 T ≃+ RelativeExactK0 E T :=

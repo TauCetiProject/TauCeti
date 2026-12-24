@@ -154,6 +154,11 @@ lemma tripleBiprod_fst (x y : T ⊡ T) : (tripleBiprod T x y).fst = (x.fst ⊞ y
 @[simp]
 lemma tripleBiprod_snd (x y : T ⊡ T) : (tripleBiprod T x y).snd = (x.snd ⊞ y.snd) := (rfl)
 
+/-- The direct sum of two triples is the point of their componentwise binary bicone, whose
+inclusions and projections are therefore morphisms of triples into and out of it. -/
+lemma tripleBiprod_eq_binaryBicone_pt [PreservesBinaryBiproducts T] (x y : T ⊡ T) :
+    tripleBiprod T x y = (binaryBicone x y).pt := (rfl)
+
 /-- The first component of the isomorphism of a direct sum of triples. -/
 @[reassoc (attr := simp)]
 lemma tripleBiprod_iso_hom_map_fst (x y : T ⊡ T) :
