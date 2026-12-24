@@ -72,6 +72,39 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
+/-! ### The pairing of a connection form with an invariant covector -/
+
+section Connection
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P] [T2Space P]
+  [MulAction G P] [ContMDiffSMul I I' ∞ G P]
+
+/-- **The pairing of the derivative of a connection form with an invariant covector is basic.**
+Let `A` be a `𝔤`-valued one-form on `P` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_P) = -ξ`, and let
+`ν` be fixed by the coadjoint action. Then `⟨ν, dA⟩` is a basic two-form. -/
+theorem mapCoeff_mextDerivₗ_mem_basicForms_of_connection {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) {A : SmoothForm I' P E 1}
+    (hAinv : ∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
+      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
+    (hA : ∀ p (ξ : GroupLieAlgebra I G), A.val p ![fundamentalVectorField I' ξ p] = -ξ) :
+    SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) (mextDerivₗ I' 1 A) ∈
+      basicForms I G I' P ℝ 2 := by
+  -- The pairing `⟨ν, A⟩` is invariant, takes the value `-ν(ξ)` on `ξ_P`, and `d⟨ν, A⟩ = ⟨ν, dA⟩`.
+  rw [← SmoothForm.mextDerivₗ_mapCoeff]
+  exact mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq (c := -ν)
+    (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
+    fun p ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA p ξ) ν
+
+end Connection
+
 namespace SmoothTwoForm
 
 namespace IsMomentMap
@@ -316,7 +349,8 @@ theorem gaussManinTransport_basicClass (hσ : σ.IsClosed)
 by the coadjoint action, as for every value of a torus, and let `A` be a `𝔤`-valued one-form on `P₀`
 with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_{P₀}) = -ξ`. Then the Gauss–Manin transport carries the
 reduced class at `c₁` to the reduced class at `c₀` plus the class of the closed basic form
-`⟨c₁ - c₀, dA⟩`; for a torus, `dA` is the curvature of `A`. -/
+`⟨c₁ - c₀, dA⟩` (`TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection`); for a torus, `dA` is
+the curvature of `A`. -/
 theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
     (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -326,33 +360,29 @@ theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
         (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
       SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
     (hA : ∀ p (ξ : GroupLieAlgebra I G), A.val p ![fundamentalVectorField I' ξ p] = -ξ) :
-    ∃ (hbasic : SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
-        (mextDerivₗ I' 1 A) ∈ basicForms I G I' P₀ ℝ 2)
-      (hclosed : mextDerivₗ I' 2 (SmoothForm.mapCoeff (F := E)
-        (LinearMap.toContinuousLinearMap (c₁ - c₀)) (mextDerivₗ I' 1 A)) = 0),
-      h.gaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ 2
-          (h.basicClass hσ hσinv hi₁.contMDiff hi₁G fun p ↦
+    h.gaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ 2
+        (h.basicClass hσ hσinv hi₁.contMDiff hi₁G fun p ↦
           mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))) =
-        h.basicClass hσ hσinv hi₀.contMDiff hi₀G
+      h.basicClass hσ hσinv hi₀.contMDiff hi₀G
           (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
-          basicCohomology.mk I G _ hbasic hclosed := by
+        basicCohomology.mk I G _ (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hc hAinv hA)
+          (by
+            rw [SmoothForm.mextDerivₗ_mapCoeff]
+            exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans
+              (map_zero _)) := by
   -- The pairing `α = ⟨c₁ - c₀, A⟩` is invariant, and `dα = ⟨c₁ - c₀, dA⟩`.
   have hαinv (g : G) :=
     Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hc g)
   have hα (p : P₀) (ξ : GroupLieAlgebra I G) :=
     Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA p ξ) (c₁ - c₀)
-  have hbasic := mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq
-    (c := -(c₁ - c₀)) hαinv hα
-  have hvar := h.gaussManinTransport_basicClass hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ hσinv
-    hαinv hα
-  rw [basicCohomology.transgression_def hαinv hα hbasic
-    (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) _)] at hvar
-  have hclosed : mextDerivₗ I' 2 (SmoothForm.mapCoeff (F := E)
-      (LinearMap.toContinuousLinearMap (c₁ - c₀)) (mextDerivₗ I' 1 A)) = 0 := by
+  have hbasic : mextDerivₗ I' 1 (SmoothForm.mapCoeff (F := E)
+      (LinearMap.toContinuousLinearMap (c₁ - c₀)) A) ∈ basicForms I G I' P₀ ℝ 2 := by
     rw [SmoothForm.mextDerivₗ_mapCoeff]
-    exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans (map_zero _)
-  simp only [SmoothForm.mextDerivₗ_mapCoeff] at hbasic hvar
-  exact ⟨hbasic, hclosed, hvar⟩
+    exact mapCoeff_mextDerivₗ_mem_basicForms_of_connection hc hAinv hA
+  rw [h.gaussManinTransport_basicClass hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ hσinv
+    hαinv hα, basicCohomology.transgression_def hαinv hα hbasic
+    (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) _)]
+  simp only [SmoothForm.mextDerivₗ_mapCoeff]
 
 end GaussManin
 

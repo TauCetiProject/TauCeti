@@ -99,7 +99,7 @@ variable (I J hs ht) in
 /-- The invariant real forms of a smooth presentation, as a subcomplex of the de Rham complex of the
 manifold of objects. For a proper étale groupoid presenting an orbifold, its cohomology
 `TauCeti.DeRhamSubcomplex.cohomology` is the de Rham cohomology of the orbifold. -/
-@[expose] def invariantSubcomplex : DeRhamSubcomplex I C where
+def invariantSubcomplex : DeRhamSubcomplex I C where
   forms := invariantForms I J hs ht ℝ
   mextDerivₗ_mem := mextDerivₗ_mem_invariantForms
 

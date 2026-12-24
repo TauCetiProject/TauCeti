@@ -23,14 +23,15 @@ Restriction to the slices is a bijection from the basic forms on `M` onto the in
 (`IsLocalDiffeomorph.bijOn_mpullback_basicForms_invariantForms`), because `M` and `X` are the two
 bases of the principal bundle `X × G` of the presentation. So it induces an isomorphism from the
 basic cohomology of `M` onto the cohomology of the complex of invariant forms
-(`IsLocalDiffeomorph.basicCohomologyEquiv`). In particular the latter does not depend on the choice
-of the slices.
+(`IsLocalDiffeomorph.basicCohomologyEquivInvariantCohomology`). In particular the latter does not
+depend on the choice of the slices.
 
 ## Main declarations
 
 * `IsLocalDiffeomorph.bijOn_mpullback_basicForms_invariantForms`: restriction to the slices is a
   bijection from basic forms onto invariant forms.
-* `IsLocalDiffeomorph.basicCohomologyEquiv`: the induced isomorphism on cohomology.
+* `IsLocalDiffeomorph.basicCohomologyEquivInvariantCohomology`: the induced isomorphism on
+  cohomology.
 
 ## References
 
@@ -98,7 +99,7 @@ theorem bijOn_mpullback_basicForms_invariantForms
 `(h, x) ↦ h • σ x` be a smooth local diffeomorphism `G × X → M` whose image meets every orbit. Then
 restriction to the slices is an isomorphism from the basic cohomology of `M` onto the cohomology of
 the complex of invariant forms of the slice presentation, the pullback of `G ⋉ M` along `σ`. -/
-def basicCohomologyEquiv
+def basicCohomologyEquivInvariantCohomology
     (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
     (hcov : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) (k : ℕ) :
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
@@ -119,11 +120,14 @@ def basicCohomologyEquiv
     (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).isManifold_chartedSpaceComap
   DeRhamSubcomplex.equivOfBijOn σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff)
-    (hΦ.bijOn_mpullback_basicForms_invariantForms hcov ℝ) k
+    (fun k ↦ by
+      simpa only [basicSubcomplex_forms, Quiver.invariantSubcomplex_forms] using
+        hΦ.bijOn_mpullback_basicForms_invariantForms hcov ℝ k) k
 
 /-- The isomorphism from basic cohomology to the cohomology of the slice presentation sends the
 class of a closed basic form `α` to the class of its restriction `σ^* α` to the slices. -/
-theorem basicCohomologyEquiv_mk
+@[simp]
+theorem basicCohomologyEquivInvariantCohomology_mk
     (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
     (hcov : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) {k : ℕ} (α : SmoothForm I' M ℝ k)
     (hα : α ∈ basicForms I G I' M ℝ k) (hdα : mextDerivₗ I' k α = 0) :
@@ -133,14 +137,16 @@ theorem basicCohomologyEquiv_mk
         fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :=
       (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
         hΦ.isLocalHomeomorph).isManifold_chartedSpaceComap
-    hΦ.basicCohomologyEquiv hcov k (basicCohomology.mk I G α hα hdα) =
+    hΦ.basicCohomologyEquivInvariantCohomology hcov k (basicCohomology.mk I G α hα hdα) =
       (TauCeti.Quiver.invariantSubcomplex J J
         ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul
           hΦ.isLocalHomeomorph).contMDiff_chartedSpaceComap)
         (contMDiff_target_of_isLocalDiffeomorph_smul hΦ)).cohomologyClass k
         ⟨SmoothForm.mpullback σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) α,
           DeRhamSubcomplex.mem_closedForms.2
-            ⟨(hΦ.bijOn_mpullback_basicForms_invariantForms hcov ℝ k).mapsTo hα,
+            ⟨by
+              simpa only [Quiver.invariantSubcomplex_forms, SetLike.mem_coe] using
+                (hΦ.bijOn_mpullback_basicForms_invariantForms hcov ℝ k).mapsTo hα,
               by rw [SmoothForm.mextDerivₗ_mpullback, hdα, map_zero]⟩⟩ := by
   rw [basicCohomology.mk_def]
   exact (DeRhamSubcomplex.equivOfBijOn_apply _ _ _ _ _).trans <|

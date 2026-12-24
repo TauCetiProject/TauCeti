@@ -304,8 +304,7 @@ theorem map_cohomologyClass (f : M → M') (hf : ContMDiff I I' ∞ f)
       (T.forms k) (S.forms k)) (k : ℕ) (φ : T.closedForms k) :
     map f hf hfS k (T.cohomologyClass k φ) =
       S.cohomologyClass k (closedFormsPullback f hf hfS k φ) := by
-  rw [map, LinearMap.equivOfSurjective_apply]
-  rfl
+  rw [map, LinearMap.equivOfSurjective_apply, LinearMap.comp_apply]
 
 /-- The identity induces the identity on the cohomology of a de Rham subcomplex. -/
 @[simp]

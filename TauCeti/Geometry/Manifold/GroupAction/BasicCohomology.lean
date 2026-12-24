@@ -215,7 +215,7 @@ end Pullback
 variable (I G I' M) in
 /-- The complex of basic real forms of a smooth Lie group action, as a subcomplex of the de Rham
 complex. -/
-@[expose] def basicSubcomplex : DeRhamSubcomplex I' M where
+def basicSubcomplex : DeRhamSubcomplex I' M where
   forms := basicForms I G I' M ℝ
   mextDerivₗ_mem := mextDerivₗ_mem_basicForms
 
@@ -245,7 +245,7 @@ subcomplex. -/
 theorem mk_def {k : ℕ} (α : SmoothForm I' M ℝ k) (hα : α ∈ basicForms I G I' M ℝ k)
     (hdα : mextDerivₗ I' k α = 0) :
     mk I G α hα hdα = (basicSubcomplex I G I' M).cohomologyClass k
-      ⟨α, DeRhamSubcomplex.mem_closedForms.2 ⟨hα, hdα⟩⟩ :=
+      ⟨α, DeRhamSubcomplex.mem_closedForms.2 ⟨(basicSubcomplex_forms k).ge hα, hdα⟩⟩ :=
   (rfl)
 
 /-- Every basic cohomology class is represented by a closed basic form. -/
@@ -273,6 +273,41 @@ theorem mk_add {k : ℕ} {α α' : SmoothForm I' M ℝ k} (hα : α ∈ basicFor
     mk I G (α + α') (add_mem hα hα') (by rw [map_add, hdα, hdα', add_zero]) =
       mk I G α hα hdα + mk I G α' hα' hdα' :=
   ((basicSubcomplex I G I' M).cohomologyClass k).map_add ⟨α, _⟩ ⟨α', _⟩
+
+/-- The class of a closed basic form is zero exactly when the form is an exact form of the basic
+subcomplex: zero in degree zero, and the exterior derivative of a basic form in positive degree. -/
+@[simp]
+theorem mk_eq_zero_iff {k : ℕ} {α : SmoothForm I' M ℝ k} {hα : α ∈ basicForms I G I' M ℝ k}
+    {hdα : mextDerivₗ I' k α = 0} :
+    mk I G α hα hdα = 0 ↔ α ∈ (basicSubcomplex I G I' M).exactForms k :=
+  DeRhamSubcomplex.cohomologyClass_eq_zero_iff
+
+/-- The class of the zero form is zero. -/
+@[simp]
+theorem mk_zero {k : ℕ} :
+    mk I G (0 : SmoothForm I' M ℝ k) (zero_mem _) (map_zero _) = 0 :=
+  ((basicSubcomplex I G I' M).cohomologyClass k).map_zero
+
+/-- The class of a scalar multiple of a closed basic form is the scalar multiple of its class. -/
+theorem mk_smul {k : ℕ} (r : ℝ) {α : SmoothForm I' M ℝ k} (hα : α ∈ basicForms I G I' M ℝ k)
+    (hdα : mextDerivₗ I' k α = 0) :
+    mk I G (r • α) (Submodule.smul_mem _ r hα) (by rw [map_smul, hdα, smul_zero]) =
+      r • mk I G α hα hdα :=
+  ((basicSubcomplex I G I' M).cohomologyClass k).map_smul r ⟨α, _⟩
+
+/-- The class of the negative of a closed basic form is the negative of its class. -/
+theorem mk_neg {k : ℕ} {α : SmoothForm I' M ℝ k} (hα : α ∈ basicForms I G I' M ℝ k)
+    (hdα : mextDerivₗ I' k α = 0) :
+    mk I G (-α) (neg_mem hα) (by rw [map_neg, hdα, neg_zero]) = -mk I G α hα hdα :=
+  map_neg ((basicSubcomplex I G I' M).cohomologyClass k) ⟨α, _⟩
+
+/-- The class of a difference of closed basic forms is the difference of their classes. -/
+theorem mk_sub {k : ℕ} {α α' : SmoothForm I' M ℝ k} (hα : α ∈ basicForms I G I' M ℝ k)
+    (hdα : mextDerivₗ I' k α = 0) (hα' : α' ∈ basicForms I G I' M ℝ k)
+    (hdα' : mextDerivₗ I' k α' = 0) :
+    mk I G (α - α') (sub_mem hα hα') (by rw [map_sub, hdα, hdα', sub_zero]) =
+      mk I G α hα hdα - mk I G α' hα' hdα' :=
+  map_sub ((basicSubcomplex I G I' M).cohomologyClass k) ⟨α, _⟩ ⟨α', _⟩
 
 section Map
 
@@ -322,6 +357,32 @@ theorem map_eq_of_homotopy {ρ : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) {f�
   DeRhamSubcomplex.map_eq_of_homotopy hf₀ hf₁ _ _ hΦ hΦ₀ hΦ₁
     (fun _ _ hθ ↦ homotopyOperatorₗ_mpullback_mem_basicForms hρ hΦ hΦρ hθ) k
 
+variable (I G I' M) in
+/-- The identity induces the identity on basic cohomology. -/
+@[simp]
+theorem map_id (k : ℕ) :
+    map (I := I) (G := G) (I' := I') (M := M) contMDiff_id id contMDiff_id (fun _ _ ↦ rfl) k =
+      LinearMap.id :=
+  DeRhamSubcomplex.map_id _ k
+
+variable {E₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E₃] [CompleteSpace E₃]
+  {H₃ : Type*} [TopologicalSpace H₃] {I₃ : ModelWithCorners ℝ E₃ H₃}
+  {G₃ : Type*} [TopologicalSpace G₃] [ChartedSpace H₃ G₃] [Group G₃] [LieGroup I₃ ∞ G₃]
+  {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] [CompleteSpace F₃]
+  {K₃ : Type*} [TopologicalSpace K₃] {J₃ : ModelWithCorners ℝ F₃ K₃}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace K₃ P] [IsManifold J₃ ∞ P] [MulAction G₃ P]
+  [ContMDiffSMul I₃ J₃ ∞ G₃ P]
+
+/-- The map on basic cohomology induced by a composite of equivariant maps is the composite of the
+induced maps, in the other order. -/
+theorem map_comp {ρ : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) {ρ' : G₂ → G₃}
+    (hρ' : ContMDiff I₂ I₃ ∞ ρ') (f : M → N) (hf : ContMDiff I' J ∞ f)
+    (hfρ : ∀ (g : G) x, f (g • x) = ρ g • f x) (f' : N → P) (hf' : ContMDiff J J₃ ∞ f')
+    (hf'ρ' : ∀ (g : G₂) y, f' (g • y) = ρ' g • f' y) (k : ℕ) :
+    map (hρ'.comp hρ) (f' ∘ f) (hf'.comp hf) (fun g x ↦ by simp [hfρ, hf'ρ']) k =
+      map hρ f hf hfρ k ∘ₗ map hρ' f' hf' hf'ρ' k :=
+  DeRhamSubcomplex.map_comp f f' hf hf' _ _ _ k
+
 end Map
 
 section Diffeomorph
@@ -339,26 +400,28 @@ def equivOfDiffeomorph (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g •
     conv_lhs => rw [← e.apply_symm_apply y, ← he, e.symm_apply_apply]
   LinearEquiv.ofLinearMap (map contMDiff_id e e.contMDiff he k)
     (map contMDiff_id e.symm e.symm.contMDiff he' k)
-    (LinearMap.ext fun c ↦ by
-      obtain ⟨α, hα, hdα, rfl⟩ := exists_mk_eq c
-      rw [LinearMap.comp_apply, map_mk, map_mk, LinearMap.id_apply]
-      congr 1
-      rw [SmoothForm.mpullback_mpullback]
-      exact (SmoothForm.mpullback_congr _ contMDiff_id (funext e.symm_apply_apply) α).trans
-        (LinearMap.congr_fun SmoothForm.mpullback_id α))
-    (LinearMap.ext fun c ↦ by
-      obtain ⟨α, hα, hdα, rfl⟩ := exists_mk_eq c
-      rw [LinearMap.comp_apply, map_mk, map_mk, LinearMap.id_apply]
-      congr 1
-      rw [SmoothForm.mpullback_mpullback]
-      exact (SmoothForm.mpullback_congr _ contMDiff_id (funext e.apply_symm_apply) α).trans
-        (LinearMap.congr_fun SmoothForm.mpullback_id α))
+    (by
+      rw [← map_comp, ← map_id I G I' M]
+      exact DeRhamSubcomplex.map_congr _ _ (funext e.symm_apply_apply) _ _ k)
+    (by
+      rw [← map_comp, ← map_id I G J N]
+      exact DeRhamSubcomplex.map_congr _ _ (funext e.apply_symm_apply) _ _ k)
 
 /-- The isomorphism induced by an equivariant diffeomorphism is pullback along it. -/
 @[simp]
 theorem equivOfDiffeomorph_apply (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g • x) = g • e x)
     (k : ℕ) (c : basicCohomology I G J N k) :
     equivOfDiffeomorph e he k c = map contMDiff_id e e.contMDiff he k c :=
+  (rfl)
+
+/-- The inverse of the isomorphism induced by an equivariant diffeomorphism is pullback along the
+inverse diffeomorphism. -/
+@[simp]
+theorem equivOfDiffeomorph_symm_apply (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g • x) = g • e x)
+    (k : ℕ) (c : basicCohomology I G I' M k) :
+    (equivOfDiffeomorph e he k).symm c = map contMDiff_id e.symm e.symm.contMDiff
+      (fun g y ↦ (congrArg e.symm ((he g (e.symm y)).trans
+        (congrArg (g • ·) (e.apply_symm_apply y)))).symm.trans (e.symm_apply_apply _)) k c :=
   (rfl)
 
 end Diffeomorph
