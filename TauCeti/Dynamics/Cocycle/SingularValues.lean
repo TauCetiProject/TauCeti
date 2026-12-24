@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Dynamics.Cocycle.FurstenbergKesten
 public import TauCeti.Dynamics.Cocycle.SlowSubspace
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
-import TauCeti.Analysis.RCLike.NormSMul
 
 /-!
 # Singular value growth and the dimension of slow subspaces
@@ -49,36 +47,6 @@ variable {Ω E : Type*} {T : Ω → Ω} {x : Ω}
 namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-
-section NormedSpace
-
-variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {A : Ω → E →L[𝕜] E} {t : ℝ}
-
-/-- On a complete slow subspace, the exponential growth bound holds uniformly on the
-unit ball. The generator need not be invertible. -/
-theorem exists_norm_comp_subtypeL_slowSubspace_le [CompleteSpace (slowSubspace A T x t)]
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ‖cocycle A T n x ∘L (slowSubspace A T x t).subtypeL‖ ≤
-      C * Real.exp (n * (t + ε)) := by
-  let V := slowSubspace A T x t
-  let g := fun n : ℕ ↦
-    (((Real.exp (n * (t + ε)))⁻¹ : ℝ) : 𝕜) • (cocycle A T n x ∘L V.subtypeL)
-  have h (v : V) : ∃ C, ∀ n, ‖g n v‖ ≤ C := by
-    obtain ⟨C, hC⟩ := mem_slowSubspace_iff.mp v.property ε hε
-    refine ⟨C, fun n ↦ ?_⟩
-    simp only [g, smul_apply, comp_apply, Submodule.subtypeL_apply,
-      RCLike.norm_ofReal_smul_of_nonneg (inv_nonneg.mpr (Real.exp_nonneg _)),
-      inv_mul_le_iff₀ (Real.exp_pos _)]
-    exact (hC n).trans_eq (mul_comm _ _)
-  obtain ⟨C, hC⟩ := banach_steinhaus h
-  refine ⟨max C 1, lt_max_of_lt_right zero_lt_one, fun n ↦ ?_⟩
-  have hn := (hC n).trans (le_max_left C 1)
-  dsimp only [g] at hn
-  rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_of_pos (Real.exp_pos _),
-    inv_mul_le_iff₀ (Real.exp_pos _)] at hn
-  exact hn.trans_eq (mul_comm _ _)
-
-end NormedSpace
 
 variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   {A : Ω → E →L[𝕜] E}
@@ -126,17 +94,6 @@ namespace MeasureTheory.MeasurePreserving
 
 variable [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E}
-
-/-- Under the Furstenberg–Kesten hypotheses, each Lyapunov exponent is integrable,
-in particular almost everywhere measurable. -/
-theorem integrable_lyapunovExponent (hT : MeasurePreserving T μ μ)
-    (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
-    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
-    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) (i : ℕ) :
-    Integrable (lyapunovExponent A T i) μ := by
-  have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).2.1
-  rw [funext (lyapunovExponent_def A T i)]
-  exact (h (i + 1)).sub (h i)
 
 /-- Almost everywhere, the normalized logarithms of all singular values of the cocycle
 converge to the corresponding Lyapunov exponents. -/
