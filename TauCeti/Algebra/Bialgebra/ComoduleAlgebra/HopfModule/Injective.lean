@@ -29,8 +29,8 @@ on coinvariants, and the coinvariants are the comodule morphisms.
 
 ## Main results
 
-* `TauCeti.IsRelativeHopfModule.exists_hom_comp_eq`: over a commutative ring, comodule morphisms
-  into a relative Hopf module on a torsor extend along a morphism to a finite projective
+* `TauCeti.IsRelativeHopfModule.exists_hom_comp_eq`: over a commutative semiring, comodule
+  morphisms into a relative Hopf module on a torsor extend along a morphism to a finite projective
   comodule that has a linear retraction.
 * `TauCeti.IsRelativeHopfModule.injective_of_bijective_galoisMap`: over a commutative semisimple
   ring, a relative Hopf module on a torsor is an injective comodule.
@@ -68,8 +68,9 @@ attribute [local instance] Comodule.linearHom in
 /-- **Extension of morphisms into a relative Hopf module.** Let `A` be faithfully flat over `B` with
 a bijective Galois map, and let `N` be a relative Hopf module over `A`. Let `i : V → W` be a
 morphism of comodules with a linear retraction `r`, which need not respect the coactions, and let
-`W` be finite and projective over `R`. Then `V` is finite and projective too, and every comodule
-morphism `V → N` extends along `i` to a comodule morphism `W → N`. -/
+`W` be finite and projective over `R`. Then every comodule morphism `V → N` extends along `i` to a
+comodule morphism `W → N`. No finiteness hypothesis on `V` is needed, because it follows from the
+retraction. -/
 theorem exists_hom_comp_eq (hβ : Function.Bijective (ComoduleAlgebra.galoisMap B hB))
     (i : Comodule.Hom R H V W) {r : W →ₗ[R] V} (hr : r ∘ₗ i.toLinearMap = .id)
     (f : Comodule.Hom R H V N) : ∃ g : Comodule.Hom R H W N, g.comp i = f := by
