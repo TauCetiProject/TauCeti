@@ -10,14 +10,16 @@ public import TauCeti.Analysis.InnerProductSpace.StrongStarTopology
 import TauCeti.Topology.MetricSpace.Isometry.Group
 
 /-!
-# The normal action of a unitary group on a stable von Neumann algebra
+# The spatial action of a unitary representation on a von Neumann algebra
 
-Conjugation by a strongly continuous unitary group restricts to a normal action
-when it carries the algebra into itself at every group element. Applying this
-inclusion at the inverse gives equality. Each orbit is strong-star continuous.
+If conjugation by each `U g` maps `M` into itself, conjugation by `U g⁻¹` gives the
+reverse inclusion. Hence `M.spatialAction` restricts conjugation to an action by normal
+star-automorphisms of `M`. A strongly continuous representation gives strong-star
+continuous orbits, even without continuity of inversion in the parameter group.
 
-The restriction argument adapts Bora Basa's
-`OperatorAlgebras.SpatialMaps.StateEquivalence`.
+This generalizes the action on the double commutant of a covariant representation,
+`TauCeti.CStarAction.CovariantRepresentation.vonNeumannAction`. In that case covariance
+ensures that conjugation preserves the range of the coefficient representation.
 -/
 
 namespace VonNeumannAlgebra
@@ -25,57 +27,62 @@ namespace VonNeumannAlgebra
 open scoped ComplexOrder
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    {M : VonNeumannAlgebra H} {G : Type*} [AddGroup G]
+    (M : VonNeumannAlgebra H) {G : Type*} [Group G] (U : G →* (H ≃ₗᵢ[ℂ] H))
+    (hstable : ∀ g, Set.MapsTo (U g).conjStarAlgEquiv (M : Set _) (M : Set _))
 
-/-- The action of an implementing unitary group restricts to normal star-automorphisms
-of a stable algebra. Normality here means preservation of all existing suprema in the
-Loewner order. Only pointwise continuity of the unitaries is needed for strong-star
-continuity of the orbits, since inversion is continuous on the isometry group. -/
-public theorem exists_normal_action_of_stabilizes [TopologicalSpace G] (U : G → H ≃ₗᵢ[ℂ] H)
-    (hadd : ∀ s t v, U (s + t) v = U s (U t v))
-    (cont : ∀ v, Continuous (fun t => U t v))
-    (hstable : ∀ t, Set.MapsTo (U t).conjStarAlgEquiv (M : Set _) (M : Set _)) :
-    ∃ σ : G → M.toStarSubalgebra ≃⋆ₐ[ℂ] M.toStarSubalgebra,
-      (∀ t a v, (σ t a).val v = U t (a.val (U (-t) v))) ∧
-      (∀ a, σ 0 a = a) ∧ (∀ s t a, σ (s + t) a = σ s (σ t a)) ∧
-      (∀ t S a, IsLUB S a → IsLUB (σ t '' S) (σ t a)) ∧
-      (∀ a, Continuous fun t => TauCeti.ContinuousLinearMapStrongStar.ofCLM (σ t a).val) := by
-  have hzero (v : H) : U 0 v = v := (U 0).injective (by rw [← hadd, zero_add])
-  have inv (t : G) : (U t).symm = U (-t) := by
-    ext v
-    apply (U t).injective
-    rw [LinearIsometryEquiv.apply_symm_apply, ← hadd, add_neg_cancel, hzero]
-  have stable (t : G) : mapLinearIsometryEquiv (U t) M = M := by
-    apply le_antisymm
-    · rw [← SetLike.coe_subset_coe, coe_mapLinearIsometryEquiv]
-      exact (hstable t).image_subset
-    · intro y hy
-      rw [mem_mapLinearIsometryEquiv, inv]
-      exact hstable (-t) hy
-  let σ (t : G) : M.toStarSubalgebra ≃⋆ₐ[ℂ] M.toStarSubalgebra :=
-    (equivMapLinearIsometryEquiv (U t) M).trans (equivOfEq (stable t))
-  have eq (t : G) (a : M.toStarSubalgebra) (v : H) : (σ t a).val v = U t (a.val (U (-t) v)) := by
-    have he := (coe_equivOfEq_apply (stable t) (equivMapLinearIsometryEquiv (U t) M a)).trans
-      (coe_equivMapLinearIsometryEquiv (U t) M a)
-    rw [← inv, ← LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
-    exact DFunLike.congr_fun he v
-  refine ⟨σ, eq, ?_, ?_, fun t _ _ => (OrderIso.ofClass (σ t)).isLUB_image'.mpr, ?_⟩
-  · intro a
-    exact Subtype.ext (ContinuousLinearMap.ext fun v => by rw [eq, neg_zero, hzero, hzero])
-  · intro s t a
-    apply Subtype.ext
-    apply ContinuousLinearMap.ext
-    intro v
-    rw [eq, eq, eq, ← hadd, ← hadd, neg_add_rev]
-  · have hu : Continuous (fun t => (U t).toIsometryEquiv) :=
-      IsometryEquiv.continuous_iff.mpr cont
-    have strong (a : M.toStarSubalgebra) (v : H) : Continuous (fun t => (σ t a).val v) := by
-      simp_rw [eq, ← inv]
-      exact hu.eval (a.val.continuous.comp ((IsometryEquiv.continuous_symm.comp hu).eval_const v))
-    intro a
-    apply TauCeti.ContinuousLinearMapStrongStar.continuous_of_continuous_apply (strong a)
-    intro v
-    simpa only [map_star, StarMemClass.coe_star, ContinuousLinearMap.star_eq_adjoint] using
-      strong (star a) v
+include hstable in
+/-- One-sided invariance at every group element gives setwise equality under conjugation. -/
+public theorem mapLinearIsometryEquiv_eq_self_of_mapsTo (g : G) :
+    mapLinearIsometryEquiv (U g) M = M := by
+  apply le_antisymm
+  · rw [← SetLike.coe_subset_coe, coe_mapLinearIsometryEquiv]
+    exact (hstable g).image_subset
+  · intro y hy
+    rw [mem_mapLinearIsometryEquiv, ← LinearIsometryEquiv.inv_def, ← map_inv]
+    exact hstable g⁻¹ hy
+
+/-- The action of `G` on `M` by conjugation with the implementing unitaries `U g`. -/
+public noncomputable def spatialAction :
+    G →* (M.toStarSubalgebra ≃⋆ₐ[ℂ] M.toStarSubalgebra) :=
+  MonoidHom.mk' (G := M ≃⋆ₐ[ℂ] M)
+    (fun g => (equivMapLinearIsometryEquiv (U g) M).trans
+      (equivOfEq (M.mapLinearIsometryEquiv_eq_self_of_mapsTo U hstable g))) fun g h => by
+    ext a
+    simp [LinearIsometryEquiv.mul_def, LinearIsometryEquiv.conjStarAlgEquiv_trans]
+
+/-- The underlying operator of the spatial action is the conjugated operator. -/
+@[simp, norm_cast]
+public theorem coe_spatialAction_apply (g : G) (a : M.toStarSubalgebra) :
+    (M.spatialAction U hstable g a : H →L[ℂ] H) = (U g).conjStarAlgEquiv a :=
+  (coe_equivOfEq_apply (M.mapLinearIsometryEquiv_eq_self_of_mapsTo U hstable g)
+    (equivMapLinearIsometryEquiv (U g) M a)).trans (coe_equivMapLinearIsometryEquiv (U g) M a)
+
+/-- The spatial action on vectors, with the inverse expressed in the parameter group. -/
+public theorem spatialAction_apply_apply (g : G) (a : M.toStarSubalgebra) (v : H) :
+    (M.spatialAction U hstable g a).val v = U g (a.val (U g⁻¹ v)) := by
+  rw [coe_spatialAction_apply, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, map_inv,
+    LinearIsometryEquiv.inv_def]
+
+/-- Each automorphism is normal, preserving every existing supremum in the Loewner order. -/
+public theorem isLUB_image_spatialAction (g : G) {S : Set M.toStarSubalgebra}
+    {a : M.toStarSubalgebra} (ha : IsLUB S a) :
+    IsLUB (M.spatialAction U hstable g '' S) (M.spatialAction U hstable g a) :=
+  (OrderIso.ofClass (M.spatialAction U hstable g)).isLUB_image'.mpr ha
+
+/-- Strong continuity of the implementing unitaries gives strong-star continuous orbits. -/
+public theorem continuous_ofCLM_spatialAction [TopologicalSpace G]
+    (hcont : ∀ v, Continuous fun g => U g v) (a : M.toStarSubalgebra) :
+    Continuous fun g => TauCeti.ContinuousLinearMapStrongStar.ofCLM
+      (M.spatialAction U hstable g a).val := by
+  have hu : Continuous (fun g => (U g).toIsometryEquiv) :=
+    IsometryEquiv.continuous_iff.mpr hcont
+  have strong (b : M.toStarSubalgebra) (v : H) :
+      Continuous fun g => (M.spatialAction U hstable g b).val v := by
+    simp_rw [coe_spatialAction_apply, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
+    exact hu.eval (b.val.continuous.comp ((IsometryEquiv.continuous_symm.comp hu).eval_const v))
+  apply TauCeti.ContinuousLinearMapStrongStar.continuous_of_continuous_apply (strong a)
+  intro v
+  simpa only [map_star, StarMemClass.coe_star, ContinuousLinearMap.star_eq_adjoint] using
+    strong (star a) v
 
 end VonNeumannAlgebra
