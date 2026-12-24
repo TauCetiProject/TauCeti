@@ -35,7 +35,9 @@ triangle inequality and fix the Dirichlet metric.
 
 * `TauCeti.isNegativeDirectedMetric_forwardExtension_iff`: the extension is a directed metric of
   negative sign exactly when the cost satisfies the reverse triangle inequality.
-* `TauCeti.isNegativeDirectedMetric_forwardExtension_rescaleCost`: rescaling preserves this.
+* `TauCeti.isNegativeDirectedMetric_forwardExtension_rescaleCost`,
+  `TauCeti.isNegativeDirectedMetric_forwardExtension_dirichletRescale`,
+  `TauCeti.isNegativeDirectedMetric_forwardExtension_kpzRescale`: rescaling preserves this.
 * `TauCeti.rescaleCost_dirichletCost`: the rescalings that fix the Dirichlet metric.
 
 ## References
@@ -204,6 +206,12 @@ theorem dirichletRescale_dirichletRescale {δ : ℝ} (hδ : 0 ≤ δ) (ε : ℝ)
     dirichletRescale δ (dirichletRescale ε e) = dirichletRescale (δ * ε) e := by
   simp only [dirichletRescale, rescaleCost_rescaleCost, Real.sqrt_mul hδ, mul_inv_rev, mul_one]
 
+/-- The rescalings `dirichletRescale` preserve the reverse triangle inequality. -/
+theorem isNegativeDirectedMetric_forwardExtension_dirichletRescale {ε : ℝ} (hε : 0 ≤ ε)
+    {e : C(ForwardPair ℝ, ℝ)} (h : IsNegativeDirectedMetric (forwardExtension e)) :
+    IsNegativeDirectedMetric (forwardExtension (dirichletRescale ε e)) :=
+  isNegativeDirectedMetric_forwardExtension_rescaleCost hε h
+
 /-- The Dirichlet metric is fixed by the rescalings `dirichletRescale`. -/
 @[simp]
 theorem dirichletRescale_dirichletCost {ε : ℝ} (hε : 0 < ε) :
@@ -238,6 +246,12 @@ theorem kpzRescale_one (e : C(ForwardPair ℝ, ℝ)) : kpzRescale one_pos e = e 
 theorem kpzRescale_kpzRescale {q r : ℝ} (hq : 0 < q) (hr : 0 < r) (e : C(ForwardPair ℝ, ℝ)) :
     kpzRescale hr (kpzRescale hq e) = kpzRescale (mul_pos hr hq) e := by
   simp only [kpzRescale, rescaleCost_rescaleCost, mul_inv_rev, mul_pow]
+
+/-- The `1:2:3` rescalings preserve the reverse triangle inequality. -/
+theorem isNegativeDirectedMetric_forwardExtension_kpzRescale {q : ℝ} (hq : 0 < q)
+    {e : C(ForwardPair ℝ, ℝ)} (h : IsNegativeDirectedMetric (forwardExtension e)) :
+    IsNegativeDirectedMetric (forwardExtension (kpzRescale hq e)) :=
+  isNegativeDirectedMetric_forwardExtension_rescaleCost hq.le h
 
 /-- The Dirichlet metric is fixed by the `1:2:3` rescalings. -/
 @[simp]

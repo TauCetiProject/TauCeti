@@ -237,25 +237,20 @@ theorem isStationaryAiryLineEnsemble_map_iff {Ω' : Type*} [MeasurableSpace Ω']
       (hA ContinuousMap.measurableSet_isStrictlyOrdered)).2 h.ae_isStrictlyOrdered
   · obtain ⟨N, hN, hdet⟩ := h.exists_isDeterminantal m τ hτ
     -- The point measure is a measurable function of the curves, almost surely locally finite.
-    let F (x : Ω') : Measure (Fin m × ℝ) :=
-      Measure.sum fun p : Fin m × ℕ ↦ Measure.dirac (p.1, A x (p.2, τ p.1))
-    have hF : Measurable F := MeasureTheory.measurable_sum_dirac.comp <| Measurable.of_eval fun p ↦
-      measurable_const.prodMk ((ContinuousMap.measurable_eval _).comp hA)
-    have hfin : ∀ᵐ x ∂P.map g, F x ∈ range (PointMeasure.toMeasure (S := Fin m × ℝ)) := by
-      have hmem (x : Ω') (hx : IsLocallyFiniteMeasure (F x)) : F x ∈ range PointMeasure.toMeasure :=
-        ⟨.mk (F x) (.sum fun _ ↦ Measure.isIntegerValued_dirac _), PointMeasure.toMeasure_mk _ _⟩
-      refine ((ae_map_iff hg.aemeasurable (hF measurableSet_isLocallyFiniteMeasure)).2 ?_).mono hmem
-      filter_upwards [hN] with ω hω
-      have : IsLocallyFiniteMeasure (N ω : Measure (Fin m × ℝ)) := inferInstance
-      rwa [hω] at this
-    obtain ⟨G, hG, hGr, hFG⟩ := hF.aemeasurable.exists_ae_eq_range_subset hfin (range_nonempty _)
-    choose N' hN' using fun x ↦ hGr (mem_range_self x)
-    have hN'm : Measurable N' := PointMeasure.measurable_iff.2 (by simpa only [hN'] using hG)
-    refine ⟨N', hFG.symm.mono fun x hx ↦ (hN' x).trans hx, ?_⟩
-    rw [← isDeterminantal_map_iff hN'm, Measure.map_map hN'm hg,
-      Measure.map_congr (g := N) ?_]
+    have hF : Measurable fun x ↦
+        Measure.sum fun p : Fin m × ℕ ↦ Measure.dirac (p.1, A x (p.2, τ p.1)) :=
+      MeasureTheory.measurable_sum_dirac.comp <| Measurable.of_eval fun p ↦
+        measurable_const.prodMk ((ContinuousMap.measurable_eval _).comp hA)
+    obtain ⟨N', hN'm, hN'⟩ := PointMeasure.exists_measurable_ae_eq (P := P.map g) hF.aemeasurable
+      (ae_of_all _ fun _ ↦ .sum fun _ ↦ Measure.isIntegerValued_dirac _) <| by
+        refine (ae_map_iff hg.aemeasurable (hF measurableSet_isFiniteMeasureOnCompacts)).2 ?_
+        filter_upwards [hN] with ω hω
+        have : IsFiniteMeasureOnCompacts (N ω : Measure (Fin m × ℝ)) := inferInstance
+        rwa [hω] at this
+    refine ⟨N', hN', ?_⟩
+    rw [← isDeterminantal_map_iff hN'm, Measure.map_map hN'm hg, Measure.map_congr (g := N) ?_]
     · exact hdet.map
-    · filter_upwards [hN, ae_of_ae_map hg.aemeasurable hFG] with ω hω hFω
-      exact PointMeasure.ext ((hN' _).trans (hFω.symm.trans hω.symm))
+    · filter_upwards [hN, ae_of_ae_map hg.aemeasurable hN'] with ω hω hω'
+      exact PointMeasure.ext (hω'.trans hω.symm)
 
 end TauCeti
