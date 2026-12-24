@@ -9,11 +9,13 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
 
 /-!
-# Left partial traces in a pivotal category
+# Partial traces in a pivotal category
 
 In a pivotal category `C`, closing the first factor `X` of a morphism `h : X ⊗ Y ⟶ X ⊗ Z` using the
 coevaluation of `pivotalExactPairing X` and the evaluation `ε_ X Xᘁ` yields the *left partial
-trace* `TauCeti.leftPartialTrace h : Y ⟶ Z`.
+trace* `TauCeti.leftPartialTrace h : Y ⟶ Z`. Closing the last factor of
+`h : Y ⊗ X ⟶ Z ⊗ X` with the ordinary coevaluation and pivotal evaluation gives the right partial
+trace. On a diagram with a left and a right factor, the two contractions commute.
 
 This is the partial-trace operation underlying `TauCeti.leftTrace_tensorObj` (in
 `TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`, together with
@@ -25,6 +27,8 @@ category it is additive, `R`-linear, and decomposes over binary biproducts in th
 ## Main declarations
 
 * `TauCeti.leftPartialTrace`: the left partial trace of `h : X ⊗ Y ⟶ X ⊗ Z` over `X`;
+* `TauCeti.rightPartialTrace`: the right partial trace of `h : Y ⊗ X ⟶ Z ⊗ X` over `X`;
+* `TauCeti.leftPartialTrace_rightPartialTrace`: interchange of the left and right contractions;
 * `TauCeti.leftPartialTrace_whiskerLeft_comp` and `TauCeti.leftPartialTrace_comp_whiskerLeft`:
   naturality in the untraced factor;
 * `TauCeti.leftPartialTrace_whiskerRight_comp` and `TauCeti.leftPartialTrace_conj_whiskerRight`:
@@ -33,6 +37,9 @@ category it is additive, `R`-linear, and decomposes over binary biproducts in th
 * `TauCeti.leftPartialTrace_biprod`: decomposition over a binary biproduct in the traced factor.
 
 ## References
+
+* M. Bärenz, J. Barrett, *Dichromatic State Sum Models for Four-Manifolds from Pivotal Functors*,
+  [doi:10.1007/s00220-017-3012-9](https://doi.org/10.1007/s00220-017-3012-9), pp. 668–670
 
 * A. Henriques, D. Penneys, J. Tener, *Categorified trace for module tensor categories over
   braided tensor categories*, [arXiv:1509.02937](https://arxiv.org/abs/1509.02937), §2.1
@@ -63,6 +70,19 @@ theorem leftPartialTrace_def {X Y Z : C} (h : X ⊗ Y ⟶ X ⊗ Z) :
       (λ_ Y).inv ≫
         @coevaluation C _ _ Xᘁ X (pivotalExactPairing X) ▷ Y ≫ (α_ Xᘁ X Y).hom ≫
           Xᘁ ◁ h ≫ (α_ Xᘁ X Z).inv ≫ ε_ X Xᘁ ▷ Z ≫ (λ_ Z).hom :=
+  (rfl)
+
+/-- Close the rightmost factor of a morphism using the ordinary coevaluation and the
+evaluation of the pivotal pairing. -/
+noncomputable def rightPartialTrace {X Y Z : C} (h : Y ⊗ X ⟶ Z ⊗ X) : Y ⟶ Z :=
+  (ρ_ Y).inv ≫ Y ◁ η_ X Xᘁ ≫ (α_ Y X Xᘁ).inv ≫ h ▷ Xᘁ ≫
+    (α_ Z X Xᘁ).hom ≫ Z ◁ @evaluation C _ _ Xᘁ X (pivotalExactPairing X) ≫ (ρ_ Z).hom
+
+/-- The defining formula of the right partial trace. -/
+theorem rightPartialTrace_def {X Y Z : C} (h : Y ⊗ X ⟶ Z ⊗ X) :
+    rightPartialTrace h =
+      (ρ_ Y).inv ≫ Y ◁ η_ X Xᘁ ≫ (α_ Y X Xᘁ).inv ≫ h ▷ Xᘁ ≫
+        (α_ Z X Xᘁ).hom ≫ Z ◁ @evaluation C _ _ Xᘁ X (pivotalExactPairing X) ≫ (ρ_ Z).hom :=
   (rfl)
 
 /-- Precomposing with a morphism in the untraced factor pulls out of the left partial trace. -/
@@ -150,6 +170,41 @@ theorem leftPartialTrace_whiskerRight {X Y Z : C} (h : X ⊗ Y ⟶ X ⊗ Z) (W :
     leftPartialTrace ((α_ X Y W).inv ≫ h ▷ W ≫ (α_ X Z W).hom) = leftPartialTrace h ▷ W := by
   rw [leftPartialTrace_def, leftPartialTrace_def]
   monoidal
+
+/-- Precomposing in the untraced factor pulls out of the right partial trace. -/
+@[simp]
+theorem rightPartialTrace_whiskerRight_comp {X Y Y' Z : C} (f : Y' ⟶ Y) (h : Y ⊗ X ⟶ Z ⊗ X) :
+    rightPartialTrace (f ▷ X ≫ h) = f ≫ rightPartialTrace h := by
+  rw [rightPartialTrace_def, rightPartialTrace_def, comp_whiskerRight, Category.assoc,
+    ← associator_inv_naturality_left_assoc, whisker_exchange_assoc,
+    ← rightUnitor_inv_naturality_assoc]
+
+/-- Postcomposing in the untraced factor pulls out of the right partial trace. -/
+@[simp]
+theorem rightPartialTrace_comp_whiskerRight {X Y Z Z' : C} (h : Y ⊗ X ⟶ Z ⊗ X) (g : Z ⟶ Z') :
+    rightPartialTrace (h ≫ g ▷ X) = rightPartialTrace h ≫ g := by
+  rw [rightPartialTrace_def, rightPartialTrace_def, comp_whiskerRight, Category.assoc,
+    associator_naturality_left_assoc, ← whisker_exchange_assoc, rightUnitor_naturality]
+  simp only [Category.assoc]
+
+/-- Closing the left and right factors of an open diagram commutes. -/
+theorem leftPartialTrace_rightPartialTrace {L R Y Z : C}
+    (h : (L ⊗ Y) ⊗ R ⟶ (L ⊗ Z) ⊗ R) :
+    leftPartialTrace (rightPartialTrace h) =
+      rightPartialTrace (leftPartialTrace ((α_ L Y R).inv ≫ h ≫ (α_ L Z R).hom)) := by
+  let k := (α_ L Y R).inv ≫ h ≫ (α_ L Z R).hom
+  let cup := (ρ_ Y).inv ≫ Y ◁ η_ R Rᘁ ≫ (α_ Y R Rᘁ).inv
+  let cap := (α_ Z R Rᘁ).hom ≫ Z ◁
+    @evaluation C _ _ Rᘁ R (pivotalExactPairing R) ≫ (ρ_ Z).hom
+  -- Express the right closure as a boundary composite for the left partial trace.
+  have htrace : rightPartialTrace h =
+      L ◁ cup ≫ ((α_ L (Y ⊗ R) Rᘁ).inv ≫ k ▷ Rᘁ ≫ (α_ L (Z ⊗ R) Rᘁ).hom) ≫ L ◁ cap := by
+    rw [rightPartialTrace_def]
+    dsimp only [cup, cap, k]
+    monoidal
+  rw [htrace, leftPartialTrace_whiskerLeft_comp, leftPartialTrace_comp_whiskerLeft,
+    leftPartialTrace_whiskerRight, rightPartialTrace_def]
+  simp only [cup, cap, k, Category.assoc]
 
 section Zero
 
