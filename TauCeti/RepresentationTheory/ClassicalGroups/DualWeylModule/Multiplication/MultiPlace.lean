@@ -36,8 +36,10 @@ multiplication matrices `TauCeti.DualWeylModule.mulMatrix`:
 
 * `TauCeti.DualWeylModule.sum_vecMul_prodMulMatrix_smul_prod_rename_bideterminant`: it expands
   products of multi-place bideterminant combinations;
-* `TauCeti.DualWeylModule.conjTranspose_prodMulMatrix`: its entries are integers, so its conjugate
-  transpose is its transpose;
+* `TauCeti.DualWeylModule.prodMulMatrix_map`: it commutes with base change, so its entries are
+  integers;
+* `TauCeti.DualWeylModule.conjTranspose_prodMulMatrix`: hence its conjugate transpose is its
+  transpose;
 * `TauCeti.DualWeylModule.transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix`:
   it is an isometry for the multi-place Gram matrices;
 * `TauCeti.DualWeylModule.re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq`: hence
@@ -95,6 +97,13 @@ theorem prodMulMatrix_apply (p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ
   rw [prodMulMatrix_eq_submatrix, submatrix_apply, kroneckerPi_apply]
   -- `(arrowProdEquivProdArrow Φ _ _).symm p τ` is `(p.1 τ, p.2 τ)` by definition.
   rfl
+
+/-- Base change of `prodMulMatrix` along any ring homomorphism `φ : R →+* S`. In particular its
+entries are integers: it is the image of the multi-place multiplication matrix over `ℤ`. -/
+@[simp]
+theorem prodMulMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) :
+    (prodMulMatrix R N h).map φ = prodMulMatrix S N h := by
+  simp only [prodMulMatrix_eq_submatrix, ← submatrix_map, map_kroneckerPi, mulMatrix_map]
 
 /-- The multi-place multiplication matrix has integer entries, so its conjugate transpose equals
 its transpose over every commutative star ring. -/
