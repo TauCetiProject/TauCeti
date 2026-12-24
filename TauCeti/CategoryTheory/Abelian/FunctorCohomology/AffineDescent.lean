@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.ShortExact
 import TauCeti.CategoryTheory.Yoneda
+import TauCeti.CategoryTheory.Abelian.Devissage
 
 /-!
 # Degree induction over affine covers
@@ -59,23 +60,6 @@ private theorem exists_mem_graph_coyonedaEquiv_symm {Y : CommAlgCat.{u} R ⥤ Ty
   refine ⟨ι.map g, (Subfunctor.mem_graph_obj _ _).2 ?_⟩
   dsimp only at hg hη
   rw [whiskerLeft_app, coyonedaEquiv_symm_app_apply, ← Functor.map_comp_apply, hg, hη]
-
-/-- A family that is bijective on zero functors and satisfies the four-lemma step transports
-`BijectiveUpTo` along isomorphisms: apply the step to `0 ⟶ K ⟶ L`. -/
-private theorem bijectiveUpTo_of_iso
-    {X : (C ⥤ AddCommGrpCat.{u}) → ℕ → Type a} {Z : (C ⥤ AddCommGrpCat.{u}) → ℕ → Type b}
-    {f : ∀ K n, X K n → Z K n}
-    (hzero : ∀ {K}, IsZero K → ∀ n, Function.Bijective (f K n))
-    (hstep : ∀ {S : ShortComplex (C ⥤ AddCommGrpCat.{u})}, S.ShortExact → ∀ {r : ℕ},
-      BijectiveUpTo (f S.X₂) (r + 1) → BijectiveUpTo (f S.X₁) r → BijectiveUpTo (f S.X₃) (r + 1))
-    {K L : C ⥤ AddCommGrpCat.{u}} (e : K ≅ L) :
-    ∀ r, BijectiveUpTo (f K) r → BijectiveUpTo (f L) r
-  | 0, _ => bijectiveUpTo_zero _
-  | r + 1, h =>
-    have hS : (ShortComplex.mk (0 : 0 ⟶ K) e.hom zero_comp).ShortExact :=
-      { exact := (ShortComplex.exact_iff_mono _ rfl).2 inferInstance
-        mono_f := (isZero_zero _).mono _ }
-    hstep hS h (forall_bijective_iff_forall_bijectiveUpTo.mp (hzero (isZero_zero _)) r)
 
 variable [ι.Full] [ι.Faithful]
 

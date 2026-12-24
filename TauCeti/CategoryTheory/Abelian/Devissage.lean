@@ -19,6 +19,9 @@ alternating injectivity/surjectivity conditions on `f N`, we prove:
 * `CategoryTheory.Abelian.bijective_of_exists_shortExact`: if `f` satisfies the four-lemma step on
   short exact sequences and every object is a quotient of an object where `f` is bijective in all
   degrees, then `f` is bijective in all degrees everywhere.
+* `CategoryTheory.Abelian.bijectiveUpTo_of_iso`: in an abelian category, if `f` is bijective on
+  zero objects and satisfies the four-lemma step, then `BijectiveUpTo` transports along
+  isomorphisms.
 
 ## Provenance
 
@@ -53,5 +56,22 @@ theorem bijective_of_exists_shortExact {𝒜 : Type u} [Category.{v} 𝒜] [HasZ
   | succ r ih =>
     obtain ⟨S, hS, rfl, hP⟩ := hcov N
     exact hstep hS (forall_bijective_iff_forall_bijectiveUpTo.mp hP (r + 1)) (ih S.X₁)
+
+open ZeroObject in
+/-- In an abelian category `𝒜`, a graded family of maps that is bijective on zero objects and
+satisfies the four-lemma step on short exact sequences transports `BijectiveUpTo` along
+isomorphisms: apply the step to `0 ⟶ K ⟶ L`. -/
+theorem bijectiveUpTo_of_iso {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜]
+    {A : 𝒜 → ℕ → Type u₁} {B : 𝒜 → ℕ → Type u₂} {f : ∀ N n, A N n → B N n}
+    (hzero : ∀ {N : 𝒜}, IsZero N → ∀ n, Function.Bijective (f N n))
+    (hstep : ∀ {S : ShortComplex 𝒜}, S.ShortExact → ∀ {r : ℕ},
+      BijectiveUpTo (f S.X₂) (r + 1) → BijectiveUpTo (f S.X₁) r → BijectiveUpTo (f S.X₃) (r + 1))
+    {K L : 𝒜} (e : K ≅ L) : ∀ r, BijectiveUpTo (f K) r → BijectiveUpTo (f L) r
+  | 0, _ => bijectiveUpTo_zero _
+  | r + 1, h =>
+    have hS : (ShortComplex.mk (0 : 0 ⟶ K) e.hom zero_comp).ShortExact :=
+      { exact := (ShortComplex.exact_iff_mono _ rfl).2 inferInstance
+        mono_f := (isZero_zero _).mono _ }
+    hstep hS h (forall_bijective_iff_forall_bijectiveUpTo.mp (hzero (isZero_zero _)) r)
 
 end CategoryTheory.Abelian
