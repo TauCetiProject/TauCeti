@@ -17,7 +17,9 @@ This file proves the Calderón–Zygmund estimates for the Cauchy kernel of a bi
 evaluates its principal value against `deriv z`: it is `log (z x - z a) - log (z b - z x)` if `z` is
 absolutely continuous on `[a, b]`, `a < x < b`, and `z x - z y` for `a ≤ y < x`, `z y - z x` for
 `x < y ≤ b` and the derivative of `z` at `x` lie in the slit plane. A corner at `x`, with left and
-right derivatives `d₁` and `d₂` in the slit plane, adds `log d₂ - log d₁`.
+right derivatives `d₁` and `d₂` in the slit plane, adds `log d₂ - log d₁`. The exact integral over
+an interval on which `z y - z x`, or a fixed multiple of it, stays in the slit plane is
+`TauCeti.integral_cauchyCurveKernel_mul_deriv`.
 
 For a complex curve `z : ℝ → ℂ`, `cauchyCurveKernel z x y = (z x - z y)⁻¹`. When `z` is
 bilipschitz (`δ * dist x y ≤ ‖z x - z y‖ ≤ M * dist x y` with `δ > 0`, e.g. an accretive
@@ -137,7 +139,7 @@ The parameter `y` is kept away from `x`; for the truncation `‖z y - z x‖ > �
 /-- The integral of `cauchyCurveKernel z x y * deriv z y` between `c` and `d`, for `z` absolutely
 continuous there, if a multiple `σ * (z y - z x)` stays in the slit plane. The factors `σ = -1` and
 `σ = 1` give the primitives `-log (z x - z y)` and `-log (z y - z x)`. -/
-private theorem integral_cauchyCurveKernel_mul_deriv {z : ℝ → ℂ} {c d x : ℝ} (σ : ℂ)
+theorem integral_cauchyCurveKernel_mul_deriv {z : ℝ → ℂ} {c d x : ℝ} (σ : ℂ)
     (hz : AbsolutelyContinuousOnInterval z c d)
     (h : ∀ y ∈ uIcc c d, σ * (z y - z x) ∈ Complex.slitPlane) :
     ∫ y in c..d, cauchyCurveKernel z x y * deriv z y =
