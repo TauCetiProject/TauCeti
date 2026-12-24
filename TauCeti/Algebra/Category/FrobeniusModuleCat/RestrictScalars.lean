@@ -136,16 +136,26 @@ private theorem restrictScalarsCompForgetIso_app (M : FrobeniusModuleCat (τ : S
       Iso.refl ((ModuleCat.restrictScalars f).obj M.carrier) :=
   rfl
 
+private theorem restrictScalarsCompForgetIso_hom_app (M : FrobeniusModuleCat (τ : S →+* S)) :
+    (restrictScalarsCompForgetIso f h).hom.app M =
+      𝟙 ((ModuleCat.restrictScalars f).obj M.carrier) := by
+  rw [← Iso.app_hom, restrictScalarsCompForgetIso_app, Iso.refl_hom]
+
+private theorem restrictScalarsCompForgetIso_inv_app (M : FrobeniusModuleCat (τ : S →+* S)) :
+    (restrictScalarsCompForgetIso f h).inv.app M =
+      𝟙 ((ModuleCat.restrictScalars f).obj M.carrier) := by
+  rw [← Iso.app_inv, restrictScalarsCompForgetIso_app, Iso.refl_inv]
+
 private theorem restrictScalarsCompForgetIso_hom_app_apply
     (M : FrobeniusModuleCat (τ : S →+* S)) (m : ((restrictScalars f h).obj M).carrier) :
     (restrictScalarsCompForgetIso f h).hom.app M m = m := by
-  rw [← Iso.app_hom, restrictScalarsCompForgetIso_app, Iso.refl_hom]
+  rw [restrictScalarsCompForgetIso_hom_app]
   exact ModuleCat.id_apply _ _
 
 private theorem restrictScalarsCompForgetIso_inv_app_apply
     (M : FrobeniusModuleCat (τ : S →+* S)) (m : (ModuleCat.restrictScalars f).obj M.carrier) :
     (restrictScalarsCompForgetIso f h).inv.app M m = m := by
-  rw [← Iso.app_inv, restrictScalarsCompForgetIso_app, Iso.refl_inv]
+  rw [restrictScalarsCompForgetIso_inv_app]
   exact ModuleCat.id_apply _ _
 
 -- Inside this module, `((restrictScalars f h).obj M).frobenius` acts as `M.frobenius` on
@@ -264,7 +274,7 @@ private theorem extendRestrictScalarsAdj_invFun_frobenius
 include h in
 /-- Extension of scalars is left adjoint to restriction of scalars on difference modules. -/
 def extendRestrictScalarsAdj : extendScalars f h ⊣ restrictScalars f h :=
-  (ModuleCat.extendRestrictScalarsAdj f).liftFaithful
+  (ModuleCat.extendRestrictScalarsAdj f).restrictFaithful
     (extendScalarsCompForgetIso f h).symm (restrictScalarsCompForgetIso f h).symm
     (fun M N φ ↦ homMkOfFrobenius
       ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f)
@@ -272,14 +282,15 @@ def extendRestrictScalarsAdj : extendScalars f h ⊣ restrictScalars f h :=
     (fun M N ψ ↦ homMkOfFrobenius
       (((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier).symm ψ.hom.f)
       (extendRestrictScalarsAdj_invFun_frobenius f h M N ψ))
-    -- The components of both comparison isomorphisms are identities; for restriction this holds by
-    -- definition.
-    (fun M _ φ ↦ by
-      rw [Iso.symm_hom, extendScalarsCompForgetIso_inv_app]
+    -- The components of both comparison isomorphisms are identities.
+    (fun M N φ ↦ by
+      rw [forget_map, forget_map, Iso.symm_hom, Iso.symm_hom, extendScalarsCompForgetIso_inv_app,
+        restrictScalarsCompForgetIso_inv_app]
       exact (homMkOfFrobenius_hom_f _ _).trans <|
         (congrArg _ (Category.id_comp _).symm).trans (Category.comp_id _).symm)
-    (fun M _ ψ ↦ by
-      rw [Iso.symm_inv, extendScalarsCompForgetIso_hom_app]
+    (fun M N ψ ↦ by
+      rw [forget_map, forget_map, Iso.symm_inv, Iso.symm_inv, extendScalarsCompForgetIso_hom_app,
+        restrictScalarsCompForgetIso_hom_app]
       exact (homMkOfFrobenius_hom_f _ _).trans <|
         (congrArg _ (Category.comp_id _).symm).trans (Category.id_comp _).symm)
 
@@ -288,7 +299,7 @@ private theorem extendRestrictScalarsAdj_homEquiv_hom_f
     (φ : (extendScalars f h).obj M ⟶ N) :
     ((extendRestrictScalarsAdj f h).homEquiv M N φ).hom.f =
       (ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f := by
-  rw [extendRestrictScalarsAdj, Adjunction.liftFaithful_homEquiv_apply]
+  rw [extendRestrictScalarsAdj, Adjunction.restrictFaithful_homEquiv_apply]
   exact homMkOfFrobenius_hom_f (M := M) (N := (restrictScalars f h).obj N)
     ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f) _
 
@@ -488,7 +499,7 @@ multiplication pairing `(a, b) ↦ t (a * b)` is perfect. If `t` intertwines the
 difference modules, with counit `s ⊗ m ↦ t s • m`. -/
 def restrictExtendScalarsAdj :
     restrictScalars (algebraMap R S) hστ ⊣ extendScalars (algebraMap R S) hστ :=
-  (ModuleCat.restrictExtendScalarsAdj t).liftFaithful
+  (ModuleCat.restrictExtendScalarsAdj t).restrictFaithful
     (restrictScalarsCompForgetIso _ hστ).symm (extendScalarsCompForgetIso _ hστ).symm
     (fun N M φ ↦ homMkOfFrobenius
       ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier φ.hom.f)
@@ -497,12 +508,14 @@ def restrictExtendScalarsAdj :
       (((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f)
       (restrictExtendScalarsAdj_invFun_frobenius hστ t ht N M ψ))
     -- As for `extendRestrictScalarsAdj`.
-    (fun _ M φ ↦ by
-      rw [Iso.symm_hom (extendScalarsCompForgetIso _ hστ), extendScalarsCompForgetIso_inv_app]
+    (fun N M φ ↦ by
+      rw [forget_map, forget_map, Iso.symm_hom, Iso.symm_hom, extendScalarsCompForgetIso_inv_app,
+        restrictScalarsCompForgetIso_inv_app]
       exact (homMkOfFrobenius_hom_f _ _).trans <|
         (congrArg _ (Category.id_comp _).symm).trans (Category.comp_id _).symm)
-    (fun _ M ψ ↦ by
-      rw [Iso.symm_inv (extendScalarsCompForgetIso _ hστ), extendScalarsCompForgetIso_hom_app]
+    (fun N M ψ ↦ by
+      rw [forget_map, forget_map, Iso.symm_inv, Iso.symm_inv, extendScalarsCompForgetIso_hom_app,
+        restrictScalarsCompForgetIso_hom_app]
       exact (homMkOfFrobenius_hom_f _ _).trans <|
         (congrArg _ (Category.comp_id _).symm).trans (Category.id_comp _).symm)
 
@@ -514,7 +527,7 @@ private theorem restrictExtendScalarsAdj_homEquiv_symm_hom_f'
     (ψ : N ⟶ (extendScalars (algebraMap R S) hστ).obj M) :
     (((restrictExtendScalarsAdj hστ t ht).homEquiv N M).symm ψ).hom.f =
       ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f := by
-  rw [restrictExtendScalarsAdj, Adjunction.liftFaithful_homEquiv_symm_apply]
+  rw [restrictExtendScalarsAdj, Adjunction.restrictFaithful_homEquiv_symm_apply]
   exact homMkOfFrobenius_hom_f (M := (restrictScalars (algebraMap R S) hστ).obj N) (N := M) _ _
 
 /-- On underlying modules, a map `N ⟶ S ⊗[R] M` of difference modules corresponds to the same map
@@ -526,7 +539,7 @@ theorem restrictExtendScalarsAdj_homEquiv_symm_hom_f
       (restrictScalarsCompForgetIso (algebraMap R S) hστ).hom.app N ≫
         ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f := by
   refine (restrictExtendScalarsAdj_homEquiv_symm_hom_f' hστ t ht N M ψ).trans ?_
-  rw [← Iso.app_hom, restrictScalarsCompForgetIso_app, Iso.refl_hom]
+  rw [restrictScalarsCompForgetIso_hom_app]
   exact (Category.id_comp _).symm
 
 /-- On underlying modules, a map from the restriction of `N` to `M` of difference modules
@@ -539,7 +552,7 @@ theorem restrictExtendScalarsAdj_homEquiv_hom_f
         ((restrictScalarsCompForgetIso (algebraMap R S) hστ).inv.app N ≫ φ.hom.f) := by
   refine ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm_apply_eq.mp ?_
   refine (restrictExtendScalarsAdj_homEquiv_symm_hom_f' hστ t ht N M _).symm.trans ?_
-  rw [Equiv.symm_apply_apply, ← Iso.app_inv, restrictScalarsCompForgetIso_app, Iso.refl_inv]
+  rw [Equiv.symm_apply_apply, restrictScalarsCompForgetIso_inv_app]
   exact (Category.id_comp _).symm
 
 private theorem restrictExtendScalarsAdj_counit_app_hom_f (M : FrobeniusModuleCat (σ : R →+* R)) :

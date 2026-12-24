@@ -9,13 +9,13 @@ public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
-# Adjunctions lifted along faithful functors and restricted to full subcategories
+# Restricting adjunctions along faithful functors and to full subcategories
 
 Let `L' ⊣ R'` be an adjunction, and let `L`, `R` be functors which agree with `L'`, `R'` after
 applying functors `iC` and `iD`. Mathlib's `Adjunction.restrictFullyFaithful` gives `L ⊣ R` when
 `iC` and `iD` are fully faithful. When they are only faithful, as for the forgetful functors of
 categories of objects with extra structure, `L ⊣ R` holds once the adjunction bijection and its
-inverse preserve the morphisms which lift (`Adjunction.liftFaithful`).
+inverse preserve the morphisms which lift (`Adjunction.restrictFaithful`).
 
 For full subcategories given by object properties, `Adjunction.fullSubcategory` is the restricted
 adjunction. Its unit and counit are those of the original adjunction.
@@ -41,10 +41,10 @@ variable {C' : Type u₃} [Category.{v₃} C'] {D' : Type u₄} [Category.{v₄}
   (map_invFun : ∀ X Y (ψ : X ⟶ R.obj Y), iD.map (invFun X Y ψ) =
     comm1.inv.app X ≫ (adj.homEquiv _ _).symm (iC.map ψ ≫ comm2.inv.app Y))
 
-/-- Lift an adjunction `L' ⊣ R'` along faithful functors `iC` and `iD` to functors `L` and `R`
+/-- Restrict an adjunction `L' ⊣ R'` along faithful functors `iC` and `iD` to functors `L` and `R`
 which agree with `L'` and `R'` up to isomorphism, given lifts of the adjunction bijection and of its
 inverse. -/
-def liftFaithful : L ⊣ R :=
+def restrictFaithful : L ⊣ R :=
   Adjunction.mkOfHomEquiv
     { homEquiv X Y :=
         { toFun := toFun X Y
@@ -58,19 +58,19 @@ def liftFaithful : L ⊣ R :=
         rw [Functor.comp_map, Functor.comp_map] at h
         simp [map_toFun, homEquiv_unit, h] }
 
-/-- The bijection of the lifted adjunction is the given lift. -/
+/-- The bijection of the restricted adjunction is the given lift. -/
 @[simp]
-theorem liftFaithful_homEquiv_apply {X : C} {Y : D} (φ : L.obj X ⟶ Y) :
-    (adj.liftFaithful comm1 comm2 toFun invFun map_toFun map_invFun).homEquiv X Y φ =
+theorem restrictFaithful_homEquiv_apply {X : C} {Y : D} (φ : L.obj X ⟶ Y) :
+    (adj.restrictFaithful comm1 comm2 toFun invFun map_toFun map_invFun).homEquiv X Y φ =
       toFun X Y φ := by
-  simp [liftFaithful]
+  simp [restrictFaithful]
 
-/-- The inverse bijection of the lifted adjunction is the given lift of the inverse. -/
+/-- The inverse bijection of the restricted adjunction is the given lift of the inverse. -/
 @[simp]
-theorem liftFaithful_homEquiv_symm_apply {X : C} {Y : D} (ψ : X ⟶ R.obj Y) :
-    ((adj.liftFaithful comm1 comm2 toFun invFun map_toFun map_invFun).homEquiv X Y).symm ψ =
+theorem restrictFaithful_homEquiv_symm_apply {X : C} {Y : D} (ψ : X ⟶ R.obj Y) :
+    ((adj.restrictFaithful comm1 comm2 toFun invFun map_toFun map_invFun).homEquiv X Y).symm ψ =
       invFun X Y ψ := by
-  simp [liftFaithful]
+  simp [restrictFaithful]
 
 end Faithful
 
