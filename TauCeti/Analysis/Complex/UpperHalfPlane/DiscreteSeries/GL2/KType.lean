@@ -28,6 +28,12 @@ A vector of `D_n(μ)` is given by its values at `1` and at `J` in the function m
 representation, two arbitrary elements of `A²_n`. Since `J⁻¹ r_θ J = r_{-θ}`, a vector of weight `ℓ`
 is a pair of a vector of weight `ℓ` and a vector of weight `-ℓ` of the holomorphic discrete series
 (`TauCeti.mem_rotationWeightSpace_gl2DiscreteSeries_iff`), whose weights are `-(n + 2 j)`.
+
+## References
+
+* A. W. Knapp, *Local Langlands correspondence: the Archimedean case*, in *Motives*, Proc. Sympos.
+  Pure Math. 55, part 2, Amer. Math. Soc., 1994, pp. 393–410, §2, pp. 399–400 (the representations
+  `D_n(μ)`, there written `D_l ⊗ |det| ^ t` with `l = n - 1` and `t = μ / 2`).
 -/
 
 public noncomputable section

@@ -27,6 +27,13 @@ of negative determinant. Up to an element of `GL(2, ℝ)⁺` such a matrix is `J
 `J⁻¹ r_θ J = r_{-θ}` for the rotations `r_θ`. So `S` maps the highest weight vector of `A²_n`, of
 weight `-n`, to a vector of weight `n`. But all weights of `A²_n` are negative, so `S` kills the
 highest weight vector, and then `S = 0` because `π⁺` is irreducible.
+
+## References
+
+* A. W. Knapp, *Local Langlands correspondence: the Archimedean case*, in *Motives*, Proc. Sympos.
+  Pure Math. 55, part 2, Amer. Math. Soc., 1994, pp. 393–410, §2, pp. 399–400 (the representations
+  `D_n(μ)`, there written `D_l ⊗ |det| ^ t` with `l = n - 1` and `t = μ / 2`, and the statement that
+  they are irreducible).
 -/
 
 public section

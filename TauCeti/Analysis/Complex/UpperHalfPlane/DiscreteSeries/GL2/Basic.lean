@@ -54,6 +54,9 @@ Irreducibility and the `SO(2)`-types are in `DiscreteSeries/GL2/Irreducible.lean
 
 ## References
 
+* A. W. Knapp, *Local Langlands correspondence: the Archimedean case*, in *Motives*, Proc. Sympos.
+  Pure Math. 55, part 2, Amer. Math. Soc., 1994, pp. 393–410, §2, pp. 399–400 (the representations
+  `D_l ⊗ |det| ^ t` of `GL(2, ℝ)`; `D_n(μ)` is the case `l = n - 1`, `t = μ / 2`).
 * Goodman–de la Harpe–Jones, *Coxeter Graphs and Towers of Algebras*, §3.3, pp. 142–148
   (the holomorphic discrete series of `PSL₂(ℝ)`).
 -/
