@@ -26,7 +26,9 @@ relations are of three kinds.
   crossing.
 
 This is the crossing relation whose abelianized Fox derivative the Alexander module
-`TauCeti.OrientedPDCode.AlexanderModule` records, with the same sign convention. Identifying the
+`TauCeti.OrientedPDCode.AlexanderModule` records, with the same sign convention. Goussarov, Polyak
+and Viro write the relation of an arrow as `c = a^(-ε) b a^ε`, conjugating the other way; the two
+presented groups are anti-isomorphic, hence isomorphic by inversion. Identifying the
 half-edges along arcs and over-strands recovers the arcs of the classical Wirtinger presentation.
 The group is defined for every code, planar or not; it is a combinatorial object attached to the
 code, and its identification with the fundamental group of the complement of a realization of a
@@ -50,8 +52,10 @@ planar diagram is a separate theorem, not proved here.
 
 ## References
 
-* R. H. Crowell, R. H. Fox, *Introduction to Knot Theory*, Graduate Texts in Mathematics 57,
-  Springer (1977), Chapter VI (the Wirtinger presentation).
+* M. Goussarov, M. Polyak, O. Viro, *Finite type invariants of classical and virtual knots*,
+  Topology 39 (2000), 1045–1068, arXiv:math/9810073, Section 1.4 (the group of a Gauss diagram:
+  one generator for each arc between arrowheads, one conjugation relation for each arrow, written
+  there as `c = a^(-ε) b a^ε`, the inverse convention of ours).
 * S. Kamada, *Wirtinger presentations for higher dimensional manifold knots obtained from
   diagrams*, Fund. Math. 168 (2001), Section 1.
 -/

@@ -37,8 +37,10 @@ over-strand choices and both orientations of the cut arc.
 
 ## References
 
-* R. H. Crowell, R. H. Fox, *Introduction to Knot Theory*, Graduate Texts in Mathematics 57,
-  Springer (1977), Chapter VI.
+* M. Goussarov, M. Polyak, O. Viro, *Finite type invariants of classical and virtual knots*,
+  Topology 39 (2000), 1045–1068, arXiv:math/9810073, Section 1.4 (the group of a Gauss diagram:
+  one generator for each arc between arrowheads, one conjugation relation for each arrow, written
+  there as `c = a^(-ε) b a^ε`, the inverse convention of ours).
 -/
 
 public section
