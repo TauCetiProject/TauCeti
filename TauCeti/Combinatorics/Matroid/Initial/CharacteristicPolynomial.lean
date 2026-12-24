@@ -76,7 +76,8 @@ theorem characteristicPolynomial_flagInitial_eq_X_sub_one_pow_mul
     ← prod_const, ← prod_mul_distrib]
   exact prod_congr rfl fun F _ ↦
     ((M.flagMinor 𝓕 F).X_sub_one_mul_reducedCharacteristicPolynomial
-      (M.flagMinor_ground_nonempty h𝓕 hne F)).symm
+      (M.flagMinor_ground_nonempty h𝓕
+        (Set.ne_empty_iff_nonempty.1 fun h ↦ hne (h ▸ F.property)))).symm
 
 /-- For a chain `𝓕` of nonempty subsets of the ground set not containing the ground set, the
 reduced characteristic polynomial of the flag initial matroid is `(X - 1)^{|𝓕|}` times the
