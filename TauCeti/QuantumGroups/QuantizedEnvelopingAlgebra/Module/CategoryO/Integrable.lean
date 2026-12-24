@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO
-import TauCeti.LinearAlgebra.LinearIndependent.FiniteSums
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.FiniteWeights
 
 /-!
 # Integrable modules in the category `O` of the quantized enveloping algebra
 
 Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q`. If `M` is integrable and its weights
-lie in finitely many cones `λ - Q⁺`, then `M` lies in Kashiwara's category `O_int`: a word of length
-`l` in the `Eᵢ` raises weights by a sum of `l` simple roots, and the simple roots are linearly
-independent, so a long enough word leaves the cones. In particular the integrable modules in the
-category `O(U)` lie in `O_int`. They are the modules in `O_int` which have finite-dimensional weight
-spaces and weights in finitely many cones.
+lie in finitely many cones `λ - Q⁺`, then `M` lies in Kashiwara's category `O_int`, because every
+vector is killed by all long enough words in the `Eᵢ`
+(`IsTypeOneWeightModule.exists_forall_list_prod_e_smul_eq_zero`). In particular the integrable
+modules in the category `O(U)` lie in `O_int`. They are the modules in `O_int` which have
+finite-dimensional weight spaces and weights in finitely many cones.
 
 The proofs work for every `q`, but the category `O(U)` is meant for generic `q`: if `q` has finite
 order and `X ≠ 0`, it contains only the zero module.
@@ -44,27 +44,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-
-/-- In a type-1 weight module with weights in finitely many cones `λ - Q⁺`, every vector is killed
-by all long enough words in the `Eᵢ`. -/
-theorem IsTypeOneWeightModule.exists_forall_list_prod_e_smul_eq_zero
-    (hM : IsTypeOneWeightModule D q M) {S : Set X} (hS : S.Finite)
-    (hcone : ∀ mu, weightSpace D q M mu ≠ ⊥ →
-      ∃ lam ∈ S, lam - mu ∈ AddSubmonoid.closure (Set.range D.root)) (m : M) :
-    ∃ l : ℕ, ∀ w : List ι, l ≤ w.length → (w.map (e D q)).prod • m = 0 := by
-  refine hM.exists_forall_list_prod_smul_eq_zero (e D q) (fun mu m hm => ?_) m
-  obtain ⟨l, hl⟩ := D.linearIndependent_root.exists_forall_add_sum_map_notMem hS mu
-  refine ⟨l, fun w hw => by_contra fun h0 => ?_⟩
-  obtain ⟨lam, hlam, hsub⟩ := hcone _ ((Submodule.ne_bot_iff _).mpr
-    ⟨_, list_prod_e_smul_mem_weightSpace hm w, h0⟩)
-  -- Extend `w` by a word `v` of simple roots that leads to `λ`.
-  obtain ⟨u, hu, hsum⟩ := AddSubmonoid.exists_list_of_mem_closure hsub
-  obtain ⟨v, rfl⟩ : u ∈ Set.range (List.map D.root) := by
-    rw [Set.range_list_map, Set.mem_ofPred_eq]
-    exact hu
-  refine hl (w ++ v) (hw.trans (by simp)) ?_
-  rw [List.map_append, List.sum_append, hsum, ← add_assoc, add_sub_cancel]
-  exact hlam
 
 /-- An integrable module with weights in finitely many cones `λ - Q⁺` lies in `O_int`. Its weight
 spaces may be infinite-dimensional. -/
