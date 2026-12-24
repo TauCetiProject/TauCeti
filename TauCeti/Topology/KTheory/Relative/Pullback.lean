@@ -27,6 +27,9 @@ the spaces is needed.
 
 * `TauCeti.RelativeTopologicalKZero.pullback_id`, `TauCeti.RelativeTopologicalKZero.pullback_comp`:
   functoriality.
+* `TauCeti.RelativeTopologicalKZero.pullback_of`, `TauCeti.RelativeTopologicalKZero.pullback_mk`,
+  `TauCeti.RelativeTopologicalKZero.pullback_ofHom`: the pullback of the class of a triple, of an
+  element of the relative group of the restriction functor, and of the class of a bundle morphism.
 * `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_pullback`: naturality of the difference map.
 -/
 
@@ -84,6 +87,31 @@ theorem pullback_of (f : C(X, X')) (hf : Set.MapsTo f Y Y') {A D : FiniteRankAtl
       (pullbackFunctor 𝕜 ⟨hf.restrict f Y Y', f.continuous.restrict hf⟩).mapIso σ⟩ := by
   rw [pullback, lift_of, RelativeK0.lift_symm_apply_obj, mk_map_of]
 
+/-- Pullback is induced by the map `TauCeti.RelativeK0.map` of relative groups of restriction
+functors. -/
+@[simp]
+theorem pullback_mk (f : C(X, X')) (hf : Set.MapsTo f Y Y')
+    (z : RelativeK0.{max u' v} (restrictFunctor 𝕜 X' Y')) :
+    pullback 𝕜 f hf (mk z) =
+      mk (RelativeK0.map (pullbackFunctor 𝕜 f) _ (restrictFunctorCompPullbackIso 𝕜 f hf) z) := by
+  rw [pullback, lift_mk, Equiv.apply_symm_apply, AddMonoidHom.comp_apply]
+
+/-- The pullback of the class of a bundle morphism bijective over `Y'` is the class of the
+pulled-back morphism. -/
+@[simp]
+theorem pullback_ofHom (f : C(X, X')) (hf : Set.MapsTo f Y Y') {A D : FiniteRankAtlas 𝕜 X'}
+    (g : A ⟶ D) (hg : ∀ y ∈ Y', Function.Bijective (g.fiberMap y)) :
+    pullback 𝕜 f hf (ofHom g hg) = ofHom (pullbackMap f g) fun y hy ↦
+      (fiberMap_pullbackMap f g y).symm ▸ hg (f y) (hf hy) := by
+  refine (congrArg (pullback 𝕜 f hf) (ofHom_def g hg)).trans <| (pullback_of f hf _).trans <|
+    (congrArg (fun τ ↦ of ⟨A.pullback f, D.pullback f, τ⟩) (Iso.ext ?_)).trans (ofHom_def _ _).symm
+  -- Both sides are the pullback of `g` along `Y → X'`, between objects that are literally equal
+  -- (`FiniteRankAtlas.pullback_comp`), so the lemmas are applied by unification.
+  exact (congrArg (pullbackMap _) (pullbackIsoOfBijective_hom _ g _)).trans <|
+    (pullbackMap_pullbackMap _ _ g).trans <|
+      (pullbackMap_pullbackMap (.subtypeVal Y) f g).symm.trans
+        (pullbackIsoOfBijective_hom _ _ _).symm
+
 /-- The difference map `K(X, Y) → K⁰(X)` is natural for maps of pairs. -/
 @[simp]
 theorem toTopologicalKZero_pullback (f : C(X, X')) (hf : Set.MapsTo f Y Y')
@@ -119,6 +147,8 @@ theorem pullback_comp (g : C(X', X'')) (hg : Set.MapsTo g Y' Y'') (f : C(X, X'))
   refine hom_ext fun ⟨A, D, σ⟩ ↦ (pullback_of _ _ σ).trans ?_
   rw [AddMonoidHom.comp_apply, pullback_of]
   refine Eq.trans ?_ (pullback_of f hf _).symm
+  -- The iterated pullbacks of atlases are literally the pullbacks along the composites
+  -- (`FiniteRankAtlas.pullback_comp`), so `congrArg` applies by unification.
   exact congrArg (fun τ ↦ of ⟨A.pullback (g.comp f), D.pullback (g.comp f), τ⟩)
     (Iso.ext (pullbackMap_pullbackMap ⟨hf.restrict f Y Y', f.continuous.restrict hf⟩
       ⟨hg.restrict g Y' Y'', g.continuous.restrict hg⟩ σ.hom).symm)

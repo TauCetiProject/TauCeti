@@ -32,11 +32,12 @@ over `Y`. Over a compact normal base that bundle is a summand of a trivial bundl
 
 The first map need not be injective: for the disc and its boundary circle, with complex scalars, the
 relative group is infinite cyclic and the map is zero. An element of its kernel is the class of an
-automorphism over `Y` of a bundle over `X`, and for `Y` compact and normal of a trivial bundle, so
-it is given by a clutching map from `Y` to a general linear group. When `Y` is a retract of `X`,
-such automorphisms extend to `X`. Then, over any space and any nontrivially normed field, the
-difference map identifies `K(X, Y)` with the kernel of restriction. For a basepoint this is the
-comparison `K(X, {x₀}) ≃+ Kred(X)` with reduced `K⁰`.
+automorphism over `Y` of a bundle `E` over `X`, and for `Y` compact and normal of a trivial bundle,
+so it is given by a clutching map from `Y` to a general linear group. When `Y` is a retract of `X`,
+every such automorphism is conjugate to the restriction of an automorphism over `X` of the pullback
+of `E|_Y` along the retraction, so its class is zero. Hence, over any space and any nontrivially
+normed field, the difference map identifies `K(X, Y)` with the kernel of restriction. For a
+basepoint this is the comparison `K(X, {x₀}) ≃+ Kred(X)` with reduced `K⁰`.
 
 ## Main definitions
 
@@ -198,6 +199,8 @@ theorem toTopologicalKZero_eq_zero_iff_exists_trivial [CompactSpace Y] [NormalSp
   refine ⟨fun hz ↦ ?_, fun ⟨_, β, hz⟩ ↦ toTopologicalKZero_eq_zero_iff.2 ⟨_, β, hz⟩⟩
   obtain ⟨A, β, rfl⟩ := toTopologicalKZero_eq_zero_iff.1 hz
   -- The class of `β` is the boundary of its class in `K₁`, which any complement over `Y` computes.
+  -- The trivial atlas over `Y` is literally the restriction of the trivial atlas over `X`
+  -- (`FiniteRankAtlas.pullback_trivial`), so `e` is used as an isomorphism to that restriction.
   obtain ⟨n, S, ⟨e⟩⟩ := ((restrictFunctor 𝕜 X Y).obj A).exists_biprod_iso_trivial
   refine ⟨n, e.symm ≪≫ biprod.mapIso β (Iso.refl S) ≪≫ e, ?_⟩
   rw [← mk_of, ← RelativeK0.boundary_of_obj]

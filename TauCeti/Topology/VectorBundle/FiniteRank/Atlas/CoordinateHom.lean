@@ -527,6 +527,8 @@ def ofCoreTrivialIso (n : ℕ) :
   -- pullback to `X`; both hold by `rfl`.
   ofCoreStratumIso (trivial 𝕜 X (.const X n)) n fun _ ↦ rfl
 
+-- In the next two proofs the fibres of both atlases are literally `Fin n → 𝕜`, so equality of fibre
+-- maps is checked on coordinates.
 @[simp] theorem fiberMap_ofCoreTrivialIso_hom (n : ℕ) (x : X) :
     (ofCoreTrivialIso 𝕜 X n).hom.fiberMap x = LinearMap.id :=
   (fiberMap_ofCoreStratumIso_hom _ n _ x).trans <|

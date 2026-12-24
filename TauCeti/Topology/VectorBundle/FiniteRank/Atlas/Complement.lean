@@ -25,7 +25,7 @@ atlas `A`, of locally constant rank, has a complement: there are an atlas `D` an
 general the base is the disjoint union of its rank strata, of which only finitely many are
 nonempty. The complements over the strata are enlarged to a common total rank and pasted together.
 
-A trivial atlas is the pullback of a trivial atlas along any map, so for a continuous map
+A trivial atlas of constant rank is the pullback of one along any map, so for a continuous map
 `f : X → Y` out of a compact normal space every atlas over `X` is a direct summand of a pullback
 along `f`. In categorical terms the pullback functor along `f` is summand-dense, which is the
 hypothesis of the exact sequence of relative Grothendieck groups. For the inclusion of a compact
@@ -61,6 +61,7 @@ private theorem exists_biprod_iso_trivial_of_le {A D : FiniteRankAtlas 𝕜 X} {
     (e : A ⊞ D ≅ trivial 𝕜 X (.const X M)) (h : M ≤ N) :
     ∃ D' : FiniteRankAtlas 𝕜 X, Nonempty (A ⊞ D' ≅ trivial 𝕜 X (.const X N)) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+  -- The sum of the constant ranks `M` and `k` is literally the constant rank `M + k`.
   exact ⟨D ⊞ trivial 𝕜 X (.const X k), ⟨(biprod.associator _ _ _).symm ≪≫
     biprod.mapIso e (Iso.refl _) ≪≫ biprodIsoWhitneySum _ _ ≪≫
       trivialAddIso (.const X M) (.const X k)⟩⟩
@@ -84,7 +85,7 @@ theorem exists_biprod_iso_trivial [CompactSpace X] [NormalSpace X] (A : FiniteRa
   -- `X` is the disjoint union of the rank strata `Y n`, through `p` and its inverse `s`.
   let Y (n : ℕ) : Type u := {x : X // A.rank x = n}
   let ι (n : ℕ) : C(Y n, X) := .subtypeVal {x | A.rank x = n}
-  let p : C((Σ n, Y n), X) := ⟨fun q ↦ q.2.val, continuous_sigma fun _ ↦ continuous_subtypeVal⟩
+  let p : C((Σ n, Y n), X) := .sigma ι
   let s : C(X, Σ n, Y n) := ⟨fun x ↦ ⟨A.rank x, x, rfl⟩,
     (A.rank.isLocallyConstant.continuous_iff_of_eq_sigmaMk (fun _ x ↦ x)
       (by rintro _ ⟨x, rfl⟩; rfl)).2 fun _ ↦ continuous_id⟩
@@ -103,7 +104,10 @@ theorem exists_biprod_iso_trivial [CompactSpace X] [NormalSpace X] (A : FiniteRa
     · exact ⟨trivial 𝕜 (Y n) 0, ⟨(isZero_of_isEmpty _).iso (isZero_of_isEmpty _)⟩⟩
     · exact exists_biprod_iso_trivial_of_le (e _).some (hM ⟨_, ⟨x, rfl⟩, rfl⟩)
   choose D' e' using hD
-  -- Paste the complements over the disjoint union, and pull the result back along `s`.
+  -- Paste the complements over the disjoint union, and pull the result back along `s`. As `p` is
+  -- `ι n` on the stratum `Y n` and `p ∘ s = id`, the pullbacks of `A.pullback p` to `Y n` and along
+  -- `s` are literally `A.pullback (ι n)` and `A.pullback (.id X)` (`pullback_comp`), and trivial
+  -- atlases pull back literally to trivial atlases (`pullback_trivial`).
   let G (n : ℕ) := pullbackFunctor 𝕜 (ContinuousMap.sigmaMk (X := Y) n)
   have hG (n : ℕ) : PreservesBinaryBiproducts (G n) :=
     preservesBinaryBiproducts_of_preservesBiproducts _
@@ -117,8 +121,8 @@ theorem exists_biprod_iso_trivial [CompactSpace X] [NormalSpace X] (A : FiniteRa
     (S.mapBiprod (A.pullback p) (sigma D')).symm ≪≫ S.mapIso E⟩⟩
 
 /-- Pullback along a continuous map out of a compact normal space is summand-dense: every atlas
-over the source is a direct summand of a trivial atlas, which is a pullback. In particular
-restriction to a compact Hausdorff subspace of any space is summand-dense. -/
+over the source is a direct summand of a trivial atlas of constant rank, which is a pullback. In
+particular restriction to a compact Hausdorff subspace of any space is summand-dense. -/
 instance isSummandDense_pullbackFunctor [CompactSpace X] [NormalSpace X] {Y : Type*}
     [TopologicalSpace Y] (f : C(X, Y)) : (pullbackFunctor 𝕜 f).IsSummandDense where
   exists_biprod_mem_essImage A := by
