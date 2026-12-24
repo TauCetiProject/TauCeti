@@ -87,10 +87,12 @@ public theorem boundedAtFilter_logarithmicCuspBlock_jordanN_const_one_zero (w : 
     BoundedAtFilter (atImInftyInStrip 0 w)
       (logarithmicCuspBlock w 0 jordanN (fun _ ↦ (1, 0))) := by
   have h (z : ℂ) : logarithmicCuspBlock w 0 jordanN (fun _ ↦ (1, 0)) z = (1, 0) := by
-    rw [logarithmicCuspBlock_apply, NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ (smul_jordanN_sq _)]
-    simp [Periodic.qParam, Finset.sum_range_succ, smul_apply, Prod.smul_mk]
-  rw [show logarithmicCuspBlock w 0 jordanN (fun _ ↦ (1, 0)) =
-    (fun _ ↦ ((1, 0) : ℂ × ℂ)) from funext h]
+    let c : ℂ := (2 * Real.pi * I / w) * z
+    have hN : IsNilpotent (c • jordanN) := ⟨2, smul_jordanN_sq c⟩
+    have hfix : NormedSpace.exp (c • jordanN) ((1, 0) : ℂ × ℂ) = (1, 0) :=
+      hN.normedSpace_exp_apply_of_apply_eq_zero (by simp [smul_apply])
+    simp [Periodic.qParam, ← c, hfix]
+  rw [funext h]
   exact Asymptotics.isBigO_const_const _ (one_ne_zero : (1 : ℝ) ≠ 0) _
 
 /-- A shift of one half causes the nonconstant Jordan block to tend to zero. -/

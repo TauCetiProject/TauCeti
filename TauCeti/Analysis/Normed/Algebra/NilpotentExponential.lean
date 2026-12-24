@@ -188,10 +188,9 @@ theorem normedSpace_exp_apply_of_apply_eq_zero {𝕜 V : Type*}
     {A : V →L[𝕜] V} (hA : IsNilpotent A) {v : V} (hv : A v = 0) :
     NormedSpace.exp A v = v := by
   obtain ⟨k, hk⟩ := hA
-  have hsucc : A ^ (k + 1) = 0 := by rw [pow_succ, hk, zero_mul]
+  have hsucc : A ^ (k + 1) = 0 := by rw [_root_.pow_succ, hk, zero_mul]
   rw [NormedSpace.exp_eq_sum_of_pow_eq_zero 𝕜 hsucc, Finset.sum_range_succ']
-  simp [ContinuousLinearMap.add_apply, ContinuousLinearMap.sum_apply,
-    ContinuousLinearMap.smul_apply, pow_succ, ContinuousLinearMap.mul_apply_eq_comp, hv]
+  simp [add_apply, sum_apply, smul_apply, _root_.pow_succ, mul_apply_eq_comp, hv]
 
 section Normed
 
