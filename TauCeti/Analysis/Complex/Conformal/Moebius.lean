@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
@@ -28,9 +29,11 @@ Composed with the Moebius formula of a centre `a` with `‖a‖ ≤ 1`, a Hölde
 a closed disc of radius `R < 1` stays Hölder, with the same exponent
 (`TauCeti.holderOnWith_unitDiscMoebiusFormula_comp`): the formula is Lipschitz on that disc.
 
-The derivatives at `0` of `w ↦ f ((w + z) / (1 + conj z * w))` are recorded in
-`TauCeti.deriv_comp_unitDiscMoebiusFormula_zero` and
-`TauCeti.iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero`: they are the first- and
+Precomposition with `w ↦ (w + z) / (1 + conj z * w)` preserves holomorphy and injectivity on the
+unit disc (`TauCeti.differentiableOn_and_injOn_comp_unitDiscMoebiusFormula`). The derivatives at
+`0` of `w ↦ f ((w + z) / (1 + conj z * w))` are recorded in
+`DifferentiableAt.deriv_comp_unitDiscMoebiusFormula_zero` and
+`Filter.Eventually.iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero`: they are the first- and
 second-order chain rules through the unit-disc Moebius formula centred at `-z`.
 -/
 
@@ -285,6 +288,25 @@ lemma leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one {a : ℂ} (ha : ‖a‖ < 
   simpa [coe_unitDiscMoebius, Complex.UnitDisc.coe_neg, Complex.UnitDisc.coe_mk, map_neg,
     neg_mul, sub_neg_eq_add] using h
 
+/-- For `z` in the unit disc, precomposition with the disc automorphism
+`w ↦ (w + z) / (1 + conj z * w)` preserves holomorphy and injectivity on the disc. -/
+theorem differentiableOn_and_injOn_comp_unitDiscMoebiusFormula {f : ℂ → ℂ} {z : ℂ}
+    (hf : DifferentiableOn ℂ f (Metric.ball 0 1)) (hinj : Set.InjOn f (Metric.ball 0 1))
+    (hz : z ∈ Metric.ball (0 : ℂ) 1) :
+    DifferentiableOn ℂ (fun w : ℂ => f ((w + z) / (1 + conj z * w))) (Metric.ball 0 1) ∧
+      Set.InjOn (fun w : ℂ => f ((w + z) / (1 + conj z * w))) (Metric.ball 0 1) := by
+  have hz_norm : ‖z‖ < 1 := by simpa [mem_ball_zero_iff] using hz
+  have hna : ‖-z‖ < 1 := by simpa using hz_norm
+  let M : ℂ → ℂ := fun w => (w + z) / (1 + conj z * w)
+  have hM_diff : DifferentiableOn ℂ M (Metric.ball 0 1) := by
+    simpa [M, map_neg] using differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
+  have hM_maps : MapsTo M (Metric.ball 0 1) (Metric.ball 0 1) := by
+    simpa [M, map_neg] using mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
+  have hM_inj : Set.InjOn M (Metric.ball 0 1) := by
+    simpa [M, map_neg] using
+      (leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna).injOn
+  exact ⟨hf.comp hM_diff hM_maps, hinj.comp hM_inj hM_maps⟩
+
 /-- The standard Moebius self-equivalence of the unit disc sending `a` to `0`. -/
 noncomputable def unitDiscMoebiusEquiv (a : Complex.UnitDisc) :
     Complex.UnitDisc ≃ Complex.UnitDisc where
@@ -384,7 +406,7 @@ private lemma unitDiscMoebiusFormula_comp_eq (f : ℂ → ℂ) (z : ℂ) :
 
 /-- The derivative at `0` of `w ↦ f ((w + z) / (1 + conj z * w))` is
 `deriv f z * (1 - z * conj z)`. -/
-theorem deriv_comp_unitDiscMoebiusFormula_zero {f : ℂ → ℂ} {z : ℂ}
+theorem _root_.DifferentiableAt.deriv_comp_unitDiscMoebiusFormula_zero {f : ℂ → ℂ} {z : ℂ}
     (hf : DifferentiableAt ℂ f z) :
     deriv (fun w : ℂ => f ((w + z) / (1 + conj z * w))) 0 =
       deriv f z * (1 - z * conj z) := by
@@ -394,16 +416,17 @@ theorem deriv_comp_unitDiscMoebiusFormula_zero {f : ℂ → ℂ} {z : ℂ}
     (n := 1) (z := 0) (by norm_num) (by simpa [h0] using hf)
   simpa [h0] using h
 
-/-- **Second derivative through the disc automorphism.** If `f` is differentiable near `z` and
-`deriv f` is differentiable at `z`, then the second derivative at `0` of
+/-- **Second derivative through the disc automorphism.** If `f` is differentiable near `z`, then
+the second derivative at `0` of
 `w ↦ f ((w + z) / (1 + conj z * w))` is
 `deriv (deriv f) z * (1 - z * conj z) ^ 2 + deriv f z * (-2 * conj z * (1 - z * conj z))`. -/
-theorem iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero {f : ℂ → ℂ} {z : ℂ}
-    (hf : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ f w)
-    (hf' : DifferentiableAt ℂ (deriv f) z) :
+theorem _root_.Filter.Eventually.iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero {f : ℂ → ℂ}
+    {z : ℂ} (hf : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ f w) :
     iteratedDeriv 2 (fun w : ℂ => f ((w + z) / (1 + conj z * w))) 0 =
       deriv (deriv f) z * (1 - z * conj z) ^ 2 +
         deriv f z * (-2 * conj z * (1 - z * conj z)) := by
+  have hf' : DifferentiableAt ℂ (deriv f) z :=
+    (Complex.analyticAt_iff_eventually_differentiableAt.mpr hf).deriv.differentiableAt
   have h0 : (1 * (0 : ℂ) + z) / (conj z * 0 + 1) = z := by simp
   have hev : ∀ᶠ w in 𝓝 ((1 * (0 : ℂ) + z) / (conj z * 0 + 1)), DifferentiableAt ℂ f w := by
     rw [h0]

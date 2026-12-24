@@ -41,10 +41,10 @@ set with unique derivatives), Leibniz's rule
   when a `C^k` function is multiplied by `(z - a) ^ n` or `∏ b ∈ S, (z - b) ^ m b`.
 * `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
-* `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
-  fourth-order cases.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
   `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾`.
+* `TauCeti.iteratedDeriv_two_of_eventuallyEq_smul_id`: the second derivative of a function agreeing
+  near `x` with `w ↦ w • q w`, namely `x • q'' x + 2 • q' x`; in particular `f'' 0 = 2 • q' 0`.
 * `TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul`: Leibniz's rule for `z ↦ zⁿ • h z`
   at order `n + 1`, `(1/n!) (zⁿ • h z)⁽ⁿ⁺¹⁾ = ∑_{k ≤ n} (n + 1 choose k + 1) (xᵏ/k!) • h⁽ᵏ⁺¹⁾`.
 * `ContinuousLinearMap.iteratedDerivWithin_of_bilinear`: Leibniz's rule within a set for a
@@ -56,6 +56,9 @@ set with unique derivatives), Leibniz's rule
 public section
 
 namespace TauCeti
+
+open Filter
+open scoped Topology
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {a : 𝕜}
@@ -166,35 +169,6 @@ theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜
     iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
   abel
 
-/-- **The third-order product rule**: for `f`, `g` that are `C³` at `x`,
-`(f g)''' = f''' g + 3 f'' g' + 3 f' g'' + f g'''` at `x`. -/
-theorem iteratedDeriv_three_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
-    {x : 𝕜} (hf : ContDiffAt 𝕜 3 f x) (hg : ContDiffAt 𝕜 3 g x) :
-    iteratedDeriv 3 (fun t => f t * g t) x =
-      iteratedDeriv 3 f x * g x + 3 * (iteratedDeriv 2 f x * deriv g x) +
-        3 * (deriv f x * iteratedDeriv 2 g x) + f x * iteratedDeriv 3 g x := by
-  rw [iteratedDeriv_fun_mul hf hg]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
-    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
-    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
-  norm_num [Nat.choose]
-  abel
-
-/-- **The fourth-order product rule**: for `f`, `g` that are `C⁴` at `x`,
-`(f g)⁽⁴⁾ = f⁽⁴⁾ g + 4 f''' g' + 6 f'' g'' + 4 f' g''' + f g⁽⁴⁾` at `x`. -/
-theorem iteratedDeriv_four_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
-    {x : 𝕜} (hf : ContDiffAt 𝕜 4 f x) (hg : ContDiffAt 𝕜 4 g x) :
-    iteratedDeriv 4 (fun t => f t * g t) x =
-      iteratedDeriv 4 f x * g x + 4 * (iteratedDeriv 3 f x * deriv g x) +
-        6 * (iteratedDeriv 2 f x * iteratedDeriv 2 g x) +
-        4 * (deriv f x * iteratedDeriv 3 g x) + f x * iteratedDeriv 4 g x := by
-  rw [iteratedDeriv_fun_mul hf hg]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
-    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
-    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
-  norm_num [Nat.choose]
-  abel
-
 /-- **Leibniz's rule for multiplication by the variable**: for `h` that is `Cⁿ⁺¹` at `x`,
 `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾` at `x`. -/
 theorem iteratedDeriv_succ_id_smul (n : ℕ) {h : 𝕜 → E} {x : 𝕜}
@@ -211,6 +185,16 @@ theorem iteratedDeriv_succ_id_smul (n : ℕ) {h : 𝕜 → E} {x : 𝕜}
   rw [hfun, hL, Finset.sum_range_succ', Finset.sum_range_succ',
     Finset.sum_eq_zero fun i _ ↦ by simp [iteratedDeriv_fun_id]]
   simp [iteratedDeriv_fun_id, add_comm]
+
+/-- **Second derivative of a function agreeing with `w ↦ w • q w` near `x`.** If `f` agrees near
+`x` with `w ↦ w • q w` and `q` is `C²` at `x`, then
+`f'' x = x • q'' x + 2 • q' x`; in particular `f'' 0 = 2 • q' 0`. -/
+theorem iteratedDeriv_two_of_eventuallyEq_smul_id {f q : 𝕜 → E} {x : 𝕜}
+    (hq : ContDiffAt 𝕜 2 q x) (hfq : f =ᶠ[𝓝 x] fun w => w • q w) :
+    iteratedDeriv 2 f x = x • iteratedDeriv 2 q x + 2 • deriv q x := by
+  rw [hfq.iteratedDeriv_eq 2]
+  have h := iteratedDeriv_succ_id_smul (𝕜 := 𝕜) (n := 1) (h := q) (x := x) hq
+  simpa [iteratedDeriv_one] using h
 
 /-- **Leibniz's rule for multiplication by `zⁿ`, in Li's normalization**: for `h` that is `Cⁿ⁺¹`
 at `x`, `(1/n!) (zⁿ • h z)⁽ⁿ⁺¹⁾ = ∑_{k ≤ n} (n + 1 choose k + 1) (xᵏ/k!) • h⁽ᵏ⁺¹⁾` at `x`. The

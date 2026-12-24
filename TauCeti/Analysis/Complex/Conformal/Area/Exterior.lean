@@ -16,7 +16,6 @@ import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Analysis.Complex.PlaneSeparation.Area
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The exterior area theorem
@@ -33,27 +32,35 @@ The main analytic steps are:
 * the coefficients for negative degrees are the usual expansion coefficients at infinity, and
   those for positive degrees vanish except the linear term because `g z - z` is bounded at
   infinity;
-* signed area is positive (it is the area enclosed by a Jordan curve) and continuous in `r`, hence
-  positive for all `r > 1`, which yields the area inequality `∑ n ‖b n‖² / r ^ (2n) ≤ r ^ 2`.
+* the absolute value of the signed area is the area enclosed by the Jordan curve
+  `θ ↦ g (r e^{iθ})`, so the signed area is nonzero; normalization at infinity gives positive
+  signed area for large radii, and continuity in `r` then keeps the signed area positive for all
+  `r > 1`, which yields the area inequality `∑ n ‖b n‖² / r ^ (2n) ≤ r ^ 2`.
 
-The Fourier-series and termwise statements (`hasSum_mul_sq_circleLaurentCoeff_signedArea`,
-`exteriorAreaTerm_nonneg`, `exteriorAreaTerm_anti` and `continuousOn_exteriorAreaTerm`) need only
+The Fourier-series, termwise and series statements (`hasSum_mul_sq_circleLaurentCoeff_signedArea`,
+`exteriorAreaTerm_nonneg`, `DifferentiableOn.exteriorAreaTerm_anti`,
+`DifferentiableOn.continuousOn_exteriorAreaTerm`, `DifferentiableOn.summable_exteriorAreaTerm`,
+`DifferentiableOn.hasSum_exteriorAreaTerm`, `DifferentiableOn.continuousOn_exteriorAreaSeries`,
+`DifferentiableOn.antitoneOn_exteriorAreaSeries` and
+`DifferentiableOn.tendsto_exteriorAreaSeries_atTop`) need only
 `DifferentiableOn ℂ g {z | 1 < ‖z‖}` (and the Fourier series needs only analyticity near a single
-circle). The coefficient identification, the area formula and the continuity, monotonicity and
-limit of the exterior area series need `IsExteriorHolomorphic`, that is, holomorphy together with
-the normalization `g z - z → b₀` at infinity. Only positivity of the signed area and the
-coefficient bounds need injectivity, through `IsExteriorUnivalent`.
+circle). The coefficient identification and the area formula
+`signedArea_eq_pi_mul_sq_sub_exteriorAreaSeries` need `IsExteriorHolomorphic`, that is,
+holomorphy together with the normalization `g z - z → b₀` at infinity. Only nonvanishing and
+positivity of the signed area and the coefficient bounds need injectivity, through
+`IsExteriorUnivalent`.
 
 ## Main declarations
 
 * `TauCeti.IsExteriorHolomorphic`, `TauCeti.IsExteriorUnivalent`: holomorphic and univalent maps on
   the exterior of the unit disc, normalized at infinity by `g z - z → b₀`.
 * `TauCeti.circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall` (in
-  `TauCeti.Analysis.Complex.Laurent.Basic`): circle Laurent coefficients are independent of the
-  radius outside a closed disc on which `f` is holomorphic.
+  `TauCeti.Analysis.Complex.Laurent.Basic`): if `f` is holomorphic outside a closed disc, its
+  circle Laurent coefficients agree at any two radii strictly greater than the disc's radius.
 * `TauCeti.circleLaurentCoeff_eq_zero_of_tendsto_zero` (in
-  `TauCeti.Analysis.Complex.Laurent.Basic`): nonnegative-degree circle Laurent coefficients vanish
-  when the function tends to `0` at infinity.
+  `TauCeti.Analysis.Complex.Laurent.Basic`): if `f` is holomorphic outside a closed disc and tends
+  to `0` at infinity, its nonnegative-degree circle Laurent coefficients vanish at every radius
+  strictly greater than the disc's radius.
 * `TauCeti.IsExteriorHolomorphic.circleLaurentCoeff_eq_ite_of_pos`,
   `TauCeti.IsExteriorHolomorphic.circleLaurentCoeff_one`,
   `TauCeti.IsExteriorHolomorphic.circleLaurentCoeff_eq_zero_of_two_le` and
@@ -62,21 +69,23 @@ coefficient bounds need injectivity, through `IsExteriorUnivalent`.
   least `2`.
 * `TauCeti.exteriorAreaTerm`, `TauCeti.exteriorAreaTerm_def`, `TauCeti.exteriorAreaSeries` and
   `TauCeti.exteriorAreaSeries_def`: the terms and the sum `N(r)` of the area series, indexed by the
-  negative Laurent coefficients at radius `r`; `TauCeti.exteriorAreaTerm_eq_of_one_lt` rewrites
-  each term using the coefficients at any reference radius `R > 1`.
+  negative Laurent coefficients at radius `r`; `DifferentiableOn.exteriorAreaTerm_eq_of_one_lt`
+  rewrites each term using the coefficients at any reference radius `R > 1`.
 * `TauCeti.hasSum_mul_sq_circleLaurentCoeff_signedArea`: the Fourier series of the signed area.
-* `TauCeti.IsExteriorHolomorphic.hasSum_exteriorAreaTerm`,
+* `DifferentiableOn.hasSum_exteriorAreaTerm`,
   `TauCeti.IsExteriorHolomorphic.hasSum_neg_exteriorAreaTerm` and
   `TauCeti.IsExteriorHolomorphic.signedArea_eq_pi_mul_sq_sub_exteriorAreaSeries`: splitting the
   Fourier series at zero gives the **exterior area theorem** `signedArea = π * r ^ 2 - N(r)`.
-* `TauCeti.continuousOn_exteriorAreaTerm`,
-  `TauCeti.IsExteriorHolomorphic.continuousOn_exteriorAreaSeries`,
-  `TauCeti.IsExteriorHolomorphic.tendsto_exteriorAreaSeries_atTop` and
-  `TauCeti.IsExteriorHolomorphic.antitoneOn_exteriorAreaSeries`: `N` is continuous and antitone on
+* `DifferentiableOn.continuousOn_exteriorAreaTerm`,
+  `DifferentiableOn.continuousOn_exteriorAreaSeries`,
+  `DifferentiableOn.tendsto_exteriorAreaSeries_atTop` and
+  `DifferentiableOn.antitoneOn_exteriorAreaSeries`: `N` is continuous and antitone on
   `(1, ∞)` and tends to `0` at infinity.
+* `AnalyticOnNhd.signedArea_ne_zero`: a map analytic on a circle and injective there has nonzero
+  signed area.
 * `TauCeti.IsExteriorUnivalent.signedArea_pos` and
-  `TauCeti.IsExteriorUnivalent.exteriorAreaSeries_lt_pi_mul_sq`: the signed area is positive for
-  every radius, so `N(r) < π * r ^ 2`.
+  `TauCeti.IsExteriorUnivalent.exteriorAreaSeries_lt_pi_mul_sq`: for `r > 1` the signed area is
+  positive, so `N(r) < π * r ^ 2`.
 * `TauCeti.IsExteriorUnivalent.summable_mul_sq_circleLaurentCoeff_neg` and
   `TauCeti.IsExteriorUnivalent.tsum_mul_sq_circleLaurentCoeff_neg_le_one`: the general exterior
   area theorem `∑ m, (m + 1) ‖b_{-(m+1)}‖² ≤ 1`.
@@ -185,7 +194,8 @@ theorem exteriorAreaSeries_nonneg (g : ℂ → ℂ) (r : ℝ) : 0 ≤ exteriorAr
 
 /-- For radii `1 < R ≤ r`, the terms of the exterior area series decrease as the radius
 increases. -/
-theorem exteriorAreaTerm_anti {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖})
+theorem _root_.DifferentiableOn.exteriorAreaTerm_anti {g : ℂ → ℂ}
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖})
     (m : ℕ) {R r : ℝ} (hR : 1 < R) (hRr : R ≤ r) :
     exteriorAreaTerm g m r ≤ exteriorAreaTerm g m R := by
   have hr : 1 < r := hR.trans_le hRr
@@ -208,7 +218,7 @@ theorem exteriorAreaTerm_anti {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g {z 
 /-- For `r > 1` and any reference radius `R > 1`, each exterior area term is independent of the
 radius up to the weight `r ^ (-2 (m + 1))`: it equals
 `π (m + 1) ‖circleLaurentCoeff g 0 R (-(m + 1))‖ ^ 2 * r ^ (-2 (m + 1))`. -/
-theorem exteriorAreaTerm_eq_of_one_lt {g : ℂ → ℂ}
+theorem _root_.DifferentiableOn.exteriorAreaTerm_eq_of_one_lt {g : ℂ → ℂ}
     (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) (m : ℕ) {r R : ℝ} (hr : 1 < r) (hR : 1 < R) :
     exteriorAreaTerm g m r =
       (Real.pi * ((m : ℝ) + 1) *
@@ -219,14 +229,14 @@ theorem exteriorAreaTerm_eq_of_one_lt {g : ℂ → ℂ}
       zero_le_one hr hR (differentiableOn_compl_closedBall_one hg) _]
 
 /-- Each term of the exterior area series is continuous in the radius on `(1, ∞)`. -/
-theorem continuousOn_exteriorAreaTerm {g : ℂ → ℂ}
+theorem _root_.DifferentiableOn.continuousOn_exteriorAreaTerm {g : ℂ → ℂ}
     (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) (m : ℕ) :
     ContinuousOn (fun r : ℝ => exteriorAreaTerm g m r) (Set.Ioi 1) := by
   have hpow : ContinuousOn (fun r : ℝ => (r : ℝ) ^ (-2 * ((m : ℤ) + 1))) (Set.Ioi 1) :=
     (continuousOn_zpow₀ (-2 * ((m : ℤ) + 1))).mono fun r hr => ne_of_gt (by
       linarith [Set.mem_Ioi.mp hr])
   exact (continuousOn_const.mul hpow).congr fun r hr =>
-    exteriorAreaTerm_eq_of_one_lt hg m (R := 2) (Set.mem_Ioi.mp hr) (by norm_num)
+    hg.exteriorAreaTerm_eq_of_one_lt m (R := 2) (Set.mem_Ioi.mp hr) (by norm_num)
 
 /-- The signed-area integrand `t ↦ g (circleMap c R t)` is `C¹` when `g` is analytic on the circle
 `|z - c| = |R|`. -/
@@ -286,6 +296,125 @@ private lemma norm_zpow_smul_circleLaurentCoeff_sq {g : ℂ → ℂ} {r : ℝ} (
     mul_pow]
   congr 1
   rw [sq, ← zpow_add₀ hr.ne', show n + n = 2 * n by ring]
+
+/-- The negative-degree terms of the signed-area Fourier series are the negatives of the exterior
+area terms. -/
+private lemma fourierTerm_neg_eq_neg_exteriorAreaTerm {g : ℂ → ℂ} {r : ℝ} (hr : 0 < r) (m : ℕ) :
+    Real.pi * ((-((m : ℤ) + 1) : ℤ) : ℝ) *
+        ‖((r : ℂ) ^ (-((m : ℤ) + 1))) • circleLaurentCoeff g 0 r (-((m : ℤ) + 1))‖ ^ 2 =
+      -exteriorAreaTerm g m r := by
+  have hnorm := norm_zpow_smul_circleLaurentCoeff_sq (g := g) (r := r) hr (-((m : ℤ) + 1))
+  rw [exteriorAreaTerm_def, hnorm]
+  have hcast : ((-((m : ℤ) + 1) : ℤ) : ℝ) = -((m : ℝ) + 1) := by
+    push_cast
+    ring
+  have hexp : (2 : ℤ) * -((m : ℤ) + 1) = -2 * ((m : ℤ) + 1) := by ring
+  rw [hcast, hexp]
+  ring
+
+/-- The negative-index part of the signed-area Fourier series is summable when `g` is holomorphic
+outside the closed unit disc. -/
+private lemma summable_neg_exteriorAreaTerm_of_differentiableOn {g : ℂ → ℂ}
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) {r : ℝ} (hr : 1 < r) :
+    Summable (fun m : ℕ => -exteriorAreaTerm g m r) := by
+  let F : ℤ → ℝ := fun n => Real.pi * (n : ℝ) *
+    ‖((r : ℂ) ^ n) • circleLaurentCoeff g 0 r n‖ ^ 2
+  have hF : Summable F :=
+    (hasSum_mul_sq_circleLaurentCoeff_signedArea (c := 0) (R := r) (by linarith : r ≠ 0)
+      (analyticOnNhd_sphere_of_one_lt hg hr)).summable
+  have hinj : Function.Injective (fun m : ℕ => -((m : ℤ) + 1)) := by
+    intro a b hab
+    have h : (a : ℤ) + 1 = (b : ℤ) + 1 := by
+      have := congrArg Neg.neg hab
+      simpa using this
+    have : (a : ℤ) = (b : ℤ) := by omega
+    exact_mod_cast this
+  have hcomp : Summable (fun m : ℕ => F (-((m : ℤ) + 1))) := hF.comp_injective hinj
+  refine hcomp.congr fun m => ?_
+  simpa [F] using fourierTerm_neg_eq_neg_exteriorAreaTerm (g := g) (r := r) (by linarith) m
+
+/-- The terms of the exterior area series are summable for every radius `r > 1` when `g` is
+holomorphic outside the closed unit disc. -/
+theorem _root_.DifferentiableOn.summable_exteriorAreaTerm {g : ℂ → ℂ}
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) {r : ℝ} (hr : 1 < r) :
+    Summable (fun m : ℕ => exteriorAreaTerm g m r) :=
+  (summable_neg_exteriorAreaTerm_of_differentiableOn hg hr).neg.congr fun m => by simp
+
+/-- The nonnegative exterior area series converges to `exteriorAreaSeries g r` for `r > 1` when `g`
+is holomorphic outside the closed unit disc. -/
+theorem _root_.DifferentiableOn.hasSum_exteriorAreaTerm {g : ℂ → ℂ}
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) {r : ℝ} (hr : 1 < r) :
+    HasSum (fun m : ℕ => exteriorAreaTerm g m r) (exteriorAreaSeries g r) := by
+  rw [exteriorAreaSeries_def]
+  exact (hg.summable_exteriorAreaTerm hr).hasSum
+
+/-- The exterior area series is continuous on `(1, ∞)` when `g` is holomorphic outside the closed
+unit disc. -/
+theorem _root_.DifferentiableOn.continuousOn_exteriorAreaSeries {g : ℂ → ℂ}
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) :
+    ContinuousOn (fun r : ℝ => exteriorAreaSeries g r) (Set.Ioi 1) := by
+  intro r₀ hr₀
+  have hr₀' : 1 < r₀ := Set.mem_Ioi.mp hr₀
+  obtain ⟨δ, hδpos, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧ 1 < r₀ - δ :=
+    ⟨(r₀ - 1) / 2, by linarith, by linarith⟩
+  have hcont : ContinuousOn (fun r : ℝ => exteriorAreaSeries g r)
+      (Set.Icc (r₀ - δ) (r₀ + δ)) := by
+    refine continuousOn_tsum (u := fun m => exteriorAreaTerm g m (r₀ - δ)) ?_ ?_ ?_
+    · intro m
+      exact (hg.continuousOn_exteriorAreaTerm m).mono fun r hr => by
+        have h1 : r₀ - δ ≤ r := hr.1
+        exact lt_of_lt_of_le hδ h1
+    · exact hg.summable_exteriorAreaTerm hδ
+    · intro m r hr
+      have h1 : r₀ - δ ≤ r := hr.1
+      rw [Real.norm_of_nonneg (exteriorAreaTerm_nonneg g m r)]
+      exact hg.exteriorAreaTerm_anti m hδ h1
+  have hmemo : r₀ ∈ Set.Icc (r₀ - δ) (r₀ + δ) := ⟨by linarith, by linarith⟩
+  have hmem : Set.Icc (r₀ - δ) (r₀ + δ) ∈ 𝓝[Set.Ioi 1] r₀ :=
+    nhdsWithin_le_nhds (Icc_mem_nhds (by linarith) (by linarith))
+  exact (hcont r₀ hmemo).mono_of_mem_nhdsWithin hmem
+
+/-- The exterior area series is antitone in the radius on `(1, ∞)` when `g` is holomorphic outside
+the closed unit disc. -/
+theorem _root_.DifferentiableOn.antitoneOn_exteriorAreaSeries {g : ℂ → ℂ}
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) :
+    AntitoneOn (fun r : ℝ => exteriorAreaSeries g r) (Set.Ioi 1) := by
+  intro a ha b hb hab
+  have hab' : a ≤ b := hab
+  have hasum := hg.summable_exteriorAreaTerm (Set.mem_Ioi.mp ha)
+  have hbsum := hg.summable_exteriorAreaTerm (Set.mem_Ioi.mp hb)
+  exact hbsum.tsum_le_tsum
+    (fun m => hg.exteriorAreaTerm_anti m (Set.mem_Ioi.mp ha) hab') hasum
+
+/-- The exterior area series tends to zero as the radius tends to infinity when `g` is holomorphic
+outside the closed unit disc. -/
+theorem _root_.DifferentiableOn.tendsto_exteriorAreaSeries_atTop {g : ℂ → ℂ}
+    (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) :
+    Tendsto (fun r : ℝ => exteriorAreaSeries g r) atTop (𝓝 0) := by
+  have hsum2 : Summable (fun m : ℕ => exteriorAreaTerm g m 2) :=
+    hg.summable_exteriorAreaTerm (by norm_num)
+  have hterm : ∀ m : ℕ, Tendsto (fun r : ℝ => exteriorAreaTerm g m r) atTop (𝓝 0) := by
+    intro m
+    have hpow : Tendsto (fun r : ℝ => (r : ℝ) ^ (-2 * ((m : ℤ) + 1))) atTop (𝓝 0) := by
+      have h := tendsto_zpow_atTop_zero (𝕜 := ℝ) (show -2 * ((m : ℤ) + 1) < 0 by omega)
+      simpa using h
+    have hconst : Tendsto (fun _ : ℝ => Real.pi * ((m : ℝ) + 1) *
+        ‖circleLaurentCoeff g 0 2 (-((m : ℤ) + 1))‖ ^ 2) atTop
+        (𝓝 (Real.pi * ((m : ℝ) + 1) *
+          ‖circleLaurentCoeff g 0 2 (-((m : ℤ) + 1))‖ ^ 2)) :=
+      tendsto_const_nhds
+    have hlim : Tendsto (fun r : ℝ => (Real.pi * ((m : ℝ) + 1) *
+        ‖circleLaurentCoeff g 0 2 (-((m : ℤ) + 1))‖ ^ 2) *
+        (r : ℝ) ^ (-2 * ((m : ℤ) + 1))) atTop (𝓝 0) := by
+      simpa using hconst.mul hpow
+    refine hlim.congr' ?_
+    filter_upwards [Filter.eventually_gt_atTop (1 : ℝ)] with r hr
+    exact (hg.exteriorAreaTerm_eq_of_one_lt m (R := 2) hr (by norm_num)).symm
+  have hbound : ∀ᶠ r in atTop, ∀ m : ℕ, ‖exteriorAreaTerm g m r‖ ≤ exteriorAreaTerm g m 2 := by
+    filter_upwards [eventually_ge_atTop (2 : ℝ)] with r hr m
+    rw [Real.norm_of_nonneg (exteriorAreaTerm_nonneg g m r)]
+    exact hg.exteriorAreaTerm_anti m (by norm_num) hr
+  simpa [exteriorAreaSeries_def] using tendsto_tsum_of_dominated_convergence hsum2 hterm hbound
 
 namespace IsExteriorHolomorphic
 
@@ -377,8 +506,9 @@ theorem circleLaurentCoeff_zero_eq (h : IsExteriorHolomorphic g b₀) {r : ℝ} 
 
 /-- **Splitting the signed-area Fourier series at zero.** For an exterior holomorphic map `g` and
 `r > 1`, the negated area terms `-exteriorAreaTerm g m r` are summable and sum to
-`signedArea (g ∘ circleMap 0 r) 0 (2π) - π r²`. The terms are nonpositive; the positive series and
-its nonnegativity are recorded in `hasSum_exteriorAreaTerm` and `exteriorAreaTerm_nonneg`. -/
+`signedArea (g ∘ circleMap 0 r) 0 (2π) - π r²`. The terms are nonpositive; the nonnegative series
+and its nonnegativity are recorded in `DifferentiableOn.hasSum_exteriorAreaTerm` and
+`exteriorAreaTerm_nonneg`. -/
 theorem hasSum_neg_exteriorAreaTerm (h : IsExteriorHolomorphic g b₀) {r : ℝ} (hr : 1 < r) :
     HasSum (fun m : ℕ => -exteriorAreaTerm g m r)
       (signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) - Real.pi * r ^ 2) := by
@@ -419,28 +549,7 @@ theorem hasSum_neg_exteriorAreaTerm (h : IsExteriorHolomorphic g b₀) {r : ℝ}
       ring
     rwa [hfun] at hsub
   refine hQ.congr_fun fun m => ?_
-  have hnorm := norm_zpow_smul_circleLaurentCoeff_sq (g := g) (r := r)
-    (by linarith : (0 : ℝ) < r) (-((m : ℤ) + 1))
-  rw [exteriorAreaTerm_def]
-  simp only [F]
-  rw [hnorm]
-  have hcast : ((-((m : ℤ) + 1) : ℤ) : ℝ) = -((m : ℝ) + 1) := by
-    push_cast
-    ring
-  have hexp : (2 : ℤ) * -((m : ℤ) + 1) = -2 * ((m : ℤ) + 1) := by ring
-  rw [hcast, hexp]
-  ring
-
-/-- The terms of the exterior area series are summable for every radius `r > 1`. -/
-theorem summable_exteriorAreaTerm (h : IsExteriorHolomorphic g b₀) {r : ℝ} (hr : 1 < r) :
-    Summable (fun m : ℕ => exteriorAreaTerm g m r) :=
-  (h.hasSum_neg_exteriorAreaTerm hr).summable.neg.congr fun m => by simp
-
-/-- The positive exterior area series converges to `exteriorAreaSeries g r` for `r > 1`. -/
-theorem hasSum_exteriorAreaTerm (h : IsExteriorHolomorphic g b₀) {r : ℝ} (hr : 1 < r) :
-    HasSum (fun m : ℕ => exteriorAreaTerm g m r) (exteriorAreaSeries g r) := by
-  rw [exteriorAreaSeries_def]
-  exact (h.summable_exteriorAreaTerm hr).hasSum
+  simpa [F] using (fourierTerm_neg_eq_neg_exteriorAreaTerm (g := g) (r := r) (by linarith) m).symm
 
 /-- **The exterior area theorem.** For an exterior holomorphic map `g` and `r > 1`, the signed
 area of the image under `g` of the circle of radius `r` equals `π r² - N(r)`, where `N(r)` is the
@@ -449,70 +558,9 @@ theorem signedArea_eq_pi_mul_sq_sub_exteriorAreaSeries (h : IsExteriorHolomorphi
     (hr : 1 < r) :
     signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) =
       Real.pi * r ^ 2 - exteriorAreaSeries g r := by
-  have huniq := (h.hasSum_neg_exteriorAreaTerm hr).unique (h.hasSum_exteriorAreaTerm hr).neg
+  have huniq := (h.hasSum_neg_exteriorAreaTerm hr).unique
+    (h.differentiableOn.hasSum_exteriorAreaTerm hr).neg
   linarith
-
-/-- The exterior area series is continuous on `(1, ∞)`. -/
-theorem continuousOn_exteriorAreaSeries (h : IsExteriorHolomorphic g b₀) :
-    ContinuousOn (fun r : ℝ => exteriorAreaSeries g r) (Set.Ioi 1) := by
-  intro r₀ hr₀
-  have hr₀' : 1 < r₀ := Set.mem_Ioi.mp hr₀
-  obtain ⟨δ, hδpos, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧ 1 < r₀ - δ :=
-    ⟨(r₀ - 1) / 2, by linarith, by linarith⟩
-  have hcont : ContinuousOn (fun r : ℝ => exteriorAreaSeries g r)
-      (Set.Icc (r₀ - δ) (r₀ + δ)) := by
-    refine continuousOn_tsum (u := fun m => exteriorAreaTerm g m (r₀ - δ)) ?_ ?_ ?_
-    · intro m
-      exact (continuousOn_exteriorAreaTerm h.differentiableOn m).mono fun r hr => by
-        have h1 : r₀ - δ ≤ r := hr.1
-        exact lt_of_lt_of_le hδ h1
-    · exact h.summable_exteriorAreaTerm hδ
-    · intro m r hr
-      have h1 : r₀ - δ ≤ r := hr.1
-      rw [Real.norm_of_nonneg (exteriorAreaTerm_nonneg g m r)]
-      exact exteriorAreaTerm_anti h.differentiableOn m hδ h1
-  have hmemo : r₀ ∈ Set.Icc (r₀ - δ) (r₀ + δ) := ⟨by linarith, by linarith⟩
-  have hmem : Set.Icc (r₀ - δ) (r₀ + δ) ∈ 𝓝[Set.Ioi 1] r₀ :=
-    nhdsWithin_le_nhds (Icc_mem_nhds (by linarith) (by linarith))
-  exact (hcont r₀ hmemo).mono_of_mem_nhdsWithin hmem
-
-/-- The exterior area series is antitone in the radius on `(1, ∞)`. -/
-theorem antitoneOn_exteriorAreaSeries (h : IsExteriorHolomorphic g b₀) :
-    AntitoneOn (fun r : ℝ => exteriorAreaSeries g r) (Set.Ioi 1) := by
-  intro a ha b hb hab
-  have hab' : a ≤ b := hab
-  have hasum := h.summable_exteriorAreaTerm ha
-  have hbsum := h.summable_exteriorAreaTerm hb
-  exact hbsum.tsum_le_tsum
-    (fun m => exteriorAreaTerm_anti h.differentiableOn m (Set.mem_Ioi.mp ha) hab') hasum
-
-/-- The exterior area series tends to zero as the radius tends to infinity. -/
-theorem tendsto_exteriorAreaSeries_atTop (h : IsExteriorHolomorphic g b₀) :
-    Tendsto (fun r : ℝ => exteriorAreaSeries g r) atTop (𝓝 0) := by
-  have hsum2 : Summable (fun m : ℕ => exteriorAreaTerm g m 2) :=
-    h.summable_exteriorAreaTerm (by norm_num)
-  have hterm : ∀ m : ℕ, Tendsto (fun r : ℝ => exteriorAreaTerm g m r) atTop (𝓝 0) := by
-    intro m
-    have hpow : Tendsto (fun r : ℝ => (r : ℝ) ^ (-2 * ((m : ℤ) + 1))) atTop (𝓝 0) := by
-      have h := tendsto_zpow_atTop_zero (𝕜 := ℝ) (show -2 * ((m : ℤ) + 1) < 0 by omega)
-      simpa using h
-    have hconst : Tendsto (fun _ : ℝ => Real.pi * ((m : ℝ) + 1) *
-        ‖circleLaurentCoeff g 0 2 (-((m : ℤ) + 1))‖ ^ 2) atTop
-        (𝓝 (Real.pi * ((m : ℝ) + 1) *
-          ‖circleLaurentCoeff g 0 2 (-((m : ℤ) + 1))‖ ^ 2)) :=
-      tendsto_const_nhds
-    have hlim : Tendsto (fun r : ℝ => (Real.pi * ((m : ℝ) + 1) *
-        ‖circleLaurentCoeff g 0 2 (-((m : ℤ) + 1))‖ ^ 2) *
-        (r : ℝ) ^ (-2 * ((m : ℤ) + 1))) atTop (𝓝 0) := by
-      simpa using hconst.mul hpow
-    refine hlim.congr' ?_
-    filter_upwards [Filter.eventually_gt_atTop (1 : ℝ)] with r hr
-    exact (exteriorAreaTerm_eq_of_one_lt h.differentiableOn m (R := 2) hr (by norm_num)).symm
-  have hbound : ∀ᶠ r in atTop, ∀ m : ℕ, ‖exteriorAreaTerm g m r‖ ≤ exteriorAreaTerm g m 2 := by
-    filter_upwards [eventually_ge_atTop (2 : ℝ)] with r hr m
-    rw [Real.norm_of_nonneg (exteriorAreaTerm_nonneg g m r)]
-    exact exteriorAreaTerm_anti h.differentiableOn m (by norm_num) hr
-  simpa [exteriorAreaSeries_def] using tendsto_tsum_of_dominated_convergence hsum2 hterm hbound
 
 end IsExteriorHolomorphic
 
@@ -520,24 +568,24 @@ namespace IsExteriorUnivalent
 
 variable {g : ℂ → ℂ} {b₀ : ℂ}
 
-/-- For `r > 1`, the signed area of the image of the circle of radius `r` is nonzero: its absolute
-value is the area enclosed by the Jordan curve the image traces. -/
-theorem signedArea_ne_zero (h : IsExteriorUnivalent g b₀) {r : ℝ} (hr : 1 < r) :
+/-- For a map `g` analytic on the circle of radius `|r|` about `0` and injective there, with
+`r ≠ 0`, the signed area of the image of the circle is nonzero: its absolute value is the area
+enclosed by the Jordan curve the image traces. -/
+theorem _root_.AnalyticOnNhd.signedArea_ne_zero {g : ℂ → ℂ} {r : ℝ}
+    (hg : AnalyticOnNhd ℂ g (sphere (0 : ℂ) |r|)) (hr : r ≠ 0)
+    (hinj : Set.InjOn g (sphere (0 : ℂ) |r|)) :
     signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) ≠ 0 := by
   let γ : ℝ → ℂ := fun t => g (circleMap 0 r t)
-  obtain ⟨_, hγ_ac, hclosed⟩ :=
-    curve_facts (c := 0) (R := r)
-      (analyticOnNhd_sphere_of_one_lt h.toIsExteriorHolomorphic.differentiableOn hr)
+  obtain ⟨_, hγ_ac, hclosed⟩ := curve_facts (c := 0) (R := r) hg
   have hinj_circle : InjOn (circleMap (0 : ℂ) r) (Set.Ico 0 (2 * Real.pi)) :=
-    injOn_circleMap_of_abs_sub_le' (by linarith : r ≠ 0) (by linarith [Real.two_pi_pos])
-  have hmaps : MapsTo (circleMap (0 : ℂ) r) (Set.Ico 0 (2 * Real.pi)) {z : ℂ | 1 < ‖z‖} := by
+    injOn_circleMap_of_abs_sub_le' hr (by linarith [Real.two_pi_pos])
+  have hmaps : MapsTo (circleMap (0 : ℂ) r) (Set.Ico 0 (2 * Real.pi)) (sphere (0 : ℂ) |r|) := by
     intro t _
-    rw [Set.mem_ofPred_eq, norm_circleMap_zero, abs_of_pos (by linarith : (0 : ℝ) < r)]
-    exact hr
-  have hinj : InjOn γ (Set.Ico 0 (2 * Real.pi)) := h.injOn.comp hinj_circle hmaps
-  have hvol := hγ_ac.abs_signedArea_eq_volume_real Real.two_pi_pos hclosed hinj
+    rw [mem_sphere, dist_zero_right, norm_circleMap_zero]
+  have hinjγ : InjOn γ (Set.Ico 0 (2 * Real.pi)) := hinj.comp hinj_circle hmaps
+  have hvol := hγ_ac.abs_signedArea_eq_volume_real Real.two_pi_pos hclosed hinjγ
   have hjordan : IsJordanCurve (γ '' uIcc 0 (2 * Real.pi)) :=
-    hγ_ac.isJordanCurve_image_uIcc Real.two_pi_pos hclosed hinj
+    hγ_ac.isJordanCurve_image_uIcc Real.two_pi_pos hclosed hinjγ
   have hpos : 0 < |signedArea γ 0 (2 * Real.pi)| := by
     rw [hvol]
     exact hjordan.measureReal_filledHull_sdiff_pos
@@ -552,16 +600,23 @@ theorem signedArea_pos (h : IsExteriorUnivalent g b₀) {r : ℝ} (hr : 1 < r) :
       (Set.Ioi 1) := by
     have hpoly : ContinuousOn (fun r : ℝ => Real.pi * r ^ 2) (Set.Ioi 1) :=
       (continuous_const.mul (continuous_pow 2)).continuousOn
-    refine (hpoly.sub hh.continuousOn_exteriorAreaSeries).congr fun r hr => ?_
+    refine (hpoly.sub hh.differentiableOn.continuousOn_exteriorAreaSeries).congr fun r hr => ?_
     rw [Pi.sub_apply]
     exact hh.signedArea_eq_pi_mul_sq_sub_exteriorAreaSeries hr
   have hne : ∀ r ∈ Set.Ioi 1,
-      signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) ≠ 0 :=
-    fun r hr => h.signedArea_ne_zero hr
+      signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) ≠ 0 := by
+    intro r hr
+    have hr1 : 1 < r := Set.mem_Ioi.mp hr
+    exact AnalyticOnNhd.signedArea_ne_zero
+      (analyticOnNhd_sphere_of_one_lt hh.differentiableOn hr1) (by linarith : r ≠ 0)
+      (h.injOn.mono fun z hz => by
+        rw [mem_sphere, dist_zero_right, abs_of_pos (by linarith : (0 : ℝ) < r)] at hz
+        rw [Set.mem_ofPred_eq, hz]
+        exact hr1)
   have hlarge : ∃ r ∈ Set.Ioi 1,
       0 < signedArea (fun t : ℝ => g (circleMap 0 r t)) 0 (2 * Real.pi) := by
     have hsmall : ∀ᶠ r : ℝ in atTop, exteriorAreaSeries g r < Real.pi :=
-      hh.tendsto_exteriorAreaSeries_atTop.eventually (gt_mem_nhds Real.pi_pos)
+      hh.differentiableOn.tendsto_exteriorAreaSeries_atTop.eventually (gt_mem_nhds Real.pi_pos)
     obtain ⟨r, hrN, hr2⟩ := (hsmall.and (eventually_ge_atTop (2 : ℝ))).exists
     have hr1 : 1 < r := lt_of_lt_of_le (by norm_num) hr2
     refine ⟨r, hr1, ?_⟩
@@ -596,7 +651,7 @@ private lemma sum_range_mul_sq_circleLaurentCoeff_neg_le_one (h : IsExteriorUniv
       fun m => circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall (c := 0) (ρ := 1)
         zero_le_one hs hr (differentiableOn_compl_closedBall_one hh.differentiableOn) _
     have hpartial : ∑ m ∈ Finset.range N, exteriorAreaTerm g m s ≤ exteriorAreaSeries g s :=
-      (hh.summable_exteriorAreaTerm hs).sum_le_tsum (Finset.range N)
+      (hh.differentiableOn.summable_exteriorAreaTerm hs).sum_le_tsum (Finset.range N)
         fun m _ => exteriorAreaTerm_nonneg g m s
     have hlt := hpartial.trans_lt (h.exteriorAreaSeries_lt_pi_mul_sq hs)
     have hfact : ∑ m ∈ Finset.range N, exteriorAreaTerm g m s =

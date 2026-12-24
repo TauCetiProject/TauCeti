@@ -6,18 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Calculus.LogDeriv
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Normed.Group.Defs
-public import Mathlib.Data.Set.Operations
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import TauCeti.Analysis.Complex.Conformal.Bieberbach
+import TauCeti.Analysis.Complex.Conformal.AffineDisc
 import TauCeti.Analysis.Complex.Conformal.Moebius
-import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
@@ -27,7 +21,7 @@ import TauCeti.Analysis.Complex.BranchLogRoot
 # A coarse growth bound for univalent functions
 
 This file proves a coarse bound on `‖f'‖` on compact subdiscs of a disc `ball c R` for univalent
-holomorphic functions. For `0 < R` and `ρ < R`, every injective holomorphic `f : ball c R → ℂ`
+holomorphic functions. For `ρ < R`, every injective holomorphic `f : ball c R → ℂ`
 satisfies
 `‖f' z‖ ≤ ‖f' c‖ * exp (t * ((4 + 2 t) / (1 - t²)))` on `closedBall c ρ`, where `t = ρ / R`
 (`TauCeti.norm_deriv_le_mul_exp_of_injOn`). Integrating this derivative bound along segments gives
@@ -54,16 +48,16 @@ bounds `‖F z - F c‖`, so no normalization of `F` is needed.
 ## Main declarations
 
 * `TauCeti.norm_sq_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_mul_of_injOn`: for univalent
-  holomorphic `f` on `ball c R` (`0 < R`) and `z` in that ball,
+  holomorphic `f` on `ball c R` and `z` in that ball,
   `‖(R² - (z - c) * conj (z - c)) * logDeriv (deriv f) z - 2 * conj (z - c)‖ ≤ 4 R`; the unit
   disc is the case `c = 0`, `R = 1`.
-* `TauCeti.norm_deriv_le_mul_exp_of_injOn`: for univalent holomorphic `f` on `ball c R`, `0 < R`
-  and `ρ < R`, `‖f' z‖ ≤ ‖f' c‖ * exp (t * ((4 + 2 t) / (1 - t²)))` on `closedBall c ρ`, where
+* `TauCeti.norm_deriv_le_mul_exp_of_injOn`: for univalent holomorphic `f` on `ball c R` and
+  `ρ < R`, `‖f' z‖ ≤ ‖f' c‖ * exp (t * ((4 + 2 t) / (1 - t²)))` on `closedBall c ρ`, where
   `t = ρ / R`.
-* `TauCeti.norm_sub_le_mul_norm_deriv_of_injOn`: for univalent holomorphic `F` on `ball c R`,
-  `0 < R` and `ρ < R`, `‖F z - F c‖ ≤ ρ * exp (t * ((4 + 2 t) / (1 - t²))) * ‖deriv F c‖` on
+* `TauCeti.norm_sub_le_mul_norm_deriv_of_injOn`: for univalent holomorphic `F` on `ball c R` and
+  `ρ < R`, `‖F z - F c‖ ≤ ρ * exp (t * ((4 + 2 t) / (1 - t²))) * ‖deriv F c‖` on
   `closedBall c ρ`, where `t = ρ / R`.
-* `TauCeti.exists_norm_sub_le_mul_norm_deriv_of_injOn`: for `0 < R`, every `ρ < R` there is
+* `TauCeti.exists_norm_sub_le_mul_norm_deriv_of_injOn`: for every `ρ < R` there is
   `C(ρ) ≥ 0` such that every injective holomorphic `F` on `ball c R` satisfies
   `‖F z - F c‖ ≤ C(ρ) * ‖deriv F c‖` on `closedBall c ρ`.
 
@@ -83,25 +77,6 @@ open scoped ComplexConjugate Real Topology
 
 namespace TauCeti
 
-/-- For `z` in the unit disc, precomposition with the disc automorphism
-`w ↦ (w + z) / (1 + conj z * w)` preserves holomorphy and injectivity on the disc. -/
-private lemma differentiableOn_and_injOn_comp_moebius {f : ℂ → ℂ} {z : ℂ}
-    (hf : DifferentiableOn ℂ f (Metric.ball 0 1)) (hinj : Set.InjOn f (Metric.ball 0 1))
-    (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    DifferentiableOn ℂ (fun w : ℂ => f ((w + z) / (1 + conj z * w))) (Metric.ball 0 1) ∧
-      Set.InjOn (fun w : ℂ => f ((w + z) / (1 + conj z * w))) (Metric.ball 0 1) := by
-  have hz_norm : ‖z‖ < 1 := by simpa [mem_ball_zero_iff] using hz
-  have hna : ‖-z‖ < 1 := by simpa using hz_norm
-  let M : ℂ → ℂ := fun w => (w + z) / (1 + conj z * w)
-  have hM_diff : DifferentiableOn ℂ M (Metric.ball 0 1) := by
-    simpa [M, map_neg] using differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
-  have hM_maps : MapsTo M (Metric.ball 0 1) (Metric.ball 0 1) := by
-    simpa [M, map_neg] using mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
-  have hM_inj : Set.InjOn M (Metric.ball 0 1) := by
-    simpa [M, map_neg] using
-      (leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna).injOn
-  exact ⟨hf.comp hM_diff hM_maps, hinj.comp hM_inj hM_maps⟩
-
 /-- **Pre-Schwarzian estimate from Bieberbach's second coefficient bound on the unit disc.** For
 univalent holomorphic `F` on the unit disc and `z` in the disc,
 `‖(1 - z * conj z) * logDeriv (deriv F) z - 2 * conj z‖ ≤ 4`. -/
@@ -119,9 +94,9 @@ private lemma norm_one_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_of_injOn_unit
     simpa [K, mul_comm] using h
   -- The composite `h = F ∘ M` is univalent, with `h' 0 = F'(z) K` and `h'' 0` computed above.
   let h : ℂ → ℂ := fun w => F ((w + z) / (1 + conj z * w))
-  obtain ⟨hh_diff, hh_inj⟩ := differentiableOn_and_injOn_comp_moebius hF hinj hz
+  obtain ⟨hh_diff, hh_inj⟩ := differentiableOn_and_injOn_comp_unitDiscMoebiusFormula hF hinj hz
   have hh_deriv0 : deriv h 0 = deriv F z * K := by
-    have hder := deriv_comp_unitDiscMoebiusFormula_zero (f := F) (z := z)
+    have hder := DifferentiableAt.deriv_comp_unitDiscMoebiusFormula_zero (f := F) (z := z)
       (hF_an z hz).differentiableAt
     simpa [h, K] using hder
   have hF_deriv_ne : deriv F z ≠ 0 :=
@@ -135,8 +110,8 @@ private lemma norm_one_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_of_injOn_unit
       deriv (deriv F) z * K ^ 2 + deriv F z * (-2 * conj z * K) := by
     have hev : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ F w :=
       hF_an.differentiableOn.eventually_differentiableAt (hball.mem_nhds hz)
-    have hcomp := iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero (f := F) (z := z) hev
-      (hF_an z hz).deriv.differentiableAt
+    have hcomp := Filter.Eventually.iteratedDeriv_two_comp_unitDiscMoebiusFormula_zero
+      (f := F) (z := z) hev
     simpa [h, K] using hcomp
   have hmain : ‖deriv (deriv F) z * K ^ 2 + deriv F z * (-2 * conj z * K)‖ ≤
       4 * ‖deriv F z * K‖ := by
@@ -157,19 +132,20 @@ private lemma norm_one_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_of_injOn_unit
   simpa [K] using hfin
 
 /-- **Pre-Schwarzian estimate from Bieberbach's second coefficient bound.** For univalent
-holomorphic `f` on a disc `ball c R` with `0 < R` and `z` in that disc,
+holomorphic `f` on a disc `ball c R` and `z` in that disc,
 `‖(R ^ 2 - (z - c) * conj (z - c)) * logDeriv (deriv f) z - 2 * conj (z - c)‖ ≤ 4 * R`.
 The unit-disc case is `c = 0`, `R = 1`. -/
 theorem norm_sq_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_mul_of_injOn {f : ℂ → ℂ} {c : ℂ}
-    {R : ℝ} (hR : 0 < R) (hf : DifferentiableOn ℂ f (Metric.ball c R))
+    {R : ℝ} (hf : DifferentiableOn ℂ f (Metric.ball c R))
     (hinj : Set.InjOn f (Metric.ball c R)) :
     ∀ z ∈ Metric.ball c R,
       ‖(R ^ 2 - (z - c) * conj (z - c)) * logDeriv (deriv f) z - 2 * conj (z - c)‖ ≤ 4 * R := by
   intro z hz
-  let F : ℂ → ℂ := fun w => f (c + (R : ℂ) * w)
-  obtain ⟨hF_diff, hF_inj⟩ := comp_affine_differentiableOn_and_injOn hR hf hinj
   have hz_norm : ‖z - c‖ < R := by
     simpa [Metric.mem_ball, dist_eq_norm] using hz
+  have hR : 0 < R := lt_of_le_of_lt (norm_nonneg (z - c)) hz_norm
+  let F : ℂ → ℂ := fun w => f (c + (R : ℂ) * w)
+  obtain ⟨hF_diff, hF_inj⟩ := comp_affine_differentiableOn_and_injOn hR hf hinj
   set w : ℂ := (z - c) / (R : ℂ) with hw_def
   have hw : w ∈ Metric.ball (0 : ℂ) 1 := by
     rw [Metric.mem_ball, dist_zero_right, hw_def, norm_div, Complex.norm_real, Real.norm_eq_abs,
@@ -207,13 +183,14 @@ theorem norm_sq_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_mul_of_injOn {f : �
   simpa [Complex.ofReal_pow] using hpre'
 
 /-- Pointwise pre-Schwarzian bound in terms of the distance to the centre `c`. -/
-private lemma norm_logDeriv_deriv_le {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
+private lemma norm_logDeriv_deriv_le {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
     (hf : DifferentiableOn ℂ f (Metric.ball c R))
     (hinj : Set.InjOn f (Metric.ball c R)) {w : ℂ} (hw : w ∈ Metric.ball c R) :
     ‖logDeriv (deriv f) w‖ ≤ (4 * R + 2 * ‖w - c‖) / (R ^ 2 - ‖w - c‖ ^ 2) := by
   have hw_norm_lt : ‖w - c‖ < R := by simpa [Metric.mem_ball, dist_eq_norm] using hw
+  have hR : 0 < R := lt_of_le_of_lt (norm_nonneg (w - c)) hw_norm_lt
   have hden_pos : 0 < R ^ 2 - ‖w - c‖ ^ 2 := by nlinarith [norm_nonneg (w - c), hR]
-  have hpre := norm_sq_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_mul_of_injOn hR hf hinj w hw
+  have hpre := norm_sq_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_mul_of_injOn hf hinj w hw
   have hA : (w - c) * conj (w - c) = ((‖w - c‖ ^ 2 : ℝ) : ℂ) := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
   have hKnorm : ‖R ^ 2 - (w - c) * conj (w - c)‖ = R ^ 2 - ‖w - c‖ ^ 2 := by
@@ -243,7 +220,7 @@ private lemma norm_logDeriv_deriv_le {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR :
 /-- On a compact subdisc of radius `ρ < R`, the pre-Schwarzian derivative `logDeriv (deriv f)`
 of a univalent function is bounded by `(4 R + 2 ρ) / (R² - ρ²)`. This is the monotonicity of
 `d ↦ (4 R + 2 d) / (R² - d²)` together with the pointwise pre-Schwarzian bound. -/
-private lemma norm_logDeriv_deriv_le_of_mem_closedBall {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
+private lemma norm_logDeriv_deriv_le_of_mem_closedBall {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
     (hf : DifferentiableOn ℂ f (Metric.ball c R))
     (hinj : Set.InjOn f (Metric.ball c R))
     {ρ : ℝ} (hρR : ρ < R) :
@@ -252,11 +229,12 @@ private lemma norm_logDeriv_deriv_le_of_mem_closedBall {f : ℂ → ℂ} {c : �
   intro w hw
   have hw_le : ‖w - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hw
   have hρ0 : 0 ≤ ρ := (norm_nonneg (w - c)).trans hw_le
+  have hR : 0 < R := lt_of_le_of_lt hρ0 hρR
   have hw_lt : ‖w - c‖ < R := lt_of_le_of_lt hw_le hρR
   have hw_ball : w ∈ Metric.ball c R := by rw [Metric.mem_ball, dist_eq_norm]; exact hw_lt
   have hden_w : 0 < R ^ 2 - ‖w - c‖ ^ 2 := by nlinarith [norm_nonneg (w - c), hR]
   have hden_ρ : 0 < R ^ 2 - ρ ^ 2 := by nlinarith [hρ0, hR]
-  have hbase := norm_logDeriv_deriv_le hR hf hinj hw_ball
+  have hbase := norm_logDeriv_deriv_le hf hinj hw_ball
   refine hbase.trans ?_
   rw [div_le_div_iff₀ hden_w hden_ρ]
   have hdiff : (4 * R + 2 * ρ) * (R ^ 2 - ‖w - c‖ ^ 2) -
@@ -270,54 +248,21 @@ private lemma norm_logDeriv_deriv_le_of_mem_closedBall {f : ℂ → ℂ} {c : �
     exact mul_nonneg (sub_nonneg.mpr hw_le) hfac
   linarith
 
-/-- **Exponential comparison for a logarithmic derivative.** If `L` is a holomorphic logarithm of
-`f'` on `ball c R` and `‖L'‖ ≤ M` on `closedBall c ρ`, then
-`‖f' z‖ ≤ ‖f' c‖ * exp (ρ * M)` on `closedBall c ρ`. -/
-private lemma norm_deriv_le_mul_exp_of_logarithm {f L : ℂ → ℂ} {c : ℂ} {R ρ M : ℝ}
-    (hR : 0 < R) (hρR : ρ < R)
-    (hL : AnalyticOnNhd ℂ L (Metric.ball c R))
-    (hL_exp : EqOn (Complex.exp ∘ L) (deriv f) (Metric.ball c R))
-    (hL_deriv : ∀ w ∈ Metric.closedBall c ρ, ‖deriv L w‖ ≤ M) :
-    ∀ z ∈ Metric.closedBall c ρ,
-      ‖deriv f z‖ ≤ ‖deriv f c‖ * Real.exp (ρ * M) := by
-  intro z hz
-  have hz_le : ‖z - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hz
-  have hz_ball : z ∈ Metric.ball c R := by
-    rw [Metric.mem_ball, dist_eq_norm]
-    exact lt_of_le_of_lt hz_le hρR
-  have hL_bound : ‖L z - L c‖ ≤ M * ρ :=
-    norm_image_sub_le_of_norm_deriv_le_closedBall (g := L) (c := c) (ρ := ρ) (M := M)
-      (fun w hw => (hL w (closedBall_subset_ball hρR hw)).differentiableAt) hL_deriv z hz
-  have hLz_re : (L z).re ≤ (L c).re + ρ * M := by
-    have hsub := Complex.re_le_norm (L z - L c)
-    rw [Complex.sub_re] at hsub
-    linarith
-  -- Compare `‖f' z‖ = exp (re (L z))` with `‖f' c‖ = exp (re (L c))`.
-  have hLc_exp : Real.exp (L c).re = ‖deriv f c‖ := by
-    have hc : Complex.exp (L c) = deriv f c := by
-      simpa [Function.comp_def] using hL_exp (Metric.mem_ball_self hR)
-    rw [← hc, Complex.norm_exp]
-  have hnorm_deriv : ‖deriv f z‖ = Real.exp (L z).re := by
-    have hzexp : Complex.exp (L z) = deriv f z := by
-      simpa [Function.comp_def] using hL_exp hz_ball
-    rw [← hzexp, Complex.norm_exp]
-  rw [hnorm_deriv]
-  calc
-    Real.exp (L z).re ≤ Real.exp ((L c).re + ρ * M) := Real.exp_le_exp.mpr hLz_re
-    _ = Real.exp (L c).re * Real.exp (ρ * M) := Real.exp_add _ _
-    _ = ‖deriv f c‖ * Real.exp (ρ * M) := by rw [hLc_exp]
-
 /-- **Derivative growth on a compact subdisc.** If `f` is injective and holomorphic on `ball c R`
-with `0 < R` and `ρ < R`, then
+and `ρ < R`, then
 `‖f' z‖ ≤ ‖f' c‖ * exp (t * ((4 + 2 t) / (1 - t²)))` for every `z ∈ closedBall c ρ`, where
 `t = ρ / R`. The unit-disc case is `c = 0`, `R = 1`. -/
-theorem norm_deriv_le_mul_exp_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
+theorem norm_deriv_le_mul_exp_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
     (hf : DifferentiableOn ℂ f (Metric.ball c R))
     (hinj : Set.InjOn f (Metric.ball c R))
     {ρ : ℝ} (hρR : ρ < R) :
     ∀ z ∈ Metric.closedBall c ρ,
       ‖deriv f z‖ ≤ ‖deriv f c‖ *
         Real.exp ((ρ / R) * ((4 + 2 * (ρ / R)) / (1 - (ρ / R) ^ 2))) := by
+  intro z hz
+  have hz_le : ‖z - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hz
+  have hρ0 : 0 ≤ ρ := (norm_nonneg (z - c)).trans hz_le
+  have hR : 0 < R := lt_of_le_of_lt hρ0 hρR
   have hcball : c ∈ Metric.ball c R := Metric.mem_ball_self hR
   have hf_an : AnalyticOnNhd ℂ f (Metric.ball c R) := hf.analyticOnNhd isOpen_ball
   have hderiv_ne : ∀ w ∈ Metric.ball c R, deriv f w ≠ 0 := fun w hw =>
@@ -325,7 +270,7 @@ theorem norm_deriv_le_mul_exp_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR
   -- A holomorphic logarithm `L` of `f'` on `ball c R`, with `L c = log (f' c)`.
   obtain ⟨L, hL_an, -, hL_exp⟩ :=
     hf_an.deriv.exists_eqOn_exp_comp_ball hderiv_ne (Complex.exp_log (hderiv_ne c hcball))
-  have hpoint := norm_logDeriv_deriv_le_of_mem_closedBall hR hf hinj hρR
+  have hpoint := norm_logDeriv_deriv_le_of_mem_closedBall hf hinj hρR
   have hL_deriv_bound : ∀ w ∈ Metric.closedBall c ρ,
       ‖deriv L w‖ ≤ (4 * R + 2 * ρ) / (R ^ 2 - ρ ^ 2) := by
     intro w hw
@@ -334,12 +279,8 @@ theorem norm_deriv_le_mul_exp_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR
       rw [Metric.mem_ball, dist_eq_norm]
       exact lt_of_le_of_lt hw_le hρR
     rw [deriv_eq_logDeriv_of_eqOn_exp_comp isOpen_ball hL_an.differentiableOn hL_exp hw_ball]
-    rw [logDeriv_apply]
     exact hpoint w hw
-  have hbound := norm_deriv_le_mul_exp_of_logarithm hR hρR hL_an hL_exp hL_deriv_bound
-  intro z hz
-  have hz_le : ‖z - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hz
-  have hρ0 : 0 ≤ ρ := (norm_nonneg (z - c)).trans hz_le
+  have hbound := norm_le_mul_exp_of_eqOn_exp_comp hρR hL_an hL_exp hL_deriv_bound
   have hden : R ^ 2 - ρ ^ 2 ≠ 0 := by
     have hpos : 0 < R ^ 2 - ρ ^ 2 := by nlinarith [hρ0, hR, hρR]
     exact hpos.ne'
@@ -348,19 +289,19 @@ theorem norm_deriv_le_mul_exp_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR
     field_simp [hR.ne', hden]
   simpa [hM] using hbound z hz
 
-/-- **Coarse growth bound for univalent functions on a disc, with explicit constant.** For `0 < R`
-and `ρ < R`, every injective holomorphic `F : ball c R → ℂ` satisfies
+/-- **Coarse growth bound for univalent functions on a disc, with explicit constant.** For `ρ < R`,
+every injective holomorphic `F : ball c R → ℂ` satisfies
 `‖F z - F c‖ ≤ ρ * exp (t * ((4 + 2 t) / (1 - t²))) * ‖deriv F c‖` for all
 `z ∈ closedBall c ρ`, where `t = ρ / R`. This is a growth estimate and is translation-invariant:
 no normalization `F c = 0` is required. The unit-disc case is `c = 0`, `R = 1`. -/
-theorem norm_sub_le_mul_norm_deriv_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
+theorem norm_sub_le_mul_norm_deriv_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
     (hf : DifferentiableOn ℂ f (Metric.ball c R))
     (hinj : Set.InjOn f (Metric.ball c R))
     {ρ : ℝ} (hρR : ρ < R) {z : ℂ} (hz : z ∈ Metric.closedBall c ρ) :
     ‖f z - f c‖ ≤
       ρ * Real.exp ((ρ / R) * ((4 + 2 * (ρ / R)) / (1 - (ρ / R) ^ 2))) * ‖deriv f c‖ := by
   have hf_an : AnalyticOnNhd ℂ f (Metric.ball c R) := hf.analyticOnNhd isOpen_ball
-  have hbound := norm_deriv_le_mul_exp_of_injOn hR hf hinj hρR
+  have hbound := norm_deriv_le_mul_exp_of_injOn hf hinj hρR
   have hconv := norm_image_sub_le_of_norm_deriv_le_closedBall (g := f) (c := c) (ρ := ρ)
     (M := ‖deriv f c‖ * Real.exp ((ρ / R) * ((4 + 2 * (ρ / R)) / (1 - (ρ / R) ^ 2))))
     (fun w hw => (hf_an w (closedBall_subset_ball hρR hw)).differentiableAt) hbound z hz
@@ -371,12 +312,12 @@ theorem norm_sub_le_mul_norm_deriv_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ
     _ = ρ * Real.exp ((ρ / R) * ((4 + 2 * (ρ / R)) / (1 - (ρ / R) ^ 2))) * ‖deriv f c‖ := by
       ring
 
-/-- **Coarse growth bound for univalent functions on a disc.** For `0 < R` and every `ρ < R`
+/-- **Coarse growth bound for univalent functions on a disc.** For every `ρ < R`
 there is `C(ρ) ≥ 0` such that every injective holomorphic `F` on `ball c R` satisfies
 `‖F z - F c‖ ≤ C(ρ) ‖deriv F c‖` for all `z ∈ closedBall c ρ`. This is a growth estimate and is
 translation-invariant: no normalization `F c = 0` is required. The unit-disc case is `c = 0`,
 `R = 1`. -/
-theorem exists_norm_sub_le_mul_norm_deriv_of_injOn {c : ℂ} {R : ℝ} (hR : 0 < R) :
+theorem exists_norm_sub_le_mul_norm_deriv_of_injOn {c : ℂ} {R : ℝ} :
     ∀ ρ : ℝ, ρ < R → ∃ C : ℝ, 0 ≤ C ∧
       ∀ f : ℂ → ℂ, DifferentiableOn ℂ f (Metric.ball c R) →
         Set.InjOn f (Metric.ball c R) →
@@ -385,7 +326,7 @@ theorem exists_norm_sub_le_mul_norm_deriv_of_injOn {c : ℂ} {R : ℝ} (hR : 0 <
   by_cases hρ0 : 0 ≤ ρ
   · refine ⟨ρ * Real.exp ((ρ / R) * ((4 + 2 * (ρ / R)) / (1 - (ρ / R) ^ 2))),
       mul_nonneg hρ0 (Real.exp_pos _).le, fun f hf hinj z hz => ?_⟩
-    exact norm_sub_le_mul_norm_deriv_of_injOn hR hf hinj hρR hz
+    exact norm_sub_le_mul_norm_deriv_of_injOn hf hinj hρR hz
   · refine ⟨0, le_rfl, fun f _ _ z hz => ?_⟩
     exfalso
     have hz' : ‖z - c‖ ≤ ρ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hz
