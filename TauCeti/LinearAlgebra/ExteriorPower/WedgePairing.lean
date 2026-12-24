@@ -60,7 +60,7 @@ theorem wedge_ιMulti (u : Fin k → M) (v : Fin l → M) :
   simp only [coe_wedge, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_mul_ιMulti]
 
 /-- The wedge product of two vectors, viewed in degree one, is their exterior product. -/
-@[simp]
+@[simp 1100]
 theorem wedge_oneEquiv_symm_oneEquiv_symm (x y : M) :
     wedge R M 1 1 ((oneEquiv R M).symm x) ((oneEquiv R M).symm y) = ιMulti R 2 ![x, y] := by
   rw [oneEquiv_symm_apply, oneEquiv_symm_apply, wedge_ιMulti]
