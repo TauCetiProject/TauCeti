@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
+public import TauCeti.Combinatorics.Tree.Cutset
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 import Mathlib.Data.Fin.Tuple.Take
 
@@ -30,11 +30,14 @@ tree.
 
 * `TauCeti.isAddress_spinalDegrees_spineAddress_iff`: the spine vertex at depth `n` is reached from
   the root exactly when each of the first `n` steps `(k, j)` satisfies `1 ≤ j ≤ k`.
-* `TauCeti.truncate_prune_spinalDegrees_eq_and_spineAddress_eq_iff`: for a vertex `v` of depth `h`
-  of a finite tree `t`, the event that the tree of `spinalDegrees s f` has truncation `t` at height
-  `h` and that its spine passes through `v` is a cylinder: it prescribes the first `h` spine steps,
-  and the values of `f` at the vertices of `t` of depth less than `h` that are not ancestors
-  of `v`.
+* `TauCeti.forall_spinalDegrees_eq_and_spineAddress_eq_iff`: let `S` be a finite set of addresses
+  that contains the proper prefixes of `v` and no address extending `v`. The event that
+  `spinalDegrees s f` has prescribed values on `S` and that the spine passes through `v` is a
+  cylinder: it prescribes the first `v.length` spine steps, and the values of `f` at the members of
+  `S` that are not prefixes of `v`.
+* `TauCeti.LocallyFiniteTree.foldl_child_prune_spinalDegrees`: at an address off the spine that is
+  reached from the root, the subtree of the tree of `spinalDegrees s f` is the tree of the values of
+  `f` below this address.
 * `TauCeti.measurable_spineAddress` and `TauCeti.measurable_spinalDegrees`: `spineAddress s n`
   depends measurably on `s`, and `spinalDegrees s f` on `(s, f)`.
 
@@ -134,33 +137,61 @@ theorem isAddress_spinalDegrees_spineAddress_iff :
     rw [spineAddress_succ, isAddress_append_singleton, ih, spinalDegrees_spineAddress,
       Nat.forall_lt_succ_right]
 
-open LocallyFiniteTree in
-/-- Let `v` be a vertex of depth `h` of the finite plane tree `t`. The tree of `spinalDegrees s f`
-has truncation `t` at height `h` and its spine passes through `v` exactly when `t` has height at
-most `h`, each of the first `h` spine steps gives the degree in `t` of the corresponding ancestor
-of `v` and the next letter of `v`, and `f` gives the degrees of `t` at its vertices of depth less
-than `h` that are not ancestors of `v`. -/
-theorem truncate_prune_spinalDegrees_eq_and_spineAddress_eq_iff {h : ℕ} {t : PlaneTree Unit}
-    {v : List ℕ} (hv : v ∈ t.vertices) (hvh : v.length = h) :
-    (prune (spinalDegrees s f)).truncate h = t ∧ spineAddress s h = v ↔
-      t.height ≤ h ∧ (∀ i < h, s i = (t.degreeAt (v.take i), v.getD i 0)) ∧
-        ∀ u ∈ t.vertices, u.length < h → u ≠ v.take u.length → f u = t.degreeAt u := by
-  rw [truncate_prune_eq_iff]
+/-- Let `S` be a set of addresses that contains the proper prefixes of `v` and no address extending
+`v`. The degree function `spinalDegrees s f` agrees with `d` on `S` and the spine passes through `v`
+exactly when each of the first `v.length` spine steps gives the value of `d` at the corresponding
+prefix of `v` and the next letter of `v`, and `f` agrees with `d` at the members of `S` that are not
+prefixes of `v`. For finite `S` this event is therefore a cylinder. -/
+theorem forall_spinalDegrees_eq_and_spineAddress_eq_iff {S : Set (List ℕ)} {d : List ℕ → ℕ}
+    {v : List ℕ} (hv : ∀ i < v.length, v.take i ∈ S) (hS : ∀ u ∈ S, ¬v <+: u) :
+    (∀ u ∈ S, spinalDegrees s f u = d u) ∧ spineAddress s v.length = v ↔
+      (∀ i < v.length, s i = (d (v.take i), v.getD i 0)) ∧ ∀ u ∈ S, ¬u <+: v → f u = d u := by
+  -- if the spine passes through `v`, its members in `S` are the prefixes of `v` in `S`
+  have hspine (h : spineAddress s v.length = v) {u : List ℕ} (hu : u ∈ S) :
+      u = spineAddress s u.length ↔ u <+: v := by
+    rcases le_or_gt u.length v.length with hlen | hlen
+    · rw [List.prefix_iff_eq_take, ← h, take_spineAddress s (by simpa using hlen)]
+    · refine iff_of_false (fun hus ↦ hS u hu ?_) fun huv ↦ hlen.not_ge huv.length_le
+      rw [← h, hus, ← take_spineAddress s hlen.le]
+      exact List.take_prefix _ _
   constructor
-  · rintro ⟨⟨ht, hd⟩, rfl⟩
-    refine ⟨ht, fun i hi ↦ Prod.ext ?_ ((spineAddress_eq_iff.1 rfl).2 i hi), fun u hu hlen hne ↦ ?_⟩
-    · have := hd _ (PlaneTree.take_mem_vertices hv i) (by simpa [take_spineAddress s hi.le])
-      simpa [take_spineAddress s hi.le] using this
-    · rw [take_spineAddress s hlen.le] at hne
-      rw [← hd u hu hlen, spinalDegrees_of_ne hne]
-  · rintro ⟨ht, hs, hf⟩
-    have hsv : spineAddress s h = v := spineAddress_eq_iff.2 ⟨hvh, fun i hi ↦ by rw [hs i hi]⟩
-    refine ⟨⟨ht, fun u hu hlen ↦ ?_⟩, hsv⟩
-    have htake : v.take u.length = spineAddress s u.length := by
-      rw [← hsv, take_spineAddress s hlen.le]
-    by_cases hne : u = spineAddress s u.length
-    · rw [spinalDegrees_apply, ite_eq_left hne, hs _ hlen, htake, ← hne]
-    · rw [spinalDegrees_of_ne hne, hf u hu hlen (htake ▸ hne)]
+  · rintro ⟨hd, h⟩
+    refine ⟨fun i hi ↦ Prod.ext ?_ ((spineAddress_eq_iff.1 h).2 i hi), fun u hu huv ↦ ?_⟩
+    · rw [← hd _ (hv i hi), ← h, take_spineAddress s (by simpa using hi.le),
+        spinalDegrees_spineAddress]
+    · rw [← hd u hu, spinalDegrees_of_ne (mt (hspine h hu).1 huv)]
+  · rintro ⟨hs, hf⟩
+    have h : spineAddress s v.length = v := spineAddress_eq_iff.2 ⟨rfl, fun i hi ↦ by rw [hs i hi]⟩
+    refine ⟨fun u hu ↦ ?_, h⟩
+    by_cases huv : u <+: v
+    · have hlen : u.length < v.length := huv.length_le.lt_of_ne fun hl ↦
+        hS u hu (huv.eq_of_length hl ▸ List.prefix_rfl)
+      rw [spinalDegrees_apply, ite_eq_left ((hspine h hu).2 huv), hs _ hlen,
+        ← List.prefix_iff_eq_take.1 huv]
+    · rw [spinalDegrees_of_ne (mt (hspine h hu).1 huv), hf u hu huv]
+
+namespace LocallyFiniteTree
+
+/-- The spine is a ray of a tree exactly when all its terms are vertices of the tree. -/
+theorem isRay_spineAddress_iff {T : LocallyFiniteTree} :
+    T.IsRay (spineAddress s) ↔ ∀ n, T.IsVertex (spineAddress s n) :=
+  ⟨fun h ↦ h.isVertex, fun h ↦ isRay_iff.2
+    ⟨spineAddress_zero s, fun n ↦ ⟨h (n + 1), _, spineAddress_succ s n⟩⟩⟩
+
+/-- Off the spine, the subtree of the tree of `spinalDegrees s f` at an address `u` that is reached
+from the root is the tree of the values of `f` below `u`. -/
+theorem foldl_child_prune_spinalDegrees {u : List ℕ} (hu : IsAddress (spinalDegrees s f) u)
+    (hus : u ≠ spineAddress s u.length) :
+    u.foldl child (prune (spinalDegrees s f)) = prune fun v ↦ f (u ++ v) := by
+  rw [foldl_child_prune hu]
+  congr 1
+  funext v
+  refine spinalDegrees_of_ne fun h ↦ hus ?_
+  -- the prefix of length `u.length` of a spine vertex is a spine vertex
+  simpa [take_spineAddress s (Nat.le_add_right u.length v.length)]
+    using congrArg (List.take u.length) h
+
+end LocallyFiniteTree
 
 /-! ### Measurability -/
 
