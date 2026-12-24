@@ -77,7 +77,7 @@ private theorem gapInterpolate_remainder_le {d : E} {c : ℝ} {l r : ℝ}
 
 /-- At a two-sided accumulation point of the data in the closed set, interpolation
 preserves the derivative. Only differentiability relative to the data is required. -/
-theorem _root_.HasDerivWithinAt.gapInterpolate {d : E} (hf : HasDerivWithinAt f d s x)
+theorem _root_.HasDerivWithinAt.hasDerivAt_gapInterpolate {d : E} (hf : HasDerivWithinAt f d s x)
     (hs : IsClosed s) (hl : (𝓝[s ∩ Iio x] x).NeBot) (hr : (𝓝[s ∩ Ioi x] x).NeBot) :
     HasDerivAt (s.gapInterpolate f) d x := by
   have hx : x ∈ s := hs.closure_subset (closure_mono inter_subset_left
@@ -108,7 +108,7 @@ theorem _root_.IsClosed.exists_countable_differentiableAt_gapInterpolate
     (countable_setOfPred_isolated_right_within (s := s)), ?_⟩
   rintro x ⟨hx, hgood⟩
   by_cases h : x ∈ s
-  · have H := (hd x hx h).gapInterpolate hs ⟨fun e ↦ hgood (.inl ⟨h, e⟩)⟩
+  · have H := (hd x hx h).hasDerivAt_gapInterpolate hs ⟨fun e ↦ hgood (.inl ⟨h, e⟩)⟩
       ⟨fun e ↦ hgood (.inr ⟨h, e⟩)⟩
     exact ⟨H.differentiableAt, fun _ ↦ H.deriv⟩
   obtain ⟨l, hl, r, hr, _, _, hxr, hgap⟩ := hs.exists_gap_of_mem_Icc ha hb (Ioo_subset_Icc_self hx)
