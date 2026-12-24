@@ -175,9 +175,8 @@ theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le_ceil (hmean : ν.o
       rw [prefixSum_congr fun i hi ↦ by rw [hx i (hi.trans_le hj)]]
   have hevent : {x : Fin n → ℕ | ∑ i, ((x i : ℤ) - 1) = -1} = {x | ∑ i, x i + 1 = n} := by
     ext x
-    simp only [Set.mem_ofPred_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul, mul_one, ← Nat.cast_sum]
-    omega
+    simpa [List.lukasiewiczPath_ofFn, List.sum_ofFn, ← prefixSum_def, prefixSum_of_le le_rfl] using
+      List.lukasiewiczPath_length_eq_neg_iff (w := List.ofFn x) (r := 1)
   have hratio (w : ℝ) := gaussianPDFReal_toNNReal_mul_div hvar (1 - (a : ℝ)) 1 (w / √(n : ℝ)) 0 0 0
   simp only [one_mul, zero_div, Real.toNNReal_one, div_div, mul_comm √(n : ℝ)] at hratio
   have h := hn _ .of_discrete hF hdep

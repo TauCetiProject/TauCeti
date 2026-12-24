@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.ODE.ExpQuadratic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # The characteristic function of the real Gaussian law
@@ -171,13 +172,12 @@ theorem tendstoUniformly_gaussianPDFReal {m₀ : ℝ} {v₀ : ℝ≥0} (hv₀ : 
         fun_prop
       simpa using ((h.sub (continuous_const (y := charFun (gaussianReal m₀ v₀) t))).norm).tendsto
         (m₀, v₀)
-  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
   have hlim' := hlim.const_mul (2 * π)⁻¹
   rw [mul_zero] at hlim'
-  filter_upwards [hlim'.eventually_lt_const hε, hev] with p hp hv x
-  rw [dist_comm, Real.dist_eq, ← charFunDensity_gaussianReal p.1]
-  exact (abs_charFunDensity_sub_gaussianPDFReal_le (integrable_charFun_gaussianReal _ hv.ne_bot)
-    hv₀ x).trans_lt hp
+  refine tendstoUniformly_of_eventually_norm_sub_le hlim' (hev.mono fun p hp x ↦ ?_)
+  rw [Real.norm_eq_abs, ← charFunDensity_gaussianReal p.1]
+  exact abs_charFunDensity_sub_gaussianPDFReal_le (integrable_charFun_gaussianReal _ hp.ne_bot)
+    hv₀ x
 
 /-- If the characteristic function `φ` of a probability measure `μ` on `ℝ` with a second moment
 satisfies `φ'' φ - φ' ^ 2 = c φ ^ 2` wherever `φ ≠ 0`, then `μ` is the normal law with the mean
