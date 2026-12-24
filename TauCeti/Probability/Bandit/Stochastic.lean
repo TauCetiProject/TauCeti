@@ -258,6 +258,20 @@ theorem _root_.MeasureTheory.Measure.integral_pullCount [MeasurableSpace ι]
         rw [range_eq_Ico]
         exact sum_congr rfl fun t ht ↦ by rw [hS t ht]
 
+/-- Under a probability measure `μ` on trajectories with finitely many arms, the expected pull
+counts of all arms before round `n` add up to `n`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.sum_integral_pullCount [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] (μ : Measure (ℕ → ι × ℝ)) [IsProbabilityMeasure μ] (n : ℕ) :
+    ∑ a, ∫ ω, (pullCount a n ω : ℝ) ∂μ = n := by
+  simp_rw [Measure.integral_pullCount]
+  rw [sum_comm]
+  calc ∑ t ∈ range n, ∑ a, μ.real ((fun ω ↦ (ω t).1) ⁻¹' {a})
+      = ∑ _t ∈ range n, (1 : ℝ) :=
+        sum_congr rfl fun t _ ↦ sum_measureReal_preimage_singleton_eq_one fun a ↦
+          (measurableSet_singleton a).preimage (measurable_fst.comp (measurable_pi_apply t))
+    _ = n := by simp
+
 end Count
 
 /-! ### Regret -/
