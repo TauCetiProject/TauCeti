@@ -57,11 +57,14 @@ integrable modules behind Lusztig's braid operators on them.
   vectors for the rank-one subalgebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
   decomposition for `Fᵢ` into one for `fᵢ` and back.
-* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`: if `λ` is a weight, then so
-  is `sᵢλ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.bijOn_quantumDividedPower_f_smul`: if
-  `p = ⟨λ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_λ` bijectively onto `M_(sᵢλ)`. The two halves, for one
-  vector, are `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_ne_zero` and
+* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`: for generic `qᵢ`, if `M_λ`
+  contains a nonzero vector on which `Eᵢ` and `Fᵢ` act nilpotently, then `sᵢλ` is a weight.
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_reflection_ne_bot` is the version
+  for integrable modules.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.bijOn_quantumDividedPower_f_smul`: for
+  generic `qᵢ` and `M` integrable, if `p = ⟨λ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_λ` bijectively onto
+  `M_(sᵢλ)`. The two halves, for one vector on which `Eᵢ` and `Fᵢ` act nilpotently, are
+  `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_ne_zero` and
   `TauCeti.QuantizedEnvelopingAlgebra.exists_quantumDividedPower_f_smul_eq`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f`,
   `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF` and their
