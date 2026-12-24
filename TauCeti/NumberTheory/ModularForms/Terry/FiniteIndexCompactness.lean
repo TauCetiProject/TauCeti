@@ -7,6 +7,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 public import Mathlib.NumberTheory.ModularForms.Cusps
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.WeightTwoDifferential
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Horodisc
@@ -53,13 +54,7 @@ theorem laurentQExpansion_pairedScalar_coeff_zero_eq_finiteCoefficientPairing
     (hcoeffG : ∀ i n, (UpperHalfPlane.laurentQExpansion width (fun z ↦ G z i)).coeff n = b n i) :
     (UpperHalfPlane.laurentQExpansion width (fun y ↦ F y ⬝ᵥ G y)).coeff 0 =
       finiteCoefficientPairing p q a b := by
-  have hpair : (fun y ↦ F y ⬝ᵥ G y) = ∑ i, (fun z ↦ F z i) * (fun z ↦ G z i) := by
-    funext z
-    simp only [dotProduct, Finset.sum_apply, Pi.mul_apply]
-  rw [hpair]
-  rw [UpperHalfPlane.laurentQExpansion_sum
-    (fun i _ ↦ UpperHalfPlane.meromorphicAt_cuspFunction_mul (hF i) (hG i))]
-  simp_rw [UpperHalfPlane.laurentQExpansion_mul (hF _) (hG _)]
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_dotProduct width F G hF hG]
   exact laurentSeries_coeff_zero_sum_mul_eq_finiteCoefficientPairing p q _ _ a b
     hcoeffF hcoeffG ha hb
 /-- The residue of `H(q) dq/q` is coeff₀ of `H`, including when `H` has a pole. -/
@@ -339,7 +334,7 @@ theorem actualPairedScalarChartCoefficient_analyticAt_ofQuotient
     rw [hq, UpperHalfPlane.discCoordinate_self, zero_pow Nat.card_pos.ne']
   rw [hcenter]
   exact AnalyticAt.congr hhanalytic (hcoeff h hhanalytic hpull).symm
-/-- The pointwise differential glued from compatible chart coefficients is holomorphic at an
+/-- Given compatible chart coefficients, the associated differential is holomorphic at an
 actual quotient point once its preferred-chart germ is identified with the cyclic descent of the
 paired scalar.  The descended analytic germ is produced here from the original vector-valued
 transformation laws; it is not an additional analyticity hypothesis.
@@ -403,8 +398,8 @@ private theorem cuspChart_facts {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ
     Subgroup.CompactifiedQuotient.ofCusp_mem_cuspChart_source D le_rfl,
     Subgroup.CompactifiedQuotient.cuspChart_ofCusp D le_rfl⟩
 
-/-- In a normalized cusp chart, the pointwise differential constructed from compatible chart
-coefficients has the actual ungauged paired scalar as its analytic Laurent factor.  The opposite
+/-- For a supplied compatible chart system with the stated cusp identity, the coefficient has
+the actual ungauged paired scalar as its analytic Laurent factor. The opposite
 matrix exponentials are cancelled here, before the residue calculation. -/
 theorem actualPairedScalarPointwiseOneForm_cuspCoeff
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
@@ -440,8 +435,9 @@ theorem actualPairedScalarPointwiseOneForm_cuspCoeff
   filter_upwards [hactual,
     nhdsWithin_le_nhds (e.open_target.mem_nhds htarget)] with q hq hqtarget
   rw [OneForm.coeff_ofChartCoefficients f htrans he hqtarget, hq]
-/-- Finite principal parts of the actual ungauged pairing make the constructed pointwise
-differential meromorphic at the selected cusp. -/
+/-- For a supplied compatible chart system with the stated cusp identity, finite principal
+parts make
+the associated differential meromorphic at the selected cusp. -/
 theorem actualPairedScalarPointwiseOneForm_meromorphicAt_ofCusp
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
     {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -492,7 +488,8 @@ theorem actualPairedScalarPointwiseOneForm_meromorphicAt_ofCusp
       ((D.width : ℂ) / (2 * π * I)) (fun q ↦ localF q ⬝ᵥ localG q)
       ((OneForm.ofChartCoefficients f).coeff e) hcoeff
   exact hmer.congr hevent.symm
-/-- The residue of the constructed pointwise paired differential is the normalized effective
+/-- Given a compatible chart system with the stated cusp identity, the residue is the
+normalized effective
 width times the zero-th Laurent coefficient.  No strict-width factor occurs. -/
 theorem actualPairedScalarPointwiseOneForm_residue_ofCusp_eq_laurentCoeff_zero
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
@@ -564,8 +561,8 @@ theorem actualPairedScalarPointwiseOneForm_residue_ofCusp_eq_laurentCoeff_zero
     D.width (fun τ i ↦ localF (Function.Periodic.qParam D.width τ) i)
       (fun τ i ↦ localG (Function.Periodic.qParam D.width τ) i)
       lowerF lowerG coeffF coeffG hmerF hmerG ha hb hcoeffF hcoeffG
-/-- The native residue theorem applied to the actual opposite-gauge cusp expansions.  The cusp
-coefficient of the pointwise differential is derived from the two matrix gauges at every cusp,
+/-- The native residue theorem for a compatible chart system with the stated cusp identities.
+The two matrix gauges cancel before the cusp residue calculation,
 so the resulting relation uses the effective widths and the ungauged paired Laurent constants. -/
 theorem sum_actualPairedScalarScaledDifferential_laurentCoeff_zero
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
@@ -644,20 +641,43 @@ theorem sum_actualPairedScalarScaledDifferential_laurentCoeff_zero
       (UpperHalfPlane.ofComplex z) ^ (-k)) •
         F (D.scaling⁻¹ • UpperHalfPlane.ofComplex z)
   else 0
-/-- The complete finite-index endpoint derives interior holomorphy and all cusp residues. -/
-theorem actualPairedScalar_allCuspObstruction_eq_zero_of_gauges
+open _root_.Subgroup.CompactifiedQuotient in
+private theorem weightTwoCuspCoeff_dotProduct {Γ : Subgroup PSL(2, ℝ)}
+    {ι : Type*} [Fintype ι] (D : Γ.CuspDatum) (k : ℤ) (F G : ℍ → ι → ℂ) :
+    weightTwoCuspCoeff (fun τ ↦ F τ ⬝ᵥ G τ) D =ᶠ[𝓝[≠] 0]
+      fun q ↦ (D.width : ℂ) / (2 * π * I) *
+        Function.Periodic.cuspFunction D.width
+          (fun z ↦ actualCuspPullback D k F z ⬝ᵥ actualCuspPullback D (2 - k) G z) q / q := by
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq₀ hq
+  have hq₀' : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq₀
+  have hy := Function.Periodic.im_invQParam_pos_of_norm_lt_one D.width_pos
+    (by simpa [Metric.mem_ball, dist_zero_right] using hq) hq₀'
+  let z := UpperHalfPlane.ofComplex (Function.Periodic.invQParam D.width q)
+  let a := Quotient.out D.scaling
+  let d := denom (Matrix.SpecialLinearGroup.mapGL ℝ a⁻¹) z
+  have hscaling : (a : PSL(2, ℝ)) = D.scaling := Quotient.out_eq _
+  have hderiv : Matrix.ProjectiveSpecialLinearGroup.smulDeriv D.scaling⁻¹ z = (d ^ 2)⁻¹ := by
+    rw [← hscaling]
+    exact Matrix.SpecialLinearGroup.smulDeriv_coe a⁻¹ z
+  have hpow : d ^ (-(2 - k)) * d ^ (-k) = (d ^ 2)⁻¹ := by
+    have hd : d ≠ 0 := denom_ne_zero _ _
+    rw [← zpow_add₀ hd, show -(2 - k) + -k = -2 by omega, _root_.zpow_neg, zpow_ofNat]
+  rw [Function.Periodic.cuspFunction_eq_of_ne_zero _ _ hq₀']
+  simp only [actualCuspPullback, ite_eq_left hy, weightTwoCuspCoeff,
+    smul_dotProduct, dotProduct_smul, smul_eq_mul, ← mul_assoc]
+  change _ * _ * Matrix.ProjectiveSpecialLinearGroup.smulDeriv D.scaling⁻¹ z / q =
+    _ * d ^ (-(2 - k)) * d ^ (-k) * _ / q
+  rw [hderiv, mul_assoc _ (d ^ (-(2 - k))) (d ^ (-k)), hpow]
+  ring
+
+open _root_.Subgroup.CompactifiedQuotient in
+/-- Actual modular data with opposite cusp gauges determine a global meromorphic differential.
+Its native chart coefficients satisfy the transition law, and the full paired Laurent expansion
+in each cusp is the sum of the products of the two ungauged component expansions. -/
+theorem exists_actualPairedScalarDifferential_of_gauges
     (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
     {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (f : OpenPartialHomeomorph
-      (H.map sl2zToPSL2R).CompactifiedQuotient ℂ → ℂ → ℂ)
-    (htrans : ∀ (e e' : OpenPartialHomeomorph
-      (H.map sl2zToPSL2R).CompactifiedQuotient ℂ),
-      e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1
-        (H.map sl2zToPSL2R).CompactifiedQuotient →
-      e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1
-        (H.map sl2zToPSL2R).CompactifiedQuotient →
-      ∀ y, y ∈ e.source → y ∈ e'.source →
-        f e' (e' y) = f e (e y) * deriv (e ∘ e'.symm) (e' y))
     (globalF globalG : ℍ → ι → ℂ) (ρ : H → Matrix ι ι ℂ)
     (hρ : ∀ γ, IsUnit (ρ γ).det) (k : ℤ)
     (hFtransform : ∀ (γ : H) (τ : ℍ), globalF (γ • τ) =
@@ -668,17 +688,101 @@ theorem actualPairedScalar_allCuspObstruction_eq_zero_of_gauges
         (Matrix.mulVec (Matrix.transpose ((ρ γ)⁻¹)) (globalG τ)))
     (hglobalF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ globalF τ i))
     (hglobalG : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ globalG τ i))
-    (hquotient : ∀ q : MulAction.orbitRel.Quotient (H.map sl2zToPSL2R) ℍ,
-      ∀ h : ℂ → ℂ, AnalyticAt ℂ h 0 →
-        (∀ᶠ u in 𝓝[≠] 0,
-          h (u ^ Nat.card (stabilizer (H.map sl2zToPSL2R) q.out)) *
-              (Nat.card (stabilizer (H.map sl2zToPSL2R) q.out) : ℂ) *
-              u ^ (Nat.card (stabilizer (H.map sl2zToPSL2R) q.out) - 1) =
-            (fun y ↦ globalF y ⬝ᵥ globalG y) (UpperHalfPlane.ofComplex
-              (((q.out : ℂ) - conj (q.out : ℂ) * u) / (1 - u))) *
-              deriv (fun w : ℂ ↦
-                ((q.out : ℂ) - conj (q.out : ℂ) * w) / (1 - w)) u) →
-        f (chartAt ℂ (.ofQuotient q)) =ᶠ[𝓝 0] h)
+    (D : ∀ c : (H.map sl2zToPSL2R).CuspOrbit,
+      {D : (H.map sl2zToPSL2R).CuspDatum // D.cuspOrbit = c})
+    (A : (H.map sl2zToPSL2R).CuspOrbit → Matrix ι ι ℂ)
+    (localF localG : (H.map sl2zToPSL2R).CuspOrbit → ℂ → ι → ℂ)
+    (hF : ∀ c, ∀ᶠ z in Filter.comap Complex.im atTop,
+      actualCuspPullback (D c).val k globalF z = exp
+        ((2 * π * I * z / ((D c).val.width : ℂ)) • A c) *ᵥ
+          localF c (Function.Periodic.qParam (D c).val.width z))
+    (hG : ∀ c, ∀ᶠ z in Filter.comap Complex.im atTop,
+      actualCuspPullback (D c).val (2 - k) globalG z = exp
+        (-((2 * π * I * z / ((D c).val.width : ℂ)) • A c)ᵀ) *ᵥ
+          localG c (Function.Periodic.qParam (D c).val.width z))
+    (hmerF : ∀ c i, _root_.MeromorphicAt
+      (UpperHalfPlane.cuspFunction (D c).val.width fun z : ℍ ↦
+        localF c (Function.Periodic.qParam (D c).val.width z) i) 0)
+    (hmerG : ∀ c i, _root_.MeromorphicAt
+      (UpperHalfPlane.cuspFunction (D c).val.width fun z : ℍ ↦
+        localG c (Function.Periodic.qParam (D c).val.width z) i) 0) :
+    let Γ := H.map sl2zToPSL2R
+    ∃ ω : OneForm Γ.CompactifiedQuotient,
+      (∀ x, ω.MeromorphicAt x) ∧
+      (∀ q : MulAction.orbitRel.Quotient Γ ℍ, ω.HolomorphicAt (.ofQuotient q)) ∧
+      pullbackCoeff ω = (fun τ ↦ globalF τ ⬝ᵥ globalG τ) ∧
+      (∀ e e' : OpenPartialHomeomorph Γ.CompactifiedQuotient ℂ,
+        e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient →
+        e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient →
+        ∀ y, y ∈ e.source → y ∈ e'.source →
+          ω.coeff e' (e' y) = ω.coeff e (e y) * deriv (e ∘ e'.symm) (e' y)) ∧
+      ∀ c : Γ.CuspOrbit,
+        let d := (D c).val
+        let F (τ : ℍ) := localF c (Function.Periodic.qParam d.width τ)
+        let G (τ : ℍ) := localG c (Function.Periodic.qParam d.width τ)
+        let P : ℍ → ℂ := fun τ ↦ F τ ⬝ᵥ G τ
+        (ω.coeff (cuspChart d le_rfl) =ᶠ[𝓝[≠] 0] fun q ↦
+          (d.width : ℂ) / (2 * π * I) * UpperHalfPlane.cuspFunction d.width P q / q) ∧
+        UpperHalfPlane.laurentQExpansion d.width P =
+          ∑ i, UpperHalfPlane.laurentQExpansion d.width (fun τ ↦ F τ i) *
+            UpperHalfPlane.laurentQExpansion d.width (fun τ ↦ G τ i) := by
+  let Γ := H.map sl2zToPSL2R
+  let pair : ℍ → ℂ := fun τ ↦ globalF τ ⬝ᵥ globalG τ
+  let P (c : Γ.CuspOrbit) : ℍ → ℂ := fun τ ↦
+    localF c (Function.Periodic.qParam (D c).val.width τ) ⬝ᵥ
+      localG c (Function.Periodic.qParam (D c).val.width τ)
+  have hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) pair := by
+    convert (MDifferentiable.sum (t := Finset.univ) fun i _ ↦
+      (hglobalF i).mul (hglobalG i)) using 1
+    funext τ
+    simp only [pair, dotProduct, Finset.sum_apply, Pi.mul_apply]
+  have hm (c : Γ.CuspOrbit) :
+      _root_.MeromorphicAt (UpperHalfPlane.cuspFunction (D c).val.width (P c)) 0 :=
+    UpperHalfPlane.meromorphicAt_cuspFunction_dotProduct (hmerF c) (hmerG c)
+  have heq (c : Γ.CuspOrbit) :
+      weightTwoCuspCoeff pair (D c).val =ᶠ[𝓝[≠] 0]
+        fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) *
+          UpperHalfPlane.cuspFunction (D c).val.width (P c) q / q := by
+    let d := (D c).val
+    let scale : ℂ := (d.width : ℂ) / (2 * π * I)
+    have hcancel := cuspChartCoeff_eventuallyEq_of_opposite_gauges
+      (A c) d.width d.width_pos (actualCuspPullback d k globalF)
+      (actualCuspPullback d (2 - k) globalG) (localF c) (localG c) scale
+      (hF c) (hG c) (weightTwoCuspCoeff_dotProduct d k globalF globalG)
+    exact cuspFunction_coeff_eventuallyEq d.width d.width_pos scale
+      (fun q ↦ localF c q ⬝ᵥ localG c q) (weightTwoCuspCoeff pair d) hcancel
+  have hmer (c : Γ.CuspOrbit) : _root_.MeromorphicAt (weightTwoCuspCoeff pair (D c).val) 0 :=
+    (((_root_.MeromorphicAt.const (((D c).val.width : ℂ) / (2 * π * I)) 0).mul (hm c)).div
+      (_root_.MeromorphicAt.id 0)).congr (heq c).symm
+  obtain ⟨ω, hω, hωhol, hpull, hcusp⟩ := exists_weightTwoDifferential (Γ := Γ) (f := pair)
+    (pairedScalar_mul_smulDeriv_effectiveImage globalF globalG ρ hρ k hFtransform hGtransform)
+    hhol D hmer
+  refine ⟨ω, hω, hωhol, hpull, ?_, ?_⟩
+  · exact fun _ _ he he' _ hy hy' ↦ ω.coeff_eq_coeff_mul_deriv he he' hy hy'
+  · intro c
+    refine ⟨(hcusp (D c).val).trans (heq c), ?_⟩
+    let w := (D c).val.width
+    let F (τ : ℍ) := localF c (Function.Periodic.qParam w τ)
+    let G (τ : ℍ) := localG c (Function.Periodic.qParam w τ)
+    exact TauCeti.UpperHalfPlane.laurentQExpansion_dotProduct w F G (hmerF c) (hmerG c)
+
+
+open _root_.Subgroup.CompactifiedQuotient in
+/-- The residue theorem applied to the constructed differential gives zero for the finite
+width-weighted convolution of the opposite-gauge coefficients. -/
+theorem actualPairedScalar_allCuspObstruction_eq_zero_of_gauges
+    (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (globalF globalG : ℍ → ι → ℂ) (ρ : H → Matrix ι ι ℂ)
+    (hρ : ∀ γ, IsUnit (ρ γ).det) (k : ℤ)
+    (hFtransform : ∀ (γ : H) (τ : ℍ), globalF (γ • τ) =
+      (denom (Matrix.SpecialLinearGroup.mapGL ℝ (γ : SL(2, ℤ))) τ ^ k) •
+        (ρ γ *ᵥ globalF τ))
+    (hGtransform : ∀ (γ : H) (τ : ℍ), globalG (γ • τ) =
+      (denom (Matrix.SpecialLinearGroup.mapGL ℝ (γ : SL(2, ℤ))) τ ^ (2 - k)) •
+        (Matrix.mulVec (Matrix.transpose ((ρ γ)⁻¹)) (globalG τ)))
+    (hglobalF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ globalF τ i))
+    (hglobalG : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ globalG τ i))
     (D : ∀ c : (H.map sl2zToPSL2R).CuspOrbit,
       {D : (H.map sl2zToPSL2R).CuspDatum // D.cuspOrbit = c})
     (A : (H.map sl2zToPSL2R).CuspOrbit → Matrix ι ι ℂ)
@@ -709,26 +813,55 @@ theorem actualPairedScalar_allCuspObstruction_eq_zero_of_gauges
       (UpperHalfPlane.laurentQExpansion (D c).val.width
         fun z : ℍ ↦ localG c (Function.Periodic.qParam (D c).val.width z) i).coeff n =
           coeffG c n i)
-    (hcusp : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
-      f e =ᶠ[𝓝[≠] 0] fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) *
-        Function.Periodic.cuspFunction (D c).val.width
-          (fun y ↦ actualCuspPullback (D c).val k globalF y ⬝ᵥ
-            actualCuspPullback (D c).val (2 - k) globalG y) q / q) :
+ :
     letI := Fintype.ofFinite (H.map sl2zToPSL2R).CuspOrbit
     allCuspObstruction (fun c ↦ (D c).val.width)
       lowerF lowerG coeffF coeffG = 0 := by
-  let : Fintype (H.map sl2zToPSL2R).CuspOrbit := Fintype.ofFinite _
-  apply sum_actualPairedScalarScaledDifferential_laurentCoeff_zero
-    f htrans D A (fun c ↦ actualCuspPullback (D c).val k globalF)
-      (fun c ↦ actualCuspPullback (D c).val (2 - k) globalG) localF localG hF hG
-      lowerF lowerG coeffF coeffG
-      hmerF hmerG ha hb hcoeffF hcoeffG hcusp
-  intro x hx
-  cases x with
-  | ofQuotient q =>
-      exact actualPairedScalarPointwiseOneForm_holomorphicAt_ofQuotient
-        H f htrans globalF globalG ρ hρ k hFtransform hGtransform
-          hglobalF hglobalG q (hquotient q)
-  | ofCusp c => exact (hx ⟨c, rfl⟩).elim
+  classical
+  let Γ := H.map sl2zToPSL2R
+  let : Fintype Γ.CuspOrbit := Fintype.ofFinite _
+  let P (c : Γ.CuspOrbit) : ℍ → ℂ := fun τ ↦
+    localF c (Function.Periodic.qParam (D c).val.width τ) ⬝ᵥ
+      localG c (Function.Periodic.qParam (D c).val.width τ)
+  obtain ⟨ω, _, hωhol, _, _, hcusp⟩ :=
+    exists_actualPairedScalarDifferential_of_gauges H globalF globalG ρ hρ k
+      hFtransform hGtransform hglobalF hglobalG D A localF localG hF hG hmerF hmerG
+  let S : Finset Γ.CompactifiedQuotient := Finset.univ.image ofCusp
+  have hsum := OneForm.sum_residue_eq_zero_of_forall_notMem (ω := ω) S (by
+    intro x hx
+    cases x with
+    | ofQuotient q => exact hωhol q
+    | ofCusp c => exact (hx (by simp [S])).elim)
+  rw [Finset.sum_image (fun _ _ _ _ h ↦ ofCusp.inj h)] at hsum
+  have hm (c : Γ.CuspOrbit) :
+      _root_.MeromorphicAt (UpperHalfPlane.cuspFunction (D c).val.width (P c)) 0 :=
+    UpperHalfPlane.meromorphicAt_cuspFunction_dotProduct (hmerF c) (hmerG c)
+  have hres (c : Γ.CuspOrbit) :
+      ω.residue (ofCusp c) =
+        ((D c).val.width : ℂ) / (2 * π * I) *
+          finiteCoefficientPairing (lowerF c) (lowerG c) (coeffF c) (coeffG c) := by
+    obtain ⟨he, hs, hz⟩ := cuspChart_facts (D c).val
+    rw [← (D c).property, OneForm.residue_eq_of_mem_maximalAtlas he hs, hz,
+      Contour.residue_congr_nhdsNE (hcusp c).1, (D c).property]
+    rw [show (fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) *
+        UpperHalfPlane.cuspFunction (D c).val.width (P c) q / q) =
+        (fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) *
+          (UpperHalfPlane.cuspFunction (D c).val.width (P c) q / q)) by funext q; ring]
+    rw [Contour.residue_const_mul,
+      residue_cuspFunction_div_eq_laurentQExpansion_coeff_zero _ (D c).val.width_pos _ (hm c)]
+    congr 1
+    rw [show UpperHalfPlane.laurentQExpansion (D c).val.width (P c) = _ from (hcusp c).2]
+    exact laurentSeries_coeff_zero_sum_mul_eq_finiteCoefficientPairing _ _ _ _ _ _
+      (hcoeffF c) (hcoeffG c) (ha c) (hb c)
+  simp_rw [hres] at hsum
+  calc
+    allCuspObstruction (fun c ↦ (D c).val.width) lowerF lowerG coeffF coeffG =
+        (2 * π * I) * ∑ c, ((D c).val.width : ℂ) / (2 * π * I) *
+          finiteCoefficientPairing (lowerF c) (lowerG c) (coeffF c) (coeffG c) := by
+      rw [allCuspObstruction, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro c _
+      field_simp
+    _ = 0 := by rw [hsum, mul_zero]
+
 end TauCeti.Terry

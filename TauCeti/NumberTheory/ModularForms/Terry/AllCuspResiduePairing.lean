@@ -14,10 +14,16 @@ public import TauCeti.Data.Matrix.DotProduct
 public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 /-!
 # The all-cusp residue pairing obstruction
-This file proves the residue obstruction for a vector-valued modular function and its dual.
+This file develops the cusp gauge cancellation, elliptic descent of local coefficients, and
+finite coefficient pairings used in the residue obstruction.
 * Opposite matrix-exponential gauges cancel, including nonzero nilpotent blocks.
 * Two lower cutoffs give the explicit finite constant-coefficient range `p ≤ n ≤ -q`.
-* The compact-surface residue theorem gives the all-cusp relation with effective cusp widths.
+* The sum of width-weighted coefficient pairings is invariant under compatible framing changes.
+
+The global residue theorem is applied in the finite-index compactification module.
+The bilinear dual convention follows Terry Gannon, *The theory of vector-valued modular forms
+for the modular group*, arXiv:1310.4458v1, Section 3.5, Proposition 3.4 and Theorem 3.5:
+the dual representation is the inverse transpose and its weight is two minus the original weight.
 -/
 public noncomputable section
 open scoped Complex.UnitDisc ComplexConjugate Manifold Matrix MatrixGroups Real Topology

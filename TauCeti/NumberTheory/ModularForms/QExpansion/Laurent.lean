@@ -95,7 +95,7 @@ expansion here of the function read in the scaling coordinate of the cusp.
 public noncomputable section
 
 open UpperHalfPlane Filter Topology Function
-open scoped Manifold MatrixGroups
+open scoped Manifold Matrix MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
 
@@ -795,6 +795,22 @@ theorem laurentQExpansion_qParam_zpow_mul_pnat_mul {w : ℝ} (hw : 0 < w)
   exact congrArg (fun x : LaurentSeries ℂ ↦
     x * LaurentSeries.expand ℂ t (UpperHalfPlane.laurentQExpansion w g))
       (RatFunc.single_zpow (F := ℂ) z).symm
+
+/-- The full Laurent expansion of a finite dot product is the sum of component products. -/
+theorem laurentQExpansion_dotProduct
+    {ι : Type*} [Fintype ι] (width : ℝ) (F G : ℍ → ι → ℂ)
+    (hF : ∀ i, MeromorphicAt (UpperHalfPlane.cuspFunction width (fun z ↦ F z i)) 0)
+    (hG : ∀ i, MeromorphicAt (UpperHalfPlane.cuspFunction width (fun z ↦ G z i)) 0) :
+    UpperHalfPlane.laurentQExpansion width (fun y ↦ F y ⬝ᵥ G y) =
+      ∑ i, UpperHalfPlane.laurentQExpansion width (fun z ↦ F z i) *
+        UpperHalfPlane.laurentQExpansion width (fun z ↦ G z i) := by
+  have hpair : (fun y ↦ F y ⬝ᵥ G y) = ∑ i, (fun z ↦ F z i) * (fun z ↦ G z i) := by
+    funext z
+    simp only [_root_.dotProduct, Finset.sum_apply, Pi.mul_apply]
+  rw [hpair, UpperHalfPlane.laurentQExpansion_sum
+    (fun i _ ↦ UpperHalfPlane.meromorphicAt_cuspFunction_mul (hF i) (hG i))]
+  simp_rw [UpperHalfPlane.laurentQExpansion_mul (hF _) (hG _)]
+
 
 end TauCeti.UpperHalfPlane
 
