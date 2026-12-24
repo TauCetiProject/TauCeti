@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CuspidalType.AdicCompletion
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.AdicCompletion
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -33,11 +33,11 @@ a representation of `G_f` on which `K` acts by `χ`.
 
 ## Main definitions
 
-* `TauCeti.finiteAdelicUnitaryGroup.IsTypeLevel`: a level of type `ϑ` at `v` inside `H` away from
+* `IsDedekindDomain.HeightOneSpectrum.IsTypeLevel`: a level of type `ϑ` at `v` inside `H` away from
   `v` and `x`.
 * `TauCeti.finiteAdelicUnitaryGroup.typeLevel`: the level built for this, with membership
   characterised by `TauCeti.finiteAdelicUnitaryGroup.mem_typeLevel_iff`.
-* `TauCeti.finiteAdelicUnitaryGroup.typeLevelProj`: its component at `v`, in the congruence
+* `IsDedekindDomain.HeightOneSpectrum.typeLevelProj`: its component at `v`, in the congruence
   subgroup.
 
 ## Main results
@@ -64,33 +64,31 @@ namespace TauCeti
 
 namespace finiteAdelicUnitaryGroup
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ}
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The level `K` with the character `χ` has the **type `ϑ` at the split place `v`**, lies in `H`
 away from `v` and `x`, and contains the elements of `K₀` trivial on the finite set `U`, which
 contains `v` and avoids `x` and its conjugate. -/
-structure IsTypeLevel (v : HeightOneSpectrum (𝓞 E)) (hv : v.conjPlace ≠ v)
-    (ϑ : localCongruenceSubgroup v n →* ℂˣ) (x : HeightOneSpectrum (𝓞 E))
-    (H K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (χ : K →* ℂˣ)
-    (U : Finset (HeightOneSpectrum (𝓞 E))) : Prop where
-  /-- The subgroup `K` is open. -/
-  isOpen : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n)))
-  /-- The subgroup `K` consists of integral elements. -/
-  le : K ≤ integralAdelicUnitaryGroup E (Fin n)
+structure _root_.IsDedekindDomain.HeightOneSpectrum.IsTypeLevel {M : Type*} [MulOne M]
+    (v : HeightOneSpectrum (𝓞 E)) (hv : v.conjPlace ≠ v)
+    (ϑ : localCongruenceSubgroup v ι →* M) (x : HeightOneSpectrum (𝓞 E))
+    (H K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* M)
+    (U : Finset (HeightOneSpectrum (𝓞 E))) : Prop extends IsUnitaryLevel K where
   /-- The congruence subgroup at `v`, placed at `v`, lies in `K`, and `χ` is `ϑ` on it. -/
-  exists_eq_ofSplitPlace (j : localCongruenceSubgroup v n) :
-    ∃ k : K, k.val = ofSplitPlace E (Fin n) v hv
-      (Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion E)) j.val) ∧ χ k = ϑ j
+  exists_eq_ofSplitPlace (j : localCongruenceSubgroup v ι) :
+    ∃ k : K, k.val = ofSplitPlace E ι v hv
+      (GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype j.val) ∧ χ k = ϑ j
   /-- An element of `K` with component `1` at `v` and at `x` lies in `H` and is killed by `χ`. -/
-  mem_of_proj_eq_one (k : K) (hkv : proj E (Fin n) v k = 1) (hkx : proj E (Fin n) x k = 1) :
+  mem_of_proj_eq_one (k : K) (hkv : proj E ι v k = 1) (hkx : proj E ι x k = 1) :
     k.val ∈ H ∧ χ k = 1
   /-- The elements of `K₀` trivial on `U` lie in `K` and are killed by `χ`. -/
-  exists_mem_of_mem (k : finiteAdelicUnitaryGroup E (Fin n))
-    (hk : k ∈ integralAdelicUnitaryGroup E (Fin n) ⊓ supportedOn E (Fin n) (↑U)ᶜ) :
+  exists_mem_of_mem (k : finiteAdelicUnitaryGroup E ι)
+    (hk : k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (↑U)ᶜ) :
     ∃ hk : k ∈ K, χ ⟨k, hk⟩ = 1
   /-- The character `χ` is trivial on an open subgroup contained in `K`. -/
-  exists_openSubgroup : ∃ U' : OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n)),
-    (∀ u ∈ U', u ∈ K) ∧ ∀ u : K, (u : finiteAdelicUnitaryGroup E (Fin n)) ∈ U' → χ u = 1
+  exists_openSubgroup : ∃ U' : OpenSubgroup (finiteAdelicUnitaryGroup E ι),
+    (∀ u ∈ U', u ∈ K) ∧ ∀ u : K, (u : finiteAdelicUnitaryGroup E ι) ∈ U' → χ u = 1
   /-- The place `v` is in `U`. -/
   mem : v ∈ U
   /-- The place `x` is not in `U`. -/
@@ -101,72 +99,86 @@ structure IsTypeLevel (v : HeightOneSpectrum (𝓞 E)) (hv : v.conjPlace ≠ v)
   elements, is off `U` with its conjugate. -/
   notMem_of_le (w : HeightOneSpectrum (𝓞 E)) (hvw : v ≠ w) (hvw' : v.conjPlace ≠ w) (hxw : x ≠ w)
     (hxw' : x.conjPlace ≠ w)
-    (hH : integralAdelicUnitaryGroup E (Fin n) ⊓
-      supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) ≤ H) :
+    (hH : integralAdelicUnitaryGroup E ι ⊓
+      supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) ≤ H) :
     w ∉ U ∧ w.conjPlace ∉ U
 
-variable (E n) in
+variable (E ι) in
 /-- The **level of type `ϑ` at `v`** inside `H` away from `v` and `x`: the integral elements whose
 component at `v` is in the congruence subgroup and whose part off `v` and `x` lies in `H`. -/
-def typeLevel (v x : HeightOneSpectrum (𝓞 E)) (H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) :
-    Subgroup (finiteAdelicUnitaryGroup E (Fin n)) :=
-  integralAdelicUnitaryGroup E (Fin n) ⊓ (localCongruenceSubgroupMap v n).comap (proj E (Fin n) v) ⊓
-    (H.comap (cutComplPair E (Fin n) x)).comap (cutComplPair E (Fin n) v)
+def typeLevel (v x : HeightOneSpectrum (𝓞 E)) (H : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    Subgroup (finiteAdelicUnitaryGroup E ι) :=
+  integralAdelicUnitaryGroup E ι ⊓ (localCongruenceSubgroupMap v ι).comap (proj E ι v) ⊓
+    (H.comap (cutComplPair E ι x)).comap (cutComplPair E ι v)
 
 /-- An element is in the level exactly when it is integral, its component at `v` is in the
 congruence subgroup and its part off `v` and `x` lies in `H`. -/
 theorem mem_typeLevel_iff {v x : HeightOneSpectrum (𝓞 E)}
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {k : finiteAdelicUnitaryGroup E (Fin n)} :
-    k ∈ typeLevel E n v x H ↔ k ∈ integralAdelicUnitaryGroup E (Fin n) ∧
-      proj E (Fin n) v k ∈ localCongruenceSubgroupMap v n ∧
-        cutComplPair E (Fin n) x (cutComplPair E (Fin n) v k) ∈ H := by
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)} {k : finiteAdelicUnitaryGroup E ι} :
+    k ∈ typeLevel E ι v x H ↔ k ∈ integralAdelicUnitaryGroup E ι ∧
+      proj E ι v k ∈ localCongruenceSubgroupMap v ι ∧
+        cutComplPair E ι x (cutComplPair E ι v k) ∈ H := by
   simp only [typeLevel, Subgroup.mem_inf, Subgroup.mem_comap, and_assoc]
 
-/-- The component at `v` of an element of the level, in the congruence subgroup. -/
-def typeLevelProj (v x : HeightOneSpectrum (𝓞 E))
-    (H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) :
-    typeLevel E n v x H →* localCongruenceSubgroup v n :=
-  ((Subgroup.equivMapOfInjective _ _
-      (Matrix.GeneralLinearGroup.map_injective (Subtype.val_injective))).symm.toMonoidHom).comp
-    (((proj E (Fin n) v).comp (typeLevel E n v x H).subtype).codRestrict _ fun k ↦
-      (mem_typeLevel_iff.1 k.property).2.1)
+/-- The level consists of integral elements. -/
+theorem typeLevel_le_integralAdelicUnitaryGroup {v x : HeightOneSpectrum (𝓞 E)}
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)} :
+    typeLevel E ι v x H ≤ integralAdelicUnitaryGroup E ι :=
+  fun _ hk ↦ (mem_typeLevel_iff.1 hk).1
 
-/-- The component at `v` of an element of the level, read in `GL n E_v`. -/
+/-- The component at `v` of an element of the level, in the congruence subgroup: the integral
+component `TauCeti.integralAdelicUnitaryGroup.integralProj` restricted to the level. -/
+def _root_.IsDedekindDomain.HeightOneSpectrum.typeLevelProj (v x : HeightOneSpectrum (𝓞 E))
+    (H : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    typeLevel E ι v x H →* localCongruenceSubgroup v ι :=
+  ((integralAdelicUnitaryGroup.integralProj E ι v).comp
+    (Subgroup.inclusion typeLevel_le_integralAdelicUnitaryGroup)).codRestrict _ fun k ↦
+      (Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective
+        (v.adicCompletionIntegers E).subtype_injective)).1 (by
+          rw [MonoidHom.comp_apply, integralAdelicUnitaryGroup.map_subtype_integralProj]
+          exact (mem_typeLevel_iff.1 k.property).2.1)
+
+/-- The component at `v` of an element of the level is its integral component. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.coe_typeLevelProj
+    (v x : HeightOneSpectrum (𝓞 E)) (H : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (k : typeLevel E ι v x H) :
+    (v.typeLevelProj x H k).val = integralAdelicUnitaryGroup.integralProj E ι v
+      (Subgroup.inclusion typeLevel_le_integralAdelicUnitaryGroup k) := (rfl)
+
+/-- The component at `v` of an element of the level, read in `GL ι E_v`. -/
 @[simp]
-theorem map_typeLevelProj (v x : HeightOneSpectrum (𝓞 E))
-    (H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (k : typeLevel E n v x H) :
-    Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion E))
-      (typeLevelProj v x H k).val = proj E (Fin n) v k := by
-  have := congrArg Subtype.val ((Subgroup.equivMapOfInjective (localCongruenceSubgroup v n) _
-      (Matrix.GeneralLinearGroup.map_injective (Subtype.val_injective))).apply_symm_apply
-    ⟨proj E (Fin n) v k, (mem_typeLevel_iff.1 k.property).2.1⟩)
-  -- `typeLevelProj v x H k` is by definition the preimage of `⟨proj v k, _⟩` under
-  -- `Subgroup.equivMapOfInjective`.
-  exact this
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.map_typeLevelProj
+    (v x : HeightOneSpectrum (𝓞 E)) (H : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (k : typeLevel E ι v x H) :
+    GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype (v.typeLevelProj x H k).val =
+      proj E ι v k := by
+  rw [coe_typeLevelProj, integralAdelicUnitaryGroup.map_subtype_integralProj,
+    Subgroup.coe_inclusion]
 
 /-- An element of the level with component `1` at `v` has component `1` in the congruence
 subgroup. -/
 theorem typeLevelProj_eq_one {v x : HeightOneSpectrum (𝓞 E)}
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {k : typeLevel E n v x H}
-    (hkv : proj E (Fin n) v k = 1) : typeLevelProj v x H k = 1 :=
-  Subtype.ext <| Matrix.GeneralLinearGroup.map_injective Subtype.val_injective (by
-    rw [map_typeLevelProj, hkv, OneMemClass.coe_one, map_one])
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)} {k : typeLevel E ι v x H}
+    (hkv : proj E ι v k = 1) : v.typeLevelProj x H k = 1 :=
+  Subtype.ext <| by
+    rw [coe_typeLevelProj, integralAdelicUnitaryGroup.integralProj_eq_iff, Subgroup.coe_inclusion,
+      hkv, OneMemClass.coe_one, map_one]
 
 /-- The level is open when `H` is. -/
-theorem isOpen_typeLevel {v x : HeightOneSpectrum (𝓞 E)}
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
-    (hH : IsOpen (H : Set (finiteAdelicUnitaryGroup E (Fin n)))) :
-    IsOpen (typeLevel E n v x H : Set (finiteAdelicUnitaryGroup E (Fin n))) :=
-  ((isOpen_integralAdelicUnitaryGroup E (Fin n)).inter
-    ((isOpen_localCongruenceSubgroupMap v n).preimage (continuous_proj v))).inter
+theorem _root_.IsOpen.typeLevel {v x : HeightOneSpectrum (𝓞 E)}
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hH : IsOpen (H : Set (finiteAdelicUnitaryGroup E ι))) :
+    IsOpen (typeLevel E ι v x H : Set (finiteAdelicUnitaryGroup E ι)) :=
+  ((isOpen_integralAdelicUnitaryGroup E ι).inter
+    ((isOpen_localCongruenceSubgroupMap v ι).preimage (continuous_proj v))).inter
     ((hH.preimage (continuous_cut _ _)).preimage (continuous_cut _ _))
 
 /-- The congruence subgroup at the split place `v`, placed at `v`, lies in the level. -/
 theorem ofSplitPlace_mem_typeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (j : localCongruenceSubgroup v n) :
-    ofSplitPlace E (Fin n) v hv
-      (Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion E)) j.val) ∈
-      typeLevel E n v x H := by
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)} (j : localCongruenceSubgroup v ι) :
+    ofSplitPlace E ι v hv
+      (GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype j.val) ∈
+      typeLevel E ι v x H := by
   refine mem_typeLevel_iff.2
     ⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hv).2 ⟨j.val, rfl⟩, ?_, ?_⟩
   · rw [proj_ofSplitPlace_self]
@@ -177,17 +189,17 @@ theorem ofSplitPlace_mem_typeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.co
 /-- The component at `v` of an element of the congruence subgroup placed at `v` is itself. -/
 @[simp]
 theorem typeLevelProj_ofSplitPlace {v x : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (j : localCongruenceSubgroup v n) :
-    typeLevelProj v x H ⟨_, ofSplitPlace_mem_typeLevel hv j⟩ = j :=
-  Subtype.ext <| Matrix.GeneralLinearGroup.map_injective Subtype.val_injective (by
-    rw [map_typeLevelProj]
-    exact proj_ofSplitPlace_self hv _)
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)} (j : localCongruenceSubgroup v ι) :
+    v.typeLevelProj x H ⟨_, ofSplitPlace_mem_typeLevel hv j⟩ = j :=
+  Subtype.ext <| by
+    rw [coe_typeLevelProj, integralAdelicUnitaryGroup.integralProj_eq_iff, Subgroup.coe_inclusion,
+      proj_ofSplitPlace_self]
 
 /-- An integral point with component `1` at `v` whose part off `x` lies in `H` is in the level. -/
 theorem mem_typeLevel_of_proj_eq_one {v x : HeightOneSpectrum (𝓞 E)}
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {k : finiteAdelicUnitaryGroup E (Fin n)}
-    (hk : k ∈ integralAdelicUnitaryGroup E (Fin n)) (hkv : proj E (Fin n) v k = 1)
-    (hkH : cutComplPair E (Fin n) x k ∈ H) : k ∈ typeLevel E n v x H := by
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)} {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ integralAdelicUnitaryGroup E ι) (hkv : proj E ι v k = 1)
+    (hkH : cutComplPair E ι x k ∈ H) : k ∈ typeLevel E ι v x H := by
   refine mem_typeLevel_iff.2 ⟨hk, ?_, ?_⟩
   · rw [hkv]
     exact one_mem _
@@ -195,39 +207,40 @@ theorem mem_typeLevel_of_proj_eq_one {v x : HeightOneSpectrum (𝓞 E)}
 
 /-- A point of the level with components `1` at `v` and at `x` lies in `H`. -/
 theorem mem_of_mem_typeLevel_of_proj_eq_one {v x : HeightOneSpectrum (𝓞 E)}
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {k : finiteAdelicUnitaryGroup E (Fin n)}
-    (hk : k ∈ typeLevel E n v x H) (hkv : proj E (Fin n) v k = 1)
-    (hkx : proj E (Fin n) x k = 1) : k ∈ H := by
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)} {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ typeLevel E ι v x H) (hkv : proj E ι v k = 1)
+    (hkx : proj E ι x k = 1) : k ∈ H := by
   have hk' := (mem_typeLevel_iff.1 hk).2.2
   rwa [cutComplPair_eq_self_iff.2 hkv, cutComplPair_eq_self_iff.2 hkx] at hk'
 
 /-- **Levels of a given type.** Let `v` be a split place, `x` a finite place with
 `x ∉ {v, conj v}`, `H` an open subgroup of `G_f` and `ϑ` a character of the congruence subgroup at
 `v` that is trivial on its elements in some open subgroup of `GL_n(E_v)`. There are a level `K`, a
-character `χ` and a finite set `U` with `IsTypeLevel v hv ϑ x H K χ U`. -/
-theorem exists_isTypeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
-    (hxv : x ≠ v) (hxv' : x.conjPlace ≠ v) {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
-    (hH : IsOpen (H : Set (finiteAdelicUnitaryGroup E (Fin n))))
-    (ϑ : localCongruenceSubgroup v n →* ℂˣ)
-    (hϑ : ∃ V : Subgroup (GL (Fin n) (v.adicCompletion E)),
-      IsOpen (V : Set (GL (Fin n) (v.adicCompletion E))) ∧ ∀ j : localCongruenceSubgroup v n,
-        Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion E)) j.val ∈ V → ϑ j = 1) :
-    ∃ (K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (χ : K →* ℂˣ)
-      (U : Finset (HeightOneSpectrum (𝓞 E))), IsTypeLevel v hv ϑ x H K χ U := by
+character `χ` and a finite set `U` with `v.IsTypeLevel hv ϑ x H K χ U`. -/
+theorem exists_isTypeLevel {M : Type*} [MulOne M] {v x : HeightOneSpectrum (𝓞 E)}
+    (hv : v.conjPlace ≠ v) (hxv : x ≠ v) (hxv' : x.conjPlace ≠ v)
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hH : IsOpen (H : Set (finiteAdelicUnitaryGroup E ι)))
+    (ϑ : localCongruenceSubgroup v ι →* M)
+    (hϑ : ∃ V : Subgroup (GL ι (v.adicCompletion E)),
+      IsOpen (V : Set (GL ι (v.adicCompletion E))) ∧ ∀ j : localCongruenceSubgroup v ι,
+        GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype j.val ∈ V → ϑ j = 1) :
+    ∃ (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* M)
+      (U : Finset (HeightOneSpectrum (𝓞 E))), v.IsTypeLevel hv ϑ x H K χ U := by
   classical
   -- `S`: the places of the open subgroup `H'` of the elements whose part off `x` lies in `H`.
   have hH' : IsOpen
-      (H.comap (cutComplPair E (Fin n) x) : Set (finiteAdelicUnitaryGroup E (Fin n))) :=
+      (H.comap (cutComplPair E ι x) : Set (finiteAdelicUnitaryGroup E ι)) :=
     hH.preimage (continuous_cut _ _)
   obtain ⟨S, hS, hS_iff⟩ := exists_finset_inf_supportedOn_compl_le_and_forall_iff hH'
   -- An element supported on `{w, conj w}`, with `w` apart from `x` and its conjugate, is its own
   -- part off `x`.
   have h_pair_le (w : HeightOneSpectrum (𝓞 E)) (hxw : x ≠ w) (hxw' : x.conjPlace ≠ w)
-      (hw : integralAdelicUnitaryGroup E (Fin n) ⊓
-        supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) ≤ H) :
+      (hw : integralAdelicUnitaryGroup E ι ⊓
+        supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) ≤ H) :
       w ∉ S ∧ w.conjPlace ∉ S := by
     refine (hS_iff w).1 fun g hg ↦ Subgroup.mem_comap.2 ?_
-    have hgx : proj E (Fin n) x g = 1 := (mem_supportedOn_iff.1 hg.2) x (by
+    have hgx : proj E ι x g = 1 := (mem_supportedOn_iff.1 hg.2) x (by
       rintro (h | h)
       · exact hxw h
       · exact hxw' (by rw [h, conjPlace_conjPlace]))
@@ -236,13 +249,13 @@ theorem exists_isTypeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace 
   have hxS : x ∉ S ∧ x.conjPlace ∉ S := (hS_iff x).1 fun g hg ↦ Subgroup.mem_comap.2 (by
     rw [cutComplPair_eq_one_of_mem_supportedOn hg.2]
     exact H.one_mem)
-  refine ⟨typeLevel E n v x H, ϑ.comp (typeLevelProj v x H), insert v S, ?_⟩
+  refine ⟨typeLevel E ι v x H, ϑ.comp (v.typeLevelProj x H), insert v S, ?_⟩
   obtain ⟨V, hVo, hV⟩ := hϑ
   refine
-    { isOpen := isOpen_typeLevel hH
-      le := fun k hk ↦ (mem_typeLevel_iff.1 hk).1
-      exists_openSubgroup := ⟨⟨typeLevel E n v x H ⊓ V.comap (proj E (Fin n) v),
-          (isOpen_typeLevel hH).inter (hVo.preimage (continuous_proj v))⟩, fun u hu ↦ hu.1,
+    { le_integralAdelicUnitaryGroup := typeLevel_le_integralAdelicUnitaryGroup
+      isOpen := hH.typeLevel
+      exists_openSubgroup := ⟨⟨typeLevel E ι v x H ⊓ V.comap (proj E ι v),
+          hH.typeLevel.inter (hVo.preimage (continuous_proj v))⟩, fun u hu ↦ hu.1,
           fun u hu ↦ hV _ (by rw [map_typeLevelProj]; exact hu.2)⟩
       exists_eq_ofSplitPlace := fun j ↦ ⟨⟨_, ofSplitPlace_mem_typeLevel hv j⟩, rfl, by
           rw [MonoidHom.comp_apply, typeLevelProj_ofSplitPlace]⟩
@@ -254,8 +267,8 @@ theorem exists_isTypeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace 
       conjPlace_notMem := by simp [hxS.2, hxv']
       notMem_of_le := fun w hvw hvw' hxw hxw' hw ↦ ?_ }
   · -- `k` is trivial on `U ∋ v`, so its component at `v` is `1`, and it is trivial on `S`.
-    have hkv : proj E (Fin n) v k = 1 := mem_supportedOn_iff.1 hk.2 v (by simp)
-    have hkS : k ∈ supportedOn E (Fin n) (↑S)ᶜ := supportedOn_mono
+    have hkv : proj E ι v k = 1 := mem_supportedOn_iff.1 hk.2 v (by simp)
+    have hkS : k ∈ supportedOn E ι (↑S)ᶜ := supportedOn_mono
       (Set.compl_subset_compl.2 (by simp [Set.subset_insert])) hk.2
     have hmem := mem_typeLevel_of_proj_eq_one hk.1 hkv (Subgroup.mem_comap.1 (hS ⟨hk.1, hkS⟩))
     exact ⟨hmem, by rw [MonoidHom.comp_apply, typeLevelProj_eq_one (k := ⟨k, hmem⟩) hkv, map_one]⟩
