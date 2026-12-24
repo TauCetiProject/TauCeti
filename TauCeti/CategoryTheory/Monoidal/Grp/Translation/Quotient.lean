@@ -90,19 +90,19 @@ variable [BraidedCategory C] [GrpObj G] [IsCommMonObj G] (i : H ⟶ G) (p : G �
 include h in
 private theorem quotient_mul_respects {T : C} {a b x y : T ⟶ G}
     (e : a ≫ p = b ≫ p) (f : x ≫ p = y ≫ p) : (a * x) ≫ p = (b * y) ≫ p := by
-  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_rightTranslationAlong i p h a b).1 e
-  obtain ⟨s, rfl⟩ := (comp_eq_iff_exists_rightTranslationAlong i p h x y).1 f
-  calc (a * x) ≫ p = (a * x * (r ≫ i)) ≫ p :=
-        (comp_eq_iff_exists_rightTranslationAlong i p h _ _).2 ⟨r, rfl⟩
-    _ = (a * x * (r ≫ i) * (s ≫ i)) ≫ p :=
-        (comp_eq_iff_exists_rightTranslationAlong i p h _ _).2 ⟨s, rfl⟩
+  have hp := comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong (T := T) i p h
+  obtain ⟨r, rfl⟩ := (hp a b).1 e
+  obtain ⟨s, rfl⟩ := (hp x y).1 f
+  calc (a * x) ≫ p = (a * x * (r ≫ i)) ≫ p := (hp _ _).2 ⟨r, rfl⟩
+    _ = (a * x * (r ≫ i) * (s ≫ i)) ≫ p := (hp _ _).2 ⟨s, rfl⟩
     _ = (a * (r ≫ i) * (x * (s ≫ i))) ≫ p := by ac_rfl
 
 include h in
 private theorem quotient_inv_respects {T : C} {a b : T ⟶ G}
     (e : a ≫ p = b ≫ p) : a⁻¹ ≫ p = b⁻¹ ≫ p := by
-  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_rightTranslationAlong i p h a b).1 e
-  refine ((comp_eq_iff_exists_rightTranslationAlong i p h _ _).2 ⟨r, ?_⟩).symm
+  have hp := comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong (T := T) i p h
+  obtain ⟨r, rfl⟩ := (hp a b).1 e
+  refine ((hp _ _).2 ⟨r, ?_⟩).symm
   rw [mul_inv, inv_mul_cancel_right]
 
 include h in

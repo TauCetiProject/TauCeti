@@ -31,7 +31,8 @@ translation action to a left action. When they do, `i` is a monomorphism
 (`TauCeti.mono_of_isKernelPair_rightTranslationAlong`) and the fibre of `q` over the image of the
 unit (`TauCeti.isPullback_one_of_isKernelPair_rightTranslationAlong`), and `q` identifies two points
 exactly when they differ by a point of `K`
-(`TauCeti.comp_eq_iff_exists_rightTranslationAlong`). These facts need only a monoid object `G`.
+(`TauCeti.comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong`). These facts need
+only a monoid object `G`.
 -/
 
 public section
@@ -72,8 +73,9 @@ theorem mono_of_isKernelPair_rightTranslationAlong {M X : C} [MonObj M] (i : K �
 /-- Two generalized points of a monoid object `M` have the same image under a morphism whose kernel
 pair is right translation along `i : K ⟶ M` precisely when one is a translate of the other by a
 point of `K`. -/
-theorem comp_eq_iff_exists_rightTranslationAlong {M X : C} [MonObj M] (i : K ⟶ M) (q : M ⟶ X)
-    (h : IsKernelPair q (fst M K) (rightTranslationAlong i)) {T : C} (a b : T ⟶ M) :
+theorem comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong {M X : C} [MonObj M]
+    (i : K ⟶ M) (q : M ⟶ X) (h : IsKernelPair q (fst M K) (rightTranslationAlong i)) {T : C}
+    (a b : T ⟶ M) :
     a ≫ q = b ≫ q ↔ ∃ c : T ⟶ K, a * (c ≫ i) = b := by
   constructor
   · intro e
@@ -91,7 +93,8 @@ theorem isPullback_one_of_isKernelPair_rightTranslationAlong {M X : C} [MonObj M
   refine IsPullback.of_isLimit'
     ⟨comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq i q h.w.symm⟩ ?_
   have hl (s : PullbackCone q (η[M] ≫ q)) : ∃ c : s.pt ⟶ K, c ≫ i = s.fst := by
-    obtain ⟨c, hc⟩ := (comp_eq_iff_exists_rightTranslationAlong i q h 1 s.fst).1
+    obtain ⟨c, hc⟩ :=
+      (comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong i q h 1 s.fst).1
       (by simpa [Hom.one_def, Subsingleton.elim s.snd (toUnit s.pt)] using s.condition.symm)
     exact ⟨c, by simpa using hc⟩
   exact PullbackCone.IsLimit.mk _ (fun s ↦ (hl s).choose) (fun s ↦ (hl s).choose_spec)
