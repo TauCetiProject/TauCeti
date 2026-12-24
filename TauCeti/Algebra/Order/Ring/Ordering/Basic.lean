@@ -13,11 +13,11 @@ import Mathlib.Tactic.Ring
 
 We describe adjoining one element to a preordering and its least-extension property. The
 underlying subsemiring `P + a P` (`Subsemiring.adjoinOfSqMem`) only needs `a ^ 2 ∈ P`.
-Nonempty directed suprema preserve preorderings. At an ordering of a commutative ring,
-multiplication by a nonnegative element outside the support preserves and reflects membership,
-because the support is a prime ideal. Over a field, a preordering that
-contains one sign of every element is an ordering, an ordering is maximal among pointed
-subsemirings, and membership at an ordering is compatible with inverses, negation and
+Nonempty directed suprema preserve preorderings. At an ordering of a commutative ring, the
+support is a prime ideal, so products of elements outside it stay outside it, and multiplication
+by a nonnegative element outside the support preserves and reflects membership. Over a field, a
+preordering that contains one sign of every element is an ordering, an ordering is maximal among
+pointed subsemirings, and membership at an ordering is compatible with inverses, negation and
 products of nonzero elements.
 
 The one-element construction is part of the classical preordering extension
@@ -137,17 +137,28 @@ end Subsemiring.IsPreordering
 
 namespace Subsemiring.IsOrdering
 
+section CommRing
+
+variable {A : Type*} [CommRing A] {P : Subsemiring A}
+
+/-- The support of an ordering is prime: a product of elements outside it is outside it. -/
+theorem mul_notMem_support (hP : P.IsOrdering) {a b : A} (ha : a ∉ P.support)
+    (hb : b ∉ P.support) : a * b ∉ P.support := fun h ↦
+  hP.isPrime_supportIdeal.mul_notMem (mt (mem_supportIdeal _).mp ha)
+    (mt (mem_supportIdeal _).mp hb) ((mem_supportIdeal _).mpr h)
+
 /-- Multiplying by an element that is nonnegative and outside the support does not change
 membership in an ordering: if `d ∈ P` and `-d ∉ P`, then `d * a ∈ P` exactly when `a ∈ P`. -/
-theorem mul_mem_iff_of_mem_of_notMem_support {A : Type*} [CommRing A] {P : Subsemiring A}
-    (hP : P.IsOrdering) {a d : A} (hd : d ∈ P) (hd' : d ∉ P.support) : d * a ∈ P ↔ a ∈ P := by
+theorem mul_mem_iff_of_mem_of_notMem_support (hP : P.IsOrdering) {a d : A} (hd : d ∈ P)
+    (hd' : d ∉ P.support) : d * a ∈ P ↔ a ∈ P := by
   refine ⟨fun h ↦ ?_, P.mul_mem hd⟩
   by_contra ha
   have hna : -a ∈ P := (isSpanning_def.mp hP.isSpanning a).resolve_left ha
-  -- `d * a` lies in the support, which is prime and does not contain `d`.
-  have hda : d * a ∈ P.supportIdeal hP.isSpanning :=
-    mem_support.mpr ⟨h, by simpa using P.mul_mem hd hna⟩
-  exact ha (mem_support.mp ((hP.isPrime_supportIdeal.mem_or_mem hda).resolve_left hd')).1
+  -- `d * a` lies in the support, which is prime and contains neither `d` nor `a`.
+  exact hP.mul_notMem_support hd' (fun h' ↦ ha (mem_support.mp h').1)
+    (mem_support.mpr ⟨h, by simpa using P.mul_mem hd hna⟩)
+
+end CommRing
 
 variable {K : Type*} [Field K] {P : Subsemiring K} {a b : K}
 

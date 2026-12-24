@@ -53,11 +53,6 @@ namespace IsOrdering
 
 variable {A : Type*} [CommRing A] {P : Subsemiring A}
 
-/-- The square of an element outside the support of an ordering is outside the support. -/
-private theorem sq_notMem_support (hP : P.IsOrdering) {d : A} (hd : d ∉ P.support) :
-    d ^ 2 ∉ P.support := by
-  simpa [sq] using hP.isPrime_supportIdeal.mul_notMem hd hd
-
 section FractionCone
 
 variable (hP : P.IsOrdering) {K : Type*} [Field K] (π : A →+* K)
@@ -72,12 +67,12 @@ private def fractionCone : Subsemiring K where
     rintro x y ⟨c, hc, d, hd, hx⟩ ⟨c', hc', d', hd', hy⟩
     refine ⟨d' ^ 2 * c + d ^ 2 * c', P.add_mem (P.mul_mem (hP.isPreordering.pow_two_mem d') hc)
       (P.mul_mem (hP.isPreordering.pow_two_mem d) hc'), d * d',
-      hP.isPrime_supportIdeal.mul_notMem hd hd', ?_⟩
+      hP.mul_notMem_support hd hd', ?_⟩
     simp only [map_add, map_mul, map_pow, hx, hy]
     ring
   mul_mem' := by
     rintro x y ⟨c, hc, d, hd, hx⟩ ⟨c', hc', d', hd', hy⟩
-    refine ⟨c * c', P.mul_mem hc hc', d * d', hP.isPrime_supportIdeal.mul_notMem hd hd', ?_⟩
+    refine ⟨c * c', P.mul_mem hc hc', d * d', hP.mul_notMem_support hd hd', ?_⟩
     simp only [map_mul, hx, hy]
     ring
 
@@ -109,20 +104,21 @@ private theorem isOrdering_fractionCone (hπ : ∀ a, π a = 0 ↔ a ∈ P.suppo
   · rintro _ ⟨x, rfl⟩
     obtain ⟨a, b, hb, rfl⟩ := hdiv x
     rw [div_mul_div_comm, ← map_mul, ← map_mul]
-    exact div_mem_fractionCone hπ (hP.isPrime_supportIdeal.mul_notMem hb hb) (by
+    exact div_mem_fractionCone hπ (hP.mul_notMem_support hb hb) (by
       simpa [mul_mul_mul_comm] using hP.isPreordering.mul_self_mem (a * b))
   · obtain ⟨c, hc, d, hd, h⟩ := (mem_fractionCone hP π).mp h
     -- `π (c + d ^ 2) = 0`, so `-(d ^ 2) = -(c + d ^ 2) + c ∈ P` and `d ^ 2 ∈ supp P`.
     have hcd : c + d ^ 2 ∈ P.support := (hπ _).mp (by rw [map_add, h, map_pow]; ring)
     have hneg : -(d ^ 2) ∈ P := by
       simpa using P.add_mem (mem_support.mp hcd).2 hc
-    exact hP.sq_notMem_support hd (mem_support.mpr ⟨hP.isPreordering.pow_two_mem d, hneg⟩)
+    exact hP.mul_notMem_support hd hd
+      (sq d ▸ mem_support.mpr ⟨hP.isPreordering.pow_two_mem d, hneg⟩)
 
 /-- If the kernel of `π` is the support of `P`, the cone pulls back to `P`. -/
 private theorem comap_fractionCone (hπ : ∀ a, π a = 0 ↔ a ∈ P.support) :
     (fractionCone hP π).comap π = P := by
-  refine le_antisymm (fun a ha ↦ ?_) fun a ha ↦
-    ⟨a, ha, 1, hP.isPreordering.one_notMem_support, by simp⟩
+  refine le_antisymm (fun a ha ↦ ?_) fun a ha ↦ mem_comap.mpr
+    ((mem_fractionCone hP π).mpr ⟨a, ha, 1, hP.isPreordering.one_notMem_support, by simp⟩)
   obtain ⟨c, hc, d, hd, h⟩ := (mem_fractionCone hP π).mp (mem_comap.mp ha)
   -- `π (c - d ^ 2 * a) = 0`, so `d ^ 2 * a = c + -(c - d ^ 2 * a) ∈ P`.
   have hcd : c - d ^ 2 * a ∈ P.support :=
@@ -130,7 +126,7 @@ private theorem comap_fractionCone (hπ : ∀ a, π a = 0 ↔ a ∈ P.support) :
   have hda : d ^ 2 * a ∈ P := by
     simpa using P.add_mem hc (mem_support.mp hcd).2
   exact (hP.mul_mem_iff_of_mem_of_notMem_support (hP.isPreordering.pow_two_mem d)
-    (hP.sq_notMem_support hd)).mp hda
+    (sq d ▸ hP.mul_notMem_support hd hd)).mp hda
 
 end FractionCone
 
@@ -152,7 +148,8 @@ theorem exists_isOrdering_comap_eq (hP : P.IsOrdering) (K : Type*) [Field K]
     IsFractionRing.div_surjective (A := A ⧸ P.supportIdeal hP.isSpanning) x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  exact ⟨a, b, fun h ↦ nonZeroDivisors.ne_zero hb (Ideal.Quotient.eq_zero_iff_mem.mpr h), rfl⟩
+  exact ⟨a, b, fun h ↦ nonZeroDivisors.ne_zero hb
+    (Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_supportIdeal _).mpr h)), rfl⟩
 
 end IsOrdering
 
@@ -173,7 +170,7 @@ theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring
     refine ⟨R, _, _, ‹_›, ‹_›, ι.comp ((algebraMap (A ⧸ P.supportIdeal hP.isSpanning) K).comp
       (Ideal.Quotient.mk _)), fun a ↦ ?_⟩
     rw [RingHom.comp_apply, ← map_zero ι, hι.le_iff_le, O.linearOrder_nonneg_iff]
-    exact (SetLike.ext_iff.mp hQP a).symm
+    conv_lhs => rw [← hQP, mem_comap]
   · have hP : P = (TauCeti.OrderingSpace.ofLinearOrder F).cone.comap φ := by
       ext a
       simp [hφ]
