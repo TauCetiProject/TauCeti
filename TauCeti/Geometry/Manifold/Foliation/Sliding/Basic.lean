@@ -19,7 +19,9 @@ family `Γ z` of leafwise paths, for `z` in an open neighbourhood `U` of `z₀`,
 points of `ι₀` near `z₀` along the leaves to points of `ι₁`, and its germ at `z₀` is the holonomy
 germ of `γ` (Connes; Kordyukov). In `Holonomy`, `TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`
 proves that two slidings of the same path from `ι₀` to `ι₁` have equal endpoint germs under its
-regularity hypotheses. General existence of slidings remains to be proved.
+regularity hypotheses, and `Sliding.Existence` proves, on a manifold modelled on a
+finite-dimensional space without boundary, that every leafwise path ending at an interior point
+of a transversal has a sliding (`TauCeti.Foliation.exists_isSliding`).
 For a good foliation cover, `EndpointMap` proves that the endpoint map between
 boundaryless transversals is a local diffeomorphism throughout `U`.
 
@@ -58,6 +60,8 @@ from the vertical axis to the line `{1} × ℝ` as `v ↦ v + θ`
   reversed path, whose endpoint map is a local inverse of the original one.
 * `TauCeti.Foliation.IsSliding.eventually_apply_mem`: at a fixed time, the slid path stays in any
   given neighbourhood of the base path's point for parameters near `z₀`.
+* `TauCeti.Foliation.IsSliding.eventually_forall_mem`: over a compact set of times, the slid paths
+  stay in any open set containing the base path there, for parameters near `z₀`.
 * `TauCeti.Foliation.IsSliding.eventually_snd_eq`: near a time when the base path lies in a
   foliation chart, the slid paths have the same transverse coordinate as at the original time
   for parameters sufficiently close to `z₀`.
@@ -271,6 +275,22 @@ theorem eventually_apply_mem (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
     (t : unitInterval) {W : Set M} (hW : W ∈ 𝓝 (γ t)) : ∀ᶠ z in 𝓝 z₀, Γ z t ∈ W := by
   obtain ⟨r, hr, he⟩ := hs.exists_pos_eventually_mapsTo_ball t hW
   exact he.mono fun z hz ↦ hz.2 ⟨Metric.mem_ball_self hr, t.property⟩
+
+/-- On a compact set `K` of times, the slid paths over nearby parameters stay in any open set
+that contains the base path on `K`. -/
+theorem eventually_forall_mem (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {K : Set ℝ}
+    (hK : IsCompact K) (hK₁ : K ⊆ Icc 0 1) {W : Set M} (hW : IsOpen W) (hγW : MapsTo γ K W) :
+    ∀ᶠ z in 𝓝 z₀, ∀ t ∈ K, Γ z t ∈ W := by
+  have he := hK.eventually_forall_of_forall_eventually (x₀ := z₀)
+    (P := fun z t ↦ z ∈ U → t ∈ Icc (0 : ℝ) 1 → Γ z t ∈ W) fun t ht ↦ by
+      have hW' : W ∈ 𝓝 (Function.uncurry Γ (z₀, t)) := by
+        rw [Function.uncurry_apply_pair, hs.eqOn (hK₁ ht)]
+        exact hW.mem_nhds (hγW ht)
+      filter_upwards [mem_nhdsWithin_iff_eventually.1
+        (hs.continuousOn_uncurry (z₀, t) ⟨hs.mem, hK₁ ht⟩ hW')] with q hq hqU hqt
+      exact hq ⟨hqU, hqt⟩
+  filter_upwards [he, hs.isOpen.mem_nhds hs.mem] with z hz hzU t ht
+  exact hz t ht hzU (hK₁ ht)
 
 /-- Near a time when the base path of a sliding lies in a foliation chart, the slid paths
 over nearby parameters have the same transverse coordinate as at the original time. -/

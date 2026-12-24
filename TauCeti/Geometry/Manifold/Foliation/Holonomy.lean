@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.Germ.Basic
-public import TauCeti.Geometry.Manifold.Foliation.Sliding
+public import TauCeti.Geometry.Manifold.Foliation.Sliding.Basic
 import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
@@ -98,13 +98,9 @@ theorem IsSliding.germ_eq_of_isSliding (hs : F.IsSliding ι₀ ι₁ γ z₀ U �
     (hι : F.IsTransversal J m ι₁) (hm : m ≠ 0) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
   apply Filter.Germ.coe_eq.2
-  let : FiniteDimensional ℝ G :=
-    FiniteDimensional.of_injective (mfderiv J I ι₁ (h z₀)).toLinearMap
-      (hι.mfderiv_injective hm _)
+  have := hι.finiteDimensional hm (h z₀)
   have hP : finrank ℝ (Fin k → ℝ) = k := finrank_fin_fun ℝ
-  have hPQ : finrank ℝ (Fin k → ℝ) + finrank ℝ G = finrank ℝ E := by
-    rw [hP, add_comm]
-    exact hι.finrank_add_eq hm (h z₀)
+  have hPQ := hι.finrank_fin_fun_add_eq hm (h z₀)
   obtain ⟨φ, _, hφ, hφ₁, _, _⟩ := F.exists_isFoliationChart (m := 1) le_rfl
     (by simpa using hn) hP hPQ (γ 1)
   have hbase : h z₀ = g z₀ := hs.apply_eq_of_injective hι.injective hs'.path_one
