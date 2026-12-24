@@ -25,6 +25,8 @@ number of descents changes when a letter is prepended or two words are joined.
 
 ## Main results
 
+* `List.card_univ_inversions_get_ofFn`, `List.descentSet_get_ofFn`: the word of the list
+  `[u 0, …, u (n - 1)]` has as many inversions as the word `u : Fin n → α`, and the same descents.
 * `List.card_univ_inversions_get_cons`: prepending `a` adds one inversion for each letter smaller
   than `a`.
 * `List.card_univ_inversions_get_append_singleton`: appending `a` adds one inversion for each letter
@@ -57,6 +59,12 @@ namespace List
 section Inversions
 
 variable {α : Type*} [LinearOrder α]
+
+/-- The word of the list of the letters of `u` has as many inversions as `u`. -/
+@[simp]
+theorem card_univ_inversions_get_ofFn {n : ℕ} (u : Fin n → α) :
+    #(univ.inversions (ofFn u).get) = #(univ.inversions u) :=
+  congrArg (fun w : Σ n, Fin n → α ↦ #(univ.inversions w.2)) (equivSigmaTuple.right_inv ⟨n, u⟩)
 
 /-- Prepending a letter `a` to a word adds one inversion for each letter smaller than `a`. -/
 theorem card_univ_inversions_get_cons (a : α) (l : List α) :
@@ -116,6 +124,13 @@ theorem card_univ_inversions_get_rotateBlocks {p : α → Bool} {c : ℤ}
       grind
 
 end Inversions
+
+/-- The word of the list of the letters of `u` has the same descents as `u`. -/
+@[simp]
+theorem descentSet_get_ofFn {α : Type*} [LT α] [DecidableLT α] {n : ℕ} (u : Fin n → α) :
+    descentSet (ofFn u).get = descentSet u := by
+  ext i
+  simp
 
 /-- Appending a letter `a` to a word adds the length of the word to its major index if the last
 letter of the word is greater than `a`, and nothing otherwise. -/
