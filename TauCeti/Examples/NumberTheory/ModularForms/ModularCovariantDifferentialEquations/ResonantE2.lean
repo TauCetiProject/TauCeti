@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.SecondOrderFrobenius
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.QExpansion
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
+public import TauCeti.Analysis.ODE.Complex.Continuation
+import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
 # Resonant second-order Serre equations with logarithmic solutions
@@ -27,12 +29,17 @@ equation there. The logarithmic coefficient is forced to be `c = 4` in the first
 normalized `c = 1` in the second. Convergence of the Frobenius series and the equation are the
 native regular-singular-point theory.
 
-In the variable `τ`, with `log q` replaced by `2πiτ`, the solutions `y₁`, `y₂` are defined on all
-of the upper half-plane, translation acts on them by `[[1, 2πi c], [0, 1]]`, and they are
-linearly independent. They agree with the slit-disc expressions on the strip `|Re τ| < 1/2`.
-Translation by integers moves points only horizontally, so it does not bring a point with
-`|exp (2πiτ)| ≥ 1 / 2` into the disc where the equation is proved: the Serre equation for `y₁`,
-`y₂` is established only at points with `|Re τ| < 1/2` and `|exp (2πiτ)| < 1 / 2`.
+In the variable `τ`, with `log q` replaced by `2πiτ`, the explicit expressions `y₁`, `y₂` are
+defined on all of the upper half-plane, translation acts on them by `[[1, 2πi c], [0, 1]]`, and
+they agree with the slit-disc expressions on the strip `|Re τ| < 1/2`. Translation by integers
+moves points only horizontally, so it cannot bring a point with `|exp (2πiτ)| ≥ 1 / 2` into the
+disc where the series converge. Instead, the Serre equation is rewritten as a monic second-order
+equation in `τ` with coefficients built from `E₂` and its derivative, holomorphic on the whole
+upper half-plane. The expressions `y₁`, `y₂` solve it on the half-plane `Im τ > log 2 / 2π`
+(first on the strip, then by the identity theorem), and the native global solution theorem for
+linear equations on simply connected domains continues them to solutions `Ψ₁`, `Ψ₂` on the whole
+upper half-plane. The translation law `Ψ₂(τ + 1) = Ψ₂(τ) + 2πi c Ψ₁(τ)` holds everywhere because
+both sides are analytic and agree above that height.
 
 Nothing is claimed about modularity of the coefficients (a constant `β` is not of weight two),
 about the solutions away from the disc, or about uniqueness.
@@ -430,7 +437,7 @@ theorem y_eq_of_abs_re_lt (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) {τ : Uppe
 /-- The Frobenius solution `y₁` does not vanish identically: its series is normalized by
 `a₀ = 1`, so it is nonzero for `τ` with large imaginary part. -/
 theorem exists_y₁_ne_zero (β : ℂ) (hs : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ a β s * q ^ s) :
-    ∃ τ : UpperHalfPlane, y₁ β τ ≠ 0 := by
+    ∃ τ : UpperHalfPlane, 1 ≤ τ.im ∧ y₁ β τ ≠ 0 := by
   -- The series has positive radius, hence is continuous at `0` with value `a₀ = 1`.
   set p := FormalMultilinearSeries.ofScalars ℂ (a β)
   have hbd : ∃ C, ∀ n, ‖p n‖ * ((1 / 3 : NNReal) : ℝ) ^ n ≤ C := by
@@ -447,13 +454,14 @@ theorem exists_y₁_ne_zero (β : ℂ) (hs : ∀ q : ℂ, ‖q‖ < 1 / 2 → Su
     simp [p, a_zero]
   obtain ⟨ε, hε, hball⟩ := Metric.continuousAt_iff.mp hcont 1 (by norm_num)
   -- Take `τ = i T` with `exp (-2πT)` small.
-  obtain ⟨T, hT, hTε⟩ : ∃ T : ℝ, 0 < T ∧ Real.exp (-(2 * π * T)) < min ε (1 / 2) := by
+  obtain ⟨T, hT1, hTε⟩ : ∃ T : ℝ, 1 ≤ T ∧ Real.exp (-(2 * π * T)) < min ε (1 / 2) := by
     obtain ⟨T, hT⟩ := Filter.eventually_atTop.mp ((Real.tendsto_exp_neg_atTop_nhds_zero.comp
       (Filter.Tendsto.const_mul_atTop (by positivity : (0 : ℝ) < 2 * π)
         Filter.tendsto_id)).eventually
           (gt_mem_nhds (lt_min hε (by norm_num : (0 : ℝ) < 1 / 2))))
-    exact ⟨max T 1, by positivity, by simpa [neg_mul] using hT (max T 1) (le_max_left _ _)⟩
-  refine ⟨⟨I * T, by simpa using hT⟩, ?_⟩
+    exact ⟨max T 1, le_max_right _ _, by simpa [neg_mul] using hT (max T 1) (le_max_left _ _)⟩
+  have hT : 0 < T := by linarith
+  refine ⟨⟨I * T, by simpa using hT⟩, by simpa using hT1, ?_⟩
   set q := Function.Periodic.qParam 1 ((⟨I * T, by simpa using hT⟩ : UpperHalfPlane) : ℂ)
   have hq : ‖q‖ = Real.exp (-(2 * π * T)) := by
     simp only [q, Function.Periodic.qParam, ofReal_one, div_one, Complex.norm_exp]
@@ -472,26 +480,448 @@ theorem exists_y₁_ne_zero (β : ℂ) (hs : ∀ q : ℂ, ‖q‖ < 1 / 2 → Su
     norm_num at hclose
   exact mul_ne_zero hq0 hne
 
+/-- **Independence from the translation law.** If `f₁(τ + 1) = f₁(τ)`,
+`f₂(τ + 1) = f₂(τ) + κ f₁(τ)` with `κ ≠ 0`, and `f₁` does not vanish identically, then `f₁` and
+`f₂` are linearly independent. -/
+theorem linearIndependent_of_vadd_one {f₁ f₂ : UpperHalfPlane → ℂ} {κ : ℂ} (hκ : κ ≠ 0)
+    (h₁ : ∀ τ : UpperHalfPlane, f₁ ((1 : ℝ) +ᵥ τ) = f₁ τ)
+    (h₂ : ∀ τ : UpperHalfPlane, f₂ ((1 : ℝ) +ᵥ τ) = f₂ τ + κ * f₁ τ)
+    (hf : ∃ τ, f₁ τ ≠ 0) : LinearIndependent ℂ ![f₁, f₂] := by
+  rw [LinearIndependent.pair_iff]
+  intro u v huv
+  obtain ⟨τ, hτ⟩ := hf
+  have h0 := congrFun huv τ
+  have h1 := congrFun huv ((1 : ℝ) +ᵥ τ)
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h0 h1
+  rw [h₁, h₂] at h1
+  have hv : v * (κ * f₁ τ) = 0 := by linear_combination h1 - h0
+  have hv0 : v = 0 := (mul_eq_zero.mp hv).resolve_right (mul_ne_zero hκ hτ)
+  subst hv0
+  exact ⟨(mul_eq_zero.mp (by simpa using h0)).resolve_right hτ, rfl⟩
+
+private theorem two_pi_I_ne_zero : (2 * π * I : ℂ) ≠ 0 := by
+  simp [Real.pi_ne_zero, I_ne_zero]
+
 /-- **Independence.** If `c ≠ 0` and `y₁` does not vanish identically, `y₁` and `y₂` are linearly
 independent functions on the upper half-plane. -/
 theorem linearIndependent_y (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (hc : c ≠ 0)
     (hy : ∃ τ : UpperHalfPlane, y₁ β τ ≠ 0) :
-    LinearIndependent ℂ ![y₁ β, y₂ β c n₂ b] := by
-  rw [LinearIndependent.pair_iff]
-  intro u v huv
-  obtain ⟨τ, hτ⟩ := hy
-  have h0 := congrFun huv τ
-  have h1 := congrFun huv ((1 : ℝ) +ᵥ τ)
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h0 h1
-  rw [(y_vadd_one β c n₂ b τ).1, (y_vadd_one β c n₂ b τ).2] at h1
-  have hv : v * (2 * π * I * c * y₁ β τ) = 0 := by linear_combination h1 - h0
-  have hv0 : v = 0 := by
-    rcases mul_eq_zero.mp hv with h | h
-    · exact h
-    · exfalso
-      exact mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr
-        Real.pi_ne_zero)) I_ne_zero) hc) hτ h
-  subst hv0
-  refine ⟨(mul_eq_zero.mp (by simpa using h0)).resolve_right hτ, rfl⟩
+    LinearIndependent ℂ ![y₁ β, y₂ β c n₂ b] :=
+  linearIndependent_of_vadd_one (mul_ne_zero two_pi_I_ne_zero hc)
+    (fun τ ↦ (y_vadd_one β c n₂ b τ).1) (fun τ ↦ by rw [(y_vadd_one β c n₂ b τ).2]) hy
+
+/-! ### The Serre equation as a monic equation in `τ` -/
+
+/-- The upper half-plane as an open subset of `ℂ`. -/
+def U : TopologicalSpace.Opens ℂ :=
+  ⟨UpperHalfPlane.upperHalfPlaneSet, UpperHalfPlane.isOpen_upperHalfPlaneSet⟩
+
+/-- `E₂` as an ambient function of `z ∈ ℂ`. -/
+noncomputable abbrev E : ℂ → ℂ := EisensteinSeries.E2 ∘ UpperHalfPlane.ofComplex
+
+theorem differentiableOn_E : DifferentiableOn ℂ E U :=
+  UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable
+
+theorem analyticOnNhd_E : AnalyticOnNhd ℂ E U :=
+  differentiableOn_E.analyticOnNhd U.isOpen
+
+/-- The coefficient of `y'` in the monic `τ`-form of the Serre equation. -/
+noncomputable def a₁ (β z : ℂ) : ℂ := 2 * π * I * (β - 13 / 6 * E z)
+
+/-- The coefficient of `y` in the monic `τ`-form of the Serre equation. -/
+noncomputable def a₀ (β z : ℂ) : ℂ :=
+  -(2 * π * I) * deriv E z + (2 * π * I) ^ 2 * (7 / 6) * E z ^ 2 -
+    (2 * π * I) ^ 2 * β * E z
+
+theorem ofComplex_eventuallyEq {G : ℂ → ℂ} {z : ℂ} (hz : z ∈ U) :
+    (fun τ : UpperHalfPlane ↦ G τ) ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] G := by
+  filter_upwards [U.isOpen.mem_nhds hz] with w hw
+  simp [UpperHalfPlane.ofComplex_apply_of_im_pos (show 0 < w.im from hw)]
+
+/-- **The Serre equation in the variable `τ`.** If `F ∘ ofComplex` agrees near `z` with a
+function `G` analytic at `z`, then `(2πi)²` times the Serre operator applied to `F` at `z` is
+`G'' + a₁ G' + a₀ G`. -/
+theorem sq_mul_secondOrderSerreOperator (β : ℂ) {F : UpperHalfPlane → ℂ} {G : ℂ → ℂ} {z : ℂ}
+    (hz : z ∈ U) (hF : F ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] G) (hG : AnalyticAt ℂ G z) :
+    (2 * π * I) ^ 2 * secondOrderSerreOperator 12 (B₁ β) B₀ F (UpperHalfPlane.ofComplex z) =
+      deriv (deriv G) z + a₁ β z * deriv G z + a₀ β z * G z := by
+  have hcoe : ∀ w : ℂ, w ∈ U → ((UpperHalfPlane.ofComplex w : UpperHalfPlane) : ℂ) = w :=
+    fun w hw ↦ by simp [UpperHalfPlane.ofComplex_apply_of_im_pos (show (0 : ℝ) < w.im from hw)]
+  -- The first Serre derivative, as an ambient function near `z`.
+  set S : ℂ → ℂ := fun w ↦ (2 * π * I)⁻¹ * deriv G w - 12 * 12⁻¹ * E w * G w
+  have hS : (Derivative.serreDerivative 12 F) ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] S := by
+    filter_upwards [U.isOpen.mem_nhds hz, hF.eventually_nhds, hF] with w hw hw' hw''
+    simp only [Function.comp_apply, Derivative.serreDerivative_apply,
+      Derivative.normalizedDerivOfComplex, S, E]
+    rw [hcoe w hw, Filter.EventuallyEq.deriv_eq (show _ =ᶠ[nhds w] G from hw')]
+    simp only [Function.comp_apply] at hw''
+    rw [hw'']
+  have hGd : DifferentiableAt ℂ G z := hG.differentiableAt
+  have hG'd : DifferentiableAt ℂ (deriv G) z := hG.deriv.differentiableAt
+  have hEd : DifferentiableAt ℂ E z := (analyticOnNhd_E z hz).differentiableAt
+  have hSd : HasDerivAt S ((2 * π * I)⁻¹ * deriv (deriv G) z -
+      12 * 12⁻¹ * (deriv E z * G z + E z * deriv G z)) z := by
+    have := (hG'd.hasDerivAt.const_mul (2 * π * I)⁻¹).sub
+      ((hEd.hasDerivAt.mul hGd.hasDerivAt).const_mul (12 * 12⁻¹ : ℂ))
+    convert this using 1
+    funext w
+    simp only [S, Pi.mul_apply, Pi.sub_apply]
+    ring
+  have hD : Derivative.normalizedDerivOfComplex
+      (Derivative.serreDerivative 12 F) (UpperHalfPlane.ofComplex z) =
+      (2 * π * I)⁻¹ * ((2 * π * I)⁻¹ * deriv (deriv G) z -
+        12 * 12⁻¹ * (deriv E z * G z + E z * deriv G z)) := by
+    rw [Derivative.normalizedDerivOfComplex, hcoe z hz, hS.deriv_eq, hSd.deriv]
+  have hS0 : Derivative.serreDerivative 12 F (UpperHalfPlane.ofComplex z) = S z := by
+    simpa using hS.self_of_nhds
+  have hF0 : F (UpperHalfPlane.ofComplex z) = G z := by simpa using hF.self_of_nhds
+  rw [secondOrderSerreOperator_apply, Derivative.serreDerivative_apply, hD, hS0, hF0]
+  simp only [S, a₁, a₀, E, Function.comp_apply]
+  field_simp
+  ring
+
+/-! ### Ambient forms of the solutions above height `log 2 / 2π` -/
+
+/-- The half-plane `Im z > log 2 / 2π`, on which `|exp (2πiz)| < 1 / 2`. -/
+def Hc : Set ℂ := {z | Real.log 2 / (2 * π) < z.im}
+
+theorem isOpen_Hc : IsOpen Hc := isOpen_lt continuous_const Complex.continuous_im
+
+theorem convex_Hc : Convex ℝ Hc := convex_halfSpace_im_gt _
+
+theorem Hc_subset_U : Hc ⊆ U := fun z hz ↦
+  lt_trans (div_pos (Real.log_pos one_lt_two) (by positivity)) hz
+
+theorem norm_exp_lt_half {z : ℂ} (hz : z ∈ Hc) : ‖Complex.exp (2 * π * I * z)‖ < 1 / 2 := by
+  rw [Complex.norm_exp]
+  have him : (2 * π * I * z).re = -(2 * π * z.im) := by simp
+  rw [him, show (1 / 2 : ℝ) = Real.exp (-Real.log 2) by
+    rw [Real.exp_neg, Real.exp_log two_pos, one_div]]
+  apply Real.exp_lt_exp.mpr
+  have : Real.log 2 < 2 * π * z.im := by
+    have := (div_lt_iff₀' (by positivity : (0 : ℝ) < 2 * π)).mp hz
+    linarith
+  linarith
+
+/-- A power series summable on the open disc of radius `1 / 2` is analytic there. -/
+theorem analyticAt_tsum {c : ℕ → ℂ} (hs : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ c s * q ^ s)
+    {q : ℂ} (hq : ‖q‖ < 1 / 2) : AnalyticAt ℂ (fun q ↦ ∑' s, c s * q ^ s) q := by
+  set p := FormalMultilinearSeries.ofScalars ℂ c
+  have hrad : ((1 / 2 : NNReal) : ENNReal) ≤ p.radius := by
+    refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
+    have hr' : (r : ℝ) < 1 / 2 := by exact_mod_cast hr
+    obtain ⟨C, hC⟩ :=
+      ((hs (r : ℂ) (by simpa using hr')).tendsto_cofinite_zero.norm).bddAbove_range_of_cofinite
+    exact p.le_radius_of_bound C fun n ↦ by
+      simpa [p, FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow] using hC ⟨n, rfl⟩
+  have hpos : 0 < p.radius := lt_of_lt_of_le (by norm_num) hrad
+  have hsum : p.sum = fun q ↦ ∑' s, c s * q ^ s := by
+    funext q
+    simp only [p, FormalMultilinearSeries.sum, FormalMultilinearSeries.ofScalars_apply_eq,
+      smul_eq_mul]
+  rw [← hsum]
+  refine (p.hasFPowerSeriesOnBall hpos).analyticAt_of_mem ?_
+  rw [Metric.mem_eball, edist_zero_right]
+  refine lt_of_lt_of_le ?_ hrad
+  rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm]
+  simpa using hq
+
+/-- The ambient form of `y₁`: `z ↦ q ∑ aₛ qˢ` with `q = exp (2πiz)`. -/
+noncomputable def Y₁ (β z : ℂ) : ℂ :=
+  Complex.exp (2 * π * I * z) * ∑' s, a β s * Complex.exp (2 * π * I * z) ^ s
+
+/-- The ambient form of `y₂`. -/
+noncomputable def Y₂ (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (z : ℂ) : ℂ :=
+  Complex.exp (2 * π * I * z) ^ n₂ * (∑' s, b s * Complex.exp (2 * π * I * z) ^ s) +
+    c * (2 * π * I * z) * Y₁ β z
+
+theorem y₁_eq_Y₁ (β : ℂ) (τ : UpperHalfPlane) : y₁ β τ = Y₁ β τ := by
+  simp [y₁, Y₁, Function.Periodic.qParam]
+
+theorem y₂_eq_Y₂ (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (τ : UpperHalfPlane) :
+    y₂ β c n₂ b τ = Y₂ β c n₂ b τ := by
+  simp [y₂, Y₂, y₁_eq_Y₁, Function.Periodic.qParam]
+
+theorem analyticAt_Y₁ (β : ℂ) (ha : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ a β s * q ^ s)
+    {z : ℂ} (hz : z ∈ Hc) : AnalyticAt ℂ (Y₁ β) z := by
+  have hq := analyticAt_tsum ha (norm_exp_lt_half hz)
+  have he : AnalyticAt ℂ (fun z : ℂ ↦ Complex.exp (2 * π * I * z)) z := by fun_prop
+  exact he.mul (hq.comp_of_eq he rfl)
+
+theorem analyticAt_Y₂ (β c : ℂ) (n₂ : ℕ) {b : ℕ → ℂ}
+    (ha : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ a β s * q ^ s)
+    (hb : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s) {z : ℂ} (hz : z ∈ Hc) :
+    AnalyticAt ℂ (Y₂ β c n₂ b) z := by
+  have hq := analyticAt_tsum hb (norm_exp_lt_half hz)
+  have he : AnalyticAt ℂ (fun z : ℂ ↦ Complex.exp (2 * π * I * z)) z := by fun_prop
+  exact ((he.pow n₂).mul (hq.comp_of_eq he rfl)).add
+    ((analyticAt_const.mul (analyticAt_const.mul analyticAt_id)).mul (analyticAt_Y₁ β ha hz))
+
+theorem Y_add_one (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (z : ℂ) :
+    Y₁ β (z + 1) = Y₁ β z ∧ Y₂ β c n₂ b (z + 1) = Y₂ β c n₂ b z + 2 * π * I * c * Y₁ β z := by
+  have hq : Complex.exp (2 * π * I * (z + 1)) = Complex.exp (2 * π * I * z) := by
+    rw [mul_add, mul_one, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
+  have h₁ : Y₁ β (z + 1) = Y₁ β z := by rw [Y₁, Y₁, hq]
+  refine ⟨h₁, ?_⟩
+  rw [Y₂, Y₂, h₁, hq]
+  ring
+
+/-! ### The equation on the whole half-plane `Hc` -/
+
+/-- The monic `τ`-form of the Serre operator. -/
+noncomputable def L (β : ℂ) (G : ℂ → ℂ) (z : ℂ) : ℂ :=
+  deriv (deriv G) z + a₁ β z * deriv G z + a₀ β z * G z
+
+/-- The strip `|Re z| < 1/2` inside `Hc`. -/
+def strip : Set ℂ := {z | |z.re| < 1 / 2} ∩ Hc
+
+theorem isOpen_strip : IsOpen strip :=
+  ((isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const)).inter isOpen_Hc
+
+theorem I_mem_strip : I ∈ strip := by
+  refine ⟨by simp, ?_⟩
+  change Real.log 2 / (2 * π) < I.im
+  rw [I_im, div_lt_one (by positivity)]
+  have h1 : Real.log 2 ≤ 2 - 1 := Real.log_le_sub_one_of_pos two_pos
+  nlinarith [Real.two_le_pi]
+
+private theorem invQParam_exp {z : ℂ} (hz : |z.re| < 1 / 2) :
+    Function.Periodic.invQParam 1 (Complex.exp (2 * π * I * z)) = z := by
+  have him : (2 * π * I * z).im = 2 * π * z.re := by simp
+  have hlog : Complex.log (Complex.exp (2 * π * I * z)) = 2 * π * I * z := by
+    apply Complex.log_exp
+    · rw [him]; nlinarith [Real.pi_pos, (abs_lt.mp hz).1]
+    · rw [him]; nlinarith [Real.pi_pos, (abs_lt.mp hz).2]
+  rw [Function.Periodic.invQParam, hlog, ofReal_one]
+  field_simp
+
+private theorem exp_mem_slitPlane_of_abs_re_lt {z : ℂ} (hz : |z.re| < 1 / 2) :
+    Complex.exp (2 * π * I * z) ∈ slitPlane := by
+  rw [Complex.exp_mem_slitPlane]
+  have him : (2 * π * I * z).im = 2 * π * z.re := by simp
+  rw [him]
+  have h1 : -π < 2 * π * z.re := by nlinarith [Real.pi_pos, (abs_lt.mp hz).1]
+  have h2 : 2 * π * z.re < π := by nlinarith [Real.pi_pos, (abs_lt.mp hz).2]
+  rw [(toIocMod_eq_self Real.two_pi_pos).mpr ⟨h1, by linarith⟩]
+  exact h2.ne
+
+/-- **Propagation of the equation.** Let `G` be analytic on `Hc`, and let `F` agree with `G` on the
+strip (through `ofComplex`) and solve the Serre equation at the lifts of the slit disc. Then
+`G'' + a₁ G' + a₀ G = 0` on all of `Hc`. -/
+theorem L_eq_zero_on_Hc (β : ℂ) {F : UpperHalfPlane → ℂ} {G : ℂ → ℂ}
+    (hG : ∀ z ∈ Hc, AnalyticAt ℂ G z)
+    (hFG : ∀ z ∈ strip, F (UpperHalfPlane.ofComplex z) = G z)
+    (hF : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
+      secondOrderSerreOperator 12 (B₁ β) B₀ F
+        (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0) :
+    ∀ z ∈ Hc, L β G z = 0 := by
+  -- On the strip the identity in the variable `τ` applies.
+  have hstrip : ∀ z ∈ strip, L β G z = 0 := by
+    intro z hz
+    have hU := Hc_subset_U hz.2
+    have hloc : F ∘ UpperHalfPlane.ofComplex =ᶠ[nhds z] G := by
+      filter_upwards [isOpen_strip.mem_nhds hz] with w hw
+      exact hFG w hw
+    have h := sq_mul_secondOrderSerreOperator β hU hloc (hG z hz.2)
+    rw [← invQParam_exp hz.1, hF _ (exp_mem_slitPlane_of_abs_re_lt hz.1)
+      (norm_exp_lt_half hz.2), mul_zero, invQParam_exp hz.1] at h
+    exact h.symm
+  -- The left side is analytic on the connected set `Hc`.
+  have han : AnalyticOnNhd ℂ (L β G) Hc := by
+    intro z hz
+    have hE := analyticOnNhd_E z (Hc_subset_U hz)
+    have hGz := hG z hz
+    unfold L a₁ a₀
+    fun_prop (disch := assumption)
+  intro z hz
+  exact han.eqOn_zero_of_preconnected_of_eventuallyEq_zero convex_Hc.isPreconnected
+    I_mem_strip.2 (Filter.eventuallyEq_of_mem (isOpen_strip.mem_nhds I_mem_strip) hstrip) hz
+
+/-! ### Global continuation to the whole upper half-plane -/
+
+theorem differentiableOn_a₁ (β : ℂ) : DifferentiableOn ℂ (a₁ β) U := fun z hz ↦ by
+  have h := (analyticOnNhd_E z hz).differentiableAt
+  have : DifferentiableAt ℂ (a₁ β) z := by
+    unfold a₁
+    fun_prop
+  exact this.differentiableWithinAt
+
+theorem differentiableOn_a₀ (β : ℂ) : DifferentiableOn ℂ (a₀ β) U := fun z hz ↦ by
+  have hE := analyticOnNhd_E z hz
+  have h1 := hE.differentiableAt
+  have h2 := hE.deriv.differentiableAt
+  have : DifferentiableAt ℂ (a₀ β) z := by
+    unfold a₀
+    fun_prop
+  exact this.differentiableWithinAt
+
+/-- The monic `τ`-form of the Serre equation as a native linear equation on the upper
+half-plane. -/
+noncomputable def serreEquation (β : ℂ) : LinearEquation U 2 :=
+  ⟨two_pos, ![HolomorphicFunctions.of U (a₀ β) (differentiableOn_a₀ β),
+    HolomorphicFunctions.of U (a₁ β) (differentiableOn_a₁ β)]⟩
+
+theorem serreEquation_eq {β : ℂ} {y : ℂ → ℂ} {z : ℂ} (hz : z ∈ U) :
+    iteratedDeriv 2 y z + ∑ j, HolomorphicFunctions.extend ((serreEquation β).coeff j) z *
+      iteratedDeriv j y z = L β y z := by
+  simp only [serreEquation, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+    HolomorphicFunctions.extend_of _ hz, iteratedDeriv_zero, L,
+    iteratedDeriv_succ, Fin.val_zero, Fin.val_one]
+  ring
+
+theorem isSimplyConnected_U : IsSimplyConnected (U : Set ℂ) :=
+  (convex_halfSpace_im_gt (0 : ℝ)).isSimplyConnected ⟨I, by simp⟩
+
+/-- **Global continuation.** A function analytic on `Hc` that satisfies the monic Serre
+equation there is the restriction of a solution on the whole upper half-plane. -/
+theorem exists_global_solution (β : ℂ) {G : ℂ → ℂ} (hG : ∀ z ∈ Hc, AnalyticAt ℂ G z)
+    (hL : ∀ z ∈ Hc, L β G z = 0) :
+    ∃ Y : ℂ → ℂ, (serreEquation β).IsSolution Y ∧ Set.EqOn Y G Hc := by
+  have hnear : (serreEquation β).IsSolutionNear I G := by
+    refine LinearEquation.isSolutionNear_iff.mpr ?_
+    filter_upwards [isOpen_Hc.mem_nhds I_mem_strip.2] with z hz
+    exact ⟨Hc_subset_U hz, hG z hz, by rw [serreEquation_eq (Hc_subset_U hz)]; exact hL z hz⟩
+  obtain ⟨Y, hY, hYG⟩ := hnear.exists_isSolution isSimplyConnected_U
+  refine ⟨Y, hY, ?_⟩
+  have han : AnalyticOnNhd ℂ (Y - G) Hc := fun z hz ↦
+    (hY.analyticOnNhd z (Hc_subset_U hz)).sub (hG z hz)
+  have h0 := han.eqOn_zero_of_preconnected_of_eventuallyEq_zero convex_Hc.isPreconnected
+    I_mem_strip.2 (by filter_upwards [hYG] with z hz; simp [hz])
+  exact fun z hz ↦ sub_eq_zero.mp (h0 hz)
+
+/-- A global solution solves the Serre equation at every point of the upper half-plane. -/
+theorem secondOrderSerreOperator_eq_zero_of_isSolution (β : ℂ) {Y : ℂ → ℂ}
+    (hY : (serreEquation β).IsSolution Y) (τ : UpperHalfPlane) :
+    secondOrderSerreOperator 12 (B₁ β) B₀ (fun τ ↦ Y τ) τ = 0 := by
+  have hz : (τ : ℂ) ∈ U := τ.im_pos
+  have h := sq_mul_secondOrderSerreOperator β hz (ofComplex_eventuallyEq hz) (hY.analyticOnNhd _ hz)
+  have hL := hY.eq_zero _ hz
+  rw [serreEquation_eq hz] at hL
+  rw [show deriv (deriv Y) τ + a₁ β τ * deriv Y τ + a₀ β τ * Y τ = L β Y τ from rfl, hL,
+    UpperHalfPlane.ofComplex_apply] at h
+  have h2 : (2 * π * I : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 two_pi_I_ne_zero
+  exact (mul_eq_zero.mp h).resolve_left h2
+
+/-- **Global logarithmic solutions and their translation matrix.** Let `ordinarySolution β` and
+`logSolution β n₂ c b` solve the Serre equation at the lifts of the slit disc of radius `1 / 2`,
+with convergent series. Then there are functions `Ψ₁`, `Ψ₂` on the whole upper half-plane that
+solve the Serre equation at every point, agree with `y₁`, `y₂` where `Im τ > log 2 / 2π`, and
+satisfy `Ψ₁(τ + 1) = Ψ₁(τ)` and `Ψ₂(τ + 1) = Ψ₂(τ) + 2πi c Ψ₁(τ)` everywhere. The translation
+law at low height follows from analyticity, not from moving points by integers. -/
+theorem exists_global_log_solutions (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ)
+    (ha : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ a β s * q ^ s)
+    (hb : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s)
+    (hord : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
+      secondOrderSerreOperator 12 (B₁ β) B₀
+        (fun τ ↦ ordinarySolution β (Function.Periodic.qParam 1 τ))
+        (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0)
+    (hlog : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
+      secondOrderSerreOperator 12 (B₁ β) B₀
+        (fun τ ↦ logSolution β n₂ c b (Function.Periodic.qParam 1 τ))
+        (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0) :
+    ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
+      (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ Ψ₁ τ = 0) ∧
+      (∀ τ, secondOrderSerreOperator 12 (B₁ β) B₀ Ψ₂ τ = 0) ∧
+      (∀ τ : UpperHalfPlane, (τ : ℂ) ∈ Hc → Ψ₁ τ = y₁ β τ ∧ Ψ₂ τ = y₂ β c n₂ b τ) ∧
+      ∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
+        Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * c * Ψ₁ τ := by
+  have hagree : ∀ z ∈ strip, ∀ (F : UpperHalfPlane → ℂ) (G : ℂ → ℂ),
+      (∀ τ : UpperHalfPlane, |τ.re| < 1 / 2 → F τ = G τ) →
+        F (UpperHalfPlane.ofComplex z) = G z := by
+    intro z hz F G hFG
+    have hz0 : (0 : ℝ) < z.im := Hc_subset_U hz.2
+    have := hFG (UpperHalfPlane.ofComplex z) (by
+      simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hz0] using hz.1)
+    simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hz0] using this
+  have hL₁ := L_eq_zero_on_Hc β (fun z hz ↦ analyticAt_Y₁ β ha hz)
+    (fun z hz ↦ hagree z hz _ _ fun τ hτ ↦ by
+      rw [← y₁_eq_Y₁, (y_eq_of_abs_re_lt β c n₂ b hτ).1]) hord
+  have hL₂ := L_eq_zero_on_Hc β (fun z hz ↦ analyticAt_Y₂ β c n₂ ha hb hz)
+    (fun z hz ↦ hagree z hz _ _ fun τ hτ ↦ by
+      rw [← y₂_eq_Y₂, (y_eq_of_abs_re_lt β c n₂ b hτ).2]) hlog
+  obtain ⟨G₁, hG₁, hG₁Y⟩ := exists_global_solution β (fun z hz ↦ analyticAt_Y₁ β ha hz) hL₁
+  obtain ⟨G₂, hG₂, hG₂Y⟩ :=
+    exists_global_solution β (fun z hz ↦ analyticAt_Y₂ β c n₂ ha hb hz) hL₂
+  -- Translation law: an analytic function on the connected upper half-plane vanishing on `Hc`.
+  have htrans : ∀ (G : ℂ → ℂ) (K : ℂ → ℂ), (serreEquation β).IsSolution G →
+      AnalyticOnNhd ℂ K U → (∀ z ∈ Hc, G (z + 1) = K z) → ∀ z ∈ U, G (z + 1) = K z := by
+    intro G K hG hK hGK z hz
+    have hshift : AnalyticOnNhd ℂ (fun w ↦ G (w + 1) - K w) U := fun w hw ↦ by
+      have hw1 : w + 1 ∈ U := by
+        change (0 : ℝ) < (w + 1).im
+        simpa using (show (0 : ℝ) < w.im from hw)
+      exact ((hG.analyticOnNhd _ hw1).comp_of_eq (analyticAt_id.add analyticAt_const) rfl).sub
+        (hK w hw)
+    have hconn : IsPreconnected (U : Set ℂ) := (convex_halfSpace_im_gt (0 : ℝ)).isPreconnected
+    have h0 := hshift.eqOn_zero_of_preconnected_of_eventuallyEq_zero hconn
+      (Hc_subset_U I_mem_strip.2) (by
+        filter_upwards [isOpen_Hc.mem_nhds I_mem_strip.2] with w hw
+        simp [hGK w hw])
+    exact sub_eq_zero.mp (h0 hz)
+  have hHc1 : ∀ z ∈ Hc, z + 1 ∈ Hc := fun z hz ↦ by
+    simp only [Hc, Set.mem_ofPred_eq, add_im, one_im, add_zero] at hz ⊢
+    exact hz
+  have ht₁ := htrans G₁ G₁ hG₁ hG₁.analyticOnNhd fun z hz ↦ by
+    rw [hG₁Y (hHc1 z hz), hG₁Y hz, (Y_add_one β c n₂ b z).1]
+  have ht₂ := htrans G₂ (fun z ↦ G₂ z + 2 * π * I * c * G₁ z) hG₂
+    (fun z hz ↦ (hG₂.analyticOnNhd z hz).add (analyticAt_const.mul (hG₁.analyticOnNhd z hz)))
+    fun z hz ↦ by
+      rw [hG₂Y (hHc1 z hz), hG₂Y hz, hG₁Y hz, (Y_add_one β c n₂ b z).2]
+  refine ⟨fun τ ↦ G₁ τ, fun τ ↦ G₂ τ, secondOrderSerreOperator_eq_zero_of_isSolution β hG₁,
+    secondOrderSerreOperator_eq_zero_of_isSolution β hG₂, fun τ hτ ↦ ?_, fun τ ↦ ?_⟩
+  · exact ⟨(hG₁Y hτ).trans (y₁_eq_Y₁ β τ).symm, (hG₂Y hτ).trans (y₂_eq_Y₂ β c n₂ b τ).symm⟩
+  · have hτU : (τ : ℂ) ∈ U := τ.im_pos
+    simp only [UpperHalfPlane.coe_vadd, ofReal_one]
+    rw [add_comm (1 : ℂ)]
+    exact ⟨ht₁ _ hτU, ht₂ _ hτU⟩
+
+/-- Global solutions with a translation law of this form are linearly independent, once the
+first agrees above height `log 2 / 2π` with a nonvanishing `y₁`. -/
+theorem linearIndependent_global {β c : ℂ} (hc : c ≠ 0) {Ψ₁ Ψ₂ : UpperHalfPlane → ℂ}
+    (ha : ∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ a β s * q ^ s)
+    (hagree : ∀ τ : UpperHalfPlane, (τ : ℂ) ∈ Hc → Ψ₁ τ = y₁ β τ)
+    (htrans : ∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
+      Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * c * Ψ₁ τ) :
+    LinearIndependent ℂ ![Ψ₁, Ψ₂] := by
+  obtain ⟨τ, hτ1, hτ⟩ := exists_y₁_ne_zero β ha
+  have hτHc : (τ : ℂ) ∈ Hc := by
+    change Real.log 2 / (2 * π) < (τ : ℂ).im
+    rw [UpperHalfPlane.coe_im, div_lt_iff₀ (by positivity)]
+    have h1 : Real.log 2 ≤ 2 - 1 := Real.log_le_sub_one_of_pos two_pos
+    nlinarith [Real.two_le_pi]
+  exact linearIndependent_of_vadd_one (mul_ne_zero two_pi_I_ne_zero hc) (fun τ ↦ (htrans τ).1)
+    (fun τ ↦ by rw [(htrans τ).2, mul_assoc]) ⟨τ, by rw [hagree τ hτHc]; exact hτ⟩
+
+/-- **Global solutions at the integer difference `β = 7 / 6`.** There are linearly independent
+functions `Ψ₁`, `Ψ₂` on the whole upper half-plane solving the Serre equation everywhere, with
+translation matrix `[[1, 8πi], [0, 1]]`. -/
+theorem exists_global_resonant : ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
+    (∀ τ, secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀ Ψ₁ τ = 0) ∧
+    (∀ τ, secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀ Ψ₂ τ = 0) ∧
+    LinearIndependent ℂ ![Ψ₁, Ψ₂] ∧
+    ∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
+      Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 8 * π * I * Ψ₁ τ := by
+  obtain ⟨b, -, hb, hlog⟩ := exists_resonant_log_solution
+  obtain ⟨ha, hord⟩ := ordinarySolution_spec (7 / 6) fun n hn ↦ indicialShift_seven_sixths hn
+  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hag, htr⟩ := exists_global_log_solutions (7 / 6) 4 0 b ha hb hord
+    (by simpa using hlog)
+  refine ⟨Ψ₁, Ψ₂, h₁, h₂, linearIndependent_global (by norm_num) ha (fun τ hτ ↦ (hag τ hτ).1) htr,
+    fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩⟩
+
+/-- **Global solutions at the double root `β = 1 / 6`.** There are linearly independent functions
+`Ψ₁`, `Ψ₂` on the whole upper half-plane solving the Serre equation everywhere, with translation
+matrix `[[1, 2πi], [0, 1]]`. -/
+theorem exists_global_double : ∃ Ψ₁ Ψ₂ : UpperHalfPlane → ℂ,
+    (∀ τ, secondOrderSerreOperator 12 (B₁ (1 / 6)) B₀ Ψ₁ τ = 0) ∧
+    (∀ τ, secondOrderSerreOperator 12 (B₁ (1 / 6)) B₀ Ψ₂ τ = 0) ∧
+    LinearIndependent ℂ ![Ψ₁, Ψ₂] ∧
+    ∀ τ : UpperHalfPlane, Ψ₁ ((1 : ℝ) +ᵥ τ) = Ψ₁ τ ∧
+      Ψ₂ ((1 : ℝ) +ᵥ τ) = Ψ₂ τ + 2 * π * I * Ψ₁ τ := by
+  obtain ⟨b, -, hb, hlog⟩ := exists_double_log_solution
+  obtain ⟨ha, hord⟩ := ordinarySolution_spec (1 / 6) fun n hn ↦ indicialShift_one_sixth hn
+  obtain ⟨Ψ₁, Ψ₂, h₁, h₂, hag, htr⟩ := exists_global_log_solutions (1 / 6) 1 1 b ha hb hord
+    (by simpa using hlog)
+  refine ⟨Ψ₁, Ψ₂, h₁, h₂, linearIndependent_global one_ne_zero ha (fun τ hτ ↦ (hag τ hτ).1) htr,
+    fun τ ↦ ⟨(htr τ).1, by rw [(htr τ).2]; ring⟩⟩
 
 end TauCeti.ModularCovariantDifferentialEquations.ResonantE2
