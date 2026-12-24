@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Grassmannian.Chart.Isotropic.Basic
 import Mathlib.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.Category.CommAlgCat.Basic
+import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.CategoryTheory.Yoneda
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Swap
 import TauCeti.LinearAlgebra.SymplecticGroup
@@ -74,62 +75,20 @@ theorem map_isotropicChartIdeal {A : Type max u v} [CommRing A] [Algebra R A]
   rw [AlgHom.comp_id] at h
   rw [h, isotropicLocus_map, isotropicChartIdeal_def]
 
-/-- The isotropic points of the chart at `x` over `A` correspond to algebra homomorphisms
-out of the chart algebra modulo the isotropy equations. -/
-noncomputable def isotropicChartQuotientHomEquiv (A : Type max u v) [CommRing A] [Algebra R A] :
-    (ChartAlgebra R x ⧸ isotropicChartIdeal ω x →ₐ[R] A) ≃
-      {N : chart A (fun i ↦ (1 : A) ⊗ₜ[R] x i) // N.val.isotropicLocus ω = ⊥} where
-  toFun g := ⟨chartHomEquiv R x A (g.comp (Ideal.Quotient.mkₐ R _)), by
-    rw [← map_isotropicChartIdeal, Ideal.map_eq_bot_iff_le_ker]
-    intro a ha
-    simp [Ideal.Quotient.eq_zero_iff_mem.mpr ha]⟩
-  invFun N := Ideal.Quotient.liftₐ _ ((chartHomEquiv R x A).symm N.val) (by
-    suffices h : isotropicChartIdeal ω x ≤
-        RingHom.ker (((chartHomEquiv R x A).symm N.val) : ChartAlgebra R x →+* A) from
-      fun _ ha ↦ RingHom.mem_ker.mp (h ha)
-    rw [← Ideal.map_eq_bot_iff_le_ker, map_isotropicChartIdeal, Equiv.apply_symm_apply]
-    exact N.property)
-  left_inv g := by
-    apply Ideal.Quotient.algHom_ext R
-    rw [Ideal.Quotient.liftₐ_comp, Equiv.symm_apply_apply]
-  right_inv N := by
-    apply Subtype.ext
-    simp only [Ideal.Quotient.liftₐ_comp, Equiv.apply_symm_apply]
-
-/-- Forgetting isotropy sends a quotient point to the chart point obtained by
-precomposing with the quotient map. -/
-@[simp]
-theorem isotropicChartQuotientHomEquiv_apply_coe {A : Type max u v} [CommRing A] [Algebra R A]
-    (g : ChartAlgebra R x ⧸ isotropicChartIdeal ω x →ₐ[R] A) :
-    (isotropicChartQuotientHomEquiv ω x A g).val =
-      chartHomEquiv R x A (g.comp (Ideal.Quotient.mkₐ R _)) :=
-  (rfl)
-
-/-- Evaluating the inverse at the class of a chart function gives its value at the
-underlying chart point. -/
-@[simp]
-theorem isotropicChartQuotientHomEquiv_symm_apply_mk {A : Type max u v} [CommRing A] [Algebra R A]
-    (N : {N : chart A (fun i ↦ (1 : A) ⊗ₜ[R] x i) // N.val.isotropicLocus ω = ⊥})
-    (a : ChartAlgebra R x) :
-    (isotropicChartQuotientHomEquiv ω x A).symm N (Ideal.Quotient.mk _ a) =
-      (chartHomEquiv R x A).symm N.val a := by
-  -- The inverse is the quotient lift of the underlying chart homomorphism.
-  rfl
-
 /-- The quotient by the isotropy equations corepresents the isotropic chart subfunctor
 for any family of vectors `x`. -/
 noncomputable def isotropicChartQuotientCorepresentableBy :
     (isotropicChartFunctor.{u, v, max u v} R ω x).toFunctor.CorepresentableBy
-      (CommAlgCat.of R (ChartAlgebra R x ⧸ isotropicChartIdeal ω x)) where
-  homEquiv {A} := ConcreteCategory.homEquiv.trans <|
-    (isotropicChartQuotientHomEquiv ω x A).trans <|
-      (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ chart A (fun i ↦ (1 : A) ⊗ₜ[R] x i))
-        (fun N ↦ N.isotropicLocus ω = ⊥)).trans <|
-        Equiv.subtypeEquivRight fun N ↦ (mem_isotropicChartFunctor_obj_iff ω x A N).symm
-  -- On underlying points the subtype equivalences only reorganize proofs. The composite
-  -- is definitionally `chartHomEquiv` after precomposition with the quotient map.
-  homEquiv_comp f g := Subtype.ext <| by
-    exact chartHomEquiv_comp x f.hom (g.hom.comp (Ideal.Quotient.mkₐ R _))
+      (CommAlgCat.of R (ChartAlgebra R x ⧸ isotropicChartIdeal ω x)) :=
+  (chartCorepresentableBy x).quotientOfLE
+    (fun A N hN ↦ (mem_chartFunctor_obj_iff x A N).2
+      ((mem_isotropicChartFunctor_obj_iff ω x A N).1 hN).1)
+    fun A g ↦ by
+      refine (mem_isotropicChartFunctor_obj_iff ω x A _).trans <| (and_iff_right <|
+        (mem_chartFunctor_obj_iff x A _).1
+          ((chartCorepresentableBy x).homEquiv g).property).trans ?_
+      rw [chartCorepresentableBy_homEquiv_apply, ← map_isotropicChartIdeal,
+        Ideal.map_eq_bot_iff_le_ker]
 
 /-- The corepresenting equivalence evaluates a quotient point on the underlying chart. -/
 -- Use this lemma as a named rewrite: `Subfunctor.toFunctor_obj` rewrites the dependent
@@ -138,8 +97,9 @@ theorem isotropicChartQuotientCorepresentableBy_homEquiv_apply {A : CommAlgCat.{
     (g : CommAlgCat.of R (ChartAlgebra R x ⧸ isotropicChartIdeal ω x) ⟶ A) :
     ((isotropicChartQuotientCorepresentableBy ω x).homEquiv g).val =
       (chartHomEquiv R x A (g.hom.comp (Ideal.Quotient.mkₐ R _))).val :=
-  -- Forgetting the two predicates leaves the underlying quotient point.
-  congrArg Subtype.val (isotropicChartQuotientHomEquiv_apply_coe ω x g.hom)
+  ((chartCorepresentableBy x).coe_quotientOfLE_homEquiv _ _ g).trans <|
+    (chartCorepresentableBy_homEquiv_apply x _).trans <| by
+      rw [CommAlgCat.hom_comp, CommAlgCat.hom_quotientMk]
 
 variable {x} in
 /-- Equal chart families determine canonically isomorphic isotropic chart quotients. -/
