@@ -207,6 +207,8 @@ theorem isStack_fppfTopology (X : Over B) :
 
 /-- The fibre of the stack of vector bundles of rank `n` on `X` over `T` is the groupoid of finite
 locally free sheaves of rank `n` on `T ×_B X`. -/
+-- The morphism equations of both directions use the object maps of the equivalence in their types.
+@[expose]
 noncomputable def objEquiv (X T : Over B) :
     (vectorBundleStack n X).obj (.mk (op T)) ≌
       Core (FiniteLocallyFreeSheaf.FixedRank (pullback T.hom X.hom) n) :=
@@ -229,9 +231,7 @@ lemma objEquiv_functor_obj_of_obj_obj (X T : Over B)
 @[simp]
 lemma objEquiv_functor_map_iso_hom_hom_hom (X T : Over B)
     {E E' : (vectorBundleStack n X).obj (.mk (op T))} (φ : E ⟶ E') :
-    ((objEquiv n X T).functor.map φ).iso.hom.hom.hom =
-      eqToHom (objEquiv_functor_obj_of_obj_obj n X T E) ≫ φ.iso.hom.hom.hom ≫
-        eqToHom (objEquiv_functor_obj_of_obj_obj n X T E').symm :=
+    ((objEquiv n X T).functor.map φ).iso.hom.hom.hom = φ.iso.hom.hom.hom :=
   Descent.vectorBundlePseudofunctorEquiv_functor_map_hom_hom n _ φ.iso.hom
 
 /-- The inverse fibre equivalence does not change the underlying module. -/
@@ -245,9 +245,7 @@ lemma objEquiv_inverse_obj_of_obj_obj (X T : Over B)
 @[simp]
 lemma objEquiv_inverse_map_iso_hom_hom_hom (X T : Over B)
     {E E' : Core (FiniteLocallyFreeSheaf.FixedRank (pullback T.hom X.hom) n)} (φ : E ⟶ E') :
-    ((objEquiv n X T).inverse.map φ).iso.hom.hom.hom =
-      eqToHom (objEquiv_inverse_obj_of_obj_obj n X T E) ≫ φ.iso.hom.hom.hom ≫
-        eqToHom (objEquiv_inverse_obj_of_obj_obj n X T E').symm :=
+    ((objEquiv n X T).inverse.map φ).iso.hom.hom.hom = φ.iso.hom.hom.hom :=
   Descent.vectorBundlePseudofunctorEquiv_inverse_map_hom_hom n _ φ.iso.hom
 
 /-- The fibre equivalences take base change of points along `g : T' ⟶ T` to pullback of vector
@@ -417,13 +415,10 @@ private noncomputable def autModuleMulEquiv (E : (vectorBundleStack n X).obj (.m
   (autMulEquiv n E).trans (((ObjectProperty.fullyFaithfulι _).comp
     (ObjectProperty.fullyFaithfulι _)).autMulEquivOfFullyFaithful _)
 
-/-- Up to the equality of underlying modules, an automorphism of a point and its image under
-`autModuleMulEquiv` are the same morphism of modules. -/
+/-- An automorphism of a point and its image under `autModuleMulEquiv` are the same morphism of
+modules. -/
 private lemma autModuleMulEquiv_apply_asIso_hom (E : (vectorBundleStack n X).obj (.mk (op T)))
-    (g : Aut E) :
-    (autModuleMulEquiv n E g).asIso.hom =
-      eqToHom (objEquiv_functor_obj_of_obj_obj n X T E) ≫ g.asIso.hom.iso.hom.hom.hom ≫
-        eqToHom (objEquiv_functor_obj_of_obj_obj n X T E).symm := by
+    (g : Aut E) : (autModuleMulEquiv n E g).asIso.hom = g.asIso.hom.iso.hom.hom.hom := by
   rw [← objEquiv_functor_map_iso_hom_hom_hom, ← autMulEquiv_apply_asIso, autModuleMulEquiv,
     MulEquiv.trans_apply, Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply_asIso_hom,
     Functor.comp_map, ObjectProperty.ι_map, ObjectProperty.ι_map]
@@ -444,17 +439,11 @@ lemma unitsMulEquivAut_apply_asIso_hom_iso_hom_hom_hom
     (E : (vectorBundleStack 1 X).obj (.mk (op T))) (r : Γ(pullback T.hom X.hom, ⊤)ˣ) :
     (unitsMulEquivAut E r).asIso.hom.iso.hom.hom.hom =
       Scheme.Modules.globalSectionsSmul (X := pullback T.hom X.hom) E.of.obj.obj r := by
-  have h : (autModuleMulEquiv 1 E (unitsMulEquivAut E r)).asIso.hom =
-      Scheme.Modules.globalSectionsSmul _ r := by
-    rw [unitsMulEquivAut, MulEquiv.trans_apply, MulEquiv.apply_symm_apply,
-      Scheme.Modules.unitsGlobalSectionsMulEquivAut_apply_hom]
-  -- Multiplication by `r` is compatible with the equality of underlying modules.
-  have key {M N : (pullback T.hom X.hom).Modules} (e : M = N) (φ : N ⟶ N)
-      (hφ : eqToHom e ≫ φ ≫ eqToHom e.symm = Scheme.Modules.globalSectionsSmul M r) :
-      φ = Scheme.Modules.globalSectionsSmul N r := by
-    subst e
-    simpa using hφ
-  exact key _ _ ((autModuleMulEquiv_apply_asIso_hom 1 E _).symm.trans h)
+  rw [← autModuleMulEquiv_apply_asIso_hom, unitsMulEquivAut, MulEquiv.trans_apply,
+    MulEquiv.apply_symm_apply, Scheme.Modules.unitsGlobalSectionsMulEquivAut_apply_hom]
+  -- The two sides are multiplication by `r` on modules that agree by definition, by
+  -- `objEquiv_functor_obj_of_obj_obj`.
+  rfl
 
 end Aut
 

@@ -180,6 +180,8 @@ lemma vectorBundlePseudofunctor_one :
 
 /-- The fibre over `X` of the pseudofunctor of vector bundles of rank `n` is the category of finite
 locally free sheaves of rank `n` on `X`. The equivalence is the identity on underlying modules. -/
+-- The morphism equations of both directions use the object maps of the equivalence in their types.
+@[expose]
 noncomputable def vectorBundlePseudofunctorEquiv (X : Scheme.{u}) :
     (vectorBundlePseudofunctor n).obj (.mk (op X)) ≌ FiniteLocallyFreeSheaf.FixedRank X n where
   functor :=
@@ -198,8 +200,8 @@ noncomputable def vectorBundlePseudofunctorEquiv (X : Scheme.{u}) :
   counitIso := Iso.refl _
 
 /-! In the proofs below, the endpoints of some `eqToHom` agree by definition but not syntactically,
-so `simp` does not remove it. It is removed by `eq_conj_eqToHom` or `eqToHom_self_comp`, whose
-statements then match up to these definitional equalities. -/
+so `simp` does not remove it. It is removed by `eqToHom_self_comp`, whose statement then matches up
+to these definitional equalities. -/
 
 /-- The fibre equivalence does not change the underlying module. -/
 @[simp]
@@ -212,10 +214,8 @@ lemma vectorBundlePseudofunctorEquiv_functor_obj_obj_obj (X : Scheme.{u})
 @[simp]
 lemma vectorBundlePseudofunctorEquiv_functor_map_hom_hom (X : Scheme.{u})
     {M N : (vectorBundlePseudofunctor n).obj (.mk (op X))} (φ : M ⟶ N) :
-    ((vectorBundlePseudofunctorEquiv n X).functor.map φ).hom.hom =
-      eqToHom (vectorBundlePseudofunctorEquiv_functor_obj_obj_obj n X M) ≫ φ.hom.hom ≫
-        eqToHom (vectorBundlePseudofunctorEquiv_functor_obj_obj_obj n X N).symm :=
-  eq_conj_eqToHom φ.hom.hom
+    ((vectorBundlePseudofunctorEquiv n X).functor.map φ).hom.hom = φ.hom.hom :=
+  (rfl)
 
 /-- The inverse fibre equivalence does not change the underlying module. -/
 @[simp]
@@ -228,10 +228,8 @@ lemma vectorBundlePseudofunctorEquiv_inverse_obj_obj_obj (X : Scheme.{u})
 @[simp]
 lemma vectorBundlePseudofunctorEquiv_inverse_map_hom_hom (X : Scheme.{u})
     {E E' : FiniteLocallyFreeSheaf.FixedRank X n} (φ : E ⟶ E') :
-    ((vectorBundlePseudofunctorEquiv n X).inverse.map φ).hom.hom =
-      eqToHom (vectorBundlePseudofunctorEquiv_inverse_obj_obj_obj n X E) ≫ φ.hom.hom ≫
-        eqToHom (vectorBundlePseudofunctorEquiv_inverse_obj_obj_obj n X E').symm :=
-  eq_conj_eqToHom φ.hom.hom
+    ((vectorBundlePseudofunctorEquiv n X).inverse.map φ).hom.hom = φ.hom.hom :=
+  (rfl)
 
 /-- The fibre equivalences take pullback in the pseudofunctor to pullback of finite locally free
 sheaves of rank `n`, on objects. -/

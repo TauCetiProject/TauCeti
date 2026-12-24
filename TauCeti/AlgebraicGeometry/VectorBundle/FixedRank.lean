@@ -570,7 +570,6 @@ variable {n : ℕ}
 
 /-- A module is a vector bundle of rank `n` exactly when it is finite locally free and, as a finite
 locally free sheaf, has constant rank `n`. -/
-@[simp]
 lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_iff {M : X.Modules} :
     Scheme.Modules.isVectorBundleOfRank X n M ↔ ∃ h : Scheme.Modules.isFiniteLocallyFree X M,
       FiniteLocallyFreeSheaf.isConstantRank X n ⟨M, h⟩ :=
