@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.TridiagonalToeplitz
-import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 
 /-!
 # Stability of the θ-method
@@ -25,14 +24,13 @@ The result is applied to the Dirichlet problem for the heat equation `u_t = d u_
 semi-discretized by second differences on a grid of mesh `h` with `m` interior points. Here
 `A = (d / h²) tridiag(1, -2, 1)`, and with `T = tridiag(1, -2, 1)` one has `‖T x‖² ≤ -4 ⟪T x, x⟫`:
 this says that the eigenvalues of `T` lie in `[-4, 0]`. Hence all powers of the step matrix are
-bounded by `1` if `d τ (2 - 4 θ) ≤ h²`. For `θ ≥ 1/2` this is no restriction on the step `τ`.
+bounded by `1` if `0 ≤ d τ` and `d τ (2 - 4 θ) ≤ h²`. For `θ ≥ 1/2` and `d ≥ 0`, every step
+`τ ≥ 0` satisfies both conditions.
 
 ## Main results
 
 * `Matrix.isUnit_and_norm_thetaStep_le_one_iff`: the step matrix of the θ-method exists and has
   spectral norm at most `1` if and only if `(1 - 2 θ) ‖A x‖² ≤ -2 Re ⟪A x, x⟫` for all `x`.
-* `TauCeti.norm_sq_tridiagonalToeplitz_neg_two_one_le`: `‖T x‖² ≤ -4 ⟪T x, x⟫` for
-  `T = tridiag(1, -2, 1)`.
 * `TauCeti.norm_thetaStep_pow_le_one`: stability of the θ-method for the heat equation with
   Dirichlet boundary conditions.
 
@@ -51,17 +49,6 @@ namespace Matrix
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- The identity behind the stability of the θ-method:
-`‖u - θ v‖² - ‖u + (1 - θ) v‖² = -2 Re ⟪v, u⟫ - (1 - 2 θ) ‖v‖²`. -/
-private theorem norm_add_smul_le_norm_sub_smul_iff {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] (θ : ℝ) (u v : E) :
-    ‖u + ((1 - θ : ℝ) : 𝕜) • v‖ ≤ ‖u - (θ : 𝕜) • v‖ ↔
-      (1 - 2 * θ) * ‖v‖ ^ 2 ≤ -2 * RCLike.re ⟪v, u⟫_𝕜 := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_sq (𝕜 := 𝕜), norm_sub_sq (𝕜 := 𝕜)]
-  simp only [inner_smul_right, RCLike.re_ofReal_mul, norm_smul, mul_pow, RCLike.norm_ofReal,
-    sq_abs, inner_re_symm u v]
-  constructor <;> intro h <;> linarith
-
 /-- The step matrix `(1 - θ A)⁻¹ (1 + (1 - θ) A)` of the θ-method exists and has spectral norm at
 most `1` if and only if `(1 - 2 θ) ‖A x‖² ≤ -2 Re ⟪A x, x⟫` for every vector `x`. For
 `θ = 1/2` the condition says that the numerical range of `A` lies in the closed left half-plane. -/
@@ -72,12 +59,12 @@ theorem isUnit_and_norm_thetaStep_le_one_iff {A : Matrix n n 𝕜} {θ : ℝ} :
   simp only [← norm_add_smul_le_norm_sub_smul_iff]
   have hP (x : EuclideanSpace 𝕜 n) : toEuclideanCLM (𝕜 := 𝕜) (1 + (1 - θ) • A) x =
       x + ((1 - θ : ℝ) : 𝕜) • toEuclideanCLM (𝕜 := 𝕜) A x := by
-    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), map_add, map_one, map_smul, _root_.add_apply,
-      one_apply_eq_self, _root_.smul_apply]
+    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), map_add, map_smul]
+    simp
   have hQ (x : EuclideanSpace 𝕜 n) : toEuclideanCLM (𝕜 := 𝕜) (1 - θ • A) x =
       x - (θ : 𝕜) • toEuclideanCLM (𝕜 := 𝕜) A x := by
-    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), map_sub, map_one, map_smul, _root_.sub_apply,
-      one_apply_eq_self, _root_.smul_apply]
+    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), map_sub, map_smul]
+    simp
   simp only [← hP, ← hQ]
   set P : Matrix n n 𝕜 := 1 + (1 - θ) • A with hPdef
   set Q : Matrix n n 𝕜 := 1 - θ • A with hQdef
@@ -107,9 +94,8 @@ theorem isUnit_and_norm_thetaStep_le_one_iff {A : Matrix n n 𝕜} {θ : ℝ} :
           rw [toEuclideanCLM_toLp, ← mulVecLin_apply, hv, WithLp.toLp_zero])
     refine ⟨hu, ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ ?_⟩
     obtain ⟨x, rfl⟩ : ∃ x, toEuclideanCLM (𝕜 := 𝕜) Q x = y :=
-      ⟨toEuclideanCLM (𝕜 := 𝕜) Q⁻¹ y, by
-        rw [← mul_apply_eq_comp, ← map_mul,
-          mul_nonsing_inv Q ((isUnit_iff_isUnit_det Q).1 hu), map_one, one_apply_eq_self]⟩
+      LinearMap.surjective_of_injective
+        (f := (toEuclideanCLM (𝕜 := 𝕜) Q).toLinearMap) ((injective_iff_map_eq_zero _).2 hinj) y
     rw [hstep hu x, one_mul]
     exact h x
 
@@ -118,35 +104,6 @@ end Matrix
 namespace TauCeti
 
 open Matrix
-
-/-- The second-difference matrix `T = tridiag(1, -2, 1)` satisfies `‖T x‖² ≤ -4 ⟪T x, x⟫`. Since
-`T` is symmetric, this says that its eigenvalues lie in `[-4, 0]`. -/
-theorem norm_sq_tridiagonalToeplitz_neg_two_one_le (m : ℕ) (x : EuclideanSpace ℝ (Fin m)) :
-    ‖toEuclideanCLM (𝕜 := ℝ) (tridiagonalToeplitz m (-2) 1) x‖ ^ 2 ≤
-      -4 * ⟪toEuclideanCLM (𝕜 := ℝ) (tridiagonalToeplitz m (-2) 1) x, x⟫_ℝ := by
-  set J : Matrix (Fin m) (Fin m) ℝ := (SimpleGraph.pathGraph m).adjMatrix ℝ with hJ
-  -- The adjacency matrix `J` of the path has norm at most `2`, its maximal degree.
-  have hJn : ‖J‖ ≤ 2 := by
-    refine IsHermitian.l2_opNorm_le_of_row_sum_le
-      (by simp [J, isHermitian_iff_isSymm]) zero_le_two fun i ↦ ?_
-    have hrow : ∑ j, ‖J i j‖ = (SimpleGraph.pathGraph m).degree i := by
-      rw [← SimpleGraph.card_neighborFinset_eq_degree]
-      simp [J, SimpleGraph.adjMatrix_apply, apply_ite norm, SimpleGraph.neighborFinset_eq_filter]
-    rw [hrow, SimpleGraph.degree_pathGraph]
-    split_ifs <;> norm_num
-  have hJx : ‖toEuclideanCLM (𝕜 := ℝ) J x‖ ≤ 2 * ‖x‖ := by
-    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    rw [l2_opNorm_toEuclideanCLM]
-    gcongr
-  have hT : toEuclideanCLM (𝕜 := ℝ) (tridiagonalToeplitz m (-2) 1) x =
-      toEuclideanCLM (𝕜 := ℝ) J x - (2 : ℝ) • x := by
-    rw [tridiagonalToeplitz_eq_smul_one_add_smul_adjMatrix, ← hJ]
-    simp only [map_add, map_smul, map_one, one_smul, _root_.add_apply, _root_.smul_apply,
-      one_apply_eq_self]
-    module
-  rw [hT, norm_sub_sq_real, inner_sub_left, real_inner_smul_left, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, norm_smul, Real.norm_two]
-  nlinarith [pow_le_pow_left₀ (norm_nonneg _) hJx 2]
 
 /-- **Stability of the θ-method for the heat equation with Dirichlet boundary conditions.** Let
 `A = (d / h²) tridiag(1, -2, 1)` be the second-difference matrix of order `m` with `d τ ≥ 0`. If
@@ -170,9 +127,8 @@ theorem norm_thetaStep_pow_le_one (m : ℕ) {d h τ θ : ℝ} (hdτ : 0 ≤ d * 
   rw [h1, h2, ← smul_smul, ← smul_smul]
   obtain ⟨hu, hn⟩ := (isUnit_and_norm_thetaStep_le_one_iff (A := r • T) (θ := θ)).2 fun x ↦ by
     have hT := norm_sq_tridiagonalToeplitz_neg_two_one_le m x
-    rw [map_smul, _root_.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
-      inner_smul_left]
-    simp only [conj_trivial, RCLike.re_to_real]
+    simp only [map_smul, _root_.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+      real_inner_smul_left, RCLike.re_to_real]
     set q := ⟪toEuclideanCLM (𝕜 := ℝ) T x, x⟫_ℝ
     set N := ‖toEuclideanCLM (𝕜 := ℝ) T x‖ ^ 2
     have hN : 0 ≤ N := sq_nonneg _

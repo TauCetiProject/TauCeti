@@ -34,6 +34,8 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 
 ## Main declarations
 
+* `norm_add_smul_le_norm_sub_smul_iff` compares norms at two points along a line in a real
+  or complex inner product space.
 * `TauCeti.mul_norm_sq_add_mul_norm_sub_sq`: the completed-square identity above.
 * `TauCeti.sub_one_mul_norm_sub_center_sq`: the translated identity for weights `r` and `-1`
   when the two reference points have squared separation `(r - 1) ^ 2 * ρ ^ 2`.
@@ -75,6 +77,18 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 public section
 
 open scoped ENNReal NNReal
+
+open scoped InnerProductSpace in
+/-- The identity behind the stability of the θ-method:
+`‖u - θ v‖² - ‖u + (1 - θ) v‖² = -2 Re ⟪v, u⟫ - (1 - 2 θ) ‖v‖²`. -/
+theorem norm_add_smul_le_norm_sub_smul_iff {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (θ : ℝ) (u v : E) :
+    ‖u + ((1 - θ : ℝ) : 𝕜) • v‖ ≤ ‖u - (θ : 𝕜) • v‖ ↔
+      (1 - 2 * θ) * ‖v‖ ^ 2 ≤ -2 * RCLike.re ⟪v, u⟫_𝕜 := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_sq (𝕜 := 𝕜), norm_sub_sq (𝕜 := 𝕜)]
+  simp only [inner_smul_right, RCLike.re_ofReal_mul, norm_smul, mul_pow, RCLike.norm_ofReal,
+    sq_abs, inner_re_symm u v]
+  constructor <;> intro h <;> linarith
 
 namespace TauCeti
 
