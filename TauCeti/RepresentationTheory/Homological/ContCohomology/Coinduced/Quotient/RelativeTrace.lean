@@ -22,12 +22,11 @@ Coind_V^G M ⧸ M → Coind_U^G N ⧸ N.
 
 It sends the class of the coinduced function supported on `V * g` with value `m` at `g` to the
 class of the one supported on `U * g` with value `φ m` at `g`. The construction is
-functorial in `φ` and in the pair `V ≤ U`. When `U` has finite index in `G` these classes generate,
-and the map is surjective when `φ` is.
+functorial in `φ` and in the pair `V ≤ U`, and the map is surjective when `φ` is.
 
 For the Galois group of a field, `U` and `V` the subgroups fixing `E` and `E'` for `E ⊆ E'`, and
-`φ : μ_m → μ_n` a power map, this is the norm `Res_{E'/F} μ_m / μ_m → Res_{E/F} μ_n / μ_n` followed
-by the power map.
+`φ : μ_m → μ_n` a power map, this is the norm `Res_{E'/F} μ_m / μ_m → Res_{E/F} μ_m / μ_m` followed
+by the power map `Res_{E/F} μ_m / μ_m → Res_{E/F} μ_n / μ_n`.
 
 ## Main definitions
 
@@ -47,9 +46,7 @@ public section
 
 namespace TauCeti.ContCohomology.CoindQuotient
 
-attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [ContinuousMul G]
   {M : Type*} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
   [ContinuousSMul G M]
   {N : Type*} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
@@ -118,16 +115,14 @@ theorem relativeTrace_relativeTrace (hWV : W ≤ V) (hVU : V ≤ U)
   simp only [DiscreteCoind.mapHom_apply, DistribMulActionHom.coe_fn_coe,
     DistribMulActionHom.comp_apply]
 
-/-- The relative trace is surjective when `V` is open, `U` has finite index and `φ` is
-surjective. -/
-theorem relativeTrace_surjective (hV : IsOpen (V : Set G)) (hVU : V ≤ U) [U.FiniteIndex]
+/-- The relative trace is surjective when `V` is open and `φ` is surjective. -/
+theorem relativeTrace_surjective (hV : IsOpen (V : Set G)) (hVU : V ≤ U)
     [(V.subgroupOf U).FiniteIndex] {φ : M →+[G] N} (hφ : Function.Surjective φ) :
     Function.Surjective (relativeTrace (U := U) (V := V) φ) := fun q => by
-  have hU := Subgroup.isOpen_mono hVU hV
   obtain ⟨f, rfl⟩ := mk_surjective q
-  choose s hs using hφ
-  refine ⟨∑ x : G ⧸ U, mk G V M (DiscreteCoind.single G V M hV x.out⁻¹ (s (f x.out⁻¹))), ?_⟩
-  simp only [map_sum, relativeTrace_mk_single hVU φ hV, hs]
-  rw [← map_sum, DiscreteCoind.sum_single hU]
+  obtain ⟨h, hh⟩ := DiscreteCoind.relativeTrace_mapHom_surjective U V N
+    (Subgroup.subgroupOf_smul_eq U V N) hVU hV (φ := (φ : M →+ N))
+    (fun v => map_smul φ (v : G)) hφ f
+  exact ⟨mk G V M h, (relativeTrace_mk φ h).trans (congrArg (mk G U N) hh)⟩
 
 end TauCeti.ContCohomology.CoindQuotient

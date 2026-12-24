@@ -290,6 +290,13 @@ theorem traceComp_unit {M : Type*} [AddCommGroup M] [TopologicalSpace M] [Discre
     traceComp φ (unit G U M m) = ∑ x : G ⧸ U, x.out • φ (x.out⁻¹ • m) := by
   simp only [traceComp_apply, unit_apply]
 
+/-- `traceComp` is natural in the target. -/
+theorem comp_traceComp {N' : Type*} [AddCommGroup N'] [DistribMulAction G N'] (f : N →+[G] N')
+    {φ : A →+[U] N} {φ' : A →+[U] N'} (h : ∀ a, φ' a = f (φ a)) :
+    f.comp (traceComp φ) = traceComp φ' :=
+  DistribMulActionHom.ext fun a => by
+    simp only [DistribMulActionHom.comp_apply, traceComp_apply, _root_.map_sum, _root_.map_smul, h]
+
 variable [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul U A] (hU : IsOpen (U : Set G))
 
 @[simp]

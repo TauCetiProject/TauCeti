@@ -38,6 +38,7 @@ from `Res_{E/F} μ_n / μ_n` to a finite multiplicative group.
   `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_symm_apply_mk_single`: its values.
 * `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_precomp_relativeTrace`: composition with
   the relative trace between two cokernels corresponds to composition with the map of coefficients.
+* `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_postcomp`: naturality in `N`.
 
 ## References
 
@@ -163,11 +164,22 @@ theorem invariantHomEquiv_symm_apply_mk_single (hU : IsOpen (U : Set G))
   refine (extend_apply_mk φ _).trans ?_
   rw [DiscreteCoind.traceComp_single, InternalHom.fixedPointsSubgroupEquiv_apply]
 
+/-- **Naturality of `invariantHomEquiv` in the target**: composition with an equivariant
+homomorphism `f : N → N'` on both sides. -/
+theorem invariantHomEquiv_postcomp {N' : Type*} [AddCommGroup N'] [DistribMulAction G N']
+    (hU : IsOpen (U : Set G)) (f : N →+[G] N') (ψ : H0 G (InternalHom G (CoindQuotient G U M) N)) :
+    (invariantHomEquiv M N' hU
+        (explicitCoeff0 G _ (InternalHom.postcomp G f) ψ)).val.val.toAddMonoidHom =
+      (f : N →+ N').comp (invariantHomEquiv M N hU ψ).val.val.toAddMonoidHom :=
+  AddMonoidHom.ext fun m => by
+    rw [invariantHomEquiv_apply, coe_explicitCoeff0, InternalHom.toAddMonoidHom_postcomp,
+      AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, invariantHomEquiv_apply]
+
 end Equiv
 
-/-- **Naturality of `invariantHomEquiv`**: composition with the relative trace
+/-- **Naturality of `invariantHomEquiv` in the source**: composition with the relative trace
 `Coind_V^G M ⧸ M → Coind_U^G N ⧸ N` attached to `φ : M → N` corresponds to composition with `φ`. -/
-theorem invariantHomEquiv_precomp_relativeTrace [IsTopologicalGroup G]
+theorem invariantHomEquiv_precomp_relativeTrace [ContinuousMul G]
     {N : Type*} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
     [ContinuousSMul G N] {P : Type*} [AddCommGroup P] [DistribMulAction G P] {U V : Subgroup G}
     [U.FiniteIndex] [V.FiniteIndex] (hV : IsOpen (V : Set G)) (hVU : V ≤ U) (φ : M →+[G] N)

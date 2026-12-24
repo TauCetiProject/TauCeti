@@ -33,7 +33,8 @@ there are two homomorphisms `u → μ₂` for a `p`-adic field and for the real 
 
 ## Main results
 
-* `TauCeti.KalethaGroup.levelHomEquiv_precomp_transition`: naturality of (3.3) in the level.
+* `TauCeti.KalethaGroup.levelHomEquiv_precomp_transition` and
+  `TauCeti.KalethaGroup.levelHomEquiv_postcomp`: naturality of (3.3) in the level and in `Z`.
 * `TauCeti.KalethaGroup.exists_comp_proj_eq`: a continuous equivariant homomorphism from `u` to a
   discrete module factors through a finite level.
 * `TauCeti.KalethaGroup.natCard_hom_level_kummerCoeff`: there are `m` equivariant homomorphisms
@@ -119,6 +120,16 @@ theorem levelHomEquiv_precomp_transition {i j : Index F} (h : i ≤ j)
   rw [transition_eq_relativeTrace]
   exact CoindQuotient.invariantHomEquiv_precomp_relativeTrace j.isOpen_subgroup
     (Index.subgroup_le h) (kummerCoeffPow F h.2) ψ
+
+/-- **Naturality of (3.3) in `Z`**: composition with an equivariant homomorphism `f : Z → Z'` on both
+sides. -/
+theorem levelHomEquiv_postcomp {N' : Type*} [AddCommGroup N']
+    [DistribMulAction (AbsoluteGaloisGroup F) N'] (i : Index F) (f : N →+[AbsoluteGaloisGroup F] N')
+    (ψ : H0 (AbsoluteGaloisGroup F) (InternalHom (AbsoluteGaloisGroup F) (Level i) N)) :
+    (levelHomEquiv N' i (explicitCoeff0 _ _
+        (InternalHom.postcomp _ f) ψ)).val.val.toAddMonoidHom =
+      (f : N →+ N').comp (levelHomEquiv N i ψ).val.val.toAddMonoidHom :=
+  CoindQuotient.invariantHomEquiv_postcomp i.isOpen_subgroup f ψ
 
 end LevelHom
 

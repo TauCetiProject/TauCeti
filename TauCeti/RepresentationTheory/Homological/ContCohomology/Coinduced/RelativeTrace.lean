@@ -8,7 +8,11 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.FiniteIndex
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Transitivity
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.Topology.Algebra.Group.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Pullback
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # Relative trace between coinduced modules
@@ -20,7 +24,8 @@ When `U` is relatively compact it is the map coinduced from the trace inside `U`
 transitivity of coinduction `DiscreteCoind.transEquiv` (`relativeTrace_transEquiv`).
 
 For open `V` the relative trace carries the coinduced function supported on one coset `V * g` to the
-one supported on `U * g` with the same value at `g` (`relativeTrace_single`). On the unit
+one supported on `U * g` with the same value at `g` (`relativeTrace_single`), and it is surjective
+(`relativeTrace_mapHom_surjective`). On the unit
 `M → Coind_V^G M` of a discrete `G`-module it is `[U : V]` times the unit (`relativeTrace_unit`). It
 is natural in `A` (`relativeTrace_mapHom`) and transitive in `V ≤ U` (`relativeTrace_self`,
 `relativeTrace_relativeTrace`).
@@ -46,32 +51,31 @@ public section
 
 namespace TauCeti.DiscreteCoind
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
   (U V : Subgroup G) (A : Type*) [AddCommGroup A]
   [DistribMulAction U A] [DistribMulAction V A]
   (hsmul : ∀ (v : V.subgroupOf U) (w : V) (a : A),
     ((v : U) : G) = (w : G) → w • a = v • a)
 
-/-- The function `u ↦ f (u * g)` on `U`, for `f` in `Coind_V^G A` and `g : G`. -/
-private def rightCosetRestrict (f : DiscreteCoind G V A) (g : G) :
-    DiscreteCoind U (V.subgroupOf U) A :=
-  mk U (V.subgroupOf U) A (fun u => f ((u : G) * g))
-    (f.isLocallyConstant.comp_continuous (continuous_subtypeVal.mul continuous_const))
-    fun v u => by
-      rw [Subgroup.coe_mul, mul_assoc]
-      exact (f.apply_mul ⟨v, Subgroup.mem_subgroupOf.1 v.property⟩ _).trans (hsmul v _ _ rfl)
+/-- The restriction of coinduced functions from `G` to `U`. -/
+private def restrictHom : DiscreteCoind G V A →+ DiscreteCoind U (V.subgroupOf U) A :=
+  have h (v : V.subgroupOf U) :=
+    (ContinuousMonoidHom.subgroupComap_apply_coe (ContinuousMonoidHom.subgroupSubtype U) V v).symm
+  pullback (ContinuousMonoidHom.subgroupSubtype U)
+    ((ContinuousMonoidHom.subgroupSubtype U).subgroupComap V) h (AddMonoidHom.id A)
+    fun v a => hsmul v _ a (h v)
 
-private theorem rightCosetRestrict_apply (f : DiscreteCoind G V A) (g : G) (u : U) :
-    rightCosetRestrict U V A hsmul f g u = f ((u : G) * g) := mk_apply _ _ _ _
+private theorem restrictHom_apply (f : DiscreteCoind G V A) (u : U) :
+    restrictHom U V A hsmul f u = f u :=
+  pullback_apply _ _ _ _ _ f u
 
 variable [(V.subgroupOf U).FiniteIndex]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
-private theorem trace_rightCosetRestrict (f : DiscreteCoind G V A) (g : G) :
-    DiscreteCoind.trace U (V.subgroupOf U) A (rightCosetRestrict U V A hsmul f g) =
-      ∑ x : U ⧸ V.subgroupOf U, x.out • f (((x.out⁻¹ : U) : G) * g) := by
-  simp only [trace_apply, rightCosetRestrict_apply]
+section SeparatelyContinuousMul
+
+variable [SeparatelyContinuousMul G]
 
 /-- The relative trace from coinduction at `V` to coinduction at `U`: its value at `g` is the trace
 inside `U` of `u ↦ f (u * g)`. No action of `G` on `A` is required. The subgroup `V` need not be
@@ -79,49 +83,32 @@ contained in `U`; in general this is the inclusion of `Coind_V^G A` in `Coind_{U
 by the trace. -/
 noncomputable def relativeTrace : DiscreteCoind G V A →+[G] DiscreteCoind G U A where
   toFun f := mk G U A
-    (fun g => DiscreteCoind.trace U (V.subgroupOf U) A (rightCosetRestrict U V A hsmul f g))
+    (fun g => DiscreteCoind.trace U (V.subgroupOf U) A (restrictHom U V A hsmul (g • f)))
     (by
       -- a finite sum of locally constant functions
       let _ : TopologicalSpace A := ⊥
       have : DiscreteTopology A := ⟨rfl⟩
-      simp only [trace_rightCosetRestrict]
+      simp only [trace_apply, restrictHom_apply, coe_smul]
       refine IsLocallyConstant.iff_continuous _ |>.2 <| continuous_finsetSum _ fun x _ => ?_
       exact ((f.isLocallyConstant.comp_continuous (continuous_const_mul _)).comp _).continuous)
     fun u g => by
-      rw [← _root_.map_smul]
-      congr 1
-      ext u'
-      simp only [coe_smul, rightCosetRestrict_apply, Subgroup.coe_mul, mul_assoc]
-  map_zero' := ext fun g => by simp [rightCosetRestrict_apply]
-  map_add' f f' := ext fun g => by simp [rightCosetRestrict_apply, Finset.sum_add_distrib]
-  map_smul' g₀ f := ext fun g => by simp [rightCosetRestrict_apply, mul_assoc]
+      rw [← _root_.map_smul, mul_smul]
+      exact congrArg _ (pullback_smul _ _ _ _ _ u (g • f))
+  map_zero' := ext fun g => by simp
+  map_add' f f' := ext fun g => by
+    simp only [mk_apply, _root_.smul_add, _root_.map_add, coe_add, Pi.add_apply]
+  map_smul' g₀ f := ext fun g => by simp [mul_smul]
 
 private theorem relativeTrace_apply (f : DiscreteCoind G V A) (g : G) :
     relativeTrace U V A hsmul f g =
-      DiscreteCoind.trace U (V.subgroupOf U) A (rightCosetRestrict U V A hsmul f g) := (rfl)
+      DiscreteCoind.trace U (V.subgroupOf U) A (restrictHom U V A hsmul (g • f)) := (rfl)
 
 /-- The finite-sum formula for the relative trace. The cosets and action belong to `U`;
 only the argument of the coinduced function belongs to `G`. -/
 theorem relativeTrace_apply_eq_sum (f : DiscreteCoind G V A) (g : G) :
     relativeTrace U V A hsmul f g =
       ∑ x : U ⧸ V.subgroupOf U, x.out • f (((x.out⁻¹ : U) : G) * g) := by
-  rw [relativeTrace_apply, trace_rightCosetRestrict]
-
-/-- Relative trace after the transitivity equivalence is pointwise coinduction of
-the trace inside `U`. This equation connects the relative trace to coefficient maps. -/
-theorem relativeTrace_transEquiv (hVU : V ≤ U) (hU : IsCompact (closure (U : Set G)))
-    (f : DiscreteCoind G U (DiscreteCoind U (V.subgroupOf U) A)) :
-    relativeTrace U V A hsmul
-        (transEquiv (Subgroup.map_subgroupOf_eq_of_le hVU) hsmul hU f) =
-      map (G := G) (DiscreteCoind.trace U (V.subgroupOf U) A).toIntLinearMap
-        (by intro u a; exact _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) A) u a) f := by
-  ext g
-  rw [relativeTrace_apply]
-  refine Eq.trans (congrArg _ (ext fun u => ?_)) (map_apply (G := G) (U := U) (R := ℤ)
-    (DiscreteCoind.trace U (V.subgroupOf U) A).toIntLinearMap
-    (by intro u a; exact _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) A) u a)
-    f g).symm
-  rw [rightCosetRestrict_apply, transEquiv_apply, apply_mul, coe_smul, one_mul]
+  simp only [relativeTrace_apply, trace_apply, restrictHom_apply, coe_smul]
 
 /-- The relative trace is natural in the coefficients. -/
 theorem relativeTrace_mapHom {B : Type*} [AddCommGroup B] [DistribMulAction U B]
@@ -197,17 +184,56 @@ theorem relativeTrace_single (g : G) (a : A) :
   by_cases hx : x * g⁻¹ ∈ U
   · obtain ⟨u, rfl⟩ : ∃ u : U, x = (u : G) * g := ⟨⟨x * g⁻¹, hx⟩, by simp⟩
     -- only the coset of `u` contributes to the trace inside `U`
-    rw [trace_eq_inv_smul_apply _ u⁻¹ fun y hy => ?_, rightCosetRestrict_apply, single_apply_mul]
+    rw [trace_eq_inv_smul_apply _ u⁻¹ fun y hy => ?_, restrictHom_apply, coe_smul, single_apply_mul]
     · simp
-    · rw [rightCosetRestrict_apply]
+    · rw [restrictHom_apply, coe_smul]
       refine single_apply_of_notMem hV a fun h => hy ?_
       simpa [Subgroup.mem_subgroupOf, mul_assoc] using h
   · rw [single_apply_of_notMem _ a hx, trace_apply]
     refine Finset.sum_eq_zero fun y _ => ?_
-    rw [rightCosetRestrict_apply, single_apply_of_notMem hV a fun h => hx ?_, smul_zero]
+    rw [restrictHom_apply, coe_smul, single_apply_of_notMem hV a fun h => hx ?_, smul_zero]
     simpa [mul_assoc] using U.mul_mem y.out.property (hVU h)
 
 end Single
+
+section Surjective
+
+variable {B : Type*} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+  [DistribMulAction V B] [ContinuousSMul V B]
+
+/-- **The relative trace is surjective** for `V ≤ U` with `V` open, also after coinduction of a
+surjective homomorphism `φ` of the coefficients. -/
+theorem relativeTrace_mapHom_surjective (hVU : V ≤ U) (hV : IsOpen (V : Set G)) {φ : B →+ A}
+    (hφ : ∀ (v : V) (b : B), φ (v • b) = v • φ b) (hsurj : Function.Surjective φ) :
+    Function.Surjective fun f : DiscreteCoind G V B =>
+      relativeTrace U V A hsmul (mapHom φ hφ f) := fun f => by
+  choose s hs using hsurj
+  -- `r x` represents the right coset `U * x`
+  let r (x : G) : G := ((x⁻¹ : G) : G ⧸ U).out⁻¹
+  have hr (u : U) (x : G) : r (u * x) = r x :=
+    congrArg (fun y : G ⧸ U => y.out⁻¹) (QuotientGroup.eq.2 (by simp))
+  have hrU (x : G) : x * (r x)⁻¹ ∈ U := by
+    obtain ⟨u, hu⟩ := QuotientGroup.mk_out_eq_mul U x⁻¹
+    simp [r, hu]
+  -- on `U * r x` take the function supported on `V * r x` whose value at `r x` lifts `f (r x)`
+  let k (x : G) : B := single G V B hV (r x) (s (f (r x))) x
+  have hk (v : V) (x : G) : k (v * x) = v • k x := by
+    simp only [k, hr ⟨v, hVU v.property⟩ x, apply_mul]
+  refine ⟨mk G V B k (isLocallyConstant_of_apply_mul hV hk) hk, ext fun g => ?_⟩
+  -- only the coset of `u = g * (r g)⁻¹` contributes to the trace inside `U`
+  let u : U := ⟨g * (r g)⁻¹, hrU g⟩
+  have hu : ((u⁻¹ : U) : G) * g = r g := by simp [u]
+  rw [relativeTrace_apply, trace_eq_inv_smul_apply _ u⁻¹ fun y hy => ?_]
+  · rw [restrictHom_apply, coe_smul, mapHom_apply, mk_apply, hu, inv_inv]
+    have hrr : r (r g) = r g := (congrArg r hu).symm.trans (hr u⁻¹ g)
+    simp only [k, hrr, single_apply_self, hs]
+    rw [← apply_mul, inv_mul_cancel_right]
+  · rw [restrictHom_apply, coe_smul, mapHom_apply, mk_apply]
+    simp only [k, hr]
+    rw [single_apply_of_notMem hV _ fun h => hy ?_, _root_.map_zero]
+    simpa [Subgroup.mem_subgroupOf, u, mul_assoc] using h
+
+end Surjective
 
 section Unit
 
@@ -221,12 +247,30 @@ theorem relativeTrace_unit (m : M) :
     relativeTrace U V M (Subgroup.subgroupOf_smul_eq U V M) (unit G V M m) =
       V.relIndex U • unit G U M m := by
   ext g
-  have h : rightCosetRestrict U V M (Subgroup.subgroupOf_smul_eq U V M) (unit G V M m) g =
+  have h : restrictHom U V M (Subgroup.subgroupOf_smul_eq U V M) (g • unit G V M m) =
       unit U (V.subgroupOf U) M (g • m) := by
     ext u
-    simp only [rightCosetRestrict_apply, unit_apply, mul_smul, Subgroup.smul_def]
+    rw [← _root_.map_smul, restrictHom_apply, unit_apply, unit_apply, Subgroup.smul_def]
   rw [relativeTrace_apply, h, trace_unit, IsSMulApply.smul_apply, unit_apply, Subgroup.relIndex]
 
 end Unit
+
+end SeparatelyContinuousMul
+
+/-- Relative trace after the transitivity equivalence is pointwise coinduction of
+the trace inside `U`. This equation connects the relative trace to coefficient maps. -/
+theorem relativeTrace_transEquiv [IsTopologicalGroup G] (hVU : V ≤ U) (hU : IsCompact (closure (U : Set G)))
+    (f : DiscreteCoind G U (DiscreteCoind U (V.subgroupOf U) A)) :
+    relativeTrace U V A hsmul
+        (transEquiv (Subgroup.map_subgroupOf_eq_of_le hVU) hsmul hU f) =
+      map (G := G) (DiscreteCoind.trace U (V.subgroupOf U) A).toIntLinearMap
+        (by intro u a; exact _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) A) u a) f := by
+  ext g
+  rw [relativeTrace_apply]
+  refine Eq.trans (congrArg _ (ext fun u => ?_)) (map_apply (G := G) (U := U) (R := ℤ)
+    (DiscreteCoind.trace U (V.subgroupOf U) A).toIntLinearMap
+    (by intro u a; exact _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) A) u a)
+    f g).symm
+  rw [restrictHom_apply, coe_smul, transEquiv_apply, apply_mul, coe_smul, one_mul]
 
 end TauCeti.DiscreteCoind

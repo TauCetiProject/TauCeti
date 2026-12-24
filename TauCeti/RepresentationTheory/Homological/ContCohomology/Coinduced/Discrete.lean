@@ -357,7 +357,8 @@ theorem mapHom_apply [SeparatelyContinuousMul G] (φ : A →+ B)
     (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (a : DiscreteCoind G U A) (g : G) :
     mapHom φ hφ a g = φ (a g) := (rfl)
 
-/-- `TauCeti.DiscreteCoind.mapHom` is `TauCeti.DiscreteCoind.map` over `ℤ`. -/
+/-- `TauCeti.DiscreteCoind.mapHom` is `TauCeti.DiscreteCoind.map` over `ℤ`; its functor laws are
+`TauCeti.DiscreteCoind.map_id` and `TauCeti.DiscreteCoind.map_comp_map`. -/
 theorem mapHom_eq_map [SeparatelyContinuousMul G] (φ : A →+ B)
     (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (a : DiscreteCoind G U A) :
     mapHom φ hφ a = map φ.toIntLinearMap hφ a := (rfl)
