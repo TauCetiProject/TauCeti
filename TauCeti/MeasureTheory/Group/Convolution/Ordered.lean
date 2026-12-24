@@ -43,12 +43,14 @@ in ascending and in descending order of the indices.
   `C l` that decrease in `l` from `l = a` on, and `C a` is a measurable submonoid, then
   `descConv σ a i` is carried by `C a`.
 * `TauCeti.lintegral_descConv_eq_add_succ`: if `σ (a + l)` is s-finite, `W l` and `B (l + 1)` are
-  measurable, and `B l g = ∫⁻ x, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)` for all `g`, then
-  the integral of `B l` against `descConv σ a l` is the sum of the integrals of `W l` and
+  a.e. measurable with respect to `descConv σ a (l + 1)`, and
+  `B l g = ∫⁻ x, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)` for `descConv σ a l`-almost every
+  `g`, then the integral of `B l` against `descConv σ a l` is the sum of the integrals of `W l` and
   `B (l + 1)` against `descConv σ a (l + 1)`.
 * `TauCeti.lintegral_descConv_le_lintegral_descConv_zero`: for any `σ` and `B`, if
-  `∫⁻ x, B (k + 1) (x * g) ∂σ (a + k) ≤ B k g` for all `g` and all `k < l`, then the integral of
-  `B l` against `descConv σ a l` is at most `∫⁻ g, B 0 g ∂descConv σ a 0`.
+  `∫⁻ x, B (k + 1) (x * g) ∂σ (a + k) ≤ B k g` for all `k < l` and `descConv σ a k`-almost every
+  `g`, then the integral of `B l` against `descConv σ a l` is at most
+  `∫⁻ g, B 0 g ∂descConv σ a 0`.
 
 ## Provenance
 
@@ -197,30 +199,33 @@ theorem ae_mem_descConv_of_antitone {σ : ℕ → Measure M} {C : ℕ → Set M}
 
 open scoped ENNReal in
 /-- One-step telescoping along `TauCeti.descConv`: if `σ (a + l)` is s-finite, `W l` and
-`B (l + 1)` are measurable, and
-`B l g = ∫⁻ x, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)` for every `g : M`, then
-`∫⁻ g, B l g ∂descConv σ a l` equals the sum of the `descConv σ a (l + 1)`-integrals of `W l` and
-`B (l + 1)`.
+`B (l + 1)` are a.e. measurable with respect to `descConv σ a (l + 1)`, and
+`B l g = ∫⁻ x, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)` for `descConv σ a l`-almost every
+`g : M`, then `∫⁻ g, B l g ∂descConv σ a l` equals the sum of the `descConv σ a (l + 1)`-integrals
+of `W l` and `B (l + 1)`.
 
 Adapted from `New.Floors.PlaceData.IsPairingKernel.weightedSquareIntegral_eq_add_succ` in
 `grh/src/New/Spanning/Frames/OneFrame.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
 revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem lintegral_descConv_eq_add_succ {σ : ℕ → Measure M} {W B : ℕ → M → ℝ≥0∞} {a l : ℕ}
-    [SFinite (σ (a + l))] (hW : Measurable (W l)) (hB : Measurable (B (l + 1)))
-    (hrec : ∀ g : M, B l g = ∫⁻ x : M, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)) :
+    [SFinite (σ (a + l))] (hW : AEMeasurable (W l) (descConv σ a (l + 1)))
+    (hB : AEMeasurable (B (l + 1)) (descConv σ a (l + 1)))
+    (hrec : ∀ᵐ g ∂descConv σ a l,
+      B l g = ∫⁻ x : M, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)) :
     ∫⁻ g : M, B l g ∂descConv σ a l =
       (∫⁻ g : M, W l g ∂descConv σ a (l + 1)) +
         ∫⁻ g : M, B (l + 1) g ∂descConv σ a (l + 1) := by
-  rw [← lintegral_add_left hW, descConv_succ',
-    lintegral_mconv_symm (f := fun g ↦ W l g + B (l + 1) g) (hW.add hB).aemeasurable]
-  exact lintegral_congr hrec
+  rw [← lintegral_add_left' hW]
+  rw [descConv_succ'] at hW hB ⊢
+  rw [lintegral_mconv_symm (f := fun g ↦ W l g + B (l + 1) g) (hW.add hB)]
+  exact lintegral_congr_ae hrec
 
 open scoped ENNReal in
 /-- Iterated monotonicity along `TauCeti.descConv`: if
-`∫⁻ x, B (k + 1) (x * g) ∂σ (a + k) ≤ B k g` for all `g` and all `k < l`, then
-`∫⁻ g, B l g ∂descConv σ a l ≤ ∫⁻ g, B 0 g ∂descConv σ a 0`. Neither measurability of `B` nor
-s-finiteness of `σ` is needed: lower integrals are computed through measurable minorants, and if
-some factor `σ (a + k)`, `k < l`, is not s-finite, then `descConv σ a l = 0`. The one-step
+`∫⁻ x, B (k + 1) (x * g) ∂σ (a + k) ≤ B k g` for all `k < l` and `descConv σ a k`-almost every
+`g`, then `∫⁻ g, B l g ∂descConv σ a l ≤ ∫⁻ g, B 0 g ∂descConv σ a 0`. Neither measurability of
+`B` nor s-finiteness of `σ` is needed: lower integrals are computed through measurable minorants,
+and if some factor `σ (a + k)`, `k < l`, is not s-finite, then `descConv σ a l = 0`. The one-step
 recursion of `TauCeti.lintegral_descConv_eq_add_succ` gives the hypothesis by `le_add_self`.
 
 Adapted from
@@ -229,7 +234,7 @@ Adapted from
 revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem lintegral_descConv_le_lintegral_descConv_zero {σ : ℕ → Measure M}
     {B : ℕ → M → ℝ≥0∞} {a l : ℕ}
-    (hle : ∀ k < l, ∀ g : M, ∫⁻ x : M, B (k + 1) (x * g) ∂σ (a + k) ≤ B k g) :
+    (hle : ∀ k < l, ∀ᵐ g ∂descConv σ a k, ∫⁻ x : M, B (k + 1) (x * g) ∂σ (a + k) ≤ B k g) :
     ∫⁻ g : M, B l g ∂descConv σ a l ≤ ∫⁻ g : M, B 0 g ∂descConv σ a 0 := by
   induction l with
   | zero => exact le_rfl
@@ -239,8 +244,8 @@ theorem lintegral_descConv_le_lintegral_descConv_zero {σ : ℕ → Measure M}
     · obtain ⟨φ, hφ, hφB, hφeq⟩ :=
         exists_measurable_le_lintegral_eq (μ := descConv σ a (k + 1)) (B (k + 1))
       rw [hφeq, descConv_succ', lintegral_mconv_symm hφ.aemeasurable]
-      exact lintegral_mono fun g ↦
-        (lintegral_mono fun x ↦ hφB (x * g)).trans (hle k k.lt_succ_self g)
+      exact lintegral_mono_ae ((hle k k.lt_succ_self).mono fun g hg ↦
+        (lintegral_mono fun x ↦ hφB (x * g)).trans hg)
     · rw [descConv_add σ a k 1, descConv_succ, mconv_eq_zero_of_not_sfinite_right _ hσ, zero_mconv,
         lintegral_zero_measure]
       exact bot_le
