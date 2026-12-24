@@ -233,7 +233,8 @@ theorem exists_retract_corestrict [Module.Projective R C] (f : C →ₗc[R] D) (
   refine ObjectProperty.hom_ext _ (ComoduleCat.hom_ext _ _ fun m ↦ ?_)
   rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
     ComoduleCat.comp_apply, ComoduleCat.id_apply]
-  -- By definition `homMk i` and `homMk p` have the underlying maps `i` and `p`.
+  -- `ObjectProperty.homMk_hom` does not rewrite here: `i` and `p` are typed as `Comodule.Hom`s,
+  -- which are morphisms of `ComoduleCat` only after unfolding its category structure.
   exact hpi m
 
 end CoalgHom

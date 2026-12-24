@@ -206,7 +206,9 @@ private theorem exists_epi_mono_of_surjective {C : Type v} {D : Type w}
   have hρ (m : M) : Comodule.coact (R := k) (C := D) (M := M) m ∈ Comodule.Hom.range G := by
     obtain ⟨y, hy⟩ := hPY ⟨m, rfl⟩
     refine Comodule.Hom.mem_range.2 ⟨y, ?_⟩
-    -- The underlying map of `G` is `id ⊗ f` after `F`.
+    -- The underlying map of `G` is `id ⊗ f` after `F`. `Comodule.Hom.comp_apply` does not rewrite
+    -- here, because the comodule structures in `G` match its statement only after unfolding the
+    -- corestriction functor, so the goal is restated.
     change g.toLinearMap (F.toLinearMap y) = _
     rw [hy]
     exact LinearMap.congr_fun hσ (Comodule.coact (R := k) (C := D) (M := M) m)
