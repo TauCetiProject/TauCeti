@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
 public import TauCeti.MeasureTheory.Integral.DistRpow
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Standard Calderón–Zygmund kernels satisfy Hörmander's condition
@@ -21,15 +22,27 @@ Newtonian kernel) are instead known to satisfy the pointwise **standard smoothne
 
 `‖K x y - K x y'‖ ≤ C dist y y' ^ δ / dist x y' ^ (n + δ)` whenever `dist x y' > 2 dist y y'`,
 
-for some `δ > 0`. This file shows that the pointwise estimate implies Hörmander's condition with
-`B = C A 2ⁿ / (2^δ - 1)`, in any metric measure space whose balls satisfy the growth bound
-`μ (closedBall y r) ≤ A rⁿ` (`TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow`). The
-exponent `n` need not be an integer. On `ℝⁿ = ι → ℝ` with Lebesgue measure, where closed balls
-are cubes of volume `(2r)ⁿ`, this gives `B = 4ⁿ C / (2^δ - 1)`
-(`TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow_pi`), and so the Calderón–Zygmund
-theorem for operators with a standard kernel: they are of weak type `(1, 1)` as soon as they are
-bounded on `L²` (`ContinuousLinearMap.mul_volume_lt_enorm_le_of_norm_sub_le_mul_rpow`). The same
-bound is the hypothesis of the strong type `(p, p)` theorem for `1 < p < 2`
+for some `δ > 0`. This file defines the standalone predicate `TauCeti.IsStandardKernel` bundling
+the size estimate `‖K x y‖ ≤ C / dist x y ^ n` and the two-variable smoothness estimate over any
+pseudometric space with growth exponent `n : ℝ` and any seminormed additive group codomain, proves
+its algebra (`zero`, `mono`, `mono_exponent`, `swap`, `star_swap`, `add`, `smul`, `neg`, `sub`),
+off-diagonal continuity on a metric space with a seminormed additive commutative group codomain
+(`continuousOn_uncurry`, `continuousOn_of_notMem`), and, on a finite-dimensional real normed space
+with an additive Haar measure and `n` its dimension, integrability of `y ↦ K x y • f y` over the
+whole space for `x` in an open set where `f ∈ L²` vanishes (`integrable_smul_of_isOpen`), together
+with the difference-kernel smoothness helper
+(`TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`), and shows that the
+pointwise estimate implies Hörmander's condition with `B = C A 2ⁿ / (2^δ - 1)` in any metric
+measure space whose balls satisfy the growth bound `μ (closedBall y r) ≤ A rⁿ`
+(`TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow`,
+`TauCeti.IsStandardKernel.setLIntegral_enorm_sub_le`,
+`TauCeti.IsStandardKernel.setLIntegral_enorm_sub_left_le`). The exponent `n` need not be an
+integer. On `ℝⁿ = ι → ℝ` with Lebesgue measure, where closed balls are cubes of volume `(2r)ⁿ`,
+this gives `B = 4ⁿ C / (2^δ - 1)` (`TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow_pi`),
+and so the Calderón–Zygmund theorem for operators with a standard kernel: they are of weak type
+`(1, 1)` as soon as they are bounded on `L²`
+(`ContinuousLinearMap.mul_volume_lt_enorm_le_of_norm_sub_le_mul_rpow`). The same bound is the
+hypothesis of the strong type `(p, p)` theorem for `1 < p < 2`
 (`ContinuousLinearMap.eLpNorm_le_of_hormander`).
 
 The proof integrates the pointwise estimate against the tail bound
@@ -45,6 +58,17 @@ estimate** `‖K x y‖ ≤ C₀ dist x y ^ (-n)` it then holds with the factor 
 
 ## Main declarations
 
+* `TauCeti.IsStandardKernel`: standalone predicate for a Calderón–Zygmund standard kernel with
+  growth exponent `n : ℝ`, constant `C : ℝ≥0`, and smoothness exponent `δ > 0`, together with its
+  algebra (`zero`, `mono`, `mono_exponent`, `swap`, `star_swap`, `add`, `smul`, `neg`, `sub`),
+  off-diagonal continuity on a metric space with a seminormed additive commutative group codomain
+  (`continuousOn_uncurry`, `continuousOn_of_notMem`), integrability of `y ↦ K x y • f y` over the
+  whole space for `x` in an open set where `f ∈ L²` vanishes on a finite-dimensional real normed
+  space with an additive Haar measure and `n` its dimension (`integrable_smul_of_isOpen`), and
+  Hörmander estimates
+  (`setLIntegral_enorm_sub_le`, `setLIntegral_enorm_sub_left_le`).
+* `TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`: a one-variable smoothness estimate for `k`
+  gives the two-variable smoothness estimate for the difference kernel `(x, y) ↦ k (x - y)`.
 * `TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow`: the standard smoothness estimate
   implies Hörmander's condition.
 * `TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow_pi`: the same on `ℝⁿ`.
@@ -64,7 +88,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Metric Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 section Size
 
@@ -190,6 +214,331 @@ theorem setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow {K : X → X → G} {y
               ring
 
 end Metric
+
+section IsStandardKernel
+
+/-- A **standard Calderón–Zygmund kernel** on a pseudometric space `X` with growth exponent
+`n : ℝ`, constant `C : ℝ≥0`, and smoothness exponent `δ > 0`:
+
+* size: `‖K x y‖ ≤ C / dist x y ^ n` for `x ≠ y`;
+* smoothness in both variables:
+  `‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤ C * dist y y' ^ δ / dist x y ^ (n + δ)`
+  whenever `2 * dist y y' < dist x y`.
+
+On a finite-dimensional real normed space `V`, `n` is taken to be `Module.finrank ℝ V`. -/
+structure IsStandardKernel {X G : Type*} [PseudoMetricSpace X] [SeminormedAddGroup G]
+    (K : X → X → G) (n : ℝ) (C : ℝ≥0) (δ : ℝ) : Prop where
+  /-- The smoothness exponent is positive. -/
+  exponent_pos : 0 < δ
+  /-- The size estimate off the diagonal. -/
+  norm_le : ∀ x y, x ≠ y → ‖K x y‖ ≤ C / dist x y ^ n
+  /-- The Hölder smoothness estimate in both variables. -/
+  norm_sub_add_norm_sub_le : ∀ x y y', 2 * dist y y' < dist x y →
+    ‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤ C * dist y y' ^ δ / dist x y ^ (n + δ)
+
+namespace IsStandardKernel
+
+section Basic
+
+variable {X G : Type*} [PseudoMetricSpace X] [SeminormedAddGroup G]
+  {K : X → X → G} {n : ℝ} {C : ℝ≥0} {δ : ℝ}
+
+/-- The zero kernel is a standard kernel for every growth exponent, nonnegative constant, and
+positive smoothness exponent. -/
+theorem zero (n : ℝ) (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+    IsStandardKernel (0 : X → X → G) n C δ where
+  exponent_pos := hδ
+  norm_le _ _ _ := by simp only [Pi.zero_apply, norm_zero]; positivity
+  norm_sub_add_norm_sub_le _ _ _ _ := by
+    simp only [Pi.zero_apply, sub_self, norm_zero, add_zero]; positivity
+
+/-- The estimates of a standard kernel persist under a larger constant. -/
+theorem mono (h : IsStandardKernel K n C δ) {C' : ℝ≥0} (hC : C ≤ C') :
+    IsStandardKernel K n C' δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := (h.norm_le x y hxy).trans (by gcongr)
+  norm_sub_add_norm_sub_le x y y' hy := (h.norm_sub_add_norm_sub_le x y y' hy).trans (by gcongr)
+
+/-- The estimates of a standard kernel persist under a smaller positive smoothness exponent: the
+smoothness estimate is only asked where `dist y y' / dist x y < 1 / 2`. -/
+theorem mono_exponent (h : IsStandardKernel K n C δ) {δ' : ℝ} (hδ' : 0 < δ') (hδ : δ' ≤ δ) :
+    IsStandardKernel K n C δ' where
+  exponent_pos := hδ'
+  norm_le := h.norm_le
+  norm_sub_add_norm_sub_le x y y' hy := by
+    refine (h.norm_sub_add_norm_sub_le x y y' hy).trans ?_
+    have hd : 0 < dist x y := (mul_nonneg zero_le_two dist_nonneg).trans_lt hy
+    -- Both sides are `C (dist y y' / dist x y) ^ e / dist x y ^ n`, and the ratio is below `1`.
+    have key (e : ℝ) : C * dist y y' ^ e / dist x y ^ (n + e) =
+        C * (dist y y' / dist x y) ^ e / dist x y ^ n := by
+      have := (Real.rpow_pos_of_pos hd e).ne'
+      rw [Real.rpow_add hd, Real.div_rpow dist_nonneg hd.le]
+      field_simp
+    rw [key, key]
+    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ C.val_nonneg) (by positivity)
+    exact Real.rpow_le_rpow_of_exponent_ge' (div_nonneg dist_nonneg hd.le)
+      ((div_le_one hd).2 (by linarith [dist_nonneg (x := y) (y := y')])) hδ'.le hδ
+
+/-- Transposing the variables preserves a standard kernel with the same constant and exponent. -/
+theorem swap (h : IsStandardKernel K n C δ) : IsStandardKernel (fun x y ↦ K y x) n C δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by simpa only [dist_comm] using h.norm_le y x hxy.symm
+  norm_sub_add_norm_sub_le x y y' hy := by
+    rw [add_comm]
+    exact h.norm_sub_add_norm_sub_le x y y' hy
+
+/-- The smoothness estimate in the second and in the first variable, in the form taken by
+Hörmander's condition. -/
+theorem norm_sub_le_mul_rpow (h : IsStandardKernel K n C δ) {x y y' : X}
+    (hy : 2 * dist y y' < dist x y') :
+    ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(n + δ))) ∧
+      ‖K y x - K y' x‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(n + δ))) := by
+  have hle := h.norm_sub_add_norm_sub_le x y' y (by rwa [dist_comm y' y])
+  rw [Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv, dist_comm y y', norm_sub_rev,
+    norm_sub_rev (K y x)]
+  exact ⟨(le_add_of_nonneg_right (norm_nonneg _)).trans hle,
+    (le_add_of_nonneg_left (norm_nonneg _)).trans hle⟩
+
+/-- Pointwise kernel difference bound in the far off-diagonal regime: when `0 ≤ n + δ`,
+`0 < dist x y`, `s ≤ r`, `4 * r ≤ dist x y`, `dist u x ≤ r`, and `dist v y ≤ s`, we have
+`‖K u v - K u y‖ ≤ (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ)`. -/
+theorem norm_sub_le_of_dist_le (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ)
+    {r s : ℝ} {x y u v : X} (hxy : 0 < dist x y) (hsr : s ≤ r) (hfar : 4 * r ≤ dist x y)
+    (hux : dist u x ≤ r) (hvy : dist v y ≤ s) :
+    ‖K u v - K u y‖ ≤ (5 / 3 : ℝ) ^ (n + δ) * (C : ℝ) * s ^ δ /
+      (r + dist x y) ^ (n + δ) := by
+  have hs0 : 0 ≤ s := dist_nonneg.trans hvy
+  have hr0 : 0 ≤ r := hs0.trans hsr
+  have huy : 3 / 4 * dist x y ≤ dist u y := by linarith [dist_triangle_left x y u]
+  have hden : r + dist x y ≤ 5 / 3 * dist u y := by linarith
+  have huy_pos : 0 < dist u y := by linarith
+  have h2 : 2 * dist v y < dist u y := by linarith
+  have hKv : ‖K u v - K u y‖ ≤ (C : ℝ) * dist v y ^ δ / dist u y ^ (n + δ) := by
+    have h' := (h.norm_sub_le_mul_rpow h2).1
+    rwa [Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv] at h'
+  have h1 : dist v y ^ δ ≤ s ^ δ := Real.rpow_le_rpow dist_nonneg hvy h.exponent_pos.le
+  have h3 : (r + dist x y) ^ (n + δ) ≤ (5 / 3 : ℝ) ^ (n + δ) * dist u y ^ (n + δ) := by
+    rw [← Real.mul_rpow (by positivity) huy_pos.le]
+    exact Real.rpow_le_rpow (by positivity) hden hn
+  refine hKv.trans ?_
+  rw [div_le_div_iff₀ (Real.rpow_pos_of_pos huy_pos _) (Real.rpow_pos_of_pos (by positivity) _)]
+  calc (C : ℝ) * dist v y ^ δ * (r + dist x y) ^ (n + δ)
+      ≤ (C : ℝ) * s ^ δ * ((5 / 3 : ℝ) ^ (n + δ) * dist u y ^ (n + δ)) := by gcongr
+    _ = _ := by ring
+
+/-- First-variable counterpart of `norm_sub_le_of_dist_le`: under the same hypotheses,
+`‖K v u - K y u‖ ≤ (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ)`. -/
+theorem norm_sub_left_le_of_dist_le (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ)
+    {r s : ℝ} {x y u v : X} (hxy : 0 < dist x y) (hsr : s ≤ r) (hfar : 4 * r ≤ dist x y)
+    (hux : dist u x ≤ r) (hvy : dist v y ≤ s) :
+    ‖K v u - K y u‖ ≤ (5 / 3 : ℝ) ^ (n + δ) * (C : ℝ) * s ^ δ /
+      (r + dist x y) ^ (n + δ) := by
+  simpa using h.swap.norm_sub_le_of_dist_le hn hxy hsr hfar hux hvy
+
+/-- **Hörmander's condition for a standard kernel.** On a pseudometric measure space whose closed
+balls about `y'` satisfy `μ (closedBall y' r) ≤ A rⁿ`, a standard kernel satisfies Hörmander's
+integral condition in its second variable. -/
+theorem setLIntegral_enorm_sub_le [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} {A : ℝ≥0∞} (h : IsStandardKernel K n C δ) {y y' : X}
+    (hμ : ∀ r, 0 < r → μ (closedBall y' r) ≤ A * ENNReal.ofReal (r ^ n)) :
+    ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤
+      C * A * ENNReal.ofReal (2 ^ n / (2 ^ δ - 1)) :=
+  setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow hμ h.exponent_pos
+    fun _ hx ↦ (h.norm_sub_le_mul_rpow hx).1
+
+/-- **Hörmander's condition in the first variable for a standard kernel.** On a pseudometric measure
+space whose closed balls about `x'` satisfy `μ (closedBall x' r) ≤ A rⁿ`, a standard kernel
+satisfies Hörmander's integral condition in its first variable. -/
+theorem setLIntegral_enorm_sub_left_le [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} {A : ℝ≥0∞} (h : IsStandardKernel K n C δ) {x x' : X}
+    (hμ : ∀ r, 0 < r → μ (closedBall x' r) ≤ A * ENNReal.ofReal (r ^ n)) :
+    ∫⁻ y in {y | 2 * dist x x' < dist y x'}, ‖K x y - K x' y‖ₑ ∂μ ≤
+      C * A * ENNReal.ofReal (2 ^ n / (2 ^ δ - 1)) :=
+  h.swap.setLIntegral_enorm_sub_le hμ
+
+end Basic
+
+section Continuity
+
+variable {X G : Type*} [MetricSpace X] [SeminormedAddCommGroup G]
+  {K : X → X → G} {n : ℝ} {C : ℝ≥0} {δ : ℝ}
+
+/-- A standard kernel is continuous off the diagonal. -/
+theorem continuousOn_uncurry (h : IsStandardKernel K n C δ) :
+    ContinuousOn (Function.uncurry K) {p : X × X | p.1 ≠ p.2} := by
+  rintro ⟨x₀, y₀⟩ (hxy : x₀ ≠ y₀)
+  refine ContinuousAt.continuousWithinAt ?_
+  have hd : 0 < dist x₀ y₀ := dist_pos.2 hxy
+  -- The two smoothness estimates bound the oscillation of `K` near `(x₀, y₀)` by `b`.
+  set b : X × X → ℝ := fun p ↦ C * dist p.2 y₀ ^ δ / dist p.1 p.2 ^ (n + δ) +
+    C * dist p.1 x₀ ^ δ / dist y₀ p.1 ^ (n + δ)
+  have hδ := h.exponent_pos
+  have hb : ContinuousAt b (x₀, y₀) := by
+    refine ContinuousAt.add (ContinuousAt.div ?_ ?_ ?_) (ContinuousAt.div ?_ ?_ ?_)
+    · exact continuousAt_const.mul
+        ((continuous_snd.dist continuous_const).continuousAt.rpow_const (Or.inr hδ.le))
+    · exact (continuous_fst.dist continuous_snd).continuousAt.rpow_const (Or.inl hd.ne')
+    · exact (Real.rpow_pos_of_pos hd _).ne'
+    · exact continuousAt_const.mul
+        ((continuous_fst.dist continuous_const).continuousAt.rpow_const (Or.inr hδ.le))
+    · exact (continuous_const.dist continuous_fst).continuousAt.rpow_const
+        (Or.inl (dist_comm x₀ y₀ ▸ hd).ne')
+    · exact (Real.rpow_pos_of_pos (dist_comm x₀ y₀ ▸ hd) _).ne'
+  have hb0 : b (x₀, y₀) = 0 := by simp [b, Real.zero_rpow hδ.ne']
+  have h₁ : ∀ᶠ p : X × X in 𝓝 (x₀, y₀), 2 * dist p.2 y₀ < dist p.1 p.2 :=
+    ContinuousAt.eventually_lt (by fun_prop) (by fun_prop) (by simpa using hd)
+  have h₂ : ∀ᶠ p : X × X in 𝓝 (x₀, y₀), 2 * dist p.1 x₀ < dist y₀ p.1 :=
+    ContinuousAt.eventually_lt (by fun_prop) (by fun_prop) (by simpa [dist_comm] using hd)
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ (hb0 ▸ hb.tendsto)
+  filter_upwards [h₁, h₂] with ⟨x, y⟩ hp₁ hp₂
+  calc ‖K x y - K x₀ y₀‖ ≤ ‖K x y - K x y₀‖ + ‖K x y₀ - K x₀ y₀‖ :=
+        norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ b (x, y) := add_le_add
+        ((le_add_of_nonneg_right (norm_nonneg _)).trans (h.norm_sub_add_norm_sub_le x y y₀ hp₁))
+        ((le_add_of_nonneg_left (norm_nonneg _)).trans (h.norm_sub_add_norm_sub_le y₀ x x₀ hp₂))
+
+/-- For fixed `x`, the kernel `y ↦ K x y` is continuous on every set avoiding `x`. -/
+theorem continuousOn_of_notMem (h : IsStandardKernel K n C δ) {x : X} {s : Set X} (hx : x ∉ s) :
+    ContinuousOn (K x) s :=
+  -- Membership of `(x, y)` in the off-diagonal `{p | p.1 ≠ p.2}` is `x ≠ y` by definition.
+  h.continuousOn_uncurry.comp (Continuous.prodMk_right x).continuousOn
+    fun y hy ↦ show x ≠ y from fun hxy ↦ hx (hxy ▸ hy)
+
+/-- **The kernel integral converges on an open set where `f` vanishes.** If `f ∈ L²` vanishes almost
+everywhere on an open set `U` and `x ∈ U`, then `y ↦ K x y • f y` is integrable. -/
+theorem integrable_smul_of_isOpen
+    {V 𝕜 F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure]
+    [SeminormedAddCommGroup 𝕜] [NormedAddCommGroup F] [SMulZeroClass 𝕜 F] [IsBoundedSMul 𝕜 F]
+    {K : V → V → 𝕜} {C : ℝ≥0} {δ : ℝ} (h : IsStandardKernel K (Module.finrank ℝ V) C δ)
+    {f : Lp F 2 μ} {U : Set V} (hU : IsOpen U) (hf : ∀ᵐ y ∂μ, y ∈ U → f y = 0)
+    {x : V} (hx : x ∈ U) :
+    Integrable (fun y ↦ K x y • f y) μ := by
+  -- In dimension zero `U` is the whole space, so the integrand vanishes almost everywhere.
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · refine (integrable_zero V F μ).congr ?_
+    filter_upwards [hf] with y hy
+    rw [hy (Subsingleton.elim y x ▸ hx), smul_zero, Pi.zero_apply]
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU x hx
+  set n : ℝ := (Module.finrank ℝ V : ℝ)
+  have hn : 0 < n := Nat.cast_pos.2 Module.finrank_pos
+  -- Off `B(x, ε / 2)`, `y ↦ dist y x ^ (-n)` is square integrable.
+  set S : Set V := (closedBall x (ε / 2))ᶜ
+  have hg : MemLp (fun y ↦ dist y x ^ (-n)) 2 (μ.restrict S) := by
+    -- Translate the bound for `‖y‖ ^ (-n)` off `closedBall 0 (ε / 2)` by `x`.
+    have h0 := (memLp_norm_rpow_compl_closedBall_iff (mu := μ) (s := -n)
+      (half_pos hε) two_ne_zero ENNReal.ofNat_ne_top).2 (by rw [ENNReal.toReal_ofNat]; linarith)
+    have hS : (fun y ↦ y - x) ⁻¹' (closedBall (0 : V) (ε / 2))ᶜ = S := by
+      ext y
+      simp [S, dist_eq_norm]
+    simpa only [hS, dist_eq_norm, Function.comp_def] using h0.comp_measurePreserving
+      ((measurePreserving_sub_right μ x).restrict_preimage measurableSet_closedBall.compl)
+  -- On `Uᶜ ⊆ S` the size estimate bounds the integrand by `C dist y x ^ (-n) ‖f y‖`.
+  have hUc : MeasurableSet Uᶜ := hU.isClosed_compl.measurableSet
+  have hUS : Uᶜ ⊆ S :=
+    compl_subset_compl.2 ((closedBall_subset_ball (half_lt_self hε)).trans hball)
+  have hprod : IntegrableOn (fun y ↦ C * dist y x ^ (-n) * ‖f y‖) S μ :=
+    (hg.const_mul (C : ℝ)).integrable_mul ((Lp.memLp f).restrict S).norm
+  refine IntegrableOn.integrable_of_ae_notMem_eq_zero (s := Uᶜ) ?_ ?_
+  · refine (hprod.mono_set hUS).mono' (((h.continuousOn_of_notMem
+      (notMem_compl_iff.2 hx)).aestronglyMeasurable hUc).smul
+        (Lp.aestronglyMeasurable f).restrict) ?_
+    filter_upwards [ae_restrict_mem hUc] with y hy
+    have hxy : x ≠ y := fun hxy ↦ hy (hxy ▸ hx)
+    refine (norm_smul_le _ _).trans ?_
+    gcongr
+    rw [Real.rpow_neg dist_nonneg, ← div_eq_mul_inv, dist_comm]
+    exact h.norm_le x y hxy
+  · filter_upwards [hf] with y hy hyU
+    rw [hy (not_not.1 hyU), smul_zero]
+
+end Continuity
+
+section Algebra
+
+variable {X G : Type*} [PseudoMetricSpace X] {K K₁ K₂ : X → X → G} {n : ℝ} {C C₁ C₂ : ℝ≥0} {δ : ℝ}
+
+/-- The sum of two standard kernels with the same exponents is a standard kernel. -/
+theorem add [SeminormedAddCommGroup G]
+    (h₁ : IsStandardKernel K₁ n C₁ δ) (h₂ : IsStandardKernel K₂ n C₂ δ) :
+    IsStandardKernel (K₁ + K₂) n (C₁ + C₂) δ where
+  exponent_pos := h₁.exponent_pos
+  norm_le x y hxy := by
+    rw [Pi.add_apply, Pi.add_apply, NNReal.coe_add, add_div]
+    exact norm_add_le_of_le (h₁.norm_le x y hxy) (h₂.norm_le x y hxy)
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simp only [Pi.add_apply, add_sub_add_comm, NNReal.coe_add, add_mul, add_div]
+    linarith [norm_add_le (K₁ x y - K₁ x y') (K₂ x y - K₂ x y'),
+      norm_add_le (K₁ y x - K₁ y' x) (K₂ y x - K₂ y' x), h₁.norm_sub_add_norm_sub_le x y y' hy,
+      h₂.norm_sub_add_norm_sub_le x y y' hy]
+
+/-- Negating a standard kernel preserves its constant and exponents. -/
+theorem neg [SeminormedAddCommGroup G] (h : IsStandardKernel K n C δ) :
+    IsStandardKernel (-K) n C δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by simpa only [Pi.neg_apply, norm_neg] using h.norm_le x y hxy
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simpa only [Pi.neg_apply, neg_sub_neg, norm_sub_rev] using h.norm_sub_add_norm_sub_le x y y' hy
+
+/-- The difference of two standard kernels with the same exponents is a standard kernel. -/
+theorem sub [SeminormedAddCommGroup G]
+    (h₁ : IsStandardKernel K₁ n C₁ δ) (h₂ : IsStandardKernel K₂ n C₂ δ) :
+    IsStandardKernel (K₁ - K₂) n (C₁ + C₂) δ := by
+  simpa only [sub_eq_add_neg] using h₁.add h₂.neg
+
+/-- Scaling a standard kernel multiplies its constant by `‖c‖₊`. -/
+theorem smul {𝕜 : Type*} [SeminormedAddGroup 𝕜] [SeminormedAddGroup G]
+    [DistribSMul 𝕜 G] [IsBoundedSMul 𝕜 G]
+    (h : IsStandardKernel K n C δ) (c : 𝕜) :
+    IsStandardKernel (c • K) n (‖c‖₊ * C) δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by
+    rw [Pi.smul_apply, Pi.smul_apply, NNReal.coe_mul, coe_nnNorm, mul_div_assoc]
+    exact (norm_smul_le c _).trans (mul_le_mul_of_nonneg_left (h.norm_le x y hxy) (norm_nonneg c))
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simp only [Pi.smul_apply, ← smul_sub, NNReal.coe_mul, coe_nnNorm, mul_assoc, mul_div_assoc]
+    calc ‖c • (K x y - K x y')‖ + ‖c • (K y x - K y' x)‖
+        ≤ ‖c‖ * ‖K x y - K x y'‖ + ‖c‖ * ‖K y x - K y' x‖ :=
+          add_le_add (norm_smul_le c _) (norm_smul_le c _)
+      _ = ‖c‖ * (‖K x y - K x y'‖ + ‖K y x - K y' x‖) := (mul_add _ _ _).symm
+      _ ≤ ‖c‖ * (C * (dist y y' ^ δ / dist x y ^ (n + δ))) :=
+          mul_le_mul_of_nonneg_left
+            (by simpa only [mul_div_assoc] using h.norm_sub_add_norm_sub_le x y y' hy)
+            (norm_nonneg c)
+
+/-- Taking the adjoint transpose `(x, y) ↦ star (K y x)` preserves a standard kernel. -/
+theorem star_swap [SeminormedAddCommGroup G] [StarAddMonoid G] [NormedStarGroup G]
+    (h : IsStandardKernel K n C δ) :
+    IsStandardKernel (fun x y ↦ star (K y x)) n C δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by simpa only [norm_star] using h.swap.norm_le x y hxy
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simpa only [← star_sub, norm_star] using h.swap.norm_sub_add_norm_sub_le x y y' hy
+
+end Algebra
+
+end IsStandardKernel
+
+/-- **The smoothness estimate for a difference kernel.** If `k` satisfies the one-variable estimate
+`‖k a - k b‖ ≤ c ‖a - b‖ ^ δ / ‖b‖ ^ e` whenever `2 ‖a - b‖ < ‖b‖`, then the kernel
+`(x, y) ↦ k (x - y)` satisfies the smoothness estimate in both variables with the constant `2 c`,
+as in the field `TauCeti.IsStandardKernel.norm_sub_add_norm_sub_le`. -/
+theorem norm_sub_add_norm_sub_le_of_norm_sub_le {X E : Type*} [SeminormedAddCommGroup X]
+    [SeminormedAddGroup E] {k : X → E} {c δ e : ℝ}
+    (hk : ∀ a b, 2 * ‖a - b‖ < ‖b‖ → ‖k a - k b‖ ≤ c * ‖a - b‖ ^ δ / ‖b‖ ^ e) {x y y' : X}
+    (hy : 2 * dist y y' < dist x y) :
+    ‖k (x - y) - k (x - y')‖ + ‖k (y - x) - k (y' - x)‖ ≤
+      2 * c * dist y y' ^ δ / dist x y ^ e := by
+  have b₁ := hk (x - y') (x - y) (by rwa [sub_sub_sub_cancel_left, ← dist_eq_norm, ← dist_eq_norm])
+  have b₂ := hk (y' - x) (y - x) (by
+    rwa [sub_sub_sub_cancel_right, ← dist_eq_norm, ← dist_eq_norm, dist_comm y' y, dist_comm y x])
+  rw [sub_sub_sub_cancel_left, norm_sub_rev (k _), ← dist_eq_norm y, ← dist_eq_norm x] at b₁
+  rw [sub_sub_sub_cancel_right, norm_sub_rev (k _), ← dist_eq_norm y', ← dist_eq_norm y,
+    dist_comm y' y, dist_comm y x] at b₂
+  exact (add_le_add b₁ b₂).trans_eq (by ring)
+
+end IsStandardKernel
 
 section Pi
 
