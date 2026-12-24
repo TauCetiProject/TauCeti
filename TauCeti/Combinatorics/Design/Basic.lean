@@ -526,9 +526,8 @@ private theorem IsSymmetricDesign.incMatrix_transpose_mul_rat [Fintype P] [Decid
   have hNN' : N' * N'ᵀ = ((k : ℚ) - ℓ) • (1 : Matrix P P ℚ) + (ℓ : ℚ) • J :=
     h.submatrix_mul_transpose (Equiv.refl P) e
   have hunit : IsUnit N' := by
-    rw [← Matrix.mulVec_injective_iff_isUnit, ← Matrix.rank_eq_card_iff_mulVec_injective,
-      Matrix.rank_submatrix N (Equiv.refl P) e, h.toIsTwoDesign.rank_incMatrix,
-      ← Nat.card_eq_fintype_card, h.card_points]
+    rw [← Matrix.rank_eq_card_iff_isUnit, Matrix.rank_submatrix N (Equiv.refl P) e,
+      h.toIsTwoDesign.rank_incMatrix, ← Nat.card_eq_fintype_card, h.card_points]
   have hrow : N' * J = (k : ℚ) • J := by
     have hJ : J = (Matrix.of fun _ _ ↦ 1 : Matrix L P ℚ).submatrix e (Equiv.refl P) := by
       ext; simp [J]
