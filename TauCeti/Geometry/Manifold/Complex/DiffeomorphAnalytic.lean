@@ -11,20 +11,24 @@ public import TauCeti.Geometry.Manifold.Complex.Analytic
 /-!
 # Analytic diffeomorphisms of complex manifolds
 
-A holomorphic map between complex manifolds is `C^n` for every `n`, including `n = ω`
-(`MDifferentiable.contMDiff`). Consequently a holomorphic diffeomorphism of complex manifolds of
-any positive smoothness class `n ≠ 0` is an analytic (`C^ω`) diffeomorphism, and in particular an
-infinitely differentiable one (`C^∞`). This is the smoothness upgrade needed to turn the
+A holomorphic map between complex manifolds modelled without boundary on finite-dimensional
+complex normed spaces (in particular on `ℂ`) is `C^n` for every `n`, including `n = ω`
+(`MDifferentiable.contMDiff`). Consequently a holomorphic diffeomorphism of such complex manifolds
+of any positive smoothness class `n ≠ 0` is an analytic (`C^ω`) diffeomorphism, and in particular
+an infinitely differentiable one (`C^∞`). This is the smoothness upgrade needed to turn the
 biholomorphisms produced by the compact-genus-zero classification into the `ω`-diffeomorphisms
 appearing in the uniformization statement.
 
 ## Main results
 
-* `Diffeomorph.contMDiff_omega`: a holomorphic diffeomorphism of positive smoothness
-  class between complex manifolds is `C^ω` in the forward direction.
-* `Diffeomorph.contMDiff_symm_omega`: the same for the inverse.
-* `Diffeomorph.ofAnalytic`: a holomorphic diffeomorphism of positive smoothness class
-  is an analytic (`C^ω`) diffeomorphism.
+* `Diffeomorph.contMDiff_omega`: a holomorphic diffeomorphism of positive smoothness class
+  between complex manifolds modelled without boundary on finite-dimensional complex normed spaces
+  is `C^ω` in the forward direction.
+* `Diffeomorph.toAnalytic`: a holomorphic diffeomorphism of positive smoothness class between
+  such complex manifolds is an analytic (`C^ω`) diffeomorphism.
+* `Diffeomorph.toAnalytic_toEquiv`, `Diffeomorph.coe_toAnalytic`,
+  `Diffeomorph.coe_toAnalytic_symm`: `φ.toAnalytic hn` has the underlying equivalence, the
+  forward map and the inverse map of `φ`.
 -/
 
 public section
@@ -35,30 +39,49 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-variable {X Y : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
-  [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {H H' : Type*} [TopologicalSpace H] [TopologicalSpace H']
+  {I : ModelWithCorners ℂ E H} [I.Boundaryless]
+  {J : ModelWithCorners ℂ F H'} [J.Boundaryless]
+  {X Y : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
+    [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold J 1 Y]
 
-/-- **A holomorphic diffeomorphism of complex manifolds is analytic.** A `C^n` diffeomorphism with
-`n ≠ 0` between complex manifolds is holomorphic, hence `C^ω` in the forward direction. -/
-theorem _root_.Diffeomorph.contMDiff_omega {n : ℕ∞ω} (φ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y) (hn : n ≠ 0) :
-    ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (φ : X → Y) :=
-  (φ.contMDiff.mdifferentiable hn).contMDiff
-
-/-- **A holomorphic diffeomorphism of complex manifolds is analytic in the inverse direction.**
-A `C^n` diffeomorphism with `n ≠ 0` between complex manifolds has a holomorphic, hence `C^ω`,
-inverse. -/
-theorem _root_.Diffeomorph.contMDiff_symm_omega {n : ℕ∞ω} (φ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y)
-    (hn : n ≠ 0) :
-    ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (φ.symm : Y → X) :=
-  (φ.symm.contMDiff.mdifferentiable hn).contMDiff
+omit [J.Boundaryless] in
+/-- **A holomorphic diffeomorphism of complex manifolds is analytic.** A `C^n` diffeomorphism
+with `n ≠ 0` between complex manifolds modelled without boundary on finite-dimensional complex
+normed spaces (in particular on `ℂ`) is holomorphic, hence `C^ω` in the forward direction. -/
+theorem _root_.Diffeomorph.contMDiff_omega {n : ℕ∞ω} (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
+    ContMDiff I J ω (φ : X → Y) := by
+  have := FiniteDimensional.completeSpace ℂ F
+  exact (φ.mdifferentiable hn).contMDiff
 
 /-- **Smoothness upgrade for holomorphic diffeomorphisms.** A holomorphic diffeomorphism of
-complex manifolds of any positive smoothness class `n ≠ 0` is an analytic (`C^ω`)
+complex manifolds modelled without boundary on finite-dimensional complex normed spaces (in
+particular on `ℂ`) of any positive smoothness class `n ≠ 0` is an analytic (`C^ω`)
 diffeomorphism. In particular a biholomorphism (`C^∞`) is a `C^ω` diffeomorphism. -/
-def _root_.Diffeomorph.ofAnalytic {n : ℕ∞ω} (φ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y) (hn : n ≠ 0) :
-    X ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y where
+def _root_.Diffeomorph.toAnalytic {n : ℕ∞ω} (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
+    X ≃ₘ^ω⟮I, J⟯ Y where
   toEquiv := φ.toEquiv
   contMDiff_toFun := φ.contMDiff_omega hn
-  contMDiff_invFun := φ.contMDiff_symm_omega hn
+  contMDiff_invFun := φ.symm.contMDiff_omega hn
+
+/-- The underlying equivalence of `φ.toAnalytic hn` is that of `φ`. -/
+@[simp]
+theorem _root_.Diffeomorph.toAnalytic_toEquiv {n : ℕ∞ω} (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
+    (φ.toAnalytic hn).toEquiv = φ.toEquiv :=
+  (rfl)
+
+/-- The forward map of `φ.toAnalytic hn` is that of `φ`. -/
+@[simp]
+theorem _root_.Diffeomorph.coe_toAnalytic {n : ℕ∞ω} (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
+    ⇑(φ.toAnalytic hn) = φ :=
+  (rfl)
+
+/-- The inverse map of `φ.toAnalytic hn` is that of `φ`. -/
+@[simp]
+theorem _root_.Diffeomorph.coe_toAnalytic_symm {n : ℕ∞ω} (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
+    ⇑((φ.toAnalytic hn).symm) = φ.symm :=
+  (rfl)
 
 end TauCeti
