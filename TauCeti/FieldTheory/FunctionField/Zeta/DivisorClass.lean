@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.Index
 public import TauCeti.FieldTheory.FunctionField.Elliptic.Basic
 public import TauCeti.FieldTheory.FunctionField.Zeta.Basic
+-- Proof-only: a divisor of degree one forces exact constants.
+import TauCeti.FieldTheory.FunctionField.Divisor.ConstantField
 
 /-!
 # Effective divisors counted by divisor class
@@ -33,10 +35,14 @@ of `F` divides `n`, so then
 Over a finite field the index is one (F. K. Schmidt), so this holds for every `n ≥ 2g - 1`; that
 theorem is not used here, and the divisibility is kept as a hypothesis. These formulas are the
 input for the rationality of the zeta series: the classes of degree at most `2g - 2` contribute
-a polynomial and the classes of larger degree two geometric series.
+a polynomial and the classes of larger degree two geometric series. Both counting identities
+also hold, with both sides zero, over an infinite constant field, and are stated without a
+finiteness hypothesis.
 
-For an elliptic function field, `n = 1` gives `A_1 = h`, and `A_1` is the number of rational
-places, so an elliptic function field over a finite field has exactly `h` rational places.
+An elliptic function field has genus one, exact constants and index one, so for it
+`(q - 1) · A_n = h · (q ^ n - 1)` for every `n ≥ 1`. For `n = 1` this is `A_1 = h`, matching
+the bijection between the rational places and `Cl⁰(F)`, as `A_1` is the number of rational
+places.
 
 ## Main results
 
@@ -46,8 +52,10 @@ places, so an elliptic function field over a finite field has exactly `h` ration
   `(q' - 1) · A_n = ∑_{deg c = n} (q ^ ℓ(c) - 1)`.
 * `TauCeti.natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le`:
   `(q - 1) · A_n = h · (q ^ (n + 1 - g) - 1)` for `n ≥ 2g - 1` divisible by the index.
+* `TauCeti.IsEllipticFunctionField.natCard_sub_one_mul_effectiveDivisorCount`:
+  `(q - 1) · A_n = h · (q ^ n - 1)` for an elliptic function field and `n ≥ 1`.
 * `TauCeti.IsEllipticFunctionField.placeCount_one_eq_classNumber`: an elliptic function field
-  over a finite field has as many rational places as its class number.
+  has as many rational places as its class number.
 
 ## References
 
@@ -95,15 +103,23 @@ elements of `k` and of the full constant field,
 
 `(q' - 1) · A_n = ∑_{c : deg c = n} (q ^ ℓ(c) - 1)`.
 
-Over an exact constant field `q' = q`, and this is `A_n = ∑_c (q ^ ℓ(c) - 1) / (q - 1)`. -/
+Over an exact constant field `q' = q`, and this is `A_n = ∑_c (q ^ ℓ(c) - 1) / (q - 1)`. Over an
+infinite constant field both sides are zero. -/
 theorem natCard_algebraicClosure_sub_one_mul_effectiveDivisorCount (hF : IsFunctionField k F)
-    [Finite k] (n : ℕ) :
+    (n : ℕ) :
     (Nat.card (algebraicClosure k F) - 1) * effectiveDivisorCount k F n =
       ∑ᶠ c ∈ ⇑(degreeClass hF) ⁻¹' {(n : ℤ)}, (Nat.card k ^ dimClass hF c - 1) := by
-  have hcls := finite_preimage_degreeClass_singleton hF (finite_ker_degreeClass hF) n
-  rw [effectiveDivisorCount_eq_finsum hF, finsum_mem_eq_finite_toFinset_sum _ hcls,
-    finsum_mem_eq_finite_toFinset_sum _ hcls, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun c _ ↦ (natCard_pow_dimClass_sub_one hF c).symm
+  rcases finite_or_infinite k with hk | hk
+  · have hcls := finite_preimage_degreeClass_singleton hF (finite_ker_degreeClass hF) n
+    rw [effectiveDivisorCount_eq_finsum hF, finsum_mem_eq_finite_toFinset_sum _ hcls,
+      finsum_mem_eq_finite_toFinset_sum _ hcls, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun c _ ↦ (natCard_pow_dimClass_sub_one hF c).symm
+  · have : Infinite (algebraicClosure k F) :=
+      Infinite.of_injective _ (algebraMap k (algebraicClosure k F)).injective
+    rw [Nat.card_eq_zero_of_infinite (α := algebraicClosure k F), Nat.card_eq_zero_of_infinite,
+      zero_tsub, zero_mul]
+    exact (finsum_mem_eq_zero_of_forall_eq_zero fun c _ ↦
+      Nat.sub_eq_zero_of_le (zero_pow_le_one _)).symm
 
 /-- **Effective divisor counts in large degree**: over an exact constant field with `q` elements,
 if `n ≥ 2g - 1` and the index of `F` divides `n`, then
@@ -112,15 +128,20 @@ if `n ≥ 2g - 1` and the index of `F` divides `n`, then
 
 where `h` is the class number. Every class of degree `n` has `ℓ = n + 1 - g` by Riemann–Roch,
 and there are `h` of them. Over a finite field the index is one (F. K. Schmidt), so the
-divisibility always holds; it is assumed here. -/
+divisibility always holds; it is assumed here. Over an infinite constant field both sides are
+zero. -/
 theorem natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le
-    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) [Finite k] {n : ℕ}
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {n : ℕ}
     (hn : 2 * (genus k F : ℤ) - 1 ≤ n) (hdvd : (index k F : ℤ) ∣ n) :
     (Nat.card k - 1) * effectiveDivisorCount k F n =
       classNumber hF * (Nat.card k ^ (n + 1 - genus k F) - 1) := by
+  rcases finite_or_infinite k with hk | hk
+  swap
+  · rw [Nat.card_eq_zero_of_infinite, zero_tsub, zero_mul,
+      Nat.sub_eq_zero_of_le (zero_pow_le_one _), mul_zero]
   have hcls := finite_preimage_degreeClass_singleton hF (finite_ker_degreeClass hF) n
   obtain ⟨D, hD⟩ := (index_dvd_iff_exists_degree_eq hF).mp hdvd
-  have hk : Nat.card (algebraicClosure k F) = Nat.card k := by
+  have hq : Nat.card (algebraicClosure k F) = Nat.card k := by
     have := hF.finiteDimensional_algebraicClosure
     rw [Module.natCard_eq_pow_finrank (K := k),
       isIntegrallyClosedIn_iff_finrank_algebraicClosure_eq_one.mp hex, pow_one]
@@ -133,23 +154,35 @@ theorem natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le
     rw [dimClass_divisorClass]
     omega
   have hsum := natCard_algebraicClosure_sub_one_mul_effectiveDivisorCount hF n
-  rw [hk] at hsum
+  rw [hq] at hsum
   rw [hsum, finsum_mem_congr rfl fun c hc ↦ by rw [hdim c hc],
     finsum_mem_eq_finite_toFinset_sum _ hcls, Finset.sum_const, smul_eq_mul,
     ← Set.ncard_eq_toFinset_card _ hcls, ← Nat.card_coe_set_eq,
     natCard_preimage_degreeClass_singleton hF hD]
 
-/-- **An elliptic function field over a finite field has `h` rational places**: the count of
-effective divisors of degree one is both the number of rational places and, in genus one, the
-class number. -/
+/-- **Effective divisor counts of an elliptic function field**: for `n ≥ 1`,
+
+`(q - 1) · A_n = h · (q ^ n - 1)`,
+
+since an elliptic function field has genus one, exact constants and index one. -/
+theorem IsEllipticFunctionField.natCard_sub_one_mul_effectiveDivisorCount
+    (hF : IsFunctionField k F) (he : IsEllipticFunctionField k F) {n : ℕ} (hn : 1 ≤ n) :
+    (Nat.card k - 1) * effectiveDivisorCount k F n = classNumber hF * (Nat.card k ^ n - 1) := by
+  have h := natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le hF
+    (isIntegrallyClosedIn_of_exists_divisor_degree_eq_one he.exists_divisor_degree_eq_one)
+    (n := n) (by rw [he.genus_eq_one]; omega)
+    (by rw [index_eq_one_iff.mpr he.exists_divisor_degree_eq_one]; exact one_dvd _)
+  rwa [he.genus_eq_one, Nat.add_sub_cancel] at h
+
+/-- **An elliptic function field has `h` rational places**: the places of degree one are in
+bijection with `Cl⁰(F)` (`TauCeti.Place.degreeOneEquivDegreeZeroClassGroup`). By
+`TauCeti.effectiveDivisorCount_one` this is also `A_1 = h`, the case `n = 1` of
+`TauCeti.IsEllipticFunctionField.natCard_sub_one_mul_effectiveDivisorCount`. -/
 theorem IsEllipticFunctionField.placeCount_one_eq_classNumber (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) [Finite k] (he : IsEllipticFunctionField k F) :
-    placeCount k F 1 = classNumber hF := by
-  have h := natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le hF hex (n := 1)
-    (by norm_num [he.genus_eq_one])
-    (by norm_num [index_eq_one_iff.mpr he.exists_divisor_degree_eq_one])
-  rw [he.genus_eq_one, effectiveDivisorCount_one hF, Nat.add_sub_cancel, pow_one,
-    mul_comm] at h
-  exact Nat.eq_of_mul_eq_mul_right (Nat.sub_pos_of_lt Finite.one_lt_card) h
+    (he : IsEllipticFunctionField k F) : placeCount k F 1 = classNumber hF := by
+  obtain ⟨P₀, hP₀⟩ := he.exists_place_degree_eq_one hF
+    (isIntegrallyClosedIn_of_exists_divisor_degree_eq_one he.exists_divisor_degree_eq_one)
+  rw [placeCount_def, classNumber_def, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Place.degreeOneEquivDegreeZeroClassGroup hF he.genus_eq_one hP₀)
 
 end TauCeti
