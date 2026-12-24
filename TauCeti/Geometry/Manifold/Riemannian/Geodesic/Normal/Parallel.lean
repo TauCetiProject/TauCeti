@@ -677,29 +677,33 @@ theorem radialParallelCoefficients_eq_of_mem (h : IsNormalDomain I M p U)
   simpa only [radialParallelLinearMap_apply, h.inner_normalFrameExpansion b hq,
     OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply] using hk
 
-/-- The radial parallel isometries for two segments containing `0` agree at every common
-parameter. -/
+/-- The radial parallel isometries for two orthonormal bases and two segments containing `0`
+agree at every common parameter. -/
 theorem radialParallelIsometry_eq_of_mem (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p))
+    {κ : Type*} [Fintype κ] [LinearOrder κ] [LocallyFiniteOrderBot κ]
+    (b' : OrthonormalBasis κ ℝ (TangentSpace I p)) (v : TangentSpace I p)
     {l r l' r' : ℝ} (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
     (hseg' : ∀ t ∈ Icc l' r', t • v ∈ U) (h0' : 0 ∈ Icc l' r')
     {t : ℝ} (ht : t ∈ Icc l r) (ht' : t ∈ Icc l' r') :
-    h.radialParallelIsometry b v hseg h0 ht = h.radialParallelIsometry b v hseg' h0' ht' :=
+    h.radialParallelIsometry b v hseg h0 ht = h.radialParallelIsometry b' v hseg' h0' ht' :=
   LinearIsometryEquiv.ext fun a ↦ by
     rw [radialParallelIsometry_apply, radialParallelIsometry_apply]
-    exact h.radialParallelLinearMap_eq_of_mem b b v _ hseg h0 _ hseg' h0' ht ht' a
+    exact h.radialParallelLinearMap_eq_of_mem b b' v _ hseg h0 _ hseg' h0' ht ht' a
 
-/-- The transverse isometries for two segments containing `0` agree at every common
-parameter. -/
+/-- The transverse isometries for two orthonormal bases and two segments containing `0` agree
+at every common parameter. -/
 theorem radialTransverseIsometry_eq_of_mem (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p))
+    {κ : Type*} [Fintype κ] [LinearOrder κ] [LocallyFiniteOrderBot κ]
+    (b' : OrthonormalBasis κ ℝ (TangentSpace I p)) (v : TangentSpace I p)
     {l r l' r' : ℝ} (hseg : ∀ u ∈ Icc l r, u • v ∈ U) (h0 : 0 ∈ Icc l r)
     (hseg' : ∀ u ∈ Icc l' r', u • v ∈ U) (h0' : 0 ∈ Icc l' r')
     {t : ℝ} (ht : t ∈ Icc l r) (ht' : t ∈ Icc l' r') :
-    h.radialTransverseIsometry b v hseg h0 ht = h.radialTransverseIsometry b v hseg' h0' ht' :=
+    h.radialTransverseIsometry b v hseg h0 ht = h.radialTransverseIsometry b' v hseg' h0' ht' :=
   LinearIsometryEquiv.ext fun a ↦ Subtype.ext <| by
     rw [radialTransverseIsometry_apply, radialTransverseIsometry_apply]
-    exact h.radialParallelLinearMap_eq_of_mem b b v _ hseg h0 _ hseg' h0' ht ht' a
+    exact h.radialParallelLinearMap_eq_of_mem b b' v _ hseg h0 _ hseg' h0' ht ht' a
 
 /-- If `(t - τ) • v ∈ U` on `[l, r]` in a normal domain `U` and `τ ∈ [l, r]`, every
 vector at `p` extends to a field along `t ↦ exp_p ((t - τ) • v)` with that value at `τ`,

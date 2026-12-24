@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Basic
-public import TauCeti.Analysis.ODE.SecondOrder.ParameterJets
+public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import TauCeti.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
@@ -381,90 +381,6 @@ theorem radialJacobiFamily_timeFDeriv (h : IsNormalDomain I M p U)
       h.radialJacobiPositionFamily_eq b hlr hseg]
     exact hd.unique
       (h.hasDerivAt_radialJacobiVelocity_apply_basis b z.2 hseg h0 ht i)
-
-private theorem radialJacobiFamily_initialJet_le (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l ≤ r)
-    {W : Set (ℝ × TangentSpace I p)} (hW : IsOpen W) {q : TangentSpace I p}
-    (hq : (0, q) ∈ W)
-    (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U) (j : ℕ) :
-    ‖iteratedFDeriv ℝ j (fun q ↦
-      (h.radialJacobiPositionFamily b hlr (0, q),
-        h.radialJacobiVelocityFamily b hlr (0, q))) q‖ ≤ 1 := by
-  have heq : (fun q ↦ (h.radialJacobiPositionFamily b hlr (0, q),
-        h.radialJacobiVelocityFamily b hlr (0, q))) =ᶠ[𝓝 q]
-      fun _ ↦ ((0 : TangentSpace I p →L[ℝ] TangentSpace I p),
-        ContinuousLinearMap.id ℝ (TangentSpace I p)) := by
-    filter_upwards [(continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
-      (hW.mem_nhds hq)] with q' hq'
-    -- The continuity API presents this as membership in the time-zero slice's preimage.
-    change (0, q') ∈ W at hq'
-    rw [h.radialJacobiPositionFamily_eq b hlr (z := (0, q')) (hWseg _ hq'),
-      h.radialJacobiVelocityFamily_eq b hlr (hWseg _ hq'),
-      radialJacobiPosition_zero, radialJacobiVelocity_zero]
-  rw [(heq.iteratedFDeriv ℝ j).eq_of_nhds]
-  by_cases hj : j = 0
-  · subst j
-    simp only [norm_iteratedFDeriv_zero]
-    rw [Prod.norm_def]
-    exact max_le (by
-      calc ‖(0 : TangentSpace I p →L[ℝ] TangentSpace I p)‖ = 0 :=
-          ContinuousLinearMap.opNorm_zero
-        _ ≤ 1 := zero_le_one) (ContinuousLinearMap.norm_id_le (𝕜 := ℝ))
-  · simp only [iteratedFDeriv_const_of_ne hj, Pi.zero_apply, norm_zero]
-    exact zero_le_one
-
-/-- Parameter jets of the constructed exponential Jacobi operator and its covariant velocity
-are controlled by the parameter jets of actual transported curvature. This is a geometric
-application of the operator Jacobi estimate, with its ODE and constant initial data proved here. -/
-theorem norm_iteratedFDeriv_radialJacobiFamily_le (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l ≤ r)
-    (n : ℕ) {W : Set (ℝ × TangentSpace I p)} (hW : IsOpen W)
-    {q : TangentSpace I p} (hqW : ∀ s ∈ Icc (0 : ℝ) 1, (s, q) ∈ W)
-    (hWtime : ∀ z ∈ W, z.1 ∈ Icc l r)
-    (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U)
-    (hR : ContDiffOn ℝ n (h.radialJacobiCurvatureFamily b hlr) W)
-    (hJ : ContDiffOn ℝ (n + 1) (h.radialJacobiPositionFamily b hlr) W)
-    (hV : ContDiffOn ℝ (n + 1) (h.radialJacobiVelocityFamily b hlr) W)
-    {C : ℝ} (hbound : ∀ j ≤ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr (s, q)) q‖ ≤ C) :
-    ‖iteratedFDeriv ℝ n (fun q ↦ (h.radialJacobiPositionFamily b hlr (1, q),
-      h.radialJacobiVelocityFamily b hlr (1, q))) q‖ ≤
-      Real.exp ((2 : ℝ) ^ n * max 1 C) := by
-  have h0W := hqW 0 ⟨le_rfl, zero_le_one⟩
-  have h0 := hWtime _ h0W
-  have hode := fun z hz ↦ h.radialJacobiFamily_timeFDeriv b h0
-    (hWtime z hz)
-    ((hJ.contDiffAt (hW.mem_nhds hz)).differentiableAt (by simp))
-    ((hV.contDiffAt (hW.mem_nhds hz)).differentiableAt (by simp))
-  have hb := TauCeti.norm_iteratedFDeriv_le_exp_of_operatorJacobiODE n
-    (a := 0) (b := 1) (t₀ := 0) (D := 1) ⟨le_rfl, zero_le_one⟩ hW hqW hR hJ hV
-    (fun z hz ↦ (hode z hz).1) (fun z hz ↦ (hode z hz).2)
-    (fun j _ ↦ h.radialJacobiFamily_initialJet_le b hlr hW h0W hWseg j) hbound
-    ⟨zero_le_one, le_rfl⟩
-  simpa only [one_mul, sub_zero, abs_one, mul_one] using hb
-
-/-- The radial-coframe reading of the differential of the exponential map has exponentially
-bounded parameter jets when the concrete Jacobi coefficient jets are controlled. -/
-theorem norm_iteratedFDeriv_radialJacobiPositionFamily_le (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l ≤ r)
-    (n : ℕ) {W : Set (ℝ × TangentSpace I p)} (hW : IsOpen W)
-    {q : TangentSpace I p} (hqW : ∀ s ∈ Icc (0 : ℝ) 1, (s, q) ∈ W)
-    (hWtime : ∀ z ∈ W, z.1 ∈ Icc l r)
-    (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U)
-    (hR : ContDiffOn ℝ n (h.radialJacobiCurvatureFamily b hlr) W)
-    (hJ : ContDiffOn ℝ (n + 1) (h.radialJacobiPositionFamily b hlr) W)
-    (hV : ContDiffOn ℝ (n + 1) (h.radialJacobiVelocityFamily b hlr) W)
-    {C : ℝ} (hbound : ∀ j ≤ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr (s, q)) q‖ ≤ C) :
-    ‖iteratedFDeriv ℝ n (fun q ↦ h.radialJacobiPositionFamily b hlr (1, q)) q‖ ≤
-      Real.exp ((2 : ℝ) ^ n * max 1 C) := by
-  have h1W := hqW 1 ⟨zero_le_one, le_rfl⟩
-  have hb := h.norm_iteratedFDeriv_radialJacobiFamily_le b hlr n hW hqW
-    hWtime hWseg hR hJ hV hbound
-  rw [iteratedFDeriv_prodMk (hJ.contDiffAt_timeSlice hW h1W)
-    (hV.contDiffAt_timeSlice hW h1W) (by exact_mod_cast Nat.le_succ n),
-    ContinuousMultilinearMap.opNorm_prod] at hb
-  exact (le_max_left _ _).trans hb
 
 /-- The actual radial Jacobi position has its constructed velocity as operator derivative. -/
 theorem hasDerivAt_radialJacobiPosition (h : IsNormalDomain I M p U)
