@@ -58,3 +58,23 @@ theorem matrixCoefficient_eq_of_coact_eq (f : C →ₗc[R] D) {σ : Comodule R D
   exact f.matrixCoefficient_corestrict φ m
 
 end CoalgHom
+
+namespace TauCeti.ComoduleCat
+
+universe u v w x
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+
+/-- Every matrix coefficient of a comodule corestricted along `f` lies in the range of `f`. -/
+theorem matrixCoefficient_corestrict_mem_range (f : C →ₗc[R] D) (M : ComoduleCat.{u, v, x} R C)
+    (φ : Module.Dual R ((corestrict f).obj M)) (m : (corestrict f).obj M) :
+    matrixCoefficient (C := D) φ m ∈ LinearMap.range f.toLinearMap := by
+  -- Read the coefficient with the corestricted comodule structure on the carrier of `M`.
+  have key (ψ : Module.Dual R M) (z : M) :
+      (letI : Comodule R D M := Corestrict f
+       matrixCoefficient (C := D) ψ z) ∈ LinearMap.range f.toLinearMap :=
+    ⟨_, (f.matrixCoefficient_corestrict ψ z).symm⟩
+  exact key φ m
+
+end TauCeti.ComoduleCat

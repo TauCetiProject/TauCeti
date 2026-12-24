@@ -59,7 +59,7 @@ theorem weight_complete (x : V) : (complete V).weight x = Fintype.card V - 1 := 
     by_cases hyx : y = x
     · simp [complete_cond, hyx]
     · simp [complete_cond, hyx, Ne.symm hyx]
-  simp [weight_def, h, sum_sub_distrib]
+  simp [weight_eq_sum, h, sum_sub_distrib]
 
 /-- On `n` vertices, two distinct vertices of the complete graph have effective resistance
 `2 / n`. -/
@@ -117,6 +117,6 @@ theorem effResistance_lt_inv_add_inv_unitEdgeAndPoint :
       (unitEdgeAndPoint.weight 0 + unitEdgeAndPoint.cond 0 1)⁻¹ +
         (unitEdgeAndPoint.weight 1 + unitEdgeAndPoint.cond 0 1)⁻¹ := by
   rw [effResistance_unitEdgeAndPoint]
-  norm_num [weight_def, Fin.sum_univ_three, unitEdgeAndPoint_cond]
+  norm_num [weight_eq_sum, Fin.sum_univ_three, unitEdgeAndPoint_cond]
 
 end TauCeti.Examples.ElectricalNetworkEdgeResistance

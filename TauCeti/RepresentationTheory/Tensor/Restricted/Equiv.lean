@@ -28,7 +28,7 @@ public section
 noncomputable section
 
 open Filter TauCeti TauCeti.RestrictedTensor
-open scoped RestrictedProduct
+open scoped RestrictedProduct TensorProduct
 
 namespace Representation
 
@@ -73,6 +73,43 @@ theorem IntertwiningMap.restrictedTensor_tprod (f : ∀ i, (ρ i).IntertwiningMa
         (finite_setOf_map_ne (fun i ↦ (f i).toLinearMap) (eventually_cofinite.mp hf) hu) :=
   mapAlmost_tprod (fun i ↦ (f i).toLinearMap) (eventually_cofinite.mp hf) u hu
 
+@[simp]
+theorem IntertwiningMap.restrictedTensor_toLinearMap (f : ∀ i, (ρ i).IntertwiningMap (σ i))
+    (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) :
+    (IntertwiningMap.restrictedTensor hw f hf).toLinearMap =
+      mapAlmost (fun i ↦ (f i).toLinearMap) (eventually_cofinite.mp hf) := (rfl)
+
+/-- On a finite stage containing the exceptional indices, use the tensor product of the
+local intertwiners at that stage. -/
+theorem IntertwiningMap.restrictedTensor_ofFinite (f : ∀ i, (ρ i).IntertwiningMap (σ i))
+    (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) {S : Finset ι} (hS : ∀ i ∉ S, f i (w i) = w' i)
+    (x : ⨂[R] i : S, W i) :
+    IntertwiningMap.restrictedTensor hw f hf (ofFinite R W w S x) =
+      ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (f i).toLinearMap) x) :=
+  mapAlmost_ofFinite (fun i ↦ (f i).toLinearMap) (eventually_cofinite.mp hf) hS x
+
+/-- The restricted tensor of identity intertwiners is the identity. -/
+@[simp]
+theorem IntertwiningMap.restrictedTensor_id :
+    IntertwiningMap.restrictedTensor hw (fun i ↦ IntertwiningMap.id (ρ i))
+      (w' := w) (Eventually.of_forall fun _ ↦ rfl) =
+        IntertwiningMap.id (Representation.restrictedTensor ρ w hw) :=
+  IntertwiningMap.ext <| mapAlmost_id _
+
+/-- Composition is computed factor by factor. -/
+theorem IntertwiningMap.restrictedTensor_comp
+    {W'' : ι → Type*} [∀ i, AddCommMonoid (W'' i)] [∀ i, Module R (W'' i)]
+    {τ : ∀ i, Representation R (G i) (W'' i)} {w'' : ∀ i, W'' i}
+    (g : ∀ i, (σ i).IntertwiningMap (τ i)) (hg : ∀ᶠ i in cofinite, g i (w' i) = w'' i)
+    (f : ∀ i, (ρ i).IntertwiningMap (σ i)) (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) :
+    IntertwiningMap.restrictedTensor hw (fun i ↦ (g i).comp (f i)) (w' := w'')
+      ((hf.and hg).mono fun i h ↦ (congrArg (g i) h.1).trans h.2) =
+      (IntertwiningMap.restrictedTensor (IntertwiningMap.eventually_fixed hw f hf) g hg).comp
+        (IntertwiningMap.restrictedTensor hw f hf) := by
+  apply IntertwiningMap.ext
+  exact mapAlmost_comp (fun i ↦ (g i).toLinearMap) (eventually_cofinite.mp hg)
+    (fun i ↦ (f i).toLinearMap) (eventually_cofinite.mp hf) _
+
 /-- A family of bijective intertwiners gives a bijective map, even if finitely many
 references do not match. -/
 theorem IntertwiningMap.bijective_restrictedTensor (f : ∀ i, (ρ i).IntertwiningMap (σ i))
@@ -113,6 +150,16 @@ theorem Equiv.restrictedTensorOfRescale_tprod (e : ∀ i, (ρ i).Equiv (σ i)) (
   exact IntertwiningMap.restrictedTensor_tprod hw
     (fun i ↦ (c i : R) • (e i).toIntertwiningMap) he u hu
 
+/-- On a finite stage containing the exceptional indices, tensor the rescaled maps. -/
+theorem Equiv.restrictedTensorOfRescale_ofFinite (e : ∀ i, (ρ i).Equiv (σ i)) (c : ι → Rˣ)
+    (he : ∀ᶠ i in cofinite, (c i : R) • e i (w i) = w' i) {S : Finset ι}
+    (hS : ∀ i ∉ S, (c i : R) • e i (w i) = w' i) (x : ⨂[R] i : S, W i) :
+    Equiv.restrictedTensorOfRescale hw e c he (ofFinite R W w S x) =
+      ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (c i : R) • (e i).toLinearMap) x) := by
+  rw [Equiv.restrictedTensorOfRescale, IntertwiningMap.coe_ofBijective]
+  exact IntertwiningMap.restrictedTensor_ofFinite hw
+    (fun i ↦ (c i : R) • (e i).toIntertwiningMap) he hS x
+
 /-- Rescaling every reference vector by a specified unit gives an equivalence. -/
 def restrictedTensorRescale (c : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i) :
     (restrictedTensor ρ w hw).Equiv (restrictedTensor ρ v
@@ -138,5 +185,13 @@ theorem restrictedTensorRescale_toLinearEquiv (c : ι → Rˣ) (hc : ∀ i, v i 
   intro u hu
   rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, Equiv.toLinearEquiv_apply,
     Equiv.coe_toIntertwiningMap, restrictedTensorRescale_tprod, rescale_tprod]
+
+/-- Rescaling references multiplies a finite stage by the product of its units. -/
+theorem restrictedTensorRescale_ofFinite (c : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i)
+    (S : Finset ι) (x : ⨂[R] i : S, W i) :
+    restrictedTensorRescale hw c hc (ofFinite R W w S x) =
+      (∏ i ∈ S, (c i : R)) • ofFinite R W v S x := by
+  change (restrictedTensorRescale hw c hc).toLinearEquiv (ofFinite R W w S x) = _
+  rw [restrictedTensorRescale_toLinearEquiv, rescale_ofFinite]
 
 end Representation
