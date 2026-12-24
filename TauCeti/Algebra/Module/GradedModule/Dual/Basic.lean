@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Trivial
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Duals of internally graded modules
@@ -111,17 +112,6 @@ theorem homPiece_apply_eq_zero_of_mem_piece_of_add_ne_zero (G : InternalGrading 
     (hφ : φ ∈ G.homPiece V p) (hx : x ∈ G.piece q) (hpq : p + q ≠ 0) : φ x = 0 :=
   (mem_homPiece_iff G V p φ).mp hφ q x hx fun h ↦ hpq (add_eq_zero_iff_neg_eq.mpr h.symm)
 
-/-- The homogeneous component of degree `p`, as a linear map to that piece. -/
-private noncomputable def projection (G : InternalGrading R M ι) (p : ι) : M →ₗ[R] G.piece p :=
-  DirectSum.component R ι (fun q ↦ G.piece q) p ∘ₗ
-    (DirectSum.decomposeLinearEquiv G.piece).toLinearMap
-
-omit [AddGroup ι] in
-@[simp]
-private theorem projection_apply (G : InternalGrading R M ι) (p : ι) (x : M) :
-    projection G p x = DirectSum.decompose G.piece x p :=
-  rfl
-
 /-- A linear map of `homPiece` degree `p` sees only the degree-`-p` homogeneous component of its
 argument: it annihilates every other component of the decomposition. -/
 theorem homPiece_apply_eq_apply_decompose (G : InternalGrading R M ι) (V : Type w)
@@ -140,16 +130,16 @@ noncomputable def homPieceEquiv (G : InternalGrading R M ι) (V : Type w)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun ψ :=
-    ⟨ψ ∘ₗ projection G (-p), by
+    ⟨ψ ∘ₗ homogeneousProj G.piece (-p), by
       rw [mem_homPiece_iff]
       intro q x hx hq
-      rw [LinearMap.comp_apply, projection_apply,
-        Submodule.coe_eq_zero.mp (DirectSum.decompose_of_mem_ne G.piece hx hq), map_zero]⟩
+      rw [LinearMap.comp_apply, homogeneousProj_apply_of_mem_ne G.piece hx hq, map_zero]⟩
   left_inv φ :=
-    Subtype.ext (LinearMap.ext fun x ↦ (homPiece_apply_eq_apply_decompose G V φ.property x).symm)
+    Subtype.ext <| LinearMap.ext fun x ↦ by
+      simpa using (homPiece_apply_eq_apply_decompose G V φ.property x).symm
   right_inv ψ := LinearMap.ext fun y ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply, projection_apply,
-      Subtype.ext (DirectSum.decompose_of_mem_same G.piece y.property)]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+      homogeneousProj_apply_of_mem G.piece y.property]
 
 /-- A linear map of `homPiece` degree `p` restricts to the degree-`-p` piece by evaluation. -/
 @[simp]
@@ -164,7 +154,7 @@ theorem homPieceEquiv_symm_apply (G : InternalGrading R M ι) (V : Type w)
     [AddCommMonoid V] [Module R V] (p : ι) (ψ : G.piece (-p) →ₗ[R] V) (x : M) :
     ((G.homPieceEquiv V p).symm ψ : M →ₗ[R] V) x =
       ψ (DirectSum.decompose G.piece x (-p)) :=
-  (rfl)
+  congrArg ψ (homogeneousProj_apply G.piece (-p) x)
 
 /-- The linear map of `homPiece` degree `p` extending `ψ` restricts to `ψ` on the degree-`-p`
 piece. -/
@@ -341,7 +331,7 @@ theorem dualPieceEquiv_symm_apply (G : InternalGrading R M ι) (p : ι)
     (ψ : Module.Dual R (G.piece (-p))) (x : M) :
     ((G.dualPieceEquiv p).symm ψ : Module.Dual R M) x =
       ψ (DirectSum.decompose G.piece x (-p)) :=
-  (rfl)
+  G.homPieceEquiv_symm_apply R p ψ x
 
 /-- The functional of dual degree `p` extending `ψ` restricts to `ψ` on the degree-`-p` piece. -/
 @[simp]
