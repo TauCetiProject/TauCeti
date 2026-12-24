@@ -85,32 +85,24 @@ theorem exists_col_mem_lattice_and_span_range_col_eq {C : Submodule E (ι → E)
   · exact h.2.2
 
 /-- The kernel of `Xᴴ J` is the orthogonal complement of the column space of `X` for the form
-`⟨w, v⟩ = w* J v`. -/
+`⟨w, v⟩ = w* J v`: the case `A = J` of `Matrix.orthogonalBilin_span_range_col`. -/
 theorem ker_mulVecLin_conjTranspose_mul_gram {p : Type*} [Finite p] (X : Matrix ι p E) :
     LinearMap.ker (Xᴴ * V.gram).mulVecLin =
       (span E (Set.range X.col)).orthogonalBilin V.gramForm := by
   have := Fintype.ofFinite p
   ext v
-  rw [← orthogonalBilin_range_mulVecLin, range_mulVecLin]
+  rw [← orthogonalBilin_span_range_col]
   simp only [mem_orthogonalBilin, toLinearMap₂'Aux_star_apply, gramForm_apply]
 
 /-- If `X* J Y = 0` and `Y e + f X* J = 1`, the orthogonal of the span of the columns of `X` is
-the span of the columns of `Y`. -/
+the span of the columns of `Y`: the kernel of `X* J` is the column space of `Y`
+(`Matrix.ker_mulVecLin_eq_range_of_mul_add_mul_eq_one`). -/
 theorem orthogonalBilin_span_range_col_eq {p q : Type*} [Fintype p] [Fintype q]
     {X : Matrix ι p E} {Y : Matrix ι q E} {e : Matrix q ι E} {f : Matrix ι p E}
     (hXY : Xᴴ * V.gram * Y = 0) (hsplit : Y * e + f * (Xᴴ * V.gram) = 1) :
     (span E (Set.range X.col)).orthogonalBilin V.gramForm = span E (Set.range Y.col) := by
-  refine le_antisymm (fun v hv ↦ ?_) (span_le.2 ?_)
-  · rw [← V.ker_mulVecLin_conjTranspose_mul_gram, LinearMap.mem_ker, mulVecLin_apply] at hv
-    have : v = Y *ᵥ (e *ᵥ v) := by
-      have hf : (f * (Xᴴ * V.gram)) *ᵥ v = 0 := by rw [← mulVec_mulVec, hv, mulVec_zero]
-      conv_lhs => rw [← one_mulVec v, ← hsplit]
-      rw [add_mulVec, hf, add_zero, mulVec_mulVec]
-    rw [this, ← range_mulVecLin]
-    exact ⟨_, rfl⟩
-  · rintro _ ⟨j, rfl⟩
-    rw [SetLike.mem_coe, ← V.ker_mulVecLin_conjTranspose_mul_gram, LinearMap.mem_ker,
-      mulVecLin_apply, ← col_mul_eq_mulVec_col, hXY, col_zero, Pi.zero_apply]
+  rw [← V.ker_mulVecLin_conjTranspose_mul_gram, ker_mulVecLin_eq_range_of_mul_add_mul_eq_one hXY
+    hsplit, range_mulVecLin]
 
 /-- The lattice vectors of length at most `r` in the span of the columns of `X` span it, if the
 columns of `X` are such vectors. -/

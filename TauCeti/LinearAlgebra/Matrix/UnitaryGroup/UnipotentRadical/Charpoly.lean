@@ -8,24 +8,24 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnipotentRadical
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.Matrix.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 
 /-!
 # The unipotent radical and characteristic polynomials
 
-Let `J` be an invertible Hermitian matrix over a field `K` with involution, `A` a matrix whose
+Let `J` be a square matrix over a commutative semiring with involution, `A` a matrix whose
 columns span the subspace `W`, and `u` an element of the unipotent radical `unipotentRadical J A`
 (`Matrix.unipotentRadical`): `u` is unitary for `J`, fixes the columns of `A` and does not change
-the form `⟨w, v⟩ = w* J v` on `W^⊥ = {v | A* J v = 0}`. Then `u` fixes `W` pointwise, and `u - 1`
-maps every vector into `W^⊥` and `W^⊥` into `W`. When `W` is totally isotropic, `u` therefore acts
-trivially on the graded pieces of the flag `W ⊆ W^⊥ ⊆ K^n`; the results here do not need isotropy.
-For a unitary `g` keeping `W` (hence `W^⊥`, by
-`Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`), `u g` and `g` have the same
-characteristic polynomial (`LinearMap.charpoly_comp_eq_charpoly`).
+the form `⟨w, v⟩ = w* J v` on `W^⊥ = {v | A* J v = 0}`. Then `u` fixes `W` pointwise. Over a field
+`K` and for `J` invertible and Hermitian, `u - 1` moreover maps every vector into `W^⊥` and `W^⊥`
+into `W`. When `W` is totally isotropic, `u` therefore acts trivially on the graded pieces of the
+flag `W ⊆ W^⊥ ⊆ K^n`; the results here do not need isotropy. For a unitary `g` keeping `W` (hence
+`W^⊥`, by `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`), `u g` and `g` have the
+same characteristic polynomial (`LinearMap.charpoly_comp_eq_charpoly`).
 
 ## Main results
 
@@ -48,14 +48,17 @@ open Submodule
 
 namespace Matrix
 
-variable {K n p : Type*} [Field K] [StarRing K] [Fintype n] [DecidableEq n]
+variable {n p : Type*} [Fintype n] [DecidableEq n]
 
-variable {J : Matrix n n K} {A : Matrix n p K} {u : GL n K}
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] [StarRing R] {J : Matrix n n R} {A : Matrix n p R}
+  {u : GL n R}
 
 /-- An element `u` of the unipotent radical of `A` fixes the span of the columns of `A`
 pointwise. -/
-theorem mulVec_eq_of_mem_unipotentRadical [Finite p] (hu : u ∈ unipotentRadical J A) {v : n → K}
-    (hv : v ∈ span K (Set.range A.col)) : (u : Matrix n n K) *ᵥ v = v := by
+theorem mulVec_eq_of_mem_unipotentRadical [Finite p] (hu : u ∈ unipotentRadical J A) {v : n → R}
+    (hv : v ∈ span R (Set.range A.col)) : (u : Matrix n n R) *ᵥ v = v := by
   have := Fintype.ofFinite p
   rw [← range_mulVecLin] at hv
   obtain ⟨c, rfl⟩ := hv
@@ -64,25 +67,15 @@ theorem mulVec_eq_of_mem_unipotentRadical [Finite p] (hu : u ∈ unipotentRadica
 /-- An element `u` of the unipotent radical of `A` maps `v` into the span of the columns of `A`
 exactly when `v` lies in it. -/
 theorem mulVec_mem_span_range_col_iff_of_mem_unipotentRadical [Finite p]
-    (hu : u ∈ unipotentRadical J A) {v : n → K} :
-    (u : Matrix n n K) *ᵥ v ∈ span K (Set.range A.col) ↔ v ∈ span K (Set.range A.col) := by
+    (hu : u ∈ unipotentRadical J A) {v : n → R} :
+    (u : Matrix n n R) *ᵥ v ∈ span R (Set.range A.col) ↔ v ∈ span R (Set.range A.col) := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rwa [mulVec_eq_of_mem_unipotentRadical hu h]⟩
   -- `u (u v) = u v`, so `u v = v`.
-  rwa [mulVec_injective_iff_isUnit.2 u.isUnit (mulVec_eq_of_mem_unipotentRadical hu h)] at h
+  rwa [mulVec_injective_of_isUnit u.isUnit (mulVec_eq_of_mem_unipotentRadical hu h)] at h
 
-omit [DecidableEq n] in
-/-- The form `w* J v` of a Hermitian matrix is reflexive. -/
-private theorem isRefl_toLinearMap₂'Aux_star (hJ : J.IsHermitian) :
-    (toLinearMap₂'Aux (S₁ := K) (starRingEnd K) (RingHom.id K) J).IsRefl := fun x y h ↦ by
-  rw [toLinearMap₂'Aux_star_apply] at h ⊢
-  rw [← hJ.star_dotProduct_mulVec_comm x y, h, star_zero]
+end CommSemiring
 
-/-- The form `w* J v` of an invertible matrix is left-separating. -/
-private theorem separatingLeft_toLinearMap₂'Aux_star (hJ : IsUnit J.det) :
-    (toLinearMap₂'Aux (S₁ := K) (starRingEnd K) (RingHom.id K) J).SeparatingLeft := fun x hx ↦ by
-  have h : star x = 0 := (Nondegenerate.of_det_ne_zero hJ.ne_zero).eq_zero_of_ortho fun w ↦ by
-    simpa only [toLinearMap₂'Aux_star_apply] using hx w
-  simpa using h
+variable {K : Type*} [Field K] [StarRing K] {J : Matrix n n K} {A : Matrix n p K} {u : GL n K}
 
 /-- **The unipotent radical does not change characteristic polynomials.** Let `J` be an
 invertible Hermitian matrix, `u` an element of the unipotent radical of `A` and `g` a unitary
@@ -95,8 +88,8 @@ theorem charpoly_mul_eq_of_mem_unipotentRadical [Finite p] (hJ : J.IsHermitian)
   have := Fintype.ofFinite p
   set B := toLinearMap₂'Aux (S₁ := K) (starRingEnd K) (RingHom.id K) J
   set W := span K (Set.range A.col)
-  have hW' : W.orthogonalBilin B = LinearMap.ker (Aᴴ * J).mulVecLin := by
-    rw [← orthogonalBilin_range_mulVecLin, range_mulVecLin]
+  have hW' : W.orthogonalBilin B = LinearMap.ker (Aᴴ * J).mulVecLin :=
+    orthogonalBilin_span_range_col J A
   have hmem {v : n → K} : v ∈ W.orthogonalBilin B ↔ ∀ a ∈ W, star a ⬝ᵥ J *ᵥ v = 0 := by
     simp only [Submodule.mem_orthogonalBilin, B, toLinearMap₂'Aux_star_apply]
   have hunit := mem_unitaryGroupOf_iff_forall_dotProduct.1 (unipotentRadical_le_unitaryGroupOf hu)
@@ -109,9 +102,14 @@ theorem charpoly_mul_eq_of_mem_unipotentRadical [Finite p] (hJ : J.IsHermitian)
       _ = star a ⬝ᵥ J *ᵥ v := hunit a v
   have hker {v : n → K} (hv : v ∈ W.orthogonalBilin B) : (Aᴴ * J) *ᵥ v = 0 := by
     rwa [hW', LinearMap.mem_ker, mulVecLin_apply] at hv
-  have hWW : (W.orthogonalBilin B).orthogonalBilin B = W :=
-    W.orthogonalBilin_orthogonalBilin_eq (σ := starRingAut) (isRefl_toLinearMap₂'Aux_star hJ)
-      (separatingLeft_toLinearMap₂'Aux_star hJdet)
+  -- `B` is the form of the signed hermitian space of `J`, which is reflexive and separating.
+  set H := TauCeti.SignedHermitianSpace.ofMatrix J hJ
+    (separatingLeft_iff_det_ne_zero.2 hJdet.ne_zero)
+  have hHB : H.form = B := by
+    rw [TauCeti.SignedHermitianSpace.ofMatrix_form, ← toLinearMapₛₗ₂'_aux_eq]
+  have hWW : (W.orthogonalBilin B).orthogonalBilin B = W := by
+    have h := W.orthogonalBilin_orthogonalBilin_eq (σ := starRingAut) H.isRefl H.separatingLeft
+    rwa [hHB] at h
   have hu₂ (v : n → K) (hv : v ∈ W.orthogonalBilin B) : (u : Matrix n n K) *ᵥ v - v ∈ W := by
     rw [← hWW, Submodule.mem_orthogonalBilin]
     intro w hw

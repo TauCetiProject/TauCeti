@@ -34,8 +34,8 @@ left-separating hermitian form; here no assumption is made on `A`. The form is t
 
 ## Main results
 
-* `Matrix.orthogonalBilin_range_mulVecLin`: the orthogonal of the column span of `k` is the kernel
-  of `kᴴ A`.
+* `Matrix.orthogonalBilin_range_mulVecLin` and `Matrix.orthogonalBilin_span_range_col`: the
+  orthogonal of the column span of `k` is the kernel of `kᴴ A`.
 * `Matrix.IsLagrangian.mem_iff`: a vector lies in a Lagrangian `L` exactly when it is orthogonal
   to `L`.
 * `Matrix.IsLagrangian.eq_of_le`: a Lagrangian contained in another Lagrangian is equal to it.
@@ -60,6 +60,15 @@ theorem orthogonalBilin_range_mulVecLin (A : Matrix n n R) (k : Matrix n p R) :
   -- Test against `star w` for every `w`.
   exact ⟨fun h ↦ dotProduct_eq_zero_iff.1 fun w ↦ by rw [dotProduct_comm, ← h (star w), star_star],
     fun h a ↦ by rw [h, dotProduct_zero]⟩
+
+omit [Fintype p] in
+/-- **The orthogonal of the span of the columns of a frame**: the vectors orthogonal to the
+columns of `k` for the form of `A` are the kernel of `kᴴ A`. -/
+theorem orthogonalBilin_span_range_col [Finite p] (A : Matrix n n R) (k : Matrix n p R) :
+    (Submodule.span R (Set.range k.col)).orthogonalBilin (toLinearMap₂'Aux (S₁ := R)
+      (starRingEnd R) (RingHom.id R) A) = LinearMap.ker (kᴴ * A).mulVecLin := by
+  have := Fintype.ofFinite p
+  rw [← range_mulVecLin, orthogonalBilin_range_mulVecLin]
 
 /-- A **Lagrangian** of the matrix `A`: a submodule `L` of `R^n` equal to its orthogonal for the
 form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
