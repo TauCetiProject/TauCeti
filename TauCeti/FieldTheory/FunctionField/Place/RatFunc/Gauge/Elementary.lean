@@ -53,14 +53,14 @@ theorem elementaryGaugeTransform_def :
     elementaryGaugeTransform i q a m A =
       D (Pi.mulSingle i (Units.map (rescale q : RatFunc K →* RatFunc K) (U ^ m))) * A *
         (D (Pi.mulSingle i (U ^ m)))⁻¹ := by
-  let G := D (Pi.mulSingle i (U ^ m))
-  change GeneralLinearGroup.map (rescale q).toRingHom G * A * G⁻¹ = _
-  unfold G
-  rw [map_diagGL]
-  congr 3
-  let f := Units.map ((AlgEquiv.toRingEquiv (rescale q)).toRingHom : RatFunc K →* RatFunc K)
-  rw [← Pi.mulSingle_op (fun _ : Fin n ↦ f) (fun _ ↦ map_one f)]
-  congr 1
+  rw [elementaryGaugeTransform, MatrixDifferenceSystem.gauge_matrix,
+    RingHom.unitsMap_mapMatrix_diagGL]
+  have h : ((rescale q).toRingHom : RatFunc K →* RatFunc K) =
+      (rescale q : RatFunc K →* RatFunc K) :=
+    MonoidHom.ext fun _ ↦ rfl
+  let f := Units.map (rescale q : RatFunc K →* RatFunc K)
+  rw [h, ← Pi.mulSingle_op (fun _ : Fin n ↦ f) (fun _ ↦ map_one f)]
+  rfl
 
 @[simp] theorem elementaryGaugeTransform_zero : elementaryGaugeTransform i q a 0 A = A := by
   simp [elementaryGaugeTransform_def]

@@ -10,6 +10,10 @@ public import TauCeti.FieldTheory.RatFunc.Mobius
 
 /-!
 # Orders of rescaled linear factors
+
+Dilation sends `X - a` to `q (X - a/q)`. The nonzero constant `q` has order zero at every
+place, so the shifted factor has the same orders as `X - a/q`. This locates the zeros
+and poles of the left diagonal factor in an elementary gauge transformation.
 -/
 
 public section
@@ -21,7 +25,7 @@ variable {K : Type*} [Field K] (q : Kˣ) (a : K) (m : ℤ)
 local notation "U" => polyUnit (_root_.Polynomial.X - _root_.Polynomial.C a)
   (_root_.Polynomial.X_sub_C_ne_zero a)
 
-/-- Dilation moves the divisor of the integer power of a linear factor. -/
+/-- At every place, the order of `(qX - a)^m` is `m` times the order of `X - a/q`. -/
 theorem ord_rescale_polyUnit_X_sub_C_zpow (P : Place K (RatFunc K)) :
     P.ord (Units.map (rescale q : RatFunc K →* RatFunc K) (U ^ m) : RatFunc K) =
       m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
