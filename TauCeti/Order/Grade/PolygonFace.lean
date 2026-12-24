@@ -188,10 +188,16 @@ instance : DecidableLT (PolygonFace m) := decidableLTOfDecidableLE
 
 instance : LocallyFiniteOrder (PolygonFace m) := Fintype.toLocallyFiniteOrder
 
+@[simp]
 theorem bot_lt_vertex (i : Fin m) : ⊥ < vertex i := bot_lt_iff_ne_bot.2 (vertex_ne_bot i)
 
+@[simp]
+theorem bot_lt_edge (i : Fin m) : ⊥ < edge i := bot_lt_iff_ne_bot.2 (edge_ne_bot i)
+
+@[simp]
 theorem edge_lt_top (i : Fin m) : edge i < ⊤ := lt_top_iff_ne_top.2 (edge_ne_top i)
 
+@[simp]
 theorem vertex_lt_top (i : Fin m) : vertex i < ⊤ := lt_top_iff_ne_top.2 (vertex_ne_top i)
 
 @[simp]
@@ -225,7 +231,7 @@ instance : GradeMinOrder ℕ (PolygonFace m) where
   covBy_grade x y h := by
     rw [Nat.covBy_iff_add_one_eq]
     have hlt := h.lt
-    cases x <;> cases y <;> try first | rfl | simp at hlt
+    cases x <;> cases y <;> first | rfl | simp at hlt
     case bot.edge i => exact (h.2 (bot_lt_vertex i) (vertex_lt_edge.2 (.inl rfl))).elim
     case bot.top => exact (h.2 (bot_lt_vertex 0) (vertex_lt_top 0)).elim
     case vertex.top i => exact (h.2 (vertex_lt_edge.2 (.inl rfl)) (edge_lt_top i)).elim
