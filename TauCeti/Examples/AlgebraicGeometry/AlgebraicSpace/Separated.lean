@@ -21,8 +21,6 @@ import TauCeti.AlgebraicGeometry.Gluing.Double
 * Let `k` be a field of characteristic different from `2`. The folded line `𝔸¹_k/(Δ ⊔ Γ)`, the
   quotient of the affine line by the étale equivalence relation identifying `x` with `-x` for
   `x ≠ 0`, is not even locally separated over any separated scheme (Stacks, Example 65.14.1 (02Z1)).
-  It is quasi-separated if its diagonal is representable by schemes, that is, if it is an algebraic
-  space.
 
 ## References
 
@@ -189,23 +187,5 @@ theorem not_locallySeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u
 theorem not_isSeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}} [S.IsSeparated]
     (f : foldedLine k ⟶ yoneda.obj S) : ¬ IsSeparatedSpace f :=
   fun hf ↦ not_locallySeparatedSpace_foldedLine h2 f hf.locallySeparatedSpace
-
-/-- If the folded line has representable diagonal, that is, if it is an algebraic space, then it is
-quasi-separated over any scheme `S`: the scheme `𝔸¹ ⨿ 𝔾_m` is quasi-compact. -/
-theorem quasiSeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0)
-    (hk : RepresentableDiagonal (foldedLine k)) {S : Scheme.{u}}
-    (f : foldedLine k ⟶ yoneda.obj S) : QuasiSeparatedSpace f := by
-  have h := EtaleEquivRel.coprodDesc_gmToAffineLine h2.isUnit
-  let q := yoneda.preimage (quotientSpace.π _ _ ≫ f)
-  have hq : yoneda.map q = quotientSpace.π _ _ ≫ f := yoneda.map_preimage _
-  have hR := TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ
-    (J := Scheme.fppfTopology) h.isEquivalenceRelation
-  refine (QuasiSeparatedSpace.iff_of_etaleAtlas hk (quotientSpace.etaleAtlas_π h hk) hR
-    (by simpa only [hq] using (IsPullback.of_hasPullback q q).map yoneda)
-    (k := pullback.lift _ _ (coprodDesc_comp_preimage f))
-    (pullback.lift_fst _ _ _) (pullback.lift_snd _ _ _)).2 ?_
-  have : _root_.QuasiSeparatedSpace ↥(pullback q q) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst q q)
-  infer_instance
 
 end TauCeti.AlgebraicGeometry.Spaces.SeparatedExample
