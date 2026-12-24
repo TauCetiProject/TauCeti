@@ -311,23 +311,6 @@ private theorem volumeForm_map_linearEquivAt_symm (o : Manifold.Orientation I M 
   rw [Basis.map_apply, Basis.reindex_apply, Trivialization.linearEquivAt_symm_apply,
     chartLocalFrame_eq_symmL, Trivialization.symmL_apply _ hx]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] gM gN in
-/-- The determinant of a coordinate expression, followed by an identification `C` of the model
-spaces, is that of the map read through the linear equivalences of the two trivializations. -/
-private theorem det_comp_inCoordinates (C : E' ≃L[ℝ] E) {x₀ x : M} {y₀ y : N}
-    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet)
-    (hy : y ∈ (trivializationAt E' (TangentSpace J) y₀).baseSet)
-    (A : TangentSpace I x →L[ℝ] TangentSpace J y) :
-    (C.toContinuousLinearMap ∘L ContinuousLinearMap.inCoordinates E (TangentSpace I) E'
-        (TangentSpace J) x₀ x y₀ y A).det =
-      LinearMap.det
-        ((((trivializationAt E' (TangentSpace J) y₀).linearEquivAt (R := ℝ) y hy).trans
-          C.toLinearEquiv).toLinearMap ∘ₗ A.toLinearMap ∘ₗ
-            ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx).symm) := by
-  rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
-    ContinuousLinearMap.coe_inCoordinates_eq hx hy, LinearEquiv.coe_trans,
-    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearMap.comp_assoc]
-
 /-- **The Jacobian in trivializations**, for arbitrary charts and orientations. -/
 private theorem orientedJacobianAlong_eq_det_inCoordinates_mul (σ : Fin (finrank ℝ E) ≃ Fin n)
     (σ' : Fin (finrank ℝ E') ≃ Fin n) {x₀ x : M} {y₀ : N} (hx : x ∈ (chartAt H x₀).source)
@@ -347,8 +330,12 @@ private theorem orientedJacobianAlong_eq_det_inCoordinates_mul (σ : Fin (finran
       ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx')
       (((trivializationAt E' (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy').trans
         (modelEquiv σ σ').toLinearEquiv),
-    ← det_comp_inCoordinates _ hx' hy', volumeForm_map_linearEquivAt_symm,
-    map_trans_modelEquiv_symm _ σ σ', volumeForm_map_linearEquivAt_symm]
+    volumeForm_map_linearEquivAt_symm, map_trans_modelEquiv_symm _ σ σ',
+    volumeForm_map_linearEquivAt_symm]
+  -- It remains to read the determinant of the coordinate expression through the linear equivalences.
+  rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
+    ContinuousLinearMap.coe_inCoordinates_eq hx' hy', LinearEquiv.coe_trans,
+    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearMap.comp_assoc]
 
 /-- **The chart formula.** Let `M` and `N` be modelled on one space `E` with an orientation `oE`,
 let `φ = extChartAt I x₀` and `ψ = extChartAt J y₀` be charts around `x` and `f x`, and let them be
