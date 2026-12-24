@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Concatenating tuples preserves product measures
@@ -59,10 +60,8 @@ protected theorem AEStronglyMeasurable.of_comp_finTake {X : Type*} [TopologicalS
     AEStronglyMeasurable H (Measure.pi fun i ↦ μ (Fin.castLE hk i)) := by
   -- Under the splitting of a tuple into prefix and suffix, this is a function of the prefix.
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have hsuffix : Measure.pi (fun j : Fin m ↦ μ (Fin.natAdd k j)) ≠ 0 := by
-    rw [← Measure.measure_univ_ne_zero, Measure.pi_univ, Finset.prod_ne_zero_iff]
-    exact fun j _ ↦ Measure.measure_univ_ne_zero.2 (hμ _ (Fin.le_coe_natAdd k j))
-  refine .of_comp_fst (ν := Measure.pi fun j : Fin m ↦ μ (Fin.natAdd k j)) ?_ hsuffix
+  have (j : Fin m) : NeZero (μ (Fin.natAdd k j)) := ⟨hμ _ (Fin.le_coe_natAdd k j)⟩
+  refine .of_comp_fst (ν := Measure.pi fun j : Fin m ↦ μ (Fin.natAdd k j)) ?_ (NeZero.ne _)
   convert hH.comp_measurePreserving (measurePreserving_finAppend μ) using 1
   · funext z
     exact congrArg H ((Fin.take_append_left k le_rfl z.1 z.2).trans (Fin.take_eq_self z.1)).symm

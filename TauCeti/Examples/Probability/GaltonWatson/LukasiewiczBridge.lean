@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.LukasiewiczBridge
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
 
 /-!
@@ -35,11 +36,8 @@ theorem cond_binary_eq_zero {n : ℕ} (hn : Even n) :
       0 := by
   have hbinary : ∀ᵐ k ∂GaltonWatsonConditionedTree.binary, Even k := by
     simp [GaltonWatsonConditionedTree.binary, ae_add_measure_iff]
-  have hall : ∀ᵐ x ∂Measure.pi fun _ : Fin n ↦ GaltonWatsonConditionedTree.binary,
-      ∀ i, Even (x i) :=
-    ae_all_iff.2 fun i ↦ (measurePreserving_eval _ i).quasiMeasurePreserving.ae hbinary
   refine cond_eq_zero.2 (.inr (measure_eq_zero_iff_ae_notMem.2 ?_))
-  filter_upwards [hall] with x hx hsum
+  filter_upwards [ae_pi_of_ae fun _ : Fin n ↦ hbinary] with x hx hsum
   exact Nat.not_even_iff_odd.2 (hsum ▸ (Finset.even_sum _ fun i _ ↦ hx i).add_one) hn
 
 /-- For `ν = ½ δ₀ + ½ δ₂` and even `n`, the two means compared in

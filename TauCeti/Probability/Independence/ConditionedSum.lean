@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Append
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.ConvolutionPower
@@ -73,7 +74,7 @@ private theorem map_take_cond_pi_sum_mem_of_measurable (μ : Measure α) [IsFini
   have hE : MeasurableSet {x : Fin (k + m) → α | ∑ i, f (x i) ∈ A} := hS _ hA
   have happ := measurePreserving_finAppend (m := k) (k := m) fun _ ↦ μ
   have htake : Measurable (Fin.take k hk : (Fin (k + m) → α) → Fin k → α) :=
-    .of_eval fun i ↦ measurable_pi_apply (Fin.castLE hk i)
+    TauCeti.MeasureTheory.measurable_comp_apply (Fin.castLE hk)
   have hcomp : Fin.take k hk ∘ (fun z : (Fin k → α) × (Fin m → α) ↦ Fin.append z.1 z.2) =
       Prod.fst :=
     funext fun z ↦ (Fin.take_append_left k le_rfl z.1 z.2).trans (Fin.take_eq_self z.1)
