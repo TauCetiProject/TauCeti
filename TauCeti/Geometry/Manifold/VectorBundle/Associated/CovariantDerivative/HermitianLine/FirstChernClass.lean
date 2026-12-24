@@ -46,41 +46,6 @@ variable {B G : Type} [Group G] [TopologicalSpace G] [TopologicalSpace B]
   {P : B → Type} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] {χ : G →ₜ* Circle}
 
-/-- **The complex orientation of the line of a character has the frames `(e, i e)`.** Every fibre of
-`P ×_χ ℂ` has an orthonormal basis `(e, i e)` which is positive for the orientation underlying the
-complex structure. -/
-theorem exists_orthonormalBasis_orientation_eq_complex_characterLine
-    (h : 2 * finrank ℂ (CharacterLine χ) = 2) (x : B) :
-    ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle G P (CharacterLine χ) x),
-      b.toBasis.orientation = VectorBundleOrientation.reindex (finCongr h)
-          (VectorBundleOrientation.complex (CharacterLine χ)
-            (AssociatedBundle G P (CharacterLine χ))) x ∧
-        b 1 = Complex.I • b 0 := by
-  have := VectorBundle.finiteDimensional ℂ (CharacterLine χ)
-    (AssociatedBundle G P (CharacterLine χ)) x
-  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
-  -- A principal frame `p` identifies the fibre with `ℂ`, complex linearly and isometrically.
-  let f : ℂ ≃ₗ[ℂ] AssociatedBundle G P (CharacterLine χ) x :=
-    (CharacterLine.toComplex χ).symm.toLinearEquiv.trans
-      (mkContinuousLinearEquiv ℂ G p).toLinearEquiv
-  let e : ℂ ≃ₗᵢ[ℝ] AssociatedBundle G P (CharacterLine χ) x :=
-    { toLinearEquiv := f.restrictScalars ℝ
-      norm_map' := fun z ↦ by
-        simpa [f] using (CharacterLine.norm_toComplex ((CharacterLine.toComplex χ).symm z)).symm }
-  refine ⟨Complex.orthonormalBasisOneI.map e, ?_, ?_⟩
-  · have hb : (Complex.orthonormalBasisOneI.map e).toBasis =
-        Complex.basisOneI.map (f.restrictScalars ℝ) := by
-      ext i
-      simp [e]
-    rw [hb, Basis.orientation_map, ← Complex.orientation,
-      VectorBundleOrientation.reindex_apply, VectorBundleOrientation.complex_apply,
-      Orientation.reindex_finCongr_reindex_finCongr, ← reindex_complexOrientation_complex,
-      Orientation.map_reindex, f.map_complexOrientation,
-      Orientation.reindex_finCongr_reindex_finCongr]
-  · have h1 : f Complex.I = Complex.I • f 1 := by
-      rw [← map_smul, smul_eq_mul, mul_one]
-    simpa [e] using h1
-
 /-- **Rank-one Chern–Weil on closed surfaces, for the first Chern class of a character.** Let
 `χ : G → U(1)` be a continuous character and `A` a connection form on a principal `G`-bundle `P`.
 For a smooth map `g : N → B` from a closed surface oriented by `oN`, the central curvature form

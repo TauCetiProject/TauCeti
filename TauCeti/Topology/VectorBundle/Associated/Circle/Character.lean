@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.VectorBundle.Associated.Circle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Associated.Extension
+public import TauCeti.Topology.VectorBundle.Associated.Metric
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
 import TauCeti.Topology.VectorBundle.Associated.Pullback
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 import TauCeti.Analysis.Complex.Inner
@@ -32,6 +34,9 @@ finite models `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` of Tau Ceti these classes are co
 The line of a character is also a real inner product plane, with the inner product of `ℂ`, on
 which `G` acts by isometries (`TauCeti.CharacterLine.instIsIsometricSMul`) and multiplication by
 `i` is skew-adjoint (`TauCeti.CharacterLine.real_inner_I_smul_left`): the data of a Hermitian line.
+A principal frame identifies each fibre of `P ×_χ ℂ` with `ℂ`, so the fibre has an orthonormal
+basis `(e, i e)` positive for the orientation underlying the complex structure
+(`TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLine`).
 
 This file shows that the first Chern class of the line of a character is additive in the
 character:
@@ -83,6 +88,8 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
 
 * `TauCeti.CharacterLine.real_inner_I_smul_left`: multiplication by `i` on the line of a character
   is skew-adjoint.
+* `TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLine`: the
+  orientation of `P ×_χ ℂ` underlying its complex structure has orthonormal frames `(e, i e)`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_extend`: the line of `χ` is the line of the
   extension of `P` along `χ`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
@@ -178,12 +185,6 @@ theorem toComplex_smul (g : G) (w : CharacterLine χ) :
     toComplex χ (g • w) = χ g • toComplex χ w := by
   rw [smul_def, map_smul, Circle.smul_def]
 
-variable {χ} in
-/-- The norm of the line of a character is that of `ℂ`. -/
-@[simp]
-theorem norm_toComplex (w : CharacterLine χ) : ‖toComplex χ w‖ = ‖w‖ :=
-  (rfl)
-
 /-- The line of a character has complex dimension one. -/
 theorem finrank_eq_one : finrank ℂ (CharacterLine χ) = 1 :=
   finrank_self ℂ
@@ -211,6 +212,50 @@ instance instIsIsometricSMul : IsIsometricSMul G (CharacterLine χ) where
     simpa only [← smul_eq_circle_smul] using isometry_smul (CharacterLine χ) (χ g)
 
 end CharacterLine
+
+namespace AssociatedBundle
+
+variable {B : Type} [TopologicalSpace B] {P : B → Type} [TopologicalSpace (TotalSpace G P)]
+  [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  {χ : G →ₜ* Circle}
+
+/-- **The complex orientation of the line of a character has the frames `(e, i e)`.** Every fibre of
+`P ×_χ ℂ` has an orthonormal basis `(e, i e)` which is positive for the orientation underlying the
+complex structure. -/
+theorem exists_orthonormalBasis_orientation_eq_complex_characterLine
+    (h : 2 * finrank ℂ (CharacterLine χ) = 2) (x : B) :
+    ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle G P (CharacterLine χ) x),
+      b.toBasis.orientation = VectorBundleOrientation.reindex (finCongr h)
+          (VectorBundleOrientation.complex (CharacterLine χ)
+            (AssociatedBundle G P (CharacterLine χ))) x ∧
+        b 1 = Complex.I • b 0 := by
+  have := VectorBundle.finiteDimensional ℂ (CharacterLine χ)
+    (AssociatedBundle G P (CharacterLine χ)) x
+  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
+  -- A principal frame `p` identifies the fibre with `ℂ`, complex linearly and isometrically.
+  let f : ℂ ≃ₗ[ℂ] AssociatedBundle G P (CharacterLine χ) x :=
+    (CharacterLine.toComplex χ).symm.toLinearEquiv.trans
+      (mkContinuousLinearEquiv ℂ G p).toLinearEquiv
+  -- The line of a character is `ℂ` with its norm.
+  let ε : ℂ ≃ₗᵢ[ℝ] CharacterLine χ :=
+    { toLinearEquiv := (CharacterLine.toComplex χ).symm.toLinearEquiv.restrictScalars ℝ
+      norm_map' := fun _ ↦ rfl }
+  let e := ε.trans (mkLinearIsometryEquiv ℝ G p)
+  refine ⟨Complex.orthonormalBasisOneI.map e, ?_, ?_⟩
+  · have hb : (Complex.orthonormalBasisOneI.map e).toBasis =
+        Complex.basisOneI.map (f.restrictScalars ℝ) := by
+      ext i
+      simp [e, ε, f]
+    rw [hb, Basis.orientation_map, ← Complex.orientation,
+      VectorBundleOrientation.reindex_apply, VectorBundleOrientation.complex_apply,
+      Orientation.reindex_finCongr_reindex_finCongr, ← reindex_complexOrientation_complex,
+      Orientation.map_reindex, f.map_complexOrientation,
+      Orientation.reindex_finCongr_reindex_finCongr]
+  · have h1 : f Complex.I = Complex.I • f 1 := by
+      rw [← map_smul, smul_eq_mul, mul_one]
+    simpa [e, ε, f] using h1
+
+end AssociatedBundle
 
 namespace PrincipalBundle
 

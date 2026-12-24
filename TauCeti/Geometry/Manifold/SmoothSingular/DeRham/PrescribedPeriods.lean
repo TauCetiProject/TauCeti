@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
 import Mathlib.Algebra.Category.Grp.Injective
@@ -37,6 +38,9 @@ cochain with the values of `η`, which vanishes on cycles, so the periods of `φ
 vanish is exact (`TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`): its integration
 cochain vanishes on integral cycles, so, `ℝ` being injective, it is a coboundary. In degree one this
 is `TauCeti.mem_exactForms_one_iff_homologyPeriodHom_eq_zero`, stated there for periods along loops.
+In degree two, read through the integrals `TauCeti.areaHom` over classes of `H₂(M; ℤ)`, a closed
+two-form is exact exactly when all these integrals vanish
+(`TauCeti.mem_exactForms_iff_areaHom_eq_zero`).
 
 **Spanning periods.** Consequently the period maps of closed `p`-forms span the real vector space
 of homomorphisms `H_p(M; ℤ) → ℝ` (`TauCeti.span_range_closedFormHomologyPeriod`). When `H_p(M; ℤ)`
@@ -60,6 +64,8 @@ bounded area.
   map of a closed form.
 * `TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`: a closed form of positive degree is
   exact exactly when its period map vanishes.
+* `TauCeti.mem_exactForms_iff_areaHom_eq_zero`: a closed two-form is exact exactly when its
+  integrals over all classes of `H₂(M; ℤ)` vanish.
 * `TauCeti.span_range_closedFormHomologyPeriod`: the period maps of closed forms span the real
   homomorphisms `H_p(M; ℤ) → ℝ`.
 
@@ -252,6 +258,17 @@ theorem mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (φ : closedForms I 
   ext x
   exact (DFunLike.congr_fun hT (x : _ ⧸ d.ker)).symm.trans
     (intLinearMapAddEquivAddMonoidHom_symm_apply_apply T _).symm
+
+/-- **A closed two-form is exact exactly when its integrals over `H₂(M; ℤ)` vanish.** The integral
+`TauCeti.areaHom` is minus the period read with `ULift ℤ` coefficients, so this is
+`TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero` in degree two. -/
+theorem mem_exactForms_iff_areaHom_eq_zero (σ : closedForms I M 2) :
+    σ.val ∈ exactForms I M 2 ↔ areaHom σ = 0 := by
+  rw [mem_exactForms_iff_closedFormHomologyPeriod_eq_zero]
+  refine ⟨fun h ↦ AddMonoidHom.ext fun z ↦ ?_, fun h ↦ AddMonoidHom.ext fun c ↦ ?_⟩
+  · exact (areaHom_apply σ z).trans ((congrArg Neg.neg (DFunLike.congr_fun h _)).trans neg_zero)
+  · obtain ⟨z, rfl⟩ := (uliftIntHomologyIso (TopCat.of M) 2).toLinearEquiv.surjective c
+    exact neg_eq_zero.1 ((areaHom_apply σ z).symm.trans (DFunLike.congr_fun h z))
 
 /-- The periods of closed `p`-forms span the real homomorphisms `H_p(M; ℤ) → ℝ`; indeed every such
 homomorphism is a period map (`TauCeti.exists_closedFormHomologyPeriod_eq`). -/

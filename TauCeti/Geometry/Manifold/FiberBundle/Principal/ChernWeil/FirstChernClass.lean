@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+import TauCeti.Geometry.Lie.MaurerCartan.Circle
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Naturality
@@ -25,15 +26,15 @@ Let `P → M` be a smooth principal `G`-bundle over a compact manifold, `χ : G 
 character, and `A` a connection form on `P`. The central curvature form
 `c_χ(A) = ⟨L_χ, F_A⟩` of the real weight `L_χ = Im (ι_* ∘ dχ)` of `χ`
 (`ContinuousMonoidHom.groupLieAlgebraWeight`) is a closed two-form on `M`. This file proves that its
-de Rham class is the real first Chern class of the line `P ×_χ ℂ`, up to the factor `-2π`: for every
-class `z ∈ H₂(M; ℤ)`,
+integrals over integral homology classes are `-2π` times the values of the first Chern class of the
+line `P ×_χ ℂ`: for every class `z ∈ H₂(M; ℤ)`,
 
 `∫_z c_χ(A) = -2π ⟨c₁(P ×_χ ℂ), z⟩`
 
 (`TauCeti.PrincipalBundle.IsConnectionForm.areaHom_curvaturePairing_groupLieAlgebraWeight`). The
-integral `∫_z` is `TauCeti.areaHom`. A closed form is determined up to exact forms by these
-integrals (`TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`), so this determines the de
-Rham class of `c_χ(A)`.
+integral `∫_z` is `TauCeti.areaHom`. A closed two-form is determined up to exact forms by these
+integrals (`TauCeti.mem_exactForms_iff_areaHom_eq_zero`), so this determines the de Rham class of
+`c_χ(A)`: the periods of `c_χ(A) / 2π` are those of `c₁(P ×_χ ℂ)`.
 
 **Signs.** The group acts on the fibres of `P` on the right, and `P ×_χ ℂ` is the quotient of
 `P × ℂ` by `(p · g, w) ∼ (p, χ(g) w)`. On it `A` induces the covariant derivative with curvature
@@ -119,7 +120,8 @@ private theorem areaHom_curvaturePairing_complexProjectiveSpace {n : ℕ}
         hA.isClosed_curvaturePairing.mem_closedForms⟩ (lineHomologyClass n) =
       -(2 * π * (((TopCat.of (ComplexProjectiveSpace (n + 1))).singularKronecker ℤ 2
         (characterFirstChernClass P χ)).hom (lineHomologyClass n)).down) by
-    have hk (a : ModuleCat.of ℤ (ULift.{0} ℤ)) : (k • a).down = k * a.down := rfl
+    have hk (a : ModuleCat.of ℤ (ULift.{0} ℤ)) : (k • a).down = k * a.down :=
+      (ULift.smul_down _ _).trans (smul_eq_mul _ _)
     rw [map_zsmul, h, map_zsmul, hk, zsmul_eq_mul, Int.cast_mul]
     ring
   rw [lineHomologyClass_def, complexHomologicalOrientation_def]
@@ -128,8 +130,12 @@ private theorem areaHom_curvaturePairing_complexProjectiveSpace {n : ℕ}
   refine (AssociatedBundle.integralTopForm_mpullback_curvaturePairing_eq_characterFirstChernClass
     (χ := χ) hβ hA Complex.finrank_real_complex _
     ⟨coordinateLine n, contMDiff_coordinateLine_real⟩).trans ?_
-  rw [HomologicalOrientation.evalFundamentalClass_apply]
-  rfl
+  -- The smooth map `coordinateLine n`, read back as a continuous map, is `coordinateLine n`.
+  have hl : ContinuousMap.ofClass
+      (F := C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, Fin (n + 1) → ℂ), ComplexProjectiveSpace (n + 1)⟯)
+      ⟨coordinateLine n, contMDiff_coordinateLine_real⟩ = coordinateLine n :=
+    ContinuousMap.ext fun _ ↦ rfl
+  rw [HomologicalOrientation.evalFundamentalClass_apply, hl]
 
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -152,14 +158,6 @@ theorem areaHom_curvaturePairing_eq [SigmaCompactSpace M]
   rw [areaHom_apply, closedFormHomologyPeriod_eq_zero_of_mem_exactForms _
     (curvaturePairing_sub_mem_exactForms hA hA')]
   exact neg_zero
-
-omit [I.Boundaryless] in
-/-- A closed two-form with zero integral over every class of `H₂(M; ℤ)` is exact. -/
-private theorem mem_exactForms_of_areaHom_eq_zero [SigmaCompactSpace M] (σ : closedForms I M 2)
-    (h : areaHom σ = 0) : σ.val ∈ exactForms I M 2 := by
-  refine (mem_exactForms_iff_closedFormHomologyPeriod_eq_zero σ).2 (AddMonoidHom.ext fun c ↦ ?_)
-  obtain ⟨z, rfl⟩ := (uliftIntHomologyIso (TopCat.of M) 2).toLinearEquiv.surjective c
-  exact neg_eq_zero.1 ((areaHom_apply σ z).symm.trans (DFunLike.congr_fun h z))
 
 variable [CompactSpace M]
 
@@ -195,7 +193,7 @@ private theorem areaHom_curvaturePairing_circle
     exact (mpullback_curvaturePairing hA' hΦ f.contMDiff hΦf _).symm
   have hc : characterFirstChernClass P χ = _ :=
     characterFirstChernClass_eq_singularCohomologyMap_of_equivariant P
-      (MapFiber (ComplexProjectiveSpace.mk (n + 1))) χ (ContinuousMap.ofClass f)
+      (MapFiber (ComplexProjectiveSpace.mk (n + 1))) χ ⟨f, f.contMDiff.continuous⟩
       (Φ := (ManifoldTotalSpace.homeomorph _ _).symm ∘ Φ ∘ ManifoldTotalSpace.homeomorph _ _)
       ((Homeomorph.continuous _).comp (hΦ.continuous.comp (Homeomorph.continuous _)))
       (fun u x ↦ by
@@ -204,8 +202,7 @@ private theorem areaHom_curvaturePairing_circle
           ManifoldTotalSpace.homeomorph_symm_smul_eq])
       (fun x ↦ (hΦf _).trans (congrArg f (ManifoldTotalSpace.proj_homeomorph _ x.proj x.snd)))
   rw [hσ, areaHom_mpullback, areaHom_curvaturePairing_complexProjectiveSpace, hc,
-    TopCat.singularKronecker_naturality]
-  rfl
+    TopCat.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
 
 /-- **Rank-one Chern–Weil.** Let `P` be a smooth principal `G`-bundle over a compact manifold `M`,
 `A` a connection form on `P`, and `χ : G → U(1)` a continuous character. For every `z ∈ H₂(M; ℤ)`,
@@ -311,7 +308,7 @@ theorem exists_curvaturePairing_eq_iff_areaHom_eq
       hA.isClosed_curvaturePairing.mem_closedForms⟩
     -- `σ` has the periods of `c_χ(A)`, so the two forms differ by an exact form.
     have hστ : σ.val - τ.val ∈ exactForms I M 2 :=
-      mem_exactForms_of_areaHom_eq_zero (σ - τ) <| AddMonoidHom.ext fun z ↦ by
+      (mem_exactForms_iff_areaHom_eq_zero (σ - τ)).2 <| AddMonoidHom.ext fun z ↦ by
         rw [areaHom_sub, sub_apply, h z,
           areaHom_curvaturePairing_groupLieAlgebraWeight hβ hA χ z, sub_self,
           zero_apply]
@@ -327,13 +324,6 @@ variable {P : M → Type} [TopologicalSpace (TotalSpace Circle P)] [∀ x, Topol
   [ContMDiffFiberBundle ∞ Circle P I (𝓡 1)]
   {β : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1)}
 
-/-- The real weight of the identity character is one on the generator of `t ↦ exp (t i)`. -/
-private theorem groupLieAlgebraWeight_id_realToCircleLieAlgebra_one :
-    (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) (realToCircleLieAlgebra 1) = 1 :=
-  (ContinuousMonoidHom.groupLieAlgebraWeight_id_apply _).trans <|
-    (imCircleLieAlgebra_apply _).trans <|
-      (congrArg Complex.im (mvfderiv_coe_realToCircleLieAlgebra 1)).trans (by simp)
-
 /-- **Circle bundles with a flat connection.** A smooth principal circle bundle over a compact
 manifold `M` has a flat connection exactly when the first Chern class of its line vanishes on
 `H₂(M; ℤ)`. -/
@@ -347,20 +337,23 @@ theorem exists_gaugeCurvature_eq_zero_iff
   refine ⟨fun ⟨A, hA, hflat⟩ ↦
     singularKronecker_characterFirstChernClass_eq_zero_of_gaugeCurvature_eq_zero hβ hA hflat _,
     fun h ↦ ?_⟩
+  -- The weight of the identity character is the coordinate `circleGroupLieAlgebraEquiv`.
+  have hχ (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+      (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) ξ =
+        circleGroupLieAlgebraEquiv ξ := by
+    rw [ContinuousMonoidHom.groupLieAlgebraWeight_id_apply,
+      imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv]
   obtain ⟨A, hA, hA0⟩ := (exists_curvaturePairing_eq_iff_areaHom_eq (P := P) hβ
-    (ContinuousMonoidHom.id Circle) (ξ := realToCircleLieAlgebra 1)
+    (ContinuousMonoidHom.id Circle) (ξ := circleGroupLieAlgebraEquiv.symm 1)
     (fun g ↦ Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _)
-    groupLieAlgebraWeight_id_realToCircleLieAlgebra_one (0 : closedForms I M 2)).2 fun z ↦ by
+    ((hχ _).trans (ContinuousLinearEquiv.apply_symm_apply _ _)) (0 : closedForms I M 2)).2
+    fun z ↦ by
       rw [h z, areaHom_zero]
       simp
   refine ⟨A, hA, ?_⟩
   -- The weight is injective on the one-dimensional Lie algebra, so it detects the curvature.
-  have hinj : Function.Injective ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)) := by
-    refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (f := ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)).toLinearMap)
-      (by simp)).2 fun t ↦ ⟨t • realToCircleLieAlgebra 1, ?_⟩
-    rw [map_smul, ContinuousLinearMap.coe_coe,
-      groupLieAlgebraWeight_id_realToCircleLieAlgebra_one, smul_eq_mul, mul_one]
+  have hinj : Function.Injective ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)) :=
+    fun a b hab ↦ circleGroupLieAlgebraEquiv.injective ((hχ a).symm.trans (hab.trans (hχ b)))
   have h0 := mpullback_proj_curvaturePairing (hβ := hβ)
     (hL := (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight_adjointContinuousLinearMap
       (IG := 𝓡 1)) hA
