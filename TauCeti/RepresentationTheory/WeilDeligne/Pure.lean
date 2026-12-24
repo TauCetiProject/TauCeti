@@ -166,9 +166,9 @@ theorem isPure_iff_isMonodromyGrading (hI : (D.r '' (deg.ker : Set W)).Finite)
 /-- If a pure parameter of weight `w` has no part of weight `w + r - 2 a`, for some `a ≤ r`, then it
 has no part of weight `w + r`. So if the weight `w + r` occurs, then the weights `w + r`,
 `w + r - 2`, …, `w - r` all occur. Together with the symmetry of the weights about `w`
-(`Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq`) this shows that some Weil actions have no pure
-completion: a geometric Frobenius lift acting by `diag(1, q²)` has the weights `0` and `4`, so a
-pure completion would have weight `w = 2`, and the weight `2` would occur too. -/
+(`Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq`) this shows that some Weil actions have no
+pure completion: a geometric Frobenius lift acting by `diag(1, q²)` has the weights `0` and `4`, so
+a pure completion would have weight `w = 2`, and the weight `2` would occur too. -/
 theorem IsPure.weightPart_eq_bot (h : D.IsPure w) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
     {r a : ℕ} (ha : a ≤ r) (hbot : weightPart (q : ℝ) (w + r - 2 * a) (D.r Φ) = ⊥) :
     weightPart (q : ℝ) (w + r) (D.r Φ) = ⊥ :=

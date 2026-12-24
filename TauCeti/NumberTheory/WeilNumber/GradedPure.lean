@@ -52,8 +52,9 @@ the weight parts of `φ` to be such a grading.
   degree `0`, purity on the graded pieces is purity.
 * `TauCeti.IsGradedPure.unique`: on a nonzero space, for a filtration running from `0` to
   everything, the weight is unique.
-* `TauCeti.IsGradedPure.eq_biSup_weightPart`: an increasing filtration running from `0` to everything
-  on whose graded pieces `φ` is pure of weight `w` is `a ↦ ⨆_{k ≤ w + a} weightPart q k φ`.
+* `TauCeti.IsGradedPure.eq_biSup_weightPart`: an increasing filtration running from `0` to
+  everything on whose graded pieces `φ` is pure of weight `w` is
+  `a ↦ ⨆_{k ≤ w + a} weightPart q k φ`.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
