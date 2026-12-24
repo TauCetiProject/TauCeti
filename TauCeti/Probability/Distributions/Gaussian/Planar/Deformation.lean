@@ -84,10 +84,10 @@ theorem halfMass_mem_Icc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx :
   rw [halfMass_def]
   constructor <;> linarith
 
-/-- A nonincreasing profile bounds the deformed half-mass by the mixture of the inner and
-outer strip half-masses, with mixing weight `Φ(f(x))`. -/
+/-- A profile nonincreasing on `[x,w)` bounds the deformed half-mass by the mixture of the inner
+and outer strip half-masses, with mixing weight `Φ(f(x))`. No condition is imposed on `f w`. -/
 theorem halfMass_le_of_antitoneOn {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w)
-    (hanti : AntitoneOn f (Icc x w)) :
+    (hanti : AntitoneOn f (Ico x w)) :
     halfMass w f x ≤ cdf (gaussianReal 0 1) (f x) * cdf (gaussianReal 0 1) w +
       (1 - cdf (gaussianReal 0 1) (f x)) * cdf (gaussianReal 0 1) x := by
   have hi := ((integrable_gaussianPDFReal 0 1).bdd_mul
@@ -96,10 +96,11 @@ theorem halfMass_le_of_antitoneOn {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable
       rw [Real.norm_eq_abs, Function.comp_apply, abs_of_nonneg (cdf_nonneg _ _)]
       exact cdf_le_one _ _)).intervalIntegrable (a := x) (b := w)
   have hφ := (integrable_gaussianPDFReal 0 1).intervalIntegrable (a := x) (b := w)
-  have hle := intervalIntegral.integral_mono_on hx hi
+  have hle := intervalIntegral.integral_mono_on_of_le_Ioo hx hi
     (hφ.const_mul (cdf (gaussianReal 0 1) (f x))) fun t ht ↦
       mul_le_mul_of_nonneg_right ((monotone_cdf _)
-        (hanti (left_mem_Icc.mpr hx) ht ht.1)) (gaussianPDFReal_nonneg _ _ _)
+        (hanti ⟨le_rfl, ht.1.trans ht.2⟩ ⟨ht.1.le, ht.2⟩ ht.1.le))
+        (gaussianPDFReal_nonneg _ _ _)
   rw [intervalIntegral.integral_const_mul,
     intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun t _ ↦ hasDerivAt_cdf_gaussianReal 0 one_ne_zero t) hφ] at hle
