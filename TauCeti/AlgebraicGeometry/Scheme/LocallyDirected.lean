@@ -25,8 +25,8 @@ colimit is an increasing union, and quasi-compact schemes map to it through one 
 * `AlgebraicGeometry.Scheme.IsLocallyDirected.preimage_le_iSup_preimage_inf_opensRange`: the
   preimage in `F j` of an open contained in the image of `F i` is covered by its intersections with
   the images of the `F k` mapping to both `F i` and `F j`.
-* `AlgebraicGeometry.Scheme.IsLocallyDirected.ι_mem_range_ι_iff`: over a preorder, a point of `F j`
-  lies in the image of `F i`, for `f : i ⟶ j`, exactly when it lies in the image of `F f`.
+* `AlgebraicGeometry.Scheme.IsLocallyDirected.ι_mem_range_ι_iff`: a point of `F j` lies in the
+  image of `F i`, for `f : i ⟶ j`, exactly when it lies in the image of `F f`.
 * `AlgebraicGeometry.Scheme.IsLocallyDirected.exists_comp_ι_eq`: a morphism from a quasi-compact
   scheme to a directed union of open subschemes factors through one of them.
 * `AlgebraicGeometry.Scheme.IsLocallyDirected.compactSpace_colimit_iff`: a directed union of
@@ -61,17 +61,22 @@ universe u v w
 
 namespace IsLocallyDirected
 
-variable {J : Type u} [SmallCategory J] (F : J ⥤ Scheme.{u})
+variable {J : Type w} [Category.{v} J] (F : J ⥤ Scheme.{u})
   [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F.map f)] [(F ⋙ Scheme.forget).IsLocallyDirected]
-  [Quiver.IsThin J]
+  [Quiver.IsThin J] [Small.{u} J]
+
+/-- In the colimit of a thin locally directed diagram of open immersions, a point of `F j` lies in
+the image of `F i`, for `f : i ⟶ j`, exactly when it lies in the image of `F f`. -/
+theorem ι_mem_range_ι_iff {i j : J} (f : i ⟶ j) (x : F.obj j) :
+    colimit.ι F j x ∈ Set.range (colimit.ι F i) ↔ x ∈ Set.range (F.map f) := by
+  rw [← colimit.w F f, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
+  exact (colimit.ι F j).isOpenEmbedding.injective.mem_set_image
 
 /-- In the colimit of a thin locally directed diagram of open immersions, the part of `F j` lying
 over the image of `F i` is contained in the image of `F f`, for any `f : i ⟶ j`. -/
 theorem preimage_opensRange_ι_le {i j : J}
-    (f : i ⟶ j) : colimit.ι F j ⁻¹ᵁ (colimit.ι F i).opensRange ≤ (F.map f).opensRange := by
-  rintro y ⟨x, hx⟩
-  obtain ⟨k, fi, fj, z, rfl, rfl⟩ := (Scheme.IsLocallyDirected.ι_eq_ι_iff F).mp hx
-  exact ⟨F.map fi z, by rw [← Scheme.Hom.comp_apply, ← F.map_comp, Subsingleton.elim (fi ≫ f) fj]⟩
+    (f : i ⟶ j) : colimit.ι F j ⁻¹ᵁ (colimit.ι F i).opensRange ≤ (F.map f).opensRange :=
+  fun x hx ↦ (ι_mem_range_ι_iff F f x).1 hx
 
 /-- In the colimit of a thin locally directed diagram of open immersions, the opens
 `U ⊓ ιₖ(F k)`, for `k` mapping to both `i` and `j`, cover the preimage in `F j` of an open `U`
@@ -90,19 +95,10 @@ end IsLocallyDirected
 
 namespace IsLocallyDirected
 
-section Preorder
+section Directed
 
-variable {J : Type*} [Preorder J] [Small.{u} J] (F : J ⥤ Scheme.{u})
+variable {J : Type*} [Preorder J] [IsDirectedOrder J] [Nonempty J] [Small.{u} J] (F : J ⥤ Scheme.{u})
   [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F.map f)] [(F ⋙ Scheme.forget).IsLocallyDirected]
-
-/-- In a union of open subschemes, a point of the piece `F j` lies in a smaller piece `F i` when it
-comes from `F i` through the transition map. -/
-theorem ι_mem_range_ι_iff {i j : J} (f : i ⟶ j) (x : F.obj j) :
-    colimit.ι F j x ∈ Set.range (colimit.ι F i) ↔ x ∈ Set.range (F.map f) := by
-  rw [← colimit.w F f, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
-  exact (colimit.ι F j).isOpenEmbedding.injective.mem_set_image
-
-variable [IsDirectedOrder J] [Nonempty J]
 
 /-- **A morphism from a quasi-compact scheme to a directed union of open subschemes factors through
 one of them.** The factorization is unique, since the inclusions are monomorphisms. -/
@@ -128,7 +124,7 @@ theorem compactSpace_colimit_iff [∀ j, CompactSpace (F.obj j)] :
   exact ⟨j, g, by rw [← cancel_mono (colimit.ι F j), Category.assoc, hg, Category.comp_id,
     Category.id_comp], hg⟩
 
-end Preorder
+end Directed
 
 section SemilatticeInf
 

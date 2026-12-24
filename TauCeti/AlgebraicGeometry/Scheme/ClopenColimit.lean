@@ -15,7 +15,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 Let `F : J ⥤ Scheme` be a locally directed diagram of open immersions indexed by a directed
 preorder, so that `colimit F` is the increasing union of the open subschemes `F j`. If the
 transition maps are also closed immersions, then every piece is open and closed in the union.
-If `J` is a meet-semilattice in which every element has finitely many predecessors, the union
+If `J` is a partial order in which every element has finitely many predecessors, the union
 is then the disjoint union of the strata: the stratum of `j` is the part of `F j` that lies in no
 smaller piece, so it is open and closed, and it is affine when `F j` is.
 
@@ -89,6 +89,7 @@ noncomputable def stratum (j : J) : Clopens ↥(colimit F) :=
 
 variable {F} in
 /-- A point lies in the stratum of `j` when it lies in the piece `F j` and in no smaller piece. -/
+@[simp]
 theorem mem_stratum_iff {j : J} {x : ↥(colimit F)} :
     x ∈ stratum F j ↔
       x ∈ Set.range (colimit.ι F j) ∧ ∀ i < j, x ∉ Set.range (colimit.ι F i) := by
@@ -123,9 +124,9 @@ theorem isAffineOpen_stratum (j : J) [IsAffine (F.obj j)] :
 
 end Strata
 
-section StrataInf
+section PartialOrder
 
-variable {J : Type*} [SemilatticeInf J] [IsDirectedOrder J] [LocallyFiniteOrderBot J] [Small.{u} J]
+variable {J : Type*} [PartialOrder J] [IsDirectedOrder J] [LocallyFiniteOrderBot J] [Small.{u} J]
   (F : J ⥤ Scheme.{u})
   [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F.map f)] [(F ⋙ Scheme.forget).IsLocallyDirected]
   [∀ {i j} (f : i ⟶ j), IsClosedImmersion (F.map f)]
@@ -137,11 +138,11 @@ theorem pairwise_disjoint_stratum : Pairwise (Disjoint on stratum F) := by
   intro x hi hj
   obtain ⟨⟨xi, hxi⟩, hi⟩ := mem_stratum_iff.1 hi
   obtain ⟨⟨xj, hxj⟩, hj⟩ := mem_stratum_iff.1 hj
-  obtain ⟨y, hy, -⟩ := (ι_eq_ι_iff_inf F).1 (hxi.trans hxj.symm)
-  have hx : x ∈ Set.range (colimit.ι F (i ⊓ j)) :=
+  obtain ⟨k, fi, fj, y, hy, -⟩ := (ι_eq_ι_iff F).1 (hxi.trans hxj.symm)
+  have hx : x ∈ Set.range (colimit.ι F k) :=
     ⟨y, by rw [← hxi, ← hy, ← Scheme.Hom.comp_apply, colimit.w]⟩
-  have h₁ : i ⊓ j = i := inf_le_left.eq_of_not_lt fun h ↦ hi _ h hx
-  have h₂ : i ⊓ j = j := inf_le_right.eq_of_not_lt fun h ↦ hj _ h hx
+  have h₁ : k = i := (leOfHom fi).eq_of_not_lt fun h ↦ hi _ h hx
+  have h₂ : k = j := (leOfHom fj).eq_of_not_lt fun h ↦ hj _ h hx
   exact hij (h₁.symm.trans h₂)
 
 /-- **A directed union of open and closed subschemes is the coproduct of its strata.** -/
@@ -154,6 +155,6 @@ theorem nonempty_isColimit_cofan_stratum :
     simpa [Function.onFun, ← Opens.coe_disjoint] using
       Clopens.coe_disjoint.2 (pairwise_disjoint_stratum F hij)
 
-end StrataInf
+end PartialOrder
 
 end AlgebraicGeometry.Scheme.IsLocallyDirected

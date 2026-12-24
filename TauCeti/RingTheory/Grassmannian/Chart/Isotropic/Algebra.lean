@@ -80,7 +80,7 @@ for any family of vectors `x`. -/
 noncomputable def isotropicChartQuotientCorepresentableBy :
     (isotropicChartFunctor.{u, v, max u v} R ω x).toFunctor.CorepresentableBy
       (CommAlgCat.of R (ChartAlgebra R x ⧸ isotropicChartIdeal ω x)) :=
-  CommAlgCat.quotientCorepresentableBy (chartCorepresentableBy x)
+  (chartCorepresentableBy x).quotientOfLE
     (fun A N hN ↦ (mem_chartFunctor_obj_iff x A N).2
       ((mem_isotropicChartFunctor_obj_iff ω x A N).1 hN).1)
     fun A g ↦ by
@@ -97,7 +97,7 @@ theorem isotropicChartQuotientCorepresentableBy_homEquiv_apply {A : CommAlgCat.{
     (g : CommAlgCat.of R (ChartAlgebra R x ⧸ isotropicChartIdeal ω x) ⟶ A) :
     ((isotropicChartQuotientCorepresentableBy ω x).homEquiv g).val =
       (chartHomEquiv R x A (g.hom.comp (Ideal.Quotient.mkₐ R _))).val :=
-  (CommAlgCat.coe_quotientCorepresentableBy_homEquiv _ _ _ g).trans <|
+  ((chartCorepresentableBy x).coe_quotientOfLE_homEquiv _ _ g).trans <|
     (chartCorepresentableBy_homEquiv_apply x _).trans <| by
       rw [CommAlgCat.hom_comp, CommAlgCat.hom_quotientMk]
 

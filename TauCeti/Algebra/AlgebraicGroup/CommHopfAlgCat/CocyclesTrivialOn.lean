@@ -28,13 +28,13 @@ cocycles.
 ## Main definitions
 
 * `TauCeti.CommHopfAlgCat.cocyclesTrivialOn`: the subfunctor of the cocycles trivial on `N`.
-* `TauCeti.CommHopfAlgCat.corepresentableByInfTrivialOn`: the cocycles in `T` that are trivial on
-  `N` are corepresented by a quotient of the coordinate ring of `T`.
+* `CategoryTheory.Functor.CorepresentableBy.infCocyclesTrivialOn`: the cocycles in `T`
+  that are trivial on `N` are corepresented by a quotient of the coordinate ring of `T`.
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.exists_isIdempotentElem_mem_cocyclesTrivialOn_iff`: one idempotent cuts
-  out the cocycles trivial on `N` among those trivial on `N'`.
+* `CategoryTheory.Functor.CorepresentableBy.exists_isIdempotentElem_mem_cocyclesTrivialOn_iff`:
+  one idempotent cuts out the cocycles trivial on `N` among those trivial on `N'`.
 
 ## References
 
@@ -46,15 +46,16 @@ public section
 
 open CategoryTheory WithConv
 
-universe u
+universe u v w w'
 
 namespace TauCeti.CommHopfAlgCat
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type u} [Group Γ]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type w} [Group Γ]
   (ρ : Γ →* Aut H)
 
 /-- The crossed cocycles with values in the points of `Spec H` that are trivial on `N`. -/
-noncomputable abbrev cocyclesTrivialOn (N : Subgroup Γ) : Subfunctor (cocycleFunctor ρ) :=
+noncomputable abbrev cocyclesTrivialOn (N : Subgroup Γ) :
+    Subfunctor (cocycleFunctor.{u, v, w, w'} ρ) :=
   crossedCocycleFunctor.trivialOn _ _ _ N
 
 variable {ρ}
@@ -62,21 +63,28 @@ variable {ρ}
 /-- A crossed cocycle lies in the part of `T` that is trivial on `N` when it lies in `T` and its
 kernel contains `N`. -/
 theorem mem_inf_cocyclesTrivialOn_iff {T : Subfunctor (cocycleFunctor ρ)} {N : Subgroup Γ}
-    {B : CommAlgCat.{u} k} {c : CrossedCocycle (pointsAction ρ B)} :
+    {B : CommAlgCat.{w'} k} {c : CrossedCocycle (pointsAction ρ B)} :
     c ∈ (T ⊓ cocyclesTrivialOn ρ N).obj B ↔ c ∈ T.obj B ∧ N ≤ c.ker := by
   rw [Subfunctor.min_obj]
   exact (Set.mem_inter_iff _ _ _).trans <|
     and_congr_right' crossedCocycleFunctor.mem_trivialOn_iff_le
 
-variable {T : Subfunctor (cocycleFunctor ρ)} {A : CommAlgCat.{u} k}
+end TauCeti.CommHopfAlgCat
+
+namespace CategoryTheory.Functor.CorepresentableBy
+
+open TauCeti TauCeti.CommHopfAlgCat
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type w} [Group Γ]
+  {ρ : Γ →* Aut H} {T : Subfunctor (cocycleFunctor ρ)} {A : CommAlgCat.{w'} k}
   (e : T.toFunctor.CorepresentableBy A)
 
 /-- The locus where the universal cocycle is trivial on `N` is cut out by the sum of the ideals of
 the loci where its values at the elements of `N` are the identity. -/
-theorem homEquiv_mem_cocyclesTrivialOn_iff (N : Subgroup Γ) {B : CommAlgCat.{u} k} (g : A ⟶ B) :
+theorem homEquiv_mem_cocyclesTrivialOn_iff (N : Subgroup Γ) {B : CommAlgCat.{w'} k} (g : A ⟶ B) :
     (e.homEquiv g).val ∈ (cocyclesTrivialOn ρ N).obj B ↔
-      ⨆ n : N, identityIdeal (universalCocycle e n) ≤ RingHom.ker (g.hom : A →+* B) := by
-  rw [coe_homEquiv_eq_map]
+      ⨆ n : N, identityIdeal (e.universalCrossedCocycle n) ≤ RingHom.ker (g.hom : A →+* B) := by
+  rw [coe_homEquiv_eq_map_universalCrossedCocycle]
   simp only [iSup_le_iff, identityIdeal_le_ker_iff, Subtype.forall]
   exact crossedCocycleFunctor.mem_trivialOn_iff.trans <| forall₂_congr fun n _ ↦
     Eq.congr_left (CrossedCocycle.map_apply _ _ _ n)
@@ -84,29 +92,31 @@ theorem homEquiv_mem_cocyclesTrivialOn_iff (N : Subgroup Γ) {B : CommAlgCat.{u}
 /-- **The crossed cocycles trivial on a subgroup form a closed subscheme.** If `A` corepresents a
 subfunctor `T` of the crossed cocycles, then the quotient of `A` by the ideal of the locus where the
 universal cocycle is trivial on `N` corepresents the elements of `T` that are trivial on `N`. -/
-noncomputable def corepresentableByInfTrivialOn (N : Subgroup Γ) :
+noncomputable def infCocyclesTrivialOn (N : Subgroup Γ) :
     (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy
-      (CommAlgCat.of k (A ⧸ ⨆ n : N, identityIdeal (universalCocycle e n))) :=
-  CommAlgCat.quotientCorepresentableBy e inf_le_left fun _ g ↦ by
+      (CommAlgCat.of k (A ⧸ ⨆ n : N, identityIdeal (e.universalCrossedCocycle n))) :=
+  e.quotientOfLE inf_le_left fun _ g ↦ by
     rw [Subfunctor.min_obj, Set.mem_inter_iff, and_iff_right (e.homEquiv g).property,
       homEquiv_mem_cocyclesTrivialOn_iff]
 
 /-- A map out of the quotient classifies the same cocycle as its composite with the quotient map. -/
-theorem coe_corepresentableByInfTrivialOn_homEquiv (N : Subgroup Γ) {B : CommAlgCat.{u} k}
-    (g : CommAlgCat.of k (A ⧸ ⨆ n : N, identityIdeal (universalCocycle e n)) ⟶ B) :
-    ((corepresentableByInfTrivialOn e N).homEquiv g).val =
+theorem coe_infCocyclesTrivialOn_homEquiv (N : Subgroup Γ) {B : CommAlgCat.{w'} k}
+    (g : CommAlgCat.of k (A ⧸ ⨆ n : N, identityIdeal (e.universalCrossedCocycle n)) ⟶ B) :
+    ((e.infCocyclesTrivialOn N).homEquiv g).val =
       (e.homEquiv (CommAlgCat.quotientMk _ ≫ g)).val :=
-  CommAlgCat.coe_quotientCorepresentableBy_homEquiv _ _ _ g
+  e.coe_quotientOfLE_homEquiv _ _ g
 
 /-- The universal cocycle that is trivial on `N` is the image of the universal cocycle of `T` under
 the quotient map. -/
-theorem universalCocycle_corepresentableByInfTrivialOn (N : Subgroup Γ) :
-    universalCocycle (corepresentableByInfTrivialOn e N) =
-      (universalCocycle e).map (AlgHom.mapValue (Ideal.Quotient.mkₐ k _))
+theorem universalCrossedCocycle_infCocyclesTrivialOn (N : Subgroup Γ) :
+    (e.infCocyclesTrivialOn N).universalCrossedCocycle =
+      e.universalCrossedCocycle.map (AlgHom.mapValue (Ideal.Quotient.mkₐ k _))
         (mapValue_pointsAction ρ _) :=
-  (coe_homEquiv_id _).symm.trans <| (coe_corepresentableByInfTrivialOn_homEquiv e N _).trans <| by
-    rw [Category.comp_id]
-    simpa only [CommAlgCat.hom_quotientMk] using coe_homEquiv_eq_map e (CommAlgCat.quotientMk _)
+  (coe_homEquiv_id_eq_universalCrossedCocycle _).symm.trans <|
+    (e.coe_infCocyclesTrivialOn_homEquiv N _).trans <| by
+      rw [Category.comp_id]
+      simpa only [CommAlgCat.hom_quotientMk] using
+        e.coe_homEquiv_eq_map_universalCrossedCocycle (CommAlgCat.quotientMk _)
 
 /-- **Triviality on `N` is an open and closed condition on the cocycles trivial on `N'`.** Let `T`
 be a subfunctor of the crossed cocycles that are trivial on `N'`, corepresented by `A`. If `N` acts
@@ -115,19 +125,19 @@ trivially on `H` and the relative index of `N'` in `N` is invertible in `k`, the
 theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k H]
     {N' N : Subgroup Γ} (hT : T ≤ cocyclesTrivialOn ρ N') (hN : N ≤ ρ.ker)
     (hu : IsUnit (N'.relIndex N : k)) :
-    ∃ ε : A, IsIdempotentElem ε ∧ ∀ ⦃B : CommAlgCat.{u} k⦄ (g : A ⟶ B),
+    ∃ ε : A, IsIdempotentElem ε ∧ ∀ ⦃B : CommAlgCat.{w'} k⦄ (g : A ⟶ B),
       (e.homEquiv g).val ∈ (cocyclesTrivialOn ρ N).obj B ↔ g.hom ε = 0 := by
   -- The universal cocycle restricts to a homomorphism on `N`, since `N` acts trivially.
   let f : N →* WithConv (H →ₐ[k] A) :=
-    { toFun n := universalCocycle e n
-      map_one' := (universalCocycle e).apply_one
+    { toFun n := e.universalCrossedCocycle n
+      map_one' := e.universalCrossedCocycle.apply_one
       map_mul' m n := by
         rw [Subgroup.coe_mul, CrossedCocycle.apply_mul,
           MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN m.property)), MulAut.one_apply] }
-  have hf (n : N) : f n = universalCocycle e n := rfl
+  have hf (n : N) : f n = e.universalCrossedCocycle n := rfl
   have hle : N'.subgroupOf N ≤ f.ker := fun n hn ↦ by
     rw [MonoidHom.mem_ker, hf]
-    exact crossedCocycleFunctor.mem_trivialOn_iff.1 (hT A (universalCocycle_mem e)) n
+    exact crossedCocycleFunctor.mem_trivialOn_iff.1 (hT A e.universalCrossedCocycle_mem) n
       (Subgroup.mem_subgroupOf.1 hn)
   have hcard : IsUnit (Nat.card f.range : A) := by
     rw [← Subgroup.index_ker]
@@ -136,10 +146,10 @@ theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k 
   obtain ⟨ε, hε, h⟩ :=
     MonoidHom.exists_isIdempotentElem_iSup_identityIdeal_eq_span hcard f.range.subtype
   refine ⟨ε, hε, fun B g ↦ ?_⟩
-  have hs : ⨆ n : N, identityIdeal (universalCocycle e n) = Ideal.span {ε} := by
+  have hs : ⨆ n : N, identityIdeal (e.universalCrossedCocycle n) = Ideal.span {ε} := by
     rw [← h, ← f.rangeRestrict_surjective.iSup_comp]
     simp only [Subgroup.subtype_apply, MonoidHom.coe_rangeRestrict, hf]
   rw [homEquiv_mem_cocyclesTrivialOn_iff, hs, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker,
     RingHom.coe_coe]
 
-end TauCeti.CommHopfAlgCat
+end CategoryTheory.Functor.CorepresentableBy

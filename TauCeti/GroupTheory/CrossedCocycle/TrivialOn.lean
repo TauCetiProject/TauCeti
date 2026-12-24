@@ -55,8 +55,8 @@ variable (P φ hφ) in
 def trivialOn (N : Subgroup Γ) : Subfunctor (crossedCocycleFunctor P φ hφ) where
   obj X := {c | N ≤ CrossedCocycle.ker (α := φ X) c}
   map {X Y} f (c : CrossedCocycle (φ X)) hc n hn := by
-    rw [crossedCocycleFunctor_map_eq_map, CrossedCocycle.mem_ker, CrossedCocycle.map_apply,
-      CrossedCocycle.mem_ker.1 (hc hn), map_one]
+    rw [crossedCocycleFunctor_map_eq_map]
+    exact CrossedCocycle.ker_le_ker_map _ _ c (hc hn)
 
 /-- A crossed cocycle lies in `trivialOn N` when `N` lies in its kernel. -/
 theorem mem_trivialOn_iff_le {N : Subgroup Γ} {X : C} {c : CrossedCocycle (φ X)} :

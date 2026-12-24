@@ -11,7 +11,6 @@ public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Separation.Connected
-import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
@@ -263,14 +262,12 @@ power of `p`. The open subgroup need not be normal. -/
 theorem exists_relIndex_eq_pow [Fact p.Prime] [SeparatelyContinuousMul G] (hG : IsProP p G)
     {U : Subgroup G} [U.FiniteIndex] (hU : IsOpen (U : Set G)) (K : Subgroup G) :
     ∃ n, U.relIndex K = p ^ n := by
-  let V : OpenNormalSubgroup G := ⟨⟨U.normalCore, OpenSubgroup.isOpen_normalCore ⟨U, hU⟩⟩,
-    inferInstance⟩
-  have hV : V.toSubgroup = U.normalCore := rfl
-  have : Finite (G ⧸ V.toSubgroup) := by rw [hV]; infer_instance
+  have : (OpenSubgroup.mk U hU).toSubgroup.FiniteIndex := ‹U.FiniteIndex›
+  obtain ⟨V, hVU, _⟩ := (OpenSubgroup.mk U hU).exists_openNormalSubgroup_le
   obtain ⟨m, hm⟩ := (isProP_iff.1 hG V).exists_card_eq
-  rw [← Subgroup.index_eq_card, hV] at hm
-  have hd : U.relIndex K ∣ p ^ m := hm ▸ (Subgroup.relIndex_dvd_of_le_left K U.normalCore_le).trans
-    (U.normalCore.relIndex_dvd_index_of_normal K)
+  rw [← Subgroup.index_eq_card] at hm
+  have hd : U.relIndex K ∣ p ^ m := hm ▸ (Subgroup.relIndex_dvd_of_le_left K hVU).trans
+    (V.toSubgroup.relIndex_dvd_index_of_normal K)
   exact ((Nat.dvd_prime_pow Fact.out).1 hd).imp fun _ ↦ And.right
 
 /-- **Open normal subgroups of large `p`-power relative index.** In an infinite pro-`p` group every

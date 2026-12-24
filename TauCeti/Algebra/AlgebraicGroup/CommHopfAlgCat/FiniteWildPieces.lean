@@ -19,17 +19,17 @@ compact pro-`p` subgroup of `Γ` that acts trivially on `H`, and let `p` be inve
 the Weil group of a local field of residue characteristic `p`, one takes for `P` the part of wild
 inertia that acts trivially. The open subgroups `N` of `P` that are normal in `Γ` give a filtration
 of the crossed cocycles by the **finite-wild pieces**, the cocycles trivial on `N`. Each piece is
-open and closed in the larger ones
-(`TauCeti.CommHopfAlgCat.exists_isIdempotentElem_mem_cocyclesTrivialOn_iff`). If the pieces are
-represented by affine schemes, the results on `TauCeti.AffineClopenFiltration` apply: the pieces are
-open and closed in their union, and the union is the disjoint union of affine strata. The stratum of
-`N` is the locus where the wild cutoff (`TauCeti.CrossedCocycle.wildCutoff`), here the subgroup of
-`P` on which the cocycle is trivial, is equal to `N`.
+open and closed in the larger ones, by
+`CategoryTheory.Functor.CorepresentableBy.exists_isIdempotentElem_mem_cocyclesTrivialOn_iff`. If the
+pieces are represented by affine schemes, the results on `TauCeti.AffineClopenFiltration` apply:
+the pieces are open and closed in their union, and the union is the disjoint union of affine strata.
+The stratum of `N` is the locus where the wild cutoff (`TauCeti.CrossedCocycle.wildCutoff`), here
+the subgroup of `P` on which the cocycle is trivial, is equal to `N`.
 
 The results are stated for the crossed cocycles in a subfunctor `T` of the functor of all crossed
 cocycles. A continuity condition is an example of such a subfunctor, and `T = ⊤` gives all crossed
 cocycles. If `T` itself is represented by an affine scheme, then so are all the pieces
-(`TauCeti.CommHopfAlgCat.corepresentableByInfTrivialOn`).
+(`CategoryTheory.Functor.CorepresentableBy.infCocyclesTrivialOn`).
 
 ## Main definitions
 
@@ -67,6 +67,8 @@ acts trivially on `H`, with `p` invertible in `k`, and let `T` be a subfunctor o
 cocycles. The piece of `N`, an open subgroup of `P` that is normal in `Γ`, consists of the cocycles
 in `T` that are trivial on `N`. The order on the subgroups is reversed, so that a smaller subgroup
 gives a larger piece. -/
+-- The body is exposed so that the coordinate ring of the piece of `N` is seen to be `A N`. The
+-- statements of `wildFiltration_corepresentableBy` and of the stratum theorem need this.
 @[expose] noncomputable def wildFiltration (hP : P ≤ ρ.ker) (hp : IsProP p P) (hpk : IsUnit (p : k))
     (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N)) :
     AffineClopenFiltration (cocycleFunctor ρ) (P.relOpenNormal)ᵒᵈ where
@@ -84,7 +86,7 @@ gives a larger piece. -/
     obtain ⟨n, hn⟩ := hp.exists_relIndex_eq_pow
       (Subgroup.isOpen_subgroupOf_relOpenNormal M.ofDual) ((N.ofDual : Subgroup Γ).subgroupOf P)
     rw [Subgroup.relIndex_subgroupOf (Subgroup.relOpenNormal_le N.ofDual)] at hn
-    obtain ⟨ε, hε, hg⟩ := exists_isIdempotentElem_mem_cocyclesTrivialOn_iff (e M.ofDual)
+    obtain ⟨ε, hε, hg⟩ := (e M.ofDual).exists_isIdempotentElem_mem_cocyclesTrivialOn_iff
       (N' := M.ofDual) (N := N.ofDual) inf_le_right ((Subgroup.relOpenNormal_le _).trans hP)
       (by rw [hn, Nat.cast_pow]; exact hpk.pow n)
     exact ⟨ε, hε, fun B g ↦ mem_inf_cocyclesTrivialOn_iff.trans <|
@@ -96,8 +98,20 @@ variable (hP : P ≤ ρ.ker) (hp : IsProP p P) (hpk : IsUnit (p : k))
   (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N))
 
 /-- The piece of `N` consists of the elements of `T` that are trivial on `N`. -/
+@[simp]
 theorem wildFiltration_piece (N : (P.relOpenNormal)ᵒᵈ) :
     (wildFiltration T hP hp hpk e).piece N = T ⊓ cocyclesTrivialOn ρ (N.ofDual : Subgroup Γ) :=
+  rfl
+
+/-- The coordinate ring of the piece of `N` is `A N`. -/
+@[simp]
+theorem wildFiltration_coordinateRing (N : (P.relOpenNormal)ᵒᵈ) :
+    (wildFiltration T hP hp hpk e).coordinateRing N = A N.ofDual :=
+  rfl
+
+/-- The piece of `N` is corepresented as given by `e N`. -/
+theorem wildFiltration_corepresentableBy (N : (P.relOpenNormal)ᵒᵈ) :
+    (wildFiltration T hP hp hpk e).corepresentableBy N = e N.ofDual :=
   rfl
 
 /-- A cocycle lies in the piece of `N` when it lies in `T` and its kernel contains `N`. -/
@@ -126,12 +140,12 @@ theorem ι_mem_range_stratumι_wildFiltration_iff [P.Normal] (N : P.relOpenNorma
     (x : PrimeSpectrum (A N)) :
     ((wildFiltration T hP hp hpk e).ι (.toDual N)).left x ∈
         Set.range ((wildFiltration T hP hp hpk e).stratumι (.toDual N)).left ↔
-      ((universalCocycle (e N)).map (α' := (MonoidHom.id _).comp (pointsAction ρ _))
+      ((e N).universalCrossedCocycle.map (α' := (MonoidHom.id _).comp (pointsAction ρ _))
         (AlgHom.mapValue (Ideal.Quotient.mkₐ k x.asIdeal))
         (mapValue_pointsAction ρ _)).wildCutoff P = N := by
-  set c := (universalCocycle (e N)).map (α' := (MonoidHom.id _).comp (pointsAction ρ _))
+  set c := (e N).universalCrossedCocycle.map (α' := (MonoidHom.id _).comp (pointsAction ρ _))
     (AlgHom.mapValue (Ideal.Quotient.mkₐ k x.asIdeal)) (mapValue_pointsAction ρ _)
-  set c' := (universalCocycle (e N)).map (AlgHom.mapValue (Ideal.Quotient.mkₐ k x.asIdeal))
+  set c' := (e N).universalCrossedCocycle.map (AlgHom.mapValue (Ideal.Quotient.mkₐ k x.asIdeal))
     (mapValue_pointsAction ρ _)
   -- `c` and `c'` have the same values. The type of `c` has the form that `wildCutoff` needs.
   have hker : c.ker = c'.ker := Subgroup.ext fun _ ↦ by
@@ -141,7 +155,7 @@ theorem ι_mem_range_stratumι_wildFiltration_iff [P.Normal] (N : P.relOpenNorma
       inf_eq_left.2 (hP.trans (ker_le_ker_pointsAction ρ _)), hker]
   have hx : ((e N).homEquiv (CommAlgCat.quotientMk x.asIdeal)).val = c' := by
     simpa only [CommAlgCat.hom_quotientMk] using
-      coe_homEquiv_eq_map (e N) (CommAlgCat.quotientMk x.asIdeal)
+      (e N).coe_homEquiv_eq_map_universalCrossedCocycle (CommAlgCat.quotientMk x.asIdeal)
   have hcN : c' ∈ T.obj (.of k (A N ⧸ x.asIdeal)) ∧ (N : Subgroup Γ) ≤ c'.ker :=
     mem_inf_cocyclesTrivialOn_iff.1
       (hx ▸ ((e N).homEquiv (CommAlgCat.quotientMk x.asIdeal)).property)
@@ -151,7 +165,7 @@ theorem ι_mem_range_stratumι_wildFiltration_iff [P.Normal] (N : P.relOpenNorma
         ((wildFiltration T hP hp hpk e).piece M).obj _ ↔
           (M.ofDual : Subgroup Γ) ≤ c.wildCutoff P := by
     rw [hcut, le_inf_iff, and_iff_right (Subgroup.relOpenNormal_le M.ofDual)]
-    -- By definition, `e N` corepresents the piece of `N`.
+    rw [wildFiltration_corepresentableBy]
     exact (iff_of_eq (congrArg (· ∈ _) hx)).trans <|
       (mem_wildFiltration_piece_iff hP hp hpk e).trans (and_iff_right hcN.1)
   have hNc : (N : Subgroup Γ) ≤ c.wildCutoff P :=

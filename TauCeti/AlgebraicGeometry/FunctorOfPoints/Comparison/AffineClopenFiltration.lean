@@ -194,11 +194,9 @@ instance isClosedImmersion_schemeDiagram_map {i j : J} (f : i ⟶ j) :
 instance isOpenImmersion_schemeDiagram_map {i j : J} (f : i ⟶ j) :
     IsOpenImmersion (E.schemeDiagram.map f) := by
   obtain ⟨ε, hε, hg⟩ := E.exists_idempotent (leOfHom f)
-  algebraize [((E.transition (leOfHom f)).hom : E.coordinateRing j →+* E.coordinateRing i)]
-  have := IsLocalization.away_of_isIdempotentElem hε.one_sub
-    (by rw [sub_sub_cancel]; exact E.ker_transition_eq _ hg) (E.transition_surjective _)
   rw [schemeDiagram_map]
-  exact IsOpenImmersion.of_isLocalization (1 - ε)
+  exact (isOpenImmersion_SpecMap_iff_of_surjective _ (E.transition_surjective _)).2
+    ⟨ε, hε, E.ker_transition_eq _ hg⟩
 
 /-- A prime `x` of the coordinate ring of the piece `j` lies in the piece `i` when the element of
 `G` over the quotient by `x` lies in the subfunctor `i`. -/
@@ -428,6 +426,7 @@ noncomputable def stratumOpens (j : J) : E.union.left.Opens :=
 variable {E} in
 /-- A point of the union lies in `E.stratumOpens j` when it lies in the piece `j` and in no smaller
 piece. -/
+@[simp]
 theorem mem_stratumOpens_iff {j : J} {y : E.union.left} :
     y ∈ E.stratumOpens j ↔
       y ∈ Set.range (E.ι j).left ∧ ∀ i < j, y ∉ Set.range (E.ι i).left := by
