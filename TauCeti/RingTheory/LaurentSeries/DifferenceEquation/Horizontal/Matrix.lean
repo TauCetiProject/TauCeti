@@ -96,4 +96,24 @@ theorem coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal (G : Matrix m n R⸨
 
 end
 
+/-- A horizontal map between square systems is invertible exactly when its
+constant coefficient is invertible, for a nilpotent ideal of perturbations and
+rescaling factors cancellable modulo that ideal. -/
+theorem isUnit_iff_isUnit_laurentCoeffZero {I : Ideal R} (hI : IsNilpotent I)
+    (hq : ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I)
+    (ha : CoeffsIn I A) (hb : CoeffsIn I B)
+    (hg : IsHorizontal q (1 + B) (1 + A) G) : IsUnit G ↔ IsUnit (laurentCoeffZero G) := by
+  have he := coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal hq ha hb G hg
+  constructor
+  · intro hu
+    have hh : CoeffsIn I ((laurentCoeffZero G).map C - G) := by
+      simpa only [neg_sub] using he.neg
+    have hc : IsUnit ((laurentCoeffZero G).map (C (Γ := ℤ))) := by
+      simpa using hh.isUnit_add hI hu
+    obtain ⟨y, hy⟩ := isUnit_iff_exists_inv.mp hc
+    refine isUnit_iff_exists_inv.mpr ⟨laurentCoeffZero y, ?_⟩
+    rw [← laurentCoeffZero_map_C_mul, hy, laurentCoeffZero_one]
+  · intro hu
+    simpa using he.isUnit_add hI (hu.map (C (Γ := ℤ)).mapMatrix)
+
 end TauCeti.LaurentSeries

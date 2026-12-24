@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.DualNumber.DifferenceEquation
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Horizontal.Matrix
-public import Mathlib.Data.Matrix.Mul
-public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Square-zero deformations of the trivial difference system
@@ -23,7 +21,6 @@ In rank one over the dual numbers, `exists_dualNumberMap_rescale_mul_eq_mul_iff`
 classifies arbitrary Laurent parameters by their constant coefficient under the same
 nonresonance hypothesis.
 
-* `isUnit_iff_isUnit_laurentCoeffZero` detects invertibility on constant coefficients.
 * `laurentCoeffZero_mul_of_isHorizontal` describes composition.
 * `existsUnique_isUnit_isHorizontal_laurentCoeffZero_eq_one`
 gives the normalized gauge to a constant system.
@@ -73,11 +70,6 @@ theorem exists_dualNumberMap_rescale_mul_eq_mul_iff
     exact ⟨f, hf⟩
 
 variable {m n l : Type*}
-
-private theorem cancel_mod_of_isUnit (I : Ideal R)
-    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1)) :
-    ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I :=
-  fun k hk _ ↦ (I.unit_mul_mem_iff_mem (hq k hk)).mp
 
 section
 variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
@@ -165,25 +157,6 @@ theorem existsUnique_isHorizontal_laurentCoeffZero_eq_iff (U : Matrix m n R) :
 end
 
 variable [Fintype n] [DecidableEq n] {A B G : Matrix n n R⸨X⸩}
-
-/-- A horizontal map between square systems is invertible exactly when its
-constant coefficient is invertible. -/
-theorem isUnit_iff_isUnit_laurentCoeffZero (hI : IsNilpotent I)
-    (hq : ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I)
-    (ha : CoeffsIn I A) (hb : CoeffsIn I B)
-    (hg : IsHorizontal q (1 + B) (1 + A) G) : IsUnit G ↔ IsUnit (laurentCoeffZero G) := by
-  have he := coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal hq ha hb G hg
-  constructor
-  · intro hu
-    have hh : CoeffsIn I ((laurentCoeffZero G).map C - G) := by
-      simpa only [neg_sub] using he.neg
-    have hc : IsUnit ((laurentCoeffZero G).map (C (Γ := ℤ))) := by
-      simpa using hh.isUnit_add hI hu
-    obtain ⟨y, hy⟩ := isUnit_iff_exists_inv.mp hc
-    refine isUnit_iff_exists_inv.mpr ⟨laurentCoeffZero y, ?_⟩
-    rw [← laurentCoeffZero_map_C_mul, hy, laurentCoeffZero_one]
-  · intro hu
-    simpa using he.isUnit_add hI (hu.map (C (Γ := ℤ)).mapMatrix)
 
 /-- Invertible gauges correspond to conjugacies of the constant terms. -/
 theorem exists_isUnit_isHorizontal_iff (hI : I ^ 2 = ⊥)

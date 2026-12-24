@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Nilpotent.Basic
-import TauCeti.LinearAlgebra.Matrix.DetDescent
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
