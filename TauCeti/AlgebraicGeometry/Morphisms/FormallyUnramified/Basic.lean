@@ -33,6 +33,8 @@ factorization of a field-valued point through the residue field of its image.
 For a dominant morphism of integral schemes locally of finite type, the generic stalk map is
 formally unramified exactly when the extension of function fields is separable. This uses
 Mathlib's `Algebra.FormallyUnramified.iff_isSeparable` for fields.
+The spectrum map of a formally unramified algebra is formally unramified
+(`Spec.formallyUnramified_algebraMap`).
 
 Dually to Mathlib's `isClosedImmersion_equalizer_ι_left` for separated targets, the equalizer of
 two morphisms over `S` into a scheme formally unramified and locally of finite type over `S` is an
@@ -90,6 +92,13 @@ end TauCeti
 namespace AlgebraicGeometry
 
 variable {X Y : Scheme.{u}}
+
+/-- The spectrum map of a formally unramified algebra is formally unramified. -/
+instance Spec.formallyUnramified_algebraMap (R S : Type u) [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.FormallyUnramified R S] : FormallyUnramified (Spec.algebraMap R S) := by
+  rw [Spec.algebraMap, HasRingHomProperty.Spec_iff (P := @FormallyUnramified),
+    CommRingCat.hom_ofHom, RingHom.formallyUnramified_algebraMap]
+  infer_instance
 
 /-- The spectrum map of an extension of fields is locally of finite type and formally
 unramified exactly when the extension is finite and separable. -/
