@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.HalfLine
-import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
 
 /-!
 # The Lévy–Khintchine triplet of a gamma law
@@ -212,26 +211,19 @@ theorem hasLevyTriplet_gammaMeasure {a : ℝ≥0} (ha : 0 < a) {r : ℝ} (hr : 0
     HasLevyTriplet (gammaMeasure a r) (.gamma a hr) := by
   obtain ⟨μ, -, hμ⟩ := (LevyTriplet.gamma a hr).exists_hasLevyTriplet
   have := hμ.isProbabilityMeasure
-  have := isProbabilityMeasure_gammaMeasure (NNReal.coe_pos.2 ha) hr
   -- The law `μ` with this triplet is carried by `[0, ∞)`.
   have hIio : μ (Iio 0) = 0 := hμ.measure_Iio_zero_eq_zero (LevyTriplet.gamma_gaussVar a hr)
     ((ae_pos_gammaLevyMeasure a r).mono fun _ ↦ le_of_lt) (integrable_min_one_gammaLevyMeasure a hr)
     (LevyTriplet.gamma_drift_sub_setIntegral_eq_zero a hr).ge
-  -- It has the Laplace transform of the gamma law, which determines it.
-  suffices μ = gammaMeasure a r from this ▸ hμ
-  refine Measure.ext_of_mgf_eqOn_Iio
-    ((measure_eq_zero_iff_ae_notMem.1 hIio).mono fun _ ↦ notMem_Iio.1)
-    ((Probability.ae_pos_gammaMeasure a r).mono fun _ ↦ le_of_lt) fun t (ht : t < 0) ↦ ?_
-  have hbase : 0 < 1 - t / r := by
-    have := div_neg_of_neg_of_pos ht hr
-    linarith
-  calc mgf id μ t = ∫ x, Real.exp (-(-t * x)) ∂μ := by simp [mgf]
-    _ = Real.exp (-(a * Real.log (1 - t / r))) := by
-      rw [hμ.integral_exp_neg hIio (by linarith), laplaceExponent_gamma a hr (by linarith),
-        neg_div, ← sub_eq_add_neg]
-    _ = mgf id (gammaMeasure a r) t := by
-      rw [Probability.mgf_id_gammaMeasure (NNReal.coe_pos.2 ha) hr (ht.trans hr),
-        Real.rpow_def_of_pos hbase, mul_neg, mul_comm]
+  -- It has the cumulant-generating function of the gamma law on `(-∞, 0)`, which determines it.
+  have hlaw : HasLaw id (gammaMeasure a r) μ :=
+    Probability.hasLaw_gammaMeasure_of_cgf_eq aemeasurable_id
+      ((measure_eq_zero_iff_ae_notMem.1 hIio).mono fun _ ↦ notMem_Iio.1) (NNReal.coe_pos.2 ha) hr
+      fun t ht ↦ by
+        have hmgf : mgf id μ t = ∫ x, Real.exp (-(-t * x)) ∂μ := by simp [mgf]
+        rw [cgf, hmgf, hμ.integral_exp_neg hIio (by linarith), Real.log_exp,
+          laplaceExponent_gamma a hr (by linarith), neg_div, ← sub_eq_add_neg, neg_mul]
+  rwa [← hlaw.map_eq, Measure.map_id]
 
 /-- For `a > 0`, a measure on `ℝ` has the triplet `(a (1 - e^{-r}) / r, 0, a x⁻¹ e^{-r x} dx on
 (0, ∞))` iff it is the gamma law of shape `a` and rate `r`. -/

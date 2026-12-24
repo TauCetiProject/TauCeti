@@ -45,6 +45,11 @@ lemma laplaceExponent_apply (T : LevyTriplet) (s : ℝ) :
       (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) * s +
         ∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure := (rfl)
 
+/-- The Laplace exponent vanishes at `0`. -/
+@[simp]
+theorem laplaceExponent_zero (T : LevyTriplet) : laplaceExponent T 0 = 0 := by
+  simp [laplaceExponent_apply]
+
 /-- The Laplace exponent of `c • T` is `c` times that of `T`. -/
 @[simp]
 theorem laplaceExponent_smul (c : ℝ≥0) (T : LevyTriplet) (s : ℝ) :
