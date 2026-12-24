@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import TauCeti.Geometry.Manifold.Morse.GradientFlow
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Manifold.Flow.Complete
@@ -301,22 +302,20 @@ theorem one_add_sphereHeight_div_one_sub_maximalIntegralCurve_neg_mgradient
     (-mgradient (𝓡 n) (sphereHeight v)) x s) with h_def
   have h0 : h 0 = sphereHeight v x := by
     simp only [h_def, maximalIntegralCurve_zero]
-  -- `g = (1 + h) / (1 - h) * exp (2 s)` has derivative zero.
-  set g : ℝ → ℝ := fun s ↦ (1 + h s) / (1 - h s) * Real.exp (2 * s) with g_def
-  have hg (s : ℝ) : HasDerivAt g 0 s := by
+  -- `R = (1 + h) / (1 - h)` solves the linear equation `R' = -2 R`.
+  set R : ℝ → ℝ := fun s ↦ (1 + h s) / (1 - h s) with R_def
+  have hR (s : ℝ) : HasDerivAt R ((-2 : ℝ) • R s) s := by
     have hd : HasDerivAt h (-(1 - h s ^ 2)) s :=
       hasDerivAt_sphereHeight_maximalIntegralCurve (n := n) (v := v) (x := x) s
     have hne : 1 - h s ≠ 0 :=
       (sub_pos.2 (sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one hx s)).ne'
-    refine (((hd.const_add 1).div (hd.const_sub 1) hne).mul
-      ((hasDerivAt_id' s).const_mul 2).exp).congr_deriv ?_
-    simp only [Pi.div_apply]
+    refine ((hd.const_add 1).div (hd.const_sub 1) hne).congr_deriv ?_
+    simp only [R_def, smul_eq_mul]
     field_simp
     ring
-  have hconst := is_const_of_deriv_eq_zero (fun s ↦ (hg s).differentiableAt)
-    (fun s ↦ (hg s).deriv) t 0
-  simp only [g_def, h0, mul_zero, Real.exp_zero, mul_one] at hconst
-  rw [← hconst, mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+  have hsol := eq_exp_smul_of_hasDerivWithinAt_smul (v := R) (c := -2) (s := 0) (t := t)
+    fun s _ ↦ (hR s).hasDerivWithinAt
+  simpa only [R_def, h0, sub_zero, smul_eq_mul, neg_mul, mul_comm (Real.exp _)] using hsol
 
 /-- Away from the north pole `v`, half the angle `u` of a point `z` from the south pole lies in
 `[0, π / 2)`, and `tan² (u / 2) = (1 + h z) / (1 - h z)`: the height is `h z = -cos u`. -/
