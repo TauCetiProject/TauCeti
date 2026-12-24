@@ -56,9 +56,9 @@ over a commutative base ring.
 * `BialgHom.conjugate_leviDefiningHopfIdeal_eq_self_iff` and
   `BialgHom.stabilizer_leviDefiningHopfIdeal_inf_parabolic`: the normalizer of `Z(λ)` in
   `P(λ)` is `Z(λ)`, on rational points.
-* `BialgHom.exists_subset_levi_conjCocharacter_tfae`: a set of rational points of `P(λ)` lies in
-  some `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`, or
-  equivalently by a point of `U(λ)`.
+* `BialgHom.exists_subset_levi_conjCocharacter_iff`: a set of rational points of `P(λ)` lies in some
+  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`. By
+  `BialgHom.exists_subset_levi_conjCocharacter_tfae`, a point of `U(λ)` is enough.
 * `BialgHom.injOn_conjugate_leviDefiningHopfIdeal`: rational points of `U(λ)` act freely by
   conjugation on the Levi factors of `P(λ)` conjugate to `Z(λ)`.
 
@@ -270,6 +270,15 @@ theorem exists_subset_levi_conjCocharacter_tfae {l : H →ₐc[R] LaurentPolynom
     rw [SetLike.mem_coe, mem_levi_conjCocharacter_iff_inv_mul_mul_mem, inv_inv, ← h x hx]
     exact limit_mem_levi _
   tfae_finish
+
+/-- A set of rational points of `P(λ)` lies in a Levi subgroup `Z(pλp⁻¹)`, for a rational point `p`
+of `P(λ)`, exactly when the limit map of `P(λ)` agrees on it with conjugation by a rational point of
+`P(λ)`. -/
+theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomial R}
+    {S : Set (WithConv (H →ₐ[R] R))} (hS : S ⊆ parabolic R l) :
+    (∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p)) ↔
+      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹ :=
+  (exists_subset_levi_conjCocharacter_tfae hS).out 1 3
 
 end Points
 

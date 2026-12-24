@@ -117,8 +117,9 @@ theorem isGCompletelyReducible_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k
 theorem isGCompletelyReducible_iff_exists_limit_eq_conj {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
     IsGCompletelyReducible Γ ↔ ∀ (l : H →ₐc[k] LaurentPolynomial k) (hΓ : Γ ≤ parabolic k l),
       ∃ q ∈ parabolic k l, ∀ x (hx : x ∈ Γ), limit k l ⟨x, hΓ hx⟩ = q * x * q⁻¹ :=
-  forall₂_congr fun _ hΓ ↦
-    (exists_subset_levi_conjCocharacter_tfae (SetLike.coe_subset_coe.mpr hΓ)).out 1 3
+  forall₂_congr fun l hΓ ↦ by
+    simpa only [SetLike.coe_subset_coe, SetLike.mem_coe] using
+      exists_subset_levi_conjCocharacter_iff (l := l) (S := Γ) (SetLike.coe_subset_coe.mpr hΓ)
 
 /-- **The criterion by limits, with a unipotent conjugator.** A subgroup `Γ` is completely reducible
 exactly when, for each `P(λ)` that contains `Γ`, the limit map agrees on `Γ` with conjugation by a
@@ -139,10 +140,10 @@ theorem isGCompletelyReducible_closure_range_iff {ι : Type*} (x : ι → WithCo
   simp only [isGCompletelyReducible_iff, Subgroup.closure_le]
   refine forall_congr' fun l ↦ ⟨fun h hx ↦ ?_, fun h hS ↦ ?_⟩
   · have hS : Set.range x ⊆ parabolic k l := Set.range_subset_iff.mpr hx
-    obtain ⟨q, hq, hlim⟩ := ((exists_subset_levi_conjCocharacter_tfae hS).out 1 3).mp (h hS)
+    obtain ⟨q, hq, hlim⟩ := (exists_subset_levi_conjCocharacter_iff hS).mp (h hS)
     exact ⟨q, hq, fun i ↦ hlim _ ⟨i, rfl⟩⟩
   · obtain ⟨q, hq, hlim⟩ := h fun i ↦ hS ⟨i, rfl⟩
-    have hiff := (exists_subset_levi_conjCocharacter_tfae hS).out 1 3
-    exact hiff.mpr ⟨q, hq, by rintro _ ⟨i, rfl⟩; exact hlim i⟩
+    exact (exists_subset_levi_conjCocharacter_iff hS).mpr
+      ⟨q, hq, by rintro _ ⟨i, rfl⟩; exact hlim i⟩
 
 end Subgroup
