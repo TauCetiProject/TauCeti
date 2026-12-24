@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Discriminant groups of primitive sublattices
@@ -39,19 +41,25 @@ noncomputable def IsUnimodular.quotientSupOrthogonalEquivDiscriminantGroup (hL :
   have hf : Function.Surjective f :=
     e.symm.surjective.comp (hL.integralForm_compl₂_surjective S hS)
   have hker : ker f = L.integralForm.orthogonal S := by
-    ext x
-    rw [mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff,
-      LinearMap.ext_iff, LinearMap.BilinForm.mem_orthogonal_iff]
-    exact ⟨fun h y hy ↦ (L.isSymm_integralForm.eq y x).trans (h ⟨y, hy⟩),
-      fun h y ↦ (L.isSymm_integralForm.eq x y).trans (h y y.property)⟩
+    have hp : L.integralForm.compl₂ S.subtype =
+        S.dualRestrict.comp (LinearMap.flip L.integralForm) := by
+      ext x y
+      simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, Submodule.dualRestrict_apply,
+        LinearMap.flip_apply, Submodule.subtype_apply]
+      exact L.isSymm_integralForm.eq x y
+    simp only [f, LinearEquiv.ker_comp, hp, LinearMap.BilinForm.ker_dualRestrict_comp_flip]
   have hmap : S.map f = R.carrierInDual := by
     have h (x : S) : f x = Submodule.inclusion R.le_dualCarrier (L.restrictCarrierEquiv S x) := by
       apply e.injective
-      rw [show e (f x) = (L.integralForm.compl₂ S.subtype) x by exact e.apply_symm_apply _]
+      simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
       ext y
-      have hy := congrArg (fun g : Module.Dual ℤ R ↦ g (L.restrictCarrierEquiv S y))
+      simp only [e, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply, LinearMap.compl₂_apply,
+        Submodule.subtype_apply]
+      rw [← L.integralForm_restrictCarrierEquiv S x y]
+      have hy := LinearMap.congr_fun
         (LinearMap.congr_fun R.integralForm_eq_dualPairingEquiv_comp (L.restrictCarrierEquiv S x))
-      exact ((L.integralForm_restrictCarrierEquiv S x y).symm.trans hy)
+        (L.restrictCarrierEquiv S y)
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using hy
     ext z
     rw [Submodule.mem_map, R.mem_carrierInDual_iff]
     constructor
@@ -62,9 +70,29 @@ noncomputable def IsUnimodular.quotientSupOrthogonalEquivDiscriminantGroup (hL :
       obtain ⟨x, hx⟩ := (L.restrictCarrierEquiv S).surjective ⟨z.val, hz⟩
       refine ⟨x, x.property, (h x).trans ?_⟩
       exact Subtype.ext (congrArg (fun w : R ↦ (w : ℚ ⊗[ℤ] S)) hx)
-  have hk : ker (R.carrierInDual.mkQ.comp f) = S ⊔ L.integralForm.orthogonal S := by
-    rw [ker_comp, Submodule.ker_mkQ, ← hmap, Submodule.comap_map_eq, hker]
-  exact (Submodule.Quotient.equiv _ _ (LinearEquiv.refl ℤ L) (by simp [hk])).trans
-    ((R.carrierInDual.mkQ.comp f).quotKerEquivOfSurjective (R.carrierInDual.mkQ_surjective.comp hf))
+  have hk : S ⊔ L.integralForm.orthogonal S = R.carrierInDual.comap f := by
+    rw [← hmap, Submodule.comap_map_eq, hker]
+  exact (Submodule.quotEquivOfEq _ _ hk).trans
+    (f.quotientComapEquivOfSupEqTop _ (by rw [LinearMap.range_eq_top.mpr hf, top_sup_eq]))
+
+/-- The quotient equivalence sends the class of `x` to the class of the dual vector representing
+the integral pairing of `x` with `S`. -/
+theorem IsUnimodular.quotientSupOrthogonalEquivDiscriminantGroup_mk (hL : L.IsUnimodular)
+    (S : Submodule ℤ L) [(L.restrict S).IsNondegenerate]
+    (hS : Module.IsTorsionFree ℤ (L ⧸ S)) (x : L) (z : (L.restrict S).dualCarrier)
+    (hz : ∀ y : S, (L.restrict S).dualPairing z (L.restrictCarrierEquiv S y) =
+      L.integralForm x y) :
+    hL.quotientSupOrthogonalEquivDiscriminantGroup S hS (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk z := by
+  simp only [quotientSupOrthogonalEquivDiscriminantGroup, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, quotientComapEquivOfSupEqTop_mk, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+  congr 1
+  rw [LinearEquiv.symm_apply_eq]
+  ext y
+  simp only [LinearEquiv.trans_apply, LinearEquiv.dualMap_apply, LinearMap.compl₂_apply,
+    Submodule.subtype_apply, ← LinearEquiv.coe_toLinearMap (L.restrict S).dualPairingEquiv,
+    dualPairingEquiv_toLinearMap]
+  exact (hz y).symm
 
 end TauCeti.IntegralLattice

@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented
+public import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Range
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.CriticalGroup
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 import TauCeti.Combinatorics.Graph.Serre.Cycle.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Primitive
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Cut and flow lattices of a graph
@@ -71,40 +72,6 @@ theorem flowLattice_def :
 
 variable [Fintype V]
 
-/-- On a connected graph the integral incidence matrix maps onto the vectors of coordinate sum
-zero. A walk from a fixed vertex supplies a preimage of each difference of vertex unit vectors. -/
-theorem range_mulVecLin_orientedIncMatrix_eq_singleParityCheckCode (hG : G.Connected) :
-    range (G.orientedIncMatrix O ℤ).mulVecLin = singleParityCheckCode ℤ V := by
-  apply le_antisymm
-  · rintro _ ⟨z, rfl⟩
-    rw [mem_singleParityCheckCode, Matrix.mulVecLin_apply, ← one_dotProduct,
-      dotProduct_mulVec, ← mulVec_transpose, transpose_orientedIncMatrix_mulVec_one,
-      zero_dotProduct]
-  · intro f hf
-    obtain ⟨q⟩ := hG.nonempty
-    have hd (v : V) : Pi.single v 1 - Pi.single q 1 ∈
-        range (G.orientedIncMatrix O ℤ).mulVecLin := by
-      have hv : (G.toSerreGraph.supportGraph O.carrier).Reachable v q := by
-        rw [O.supportGraph_toSerreGraph]
-        exact hG.preconnected v q
-      obtain ⟨c, hc⟩ := TauCeti.SerreGraph.single_sub_single_mem_range_incidenceBoundary
-        (R := ℤ) hv
-      have he := congrArg (Finsupp.linearEquivFunOnFinite ℤ ℤ V) hc
-      simp only [map_sub, Finsupp.linearEquivFunOnFinite_single] at he
-      refine ⟨Finsupp.equivFunOnFinite c, ?_⟩
-      rw [Matrix.mulVecLin_apply, ← neg_neg (G.orientedIncMatrix O ℤ *ᵥ _),
-        ← incidenceBoundary_eq_neg_mulVec, Equiv.symm_apply_apply]
-      have he' : ⇑(G.toSerreGraph.incidenceBoundary O.carrier ℤ c) =
-          Pi.single q 1 - Pi.single v 1 := he
-      rw [he', neg_sub]
-    rw [mem_singleParityCheckCode] at hf
-    have hsum : ∑ v, f v • (Pi.single v 1 - Pi.single q 1) = f := by
-      simp_rw [smul_sub]
-      rw [Finset.sum_sub_distrib, ← Finset.sum_smul, hf, zero_smul, sub_zero]
-      simpa using (Pi.basisFun ℤ V).sum_repr f
-    rw [← hsum]
-    exact Submodule.sum_mem _ fun v _ ↦ Submodule.smul_mem _ _ (hd v)
-
 /-- The integral cut submodule in the standard edge lattice. -/
 noncomputable def cutSubmodule : Submodule ℤ (unitLattice O.carrier) :=
   (range (G.orientedIncMatrix O ℤ)ᵀ.mulVecLin).map
@@ -151,25 +118,8 @@ theorem orthogonal_cutSubmodule :
     rw [← (unitLatticeCarrierEquiv O.carrier).apply_symm_apply w, ← hv,
       G.integralForm_cut O, h, dotProduct_zero]
 
-omit [Fintype V] in
-private theorem range_dualMap_mulVecLin_orientedIncMatrix [Finite V] (hG : G.Connected) :
-    range (G.orientedIncMatrix O ℤ).mulVecLin.dualMap =
-      (ker (G.orientedIncMatrix O ℤ).mulVecLin).dualAnnihilator := by
-  let := Fintype.ofFinite V
-  apply range_dualMap_eq_dualAnnihilator_ker_of_subtype_range_surjective
-  rw [G.range_mulVecLin_orientedIncMatrix_eq_singleParityCheckCode O hG]
-  obtain ⟨q⟩ := hG.nonempty
-  let e := singleParityCheckCodeEquiv ℤ q
-  let p : (V → ℤ) →ₗ[ℤ] ({i : V // i ≠ q} → ℤ) := LinearMap.pi fun i ↦ LinearMap.proj i.val
-  intro f
-  refine ⟨(f.comp e.symm.toLinearMap).comp p, ?_⟩
-  ext z
-  have hp : p ((singleParityCheckCode ℤ V).subtype z) = e z :=
-    funext fun i ↦ (singleParityCheckCodeEquiv_apply ℤ q z i).symm
-  exact congrArg f ((congrArg e.symm hp).trans (e.symm_apply_apply z))
-
-/-- For a connected graph, the cuts are the integral orthogonal complement of the flows. -/
-theorem orthogonal_flowSubmodule (hG : G.Connected) :
+/-- The cuts are the integral orthogonal complement of the flows. -/
+theorem orthogonal_flowSubmodule :
     (unitLattice O.carrier).integralForm.orthogonal (G.flowSubmodule O) = G.cutSubmodule O := by
   let e := unitLatticeCarrierEquiv O.carrier
   let B := G.orientedIncMatrix O ℤ
@@ -181,36 +131,31 @@ theorem orthogonal_flowSubmodule (hG : G.Connected) :
       rw [Submodule.mem_dualAnnihilator]
       intro w hw
       have hw' : e w ∈ G.flowSubmodule O := by
-        rw [G.mem_flowSubmodule_iff O, show (unitLatticeCarrierEquiv O.carrier).symm (e w) = w
-          from e.symm_apply_apply w]
+        simp only [G.mem_flowSubmodule_iff O, e, LinearEquiv.symm_apply_apply]
         exact mem_ker.mp hw
       have h := hz (e w) hw'
       rw [← e.apply_symm_apply z, integralForm_unitLatticeCarrierEquiv] at h
       simpa [dotProductEquiv_apply_apply, dotProduct, mul_comm] using h
-    rw [← G.range_dualMap_mulVecLin_orientedIncMatrix O hG] at hd
+    rw [← G.range_dualMap_mulVecLin_orientedIncMatrix O ℤ] at hd
     obtain ⟨φ, hφ⟩ := hd
     obtain ⟨v, rfl⟩ := (dotProductEquiv ℤ V).surjective φ
-    refine ⟨v, (dotProductEquiv ℤ O.carrier).injective ?_⟩
-    apply LinearMap.ext
-    intro w
-    have h := LinearMap.congr_fun hφ w
-    simpa only [LinearMap.dualMap_apply, Matrix.mulVecLin_apply, dotProductEquiv_apply_apply,
-      dotProduct_comm (Bᵀ *ᵥ v) w, dotProduct_transpose_mulVec, B] using h
+    exact ⟨v, (dotProductEquiv ℤ O.carrier).injective
+      ((B.dotProductEquiv_transpose_mulVec v).trans hφ)⟩
   · rintro ⟨v, hv⟩ w hw
     rw [(unitLattice O.carrier).isSymm_integralForm.eq, ← e.apply_symm_apply z, ← hv,
       G.integralForm_cut O, (G.mem_flowSubmodule_iff O).mp hw, dotProduct_zero]
 
 variable [DecidableRel G.Adj]
 
-/-- The critical group is the integer edge lattice modulo the cut and flow submodules.
-The map to the critical group is induced by the oriented incidence matrix. -/
+/-- For a connected graph, the oriented incidence matrix induces an isomorphism from the
+integer edge lattice modulo the sum of the cut and flow submodules to the critical group. -/
 noncomputable def quotientCutSupFlowEquivCriticalGroup (hG : G.Connected) :
     (unitLattice O.carrier ⧸ (G.cutSubmodule O ⊔ G.flowSubmodule O)) ≃ₗ[ℤ] G.criticalGroup := by
   let B := (G.orientedIncMatrix O ℤ).mulVecLin
   let P := singleParityCheckCode ℤ V
   let L := range (G.lapMatrix ℤ).mulVecLin
   let e := unitLatticeCarrierEquiv O.carrier
-  have hr : range B = P := G.range_mulVecLin_orientedIncMatrix_eq_singleParityCheckCode O hG
+  have hr : range B = P := G.range_mulVecLin_orientedIncMatrix_eq_singleParityCheckCode O ℤ hG
   let f := (B.comp e.symm.toLinearMap).codRestrict P fun x ↦ hr ▸ mem_range_self B (e.symm x)
   have hf : Function.Surjective f := by
     intro x
@@ -228,11 +173,26 @@ noncomputable def quotientCutSupFlowEquivCriticalGroup (hG : G.Connected) :
       LinearMap.subtype_comp_codRestrict _ _ _
     rw [hf', cutSubmodule, ← Submodule.map_comp,
       LinearMap.comp_assoc, LinearEquiv.symm_comp, LinearMap.comp_id, ← LinearMap.range_comp, hcomp]
-  have hq : ker ((L.comap P.subtype).mkQ.comp f) = G.cutSubmodule O ⊔ G.flowSubmodule O := by
-    rw [ker_comp, Submodule.ker_mkQ, ← hmap, Submodule.comap_map_eq, hker]
-  exact (Submodule.Quotient.equiv _ _ (LinearEquiv.refl ℤ _) (by simp [hq])).trans
-    (((L.comap P.subtype).mkQ.comp f).quotKerEquivOfSurjective
-      ((L.comap P.subtype).mkQ_surjective.comp hf))
+  have hq : G.cutSubmodule O ⊔ G.flowSubmodule O = (L.comap P.subtype).comap f := by
+    rw [← hmap, Submodule.comap_map_eq, hker]
+  exact (Submodule.quotEquivOfEq _ _ hq).trans
+    (f.quotientComapEquivOfSupEqTop _ (by rw [LinearMap.range_eq_top.mpr hf, top_sup_eq]))
+
+/-- The cut–flow quotient equivalence sends an edge class to the class of its incidence
+boundary. -/
+@[simp] theorem quotientCutSupFlowEquivCriticalGroup_mk (hG : G.Connected)
+    (z : unitLattice O.carrier) :
+    G.quotientCutSupFlowEquivCriticalGroup O hG (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk
+        ⟨G.orientedIncMatrix O ℤ *ᵥ (unitLatticeCarrierEquiv O.carrier).symm z, by
+          rw [← G.range_mulVecLin_orientedIncMatrix_eq_singleParityCheckCode O ℤ hG]
+          exact mem_range_self _ _⟩ := by
+  simp only [quotientCutSupFlowEquivCriticalGroup, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, quotientComapEquivOfSupEqTop_mk]
+  apply congrArg Submodule.Quotient.mk
+  apply Subtype.ext
+  simp only [codRestrict_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Matrix.mulVecLin_apply]
 
 /-- For a connected graph, the critical group is isomorphic to the discriminant groups of both
 the cut lattice and the flow lattice. -/
@@ -249,7 +209,7 @@ theorem nonempty_criticalGroup_addEquiv_dual (hG : G.Connected) :
   let : (L.restrict F).IsNondegenerate := isNondegenerate_of_anisotropic (anisotropic_restrict ha F)
   have hC : Module.IsTorsionFree ℤ (L ⧸ C) :=
     Eq.mp (congrArg (fun S : Submodule ℤ L ↦ Module.IsTorsionFree ℤ (L ⧸ S))
-      (G.orthogonal_flowSubmodule O hG))
+      (G.orthogonal_flowSubmodule O))
       inferInstance
   have hF : Module.IsTorsionFree ℤ (L ⧸ F) :=
     Eq.mp (congrArg (fun S : Submodule ℤ L ↦ Module.IsTorsionFree ℤ (L ⧸ S))
@@ -258,7 +218,7 @@ theorem nonempty_criticalGroup_addEquiv_dual (hG : G.Connected) :
   have eC := (isUnimodular_unitLattice O.carrier).quotientSupOrthogonalEquivDiscriminantGroup C hC
   have eF := (isUnimodular_unitLattice O.carrier).quotientSupOrthogonalEquivDiscriminantGroup F hF
   rw [G.orthogonal_cutSubmodule O] at eC
-  rw [G.orthogonal_flowSubmodule O hG, sup_comm] at eF
+  rw [G.orthogonal_flowSubmodule O, sup_comm] at eF
   let e := (G.quotientCutSupFlowEquivCriticalGroup O hG).symm
   rw [cutLattice_def, flowLattice_def]
   exact ⟨⟨(e.trans eC).toAddEquiv⟩, ⟨(e.trans eF).toAddEquiv⟩⟩
