@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 public import TauCeti.MeasureTheory.Function.LpSection.StrongContinuity
+public import TauCeti.RepresentationTheory.Continuous.GraphSpace
 public import TauCeti.RepresentationTheory.Compact.GFiniteDensity
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.VectorBundle.IsometricAction
@@ -50,7 +51,9 @@ An operator `P : Γ(E) → Γ(E')` on smooth sections commutes with the actions 
 sections to moved sections. Since the actions preserve the `L²` pairing of smooth sections, a
 formal adjoint `P'` of such a `P`, for an invariant measure positive on open sets and invariant
 Hermitian metrics, commutes with the actions as well
-(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`).
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). So does an operator `N = P B` on smooth
+sections, for `B` an equivariant partially defined operator on `L²(E, μ)`
+(`TauCeti.IsometricBundleAction.apply_eq_of_exists_mem_graph`).
 
 ## Main definitions
 
@@ -75,6 +78,8 @@ Hermitian metrics, commutes with the actions as well
   operator on smooth sections is equivariant.
 * `TauCeti.IsometricBundleAction.id_add_comp_apply_eq_of_forall_integral_inner_eq`: if `P` is
   equivariant, so is `1 + P' P`.
+* `TauCeti.IsometricBundleAction.apply_eq_of_exists_mem_graph`: an operator `P B` on smooth
+  sections, with `P` and `B` equivariant, is equivariant.
 
 ## References
 
@@ -366,5 +371,35 @@ theorem id_add_comp_apply_eq_of_forall_integral_inner_eq (Φ : IsometricBundleAc
   simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
     ContMDiffSection.coe_add, Pi.add_apply, hv y,
     formalAdjoint_apply_eq Φ Ψ hμ hPP' hΦ hPG (hPG g u v hv) y, _root_.map_add]
+
+omit [FiniteDimensional ℝ EB] [IsManifold I ∞ M] [FiniteDimensional ℂ F]
+  [ContMDiffVectorBundle ∞ F E I] [ContinuousFiberNorm F' E'] in
+/-- **An operator that factors through equivariant operators is equivariant.** Let a group `G` act
+on a compact manifold, preserving the measure `μ`, which is positive on nonempty open sets, and on
+Hermitian bundles `E` and `E'` by fibrewise linear isometries `Φ` and `Ψ`, mapping smooth sections
+of `E` to smooth sections. Let `P : Γ(E) → Γ(E')` commute with the actions, and let `B` be an
+equivariant partially defined operator on `L²(E, μ)`. If `N = P B` on smooth sections, in the sense
+that `B` maps the class of every smooth section `u` to the class of a smooth section `w` with
+`N u = P w`, then `N` commutes with the actions. -/
+theorem apply_eq_of_exists_mem_graph (Φ : IsometricBundleAction ℂ F E G)
+    (Ψ : IsometricBundleAction ℂ F' E' G) (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    {P N : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮I; F, E⟯), ∃ v : Cₛ^∞⟮I; F, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮I; F, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    {B : LpSection ℂ F E 2 μ →ₗ.[ℂ] LpSection ℂ F E 2 μ}
+    (hB : B.IsEquivariant (Φ.lpSectionRepresentation hμ 2) (Φ.lpSectionRepresentation hμ 2))
+    (hN : ∀ u, ∃ w, (ContMDiffSection.toLp 2 μ u, ContMDiffSection.toLp 2 μ w) ∈ B.graph ∧
+      N u = P w) (g : G) {u v : Cₛ^∞⟮I; F, E⟯}
+    (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) : N v y = Ψ g y (N u (g⁻¹ • y)) := by
+  obtain ⟨w, hw, hNu⟩ := hN u
+  obtain ⟨w', hw', hNv⟩ := hN v
+  obtain ⟨z, hz⟩ := hΦ g w
+  -- `B` maps `v = g u` to `g w`, so `w' = g w`.
+  have hgw := LinearPMap.isEquivariant_iff.1 hB g _ _ hw
+  rw [Φ.lpSectionRepresentation_apply_toLp hμ huv, Φ.lpSectionRepresentation_apply_toLp hμ hz]
+    at hgw
+  rw [hNv, hNu, ContMDiffSection.toLp_injective 2 μ (B.mem_graph_snd_inj hw' hgw rfl)]
+  exact hPG g w z hz y
 
 end TauCeti.IsometricBundleAction

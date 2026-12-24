@@ -66,9 +66,6 @@ smooth sections, since `A^{-τ}` preserves them, and these are dense in `L²(E, 
 
 ## Main results
 
-* `TauCeti.IsometricBundleAction.apply_eq_of_exists_mem_graph`: an operator `P B` on smooth
-  sections, with `P` and `B` equivariant, is equivariant.
-
 In the namespace `TauCeti.IsSectionClassicalElliptic`:
 
 * `sectionChartSobolevEquivariantIndex_eq_equivariantIndex_of_posPow`: if `N = T A^τ` on
@@ -112,38 +109,6 @@ variable [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Me
   [IsFiniteMeasure μ]
   {P N : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {G : Type*} [Group G] [MulAction G M]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F] in
-/-- **An operator that factors through equivariant operators is equivariant.** Let a group `G` act
-on a compact manifold, preserving the measure `μ`, which is positive on nonempty open sets, and on
-Hermitian bundles `E` and `F` by fibrewise linear isometries `Φ` and `Ψ`, mapping smooth sections of
-`E` to smooth sections. Let `P : Γ(E) → Γ(F)` commute with the actions, and let `B` be an
-equivariant partially defined operator on `L²(E, μ)`. If `N = P B` on smooth sections, in the sense
-that `B` maps the class of every smooth section `u` to the class of a smooth section `w` with
-`N u = P w`, then `N` commutes with the actions. -/
-theorem IsometricBundleAction.apply_eq_of_exists_mem_graph [μ.IsOpenPosMeasure]
-    (Φ : IsometricBundleAction ℂ V E G) (Ψ : IsometricBundleAction ℂ W F G)
-    (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ)
-    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
-    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
-    {B : LpSection ℂ V E 2 μ →ₗ.[ℂ] LpSection ℂ V E 2 μ}
-    (hB : B.IsEquivariant (Φ.lpSectionRepresentation hμG 2) (Φ.lpSectionRepresentation hμG 2))
-    (hN : ∀ u, ∃ w, (ContMDiffSection.toLp 2 μ u, ContMDiffSection.toLp 2 μ w) ∈ B.graph ∧
-      N u = P w) (g : G) {u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) : N v y = Ψ g y (N u (g⁻¹ • y)) := by
-  obtain ⟨w, hw, hNu⟩ := hN u
-  obtain ⟨w', hw', hNv⟩ := hN v
-  obtain ⟨z, hz⟩ := hΦ g w
-  -- `B` maps `v = g u` to `g w`, so `w' = g w`.
-  have hgw := isEquivariant_iff.1 hB g _ _ hw
-  rw [Φ.lpSectionRepresentation_apply_toLp hμG huv, Φ.lpSectionRepresentation_apply_toLp hμG hz]
-    at hgw
-  rw [hNv, hNu, ContMDiffSection.toLp_injective 2 μ (B.mem_graph_snd_inj hw' hgw rfl)]
-  exact hPG g w z hz y
 
 variable {hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ}
   {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
