@@ -46,14 +46,14 @@ with rational expansions that are independent over `M₂dN` stay independent ove
 
 ## Main results
 
-* `TauCeti.ModularForm.linearIndependent_expand`: elements of `R₂N` independent over `M₂N` are
-  independent over `M₂dN`.
+* `TauCeti.ModularForm.linearIndependent_congruenceField_expand`: elements of `R₂N` independent over
+  `M₂N` are independent over `M₂dN`.
 * `TauCeti.ModularForm.linearDisjoint_boundedDenominatorField_congruenceField`: the linear
   disjointness of the two fields.
 * `TauCeti.ModularForm.map_expand_boundedDenominatorField_inf_congruenceField`:
   `R₂N ∩ M₂dN = M₂N`.
-* `TauCeti.ModularForm.relrank_congruenceField_sup`,
-  `TauCeti.ModularForm.relfinrank_congruenceField_sup`: `[R₂N M₂dN : M₂dN] = [R₂N : M₂N]`, as
+* `TauCeti.ModularForm.relrank_congruenceField_sup_boundedDenominatorField`,
+  `TauCeti.ModularForm.relfinrank_congruenceField_sup_boundedDenominatorField`: `[R₂N M₂dN : M₂dN] = [R₂N : M₂N]`, as
   cardinals and as natural numbers.
 
 ## References
@@ -186,10 +186,10 @@ private theorem exists_aeval_mul_eq_sum_mul {ι : Type*} {s : Finset ι} {f : ι
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   rw [hgc j hj, IntermediateField.smul_def, smul_eq_mul, mul_assoc]
 
-/-- The case of `TauCeti.ModularForm.linearIndependent_expand` in which the family consists of
-expansions of generators. -/
-private theorem linearIndependent_expand_laurentQExpansion (d : ℕ+) {ι : Type*} {f : ι → ℍ → ℂ}
-    (hf : ∀ i, IsBoundedDenominatorGenerator N (f i))
+/-- The case of `TauCeti.ModularForm.linearIndependent_congruenceField_expand` in which the family
+consists of expansions of generators. -/
+private theorem linearIndependent_congruenceField_expand_laurentQExpansion (d : ℕ+) {ι : Type*}
+    {f : ι → ℍ → ℂ} (hf : ∀ i, IsBoundedDenominatorGenerator N (f i))
     (hli : LinearIndependent (congruenceField N)
       fun i ↦ TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) (f i)) :
     LinearIndependent (congruenceField (d * N)) fun i ↦
@@ -230,7 +230,7 @@ private theorem linearIndependent_expand_laurentQExpansion (d : ℕ+) {ι : Type
 /-- **`R₂N` and `M₂dN` are linearly disjoint over `M₂N`**, in terms of linear independence: elements
 of `R₂N` that are linearly independent over `M₂N` stay linearly independent over `M₂dN` after the
 substitution `t ↦ t ^ d`, for every `d ≥ 1`. -/
-theorem linearIndependent_expand (d : ℕ+) {ι : Type*} {r : ι → LaurentSeries ℂ}
+theorem linearIndependent_congruenceField_expand (d : ℕ+) {ι : Type*} {r : ι → LaurentSeries ℂ}
     (hr : ∀ i, r i ∈ boundedDenominatorSpan N) (hli : LinearIndependent (congruenceField N) r) :
     LinearIndependent (congruenceField (d * N)) fun i ↦ LaurentSeries.expand ℂ d (r i) := by
   -- multiply every `r i` with a nonzero polynomial in `λ` to make it the expansion of a generator
@@ -242,7 +242,7 @@ theorem linearIndependent_expand (d : ℕ+) {ι : Type*} {r : ι → LaurentSeri
     obtain ⟨w, hw⟩ := exists_units_eq_aeval N hq
     exact ⟨w, f, hf, by rw [hfr, Units.smul_def, IntermediateField.smul_def, smul_eq_mul, hw]⟩
   choose w f hf hfr using hgen
-  have h := linearIndependent_expand_laurentQExpansion d hf (by
+  have h := linearIndependent_congruenceField_expand_laurentQExpansion d hf (by
     simpa only [hfr, Pi.smul_def'] using hli.units_smul w)
   let e : congruenceField N →+* congruenceField (d * N) :=
     ((LaurentSeries.expand ℂ d).toRingHom.comp (algebraMap (congruenceField N) _)).codRestrict
@@ -251,9 +251,8 @@ theorem linearIndependent_expand (d : ℕ+) {ι : Type*} {r : ι → LaurentSeri
     RingHom.codRestrict_apply _ _ _ x
   refine (LinearIndependent.units_smul_iff _ fun i ↦ Units.map (e : _ →* _) (w i)).mp ?_
   convert h using 2 with i
-  rw [hfr, Pi.smul_apply', Units.smul_def, Units.smul_def, IntermediateField.smul_def,
-    IntermediateField.smul_def, smul_eq_mul, smul_eq_mul, map_mul, Units.coe_map,
-    MonoidHom.coe_ofClass, he]
+  simp only [hfr, Pi.smul_apply', Units.smul_def, IntermediateField.smul_def, smul_eq_mul, map_mul,
+    Units.coe_map, MonoidHom.coe_ofClass, he]
 
 /-- **`R₂N` and `M₂dN` are linearly disjoint over `M₂N`**, for every `d ≥ 1`: inside the Laurent
 series in `exp (2 π i τ / (2 d N))`, where `M₂N` and `R₂N` are embedded by `t ↦ t ^ d`. -/
@@ -280,7 +279,7 @@ theorem linearDisjoint_boundedDenominatorField_congruenceField (N d : ℕ+) :
           smul_eq_mul] using congrArg (LaurentSeries.expand ℂ d) hc) i hi
     exact Subtype.ext (LaurentSeries.expand_injective d
       ((congrArg Subtype.val h).trans (map_zero (LaurentSeries.expand ℂ d)).symm))
-  have h := linearIndependent_expand d (fun i ↦ mem_boundedDenominatorField.mp
+  have h := linearIndependent_congruenceField_expand d (fun i ↦ mem_boundedDenominatorField.mp
     ((IntermediateField.mem_toSubfield _ _).mp (hr i))) hli
   exact .of_basis_left b (hbr ▸ h.map_of_injective_injectiveₛ
     (fun c : Subfield.extendScalars (map_expand_congruenceField_le N d) ↦
@@ -306,7 +305,7 @@ theorem map_expand_boundedDenominatorField_inf_congruenceField (N d : ℕ+) :
 
 /-- **Base change from `M₂N` to `M₂dN` preserves the degree of `R₂N`**: `[R₂N M₂dN : M₂dN]` equals
 `[R₂N : M₂N]`, as cardinals, for every `d ≥ 1`. -/
-theorem relrank_congruenceField_sup (N d : ℕ+) :
+theorem relrank_congruenceField_sup_boundedDenominatorField (N d : ℕ+) :
     Subfield.relrank (congruenceField (d * N)).toSubfield
         ((congruenceField (d * N)).toSubfield ⊔
           (boundedDenominatorField N).toSubfield.map (LaurentSeries.expand ℂ d).toRingHom) =
@@ -344,13 +343,13 @@ theorem relrank_congruenceField_sup (N d : ℕ+) :
 
 /-- **Base change from `M₂N` to `M₂dN` preserves the degree of `R₂N`**, as natural numbers: both
 sides are `0` if `R₂N` is not finite over `M₂N`. -/
-theorem relfinrank_congruenceField_sup (N d : ℕ+) :
+theorem relfinrank_congruenceField_sup_boundedDenominatorField (N d : ℕ+) :
     Subfield.relfinrank (congruenceField (d * N)).toSubfield
         ((congruenceField (d * N)).toSubfield ⊔
           (boundedDenominatorField N).toSubfield.map (LaurentSeries.expand ℂ d).toRingHom) =
       Subfield.relfinrank (congruenceField N).toSubfield
         (boundedDenominatorField N).toSubfield := by
   rw [Subfield.relfinrank_eq_toNat_relrank, Subfield.relfinrank_eq_toNat_relrank,
-    relrank_congruenceField_sup]
+    relrank_congruenceField_sup_boundedDenominatorField]
 
 end TauCeti.ModularForm
