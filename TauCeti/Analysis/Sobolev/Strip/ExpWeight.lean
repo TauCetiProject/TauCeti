@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Strip.Jet
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -124,25 +125,45 @@ theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
     linarith [mul_nonneg hC (exp_pos (-(κ * (R - s)))).le]
 
 /-- A continuous function on the plane that is at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]` for
-`|s| ≥ R` is at most `C' e^{-κ |s|}` on the whole strip, for some `C'`. -/
+`|s| ≥ R` is at most `C' e^{-κ |s|}` on the whole strip, for some `C'`. This is
+`Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot` and its `atTop` analogue, with
+rate zero, applied to the supremum of `f (s, ·) e^{κ |s|}` over `[0, 1]`. -/
 theorem exists_forall_le_mul_exp_of_le_abs {f : ℝ × ℝ → ℝ} (hf : Continuous f) {κ C R : ℝ}
     (h : ∀ s, R ≤ |s| → ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C * exp (-(κ * |s|))) :
     ∃ C', ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C' * exp (-(κ * |s|)) := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc.prod isCompact_Icc : IsCompact (Icc (-R) R ×ˢ Icc (0 : ℝ) 1))
-    |>.exists_bound_of_continuousOn hf.continuousOn
-  refine ⟨max C (|M| * exp (|κ| * R)), fun s t ht ↦ ?_⟩
-  rcases le_total R |s| with hs | hs
-  · exact (h s hs t ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
-  · have hκ : κ * |s| ≤ |κ| * R :=
-      mul_le_mul (le_abs_self κ) hs (abs_nonneg s) (abs_nonneg κ)
-    calc f (s, t) ≤ |M| := (le_abs_self _).trans
-          ((hM _ ⟨abs_le.1 hs, ht⟩).trans (le_abs_self M))
-      _ ≤ |M| * (exp (|κ| * R) * exp (-(κ * |s|))) := by
-          rw [← exp_add]
-          exact le_mul_of_one_le_right (abs_nonneg _) (one_le_exp (by linarith))
-      _ ≤ _ := by
-          rw [← mul_assoc]
-          exact mul_le_mul_of_nonneg_right (le_max_right _ _) (exp_pos _).le
+  -- The supremum `g s` of `F (s, ·) = f (s, ·) e^{κ |s|}` over `[0, 1]` is continuous, bounds
+  -- `F (s, t)`, and is at most `C` for `|s| ≥ R`.
+  set F : ℝ × ℝ → ℝ := fun z ↦ f z * exp (κ * |z.1|)
+  have hF : Continuous F := by fun_prop
+  set g : ℝ → ℝ := fun s ↦ sSup ((fun t ↦ F (s, t)) '' Icc 0 1)
+  have hg : Continuous g := isCompact_Icc.continuous_sSup (f := fun s t ↦ F (s, t)) hF
+  have hFg (s : ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : F (s, t) ≤ g s :=
+    le_csSup (isCompact_Icc.bddAbove_image (hF.comp (.prodMk_right s)).continuousOn) ⟨t, ht, rfl⟩
+  have hgC {s : ℝ} (hs : R ≤ |s|) : g s ≤ C := by
+    refine csSup_le ((nonempty_Icc.2 zero_le_one).image _) ?_
+    rintro _ ⟨t, ht, rfl⟩
+    calc F (s, t) ≤ C * exp (-(κ * |s|)) * exp (κ * |s|) :=
+          mul_le_mul_of_nonneg_right (h s hs t ht) (exp_pos _).le
+      _ = C := by rw [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
+  have hbot : ∀ᶠ s in atBot, g s ≤ C * exp (0 * s) := by
+    filter_upwards [eventually_le_atBot (-|R|)] with s hs
+    rw [zero_mul, exp_zero, mul_one]
+    exact hgC ((le_abs_self R).trans ((le_neg.1 hs).trans (neg_le_abs s)))
+  have htop : ∀ᶠ s in atTop, g s ≤ C * exp (-(0 * s)) := by
+    filter_upwards [eventually_ge_atTop |R|] with s hs
+    rw [zero_mul, neg_zero, exp_zero, mul_one]
+    exact hgC ((le_abs_self R).trans (hs.trans (le_abs_self s)))
+  obtain ⟨C₀, h₀⟩ := hg.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot le_rfl hbot 0
+  obtain ⟨C₁, h₁⟩ := hg.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop le_rfl htop 0
+  have hgle (s : ℝ) : g s ≤ max C₀ C₁ := by
+    rcases le_total s 0 with hs | hs
+    · exact ((h₀ s hs).trans_eq (by simp)).trans (le_max_left C₀ C₁)
+    · exact ((h₁ s hs).trans_eq (by simp)).trans (le_max_right C₀ C₁)
+  refine ⟨max C₀ C₁, fun s t ht ↦ ?_⟩
+  calc f (s, t) = F (s, t) * exp (-(κ * |s|)) := by
+        rw [mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one]
+    _ ≤ max C₀ C₁ * exp (-(κ * |s|)) :=
+        mul_le_mul_of_nonneg_right ((hFg s ht).trans (hgle s)) (exp_pos _).le
 
 /-- **The weight bound on the windows.** If `J ≤ ε` and `|a| ≤ T` or `|b| ≤ T`, then `J` is at
 most `(ε e^{κ T / 2} + K e^{-κ T / 2}) (e^{-κ |a| / 2} + e^{-κ |b| / 2})` for `κ, ε, K ≥ 0`. -/

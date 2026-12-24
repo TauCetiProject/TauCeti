@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Symplectic.Floer.EndLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Sobolev.Strip.ExpWeight
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
-import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Neck
-import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
+import TauCeti.Analysis.Sobolev.Cylinder.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
 
 /-!
 # Exponential decay of connecting trajectories
@@ -20,10 +20,12 @@ import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 A connecting trajectory `u` of the Floer equation in a compact set converges exponentially, together
 with its derivative, to its ends `x₀` and `x₁` when these one-periodic orbits are nondegenerate
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp`).
-This is the exponential estimate for long necks of small energy
-(`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`)
-on windows centred at `s` whose length grows with `|s|`: near an end the loops of `u` are close to
-the orbit, and the energy of a window is a difference of actions, which is small.
+Throughout, the suspended Hamiltonian vector field is assumed globally Lipschitz, so that the
+time-one flow, whose fixed points the ends are, is defined. The decay is the uniform estimate for
+Floer cylinders with thin necks and ends
+(`TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck`)
+applied to `u` alone, with an empty neck: near an end the loops of `u` are close to the orbit, and
+the energy of a window is a difference of actions, which is small.
 
 The file records the consequences that put a connecting trajectory in the scope of the Sobolev
 theory of the linearized operator:
@@ -63,108 +65,34 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V} {u v : ℝ × ℝ → V}
 
-/-- **Exponential decay on windows.** If a connecting trajectory `u` is `δ`-close to a nondegenerate
-one-periodic orbit `x` on the window `[a, b] × ℝ`, and the action increases by at most `δ` along the
-window, then `u` and its derivative are exponentially close to those of the stationary cylinder at
-`x` in the distance to the ends of the window. -/
-private theorem exists_pos_forall_window_le_exp (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hper : Periodic x 1)
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0)) :
-    ∃ δ > 0, ∃ ρ > 0, ∃ κ > 0, ∃ C, ∀ a b, a ≤ b →
-      (∀ s ∈ Icc a b, ∀ t, ‖u (s, t) - x t‖ ≤ δ) →
-      ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) ≤ δ →
-      ∀ s ∈ Icc (a + ρ) (b - ρ), ∀ t ∈ Icc (0 : ℝ) 1,
-        ‖u (s, t) - x t‖ + ‖fderiv ℝ u (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-          C * Real.exp (-(κ * min (s - a) (b - s))) := by
-  have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
-  obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, hC⟩ :=
-    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper isOpen_univ
-      hJ.contDiffOn hJper hK (subset_univ _) hJt hx (by simpa using hper 0)
-      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx hnd)
-  refine ⟨δ, hδ, ρ, hρ, κ, hκ, C, fun a b hab hclose hact ↦ ?_⟩
-  -- The energy of the window is the difference of the actions of its two sides.
-  have henergy := ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub
-    (hH.of_le (by norm_num)) isOpen_univ (h.contDiff_nat 2).contDiffOn hab (subset_univ _)
-    (fun s _ ↦ by simpa using h.periodic s 0)
-  exact hC isOpen_univ (h.contDiff_nat 3).contDiffOn (subset_univ _)
-    (fun s _ ↦ h.periodic s) (fun _ _ _ ↦ h.mem _) (fun z _ ↦ h.isComplexLinearMap z)
-    (fun z hz ↦ hclose z.1 hz.1 z.2) (henergy.trans_le hact)
-
-/-- A connecting trajectory converges exponentially to its negative end. -/
-private theorem exists_pos_forall_le_exp_atBot (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0)) :
-    ∃ κ > 0, ∃ C R, ∀ s ≤ -R, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖u (s, t) - x₀ t‖ + ‖fderiv ℝ u (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x₀ t))‖ ≤
-          C * Real.exp (-(κ * |s|)) := by
-  obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, hC⟩ :=
-    h.exists_pos_forall_window_le_exp hH hHper hJ hJper hK hJt hL hx₀ h.left_periodic hnd₀
-  obtain ⟨T, hT⟩ := eventually_atBot.1
-    ((Metric.tendstoUniformly_iff.1 h.tendstoUniformly_atBot δ hδ).and
-      ((h.tendsto_hamiltonianAction_atBot (hH.of_le (by norm_num)) hHper hJ hK hJt hx₀).eventually
-        (Metric.ball_mem_nhds _ (half_pos hδ))))
-  refine ⟨κ, hκ, C * Real.exp (κ * |T|), |T| + ρ, fun s hs t ht ↦ ?_⟩
-  have hT0 := neg_abs_le T
-  -- The window `[2s + |T|, -|T|]` is symmetric about `s`.
-  have ha := abs_lt.1 (Real.dist_eq _ _ ▸ Metric.mem_ball.1 (hT (2 * s + |T|) (by linarith)).2)
-  have hb := abs_lt.1 (Real.dist_eq _ _ ▸ Metric.mem_ball.1 (hT (-|T|) hT0).2)
-  refine (hC (2 * s + |T|) (-|T|) (by linarith) (fun s' hs' t ↦ ?_)
-    (by linarith [ha.1, hb.2]) s ⟨by linarith, by linarith⟩ t ht).trans_eq ?_
-  · rw [← dist_eq_norm']
-    exact ((hT s' (hs'.2.trans hT0)).1 t).le
-  · rw [abs_of_nonpos (show s ≤ 0 by linarith [abs_nonneg T]), mul_assoc, ← Real.exp_add,
-      show s - (2 * s + |T|) = -|T| - s by ring, min_self]
-    congr 2
-    ring
-
-/-- A connecting trajectory converges exponentially to its positive end. -/
-private theorem exists_pos_forall_le_exp_atTop (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
-    ∃ κ > 0, ∃ C R, ∀ s ≥ R, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖u (s, t) - x₁ t‖ + ‖fderiv ℝ u (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x₁ t))‖ ≤
-          C * Real.exp (-(κ * |s|)) := by
-  obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, hC⟩ :=
-    h.exists_pos_forall_window_le_exp hH hHper hJ hJper hK hJt hL hx₁ h.right_periodic hnd₁
-  obtain ⟨T, hT⟩ := eventually_atTop.1
-    ((Metric.tendstoUniformly_iff.1 h.tendstoUniformly_atTop δ hδ).and
-      ((h.tendsto_hamiltonianAction_atTop (hH.of_le (by norm_num)) hHper hJ hK hJt hx₁).eventually
-        (Metric.ball_mem_nhds _ (half_pos hδ))))
-  refine ⟨κ, hκ, C * Real.exp (κ * |T|), |T| + ρ, fun s hs t ht ↦ ?_⟩
-  have hT0 := le_abs_self T
-  -- The window `[|T|, 2s - |T|]` is symmetric about `s`.
-  have ha := abs_lt.1 (Real.dist_eq _ _ ▸ Metric.mem_ball.1 (hT |T| hT0).2)
-  have hb := abs_lt.1 (Real.dist_eq _ _ ▸ Metric.mem_ball.1 (hT (2 * s - |T|) (by linarith)).2)
-  refine (hC |T| (2 * s - |T|) (by linarith) (fun s' hs' t ↦ ?_)
-    (by linarith [ha.1, hb.2]) s ⟨by linarith, by linarith⟩ t ht).trans_eq ?_
-  · rw [← dist_eq_norm']
-    exact ((hT s' (hT0.trans hs'.1)).1 t).le
-  · rw [abs_of_nonneg (show 0 ≤ s by linarith [abs_nonneg T]), mul_assoc, ← Real.exp_add,
-      show 2 * s - |T| - s = s - |T| by ring, min_self]
-    congr 2
-    ring
+/-- On a window `[a, b] ⊆ S` of heights `s` at which the loops of a connecting trajectory are
+`δ`-close to a loop `x` and have action within `δ / 2` of `c`, the trajectory is `δ`-close to `x`
+and has energy at most `δ`: the energy of the window is the difference of the actions of its two
+sides, and it vanishes when the window is empty. -/
+private theorem forall_norm_sub_le_and_integral_floerEnergyDensity_le
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hH : ContDiff ℝ 1 (uncurry H)) {x : ℝ → V}
+    {c δ : ℝ} (hδ : 0 ≤ δ) {S : Set ℝ}
+    (hS : ∀ s ∈ S, (∀ t, dist (x t) (u (s, t)) < δ) ∧
+      dist (ω.hamiltonianAction H (fun t ↦ u (s, t))) c ≤ δ / 2)
+    {a b : ℝ} (hab : Icc a b ⊆ S) :
+    (∀ z ∈ Icc a b ×ˢ Icc 0 1, ‖u z - x z.2‖ ≤ δ) ∧
+      ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) u z ≤ δ := by
+  refine ⟨fun z hz ↦ by simpa [dist_eq_norm'] using ((hS z.1 (hab hz.1)).1 z.2).le, ?_⟩
+  rcases le_or_gt a b with hab' | hab'
+  · rw [ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub hH isOpen_univ
+      (h.contDiff_nat 2).contDiffOn hab' (subset_univ _) (fun s _ ↦ by simpa using h.periodic s 0)]
+    have ha := Real.dist_eq _ _ ▸ (hS a (hab (left_mem_Icc.2 hab'))).2
+    have hb := Real.dist_eq _ _ ▸ (hS b (hab (right_mem_Icc.2 hab'))).2
+    linarith [abs_le.1 ha, abs_le.1 hb]
+  · rw [Icc_eq_empty hab'.not_ge, empty_prod, Measure.restrict_empty, integral_zero_measure]
+    exact hδ
 
 /-- **Connecting trajectories converge exponentially at both ends.** Let `u` be a connecting
-trajectory in the compact set `K` between the nondegenerate one-periodic orbits `x₀` and `x₁`. There
-are `κ > 0`, `C` and `R` such that, for `t ∈ [0, 1]`, the sum of the distances of `u(s, t)` and
-`du(s, t)` to the value and the derivative of the stationary cylinder at `x₀` is at most
-`C e^{-κ |s|}` for `s ≤ -R`, and likewise at `x₁` for `s ≥ R`. -/
+trajectory in the compact set `K` between the nondegenerate one-periodic orbits `x₀` and `x₁`, for
+a Hamiltonian whose suspended vector field is globally Lipschitz. There are `κ > 0`, `C` and `R`
+such that, for `t ∈ [0, 1]`, the sum of the distances of `u(s, t)` and `du(s, t)` to the value and
+the derivative of the stationary cylinder at `x₀` is at most `C e^{-κ |s|}` for `s ≤ -R`, and
+likewise at `x₁` for `s ≥ R`. -/
 theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -182,21 +110,48 @@ theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
       (R ≤ s → ‖u (s, t) - x₁ t‖ + ‖fderiv ℝ u (s, t) -
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x₁ t))‖ ≤
           C * Real.exp (-(κ * |s|))) := by
-  obtain ⟨κ₀, hκ₀, C₀, R₀, h₀⟩ :=
-    h.exists_pos_forall_le_exp_atBot hH hHper hJ hJper hK hJt hL hx₀ hnd₀
-  obtain ⟨κ₁, hκ₁, C₁, R₁, h₁⟩ :=
-    h.exists_pos_forall_le_exp_atTop hH hHper hJ hJper hK hJt hL hx₁ hnd₁
-  refine ⟨min κ₀ κ₁, lt_min hκ₀ hκ₁, max |C₀| |C₁|, max R₀ R₁, fun s t ht ↦
-    ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩⟩
-  · exact (h₀ s (by linarith [le_max_left R₀ R₁]) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-      ((le_abs_self _).trans (le_max_left _ _)) ((abs_nonneg _).trans (le_max_left _ _))
-      (min_le_left _ _) (abs_nonneg s))
-  · exact (h₁ s ((le_max_right _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-      ((le_abs_self _).trans (le_max_right _ _)) ((abs_nonneg _).trans (le_max_right _ _))
-      (min_le_right _ _) (abs_nonneg s))
+  have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
+  have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
+  -- `u` is the constant family over `Unit`, broken at `x₀` with gluing parameter `0`: the neck
+  -- `[1, -1]` is empty, and the windows of the ends are thin by the convergence of the loops and
+  -- of their actions.
+  obtain ⟨C, κ, hκ, ρ, hρ, -, hm, hp⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck (l := pure ())
+      (w := fun _ ↦ u) (R := fun _ ↦ 0) hH hHper isOpen_univ hJ.contDiffOn hJper hK
+      (subset_univ _) hJt hx₀ (by simpa using h.left_periodic 0)
+      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx₀ hnd₀)
+      hx₀ (by simpa using h.left_periodic 0)
+      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx₀ hnd₀)
+      hx₁ (by simpa using h.right_periodic 0)
+      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hH2 hx₁ hnd₁)
+      (fun _ ↦ h.contDiff_nat 3) (fun _ s ↦ h.periodic s) (fun _ s t ↦ h.mem (s, t))
+      (fun _ z _ ↦ h.isComplexLinearMap z)
+      (fun δ hδ ↦ ⟨1, .of_forall fun _ ↦ forall_norm_sub_le_and_integral_floerEnergyDensity_le h
+        hH1 hδ.le (S := ∅) (c := 0) (fun _ hs ↦ hs.elim)
+        (fun s hs ↦ absurd (hs.1.trans hs.2) (by norm_num))⟩)
+      (fun δ hδ ↦ by
+        obtain ⟨T, hT⟩ := eventually_atBot.1
+          ((Metric.tendstoUniformly_iff.1 h.tendstoUniformly_atBot δ hδ).and
+            ((h.tendsto_hamiltonianAction_atBot hH2 hHper hJ hK hJt hx₀).eventually
+              (Metric.closedBall_mem_nhds _ (half_pos hδ))))
+        exact ⟨-T, .of_forall fun _ a ↦ forall_norm_sub_le_and_integral_floerEnergyDensity_le h
+          hH1 hδ.le (S := Iic T) hT fun s hs ↦ by simpa using hs.2⟩)
+      (fun δ hδ ↦ by
+        obtain ⟨T, hT⟩ := eventually_atTop.1
+          ((Metric.tendstoUniformly_iff.1 h.tendstoUniformly_atTop δ hδ).and
+            ((h.tendsto_hamiltonianAction_atTop hH2 hHper hJ hK hJt hx₁).eventually
+              (Metric.closedBall_mem_nhds _ (half_pos hδ))))
+        exact ⟨T, .of_forall fun _ b ↦ forall_norm_sub_le_and_integral_floerEnergyDensity_le h
+          hH1 hδ.le (S := Ici T) hT fun s hs ↦ by simpa using hs.1⟩)
+  refine ⟨κ, hκ, C, ρ, fun s t ht ↦ ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩⟩
+  · refine (eventually_pure.1 hm s (by simpa using hs) t ht).trans_eq ?_
+    rw [abs_of_nonpos (by linarith [hρ]), add_zero, mul_neg, neg_neg]
+  · refine (eventually_pure.1 hp s (by simpa using hs) t ht).trans_eq ?_
+    rw [abs_of_nonneg (by linarith [hρ]), sub_zero]
 
-/-- **The derivative `∂_s u` of a connecting trajectory decays exponentially**: it is at most
-`C e^{-κ |s|}` on the strip `ℝ × [0, 1]`, for some `κ > 0`. -/
+/-- **The derivative `∂_s u` of a connecting trajectory decays exponentially**: for a connecting
+trajectory between nondegenerate one-periodic orbits, it is at most `C e^{-κ |s|}` on the strip
+`ℝ × [0, 1]`, for some `κ > 0`. -/
 theorem exists_pos_norm_fderiv_apply_one_zero_le_exp
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -222,8 +177,8 @@ theorem exists_pos_norm_fderiv_apply_one_zero_le_exp
   · exact ((hle _ _).trans (le_add_of_nonneg_left (norm_nonneg _))).trans ((hdec s t ht).1 hs)
   · exact ((hle _ _).trans (le_add_of_nonneg_left (norm_nonneg _))).trans ((hdec s t ht).2 hs)
 
-/-- The infinitesimal translation `∂_s u` of a connecting trajectory lies in every `Lᵖ`, `p ≠ 0`,
-of the strip `ℝ × [0, 1]`. -/
+/-- The infinitesimal translation `∂_s u` of a connecting trajectory between nondegenerate
+one-periodic orbits lies in every `Lᵖ`, `p ≠ 0`, of the strip `ℝ × [0, 1]`. -/
 theorem memLp_fderiv_apply_one_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
@@ -243,8 +198,8 @@ theorem memLp_fderiv_apply_one_zero (h : ω.IsConnectingTrajectory H J K x₀ x�
   exact (hC z.1 z.2 hz.2).trans (le_abs_self _)
 
 /-- **The jet of the difference of two connecting trajectories with the same ends decays
-exponentially**: the value and both partial derivatives of `v - u` are at most `C e^{-κ |s|}` on the
-strip `ℝ × [0, 1]`, for some `κ > 0`. -/
+exponentially**: when the ends are nondegenerate one-periodic orbits, the value and both partial
+derivatives of `v - u` are at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]`, for some `κ > 0`. -/
 theorem exists_pos_norm_jet_sub_le_exp
     (hu : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hv : ω.IsConnectingTrajectory H J K x₀ x₁ v)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -291,12 +246,13 @@ almost everywhere on the strip `ℝ × [0, 1]`. -/
 theorem not_fderiv_apply_one_zero_ae_eq_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
     ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 :=
-  not_fderiv_apply_ae_eq_zero (h.contDiff_nat 1) (fun s t ↦ h.periodic s t)
+  CylinderSobolev.not_fderiv_apply_ae_eq_zero (h.contDiff_nat 1) (fun s t ↦ h.periodic s t)
     (h.exists_fderiv_apply_one_zero_ne_zero hns)
 
 /-- **The slice defect of a connecting trajectory tends uniformly to zero at both ends.** The slice
-defect `∂_t u - X_{H_t}(u)` measures the failure of the loop `u(s, ·)` to be an orbit; it tends to
-zero as `s → ±∞`, uniformly in `t ∈ [0, 1]`. -/
+defect `∂_t u - X_{H_t}(u)` measures the failure of the loop `u(s, ·)` to be an orbit; for a
+connecting trajectory between nondegenerate one-periodic orbits it tends to zero as `s → ±∞`,
+uniformly in `t ∈ [0, 1]`. -/
 theorem tendstoUniformlyOn_sliceDefect (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))

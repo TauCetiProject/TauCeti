@@ -19,7 +19,9 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Limit
 # Compactness of connecting trajectories that cannot break
 
 A sequence of nonstationary connecting trajectories `u_k` of the Floer equation between the same
-orbits `x₀` and `x₁`, in a compact set in which all one-periodic orbits are nondegenerate, has a
+orbits `x₀` and `x₁`, in a compact set in which all one-periodic orbits are nondegenerate, for a
+Hamiltonian whose suspended vector field is globally Lipschitz, so that the time-one flow is
+defined, has a
 subsequence that converges to a broken trajectory, a chain of nonstationary connecting trajectories
 `x₀ = y₀ → y₁ → ⋯ → y_{ℓ + 1} = x₁`
 (`TauCeti.SymplecticForm.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer`). This file
@@ -124,7 +126,8 @@ private theorem exists_eventually_norm_sub_le_ends
 
 /-- **Translates that converge locally uniformly to a trajectory with the same ends converge
 uniformly.** Let `w_n` be connecting trajectories from `x₀` to `x₁` in the compact set `K`, in which
-all one-periodic orbits are nondegenerate. If the `w_n` converge locally uniformly to a connecting
+all one-periodic orbits are nondegenerate, for a Hamiltonian whose suspended vector field is
+globally Lipschitz. If the `w_n` converge locally uniformly to a connecting
 trajectory `g` from `x₀` to `x₁`, then they converge uniformly on the plane. -/
 theorem tendstoUniformly_of_tendstoLocallyUniformly
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -184,7 +187,8 @@ private theorem eq_zero_of_forall_add_one_le {ℓ : ℕ} {m : Fin (ℓ + 2) → 
   exact Nat.lt_one_iff.1 (mod_cast hlt)
 
 /-- **Compactness of connecting trajectories that cannot break.** Let `H` and `J` be smooth and
-one-periodic in time, let all one-periodic orbits in the compact set `K` be nondegenerate, and let
+one-periodic in time, with the suspended Hamiltonian vector field of `H` globally Lipschitz, let all
+one-periodic orbits in the compact set `K` be nondegenerate, and let
 `μ` be a function of loops with `μ y₀ + 1 ≤ μ y₁` whenever there is a nonstationary connecting
 trajectory in `K` from the orbit `y₀` to the orbit `y₁`. If `μ x₁ < μ x₀ + 2`, then every sequence
 of nonstationary connecting trajectories in `K` from `x₀` to `x₁` has a subsequence whose
@@ -248,7 +252,8 @@ theorem exists_subseq_tendstoUniformly_comp_add
   subst hℓ
   have hg0 : ω.IsConnectingTrajectory H J K x₀ x₁ (g 0) := by
     have h0 := hlevel 0
-    rwa [Fin.castSucc_zero, hy₀, show (0 : Fin 1).succ = Fin.last 1 from rfl, hy₁] at h0
+    have hsucc : (0 : Fin 1).succ = Fin.last 1 := by rw [← Fin.last_zero, Fin.succ_last]
+    rwa [Fin.castSucc_zero, hy₀, hsucc, hy₁] at h0
   exact ⟨φ, hφ, τ 0, g 0, hg0, (hg 0).2.2, tendstoUniformly_of_tendstoLocallyUniformly hH3 hHper hJ2
     hJper hK hJt hL hnd hx₀ hx₁ (fun n ↦ (hu (φ n)).comp_add_right (τ 0 n)) hg0 (hconv 0)⟩
 

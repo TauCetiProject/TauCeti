@@ -18,7 +18,8 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 /-!
 # Finiteness of rigid connecting trajectories modulo translation
 
-Let `H` be a smooth one-periodic Hamiltonian and `J` a smooth one-periodic family of compatible
+Let `H` be a smooth one-periodic Hamiltonian whose suspended Hamiltonian vector field is globally
+Lipschitz, so that the time-one flow is defined, and `J` a smooth one-periodic family of compatible
 almost complex structures on a finite-dimensional complex inner product space, with the symplectic
 form `ω = Im ⟪·, ·⟫`. Let `K` be a compact set in which all one-periodic orbits of `H` are
 nondegenerate, and suppose that the data are regular: the linearized operator `D_v` is surjective
@@ -66,8 +67,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V}
 
 /-- **Finiteness of rigid connecting trajectories that cannot break.** Let `H` and `J` be smooth and
-one-periodic in time, with all one-periodic orbits in the compact set `K` nondegenerate, and let
-`x₀ ≠ x₁` be orbits such that the linearized operator of every connecting trajectory in `K` from
+one-periodic in time, with `J` compatible with `ω` on `K` and the suspended Hamiltonian vector field
+of `H` globally Lipschitz, with all one-periodic orbits in the compact set `K` nondegenerate, and
+let `x₀ ≠ x₁` be orbits such that the linearized operator of every connecting trajectory in `K` from
 `x₀` to `x₁` has one-dimensional kernel. Suppose that breaking is excluded by a function `μ` of
 loops which increases by at least one along every nonstationary connecting trajectory in `K`, and
 satisfies `μ x₁ < μ x₀ + 2`. Then there is a finite set of connecting trajectories in `K` from `x₀`
@@ -136,8 +138,10 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
   {K : Set F} {L : ℝ≥0} {x₀ x₁ : ℝ → F} {u : ℝ × ℝ → F}
 
-/-- **The index of a connecting trajectory.** The Fredholm index of the linearized operator of a
-connecting trajectory from `x₀` to `x₁` is the Conley–Zehnder index of `x₁` minus that of `x₀`. -/
+/-- **The index of a connecting trajectory.** Let `ω = Im ⟪·, ·⟫`, let `J` be compatible with `ω`
+on `K`, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. The Fredholm index of the
+linearized operator of a connecting trajectory in `K` from `x₀` to `x₁` is the Conley–Zehnder index
+of `x₁` minus that of `x₀`. -/
 theorem IsConnectingTrajectory.index_floerSobolevOperator_eq
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
@@ -167,9 +171,10 @@ theorem IsConnectingTrajectory.index_floerSobolevOperator_eq
     h.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ h.right_periodic hnd₁
     h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁
 
-/-- **The Conley–Zehnder index increases along regular trajectories.** If there is a nonstationary
-connecting trajectory from `x₀` to `x₁` whose linearized operator is surjective, then the
-Conley–Zehnder index of `x₁` exceeds that of `x₀` by at least one. -/
+/-- **The Conley–Zehnder index increases along regular trajectories.** Let `ω = Im ⟪·, ·⟫`, let
+`J` be compatible with `ω` on `K`, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. If there
+is a nonstationary connecting trajectory in `K` from `x₀` to `x₁` whose linearized operator is
+surjective, then the Conley–Zehnder index of `x₁` exceeds that of `x₀` by at least one. -/
 theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hns : ∃ s t, u (s, t) ≠ u (0, t)) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
@@ -212,7 +217,9 @@ theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
   linarith
 
 /-- **Finiteness of the connecting trajectories of index one, modulo translation.** Let `H` and `J`
-be smooth and one-periodic in time, with `J` compatible with `ω = Im ⟪·, ·⟫`, and let `K` be a
+be smooth and one-periodic in time, with `J` compatible with `ω = Im ⟪·, ·⟫` and the suspended
+Hamiltonian vector field of `H` globally Lipschitz, so that the time-one flow is defined, and let
+`K` be a
 compact set in which all one-periodic orbits are nondegenerate. Suppose that the linearized operator
 of every nonstationary connecting trajectory in `K` is surjective. If the Conley–Zehnder index of
 the orbit `x₁` is that of `x₀` plus one, then there is a finite set of connecting trajectories in
