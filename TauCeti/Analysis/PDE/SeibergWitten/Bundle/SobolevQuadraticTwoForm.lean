@@ -129,6 +129,13 @@ map `TauCeti.SpinCStructure.quadraticTwoFormSelfDual`
 def sobolevQuadraticTwoFormSelfDual (ψ : P.sobolevSpace r) : P'.sobolevSpace r :=
   (2⁻¹ : ℝ) • s.sobolevQuadraticTwoFormSelfDualPolarL P P' hr ψ ψ
 
+/-- The defining formula `q(ψ) = q'(ψ, ψ) / 2`. It is not a `simp` lemma, since
+`TauCeti.SpinCStructure.sobolevQuadraticTwoFormSelfDualPolarL_self` rewrites the other way. -/
+theorem sobolevQuadraticTwoFormSelfDual_def (ψ : P.sobolevSpace r) :
+    s.sobolevQuadraticTwoFormSelfDual P P' hr ψ =
+      (2⁻¹ : ℝ) • s.sobolevQuadraticTwoFormSelfDualPolarL P P' hr ψ ψ :=
+  (rfl)
+
 variable {s P}
 
 /-- If `ψ` and `φ` are given by locally integrable sections `u` and `v` of `W⁺`, then `q'(ψ, φ)` is

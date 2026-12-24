@@ -286,7 +286,10 @@ theorem TauCeti.SpinCStructure.contMDiff_quadraticTwoFormSelfDual (s : SpinCStru
   ContMDiff.quadraticTwoFormSelfDual (f := TotalSpace.proj) (ψ := TotalSpace.snd) contMDiff_id
 
 /-- The polarization of the self-dual quadratic map is the `C^n` section of the iterated Hom bundle
-`Hom (W⁺, Hom (W⁺, Λ⁺))` descended from the model polarization, for every `n`. -/
+`Hom (W⁺, Hom (W⁺, Λ⁺))` descended from the model polarization, for every `n`. It takes priority
+over `TauCeti.AssociatedBundle.bilinearSection_apply`, so that `simp` reaches the named
+polarization. -/
+@[simp high]
 theorem TauCeti.SpinCStructure.bilinearSection_quadraticTwoFormSelfDualPolarL_apply
     (s : SpinCStructure F E 4) (x : X) :
     AssociatedBundle.bilinearSection n IB s.P (quadraticTwoFormSelfDualPolarL o hQ b ρ hρ)
