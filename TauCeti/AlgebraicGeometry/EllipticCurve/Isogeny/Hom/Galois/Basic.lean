@@ -202,6 +202,9 @@ theorem degree_galoisConj (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ 
 @[simp]
 theorem galoisConj_map_algebraMap (g : Hom W₁.toAffine W₂.toAffine) (σ : K ≃ₐ[F] K) :
     (g.map (algebraMap F K)).galoisConj W₁ W₂ σ = g.map (algebraMap F K) := by
+  -- `g.map (algebraMap F K)` is typed over `Wᵢ.map (algebraMap F K)`, which is `Wᵢ⁄K` only by
+  -- unfolding `WeierstrassCurve.baseChange`; `rw` does not see through this, so the lemmas on
+  -- `galoisConj` are applied by `exact`
   rcases eq_zero_or_exists_ofIsogeny g with rfl | ⟨ψ, rfl⟩
   · rw [zero_map]
     exact galoisConj_zero W₁ W₂ σ
