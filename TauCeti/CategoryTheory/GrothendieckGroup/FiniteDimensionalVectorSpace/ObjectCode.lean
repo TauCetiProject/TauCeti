@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
 public import TauCeti.CategoryTheory.GrothendieckGroup.ObjectCodeMonoid
-import Mathlib.GroupTheory.FreeGroup.GeneratorEquiv
+import TauCeti.GroupTheory.FreeGroup.GeneratorEquiv
 
 /-!
 # Isomorphism classes of finite-dimensional vector spaces
@@ -121,8 +121,7 @@ noncomputable def freeFinrankBasis :
 theorem freeFinrankBasis_finrank (X : FGModuleCat.{v} k) :
     freeFinrankBasis k (Module.finrank k X) = freeOf X := by
   rw [freeFinrankBasis, Module.Basis.reindex_apply, AddEquiv.coe_toEquiv_symm,
-    objectCodeFinrankEquiv_symm_finrank, freeOf_def, Module.Basis.apply_eq_iff]
-  simp [FreeAddCommGroup.basis]
+    objectCodeFinrankEquiv_symm_finrank, freeOf_def, FreeAddCommGroup.basis_apply]
 
 /-- The class of `X` has a single nonzero coordinate, equal to `1`, at the dimension of `X`. -/
 @[simp]
