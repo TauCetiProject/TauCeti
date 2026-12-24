@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 
@@ -646,10 +647,9 @@ theorem one_sub_mem_slitPlane_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : 1 - 
 `{z : ℂ | 1 - z ∈ slitPlane}`. -/
 theorem one_sub_div_sub_one_mem_slitPlane {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     1 - z / (z - 1) ∈ slitPlane := by
-  have hne : z - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp (slitPlane_ne_zero hz)).symm
-  rw [one_sub_div hne, sub_sub_cancel_left, neg_div, ← div_neg, neg_sub, one_div,
-    inv_mem_slitPlane_iff]
-  exact hz
+  have hinv := inv_mem_slitPlane_iff.mpr hz
+  rw [← TauCeti.one_add_div_one_sub (slitPlane_ne_zero hz)] at hinv
+  simpa only [← sub_neg_eq_add, ← div_neg, neg_sub] using hinv
 
 /-- If `‖x‖ + ‖y‖ < 1`, then `x / (1 - y)` lies in the open unit disc. -/
 theorem norm_div_one_sub_lt_one {x y : ℂ} (hxy : ‖x‖ + ‖y‖ < 1) :
