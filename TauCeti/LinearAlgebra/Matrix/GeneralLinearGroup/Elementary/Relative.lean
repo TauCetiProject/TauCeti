@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # Relative elementary subgroups of `GL n R`
@@ -322,9 +323,7 @@ elementary. -/
 theorem fromBlocksGL_mem_relativeElementarySubgroupGL {u : GL m R} {v : GL k R}
     (hu : u ∈ relativeElementarySubgroupGL m I) (hv : v ∈ relativeElementarySubgroupGL k I) :
     fromBlocksGL (u, v) ∈ relativeElementarySubgroupGL (m ⊕ k) I := by
-  have h : fromBlocksGL (u, v) = fromBlocksGL (u, 1) * fromBlocksGL (1, v) := by
-    simp [← map_mul]
-  rw [h]
+  rw [← fromBlocksGL.apply_mk_one_mul_apply_one_mk u v]
   exact mul_mem (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL ⟨u, hu, rfl⟩)
     (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL_inr ⟨v, hv, rfl⟩)
 

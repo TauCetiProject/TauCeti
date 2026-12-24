@@ -14,9 +14,10 @@ public import Mathlib.Order.DirectedInverseSystem
 
 Let `(Aᵢ, tᵢⱼ)` be a directed system of types over a directed preorder `ι`, and let `φᵢ : Aᵢ → L`
 be compatible maps (`φⱼ ∘ tᵢⱼ = φᵢ`). The colimit conditions are stated as hypotheses rather than
-for a particular construction, and only the underlying functions are used, so the results apply
-to Mathlib's `Ring.DirectLimit` with its canonical maps as well as to any other cocone of rings,
-modules or sets with these properties.
+for a particular construction. The results on lifting and comparing elements use only the
+underlying functions, so they apply to Mathlib's `Ring.DirectLimit` with its canonical maps as well
+as to any other cocone of rings, modules or sets with these properties. The results on subgroups at
+the end need groups and homomorphisms.
 
 If every element of `L` comes from some stage, then finitely many elements of `L` come from a
 common stage (`TauCeti.DirectLimit.exists_lift`), and finitely many images of elements of

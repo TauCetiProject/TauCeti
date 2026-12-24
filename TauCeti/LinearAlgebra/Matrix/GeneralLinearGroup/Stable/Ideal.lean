@@ -65,14 +65,14 @@ it is an isomorphism, and `K₁(R, 0)` is trivial.
   homomorphisms which agree modulo `J` agree on `E_∞` modulo `E_∞(·, J)`.
 * `TauCeti.StableGeneralLinearGroup.relativeElementarySubgroup_eq_map_normalClosure`: `E_∞(R, I)`
   is also the normal closure in `E_∞(R)`.
-* `StableGeneralLinearGroup.commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup`:
-  the relative Whitehead lemma `⁅GL_∞(R, I), GL_∞(R)⁆ = E_∞(R, I)`.
+* `TauCeti.StableGeneralLinearGroup.commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup`
+  (the relative Whitehead lemma): `⁅GL_∞(R, I), GL_∞(R)⁆ = E_∞(R, I)`.
 * `TauCeti.StableGeneralLinearGroup.relativeElementarySubgroup_eq_iSup`,
   `TauCeti.StableGeneralLinearGroup.mem_relativeElementarySubgroup_iff`: `E_∞(R, I)` is the union
   of the images of the finite relative elementary subgroups `Eₙ(R, I)`, and
   `TauCeti.StableGeneralLinearGroup.of_mem_relativeElementarySubgroup_iff`: a finite matrix lies in
   it exactly when some stabilization is relative elementary.
-* `StableGeneralLinearGroup.commutator_elementarySubgroup_relativeElementarySubgroup`:
+* `TauCeti.StableGeneralLinearGroup.commutator_elementarySubgroup_relativeElementarySubgroup`:
   `⁅E_∞(R), E_∞(R, I)⁆ = E_∞(R, I)`.
 * `TauCeti.idealAlgebraicK1.mk_mul_mul_inv`, `TauCeti.idealAlgebraicK1.mk_reindexGL`,
   `TauCeti.idealAlgebraicK1.mk_blockSumGL`: conjugation and relabelling fix the classes of
