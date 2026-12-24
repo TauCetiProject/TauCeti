@@ -34,7 +34,7 @@ holds. -/
 example {E : Type*} [Field E] [Fintype E] (hcard : Fintype.card E = 4) [Algebra (ZMod 2) E] {ζ : E}
     (hζ : IsPrimitiveRoot ζ 3) :
     extendedPreBloch.kummerHom (F := ZMod 2) (by decide : Odd 3) hζ.pow_eq_one
-      (fun a => ⟨algebraMap (ZMod 2) E a, by rw [← map_pow]; congr 1; revert a; decide⟩)
+      (fun a _ => ⟨algebraMap (ZMod 2) E a, by rw [← map_pow]; congr 1; revert a; decide⟩)
       (extendedPreBloch.mk _ (.of ((0 : ZMod 2) : OnePoint (ZMod 2)))) ≠ 0 := by
   have : CharP E 2 := charP_of_injective_algebraMap (algebraMap (ZMod 2) E).injective 2
   have h2 : (2 : E) = 0 := CharTwo.two_eq_zero
