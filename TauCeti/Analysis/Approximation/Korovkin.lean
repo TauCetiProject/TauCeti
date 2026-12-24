@@ -6,10 +6,11 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
-public import TauCeti.Algebra.Order.Module.PositiveLinearMap
+public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Topology.ContinuousOn.CompactDomination
 
 /-!
@@ -73,7 +74,7 @@ private theorem norm_mul_sub_mul_le (L : C(X, ℝ) →ₚ[ℝ] C(X, ℝ)) {g a :
   have hle : |e y • f - f y • e| ≤ ε • e + C • ∑ i, a i y • g i :=
     ContinuousMap.le_def.mpr fun x ↦ by simpa [mul_comm (e y)] using h x y
   have h2 := ContinuousMap.le_def.mp
-    ((L.abs_apply_le_apply_abs _).trans (OrderHomClass.mono L hle)) y
+    ((TauCeti.abs_apply_le_apply_abs L (OrderHomClass.mono L) _).trans (OrderHomClass.mono L hle)) y
   simp only [map_sub, map_add, map_smul, map_sum] at h2
   calc ‖(e * L f - f * L e) y‖ ≤ ε * L e y + C * (∑ i, a i * L (g i)) y := by simpa using h2
     _ ≤ ε * ‖L e‖ + C * ‖∑ i, a i * L (g i)‖ := by
@@ -271,7 +272,7 @@ theorem PositiveLinearMap.abs_apply_sub_le {a b : ℝ} (L : C(Icc a b, ℝ) →�
     rw [Real.dist_eq, Subtype.dist_eq, Real.dist_eq, div_pow, sq_abs] at h
     simpa [q, mul_add, mul_comm ω, add_mul, div_eq_inv_mul] using h
   have h := ContinuousMap.le_def.mp
-    ((L.abs_apply_le_apply_abs _).trans (OrderHomClass.mono L hle)) x
+    ((TauCeti.abs_apply_le_apply_abs L (OrderHomClass.mono L) _).trans (OrderHomClass.mono L hle)) x
   simp only [map_sub, map_add, map_smul] at h
   have h' : |L f x - f x * L 1 x| ≤ (L 1 x + δ⁻¹ ^ 2 * L q x) * ω := by
     simpa [mul_comm ω, add_mul] using h

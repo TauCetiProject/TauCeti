@@ -10,14 +10,12 @@ public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Algebra.Order.Star.Basic
 
 /-!
-# Positive linear maps, absolute values, equivalences, and faithfulness kernels
+# Coercion, equivalences, and faithfulness kernels of positive linear maps
 
 Mathlib's `PositiveLinearMap.ofClass` reinterprets an element of a type of positive linear maps as
 a bundled positive linear map, but has no lemma computing its coercion to a function. This file
 supplies the simp lemma `PositiveLinearMap.coe_ofClass`, matching `LinearMap.coe_ofClass` and
 `PositiveContinuousLinearMap.coe_ofClass`.
-
-A positive linear map `L` between vector lattices satisfies `|L f| ≤ L |f|`.
 
 An order-preserving linear equivalence `e : U ≃ₗ[R] V` induces a bijection between positive linear
 maps out of `U` and positive linear maps out of `V`, by precomposition with `e.symm` and `e`. When
@@ -31,7 +29,6 @@ A faithful positive linear map on a proper star-ordered ring vanishes on `star a
 ## Main declarations
 
 * `PositiveLinearMap.coe_ofClass`: coercion of `PositiveLinearMap.ofClass f` as a function.
-* `PositiveLinearMap.abs_apply_le_apply_abs` bounds the absolute value of the image of `f`.
 * `LinearEquiv.positiveLinearMapCongrLeft`: transport of positive linear maps along an
   order-preserving linear equivalence.
 * `AlgEquiv.normalizedPositiveLinearMapCongrLeft`: transport of positive linear maps taking a
@@ -43,14 +40,6 @@ A faithful positive linear map on a proper star-ordered ring vanishes on `star a
 public section
 
 namespace PositiveLinearMap
-
-/-- A positive linear map of vector lattices satisfies `|L f| ≤ L |f|`. -/
-theorem abs_apply_le_apply_abs {R E F : Type*} [Semiring R] [AddCommGroup E] [Lattice E]
-    [Module R E] [AddCommGroup F] [Lattice F] [Module R F]
-    (L : E →ₚ[R] F) (f : E) : |L f| ≤ L |f| :=
-  abs_le'.mpr ⟨OrderHomClass.mono L (le_abs_self f), by
-    rw [← map_neg]
-    exact OrderHomClass.mono L (neg_le_abs f)⟩
 
 section OfClass
 
