@@ -9,13 +9,13 @@ public import TauCeti.NumberTheory.NahmSeries.Equations
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
 # Shift ratios of the formal Nahm series and their values at roots of unity
@@ -340,14 +340,6 @@ theorem nahmShiftRatio_nsmul_add {m : ℕ} (hq : q ^ m = 1) (a b : ι → ℤ) :
   rw [nsmul_add, nahmShiftRatio_add, torusScale_eq_id fun i ↦ ?_, RingHom.id_apply]
   rw [Pi.smul_apply, nsmul_eq_mul, _root_.zpow_mul, zpow_natCast, hq, _root_.one_zpow]
 
-/-- A unit `q` that is a root of the cyclotomic polynomial `Φ_m` satisfies `q ^ m = 1`. -/
-private theorem pow_eq_one_of_isRoot_cyclotomic {q : Rˣ} {m : ℕ}
-    (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) : q ^ m = 1 := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · exact pow_zero q
-  · exact Units.ext (by simpa using
-      Polynomial.isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self m hm) hq)
-
 variable {q} in
 /-- At a root `q` of the cyclotomic polynomial `Φ_m`, for instance at a primitive `m`-th root of
 unity in a domain, the shift ratios at `m` times the unit vectors satisfy the equations
@@ -356,11 +348,12 @@ theorem one_sub_nahmShiftRatio_nsmul_single [DecidableEq ι] {m : ℕ}
     (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) (j : ι) :
     1 - hA.nahmShiftRatio q (m • Pi.single j 1) =
       C (((-1) ^ A j j : Rˣ) : R) * X j ^ m * hA.nahmShiftRatio q (m • A.col j) := by
+  have hqm : q ^ m = 1 := Units.ext (by
+    simpa using Polynomial.pow_eq_one_of_isRoot_cyclotomic hq)
   have hchoose : q ^ m.choose 2 = (-1) ^ (m + 1) := Units.ext (by
-    simpa using pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic hq)
+    simpa using Polynomial.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic hq)
   have hbase : (-q) ^ m * q ^ m.choose 2 = -1 := by
-    rw [hchoose, neg_pow, pow_eq_one_of_isRoot_cyclotomic hq, mul_one, ← pow_add,
-      Odd.neg_one_pow ⟨m, by ring⟩]
+    rw [hchoose, neg_pow, hqm, mul_one, ← pow_add, Odd.neg_one_pow ⟨m, by ring⟩]
   have hsign : ((-q) ^ A j j) ^ m * (q ^ A j j) ^ m.choose 2 = (-1) ^ A j j := by
     rw [zpow_pow_eq_of_pow_eq rfl, zpow_pow_eq_of_pow_eq rfl, ← _root_.mul_zpow, hbase]
   obtain _ | m := m
@@ -383,14 +376,15 @@ theorem nahmShiftRatio_nsmul_eq_expand {m : ℕ} (hq : (Polynomial.cyclotomic m 
     (hm : m ≠ 0) (a : ι → ℤ) :
     hA.nahmShiftRatio q (m • a) = expand m hm (hA.nahmShiftRatio (1 : Rˣ) a) := by
   classical
+  have hqm : q ^ m = 1 := Units.ext (by
+    simpa using Polynomial.pow_eq_one_of_isRoot_cyclotomic hq)
   refine congrFun (eq_of_torusScale_cocycle (q := (1 : Rˣ))
     (s := fun j ↦ C (((-1) ^ A j j : Rˣ) : R) * X j ^ m) (v := A.col)
     (F := fun a ↦ hA.nahmShiftRatio q (m • a))
     (G := fun a ↦ expand m hm (hA.nahmShiftRatio (1 : Rˣ) a)) (by simp [hm]) (fun a b ↦ ?_)
     (by simp) (one_sub_nahmShiftRatio_nsmul_single hA hq) (fun a b ↦ ?_) (by simp)
     fun j ↦ ?_) a
-  · rw [torusScale_one_left, RingHom.id_apply,
-      nahmShiftRatio_nsmul_add hA (pow_eq_one_of_isRoot_cyclotomic hq)]
+  · rw [torusScale_one_left, RingHom.id_apply, nahmShiftRatio_nsmul_add hA hqm]
   · rw [nahmShiftRatio_add, torusScale_one_left, RingHom.id_apply, map_mul, RingHom.id_apply]
   · rw [← map_one (expand m hm), ← map_sub, one_sub_nahmShiftRatio_single, map_mul, map_mul,
       expand_C, expand_X]
@@ -414,6 +408,14 @@ theorem val_inv_nahmShiftRatioUnit (a : ι → ℤ) :
       torusScale q a (hA.nahmShiftRatio q (-a)) :=
   (rfl)
 
+variable {q} in
+/-- If `q ^ m = 1`, then `a ↦ R_{m a}` is multiplicative with values in the units. -/
+theorem nahmShiftRatioUnit_nsmul_add {m : ℕ} (hq : q ^ m = 1) (a b : ι → ℤ) :
+    hA.nahmShiftRatioUnit q (m • (a + b)) =
+      hA.nahmShiftRatioUnit q (m • a) * hA.nahmShiftRatioUnit q (m • b) :=
+  Units.ext (by
+    simpa only [Units.val_mul, val_nahmShiftRatioUnit] using nahmShiftRatio_nsmul_add hA hq a b)
+
 end Finite
 
 section Fintype
@@ -435,13 +437,9 @@ theorem nahmShiftRatio_mul_formalNahmSeries (hq : ∀ n, IsUnit (1 - (q : R) ^ (
 theorem nahmShiftRatioUnit_nsmul_eq_prod [DecidableEq ι] {m : ℕ} (hq : q ^ m = 1) (a : ι → ℤ) :
     hA.nahmShiftRatioUnit q (m • a) =
       ∏ i, hA.nahmShiftRatioUnit q (m • Pi.single i 1) ^ a i := by
-  have hadd (a b : ι → ℤ) : hA.nahmShiftRatioUnit q (m • (a + b)) =
-      hA.nahmShiftRatioUnit q (m • a) * hA.nahmShiftRatioUnit q (m • b) :=
-    Units.ext (by
-      simpa only [Units.val_mul, val_nahmShiftRatioUnit] using nahmShiftRatio_nsmul_add hA hq a b)
   -- A character of `ι → ℤ` is the product of the powers of its values at the unit vectors.
   let χ : Multiplicative (ι → ℤ) →* (MvPowerSeries ι R)ˣ := MonoidHom.mk'
-    (fun a ↦ hA.nahmShiftRatioUnit q (m • a.toAdd)) fun a b ↦ by rw [toAdd_mul, hadd]
+    (fun a ↦ hA.nahmShiftRatioUnit q (m • a.toAdd)) fun a b ↦ by rw [toAdd_mul, nahmShiftRatioUnit_nsmul_add hA hq]
   have h := DFunLike.congr_fun (freeAbelianPiCharEquiv.symm_apply_apply χ) (.ofAdd a)
   rw [freeAbelianPiCharEquiv_symm_apply_ofAdd] at h
   simpa [χ] using h.symm
@@ -459,8 +457,10 @@ theorem one_sub_nahmShiftRatio_nsmul_single_eq_prod [DecidableEq ι] {m : ℕ}
   have hs : C (((-1) ^ A j j : Rˣ) : R) = ((nahmSign A j : ℤ) : MvPowerSeries ι R) := by
     rw [nahmSign_apply]
     rcases (A j j).even_or_odd with h | h <;> simp [h.neg_one_zpow]
+  have hqm : q ^ m = 1 := Units.ext (by
+    simpa using Polynomial.pow_eq_one_of_isRoot_cyclotomic hq)
   rw [one_sub_nahmShiftRatio_nsmul_single hA hq, hs, mul_assoc, ← val_nahmShiftRatioUnit,
-    nahmShiftRatioUnit_nsmul_eq_prod hA (pow_eq_one_of_isRoot_cyclotomic hq)]
+    nahmShiftRatioUnit_nsmul_eq_prod hA hqm]
   simp only [col_apply, hA.apply]
 
 end Fintype

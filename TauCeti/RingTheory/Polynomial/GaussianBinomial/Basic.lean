@@ -59,7 +59,7 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_one_sq`: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`.
 * `TauCeti.gaussianBinomial_eq_zero_of_isRoot_cyclotomic`: `[n k]_ζ = 0` for `0 < k < n` at a root
   `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring, and
-  `TauCeti.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic`: `ζ^(n choose 2) = (-1)^(n+1)`.
+  `Polynomial.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic`: `ζ^(n choose 2) = (-1)^(n+1)`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
@@ -522,8 +522,8 @@ theorem prod_one_add_pow_mul_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R
 /-- At a root `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring,
 `ζ^(n choose 2) = (-1)^(n+1)`. The exponent is `0 + 1 + ⋯ + (n - 1)`, so this is the product of all
 powers `ζ^i` with `i < n`; compare `IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow`. -/
-theorem pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic {R : Type*} [CommRing R] {ζ : R} {n : ℕ}
-    (hζ : (cyclotomic n R).IsRoot ζ) : ζ ^ n.choose 2 = (-1) ^ (n + 1) := by
+theorem _root_.Polynomial.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic {R : Type*}
+    [CommRing R] {ζ : R} {n : ℕ} (hζ : (cyclotomic n R).IsRoot ζ) : ζ ^ n.choose 2 = (-1) ^ (n + 1) := by
   cases n with
   | zero =>
     -- `Φ_0 = 1` has a root only in the zero ring.
