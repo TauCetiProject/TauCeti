@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Separation.Hausdorff
 
 /-!
-# Closed equalizers, limits of coincidences and relatively compact images in Hausdorff spaces
+# Closed equalizers, limits of coincidences and compact sets in Hausdorff spaces
 
 Mathlib's `isClosed_eq` shows that the locus `{ x : X | f x = g x }` where two continuous maps into
 a Hausdorff space agree is closed. Intersecting over one or two arbitrary index types (possibly
@@ -29,6 +29,9 @@ every point of `t`, since the locus where it agrees with some one of them is clo
 Mathlib's `image_closure_of_isCompact` identifies the image of a compact closure with the closure
 of the image; consequently a map into a Hausdorff space that is continuous on the closure of a
 relatively compact set sends it to a relatively compact set (`IsCompact.closure_image`).
+A compact set `K` need not be a neighbourhood of any of its points, but near a point `x ≠ a` it can
+be replaced by a compact set that misses `a` (`IsCompact.exists_isCompact_notMem_eventually`). No
+local compactness is assumed.
 
 Mathlib's `ContinuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE` upgrades agreement on a punctured
 neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluating at the point gives
@@ -52,6 +55,8 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   pairwise distinct nearby.
 * `IsCompact.closure_image`: a map into a Hausdorff space, continuous on the closure of `s`, sends
   a set `s` with compact closure to a set with compact closure.
+* `IsCompact.exists_isCompact_notMem_eventually`: for `K` compact and `x ≠ a`, some compact set
+  misses `a` and contains all points of `K` close to `x`.
 * `ContinuousAt.eq_of_eventuallyEq_nhdsNE`: two maps into a Hausdorff space continuous at a
   non-isolated point `x` that agree on a punctured neighbourhood of `x` agree at `x`.
 -/
@@ -160,6 +165,15 @@ theorem IsCompact.closure_image {X Y : Type*} [TopologicalSpace X] [TopologicalS
     (hf : ContinuousOn f (closure s)) : IsCompact (closure (f '' s)) := by
   rw [← image_closure_of_isCompact hs hf]
   exact hs.image_of_continuousOn hf
+
+/-- For a compact set `K` of a Hausdorff space and points `x ≠ a`, some compact set misses `a` and
+contains all points of `K` close to `x`. -/
+theorem IsCompact.exists_isCompact_notMem_eventually {X : Type*} [TopologicalSpace X] [T2Space X]
+    {K : Set X} (hK : IsCompact K) {x a : X} (hx : x ≠ a) :
+    ∃ K' : Set X, IsCompact K' ∧ a ∉ K' ∧ ∀ᶠ y in 𝓝 x, y ∈ K → y ∈ K' := by
+  obtain ⟨U, V, hU, hV, hxU, haV, hUV⟩ := t2_separation hx
+  exact ⟨K \ V, hK.diff hV, fun h ↦ h.2 haV,
+    (hU.eventually_mem hxU).mono fun y hy hyK ↦ ⟨hyK, hUV.notMem_of_mem_left hy⟩⟩
 
 /-- Two maps into a Hausdorff space continuous at a non-isolated point `x` that agree on a punctured
 neighbourhood of `x` agree at `x`. -/

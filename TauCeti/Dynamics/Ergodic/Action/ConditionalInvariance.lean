@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.Probability.Kernel.Condexp
 import TauCeti.Dynamics.Ergodic.Factor.KernelProduct
+import TauCeti.MeasureTheory.Group.ErgodicExtreme
 import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!
@@ -55,13 +56,11 @@ theorem smulInvariantMeasure_of_forall_ae_measurePreserving_condExpKernel
     (h : ∀ g : H, ∀ᵐ x ∂μ, MeasurePreserving (g • ·) (condExpKernel μ m x)
       (condExpKernel μ m x)) :
     SMulInvariantMeasure H X μ := by
-  constructor
-  intro g s hs
-  by_cases hμ : μ = 0
-  · simp [hμ]
-  have : NeZero μ := ⟨hμ⟩
-  obtain ⟨_, hg⟩ := (h g).exists
-  exact (measurePreserving_of_ae_condExpKernel hm hg.measurable (h g)).measure_preimage
-    hs.nullMeasurableSet
+  let κ : Kernel X X := (condExpKernel μ m).comap id (measurable_id'' hm)
+  have hκ : ∀ g : H, ∀ᵐ x ∂μ, MeasurePreserving (g • ·) (κ x) (κ x) := by
+    simpa only [κ, Kernel.comap_apply, id_eq] using h
+  have he : κ ∘ₘ μ = μ := Probability.comap_condExpKernel_comp hm
+  rw [← he]
+  exact MeasureTheory.smulInvariantMeasure_comp_of_forall_ae hκ
 
 end TauCeti
