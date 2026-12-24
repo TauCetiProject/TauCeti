@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Analytic.Inverse
 
 /-!
 # Examples: the tilted double well, a branch of minimizers against the global minimizer
@@ -24,17 +25,18 @@ examples test that statement on the tilted double well
 
 `g (l, v) = (v ^ 2 - 1) ^ 2 + l * v` on `ℝ × ℝ`,
 
-and show that the branch is not the global minimizer, which jumps across `l = 0`.
+and show that the branch stops being the global minimizer for small `l > 0`, because the global
+minimizer jumps across `l = 0`.
 
 * `g` is `C²`. At `(0, 1)` the weight derivative vanishes and the weight Hessian is `8 > 0`.
-* There is a branch `ψ` of critical points through `(0, 1)`, given by Mathlib's local inverse
-  function theorem: `ψ 0 = 1`, `ψ` has strict derivative `-1 / 8 = -∂²_lv g / ∂²_vv g` at `0`,
+* There is a branch `ψ` of critical points through `(0, 1)`, given by the analytic implicit root
+  theorem: `ψ 0 = 1`, `ψ` has strict derivative `-1 / 8 = -∂²_lv g / ∂²_vv g` at `0`,
   and near `(0, 1)` the critical points of `g (l, ·)` are exactly the points `(l, ψ l)`. Every
   branch through `(0, 1)` that is continuous at `0` has derivative `-1 / 8` there.
 * The global minimizer jumps: `g (l, -v) - g (l, v) = -2 l v`, so for `l > 0` every global
   minimizer of `g (l, ·)` is below `-1`, and for `l < 0` above `1`. Hence no map of global
-  minimizers is continuous at `0`, and for small `l > 0` the branch `ψ l` is not a global
-  minimizer.
+  minimizers near `0` is continuous at `0`, and for small `l > 0` no branch through a point
+  `(0, v)` with `v > -1` (such as `ψ`) is a global minimizer.
 * At `l = 1 / 10`: `g` is `-1 / 10` at `-1`, `1 / 10` at `1` and `1` at `0`, and the weight
   derivative `4 v ^ 3 - 4 v + 1 / 10` has three real roots, one of them in `(-11 / 10, -1)`.
 
@@ -54,12 +56,16 @@ namespace TauCeti.Examples.TiltedDoubleWell
 hyperparameter `l` and the weight `v`. -/
 noncomputable def g (l v : ℝ) : ℝ := (v ^ 2 - 1) ^ 2 + l * v
 
+/-- The formula for the tilted double well. -/
+theorem g_def (l v : ℝ) : g l v = (v ^ 2 - 1) ^ 2 + l * v := (rfl)
+
 /-- The weight derivative of the tilted double well is `4 v ^ 3 - 4 v + l`. -/
 theorem hasDerivAt_g (l v : ℝ) : HasDerivAt (g l) (4 * v ^ 3 - 4 * v + l) v := by
   have h := (((hasDerivAt_pow 2 v).sub_const 1).pow 2).fun_add ((hasDerivAt_id' v).const_mul l)
   exact h.congr_deriv (by push_cast; ring)
 
 /-- The weight derivative of the tilted double well. -/
+@[simp]
 theorem deriv_g (l : ℝ) : deriv (g l) = fun v ↦ 4 * v ^ 3 - 4 * v + l :=
   funext fun v ↦ (hasDerivAt_g l v).deriv
 
@@ -71,6 +77,7 @@ theorem deriv_deriv_g (l v : ℝ) : deriv (deriv (g l)) v = 12 * v ^ 2 - 4 := by
   push_cast; ring
 
 /-- Reflecting the weight reflects the tilt. -/
+@[simp]
 theorem g_neg_neg (l v : ℝ) : g (-l) (-v) = g l v := by
   simp only [g]; ring
 
@@ -128,30 +135,14 @@ has strict derivative `-1 / 8` at `0`, and near `(0, 1)` a weight `v` is a criti
 theorem exists_branch :
     ∃ ψ : ℝ → ℝ, ψ 0 = 1 ∧ HasStrictDerivAt ψ (-1 / 8) 0 ∧
       ∀ᶠ p : ℝ × ℝ in 𝓝 (0, 1), (deriv (g p.1) p.2 = 0 ↔ p.2 = ψ p.1) := by
-  set φ : ℝ → ℝ := fun u ↦ 4 * u - 4 * u ^ 3
-  have hφ1 : φ 1 = 0 := by norm_num [φ]
-  have hφ : HasStrictDerivAt φ (-8) 1 := by
-    convert hasStrictDerivAt_crit 1 using 1; norm_num
-  have hne : (-8 : ℝ) ≠ 0 := by norm_num
-  set ψ := HasStrictDerivAt.localInverse φ (-8) 1 hφ hne
-  have hleft : ∀ᶠ v in 𝓝 1, ψ (φ v) = v := HasStrictDerivAt.eventually_left_inverse hφ hne
-  have hright : ∀ᶠ l in 𝓝 0, φ (ψ l) = l := by
-    simpa only [hφ1] using HasStrictDerivAt.eventually_right_inverse hφ hne
-  have hψ0 : ψ 0 = 1 := by
-    simpa only [hφ1] using hleft.self_of_nhds
-  have hψ : ContinuousAt ψ 0 := by
-    simpa only [hφ1] using (HasStrictDerivAt.to_localInverse hφ hne).hasDerivAt.continuousAt
-  refine ⟨ψ, hψ0, hasStrictDerivAt_of_deriv_g_eq_zero hψ hψ0
-    (hright.mono fun l hl ↦ deriv_g_eq_zero_iff.2 hl), ?_⟩
-  have hleft' : ∀ᶠ p : ℝ × ℝ in 𝓝 (0, 1), ψ (φ p.2) = p.2 := by
-    rw [nhds_prod_eq]; exact hleft.prod_inr _
-  have hright' : ∀ᶠ p : ℝ × ℝ in 𝓝 (0, 1), φ (ψ p.1) = p.1 := by
-    rw [nhds_prod_eq]; exact hright.prod_inl _
-  filter_upwards [hleft', hright'] with p hl hr
-  rw [deriv_g_eq_zero_iff]
-  constructor
-  · rintro h; rw [← h, hl]
-  · rintro h; rw [h]; exact hr
+  have hf : AnalyticAt ℝ (fun p : ℝ × ℝ ↦ deriv (g p.1) p.2) (0, 1) := by
+    simp only [deriv_g]
+    exact ((analyticAt_const.mul (analyticAt_snd.pow 3)).sub
+      (analyticAt_const.mul analyticAt_snd)).add analyticAt_fst
+  obtain ⟨ψ, hψ, h0, hcrit, hiff⟩ := hf.exists_analyticAt_eventually_eq_zero_iff
+    (by norm_num [deriv_g]) (by rw [deriv_deriv_g]; norm_num)
+  exact ⟨ψ, h0, hasStrictDerivAt_of_deriv_g_eq_zero hψ.continuousAt h0 hcrit,
+    hiff.mono fun _ h ↦ h.trans eq_comm⟩
 
 /-! ### The global minimizer jumps -/
 
@@ -176,27 +167,29 @@ theorem one_lt_of_isMinOn {l v : ℝ} (hl : l < 0) (h : IsMinOn (g l) univ v) : 
       rw [g_neg_neg, ← neg_neg u, g_neg_neg]; exact isMinOn_univ_iff.1 h (-u)
   linarith [lt_neg_one_of_isMinOn (neg_pos.2 hl) h']
 
-/-- No map of global minimizers of the tilted double well is continuous at `0`: it stays below
-`-1` for `l > 0` and above `1` for `l < 0`. -/
-theorem not_continuousAt_of_isMinOn {m : ℝ → ℝ} (hm : ∀ l ≠ 0, IsMinOn (g l) univ (m l)) :
-    ¬ContinuousAt m 0 := by
+/-- No map that gives global minimizers of the tilted double well for all `l ≠ 0` near `0` is
+continuous at `0`: it stays below `-1` for `l > 0` and above `1` for `l < 0`. -/
+theorem not_continuousAt_of_isMinOn {m : ℝ → ℝ}
+    (hm : ∀ᶠ l in 𝓝[≠] 0, IsMinOn (g l) univ (m l)) : ¬ContinuousAt m 0 := by
   intro hc
   have hpos : m 0 ≤ -1 :=
-    le_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) <|
-      eventually_nhdsWithin_of_forall fun l (hl : l ∈ Ioi 0) ↦
-        (lt_neg_one_of_isMinOn hl (hm l hl.ne')).le
+    le_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) <| by
+      filter_upwards [nhdsWithin_mono _ (fun _ h ↦ (mem_Ioi.1 h).ne') hm, self_mem_nhdsWithin]
+        with l hl (hl0 : 0 < l)
+      exact (lt_neg_one_of_isMinOn hl0 hl).le
   have hneg : 1 ≤ m 0 :=
-    ge_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) <|
-      eventually_nhdsWithin_of_forall fun l (hl : l ∈ Iio 0) ↦
-        (one_lt_of_isMinOn hl (hm l hl.ne)).le
+    ge_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) <| by
+      filter_upwards [nhdsWithin_mono _ (fun _ h ↦ (mem_Iio.1 h).ne) hm, self_mem_nhdsWithin]
+        with l hl (hl0 : l < 0)
+      exact (one_lt_of_isMinOn hl0 hl).le
   linarith
 
-/-- A branch through `(0, 1)` that is continuous at `0` is not the global minimizer for small
-`l > 0`: the branch theorem describes a local branch, never the global minimizer. -/
+/-- A map `ψ` continuous at `0` with `-1 < ψ 0`, such as the branch through `(0, 1)`, is not the
+global minimizer for small `l > 0`: so a local branch of critical points need not consist of
+global minimizers. -/
 theorem eventually_not_isMinOn_of_continuousAt {ψ : ℝ → ℝ} (hψ : ContinuousAt ψ 0)
-    (h0 : ψ 0 = 1) : ∀ᶠ l in 𝓝[>] 0, ¬IsMinOn (g l) univ (ψ l) := by
-  have hnear : ∀ᶠ l in 𝓝 0, 0 < ψ l :=
-    hψ.eventually (lt_mem_nhds (by rw [h0]; norm_num : (0 : ℝ) < ψ 0))
+    (h0 : -1 < ψ 0) : ∀ᶠ l in 𝓝[>] 0, ¬IsMinOn (g l) univ (ψ l) := by
+  have hnear : ∀ᶠ l in 𝓝 0, -1 < ψ l := hψ.eventually (lt_mem_nhds h0)
   filter_upwards [nhdsWithin_le_nhds hnear, self_mem_nhdsWithin] with l hl (hl0 : 0 < l) hmin
   linarith [lt_neg_one_of_isMinOn hl0 hmin]
 
