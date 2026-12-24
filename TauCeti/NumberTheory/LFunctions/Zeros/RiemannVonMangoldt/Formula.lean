@@ -66,14 +66,9 @@ private theorem zetaEntireCompletion_eq_exp_mul {s : ℂ} (hs : 0 < s.re)
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
   have hs1' : s - 1 ≠ 0 := slitPlane_ne_zero hs1
   have hG : Gammaℝ s ≠ 0 := Gammaℝ_ne_zero_of_re_pos hs
-  have hhalf : s / 2 ∈ slitPlane := Or.inl (by simpa using hs)
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hΓ : exp (logGamma (s / 2) - s / 2 * Real.log π) = Gammaℝ s := by
-    rw [exp_sub, exp_logGamma hhalf, Gammaℝ_def, cpow_def_of_ne_zero hπ,
-      ← ofReal_log Real.pi_pos.le, div_eq_mul_inv, ← exp_neg]
-    ring_nf
   rw [xiFactorLog, zetaEntireCompletion_eq_mul hs0 (sub_ne_zero.mp hs1'),
-    riemannZeta_def_of_ne_zero hs0, add_sub_assoc, exp_add, exp_add, exp_log hs0, exp_log hs1', hΓ]
+    riemannZeta_def_of_ne_zero hs0, add_sub_assoc, exp_add, exp_add, exp_log hs0, exp_log hs1',
+    ← Gammaℝ_eq_exp_logGamma_sub (Or.inl hs)]
   field_simp
 
 /-- At positive height, the imaginary part of `xiFactorLog` is continuous along the path. -/
@@ -205,11 +200,8 @@ private theorem exists_abs_zeroCountingFunction_sub_le_of_avoid :
   -- The Stirling error of `ϑ(T)/π + 1` against the main term shifted by `7/8`.
   have htheta : |riemannSiegelTheta T / π + 1 -
       T / (2 * π) * Real.log (T / (2 * π * Real.exp 1)) - 7 / 8| ≤ 1 / 6 := by
-    rw [riemannSiegelTheta_div_pi_add_one_sub_sub_eq, abs_div, abs_of_pos Real.pi_pos,
-      div_le_iff₀ Real.pi_pos]
-    refine (abs_riemannSiegelTheta_sub_le hT0).trans ?_
-    rw [div_le_iff₀ hT0]
-    nlinarith [Real.pi_gt_three]
+    refine (abs_riemannSiegelTheta_div_pi_add_one_sub_sub_le hT0).trans ?_
+    exact one_div_le_one_div_of_le (by norm_num) (by nlinarith [Real.pi_gt_three])
   have htwo : 2 ≤ 2 / Real.log 2 * Real.log T := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hlog2]
     linarith
