@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 
 /-!
@@ -18,8 +19,8 @@ properly supported and its matrix entries `f ↦ χ ℓ(t' (P (f ψ t⁻¹ v)))`
 classical pseudodifferential operators of order `m` from `Γ(E)` to `Γ(F)` carry the coarsest
 topology for which all matrix entries are continuous, in the topology of the localized coefficient
 and remainder seminorms of the operators on functions
-(`TauCeti.classicalPseudodifferentialOperators.instTopologicalSpace`). They form a locally convex
-topological vector space.
+(`TauCeti.sectionClassicalPseudodifferentialOperators.instTopologicalSpace`). They form a locally
+convex topological vector space.
 
 On a σ-compact manifold there is a linear map `Q` from the smooth positively homogeneous
 `Hom(E, F)`-valued symbols of degree `m` to these operators with `σ_m(Q(s)) = s`, such that a family
@@ -52,6 +53,10 @@ contribute.
   `continuous_of_forall_apply_eq_finsum` (in the namespace
   `TauCeti.sectionClassicalPseudodifferentialOperators`): scalar operators tensored with cut-off
   frames, and locally finite sums, depend continuously on their terms.
+* `continuous_smul_comp`, `continuous_comp_smul` and `continuous_smul_comp_comp_smul_of_disjoint`
+  (in the same namespace): multiplication by a smooth function on either side is continuous, and
+  the off-diagonal pieces `f P g` of an operator, for `f` and `g` with disjoint supports, depend
+  continuously on it in every order.
 * `continuous_chartHomogeneousSymbol_sectionClassicalPrincipalSymbol` (in the same namespace): the
   principal symbol depends continuously on the operator.
 * `TauCeti.continuous_patchedSectionSymbolQuantization`,
@@ -219,6 +224,52 @@ theorem continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff
   exact (sectionEntry_toSpanSingleton_comp_comp_cutoffFrameCoeff t₀ ψ hψ v t' χ hχ ℓ' A.val t ρ hρ
     ℓ σ).symm
 
+/-- Multiplication on the left by a smooth function, `P ↦ g P`, is continuous. -/
+theorem continuous_smul_comp (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      (⟨_, smul_mem_sectionClassicalPseudodifferentialOperators P.property g⟩ :
+        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+          m) := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  -- Each entry of `g P` is the corresponding entry of `P` multiplied by `g` on the left.
+  refine ((classicalPseudodifferentialOperators.continuous_mulLeft_comp g).comp
+    (continuous_entry t ψ hψ v t' χ hχ ℓ)).congr fun P ↦ Subtype.ext ?_
+  simp only [Function.comp_apply, coe_entry_apply, sectionEntry_smul]
+
+/-- Multiplication on the right by a smooth function, `P ↦ P g`, is continuous. -/
+theorem continuous_comp_smul (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      (⟨_, comp_smul_mem_sectionClassicalPseudodifferentialOperators P.property g⟩ :
+        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+          m) := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  -- Each entry of `P g` is the corresponding entry of `P` multiplied by `g` on the right.
+  refine ((classicalPseudodifferentialOperators.continuous_comp_mulLeft g).comp
+    (continuous_entry t ψ hψ v t' χ hχ ℓ)).congr fun P ↦ Subtype.ext ?_
+  simp only [Function.comp_apply, coe_entry_apply, sectionEntry_comp_smul]
+
+/-- **Off-diagonal pieces are continuous in every order.** If the smooth functions `f` and `g` have
+disjoint supports, then `P ↦ f P g` is continuous from the classical pseudodifferential operators of
+order `m` between bundles to those of any order `m'`. So the topology of the operators of order `m`
+controls these operators of order `-∞` in every order. -/
+theorem continuous_smul_comp_comp_smul_of_disjoint
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hfg : Disjoint (tsupport f) (tsupport g))
+    (m' : ℝ) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      (⟨_,
+        sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+          m' (smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators P.property hfg)⟩ :
+        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+          m') := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  -- Each entry of `f P g` is the off-diagonal piece `f A g` of the corresponding entry `A` of `P`.
+  refine ((classicalPseudodifferentialOperators.continuous_mulLeft_comp_comp_mulLeft_of_disjoint
+    hfg m').comp (continuous_entry t ψ hψ v t' χ hχ ℓ)).congr fun P ↦ Subtype.ext ?_
+  simp only [Function.comp_apply, coe_entry_apply, sectionEntry_smul_comp_smul]
+
 /-- **Locally finite sums of continuous families between bundles.** Let `Pᵢ(y)` be classical
 pseudodifferential operators of order `m` between bundles with outputs supported in the sets `Sᵢ` of
 a locally finite family, depending continuously on `y`. If `Q(y)` is a classical pseudodifferential
@@ -361,7 +412,7 @@ theorem exists_linearMap_sectionClassicalPrincipalSymbolLinearMap_eq_and_continu
   obtain ⟨Q₀, hQ₀, hQ₀c⟩ :=
     exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff n m M
   obtain ⟨ρ, θ, hρF, hθE, hθF, hθc, hθf, hθρ, hρ⟩ :=
-    exists_patchedSectionSymbolQuantization_data (n := n) V E W F
+    exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet (n := n) V E W F
   have hQ := sectionClassicalPrincipalSymbolLinearMap_patchedSectionSymbolQuantization Q₀
     (trivializationAt V E) (trivializationAt W F) ρ θ hρF hθE hθF hθc hθf hQ₀ hθρ hρ
   refine ⟨patchedSectionSymbolQuantization Q₀ (trivializationAt V E) (trivializationAt W F) ρ θ hρF

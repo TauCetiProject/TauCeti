@@ -72,9 +72,9 @@ principal symbol is `∑ᵢ χᵢ(x)² s(x, ξ) = s(x, ξ)`
   `TauCeti.classicalPrincipalSymbol_principalSymbolQuantization`: the principal symbol of `Q(s)` is
   `(∑ᵢ ρᵢ ∘ cᵢ) s`, hence `s` when the cutoffs add up to `1`.
 * `TauCeti.classicalPrincipalSymbolLinearMap_patchedPrincipalSymbolQuantization`,
-  `TauCeti.exists_patchedPrincipalSymbolQuantization_data`: the patched quantization of `s` has
-  principal symbol `s` when the squares of the cutoffs add up to `1`, and such cutoffs exist on
-  every σ-compact manifold.
+  `TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_and_eq_one_on_tsupport`: the
+  patched quantization of `s` has principal symbol `s` when the squares of the cutoffs add up to
+  `1`, and such cutoffs exist on every σ-compact manifold.
 * `TauCeti.exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_eq`: every
   smooth positively homogeneous function of degree `m` on the cotangent bundle that vanishes over
   the complement of a compact set is the principal symbol of a classical pseudodifferential
@@ -434,6 +434,7 @@ def patchedPrincipalSymbolQuantization :
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The patched quantization of principal symbols is the patched quantization of the cut-off terms
 of the chart readings. -/
+@[simp]
 theorem coe_patchedPrincipalSymbolQuantization_apply (s : homogeneousCotangentSymbols n M m) :
     (patchedPrincipalSymbolQuantization m he χ θ hS χ₀ s :
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
@@ -465,10 +466,12 @@ theorem classicalPrincipalSymbolLinearMap_patchedPrincipalSymbolQuantization
 end Patched
 
 variable (n M) in
-/-- **Data of a patched quantization.** On a σ-compact manifold there are charts `eᵢ` of the maximal
-atlas, cutoffs `χᵢ` with locally finite supports whose squares, read on `M`, add up to `1`, and
-cutoffs `θᵢ` equal to `1` on the support of `χᵢ`. -/
-theorem exists_patchedPrincipalSymbolQuantization_data [SigmaCompactSpace M] :
+/-- **Chart cutoffs with square sum `1`, and cutoffs equal to `1` on their supports.** On a
+σ-compact manifold there are charts `eᵢ` of the maximal atlas, cutoffs `χᵢ` with locally finite
+supports whose squares, read on `M`, add up to `1`, and cutoffs `θᵢ` equal to `1` on the support of
+`χᵢ`. -/
+theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_and_eq_one_on_tsupport
+    [SigmaCompactSpace M] :
     ∃ (ι : Type u) (e : ι → OpenPartialHomeomorph M (CoordinateSpace n))
       (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
       (χ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
@@ -494,7 +497,8 @@ where `aᵢ` is the cut-off term of the function read in the `i`-th chart
 (`TauCeti.patchedPrincipalSymbolQuantization`). -/
 theorem classicalPrincipalSymbolLinearMap_surjective [SigmaCompactSpace M] :
     Function.Surjective (classicalPrincipalSymbolLinearMap n M m) := by
-  obtain ⟨ι, e, he, χ, θ, hS, hθ, hsq⟩ := exists_patchedPrincipalSymbolQuantization_data n M
+  obtain ⟨ι, e, he, χ, θ, hS, hθ, hsq⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_and_eq_one_on_tsupport n M
   exact fun s ↦ ⟨patchedPrincipalSymbolQuantization m he χ θ hS default s,
     classicalPrincipalSymbolLinearMap_patchedPrincipalSymbolQuantization he χ θ hS default hθ hsq s⟩
 

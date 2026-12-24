@@ -43,14 +43,6 @@ namespace TauCeti.HomogeneousSymbol
 variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W] {m : ℝ}
 
-instance instUniformSpace :
-    UniformSpace (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=
-  fast_instance% (seminormFamily n V W m).addGroupFilterBasis.uniformSpace
-
-instance instIsUniformAddGroup :
-    IsUniformAddGroup (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=
-  (seminormFamily n V W m).addGroupFilterBasis.isUniformAddGroup
-
 variable (χ : FrequencyCutoff (CoordinateSpace n))
 
 /-- The topology of the homogeneous symbols of degree `m` is induced from the symbols of order `m`
@@ -81,9 +73,14 @@ theorem mem_range_cutoffSymbol_iff {b : Symbol n V W m} :
     have hn : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
     rw [coefficient_cutoffSymbol, coefficient_cutoffSymbol_of_two_le_norm χ a
       (by simp [norm_smul, hn.ne']), a.homogeneous _ _ _ two_pos,
-      a.homogeneous _ _ _ (inv_pos.2 hn), smul_smul ((2 : ℝ) ^ (-m)),
-      ← Real.rpow_add two_pos, neg_add_cancel, Real.rpow_zero, one_smul, smul_smul (‖ξ‖ ^ m),
-      ← Real.mul_rpow hn.le (inv_pos.2 hn).le, mul_inv_cancel₀ hn.ne', Real.one_rpow, one_smul]
+      a.homogeneous _ _ _ (inv_pos.2 hn)]
+    -- It remains to see that the scalar factor `‖ξ‖^m 2^(-m) 2^m ‖ξ‖⁻¹^m` is `1`.
+    have h1 : ‖ξ‖ ^ m * ((2 : ℝ) ^ (-m) * ((2 : ℝ) ^ m * ‖ξ‖⁻¹ ^ m)) = 1 := by
+      have h2 := (Real.rpow_pos_of_pos two_pos m).ne'
+      have hξm := (Real.rpow_pos_of_pos hn m).ne'
+      rw [Real.rpow_neg zero_le_two, Real.inv_rpow hn.le]
+      field_simp
+    simp only [smul_smul, h1, one_smul]
   · intro h
     refine ⟨ofSphere m (fun p ↦ (2 : ℝ) ^ (-m) • b.coefficient (p.1, (2 : ℝ) • p.2))
       ((b.contDiff_coefficient.comp (contDiff_fst.prodMk (contDiff_snd.const_smul _))).const_smul

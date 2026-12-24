@@ -143,9 +143,9 @@ Neumann series.
   every smooth homogeneous symbol vanishing over the complement of a compact set is the principal
   symbol of a classical pseudodifferential operator between the bundles.
 * `TauCeti.sectionClassicalPrincipalSymbolLinearMap_patchedSectionSymbolQuantization`,
-  `TauCeti.exists_patchedSectionSymbolQuantization_data`: the patched quantization inverts the
-  principal symbol map when the functions `ρᵢ` add up to `1`, and such data exist on every
-  σ-compact manifold.
+  `TauCeti.exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet`: the patched
+  quantization inverts the principal symbol map when the functions `ρᵢ` add up to `1`, and such
+  data exist on every σ-compact manifold.
 * `TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`: on a σ-compact manifold the
   principal symbol map is surjective.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic`: on a
@@ -1264,6 +1264,7 @@ def patchedSectionSymbolQuantization :
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The patched quantization is, pointwise, the locally finite sum of the quantizations over the
 common base sets. -/
+@[simp]
 theorem patchedSectionSymbolQuantization_apply_apply
     (s : sectionHomogeneousCotangentSymbols n V E W F m)
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
@@ -1308,11 +1309,11 @@ omit [NormedSpace ℂ V] [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)] [
   [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
 variable (V E W F) in
-/-- **Data of a patched quantization between bundles.** On a σ-compact manifold there are smooth
-functions `ρₓ` adding up to `1` and cutoffs `θₓ` equal to `1` on the support of `ρₓ`, with compact
-supports forming a locally finite family and contained in the common base sets of the preferred
-trivializations of `E` and `F` at the points `x`. -/
-theorem exists_patchedSectionSymbolQuantization_data [SigmaCompactSpace M] :
+/-- **A partition of unity subordinate to the trivializations, with enlarged cutoffs.** On a
+σ-compact manifold there are smooth functions `ρₓ` adding up to `1` and cutoffs `θₓ` equal to `1`
+on the support of `ρₓ`, with compact supports forming a locally finite family and contained in the
+common base sets of the preferred trivializations of `E` and `F` at the points `x`. -/
+theorem exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet [SigmaCompactSpace M] :
     ∃ ρ θ : M → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯,
       (∀ x, tsupport (ρ x) ⊆ (trivializationAt W F x).baseSet) ∧
         (∀ x, tsupport (θ x) ⊆ (trivializationAt V E x).baseSet) ∧
@@ -1343,7 +1344,7 @@ theorem sectionClassicalPrincipalSymbolLinearMap_surjective [SigmaCompactSpace M
   obtain ⟨Q₀, hQ₀⟩ := (classicalPrincipalSymbolLinearMap n M m).exists_rightInverse_of_surjective
     (LinearMap.range_eq_top.2 classicalPrincipalSymbolLinearMap_surjective)
   obtain ⟨ρ, θ, hρF, hθE, hθF, hθc, hθf, hθρ, hρ⟩ :=
-    exists_patchedSectionSymbolQuantization_data (n := n) V E W F
+    exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet (n := n) V E W F
   exact fun s ↦ ⟨patchedSectionSymbolQuantization Q₀ (trivializationAt V E) (trivializationAt W F)
       ρ θ hρF hθE hθF hθc hθf s,
     sectionClassicalPrincipalSymbolLinearMap_patchedSectionSymbolQuantization Q₀ _ _ ρ θ hρF hθE hθF

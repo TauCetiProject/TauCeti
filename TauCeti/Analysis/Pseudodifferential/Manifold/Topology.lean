@@ -14,7 +14,7 @@ import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
-# The topology of the classical pseudodifferential operators on a manifold
+# The topology of pseudodifferential operators on a manifold, and continuous quantization
 
 Let `M` be a manifold modelled on `ℝⁿ`, not necessarily compact. A classical pseudodifferential
 operator `P` of order `m` on `M` is properly supported, and its compression
@@ -48,10 +48,20 @@ instance, the chart quantization `Op_e(a)` depends continuously on the classical
 continuously on `a` in every coefficient and remainder seminorm. No estimate of the change of
 coordinates enters beyond the invariance of the class.
 
+## A continuous quantization of principal symbols
+
+On a σ-compact manifold there is a linear map `Q` from the smooth positively homogeneous functions
+of degree `m` on the cotangent bundle to the classical pseudodifferential operators of order `m`
+with `σ_m(Q(s)) = s`: the patched quantization `TauCeti.patchedPrincipalSymbolQuantization` over
+chart cutoffs whose squares sum to `1`. A family `y ↦ Q(s y)` is continuous exactly when the
+readings of the symbols `s y` in all charts, localized by cutoffs, are continuous in the `C^∞`
+seminorms on compact sets of positions times the unit sphere of frequencies. So every such
+continuous family of principal symbols, for instance a homotopy of elliptic symbols, lifts to a
+continuous family of operators `P y = Q(s y) + P₀ - Q(s y₀)` starting at any prescribed operator
+`P₀` with principal symbol `s y₀`.
+
 ## Main results
 
-* `OpenPartialHomeomorph.chartCompressionSymbol`,
-  `OpenPartialHomeomorph.chartCompressionSymbol_eq_iff`: the symbol of a chart compression.
 * `TauCeti.classicalPseudodifferentialOperators.continuous_iff`: a family of operators is continuous
   exactly when all its chart compression symbols are.
 * `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_continuous_apply`: the
@@ -68,6 +78,13 @@ coordinates enters beyond the invariance of the class.
 * `continuous_chartHomogeneousSymbol_classicalPrincipalSymbol` (in the namespace
   `TauCeti.classicalPseudodifferentialOperators`): the principal symbol depends continuously on the
   operator.
+* `TauCeti.continuous_patchedPrincipalSymbolQuantization`: the patched quantization `Q(s y)` of a
+  family of principal symbols is continuous when the chart readings of `s y` are.
+* `TauCeti.exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff`: a linear
+  quantization `Q` with `σ_m(Q(s)) = s` on a σ-compact manifold, for which `y ↦ Q(s y)` is
+  continuous exactly when the chart readings of `s y` are.
+* `TauCeti.exists_continuous_classicalPrincipalSymbolLinearMap_eq`: continuous families of
+  principal symbols lift to continuous families of operators with a prescribed initial value.
 
 ## References
 
@@ -87,58 +104,13 @@ open scoped ContDiff Manifold Distributions SchwartzMap Topology
 variable {n : ℕ} {m : ℝ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M]
 
-/-! ### The symbol of a chart compression -/
+/-! ### Chart compression symbols of products with smooth functions -/
 
 namespace OpenPartialHomeomorph
 
 variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-
-/-- The **symbol of a chart compression**: the classical symbol of order `m` whose quantization is
-the compression `u ↦ φ · (P ((ψ u) ∘ e)) ∘ e⁻¹` of a classical pseudodifferential operator `P` of
-order `m` to the chart `e`, by cutoffs `φ` and `ψ` with compact supports in the chart target. It is
-unique and depends linearly on `P`. -/
-def chartCompressionSymbol :
-    classicalPseudodifferentialOperators (n := n) (M := M) m →ₗ[ℂ] ClassicalSymbol n ℂ ℂ m where
-  toFun P := ((mem_classicalPseudodifferentialOperators_iff.1 P.property).2 e he φ ψ).choose
-  map_add' P Q := ClassicalSymbol.ext <| Symbol.ext <|
-    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ by
-      have h (R : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-        ((mem_classicalPseudodifferentialOperators_iff.1 R.property).2 e he φ ψ).choose_spec u x
-      rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add, h, h, h]
-      simp
-  map_smul' c P := ClassicalSymbol.ext <| Symbol.ext <|
-    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ by
-      have h (R : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
-        ((mem_classicalPseudodifferentialOperators_iff.1 R.property).2 e he φ ψ).choose_spec u x
-      rw [RingHom.id_apply, ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, h, h]
-      simp
-
-/-- The quantization of the symbol of a chart compression of `P` is the chart compression of `P`. -/
-@[simp]
-theorem quantizeSchwartzValue_chartCompressionSymbol
-    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) (u : 𝓢(CoordinateSpace n, ℂ))
-    (x : CoordinateSpace n) :
-    quantizeSchwartzValue (e.chartCompressionSymbol he φ ψ P).toSymbol.coefficient u x =
-      e.complexChartCompression he φ ψ P.val
-        (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x :=
-  ((mem_classicalPseudodifferentialOperators_iff.1 P.property).2 e he φ ψ).choose_spec u x
-
-/-- The symbol of the chart compression of `P` is the only classical symbol whose quantization is
-this compression. -/
-theorem chartCompressionSymbol_eq_iff
-    {P : classicalPseudodifferentialOperators (n := n) (M := M) m} {a : ClassicalSymbol n ℂ ℂ m} :
-    e.chartCompressionSymbol he φ ψ P = a ↔
-      ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
-        quantizeSchwartzValue a.toSymbol.coefficient u x =
-          e.complexChartCompression he φ ψ P.val
-            (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
-  refine ⟨?_, fun h ↦ ClassicalSymbol.ext <| Symbol.ext <|
-    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ ?_⟩
-  · rintro rfl u x
-    exact quantizeSchwartzValue_chartCompressionSymbol he φ ψ P u x
-  · rw [quantizeSchwartzValue_chartCompressionSymbol, h]
 
 /-- The chart compression symbol of `u ↦ g · P u` splits along the real and imaginary parts of `g`
 read in the chart. -/
@@ -497,7 +469,8 @@ theorem exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff
             (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
             (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
             Continuous fun y ↦ e.chartHomogeneousSymbol he θ (s y).property := by
-  obtain ⟨ι, e, he, χ, θ, hS, hθ, hsq⟩ := exists_patchedPrincipalSymbolQuantization_data n M
+  obtain ⟨ι, e, he, χ, θ, hS, hθ, hsq⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_and_eq_one_on_tsupport n M
   have hQ := classicalPrincipalSymbolLinearMap_patchedPrincipalSymbolQuantization (m := m) he χ θ
     hS default hθ hsq
   refine ⟨patchedPrincipalSymbolQuantization m he χ θ hS default, hQ, fun {X _ s} ↦

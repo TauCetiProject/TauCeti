@@ -76,6 +76,10 @@ values on compactly supported functions, and hence by its chart compressions.
 * `TauCeti.classicalPseudodifferentialOperators m`: the properly supported operators all of whose
   chart compressions are quantizations of classical symbols of order `m`, a complex submodule of
   the operators on `C^∞(M, ℂ)`.
+* `OpenPartialHomeomorph.chartCompressionSymbol`,
+  `OpenPartialHomeomorph.chartCompressionSymbol_eq_iff`: the symbol of the chart compression of an
+  operator of order `m`, the unique classical symbol whose quantization is this compression, as a
+  linear function of the operator.
 * `TauCeti.exists_hasNearDiagonalKernel_of_eq_complexChartCompression`: the symbol of a chart
   compression has its kernel supported within a bounded distance of the diagonal.
 * `TauCeti.classicalPseudodifferentialOperators_le`: an operator of order `m - k`, `k ∈ ℕ`, has
@@ -1069,3 +1073,61 @@ theorem mem_classicalPseudodifferentialOperators_of_mem_differentialOperators
       (im_comp_restrictScalars_comp_ofReal_mem_differentialOperators hQ)))
 
 end TauCeti
+
+/-! ### The symbol of a chart compression -/
+
+namespace OpenPartialHomeomorph
+
+open TauCeti
+
+variable {n : ℕ} {m : ℝ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+
+/-- The **symbol of a chart compression**: the classical symbol of order `m` whose quantization is
+the compression `u ↦ φ · (P ((ψ u) ∘ e)) ∘ e⁻¹` of a classical pseudodifferential operator `P` of
+order `m` to the chart `e`, by cutoffs `φ` and `ψ` with compact supports in the chart target. It is
+unique and depends linearly on `P`. -/
+def chartCompressionSymbol :
+    classicalPseudodifferentialOperators (n := n) (M := M) m →ₗ[ℂ] ClassicalSymbol n ℂ ℂ m where
+  toFun P := ((mem_classicalPseudodifferentialOperators_iff.1 P.property).2 e he φ ψ).choose
+  map_add' P Q := ClassicalSymbol.ext <| Symbol.ext <|
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ by
+      have h (R : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+        ((mem_classicalPseudodifferentialOperators_iff.1 R.property).2 e he φ ψ).choose_spec u x
+      rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add, h, h, h]
+      simp
+  map_smul' c P := ClassicalSymbol.ext <| Symbol.ext <|
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ by
+      have h (R : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+        ((mem_classicalPseudodifferentialOperators_iff.1 R.property).2 e he φ ψ).choose_spec u x
+      rw [RingHom.id_apply, ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, h, h]
+      simp
+
+/-- The quantization of the symbol of a chart compression of `P` is the chart compression of `P`. -/
+@[simp]
+theorem quantizeSchwartzValue_chartCompressionSymbol
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) (u : 𝓢(CoordinateSpace n, ℂ))
+    (x : CoordinateSpace n) :
+    quantizeSchwartzValue (e.chartCompressionSymbol he φ ψ P).toSymbol.coefficient u x =
+      e.complexChartCompression he φ ψ P.val
+        (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x :=
+  ((mem_classicalPseudodifferentialOperators_iff.1 P.property).2 e he φ ψ).choose_spec u x
+
+/-- The symbol of the chart compression of `P` is the only classical symbol whose quantization is
+this compression. -/
+theorem chartCompressionSymbol_eq_iff
+    {P : classicalPseudodifferentialOperators (n := n) (M := M) m} {a : ClassicalSymbol n ℂ ℂ m} :
+    e.chartCompressionSymbol he φ ψ P = a ↔
+      ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+        quantizeSchwartzValue a.toSymbol.coefficient u x =
+          e.complexChartCompression he φ ψ P.val
+            (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
+  refine ⟨?_, fun h ↦ ClassicalSymbol.ext <| Symbol.ext <|
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ ?_⟩
+  · rintro rfl u x
+    exact quantizeSchwartzValue_chartCompressionSymbol he φ ψ P u x
+  · rw [quantizeSchwartzValue_chartCompressionSymbol, h]
+
+end OpenPartialHomeomorph
