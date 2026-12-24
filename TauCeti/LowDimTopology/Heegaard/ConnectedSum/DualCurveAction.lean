@@ -295,6 +295,17 @@ theorem iterateSumCircleTimesSphereDualWeight_succ (k : ℕ) (v : Fin (k + 1) �
       Sum.elim (iterateSumCircleTimesSphereDualWeight k (Fin.init v)) ![v (Fin.last k), 0] :=
   (rfl)
 
+/-- The weight of a sum of dual curves is additive in the coefficients of the sum. -/
+theorem iterateSumCircleTimesSphereDualWeight_add :
+    ∀ (k : ℕ) (v w : Fin k → ZMod 2),
+      iterateSumCircleTimesSphereDualWeight (Point := Point) k (v + w) =
+        iterateSumCircleTimesSphereDualWeight k v + iterateSumCircleTimesSphereDualWeight k w
+  | 0, v, w => by simp
+  | k + 1, v, w => by
+    have h := iterateSumCircleTimesSphereDualWeight_add k (Fin.init v) (Fin.init w)
+    simp only [iterateSumCircleTimesSphereDualWeight_succ]
+    exact funext <| Sum.rec (congrFun h) <| Fin.forall_fin_two.mpr ⟨rfl, (add_zero 0).symm⟩
+
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ} {r₀ : Region}
 
 variable {H} in
