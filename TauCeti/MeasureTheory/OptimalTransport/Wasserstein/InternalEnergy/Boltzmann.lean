@@ -22,11 +22,11 @@ public section
 open MeasureTheory Set Module
 open scoped Gradient
 
-namespace TauCeti
+open TauCeti
 
 /-- Boltzmann entropy against Haar measure is convex along interpolation from the identity
 to a convex gradient. The endpoints may have infinite positive entropy. -/
-theorem boltzmannEntropy_map_smul_add_smul_gradient_le
+theorem MeasureTheory.Measure.boltzmannEntropy_map_smul_add_smul_gradient_le
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (ρ : Measure E) [ρ.IsAddHaarMeasure] {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {μ : Measure E}
@@ -51,5 +51,3 @@ theorem boltzmannEntropy_map_smul_add_smul_gradient_le
   · rw [heq]
     exact fun x hx y _ hxy ↦ mul_le_mul_of_nonneg_left
       (neg_le_neg (Real.log_le_log hx hxy)) (Nat.cast_nonneg d)
-
-end TauCeti
