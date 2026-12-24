@@ -40,6 +40,10 @@ largest `m` for which `y = fᵢᵐ z` for some `z`
 * `TauCeti.KashiwaraCrystal.perm_of_fWord_eq_some`,
   `TauCeti.KashiwaraCrystal.length_eq_of_fWord_eq_some`: the number of occurrences of each letter,
   and the depth below an element, are well defined.
+* `TauCeti.KashiwaraCrystal.exists_fWord_eq_some_of_fWord_tensor_eq_some`: the factors of an
+  element reached from `x₁ ⊗ x₂` are reached from `x₁` and `x₂`.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.fWord_tensor_of_fWord_eq_some`: a lowering word defined on
+  `x₁` acts on the left factor of `x₁ ⊗ x₂` if `εᵢ x₂ ≤ 0` for all `i`.
 * `TauCeti.KashiwaraCrystal.StrictIso.fWord_apply`: strict isomorphisms commute with words.
 
 ## References
@@ -207,6 +211,48 @@ theorem le_ε_of_fWord_replicate_eq_some {i : ι} {m : ℕ} {y z : B}
   exact (hc.isSome_iterate_e_iff i m y).1 (by simp [h])
 
 end IsSeminormal
+
+/-! ### Lowering words on tensor products -/
+
+section Tensor
+
+variable {B₁ B₂ : Type*} {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraCrystal D B₂}
+
+/-- The factors of an element reached from `x₁ ⊗ x₂` by a lowering word are reached from `x₁` and
+from `x₂`. -/
+theorem exists_fWord_eq_some_of_fWord_tensor_eq_some {w : List ι} {x y : B₁ × B₂}
+    (h : (c₁.tensor c₂).fWord w x = some y) :
+    ∃ u v, c₁.fWord u x.1 = some y.1 ∧ c₂.fWord v x.2 = some y.2 := by
+  induction w generalizing x with
+  | nil =>
+    obtain rfl : x = y := by simpa using h
+    exact ⟨[], [], by simp⟩
+  | cons i w ih =>
+    rw [fWord_cons, Option.bind_eq_some_iff] at h
+    obtain ⟨z, hz, h⟩ := h
+    obtain ⟨u, v, hu, hv⟩ := ih h
+    rw [tensor_f] at hz
+    split_ifs at hz
+    · obtain ⟨z₁, hz₁, rfl⟩ := Option.map_eq_some_iff.1 hz
+      exact ⟨i :: u, v, by rw [fWord_cons, hz₁, Option.bind_some, hu], hv⟩
+    · obtain ⟨z₂, hz₂, rfl⟩ := Option.map_eq_some_iff.1 hz
+      exact ⟨u, i :: v, hu, by rw [fWord_cons, hz₂, Option.bind_some, hv]⟩
+
+/-- Let `x₁` be an element of a seminormal crystal, and let `x₂` be an element of a crystal with
+`εᵢ x₂ ≤ 0` for all `i`. A lowering word defined on `x₁` acts on the left factor of `x₁ ⊗ x₂`. -/
+theorem IsSeminormal.fWord_tensor_of_fWord_eq_some (hc : c₁.IsSeminormal) {w : List ι}
+    {x₁ y₁ : B₁} {x₂ : B₂} (hx₂ : ∀ i, c₂.ε i x₂ ≤ 0) (h : c₁.fWord w x₁ = some y₁) :
+    (c₁.tensor c₂).fWord w (x₁, x₂) = some (y₁, x₂) := by
+  induction w generalizing x₁ with
+  | nil => simpa using h
+  | cons i w ih =>
+    rw [fWord_cons, Option.bind_eq_some_iff] at h
+    obtain ⟨z, hz, h⟩ := h
+    have hφ : c₁.φ i x₁ ≠ 0 := fun h0 => by simp [(hc.f_eq_none_iff i x₁).2 h0] at hz
+    have hlt := (hx₂ i).trans_lt ((hc.zero_le_φ i x₁).lt_of_ne hφ.symm)
+    rw [fWord_cons, tensor_f_of_lt hlt, hz, Option.map_some, Option.bind_some, ih h]
+
+end Tensor
 
 /-! ### Morphisms and words -/
 
