@@ -63,6 +63,8 @@ algebraic closedness, and the answer names the basis vectors involved.
 * `Module.Basis.mem_eigenspace_iff_of_apply_eq_smul` characterizes membership by vanishing of
   coordinates at other eigenvalues. `Module.Basis.pos_of_hasEigenvalue` transfers positivity of
   the diagonal entries to every eigenvalue.
+* `Module.Basis.eigenspaceBasis` restricts a diagonalizing basis to the indices of a
+  specified eigenvalue.
 * `Module.Basis.eigenspace_eq_span_image` and `Module.Basis.finrank_eigenspace_eq_card`: with
   repeated eigenvalues allowed, the `μ`-eigenspace is spanned by the basis vectors of eigenvalue
   `μ`, and its dimension is their number.
@@ -356,6 +358,35 @@ theorem _root_.Module.Basis.eigenspace_eq_span_image (b : Module.Basis ι K V)
     f.eigenspace μ = Submodule.span K (b '' {i | a i = μ}) := by
   simpa [funext_iff] using b.iInf_eigenspace_eq_span_image (κ := Unit) (f := fun _ => f)
     (a := fun i _ => a i) (fun i _ => hf i) fun _ => μ
+
+/-- Restrict a basis of eigenvectors to those having eigenvalue `μ`. -/
+noncomputable def _root_.Module.Basis.eigenspaceBasis (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) (μ : K) : Module.Basis {i // a i = μ} K (f.eigenspace μ) :=
+  Module.Basis.ofSpanEq (b.linearIndependent.comp _ Subtype.val_injective) (by
+    rw [Set.range_comp, Subtype.range_coe_subtype, b.eigenspace_eq_span_image hf])
+
+/-- The restricted basis has the same vectors as the original basis at the selected indices. -/
+@[simp]
+theorem _root_.Module.Basis.coe_eigenspaceBasis (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) (μ : K) (i : {i // a i = μ}) :
+    (b.eigenspaceBasis hf μ i : V) = b i := by
+  simp [Module.Basis.eigenspaceBasis]
+
+/-- Coordinates in the restricted basis are the original coordinates at the selected indices. -/
+@[simp]
+theorem _root_.Module.Basis.eigenspaceBasis_repr_apply (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) (μ : K) (x : f.eigenspace μ) (i : {i // a i = μ}) :
+    (b.eigenspaceBasis hf μ).repr x i = b.repr x.val i.val := by
+  classical
+  let B := b.eigenspaceBasis hf μ
+  have h : FunLike.evalLinearMap K ({i // a i = μ} →₀ K) i ∘ₗ B.repr.toLinearMap =
+      FunLike.evalLinearMap K (ι →₀ K) i.val ∘ₗ b.repr.toLinearMap ∘ₗ
+        (f.eigenspace μ).subtype := by
+    apply B.ext
+    intro j
+    change B.repr (B j) i = b.repr (b.eigenspaceBasis hf μ j : V) i.val
+    simp [Module.Basis.repr_self, Finsupp.single_apply, Subtype.ext_iff]
+  exact DFunLike.congr_fun h x
 
 /-- A vector belongs to the eigenspace of `r` if and only if its coordinates
 at all other eigenvalues vanish. -/

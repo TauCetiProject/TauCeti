@@ -6,8 +6,9 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
-public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
-public import TauCeti.QuantumGroups.UqSl2.TensorProduct
+public import TauCeti.QuantumGroups.UqSl2.LadderModule.TensorBasis
+
+import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # Weight bases of tensor products of signed ladder modules
@@ -30,20 +31,6 @@ namespace TauCeti.UqSl2.LadderModule
 
 variable {q : ℂ} [Fact (q ≠ 0)] (m : ℕ) (ε : ℤˣ) (n : ℕ) (δ : ℤˣ)
 
-/-- The pure tensor basis of two signed ladder modules. -/
-noncomputable def tensorBasis : Basis (Fin (m + 1) × Fin (n + 1)) ℂ
-    (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)) :=
-  ((basis q m ε).tensorProduct (basis q n δ)).map
-    (tensorEquiv ℂ (UqSl2 q) _ _).symm
-
-/-- The tensor basis consists of the pure tensors of the native ladder vectors. -/
-@[simp]
-theorem tensorBasis_apply (p : Fin (m + 1) × Fin (n + 1)) :
-    tensorBasis (q := q) m ε n δ p = tmul ℂ (UqSl2 q)
-      (vec q m ε p.1) (vec q n δ p.2) := by
-  rcases p with ⟨i, j⟩
-  simp [tensorBasis, Basis.tensorProduct_apply, ← vec_coe]
-
 /-- The weight of a tensor basis vector is the product of its two ladder weights. -/
 theorem k_smul_tensorBasis (p : Fin (m + 1) × Fin (n + 1)) :
     k q • tensorBasis (q := q) m ε n δ p =
@@ -61,18 +48,32 @@ noncomputable def tensorWeightBasis (μ : ℂ) :
     Basis {p : Fin (m + 1) × Fin (n + 1) //
       ((ε * δ : ℤˣ) : ℂ) * q ^ ((m : ℤ) + n - 2 * (p.1.val + p.2.val)) = μ} ℂ
       (weightSpace q (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)) μ) :=
-  Basis.ofSpanEq ((tensorBasis m ε n δ).linearIndependent.comp _ Subtype.val_injective) (by
-    rw [Set.range_comp, Subtype.range_coe_subtype, weightSpace_def]
-    exact ((tensorBasis m ε n δ).eigenspace_eq_span_image (k_smul_tensorBasis m ε n δ) μ).symm)
+  ((tensorBasis m ε n δ).eigenspaceBasis
+    (f := Algebra.lsmul ℂ ℂ _ (k q))
+    (fun i => by simpa only [Algebra.lsmul_coe] using k_smul_tensorBasis m ε n δ i) μ).map
+      (LinearEquiv.ofEq _ _ (weightSpace_def μ).symm)
 
-/-- Each weight-basis vector is the corresponding pure tensor, viewed in the weight space. -/
+/-- Each weight-basis vector is the corresponding pure tensor, viewed in the tensor module. -/
 @[simp]
-theorem coe_tensorWeightBasis (μ : ℂ) (p : Fin (m + 1) × Fin (n + 1))
-    (hp : ((ε * δ : ℤˣ) : ℂ) * q ^ ((m : ℤ) + n - 2 * (p.1.val + p.2.val)) = μ) :
-    (tensorWeightBasis (q := q) m ε n δ μ ⟨p, hp⟩ :
+theorem coe_tensorWeightBasis (μ : ℂ)
+    (p : {p : Fin (m + 1) × Fin (n + 1) //
+      ((ε * δ : ℤˣ) : ℂ) * q ^ ((m : ℤ) + n - 2 * (p.1.val + p.2.val)) = μ}) :
+    (tensorWeightBasis (q := q) m ε n δ μ p :
       Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)) =
-        tmul ℂ (UqSl2 q) (vec q m ε p.1) (vec q n δ p.2) := by
-  simp [tensorWeightBasis]
+        tmul ℂ (UqSl2 q) (vec q m ε p.val.1) (vec q n δ p.val.2) := by
+  rw [tensorWeightBasis, Basis.map_apply, LinearEquiv.coe_ofEq_apply,
+    Module.Basis.coe_eigenspaceBasis, tensorBasis_apply]
+
+/-- A weight-space coordinate is the corresponding ambient tensor-basis coordinate. -/
+@[simp]
+theorem tensorWeightBasis_repr_apply (μ : ℂ)
+    (x : weightSpace q (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)) μ)
+    (p : {p : Fin (m + 1) × Fin (n + 1) //
+      ((ε * δ : ℤˣ) : ℂ) * q ^ ((m : ℤ) + n - 2 * (p.1.val + p.2.val)) = μ}) :
+    (tensorWeightBasis (q := q) m ε n δ μ).repr x p =
+      (tensorBasis m ε n δ).repr x.val p.val := by
+  rw [tensorWeightBasis, Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.ofEq_symm,
+    Module.Basis.eigenspaceBasis_repr_apply, LinearEquiv.coe_ofEq_apply]
 
 omit [Fact (q ≠ 0)] in
 /-- At a generic parameter a tensor basis vector has the `r`-th weight exactly when its
@@ -87,13 +88,13 @@ theorem tensorWeight_eq_iff (hq : IsGenericQuantumParameter q) (r : ℕ)
 
 /-- The multiplicity of the `r`-th tensor weight is the number of in-range pairs on the
 `r`-th diagonal. This counts weight vectors directly, without decomposing the module. -/
-theorem finrank_tensor_weightSpace (hq : IsGenericQuantumParameter q) (r : ℕ) :
+theorem finrank_weightSpace_tensor (hq : IsGenericQuantumParameter q) (r : ℕ) :
     finrank ℂ (weightSpace q
       (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ))
       (((ε * δ : ℤˣ) : ℂ) * q ^ ((m : ℤ) + n - 2 * r))) =
         Nat.card {p : Fin (m + 1) × Fin (n + 1) // p.1.val + p.2.val = r} := by
-  rw [finrank_eq_card_basis (tensorWeightBasis m ε n δ _)]
-  simpa only [Nat.card_eq_fintype_card] using
-    Nat.card_congr (Equiv.subtypeEquivRight fun p ↦ tensorWeight_eq_iff m ε n δ hq r p)
+  rw [weightSpace_def, (tensorBasis m ε n δ).finrank_eigenspace_eq_card
+    (k_smul_tensorBasis m ε n δ)]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun p ↦ tensorWeight_eq_iff m ε n δ hq r p)
 
 end TauCeti.UqSl2.LadderModule
