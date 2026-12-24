@@ -48,8 +48,6 @@ homomorphisms from `μ_N` to a monoid scheme `H` over `S` with the sections of `
 * `TauCeti.GroupScheme.IsPrimitiveSection ζ`: the section `ζ` of `μ_N` is a primitive `N`-th root of
   unity in every fibre.
 * `TauCeti.GroupScheme.primitiveLocus ζ`: the open subscheme of `S` over which `ζ` is primitive.
-* `TauCeti.GroupScheme.muTautologicalSection S N`: the section of `μ_N` over the scheme `μ_N` given
-  by the diagonal.
 * `TauCeti.GroupScheme.muSectionHom ζ`: the homomorphism `a ↦ ζ ^ a` from `ℤ/Nℤ` to the sections of
   `μ_N`.
 * `TauCeti.GroupScheme.IsPrimitiveSection.homEquiv`: homomorphisms `μ_N ⟶ H` are the sections of
@@ -328,44 +326,6 @@ theorem isOpenImmersion_left_of_forall_pow_left_apply_ne {ζ : 𝟙_ (Over S) �
 
 /-! ### Primitive sections exist after a finite étale cover -/
 
-section Tautological
-
-variable (S N) in
-/-- The **tautological section** of `μ_N` over the scheme `μ_N` itself: the section of
-`μ_N ×_S μ_N` over `μ_N` given by the diagonal. Every section of a base change of `μ_N` is a base
-change of it (`eq_muSectionPullback_muTautologicalSection_iff`). -/
-noncomputable def muTautologicalSection :
-    𝟙_ (Over (mu S N).X.left) ⟶ (mu (mu S N).X.left N).X :=
-  Over.homMk ((isPullback_diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (mu S N).X.hom).lift
-    (𝟙 _) (𝟙 _) (by simp)) (IsPullback.lift_snd _ _ _ _)
-
-/-- The tautological section, followed by the projection to `μ_N`, is the identity. -/
-@[reassoc (attr := simp)]
-theorem muTautologicalSection_left_comp :
-    (muTautologicalSection S N).left ≫
-      diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (mu S N).X.hom = 𝟙 (mu S N).X.left :=
-  IsPullback.lift_fst _ _ _ _
-
-/-- **The universal property of the tautological section.** For a point `z` of `μ_N` with values in
-`S'`, the base change of the tautological section along `z` is the only section of `μ_{N,S'}` whose
-composite with the projection to `μ_N` is `z`. -/
-theorem eq_muSectionPullback_muTautologicalSection_iff (z : S' ⟶ (mu S N).X.left)
-    {ζ : 𝟙_ (Over S') ⟶ (mu S' N).X} :
-    ζ = muSectionPullback N z (muTautologicalSection S N) ↔
-      ζ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (z ≫ (mu S N).X.hom) = z := by
-  have hζ : ζ.left ≫ (mu S' N).X.hom = 𝟙 S' := Over.w ζ
-  have hτ : (muTautologicalSection S N).left ≫ (mu _ N).X.hom = 𝟙 (mu S N).X.left :=
-    Over.w (muTautologicalSection S N)
-  rw [eq_muSectionPullback_iff, diagonalizableBaseChangeMap_comp]
-  refine ⟨fun h ↦ ?_, fun h ↦ (isPullback_diagonalizableBaseChangeMap
-    (ULift.{u} (ZMod N)) (mu S N).X.hom).hom_ext ?_ ?_⟩
-  · rw [reassoc_of% h, muTautologicalSection_left_comp, Category.comp_id]
-  · rw [Category.assoc, Category.assoc, muTautologicalSection_left_comp, Category.comp_id, h]
-  · rw [Category.assoc, diagonalizableBaseChangeMap_hom, reassoc_of% hζ, Category.assoc, hτ,
-      Category.comp_id]
-    -- the identity is that of `(𝟙_ (Over S')).left`, which is `S'` by definition
-    exact Category.id_comp z
-
 /-- **The primitive locus of the tautological section is universal.** If `μ_{N,S'}` has a primitive
 section, then `S' ⟶ S` factors through the primitive locus of the tautological section. -/
 theorem IsPrimitiveSection.exists_comp_eq (f : S' ⟶ S) {ζ : 𝟙_ (Over S') ⟶ (mu S' N).X}
@@ -406,7 +366,5 @@ theorem exists_isPrimitiveSection (hN : ∀ s : S, (N : S.residueField s) ≠ 0)
   obtain ⟨v, hv⟩ := hζ.isPrimitiveSection.exists_comp_eq (S.fromSpecAlgebraicClosure s)
   obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (S.residueField s)))) := inferInstance
   exact ⟨v p, by rw [← Scheme.Hom.comp_apply, hv, Scheme.fromSpecAlgebraicClosure_apply]⟩
-
-end Tautological
 
 end TauCeti.GroupScheme

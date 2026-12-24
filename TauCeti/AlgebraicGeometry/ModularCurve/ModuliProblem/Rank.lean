@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # The rank of a finite étale moduli problem
@@ -48,9 +49,15 @@ theorem finrank_rep_hom_apply (X : EllObj B) [IsFinite (D.rep X).hom] [Etale (D.
     {K : Type u} [Field K] [IsSepClosed K] (t : Spec (.of K) ⟶ X.base) (p : Spec (.of K)) :
     (D.rep X).hom.finrank (t p) = Nat.card (P.obj (op (X.baseChangeFunctor.obj (Over.mk t)))) := by
   rw [← (D.rep X).hom.finrank_pullback_snd t p, ← Scheme.Hom.natCard_eq_finrank_of_etale]
-  -- sections of the base change of `𝒫_{E/S}` along `t` are its points over `t`
+  -- the unit of `Over (Spec K)` is the identity of `Spec K`, which `Over.map t` sends to `t`
+  let e : (Over.map t).obj (𝟙_ _) ≅ Over.mk t :=
+    (Over.map t).mapIso
+        (CartesianMonoidalCategory.isTerminalTensorUnit.uniqueUpToIso Over.mkIdTerminal) ≪≫
+      Over.mapMkIso (Z := Over.mk t) (𝟙 _) (Category.id_comp t)
+  -- sections of the base change of `𝒫_{E/S}` along `t` are its points over `t`; that base change is
+  -- `Over.mk (pullback.snd _ t)` by the definition of `Over.pullback` (`Over.pullback_obj_hom`)
   exact Nat.card_congr <| ((Over.mapPullbackAdj t).homEquiv (𝟙_ _) (D.rep X)).symm.trans <|
-    (Iso.homCongr (Over.isoMk (Iso.refl _)) (Iso.refl _)).trans (D.representableBy X).homEquiv
+    (Iso.homCongr e (Iso.refl _)).trans (D.representableBy X).homEquiv
 
 /-- **Computing the rank on algebraically closed fields.** If `𝒫` is finite étale over `Ell/B` and
 every elliptic curve over an algebraically closed field over `B` has `n` structures, then every
@@ -65,6 +72,8 @@ theorem finrank_rep_hom_eq (hf : D.HasProperty @IsFinite) (he : D.HasProperty @E
   have h := D.finrank_rep_hom_apply X (X.base.fromSpecAlgebraicClosure s) p
   rw [Scheme.fromSpecAlgebraicClosure_apply] at h
   rw [h]
+  -- by definition the base change of `X` to the geometric point is an object of `Ell/B` with base
+  -- `Spec` of the algebraic closure, so it is the triple of that base, a structure map and a curve
   exact hn _ _
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData
