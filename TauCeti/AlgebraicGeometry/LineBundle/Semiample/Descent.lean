@@ -68,12 +68,11 @@ universe u
 variable {X Z : Scheme.{u}}
 
 /-- **Morphisms pulling back a relatively ample class to a numerically trivial one contract the
-curves in the fibres.** Let `f : X ⟶ Z` be proper and `φ : X ⟶ P` a morphism over `Z` to a scheme
-locally of finite type over `Z`, and let `b` be a relatively ample class on `P`. If `φ^* b` is
-relatively numerically trivial for `f`, then `φ` maps every integral curve in every fibre of `f`
-to a single point of `P`. -/
+curves in the fibres.** Let `f : X ⟶ Z` be proper and `φ : X ⟶ P` a morphism over `Z`, and let
+`b` be a relatively ample class on `P`. If `φ^* b` is relatively numerically trivial for `f`, then
+`φ` maps every integral curve in every fibre of `f` to a single point of `P`. -/
 theorem RelNumericallyTrivial.subsingleton_range_of_isRelativelyAmple {P : Scheme.{u}}
-    {f : X ⟶ Z} [IsProper f] {q : P ⟶ Z} [LocallyOfFiniteType q] {φ : X ⟶ P}
+    {f : X ⟶ Z} [IsProper f] {q : P ⟶ Z} {φ : X ⟶ P}
     (hφ : φ ≫ q = f) {b : LineBundleClass P} (hb : b.IsRelativelyAmple q)
     (h : RelNumericallyTrivial f (LineBundleClass.pullback φ b)) (z : Z) (C : Scheme.{u})
     [IsIntegral C] (i : C ⟶ f.fiber z) [IsClosedImmersion i] (hC : topologicalKrullDim C = 1) :
@@ -86,8 +85,6 @@ theorem RelNumericallyTrivial.subsingleton_range_of_isRelativelyAmple {P : Schem
     inferInstanceAs (IsProper (i ≫ (φ ≫ q).fiberToSpecResidueField z))
   have : C.IsCurveOver κ := ⟨hC⟩
   let : (q.fiber z).Over (Spec (.of κ)) := ⟨q.fiberToSpecResidueField z⟩
-  have : LocallyOfFiniteType (q.fiber z ↘ Spec (.of κ)) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹LocallyOfFiniteType q›
   -- The curve maps into the fibre of `q` over `z` through the induced map of fibres.
   let j := i ≫ φ.fiberCompMap q z
   have : j.IsOver (Spec (.of κ)) :=

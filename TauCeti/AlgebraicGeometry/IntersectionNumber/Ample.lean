@@ -8,10 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
-import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
+import TauCeti.AlgebraicGeometry.Curves.Finite
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
@@ -129,25 +128,26 @@ theorem IsAmple.intersectionNumber_pos {a : LineBundleClass X} (ha : a.IsAmple)
   exact (ha.pullback i).eulerDegree_pos k
 
 /-- **Ample classes are positive along nonconstant curves.** Let `i : C ⟶ Y` be a morphism over `k`
-from a proper curve to a `k`-scheme locally of finite type, whose scheme-theoretic image has more
-than one point. Then every ample class on `Y` has positive degree along `i`; `Y` is separated
-because it carries an ample class. The morphism `i` need not be affine: it is the image curve,
-mapped by a closed immersion, that is tested. -/
+from a proper curve to a `k`-scheme, whose scheme-theoretic image has more than one point. Then
+every ample class on `Y` has positive degree along `i`. No affineness hypothesis on `i` is needed:
+`Y` is separated because it carries an ample class, so `i` is proper, and a proper morphism from a
+curve onto its image curve is finite. -/
 theorem IsAmple.intersectionNumber_pos_of_not_subsingleton_image {C Y : Scheme.{u}}
     [C.Over (Spec (.of k))] [C.IsCurveOver k] [Y.Over (Spec (.of k))]
-    [LocallyOfFiniteType (Y ↘ Spec (.of k))]
     {a : LineBundleClass Y} (ha : a.IsAmple) (i : C ⟶ Y) [i.IsOver (Spec (.of k))]
     (hi : ¬ Subsingleton i.image) : 0 < intersectionNumber k i a := by
   have := ha.isSeparated
-  have : i.image.IsCurveOver k := i.isCurveOver_image_of_not_subsingleton hi
-  rw [intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hi]
-  -- The image curve has the same dimension as `C`, so `C` maps onto it with positive degree.
-  have hdeg := (Scheme.RationalMap.topologicalDegree_pos_iff k i.toImage.toRationalMap).2
-    ((Scheme.IsCurveOver.topologicalKrullDim_eq_one k).trans
-      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).symm)
-  rw [Scheme.Hom.topologicalDegree_toRationalMap] at hdeg
-  exact mul_pos (by exact_mod_cast hdeg)
-    (ha.intersectionNumber_pos i.imageι (Scheme.IsCurveOver.topologicalKrullDim_eq_one k))
+  have hC := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := C) k
+  have : IsNoetherian C := Scheme.IsCurveOver.isNoetherian k C
+  have : Nontrivial i.image := not_subsingleton_iff_nontrivial.mp hi
+  -- `i` is proper, and so is its corestriction to the image, which is then finite.
+  have : IsProper (i ≫ Y ↘ Spec (.of k)) := by rw [comp_over]; infer_instance
+  have : IsProper i := .of_comp i (Y ↘ Spec (.of k))
+  have : IsProper (i.toImage ≫ i.imageι) := by rwa [i.toImage_imageι]
+  have : IsProper i.toImage := .of_comp i.toImage i.imageι
+  have : IsFinite i.toImage := i.toImage.isFinite_of_isDominant hC.le
+  have : IsFinite i := i.toImage_imageι ▸ inferInstanceAs (IsFinite (i.toImage ≫ i.imageι))
+  exact ha.intersectionNumber_pos i hC
 
 end LineBundleClass
 
