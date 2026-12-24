@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import TauCeti.Dynamics.HardSphere.Configurations
 public import TauCeti.Dynamics.HardSphere.PositionSpace
 
 /-!
@@ -68,29 +69,11 @@ theorem freeFlow_comp (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
   funext i
   simp only [freeFlow_apply, Function.comp_apply]
 
-/-- Translate the positions of all particles by the same displacement. -/
-def translatePositions {Y V : Type*} [Add Y] (a : Y) (Z : Fin N → Y × V) :
-    Fin N → Y × V := fun i ↦ ((Z i).1 + a, (Z i).2)
-
-/-- Common translation adds the same displacement at each label. -/
-@[simp]
-theorem translatePositions_apply {Y V : Type*} [Add Y] (a : Y) (Z : Fin N → Y × V)
-    (i : Fin N) : translatePositions a Z i = ((Z i).1 + a, (Z i).2) := (rfl)
-
-/-- Add the same boost to every velocity, keeping positions fixed. -/
-def boostVelocities {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V) :
-    Fin N → Y × V := fun i ↦ ((Z i).1, (Z i).2 + c)
-
-/-- A common boost adds the same velocity at each label. -/
-@[simp]
-theorem boostVelocities_apply {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V)
-    (i : Fin N) : boostVelocities c Z i = ((Z i).1, (Z i).2 + c) := (rfl)
-
 /-- Free transport commutes with common position translations. -/
 theorem freeFlow_translatePositions (t : ℝ) (a : X) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     freeFlow d X N t (translatePositions a Z) = translatePositions a (freeFlow d X N t Z) := by
   funext i
-  simp only [freeFlow_apply, translatePositions]
+  simp only [freeFlow_apply, translatePositions_apply]
   rw [add_right_comm]
 
 /-- A Galilean boost adds its covered free displacement to the original free motion. -/
@@ -99,6 +82,7 @@ theorem freeFlow_boostVelocities (t : ℝ) (c : EuclideanSpace ℝ (Fin d))
     freeFlow d X N t (boostVelocities c Z) =
       translatePositions (cover (t • c)) (boostVelocities c (freeFlow d X N t Z)) := by
   funext i
-  simp only [freeFlow_apply, translatePositions, boostVelocities, smul_add, map_add, add_assoc]
+  simp only [freeFlow_apply, translatePositions_apply, boostVelocities_apply, smul_add, map_add,
+    add_assoc]
 
 end TauCeti.HardSphere
