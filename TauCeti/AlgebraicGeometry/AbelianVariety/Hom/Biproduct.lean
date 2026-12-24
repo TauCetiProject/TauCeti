@@ -57,7 +57,7 @@ namespace WithCoefficients
 
 section Pi
 
-variable {J : Type*} [Fintype J] [DecidableEq J] (f : J → AbelianVariety K)
+variable {J : Type*} [Finite J] [DecidableEq J] (f : J → AbelianVariety K)
 
 /-- The bicone on a finite family of abelian varieties, in the coefficient category, whose cone
 point is their product, with the images of the projections and of the inclusions of the
@@ -89,6 +89,7 @@ projections of the product. -/
 /-- With coefficients, a finite product of abelian varieties is a biproduct of its factors:
 the composites of the projections with the inclusions sum to the identity of the product. -/
 def isBilimitPiBicone : (piBicone R f).IsBilimit :=
+  let := Fintype.ofFinite J
   -- `piBicone` unfolds by definitional equality: its projections and inclusions are the images
   -- of the native ones, whose composites and identity are computed by
   -- `homLinearEquiv_symm_comp`, `CoefficientHom.comp_ofHom` and `homLinearEquiv_symm_id`.
