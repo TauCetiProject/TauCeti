@@ -186,6 +186,7 @@ section EvalCharpoly
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 /-- The characteristic polynomial of `M` takes the value `det (1 - M)` at `1`. -/
+@[simp]
 theorem Matrix.eval_one_charpoly (M : Matrix n n R) : M.charpoly.eval 1 = (1 - M).det := by
   rw [Matrix.eval_charpoly, map_one]
 
