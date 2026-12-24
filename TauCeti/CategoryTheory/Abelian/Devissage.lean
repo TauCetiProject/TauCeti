@@ -19,9 +19,9 @@ alternating injectivity/surjectivity conditions on `f N`, we prove:
 * `CategoryTheory.Abelian.bijective_of_exists_shortExact`: if `f` satisfies the four-lemma step on
   short exact sequences and every object is a quotient of an object where `f` is bijective in all
   degrees, then `f` is bijective in all degrees everywhere.
-* `CategoryTheory.Abelian.bijectiveUpTo_of_iso`: in an abelian category, if `f` is bijective on
-  zero objects and satisfies the four-lemma step, then `BijectiveUpTo` transports along
-  isomorphisms.
+* `CategoryTheory.Abelian.bijectiveUpTo_of_iso`: in a preadditive category with a zero object, if
+  `f` is bijective on zero objects and satisfies the four-lemma step, then `BijectiveUpTo`
+  transports along isomorphisms.
 
 ## Provenance
 
@@ -58,10 +58,10 @@ theorem bijective_of_exists_shortExact {𝒜 : Type u} [Category.{v} 𝒜] [HasZ
     exact hstep hS (forall_bijective_iff_forall_bijectiveUpTo.mp hP (r + 1)) (ih S.X₁)
 
 open ZeroObject in
-/-- In an abelian category `𝒜`, a graded family of maps that is bijective on zero objects and
-satisfies the four-lemma step on short exact sequences transports `BijectiveUpTo` along
-isomorphisms: apply the step to `0 ⟶ K ⟶ L`. -/
-theorem bijectiveUpTo_of_iso {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜]
+/-- In a preadditive category `𝒜` with a zero object, a graded family of maps that is bijective on
+zero objects and satisfies the four-lemma step on short exact sequences transports `BijectiveUpTo`
+along isomorphisms: apply the step to `0 ⟶ K ⟶ L`. -/
+theorem bijectiveUpTo_of_iso {𝒜 : Type u} [Category.{v} 𝒜] [Preadditive 𝒜] [HasZeroObject 𝒜]
     {A : 𝒜 → ℕ → Type u₁} {B : 𝒜 → ℕ → Type u₂} {f : ∀ N n, A N n → B N n}
     (hzero : ∀ {N : 𝒜}, IsZero N → ∀ n, Function.Bijective (f N n))
     (hstep : ∀ {S : ShortComplex 𝒜}, S.ShortExact → ∀ {r : ℕ},

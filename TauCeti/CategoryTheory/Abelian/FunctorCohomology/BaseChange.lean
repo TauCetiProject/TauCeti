@@ -129,20 +129,9 @@ theorem extBaseChange_comp_lTensor_precompLinearEquiv (M : Type w) [AddCommGroup
         (extBaseChange.{t} M N' Φ n) =
       (extBaseChange.{t} M N Φ n).comp
         ((ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M).toLinearMap := by
-  refine TensorProduct.ext' fun m x ↦ (ExtWithAction.toExt _).injective ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.lTensor_tmul,
-    ExtWithAction.toExt_precompLinearEquiv, extBaseChange_tmul]
-  exact (Ext.comp_assoc_of_third_deg_zero _ _ _ _).symm
-
-/-- Pointwise form of `extBaseChange_comp_lTensor_precompLinearEquiv`. -/
-theorem extBaseChange_lTensor_precompLinearEquiv_apply (M : Type w) [AddCommGroup M] [Module S M]
-    {N N' : C ⥤ AddCommGrpCat.{w}} {Φ : C ⥤ ModuleCat.{w} S} (e : N ≅ N') (n : ℕ)
-    (x : M ⊗[S] ExtWithAction (moduleScalarAction Φ) N' n) :
-    ExtWithAction.precompLinearEquiv (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n
-        (extBaseChange.{t} M N' Φ n x) =
-      extBaseChange.{t} M N Φ n
-        ((ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M x) :=
-  LinearMap.congr_fun (extBaseChange_comp_lTensor_precompLinearEquiv.{t} M e n) x
+  rw [ExtWithAction.precompLinearEquiv_toLinearMap, LinearEquiv.coe_lTensor,
+    ExtWithAction.precompLinearEquiv_toLinearMap]
+  exact (extBaseChange_comp_lTensor_precompLinearMap.{t} M (Ext.mk₀ e.hom) (zero_add n)).symm
 
 /-- A functor `N : C ⥤ AddCommGrpCat` *has flat base change* if `extBaseChange` is bijective in
 every degree for every commutative ring `S`, flat `S`-module `M`, and `Φ : C ⥤ ModuleCat S`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Basic
-public import TauCeti.Algebra.Category.CommAlgCat.CoveringPoints
+public import TauCeti.CategoryTheory.Functor.CoveringPoints
 public import TauCeti.RingTheory.TestRing.SolutionClosed
 
 /-!

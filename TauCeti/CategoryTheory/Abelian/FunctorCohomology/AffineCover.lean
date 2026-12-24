@@ -57,7 +57,7 @@ structure IsAffinelyCovered (Y : CommAlgCat.{u} R ⥤ Type u) {C : Type v} [Cate
 /-- The points of an algebra are affinely covered relative to any functor of test algebras. -/
 theorem isAffinelyCovered_coyoneda {C : Type v} [Category.{w} C] (ι : C ⥤ CommAlgCat.{u} R)
     (A : CommAlgCat.{u} R) : (coyoneda.obj (Opposite.op A)).IsAffinelyCovered ι :=
-  ⟨(corepresentableByEquiv.symm (Iso.refl _)).isSeparated, A, 𝟙 A,
+  ⟨(CorepresentableBy.coyoneda (Opposite.op A)).isSeparated, A, 𝟙 A,
     fun _ f ↦ ⟨f, Category.id_comp f⟩⟩
 
 /-- A functor isomorphic to an affinely covered functor is affinely covered. -/

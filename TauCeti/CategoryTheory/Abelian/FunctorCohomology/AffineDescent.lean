@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.CoveringPoints
+public import TauCeti.CategoryTheory.Functor.CoveringPoints
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.AffineCover
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
@@ -90,7 +90,7 @@ theorem IsAffinelyCovered.bijective_free (hι : ι.HasCoveringPoints)
         (exists_mem_graph_coyonedaEquiv_symm ι hx hy) hstep
       · -- the represented functor of `c` on tests is the restriction of that of `ι.obj c`
         let e := corepresentableByEquiv
-          ((corepresentableByEquiv.symm (Iso.refl _)).whiskerLeft (.ofFullyFaithful ι)) ≪≫
+          ((CorepresentableBy.coyoneda (Opposite.op (ι.obj c))).whiskerLeft (.ofFullyFaithful ι)) ≪≫
             (Witnessed.functorOneGraphIso (ι.whiskerLeft q)).symm
         exact bijectiveUpTo_of_iso hzero hstep (isoWhiskerRight e AddCommGrpCat.free) _
           (forall_bijective_iff_forall_bijectiveUpTo.mp (hrep c) _)
