@@ -33,7 +33,7 @@ homotopy transports the deck relation at the ends of the axis segment to the end
 competing lift. Subdividing this lift into intervals in isometry neighborhoods bounds its
 endpoint distance by the length of the competing loop. For two projected axes, the transported
 deck relation gives conjugate deck elements. The common translation length gives the period, and
-their oriented lifts then agree up to a shift. This applies to proper powers as well.
+their oriented lifts then agree up to a shift.
 
 ## Main declarations
 
@@ -46,6 +46,12 @@ their oriented lifts then agree up to a shift. This applies to proper powers as 
   and of the projected parametrization up to a shift.
 
 ## References
+
+For the classical uniqueness of the geodesic representative of an essential simple closed curve,
+see Benson Farb and Dan Margalit, *A Primer on Mapping Class Groups*, §1.2. The formal theorem
+here compares the full traversal periods and parametrizations of two given projected axes,
+including iterates.
+[Curves, Surfaces, and Hyperbolic Geometry](https://academic.oup.com/princeton-scholarship-online/book/41605/chapter-abstract/353391159).
 
 The analogous covering and length arguments in lean-low-dimensional-topology are distributed
 under [Apache 2.0](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
@@ -213,16 +219,16 @@ private theorem exists_conj_of_projectedAxis_homotopic
     {g' : Γ} {p' : PSL(2, ℝ)} {U : ℝ}
     (h : (g : PSL(2, ℝ)) = p * ↑(dilation L) * p⁻¹)
     (h' : (g' : PSL(2, ℝ)) = p' * ↑(dilation U) * p'⁻¹)
-    (hL : 0 < L) (hU : 0 < U)
+    (hL : L ≠ 0) (hU : U ≠ 0)
     (hhom : (projectedAxis h).Homotopic ((projectedAxis h').comp
-      (AddCircle.homeomorphAddCircle L U hL.ne' hU.ne').toContinuousMap)) :
+      (AddCircle.homeomorphAddCircle L U hL hU).toContinuousMap)) :
     ∃ a : Γ, g = a * g' * a⁻¹ := by
   obtain ⟨f, hf, hend⟩ := exists_lift_of_projectedAxis_homotopic hhom
   have hproject (t : I) :
       (⟦f t⟧ : orbitRel.Quotient Γ ℍ) = ⟦axisTraversal p' U t⟧ := by
     simpa only [Function.comp_apply, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
       AddCircle.ofUnitInterval_apply, AddCircle.homeomorphAddCircle_apply_mk, projectedAxis_apply,
-      axisTraversal_apply, mul_assoc, mul_inv_cancel_left₀ hL.ne'] using congr_fun hf t
+      axisTraversal_apply, mul_assoc, mul_inv_cancel_left₀ hL] using congr_fun hf t
   let : IsCancelSMul Γ ℍ := ProperlyDiscontinuousSMul.isCancelSMul_of_isMulTorsionFree
   have hcover := isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ) (E := ℍ)
   -- Align the lifts at the initial point and use the ending points to compare the deck elements.
@@ -252,7 +258,7 @@ theorem projectedAxis_period_eq_and_exists_shift_of_homotopic
       (AddCircle.homeomorphAddCircle L U hL.ne' hU.ne').toContinuousMap)) :
     L = U ∧ ∃ s : ℝ, ∀ t : ℝ,
       projectedAxis h (t : AddCircle L) = projectedAxis h' ((t + s : ℝ) : AddCircle U) := by
-  obtain ⟨a, hconj⟩ := exists_conj_of_projectedAxis_homotopic h h' hL hU hhom
+  obtain ⟨a, hconj⟩ := exists_conj_of_projectedAxis_homotopic h h' hL.ne' hU.ne' hhom
   have hLU : L = U := calc
     L = translationLength ℍ (g : PSL(2, ℝ)) := by
       rw [h, translationLength_conj, translationLength_dilation, abs_of_pos hL]
