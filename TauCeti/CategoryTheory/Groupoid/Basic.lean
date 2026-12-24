@@ -27,7 +27,7 @@ and exchanging the arrows inverts the loop.
   as many arrows `a ⟶ b` as automorphisms of `b`.
 * `CategoryTheory.Groupoid.finite_hom`: in a groupoid whose automorphism groups are finite, every
   hom-set is finite.
-* `CategoryTheory.Groupoid.inv_of_comp_inv`: the inverse of the loop `a ≫ b⁻¹` is `b ≫ a⁻¹`.
+* `CategoryTheory.Groupoid.inv_endOf_comp_inv`: the inverse of the loop `a ≫ b⁻¹` is `b ≫ a⁻¹`.
 -/
 
 public section
@@ -51,7 +51,7 @@ instance finite_hom [∀ y : D, Finite (Aut y)] (a b : D) : Finite (a ⟶ b) := 
 
 /-- For parallel arrows `a` and `b` of a groupoid, the loop along `b` and back along `a` is the
 inverse of the loop along `a` and back along `b`. -/
-theorem inv_of_comp_inv {x y : D} (a b : x ⟶ y) :
+theorem inv_endOf_comp_inv {x y : D} (a b : x ⟶ y) :
     (End.of (a ≫ Groupoid.inv b))⁻¹ = End.of (b ≫ Groupoid.inv a) :=
   inv_eq_of_mul_eq_one_left (End.ext (by simp))
 

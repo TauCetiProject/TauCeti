@@ -62,7 +62,7 @@ with `K_n(E) × K_n(E')`. -/
 noncomputable def KGroup.prodEquiv : (E.prod E').KGroup n ≃* E.KGroup n × E'.KGroup n :=
   have : ((QConstruction.map (isConflationExact_fst_prod E E')).prod'
       (QConstruction.map (isConflationExact_snd_prod E E'))).IsEquivalence := by
-    rw [← QConstruction.prodFunctor_eq]
+    rw [← QConstruction.prodFunctor_def]
     infer_instance
   .ofBijective ((KGroup.map (isConflationExact_fst_prod E E') n).prod
       (KGroup.map (isConflationExact_snd_prod E E') n)) <| by

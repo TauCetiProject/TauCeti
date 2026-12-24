@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Additivity of functors into functor categories
@@ -48,20 +49,19 @@ section Biproduct
 
 open Limits
 
-variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
-  [HasBinaryBiproducts D] (F G : C ⥤ D) [F.Additive] [G.Additive]
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D] (F G : C ⥤ D)
+  [F.Additive] [G.Additive]
 
 /-- The pointwise biproduct `X ↦ F X ⊞ G X` of two additive functors is additive. -/
-instance additive_pointwiseBinaryBicone_pt : (pointwiseBinaryBicone F G).pt.Additive where
-  map_add {X Y f g} := by
-    have h : biprod.map (F.map f + F.map g) (G.map f + G.map g) =
-        biprod.map (F.map f) (G.map f) + biprod.map (F.map g) (G.map g) := by ext <;> simp
-    -- The value of the pointwise biproduct at a morphism is this `biprod.map` by definition.
-    exact (congrArg₂ biprod.map F.map_add G.map_add).trans h
+instance additive_pointwiseBinaryBicone_pt [HasBinaryBiproducts D] :
+    (pointwiseBinaryBicone F G).pt.Additive :=
+  (additiveFunctor C D).prop_of_isLimit (pointwiseBinaryBicone.isBilimit F G).isLimit
+    (by rintro ⟨_ | _⟩ <;> assumption)
 
-/-- The biproduct of two additive functors is additive. -/
-instance additive_biprod : (F ⊞ G).Additive :=
-  additive_of_iso (biprod.uniqueUpToIso F G (pointwiseBinaryBicone.isBilimit F G))
+/-- The biproduct of two additive functors is additive, whenever it exists in `C ⥤ D`. -/
+instance additive_biprod [HasBinaryBiproduct F G] : (F ⊞ G).Additive :=
+  (additiveFunctor C D).prop_of_isLimit (BinaryBiproduct.isLimit F G)
+    (by rintro ⟨_ | _⟩ <;> assumption)
 
 end Biproduct
 

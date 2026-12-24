@@ -65,7 +65,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
   (map (isConflationExact_fst_prod E E')).prod' (map (isConflationExact_snd_prod E E'))
 
 /-- The two components of `prodFunctor E E'` are the functors induced by the two projections. -/
-theorem prodFunctor_eq : prodFunctor E E' =
+theorem prodFunctor_def : prodFunctor E E' =
     (map (isConflationExact_fst_prod E E')).prod' (map (isConflationExact_snd_prod E E')) :=
   rfl
 

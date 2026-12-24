@@ -26,9 +26,10 @@ morphism induces the identity, and the pairs `(F, f)` and `(G, g)` compose to
 `(F, η.app c ≫ f)` and `(F', f)`, because the homotopy from `BF` to `BF'` that `η` induces moves the
 vertex of `c` along the edge of `η.app c`.
 
-A constant functor induces the trivial homomorphism, and an equivalence of categories induces
-bijections. If two functors `F : E ⥤ C` and `G : E ⥤ D` form an equivalence `E ≌ C × D`, then
-together they identify the homotopy groups of `BE` with the products of those of `BC` and of `BD`.
+A constant functor induces the trivial homomorphism, and a left adjoint, in particular an
+equivalence of categories, induces bijections. If the functor `(F, G) : E ⥤ C × D` with components
+`F : E ⥤ C` and `G : E ⥤ D` is a left adjoint, then `F` and `G` together identify the homotopy
+groups of `BE` with the products of those of `BC` and of `BD`.
 
 ## Main definitions
 
@@ -43,13 +44,12 @@ together they identify the homotopy groups of `BE` with the products of those of
   homomorphisms.
 * `CategoryTheory.NatTrans.classifyingSpaceHomotopyGroupHom_app_comp`: a natural transformation
   `η : F ⟶ F'` identifies the homomorphisms of `(F, η.app c ≫ f)` and `(F', f)`.
-* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_bijective`: an equivalence of categories
-  induces bijections.
-* `CategoryTheory.Functor.isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap`: two functors which
-  form an equivalence onto a product category induce a weak homotopy equivalence onto the product
-  of classifying spaces.
-* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_prod_bijective`: two functors which form
-  an equivalence onto a product category induce a bijection onto the product of homotopy groups.
+* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_bijective`: a left adjoint induces
+  bijections.
+* `CategoryTheory.Functor.isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap`: the components
+  of a left adjoint `E ⥤ C × D` induce a weak homotopy equivalence `BE → BC × BD`.
+* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_prod_bijective`: the components of a left
+  adjoint `E ⥤ C × D` induce a bijection onto the product of homotopy groups.
 -/
 
 public section
@@ -124,28 +124,30 @@ theorem classifyingSpaceHomotopyGroupHom_const {c : C} {d d' : D} (f : d ⟶ d')
   rw [classifyingSpaceHomotopyGroupHom, MonoidHom.comp_apply, HomotopyGroup.mapHom_apply,
     HomotopyGroup.map_eq_one_of_nullhomotopic h, map_one, one_apply]
 
-/-- The map of classifying spaces induced by an equivalence of categories is a weak homotopy
-equivalence. -/
-theorem isWeakHomotopyEquivalence_classifyingSpaceMap (F : C ⥤ D) [F.IsEquivalence] :
+/-- The map of classifying spaces induced by a left adjoint, for example by an equivalence of
+categories, is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_classifyingSpaceMap (F : C ⥤ D) [F.IsLeftAdjoint] :
     F.classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
-  have h : F.classifyingSpaceMap.hom = F.asEquivalence.classifyingSpaceHomotopyEquiv.toFun :=
-    ContinuousMap.ext fun x ↦ (F.asEquivalence.classifyingSpaceHomotopyEquiv_apply x).symm
+  let adj := Adjunction.ofIsLeftAdjoint F
+  have h : F.classifyingSpaceMap.hom = adj.classifyingSpaceHomotopyEquiv.toFun :=
+    ContinuousMap.ext fun x ↦ (adj.classifyingSpaceHomotopyEquiv_apply x).symm
   rw [h]
   exact ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence _
 
-/-- **An equivalence of categories induces bijections of homotopy groups** of classifying spaces,
-for every morphism `f : F c ⟶ d` used to move the base point. -/
-theorem classifyingSpaceHomotopyGroupHom_bijective (F : C ⥤ D) [F.IsEquivalence] {c : C} {d : D}
+/-- **A left adjoint induces bijections of homotopy groups** of classifying spaces, for every
+morphism `f : F c ⟶ d` used to move the base point. In particular an equivalence of categories
+does. -/
+theorem classifyingSpaceHomotopyGroupHom_bijective (F : C ⥤ D) [F.IsLeftAdjoint] {c : C} {d : D}
     (f : F.obj c ⟶ d) : Function.Bijective (F.classifyingSpaceHomotopyGroupHom (N := N) f) := by
   rw [classifyingSpaceHomotopyGroupHom, MonoidHom.coe_comp]
   exact (MulEquiv.bijective _).comp
     ((HomotopyGroup.bijective_map_congr rfl rfl _).1
       (F.isWeakHomotopyEquivalence_classifyingSpaceMap.map_bijective N _))
 
-/-- If `F : E ⥤ C` and `G : E ⥤ D` form an equivalence `E ≌ C × D`, the map `BE → BC × BD` with
-components `BF` and `BG` is a weak homotopy equivalence. -/
+/-- If the functor `(F, G) : E ⥤ C × D` is a left adjoint, for example an equivalence, the map
+`BE → BC × BD` with components `BF` and `BG` is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap (F : E ⥤ C) (G : E ⥤ D)
-    [(F.prod' G).IsEquivalence] :
+    [(F.prod' G).IsLeftAdjoint] :
     (F.classifyingSpaceMap.hom.prodMk G.classifyingSpaceMap.hom).IsWeakHomotopyEquivalence := by
   -- The map is `B(F, G)` followed by the comparison map `B(C × D) → BC × BD`.
   have h : F.classifyingSpaceMap.hom.prodMk G.classifyingSpaceMap.hom =
@@ -159,11 +161,11 @@ theorem isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap (F : E ⥤ C) (G : 
   exact (isWeakHomotopyEquivalence_prodMap C D).comp
     (F.prod' G).isWeakHomotopyEquivalence_classifyingSpaceMap
 
-/-- **Homotopy groups of a category equivalent to a product.** If `F : E ⥤ C` and `G : E ⥤ D` form
-an equivalence `E ≌ C × D`, the homomorphisms they induce identify the homotopy groups of `BE` with
-the products of those of `BC` and of `BD`. -/
+/-- **Homotopy groups and products of categories.** If the functor `(F, G) : E ⥤ C × D` is a left
+adjoint, for example an equivalence, the homomorphisms induced by `F` and `G` identify the homotopy
+groups of `BE` with the products of those of `BC` and of `BD`. -/
 theorem classifyingSpaceHomotopyGroupHom_prod_bijective (F : E ⥤ C) (G : E ⥤ D)
-    [(F.prod' G).IsEquivalence] {e : E} {c : C} {d : D} (f : F.obj e ⟶ c) (g : G.obj e ⟶ d) :
+    [(F.prod' G).IsLeftAdjoint] {e : E} {c : C} {d : D} (f : F.obj e ⟶ c) (g : G.obj e ⟶ d) :
     Function.Bijective ((F.classifyingSpaceHomotopyGroupHom (N := N) f).prod
       (G.classifyingSpaceHomotopyGroupHom g)) := by
   have hFe := F.classifyingSpaceMap_vertex e

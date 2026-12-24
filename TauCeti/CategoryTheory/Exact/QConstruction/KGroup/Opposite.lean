@@ -60,11 +60,6 @@ private noncomputable def opZeroIso :
     (QConstruction.opFunctor E).obj (QConstruction.mk E 0) ≅ QConstruction.mk E.op 0 :=
   QConstruction.ofIso (isZero_zero C).op.isoZero
 
-/-- The Q-isomorphism from the image of `0` under `Q(E.op) ⥤ Q(E)` to the zero object. -/
-private noncomputable def unopZeroIso :
-    (QConstruction.unopFunctor E).obj (QConstruction.mk E.op 0) ≅ QConstruction.mk E 0 :=
-  QConstruction.ofIso (isZero_zero Cᵒᵖ).unop.isoZero
-
 /-- **The K-groups of the opposite exact category** are those of `E`. The isomorphism is the
 homomorphism induced by the functor `Q(E) ⥤ Q(E.op)`, followed by inversion, so that on `K₀` it
 sends the loop class of `X` to that of `op X`
@@ -116,7 +111,7 @@ theorem KGroup.opEquiv_loopClass (X : C) :
   apply HomotopyGroup.pi1MulEquivFundamentalGroup.injective
   rw [KGroup.opEquiv_apply E 0 E.opZeroIso.hom, map_inv,
     pi1MulEquivFundamentalGroup_loopClass_eq_map_comp_inv]
-  exact (congrArg _ h).trans (Groupoid.inv_of_comp_inv _ _)
+  exact (congrArg _ h).trans (Groupoid.inv_endOf_comp_inv _ _)
 
 /-- The inverse of opposite duality on `K₀` sends the loop class of an object `X` of the opposite
 category to the loop class of `X.unop`. -/
