@@ -288,7 +288,7 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
   -- A finite-dimensional space has a copy in the universe of the base field.
   have : Small.{u} M := Module.Finite.small k M
   exact (Comodule.isMixed_endOfPoint_iff_of_bijective (Comodule.toShrink k H M)
-    (Comodule.bijective_toShrink k H M) g.ofConv).mp (hg _)
+    (Comodule.toShrink_bijective k H M) g.ofConv).mp (hg _)
 
 /-- The base `q` of a mixed point is greater than `1`: the trivial representation has the
 eigenvalue `1`, which is a Weil `q`-number only for `q > 1`. -/

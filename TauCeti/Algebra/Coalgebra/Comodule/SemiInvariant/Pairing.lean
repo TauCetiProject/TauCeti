@@ -138,7 +138,7 @@ private theorem exists_pairing_eq_pairing_of_comp_eq [Module.Flat R C]
     fun _ hx ↦ Hom.mem_range.mp hx
   let U := FGComoduleCat.of (R := R) (C := C) (Shrink.{w} E)
   have hU : P U := hC U (E.subtype.comp (ofShrink R C E))
-    ((Subcomodule.subtype_injective E).comp (bijective_ofShrink R C E).injective)
+    ((Subcomodule.subtype_injective E).comp (ofShrink_bijective R C E).injective)
   let q : Hom R C T U := (toShrink R C E).comp r
   let ε : f.semiInvariantFunctionals h U :=
     ⟨_, Hom.comp_mem_semiInvariantFunctionals (ofShrink R C E)

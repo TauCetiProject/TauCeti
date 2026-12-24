@@ -17,24 +17,24 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 /-!
 # Eigenvalues of points on comodules
 
-A point `g` of a coalgebra `H` with values in a field `Ω` acts on the scalar extension `Ω ⊗ W`
+A point `g` of a coalgebra `H` with values in an algebra `Ω` acts on the scalar extension `Ω ⊗ W`
 of every comodule `W` (`TauCeti.Comodule.endOfPoint`). This file compares the eigenvalues of
 these actions. Matrix-coefficient morphisms `W → H` intertwine the action on `W` with right
 translation on the scalar extension of the regular comodule `H`, so every eigenvalue of `g` on
-`W` is an eigenvalue of right translation, and, when `W` is finite-dimensional and `Ω` is
-algebraically closed, the matrix coefficients of `W` are sums of generalized eigenvectors of
-right translation for eigenvalues of `g` on `W`. Over a Hopf algebra the eigenvalues of points are
-nonzero, and the eigenvalues of the inverse point, and of the point on the dual comodule, are the
-inverses of the eigenvalues of the point on the comodule.
+a projective `W` is an eigenvalue of right translation, and, when `W` is finite-dimensional over a
+field and `Ω` is an algebraically closed field, the matrix coefficients of `W` are sums of
+generalized eigenvectors of right translation for eigenvalues of `g` on `W`. Over a Hopf algebra the
+eigenvalues of points are nonzero, and the eigenvalues of the inverse point, and of the point on the
+dual comodule, are the inverses of the eigenvalues of the point on the comodule.
 
 ## Main declarations
 
-* `TauCeti.Comodule.hasEigenvalue_endOfPoint_comp_iff`: extending the field of values preserves and
-  reflects eigenvalues.
-* `TauCeti.Comodule.exists_hasEigenvector_endOfPoint_regular`: an eigenvalue of a point on any
-  comodule has an eigenvector for right translation on which the counit does not vanish.
-* `TauCeti.Comodule.hasEigenvalue_endOfPoint_regular`: an eigenvalue of a point on any comodule is
-  an eigenvalue of right translation on the coordinate algebra.
+* `TauCeti.Comodule.hasEigenvalue_endOfPoint_comp_iff`: extending the values of a point from a
+  field to a nontrivial commutative ring preserves and reflects eigenvalues.
+* `TauCeti.Comodule.exists_hasEigenvector_endOfPoint_regular`: an eigenvalue of a point on a
+  projective comodule has an eigenvector for right translation on which the counit does not vanish.
+* `TauCeti.Comodule.hasEigenvalue_endOfPoint_regular`: an eigenvalue of a point on a projective
+  comodule is an eigenvalue of right translation on the coordinate algebra.
 * `TauCeti.Comodule.one_tmul_matrixCoefficient_mem_iSup_maxGenEigenspace`: a matrix coefficient
   of a finite-dimensional comodule is a sum of generalized eigenvectors of right translation, for
   eigenvalues of the point on the comodule.
@@ -53,12 +53,13 @@ namespace TauCeti.Comodule
 
 section Coalgebra
 
-/-- Extending the field of values of a point preserves and reflects its eigenvalues on a comodule
-that lie in the smaller field. -/
+/-- Extending the values of a point from a field to a nontrivial commutative ring, for instance to a
+larger field, preserves and reflects its eigenvalues on a comodule that lie in the field. -/
 @[simp]
 theorem hasEigenvalue_endOfPoint_comp_iff {k H Ω Ω' W : Type*} [CommRing k] [Semiring H]
-    [Algebra k H] [Coalgebra k H] [Field Ω] [Algebra k Ω] [Field Ω'] [Algebra k Ω']
-    [AddCommGroup W] [Module k W] [Comodule k H W] (g : H →ₐ[k] Ω) (f : Ω →ₐ[k] Ω') {ν : Ω} :
+    [Algebra k H] [Coalgebra k H] [Field Ω] [Algebra k Ω] [CommRing Ω'] [Nontrivial Ω']
+    [Algebra k Ω'] [AddCommGroup W] [Module k W] [Comodule k H W] (g : H →ₐ[k] Ω)
+    (f : Ω →ₐ[k] Ω') {ν : Ω} :
     Module.End.HasEigenvalue (endOfPoint W (f.comp g)) (f ν) ↔
       Module.End.HasEigenvalue (endOfPoint W g) ν := by
   let : Algebra Ω Ω' := f.toRingHom.toAlgebra
@@ -81,14 +82,16 @@ theorem hasEigenvalue_endOfPoint_comp_iff {k H Ω Ω' W : Type*} [CommRing k] [S
   rw [← hasEigenvalue_iff_of_intertwine he, ← hf, IsScalarTower.toAlgHom_apply,
     Module.End.hasEigenvalue_baseChange_algebraMap_iff]
 
-variable {k H Ω : Type*} [Field k] [Semiring H] [Algebra k H] [Coalgebra k H] [Field Ω]
+section Projective
+
+variable {k H Ω : Type*} [CommRing k] [Semiring H] [Algebra k H] [Coalgebra k H] [CommRing Ω]
   [Algebra k Ω]
 
-/-- If a point `g` has the eigenvalue `ν` on a comodule `W`, then right translation by `g` on the
-scalar extension of the coordinate algebra has a `ν`-eigenvector on which the counit does not
-vanish. -/
+/-- If a point `g` has the eigenvalue `ν` on a projective comodule `W`, then right translation by
+`g` on the scalar extension of the coordinate algebra has a `ν`-eigenvector on which the counit does
+not vanish. -/
 theorem exists_hasEigenvector_endOfPoint_regular {W : Type*} [AddCommGroup W] [Module k W]
-    [Comodule k H W] (g : H →ₐ[k] Ω) {ν : Ω}
+    [Comodule k H W] [Module.Projective k W] (g : H →ₐ[k] Ω) {ν : Ω}
     (hν : Module.End.HasEigenvalue (endOfPoint W g) ν) :
     ∃ a, Module.End.HasEigenvector (endOfPoint H g) ν a ∧
       (Coalgebra.counit (R := k) (A := H)).baseChange Ω a ≠ 0 := by
@@ -105,14 +108,19 @@ theorem exists_hasEigenvector_endOfPoint_regular {W : Type*} [AddCommGroup W] [M
     ← baseChange_comp_endOfPoint, LinearMap.comp_apply, hx.apply_eq_smul, map_smul]
 
 /-- **Eigenvalues on a comodule are eigenvalues of right translation.** If a point `g` has the
-eigenvalue `ν` on a comodule `W`, then right translation by `g` on the scalar extension of the
-coordinate algebra has the eigenvalue `ν`. -/
+eigenvalue `ν` on a projective comodule `W`, then right translation by `g` on the scalar extension
+of the coordinate algebra has the eigenvalue `ν`. -/
 theorem hasEigenvalue_endOfPoint_regular {W : Type*} [AddCommGroup W] [Module k W]
-    [Comodule k H W] (g : H →ₐ[k] Ω) {ν : Ω}
+    [Comodule k H W] [Module.Projective k W] (g : H →ₐ[k] Ω) {ν : Ω}
     (hν : Module.End.HasEigenvalue (endOfPoint W g) ν) :
     Module.End.HasEigenvalue (endOfPoint H g) ν :=
   have ⟨_, ha, _⟩ := exists_hasEigenvector_endOfPoint_regular g hν
   Module.End.hasEigenvalue_of_hasEigenvector ha
+
+end Projective
+
+variable {k H Ω : Type*} [Field k] [Semiring H] [Algebra k H] [Coalgebra k H] [Field Ω]
+  [Algebra k Ω]
 
 /-- **Matrix coefficients are sums of generalized eigenvectors of right translation.** For a
 finite-dimensional comodule `W` and a point `g` with values in an algebraically closed field,

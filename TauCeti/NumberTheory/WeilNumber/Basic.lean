@@ -451,6 +451,7 @@ theorem isWeilNumber_zero_iff_of_one_lt {q' : ℝ} (hq : 1 < q) (hq' : 1 < q') :
 /-- An element with a power that is a Weil number of weight `0` is itself a Weil number of weight
 `0`, relative to the same `q`. For other weights the base changes; see
 `TauCeti.isWeilNumber_pow_iff`. -/
+@[simp]
 theorem isWeilNumber_zero_pow_iff {r : ℕ} (hr : r ≠ 0) :
     IsWeilNumber q 0 (α ^ r) ↔ IsWeilNumber q 0 α := by
   by_cases hq : 1 < q

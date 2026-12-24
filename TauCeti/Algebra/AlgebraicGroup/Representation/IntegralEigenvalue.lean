@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 public import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
 import TauCeti.Algebra.Coalgebra.Comodule.Eigenvalue
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 import TauCeti.LinearAlgebra.Eigenspace.Transport
@@ -19,7 +18,8 @@ import TauCeti.RingTheory.TensorProduct.IsIntegral
 # Eigenvalues of points along integral homomorphisms
 
 Let `φ : H₁ → H₂` be a homomorphism of commutative Hopf algebras over a field `k`, the coordinate
-map of a homomorphism `f : G₂ → G₁` of affine groups, and let `g` be a point of `G₂`. If `φ` is
+map of a homomorphism `f : G₂ → G₁` of affine groups (the antipode of `H₁` is not used, so `G₁` may
+be an affine monoid), and let `g` be a point of `G₂`. If `φ` is
 integral, for instance if `f` is an isogeny, then `G₂` has more representations than `G₁`, but their
 eigenvalues are roots of the old ones: for every eigenvalue `c` of `g` on a representation of `G₂`,
 some power `c ^ n` with `n ≠ 0` is an eigenvalue of `f(g)` on a finite-dimensional representation of
@@ -64,7 +64,7 @@ namespace TauCeti
 
 namespace Comodule
 
-variable {k H₁ H₂ Ω : Type*} [Field k] [CommRing H₁] [HopfAlgebra k H₁] [CommRing H₂]
+variable {k H₁ H₂ Ω : Type*} [Field k] [CommRing H₁] [Bialgebra k H₁] [CommRing H₂]
   [HopfAlgebra k H₂] [Field Ω] [Algebra k Ω]
 
 /-- The case of an algebraically closed field of values of
@@ -130,7 +130,7 @@ namespace HopfAlgebra
 
 universe u
 
-variable {k : Type u} {H₁ H₂ K : Type*} [Field k] [CommRing H₁] [_root_.HopfAlgebra k H₁]
+variable {k : Type u} {H₁ H₂ K : Type*} [Field k] [CommRing H₁] [_root_.Bialgebra k H₁]
   [CommRing H₂] [_root_.HopfAlgebra k H₂] [Field K] [Algebra k K] {φ : H₁ →ₐc[k] H₂}
 
 /-- **Transfer of eigenvalue conditions.** Let `φ` be the integral coordinate map of a homomorphism
