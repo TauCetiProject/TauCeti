@@ -313,19 +313,22 @@ private theorem norm_le_of_core (hDR : ∀ a ∈ D, ‖a‖ + ρ ≤ R)
   obtain ⟨a, ha, hza⟩ := hcore z hz
   linarith [hDR a ha, norm_le_norm_add_norm_sub' z a, dist_eq_norm z a]
 
-/-- A section whose core lies in a disc is in the vacuum region `|α|² > c` near infinity. -/
-private theorem eventually_cocompact_lt_normSq (hDR : ∀ a ∈ D, ‖a‖ + ρ ≤ R)
+/-- A section whose core lies within distance `ρ` of finitely many points is in the vacuum region
+`|α|² > c` near infinity. -/
+private theorem eventually_cocompact_lt_normSq
     (hcore : ∀ z, normSq (α z) ≤ c → ∃ a ∈ D, dist z a ≤ ρ) :
     ∀ᶠ z in cocompact ℂ, c < normSq (α z) := by
-  filter_upwards [(isCompact_closedBall (0 : ℂ) R).compl_mem_cocompact] with z hz
-  exact not_le.1 fun h ↦ hz (mem_closedBall_zero_iff.2 (norm_le_of_core hDR hcore h))
+  filter_upwards [(D.toFinset.isCompact_biUnion fun a _ ↦
+    isCompact_closedBall a ρ).compl_mem_cocompact] with z hz
+  refine not_le.1 fun h ↦ hz ?_
+  obtain ⟨a, ha, hza⟩ := hcore z h
+  exact mem_iUnion₂.2 ⟨a, Multiset.mem_toFinset.2 ha, hza⟩
 
 /-- **The moment errors of a holomorphic section are `O(ρ²)`.** Let `Θ` be the cutoff current of a
 section `α` holomorphic for the connection `i b`, with zero divisor `D` of degree `m`,
 `db(1, i) ≥ -κ` and `|α|² ≤ M`, for a cutoff `χ` with values in `[0, 1]` that is `0` near `0` and
 `1` on `(c, ∞)`. Suppose that every point with `|α|² ≤ c` lies within distance `ρ` of a zero of
-`α`, and that the zeros lie at distance at least `ρ` from the complement of the disc of radius `R`.
-If `h` is a smooth complex weight with `‖Δh‖ ≤ B` on the core `{|α|² ≤ c}`, then
+`α`. If `h` is a smooth complex weight with `‖Δh‖ ≤ B` on the core `{|α|² ≤ c}`, then
 
 `‖∫ Θ(1, i) h - 2π ∑_{a ∈ D} h(a)‖
   ≤ (B / 2) m π ((m + 2) ρ)² (log (M / c) + κ ((m + 2) ρ)² / 4)`. -/
@@ -335,21 +338,22 @@ theorem norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul (hb : ContDiff �
     (hκ : ∀ z, -κ ≤ extDeriv b z ![1, I]) (hM : ∀ z, normSq (α z) ≤ M)
     (hD : IsZeroMultiplicity α (D.count ·)) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
     (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c)) (hχI : ∀ t, χ t ∈ Icc 0 1) (hρ : 0 < ρ)
-    (hcore : ∀ z, normSq (α z) ≤ c → ∃ a ∈ D, dist z a ≤ ρ) (hDR : ∀ a ∈ D, ‖a‖ + ρ ≤ R)
+    (hcore : ∀ z, normSq (α z) ≤ c → ∃ a ∈ D, dist z a ≤ ρ)
     {h : ℂ → ℂ} (hh : ContDiff ℝ ∞ h) {B : ℝ} (hB : 0 ≤ B)
     (hhB : ∀ z, normSq (α z) ≤ c → ‖Δ h z‖ ≤ B) :
     ‖(∫ z, cutoffCurrent χ b α z ![1, I] • h z) - 2 * π * (D.map h).sum‖ ≤
       2⁻¹ * (B * (Multiset.card D * (π * ((Multiset.card D + 2) * ρ) ^ 2 *
         (Real.log (M / c) + κ * ((Multiset.card D + 2) * ρ) ^ 2 / 4)))) :=
   (norm_integral_cutoffCurrent_apply_one_I_smul_sub_le hb hα hdbar hD hχ hχ₀ hc hχ₁
-    (eventually_cocompact_lt_normSq hDR hcore) hχI hh).trans <|
+    (eventually_cocompact_lt_normSq hcore) hχI hh).trans <|
     mul_le_mul_of_nonneg_left (setIntegral_mul_log_sub_log_norm_sq_le
       (contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD) hdbar hκ
       (pos_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) hM hρ hcore hB
       (fun _ _ ↦ norm_nonneg _) hhB) (by norm_num)
 
 /-- **The mixed-moment errors of a holomorphic section are `O(ρ²)`.** Under the hypotheses of
-`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul`, for every `l`,
+`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul`, if moreover
+`‖a‖ + ρ ≤ R` for every zero `a`, then for every `l`,
 
 `‖∫ Θ(1, i) zˡ \bar z - 2π ∑_{a ∈ D} aˡ \bar a‖
   ≤ 2 l Rˡ⁻¹ m π ((m + 2) ρ)² (log (M / c) + κ ((m + 2) ρ)² / 4)`. -/
@@ -366,7 +370,7 @@ theorem norm_integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_sub_le_mul
       2 * l * (R ^ (l - 1) * (Multiset.card D * (π * ((Multiset.card D + 2) * ρ) ^ 2 *
         (Real.log (M / c) + κ * ((Multiset.card D + 2) * ρ) ^ 2 / 4)))) := by
   refine (norm_integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_sub_le hb hα hdbar hD hχ hχ₀ hc
-    hχ₁ (eventually_cocompact_lt_normSq hDR hcore) hχI l).trans
+    hχ₁ (eventually_cocompact_lt_normSq hcore) hχI l).trans
       (mul_le_mul_of_nonneg_left ?_ (by positivity))
   have h {B : ℝ} (hB : 0 ≤ B) (hwB : ∀ z, normSq (α z) ≤ c → ‖z‖ ^ (l - 1) ≤ B) :=
     setIntegral_mul_log_sub_log_norm_sq_le
@@ -381,8 +385,8 @@ theorem norm_integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_sub_le_mul
       pow_le_pow_left₀ (norm_nonneg z) (norm_le_of_core hDR hcore hz) _
 
 /-- **The signed Newton variance of a holomorphic section is `O(ρ²)`.** Under the hypotheses of
-`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul`, for
-`P = ∏_{a ∈ D} (X - a)`,
+`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul`, if moreover
+`‖a‖ + ρ ≤ R` for every zero `a`, then for `P = ∏_{a ∈ D} (X - a)`,
 
 `∫ ‖P(z)‖² Θ(1, i)
   ≤ 2 ((4R)ᵐ / (2R))² m π ((m + 2) ρ)² (log (M / c) + κ ((m + 2) ρ)² / 4)`. -/
@@ -398,7 +402,7 @@ theorem integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_le_mul (hb : Co
         (Multiset.card D * (π * ((Multiset.card D + 2) * ρ) ^ 2 *
           (Real.log (M / c) + κ * ((Multiset.card D + 2) * ρ) ^ 2 / 4)))) := by
   refine (integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_le hb hα hdbar hD hχ hχ₀ hc hχ₁
-    (eventually_cocompact_lt_normSq hDR hcore) hχI).trans ?_
+    (eventually_cocompact_lt_normSq hcore) hχI).trans ?_
   refine mul_le_mul_of_nonneg_left (setIntegral_mul_log_sub_log_norm_sq_le
     (contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD) hdbar hκ
     (pos_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) hM hρ hcore (sq_nonneg _)
@@ -435,7 +439,7 @@ private theorem newtonPolynomial_slice_cutoffCurrent (hb : ContDiff ℝ 2 b)
           ∫ z, z ^ k ∂negSliceMeasure (fun z ↦ cutoffCurrent χ b α z ![1, I]) R)
         (Multiset.card D) = (D.map fun a ↦ X - C a).prod := by
   rw [← newtonPolynomial_integral_cutoffCurrent_apply_one_I_smul_pow hb hα hdbar hD hχ hχ₀ hc hχ₁
-    (eventually_cocompact_lt_normSq hDR hcore)]
+    (eventually_cocompact_lt_normSq hcore)]
   congr 1
   funext k
   rw [integral_posSliceMeasure_sub_integral_negSliceMeasure hint (continuous_pow k).continuousOn,
@@ -446,9 +450,10 @@ private theorem newtonPolynomial_slice_cutoffCurrent (hb : ContDiff ℝ 2 b)
   rfl
 
 /-- **The Newton variance of the slice of a holomorphic section.** Under the hypotheses of
-`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul`, let `μ⁺` and `μ⁻`
-be the positive and negative parts of the normalized slice `Θ(1, i) / 2π` on the disc of radius
-`R`, and let `P` be the Newton polynomial of degree `m` of its moments. Then
+`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le_mul`, suppose moreover
+that `‖a‖ + ρ ≤ R` for every zero `a`, and let `μ⁺` and `μ⁻` be the positive and negative parts
+of the normalized slice `Θ(1, i) / 2π` on the disc of radius `R`, and let `P` be the Newton
+polynomial of degree `m` of its moments. Then
 
 `∫ ‖P‖² dμ⁺ ≤ π⁻¹ ((4R)ᵐ / (2R))² m π ((m + 2) ρ)² (log (M / c) + κ ((m + 2) ρ)² / 4)
   + (2R)²ᵐ μ⁻(ℂ)`.
@@ -554,7 +559,7 @@ theorem exists_forall_abs_integral_cutoffCurrent_mul_sub_sum_le (m : ℕ) (R A Q
   intro b α χ c κ M ρ D hb hα hdbar hκ hM hD hDm hχ hχ₀ hc hχ₁ hχI hMQ hρ hcore hDR hκρ hρδ hneg
     φ hφ hφ₁
   have hα₂ := contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD
-  have hvac := eventually_cocompact_lt_normSq hDR hcore
+  have hvac := eventually_cocompact_lt_normSq hcore
   have hzero {z : ℂ} (hz : z ∉ closedBall (0 : ℂ) R) : cutoffCurrent χ b α z ![1, I] = 0 :=
     cutoffCurrent_apply_one_I_eq_zero hα₂ hχ₀ hχ₁ hcore hDR hz
   have hint : IntegrableOn (fun z ↦ cutoffCurrent χ b α z ![1, I]) (closedBall 0 R) :=

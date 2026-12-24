@@ -125,7 +125,7 @@ current; it exceeds the signed variance by the integral of `‖P‖²` against t
 * `TauCeti.SeibergWitten.exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero`: local
   factorization of a holomorphic section at its zeros.
 * `TauCeti.SeibergWitten.contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity`: a holomorphic
-  section with a zero divisor is `C²`.
+  section with a zero divisor for a `Cᵏ` connection is `Cᵏ`.
 * `TauCeti.SeibergWitten.integral_laplacian_mul_log_norm_sq_of_covariantDBar_eq_zero`:
   `Δ log |α|² = 2 db(1, i) + 4π ∑_{a ∈ D} δ_a`.
 * `TauCeti.SeibergWitten.cutoffCurrent_apply_one_I_eq_neg_add_laplacian`:
@@ -212,19 +212,21 @@ theorem exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt {k
     (contDiffOn_connectionZeroOneForm_apply hb.contDiffOn 1).neg hα.differentiableOn
     (fun w _ ↦ conjWirtingerDeriv_apply_one_eq_neg_mul (hdbar w)) (mem_univ z) hn
 
-/-- **Regularity of a holomorphic section.** A differentiable section holomorphic for a `C²`
-connection, with a zero multiplicity function, is `C²`: near every point it is a power of `w - z`
-times a `C²` factor. -/
-theorem contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity (hb : ContDiff ℝ 2 b)
-    (hα : Differentiable ℝ α)
+/-- **Regularity of a holomorphic section.** A differentiable section holomorphic for a `Cᵏ`
+connection, with a zero multiplicity function, is `Cᵏ`: for `k ≥ 1`, near every point it is a
+power of `w - z` times a `Cᵏ` factor. -/
+theorem contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity {k : ℕ∞}
+    (hb : ContDiff ℝ k b) (hα : Differentiable ℝ α)
     (hdbar : ∀ w, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α w = 0)
-    {n : ℂ → ℕ} (hn : IsZeroMultiplicity α n) : ContDiff ℝ 2 α :=
-  contDiff_iff_contDiffAt.2 fun z ↦ by
-    obtain ⟨v, hv, -, hfac⟩ := exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt
-      (k := 2) (by norm_num) hb hα hdbar (isZeroMultiplicity_iff.1 hn z)
-    have hp : ContDiffAt ℝ 2 (fun w : ℂ ↦ (w - z) ^ n z) z :=
-      ((contDiffAt_id (𝕜 := ℝ)).sub contDiffAt_const).pow (n z)
-    exact (hp.mul hv).congr_of_eventuallyEq hfac
+    {n : ℂ → ℕ} (hn : IsZeroMultiplicity α n) : ContDiff ℝ k α := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · exact contDiff_zero.2 hα.continuous
+  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
+  obtain ⟨v, hv, -, hfac⟩ := exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt
+    (Order.one_le_iff_ne_zero.2 hk) hb hα hdbar (isZeroMultiplicity_iff.1 hn z)
+  have hp : ContDiffAt ℝ k (fun w : ℂ ↦ (w - z) ^ n z) z :=
+    ((contDiffAt_id (𝕜 := ℝ)).sub contDiffAt_const).pow (n z)
+  exact (hp.mul hv).congr_of_eventuallyEq hfac
 
 /-! ### The Laplacian of `log |α|²` -/
 
