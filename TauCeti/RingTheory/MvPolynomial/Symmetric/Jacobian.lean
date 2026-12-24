@@ -34,9 +34,9 @@ by the permutations of the coordinates: over the dual numbers,
 `e_{k+1}(x + ε a) = e_{k+1}(x) + ε (J a)_k` (`TauCeti.jacobiMatrixAt_mulVec_apply_eq_snd_aeval`).
 Its determinant is
 `∏_{i < j} (x_i - x_j)`, so this differential is bijective exactly when every difference
-`x_i - x_j` with `i ≠ j` is a unit (`TauCeti.bijective_mulVec_jacobiMatrixAt_esymm_succ_iff`);
+`x_i - x_j` with `i ≠ j` is a unit (`TauCeti.mulVec_bijective_jacobiMatrixAt_esymm_succ_iff`);
 over a field, exactly when the coordinates of `x` are pairwise distinct
-(`TauCeti.bijective_mulVec_jacobiMatrixAt_esymm_succ_iff_injective`). At a point with two equal
+(`TauCeti.mulVec_bijective_jacobiMatrixAt_esymm_succ_iff_injective`). At a point with two equal
 coordinates the differential is singular, although `e_1, …, e_n` are algebraically independent.
 
 Under the Harish-Chandra isomorphism, normalised so that the centre of the enveloping algebra of
@@ -54,9 +54,9 @@ characters.
 * `TauCeti.det_jacobiMatrixAt_esymm_succ`: its value at `x` is `∏_{i < j} (x_i - x_j)`.
 * `TauCeti.det_jacobiMatrixAt_esymm_succ_ne_zero_iff`: over a domain, the Jacobian determinant
   at `x` is nonzero exactly when the coordinates of `x` are pairwise distinct.
-* `TauCeti.bijective_mulVec_jacobiMatrixAt_esymm_succ_iff`: the differential at `x` is bijective
+* `TauCeti.mulVec_bijective_jacobiMatrixAt_esymm_succ_iff`: the differential at `x` is bijective
   exactly when all differences of distinct coordinates of `x` are units.
-* `TauCeti.bijective_mulVec_jacobiMatrixAt_esymm_succ_iff_injective`: over a field, exactly when
+* `TauCeti.mulVec_bijective_jacobiMatrixAt_esymm_succ_iff_injective`: over a field, exactly when
   the coordinates of `x` are pairwise distinct.
 
 ## References
@@ -133,7 +133,7 @@ theorem det_jacobiMatrixAt_esymm_succ_ne_zero_iff [IsDomain R] {x : Fin n → R}
 /-- **The differential of `(e_1, …, e_n)` at a point**: the linear map
 `a ↦ (∑_i ∂e_{k+1}/∂X_i (x) a_i)_k` is bijective exactly when every difference `x_i - x_j` of
 distinct coordinates of `x` is a unit. -/
-theorem bijective_mulVec_jacobiMatrixAt_esymm_succ_iff {x : Fin n → R} :
+theorem mulVec_bijective_jacobiMatrixAt_esymm_succ_iff {x : Fin n → R} :
     Function.Bijective (jacobiMatrixAt (fun k : Fin n ↦ esymm (Fin n) R (k + 1)) x).mulVec ↔
       Pairwise fun i j ↦ IsUnit (x i - x j) := by
   have h := Matrix.toLin_bijective_iff_isUnit_det (Pi.basisFun R (Fin n)) (Pi.basisFun R (Fin n))
@@ -149,11 +149,11 @@ theorem bijective_mulVec_jacobiMatrixAt_esymm_succ_iff {x : Fin n → R} :
 
 /-- **Regular points of `(e_1, …, e_n)`**: over a field, the differential of `(e_1, …, e_n)` at `x`
 is bijective exactly when the coordinates of `x` are pairwise distinct. -/
-theorem bijective_mulVec_jacobiMatrixAt_esymm_succ_iff_injective {K : Type*} [Field K]
+theorem mulVec_bijective_jacobiMatrixAt_esymm_succ_iff_injective {K : Type*} [Field K]
     {x : Fin n → K} :
     Function.Bijective (jacobiMatrixAt (fun k : Fin n ↦ esymm (Fin n) K (k + 1)) x).mulVec ↔
       Function.Injective x := by
-  rw [bijective_mulVec_jacobiMatrixAt_esymm_succ_iff, Function.injective_iff_pairwise_ne]
+  rw [mulVec_bijective_jacobiMatrixAt_esymm_succ_iff, Function.injective_iff_pairwise_ne]
   simp only [isUnit_iff_ne_zero, sub_ne_zero]
 
 end TauCeti
