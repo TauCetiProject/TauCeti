@@ -26,10 +26,10 @@ latter. No finiteness or smoothness is asked of `G`.
 **Horizontal trivialisation.** Over a `ℚ`-algebra `R`, every connection on the disc is gauge
 equivalent to the trivial one, by a gauge transformation with any prescribed value in `G(R)` at
 `t = 0`. For `GL_n` one solves `g' = g A` recursively, coefficient by coefficient. For a general
-affine group there are no matrices, and the solution is written down instead: `A`
-gives a derivation `T` of the coordinate ring `R⟦t⟧ ⊗ H` of the trivial torsor, namely `d/dt` plus
-the left-invariant field of `A` (`Derivation.torsorDerivation`), and the horizontal section through the point `ε` of the fibre at
-`t = 0` is its formal flow `c ↦ ∑ ε (Tⁿ c) tⁿ / n!`
+affine group there are no matrices, and the solution is written down instead: `A` gives a
+derivation `T` of the coordinate ring `R⟦t⟧ ⊗ H` of the trivial torsor, namely `d/dt` plus the
+left-invariant field of `A` (`Derivation.torsorDerivation`), and the horizontal section through the
+point `ε` of the fibre at `t = 0` is its formal flow `c ↦ ∑ ε (Tⁿ c) tⁿ / n!`
 (`Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq`).
 
 **Consequences.** The loops fixing the trivial connection are the constants, both for positive
