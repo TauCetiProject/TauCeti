@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.Convex.MonotoneSet
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
-import TauCeti.Analysis.Convex.FenchelRockafellar.Basic
+import TauCeti.Analysis.Convex.FenchelRockafellar
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.InnerProductSpace.WeakSpace
 

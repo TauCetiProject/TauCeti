@@ -27,8 +27,8 @@ precomposition with an affine or linear map, and partial minimization `y ↦ ⨅
   convexity.
 * `TauCeti.convex_epigraph_iInf_prod`: partial minimization of a jointly convex function is
   convex.
-* `TauCeti.convex_epigraph_iInf_add_comp_add`: the value function `y ↦ ⨅ x, f x + g (A x + y)`
-  of a perturbed convex problem is convex.
+* `Convex.convex_epigraph_iInf_add_comp_add`: the value function `y ↦ ⨅ x, f x + g (A x + y)`
+  of a perturbed problem is convex.
 
 ## References
 
@@ -148,17 +148,26 @@ theorem convex_epigraph_iInf_prod {h : E × F → EReal}
       rw [← EReal.coe_add, EReal.coe_eq_coe_iff]
       linear_combination ε * hab
 
-/-- **The value function of a perturbed convex problem.** If `f : E → EReal` and `g : F → EReal`
-have convex real epigraphs, `g` never takes the value `⊥`, and `A : E →ₗ[ℝ] F`, then
+/-- **The value function of a perturbed problem is convex.** If `f : E → EReal` and `g : F → EReal`
+have convex real epigraphs, then for every linear `A : E →ₗ[ℝ] F` the value function
 `y ↦ ⨅ x, f x + g (A x + y)` has convex real epigraph. -/
-theorem convex_epigraph_iInf_add_comp_add {E F : Type*} [AddCommGroup E] [Module ℝ E]
+theorem _root_.Convex.convex_epigraph_iInf_add_comp_add {E F : Type*} [AddCommGroup E] [Module ℝ E]
     [AddCommGroup F] [Module ℝ F] {f : E → EReal} {g : F → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
-    (hbg : ∀ y, g y ≠ ⊥) (A : E →ₗ[ℝ] F) :
-    Convex ℝ {p : F × ℝ | ⨅ x, (f x + g (A x + p.1)) ≤ p.2} :=
-  convex_epigraph_iInf_prod (h := fun q : E × F ↦ f q.1 + g (A q.1 + q.2)) <|
-    convex_epigraph_add (f := fun q : E × F ↦ f q.1) (g := fun q ↦ g (A q.1 + q.2))
-      (convex_epigraph_comp_linearMap hf (LinearMap.fst ℝ E F))
-      (convex_epigraph_comp_linearMap hg (A.coprod LinearMap.id)) fun _ ↦ hbg _
+    (A : E →ₗ[ℝ] F) : Convex ℝ {q : F × ℝ | ⨅ x, f x + g (A x + q.1) ≤ q.2} := by
+  -- If `f` takes the value `⊥`, the value function is identically `⊥`.
+  by_cases hbf : ∃ x, f x = ⊥
+  · obtain ⟨x, hx⟩ := hbf
+    have h : {q : F × ℝ | ⨅ x, f x + g (A x + q.1) ≤ q.2} = univ := by
+      refine eq_univ_of_forall fun q ↦ ?_
+      rw [mem_ofPred_eq]
+      exact iInf_le_of_le x (by simp [hx])
+    exact h ▸ convex_univ
+  push Not at hbf
+  have h := convex_epigraph_iInf_prod (h := fun q : E × F ↦ g (A q.1 + q.2) + f q.1) <|
+    convex_epigraph_add (f := fun q : E × F ↦ g (A q.1 + q.2)) (g := fun q ↦ f q.1)
+      (convex_epigraph_comp_linearMap hg (A.coprod LinearMap.id))
+      (convex_epigraph_comp_linearMap hf (LinearMap.fst ℝ E F)) fun _ ↦ hbf _
+  simpa only [add_comm (g _)] using h
 
 end TauCeti

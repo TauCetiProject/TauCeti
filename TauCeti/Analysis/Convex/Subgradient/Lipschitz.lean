@@ -203,7 +203,7 @@ theorem convexOn_toReal_infConv_mul_norm (hf : Convex ℝ {r : E × ℝ | f r.1 
   have hnorm : Convex ℝ {r : E × ℝ | ((k * ‖r.1‖ : ℝ) : EReal) ≤ r.2} := by
     simpa only [mem_univ, true_and, smul_eq_mul, EReal.coe_le_coe_iff] using
       ((convexOn_norm convex_univ).smul ((norm_nonneg p).trans hpk)).convex_epigraph
-  exact convexOn_univ_toReal (convex_epigraph_infConv hf hnorm fun _ => EReal.coe_ne_bot _)
+  exact convexOn_univ_toReal (convex_epigraph_infConv hf hnorm)
     (infConv_mul_norm_ne_bot hp hpk)
     (infConv_mul_norm_ne_top ((mem_subdifferential_iff _).1 hp).2.1)
 

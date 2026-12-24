@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Continuous
-public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
@@ -90,8 +89,6 @@ the seminorm topology, since the inner product is continuous in each variable.
   topology on `F` making every functional `B x` continuous, such as the weak topology of the
   pairing, and `TauCeti.lowerSemicontinuous_fenchelConjugate_innerₗ` — for the inner product
   pairing of a real seminormed inner product space, every conjugate is lower semicontinuous;
-* `TauCeti.fenchelConjugate_topDualPairing_flip_innerSL` — the conjugate for the inner product at
-  `y` is the conjugate for the evaluation pairing at the functional `⟪y, ·⟫`;
 * `TauCeti.continuous_innerₗ_apply` and `TauCeti.continuous_innerₗ_apply_left` — the inner
   product pairing is continuous in each argument.
 
@@ -382,14 +379,6 @@ lower semicontinuous, the inner product being continuous in each variable. -/
 theorem lowerSemicontinuous_fenchelConjugate_innerₗ (f : G → EReal) :
     LowerSemicontinuous (fenchelConjugate (innerₗ G) f) :=
   lowerSemicontinuous_fenchelConjugate (innerₗ G) continuous_innerₗ_apply f
-
-/-- The conjugate for the evaluation pairing with the continuous dual, at the functional
-`innerSL ℝ y = ⟪y, ·⟫`, is the conjugate for the inner product at `y`. -/
-@[simp]
-theorem fenchelConjugate_topDualPairing_flip_innerSL (f : G → EReal) (y : G) :
-    fenchelConjugate (topDualPairing ℝ G).flip f (innerSL ℝ y) =
-      fenchelConjugate (innerₗ G) f y := by
-  simp [fenchelConjugate_apply, real_inner_comm]
 
 variable {H : G → ℝ}
 

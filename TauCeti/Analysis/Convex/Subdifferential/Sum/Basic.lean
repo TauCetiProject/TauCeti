@@ -11,7 +11,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.EReal.Lemmas
 
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
-import TauCeti.Analysis.Convex.FenchelRockafellar.Basic
+import TauCeti.Analysis.Convex.FenchelRockafellar
 
 /-!
 # The subdifferential of a sum and of a composition with a linear map

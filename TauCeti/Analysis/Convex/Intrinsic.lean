@@ -55,11 +55,7 @@ and the cells of a hyperplane arrangement.
 Read in the ambient space, `x` is an intrinsic interior point of `s` when it lies in the affine
 span of `s` and the points of that span near `x` lie in `s`
 (`TauCeti.mem_intrinsicInterior_iff_eventually`). The intrinsic interior of a convex set is
-convex (`Convex.intrinsicInterior`). If the set is nonempty with finite-dimensional affine span, a
-point is in the intrinsic interior exactly when every segment from a point of the set to it can be
-prolonged beyond it within the set
-(`Convex.mem_intrinsicInterior_iff_forall_exists_mem_openSegment`; Rockafellar, *Convex Analysis*,
-Theorem 6.4). Over an ordered field with the order topology, a subset `u`
+convex (`Convex.intrinsicInterior`). Over an ordered field with the order topology, a subset `u`
 of a convex set `s` which meets the
 intrinsic interior of `s` has its intrinsic interior inside that of `s`
 (`TauCeti.intrinsicInterior_mono_of_inter_intrinsicInterior_nonempty`). Consequently, if the
@@ -68,20 +64,20 @@ intersection of their intrinsic interiors (`TauCeti.intrinsicInterior_inter`; Ro
 *Convex Analysis*, Theorem 6.5). This computes the intrinsic interiors of the cells `σ ∩ τ` cut
 out by two triangulations.
 
-An affine map sends intrinsic interior points of any set with finite-dimensional affine span to
-intrinsic interior points of its image (`AffineMap.image_intrinsicInterior_subset`), because its
-linear part maps the direction of the affine span of the set onto that of the image and a
-surjective linear map onto a finite-dimensional space is open. For a convex set with
-finite-dimensional affine span in a Hausdorff real topological vector space this is an equality:
-the intrinsic interior of an affine or linear image is the image of the intrinsic interior
+An affine map sends intrinsic interior points of any set whose image has finite-dimensional affine
+span to intrinsic interior points of that image (`AffineMap.image_intrinsicInterior_subset`),
+because its linear part maps the direction of the affine span of the set onto that of the image and
+a surjective linear map onto a finite-dimensional space is open, continuous or not. For a convex set
+with finite-dimensional affine span in a Hausdorff real topological vector space this is an
+equality: the intrinsic interior of an affine or linear image is the image of the intrinsic interior
 (`AffineMap.intrinsicInterior_image`, `LinearMap.intrinsicInterior_image`; Rockafellar,
-*Convex Analysis*, Theorem 6.6). Applied to `(a, b) ↦ a + b` on a product, it gives the intrinsic
-interior of a sum of two convex sets (`Convex.intrinsicInterior_add`; Rockafellar, Corollary 6.6.2),
-and combining that with negation (`ContinuousLinearEquiv.neg`) gives the intrinsic interior of a
-difference (`Convex.intrinsicInterior_sub`). These describe the relative interior of the domain of
-an infimal convolution, `dom f + dom g`, or of the value function `y ↦ ⨅ x, f x + g (A x + y)`,
-whose domain `dom g - A '' dom f` is handled by combining `Convex.intrinsicInterior_sub` with
-`LinearMap.intrinsicInterior_image`.
+*Convex Analysis*, Theorem 6.6). Applied to `(a, b) ↦ a + b` on a product, it gives the
+intrinsic interior of a sum of two convex sets (`Convex.intrinsicInterior_add`; Rockafellar,
+Corollary 6.6.2), and combining that with negation (`ContinuousLinearEquiv.neg`) gives the intrinsic
+interior of a difference (`Convex.intrinsicInterior_sub`). These describe the relative interior of
+the domain of an infimal convolution, `dom f + dom g`, or of the value function
+`y ↦ ⨅ x, f x + g (A x + y)`, whose domain `dom g - A '' dom f` is handled by combining
+`Convex.intrinsicInterior_sub` with `AffineMap.image_intrinsicInterior_subset`.
 
 A closed bounded convex set `C` of a real normed space, with a point `c` of its intrinsic
 interior, is homeomorphic to the closed unit ball of the direction `V` of its affine span
@@ -714,21 +710,6 @@ protected theorem intrinsicInterior {𝕜 V : Type*} [Field 𝕜] [PartialOrder 
     hs.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
       (subset_intrinsicClosure (intrinsicInterior_subset hy)) ⟨a, b, ha, hb, hab, rfl⟩
 
-/-- **Intrinsic interior points by prolongation** (Rockafellar, *Convex Analysis*, Theorem 6.4).
-A point `x` is in the intrinsic interior of a nonempty convex set `C` with finite-dimensional
-affine span, in a Hausdorff real topological vector space, if and only if every segment from a
-point of `C` to `x` can be prolonged beyond `x` within `C`. -/
-theorem mem_intrinsicInterior_iff_forall_exists_mem_openSegment {V : Type*} [AddCommGroup V]
-    [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
-    {C : Set V} [FiniteDimensional ℝ (vectorSpan ℝ C)] (hC : Convex ℝ C) (hne : C.Nonempty)
-    {x : V} : x ∈ intrinsicInterior ℝ C ↔ ∀ y ∈ C, ∃ z ∈ C, x ∈ openSegment ℝ y z := by
-  refine ⟨fun hx y hy ↦ TauCeti.exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hx
-    (subset_affineSpan ℝ C hy), fun h ↦ ?_⟩
-  obtain ⟨y, hy⟩ := hC.intrinsicInterior_nonempty.2 hne
-  obtain ⟨z, hz, hx⟩ := h y (intrinsicInterior_subset hy)
-  exact hC.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hy
-    (subset_intrinsicClosure hz) hx
-
 /-- A convex set meeting a set and avoiding its intrinsic frontier meets its affine span
 only inside that set. Neither set needs to be closed. -/
 theorem inter_affineSpan_subset {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
@@ -762,7 +743,7 @@ namespace AffineMap
 
 open Filter Topology
 
-section FiniteDimensionalDomain
+section FiniteDimensionalImage
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
@@ -770,13 +751,14 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
   [ContinuousSMul 𝕜 F] [T2Space F]
 
-/-- An affine map sends intrinsic interior points of any set with finite-dimensional affine span,
-convex or not, to intrinsic interior points of its image. -/
+/-- An affine map sends intrinsic interior points of any set, convex or not, to intrinsic interior
+points of its image, provided that the image has finite-dimensional affine span. Neither the
+affine span of the set nor the map need be finite-dimensional or continuous. -/
 theorem image_intrinsicInterior_subset (f : E →ᵃ[𝕜] F) (C : Set E)
-    [FiniteDimensional 𝕜 (vectorSpan 𝕜 C)] :
+    [FiniteDimensional 𝕜 (vectorSpan 𝕜 (f '' C))] :
     f '' intrinsicInterior 𝕜 C ⊆ intrinsicInterior 𝕜 (f '' C) := by
-  have : FiniteDimensional 𝕜 (affineSpan 𝕜 C).direction := by
-    rwa [direction_affineSpan]
+  have : FiniteDimensional 𝕜 ((affineSpan 𝕜 C).direction.map f.linear) := by
+    rwa [direction_affineSpan, f.map_vectorSpan]
   rintro _ ⟨x, hx, rfl⟩
   have hspan : (affineSpan 𝕜 C).map f = affineSpan 𝕜 (f '' C) := AffineSubspace.map_span f C
   have hfx : f x ∈ affineSpan 𝕜 (f '' C) :=
@@ -804,7 +786,7 @@ theorem image_intrinsicInterior_subset (f : E →ᵃ[𝕜] F) (C : Set E)
   rw [add_comm, ← vadd_eq_add, f.map_vadd]
   simp [hfv]
 
-end FiniteDimensionalDomain
+end FiniteDimensionalImage
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] [T2Space E]
@@ -820,6 +802,9 @@ coordinate axis is a segment. -/
 theorem intrinsicInterior_image (f : E →ᵃ[ℝ] F) [FiniteDimensional ℝ (vectorSpan ℝ C)]
     (hC : Convex ℝ C) :
     intrinsicInterior ℝ (f '' C) = f '' intrinsicInterior ℝ C := by
+  have : FiniteDimensional ℝ (vectorSpan ℝ (f '' C)) := by
+    rw [← f.map_vectorSpan]
+    infer_instance
   refine subset_antisymm (fun y hy ↦ ?_) (f.image_intrinsicInterior_subset C)
   -- Extend the segment from the image `f z` of an intrinsic interior point `z` of `C` a little
   -- past `y`, to some `f x`; then `y` is the image of a point of the open segment from `z` to

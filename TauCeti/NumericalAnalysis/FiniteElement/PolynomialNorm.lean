@@ -47,9 +47,9 @@ normalized Euclidean Hausdorff measure in the dimension of the simplex. -/
 theorem memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
     (K : Simplex ℝ (EuclideanSpace ℝ ι) n) {k : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
     (hf : f ∈ polynomialsDegLE ι k) (p : ℝ≥0∞) :
-    MemLp f p (μHE[n].restrict K.closedInterior) := by
-  rw [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul]
-  exact (K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf p).smul_measure_nnreal
+    MemLp f p (μHE[n].restrict K.closedInterior) :=
+  K.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
+    (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn p
 
 /-- A bound on pointwise polynomial evaluation by the intrinsic Lᵖ seminorm on a closed
 `n`-simplex with constant `C` gives the bound with constant `C * (L ^ n) ^ (1 / p).toReal`
