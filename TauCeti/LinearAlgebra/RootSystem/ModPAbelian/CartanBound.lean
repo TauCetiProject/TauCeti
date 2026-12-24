@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Base.CartanDifferential
 public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.TestWeight
 import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # The Cartan bound of the minuscule test weights
@@ -622,7 +623,7 @@ private theorem eq_zero_of_forall_cartanDifferential_eq_zero
   have hne (j : b.support) (hij : i ≠ j) : P.coroot' j (ω i) = 0 := hω.coroot'_of_ne hi hij
   -- The coefficients `x` of `μ - lam` in the simple coroots compute the pairings with `μ - lam`.
   obtain ⟨x, hx⟩ := b.mem_corootSpan_int_iff_exists.mp
-    (P.flip.sub_mem_rootSpan_of_rootLE b.flip hle)
+    (P.rootSpan_flip ℤ ▸ P.flip.sub_mem_rootSpan_of_rootLE b.flip hle)
   have hxd (χ : X) : b.cartanDifferential x χ = P.toLinearMap χ μ - P.toLinearMap χ lam := by
     rw [cartanDifferential_eq_toLinearMap, ← hx, map_sub]
   have hrow (j : b.support) : (b.cartanMatrix *ᵥ x) j = P.root' j μ - P.root' j lam := by

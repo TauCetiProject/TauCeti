@@ -121,10 +121,12 @@ theorem toLinearMap_le_of_mem_orbit_weylGroup {x y : M} {c d : N} (hx : x ∈ do
     (hy : y ∈ MulAction.orbit P.weylGroup x) : P.toLinearMap y c ≤ P.toLinearMap x d := by
   have := b.isReduced
   obtain ⟨w, rfl⟩ := hy
+  have h := P.flip.toLinearMap_apply_le_of_rootConeLE b.flip hcd (c := x)
+    (by simpa only [Base.flip_support, flip_root'] using (mem_dominantChamber P b x).mp hx)
+  rw [flip_toLinearMap, LinearMap.flip_apply, LinearMap.flip_apply] at h
   exact (P.toLinearMap_apply_le_of_rootConeLE b
     (P.rootConeLE_weylGroup_smul_of_mem_dominantChamber b hx w)
-    ((mem_dominantChamber_flip_iff P b c).mp hc)).trans
-    (P.flip.toLinearMap_apply_le_of_rootConeLE b.flip hcd ((mem_dominantChamber P b x).mp hx))
+    ((mem_dominantChamber_flip_iff P b c).mp hc)).trans h
 
 end OrderedRing
 

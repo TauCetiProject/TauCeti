@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 
@@ -148,7 +149,7 @@ theorem rootLE_dominantRepresentative_iff [Finite ι] [P.flip.IsReduced]
         P.toLinearMap χ y ≤ P.toLinearMap (ω i) μ := by
   have hmk : μ - P.flip.dominantRepresentative b.flip y ∈ P.corootSpan ℤ := by
     have h := P.flip.mk_rootSpan_dominantRepresentative (b := b.flip) y
-    rw [Submodule.Quotient.eq] at h
+    rw [Submodule.Quotient.eq, rootSpan_flip] at h
     simpa using sub_mem hy h
   rw [L.rootLE_flip_iff_of_mem_modPAbelianCoweights hμ
     (P.flip.dominantRepresentative_mem_dominantChamber b.flip y) hmk hc hω]
@@ -194,7 +195,7 @@ theorem rootLE_dominantRepresentative_sub_iff [P.flip.IsReduced]
   classical
   have hmem : μ - (lam - n • P.coroot α) ∈ P.corootSpan ℤ := by
     rw [sub_sub_eq_add_sub, add_sub_right_comm]
-    exact add_mem (P.flip.sub_mem_rootSpan_of_rootLE b.flip hle)
+    exact add_mem (P.rootSpan_flip ℤ ▸ P.flip.sub_mem_rootSpan_of_rootLE b.flip hle)
       (zsmul_mem (Submodule.subset_span (Set.mem_range_self α)) n)
   rw [rootLE_dominantRepresentative_iff hμ hmem (fun _ _ ↦ zero_lt_one)
     fun _ ↦ hω.coroot'_eq_ite, forall_mem_testGaps]
