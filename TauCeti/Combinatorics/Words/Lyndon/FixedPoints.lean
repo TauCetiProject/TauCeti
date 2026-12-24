@@ -68,9 +68,9 @@ theorem sum_card_fixed_standardize [Fintype α] (n : ℕ) :
       -- Fixed points of `standardize i` are the one-letter factors of `e i`.
       = ∑ a : α, ∑ m ∈ range n,
           #{i | Multiset.replicate (m + 1) (letterFactor a) ≤ (e i).val} := by
-        simp_rw [← Equiv.Perm.count_one_parts_partition_eq_card_filter, ← (he _).1,
-          count_one_map_fst_eq_sum_count_letterFactor, count_letterFactor_eq_card_filter,
-          card_filter]
+        simp_rw [← Equiv.Perm.count_one_fullCycleType_eq_card_filter, Equiv.Perm.fullCycleType_def,
+          ← (he _).1, count_one_map_fst_eq_sum_count_letterFactor,
+          count_letterFactor_eq_card_filter, card_filter]
         rw [sum_comm]
         exact sum_congr rfl fun a _ ↦ sum_comm
     _ = ∑ _a : α, ∑ m ∈ range n, Fintype.card α ^ (n - (m + 1)) := by
