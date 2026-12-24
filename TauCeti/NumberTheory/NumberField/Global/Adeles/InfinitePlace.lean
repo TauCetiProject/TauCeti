@@ -31,9 +31,10 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
 * `TauCeti.infiniteAdeleToComplex K w`: the ring homomorphism `K_∞ → ℂ` at an infinite place `w`.
 * `TauCeti.infiniteAdeleHomeomorphPi K`: the homeomorphism `K_∞ ≃ ∏_w ℂ` of a totally complex
   field.
-* `TauCeti.infiniteAdeleOfReal K`: the ring homomorphism `ℝ → K_∞` onto the real infinite adeles.
 * `TauCeti.infiniteAdeleOfReals K`: the ring homomorphism `ℝ^{∞} → K_∞` with real component `r w`
   at each infinite place `w`.
+* `TauCeti.infiniteAdeleOfReal K`: the ring homomorphism `ℝ → K_∞` onto the real infinite adeles,
+  the case of equal components.
 
 ## Main results
 
@@ -126,47 +127,6 @@ section OfReal
 
 variable (K : Type*) [Field K]
 
-/-- The **real infinite adeles**: the ring homomorphism sending a real number `a` to the infinite
-adele with component `a` at every infinite place. -/
-def infiniteAdeleOfReal : ℝ →+* InfiniteAdeleRing K :=
-  RingHom.pi fun w ↦ InfinitePlace.Completion.ofReal w
-
-variable {K}
-
-/-- The component of a real infinite adele at `w` is the image of the real number in `K_w`. -/
-@[simp]
-theorem infiniteAdeleOfReal_apply (a : ℝ) (w : InfinitePlace K) :
-    infiniteAdeleOfReal K a w = InfinitePlace.Completion.ofReal w a :=
-  -- `RingHom.pi` evaluates componentwise.
-  (rfl)
-
-/-- Read in `ℂ` at any infinite place, the real infinite adele of `a` is `a`. Not a simp lemma:
-`simp` already proves it from `infiniteAdeleToComplex_apply` and `infiniteAdeleOfReal_apply`. -/
-theorem infiniteAdeleToComplex_infiniteAdeleOfReal (w : InfinitePlace K) (a : ℝ) :
-    infiniteAdeleToComplex K w (infiniteAdeleOfReal K a) = a := by
-  rw [infiniteAdeleToComplex_apply, infiniteAdeleOfReal_apply,
-    InfinitePlace.Completion.extensionEmbedding_ofReal]
-
-/-- **An infinite adele is the real infinite adele of `a`** exactly when each of its components,
-read in `ℂ`, is `a`. -/
-theorem eq_infiniteAdeleOfReal_iff {z : InfiniteAdeleRing K} {a : ℝ} :
-    z = infiniteAdeleOfReal K a ↔ ∀ w, infiniteAdeleToComplex K w z = a := by
-  refine ⟨fun h w ↦ by rw [h, infiniteAdeleToComplex_infiniteAdeleOfReal],
-    fun h ↦ funext fun w ↦ ?_⟩
-  rw [infiniteAdeleOfReal_apply, InfinitePlace.Completion.eq_ofReal_iff,
-    ← infiniteAdeleToComplex_apply, h]
-
-/-- The real infinite adeles depend continuously on the real number. -/
-@[continuity, fun_prop]
-theorem continuous_infiniteAdeleOfReal : Continuous (infiniteAdeleOfReal K) :=
-  continuous_pi fun w ↦ InfinitePlace.Completion.continuous_ofReal w
-
-end OfReal
-
-section OfReals
-
-variable (K : Type*) [Field K]
-
 /-- The infinite adele with **real component `r w` at each infinite place `w`**, as a ring
 homomorphism `ℝ^{∞} → K_∞`. -/
 def infiniteAdeleOfReals : (InfinitePlace K → ℝ) →+* InfiniteAdeleRing K :=
@@ -202,7 +162,43 @@ theorem eq_infiniteAdeleOfReals_iff {z : InfiniteAdeleRing K} {r : InfinitePlace
 theorem continuous_infiniteAdeleOfReals : Continuous (infiniteAdeleOfReals K) :=
   continuous_pi fun w ↦ (InfinitePlace.Completion.continuous_ofReal w).comp (continuous_apply w)
 
-end OfReals
+variable (K) in
+/-- The **real infinite adeles**: the ring homomorphism sending a real number `a` to the infinite
+adele with component `a` at every infinite place, the case of a constant family of
+`TauCeti.infiniteAdeleOfReals`. -/
+def infiniteAdeleOfReal : ℝ →+* InfiniteAdeleRing K :=
+  (infiniteAdeleOfReals K).comp (Pi.constRingHom _ ℝ)
+
+/-- The real infinite adele of `a` is the infinite adele with all real components `a`. -/
+theorem infiniteAdeleOfReal_eq_infiniteAdeleOfReals (a : ℝ) :
+    infiniteAdeleOfReal K a = infiniteAdeleOfReals K fun _ ↦ a :=
+  (rfl)
+
+/-- The component of a real infinite adele at `w` is the image of the real number in `K_w`. -/
+@[simp]
+theorem infiniteAdeleOfReal_apply (a : ℝ) (w : InfinitePlace K) :
+    infiniteAdeleOfReal K a w = InfinitePlace.Completion.ofReal w a := by
+  rw [infiniteAdeleOfReal_eq_infiniteAdeleOfReals, infiniteAdeleOfReals_apply]
+
+/-- Read in `ℂ` at any infinite place, the real infinite adele of `a` is `a`. Not a simp lemma:
+`simp` already proves it from `infiniteAdeleToComplex_apply` and `infiniteAdeleOfReal_apply`. -/
+theorem infiniteAdeleToComplex_infiniteAdeleOfReal (w : InfinitePlace K) (a : ℝ) :
+    infiniteAdeleToComplex K w (infiniteAdeleOfReal K a) = a := by
+  rw [infiniteAdeleOfReal_eq_infiniteAdeleOfReals, infiniteAdeleToComplex_infiniteAdeleOfReals]
+
+/-- **An infinite adele is the real infinite adele of `a`** exactly when each of its components,
+read in `ℂ`, is `a`. -/
+theorem eq_infiniteAdeleOfReal_iff {z : InfiniteAdeleRing K} {a : ℝ} :
+    z = infiniteAdeleOfReal K a ↔ ∀ w, infiniteAdeleToComplex K w z = a := by
+  rw [infiniteAdeleOfReal_eq_infiniteAdeleOfReals, eq_infiniteAdeleOfReals_iff]
+
+/-- The real infinite adeles depend continuously on the real number. -/
+@[continuity, fun_prop]
+theorem continuous_infiniteAdeleOfReal : Continuous (infiniteAdeleOfReal K) := by
+  simp only [funext (infiniteAdeleOfReal_eq_infiniteAdeleOfReals (K := K))]
+  exact continuous_infiniteAdeleOfReals.comp (continuous_pi fun _ ↦ continuous_id)
+
+end OfReal
 
 section TotallyComplex
 

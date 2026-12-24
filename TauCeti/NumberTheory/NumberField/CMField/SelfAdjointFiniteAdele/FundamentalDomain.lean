@@ -184,13 +184,10 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top
       IsAddFundamentalDomain (selfAdjointAdeleEmbedding E).range
         (Ω ×ˢ (selfAdjointFiniteAdeleDual E : Set (selfAdjoint 𝔸ᶠ[E])))
         (volume.prod (selfAdjointFiniteAdeleHaar E)) := by
-  have h : √|(discr E : ℝ)| = |(discr E⁺ : ℝ)| := by
-    rw [← Int.cast_abs, abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd,
-      Int.cast_pow, Real.sqrt_sq_eq_abs]
   -- the trivial relative different supplies an integer `c` with `c + conj c = 1`
   obtain ⟨c, hc⟩ := exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top hd
   rw [add_ringOfIntegersComplexConj_eq_one_iff, ← star_eq_complexConj] at hc
-  rw [h]
+  rw [sqrt_abs_discr_eq_abs_discr_maximalRealSubfield_of_differentIdeal_eq_top hd]
   exact exists_isAddFundamentalDomain_selfAdjointAdele E c.isIntegral_coe hc
 
 /-! ### Orthogonality of the character `z ↦ ψ(zβ/2)` -/

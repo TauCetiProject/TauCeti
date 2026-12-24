@@ -20,7 +20,7 @@ to `∑_v Re Φ_v(α)`.
 
 ## Main results
 
-* `TauCeti.conjTranspose_inv_mul_inv_mul`: `G` preserves `X* X`.
+* `TauCeti.adelicUnitaryGroup.conjTranspose_inv_mul_mul_inv_mul`: `G` preserves `X* X`.
 * `TauCeti.gramChar_inv_mul`: `G` preserves the Gram phase.
 * `TauCeti.sum_sum_norm_sq_inv_mul_map_algebraMap`: the archimedean squared norms of `h⁻¹ ξ` add
   up to `∑_v Re Φ_v(tr(ξ* ξ))`.
@@ -48,7 +48,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n' p : Type*} [Fin
 
 /-- **The adelic unitary group of the standard definite form preserves `X* X`**, in both
 components. -/
-theorem conjTranspose_inv_mul_inv_mul (h : adelicUnitaryGroup E (1 : n' → ℤˣ))
+theorem adelicUnitaryGroup.conjTranspose_inv_mul_mul_inv_mul
+    (h : adelicUnitaryGroup E (1 : n' → ℤˣ))
     (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
     ((((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ : GL n' _) : Matrix n' n' _) *
           X.1)ᴴ * ((((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ : GL n' _) :
@@ -71,7 +72,7 @@ theorem gramChar_inv_mul [Fintype p] [DecidableEq p]
         Matrix n' n' _) * X.1,
       (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) : Matrix n' n' _) * X.2) =
       gramChar z X := by
-  obtain ⟨h₁, h₂⟩ := conjTranspose_inv_mul_inv_mul h X
+  obtain ⟨h₁, h₂⟩ := adelicUnitaryGroup.conjTranspose_inv_mul_mul_inv_mul h X
   simp only [gramChar_def, h₁, h₂]
 
 /-- On a rational matrix with Gram trace `α`, moved by the adelic unitary group of the standard
@@ -86,7 +87,7 @@ theorem sum_sum_norm_sq_inv_mul_map_algebraMap [Fintype p]
   set X := (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ : GL n' _) :
     Matrix n' n' _) * ξ.map (algebraMap E (InfiniteAdeleRing E))
   have hX : (Xᴴ * X).trace = algebraMap E (InfiniteAdeleRing E) α := by
-    rw [(conjTranspose_inv_mul_inv_mul h
+    rw [(adelicUnitaryGroup.conjTranspose_inv_mul_mul_inv_mul h
       (ξ.map (algebraMap E _), ξ.map (algebraMap E 𝔸ᶠ[E]))).1,
       Matrix.trace_conjTranspose_map_mul_map, hξ]
   have hv (v : InfinitePlace E) : ∑ i, ∑ j, ‖X i j v‖ ^ 2 = (v.embedding α).re := by

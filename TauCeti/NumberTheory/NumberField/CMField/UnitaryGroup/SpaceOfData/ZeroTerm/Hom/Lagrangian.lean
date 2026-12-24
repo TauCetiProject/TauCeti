@@ -44,9 +44,9 @@ probability measure.
   same Lagrangian have the same value at `0`.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
   of every complete splitting whose Lagrangian is `L`.
-* `Matrix.CompleteSplitting.hasSum_mixedValue_standard`: for the standard definite space `T`
-  and values `f[ξ]` taken with an invariant probability measure on the adelic quotient, `θ(f)` is
-  the sum of the values `f[ξ]` over the rational matrices `ξ`.
+* `Matrix.CompleteSplitting.hasSum_mixedValue`: for values `f[X]` taken with an invariant
+  probability measure on the adelic quotient, `θ(f)` is the sum of the values `f[x_T⁻¹ ξ]` over the
+  rational matrices `ξ`, with `x_T` the adelic frame of `T`.
 
 ## Provenance
 
@@ -59,7 +59,7 @@ canonical ones; here the form `θ` on `Hom(V, T)` and the measure of `mixedValue
 `Hom(0, T)` is read through evaluation at its point, and the adelic matrix `X` is given by its
 archimedean and finite components.
 
-`Matrix.CompleteSplitting.hasSum_mixedValue_standard` is a step of
+`Matrix.CompleteSplitting.hasSum_mixedValue` is a step of
 `New.SiegelWeil.siegel_weil_one_vector` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
 https://github.com/leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6` (Apache 2.0), which descends from grh-lean.
@@ -109,29 +109,25 @@ theorem mixedValue_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
     ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_apply,
     IsotropicSplitting.homSlice_zero, IsotropicSplitting.copy_kCoord]
 
-section Standard
-
-variable {θ' : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s) →L[ℂ] ℂ}
-
-/-- **The theta functional is the sum of the values at the rational matrices**, for the standard
-definite space: `θ(f) = ∑_{ξ ∈ E^{n′ × p}} f[ξ]`, where the values `f[ξ]` are taken with a
-right-invariant probability measure `μ` on the adelic quotient `𝔸^{n′ × p} / E^{n′ × p}`. -/
-theorem hasSum_mixedValue_standard [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
-    (hθ' : IsLatticeInvariant (V.hom (FramedHermitianSpace.standard E n')).rationalVectors θ')
+variable {θ} in
+/-- **The theta functional is the sum of the values at the rational matrices**:
+`θ(f) = ∑_{ξ ∈ E^{n′ × p}} f[x_T⁻¹ ξ]`, with `x_T` the adelic frame of `T`, where the values
+`f[X]` are taken with a right-invariant probability measure `μ` on the adelic quotient
+`𝔸^{n′ × p} / E^{n′ × p}`. For the standard definite space `x_T = 1`. -/
+theorem hasSum_mixedValue [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+    (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
     {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-    (f : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s)) :
-    HasSum (fun ξ : Matrix n' p E ↦ P.mixedValue (FramedHermitianSpace.standard E n') W μ θ'
-      (ξ.map (algebraMap E _), ξ.map (algebraMap E _)) f) (θ' f) := by
+    (f : W.spaceOfData (pairSigns s' s)) :
+    HasSum (fun ξ : Matrix n' p E ↦ P.mixedValue T W μ θ
+      (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
+        ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f) (θ f) := by
   let ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
-    ((FramedHermitianSpace.standard E Empty).hom
-      (FramedHermitianSpace.standard E n')).rationalVectors.range) :=
+    ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
       Measure.addHaarMeasure ⊤
   have : IsProbabilityMeasure ν₀ := Measure.isProbabilityMeasure_addHaarMeasure_top
-  simpa [mixedValue_def, frame_standard] using
-    (P.copy rfl gram_standard).hasSum_apply_homSlice (FramedHermitianSpace.standard E n') W μ
-      hθ' h₄ h₇ (isThetaFunctional_evalCLM_zero ν₀) f
-
-end Standard
+  simpa only [mixedValue_def, ContinuousLinearMap.comp_apply] using
+    (P.copy rfl gram_standard).hasSum_apply_homSlice T W μ hθ h₄ h₇
+      (isThetaFunctional_evalCLM_zero ν₀) f
 
 variable [IsFiniteMeasure μ] {θ} (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
 

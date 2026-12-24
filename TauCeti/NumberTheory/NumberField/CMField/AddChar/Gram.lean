@@ -19,7 +19,7 @@ and for fixed `X` an additive character of `z`; it is the multiplier by which th
 element `n(0, z)` of a complete splitting acts in the Schrödinger model. For `α ∈ E` the **norm
 phase** `x ↦ ψ(z (x* x − α) / 2)` on adelic vectors (`TauCeti.normPhase`) is the multiplier of
 the action twisted by the Fourier character `z ↦ ψ(-zα/2)`: for `α ∈ E⁺` it is the Gram phase
-times `ψ(-zα/2)` (`TauCeti.normPhase_eq`).
+times `ψ(-zα/2)` (`TauCeti.normPhase_eq_gramChar_mul`).
 
 ## Main definitions
 
@@ -36,7 +36,8 @@ times `ψ(-zα/2)` (`TauCeti.normPhase_eq`).
 * `TauCeti.gramChar_add`, `TauCeti.gramChar_zero_left`: the Gram phase is a character of `z`.
 * `TauCeti.gramChar_map_algebraMap`: at a rational matrix `ξ` with `tr(ξ* ξ) = c ∈ E⁺`, the Gram
   phase is `z ↦ ψ(zc/2)`.
-* `TauCeti.normPhase_eq`: for `α ∈ E⁺` the norm phase is the Gram phase times `ψ(-zα/2)`.
+* `TauCeti.normPhase_eq_gramChar_mul`: for `α ∈ E⁺` the norm phase is the Gram phase times
+  `ψ(-zα/2)`.
 
 ## Attribution
 
@@ -81,20 +82,9 @@ theorem infiniteAdeleAddChar_half_trace_smul_one {n' p : Type*} [Fintype n'] [Fi
     (hc : ∀ v, infiniteAdeleToComplex E v c = r v) (X : Matrix n' p (InfiniteAdeleRing E)) :
     infiniteAdeleAddChar E (⅟2 * ((c • (1 : Matrix p p _)) * (Xᴴ * X)).trace) =
       Real.fourierChar (-∑ v, r v * ∑ i, ∑ j, ‖X i j v‖ ^ 2) := by
-  rw [infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply, Matrix.smul_mul, Matrix.one_mul,
-    trace_smul, smul_eq_mul]
-  congr 2
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have h : infiniteAdeleToComplex E v (⅟2 * (c * (Xᴴ * X).trace)) =
-      ((2⁻¹ * (r v * ∑ i, ∑ j, ‖X i j v‖ ^ 2) : ℝ) : ℂ) := by
-    rw [map_mul, map_mul, infiniteAdeleToComplex_invOf_two, hc,
-      infiniteAdeleToComplex_trace_conjTranspose_mul_self]
-    push_cast
-    ring
-  have hm : ((v.mult : ℕ) : ℝ) = 2 := by
-    rw [IsTotallyComplex.mult_eq, Nat.cast_ofNat]
-  rw [hm, ← infiniteAdeleToComplex_apply, h, Complex.ofReal_re]
-  ring
+  simp only [Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
+    infiniteAdeleAddChar_half_mul, map_mul, hc, infiniteAdeleToComplex_trace_conjTranspose_mul_self,
+    Complex.re_ofReal_mul, Complex.ofReal_re]
 
 /-- **The finite character at a scalar**:
 `ψ_f(½ tr(c Xᴴ X)) = ψ_f(2⁻¹ c ∑_{i,j} X*_{ij} X_{ij})`. -/
@@ -191,7 +181,7 @@ theorem normPhase_zero {ι : Type*} [Fintype ι] (α : E)
   simp [normPhase_def]
 
 /-- For `α ∈ E⁺`, the norm phase is the Gram phase times `ψ(-zα/2)`. -/
-theorem normPhase_eq {n' p : Type*} [Fintype n'] [Fintype p] [DecidableEq p]
+theorem normPhase_eq_gramChar_mul {n' p : Type*} [Fintype n'] [Fintype p] [DecidableEq p]
     (α : maximalRealSubfield E) (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E])
     (x : (n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) :
     normPhase (α : E) z x =

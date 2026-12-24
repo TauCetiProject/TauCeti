@@ -37,7 +37,9 @@ different `𝔇_{L/E}⁻¹` is invariant under conjugation.
   conversely, if `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, some `β : 𝓞 E` has
   `β + ringOfIntegersComplexConj E β = 1`.
 * `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
-  `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
+  `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`; the real form
+  `√|discr E| = |discr E⁺|` is
+  `NumberField.IsCMField.sqrt_abs_discr_eq_abs_discr_maximalRealSubfield_of_differentIdeal_eq_top`.
 * `NumberField.IsCMField.differentIdeal_eq_top_of_isPrimitiveRoot`,
   `NumberField.IsCMField.sqrt_abs_discr_maximalRealSubfield_eq_of_isPrimitiveRoot`: a CM field
   containing primitive fourth and seventh roots of unity is unramified over `E⁺`, so
@@ -136,6 +138,14 @@ theorem NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_diffe
 
 namespace NumberField.IsCMField
 
+/-- If a CM field `E` has trivial relative different over its maximal real subfield `E⁺`, then
+`√|d_E| = |d_{E⁺}|`. -/
+theorem sqrt_abs_discr_eq_abs_discr_maximalRealSubfield_of_differentIdeal_eq_top
+    (hd : differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤) :
+    √|(discr E : ℝ)| = |(discr (maximalRealSubfield E) : ℝ)| := by
+  rw [← Int.cast_abs, abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd,
+    Int.cast_pow, Real.sqrt_sq_eq_abs]
+
 /-- For a nonzero fractional ideal `I` stable under conjugation, `star w` has integral trace
 against `I` exactly when `w` lies in the trace dual of `I`. -/
 theorem forall_trace_star_mul_mem_one_iff {I : FractionalIdeal (𝓞 E)⁰ E} (hI : I ≠ 0)
@@ -168,10 +178,8 @@ theorem differentIdeal_eq_top_of_isPrimitiveRoot {ζ₄ ζ₇ : E} (h₄ : IsPri
 theorem sqrt_abs_discr_maximalRealSubfield_eq_of_isPrimitiveRoot {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) :
     √|(discr (maximalRealSubfield E) : ℝ)| = √√|(discr E : ℝ)| := by
-  have h := abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top
-    (differentIdeal_eq_top_of_isPrimitiveRoot h₄ h₇)
-  rw [show |(discr E : ℝ)| = (discr (maximalRealSubfield E) : ℝ) ^ 2 by
-    rw [← Int.cast_abs, h, Int.cast_pow], Real.sqrt_sq_eq_abs]
+  rw [sqrt_abs_discr_eq_abs_discr_maximalRealSubfield_of_differentIdeal_eq_top
+    (differentIdeal_eq_top_of_isPrimitiveRoot h₄ h₇)]
 
 end NumberField.IsCMField
 

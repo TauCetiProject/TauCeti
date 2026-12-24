@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.LinearAlgebra.Matrix.RowCol
 
-
 /-!
 # Sums over the rational vectors of one norm
 
@@ -16,18 +15,18 @@ Let `E` be a CM field and `G_f` the finite adelic unitary group of the standard 
 rank `n′`. For a function `Φ₀` on `𝔸_f^{n′}` and `α ∈ E`, the **sum over the rational vectors of
 norm `α`** is the function `σ(g) = ∑_{x ∈ E^{n′}, x* x = α} Φ₀(g⁻¹ x)` on `G_f`, the function
 whose class sum Siegel's formula computes. This file defines it, with its analogue for `n′ × p`
-matrices with `ξ* ξ = α`, and shows that both are left invariant under the rational points and
-right invariant under the elements fixing `Φ₀`.
+matrices with `ξ* ξ = B`, for a `p × p` matrix `B`, and shows that both are left invariant under the
+rational points and right invariant under the elements fixing `Φ₀`.
 
 ## Main definitions
 
 * `TauCeti.normVectorSum`: `σ(g) = ∑_{x* x = α} Φ₀(g⁻¹ x)`.
-* `TauCeti.normMatrixSum`: `g ↦ ∑_{ξ* ξ = α} Φ₀(g⁻¹ ξ)` over the rational `n′ × p` matrices.
+* `TauCeti.gramMatrixSum`: `g ↦ ∑_{ξ* ξ = B} Φ₀(g⁻¹ ξ)` over the rational `n′ × p` matrices.
 
 ## Main results
 
-* `TauCeti.normMatrixSum_mul_left`, `TauCeti.normMatrixSum_mul_right`: the invariances.
-* `TauCeti.normVectorSum_eq_normMatrixSum`: vectors are `n′ × 1` matrices.
+* `TauCeti.gramMatrixSum_mul_left`, `TauCeti.gramMatrixSum_mul_right`: the invariances.
+* `TauCeti.normVectorSum_eq_gramMatrixSum`: vectors are `n′ × 1` matrices.
 * `TauCeti.normVectorSum_mul_left`, `TauCeti.normVectorSum_mul_right`: the invariances of the
   sum over vectors.
 
@@ -55,39 +54,40 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 section Matrices
 
-variable {n' p : Type*} [Fintype n'] [DecidableEq n'] [Fintype p] [DecidableEq p]
+variable {n' p : Type*} [Fintype n'] [DecidableEq n']
 
 open Classical in
 variable (n' p) in
-/-- The **sum over the rational matrices of norm `α`**: on `G_f`, the function
-`g ↦ ∑_{ξ ∈ E^{n′ × p}, ξ* ξ = α} Φ₀(g⁻¹ ξ)`, with `α` read as a scalar `p × p` matrix. -/
-def normMatrixSum (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : E) (g : finiteAdelicUnitaryGroup E n') : ℂ :=
-  ∑' ξ : Matrix n' p E, if ξᴴ * ξ = α • (1 : Matrix p p E) then
+/-- The **sum over the rational matrices of Gram matrix `B`**: on `G_f`, the function
+`g ↦ ∑_{ξ ∈ E^{n′ × p}, ξ* ξ = B} Φ₀(g⁻¹ ξ)`. -/
+def gramMatrixSum (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (B : Matrix p p E)
+    (g : finiteAdelicUnitaryGroup E n') : ℂ :=
+  ∑' ξ : Matrix n' p E, if ξᴴ * ξ = B then
     Φ₀ (fun ij ↦ ((((g : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
       ξ.map (algebraMap E 𝔸ᶠ[E])) ij.1 ij.2) else 0
 
 open Classical in
-/-- The defining formula of `normMatrixSum`. -/
-theorem normMatrixSum_def (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : E)
+/-- The defining formula of `gramMatrixSum`. -/
+theorem gramMatrixSum_def (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (B : Matrix p p E)
     (g : finiteAdelicUnitaryGroup E n') :
-    normMatrixSum n' p Φ₀ α g = ∑' ξ : Matrix n' p E, if ξᴴ * ξ = α • (1 : Matrix p p E) then
+    gramMatrixSum n' p Φ₀ B g = ∑' ξ : Matrix n' p E, if ξᴴ * ξ = B then
       Φ₀ (fun ij ↦ ((((g : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
         ξ.map (algebraMap E 𝔸ᶠ[E])) ij.1 ij.2) else 0 :=
   (rfl)
 
-/-- The sum over the rational matrices of norm `α` is left invariant under the rational points of
-the standard space. -/
-theorem normMatrixSum_mul_left (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : E)
+/-- The sum over the rational matrices of Gram matrix `B` is left invariant under the rational
+points of the standard space. -/
+theorem gramMatrixSum_mul_left (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (B : Matrix p p E)
     {γ : finiteAdelicUnitaryGroup E n'}
     (hγ : γ ∈ (FramedHermitianSpace.standard E n').finiteRationalPoints)
     (g : finiteAdelicUnitaryGroup E n') :
-    normMatrixSum n' p Φ₀ α (γ * g) = normMatrixSum n' p Φ₀ α g := by
+    gramMatrixSum n' p Φ₀ B (γ * g) = gramMatrixSum n' p Φ₀ B g := by
   rw [finiteRationalPoints_def, MonoidHom.mem_range] at hγ
   obtain ⟨γ₀, rfl⟩ := hγ
   classical
   -- reindex by `ξ ↦ γ₀ ξ`
   let e := MulAction.toPerm (β := Matrix n' p E) (γ₀ : GL n' E)
-  rw [normMatrixSum_def, normMatrixSum_def, ← e.tsum_eq]
+  rw [gramMatrixSum_def, gramMatrixSum_def, ← e.tsum_eq]
   refine tsum_congr fun ξ ↦ ?_
   have hn : (e ξ)ᴴ * e ξ = ξᴴ * ξ := by
     simpa [e, GeneralLinearGroup.smul_def, Matrix.mul_assoc] using
@@ -104,17 +104,17 @@ theorem normMatrixSum_mul_left (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : 
     rw [← Matrix.mul_assoc, ← GeneralLinearGroup.val_map_apply, Units.inv_mul, Matrix.one_mul]
   rw [hn, hX]
 
-/-- The sum over the rational matrices of norm `α` is right invariant under every element
+/-- The sum over the rational matrices of Gram matrix `B` is right invariant under every element
 fixing `Φ₀`. -/
-theorem normMatrixSum_mul_right (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : E)
+theorem gramMatrixSum_mul_right (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (B : Matrix p p E)
     {k : finiteAdelicUnitaryGroup E n'}
     (hk : ∀ X : Matrix n' p 𝔸ᶠ[E],
       Φ₀ (fun ij ↦ ((((k : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * X) ij.1 ij.2) =
         Φ₀ (fun ij ↦ X ij.1 ij.2))
     (g : finiteAdelicUnitaryGroup E n') :
-    normMatrixSum n' p Φ₀ α (g * k) = normMatrixSum n' p Φ₀ α g := by
+    gramMatrixSum n' p Φ₀ B (g * k) = gramMatrixSum n' p Φ₀ B g := by
   classical
-  rw [normMatrixSum_def, normMatrixSum_def]
+  rw [gramMatrixSum_def, gramMatrixSum_def]
   refine tsum_congr fun ξ ↦ ?_
   simp only [Subgroup.coe_mul, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc, hk]
 
@@ -143,17 +143,17 @@ theorem normVectorSum_def (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
   (rfl)
 
 /-- The sum over the rational vectors of norm `α` is the sum over the rational `n′ × 1` matrices
-of norm `α`. -/
-theorem normVectorSum_eq_normMatrixSum (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
+whose Gram matrix is the scalar `α`. -/
+theorem normVectorSum_eq_gramMatrixSum (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
     (g : finiteAdelicUnitaryGroup E n') :
-    normVectorSum n' Φ₀ α g = normMatrixSum n' Unit (fun y ↦ Φ₀ fun i ↦ y (i, ())) α g := by
+    normVectorSum n' Φ₀ α g =
+      gramMatrixSum n' Unit (fun y ↦ Φ₀ fun i ↦ y (i, ())) (α • 1) g := by
   classical
   let e : (n' → E) ≃ Matrix n' Unit E :=
     ((Matrix.colEquiv n' Unit E).trans (Equiv.funUnique Unit (n' → E))).symm
-  have he (x : n' → E) : e x = replicateCol Unit x := by
-    ext i j
-    rfl
-  rw [normVectorSum_def, normMatrixSum_def, ← e.tsum_eq]
+  have he (x : n' → E) : e x = replicateCol Unit x :=
+    (Equiv.symm_apply_eq _).2 (by simp [col_replicateCol])
+  rw [normVectorSum_def, gramMatrixSum_def, ← e.tsum_eq]
   refine tsum_congr fun x ↦ ?_
   simp only [he, conjTranspose_replicateCol_mul_replicateCol, smul_left_inj one_ne_zero]
   split_ifs
@@ -171,7 +171,7 @@ theorem normVectorSum_mul_left (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
     (hγ : γ ∈ (FramedHermitianSpace.standard E n').finiteRationalPoints)
     (g : finiteAdelicUnitaryGroup E n') :
     normVectorSum n' Φ₀ α (γ * g) = normVectorSum n' Φ₀ α g := by
-  rw [normVectorSum_eq_normMatrixSum, normVectorSum_eq_normMatrixSum, normMatrixSum_mul_left _ _ hγ]
+  rw [normVectorSum_eq_gramMatrixSum, normVectorSum_eq_gramMatrixSum, gramMatrixSum_mul_left _ _ hγ]
 
 /-- The sum over the rational vectors of norm `α` is right invariant under every element
 fixing `Φ₀`. -/

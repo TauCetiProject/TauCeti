@@ -13,9 +13,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 
 Let `E` be a CM field with Weil data, containing a primitive fourth and a primitive seventh root of
 unity, `P` a complete splitting of a framed hermitian space `V` into `p` hyperbolic planes, and
-`T` the standard definite space of rank `n′`. For a nonzero form `θ` on the data of `Hom(V, T)`
-invariant under the rational vectors and a Schwartz–Bruhat function `Φ₀` on `𝔸_f^{n′ × p}`, some
-datum `f` has the values `f[x] = exp (-∑ ‖x_∞‖²) Φ₀(x_f)` in the model of `P`.
+`T` a framed hermitian space of rank `n′` with adelic frame `x_T`. For a nonzero form `θ` on the
+data of `Hom(V, T)` invariant under the rational vectors and a Schwartz–Bruhat function `Φ₀` on
+`𝔸_f^{n′ × p}`, some datum `f` has the values `f[x_T⁻¹ x] = exp (-∑ ‖x_∞‖²) Φ₀(x_f)` in the model
+of `P`.
 
 ## Main results
 
@@ -45,34 +46,35 @@ open TauCeti TauCeti.ReproducingModel TauCeti.WeilData TauCeti.FramedHermitianSp
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' p : Type*} [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype p] [DecidableEq p]
-  {s : n → ℤˣ} {V : FramedHermitianSpace E s} (P : CompleteSplitting V.gram p)
-  {Φ : CMType E} (W : WeilData Φ)
+  {s : n → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s} (P : CompleteSplitting V.gram p)
+  (T : FramedHermitianSpace E s') {Φ : CMType E} (W : WeilData Φ)
   (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range)) [μ.IsAddRightInvariant]
-  {θ : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s) →L[ℂ] ℂ}
-  (hθ : IsLatticeInvariant (V.hom (FramedHermitianSpace.standard E n')).rationalVectors θ)
+  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 include hθ h₄ h₇ in
 /-- **A datum with Gaussian values**: for `θ ≠ 0` and a Schwartz–Bruhat function `Φ₀` on
-`𝔸_f^{n′ × p}`, some datum has the values `f[x] = exp (-∑ ‖x_∞‖²) Φ₀(x_f)` in the model of `P`. -/
+`𝔸_f^{n′ × p}`, some datum has the values `f[x_T⁻¹ x] = exp (-∑ ‖x_∞‖²) Φ₀(x_f)` in the model of
+`P`, with `x_T` the adelic frame of `T`. For the standard definite space `x_T = 1`. -/
 theorem exists_mixedValue_eq_gaussian [IsProbabilityMeasure μ] (h_ne : θ ≠ 0)
     {Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ} (hΦ₀ : IsSchwartzBruhatAbove Set.univ Φ₀) :
-    ∃ f : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s), ∀ x,
-      P.mixedValue (FramedHermitianSpace.standard E n') W μ θ ((adelicUncurry E n' p).symm x) f =
+    ∃ f : W.spaceOfData (pairSigns s' s), ∀ x,
+      P.mixedValue T W μ θ
+          (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm x).1,
+            ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm x).2) f =
         Real.exp (-∑ i, ∑ v, ‖x.1 i v‖ ^ 2) * Φ₀ x.2 := by
   let ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
-    ((FramedHermitianSpace.standard E Empty).hom
-      (FramedHermitianSpace.standard E n')).rationalVectors.range) :=
+    ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
       Measure.addHaarMeasure ⊤
   have : IsProbabilityMeasure ν₀ := Measure.isProbabilityMeasure_addHaarMeasure_top
   obtain ⟨f, hf⟩ := IsotropicSplitting.exists_slice_eq_smul_dataVacuum
-    ((P.copy rfl gram_standard).homSource (FramedHermitianSpace.standard E n')) W μ hθ h₄ h₇
+    ((P.copy rfl gram_standard).homSource T) W μ hθ h₄ h₇
     (isThetaFunctional_evalCLM_zero ν₀) h_ne hΦ₀
   refine ⟨f, fun x ↦ ?_⟩
   rw [mixedValue_def, ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_def]
-  simp only [frame_standard, Prod.fst_one, Prod.snd_one, Units.val_one, Matrix.one_mul,
-    Prod.mk.eta]
+  simp only [← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, Prod.mk.eta]
   rw [(adelicUncurry E n' p).apply_symm_apply, hf, map_smul, smul_eq_mul, evalCLM_apply,
     WeilData.dataVacuum_apply_zero, mul_one]
 

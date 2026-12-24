@@ -244,9 +244,9 @@ theorem zeroTerm_twist [IsProbabilityMeasure μ] [μ.IsAddHaarMeasure] (α : max
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
   rw [smul_eq_mul, P.mixedValue_twist W h₄ h₇ μ hθ,
-    IsotropicSplitting.unipotentSlicePhase_smul_one, normPhase_eq, gramChar_add,
-    AddChar.map_add_eq_mul, Circle.coe_mul, selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding,
-    Circle.coe_one]
+    IsotropicSplitting.unipotentSlicePhase_smul_one, normPhase_eq_gramChar_mul,
+    gramChar_add, AddChar.map_add_eq_mul, Circle.coe_mul,
+    selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding, Circle.coe_one]
   ring
 
 /-- The twist is continuous in the self-adjoint adele. -/
