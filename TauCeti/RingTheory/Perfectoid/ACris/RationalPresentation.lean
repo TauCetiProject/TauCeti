@@ -325,6 +325,10 @@ It depends on the Cohen map `ι` but requires no generator of the kernel. -/
 def rationalUnramifiedConstants : K(p, k) →+* B :=
   Localization.awayUnramifiedConstants p D ι
 
+theorem rationalUnramifiedConstants_def :
+    rationalUnramifiedConstants p ι = Localization.awayUnramifiedConstants p D ι :=
+  (rfl)
+
 @[simp]
 theorem rationalUnramifiedConstants_algebraMap (x : _root_.WittVector p k) :
     rationalUnramifiedConstants p ι (algebraMap (_root_.WittVector p k) K(p, k) x) =

@@ -742,11 +742,10 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
 
 /-- A map to a semiring where p is not nilpotent witnesses nontriviality
 after inverting p. -/
-theorem nontrivial_away_of_map (p : ℕ) {A R : Type*} [CommSemiring A] [CommSemiring R]
+theorem nontrivial_away_of_map (p : ℕ) {A R : Type*} [CommSemiring A] [Semiring R]
     (g : A →+* R) (hp : ¬ IsNilpotent (p : R)) : Nontrivial (Localization.Away (p : A)) := by
-  refine not_subsingleton_iff_nontrivial.mp fun h ↦ hp ?_
-  obtain ⟨n, hn⟩ := (IsLocalization.subsingleton_iff (M := .powers (p : A))).mp h
-  exact ⟨n, by simpa only [map_pow, map_natCast, map_zero] using congrArg g hn⟩
+  refine (IsLocalization.toLocalizationMap (.powers (p : A)) _).nontrivial fun h ↦ hp ?_
+  simpa only [map_natCast] using (isNilpotent_iff_zero_mem_powers.mpr h).map g
 
 /-- `awayNatCastMap n f` is semilinear over `f`. -/
 @[simp]

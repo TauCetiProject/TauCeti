@@ -117,6 +117,7 @@ theorem _root_.Localization.awayUnramifiedConstants_algebraMap (x : _root_.WittV
 local notation "B" => Localization.Away (p : X)
 
 /-- The localized coefficient map preserves rational p-adic scalars. -/
+@[simp]
 theorem _root_.Localization.awayUnramifiedConstants_padicMap
     [Algebra ℤ_[p] X] [IsScalarTower ℤ_[p] W X]
     [Algebra ℚ_[p] B] [IsScalarTower ℤ_[p] ℚ_[p] B] (q : ℚ_[p]) :
