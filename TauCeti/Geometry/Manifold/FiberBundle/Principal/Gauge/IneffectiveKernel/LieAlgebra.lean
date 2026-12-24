@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel
 import TauCeti.Geometry.Lie.Exponential.LocallyConstant
-import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
 import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
@@ -168,9 +167,15 @@ zero-form `ξ`, an equivariant map `ξ : P → 𝔤`, takes its values in the ce
 algebra: its derivative `dξ(ζ♯) = -[ζ, ξ]` along the fundamental vector field of `ζ` vanishes. -/
 theorem mem_center_of_isLocallyConstant (hξ : IsAdTensorialForm ξ)
     (hc : IsLocallyConstant fun x ↦ ξ.val x 0) (x : ManifoldTotalSpace G P) :
-    ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) :=
-  ((isLocallyConstant_iff_forall_mem_center_and_gaugeCovariantDeriv_eq_zero
-    (GroupLieAlgebra.bracketCLM_apply IG G) hξ 0).1 hc).1 x
+    ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) := by
+  -- The bracket of the Lie algebra as a continuous bilinear map.
+  let β : EG →L[ℝ] EG →L[ℝ] EG := LinearMap.toContinuousLinearMap
+    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
+      (LieAlgebra.ad ℝ (GroupLieAlgebra IG G) :
+        GroupLieAlgebra IG G →ₗ[ℝ] Module.End ℝ (GroupLieAlgebra IG G)))
+  have hβ (a b : GroupLieAlgebra IG G) : β a b = ⁅a, b⁆ := LieAlgebra.ad_apply ℝ _ a b
+  exact ((isLocallyConstant_iff_forall_mem_center_and_gaugeCovariantDeriv_eq_zero hβ hξ 0).1
+    hc).1 x
 
 /-- **Locally constant sections of the adjoint bundle are parallel for every connection**:
 `d_A ξ = 0` for every `𝔤`-valued one-form `A`. -/
