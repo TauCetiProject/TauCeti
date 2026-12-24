@@ -111,9 +111,14 @@ private theorem contDiffAt_of_firstJetL_comp [CompleteSpace G] (hconv : Convex �
     J.antilipschitz_of_bound fun u ↦ norm_le_two_mul_norm_firstJetL hconv hα u
   have hcl : IsClosed (range J) := hJ.isClosed_range J.uniformContinuous
   let e := J.equivRange hJ.injective hcl
-  have h : ContDiffAt ℝ n (fun q ↦ e (T q)) p := by
-    exact ContDiffAt.of_subtypeVal_comp (S := J.range) (n := (n : ℕ∞)) hcl hT
-  simpa [Function.comp_def] using e.symm.contDiff.contDiffAt.comp p h
+  -- `Subtype.val ∘ e` is `J` by definition of `ContinuousLinearMap.equivRange`, so `hT` is the
+  -- hypothesis of `ContDiffAt.of_subtypeVal_comp` up to unfolding, with the order `n` cast to
+  -- `WithTop ℕ∞` through `ℕ∞`.
+  have h : ContDiffAt ℝ (n : ℕ∞) (fun q ↦ e (T q)) p :=
+    ContDiffAt.of_subtypeVal_comp (S := J.range) hcl hT
+  have h' := e.symm.contDiff.contDiffAt.comp p h
+  simp only [Function.comp_def, ContinuousLinearEquiv.symm_apply_apply] at h'
+  exact_mod_cast h'
 
 /-! ### Nonlinear first-order operators -/
 

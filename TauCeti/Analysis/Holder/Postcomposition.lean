@@ -69,8 +69,9 @@ remainder of the increment `v x - v y` at `f y`. The derivative of `ψ` is a fir
 remainder of `DG`, of size `L ‖v x‖²` because the second derivative of `G` is symmetric and
 `L`-Lipschitz.
 
-The smoothness theorems take `Y` and `Z` in one universe: their proof is an induction on `n` in
-which `Z` is replaced by `Y →L[ℝ] Z`.
+The smoothness theorems are proved by an induction on `n` in which `Z` is replaced by
+`Y →L[ℝ] Z`, so that induction takes `Y` and `Z` in one universe. The theorems themselves have no
+universe restriction: they lift `Y` and `Z` to a common universe through `ULift` linear isometries.
 
 ## Main declarations
 

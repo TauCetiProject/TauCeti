@@ -86,25 +86,18 @@ structure IsForcedDisc (ι : N → E) (G : ℂ × E → E) (u : CkHolderSpaceOn 
   /-- The boundary condition. -/
   boundary : ∀ w ∈ sphere (0 : ℂ) 1, u.closureExtend w ∈ range ι
 
-private theorem closureExtend_const (c : E) {w : ℂ} (hw : w ∈ closedBall (0 : ℂ) 1) :
-    (const 1 α (unitBallOpens ℂ) c).closureExtend w = c :=
-  closureExtend_eq_of_continuousWithinAt _ (g := fun _ ↦ c) (const_apply c)
-    (by rwa [closure_unitBallOpens]) continuousWithinAt_const
-
 /-- The constant disc at `ι x` is a forced disc exactly when the forcing vanishes along it. -/
 @[simp]
 theorem isForcedDisc_const_iff {ι : N → E} {G : ℂ × E → E} {x : N} :
     IsForcedDisc ι G (const 1 α (unitBallOpens ℂ) (ι x)) ↔
       ∀ z ∈ ball (0 : ℂ) 1, G (z, ι x) = 0 := by
-  have hd (z : unitBallOpens ℂ) : fderiv ℝ (const 1 α (unitBallOpens ℂ) (ι x)).extend z = 0 := by
-    rw [(extend_const_eventuallyEq (ι x) z.property).fderiv_eq]
-    exact fderiv_const_apply _
   refine ⟨fun h z hz ↦ ?_, fun h ↦ ⟨fun z ↦ ?_, fun w hw ↦ ?_⟩⟩
   · have h₁ := h.equation ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩
-    rw [hd, CkHolderSpaceOn.const_apply] at h₁
+    rw [fderiv_extend_const _ (mem_unitBallOpens_iff_mem_ball.2 hz),
+      CkHolderSpaceOn.const_apply] at h₁
     simpa using h₁.symm
-  · simp [hd, h z (mem_unitBallOpens_iff_mem_ball.1 z.property)]
-  · rw [closureExtend_const _ (sphere_subset_closedBall hw)]
+  · simp [z.property, h z (mem_unitBallOpens_iff_mem_ball.1 z.property)]
+  · rw [closureExtend_const _ (by rw [closure_unitBallOpens]; exact sphere_subset_closedBall hw)]
     exact mem_range_self x
 
 /-! ### The equation in straightened coordinates -/
@@ -129,12 +122,12 @@ private theorem contDiffAt_pullbackEquation {Φ : E → E} {G : P × ℂ × E �
   exact ContDiffAt.comp (g := G) (p, z, 0, 0) hG
     (contDiffAt_fst.prodMk ((by fun_prop : ContDiffAt ℝ k _ _).prodMk h₂))
 
-/-- Where the forcing vanishes, the linearization at `v = 0` of the equation for `Φ ∘ v` is
-`v_s + i v_t`, if `Φ` has derivative the identity at `0`. -/
+/-- Where the forcing has derivative zero in `w`, the linearization at `v = 0` of the equation for
+`Φ ∘ v` is `v_s + i v_t`, if `Φ` has derivative the identity at `0`. -/
 private theorem fderiv_pullbackEquation {Φ : E → E} {G : P × ℂ × E → E} {p : P} {z : ℂ}
     (hΦ : ContDiffAt ℝ 2 Φ 0) (hΦD : HasFDerivAt Φ (.id ℝ E) 0)
     (hN : DifferentiableAt ℝ (pullbackEquation Φ G) (p, z, 0, 0))
-    (hG : ∀ᶠ w in 𝓝 (Φ 0), G (p, z, w) = 0) (y : E) (A : ℂ →L[ℝ] E) :
+    (hG : HasFDerivAt (fun w ↦ G (p, z, w)) (0 : E →L[ℝ] E) (Φ 0)) (y : E) (A : ℂ →L[ℝ] E) :
     fderiv ℝ (pullbackEquation Φ G) (p, z, 0, 0) (0, 0, y, A) = A 1 + I • A I := by
   let j : E × (ℂ →L[ℝ] E) →L[ℝ] P × ℂ × E × (ℂ →L[ℝ] E) := .inr ℝ P _ ∘L .inr ℝ ℂ _
   have hj : HasFDerivAt (fun q : E × (ℂ →L[ℝ] E) ↦ (p, z, q)) j 0 :=
@@ -148,13 +141,13 @@ private theorem fderiv_pullbackEquation {Φ : E → E} {G : P × ℂ × E → E}
   have hev (c : ℂ) : HasFDerivAt (fun q : E × (ℂ →L[ℝ] E) ↦ q.2 c)
       (ContinuousLinearMap.apply ℝ E c ∘L .snd ℝ _ _) 0 :=
     (ContinuousLinearMap.apply ℝ E c ∘L .snd ℝ E (ℂ →L[ℝ] E)).hasFDerivAt
-  have h₂ := (hB.clm_apply (hev 1)).add ((hB.clm_apply (hev I)).const_smul I)
-  have h₃ := h₁.unique (h₂.congr_of_eventuallyEq ?_)
-  · simpa [j, hΦD.fderiv] using DFunLike.congr_fun h₃ (y, A)
-  · have hc : Tendsto (fun q : E × (ℂ →L[ℝ] E) ↦ Φ q.1) (𝓝 0) (𝓝 (Φ 0)) :=
-      ContinuousAt.comp (g := Φ) (x := (0 : E × (ℂ →L[ℝ] E))) hΦ.continuousAt continuousAt_fst
-    filter_upwards [hc.eventually hG] with q hq
-    simp [pullbackEquation, hq]
+  have hGΦ : HasFDerivAt (fun q : E × (ℂ →L[ℝ] E) ↦ G (p, z, Φ q.1))
+      ((0 : E →L[ℝ] E) ∘L (ContinuousLinearMap.id ℝ E ∘L .fst ℝ _ _)) 0 :=
+    HasFDerivAt.comp (g := fun w ↦ G (p, z, w)) (0 : E × (ℂ →L[ℝ] E)) hG
+      (HasFDerivAt.comp (g := Φ) (0 : E × (ℂ →L[ℝ] E)) hΦD hasFDerivAt_fst)
+  have h₂ := ((hB.clm_apply (hev 1)).add ((hB.clm_apply (hev I)).const_smul I)).sub hGΦ
+  have h₃ := h₁.unique h₂
+  simpa [j, hΦD.fderiv] using DFunLike.congr_fun h₃ (y, A)
 
 end NormalForm
 
@@ -163,21 +156,6 @@ end NormalForm
 section Straightened
 
 variable [CompleteSpace E]
-
-/-- Discs close to a constant disc have their values on the closed disc in a given neighbourhood
-of the constant. -/
-private theorem eventually_forall_closureExtend_mem (c : E) {V : Set E} (hV : V ∈ 𝓝 c) :
-    ∀ᶠ u in 𝓝 (const 1 α (unitBallOpens ℂ) c),
-      ∀ w ∈ closedBall (0 : ℂ) 1, u.closureExtend w ∈ V := by
-  obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hV
-  filter_upwards [ball_mem_nhds _ hε] with u hu w hw
-  have hw' : w ∈ closure (unitBallOpens ℂ : Set ℂ) := by rwa [closure_unitBallOpens]
-  refine hεV (mem_ball_iff_norm.2 ?_)
-  have h := norm_closureExtend_le (convex_unitBallOpens ℂ)
-    (u - const 1 α (unitBallOpens ℂ) c) hw'
-  rw [← closureEvalL_apply (convex_unitBallOpens ℂ) hw', map_sub, closureEvalL_apply,
-    closureEvalL_apply, closureExtend_const c hw] at h
-  exact h.trans_lt (mem_ball_iff_norm.1 hu)
 
 /-- Let `Φ` be `C¹` near `0`, and suppose that near `0` it carries exactly the points of `Λ` into
 `ι(N)`. For `v` near the zero disc, `u = Φ ∘ v` is a forced disc if and only if `v` has boundary
@@ -192,8 +170,9 @@ private theorem eventually_isForcedDisc_comp_iff {ι : N → E} {Λ : Submodule 
           G (z, Φ (v z)) := by
   have hdiff : ∀ᶠ y in 𝓝 0, DifferentiableAt ℝ Φ y :=
     (hΦ.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by simp)
-  have hV := eventually_forall_closureExtend_mem (α := α) (0 : E) (hdiff.and hΛ)
-  rw [CkHolderSpaceOn.const_zero] at hV
+  have hV := eventually_forall_closureExtend_mem (k := 0) (α := α) (convex_unitBallOpens ℂ) (0 : E)
+    (hdiff.and hΛ)
+  rw [CkHolderSpaceOn.const_zero, closure_unitBallOpens] at hV
   filter_upwards [hV, hT] with v hv hTv
   have hcl {w : ℂ} (hw : w ∈ closedBall (0 : ℂ) 1) :
       (T v).closureExtend w = Φ (v.closureExtend w) := by
@@ -228,8 +207,10 @@ private theorem eventually_comp_symm_eq {Φ : OpenPartialHomeomorph E E} (h0 : 0
     (hT' : ∀ᶠ u in 𝓝 (const 1 α (unitBallOpens ℂ) (Φ 0)), ∀ z, T' u z = Φ.symm (u z))
     (hc : Tendsto T' (𝓝 (const 1 α (unitBallOpens ℂ) (Φ 0))) (𝓝 0)) :
     ∀ᶠ u in 𝓝 (const 1 α (unitBallOpens ℂ) (Φ 0)), T (T' u) = u := by
-  filter_upwards [hT', hc.eventually hT, eventually_forall_closureExtend_mem (Φ 0)
-    (Φ.open_target.mem_nhds (Φ.map_source h0))] with u hu hu' hut
+  have hV := eventually_forall_closureExtend_mem (k := 0) (α := α) (convex_unitBallOpens ℂ) (Φ 0)
+    (Φ.open_target.mem_nhds (Φ.map_source h0))
+  rw [closure_unitBallOpens] at hV
+  filter_upwards [hT', hc.eventually hT, hV] with u hu hu' hut
   ext z
   have hz := hut z (ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1 z.property))
   rw [closureExtend_apply] at hz
@@ -279,7 +260,8 @@ private theorem exists_contDiffAt_isForcedDisc_of_straightening {ι : N → E} {
     (hΦs : ContDiffAt ℝ (n + 3 : ℕ) Φ.symm (Φ 0)) (hΦD : HasFDerivAt Φ (.id ℝ E) 0)
     (hΦΛ : ∀ᶠ y in 𝓝 0, Φ y ∈ range ι ↔ y ∈ Λ)
     (hG : ∀ z ∈ closedBall (0 : ℂ) 1, ContDiffAt ℝ (n + 2 : ℕ) G (p₀, z, Φ 0))
-    (hG0 : ∀ z ∈ ball (0 : ℂ) 1, ∀ᶠ w in 𝓝 (Φ 0), G (p₀, z, w) = 0) :
+    (hG0 : ∀ z ∈ ball (0 : ℂ) 1,
+      G (p₀, z, Φ 0) = 0 ∧ fderiv ℝ (fun w ↦ G (p₀, z, w)) (Φ 0) = 0) :
     ∃ V : P × Λ → CkHolderSpaceOn 1 α (unitBallOpens ℂ) E,
       V (p₀, 0) = const 1 α (unitBallOpens ℂ) (Φ 0) ∧ ContDiffAt ℝ n V (p₀, 0) ∧
       (∀ᶠ q in 𝓝 (p₀, (0 : Λ)), IsForcedDisc ι (fun y ↦ G (q.1, y)) (V q) ∧
@@ -291,10 +273,16 @@ private theorem exists_contDiffAt_isForcedDisc_of_straightening {ι : N → E} {
   have hN (z) (hz : z ∈ closedBall (0 : ℂ) 1) :
       ContDiffAt ℝ (n + 2 : ℕ) (pullbackEquation Φ G) (p₀, z, 0, 0) :=
     contDiffAt_pullbackEquation hΦ (hG z hz)
+  -- The forcing at `p₀` has derivative zero in `w` at `Φ 0`.
+  have hGw (z) (hz : z ∈ ball (0 : ℂ) 1) :
+      HasFDerivAt (fun w ↦ G (p₀, z, w)) (0 : E →L[ℝ] E) (Φ 0) := by
+    rw [← (hG0 z hz).2]
+    refine DifferentiableAt.hasFDerivAt (DifferentiableAt.comp (g := G) (Φ 0) ?_ (by fun_prop))
+    exact (hG z (ball_subset_closedBall hz)).differentiableAt (by simp)
   obtain ⟨S, hS0, hS, hSsol, hSuniq⟩ := hΛ.exists_contDiffAt_forall_eq_zero hα0 hα1 hn hN
-    (fun z hz ↦ by simp [pullbackEquation, (hG0 z hz).self_of_nhds])
+    (fun z hz ↦ by simp [pullbackEquation, (hG0 z hz).1])
     fun z hz ↦ fderiv_pullbackEquation (hΦ.of_le (by norm_cast; omega)) hΦD
-      ((hN z (ball_subset_closedBall hz)).differentiableAt (by simp)) (hG0 z hz)
+      ((hN z (ball_subset_closedBall hz)).differentiableAt (by simp)) (hGw z hz)
   -- A disc `T v` is forced exactly when `v` solves the equation in the straightened coordinates.
   have hiff := eventually_isForcedDisc_comp_iff (hΦ.of_le (by norm_cast; omega)) hΦΛ hTΦ
   have hSc : Tendsto (fun q ↦ (S q).val) (𝓝 (p₀, 0)) (𝓝 0) := by
@@ -316,9 +304,9 @@ private theorem exists_contDiffAt_isForcedDisc_of_straightening {ι : N → E} {
       exact tendsto_id.prodMap hT'
     have hsnd : Tendsto (fun r : P × CkHolderSpaceOn 1 α (unitBallOpens ℂ) E ↦ T' r.2)
         (𝓝 (p₀, const 1 α (unitBallOpens ℂ) (Φ 0))) (𝓝 0) := (continuous_snd.tendsto _).comp hc
-    have hsource := eventually_forall_closureExtend_mem (α := α) (0 : E)
-      (Φ.open_source.mem_nhds h0)
-    rw [CkHolderSpaceOn.const_zero] at hsource
+    have hsource := eventually_forall_closureExtend_mem (k := 0) (α := α)
+      (convex_unitBallOpens ℂ) (0 : E) (Φ.open_source.mem_nhds h0)
+    rw [CkHolderSpaceOn.const_zero, closure_unitBallOpens] at hsource
     filter_upwards [hc.eventually hSuniq, hsnd.eventually (hiff.and hsource),
       continuousAt_snd.eventually hTT'] with r hr hr' hrT hforced y hys hy
     rw [← hrT] at hforced hy
@@ -339,7 +327,8 @@ variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [F
 /-- **The chart of forced discs at a constant disc.** Let `ι : N → E` be a totally real embedding
 of class `C^(n+3)`, `n ≠ 0`, in a finite-dimensional complex vector space, and let `0 < α < 1`. Let
 `G (p, z, w)` be a forcing which depends on a parameter `p`, is `C^(n+2)` at `(p₀, z, ι x₀)` for
-`|z| ≤ 1`, and vanishes for `p = p₀`, `|z| < 1` and `w` near `ι x₀`. Then there is a map
+`|z| ≤ 1`, and for `p = p₀` and `|z| < 1` vanishes at `w = ι x₀` together with its derivative in
+`w`. Then there is a map
 `U : P × N → C^{1,α}(D, E)`, of class `C^n` at `(p₀, x₀)`, where its value is the constant disc
 `ι x₀`, such that
 
@@ -354,7 +343,8 @@ theorem IsTotallyRealEmbedding.exists_contMDiffAt_isForcedDisc {n : ℕ} (hn : n
       (fun _ ↦ AlmostComplexStructure.ofComplexModule E) ι)
     (hα0 : 0 < α) (hα1 : α < 1) {G : P × ℂ × E → E} {p₀ : P} {x₀ : N}
     (hG : ∀ z ∈ closedBall (0 : ℂ) 1, ContDiffAt ℝ (n + 2 : ℕ) G (p₀, z, ι x₀))
-    (hG0 : ∀ z ∈ ball (0 : ℂ) 1, ∀ᶠ w in 𝓝 (ι x₀), G (p₀, z, w) = 0) :
+    (hG0 : ∀ z ∈ ball (0 : ℂ) 1,
+      G (p₀, z, ι x₀) = 0 ∧ fderiv ℝ (fun w ↦ G (p₀, z, w)) (ι x₀) = 0) :
     ∃ U : P × N → CkHolderSpaceOn 1 α (unitBallOpens ℂ) E,
       U (p₀, x₀) = const 1 α (unitBallOpens ℂ) (ι x₀) ∧
       ContMDiffAt (𝓘(ℝ, P).prod I') 𝓘(ℝ, CkHolderSpaceOn 1 α (unitBallOpens ℂ) E) n U (p₀, x₀) ∧
@@ -372,11 +362,11 @@ theorem IsTotallyRealEmbedding.exists_contMDiffAt_isForcedDisc {n : ℕ} (hn : n
     rw [← AlmostComplexStructure.ofComplexModule_toLinearMap E]
     exact isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap x₀
   have hι := h.isSmoothEmbedding.isEmbedding.isInducing
-  obtain ⟨Φ, a, h0, hΦ0, hΦ, hΦs, hΦD, ha0, ha, haΦ, hΦΛ⟩ :=
+  obtain ⟨Φ, a, h0, hΦ0, hΦ, hΦs, hΦD, ha0, ha, haΦ, hΦΛ, hgood⟩ :=
     exists_openPartialHomeomorph_mem_range_iff (by simp) hι hιs
       (D := D) (hιs.mdifferentiableAt (by simp)).hasMFDerivAt
       (h.isMaximalTotallyRealMap.mfderiv_injective h.two_mul_finrank x₀)
-  rw [← hΦ0] at hG hG0 hΦs ⊢
+  rw [← hΦ0] at hG hG0 hΦs hgood ⊢
   obtain ⟨V, hV0, hV, hVsol, hVuniq⟩ := exists_contDiffAt_isForcedDisc_of_straightening hDΛ hα0
     hα1 hn h0 hΦ hΦs hΦD hΦΛ hG hG0
   have hb : ContMDiffAt (𝓘(ℝ, P).prod I') 𝓘(ℝ, P × D.range) n
@@ -389,29 +379,28 @@ theorem IsTotallyRealEmbedding.exists_contMDiffAt_isForcedDisc {n : ℕ} (hn : n
   · exact ContMDiffAt.comp (p₀, x₀) (by simpa only [ha0] using hV.contMDiffAt) hb
   · filter_upwards [hbc.eventually hVsol, continuousAt_snd.eventually haΦ] with q hq hq'
     exact ⟨hq.1, hq.2.trans hq'⟩
-  · -- A point `x` with `ι x = u(1)` is close to `x₀`, where `ι x = Φ (a x)`.
-    have hgood : ∀ᶠ x in 𝓝 x₀, Φ (a x) = ι x ∧ ((a x : D.range) : E) ∈ Φ.source :=
-      haΦ.and ((continuous_subtypeVal.continuousAt.comp ha.continuousAt).eventually_mem
-        (Φ.open_source.mem_nhds (by simpa [ha0] using h0)))
-    rw [hι.nhds_eq_comap, eventually_comap, ← hΦ0] at hgood
-    filter_upwards [hVuniq, continuousAt_snd.eventually
-      (eventually_forall_closureExtend_mem (Φ 0) hgood)] with r hr hr' hforced x hx
+  · -- A point `x` with `ι x = u(1)` has `ι x` close to `ι x₀`, so `ι x = Φ (a x)`.
+    have hV := eventually_forall_closureExtend_mem (k := 0) (α := α) (convex_unitBallOpens ℂ)
+      (Φ 0) hgood
+    rw [closure_unitBallOpens] at hV
+    filter_upwards [hVuniq, continuousAt_snd.eventually hV] with r hr hr' hforced x hx
     obtain ⟨hx₁, hx₂⟩ := hr' 1 (by simp) x hx.symm
-    exact hr hforced (a x) hx₂ (hx₁.trans hx.symm)
+    exact hr hforced (a x) hx₂ hx₁
 
 /-- **Forced discs with a fixed boundary value at `1`.** Under the hypotheses of
 `TauCeti.IsTotallyRealEmbedding.exists_contMDiffAt_isForcedDisc`, there is a map
 `U : P → C^{1,α}(D, E)`, of class `C^n` at `p₀`, where its value is the constant disc `ι x₀`, such
 that for `(p, u)` near `(p₀, ι x₀)` the forced discs `u` with boundary on `ι(N)` and
-`u(1) = ι x₀` are exactly the discs `u = U p`. For `P = ℝ` and `p₀ = 0`, the solutions `(λ, u)` with
-`λ ≥ 0` near the constant disc therefore form a half-open arc starting at it. -/
+`u(1) = ι x₀` are exactly the discs `u = U p`. For `P = ℝ` and `p₀ = 0`, the solutions `(λ, u)`
+near the constant disc with `u(1) = ι x₀` and `λ ≥ 0` are therefore the graph of `λ ↦ U λ`. -/
 theorem IsTotallyRealEmbedding.exists_contDiffAt_isForcedDisc_and_eq_iff {n : ℕ} (hn : n ≠ 0)
     {ι : N → E}
     (h : IsTotallyRealEmbedding I' 𝓘(ℝ, E) (n + 3 : ℕ)
       (fun _ ↦ AlmostComplexStructure.ofComplexModule E) ι)
     (hα0 : 0 < α) (hα1 : α < 1) {G : P × ℂ × E → E} {p₀ : P} {x₀ : N}
     (hG : ∀ z ∈ closedBall (0 : ℂ) 1, ContDiffAt ℝ (n + 2 : ℕ) G (p₀, z, ι x₀))
-    (hG0 : ∀ z ∈ ball (0 : ℂ) 1, ∀ᶠ w in 𝓝 (ι x₀), G (p₀, z, w) = 0) :
+    (hG0 : ∀ z ∈ ball (0 : ℂ) 1,
+      G (p₀, z, ι x₀) = 0 ∧ fderiv ℝ (fun w ↦ G (p₀, z, w)) (ι x₀) = 0) :
     ∃ U : P → CkHolderSpaceOn 1 α (unitBallOpens ℂ) E,
       U p₀ = const 1 α (unitBallOpens ℂ) (ι x₀) ∧ ContDiffAt ℝ n U p₀ ∧
       ∀ᶠ r in 𝓝 (p₀, const 1 α (unitBallOpens ℂ) (ι x₀)),

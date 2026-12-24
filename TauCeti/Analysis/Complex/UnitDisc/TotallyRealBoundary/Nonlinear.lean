@@ -74,10 +74,8 @@ private theorem exists_contDiff_section (hα0 : 0 < α) (hα1 : α < 1) {n : ℕ
     mem_unitBallOpens_iff_mem_ball.1 z.property
   have hzero (z : unitBallOpens ℂ) :
       fderiv ℝ (0 : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E).extend z = 0 := by
-    have h := firstJetL_apply (convex_unitBallOpens ℂ) hα1.le
-      (0 : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E) z
-    rw [map_zero, HolderSpace.zero_apply] at h
-    exact (congrArg Prod.snd h).symm
+    rw [CkHolderSpaceOn.extend_zero]
+    exact fderiv_const_apply 0
   obtain ⟨T, hT, hTN, hDT⟩ := exists_contDiff_firstOrder (N := N) (p₀ := p₀)
     (u₀ := (0 : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E)) (n := n) (convex_unitBallOpens ℂ)
     (isBounded_unitBallOpens ℂ) hα0 hα1.le (by
@@ -90,7 +88,7 @@ private theorem exists_contDiff_section (hα0 : 0 < α) (hα1 : α < 1) {n : ℕ
       exact hN z hz1)
   let j : P × totallyRealBoundarySubspace Λ α →L[ℝ] P × CkHolderSpaceOn 1 α (unitBallOpens ℂ) E :=
     (ContinuousLinearMap.id ℝ P).prodMap (totallyRealBoundarySubspace Λ α).subtypeL
-  have hj0 : j (p₀, 0) = (p₀, 0) := rfl
+  have hj0 : j (p₀, 0) = (p₀, 0) := by simp [j]
   refine ⟨T ∘ j, hT.comp j.contDiff, ?_, fun v ↦ ?_, ?_⟩
   · ext z
     simpa [hj0, hzero, hN0 z (hz z)] using hTN.self_of_nhds z
@@ -104,7 +102,7 @@ private theorem exists_contDiff_section (hα0 : 0 < α) (hα1 : α < 1) {n : ℕ
     simpa [hj0, j, two_smul] using hv
   · filter_upwards [(j.continuous.tendsto' _ _ hj0).eventually hTN] with r hr
     rw [HolderSpace.ext_iff]
-    exact forall_congr' fun z ↦ by rw [comp_apply, hr z]; rfl
+    exact forall_congr' fun z ↦ by rw [comp_apply, hr z]; simp [j]
 
 /-- **Solutions of a perturbed Cauchy–Riemann equation near zero.** Let `Λ` be a maximal totally
 real subspace of `E`, `0 < α < 1` and `n ≠ 0`. Let `N (p, z, y, A)` be `C^(n+2)` at the points
@@ -144,7 +142,7 @@ theorem IsMaximalTotallyReal.exists_contDiffAt_forall_eq_zero
     fun x ↦ (T (π x), ev x.2 - x.1.2)
   have hf : ContDiffAt ℝ n f ((p₀, 0), 0) := ((hT.comp π.contDiff).prodMk
     ((ev.contDiff.comp contDiff_snd).sub (contDiff_snd.comp contDiff_fst))).contDiffAt
-  have hπ0 : π ((p₀, 0), 0) = (p₀, 0) := rfl
+  have hπ0 : π ((p₀, 0), 0) = (p₀, 0) := by simp [π]
   have hinv : (fderiv ℝ f ((p₀, 0), 0) ∘L .inr ℝ (P × Λ) X).IsInvertible := by
     refine ⟨e.trans ((ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)).prodCongr
       (.refl ℝ Λ)), ?_⟩
