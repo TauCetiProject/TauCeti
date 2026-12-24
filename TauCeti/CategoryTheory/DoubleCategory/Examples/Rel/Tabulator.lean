@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Rel.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Tabulator.Inclusion
+public import TauCeti.CategoryTheory.DoubleCategory.Tabulator.Strong
 
 /-!
 # Tabulators in the double category of relations

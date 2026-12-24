@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.UnitPure
 public import TauCeti.CategoryTheory.DoubleCategory.Tabulator.Strong
 
@@ -26,12 +25,6 @@ inclusion (`TauCeti.Restriction.isStrong_tabulatorOfMono_iff`): both say that th
 `looseId a ⟶ R.loose` it carries is invertible. Consequently, in a unit-pure equipment with strong
 tabulators the inclusions are exactly the monomorphisms (`TauCeti.isInclusion_iff_mono`).
 
-A pseudo double category is *functionally complete* (`TauCeti.IsFunctionallyComplete`) when it
-has strong tabulators whose legs are jointly monic. The legs of a tabulator in a flat pseudo double
-category are jointly monic (`TauCeti.Tabulator.jointlyMono₂_of_isFlat`), so a flat pseudo double
-category with strong tabulators is functionally complete
-(`TauCeti.IsFunctionallyComplete.of_isFlat`).
-
 ## Main declarations
 
 * `TauCeti.Restriction.tabulatorOfMono`: the tabulator of a restriction of a loose identity along
@@ -40,13 +33,12 @@ category with strong tabulators is functionally complete
   monomorphism is an inclusion.
 * `TauCeti.isInclusion_of_mono`, `TauCeti.isInclusion_iff_mono`: in a unit-pure equipment with
   strong tabulators, the inclusions are the monomorphisms.
-* `TauCeti.IsFunctionallyComplete`, `TauCeti.IsFunctionallyComplete.of_isFlat`.
 
 ## References
 
 * M. Lambert, *Double categories of relations*, Theory and Applications of Categories **38**
   (2022), no. 33, 1249–1283 ([arXiv:2107.07621](https://arxiv.org/abs/2107.07621)),
-  Lemma 4.6 and Definition 4.8.
+  Lemma 4.6.
 * K. Hoshino and H. Nasu, *Double categories of relations relative to factorisation systems*,
   Applied Categorical Structures **33** (2025), no. 2
   ([arXiv:2310.19428v3](https://arxiv.org/abs/2310.19428v3)), Lemma 4.1.4 and Corollary 4.1.5
@@ -61,33 +53,6 @@ namespace TauCeti
 
 open CategoryTheory PseudoDoubleCategoryStruct
 open scoped PseudoDoubleCategoryStruct
-
-/-! ### Functionally complete pseudo double categories -/
-
-/-- A pseudo double category is *functionally complete* when it has strong tabulators and the
-legs of every tabulator are jointly monic. -/
-class IsFunctionallyComplete (D : Type u) [Category.{v} D]
-    [PseudoDoubleCategoryStruct.{u, v, w, x} D] : Prop extends HasStrongTabulators D where
-  /-- The legs of every tabulator are jointly monic. -/
-  jointlyMono₂ : ∀ {a b : D} {m : Loose a b} (T : Tabulator m), JointlyMono₂ T.left T.right
-
-attribute [instance] IsFunctionallyComplete.jointlyMono₂
-
-section Struct
-
-variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
-
-/-- In a flat pseudo double category the legs of a tabulator are jointly monic. -/
-instance Tabulator.jointlyMono₂_of_isFlat [IsFlat D] {a b : D} {m : Loose a b}
-    (T : Tabulator m) : JointlyMono₂ T.left T.right :=
-  ⟨fun _ _ _ hl hr => T.hom_ext_of_isFlat hl hr⟩
-
-/-- A flat pseudo double category with strong tabulators is functionally complete. -/
-theorem IsFunctionallyComplete.of_isFlat [IsFlat D] [HasStrongTabulators D] :
-    IsFunctionallyComplete D where
-  jointlyMono₂ _ := inferInstance
-
-end Struct
 
 section Pseudo
 
