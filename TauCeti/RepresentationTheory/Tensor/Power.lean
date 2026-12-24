@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Trace
+import TauCeti.LinearAlgebra.TensorSquare
 
 /-!
 # Tensor powers of representations
@@ -39,6 +40,8 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.mulPairing`: concatenation `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`.
 * `TauCeti.DiagonalTensorPower.snocPairing`: appending a factor, `M^{⊗h} × M → M^{⊗(h + 1)}`.
 * `TauCeti.DiagonalTensorPower.tmulPairing`: the pairing `M × M → M^{⊗2}`, `(x, y) ↦ x ⊗ y`.
+* `TauCeti.DiagonalTensorPower.tmulLift`: the additive map `M^{⊗2} → N` attached to a biadditive
+  map `M × M → N`.
 
 ## Main results
 
@@ -49,6 +52,8 @@ the coefficient pairings along which cup products into tensor powers are taken.
   their values on pure tensors.
 * `TauCeti.DiagonalTensorPower.smul_mulPairing`, `TauCeti.DiagonalTensorPower.smul_snocPairing`,
   `TauCeti.DiagonalTensorPower.smul_tmulPairing`: the pairings are equivariant.
+* `TauCeti.DiagonalTensorPower.eq_tmulLift`, `TauCeti.DiagonalTensorPower.tmulLift_smul`: the lift
+  of a biadditive map to `M^{⊗2}` is unique, and it is equivariant when the map is.
 * `TauCeti.DiagonalTensorPower.mulPairing_oneEquiv`: concatenation with a tensor of length one is
   appending a factor.
 * `TauCeti.DiagonalTensorPower.snocPairing_snocPairing`: appending `x` and then `y` is
@@ -323,6 +328,42 @@ theorem tmulPairing_apply (x y : M) : tmulPairing G M x y = tprod ![x, y] := by
 theorem smul_tmulPairing (g : G) (x y : M) :
     tmulPairing G M (g • x) (g • y) = g • tmulPairing G M x y := by
   rw [tmulPairing_apply, tmulPairing_apply, smul_tprod, Matrix.smul_vec2]
+
+section Lift
+
+variable {N : Type*} [AddCommGroup N]
+
+/-- **The lift of a biadditive map to the tensor square**: the additive map `M^{⊗2} → N`,
+`x ⊗ y ↦ f x y`, attached to a biadditive map `f : M × M → N`. -/
+noncomputable def tmulLift (f : M →+ M →+ N) : DiagonalTensorPower G M 2 →+ N :=
+  (TensorProduct.liftAddHom f fun r x y ↦ by simp).comp
+    ((equiv G M 2).symm.trans
+      (tensorProductEquivTensorSquare ℤ M).symm.toAddEquiv).toAddMonoidHom
+
+@[simp]
+theorem tmulLift_tprod (f : M →+ M →+ N) (x : Fin 2 → M) :
+    tmulLift f (tprod x : DiagonalTensorPower G M 2) = f (x 0) (x 1) := by
+  simp [tmulLift]
+
+/-- **Uniqueness of the lift**: an additive map on `M^{⊗2}` sending every `x ⊗ y` to `f x y` is
+`tmulLift f`. -/
+theorem eq_tmulLift {f : M →+ M →+ N} {φ : DiagonalTensorPower G M 2 →+ N}
+    (hφ : ∀ x y, φ (tprod ![x, y]) = f x y) : φ = tmulLift f := by
+  ext x
+  rw [tmulLift_tprod, ← hφ]
+  exact congrArg (φ <| tprod ·) (FinVec.etaExpand_eq x).symm
+
+/-- **The lift of an equivariant biadditive map is equivariant** for the diagonal action. -/
+theorem tmulLift_smul [DistribMulAction G N] {f : M →+ M →+ N}
+    (hf : ∀ (g : G) (x y : M), f (g • x) (g • y) = g • f x y) (g : G)
+    (t : DiagonalTensorPower G M 2) : tmulLift f (g • t) = g • tmulLift f t := by
+  have h : (tmulLift f).comp (DistribSMul.toAddMonoidHom (DiagonalTensorPower G M 2) g) =
+      (DistribSMul.toAddMonoidHom N g).comp (tmulLift f) := by
+    ext x
+    simp [hf]
+  exact DFunLike.congr_fun h t
+
+end Lift
 
 /-- **Appending two factors one at a time is concatenation with their tensor product**:
 `(t ⊗ x) ⊗ y = t ⊗ (x ⊗ y)` in `M^{⊗(h + 2)}`. This is the coefficient identity behind the
