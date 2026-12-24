@@ -86,7 +86,7 @@ omit [TopologicalSpace M] in
 include he in
 /-- The identification of the elements of `M` fixed by `N.subgroupOf U` with those fixed by `N`
 respects the actions of `U ⧸ N.subgroupOf U` and of the image of `U` in `G ⧸ N`. -/
-theorem addSubgroupCongr_symm_smul (s : U.map (QuotientGroup.mk' N))
+theorem addSubgroupCongr_subgroupOf_smul (s : U.map (QuotientGroup.mk' N))
     (m : FixedPoints.addSubgroup (N.subgroupOf U) M) :
     AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU) (e.symm s • m) =
       s • AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU) m := by
@@ -110,7 +110,7 @@ noncomputable def h2QuotientSubgroupOfEquiv :
   explicitMap2Equiv _ _ _ _ e.symm
     (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU))
     (by exact continuous_subtypeVal.subtype_mk _) (by exact continuous_subtypeVal.subtype_mk _)
-    (addSubgroupCongr_symm_smul G M N hNU e he)
+    (addSubgroupCongr_subgroupOf_smul G M N hNU e he)
 
 /-- `h2QuotientSubgroupOfEquiv` sends the class of a cocycle to the class of its pullback along
 `e.symm`, with the same values in `M`. -/
@@ -122,7 +122,7 @@ theorem h2QuotientSubgroupOfEquiv_mk
         (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M) e.symm.toContinuousMonoidHom
         (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU)).toAddMonoidHom
         (by exact continuous_subtypeVal.subtype_mk _)
-        (addSubgroupCongr_symm_smul G M N hNU e he) z : H2 _ _) :=
+        (addSubgroupCongr_subgroupOf_smul G M N hNU e he) z : H2 _ _) :=
   (explicitMap2Equiv_apply _ _ _ _ _ _ _ _ _ _).trans (explicitMap2_mk _ _ _ _ _ _ _ _ z)
 
 /-- The inverse of `h2QuotientSubgroupOfEquiv` sends the class of a cocycle to the class of its
@@ -137,7 +137,7 @@ theorem h2QuotientSubgroupOfEquiv_symm_mk
         (by exact continuous_subtypeVal.subtype_mk _)
         (AddEquiv.symm_map_smul_of_map_smul_of_rightInverse
           (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU)) e.symm e
-          e.symm_apply_apply (addSubgroupCongr_symm_smul G M N hNU e he)) z : H2 _ _) :=
+          e.symm_apply_apply (addSubgroupCongr_subgroupOf_smul G M N hNU e he)) z : H2 _ _) :=
   (explicitMap2Equiv_symm_apply _ _ _ _ _ _ _ _ _ _).trans (explicitMap2_mk _ _ _ _ _ _ _ _ z)
 
 end DegreeTwo

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.Leibniz
@@ -44,6 +45,9 @@ as for `⅟a`. If `D x = 1`, the divided power `x ^ (j + 1) / (j + 1)!` differen
 An element whose derivative is a unit is squarefree, since a square factor `x * x` of `a` makes
 `x` divide `D a`. This detects squarefreeness of a polynomial from a partial derivative that is a
 unit, without factoring it.
+
+The elements killed by a derivation form a subalgebra (`Derivation.kerSubalgebra`), and a subfield
+if the ring is a field (`Derivation.kerSubfield`).
 
 A derivation over any scalars `S` which vanishes on the image of `R` is `R`-linear
 (`Derivation.ofMapAlgebraMap`). An `R`-algebra isomorphism `e : A ≃ₐ[R] B` transports a derivation
@@ -85,6 +89,8 @@ is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 * `Derivation.leibniz_ringInverse_factorial_mul_pow_succ`: the derivative of the divided power
   `x ^ (j + 1) / (j + 1)!` when `D x = 1`.
 * `Derivation.squarefree_of_isUnit`: an element whose derivative is a unit is squarefree.
+* `Derivation.kerSubalgebra`, `Derivation.kerSubfield`: the subalgebra, respectively subfield, of
+  the elements killed by a derivation.
 * `Derivation.ofMapAlgebraMap`: a derivation killing the image of `R` as an `R`-derivation.
 * `Derivation.conjAlgEquiv`: a derivation transported along an algebra isomorphism.
 * `Derivation.conjAlgEquivₛₗ`: this transport as a map semilinear over the isomorphism.
@@ -96,6 +102,19 @@ namespace Derivation
 
 variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [AddCommMonoid M] [Algebra R A]
   [Module A M] [Module R M] (D : Derivation R A M)
+
+/-- The subalgebra of the elements killed by a derivation. -/
+def kerSubalgebra : Subalgebra R A where
+  carrier := {a | D a = 0}
+  mul_mem' ha hb := by simp_all
+  add_mem' ha hb := by simp_all
+  algebraMap_mem' := D.map_algebraMap
+
+variable {D} in
+/-- `D.kerSubalgebra` consists of the elements `a` with `D a = 0`. -/
+@[simp]
+theorem mem_kerSubalgebra {a : A} : a ∈ D.kerSubalgebra ↔ D a = 0 :=
+  Iff.rfl
 
 /-- A derivation vanishes on numeric literals. -/
 @[simp]
@@ -129,6 +148,17 @@ theorem apply_prod_pow_eq_zero {ι : Type*} {s : Finset ι} {f : ι → A} {e : 
   classical
   rw [leibniz_prod]
   exact Finset.sum_eq_zero fun j hj ↦ by simp [leibniz_pow, h j hj]
+
+/-- The correction from differentiating the coefficient is divisible by the omitted
+coordinate in the multiplier of the complementary product. -/
+theorem apply_mul_prod_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (D : Derivation R A A) {x : ι → A} (i : ι)
+    (h : ∀ j, D (x j) = if j = i then 1 else 0) (u : A) :
+    D (u * ∏ j, x j) = (u + x i * D u) * ∏ j ∈ Finset.univ.erase i, x j := by
+  rw [leibniz, leibniz_prod]
+  simp only [h, smul_eq_mul, mul_ite_zero, Fintype.sum_ite_eq', mul_one]
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), add_mul]
+  ac_rfl
 
 /-- A derivation dual to the `i`-th coordinate differentiates a monomial `∏ⱼ tⱼ ^ βⱼ` in the
 coordinates to `βᵢ ∏ⱼ tⱼ ^ (β - eᵢ)ⱼ`. -/
@@ -404,6 +434,26 @@ theorem leibniz_ringInverse (D : Derivation R A M) (a : A) :
   · simp [Ring.inverse_non_unit a ha]
 
 end Ring
+
+section Field
+
+variable {R K M : Type*} [CommSemiring R] [Field K] [Algebra R K] [AddCommGroup M]
+  [Module K M] [Module R M]
+
+/-- The subfield of the elements of a field killed by a derivation. -/
+def kerSubfield (D : Derivation R K M) : Subfield K where
+  __ := D.kerSubalgebra.toSubsemiring
+  neg_mem' ha := by simp_all
+  inv_mem' a ha := by
+    have h := D.leibniz_ringInverse a
+    simp_all
+
+/-- `D.kerSubfield` consists of the elements `a` with `D a = 0`. -/
+@[simp]
+theorem mem_kerSubfield {D : Derivation R K M} {a : K} : a ∈ D.kerSubfield ↔ D a = 0 :=
+  Iff.rfl
+
+end Field
 
 end Derivation
 
