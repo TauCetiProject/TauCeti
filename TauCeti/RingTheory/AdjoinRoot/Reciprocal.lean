@@ -28,19 +28,28 @@ namespace AdjoinRoot
 
 variable {K : Type*} [Field K] {f g : K[X]}
 
+/-- The distinguished root as a unit when the constant coefficient is nonzero. -/
+noncomputable def rootUnit (h : f.coeff 0 ≠ 0) : (AdjoinRoot f)ˣ :=
+  (isUnit_root_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr h)).unit
+
+@[simp]
+theorem coe_rootUnit (h : f.coeff 0 ≠ 0) : ↑(rootUnit h) = root f := by rfl
+
 private noncomputable def reciprocalHom (h : f.coeff 0 ≠ 0)
-    (hg : f.reverse ∣ g) : AdjoinRoot g →ₐ[K] AdjoinRoot f := by
-  letI := (isUnit_root_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr h)).invertible
-  refine liftAlgHom _ (Algebra.ofId K _) (⅟(root f)) ?_
-  obtain ⟨p, hp⟩ := hg
-  rw [Algebra.toRingHom_ofId, hp, ← aeval_def, map_mul]
-  refine mul_eq_zero_of_left ?_ _
-  rw [aeval_def, eval₂_reverse_eq_zero_iff, ← aeval_def, aeval_eq, mk_self]
+    (hg : f.reverse ∣ g) : AdjoinRoot g →ₐ[K] AdjoinRoot f :=
+  liftAlgHom _ (Algebra.ofId K _) ↑(rootUnit h)⁻¹ (by
+    rw [Algebra.toRingHom_ofId]
+    apply eval₂_eq_zero_of_dvd_of_eval₂_eq_zero _ _ hg
+    rw [← invOf_units, eval₂_reverse_eq_zero_iff, coe_rootUnit, ← aeval_def, aeval_eq, mk_self])
+
+private theorem reciprocalHom_root (h : f.coeff 0 ≠ 0) (hg : f.reverse ∣ g) :
+    reciprocalHom h hg (root g) = ↑(rootUnit h)⁻¹ :=
+  liftAlgHom_root _ _ _ _
 
 private theorem reciprocalHom_root_mul (h : f.coeff 0 ≠ 0) (hg : f.reverse ∣ g) :
     reciprocalHom h hg (root g) * root f = 1 := by
-  let := (isUnit_root_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr h)).invertible
-  rw [reciprocalHom, liftAlgHom_root, invOf_mul_self]
+  rw [reciprocalHom_root]
+  simpa only [coe_rootUnit] using (rootUnit h).inv_mul
 
 private theorem reciprocalHom_comp (h : f.coeff 0 ≠ 0) (k : g.coeff 0 ≠ 0)
     (hg : f.reverse ∣ g) (hf : g.reverse ∣ f) :
@@ -50,16 +59,6 @@ private theorem reciprocalHom_comp (h : f.coeff 0 ≠ 0) (k : g.coeff 0 ≠ 0)
   have he := congrArg (reciprocalHom h hg) (reciprocalHom_root_mul k hf)
   rw [map_mul, map_one] at he
   exact left_inv_eq_right_inv he (reciprocalHom_root_mul h hg)
-
-private theorem reverse_monicReciprocal_dvd (h : f.coeff 0 ≠ 0) :
-    f.monicReciprocal.reverse ∣ f := by
-  refine ⟨C (f.coeff 0), ?_⟩
-  rw [reverse_monicReciprocal h, mul_comm _ (C _), ← mul_assoc, ← map_mul,
-    mul_inv_cancel₀ h, map_one, one_mul]
-
-private theorem reverse_dvd_monicReciprocal (f : K[X]) : f.reverse ∣ f.monicReciprocal := by
-  rw [monicReciprocal_def]
-  exact dvd_mul_left _ _
 
 /-- Substitution of the inverse root in both directions. -/
 noncomputable def monicReciprocalEquiv (h : f.coeff 0 ≠ 0) :
@@ -84,13 +83,10 @@ theorem monicReciprocalEquiv_symm_root_mul (h : f.coeff 0 ≠ 0) :
 theorem monicReciprocalEquiv_mulLeftLinearEquiv_symm (h : f.coeff 0 ≠ 0)
     (x : AdjoinRoot f) :
     monicReciprocalEquiv h
-        (((isUnit_root_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr h)).unit.mulLeftLinearEquiv
-          K (AdjoinRoot f)).symm x) =
+        (((rootUnit h).mulLeftLinearEquiv K (AdjoinRoot f)).symm x) =
       root f.monicReciprocal * monicReciprocalEquiv h x := by
-  obtain ⟨y, rfl⟩ :=
-    ((isUnit_root_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr h)).unit.mulLeftLinearEquiv
-      K (AdjoinRoot f)).surjective x
-  rw [LinearEquiv.symm_apply_apply, Units.mulLeftLinearEquiv_apply, IsUnit.unit_spec, map_mul,
+  obtain ⟨y, rfl⟩ := ((rootUnit h).mulLeftLinearEquiv K (AdjoinRoot f)).surjective x
+  rw [LinearEquiv.symm_apply_apply, Units.mulLeftLinearEquiv_apply, coe_rootUnit, map_mul,
     ← mul_assoc, mul_comm (root _), monicReciprocalEquiv_root_mul, one_mul]
 
 /-- The comparison at a power, keeping the exponent on both sides. -/
@@ -113,6 +109,17 @@ theorem monicReciprocalPowEquiv_symm_root_mul (h : f.coeff 0 ≠ 0) (r : ℕ) :
     (monicReciprocalPowEquiv h r).symm (root (f.monicReciprocal ^ r)) * root (f ^ r) = 1 := by
   rw [monicReciprocalPowEquiv, AlgEquiv.symm_trans_apply, algEquivOfEq_symm,
     algEquivOfEq_root, monicReciprocalEquiv_symm_root_mul]
+
+/-- On primary blocks the same conjugacy holds at every exponent. -/
+theorem monicReciprocalPowEquiv_mulLeftLinearEquiv_symm (h : f.coeff 0 ≠ 0) (r : ℕ)
+    (x : AdjoinRoot (f ^ r)) :
+    monicReciprocalPowEquiv h r
+        (((rootUnit (f := f ^ r) (by
+          simpa only [← constantCoeff_apply, map_pow] using pow_ne_zero r h)).mulLeftLinearEquiv
+            K (AdjoinRoot (f ^ r))).symm x) =
+      root (f.monicReciprocal ^ r) * monicReciprocalPowEquiv h r x := by
+  rw [monicReciprocalPowEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+    monicReciprocalEquiv_mulLeftLinearEquiv_symm, map_mul, algEquivOfEq_root]
 
 end AdjoinRoot
 

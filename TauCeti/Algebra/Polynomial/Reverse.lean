@@ -540,6 +540,15 @@ theorem reverse_multiset_prod_of_monic [CommSemiring R] {s : Multiset R[X]}
       reverse_mul (by rw [hp.leadingCoeff, hprod.leadingCoeff, one_mul]; exact one_ne_zero),
       ih hs']
 
+/-- Reversal preserves powers over any semiring without zero divisors. -/
+@[simp] theorem reverse_pow_of_domain [Semiring R] [NoZeroDivisors R]
+    (f : R[X]) (r : ℕ) : (f ^ r).reverse = f.reverse ^ r := by
+  let rev : R[X] →* R[X] :=
+    { toFun := reverse
+      map_one' := reverse_one
+      map_mul' := reverse_mul_of_domain }
+  exact map_pow rev f r
+
 /-- Over a semiring without zero divisors, the reverse of a finite product is the product of the
 reverses. -/
 @[simp]

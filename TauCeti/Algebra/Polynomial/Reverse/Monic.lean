@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Reverse
+public import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Reverse.Involution
 
 /-!
@@ -21,15 +21,6 @@ public section
 
 namespace Polynomial
 
-/-- Reversal preserves powers over any semiring without zero divisors. -/
-@[simp] theorem reverse_pow_of_domain {R : Type*} [Semiring R] [NoZeroDivisors R]
-    (f : R[X]) (r : ℕ) : (f ^ r).reverse = f.reverse ^ r := by
-  let rev : R[X] →* R[X] :=
-    { toFun := reverse
-      map_one' := by simpa only [C_1] using reverse_C (1 : R)
-      map_mul' := reverse_mul_of_domain }
-  exact map_pow rev f r
-
 variable {K : Type*} [Semifield K] {f : K[X]}
 
 /-- The reciprocal normalized by the constant coefficient. This gives zero when
@@ -40,6 +31,28 @@ noncomputable def monicReciprocal (f : K[X]) : K[X] :=
 /-- Coefficient normalization in terms of ordinary polynomial reversal. -/
 theorem monicReciprocal_def (f : K[X]) :
     f.monicReciprocal = C (f.coeff 0)⁻¹ * f.reverse := by rfl
+
+@[simp]
+theorem monicReciprocal_zero : (0 : K[X]).monicReciprocal = 0 := by
+  simp [monicReciprocal_def]
+
+/-- The normalized reciprocal reads coefficients in reverse order and scales
+them by the inverse constant term. -/
+theorem coeff_monicReciprocal (f : K[X]) (n : ℕ) :
+    f.monicReciprocal.coeff n = (f.coeff 0)⁻¹ * f.coeff (revAt f.natDegree n) := by
+  rw [monicReciprocal_def, coeff_C_mul, coeff_reverse]
+
+/-- A polynomial equals its normalized reciprocal exactly when its reversal
+is its constant term times the polynomial. -/
+theorem eq_monicReciprocal_iff (f : K[X]) :
+    f = f.monicReciprocal ↔ f.reverse = C (f.coeff 0) * f := by
+  by_cases h : f.coeff 0 = 0
+  · simp [monicReciprocal_def, h]
+  rw [monicReciprocal_def]
+  refine ⟨fun he ↦ ?_, fun he ↦ ?_⟩
+  · conv_rhs => rhs; rw [he]
+    rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1, one_mul]
+  · rw [he, ← mul_assoc, ← C_mul, inv_mul_cancel₀ h, C_1, one_mul]
 
 /-- Normalized reversal preserves products. -/
 @[simp] theorem monicReciprocal_mul (f g : K[X]) :
@@ -65,6 +78,18 @@ theorem coeff_zero_monicReciprocal_ne_zero (h : f.coeff 0 ≠ 0) :
   rw [coeff_zero_monicReciprocal]
   exact mul_ne_zero (inv_ne_zero h) (leadingCoeff_ne_zero.mpr hf)
 
+/-- In a division algebra, the roots of the normalized reciprocal
+are exactly the inverses of the roots of the original polynomial. -/
+theorem aeval_inv_monicReciprocal_eq_zero_iff {A : Type*} [DivisionSemiring A] [Algebra K A]
+    (h : f.coeff 0 ≠ 0) (x : A) :
+    aeval x⁻¹ f.monicReciprocal = 0 ↔ aeval x f = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp only [inv_zero, ← coeff_zero_eq_aeval_zero', _root_.map_eq_zero]
+    exact iff_of_false (coeff_zero_monicReciprocal_ne_zero h) h
+  rw [monicReciprocal_def, map_mul, aeval_C,
+    ((isUnit_iff_ne_zero.mpr (inv_ne_zero h)).map (algebraMap K A)).mul_right_eq_zero,
+    aeval_def, aeval_def, eval₂_inv_reverse_eq_zero_iff _ _ hx]
+
 /-- Normalized reversal preserves degree when the constant coefficient is nonzero. -/
 @[simp] theorem natDegree_monicReciprocal (h : f.coeff 0 ≠ 0) :
     f.monicReciprocal.natDegree = f.natDegree := by
@@ -81,6 +106,18 @@ divided by its constant coefficient. -/
 theorem reverse_monicReciprocal (h : f.coeff 0 ≠ 0) :
     f.monicReciprocal.reverse = C (f.coeff 0)⁻¹ * f := by
   rw [monicReciprocal, reverse_mul_of_domain, reverse_C, reverse_reverse_of_coeff_zero_ne_zero h]
+
+/-- The reversal of the normalized reciprocal divides the original polynomial. -/
+theorem reverse_monicReciprocal_dvd (h : f.coeff 0 ≠ 0) :
+    f.monicReciprocal.reverse ∣ f := by
+  refine ⟨C (f.coeff 0), ?_⟩
+  rw [reverse_monicReciprocal h, mul_comm _ (C _), ← mul_assoc, ← map_mul,
+    mul_inv_cancel₀ h, map_one, one_mul]
+
+/-- The reversal divides the normalized reciprocal, even for zero constant term. -/
+theorem reverse_dvd_monicReciprocal (f : K[X]) : f.reverse ∣ f.monicReciprocal := by
+  rw [monicReciprocal_def]
+  exact dvd_mul_left _ _
 
 /-- Normalized reversal is involutive on monic polynomials with nonzero constant term. -/
 @[simp] theorem Monic.monicReciprocal_monicReciprocal (hf : f.Monic) (h : f.coeff 0 ≠ 0) :

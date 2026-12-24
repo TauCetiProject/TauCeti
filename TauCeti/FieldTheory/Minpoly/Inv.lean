@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import TauCeti.Algebra.Polynomial.Reverse.Monic
 
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
 import TauCeti.FieldTheory.Minpoly.IsConjRoot
 
@@ -68,13 +67,11 @@ theorem inv {K L : Type*} [Field K] [Field L] [Algebra K L] {x : L} (hx : x ≠ 
   by_cases hint : IsIntegral K x
   swap
   · have hint' : ¬IsIntegral K x⁻¹ := fun h ↦ hint (by simpa using h.inv)
-    simp [_root_.minpoly.eq_zero hint, _root_.minpoly.eq_zero hint', monicReciprocal_def]
+    simp [_root_.minpoly.eq_zero hint, _root_.minpoly.eq_zero hint']
   have h0 := _root_.minpoly.coeff_zero_ne_zero hint hx
-  have hroot : aeval x⁻¹ (minpoly K x).reverse = 0 := by
-    rw [aeval_def, eval₂_inv_reverse_eq_zero_iff _ _ hx, ← aeval_def, _root_.minpoly.aeval]
+  have hroot := (aeval_inv_monicReciprocal_eq_zero_iff h0 x).mpr (_root_.minpoly.aeval K x)
   refine (eq_of_monic_of_dvd_of_natDegree_le (_root_.minpoly.monic hint.inv)
-    (monic_monicReciprocal h0)
-    (_root_.minpoly.dvd K _ (by rw [monicReciprocal_def, map_mul, hroot, mul_zero])) ?_).symm
+    (monic_monicReciprocal h0) (_root_.minpoly.dvd K _ hroot) ?_).symm
   rw [natDegree_monicReciprocal h0, natDegree_inv]
 
 /-- The second coefficient of the minimal polynomial of `x⁻¹` is `P'(0) / P(0)`, where
@@ -90,10 +87,9 @@ theorem nextCoeff_inv {K L : Type*} [Field K] [Field L] [Algebra K L] (x : L) :
     simp [_root_.minpoly.eq_zero hint, _root_.minpoly.eq_zero hint', nextCoeff]
   have h0 := _root_.minpoly.coeff_zero_ne_zero hint hx
   have hdeg := _root_.minpoly.natDegree_pos hint
-  have hrev : (minpoly K x).reverse.natDegree = (minpoly K x).natDegree := by
-    rw [reverse_natDegree, natTrailingDegree_eq_zero.mpr (.inr h0), Nat.sub_zero]
-  rw [inv hx, monicReciprocal_def, nextCoeff_C_mul, nextCoeff_of_natDegree_pos (by omega), hrev,
-    coeff_reverse, revAt_le (by omega), Nat.sub_sub_self (by omega), div_eq_inv_mul]
+  rw [inv hx, nextCoeff_of_natDegree_pos (by rw [natDegree_monicReciprocal h0]; exact hdeg),
+    coeff_monicReciprocal, natDegree_monicReciprocal h0, revAt_le (by omega),
+    Nat.sub_sub_self (by omega), div_eq_inv_mul]
 
 /-- If `2 ≠ 0` in the domain `R`, the minimal polynomial `P` of an integral element of a domain
 satisfies `P* = -P` only for `P = X - 1`. Over `ZMod 2` the reciprocal minimal polynomial
@@ -146,13 +142,6 @@ theorem isConjRoot_inv_iff_reverse_minpoly_eq_or_eq_neg (hx : IsIntegral R x) (h
     IsConjRoot K x x⁻¹ ↔
       (minpoly R x).reverse = minpoly R x ∨ (minpoly R x).reverse = -minpoly R x := by
   have hP := minpoly.monic hx
-  have h0 := minpoly.coeff_zero_ne_zero (hx.tower_top (A := K)) hx0
-  -- Over a field, `P = C c⁻¹ * P*` and `P* = C c * P` are equivalent for `c ≠ 0`.
-  have key (P : K[X]) {c : K} (hc : c ≠ 0) : P = C c⁻¹ * P.reverse ↔ P.reverse = C c * P := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · conv_rhs => rw [h]
-      rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul]
-    · rw [h, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hc, C_1, one_mul]
   -- Both sides of `P* = C (P(0)) * P` over `K` are images of the same expressions over `R`.
   have hK := minpoly.isIntegrallyClosed_eq_field_fractions' K hx
   have hrev : (minpoly K x).reverse = (minpoly R x).reverse.map (algebraMap R K) := by
@@ -160,7 +149,7 @@ theorem isConjRoot_inv_iff_reverse_minpoly_eq_or_eq_neg (hx : IsIntegral R x) (h
   have hmul : C ((minpoly K x).coeff 0) * minpoly K x =
       (C ((minpoly R x).coeff 0) * minpoly R x).map (algebraMap R K) := by
     simp [hK, coeff_map]
-  rw [isConjRoot_def, TauCeti.minpoly.inv hx0, monicReciprocal_def, key _ h0, hrev, hmul,
+  rw [isConjRoot_def, TauCeti.minpoly.inv hx0, eq_monicReciprocal_iff, hrev, hmul,
     (map_injective _ (IsFractionRing.injective R K)).eq_iff, hP.reverse_eq_C_coeff_zero_mul_iff]
 
 /-- If a nonzero element `x` integral over an integrally closed domain `R` is conjugate to `x⁻¹`
