@@ -72,9 +72,9 @@ theorem ext {a b : MeetMonoid L} (h : ofMeet a = ofMeet b) : a = b := ofMeet.inj
 
 instance [Finite L] : Finite (MeetMonoid L) := .of_equiv L toMeet
 
-section SemilatticeInf
+section Min
 
-variable [SemilatticeInf L]
+variable [Min L]
 
 instance : Mul (MeetMonoid L) where
   mul a b := toMeet (ofMeet a ⊓ ofMeet b)
@@ -87,15 +87,11 @@ theorem toMeet_inf (a b : L) : toMeet (a ⊓ b) = toMeet a * toMeet b := (rfl)
 @[simp]
 theorem ofMeet_mul (a b : MeetMonoid L) : ofMeet (a * b) = ofMeet a ⊓ ofMeet b := (rfl)
 
-instance : CommSemigroup (MeetMonoid L) where
-  mul_assoc a b c := by ext; simp [inf_assoc]
-  mul_comm a b := by ext; simp [inf_comm]
+end Min
 
-/-- Every element of a meet monoid is idempotent. -/
-@[simp]
-theorem mul_self (a : MeetMonoid L) : a * a = a := by ext; simp
+section Top
 
-variable [OrderTop L]
+variable [Top L]
 
 instance : One (MeetMonoid L) where
   one := toMeet ⊤
@@ -108,7 +104,29 @@ theorem toMeet_top : toMeet (⊤ : L) = 1 := (rfl)
 @[simp]
 theorem ofMeet_one : ofMeet (1 : MeetMonoid L) = ⊤ := (rfl)
 
-instance : CommMonoid (MeetMonoid L) where
+@[simp]
+theorem toMeet_eq_one {a : L} : toMeet a = 1 ↔ a = ⊤ := by
+  rw [← toMeet_top, toMeet.apply_eq_iff_eq]
+
+@[simp]
+theorem ofMeet_eq_top {a : MeetMonoid L} : ofMeet a = ⊤ ↔ a = 1 := by
+  rw [← ofMeet_one, ofMeet.apply_eq_iff_eq]
+
+end Top
+
+section SemilatticeInf
+
+variable [SemilatticeInf L]
+
+instance : CommSemigroup (MeetMonoid L) where
+  mul_assoc a b c := by ext; simp [inf_assoc]
+  mul_comm a b := by ext; simp [inf_comm]
+
+/-- Every element of a meet monoid is idempotent. -/
+@[simp]
+theorem mul_self (a : MeetMonoid L) : a * a = a := by ext; simp
+
+instance [OrderTop L] : CommMonoid (MeetMonoid L) where
   one_mul a := by ext; simp
   mul_one a := by ext; simp
 

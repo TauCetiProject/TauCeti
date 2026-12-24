@@ -11,37 +11,43 @@ public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.Order.Monoid.MeetMonoid
 import Mathlib.Algebra.GroupWithZero.Indicator
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
 # The Möbius algebra of a meet-semilattice
 
-The Möbius algebra of a meet-semilattice `L` over `K` is the semigroup algebra of `(L, ⊓)`. For
-finite `L` with a top element it is isomorphic to the algebra of functions `L → K`. The
-isomorphism sends `s ∈ L` to the indicator function of `{t | t ≤ s}`, and the preimage of the
-indicator function of `{t}` is `δ_t = ∑_{s ≤ t} μ(s, t) s`. So the `δ_t` form a basis of
-orthogonal idempotents, and identities between values of the Möbius function can be read off from
-products in this algebra.
+The Möbius algebra of a meet-semilattice `L` over `K` is the semigroup algebra of `(L, ⊓)`. If `L`
+has a top element and `K` is a commutative semiring, there is an algebra homomorphism from it to
+the functions `L → K` that sends `s ∈ L` to the indicator function of `{t | t ≤ s}`. If moreover
+`L` is finite and `K` is a commutative ring, this homomorphism is an isomorphism, and the preimage
+of the indicator function of `{t}` is `δ_t = ∑_{s ≤ t} μ(s, t) s`. So the `δ_t` then form a basis
+of orthogonal idempotents, and identities between values of the Möbius function can be read off
+from products in this algebra.
 
-The element `δ_t` only depends on the order. It is defined for every locally finite partial order
-in which the sets `{s | s ≤ t}` are finite. In that generality `MoebiusAlgebra K L` is only the free
-`K`-module on `L`; its product needs meets.
+The element `δ_t` only depends on the order. It is defined over every ring `K`, for every locally
+finite preorder in which the sets `{s | s ≤ t}` are finite. In that generality `MoebiusAlgebra K L`
+is only the free `K`-module on `L`; its product needs meets.
 
 ## Main definitions
 
 * `TauCeti.MoebiusAlgebra K L`: the Möbius algebra.
 * `TauCeti.moebiusDelta K t`: the element `δ_t = ∑_{s ≤ t} μ(s, t) s`.
-* `TauCeti.MoebiusAlgebra.toPi K L`: the algebra homomorphism to `L → K`.
-* `TauCeti.MoebiusAlgebra.equivPi K L`: the algebra isomorphism with `L → K`, for finite `L`.
-* `TauCeti.moebiusDeltaBasis K L`: the basis formed by the `δ_t`, for finite `L`.
+* `TauCeti.MoebiusAlgebra.toPi K L`: the algebra homomorphism to `L → K`, over a commutative
+  semiring `K`.
+* `TauCeti.MoebiusAlgebra.equivPi K L`: the algebra isomorphism with `L → K`, for finite `L` over a
+  commutative ring `K`.
+* `TauCeti.moebiusDeltaBasis K L`: the basis formed by the `δ_t`, for finite `L` over a commutative
+  ring `K`.
 
 ## Main results
 
-* `TauCeti.single_eq_sum_moebiusDelta`: `s = ∑_{t ≤ s} δ_t`.
+* `TauCeti.single_eq_sum_moebiusDelta`: `s = ∑_{t ≤ s} δ_t`, for partial orders.
 * `TauCeti.MoebiusAlgebra.toPi_moebiusDelta`: the homomorphism sends `δ_t` to `Pi.single t 1`.
-* `TauCeti.MoebiusAlgebra.toPi_bijective`: the homomorphism is bijective for finite `L`.
-* `TauCeti.completeOrthogonalIdempotents_moebiusDelta`: the `δ_t` are orthogonal idempotents with
-  sum `1`.
+* `TauCeti.MoebiusAlgebra.toPi_bijective`: the homomorphism is bijective for finite `L` over a
+  commutative ring.
+* `TauCeti.completeOrthogonalIdempotents_moebiusDelta`: for finite `L` over a commutative ring, the
+  `δ_t` are orthogonal idempotents with sum `1`.
 * `TauCeti.mul_moebiusDelta`: `x * δ_t` is the multiple of `δ_t` by the value of `toPi K L x` at
   `t`.
 
@@ -54,9 +60,9 @@ in which the sets `{s | s ≤ t}` are finite. In that generality `MoebiusAlgebra
 * AxiomMath/EnumerativeCombinatorics (Colin Defant), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
   <https://github.com/AxiomMath/EnumerativeCombinatorics>: the definitions `MoebiusAlgebra` and
-  `moebiusDelta` in `EnumerativeCombinatorics/Definitions.lean`, and `moebiusTheta`,
-  `moebiusTheta_moebiusOf`, `moebiusTheta_moebiusDelta`, `moebiusOf_eq_sum_moebiusDelta`,
-  `exists_basis_moebiusDelta`, `exists_algEquiv_moebiusDelta` and
+  `moebiusDelta` in `EnumerativeCombinatorics/Definitions.lean`, and `moebiusIndicatorHom`,
+  `moebiusTheta`, `moebiusTheta_moebiusOf`, `moebiusTheta_moebiusDelta`,
+  `moebiusOf_eq_sum_moebiusDelta`, `exists_basis_moebiusDelta`, `exists_algEquiv_moebiusDelta` and
   `moebiusOf_mul_moebiusDelta_top_eq_zero` in
   `EnumerativeCombinatorics/IncidenceAlgebra/MoebiusAlgebra.lean`.
 -/
@@ -75,8 +81,11 @@ abbrev MoebiusAlgebra (K L : Type*) [Semiring K] := MonoidAlgebra K (MeetMonoid 
 
 section Delta
 
-variable (K : Type*) {L : Type*} [Ring K] [PartialOrder L] [LocallyFiniteOrder L]
-  [LocallyFiniteOrderBot L] [DecidableEq L]
+variable (K : Type*) {L : Type*} [Ring K]
+
+section Preorder
+
+variable [Preorder L] [LocallyFiniteOrder L] [LocallyFiniteOrderBot L] [DecidableEq L]
 
 /-- The element `δ_t = ∑_{s ≤ t} μ(s, t) s` of the Möbius algebra. -/
 def moebiusDelta (t : L) : MoebiusAlgebra K L :=
@@ -94,8 +103,11 @@ theorem coeff_moebiusDelta (t : L) (s : MeetMonoid L) :
     rw [← toMeet.symm_apply_eq, toMeet_symm]
   simp +contextual [moebiusDelta_def, Finsupp.single_apply, h, apply_eq_zero_of_not_le]
 
-/-- Every `s : L` is the sum of the `δ_t` with `t ≤ s`. -/
-theorem single_eq_sum_moebiusDelta (s : L) :
+end Preorder
+
+/-- In a partial order, every `s : L` is the sum of the `δ_t` with `t ≤ s`. -/
+theorem single_eq_sum_moebiusDelta [PartialOrder L] [LocallyFiniteOrder L]
+    [LocallyFiniteOrderBot L] [DecidableEq L] (s : L) :
     single (toMeet s) (1 : K) = ∑ t ∈ Iic s, moebiusDelta K t := by
   classical
   ext r
@@ -124,9 +136,9 @@ variable {K L}
 @[simp]
 theorem toPi_single (s : MeetMonoid L) (r : K) :
     toPi K L (single s r) = (Set.Iic (ofMeet s)).indicator fun _ ↦ r := by
-  classical
-  ext t
-  simp [toPi, Set.indicator_apply]
+  rw [toPi, MonoidAlgebra.lift_single]
+  -- The monoid homomorphism in `toPi` evaluates to the indicator function by definition.
+  exact funext (Set.smul_indicator_one_apply _ r)
 
 end CommSemiring
 
@@ -143,7 +155,7 @@ theorem toPi_moebiusDelta [LocallyFiniteOrder L] [LocallyFiniteOrderBot L] [Deci
   simp [moebiusDelta_def, Set.indicator_apply, ← sum_filter, hfilter, sum_Icc_mu_left,
     Pi.single_apply]
 
-/-- For finite `L`, the homomorphism `toPi` is bijective. -/
+/-- For finite `L` and a commutative ring `K`, the homomorphism `toPi` is bijective. -/
 theorem toPi_bijective [Finite L] : Function.Bijective (toPi K L) := by
   classical
   have := Fintype.ofFinite L
@@ -159,9 +171,9 @@ theorem toPi_bijective [Finite L] : Function.Bijective (toPi K L) := by
     simp [g]
   exact Function.bijective_iff_has_inverse.2 ⟨g, LinearMap.congr_fun hg, LinearMap.congr_fun hg'⟩
 
-/-- The Möbius algebra of a finite meet-semilattice `L` with a top element is isomorphic to the
-algebra of functions on `L`. The element `s : L` corresponds to the indicator function of
-`{t | t ≤ s}`. -/
+/-- The Möbius algebra of a finite meet-semilattice `L` with a top element over a commutative ring
+`K` is isomorphic to the algebra of functions `L → K`. The element `s : L` corresponds to the
+indicator function of `{t | t ≤ s}`. -/
 def equivPi [Finite L] : MoebiusAlgebra K L ≃ₐ[K] (L → K) :=
   AlgEquiv.ofBijective (toPi K L) (toPi_bijective K L)
 
@@ -169,6 +181,15 @@ variable {K L}
 
 @[simp]
 theorem equivPi_apply [Finite L] (x : MoebiusAlgebra K L) : equivPi K L x = toPi K L x := (rfl)
+
+@[simp]
+theorem equivPi_symm_toPi [Finite L] (x : MoebiusAlgebra K L) :
+    (equivPi K L).symm (toPi K L x) = x := by
+  rw [← equivPi_apply, AlgEquiv.symm_apply_apply]
+
+@[simp]
+theorem toPi_equivPi_symm [Finite L] (f : L → K) : toPi K L ((equivPi K L).symm f) = f := by
+  rw [← equivPi_apply, AlgEquiv.apply_symm_apply]
 
 variable [LocallyFiniteOrder L] [LocallyFiniteOrderBot L] [DecidableEq L]
 
@@ -178,14 +199,13 @@ variable [LocallyFiniteOrder L] [LocallyFiniteOrderBot L] [DecidableEq L]
 theorem equivPi_symm_single [Finite L] (t : L) (r : K) :
     (equivPi K L).symm (Pi.single t r) = r • moebiusDelta K t := by
   rw [AlgEquiv.symm_apply_eq]
-  simp [← Pi.single_smul']
+  rw [equivPi_apply, map_smul, toPi_moebiusDelta, Pi.smul_single_one]
 
 /-- The function `f` corresponds to `∑ t, f t • δ_t` under `equivPi`. -/
 theorem equivPi_symm_apply [Fintype L] (f : L → K) :
     (equivPi K L).symm f = ∑ t, f t • moebiusDelta K t := by
-  rw [AlgEquiv.symm_apply_eq]
-  ext
-  simp [Pi.single_apply]
+  simpa only [map_sum, equivPi_symm_single] using
+    congrArg (equivPi K L).symm (Finset.univ_sum_single f).symm
 
 end MoebiusAlgebra
 
@@ -193,8 +213,8 @@ section Basis
 
 variable (K L : Type*) [CommRing K] [SemilatticeInf L] [OrderTop L] [Finite L]
 
-/-- The basis of the Möbius algebra of a finite meet-semilattice with a top element that consists
-of the elements `δ_t`. -/
+/-- The basis of the Möbius algebra of a finite meet-semilattice with a top element, over a
+commutative ring, that consists of the elements `δ_t`. -/
 def moebiusDeltaBasis : Module.Basis L K (MoebiusAlgebra K L) :=
   .ofEquivFun (MoebiusAlgebra.equivPi K L).toLinearEquiv
 
@@ -219,7 +239,8 @@ section Idempotents
 variable (K : Type*) {L : Type*} [CommRing K] [SemilatticeInf L] [OrderTop L]
   [LocallyFiniteOrder L] [LocallyFiniteOrderBot L] [DecidableEq L]
 
-/-- The elements `δ_t` of the Möbius algebra are orthogonal idempotents with sum `1`. -/
+/-- For a finite meet-semilattice with a top element, the elements `δ_t` of the Möbius algebra over
+a commutative ring are orthogonal idempotents with sum `1`. -/
 theorem completeOrthogonalIdempotents_moebiusDelta [Fintype L] :
     CompleteOrthogonalIdempotents (moebiusDelta K : L → MoebiusAlgebra K L) := by
   have h : (MoebiusAlgebra.toPi K L).toRingHom ∘ moebiusDelta K = (Pi.single · 1) := by ext; simp
@@ -234,8 +255,8 @@ theorem mul_moebiusDelta (x : MoebiusAlgebra K L) (t : L) :
     x * moebiusDelta K t = MoebiusAlgebra.toPi K L x t • moebiusDelta K t := by
   have : Finite L := Set.finite_univ_iff.1 (Set.Iic_top (α := L) ▸ Set.finite_Iic ⊤)
   apply (MoebiusAlgebra.toPi_bijective K L).injective
-  ext u
-  by_cases hu : u = t <;> simp_all
+  rw [map_mul, map_smul, MoebiusAlgebra.toPi_moebiusDelta, ← Pi.single_mul_right, mul_one,
+    Pi.smul_single_one]
 
 end Idempotents
 
