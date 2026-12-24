@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Derivation.AdicCompletion
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.RingTheory.Derivation.Localization
 import TauCeti.RingTheory.Derivation.ValuationIntegers
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
 # Derivations of the completed generic field
@@ -294,7 +295,7 @@ theorem valuation_completedGenericField_derivation_le
     (hDt : D (algebraMap A (completedGenericField π hπ) π) = 0)
     (hD : ∀ a, Valued.v a ≤ 1 → Valued.v (D a) ≤ 1) (a : completedGenericField π hπ) :
     Valued.v (D a) ≤ Valued.v a :=
-  valuation_completedGenericField_le_of_zpow_mul π hπ D
+  Valued.v.map_le_of_zpow_mul (valuation_completedGenericField_algebraMap π hπ) D
     (fun m b ↦ by simp [D.leibniz, D.leibniz_zpow, hDt]) hD a
 
 open scoped WithZero in

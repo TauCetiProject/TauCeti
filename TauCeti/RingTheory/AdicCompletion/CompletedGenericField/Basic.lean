@@ -242,36 +242,6 @@ theorem valuation_completedGenericField_algebraMap (hπ : π ∈ nonZeroDivisors
   exact TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible _
     (irreducible_completedGenericIntegers π hπ)
 
-/-- A map of the completed generic field which commutes with multiplication by the integer powers
-of `π` and preserves the valuation ring does not increase valuations: every nonzero element is such
-a power times an element of valuation one. -/
-theorem valuation_completedGenericField_le_of_zpow_mul (hπ : π ∈ nonZeroDivisors A)
-    (f : completedGenericField π hπ → completedGenericField π hπ)
-    (hf : ∀ (m : ℤ) b, f (algebraMap A (completedGenericField π hπ) π ^ m * b) =
-      algebraMap A (completedGenericField π hπ) π ^ m * f b)
-    (hf₁ : ∀ b, Valued.v b ≤ 1 → Valued.v (f b) ≤ 1) (a : completedGenericField π hπ) :
-    Valued.v (f a) ≤ Valued.v a := by
-  let v : Valuation (completedGenericField π hπ) ℤᵐ⁰ := Valued.v
-  let t := algebraMap A (completedGenericField π hπ) π
-  have ht : v t = WithZero.exp (-1 : ℤ) := valuation_completedGenericField_algebraMap π hπ
-  by_cases ha : a = 0
-  · -- `f 0 = t * f 0` and `t ≠ 1`, so `f 0 = 0`.
-    have h₀ : f 0 = t * f 0 := by simpa using hf 1 0
-    have ht₁ : t ≠ 1 := fun h ↦ by simp [h, ← WithZero.exp_zero] at ht
-    have hf₀ : f 0 = 0 := by_contra fun h ↦ ht₁ ((mul_eq_right₀ h).mp h₀.symm)
-    simp [ha, hf₀]
-  -- Divide by a power of the uniformizer with the same valuation as `a`.
-  have hva : v a ≠ 0 := by simpa [v] using ha
-  let m := -WithZero.log (v a)
-  have hm : v (t ^ m) = v a := by
-    rw [map_zpow₀, ht, ← WithZero.exp_zsmul]
-    simpa [m] using WithZero.exp_log hva
-  have hne : t ^ m ≠ 0 := fun hz ↦ hva (by simpa [hz] using hm.symm)
-  have hb : v (a / t ^ m) ≤ 1 := by rw [map_div₀, hm, div_self hva]
-  calc
-    v (f a) = v (t ^ m) * v (f (a / t ^ m)) := by rw [← map_mul, ← hf, mul_div_cancel₀ a hne]
-    _ ≤ v a := hm ▸ mul_le_of_le_one_right zero_le (hf₁ _ hb)
-
 /-- The integral completion maps onto the valuation ring of the completed generic field. -/
 theorem completedGenericField_integers (hπ : π ∈ nonZeroDivisors A) :
     (Valued.v : Valuation (completedGenericField π hπ) ℤᵐ⁰).Integers

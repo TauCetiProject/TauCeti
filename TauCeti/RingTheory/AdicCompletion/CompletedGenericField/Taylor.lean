@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Derivation.FormalFlow
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Etale.PowerSeries
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
 # The generic Taylor map of the completed generic field
@@ -203,7 +204,7 @@ theorem valuation_coeff_formalTaylor_completedGenericFieldCoordinateDerivation_l
     Valued.v (PowerSeries.coeff n
       ((completedGenericFieldCoordinateDerivation π hπ x hx).formalTaylor a)) ≤ Valued.v a := by
   let D := completedGenericFieldCoordinateDerivation π hπ x hx
-  refine valuation_completedGenericField_le_of_zpow_mul π hπ
+  refine Valued.v.map_le_of_zpow_mul (valuation_completedGenericField_algebraMap π hπ)
     (fun b ↦ PowerSeries.coeff n (D.formalTaylor b)) (fun m b ↦ ?_)
     (fun _ ↦ valuation_coeff_formalTaylor_le_one π hπ x hx ϖ hϖ n) a
   -- The powers of the uniformizer are constants for `D`.
