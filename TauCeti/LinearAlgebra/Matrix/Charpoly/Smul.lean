@@ -30,6 +30,16 @@ integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
   free module, with `n` its rank.
 * `LinearMap.charpoly_smul_eq_scaleRoots`: `χ(c • f) = χ(f).scaleRoots c` for every `c : R`.
 * `LinearMap.charpoly_units_smul`: for a unit `c`, `χ(c • f) = cⁿ χ(f)(c⁻¹ X)`.
+
+## Provenance
+
+`Matrix.charpoly_coeff_smul_mem_submodule` is adapted from the twisting step in the proof of
+`New.Patching.BaseLevel.charpoly_coeff_mem_heckeAlgebra` in
+`grh/src/New/Congruences/FirstOrder/TiedTraces.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from twists of Galois representations and
+an `ℓ`-adic Hecke algebra to scalar multiples of a family of matrices and an `R`-submodule of
+`S → A`.
 -/
 
 public section
