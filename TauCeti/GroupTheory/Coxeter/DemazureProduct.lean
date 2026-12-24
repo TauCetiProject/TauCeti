@@ -167,18 +167,31 @@ theorem demazureProd_eq_wordProd_of_isReduced {ω : List B} (hω : cs.IsReduced 
       rw [ih hω', cs.not_isLeftDescent_iff, ← cs.wordProd_cons, hω.eq, hω'.eq, List.length_cons]
     rw [cs.demazureProd_cons_of_not_isLeftDescent h, ih hω', cs.wordProd_cons]
 
+/-- Reading a word `ω` letter by letter on the left of `δ(ω')` multiplies `δ(ω')` on the left by
+the product of a subword `σ` of `ω`, adding the length of `σ`. -/
+private theorem exists_sublist_demazureProd_append_eq_mul (ω ω' : List B) :
+    ∃ σ : List B, σ.Sublist ω ∧ cs.demazureProd (ω ++ ω') = π σ * cs.demazureProd ω' ∧
+      ℓ (cs.demazureProd (ω ++ ω')) = σ.length + ℓ (cs.demazureProd ω') := by
+  induction ω with
+  | nil => exact ⟨[], List.Sublist.slnil, by simp, by simp⟩
+  | cons i ω ih =>
+    obtain ⟨σ, hσω, hσ, hσℓ⟩ := ih
+    rw [List.cons_append]
+    by_cases hd : cs.IsLeftDescent (cs.demazureProd (ω ++ ω')) i
+    · exact ⟨σ, hσω.cons i, by rw [cs.demazureProd_cons_of_isLeftDescent hd, hσ],
+        by rw [cs.demazureProd_cons_of_isLeftDescent hd, hσℓ]⟩
+    · refine ⟨i :: σ, hσω.cons_cons i, ?_, ?_⟩
+      · rw [cs.demazureProd_cons_of_not_isLeftDescent hd, hσ, cs.wordProd_cons, mul_assoc]
+      · rw [cs.demazureProd_cons_of_not_isLeftDescent hd, cs.not_isLeftDescent_iff.mp hd, hσℓ,
+          List.length_cons]
+        omega
+
 /-- **The Demazure product is spelled by a reduced subword.** -/
 theorem exists_sublist_isReduced_wordProd_eq_demazureProd (ω : List B) :
     ∃ σ : List B, σ.Sublist ω ∧ cs.IsReduced σ ∧ π σ = cs.demazureProd ω := by
-  induction ω with
-  | nil => exact ⟨[], List.Sublist.slnil, by simp [IsReduced], by simp⟩
-  | cons i ω ih =>
-    obtain ⟨σ, hσω, hσ, hσprod⟩ := ih
-    by_cases h : cs.IsLeftDescent (cs.demazureProd ω) i
-    · exact ⟨σ, hσω.cons i, hσ, by rw [cs.demazureProd_cons_of_isLeftDescent h, hσprod]⟩
-    · refine ⟨i :: σ, hσω.cons_cons i, ?_, by
-        rw [cs.demazureProd_cons_of_not_isLeftDescent h, cs.wordProd_cons, hσprod]⟩
-      exact cs.isReduced_cons_of_not_isLeftDescent h hσ hσprod
+  obtain ⟨σ, hσω, hσ, hℓ⟩ := cs.exists_sublist_demazureProd_append_eq_mul ω []
+  simp only [List.append_nil, demazureProd_nil, mul_one, length_one, add_zero] at hσ hℓ
+  exact ⟨σ, hσω, by rw [IsReduced, ← hσ, hℓ], hσ.symm⟩
 
 /-- The Demazure product of a word is no longer than the word. -/
 theorem length_demazureProd_le (ω : List B) : ℓ (cs.demazureProd ω) ≤ ω.length := by
@@ -332,7 +345,7 @@ theorem prod_map_eq_of_wordProd_eq_demazureProd {G : Type*} [Monoid G] (f : B �
 
 /-- The Demazure product of a concatenation depends on its second part only through the Demazure
 product of that part. -/
-theorem demazureProd_append_congr_right {ω₁ ω₂ : List B}
+private theorem demazureProd_append_congr_right {ω₁ ω₂ : List B}
     (h : cs.demazureProd ω₁ = cs.demazureProd ω₂) (ω : List B) :
     cs.demazureProd (ω ++ ω₁) = cs.demazureProd (ω ++ ω₂) := by
   simp only [demazureProd, List.foldr_append] at h ⊢
@@ -340,7 +353,7 @@ theorem demazureProd_append_congr_right {ω₁ ω₂ : List B}
 
 /-- The Demazure product of a concatenation depends on its first part only through the Demazure
 product of that part. -/
-theorem demazureProd_append_congr_left {ω₁ ω₂ : List B}
+private theorem demazureProd_append_congr_left {ω₁ ω₂ : List B}
     (h : cs.demazureProd ω₁ = cs.demazureProd ω₂) (ω : List B) :
     cs.demazureProd (ω₁ ++ ω) = cs.demazureProd (ω₂ ++ ω) := by
   have h' : cs.demazureProd ω₁.reverse = cs.demazureProd ω₂.reverse := by simp [h]
@@ -520,25 +533,6 @@ theorem eq_demazureMul_iff {u v w : W} :
     exact (cs.bruhatLE_demazureMul_iff.mpr hmem).antisymm (hxy ▸ hge x y hx hy)
 
 /-! ### Lengths -/
-
-/-- Reading a word `ω` letter by letter on the left of `v` multiplies `v` on the left by the
-product of a subword `σ` of `ω`, adding the length of `σ`. -/
-private theorem exists_sublist_demazureProd_append_eq_mul (ω ω' : List B) :
-    ∃ σ : List B, σ.Sublist ω ∧ cs.demazureProd (ω ++ ω') = π σ * cs.demazureProd ω' ∧
-      ℓ (cs.demazureProd (ω ++ ω')) = σ.length + ℓ (cs.demazureProd ω') := by
-  induction ω with
-  | nil => exact ⟨[], List.Sublist.slnil, by simp, by simp⟩
-  | cons i ω ih =>
-    obtain ⟨σ, hσω, hσ, hσℓ⟩ := ih
-    rw [List.cons_append]
-    by_cases hd : cs.IsLeftDescent (cs.demazureProd (ω ++ ω')) i
-    · exact ⟨σ, hσω.cons i, by rw [cs.demazureProd_cons_of_isLeftDescent hd, hσ],
-        by rw [cs.demazureProd_cons_of_isLeftDescent hd, hσℓ]⟩
-    · refine ⟨i :: σ, hσω.cons_cons i, ?_, ?_⟩
-      · rw [cs.demazureProd_cons_of_not_isLeftDescent hd, hσ, cs.wordProd_cons, mul_assoc]
-      · rw [cs.demazureProd_cons_of_not_isLeftDescent hd, cs.not_isLeftDescent_iff.mp hd, hσℓ,
-          List.length_cons]
-        omega
 
 /-- **The Demazure product is a length-additive left multiple of the right factor**: `u ⋆ v = x v`
 for some `x ≤ u` with `ℓ(x v) = ℓ x + ℓ v`. -/
