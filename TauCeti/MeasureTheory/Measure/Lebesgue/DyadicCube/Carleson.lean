@@ -29,6 +29,8 @@ balls, and records the cone reduction for vector-valued Carleson estimates.
 * `TauCeti.dyadicCarlesonBox`: the Carleson box `Q × (0, 2ᵏ]` over a dyadic cube.
 * `MeasureTheory.Measure.dyadicCarlesonNorm`: the supremum of `ν(R_Q) / |Q|` over all dyadic
   cubes `Q`.
+* `MeasureTheory.Measure.measure_biUnion_dyadicCarlesonBox_le`: the Carleson condition for the
+  boxes over an arbitrary family of dyadic cubes.
 * `MeasureTheory.Measure.dyadicCarlesonNorm_le_div_of_sawtooth`: the John–Nirenberg lemma for
   Carleson measures.
 * `MeasureTheory.Measure.measure_ball_prod_Ioc_le_dyadicCarlesonNorm` and
@@ -186,6 +188,38 @@ theorem dyadicCarlesonNorm_restrict_biUnion_le {α : Type*} (s : Finset α)
         rw [Measure.restrict_apply (measurableSet_dyadicCarlesonBox k m)]
     _ ≤ ∑ a ∈ s, (ν.restrict (f a)).dyadicCarlesonNorm * volume (dyadicCube k m) :=
         Finset.sum_le_sum fun a _ => (ν.restrict (f a)).measure_dyadicCarlesonBox_le k m
+
+/-- **The Carleson condition on unions of dyadic cubes.** For every measure `ν` on `(ι → ℝ) × ℝ`
+and every set `T` of dyadic cubes, `ν(⋃_{Q ∈ T} R_Q) ≤ ‖ν‖_{C,𝒟} |⋃_{Q ∈ T} Q|`. -/
+theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ))
+    (T : Set (ℤ × (ι → ℤ))) :
+    ν (⋃ q ∈ T, dyadicCarlesonBox q.1 q.2) ≤
+      ν.dyadicCarlesonNorm * volume (⋃ q ∈ T, dyadicCube q.1 q.2) := by
+  classical
+  -- In a finite family, a cube of least level lies in another cube or is disjoint from all others.
+  have key (s : Finset T) : ν (⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2) ≤
+      ν.dyadicCarlesonNorm * volume (⋃ q ∈ s, dyadicCube q.val.1 q.val.2) := by
+    induction s using Finset.induction_on_min_value (fun q : T => q.val.1) with
+    | empty => simp
+    | insert q s _ hmin ih =>
+      rw [Finset.set_biUnion_insert, Finset.set_biUnion_insert]
+      by_cases h : ∃ q' ∈ s, dyadicCube q.val.1 q.val.2 ⊆ dyadicCube q'.val.1 q'.val.2
+      · obtain ⟨q', hq', hsub⟩ := h
+        rw [union_eq_right.2 fun x hx => mem_iUnion₂.2
+          ⟨q', hq', dyadicCarlesonBox_subset_dyadicCarlesonBox (hmin q' hq') hsub hx⟩]
+        exact ih.trans (by gcongr; exact subset_union_right)
+      · push Not at h
+        rw [measure_union' (disjoint_iUnion₂_right.2 fun q' hq' =>
+          (dyadicCube_subset_or_disjoint (hmin q' hq') _ _).resolve_left (h q' hq'))
+          (measurableSet_dyadicCube _ _), mul_add]
+        exact (measure_union_le _ _).trans (add_le_add (ν.measure_dyadicCarlesonBox_le _ _) ih)
+  have hdir : Directed (· ⊆ ·) fun s : Finset T => ⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2 :=
+    directed_of_isDirected_le fun s t hst => iUnion₂_subset fun q hq x hx =>
+      mem_iUnion₂.2 ⟨q, Finset.mem_of_subset hst hq, hx⟩
+  rw [biUnion_eq_iUnion, iUnion_eq_iUnion_finset, hdir.measure_iUnion]
+  refine iSup_le fun s => (key s).trans ?_
+  gcongr
+  exact iUnion₂_subset fun q _ x hx => mem_iUnion₂.2 ⟨q.val, q.property, hx⟩
 
 /-! ### The John–Nirenberg lemma for Carleson measures -/
 
