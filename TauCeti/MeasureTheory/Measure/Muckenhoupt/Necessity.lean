@@ -27,11 +27,11 @@ is needed, and the inequality is only used for simple functions with values in `
 
 ## Proof
 
-The classical test function is the dual weight `σ = w ^ (-(p - 1)⁻¹)` on `B`, for which
-`σ ^ p * w = σ`. The integral of `σ` over `B` is the supremum of the integrals of the simple
-functions `g ≤ σ` with values in `ℝ≥0`. These satisfy `g ^ p * w ≤ g` and have finite integral over
-a ball of finite measure, so the `A_p` bound follows for each `g` by cancellation, without
-approximating `w`.
+The classical test function is the dual weight `σ = w ^ (-(p - 1)⁻¹)` on `B`, which satisfies
+`σ ^ p * w = σ` where `0 < w < ∞`. The integral of `σ` over `B` is the supremum of the integrals of
+the simple functions `g ≤ σ` with values in `ℝ≥0`. These satisfy `g ^ p * w ≤ g` at every point,
+also where `w` is `0` or `∞`, and have finite integral over a ball of finite measure, so the `A_p`
+bound follows for each `g` by cancellation, without approximating `w`.
 
 ## References
 
