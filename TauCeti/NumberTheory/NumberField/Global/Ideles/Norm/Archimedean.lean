@@ -214,19 +214,12 @@ theorem coe_normOneWeightCharacter_unitEmbedding (e : InfinitePlace E → ℤ) (
       ∏ w, w.embedding (a : E) ^ e w := by
   let x : U := ⟨IdeleGroup.unitEmbedding (𝓞 E) E a,
     (ideleNormMap_unitEmbedding E⁺ E a).trans (by rw [ha, map_one])⟩
-  calc
-    _ = Circle.coeHom (normOneWeightCharacter e x) := (rfl)
-    _ = _ := by
-      rw [normOneWeightCharacter_apply, map_prod]
-      refine Finset.prod_congr rfl fun w _ ↦ ?_
-      have hcoord : (w.normOneCircleCoord x : ℂ) = w.embedding (a : E) :=
-        (coe_normOneCircleCoord w x).trans (by
-          have h : w.ideleInfiniteCoord x.val = Units.map (algebraMap E w.Completion) a :=
-            ideleInfiniteCoord_unitEmbedding w a
-          rw [h, Units.coe_map, MonoidHom.coe_ofClass, Completion.algebraMap_apply_eq_coe]
-          exact (extensionEmbedding_coe w ((WithAbs.equiv w.val).symm (a : E))).trans
-            (congrArg w.embedding ((WithAbs.equiv w.val).apply_symm_apply _)))
-      rw [map_zpow]
-      exact congrArg (· ^ e w) hcoord
+  refine (coe_normOneWeightCharacter_apply_eq_prod e x).trans
+    (Finset.prod_congr rfl fun w _ ↦ congrArg (· ^ e w) ?_)
+  have h : w.ideleInfiniteCoord x.val = Units.map (algebraMap E w.Completion) a :=
+    ideleInfiniteCoord_unitEmbedding w a
+  rw [h, Units.coe_map, MonoidHom.coe_ofClass, Completion.algebraMap_apply_eq_coe]
+  exact (extensionEmbedding_coe w ((WithAbs.equiv w.val).symm (a : E))).trans
+    (congrArg w.embedding ((WithAbs.equiv w.val).apply_symm_apply _))
 
 end TauCeti.GlobalNumberFields
