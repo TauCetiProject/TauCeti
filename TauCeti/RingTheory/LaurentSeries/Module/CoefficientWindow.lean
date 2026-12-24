@@ -29,6 +29,10 @@ submodules of successively larger windows.
 All scalar extension comparisons use finite coefficient products, so apply to arbitrary
 coefficient algebras. The coefficient-ring action is the native coefficientwise Hahn-module
 action, and power series act by convolution. No Laurent-series algebra instance is used.
+
+The map `LinearMap.latticeQuotientMap` changes the coefficient module on a finite window.
+The jets `latticeJet` record these windows of a lattice element and commute with successive
+extensions of the coefficient ring.
 -/
 
 public section
@@ -544,7 +548,7 @@ theorem latticeQuotientProjection_latticeJet (a : ℤ) {m n : ℕ} (h : a + m �
 variable {R V}
 
 /-- Passing to a jet commutes with coefficient maps. -/
-theorem latticeJet_map {W : Type*} [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+theorem _root_.LinearMap.latticeJet_map {W : Type*} [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
     (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a) :
     latticeJet R W a n (latticeMap f a x) =
       latticeQuotientMap f a (a + n) (latticeJet R V a n x) := by

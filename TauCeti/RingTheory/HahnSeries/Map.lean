@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
@@ -158,7 +159,6 @@ theorem exists_map_eq_of_coeff_mem_range (f : F) (y : HahnSeries Γ S)
   refine ⟨⟨c, y.isPWO_support.mono hc⟩, hc, ?_⟩
   ext i
   rw [map_coeff]
-  change f (c i) = y.coeff i
   by_cases hi : y.coeff i = 0 <;> simp [c, hi, hv]
 
 /-- A Hahn series is the image of a series under a coefficientwise map exactly when all its
@@ -170,6 +170,15 @@ theorem exists_map_eq_iff {f : F} {x : S⟦Γ⟧} :
     exact ⟨y.coeff g, (map_coeff y f g).symm⟩
   obtain ⟨y, -, hy⟩ := exists_map_eq_of_coeff_mem_range f x h
   exact ⟨y, hy⟩
+
+/-- Exact pairs of zero-preserving maps remain exact on Hahn series. -/
+theorem exact_map {T G : Type*} [Zero T] [FunLike G S T] [ZeroHomClass G S T]
+    {f : F} {g : G} (h : Function.Exact f g) :
+    Function.Exact (fun x : HahnSeries Γ R ↦ x.map f) (fun y ↦ y.map g) := by
+  intro y
+  change y.map g = 0 ↔ ∃ x : HahnSeries Γ R, x.map f = y
+  rw [exists_map_eq_iff]
+  simp only [← h _, HahnSeries.ext_iff, funext_iff, map_coeff, coeff_zero]
 
 end Zero
 

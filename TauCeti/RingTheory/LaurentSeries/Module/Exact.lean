@@ -23,7 +23,9 @@ open LinearMap
 
 open HahnModule
 
-namespace TauCeti.HahnModule
+open TauCeti.HahnModule
+
+namespace LinearMap
 
 variable {R U V W : Type*} [Ring R] [AddCommGroup U] [Module R U]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
@@ -81,32 +83,17 @@ theorem exact_latticeMap (h : Function.Exact f g) (a : ℤ) :
   intro y
   rw [mem_range_latticeMap_iff]
   simp only [← h _, Subtype.ext_iff, latticeMap_apply, Submodule.coe_zero]
-  constructor
-  · intro he k
-    rw [← LinearMap.coeff_hahnModuleMap, he]
-    simp
-  · intro he
-    apply (of R).symm.injective
-    ext k
-    simp [LinearMap.coeff_hahnModuleMap, he]
+  rw [← (of R).symm.injective.eq_iff, HahnSeries.ext_iff, funext_iff]
+  simp [coeff_hahnModuleMap]
 
 /-- Allowing arbitrary pole orders also preserves exact pairs. -/
-theorem _root_.LinearMap.exact_hahnModuleMap (h : Function.Exact f g) :
+theorem exact_hahnModuleMap (h : Function.Exact f g) :
     Function.Exact f.hahnModuleMap g.hahnModuleMap := by
   intro y
-  let a := ((of R).symm y).order
-  let z : powerSeriesLattice R V a :=
-    ⟨y, (mem_powerSeriesLattice R V).mpr (mem_lattice_order R V y)⟩
-  constructor
-  · intro hy
-    have hz : latticeMap g a z = 0 := Subtype.ext (by rw [latticeMap_apply]; exact hy)
-    obtain ⟨x, hx⟩ := (exact_latticeMap h a z).mp hz
-    exact ⟨x.val, (latticeMap_apply f a x).symm.trans (congrArg Subtype.val hx)⟩
-  · rintro ⟨x, rfl⟩
-    apply (of R).symm.injective
-    ext k
-    simp only [LinearMap.coeff_hahnModuleMap]
-    rw [(h _).mpr (Set.mem_range_self _)]
-    simp
+  have he := HahnSeries.exact_map h ((of R).symm y)
+  rw [hahnModuleMap_apply, ← (of R).symm.injective.eq_iff, Equiv.symm_apply_apply,
+    show (of R).symm (0 : HahnModule ℤ R W) = 0 from rfl, he]
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨of R x, by simp [hahnModuleMap_apply, hx]⟩,
+    fun ⟨x, hx⟩ ↦ ⟨(of R).symm x, by rw [← hx, hahnModuleMap_apply, Equiv.symm_apply_apply]⟩⟩
 
-end TauCeti.HahnModule
+end LinearMap

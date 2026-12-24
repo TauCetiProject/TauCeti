@@ -19,6 +19,8 @@ monomial `X^k` identifies the lattice at `a` with the lattice at `a + k`.
 In particular, multiplication by `X^n` takes `U_a(V)` onto `U_(a+n)(V)`. Thus the lattice
 filtration is the `X`-adic filtration on every fixed lattice, and its finite-jet quotients
 inherit the power-series action. No freeness or finite-dimensionality of `V` is needed.
+
+The map `LinearMap.latticeMap` makes each lattice functorial in the coefficient module.
 -/
 
 public section
@@ -337,8 +339,8 @@ noncomputable def latticeMap (a : ℤ) :
   map_add' x y := Subtype.ext (map_add f.hahnModuleMap x.val y.val)
   map_smul' r x := by
     apply Subtype.ext
-    change f.hahnModuleMap (r • x.val) = r • f.hahnModuleMap x.val
-    rw [powerSeries_smul, powerSeries_smul, hahnModuleMap_apply, hahnModuleMap_apply]
+    simp only [Submodule.coe_smul_of_tower, RingHom.id_apply, powerSeries_smul,
+      hahnModuleMap_apply]
     exact of_map_smul f _ _
 
 @[simp]

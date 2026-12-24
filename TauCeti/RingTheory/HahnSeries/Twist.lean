@@ -69,23 +69,40 @@ noncomputable def twistLinear (χ : Multiplicative Γ →* R) :
     ext g
     exact smul_comm _ _ _
 
+/-- Twisting multiplies the coefficient of degree `g` by `χ (.ofAdd g)`. -/
 @[simp]
 theorem coeff_twistLinear (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) (g : Γ) :
     (twistLinear χ x).coeff g = χ (.ofAdd g) • x.coeff g := by rfl
 
 /-- The support inclusion for `twistLinear`, from which `HahnSeries.support_twist_subset` is
 derived. -/
-private theorem support_twistLinear_subset (χ : Multiplicative Γ →* R) (x : HahnSeries Γ A) :
+theorem support_twistLinear_subset (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) :
     (twistLinear χ x).support ⊆ x.support := fun g hg ↦
   (mem_support x g).2 fun h ↦ (mem_support _ g).1 hg (by rw [coeff_twistLinear, h, smul_zero])
 
 /-- The monomial rule for `twistLinear`, from which `HahnSeries.twist_single` is derived. -/
-private theorem twistLinear_single (χ : Multiplicative Γ →* R) (g : Γ) (a : A) :
+@[simp]
+theorem twistLinear_single (χ : Multiplicative Γ →* R) (g : Γ) (a : V) :
     twistLinear χ (single g a) = single g (χ (.ofAdd g) • a) := by
   classical
   ext h
   rw [coeff_twistLinear, coeff_single, coeff_single, ← Pi.single_apply, ← Pi.single_apply]
-  exact Pi.apply_single (fun i (b : A) ↦ χ (.ofAdd i) • b) (fun _ ↦ smul_zero _) g a h
+  exact Pi.apply_single (fun i (b : V) ↦ χ (.ofAdd i) • b) (fun _ ↦ smul_zero _) g a h
+
+/-- The trivial character acts as the identity on module-valued series. -/
+@[simp]
+theorem twistLinear_one :
+    twistLinear (1 : Multiplicative Γ →* R) = LinearMap.id (M := HahnSeries Γ V) := by
+  ext x g
+  simp
+
+/-- A product of characters acts by the composite of the two linear twists. -/
+theorem twistLinear_mul (χ ψ : Multiplicative Γ →* R) :
+    (twistLinear (χ * ψ) : Module.End R (HahnSeries Γ V)) =
+      (twistLinear χ).comp (twistLinear ψ) := by
+  ext x g
+  rw [coeff_twistLinear, LinearMap.comp_apply, coeff_twistLinear, coeff_twistLinear,
+    mul_apply, mul_smul]
 
 variable [IsOrderedCancelAddMonoid Γ]
 
@@ -122,6 +139,7 @@ theorem twist_toLinearMap (χ : Multiplicative Γ →* R) :
   ext x g
   rfl
 
+/-- Twisting multiplies the coefficient of degree `g` by `χ (.ofAdd g)`. -/
 @[simp]
 theorem coeff_twist (χ : Multiplicative Γ →* R) (x : HahnSeries Γ A) (g : Γ) :
     (twist χ x).coeff g = χ (.ofAdd g) • x.coeff g :=
@@ -141,14 +159,14 @@ theorem twist_single (χ : Multiplicative Γ →* R) (g : Γ) (a : A) :
 /-- Twisting by the trivial character is the identity. -/
 @[simp]
 theorem twist_one : twist (1 : Multiplicative Γ →* R) = AlgHom.id R (HahnSeries Γ A) := by
-  ext x g
-  rw [coeff_twist, one_apply, one_smul, AlgHom.id_apply]
+  ext x : 1
+  exact LinearMap.congr_fun (twistLinear_one (Γ := Γ) (R := R)) x
 
 /-- Twisting by a product of characters is the composite of the twists. -/
 theorem twist_mul (χ ψ : Multiplicative Γ →* R) :
     (twist (χ * ψ) : HahnSeries Γ A →ₐ[R] HahnSeries Γ A) = (twist χ).comp (twist ψ) := by
-  ext x g
-  rw [coeff_twist, AlgHom.comp_apply, coeff_twist, coeff_twist, mul_apply, mul_smul]
+  ext x : 1
+  exact LinearMap.congr_fun (twistLinear_mul χ ψ) x
 
 /-- The twists by unit-valued characters, as a homomorphism to the `R`-algebra automorphisms of
 `HahnSeries Γ A`: the automorphism attached to `χ` multiplies the coefficient of `t ^ g` by
