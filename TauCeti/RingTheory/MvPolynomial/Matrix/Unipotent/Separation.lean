@@ -33,7 +33,7 @@ open TauCeti MvPolynomial Set
 
 namespace TauCeti
 
-variable {G ι K : Type*} [Field K] [CharZero K] [Group G] [Fintype ι] [DecidableEq ι]
+variable {G ι K : Type*} [Field K] [Group G] [Fintype ι] [DecidableEq ι]
   {ρ : G →* Matrix.GeneralLinearGroup ι K} {U : Subgroup G}
   (hU : IsAlgebraicSet (matrixCoordinates ρ) (U : Set G))
   (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1))
@@ -150,7 +150,7 @@ private def testSpace (ρ : G →* GeneralLinearGroup ι K) (U : Subgroup G) (d 
 /-- For an algebraic subgroup with unipotent image, a finite family of invariant
 tests separates its cosets and recovers all invariant polynomial functions up
 to degree `d`. Interpolation commutes with right translation by the normalizer. -/
-theorem exists_invariantTests [CharZero K] (hU : IsAlgebraicSet (matrixCoordinates ρ) (U : Set G))
+theorem exists_invariantTests (hU : IsAlgebraicSet (matrixCoordinates ρ) (U : Set G))
     (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) (d : ℕ) :
     ∃ k : ℕ, Nonempty (InvariantTests ρ U d k) := by
   classical

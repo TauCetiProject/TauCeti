@@ -61,7 +61,8 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
   coefficient ring homomorphism.
 * `TauCeti.exists_dvd_expand_of_mem_cycloIndex`: when `m / gcd(m, a) ∈ S` for every positive
   `m ∈ T`, every index for `T` divides the substitution `q ↦ q ^ a` of an index for `S`.
-* `TauCeti.exists_dvd_cycloChain`: every index divides some member of the cofinal chain.
+* `TauCeti.exists_dvd_cycloChain`, `TauCeti.exists_dvd_cycloChainIndex`: every index divides some
+  member of the cofinal chain.
 * `TauCeti.exists_dvd_pow_of_forall_cyclotomic_dvd_pow`: every index divides a power of any
   polynomial `g` such that `cyclotomic n R` divides a power of `g` for every positive order `n` in
   `S`.
@@ -446,6 +447,11 @@ noncomputable def cycloChainIndex (S : Set ℕ) (N : ℕ) : cycloIndex R S :=
 theorem coe_cycloChainIndex (S : Set ℕ) (N : ℕ) :
     (cycloChainIndex R S N : R[X]) = cycloChain R S N :=
   (rfl)
+
+/-- Every index divides some member of the cofinal chain of indices. -/
+theorem exists_dvd_cycloChainIndex (f : cycloIndex R S) :
+    ∃ N, (f : R[X]) ∣ cycloChainIndex R S N := by
+  simpa only [coe_cycloChainIndex] using exists_dvd_cycloChain f.property
 
 @[simp]
 theorem cycloChainIndex_zero (S : Set ℕ) : cycloChainIndex R S 0 = 1 :=
