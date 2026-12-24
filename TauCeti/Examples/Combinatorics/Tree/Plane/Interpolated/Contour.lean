@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.InterpolatedContour
+public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Contour
 
 /-!
 # Example of a contour function

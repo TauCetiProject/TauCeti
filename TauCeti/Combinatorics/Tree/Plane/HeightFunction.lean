@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Data.List.GetD
 import Mathlib.Data.List.TakeWhile
 import TauCeti.Data.List.Map
+import TauCeti.Data.List.GetD
 
 /-!
 # The height function of plane trees and forests
@@ -157,6 +157,16 @@ theorem count_heights (t : PlaneTree α) (h : ℕ) : t.heights.count h = t.gener
     generationSize_eq_countP]
   simp only [Function.comp_def, beq_eq_decide]
 
+/-- Every term of the height function of a tree is at most the height of the tree; past the end the
+terms are read as `0`. -/
+theorem heights_getD_le_height (t : PlaneTree α) (k : ℕ) : t.heights.getD k 0 ≤ t.height := by
+  rw [heights_eq_map_length_vertices]
+  rcases List.getD_mem_or_eq_default (t.vertices.map List.length) k 0 with h | h
+  · obtain ⟨u, hu, hk⟩ := List.mem_map.1 h
+    exact hk ▸ length_le_height hu
+  · rw [h]
+    exact Nat.zero_le _
+
 /-- The height of a tree is the largest term of its height function. -/
 theorem foldr_max_heights (t : PlaneTree α) : t.heights.foldr max 0 = t.height := by
   rw [heights_eq_map_length_vertices, ← Nat.bot_eq_zero]
@@ -302,6 +312,15 @@ the terms of the height function of the tree. -/
 theorem PlaneTree.forestHeight_degrees (t : PlaneTree α) {n : ℕ} (hn : n < t.size) :
     forestHeight (fun j ↦ t.degrees.getD j 0) n = t.heights.getD n 0 := by
   simpa using PlaneForest.forestHeight_degrees [t] (by simpa using hn)
+
+/-- The term of index `n` of the height function of a tree is at most `n`; past the end the terms
+are read as `0`. -/
+theorem PlaneTree.heights_getD_le (t : PlaneTree α) (n : ℕ) : t.heights.getD n 0 ≤ n := by
+  rcases lt_or_ge n t.size with hn | hn
+  · rw [t.heights_getD_eq hn]
+    exact (Finset.card_filter_le _ _).trans_eq (Finset.card_range n)
+  · rw [List.getD_eq_default _ _ (by rwa [PlaneTree.length_heights])]
+    exact n.zero_le
 
 /-! ### Coding by the height function -/
 

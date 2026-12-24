@@ -26,6 +26,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `MeasureTheory.IsTightMeasureSet.exists_seq_isCompact_measure_compl_le`: a tight set of measures
   has compact sets `K j` with uniform tail bounds `j⁻¹` whose union carries every measure of the
   set.
+* `IsProperMap.isTightMeasureSet_of_map`: a set of measures is tight if its image under a proper
+  map is.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
@@ -63,6 +65,19 @@ theorem _root_.MeasureTheory.IsTightMeasureSet.exists_seq_isCompact_measure_comp
   refine ⟨K, hKc, hKS, fun μ hμ ↦ nonpos_iff_eq_zero.mp <|
     ge_of_tendsto' ENNReal.tendsto_inv_nat_nhds_zero fun j ↦ ?_⟩
   exact (measure_mono (compl_subset_compl.2 (subset_iUnion K j))).trans (hKS j μ hμ)
+
+/-- **Tightness is reflected by proper maps.** If the images of the measures of `S` under a proper
+map `f`, almost everywhere measurable for each of them, form a tight set, then `S` is tight. This
+applies to closed embeddings. -/
+theorem _root_.IsProperMap.isTightMeasureSet_of_map {X Y : Type*} [MeasurableSpace X]
+    [TopologicalSpace X] [MeasurableSpace Y] [TopologicalSpace Y] {f : X → Y} (hf : IsProperMap f)
+    {S : Set (Measure X)} (hfm : ∀ μ ∈ S, AEMeasurable f μ)
+    (hS : IsTightMeasureSet (Measure.map f '' S)) : IsTightMeasureSet S := by
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at hS ⊢
+  intro ε hε
+  obtain ⟨K, hK, hKS⟩ := hS ε hε
+  exact ⟨f ⁻¹' K, hf.isCompact_preimage hK, fun μ hμ ↦
+    (Measure.le_map_apply (hfm μ hμ) Kᶜ).trans (hKS _ (mem_image_of_mem _ hμ))⟩
 
 /-- **A finite set of finite measures is tight.** Singletons are tight and tightness is closed
 under unions; the empty case routes through an arbitrary singleton, as Mathlib has no dedicated

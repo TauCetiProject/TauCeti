@@ -43,6 +43,8 @@ continuous function of the random variables.
   spaces).
 * `MeasureTheory.TendstoInDistribution.congr'` — replace random variables eventually almost
   everywhere along the index filter.
+* `MeasureTheory.TendstoInDistribution.continuous_comp_of_measurable` — the continuous mapping
+  theorem for a measurable continuous map into a space whose open sets are measurable.
 * `MeasureTheory.TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto` — convergence in
   distribution on varying spaces, along any filter, from bounded Lipschitz test functions.
 * `MeasureTheory.TendstoInDistribution.congr_dist_integral` — transfer convergence in distribution
@@ -164,6 +166,22 @@ theorem _root_.Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff [BorelS
   simpa only [Function.comp_def, toFiniteMeasure_map_toProbabilityMeasure_map (hX _) hg.continuous,
     toFiniteMeasure_map_toProbabilityMeasure_map hZ hg.continuous] using
     (ProbabilityMeasure.toFiniteMeasure_isEmbedding F).continuous.tendsto _ |>.comp h.tendsto
+
+/-- **Continuous mapping theorem** for a space `F` whose open sets are measurable, such as a product
+with its product `σ`-algebra: if `X i → Z` in distribution and `g : E → F` is continuous and
+measurable, then `g ∘ X i → g ∘ Z` in distribution. When `F` has its Borel `σ`-algebra, `g` is
+automatically measurable and this is Mathlib's `TendstoInDistribution.continuous_comp`. -/
+theorem TendstoInDistribution.continuous_comp_of_measurable {F : Type*} [TopologicalSpace F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] {l : Filter ι} {X : ∀ i, Ω i → E} {Z : Ω' → E}
+    {g : E → F} (hg : Continuous g) (hgm : Measurable g) (h : TendstoInDistribution X l Z μ μ') :
+    TendstoInDistribution (fun i ω ↦ g (X i ω)) l (fun ω ↦ g (Z ω)) μ μ' := by
+  have hX := h.forall_aemeasurable
+  have hZ := h.aemeasurable_limit
+  have hgX (i : ι) : AEMeasurable (fun ω ↦ g (X i ω)) (μ i) := hgm.comp_aemeasurable (hX i)
+  have hgZ : AEMeasurable (fun ω ↦ g (Z ω)) μ' := hgm.comp_aemeasurable hZ
+  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hgX hgZ]
+  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hX hZ] at h
+  exact fun f ↦ h (f.compContinuous ⟨g, hg⟩)
 
 /-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
 varying spaces. If every `Y i` and `Z` are almost everywhere measurable and the integrals of every
