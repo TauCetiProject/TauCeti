@@ -177,7 +177,7 @@ theorem two_mul_card_apply_neg_one_eq
     [HasEnoughRootsOfUnity R (Monoid.exponent (ZMod n)ˣ)] (hn : 2 < n) {ε : R}
     (hε : ε = 1 ∨ ε = -1) :
     2 * Nat.card {χ : DirichletCharacter R n // χ (-1) = ε} = n.totient := by
-  have : NeZero n := ⟨by omega⟩
+  have := NeZero.of_gt hn
   have : HasEnoughRootsOfUnity R (Monoid.exponent (ZMod 1)ˣ) := by
     rw [Monoid.exp_eq_one_iff.2 inferInstance]
     infer_instance
