@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.Algebra.Algebra.Epi
+public import TauCeti.RingTheory.Localization.DenIdeal
 import Mathlib.LinearAlgebra.TensorProduct.Vanishing
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -20,12 +20,12 @@ import Mathlib.RingTheory.LocalProperties.Submodule
 # Flat epimorphisms of commutative rings
 
 A flat epimorphism `R → S` of commutative rings behaves like a localization of `R`, although it need
-not be one: every element `a` of `S` is locally a fraction. Precisely, the elements `s` of `R` for
-which `s • a` comes from `R` generate the unit ideal of `S`
-(`Algebra.IsEpi.map_colon_one_singleton_eq_top`). For an open immersion `Spec S → Spec R` this is
-the statement that `a` is a quotient of functions on `Spec R` near every point of `Spec S`. If `S`
-is Noetherian, a single denominator suffices to write `a` as a fraction: there is an `s` in `R`
-whose image is not a zero divisor in `S` and for which `s • a` comes from `R`
+not be one: every element `a` of `S` is locally a fraction. Precisely, the denominator ideal
+`Algebra.denIdeal S a`, which consists of the elements `s` of `R` for which `s • a` comes from `R`,
+generates the unit ideal of `S` (`Algebra.IsEpi.map_denIdeal_eq_top`). For an open immersion
+`Spec S → Spec R` this is the statement that `a` is a quotient of functions on `Spec R` near every
+point of `Spec S`. If `S` is Noetherian, a single denominator suffices to write `a` as a fraction:
+there is an `s` in `R` whose image is not a zero divisor in `S` and for which `s • a` comes from `R`
 (`Algebra.IsEpi.exists_algebraMap_mem_nonZeroDivisors_mul_eq`).
 
 If `R` is a domain and `S` is not zero, then `S` is a domain (`Algebra.IsEpi.isDomain_of_flat`) with
@@ -50,10 +50,11 @@ namespace Algebra.IsEpi
 variable (R : Type*) {S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S]
   [Algebra.IsEpi R S]
 
-/-- Every element `a` of a flat epimorphic extension `S` of `R` is locally a fraction: the ideal of
-the `s` in `R` for which `s • a` comes from `R` generates the unit ideal of `S`. -/
-theorem map_colon_one_singleton_eq_top (a : S) :
-    ((1 : Submodule R S).colon {a}).map (algebraMap R S) = ⊤ := by
+/-- Every element `a` of a flat epimorphic extension `S` of `R` is locally a fraction: its
+denominator ideal, which consists of the `s` in `R` for which `s • a` comes from `R`, generates the
+unit ideal of `S`. -/
+theorem map_denIdeal_eq_top (a : S) :
+    (Algebra.denIdeal S a).map (algebraMap R S) = ⊤ := by
   -- Apply the equational criterion for vanishing to the relation `a ⊗ 1 - 1 ⊗ a = 0`.
   have h : ∑ i, ![a, 1] i ⊗ₜ[R] ![1, -a] i = 0 := by
     simp [Fin.sum_univ_two, tmul_neg, tmul_comm R a 1]
@@ -63,10 +64,10 @@ theorem map_colon_one_singleton_eq_top (a : S) :
   rw [Ideal.eq_top_iff_one, h₁]
   refine Submodule.sum_mem _ fun j _ ↦ ?_
   rw [Algebra.smul_def]
-  refine Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ (Submodule.mem_colon_singleton.mpr ?_))
+  refine Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ((Algebra.mem_denIdeal_iff S).mpr ?_))
   have hj : c 0 j • a + c 1 j • (1 : S) = 0 := by simpa [Fin.sum_univ_two] using hc j
-  exact Submodule.mem_one.mpr ⟨-c 1 j, by
-    rw [map_neg, Algebra.algebraMap_eq_smul_one, ← eq_neg_of_add_eq_zero_left hj]⟩
+  exact ⟨-c 1 j, by
+    rw [← Algebra.smul_def, map_neg, Algebra.algebraMap_eq_smul_one, eq_neg_of_add_eq_zero_left hj]⟩
 
 /-- An element `a` of a flat epimorphic extension `S` of `R` is a fraction near every point of the
 spectrum of `S`: for a proper ideal `q` of `S`, for instance a prime ideal or zero, there is a
@@ -74,11 +75,11 @@ denominator `s` in `R` whose image is not in `q`. -/
 theorem exists_algebraMap_notMem_mul_eq {q : Ideal S} (hq : q ≠ ⊤) (a : S) :
     ∃ r s : R, algebraMap R S s ∉ q ∧ algebraMap R S s * a = algebraMap R S r := by
   by_contra! h
-  refine hq (top_unique ((map_colon_one_singleton_eq_top R a).ge.trans
+  refine hq (top_unique ((map_denIdeal_eq_top R a).ge.trans
     (Ideal.map_le_iff_le_comap.mpr fun s hs ↦ ?_)))
-  obtain ⟨r, hr⟩ := Submodule.mem_one.mp (Submodule.mem_colon_singleton.mp hs)
+  obtain ⟨r, hr⟩ := (Algebra.mem_denIdeal_iff S).mp hs
   by_contra hs₀
-  exact h r s hs₀ (by rw [hr, Algebra.smul_def])
+  exact h r s hs₀ hr
 
 /-- Every element of a Noetherian flat epimorphic extension `S` of `R` is a fraction of images of
 elements of `R`, with a denominator that is not a zero divisor in `S`. -/
@@ -89,14 +90,14 @@ theorem exists_algebraMap_mem_nonZeroDivisors_mul_eq [IsNoetherianRing S] (a : S
   -- Otherwise the ideal of denominators lies in the preimage of the union of the associated primes
   -- of `S`, hence in the preimage of one of them.
   obtain ⟨P, hP, hle⟩ := (Ideal.subset_union_prime_finite (associatedPrimes.finite S S)
-    (f := Ideal.comap (algebraMap R S)) (I := (1 : Submodule R S).colon {a}) ⊤ ⊤
+    (f := Ideal.comap (algebraMap R S)) (I := Algebra.denIdeal S a) ⊤ ⊤
     fun P hP _ _ ↦ have := hP.isPrime; inferInstance).mp fun s hs ↦ by
-      obtain ⟨r, hr⟩ := Submodule.mem_one.mp (Submodule.mem_colon_singleton.mp hs)
+      obtain ⟨r, hr⟩ := (Algebra.mem_denIdeal_iff S).mp hs
       have hs₀ : algebraMap R S s ∈ ⋃ P ∈ associatedPrimes S S, (P : Set S) := by
         rw [biUnion_associatedPrimes_eq_compl_nonZeroDivisors]
-        exact fun hs₀ ↦ h r s hs₀ (by rw [hr, Algebra.smul_def])
+        exact fun hs₀ ↦ h r s hs₀ hr
       simpa using hs₀
-  exact hP.isPrime.ne_top (top_unique ((map_colon_one_singleton_eq_top R a).ge.trans
+  exact hP.isPrime.ne_top (top_unique ((map_denIdeal_eq_top R a).ge.trans
     (Ideal.map_le_iff_le_comap.mpr hle)))
 
 section IsDomain
