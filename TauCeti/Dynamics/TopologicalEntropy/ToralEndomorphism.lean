@@ -42,6 +42,19 @@ private theorem semiconj_coe_mulVec_toralEndomorphism :
       (fun x ↦ (A.map (Int.castRingHom ℝ)).mulVec x) (toralEndomorphism A) :=
   fun x ↦ (toralEndomorphism_coe_pi A x).symm
 
+/-- The volume of a toral Bowen ball centered at zero is the Lebesgue volume of its preimage in the
+centered fundamental box. -/
+private theorem volume_bowenBall_toralEndomorphism_eq_volume_preimage_inter (r : ℝ) (n : ℕ) :
+    volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) =
+      volume ((fun (x : ι → ℝ) i ↦ (x i : UnitAddCircle)) ⁻¹'
+          (dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0 ∩
+        univ.pi fun _ ↦ Ioc (-(1 / 2 : ℝ)) (-(1 / 2) + 1)) := by
+  have hq := UnitAddTorus.measurePreserving_coe_pi_Ioc fun _ : ι ↦ -(1 / 2 : ℝ)
+  rw [← hq.map_eq,
+    Measure.map_apply hq.measurable (measurableSet_dynEntourage_dist_lt_ball
+      (map_continuous (toralEndomorphism A)) r n 0),
+    Measure.restrict_apply' (.univ_pi fun _ ↦ measurableSet_Ioc)]
+
 /-- A real Bowen ball centered at zero with radius at most half a period fits inside the
 centered fundamental box and has volume at most the toral Bowen-ball volume. -/
 theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2)
@@ -49,11 +62,7 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
     volume ((dynEntourage (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
       {p | dist p.1 p.2 < r} n).ball 0) ≤
     volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) := by
-  have hq := UnitAddTorus.measurePreserving_coe_pi_Ioc fun _ : ι ↦ -(1 / 2 : ℝ)
-  rw [← hq.map_eq,
-    Measure.map_apply hq.measurable (measurableSet_dynEntourage_dist_lt_ball
-      (map_continuous (toralEndomorphism A)) r n 0),
-    Measure.restrict_apply' (.univ_pi fun _ ↦ measurableSet_Ioc)]
+  rw [volume_bowenBall_toralEndomorphism_eq_volume_preimage_inter]
   refine measure_mono fun x hx ↦ ?_
   have hnorm : ∀ k < n, ‖(fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)^[k] x‖ < r :=
     (dynEntourage_dist_lt_ball_zero (Matrix.mulVec_zero _) r n).le hx
@@ -77,11 +86,7 @@ theorem volume_bowenBall_toralEndomorphism_le_mulVec {r : ℝ}
     volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) ≤
     volume ((dynEntourage (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
       {p | dist p.1 p.2 < r} n).ball 0) := by
-  have hq := UnitAddTorus.measurePreserving_coe_pi_Ioc fun _ : ι ↦ -(1 / 2 : ℝ)
-  rw [← hq.map_eq,
-    Measure.map_apply hq.measurable (measurableSet_dynEntourage_dist_lt_ball
-      (map_continuous (toralEndomorphism A)) r n 0),
-    Measure.restrict_apply' (.univ_pi fun _ ↦ measurableSet_Ioc)]
+  rw [volume_bowenBall_toralEndomorphism_eq_volume_preimage_inter]
   refine measure_mono fun x hx ↦ ?_
   obtain ⟨hxC, hxQ⟩ := hx
   set L := fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x

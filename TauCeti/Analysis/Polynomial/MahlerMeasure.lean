@@ -23,7 +23,8 @@ Applied to a polynomial with integer coefficients at an integer point where `F` 
 the left-hand side is at least `1`; this is Liouville's inequality.
 
 The file starts with two basic evaluations of the Mahler measure, of a power and of `X`, and
-with the lower bound of the logarithmic Mahler measure by the leading coefficient.
+with the lower bound of the logarithmic Mahler measure by the leading coefficient and the
+nonnegativity of the sum over the roots in Jensen's formula.
 
 ## Main results
 
@@ -31,6 +32,8 @@ with the lower bound of the logarithmic Mahler measure by the leading coefficien
 * `Polynomial.mahlerMeasure_X`: `M(X) = 1`.
 * `Polynomial.log_norm_leadingCoeff_le_logMahlerMeasure`: `log ‖a‖ ≤ m(p)`, with `a` the leading
   coefficient of `p` and `m(p)` the logarithmic Mahler measure.
+* `Polynomial.sum_log_norm_aroots_nonneg`: the sum of `log ‖z‖` over the complex roots `z` with
+  `1 < ‖z‖`, which is `m(p) - log ‖a‖`, is nonnegative.
 * `Polynomial.norm_eval_homogenize_le_mahlerMeasure_mul`:
   `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ (d - 1) ‖x 0 - α x 1‖` for every `x : Fin 2 → ℂ`.
 * `Polynomial.norm_eval_homogenize_le_mahlerMeasure_mul_norm_div_sub`:
@@ -68,6 +71,14 @@ theorem log_norm_leadingCoeff_le_logMahlerMeasure (p : ℂ[X]) :
   refine le_add_of_nonneg_right (Multiset.sum_nonneg fun x hx ↦ ?_)
   obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hx
   exact Real.posLog_nonneg
+
+/-- The sum of `log ‖z‖` over the complex roots `z` of a polynomial with `1 < ‖z‖`, counted with
+multiplicity, is nonnegative. -/
+theorem sum_log_norm_aroots_nonneg {R : Type*} [CommRing R] [Algebra R ℂ] (p : R[X]) :
+    0 ≤ (((p.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum :=
+  Multiset.sum_nonneg fun y hy ↦ by
+    obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hy
+    exact Real.log_nonneg (Multiset.mem_filter.1 hz).2.le
 
 /-- If `α` is a root of `f ∈ ℂ[X]` of degree `d`, the homogenization `F` of `f` in degree `d`
 satisfies `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ (d - 1) ‖x 0 - α x 1‖` at every point

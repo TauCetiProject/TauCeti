@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.LocalEntropy
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.BrinKatok
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
 import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance

@@ -49,14 +49,6 @@ open scoped ENNReal
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The sum of `log ‖z‖` over the complex roots `z` of a polynomial with `1 < ‖z‖`, counted with
-multiplicity, is nonnegative. -/
-theorem sum_log_norm_aroots_nonneg {R : Type*} [CommRing R] [Algebra R ℂ] (p : R[X]) :
-    0 ≤ (((p.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum :=
-  Multiset.sum_nonneg fun y hy ↦ by
-    obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hy
-    exact Real.log_nonneg (Multiset.mem_filter.1 hz).2.le
-
 /-- The volumes of the Bowen balls centered at zero of the real matrix action of `A` have lower
 exponential growth rate at least `-∑ log ‖λ‖` and upper rate at most `-∑ log ‖λ‖`. -/
 private theorem expGrowth_volume_bowenBall_mulVec_bounds (A : Matrix ι ι ℤ) {r : ℝ} (hr : 0 < r) :
