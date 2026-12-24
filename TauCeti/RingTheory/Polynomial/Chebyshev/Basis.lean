@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import Mathlib.LinearAlgebra.Basis.Defs
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+import Mathlib.LinearAlgebra.Basis.Basic
 import TauCeti.Algebra.Polynomial.Sequence
+import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
 # The Chebyshev polynomials as a basis
@@ -69,15 +71,10 @@ section SecondKind
 variable (R : Type*) [CommRing R]
 
 private theorem isMonicOfDegree_S [Nontrivial R] (n : ℕ) : IsMonicOfDegree (S R n) n := by
-  induction n using Nat.twoStepInduction with
-  | zero => simp
-  | one => simpa using isMonicOfDegree_X R
-  | more n h0 h1 =>
-    push_cast at h1 ⊢
-    rw [S_add_two]
-    have h : IsMonicOfDegree (X * S R (n + 1)) (n + 2) := by
-      simpa only [add_comm 1, add_assoc, one_add_one_eq_two] using (isMonicOfDegree_X R).mul h1
-    exact h.sub (by rw [h0.natDegree_eq]; omega)
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  · rw [← dickson_two_one_eq_chebyshev_S, isMonicOfDegree_iff]
+    exact ⟨natDegree_dickson_le 2 1 n, coeff_dickson_self 2 1 hn⟩
 
 /-- The polynomial `S R n` is monic for every natural number `n`. -/
 @[simp]
@@ -104,26 +101,23 @@ private theorem isUnit_leadingCoeff_sequenceS [Nontrivial R] (n : ℕ) :
     IsUnit (sequenceS R n).leadingCoeff :=
   (monic_S_natCast R n).leadingCoeff ▸ isUnit_one
 
-private theorem linearIndependent_S : LinearIndependent R fun n : ℕ ↦ S R n := by
-  cases subsingleton_or_nontrivial R
-  · exact linearIndependent_of_subsingleton
-  · exact (sequenceS R).linearIndependent_of_isRightRegular_leadingCoeff fun n ↦
-      (isUnit_leadingCoeff_sequenceS R n).isRegular.right
-
-private theorem top_le_span_S : ⊤ ≤ Submodule.span R (Set.range fun n : ℕ ↦ S R n) := by
-  cases subsingleton_or_nontrivial R
-  · exact fun x _ ↦ Subsingleton.elim 0 x ▸ zero_mem _
-  · exact ((sequenceS R).span (isUnit_leadingCoeff_sequenceS R)).ge
-
+open scoped Classical in
 /-- The rescaled Chebyshev polynomials of the second kind, indexed by their nonnegative degree, form
 a basis of `R[X]` over every commutative ring `R`. -/
 noncomputable def chebyshevSBasis : Module.Basis ℕ R R[X] :=
-  .mk (linearIndependent_S R) (top_le_span_S R)
+  if _ : Nontrivial R then
+    (sequenceS R).basisOfIsUnitLeadingCoeff (isUnit_leadingCoeff_sequenceS R)
+  else
+    have := not_nontrivial_iff_subsingleton.mp ‹_›
+    default
 
 /-- The `n`th vector of the basis is `S R n`. -/
 @[simp]
-theorem chebyshevSBasis_apply (n : ℕ) : chebyshevSBasis R n = S R n :=
-  Module.Basis.mk_apply _ _ n
+theorem chebyshevSBasis_apply (n : ℕ) : chebyshevSBasis R n = S R n := by
+  cases subsingleton_or_nontrivial R
+  · exact Subsingleton.elim _ _
+  · rw [chebyshevSBasis, dite_eq_left ‹_›]
+    exact Sequence.basisOfIsUnitLeadingCoeff_apply _ _ n
 
 end SecondKind
 
@@ -146,14 +140,12 @@ variable (b : Module.Basis ℕ R A) (h0 : b 0 = 1) (h : ∀ n, b (n + 1) * b 1 =
 
 include h0 h in
 private theorem aeval_bijective_of_basis : Function.Bijective (aeval (R := R) (b 1)) := by
-  let e := (chebyshevSBasis R).equiv b (Equiv.refl ℕ)
-  have he : (aeval (R := R) (b 1)).toLinearMap = e.toLinearMap :=
-    (chebyshevSBasis R).ext fun n ↦ by
-      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Equiv.refl_apply,
-        chebyshevSBasis_apply, AlgHom.toLinearMap_apply, aeval_S_natCast_of_mul_eq_add h0 h]
-  have he' : ⇑(aeval (R := R) (b 1)) = e :=
-    funext fun p ↦ (AlgHom.toLinearMap_apply _ p).symm.trans (LinearMap.congr_fun he p)
-  exact he' ▸ e.bijective
+  have hb : (aeval (R := R) (b 1)).toLinearMap ∘ chebyshevSBasis R = b := funext fun n ↦ by
+    rw [Function.comp_apply, chebyshevSBasis_apply, AlgHom.toLinearMap_apply,
+      aeval_S_natCast_of_mul_eq_add h0 h]
+  exact LinearMap.bijective_of_linearIndependent_of_span_eq_top
+    (f := (aeval (R := R) (b 1)).toLinearMap) (chebyshevSBasis R).span_eq
+    (by rw [hb]; exact b.linearIndependent) (by rw [hb]; exact b.span_eq)
 
 /-- **An algebra with a basis which satisfies the Clebsch–Gordan recursion is a polynomial ring.**
 Let `b` be a basis of an `R`-algebra `A` with `b 0 = 1` and `b (n + 1) * b 1 = b n + b (n + 2)` for
