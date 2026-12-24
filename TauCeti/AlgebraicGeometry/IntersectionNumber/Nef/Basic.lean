@@ -51,7 +51,8 @@ not change relative nefness. Relative to a structure morphism `X ⟶ Spec k` it 
 * `LineBundleClass.nefClasses k x`: the submonoid of nef classes, which for `X` proper over `k`
   contains `Pic^τ(X/k)` (`LineBundleClass.numericallyTrivialClasses_le_nefClasses`);
 * `LineBundleClass.numericallyTrivial_iff_isNef_and_isNef_inv`: on a proper `k`-scheme, a class
-  is numerically trivial exactly when it and its inverse are nef;
+  is numerically trivial exactly when it and its inverse are nef, so `aⁿ` is numerically trivial
+  for `n ≠ 0` exactly when `a` is (`LineBundleClass.numericallyTrivial_pow_iff`);
 * `LineBundleClass.isNef_mul_iff_of_numericallyTrivial`: twisting by a numerically trivial class
   preserves and reflects nefness;
 * `LineBundleClass.IsNef.pullback_of_isClosedImmersion`: nefness restricts to closed subschemes;
@@ -66,7 +67,9 @@ not change relative nefness. Relative to a structure morphism `X ⟶ Spec k` it 
   every pullback from the base (`LineBundleClass.isRelNef_pullback`) and, for proper `f`,
   `Pic^τ(X/S)` (`LineBundleClass.relNumericallyTrivialClasses_le_relNefClasses`);
 * `LineBundleClass.relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv`: for proper `f`, a class
-  is relatively numerically trivial exactly when it and its inverse are relatively nef;
+  is relatively numerically trivial exactly when it and its inverse are relatively nef, so `aⁿ` is
+  relatively numerically trivial for `n ≠ 0` exactly when `a` is
+  (`LineBundleClass.relNumericallyTrivial_pow_iff`);
 * `LineBundleClass.isRelNef_mul_iff_of_relNumericallyTrivial`: twisting by a relatively
   numerically trivial class preserves and reflects relative nefness;
 * `LineBundleClass.isRelNef_iff_isNef`: relative to a structure morphism `x : X ⟶ Spec k`,
@@ -198,6 +201,14 @@ theorem numericallyTrivial_iff_isNef_and_isNef_inv :
   have h := ha'.intersectionNumber_nonneg i hi hC
   rw [intersectionNumber_inv_of_isClosedImmersion k i hi hC] at h
   exact le_antisymm (neg_nonneg.mp h) (ha.intersectionNumber_nonneg i hi hC)
+
+/-- On a proper `k`-scheme, a positive power `aⁿ` of a class is numerically trivial exactly when
+`a` is. -/
+@[simp]
+theorem numericallyTrivial_pow_iff {n : ℕ} (hn : n ≠ 0) :
+    NumericallyTrivial k x (a ^ n) ↔ NumericallyTrivial k x a := by
+  rw [numericallyTrivial_iff_isNef_and_isNef_inv, numericallyTrivial_iff_isNef_and_isNef_inv,
+    ← inv_pow, isNef_pow_iff hn, isNef_pow_iff hn]
 
 variable (k x) in
 /-- On a proper `k`-scheme, the numerically trivial classes `Pic^τ(X/k)` are nef. -/
@@ -360,6 +371,15 @@ theorem relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv :
     RelNumericallyTrivial f a ↔ IsRelNef f a ∧ IsRelNef f a⁻¹ := by
   rw [relNumericallyTrivial_iff, isRelNef_iff, isRelNef_iff, ← forall_and]
   exact forall_congr' fun s ↦ by rw [numericallyTrivial_iff_isNef_and_isNef_inv, pullback_inv]
+
+/-- For proper `f`, a positive power `aⁿ` of a class is relatively numerically trivial exactly when
+`a` is. -/
+@[simp]
+theorem relNumericallyTrivial_pow_iff {n : ℕ} (hn : n ≠ 0) :
+    RelNumericallyTrivial f (a ^ n) ↔ RelNumericallyTrivial f a := by
+  rw [relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv,
+    relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv, ← inv_pow, isRelNef_pow_iff hn,
+    isRelNef_pow_iff hn]
 
 variable (f) in
 /-- For proper `f`, the relatively numerically trivial classes `Pic^τ(X/S)` are relatively
