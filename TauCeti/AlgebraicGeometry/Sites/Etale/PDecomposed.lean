@@ -60,7 +60,7 @@ theorem comp (hf : IsPDecomposedEtaleCovering P f) {σ : ι → Type*}
   exists_isPNumber s := by
     obtain ⟨i, x, rfl, hx⟩ := hf.exists_isPNumber s
     obtain ⟨j, y, rfl, hy⟩ := (hg i).exists_isPNumber x
-    refine ⟨⟨i, j⟩, y, rfl, ?_⟩
+    refine ⟨⟨i, j⟩, y, by simp, ?_⟩
     rw [Scheme.Hom.residueDegree_comp]
     exact hx.mul hy
 

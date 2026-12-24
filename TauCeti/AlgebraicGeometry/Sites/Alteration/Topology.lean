@@ -25,6 +25,9 @@ in the universe of scheme points. Its small-family reduction adapts the proof of
 `finiteTypeHTopology_le_iff` in `TauCeti.AlgebraicGeometry.Sites.H` at
 `60d20a3f9e61779462285003ca03dae654693043`.
 
+`alterationTopology_induction` reduces a property of covering sieves to the two generators,
+top, pullback and transitivity.
+
 `exists_isPNumber_of_ofArrows_mem_alterationTopology` gives a necessary generic degree
 test for all covering families over a locally noetherian base in the three cases above.
 For proper singleton families this gives an exact criterion
@@ -62,8 +65,8 @@ theorem ofArrows_mem_alterationTopology (f : ∀ i, U i ⟶ X)
   apply Precoverage.generate_mem_toGrothendieck (J := alterationPrecoverage S P)
   left
   refine ⟨?_, fun x ↦ ?_⟩
-  · rintro _ _ ⟨i⟩
-    exact hf.etale i
+  · exact (Presieve.ofArrows_le_iff (f := f)
+      (R := fun _ g ↦ Etale g.hom.left)).mpr hf.etale
   · obtain ⟨i, y, hy, hd⟩ := hf.exists_isPNumber x
     exact ⟨_, _, .mk i, y, hy, hd⟩
 
@@ -97,10 +100,8 @@ theorem alterationTopology_le_iff (S : Scheme.{u}) (P : Set ℕ)
     rw [GrothendieckTopology.mem_toPrecoverage_iff]
     rcases hR with ⟨het, hlift⟩ | ⟨Y, f, rfl, hpr, hs, hd⟩
     · choose U f hf y hy hdeg using hlift
-      refine J.superset_covering (Sieve.generate_mono ?_)
+      exact J.superset_covering (Sieve.generate_mono (Presieve.ofArrows_le_iff.mpr hf))
         (he f ⟨fun x ↦ het _ (hf x), fun x ↦ ⟨x, y x, hy x, hdeg x⟩⟩)
-      rintro _ _ ⟨x⟩
-      exact hf x
     · exact hp f hpr hs hd
 
 /-- Enlarging the allowed set of prime factors makes the topology finer. -/
@@ -135,6 +136,35 @@ theorem generate_singleton_mem_alterationTopology_univ (f : Y ⟶ X)
     ((f.hom.left.isMaximallyPFinite_iff_of_setOf_prime_subset (Set.subset_univ _)).mpr
       fun _ hx ↦ Alt.residueDegree_pos f hx)
 
+/-- Induction on covering sieves for the alteration topology, starting from decomposed
+étale families and proper surjective maximally `P`-finite maps. -/
+@[elab_as_elim]
+theorem alterationTopology_induction {R : Sieve X} (hR : R ∈ S.alterationTopology P X)
+    {motive : ∀ X : S.Alt, Sieve X → Prop}
+    (etale : ∀ (X : S.Alt) {ι : Type (u + 1)} {U : ι → S.Alt} (f : ∀ i, U i ⟶ X),
+      IsPDecomposedEtaleCovering P (fun i ↦ (f i).hom.left) → motive X (Sieve.ofArrows U f))
+    (proper : ∀ (X Y : S.Alt) (f : Y ⟶ X), IsProper f.hom.left → Surjective f.hom.left →
+      f.hom.left.IsMaximallyPFinite P → motive X (Sieve.generate (Presieve.singleton f)))
+    (top : ∀ X, motive X ⊤)
+    (pullback : ∀ X R, R ∈ S.alterationTopology P X → ∀ (Y : S.Alt) (g : Y ⟶ X),
+      motive X R → motive Y (R.pullback g))
+    (transitive : ∀ X R T, R ∈ S.alterationTopology P X →
+      (∀ ⦃Y : S.Alt⦄ ⦃f : Y ⟶ X⦄, R f → T.pullback f ∈ S.alterationTopology P Y) →
+      motive X R → (∀ ⦃Y : S.Alt⦄ ⦃f : Y ⟶ X⦄, R f → motive Y (T.pullback f)) →
+      motive X T) : motive X R := by
+  rw [alterationTopology, Precoverage.mem_toGrothendieck_iff] at hR
+  induction hR with
+  | of X R h =>
+    rcases h with ⟨het, hlift⟩ | ⟨Y, f, rfl, hp, hs, hd⟩
+    · obtain ⟨ι, U, f, rfl⟩ := R.exists_eq_ofArrows
+      refine etale X f ⟨fun i ↦ het _ (.mk i), fun x ↦ ?_⟩
+      obtain ⟨_, _, ⟨i⟩, y, hy, hd⟩ := hlift x
+      exact ⟨i, y, hy, hd⟩
+    · exact proper X Y f hp hs hd
+  | top X => exact top X
+  | pullback X R h Y g ih => exact pullback X R h Y g ih
+  | transitive X R T h ht ih iht => exact transitive X R T h ht ih iht
+
 variable [IsLocallyNoetherian S]
 
 /-- Every covering sieve admits a lift of allowed degree at each component-generic point.
@@ -144,39 +174,35 @@ theorem exists_isPNumber_of_mem_alterationTopology
     {R : Sieve X} (hR : R ∈ S.alterationTopology P X) :
     ∀ x ∈ genericPoints X.left, ∃ (Y : S.Alt) (f : Y ⟶ X), R f ∧
       ∃ y ∈ genericPoints Y.left, f.hom.left y = x ∧ IsPNumber P (f.hom.left.residueDegree y) := by
-  rw [alterationTopology, Precoverage.mem_toGrothendieck_iff] at hR
-  induction hR with
-  | of X R h =>
-    intro x hx
-    rcases h with ⟨-, hlift⟩ | ⟨Y, f, rfl, -, hs, hd⟩
-    · obtain ⟨Y, f, hf, y, rfl, hy⟩ := hlift x
-      exact ⟨Y, f, Sieve.le_generate _ _ _ hf, y,
-        (Alt.hom_isFiniteOverGenericPoints f).mem_genericPoints hx, rfl, hy⟩
-    · exact ⟨Y, f, Sieve.le_generate _ _ _ (Presieve.singleton_self f),
-        hd.exists_isPNumber_residueDegree x hx (f.hom.left.surjective x)⟩
-  | top X =>
-    intro x hx
-    refine ⟨X, 𝟙 X, trivial, x, hx, rfl, ?_⟩
+  refine alterationTopology_induction hR ?_ ?_ ?_ ?_ ?_
+  · intro X ι U f hf x hx
+    obtain ⟨i, y, rfl, hy⟩ := hf.exists_isPNumber x
+    exact ⟨_, f i, Sieve.le_generate _ _ _ (.mk i), y,
+      (Alt.hom_isFiniteOverGenericPoints (f i)).mem_genericPoints hx, rfl, hy⟩
+  · intro X Y f _ hs hd x hx
+    exact ⟨Y, f, Sieve.le_generate _ _ _ (Presieve.singleton_self f),
+      hd.exists_isPNumber_residueDegree x hx (f.hom.left.surjective x)⟩
+  · intro X x hx
+    refine ⟨X, 𝟙 X, trivial, x, hx, by simp, ?_⟩
     rw [Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks]
     exact isPNumber_one
-  | pullback X R _ Y g ih =>
-    intro y hy
+  · intro X R _ Y g ih y hy
     have hg := g.hom.left.isMaximallyDominating_iff.mp (Alt.hom_isMaximallyDominating g) y hy
     obtain ⟨Z, f, hf, z, -, hz, hd⟩ := ih _ hg
-    refine ⟨_, Alt.pullbackSnd f g, ?_,
-      Alt.exists_isPNumber_residueDegree_pullbackSnd f g hP hy hz hd⟩
+    obtain ⟨p, hp, -, hpd⟩ := Alt.exists_isPNumber_residueDegree_pullbackSnd f g hP hy hz hd
+    refine ⟨_, Alt.pullbackSnd f g, ?_, p, hp, hpd⟩
     exact (congrArg (fun a ↦ R a) (Alt.isPullback f g).w).mp
       (R.downward_closed hf (Alt.pullbackFst f g))
-  | transitive X R T _ _ ih ih' =>
-    intro x hx
+  · intro X R T _ _ ih ih' x hx
     obtain ⟨Y, f, hf, y, hy, rfl, hd⟩ := ih x hx
     obtain ⟨Z, g, hg, z, hz, rfl, he⟩ := ih' hf y hy
-    -- Over S, the underlying scheme map of a composite is the composite of the left maps.
-    refine ⟨Z, g ≫ f, hg, z, hz, rfl, ?_⟩
-    exact (Scheme.Hom.residueDegree_comp g.hom.left f.hom.left z).symm ▸ hd.mul he
+    refine ⟨Z, g ≫ f, hg, z, hz, by simp, ?_⟩
+    rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Scheme.Hom.residueDegree_comp]
+    exact hd.mul he
 
-/-- A covering family must already have an allowed generic lift among its own members.
-In particular, a family with only even generic degrees cannot cover for ℓ = 2. -/
+/-- At each component-generic target point a covering family must have a generic lift
+of allowed residue degree among its own members. For ℓ = 2, even residue degrees at
+every such lift of a single component-generic target point obstruct covering. -/
 theorem exists_isPNumber_of_ofArrows_mem_alterationTopology
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
     (f : ∀ i, U i ⟶ X) (hf : Sieve.ofArrows U f ∈ S.alterationTopology P X)
@@ -186,9 +212,9 @@ theorem exists_isPNumber_of_ofArrows_mem_alterationTopology
   obtain ⟨Y, g, hg, y, hy, rfl, hd⟩ := exists_isPNumber_of_mem_alterationTopology hP hf x hx
   obtain ⟨i, a, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp hg
   refine ⟨i, a.hom.left y,
-    a.hom.left.isMaximallyDominating_iff.mp (Alt.hom_isMaximallyDominating a) y hy, rfl, ?_⟩
-  exact hd.of_dvd ((Scheme.Hom.residueDegree_comp a.hom.left (f i).hom.left y).symm ▸
-    dvd_mul_right _ _)
+    a.hom.left.isMaximallyDominating_iff.mp (Alt.hom_isMaximallyDominating a) y hy, by simp, ?_⟩
+  rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Scheme.Hom.residueDegree_comp] at hd
+  exact hd.of_dvd (dvd_mul_right _ _)
 
 /-- For a proper morphism, being a singleton cover is equivalent to surjectivity and
 maximal `P`-finiteness. Thus saturation adds no new proper singleton covers. -/

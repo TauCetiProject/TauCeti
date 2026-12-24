@@ -70,15 +70,16 @@ theorem isMaximallyPFinite_iff {X Y : S.Alt} (f : X ⟶ Y) :
 variable [IsLocallyNoetherian S] {X Y Z : S.Alt} (f : X ⟶ Z) (g : Y ⟶ Z)
 
 /-- A lift of allowed degree over the image of a generic point gives a generic lift of
-allowed degree in the modified fibre product. No condition on the other fibres is needed. -/
+allowed degree in the modified fibre product with both projections prescribed. -/
 theorem exists_isPNumber_residueDegree_pullbackSnd
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
     {x : X.left} {y : Y.left} (hy : y ∈ genericPoints Y.left)
     (hfx : f.hom.left x = g.hom.left y) (hdx : IsPNumber P (f.hom.left.residueDegree x)) :
-    ∃ p ∈ genericPoints (pullbackObj f g).left, (pullbackSnd f g).hom.left p = y ∧
+    ∃ p ∈ genericPoints (pullbackObj f g).left, (pullbackFst f g).hom.left p = x ∧
+      (pullbackSnd f g).hom.left p = y ∧
       IsPNumber P ((pullbackSnd f g).hom.left.residueDegree p) := by
   -- Some point `t` of `X ×_Z Y` over `x` and `y` has `P`-number degree over `y`.
-  obtain ⟨t, -, ht₂, hdt⟩ := Scheme.Hom.exists_isPNumber_residueDegree_pullback_snd hfx hP hdx
+  obtain ⟨t, ht₁, ht₂, hdt⟩ := Scheme.Hom.exists_isPNumber_residueDegree_pullback_snd hfx hP hdx
   -- It lies over the component-generic point `Y.hom y` of `S`, hence in `(X ×_Z Y)^md`, where
   -- it is component-generic since `(X ×_Z Y)^md` is finite over the generic points of `S`.
   have hxS : (pullback.fst _ _ ≫ X.hom) t ∈ genericPoints S := by
@@ -90,7 +91,8 @@ theorem exists_isPNumber_residueDegree_pullbackSnd
   obtain ⟨p', rfl⟩ : t ∈ range (pullback.fst f.hom.left g.hom.left ≫ X.hom).dominantPartι := by
     rw [Scheme.Hom.range_dominantPartι]
     exact subset_closure hxS
-  refine ⟨p', (pullbackObj f g).isFiniteOverGenericPoints.mem_genericPoints ?_, by simp [ht₂], ?_⟩
+  refine ⟨p', (pullbackObj f g).isFiniteOverGenericPoints.mem_genericPoints ?_,
+    by simp [ht₁], by simp [ht₂], ?_⟩
   · simpa [← Scheme.Hom.dominantPartι_comp] using hxS
   · simpa using hdt
 
@@ -106,9 +108,9 @@ theorem isMaximallyPFinite_pullbackSnd
   have hz := g.hom.left.isMaximallyDominating_iff.mp (hom_isMaximallyDominating g) _ hy
   obtain ⟨x, -, hfx, hdx⟩ := hf.exists_isPNumber_residueDegree _ hz
     ⟨(pullbackFst f g).hom.left p, by
-      simp only [pullbackFst_hom_left, pullbackSnd_hom_left, Scheme.Hom.comp_apply]
-      rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply]⟩
-  exact exists_isPNumber_residueDegree_pullbackSnd f g hP hy hfx hdx
+      simpa using congrArg (fun a ↦ a.hom.left p) (isPullback f g).w⟩
+  obtain ⟨q, hq, -, hqd⟩ := exists_isPNumber_residueDegree_pullbackSnd f g hP hy hfx hdx
+  exact ⟨q, hq, hqd⟩
 
 variable {f g} in
 /-- **Fibre product squares in alt/S.** Suppose that `P` contains no prime, or every prime but at
