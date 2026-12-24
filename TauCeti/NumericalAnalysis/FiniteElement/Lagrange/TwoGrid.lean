@@ -102,10 +102,6 @@ theorem lagrangeHierarchy_A_apply (i j : Fin (size ℓ)) :
       dirichletFormH1L0 Ω (b ℓ i : W1p0 volume Ω 2) (b ℓ j : W1p0 volume Ω 2) :=
   LevelHierarchy.ofSubmodules_A_apply ..
 
-private theorem isSymm_dirichletFormH1L0 :
-    LinearMap.BilinForm.IsSymm (dirichletFormH1L0 Ω).toLinearMap₁₂ :=
-  ⟨fun u v ↦ dirichletFormH1L0_comm u v⟩
-
 /-- The approximate inverse at level `ℓ`, which defines the smoother, is that of Richardson's
 iteration with damping `(Λ ℓ)⁻¹`. -/
 @[simp]

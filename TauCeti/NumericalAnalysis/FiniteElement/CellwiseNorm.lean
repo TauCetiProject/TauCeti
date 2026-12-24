@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
@@ -37,15 +35,6 @@ open scoped ENNReal
 namespace TauCeti.SimplicialMesh
 
 variable {d : ℕ} [NeZero d] (M : SimplicialMesh d) {p : ℝ≥0∞}
-
-/-- The Lebesgue measure on the open mesh domain is the sum of those on the open cells. -/
-private theorem restrict_domainOpens_eq_sum_cellOpen :
-    volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) =
-      Measure.sum fun i ↦ volume.restrict ((M.cell i).cellOpen : Set _) := by
-  rw [M.restrict_domainOpens, M.restrict_domain]
-  refine congrArg Measure.sum (funext fun i ↦ ?_)
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen]
 
 section Comparison
 

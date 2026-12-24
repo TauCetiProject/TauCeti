@@ -35,8 +35,9 @@ approximated at order `2`. No bound on `Ω` is needed, because only seminorms ap
 * `TauCeti.dirichletFormH1L0_apply`: the Dirichlet form is the energy form with coefficient matrix
   `1` and no lower-order terms.
 * `TauCeti.dirichletFormH1L0_apply_eq_inner`: `a(u, v) = ⟪∇u, ∇v⟫`; hence `a` is symmetric
-  (`TauCeti.dirichletFormH1L0_comm`), `a(u, u) = ‖∇u‖²` (`TauCeti.dirichletFormH1L0_self`) and
-  `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖` (`TauCeti.abs_dirichletFormH1L0_le`).
+  (`TauCeti.dirichletFormH1L0_comm`, `TauCeti.isSymm_dirichletFormH1L0`), `a(u, u) = ‖∇u‖²`
+  (`TauCeti.dirichletFormH1L0_self`) and `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖`
+  (`TauCeti.abs_dirichletFormH1L0_le`).
 * `TauCeti.dirichletFormH1L0_self_nonneg`, `TauCeti.dirichletFormH1L0_self_eq_zero_iff`,
   `TauCeti.dirichletFormH1L0_self_pos`: `a(u, u) ≥ 0`, with equality only for `u = 0` when `d ≥ 1`.
 * `TauCeti.HasApproximationOrder.mono_const`, `.mono_order`, `.mono_submodule`: approximation order
@@ -96,6 +97,11 @@ theorem dirichletFormH1L0_apply_eq_inner (u v : W1p0 volume Ω 2) :
 theorem dirichletFormH1L0_comm (u v : W1p0 volume Ω 2) :
     dirichletFormH1L0 Ω u v = dirichletFormH1L0 Ω v u := by
   rw [dirichletFormH1L0_apply, dirichletFormH1L0_apply, energyFormH1_one_zero_zero_comm]
+
+/-- The Dirichlet form, as an algebraic bilinear form, is symmetric. -/
+theorem isSymm_dirichletFormH1L0 :
+    LinearMap.BilinForm.IsSymm (dirichletFormH1L0 Ω).toLinearMap₁₂ :=
+  ⟨fun u v ↦ dirichletFormH1L0_comm u v⟩
 
 /-- The Dirichlet form is bounded by the gradients: `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖`. -/
 theorem abs_dirichletFormH1L0_le (u v : W1p0 volume Ω 2) :

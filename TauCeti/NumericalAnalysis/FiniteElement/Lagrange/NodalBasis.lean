@@ -36,6 +36,8 @@ Hence the nodal basis is `L²` stable with constants proportional to `h ^ (d / 2
 
 ## Main results
 
+* `TauCeti.SimplicialMesh.lagrangeNodalBasis_apply`: the nodal basis functions have value `1` at
+  their own interior node and `0` at the others.
 * `TauCeti.SimplicialMesh.norm_sq_lagrangeNodalBasis_equivFun`: the squared Euclidean norm of the
   coordinates is the sum of the squared nodal values.
 * `TauCeti.exists_norm_value_sq_le_sum_globalNodes`,
@@ -322,6 +324,15 @@ theorem lagrangeInteriorNodesEquiv_apply (hΩ : M.domainOpens = Ω) (hk : 0 < k)
   subst hΩ
   exact M.lagrangeInteriorNodesMap_apply hk u hv huv a
 
+/-- The Lagrange function representing the finite element function with prescribed values `c` at the
+interior nodes takes these values there. -/
+theorem lagrangeInteriorNodesEquiv_symm_apply (hΩ : M.domainOpens = Ω) (hk : 0 < k) (hp : p ≠ ∞)
+    (c : M.interiorNodes k → ℝ) {v : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace k)
+    (hcv : W1p.value (((M.lagrangeInteriorNodesEquiv hΩ hk hp).symm c : W1p0 volume Ω p) :
+      W1p volume Ω p) =ᵐ[volume.restrict (Ω : Set _)] v)
+    (a : M.interiorNodes k) : v a = c a := by
+  rw [← M.lagrangeInteriorNodesEquiv_apply hΩ hk hp _ hv hcv, LinearEquiv.apply_symm_apply]
+
 /-- The dimension of the zero-boundary Lagrange space is the number of interior nodes. -/
 theorem finrank_lagrangeSubmoduleW1p0 (hΩ : M.domainOpens = Ω) (hk : 0 < k) (hp : p ≠ ∞) :
     finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω p) = Nat.card (M.interiorNodes k) := by
@@ -343,6 +354,14 @@ theorem lagrangeNodalBasis_equivFun_apply (hΩ : M.domainOpens = Ω) (hk : 0 < k
       M.lagrangeInteriorNodesEquiv hΩ hk hp u ((Finite.equivFin _).symm i) := by
   rw [lagrangeNodalBasis, Basis.equivFun_apply, Basis.repr_reindex_apply,
     Basis.ofEquivFun_repr_apply]
+
+/-- The nodal basis functions are dual to the interior nodes: the `i`-th one has value `1` at the
+`i`-th interior node and `0` at the others. -/
+theorem lagrangeNodalBasis_apply [DecidableEq (M.interiorNodes k)] (hΩ : M.domainOpens = Ω)
+    (hk : 0 < k) (hp : p ≠ ∞) (i : Fin (Nat.card (M.interiorNodes k))) :
+    M.lagrangeNodalBasis hΩ hk hp i =
+      (M.lagrangeInteriorNodesEquiv hΩ hk hp).symm (Pi.single ((Finite.equivFin _).symm i) 1) := by
+  rw [lagrangeNodalBasis, Basis.reindex_apply, Basis.coe_ofEquivFun]
 
 /-- The squared Euclidean norm of the coordinates in the nodal basis is the sum of the squared
 values of the representing Lagrange function over all global nodes. -/
