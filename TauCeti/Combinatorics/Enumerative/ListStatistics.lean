@@ -13,14 +13,15 @@ import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.List.Count
 
 /-!
-# Inversions and the major index of words given as lists
+# Inversions, descents and the major index of words given as lists
 
 A list `l` over an ordered type is read as the word `l.get : Fin l.length → α`. Its
 inversions are `Finset.univ.inversions l.get`, and its major index is
 `TauCeti.maj (TauCeti.descentSet l.get)`. This file records how the number of inversions changes
 when a letter is added at either end of the list, and how the major index changes when one is
 appended, which is what an induction on the list needs. It also records how the number of inversions
-changes when the blocks of the list are rotated (`List.rotateBlocks`).
+changes when the blocks of the list are rotated (`List.rotateBlocks`), and how the
+number of descents changes when a letter is prepended or two words are joined.
 
 ## Main results
 
@@ -33,16 +34,18 @@ changes when the blocks of the list are rotated (`List.rotateBlocks`).
   inversions by `c`, then rotating the blocks changes it by `c` for each letter not satisfying `p`.
 * `List.maj_descentSet_get_append_singleton`: appending `a` adds the length of the list to the major
   index if the last letter is greater than `a`, and nothing otherwise.
+* `List.card_descentSet_get_cons`, `List.card_descentSet_get_append_cons`: the number of descents of
+  `a :: l`, and of a word cut in two before a letter `b`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §§1.3–1.4.
-* The statements, and the proof for the inversions of `l ++ [a]`, follow `numInversions_get_cons`,
-  `numInversions_append_singleton` and `maj_append_singleton` in
-  `EnumerativeCombinatorics/Permutation/MajorIndex.lean` of AxiomMath/EnumerativeCombinatorics by
-  Colin Defant (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. The inversions of
-  `rotateBlocks p l` generalise `numInversions_foataShift_gt` and `numInversions_foataShift_lt` of
-  the same file.
+* The statements on `l ++ [a]` and on the inversions of `a :: l`, and the proof for the inversions
+  of `l ++ [a]`, follow `numInversions_get_cons`, `numInversions_append_singleton` and
+  `maj_append_singleton` in `EnumerativeCombinatorics/Permutation/MajorIndex.lean` of
+  AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. The inversions of `rotateBlocks p l` generalise
+  `numInversions_foataShift_gt` and `numInversions_foataShift_lt` of the same file.
 -/
 
 public section
@@ -133,5 +136,43 @@ theorem maj_descentSet_get_append_singleton {α : Type*} [LT α] [DecidableLT α
   split_ifs
   · simp [Finset.sum_insert hmem, add_comm]
   · rw [add_zero]
+
+section Descents
+
+variable {α : Type*} [Preorder α] [DecidableLT α]
+
+/-- Prepending a letter `a` to a word adds one descent if the first letter of the word is smaller
+than `a`, and none otherwise. -/
+theorem card_descentSet_get_cons (a : α) (l : List α) :
+    #(descentSet (a :: l).get) = #(descentSet l.get) + if l.headD a < a then 1 else 0 := by
+  cases l with
+  | nil => simp [descentSet_eq_empty_of_le_one]
+  | cons b l =>
+    have h : descentSet (a :: b :: l).get =
+        if b < a then insert 0 ((descentSet (b :: l).get).map (addRightEmbedding 1))
+        else (descentSet (b :: l).get).map (addRightEmbedding 1) := by
+      ext i
+      cases i <;> split_ifs <;> simp [*]
+    rw [h, headD_cons]
+    split_ifs <;> simp
+
+/-- The descents of a word cut into `l₁` and `b :: l₂` are those of the two parts, and one more at
+the cut if the last letter of `l₁` is greater than `b`. -/
+theorem card_descentSet_get_append_cons (l₁ : List α) (b : α) (l₂ : List α) :
+    #(descentSet (l₁ ++ b :: l₂).get) = #(descentSet l₁.get) + #(descentSet (b :: l₂).get) +
+      if b < l₁.getLastD b then 1 else 0 := by
+  induction l₁ with
+  | nil => simp [descentSet_eq_empty_of_le_one]
+  | cons a l ih =>
+    cases l with
+    | nil => simp [card_descentSet_get_cons a, descentSet_eq_empty_of_le_one]
+    | cons c l =>
+      have hhead : (c :: l ++ b :: l₂).headD a = (c :: l).headD a := by simp
+      have hlast : (a :: c :: l).getLastD b = (c :: l).getLastD b := by simp
+      rw [cons_append, card_descentSet_get_cons, ih, card_descentSet_get_cons a (c :: l), hhead,
+        hlast]
+      omega
+
+end Descents
 
 end List
