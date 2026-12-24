@@ -60,6 +60,8 @@ makes every `f_z` multiplicative, and the definition involves no choice of basis
 * `TauCeti.AlgebraicHaar.map_woronowiczCharacter_coefficientMatrix` and
   `TauCeti.AlgebraicHaar.map_woronowiczCharacter_one_coefficientMatrix`: `f_z (u) = F ^ z` and
   `f_1 (u) = F` on a unitary coefficient matrix `u` of a simple comodule.
+* `TauCeti.AlgebraicHaar.map_antipode_antipode_coefficientMatrix`: `S² (u) = F * u * f_(-1) (u)` on
+  such a matrix `u`.
 * `TauCeti.AlgebraicHaar.woronowiczCharacter_zero` and
   `TauCeti.AlgebraicHaar.toConv_woronowiczCharacter_add`: `f_0 = ε` and `f_(z + w) = f_z * f_w`.
 * `TauCeti.AlgebraicHaar.toConv_woronowiczCharacter_zero` and
@@ -134,8 +136,7 @@ private theorem map_scalingMap_coefficientMatrix (b : Basis ι ℂ M)
   set u := coefficientMatrix (C := A) b with hu_def
   set F := (unitarizingMatrix h.toLinearMap b)ᵀ with hF_def
   -- `S² u * F = F * u` and `θ u = F * u * F`.
-  have hS := b.map_antipode_map_antipode_mul_transpose_of_conjTranspose_map_star_mul_mul_eq hu
-    (conjTranspose_map_star_mul_unitarizingMatrix_mul h.isRightInvariantIntegral b hu)
+  have hS := h.map_antipode_map_antipode_coefficientMatrix_mul b hu
   have hθ := h.map_modularAut_coefficientMatrix b hu
   rw [← hu_def, ← hF_def] at hS hθ
   have key : u.map h.scalingMap * F.map (algebraMap ℂ A) =
@@ -388,15 +389,17 @@ theorem map_woronowiczCharacter_one_coefficientMatrix (b : Basis ι ℂ M)
   rw [h.map_woronowiczCharacter_coefficientMatrix 1 b hu hU hF, hF]
   simp
 
-/-- On a unitary coefficient matrix `u` of a simple comodule, `S² (u) = F * u * f_(-1) (u)`. -/
-private theorem map_antipode_antipode_coefficientMatrix (b : Basis ι ℂ M)
+/-- **The square of the antipode on a unitary coefficient matrix.** If `u` is the coefficient matrix
+of a simple comodule in a basis where it is unitary, then `S² (u) = F * u * f_(-1) (u)`, where `F` is
+the transpose of the normalized unitarizing matrix. As `f_(-1) (u)` is the inverse of `F = f_1 (u)`,
+this is `S² (u) = F * u * F⁻¹`. -/
+theorem map_antipode_antipode_coefficientMatrix (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     (coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ ∘ₗ HopfAlgebra.antipode ℂ) =
       (unitarizingMatrix h.toLinearMap b)ᵀ.map (algebraMap ℂ A) * coefficientMatrix (C := A) b *
         ((coefficientMatrix (C := A) b).map (h.woronowiczCharacter (-1))).map (algebraMap ℂ A) := by
   set u := coefficientMatrix (C := A) b
-  have hS := b.map_antipode_map_antipode_mul_transpose_of_conjTranspose_map_star_mul_mul_eq hu
-    (conjTranspose_map_star_mul_unitarizingMatrix_mul h.isRightInvariantIntegral b hu)
+  have hS := h.map_antipode_map_antipode_coefficientMatrix_mul b hu
   have hinv : (unitarizingMatrix h.toLinearMap b)ᵀ * u.map (h.woronowiczCharacter (-1)) = 1 := by
     rw [← h.map_woronowiczCharacter_one_coefficientMatrix b hu,
       ← h.map_woronowiczCharacter_add_coefficientMatrix 1 (-1) b hu, add_neg_cancel,

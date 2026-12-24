@@ -49,6 +49,8 @@ positive. Rescaling `G` by `√(re (Tr G⁻¹) / re (Tr G))` produces the normal
   `TauCeti.AlgebraicHaar.exists_transpose_unitarizingMatrix_eq`,
   `TauCeti.AlgebraicHaar.trace_unitarizingMatrix_eq_trace_inv`, and
   `TauCeti.AlgebraicHaar.unitarizingMatrix_of_subsingleton`: specializations to `AlgebraicHaar A`.
+* `TauCeti.AlgebraicHaar.map_antipode_map_antipode_coefficientMatrix_mul`: `S² (u) * F = F * u` for
+  a unitary coefficient matrix `u` and `F = Ftᵀ`.
 
 ## References
 
@@ -388,5 +390,16 @@ theorem unitarizingMatrix_of_subsingleton [Subsingleton ι] (h : AlgebraicHaar A
     (b : Basis ι ℂ M) :
     unitarizingMatrix h.toLinearMap b = 1 :=
   Comodule.unitarizingMatrix_of_subsingleton (fun _ ↦ h.map_star_mul_self_pos) b
+
+/-- **The square of the antipode on a unitary coefficient matrix.** If `u` is the coefficient matrix
+of a comodule in a basis where it is unitary, then `S² (u) * F = F * u`, where `F` is the transpose
+of the normalized unitarizing matrix. -/
+theorem map_antipode_map_antipode_coefficientMatrix_mul [StarCoalgebra ℂ A] (h : AlgebraicHaar A)
+    (b : Basis ι ℂ M) (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
+    ((coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ) *
+        (unitarizingMatrix h.toLinearMap b)ᵀ.map (algebraMap ℂ A) =
+      (unitarizingMatrix h.toLinearMap b)ᵀ.map (algebraMap ℂ A) * coefficientMatrix (C := A) b :=
+  b.map_antipode_map_antipode_mul_transpose_of_conjTranspose_map_star_mul_mul_eq hu
+    (conjTranspose_map_star_mul_unitarizingMatrix_mul h.isRightInvariantIntegral b hu)
 
 end TauCeti.AlgebraicHaar
