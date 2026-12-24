@@ -70,10 +70,6 @@ namespace Complex
 
 /-! ### The function and its partial derivatives on the principal domain -/
 
-private theorem analyticOnNhd_regularizedAppellF1 (a b b' c : ℂ) :
-    AnalyticOnNhd ℂ (fun p : ℂ × ℂ => regularizedAppellF1 a b b' c p.1 p.2) appellDomain1 :=
-  (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd
-
 /-- Off `appellDomain1`, `∂ₓ𝐅₁ = 0`. -/
 private theorem deriv_left_eq_zero_of_notMem (a b b' c s t : ℂ) (h : (s, t) ∉ appellDomain1) :
     deriv (fun s' => regularizedAppellF1 a b b' c s' t) s = 0 :=
@@ -97,7 +93,7 @@ theorem deriv_deriv_regularizedAppellF1_comm (a b b' c x y : ℂ) :
   · rw [deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
       deriv_snd_eq_zero_of_notMem_appellDomain1 (deriv_left_eq_zero_of_notMem a b b' c) x y h]
   simpa only [fderiv_apply_one_eq_deriv] using TauCeti.fderiv_fderiv_slice_apply_comm
-    (analyticOnNhd_regularizedAppellF1 a b b' c _ h).contDiffAt 1 1
+    ((isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd _ h).contDiffAt 1 1
 
 /-! ### The power series on the bidisc -/
 
@@ -157,14 +153,14 @@ private theorem regularizedAppellF1_euler_fst (a b b' c x y : ℂ) :
   · simp only [F, deriv_left_eq_zero_of_notMem a b b' c x y h,
       deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_left_eq_zero_of_notMem a b b' c) x y h,
       deriv_snd_eq_zero_of_notMem_appellDomain1 (deriv_left_eq_zero_of_notMem a b b' c) x y h,
-      hL₀ x y h,
-      deriv_fst_eq_zero_of_notMem_appellDomain1 hL₀ x y h, mul_zero, add_zero]
-  have hF := analyticOnNhd_regularizedAppellF1 a b b' c
+      hL₀ x y h, deriv_fst_eq_zero_of_notMem_appellDomain1 hL₀ x y h, mul_zero, add_zero]
+  have hF := (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd
   rw [← sub_eq_zero]
-  refine AnalyticOnNhd.eq_zero_on_appellDomain1_of_eqOn_appellBidisc (P := fun p =>
+  refine IsAppellContinuation.eqOn_appellDomain1 (s := 0) (g := 0) (f := fun p =>
     c * deriv (fun s => F s p.2) p.1 + p.1 * deriv (fun s => deriv (fun s' => F s' p.2) s) p.1 +
       p.2 * deriv (fun t => deriv (fun s => F s t) p.1) p.2 -
-      (b * L p.1 p.2 + p.1 * deriv (fun s => L s p.2) p.1)) (fun p hp => ?_) ?_ h
+      (b * L p.1 p.2 + p.1 * deriv (fun s => L s p.2) p.1))
+    ⟨fun p hp => ?_, fun p hp => ?_⟩ ⟨analyticOnNhd_const, fun _ _ => rfl⟩ h
   · have h₁ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.1) p := analyticAt_fst
     have h₂ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.2) p := analyticAt_snd
     have h₀ := hF p hp
@@ -172,13 +168,12 @@ private theorem regularizedAppellF1_euler_fst (a b b' c x y : ℂ) :
     have hy := h₀.deriv_snd
     have hxx := hx.deriv_fst
     have hxy := hx.deriv_snd
-    have hL : AnalyticAt ℂ (fun q : ℂ × ℂ => L q.1 q.2) p := by
-      simp only [L]
-      fun_prop
+    have hL : AnalyticAt ℂ (fun q : ℂ × ℂ => L q.1 q.2) p := by simp only [L]; fun_prop
     have hLx := hL.deriv_fst
     fun_prop
-  rintro ⟨x, y⟩ h
-  dsimp only
+  obtain ⟨x, y⟩ := p
+  replace h := appellSimplex_subset_appellBidisc hp
+  dsimp only [Pi.zero_apply]
   rw [sub_eq_zero]
   have hD := isOpen_appellBidisc
   have hc : ∀ q ∈ appellBidisc, _ := fun _ hq => summable_norm_appellF1Coeff a b b' c hq
@@ -216,7 +211,7 @@ theorem regularizedAppellF1_pde_fst (a b b' c x y : ℂ) :
       deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
       deriv_left_eq_zero_of_notMem a b b' c x y h, deriv_right_eq_zero_of_notMem a b b' c x y h,
       regularizedAppellF1_of_notMem_appellDomain1 h, mul_zero, sub_zero, add_zero]
-  have hF := analyticOnNhd_regularizedAppellF1 a b b' c
+  have hF := (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd
   have hFx := (hF _ h).deriv_fst
   have hx : HasDerivAt (fun s => F s y) _ x := (hF _ h).curry_left.differentiableAt.hasDerivAt
   have hxx := hFx.curry_left.differentiableAt.hasDerivAt
@@ -255,17 +250,19 @@ theorem regularizedAppellF1_pde_mixed (a b b' c x y : ℂ) :
       deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
       deriv_left_eq_zero_of_notMem a b b' c x y h, deriv_right_eq_zero_of_notMem a b b' c x y h,
       mul_zero, sub_zero, add_zero]
-  have hF := analyticOnNhd_regularizedAppellF1 a b b' c
-  refine AnalyticOnNhd.eq_zero_on_appellDomain1_of_eqOn_appellBidisc (P := fun p =>
+  have hF := (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd
+  refine IsAppellContinuation.eqOn_appellDomain1 (s := 0) (g := 0) (f := fun p =>
     (p.1 - p.2) * deriv (fun s => deriv (fun t => F s t) p.2) p.1 -
-      b' * deriv (fun s => F s p.2) p.1 + b * deriv (fun t => F p.1 t) p.2) (fun p hp => ?_) ?_ h
+      b' * deriv (fun s => F s p.2) p.1 + b * deriv (fun t => F p.1 t) p.2)
+    ⟨fun p hp => ?_, fun p hp => ?_⟩ ⟨analyticOnNhd_const, fun _ _ => rfl⟩ h
   · have h₁ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.1) p := analyticAt_fst
     have h₂ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.2) p := analyticAt_snd
     have hx := (hF p hp).deriv_fst
     have hy := (hF p hp).deriv_snd
     have hyx := hy.deriv_fst
     fun_prop
-  · rintro ⟨x, y⟩ hp
+  · obtain ⟨x, y⟩ := p
+    replace hp := appellSimplex_subset_appellBidisc hp
     -- `(β + ϑₓ) ∂ᵧF = (β′ + ϑᵧ) ∂ₓF`, compared coefficient by coefficient
     have h₁ := eq_tsum_of_eq_affine_mul isOpen_appellBidisc (summable_norm_deriv_right a b b' c)
       (f := fun s t => deriv (fun t' => F s t') t) (fun _ hq => deriv_right_eq_tsum a b b' c hq)
@@ -276,7 +273,7 @@ theorem regularizedAppellF1_pde_mixed (a b b' c x y : ℂ) :
     have key := h₁.trans (Eq.trans (tsum_congr fun p => by
       linear_combination x ^ p.1 * y ^ p.2 * appellF1Coeff_recurrence_mixed a b b' c p.1 p.2)
       h₂.symm)
-    dsimp only at key ⊢
+    dsimp only [Pi.zero_apply] at key ⊢
     rw [← deriv_deriv_regularizedAppellF1_comm a b b' c x y] at key
     linear_combination key
 
