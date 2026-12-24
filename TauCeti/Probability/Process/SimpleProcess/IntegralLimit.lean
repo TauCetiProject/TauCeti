@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.SimpleProcess.Approximation
@@ -99,7 +100,7 @@ private theorem eLpNorm_iSup_integral_sub_integral_le
     eLpNorm (fun ω ↦ ⨆ t ∈ S ω, ‖(U ●[B] X) t ω - (U' ●[B] X) t ω‖ₑ) p P ≤
       eLpNorm (uncurry ⇑U - uncurry ⇑U') p ν := by
   have h := hB (U - U')
-  rw [integral_sub_left, uncurry_coe_sub] at h
+  rw [integral_sub_left, coe_sub, uncurry_sub] at h
   simpa only [Pi.sub_apply] using h
 
 /-- If the increments of `W` are summable in `Lᵖ(ν)`, then so are the maximal functions of the
@@ -171,8 +172,8 @@ theorem eLpNorm_iSup_le_of_tendsto_integral (hp : 1 ≤ p)
     (hY : ∀ᵐ ω ∂P, ∀ t ∈ S ω, Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω))) :
     eLpNorm (fun ω ↦ ⨆ t ∈ S ω, ‖Y t ω‖ₑ) p P ≤ eLpNorm (uncurry V) p ν := by
   have h := eLpNorm_iSup_integral_sub_le hp hB hW hY 0
-  simpa only [integral_zero_left, Pi.zero_apply, zero_sub, eNorm_neg, uncurry_coe_zero,
-    eLpNorm_neg] using h
+  simpa only [integral_zero_left, Pi.zero_apply, zero_sub, eNorm_neg, coe_zero,
+    uncurry_zero, eLpNorm_neg] using h
 
 /-- **Independence of the approximating sequence.** Under the maximal inequality on `S` for the
 measure `ν`, if `W n - W' n` tends to `0` in `Lᵖ(ν)` and the elementary integrals `W n ●[B] X` and
@@ -188,11 +189,11 @@ theorem ae_eq_of_tendsto_integral (hp : 1 ≤ p)
   -- The differences `W n - W' n` approximate the process `0`.
   have h := eLpNorm_iSup_le_of_tendsto_integral (V := ⇑(0 : SimpleProcess E 𝓕)) (Y := Y - Y')
     (W := fun n ↦ W n - W' n) hp hB
-    (hWW'.congr fun n ↦ by rw [uncurry_coe_sub, uncurry_coe_zero, sub_zero]) (by
+    (hWW'.congr fun n ↦ by rw [coe_sub, uncurry_sub, coe_zero, uncurry_zero, sub_zero]) (by
       filter_upwards [hY, hY'] with ω h h' t ht
       refine ((h t ht).sub (h' t ht)).congr fun n ↦ ?_
       rw [integral_sub_left, Pi.sub_apply, Pi.sub_apply])
-  rw [uncurry_coe_zero, eLpNorm_zero, nonpos_iff_eq_zero,
+  rw [coe_zero, uncurry_zero, eLpNorm_zero, nonpos_iff_eq_zero,
     eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne'] at h
   filter_upwards [h] with ω hω t ht
   have := (ENNReal.iSup_eq_zero.1 (ENNReal.iSup_eq_zero.1 hω t)) ht

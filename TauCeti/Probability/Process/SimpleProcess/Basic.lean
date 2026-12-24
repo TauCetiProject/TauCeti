@@ -307,17 +307,6 @@ theorem coe_neg (V : SimpleProcess E 𝓕) : ⇑(-V) = -⇑V := by
 theorem coe_sub (V W : SimpleProcess E 𝓕) : ⇑(V - W) = ⇑V - ⇑W := by
   rw [sub_eq_add_neg, coe_add, coe_neg, sub_eq_add_neg]
 
-/-- The process of `0`, as a function on `ι × Ω`, is `0`. -/
-theorem uncurry_coe_zero : Function.uncurry ⇑(0 : SimpleProcess E 𝓕) = 0 := by
-  ext q
-  simp [Function.uncurry_def]
-
-/-- The process of a difference, as a function on `ι × Ω`, is the difference of the processes. -/
-theorem uncurry_coe_sub (V W : SimpleProcess E 𝓕) :
-    Function.uncurry ⇑(V - W) = Function.uncurry ⇑V - Function.uncurry ⇑W := by
-  ext q
-  simp [Function.uncurry_def]
-
 @[simp]
 theorem coe_smul (c : ℝ) (V : SimpleProcess E 𝓕) : ⇑(c • V) = c • ⇑V := by
   ext t ω
