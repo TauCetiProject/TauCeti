@@ -66,6 +66,14 @@ theorem eq_fixedPointMap_iff {t : P} {x : X} :
 
 end FixedPointMap
 
+/-- If every slice is contracting with constant `0`, then every slice is constant, and its fixed
+point is its value at any point. -/
+theorem fixedPointMap_eq_apply_of_contractingWith_zero {P X : Type*} [MetricSpace X]
+    [Nonempty X] [CompleteSpace X] {Φ : P × X → X} (hc : ∀ t, ContractingWith 0 fun x ↦ Φ (t, x))
+    (t : P) (x : X) : fixedPointMap Φ hc t = Φ (t, x) :=
+  ((eq_fixedPointMap_iff Φ hc).mpr
+    ((LipschitzWith.zero_iff _).mp (hc t).toLipschitzWith _ _)).symm
+
 /-- **Fixed points of a Lipschitz family of contractions.** Let `T r`, for `r ∈ S`, send a complete
 nonempty set `s` into itself, with `dist (T r x) (T r y) ≤ K * dist x y` on `s` for a common
 `K < 1`, and `dist (T r x) (T r' x) ≤ C * dist r r'` on `s`. Then each `T r` has a unique fixed
