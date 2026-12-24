@@ -29,7 +29,8 @@ vanish on translates of the vacuum. Here `ω` is the split Weil representation.
 * `Matrix.CompleteSplitting.mixedValue_splitWeilRep_one_left`: in the model of a complete splitting,
   `ω(1, h)` acts by `f[X] ↦ f[h⁻¹ X]`.
 * `Matrix.CompleteSplitting.mixedValue_splitWeilRep_adelicUnipotent`: in the model of a complete
-  splitting, the unipotent element `n(0, z)` acts on `f[X]` by the phase `ψ(½ tr(z X* ε′ X))`.
+  splitting, the unipotent element `n(0, z)` acts on `f[X]` by the phase `ψ(½ tr(z X* ε′ X))`, with
+  `ε′ = diag(s′)` at the infinite places and `ε′ = 1` at the finite places.
 * `Matrix.IsLagrangian.exists_zeroTerm_splitWeilRep_schrodingerOp_eq`: for fixed `g` and `f`, the
   zero terms of `ω(g) (Ψ·f)` for `Ψ ≥ 0` are nonnegative multiples of one number.
 * `Matrix.IsLagrangian.zeroTerm_splitWeilRep_one_left`: the zero term is invariant under `ω(1, h)`.
@@ -129,7 +130,8 @@ theorem mixedValue_splitWeilRep_one_left (h : adelicUnitaryGroup E s')
 include hθ in
 /-- **The unipotent radical acts in the model of a complete splitting by a phase**:
 `(ω(n(0, z), 1) f)[X] = ψ(½ tr(z X* ε′ X)) f[X]`, where `ω` is the split Weil representation,
-`ε′` the signs of `T` and `f[X]` the value `Matrix.CompleteSplitting.mixedValue` at `X`. -/
+`ε′ = diag(s′)` at the infinite places and `ε′ = 1` at the finite places, and `f[X]` is the value
+`Matrix.CompleteSplitting.mixedValue` at `X`. -/
 theorem mixedValue_splitWeilRep_adelicUnipotent
     (z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
     (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
