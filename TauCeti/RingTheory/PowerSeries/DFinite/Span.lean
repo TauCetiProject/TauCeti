@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
+import TauCeti.RingTheory.Localization.Finiteness
 
 /-!
 # The rational function span of the derivatives
@@ -37,6 +38,7 @@ theorem isDFinite_iff_finiteDimensional_span {K : Type*} [Field K] {f : K⟦X⟧
     simpa using (RatFunc.coe_coe p).symm
   -- The underlying map of this linear map is the canonical Laurent series inclusion.
   let e := (IsScalarTower.toAlgHom K[X] K⟦X⟧ K⸨X⸩).toLinearMap
+  have he : Function.Injective e := IsFractionRing.injective K⟦X⟧ K⸨X⸩
   constructor
   · intro hf
     obtain ⟨s, hs⟩ := isDFinite_iff_exists_smul_iterate_mem_span.mp hf
@@ -46,19 +48,14 @@ theorem isDFinite_iff_finiteDimensional_span {K : Type*} [Field K] {f : K⟦X⟧
     refine Submodule.finiteDimensional_of_le (S₂ := V) (Submodule.span_le.mpr ?_)
     rintro _ ⟨i, rfl⟩
     obtain ⟨r, hr, hmem⟩ := hs i
-    have hr' := (map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr hr
-    apply (V.smul_mem_iff hr').mp
-    rw [IsScalarTower.algebraMap_smul]
-    have h := Submodule.apply_mem_span_image_of_mem_span e hmem
-    rw [map_smul] at h
-    exact Submodule.span_subset_span K[X] (RatFunc K) _ h
+    exact (LinearMap.apply_mem_span_image_iff_exists_smul_mem_span
+      (K := RatFunc K) he (nonZeroDivisors K[X])).mpr
+        ⟨r, mem_nonZeroDivisors_iff_ne_zero.mpr hr, hmem⟩
   · intro hfin
     refine isDFinite_iff_not_linearIndependent.mpr fun h ↦ ?_
-    have he : Function.Injective e := IsFractionRing.injective K⟦X⟧ K⸨X⸩
     have hK : LinearIndependent (RatFunc K) (fun i : ℕ ↦ ((d⁄dX)^[i] f : K⸨X⸩)) :=
       (LinearIndependent.iff_fractionRing K[X] (RatFunc K)).mp
         (h.map' e (LinearMap.ker_eq_bot.mpr he))
-    have : Finite ℕ := (linearIndependent_span hK).finite
-    exact not_finite ℕ
+    exact Module.Finite.not_linearIndependent_of_infinite _ (linearIndependent_span hK)
 
 end PowerSeries
