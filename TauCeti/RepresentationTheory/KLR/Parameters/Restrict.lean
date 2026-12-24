@@ -89,20 +89,6 @@ theorem restrict_map_of_map_eq {P' : Parameters A k'} (φ : k →+* k')
     (P.restrict f).map φ = P'.restrict f :=
   (P.restrict_map f φ).symm.trans (congrArg (fun Q => Q.restrict f) hP)
 
-section
-
-variable {I J k k' : Type*} [CommRing k] [CommRing k']
-  {A : SymmetrizableDatum I} {B : SymmetrizableDatum J}
-  {P : Parameters A k} {P' : Parameters A k'} {Q : Parameters B k} {Q' : Parameters B k'}
-
-/-- Equality of parameter polynomials along a colour map persists under coefficient change. -/
-theorem map_Q_comp_eq (g : k →+* k') (hP : P.map g = P') (hQ : Q.map g = Q')
-    (f : J → I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j) (i j : J) :
-    P'.Q (f i) (f j) = Q'.Q i j := by
-  rw [← hP, ← hQ, Q_map, Q_map, h]
-
-end
-
 /-- The quadratic relation polynomial is unchanged on retained colours. -/
 @[simp]
 theorem Q_restrict (f : J ↪ I) (i j : J) :

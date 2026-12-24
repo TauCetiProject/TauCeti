@@ -115,14 +115,22 @@ theorem algEquivOfEmbedding_symm_contentBaseChangeAlgEquiv
       baseChangeAlgEquiv hP ν
         (Algebra.TensorProduct.map (AlgHom.id k' k')
           (algEquivOfEmbedding f h hμ).symm.toAlgHom x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a z =>
-    apply Subtype.ext
-    simp only [val_algEquivOfEmbedding_symm_apply, val_contentBaseChangeAlgEquiv_tmul,
-      _root_.map_smul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
-      val_baseChangeAlgEquiv_tmul]
-    rw [restrictColors_map]
-  | add x y hx hy => simp [hx, hy]
+  let : Module k (ContentQuiverHeckeAlgebra P' ν) := Module.compHom _ (algebraMap k k')
+  let : IsScalarTower k k' (ContentQuiverHeckeAlgebra P' ν) := IsScalarTower.of_compHom k k' _
+  apply LinearMap.congr_fun (TensorProduct.AlgebraTensorModule.ext
+    (g := (algEquivOfEmbedding f (Parameters.map_Q_comp_eq (algebraMap k k') hP hQ f h)
+        hμ).symm.toLinearMap.comp
+      (contentBaseChangeAlgEquiv hQ μ).toLinearMap)
+    (h := (baseChangeAlgEquiv hP ν).toLinearMap.comp
+      (Algebra.TensorProduct.map (AlgHom.id k' k')
+        (algEquivOfEmbedding f h hμ).symm.toAlgHom).toLinearMap) ?_) x
+  intro a z
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
+    val_algEquivOfEmbedding_symm_apply, val_contentBaseChangeAlgEquiv_tmul,
+    _root_.map_smul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
+    val_baseChangeAlgEquiv_tmul]
+  rw [restrictColors_map]
 
 end Embedding
 
