@@ -10,8 +10,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 # Continuity of integrals over balls in the radius and the centre
 
-If the sphere `S_{r p₀}(c p₀)` is null and a family of integrands `g p` is dominated near `p₀` by
-an integrable function on `s`, then `p ↦ ∫_{B_{r p}(c p) ∩ s} g p` is continuous at `p₀` when `c`
+If the sphere `S_{r p₀}(c p₀)` is null and the integrands `g p` are a.e. strongly measurable on
+`s` near `p₀`, dominated near `p₀` by an integrable function on `s`, and continuous in `p` at `p₀`
+for almost every point of `s`, then `p ↦ ∫_{B_{r p}(c p) ∩ s} g p` is continuous at `p₀` when `c`
 and `r` are continuous at `p₀` (`TauCeti.continuousAt_setIntegral_ball_inter_of_dominated`): off
 the null sphere, the indicator of `B_{r p}(c p)` is locally constant. For a jointly continuous
 integrand on a proper space with a locally finite measure, compactness supplies the dominating
