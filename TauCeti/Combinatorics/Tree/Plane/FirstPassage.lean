@@ -40,6 +40,11 @@ word of a Bienaymé–Galton–Watson forest.
   never equals `-r`.
 * `TauCeti.hittingAfter_forestWalk_eq_length`: the length of the first-passage word is the hitting
   time of `-r`.
+* `TauCeti.natCast_le_hittingAfter_forestWalk_iff`: the walk has not hit `-r` before time `n`
+  exactly when it is above `-r` before time `n`.
+* `TauCeti.forall_lt_add_neg_lt_forestWalk_iff` and `TauCeti.hittingAfter_forestWalk_eq_add_iff`:
+  after a time `k` that the walk reaches above `-r`, staying above `-r` and first passage at `-r`
+  are read on the walk of the remaining sequence.
 * `TauCeti.measurable_firstPassageWord`: the first-passage word is measurable.
 * `TauCeti.firstPassageWord_eq_some_degrees`: a sequence that starts with the word of a forest of
   `r` trees has this word as its first-passage word at `-r`.
@@ -93,6 +98,51 @@ theorem hittingAfter_forestWalk_eq_natCast_iff_forestWalk {n : ℕ} :
   simp only [Nat.zero_le, true_and, Set.mem_singleton_iff, Set.mem_Ico]
   exact ⟨fun ⟨heq, hne⟩ ↦ ⟨fun j hj ↦ neg_lt_forestWalk fun i hi ↦ hne i (hi.trans_lt hj), heq⟩,
     fun ⟨hlt, heq⟩ ↦ ⟨heq, fun j hj ↦ (hlt j hj).ne'⟩⟩
+
+/-- The walk is above `-r` before time `n` exactly when it does not equal `-r` before time `n`. -/
+theorem natCast_le_hittingAfter_forestWalk_iff {n : ℕ} :
+    (n : WithTop ℕ) ≤ Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ↔
+      ∀ j < n, -(r : ℤ) < forestWalk x j := by
+  simp only [Function.le_hittingAfter_iff, Nat.zero_le, true_imp_iff, Set.mem_singleton_iff]
+  refine ⟨fun h j hj ↦ neg_lt_forestWalk fun i hi hir ↦ ?_, fun h i hir ↦ ?_⟩
+  · exact absurd (hi.trans_lt hj) (not_lt.2 (WithTop.coe_le_coe.1 (h i hir)))
+  · exact WithTop.coe_le_coe.2 (not_lt.1 fun hi ↦ (h i hi).ne' hir)
+
+/-- The walk after time `k` starts from its value at time `k`. -/
+private theorem forestWalk_add_of_eq {k : ℕ} {a : ℤ} (hs : forestWalk x k = a) (j : ℕ) :
+    forestWalk x (k + j) = a + forestWalk (fun i ↦ x (k + i)) j := by
+  simp only [← hs, forestWalk_eq_sum, Finset.sum_range_add]
+
+/-- **The walk after time `k`.** If the walk is above `-r` before time `k` and is at `s - r` at time
+`k`, it is above `-r` before time `k + m` exactly when the walk of the remaining sequence is above
+`-s` before time `m`. -/
+theorem forall_lt_add_neg_lt_forestWalk_iff {s k : ℕ} (hk : ∀ j < k, -(r : ℤ) < forestWalk x j)
+    (hs : forestWalk x k = s - r) (m : ℕ) :
+    (∀ j < k + m, -(r : ℤ) < forestWalk x j) ↔
+      ∀ j < m, -(s : ℤ) < forestWalk (fun i ↦ x (k + i)) j := by
+  have hadd := forestWalk_add_of_eq hs
+  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
+  · have := h (k + j) (by omega)
+    rw [hadd] at this
+    omega
+  · rcases lt_or_ge j k with hjk | hjk
+    · exact hk j hjk
+    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hjk
+      have := h i (by omega)
+      rw [hadd]
+      omega
+
+/-- **First passage after time `k`.** If the walk is above `-r` before time `k` and is at `s - r` at
+time `k`, it first equals `-r` at time `k + m` exactly when the walk of the remaining sequence first
+equals `-s` at time `m`. -/
+theorem hittingAfter_forestWalk_eq_add_iff {s k : ℕ} (hk : ∀ j < k, -(r : ℤ) < forestWalk x j)
+    (hs : forestWalk x k = s - r) (m : ℕ) :
+    Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = (k + m : ℕ) ↔
+      Function.hittingAfter (forestWalk fun i ↦ x (k + i)) {-(s : ℤ)} 0 = m := by
+  rw [hittingAfter_forestWalk_eq_natCast_iff_forestWalk,
+    hittingAfter_forestWalk_eq_natCast_iff_forestWalk,
+    forall_lt_add_neg_lt_forestWalk_iff hk hs, forestWalk_add_of_eq hs]
+  exact and_congr_right' (by omega)
 
 /-- The first-passage word at `-r` of an offspring sequence `x`: the word `[x 0, …, x (τ - 1)]`,
 where `τ` is the first time at which the walk `∑_{i < τ} (x i - 1)` equals `-r`, and `none` when

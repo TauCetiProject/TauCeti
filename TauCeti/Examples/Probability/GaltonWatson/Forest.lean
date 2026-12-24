@@ -107,15 +107,6 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
   rw [Nat.sub_self, h2] at h
   exact (ENNReal.mul_right_inj (by simp) (by simp)).1 h
 
-/-- A forest of `r` trees has at least `r` vertices. -/
-example (ν : Measure ℕ) [IsProbabilityMeasure ν] {r n : ℕ} (hn : n < r) :
-    bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
-  rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter]
-  refine (congrArg _ (Set.eq_empty_of_forall_notMem fun x hx ↦ ?_)).trans measure_empty
-  obtain ⟨w, hw, rfl⟩ := hittingAfter_forestWalk_eq_natCast_iff.1 hx
-  have := (firstPassageWord_eq_some_iff.1 hw).1.sum_add_eq_length
-  omega
-
 /-- Kemperman's formula fails for `r = 1` and `n = 0`, where `n - r` is truncated to `0`: the left
 side is `0` and the right side is `1`. -/
 example (ν : Measure ℕ) [IsProbabilityMeasure ν] :

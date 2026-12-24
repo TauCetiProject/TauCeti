@@ -47,6 +47,9 @@ vertices of a BGW forest.
 * `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_hittingAfter` and
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_hittingAfter`: the number of vertices has the law of
   the first-passage time.
+* `MeasureTheory.Measure.bgwForestLaw_setOf_le_sum_vertexCount` and
+  `MeasureTheory.Measure.bgwLaw_setOf_le_vertexCount`: there are at least `n` vertices with the
+  probability that the walk has not reached its end before time `n`.
 * `MeasureTheory.Measure.natCast_mul_bgwForestLaw_sum_vertexCount`: **Kemperman's formula**
   `n P(|F_r| = n) = r P(ξ_1 + ⋯ + ξ_n = n - r)` for a forest `F_r` of `r ≤ n` BGW trees.
 
@@ -187,6 +190,42 @@ theorem bgwForestLaw_sum_vertexCount_eq_hittingAfter (r n : ℕ) :
     obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 hw
     exact ⟨f, hf, f.length_degrees.symm⟩
 
+omit [IsProbabilityMeasure ν] in
+/-- A forest of `r` trees has at least `r` vertices, so it has `n < r` vertices with probability
+`0`. -/
+theorem bgwForestLaw_sum_vertexCount_eq_zero_of_lt {r n : ℕ} (hr : n < r) :
+    bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
+  refine (congrArg _ (Set.eq_empty_of_forall_notMem fun F hF ↦ ?_)).trans measure_empty
+  have hle : (r : ℕ∞) ≤ ∑ i, (F i).vertexCount := by
+    simpa using Finset.card_nsmul_le_sum Finset.univ (fun i ↦ (F i).vertexCount) 1
+      fun i _ ↦ (F i).one_le_vertexCount
+  rw [hF.out, Nat.cast_le] at hle
+  omega
+
+/-- `r` independent BGW trees have at least `n` vertices in total, possibly infinitely many, with
+the probability that the walk with steps `x i - 1` stays above `-r` before time `n`. -/
+theorem bgwForestLaw_setOf_le_sum_vertexCount (r n : ℕ) :
+    bgwForestLaw ν r {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount} =
+      infinitePi (fun _ : ℕ ↦ ν) {x | ∀ j < n, -(r : ℤ) < forestWalk x j} := by
+  convert bgwForestLaw_degrees_mem ν r {o | ∀ w, o = some w → n ≤ w.length} using 2
+  · ext F
+    have hsum : ∑ i, (F i).vertexCount = ((List.ofFn F).map vertexCount).sum := by
+      simp [List.map_ofFn, List.sum_ofFn]
+    have hle (a : ℕ∞) : (n : ℕ∞) ≤ a ↔ ∀ m : ℕ, a = m → n ≤ m := by
+      induction a using ENat.recTopCoe <;> simp
+    simp only [Set.mem_ofPred_eq, hle, hsum, List.sum_map_vertexCount_eq_natCast_iff]
+    simp
+  · ext x
+    rw [Set.mem_ofPred_eq, ← natCast_le_hittingAfter_forestWalk_iff]
+    refine ⟨fun hx w hw ↦ ?_, fun hx ↦ ?_⟩
+    · rw [hittingAfter_forestWalk_eq_length hw] at hx
+      exact WithTop.coe_le_coe.1 hx
+    · rcases h : firstPassageWord r x with _ | w
+      · rw [hittingAfter_forestWalk_eq_top_iff.2 h]
+        exact le_top
+      · rw [hittingAfter_forestWalk_eq_length h]
+        exact WithTop.coe_le_coe.2 (hx w h)
+
 /-- The number of vertices of the BGW tree has the law of the first time at which the walk with
 steps `x i - 1` equals `-1`. -/
 theorem bgwLaw_vertexCount_eq_hittingAfter (n : ℕ) :
@@ -194,6 +233,14 @@ theorem bgwLaw_vertexCount_eq_hittingAfter (n : ℕ) :
       infinitePi (fun _ : ℕ ↦ ν) {x | Function.hittingAfter (forestWalk x) {-1} 0 = n} := by
   rw [← bgwForestLaw_one_preimage]
   simpa using bgwForestLaw_sum_vertexCount_eq_hittingAfter ν 1 n
+
+/-- The BGW tree has at least `n` vertices, possibly infinitely many, with the probability that the
+walk with steps `x i - 1` is nonnegative before time `n`. -/
+theorem bgwLaw_setOf_le_vertexCount (n : ℕ) :
+    bgwLaw ν {T | (n : ℕ∞) ≤ T.vertexCount} =
+      infinitePi (fun _ : ℕ ↦ ν) {x | ∀ j < n, 0 ≤ forestWalk x j} := by
+  rw [← bgwForestLaw_one_preimage]
+  simpa [neg_lt_iff_pos_add, Int.lt_add_one_iff] using bgwForestLaw_setOf_le_sum_vertexCount ν 1 n
 
 /-- **Kemperman's formula for forests.** For `r ≤ n`, `n` times the probability that `r` independent
 BGW trees have `n` vertices in total is `r` times the probability that `n` independent offspring
