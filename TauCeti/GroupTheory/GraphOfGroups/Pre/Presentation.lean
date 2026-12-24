@@ -899,7 +899,7 @@ theorem vertexHom_α (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
 
 /-- In `PresentedGroup (P.rels T)`, the dart `e` conjugates the image of `ω_e c` to the image
 of `α_e c` for every element `c` of the edge group. -/
-theorem vertexHom_edge_conj (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
+theorem of_mul_vertexHom_ω_mul_of_inv (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E)
     (c : 𝔸.edgeGroup (Γ.toGeomEdge e)) :
     PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) *
         P.vertexHom T (Γ.tgt e) (𝔸.ω e c) *
@@ -1000,7 +1000,7 @@ private noncomputable def fromπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
           PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) = 1 := by
         simpa only [PresentedGroup.of_eq_mk_of, map_mul] using h
       exact mul_eq_one_iff_eq_inv.mp h')
-    (fun e c => P.vertexHom_edge_conj T e c)
+    (fun e c => P.of_mul_vertexHom_ω_mul_of_inv T e c)
 
 /-- `fromπ₁Tree` restricts to `vertexHom` on a vertex group. -/
 private theorem fromπ₁Tree_of (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
