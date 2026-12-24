@@ -39,11 +39,12 @@ precomposes with the inverse twist. For the unit object of the centre, `rotate` 
 * `CategoryTheory.Center.encircle_eq_coevaluation_comp`: the diagram of `encircle`;
 * `CategoryTheory.Center.encircle_tensor` and `CategoryTheory.Center.coencircle_tensor`:
   encircling by a tensor product;
-* `CategoryTheory.Center.encircle_whiskerRight`: encircling `f : X.1 ⟶ B` by `B` is precomposition
-  with the inverse twist;
+* `CategoryTheory.Center.encircle_whiskerRight` and `CategoryTheory.Center.coencircle_whiskerLeft`:
+  encircling `f : X.1 ⟶ B` by `B` is precomposition with the inverse twist, and in the other
+  direction with the twist;
 * `CategoryTheory.Center.rotateEquiv`: the rotation `(X.1 ⟶ A ⊗ Y) ≃ (X.1 ⟶ Y ⊗ A)`;
-* `CategoryTheory.Center.rotate_rotate`: rotating both factors is precomposition with the inverse
-  twist.
+* `CategoryTheory.Center.rotate_rotate` and `CategoryTheory.Center.rotateInv_rotateInv`: rotating
+  both factors is precomposition with the inverse twist, and in the other direction with the twist.
 
 ## References
 
@@ -198,23 +199,24 @@ theorem encircle_unit {N : C} (g : X.1 ⊗ 𝟙_ C ⟶ 𝟙_ C ⊗ N) :
   rw [encircle_def, leftPartialTrace_unit, HalfBraiding.β_tensorUnit_inv]
   simp only [Category.assoc, Iso.inv_hom_id_assoc]
 
-attribute [-instance] hasRightDualUnit in
+/-- The inverse half-braiding undoes the crossing of `coencircle` and leaves a closed loop. -/
+private theorem coencircle_β_inv (B : C) :
+    coencircle X (X.2.β B).inv = (ρ_ X.1).inv ≫ X.1 ◁ rightDim B ≫ (ρ_ X.1).hom := by
+  rw [coencircle_def, ← rightTrace_id, rightTrace_def, id_whiskerRight, Category.id_comp]
+  calc
+    _ = 𝟙 _ ⊗≫ X.1 ◁ η_ B Bᘁ ⊗≫ ((X.2.β B).hom ≫ (X.2.β B).inv) ▷ Bᘁ ⊗≫
+        X.1 ◁ @ExactPairing.evaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫ 𝟙 _ := by monoidal
+    _ = _ := by rw [Iso.hom_inv_id]; monoidal
+
 /-- Encircling by the unit object in the other direction changes only unitors. -/
 @[simp]
 theorem coencircle_unit {N : C} (g : 𝟙_ C ⊗ X.1 ⟶ N ⊗ 𝟙_ C) :
     coencircle X g = (λ_ X.1).inv ≫ g ≫ (ρ_ N).hom := by
-  let e := @ExactPairing.evaluation C _ _ (𝟙_ C)ᘁ (𝟙_ C) (pivotalExactPairing (𝟙_ C))
-  have hη : η_ (𝟙_ C) (𝟙_ C)ᘁ ≫ 𝟙_ C ◁ ((λ_ _).inv ≫ e) = (λ_ (𝟙_ C)).inv := by
-    have h := rightDim_unit (C := C)
-    rw [← rightTrace_id, rightTrace_def] at h
-    calc
-      _ = (η_ (𝟙_ C) (𝟙_ C)ᘁ ≫ 𝟙 (𝟙_ C) ▷ (𝟙_ C)ᘁ ≫ e) ≫ (λ_ (𝟙_ C)).inv := by monoidal
-      _ = _ := by rw [h, Category.id_comp]
-  have h := coencircle_comp_whiskerLeft_eq X ((λ_ (𝟙_ C)ᘁ).inv ≫ e) (λ_ _).hom
-    (𝟙 (𝟙_ C)) (by simp [e]) g
-  rw [MonoidalCategory.whiskerLeft_id, Category.comp_id, hη, HalfBraiding.β_tensorUnit_hom] at h
-  rw [h]
-  monoidal
+  have hg : g = (X.2.β (𝟙_ C)).inv ≫ ((λ_ X.1).inv ≫ g ≫ (ρ_ N).hom) ▷ 𝟙_ C := by
+    simp [HalfBraiding.β_tensorUnit_inv]
+  conv_lhs => rw [hg]
+  rw [coencircle_comp_whiskerRight, coencircle_β_inv, rightDim_unit,
+    MonoidalCategory.whiskerLeft_id, Category.id_comp, Iso.inv_hom_id, Category.id_comp]
 
 /-- **Encircling by a tensor product** is encircling by the first factor and then by the second. -/
 theorem encircle_tensor {A B M N : C} (g : X.1 ⊗ A ⟶ A ⊗ M) (h : M ⊗ B ⟶ B ⊗ N) :
@@ -333,6 +335,8 @@ private theorem rotate_injective (A Y : C) :
   intro f f' h
   have h₂ := congrArg (rotate X) h
   rw [rotate_rotate, rotate_rotate] at h₂
+  -- The functor `forget C` turns the twist into an isomorphism of `C`; its inverse is, by
+  -- definition, the field `f` of the inverse twist.
   exact (cancel_epi
     ((forget C).mapIso ((balancedOfBraidedPivotal (Center C)).twist.app X)).inv).1 h₂
 
@@ -340,6 +344,28 @@ private theorem rotate_injective (A Y : C) :
 @[simp]
 theorem rotateInv_rotate {A Y : C} (f : X.1 ⟶ A ⊗ Y) : rotateInv X (rotate X f) = f :=
   rotate_injective X A Y (rotate_rotateInv X _)
+
+/-- Rotating `A` and then `Y` in the other direction precomposes with the twist of `X`. -/
+theorem rotateInv_rotateInv {A Y : C} (f : X.1 ⟶ A ⊗ Y) :
+    rotateInv X (rotateInv X f) =
+      ((balancedOfBraidedPivotal (Center C)).twist.hom.app X).f ≫ f := by
+  apply rotate_injective
+  apply rotate_injective
+  rw [rotate_rotateInv, rotate_rotateInv, rotate_rotate, ← Category.assoc, ← comp_f,
+    Iso.inv_hom_id_app, id_f, Category.id_comp]
+
+/-- **Encircling `f : X.1 ⟶ B` by `B` itself in the other direction** precomposes `f` with the
+twist of `X`. -/
+theorem coencircle_whiskerLeft {B : C} (f : X.1 ⟶ B) :
+    coencircle X (B ◁ f) = ((balancedOfBraidedPivotal (Center C)).twist.hom.app X).f ≫ f := by
+  -- Apply `rotateInv` twice to `f`, with a unit factor inserted; the second time moves the unit.
+  have h : rotateInv X (f ≫ (λ_ B).inv) = coencircle X (B ◁ f) ≫ (ρ_ B).inv := by
+    rw [rotateInv_def, ← coencircle_comp_whiskerRight]
+    congr 1
+    monoidal
+  have h' := rotateInv_rotateInv X (f ≫ (λ_ B).inv)
+  rw [h, rotateInv_def, coencircle_unit, ← Category.assoc _ f, ← cancel_mono (λ_ B).hom] at h'
+  simpa using h'
 
 /-- The rotation as a bijection. -/
 noncomputable def rotateEquiv (A Y : C) : (X.1 ⟶ A ⊗ Y) ≃ (X.1 ⟶ Y ⊗ A) where

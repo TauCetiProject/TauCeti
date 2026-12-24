@@ -98,6 +98,7 @@ theorem trace_id_eq_finrank [Module.Free R M] :
 
 /-- The trace is invariant under conjugation by a linear equivalence. This extends Mathlib's
 `LinearMap.trace_conj'` to commutative semirings. -/
+@[simp]
 theorem trace_linearEquiv_conj {N : Type*} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N)
     (f : M →ₗ[R] M) : _root_.LinearMap.trace R N (e.conj f) = _root_.LinearMap.trace R M f := by
   classical
