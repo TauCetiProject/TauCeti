@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.RepresentationTheory.Stabilizer
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 
 /-!
@@ -27,11 +27,6 @@ which the corresponding split torus can be descended from a finite extension.
 
 * `Representation.isOpen_ker_of_finite`: open point stabilizers imply an open kernel on a finite
   module.
-* `Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`: every open
-  subgroup of a Galois group contains the fixing subgroup of a finite-dimensional normal
-  subextension.
-* `Field.absoluteGaloisGroup.finiteIndex_of_isOpen`: open subgroups of any subgroup of a Galois
-  group have finite index.
 * `TauCeti.galoisLatticeProperty_iff_isOpen_ker`: a finite free integral representation is a Galois
   lattice exactly when its kernel is open.
 * `TauCeti.GaloisLatticeCat.actionQuotient`: the finite quotient of the absolute Galois group
@@ -93,43 +88,6 @@ theorem isOpen_ker_of_finite (rho : Representation R G V)
   exact isOpen_iInter_of_finite fun i ↦ hopen (s i)
 
 end Representation
-
-namespace Field.absoluteGaloisGroup
-
-universe u v
-
-variable {K : Type u} {L : Type v} [Field K] [Field L] [Algebra K L] [Normal K L]
-
-/-- Every open subgroup of the Galois group of a normal extension contains the fixing subgroup of
-a finite-dimensional normal intermediate extension. -/
-theorem exists_finiteDimensional_normal_fixingSubgroup_le
-    (U : Subgroup Gal(L/K)) (hU : IsOpen (U : Set Gal(L/K))) :
-    ∃ E : IntermediateField K L,
-      FiniteDimensional K E ∧ Normal K E ∧ E.fixingSubgroup ≤ U := by
-  have hU_nhds := hU.mem_nhds U.one_mem
-  rw [_root_.krullTopology_mem_nhds_one_iff_of_normal K L] at hU_nhds
-  exact hU_nhds
-
-omit [Normal K L] in
-/-- Every open subgroup of the automorphism group of an extension has finite quotient. -/
-theorem finite_quotient_of_isOpen
-    (U : Subgroup Gal(L/K)) (hU : IsOpen (U : Set Gal(L/K))) :
-    Finite (Gal(L/K) ⧸ U) := by
-  obtain ⟨E, hEfinite, hEU⟩ :=
-    (_root_.krullTopology_mem_nhds_one_iff K L (U : Set Gal(L/K))).mp (hU.mem_nhds U.one_mem)
-  have : U.FiniteIndex := Subgroup.finiteIndex_of_le hEU
-  exact Subgroup.finite_quotient_of_finiteIndex (H := U)
-
-omit [Normal K L] in
-/-- In every subgroup `J` of the automorphism group of an extension, closed or not, the open
-subgroups have finite index. -/
-theorem finiteIndex_of_isOpen {J : Subgroup Gal(L/K)} (U : Subgroup J)
-    (hU : IsOpen (U : Set J)) : U.FiniteIndex := by
-  obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype _ _ _).1 (hU.mem_nhds U.one_mem)
-  obtain ⟨E, hE, hEV⟩ := (_root_.krullTopology_mem_nhds_one_iff K L V).1 hV
-  exact Subgroup.finiteIndex_of_le (H := E.fixingSubgroup.subgroupOf J) fun σ hσ ↦ hVU (hEV hσ)
-
-end Field.absoluteGaloisGroup
 
 namespace TauCeti.GaloisLatticeCat
 

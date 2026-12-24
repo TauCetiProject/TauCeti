@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Exact
 public import TauCeti.RepresentationTheory.IsPermutation
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Permutation
 
 /-!
