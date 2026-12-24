@@ -30,9 +30,9 @@ The resolvent results only require `[HasSummableGeomSeries A]` in place of compl
 The exponential bound follows from `exp (t a) = exp ((t / n) a) ^ n` and the fact that the
 difference quotients `(‖exp (τ a)‖ - 1) / τ` have the same limit `μ(a)` as `τ ↓ 0` as those of
 `‖1 + τ a‖` (`TauCeti.tendsto_norm_exp_smul_sub_one_div_logNorm`), since
-`exp (τ a) = 1 + τ a + O(τ ^ 2)`. For the resolvent bound, `1 - τ a` is a positive multiple of
-`1 - x` with `x` a multiple of `1 + σ a` of norm less than one, whose Neumann series gives the
-inverse (`TauCeti.isUnit_one_sub_smul_and_norm_inverse_le`); letting `σ ↓ 0` gives the bound in
+`exp (τ a) = 1 + τ a + O(τ ^ 2)`. For the resolvent bound, `1 - τ a` is a small perturbation of
+the scalar unit `(σ + τ) / σ`. The bound on the inverse of a perturbed unit gives the estimate
+(`TauCeti.isUnit_one_sub_smul_and_norm_inverse_le`). Letting `σ ↓ 0` gives the bound in
 terms of `μ(a)` (`TauCeti.isUnit_one_sub_smul_and_norm_inverse_le_of_logNorm_le`). Conversely
 `1 + τ a = (1 - τ ^ 2 a ^ 2) (1 - τ a)⁻¹` bounds the quotients defining `μ(a)`.
 
@@ -48,21 +48,6 @@ public section
 open Filter Set Topology NormedSpace
 
 namespace TauCeti
-
-/-- Scaling by a scalar scales the ring inverse by the inverse scalar. Both sides are `0` when the
-scalar is `0` or the element is not a unit. -/
-private theorem ring_inverse_smul {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A] (c : 𝕜) (y : A) :
-    Ring.inverse (c • y) = c⁻¹ • Ring.inverse y := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  -- `c • y` is `Units.mk0 c hc • y`, a unit exactly when `y` is.
-  have h : c • y = Units.mk0 c hc • y := by rw [Units.smul_def, Units.val_mk0]
-  by_cases hy : IsUnit y
-  · obtain ⟨u, rfl⟩ := hy
-    rw [h, ← Units.val_smul, Ring.inverse_unit, Ring.inverse_unit]
-    simp [Units.smul_def]
-  · rw [Ring.inverse_non_unit _ hy, Ring.inverse_non_unit _ (by rwa [h, isUnit_smul_iff]),
-      smul_zero]
 
 variable {𝕜 A : Type*} [RCLike 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A] [NormOneClass A]
 
@@ -143,57 +128,52 @@ end Exponential
 
 variable [HasSummableGeomSeries A]
 
-/-- **Resolvent bound from one difference quotient.** If `τ > 0`, `σ > 0` and
+/-- **Resolvent bound from one difference quotient.** If `τ ≥ 0`, `σ > 0` and
 `τ q < 1` for the difference quotient `q = (‖1 + σ a‖ - 1) / σ`, then `1 - τ a` is a unit and
 `‖(1 - τ a)⁻¹‖ ≤ 1 / (1 - τ q)`. -/
-theorem isUnit_one_sub_smul_and_norm_inverse_le (a : A) {τ σ : ℝ} (hτ : 0 < τ) (hσ : 0 < σ)
+theorem isUnit_one_sub_smul_and_norm_inverse_le (a : A) {τ σ : ℝ} (hτ : 0 ≤ τ) (hσ : 0 < σ)
     (h : τ * ((‖1 + (σ : 𝕜) • a‖ - 1) / σ) < 1) :
     IsUnit (1 - (τ : 𝕜) • a) ∧
       ‖Ring.inverse (1 - (τ : 𝕜) • a)‖ ≤ 1 / (1 - τ * ((‖1 + (σ : 𝕜) • a‖ - 1) / σ)) := by
   set n := ‖1 + (σ : 𝕜) • a‖
-  set x : A := ((τ / (σ + τ) : ℝ) : 𝕜) • (1 + (σ : 𝕜) • a)
-  have hst : 0 < σ + τ := by linarith
+  have hst : 0 < σ + τ := add_pos_of_pos_of_nonneg hσ hτ
   have hlt : τ * n < σ + τ := by
     rw [mul_div_assoc', div_lt_one hσ] at h
     linarith
-  have hx : ‖x‖ = τ / (σ + τ) * n := by
-    rw [norm_smul, RCLike.norm_ofReal, abs_of_pos (div_pos hτ hst)]
-  have hx1 : ‖x‖ < 1 := by
-    rw [hx, div_mul_eq_mul_div, div_lt_one hst]
-    exact hlt
-  -- `1 - τ a = λ (1 - x)` with `λ = (σ + τ) / σ`
-  have hid : 1 - (τ : 𝕜) • a = (((σ + τ) / σ : ℝ) : 𝕜) • (1 - x) := by
-    unfold x
+  -- Perturb the scalar unit (σ + τ) / σ by a multiple of 1 + σ a.
+  have hc : (((σ + τ) / σ : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (div_pos hst hσ).ne'
+  let u := Units.map (algebraMap 𝕜 A).toMonoidHom (Units.mk0 _ hc)
+  let t := -(((τ / σ : ℝ) : 𝕜) • (1 + (σ : 𝕜) • a))
+  have hid : 1 - (τ : 𝕜) • a = (u : A) + t := by
+    unfold u t
+    rw [Units.coe_map, RingHom.coe_toMonoidHom, Units.val_mk0, Algebra.algebraMap_eq_smul_one]
     match_scalars <;> norm_cast <;> field_simp
     ring
-  -- `1 - x` is a unit by the Neumann series; scaling it by `λ` scales its inverse by `λ⁻¹`.
-  have hu : IsUnit (1 - x) := (Units.oneSub x hx1).isUnit
-  have hc : (((σ + τ) / σ : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (div_pos hst hσ).ne'
+  have hu : ‖(↑u⁻¹ : A)‖ = σ / (σ + τ) := by
+    simp only [u, Units.coe_map_inv, RingHom.coe_toMonoidHom, Units.val_inv_eq_inv_val,
+      Units.val_mk0, norm_algebraMap', norm_inv, Real.norm_eq_abs,
+      abs_of_pos (div_pos hst hσ), inv_div]
+  have ht : ‖(↑u⁻¹ : A)‖ * ‖t‖ = τ * n / (σ + τ) := by
+    rw [hu, norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (div_nonneg hτ hσ.le)]
+    change σ / (σ + τ) * (τ / σ * n) = _
+    field_simp
+  have hsmall : ‖(↑u⁻¹ : A)‖ * ‖t‖ < 1 := by rwa [ht, div_lt_one hst]
   rw [hid]
-  -- the action of the unit `Units.mk0 λ hc` is that of `λ` (`Units.smul_def`)
-  refine ⟨hu.smul (Units.mk0 _ hc), ?_⟩
-  have hinv : ‖Ring.inverse (1 - x)‖ ≤ (1 - ‖x‖)⁻¹ := by
-    have := NormedRing.norm_inverse_one_sub_le hx1
-    rwa [norm_one, sub_self, zero_add] at this
-  calc ‖Ring.inverse ((((σ + τ) / σ : ℝ) : 𝕜) • (1 - x))‖
-        = σ / (σ + τ) * ‖Ring.inverse (1 - x)‖ := by
-        rw [ring_inverse_smul, norm_smul, norm_inv, RCLike.norm_ofReal,
-          abs_of_pos (div_pos hst hσ), inv_div]
-    _ ≤ σ / (σ + τ) * (1 - ‖x‖)⁻¹ := by gcongr
-    _ = 1 / (1 - τ * ((n - 1) / σ)) := by
-      have h1 : 1 - τ / (σ + τ) * n = (σ + τ - τ * n) / (σ + τ) := by field_simp
-      have h2 : 1 - τ * ((n - 1) / σ) = (σ + τ - τ * n) / σ := by
-        field_simp
-        ring
-      rw [hx, h1, h2]
-      field_simp
+  refine ⟨NormedRing.isUnit_add_of_norm_inv_mul_lt_one u ((norm_mul_le _ _).trans_lt hsmall),
+    (NormedRing.norm_inverse_add_le u hsmall).trans_eq ?_⟩
+  -- Express the perturbation bound in terms of the difference quotient.
+  rw [ht, hu]
+  have hden : 0 < 1 - τ * n / (σ + τ) := sub_pos.mpr ((div_lt_one hst).mpr hlt)
+  rw [div_eq_div_iff hden.ne' (sub_pos.mpr h).ne']
+  field_simp
+  ring
 
-/-- **Resolvent bound from the logarithmic norm.** If `μ(a) ≤ w`, `τ > 0` and `τ w < 1`, then
+/-- **Resolvent bound from the logarithmic norm.** If `μ(a) ≤ w`, `τ ≥ 0` and `τ w < 1`, then
 `1 - τ a` is a unit and `‖(1 - τ a)⁻¹‖ ≤ 1 / (1 - τ w)`. -/
 theorem isUnit_one_sub_smul_and_norm_inverse_le_of_logNorm_le (a : A) {w τ : ℝ}
-    (h : logNorm 𝕜 a ≤ w) (hτ : 0 < τ) (hτw : τ * w < 1) :
+    (h : logNorm 𝕜 a ≤ w) (hτ : 0 ≤ τ) (hτw : τ * w < 1) :
     IsUnit (1 - (τ : 𝕜) • a) ∧ ‖Ring.inverse (1 - (τ : 𝕜) • a)‖ ≤ 1 / (1 - τ * w) := by
-  have hμ : τ * logNorm 𝕜 a < 1 := (mul_le_mul_of_nonneg_left h hτ.le).trans_lt hτw
+  have hμ : τ * logNorm 𝕜 a < 1 := (mul_le_mul_of_nonneg_left h hτ).trans_lt hτw
   -- for small `σ > 0`, the quotient `q(σ) = (‖1 + σ a‖ - 1) / σ` has `τ q(σ) < 1`
   have hev : ∀ᶠ σ : ℝ in 𝓝[>] 0, τ * ((‖1 + (σ : 𝕜) • a‖ - 1) / σ) < 1 :=
     ((tendsto_logNorm a).const_mul τ).eventually (gt_mem_nhds hμ)
@@ -216,7 +196,7 @@ the element `1 - τ a` is a unit with
 theorem logNorm_le_iff_norm_resolvent_le (a : A) (w : ℝ) :
     logNorm 𝕜 a ≤ w ↔ ∀ τ : ℝ, 0 < τ → τ * w < 1 →
       IsUnit (1 - (τ : 𝕜) • a) ∧ ‖Ring.inverse (1 - (τ : 𝕜) • a)‖ ≤ 1 / (1 - τ * w) := by
-  refine ⟨fun h τ hτ hτw => isUnit_one_sub_smul_and_norm_inverse_le_of_logNorm_le a h hτ hτw,
+  refine ⟨fun h τ hτ hτw => isUnit_one_sub_smul_and_norm_inverse_le_of_logNorm_le a h hτ.le hτw,
     fun h => ?_⟩
   -- the bound `(w + τ ‖a‖ ^ 2) / (1 - τ w)` on the quotient at `τ` tends to `w` as `τ ↓ 0`
   have hg : Tendsto (fun τ : ℝ => (w + τ * ‖a‖ ^ 2) / (1 - τ * w)) (𝓝[>] 0) (𝓝 w) := by
