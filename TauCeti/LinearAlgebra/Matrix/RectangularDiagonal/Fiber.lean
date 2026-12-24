@@ -17,7 +17,7 @@ integer parameters on the free coordinates of `D`: the columns `j` with
 entry `0`. A parameter vector `p` is extended by `0` to all columns and mapped by `V`.
 
 The parameterizations specialize `Matrix.GLFactorization.kerEquiv` and
-`Matrix.GLFactorization.fibreEquiv`.
+`Matrix.GLFactorization.fiberEquiv`.
 
 ## Main definitions
 
@@ -60,8 +60,8 @@ theorem integerKernelEquiv_symm_apply (hv : r.Valid M) (x : LinearMap.ker M.mulV
     (j : {j : Fin n // r.Dᵀ.rectDiag j = 0}) :
     (r.integerKernelEquiv hv).symm x j = (r.Vi *ᵥ x.val) j := by
   unfold integerKernelEquiv
-  rw [LinearEquiv.symm_symm, GLFactorization.kerEquiv_apply]
-  rfl
+  rw [LinearEquiv.symm_symm, GLFactorization.kerEquiv_apply,
+    coe_inv_toGLFactorization_V]
 
 /-- For a certificate valid for `M` and a target `t` passing its row checks, the integer vectors
 `p` on the free coordinates of `D` correspond to the integer solutions of `M *ᵥ x = t`: `p` maps to
@@ -69,7 +69,7 @@ the kernel vector given by `p` plus `r.integerSolutionVector t`. -/
 def integerSolutionEquiv (hv : r.Valid M) {t : Fin m → ℤ} (ht : r.Compatible t) :
     ({j : Fin n // r.Dᵀ.rectDiag j = 0} → ℤ) ≃ {x : Fin n → ℤ // M *ᵥ x = t} :=
   by
-    exact (r.toGLFactorization M hv).fibreEquiv (by simpa [toGLFactorization] using hv.isRectDiag)
+    exact (r.toGLFactorization M hv).fiberEquiv (by simpa [toGLFactorization] using hv.isRectDiag)
       (r.integerSolutionVector t) (mulVec_integerSolutionVector hv ht)
 
 /-- The solution given by the free parameters `p` is the kernel vector given by `p` plus
@@ -80,7 +80,7 @@ theorem coe_integerSolutionEquiv_apply (hv : r.Valid M) {t : Fin m → ℤ} (ht 
     (r.integerSolutionEquiv hv ht p : Fin n → ℤ) =
       (r.integerKernelEquiv hv p : Fin n → ℤ) + r.integerSolutionVector t := by
   unfold integerSolutionEquiv
-  rw [GLFactorization.coe_fibreEquiv_apply, coe_integerKernelEquiv_apply,
+  rw [GLFactorization.coe_fiberEquiv_apply, coe_integerKernelEquiv_apply,
     GLFactorization.coe_kerEquiv_symm_apply]
 
 /-- The free parameters of a solution `x` are the entries of `Vi *ᵥ (x - integerSolutionVector t)`
@@ -90,7 +90,7 @@ theorem integerSolutionEquiv_symm_apply (hv : r.Valid M) {t : Fin m → ℤ} (ht
     (x : {x : Fin n → ℤ // M *ᵥ x = t}) (j : {j : Fin n // r.Dᵀ.rectDiag j = 0}) :
     (r.integerSolutionEquiv hv ht).symm x j = (r.Vi *ᵥ (x.val - r.integerSolutionVector t)) j := by
   unfold integerSolutionEquiv
-  rw [GLFactorization.fibreEquiv_symm_apply, GLFactorization.kerEquiv_apply]
-  rfl
+  rw [GLFactorization.fiberEquiv_symm_apply, GLFactorization.kerEquiv_apply,
+    coe_inv_toGLFactorization_V]
 
 end TauCeti.RawIntegerCertificate

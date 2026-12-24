@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Basic
 /-!
 # Checked integer certificates for rectangular diagonal factorizations
 
-An external computation, such as a Smith or Hermite normal form routine, can supply for an
+An external computation, such as a Smith normal form routine, can supply for an
 integer matrix `M : Matrix (Fin m) (Fin n) ℤ` square integer matrices `U`, `Ui`, `V`, `Vi` and a
 rectangular integer matrix `D`. This file states, as a decidable proposition, that such data
 certify a rectangular diagonal factorization `D = U * M * V` with `Ui = U⁻¹` and `Vi = V⁻¹`.
@@ -126,6 +126,12 @@ theorem coe_toGLFactorization_U (hv : r.Valid M) :
 theorem coe_toGLFactorization_V (hv : r.Valid M) :
     ((r.toGLFactorization M hv).V : Matrix (Fin n) (Fin n) ℤ) = r.V := by
   rfl
+
+/-- The inverse column transformation of `r.toGLFactorization M hv` is `r.Vi`. -/
+@[simp]
+theorem coe_inv_toGLFactorization_V (hv : r.Valid M) :
+    ((↑(r.toGLFactorization M hv).V⁻¹ : Matrix (Fin n) (Fin n) ℤ)) = r.Vi := by
+  rw [Matrix.coe_units_inv, coe_toGLFactorization_V, hv.inv_V]
 
 /-- The target `t` passes the row checks of `r`: every entry `(U *ᵥ t) i` is divisible by the
 diagonal entry of row `i` of `D`. On a row without a diagonal column this says `(U *ᵥ t) i = 0`. -/
