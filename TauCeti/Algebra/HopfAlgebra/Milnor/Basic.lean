@@ -66,6 +66,8 @@ comultiplication depends on it; as a commutative `R`-algebra the type is the pol
 ## Main results
 
 * `TauCeti.MilnorHopfAlgebra.comul_xi`: `Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`.
+* `TauCeti.MilnorHopfAlgebra.comul_xi_pow`:
+  `Δ (ξₙ ^ p ^ k) = ∑_{i + j = n} ξᵢ ^ p ^ (j + k) ⊗ ξⱼ ^ p ^ k`.
 * `TauCeti.MilnorHopfAlgebra.counit_xi_succ`: the counit vanishes on `ξ (n + 1)`.
 * `TauCeti.MilnorHopfAlgebra.comul_xi_one`: `ξ₁` is primitive.
 * `TauCeti.MilnorHopfAlgebra.sum_xi_pow_mul_antipode_xi`,
@@ -159,6 +161,14 @@ theorem mvPolynomialEquiv_X (n : ℕ) :
 theorem mvPolynomialEquiv_symm_xi_succ (n : ℕ) :
     (mvPolynomialEquiv R p).symm (xi (n + 1)) = MvPolynomial.X n := by
   rw [← mvPolynomialEquiv_X, AlgEquiv.symm_apply_apply]
+
+/-- The isomorphism `mvPolynomialEquiv` sends the monomial with exponents `c` and coefficient `a` to
+`a` times the product of the powers `ξ (s + 1) ^ c s`. -/
+theorem mvPolynomialEquiv_monomial (c : ℕ →₀ ℕ) (a : R) :
+    mvPolynomialEquiv R p (MvPolynomial.monomial c a) =
+      a • c.prod fun s k ↦ (xi (s + 1) : MilnorHopfAlgebra R p) ^ k := by
+  rw [MvPolynomial.monomial_eq, ← MvPolynomial.smul_eq_C_mul, map_smul, map_finsuppProd]
+  simp
 
 /-- Two algebra homomorphisms out of the Milnor Hopf algebra agree once they agree on every
 generator `ξ (n + 1)`. -/
@@ -291,6 +301,15 @@ theorem comul_xi (n : ℕ) :
       ∑ q ∈ antidiagonal n, (xi q.1 ^ p ^ q.2 : MilnorHopfAlgebra R p) ⊗ₜ[R]
         (xi q.2 : MilnorHopfAlgebra R p) := by
   rw [← comulAlgHom_toLinearMap, AlgHom.toLinearMap_apply, comulAlgHom_xi]
+
+/-- Milnor's coproduct on the `p`-power powers of the generators:
+`Δ (ξₙ ^ p ^ k) = ∑_{i + j = n} ξᵢ ^ p ^ (j + k) ⊗ ξⱼ ^ p ^ k`. -/
+theorem comul_xi_pow (n k : ℕ) :
+    Coalgebra.comul (R := R) (xi n ^ p ^ k : MilnorHopfAlgebra R p) =
+      ∑ q ∈ antidiagonal n, (xi q.1 ^ p ^ (q.2 + k) : MilnorHopfAlgebra R p) ⊗ₜ[R]
+        (xi q.2 ^ p ^ k : MilnorHopfAlgebra R p) := by
+  rw [Bialgebra.comul_pow, comul_xi, sum_pow_expChar_pow_of_ringHom (algebraMap R _)]
+  simp only [Algebra.TensorProduct.tmul_pow, ← pow_mul, ← pow_add]
 
 /-- The counit vanishes on the generators `ξ (n + 1)`. -/
 @[simp]
