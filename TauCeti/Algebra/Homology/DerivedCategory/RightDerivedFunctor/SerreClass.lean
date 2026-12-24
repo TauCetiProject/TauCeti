@@ -153,8 +153,9 @@ every `V_ν` into a Serre class `Q`, then every `RⁿF` sends `φ` to an isomorp
 
 In the proof of the strong linkage principle, `F` is the induction from a minimal parabolic to the
 group, `φ` is the map between the two rank-one cohomology modules of the weights `s · μ` and `μ`,
-the `V_ν` are the modules induced from the Borel for the weights `ν` strictly between `s · μ` and
-`μ`, and `L_ν` is the simple submodule of `V_ν`. -/
+and `ν` runs over the weights that are dominant for the parabolic, strongly linked to `μ` by
+reflections in its simple root, and different from `μ`. For these `ν`, `V_ν` is the module induced
+from the Borel and `L_ν` is its simple submodule. -/
 theorem isoModSerre_rightDerived_map_of_hasFiniteFlag {N : Type*} {L V : N → C}
     (f : ∀ ν, L ν ⟶ V ν) [∀ ν, Mono (f ν)]
     (hf : ∀ ν, (TauCeti.ExactStructure.abelian C).hasFiniteFlag
