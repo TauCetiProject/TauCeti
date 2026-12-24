@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Geometry.Manifold.Diffeomorph.RealLine
 
 /-!
@@ -29,21 +29,23 @@ This file removes the two defects. There is a diffeomorphism `C` of the plane, t
 left of, below and above `R`, such that `Φ ∘ C` is the identity outside `R`
 (`TauCeti.exists_diffeomorph_family_comp_eq_self_of_notMem`). To the right of `R` it has to be the
 inverse of `(x, y) ↦ (x + τ y, σ y)`, and it depends on `σ` and `τ` only
-(`TauCeti.exists_diffeomorph_family_correct_holonomy_advance`). Everything is done for families: if
-`σ` and `τ` are jointly `C^n` in the point and a parameter in a Banach space, so are `C` and its
-inverse. Where the holonomy is already trivial, `C` preserves the heights, and where `Φ` is already
-the identity outside `R`, `C` is the identity. So the correction of a family leaves its good
-members unchanged.
+(`TauCeti.exists_diffeomorph_family_eq_self_and_leftInverse_of_le`). Everything is done for
+families: if `σ` and `τ` are jointly `C^n` in the point and a parameter in a Banach space, so are
+`C` and its inverse. Where the holonomy is already trivial, `C` preserves the heights, and where `Φ`
+is already the identity outside `R`, `C` is the identity. So the correction of a family leaves its
+good members unchanged.
 
-The correction `C` is made of two maps, each moving one coordinate.
+The correction is `C (x, y) = (S_{y'} x, y')`, where `y' = H_x⁻¹ y`, built from two families of
+diffeomorphisms of the line, each moving one coordinate.
 
-* **Holonomy.** With a cutoff `λ` rising from `0` at `a` to `1` at `b`, the map
-  `(x, y) ↦ (x, (1 - λ x) y + λ x σ y)` interpolates from the identity to `σ` on the heights. It is
-  increasing on every vertical line, because `σ` is, so it is a diffeomorphism.
-* **Advance.** On the horizontal line at height `y` the correction is a diffeomorphism of the line
-  which is the identity to the left of `a` and the translation by `-τ y` to the right of `b`
-  (`TauCeti.exists_diffeomorph_family_eq_self_eq_sub`). It exists because `τ y < b - a`, and this
-  holds for every `Φ` as above, which fixes the points `(a, y)`.
+* **Holonomy.** With a cutoff `λ` rising from `0` at `a` to `1` at `b`, the maps
+  `H_x : y ↦ (1 - λ x) y + λ x σ y` interpolate from the identity to `σ`. Each is increasing,
+  because `σ` is, so it is a diffeomorphism. The correction applies the inverses `H_x⁻¹` to the
+  heights, so on the heights it interpolates from the identity to `σ⁻¹`.
+* **Advance.** On the horizontal line at height `y'` the correction applies `S_{y'}`, a
+  diffeomorphism of the line which is the identity to the left of `a` and the translation by
+  `-τ y'` to the right of `b` (`TauCeti.exists_diffeomorph_family_eq_self_eq_sub`). It exists
+  because `τ y' < b - a`, and this holds for every `Φ` as above, which fixes the points `(a, y')`.
 
 In Smale's proof that the diffeomorphisms of the square which are the identity near the boundary
 form a contractible space, a diffeomorphism is recovered from the image `v` of the horizontal unit
@@ -51,9 +53,9 @@ field. Integrating `v` gives a map `Φ`, and the correction makes it supported i
 
 ## Main results
 
-* `TauCeti.exists_diffeomorph_family_correct_holonomy_advance`: a smooth family of diffeomorphisms
-  of the plane, the identity to the left of, below and above the rectangle, and the inverse of
-  `(x, y) ↦ (x + τ y, σ y)` to the right of it.
+* `TauCeti.exists_diffeomorph_family_eq_self_and_leftInverse_of_le`: a smooth family of
+  diffeomorphisms of the plane, the identity to the left of, below and above the rectangle, and the
+  inverse of `(x, y) ↦ (x + τ y, σ y)` to the right of it.
 * `TauCeti.exists_diffeomorph_family_comp_eq_self_of_notMem`: composing with these diffeomorphisms
   makes a family of maps `Φ` as above the identity outside the rectangle.
 
@@ -72,22 +74,6 @@ namespace TauCeti
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞} {a b c d : ℝ}
   {σ τ : P × ℝ → ℝ}
-
-/-- A function of a real variable which is the identity outside `(c, d)` and whose derivative
-vanishes nowhere has positive derivative. -/
-private theorem deriv_pos_of_eq_self {f : ℝ → ℝ} (hne : ∀ y, deriv f y ≠ 0)
-    (hself : ∀ y ∉ Ioo c d, f y = y) (y : ℝ) : 0 < deriv f y := by
-  refine (hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne convex_univ
-    (fun u _ ↦ (differentiableAt_of_deriv_ne_zero (hne u)).hasDerivAt.hasDerivWithinAt)
-    fun u _ ↦ hne u).resolve_left (fun h ↦ ?_) y
-    (mem_univ y)
-  have h1 : deriv f (c - 1) = 1 := by
-    have heq : f =ᶠ[nhds (c - 1)] id := by
-      filter_upwards [Iio_mem_nhds (sub_one_lt c)] with u hu
-      exact hself u fun hu' ↦ lt_asymm hu hu'.1
-    rw [heq.deriv_eq, deriv_id]
-  have := h (c - 1) (mem_univ _)
-  linarith
 
 /-- **Interpolating the holonomy.** Let `σ` be a family of `C^n` functions which are the identity
 outside `(c, d)` and have nowhere vanishing derivatives. The maps
@@ -127,7 +113,14 @@ private theorem exists_diffeomorph_family_interpolate [CompleteSpace P] (hn : n 
     -- The slope is a convex combination of `1` and the slope of `σ`.
     have h0 := Real.smoothTransition.nonneg ((q.2 - a) / (b - a))
     have h1 := Real.smoothTransition.le_one ((q.2 - a) / (b - a))
-    have hpos := deriv_pos_of_eq_self (hσ' q.1) (hσself q.1) y
+    -- The slope of `σ` is `1` left of `c`, so it is positive everywhere.
+    have hpos : 0 < deriv (fun y ↦ σ (q.1, y)) y := by
+      refine deriv_pos_of_deriv_ne_zero (hσ' q.1) (x₀ := c - 1) ?_ y
+      have heq : (fun y ↦ σ (q.1, y)) =ᶠ[nhds (c - 1)] id := by
+        filter_upwards [Iio_mem_nhds (sub_one_lt c)] with u hu
+        exact hσself q.1 u fun hu' ↦ lt_asymm hu hu'.1
+      rw [heq.deriv_eq, deriv_id]
+      exact one_pos
     refine ne_of_gt ?_
     rcases h1.eq_or_lt with h1 | h1
     · rw [h1]
@@ -147,7 +140,7 @@ diffeomorphisms `C p` of the plane, jointly `C^n` with jointly `C^n` inverses, s
 * to the right of the rectangle, `C p` is inverse to `(x, y) ↦ (x + τ (p, y), σ (p, y))`;
 * `C p` preserves the heights if `σ (p, ·)` is the identity, and is the identity if moreover
   `τ (p, ·)` vanishes. -/
-theorem exists_diffeomorph_family_correct_holonomy_advance [CompleteSpace P] (hn : n ≠ 0)
+theorem exists_diffeomorph_family_eq_self_and_leftInverse_of_le [CompleteSpace P] (hn : n ≠ 0)
     (hab : a < b) (hσ : ContDiff ℝ n σ) (hτ : ContDiff ℝ n τ)
     (hσ' : ∀ p y, deriv (fun y ↦ σ (p, y)) y ≠ 0) (hσself : ∀ p, ∀ y ∉ Ioo c d, σ (p, y) = y)
     (hτzero : ∀ p, ∀ y ∉ Ioo c d, τ (p, y) = 0) (hτlt : ∀ p y, τ (p, y) < b - a) :
@@ -179,15 +172,19 @@ theorem exists_diffeomorph_family_correct_holonomy_advance [CompleteSpace P] (hn
         (f := fun q : P × (ℝ × ℝ) ↦ ((q.1, q.2.2), q.2.1)) (by fun_prop)
     exact h.prodMk
       (hHf.comp ((contDiff_fst.prodMk h).prodMk (contDiff_snd.comp contDiff_snd)))
-  refine ⟨fun p ↦
+  let C : P → (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ) := fun p ↦
     { toFun := fun z ↦ (S (p, (H (p, z.1)).symm z.2) z.1, (H (p, z.1)).symm z.2)
       invFun := fun z ↦ ((S (p, z.2)).symm z.1, H (p, (S (p, z.2)).symm z.1) z.2)
       left_inv := fun z ↦ by simp
       right_inv := fun z ↦ by simp
       contMDiff_toFun := (hf.comp (contDiff_const.prodMk contDiff_id)).contMDiff
-      contMDiff_invFun := (hi.comp (contDiff_const.prodMk contDiff_id)).contMDiff },
-    hf, hi, ?_, ?_, ?_, ?_⟩
-  · rintro p ⟨x, y⟩ (hx | hy)
+      contMDiff_invFun := (hi.comp (contDiff_const.prodMk contDiff_id)).contMDiff }
+  have hC (p : P) (z : ℝ × ℝ) :
+      C p z = (S (p, (H (p, z.1)).symm z.2) z.1, (H (p, z.1)).symm z.2) := rfl
+  have hCs (p : P) (z : ℝ × ℝ) :
+      (C p).symm z = ((S (p, z.2)).symm z.1, H (p, (S (p, z.2)).symm z.1) z.2) := rfl
+  refine ⟨C, by simpa only [hC] using hf, by simpa only [hCs] using hi, ?_, ?_, ?_, ?_⟩
+  · rintro p ⟨x, y⟩ (hx | hy) <;> rw [hC]
     · have hy : (H (p, x)).symm y = y := hHsymm <| by
         rw [hH, Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
           (sub_nonpos.mpr hx) (sub_pos.mpr hab).le), zero_mul, add_zero]
@@ -195,13 +192,14 @@ theorem exists_diffeomorph_family_correct_holonomy_advance [CompleteSpace P] (hn
     · have hy' : (H (p, x)).symm y = y := hHσ (hσself p y hy)
       exact Prod.ext (hS0 (p, (H (p, x)).symm y) (by rw [hy', hτzero p y hy]) x) hy'
   · rintro p ⟨x, y⟩ hx
+    rw [hC]
     refine Prod.ext ?_ ?_
     · exact (congrArg (· + _) (hSb _ x hx)).trans (sub_add_cancel _ _)
     · have h := (H (p, x)).apply_symm_apply y
       rwa [hH, Real.smoothTransition.one_of_one_le ((one_le_div (sub_pos.mpr hab)).mpr
         (sub_le_sub_right hx a)), one_mul, add_sub_cancel] at h
-  · exact fun p h z ↦ hHσ (h z.2)
-  · exact fun p h h' z ↦ Prod.ext (hS0 _ (h' _) z.1) (hHσ (h z.2))
+  · exact fun p h z ↦ by rw [hC]; exact hHσ (h z.2)
+  · exact fun p h h' z ↦ by rw [hC]; exact Prod.ext (hS0 _ (h' _) z.1) (hHσ (h z.2))
 
 /-- **Making a family of maps the identity outside a rectangle.** Let `a < b`, and let `Φ p` be maps
 of the plane, with `p` in a Banach space, which are the identity to the left of, below and above the
@@ -241,7 +239,7 @@ theorem exists_diffeomorph_family_comp_eq_self_of_notMem [CompleteSpace P] (hn :
     have : a = a + τ (p, y) := h.1
     linarith
   obtain ⟨C, hC, hCs, hCself, hCright, hCheight, hCid⟩ :=
-    exists_diffeomorph_family_correct_holonomy_advance hn hab hσ hτ hσ'
+    exists_diffeomorph_family_eq_self_and_leftInverse_of_le hn hab hσ hτ hσ'
       (fun p y hy ↦ (hout p y hy).1) (fun p y hy ↦ (hout p y hy).2) hlt
   refine ⟨C, hC, hCs, fun p z hz ↦ ?_, hCself, hCheight, fun p h ↦ ?_⟩
   · by_cases hz' : z.1 ≤ a ∨ z.2 ∉ Ioo c d

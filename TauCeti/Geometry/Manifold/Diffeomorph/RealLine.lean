@@ -151,9 +151,11 @@ theorem exists_diffeomorph_family_eq_self_eq_sub {n : ℕ∞} (hn : n ≠ 0) {a 
   obtain ⟨L, hL, hLf, hLs⟩ := exists_diffeomorph_family_stretch hn a (hrs.sub hms) hms hmr hm0
   have hKsymm {p : P} {w x : ℝ} (h : K p w = x) : (K p).symm x = w := by
     rw [← h, Diffeomorph.symm_apply_apply]
+  have hKK (p : P) : (K p).symm.symm = K p := Diffeomorph.ext fun _ ↦ rfl
   refine ⟨fun p ↦ (K p).symm.trans (L p),
-    hLf.comp (contDiff_fst.prodMk hKs),
-    hKf.comp (contDiff_fst.prodMk hLs),
+    by simpa only [Diffeomorph.coe_trans, comp_def] using hLf.comp (contDiff_fst.prodMk hKs),
+    by simpa only [Diffeomorph.symm_trans', Diffeomorph.coe_trans, hKK, comp_def] using
+      hKf.comp (contDiff_fst.prodMk hLs),
     fun p x hx ↦ ?_, fun p x hx ↦ ?_, fun p hp x ↦ ?_⟩ <;>
     rw [Diffeomorph.coe_trans, comp_apply]
   · have h0 : Real.smoothTransition ((x - a) / m p) = 0 :=
