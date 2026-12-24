@@ -75,14 +75,12 @@ and otherwise moves to the finite law `ρ` with weight `b`, that is whose row at
 this is the lazy kernel `(1 - ε) δ_x + ε ρ`, with coefficient `1 - ε`. -/
 theorem dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul [MeasurableSingletonClass α]
     [Nontrivial α] {κ : Kernel α α} {a b : ℝ≥0∞} {ρ : Measure α} [IsFiniteMeasure ρ]
-    (ha : a ≠ ∞) (hb : b ≠ ∞) (hκ : ∀ x, κ x = a • Measure.dirac x + b • ρ) :
+    (hb : b ≠ ∞) (hκ : ∀ x, κ x = a • Measure.dirac x + b • ρ) :
     κ.dobrushinCoeff = a.toReal := by
   have := ρ.smul_finite hb
-  -- Every row has total mass `a + b * ρ univ`.
-  have : IsFiniteKernel κ := ⟨⟨a + b * ρ Set.univ, by finiteness, fun x ↦ by simp [hκ x]⟩⟩
   -- Two distinct rows differ by `a • (δ_x - δ_y)`, at total variation distance `2 a`.
   have hrow {x y : α} (hxy : x ≠ y) : tvDist (κ x) (κ y) / 2 = a.toReal := by
-    rw [hκ, hκ, tvDist_add_right, tvDist_smul ha, tvDist_dirac_left, Measure.dirac_real_apply,
+    rw [hκ, hκ, tvDist_add_right, tvDist_smul, tvDist_dirac_left, Measure.dirac_real_apply,
       Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hxy.symm)]
     ring
   obtain ⟨x, y, hxy⟩ := exists_pair_ne α
@@ -92,7 +90,11 @@ theorem dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul [MeasurableSingletonCl
     rcases eq_or_ne z.1 z.2 with h | h
     · simp [h]
     · exact (hrow h).le
-  · simpa only [hrow hxy, pow_one] using
+  · rcases eq_or_ne a ∞ with rfl | ha
+    · exact ENNReal.toReal_top ▸ tvBetweenStarts_nonneg
+    -- Every row has total mass `a + b * ρ univ`.
+    have : IsFiniteKernel κ := ⟨⟨a + b * ρ Set.univ, by finiteness, fun x ↦ by simp [hκ x]⟩⟩
+    simpa only [hrow hxy, pow_one] using
       κ.tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (t := 1) x y
 
 /-- On a finite space with measurable singletons, if each row has mass at most one, the
@@ -148,7 +150,7 @@ theorem dobrushinCoeff_eq_one_sub_sum_iInf_of_apply_eq_smul_dirac_add_smul [Fint
     rw [← ENNReal.toReal_add ha hb, hab, ENNReal.toReal_one]
   rw [Finset.sum_congr rfl fun z _ ↦ hcol z, ← Finset.mul_sum, sum_measureReal_singleton,
     Finset.coe_univ, probReal_univ, mul_one,
-    dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul ha hb hκ]
+    dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul hb hκ]
   linarith
 
 /-- On a finite state space with measurable singletons, the Dobrushin coefficient of the

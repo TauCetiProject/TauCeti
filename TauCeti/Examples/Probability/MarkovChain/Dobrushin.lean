@@ -58,8 +58,7 @@ theorem lazyBool_apply (x : Bool) :
 
 /-- The lazy kernel on two states has Dobrushin coefficient `1/2`. -/
 theorem dobrushinCoeff_lazyBool : lazyBool.dobrushinCoeff = 1 / 2 := by
-  rw [Kernel.dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul (by simp) (by simp)
-    lazyBool_apply]
+  rw [Kernel.dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul (by simp) lazyBool_apply]
   simp
 
 /-- The column-minimum bound `1 - 1/2` of the lazy kernel on two states is attained: each
@@ -112,7 +111,7 @@ coefficients: the bound `Kernel.dobrushinCoeff_comp_le` is attained. -/
 theorem dobrushinCoeff_lazyBool_comp_lazyBool :
     (lazyBool ∘ₖ lazyBool).dobrushinCoeff = lazyBool.dobrushinCoeff * lazyBool.dobrushinCoeff := by
   have h := Kernel.comp_apply_eq_smul_dirac_add_smul lazyBool_apply lazyBool_apply
-  rw [Kernel.dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul (by finiteness) (by finiteness) h,
+  rw [Kernel.dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul (by finiteness) h,
     dobrushinCoeff_lazyBool]
   simp
 

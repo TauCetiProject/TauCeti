@@ -42,7 +42,7 @@ estimates into total-variation estimates.
   is at most one;
 * `MeasureTheory.etvDist_add_right`, `MeasureTheory.etvDist_smul`: the distance is unchanged by
   adding a common finite measure and scales with a common finite factor; `tvDist_add_right` and
-  `tvDist_smul` are their real-valued forms;
+  `tvDist_smul` are their real-valued forms, the latter for every factor;
 * `MeasureTheory.etvDist_eq_totalVariation_toSignedMeasure_sub_univ`: `etvDist μ ν` is the
   Hahn–Jordan total variation of the signed measure `μ - ν` on the whole space;
 * `MeasureTheory.etvDist_eq_posPart_univ_add_negPart_univ`: `etvDist μ ν` is the total mass of
@@ -129,11 +129,20 @@ theorem etvDist_smul {a : ℝ≥0∞} (ha : a ≠ ∞) (μ ν : Measure α) :
     rintro ⟨_, _⟩
     exact h ⟨hfin μ, hfin ν⟩
 
-/-- Scaling both arguments by a finite constant `a` scales the real total variation distance by
-`a`. -/
-theorem tvDist_smul {a : ℝ≥0∞} (ha : a ≠ ∞) (μ ν : Measure α) :
+/-- Scaling both arguments by a constant `a` scales the real total variation distance by
+`a.toReal`. For `a = ∞` both sides vanish: a nonzero measure scaled by `∞` is infinite. -/
+theorem tvDist_smul (a : ℝ≥0∞) (μ ν : Measure α) :
     tvDist (a • μ) (a • ν) = a.toReal * tvDist μ ν := by
-  rw [tvDist, tvDist, etvDist_smul ha, ENNReal.toReal_mul]
+  rcases eq_or_ne a ∞ with rfl | ha
+  · rw [ENNReal.toReal_top, zero_mul]
+    have hinf (μ : Measure α) (hμ : μ ≠ 0) : ¬ IsFiniteMeasure (∞ • μ) := fun _ ↦
+      measure_ne_top (∞ • μ) Set.univ (by simp [Measure.measure_univ_ne_zero.2 hμ])
+    rcases eq_or_ne μ 0 with rfl | hμ
+    · rcases eq_or_ne ν 0 with rfl | hν
+      · simp
+      · exact tvDist_of_not_isFiniteMeasure_right (hinf ν hν)
+    · exact tvDist_of_not_isFiniteMeasure_left (hinf μ hμ)
+  · rw [tvDist, tvDist, etvDist_smul ha, ENNReal.toReal_mul]
 
 variable [IsFiniteMeasure μ] [IsFiniteMeasure ν]
 
