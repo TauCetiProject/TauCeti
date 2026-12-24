@@ -155,6 +155,19 @@ theorem ConnectedComponent.mem_supp_connectedComponentMk_iff {V : Type*} {G : Si
     {v w : V} : w ∈ (G.connectedComponentMk v).supp ↔ G.Reachable v w := by
   rw [mem_supp_iff, ConnectedComponent.eq, reachable_comm]
 
+/-- A function that is constant along the edges of a graph is constant along reachability. -/
+theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → β}
+    (hf : ∀ ⦃i j : V⦄, G.Adj i j → f i = f j) {i j : V} (h : G.Reachable i j) : f i = f j := by
+  obtain ⟨p⟩ := h
+  induction p with
+  | nil => rfl
+  | cons hadj _ ih => exact (hf hadj).trans ih
+
+/-- A predicate preserved along the edges of a graph is preserved along reachability. -/
+theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
+    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
+  Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
+
 /-! ### Supports of components under graph homomorphisms -/
 
 /-- A graph homomorphism maps the support of a connected component into the support of the
@@ -222,17 +235,12 @@ theorem reachable_induce_inclusion_iff {V : Type*} {G : SimpleGraph V} {s t : Se
     (hst : s ⊆ t) (h : ∀ ⦃x y⦄, x ∈ s → y ∈ t → G.Adj x y → y ∈ s) {v : s} {w : t} :
     (G.induce t).Reachable (Set.inclusion hst v) w ↔
       ∃ hw : (w : V) ∈ s, (G.induce s).Reachable v ⟨w, hw⟩ := by
-  refine ⟨fun ⟨p⟩ ↦ ?_, fun ⟨hw, hvw⟩ ↦ hvw.map (G.induceHomOfLE hst).toHom⟩
-  -- A walk in `G[t]` that starts in `s` never leaves `s`.
-  suffices H : ∀ {a b : t}, (G.induce t).Walk a b → ∀ ha : (a : V) ∈ s,
-      ∃ hb : (b : V) ∈ s, (G.induce s).Reachable ⟨a, ha⟩ ⟨b, hb⟩ from H p v.property
-  intro a b p
-  induction p with
-  | nil => exact fun ha ↦ ⟨ha, .rfl⟩
-  | @cons a c _ hac _ ih =>
-    intro ha
-    obtain ⟨hb, hcb⟩ := ih (h ha c.property hac)
-    exact ⟨hb, (Adj.reachable (G := G.induce s) (u := ⟨a, ha⟩) (v := ⟨c, _⟩) hac).trans hcb⟩
+  refine ⟨fun hvw ↦ ?_, fun ⟨hw, hvw⟩ ↦ hvw.map (G.induceHomOfLE hst).toHom⟩
+  -- Reaching a vertex within `G[s]` propagates along the edges of `G[t]`.
+  exact hvw.imp_of_adj (p := fun b : t ↦ ∃ hb : (b : V) ∈ s, (G.induce s).Reachable v ⟨b, hb⟩)
+    (fun a b hab ⟨ha, hva⟩ ↦ ⟨h ha b.property hab,
+      hva.trans (Adj.reachable (G := G.induce s) (u := ⟨a, ha⟩) (v := ⟨b, _⟩) hab)⟩)
+    ⟨v.property, .rfl⟩
 
 /-- Let `s ⊆ t` be sets of vertices such that every `G`-neighbour in `t` of a vertex of `s` lies in
 `s`. Then the component in `G[t]` of a vertex of `s` has the same vertices as its component in
@@ -339,19 +347,6 @@ theorem ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one
     refine ⟨⟨(G.induce ({v}ᶜ : Set V)).connectedComponentMk x', ?_⟩⟩
     rw [ConnectedComponent.map_mk]
     exact hxC
-
-/-- A function that is constant along the edges of a graph is constant along reachability. -/
-theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → β}
-    (hf : ∀ ⦃i j : V⦄, G.Adj i j → f i = f j) {i j : V} (h : G.Reachable i j) : f i = f j := by
-  obtain ⟨p⟩ := h
-  induction p with
-  | nil => rfl
-  | cons hadj _ ih => exact (hf hadj).trans ih
-
-/-- A predicate preserved along the edges of a graph is preserved along reachability. -/
-theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
-    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
-  Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
 
 /-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
 `G₁`. -/
