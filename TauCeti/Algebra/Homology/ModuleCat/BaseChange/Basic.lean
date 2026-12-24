@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 public import TauCeti.Algebra.Homology.ModuleCat.FlatCycles
 import TauCeti.Algebra.Homology.ShortComplex.Flat

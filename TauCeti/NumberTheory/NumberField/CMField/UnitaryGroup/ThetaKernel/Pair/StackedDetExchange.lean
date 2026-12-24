@@ -15,19 +15,24 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUni
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Unimodular
 
 /-!
 # Moving an exchange identity to explicit products of determinants
 
 Let `E` be a CM field with Weil data `W`. Fix bijections `j : m ⊕ l ≃ n`, `f : p ⊕ l ≃ b` and
 `e : p ⊕ a ≃ m`, and hermitian spaces `X`, `V`, `V′` with adelic frames of signs `blockSigns j`,
-`(1, …, 1)` and `blockSigns f`, of ranks `n`, `a` and `b`. Suppose that for some Fock vector `v`
-of `(X, V)` the theta integral over `[U(V)]` of the datum `v ⊗ (lift Φ₁ · vac)` modulo `𝔪` is, at
-every point, `c` times the integral over `U(V′)` of the kernel modulo `𝔪` with data `Ψ₁` and the
-matched polynomial `Q₀` of the standard frame. Then, up to a number `κ` that depends only on `v`,
-the same holds with the stacked product of determinants of any `η` on the left and its matched
-polynomial on the right. For the cutoff measure of a Haar measure on `U(V)` and `Φ₁` fixed by the
-integral points, the left side is a class sum over `Γ_{V,f} \ G_f(V) / K₀`.
+`(1, …, 1)` and `blockSigns f`, of ranks `n`, `a` and `b`. Let `ι τ` index families of `p × m`
+matrices at the infinite places `τ`, let `α` and `α′` have weight `γ τ = #l - #ι(τ)` and `β` weight
+`0`, let `𝔪` be conjugation-free with a prime divisor, and let `Ψ₁` vanish off the left invertible
+matrices. Suppose that for some Fock vector `v` of `(X, V)` the theta integral over `[U(V)]` of the
+datum `v ⊗ (lift Φ₁ · vac)` modulo `𝔪` is, at every point, `c` times the integral over `U(V′)` of
+the kernel modulo `𝔪` with data `Ψ₁` and the matched polynomial `Q₀` of the standard frame. Then
+the same holds, up to a number `κ`, with the stacked product of determinants of any `η` on the left
+and its matched polynomial on the right. Here `κ` does not depend on `𝔪`, the characters, `Φ₁`,
+`Ψ₁`, `c`, `η` or the point. For the cutoff measure of `ν × vol` on `U(V)`, `ν` a Haar measure on
+the real points, and `Φ₁` fixed by the integral points, the left side is a class sum over
+`Γ_{V,f} \ G_f(V) / K₀`; the number `κ` then includes the total mass of `ν`.
 
 ## Main results
 
@@ -66,63 +71,30 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {θ : W.spaceOfData (pairSigns (1 : a → ℤˣ) (blockSigns j)) →L[ℂ] ℂ}
   {θ' : W.spaceOfData (pairSigns (blockSigns j) (blockSigns f)) →L[ℂ] ℂ}
 
-section Translate
-
-variable {k k' : Type*} [Fintype k] [DecidableEq k] [Fintype k'] [DecidableEq k'] {s : k → ℤˣ}
-  {s' : k' → ℤˣ} {θ₀ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
-  {α₁ α₂ : normOneAutomorphicCharacters E} {e₁ e₂ : InfinitePlace E → ℤ}
-
-/-- **Real translates in the second variable move the polynomial.** If `a`, `b` have weights `e`,
-`e′` and the family `x` of real points of `U(s′)` carries the Fock vector of `Q₀` to that of `Q`,
-`ω_∞(x) v_{Q₀} = v_Q` for the weights `(e, 0)`, then
-`θ^{a,b}[Ψ, Q₀](y, g x) = θ^{a,b}[Ψ, Q](y, g)`. -/
-theorem modKernel_mul_ofInfinite_eq {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
-    (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
-      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (α₁.val u : ℂ) = Φ.normOneWeightCharacter e₁ u)
-    (hb : ∀ u : normOneIdeles (maximalRealSubfield E) E,
-      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (α₂.val u : ℂ) = Φ.normOneWeightCharacter e₂ u)
-    (Ψ : (k' × k → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
-    {Q₀ Q : MvPolynomial (InfinitePlace E × k' × k) ℂ} (x : InfinitePlace E → unitaryGroup s')
-    (hQ : piPairWeil s' s (InfinitePlace E) e₁ 0 (x, 1) (polyVector _ Q₀) = polyVector _ Q)
-    (y : adelicUnitaryGroup E s) (g : adelicUnitaryGroup E s') :
-    W.modKernel α₁ α₂ h₄ h₇ θ₀ h𝔪 Ψ Q₀ (y, g * ofInfinite E s' ((fockUnitaryEquiv Φ s').symm x)) =
-      W.modKernel α₁ α₂ h₄ h₇ θ₀ h𝔪 Ψ Q (y, g) := by
-  have hp : ((y, g * ofInfinite E s' ((fockUnitaryEquiv Φ s').symm x)) :
-      adelicUnitaryGroup E s × adelicUnitaryGroup E s') =
-      (y, g) * (ofInfinite E s 1, ofInfinite E s' ((fockUnitaryEquiv Φ s').symm x)) := by
-    simp
-  have hw : realPairWeil Φ s s' e₁ e₂ (1, (fockUnitaryEquiv Φ s').symm x) =
-      piPairWeil s' s (InfinitePlace E) e₁ 0 (x, 1) := by
-    have hx : (fun w ↦ fockUnitaryAt Φ w s' ((fockUnitaryEquiv Φ s').symm x)) = x :=
-      funext fun w ↦ by rw [← fockUnitaryEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
-    rw [realPairWeil_apply, hx, show (fun w ↦ fockUnitaryAt Φ w s 1) = 1 from
-      funext fun _ ↦ map_one _]
-    simp [piPairWeil_def, piPairCharacter_apply, Fock.pairCharacter_apply]
-  rw [hp, modKernel_mul, W.pairWeilRep_ofInfinite_modDatum h𝔪 ha hb, hw, hQ, ← modKernel_apply]
-
-end Translate
-
 /-- **Transfer of an exchange identity to explicit products of determinants.** Let `ι τ` index
-`p × m` matrices at each infinite place `τ`, let `α`, `α′` have weight `γ τ = #l - #ι(τ)` and `β`
-weight `0`, and let `Q₀` be the matched polynomial of the standard frame `(1 0)`. For every Fock
-vector `v` of `(X, V)` there is `κ` with the following property. If for some `c`, at every
-`y ∈ U(X)`, `I_V(v ⊗ (lift Φ₁ · vac))(y) = c ∫ θ^{α′,β′}[Ψ₁, Q₀](x, y) dμ′(x)`, where `I_V` is
-the theta integral over `[U(V)]` for the characters `α` on `X` and `β` on `V`, then for every
-family `η` and `g`, `κ I_V(v_η ⊗ (lift Φ₁ · vac))(g) = c ∫ θ^{α′,β′}[Ψ₁, P_η](x, g) dμ′(x)`, where
-`v_η` is the Fock vector of the stacked product of determinants of `η` and `P_η` its matched
+`p × m` matrices at each infinite place `τ`, and let `Q₀` be the matched polynomial of the standard
+frame `(1 0)`. Let `μ` be a right invariant measure on `U(V)` whose cutoff measure is finite and
+`μ′` a finite measure on `U(V′)`. For every Fock vector `v` of `(X, V)` there is `κ` with the
+following property. Let `𝔪` be conjugation-free with a prime divisor, `α`, `α′` of weight
+`γ τ = #l - #ι(τ)` and `β` of weight `0`, and `Ψ₁` vanishing off the left invertible matrices. If
+for some `c`, at every `y ∈ U(X)`,
+`I_V(v ⊗ (lift Φ₁ · vac))(y) = c ∫ θ^{α′,β′}[Ψ₁, Q₀](x, y) dμ′(x)`,
+where `I_V` is the theta integral over `[U(V)]` for the characters `α` on `X` and `β` on `V`, then
+for every family `η` and `g`,
+`κ I_V(v_η ⊗ (lift Φ₁ · vac))(g) = c ∫ θ^{α′,β′}[Ψ₁, P_η](x, g) dμ′(x)`,
+where `v_η` is the Fock vector of the stacked product of determinants of `η` and `P_η` its matched
 polynomial. -/
 theorem exists_mul_thetaIntegral_stackedDetProd_eq
     (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
     (hθ' : IsLatticeInvariant (V'.hom X).rationalVectors θ')
     [MeasurableSpace (adelicUnitaryGroup E (1 : a → ℤˣ))]
     [OpensMeasurableSpace (adelicUnitaryGroup E (1 : a → ℤˣ))]
-    [MeasurableMul₂ (adelicUnitaryGroup E (1 : a → ℤˣ))] [Countable V.rationalPoints]
+    [MeasurableMul₂ (adelicUnitaryGroup E (1 : a → ℤˣ))]
     {μ : Measure (adelicUnitaryGroup E (1 : a → ℤˣ))} [SFinite μ] [μ.IsMulRightInvariant]
     [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E (1 : a → ℤˣ)) μ]
     [HasOrbitCutoff (Measure.count : Measure V.rationalPoints)
       (adelicUnitaryGroup E (1 : a → ℤˣ))]
     [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
-    (hV : V.HasRapidDecay (1 : adelicUnitaryGroup E (1 : a → ℤˣ) → ℂ))
     [MeasurableSpace (adelicUnitaryGroup E (blockSigns f))]
     [OpensMeasurableSpace (adelicUnitaryGroup E (blockSigns f))]
     (μ' : Measure (adelicUnitaryGroup E (blockSigns f))) [IsFiniteMeasure μ']
@@ -130,7 +102,7 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
     (hγ : ∀ τ, γ τ = Fintype.card l - Fintype.card (ι τ))
     (v : FockSpace (blockSign (InfinitePlace E) (pairSigns (1 : a → ℤˣ) (blockSigns j)))) :
     ∃ κ : ℂ, ∀ {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree), 𝔪.support.Nonempty →
-      ∀ {α β α' β' : normOneAutomorphicCharacters E} {γ' : InfinitePlace E → ℤ},
+      ∀ {α β α' β' : normOneAutomorphicCharacters E},
       (∀ u : normOneIdeles (maximalRealSubfield E) E,
         IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (α.val u : ℂ) = Φ.normOneWeightCharacter γ u) →
       (∀ u : normOneIdeles (maximalRealSubfield E) E,
@@ -138,9 +110,6 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
       (∀ u : normOneIdeles (maximalRealSubfield E) E,
         IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 →
           (α'.val u : ℂ) = Φ.normOneWeightCharacter γ u) →
-      (∀ u : normOneIdeles (maximalRealSubfield E) E,
-        IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 →
-          (β'.val u : ℂ) = Φ.normOneWeightCharacter γ' u) →
       ∀ (Φ₁ : (a × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
         {Ψ₁ : (n × b → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ},
       (∀ y, Ψ₁ y ≠ 0 →
@@ -157,9 +126,9 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
             (Prod.map id (Prod.map id (j ∘ Sum.inl))) (stackedDetProd e η)))) g =
         c * ∫ x, W.modKernel α' β' h₄ h₇ θ' h𝔪 Ψ₁ (matchedPoly j f η) (x, g) ∂μ' := by
   obtain ⟨κ, hκ⟩ := exists_forall_mul_apply_stackedDetProd_eq_apply_matchedPoly hγ j f e v
-  refine ⟨κ, fun {𝔪} h𝔪 h𝔪_ne {α β α' β' γ'} hα hβ hα' hβ' Φ₁ {Ψ₁} hΨ₁ c h_exch η g ↦ ?_⟩
+  refine ⟨κ, fun {𝔪} h𝔪 h𝔪_ne {α β α' β'} hα hβ hα' Φ₁ {Ψ₁} hΨ₁ c h_exch η g ↦ ?_⟩
   obtain ⟨L, hL⟩ := W.exists_continuousLinearMap_thetaIntegral_modDatum h₄ h₇ α β hθ h𝔪
-    (V.rationalPoints.cutoffMeasure μ) hV Φ₁
+    (V.rationalPoints.cutoffMeasure μ) (hasRapidDecay_iff_of_definite.2 ⟨1, by simp⟩) Φ₁
   obtain ⟨ℓ', hℓ'⟩ := W.exists_linearMap_eq_integral_modKernel h₄ h₇ α' β' hθ' h𝔪 h𝔪_ne hΨ₁ μ' g
   -- The family of functionals `x ↦ L (g x)`, for `x` in the real points of `U(X)`.
   let r : (InfinitePlace E → unitaryGroup (blockSigns j)) → adelicUnitaryGroup E (blockSigns j) :=
@@ -172,11 +141,7 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
     have hz : piPairWeil 1 (blockSigns j) (InfinitePlace E) γ 0 z =
         realPairWeil Φ (blockSigns j) 1 γ 0 ((fockUnitaryEquiv Φ (blockSigns j)).symm z.2,
           (fockUnitaryEquiv Φ (1 : a → ℤˣ)).symm z.1) := by
-      rw [realPairWeil_apply, neg_zero]
-      congr 1
-      refine Prod.ext (funext fun w ↦ ?_) (funext fun w ↦ ?_) <;>
-        · dsimp only
-          rw [← fockUnitaryEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+      rw [realPairWeil_fockUnitaryEquiv_symm, neg_zero]
     have hI := (W.pairThetaKernel α β h₄ h₇ hθ).thetaIntegral_omega (μ := μ)
       (W.modDatum h𝔪 Φ₁ w) (ofInfinite E _ ((fockUnitaryEquiv Φ (blockSigns j)).symm z.2))
       (ofInfinite E _ ((fockUnitaryEquiv Φ (1 : a → ℤˣ)).symm z.1)) (g * r x)
@@ -194,7 +159,7 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
     rw [← hL, h_exch, LinearMap.smul_apply, hℓ', smul_eq_mul]
     congr 1
     refine integral_congr_ae (.of_forall fun y ↦ ?_)
-    exact W.modKernel_mul_ofInfinite_eq h₄ h₇ h𝔪 hα' hβ' Ψ₁ x hQ y g
+    exact W.modKernel_mul_ofInfinite_right_of_piPairWeil_eq h𝔪 hα' Ψ₁ x hQ y g
   have h := hκ (fun x ↦ L (g * r x)) (c • ℓ') h_equiv h_match η
   simp only [r, map_one, mul_one, LinearMap.smul_apply, hℓ', smul_eq_mul] at h
   rw [hL, h]
@@ -202,7 +167,8 @@ theorem exists_mul_thetaIntegral_stackedDetProd_eq
 /-- **The exchange identity with stacked determinants, as a class sum.** In the setting of
 `exists_mul_thetaIntegral_stackedDetProd_eq`, with the cutoff measure of `ν × vol` on `[U(V)]`
 and `Φ₁` fixed by the integral points, `α(det k) Φ₁([k]⁻¹ ·) = Φ₁`, the left side is `κ` times the
-class sum over `Γ_{V,f} \ G_f(V) / K₀` of `k ↦ θ^{α,β}[Φ₁, P_η](g, k)`. -/
+class sum over `Γ_{V,f} \ G_f(V) / K₀` of `k ↦ θ^{α,β}[Φ₁, P_η](g, k)`. The number `κ` is that
+of `exists_mul_thetaIntegral_stackedDetProd_eq` times the total mass of `ν`. -/
 theorem exists_mul_doubleCosetClassSum_stackedDetProd_eq
     (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
     (hθ' : IsLatticeInvariant (V'.hom X).rationalVectors θ')
@@ -214,7 +180,7 @@ theorem exists_mul_doubleCosetClassSum_stackedDetProd_eq
     (hγ : ∀ τ, γ τ = Fintype.card l - Fintype.card (ι τ))
     (v : FockSpace (blockSign (InfinitePlace E) (pairSigns (1 : a → ℤˣ) (blockSigns j)))) :
     ∃ κ : ℂ, ∀ {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree), 𝔪.support.Nonempty →
-      ∀ {α β α' β' : normOneAutomorphicCharacters E} {γ' : InfinitePlace E → ℤ},
+      ∀ {α β α' β' : normOneAutomorphicCharacters E},
       (∀ u : normOneIdeles (maximalRealSubfield E) E,
         IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (α.val u : ℂ) = Φ.normOneWeightCharacter γ u) →
       (∀ u : normOneIdeles (maximalRealSubfield E) E,
@@ -222,9 +188,6 @@ theorem exists_mul_doubleCosetClassSum_stackedDetProd_eq
       (∀ u : normOneIdeles (maximalRealSubfield E) E,
         IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 →
           (α'.val u : ℂ) = Φ.normOneWeightCharacter γ u) →
-      (∀ u : normOneIdeles (maximalRealSubfield E) E,
-        IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 →
-          (β'.val u : ℂ) = Φ.normOneWeightCharacter γ' u) →
       ∀ {Φ₁ : (a × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ},
       (∀ (k : finiteAdelicUnitaryGroup E a) (hk : k ∈ integralAdelicUnitaryGroup E a),
         ((α.val (det E 1 (ofFinite E (1 : a → ℤˣ) k)) : ℂ) • fun r ↦ Φ₁
@@ -245,11 +208,9 @@ theorem exists_mul_doubleCosetClassSum_stackedDetProd_eq
           (fun k ↦ W.modKernel α β h₄ h₇ θ h𝔪 Φ₁ (MvPolynomial.rename
             (Prod.map id (Prod.map id (j ∘ Sum.inl))) (stackedDetProd e η)) (g, ofFinite E 1 k)) =
         c * ∫ x, W.modKernel α' β' h₄ h₇ θ' h𝔪 Ψ₁ (matchedPoly j f η) (x, g) ∂μ' := by
-  have : (prodHaar E 1 ν).IsMulRightInvariant :=
-    Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure V.rationalPoints
   obtain ⟨κ, hκ⟩ := W.exists_mul_thetaIntegral_stackedDetProd_eq h₄ h₇ hθ hθ'
-    (μ := prodHaar E 1 ν) (hasRapidDecay_iff_of_definite.2 ⟨1, by simp⟩) μ' e hγ v
-  refine ⟨κ * ν.real Set.univ, fun {𝔪} h𝔪 h𝔪_ne {α β α' β' γ'} hα hβ hα' hβ' {Φ₁} hΦ₁ {Ψ₁} hΨ₁ c
+    (μ := prodHaar E 1 ν) μ' e hγ v
+  refine ⟨κ * ν.real Set.univ, fun {𝔪} h𝔪 h𝔪_ne {α β α' β'} hα hβ hα' {Φ₁} hΦ₁ {Ψ₁} hΨ₁ c
     h_exch η g ↦ ?_⟩
   -- The real points of `U(V)` fix the Fock vector of the stacked product.
   have hP (y : infiniteAdelicUnitaryGroup E (1 : a → ℤˣ)) :
@@ -261,7 +222,7 @@ theorem exists_mul_doubleCosetClassSum_stackedDetProd_eq
       (fun w ↦ fockUnitaryAt Φ w 1 y) 1
     rw [realPairWeil_apply, neg_zero]
     convert h using 2 <;> simp [hγ]
-  have h := hκ h𝔪 h𝔪_ne hα hβ hα' hβ' Φ₁ hΨ₁ c h_exch η g
+  have h := hκ h𝔪 h𝔪_ne hα hβ hα' Φ₁ hΨ₁ c h_exch η g
   rw [ThetaKernel.thetaIntegral_def] at h
   simp only [pairThetaKernel_omega, pairThetaKernel_theta, ← pairTheta_apply,
     ← modKernel_apply] at h

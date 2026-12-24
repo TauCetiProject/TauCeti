@@ -426,10 +426,28 @@ local instance : IsLocalization.Away (p : R) C := by
   exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
     (congrArg Subtype.val h : (p : C) = 0)
 
+/-- Inverting `p` in the valuation ring gives the ambient field. -/
+noncomputable def bDeRhamPlusResidueEquiv : Localization.Away (p : R) ≃ₐ[R] C :=
+  IsLocalization.algEquiv (Submonoid.powers (p : R)) (Localization.Away (p : R)) C
+
 /-- The canonical residue map from the native plus carrier to the ambient valued field. -/
 noncomputable def bDeRhamPlusResidue : BDeRhamPlus R p →+* C :=
-  (IsLocalization.algEquiv (Submonoid.powers (p : R))
-    (Localization.Away (p : R)) C).toRingHom.comp (fontaineThetaBDeRhamPlus R p)
+  (bDeRhamPlusResidueEquiv p C R).toRingHom.comp (fontaineThetaBDeRhamPlus R p)
+
+/-- The residue equivalence identifies the ambient residue map with the localized Fontaine map. -/
+@[simp]
+theorem bDeRhamPlusResidueEquiv_apply (x : BDeRhamPlus R p) :
+    bDeRhamPlusResidueEquiv p C R (fontaineThetaBDeRhamPlus R p x) =
+      bDeRhamPlusResidue p C R x := by
+  unfold bDeRhamPlusResidue bDeRhamPlusResidueEquiv
+  rfl
+
+/-- The inverse residue equivalence recovers the native Fontaine map. -/
+@[simp]
+theorem bDeRhamPlusResidueEquiv_symm_apply (x : BDeRhamPlus R p) :
+    (bDeRhamPlusResidueEquiv p C R).symm (bDeRhamPlusResidue p C R x) =
+      fontaineThetaBDeRhamPlus R p x :=
+  (bDeRhamPlusResidueEquiv p C R).symm_apply_apply _
 
 /-- On Witt vectors, the native residue map is Fontaine's integral map followed by inclusion
 into the ambient field. -/
@@ -438,7 +456,7 @@ theorem bDeRhamPlusResidue_of (x : WittVector p (PreTilt R p)) :
     bDeRhamPlusResidue p C R (toBDeRhamPlus R p x) =
       algebraMap R C (fontaineTheta R p x) := by
   rw [bDeRhamPlusResidue, RingHom.comp_apply, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
-  exact AlgEquiv.commutes _ (fontaineTheta R p x)
+  exact (bDeRhamPlusResidueEquiv p C R).commutes _
 
 /-- Passing from `R[1/p]` to the ambient field does not change the native Fontaine kernel. -/
 theorem ker_bDeRhamPlusResidue :

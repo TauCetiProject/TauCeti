@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Prime.Defs
+import Mathlib.Algebra.Prime.Lemmas
 import Mathlib.Algebra.Regular.Basic
 
 /-!
@@ -21,6 +22,7 @@ of `p` does not change whether `a` divides it, and `p ^ n ∣ a * b` implies `p 
 ## Main results
 
 * `Prime.dvd_mul_pow_iff`: for a prime `p` with `p ∤ u`, `p ∣ a * u ^ n ↔ p ∣ a`.
+* `Prime.pow_dvd_pow_mul_iff_of_not_dvd`: if `p ∤ x`, then `p ^ m ∣ x ^ n * y ↔ p ^ m ∣ y`.
 * `Prime.dvd_of_dvd_pow_mul_of_not_dvd`: dually, for a prime left nonzerodivisor `p` with
   `p ∤ a`, `a ∣ p ^ n * b` implies `a ∣ b`.
 * `Prime.pow_dvd_of_dvd_mul_left_of_isLeftRegular`: for a prime left nonzerodivisor `p` with
@@ -37,6 +39,12 @@ divides `a`. -/
 theorem Prime.dvd_mul_pow_iff (hp : Prime p) (hu : ¬ p ∣ u) {n : ℕ} :
     p ∣ a * u ^ n ↔ p ∣ a := by
   rw [hp.dvd_mul, or_iff_left (mt hp.dvd_of_dvd_pow hu)]
+
+/-- A power of a factor not divisible by a prime does not affect prime-power divisibility. -/
+theorem Prime.pow_dvd_pow_mul_iff_of_not_dvd [IsCancelMulZero M]
+    {x : M} (hp : Prime p) (hx : ¬ p ∣ x)
+    (m n : ℕ) {y : M} : p ^ m ∣ x ^ n * y ↔ p ^ m ∣ y :=
+  ⟨hp.pow_dvd_of_dvd_mul_left m (mt hp.dvd_of_dvd_pow hx), fun h ↦ h.mul_left _⟩
 
 /-- If a prime `p` is a left nonzerodivisor and does not divide `a`, then `a ∣ p ^ n * b`
 implies `a ∣ b`. -/

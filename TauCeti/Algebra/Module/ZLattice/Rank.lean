@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.Complex.Finrank
 
@@ -34,6 +35,9 @@ discrete from their rank and real span, without a separate compactness argument.
   <https://github.com/khwilson/mathlib4>.
 - `TauCeti.ZLattice.finrank_eq_two_mul_finrank_complex`: a full lattice in a finite-dimensional
   complex space has rank twice the complex dimension.
+- `TauCeti.ZLattice.finrank_addSubgroup_eq_two`: a full lattice in `ℂ` has rank two.
+- `AddSubgroup.free_int_of_discreteTopology` and `AddSubgroup.finite_int_of_discreteTopology`: a
+  discrete subgroup of a finite-dimensional real normed space is free and finitely generated.
 
 Apply `(TauCeti.discreteTopology_iff_finrank_eq_finrank_span (L := L)).mpr hr` to obtain
 discreteness from a rank equality `hr`.
@@ -158,4 +162,20 @@ theorem ZLattice.finrank_eq_two_mul_finrank_complex {E : Type*} [NormedAddCommGr
     [IsZLattice ℝ L] : Module.finrank ℤ L = 2 * Module.finrank ℂ E := by
   rw [_root_.ZLattice.rank ℝ L, finrank_real_eq_two_mul_finrank_complex]
 
+/-- A full lattice `Λ` in `ℂ`, such as the period lattice of a complex torus `ℂ ⧸ Λ`, has rank
+two. -/
+theorem ZLattice.finrank_addSubgroup_eq_two (Λ : AddSubgroup ℂ) [DiscreteTopology Λ]
+    [IsZLattice ℝ Λ.toIntSubmodule] : Module.finrank ℤ Λ = 2 :=
+  (finrank_eq_two_mul_finrank_complex Λ.toIntSubmodule).trans (by simp)
+
 end TauCeti
+
+/-- A discrete subgroup of a finite-dimensional real normed space is a free abelian group. -/
+instance AddSubgroup.free_int_of_discreteTopology [FiniteDimensional ℝ E] (Λ : AddSubgroup E)
+    [DiscreteTopology Λ] : Module.Free ℤ Λ :=
+  inferInstanceAs (Module.Free ℤ Λ.toIntSubmodule)
+
+/-- A discrete subgroup of a finite-dimensional real normed space is finitely generated. -/
+instance AddSubgroup.finite_int_of_discreteTopology [FiniteDimensional ℝ E] (Λ : AddSubgroup E)
+    [DiscreteTopology Λ] : Module.Finite ℤ Λ :=
+  inferInstanceAs (Module.Finite ℤ Λ.toIntSubmodule)
