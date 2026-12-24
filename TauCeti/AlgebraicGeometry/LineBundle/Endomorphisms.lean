@@ -35,6 +35,9 @@ still act on the rigidified bundle.
 
 ## Main declarations
 
+* `Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq`: any two identifications
+  with a line bundle differ by a unique unit.
+
 * `Scheme.Modules.Hom.trivializationScalar`: the regular function by which an endomorphism acts on
   the basis section of a rank-one trivialization, with
   `Scheme.Modules.Hom.app_eq_trivializationScalar_smul` describing the action on all sections over
@@ -286,6 +289,15 @@ it. -/
 lemma globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm (f : Aut M) :
     M.globalSectionsSmul ((unitsGlobalSectionsMulEquivAut M).symm f) = f.asIso.hom := by
   rw [← unitsGlobalSectionsMulEquivAut_apply_hom, MulEquiv.apply_symm_apply]
+
+/-- Two identifications with an invertible module differ by a unique global unit. -/
+theorem existsUnique_comp_globalSectionsSmul_eq
+    {P Q : X.Modules} [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X Q] (a b : P ≅ Q) :
+    ∃! u : Γ(X, ⊤)ˣ, a.hom ≫ globalSectionsSmul Q u = b.hom := by
+  let v := (unitsGlobalSectionsMulEquivAut Q).symm (.of (a.symm ≪≫ b))
+  have hv : a.hom ≫ globalSectionsSmul Q v = b.hom := by simp [v]
+  refine ⟨v, hv, fun u hu ↦ Units.ext (globalSectionsSmul_injective Q ?_)⟩
+  exact (cancel_epi a.hom).mp (hu.trans hv.symm)
 
 end Invertible
 

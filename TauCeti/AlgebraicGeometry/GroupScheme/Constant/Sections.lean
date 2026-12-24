@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Sections
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Section
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
@@ -335,11 +336,12 @@ lies on some section `φ a`, then `G` is split by `φ`. -/
 theorem isSplitBy_of_unramified [AlgebraicGeometry.Unramified G.hom]
     (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1)
     (hs : ∀ z : G.left, ∃ (a : A) (s : S), (φ a).left s = z) : IsSplitBy φ := by
-  refine isSplitBy_iff.mpr <| (isIso_iff_isOpenImmersion_and_surjective _).2
-    ⟨isOpenImmersion_sigmaDesc_left hφ, ⟨fun z ↦ ?_⟩⟩
+  refine isSplitBy_iff.mpr <| (G.hom.isIso_sigmaDesc_iff_existsUnique_section
+    (fun a ↦ (φ a).left) (fun a ↦ Over.w (φ a))).mpr fun z ↦ ?_
   obtain ⟨a, s, rfl⟩ := hs z
-  exact ⟨Sigma.ι (fun _ : A ↦ (𝟙_ (Over S)).left) a s, by
-    rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]⟩
+  have he : G.hom ((φ a).left s) = s := by rw [← Scheme.Hom.comp_apply, Over.w]; rfl
+  rw [he]
+  exact ⟨a, rfl, fun b hb ↦ left_apply_injective_of_forall_eq_one hφ s hb⟩
 
 /-- **Homomorphisms from a split monoid scheme to an unramified monoid scheme.** Let `G` be split
 by `φ : A →* G(S)`, where `A` is a group, and let the monoid scheme `H` be unramified over `S`. A

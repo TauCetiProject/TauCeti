@@ -32,15 +32,6 @@ universe u
 
 variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
 
-/-- Two identifications with an invertible module differ by a unique global unit. -/
-theorem AlgebraicGeometry.Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq
-    {P Q : X.Modules} [SheafOfModules.isInvertible X Q] (a b : P ≅ Q) :
-    ∃! u : Γ(X, ⊤)ˣ, a.hom ≫ globalSectionsSmul Q u = b.hom := by
-  let v := (unitsGlobalSectionsMulEquivAut Q).symm (.of (a.symm ≪≫ b))
-  have hv : a.hom ≫ globalSectionsSmul Q v = b.hom := by simp [v]
-  refine ⟨v, hv, fun u hu ↦ Units.ext (globalSectionsSmul_injective Q ?_)⟩
-  exact (cancel_epi a.hom).mp (hu.trans hv.symm)
-
 namespace CategoryTheory.CommSq
 
 variable (h : CommSq i j f g)
@@ -55,14 +46,47 @@ noncomputable def gluingUnit : Γ(W, ⊤)ˣ :=
     ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose
 
 /-- Multiplication by the comparison unit reconciles the two pullbacks. -/
-theorem gluingUnit_spec :
+@[reassoc] theorem gluingUnit_spec :
     (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M ≫
       globalSectionsSmul _ (h.gluingUnit a b) =
     (pullbackCompIsoOfCommSq h).hom.app L ≫ (pullback j).map b.hom := by
-  rw [← Category.assoc]
-  exact (existsUnique_comp_globalSectionsSmul_eq (Q := (pullback j).obj ((pullback g).obj M))
-    ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
-    ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose_spec.1
+  unfold gluingUnit
+  simpa only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.comp_obj,
+    Category.assoc] using
+    (existsUnique_comp_globalSectionsSmul_eq (Q := (pullback j).obj ((pullback g).obj M))
+      ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
+      ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose_spec.1
+
+theorem eq_gluingUnit_iff (z : Γ(W, ⊤)ˣ) :
+    z = h.gluingUnit a b ↔
+      (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M ≫ globalSectionsSmul _ z =
+        (pullbackCompIsoOfCommSq h).hom.app L ≫ (pullback j).map b.hom := by
+  rw [← h.gluingUnit_spec a b, cancel_epi, cancel_epi, Functor.comp_obj,
+    (globalSectionsSmul_injective ((pullback j).obj ((pullback g).obj M))).eq_iff,
+    Units.ext_iff]
+
+theorem gluingUnit_eq_one_iff :
+    h.gluingUnit a b = 1 ↔
+      (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M =
+        (pullbackCompIsoOfCommSq h).hom.app L ≫ (pullback j).map b.hom := by
+  rw [eq_comm, h.eq_gluingUnit_iff, Units.val_one, globalSectionsSmul_one, Category.comp_id]
+
+@[simp] theorem gluingUnit_mapIso (e : L ≅ M) :
+    h.gluingUnit ((pullback f).mapIso e) ((pullback g).mapIso e) = 1 :=
+  (h.gluingUnit_eq_one_iff _ _).mpr ((pullbackCompIsoOfCommSq h).hom.naturality e.hom)
+
+@[simp] theorem gluingUnit_refl :
+    h.gluingUnit (L := M) (Iso.refl _) (Iso.refl _) = 1 := by
+  simp [gluingUnit_eq_one_iff]
+
+theorem gluingUnit_trans {N : Z.Modules} [SheafOfModules.isInvertible Z N]
+    (a' : (pullback f).obj M ≅ (pullback f).obj N)
+    (b' : (pullback g).obj M ≅ (pullback g).obj N) :
+    h.gluingUnit (a ≪≫ a') (b ≪≫ b') = h.gluingUnit a b * h.gluingUnit a' b' := by
+  rw [eq_comm, h.eq_gluingUnit_iff, Iso.trans_hom, Iso.trans_hom, Functor.map_comp,
+    Functor.map_comp, Units.val_mul, globalSectionsSmul_mul, Category.assoc]
+  erw [h.gluingUnit_spec_assoc a' b', ← globalSectionsSmul_naturality,
+    h.gluingUnit_spec_assoc a b]
 
 /-- After rescaling by `x` and `y`, the residual discrepancy is `z` precisely when
 multiplying `z` by the ratio of the two rescalings recovers the original unit. -/
@@ -81,6 +105,7 @@ theorem gluingUnit_rescale_iff (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) (z : Γ(W, 
   rw [(globalSectionsSmul_injective ((pullback j).obj ((pullback g).obj M))).eq_iff,
     MonoidHom.unitsDivHom_apply, ← mul_div_assoc, div_eq_iff_eq_mul, mul_comm (h.gluingUnit a b)]
   rw [Units.ext_iff]
+  -- The underlying map of a ring homomorphism and of its monoid homomorphism coincide.
   rfl
 
 /-- Changing the local identifications preserves the class modulo ratios of units. -/

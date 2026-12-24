@@ -268,13 +268,8 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_iff_gluingUnit_mem_range
       (MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom).range := by
   constructor
   · rintro ⟨e⟩
-    obtain ⟨x, hx, -⟩ := existsUnique_comp_globalSectionsSmul_eq a ((pullback f).mapIso e)
-    obtain ⟨y, hy, -⟩ := existsUnique_comp_globalSectionsSmul_eq b ((pullback g).mapIso e)
-    refine ⟨(x, y), ?_⟩
-    rw [← one_mul (MonoidHom.unitsDivHom _ _ _), ← h.gluingUnit_rescale_iff, Units.val_one,
-      globalSectionsSmul_one, Category.comp_id]
-    rw [hx, hy]
-    exact (pullbackCompIsoOfCommSq h).hom.naturality e.hom
+    simpa only [CommSq.gluingUnit_mapIso, div_one] using
+      h.gluingUnit_div_mem_range a b ((pullback f).mapIso e) ((pullback g).mapIso e)
   · rintro ⟨⟨x, y⟩, he⟩
     exact h.nonempty_iso_of_pullback_iso hp
       (a ≪≫ asIso (globalSectionsSmul _ x)) (b ≪≫ asIso (globalSectionsSmul _ y))

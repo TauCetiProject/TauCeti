@@ -73,6 +73,8 @@ This file records general-purpose facts about open subsets of schemes.
   affine charts `Spec R ⟶ X` and their precomposites with `Spec.map φ`.
 * `AlgebraicGeometry.Spec.map_appLE_basicOpen_algebraMap`: the section map of a spectral
   morphism on principal opens sends a numerator to its ring-map image.
+* `CategoryTheory.CommSq.appLE_comp_appLE_eq`: restriction along either path of a
+  commutative square gives the same map for compatible opens.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
 * `AlgebraicGeometry.Scheme.Hom.resLE_appTop_topIso_inv`: on global sections, the restriction
   `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
@@ -1103,5 +1105,15 @@ theorem CommSq.isPullback_appTop_restrict (h : CommSq i j f g) (U : Z.Opens)
   simp only [Scheme.Hom.preimage_top] at hs
   convert hs using 1
   exact (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).app_eq_appLE
+
+/-- The two paths around a commutative square induce the same map between
+sections on any compatible choices of opens. -/
+theorem CommSq.appLE_comp_appLE_eq {P Q S T : Scheme.{u}}
+    (a : P ⟶ Q) (b : Q ⟶ T) (c : P ⟶ S) (d : S ⟶ T)
+    (h : CommSq a c b d) (U : T.Opens) (V : Q.Opens) (V' : S.Opens) (L : P.Opens)
+    (ha hb hc hd) :
+    b.appLE U V hb ≫ a.appLE V L ha = d.appLE U V' hd ≫ c.appLE V' L hc := by
+  rw [Scheme.Hom.appLE_comp_appLE, Scheme.Hom.appLE_comp_appLE]
+  exact Scheme.Hom.congr_appLE _ h.w _ _ _ _
 
 end CategoryTheory

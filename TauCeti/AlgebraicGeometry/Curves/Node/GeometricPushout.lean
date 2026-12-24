@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Node.Blowup
 public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Sections
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Section
 import TauCeti.AlgebraicGeometry.Curves.Node.Conductor
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.GeometricPushout
@@ -23,8 +23,15 @@ Thus one can glue maps out of the curve by specifying maps on the blowup and on 
 singular subscheme that agree on the branches. On each open of the curve the same
 compatibility condition describes regular functions.
 
-The proof identifies the singular ideal with the conductor of the blowup morphism.
-It applies to self-nodes and does not require the branches to be rational.
+The conductor argument for this first theorem applies to self-nodes and does
+not require rational branches.
+
+For split nodes, the following presentations use coproducts of copies of `Spec k`.
+
+* `AlgebraicGeometry.Scheme.isGeometricPushout_of_branchSections` uses rational points
+  labelling the nodes and branches bijectively and respecting the branch map.
+* `AlgebraicGeometry.Scheme.isGeometricPushout_of_pairedSections` uses a bijective labelling
+  of the nodes by rational points and two distinct rational lifts at each node.
 
 ## References
 
@@ -55,7 +62,7 @@ theorem isGeometricPushout_branchScheme
   let := X.isModification_blowupToBase_singularLocus hnodal
   let := hnodal.isReduced
   have : IsSchemeTheoreticallyDominant (X.singularLocus k).blowupToBase := .of_isDominant _
-  exact (X.singularLocus k).blowupToBase.isGeometricPushout_of_isPullback_of_eq_conductor
+  exact (X.singularLocus k).blowupToBase.isGeometricPushout_of_conductor_eq_of_isPullback
     (X.conductor_blowupToBase_singularLocus hnodal) (X.isPullback_branchScheme k).flip
 
 /-- Labelling the nodes and branches bijectively by rational points gives the gluing
