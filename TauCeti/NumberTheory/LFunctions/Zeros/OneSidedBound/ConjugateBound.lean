@@ -24,12 +24,10 @@ The size half of the sharpness of the valuation bound for theta derivatives: the
   `TauCeti.OneSidedBound.AdmissibleData.cast_lossFactorCount_le`,
   `TauCeti.OneSidedBound.AdmissibleData.lossFactorCount_le_b`: `x ^ 5 / 2 ≤ k ≤ 4 x ^ 5` and
   `n ≤ 13 b / x ^ 5`, so `n ≤ b`.
-* `TauCeti.OneSidedBound.AdmissibleData.mul_log_b_le_sqrt`,
-  `TauCeti.OneSidedBound.AdmissibleData.log_p₀_mul_p₁_le`: `1312 log b ≤ √x` and
-  `log (p₀ p₁) ≤ 22 log b`.
+* `TauCeti.OneSidedBound.AdmissibleData.mul_log_b_le_sqrt`: `1312 log b ≤ √x`.
 * `TauCeti.OneSidedBound.AdmissibleData.exponentBudget_le`: the exponent budget
   `12 f log M + 2 f n log (3 b) + 12 C q₁ ^ 2 ≤ f m b / k`, from `(log b) ^ 100 ≤ x`,
-  `x ^ 30 ≤ b` and `p₀, p₁ ≤ b ^ 11`.
+  `x ^ 30 ≤ b` and `log (p₀ p₁) ≤ 22 log b` (`AdmissibleData.log_auxiliaryModulus_le`).
 * `TauCeti.OneSidedBound.AdmissibleData.norm_map_mul_le_exp`: the bound for the conjugates of
   `t`, for any `c₀` whose conjugates are at most `exp (C q₁ ^ 2) ^ 12`, as
   `TauCeti.WeilData.IsVacuumScale.norm_integralVacuum_le_of_eq_prod` gives for the integral vacuum.
@@ -68,10 +66,7 @@ theorem cast_sourceRank_mem :
   have hr := D.rank_mem
   have hr₁ : (x : ℝ) ^ 5 ≤ (3 : ℝ) ^ D.e' := by exact_mod_cast hr.1
   have hr₂ : (3 : ℝ) ^ D.e' ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast hr.2
-  have hm : (2 : ℝ) ^ D.e ≤ 2 * √(x : ℝ) := D.length_mem.2
-  have hs : √(x : ℝ) ≤ x := by
-    calc √(x : ℝ) ≤ √((x : ℝ) ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
-      _ = x := Real.sqrt_sq (Nat.cast_nonneg _)
+  have hm : (2 : ℝ) ^ D.e ≤ x := by exact_mod_cast D.chainLength_le_cutoff
   have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ D.e := one_le_pow₀ (by norm_num)
   rw [Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_pow, Nat.cast_pow, Nat.cast_one,
     Nat.cast_ofNat, Nat.cast_ofNat]
@@ -117,26 +112,11 @@ theorem lossFactorCount_le_b :
 theorem mul_log_b_le_sqrt : 1312 * log (D.b : ℝ) ≤ √(x : ℝ) := by
   have hL64 : 64 ≤ log (D.b : ℝ) := D.sixty_four_le_log_b
   have hs : log (D.b : ℝ) ^ 50 ≤ √(x : ℝ) :=
-    calc log (D.b : ℝ) ^ 50 = √((log (D.b : ℝ) ^ 50) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-      _ = √(log (D.b : ℝ) ^ 100) := by rw [← pow_mul]
-      _ ≤ √(x : ℝ) := Real.sqrt_le_sqrt D.log_b_pow_le
+    Real.le_sqrt_of_sq_le (by rw [← pow_mul]; exact D.log_b_pow_le)
   have hL49 : (64 : ℝ) ^ 2 ≤ log (D.b : ℝ) ^ 49 :=
     (pow_le_pow_left₀ (by norm_num) hL64 2).trans (pow_le_pow_right₀ (by linarith) (by norm_num))
   have : log (D.b : ℝ) ^ 50 = log (D.b : ℝ) ^ 49 * log (D.b : ℝ) := by ring
   nlinarith
-
-/-- `log (p₀ p₁) ≤ 22 log b`, as `p₀, p₁ ≤ b ^ 11`. -/
-theorem log_p₀_mul_p₁_le : log ((D.p₀ : ℝ) * D.p₁) ≤ 22 * log (D.b : ℝ) := by
-  have hM : (D.p₀ : ℝ) * D.p₁ ≤ (D.b : ℝ) ^ 22 := by
-    have h := Nat.mul_le_mul D.p₀_mem.2 D.p₁_mem.2
-    rw [← pow_add] at h
-    exact_mod_cast h
-  have hM0 : (0 : ℝ) < (D.p₀ : ℝ) * D.p₁ := by
-    have := D.prime_p₀.pos
-    have := D.prime_p₁.pos
-    positivity
-  calc log ((D.p₀ : ℝ) * D.p₁) ≤ log ((D.b : ℝ) ^ 22) := Real.log_le_log hM0 hM
-    _ = 22 * log (D.b : ℝ) := by rw [Real.log_pow, Nat.cast_ofNat]
 
 /-- `x ^ 25 ≤ b / x ^ 5`, as `x ^ 30 ≤ b`. -/
 theorem pow_twenty_five_le_b_div : (x : ℝ) ^ 25 ≤ (D.b : ℝ) / (x : ℝ) ^ 5 := by
@@ -188,7 +168,8 @@ theorem exponentBudget_le :
   have hB30 : (x : ℝ) ^ 30 ≤ D.b := by exact_mod_cast D.pow_x_le_b (n := 30) (by norm_num)
   have hB3 : (3 : ℝ) ≤ D.b :=
     le_trans (by norm_num) (hX.trans ((le_self_pow₀ hX1 (by norm_num : 30 ≠ 0)).trans hB30))
-  have hlogM := D.log_p₀_mul_p₁_le
+  have hlogM := D.log_auxiliaryModulus_le
+  rw [Nat.cast_mul] at hlogM
   have hmain := D.mul_log_b_mul_le_div_mul_b
   have hn := D.cast_lossFactorCount_le
   set F : ℝ := (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ)
