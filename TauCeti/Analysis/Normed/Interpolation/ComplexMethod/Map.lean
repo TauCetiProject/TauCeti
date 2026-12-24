@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -634,37 +633,6 @@ theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.i
 @[simp] theorem norm_ofInter_one (x : C.inter) : ‖ofInter 1 x‖ = ‖C.interSnd x‖ :=
   le_antisymm ((norm_ofInter_le_rpow_mul_rpow ⟨zero_le_one, le_rfl⟩ x).trans_eq (by simp))
     ((congrArg norm (toSnd_ofInter x)).symm.trans_le (norm_toSnd_le _))
-
-/-- If `X₀ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
-theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] (θ : ℝ) :
-    Subsingleton (C.ComplexMethodSpace θ) := by
-  refine subsingleton_of_forall_eq 0 fun u => ?_
-  by_cases hθ : θ ∈ Icc 0 1
-  swap
-  · exact eq_zero_of_notMem hθ u
-  obtain ⟨g, rfl⟩ := mk_surjective u
-  have hF := C.isStripFunction_stripFunction g
-  -- The trace on `re z = 0` vanishes, so by the three-lines bound so does `F` on the open strip,
-  -- and by continuity on the closed strip.
-  have hopen : EqOn (C.stripFunction g) 0 (verticalStrip 0 1) := fun z hz => by
-    have h := hF.norm_le_rpow_mul_rpow (z := z) ⟨hz.1.le, hz.2.le⟩
-    rw [show (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 = 0 from
-        ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _, norm_zero,
-      Real.zero_rpow (by linarith [hz.2]), zero_mul] at h
-    exact norm_le_zero_iff.1 h
-  have hcl := hopen.of_subset_closure hF.diffContOnCl.continuousOn continuousOn_const
-    subset_closure le_rfl
-  rw [TauCeti.Complex.HadamardThreeLines.closure_verticalStrip zero_lt_one] at hcl
-  apply toSum_injective
-  rw [toSum_mk, map_zero, stripEval_apply]
-  exact hcl (by simpa [verticalClosedStrip] using hθ)
-
-/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
-theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] (θ : ℝ) :
-    Subsingleton (C.ComplexMethodSpace θ) :=
-  -- By symmetry, `[X₀, X₁]_θ = [X₁, X₀]_{1 - θ}`.
-  have := subsingleton_of_subsingleton_fst (C := C.swap) (1 - θ)
-  (ComplexMethodSpace.swap C θ).injective.subsingleton
 
 end ComplexMethodSpace
 
