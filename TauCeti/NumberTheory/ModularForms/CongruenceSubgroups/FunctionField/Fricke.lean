@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Weighted
 import TauCeti.FieldTheory.Galois.FixedField
@@ -76,6 +77,9 @@ residues.
 * `TauCeti.forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff`: `g` fixes
   every `f_a`, `a ≠ 0`, exactly when `g = ± 1`, with the level-two form
   `TauCeti.forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff_level_two`.
+* `TauCeti.modularFunctionActionZMod_eq_one_iff`, `TauCeti.ker_modularFunctionAction`: the kernels
+  of the actions of `SL(2, ℤ/Nℤ)` and `SL(2, ℤ)` are `{±1}` and `±Γ(N)`, so that the image has order
+  the projective index of `Γ(N)` (`TauCeti.natCard_unop_range_modularFunctionActionZMod`).
 * `TauCeti.adjoin_insert_image_frickeMeromorphicFunction_eq_top`: `j` and the `f_a`, `a ≠ 0`,
   generate the function field of `X(N)` over `ℂ`.
 * `TauCeti.subfield_eq_top_of_frickeMeromorphicFunction_mem`: a subfield containing the
@@ -328,6 +332,37 @@ theorem forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff_l
         frickeMeromorphicFunction a) ↔ g = 1 := by
   rw [forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff,
     Matrix.SpecialLinearGroup.neg_one_eq_one_iff_dvd_two.mpr dvd_rfl, or_self]
+
+/-- **The kernel of the action of `SL(2, ℤ/Nℤ)`** on the function field of `X(N)` consists of the
+two scalar signs, which coincide when `N ∣ 2`. -/
+@[simp]
+theorem modularFunctionActionZMod_eq_one_iff {g : SL(2, ZMod N)} :
+    modularFunctionActionZMod N g = 1 ↔ g = 1 ∨ g = -1 := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · refine (forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff g).mp
+      fun a _ ↦ ?_
+    rw [hg, unop_one, AlgEquiv.one_apply]
+  · rintro (rfl | rfl) <;> simp
+
+variable (N) in
+/-- **The kernel of the action of `SL(2, ℤ)`** on the function field of `X(N)` is `±Γ(N)`. -/
+theorem ker_modularFunctionAction : (modularFunctionAction N).ker = (Gamma N).adjoinNegOne := by
+  ext γ
+  rw [MonoidHom.mem_ker, ← modularFunctionActionZMod_map, modularFunctionActionZMod_eq_one_iff,
+    Subgroup.mem_adjoinNegOne_iff, Gamma_mem', Gamma_mem', Matrix.SpecialLinearGroup.coe_int_neg,
+    neg_eq_iff_eq_neg]
+
+variable (N) in
+/-- **The order of the image of `SL(2, ℤ/Nℤ)`** in the automorphism group of the function field of
+`X(N)` is the projective index `[SL(2, ℤ) : ±Γ(N)]`. -/
+theorem natCard_unop_range_modularFunctionActionZMod :
+    Nat.card (modularFunctionActionZMod N).range.unop = (Gamma N).projectiveIndex := by
+  have h : (modularFunctionActionZMod N).range = (modularFunctionAction N).range := by
+    ext σ
+    simp only [MonoidHom.mem_range, ← modularFunctionActionZMod_map]
+    exact (Matrix.SpecialLinearGroup.map_intCast_zmod_surjective (d := N)).exists
+  rw [Nat.card_congr (Subgroup.equivOp _), Subgroup.op_unop, h, ← Subgroup.index_ker,
+    ker_modularFunctionAction, Subgroup.projectiveIndex_def]
 
 /-- An automorphism of the function field of `X(N)` in the image of `SL(2, ℤ/Nℤ)` fixing every
 Fricke function `f_a`, `a ≠ 0`, is the identity. -/
