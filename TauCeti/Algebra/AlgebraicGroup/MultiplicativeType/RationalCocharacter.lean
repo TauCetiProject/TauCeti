@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
 import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Coalgebra.GroupLike.Finite
+import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.LinearAlgebra.Contraction.FractionRing
 import TauCeti.RepresentationTheory.Dual
 
@@ -53,6 +55,8 @@ group, see `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresenta
   invariant under `σ`.
 * `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_apply`: the pairing of the average of
   a cocharacter with a character is an average over the powers of `σ`.
+* `TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`: if `X(T)` is finitely generated, some
+  power `σⁿ` with `n ≠ 0` acts trivially on it.
 
 ## References
 
@@ -267,6 +271,18 @@ theorem cocharacterAut_apply (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
     rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, dual_apply, Module.Dual.transpose_apply,
       LinearMap.comp_apply, ofMulDistribMulAction_apply_apply, toMul_ofMul]
 
+/-- The action of `σ` on rational cocharacters is the scalar extension of its action on
+cocharacters. -/
+theorem rationalCocharacterRepresentation_eq_rTensor (σ : L ≃ₐ[k] L) :
+    rationalCocharacterRepresentation k L H σ =
+      (cocharacterAut H σ).toAddMonoidHom.toIntLinearMap.rTensor ℚ := by
+  have h : (ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual σ =
+      (cocharacterAut H σ).toAddMonoidHom.toIntLinearMap :=
+    LinearMap.ext fun l ↦ (cocharacterAut_apply σ l).symm
+  have htriv : Representation.trivial ℤ (L ≃ₐ[k] L) ℚ σ = LinearMap.id :=
+    LinearMap.ext fun q ↦ Representation.trivial_apply ℤ σ q
+  rw [rationalCocharacterRepresentation_def, tprod_apply, h, htriv, ← LinearMap.rTensor_def]
+
 /-- The map on characters induced by a morphism of coordinate rings commutes with `σ`. -/
 theorem semiconj_characterMap {H' : Type*} [CommSemiring H'] [HopfAlgebra k H'] (φ : H →ₐc[k] H')
     (σ : L ≃ₐ[k] L) :
@@ -382,13 +398,8 @@ theorem rationalCocharacterRepresentation_cocharacterAverage (σ : L ≃ₐ[k] L
     (l : CocharacterGroup k L H) :
     rationalCocharacterRepresentation k L H σ (cocharacterAverage σ l) =
       cocharacterAverage σ l := by
-  have h : (ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual σ =
-      (cocharacterAut H σ).toAddMonoidHom.toIntLinearMap :=
-    LinearMap.ext fun l ↦ (cocharacterAut_apply σ l).symm
-  have htriv : Representation.trivial ℤ (L ≃ₐ[k] L) ℚ σ = LinearMap.id :=
-    LinearMap.ext fun q ↦ Representation.trivial_apply ℤ σ q
-  rw [rationalCocharacterRepresentation_def, tprod_apply, h, htriv, ← LinearMap.rTensor_def,
-    cocharacterAut, cocharacterAverage, MulEquiv.rTensor_intDualAddEquiv_intDualAverage]
+  rw [rationalCocharacterRepresentation_eq_rTensor, cocharacterAut, cocharacterAverage,
+    MulEquiv.rTensor_intDualAddEquiv_intDualAverage]
 
 /-- If `σⁿ` fixes `λ` and `n ≠ 0`, the pairing of the average of `λ` with a character `χ`
 is the average of the values of `λ` at the `σʲ χ` for `j < n`. -/
@@ -413,6 +424,30 @@ theorem dualTensorHom_cocharacterAverage_apply {σ : L ≃ₐ[k] L} {n : ℕ} (h
   rw [← MulEquiv.iterate_intDualAddEquiv_apply_ofMul, ← cocharacterAut,
     iterate_cocharacterAut_apply_ofMul, iterate_cocharacterAut_apply_ofMul, smul_smul, smul_smul,
     hσ]
+
+section Periodic
+
+variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
+  [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)] [Group.FG (CharacterGroup k L H)]
+
+variable (H) in
+/-- If the group of characters over `L` is finitely generated, every automorphism of `L` over `k`
+has a power, with nonzero exponent, which acts trivially on it. -/
+theorem exists_isPeriodicPt_groupLike (σ : L ≃ₐ[k] L) :
+    ∃ n ≠ 0, ∀ χ : CharacterGroup k L H,
+      IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ := by
+  obtain ⟨n, hn, h⟩ := MulDistribMulAction.exists_forall_pow_smul_eq
+    (X := CharacterGroup k L H) ScalarAut.finite_orbit_groupLike σ
+  exact ⟨n, hn, fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mpr (h χ)⟩
+
+/-- If the group of characters over `L` is finitely generated, every cocharacter over `L` is
+periodic under every automorphism of `L` over `k`. -/
+theorem mem_periodicPts_cocharacterAut (σ : L ≃ₐ[k] L)
+    (l : CocharacterGroup k L H) : l ∈ periodicPts (cocharacterAut H σ) :=
+  have ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
+  ⟨n, Nat.pos_of_ne_zero hn, isPeriodicPt_cocharacterAut h l⟩
+
+end Periodic
 
 end MultiplicativeType
 

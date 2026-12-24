@@ -18,16 +18,18 @@ splits over `Breve E`: the group-like elements span `Breve E ⊗[E] H`, and the 
 form, the group of characters of `T` over `Breve E`, is finitely generated and torsion-free. Such
 tori are called unramified. Let `X_* = Hom(X, ℤ)` be the group of cocharacters.
 
-This file proves two theorems of Kottwitz.
+This file proves the following results of Kottwitz.
 
 * **The Kottwitz map is a bijection** from `B(T)` to the coinvariants of `σ` on `X_*`. It sends the
   class of `b` to the class of the cocharacter `χ ↦ v(χ(b))`, where `v` is the normalized valuation
   of `Breve E`. The inverse sends the class of `λ` to the class of `λ(π)`, for any uniformizer `π`
   of `E`.
-* **The Newton point is an average.** The Newton point of the class that corresponds to `λ` is the
-  average of `λ` over the powers of `σ`. It gives the slopes of every representation of `T`: in the
-  isocrystal attached to a representation `V` and to `b`, the weight space of `χ` has the slope
-  `⟨ν, χ⟩`.
+* **The average of the cocharacter gives the slopes.** The Newton point `ν` of the class of `b` is
+  defined here as the average of the cocharacter of `b` over the powers of `σ`; so for the class
+  that corresponds to `λ` it is the average of `λ`. It gives the slopes of every representation of
+  `T`: in the isocrystal attached to a representation `V` and to `b`, the weight space of `χ` has
+  the slope `⟨ν, χ⟩`. This is the property by which Kottwitz defines Newton points. That it
+  determines `ν` is not proved here.
 
 The bijection rests on Lang's theorem for the units of `Breve E`: for `n ≠ 0`, every unit of the
 valuation ring has the form `z / σⁿ z`
@@ -167,9 +169,9 @@ theorem torusNewtonPoint_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
 
 variable [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
 
-/-- **The Newton point is the average of the Kottwitz invariant.** The Newton point of the class in
-`B(T)` that corresponds to the class of a cocharacter `λ` is the average of `λ` over the powers of
-Frobenius. -/
+/-- The Newton point of the class in `B(T)` that corresponds to the class of a cocharacter `λ` under
+`torusKottwitzEquiv` is the average of `λ` over the powers of Frobenius. For the relation of this
+average to slopes see `isSlopeCocharacter_torusNewtonPoint`. -/
 @[simp]
 theorem torusNewtonPoint_torusKottwitzEquiv_symm_mk (l : CocharacterGroup E (Breve E) H) :
     torusNewtonPoint hsplit ((torusKottwitzEquiv hsplit).symm

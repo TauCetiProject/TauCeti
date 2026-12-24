@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RationalCocharacter
 public import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Points of a group of multiplicative type over a splitting field
@@ -104,13 +106,10 @@ theorem splitPointsMulEquiv_mapValue {B : Type*} [CommSemiring B] [Algebra L B] 
     splitPointsMulEquiv B hsplit (AlgHom.mapValue (f.restrictScalars k) b) =
       (Units.map (f : A →* B)).comp (splitPointsMulEquiv A hsplit b) := by
   refine MonoidHom.ext fun χ ↦ Units.ext ?_
-  have h (x : L ⊗[k] H) : AlgHom.liftEquiv k L H B ((f.restrictScalars k).comp b.ofConv) x =
-      f (AlgHom.liftEquiv k L H A b.ofConv x) := by
-    induction x with
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-    | tmul a h => simp
-  rw [val_splitPointsMulEquiv_apply, AlgHom.mapValue_apply, h, MonoidHom.comp_apply, Units.coe_map,
-    MonoidHom.coe_ofClass, val_splitPointsMulEquiv_apply]
+  rw [val_splitPointsMulEquiv_apply, ← AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    ← AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv, MonoidHom.comp_apply,
+    Units.coe_map, MonoidHom.coe_ofClass, val_splitPointsMulEquiv_apply]
 
 /-- **Naturality in the group.** Let `φ : H →ₐc[k] H'` be a morphism of coordinate rings. The
 homomorphism attached to the image `b ∘ φ` of a point `b` of `Spec H'` is the composite of the map
@@ -121,13 +120,10 @@ theorem splitPointsMulEquiv_mapDomain {H' : Type*} [CommSemiring H'] [HopfAlgebr
     splitPointsMulEquiv A hsplit (BialgHom.mapDomain φ b) =
       (splitPointsMulEquiv A hsplit' b).comp (characterMap L φ) := by
   refine MonoidHom.ext fun χ ↦ Units.ext ?_
-  have h (x : L ⊗[k] H) : AlgHom.liftEquiv k L H A (b.ofConv.comp (φ : H →ₐ[k] H')) x =
-      AlgHom.liftEquiv k L H' A b.ofConv (Bialgebra.TensorProduct.map (BialgHom.id L L) φ x) := by
-    induction x with
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-    | tmul a h => simp
-  rw [val_splitPointsMulEquiv_apply, MonoidHom.comp_apply, val_splitPointsMulEquiv_apply,
-    BialgHom.mapDomain_apply, h, val_characterMap_apply]
+  rw [val_splitPointsMulEquiv_apply, ← AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    BialgHom.baseChangePointsMulEquiv_mapDomain, BialgHom.mapDomain_apply_apply,
+    AlgHom.baseChangePointsMulEquiv_apply_ofConv, MonoidHom.comp_apply,
+    val_splitPointsMulEquiv_apply, val_characterMap_apply]
 
 end Points
 
@@ -145,16 +141,13 @@ theorem splitPointsMulEquiv_comp_mapValue_algEquiv (σ : L ≃ₐ[k] L) :
       (MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
         (Units.map (σ : L →* L))).comp (splitPointsMulEquiv L hsplit) := by
   refine MonoidHom.ext fun b ↦ MonoidHom.ext fun χ ↦ Units.ext ?_
-  have hσ (x : L ⊗[k] H) : AlgHom.liftEquiv k L H L ((σ : L →ₐ[k] L).comp b.ofConv) (σ • x) =
-      σ (AlgHom.liftEquiv k L H L b.ofConv x) := by
-    induction x with
-    | add x y hx hy => rw [ScalarAut.smul_add_tensor, map_add, map_add, map_add, hx, hy]
-    | tmul a h => simp
-  have h := hσ (σ⁻¹ • χ).val
-  rw [← ScalarAut.val_smul, smul_inv_smul] at h
+  have h := AlgHom.liftEquiv_rTensor_apply b.ofConv (σ : L →ₐ[k] L) (σ : L →ₐ[k] L)
+    (fun a ↦ by rw [Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply]) (σ⁻¹ • χ).val
+  rw [ScalarAut.algebraTensorProductMap_eq_smul, ← ScalarAut.val_smul, smul_inv_smul] at h
   simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply,
     val_splitPointsMulEquiv_apply, MonoidHom.conjComp_apply_apply,
-    MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul] using h
+    MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul,
+    AlgEquiv.coe_toAlgHom] using h
 
 /-- The homomorphism attached to the image `σ(b)` of a point `b` is `σ ∘ b ∘ σ⁻¹`. -/
 theorem splitPointsMulEquiv_mapValue_algEquiv (σ : L ≃ₐ[k] L) (b : WithConv (H →ₐ[k] L)) :

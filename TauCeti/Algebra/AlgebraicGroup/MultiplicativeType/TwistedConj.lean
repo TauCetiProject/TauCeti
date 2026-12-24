@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
-import TauCeti.Algebra.Coalgebra.GroupLike.Finite
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
-import TauCeti.GroupTheory.GroupAction.Period
 
 /-!
 # Twisted conjugacy classes of a torus which splits over the coefficient field
@@ -42,8 +40,6 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
 
 ## Main results
 
-* `TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`: some power `σⁿ` with `n ≠ 0` acts
-  trivially on `X`.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_newtonCocharacter`: Newton
   cocharacters are invariant under `σ`.
 * `TauCeti.MultiplicativeType.newtonCocharacter_twistedConjClassesEquivCoinvariants_symm_mk`: the
@@ -72,34 +68,9 @@ open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
 
-section Periodic
-
-variable {k L : Type*} (H : Type*) [CommRing k] [CommRing L] [IsDomain L] [Algebra k L]
-  [CommRing H] [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
-  [Group.FG (CharacterGroup k L H)]
-
-/-- If the group of characters over `L` is finitely generated, every automorphism of `L` over `k`
-has a power, with nonzero exponent, which acts trivially on it. -/
-theorem exists_isPeriodicPt_groupLike (σ : L ≃ₐ[k] L) :
-    ∃ n ≠ 0, ∀ χ : CharacterGroup k L H,
-      IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ := by
-  obtain ⟨n, hn, h⟩ := MulDistribMulAction.exists_forall_pow_smul_eq
-    (X := CharacterGroup k L H) ScalarAut.finite_orbit_groupLike σ
-  exact ⟨n, hn, fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mpr (h χ)⟩
-
-end Periodic
-
 variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
   [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
-
-/-- If the group of characters over `L` is finitely generated, every cocharacter over `L` is
-periodic under every automorphism of `L` over `k`. -/
-theorem mem_periodicPts_cocharacterAut [Group.FG (CharacterGroup k L H)] (σ : L ≃ₐ[k] L)
-    (l : CocharacterGroup k L H) : l ∈ periodicPts (cocharacterAut H σ) :=
-  have ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
-  ⟨n, Nat.pos_of_ne_zero hn, isPeriodicPt_cocharacterAut h l⟩
-
-variable (hsplit : SplitsOver k L H)
+  (hsplit : SplitsOver k L H)
 
 /-- The point `λ(u)` of a group which is diagonalizable over `L`, for a cocharacter `λ` over `L` and
 `u` in `Lˣ`. The character `χ` takes the value `u ^ λ(χ)` there. -/
@@ -309,9 +280,8 @@ theorem newtonCocharacter_mk (b : WithConv (H →ₐ[k] L)) :
       cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd := by
   rw [newtonCocharacter, MonoidHom.TwistedConjClasses.lift_mk]
 
-/-- **The Newton cocharacter is the average of the Kottwitz invariant.** The Newton cocharacter of
-the class of points that corresponds to the class of a cocharacter `λ` is the average of `λ` over
-the powers of `σ`. -/
+/-- The Newton cocharacter of the class of points that corresponds to the class of a cocharacter `λ`
+under `twistedConjClassesEquivCoinvariants` is the average of `λ` over the powers of `σ`. -/
 @[simp]
 theorem newtonCocharacter_twistedConjClassesEquivCoinvariants_symm_mk
     [IsMulTorsionFree (CharacterGroup k L H)] (hsurj : Surjective o)
