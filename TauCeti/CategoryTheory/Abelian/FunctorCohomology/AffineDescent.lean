@@ -92,7 +92,7 @@ theorem IsAffinelyCovered.bijective_free (hι : ι.HasCoveringPoints)
         let e := corepresentableByEquiv
           ((CorepresentableBy.coyoneda (Opposite.op (ι.obj c))).whiskerLeft (.ofFullyFaithful ι)) ≪≫
             (Witnessed.functorOneGraphIso (ι.whiskerLeft q)).symm
-        exact bijectiveUpTo_of_iso hzero hstep (isoWhiskerRight e AddCommGrpCat.free) _
+        exact bijectiveUpTo_of_iso hstep (isoWhiskerRight e AddCommGrpCat.free) _
           (forall_bijective_iff_forall_bijectiveUpTo.mp (hrep c) _)
       · intro m
         let U := Witnessed.functor (Subfunctor.graph q) (m + 2)
@@ -105,7 +105,7 @@ theorem IsAffinelyCovered.bijective_free (hι : ι.HasCoveringPoints)
         let κ := witnessedComparison ι (Subfunctor.graph q) (Subfunctor.graph (ι.whiskerLeft q))
           (𝟙 (ι ⋙ Y)) _ (Subfunctor.mem_graph_of_comm ι hpb.w) (m + 2)
         have : IsIso κ := (isPullback_witnessedComparison_graph ι hpb (m + 2)).isIso_fst_of_isIso
-        exact bijectiveUpTo_of_iso hzero hstep (isoWhiskerRight (asIso κ).symm _) _ (ih hU)
+        exact bijectiveUpTo_of_iso hstep (isoWhiskerRight (asIso κ).symm _) _ (ih hU)
     · have hZ : IsZero ((ι ⋙ Y) ⋙ AddCommGrpCat.free) := by
         apply IsZero.of_epi_eq_zero (𝟙 _)
         ext d : 2

@@ -582,6 +582,13 @@ theorem prodEquiv_symm_one_mk (g : finiteAdelicUnitaryGroup E ι) :
     (prodEquiv E s).symm (1, g) = ofFinite E s g :=
   Subtype.ext <| (Subgroup.coe_prodContinuousMulEquiv_symm_apply _).trans (coe_ofFinite g).symm
 
+/-- `(prodEquiv E s).symm (z, k)` is the product of the finite element `k` and the archimedean
+element `z` of `G(s)`. -/
+theorem prodEquiv_symm_mk (z : infiniteAdelicUnitaryGroup E s) (k : finiteAdelicUnitaryGroup E ι) :
+    (prodEquiv E s).symm (z, k) = ofFinite E s k * ofInfinite E s z := by
+  rw [← prodEquiv_symm_one_mk, ← prodEquiv_symm_mk_one, ← map_mul, Prod.mk_mul_mk, one_mul,
+    mul_one]
+
 /-- The complex matrix of `g ∈ G(s)` at an infinite place `w` is the matrix of the component at
 `w` of its archimedean part `g_∞`. -/
 theorem archMatrixAt_eq_coe_proj_infinitePart (w : InfinitePlace E) (g : adelicUnitaryGroup E s) :
