@@ -76,7 +76,6 @@ variable {k H R S V V' : Type*} [CommRing k] [CommRing H] [_root_.HopfAlgebra k 
   [AddCommGroup V'] [Module S V'] {N : ℕ}
 
 local notation "𝔩[" N "]" => congruenceTangent k H (Ideal.span {(X : R⟦X⟧) ^ N})
-local notation "𝔮[" N ", " M "]" => 𝔩[N] ⧸ LieIdeal.comap (LieIdeal.incl 𝔩[N]) 𝔩[M]
 local notation "K[" N "]" => congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N})
 
 attribute [local instance 100] LieRing.ofAssociativeRing

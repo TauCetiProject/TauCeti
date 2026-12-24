@@ -65,10 +65,8 @@ private theorem apply_mem_jetSubmodule (f : 𝔫 →ₗ⁅ℚ⁆ Module.End S V)
     (y : 𝔫) {w : V} (hw : w ∈ jetSubmodule f I n) : f y w ∈ jetSubmodule f I n := by
   rw [mem_jetSubmodule] at hw ⊢
   refine ⟨mem_wordKer_succ f |>.1 (monotone_wordKer f n.le_succ hw.1) y, fun x hx ↦ ?_⟩
-  have h := LinearMap.congr_fun (f.map_lie x y) w
-  rwa [hw.2 _ (lie_mem_left ℚ 𝔫 I x y hx), LieRing.of_associative_ring_bracket,
-    LinearMap.sub_apply, _root_.mul_apply_eq_comp, _root_.mul_apply_eq_comp, hw.2 x hx, map_zero,
-    sub_zero, eq_comm] at h
+  have h : f x (f y w) = f ⁅x, y⁆ w + f y (f x w) := by simp [LieRing.of_associative_ring_bracket]
+  simp only [h, hw.2 x hx, hw.2 _ (lie_mem_left ℚ 𝔫 I x y hx), map_zero, add_zero]
 
 /-- The representation of `𝔫` on `jetSubmodule f I n`. -/
 private def jetRestrict (f : 𝔫 →ₗ⁅ℚ⁆ Module.End S V) (I : LieIdeal ℚ 𝔫) (n : ℕ) :

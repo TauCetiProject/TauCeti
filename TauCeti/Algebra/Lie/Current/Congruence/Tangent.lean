@@ -106,28 +106,35 @@ theorem coeff_apply_cotangentMap (u : C) (n : ℤ) (a : H) :
     simp only [map_add, LinearMap.add_apply, _root_.add_apply, hu, hv, HahnSeries.coeff_add]
   | tmul f x =>
     rw [Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, mul_comm,
-      ← Algebra.smul_def, HahnSeries.coeff_smul, coeff_tmul, LinearMap.smul_apply, smul_eq_mul,
-      smul_eq_mul, mul_comm]
+      ← Algebra.smul_def]
+    simp [coeff_tmul, mul_comm]
+
+/-- The coefficients of the current of `d` in all integer degrees are those of the power series
+`d a`, extended by zero to negative degrees. -/
+private theorem coeff_tangentToCurrent_apply_eq_ite
+    (d : Derivation R H (CounitAlgebra R H R⟦X⟧)) (n : ℤ) (a : H) :
+    coeff R 𝔤 n (tangentToCurrent R H d) (cotangentMap R H a) =
+      if n < 0 then 0
+      else PowerSeries.coeff n.natAbs (CounitAlgebra.algEquivSelf R H R⟦X⟧ (d a)) := by
+  rw [coeff_apply_cotangentMap, tangentScalarExtensionEquiv_tangentToCurrent,
+    Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, coe_ofPowerSeriesAlg,
+    PowerSeries.coeff_coe]
 
 /-- **Taylor coefficients.** The `n`-th coefficient of the current of `d` sends the cotangent class
 of `a` to the `n`-th coefficient of the power series `d a`. -/
+@[simp]
 theorem coeff_tangentToCurrent_apply (d : Derivation R H (CounitAlgebra R H R⟦X⟧)) (n : ℕ)
     (a : H) :
     coeff R 𝔤 n (tangentToCurrent R H d) (cotangentMap R H a) =
       PowerSeries.coeff n (CounitAlgebra.algEquivSelf R H R⟦X⟧ (d a)) := by
-  rw [coeff_apply_cotangentMap, tangentScalarExtensionEquiv_tangentToCurrent,
-    Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, coe_ofPowerSeriesAlg,
-    PowerSeries.coeff_coe]
-  simp
+  simp [coeff_tangentToCurrent_apply_eq_ite]
 
 /-- The current of a tangent vector has no negative coefficients. -/
 theorem coeff_tangentToCurrent_of_neg (d : Derivation R H (CounitAlgebra R H R⟦X⟧)) {n : ℤ}
     (hn : n < 0) : coeff R 𝔤 n (tangentToCurrent R H d) = 0 := by
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨a, rfl⟩ := cotangentMap_surjective R H x
-  rw [coeff_apply_cotangentMap, tangentScalarExtensionEquiv_tangentToCurrent,
-    Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, coe_ofPowerSeriesAlg,
-    PowerSeries.coeff_coe, ite_eq_left hn, LinearMap.zero_apply]
+  simp [coeff_tangentToCurrent_apply_eq_ite, hn]
 
 /-- **The levels match.** The current of a tangent vector `d` has order at least `N` exactly when
 `d` has level `t ^ N`. -/

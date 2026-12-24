@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.Representation
-public import TauCeti.Algebra.Lie.Current.CongruenceTangent
+public import TauCeti.Algebra.Lie.Current.Congruence.Tangent
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 import TauCeti.Algebra.Lie.Current.DepthFiltration
 import TauCeti.Algebra.Lie.Current.Presentation
@@ -44,8 +44,12 @@ maps and compatible with the inclusions `K_N'(R) ≤ K_N(R)`. This file construc
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.congruenceAction_congruenceLoopExpEquiv`: the loop `exp d` acts by the
+  exponential of the current of `d`.
 * `TauCeti.CurrentAlgebra.congruenceAction_congruenceLoopExpEquiv_apply_eq_sum`: the finite
   exponential formula.
+* `TauCeti.CurrentAlgebra.locallyUnipotentLog_congruenceAction`: the Lie algebra action is recovered
+  from the group action by the logarithm.
 * `TauCeti.CurrentAlgebra.congruenceAction_apply_eq_self`: a vector killed by the currents of order
   at least `M` is fixed by `K_M(R)`.
 * `TauCeti.CurrentAlgebra.exists_mem_fg_submodule_congruenceAction`: local finiteness and finite
@@ -79,7 +83,6 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [Module.Finite R (CotangentSpace R H)] [Module.Projective R (CotangentSpace R H)] [Algebra ℚ R]
 
 local notation "𝔤" => Module.Dual R (CotangentSpace R H)
-local notation "C" => currentAlgebra R 𝔤
 local notation "𝔩[" N "]" => congruenceTangent R H (Ideal.span {(X : R⟦X⟧) ^ N})
 local notation "K[" N "]" => congruenceSubgroup R H (Ideal.span {(X : R⟦X⟧) ^ N})
 
@@ -121,13 +124,13 @@ theorem congruenceLieAction_apply (d : 𝔩[N]) (v : V) :
   envelopingAction_apply Φ hΦ hΦs a _ v
 
 /-- Powers of the operator of a tangent vector are the operators of the powers of its current. -/
+@[simp]
 theorem congruenceLieAction_pow_apply (d : 𝔩[N]) (n : ℕ) (v : V) :
     (congruenceLieAction Φ hΦ hΦs a V N d ^ n) v =
       envelopingι c a (tangentToCurrent R H d) ^ n • v := by
   induction n with
   | zero => simp
-  | succ n ih => rw [pow_succ', _root_.mul_apply_eq_comp, ih, congruenceLieAction_apply, pow_succ',
-      mul_smul]
+  | succ n ih => simp [pow_succ', ih, mul_smul]
 
 /-- A product of tangent vectors acts by the product of their currents. -/
 private theorem list_prod_congruenceLieAction_apply (l : List 𝔩[N]) (v : V) :
@@ -187,6 +190,28 @@ theorem congruenceAction_eq_congruenceRepresentation
     congruenceAction hV = congruenceRepresentation (congruenceLieAction Φ hΦ hΦs a V N)
       (isCongruenceIntegrable_congruenceLieAction hV) :=
   (rfl)
+
+/-- **The exponential formula.** The loop `exp d` acts by the exponential of the operator of the
+current of `d`. -/
+@[simp]
+theorem congruenceAction_congruenceLoopExpEquiv
+    (hV : Submodule.span U {v : V | ∀ u ∈ orderSubmodule R 𝔤 N, envelopingι c a u • v = 0} = ⊤)
+    (d : 𝔩[N]) :
+    congruenceAction hV (congruenceLoopExpEquiv R H R (NeZero.ne N) d) =
+      (locallyNilpotentExp (congruenceLieAction Φ hΦ hΦs a V N d)
+        ((isCongruenceIntegrable_congruenceLieAction hV).exists_pow_apply_eq_zero d)).toLinearMap :=
+  congruenceRepresentation_congruenceLoopExpEquiv _ d
+
+/-- The Lie algebra action is recovered from the group action: the operator of the current of `d` is
+the logarithm of the operator of `exp d`. -/
+theorem locallyUnipotentLog_congruenceAction
+    (hV : Submodule.span U {v : V | ∀ u ∈ orderSubmodule R 𝔤 N, envelopingι c a u • v = 0} = ⊤)
+    (d : 𝔩[N])
+    (h : ∀ v, ∃ n : ℕ, ((congruenceAction hV
+      (congruenceLoopExpEquiv R H R (NeZero.ne N) d) - 1) ^ n) v = 0) :
+    locallyUnipotentLog (congruenceAction hV (congruenceLoopExpEquiv R H R (NeZero.ne N) d)) h =
+      congruenceLieAction Φ hΦ hΦs a V N d :=
+  locallyUnipotentLog_congruenceRepresentation _ d h
 
 /-- **The finite exponential formula.** If the `n`-th power of the current `u` of `d` kills `v`, the
 loop `exp d` sends `v` to `∑_{i < n} (i!)⁻¹ uⁱ v`. -/
