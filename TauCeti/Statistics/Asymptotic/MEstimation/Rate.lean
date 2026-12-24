@@ -35,7 +35,7 @@ modulus has no integrable measurable majorant.
 ## Implementation notes
 
 The proof is the peeling argument: the event `2^N < rₙ d(θ̂ₙ, θ₀)` is covered by the events
-`rₙ² Rₙ > K`, `d(θ̂ₙ, θ₀) ≥ δ₀ / 4` and the dyadic shells `2^{k-1} < rₙ d(θ̂ₙ, θ₀) ≤ 2^k`,
+`rₙ² Rₙ > K`, `d(θ̂ₙ, θ₀) ≥ δ₀ / 2` and the dyadic shells `2^{k-1} ≤ rₙ d(θ̂ₙ, θ₀) < 2^k`,
 `k > N`. On a shell the curvature and the near-maximality force the modulus at radius `2^k / rₙ`
 to be at least `c 4^{k-1} / (2 rₙ²)`, so Markov's inequality for `outerLIntegral` bounds its
 probability by a multiple of `(2^a / 4)^k`, and the shell probabilities sum to a tail of a
