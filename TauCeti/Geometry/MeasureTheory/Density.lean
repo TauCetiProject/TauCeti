@@ -435,9 +435,8 @@ theorem measure_div_le_ofReal_div_pow_mul_densityRatio (μ : Measure X) (k : ℕ
     ← mul_assoc]
   refine mul_le_mul' (le_of_eq ?_) (measure_mono hA)
   -- It remains to see `(ω_k rᵏ)⁻¹ = (s / r)ᵏ (ω_k sᵏ)⁻¹`.
-  rw [div_pow, ENNReal.ofReal_div_of_pos (pow_pos hr k), ENNReal.ofReal_pow hs.le,
-    ENNReal.ofReal_pow hr.le, ENNReal.mul_inv (Or.inl hω) (Or.inl hω'),
-    ENNReal.mul_inv (Or.inl hω) (Or.inl hω'), ENNReal.div_eq_inv_mul]
+  simp only [div_pow, ENNReal.ofReal_div_of_pos (pow_pos hr k), ENNReal.ofReal_pow hr.le,
+    ENNReal.ofReal_pow hs.le, ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl hω) (Or.inl hω')]
   calc (unitBallVolume k)⁻¹ * (ENNReal.ofReal r ^ k)⁻¹
       = (unitBallVolume k)⁻¹ * (ENNReal.ofReal r ^ k)⁻¹ *
           (ENNReal.ofReal s ^ k * (ENNReal.ofReal s ^ k)⁻¹) := by

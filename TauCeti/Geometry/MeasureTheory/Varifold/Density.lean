@@ -40,8 +40,8 @@ Monotonicity also controls how the density varies. If `‖δV‖(B) ≤ Λ ‖V�
 (`Euclidean.limsup_upperDensity_le`), also along convergent sequences of varifolds satisfying such
 a bound with a common `Λ` (`Euclidean.limsup_upperDensity_le_of_varifoldTendsto`). Hence, if the
 density is at least `1` almost everywhere on `U`, as for integral varifolds, it is at least `1` at
-every point of the support of `‖V‖` in `U` (`Euclidean.one_le_upperDensity_of_mem_support`), and
-`‖V‖(B_ρ(x)) ≥ e^{-Λρ} ω_k ρᵏ` on the balls `B_ρ(x) ⊆ U` about such points
+every point `x` of the support of `‖V‖` in `U` (`Euclidean.one_le_upperDensity_of_mem_support`),
+and `‖V‖(B_ρ(x)) ≥ e^{-Λρ} ω_k ρᵏ` for `0 < ρ < ρ₀` whenever `B_ρ₀(x) ⊆ U`
 (`Euclidean.le_weight_ball_of_mem_support`).
 
 The statement for the balls drops the nonnegative normal term from
@@ -69,9 +69,9 @@ The analogous statement for a smooth profile `φ` in place of the indicator of t
   varifold convergence, with a uniform bound `‖δV_j‖ ≤ Λ ‖V_j‖` on balls.
 * `Euclidean.le_weight_ball_of_le_upperDensity`: `‖V‖(B_ρ(x)) ≥ e^{-Λρ} θ ω_k ρᵏ` when
   `θ ≤ Θ^{*k}(‖V‖, x)`.
-* `Euclidean.one_le_upperDensity_of_mem_support`, `Euclidean.le_weight_ball_of_mem_support`: the
-  density lower bound `Θ^k(‖V‖, x) ≥ 1` on the support and the mass lower bound
-  `‖V‖(B_ρ(x)) ≥ e^{-Λρ} ω_k ρᵏ` (Simon, 17.9).
+* `Euclidean.one_le_upperDensity_of_mem_support`, `Euclidean.le_weight_ball_of_mem_support`: if
+  `Θ^{*k}(‖V‖, ·) ≥ 1` holds `‖V‖`-a.e. on `U`, then `Θ^{*k}(‖V‖, x) ≥ 1` on `spt ‖V‖ ∩ U`, and
+  `‖V‖(B_ρ(x)) ≥ e^{-Λρ} ω_k ρᵏ` for `0 < ρ < ρ₀` whenever `B_ρ₀(x) ⊆ U` (Simon, 17.9).
 
 ## References
 
@@ -474,7 +474,7 @@ theorem limsup_upperDensity_le_of_varifoldTendsto {V : ℕ → Measure (W × gra
         ENNReal.limsup_const_mul_of_ne_top hC
     _ ≤ C * weight V₀ K := by
         gcongr
-        exact limsup_weight_le h (isCompact_closedBall x _) hKW
+        exact limsup_weight_le_of_varifoldTendsto h (isCompact_closedBall x _) hKW
     _ = ENNReal.ofReal (exp (Λ * s)) * (weight V₀ K / D) := by
         rw [ENNReal.div_eq_inv_mul]
         ring
