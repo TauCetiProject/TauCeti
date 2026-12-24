@@ -54,30 +54,22 @@ namespace Function.Exact
 /-- The range of `(m, n) ↦ i₂ m + g₁ n` is the preimage under `g₂` of the range of `i₃`. -/
 theorem range_coprod_eq_comap (hg : Exact g₁ g₂) (hf₂ : Surjective f₂)
     (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) : range (i₂.coprod g₁) = (range i₃).comap g₂ := by
-  have h₂' (m : M₂) : g₂ (i₂ m) = i₃ (f₂ m) := LinearMap.congr_fun h₂ m
-  ext y
-  constructor
-  · rintro ⟨⟨m, n⟩, rfl⟩
-    exact ⟨f₂ m, by simp [h₂', hg.apply_apply_eq_zero]⟩
-  · rintro ⟨z, hz⟩
-    obtain ⟨m, rfl⟩ := hf₂ z
-    obtain ⟨n, hn⟩ := (hg (y - i₂ m)).1 (by rw [map_sub, h₂', hz, sub_self])
-    exact ⟨(m, n), by rw [coprod_apply, hn, add_sub_cancel]⟩
+  rw [range_coprod, ← hg.linearMap_ker_eq, ← Submodule.comap_map_eq, ← range_comp, h₂,
+    range_comp_of_range_eq_top _ (range_eq_top.2 hf₂)]
 
 /-- **The cokernel.** For a map of short exact sequences, `g₂` identifies the cokernel of
 `(m, n) ↦ i₂ m + g₁ n` with the cokernel of `i₃`. -/
 noncomputable def cokerCoprodEquiv (hg : Exact g₁ g₂) (hf₂ : Surjective f₂) (hg₂ : Surjective g₂)
     (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) : (N₂ ⧸ range (i₂.coprod g₁)) ≃ₗ[R] N₃ ⧸ range i₃ :=
-  LinearEquiv.ofBijective
-    ((range (i₂.coprod g₁)).mapQ (range i₃) g₂ (hg.range_coprod_eq_comap hf₂ h₂).le)
-    ⟨by rw [← ker_eq_bot, ker_mapQ, hg.range_coprod_eq_comap hf₂ h₂, mkQ_map_self],
-      mapQ_surjective _ _ g₂ _ hg₂⟩
+  (Submodule.quotEquivOfEq _ _ (hg.range_coprod_eq_comap hf₂ h₂)).trans
+    (g₂.quotientComapEquivOfSupEqTop (range i₃) (by rw [range_eq_top.2 hg₂, top_sup_eq]))
 
 @[simp]
 theorem cokerCoprodEquiv_mk (hg : Exact g₁ g₂) (hf₂ : Surjective f₂) (hg₂ : Surjective g₂)
     (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) (y : N₂) :
-    hg.cokerCoprodEquiv hf₂ hg₂ h₂ (Submodule.Quotient.mk y) = Submodule.Quotient.mk (g₂ y) :=
-  (rfl)
+    hg.cokerCoprodEquiv hf₂ hg₂ h₂ (Submodule.Quotient.mk y) = Submodule.Quotient.mk (g₂ y) := by
+  rw [cokerCoprodEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    quotientComapEquivOfSupEqTop_mk]
 
 /-- For a map of short exact sequences, `(m, n) ↦ i₂ m + g₁ n` is onto exactly when `i₃` is. -/
 theorem surjective_coprod_iff (hg : Exact g₁ g₂) (hf₂ : Surjective f₂) (hg₂ : Surjective g₂)

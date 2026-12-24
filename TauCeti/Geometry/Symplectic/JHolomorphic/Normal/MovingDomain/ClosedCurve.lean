@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.MovingDomain.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Algebra.Module.SnakeLemma
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Exact
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
@@ -129,18 +130,16 @@ theorem index_linearizedCauchyRiemannSmoothL_eq_add :
       (f.normalCauchyRiemannSmoothL G hn hdim hJ hf).range) := by
     rw [normalCauchyRiemannSmoothL_def]
     exact IsRealCauchyRiemannOperator.finiteDimensional_quotient_range_smoothL _ _
-  have hinj (x : S) : Function.Injective (differentialSection G' f.toContMDiffMap J x) :=
-    differentialSection_injective G' _ J (f.isImmersion.mfderiv_injective hn x)
-  refine LinearMap.index_eq_add_of_exact
+  exact LinearMap.index_eq_add_of_exact
     (f.exact_clmApplyLinearMap_normalClassSection G G' J hn hdim hJ)
     (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf)
-    (ContMDiffSection.clmApplyLinearMap_injective _ hinj)
-    (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ) ?_
+    (ContMDiffSection.clmApplyLinearMap_injective _ fun x ↦
+      differentialSection_injective G' _ J (f.isImmersion.mfderiv_injective hn x))
+    (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
+    (differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn))
     (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
     (differentialZeroOneSectionsMap_comp_dbarSmoothL G' hf)
     (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf)
-  rw [differentialZeroOneSectionsMap_def]
-  exact smoothZeroOneSectionsMap_injective _ _ hinj
 
 end Closed
 
@@ -154,15 +153,13 @@ variable {V P H' S X : Type}
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ V H'} [I'.Boundaryless]
   [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [T2Space S] [CompactSpace S]
   [ConnectedSpace S]
-  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X]
+  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X] [T2Space X] [SigmaCompactSpace X]
   [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
   (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ V = 2 * finrank ℂ G')]
   (f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S X) {J : SmoothAlmostComplexStructure I' X}
   (hn : (∞ : ℕ∞ω) ≠ 0) (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ ℂ)
   (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
   (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
 
 /-- `f^*(TX, J)` as a real vector bundle, by restriction of scalars. -/
@@ -189,6 +186,13 @@ theorem movingDomainLinearization_surjective_of_evalFundamentalClass_add_eulerCh
           Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
           (firstChernClass ℂ (JN).Fiber)).down + eulerChar S) :
     Function.Surjective (movingDomainLinearization G' (f := f.toContMDiffMap) hf) := by
+  -- The statement does not involve a metric on `X`; choose a smooth one to split the normal
+  -- sequence.
+  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I') (n := ⊤) (F := V)
+    (E := fun y : X ↦ TangentSpace I' y)
+  let : RiemannianBundle (fun y : X ↦ TangentSpace I' y) := ⟨g.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y) :=
+    Bundle.instIsContMDiffRiemannianBundle g
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
@@ -213,6 +217,13 @@ theorem index_linearizedCauchyRiemannSmoothL_eq :
       3 * eulerChar S + (eulerChar S + 2 * ((complexHomologicalOrientation S).evalFundamentalClass
         Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
         (firstChernClass ℂ (JN).Fiber)).down) := by
+  -- The statement does not involve a metric on `X`; choose a smooth one to split the normal
+  -- sequence.
+  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I') (n := ⊤) (F := V)
+    (E := fun y : X ↦ TangentSpace I' y)
+  let : RiemannianBundle (fun y : X ↦ TangentSpace I' y) := ⟨g.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y) :=
+    Bundle.instIsContMDiffRiemannianBundle g
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber

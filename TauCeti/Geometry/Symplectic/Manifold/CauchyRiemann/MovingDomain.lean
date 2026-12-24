@@ -9,8 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Bundl
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.TangentCauchyRiemann
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Tangential
@@ -42,7 +41,6 @@ on the pairs `(df · a, -∂bar a)`, the infinitesimal reparametrizations
 * `TauCeti.differentialSection`: `df` as a smooth section of the bundle of real linear maps from
   `TS` to `f^*(TN, J)`.
 * `TauCeti.differentialZeroOneSectionsMap`: the map `η ↦ df ∘ η` on smooth `(0,1)`-forms.
-* `TauCeti.linearizedCauchyRiemannSmoothL`: `D_f` as a real linear map on smooth sections.
 * `TauCeti.movingDomainLinearization`: the linearized operator with moving domain.
 
 ## References
@@ -108,7 +106,7 @@ def differentialSection :
           (TangentBundle.contMDiff_restrictScalarsHomeomorph ℝ (𝕜' := ℂ) S ∞)).congr fun p ↦ by
             rw [Function.comp_apply, TangentBundle.restrictScalarsHomeomorph_apply ℝ S p.proj p.snd,
               ← TangentSpace.complexToRealEquiv_apply]
-            rfl⟩
+            simp only [tangentMap, Pullback.lift_mk]⟩
     exact ((Jf).contMDiff_totalSpace_fiberEquiv_symm G hJ).comp h
 
 /-- Read in the real bundle `f^*TN`, the bundle map `TauCeti.differentialSection` is the manifold
@@ -169,51 +167,16 @@ theorem differentialZeroOneSectionsMap_apply (η : smoothZeroOneSections ℂ TS)
     (differentialZeroOneSectionsMap G hf η).val x v = differentialSection G f J x (η.val x v) := by
   rw [differentialZeroOneSectionsMap_def, smoothZeroOneSectionsMap_apply]
 
+/-- For an immersion, `η ↦ df ∘ η` is injective on smooth `(0,1)`-forms. -/
+theorem differentialZeroOneSectionsMap_injective
+    (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I f x)) :
+    Function.Injective (differentialZeroOneSectionsMap G hf) := by
+  rw [differentialZeroOneSectionsMap_def]
+  exact smoothZeroOneSectionsMap_injective _ _ fun x ↦ differentialSection_injective G f J (hinj x)
+
 end ZeroOne
 
 /-! ### The linearized operator on tangent sections -/
-
-/-- `∂bar` of a vector field on a Riemann surface at `x` is the conjugate Wirtinger derivative of
-its representative in the chart at `x`. -/
-private theorem dbarSection_tangentSpace_apply {a : Π x : S, TangentSpace 𝓘(ℂ, ℂ) x} {x : S}
-    (ha : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun y ↦ TotalSpace.mk' ℂ y (a y)) x)
-    (v : ℂ) :
-    TangentSpace.complexToRealEquiv x (dbarSection ℂ ℂ a x v) =
-      conjWirtingerDeriv (VectorField.mpullbackWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x).symm
-        (fun y ↦ TangentSpace.complexToRealEquiv y (a y)) (range 𝓘(ℝ, ℂ)))
-        (extChartAt 𝓘(ℝ, ℂ) x x) v := by
-  set e := trivializationAt ℂ TS x
-  set c := extChartAt 𝓘(ℝ, ℂ) x x
-  -- In the chart at `x`, the vector field is given by its coordinates in `e`.
-  have hcoord : VectorField.mpullbackWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x).symm
-      (fun y ↦ TangentSpace.complexToRealEquiv y (a y)) (range 𝓘(ℝ, ℂ)) =ᶠ[𝓝 c]
-      (fun y ↦ (e ⟨y, a y⟩).2) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm := by
-    filter_upwards [extChartAt_target_mem_nhds (I := 𝓘(ℝ, ℂ)) x] with z hz
-    have hy := (extChartAt 𝓘(ℝ, ℂ) x).map_target hz
-    have h := VectorField.mpullbackWithin_extChartAt_symm_apply
-      (fun y ↦ TangentSpace.complexToRealEquiv y (a y)) hy
-    rw [(extChartAt 𝓘(ℝ, ℂ) x).right_inv hz] at h
-    rw [h, Function.comp_apply]
-    have h' := TangentBundle.trivializationAt_restrictScalarsHomeomorph ℝ S x
-      ⟨(extChartAt 𝓘(ℝ, ℂ) x).symm z, a _⟩ (by simpa using hy)
-    rw [TangentBundle.restrictScalarsHomeomorph_apply,
-      ← TangentSpace.complexToRealEquiv_apply] at h'
-    exact congrArg Prod.snd h'
-  have hv := (ofComplexManifold ℂ S).dbarFunction_apply (fun y ↦ (e ⟨y, a y⟩).2) x v
-  rw [mvfderiv_eq_fderiv_comp_extChartAt_symm] at hv
-  -- The trivialization at `x` is the identity on the fibre over `x`.
-  have he (w : ℂ) : TangentSpace.complexToRealEquiv x (e.symmL ℝ x w) = w := by
-    have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-    have h := Manifold.symmL_trivializationAt_self (𝕜 := ℂ) (I := 𝓘(ℂ, ℂ)) x w
-    rw [Trivialization.symmL_apply _ hx] at h
-    rw [Trivialization.symmL_apply _ hx]
-    exact (TangentSpace.complexToRealEquiv_apply x _).trans h
-  have hL (L : ℂ →L[ℝ] ℂ) {w : ℂ} (hw : w = Complex.I • v) :
-      (2⁻¹ : ℝ) • (L v + Complex.I • L w) = (2⁻¹ : ℂ) • (L v + Complex.I • L (Complex.I • v)) := by
-    rw [hw, ← Complex.ofReal_ofNat, ← Complex.ofReal_inv, Complex.coe_smul]
-  rw [hcoord.conjWirtingerDeriv_eq, conjWirtingerDeriv_apply,
-    dbarSection_eq_symmL_comp_dbarFunction_trivializationAt ha]
-  exact (he _).trans (hv.trans (hL _ (ofComplexManifold_apply_tangentSpace (E := ℂ) x v)))
 
 variable [I.Boundaryless]
 
@@ -276,27 +239,6 @@ theorem linearizedCauchyRiemannOperator_differentialSection {x : S}
 /-! ### The linearized operator with moving domain -/
 
 variable {f J} (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
-
-/-- The linearized operator `D_f` of a pseudoholomorphic curve on smooth sections: the real linear
-map `ξ ↦ D_f ξ` from the smooth sections of `f^*(TN, J)` to the smooth `(0,1)`-forms with values in
-it. -/
-def linearizedCauchyRiemannSmoothL :
-    Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯ →ₗ[ℝ] smoothZeroOneSections G (Jf).Fiber :=
-  (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf).smoothL
-    (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf)
-
-/-- `TauCeti.linearizedCauchyRiemannSmoothL` is the action of the real Cauchy–Riemann operator
-`TauCeti.linearizedCauchyRiemannOperator` on smooth sections. -/
-theorem linearizedCauchyRiemannSmoothL_def :
-    linearizedCauchyRiemannSmoothL G hf =
-      (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf).smoothL
-        (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf) :=
-  (rfl)
-
-@[simp]
-theorem linearizedCauchyRiemannSmoothL_apply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯) (x : S) :
-    (linearizedCauchyRiemannSmoothL G hf ξ).val x = linearizedCauchyRiemannOperator f J ξ x := by
-  rw [linearizedCauchyRiemannSmoothL_def, IsRealCauchyRiemannOperator.smoothL_apply]
 
 /-- **The square of `df`.** On smooth sections, `D_f (df · a) = df ∘ ∂bar a`: the linearized
 operator restricts to `∂bar` on the image of the holomorphic tangent bundle of the domain. -/

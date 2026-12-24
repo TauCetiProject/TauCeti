@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Sections
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+public import Mathlib.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Exact
 
 /-!
 # Complex bundle maps acting on smooth `(0,1)`-forms
@@ -18,16 +20,16 @@ again of type `(0,1)`. This file records the action on smooth forms as a real li
 `0 → V₁ --φ--> V₂ --ψ--> V₃ → 0`:
 
 * if `φ` is injective on the fibres, it is injective on `(0,1)`-forms;
-* if `V₁ → V₂ → V₃` is exact on the fibres and `φ` has a smooth real linear left inverse `r`, then
-  it is exact on `(0,1)`-forms;
+* if `V₁ → V₂ → V₃` is exact on the fibres and every `φ x` has a continuous left inverse, then it
+  is exact on `(0,1)`-forms;
 * if `ψ` has a smooth real linear right inverse `s`, then `ψ` is onto on `(0,1)`-forms.
 
 The corresponding statements for sections are in
 `TauCeti.Geometry.Manifold.VectorBundle.Section.Exact`.
 
-The one-sided inverses `r` and `s` are only asked to be real linear, as produced by orthogonal
-projections for a metric which need not be Hermitian. A lift `s ∘ η` of a `(0,1)`-form `η` is then
-not of type `(0,1)`, but its `(0,1)`-part still lifts `η`, since `ψ` is complex linear.
+The right inverse `s` is only asked to be real linear, as produced by orthogonal projections for a
+metric which need not be Hermitian. A lift `s ∘ η` of a `(0,1)`-form `η` is then not of type
+`(0,1)`, but its `(0,1)`-part still lifts `η`, since `ψ` is complex linear.
 
 ## Main definitions
 
@@ -117,32 +119,38 @@ theorem smoothZeroOneSectionsMap_injective (h : ∀ x, Function.Injective (φ x)
   rw [← smoothZeroOneSectionsMap_apply φ hφ, hη, smoothZeroOneSectionsMap_apply]
 
 /-- **Exactness on `(0,1)`-forms.** If `V₁ → V₂ → V₃` is an exact sequence of complex vector
-bundles and `V₁ → V₂` has a smooth real linear left inverse, then it stays exact on smooth
-`(0,1)`-forms. -/
-theorem exact_smoothZeroOneSectionsMap (hφψ : ∀ x, Function.Exact (φ x) (ψ x))
-    (r : Cₛ^∞⟮𝓘(ℝ, ℂ); F₂ →L[ℝ] F₁, fun x : M ↦ V₂ x →L[ℝ] V₁ x⟯)
-    (hr : ∀ x v, r x (φ x v) = v) :
+bundles and every `φ x` has a continuous left inverse, then it stays exact on smooth `(0,1)`-forms.
+-/
+theorem exact_smoothZeroOneSectionsMap [CompleteSpace F₁] (hφψ : ∀ x, Function.Exact (φ x) (ψ x))
+    (hφi : ∀ x, (φ x).HasLeftInverse) :
     Function.Exact (smoothZeroOneSectionsMap φ hφ) (smoothZeroOneSectionsMap ψ hψ) := by
   intro η
   constructor
   · intro hη
-    -- The values of `η` are in the image of `φ`, on which `φ ∘ r` is the identity.
-    have key (x : M) (v : TangentSpace 𝓘(ℝ, ℂ) x) : φ x (r x (η.val x v)) = η.val x v := by
+    -- The values of `η` are in the image of `φ`, on which the pointwise left inverses invert `φ`.
+    have key (x : M) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+        φ x ((hφi x).leftInverse (η.val x v)) = η.val x v := by
       have h0 : ψ x (η.val x v) = 0 := by
         rw [← smoothZeroOneSectionsMap_apply ψ hψ, hη]
         simp
       obtain ⟨a, ha⟩ := (hφψ x _).1 h0
-      rw [← ha, hr]
-    refine ⟨⟨r.clmComp (V₁ := fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x) η.val,
+      rw [← ha, (hφi x).leftInverse_leftInverse]
+    let t : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V₁ x := fun x ↦ (hφi x).leftInverse ∘L η.val x
+    have ht : ∀ x, (φ x).comp (t x) = η.val x := fun x ↦ ContinuousLinearMap.ext (key x)
+    refine ⟨⟨⟨t, fun x₀ ↦ (φ.contMDiff x₀).of_clm_bundle_comp ?_ (hφi x₀)⟩,
       mem_smoothZeroOneSections_iff.2 fun x ↦ ?_⟩, ?_⟩
+    · simp_rw [ht]
+      exact η.val.contMDiff x₀
     · rw [isZeroOneForm_iff]
       intro v
       have h := isZeroOneForm_iff.1 (mem_smoothZeroOneSections_iff.1 η.property x) v
-      simp only [ContMDiffSection.clmComp_apply, ContinuousLinearMap.comp_apply]
-      rw [← hr x (Complex.I • r x (η.val x v)), hφ, key, h, map_neg]
+      apply (hφi x).injective
+      have htx (w : TangentSpace 𝓘(ℝ, ℂ) x) : φ x (t x w) = η.val x w := key x w
+      rw [map_neg, hφ]
+      exact (htx _).trans (h.trans (congrArg (fun y ↦ -(Complex.I • y)) (htx v).symm))
     · ext x v
-      simp only [smoothZeroOneSectionsMap_apply, ContMDiffSection.clmComp_apply,
-        ContinuousLinearMap.comp_apply, key]
+      rw [smoothZeroOneSectionsMap_apply]
+      exact key x v
   · rintro ⟨η, rfl⟩
     ext x v
     simp [(hφψ x).apply_apply_eq_zero]
