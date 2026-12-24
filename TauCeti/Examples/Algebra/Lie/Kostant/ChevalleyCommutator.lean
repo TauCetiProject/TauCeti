@@ -171,8 +171,8 @@ theorem isRootSumCase_b2_simple : (P).IsRootSumCase (b2Index 1) (b2Index 0) .dou
   isRootSumCase_double_iff.mpr ⟨b2Index 2, b2Index 3, b2_sum, b2_double,
     b2_long_add_sum_notMem, b2_short_add_double_notMem⟩
 
-/-- Both integers in the commutator formula for the two simple roots of type `B₂` are signs, so
-neither factor of `commutatorElement_b2_simple` is trivial. -/
+/-- Both integer coefficients in the commutator formula `commutatorElement_b2_simple` for the two
+simple roots of type `B₂` are signs. -/
 theorem natAbs_coefficients_b2_simple (c : (P).ChevalleyConstants) :
     (c.structConst (b2Index 1) (b2Index 0)).natAbs = 1 ∧
       (c.structConst (b2Index 1) (b2Index 0) *

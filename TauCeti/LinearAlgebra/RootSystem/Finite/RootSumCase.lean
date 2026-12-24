@@ -13,9 +13,10 @@ import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 
 For two roots `α` and `β` of a finite crystallographic root pairing, this file separates the
 possible sets of roots among `α + β`, `2α + β`, `α + 2β`, `3α + β` and `α + 3β` into seven cases,
-and proves that every pair of roots is in exactly one of them. These are the cases of the
-Chevalley commutator formula: the roots that a case names are the roots that occur in the
-commutator of the root subgroups of `α` and `β`.
+and proves that every pair of roots is in exactly one of them. For a pairing with a table of
+Chevalley constants and two roots with `α + β ≠ 0`, these are the cases of the Chevalley commutator
+formula, which writes the commutator of the root subgroups of `α` and `β` as a product of elements
+of the root subgroups of the roots that the case lists below.
 
 With `γ = α + β`, the cases are:
 
@@ -30,6 +31,8 @@ With `γ = α + β`, the cases are:
 * `reverseTriple`: the case `triple` with `α` and `β` exchanged.
 
 The root pairing may be reducible or non-reduced, and `α` and `β` may be equal or opposite.
+Opposite roots are in the case `none`, since zero is no root, but the commutator formula does not
+apply to them, and their root subgroups need not commute.
 
 ## Main definitions
 
@@ -40,7 +43,7 @@ The root pairing may be reducible or non-reduced, and `α` and `β` may be equal
 
 * `RootPairing.existsUnique_isRootSumCase`: exactly one of the seven cases holds.
 * `RootPairing.isRootSumCase_swap_iff`: the exchange of `α` and `β` exchanges the cases.
-* `RootPairing.IsRootSumCase.exists_of_triple`: the five roots of the case `triple`.
+* `RootPairing.IsRootSumCase.exists_of_triple`: the four sums that are roots in the case `triple`.
 
 ## References
 
@@ -217,7 +220,7 @@ end Defs
 variable [CharZero R] [IsDomain R] (P : RootPairing ι R M N) [Finite ι] [P.IsCrystallographic]
   {α β : ι}
 
-/-- In the case `triple`, the five sums `γ = α + β`, `δ = 2α + β`, `ε = 3α + β` and
+/-- In the case `triple`, the four sums `γ = α + β`, `δ = 2α + β`, `ε = 3α + β` and
 `ζ = 3α + 2β` with `ζ = δ + γ` are all roots. -/
 theorem IsRootSumCase.exists_of_triple {P : RootPairing ι R M N} [P.IsCrystallographic]
     (h : P.IsRootSumCase α β .triple) :
