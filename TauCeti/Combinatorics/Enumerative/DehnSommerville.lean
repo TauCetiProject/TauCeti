@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Grade
 import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Order.Grade.Boolean
 
 /-!
 # The Dehn–Sommerville equations for Eulerian posets
@@ -20,7 +20,8 @@ Let `P` be a finite bounded poset graded by `ℕ`, of rank `n = grade ℕ ⊤`. 
 with `t ≠ ⊤` is isomorphic to the lattice of subsets of a finite set, as in the face poset of a
 simplicial sphere with a greatest element added. Then the numbers `W i` of elements of grade `i`
 satisfy linear relations, the **Dehn–Sommerville equations**. As an identity of polynomials they say
-`∑_{i < n} W i * (X - 1)^i = ∑_{i < n} (-1)^(n - 1 - i) * W i * X^i`.
+`∑_{i < n} W i * (X - 1)^i = ∑_{i < n} (-1)^(n - 1 - i) * W i * X^i`. The theorems below assume the
+formula for `μ(s, t)` only when `t` is the greatest element of the poset or interval in question.
 
 ## Main results
 
@@ -45,37 +46,7 @@ open Finset IncidenceAlgebra Polynomial
 
 section Interval
 
-variable {P R : Type*} [PartialOrder P] [OrderBot P] [LocallyFiniteOrder P] [GradeMinOrder ℕ P]
-
-omit [LocallyFiniteOrder P] in
-/-- An isomorphism from `[⊥, t]` to the subsets of a finite set sends an element to a set whose
-cardinality is its grade, if the lower intervals of all `s ≤ t` have the expected cardinality. -/
-private theorem card_apply_eq_grade {t : P}
-    (h : ∀ s ≤ t, Nonempty (Set.Icc ⊥ s ≃o Finset (Fin (grade ℕ s))))
-    (e : Set.Icc ⊥ t ≃o Finset (Fin (grade ℕ t))) (s : Set.Icc ⊥ t) :
-    #(e s) = grade ℕ (s : P) := by
-  obtain ⟨es⟩ := h s s.property.right
-  -- Both sides are determined by the number of elements of `[⊥, s]`, a power of two.
-  let f : Set.Icc ⊥ (s : P) ≃ (e s).powerset :=
-    { toFun u := ⟨e ⟨u, bot_le, u.property.right.trans s.property.right⟩,
-        mem_powerset.2 (e.monotone u.property.right)⟩
-      invFun A := ⟨e.symm A, bot_le, e.symm_apply_le.2 (mem_powerset.1 A.property)⟩
-      left_inv u := by simp
-      right_inv A := by simp }
-  refine Nat.pow_right_injective le_rfl ?_
-  simpa only [Nat.card_eq_fintype_card, Fintype.card_coe, card_powerset, Fintype.card_finset,
-    Fintype.card_fin] using (Nat.card_congr f).symm.trans (Nat.card_congr es.toEquiv)
-
-/-- The binomial theorem over a lower interval all of whose lower intervals are boolean. -/
-private theorem sum_Icc_bot_pow_grade_mul_pow [CommSemiring R] {t : P}
-    (h : ∀ s ≤ t, Nonempty (Set.Icc ⊥ s ≃o Finset (Fin (grade ℕ s)))) (x y : R) :
-    ∑ s ∈ Icc ⊥ t, x ^ grade ℕ s * y ^ (grade ℕ t - grade ℕ s) = (x + y) ^ grade ℕ t := by
-  obtain ⟨e⟩ := h t le_rfl
-  rw [← Fintype.card_fin (grade ℕ t), ← Fintype.sum_pow_mul_eq_add_pow, Fintype.card_fin]
-  refine sum_bij' (fun s hs => e ⟨s, mem_Icc.1 hs⟩) (fun A _ => (e.symm A : P))
-    (fun _ _ => mem_univ _) (fun A _ => mem_Icc.2 (e.symm A).property) (by simp) (by simp)
-    fun s hs => ?_
-  rw [card_apply_eq_grade h]
+variable {P R : Type*} [PartialOrder P] [OrderBot P] [LocallyFiniteOrder P] [GradeOrder ℕ P]
 
 omit [OrderBot P] in
 /-- The alternating sum of signs over `[s, b)`, when `μ(u, b)` is the sign of `[u, b]`. -/
@@ -105,11 +76,15 @@ theorem sum_Ico_bot_sub_one_pow_grade [DecidableEq P] [CommRing R] {b : P}
     (hbool : ∀ t < b, Nonempty (Set.Icc ⊥ t ≃o Finset (Fin (grade ℕ t)))) (x : R) :
     ∑ t ∈ Ico ⊥ b, (x - 1) ^ grade ℕ t =
       ∑ t ∈ Ico ⊥ b, (-1) ^ (grade ℕ b - 1 - grade ℕ t) * x ^ grade ℕ t := by
+  -- The grade of `⊥` is zero, because `[⊥, ⊥]` has one element.
+  have h0 {t : P} (ht : t ∈ Ico ⊥ b) : grade ℕ (⊥ : P) = 0 := by
+    obtain ⟨e⟩ := hbool ⊥ (bot_le.trans_lt (mem_Ico.1 ht).2)
+    simpa using (Fintype.card_congr e.toEquiv).symm
   calc ∑ t ∈ Ico ⊥ b, (x - 1) ^ grade ℕ t
       = ∑ t ∈ Ico ⊥ b, ∑ s ∈ Icc ⊥ t, x ^ grade ℕ s * (-1) ^ (grade ℕ t - grade ℕ s) :=
         sum_congr rfl fun t ht => by
-          rw [sum_Icc_bot_pow_grade_mul_pow fun s hs => hbool s (hs.trans_lt (mem_Ico.1 ht).2),
-            sub_eq_add_neg]
+          obtain ⟨e⟩ := hbool t (mem_Ico.1 ht).2
+          simpa [h0 ht, sub_eq_add_neg] using (e.sum_Icc_pow_mul_pow_eq_add_pow x (-1)).symm
     _ = ∑ s ∈ Ico ⊥ b, ∑ t ∈ Ico s b, x ^ grade ℕ s * (-1) ^ (grade ℕ t - grade ℕ s) :=
         sum_comm' fun t s => by
           simp only [mem_Ico, mem_Icc, bot_le, true_and]
@@ -125,15 +100,16 @@ end Interval
 section Bounded
 
 variable {P : Type*} [PartialOrder P] [Fintype P] [DecidableEq P] [LocallyFiniteOrder P]
-  [BoundedOrder P] [GradeMinOrder ℕ P]
+  [BoundedOrder P] [GradeOrder ℕ P]
 
-/-- **The Dehn–Sommerville equations.** Let `P` be a finite bounded graded poset of rank `n` that is
-Eulerian, that is, `μ(s, t) = (-1)^(grade t - grade s)` for all `s ≤ t`. Suppose that for every
-`t ≠ ⊤` the interval `[⊥, t]` is isomorphic to the lattice of subsets of a set with `grade t`
-elements. If `W i` is the number of elements of grade `i`, then
-`∑_{i < n} W i * (X - 1)^i = ∑_{i < n} (-1)^(n - 1 - i) * W i * X^i`. -/
+/-- **The Dehn–Sommerville equations.** Let `P` be a finite bounded graded poset of rank `n`, with
+`μ(t, ⊤) = (-1)^(n - grade t)` for every `t ≠ ⊤`. An Eulerian poset, one with
+`hP : ∀ s t, s ≤ t → μ(s, t) = (-1)^(grade t - grade s)`, satisfies this by
+`fun t _ => hP t ⊤ le_top`. Suppose that for every `t ≠ ⊤` the interval `[⊥, t]` is isomorphic to
+the lattice of subsets of a set with `grade t` elements. If `W i` is the number of elements of grade
+`i`, then `∑_{i < n} W i * (X - 1)^i = ∑_{i < n} (-1)^(n - 1 - i) * W i * X^i`. -/
 theorem sum_card_grade_mul_X_sub_one_pow
-    (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s))
+    (hμ : ∀ t : P, t ≠ ⊤ → mu ℤ t ⊤ = (-1) ^ (grade ℕ (⊤ : P) - grade ℕ t))
     (hbool : ∀ t : P, t ≠ ⊤ → Nonempty (Set.Icc ⊥ t ≃o Finset (Fin (grade ℕ t)))) :
     ∑ i ∈ range (grade ℕ (⊤ : P)), (#{t : P | grade ℕ t = i} : ℤ[X]) * (X - 1) ^ i =
       ∑ i ∈ range (grade ℕ (⊤ : P)),
@@ -149,7 +125,7 @@ theorem sum_card_grade_mul_X_sub_one_pow
     simp only [mem_filter, mem_Ico, bot_le, true_and, mem_univ, and_iff_right_iff_imp]
     rintro rfl
     exact lt_top_iff_ne_top.2 fun h => (mem_range.1 hi).ne (congrArg (grade ℕ) h)
-  have h := sum_Ico_bot_sub_one_pow_grade (b := (⊤ : P)) (fun t _ => hP t ⊤ le_top)
+  have h := sum_Ico_bot_sub_one_pow_grade (b := (⊤ : P)) (fun t ht => hμ t ht.ne)
     (fun t ht => hbool t ht.ne) (X : ℤ[X])
   rw [key fun i => (X - 1) ^ i, key fun i => (-1) ^ (grade ℕ (⊤ : P) - 1 - i) * X ^ i] at h
   rw [h]
@@ -159,7 +135,7 @@ theorem sum_card_grade_mul_X_sub_one_pow
 grade `i`, under the hypotheses of `TauCeti.sum_card_grade_mul_X_sub_one_pow`: for every `i < n`,
 `W i = ∑_{i ≤ j < n} (-1)^(n - 1 - j) * (j choose i) * W j`. -/
 theorem card_grade_eq_sum_Ico_choose_mul
-    (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s))
+    (hμ : ∀ t : P, t ≠ ⊤ → mu ℤ t ⊤ = (-1) ^ (grade ℕ (⊤ : P) - grade ℕ t))
     (hbool : ∀ t : P, t ≠ ⊤ → Nonempty (Set.Icc ⊥ t ≃o Finset (Fin (grade ℕ t))))
     {i : ℕ} (hi : i < grade ℕ (⊤ : P)) :
     (#{t : P | grade ℕ t = i} : ℤ) = ∑ j ∈ Ico i (grade ℕ (⊤ : P)),
@@ -167,7 +143,7 @@ theorem card_grade_eq_sum_Ico_choose_mul
   have hcoeff (j : ℕ) : ((X - 1 : ℤ[X]) ^ j).coeff i = (-1) ^ (j - i) * j.choose i := by
     rw [← coeff_X_add_C_pow, C_neg, C_1, sub_eq_add_neg]
   have hsign (m : ℕ) : (-1 : ℤ[X]) ^ m = C ((-1) ^ m) := by simp
-  have h := congrArg (fun p : ℤ[X] => p.coeff i) (sum_card_grade_mul_X_sub_one_pow hP hbool)
+  have h := congrArg (fun p : ℤ[X] => p.coeff i) (sum_card_grade_mul_X_sub_one_pow hμ hbool)
   simp only [finsetSum_coeff, coeff_natCast_mul, hcoeff, hsign, mul_assoc, coeff_C_mul,
     coeff_X_pow, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_range, hi, ite_true] at h
   -- Multiply by the sign on the right-hand side, and drop the terms with `j < i`.
