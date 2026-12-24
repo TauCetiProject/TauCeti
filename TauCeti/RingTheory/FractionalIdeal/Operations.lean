@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.PicardGroup
 
+import TauCeti.RingTheory.Localization.Submodule
 import TauCeti.RingTheory.PicardGroup.Submodule
 
 /-!
@@ -207,10 +208,7 @@ omit [IsLocalization S P] in
 scalar multiple `I • A`. -/
 theorem coeToSubmodule_coeIdeal_mul (I : Ideal R) (A : FractionalIdeal S P) :
     ((I * A : FractionalIdeal S P) : Submodule R P) = I • (A : Submodule R P) := by
-  rw [coeToSubmodule_mul, coeToSubmodule_coeIdeal, Algebra.smul_def]
-  -- `coeSubmodule P I` and `algebraMap (Ideal R) (Submodule R P) I` are both defined as the image
-  -- of `I` under `Algebra.linearMap R P`.
-  rfl
+  rw [coeToSubmodule_mul, coeToSubmodule_coeIdeal, IsLocalization.coeSubmodule_mul_eq_smul]
 
 /-- Scaling a fractional ideal by a unit and then by its inverse returns the ideal. -/
 theorem spanSingleton_inv_mul_cancel_left (x : Pˣ) (I : FractionalIdeal S P) :

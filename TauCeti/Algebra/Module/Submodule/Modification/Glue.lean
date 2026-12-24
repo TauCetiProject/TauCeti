@@ -110,9 +110,9 @@ theorem glue_eq_of_isModificationAlong (hIJ : IsCoprime I J) (hL : IsModificatio
     ⟨⟨m, fun r hr ↦ hNL (smul_mem_smul hr hv)⟩, n, fun r hr ↦ hNM (smul_mem_smul hr hv)⟩
   have key {K : Ideal R} {P : Submodule R V} {k l : ℕ} (hP : K ^ k • P ≤ N)
       (hv : ∀ r ∈ K ^ l, r • v ∈ P) {r : R} (hr : r ∈ K ^ (k + l)) : r • v ∈ N := by
-    have hspan : K ^ l • span R {v} ≤ P := smul_le.2 fun r hr x hx ↦ by
-      obtain ⟨c, rfl⟩ := mem_span_singleton.1 hx
-      exact smul_comm r c v ▸ P.smul_mem c (hv r hr)
+    have hspan : K ^ l • span R {v} ≤ P := fun x hx ↦ by
+      obtain ⟨r, hr, rfl⟩ := mem_smul_span_singleton.1 hx
+      exact hv r hr
     refine ((smul_mono_right _ hspan).trans hP) ?_
     rw [← mul_smul, ← pow_add]
     exact smul_mem_smul hr (mem_span_singleton_self v)

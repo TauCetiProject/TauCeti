@@ -13,19 +13,24 @@ import TauCeti.RingTheory.FractionalIdeal.Operations
 # Modifications of fractional ideals
 
 Let `R` be a Dedekind domain with fraction field `K`. The nonzero fractional ideals of `R` are the
-line bundles on `Spec R` with a trivialization of the generic fibre. For a nonzero prime `v`, two of
-them are modifications of each other along `v` if and only if they differ by an integral power of
-`v`.
+line bundles on `Spec R` with a trivialization of the generic fibre. Twisting by an integral power
+of an ideal `I` is a modification along `I`. For a nonzero prime `v` these are all the
+modifications: two fractional ideals are modifications of each other along `v` if and only if they
+differ by an integral power of `v`.
 
-Hence, for two different primes `v` and `w`, a modification in two steps along `v` and then `w` that
-ends at `B` consists of `v ^ a * w ^ b * B`, `w ^ b * B` and `B` for some integers `a` and `b`. The
-intermediate term is recovered from the two ends by gluing.
+For coprime ideals `I` and `J`, the twists `I ^ a * J ^ b * B`, `J ^ b * B` and `B` form a
+modification in two steps, along `I` and then along `J`. The intermediate term is recovered from the
+two ends by gluing. If `I` and `J` are different nonzero primes, then every modification in two
+steps that ends at `B` has this form.
 
 ## Main statements
 
-* `FractionalIdeal.isModificationAlong_iff_exists_zpow`: the modifications along `v` are the twists
-  by powers of `v`.
-* `FractionalIdeal.glue_zpow_mul_zpow_mul`: the intermediate term of a modification in two steps.
+* `FractionalIdeal.isModificationAlong_zpow_mul`: twisting by a power of `I` is a modification along
+  `I`.
+* `FractionalIdeal.isModificationAlong_iff_exists_zpow`: the modifications along a nonzero prime
+  `v` are the twists by powers of `v`.
+* `FractionalIdeal.glue_zpow_mul_zpow_mul`: the intermediate term of a modification in two
+  steps by twists along coprime ideals.
 -/
 
 public section
@@ -47,6 +52,24 @@ theorem isModificationAlong_iff {S : Submonoid R} {P : Type*} [CommRing P] [Alge
     coeToSubmodule_le_coeToSubmodule]
 
 variable [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- Over a Dedekind domain, multiplying a fractional ideal by an integral power of an ideal `I` is a
+modification along `I`. -/
+theorem isModificationAlong_zpow_mul (I : Ideal R) (k : ℤ) (B : FractionalIdeal R⁰ K) :
+    IsModificationAlong I ((I : FractionalIdeal R⁰ K) ^ k * B : FractionalIdeal R⁰ K)
+      (B : Submodule R K) := by
+  obtain rfl | hI := eq_or_ne I ⊥
+  · exact isModificationAlong_bot
+  have key (n : ℕ) (C : FractionalIdeal R⁰ K) : IsModificationAlong I
+      ((I : FractionalIdeal R⁰ K) ^ n * C : FractionalIdeal R⁰ K) (C : Submodule R K) := by
+    rw [← coeIdeal_pow, coeToSubmodule_coeIdeal_mul]
+    exact .pow_smul_left I n _
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · exact zpow_natCast (I : FractionalIdeal R⁰ K) n ▸ key n B
+  · have h := key n ((I : FractionalIdeal R⁰ K) ^ (-n : ℤ) * B)
+    rw [zpow_neg, zpow_natCast, mul_inv_cancel_left₀ (pow_ne_zero n (coeIdeal_ne_zero.2 hI))] at h
+    rw [zpow_neg, zpow_natCast]
+    exact h.symm
 
 /-- Over a Dedekind domain, a fractional ideal is a modification of the fractional ideal `B` along
 a nonzero prime `v` if and only if it is `v ^ k * B` for some integer `k`. -/
@@ -74,32 +97,16 @@ theorem isModificationAlong_iff_exists_zpow (v : HeightOneSpectrum R)
     refine ⟨k - n, congrArg (· * B) ?_⟩
     rw [zpow_natCast_sub_natCast₀ hv, h𝔞, mul_div_cancel_left₀ C (pow_ne_zero n hv)]
   · rintro ⟨k, rfl⟩
-    have hle (l : ℤ) (hl : 0 ≤ l) : (v.asIdeal : FractionalIdeal R⁰ K) ^ l * B ≤ B := by
-      lift l to ℕ using hl
-      rw [zpow_natCast, ← coeIdeal_pow]
-      exact mul_le_of_le_one_left' coeIdeal_le_one
-    refine ⟨k.natAbs, ?_, ?_⟩
-    · rw [← zpow_natCast, ← mul_assoc, ← zpow_add₀ hv]
-      exact hle _ (by omega)
-    · calc
-        (v.asIdeal : FractionalIdeal R⁰ K) ^ k.natAbs * B =
-            (v.asIdeal : FractionalIdeal R⁰ K) ^ k *
-              ((v.asIdeal : FractionalIdeal R⁰ K) ^ (k.natAbs - k : ℤ) * B) := by
-          rw [← mul_assoc, ← zpow_add₀ hv, add_sub_cancel, zpow_natCast]
-        _ ≤ (v.asIdeal : FractionalIdeal R⁰ K) ^ k * B := mul_le_mul_right (hle _ (by omega)) _
+    exact isModificationAlong_iff.1 (isModificationAlong_zpow_mul v.asIdeal k B)
 
-/-- The intermediate term of a modification in two steps, along `v` and then along `w`, between
-`v ^ a * w ^ b * B` and `B` is `w ^ b * B`. -/
-theorem glue_zpow_mul_zpow_mul {v w : HeightOneSpectrum R} (hvw : v ≠ w)
-    (B : FractionalIdeal R⁰ K) (a b : ℤ) :
-    glue v.asIdeal w.asIdeal
-      ((v.asIdeal : FractionalIdeal R⁰ K) ^ a * ((w.asIdeal : FractionalIdeal R⁰ K) ^ b * B) :
+/-- For coprime ideals `I` and `J`, the intermediate term of a modification in two steps, along `I`
+and then along `J`, between `I ^ a * J ^ b * B` and `B` is `J ^ b * B`. -/
+theorem glue_zpow_mul_zpow_mul {I J : Ideal R} (hIJ : IsCoprime I J) (B : FractionalIdeal R⁰ K)
+    (a b : ℤ) :
+    glue I J ((I : FractionalIdeal R⁰ K) ^ a * ((J : FractionalIdeal R⁰ K) ^ b * B) :
         FractionalIdeal R⁰ K) (B : Submodule R K) =
-      ((w.asIdeal : FractionalIdeal R⁰ K) ^ b * B : FractionalIdeal R⁰ K) := by
-  refine glue_eq_of_isModificationAlong ?_
-    ((isModificationAlong_iff_exists_zpow v).2 ⟨a, rfl⟩)
-    ((isModificationAlong_iff_exists_zpow w).2 ⟨b, rfl⟩)
-  exact v.asIdeal.isCoprime_iff_sup_eq.2 <|
-    v.isMaximal.coprime_of_ne w.isMaximal fun h ↦ hvw (HeightOneSpectrum.ext h)
+      ((J : FractionalIdeal R⁰ K) ^ b * B : FractionalIdeal R⁰ K) :=
+  glue_eq_of_isModificationAlong hIJ (isModificationAlong_zpow_mul I a _)
+    (isModificationAlong_zpow_mul J b B)
 
 end FractionalIdeal
