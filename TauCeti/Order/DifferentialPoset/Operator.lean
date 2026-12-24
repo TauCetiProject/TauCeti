@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Order.DifferentialPoset.Basic
 
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 
@@ -113,12 +114,12 @@ theorem downOp_add (h : ∀ t : P, {u | t ⋖ u}.Finite) (f g : P → M) :
 /-- The up operator commutes with scalars when every element has finitely many lower covers. -/
 theorem upOp_smul {R : Type*} [DistribSMul R M] (h : ∀ t : P, {s | s ⋖ t}.Finite) (c : R)
     (f : P → M) : upOp (c • f) = c • upOp f :=
-  funext fun t ↦ ((DistribSMul.toAddMonoidHom M c).map_finsum_mem f (h t)).symm
+  funext fun t ↦ (smul_finsum_mem (h t)).symm
 
 /-- The down operator commutes with scalars when every element has finitely many upper covers. -/
 theorem downOp_smul {R : Type*} [DistribSMul R M] (h : ∀ t : P, {u | t ⋖ u}.Finite) (c : R)
     (f : P → M) : downOp (c • f) = c • downOp f :=
-  funext fun t ↦ ((DistribSMul.toAddMonoidHom M c).map_finsum_mem f (h t)).symm
+  funext fun t ↦ (smul_finsum_mem (h t)).symm
 
 /-- The up operator sends the basis vector at `s` to the sum of the elements covering `s`. -/
 @[simp]
