@@ -234,19 +234,15 @@ theorem pow_card_pow_injOn_of_aeval_eq_zero [Finite k] [Ring K] [Nontrivial K] [
 omit [Fintype k] in
 /-- Iterated `q`-th powers (`q = Nat.card k`) preserve roots of any polynomial `P ∈ k[X]` in a
 `k`-algebra `K`, commutative or not. -/
-theorem aeval_pow_card_pow_eq_zero [Finite k] [Ring K] [Algebra k K] {x : K}
+theorem aeval_pow_card_pow_eq_zero [Finite k] [Semiring K] [Algebra k K] {x : K}
     (hx : aeval x P = 0) (i : ℕ) : aeval (x ^ Nat.card k ^ i) P = 0 := by
   have := Fintype.ofFinite k
   rw [Nat.card_eq_fintype_card]
-  -- The Frobenius is an algebra map on the commutative subalgebra `k[x]`.
-  let y : Algebra.adjoin k ({x} : Set K) := ⟨x, Algebra.self_mem_adjoin_singleton k x⟩
-  have hy : aeval y P = 0 := Subtype.val_injective <| by
-    simpa [y] using (aeval_algHom_apply (Algebra.adjoin k ({x} : Set K)).val y P).symm.trans hx
-  have h : aeval (y ^ Fintype.card k ^ i) P = 0 := by
-    simpa [_root_.FiniteField.coe_frobeniusAlgHom, hy] using
-      aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k _ ^ i) y P
-  simpa [y] using (aeval_algHom_apply (Algebra.adjoin k ({x} : Set K)).val
-    (y ^ Fintype.card k ^ i) P).trans (congrArg _ h)
+  induction i with
+  | zero => simpa using hx
+  | succ i ih =>
+    rw [pow_succ, pow_mul, ← expand_aeval, _root_.FiniteField.Polynomial.expand_card, map_pow, ih,
+      zero_pow Fintype.card_ne_zero]
 
 variable [CommRing K] [IsDomain K] [Algebra k K] (hP : Irreducible P) {x : K}
   (hx : aeval x P = 0)
