@@ -6,9 +6,11 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineComplement
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineCoverProjectivity
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Translation
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
+import TauCeti.AlgebraicGeometry.Descent.Ample
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineComplement
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
@@ -20,16 +22,19 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.Topology.JacobsonSpace
 
 /-!
-# Projectivity from an affine Cartier complement on an abelian variety
+# Projectivity of abelian varieties
+
+Every abelian variety is projective over its ground field
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isProjectiveOver`) and carries an ample line bundle
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple`).
 
 Over an algebraically closed field, the intersections of opposite translates of any nonempty
-affine open cover an abelian variety. By the theorem of the cube, the translated sums of its
-reduced boundary supply affine Cartier complements of one line-bundle class. The divisor line
-bundle of the boundary is then ample
-(`TauCeti.AlgebraicGeometry.AbelianVariety.isAmple_of_isAffineOpen_support_compl`), and the abelian
-variety, which therefore carries an ample line bundle
-(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple`), is projective
-(`TauCeti.AlgebraicGeometry.AbelianVariety.isProjectiveOver`).
+affine open cover an abelian variety. By the theorem of the cube, opposite translates of an
+effective Cartier divisor with affine complement give sums with affine complements and the same
+line-bundle class. This proves ampleness of the divisor line bundle over the algebraic closure;
+faithfully flat descent gives ampleness over the ground field
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isAmple_of_isAffineOpen_support_compl`). An affine
+neighborhood of the identity supplies an effective Cartier boundary, giving projectivity.
 
 ## References
 
@@ -39,7 +44,7 @@ variety, which therefore carries an ample line bundle
 
 public section
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj GrpObj TopologicalSpace
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj GrpObj TopologicalSpace
 open _root_.AlgebraicGeometry Scheme.IdealSheafData
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
@@ -47,6 +52,8 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 universe u
 
 variable {k : Type u} [Field k] (A : AbelianVariety k)
+
+section IsAlgClosed
 
 variable [IsAlgClosed k]
 
@@ -126,15 +133,35 @@ private theorem isAmple_sq_of_isAffineOpen_support_compl {I : A.toScheme.IdealSh
     L.isAmple_of_isAffineOpen_support_compl (fun a ↦ J a * J a⁻¹) hD hL hA hcover
 
 open LineBundleClass hiding mk in
-/-- An affine Cartier complement on an abelian variety over an algebraically closed field
-has ample divisor line bundle. -/
-theorem isAmple_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
+private theorem isAmple_of_isAffineOpen_support_compl_of_isAlgClosed
+    {I : A.toScheme.IdealSheafData}
     (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl) :
     (LineBundleClass.mk hI.toInvertibleSheaf.dual).IsAmple :=
   (isAmple_pow_iff (by decide : 0 < 2)).mp
     (A.isAmple_sq_of_isAffineOpen_support_compl hI hU)
 
-/-- Every abelian variety over an algebraically closed field carries an ample line bundle. -/
+end IsAlgClosed
+
+open LineBundleClass hiding mk in
+/-- An effective Cartier divisor with affine complement on an abelian variety has ample divisor
+line bundle. -/
+theorem isAmple_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl) :
+    (LineBundleClass.mk hI.toInvertibleSheaf.dual).IsAmple := by
+  let K := AlgebraicClosure k
+  let π := A.baseChangeπ K
+  have h := A.isPullback_baseChangeπ K
+  have : Flat π := MorphismProperty.of_isPullback (P := @Flat) h.flip inferInstance
+  have : IsAffineHom π := MorphismProperty.of_isPullback (P := @IsAffineHom) h.flip inferInstance
+  have hI' := hI.comap π
+  have hU' : IsAffineOpen (I.comap π).support.compl := by
+    rw [compl_support_comap]
+    exact hU.preimage π
+  apply IsAmple.of_isPullback_of_faithfullyFlat h
+  rw [← inv_mk, pullback_inv, hI.pullback_mk_toInvertibleSheaf hI', inv_mk]
+  exact (A.baseChange K).isAmple_of_isAffineOpen_support_compl_of_isAlgClosed hI' hU'
+
+/-- Every abelian variety carries an ample line bundle. -/
 theorem exists_isAmple : ∃ c : LineBundleClass A.toScheme, c.IsAmple := by
   obtain ⟨U, hU, h₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top A.zeroPoint)
   have hcom : (vanishingIdeal U.compl).support.compl = U := support_compl_vanishingIdeal_compl U
@@ -142,7 +169,7 @@ theorem exists_isAmple : ∃ c : LineBundleClass A.toScheme, c.IsAmple := by
     (A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU ⟨A.zeroPoint, h₀⟩)
     (hcom.symm ▸ hU)⟩
 
-/-- Every abelian variety over an algebraically closed field is projective. -/
+/-- The underlying scheme of an abelian variety is projective over its ground field. -/
 theorem isProjectiveOver :
     let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
     A.toScheme.IsProjectiveOver k := by
