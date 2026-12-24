@@ -29,7 +29,6 @@ same characteristic polynomial (`LinearMap.charpoly_comp_eq_charpoly`).
 
 ## Main results
 
-* `Matrix.mulVec_mem_span_range_col_iff_of_mem_unipotentRadical`: `u v ∈ W` exactly when `v ∈ W`.
 * `Matrix.charpoly_mul_eq_of_mem_unipotentRadical`: `charpoly (u g) = charpoly g` for `g` unitary
   keeping `W`.
 
@@ -49,31 +48,6 @@ open Submodule
 namespace Matrix
 
 variable {n p : Type*} [Fintype n] [DecidableEq n]
-
-section CommSemiring
-
-variable {R : Type*} [CommSemiring R] [StarRing R] {J : Matrix n n R} {A : Matrix n p R}
-  {u : GL n R}
-
-/-- An element `u` of the unipotent radical of `A` fixes the span of the columns of `A`
-pointwise. -/
-theorem mulVec_eq_of_mem_unipotentRadical [Finite p] (hu : u ∈ unipotentRadical J A) {v : n → R}
-    (hv : v ∈ span R (Set.range A.col)) : (u : Matrix n n R) *ᵥ v = v := by
-  have := Fintype.ofFinite p
-  rw [← range_mulVecLin] at hv
-  obtain ⟨c, rfl⟩ := hv
-  rw [mulVecLin_apply, mulVec_mulVec, (mem_unipotentRadical_iff.1 hu).2.1]
-
-/-- An element `u` of the unipotent radical of `A` maps `v` into the span of the columns of `A`
-exactly when `v` lies in it. -/
-theorem mulVec_mem_span_range_col_iff_of_mem_unipotentRadical [Finite p]
-    (hu : u ∈ unipotentRadical J A) {v : n → R} :
-    (u : Matrix n n R) *ᵥ v ∈ span R (Set.range A.col) ↔ v ∈ span R (Set.range A.col) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rwa [mulVec_eq_of_mem_unipotentRadical hu h]⟩
-  -- `u (u v) = u v`, so `u v = v`.
-  rwa [mulVec_injective_of_isUnit u.isUnit (mulVec_eq_of_mem_unipotentRadical hu h)] at h
-
-end CommSemiring
 
 variable {K : Type*} [Field K] [StarRing K] {J : Matrix n n K} {A : Matrix n p K} {u : GL n K}
 

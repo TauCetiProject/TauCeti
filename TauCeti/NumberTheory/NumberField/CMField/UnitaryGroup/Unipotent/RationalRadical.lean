@@ -83,10 +83,7 @@ theorem mem_unipotentRadical_of_rationalEmbedding_mem_adelicUnipotentRadical {p 
           (V.adelicFrameInvMul (replicateCol Unit u)).map Prod.fst) = 0 := by
     rw [← Matrix.mul_assoc, map_fst_adelicFrameInvMul, map_fst_adelicFrameInvMul,
       V.pairing_rationalFrameCoords_fst]
-    have : Xᴴ * V.gram * replicateCol Unit u = 0 := by
-      ext i j
-      simpa [replicateCol, Matrix.mul_apply, mulVec, dotProduct] using congr_fun hu i
-    rw [this, Matrix.map_zero _ (map_zero _)]
+    rw [← replicateCol_mulVec, hu, replicateCol_zero, Matrix.map_zero _ (map_zero _)]
   have h := conjTranspose_mul_mul_mul_eq_of_mem_unipotentRadical
     (mem_adelicUnipotentRadical_iff.1 hν).1 (hcol hv) (hcol hw)
   rw [← V.map_fst_adelicFrameInvMul_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc,

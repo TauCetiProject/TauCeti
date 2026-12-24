@@ -347,20 +347,14 @@ theorem mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo {A : Matrix n n K}
     (hgW : ∀ a ∈ W, (g : Matrix n n K) *ᵥ a ∈ W) {v : n → K}
     (hv : ∀ a ∈ W, star a ⬝ᵥ A *ᵥ v = 0) (a : n → K) (ha : a ∈ W) :
     star a ⬝ᵥ A *ᵥ ((g : Matrix n n K) *ᵥ v) = 0 := by
-  -- `g` is injective on `W`, hence onto `W`.
+  -- `g` is injective, hence maps `W` onto `W`.
   have hgW' (b : n → K) (hb : b ∈ W) : (g : Matrix n n K).mulVecLin b ∈ W := by
     rw [mulVecLin_apply]
     exact hgW b hb
-  set f : W →ₗ[K] W := (g : Matrix n n K).mulVecLin.restrict hgW' with hf_def
-  have hf (b : W) : (f b : n → K) = (g : Matrix n n K) *ᵥ b := by
-    rw [hf_def, LinearMap.coe_restrict_apply, mulVecLin_apply]
-  have hinj : Function.Injective f := fun b c hbc ↦ Subtype.ext <|
-    mulVec_injective_iff_isUnit.2 g.isUnit (by rw [← hf, ← hf, hbc])
-  obtain ⟨b, hb⟩ := LinearMap.injective_iff_surjective.1 hinj ⟨a, ha⟩
-  -- `a = f b` as vectors.
-  rw [← show (f b : n → K) = a from congrArg Subtype.val hb, hf,
-    mem_unitaryGroupOf_iff_forall_dotProduct.1 hg]
-  exact hv b b.property
+  obtain ⟨b, hb, rfl⟩ := (LinearMap.injOn_iff_surjOn hgW').1
+    (mulVec_injective_of_isUnit g.isUnit).injOn ha
+  rw [mulVecLin_apply, mem_unitaryGroupOf_iff_forall_dotProduct.1 hg]
+  exact hv b hb
 
 end Field
 
