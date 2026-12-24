@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Complex.Poisson.Semigroup
 import TauCeti.Analysis.Fourier.Multiplier.Periodic
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.Young
 
 /-!
@@ -201,17 +202,13 @@ theorem continuous_poissonDilationLp_apply (hp : p ≠ ∞)
     Continuous (fun ρ : Set.Icc (0 : ℝ) 1 ↦ poissonDilationLp 𝕜 p ρ f) := by
   have hreal (φ : Lp ℝ p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
       Continuous (fun ρ : Set.Icc (0 : ℝ) 1 ↦ poissonDilationLp ℝ p ρ φ) := by
-    have hc := (Complex.reCLM.compLpL p AddCircle.haarAddCircle).continuous.comp
-      (continuous_poissonDilationLp_apply_complex hp (Complex.ofRealCLM.compLp φ))
-    have hre : Complex.reCLM.comp Complex.ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
-      apply ContinuousLinearMap.ext
-      intro x
-      simp
+    have hc := ((RCLike.reCLM (K := ℂ)).compLpL p AddCircle.haarAddCircle).continuous.comp
+      (continuous_poissonDilationLp_apply_complex hp (RCLike.ofRealCLM.compLp φ))
     refine hc.congr fun ρ ↦ ?_
     rw [Function.comp_apply, ContinuousLinearMap.compLpL_apply,
       coeFn_poissonDilationLp_eq (𝕜 := ℂ) ℝ,
-      ← Complex.reCLM.poissonDilationLp_compLp, ContinuousLinearMap.compLp_compLp,
-      hre, ContinuousLinearMap.id_compLp]
+      ← (RCLike.reCLM (K := ℂ)).poissonDilationLp_compLp, ContinuousLinearMap.compLp_compLp,
+      RCLike.reCLM_comp_ofRealCLM, ContinuousLinearMap.id_compLp]
   simp_rw [coeFn_poissonDilationLp_eq (𝕜 := 𝕜) ℝ]
   apply ContinuousLinearMap.continuous_apply_of_dense_span
     (Submodule.dense_iff_topologicalClosure_eq_top.mpr
