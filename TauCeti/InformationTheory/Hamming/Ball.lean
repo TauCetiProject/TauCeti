@@ -188,12 +188,9 @@ theorem card_biUnion_hammingBall_of_two_mul_lt (C : Finset (ι → α)) (t : ℕ
       #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t := by
   classical
   have hdisj : (C : Set (ι → α)).PairwiseDisjoint
-      fun x => ({y : ι → α | hammingDist x y ≤ t} : Finset (ι → α)) := by
-    intro x hx y hy hxy
-    have hset := pairwiseDisjoint_hammingBall_of_two_mul_lt (C := (C : Set (ι → α)))
-      (t := t) hC hx hy hxy
-    refine Finset.disjoint_left.mpr fun z hzx hzy => ?_
-    exact Set.disjoint_left.mp hset (by simpa using hzx) (by simpa using hzy)
+      fun x => ({y : ι → α | hammingDist x y ≤ t} : Finset (ι → α)) :=
+    pairwiseDisjoint_coe.mp <| by
+      simpa using pairwiseDisjoint_hammingBall_of_two_mul_lt (C := (C : Set (ι → α))) hC
   rw [card_biUnion hdisj]
   simp [TauCeti.card_hammingBall, Nat.mul_comm]
 
