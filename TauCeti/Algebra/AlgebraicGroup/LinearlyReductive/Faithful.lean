@@ -10,28 +10,26 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Representation
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Faithful
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
 /-!
 # A faithful completely reducible representation makes a group linearly reductive
 
 Let `G` be an affine group of finite type over a field `k` of characteristic zero, not assumed to be
 connected, and suppose that `G` has a faithful completely reducible representation. Then `G` is
-linearly reductive: every representation of `G` is completely reducible. Moreover the identity
-component of `G` over the algebraic closure of `k` is reductive.
+linearly reductive: every representation of `G` is completely reducible.
 
 The unipotent radical of the geometric fibre acts trivially on the given representation, so it is
-trivial. Hence the geometric identity component is reductive, and in characteristic zero this is
-equivalent to linear reductivity of `G`. For a geometrically connected `G` the group itself is
-reductive, which is `TauCeti.reductiveCommHopfAlgProperty_of_isFaithful_of_isCompletelyReducible`.
+trivial. Hence the geometric identity component is reductive
+(`TauCeti.reductive_identityComponent_of_isFaithful_of_isCompletelyReducible`), and in
+characteristic zero this is equivalent to linear reductivity of `G`. For a geometrically connected
+`G` the group itself is reductive, which is
+`TauCeti.reductiveCommHopfAlgProperty_of_isFaithful_of_isCompletelyReducible`.
 
 Characteristic zero is needed: in characteristic `p` the standard representation of `SL₂` is
 faithful and simple, but `SL₂` is not linearly reductive.
 
 ## Main results
 
-* `TauCeti.reductive_identityComponent_of_isFaithful_of_isCompletelyReducible`: the geometric
-  identity component is reductive.
 * `TauCeti.linearlyReductiveCommHopfAlgProperty_of_isFaithful_of_isCompletelyReducible`: the group
   is linearly reductive.
 * `TauCeti.Comodule.IsFaithful.isCompletelyReducible_iff_linearlyReductive`: a faithful
@@ -53,22 +51,6 @@ section
 
 variable {k : Type u} [Field k] [CharZero k] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
   {M : Type u} [AddCommMonoid M] [Module k M] [Comodule k H M]
-
-/-- **A faithful completely reducible representation makes the identity component reductive.** Over
-a field of characteristic zero, let an affine group of finite type, connected or not, have a
-faithful completely reducible representation. Then the identity component of its extension to the
-algebraic closure is reductive. -/
-theorem reductive_identityComponent_of_isFaithful_of_isCompletelyReducible
-    (hM : Comodule.IsFaithful (k := k) (H := H) (V := M))
-    (hcr : Comodule.IsCompletelyReducible k H M) :
-    reductiveCommHopfAlgProperty (AlgebraicClosure k)
-      (FiniteTypeCommHopfAlgCat.identityComponent
-        (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)) := by
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  let HK := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H
-  let _ : IsReduced HK := HopfAlgebra.isReduced_of_charZero (AlgebraicClosure k) _
-  exact HK.reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation
-    (H.unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_of_isFaithful hM hcr)
 
 /-- **A faithful completely reducible representation makes a group linearly reductive.** Over a
 field of characteristic zero, an affine group of finite type, connected or not, with a faithful

@@ -60,12 +60,8 @@ theorem exists_isFaithful_corestrict_eq {k : Type u} [Field k] {H : Type v} [Com
   let σ := b.comoduleOfCoordinateBialgHom q
   have hσ : coordinateBialgHom b = q := b.coordinateBialgHom_comoduleOfCoordinateBialgHom q
   refine ⟨FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k _ ⧸ I.toIdeal),
-    f, σ, ?_, ?_, ?_⟩
-  · refine (injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_
-    obtain ⟨y, rfl⟩ := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal x
-    have hy : c y = 0 := by rw [← hfq, BialgHom.comp_apply, hx]
-    rw [Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem]
-    exact (HopfIdeal.mem_ker c).mpr hy
+    f, σ, Bialgebra.Quotient.liftBialgHom_injective I.toIdeal c _ (HopfIdeal.ker_toIdeal c).ge,
+    ?_, ?_⟩
   · rw [← coordinateBialgHom_surjective_iff_isFaithful b, hσ]
     exact Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal
   · -- Both comodule structures over `H` have the coordinate morphism `c`.

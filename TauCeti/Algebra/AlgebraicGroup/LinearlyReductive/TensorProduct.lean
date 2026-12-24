@@ -118,24 +118,19 @@ theorem IsCompletelyReducible.tensor {M : Type w} [AddCommMonoid M] [Module k M]
     (matrixCoefficientHom (R := k) (C := H) φ).toLinearMap
   suffices h : ⊤ ≤ P by simpa [P] using h (Submodule.mem_top (x := z))
   rw [← TensorProduct.map₂_mk_top_top_eq_top, ← Subcomodule.top_toSubmodule (C := H) (M := M),
-    ← Subcomodule.top_toSubmodule (C := H) (M := N),
-    ← isCompletelyReducible_iff_sSup_atoms_eq_top.mp hM,
-    ← isCompletelyReducible_iff_sSup_atoms_eq_top.mp hN,
-    Subcomodule.sSup_toSubmodule, Subcomodule.sSup_toSubmodule, Submodule.map₂_iSup_left]
-  refine iSup_le fun S ↦ ?_
-  rw [Submodule.map₂_iSup_right]
-  refine iSup_le fun T ↦ Submodule.map₂_le.mpr fun s hs t ht ↦ ?_
+    ← isCompletelyReducible_iff_sSup_atoms_eq_top.mp hM, Subcomodule.sSup_toSubmodule,
+    Submodule.map₂_iSup_left]
+  refine iSup_le fun S ↦ Submodule.map₂_le.mpr fun s hs n _ ↦ ?_
   have := Subcomodule.isSimpleOrder_of_isAtom S.property
-  have := Subcomodule.isSimpleOrder_of_isAtom T.property
   have : Module.Finite k S.val := finite_of_isSimpleOrder (C := H)
-  -- Such a coefficient on `s ⊗ₜ t` is a coefficient of `S ⊗ T`.
-  let i := Hom.tensorMap (Subcomodule.subtype S.val) (Subcomodule.subtype T.val)
-  have hst : i ((⟨s, hs⟩ : S.val) ⊗ₜ[k] (⟨t, ht⟩ : T.val)) = s ⊗ₜ[k] t := by simp [i]
+  -- Such a coefficient on `s ⊗ₜ n` is a coefficient of `S ⊗ N`.
+  let i := Hom.tensorMap (Subcomodule.subtype S.val) (Hom.id k H N)
+  have hsn : i ((⟨s, hs⟩ : S.val) ⊗ₜ[k] n) = s ⊗ₜ[k] n := by simp [i]
   rw [Submodule.mem_comap, Hom.coe_toLinearMap, matrixCoefficientHom_apply,
-    TensorProduct.mk_apply, ← hst, matrixCoefficient_map]
+    TensorProduct.mk_apply, ← hsn, matrixCoefficient_map]
   refine sSup_simpleCoefficientSubmodules_mul_le (mul_le_mul'
     (le_sSup (matrixCoefficientSubmodule_mem_simpleCoefficientSubmodules (M := S.val)))
-    (le_sSup (matrixCoefficientSubmodule_mem_simpleCoefficientSubmodules (M := T.val))) ?_)
+    hN.matrixCoefficientSubmodule_le_sSup ?_)
   rw [← matrixCoefficientSubmodule_tensor]
   exact matrixCoefficient_mem_submodule _ _
 

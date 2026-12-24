@@ -28,6 +28,11 @@ of a `TauCeti.HopfIdeal`, use `Bialgebra.Quotient.liftBialgHom I.toIdeal` direct
   computation lemmas (`liftBialgHom_mk`, `liftBialgHom_comp_mkBialgHom`) and its uniqueness
   characterization (`liftBialgHom_unique`).
 
+## Main results
+
+* `Bialgebra.Quotient.liftBialgHom_injective`: the induced morphism is injective when `J` contains
+  the kernel of `f`.
+
 ## References
 
 The construction descends an algebra homomorphism through the algebra quotient
@@ -95,6 +100,12 @@ theorem liftBialgHom_comp_mkBialgHom (f : H →ₐc[R] K)
     (liftBialgHom J f hf).comp (Bialgebra.Quotient.mkBialgHom J) = f := by
   ext h
   rw [BialgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_apply, liftBialgHom_mk]
+
+/-- The quotient lift is injective when the ideal contains the kernel of the morphism. -/
+theorem liftBialgHom_injective (f : H →ₐc[R] K)
+    (hf : J ≤ RingHom.ker f.toAlgHom.toRingHom) (hJ : RingHom.ker f.toAlgHom.toRingHom ≤ J) :
+    Function.Injective (liftBialgHom J f hf) :=
+  RingHom.lift_injective_of_ker_le_ideal J (f := f.toAlgHom.toRingHom) (fun _ ha ↦ hf ha) hJ
 
 /-- A bialgebra morphism out of the quotient is determined by its precomposition with the
 quotient map. -/
