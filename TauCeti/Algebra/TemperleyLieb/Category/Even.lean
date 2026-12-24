@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Sign
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Linear.FullSubcategoryLift
 import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
@@ -101,8 +102,9 @@ instance : (evenSignFunctorOfAddEqZero h).Additive :=
   inferInstanceAs
     ((isEven R δ').lift ((isEven R δ).ι ⋙ signFunctorOfAddEqZero h) _).Additive
 
-instance : (evenSignFunctorOfAddEqZero h).Linear R where
-  map_smul f r := ObjectProperty.hom_ext _ (Functor.map_smul (signFunctorOfAddEqZero h) r f.hom)
+instance : (evenSignFunctorOfAddEqZero h).Linear R :=
+  inferInstanceAs
+    (((isEven R δ').lift ((isEven R δ).ι ⋙ signFunctorOfAddEqZero h) _).Linear R)
 
 /-- The monoidal structure of the sign functor restricted to the even part. Its structure morphisms
 are identities, because the functor is the identity on objects. -/
