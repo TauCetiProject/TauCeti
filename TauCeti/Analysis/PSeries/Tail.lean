@@ -11,7 +11,7 @@ import Mathlib.Analysis.SumIntegralComparisons
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
-# Tails of `p`-series bounded by an integral
+# Explicit bounds for tails of `p`-series
 
 For `p > 1` and a natural number `N ≥ 1`, comparison with the integral of `x ^ (-p)` over
 `(N, ∞)` gives `∑_{n > N} n ^ (-p) ≤ N ^ (1 - p) / (p - 1)`, with an explicit constant. Summing
@@ -29,8 +29,9 @@ For `p = 2`, telescoping gives the sharper `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2
 * `TauCeti.tsum_one_div_nat_add_sq_le`: `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2)` for every `T ≥ 0`, by
   telescoping rather than by the integral.
 
-The two infinite-tail bounds are stated for `1 ≤ p`; at `p = 1` the series diverges and both
-sides are `0`, by the conventions for a sum that does not converge and for division by `0`. The
+The two integral-comparison bounds, `tsum_natCast_add_rpow_neg_le` and
+`tsum_compl_Icc_abs_int_rpow_neg_le`, are stated for `1 ≤ p`; at `p = 1` the series diverges and
+both sides are `0`, by the conventions for a sum that does not converge and for division by `0`. The
 finite partial-sum bound is not covered by this endpoint convention: it requires `1 < p`.
 -/
 

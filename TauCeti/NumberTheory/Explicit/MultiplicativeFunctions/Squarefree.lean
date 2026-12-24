@@ -16,7 +16,7 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.NumberTheory.AbelSummation
 import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
-import TauCeti.NumberTheory.EulerProduct.ZetaTwo
+import TauCeti.NumberTheory.EulerProduct.Zeta
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -285,16 +285,8 @@ private theorem abs_sum_moebius_mul_natFloor_sub_le (hx : 0 ≤ x) (T : ℕ) :
     |∑ d ∈ Icc 1 T, (μ d : ℝ) * ((⌊x / d ^ 2⌋₊ : ℝ) - x / d ^ 2)| ≤ T := by
   refine (abs_sum_le_sum_abs _ _).trans ?_
   calc ∑ d ∈ Icc 1 T, |(μ d : ℝ) * ((⌊x / d ^ 2⌋₊ : ℝ) - x / d ^ 2)|
-      ≤ ∑ _d ∈ Icc 1 T, (1 : ℝ) := sum_le_sum fun d _ ↦ by
-        have hμ : |(μ d : ℝ)| ≤ 1 := by exact_mod_cast ArithmeticFunction.abs_moebius_le_one
-        have h1 := Nat.floor_le (by positivity : 0 ≤ x / (d : ℝ) ^ 2)
-        have h2 := Nat.lt_floor_add_one (x / (d : ℝ) ^ 2)
-        have hfl : |(⌊x / (d : ℝ) ^ 2⌋₊ : ℝ) - x / d ^ 2| ≤ 1 := by
-          rw [abs_le]
-          constructor <;> linarith
-        rw [abs_mul]
-        calc |(μ d : ℝ)| * |(⌊x / (d : ℝ) ^ 2⌋₊ : ℝ) - x / d ^ 2| ≤ 1 * 1 := by gcongr
-          _ = 1 := one_mul 1
+      ≤ ∑ _d ∈ Icc 1 T, (1 : ℝ) := sum_le_sum fun d _ ↦
+        (ArithmeticFunction.abs_moebius_mul_le d _).trans (Nat.abs_floor_sub_le (by positivity))
     _ = T := by simp
 
 /-- **An explicit bound for the squarefree remainder.** For every real `x ≥ 0`,

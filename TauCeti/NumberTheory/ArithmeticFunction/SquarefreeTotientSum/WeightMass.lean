@@ -18,9 +18,12 @@ import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.SmoothNumbers
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.NumberTheory.ArithmeticFunction.Liouville
+import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
-import TauCeti.NumberTheory.EulerProduct.ZetaTwo
+import TauCeti.NumberTheory.EulerProduct.Summable
+import TauCeti.NumberTheory.EulerProduct.Zeta
 import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Squarefree
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
@@ -45,9 +48,9 @@ and its consequence `H₁(z) ≤ 1.53 z` for `z ≥ 10⁹`.
 
 The Dirichlet series of `μ(n)² σ(n) / φ(n)` is `(ζ(s) / ζ(2s)) h(s)` with
 `h(s) = ∑ c(d) d^{-s} = ∏_p (1 + 2 / ((1 + p^s) (p - 1)))`, the series of the squarefree
-integers times a series converging absolutely for `Re s > 1/2`. The kernel `c` is the convolution
-of `μ² σ / φ` with the Liouville function `λ`, the Dirichlet inverse of `μ²`
-(`ArithmeticFunction.liouville_mul_coe_zeta_mul_dilateSq_moebius`); its values are
+integers times a series converging absolutely for `Re s > 0`, in particular at `s = 1/2`. The
+kernel `c` is the convolution of `μ² σ / φ` with the Liouville function `λ`, the Dirichlet inverse
+of `μ²` (`ArithmeticFunction.liouville_mul_coe_zeta_mul_dilateSq_moebius`); its values are
 `c(p^(k + 1)) = 2 (-1)^k / (p - 1)`. Hence `H₁(z) = ∑_{d ≤ z} c(d) Q(z / d)`, with `Q` the
 squarefree count, and `|Q(y) - 6y/π²| ≤ 2√y + 5/3 ≤ (11/3) √y` for `y ≥ 1`
 (`TauCeti.abs_squarefreeRemainder_le`). The main term is `(6/π²) z h(1)` with
@@ -144,15 +147,14 @@ private theorem weightMassKernel_apply_prime_pow_succ {p : ℕ} (hp : p.Prime) (
       (-1) ^ j := by
     rw [intCoe_apply, liouville_apply (pow_ne_zero _ hp.ne_zero), cardFactors_apply_prime_pow hp]
     norm_cast
-  rw [weightMassKernel, ArithmeticFunction.mul_apply,
-    Nat.sum_divisorsAntidiagonal (fun a b ↦ weightMassTerm a *
-      ((liouville : ArithmeticFunction ℤ) : ArithmeticFunction ℝ) b),
-    Nat.sum_divisors_prime_pow hp, sum_range_succ', sum_range_succ']
+  rw [weightMassKernel, mul_apply_prime_pow _ _ hp,
+    Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ weightMassTerm (p ^ i) *
+      ((liouville : ArithmeticFunction ℤ) : ArithmeticFunction ℝ) (p ^ j)),
+    sum_range_succ', sum_range_succ']
   rw [sum_eq_zero fun i _ ↦ by
     rw [weightMassTerm_apply_prime_pow hp]
     simp]
-  simp only [weightMassTerm_apply_prime_pow hp, Nat.pow_div (by omega : 0 + 1 ≤ k + 1) hp.pos,
-    Nat.pow_div (by omega : 0 ≤ k + 1) hp.pos, hliou]
+  simp only [weightMassTerm_apply_prime_pow hp, hliou]
   simp only [zero_add, one_ne_zero, ↓reduceIte, add_tsub_cancel_right, Nat.sub_zero, one_mul]
   field_simp
   ring
@@ -176,12 +178,11 @@ private theorem weightMassKernel_mul_moebiusSq :
 private theorem selbergWeightMass_eq_sum_mul_squarefreeCount (z : ℝ) :
     selbergWeightMass z =
       ∑ d ∈ Icc 1 ⌊z⌋₊, weightMassKernel d * squarefreeCount (z / d) := by
-  have hIoc (M : ℕ) : Ioc 0 M = Icc 1 M := by ext; simp [Nat.lt_iff_add_one_le]
   have h := sum_Ioc_mul_eq_sum_sum weightMassKernel
     (((ζ : ArithmeticFunction ℤ) * (μ : ArithmeticFunction ℤ).dilateSq :
       ArithmeticFunction ℤ) : ArithmeticFunction ℝ) ⌊z⌋₊
   rw [weightMassKernel_mul_moebiusSq] at h
-  simp only [hIoc] at h
+  simp only [← Icc_add_one_left_eq_Ioc, zero_add] at h
   rw [selbergWeightMass_def, ← sum_congr rfl fun n _ ↦ weightMassTerm_apply n, h]
   refine sum_congr rfl fun d _ ↦ ?_
   rw [squarefreeCount_def, Nat.floor_div_natCast]
@@ -214,11 +215,8 @@ private theorem weightMassMajorant_mul {m n : ℕ} (h : m.Coprime n) :
 /-- `g(p^(k + 1)) = (2 / (p - 1)) (1 / √p)^(k + 1)`. -/
 private theorem weightMassMajorant_prime_pow_succ {p : ℕ} (hp : p.Prime) (k : ℕ) :
     weightMassMajorant (p ^ (k + 1)) = 2 / ((p : ℝ) - 1) * (1 / √p) ^ (k + 1) := by
-  have hsqrt : √((p : ℝ) ^ (k + 1)) = √p ^ (k + 1) := by
-    rw [← sqrt_sq (pow_nonneg (sqrt_nonneg (p : ℝ)) (k + 1)), ← pow_mul, mul_comm, pow_mul,
-      sq_sqrt (Nat.cast_nonneg p)]
-  rw [weightMassMajorant, abs_weightMassKernel_apply_prime_pow_succ hp, Nat.cast_pow, hsqrt,
-    one_div_pow, mul_one_div]
+  rw [weightMassMajorant, abs_weightMassKernel_apply_prime_pow_succ hp, Nat.cast_pow,
+    Real.sqrt_pow (Nat.cast_nonneg p), one_div_pow, mul_one_div]
 
 /-- A sequence `1, a, a r, a r², …` with `|r| < 1` sums to `1 + a (1 - r)⁻¹`: the shape of the
 Euler factors of the majorant and of `∑ c(d) / d`. -/
@@ -416,24 +414,13 @@ private theorem prod_primesBelow_one_add_two_div_mul_sqrt_sub_one_le (M : ℕ) :
 over the primes below a bound for its support. -/
 private theorem sum_weightMassMajorant_le (u : Finset ℕ) : ∑ n ∈ u, weightMassMajorant n ≤ 50 := by
   set M := u.sup id + 1
-  have hloc {p : ℕ} (hp : p.Prime) : Summable fun e : ℕ ↦ ‖weightMassMajorant (p ^ e)‖ :=
-    (hasSum_weightMassMajorant_prime_pow hp).summable.congr fun e ↦
-      (Real.norm_of_nonneg (weightMassMajorant_nonneg _)).symm
-  have hsmooth : HasSum (M.smoothNumbers.indicator weightMassMajorant)
-      (∏ p ∈ M.primesBelow, ∑' e, weightMassMajorant (p ^ e)) :=
-    hasSum_subtype_iff_indicator.1
-      (EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_tsum weightMassMajorant_one
-        weightMassMajorant_mul hloc M).2
   calc ∑ n ∈ u, weightMassMajorant n
-      = ∑ n ∈ u, M.smoothNumbers.indicator weightMassMajorant n := sum_congr rfl fun n hn ↦ by
-        rcases Nat.eq_zero_or_pos n with rfl | hn0
-        · rw [Set.indicator_apply]
-          split_ifs <;> simp [weightMassMajorant]
-        · exact (Set.indicator_of_mem (Nat.mem_smoothNumbers_of_lt hn0
-            (Nat.lt_succ_of_le (le_sup (f := id) hn))) _).symm
+      = ∑ n ∈ u.erase 0, weightMassMajorant n :=
+        (sum_erase _ (by simp [weightMassMajorant])).symm
     _ ≤ ∏ p ∈ M.primesBelow, ∑' e, weightMassMajorant (p ^ e) :=
-        sum_le_hasSum _ (fun n _ ↦ Set.indicator_nonneg (fun n _ ↦ weightMassMajorant_nonneg n) n)
-          hsmooth
+        sum_erase_zero_le_prod_primesBelow_tsum weightMassMajorant_nonneg weightMassMajorant_mul
+          (fun hp ↦ (hasSum_weightMassMajorant_prime_pow hp).summable)
+          fun n hn ↦ Nat.lt_succ_of_le (le_sup (f := id) hn)
     _ = ∏ p ∈ M.primesBelow, (1 + 2 / (((p : ℝ) - 1) * (√p - 1))) :=
         prod_congr rfl fun p hp ↦
           (hasSum_weightMassMajorant_prime_pow (Nat.prime_of_mem_primesBelow hp)).tsum_eq

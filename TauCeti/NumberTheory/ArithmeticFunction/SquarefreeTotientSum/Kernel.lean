@@ -178,10 +178,10 @@ private theorem hasSum_squarefreeTotientKernel_prime_pow_mul_log {p : ℕ} (hp :
 theorem sum_Icc_moebius_sq_div_totient_eq_sum_mul_harmonic (N : ℕ) :
     ∑ q ∈ Icc 1 N, (μ q : ℝ) ^ 2 / φ q =
       ∑ d ∈ Icc 1 N, squarefreeTotientKernel d * harmonic (N / d) := by
-  have hIoc (M : ℕ) : Ioc 0 M = Icc 1 M := by ext; simp [Nat.lt_iff_add_one_le]
   have h := sum_Ioc_mul_eq_sum_sum squarefreeTotientKernel (invId ℝ) N
   simp only [ArithmeticFunction.mul_apply, invId_apply, ← div_eq_mul_inv,
-    sum_divisorsAntidiagonal_squarefreeTotientKernel_div, hIoc] at h
+    sum_divisorsAntidiagonal_squarefreeTotientKernel_div, ← Icc_add_one_left_eq_Ioc,
+    zero_add] at h
   rw [h]
   simp [harmonic_eq_sum_Icc]
 

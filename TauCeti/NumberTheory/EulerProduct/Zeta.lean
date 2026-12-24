@@ -15,7 +15,7 @@ import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.ZetaValues
 
 /-!
-# The Euler products of `ζ(2)` and `ζ(4)` over the reals
+# The Euler product of `ζ(k)` over the reals, with the cases `ζ(2)` and `ζ(4)`
 
 For `k ≥ 2`, Euler's product formula for `ζ(k) = ∑ n⁻ᵏ` gives `∏ₚ (1 - 1/pᵏ) = 1/ζ(k)`, the product
 over all primes. With `ζ(2) = π² / 6` (`hasSum_zeta_two`) this is `∏ₚ (1 - 1/p²) = 6/π²`, the
