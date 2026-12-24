@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # Quotients by subcomodules
@@ -26,6 +27,8 @@ with the quotient map is `(N.mkQ ⊗ id) ∘ ρ`.
   and the subcomodules of `M` containing `N`, for a flat coalgebra.
 * `TauCeti.Subcomodule.isSimpleOrder_quotient_iff_isCoatom`: `M ⧸ N` is simple exactly when `N` is
   a maximal proper subcomodule.
+* `TauCeti.Subcomodule.exists_coact_eq_tmul_add_tmul_of_coact_mkQ_eq_tmul`: a vector that is a
+  weight vector modulo a subcomodule spanned by `v` has coaction `w ⊗ h + v ⊗ a`.
 
 ## References
 
@@ -260,6 +263,34 @@ subcomodule. This is the analogue for comodules of Mathlib's `isSimpleModule_iff
 theorem isSimpleOrder_quotient_iff_isCoatom :
     IsSimpleOrder (Subcomodule R C (M ⧸ N.toSubmodule)) ↔ IsCoatom N :=
   N.comapMkQOrderIso.isSimpleOrder_iff.trans Set.isSimpleOrder_Ici_iff_isCoatom
+
+end Subcomodule
+
+namespace Subcomodule
+
+variable {D : Type v} [AddCommGroup D] [Module R D] [Coalgebra R D]
+variable {P : Type w} [AddCommGroup P] [Module R P] [Comodule R D P]
+
+open Comodule in
+/-- **A weight vector modulo a line.** Let `N` be a subcomodule whose underlying submodule is
+spanned by a vector `v`. If the class of `w` in the quotient by `N` has coaction `[w] ⊗ h`, then
+`w` has coaction `w ⊗ h + v ⊗ a` for some coefficient `a`. -/
+theorem exists_coact_eq_tmul_add_tmul_of_coact_mkQ_eq_tmul (N : Subcomodule R D P) {v : P}
+    (hN : N.toSubmodule = R ∙ v) {w : P} {h : D}
+    (hq : coact (R := R) (C := D) (N.mkQ w) = N.mkQ w ⊗ₜ[R] h) :
+    ∃ a : D, coact (R := R) (C := D) w = w ⊗ₜ[R] h + v ⊗ₜ[R] a := by
+  rw [← N.mkQ.map_coact_apply] at hq
+  have hker : coact (R := R) (C := D) w - w ⊗ₜ[R] h ∈
+      LinearMap.ker (LinearMap.rTensor D N.toSubmodule.mkQ) := by
+    rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
+    exact hq
+  rw [rTensor_mkQ] at hker
+  have hrange : LinearMap.range (LinearMap.rTensor D N.toSubmodule.subtype) =
+      LinearMap.range (TensorProduct.mk R P D v) := by
+    simp only [LinearMap.rTensor, TensorProduct.range_map, Submodule.range_subtype, hN,
+      LinearMap.range_id, Submodule.map₂_span_singleton_eq_map, Submodule.map_top]
+  obtain ⟨a, ha⟩ := hrange ▸ hker
+  exact ⟨a, by rw [← sub_eq_iff_eq_add', ← ha, TensorProduct.mk_apply]⟩
 
 end Subcomodule
 

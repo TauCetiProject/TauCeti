@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Flag.Triangular
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
-import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 
 /-!
-# Trigonalizing the representations of a commutative affine group
+# Weight vectors of representations with commuting points
 
 Let `H` be a reduced finite-type commutative Hopf algebra over an algebraically closed field `k`.
 If the points of `H` act on a finite-dimensional comodule by pairwise-commuting operators, that
@@ -21,29 +18,25 @@ comodule has a nonzero weight vector: a joint eigenvector of the commuting opera
 point-stable line, and point separation promotes that line to a subcomodule, whose weight is
 automatically a character.
 
-Feeding this into the flag induction of
-`TauCeti.Algebra.Coalgebra.Comodule.Flag.Triangular` trigonalizes every finite-dimensional
-representation of a commutative affine group: over a cocommutative `H` the convolution group of
-points is commutative, so the hypothesis holds for every comodule at once.
-
 This is the base case of the Lie--Kolchin induction, which reduces a connected solvable group to
 its commutative quotient by the derived subgroup. The induction step, which is where connectedness
 enters, is not proved here.
+
+For a commutative group the hypothesis holds for every comodule at once. In that case the weight
+vector exists without the reducedness and finite-type hypotheses, and every finite-dimensional
+representation is trigonalizable: see `TauCeti.Comodule.hasNonzeroWeightVector_of_isCocomm` and
+`TauCeti.Comodule.exists_basis_coefficientMatrix_isUpperTriangular_of_isCocomm` in
+`TauCeti.Algebra.Coalgebra.Comodule.Weight.Cocommutative`.
 
 ## Main declarations
 
 * `TauCeti.Comodule.hasNonzeroWeightVector_of_pairwise_commute`: commuting point actions produce a
   weight vector.
-* `TauCeti.Comodule.hasNonzeroWeightVector_of_isCocomm`: every nonzero
-  representation of a commutative affine group has a weight vector.
-* `TauCeti.Comodule.exists_basis_coefficientMatrix_isUpperTriangular_of_isCocomm`: every
-  finite-dimensional representation of a commutative affine group has an upper-triangular basis
-  with group-like diagonal.
 
 ## References
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
-* T. A. Springer, *Linear Algebraic Groups*, Theorem 6.3.1, whose commutative case is proved here.
+* T. A. Springer, *Linear Algebraic Groups*, Theorem 6.3.1.
 * A. Borel, *Linear Algebraic Groups*, §10.5.
 -/
 
@@ -87,35 +80,6 @@ theorem hasNonzeroWeightVector_of_pairwise_commute
   apply hasNonzeroWeightVector_of_basePointsRepresentation_stable p v hv hspan.symm
   intro g m hm
   exact hact g m hm ▸ p.smul_mem _ hm
-
-/-- Every nonzero representation of a commutative affine group, reduced and of finite type over
-an algebraically closed field, has a nonzero weight vector. -/
-theorem hasNonzeroWeightVector_of_isCocomm
-    [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] [Coalgebra.IsCocomm k H]
-    [Nontrivial M] :
-    HasNonzeroWeightVector k H M := by
-  -- A nonzero vector lies in a finite-dimensional subcomodule, which has a weight vector.
-  obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  obtain ⟨N, hfin, hmN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) m
-  have : FiniteDimensional k N := hfin
-  have : Nontrivial N := ⟨⟨⟨m, hmN⟩, 0, fun h ↦ hm (congrArg Subtype.val h)⟩⟩
-  exact hasNonzeroWeightVector_of_injective N.subtype (Subcomodule.subtype_injective N)
-    (hasNonzeroWeightVector_of_pairwise_commute (k := k) (H := H) (M := N) fun g h _ ↦
-      (Commute.all g h).map (basePointsRepresentation (R := k) (H := H) N))
-
-/-- **Every finite-dimensional representation of a commutative affine group is trigonalizable.**
-For a reduced finite-type cocommutative Hopf algebra over an algebraically closed field, every
-finite-dimensional comodule has a basis whose coefficient matrix is upper triangular with
-group-like diagonal entries: the group acts by upper-triangular matrices whose diagonal entries
-are characters. -/
-theorem exists_basis_coefficientMatrix_isUpperTriangular_of_isCocomm
-    [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] [Coalgebra.IsCocomm k H]
-    [FiniteDimensional k M] :
-    ∃ (n : ℕ) (b : Module.Basis (Fin n) k M),
-      (coefficientMatrix (C := H) b).IsUpperTriangular ∧
-        ∀ i, IsGroupLikeElem k (coefficientMatrix (C := H) b i i) :=
-  exists_basis_coefficientMatrix_isUpperTriangular_of_weight_vectors
-    fun _ _ _ _ _ _ ↦ hasNonzeroWeightVector_of_isCocomm
 
 end
 

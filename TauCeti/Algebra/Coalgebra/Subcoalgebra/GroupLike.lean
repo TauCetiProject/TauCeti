@@ -23,7 +23,8 @@ singleton span, a finite-generation theorem for finite sets of group-like elemen
 The subcoalgebra spanned by all group-like elements is the full subcoalgebra exactly when the
 group-like elements span the carrier as a module, a condition invariant under coalgebra
 equivalence and preserved by surjective coalgebra morphisms
-(`CoalgHom.groupLikeSetSpan_eq_top_of_surjective`). Over a domain the group-like elements of a
+(`CoalgHom.groupLikeSetSpan_eq_top_of_surjective`), and one that forces the coalgebra to be
+cocommutative (`isCocomm_of_groupLikeSetSpan_eq_top`). Over a domain the group-like elements of a
 torsion-free coalgebra are linearly independent, so they then form a basis, `groupLikeBasis`. Its
 coordinates identify the coalgebra with the diagonal coalgebra on its group-like elements
 (`groupLikeBasisCoalgEquiv`), so an element primitive relative to a group-like element is zero
@@ -133,6 +134,14 @@ theorem groupLikeSetSpan_eq_top_iff_span_eq_top :
     ext c
     rw [mem_groupLikeSetSpan, Set.image_univ, h]
     simp only [Submodule.mem_top, mem_top]
+
+/-- A coalgebra spanned by its group-like elements is cocommutative. -/
+theorem isCocomm_of_groupLikeSetSpan_eq_top
+    (h : groupLikeSetSpan (R := R) (C := C) Set.univ = ⊤) : Coalgebra.IsCocomm R C := by
+  refine ⟨LinearMap.ext_on (s := ((↑) '' (Set.univ : Set (GroupLike R C)) : Set C)) ?_ ?_⟩
+  · rw [← groupLikeSetSpan_toSubmodule, h, top_toSubmodule]
+  · rintro _ ⟨g, -, rfl⟩
+    simp [g.isGroupLikeElem_val.comul_eq_tmul_self]
 
 /-- A coalgebra equivalence preserves the property that the group-like elements span the whole
 carrier. -/
