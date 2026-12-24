@@ -95,8 +95,7 @@ theorem HasCM.intro {A : AbelianVariety K} {E : Type*} [CommRing E] [Algebra ℚ
     [IsSemisimpleRing E] [FiniteDimensional ℚ E] (φ : E →ₐ[ℚ] End0 A)
     (hφ : Function.Injective φ) (hrank : (Module.finrank ℚ E : WithBot ℕ∞) = 2 * A.dim) :
     HasCM A := by
-  -- `E` embeds in `Fin n → ℚ` by a basis, so it is equivalent to an algebra in `Type`.
-  have : Small.{0} E := small_of_injective (Module.finBasis ℚ E).equivFun.injective
+  have : Small.{0} E := Module.Finite.small.{0} ℚ E
   let e := Shrink.algEquiv.{0} ℚ E
   exact ⟨Shrink.{0} E, _, _, φ.comp e.toAlgHom, hφ.comp e.injective,
     e.toRingEquiv.symm.isSemisimpleRing, e.toLinearEquiv.symm.finiteDimensional,
