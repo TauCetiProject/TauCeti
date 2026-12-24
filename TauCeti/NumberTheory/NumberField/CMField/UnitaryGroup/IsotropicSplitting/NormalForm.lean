@@ -226,6 +226,26 @@ private theorem continuous_leviBlockDet {R : Type*} [CommRing R] [StarRing R] [T
   unfold leviBlockDet
   fun_prop
 
+/-- The archimedean component of `δ(x)⁻¹` is the archimedean part of the inverse of the adelic
+matrix `diag(2_∞ ^ x i)`. -/
+private theorem coe_inv_dyadicDiagonal_fst {F q : Type*} [Field F] [NumberField F] [Fintype q]
+    [DecidableEq q] (x : q → ℤ) :
+    (((dyadicDiagonal F x).1⁻¹ : GL q (InfiniteAdeleRing F)) : Matrix q q (InfiniteAdeleRing F)) =
+      (((GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf F ^ x i)⁻¹ : GL q 𝔸[F]) :
+        Matrix q q 𝔸[F]).map (RingHom.fst _ _) := by
+  rw [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply, ← GeneralLinearGroup.map_inv,
+    GeneralLinearGroup.val_map_apply]
+
+/-- The finite component of `δ(x)⁻¹` is the finite part of the inverse of the adelic matrix
+`diag(2_∞ ^ x i)`. -/
+private theorem coe_inv_dyadicDiagonal_snd {F q : Type*} [Field F] [NumberField F] [Fintype q]
+    [DecidableEq q] (x : q → ℤ) :
+    (((dyadicDiagonal F x).2⁻¹ : GL q 𝔸ᶠ[F]) : Matrix q q 𝔸ᶠ[F]) =
+      (((GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf F ^ x i)⁻¹ : GL q 𝔸[F]) :
+        Matrix q q 𝔸[F]).map (RingHom.snd _ _) := by
+  rw [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply, ← GeneralLinearGroup.map_inv,
+    GeneralLinearGroup.val_map_apply]
+
 /-- The compactness behind `exists_ideleNorm_iwasawa_det_le`: under its hypotheses, the idele
 `(det δ(u))⁻¹ · det m` lies in a compact set of adeles that depends only on the splittings, `Z` and
 `K`. -/

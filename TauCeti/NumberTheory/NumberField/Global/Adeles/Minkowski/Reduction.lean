@@ -186,8 +186,7 @@ adeles of a number field, there is `R : ℝ` such that `|a|_𝔸 ≤ R` for ever
 theorem exists_ideleNorm_le_of_isCompact {C : Set 𝔸[K]} (hC : IsCompact C) :
     ∃ R : ℝ, ∀ a : 𝔸[K]ˣ, (a : 𝔸[K]) ∈ C → ((ideleNorm a : ℝ≥0) : ℝ) ≤ R := by
   have hcomp := isCompact_setOf_mem_and_le_ideleNorm hC one_pos
-  obtain ⟨R, hR⟩ := (hcomp.image (NNReal.continuous_coe.comp
-    (Units.continuous_val.comp continuous_ideleNorm))).bddAbove
+  obtain ⟨R, hR⟩ := (hcomp.image continuous_coe_ideleNorm).bddAbove
   refine ⟨max R 1, fun a ha ↦ (le_total ((ideleNorm a : ℝ≥0) : ℝ) 1).elim
     le_max_of_le_right fun hge ↦ le_max_of_le_left (hR ⟨a, ⟨ha, hge⟩, rfl⟩)⟩
 
