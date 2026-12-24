@@ -93,6 +93,18 @@ instance isClosed_compactOperatorIdeal [CompleteSpace E] :
   rw [coe_compactOperatorIdeal]
   exact isClosed_setOfPred_isCompactOperator
 
+/-- The compact operators on a normed space over `𝕜` are a `𝕜`-module. Instance search finds this
+structure from Mathlib's submodule classes only after a long search. For a complex Hilbert space it
+agrees with the one on a closed ideal of a C⋆-algebra (`TwoSidedIdeal.instModuleComplex`). -/
+instance instModuleCompactOperatorIdeal : Module 𝕜 (compactOperatorIdeal 𝕜 E) :=
+  SMulMemClass.toModule' (TwoSidedIdeal (E →L[𝕜] E)) 𝕜 (E →L[𝕜] E) (E →L[𝕜] E)
+    (compactOperatorIdeal 𝕜 E)
+
+@[simp]
+theorem coe_smul_compactOperatorIdeal (c : 𝕜) (T : compactOperatorIdeal 𝕜 E) :
+    ((c • T : compactOperatorIdeal 𝕜 E) : E →L[𝕜] E) = c • (T : E →L[𝕜] E) :=
+  (rfl)
+
 end Ideal
 
 variable (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
