@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.Algebra.Bialgebra.RMatrix
 
+import TauCeti.RingTheory.TensorProduct.Maps
+
 /-!
 # The braiding of bialgebra modules defined by an R-matrix
 
@@ -144,20 +146,6 @@ variable {M N P : Type*}
   [AddCommMonoid N] [Module k N] [Module H N] [IsScalarTower k H N]
   [AddCommMonoid P] [Module k P] [Module H P] [IsScalarTower k H P]
 
-/-- The linear map `id ⊗ Δ` agrees with the algebra map `map id Δ` of `RMatrix.comul_right`. -/
-private theorem lTensor_comul_apply (t : H ⊗[k] H) :
-    (Coalgebra.comul (R := k) (A := H)).lTensor H t =
-      map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) t := by
-  rw [← AlgHom.toLinearMap_apply, toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
-    AlgHom.toLinearMap_id, Bialgebra.toLinearMap_comulAlgHom, LinearMap.lTensor_def]
-
-/-- The linear map `Δ ⊗ id` agrees with the algebra map `map Δ id` of `RMatrix.comul_left`. -/
-private theorem rTensor_comul_apply (t : H ⊗[k] H) :
-    (Coalgebra.comul (R := k) (A := H)).rTensor H t =
-      map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) t := by
-  rw [← AlgHom.toLinearMap_apply, toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
-    AlgHom.toLinearMap_id, Bialgebra.toLinearMap_comulAlgHom, LinearMap.rTensor_def]
-
 /-- The forward hexagon identity
 `α_{N,P,M} ∘ c_{M,N⊗P} ∘ α_{M,N,P} = (id_N ⊗ c_{M,P}) ∘ α_{N,M,P} ∘ (c_{M,N} ⊗ id_P)`,
 a consequence of `(id ⊗ Δ) R = R₁₃ R₁₂`. -/
@@ -186,7 +174,8 @@ theorem braiding_hexagon_forward (x : Tensor k H (Tensor k H M N) P) :
             TensorProduct.comm k M (N ⊗[k] P)
               (TensorProduct.congr (LinearEquiv.refl k M) (tensorEquiv k H N P) z) :=
         TensorProduct.map_comm _ _ z
-      rw [hc, tensorPairAction_right, lTensor_comul_apply, r.comul_right, assoc_comm_map_mul_map]
+      rw [hc, tensorPairAction_right, ← Bialgebra.toLinearMap_comulAlgHom,
+        AlgHom.lTensor_toLinearMap_apply, r.comul_right, assoc_comm_map_mul_map]
       simp
 
 /-- The reverse hexagon identity
@@ -219,8 +208,9 @@ theorem braiding_hexagon_reverse (x : Tensor k H M (Tensor k H N P)) :
         TensorProduct.map_comm _ _ z
       have hl := assoc_tensorPairAction_left k H M N P m n p (r.R : H ⊗[k] H)
       rw [← LinearEquiv.eq_symm_apply] at hl
-      rw [hc, hl, TensorProduct.map_map_assoc, LinearEquiv.symm_apply_apply, rTensor_comul_apply,
-        r.comul_left, assoc_symm_comm_map_mul_map]
+      rw [hc, hl, TensorProduct.map_map_assoc, LinearEquiv.symm_apply_apply,
+        ← Bialgebra.toLinearMap_comulAlgHom, AlgHom.rTensor_toLinearMap_apply, r.comul_left,
+        assoc_symm_comm_map_mul_map]
       simp
 
 end Hexagon
