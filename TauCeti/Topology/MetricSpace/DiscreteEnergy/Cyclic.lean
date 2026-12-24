@@ -50,8 +50,10 @@ closed-loop analogue of the fixed-endpoint discrete energy `TauCeti.discreteEner
   length zero (`TauCeti.cyclicDiscreteEnergy_cons_self`), and so maps energy carriers into each
   other by an embedding (`TauCeti.cyclicDiscreteEnergyRepeatFirst`), closed when `X` is Hausdorff
   (`TauCeti.isClosedEmbedding_cyclicDiscreteEnergyRepeatFirst`). For unit steps and a fixed cut-off
-  these maps assemble the carriers into a sequence (`TauCeti.cyclicDiscreteEnergyFunctor`), which
-  includes into the sequence of distance cuts (`TauCeti.cyclicDiscreteEnergyToDistanceCut`).
+  these maps assemble the carriers into a sequence (`TauCeti.cyclicDiscreteEnergyFunctor`), whose
+  map from the stage `n` to the stage `n + k` repeats the base vertex `k` more times
+  (`TauCeti.coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply`), and which includes into the
+  sequence of distance cuts (`TauCeti.cyclicDiscreteEnergyToDistanceCut`).
   Forgetting vertices, with the steps of the coarse edges the sums of the fine steps they span, does
   not increase the energy (`TauCeti.cyclicDiscreteEnergy_cyclicDiscreteEnergyForget_le`), the
   induced maps of carriers compose (`TauCeti.cyclicDiscreteEnergyForgetMap_trans`). Conversely,
@@ -438,6 +440,42 @@ theorem isClosedEmbedding_cyclicDiscreteEnergyFunctor_map_succ [T2Space X] (c : 
     cons_cons_tail_one)).isClosedEmbedding.comp (isClosedEmbedding_cyclicDiscreteEnergyRepeatFirst
       1 1 c)
 
+/-- **The maps of the sequence of energy carriers.** The map from the stage `n` to the stage `n + k`
+repeats the base vertex `k` more times, `(q₀, …, qₙ) ↦ (q₀, …, q₀, q₁, …, qₙ)`, as
+`TauCeti.cyclicDistanceCutRepeatFirstIterate` does on the distance cuts. -/
+theorem coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply (c : ℝ) (n k : ℕ)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c)
+    (j : Fin (n + k + 1)) :
+    (((cyclicDiscreteEnergyFunctor X c).map (homOfLE (Nat.le_add_right n k))).hom q).val j =
+      q.val ⟨j - k, by omega⟩ := by
+  induction k with
+  | zero =>
+    -- The map from a stage to itself is the identity.
+    have h1 : homOfLE (Nat.le_add_right n 0) = 𝟙 n := Subsingleton.elim _ _
+    rw [h1, CategoryTheory.Functor.map_id, TopCat.hom_id, ContinuousMap.id_apply]
+    exact congrArg q.val (Fin.ext (Nat.sub_zero _).symm)
+  | succ k ih =>
+    -- The map to the stage `n + k + 1` is the map to the stage `n + k` followed by the next map.
+    have h1 : homOfLE (Nat.le_add_right n (k + 1)) =
+        homOfLE (Nat.le_add_right n k) ≫ homOfLE (Nat.le_add_right (n + k) 1) :=
+      Subsingleton.elim _ _
+    rw [h1, CategoryTheory.Functor.map_comp, TopCat.hom_comp, ContinuousMap.comp_apply,
+      coe_cyclicDiscreteEnergyFunctor_map_succ_apply]
+    refine Fin.cases ?_ (fun i ↦ ?_) j
+    · rw [Fin.cons_zero, ih]
+      exact congrArg q.val (Fin.ext (by simp))
+    · rw [Fin.cons_succ, ih]
+      exact congrArg q.val (Fin.ext (by simp))
+
+/-- The maps of the sequence of energy carriers keep the base vertex. -/
+theorem coe_cyclicDiscreteEnergyFunctor_map_apply_zero (c : ℝ) {n m : ℕ} (f : n ⟶ m)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c) :
+    (((cyclicDiscreteEnergyFunctor X c).map f).hom q).val 0 = q.val 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
+  rw [Subsingleton.elim f (homOfLE (Nat.le_add_right n k)),
+    coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply]
+  exact congrArg q.val (Fin.ext (Nat.zero_sub k))
+
 variable {δ : (n : ℕ) → Fin (n + 1) → ℝ}
 
 /-- The energy carriers with cut-off `c` for unit steps lie in the distance cuts. -/
@@ -456,7 +494,6 @@ variable (X) in
 the inclusions of the energy carriers with cut-off `c` for unit steps into the distance cuts, as a
 morphism from the sequence of energy carriers to the sequence of distance cuts
 (`TauCeti.cyclicDistanceCutFunctor`). -/
-@[expose]
 def cyclicDiscreteEnergyToDistanceCut (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {c : ℝ}
     (hc : ∀ n i, 2 * c ≤ δ n i ^ 2) :
     cyclicDiscreteEnergyFunctor X c ⟶ cyclicDistanceCutFunctor X h0 hδ :=

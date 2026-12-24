@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Colimit
 public import TauCeti.Topology.MetricSpace.DiscreteEnergy.Cyclic
 
 /-!
-# The free loop space as the colimit of the energy sublevels of broken geodesics
+# The colimit of energy sublevels of broken geodesics is weakly equivalent to the free loop space
 
 Let `M` be a Riemannian manifold whose distance is the Riemannian distance, and let `r` be a
 radius such that the tangent ball of radius `r` at every point is a normal domain. A closed broken
@@ -48,8 +48,9 @@ The carriers lie in the distance cuts with the constant cut-off `√(2c)`
 * **Sliding does not raise the energy.** The vertices of `q` slide along the broken geodesic
   through `q` to its equally spaced samples
   (`TauCeti.Manifold.cyclicDistanceCutSampleBrokenGeodesicHomotopy`). At the time `s` of the slide
-  each edge is at most `(1 - s) d(qᵢ, qᵢ₋₁) + s L / (n + 1)`, for `L` the length, so convexity of
-  the square and the Cauchy–Schwarz inequality `L² ≤ 2 (n + 1) E(q)` bound the energy by `E(q)`
+  each edge is at most `(1 - s) d(qᵢ, qᵢ₋₁) + s L / (n + 1)`, for `L` the length
+  (`TauCeti.Manifold.apply_slideTimes_mem_cyclicDistanceCut`), so convexity of the square and the
+  Cauchy–Schwarz inequality `L² ≤ 2 (n + 1) E(q)` bound the energy by `E(q)`
   (`TauCeti.Manifold.cyclicDiscreteEnergy_cyclicDistanceCutSampleBrokenGeodesicHomotopy_le`).
 
 So the slide of the later stage deforms the map of the sequence of distance cuts into the carrier,
@@ -110,48 +111,6 @@ variable
 
 /-! ### The energy along the slide and of the samples -/
 
-/-- **The edges along the slide.** While the vertices of a tuple `q` of a distance cut slide along
-the closed broken geodesic through `q` to its `n + 1` equally spaced samples, the edge `i` at the
-time `s` is at most `(1 - s) d(qᵢ, qᵢ₋₁) + s L / (n + 1)`, for `L` the total length of the edges. -/
-theorem cyclicDistanceCutSampleBrokenGeodesicHomotopy_mem_cyclicDistanceCut {n : ℕ}
-    {δ : Fin (n + 1) → ℝ} {δ' : Fin (n + 0 + 1) → ℝ} (hδ : ∀ i, δ i < r)
-    (hδδ' : ∀ j : Fin (n + 0 + 1), δ ⟨j - 0, by omega⟩ ≤ δ' j)
-    (hm : ∀ j, ∑ i, δ i ≤ ((n + 0 + 1 : ℕ) : ℝ) * δ' j) (s : unitInterval)
-    (q : cyclicDistanceCut (X := M) δ) :
-    (cyclicDistanceCutSampleBrokenGeodesicHomotopy hr (k := 0) hδ hδδ' hm (s, q) :
-        Fin (n + 0 + 1) → M) ∈
-      cyclicDistanceCut fun i ↦ (1 - (s : ℝ)) * dist (q.val i) (q.val (i - 1)) +
-        s * ((∑ j, dist (q.val j) (q.val (j - 1))) / (n + 1)) := by
-  have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  have hlen : ((cyclicDistanceCutBrokenGeodesic hr hδ q).length : ℝ) =
-      ∑ j, dist (q.val j) (q.val (j - 1)) := by
-    rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop, NNReal.coe_sum]
-    simp only [coe_nnDist]
-  -- The vertex times have the edges of `q` as gaps, the equally spaced times have the gap
-  -- `L / (n + 1)`, and the geodesic is `1`-Lipschitz.
-  have hvertex : (fun j : Fin (n + 0 + 1) ↦
-      Fin.partialSum (fun i ↦ nnDist (q.val i) (q.val (i + 1)))
-        (Fin.castSucc ⟨j - 0, by omega⟩)) ∈
-        cyclicDistanceCutTimes (cyclicDistanceCutBrokenGeodesic hr hδ q).length
-          fun i ↦ dist (q.val i) (q.val (i - 1)) := by
-    rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop_eq_partialSum]
-    exact partialSum_mem_cyclicDistanceCutTimes (k := 0)
-      (δ := fun i ↦ dist (q.val i) (q.val (i - 1))) (δ' := fun i ↦ dist (q.val i) (q.val (i - 1)))
-      (q := q.val) (fun _ ↦ le_rfl) (mem_cyclicDistanceCut.2 fun _ ↦ le_rfl)
-  have hequal := mul_div_mem_cyclicDistanceCutTimes (m := n + 0)
-    (δ := fun _ ↦ (∑ j, dist (q.val j) (q.val (j - 1))) / (n + 1))
-    (L := (cyclicDistanceCutBrokenGeodesic hr hδ q).length) fun _ ↦ by
-      rw [hlen]
-      push_cast
-      rw [add_zero, mul_div_cancel₀ _ hn.ne']
-  have hLip : LipschitzWith 1 (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath := by
-    rw [cyclicDistanceCutBrokenGeodesic_apply]
-    exact lipschitzWith_brokenGeodesicLoop hr _ _ _
-  have hmem := MooreFreeLoopSpace.apply_mem_cyclicDistanceCut hLip
-    (combo_mem_cyclicDistanceCutTimes hvertex hequal s)
-  convert hmem using 2 with j
-  rw [coe_cyclicDistanceCutSampleBrokenGeodesicHomotopy_apply, slideTimes_def]
-
 /-- **The energy does not increase along the slide.** While the vertices of a tuple `q` of a
 distance cut with cut-offs `δ i < r` slide along the closed broken geodesic through `q` to its
 `n + 1` equally spaced samples, the energy for unit steps stays at most `E(q)`. -/
@@ -163,11 +122,19 @@ theorem cyclicDiscreteEnergy_cyclicDistanceCutSampleBrokenGeodesicHomotopy_le {n
     cyclicDiscreteEnergy 1 (cyclicDistanceCutSampleBrokenGeodesicHomotopy hr (k := 0) hδ hδδ' hm
       p : Fin (n + 0 + 1) → M) ≤ cyclicDiscreteEnergy 1 p.2.val := by
   obtain ⟨s, q⟩ := p
-  have hslide := cyclicDistanceCutSampleBrokenGeodesicHomotopy_mem_cyclicDistanceCut hr hδ hδδ' hm
-    s q
+  have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+  -- Each edge is at most `(1 - s) d(qᵢ, qᵢ₋₁) + s L / (n + 1)`.
+  have hslide : (cyclicDistanceCutSampleBrokenGeodesicHomotopy hr (k := 0) hδ hδδ' hm (s, q) :
+      Fin (n + 0 + 1) → M) ∈
+        cyclicDistanceCut fun i ↦ (1 - (s : ℝ)) * dist (q.val i) (q.val (i - 1)) +
+          s * ((∑ j, dist (q.val j) (q.val (j - 1))) / (n + 1)) := by
+    convert apply_slideTimes_mem_cyclicDistanceCut hr (k := 0)
+      (δᵥ := fun i ↦ dist (q.val i) (q.val (i - 1))) hδ s q (fun _ ↦ le_rfl) (fun _ ↦ by
+        push_cast
+        rw [add_zero, mul_div_cancel₀ _ hn.ne']) using 2 with j
+    exact coe_cyclicDistanceCutSampleBrokenGeodesicHomotopy_apply hr (k := 0) hδ hδδ' hm (s, q) j
   set d : Fin (n + 1) → ℝ := fun i ↦ dist (q.val i) (q.val (i - 1)) with hd
   set L : ℝ := ∑ i, d i
-  have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have hs0 := s.property.1
   have hs1 : 0 ≤ 1 - (s : ℝ) := sub_nonneg.2 s.property.2
   have hE : cyclicDiscreteEnergy 1 q.val = 1 / 2 * ∑ i, d i ^ 2 := by
@@ -225,10 +192,6 @@ theorem sample_cyclicDistanceCutBrokenGeodesic_mem_cyclicDiscreteEnergyStrictSub
 
 /-! ### The cocone of broken geodesics over the energy carriers -/
 
-/-- The constant cut-off `√(2c)` is admissible for `TauCeti.cyclicDiscreteEnergyToDistanceCut`. -/
-private theorem two_mul_le_sqrt_sq (c : ℝ) : 2 * c ≤ √(2 * c) ^ 2 :=
-  (le_max_left _ _).trans_eq (Real.sq_sqrt' (x := 2 * c)).symm
-
 /-- **The broken geodesics as a cocone over the energy carriers.** For a cut-off `c` with
 `√(2c) < r`, the closed broken geodesics through the tuples of energy less than `c`, for unit steps,
 form a cocone with apex the free Moore loop space over the sequence of energy carriers
@@ -238,7 +201,8 @@ form a cocone with apex the free Moore loop space over the sequence of energy ca
 @[expose, simps! pt]
 def cyclicDiscreteEnergyCocone (hc : √(2 * c) < r) : Cocone (cyclicDiscreteEnergyFunctor M c) :=
   (Cocone.precompose (cyclicDiscreteEnergyToDistanceCut M (δ := fun _ _ ↦ √(2 * c))
-    (Real.sqrt_nonneg _) (fun _ _ _ ↦ le_rfl) fun _ _ ↦ by exact two_mul_le_sqrt_sq c)).obj
+    (Real.sqrt_nonneg _) (fun _ _ _ ↦ le_rfl) fun _ _ ↦ (le_max_left _ _).trans_eq
+      Real.sq_sqrt'.symm)).obj
     (cyclicDistanceCutCocone hr (fun _ _ ↦ hc) (Real.sqrt_nonneg _) fun _ _ _ ↦ le_rfl)
 
 /-- The leg of the cocone at the stage `n` sends a tuple to the closed broken geodesic through it
@@ -247,8 +211,9 @@ theorem cyclicDiscreteEnergyCocone_ι_app_hom_apply (hc : √(2 * c) < r) (n : �
     (q : cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c)
     (h : ∀ i, dist (q.val i) (q.val (i - 1)) < r) :
     ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom q = brokenGeodesicLoop hr n q.val h :=
-  cyclicDistanceCutBrokenGeodesic_apply hr (δ := fun _ ↦ √(2 * c)) (fun _ ↦ hc)
-    ⟨q.val, _⟩
+  (cyclicDistanceCutBrokenGeodesic_apply hr (δ := fun _ ↦ √(2 * c)) (fun _ ↦ hc) _).trans <| by
+    congr 1
+    exact coe_cyclicDiscreteEnergyToDistanceCut_app_apply _ _ _ _ _
 
 /-- The sampling map from the distance cut with `n + 1` edges at most `√(2c)` to a late enough
 energy carrier. -/
@@ -280,7 +245,7 @@ theorem isCoherentCompactApprox_cyclicDiscreteEnergyCocone (hc : √(2 * c) < r)
   refine (isCoherentCompactApprox_cyclicDistanceCutCocone hr hC (fun _ _ ↦ hc)
     fun _ _ _ ↦ le_rfl).precompose _ fun n ↦ ?_
   let ι := cyclicDiscreteEnergyToDistanceCut M (δ := fun _ _ ↦ √(2 * c)) hC.le
-    (fun _ _ _ ↦ le_rfl) fun _ _ ↦ two_mul_le_sqrt_sq c
+    (fun _ _ _ ↦ le_rfl) fun _ _ ↦ (le_max_left _ _).trans_eq Real.sq_sqrt'.symm
   -- At the stage `m = n + (n + 1)²`, the samples of the broken geodesics through the tuples of the
   -- `n`-th distance cut have energy less than `c`.
   let m := n + (n + 1) ^ 2
@@ -297,7 +262,8 @@ theorem isCoherentCompactApprox_cyclicDiscreteEnergyCocone (hc : √(2 * c) < r)
       (coe_cyclicDistanceCutSampleBrokenGeodesic_apply hr _ m _ (F q)).trans
         (congrArg (fun γ : MooreFreeLoopSpace M ↦ γ.toMoorePath.sample (m + 1))
           (cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map hr (fun _ _ ↦ hc) hC.le
-            (fun _ _ _ ↦ le_rfl) f q)))
+            (fun _ _ _ ↦ le_rfl) f q)) |>.trans
+        (coe_cyclicDiscreteEnergyToDistanceCut_app_apply _ _ _ m (s q)).symm)
     (ContinuousMap.ext fun q ↦ Subtype.ext <|
       coe_cyclicDistanceCutRepeatFirstIterate_zero_apply (fun _ ↦ le_rfl) (F q))
   -- The map of the sequence of distance cuts restricts to that of the sequence of carriers.
@@ -311,16 +277,16 @@ theorem isCoherentCompactApprox_cyclicDiscreteEnergyCocone (hc : √(2 * c) < r)
         (1 : Fin (m + 1) → ℝ) c := by
     refine slide_mem_cyclicDiscreteEnergyStrictSublevel hr hc (unitInterval.symm p.1)
       (y := F (ι.app n p.2)) ?_
-    rw [hF]
+    rw [hF, coe_cyclicDiscreteEnergyToDistanceCut_app_apply]
     exact ((cyclicDiscreteEnergyFunctor M c).map f p.2).property
   refine ⟨m, f, s, S, ⟨⟨fun p ↦ ⟨_, hS p⟩, ?_⟩, fun x ↦ ?_, fun x ↦ ?_⟩, fun p ↦ ?_⟩
   · exact (continuous_subtypeVal.comp (S.continuous.comp
       (continuous_id.prodMap (ι.app n).hom.continuous))).subtype_mk _
-  · have h := congrArg Subtype.val (S.apply_zero (ι.app n x))
-    exact Subtype.ext h
-  · have h := congrArg Subtype.val ((S.apply_one (ι.app n x)).trans (hF x))
-    exact Subtype.ext h
-  · rfl
+  · exact Subtype.ext ((congrArg Subtype.val (S.apply_zero (ι.app n x))).trans
+      (coe_cyclicDiscreteEnergyToDistanceCut_app_apply _ _ _ _ _))
+  · exact Subtype.ext ((congrArg Subtype.val ((S.apply_one (ι.app n x)).trans (hF x))).trans
+      (coe_cyclicDiscreteEnergyToDistanceCut_app_apply _ _ _ _ _))
+  · exact Subtype.ext (coe_cyclicDiscreteEnergyToDistanceCut_app_apply _ _ _ _ _)
 
 /-! ### The weak homotopy equivalence and singular homology -/
 
