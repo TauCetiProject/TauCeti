@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Free.Matrix
 
 /-!
 # The Morita isomorphism of `K₁` comes from the Morita equivalence
@@ -22,24 +21,17 @@ second is induced by the same equivalence of categories: through the identificat
 modules with algebraic `K₁`, the map that the equivalence induces on Bass's `K₁` is the inverse of
 `TauCeti.AlgebraicK1.matrixEquiv`.
 
-The key computation is on free modules. The equivalence sends `R^(κ × ι)` to the free right
-module `(Matrix ι ι R)^κ`, by sending a row `F` of columns to the column of matrices
-`k ↦ (a, b) ↦ F b (k, a)`, and under this identification it sends the action of an invertible
-matrix `w` over `R` to the action of the block matrix `(compGL κ ι R).symm w` whose flattening is
-`w`.
-
-## Main definitions
-
-* `TauCeti.FiniteProjectiveRight.matrixEquivalenceFreeIso R ι κ`: the image of `R^(κ × ι)` under
-  the matrix Morita equivalence is the free right module `(Matrix ι ι R)^κ`.
+The key computation is on free modules: under the identification
+`TauCeti.FiniteProjectiveRight.matrixEquivalenceFreeIso` of the image of `R^(κ × ι)` with
+`(Matrix ι ι R)^κ`, the equivalence sends the action of an invertible matrix `w` over `R` to the
+action of the block matrix whose flattening is `w`
+(`TauCeti.FiniteProjectiveRight.autFreeEquiv_compGL_symm`).
 
 ## Main results
 
-* `TauCeti.FiniteProjectiveRight.autFreeEquiv_compGL_symm`: under this identification the
-  Morita equivalence sends the action of `w` to the action of `(compGL κ ι R).symm w`.
-* `TauCeti.FiniteProjectiveRight.bassK1Equiv_mapEquiv_matrixEquivalence` and
-  `TauCeti.FiniteProjectiveRight.mapEquiv_matrixEquivalence_bassK1Equiv_symm_ofMul`: Bass's `K₁`
-  of the matrix Morita equivalence is the inverse of the Morita isomorphism
+* `TauCeti.FiniteProjectiveRight.bassK1Equiv_bassK1MapEquiv_matrixEquivalence` and
+  `TauCeti.FiniteProjectiveRight.bassK1MapEquiv_matrixEquivalence_bassK1Equiv_symm_ofMul`: Bass's
+  `K₁` of the matrix Morita equivalence is the inverse of the Morita isomorphism
   `TauCeti.AlgebraicK1.matrixEquiv` of algebraic `K₁`.
 
 ## References
@@ -57,74 +49,16 @@ namespace TauCeti
 
 universe u
 
-variable (R : Type u) [Ring R] (ι κ : Type)
+variable {R : Type u} [Ring R] {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
 
 namespace FiniteProjectiveRight
-
-/-- Rows of columns indexed by `κ × ι` are columns of `ι × ι` matrices indexed by `κ`: the row
-`F` goes to the column `k ↦ (a, b) ↦ F b (k, a)`. -/
-private def rowsAddEquiv : (ι → κ × ι → R) ≃+ (κ → Matrix ι ι R) where
-  toFun F k a b := F b (k, a)
-  invFun G b p := G p.1 p.2 b
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-
-private theorem rowsAddEquiv_apply (F : ι → κ × ι → R) (k : κ) (a b : ι) :
-    rowsAddEquiv R ι κ F k a b = F b (k, a) :=
-  (rfl)
-
-private theorem rowsAddEquiv_symm_apply (G : κ → Matrix ι ι R) (b : ι) (p : κ × ι) :
-    (rowsAddEquiv R ι κ).symm G b p = G p.1 p.2 b :=
-  (rfl)
-
-variable [Fintype ι] [DecidableEq ι]
-
-/-- `rowsAddEquiv` carries the action of `Matrix ι ι R` on rows to right multiplication. -/
-private theorem rowsAddEquiv_smul (A : Matrix ι ι R) (F : ι → κ × ι → R) :
-    rowsAddEquiv R ι κ (fun j ↦ ∑ i, op (A i j) • F i) = op A • rowsAddEquiv R ι κ F := by
-  ext k a b
-  simp [rowsAddEquiv_apply, Matrix.mul_apply, MulOpposite.smul_eq_mul_unop]
-
-variable [Nonempty ι]
-
-/-- The matrix Morita equivalence sends the free right `R`-module `R^(κ × ι)` to the free right
-`Matrix ι ι R`-module `(Matrix ι ι R)^κ`: a row `F` of columns goes to the column of matrices
-`k ↦ (a, b) ↦ F b (k, a)`. -/
-def matrixEquivalenceFreeIso [Finite κ] :
-    (matrixEquivalence R ι).functor.obj (free R (κ × ι)) ≅ free (Matrix ι ι R) κ :=
-  matrixEquivalenceObjIso _ _ (rowsAddEquiv R ι κ) (rowsAddEquiv_smul R ι κ)
-
-section Free
-
-variable {R ι κ} [Fintype κ] [DecidableEq κ]
-
-/-- **The matrix Morita equivalence on invertible matrices.** Under the identification
-`matrixEquivalenceFreeIso R ι κ` of the image of `R^(κ × ι)` with `(Matrix ι ι R)^κ`, the matrix
-Morita equivalence sends the action of `w ∈ GL_(κ × ι)(R)` to the action of the invertible
-`κ × κ` block matrix `(compGL κ ι R).symm w` whose flattening is `w`. -/
-theorem autFreeEquiv_compGL_symm (w : GL (κ × ι) R) :
-    (autFreeEquiv (Matrix ι ι R) κ ((compGL κ ι R).symm w)).asIso =
-      (matrixEquivalenceFreeIso R ι κ).symm ≪≫
-        (matrixEquivalence R ι).functor.mapIso (autFreeEquiv R (κ × ι) w).asIso ≪≫
-          matrixEquivalenceFreeIso R ι κ := by
-  refine Iso.ext (ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun y ↦ ?_)))
-  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, matrixEquivalenceFreeIso,
-    matrixEquivalenceObjIso_inv_comp_map_comp_hom_apply]
-  ext k a b
-  simp [rowsAddEquiv_apply, rowsAddEquiv_symm_apply, mulVec, dotProduct, Matrix.mul_apply,
-    Fintype.sum_prod_type]
-
-end Free
-
-variable {R ι}
 
 /-- **The Morita isomorphism of `K₁` is induced by the Morita equivalence.** Under the
 identifications `TauCeti.FiniteProjectiveRight.bassK1Equiv` of Bass's `K₁` of finitely generated
 projective right modules with algebraic `K₁`, the isomorphism of Bass groups induced by the matrix
 Morita equivalence `TauCeti.FiniteProjectiveRight.matrixEquivalence` is the inverse of the Morita
 isomorphism `TauCeti.AlgebraicK1.matrixEquiv`, which flattens invertible block matrices. -/
-theorem bassK1Equiv_mapEquiv_matrixEquivalence (x : BassK1 (FiniteProjectiveRight R)) :
+theorem bassK1Equiv_bassK1MapEquiv_matrixEquivalence (x : BassK1 (FiniteProjectiveRight R)) :
     bassK1Equiv (Matrix ι ι R) (BassK1.mapEquiv (matrixEquivalence R ι) x) =
       .ofMul ((AlgebraicK1.matrixEquiv R ι).symm (bassK1Equiv R x).toMul) := by
   -- Represent `x` by the action on `R^(Fin n × ι)` of the flattening of a block matrix `v`.
@@ -138,15 +72,15 @@ theorem bassK1Equiv_mapEquiv_matrixEquivalence (x : BassK1 (FiniteProjectiveRigh
     ← autFreeEquiv_compGL_symm, MulEquiv.symm_apply_apply, bassK1Equiv_of_autFreeEquiv,
     AlgebraicK1.mkOfFintype_fin]
 
-/-- `TauCeti.FiniteProjectiveRight.bassK1Equiv_mapEquiv_matrixEquivalence` for the inverse
+/-- `TauCeti.FiniteProjectiveRight.bassK1Equiv_bassK1MapEquiv_matrixEquivalence` for the inverse
 isomorphism, on the class of `x ∈ K₁(R)`: the matrix Morita equivalence sends the Bass class of `x`
 to the Bass class of `(TauCeti.AlgebraicK1.matrixEquiv R ι).symm x ∈ K₁(Matrix ι ι R)`. -/
 @[simp]
-theorem mapEquiv_matrixEquivalence_bassK1Equiv_symm_ofMul (x : AlgebraicK1 R) :
+theorem bassK1MapEquiv_matrixEquivalence_bassK1Equiv_symm_ofMul (x : AlgebraicK1 R) :
     BassK1.mapEquiv (matrixEquivalence R ι) ((bassK1Equiv R).symm (.ofMul x)) =
       (bassK1Equiv (Matrix ι ι R)).symm (.ofMul ((AlgebraicK1.matrixEquiv R ι).symm x)) := by
-  rw [AddEquiv.eq_symm_apply, bassK1Equiv_mapEquiv_matrixEquivalence, AddEquiv.apply_symm_apply,
-    toMul_ofMul]
+  rw [AddEquiv.eq_symm_apply, bassK1Equiv_bassK1MapEquiv_matrixEquivalence,
+    AddEquiv.apply_symm_apply, toMul_ofMul]
 
 end FiniteProjectiveRight
 
