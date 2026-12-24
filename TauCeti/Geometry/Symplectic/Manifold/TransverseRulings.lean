@@ -145,31 +145,6 @@ variable
   (h : IsTransverseRulingPair I JA JB ∞ q p) (hu : IsLeafParametrization I JB KS ∞ p b u)
   (hv : IsLeafParametrization I JA KT ∞ q a v)
 
-/-- The value of `F^* Ω` on two horizontal vectors `(ξ, 0)` and `(ξ', 0)` is the value of `Ω` on
-the images of `ξ` and `ξ'` under the differential of the slice `z ↦ F (z, w)`. -/
-theorem eval₂_mpullback_intersectionDiffeomorph_left (y : S × T) (ξ ξ' : TangentSpace KS y.1) :
-    (SmoothForm.mpullback (h.intersectionDiffeomorph hu hv)
-        (h.intersectionDiffeomorph hu hv).contMDiff Ω).eval₂ y (ξ, 0) (ξ', 0) =
-      Ω.eval₂ ((h.intersectionDiffeomorph hu hv) y)
-        (mfderiv KS I (fun z ↦ (h.intersectionDiffeomorph hu hv) (z, y.2)) y.1 ξ)
-        (mfderiv KS I (fun z ↦ (h.intersectionDiffeomorph hu hv) (z, y.2)) y.1 ξ') := by
-  have hd (ζ : TangentSpace KS y.1) := MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq
-    ((h.intersectionDiffeomorph hu hv).contMDiff.mdifferentiable (by simp) y) .rfl ζ
-  exact (SmoothForm.eval₂_mpullback _ _ _ _ _ _).trans (congrArg₂ _ (hd ξ) (hd ξ'))
-
-/-- The value of `F^* Ω` on two vertical vectors `(0, η)` and `(0, η')` is the value of `Ω` on the
-images of `η` and `η'` under the differential of the slice `w ↦ F (z, w)`. -/
-theorem eval₂_mpullback_intersectionDiffeomorph_right (y : S × T) (η η' : TangentSpace KT y.2) :
-    (SmoothForm.mpullback (h.intersectionDiffeomorph hu hv)
-        (h.intersectionDiffeomorph hu hv).contMDiff Ω).eval₂ y (0, η) (0, η') =
-      Ω.eval₂ ((h.intersectionDiffeomorph hu hv) y)
-        (mfderiv KT I (fun w ↦ (h.intersectionDiffeomorph hu hv) (y.1, w)) y.2 η)
-        (mfderiv KT I (fun w ↦ (h.intersectionDiffeomorph hu hv) (y.1, w)) y.2 η') := by
-  have hd (ζ : TangentSpace KT y.2) := MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
-    (f := Function.curry (h.intersectionDiffeomorph hu hv))
-    ((h.intersectionDiffeomorph hu hv).contMDiff.mdifferentiable (by simp) y) ζ
-  exact (SmoothForm.eval₂_mpullback _ _ _ _ _ _).trans (congrArg₂ _ (hd η) (hd η'))
-
 omit [IsManifold KS ∞ S] [FiniteDimensional ℝ E] [BoundarylessManifold I X]
   [BoundarylessManifold KS S] in
 /-- Two tangent vectors `ξ, ξ'` of a surface `S` span `T_z S` when a map `u : S → X` pulls `Ω`
@@ -246,7 +221,7 @@ theorem eval₂_mpullback_intersectionDiffeomorph_left_pos [PreconnectedSpace T]
     0 < (SmoothForm.mpullback (h.intersectionDiffeomorph hu hv)
       (h.intersectionDiffeomorph hu hv).contMDiff Ω).eval₂ y (ξ, 0) (ξ', 0) :=
   (h.eval₂_mfderiv_intersectionDiffeomorph_pos hu hv hS hΩ (hseed _ _ _ hσ) y.2).trans_eq
-    (h.eval₂_mpullback_intersectionDiffeomorph_left hu hv y ξ ξ').symm
+    (SmoothForm.eval₂_mpullback_prod_left _ _ Ω y ξ ξ').symm
 
 /-- **The pullback is positive on the vertical planes.** Suppose that `Ω` restricts to a
 nondegenerate form on the tangent planes `ker dq` of the leaves of the first ruling, and that the
@@ -261,7 +236,7 @@ theorem eval₂_mpullback_intersectionDiffeomorph_right_pos [PreconnectedSpace S
     (y : S × T) (η η' : TangentSpace KT y.2) (hτ : 0 < τ.eval₂ y.2 η η') :
     0 < (SmoothForm.mpullback (h.intersectionDiffeomorph hu hv)
       (h.intersectionDiffeomorph hu hv).contMDiff Ω).eval₂ y (0, η) (0, η') := by
-  rw [h.eval₂_mpullback_intersectionDiffeomorph_right hu hv]
+  rw [SmoothForm.eval₂_mpullback_prod_right]
   -- The slices of `F` and of the diffeomorphism of the exchanged rulings agree.
   have hswap : (fun w ↦ h.swap.intersectionDiffeomorph hv hu (by simp) (w, y.1)) =
       fun w ↦ h.intersectionDiffeomorph hu hv (by simp) (y.1, w) :=
@@ -332,8 +307,8 @@ theorem wedgePow_two_apply_mpullback_intersectionDiffeomorph_pos (hS : finrank �
   let L := mfderiv (KS.prod KT) I F y
   have hu' := h.isLeafParametrization_left hu hv (by simp) y.2
   have hv' := h.isLeafParametrization_right hu hv (by simp) y.1
-  rw [h.eval₂_mpullback_intersectionDiffeomorph_left hu hv] at hξ
-  rw [h.eval₂_mpullback_intersectionDiffeomorph_right hu hv] at hη
+  rw [SmoothForm.eval₂_mpullback_prod_left] at hξ
+  rw [SmoothForm.eval₂_mpullback_prod_right] at hη
   have hF : MDifferentiableAt (KS.prod KT) I F y := F.contMDiff.mdifferentiable (by simp) y
   have hl (ζ : TangentSpace KS y.1) : L ((ζ, 0) : ES × ET) =
       mfderiv KS I (fun z ↦ F (z, y.2)) y.1 ζ :=
