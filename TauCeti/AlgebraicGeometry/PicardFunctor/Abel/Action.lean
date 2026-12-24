@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.CurveDifference
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.PicardScheme
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
-import TauCeti.AlgebraicGeometry.Rigidity.Relative
+import TauCeti.AlgebraicGeometry.Rigidity.Action
 
 /-!
 # Point displacement under connected algebraic actions on curves
@@ -64,15 +64,8 @@ theorem lift_smul_comp_curveDifference [HasPicardComponent f 0] {T : Over (Spec 
   have : IsProper (Over.mk f).hom := ‹IsProper f›
   have : GeometricallyIntegral (Over.mk f).hom := inferInstanceAs (GeometricallyIntegral f)
   have : IsSeparated (picardComponent f 0).hom := isSeparated_of_grpObj _
-  -- Rigidity makes the displacement class a function of the acting point alone.
-  let d : Over.mk f ⊗ G ⟶ picardComponent f 0 :=
-    lift (fst (Over.mk f) G) (snd (Over.mk f) G • fst (Over.mk f) G) ≫ curveDifference f
-  have key {Z : Over (Spec (.of k))} (a : Z ⟶ Over.mk f) (b : Z ⟶ G) :
-      lift a b ≫ d = lift a (b • a) ≫ curveDifference f := by
-    simp only [d, ← Category.assoc, comp_lift, comp_smul, lift_fst, lift_snd]
-  obtain ⟨h, hh, -⟩ := existsUnique_snd_comp_eq d η[G] η[picardComponent f 0] (by
-    simp only [key, ← Hom.one_def, _root_.one_smul, lift_self_comp_curveDifference])
-  rw [← key, ← key, ← hh, lift_snd_assoc, lift_snd_assoc]
+  exact lift_smul_comp_eq_of_isProper (curveDifference f) η[picardComponent f 0]
+    (by rw [lift_self_comp_curveDifference, Hom.one_def]) g x y
 
 /-- The line-bundle class of the displacement of a field-valued point under a geometrically
 integral monoid action is independent of the point. Here `graphDivisorIdealClass f x` is
