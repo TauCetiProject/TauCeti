@@ -47,9 +47,7 @@ variable {n : ℕ} [NeZero n]
 
 theorem reverseMulCoboundary_cycle_apply (c : ZMod n → M) (i : ZMod n) :
     (cycle n).reverseMulCoboundary c i = c (i + 1) / c i := by
-  rw [reverseMulCoboundary_apply]
-  -- The endpoints of edge i in the cycle are i and i + 1.
-  rfl
+  rw [reverseMulCoboundary_apply, cycle_endpoint_one, cycle_endpoint_zero]
 
 /-- A tuple of node ratios comes from a change of frames exactly when its product is one. -/
 @[simp↓] theorem mem_range_reverseMulCoboundary_cycle_iff (u : ZMod n → M) :
@@ -70,7 +68,7 @@ theorem reverseMulCoboundary_cycle_apply (c : ZMod n → M) (i : ZMod n) :
       congrArg Additive.toMul (hz i)
 
 /-- The product of the gluing ratios is a complete invariant under frame changes. -/
-theorem prod_eq_prod_iff_exists_reverseMulCoboundary_cycle (u v : ZMod n → M) :
+theorem prod_eq_prod_iff_exists_forall_eq_div_mul (u v : ZMod n → M) :
     ∏ i, u i = ∏ i, v i ↔ ∃ c : ZMod n → M, ∀ i, u i = c (i + 1) / c i * v i := by
   rw [← div_eq_one, ← Finset.prod_div_distrib, ← mem_range_reverseMulCoboundary_cycle_iff]
   apply exists_congr
@@ -110,8 +108,8 @@ theorem _root_.MonoidHom.cycleGluingEquiv_map {N : Type*} [CommGroup N] (f : M �
   rw [cycleGluingEquiv_mk, cycleGluingEquiv_mk, map_prod]
   exact Fintype.prod_equiv e _ _ fun _ ↦ rfl
 
-/-- Exchanging the incoming and outgoing branches inverts the product, even for
-a loop or two parallel edges. -/
+/-- Inverting all gluing ratios after any relabelling of the nodes inverts the gluing class.
+This describes the effect of exchanging the two branches at every node. -/
 theorem cycleGluingEquiv_inv (u : ZMod n → M) (e : Equiv.Perm (ZMod n)) :
     cycleGluingEquiv n M (QuotientGroup.mk fun i ↦ (u (e i))⁻¹) =
       (cycleGluingEquiv n M (QuotientGroup.mk u))⁻¹ :=
@@ -165,14 +163,12 @@ def cycleSectionMap (u : ZMod n → kˣ) : (ZMod n → k) →ₗ[k] ZMod n → k
 theorem cycleSectionMap_apply (u : ZMod n → kˣ) (x : ZMod n → k) (i : ZMod n) :
     cycleSectionMap u x i = x i - u i * x (i + 1) := by
   rw [cycleSectionMap, twistedCoboundary_apply]
-  -- The cycle endpoints reduce to i and i + 1, with the second branch scaled by u i.
-  rfl
+  simp
 
 theorem mem_ker_cycleSectionMap_iff (u : ZMod n → kˣ) (x : ZMod n → k) :
     x ∈ LinearMap.ker (cycleSectionMap u) ↔ ∀ i, x i = u i * x (i + 1) := by
   rw [cycleSectionMap, mem_ker_twistedCoboundary_iff]
-  -- The two branch evaluations reduce to the identity and multiplication by u i.
-  rfl
+  simp
 
 end
 

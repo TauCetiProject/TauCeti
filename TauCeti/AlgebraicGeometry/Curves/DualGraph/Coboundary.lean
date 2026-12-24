@@ -130,15 +130,14 @@ variable {M : Type*} [CommGroup M]
 /-- Rescaling component frames by `c` multiplies each gluing ratio by
 `c (G.endpoint e 1) / c (G.endpoint e 0)`. This reverses the order in `coboundary`
 because the second component supplies the input to the gluing map. -/
-def reverseMulCoboundary : (G.Vertex → M) →* (G.Edge → M) :=
-  MonoidHom.toAdditive.symm <| (AddEquiv.funAdditive G.Edge M).symm.toAddMonoidHom.comp
-    ((-G.coboundary ℤ (Additive M)).toAddMonoidHom.comp
-      (AddEquiv.funAdditive G.Vertex M).toAddMonoidHom)
+def reverseMulCoboundary : (G.Vertex → M) →* (G.Edge → M) where
+  toFun c e := c (G.endpoint e 1) / c (G.endpoint e 0)
+  map_one' := by ext; simp
+  map_mul' c d := by funext e; exact mul_div_mul_comm _ _ _ _
 
 @[simp]
 theorem reverseMulCoboundary_apply (c : G.Vertex → M) (e : G.Edge) :
-    G.reverseMulCoboundary c e = c (G.endpoint e 1) / c (G.endpoint e 0) := by
-  simp [reverseMulCoboundary, coboundary_apply]
+    G.reverseMulCoboundary c e = c (G.endpoint e 1) / c (G.endpoint e 0) := (rfl)
 
 /-- Constant functions have zero coboundary. -/
 @[simp]
