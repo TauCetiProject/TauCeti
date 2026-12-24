@@ -91,9 +91,8 @@ theorem ContinuousSMul.contMDiffSMul {E : Type*} [NormedAddCommGroup E] [NormedS
     ContMDiffSMul I 𝓘(ℝ, V) ∞ G V where
   contMDiff_smul := by
     let π : ContRepresentation ℝ G V := .ofMonoidHom
-      { toFun g := LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ V g)
-        map_one' := by ext v; simp
-        map_mul' g h := by ext v; simp [mul_smul] }
+      (((Module.End.toContinuousLinearMap V : (V →ₗ[ℝ] V) ≃ₐ[ℝ] (V →L[ℝ] V)) :
+        (V →ₗ[ℝ] V) →* (V →L[ℝ] V)).comp (Representation.ofDistribMulAction ℝ G V))
     have hπ (g : G) (v : V) : π g v = g • v := rfl
     have hcont : Continuous π := continuous_clm_apply.2 fun v ↦
       (continuous_id.smul continuous_const).congr fun g ↦ (hπ g v).symm

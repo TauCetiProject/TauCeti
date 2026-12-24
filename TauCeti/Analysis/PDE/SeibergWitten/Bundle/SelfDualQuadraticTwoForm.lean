@@ -19,7 +19,8 @@ is `C^n`, and the descent sends `C^n` families of positive half-spinors to `C^n`
 self-dual two-forms.
 
 The polarization `q'` descends in the same way, to the symmetric real-bilinear maps
-`SpinCStructure.quadraticTwoFormSelfDualPolar : W⁺ × W⁺ → Λ⁺` with `q'(ψ, ψ) = 2 q(ψ)`.
+`SpinCStructure.quadraticTwoFormSelfDualPolar : W⁺ × W⁺ → Λ⁺` with `q'(ψ, ψ) = 2 q(ψ)` and
+`q(ψ + φ) = q(ψ) + q(φ) + q'(ψ, φ)` (`SpinCStructure.quadraticTwoFormSelfDual_add`).
 
 Real self-dual forms represent imaginary forms via multiplication by
 `i`, as in the pointwise `SeibergWitten.quadraticTwoForm`.
@@ -217,6 +218,18 @@ theorem quadraticTwoFormSelfDualPolar_self (s : SpinCStructure F E 4) {x : X}
   apply selfDualTwoFormBundleInclusion_injective
   simp only [map_smul, selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDualPolar,
     quadraticTwoFormPolarBundle_self, selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual]
+
+/-- **Real polarization of the self-dual quadratic map**: `q(ψ + φ) = q(ψ) + q(φ) + q'(ψ, φ)` in
+the self-dual two-form bundle. -/
+theorem quadraticTwoFormSelfDual_add (s : SpinCStructure F E 4) {x : X}
+    (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ + φ) =
+      s.quadraticTwoFormSelfDual o hQ b ρ hρ ψ + s.quadraticTwoFormSelfDual o hQ b ρ hρ φ +
+        s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ψ φ := by
+  apply selfDualTwoFormBundleInclusion_injective
+  simp only [map_add, selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual,
+    selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDualPolar, quadraticTwoForm_add,
+    LinearEquiv.apply_symm_apply]
 
 end TauCeti.SpinCStructure
 

@@ -36,9 +36,16 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   differentiable at `y`, with derivative the polarization of `B` evaluated at `y`.
 * `ContinuousLinearMap.hasFDerivAt_apply_self`, and its `fderiv` form
   `ContinuousLinearMap.fderiv_apply_self`.
-* `ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm`: for a symmetric `B` over a
-  field in which `2 ≠ 0`, the quadratic map `z ↦ 2⁻¹ • B z z` has derivative `B y` at `y`, and its
-  `fderiv` form `ContinuousLinearMap.fderiv_inv_two_smul_apply_self_of_symm`.
+* `ContinuousLinearMap.inv_two_smul_apply_self_add_of_symm`,
+  `ContinuousLinearMap.inv_two_smul_apply_self_smul` and
+  `ContinuousLinearMap.exists_norm_inv_two_smul_apply_self_le`: the quadratic map
+  `z ↦ 2⁻¹ • B z z` is polarized by a symmetric `B`, homogeneous of degree two, and bounded by a
+  multiple of `‖z‖²`.
+* `ContinuousLinearMap.hasStrictFDerivAt_inv_two_smul_apply_self_of_symm`: for a symmetric `B` over
+  a field in which `2 ≠ 0`, the quadratic map `z ↦ 2⁻¹ • B z z` is strictly differentiable with
+  derivative `B y` at `y`, with its corollary
+  `ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm` and `fderiv` form
+  `ContinuousLinearMap.fderiv_inv_two_smul_apply_self_of_symm`.
 * `ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm`: its scalar case, for a symmetric
   form `B` the quadratic function `z ↦ B z z / 2` has derivative `B y` at `y`, and its `fderiv`
   form `ContinuousLinearMap.fderiv_apply_self_div_two_of_symm`.
@@ -151,14 +158,51 @@ theorem _root_.ContinuousLinearMap.fderiv_apply_self (B : E →L[𝕜] E →L[�
   (ContinuousLinearMap.hasFDerivAt_apply_self B y).fderiv
 
 /-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the quadratic map
-`z ↦ 2⁻¹ • B z z` has derivative `B y` at `y`. -/
-theorem _root_.ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm [NeZero (2 : 𝕜)]
-    (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
-    HasFDerivAt (fun z ↦ (2⁻¹ : 𝕜) • B z z) (B y) y := by
-  refine ((B.hasFDerivAt_apply_self y).const_smul (2⁻¹ : 𝕜)).congr_fderiv ?_
+`z ↦ 2⁻¹ • B z z` is polarized by `B`: `2⁻¹ B (y + z) (y + z) = 2⁻¹ B y y + 2⁻¹ B z z + B y z`. -/
+theorem _root_.ContinuousLinearMap.inv_two_smul_apply_self_add_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y z : E) :
+    (2⁻¹ : 𝕜) • B (y + z) (y + z) = (2⁻¹ : 𝕜) • B y y + (2⁻¹ : 𝕜) • B z z + B y z := by
+  have h : (2⁻¹ : 𝕜) • B y z + (2⁻¹ : 𝕜) • B z y = B y z := by
+    rw [hB z y, ← smul_add, ← two_smul 𝕜, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  conv_rhs => rw [← h]
+  simp only [map_add, add_apply, smul_add]
+  abel
+
+/-- The quadratic map `z ↦ 2⁻¹ • B z z` of a continuous bilinear map is homogeneous of degree two:
+`2⁻¹ B (c y) (c y) = c² 2⁻¹ B y y`. -/
+theorem _root_.ContinuousLinearMap.inv_two_smul_apply_self_smul (B : E →L[𝕜] E →L[𝕜] F) (c : 𝕜)
+    (y : E) : (2⁻¹ : 𝕜) • B (c • y) (c • y) = c ^ 2 • (2⁻¹ : 𝕜) • B y y := by
+  simp only [map_smul, smul_apply]
+  module
+
+/-- The quadratic map `z ↦ 2⁻¹ • B z z` of a continuous bilinear map is bounded by a constant
+multiple of `‖z‖²`. The constant is not given in terms of `‖B‖`, so that the statement also applies
+when the instance search finds no norm on the space of bilinear maps. -/
+theorem _root_.ContinuousLinearMap.exists_norm_inv_two_smul_apply_self_le
+    (B : E →L[𝕜] E →L[𝕜] F) : ∃ C, 0 < C ∧ ∀ y, ‖(2⁻¹ : 𝕜) • B y y‖ ≤ C * ‖y‖ ^ 2 := by
+  obtain ⟨C, hC, h⟩ := B.isBoundedBilinearMap.bound
+  refine ⟨(‖(2⁻¹ : 𝕜)‖ + 1) * C, by positivity, fun y ↦ ?_⟩
+  calc ‖(2⁻¹ : 𝕜) • B y y‖ = ‖(2⁻¹ : 𝕜)‖ * ‖B y y‖ := norm_smul _ _
+    _ ≤ (‖(2⁻¹ : 𝕜)‖ + 1) * (C * ‖y‖ * ‖y‖) :=
+      mul_le_mul (le_add_of_nonneg_right zero_le_one) (h y y) (norm_nonneg _) (by positivity)
+    _ = (‖(2⁻¹ : 𝕜)‖ + 1) * C * ‖y‖ ^ 2 := by ring
+
+/-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the quadratic map
+`z ↦ 2⁻¹ • B z z` is strictly differentiable at `y`, with derivative `B y`. -/
+theorem _root_.ContinuousLinearMap.hasStrictFDerivAt_inv_two_smul_apply_self_of_symm
+    [NeZero (2 : 𝕜)] (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
+    HasStrictFDerivAt (fun z ↦ (2⁻¹ : 𝕜) • B z z) (B y) y := by
+  refine ((B.hasStrictFDerivAt_apply_self y).const_smul (2⁻¹ : 𝕜)).congr_fderiv ?_
   ext v
   rw [smul_apply, add_apply, ContinuousLinearMap.flip_apply, hB v y, ← two_smul 𝕜, smul_smul,
     inv_mul_cancel₀ two_ne_zero, one_smul]
+
+/-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the quadratic map
+`z ↦ 2⁻¹ • B z z` has derivative `B y` at `y`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_inv_two_smul_apply_self_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
+    HasFDerivAt (fun z ↦ (2⁻¹ : 𝕜) • B z z) (B y) y :=
+  (B.hasStrictFDerivAt_inv_two_smul_apply_self_of_symm hB y).hasFDerivAt
 
 /-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the differential
 of `z ↦ 2⁻¹ • B z z` at `y` is `B y`. -/

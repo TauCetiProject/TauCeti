@@ -78,8 +78,8 @@ bilinear map `H^s(W) × H^s(W') → H^s(W₂)` induced by `Q`
 (`TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL`), so that
 `‖Q(u, v)‖_{H^s} ≤ C ‖u‖_{H^s} ‖v‖_{H^s}`. It sends the elements given by locally integrable
 sections `u` and `v` to that given by `y ↦ Q y (u y) (v y)`
-(`TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL`), and every element
-of `H^s` is given by a locally integrable section, as `s ≥ 0`
+(`TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL`); this determines
+it, since every element of `H^s`, `s ≥ 0`, is given by a locally integrable section
 (`TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`).
 
 ## Main declarations
@@ -96,8 +96,6 @@ of `H^s` is given by a locally integrable section, as `s ≥ 0`
 * `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL`: the continuous bilinear map of
   `H^s` sections induced by a smooth fibrewise bilinear map for `n < 2 s`, with
   `TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL`.
-* `TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`: elements of `H^s`, `s ≥ 0`,
-  are given by locally integrable sections.
 
 ## References
 
@@ -217,17 +215,6 @@ private theorem toBundleDistribution_sobolevToL2 (u : P.sobolevSpace s) :
   simp [sobolevToL2, toBundleDistribution_toBesselPotentialSpaceEquiv_symm,
     besselPotentialToDistribution_besselPotentialSpaceTwoEquivSobolevSpace_symm,
     toDistribution_inclusion]
-
-include hs in
-/-- **Elements of `H^s`, `s ≥ 0`, are sections.** On a compact manifold the distributional section
-of every element of `H^s(V)`, `s ≥ 0`, is that of a locally integrable section. -/
-theorem exists_ofSection_eq_toDistribution [CompactSpace M] (u : P.sobolevSpace s) :
-    ∃ v : ∀ x, V x, LocallyIntegrableSection 𝓘(ℝ, E) F v ∧
-      ofSection 𝓘(ℝ, E) F v = P.toDistribution s u := by
-  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
-  have h := (sobolevToL2 P A hs u).represents_representative
-  exact ⟨_, SobolevSection.locallyIntegrableSection h, by
-    rw [← toBundleDistribution_eq_ofSection h, toBundleDistribution_sobolevToL2]⟩
 
 variable {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p)
 
