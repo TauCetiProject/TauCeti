@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Kaplansky
 
 /-!
 # Examples: the Lipschitz constant of a bilevel hypergradient
@@ -509,7 +510,8 @@ theorem abs_neg_d2h_div_two_sub_le_right_left (l l' v v' : ℝ) :
 theorem hasDerivAt_E_left (l v : ℝ) : HasDerivAt (fun l ↦ E (l, v)) l l := by
   simpa [E] using ((hasDerivAt_pow 2 l).div_const 2).const_add (log (1 + v ^ 2) / 2)
 
-/-- The weight derivative of `E` is `∂_w E (λ, w) = w/(1 + w²)`. -/
+/-- The weight derivative of `E` is `∂_w E (λ, w) = w/(1 + w²)`. Its absolute value is at most
+`1/2 = C_fy` by `TauCeti.abs_div_one_add_sq_le`. -/
 theorem hasDerivAt_E_right (l v : ℝ) :
     HasDerivAt (fun v ↦ E (l, v)) (v / (1 + v ^ 2)) v := by
   refine (((((hasDerivAt_pow 2 v).const_add 1).log (one_add_sq_pos v).ne').div_const 2).add_const
@@ -518,12 +520,6 @@ theorem hasDerivAt_E_right (l v : ℝ) :
   field_simp
   norm_num
   ring
-
-/-- `|∂_w E| ≤ 1/2 = C_fy`. -/
-theorem abs_div_one_add_sq_le (v : ℝ) : |v / (1 + v ^ 2)| ≤ 1 / 2 := by
-  have hp := one_add_sq_pos v
-  rw [abs_div, abs_of_pos hp, div_le_iff₀ hp]
-  cases abs_cases v <;> nlinarith [sq_nonneg (v - 1), sq_nonneg (v + 1)]
 
 /-- `∂_w E` is `1`-Lipschitz in `w`: `L_fy = 1`. -/
 theorem abs_div_one_add_sq_sub_le (v v' : ℝ) :
