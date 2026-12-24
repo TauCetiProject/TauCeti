@@ -16,6 +16,7 @@ import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.RingTheory.Valuation.Pair.Star
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.HasseRepresentation
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Diagonalization
 
 /-!
 # A Hasse principle for representing `1` by a hermitian form, and Landherr's theorem
@@ -33,30 +34,37 @@ binary hermitian form `⟨p, u* K v; v* K u, q⟩` represents `1` over `E`.
 Landherr's theorem in matrix form follows: if `X* J X = diag(d)` for nonzero self-adjoint `d_i ∈ E`
 and a square matrix `X` over `𝔸_∞ × 𝔸_f`, then `A* J A = diag(d)` for a square matrix `A` over
 `E`. One column at a time, the Hasse principle gives a rational `w` with `w* J w = d_j`, and an
-adelic shear of `X`, whose coefficients `a` and `b = 1 + σ a` have the same norm
-`conj a * a = conj b * b`, frames the orthogonal complement of `w`. The equal-norm coefficients
+adelic shear of `X` frames the orthogonal complement of `w`. Its coefficients `a` and
+`b = 1 + σ a` satisfy `d_j conj a * a = d_j⁻¹ conj b * b`: they come from an equal-norm pair
+`conj a₀ * a₀ = conj b * b` with `b = 1 + σ d_j⁻¹ a₀`, through `a = d_j⁻¹ a₀`. The equal-norm pairs
 come from the valuation pairs of both adelic components
 (`Subring.IsValuationPair.exists_one_add_mul_eq_and_star_mul_self_eq`).
 
 The Hasse principle for representing `1` holds over every CM field `E : Type`, with a different
 proof through the Hasse–Minkowski theorem and the Hasse norm theorem
-(`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one_of_adele`); with it, the matrix form
-of Landherr's theorem holds over every such field
-(`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`). The versions
-with roots of unity are kept for CM fields in any universe. The roots of unity make `E / E⁺`
-unramified at every finite place (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`), so
-that at a finite place of `E⁺` where `p` or `q` is a unit it is a sum of two squares
+(`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one`); with it, the matrix form of
+Landherr's theorem holds over every such field, for `diag(d)`
+(`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`) and, after a
+rational diagonalisation
+(`Matrix.IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal`), for every invertible
+hermitian matrix (`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq`). The versions with roots
+of unity are kept for CM fields in any universe. The roots of unity make `E / E⁺` unramified at
+every finite place (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`), so that at a
+finite place of `E⁺` where `p` or `q` is a unit it is a sum of two squares
 (`NumberField.IsCMField.exists_sq_add_sq_or_of_isPrimitiveRoot`); at a finite place that ramifies
 in `E` a unit need not be a norm from `E`, and this argument does not apply.
 
 ## Main results
 
-* `NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one`: the Hasse principle for
-  representing `1`.
+* `NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot`: the Hasse
+  principle for representing `1`, with roots of unity.
 * `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal`: a matrix that is adelically
   equivalent to `diag(s)` is rationally equivalent to it.
-* `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`: **Landherr's
-  theorem in matrix form** over every CM field, for `diag(d)` with `d` nonzero and self-adjoint.
+* `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`: the same over
+  every CM field `E : Type`, for `diag(d)` with `d` nonzero and self-adjoint.
+* `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq`: **Landherr's theorem in matrix form**
+  over every CM field `E : Type`: invertible hermitian matrices congruent over the adeles are
+  congruent over `E`.
 
 ## Provenance
 
@@ -246,8 +254,9 @@ local notation3 "E⁺" => maximalRealSubfield E
 fourth and a primitive seventh root of unity, and `K` a hermitian matrix over `E`, not necessarily
 invertible. If `z* K z = 1` for a vector `z` over the adeles `𝔸_∞ × 𝔸_f` of `E`, then `u* K u = 1`
 for a vector `u` over `E`. -/
-theorem exists_star_dotProduct_mulVec_eq_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) {n : Type*} [Fintype n] {K : Matrix n n E} (hK : K.IsHermitian)
+theorem exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {n : Type*} [Fintype n]
+    {K : Matrix n n E} (hK : K.IsHermitian)
     {z : n → InfiniteAdeleRing E × 𝔸ᶠ[E]} (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
     ∃ u : n → E, star u ⬝ᵥ K *ᵥ u = 1 := by
   let f (x y : n → E) : E := star x ⬝ᵥ K *ᵥ y
@@ -348,7 +357,7 @@ theorem exists_conjTranspose_mul_mul_eq_diagonal {ζ₄ ζ₇ : E} (h₄ : IsPri
       diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E × 𝔸ᶠ[E])) :
     ∃ A : Matrix n n E, Aᴴ * J * A = diagonal fun i ↦ ((s i : ℤ) : E) :=
   exists_conjTranspose_mul_mul_eq_diagonal_of_forall
-    (fun _ hK _ hz ↦ exists_star_dotProduct_mulVec_eq_one h₄ h₇ hK hz)
+    (fun _ hK _ hz ↦ exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot h₄ h₇ hK hz)
     (fun i ↦ star_intCast _) (fun i ↦ Int.cast_ne_zero.2 (s i).ne_zero) (by simpa using hX)
 
 end NumberField.IsCMField
@@ -358,9 +367,9 @@ namespace NumberField.IsCMField
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
   [DecidableEq n]
 
-/-- **Landherr's theorem in matrix form**, over every CM field: a matrix adelically equivalent to
-`diag(d)` is rationally equivalent to it. Let `E` be a CM field, `J` a square matrix over `E` and
-`d` a family of nonzero self-adjoint elements of `E`. If `X* J X = diag(d)` for a square matrix `X`
+/-- **A matrix adelically equivalent to `diag(d)` is rationally equivalent to it**, over every CM
+field `E : Type`. Let `J` be a square matrix over `E` and `d` a family of nonzero self-adjoint
+elements of `E`. If `X* J X = diag(d)` for a square matrix `X`
 over the adeles `𝔸_∞ × 𝔸_f` of `E`, then `A* J A = diag(d)` for a square matrix `A` over `E`. -/
 theorem exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint {d : n → E}
     (hd_star : ∀ i, star (d i) = d i) (hd : ∀ i, d i ≠ 0) {J : Matrix n n E}
@@ -368,6 +377,43 @@ theorem exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint {d : n → E}
     (hX : Xᴴ * J.map (algebraMap E _) * X = diagonal fun i ↦ algebraMap E _ (d i)) :
     ∃ A : Matrix n n E, Aᴴ * J * A = diagonal d :=
   exists_conjTranspose_mul_mul_eq_diagonal_of_forall
-    (fun _ hK _ hz ↦ exists_star_dotProduct_mulVec_eq_one_of_adele hK hz) hd_star hd hX
+    (fun _ hK _ hz ↦ exists_star_dotProduct_mulVec_eq_one hK hz) hd_star hd hX
+
+/-- **Landherr's theorem in matrix form**, over every CM field `E : Type`: invertible hermitian
+matrices that are congruent over the adeles are congruent over `E`. If `X* J X = J'` for a square
+matrix `X` over the adeles `𝔸_∞ × 𝔸_f` of `E`, with `J'` hermitian and invertible, then
+`A* J A = J'` for a square matrix `A` over `E`. For CM fields in other universes, see
+`exists_conjTranspose_mul_mul_eq_diagonal`. -/
+theorem exists_conjTranspose_mul_mul_eq {J J' : Matrix n n E} (hJ' : J'.IsHermitian)
+    (hu : IsUnit J') {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
+    (hX : Xᴴ * J.map (algebraMap E _) * X = J'.map (algebraMap E _)) :
+    ∃ A : Matrix n n E, Aᴴ * J * A = J' := by
+  let R := InfiniteAdeleRing E × 𝔸ᶠ[E]
+  -- A rational diagonalisation `B* J' B = diag(d)` of `J'`.
+  obtain ⟨B, hB, d, hBd⟩ := hJ'.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal
+    (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
+  have hdu : IsUnit (diagonal d) := by
+    rw [← hBd, ← star_eq_conjTranspose]
+    exact (hB.star.mul hu).mul hB
+  have hd (i : n) : d i ≠ 0 := ((Pi.isUnit_iff.1 (isUnit_diagonal.1 hdu)) i).ne_zero
+  have hdh : (diagonal d).IsHermitian := by
+    rw [← hBd]
+    exact isHermitian_conjTranspose_mul_mul B hJ'
+  have hd_star (i : n) : star (d i) = d i := (isHermitian_diagonal_iff.1 hdh i).star_eq
+  -- `X B` carries `J` to `diag(d)` over the adeles, hence some `A` does over `E`.
+  have hBd' : (B.map (algebraMap E R))ᴴ * J'.map (algebraMap E R) * B.map (algebraMap E R) =
+      diagonal fun i ↦ algebraMap E R (d i) := by
+    rw [← conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul, ← Matrix.map_mul, hBd,
+      diagonal_map (map_zero _)]
+  obtain ⟨A, hA⟩ := exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint hd_star hd
+    (J := J) (X := X * B.map (algebraMap E R)) (by
+      rw [← hBd', ← hX, conjTranspose_mul]
+      simp only [Matrix.mul_assoc])
+  -- `A* J A = diag(d) = B* J' B`, so `A B⁻¹` carries `J` to `J'`.
+  have hA' : IsUnit A := isUnit_of_mul_isUnit_right (hA ▸ hdu)
+  rw [← star_eq_conjTranspose] at hA hBd
+  refine ⟨↑(hA'.unit * hB.unit⁻¹), ?_⟩
+  rw [← star_eq_conjTranspose]
+  exact Units.star_mul_inv_mul_eq_of_star_mul_mul_eq hA hBd
 
 end NumberField.IsCMField

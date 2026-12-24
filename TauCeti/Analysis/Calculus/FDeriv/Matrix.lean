@@ -42,7 +42,8 @@ differentiability of a rectangular matrix field `M : E → Matrix κ ι 𝕜` al
 differentiability of the induced continuous-linear-map family `x ↦ (M x).mulVecCLM`
 (`Matrix.differentiableWithinAt_mulVecCLM`, `Matrix.differentiableAt_mulVecCLM`,
 `Matrix.differentiableOn_mulVecCLM`, `Matrix.differentiable_mulVecCLM`), and hence of the
-matrix-vector product with a differentiable vector field (`Matrix.differentiableAt_mulVec`),
+matrix-vector product with a differentiable vector field
+(`Matrix.differentiableWithinAt_mulVec`, `Matrix.differentiableAt_mulVec`),
 whose derivative in any direction obeys the product rule (`Matrix.fderiv_mulVec_apply`).
 Differentiability of a matrix-valued function of two variables at a point gives
 differentiability of its entries in each variable separately
@@ -126,13 +127,24 @@ theorem differentiableAt_mulVecCLM {κ : Type*} [Finite κ]
     differentiableWithinAt_mulVecCLM fun i j ↦ (hM i j).differentiableWithinAt
 
 /-- If every entry of `M : E → Matrix κ ι 𝕜` and every component of `v : E → ι → 𝕜` is
+differentiable within `s` at `x`, then `y ↦ M y *ᵥ v y` is differentiable within `s` at `x`. -/
+theorem differentiableWithinAt_mulVec {κ : Type*} [Finite κ]
+    {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {s : Set E} {x : E}
+    (hM : ∀ i j, DifferentiableWithinAt 𝕜 (fun y ↦ M y i j) s x)
+    (hv : DifferentiableWithinAt 𝕜 v s x) :
+    DifferentiableWithinAt 𝕜 (fun y ↦ M y *ᵥ v y) s x := by
+  cases nonempty_fintype κ
+  simpa only [mulVecCLM_apply] using (differentiableWithinAt_mulVecCLM hM).clm_apply hv
+
+/-- If every entry of `M : E → Matrix κ ι 𝕜` and every component of `v : E → ι → 𝕜` is
 differentiable at `x`, then `y ↦ M y *ᵥ v y` is differentiable at `x`. -/
 theorem differentiableAt_mulVec {κ : Type*} [Finite κ]
     {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {x : E}
     (hM : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ M y i j) x) (hv : DifferentiableAt 𝕜 v x) :
-    DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ v y) x := by
-  cases nonempty_fintype κ
-  simpa only [mulVecCLM_apply] using (differentiableAt_mulVecCLM hM).clm_apply hv
+    DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ v y) x :=
+  differentiableWithinAt_univ.mp <|
+    differentiableWithinAt_mulVec (fun i j ↦ (hM i j).differentiableWithinAt)
+      hv.differentiableWithinAt
 
 /-- **Directional product rule for `mulVec`.** If every entry of `M : E → Matrix κ ι 𝕜` and the
 vector field `v` are differentiable at `x`, then the derivative of `y ↦ M y *ᵥ v y` in the

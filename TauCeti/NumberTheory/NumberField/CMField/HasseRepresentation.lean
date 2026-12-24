@@ -11,60 +11,59 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.FiniteIdele
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Norm.LocalNorm
-import TauCeti.NumberTheory.QuadraticForm.Global.AnisotropicPlaces
-import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
-import TauCeti.NumberTheory.QuadraticForm.Global.Signature
+import TauCeti.NumberTheory.QuadraticForm.Global.QuinaryIsotropy
 
 /-!
 # The Hasse principle for representing `1` by a hermitian form over a CM field
 
-Let `E` be a CM field and `K` a hermitian matrix over `E`, not necessarily invertible. If `K`
-represents `1` over the adeles of `E`, that is `z* K z = 1` for a vector `z` over `𝔸_∞ × 𝔸_f`,
-then `K` represents `1` over `E`
-(`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one_of_adele`).
-No root of unity in `E` is assumed.
+Let `E` be a CM field in `Type` and `K` a hermitian matrix over `E`, not necessarily invertible.
+If `K` represents `1` over the adeles of `E`, that is `z* K z = 1` for a vector `z` over
+`𝔸_∞ × 𝔸_f`, then `K` represents `1` over `E`
+(`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one`). No root of unity in `E` is
+assumed.
 
 The proof takes a vector `u` over `E` whose value `p = u* K u` is totally positive
 (`NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one_of_adele`). If the
 orthogonal complement of `u` carries a vector `v` with `q = v* K v ≠ 0`, the binary form
 `⟨p, q⟩` represents `1`: writing `E = E⁺ ⊕ E⁺ θ` with `conj θ = -θ`, the quinary form
-`⟨-1, p, p δ, q, q δ⟩` over `E⁺`, `δ = -θ²`, is isotropic by the Hasse–Minkowski theorem, as it
-is isotropic at every finite place by its rank and at every real place because `-1 < 0 < p`
-(`NumberField.not_anisotropic_weightedSumSquares_five`), so `⟨p, p δ, q, q δ⟩` represents `1`
-(`TauCeti.not_anisotropic_presentedForm_succ_iff`). Otherwise `p K = (K u)(K u)*`, so `z`
-gives a finite idele `t` with `conj t * t = p`, and the cyclic Hasse norm theorem makes `p` a norm
-`z₀ conj z₀` from `E`; then `z₀⁻¹ u` has value `1`.
+`⟨-1, p, p δ, q, q δ⟩` over `E⁺`, `δ = -θ²`, is isotropic by the Hasse–Minkowski theorem
+(`QuadraticForm.not_anisotropic_weightedSumSquares_neg_one_five_of_isTotallyPositive`), so
+`⟨p, p δ, q, q δ⟩` represents `1` (`TauCeti.not_anisotropic_presentedForm_succ_iff`). Otherwise
+`p K = (K u)(K u)*` (`Matrix.smul_eq_vecMulVec_of_forall`), so `z` gives a finite idele `t` with
+`conj t * t = p`, and the cyclic Hasse norm theorem makes `p` a norm `z₀ conj z₀` from `E`; then
+`z₀⁻¹ u` has value `1`.
 
-`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one` proves the same statement
-for CM fields containing primitive fourth and seventh roots of unity, writing norms from `E` as
-sums of two squares; here no root of unity is assumed. The field `E` lies in `Type`, as the
-cyclic Hasse norm theorem
+`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot` proves the same
+statement for CM fields in any universe containing primitive fourth and seventh roots of unity,
+writing norms from `E` as sums of two squares. The field `E` lies in `Type` here, as the cyclic
+Hasse norm theorem
 (`TauCeti.ClassFieldTheory.exists_norm_eq_and_isUnit_div_mul_finiteAdeleEquiv_eq`) is stated
 there.
 
 ## Main results
 
-* `Matrix.star_add_smul_dotProduct_mulVec_add_smul`: the expansion of `(x + b y)* K (x + b y)`.
-* `NumberField.not_anisotropic_weightedSumSquares_five`: over a number field, the form
-  `⟨-1, p, a, b, c⟩` with `p` totally positive is isotropic.
 * `NumberField.IsCMField.exists_mul_complexConj_add_mul_complexConj_eq_one`: over a CM field `E`,
   for `p` totally positive and `q ≠ 0` in `E⁺`, `p * conj x * x + q * conj y * y = 1` has a
   solution in `E`.
-* `NumberField.IsCMField.smul_eq_vecMulVec_of_forall`: a hermitian matrix whose values are those
-  of a rank-one form is that form.
-* `NumberField.IsCMField.exists_mul_complexConj_eq_of_smul_eq_vecMulVec`: if `p K = r* r` and `K`
-  represents `1` over the adeles, then `p` is a norm from `E`.
-* `NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one_of_adele`: **the Hasse principle for
-  representing `1`** by a hermitian matrix over a CM field.
+* `NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one`: **the Hasse principle for
+  representing `1`** by a hermitian matrix over a CM field `E : Type`.
+
+## Provenance
+
+The statement of `NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one` is that of
+`New.Core.exists_form_eq_one` in
+[grh-lean’s Landherr file at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Landherr.lean)
+(Apache 2.0, Copyright 2026 Anthropic, PBC), where the field contains a primitive `5040`-th root
+of unity. The totally positive value and the overall shape of the proof follow
+`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot`; the steps through
+the Hasse–Minkowski theorem and the Hasse norm theorem are new.
 
 ## References
 
-* AdelicUnitaryGroupsAndAlgebraicModularForms §3.3 (b) of the ShortGRH roadmap.
 * W. Landherr, *Äquivalenz Hermitescher Formen über einem beliebigen algebraischen Zahlkörper*,
   Abh. Math. Sem. Univ. Hamburg 11 (1936), 245–248.
 -/
@@ -74,36 +73,7 @@ public section
 open IsDedekindDomain Matrix NumberField
 open scoped NumberField.AdeleRing
 
-namespace Matrix
-
-variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n]
-
-/-- The value of the sesquilinear form `v ↦ v* K v` at `x + b y`. -/
-theorem star_add_smul_dotProduct_mulVec_add_smul (K : Matrix n n R) (x y : n → R) (b : R) :
-    star (x + b • y) ⬝ᵥ K *ᵥ (x + b • y) = star x ⬝ᵥ K *ᵥ x + b * (star x ⬝ᵥ K *ᵥ y) +
-      star b * (star y ⬝ᵥ K *ᵥ x) + star b * b * (star y ⬝ᵥ K *ᵥ y) := by
-  simp only [star_add, star_smul, add_dotProduct, dotProduct_add, mulVec_add, mulVec_smul,
-    smul_dotProduct, dotProduct_smul, smul_eq_mul]
-  ring
-
-end Matrix
-
 namespace NumberField
-
-variable {F : Type*} [Field F] [NumberField F]
-
-/-- **An isotropic quinary form.** Over a number field, the diagonal form `⟨-1, p, a, b, c⟩` with
-`p` totally positive is isotropic: it has rank five, so it is isotropic at every finite place, and
-at every real place it has the coefficients `-1 < 0` and `p > 0`. -/
-theorem not_anisotropic_weightedSumSquares_five {p : F} (hp : IsTotallyPositive p) (a b c : F) :
-    ¬ (QuadraticMap.weightedSumSquares F ![-1, p, a, b, c]).Anisotropic := by
-  rw [QuadraticForm.not_anisotropic_iff_isLocallyIsotropic, QuadraticForm.isLocallyIsotropic_iff]
-  refine ⟨fun v ↦ QuadraticForm.not_anisotropic_atFinitePlace_of_five_le_finrank _ (by simp) v,
-    fun w ↦ ?_⟩
-  rw [QuadraticForm.anisotropic_atRealPlace_weightedSumSquares_iff]
-  rintro (h | h)
-  · exact absurd (by simpa using h 0 : (1 : ℝ) < 0) (by norm_num)
-  · exact ((isTotallyPositive_iff.1 hp) w.val w.property).not_gt (by simpa using h 1)
 
 namespace IsCMField
 
@@ -132,7 +102,8 @@ theorem exists_mul_complexConj_add_mul_complexConj_eq_one {p q : E⁺} (hp : IsT
   have : Invertible (2 : E⁺) := invertibleOfNonzero two_ne_zero
   obtain ⟨v, hv⟩ := (QuadraticMap.represents_iff _ _).1 (QuadraticMap.mem_unitValueSet.1
     ((TauCeti.not_anisotropic_presentedForm_succ_iff w).1
-      (hw ▸ not_anisotropic_weightedSumSquares_five hp (p * δ) q (q * δ))))
+      (hw ▸ QuadraticForm.not_anisotropic_weightedSumSquares_neg_one_five_of_isTotallyPositive hp
+        (p * δ) q (q * δ))))
   rw [TauCeti.presentedForm_apply] at hv
   simp only [Units.mk0_mul, cons_val_succ, Fin.sum_univ_four, Fin.isValue, cons_val_zero,
     Units.val_mk0, cons_val_one, Units.val_mul, cons_val, neg_neg, Units.val_one, w] at hv
@@ -148,32 +119,27 @@ section Hermitian
 
 variable {n : Type*} [Fintype n]
 
-/-- **Polarization.** Let `E` be a CM field, `K` a hermitian matrix over `E`, `c ∈ E` and `r` a
-row vector over `E`. If `c (v* K v) = conj (r v) (r v)` for every vector `v`, then
-`c K = r* r`. -/
-theorem smul_eq_vecMulVec_of_forall {K : Matrix n n E} {c : E} {r : n → E}
-    (h : ∀ v : n → E, c * (star v ⬝ᵥ K *ᵥ v) = star (r ⬝ᵥ v) * (r ⬝ᵥ v)) :
-    c • K = vecMulVec (star r) r := by
-  classical
-  set M := c • K - vecMulVec (star r) r
-  -- `g v w = v* M w` vanishes on the diagonal.
-  have hdiag (v : n → E) : star v ⬝ᵥ M *ᵥ v = 0 := by
-    have := h v
-    simp only [M, sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul,
-      vecMulVec_mulVec, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op] at this ⊢
-    rw [this, star_dotProduct, star_star, sub_self]
-  -- so the sesquilinear form of `M` is zero, as conjugation is not the identity.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  have hB := LinearMap.eq_zero_of_forall_apply_self_eq_zero (σ := starRingEnd E)
-    (B := Matrix.toLinearMapₛₗ₂' E (starRingEnd E) (RingHom.id E) M)
-    (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 (Ne.symm hz))) fun v ↦ by
-      rw [Matrix.toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
-      exact hdiag v
-  rw [← sub_eq_zero]
-  exact (Matrix.toLinearMapₛₗ₂' E (starRingEnd E) (RingHom.id E)).injective (by rw [hB, map_zero])
+/-- **The binary case.** Let `E` be a CM field and `K` a hermitian matrix over `E`. If
+`u* K u = p` is totally positive, `u* K v = 0` and `v* K v ≠ 0`, then `K` represents `1` on the
+span of `u` and `v`: `(x u + y v)* K (x u + y v) = 1` for some `x, y ∈ E`. -/
+private theorem exists_star_smul_add_smul_dotProduct_mulVec_eq_one {K : Matrix n n E}
+    (hK : K.IsHermitian) {p : E⁺} (hp : IsTotallyPositive p) {u v : n → E}
+    (hu : star u ⬝ᵥ K *ᵥ u = p)
+    (huv : star u ⬝ᵥ K *ᵥ v = 0) (hv : star v ⬝ᵥ K *ᵥ v ≠ 0) :
+    ∃ x y : E, star (x • u + y • v) ⬝ᵥ K *ᵥ (x • u + y • v) = 1 := by
+  have hvu : star v ⬝ᵥ K *ᵥ u = 0 := by
+    rw [← hK.star_dotProduct_mulVec_comm, huv, star_zero]
+  let q : E⁺ := ⟨star v ⬝ᵥ K *ᵥ v, (complexConj_eq_self_iff E _).1
+    (by rw [← star_eq_complexConj, hK.star_dotProduct_mulVec_comm])⟩
+  obtain ⟨x, y, hxy⟩ := exists_mul_complexConj_add_mul_complexConj_eq_one hp (q := q)
+    fun h0 ↦ hv (congrArg Subtype.val h0)
+  refine ⟨x, y, ?_⟩
+  rw [K.star_add_smul_dotProduct_mulVec_add_smul]
+  simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, star_smul, smul_eq_mul, hu, huv, hvu,
+    star_eq_complexConj]
+  linear_combination hxy
 
 end Hermitian
-
 
 end IsCMField
 
@@ -190,7 +156,8 @@ local notation3 "E⁺" => maximalRealSubfield E
 /-- **The rank-one case.** Let `E` be a CM field, `p ∈ E⁺` totally positive, `r` a row vector and
 `K` a matrix over `E` with `p K = r* r`. If `K` represents `1` over the adeles `𝔸_∞ × 𝔸_f` of `E`,
 then `p` is a norm from `E`: `p = z₀ * conj z₀` for some `z₀ ∈ E`. -/
-theorem exists_mul_complexConj_eq_of_smul_eq_vecMulVec {p : E⁺} (hp : IsTotallyPositive p)
+private theorem exists_mul_complexConj_eq_of_smul_eq_vecMulVec {p : E⁺}
+    (hp : IsTotallyPositive p)
     {r : n → E} {K : Matrix n n E} (hK : (p : E) • K = vecMulVec (star r) r)
     {z : n → InfiniteAdeleRing E × 𝔸ᶠ[E]} (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
     ∃ z₀ : E, z₀ * complexConj E z₀ = p := by
@@ -216,48 +183,29 @@ theorem exists_mul_complexConj_eq_of_smul_eq_vecMulVec {p : E⁺} (hp : IsTotall
   have hk_fin : finiteAdeleNorm E⁺ E (hu.unit : 𝔸ᶠ[E]) = algebraMap E⁺ (𝔸ᶠ[E⁺]) p := by
     apply finiteAdeleExtension_injective E⁺ E
     rw [IsUnit.unit_spec, finiteAdeleExtension_finiteAdeleNorm_eq_mul_star,
-      finiteAdeleExtension_algebraMap, mul_comm, ← ht₂]
-    rfl
+      finiteAdeleExtension_algebraMap, mul_comm, ← ht₂, Algebra.algebraMap_ofSubsemiring_apply]
   obtain ⟨z₀, -, hz₀, -⟩ :=
     TauCeti.ClassFieldTheory.exists_norm_eq_and_isUnit_div_mul_finiteAdeleEquiv_eq
       (g := complexConj E) (fun σ ↦ by rw [zpowers_complexConj_eq_top]; trivial)
       (k := Units.mk0 p (by simpa using hp0)) hk_fin
       (isInfiniteLocalNorm_of_isTotallyPositive (L := E) (by simpa using hp))
   refine ⟨z₀, ?_⟩
-  rw [← algebraMap_norm_eq_mul_complexConj, hz₀]
-  rfl
+  rw [← algebraMap_norm_eq_mul_complexConj, hz₀, Units.val_mk0,
+    Algebra.algebraMap_ofSubsemiring_apply]
 
-/-- **The binary case.** Let `E` be a CM field and `K` a hermitian matrix over `E`. If
-`u* K u = p` is totally positive, `u* K v = 0` and `v* K v ≠ 0`, then `K` represents `1` on the
-span of `u` and `v`: `(x u + y v)* K (x u + y v) = 1` for some `x, y ∈ E`. -/
-theorem exists_star_dotProduct_mulVec_eq_one_of_ne_zero {K : Matrix n n E} (hK : K.IsHermitian)
-    {p : E⁺} (hp : IsTotallyPositive p) {u v : n → E} (hu : star u ⬝ᵥ K *ᵥ u = p)
-    (huv : star u ⬝ᵥ K *ᵥ v = 0) (hv : star v ⬝ᵥ K *ᵥ v ≠ 0) :
-    ∃ x y : E, star (x • u + y • v) ⬝ᵥ K *ᵥ (x • u + y • v) = 1 := by
-  have hvu : star v ⬝ᵥ K *ᵥ u = 0 := by
-    rw [← hK.star_dotProduct_mulVec_comm, huv, star_zero]
-  let q : E⁺ := ⟨star v ⬝ᵥ K *ᵥ v, (complexConj_eq_self_iff E _).1
-    (by rw [← star_eq_complexConj, hK.star_dotProduct_mulVec_comm])⟩
-  obtain ⟨x, y, hxy⟩ := exists_mul_complexConj_add_mul_complexConj_eq_one hp (q := q)
-    fun h0 ↦ hv (congrArg Subtype.val h0)
-  refine ⟨x, y, ?_⟩
-  rw [K.star_add_smul_dotProduct_mulVec_add_smul]
-  simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, star_smul, smul_eq_mul, hu, huv, hvu,
-    star_eq_complexConj]
-  linear_combination hxy
-
-/-- **The rank-one case.** Let `E` be a CM field and `K` a hermitian matrix over `E` with
+/-- **The rank-one case.** Let `E` be a CM field and `K` a square matrix over `E` with
 `p (v* K v) = conj (u* K v) (u* K v)` for all `v`, where `p = u* K u` is totally positive. If `K`
 represents `1` over the adeles of `E`, then `K` represents `1` on the line of `u`:
 `(c u)* K (c u) = 1` for some `c ∈ E`. -/
-theorem exists_star_dotProduct_mulVec_eq_one_of_forall {K : Matrix n n E} {p : E⁺}
+private theorem exists_star_smul_dotProduct_mulVec_eq_one {K : Matrix n n E} {p : E⁺}
     (hp : IsTotallyPositive p) {u : n → E} (hu : star u ⬝ᵥ K *ᵥ u = p)
     (h : ∀ v, (p : E) * (star v ⬝ᵥ K *ᵥ v) =
       star (star u ⬝ᵥ K *ᵥ v) * (star u ⬝ᵥ K *ᵥ v))
     {z : n → InfiniteAdeleRing E × 𝔸ᶠ[E]} (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
     ∃ c : E, star (c • u) ⬝ᵥ K *ᵥ (c • u) = 1 := by
   have hK' : (p : E) • K = vecMulVec (star (star u ᵥ* K)) (star u ᵥ* K) :=
-    smul_eq_vecMulVec_of_forall fun v ↦ by simpa [dotProduct_mulVec] using h v
+    smul_eq_vecMulVec_of_forall (TauCeti.NumberField.IsCMField.exists_star_ne_self E) fun v ↦ by
+      simpa [dotProduct_mulVec] using h v
   obtain ⟨z₀, hz₀⟩ := exists_mul_complexConj_eq_of_smul_eq_vecMulVec hp hK' hz
   have hz₀0 : z₀ ≠ 0 := by
     rintro rfl
@@ -268,10 +216,11 @@ theorem exists_star_dotProduct_mulVec_eq_one_of_forall {K : Matrix n n E} {p : E
     star_eq_complexConj, map_inv₀]
   field_simp
 
-/-- **The Hasse principle for representing `1`.** Let `E` be a CM field and `K` a hermitian
-matrix over `E`, not necessarily invertible. If `z* K z = 1` for a vector `z` over the adeles
-`𝔸_∞ × 𝔸_f` of `E`, then `u* K u = 1` for a vector `u` over `E`. -/
-theorem exists_star_dotProduct_mulVec_eq_one_of_adele {K : Matrix n n E} (hK : K.IsHermitian)
+/-- **The Hasse principle for representing `1`.** Let `E` be a CM field in `Type` and `K` a
+hermitian matrix over `E`, not necessarily invertible. If `z* K z = 1` for a vector `z` over the
+adeles `𝔸_∞ × 𝔸_f` of `E`, then `u* K u = 1` for a vector `u` over `E`. For CM fields in other
+universes, see `exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot`. -/
+theorem exists_star_dotProduct_mulVec_eq_one {K : Matrix n n E} (hK : K.IsHermitian)
     {z : n → InfiniteAdeleRing E × 𝔸ᶠ[E]} (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
     ∃ u : n → E, star u ⬝ᵥ K *ᵥ u = 1 := by
   let f (x y : n → E) : E := star x ⬝ᵥ K *ᵥ y
@@ -287,12 +236,12 @@ theorem exists_star_dotProduct_mulVec_eq_one_of_adele {K : Matrix n n E} (hK : K
     exact sub_eq_zero.2 (div_mul_cancel₀ _ hp0).symm
   by_cases h : ∃ v, f (v - (f u v / f u u) • u) (v - (f u v / f u u) • u) ≠ 0
   · obtain ⟨v, hv⟩ := h
-    obtain ⟨x, y, hxy⟩ := exists_star_dotProduct_mulVec_eq_one_of_ne_zero hK hp rfl (hperp v) hv
+    obtain ⟨x, y, hxy⟩ := exists_star_smul_add_smul_dotProduct_mulVec_eq_one hK hp rfl (hperp v) hv
     exact ⟨_, hxy⟩
   -- Otherwise `f v v = f (c v • u) (c v • u)` for every `v`.
   suffices hall : ∀ v, star u ⬝ᵥ K *ᵥ u * (star v ⬝ᵥ K *ᵥ v) =
       star (star u ⬝ᵥ K *ᵥ v) * (star u ⬝ᵥ K *ᵥ v) by
-    obtain ⟨c, hc⟩ := exists_star_dotProduct_mulVec_eq_one_of_forall hp rfl hall hz
+    obtain ⟨c, hc⟩ := exists_star_smul_dotProduct_mulVec_eq_one hp rfl hall hz
     exact ⟨_, hc⟩
   intro v
   simp only [not_exists, not_not] at h

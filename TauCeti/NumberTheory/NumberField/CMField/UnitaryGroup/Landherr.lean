@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Diagonalization
-import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.Landherr
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
@@ -16,26 +14,22 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 /-!
 # Landherr's theorem for hermitian spaces with an adelic frame
 
-Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity. Two
-hermitian spaces `V = (J, x)` and `W = (J', x')` over `E` with adelic frames of the same signs `s`
-(`TauCeti.FramedHermitianSpace`) are isometric over `E`: there is `a ∈ GL_n(E)` with
-`a* J a = J'`. Such an isometry gives an element `g ∈ G(s)` carrying the rational vectors of one
-space into those of the other.
+Let `E` be a CM field. Two hermitian spaces `V = (J, x)` and `W = (J', x')` over `E` with adelic
+frames of the same signs `s` (`TauCeti.FramedHermitianSpace`) are isometric over `E`: there is
+`a ∈ GL_n(E)` with `a* J a = J'`. Such an isometry gives an element `g ∈ G(s)` carrying the
+rational vectors of one space into those of the other.
 
-Comparing the frame of `V` with that of `TauCeti.FramedHermitianSpace.signed` gives an adelic `X`
-with `X* J X = diag(s)`, and Landherr's theorem in matrix form
-(`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal`) gives a rational one.
+Over every CM field `E : Type` (`TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq`),
+comparing the frames of `V` and `W` gives an adelic `X` with `X* J X = J'`, and Landherr's theorem
+in matrix form (`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq`) gives a rational one.
 
-Over every CM field `E : Type` the same conclusion holds without roots of unity
-(`TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq_of_isCMField`). Comparing the frames of
-`V` and `W` gives an adelic `X` with `X* J X = J'`; a rational diagonalisation `B* J' B = diag(d)`
-(`Matrix.IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal`) turns it into
-`(X B)* J (X B) = diag(d)`, and Landherr's theorem in matrix form for nonzero self-adjoint `d`
-(`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`) gives a
-rational `A` with `A* J A = diag(d) = B* J' B`.
-
-In the first proof, for CM fields in any universe, the roots of unity enter twice: they give the
-finite idele `ν` with `conj ν * ν = -1` from which `TauCeti.FramedHermitianSpace.signed` is built
+For CM fields in any universe containing a primitive fourth and a primitive seventh root of unity
+(`TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq_of_isPrimitiveRoot`), comparing the
+frame of `V` with that of `TauCeti.FramedHermitianSpace.signed` gives an adelic `X` with
+`X* J X = diag(s)`, and the matrix form for `diag(s)`
+(`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal`) gives a rational one. The roots
+of unity enter twice: they give the finite idele `ν` with `conj ν * ν = -1` from which
+`TauCeti.FramedHermitianSpace.signed` is built
 (`NumberField.IsCMField.exists_star_mul_self_eq_neg_one`), and they make `E / E⁺` unramified at
 every finite place (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`), which the matrix
 form uses to find local norms.
@@ -43,13 +37,12 @@ form uses to find local norms.
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq`: **Landherr's theorem** for spaces
-  with an adelic frame of the same signs, over a CM field containing a primitive fourth and a
-  primitive seventh root of unity.
+  with an adelic frame of the same signs, over every CM field `E : Type`.
 * `TauCeti.FramedHermitianSpace.exists_mapsTo_rationalVectors`: for two such spaces `V`, `W` there
   is `g ∈ G(s)` carrying the rational vectors `Λ_V` into `Λ_W`.
-* `TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq_of_isCMField` and
-  `TauCeti.FramedHermitianSpace.exists_mapsTo_rationalVectors_of_isCMField`: the same over every CM
-  field `E : Type`.
+* `TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq_of_isPrimitiveRoot` and
+  `TauCeti.FramedHermitianSpace.exists_mapsTo_rationalVectors_of_isPrimitiveRoot`: the same over a
+  CM field in any universe containing a primitive fourth and a primitive seventh root of unity.
 
 ## Provenance
 
@@ -57,8 +50,8 @@ Adapted from `New.Space.landherr` in grh-lean (https://github.com/lsernau/grh-le
 `72fead102f663d5c7a407964a13dc0cf9d977207`, file `grh/src/Lib/Adelic/Landherr.lean`, Apache 2.0,
 Copyright 2026 Anthropic, PBC). There the field contains a primitive `5040`-th root of unity.
 
-`exists_mapsTo_rationalVectors` is adapted from `New.Space.exists_mapsTo_ratVectors` in
-`src/Lib/Weil/Construction/CanonicalTheta.lean` of
+`exists_mapsTo_rationalVectors_of_isPrimitiveRoot` is adapted from
+`New.Space.exists_mapsTo_ratVectors` in `src/Lib/Weil/Construction/CanonicalTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (revision `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
 
@@ -102,9 +95,9 @@ private theorem exists_conjTranspose_mul_gram_mul_eq (V W : FramedHermitianSpace
 roots of unity. Let `E` be a CM field containing a primitive fourth and a primitive seventh root of
 unity. Two hermitian spaces `V = (J, x)` and `W = (J', x')` over `E` with adelic frames of the same
 signs `s` are isometric over `E`: there is `a ∈ GL_n(E)` with `a* J a = J'`. Over every CM field
-`E : Type` this holds without roots of unity, `exists_star_mul_gram_mul_eq_of_isCMField`; this
-version is for CM fields in any universe (see the module documentation). -/
-theorem exists_star_mul_gram_mul_eq {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+`E : Type` this holds without roots of unity, `exists_star_mul_gram_mul_eq`; this version is for CM
+fields in any universe. -/
+theorem exists_star_mul_gram_mul_eq_of_isPrimitiveRoot {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) (V W : FramedHermitianSpace E s) :
     ∃ a : GL ι E, star (a : Matrix ι ι E) * V.gram * a = W.gram := by
   obtain ⟨ν, hν⟩ := IsCMField.exists_star_mul_self_eq_neg_one h₄ h₇
@@ -124,12 +117,12 @@ theorem exists_star_mul_gram_mul_eq {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ
 /-- For two hermitian spaces `V`, `W` of the same signs `s` over a CM field containing primitive
 fourth and seventh roots of unity, there is `g ∈ G(s)` carrying the rational vectors `Λ_V` into
 `Λ_W`. -/
-theorem exists_mapsTo_rationalVectors {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+theorem exists_mapsTo_rationalVectors_of_isPrimitiveRoot {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) (V W : FramedHermitianSpace E s) :
     ∃ g : adelicUnitaryGroup E s,
       Set.MapsTo (g • ·) (V.rationalVectors.range : Set ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
         W.rationalVectors.range := by
-  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ W V
+  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq_of_isPrimitiveRoot h₄ h₇ W V
   exact exists_mapsTo_rationalVectors_of_star_mul_gram_mul_eq ha
 
 section Type0
@@ -137,43 +130,26 @@ section Type0
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ}
 
-/-- **Landherr's theorem for spaces with an adelic frame**, over every CM field. Two hermitian
-spaces `V = (J, x)` and `W = (J', x')` over a CM field `E` with adelic frames of the same signs `s`
-are isometric over `E`: there is `a ∈ GL_n(E)` with `a* J a = J'`. -/
-theorem exists_star_mul_gram_mul_eq_of_isCMField (V W : FramedHermitianSpace E s) :
+/-- **Landherr's theorem for spaces with an adelic frame**, over every CM field `E : Type`. Two
+hermitian spaces `V = (J, x)` and `W = (J', x')` over `E` with adelic frames of the same signs `s`
+are isometric over `E`: there is `a ∈ GL_n(E)` with `a* J a = J'`. For CM fields in other
+universes, see `exists_star_mul_gram_mul_eq_of_isPrimitiveRoot`. -/
+theorem exists_star_mul_gram_mul_eq (V W : FramedHermitianSpace E s) :
     ∃ a : GL ι E, star (a : Matrix ι ι E) * V.gram * a = W.gram := by
-  let R := InfiniteAdeleRing E × 𝔸ᶠ[E]
   obtain ⟨X, hX⟩ := exists_conjTranspose_mul_gram_mul_eq V W
-  -- A rational diagonalisation `B* J' B = diag(d)` of `J'`.
-  obtain ⟨B, hB, d, hBd⟩ := W.isHermitian_gram.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal
-    (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
-  have hdu : IsUnit (diagonal d) := hBd ▸ (hB.star.mul W.isUnit_gram).mul hB
-  have hd (i : ι) : d i ≠ 0 := ((Pi.isUnit_iff.1 (isUnit_diagonal.1 hdu)) i).ne_zero
-  have hd_star (i : ι) : star (d i) = d i := by
-    have h := congrFun₂ (congrArg conjTranspose hBd) i i
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, W.isHermitian_gram.eq,
-      ← Matrix.mul_assoc, conjTranspose_apply, hBd, diagonal_apply_eq] at h
-    exact h.symm
-  -- `X B` carries `J` to `diag(d)` over the adeles, hence `A` does over `E`.
-  have hBd' : (B.map (algebraMap E R))ᴴ * W.gram.map (algebraMap E R) * B.map (algebraMap E R) =
-      diagonal fun i ↦ algebraMap E R (d i) := by
-    rw [← conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul, ← Matrix.map_mul, hBd,
-      diagonal_map (map_zero _)]
-  obtain ⟨A, hA⟩ := IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint hd_star hd
-    (J := V.gram) (X := X * B.map (algebraMap E R)) (by
-      rw [← hBd', ← hX, conjTranspose_mul]
-      simp only [Matrix.mul_assoc])
-  have hA' : IsUnit A := isUnit_of_mul_isUnit_right (hA ▸ hdu)
-  rw [← star_eq_conjTranspose] at hA hBd
-  exact ⟨hA'.unit * hB.unit⁻¹, Units.star_mul_inv_mul_eq_of_star_mul_mul_eq hA hBd⟩
+  obtain ⟨A, hA⟩ := IsCMField.exists_conjTranspose_mul_mul_eq W.isHermitian_gram W.isUnit_gram hX
+  have hA' : IsUnit A := isUnit_of_mul_isUnit_right (hA ▸ W.isUnit_gram)
+  refine ⟨hA'.unit, ?_⟩
+  rw [IsUnit.unit_spec, star_eq_conjTranspose]
+  exact hA
 
-/-- For two hermitian spaces `V`, `W` of the same signs `s` over a CM field, there is `g ∈ G(s)`
-carrying the rational vectors `Λ_V` into `Λ_W`. -/
-theorem exists_mapsTo_rationalVectors_of_isCMField (V W : FramedHermitianSpace E s) :
+/-- For two hermitian spaces `V`, `W` of the same signs `s` over a CM field `E : Type`, there is
+`g ∈ G(s)` carrying the rational vectors `Λ_V` into `Λ_W`. -/
+theorem exists_mapsTo_rationalVectors (V W : FramedHermitianSpace E s) :
     ∃ g : adelicUnitaryGroup E s,
       Set.MapsTo (g • ·) (V.rationalVectors.range : Set ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
         W.rationalVectors.range := by
-  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq_of_isCMField W V
+  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq W V
   exact exists_mapsTo_rationalVectors_of_star_mul_gram_mul_eq ha
 
 end Type0

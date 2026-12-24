@@ -32,8 +32,7 @@ namespace Matrix.IsHermitian
 
 /-- **Hermitian matrices are congruent to diagonal ones.** Over a field whose involution `star` is
 not the identity, for every hermitian matrix `J` there is an invertible `B` with `Bᴴ J B`
-diagonal: its columns are an orthogonal basis for the hermitian form `star x ⬝ᵥ J *ᵥ y`
-(`TauCeti.exists_isOrthoᵢ_basis_of_forall_form_swap`). -/
+diagonal. -/
 theorem exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal {K n : Type*} [Field K] [StarRing K]
     [Fintype n] [DecidableEq n] (hstar : ∃ z : K, star z ≠ z) {J : Matrix n n K}
     (hJ : J.IsHermitian) :

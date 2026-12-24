@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
 # Van der Kallen's subgroups: general linear groups fixing standard columns and rows
@@ -62,6 +63,12 @@ the coordinates outside `T`. This file proves:
 * `TauCeti.stabilizer_submatrix_one`: the stabiliser in `GL ι R` of a standard frame.
 * `TauCeti.columnRowFixingSubgroup_union_range`: `G^(P ∪ range f, Q)` is the intersection of
   `G^(P,Q)` with the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`.
+* `TauCeti.stabilizer_single_one`: the stabiliser in `GL ι R` of a standard basis vector `e_k` is
+  `G^({k},∅)`.
+* `TauCeti.index_columnRowFixingSubgroup_singleton_empty`,
+  `TauCeti.index_columnRowFixingSubgroup_empty_singleton`: over a division ring with `q` elements
+  the group fixing one standard column, and over a field the group fixing one standard row, have
+  index `q ^ n - 1`.
 * `TauCeti.map_inverseTranspose_columnRowFixingSubgroup`: the inverse transpose maps `G^(P,Q)`
   onto `G^(Q,P)`.
 * `TauCeti.comap_stabilizeGL_columnRowFixingSubgroup`: the preimage of `G_k^(P,Q)` under the
@@ -81,6 +88,9 @@ The conjugation lemma `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup` is adapt
 of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+`TauCeti.index_columnRowFixingSubgroup_empty_singleton` follows the index of
+`New.Data.reducedRowStabilizer` in `New.Data.relIndex_latticeStabilizer`, in
+`grh/src/New/Spanning/Unfolding/FillingAdmissible.lean` of https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -138,6 +148,13 @@ theorem mem_columnRowFixingSubgroup_iff_mulVec :
     col_apply, row_apply, Pi.single_apply, Matrix.one_apply]
   exact and_congr Iff.rfl <| forall₂_congr fun i _ ↦ forall_congr' fun j ↦ by
     simp only [@eq_comm _ j i]
+
+/-- The stabilizer in `GL ι R` of the standard basis vector `e_k`, acting by left multiplication,
+is the group `G^({k},∅)` of the invertible matrices whose column `k` is that of the identity. -/
+theorem stabilizer_single_one (k : ι) :
+    MulAction.stabilizer (GL ι R) (Pi.single k 1 : ι → R) = columnRowFixingSubgroup R {k} ∅ := by
+  ext g
+  simp [mem_columnRowFixingSubgroup_iff_mulVec, MulAction.mem_stabilizer_iff, Units.smul_def]
 
 /-- If an invertible matrix fixes the standard columns in `P`, the entries outside
 `P` of any remaining column have no common nonunit divisor. -/
@@ -540,5 +557,27 @@ theorem map_inverseTranspose_columnRowFixingSubgroup (P Q : Set ι) :
     ← inverseTranspose_mem_columnRowFixingSubgroup_iff, inverseTranspose_inverseTranspose]
 
 end CommSemiring
+
+section DivisionRing
+
+/-- Over a division ring `D`, the group `G^({k₀},∅)` of invertible matrices whose column `k₀` is
+that of the identity has index `Nat.card D ^ Fintype.card ι - 1` in `GL ι D`. -/
+theorem index_columnRowFixingSubgroup_singleton_empty {D : Type*} [DivisionRing D] (k₀ : ι) :
+    (columnRowFixingSubgroup D {k₀} ∅).index = Nat.card D ^ Fintype.card ι - 1 := by
+  rw [← stabilizer_single_one,
+    index_stabilizer_vector_eq_card_pow_sub_one (Pi.single_ne_zero_iff.mpr one_ne_zero)]
+
+end DivisionRing
+
+section Field
+
+/-- Over a field `K`, the group `G^(∅,{k₀})` of invertible matrices whose row `k₀` is that of the
+identity has index `Nat.card K ^ Fintype.card ι - 1` in `GL ι K`. -/
+theorem index_columnRowFixingSubgroup_empty_singleton {K : Type*} [Field K] (k₀ : ι) :
+    (columnRowFixingSubgroup K ∅ {k₀}).index = Nat.card K ^ Fintype.card ι - 1 := by
+  rw [← map_inverseTranspose_columnRowFixingSubgroup K {k₀} ∅, Subgroup.index_map_equiv,
+    index_columnRowFixingSubgroup_singleton_empty]
+
+end Field
 
 end TauCeti
