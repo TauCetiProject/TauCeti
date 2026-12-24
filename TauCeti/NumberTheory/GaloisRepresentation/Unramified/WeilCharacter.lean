@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 
 /-!
 # Unramified characters of the Weil group
@@ -87,15 +88,14 @@ theorem eq_weilUnramifiedCharacter (α : G) (χ : WeilGroup K →* G)
     (hχ : ∀ w, weilToAbsolute K w ∈ inertiaSubgroup K → χ w = 1) {w₀ : WeilGroup K}
     (hw₀ : IsArithFrobeniusLift K (weilToAbsolute K w₀)) (hχw₀ : χ w₀ = α) :
     χ = (weilUnramifiedCharacter K α : WeilGroup K →* G) := by
-  ext w
-  set n := (weilDegree K w).toAdd
-  have hdeg : weilDegree K (w₀ ^ n) = weilDegree K w := by
-    simp [n, map_zpow, weilDegree_eq_ofAdd_one_iff.2 hw₀, ← ofAdd_zsmul]
-  have hker : (w₀ ^ n)⁻¹ * w ∈ (weilDegree K).ker := by
-    simp [MonoidHom.mem_ker, hdeg]
-  have h := hχ _ (Subgroup.mem_comap.1 ((ker_weilDegree K).le hker))
-  rw [map_mul, map_inv, inv_mul_eq_one] at h
-  simp [← h, n, map_zpow, hχw₀]
+  refine weilGroup_monoidHom_ext hw₀ (MonoidHom.ext fun σ ↦ ?_) ?_
+  · have h : weilToAbsolute K (inertiaToWeil K σ) ∈ inertiaSubgroup K := by
+      rw [weilToAbsolute_inertiaToWeil]
+      exact σ.property
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, hχ _ h,
+      weilUnramifiedCharacter_apply_of_mem_inertiaSubgroup α h]
+  · simp only [MonoidHom.coe_ofClass, hχw₀,
+      weilUnramifiedCharacter_apply_of_isArithFrobeniusLift α hw₀]
 
 /-- A continuous character of `W_K` is unramified, that is of the form `λ(α)`, exactly when it is
 trivial on inertia. -/

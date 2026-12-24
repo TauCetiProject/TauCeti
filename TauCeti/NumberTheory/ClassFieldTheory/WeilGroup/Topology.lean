@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.Algebra.Group.Neighborhood
 
@@ -39,6 +40,8 @@ topologies; the description used here needs no choice.
 
 * `TauCeti.ClassFieldTheory.isOpenEmbedding_inertiaToWeil`: `I_K`, with its profinite topology,
   is an open topological subgroup of `W_K` via the inclusion `inertiaToWeil K : I_K →* W_K`.
+* `TauCeti.ClassFieldTheory.continuous_iff_continuous_comp_inertiaToWeil`: a homomorphism from
+  `W_K` is continuous exactly when its restriction to inertia is continuous.
 * `TauCeti.ClassFieldTheory.weilTopology_unique`: the Weil topology is the only group topology on
   `W_K` with this property.
 * `TauCeti.ClassFieldTheory.continuous_weilToAbsolute`,
@@ -149,6 +152,14 @@ theorem weilTopology_unique (t : TopologicalSpace (WeilGroup K))
     (hopen : @IsOpenEmbedding _ _ _ t (inertiaToWeil K)) :
     t = instTopologicalSpaceWeilGroup K :=
   hopen.topology_unique_of_continuousConstSMul ht inferInstance (isOpenEmbedding_inertiaToWeil K)
+
+variable {K} in
+/-- **A homomorphism from the local Weil group is continuous exactly when its restriction to
+inertia is continuous.** -/
+theorem continuous_iff_continuous_comp_inertiaToWeil {M : Type*} [MulOneClass M]
+    [TopologicalSpace M] [ContinuousConstSMul M M] (ψ : WeilGroup K →* M) :
+    Continuous ψ ↔ Continuous (ψ.comp (inertiaToWeil K)) :=
+  ψ.continuous_iff_continuous_comp_of_isOpenEmbedding (isOpenEmbedding_inertiaToWeil K)
 
 /-! ### Local compactness and noncompactness -/
 
