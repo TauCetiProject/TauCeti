@@ -39,6 +39,8 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
 * `Matrix.GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents` and
   `Matrix.GeneralLinearGroup.cartanExponents_eq_iff`: characterization via the `GLₙ(R)` double
   coset of `diag(π^(g.cartanExponents R))` for any uniformizer `ϖ`.
+* `Matrix.GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset`: the exponents of an
+  element of the double coset of `diag(π^a)` are the entries of `a` in increasing order.
 * `Matrix.GeneralLinearGroup.cartanExponents_mul_map_left`,
   `Matrix.GeneralLinearGroup.cartanExponents_mul_map_right`,
   `Matrix.GeneralLinearGroup.cartanExponents_one`,
@@ -108,6 +110,18 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
     fun ⟨ha, hga⟩ ↦ eq_of_monotone_of_mem_doubleCoset_diagGL_zpow hϖ hπ
       (monotone_cartanExponents g) ha (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g) hga⟩
 
+/-- The Cartan exponents of an element of the double coset of `diag(π^a)` are the entries of `a` in
+increasing order. -/
+theorem cartanExponents_eq_comp_sort_of_mem_doubleCoset (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π)
+    {g : GL (Fin n) K} {a : Fin n → ℤ}
+    (hg : g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
+      (map (n := Fin n) (algebraMap R K)).range (map (n := Fin n) (algebraMap R K)).range) :
+    g.cartanExponents R = a ∘ Tuple.sort a :=
+  (cartanExponents_eq_iff hϖ hπ g _).mpr
+    ⟨Tuple.monotone_sort a, (doubleCoset_diagGL_comp_perm (algebraMap R K) (fun i ↦ π ^ a i)
+      (Tuple.sort a)).symm ▸ hg⟩
+
 /-- A Cartan factorization using the canonical ordered exponents of `g`. -/
 theorem exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
@@ -144,12 +158,8 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
 /-- Sorting diagonal valuations gives the ordered Smith type, including multiplicities. -/
 theorem cartanExponents_diagGL_zpow_sort (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) :
-    (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a := by
-  have h := permutationGL_mul_diagGL_mul_inv (Tuple.sort a)⁻¹ (fun i ↦ π ^ a i)
-  rw [inv_inv, ← map_permutationGL (algebraMap R K), ← map_inv] at h
-  have hs := congrArg (fun g : GL (Fin n) K ↦ g.cartanExponents R) h
-  simp only [cartanExponents_mul_map_right, cartanExponents_mul_map_left] at hs
-  exact hs.trans (cartanExponents_diagGL_zpow hϖ hπ (Tuple.monotone_sort a))
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a :=
+  cartanExponents_eq_comp_sort_of_mem_doubleCoset hϖ hπ (mem_doubleCoset_self _ _ _)
 
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
@@ -240,18 +250,11 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   have hdinv : (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ =
       GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j) := by
     rw [← map_inv]; congr 1; funext j; rw [Pi.inv_apply, _root_.zpow_neg]
-  have hrev := permutationGL_mul_diagGL_mul_inv Fin.revPerm (fun j ↦ π ^ (-a j.rev))
-  have hinv : (Fin.revPerm (n := n))⁻¹ = Fin.revPerm := Fin.revPerm_symm
-  simp only [hinv, Fin.revPerm_apply, Fin.rev_rev] at hrev
-  let P := TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))
-  have hP : map (algebraMap R K) P ∈ H := ⟨P, rfl⟩
-  have hdiag : (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j)) ∈
-      doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
-    rw [← hrev, ← map_permutationGL (algebraMap R K), ← map_inv]
-    exact mul_mul_mem_doubleCoset hP (mem_doubleCoset_self H H _) ⟨P⁻¹, rfl⟩
   have htarget : g⁻¹ ∈
       doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
-    rw [← doubleCoset_eq_of_mem hdiag, ← hdinv]
+    have hperm := doubleCoset_diagGL_comp_perm (algebraMap R K) (fun j ↦ π ^ (-a j)) Fin.revPerm
+    simp only [Fin.revPerm_apply] at hperm
+    rw [hperm, ← hdinv]
     exact hmem
   have hvec : g⁻¹.cartanExponents R = fun j ↦ -a j.rev :=
     (cartanExponents_eq_iff hϖ hπ _ _).mpr
