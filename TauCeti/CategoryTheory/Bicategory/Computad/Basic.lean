@@ -378,37 +378,20 @@ private theorem expr_eq_of_rel {a b : S.Obj} {p q : Path a b} {η θ : S.Expr p 
   | whisker_exchange η θ => simp [expr, whisker_exchange_assoc]
   | _ => simp [expr]
 
-private def pathPreCore : StrictPseudofunctorPreCore S.Free (Bicategory.Paths C) where
-  obj x := ⟨I.obj x.as⟩
-  map p := I.path p
-  map₂ := Quot.lift I.expr fun _ _ h ↦ by exact I.expr_eq_of_rel h
-  map₂_id _ := rfl
-  map₂_comp := by rintro _ _ _ _ _ ⟨_⟩ ⟨_⟩; rfl
-  map_id _ := rfl
-  map_comp p q := I.path_comp p q
-  map₂_whisker_left := by rintro _ _ _ _ _ _ ⟨_⟩; rfl
-  map₂_whisker_right := by rintro _ _ _ _ _ ⟨_⟩ _; rfl
-
 /-- The strict pseudofunctor from the free strict `2`-category to the strict bicategory of paths of
 `C` induced by an interpretation in `C`. -/
--- The object and arrow maps must compute in the types of `2`-morphisms during simplification, so
--- the data are given directly rather than through `StrictPseudofunctor.mk''`.
 @[expose, implicit_reducible]
-def pathLift : StrictPseudofunctor S.Free (Bicategory.Paths C) where
-  obj x := ⟨I.obj x.as⟩
-  map p := I.path p
-  map₂ := Quot.lift I.expr fun _ _ h ↦ by exact I.expr_eq_of_rel h
-  map₂_id p := by exact I.pathPreCore.map₂_id p
-  map₂_comp η θ := by exact I.pathPreCore.map₂_comp η θ
-  mapId _ := Iso.refl _
-  mapComp p q := eqToIso (I.path_comp p q)
-  map₂_whisker_left p _ _ η := by exact I.pathPreCore.map₂_whisker_left p η
-  map₂_whisker_right η r := by exact I.pathPreCore.map₂_whisker_right η r
-  map₂_associator p q r := by
-    exact (StrictPseudofunctor.mk'' I.pathPreCore).map₂_associator p q r
-  map₂_left_unitor p := by exact (StrictPseudofunctor.mk'' I.pathPreCore).map₂_left_unitor p
-  map₂_right_unitor p := by exact (StrictPseudofunctor.mk'' I.pathPreCore).map₂_right_unitor p
-  map_comp p q := I.path_comp p q
+def pathLift : StrictPseudofunctor S.Free (Bicategory.Paths C) :=
+  StrictPseudofunctor.mk'' {
+    obj x := ⟨I.obj x.as⟩
+    map p := I.path p
+    map₂ := Quot.lift I.expr fun _ _ h ↦ by exact I.expr_eq_of_rel h
+    map₂_id _ := by simp only [CategoryStruct.id, expr, eqToHom_refl]
+    map₂_comp := by rintro _ _ _ _ _ ⟨_⟩ ⟨_⟩; rfl
+    map_id _ := rfl
+    map_comp p q := I.path_comp p q
+    map₂_whisker_left := by rintro _ _ _ _ _ _ ⟨_⟩; rfl
+    map₂_whisker_right := by rintro _ _ _ _ _ ⟨_⟩ _; rfl }
 
 @[simp]
 theorem pathLift_obj (a : S.Obj) : I.pathLift.obj ⟨a⟩ = ⟨I.obj a⟩ := rfl
