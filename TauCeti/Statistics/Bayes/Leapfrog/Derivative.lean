@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
-public import TauCeti.Statistics.Bayes.Leapfrog
+public import TauCeti.Statistics.Bayes.Leapfrog.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 
 /-!
@@ -60,15 +61,16 @@ theorem hasFDerivAt_leapfrogStep {A B : E →L[ℝ] E} (hA : HasFDerivAt g A z.1
     (hB : HasFDerivAt g B (leapfrogStep g h z).1) :
     HasFDerivAt (leapfrogStep g h)
       (((fst ℝ E E).prod (snd ℝ E E - (h / 2) • B.comp (fst ℝ E E))).comp
-        (((fst ℝ E E + h • snd ℝ E E).prod (snd ℝ E E)).comp
+        (((h • ContinuousLinearMap.id ℝ E).shearEquiv : E × E →L[ℝ] E × E).comp
           ((fst ℝ E E).prod (snd ℝ E E - (h / 2) • A.comp (fst ℝ E E))))) z := by
   have kick {f : E → E} {D : E →L[ℝ] E} {w : E × E} (hf : HasFDerivAt f D w.1) :
       HasFDerivAt (fun w : E × E ↦ (w.1, w.2 - (h / 2) • f w.1))
         ((fst ℝ E E).prod (snd ℝ E E - (h / 2) • D.comp (fst ℝ E E))) w :=
     hasFDerivAt_fst.prodMk (hasFDerivAt_snd.fun_sub ((hf.comp w hasFDerivAt_fst).const_smul _))
   have drift (w : E × E) : HasFDerivAt (fun w : E × E ↦ (w.1 + h • w.2, w.2))
-      ((fst ℝ E E + h • snd ℝ E E).prod (snd ℝ E E)) w :=
-    (hasFDerivAt_fst.fun_add (hasFDerivAt_snd.const_smul h)).prodMk hasFDerivAt_snd
+      ((h • ContinuousLinearMap.id ℝ E).shearEquiv : E × E →L[ℝ] E × E) w :=
+    (h • ContinuousLinearMap.id ℝ E).shearEquiv.hasFDerivAt.congr_of_eventuallyEq
+      (.of_forall fun _ ↦ by simp)
   rw [leapfrogStep_apply] at hB
   rw [funext (leapfrogStep_apply g h)]
   exact (kick (w := (z.1 + h • (z.2 - (h / 2) • g z.1), z.2 - (h / 2) • g z.1)) hB).comp z
@@ -101,11 +103,10 @@ theorem det_fderiv_leapfrogStep (hg : DifferentiableAt ℝ g z.1)
   have kick (D : E →L[ℝ] E) :
       ((fst ℝ E E).prod (snd ℝ E E - (h / 2) • D.comp (fst ℝ E E))).det = 1 :=
     LinearMap.det_eq_one_of_isNilpotent_sub_one ⟨2, by ext <;> simp [pow_two]⟩
-  have drift : ((fst ℝ E E + h • snd ℝ E E).prod (snd ℝ E E)).det = 1 :=
-    LinearMap.det_eq_one_of_isNilpotent_sub_one ⟨2, by ext <;> simp [pow_two]⟩
+  have drift : ((h • ContinuousLinearMap.id ℝ E).shearEquiv : E × E →L[ℝ] E × E).det = 1 :=
+    det_shearEquiv _
   rw [(hasFDerivAt_leapfrogStep hg.hasFDerivAt hg'.hasFDerivAt).fderiv]
-  rw [ContinuousLinearMap.det] at drift ⊢
-  simp only [ContinuousLinearMap.det] at kick
+  simp only [ContinuousLinearMap.det] at kick drift ⊢
   rw [toLinearMap_comp, toLinearMap_comp, LinearMap.det_comp, LinearMap.det_comp, kick, kick,
     drift, one_mul, one_mul]
 
@@ -143,13 +144,11 @@ theorem stdSymplecticForm_fderiv_leapfrogStep_gradient [CompleteSpace E] {U : E 
     (u v : E × E) :
     stdSymplecticForm (fderiv ℝ (leapfrogStep (∇ U) h) z u)
       (fderiv ℝ (leapfrogStep (∇ U) h) z v) = stdSymplecticForm u v := by
-  have hd {x : E} (hx : ContDiffAt ℝ 2 U x) : DifferentiableAt ℝ (∇ U) x :=
-    (hx.eventually_differentiableAt_gradient le_rfl).self_of_nhds
-  have hs {x : E} (hx : ContDiffAt ℝ 2 U x) : (fderiv ℝ (∇ U) x : E →ₗ[ℝ] E).IsSymmetric :=
-    isSymmetric_of_hasFDerivAt_gradient
-      ((hx.eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt two_ne_zero)
-      (hd hx).hasFDerivAt
-  exact stdSymplecticForm_fderiv_leapfrogStep (hd hU) (hd hU') (hs hU) (hs hU') u v
+  have hs {x : E} (hx : ContDiffAt ℝ 2 U x) : (fderiv ℝ (∇ U) x : E →ₗ[ℝ] E).IsSymmetric := by
+    rw [fderiv_gradient]
+    exact hx.isSelfAdjoint_hessianOperator.isSymmetric
+  exact stdSymplecticForm_fderiv_leapfrogStep hU.hasFDerivAt_gradient.differentiableAt
+    hU'.hasFDerivAt_gradient.differentiableAt (hs hU) (hs hU') u v
 
 end InnerProductSpace
 
