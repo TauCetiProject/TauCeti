@@ -6,20 +6,24 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Abelian
-public import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Category.ModuleCat.Projective
 
 /-!
 # Enough projectives for finite-dimensional modules over a finite-dimensional algebra
 
 Let `H` be an algebra over a field `k` that is finite-dimensional over `k`. A finite-dimensional
 `H`-module `M` is finitely generated over `H`, so it is a quotient of a finite free module
-`Hⁿ`, which is again finite-dimensional over `k`. A free module bundled in
-`FiniteHopfModuleCat k H` is a projective object
-(`TauCeti.FiniteHopfModuleCat.projective_ofShrink_of_projective`): epimorphisms of
-`FiniteHopfModuleCat k H` are surjective (`TauCeti.FiniteHopfModuleCat.epi_iff_surjective`), and
-a projective module lifts along surjections. Hence `FiniteHopfModuleCat k H` has enough
-projectives (`TauCeti.FiniteHopfModuleCat.enoughProjectives`), with the explicit projective
-presentation `TauCeti.FiniteHopfModuleCat.freePresentation`.
+`Hⁿ`, which is again finite-dimensional over `k`. A module-theoretically projective object of
+`FiniteHopfModuleCat k H` is categorically projective
+(`TauCeti.FiniteHopfModuleCat.projective_of_moduleProjective`). Conversely, when `H` is
+finite-dimensional over `k`, every categorically projective object is projective as an `H`-module
+(`TauCeti.FiniteHopfModuleCat.moduleProjective_of_projective`). Hence these notions agree and
+`FiniteHopfModuleCat k H` has enough projectives
+(`TauCeti.FiniteHopfModuleCat.enoughProjectives`).
+
+The finite-free-cover construction follows `FGModuleCat.enoughProjectives` in
+`TauCeti.Algebra.Category.FGModuleCat.Projective`, adapted to the full subcategory of
+finite-dimensional modules.
 
 No Hopf structure is used, only the algebra structure, as for the abelian structure of
 `FiniteHopfModuleCat k H`.
@@ -37,41 +41,71 @@ universe u v w
 
 variable {k : Type u} [Field k] {H : Type v} [Ring H] [Algebra k H]
 
-/-- A finite-dimensional module that is projective over `H`, bundled in
-`FiniteHopfModuleCat k H`, is a projective object. -/
+/-- A finite-dimensional module that is projective over `H` is a projective object of
+`FiniteHopfModuleCat k H`. -/
+theorem projective_of_moduleProjective (M : FiniteHopfModuleCat k H)
+    [Module.Projective H M] : Projective M := by
+  apply (toHopfModuleCat k H).projective_of_map_projective
+  exact @ModuleCat.projective_of_categoryTheory_projective H _ M.obj
+    (inferInstanceAs (Module.Projective H M))
+
+/-- A finite-dimensional module that is projective over `H`, bundled using `ofShrink`, is a
+projective object. -/
 theorem projective_ofShrink_of_projective (V : Type w) [AddCommGroup V] [Module k V] [Module H V]
     [IsScalarTower k H V] [Module.Finite k V] [Module.Projective H V] :
-    Projective (ofShrink k H V) where
-  factors {A B} g e he := by
-    have hsurj := (epi_iff_surjective e).1 he
-    obtain ⟨h, hh⟩ := Module.projective_lifting_property e.hom.hom
-      (g.hom.hom ∘ₗ (ofShrinkEquiv k H V).symm.toLinearMap) hsurj
-    refine ⟨ObjectProperty.homMk
-      (ModuleCat.ofHom (h ∘ₗ (ofShrinkEquiv k H V).toLinearMap)), ?_⟩
-    ext x
-    have := congrArg (fun φ : V →ₗ[H] B ↦ φ (ofShrinkEquiv k H V x)) hh
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply] at this
-    exact this
+    Projective (ofShrink k H V) := by
+  let _ : Module.Projective H (ofShrink k H V) :=
+    Module.Projective.of_equiv (ofShrinkEquiv k H V).symm
+  exact projective_of_moduleProjective _
 
 variable (k H) [Module.Finite k H]
 
-/-- The projective presentation of a finite-dimensional module `M` by a finite free module `Hⁿ`,
-for a finite generating family of `M` over `H`. -/
-noncomputable def freePresentation (M : FiniteHopfModuleCat k H) : ProjectivePresentation M :=
+/-- A finite free cover of a finite-dimensional module. This is kept private because consumers
+should use the resulting projectivity criterion and enough-projectives instance. -/
+private noncomputable def finiteFreeCover (M : FiniteHopfModuleCat k H) :
+    Σ n : ℕ, { f : ofShrink k H (Fin n → H) ⟶ M // Epi f } := by
   have : Module.Finite H M := Module.Finite.of_restrictScalars_finite k H M
   let n := (Module.Finite.exists_fin' H M).choose
   let f := (Module.Finite.exists_fin' H M).choose_spec.choose
   have hf : Function.Surjective f := (Module.Finite.exists_fin' H M).choose_spec.choose_spec
-  { p := ofShrink k H (Fin n → H)
-    projective := projective_ofShrink_of_projective (Fin n → H)
-    f := ObjectProperty.homMk
-      (ModuleCat.ofHom (f ∘ₗ (ofShrinkEquiv k H (Fin n → H)).toLinearMap))
-    epi := (epi_iff_surjective _).2 (hf.comp (ofShrinkEquiv k H (Fin n → H)).surjective) }
+  let f' : ofShrink k H (Fin n → H) ⟶ M := ObjectProperty.homMk
+    (ModuleCat.ofHom (f ∘ₗ (ofShrinkEquiv k H (Fin n → H)).toLinearMap))
+  have : Epi f' := (epi_iff_surjective _).2
+    (hf.comp (ofShrinkEquiv k H (Fin n → H)).surjective)
+  exact ⟨n, f', inferInstance⟩
+
+/-- A projective object of `FiniteHopfModuleCat k H` is projective as an `H`-module. -/
+theorem moduleProjective_of_projective (M : FiniteHopfModuleCat k H) [Projective M] :
+    Module.Projective H M := by
+  let C := finiteFreeCover k H M
+  let p := C.2.val
+  let _ : Epi p := C.2.property
+  let s := Projective.factorThru (𝟙 M) p
+  let _ : Module.Free H (ofShrink k H (Fin C.1 → H)) :=
+    Module.Free.of_equiv (ofShrinkEquiv k H (Fin C.1 → H)).symm
+  apply Module.Projective.of_split s.hom.hom p.hom.hom
+  apply LinearMap.ext
+  intro x
+  exact congrArg (fun g : M ⟶ M ↦ g.hom.hom x) (Projective.factorThru_comp (𝟙 M) p)
+
+/-- A finite-dimensional module over a finite-dimensional algebra is a projective object exactly
+when it is projective as a module. -/
+theorem projective_iff_moduleProjective (M : FiniteHopfModuleCat k H) :
+    Projective M ↔ Module.Projective H M :=
+  ⟨fun _ ↦ moduleProjective_of_projective k H M,
+    fun _ ↦ projective_of_moduleProjective M⟩
 
 /-- Finite-dimensional modules over a finite-dimensional algebra have enough projectives. -/
 instance enoughProjectives : EnoughProjectives (FiniteHopfModuleCat k H) where
-  presentation M := ⟨freePresentation k H M⟩
+  presentation M := by
+    let C := finiteFreeCover k H M
+    let _ : Module.Free H (ofShrink k H (Fin C.1 → H)) :=
+      Module.Free.of_equiv (ofShrinkEquiv k H (Fin C.1 → H)).symm
+    exact ⟨{
+      p := ofShrink k H (Fin C.1 → H)
+      projective := projective_of_moduleProjective _
+      f := C.2.val
+      epi := C.2.property }⟩
 
 end FiniteHopfModuleCat
 
