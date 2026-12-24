@@ -24,6 +24,8 @@ every `aᵢ` lies in `I` by `RingTheory.Sequence.IsWeaklyRegular.mem_ofList_smul
 
 * `RingTheory.Sequence.IsWeaklyRegular.cotangentBasis`: for a weakly regular sequence on `R`, the
   basis of `I ⧸ I²` over `R ⧸ I` given by the classes of the elements of the sequence.
+* `RingTheory.Sequence.IsWeaklyRegular.getElem_notMem_ofList_sq`: when `I ≠ R`, no element of
+  the sequence lies in `I²`.
 
 ## References
 
@@ -80,6 +82,14 @@ theorem cotangentBasis_apply (h : IsWeaklyRegular R rs) (i : Fin rs.length) :
     h.cotangentBasis i =
       (Ideal.ofList rs).toCotangent ⟨rs[i], Ideal.subset_span (List.getElem_mem _)⟩ :=
   Module.Basis.mk_apply _ _ _
+
+/-- No element of a weakly regular sequence generating a proper ideal `I` lies in `I²`. -/
+theorem getElem_notMem_ofList_sq (h : IsWeaklyRegular R rs) (hI : Ideal.ofList rs ≠ ⊤)
+    (i : Fin rs.length) : rs[i] ∉ Ideal.ofList rs ^ 2 := by
+  have : Nontrivial (R ⧸ Ideal.ofList rs) := Ideal.Quotient.nontrivial_iff.mpr hI
+  intro hmem
+  apply h.cotangentBasis.ne_zero i
+  rwa [cotangentBasis_apply, Ideal.toCotangent_eq_zero]
 
 end Cotangent
 

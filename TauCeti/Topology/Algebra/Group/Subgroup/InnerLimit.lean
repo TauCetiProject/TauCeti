@@ -53,7 +53,7 @@ def innerLimit (l : Filter ι) (H : ι → Subgroup G) : Subgroup G where
     filter_upwards [hx A hA, hy B hB] with i hi hj
     obtain ⟨a, ha, ha'⟩ := hi
     obtain ⟨b, hb, hb'⟩ := hj
-    exact ⟨a * b, (H i).mul_mem ha hb, h (show (a, b) ∈ A ×ˢ B from ⟨ha', hb'⟩)⟩
+    exact ⟨a * b, (H i).mul_mem ha hb, h (Set.mk_mem_prod ha' hb')⟩
   inv_mem' := by
     intro x hx
     rw [TauCeti.mem_innerLimit_iff] at hx ⊢
@@ -100,8 +100,10 @@ theorem mem_normalizer_innerLimit_map_conj (V : Subgroup G)
       MulAut.conj (w a) x ∈ innerLimit atTop H := by
     have ht : Tendsto (fun t : T ↦ t + -a) atTop atTop :=
       tendsto_atTop_add_const_right _ _ tendsto_id
-    have hx' : x ∈ innerLimit atTop (fun t ↦ H (t + -a)) :=
-      TauCeti.innerLimit_subset_innerLimit_comp (fun t ↦ (H t : Set G)) ht hx
+    have hx' : x ∈ innerLimit atTop (fun t ↦ H (t + -a)) := by
+      rw [← SetLike.mem_coe, coe_innerLimit] at hx ⊢
+      simpa only [Function.comp_def] using
+        TauCeti.innerLimit_subset_innerLimit_comp (fun t ↦ (H t : Set G)) ht hx
     rw [mem_innerLimit_iff] at hx' ⊢
     intro U hU
     have hf : Continuous (MulAut.conj (w a)) := IsTopologicalGroup.continuous_conj (w a)

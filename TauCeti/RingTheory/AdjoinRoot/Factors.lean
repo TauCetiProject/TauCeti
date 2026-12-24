@@ -47,6 +47,8 @@ transport of that quotient along an equivalence is in
   the norms of the field factors.
 * `AdjoinRoot.modPow_mk_eq_one_iff_forall_factors`: a class of units is trivial exactly when all
   its components at the field factors are.
+* `AdjoinRoot.exists_forall_mk_eq_primeFactors`: residues at the prime factors of a polynomial
+  come from one polynomial.
 
 ## Motivation
 
@@ -172,6 +174,18 @@ lemma modPow_mk_eq_one_iff_forall_factors (hf : f ≠ 0) (hsq : Squarefree f) (n
   rw [← map_eq_one_iff (modPowEquivPiFactors hf hsq n) (modPowEquivPiFactors hf hsq n).injective,
     funext_iff]
   exact forall_congr' fun p ↦ by rw [modPowEquivPiFactors_mk, Pi.one_apply]
+
+/-- **The Chinese remainder theorem at the prime factors.** Values in the fields `K[X] ⧸ (q)` at
+the prime factors `q` of `P` are the residues of one polynomial over `K`. -/
+theorem exists_forall_mk_eq_primeFactors [DecidableEq K] {P : K[X]}
+    (y : ∀ q : UniqueFactorizationMonoid.primeFactors P, AdjoinRoot q.val) :
+    ∃ w : K[X], ∀ q : UniqueFactorizationMonoid.primeFactors P, mk q.val w = y q := by
+  choose w₀ hw₀ using fun q : UniqueFactorizationMonoid.primeFactors P ↦
+    mk_surjective (g := q.val) (y q)
+  obtain ⟨w, hw⟩ := exists_forall_map_dvd_sub_primeFactors (RingHom.id K) P w₀
+  refine ⟨w, fun q ↦ ?_⟩
+  rw [← hw₀, mk_eq_mk]
+  simpa only [Polynomial.map_id] using hw q
 
 end AdjoinRoot
 

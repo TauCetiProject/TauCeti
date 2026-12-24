@@ -51,6 +51,8 @@ every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballSection` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.ballHomeomorph_ballSection`: `w ↦ g_w` is continuous and
   `g_w · 0 = w`.
+* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.isCompact_stabilizer_ball`: the stabilizers of
+  the points of the ball in `PU(1, q)` are compact.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_eq_mul_boost_mul` and
   `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.norm_smul_origin_eq_tanh_abs`: the
   Cartan decomposition of `PU(1, q)` and its parameter.
@@ -220,6 +222,16 @@ theorem isCompact_originStabilizer :
     IsCompact (originStabilizer 𝕜 q : Set (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) := by
   rw [originStabilizer_eq_map, Subgroup.coe_map]
   exact (isCompact_range_fromBlocksHom).image QuotientGroup.continuous_mk
+
+/-- **The stabilizers of the points of the open unit ball are compact.** -/
+theorem isCompact_stabilizer_ball (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    IsCompact (MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) w :
+      Set (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) := by
+  obtain ⟨σ, rfl⟩ :=
+    MulAction.exists_smul_eq (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) origin w
+  rw [MulAction.stabilizer_smul_eq_stabilizer_map_conj, Subgroup.coe_map]
+  exact (isCompact_originStabilizer (𝕜 := 𝕜) (q := q)).image
+    ((IsTopologicalGroup.continuous_conj σ).congr fun τ ↦ (MulAut.conj_apply σ τ).symm)
 
 /-- The class of `diag(a, D)` in `PU(1, q)` is the class of `diag(1, a⁻¹ D)`. -/
 theorem mk_fromBlocksHom (a : unitaryGroup (Fin 1) 𝕜) (D : unitaryGroup q 𝕜) :
