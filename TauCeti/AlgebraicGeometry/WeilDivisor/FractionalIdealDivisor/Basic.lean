@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.Basic
 
-import TauCeti.RingTheory.FractionalIdeal.Operations
 
 /-!
 # The Weil divisor of an invertible fractional ideal
