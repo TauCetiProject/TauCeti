@@ -48,6 +48,8 @@ over `ℂ`.
   `(2πi)ᵏ ∏ᵢ ⟪ξ, mᵢ⟫`.
 * `TemperedDistribution.hasTemperateGrowth_two_pi_I_pow_mul_prod_inner`: this monomial symbol has
   temperate growth.
+* `TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_comm`: any two Fourier
+  multipliers commute.
 * `TemperedDistribution.lineDerivOp_fourierMultiplierCLM`,
   `TemperedDistribution.iteratedLineDerivOp_fourierMultiplierCLM`: directional derivatives and
   their iterates commute with Fourier multipliers.
@@ -133,6 +135,18 @@ theorem fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth {g : E → ℂ}
   rw [fourierMultiplierCLM_apply, smulLeftCLM_eq_zero_of_not_hasTemperateGrowth hg, zero_apply,
     FourierTransform.fourierInv_zero, zero_apply]
 
+/-- **Fourier multipliers commute**, `T_{g₁} (T_{g₂} u) = T_{g₂} (T_{g₁} u)`, for arbitrary symbols:
+if one of them does not have temperate growth, its multiplier is `0` and both sides vanish. -/
+theorem fourierMultiplierCLM_fourierMultiplierCLM_comm (g₁ g₂ : E → ℂ) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F g₁ (fourierMultiplierCLM F g₂ u) =
+      fourierMultiplierCLM F g₂ (fourierMultiplierCLM F g₁ u) := by
+  by_cases h₁ : g₁.HasTemperateGrowth
+  · by_cases h₂ : g₂.HasTemperateGrowth
+    · rw [fourierMultiplierCLM_fourierMultiplierCLM_apply h₂ h₁,
+        fourierMultiplierCLM_fourierMultiplierCLM_apply h₁ h₂, mul_comm]
+    · simp [h₂]
+  · simp [h₁]
+
 /-- **The transpose of a Fourier multiplier.** The Fourier multiplier `T_g` on tempered
 distributions is the transpose of the multiplier on Schwartz functions with the reflected symbol:
 `(T_g u) f = u (T_{g(-·)} f)`. Multiplying `𝓕⁻ f`, the reflection of `𝓕 f`, by `g` gives the
@@ -199,22 +213,20 @@ theorem fourierMultiplierCLM_two_pi_I_pow_mul_prod_inner {k : ℕ} (m : Fin k �
       fourierMultiplierCLM_two_pi_I_smul_inner, LineDeriv.iteratedLineDerivOp_succ_left]
 
 /-- A directional derivative, the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`, commutes with every
-Fourier multiplier of temperate growth. -/
-theorem lineDerivOp_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperateGrowth) (m : E)
-    (u : 𝓢'(E, F)) : ∂_{m} (fourierMultiplierCLM F g u) = fourierMultiplierCLM F g (∂_{m} u) := by
-  have hinner : (fun ξ : E ↦ ((inner ℝ ξ m : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
+Fourier multiplier. -/
+theorem lineDerivOp_fourierMultiplierCLM (g : E → ℂ) (m : E) (u : 𝓢'(E, F)) :
+    ∂_{m} (fourierMultiplierCLM F g u) = fourierMultiplierCLM F g (∂_{m} u) := by
   rw [lineDeriv_eq_fourierMultiplierCLM, lineDeriv_eq_fourierMultiplierCLM, map_smul,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hg hinner,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hinner hg, mul_comm g]
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
-/-- Iterated directional derivatives commute with Fourier multipliers of temperate growth. -/
-theorem iteratedLineDerivOp_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperateGrowth) {k : ℕ}
-    (m : Fin k → E) (u : 𝓢'(E, F)) :
+/-- Iterated directional derivatives commute with Fourier multipliers. -/
+theorem iteratedLineDerivOp_fourierMultiplierCLM (g : E → ℂ) {k : ℕ} (m : Fin k → E)
+    (u : 𝓢'(E, F)) :
     ∂^{m} (fourierMultiplierCLM F g u) = fourierMultiplierCLM F g (∂^{m} u) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [LineDeriv.iteratedLineDerivOp_succ_left, ih, lineDerivOp_fourierMultiplierCLM hg,
+    rw [LineDeriv.iteratedLineDerivOp_succ_left, ih, lineDerivOp_fourierMultiplierCLM,
       LineDeriv.iteratedLineDerivOp_succ_left]
 
 omit [NormedAddCommGroup F] [NormedSpace ℂ F] in

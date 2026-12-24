@@ -37,7 +37,7 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_iff_tendsto_sum`: the elements of `𝓢'_h`
   are the sums of their homogeneous blocks.
 * `TemperedDistribution.fourierMultiplierCLM_mem_vanishingAtLowFrequencies`: Fourier multipliers
-  with symbols of temperate growth preserve `𝓢'_h`.
+  preserve `𝓢'_h`.
 * `TemperedDistribution.eq_zero_of_mem_vanishingAtLowFrequencies`: an element of `𝓢'_h` with
   spectrum at the origin is zero.
 * `TemperedDistribution.eq_of_forall_homogeneousLittlewoodPaleyBlock_eq`: two elements of `𝓢'_h`
@@ -110,16 +110,17 @@ theorem mem_vanishingAtLowFrequencies_iff_tendsto_sum {u : 𝓢'(E, F)} :
         (atBot ×ˢ atTop) (𝓝 u) :=
   (tendsto_sum_homogeneousLittlewoodPaleyBlock_iff φ u).symm
 
-/-- **Fourier multipliers preserve `𝓢'_h`.** If `u ∈ 𝓢'_h` and `g` has temperate growth, then
-`𝓕⁻ (g • 𝓕 u) ∈ 𝓢'_h`: the multiplier commutes with the low-pass truncations. -/
-theorem fourierMultiplierCLM_mem_vanishingAtLowFrequencies {g : E → ℂ} (hg : g.HasTemperateGrowth)
+/-- **Fourier multipliers preserve `𝓢'_h`.** If `u ∈ 𝓢'_h`, then `T_g u ∈ 𝓢'_h` for every
+symbol `g`: the multiplier commutes with the homogeneous blocks. Without temperate growth of `g`,
+`T_g u` is `0`. -/
+theorem fourierMultiplierCLM_mem_vanishingAtLowFrequencies (g : E → ℂ)
     {u : 𝓢'(E, F)} (hu : u ∈ vanishingAtLowFrequencies F φ) :
     fourierMultiplierCLM F g u ∈ vanishingAtLowFrequencies F φ := by
   rw [mem_vanishingAtLowFrequencies_iff_tendsto_sum] at hu ⊢
   refine (((fourierMultiplierCLM F g).continuous.tendsto u).comp hu).congr fun ab ↦ ?_
   rw [Function.comp_apply, map_sum]
   exact Finset.sum_congr rfl fun j _ ↦
-    (homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm φ hg j u).symm
+    (homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm φ g j u).symm
 
 /-- **No spectrum at the origin in `𝓢'_h`.** An element of `𝓢'_h` whose Fourier transform
 vanishes on `E \ {0}`, such as a polynomial, is zero. -/
