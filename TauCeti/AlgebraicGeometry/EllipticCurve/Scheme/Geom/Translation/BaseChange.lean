@@ -5,21 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Translation.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-public import TauCeti.CategoryTheory.Sites.KernelPair
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Base change of the translation relation
 
 The translation action of a closed subscheme of an elliptic curve pulls back to translation
-by its inverse image (`isPullback_subschemeTranslationMap_translation`). Hence if translation is
+by its inverse image (`subschemeTranslation_comp_of_isPullback`). Hence if translation is
 the kernel pair of a morphism `π`, translation along the inverse image is the kernel pair of the
-base change of `π` (`isKernelPair_subschemeTranslation_comap`). An fppf quotient by translation
-thus remains the fppf sheaf quotient after arbitrary base change
-(`isColimitFppfYonedaSubschemeTranslationBaseChange`).
+base change of `π` (`isKernelPair_subschemeTranslation_comap`).
 -/
 
 public section
@@ -79,15 +76,6 @@ theorem subschemeTranslation_comp_of_isPullback :
   congr 1
   apply pullback.hom_ext <;> simp
 
-include h₀ in
-/-- The translation leg itself is cartesian under arbitrary base change. -/
-theorem isPullback_subschemeTranslationMap_translation :
-    IsPullback (subschemeTranslationMap hg I) (E'.subschemeTranslation (I.comap g))
-      (E.subschemeTranslation I) g := by
-  refine .of_bot ?_ (subschemeTranslation_comp_of_isPullback hg h₀ I).symm hg
-  simpa only [subschemeTranslation_structureMap] using
-    (isPullback_subschemeTranslationMap_fst hg I).paste_vert hg
-
 section Quotient
 
 /-! ### Base change of a quotient by translation
@@ -113,35 +101,11 @@ theorem isKernelPair_subschemeTranslation_comap
       (E'.subschemeTranslation (I.comap g)) := by
   have hfst := (isPullback_subschemeTranslationMap_fst hg I).w
   have htranslation := subschemeTranslation_comp_of_isPullback hg h₀ I
-  have hcart : IsPullback g π' π k := .of_bot_of_comp_eq hg hQ w h₁ h₂
-  apply IsPullback.of_right (t := hcart)
-  · rw [← hfst, ← hcart.w]
-    exact (isPullback_subschemeTranslationMap_translation hg h₀ I).paste_horiz hπ
-  · apply hQ.hom_ext
-    · simp only [Category.assoc, h₁]
-      rw [← reassoc_of% hfst, hπ.w, reassoc_of% htranslation]
-    · simp only [Category.assoc, h₂, subschemeTranslation_structureMap]
-
-include hg h₀ hQ w h₁ h₂ in
-/-- A flat, surjective, locally finitely presented quotient by translation along a closed
-subscheme remains its fppf sheaf quotient over every new base. -/
-noncomputable def isColimitFppfYonedaSubschemeTranslationBaseChange
-    [Flat π] [Surjective π] [LocallyOfFinitePresentation π]
-    (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
-      (E.subschemeTranslation I)) :
-    IsColimit (Cofork.ofπ (Scheme.fppfTopology.yoneda.map π')
-      (by rw [← Functor.map_comp,
-          (isKernelPair_subschemeTranslation_comap hg h₀ I hQ w h₁ h₂ hπ).w, Functor.map_comp]) :
-      Cofork (Scheme.fppfTopology.yoneda.map
-          (pullback.fst E'.structureMap ((I.comap g).subschemeι ≫ E'.structureMap)))
-        (Scheme.fppfTopology.yoneda.map (E'.subschemeTranslation (I.comap g)))) :=
-  have hcart : IsPullback g π' π k := .of_bot_of_comp_eq hg hQ w h₁ h₂
-  have : Flat π' := MorphismProperty.of_isPullback hcart inferInstance
-  have : Surjective π' := MorphismProperty.of_isPullback hcart inferInstance
-  have : LocallyOfFinitePresentation π' := MorphismProperty.of_isPullback hcart inferInstance
-  IsKernelPair.isColimitYonedaCofork Scheme.fppfTopology
-    (isKernelPair_subschemeTranslation_comap hg h₀ I hQ w h₁ h₂ hπ)
-    (Precoverage.generate_mem_toGrothendieck (Scheme.Hom.singleton_mem_fppfPrecoverage _))
+  refine hπ.of_isPullback (.of_bot_of_comp_eq hg hQ w h₁ h₂)
+    (isPullback_subschemeTranslationMap_fst hg I) htranslation (hQ.hom_ext ?_ ?_)
+  · simp only [Category.assoc, h₁]
+    rw [← reassoc_of% hfst, hπ.w, reassoc_of% htranslation]
+  · simp only [Category.assoc, h₂, subschemeTranslation_structureMap]
 
 end Quotient
 

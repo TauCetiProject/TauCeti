@@ -21,7 +21,7 @@ multiplication by `N` (`subschemeTranslation_mulBy`). A cyclic subgroup of order
 A morphism over the base whose kernel pair, as schemes, is the translation relation has the
 translation along the inclusion of `C` as kernel pair in schemes over the base
 (`isKernelPair_translationAlong_of_isKernelPair_left`), and `C` is its fibre over the image of the
-origin (`isPullback_subschemeι_quotient_zero`).
+origin (`isPullback_subschemeι_of_isKernelPair`).
 -/
 
 public section
@@ -112,7 +112,7 @@ theorem isKernelPair_translationAlong_of_isKernelPair_left :
 include hp in
 /-- The fibre of a translation quotient over the image of the zero section is the given
 closed subscheme of the elliptic curve. -/
-theorem isPullback_subschemeι_quotient_zero :
+theorem isPullback_subschemeι_of_isKernelPair :
     IsPullback I.subschemeι (I.subschemeι ≫ E.structureMap) p.left (E.zero ≫ p.left) := by
   simpa only [Over.forget_map, Over.homMk_left, Over.toUnit_left, Over.mk_hom, Over.comp_left,
     one_left] using (isPullback_one_of_isKernelPair_translationAlong _ p

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
-import Mathlib.AlgebraicGeometry.AlgClosed.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
 # Global generators of cyclic subgroups over algebraically closed fields
@@ -41,11 +41,9 @@ theorem IsCyclicSubgroup.exists_generator_of_isAlgClosed (h : E.IsCyclicSubgroup
   let i := 𝒰.idx default
   obtain ⟨y, _⟩ := 𝒰.covers default
   obtain ⟨_, hl⟩ : Flat (𝒰.f i) ∧ LocallyOfFinitePresentation (𝒰.f i) := 𝒰.map_prop i
-  have : JacobsonSpace (𝒰.X i) := LocallyOfFiniteType.jacobsonSpace (𝒰.f i)
-  have huniv : (Set.univ : Set (𝒰.X i)).Nonempty := ⟨y, Set.mem_univ _⟩
-  obtain ⟨z, _, hz⟩ := nonempty_inter_closedPoints huniv isOpen_univ.isLocallyClosed
-  let t := pointOfClosedPoint (𝒰.f i) z hz
-  have ht : t ≫ 𝒰.f i = 𝟙 _ := pointOfClosedPoint_comp _ _ _
+  -- the member of the cover over the closed point has a section
+  obtain ⟨t, ht, -⟩ :=
+    isClosed_univ.isLocallyClosed.exists_rationalPoint_mem (𝒰.f i) ⟨y, Set.mem_univ y⟩
   obtain ⟨E', g, hg, h₀, P, hP, hI⟩ := h𝒰 i
   have hid : IsPullback (𝟙 E.carrier) E.structureMap E.structureMap (𝟙 _) := .of_id_fst
   have hk := isPullback_baseChangeLift hg hid ht

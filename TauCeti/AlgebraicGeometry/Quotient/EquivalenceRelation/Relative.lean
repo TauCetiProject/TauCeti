@@ -158,7 +158,7 @@ open CategoryTheory.CommMon
 /-- A finite locally free equivalence relation on a scheme affine over a common base has
 a scheme quotient affine over that base. The quotient map is a finite locally free cover
 whose kernel pair is the given relation. -/
-theorem exists_quotient_of_affine_over {R X B : Scheme.{u}} (s t : R ⟶ X) (b : X ⟶ B)
+theorem exists_quotient_of_isAffineHom {R X B : Scheme.{u}} (s t : R ⟶ X) (b : X ⟶ B)
     (w : t ≫ b = s ≫ b) [IsAffineHom b] [IsEquivalenceRelation s t] [IsFinite s] [Flat s]
     [LocallyOfFinitePresentation s] :
     ∃ (Q : Scheme.{u}) (q : X ⟶ Q) (d : Q ⟶ B), q ≫ d = b ∧ IsAffineHom d ∧

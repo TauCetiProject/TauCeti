@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Translation.BaseChange
+import TauCeti.CategoryTheory.Sites.KernelPair
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GlobalSections
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
@@ -181,7 +183,7 @@ noncomputable def isColimitFppfQuotientCofork :
 /-- The closed subscheme is the fibre of the projection over the origin of the quotient. -/
 theorem isPullback_subschemeι_π :
     IsPullback I.subschemeι (I.subschemeι ≫ E.structureMap) Q.π Q.zero :=
-  isPullback_subschemeι_quotient_zero (Q := Over.mk Q.structureMap)
+  isPullback_subschemeι_of_isKernelPair (Q := Over.mk Q.structureMap)
     (Over.homMk Q.π Q.π_structureMap) Q.isKernelPair
 
 include Q in
@@ -304,7 +306,7 @@ instance isFinite_factorMulBy [NeZero N] : IsFinite (Q.factorMulBy hN) := by
   exact .of_surjective_of_isIntegralHom_comp Q.π (Q.factorMulBy hN)
 
 /-- If the closed subscheme is killed by `1`, the projection is an isomorphism. -/
-theorem isIso_π_of_one
+theorem isIso_π_of_subschemeι_comp_mulBy_one
     (h : I.subschemeι ≫ (E.mulBy (1 : ℕ)).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
     IsIso Q.π := by
   -- the projection is a flat surjection, hence an epimorphism, and `factorMulBy` is a left inverse

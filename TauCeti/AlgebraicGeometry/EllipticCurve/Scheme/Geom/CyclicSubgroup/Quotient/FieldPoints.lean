@@ -12,10 +12,14 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Naive
 /-!
 # The kernel of a cyclic quotient on rational points
 
-Let `Q` be the quotient of an elliptic curve over an algebraically closed field by a cyclic
-subgroup of order `N`. When `N` is invertible in the field, the rational points that the quotient
-projection sends to the origin are exactly the powers of one rational point whose order in the group
-of rational points is `N` (`EllipticCurveGeom.SubgroupQuotient.exists_generator_kernel`).
+Let `P` be a rational point of an elliptic curve over a field, and let `Q` be a quotient by
+translations along the divisor `[P] + ⋯ + [NP]`. The rational points that the projection sends to
+the origin are exactly `P, 2P, …, NP`
+(`EllipticCurveGeom.SubgroupQuotient.comp_π_eq_zero_iff_exists_eq_pow`).
+
+If the field is algebraically closed and `N` is invertible in it, then for the quotient by any
+cyclic subgroup of order `N` these are the powers of one rational point whose order in the group of
+rational points is `N` (`EllipticCurveGeom.SubgroupQuotient.exists_generator_kernel`).
 -/
 
 public section
@@ -26,22 +30,18 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
 
-variable {K : Type u} [Field K] [IsAlgClosed K] {E : EllipticCurveGeom (Spec (.of K))}
-  {I : E.carrier.IdealSheafData} {N : ℕ}
+variable {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.of K))}
 
-/-- At an algebraically closed field where the order is invertible the kernel of the quotient on
-points consists of the powers of one point of group-theoretic order exactly `N`. -/
-theorem SubgroupQuotient.exists_generator_kernel (Q : E.SubgroupQuotient I)
-    (h : E.IsCyclicSubgroup I N) (hN : (N : K) ≠ 0) :
-    ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
-      orderOf P = N ∧ ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
-        x.left ≫ Q.π = Q.zero ↔ ∃ a < N, x = P ^ (a + 1) := by
-  obtain ⟨P, hP, hI⟩ := h.exists_generator_of_isAlgClosed
-  subst I
-  refine ⟨P, hP.orderOf_eq hN, fun x ↦ ?_⟩
-  have H : IsPullback (E.multiplesDivisor P N).subschemeι
-      ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) Q.π Q.zero :=
-    Q.isPullback_subschemeι_π
+namespace SubgroupQuotient
+
+/-- Over a field, let `Q` be a quotient by translations along the divisor `[P] + ⋯ + [NP]`. The
+projection to `Q` sends a rational point to the origin if and only if the point is one of
+`P, 2P, …, NP`. -/
+theorem comp_π_eq_zero_iff_exists_eq_pow {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap}
+    {N : ℕ} (Q : E.SubgroupQuotient (E.multiplesDivisor P N))
+    (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap) :
+    x.left ≫ Q.π = Q.zero ↔ ∃ a < N, x = P ^ (a + 1) := by
+  have H := Q.isPullback_subschemeι_π
   constructor
   · intro hx
     let y := H.lift x.left (𝟙 _) (by simpa using hx)
@@ -55,5 +55,17 @@ theorem SubgroupQuotient.exists_generator_kernel (Q : E.SubgroupQuotient I)
       simp [y]
     rw [← hf, Category.assoc, H.w, ← Category.assoc, ← Category.assoc, hf]
     simp
+
+/-- At an algebraically closed field where the order is invertible the kernel of the quotient on
+points consists of the powers of one point of group-theoretic order exactly `N`. -/
+theorem exists_generator_kernel [IsAlgClosed K] {I : E.carrier.IdealSheafData} {N : ℕ}
+    (Q : E.SubgroupQuotient I) (h : E.IsCyclicSubgroup I N) (hN : (N : K) ≠ 0) :
+    ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
+      orderOf P = N ∧ ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
+        x.left ≫ Q.π = Q.zero ↔ ∃ a < N, x = P ^ (a + 1) := by
+  obtain ⟨P, hP, rfl⟩ := h.exists_generator_of_isAlgClosed
+  exact ⟨P, hP.orderOf_eq hN, Q.comp_π_eq_zero_iff_exists_eq_pow⟩
+
+end SubgroupQuotient
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

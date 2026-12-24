@@ -89,7 +89,7 @@ theorem exists_quotient_of_comp_eq_one :
   have : LocallyOfFinitePresentation (fst G H).left := MorphismProperty.of_isPullback hs ‹_›
   have : IsEquivalenceRelation (fst G H).left (translationAlong i).left :=
     Over.isEquivalenceRelation_left (h := isEquivalenceRelation_translationAlong i)
-  obtain ⟨Q, q, d, hd, hda, hk, hqf, hqfl, hqs, hql⟩ := Scheme.Hom.exists_quotient_of_affine_over
+  obtain ⟨Q, q, d, hd, hda, hk, hqf, hqfl, hqs, hql⟩ := Scheme.Hom.exists_quotient_of_isAffineHom
     (fst G H).left (translationAlong i).left φ.left (by
       rw [← Over.comp_left, translationAlong_comp_of_comp_eq_one i φ hφ, Over.comp_left])
   let p : G ⟶ Over.mk (d ≫ G'.hom) :=
