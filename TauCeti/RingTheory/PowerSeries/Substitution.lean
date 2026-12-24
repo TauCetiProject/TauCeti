@@ -360,12 +360,12 @@ section Algebra
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
 omit [Algebra R S] in
-/-- Substitution by a series vanishing at zero commutes with any coefficient map. -/
-theorem map_subst_of_constantCoeff_zero (φ : R →+* S) {a : R⟦X⟧}
-    (ha : constantCoeff a = 0) (f : R⟦X⟧) :
+/-- Substitution by an admissible series commutes with any coefficient map. -/
+theorem map_subst' (φ : R →+* S) {a : R⟦X⟧}
+    (ha : HasSubst a) (f : R⟦X⟧) :
     map φ (f.subst a) = (map φ f).subst (map φ a) := by
   -- PowerSeries.map is MvPowerSeries.map with the variable type specialized to Unit.
-  exact map_subst (.of_constantCoeff_zero' ha) (h := φ) f
+  exact map_subst ha (h := φ) f
 
 /-- A variant of `constantCoeff_subst_of_constantCoeff_zero` using `PowerSeries.constantCoeff`
 instead of `MvPowerSeries.constantCoeff`. -/
@@ -597,7 +597,7 @@ theorem map_jetSubstAlgHom (φ : R →+* S) (a : R⟦X⟧) (ha : constantCoeff a
       (AdjoinRoot.map φ _ _ (by simp) x) := by
   obtain ⟨f, rfl⟩ := jet_surjective x
   rw [jetSubstAlgHom_jet, map_jet, map_jet, jetSubstAlgHom_jet]
-  rw [map_subst_of_constantCoeff_zero φ ha]
+  rw [map_subst' φ (.of_constantCoeff_zero' ha)]
 
 /-- Extending scalars on jets intertwines substitution by the original and mapped series. -/
 theorem jetSubstAlgHom_tensorXPowAlgEquiv (a : R⟦X⟧) (ha : constantCoeff a = 0)
@@ -613,7 +613,7 @@ theorem jetSubstAlgHom_tensorXPowAlgEquiv (a : R⟦X⟧) (ha : constantCoeff a =
       .of_constantCoeff_zero' (by rw [constantCoeff_map, ha, map_zero])
     simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, jetSubstAlgHom_jet,
       tensorXPowAlgEquiv_jet_tmul, subst_mul hm, subst_C]
-    rw [map_subst_of_constantCoeff_zero (algebraMap R S) ha, PowerSeries.C_apply]
+    rw [map_subst' (algebraMap R S) (.of_constantCoeff_zero' ha), PowerSeries.C_apply]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
 
 end JetBaseChange
