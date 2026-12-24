@@ -159,13 +159,13 @@ unless it is the constant loop `q = p`. -/
 theorem tangentCircle_eq_self_iff (h : ⟪p, u⟫ = ⟪q, u⟫) (θ : ℝ) :
     tangentCircle p u q θ = p ↔ q = p ∨ cos θ = 1 := by
   refine ⟨fun h' ↦ ?_, ?_⟩
-  · -- The inner product with `q - p` kills the component along `u`.
-    have hc := congrArg (⟪·, q - p⟫) h'
-    rw [tangentCircle_eq_add, ← sub_eq_zero, ← inner_sub_left, add_assoc, add_sub_cancel_left,
-      inner_add_left, real_inner_smul_left, real_inner_smul_left, inner_sub_right u,
-      real_inner_comm q u, real_inner_comm p u, h, sub_self, mul_zero, add_zero, mul_eq_zero,
-      inner_self_eq_zero, sub_eq_zero] at hc
-    exact hc.symm.imp_right fun hc ↦ by linarith
+  · have hu : ⟪u, q - p⟫ = 0 := by rw [real_inner_comm, inner_sub_left, h, sub_self]
+    rw [tangentCircle_eq_add, add_assoc, add_eq_left] at h'
+    -- The inner product with `q - p` kills the component along `u`.
+    have hc : cos θ = 1 ∨ q = p := by
+      simpa [inner_add_left, real_inner_smul_left, hu, sub_eq_zero, eq_comm (a := (1 : ℝ))]
+        using congrArg (⟪·, q - p⟫) h'
+    exact hc.symm
   · rintro (rfl | h)
     · exact tangentCircle_self _ _ θ
     · simp [tangentCircle, h, sin_eq_zero_iff_cos_eq.2 (Or.inl h)]
@@ -191,11 +191,14 @@ theorem eq_of_tangentCircle_eq (hu : u ≠ 0) (hq : ⟪p, u⟫ = ⟪q, u⟫) {q'
     norm_smul_of_nonneg (by linarith [cos_le_one θ'])] at hn
   have hn0 : (1 - cos θ) / 2 * ‖q - p‖ ≠ 0 :=
     mul_ne_zero (fun h0 ↦ hc (by linarith)) (norm_ne_zero_iff.2 (sub_ne_zero.2 hqp))
-  -- The two components determine the radius, and then the angle and the point.
-  have hr : ‖q - p‖ = ‖q' - p‖ := mul_left_cancel₀ hn0 (by
-    linear_combination (‖q - p‖ * sin θ + ‖q' - p‖ * sin θ') / 4 * hs + ((1 - cos θ) / 2 * ‖q - p‖ +
-      (1 - cos θ') / 2 * ‖q' - p‖ - ‖q' - p‖) * hn -
-      ‖q - p‖ ^ 2 / 4 * sin_sq_add_cos_sq θ + ‖q' - p‖ ^ 2 / 4 * sin_sq_add_cos_sq θ')
+  -- On a circle of diameter `r` through the origin, the squared distance to the origin is `r` times
+  -- the component along the diameter. So the two components determine `r`, and then the angle and
+  -- the point.
+  have key (r t : ℝ) :
+      ((1 - cos t) / 2 * r) ^ 2 + (r * sin t / 2) ^ 2 = (1 - cos t) / 2 * r * r := by
+    linear_combination r ^ 2 / 4 * sin_sq_add_cos_sq t
+  have hr : ‖q - p‖ = ‖q' - p‖ :=
+    mul_left_cancel₀ hn0 (by rw [← key, hs, hn, key])
   have hr0 : ‖q' - p‖ ≠ 0 := hr ▸ right_ne_zero_of_mul hn0
   rw [hr] at hs hn
   have hcc := mul_right_cancel₀ hr0 hn
