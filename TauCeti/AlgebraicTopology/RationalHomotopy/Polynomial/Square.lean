@@ -5,15 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Algebra.FiberProduct
 public import TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Homotopy
+
+import TauCeti.AlgebraicTopology.RationalHomotopy.PathObject
 
 /-!
 # Edge restrictions and the diagonal of the polynomial square
 
 The diagonal pullback sends both coordinate functions to the interval coordinate, and both
 coordinate differentials to its differential. The two coordinate evaluations agree at their
-common corner, and any pair of forms with this compatibility extends to a square form. These
-are prerequisites for the square construction used for transitivity of polynomial homotopy.
+common corner, and any pair of forms with this compatibility extends to a square form. So the
+restriction to two adjacent edges, with values in the pairs of forms agreeing at the corner, is
+surjective; in characteristic zero it is moreover a quasi-isomorphism. For the edges `t = 0` and
+`s = 1` this is the morphism `Λ(s, ds) ⊗ Λ(t, dt) → Λ(s, ds) ×_K Λ(t, dt)` underlying transitivity
+of polynomial homotopy: two homotopies which can be composed are forms on these two edges.
+
+## Main definitions
+
+* `TauCeti.PolynomialInterval.diagonal`: the diagonal pullback.
+* `TauCeti.PolynomialInterval.firstEval`: evaluation of the first coordinate.
+* `TauCeti.PolynomialInterval.edgeRestriction`: the restriction to two adjacent edges.
+
+## Main results
+
+* `TauCeti.PolynomialInterval.edgeRestriction_surjective` and
+  `TauCeti.PolynomialInterval.edgeRestriction_cohomologyMap_bijective`: the restriction to two
+  adjacent edges is a surjective quasi-isomorphism.
 
 ## References
 
@@ -131,5 +149,38 @@ theorem exists_tensorEval_eq_and_firstEval_eq (a b : K) (p q : PolynomialInterva
     (hpq : eval a p = eval b q) :
     ∃ z, tensorEval (isDGAlgebra K) b z = p ∧ firstEval a z = q := by
   exact ⟨edgeExtend b p q, tensorEval_edgeExtend b p q, firstEval_edgeExtend a b p q hpq⟩
+
+/-- Restriction of forms on the polynomial square to the edge on which the second coordinate is
+`b` and the edge on which the first coordinate is `a`, with values in the pairs of forms on the
+interval which agree at the common corner `(a, b)`. -/
+noncomputable def edgeRestriction (a b : K) :
+    DGAlgHom (isDGAlgebra_gradedTensorGrading (isDGAlgebra K) (isDGAlgebra K))
+      (DGAlgHom.isDGAlgebra_fiberProduct (eval a) (eval b)) :=
+  DGAlgHom.fiberProductLift (tensorEval (isDGAlgebra K) b) (firstEval a)
+    (eval_comp_tensorEval_eq_eval_comp_firstEval a b)
+
+/-- The restriction to two adjacent edges is the pair of the two coordinate evaluations. -/
+@[simp]
+theorem coe_edgeRestriction_apply (a b : K)
+    (z : (trivSqZeroExtGrading K K[X] K[X]) ᵍ⊗[K] (trivSqZeroExtGrading K K[X] K[X])) :
+    (edgeRestriction a b z : PolynomialInterval K × PolynomialInterval K) =
+      (tensorEval (isDGAlgebra K) b z, firstEval a z) := by
+  simp [edgeRestriction]
+
+/-- The restriction of forms on the polynomial square to two adjacent edges is surjective, in
+arbitrary characteristic. -/
+theorem edgeRestriction_surjective (a b : K) : Function.Surjective (edgeRestriction a b) := by
+  rintro ⟨⟨p, q⟩, hpq⟩
+  obtain ⟨z, hz₁, hz₂⟩ :=
+    exists_tensorEval_eq_and_firstEval_eq a b p q (DGAlgHom.mem_fiberProduct.1 hpq)
+  exact ⟨z, Subtype.ext (by rw [coe_edgeRestriction_apply, hz₁, hz₂])⟩
+
+/-- In characteristic zero the restriction of forms on the polynomial square to two adjacent edges
+is a quasi-isomorphism. -/
+theorem edgeRestriction_cohomologyMap_bijective [CharZero K] (a b : K) :
+    Function.Bijective (edgeRestriction a b).cohomologyMap :=
+  DGAlgHom.fiberProductLift_cohomologyMap_bijective
+    (fun c ↦ ⟨algebraMap K _ c, AlgHomClass.commutes (eval b) c⟩) (eval_cohomologyMap_bijective b)
+    (tensorEval_cohomologyMap_bijective (isDGAlgebra K) b) _ _
 
 end TauCeti.PolynomialInterval

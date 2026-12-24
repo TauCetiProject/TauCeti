@@ -12,8 +12,9 @@ import TauCeti.Algebra.Ring.NegOnePow
 # Supercommutativity of the graded tensor product
 
 The Koszul tensor product of two internally graded supercommutative algebras is supercommutative
-in total degree. The result uses Mathlib’s `GradedTensorProduct` multiplication with Tau Ceti’s
-`gradedTensorGrading`.
+in total degree. If only the right factor is supercommutative, its image still supercommutes with
+every homogeneous tensor. The results use Mathlib’s `GradedTensorProduct` multiplication with
+Tau Ceti’s `gradedTensorGrading`.
 -/
 
 public section
@@ -76,5 +77,29 @@ theorem mul_eq_negOnePow_smul_mul_of_mem_gradedTensorGrading
   rw [GradedTensorProduct.mul_def, GradedTensorProduct.mul_def]
   simpa only [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
     LinearMap.flip_apply, μ, sub_eq_zero] using hfirst hu
+
+omit hA in
+/-- If the right factor `B` is supercommutative, every homogeneous element of the Koszul tensor
+product `A ⊗ B` supercommutes with the elements `1 ⊗ b`. No condition on `A` is needed. -/
+theorem mul_one_tmul_eq_negOnePow_smul_of_mem_gradedTensorGrading
+    {m n : ℤ} {u : 𝒜 ᵍ⊗[K] ℬ} {b : B}
+    (hu : u ∈ gradedTensorGrading 𝒜 ℬ m) (hb : b ∈ ℬ n) :
+    u * (1 : A) ᵍ⊗ₜ[K] b = (m * n).negOnePow • ((1 : A) ᵍ⊗ₜ[K] b * u) := by
+  let μ := GradedTensorProduct.mulHom 𝒜 ℬ
+  have key : gradedTensorGrading 𝒜 ℬ m ≤ LinearMap.ker
+      (μ.flip ((1 : A) ᵍ⊗ₜ[K] b) - (m * n).negOnePow • μ ((1 : A) ᵍ⊗ₜ[K] b)) := by
+    refine gradedTensorGrading_le_of_add_eq 𝒜 ℬ (fun p q hpq a ha b' hb' => ?_)
+    have hsign : (q * n).negOnePow = (m * n).negOnePow * (n * p).negOnePow := by
+      rw [← hpq, add_mul, Int.negOnePow_add, mul_comm n p, mul_right_comm, Int.units_mul_self,
+        one_mul]
+    simp only [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
+      LinearMap.flip_apply, μ, ← GradedTensorProduct.mul_def, sub_eq_zero]
+    rw [GradedTensorProduct.tmul_coe_mul_one_tmul 𝒜 ℬ a ⟨b', hb'⟩ b,
+      GradedTensorProduct.tmul_coe_mul_coe_tmul 𝒜 ℬ 1 ⟨b, hb⟩ ⟨a, ha⟩ b', one_mul, hB hb' hb,
+      ← Int.negOnePow_def, smul_smul, ← hsign]
+    simp only [negOnePow_smul_eq_negOnePowCast_smul (R := K), gradedTensor_tmul_smul]
+  rw [GradedTensorProduct.mul_def, GradedTensorProduct.mul_def]
+  simpa only [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
+    LinearMap.flip_apply, μ, sub_eq_zero] using key hu
 
 end TauCeti
