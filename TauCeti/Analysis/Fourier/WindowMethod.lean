@@ -192,9 +192,14 @@ theorem norm_mul_exp_sub_div_fourierCoeffOn_mul_le {w : ℝ → ℂ}
       (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * N)‖) / ‖c k‖ := by
     rw [← tsum_div_const]
     exact tsum_congr fun r ↦ by split_ifs <;> simp
-  rw [← div_mul_cancel₀ a hk, mul_assoc, div_mul_cancel₀ a hk, ← mul_sub, norm_mul, norm_div,
-    norm_sub_rev, hite, div_mul_eq_mul_div, mul_div_assoc']
-  gcongr
+  have hfac (e A : ℂ) : a * e - a / c k * A = a / c k * (c k * e - A) := by
+    rw [mul_sub, ← mul_assoc, div_mul_cancel₀ a hk]
+  calc
+    _ = ‖a‖ / ‖c k‖ * ‖(N : ℂ)⁻¹ * ∑ l ∈ range N, cexp (2 * π * I * k * l / N) *
+          w (x - 2 * π * l / N) - c k * cexp (k * x * I)‖ := by
+      rw [hfac, norm_mul, norm_div, norm_sub_rev]
+    _ ≤ ‖a‖ / ‖c k‖ * ∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * N)‖ := by gcongr
+    _ = _ := by rw [hite, div_mul_eq_mul_div, mul_div_assoc]
 
 /-- **The aliasing error of the window method.** Let the window `w` be `2π`-periodic and
 continuous on `[0, 2π]`, with absolutely summable Fourier coefficients `cₘ(w)` on `[0, 2π]` that
