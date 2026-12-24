@@ -12,8 +12,8 @@ import TauCeti.RingTheory.Filtration.Demazure.ExactType
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.RingTheory.WittVector.Ideal.ConstantCoeff
 import TauCeti.RingTheory.WittVector.MapEquiv
-import TauCeti.RingTheory.WittVector.PadicConstants
 import TauCeti.RingTheory.WittVector.Tensor.Product
 import TauCeti.RingTheory.WittVector.Units
 
