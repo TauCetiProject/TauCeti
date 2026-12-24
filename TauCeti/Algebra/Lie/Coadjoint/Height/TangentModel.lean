@@ -59,6 +59,8 @@ orbit whose differential is the quotient coordinate.
 * `TauCeti.IsRootPlaneDecomposition.lieAnnihilator_eq`,
   `TauCeti.IsRootPlaneDecomposition.finrank_quotient_lieAnnihilator`: the stabilizer and the
   dimension of the orbit.
+* `TauCeti.IsRootPlaneDecomposition.lieAnnihilator_le_lieAnnihilator`: the stabilizer of `B p`
+  lies in that of `B q` when every root vanishing at `p` vanishes at `q`.
 * `TauCeti.IsRootPlaneDecomposition.mem_of_lie_eq_zero`: the centralizer of an element of `t` at
   which no root of a nonzero plane vanishes is `t`.
 * `TauCeti.IsRootPlaneDecomposition.finrank_radical_liftHeightHessian`,
@@ -239,6 +241,21 @@ theorem lieAnnihilator_eq [DecidableEq R] (hD : IsRootPlaneDecomposition B t α 
     _ = t ⊔ ⨆ i ∈ s, E i := by
         rw [sup_inf_assoc_of_le _ hle, (hD.disjoint_biSup_lieAnnihilator hB hsep p).eq_bot,
           sup_bot_eq]
+
+omit [Fintype ι] in
+/-- **Comparing stabilizers of torus covectors.** For a separating invariant form and `p, q ∈ t`
+such that every root vanishing at `p` vanishes at `q`, the stabilizer of `B p` lies in that of
+`B q`: both are `t` together with the planes of their vanishing roots
+(`TauCeti.IsRootPlaneDecomposition.lieAnnihilator_eq`). -/
+theorem lieAnnihilator_le_lieAnnihilator [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) {p q : t}
+    (hpq : ∀ i, α i p = 0 → α i q = 0) :
+    lieAnnihilator R L (B p) ≤ lieAnnihilator R L (B q) := by
+  classical
+  have := Fintype.ofFinite ι
+  intro x hx
+  rw [← LieSubalgebra.mem_toSubmodule, hD.lieAnnihilator_eq hB hsep] at hx ⊢
+  exact sup_le_sup_left (biSup_mono fun i hi ↦ by simpa using hpq i (by simpa using hi)) t hx
 
 /-- The planes `E_i` with `α_i(p) ≠ 0` are a complement of the stabilizer of `ν = B p`, for a
 separating invariant form and `p ∈ t`. -/

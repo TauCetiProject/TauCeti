@@ -57,7 +57,8 @@ symplectic cross-section along `𝔪_p`, a Hamiltonian space of the coadjoint st
   of `p`, then `G_p` fixes `B q` (`stabilizer_coadjointRepresentation_apply_le_iff`), so
   `μ y = B q = B (μ₊ y)`.
 * So `z` has a `T`-invariant open neighbourhood `N` in `M` whose cross-section
-  `Y = {y ∈ N | μ y ∈ 𝔪_p°}` has `μ y = B (μ₊ y)` throughout. On the Hamiltonian torus space `Y`
+  `Y = {y ∈ N | μ y ∈ 𝔪_p°}` has `μ y = B (μ₊ y)` throughout
+  (`exists_opens_forall_apply_eq_chamberMap`). On the Hamiltonian torus space `Y`
   the torus convexity theorem (`TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart`) gives
   convexity charts of `μ₊`, read through the isomorphism `p ↦ (B p) ∘ dι` from `t` onto the dual of
   the Lie algebra of `T`.
@@ -76,6 +77,9 @@ points is a consequence of the global theorem.
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
+* `exists_opens_forall_apply_eq_chamberMap`: near a point `z` with `μ z = B p` over which the
+  chamber map stays on the face of `p`, the cross-section along the image of `ad p` has
+  `μ y = B (μ₊ y)`.
 * `exists_isConvexChart_coe_chamberMap_of_eventually_apply_eq_zero`: local convexity of the
   chamber map at a point near which it stays on the face of its value.
 * `convex_image_connectedComponentIn_chamberMap_of_apply_eq_zero`: a proper chamber map whose
@@ -169,7 +173,7 @@ include hD hT hB hsep hF ht hX in
 the closed chamber and `μ z = B p`, and suppose that near `z` every root vanishing at `p` vanishes
 at `μ₊ y`. Then `z` has a `T`-invariant open neighbourhood `N` in the Kirillov locus along the image
 `𝔪_p` of `ad p` such that `μ y = B (μ₊ y)` at every point `y ∈ N` with `μ y ∈ 𝔪_p°`. -/
-private theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMomentMap μ)
+theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsNondegenerate) {p : t} (hp : p ∈ closedChamber α X) {z : M} (hz : μ z = B p)
     (hface : ∀ᶠ y in 𝓝 z, ∀ i, α i p = 0 →
       α i ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) = 0) :
