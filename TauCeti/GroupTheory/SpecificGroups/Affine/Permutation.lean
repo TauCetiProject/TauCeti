@@ -12,9 +12,11 @@ import TauCeti.GroupTheory.Perm.Centralizer.Basic
 import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
-# Centralizers and normalizers of affine permutations
+# Affine permutations: membership, centralizers and normalizers
 
 The faithful action of `AffineGroup F` realizes it as a subgroup of `Equiv.Perm F`.
+A permutation of the form `x ↦ b + a * x` lies in this subgroup, `a` being automatically a unit.
+
 Over a prime field this subgroup is self-normalizing: conjugating translation by one
 gives another translation, which determines the conjugating permutation on the whole field.
 Over any ring without zero divisors and with a nonidentity unit, the centralizer of the
@@ -28,7 +30,7 @@ applied to `center_eq_bot`.
 ## References
 
 * B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
-  Invent. Math. 221 (2020), §8.2, footnote 5, and §8.2.1.
+  Invent. Math. 221 (2020), §2.6, §8.2, footnote 5, and §8.2.1.
 -/
 
 public section
@@ -48,6 +50,17 @@ theorem mem_range_toPermHom_iff {s : Equiv.Perm F} :
     exact ⟨g.left.toAdd, g.right, fun x ↦ by simp [smul_def]⟩
   · rintro ⟨b, a, h⟩
     exact ⟨⟨Multiplicative.ofAdd b, a⟩, Equiv.ext fun x ↦ by simp [smul_def, h]⟩
+
+/-- A permutation of the form `x ↦ b + a * x` is affine. No condition on `a` is needed:
+bijectivity of such a map forces `a` to be a unit. -/
+theorem mem_range_toPermHom_of_forall_apply_eq {s : Equiv.Perm F} {a b : F}
+    (hs : ∀ x, s x = b + a * x) : s ∈ (MulAction.toPermHom (AffineGroup F) F).range := by
+  -- Multiplication by `a` is `s` followed by a translation, hence bijective.
+  have hcomp : Equiv.addLeft b ∘ (a * ·) = s := funext fun x ↦ (hs x).symm
+  have hbij : Function.Bijective (a * ·) :=
+    ((Equiv.addLeft b).comp_bijective _).mp (hcomp ▸ s.bijective)
+  exact mem_range_toPermHom_iff.mpr
+    ⟨b, (IsUnit.isUnit_iff_mulLeft_bijective.mpr hbij).unit, hs⟩
 
 end Ring
 
@@ -130,12 +143,7 @@ private theorem affine_of_conj_translation (s : Equiv.Perm (ZMod p))
     | succ n ih => rw [Nat.cast_add, Nat.cast_one, hstep, ih]; ring
   have hformula (x : ZMod p) : s x = s 0 + g.left.toAdd * x := by
     simpa [mul_comm] using hnat x.val
-  have hne : g.left.toAdd ≠ 0 := by
-    intro hzero
-    have h10 : s 1 = s 0 := by rw [hformula, hzero, zero_mul, add_zero]
-    exact one_ne_zero (s.injective h10)
-  exact mem_range_toPermHom_iff.mpr
-    ⟨s 0, Units.mk0 _ hne, fun x ↦ hformula x⟩
+  exact mem_range_toPermHom_of_forall_apply_eq hformula
 
 /-- The affine permutation group of a prime field is self-normalizing, including at `p = 2`. -/
 @[simp]
