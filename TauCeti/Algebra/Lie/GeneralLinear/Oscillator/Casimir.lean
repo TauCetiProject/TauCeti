@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
+public import TauCeti.Algebra.Lie.Matrix.NegTranspose
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -40,6 +42,12 @@ and `|λ|² - |ρ|²` is the eigenvalue of `TauCeti.glCasimir` on a highest weig
   on the Fock module, and their difference.
 * `TauCeti.casimir_eigenvalue_fockCol_eq`: on a common eigenvector the eigenvalues differ by
   `n n' (n - n') / 4`.
+* `TauCeti.glRelationCasimir_top_glTraceTwistHom`,
+  `TauCeti.glRelationCasimir_top_comp_negTransposeLieEquiv`: the full Casimir operator of a trace
+  twist `X ↦ ρ X + s tr X` is that of `ρ` plus `2 s ∑ ρ (E a a) + n s²`, and the contragredient
+  `X ↦ ρ (-Xᵀ)` has the Casimir operator of `ρ`.
+* `TauCeti.sum_fockColHom_single_self`: the trace operators `∑ E a a` of the row and column
+  actions on the Fock module agree.
 
 ## References
 
@@ -50,6 +58,11 @@ and `|λ|² - |ρ|²` is the eigenvalue of `TauCeti.glCasimir` on a highest weig
   `src/Lib/DiscreteSeries/Theta/CasimirComparison.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The
   parameter identity `TauCeti.sum_sq_sub_eq_of_equiv_sum` is credited in its own file.
+* The trace twist and contragredient identities are adapted from
+  `New.GlModule.centeredCasimir_apply` and `New.FockDualPair.centeredCasimir_swap_oscRows_eq_add`
+  in `src/Lib/DiscreteSeries/Theta/CasimirComparison.lean` of the community Riemann Hypothesis
+  repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
+  Apache 2.0), stated there for the centred Casimir element on a weight vector.
 -/
 
 public section
@@ -108,6 +121,39 @@ theorem sum_mul_eq_normal_order (x d : R → C → A) (t : K)
   module
 
 end NormalOrder
+
+/-! ### Trace twists and the contragredient -/
+
+section TraceTwist
+
+variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
+  {M : Type*} [AddCommGroup M] [Module R M]
+
+/-- **The Casimir operator of a trace twist.** Twisting `ρ` by `s tr` adds
+`2 s ∑ ρ (E a a) + n s²` to the full relation Casimir operator, where `n` is the size of the
+matrices. -/
+theorem glRelationCasimir_top_glTraceTwistHom (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (s : R) :
+    glRelationCasimir (glTraceTwistHom ρ s) (fun _ _ ↦ True) =
+      glRelationCasimir ρ (fun _ _ ↦ True) + (2 * s) • ∑ a, ρ (single a a 1) +
+        (card n * s ^ 2) • 1 := by
+  have h (a b : n) : ((s * (single a b (1 : R)).trace) • 1 : Module.End R M) =
+      if a = b then s • 1 else 0 := by
+    split_ifs with hab
+    · simp [hab, trace_single_eq_same]
+    · simp [trace_single_eq_of_ne _ _ _ hab]
+  simp only [glRelationCasimir_def, filter_true, glTraceTwistHom_apply, h]
+  exact sum_add_scalar_mul_add_scalar (fun a b ↦ ρ (single a b 1)) s
+
+/-- **The Casimir operator of the contragredient** `X ↦ ρ (-Xᵀ)` is that of `ρ`. -/
+theorem glRelationCasimir_top_comp_negTransposeLieEquiv
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) :
+    glRelationCasimir (ρ.comp (negTransposeLieEquiv n R R).toLieHom) (fun _ _ ↦ True) =
+      glRelationCasimir ρ (fun _ _ ↦ True) := by
+  simp only [glRelationCasimir_def, filter_true, LieHom.coe_comp, Function.comp_apply,
+    LieEquiv.coe_toLieHom, negTransposeLieEquiv_apply, transpose_single, map_neg, neg_mul_neg]
+  exact sum_comm
+
+end TraceTwist
 
 /-! ### The two Casimir operators -/
 
@@ -179,6 +225,18 @@ theorem lift_fockColHom_glCasimir [NeZero (2 : K)] :
         (card I * card I' * (card I - card I') / 4 : K) • 1 := by
   rw [lift_fockColHom_glCasimir_eq, lift_fockRowHom_glCasimir]
   module
+
+/-- The trace operators `∑ E a a` of the row and the column actions on the Fock module agree:
+both are `∑ R a c L a c + n n' / 2`. -/
+theorem sum_fockColHom_single_self :
+    ∑ c, fockColHom K ε ε' (single c c 1) = ∑ a, fockRowHom K ε ε' (single a a 1) := by
+  simp only [fockColHom_single, fockRowHom_single, ite_true, sum_add_distrib, sum_const,
+    card_univ]
+  rw [sum_comm]
+  congr 1
+  rw [← Nat.cast_smul_eq_nsmul K, ← Nat.cast_smul_eq_nsmul K, smul_smul, smul_smul]
+  congr 1
+  ring
 
 /-- On a nonzero vector of the Fock module on which the Casimir operators of `gl I` and `gl I'`
 act by scalars `κ` and `κ'`, these satisfy `κ' = κ + n n' (n - n') / 4`. -/
