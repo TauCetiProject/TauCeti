@@ -92,12 +92,23 @@ theorem IsNontrivialOnRationalQuotients.baseChangeMap_comp_of_faithfullyFlat
     IsNontrivialOnRationalQuotients (CommHopfAlgCat.baseChangeMap f ≫ h) := by
   constructor
   intro Q g hg hQ
-  have hcomp : CommHopfAlgCat.baseChangeMap (K := ℝ) (g ≫ f) =
-      CommHopfAlgCat.baseChangeMap g ≫ CommHopfAlgCat.baseChangeMap f :=
-    (CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)).map_comp g f
-  rw [← Category.assoc, ← hcomp]
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
+    ← Functor.map_comp_assoc]
   exact hh.comp_ne (g ≫ f)
     (RingHom.FaithfullyFlat.stableUnderComposition _ _ hg hf) hQ
+
+/-- The rational nontriviality condition is invariant under isomorphisms of the rational group. -/
+@[simp]
+theorem IsNontrivialOnRationalQuotients.baseChangeMap_iso_hom_comp_iff {B : CommHopfAlgCat ℚ}
+    (e : B ≅ A) {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀} :
+    IsNontrivialOnRationalQuotients (CommHopfAlgCat.baseChangeMap e.hom ≫ h) ↔
+      IsNontrivialOnRationalQuotients h := by
+  refine ⟨fun hh ↦ ?_, fun hh ↦ hh.baseChangeMap_comp_of_faithfullyFlat e.hom
+    (.of_bijective (ConcreteCategory.bijective_of_isIso e.hom))⟩
+  have h' := hh.baseChangeMap_comp_of_faithfullyFlat e.inv
+    (.of_bijective (ConcreteCategory.bijective_of_isIso e.inv))
+  rwa [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
+    Iso.inv_hom_id_map_assoc] at h'
 
 /-- SV3 holds for a map to a trivial rational group, which has no nontrivial quotients. -/
 theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
