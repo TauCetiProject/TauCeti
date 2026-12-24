@@ -58,7 +58,8 @@ calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
 * `PowerSeries.hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast`: the positive-weight
   factor with natural exponent `d` has natural coefficients over any commutative ring.
 * `PowerSeries.expand_invOneSubPow_zpow_neg_natCast`,
-  `PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow`: the factor
+  `PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow`,
+  `PowerSeries.expand_invOneSubPow_zpow_natCast`: the factor
   `expand r _ ↑(invOneSubPow R 1 ^ e)` is `(1 - X ^ r) ^ (-e)`.
 * `PowerSeries.X_pow_dvd_expand_invOneSubPow_zpow_sub`: `(1 - X ^ r) ^ (-k) = 1 + k X ^ r` modulo
   `X ^ (r + 1)`.
@@ -124,6 +125,13 @@ theorem expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (r : ℕ) (hr : r
     expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧) * (1 - X ^ r) ^ k = 1 := by
   rw [← expand_invOneSubPow_zpow_neg_natCast r hr k, ← map_mul, ← Units.val_mul, ← zpow_add,
     add_neg_cancel, zpow_zero, Units.val_one, map_one]
+
+/-- The integral Euler factor `(1 - X ^ r) ^ (-k)` at a natural number `k` is the `k`-th power of
+the inverse `PowerSeries.invOfUnit (1 - X ^ r) 1` of `1 - X ^ r`. -/
+theorem expand_invOneSubPow_zpow_natCast (r : ℕ) (hr : r ≠ 0) (k : ℕ) :
+    expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧) = invOfUnit (1 - X ^ r) 1 ^ k := by
+  refine left_inv_eq_right_inv (expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow r hr k) ?_
+  rw [← mul_pow, mul_invOfUnit _ _ (by simp [hr]), one_pow]
 
 /-- `(1 - X ^ r) ^ (-k)` is `1` modulo `X ^ r`. -/
 theorem X_pow_dvd_expand_invOneSubPow_zpow_sub_one (r : ℕ) (hr : r ≠ 0) (k : ℤ) :

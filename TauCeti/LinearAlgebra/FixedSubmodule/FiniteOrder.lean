@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.FixedSubmodule.BaseChange
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.FixedSubmodule
 
 /-!
@@ -53,13 +54,7 @@ def fixedNorm (hn : f ^ n = 1) : M →ₗ[R] f.fixedSubmodule :=
   (∑ i ∈ Finset.range n, f ^ i).codRestrict _ fun x ↦ by
     rw [mem_fixedSubmodule_iff]
     have h : f * (∑ i ∈ Finset.range n, f ^ i) = ∑ i ∈ Finset.range n, f ^ i := by
-      cases n with
-      | zero => simp
-      | succ n =>
-        rw [Finset.mul_sum]
-        simp_rw [← pow_succ']
-        rw [Finset.sum_range_succ, hn, Finset.sum_range_succ']
-        simp
+      simpa only [pow_one] using TauCeti.pow_mul_geom_sum_of_pow_eq_one hn 1
     exact LinearMap.congr_fun h x
 
 /-- On ambient vectors, the norm is the sum of the powers. -/

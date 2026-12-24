@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.GroupTheory.Coxeter.StrongExchange
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DotAction
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 
 /-!

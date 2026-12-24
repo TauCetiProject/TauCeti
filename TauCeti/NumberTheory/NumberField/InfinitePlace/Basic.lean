@@ -561,3 +561,13 @@ theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
   simpa using v.apply_eq_sqrt_abs_of_sq_eq_intCast (D := -d) (by push_cast; exact hb)
 
 end NumberField
+
+namespace NumberField.InfinitePlace
+
+/-- Every complex embedding is the chosen embedding of an infinite place or its conjugate. -/
+theorem exists_eq_embedding_or_conjugate {E : Type*} [Field E] (τ : E →+* ℂ) :
+    ∃ w : InfinitePlace E, τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
+  ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
+    rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+
+end NumberField.InfinitePlace
