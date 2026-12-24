@@ -10,7 +10,9 @@ public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Algebra.Order.Hom.Lattice
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
@@ -118,6 +120,18 @@ theorem natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
     (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
   rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
   exact Nat.ne_zero_of_lt (Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top)
+
+/-- The square root of the residue cardinality of a finite place is nonzero. -/
+theorem sqrt_natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
+    (w : HeightOneSpectrum (𝓞 K)) : (Real.sqrt (Nat.card (𝓞 K ⧸ w.asIdeal)) : ℂ) ≠ 0 :=
+  Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
+    (Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)))
+
+/-- The residue cardinality of a finite place is the square of its square root. -/
+theorem natCard_quotient_eq_sqrt_sq {K : Type*} [Field K]
+    (w : HeightOneSpectrum (𝓞 K)) :
+    (Nat.card (𝓞 K ⧸ w.asIdeal) : ℂ) = (Real.sqrt (Nat.card (𝓞 K ⧸ w.asIdeal)) : ℂ) ^ 2 := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
   (v : HeightOneSpectrum (𝓞 K))

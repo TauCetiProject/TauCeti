@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IteratedDeriv
 
@@ -34,6 +34,11 @@ are obtained from their coefficients; the approach follows B. Braams, `lean-DLMF
 
 * `Complex.analyticOnNhd_tsum_mul_pow_mul_pow`: analyticity of a double power series on a
   polydisc of absolute convergence.
+* `Complex.analyticOnNhd_tsum_mul_pow_mul_pow_of_norm_le`: joint analyticity in a parameter and
+  the two variables, when the coefficients are holomorphic in the parameter and dominated by
+  constants with a summable double series.
+* `Complex.analyticOnNhd_tsum_mul_pow_mul_pow_of_geometric_bound`: joint analyticity on an open
+  domain closed under coordinatewise norms, by comparison with an absolutely convergent series.
 * `Complex.analyticOnNhd_tsum_mul_pow_mul_pow_div`: the criterion in quotient form, with
   summability of the norms at real radii `r₁`, `r₂`.
 * `Complex.tsum_mul_pow_mul_pow_div_zero_zero`: evaluation at the origin.
@@ -52,31 +57,95 @@ open Filter Topology
 
 namespace Complex
 
+/-- A double power series `∑_{m,n} c_{m,n}(v) xᵐ yⁿ` whose coefficients depend holomorphically on
+a parameter `v` in an open subset `U` of a finite-dimensional complex space, with
+`‖c_{m,n}(v)‖ ≤ d_{m,n}` on `U` and `∑ d_{m,n} r₁ᵐ r₂ⁿ < ∞`, is jointly analytic in
+`(v, x, y)` on `U` times the polydisc `‖x‖ < r₁`, `‖y‖ < r₂`. -/
+theorem analyticOnNhd_tsum_mul_pow_mul_pow_of_norm_le {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] [FiniteDimensional ℂ V] {c : ℕ × ℕ → V → ℂ} {U : Set V} {d : ℕ × ℕ → ℝ}
+    {r₁ r₂ : ℝ} (hU : IsOpen U) (hc : ∀ p, DifferentiableOn ℂ (c p) U)
+    (hcd : ∀ p, ∀ v ∈ U, ‖c p v‖ ≤ d p) (h : Summable fun p : ℕ × ℕ => d p * r₁ ^ p.1 * r₂ ^ p.2) :
+    AnalyticOnNhd ℂ (fun z : V × ℂ × ℂ => ∑' p : ℕ × ℕ, c p z.1 * z.2.1 ^ p.1 * z.2.2 ^ p.2)
+      (U ×ˢ {q | ‖q.1‖ < r₁ ∧ ‖q.2‖ < r₂}) := by
+  have hD : IsOpen {q : ℂ × ℂ | ‖q.1‖ < r₁ ∧ ‖q.2‖ < r₂} :=
+    (isOpen_lt continuous_fst.norm continuous_const).inter
+      (isOpen_lt continuous_snd.norm continuous_const)
+  refine TauCeti.analyticOnNhd_tsum_of_summable_norm_of_finiteDimensional h (fun p => ?_)
+    (hU.prod hD) fun p z hz => ?_
+  · have h1 : DifferentiableOn ℂ (fun z : V × ℂ × ℂ => c p z.1)
+        (U ×ˢ {q : ℂ × ℂ | ‖q.1‖ < r₁ ∧ ‖q.2‖ < r₂}) :=
+      (hc p).comp differentiableOn_fst fun z hz => (Set.mem_prod.mp hz).1
+    exact (h1.mul (by fun_prop)).mul (by fun_prop)
+  · have hd := hcd p _ hz.1
+    have : 0 ≤ d p := (norm_nonneg _).trans hd
+    have : 0 ≤ r₁ := (norm_nonneg _).trans hz.2.1.le
+    rw [norm_mul, norm_mul, norm_pow, norm_pow]
+    gcongr
+    exacts [hz.2.1.le, hz.2.2.le]
+
+/-- For real coordinates `(u, v)` in an open set `D`, some `t > 1` keeps
+`(t (u + (t - 1)), t (v + (t - 1)))` in `D`. -/
+private theorem exists_one_lt_mem {D : Set (ℂ × ℂ)} (hD : IsOpen D) {u v : ℝ}
+    (h : ((u : ℂ), (v : ℂ)) ∈ D) :
+    ∃ t : ℝ, 1 < t ∧ (((t * (u + (t - 1)) : ℝ) : ℂ), ((t * (v + (t - 1)) : ℝ) : ℂ)) ∈ D := by
+  set g : ℝ → ℂ × ℂ := fun t => (((t * (u + (t - 1)) : ℝ) : ℂ), ((t * (v + (t - 1)) : ℝ) : ℂ))
+  have hg : Continuous g := by fun_prop
+  have h1 : g 1 ∈ D := by simpa [g] using h
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (hD.preimage hg) 1 h1
+  refine ⟨1 + ε / 2, by linarith, hball ?_⟩
+  rw [Metric.mem_ball, Real.dist_eq, add_sub_cancel_left, abs_of_pos (by linarith)]
+  linarith
+
+/-- **Joint analyticity of a parametrised double power series.** Let `D` be an open domain
+closed under taking coordinatewise norms, `c p m n` coefficients entire in
+the parameter vector `p`, and `d M` comparison coefficients whose double series converges
+absolutely on `D`. If for all `M` and `σ > 1`, `‖c p m n‖ ≤ K σ^(m+n) ‖d M m n‖` whenever
+`‖p‖ ≤ M`, then `∑ c p m n xᵐ yⁿ` is jointly analytic on the whole parameter space times `D`. -/
+theorem analyticOnNhd_tsum_mul_pow_mul_pow_of_geometric_bound {k : ℕ} {D : Set (ℂ × ℂ)}
+    (hD : IsOpen D) (hnorm : ∀ x y : ℂ, (x, y) ∈ D → ((‖x‖ : ℂ), (‖y‖ : ℂ)) ∈ D)
+    {c : (Fin k → ℂ) → ℕ → ℕ → ℂ} (hc : ∀ m n, Differentiable ℂ fun p => c p m n)
+    (d : ℕ → ℕ → ℕ → ℂ)
+    (hd : ∀ M : ℕ, ∀ x y : ℂ, (x, y) ∈ D →
+      Summable fun q : ℕ × ℕ => ‖d M q.1 q.2 * x ^ q.1 * y ^ q.2‖)
+    (hle : ∀ M : ℕ, ∀ σ : ℝ, 1 < σ → ∃ K : ℝ, ∀ p : Fin k → ℂ, ‖p‖ ≤ M → ∀ m n,
+      ‖c p m n‖ ≤ K * σ ^ (m + n) * ‖d M m n‖) :
+    AnalyticOnNhd ℂ (fun z : (Fin k → ℂ) × ℂ × ℂ =>
+      ∑' q : ℕ × ℕ, c z.1 q.1 q.2 * z.2.1 ^ q.1 * z.2.2 ^ q.2) (Set.univ ×ˢ D) := by
+  rintro ⟨p₀, x₀, y₀⟩ ⟨-, h⟩
+  obtain ⟨t, ht, htD⟩ := exists_one_lt_mem hD (hnorm x₀ y₀ h)
+  set r₁ := ‖x₀‖ + (t - 1)
+  set r₂ := ‖y₀‖ + (t - 1)
+  have : 0 ≤ r₁ := by positivity
+  have : 0 ≤ r₂ := by positivity
+  obtain ⟨M, hM⟩ := exists_nat_ge (‖p₀‖ + 1)
+  obtain ⟨K, hK⟩ := hle M t ht
+  -- the majorant `K t^(m+n) ‖d M m n‖ r₁ᵐ r₂ⁿ` is `K` times the comparison series at
+  -- `(t r₁, t r₂)`
+  have hsum : Summable fun q : ℕ × ℕ =>
+      K * t ^ (q.1 + q.2) * ‖d M q.1 q.2‖ * r₁ ^ q.1 * r₂ ^ q.2 := by
+    refine ((hd M _ _ htD).mul_left K).congr fun q => ?_
+    simp only [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg (by positivity : 0 ≤ t * r₁),
+      Real.norm_of_nonneg (by positivity : 0 ≤ t * r₂)]
+    rw [mul_pow, mul_pow, pow_add]
+    ring
+  refine analyticOnNhd_tsum_mul_pow_mul_pow_of_norm_le Metric.isOpen_ball
+    (fun q => (hc q.1 q.2).differentiableOn) (fun q p hp => hK p ?_ q.1 q.2) hsum (p₀, x₀, y₀)
+    ⟨Metric.mem_ball_self one_pos, lt_add_of_pos_right _ (by linarith),
+      lt_add_of_pos_right _ (by linarith)⟩
+  have := norm_le_insert' p p₀
+  rw [Metric.mem_ball, dist_eq_norm] at hp
+  linarith
+
 /-- A double power series `∑_{m,n} c_{m,n} xᵐ yⁿ` with `∑ ‖c_{m,n}‖ r₁ᵐ r₂ⁿ < ∞` is analytic on
 the polydisc `‖x‖ < r₁`, `‖y‖ < r₂`. -/
 theorem analyticOnNhd_tsum_mul_pow_mul_pow {c : ℕ × ℕ → ℂ} {r₁ r₂ : ℝ}
     (h : Summable fun p : ℕ × ℕ => ‖c p‖ * r₁ ^ p.1 * r₂ ^ p.2) :
     AnalyticOnNhd ℂ (fun q : ℂ × ℂ => ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2)
-      {q | ‖q.1‖ < r₁ ∧ ‖q.2‖ < r₂} := by
-  set D : Set (ℂ × ℂ) := {q | ‖q.1‖ < r₁ ∧ ‖q.2‖ < r₂}
-  have hD : IsOpen D := (isOpen_lt continuous_fst.norm continuous_const).inter
-    (isOpen_lt continuous_snd.norm continuous_const)
-  have hle : ∀ p : ℕ × ℕ, ∀ x y : ℂ, ‖x‖ ≤ r₁ → ‖y‖ ≤ r₂ →
-      ‖c p * x ^ p.1 * y ^ p.2‖ ≤ ‖c p‖ * r₁ ^ p.1 * r₂ ^ p.2 := fun p x y hx hy => by
-    have : 0 ≤ r₁ := (norm_nonneg _).trans hx
-    rw [norm_mul, norm_mul, norm_pow, norm_pow]
-    gcongr
-  -- Transport to `Fin 2 → ℂ`, where Osgood's lemma is stated.
-  let E := ContinuousLinearEquiv.finTwoArrow ℂ ℂ
-  set f : ℂ × ℂ → ℂ := fun q => ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2
-  have hsum : AnalyticOnNhd ℂ (f ∘ E) (E ⁻¹' D) :=
-    TauCeti.analyticOnNhd_tsum_of_summable_norm
-      (F := fun p v => c p * v 0 ^ p.1 * v 1 ^ p.2) h (fun p => by fun_prop)
-      (hD.preimage E.continuous) (fun p v hv => hle p _ _ hv.1.le hv.2.le)
-  intro q hq
-  have hF : AnalyticAt ℂ (f ∘ E) (E.symm q) := hsum _ (by simpa using hq)
-  have hfE : (f ∘ E) ∘ E.symm = f := funext fun x => congrArg f (E.apply_symm_apply x)
-  exact hfE ▸ hF.comp (E.symm.analyticAt q)
+      {q | ‖q.1‖ < r₁ ∧ ‖q.2‖ < r₂} := fun q hq =>
+  -- the case of constant coefficients, with the parameter space `ℂ`
+  (analyticOnNhd_tsum_mul_pow_mul_pow_of_norm_le (c := fun p (_ : ℂ) => c p) isOpen_univ
+    (fun _ => differentiableOn_const _) (fun _ _ _ => le_rfl) h (0, q) ⟨trivial, hq⟩).comp
+      (analyticAt_const.prod analyticAt_id)
 
 /-- At the origin only the constant term of the double series survives. -/
 theorem tsum_mul_pow_mul_pow_div_zero_zero (c d : ℕ × ℕ → ℂ) :
