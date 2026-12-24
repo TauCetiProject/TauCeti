@@ -80,6 +80,8 @@ complex. In particular `ℚ` has no CM type.
   `TauCeti.CMType.star_smul`: `ι(σΦ) = σ(ιΦ)`; complex conjugation acts as `Φ ↦ ιΦ`
   (`TauCeti.CMType.starRingAut_smul`).
 * `TauCeti.CMType.embedding_eq_iff`: `Φ_w` is the unique embedding of `Φ` inducing `w`.
+* `TauCeti.CMType.finsum_mem_eq_sum_embedding`: a finite sum over the embeddings of `Φ` is the
+  sum over the infinite places `w` of the terms at `Φ_w`.
 
 ## References
 
@@ -662,6 +664,15 @@ theorem equivInfinitePlace_symm_mk (φ : Φ) :
 @[simp]
 theorem coe_equivInfinitePlace_symm_apply (w : InfinitePlace E) :
     (Φ.equivInfinitePlace.symm w).val = Φ.embedding w := (rfl)
+
+/-- A finite sum over the embeddings of `Φ` is the sum, over the infinite places `w`, of the
+terms at the embeddings `Φ_w`. -/
+theorem finsum_mem_eq_sum_embedding [Fintype (InfinitePlace E)] {M : Type*} [AddCommMonoid M]
+    (F : (E →+* ℂ) → M) :
+    ∑ᶠ φ ∈ (Φ : Set (E →+* ℂ)), F φ = ∑ w, F (Φ.embedding w) := by
+  rw [← finsum_set_coe_eq_finsum_mem, ← finsum_eq_sum_of_fintype]
+  exact (finsum_comp_equiv (f := fun σ : (Φ : Set (E →+* ℂ)) ↦ F σ)
+    Φ.equivInfinitePlace.symm).symm
 
 /-- The absolute value of `Φ_w x` is `|x|_w`. -/
 @[simp]

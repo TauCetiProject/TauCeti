@@ -29,8 +29,9 @@ For a Hopf algebra, `l(T)⁻¹` acts on a vector of weight `n` by multiplication
 conjugate of a point `g` acts on this vector by applying `l(T) g` after multiplication
 by `T⁻ⁿ` (`BialgHom.endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace`).
 The coefficient formula then computes the action of conjugation on each weight component.
-Over the base, the value `l(s)` at a unit `s` acts on a vector of weight `m` by `s ^ m`
-(`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace`).
+The value `l(s)` at a unit `s` of an algebra acts on a vector of weight `m` by `s ^ m`
+(`BialgHom.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace`, and
+`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base).
 
 On a vector `v` of weight `n`, the coefficient of `Tʲ` in the action of the conjugate
 `l(T) g l(T)⁻¹` is the component of `g · v` of weight `n + j`
@@ -72,6 +73,16 @@ section GenericPoint
 
 variable {R H V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [AddCommMonoid V] [Module R V] [Comodule R H V]
+
+/-- The point `l(s)` with values in `A`, for a unit `s` of `A`, multiplies a vector of weight `m` by
+`s ^ m`. -/
+theorem endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Type*} [CommSemiring A] [Algebra R A] (s : Aˣ) (a : A)
+    {m : ℤ} {v : V} (hv : v ∈ l.cocharacterWeightSpace V m) :
+    Comodule.endOfPoint V (pointsHom A l s).ofConv (a ⊗ₜ[R] v) =
+      (a * ((s ^ m : Aˣ) : A)) ⊗ₜ[R] v := by
+  rw [pointsHom_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
+    l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv, laurentEval_T]
 
 /-- **The generic point of a cocharacter acts on a weight vector by a power of the parameter.**
 The point `l(T)` with values in `A[T, T⁻¹]` multiplies a vector of weight `n` by `Tⁿ`. -/
@@ -151,10 +162,9 @@ theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
     (hv : v ∈ l.cocharacterWeightSpace V m) :
     Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s) v =
       ((s ^ m : Rˣ) : R) • v := by
-  rw [Comodule.basePointsRepresentation_apply, Cocharacter.pointsHom_apply,
-    BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
-    l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ 1 hv]
-  simp
+  rw [Comodule.basePointsRepresentation_apply,
+    l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace s 1 hv, one_mul,
+    TensorProduct.lid_tmul]
 
 section CoeffConjugate
 
