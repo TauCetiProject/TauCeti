@@ -10,6 +10,7 @@ public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Homeomorph.Defs
 import Mathlib.Topology.Closure
 import Mathlib.Topology.Constructions
+import Mathlib.Topology.LocallyClosed
 
 /-!
 # Meagre sets and closed covers of open sets
@@ -78,10 +79,9 @@ theorem BaireMeasurableSet.exists_isOpen_nonempty_isMeagre_sdiff {X : Type*} [To
 theorem IsGδ.isMeagre_sdiff {X : Type*} [TopologicalSpace X] {s t : Set X} (hs : IsGδ s)
     (h : t ⊆ closure s) : IsMeagre (t \ s) := by
   -- Adding the open complement of `closure s` to `s` gives a dense `G_δ` set.
-  have hd : Dense (s ∪ (closure s)ᶜ) := fun x ↦ by
-    by_cases hx : x ∈ closure s
-    · exact closure_mono subset_union_left hx
-    · exact subset_closure (Or.inr hx)
+  have hd : Dense (s ∪ (closure s)ᶜ) := by
+    rw [← coborder_eq_union_closure_compl]
+    exact dense_coborder
   exact mem_of_superset (residual_of_dense_Gδ (hs.union isClosed_closure.isOpen_compl.isGδ) hd)
     fun x hx hxt ↦ hx.elim hxt.2 fun hxc ↦ hxc (h hxt.1)
 

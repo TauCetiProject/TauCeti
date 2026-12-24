@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 import TauCeti.Topology.Baire.Lemmas
 
@@ -73,20 +74,15 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {U : Set E} {f : E → ℝ}
 /-- The symmetric second differences of a convex function are nonnegative. -/
 private theorem secondDiff_nonneg (hf : ConvexOn ℝ U f) (hp : x + h ∈ U) (hm : x - h ∈ U) :
     0 ≤ f (x + h) + f (x - h) - 2 * f x := by
-  have key := hf.2 hp hm (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-    (by norm_num)
-  rw [show (1 / 2 : ℝ) • (x + h) + (1 / 2 : ℝ) • (x - h) = x by module] at key
-  simp only [smul_eq_mul] at key
+  have key := hf.map_midpoint_le hp hm
+  rw [midpoint_add_sub, midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv] at key
   linarith
 
 /-- The symmetric second differences of a convex function grow at least linearly along rays. -/
 private theorem secondDiff_smul_le (hf : ConvexOn ℝ U f) (hp : x + h ∈ U) (hm : x - h ∈ U)
     {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
     f (x + s • h) + f (x - s • h) - 2 * f x ≤ s * (f (x + h) + f (x - h) - 2 * f x) := by
-  have hx : x ∈ U := by
-    have := hf.1 hp hm (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num)
-    rwa [show (1 / 2 : ℝ) • (x + h) + (1 / 2 : ℝ) • (x - h) = x by module] at this
+  have hx : x ∈ U := by simpa using hf.1.midpoint_mem hp hm
   have h₁ := hf.2 hx hp (sub_nonneg.2 hs₁) hs₀ (by ring)
   have h₂ := hf.2 hx hm (sub_nonneg.2 hs₁) hs₀ (by ring)
   rw [show (1 - s) • x + s • (x + h) = x + s • h by module] at h₁
@@ -99,14 +95,11 @@ private theorem secondDiff_midpoint_le (hf : ConvexOn ℝ U f) {k : E} (hhp : x 
     (hhm : x - h ∈ U) (hkp : x + k ∈ U) (hkm : x - k ∈ U) :
     f (x + (1 / 2 : ℝ) • (h + k)) + f (x - (1 / 2 : ℝ) • (h + k)) - 2 * f x ≤
       ((f (x + h) + f (x - h) - 2 * f x) + (f (x + k) + f (x - k) - 2 * f x)) / 2 := by
-  have hhalf : (0 : ℝ) ≤ 1 / 2 := by norm_num
-  have h₁ := hf.2 hhp hkp hhalf hhalf (by norm_num)
-  have h₂ := hf.2 hhm hkm hhalf hhalf (by norm_num)
-  rw [show (1 / 2 : ℝ) • (x + h) + (1 / 2 : ℝ) • (x + k) = x + (1 / 2 : ℝ) • (h + k) by module]
-    at h₁
-  rw [show (1 / 2 : ℝ) • (x - h) + (1 / 2 : ℝ) • (x - k) = x - (1 / 2 : ℝ) • (h + k) by module]
-    at h₂
-  simp only [smul_eq_mul] at h₁ h₂
+  have h₁ := hf.map_midpoint_le hhp hkp
+  have h₂ := hf.map_midpoint_le hhm hkm
+  simp only [midpoint_eq_smul_add, invOf_eq_inv, smul_eq_mul] at h₁ h₂
+  rw [show (2⁻¹ : ℝ) • (x + h + (x + k)) = x + (1 / 2 : ℝ) • (h + k) by module] at h₁
+  rw [show (2⁻¹ : ℝ) • (x - h + (x - k)) = x - (1 / 2 : ℝ) • (h + k) by module] at h₂
   linarith
 
 /-- If the second difference of a convex function at `x` is at most `ε s / 2` at `2 s w` and at most
@@ -135,14 +128,6 @@ private theorem secondDiff_smul_add_le (hf : ConvexOn ℝ U f) (hx : x ∈ U) {w
   have hmid := hf.secondDiff_midpoint_le hwp hwm hp hm
   rw [show (1 / 2 : ℝ) • ((2 * s) • w + (2 * s) • z) = s • (w + z) by module] at hmid
   linarith [mul_nonneg hε.le hs]
-
-/-- The restriction of a convex function to a line is convex. -/
-private theorem comp_add_smul (hf : ConvexOn ℝ U f) (x v : E) :
-    ConvexOn ℝ ((fun t : ℝ ↦ x + t • v) ⁻¹' U) fun t ↦ f (x + t • v) := by
-  have hline : ⇑(AffineMap.lineMap x (x + v) : ℝ →ᵃ[ℝ] E) = fun t ↦ x + t • v := by
-    ext t
-    rw [AffineMap.lineMap_apply_module', add_sub_cancel_left, add_comm]
-  simpa only [hline, Function.comp_def] using hf.comp_affineMap (AffineMap.lineMap x (x + v))
 
 end Module
 
@@ -344,28 +329,27 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
   [ContinuousSMul ℝ E] {U : Set E} {f : E → ℝ} {x v : E}
 
 /-- **Second-difference criterion for directional differentiability.** A function convex on a
-neighbourhood of `x` and continuous at `x` is differentiable at `x` along `v` exactly when
-`f (x + t v) + f (x - t v) - 2 f x = o(t)` as `t → 0`. -/
-theorem lineDifferentiableAt_iff_isLittleO (hf : ConvexOn ℝ U f) (hU : U ∈ 𝓝 x)
-    (hfc : ContinuousAt f x) :
+neighbourhood of `x` is differentiable at `x` along `v` exactly when
+`f (x + t v) + f (x - t v) - 2 f x = o(t)` as `t → 0`. Continuity of `f` at `x` is not needed,
+since a convex function on an open interval is continuous. -/
+theorem lineDifferentiableAt_iff_isLittleO (hf : ConvexOn ℝ U f) (hU : U ∈ 𝓝 x) :
     LineDifferentiableAt ℝ f x v ↔
       (fun t : ℝ ↦ f (x + t • v) + f (x - t • v) - 2 * f x) =o[𝓝 0] fun t ↦ t := by
   have hline : ContinuousAt (fun t : ℝ ↦ x + t • v) 0 := by fun_prop
-  have hfc₀ : ContinuousAt (fun t : ℝ ↦ f (x + t • v)) 0 :=
-    ContinuousAt.comp (f := fun t : ℝ ↦ x + t • v) (by simpa using hfc) hline
-  have h := (hf.comp_add_smul x v).differentiableAt_iff_isLittleO
-    (hline.preimage_mem_nhds (by simpa using hU)) hfc₀
+  have hU₀ : (fun t : ℝ ↦ x + t • v) ⁻¹' U ∈ 𝓝 0 := hline.preimage_mem_nhds (by simpa using hU)
+  have hconv := hf.comp_add_smul x v
+  have h := hconv.differentiableAt_iff_isLittleO hU₀
+    (hconv.continuousOn_interior.continuousAt (interior_mem_nhds.2 hU₀))
   simpa only [LineDifferentiableAt, zero_add, zero_sub, neg_smul, ← sub_eq_add_neg, zero_smul,
     add_zero] using h
 
 /-- A convex function is differentiable at `x` along `v` as soon as, for every `ε > 0`, its second
 difference at some `t v` with `t > 0` is at most `ε t`. -/
 private theorem lineDifferentiableAt_of_forall_exists_le (hf : ConvexOn ℝ U f) (hU : U ∈ 𝓝 x)
-    (hfc : ContinuousAt f x)
     (H : ∀ ε > 0, ∃ t > (0 : ℝ), x + t • v ∈ U ∧ x - t • v ∈ U ∧
       f (x + t • v) + f (x - t • v) - 2 * f x ≤ ε * t) :
     LineDifferentiableAt ℝ f x v := by
-  refine (hf.lineDifferentiableAt_iff_isLittleO hU hfc).2 (isLittleO_iff.2 fun ε hε ↦ ?_)
+  refine (hf.lineDifferentiableAt_iff_isLittleO hU).2 (isLittleO_iff.2 fun ε hε ↦ ?_)
   obtain ⟨t, ht, hp, hm, hle⟩ := H ε hε
   -- By symmetry only `0 ≤ s` matters, and there convexity compares `s v` with `t v`.
   have key (s : ℝ) (hs₀ : 0 ≤ s) (hs : s ≤ t) :
@@ -373,10 +357,9 @@ private theorem lineDifferentiableAt_of_forall_exists_le (hf : ConvexOn ℝ U f)
     have hsv : (s / t) • t • v = s • v := by rw [smul_smul, div_mul_cancel₀ _ ht.ne']
     have h₁ := hf.secondDiff_smul_le hp hm (div_nonneg hs₀ ht.le) ((div_le_one ht).2 hs)
     have hmem (y : E) (hy : x + t • y ∈ U) : x + s • y ∈ U := by
-      have := hf.1 (mem_of_mem_nhds hU) hy (sub_nonneg.2 ((div_le_one ht).2 hs))
-        (div_nonneg hs₀ ht.le) (by ring)
-      rwa [show (1 - s / t) • x + (s / t) • (x + t • y) = x + ((s / t) * t) • y by module,
-        div_mul_cancel₀ _ ht.ne'] at this
+      have := hf.1.add_smul_mem (mem_of_mem_nhds hU) hy
+        ⟨div_nonneg hs₀ ht.le, (div_le_one ht).2 hs⟩
+      rwa [smul_smul, div_mul_cancel₀ _ ht.ne'] at this
     have h₂ : x - s • v ∈ U := by
       simpa [sub_eq_add_neg] using hmem (-v) (by simpa [sub_eq_add_neg] using hm)
     rw [hsv] at h₁
@@ -397,7 +380,7 @@ closed set. -/
 theorem isClosed_setOf_lineDifferentiableAt (hf : ConvexOn ℝ U f) (hU : U ∈ 𝓝 x)
     (hfc : ContinuousAt f x) : IsClosed {v | LineDifferentiableAt ℝ f x v} := by
   refine isClosed_of_closure_subset fun v hv ↦
-    hf.lineDifferentiableAt_of_forall_exists_le hU hfc fun ε hε ↦ ?_
+    hf.lineDifferentiableAt_of_forall_exists_le hU fun ε hε ↦ ?_
   -- The second differences are at most `1` near `0`. Approximate `v` by a direction `w` of
   -- differentiability so well that this applies to `c (v - w)` with `c = 4 / ε`.
   have hp : Tendsto (fun h ↦ x + h) (𝓝 0) (𝓝 x) := by
@@ -418,7 +401,7 @@ theorem isClosed_setOf_lineDifferentiableAt (hf : ConvexOn ℝ U f) (hU : U ∈ 
     simpa using this.tendsto 0
   have hdouble : Tendsto (fun s : ℝ ↦ 2 * s) (𝓝 0) (𝓝 0) := by
     simpa using (continuous_const_mul (2 : ℝ)).tendsto 0
-  have ho := hdouble.eventually (((hf.lineDifferentiableAt_iff_isLittleO hU hfc).1 hwd).def
+  have ho := hdouble.eventually (((hf.lineDifferentiableAt_iff_isLittleO hU).1 hwd).def
     (show 0 < ε / 4 by positivity))
   have hev := ho.and (((hline 2 w).eventually hW).and (((hline 1 v).eventually hW).and
     (hdouble.eventually_le_const (show 0 < 4 / ε by positivity))))
@@ -478,11 +461,9 @@ theorem isGδ_setOf_lineDifferentiableAt (hf : ConvexOn ℝ U f) (hU : IsOpen U)
   have hV : {x ∈ U | LineDifferentiableAt ℝ f x v} = U ∩ ⋂ n : ℕ, V (1 / (n + 1)) := by
     ext x
     refine ⟨fun ⟨hx, hd⟩ ↦ ⟨hx, mem_iInter.2 fun n ↦ ⟨hx, ?_⟩⟩, fun ⟨hx, hxV⟩ ↦
-      ⟨hx, hf.lineDifferentiableAt_of_forall_exists_le (hU.mem_nhds hx)
-        (hfc.continuousAt (hU.mem_nhds hx)) fun ε hε ↦ ?_⟩⟩
+      ⟨hx, hf.lineDifferentiableAt_of_forall_exists_le (hU.mem_nhds hx) fun ε hε ↦ ?_⟩⟩
     · have hε : (0 : ℝ) < 1 / (n + 1) := Nat.one_div_pos_of_nat
-      have ho := ((hf.lineDifferentiableAt_iff_isLittleO (hU.mem_nhds hx)
-        (hfc.continuousAt (hU.mem_nhds hx))).1 hd).def (half_pos hε)
+      have ho := ((hf.lineDifferentiableAt_iff_isLittleO (hU.mem_nhds hx)).1 hd).def (half_pos hε)
       have hcp : ContinuousAt (fun t : ℝ ↦ x + t • v) 0 := by fun_prop
       have hcm : ContinuousAt (fun t : ℝ ↦ x - t • v) 0 := by fun_prop
       have hev := ho.and ((hcp.eventually_mem (by simpa using hU.mem_nhds hx)).and
