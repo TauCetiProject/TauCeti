@@ -30,7 +30,8 @@ with the braided coproduct of Lusztig's half. The comparison map preserves the m
 (`TauCeti.halfSerreToHalf_mem_halfGradedPiece`).
 
 At generic simple-root parameters, right multiplication by a simple generator is injective on the
-Serre presentation, hence on Lusztig's half (`TauCeti.isRightRegular_halfGenerator`).
+Serre presentation, hence on Lusztig's half (`TauCeti.isRightRegular_halfGenerator`), and so is
+right multiplication by any of its powers (`TauCeti.mul_halfGenerator_pow_injective`).
 
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 and Theorem 33.1.3, for the radical
 construction and the Serre presentation over the rational function field.
@@ -202,6 +203,12 @@ theorem isRightRegular_halfGenerator (hgen : ∀ i, IsGenericQuantumParameter (q
     (geom_sum_cartanBraiding_self_ne_zero (hgen i)) ?_
   simpa only [map_mul, halfSerreEquivHalf_symm_halfGenerator] using
     congrArg (halfSerreEquivHalf D q hgen).symm hxy
+
+/-- For generic `q`, right multiplication by `θᵢⁿ` is injective on Lusztig's half. -/
+theorem mul_halfGenerator_pow_injective (hq : IsGenericQuantumParameter q) (i : I) (n : ℕ) :
+    Function.Injective fun x : Half (cartanBraiding D q) (cartanBraiding_symm D q) =>
+      x * halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^ n :=
+  (isRightRegular_halfGenerator D q (fun j => hq.pow (D.symmetrizer_pos j)) i).pow n
 
 section Coproduct
 
