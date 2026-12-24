@@ -60,6 +60,11 @@ private theorem position_apply (v y : V) (f : 𝓢(V, F)) (x : V) :
     position v y f x = ⟪x - y, v⟫_ℝ • f x :=
   smulLeftCLM_apply_apply (by simp only [inner_sub_left]; fun_prop) f x
 
+/-- Pull the real factor of `position` out of the first slot of the inner product. -/
+private theorem inner_position_left (v y : V) (f : 𝓢(V, H)) (x : V) (w : H) :
+    ⟪position v y f x, w⟫_ℂ = (⟪x - y, v⟫_ℝ : ℂ) * ⟪f x, w⟫_ℂ := by
+  rw [position_apply, inner_smul_left_eq_smul, ← Complex.coe_smul, smul_eq_mul]
+
 /-- The pointwise square of the norm of `position v y f`. -/
 private theorem norm_position_apply_sq (v y : V) (f : 𝓢(V, F)) (x : V) :
     ‖position v y f x‖ ^ 2 = ⟪x - y, v⟫_ℝ ^ 2 * ‖f x‖ ^ 2 := by
@@ -78,9 +83,9 @@ private theorem lineDerivOp_position (v y : V) (f : 𝓢(V, F)) :
     rw [fderiv_inner_apply ℝ (by fun_prop) (by fun_prop)]
     simp [fderiv_sub_const]
   ext x
-  rw [position, lineDerivOp_smulLeftCLM f hg, add_apply, add_apply, smul_apply,
+  unfold position
+  rw [lineDerivOp_smulLeftCLM f hg, add_apply, add_apply, smul_apply,
     smulLeftCLM_apply_apply (hg.fderiv_apply v), hd]
-  rfl
 
 variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 
@@ -99,11 +104,9 @@ private theorem norm_sq_mul_integral_norm_sq_eq (f : 𝓢(V, H)) (v y z : V) :
   have hibp := integral_inner_lineDerivOp_right_eq_neg_left (𝕜 := ℂ) (μ := volume) X f v
   have hpt (x : V) : ⟪∂_{v} X x, f x⟫_ℂ =
       ((‖v‖ ^ 2 * ‖f x‖ ^ 2 : ℝ) : ℂ) + (starRingEnd ℂ) ⟪X x, ∂_{v} f x⟫_ℂ := by
-    rw [lineDerivOp_position, add_apply, smul_apply, inner_add_left, ← Complex.coe_smul,
-      inner_smul_left, inner_self_eq_norm_sq_to_K, hX, position_apply, position_apply,
-      ← Complex.coe_smul, ← Complex.coe_smul, inner_smul_left, inner_smul_left,
-      ← inner_conj_symm (f x)]
-    simp [← Complex.ofReal_pow]
+    rw [hX, lineDerivOp_position, add_apply, smul_apply, inner_add_left,
+      inner_smul_left_eq_smul, ← Complex.coe_smul, smul_eq_mul]
+    simp [inner_position_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow]
   have hf : Integrable fun x ↦ ‖f x‖ ^ 2 := by
     simpa using f.integrable_norm_pow_mul_norm_sq (μ := volume) 0
   simp_rw [hpt] at hibp
@@ -115,9 +118,7 @@ private theorem norm_sq_mul_integral_norm_sq_eq (f : 𝓢(V, H)) (v y z : V) :
   have hc : (∫ x, ⟪X x, f x⟫_ℂ) = ((∫ x, ⟪x - y, v⟫_ℝ * ‖f x‖ ^ 2 : ℝ) : ℂ) := by
     rw [← integral_complex_ofReal]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    simp only [hX, position_apply, ← Complex.coe_smul, inner_smul_left,
-      inner_self_eq_norm_sq_to_K]
-    simp [← Complex.ofReal_pow]
+    simp [hX, inner_position_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow]
   have hmom : ⟪X.toLp 2, (momentum v z f).toLp 2⟫_ℂ = (∫ x, ⟪X x, ∂_{v} f x⟫_ℂ) -
       (2 * π * Complex.I * ⟪z, v⟫_ℝ : ℂ) * ∫ x, ⟪X x, f x⟫_ℂ := by
     rw [inner_toL2_toL2_eq _ _ volume, ← integral_const_mul, ← integral_sub
