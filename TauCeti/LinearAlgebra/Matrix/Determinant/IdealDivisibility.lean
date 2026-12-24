@@ -37,7 +37,9 @@ column `j` from some `G (f j)` has determinant in `P`. Applied to a sum `Z + G` 
 than `rank Z` columns from `Z` has dependent columns, and one taking at most `r` columns from `Z`
 takes at least `card m - r` columns from `G`. So `det (Z + G) ∈ I ^ (card m - r)` when `Z` has rank
 at most `r`, the rank being read in a domain into which `R` embeds: `R` itself when it is a domain,
-or a field containing `R`.
+or a field containing `R`. For `Z` with entries in `p ^ (-b) ℤ` and `G` with entries in `p ^ q ℤ`,
+scaling by `p ^ b` reduces to the integral case, and `det (Z + G) ∈ p ^ (q (s - r) - b r) ℤ` for
+matrices of size `s`.
 
 ## Main results
 
@@ -60,6 +62,10 @@ or a field containing `R`.
 * `Matrix.det_add_mem_pow_of_rank_map_le`, `Matrix.pow_dvd_det_add_of_rank_map_le`: if `Z` has
   rank at most `r` over a domain containing `R` and the entries of `G` lie in `I` (or are divisible
   by `d`), then `det (Z + G) ∈ I ^ (card m - r)` (or `d ^ (card m - r) ∣ det (Z + G)`).
+* `Matrix.exists_det_add_eq_pow_mul_of_rank_le`: if `Z` has integer entries and rank at most `r`
+  and `G` has entries in `d ℤ`, then `det (Z + G) ∈ d ^ (s - r) ℤ`, for matrices of size `s`.
+* `Matrix.exists_det_add_eq_zpow_mul_of_rank_le`: if `Z` has entries in `p ^ (-b) ℤ` and rank at
+  most `r` and `G` has entries in `p ^ q ℤ`, then `det (Z + G) ∈ p ^ (q (s - r) - b r) ℤ`.
 
 ## References
 
@@ -230,18 +236,12 @@ theorem det_add_mem_pow_of_rank_map_le {K : Type*} [CommRing K] [IsDomain K] {f 
     by_contra hne
     have hli := linearIndependent_cols_of_det_ne_zero (A := M.map f)
       (by rwa [← RingHom.mapMatrix_apply, ← RingHom.map_det, map_ne_zero_iff f hf])
-    have hle : Submodule.span K
-        (Set.range ((M.map f).col ∘ Subtype.val : {j // c j = 0} → m → K)) ≤
-        Submodule.span K (Set.range (Z.map f).col) := by
-      refine Submodule.span_mono ?_
-      rintro _ ⟨⟨j, hj⟩, rfl⟩
-      refine ⟨j, ?_⟩
-      ext i
+    have hcols : ((Z.map f).submatrix id (Subtype.val : {j // c j = 0} → m)).col =
+        (M.map f).col ∘ Subtype.val := by
+      ext ⟨j, hj⟩ i
       simpa using congrArg f (congrFun (hZcol j hj) i).symm
-    have : Module.Finite K (Submodule.span K (Set.range (Z.map f).col)) :=
-      Module.Finite.span_of_finite K (Set.finite_range _)
-    have := Submodule.finrank_mono hle
-    rw [finrank_span_eq_card (hli.comp _ Subtype.val_injective), finrank_span_range_col,
+    have := rank_submatrix_le_of_finite_width (Z.map f) id (Subtype.val : {j // c j = 0} → m)
+    rw [← finrank_span_range_col, hcols, finrank_span_eq_card (hli.comp _ Subtype.val_injective),
       Fintype.card_subtype] at this
     omega
 
@@ -253,6 +253,71 @@ theorem pow_dvd_det_add_of_rank_map_le {K : Type*} [CommRing K] [IsDomain K] {f 
     d ^ (Fintype.card m - r) ∣ (Z + G).det := by
   rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow]
   exact det_add_mem_pow_of_rank_map_le hf hZ fun i j ↦ Ideal.mem_span_singleton.2 (hG i j)
+
+/-- **Divisible minors, integral form.** Let `Z` and `G` be square matrices of size `s` over a
+domain `K` with entries in the image of `ℤ`, every entry of `G` an integer multiple of the integer
+`d`. If `Z` has rank at most `r`, then `det (Z + G)` lies in `d ^ (s - r) ℤ`. -/
+theorem exists_det_add_eq_pow_mul_of_rank_le {K : Type*} [CommRing K] [IsDomain K] {d : ℤ}
+    {r : ℕ} {Z G : Matrix m m K} (hZ : Z.rank ≤ r) (hZi : ∀ i j, ∃ k : ℤ, Z i j = k)
+    (hG : ∀ i j, ∃ k : ℤ, G i j = d * k) :
+    ∃ l : ℤ, (Z + G).det = (d : K) ^ (Fintype.card m - r) * l := by
+  choose kZ hkZ using hZi
+  choose kG hkG using hG
+  -- Work in the image `S` of `ℤ` in `K`, through `φ : ℤ →+* S`.
+  let S := (Int.castRingHom K).range
+  let φ : ℤ →+* S := (Int.castRingHom K).rangeRestrict
+  have hφ (k : ℤ) : (φ k : K) = k := by simp [φ]
+  have hZS : S.subtype.mapMatrix (of fun i j ↦ φ (kZ i j)) = Z := by
+    ext i j
+    simp [hkZ]
+  have hGS : S.subtype.mapMatrix (of fun i j ↦ φ (d * kG i j)) = G := by
+    ext i j
+    simp [hkG]
+  obtain ⟨x, hx⟩ := pow_dvd_det_add_of_rank_map_le (f := S.subtype) Subtype.val_injective
+    (r := r) (by rwa [← RingHom.mapMatrix_apply, hZS]) (d := φ d)
+    (G := of fun i j ↦ φ (d * kG i j)) fun i j ↦ by simp
+  obtain ⟨l, rfl⟩ := RingHom.rangeRestrict_surjective _ x
+  refine ⟨l, ?_⟩
+  have hdet := congrArg S.subtype hx
+  rw [RingHom.map_det, map_add, hZS, hGS] at hdet
+  simpa [hφ] using hdet
+
+/-- **Divisible minors.** Let `p` be an integer, nonzero in the field `K`, and `Z` and `G` square
+matrices over `K` of size `s`. If the entries of `Z` lie in `p ^ (-b) ℤ`, the rank of `Z` is at
+most `r` and the entries of `G` lie in `p ^ q ℤ`, then `det (Z + G)` lies in
+`p ^ (q (s - r) - b r) ℤ`. -/
+theorem exists_det_add_eq_zpow_mul_of_rank_le {K : Type*} [Field K] {p : ℤ} (hp : (p : K) ≠ 0)
+    {b q r : ℕ} {Z G : Matrix m m K} (hZ : Z.rank ≤ r)
+    (hZp : ∀ i j, ∃ k : ℤ, Z i j = k / (p : K) ^ b)
+    (hG : ∀ i j, ∃ k : ℤ, G i j = (p : K) ^ q * k) :
+    ∃ l : ℤ, (Z + G).det = (p : K) ^ ((q : ℤ) * (Fintype.card m - r) - b * r) * l := by
+  have hpb : (p : K) ^ b ≠ 0 := pow_ne_zero _ hp
+  -- Scaling by `p ^ b` makes `Z` integral and `G` divisible by `p ^ (b + q)`.
+  have hrank : ((p : K) ^ b • Z).rank ≤ r :=
+    (rank_smul_of_mem_nonZeroDivisors Z (mem_nonZeroDivisors_of_ne_zero hpb)).trans_le hZ
+  obtain ⟨l, hl⟩ := exists_det_add_eq_pow_mul_of_rank_le (d := p ^ (b + q))
+    (G := (p : K) ^ b • G) hrank
+    (fun i j ↦ by
+      obtain ⟨k, hk⟩ := hZp i j
+      exact ⟨k, by simp [hk, mul_div_cancel₀ _ hpb]⟩)
+    (fun i j ↦ by
+      obtain ⟨k, hk⟩ := hG i j
+      exact ⟨k, by rw [Matrix.smul_apply, hk, smul_eq_mul]; push_cast; ring⟩)
+  rw [← smul_add, det_smul] at hl
+  -- Now `p ^ (b s) det (Z + G) = p ^ ((b + q) (s - r)) l`; compare the exponents.
+  refine ⟨p ^ ((b + q) * (r - Fintype.card m)) * l, ?_⟩
+  have hexp : (b * Fintype.card m : ℕ) + ((q : ℤ) * (Fintype.card m - r) - b * r) +
+      ((b + q) * (r - Fintype.card m) : ℕ) = ((b + q) * (Fintype.card m - r) : ℕ) := by
+    have h : ((Fintype.card m - r : ℕ) : ℤ) - (r - Fintype.card m : ℕ) = Fintype.card m - r := by
+      omega
+    push_cast
+    linear_combination -(b + q : ℤ) * h
+  have hpow := congrArg ((p : K) ^ ·) hexp
+  simp only [zpow_add₀ hp, zpow_natCast, pow_mul] at hpow
+  rw [← mul_right_inj' (pow_ne_zero (Fintype.card m) hpb), hl]
+  push_cast
+  rw [← hpow]
+  ring
 
 /-- If every row of a square matrix `N` lies in the row span of a matrix `M`, then any common
 divisor `x` of the full-column minors `(M.submatrix f id).det` divides `N.det`. -/

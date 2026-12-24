@@ -7,39 +7,31 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Gershgorin
+import TauCeti.Analysis.Matrix.ApproximateInverse
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 
 /-!
 # Ranks under a small and a divisible error
 
-Let `p` be an integer. A square matrix of size `s` that is the sum `Z + G` of a matrix `Z` with
-entries in `p ^ (-b) ℤ` and a matrix `G` with entries in `p ^ q ℤ` has its determinant in
-`p ^ (q (s - R) - b R) ℤ`, for every `R` at least the rank of `Z`.
-Indeed `p ^ b (Z + G)` is an integer matrix of the same kind with `b = 0`, and expanding its
-determinant by columns, a column selection with more than `R` columns from `p ^ b Z` vanishes
-(`Matrix.det_add_mem_pow_of_rank_map_le`).
+Let `p > 1` be an integer, and write the identity matrix of size `N` over `ℝ` as `1 = Z + G + E`,
+with the entries of `Z` in `p ^ (-b) ℤ`, those of `G` in `p ^ q ℤ` and a small real error `E`.
+This file bounds the rank of `Z` from below.
 
-Over `ℝ` this gives a lower bound for the rank of a matrix `Z` that writes the identity of size
-`N` as `1 = Z + G + E`, with `G` as above and a small real error `E`. If
-`ε₁ = ∑ i j, |E i j| < 1`, then `1 - E` is strictly diagonally dominant, so its determinant is a
-nonzero element of `p ^ k ℤ` for `k = q (N - rank Z) - b rank Z`, at least `p ^ k` in absolute
-value. By the `ℓ¹` form of Hadamard's inequality it is at most
-`∏ i, (1 + ∑ j, |E i j|) ≤ exp ε₁`. Comparing the two bounds,
-`rank Z ≥ (q N - ε₁ log_p e) / (q + b)`, where `e` is Euler's number.
+If `ε₁ = ∑ i j, |E i j| < 1`, then `1 - E` has nonzero determinant. As `1 - E = Z + G`, the
+determinant is a nonzero element of `p ^ k ℤ` for `k = q (N - rank Z) - b rank Z`
+(`Matrix.exists_det_add_eq_zpow_mul_of_rank_le`), so it is at least `p ^ k` in absolute value. By
+the `ℓ¹` form of Hadamard's inequality it is at most `∏ i, (1 + ∑ j, |E i j|) ≤ exp ε₁`. Comparing
+the two bounds, `rank Z ≥ (q N - ε₁ log_p e) / (q + b)`, where `e` is Euler's number.
 
 Theorem 2.1 of OpenAI's *Arithmetic tensor geometry* states a bound of this kind for `p = 2`,
 for flattenings of tensors.
 
 ## Main results
 
-* `Matrix.exists_det_add_eq_pow_mul_of_rank_le`: the integral form, `b = 0`: if `Z` has integer
-  entries and rank at most `R` and `G` has entries in `d ℤ`, then `det (Z + G) ∈ d ^ (s - R) ℤ`.
-* `Matrix.exists_det_add_eq_zpow_mul_of_rank_le`: if `Z` has entries in `p ^ (-b) ℤ` and rank at
-  most `R` and `G` has entries in `p ^ q ℤ`, then `det (Z + G) ∈ p ^ (q (s - R) - b R) ℤ`.
-* `Matrix.le_rank_of_add_add_eq_one`: if `Z + G + E = 1` over `ℝ`, with `Z` and `G` as above for an
-  integer `p > 1`, and `ε₁ = ∑ i j, |E i j| < 1`, then `(q N - ε₁ log_p e) / (q + b) ≤ rank Z`.
+* `Matrix.le_rank_of_add_add_eq_one`: if `Z + G + E = 1` over `ℝ`, with `Z` and `G` as above, and
+  `ε₁ = ∑ i j, |E i j| < 1`, then `(q N - ε₁ log_p e) / (q + b) ≤ rank Z`.
 
 ## References
 
@@ -50,75 +42,11 @@ for flattenings of tensors.
 public section
 
 open Finset
+open scoped Matrix.Norms.Operator
 
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **Divisible minors, integral form.** Let `Z` and `G` be square matrices of size `s` over a
-domain `K` with entries in the image of `ℤ`, every entry of `G` an integer multiple of the integer
-`d`. If `Z` has rank at most `R`, then `det (Z + G)` lies in `d ^ (s - R) ℤ`. -/
-theorem exists_det_add_eq_pow_mul_of_rank_le {K : Type*} [CommRing K] [IsDomain K] {d : ℤ}
-    {R : ℕ} {Z G : Matrix n n K} (hZ : Z.rank ≤ R) (hZi : ∀ i j, ∃ k : ℤ, Z i j = k)
-    (hG : ∀ i j, ∃ k : ℤ, G i j = d * k) :
-    ∃ m : ℤ, (Z + G).det = (d : K) ^ (Fintype.card n - R) * m := by
-  choose kZ hkZ using hZi
-  choose kG hkG using hG
-  -- Work in the image `S` of `ℤ` in `K`, through `φ : ℤ →+* S`.
-  let S := (Int.castRingHom K).range
-  let φ : ℤ →+* S := (Int.castRingHom K).rangeRestrict
-  have hφ (k : ℤ) : (φ k : K) = k := by simp [φ]
-  have hZS : S.subtype.mapMatrix (of fun i j ↦ φ (kZ i j)) = Z := by
-    ext i j
-    simp [hkZ]
-  have hGS : S.subtype.mapMatrix (of fun i j ↦ φ (d * kG i j)) = G := by
-    ext i j
-    simp [hkG]
-  obtain ⟨x, hx⟩ := pow_dvd_det_add_of_rank_map_le (f := S.subtype) Subtype.val_injective
-    (r := R) (by rwa [← RingHom.mapMatrix_apply, hZS]) (d := φ d)
-    (G := of fun i j ↦ φ (d * kG i j)) fun i j ↦ by simp
-  obtain ⟨m, rfl⟩ := RingHom.rangeRestrict_surjective _ x
-  refine ⟨m, ?_⟩
-  have hdet := congrArg S.subtype hx
-  rw [RingHom.map_det, map_add, hZS, hGS] at hdet
-  simpa [hφ] using hdet
-
-/-- **Divisible minors.** Let `p` be an integer, nonzero in the field `K`, and `Z` and `G` square
-matrices over `K` of size `s`. If the entries of `Z` lie in `p ^ (-b) ℤ`, the rank of `Z` is at
-most `R` and the entries of `G` lie in `p ^ q ℤ`, then `det (Z + G)` lies in
-`p ^ (q (s - R) - b R) ℤ`. -/
-theorem exists_det_add_eq_zpow_mul_of_rank_le {K : Type*} [Field K] {p : ℤ} (hp : (p : K) ≠ 0)
-    {b q R : ℕ} {Z G : Matrix n n K} (hZ : Z.rank ≤ R)
-    (hZp : ∀ i j, ∃ k : ℤ, Z i j = k / (p : K) ^ b)
-    (hG : ∀ i j, ∃ k : ℤ, G i j = (p : K) ^ q * k) :
-    ∃ m : ℤ, (Z + G).det = (p : K) ^ ((q : ℤ) * (Fintype.card n - R) - b * R) * m := by
-  have hpb : (p : K) ^ b ≠ 0 := pow_ne_zero _ hp
-  -- Scaling by `p ^ b` makes `Z` integral and `G` divisible by `p ^ (b + q)`.
-  have hrank : ((p : K) ^ b • Z).rank ≤ R :=
-    (rank_smul_of_mem_nonZeroDivisors Z (mem_nonZeroDivisors_of_ne_zero hpb)).trans_le hZ
-  obtain ⟨m, hm⟩ := exists_det_add_eq_pow_mul_of_rank_le (d := p ^ (b + q))
-    (G := (p : K) ^ b • G) hrank
-    (fun i j ↦ by
-      obtain ⟨k, hk⟩ := hZp i j
-      exact ⟨k, by simp [hk, mul_div_cancel₀ _ hpb]⟩)
-    (fun i j ↦ by
-      obtain ⟨k, hk⟩ := hG i j
-      exact ⟨k, by rw [Matrix.smul_apply, hk, smul_eq_mul]; push_cast; ring⟩)
-  rw [← smul_add, det_smul] at hm
-  -- Now `p ^ (b s) det (Z + G) = p ^ ((b + q) (s - R)) m`; compare the exponents.
-  refine ⟨p ^ ((b + q) * (R - Fintype.card n)) * m, ?_⟩
-  have hexp : (b * Fintype.card n : ℕ) + ((q : ℤ) * (Fintype.card n - R) - b * R) +
-      ((b + q) * (R - Fintype.card n) : ℕ) = ((b + q) * (Fintype.card n - R) : ℕ) := by
-    have h : ((Fintype.card n - R : ℕ) : ℤ) - (R - Fintype.card n : ℕ) = Fintype.card n - R := by
-      omega
-    push_cast
-    linear_combination -(b + q : ℤ) * h
-  have hpow := congrArg ((p : K) ^ ·) hexp
-  simp only [zpow_add₀ hp, zpow_natCast, pow_mul] at hpow
-  rw [← mul_right_inj' (pow_ne_zero (Fintype.card n) hpb), hm]
-  push_cast
-  rw [← hpow]
-  ring
 
 /-- **The rank under a small and a divisible error.** Let `p > 1`, `b` and `q` be natural numbers
 and write the identity matrix of size `N` as `Z + G + E` over `ℝ`, with the entries of `Z` in
@@ -130,9 +58,10 @@ theorem le_rank_of_add_add_eq_one {p b q : ℕ} (hp : 1 < p) {Z G E : Matrix n n
     ((q : ℝ) * Fintype.card n - (∑ i, ∑ j, |E i j|) * Real.logb p (Real.exp 1)) / (q + b) ≤
       Z.rank := by
   set ε₁ := ∑ i, ∑ j, |E i j|
+  have hε₀ : 0 ≤ ε₁ := sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ abs_nonneg _
   have hZG : Z + G = 1 + -E := by rw [← sub_eq_add_neg, ← hsum, add_sub_cancel_right]
   have hp0 : (0 : ℝ) < p := by exact_mod_cast (zero_lt_one.trans hp)
-  obtain ⟨m, hm⟩ := exists_det_add_eq_zpow_mul_of_rank_le (K := ℝ) (p := p) (R := Z.rank)
+  obtain ⟨m, hm⟩ := exists_det_add_eq_zpow_mul_of_rank_le (K := ℝ) (p := p) (r := Z.rank)
     (by exact_mod_cast hp0.ne') le_rfl (fun i j ↦ by simpa using hZ i j)
     (fun i j ↦ by simpa using hG i j)
   simp only [Int.cast_natCast, hZG] at hm
@@ -142,10 +71,10 @@ theorem le_rank_of_add_add_eq_one {p b q : ℕ} (hp : 1 < p) {Z G E : Matrix n n
   have hlower : (p : ℝ) ^ k ≤ |(1 + -E).det| := by
     have hm0 : m ≠ 0 := by
       rintro rfl
-      refine det_one_add_ne_zero_of_forall_sum_norm_lt_one (E := -E) (fun i ↦ ?_)
-        (by simpa using hm)
-      simpa using (single_le_sum (fun i _ ↦ sum_nonneg fun j _ ↦ abs_nonneg (E i j))
-        (mem_univ i)).trans_lt hE
+      have hnorm : ‖E‖ < 1 := (linfty_opNorm_le_of_sum_norm_le hε₀ fun i ↦
+        single_le_sum (fun i _ ↦ sum_nonneg fun j _ ↦ abs_nonneg (E i j)) (mem_univ i)).trans_lt hE
+      refine (det_ne_zero_and_norm_inv_mulVec_sub_le (1 + -E) 1 ?_ 0 0).1 (by simpa using hm)
+      simpa using hnorm
     rw [hm, abs_mul, abs_of_pos (zpow_pos hp0 k)]
     exact le_mul_of_one_le_right (zpow_pos hp0 k).le (by exact_mod_cast Int.one_le_abs hm0)
   -- ... and at most `exp ε₁` by Hadamard's bound.

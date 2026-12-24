@@ -21,10 +21,6 @@ states it for the roots of the characteristic polynomial, and for the matrices
 and scale its off-diagonal entries by `t`. Their discs lie in the discs of `A`, as the discs of
 every matrix with the diagonal of `A` and smaller deleted row sums do.
 
-Mathlib's `Matrix.det_ne_zero_of_sum_row_lt_diag` says that a strictly diagonally dominant matrix,
-whose discs all avoid `0`, has a nonzero determinant. In particular `det (1 + E) ≠ 0` when every
-row of `E` has `ℓ¹` norm less than `1`.
-
 ## Main statements
 
 * `Matrix.exists_mem_closedBall_of_isRoot_charpoly`: each root of `A.charpoly` lies in a
@@ -35,8 +31,6 @@ row of `E` has `ℓ¹` norm less than `1`.
 * `Matrix.exists_mem_closedBall_of_isRoot_charpoly_diagonal_add_smul`: for `‖t‖ ≤ 1`, each root of
   the characteristic polynomial of `diagonal A.diag + t • (A - diagonal A.diag)` lies in a
   Gershgorin disc of `A`.
-* `Matrix.det_one_add_ne_zero_of_forall_sum_norm_lt_one`: if `∑ j, ‖E i j‖ < 1` for every row
-  `i`, then `det (1 + E) ≠ 0`.
 
 ## References
 
@@ -86,17 +80,5 @@ theorem exists_mem_closedBall_of_isRoot_charpoly_diagonal_add_smul {A : Matrix n
     simp [diagonal_apply_ne _ (Finset.ne_of_mem_erase hj).symm]
   rw [hij, norm_mul]
   exact mul_le_of_le_one_left (norm_nonneg _) ht
-
-/-- **Small perturbations of the identity are invertible.** If every row of `E` has `ℓ¹` norm
-`∑ j, ‖E i j‖ < 1`, then `1 + E` is strictly diagonally dominant, so `det (1 + E) ≠ 0`. -/
-theorem det_one_add_ne_zero_of_forall_sum_norm_lt_one {E : Matrix n n K}
-    (hE : ∀ i, ∑ j, ‖E i j‖ < 1) : (1 + E).det ≠ 0 := by
-  refine det_ne_zero_of_sum_row_lt_diag fun k ↦ ?_
-  have hoff : ∑ j ∈ Finset.univ.erase k, ‖(1 + E) k j‖ = ∑ j ∈ Finset.univ.erase k, ‖E k j‖ :=
-    Finset.sum_congr rfl fun j hj ↦ by simp [one_apply_ne' (Finset.ne_of_mem_erase hj)]
-  have hdiag : 1 - ‖E k k‖ ≤ ‖(1 + E) k k‖ := by
-    simpa using norm_sub_norm_le (1 : K) (-E k k)
-  rw [hoff]
-  linarith [Finset.sum_erase_add Finset.univ (fun j ↦ ‖E k j‖) (Finset.mem_univ k), hE k]
 
 end Matrix
