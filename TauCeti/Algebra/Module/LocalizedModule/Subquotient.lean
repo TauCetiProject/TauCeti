@@ -16,6 +16,8 @@ import Mathlib.RingTheory.Localization.Ideal
 The subquotient of two submodules `P` and `Q` is `P / (P ⊓ Q)`, with no containment
 hypothesis. Localizing this subquotient gives the subquotient of the localizations.
 In particular its vanishing after localization detects the local inclusion of `P` in `Q`.
+The same comparison works for scalar spans inside a larger module, for instance a generic
+fiber containing the localized module. It suffices that localization kills the kernel.
 -/
 
 public section
@@ -114,5 +116,71 @@ theorem localized'_le_iff_exists_smul_le [Module.Finite R (P.Subquotient Q)] :
     P.localized' A S f ≤ Q.localized' A S f ↔ ∃ s ∈ S, s • P ≤ Q := by
   simpa only [map_one, one_smul, mul_one] using
     smul_localized'_le_iff_exists_smul_le A S f P Q 1
+
+section Span
+
+variable {R : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A]
+  {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+  [Module A N] [IsScalarTower R A N] (f : M →ₗ[R] N) (P Q : Submodule R M)
+
+/-- Send the class of `x` to that of `f x` in the subquotient of the two scalar spans.
+The ambient module can be larger than the span of the image of `f`. -/
+noncomputable def toSpanSubquotient :
+    P.Subquotient Q →ₗ[R] (span A (f '' P)).Subquotient (span A (f '' Q)) :=
+  let g := (f.comp P.subtype).codRestrict ((span A (f '' P)).restrictScalars R)
+    (fun x ↦ subset_span ⟨x, x.property, rfl⟩)
+  (Q.comap P.subtype).liftQ
+    ((((span A (f '' Q)).comap (span A (f '' P)).subtype).mkQ.restrictScalars R).comp g)
+    (fun x hx ↦ (Subquotient.mk_eq_zero_iff _).mpr (subset_span ⟨x, hx, rfl⟩))
+
+@[simp]
+theorem toSpanSubquotient_mk (x : P) :
+    toSpanSubquotient A f P Q (Quotient.mk x) =
+      Quotient.mk (⟨f x, subset_span ⟨x, x.property, rfl⟩⟩ : span A (f '' P)) := (rfl)
+
+variable (S : Submonoid R) [IsLocalization S A]
+
+private theorem exists_smul_eq_of_mem_span_image {y : N} (hy : y ∈ span A (f '' P)) :
+    ∃ (s : S) (x : P), s • y = f x := by
+  obtain ⟨s, hs⟩ := multiple_mem_span_of_mem_localization_span S A _ _ hy
+  rw [← Submodule.map_span, span_eq] at hs
+  obtain ⟨x, hx, he⟩ := hs
+  exact ⟨s, ⟨x, hx⟩, he.symm⟩
+
+/-- Comparing scalar spans computes the localized subquotient if the kernel of `f` becomes
+zero after localization. The image of `f` need not span the ambient module. -/
+theorem isLocalizedModule_toSpanSubquotient
+    (hf : ∀ x, f x = 0 → ∃ s : S, s • x = 0) :
+    IsLocalizedModule S (toSpanSubquotient A f P Q) where
+  map_units := (isLocalizedModule_id S _ A).map_units
+  surj y := by
+    obtain ⟨z, rfl⟩ := Quotient.mk_surjective _ y
+    obtain ⟨s, x, he⟩ := exists_smul_eq_of_mem_span_image A f P S z.property
+    refine ⟨(Quotient.mk x, s), ?_⟩
+    rw [toSpanSubquotient_mk, Submonoid.smul_def, ← Quotient.mk_smul]
+    exact congrArg Quotient.mk (Subtype.ext he)
+  exists_of_eq {x y} h := by
+    obtain ⟨u, rfl⟩ := Quotient.mk_surjective _ x
+    obtain ⟨v, rfl⟩ := Quotient.mk_surjective _ y
+    rw [toSpanSubquotient_mk, toSpanSubquotient_mk, Subquotient.mk_eq_mk_iff] at h
+    obtain ⟨s, w, he⟩ := exists_smul_eq_of_mem_span_image A f Q S h
+    have hw : f ((s : R) • ((u : M) - v) - w) = 0 := by
+      rw [map_sub, map_smul, map_sub, sub_eq_zero]
+      exact he
+    obtain ⟨t, ht⟩ := hf _ hw
+    rw [smul_sub, sub_eq_zero, smul_sub, smul_sub] at ht
+    refine ⟨t * s, ?_⟩
+    rw [Submonoid.smul_def, Submonoid.smul_def, ← Quotient.mk_smul, ← Quotient.mk_smul,
+      Subquotient.mk_eq_mk_iff, Submodule.coe_smul, Submodule.coe_smul, Submonoid.coe_mul,
+      mul_smul, mul_smul]
+    exact ht.symm ▸ Q.smul_mem (t : R) w.property
+
+/-- An embedding into any module over the localized ring suffices for the comparison. -/
+theorem isLocalizedModule_toSpanSubquotient_of_injective (hf : Function.Injective f) :
+    IsLocalizedModule S (toSpanSubquotient A f P Q) :=
+  isLocalizedModule_toSpanSubquotient A f P Q S fun x hx ↦
+    ⟨1, by rw [hf (hx.trans (map_zero f).symm), smul_zero]⟩
+
+end Span
 
 end Submodule
