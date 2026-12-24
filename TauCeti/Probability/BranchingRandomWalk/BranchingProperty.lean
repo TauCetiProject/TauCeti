@@ -199,15 +199,15 @@ variable (L : Measure Family)
 /-- Under the field law, the families at the addresses of length less than `n` and the subtree
 fields at generation `n` are independent, and the subtree fields are independent copies of the
 field. -/
-private theorem fieldLaw_map_domRestrict_subtrees [IsProbabilityMeasure L] (n : ℕ) :
+private theorem fieldLaw_map_domRestrict_subtrees (n : ℕ) :
     (fieldLaw L).map (fun ω ↦ ({u : Address | u.length < n}.domRestrict ω, subtrees n ω)) =
       ((fieldLaw L).map {u : Address | u.length < n}.domRestrict).prod
         (Measure.infinitePi fun _ : {u : Address // u.length = n} ↦ fieldLaw L) := by
-  have hfun : (fun ω : Environment ↦ ({u : Address | u.length < n}.domRestrict ω, subtrees n ω)) =
-      fun ω ↦ (fun a : {u : Address | u.length < n} ↦ ω a.val,
-        fun (b : {u : Address // u.length = n}) v ↦ ω (b.val ++ v)) :=
-    funext fun ω ↦ Prod.ext (funext fun a ↦ domRestrict_apply ω _ a)
-      (funext fun b ↦ funext fun v ↦ subtree_apply ω b.val v)
+  by_cases hL : IsProbabilityMeasure L
+  swap
+  · simp [fieldLaw_eq_zero hL]
+  have hsub : subtrees n = fun ω (b : {u : Address // u.length = n}) v ↦ ω (b.val ++ v) :=
+    funext fun ω ↦ funext fun b ↦ funext fun v ↦ subtree_apply ω b.val v
   -- Distinct addresses of length `n` are not prefixes of one another, and none of them is a
   -- prefix of an address of length less than `n`.
   have h := TauCeti.Probability.infinitePi_map_pair_append (fun _ ↦ L)
@@ -220,7 +220,7 @@ private theorem fieldLaw_map_domRestrict_subtrees [IsProbabilityMeasure L] (n : 
       simp only [mem_ofPred_eq] at this
       omega
   rw [← fieldLaw_def] at h
-  rw [hfun]
+  rw [Set.domRestrict_def, hsub]
   exact h
 
 /-- Under the field law, the subtree fields at generation `n` are independent copies of the
