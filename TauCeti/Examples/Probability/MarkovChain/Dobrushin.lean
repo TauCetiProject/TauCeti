@@ -54,7 +54,6 @@ def oneTenth : unitInterval := ⟨1 / 10, by norm_num, by norm_num⟩
 
 -- The two-state chain with `a = 3/10` and `b = 1/10` has coefficient `3/5`.
 example : (twoStateChain threeTenths oneTenth).dobrushinCoeff = 3 / 5 := by
-  rw [dobrushinCoeff_twoStateChain]
   norm_num [threeTenths, oneTenth, abs_of_pos]
 
 /-! ### Constant, identity and one-state kernels -/
@@ -93,9 +92,7 @@ theorem otherTwo_real_singleton (x z : Fin 3) :
   fin_cases x <;> fin_cases z <;> simp [otherTwo_apply, measureReal_def]
 
 instance : IsMarkovKernel otherTwo :=
-  ⟨fun x ↦ ⟨by
-    rw [otherTwo_apply, smul_apply, add_apply, measure_univ, measure_univ,
-      smul_eq_mul, one_add_one_eq_two, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]⟩⟩
+  ⟨fun x ↦ ⟨by simp [otherTwo_apply, ENNReal.inv_two_add_inv_two]⟩⟩
 
 /-- Two rows of `otherTwo` overlap with total mass `1` if they are equal and `1/2` otherwise. -/
 theorem sum_min_otherTwo (x y : Fin 3) :

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
@@ -63,8 +64,6 @@ probability measures is at most two, not one.
 * `MeasureTheory.tvDist_div_two_le_of_forall_one_sub_mul_le`: on a countable type, if
   `(1 - s) ν {x} ≤ μ {x}` at every point, then half the distance between the probability measures
   `μ` and `ν` is at most `s`.
-* `MeasureTheory.hasSum_measureReal_singleton`: on a countable type, the point masses of a finite
-  measure sum to its total mass;
 * `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min`: on a countable type, the
   distance is the sum of the total masses minus twice the overlap `∑' x, min (μ {x}) (ν {x})`.
 
@@ -334,15 +333,6 @@ theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
   rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal,
     ← ENNReal.ofReal_mul' measureReal_nonneg]
   exact ENNReal.ofReal_le_ofReal (h x)
-
-/-- On a countable type with measurable singletons, the real masses of the points of a finite
-measure sum to its total real mass. -/
-theorem hasSum_measureReal_singleton (μ : Measure α) [IsFiniteMeasure μ] :
-    HasSum (fun x ↦ μ.real {x}) (μ.real Set.univ) := by
-  have h := μ.tsum_indicator_apply_singleton Set.univ .univ
-  simp only [Set.indicator_univ] at h
-  rw [measureReal_def, ← h, ENNReal.tsum_toReal_eq fun _ ↦ measure_ne_top μ _]
-  exact (ENNReal.summable_toReal (h ▸ measure_ne_top μ _)).hasSum
 
 /-- **Total variation and overlap on a countable space.** For two finite measures on a countable
 type with measurable singletons, the total variation distance is the sum of the two total masses

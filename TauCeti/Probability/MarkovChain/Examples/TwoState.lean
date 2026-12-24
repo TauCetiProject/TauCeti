@@ -176,23 +176,23 @@ theorem tvDist_twoStateChain_pow_comp (n : ℕ) {ν ν' : Measure Bool} [IsFinit
     abs_mul, abs_pow]
   ring
 
-/-- **The Dobrushin coefficient of the two-state chain** is `|1 - a - b|`: half the distance
-between the two rows is the difference `|a - (1 - b)|` of their masses at `true`. -/
-theorem dobrushinCoeff_twoStateChain : (twoStateChain a b).dobrushinCoeff = |1 - (a : ℝ) - b| := by
-  have hrow (x y : Bool) : tvDist (twoStateChain a b x) (twoStateChain a b y) / 2 =
-      if x = y then 0 else |1 - (a : ℝ) - b| := by
-    rw [tvDist_eq_two_mul_abs_measureReal_true (by simp only [measure_univ])]
-    cases x <;> cases y <;>
-      simp only [twoStateChain_false_real_true, twoStateChain_true_real_true, sub_self,
-        abs_zero, mul_zero, zero_div, ite_true, Bool.false_eq_true, Bool.true_eq_false, ite_false]
-    · rw [← abs_neg]; ring_nf
-    · ring_nf
+/-- **The Dobrushin coefficient of the two-state chain** is `|1 - a - b|`: one step multiplies
+the distance between the point masses at two states by `|1 - a - b|`, and the identity kernel has
+coefficient `1`. -/
+@[simp] theorem dobrushinCoeff_twoStateChain :
+    (twoStateChain a b).dobrushinCoeff = |1 - (a : ℝ) - b| := by
+  have hrow (z : Bool × Bool) : tvDist (twoStateChain a b z.1) (twoStateChain a b z.2) / 2 =
+      |1 - (a : ℝ) - b| *
+        (tvDist ((1 : Kernel Bool Bool) z.1) ((1 : Kernel Bool Bool) z.2) / 2) := by
+    have h := tvDist_twoStateChain_pow_comp a b 1 (ν := Measure.dirac z.1)
+      (ν' := Measure.dirac z.2) (by simp)
+    rw [pow_one, pow_one, Measure.dirac_bind (twoStateChain a b).measurable,
+      Measure.dirac_bind (twoStateChain a b).measurable] at h
+    rw [h, Kernel.one_apply, Kernel.one_apply, mul_div_assoc]
   rw [Kernel.dobrushinCoeff_eq_iSup]
   simp only [hrow]
-  refine le_antisymm (ciSup_le fun z ↦ ?_) ?_
-  · split_ifs
-    exacts [abs_nonneg _, le_rfl]
-  · exact le_ciSup_of_le (Set.finite_range _).bddAbove (false, true) (by simp)
+  rw [← Real.mul_iSup_of_nonneg (abs_nonneg _), ← Kernel.dobrushinCoeff_eq_iSup,
+    Kernel.dobrushinCoeff_one, mul_one]
 
 /-- The weight `a / (a + b)` of `true` at equilibrium, as a point of the unit interval. It is zero
 when `a = b = 0`. -/
