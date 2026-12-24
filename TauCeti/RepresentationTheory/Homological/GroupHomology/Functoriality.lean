@@ -49,6 +49,8 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   maps of chains induced by a group homomorphism.
 * `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
   acts on `2`-chains by `mapDomain`.
+* `TauCeti.groupHomology.chainsMap_comp_chainsMap_of_comm`: a commutative square of groups and
+  coefficients induces a commutative square of complexes of inhomogeneous chains.
 * `MulEquiv.subsingleton_groupHomology`: vanishing of group homology
   with trivial coefficients is invariant under group isomorphisms.
 * `Rep.chainsMap_inclusion_comp_chainsMap_subtype`: the maps of inhomogeneous
@@ -234,6 +236,18 @@ theorem chainsMap₂_trivial_hom_apply {H : Type u} [Group H] (f : G →* H)
     simpa [hφ] using map_smul φ.hom n (1 : R)
   ext p
   simp [h]
+
+/-- A commutative square of groups and coefficients induces a commutative square of complexes of
+inhomogeneous chains. -/
+@[reassoc]
+theorem chainsMap_comp_chainsMap_of_comm {H G' H' : Type u} [Group H] [Group G'] [Group H']
+    {A : Rep R G} {B : Rep R H} {A' : Rep R G'} {B' : Rep R H'}
+    {f : G →* H} {φ : A ⟶ Rep.res f B} {f' : G' →* H'} {φ' : A' ⟶ Rep.res f' B'}
+    {a : G →* G'} {α : A ⟶ Rep.res a A'} {b : H →* H'} {β : B ⟶ Rep.res b B'}
+    (hab : f'.comp a = b.comp f) (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
+    chainsMap a α ≫ chainsMap f' φ' = chainsMap f φ ≫ chainsMap b β := by
+  rw [← chainsMap_comp, ← chainsMap_comp]
+  exact chainsMap_congr hab (LinearMap.ext hαβ)
 
 end Chains
 
