@@ -238,10 +238,11 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.rep_comp_ihom_ev_app_add_comp_i
         TensorProduct.uncurry (.id k) M (M →ₗ[k] N) N LinearMap.id.flip t :=
     LinearMap.congr_fun (Rep.ihom_ev_app_hom M N) t
   refine Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun x ↦ ?_
-  exact (congrArg₂ (· + ·) (hev S.X₃ (a.hom x)) (hev S.X₁ (b.hom x))).trans
-    ((TensorProduct.uncurry_flip_add_uncurry_flip (f := S.f.hom.toLinearMap)
-      (g := S.g.hom.toLinearMap) hr hs hrs (LinearMap.congr_fun hb' x)
-      (LinearMap.congr_fun ha' x)).trans (hev S.X₂ (ι.hom x)).symm)
+  simp only [Rep.add_hom, Rep.hom_comp, Representation.IntertwiningMap.toLinearMap_apply,
+    Representation.IntertwiningMap.coe_add, Pi.add_apply,
+    Representation.IntertwiningMap.comp_apply, hev]
+  exact TensorProduct.uncurry_flip_add_uncurry_flip (f := S.f.hom.toLinearMap)
+    (g := S.g.hom.toLinearMap) hr hs hrs (LinearMap.congr_fun hb' x) (LinearMap.congr_fun ha' x)
 
 end Monoidal
 

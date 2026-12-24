@@ -208,6 +208,7 @@ theorem map_δ_add_map_δ_eq_zero {R T₁ T₂ : ShortComplex (Rep k G)} (hR : R
       (map_tateComplexFunctor_shortExact h₂) ((tateComplexFunctor k G).mapShortComplex.map a)
       ((tateComplexFunctor k G).mapShortComplex.map b) ((tateComplexFunctor k G).map u)
       ((tateComplexFunctor k G).map v) ((tateComplexFunctor k G).map w) hw n (n + 1) rfl
-  exact ConcreteCategory.congr_hom e z
+  simpa only [ModuleCat.hom_add, LinearMap.add_apply, ConcreteCategory.comp_apply,
+    ModuleCat.hom_zero, LinearMap.zero_apply] using ConcreteCategory.congr_hom e z
 
 end TauCeti.TateCohomology

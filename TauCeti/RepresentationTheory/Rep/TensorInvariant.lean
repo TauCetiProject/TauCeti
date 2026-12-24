@@ -129,7 +129,9 @@ theorem tensorInvariant_comp_ihom_ev_app_hom_apply (M N : Rep.{u} k G)
   (congrArg ((ihom.ev M).app N : M ⊗ (ihom M).obj N ⟶ N).hom
     (tensorInvariant_hom_apply M f m)).trans
     ((LinearMap.congr_fun (ihom_ev_app_hom M N) (m ⊗ₜ[k] f.val)).trans
-      (TensorProduct.lift.tmul _ _))
+      ((TensorProduct.uncurry_apply (LinearMap.id (R := k) (M := M.V →ₗ[k] N.V)).flip m
+        f.val).trans ((LinearMap.flip_apply _ _ _).trans
+          (LinearMap.congr_fun (LinearMap.id_apply f.val) m))))
 
 /-- For an invariant `f` of `Homₖ(M, N)`, the morphism `m ↦ m ⊗ f` followed by evaluation is the
 morphism of representations `M ⟶ N` given by `f`. -/

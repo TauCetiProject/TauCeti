@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Induction.Permutation
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 import TauCeti.Algebra.MonoidAlgebra.TensorProduct
-import TauCeti.RepresentationTheory.Coinduced
 
 /-!
 # Induction and coinduction from the trivial subgroup
