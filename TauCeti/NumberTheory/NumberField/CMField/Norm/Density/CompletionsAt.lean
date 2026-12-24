@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdelicGaussSum
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.HermitianPlace
 public import TauCeti.NumberTheory.NumberField.CMField.Norm.Density
 import TauCeti.MeasureTheory.Group.Integral
-import TauCeti.NumberTheory.NumberField.CMField.AddChar
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.IdealZeta
 import TauCeti.Topology.Algebra.Star.SkewAdjoint
@@ -55,8 +55,6 @@ integral of `Ψ` against the norm fibre measure `μ_t` of `E_T^κ`
 
 ## Main results
 
-* `NumberField.IsCMField.CompletionsAt.finiteAdeleAddChar_inv_two_smul_mul_eq`: for skew `b ∈ E_T`
-  and self-adjoint `y ∈ 𝔸_f`, `ψ_f((-b/ϖ) y / 2) = ψ_T(τ b y_T)`.
 * `NumberField.IsCMField.CompletionsAt.finiteAdeleAddChar_quadric_eq_mul`: the phase that detects
   the quadric `x*x = β` is a product of a phase off `T` and a phase at `T`.
 * `NumberField.IsCMField.CompletionsAt.integral_indicator_mul_finiteAdeleAddChar_eq_mul`: for a
@@ -68,8 +66,7 @@ integral of `Ψ` against the norm fibre measure `μ_t` of `E_T^κ`
 
 ## Attribution
 
-Adapted from `New.Filling.ψf_adelicFrequency_mul`, `New.Filling.ψf_quadric_eq_mul`,
-`New.Filling.normDensity_indicator_eq_mul` and
+Adapted from `New.Filling.ψf_quadric_eq_mul`, `New.Filling.normDensity_indicator_eq_mul` and
 `New.Filling.IsFillingData.enorm_normDensity_le_mul_lintegral_normFiberMeasure` in
 `src/New/Spanning/MainTerm/SiegelTopBound.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
@@ -87,41 +84,9 @@ namespace NumberField.IsCMField.CompletionsAt
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {S : Finset (HeightOneSpectrum (𝓞 E))}
 
-/-- For a purely imaginary `ϖ ∈ E` and a self-adjoint `z ∈ 𝔸_f`, the part `(-ϖz)_T` of `-ϖz` at `T`
-is skew. -/
-theorem star_restrict_neg_mul {ϖ : E} (hϖ : star ϖ = -ϖ) {z : 𝔸ᶠ[E]} (hz : star z = z) :
-    star (restrict S (-algebraMap E 𝔸ᶠ[E] ϖ * z)) = -restrict S (-algebraMap E 𝔸ᶠ[E] ϖ * z) := by
-  rw [← restrict_star, ← map_neg (restrict S), star_mul', star_neg, ← algebraMap_star_comm, hϖ, hz,
-    map_neg, neg_mul]
-
 section Place
 
 variable [MeasureSpace (CompletionsAt E S)] {P : HermitianPlace (CompletionsAt E S)} {ϖ : E}
-
-/-- **The adelic frequency of a skew element.** Let `P` be a place structure on `E_T` whose
-character is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely imaginary `ϖ ∈ E`, `x` extended by zero. For a skew
-`b ∈ E_T` and a self-adjoint `y ∈ 𝔸_f`, `ψ_f((-b/ϖ) y / 2) = ψ_T(τ b y_T)`, where `-b/ϖ` is
-extended by zero and `τ = P.τ` has trace one. -/
-theorem finiteAdeleAddChar_inv_two_smul_mul_eq (hϖ : star ϖ = -ϖ)
-    (hψ : ∀ x, P.ψ x = finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
-    {b : CompletionsAt E S} (hb : star b = -b) {y : 𝔸ᶠ[E]} (hy : star y = y) :
-    finiteAdeleAddChar E ((2 : E)⁻¹ • (-extendByZero S b * algebraMap E _ ϖ⁻¹ * y)) =
-      P.ψ (P.τ * b * restrict S y) := by
-  have hc : star (algebraMap E 𝔸ᶠ[E] ϖ⁻¹) = -algebraMap E 𝔸ᶠ[E] ϖ⁻¹ := by
-    rw [← algebraMap_star_comm, star_inv₀, hϖ, inv_neg, map_neg]
-  have key : extendByZero S (P.τ * b * restrict S y) +
-      extendByZero S (star P.τ * b * restrict S y) = extendByZero S b * y := by
-    rw [← map_add, ← add_mul, ← add_mul, P.τ_add_star, one_mul, extendByZero_mul_restrict]
-  have hs : star (-extendByZero S (P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹) =
-      -extendByZero S (star P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹ := by
-    rw [star_mul', star_neg, ← extendByZero_star, star_mul', star_mul', hb, ← restrict_star, hy, hc]
-    simp only [mul_neg, neg_mul, map_neg, neg_neg]
-  have hsum : -extendByZero S b * algebraMap E _ ϖ⁻¹ * y =
-      -extendByZero S (P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹ +
-        star (-extendByZero S (P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹) := by
-    rw [hs]
-    linear_combination algebraMap E 𝔸ᶠ[E] ϖ⁻¹ * key
-  rw [hsum, finiteAdeleAddChar_inv_two_smul_add_star, hψ]
 
 /-- **The phase of the quadric splits at `T`.** Let `P` be a finite place structure on `E_T` with
 integers `O_T` whose character is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely imaginary `ϖ ≠ 0` in `E`, `x`
@@ -219,16 +184,6 @@ theorem integral_indicator_mul_finiteAdeleAddChar_eq_mul (hP : P.IsFinitePlace (
       ∫ y, Ψ y * P.ψ (P.τ * (b + restrict S (-algebraMap E _ ϖ * z)) *
         (star y ⬝ᵥ y - restrict S β)) := by
   set B := FiniteAdeleRing.integralBox (K := E) (ι := κ) (conjClosure S)ᶜ
-  -- `Ô^κ` is the set of vectors integral at `T` and off `T`
-  have lattice_eq : Set.univ.pi (fun _ : κ ↦ (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])) =
-      (restrict S ∘ ·) ⁻¹' Set.univ.pi (fun _ ↦ (integers S : Set (CompletionsAt E S))) ∩ B := by
-    have h_box : (restrict S ∘ ·) ⁻¹' Set.univ.pi (fun _ ↦ (integers S : Set (CompletionsAt E S))) =
-        (FiniteAdeleRing.integralBox (K := E) (ι := κ) (conjClosure S) : Set (κ → 𝔸ᶠ[E])) := by
-      ext w
-      simp only [Set.mem_preimage, Set.mem_univ_pi, Function.comp_apply, SetLike.mem_coe,
-        (readsAt_restrict S).mem_integralBox_iff_forall_map_mem]
-    rw [h_box, FiniteAdeleRing.coe_integralBox_inter_coe_integralBox_compl,
-      FiniteAdeleRing.coe_piIntegralAdeles]
   -- extension by zero is a section of restriction to `T`
   have h_section (y : κ → CompletionsAt E S) (x : κ → 𝔸ᶠ[E]) :
       restrict S ∘ (extendByZero S ∘ y + x) = y + restrict S ∘ x := by
@@ -245,7 +200,9 @@ theorem integral_indicator_mul_finiteAdeleAddChar_eq_mul (hP : P.IsFinitePlace (
       (Set.univ.pi fun _ ↦ (integers S : Set (CompletionsAt E S))) = 1 := by
     rw [volume_pi, Measure.pi_pi]
     simp [hP.volume_eq_one]
-  rw [adelicGaussSum_def, lattice_eq, ← setIntegral_indicator B.isOpen.measurableSet]
+  -- `Ô^κ` is the set of vectors integral at `T` and off `T`
+  rw [adelicGaussSum_def, ← (readsAt_restrict S).preimage_univ_pi_inter_integralBox_compl,
+    ← setIntegral_indicator B.isOpen.measurableSet]
   refine integral_eq_mul_of_section (ν := volume) (ι := (extendByZero S ∘ ·))
     (p := (restrict S ∘ ·)) (by fun_prop) (by fun_prop) h_section
     (MeasurableSet.univ_pi fun _ ↦ (isOpen_integers S).measurableSet) hvol fun y w hw ↦ ?_
@@ -278,12 +235,11 @@ theorem normDensity_indicator_eq_mul (hP : P.IsFinitePlace (integers S)) (hϖ : 
       ∫ b : skewAdjoint (CompletionsAt E S), ∫ y : κ → CompletionsAt E S,
         Ψ y * P.ψ (P.τ * b * (star y ⬝ᵥ y - restrict S β)) ∂volume ∂P.ν := by
   -- the frequency: `b ↦ -b/ϖ`, extended by zero, is a section of `z ↦ (-ϖz)_T`
-  have hc : star (algebraMap E 𝔸ᶠ[E] ϖ⁻¹) = -algebraMap E 𝔸ᶠ[E] ϖ⁻¹ := by
-    rw [← algebraMap_star_comm, star_inv₀, hϖ, inv_neg, map_neg]
   let ι : skewAdjoint (CompletionsAt E S) → selfAdjoint 𝔸ᶠ[E] := fun b ↦
     ⟨-extendByZero S b * algebraMap E _ ϖ⁻¹, by
       rw [selfAdjoint.mem_iff, star_mul', star_neg, ← extendByZero_star,
-        skewAdjoint.star_val_eq, hc, map_neg]
+        skewAdjoint.star_val_eq, NumberField.IsCMField.star_algebraMap_inv_of_star_eq_neg hϖ,
+        map_neg]
       ring⟩
   let p : selfAdjoint 𝔸ᶠ[E] → skewAdjoint (CompletionsAt E S) := fun z ↦
     ⟨restrict S (-algebraMap E _ ϖ * z), star_restrict_neg_mul hϖ z.property.star_eq⟩

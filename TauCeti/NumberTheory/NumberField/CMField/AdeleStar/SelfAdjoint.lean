@@ -22,10 +22,15 @@ norms of finite ideles) to self-adjoint elements, via the general star-module le
 `TauCeti.exists_isSelfAdjoint_unit_smul` and nontriviality of CM-field complex conjugation
 (`TauCeti.NumberField.IsCMField.exists_star_ne_self`).
 
+The inverse of a purely imaginary `ϖ ∈ E` is a skew-adjoint finite adele
+(`TauCeti.NumberField.IsCMField.star_algebraMap_inv_of_star_eq_neg`).
+
 ## Main results
 
 * `TauCeti.NumberField.IsCMField.exists_isSelfAdjoint_unitEmbedding_mul`: if `w : 𝔸ᶠ[E]` satisfies
   `w = algebraMap E _ x * star w`, then `y * w` is self-adjoint for some `y : Eˣ`.
+* `TauCeti.NumberField.IsCMField.star_algebraMap_inv_of_star_eq_neg`: if `star ϖ = -ϖ`, then the
+  image of `ϖ⁻¹` in `𝔸ᶠ[E]` is skew-adjoint.
 
 ## Provenance
 
@@ -53,5 +58,13 @@ theorem exists_isSelfAdjoint_unitEmbedding_mul {E : Type*} [Field E] [NumberFiel
   obtain ⟨y, hy⟩ := TauCeti.exists_isSelfAdjoint_unit_smul (exists_star_ne_self E) hw'
   refine ⟨y, ?_⟩
   rwa [FiniteAdeleRing.unitEmbedding_apply, ← Algebra.smul_def]
+
+/-- The inverse of a purely imaginary `ϖ ∈ E` is skew-adjoint in the finite adeles. -/
+theorem star_algebraMap_inv_of_star_eq_neg {E : Type*} [Field E] [NumberField E] [IsCMField E]
+    {ϖ : E} (hϖ : star ϖ = -ϖ) :
+    star (algebraMap E (FiniteAdeleRing (𝓞 E) E) ϖ⁻¹) =
+      -algebraMap E (FiniteAdeleRing (𝓞 E) E) ϖ⁻¹ :=
+  skewAdjoint.mem_iff.1 <| TauCeti.algebraMap_mem_skewAdjoint <| skewAdjoint.mem_iff.2 <| by
+    rw [star_inv₀, hϖ, inv_neg]
 
 end TauCeti.NumberField.IsCMField
