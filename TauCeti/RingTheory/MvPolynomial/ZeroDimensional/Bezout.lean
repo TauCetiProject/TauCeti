@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 public import TauCeti.RingTheory.MvPolynomial.Initial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.RegularSequence
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -124,13 +125,8 @@ private theorem hilbertFunction_span_range_eq_coeff_of_pos
   rw [PowerSeries.mk_multichoose_eq_invOneSubPow,
     Equiv.prod_comp e fun i ↦ (1 - PowerSeries.X ^ d i : PowerSeries ℤ)] at h
   -- Cancel `(1 - X)ⁿ`, using that there are as many forms as variables.
-  have hprod : ∏ i, (1 - PowerSeries.X ^ d i : PowerSeries ℤ) =
-      (1 - PowerSeries.X) ^ Fintype.card σ *
-        ∏ i, ∑ j ∈ Finset.range (d i), PowerSeries.X ^ j := by
-    rw [← hcard, ← Finset.card_univ, Finset.pow_card_mul_prod]
-    exact Finset.prod_congr rfl fun i _ ↦ (mul_neg_geom_sum _ _).symm
-  rw [hprod, ← mul_assoc, ← PowerSeries.invOneSubPow_inv_eq_one_sub_pow, Units.val_inv,
-    one_mul] at h
+  rw [TauCeti.prod_one_sub_pow, Finset.card_univ, hcard, ← mul_assoc,
+    ← PowerSeries.invOneSubPow_inv_eq_one_sub_pow, Units.val_inv, one_mul] at h
   have hs := congrArg (PowerSeries.coeff s) h
   rw [PowerSeries.coeff_mk, ← Ideal.hilbertFunction_def] at hs
   rw [hs, ← Polynomial.coeff_coe, ← Polynomial.coeToPowerSeries.ringHom_apply]
