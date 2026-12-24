@@ -101,7 +101,7 @@ theorem verticalTorusChernNumber_refl {J : SmoothAlmostComplexStructure I M} (hJ
   refine (SmoothTwoForm.torusClutchingNumber_comp_eq_restrictTorusChernNumber (k := finrank ℝ E)
     (fiberForm _ σ hσ) _ (nondegenerate_restrict_bilinFormAt_fiberForm h) (σ' := σ)
     ((contMDiff_liftOfInvariant _ le_rfl (fun _ ↦ rfl) contMDiff_id).of_le (by simp))
-    (fun y w ↦ ?_) (fun y v hv w hw ↦ ?_) _ (fun x v hv ↦ ?_) G G' u hR hT).symm
+    (fun y w ↦ ?_) (fun y v hv w hw ↦ ?_) _ (fun x v hv ↦ ?_) G G' u fun _ ↦ ⟨hR, hT⟩).symm
   · obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective _ y
     refine ⟨mfderiv I (𝓘(ℝ).prod I) (mk _ t) x w, ?_, hinv t x w⟩
     rw [Function.uncurry_apply_pair, ← range_mfderiv_mk]
