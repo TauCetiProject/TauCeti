@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
+import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Colimits
 
 /-!
 # Finite colimits of coherent formal modules
@@ -15,8 +16,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Biprod
 Coherent formal modules on any adic thickening system have finite biproducts and finite
 colimits. Evaluation at each level preserves finite colimits, and the evaluations jointly
 detect colimit cocones. Pullback along a morphism of systems consequently preserves finite
-colimits as well. The completion functor preserves cokernels and epimorphisms
-(`Scheme.formalCompletion.isColimitCokernelCoforkCompletionFunctorMap` and
+colimits as well. The completion functor preserves finite colimits
+(`Scheme.formalCompletion.completionFunctor_preservesFiniteColimits`), in particular cokernels and
+epimorphisms (`Scheme.formalCompletion.isColimitCokernelCoforkCompletionFunctorMap` and
 `Scheme.formalCompletion.epi_completionFunctor_map`).
 
 The constructions use the finite presentation of direct sums and cokernels, and the fact that
@@ -183,16 +185,23 @@ theorem pullbackEvaluationIso_inv_app (g : 𝔛 ⟶ 𝔜) (n : ℕ)
     (pullbackEvaluationIso g n).inv.app M =
       𝟙 ((Scheme.Modules.pullback (g.app n)).obj (M.obj n)) := (rfl)
 
+/-- A functor into coherent formal modules preserves finite colimits if its evaluation at every
+level does. -/
+theorem preservesFiniteColimits_of_comp_evaluation {C : Type*} [Category* C]
+    (G : C ⥤ CoherentFormalModule 𝔛) [∀ n, PreservesFiniteColimits (G ⋙ evaluation n)] :
+    PreservesFiniteColimits G where
+  preservesFiniteColimits _ _ _ :=
+    { preservesColimit :=
+        { preserves := fun hc ↦ ⟨isColimitOfEvaluation _ fun n ↦
+            isColimitOfPreserves (G ⋙ evaluation n) hc⟩ } }
+
 /-- Pullback of coherent formal modules preserves finite colimits, without Noetherian or
 flatness hypotheses on the morphism of systems. -/
 instance pullback_preservesFiniteColimits (g : 𝔛 ⟶ 𝔜) :
-    PreservesFiniteColimits (pullback g) where
-  preservesFiniteColimits J _ _ :=
-    { preservesColimit := fun {F} ↦
-        { preserves := fun {c} hc ↦ ⟨isColimitOfEvaluation _ fun n ↦ by
-            have : PreservesColimit F (pullback g ⋙ evaluation n) :=
-              preservesColimit_of_natIso F (pullbackEvaluationIso g n).symm
-            exact isColimitOfPreserves (pullback g ⋙ evaluation n) hc⟩ } }
+    PreservesFiniteColimits (pullback g) :=
+  have (n : ℕ) : PreservesFiniteColimits (pullback g ⋙ evaluation n) :=
+    preservesFiniteColimits_of_natIso (pullbackEvaluationIso g n).symm
+  preservesFiniteColimits_of_comp_evaluation _
 
 end
 
@@ -208,10 +217,19 @@ section RightExact
 
 variable {X : Scheme.{u}} (I : X.IdealSheafData)
 
+/-- **The completion functor preserves finite colimits**, on every scheme `X` and for every ideal
+sheaf `I`. -/
+instance completionFunctor_preservesFiniteColimits :
+    PreservesFiniteColimits (completionFunctor X I) :=
+  -- The `n`-th level of the completion of `M` is by definition the pullback of `M`.
+  have (n : ℕ) : PreservesFiniteColimits
+      (completionFunctor X I ⋙ CoherentFormalModule.evaluation n) :=
+    inferInstanceAs (PreservesFiniteColimits
+      (FinitelyPresentedSheaf.toModules X ⋙ Modules.pullback (toScheme X I n)))
+  CoherentFormalModule.preservesFiniteColimits_of_comp_evaluation _
+
 /-- **The completion functor preserves cokernels.** If `g : N ⟶ P` is a cokernel of
-`f : M ⟶ N` in `𝒪_X`-modules, then the completion of `g` is a cokernel of the completion of `f`,
-since cokernels of coherent formal modules are computed level by level and pullback along the
-closed immersions `V(I ^ (n + 1)) ⟶ X` preserves them. -/
+`f : M ⟶ N` in `𝒪_X`-modules, then the completion of `g` is a cokernel of the completion of `f`. -/
 noncomputable def isColimitCokernelCoforkCompletionFunctorMap {M N P : FinitelyPresentedSheaf X}
     {f : M ⟶ N} {g : N ⟶ P} (w : f.hom ≫ g.hom = 0)
     (hg : IsColimit (CokernelCofork.ofπ g.hom w)) :
@@ -219,23 +237,18 @@ noncomputable def isColimitCokernelCoforkCompletionFunctorMap {M N P : FinitelyP
       ((completionFunctor X I).map g) (by
         rw [← Functor.map_comp, ← (completionFunctor X I).map_zero M P]
         exact congrArg _ (InducedCategory.hom_ext w))) :=
-  CoherentFormalModule.isColimitOfEvaluation _ fun n ↦
-    (isColimitMapCoconeCoforkEquiv' (CoherentFormalModule.evaluation n) _).symm
-      (isColimitMapCoconeCoforkEquiv' (Modules.pullback (toScheme X I n)) w
-        (isColimitOfPreserves (Modules.pullback (toScheme X I n)) hg))
+  have w' : f ≫ g = 0 := InducedCategory.hom_ext w
+  isColimitMapCoconeCoforkEquiv' (completionFunctor X I) w' <|
+    isColimitOfPreserves _ <| isColimitOfReflects (FinitelyPresentedSheaf.toModules X) <|
+      (isColimitMapCoconeCoforkEquiv' (FinitelyPresentedSheaf.toModules X) w').symm hg
 
 /-- **The completion functor preserves epimorphisms**: the completion of an epimorphism of
-finitely presented `𝒪_X`-modules is an epimorphism at every level, being the pullback of an
-epimorphism along a closed immersion. -/
+finitely presented `𝒪_X`-modules is an epimorphism. -/
 theorem epi_completionFunctor_map {M N : FinitelyPresentedSheaf X} (φ : M ⟶ N) [Epi φ.hom] :
     Epi ((completionFunctor X I).map φ) :=
-  (CoherentFormalModule.epi_iff_forall_epi_app _).2 fun n ↦ by
-    have := (Modules.pullbackPushforwardAdjunction (toScheme X I n)).isLeftAdjoint
-    -- The binder's instance is in `SheafOfModules`; restate it in `X.Modules`, whose
-    -- definitional unfolding instance search does not perform for pullback's `map_epi`.
-    have : Epi (C := X.Modules) φ.hom := ‹_›
-    rw [completionFunctor_map_app]
-    exact (Modules.pullback _).map_epi _
+  have : Epi ((FinitelyPresentedSheaf.toModules X).map φ) := ‹Epi φ.hom›
+  have : Epi φ := (FinitelyPresentedSheaf.toModules X).epi_of_epi_map this
+  inferInstance
 
 end RightExact
 
