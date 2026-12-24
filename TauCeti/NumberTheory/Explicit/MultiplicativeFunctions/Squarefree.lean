@@ -328,7 +328,7 @@ theorem abs_squarefreeRemainder_le (hx : 0 ≤ x) :
     have hs : Summable fun k : ℕ ↦ 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 :=
       (summable_nat_add_iff (T + 1)).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
     rw [← Real.norm_eq_abs]
-    refine (tsum_of_norm_bounded hs.hasSum fun k ↦ ?_).trans (tsum_one_div_nat_add_sq_le T)
+    refine (tsum_of_norm_bounded hs.hasSum fun k ↦ ?_).trans (tsum_one_div_natCast_add_sq_le T)
     rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ _ ^ 2)]
     gcongr
     exact_mod_cast ArithmeticFunction.abs_moebius_le_one

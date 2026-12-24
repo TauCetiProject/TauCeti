@@ -26,7 +26,7 @@ For `p = 2`, telescoping gives the sharper `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2
   `[-N, N]` is at most `2 * N ^ (1 - p) / (p - 1)`.
 * `TauCeti.sum_range_natCast_add_one_rpow_neg_le`: for `p > 1`, every partial sum of the
   `p`-series is at most `p / (p - 1)`, the first term plus the bound on the tail beyond it.
-* `TauCeti.tsum_one_div_nat_add_sq_le`: `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2)` for every `T ≥ 0`, by
+* `TauCeti.tsum_one_div_natCast_add_sq_le`: `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2)` for every `T ≥ 0`, by
   telescoping rather than by the integral.
 
 The two integral-comparison bounds, `tsum_natCast_add_rpow_neg_le` and
@@ -134,7 +134,7 @@ theorem sum_range_natCast_add_one_rpow_neg_le {p : ℝ} (hp : 1 < p) (n : ℕ) :
 /-- **The tail of `∑ 1 / n²` by telescoping.** For every natural number `T`,
 `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2)`: each term is at most
 `1 / (n - 1/2) - 1 / (n + 1/2) = 1 / (n² - 1/4)`, and these telescope. -/
-theorem tsum_one_div_nat_add_sq_le (T : ℕ) :
+theorem tsum_one_div_natCast_add_sq_le (T : ℕ) :
     ∑' k : ℕ, 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 ≤ 1 / ((T : ℝ) + 1 / 2) := by
   refine Real.tsum_le_of_sum_range_le (fun k ↦ by positivity) fun K ↦ ?_
   set a : ℕ → ℝ := fun k ↦ 1 / ((k : ℝ) + T + 1 / 2) with ha
