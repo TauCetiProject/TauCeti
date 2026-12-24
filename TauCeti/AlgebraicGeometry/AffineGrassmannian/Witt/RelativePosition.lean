@@ -269,6 +269,38 @@ theorem hasWittRelativePosition_smul_iff (g : GL (Fin n) (Localization.Away (p :
   simp only [hasWittRelativePosition_iff, awayNatCastBaseChange_GL_smul,
     hasRelativePosition_smul_iff]
 
+/-- Exchanging the two lattices negates the bound on the relative position. -/
+theorem hasWittRelativePositionLE_comm :
+    HasWittRelativePositionLE (-μ) Λ' Λ ↔ HasWittRelativePositionLE μ Λ Λ' := by
+  simp only [hasWittRelativePositionLE_iff, hasRelativePositionLE_comm]
+
+/-- Exchanging the two lattices negates the relative position. -/
+theorem hasWittRelativePosition_comm :
+    HasWittRelativePosition (-μ) Λ' Λ ↔ HasWittRelativePosition μ Λ Λ' := by
+  simp only [hasWittRelativePosition_iff, hasRelativePosition_comm]
+
+/-- Rescaling the second lattice by `p ^ m` adds `m` to every entry of the bound. -/
+theorem hasWittRelativePositionLE_scalar_smul_iff (m : ℤ) :
+    HasWittRelativePositionLE (fun i ↦ μ i + m) Λ
+      (GeneralLinearGroup.scalar (Fin n) ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ') ↔
+      HasWittRelativePositionLE μ Λ Λ' := by
+  simp only [hasWittRelativePositionLE_iff]
+  refine forall₄_congr fun K _ _ _ ↦ forall_congr' fun φ ↦ ?_
+  rw [awayNatCastBaseChange_scalar_smul _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)),
+    hasRelativePositionLE_scalar_smul_iff]
+
+/-- Rescaling the second lattice by `p ^ m` adds `m` to every exponent of the relative position. -/
+theorem hasWittRelativePosition_scalar_smul_iff (m : ℤ) :
+    HasWittRelativePosition (fun i ↦ μ i + m) Λ
+      (GeneralLinearGroup.scalar (Fin n) ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ') ↔
+      HasWittRelativePosition μ Λ Λ' := by
+  simp only [hasWittRelativePosition_iff]
+  refine forall₄_congr fun K _ _ _ ↦ forall_congr' fun φ ↦ ?_
+  rw [awayNatCastBaseChange_scalar_smul _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)),
+    hasRelativePosition_scalar_smul_iff]
+
 /-- Over the zero ring, which has no maps to fields, every pair of lattices is in every relative
 position. -/
 theorem hasWittRelativePosition_of_subsingleton [Subsingleton A] (μ : Fin n → ℤ)

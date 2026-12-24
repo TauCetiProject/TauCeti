@@ -204,6 +204,12 @@ theorem wittMapGL_apply (S : Type*) [CommRing S] [Algebra k S]
       Localization.awayNatCastMap p (WittVector.map (algebraMap k S)) (g i j) :=
   GeneralLinearGroup.map_apply _ _ _ _
 
+/-- Base change along the identity of `k` does nothing. -/
+@[simp]
+theorem wittMapGL_self (g : GL (Fin n) (Localization.Away (p : 𝕎 k))) : wittMapGL k g = g := by
+  ext i j
+  simp [WittVector.map_id, Localization.awayNatCastMap_id]
+
 /-- Base change along `k → S` followed by a `k`-algebra map `S → T` is base change along `k → T`. -/
 @[simp]
 theorem map_wittMapGL {S T : Type*} [CommRing S] [CommRing T] [Algebra k S] [Algebra k T]
@@ -502,7 +508,7 @@ theorem exists_det_wittMapGL_eq_of_mem_wittBoundedSphericalLocus
           (p : 𝕎 K)).unit ^ ∑ i, μ i := by
   obtain ⟨a, ha, haμ⟩ :=
     hasRelativePositionLE_iff.mp (mem_wittBoundedSphericalLocus_field_iff.mp hΛ)
-  obtain ⟨c, -, hc⟩ := exists_monotone_hasRelativePosition
+  obtain ⟨c, hc⟩ := exists_hasRelativePosition
     (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))
     (standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin n)) Λ (WittVector.irreducible p)
   obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) Λ

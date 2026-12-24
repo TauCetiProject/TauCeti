@@ -50,13 +50,11 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
   an integral vector `x` lies in `diag(ξ^k) Bⁿ` exactly when `ξ ^ k i` divides every `x i`.
 * `TauCeti.ProjectiveLattice.relQuotientDiagonalEquiv`: for natural exponents `k`, the quotient
   `Bⁿ ⧸ diag(ξ^k) Bⁿ` is `∏ i, B ⧸ (ξ ^ k i)`.
-* `TauCeti.ProjectiveLattice.scalar_smul_le_iff`,
-  `TauCeti.ProjectiveLattice.diagonal_const_natCast_le_iff`:
-  `ξ^m Λ ⊆ Λ'` exactly when `ξ ^ m` multiplies `Λ` into `Λ'`; in particular `ξ^m Bⁿ ⊆ Λ` exactly
-  when `ξ ^ m` multiplies the standard lattice into `Λ`.
+* `TauCeti.ProjectiveLattice.diagonal_const_natCast_le_iff`: `ξ^m Bⁿ ⊆ Λ` exactly when `ξ ^ m`
+  multiplies the standard lattice into `Λ`.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_diagonal`: over `B[1/m]`, base change along ring
-  maps preserves the lattices `diag(m^k) Bⁿ`, and
-  `TauCeti.ProjectiveLattice.awayNatCastBaseChange_scalar_smul` the multiples `m^k Λ`.
+  maps preserves the lattices `diag(m^k) Bⁿ`; for the matrices `diag(m^k)` this is
+  `TauCeti.map_awayNatCastMap_diagGL`.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_mem_Icc_iff`: `g diag(ξ^a) Bⁿ` for `g ∈ GLₙ(B)`
   lies between `ξ^N Bⁿ` and `ξ^{-N} Bⁿ` exactly when every `|a_i| ≤ N`.
 * `TauCeti.ProjectiveLattice.existsUnique_monotone_map_smul_diagonal_eq`: over a discrete
@@ -76,7 +74,20 @@ public section
 
 open Matrix DoubleCoset
 
-namespace TauCeti.ProjectiveLattice
+namespace TauCeti
+
+/-- For a ring map `f : B →+* B'`, the induced map `B[1/m] → B'[1/m]` carries the matrix `diag(m^k)`
+to `diag(m^k)`. -/
+theorem map_awayNatCastMap_diagGL {B B' : Type*} [CommRing B] [CommRing B'] {m : ℕ}
+    {n : Type*} [Fintype n] [DecidableEq n]
+    (f : B →+* B') (k : n → ℤ) (hB : IsUnit (algebraMap B (Localization.Away (m : B)) m))
+    (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
+    GeneralLinearGroup.map (Localization.awayNatCastMap m f)
+      (GeneralLinearGroup.diagonal fun i ↦ hB.unit ^ k i) =
+        GeneralLinearGroup.diagonal fun i ↦ hB'.unit ^ k i := by
+  simp only [map_diagGL, map_zpow, Localization.unitsMap_awayNatCastMap_unit m f hB hB']
+
+namespace ProjectiveLattice
 
 section Diagonal
 
@@ -175,21 +186,6 @@ theorem diagonal_natCast_le_standard (k : n → ℕ) (hξ : IsUnit (algebraMap B
   rw [← diagonal_zero hξ]
   exact diagonal_antitone hξ fun i ↦ Int.natCast_nonneg (k i)
 
-omit [FaithfulSMul B K] in
-/-- For a natural number `m`, the lattice `ξ^m Λ` lies in a lattice `Λ'` exactly when `ξ ^ m`
-multiplies `Λ` into `Λ'`. -/
-theorem scalar_smul_le_iff (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
-    {Λ Λ' : ProjectiveLattice B K (n → K)} :
-    GeneralLinearGroup.scalar n (hξ.unit ^ (m : ℤ)) • Λ ≤ Λ' ↔ ∀ v ∈ Λ, ξ ^ m • v ∈ Λ' := by
-  have hsmul (v : n → K) :
-      (GeneralLinearGroup.scalar n (hξ.unit ^ (m : ℤ))).val *ᵥ v = ξ ^ m • v := by
-    ext i
-    simp [Algebra.smul_def, diagonal_pow, mulVec_diagonal]
-  rw [← toSubmodule_le_toSubmodule, toSubmodule_GL_smul, Submodule.map_le_iff_le_comap]
-  exact forall₂_congr fun v _ ↦ by
-    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, mulVecLin_apply, hsmul,
-      mem_toSubmodule]
-
 /-- For a constant natural exponent `m`, the diagonal lattice `ξ^m Bⁿ` lies in a lattice `Λ`
 exactly when `ξ ^ m` multiplies the standard lattice into `Λ`. -/
 theorem diagonal_const_natCast_le_iff (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
@@ -239,16 +235,6 @@ theorem relQuotientDiagonalEquiv_mk_standardEquiv (k : n → ℕ) (hξ : IsUnit 
     Module.Basis.quotientSpanSMulEquiv_mk_apply]
   simp
 
-/-- For a ring map `f : B →+* B'`, the induced map `B[1/m] → B'[1/m]` carries the matrix `diag(m^k)`
-to `diag(m^k)`. -/
-theorem map_awayNatCastMap_diagGL {B B' : Type*} [CommRing B] [CommRing B'] {m : ℕ}
-    (f : B →+* B') (k : n → ℤ) (hB : IsUnit (algebraMap B (Localization.Away (m : B)) m))
-    (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
-    GeneralLinearGroup.map (Localization.awayNatCastMap m f)
-      (GeneralLinearGroup.diagonal fun i ↦ hB.unit ^ k i) =
-        GeneralLinearGroup.diagonal fun i ↦ hB'.unit ^ k i := by
-  simp only [map_diagGL, map_zpow, Localization.unitsMap_awayNatCastMap_unit m f hB hB']
-
 /-- Base change along a ring map `f : B →+* B'` carries the lattice `diag(m^k) Bⁿ` of a natural
 number `m` to the corresponding lattice over `B'`. -/
 theorem awayNatCastBaseChange_diagonal {B B' : Type*} [CommRing B] [CommRing B'] {m : ℕ}
@@ -258,18 +244,6 @@ theorem awayNatCastBaseChange_diagonal {B B' : Type*} [CommRing B] [CommRing B']
     (diagonal k hB).awayNatCastBaseChange f = diagonal k hB' := by
   rw [← diagGL_smul_standard, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard,
     ← diagGL_smul_standard, map_awayNatCastMap_diagGL f k hB hB']
-
-/-- Base change along a ring map `f : B →+* B'` carries the multiple `m^k Λ` of a lattice `Λ` to the
-multiple `m^k` of its base change. -/
-theorem awayNatCastBaseChange_scalar_smul {B B' : Type*} [CommRing B] [CommRing B'] {m : ℕ}
-    [FaithfulSMul B' (Localization.Away (m : B'))] (f : B →+* B') (k : ℤ)
-    (hB : IsUnit (algebraMap B (Localization.Away (m : B)) m))
-    (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m))
-    (Λ : ProjectiveLattice B (Localization.Away (m : B)) (n → Localization.Away (m : B))) :
-    (GeneralLinearGroup.scalar n (hB.unit ^ k) • Λ).awayNatCastBaseChange f =
-      GeneralLinearGroup.scalar n (hB'.unit ^ k) • Λ.awayNatCastBaseChange f := by
-  rw [awayNatCastBaseChange_GL_smul, ← diagGL_const, map_awayNatCastMap_diagGL f _ hB hB',
-    diagGL_const]
 
 /-- If `ξ` is not a unit of `B`, a diagonal lattice determines its exponent vector. -/
 @[simp]
@@ -425,4 +399,6 @@ theorem existsUnique_monotone_map_smul_diagonal_eq (hϖ : Irreducible ϖ)
 
 end DiscreteValuationRing
 
-end TauCeti.ProjectiveLattice
+end ProjectiveLattice
+
+end TauCeti

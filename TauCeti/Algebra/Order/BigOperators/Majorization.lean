@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.Algebra.Order.BigOperators.Sum.MaxSubsetSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Algebra.Order.Group.MinMax
 import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Pi.Interval
 
@@ -53,6 +54,11 @@ with the same total is majorized by every vector.
   bounds the largest coordinate.
 * `TauCeti.Majorizes.le_apply`: in an ordered cancellative additive monoid, majorization by `b`
   preserves the lower bounds of the coordinates of `b`.
+* `TauCeti.finite_setOf_majorizes`: in a locally finite ordered cancellative additive monoid, only
+  finitely many vectors are majorized by a given one.
+* `TauCeti.majorizes_add_const_iff`, `TauCeti.weaklyMajorizes_add_const_iff`: in an ordered
+  cancellative additive monoid, both relations are invariant under adding the same constant to both
+  vectors.
 * `TauCeti.Majorizes.smul`, `TauCeti.WeaklyMajorizes.smul`: scaling both vectors by a
   nonnegative scalar.
 * `TauCeti.WeaklyMajorizes.mono_left`, `TauCeti.WeaklyMajorizes.mono_right`,
@@ -68,12 +74,10 @@ with the same total is majorized by every vector.
   rearranging.
 * `TauCeti.weaklyMajorizes_iff_forall_sum_max_sub_le`: in an ordered additive group, the
   stop-loss form of weak majorization, `∑ᵢ max (aᵢ - c) 0 ≤ ∑ᵢ max (bᵢ - c) 0` for every level `c`.
-* `TauCeti.majorizes_add_const_iff`: in an ordered additive group, majorization is invariant
-  under adding the same constant to both vectors.
+* `TauCeti.majorizes_neg_iff`: in an ordered additive group, majorization is invariant under
+  negating both vectors.
 * `TauCeti.majorizes_natCast_iff_forall_sum_min_le`: for natural-number vectors, majorization of
   their integer casts is equality of totals together with `∑ᵢ min k bᵢ ≤ ∑ᵢ min k aᵢ` for all `k`.
-* `TauCeti.finite_setOf_majorizes`: in a locally finite ordered additive group, only finitely
-  many vectors are majorized by a given one.
 * `TauCeti.majorizes_both_iff_exists_perm`: in an ordered cancellative additive monoid, `a ≺ b`
   and `b ≺ a` exactly when `a` is a permutation of `b`.
 * `TauCeti.majorizes_const_sum_div_card`: over a linearly ordered semifield, the constant vector
@@ -260,6 +264,30 @@ theorem Majorizes.le_apply [IsOrderedCancelAddMonoid M] (h : Majorizes a b) {c :
         gcongr
         exact (sum_le_maxSubsetSum rfl).trans (h.sums _)
 
+/-- In a locally finite ordered cancellative monoid such as `ℕ` or `ℤ`, only finitely many vectors
+are majorized by a given one. -/
+theorem finite_setOf_majorizes [IsOrderedCancelAddMonoid M] [LocallyFiniteOrder M] (y : ι → M) :
+    {x : ι → M | Majorizes x y}.Finite := by
+  classical
+  obtain ⟨c, hc⟩ := Finite.exists_ge y
+  obtain ⟨d, hd⟩ := Finite.exists_le y
+  exact (Set.finite_Icc (fun _ ↦ c) fun _ ↦ d).subset fun _ hx ↦
+    ⟨hx.le_apply hc, hx.weaklyMajorizes.apply_le hd⟩
+
+/-- Adding the same constant to all coordinates of both vectors does not affect weak
+majorization. -/
+@[simp]
+theorem weaklyMajorizes_add_const_iff [IsOrderedCancelAddMonoid M] (c : M) :
+    WeaklyMajorizes (fun i ↦ a i + c) (fun i ↦ b i + c) ↔ WeaklyMajorizes a b := by
+  simp only [weaklyMajorizes_iff, sum_add_distrib, maxSubsetSum_add_const, add_le_add_iff_right]
+
+/-- Adding the same constant to all coordinates of both vectors does not affect majorization. -/
+@[simp]
+theorem majorizes_add_const_iff [IsOrderedCancelAddMonoid M] (c : M) :
+    Majorizes (fun i ↦ a i + c) (fun i ↦ b i + c) ↔ Majorizes a b := by
+  simp only [majorizes_iff_weaklyMajorizes, weaklyMajorizes_add_const_iff, sum_add_distrib,
+    add_left_inj]
+
 section Ordered
 
 variable [IsOrderedAddMonoid M]
@@ -382,16 +410,26 @@ theorem weaklyMajorizes_iff_forall_sum_max_sub_le {M : Type*} [AddCommGroup M] [
       _ ≤ ∑ j, max (y j - c) 0 + (k : ℕ) • c := add_le_add_left (h c) _
       _ = maxSubsetSum k y := hc
 
-/-- Adding the same constant to all coordinates of both vectors does not affect majorization. -/
+/-- Negating both vectors does not affect majorization. -/
 @[simp]
-theorem majorizes_add_const_iff {M : Type*} [AddCommGroup M] [LinearOrder M]
-    [IsOrderedAddMonoid M] {x y : ι → M} (c : M) :
-    Majorizes (fun i ↦ x i + c) (fun i ↦ y i + c) ↔ Majorizes x y := by
-  simp only [majorizes_iff_weaklyMajorizes, weaklyMajorizes_iff_forall_sum_max_sub_le,
-    sum_add_distrib, add_left_inj]
-  refine and_congr_left' ⟨fun h d ↦ ?_, fun h d ↦ ?_⟩
-  · simpa using h (d + c)
-  · simpa [add_sub_assoc, sub_sub_eq_add_sub] using h (d - c)
+theorem majorizes_neg_iff {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
+    {x y : ι → M} : Majorizes (-x) (-y) ↔ Majorizes x y := by
+  suffices H : ∀ {x y : ι → M}, Majorizes x y → Majorizes (-x) (-y) from
+    ⟨fun h ↦ by simpa only [neg_neg] using H h, H⟩
+  intro x y h
+  -- The stop-loss sums of `-z` at the level `c` are those of `z` at `-c` minus a linear term.
+  have key (z : ι → M) (c : M) :
+      ∑ i, max ((-z) i - c) 0 = ∑ i, max (z i - -c) 0 - ∑ i, (z i - -c) := by
+    rw [← sum_sub_distrib]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [Pi.neg_apply, show -z i - c = -(z i - -c) by rw [sub_neg_eq_add, neg_add'],
+      eq_sub_iff_add_eq']
+    exact (sub_eq_iff_eq_add.mp (max_zero_sub_max_neg_zero_eq_self _)).symm
+  refine ((weaklyMajorizes_iff_forall_sum_max_sub_le _ _).mpr fun c ↦ ?_).majorizes
+    (by simp [h.sum])
+  rw [key, key, sum_sub_distrib, sum_sub_distrib, h.sum]
+  exact sub_le_sub_right
+    ((weaklyMajorizes_iff_forall_sum_max_sub_le _ _).mp h.weaklyMajorizes _) _
 
 /-- For vectors of natural numbers, majorization of the associated integer vectors is equality of
 the totals together with `∑ᵢ min k yᵢ ≤ ∑ᵢ min k xᵢ` for every natural number `k`. -/
@@ -419,16 +457,6 @@ theorem majorizes_natCast_iff_forall_sum_min_le {x y : ι → ℕ} :
           by_contra! hi
           exact hc ⟨c.toNat, by omega⟩
       rw [hc', hc', sum_sub_distrib, sum_sub_distrib, ← Nat.cast_sum, ← Nat.cast_sum, hsum]
-
-/-- Over a locally finite ordered group such as `ℤ`, only finitely many vectors are majorized by a
-given one. -/
-theorem finite_setOf_majorizes {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
-    [LocallyFiniteOrder M] (y : ι → M) : {x : ι → M | Majorizes x y}.Finite := by
-  classical
-  obtain ⟨c, hc⟩ := Finite.exists_ge y
-  obtain ⟨d, hd⟩ := Finite.exists_le y
-  exact (Set.finite_Icc (fun _ ↦ c) fun _ ↦ d).subset fun _ hx ↦
-    ⟨hx.le_apply hc, hx.weaklyMajorizes.apply_le hd⟩
 
 /-- Two vectors majorize each other exactly when one is a permutation of the other. -/
 theorem majorizes_both_iff_exists_perm [IsOrderedCancelAddMonoid M] {x y : ι → M} :
