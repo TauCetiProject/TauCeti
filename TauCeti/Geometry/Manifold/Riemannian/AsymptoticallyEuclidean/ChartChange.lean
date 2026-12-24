@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import Mathlib.Data.Matrix.Diagonal
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
@@ -15,13 +17,17 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.MeanValue.Infinity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.MetricSpace.Bounded
 
@@ -45,8 +51,9 @@ rigid motion up to lower order terms: there is a linear isometry `A` of `E` such
   (`TauCeti.exists_isSymbolAtInfinity_fderiv_sub_of_pullback`), and
 * for every order `σ ≥ 1 - t`, with `σ > 0` when `t = 1`, there is a translation `c` with
   `ψ - A - c` of class `O₂(‖x‖ ^ σ)`
-  (`TauCeti.exists_forall_isSymbolAtInfinity_sub_of_pullback`). For `t ≠ 1` this is the sharp
-  order `1 - t`; for every `t` it gives, for every `ε > 0`, the order `1 - t + ε`
+  (`TauCeti.exists_forall_isSymbolAtInfinity_sub_of_pullback`, with coordinate-matrix form
+  `TauCeti.exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback`). For `t ≠ 1` this is the
+  sharp order `1 - t`; for every `t` it gives, for every `ε > 0`, the order `1 - t + ε`
   (`TauCeti.exists_isSymbolAtInfinity_sub_of_pullback`).
 
 This is the rigidity of asymptotically Euclidean coordinates through which the mass of an end is
@@ -79,14 +86,19 @@ The proof has three steps.
   §3 (the rigidity of asymptotic coordinates).
 * J. M. Lee, T. H. Parker, *The Yamabe problem*, Bull. Amer. Math. Soc. 17 (1987), §9
   (Theorem 9.5 and its use in Theorem 9.6).
+
+The coordinate-matrix form `TauCeti.exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback` is
+adapted from https://github.com/TauCetiProject/TauCeti/pull/59837.
 -/
 
 public section
 
 open Set Filter Asymptotics Bornology
-open scoped Topology RealInnerProductSpace
+open scoped Matrix Topology RealInnerProductSpace
 
 namespace TauCeti
+
+section
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -312,5 +324,54 @@ theorem exists_isSymbolAtInfinity_sub_of_pullback (hE : 1 < Module.finrank ℝ E
   obtain ⟨A, hA⟩ :=
     exists_forall_isSymbolAtInfinity_sub_of_pullback hE ht hG₁ hG₂ hG₂s hψ hψx hpull
   exact ⟨A, fun ε hε ↦ hA _ (by linarith) fun h ↦ by linarith⟩
+
+end
+
+/-- Coordinate-matrix form of rigidity for a change of asymptotically Euclidean coordinates.
+Let `g₁` and `g₂` be coordinate metric coefficient fields on `EuclideanSpace ℝ ι` of dimension at
+least two whose entries differ from the identity matrix by symbols of order `-t < 0` and
+regularity `1` at infinity, and let `ψ` be `C²` near infinity with `‖x‖ = O(‖ψ x‖)` pulling `g₂`
+back to `g₁` via `TauCeti.coordinatePullback`. Then `ψ` differs near infinity from a Euclidean
+rigid motion by a symbol of order `σ ≥ 1 - t` (with `σ > 0` when `t = 1`) and regularity `2`. No
+symmetry assumption on `g₁` or `g₂` is needed. -/
+theorem exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {t : ℝ}
+    {g₁ g₂ : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hι : 1 < Fintype.card ι) (ht : 0 < t)
+    (hg₁ : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ (g₁ x - 1) i j)
+    (hg₂ : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ (g₂ x - 1) i j)
+    (hψ : ∀ᶠ x in cobounded _, ContDiffAt ℝ 2 ψ x)
+    (hψx : (fun x ↦ x) =O[cobounded _] ψ)
+    (hpull : g₁ =ᶠ[cobounded _] coordinatePullback ψ g₂) :
+    ∃ A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι,
+      ∀ σ, 1 - t ≤ σ → (t = 1 → 0 < σ) → ∃ c : EuclideanSpace ℝ ι,
+        IsSymbolAtInfinity 2 σ fun x ↦ ψ x - A x - c := by
+  -- Symmetrizing both coefficient fields preserves the pullback identity and the symbol bounds,
+  -- and makes `g₂` yield a self-adjoint operator field.
+  have hsym_decay {g : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      (hg : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ (g x - 1) i j) (i j : ι) :
+      IsSymbolAtInfinity 1 (-t) fun x ↦
+        PDE.coefficientSymmetricPart (g x) i j - (1 : Matrix ι ι ℝ) i j := by
+    refine IsSymbolAtInfinity.congr (((hg i j).add (hg j i)).const_smul (2⁻¹ : ℝ))
+      (.of_forall fun x ↦ ?_)
+    simp only [PDE.coefficientSymmetricPart_apply, Matrix.sub_apply, smul_eq_mul,
+      Matrix.isSymm_one.apply j i]
+    ring
+  refine exists_forall_isSymbolAtInfinity_sub_of_pullback (by rwa [finrank_euclideanSpace]) ht
+    (isSymbolAlong_toEuclideanCLM_sub_one_iff.2 (hsym_decay hg₁))
+    (isSymbolAlong_toEuclideanCLM_sub_one_iff.2 (hsym_decay hg₂))
+    (.of_forall fun y ↦ IsSelfAdjoint.map (Matrix.toEuclideanCLM (𝕜 := ℝ))
+      (Matrix.isHermitian_iff_isSymm.2 (PDE.coefficientSymmetricPart_isSymm (g₂ y))))
+    hψ hψx (hpull.mono fun x hx u v ↦ ?_)
+  set J := Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap
+  have hpull_sym : PDE.coefficientSymmetricPart (g₁ x) =
+      Jᵀ * PDE.coefficientSymmetricPart (g₂ (ψ x)) * J := by
+    rw [hx, coordinatePullback_eq_transpose_mul_mul]
+    simpa [Matrix.transpose_transpose] using
+      PDE.coefficientSymmetricPart_mul_mul_transpose Jᵀ (g₂ (ψ x))
+  rw [hpull_sym]
+  simp only [J, Matrix.toEuclideanCLM_apply, Matrix.toLpLin_mul_same, LinearMap.comp_apply,
+    ← Matrix.inner_toEuclideanLin_eq_inner_transpose, LinearEquiv.apply_symm_apply,
+    ContinuousLinearMap.coe_coe]
 
 end TauCeti

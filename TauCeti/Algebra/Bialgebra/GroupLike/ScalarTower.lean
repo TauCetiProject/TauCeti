@@ -20,7 +20,9 @@ over `L` has the same characters over `L` and `K`, provided `L` is a domain, `L 
 torsion-free over `L`, and `Spec K` is connected.
 The comparison extends the coefficients of a character, intertwines compatible
 scalar automorphisms of `L` and `K`, and commutes with bialgebra morphisms. This identifies
-splitting-field characters with geometric characters while retaining the Galois action.
+splitting-field characters with geometric characters while retaining the Galois action. In
+particular an automorphism of `K` fixing `L` fixes all characters over `K`
+(`GroupLike.smul_eq_self_of_span_eq_top`).
 
 The construction uses `groupLikeBaseChangeEquiv` and `baseChangeTowerBialgEquiv`.
 -/
@@ -130,6 +132,17 @@ theorem groupLikeScalarTowerEquiv_smul
   | add x y hx hy => simp only [ScalarAut.smul_add_tensor, map_add, hx, hy]
   | tmul a b => simp only [ScalarAut.smul_tmul, Algebra.TensorProduct.map_tmul,
       IsScalarTower.toAlgHom_apply, AlgHom.id_apply, hστ]
+
+/-- **Characters defined over `L` are fixed by the automorphisms fixing `L`.** If the group-like
+elements of `L ⊗[k] A` span it, then a `k`-automorphism of `K` fixing `L` fixes every group-like
+element of `K ⊗[k] A`. -/
+theorem _root_.GroupLike.smul_eq_self_of_span_eq_top
+    (hspan : Submodule.span L
+      (Set.range (_root_.GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤)
+    {σ : K ≃ₐ[k] K} (hσ : ∀ a, σ (algebraMap L K a) = algebraMap L K a)
+    (χ : _root_.GroupLike K (K ⊗[k] A)) : σ • χ = χ := by
+  obtain ⟨χ, rfl⟩ := (groupLikeScalarTowerEquiv (K := K) hspan).surjective χ
+  rw [← groupLikeScalarTowerEquiv_smul hspan σ 1 (by simpa using hσ), one_smul]
 
 /-- The character comparison through a tower commutes with a bialgebra morphism between
 split bialgebras.
