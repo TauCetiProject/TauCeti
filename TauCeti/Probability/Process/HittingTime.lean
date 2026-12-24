@@ -35,6 +35,10 @@ isolated on the right, at which right-continuity gives no information. When a na
 right-continuous path starts at or below `c` and jumps by at most one from earlier times, each
 finite closed-ray hit is attained with exact value `c` and strictly precedes the next level hit.
 
+If a path is bounded above on every interval `[a, t]`, its first entrance times after `a` into
+`[c k, ∞)` tend to `⊤` when the levels `c k` tend to infinity, without any regularity of the path.
+This applies to real càdlàg paths.
+
 For general closed targets of continuous paths on a compact time interval, entrance is equivalent
 to the minimum distance to the target being zero. Measuring that minimum on a second-countable
 compact-interval time axis likewise gives a stopping time on the original filtration, without right
@@ -206,6 +210,42 @@ theorem hittingAfter_Ici_lt_hittingAfter_Ici_add_one_of_le_add_one {X : ι → �
       (Nat.le_of_succ_le hcv)
 
 end IsRightContinuous
+
+section Levels
+
+variable {κ : Type*} {l : Filter κ}
+
+/-- If a path is bounded above on every interval `[a, t]`, then its first entrance times after `a`
+into `[c k, ∞)`, for levels `c k` tending to infinity, tend to `⊤`. No regularity of the path is
+needed. -/
+theorem Function.tendsto_hittingAfter_Ici {β : Type*} [Preorder β] [NoTopOrder β] {f : ι → β}
+    {a : ι} {c : κ → β} (hbdd : ∀ t, BddAbove (f '' Icc a t)) (hc : Tendsto c l atTop) :
+    Tendsto (fun k ↦ hittingAfter f (Ici (c k)) a) l (𝓝 ⊤) := by
+  refine (WithTop.tendsto_nhds_top_iff _).2 fun t ↦ ?_
+  have hmiss (s : ι) : ∀ᶠ k in l, ∀ u ∈ Icc a s, f u ∉ Ici (c k) := by
+    obtain ⟨M, hM⟩ := hbdd s
+    filter_upwards [hc.eventually_gt_atTop M] with k hk u hu hcu
+    exact hk.not_ge (hcu.trans (hM (mem_image_of_mem f hu)))
+  by_cases ht : IsMax t
+  · filter_upwards [hmiss t] with k hk
+    have htop : hittingAfter f (Ici (c k)) a = ⊤ :=
+      hittingAfter_eq_top_iff.2 fun u hu ↦ hk u ⟨hu, ht.isTop u⟩
+    exact htop ▸ WithTop.coe_lt_top t
+  · obtain ⟨s, hts⟩ := not_isMax_iff.1 ht
+    filter_upwards [hmiss s] with k hk
+    refine (WithTop.coe_lt_coe.2 hts).trans_le (not_lt.1 fun h ↦ ?_)
+    obtain ⟨u, hu, hcu⟩ := hittingAfter_lt_iff.1 h
+    exact hk u (Ico_subset_Icc_self hu) hcu
+
+/-- The first times after `a` at which a real càdlàg path reaches levels tending to infinity
+tend to `⊤`. -/
+theorem IsCadlag.tendsto_hittingAfter_Ici {f : ι → ℝ} {c : κ → ℝ} (hf : IsCadlag f)
+    (hc : Tendsto c l atTop) (a : ι) :
+    Tendsto (fun k ↦ Function.hittingAfter f (Ici (c k)) a) l (𝓝 ⊤) :=
+  Function.tendsto_hittingAfter_Ici
+    (fun _ ↦ (isBounded_image_of_isCadlag_of_isCompact hf isCompact_Icc).bddAbove) hc
+
+end Levels
 
 /-- A continuous ordered-valued path starting below a level stays at most at that level up to and
 including its first closed-level hit. This is a pathwise statement, with no stopping-time
