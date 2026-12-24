@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Corners.CornerBall
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Equations
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 

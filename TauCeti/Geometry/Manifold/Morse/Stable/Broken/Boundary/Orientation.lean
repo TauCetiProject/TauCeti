@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.IndexTwo
 
 /-!
 # The boundary orientation of the index-two trajectory spaces
