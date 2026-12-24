@@ -26,6 +26,11 @@ no injectivity of evaluation is assumed.
 
 Raising the analytic level preserves the degree bound on coefficients, so the evaluated
 polynomial submodules increase with the level as well as with the degree.
+
+Truncation is a much better approximation after the level has been raised: on the discs of level
+`l ≥ h`, truncating a vector of level `h` after degree `k` leaves a Taylor remainder of norm at
+most `‖p‖ ^ ((l - h) (k + 1))` times that of the vector
+(`norm_transitionLE_sub_polynomialTruncation_le`).
 -/
 
 public section
@@ -211,6 +216,15 @@ theorem polynomialEquiv_symm_apply (v : ZMod (p ^ h) × Fin (k + 1) → E)
       if hi : i.2 ≤ k then v (i.1, ⟨i.2, Nat.lt_succ_of_le hi⟩) else 0 :=
   ofPolynomialCoeffs_apply v i
 
+/-- Degree truncation is the finite sum of the coordinate vectors of degree at most `k`. -/
+theorem polynomialTruncation_eq_sum (k : ℕ) (c : AnalyticStage p h E) :
+    polynomialTruncation S k c =
+      ∑ i ∈ Finset.univ ×ˢ Finset.range (k + 1), ZeroAtInftyContinuousMap.single i (c i) := by
+  classical
+  rw [← ZeroAtInftyContinuousMap.indicatorCLM_finset_apply (R := S)]
+  ext i
+  simp [Set.indicator_apply]
+
 end FiniteProduct
 
 section Approximation
@@ -283,6 +297,24 @@ theorem transitionLE_mem_polynomialSubmodule {l : ℕ} (hhl : h ≤ l)
   | succ l hhl ih =>
     rw [transitionLE_succ S hhl, ContinuousLinearMap.comp_apply]
     exact transition_mem_polynomialSubmodule S ih
+
+/-- **Truncation after re-expansion.** Re-expanding a vector of level `h` to level `l` and
+truncating after degree `k` changes it by at most `‖p‖ ^ ((l - h) (k + 1)) ‖c‖`: this bounds the
+Taylor remainder of order `k + 1` on the discs of radius `p⁻ˡ`. -/
+theorem norm_transitionLE_sub_polynomialTruncation_le {l : ℕ} (hhl : h ≤ l) (k : ℕ)
+    (c : AnalyticStage p h E) :
+    ‖transitionLE S hhl c - polynomialTruncation S k (transitionLE S hhl c)‖ ≤
+      ‖(p : ℤ_[p])‖ ^ ((l - h) * (k + 1)) * ‖c‖ := by
+  refine (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun ⟨a, j⟩ ↦ ?_
+  rw [sub_apply, polynomialTruncation_apply]
+  split_ifs with hj
+  · rw [sub_self, norm_zero]
+    positivity
+  · rw [sub_zero]
+    refine (norm_transitionLE_apply_le S hhl c a j).trans (mul_le_mul_of_nonneg_right ?_
+      (norm_nonneg c))
+    exact pow_le_pow_of_le_one (norm_nonneg _) (PadicInt.norm_le_one _)
+      (Nat.mul_le_mul_left _ (Nat.lt_of_not_ge hj))
 
 /-- A polynomial coefficient vector evaluates on each disc as a finite sum in the normalized
 disc coordinate. -/

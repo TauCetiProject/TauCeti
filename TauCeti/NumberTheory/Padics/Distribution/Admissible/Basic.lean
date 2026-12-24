@@ -45,8 +45,9 @@ the factorial weights `‖⌊n / pʰ⌋!‖` of Amice's bases, which decay geome
 Orders add under convolution, the transpose derivative `d` raises the order by one, bounded
 measures and point masses have order `0`, and only the zero distribution has negative order.
 Multiplication by `x`, dilations, `φ`, `ψ` and restriction to residue classes preserve the order,
-since they change each stage seminorm only up to a bounded shift of the level. The
-derivative `d δ₀ : f ↦ f'(0)`, whose Amice transform is `log (1 + T)`, has order exactly `1`.
+since they change each stage seminorm only up to a bounded shift of the level. That
+the `n`-th derivative at zero `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is `log (1 + T) ^ n`, has
+order exactly `n` is in `TauCeti.NumberTheory.Padics.Distribution.Admissible.AmiceVeluVishik`.
 
 Colmez defines the distributions of order `r` as those extending continuously to the Banach space
 `C^r(ℤ_p, K)` of functions of class `C^r`, and proves that this is equivalent to the conditions
@@ -65,15 +66,15 @@ above. That identification is in `TauCeti.NumberTheory.Padics.Distribution.Admis
   `TauCeti.LocallyAnalyticDistribution.mem_admissible_iff_norm_apply_ofStage_single_le`: the
   moment, disc-norm and Riemann-sum criteria.
 * `TauCeti.LocallyAnalyticDistribution.mul_mem_admissible`: orders add under convolution.
-* `TauCeti.LocallyAnalyticDistribution.derivative_mem_admissible`: `d` raises the order by one.
+* `TauCeti.LocallyAnalyticDistribution.derivative_mem_admissible`,
+  `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible`: `d` raises the order by
+  one and `dⁿ` by `n`.
 * `TauCeti.LocallyAnalyticDistribution.mulCoord_mem_admissible`,
   `TauCeti.LocallyAnalyticDistribution.mapMulLeft_mem_admissible`,
   `TauCeti.LocallyAnalyticDistribution.psi_mem_admissible` and
   `TauCeti.LocallyAnalyticDistribution.restrictResidue_mem_admissible`: multiplication by `x`,
   dilations (among them `φ`), `ψ` and restriction to residue classes preserve the order.
 * `TauCeti.LocallyAnalyticDistribution.admissible_eq_bot_of_neg`: negative orders are trivial.
-* `TauCeti.LocallyAnalyticDistribution.derivative_one_mem_admissible_iff`: `d δ₀` is
-  `r`-admissible exactly when `1 ≤ r`.
 
 ## References
 
@@ -320,42 +321,14 @@ theorem derivative_mem_admissible (hμ : μ ∈ admissible p K r) :
         mul_le_mul_of_nonneg_left (hC h) (by positivity)
     _ = C * ((p : ℝ) ^ (r * h) * (p : ℝ) ^ (h : ℝ)) := by ring
 
-/-- **The derivative at zero has order exactly one.** The distribution `d δ₀ : f ↦ f'(0)`, whose
-Amice transform is `log (1 + T)`, is `r`-admissible exactly when `1 ≤ r`: the coefficient of
-`T ^ (pᵏ)` in `log (1 + T)` has norm `pᵏ`, while `pᵏ` has `k + 1` digits. -/
-theorem derivative_one_mem_admissible_iff :
-    derivative (1 : LocallyAnalyticDistribution p K) ∈ admissible p K r ↔ 1 ≤ r := by
-  refine ⟨fun hr ↦ ?_, fun hr ↦ admissible_mono hr (by
-    simpa using derivative_mem_admissible (one_mem_admissible_zero (p := p) (K := K)))⟩
-  by_contra! hr1
-  obtain ⟨C, hC⟩ := exists_norm_coeff_amiceTransform_le hr
-  have hp1 := one_lt_natCast_p (p := p)
-  -- Along `n = pᵏ` the bound reads `pᵏ ≤ C p ^ (r (k + 1))`, that is,
-  -- `(p ^ (1 - r)) ^ k ≤ C p ^ r`, which fails for large `k`.
-  have hk (k : ℕ) : ((p : ℝ) ^ (1 - r)) ^ k ≤ C * (p : ℝ) ^ r := by
-    have hcoeff : ‖(amiceTransform (derivative (1 : LocallyAnalyticDistribution p K))).coeff
-        (p ^ k)‖ = (p : ℝ) ^ k := by
-      simp only [amiceTransform_derivative, amiceTransform_one, mul_one, PowerSeries.coeff_log,
-        pow_ne_zero k hp.out.ne_zero, ↓reduceIte]
-      rw [eq_ratCast, ← map_ratCast (algebraMap ℚ_[p] K), norm_algebraMap']
-      push_cast
-      simp
-    have hlen : (p.digits (p ^ k)).length = k + 1 := by
-      rw [Nat.length_digits p _ hp.out.one_lt (pow_ne_zero k hp.out.ne_zero),
-        Nat.log_pow hp.out.one_lt]
-    have := hC (p ^ k)
-    rw [hcoeff, hlen] at this
-    rw [← Real.rpow_mul_natCast natCast_p_pos.le,
-      ← div_le_iff₀ (by positivity : (0 : ℝ) < (p : ℝ) ^ r)]
-    calc (p : ℝ) ^ ((1 - r) * k) / (p : ℝ) ^ r = (p : ℝ) ^ k / (p : ℝ) ^ (r * (k + 1 : ℕ)) := by
-          rw [← Real.rpow_natCast, ← Real.rpow_sub natCast_p_pos, ← Real.rpow_sub natCast_p_pos]
-          push_cast
-          ring_nf
-      _ ≤ C := by rwa [div_le_iff₀ (by positivity)]
-  have hgt : 1 < (p : ℝ) ^ (1 - r) := Real.one_lt_rpow hp1 (by linarith)
-  obtain ⟨k, hk'⟩ := ((tendsto_pow_atTop_atTop_of_one_lt hgt).eventually_gt_atTop
-    (C * (p : ℝ) ^ r)).exists
-  exact (hk k).not_gt hk'
+/-- The `n`-th transpose derivative raises the order by `n`. -/
+theorem iterate_derivative_mem_admissible (n : ℕ) (hμ : μ ∈ admissible p K r) :
+    derivative^[n] μ ∈ admissible p K (r + n) := by
+  induction n with
+  | zero => simpa using hμ
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc]
+    exact derivative_mem_admissible ih
 
 end NormedAlgebra
 

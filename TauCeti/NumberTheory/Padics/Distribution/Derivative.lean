@@ -61,6 +61,17 @@ theorem coe_derivative_apply (μ : LocallyAnalyticDistribution p K) (f : Locally
       (μ : Module.Dual K (LocallyAnalytic p K K)) (LocallyAnalytic.derivative K f) :=
   coe_dualMap_apply μ f
 
+/-- The `n`-th transpose derivative of `μ` takes the value `μ(f⁽ⁿ⁾)` on `f`. -/
+@[simp]
+theorem coe_iterate_derivative_apply (n : ℕ) (μ : LocallyAnalyticDistribution p K)
+    (f : LocallyAnalytic p K K) :
+    (derivative^[n] μ : Module.Dual K (LocallyAnalytic p K K)) f =
+      (μ : Module.Dual K (LocallyAnalytic p K K)) ((LocallyAnalytic.derivative K)^[n] f) := by
+  induction n generalizing f with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', coe_derivative_apply, ih, Function.iterate_succ_apply]
+
 /-- The restriction of `d μ` to a stage is the restriction of `μ` composed with the derivative on
 that stage. -/
 @[simp]
