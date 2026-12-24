@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.BaseChange
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
@@ -37,6 +38,10 @@ trivial fibrations over `B`.
 * `SSet.leftMappingSpace.rightAnodyneExtensions_toComma`: if the inclusion of the vertex `a` is
   right anodyne, for instance if `a` is the cone point of `A = K ⋆ Δ[0]`, then so is the inclusion
   of the fibre over `a`.
+* `SSet.coslice.rightAnodyneExtensions_toComma`, `SSet.coslice.isWeakHomotopyEquivalence_toComma`:
+  for a cocone under `p : K ⟶ C` with associated map `q : K ⋆ Δ[0] ⟶ C`, the inclusion of the left
+  mapping space from `x` to its vertex into `(K ⋆ Δ[0]) ×_C C_{x/}` is right anodyne, hence a weak
+  homotopy equivalence.
 * `SSet.comma.isWeakHomotopyEquivalence_map_iff_of_isEquivalence`: invariance under equivalences
   of `b`.
 
@@ -112,6 +117,31 @@ end toComma
 
 end leftMappingSpace
 
+namespace coslice
+
+variable {C K : SSet.{u}} {p : K ⟶ C}
+
+/-- For a cocone `c` under `p : K ⟶ C` in a quasicategory, with associated map
+`q : K ⋆ Δ[0] ⟶ C`, the inclusion of the left mapping space from `x` to the vertex of `c`, as the
+fibre of `(K ⋆ Δ[0]) ×_C C_{x/}` over the cone point, is right anodyne. -/
+theorem rightAnodyneExtensions_toComma [Quasicategory C] (c : (coslice p) _⦋0⦌)
+    (x : C _⦋0⦌) : rightAnodyneExtensions
+      (leftMappingSpace.toComma (objEquiv c).val x (objEquiv_coe_app_inr c)) := by
+  refine leftMappingSpace.rightAnodyneExtensions_toComma _ _ _ ?_
+  rw [← eq_const_yonedaEquiv]
+  exact join.rightAnodyneExtensions_inr K
+
+/-- For a cocone `c` under `p : K ⟶ C` in a quasicategory, the simplicial set
+`(K ⋆ Δ[0]) ×_C C_{x/}` has the weak homotopy type of the left mapping space from `x` to the vertex
+of `c`: the inclusion of the fibre over the cone point is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_toComma [Quasicategory C] (c : (coslice p) _⦋0⦌)
+    (x : C _⦋0⦌) : IsWeakHomotopyEquivalence
+      (leftMappingSpace.toComma (objEquiv c).val x (objEquiv_coe_app_inr c)) :=
+  (rightAnodyneExtensions_le_anodyneExtensions _
+    (rightAnodyneExtensions_toComma c x)).isWeakHomotopyEquivalence
+
+end coslice
+
 namespace comma
 
 variable {i : A ⟶ B} {i' : A' ⟶ B}
@@ -168,16 +198,13 @@ theorem isWeakHomotopyEquivalence_map_iff_of_isEquivalence [Quasicategory B] {b 
     rw [stdSimplex.δ_comp_yonedaEquiv_symm, e.src_eq, yonedaEquiv_symm_zero]
   have h₁ : stdSimplex.δ 0 ≫ q = const b' := by
     rw [stdSimplex.δ_comp_yonedaEquiv_symm, e.tgt_eq, yonedaEquiv_symm_zero]
-  have hδ : rightAnodyneExtensions.{u} (stdSimplex.δ (0 : Fin 2)) := by
-    rw [← join.inr_comp_stdSimplexIso_zero_zero_hom,
-      cancel_right_of_respectsIso rightAnodyneExtensions.{u}]
-    exact join.rightAnodyneExtensions_inr _
   have ht₀ : (monomorphisms SSet.{u}).rlp (coslice.map (stdSimplex.δ 1) (𝟙 B) (by simp [h₀]) :
       coslice q ⟶ coslice (const b)) :=
     (coslice.map_mem_iff _ _ _).2 ((Edge.isEquivalence_iff_rlp_coslice_map e).1 he)
   have ht₁ : (monomorphisms SSet.{u}).rlp (coslice.map (stdSimplex.δ 0) (𝟙 B) (by simp [h₁]) :
       coslice q ⟶ coslice (const b')) :=
-    (coslice.map_mem_iff _ _ _).2 (coslice.rlp_map_of_rightAnodyneExtensions q hδ)
+    (coslice.map_mem_iff _ _ _).2 (coslice.rlp_map_of_rightAnodyneExtensions q
+      rightAnodyneExtensions.δ_one_zero)
   exact (isWeakHomotopyEquivalence_map_iff_of_rlp ht₀
     ((coslice.map_π _ _ _).trans (Category.comp_id _)) a h).trans
     (isWeakHomotopyEquivalence_map_iff_of_rlp ht₁

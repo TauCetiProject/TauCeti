@@ -107,9 +107,13 @@ are the elements of `s`. -/
 lemma range_nerveMap_subtype (s : Set P) :
     (Set.range fun v : (nerve s) _⦋0⦌ ↦
       nerveEquiv ((nerveMap (Subtype.val_monotone (· ∈ s)).functor).app _ v)) = s := by
-  refine Set.Subset.antisymm ?_ fun x hx ↦ ⟨nerveEquiv.symm ⟨x, hx⟩, rfl⟩
-  rintro _ ⟨v, rfl⟩
-  exact (nerveEquiv v).property
+  have key (v : (nerve s) _⦋0⦌) : nerveEquiv
+      ((nerveMap (Subtype.val_monotone (· ∈ s)).functor).app _ v) = (nerveEquiv v).val := by
+    obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective v
+    rw [nerveMap_app_nerveEquiv_symm, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+      Monotone.functor_obj]
+  simp only [key]
+  exact (nerveEquiv.surjective.range_comp Subtype.val).trans Subtype.range_coe
 
 variable (P) in
 /-- The simplices of the nerve of a `w`-small preorder form a `w`-small type, since a simplex is

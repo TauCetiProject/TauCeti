@@ -9,8 +9,6 @@ public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.CardinalFilteredColimit
 public import TauCeti.AlgebraicTopology.Quasicategory.Comma
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 
 /-!
 # Compact objects of quasicategories
@@ -123,25 +121,6 @@ theorem Edge.IsEquivalence.isCardinalCompact_iff [Quasicategory C] {x y : C _⦋
 section comparison
 
 variable {p : K ⟶ C}
-
-/-- For a cocone `c` under `p : K ⟶ C` in a quasicategory, with associated map
-`q : K ⋆ Δ[0] ⟶ C`, the inclusion of the left mapping space from `x` to the vertex of `c`, as the
-fibre of `(K ⋆ Δ[0]) ×_C C_{x/}` over the cone point, is right anodyne. -/
-theorem coslice.rightAnodyneExtensions_toComma [Quasicategory C] (c : (coslice p) _⦋0⦌)
-    (x : C _⦋0⦌) : rightAnodyneExtensions
-      (leftMappingSpace.toComma (coslice.objEquiv c).val x (coslice.objEquiv_coe_app_inr c)) := by
-  refine leftMappingSpace.rightAnodyneExtensions_toComma _ _ _ ?_
-  rw [← eq_const_yonedaEquiv]
-  exact join.rightAnodyneExtensions_inr K
-
-/-- For a cocone `c` under `p : K ⟶ C` in a quasicategory, the simplicial set
-`(K ⋆ Δ[0]) ×_C C_{x/}` has the weak homotopy type of the left mapping space from `x` to the vertex
-of `c`: the inclusion of the fibre over the cone point is a weak homotopy equivalence. -/
-theorem coslice.isWeakHomotopyEquivalence_toComma [Quasicategory C] (c : (coslice p) _⦋0⦌)
-    (x : C _⦋0⦌) : IsWeakHomotopyEquivalence
-      (leftMappingSpace.toComma (coslice.objEquiv c).val x (coslice.objEquiv_coe_app_inr c)) :=
-  (rightAnodyneExtensions_le_anodyneExtensions _
-    (coslice.rightAnodyneExtensions_toComma c x)).isWeakHomotopyEquivalence
 
 namespace IsCardinalCompact
 
