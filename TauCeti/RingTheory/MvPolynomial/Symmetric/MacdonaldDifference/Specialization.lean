@@ -189,10 +189,7 @@ theorem map_eq_of_difference_eq (χ : A →+* B) {q t : A} {r : ℕ} {μ : n.Par
       fun ν hν ↦ hc ν fun h ↦ hν (by simp [h]), by simp [hP₀c, smul_eq_C_mul]⟩, ?_⟩
     ⟨hP, by simpa using hPe⟩
   rintro _ rfl
-  refine ⟨χ e, ?_⟩
-  rw [← algebraMap_map_eq_difference_map χ (g := C e * P₀) (by
-    rw [he, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]), map_mul, map_C, map_mul,
-    ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  exact ⟨χ e, difference_map_eq_mul_of_difference_eq_mul χ he⟩
 
 /-- **Regularity of Macdonald polynomials.** Let `q` and `t` be elements of a domain `A`, let
 `φ : A →+* B` and `ψ : A →+* B'` be homomorphisms to domains, and let `μ` be a partition. Let
