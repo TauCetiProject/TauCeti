@@ -88,4 +88,5 @@ def IsTalmudAllocation (d : ι → ℝ) (E : ℝ) (x : ι → ℝ) : Prop :=
 theorem isTalmudAllocation_iff : IsTalmudAllocation d E x ↔ ∑ i, x i = E ∧ ∃ l : ℝ, ∀ i,
     x i = if 2 * E ≤ ∑ j, d j then min (d i / 2) l else d i - min (d i / 2) l := by
   unfold IsTalmudAllocation; rfl
+theorem IsTalmudAllocation.sum_eq (h : IsTalmudAllocation d E x) : ∑ i, x i = E := h.1
 end TauCeti.FairDivision

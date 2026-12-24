@@ -41,9 +41,9 @@ theorem IsTalmudAllocation.isGarmentConsistent (h : IsTalmudAllocation d E x) :
   · exact (garmentShare_min_half_add_min_half (d i) (d j) l).symm
   · exact (garmentShare_sub_min_half_add_sub_min_half (d i) (d j) l).symm
 /-- An estate has at most one Talmud allocation. -/
-theorem IsTalmudAllocation.eq (hx : IsTalmudAllocation d E x) (hy : IsTalmudAllocation d E y) :
-    x = y := hx.isGarmentConsistent.eq_of_sum_eq hy.isGarmentConsistent <|
-  (isTalmudAllocation_iff.1 hx).1.trans (isTalmudAllocation_iff.1 hy).1.symm
+theorem IsTalmudAllocation.unique (hx : IsTalmudAllocation d E x)
+    (hy : IsTalmudAllocation d E y) : x = y :=
+  hx.isGarmentConsistent.eq_of_sum_eq hy.isGarmentConsistent (hx.sum_eq.trans hy.sum_eq.symm)
 /-- An estate `E` between `0` and the total claim has a Talmud allocation. -/
 theorem exists_isTalmudAllocation (hE : 0 ≤ E) (hED : E ≤ ∑ i, d i) :
     ∃ x, IsTalmudAllocation d E x := by
@@ -64,8 +64,7 @@ theorem exists_isTalmudAllocation (hE : 0 ≤ E) (hED : E ≤ ∑ i, d i) :
 /-- With nonnegative claims and `0 ≤ E ≤ ∑ i, d i`, every Talmud allocation of `E` is a division. -/
 theorem IsTalmudAllocation.isDivision (h : IsTalmudAllocation d E x) (hd : ∀ i, 0 ≤ d i)
     (hE : 0 ≤ E) (hED : E ≤ ∑ i, d i) : IsDivision d E x := by
-  obtain ⟨hs, l, hl⟩ := isTalmudAllocation_iff.1 h
-  refine isDivision_iff.2 ⟨fun i ↦ ?_, hs⟩
+  obtain ⟨hs, l, hl⟩ := isTalmudAllocation_iff.1 h; refine isDivision_iff.2 ⟨fun i ↦ ?_, hs⟩
   have hl0 : 0 ≤ l := le_of_not_gt fun hneg ↦ by
     have hmin : ∀ j, min (d j / 2) l < 0 := fun j ↦ min_lt_of_right_lt hneg
     by_cases c : 2 * E ≤ ∑ j, d j
