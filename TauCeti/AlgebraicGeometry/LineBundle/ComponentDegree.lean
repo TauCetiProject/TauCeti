@@ -43,7 +43,7 @@ theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
   refine L.nonvanishingLocus_eq_top_of_isClosed s hs
     (Scheme.Opens.isClosed_of_preimage_eq_bot_or_top f hc hl hcover
       (L.obj.nonvanishingLocus s) fun i ↦ ?_)
-  rw [← L.nonvanishingLocus_pullbackSectionsLE_top (f i) s]
+  rw [← (f i).nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s]
   exact ((pullback (f i)).obj L).nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k
     (hd i) ((f i).pullbackSectionsLE L.obj ⊤ ⊤ (f i).preimage_top.ge s)
 

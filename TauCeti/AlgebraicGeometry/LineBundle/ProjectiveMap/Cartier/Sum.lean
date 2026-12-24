@@ -51,12 +51,15 @@ theorem exists_comap_ker_eq_of_finrank_lt_of_cover
       ((InvertibleSheaf.pullback I.subschemeι).obj L)).eulerDegree k ≤ 0)
     (h : Module.finrank k (Cohomology (𝟙_ X.Modules) 0) < Module.finrank k (Cohomology L.obj 0)) :
     let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) k
-    ∃ g : X ⟶ Proj A, g ≫ Proj.toSpecCoeff A = X ↘ Spec (.of k) ∧
-      (Proj.coordinatePoint (R := k) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap g =
+    let r := ((Scheme.ΓSpecIso (.of k)).inv ≫ (X ↘ Spec (.of k)).appTop).hom
+    ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤)) (hs : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
+      L.projectiveMap s r hs ≫ Proj.toSpecCoeff A = X ↘ Spec (.of k) ∧
+      (Proj.coordinatePoint (R := k) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap
+          (L.projectiveMap s r hs) =
         I := by
   obtain ⟨z, hz⟩ := exists_pullbackSectionsLE_ne_zero_of_finrank_unit_lt k L hI hL h
   have ht : I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z = ⊤ := by
-    rw [← L.nonvanishingLocus_pullbackSectionsLE_top I.subschemeι z]
+    rw [← I.subschemeι.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z]
     -- By pullback_obj_obj the section in hz is also a section of the pulled back line bundle.
     let N := (InvertibleSheaf.pullback I.subschemeι).obj L
     exact N.nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
@@ -66,9 +69,9 @@ theorem exists_comap_ker_eq_of_finrank_lt_of_cover
     rw [sup_nonvanishingLocus_eq_top_iff, hu, ← I.range_subschemeι,
       ← Scheme.Hom.preimage_eq_top_iff_range_subset]
     exact ht
-  obtain ⟨_, hg, heq⟩ :=
+  obtain ⟨hs, hg, heq⟩ :=
     L.exists_projectiveMap_of_sup_eq_top u z hsup (X ↘ Spec (.of k))
-  exact ⟨_, hg, heq.trans hu⟩
+  exact ⟨fun j ↦ ![u, z] j.down, hs, hg, heq.trans hu⟩
 
 /-- Suppose D has connected support and is a sum of integral effective Cartier divisors
 with pairwise distinct ideals. Assume each summand is a proper curve over k on
@@ -90,8 +93,11 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
       ((InvertibleSheaf.pullback (∏ i, J i).subschemeι).obj L)).eulerDegree k ≤ 0)
     (h : Module.finrank k (Cohomology (𝟙_ X.Modules) 0) < Module.finrank k (Cohomology L.obj 0)) :
     let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) k
-    ∃ g : X ⟶ Proj A, g ≫ Proj.toSpecCoeff A = X ↘ Spec (.of k) ∧
-      (Proj.coordinatePoint (R := k) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap g =
+    let r := ((Scheme.ΓSpecIso (.of k)).inv ≫ (X ↘ Spec (.of k)).appTop).hom
+    ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤)) (hs : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
+      L.projectiveMap s r hs ≫ Proj.toSpecCoeff A = X ↘ Spec (.of k) ∧
+      (Proj.coordinatePoint (R := k) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap
+          (L.projectiveMap s r hs) =
         ∏ i, J i := by
   classical
   let I := ∏ i, J i

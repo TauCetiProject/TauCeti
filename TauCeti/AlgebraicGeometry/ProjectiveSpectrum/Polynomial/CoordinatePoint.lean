@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.LinearEquation
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 
 /-!
 # Coordinate points of projective space
@@ -79,6 +80,18 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
   -- Here e.symm has the module pullback as domain by the same unfolding of L.
   exact ⟨_, (𝟙_ (InvertibleSheaf X)).eq_projectiveMap_of_pullback _ c g h e.symm he⟩
 
+open scoped Classical in
+private theorem nonvanishingLocus_indicator (S : Scheme.{u}) (i j : J) :
+    (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus
+      (if j = i then (1 : Γ(S, ⊤)) else 0) = if j = i then ⊤ else ⊥ := by
+  -- ObjectProperty.tensorUnit_obj identifies the unit bundle with the structure sheaf.
+  by_cases h : j = i
+  · erw [ite_eq_left h, ite_eq_left h]
+    exact (Scheme.Modules.nonvanishingLocus_unit (1 : Γ(S, ⊤))).trans
+      (S.basicOpen_of_isUnit isUnit_one)
+  · erw [ite_eq_right h, ite_eq_right h]
+    exact Scheme.Modules.nonvanishingLocus_zero _
+
 /-- The section of projective space with coordinate `i` equal to one and all others zero. -/
 noncomputable def coordinatePoint (i : J) : Spec (.of R) ⟶ Proj 𝒜 := by
   classical
@@ -88,10 +101,7 @@ noncomputable def coordinatePoint (i : J) : Spec (.of R) ⟶ Proj 𝒜 := by
   let s : J → Γ(L.obj, ⊤) := fun j ↦ if j = i then (1 : Γ(S, ⊤)) else 0
   have hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤ := by
     refine top_unique (le_trans ?_ (le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) i))
-    have hi : s i = (1 : Γ(S, ⊤)) := ite_eq_left rfl
-    rw [hi]
-    exact ((Scheme.Modules.nonvanishingLocus_unit (1 : Γ(S, ⊤))).trans
-      (S.basicOpen_of_isUnit isUnit_one)).ge
+    exact ((nonvanishingLocus_indicator S i i).trans (ite_eq_left rfl)).ge
   let c := ((Scheme.ΓSpecIso (.of R)).inv ≫ Scheme.Hom.appTop (𝟙 S)).hom
   exact L.projectiveMap s c hc
 
@@ -114,24 +124,25 @@ theorem coordinatePoint_toSpecCoeff (i : J) :
   rw [he]
   exact projectiveMap_appTop_toSpecCoeff _ _ _ (𝟙 _)
 
+instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) := by
+  have : IsClosedImmersion (coordinatePoint (R := R) i ≫ Proj.toSpecCoeff 𝒜) := by
+    rw [coordinatePoint_toSpecCoeff]
+    infer_instance
+  exact IsClosedImmersion.of_comp _ (Proj.toSpecCoeff 𝒜)
+
 /-- The coordinate point belongs to its own standard chart. -/
 @[simp] theorem coordinatePoint_preimage_basicOpen_self (i : J) :
     coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X i) = ⊤ := by
   obtain ⟨_, he⟩ := coordinatePoint_eq_projectiveMap (R := R) i
   rw [he, projectiveMap_preimage_basicOpen]
-  erw [ite_eq_left rfl]
-  -- ObjectProperty.tensorUnit_obj identifies the underlying unit bundle with the structure sheaf.
-  exact (Scheme.Modules.nonvanishingLocus_unit (1 : Γ(Spec (.of R), ⊤))).trans
-    ((Spec (.of R)).basicOpen_of_isUnit isUnit_one)
+  exact (nonvanishingLocus_indicator _ i i).trans (ite_eq_left rfl)
 
 /-- The coordinate point misses every other standard chart. -/
 @[simp] theorem coordinatePoint_preimage_basicOpen_of_ne {i j : J} (hj : j ≠ i) :
     coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) = ⊥ := by
   obtain ⟨_, he⟩ := coordinatePoint_eq_projectiveMap (R := R) i
   rw [he, projectiveMap_preimage_basicOpen]
-  erw [ite_eq_right hj]
-  -- ObjectProperty.tensorUnit_obj identifies the two types of zero sections.
-  exact Scheme.Modules.nonvanishingLocus_zero _
+  exact (nonvanishingLocus_indicator _ i j).trans (ite_eq_right hj)
 
 /-- Every other coordinate vanishes at the coordinate point. -/
 @[simp]

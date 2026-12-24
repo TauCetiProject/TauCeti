@@ -23,14 +23,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 variable {X : Scheme.{u}} (L : InvertibleSheaf X)
 
-/-- The nonvanishing locus of a pulled back line bundle section is its inverse image. -/
-theorem nonvanishingLocus_pullbackSectionsLE_top {Y : Scheme.{u}} (f : Y ⟶ X)
-    (s : Γ(L.obj, ⊤)) :
-    ((pullback f).obj L).obj.nonvanishingLocus
-      (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge s) = f ⁻¹ᵁ L.obj.nonvanishingLocus s :=
-  -- By pullback_obj_obj the underlying module is the pullback of L.obj.
-  f.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s
-
 /-- A section generating on the image of a morphism trivializes the pullback. -/
 theorem mk_pullback_eq_one_of_range_subset_nonvanishingLocus (L : InvertibleSheaf X)
     {Y : Scheme.{u}} (f : Y ⟶ X) (z : Γ(L.obj, ⊤))
@@ -38,7 +30,7 @@ theorem mk_pullback_eq_one_of_range_subset_nonvanishingLocus (L : InvertibleShea
     LineBundleClass.mk ((pullback f).obj L) = 1 := by
   apply (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mpr
   refine ⟨f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge z, ?_⟩
-  refine (L.nonvanishingLocus_pullbackSectionsLE_top f z).trans ?_
+  refine (f.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z).trans ?_
   exact (Scheme.Hom.preimage_eq_top_iff_range_subset _ _).mpr hz
 
 /-- A nonzero section on a reduced preconnected scheme is nowhere vanishing
