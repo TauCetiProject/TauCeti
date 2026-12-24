@@ -14,12 +14,15 @@ public import TauCeti.CategoryTheory.Linear.Endomorphism
 
 For a commutative ring `R` and a category `C`, Mathlib's `CategoryTheory.Free R C` has the objects
 of `C` and the formal `R`-linear combinations of morphisms of `C` as morphisms, with `C` embedded
-by `CategoryTheory.Free.embedding R C`. A scalar multiple `r • g` of an embedded morphism `g`
-vanishes only when `r = 0` (`CategoryTheory.Free.smul_embedding_map_eq_zero_iff`), and if `C` has
-no morphisms `X ⟶ Y`, then neither does `Free R C` apart from zero; for a preorder, a nonzero
-morphism `X ⟶ Y` thus forces `X ≤ Y` (`CategoryTheory.Free.le_of_ne_zero`). Over a nontrivial
-ring, no composite of embedded morphisms vanishes, which we record for the transitions of sequence
-functors and their opposites (`CategoryTheory.Free.ofSequence_embedding_map_ne_zero`,
+by `CategoryTheory.Free.embedding R C`. Every morphism of `Free R C` is a linear combination of
+embedded morphisms, so a property closed under linear combinations holds for every morphism once
+it holds for the embedded ones (`CategoryTheory.Free.hom_induction`). A scalar multiple `r • g`
+of an embedded morphism `g` vanishes only when `r = 0`
+(`CategoryTheory.Free.smul_embedding_map_eq_zero_iff`), and if `C` has no morphisms `X ⟶ Y`, then
+neither does `Free R C` apart from zero; for a preorder, a nonzero morphism `X ⟶ Y` thus forces
+`X ≤ Y` (`CategoryTheory.Free.le_of_ne_zero`). Over a nontrivial ring, no composite of embedded
+morphisms vanishes, which we record for the transitions of sequence functors and their opposites
+(`CategoryTheory.Free.ofSequence_embedding_map_ne_zero`,
 `CategoryTheory.Free.ofSequence_op_embedding_map_ne_zero`).
 
 When `C` is thin, for instance a preorder, and `C` has a (unique) morphism `g : X ⟶ Y`, each
@@ -97,6 +100,24 @@ theorem eq_zero_of_not_le {β : Type*} [Preorder β] {X Y : β} (h : ¬X ≤ Y)
 theorem le_of_ne_zero {β : Type*} [Preorder β] {X Y : β}
     {f : (embedding R β).obj X ⟶ (embedding R β).obj Y} (hf : f ≠ 0) : X ≤ Y :=
   not_not.1 fun h ↦ hf (eq_zero_of_not_le R h f)
+
+variable {R} in
+/-- **Induction on morphisms of `Free R C`.** A property of morphisms of `Free R C` that holds for
+the embedded morphisms of `C` and is closed under `0`, `+` and scalar multiplication holds for every
+morphism. -/
+@[elab_as_elim]
+theorem hom_induction {X Y : C} {P : ((embedding R C).obj X ⟶ (embedding R C).obj Y) → Prop}
+    (zero : P 0) (add : ∀ f g, P f → P g → P (f + g)) (smul : ∀ (r : R) f, P f → P (r • f))
+    (map : ∀ f : X ⟶ Y, P ((embedding R C).map f))
+    (f : (embedding R C).obj X ⟶ (embedding R C).obj Y) : P f := by
+  induction f using Finsupp.induction_linear with
+  | zero => exact zero
+  | add f g hf hg => exact add f g hf hg
+  | single f r =>
+    -- Morphisms of `Free R C` are finitely supported functions on morphisms of `C`, and
+    -- `(embedding R C).map f` is `Finsupp.single f 1`.
+    rw [← Finsupp.smul_single_one]
+    exact smul r _ (map f)
 
 variable [Quiver.IsThin C]
 
