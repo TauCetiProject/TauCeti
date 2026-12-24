@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
@@ -279,8 +280,7 @@ theorem IsExponent.add_intCast {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ
   rw [isExponent_iff, isExponent_iff.mp hη]
   congr 1
   funext j
-  rw [Pi.add_apply, mul_add, Complex.exp_add, show 2 * π * I * (m j : ℂ) = m j * (2 * π * I) by
-    ring, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  rw [Pi.add_apply, Complex.exp_two_pi_mul_I_mul_add_intCast]
 
 /-- Shifting an exponent by one in every component gives an exponent. -/
 theorem IsExponent.add_one {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
