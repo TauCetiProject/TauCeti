@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 
 /-!
@@ -13,10 +13,15 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 
 If `m` is a vector of weight `c` in a comodule over a coalgebra, with coaction `m ↦ m ⊗ c` for a
 group-like element `c`, then each matrix coefficient of `m` is the multiple `φ(m) c` of `c`.
+Hence the matrix coefficients of a nonzero free comodule all of whose vectors have weight `c`
+span the line `R c`. For a coordinate Hopf algebra, the coefficient space of a representation on
+which the group acts through a character is the line spanned by that character.
 
 ## Main results
 
 * `GroupLike.matrixCoefficient_of_mem_weightSpace`: matrix coefficients of a weight vector.
+* `GroupLike.matrixCoefficientSubmodule_eq_span_singleton`: the matrix coefficients of a nonzero
+  free comodule of weight `c` span the line `R c`.
 -/
 
 public section
@@ -34,5 +39,20 @@ theorem matrixCoefficient_of_mem_weightSpace {c : GroupLike R C} {m : M}
     matrixCoefficient (C := C) φ m = φ m • c.val := by
   rw [matrixCoefficient_def, GroupLike.mem_weightSpace.mp hc]
   simp
+
+/-- **The matrix coefficients of a nonzero free comodule of weight `c` span the line `R c`.** -/
+theorem matrixCoefficientSubmodule_eq_span_singleton [Module.Free R M] [Nontrivial M]
+    {c : GroupLike R C} (hc : GroupLike.weightSpace (M := M) c = ⊤) :
+    matrixCoefficientSubmodule (R := R) (C := C) (M := M) = R ∙ c.val := by
+  have hmem (m : M) : m ∈ GroupLike.weightSpace (M := M) c := hc ▸ Submodule.mem_top
+  refine le_antisymm (matrixCoefficientSubmodule_le fun φ m ↦ ?_)
+    ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
+  · rw [matrixCoefficient_of_mem_weightSpace (hmem m)]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+  · -- The coefficient of a basis vector against its own coordinate is `c`.
+    let b := Module.Free.chooseBasis R M
+    obtain ⟨i⟩ : Nonempty (Module.Free.ChooseBasisIndex R M) := b.index_nonempty
+    simpa [matrixCoefficient_of_mem_weightSpace (hmem (b i))] using
+      matrixCoefficient_mem_submodule (R := R) (C := C) (b.coord i) (b i)
 
 end GroupLike
