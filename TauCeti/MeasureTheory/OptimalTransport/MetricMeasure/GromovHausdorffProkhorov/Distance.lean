@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Realization
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.MeasuredIsometric
+import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 
 /-!
 # The Gromov–Hausdorff–Prokhorov distance
@@ -27,10 +28,11 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   sets of the middle space are measurable (`TauCeti.ghpEDist_triangle`), by gluing two metric
   couplings along the middle space (Abraham–Delmas–Hoscheit, Lemma 4.2).
 * On a single space it is at most the Lévy–Prokhorov edistance
-  (`TauCeti.ghpEDist_le_levyProkhorovEDist`). Between nonempty spaces carrying measures of equal
-  mass it is at most the larger of the two diameters (`TauCeti.ghpEDist_le_max_ediam`,
-  `TauCeti.ghpEDist_le_max_diam`), so it is finite when both spaces are moreover bounded
-  (`TauCeti.ghpEDist_ne_top`).
+  (`TauCeti.ghpEDist_le_levyProkhorovEDist`), so a self-map moving almost every point by at most
+  `r` moves a measure by at most `r` (`MeasureTheory.Measure.ghpEDist_map_le_of_edist_le`).
+  Between nonempty spaces carrying measures of equal mass it is at most the larger of the two
+  diameters (`TauCeti.ghpEDist_le_max_ediam`, `TauCeti.ghpEDist_le_max_diam`), so it is finite when
+  both spaces are moreover bounded (`TauCeti.ghpEDist_ne_top`).
 * On a space with measurable singletons, the point mass at `p` and the measure that moves a mass
   `t ≤ 1 / 2` from `p` to a point at distance at least `2 * t` are at distance exactly `t`
   (`TauCeti.ghpEDist_dirac_smul_dirac_add_smul_dirac`).
@@ -133,6 +135,15 @@ theorem ghpEDist_le_of_isometry [OpensMeasurableSpace Z] {T : X → Z} {S : Y �
 theorem ghpEDist_le_levyProkhorovEDist (μ ν : Measure X) :
     ghpEDist μ ν ≤ levyProkhorovEDist μ ν :=
   (ghpEDist_le_ghpCost isMetricCoupling_edist μ ν).trans_eq (ghpCost_isMetricCoupling_edist μ ν)
+
+/-- A measure is at distance at most `r` from its image under an a.e.-measurable self-map that moves
+almost every point by at most `r`. -/
+theorem _root_.MeasureTheory.Measure.ghpEDist_map_le_of_edist_le (μ : Measure X) {g : X → X}
+    (hg : AEMeasurable g μ) {r : ℝ≥0∞} (h : ∀ᵐ x ∂μ, edist x (g x) ≤ r) :
+    ghpEDist μ (μ.map g) ≤ r := by
+  refine (ghpEDist_le_levyProkhorovEDist _ _).trans ?_
+  simpa only [Measure.map_id] using
+    μ.levyProkhorovEDist_map_le_of_edist_le aemeasurable_id hg h
 
 /-- The distance from a measure to itself vanishes. -/
 @[simp]

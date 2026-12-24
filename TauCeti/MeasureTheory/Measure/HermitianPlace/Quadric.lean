@@ -53,6 +53,7 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
   quadric over units.
 * `TauCeti.HermitianPlace.lintegral_quadricMeasure`, `TauCeti.HermitianPlace.ae_quadricMeasure`:
   integration against the quadric measure, and its support.
+* `TauCeti.HermitianPlace.quadricMeasure_ne_zero`: the quadric measure is nonzero.
 * `TauCeti.HermitianPlace.exists_kernel_eq_quadricMeasure`: the quadric measures are an s-finite
   kernel in the skew level.
 * `TauCeti.HermitianPlace.lintegral_splitGram_eq_lintegral_quadricMeasure`: for hermitian `T`,
@@ -194,6 +195,14 @@ theorem quadricMeasure_apply {s : Set (SplitIndex 1 ι → A)} (hs : MeasurableS
     P.quadricMeasure T β s = ((volume : Measure A).prod ((volume : Measure (ι → A)).prod P.ν))
       (P.quadricChart T β ⁻¹' s) := by
   rw [quadricMeasure_def, Measure.map_apply (P.measurable_quadricChart T β) hs]
+
+/-- The quadric measure is nonzero at every skew level `β`. -/
+@[simp]
+theorem quadricMeasure_ne_zero : P.quadricMeasure T β ≠ 0 := by
+  have := P.isAddHaarMeasure_volume
+  have : SFinite P.ν := inferInstance
+  rw [quadricMeasure_def]
+  exact (Measure.map_ne_zero_iff (P.measurable_quadricChart T β).aemeasurable).2 (NeZero.ne _)
 
 open ProbabilityTheory in
 /-- The quadric measures are an s-finite kernel in the skew level `β`. -/

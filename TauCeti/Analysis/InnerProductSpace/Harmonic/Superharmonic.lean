@@ -167,8 +167,7 @@ theorem IsSuperharmonicOn.lowerSemicontinuous_toENNReal_sub (hs : IsSuperharmoni
     exact (lowerSemicontinuous_restrict_iff.2 (hs.lowerSemicontinuousOn.mono hKΩ)).add'
       lowerSemicontinuous_const
       fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
-  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous hsub
-    fun _ _ h ↦ EReal.toENNReal_le_toENNReal h
+  exact hsub.ereal_toENNReal
 
 variable [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
 
