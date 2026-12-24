@@ -21,8 +21,11 @@ import Mathlib.Analysis.Analytic.Order
 import Mathlib.RingTheory.Artinian.Module
 /-!
 # Deck spectrum at a distinct integral resonance
-This file identifies the exact deck operator of the constructed cover fundamental and proves that
-its eigenvalue multiset is the exponential of the residue eigenvalue multiset, with multiplicity.
+This file constructs the exact invertible right deck operator of a cover fundamental, its primary
+decomposition, and the normalized logarithms of its primary blocks. A change to the primary
+column basis preserves a supplied equality between the deck eigenvalue multiset and the residue
+eigenvalue multiset mapped by `α ↦ exp (2πiα)`. The equality, with algebraic multiplicities, is
+proved here for the forced rank-two model. Establishing it in general is a later step.
 -/
 public noncomputable section
 open Complex Matrix
@@ -528,8 +531,8 @@ theorem CoverFundamental.rawDeckPrimaryFundamental_rawDeckMatrix
       rw [Matrix.mul_nonsing_inv _ hunit]
     _ = (F.Y z * P) * (P⁻¹ * F.rawDeckMatrix * P) := by
       simp only [Matrix.mul_assoc]
-/-- Exact deck data, including the residue-spectrum multiset, transported to the actual
-primary-aligned complete fundamental. -/
+/-- Transport the exact right deck law to the primary-aligned fundamental by conjugating its deck
+matrix. -/
 noncomputable def DeckMonodromy.changeToPrimaryBasis {F : CoverFundamental R A}
     (D : DeckMonodromy F) : DeckMonodromy F.rawDeckPrimaryFundamental where
   M := F.rawDeckPrimaryBasisMatrix⁻¹ * D.M * F.rawDeckPrimaryBasisMatrix
@@ -546,7 +549,8 @@ noncomputable def DeckMonodromy.changeToPrimaryBasis {F : CoverFundamental R A}
         rw [Matrix.mul_nonsing_inv _ hunit]
       _ = (F.Y z * P) * (P⁻¹ * D.M * P) := by
         simp only [Matrix.mul_assoc]
-/-- The residue-spectrum conclusion transports across the actual primary column basis. -/
+/-- A supplied residue-to-deck multiset equality is preserved by conjugation into the primary
+column basis. -/
 theorem DeckMonodromy.changeToPrimaryBasis_spectrum {F : CoverFundamental R A}
     (D : DeckMonodromy F) (hD : MonodromySpectrumMatchesResidue (A 0) D.M) :
     MonodromySpectrumMatchesResidue (A 0) D.changeToPrimaryBasis.M := by
@@ -563,9 +567,9 @@ theorem DeckMonodromy.changeToPrimaryBasis_spectrum {F : CoverFundamental R A}
     (F.rawDeckPrimaryBasisMatrix⁻¹ * D.M * F.rawDeckPrimaryBasisMatrix)).roots = _
   rw [hchar]
   exact hD
-/-- The analytic input constructs one fundamental matrix together with its exact invertible deck
-operator.  The spectral identification remains a conclusion of the regular-singular analysis; it
-is deliberately not included as a premise here. -/
+/-- The analytic input gives a cover fundamental matrix and its exact invertible right deck
+operator. The conclusion is the deck law. Comparing its spectrum with the residue is a
+separate step. -/
 theorem ResonantSystemInput.exists_coverFundamental_with_rawDeck
     (input : ResonantSystemInput d) :
     ∃ F : CoverFundamental input.R input.A,
@@ -612,7 +616,8 @@ theorem forcedCoverFundamental_rawDeckMatrix (R : ℝ) :
   apply CoverFundamental.rawDeckMatrix_eq_of_law
   intro z _
   exact forcedFundamental_deck z
-/-- The complete forced consumer together with its exact deck and residue-spectrum multiset. -/
+/-- The exact right deck matrix and law for the forced cover fundamental. The separate theorem
+`forcedMonodromySpectrumMatchesResidue` proves the multiset equality for this matrix. -/
 @[expose]
 noncomputable def forcedDeckMonodromy (R : ℝ) :
     DeckMonodromy (forcedCoverFundamental R) where

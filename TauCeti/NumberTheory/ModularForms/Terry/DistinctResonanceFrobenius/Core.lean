@@ -16,6 +16,9 @@ public import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Topology.Order.Compact
 /-!
 # Core constructions for fundamental systems at a distinct integral resonance
 The cusp-indicial background appears in TauCetiRoadmap,
@@ -946,7 +949,8 @@ structure CoverFundamental (R : ℝ) (A : ℂ → Matrix (Fin d) (Fin d) ℂ) wh
 @[expose]
 def IsMatrixEigenvalue (M : Matrix (Fin d) (Fin d) ℂ) (μ : ℂ) : Prop :=
   ∃ v : Fin d → ℂ, v ≠ 0 ∧ M *ᵥ v = μ • v
-/-- Equality of the two eigenvalue multisets, including algebraic multiplicities. -/
+/-- The multiset of deck eigenvalues equals the multiset of residue eigenvalues mapped by
+`α ↦ exp (2πiα)`, counting algebraic multiplicities. -/
 @[expose] def MonodromySpectrumMatchesResidue
     (A₀ M : Matrix (Fin d) (Fin d) ℂ) : Prop :=
   (Matrix.charpoly M).roots =
@@ -1009,11 +1013,62 @@ structure MeromorphicGaugeData {R : ℝ} {A : ℂ → Matrix (Fin d) (Fin d) ℂ
   ∃ majorant : ℕ → ℝ, Summable majorant ∧
     ∀ n z, z ∈ K → ‖term n z‖ ≤ majorant n
 
-/-- Normal convergence of a series and every iterated derivative on compact subsets of `U`. -/
+/-- Normal convergence of an analytic series and every iterated derivative on compact subsets of
+`U`.  Analyticity is recorded separately because `iteratedDeriv` is totalized outside the locus of
+complex differentiability. -/
 @[expose] def NormallyConvergentWithDerivatives
     (term : ℕ → ℂ → ℂ) (U : Set ℂ) : Prop :=
-  ∀ k : ℕ, ∀ K : Set ℂ, IsCompact K → K ⊆ U →
-    NormallyConvergentOn (fun n z => iteratedDeriv k (term n) z) K
+  (∀ n, AnalyticOnNhd ℂ (term n) U) ∧
+    ∀ k : ℕ, ∀ K : Set ℂ, IsCompact K → K ⊆ U →
+      NormallyConvergentOn (fun n z => iteratedDeriv k (term n) z) K
+
+/-- Every summand of a normally convergent analytic series is analytic near its domain. -/
+theorem NormallyConvergentWithDerivatives.analyticOnNhd
+    {term : ℕ → ℂ → ℂ} {U : Set ℂ} (h : NormallyConvergentWithDerivatives term U) (n : ℕ) :
+    AnalyticOnNhd ℂ (term n) U :=
+  h.1 n
+
+/-- Extract normal convergence of a chosen iterated derivative on a compact subset. -/
+theorem NormallyConvergentWithDerivatives.normallyConvergentOn_iteratedDeriv
+    {term : ℕ → ℂ → ℂ} {U K : Set ℂ} (h : NormallyConvergentWithDerivatives term U)
+    (k : ℕ) (hK : IsCompact K) (hKU : K ⊆ U) :
+    NormallyConvergentOn (fun n z => iteratedDeriv k (term n) z) K :=
+  h.2 k K hK hKU
+
+/-- Every iterated derivative of every summand is analytic at each point of the domain. -/
+theorem NormallyConvergentWithDerivatives.analyticAt_iteratedDeriv
+    {term : ℕ → ℂ → ℂ} {U : Set ℂ} (h : NormallyConvergentWithDerivatives term U)
+    (n k : ℕ) {z : ℂ} (hz : z ∈ U) :
+    AnalyticAt ℂ (iteratedDeriv k (term n)) z :=
+  by
+    simpa only [iteratedDeriv_eq_iterate (𝕜 := ℂ) (F := ℂ)] using
+      (h.analyticOnNhd n z hz).iterated_deriv k
+
+/-- Every iterated derivative of every summand is complex differentiable on the domain. -/
+theorem NormallyConvergentWithDerivatives.differentiableAt_iteratedDeriv
+    {term : ℕ → ℂ → ℂ} {U : Set ℂ} (h : NormallyConvergentWithDerivatives term U)
+    (n k : ℕ) {z : ℂ} (hz : z ∈ U) :
+    DifferentiableAt ℂ (iteratedDeriv k (term n)) z :=
+  (h.analyticAt_iteratedDeriv n k hz).differentiableAt
+
+/-- On the empty domain the analytic and normal-convergence conditions are vacuous. -/
+theorem normallyConvergentWithDerivatives_empty (term : ℕ → ℂ → ℂ) :
+    NormallyConvergentWithDerivatives term ∅ := by
+  refine ⟨fun _ z hz => hz.elim, ?_⟩
+  intro k K _hK hKU
+  refine ⟨fun _ => 0, summable_zero, ?_⟩
+  intro n z hz
+  exact (hKU hz).elim
+
+/-- The zero series is normally convergent with all derivatives on every domain. -/
+theorem normallyConvergentWithDerivatives_zero (U : Set ℂ) :
+    NormallyConvergentWithDerivatives (fun _ _ => 0) U := by
+  refine ⟨fun _ => analyticOnNhd_const, ?_⟩
+  intro k K _hK _hKU
+  refine ⟨fun _ => 0, summable_zero, ?_⟩
+  intro _n _z _hz
+  change ‖iteratedDeriv k (0 : ℂ → ℂ) _z‖ ≤ 0
+  simp
 
 /-- A convergent Laurent germ with a finite principal part and explicit normal convergence of every
 derivative after clearing that principal part. -/
@@ -1024,6 +1079,67 @@ structure ConvergentLaurentGerm (R : ℝ) (f : ℂ → ℂ) where
     HasSum (fun n => coefficient n * q ^ n) (q ^ poleOrder * f q)
   normallyConvergent : NormallyConvergentWithDerivatives
     (fun n q => coefficient n * q ^ n) {q : ℂ | ‖q‖ < R}
+
+private theorem geometricDerivativesMajorant (k : ℕ) {r : ℝ} (hr : 0 < r) (hr₁ : r < 1) :
+    NormallyConvergentOn (fun n z ↦ iteratedDeriv k (fun w : ℂ ↦ w ^ n) z)
+      (Metric.closedBall 0 r) := by
+  refine ⟨fun n ↦ ((n.descFactorial k : ℝ) * r ^ n) / r ^ k, ?_, ?_⟩
+  · exact (summable_descFactorial_mul_geometric_of_norm_lt_one k
+      (show ‖r‖ < 1 by simpa [Real.norm_eq_abs, abs_of_pos hr] using hr₁)).div_const _
+  · intro n z hz
+    have hz' : ‖z‖ ≤ r := by simpa only [Metric.mem_closedBall, dist_zero_right] using hz
+    change ‖iteratedDeriv k (fun w : ℂ ↦ w ^ n) z‖ ≤ (n.descFactorial k : ℝ) * r ^ n / r ^ k
+    rw [iteratedDeriv_pow, norm_mul, Complex.norm_natCast, norm_pow]
+    by_cases hn : k ≤ n
+    · have hpow : r ^ (n - k) * r ^ k = r ^ n := by
+        rw [← pow_add, Nat.sub_add_cancel hn]
+      change (n.descFactorial k : ℝ) * ‖z‖ ^ (n - k) ≤ _ / (r ^ k)
+      apply (le_div_iff₀ (pow_pos hr _)).2
+      calc
+        _ ≤ ((n.descFactorial k : ℝ) * r ^ (n - k)) * r ^ k :=
+          mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hz' _) (by positivity))
+            (pow_nonneg hr.le _)
+        _ = _ := by rw [mul_assoc, hpow]
+    · simp [Nat.descFactorial_of_lt (Nat.lt_of_not_ge hn)]
+
+/-- The geometric series converges normally on each positive-radius closed subdisc of the
+open unit disc. -/
+theorem normallyConvergentOn_geometric {r : ℝ} (hr : 0 < r) (hr₁ : r < 1) :
+    NormallyConvergentOn (fun n z ↦ z ^ n) (Metric.closedBall 0 r) := by
+  simpa only [iteratedDeriv_zero] using geometricDerivativesMajorant 0 hr hr₁
+
+private theorem compact_unitDisc_norm_le {K : Set ℂ} (hK : IsCompact K)
+    (hKU : K ⊆ {z : ℂ | ‖z‖ < 1}) :
+    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ z ∈ K, ‖z‖ ≤ r := by
+  have h0 : (0 : ℂ) ∈ insert 0 K := Set.mem_insert _ _
+  obtain ⟨z, hz, hmax⟩ := (hK.insert 0).exists_isMaxOn ⟨0, h0⟩ continuous_norm.continuousOn
+  have hnorm : ‖z‖ < 1 := by
+    rcases Set.mem_insert_iff.mp hz with rfl | hzK
+    · simp
+    · exact hKU hzK
+  refine ⟨max ‖z‖ (1 / 2), lt_of_lt_of_le (by norm_num) (le_max_right _ _),
+    max_lt hnorm (by norm_num), fun w hw ↦ ?_⟩
+  exact (hmax (Set.mem_insert_of_mem _ hw)).trans (le_max_left _ _)
+
+/-- The geometric series consists of analytic terms, and every iterated derivative converges
+normally on compact subsets of the open unit disc. -/
+theorem normallyConvergentWithDerivatives_geometric :
+    NormallyConvergentWithDerivatives (fun n z ↦ z ^ n) {z : ℂ | ‖z‖ < 1} := by
+  refine ⟨fun n z _ ↦ ?_, fun k K hK hKU ↦ ?_⟩
+  · fun_prop
+  · obtain ⟨r, hr, hr₁, hbound⟩ := compact_unitDisc_norm_le hK hKU
+    obtain ⟨majorant, hsum, hmajorant⟩ := geometricDerivativesMajorant k hr hr₁
+    refine ⟨majorant, hsum, fun n z hz ↦ hmajorant n z ?_⟩
+    simpa only [Metric.mem_closedBall, dist_zero_right] using hbound z hz
+
+/-- The geometric series gives a nontrivial convergent Laurent germ of radius one. -/
+theorem nonempty_convergentLaurentGerm_geometric :
+    Nonempty (ConvergentLaurentGerm 1 (fun z : ℂ ↦ (1 - z)⁻¹)) := by
+  refine ⟨⟨0, fun _ ↦ 1, ?_, ?_⟩⟩
+  · intro z _ hz
+    simpa only [one_mul, pow_zero] using hasSum_geometric_of_norm_lt_one hz
+  · simpa only [one_mul] using normallyConvergentWithDerivatives_geometric
 
 /-- A single column in the required finite logarithmic Frobenius form.  Indexing logarithmic
 coefficients by `Fin d` makes the sharp bound `l ≤ d - 1` part of the type. -/
@@ -1065,6 +1181,39 @@ structure ResonantSystemInput (d : ℕ) where
   analytic : AnalyticOnNhd ℂ A (Metric.ball 0 R)
   diagonalizable : IsDiagonalizableResidue (A 0)
   resonance : HasDistinctIntegerResonance (A 0)
+
+/-- The forced rank-two model as a genuine resonant-system input on the unit disc. -/
+noncomputable def forcedResonantSystemInput : ResonantSystemInput 2 where
+  R := 1
+  radius_pos := zero_lt_one
+  rank_ge_two := le_rfl
+  A := forcedSystemMatrix
+  analytic := by
+    intro q _hq
+    change AnalyticAt ℂ (fun z => forcedResidue + z • forcedCoupling) q
+    fun_prop
+  diagonalizable := by
+    refine ⟨1, forcedResidue, by simp, ?_, ?_⟩
+    · intro i j hij
+      fin_cases i <;> fin_cases j <;> simp [forcedResidue] at hij ⊢
+    · simp [forcedSystemMatrix]
+  resonance := by
+    refine ⟨1, 0, 1, ?_, ?_, one_ne_zero, Int.one_ne_zero, by norm_num⟩
+    · refine ⟨![0, 1], ?_, ?_⟩
+      · simp
+      · ext i
+        fin_cases i <;> simp [forcedSystemMatrix, forcedResidue, forcedCoupling,
+          Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    · refine ⟨![1, 0], ?_, ?_⟩
+      · simp
+      · ext i
+        fin_cases i <;> simp [forcedSystemMatrix, forcedResidue, forcedCoupling,
+          Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- The concrete forced system exposes its distinct integral resonance through the input field. -/
+theorem forcedSystemMatrix_hasDistinctIntegerResonance :
+    HasDistinctIntegerResonance (forcedSystemMatrix 0) :=
+  forcedResonantSystemInput.resonance
 
 /-- Pull the punctured-disc coefficient matrix back to the universal logarithm cover. -/
 def ResonantSystemInput.coverCoefficient (input : ResonantSystemInput d) (z : ℂ) :
@@ -1202,8 +1351,8 @@ theorem ResonantSystemInput.exists_coverFundamental (input : ResonantSystemInput
     represents := fun y hy => input.unique_coordinates hY hYbase y (by
       simpa only [ResonantSystemInput.coverCoefficient] using hy) }⟩
 
-/-- Construct the exact constant right deck matrix of a cover fundamental.  The spectral
-identification is a separate theorem because it uses the regular-singular asymptotics at zero. -/
+/-- Construct the exact constant right deck matrix of a cover fundamental. Its spectral comparison
+with the residue is a separate goal of the regular-singular analysis. -/
 theorem CoverFundamental.exists_deckMatrix {R : ℝ}
     {A : ℂ → Matrix (Fin d) (Fin d) ℂ} (F : CoverFundamental R A) :
     ∃ M : Matrix (Fin d) (Fin d) ℂ, ∀ z ∈ coverRegion R,
@@ -1235,8 +1384,9 @@ theorem CoverFundamental.exists_deckMatrix {R : ℝ}
   ext i j
   exact congrFun (hc j z hz) i
 
-/-- All principal analytic and algebraic outputs of the generic theorem, tied to the same
-constructed fundamental matrix and exact deck monodromy. -/
+/-- The data required at the generic endpoint, all tied to one cover fundamental and its exact
+right deck monodromy. An inhabitant must supply the residue-to-deck multiset equality together
+with the gauge and expansion data. -/
 structure ResonantSystemOutput (input : ResonantSystemInput d) where
   /-- Constructed cover fundamental. -/ fundamental : CoverFundamental input.R input.A
   /-- Exact deck monodromy. -/ deck : DeckMonodromy fundamental
