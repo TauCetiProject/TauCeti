@@ -196,7 +196,7 @@ theorem IsStoppingTime.leftMeasurableSpace_le (hτ : IsStoppingTime 𝓕 τ) :
     𝓕.leftMeasurableSpace τ ≤ hτ.measurableSpace := by
   refine Filtration.leftMeasurableSpace_le_iff.2
     ⟨hτ.le_measurableSpace_of_const_le fun ω ↦ bot_le, fun t A hA ↦ ?_⟩
-  refine ⟨le_iSup 𝓕 t _ (hA.inter (hτ.measurableSet_gt t)), fun i ↦ ?_⟩
+  refine (hτ.measurableSet _).2 ⟨le_iSup 𝓕 t _ (hA.inter (hτ.measurableSet_gt t)), fun i ↦ ?_⟩
   rcases le_or_gt i t with hit | hti
   · -- Before time `t`, the event `{t < τ}` does not meet `{τ ≤ i}`.
     have he : A ∩ {ω | t < τ ω} ∩ {ω | τ ω ≤ i} = ∅ := by

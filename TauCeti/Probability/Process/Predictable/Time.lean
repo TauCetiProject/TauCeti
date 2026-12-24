@@ -218,17 +218,21 @@ theorem measurableSet_predictable_stochIco_inter (hτ : IsPredictableTime 𝓕 �
   -- The events whose trace on `S` is predictable form a σ-algebra, which contains the generators
   -- of the strict past.
   have hle : 𝓕.leftMeasurableSpace τ ≤
-      (𝓕.predictable.comap ((↑) : S → ι × Ω)).map (fun p ↦ p.val.2) := by
-    refine Filtration.leftMeasurableSpace_le_iff.2
-      ⟨fun B hB ↦ ⟨univ ×ˢ B, measurableSet_predictable_univ_prod hB, by ext; simp⟩,
-        fun t B hB ↦ ⟨Ioi t ×ˢ (B ∩ {ω | t < τ ω}), measurableSet_predictable_Ioi_prod
-          (hB.inter (hτ.isStoppingTime.measurableSet_gt t)), ?_⟩⟩
-    ext ⟨p, hp⟩
-    have h : (t : WithTop ι) < τ p.2 → t < p.1 := fun h ↦ WithTop.coe_lt_coe.1 (h.trans_le hp)
-    simp only [mem_preimage, mem_prod, mem_Ioi, mem_inter_iff, mem_ofPred_eq]
-    tauto
+      (𝓕.predictable.comap ((↑) : S → ι × Ω)).map (Prod.snd ∘ ((↑) : S → ι × Ω)) := by
+    refine Filtration.leftMeasurableSpace_le_iff.2 ⟨fun B hB ↦ ?_, fun t B hB ↦ ?_⟩
+    · rw [MeasurableSpace.map_def, MeasurableSpace.measurableSet_comap]
+      exact ⟨univ ×ˢ B, measurableSet_predictable_univ_prod hB, by ext; simp⟩
+    · rw [MeasurableSpace.map_def, MeasurableSpace.measurableSet_comap]
+      refine ⟨Ioi t ×ˢ (B ∩ {ω | t < τ ω}), measurableSet_predictable_Ioi_prod
+        (hB.inter (hτ.isStoppingTime.measurableSet_gt t)), ?_⟩
+      ext ⟨p, hp⟩
+      have h : (t : WithTop ι) < τ p.2 → t < p.1 := fun h ↦ WithTop.coe_lt_coe.1 (h.trans_le hp)
+      simp only [mem_preimage, mem_prod, mem_Ioi, mem_inter_iff, mem_ofPred_eq, Function.comp_apply]
+      tauto
+  have hA' := hle A hA
+  rw [MeasurableSpace.map_def, preimage_comp] at hA'
   rw [univ_prod, ← Subtype.image_preimage_coe S]
-  exact hS.subtype_image (hle A hA)
+  exact hS.subtype_image hA'
 
 /-- The restriction of a predictable time `τ` to an event `A` of its strict past, equal to `τ` on
 `A` and to `⊤` elsewhere, is predictable. -/
