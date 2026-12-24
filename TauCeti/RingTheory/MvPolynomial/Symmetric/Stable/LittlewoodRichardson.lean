@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.LittlewoodRichardson.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Algebra
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.LittlewoodRichardson
 
 /-!
@@ -28,12 +29,19 @@ to the alphabets `Fin d`.
 
 * `TauCeti.SymmetricFunction.of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau`: **the
   Littlewood–Richardson rule** `s_λ s_μ = ∑_ν c^ν_(λμ) s_ν` in `Λ_R`.
+* `TauCeti.SymmetricFunction.schurBasis_repr_mul_nonneg`: over an ordered commutative ring, the
+  product of two symmetric functions with nonnegative Schur coordinates has nonnegative Schur
+  coordinates.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 9, (9.2).
 * R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Theorem A1.3.3.
+* `schurBasis_repr_mul_nonneg` corresponds to `mul_mem_schurNatSpan` in
+  `EnumerativeCombinatorics/SymmetricFunction/SchurPositive.lean` of the Lean formalization
+  AxiomMath/EnumerativeCombinatorics by Colin Defant, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0).
 -/
 
 public section
@@ -58,5 +66,20 @@ theorem of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau (lam μ : You
     schurPoly_eq_rename, ofPartition_shapePartition]
   rw [← map_mul, diagramSchurPoly_mul_diagramSchurPoly_eq_sum_natCard_lrTableau, map_sum]
   simp only [map_nsmul]
+
+/-- **Products of Schur-positive symmetric functions are Schur-positive**: if `x` and `y` have
+nonnegative coordinates in the Schur basis of `Λ_R`, for `R` an ordered commutative ring, then so
+has `x * y`, the Littlewood–Richardson coefficients being natural numbers. -/
+theorem schurBasis_repr_mul_nonneg {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+    {x y : SymmetricFunction R} (hx : ∀ μ, 0 ≤ (schurBasis R).repr x μ)
+    (hy : ∀ μ, 0 ≤ (schurBasis R).repr y μ) (μ : Σ n : ℕ, n.Partition) :
+    0 ≤ (schurBasis R).repr (x * y) μ := by
+  refine (schurBasis R).repr_mul_nonneg (fun α β κ => ?_) hx hy μ
+  rw [schurBasis_apply, schurBasis_apply, ← of_stableSchur_shapePartition_ofPartition α.2,
+    ← of_stableSchur_shapePartition_ofPartition β.2,
+    of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau, map_sum, _root_.sum_apply]
+  refine Finset.sum_nonneg fun ν _ => ?_
+  rw [map_nsmul, _root_.smul_apply, ← schurBasis_apply ⟨_, ν⟩]
+  exact nsmul_nonneg ((schurBasis R).repr_self_nonneg _ κ) _
 
 end TauCeti.SymmetricFunction
