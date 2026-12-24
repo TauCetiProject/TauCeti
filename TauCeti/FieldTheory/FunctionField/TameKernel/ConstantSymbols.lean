@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
@@ -187,21 +188,10 @@ theorem exists_isOfFinAddOrder_sub_of_mem_tameKernel_of_mem_constantEntrySymbols
   classical
   obtain ⟨z, rfl⟩ := exists_constantEntryHom_eq hxc
   let d := (Divisor.principalHom hK).toIntLinearMap
-  -- the tame symbols of `z` are the coefficients of `(div ⊗ kˣ) z`, which therefore vanishes
-  have hz : z ∈ LinearMap.ker (d.rTensor (Additive kˣ)) := by
-    rw [LinearMap.mem_ker, ← (finsuppScalarLeft ℤ (Additive kˣ) (Place k K)).map_eq_zero_iff]
-    ext1 P
-    have h := mem_tameKernel_iff.1 hx P
-    rw [tameHom_constantEntryHom hK, neg_eq_zero] at h
-    refine (injective_iff_map_eq_zero (Units.map (algebraMap k P.ResidueField :
-      k →* P.ResidueField)).toAdditive).1 ?_ _ h
-    exact Units.map_injective (algebraMap k P.ResidueField).injective
-  obtain ⟨u, ⟨w, rfl⟩, t, ht, rfl⟩ :=
-    Submodule.mem_sup.1 (d.ker_rTensor_le_range_sup_torsion (Additive kˣ) hz)
   -- the part from `ker div ⊗ kˣ = kˣ ⊗ kˣ` comes from `K₂(k)`
-  have hw : ∃ y : MilnorK.degree k 2, MilnorK.degreeMap (algebraMap k K) 2 y =
-      constantEntryHom ((LinearMap.ker d).subtype.rTensor (Additive kˣ) w) := by
-    clear hz hx hxc
+  have hw (w : LinearMap.ker d ⊗[ℤ] Additive kˣ) : ∃ y : MilnorK.degree k 2,
+      MilnorK.degreeMap (algebraMap k K) 2 y =
+        constantEntryHom ((LinearMap.ker d).subtype.rTensor (Additive kˣ) w) := by
     induction w using TensorProduct.inductionOn with
     | tmul h c =>
       obtain ⟨h, hh⟩ := h
@@ -218,11 +208,21 @@ theorem exists_isOfFinAddOrder_sub_of_mem_tameKernel_of_mem_constantEntrySymbols
       obtain ⟨y₁, h₁⟩ := h₁
       obtain ⟨y₂, h₂⟩ := h₂
       exact ⟨y₁ + y₂, by rw [map_add, map_add, map_add, h₁, h₂]⟩
-  obtain ⟨y, hy⟩ := hw
+  -- the tame symbols of `z` are the coefficients of `(div ⊗ kˣ) z`, which therefore vanishes
+  have hz : z ∈ LinearMap.ker (d.rTensor (Additive kˣ)) := by
+    rw [LinearMap.mem_ker, ← (finsuppScalarLeft ℤ (Additive kˣ) (Place k K)).map_eq_zero_iff]
+    ext1 P
+    have h := mem_tameKernel_iff.1 hx P
+    rw [tameHom_constantEntryHom hK, neg_eq_zero] at h
+    refine (injective_iff_map_eq_zero (Units.map (algebraMap k P.ResidueField :
+      k →* P.ResidueField)).toAdditive).1 ?_ _ h
+    exact Units.map_injective (algebraMap k P.ResidueField).injective
+  obtain ⟨u, ⟨w, rfl⟩, t, ht, rfl⟩ :=
+    Submodule.mem_sup.1 (d.ker_rTensor_le_range_sup_torsion (Additive kˣ) hz)
+  obtain ⟨y, hy⟩ := hw w
   refine ⟨y, ?_⟩
   rw [hy, map_add, add_sub_cancel_left]
-  exact constantEntryHom.toAddMonoidHom.isOfFinAddOrder
-    ((AddCommGroup.mem_torsion _).1 (by rwa [← Submodule.torsion_int, Submodule.mem_toAddSubgroup]))
+  exact constantEntryHom.toAddMonoidHom.isOfFinAddOrder (mem_torsion_int_iff.1 ht)
 
 end ConstantEntry
 

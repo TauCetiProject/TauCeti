@@ -380,14 +380,20 @@ theorem ker_rTensor_le_range_sup_torsion {R M N : Type*} [CommRing R]
   intro x hx
   -- The quotient `A ⧸ torsion` is flat, so modulo `M ⊗ torsion` the element comes from `ker f ⊗ A`.
   let q := (Submodule.torsion R A).mkQ
+  have hf : f.rTensor _ ∘ₗ q.lTensor M = q.lTensor N ∘ₗ f.rTensor A := by
+    rw [rTensor_comp_lTensor, lTensor_comp_rTensor]
+  have hker : (ker f).subtype.rTensor _ ∘ₗ q.lTensor (ker f) =
+      q.lTensor M ∘ₗ (ker f).subtype.rTensor A := by
+    rw [rTensor_comp_lTensor, lTensor_comp_rTensor]
   obtain ⟨w', hw'⟩ := (Module.Flat.rTensor_exact (A ⧸ Submodule.torsion R A)
     f.exact_subtype_ker_map (q.lTensor M x)).1 (by
-      rw [← comp_apply, rTensor_comp_lTensor, ← lTensor_comp_rTensor, comp_apply, hx, map_zero])
+      refine (LinearMap.congr_fun hf x).trans ?_
+      rw [comp_apply, mem_ker.1 hx, map_zero])
   obtain ⟨w, rfl⟩ := lTensor_surjective (ker f) (Submodule.mkQ_surjective _) w'
   obtain ⟨z, hz⟩ := (lTensor_exact M (exact_subtype_mkQ (Submodule.torsion R A))
     (Submodule.mkQ_surjective _) (x - (ker f).subtype.rTensor A w)).1 (by
-      rw [map_sub, sub_eq_zero, ← hw', ← comp_apply, ← comp_apply, rTensor_comp_lTensor,
-        lTensor_comp_rTensor])
+      rw [map_sub, ← hw', sub_eq_zero]
+      exact LinearMap.congr_fun hker w)
   refine Submodule.mem_sup.2 ⟨_, ⟨w, rfl⟩, _, ?_, add_sub_cancel _ _⟩
   -- the image of `M ⊗ torsion` is torsion
   obtain ⟨z, rfl⟩ := (TensorProduct.comm R (Submodule.torsion R A) M).surjective z
