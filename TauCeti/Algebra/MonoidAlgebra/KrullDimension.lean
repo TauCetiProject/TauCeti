@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 public import TauCeti.Algebra.Group.UniqueProds.Submonoid
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.LinearAlgebra.Basis.IntSpan
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Krull dimension of semigroup algebras
