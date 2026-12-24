@@ -252,12 +252,8 @@ omit [IsStrictOrderedRing K] in
 /-- A Lie algebra with a Cartan involution has nondegenerate Killing form. -/
 theorem isKilling (hθ : θ.IsCartanInvolution) : IsKilling K L :=
   (TauCeti.isKilling_iff_killingForm_nondegenerate K L).mpr
-    ⟨fun x hx ↦ hθ.nondegenerate_twistedKillingForm.1 x fun y ↦ by
-      rw [twistedKillingForm_apply, hx (θ y), neg_zero],
-    fun y hy ↦ by
-      have hsymm : θ.symm y = 0 := hθ.nondegenerate_twistedKillingForm.2 (θ.symm y) fun x ↦ by
-        rw [twistedKillingForm_apply, apply_symm_apply, hy x, neg_zero]
-      exact (θ.symm_apply_eq.mp hsymm).trans (map_zero θ)⟩
+    (nondegenerate_of_anisotropic_twistedForm (θ := θ) <|
+      twistedKillingForm_eq_twistedForm θ ▸ hθ.posDef_twistedKillingForm.anisotropic)
 
 omit [IsStrictOrderedRing K] in
 /-- A Lie algebra with a Cartan involution is finite-dimensional, since its Killing form is
@@ -301,14 +297,15 @@ theorem orthogonal_fixedSubalgebra_eq_cartanP (hθ : θ.IsCartanInvolution) :
     have hkk : killingForm K L k k = 0 := by
       have := (killingForm K L).mem_orthogonal_iff.mp hx k hk
       rwa [map_add,
-        killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP hk' hp, add_zero] at this
+        killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
+          (two_ne_zero.isUnit.isSMulRegular K) hk' hp, add_zero] at this
     obtain rfl : k = 0 := by
       by_contra hk₀
       exact (hθ.killingForm_apply_self_neg_of_mem_fixedSubalgebra hk' hk₀).ne hkk
     rwa [zero_add]
   · exact (killingForm K L).mem_orthogonal_iff.mpr fun k hk ↦
       killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
-        ((LieSubalgebra.mem_toSubmodule _).mp hk) hx
+        (two_ne_zero.isUnit.isSMulRegular K) ((LieSubalgebra.mem_toSubmodule _).mp hk) hx
 
 /-- A Cartan involution is determined by its fixed subalgebra `𝔨`. -/
 theorem eq_of_fixedSubalgebra_eq {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInvolution)

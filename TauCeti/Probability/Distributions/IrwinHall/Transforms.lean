@@ -103,6 +103,6 @@ theorem charFun_irwinHallMeasure (n : ℕ) {t : ℝ} (ht : t ≠ 0) :
     charFun (irwinHallMeasure n) t =
       ((Complex.exp (Complex.I * t) - 1) / (Complex.I * t)) ^ n := by
   rw [irwinHallMeasure_def, Measure.charFun_convolutionPower]
-  simp [charFun_uniformMeasure zero_lt_one ht]
+  simp [charFun_uniformMeasure zero_le_one ht]
 
 end TauCeti.Probability
