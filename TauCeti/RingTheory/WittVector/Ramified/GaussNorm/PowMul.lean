@@ -48,7 +48,8 @@ local notation "W" => RamifiedWittVector π
 variable [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
 
-variable {f : RingSeminorm A} {c ρ r s : ℝ} {x : RamifiedWittVector π A}
+variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c ρ r s : ℝ}
+  {x : RamifiedWittVector π A}
 
 /-- If the Gauss norm of `x` is attained at the index `0`, then `|x|² ≤ |x²|`. -/
 private theorem sq_gaussNorm_le_of_gaussTerm_zero (hpow : IsPowMul f)
@@ -177,7 +178,7 @@ theorem isPowMul_gaussSeminorm (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
       (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       hπ hc hc1 hρ) :=
-  RingSeminorm.isPowMul_of_forall_map_sq _ fun x ↦ by
+  .of_forall_map_sq fun x ↦ by
     simpa using gaussNorm_sq hpow hπ hc hc1 hρ ((mem_gaussSubalgebra ..).1 x.property)
 
 /-- **The maximum of the Gauss norms for the exponents `r` and `s` is power-multiplicative** if `f`
@@ -188,7 +189,7 @@ theorem isPowMul_gaussSeminormIcc (hpow : IsPowMul f) (hπ : algebraMap O A π =
       (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       hπ hc hc1 hr hs) :=
-  RingSeminorm.isPowMul_of_forall_map_sq _ fun x ↦ by
+  .of_forall_map_sq fun x ↦ by
     have hx := (mem_gaussSubalgebraIcc ..).1 x.property
     simp only [gaussSeminormIcc_apply, SubmonoidClass.coe_pow, gaussNorm_sq hpow hπ hc hc1 hr hx.1,
       gaussNorm_sq hpow hπ hc hc1 hs hx.2]

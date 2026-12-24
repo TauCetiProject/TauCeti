@@ -38,7 +38,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.mem_boundedSubalgebra_iff`: boundedness in terms of coordinates.
+* `TauCeti.RamifiedWittVector.mem_boundedSubalgebra_iff_exists`: boundedness in terms of
+  coordinates.
 * `TauCeti.RamifiedWittVector.isPowMul_boundedSeminormIcc`: the maximum of two Gauss norms is
   power-multiplicative on bounded vectors.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are
@@ -94,8 +95,8 @@ variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c ρ
   (hπ : algebraMap O A π = 0)
 
 /-- The `O`-subalgebra of *bounded* ramified Witt vectors: those `x` for which there is `M` with
-`f(xₙ) ≤ M ^ (qⁿ)` for all `n` (`mem_boundedSubalgebra_iff`). It is the subalgebra of vectors of
-finite Gauss norm for the value `1` of `π` and the exponent `1`. -/
+`f(xₙ) ≤ M ^ (qⁿ)` for all `n` (`mem_boundedSubalgebra_iff_exists`). It is the subalgebra of
+vectors of finite Gauss norm for the value `1` of `π` and the exponent `1`. -/
 def boundedSubalgebra : Subalgebra O (W A) :=
   gaussSubalgebra (f := f) hf hO hπ one_pos le_rfl one_pos
 
@@ -106,7 +107,7 @@ theorem mem_boundedSubalgebra :
 
 /-- Boundedness in terms of coordinates. If `A` is perfect, `f` is power-multiplicative and
 `x = ∑ₙ πⁿ [aₙ]`, so that `xₙ = aₙ ^ (qⁿ)`, the condition is that `f(aₙ) ≤ M` for all `n`. -/
-theorem mem_boundedSubalgebra_iff :
+theorem mem_boundedSubalgebra_iff_exists :
     x ∈ boundedSubalgebra (f := f) hf hO hπ ↔ ∃ M, ∀ n, f (x.coeff n) ≤ M ^ q ^ n := by
   rw [mem_boundedSubalgebra, hasGaussNorm_iff]
   refine exists_congr fun M ↦ ?_
@@ -194,8 +195,8 @@ theorem boundedSeminormIcc_algebraMap_self_mul (hpow : IsPowMul f) (hc : 0 < c) 
 
 /-- **The seminorm for `[r, s]` is power-multiplicative on bounded vectors** if `f` is
 power-multiplicative. -/
-theorem isPowMul_boundedSeminormIcc {f : RingSeminorm A} (hpow : IsPowMul f) (hc : 0 < c)
-    (hc1 : c ≤ 1) (hr : 0 < r) (hs : 0 < s) :
+theorem isPowMul_boundedSeminormIcc (hpow : IsPowMul f) (hc : 0 < c) (hc1 : c ≤ 1)
+    (hr : 0 < r) (hs : 0 < s) :
     IsPowMul (boundedSeminormIcc (π := π)
       (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
@@ -253,7 +254,7 @@ theorem isLocalizationAway_boundedSubalgebra (hB' : ∀ a, f a < 1 → a ∈ B) 
     ⟨0, by rw [mapBounded_injective hf hO hπ hB h]⟩
   · rw [hmap, mapBounded_teichmuller]
     exact hϖ.map _
-  · obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff ..).1 x.property
+  · obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff_exists ..).1 x.property
     have h1 : f 1 ≤ 1 := by simpa using hO 1
     have hM0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
     -- choose `k` with `f(ϖ) ^ k M < 1`; then all coordinates of `[ϖ] ^ k x` lie in `A⁺`

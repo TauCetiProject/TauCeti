@@ -77,7 +77,8 @@ open IsLocalRing UniformSpace TauCeti.Huber
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
-  [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A] {f : RingSeminorm A} {c r s : ℝ}
+  [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
+  {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s : ℝ}
   (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
 
 local notation "W" => RamifiedWittVector π
