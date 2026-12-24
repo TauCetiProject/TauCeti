@@ -131,6 +131,7 @@ theorem pow_eq_one_of_hasEigenvalue [IsTorsionFree R M] {f : End R M} {n : ℕ} 
   rw [hf, one_apply_eq_self] at h
   exact smul_left_injective R hx.2 (h.symm.trans (one_smul R x).symm)
 
+omit [IsDomain R] in
 /-- Over an ordered domain, an endomorphism `f` with `f ^ n = 1` and `n ≠ 0` has no eigenvalue
 greater than one. -/
 theorem not_hasEigenvalue_of_pow_eq_one_of_one_lt [LinearOrder R] [IsStrictOrderedRing R]
