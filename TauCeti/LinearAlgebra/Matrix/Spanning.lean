@@ -154,7 +154,7 @@ theorem span_range_eq_top_iff_span_range_uncurry {L : Type*} [Semiring L]
 /-- **Spanning survives a change of rings.** If the `v i` span `M_n(R)` and `f : R →+* S` is a
 ring homomorphism, the matrices `(v i).map f` span `M_n(S)`. This is
 `Submodule.span_range_ringHom_comp_eq_top` for the vectors of entries. -/
-theorem span_range_map_eq_top [Finite n] {S : Type*} [CommSemiring R] [CommSemiring S]
+theorem span_range_map_eq_top [Finite n] {S : Type*} [Semiring R] [Semiring S]
     (f : R →+* S) {v : ι → Matrix n n R} (hv : span R (Set.range v) = ⊤) :
     span S (Set.range fun i ↦ (v i).map f) = ⊤ := by
   rw [span_range_eq_top_iff_span_range_uncurry] at hv ⊢

@@ -22,10 +22,10 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Generators of modules over a local ring
@@ -106,7 +106,6 @@ public section
 
 open scoped TensorProduct
 
-open Matrix in
 /-- Let `f : R → S` be a surjective homomorphism of commutative rings that reflects units, for
 instance a surjection between local rings. If the images of vectors `U i` of `R^κ`, for a finite
 type `κ`, span `S^κ`, then the `U i` span `R^κ`. -/
@@ -114,27 +113,20 @@ theorem RingHom.span_range_eq_top_of_span_range_comp_eq_top {R S ι κ : Type*} 
     [CommRing S] [_root_.Finite κ] (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f)
     {U : ι → κ → R} (h : Submodule.span S (Set.range fun i ↦ f ∘ U i) = ⊤) :
     Submodule.span R (Set.range U) = ⊤ := by
-  classical
-  have := Fintype.ofFinite κ
   have : RingHomSurjective f := ⟨hf⟩
   let F := f.toSemilinearMap.compLeftSemilinear κ
   have hFv (v : κ → R) : F v = f ∘ v := by ext; simp [F]
   have hF : (Submodule.span R (Set.range U)).map F = ⊤ := by
     rw [Submodule.map_span, ← Set.range_comp, ← h]
     simp only [Function.comp_def F, hFv]
-  -- lift the standard basis to the span of the `U i`; the matrix of the lifts has unit determinant
-  have hM (j : κ) : ∃ v ∈ Submodule.span R (Set.range U), f ∘ v = Pi.single j 1 := by
-    simp only [← hFv]
-    exact Submodule.mem_map.1 (hF ▸ Submodule.mem_top)
-  choose M hMU hM using hM
-  have hdet : IsUnit (of M).det := by
-    have h1 : (of M).map f = 1 := Matrix.ext fun j l ↦
-      (congr_fun (hM j) l).trans one_eq_pi_single.symm
-    rw [← isUnit_det_map_iff f, h1, det_one]
-    exact isUnit_one
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  rw [← vecMul_one x, ← nonsing_inv_mul _ hdet, ← vecMul_vecMul, vecMul_eq_sum]
-  exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hMU j)
+  -- Nakayama: every `x` agrees with a vector `v` of the span up to coordinates in the kernel of `f`
+  refine top_le_iff.1 (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
+    f.ker_le_jacobson_of_isLocalHom fun x _ ↦ ?_)
+  obtain ⟨v, hv, hvx⟩ := Submodule.mem_map.1 (hF ▸ Submodule.mem_top : F x ∈ _)
+  rw [← add_sub_cancel v x]
+  refine Submodule.add_mem_sup hv ((Pi.basisFun R κ).mem_smul_top_iff.2 fun j ↦ ?_)
+  rw [Pi.basisFun_repr, RingHom.mem_ker, Pi.sub_apply, map_sub, sub_eq_zero]
+  simpa only [hFv, Function.comp_apply] using (congr_fun hvx j).symm
 
 namespace TauCeti.IsLocalRing
 
