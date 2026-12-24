@@ -51,8 +51,9 @@ is `C¹` with `‖h' x‖ ≤ P₁ x * Φ x * exp (Ψ x)`. Neither kernel is eva
 If `P` is a constant `P₀`, `‖J‖ ≤ ‖ψ‖` almost everywhere and `Q * ‖ψ‖` is integrable on every
 tail, then every continuous solution bounded at infinity satisfies
 `‖h x‖ ≤ exp (P₀ * ∫ v in Ioi x, Q v * ‖ψ v‖) - 1`, which sharpens the bound
-`P x * Φ x * exp (Ψ x)` when `J = ψ`. More generally, for `P > 0` and a function `G` with
-`P * Q * ‖ψ‖ ≤ G` and `Q * ‖J‖ ≤ c * G` almost everywhere, a solution that is `O(P)` satisfies
+`P x * Φ x * exp (Ψ x)` when `J = ψ`. More generally, for `P > 0` and a function `G` integrable
+on `(x, ∞)` with `P * Q * ‖ψ‖ ≤ G` and `Q * ‖J‖ ≤ c * G` almost everywhere, a solution that is
+`O(P)` satisfies
 `‖h x‖ ≤ P x * c * (exp (∫ v in Ioi x, G v) - 1)`, and its derivative obeys the same bound with
 `P₁` in place of `P x` when `‖K₁ x v‖ ≤ P₁ * Q v` (Olver, Chapter 6, Theorem 10.2).
 The error bounds also hold, at a point `x > a`, for every solution on `[x, ∞)` that is `O(P)`
@@ -91,8 +92,9 @@ incomplete `E`, where the equation forces `h` to vanish on `(a, ∞)` and the de
 * `TauCeti.norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae` and
   `TauCeti.norm_deriv_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae`: Olver's sharpened bounds
   `‖h x‖ ≤ P x * c * (exp (∫ v in Ioi x, G v) - 1)` and
-  `‖h' x‖ ≤ P₁ * c * (exp (∫ v in Ioi x, G v) - 1)` with a variable weight `P > 0`, when
-  `P * Q * ‖ψ‖ ≤ G` and `Q * ‖J‖ ≤ c * G`.
+  `‖h' x‖ ≤ P₁ * c * (exp (∫ v in Ioi x, G v) - 1)` with a variable weight `P > 0`, for a
+  solution `h = O(P)` and `G` integrable on `(x, ∞)` with `P * Q * ‖ψ‖ ≤ G` and
+  `Q * ‖J‖ ≤ c * G` almost everywhere.
 * `TauCeti.exists_volterra_solution_exp_sub_one`: existence of a continuous solution with the
   sharper bound when `‖K x v‖ ≤ Q v`, `‖J‖ ≤ ‖ψ‖` almost everywhere and `Q * ‖ψ‖` has
   integrable tails.

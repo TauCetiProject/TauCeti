@@ -15,12 +15,11 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Interval
+import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
 import TauCeti.Order.Monotone.Basic
-import TauCeti.Topology.Order.OpenInterval
 
 /-!
 # Weighted Volterra equations on an interval
@@ -34,16 +33,20 @@ whose kernel vanishes on the diagonal and is bounded, together with its derivati
 `K₁ ξ v = ∂K/∂ξ`, by separable weights: `‖K ξ v‖ ≤ P₀ ξ * Q v` and `‖K₁ ξ v‖ ≤ P₁ ξ * Q v` for
 `v < ξ`. Such equations arise when a solution of a second-order linear differential equation is
 compared with an approximate solution by variation of parameters; the weights then come from the
-approximating functions, and may be unbounded near the ends of `I`.
+approximating functions, and may be unbounded near the ends of `I`. The coefficients `φ` and `ψ₀`
+are integrable on `(a, ξ)` for every `ξ ∈ I`; they may be unbounded near the ends of these
+intervals.
 
 ## Main results
 
-* `TauCeti.exists_weightedVolterra_solution`: if `Q * ‖J‖ ≤ κ` and `P₀ * Q ≤ κ₀` on `I`, the
-  equation has a solution `h`, continuously differentiable on `I`, with
-  `‖h ξ‖ ≤ P₀ ξ * κ * Φ ξ * exp (κ₀ * Ψ₀ ξ)` and `‖h' ξ‖ ≤ P₁ ξ * κ * Φ ξ * exp (κ₀ * Ψ₀ ξ)`,
-  where `Φ ξ = ∫ v in (a, ξ), ‖φ v‖` and `Ψ₀ ξ = ∫ v in (a, ξ), ‖ψ₀ v‖`.
-* `TauCeti.exists_weightedVolterra_solution_of_eq`: when `φ = ψ₀` and `P₀ > 0`, the
-  solution satisfies the sharper bounds `‖h ξ‖ ≤ P₀ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)` and
+* `TauCeti.exists_weightedVolterra_solution`: if `φ` and `ψ₀` are integrable on every `(a, ξ)`,
+  and `Q * ‖J‖ ≤ κ` and `P₀ * Q ≤ κ₀` on `I`, the equation has a solution `h`, continuously
+  differentiable on `I`, with `‖h ξ‖ ≤ P₀ ξ * κ * Φ ξ * exp (κ₀ * Ψ₀ ξ)` and
+  `‖h' ξ‖ ≤ P₁ ξ * κ * Φ ξ * exp (κ₀ * Ψ₀ ξ)`, where `Φ ξ = ∫ v in (a, ξ), ‖φ v‖` and
+  `Ψ₀ ξ = ∫ v in (a, ξ), ‖ψ₀ v‖`.
+* `TauCeti.exists_weightedVolterra_solution_of_eq`: under the same hypotheses, when `φ = ψ₀` and
+  `P₀ > 0`, there is a solution with the sharper bounds
+  `‖h ξ‖ ≤ P₀ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)` and
   `‖h' ξ‖ ≤ P₁ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)`.
 
 ## Implementation notes
@@ -51,7 +54,8 @@ approximating functions, and may be unbounded near the ends of `I`.
 Both theorems reduce to the half-line theory of `TauCeti.Analysis.Asymptotics.Volterra`, which
 integrates over rays `(s, ∞)`. A decreasing `C¹` bijection `τ` from `(0, ∞)` onto `I` carries the
 ray `(s, ∞)` onto `(a, τ s)`; it is the increasing reparametrization of `I` by `(-1, 1)` from
-`TauCeti.OpenInterval.exists_partialDiffeomorph_Ioo`, composed with `s ↦ (1 - s) / (1 + s)`.
+`TauCeti.exists_contDiffOn_isOrientedChangeOfParameter_Ioo`, composed with
+`s ↦ (1 - s) / (1 + s)`.
 The change of variables `v = τ t` turns the equation on `I` into one on `(0, ∞)` with coefficients
 `|τ'| • φ ∘ τ` and `|τ'| • ψ₀ ∘ τ`. The pulled-back solution `g` gives `h = g ∘ τ⁻¹`.
 The half-line bounds carry the factors `∫ Q * ‖φ • J‖` and `∫ P₀ * Q * ‖ψ₀‖`, which the
@@ -119,42 +123,28 @@ private theorem hasDerivAt_one_sub_div_one_add (s : ℝ) (hs : 0 < 1 + s) :
 
 /-- Every nonempty open order-connected `I ⊆ ℝ` has a decreasing `C¹` reparametrization by
 `(0, ∞)`. Compose the increasing reparametrization `Φ` of `I` by `(-1, 1)`
-(`TauCeti.OpenInterval.exists_partialDiffeomorph_Ioo`) with the decreasing involution
+(`TauCeti.exists_contDiffOn_isOrientedChangeOfParameter_Ioo`) with the decreasing involution
 `s ↦ (1 - s) / (1 + s)`, which maps `(0, ∞)` onto `(-1, 1)` and back. -/
 private theorem nonempty_volterraReparam {I : Set ℝ} (hI : IsOpen I) (hI' : I.OrdConnected)
     (hne : I.Nonempty) : Nonempty (VolterraReparam I) := by
-  obtain ⟨a, b, hab, hIab⟩ := hI'.exists_ereal_eq_of_isOpen hI hne
-  obtain ⟨Φ, hsrc, htgt, hmono⟩ := OpenInterval.exists_partialDiffeomorph_Ioo 1 hab
-  rw [← hIab] at htgt
-  have hΦ : ContDiffOn ℝ 1 Φ (Ioo (-1) 1) := by
-    rw [← hsrc]
-    exact contMDiffOn_iff_contDiffOn.1 Φ.contMDiffOn
-  have hΦs : ContDiffOn ℝ 1 Φ.symm I := by
-    rw [← htgt]
-    exact contMDiffOn_iff_contDiffOn.1 Φ.symm.contMDiffOn
-  have hΦI : MapsTo Φ (Ioo (-1) 1) I := fun y hy ↦ htgt ▸ Φ.map_source (hsrc ▸ hy)
+  obtain ⟨Φ, Ψ, hφ, hψ, hΦ, hΨ, hl, hr⟩ :=
+    exists_contDiffOn_isOrientedChangeOfParameter_Ioo hI' hI hne
+  replace hΦ : ContDiffOn ℝ 1 Φ (Ioo (-1) 1) := hΦ.of_le (by simp)
+  replace hΨ : ContDiffOn ℝ 1 Ψ I := hΨ.of_le (by simp)
   have hΦd (y : ℝ) (hy : y ∈ Ioo (-1 : ℝ) 1) : HasDerivAt Φ (deriv Φ y) y :=
     ((hΦ.differentiableOn one_ne_zero).differentiableAt (isOpen_Ioo.mem_nhds hy)).hasDerivAt
-  -- `Φ' > 0`: it is nonnegative as `Φ` increases, and nonzero as `Φ⁻¹ ∘ Φ = id` near `y`
-  have hΦpos (y : ℝ) (hy : y ∈ Ioo (-1 : ℝ) 1) : 0 < deriv Φ y := by
-    have hd := ((hΦs.differentiableOn one_ne_zero).differentiableAt
-      (hI.mem_nhds (hΦI hy))).hasDerivAt.comp y (hΦd y hy)
-    have hid : Φ.symm ∘ Φ =ᶠ[𝓝 y] id := by
-      filter_upwards [isOpen_Ioo.mem_nhds hy] with z hz using Φ.symm_apply_apply (hsrc ▸ hz)
-    have h1 := hd.unique ((hasDerivAt_id y).congr_of_eventuallyEq hid)
-    refine lt_of_le_of_ne ?_ fun h ↦ by simp [← h] at h1
-    rw [← derivWithin_of_isOpen isOpen_Ioo hy]
-    exact hmono.monotoneOn.derivWithin_nonneg
-  refine ⟨⟨fun s ↦ Φ ((1 - s) / (1 + s)), fun x ↦ (1 - Φ.symm x) / (1 + Φ.symm x),
+  have hΦpos (y : ℝ) (hy : y ∈ Ioo (-1 : ℝ) 1) : 0 < deriv Φ y :=
+    deriv_pos_of_leftInvOn (isOpen_Ioo.mem_nhds hy) hφ.strictMonoOn.monotoneOn
+      (hΨ.locallyLipschitzOn_of_isOpen hI) hφ.mapsTo hl (hΦd y hy).differentiableAt
+  refine ⟨⟨fun s ↦ Φ ((1 - s) / (1 + s)), fun x ↦ (1 - Ψ x) / (1 + Ψ x),
     fun s ↦ deriv Φ ((1 - s) / (1 + s)) * -(2 / (1 + s) ^ 2),
-    fun s hs ↦ hΦI (one_sub_div_one_add_mem_Ioo s hs), fun x hx ↦ ?_, fun x hx ↦ ?_,
+    fun s hs ↦ hφ.mapsTo (one_sub_div_one_add_mem_Ioo s hs), fun x hx ↦ ?_, fun x hx ↦ ?_,
     fun s (hs : 0 < s) ↦ ?_, fun s (hs : 0 < s) ↦ ?_, ?_, fun s (hs : 0 < s) ↦ ?_, ?_⟩⟩
-  · have hy : Φ.symm x ∈ Ioo (-1 : ℝ) 1 := hsrc ▸ Φ.map_target (htgt ▸ hx)
+  · have hy : Ψ x ∈ Ioo (-1 : ℝ) 1 := hψ.mapsTo hx
     exact div_pos (by linarith [hy.2]) (by linarith [hy.1])
-  · have hy : Φ.symm x ∈ Ioo (-1 : ℝ) 1 := hsrc ▸ Φ.map_target (htgt ▸ hx)
-    rw [one_sub_div_one_add_one_sub_div_one_add _ (by linarith [hy.1]),
-      Φ.apply_symm_apply (htgt ▸ hx)]
-  · rw [Φ.symm_apply_apply (hsrc ▸ one_sub_div_one_add_mem_Ioo s hs),
+  · have hy : Ψ x ∈ Ioo (-1 : ℝ) 1 := hψ.mapsTo hx
+    rw [one_sub_div_one_add_one_sub_div_one_add _ (by linarith [hy.1]), hr hx]
+  · rw [hl (one_sub_div_one_add_mem_Ioo s hs),
       one_sub_div_one_add_one_sub_div_one_add s (by linarith)]
   · exact (hΦd _ (one_sub_div_one_add_mem_Ioo s hs)).comp s
       (hasDerivAt_one_sub_div_one_add s (by linarith))
@@ -168,7 +158,7 @@ private theorem nonempty_volterraReparam {I : Set ℝ} (hI : IsOpen I) (hI' : I.
   · exact mul_neg_of_pos_of_neg (hΦpos _ (one_sub_div_one_add_mem_Ioo s hs))
       (neg_neg_of_pos (by positivity))
   · refine ((contDiffOn_const.sub contDiffOn_id).div (contDiffOn_const.add contDiffOn_id)
-      fun y (hy : y ∈ Ioo (-1 : ℝ) 1) ↦ ?_).comp hΦs fun x hx ↦ hsrc ▸ Φ.map_target (htgt ▸ hx)
+      fun y (hy : y ∈ Ioo (-1 : ℝ) 1) ↦ ?_).comp hΨ hψ.mapsTo
     simp only [id]
     linarith [hy.1]
 
