@@ -47,7 +47,7 @@ radius. -/
 structure NetTree (X : Type*) [PseudoMetricSpace X] (δ : ℝ) where
   /-- The maximal `δ ^ k`-separated net at level `k`. -/
   centers : ℤ → Set X
-  /-- Points in `centers k` are at distance at least `δ ^ k`. -/
+  /-- Distinct points of `centers k` are at distance at least `δ ^ k` from each other. -/
   pairwise_le_dist : ∀ k, (centers k).Pairwise fun a b ↦ δ ^ k ≤ dist a b
   /-- Every point of `X` lies within `δ ^ k` of some point of `centers k`. -/
   exists_mem_dist_lt : ∀ k x, ∃ z ∈ centers k, dist x z < δ ^ k
@@ -65,16 +65,14 @@ namespace NetTree
 
 /-- The parent of `w` at level `k`, as a point of `X`; it is `w` itself if
 `w ∉ centers (k + 1)`. -/
-noncomputable def parentPt (T : NetTree X δ) (k : ℤ) (w : X) : X :=
-  open Classical in
-  if h : w ∈ T.centers (k + 1) then (T.parent k ⟨w, h⟩).val else w
+noncomputable def parentPt (T : NetTree X δ) (k : ℤ) : X → X :=
+  Function.extend Subtype.val (fun w ↦ (T.parent k w : X)) id
 
 /-- On points of `centers (k + 1)`, `parentPt` is the parent map of the net tree. -/
 @[simp]
 theorem parentPt_coe (T : NetTree X δ) (k : ℤ) (w : T.centers (k + 1)) :
-    T.parentPt k w = (T.parent k w : X) := by
-  classical
-  simp only [parentPt, dite_eq_left w.property]
+    T.parentPt k w = (T.parent k w : X) :=
+  Subtype.val_injective.extend_apply _ _ w
 
 /-- On `centers (k + 1)`, `parentPt` is the parent map of the net tree. -/
 theorem parentPt_of_mem (T : NetTree X δ) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
@@ -84,9 +82,8 @@ theorem parentPt_of_mem (T : NetTree X δ) (k : ℤ) {w : X} (hw : w ∈ T.cente
 /-- Off `centers (k + 1)`, `parentPt` is the identity. -/
 @[simp]
 theorem parentPt_of_notMem (T : NetTree X δ) (k : ℤ) {w : X} (hw : w ∉ T.centers (k + 1)) :
-    T.parentPt k w = w := by
-  classical
-  simp only [parentPt, dite_eq_right hw]
+    T.parentPt k w = w :=
+  Function.extend_val_apply' hw
 
 /-- Parents of level-`(k + 1)` points lie in `centers k`. -/
 theorem parentPt_mem (T : NetTree X δ) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
