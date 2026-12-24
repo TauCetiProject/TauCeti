@@ -117,9 +117,16 @@ theorem map_localLattice_exteriorPower_eq_span (n : ℕ) (x : X) :
   simp only [Submodule.map_span, ← Set.range_comp]
   congr 1
   let f := fun _ : Fin n ↦ ⇑(E.stalkToGenericFiber x)
-  refine (congrArg Set.range (show _ = _root_.exteriorPower.ιMulti X.functionField n ∘
-    Pi.map f from funext (E.exteriorPowerGenericFiberEquiv_stalkToGenericFiber n x))).trans ?_
-  rw [Set.range_comp, Set.range_piMap]
+  have he :
+      ⇑((E.exteriorPowerGenericFiberEquiv n).toLinearMap.restrictScalars (X.stalkSubring x)) ∘
+        ⇑(((exteriorPower X n).obj E).stalkToGenericFiber x) ∘
+          ⇑e.toLinearMap ∘ ⇑(_root_.exteriorPower.ιMulti (X.presheaf.stalk x) n) =
+      _root_.exteriorPower.ιMulti X.functionField n ∘ Pi.map f := by
+    funext v
+    simp only [Function.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+      e, exteriorPowerGenericFiberEquiv_stalkToGenericFiber]
+    rfl
+  rw [he, Set.range_comp, Set.range_piMap]
   congr 1
   ext v
   simp only [Set.mem_pi, Set.mem_univ, forall_const, Set.mem_ofPred_eq, f, localLattice_def,

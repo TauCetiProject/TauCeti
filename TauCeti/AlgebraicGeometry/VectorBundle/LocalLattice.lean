@@ -233,8 +233,8 @@ def genericStalkEquiv :
 
 @[simp] theorem genericStalkEquiv_apply (v : E.obj.presheaf.stalk (genericPoint X)) :
     E.genericStalkEquiv v = E.stalkToGenericFiber (genericPoint X) v := by
-  change genericStalkLinear E v = _
-  rw [genericStalkLinear, LinearMap.coe_toLinearMapOfCompHom]
+  rw [genericStalkEquiv, LinearEquiv.ofBijective_apply, genericStalkLinear,
+    LinearMap.coe_toLinearMapOfCompHom]
 
 @[simp] theorem genericStalkEquiv_symm_stalkToGenericFiber
     (v : E.obj.presheaf.stalk (genericPoint X)) :
