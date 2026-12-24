@@ -397,8 +397,8 @@ theorem anchor_d (a : A) : LieRinehartAlgebra.anchor R A π.Cotangent (π.d a) =
   ext b
   simp
 
-/-- A skew-symmetric biadditive map on the cotangent Lie–Rinehart algebra which is linear over `A` in
-its second argument vanishes when it vanishes on exact differentials. -/
+/-- A skew-symmetric biadditive map on the cotangent Lie–Rinehart algebra which is linear over `A`
+in its second argument vanishes when it vanishes on exact differentials. -/
 private theorem eq_zero_of_skew_of_smul_right {M : Type*} [AddCommGroup M] [Module A M]
     {γ : π.Cotangent → π.Cotangent → M} (hskew : ∀ x y, γ x y = -γ y x)
     (hadd : ∀ x y z, γ x (y + z) = γ x y + γ x z) (hsmul : ∀ x (a : A) y, γ x (a • y) = a • γ x y)
@@ -461,8 +461,8 @@ private theorem liftLinear_lie_apply {D : Derivation R A L} (hact : ∀ a b, ⁅
       LieRinehartRing.lie_smul_eq_mul]
   | add x y ihx ihy => rw [map_add, add_lie, add_lie, ihx, ihy]
 
-/-- The induced linear map preserves brackets if the derivation is compatible with the actions on `A`
-and with the brackets. -/
+/-- The induced linear map preserves brackets if the derivation is compatible with the actions on
+`A` and with the brackets. -/
 private theorem liftLinear_lie {D : Derivation R A L} (hact : ∀ a b, ⁅D a, b⁆ = π a b)
     (hlie : ∀ a b, ⁅D a, D b⁆ = D (π a b)) (x y : π.Cotangent) :
     liftLinear D ⁅x, y⁆ = ⁅liftLinear D x, liftLinear D y⁆ :=
