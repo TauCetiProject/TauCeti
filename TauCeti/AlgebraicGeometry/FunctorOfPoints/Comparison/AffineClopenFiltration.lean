@@ -38,6 +38,7 @@ of a pro-`p` subgroup on which a cocycle is required to be trivial
 * `TauCeti.AffineClopenFiltration.transition`: the map of coordinate rings for `i ≤ j`.
 * `TauCeti.AffineClopenFiltration.union`: the union of the pieces, as a scheme over `Spec R`, with
   the inclusions `TauCeti.AffineClopenFiltration.ι`.
+* `TauCeti.AffineClopenFiltration.isColimitUnionCocone`: the union is the colimit of the pieces.
 * `TauCeti.AffineClopenFiltration.unionPointsIso`: the functor of points of the union.
 * `TauCeti.AffineClopenFiltration.stratum`: the strata.
 
@@ -46,6 +47,7 @@ of a pro-`p` subgroup on which a cocycle is required to be trivial
 * `TauCeti.AffineClopenFiltration.transition_surjective` and
   `TauCeti.AffineClopenFiltration.ker_transition_eq`: the transition maps of the coordinate rings
   are the quotient maps by the idempotents.
+* `TauCeti.AffineClopenFiltration.exists_ι_apply_eq`: the pieces cover the union.
 * `TauCeti.AffineClopenFiltration.locallyOfFiniteType_union_hom`: the union is locally of finite
   type if the pieces are of finite type.
 * `TauCeti.AffineClopenFiltration.compactSpace_union_iff`: the union is quasi-compact exactly when
@@ -249,6 +251,24 @@ theorem map_transition_ι {i j : J} (h : i ≤ j) :
     -- `E.schemeDiagram` sends `i ≤ j` to the spectrum of the transition map.
     exact colimit.w E.schemeDiagram (homOfLE h)
 
+/-- The pieces cover the union. -/
+theorem exists_ι_apply_eq (y : E.union.left) : ∃ j x, (E.ι j).left x = y :=
+  -- The scheme underlying `E.union` is the colimit of `E.schemeDiagram`.
+  Scheme.IsLocallyDirected.ι_jointly_surjective E.schemeDiagram y
+
+/-- The union with the inclusions of the pieces, as a cocone on the diagram of the pieces. -/
+@[expose, simps]
+noncomputable def unionCocone : Cocone E.diagram where
+  pt := E.union
+  ι :=
+    { app := E.ι
+      naturality _ _ f := (E.map_transition_ι (leOfHom f)).trans (Category.comp_id _).symm }
+
+/-- **The union is the colimit of the pieces**, as a scheme over `Spec R`. -/
+noncomputable def isColimitUnionCocone : IsColimit E.unionCocone :=
+  -- The image of `E.unionCocone` in schemes is the colimit cocone of `E.schemeDiagram`.
+  isColimitOfReflects (Over.forget _) (colimit.isColimit E.schemeDiagram)
+
 /-- The pieces are affine. -/
 instance (j : J) : IsAffine (E.schemeDiagram.obj j) :=
   -- `E.schemeDiagram.obj j` is by definition the scheme underlying `algSpec`.
@@ -382,6 +402,17 @@ theorem unionPointsIso_hom_app_apply [Nonempty J] {B : CommAlgCat.{u} R}
   -- By definition, the components of `E.unionPointsIso` are the maps `E.unionPoint`.
   E.unionPoint_eq x hj
 
+omit [IsDirectedOrder J] in
+/-- A point of the piece `j` lies in a smaller piece `i` of the union when the element of `G` over
+the quotient by the corresponding prime lies in the subfunctor `i`. -/
+theorem ι_mem_range_ι_iff {i j : J} (h : i ≤ j) (x : PrimeSpectrum (E.coordinateRing j)) :
+    (E.ι j).left x ∈ Set.range (E.ι i).left ↔
+      ((E.corepresentableBy j).homEquiv (CommAlgCat.quotientMk x.asIdeal)).val ∈
+        (E.piece i).obj _ := by
+  rw [ι_left, ι_left]
+  exact (Scheme.IsLocallyDirected.ι_mem_range_ι_iff E.schemeDiagram (homOfLE h) x).trans
+    (E.mem_range_schemeDiagram_map_iff (homOfLE h) x)
+
 /-- **The union is quasi-compact exactly when the filtration stops**, that is, when one piece
 contains all the others. -/
 theorem compactSpace_union_iff [Nonempty J] :
@@ -394,25 +425,12 @@ theorem compactSpace_union_iff [Nonempty J] :
     obtain ⟨y, hy⟩ := E.exists_point_eq_comp_ι j (E.point i ⟨x, hx⟩ ≫ inv (E.ι j))
     rw [Category.assoc, IsIso.inv_hom_id, Category.comp_id, point_eq_point_iff] at hy
     exact (show y.val = x from hy) ▸ y.property
-  · refine isIso_of_isOpenImmersion_of_opensRange_eq_top _ (eq_top_iff.2 fun x _ ↦ ?_)
-    obtain ⟨i, y, rfl⟩ := Scheme.IsLocallyDirected.ι_jointly_surjective E.schemeDiagram x
+  · suffices IsIso (E.ι j).left by rwa [ι_left] at this
+    refine isIso_of_isOpenImmersion_of_opensRange_eq_top _ (eq_top_iff.2 fun x _ ↦ ?_)
+    obtain ⟨i, y, rfl⟩ := E.exists_ι_apply_eq x
     obtain ⟨k, hi, hj⟩ := exists_ge_ge i j
-    obtain ⟨z, hz⟩ := (E.mem_range_schemeDiagram_map_iff (homOfLE hj)
-      (E.schemeDiagram.map (homOfLE hi) y)).2 (h k _ (Subtype.property _))
-    refine ⟨z, ?_⟩
-    rw [← colimit.w E.schemeDiagram (homOfLE hj), ← colimit.w E.schemeDiagram (homOfLE hi),
-      Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hz]
-
-omit [IsDirectedOrder J] in
-/-- A point of the piece `j` lies in a smaller piece `i` of the union when the element of `G` over
-the quotient by the corresponding prime lies in the subfunctor `i`. -/
-theorem ι_mem_range_ι_iff {i j : J} (h : i ≤ j) (x : PrimeSpectrum (E.coordinateRing j)) :
-    (E.ι j).left x ∈ Set.range (E.ι i).left ↔
-      ((E.corepresentableBy j).homEquiv (CommAlgCat.quotientMk x.asIdeal)).val ∈
-        (E.piece i).obj _ := by
-  rw [ι_left, ι_left]
-  exact (Scheme.IsLocallyDirected.ι_mem_range_ι_iff E.schemeDiagram (homOfLE h) x).trans
-    (E.mem_range_schemeDiagram_map_iff (homOfLE h) x)
+    rw [← E.map_transition_ι hi, Over.comp_left, Scheme.Hom.comp_apply]
+    exact (E.ι_mem_range_ι_iff hj _).2 (h k _ (Subtype.property _))
 
 section Strata
 

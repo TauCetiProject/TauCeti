@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Disjointed
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Directed unions of open and closed subschemes
@@ -113,14 +114,10 @@ theorem isAffineOpen_stratum (j : J) [IsAffine (F.obj j)] :
     IsAffineOpen (stratum F j).toOpens := by
   have : IsClosedImmersion (Scheme.Opens.ι (stratum F j).toOpens) :=
     (Scheme.Opens.isClosedImmersion_ι_iff _).mpr (stratum F j).isClosed
-  have h : Set.range (Scheme.Opens.ι (stratum F j).toOpens) ⊆ Set.range (colimit.ι F j) := by
-    rw [Scheme.Opens.range_ι]
-    exact fun x hx ↦ (mem_stratum_iff.1 hx).1
-  have : IsClosedImmersion (IsOpenImmersion.lift (colimit.ι F j) _ h ≫ colimit.ι F j) := by
-    rwa [IsOpenImmersion.lift_fac]
-  have := IsClosedImmersion.of_comp_isClosedImmersion (IsOpenImmersion.lift (colimit.ι F j) _ h)
-    (colimit.ι F j)
-  exact isAffine_of_isAffineHom (IsOpenImmersion.lift (colimit.ι F j) _ h)
+  have hle : (stratum F j).toOpens ≤ (colimit.ι F j).opensRange :=
+    fun x hx ↦ (mem_stratum_iff.1 hx).1
+  simpa only [inf_eq_right.2 hle] using (Scheme.Opens.isAffineOpen_ι_preimage_iff _ _).1
+    ((isAffineOpen_opensRange (colimit.ι F j)).preimage (Scheme.Opens.ι (stratum F j).toOpens))
 
 end Strata
 
