@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.WeakConvergence
 public import TauCeti.Probability.GaltonWatson.ConditionedTree.Basic
-public import TauCeti.Probability.GaltonWatson.KestenTree
+public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.Probability.GaltonWatson.CylinderFormula
 import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.Probability.GaltonWatson.OffspringSum.Conditioning
