@@ -44,11 +44,8 @@ theorem acceptance_sq (x y : ℝ) :
     metropolisHastingsAcceptance (fun x : ℝ ↦ ENNReal.ofReal (exp (-(x ^ 2 / 2))))
         (ulaDensity (fun x : ℝ ↦ x) 1) x y =
       ENNReal.ofReal (min 1 (exp ((x ^ 2 - y ^ 2) / 4))) := by
-  simp only [metropolisHastingsAcceptance_def, ulaDensity_def, one_smul, sub_add_cancel,
-    norm_eq_abs, sq_abs]
-  rw [← ENNReal.ofReal_mul (exp_pos _).le, ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add,
-    ← exp_add, ← ENNReal.ofReal_div_of_pos (exp_pos _), ← exp_sub, ENNReal.ofReal_min,
-    ENNReal.ofReal_one]
+  rw [metropolisHastingsAcceptance_ulaDensity]
+  simp only [one_smul, sub_add_cancel, norm_eq_abs, sq_abs]
   ring_nf
 
 /-- For the potential `0` the accepted flux is `min (exp (-y² / 4)) (exp (-x² / 4))`, although the
@@ -83,12 +80,8 @@ theorem malaKernel_neg_one (x : ℝ) :
       rw [ulaDensity_def, ENNReal.one_le_ofReal, one_le_exp_iff]
       exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg _)) (by norm_num)
     simpa [metropolisHastingsAcceptance_def, h₁] using h₂
-  classical
-  ext B hB
-  rw [malaKernel_def, Kernel.metropolisHastings_apply_of_measurable _ ha x hB, hula,
-    lintegral_dirac' _ ha.of_uncurry_left, hone, setLIntegral_dirac' ha.of_uncurry_left hB, hone,
-    Measure.dirac_apply' _ hB]
-  simp [Set.indicator_apply]
+  rw [malaKernel_def, Kernel.metropolisHastings_apply_of_eq_dirac _ ha hula, hone]
+  simp
 
 /-- With a negative step size the kernel need not be reversible. -/
 theorem not_isReversible_malaKernel_neg_one :

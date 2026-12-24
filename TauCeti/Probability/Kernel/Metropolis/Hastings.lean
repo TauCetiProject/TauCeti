@@ -37,6 +37,8 @@ from a volume-preserving involution of phase space, such as Hamiltonian Monte Ca
 
 ## Main statements
 
+* `ProbabilityTheory.Kernel.metropolisHastings_apply_of_eq_dirac`: the law of one step from a state
+  with a deterministic proposal.
 * `ProbabilityTheory.Kernel.isReversible_metropolisHastings_iff`: a Metropolis–Hastings kernel
   is reversible exactly when its accepted part is.
 * `ProbabilityTheory.Kernel.isReversible_deterministicMetropolisHastings_iff`: for an involutive
@@ -133,6 +135,33 @@ theorem metropolisHastings_one (Q : Kernel X X) [IsMarkovKernel Q] :
     Q.metropolisHastings 1 = Q := by
   simp [metropolisHastings]
 
+/-- If nothing is proposed, the chain stays at the current state. -/
+@[simp]
+theorem zero_metropolisHastings (a : X → X → ℝ≥0∞) :
+    (0 : Kernel X X).metropolisHastings a = Kernel.id := by
+  by_cases ha : Measurable (Function.uncurry a)
+  · ext x : 1
+    simp [metropolisHastings_apply, Kernel.withDensity_apply _ ha, id_apply]
+  · exact metropolisHastings_of_not_measurable _ ha
+
+/-- If the proposal from `x` is the point `y`, the chain moves to `y` with weight `a x y` and stays
+at `x` with the truncated remaining weight `1 - a x y`. -/
+theorem metropolisHastings_apply_of_eq_dirac (Q : Kernel X X) [IsSFiniteKernel Q]
+    {a : X → X → ℝ≥0∞} (ha : Measurable (Function.uncurry a)) {x y : X}
+    (hQ : Q x = Measure.dirac y) :
+    Q.metropolisHastings a x = a x y • Measure.dirac y + (1 - a x y) • Measure.dirac x := by
+  simp [metropolisHastings_apply, Kernel.withDensity_apply _ ha, hQ,
+    dirac_withDensity' ha.of_uncurry_left]
+
+/-- If the current state is proposed, with acceptance weight at most one, the chain stays there. -/
+theorem metropolisHastings_id {a : X → X → ℝ≥0∞} (ha : ∀ x, a x x ≤ 1) :
+    (Kernel.id : Kernel X X).metropolisHastings a = Kernel.id := by
+  by_cases hmeas : Measurable (Function.uncurry a)
+  · ext x : 1
+    rw [metropolisHastings_apply_of_eq_dirac _ hmeas (id_apply x), ← add_smul,
+      add_tsub_cancel_of_le (ha x), one_smul, id_apply]
+  · exact metropolisHastings_of_not_measurable _ hmeas
+
 /-- The Metropolis–Hastings kernel is Markov exactly when the accepted part has mass at most
 one at every state. -/
 theorem isMarkovKernel_metropolisHastings_iff (Q : Kernel X X) [IsSFiniteKernel Q]
@@ -216,20 +245,30 @@ with the truncated remaining weight `1 - a x`. -/
 theorem deterministicMetropolisHastings_apply (hf : Measurable f) (ha : Measurable a) (x : X) :
     deterministicMetropolisHastings f a x =
       a x • Measure.dirac (f x) + (1 - a x) • Measure.dirac x := by
-  simp [deterministicMetropolisHastings_def, metropolisHastings_apply,
-    withDensity_id_map_apply hf ha]
+  rw [deterministicMetropolisHastings_def]
+  exact metropolisHastings_apply_of_eq_dirac (a := fun x _ ↦ a x) _ (ha.comp measurable_fst)
+    (by rw [Kernel.id_map hf, deterministic_apply])
+
+/-- If the proposal map is not measurable, the chain stays at the current state. -/
+@[simp]
+theorem deterministicMetropolisHastings_of_not_measurable (hf : ¬ Measurable f) (a : X → ℝ≥0∞) :
+    deterministicMetropolisHastings f a = Kernel.id := by
+  rw [deterministicMetropolisHastings_def]
+  simp only [Kernel.map_of_not_measurable _ hf, zero_metropolisHastings]
+
+/-- If the acceptance weights are not measurable, the chain stays at the current state. -/
+@[simp]
+theorem deterministicMetropolisHastings_of_not_measurable_weight (f : X → X)
+    (ha : ¬ Measurable a) : deterministicMetropolisHastings f a = Kernel.id := by
+  rw [deterministicMetropolisHastings_def]
+  exact metropolisHastings_of_not_measurable _ fun h ↦
+    ha (h.comp (measurable_id.prodMk measurable_id))
 
 /-- Acceptance weights at most one give a Markov kernel, for every proposal map. -/
 theorem isMarkovKernel_deterministicMetropolisHastings (ha : ∀ x, a x ≤ 1) :
     IsMarkovKernel (deterministicMetropolisHastings f a) := by
-  by_cases hf : Measurable f
-  · have := IsMarkovKernel.map Kernel.id hf
-    exact isMarkovKernel_metropolisHastings _ fun x _ ↦ ha x
-  · rw [deterministicMetropolisHastings_def, isMarkovKernel_metropolisHastings_iff]
-    intro x
-    by_cases hmeas : Measurable (Function.uncurry fun x (_ : X) ↦ a x)
-    · simp [Kernel.withDensity_apply _ hmeas, Kernel.map_of_not_measurable _ hf]
-    · simp [withDensity_of_not_measurable _ hmeas]
+  rw [deterministicMetropolisHastings_def]
+  exact isMarkovKernel_metropolisHastings _ fun x _ ↦ ha x
 
 /-- **Involutive Metropolis–Hastings.** For a measurable involution `f` and measurable
 acceptance probabilities `a`, the deterministic-proposal kernel is reversible with respect to a

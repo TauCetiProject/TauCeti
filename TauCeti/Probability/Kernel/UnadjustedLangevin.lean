@@ -128,10 +128,6 @@ instance isZeroOrMarkovKernel_ulaKernel (g : E → E) (h : ℝ) :
   unfold ulaKernel
   infer_instance
 
-instance isSFiniteKernel_ulaKernel (g : E → E) (h : ℝ) : IsSFiniteKernel (ulaKernel g h) := by
-  unfold ulaKernel
-  infer_instance
-
 /-- From `x`, the unadjusted Langevin kernel is the law of `x - h • g x + √(2 h) • ξ` for a
 standard Gaussian `ξ`. -/
 theorem ulaKernel_apply (hg : Measurable g) (h : ℝ) (x : E) :
@@ -189,6 +185,19 @@ theorem ulaKernel_zero_right (g : E → E) : ulaKernel g 0 = Kernel.id := by
     funext z
     simp
   rw [ulaKernel, hfst, ← Kernel.fst_eq, Kernel.fst_prod]
+
+/-- For a drift that is not measurable and a nonzero step size, the unadjusted Langevin kernel is
+the zero kernel. -/
+theorem ulaKernel_of_not_measurable (hg : ¬ Measurable g) (hh : h ≠ 0) : ulaKernel g h = 0 := by
+  rw [ulaKernel]
+  refine Kernel.map_of_not_measurable _ fun hmap ↦ hg ?_
+  have h₁ : Measurable fun x ↦ x - h • g x := by
+    simpa [Function.comp_def] using hmap.comp (measurable_id.prodMk (measurable_const (a := 0)))
+  have h₂ : g = fun x ↦ h⁻¹ • (x - (x - h • g x)) := by
+    ext x
+    rw [sub_sub_cancel, inv_smul_smul₀ hh]
+  rw [h₂]
+  exact (measurable_id.sub h₁).const_smul _
 
 /-- **The law after one step is a convolution.** For a measurable drift, the law after one step of
 the unadjusted Langevin algorithm from `μ` is the image of `μ` under the gradient step
