@@ -83,13 +83,6 @@ private theorem abs_svmObjective_sub_svmObjective_le (lam : ℝ) {S S' : ι → 
   gcongr
   exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hterm i)
 
-/-- For `λ > 0`, the machine satisfies `‖svm H λ S‖ √λ ≤ 1`. -/
-private theorem norm_svm_mul_sqrt_le_one (hlam : 0 < lam) (S : ι → X × Bool) :
-    ‖svm H lam S‖ * √lam ≤ 1 := by
-  refine (pow_le_one_iff_of_nonneg (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, Real.sq_sqrt hlam.le, mul_comm]
-  exact mul_norm_svm_sq_le_one S
-
 /-- **Hölder continuity of the machine in the sample points.** For two samples `S`, `S'` of size
 `n` with the same labels, `λ √λ ‖svm H λ S - svm H λ S'‖² ≤ n⁻¹ ∑ᵢ ‖K(·, xᵢ) - K(·, x'ᵢ)‖`. The
 bound has content for `λ > 0`; for `λ ≤ 0` its left side is `0`, as `√λ = 0`. -/
@@ -117,8 +110,8 @@ theorem mul_sqrt_mul_norm_svm_sub_sq_le {S S' : ι → X × Bool}
     _ = (‖svm H lam S‖ * √lam + ‖svm H lam S'‖ * √lam) * T / 2 := by ring
     _ ≤ (1 + 1) * T / 2 := by
         gcongr
-        · exact norm_svm_mul_sqrt_le_one hlam S
-        · exact norm_svm_mul_sqrt_le_one hlam S'
+        · exact norm_svm_mul_sqrt_le_one S
+        · exact norm_svm_mul_sqrt_le_one S'
     _ = T := by ring
 
 variable [TopologicalSpace X]

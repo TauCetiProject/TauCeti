@@ -55,7 +55,8 @@ over `h : H`. Its dual objective is
 * `TauCeti.isMinOn_svmObjective_iff`: for `λ > 0`, `svm H λ S` is the unique minimizer.
 * `TauCeti.svmObjective_svm_add_mul_norm_sub_sq_le`: quadratic growth; for `λ > 0` the objective
   at `h` is at least its least value plus `λ ‖h - svm H λ S‖²`.
-* `TauCeti.mul_norm_svm_sq_le_one`: the machine satisfies `λ ‖svm H λ S‖² ≤ 1`.
+* `TauCeti.mul_norm_svm_sq_le_one`, `TauCeti.norm_svm_mul_sqrt_le_one`: the machine satisfies
+  `λ ‖svm H λ S‖² ≤ 1`, so `‖svm H λ S‖ ≤ λ^(-1/2)` for `λ > 0`.
 
 The proof is self-contained: the duality identity for `cObjective H C S` gives weak duality and
 identifies `h_α` as the unique minimizer at a dual point satisfying the complementary slackness
@@ -519,5 +520,15 @@ theorem mul_norm_svm_sq_le_one (S : ι → X × Bool) : lam * ‖svm H lam S‖ 
     div_nonneg (Finset.sum_nonneg fun _ _ ↦ le_max_left _ _) (Nat.cast_nonneg _)
   rw [svmObjective_def] at hmin
   linarith
+
+/-- For every `λ`, the machine satisfies `‖svm H λ S‖ √λ ≤ 1`, so its norm is at most `λ^(-1/2)`
+for `λ > 0`; for `λ ≤ 0` the left side is `0`, as `√λ = 0`. -/
+theorem norm_svm_mul_sqrt_le_one (S : ι → X × Bool) : ‖svm H lam S‖ * √lam ≤ 1 := by
+  rcases le_or_gt lam 0 with hlam | hlam
+  · rw [Real.sqrt_eq_zero'.2 hlam, mul_zero]
+    exact zero_le_one
+  refine (pow_le_one_iff_of_nonneg (by positivity) two_ne_zero).1 ?_
+  rw [mul_pow, Real.sq_sqrt hlam.le, mul_comm]
+  exact mul_norm_svm_sq_le_one S
 
 end TauCeti
