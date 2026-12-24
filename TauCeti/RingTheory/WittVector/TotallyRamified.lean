@@ -141,7 +141,9 @@ theorem surjective_algebraMap_residueField {O : Type*} [CommRing O] [IsLocalRing
     [Algebra (WittVector p (ResidueField O)) O]
     (hO : ∀ x : WittVector p (ResidueField O), residue O (algebraMap _ O x) = x.coeff 0) :
     Function.Surjective (algebraMap (WittVector p (ResidueField O)) (ResidueField O)) := fun a ↦
-  ⟨WittVector.teichmuller p a, (hO _).trans (WittVector.teichmuller_coeff_zero p a)⟩
+  ⟨WittVector.teichmuller p a, by
+    rw [IsScalarTower.algebraMap_apply _ O (ResidueField O), ResidueField.algebraMap_eq, hO,
+      WittVector.teichmuller_coeff_zero]⟩
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [CharZero O]
   [Finite (ResidueField O)] [Algebra (WittVector p (ResidueField O)) O]

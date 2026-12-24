@@ -391,8 +391,11 @@ theorem isStrictLift_toAlgHom_residueField {S : Type*} [CommRing S] [IsLocalRing
     IsStrictLift π (IsScalarTower.toAlgHom O S (ResidueField S)) where
   isAdicComplete := hπ ▸ inferInstance
   mem_nonZeroDivisors := hπ₀
-  surjective := residue_surjective
-  ker_eq := hπ ▸ ker_residue
+  surjective := by
+    simpa [ResidueField.algebraMap_eq] using residue_surjective
+  ker_eq := by
+    ext x
+    simp [← hπ, ResidueField.algebraMap_eq, residue_eq_zero_iff]
   perfectRing := inferInstance
 
 /-- **A complete `O` is the strict lift of its residue field.** Together with
@@ -406,6 +409,9 @@ theorem isStrictLift_residue [Finite (ResidueField O)] (hπ : maximalIdeal O = I
     refine ⟨?_⟩
     simp_rw [Nat.card_eq_fintype_card, FiniteField.pow_card]
     exact Function.bijective_id
-  exact isStrictLift_toAlgHom_residueField (S := O) hπ hπ₀
+  have h : Algebra.ofId O (ResidueField O) = IsScalarTower.toAlgHom O O (ResidueField O) :=
+    Subsingleton.elim _ _
+  rw [h]
+  exact isStrictLift_toAlgHom_residueField (by simpa using hπ) (by simpa using hπ₀)
 
 end TauCeti

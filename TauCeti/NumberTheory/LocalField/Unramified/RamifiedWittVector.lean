@@ -99,7 +99,8 @@ theorem wittEquiv_frobenius [Fact (𝓂[E] = Ideal.span {π})] [Fact (π ∈ non
     (isStrictLift_integer (π := π) Fact.out).wittEquiv (RamifiedWittVector.frobenius x) =
       integerFrobenius E ((isStrictLift_integer (π := π) Fact.out).wittEquiv x) :=
   (isStrictLift_integer (π := π) Fact.out).wittEquiv_frobenius
-    (σ := (integerFrobenius E : 𝒪[Breve E] →ₐ[𝒪[E]] 𝒪[Breve E])) residue_integerFrobenius x
+    (σ := (integerFrobenius E : 𝒪[Breve E] →ₐ[𝒪[E]] 𝒪[Breve E]))
+    (fun s ↦ by simp [ResidueField.algebraMap_eq]) x
 
 end MaxUnramifiedCompletion
 
@@ -121,8 +122,9 @@ noncomputable def breveIntegerEquiv (hρ : IsStrictLift π ρ) : S ≃ₐ[𝒪[E
 /-- The comparison of a strict lift with `𝒪[Breve E]` is compatible with the reductions. -/
 @[simp]
 theorem residue_breveIntegerEquiv (hρ : IsStrictLift π ρ) (s : S) :
-    residue 𝒪[Breve E] (hρ.breveIntegerEquiv s) = ρ s :=
-  hρ.apply_algEquiv (isStrictLift_integer Fact.out) s
+    residue 𝒪[Breve E] (hρ.breveIntegerEquiv s) = ρ s := by
+  rw [← hρ.apply_algEquiv (isStrictLift_integer Fact.out) s, IsScalarTower.toAlgHom_apply,
+    ResidueField.algebraMap_eq, breveIntegerEquiv]
 
 /-- The inverse of the comparison with `𝒪[Breve E]` is compatible with the reductions. -/
 @[simp]
@@ -141,7 +143,8 @@ theorem breveIntegerEquiv_wittEquiv (hρ : IsStrictLift π ρ)
 /-- `breveIntegerEquiv` is the only `𝒪[E]`-algebra map compatible with the reductions. -/
 theorem eq_breveIntegerEquiv (hρ : IsStrictLift π ρ) {g : S →ₐ[𝒪[E]] 𝒪[Breve E]}
     (hg : ∀ s, residue 𝒪[Breve E] (g s) = ρ s) : g = hρ.breveIntegerEquiv :=
-  hρ.eq_algEquiv (isStrictLift_integer Fact.out) hg
+  hρ.eq_algEquiv (isStrictLift_integer Fact.out) fun s ↦ by
+    simpa [ResidueField.algebraMap_eq] using hg s
 
 /-- The comparison of a strict lift with `𝒪[Breve E]` carries a lift of `a ↦ a ^ q` to the
 arithmetic Frobenius. -/
@@ -149,7 +152,8 @@ theorem breveIntegerEquiv_frobenius (hρ : IsStrictLift π ρ) {σ : S →ₐ[�
     (hσ : ∀ s, ρ (σ s) = ρ s ^ Nat.card 𝓀[E]) (s : S) :
     hρ.breveIntegerEquiv (σ s) = integerFrobenius E (hρ.breveIntegerEquiv s) :=
   hρ.algEquiv_frobenius (isStrictLift_integer Fact.out) hσ
-    (σ' := (integerFrobenius E : 𝒪[Breve E] →ₐ[𝒪[E]] 𝒪[Breve E])) residue_integerFrobenius s
+    (σ' := (integerFrobenius E : 𝒪[Breve E] →ₐ[𝒪[E]] 𝒪[Breve E]))
+    (fun s ↦ by simp [ResidueField.algebraMap_eq]) s
 
 section Localization
 

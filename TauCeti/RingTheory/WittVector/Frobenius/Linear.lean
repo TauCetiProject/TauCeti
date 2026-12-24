@@ -81,12 +81,14 @@ theorem iterate_frobenius_algebraMap (x : O₀) :
   have := finite_of_natCard_eq_pow (Fact.out : p.Prime).ne_zero hf
   have : CharP (ResidueField O₀) p :=
     (charP_residueField_iff Fact.out).2 (hp ▸ Ideal.mem_span_singleton_self _)
-  have hker (y : O₀) (hy : residue O₀ y = 0) : (algebraMap O₀ (𝕎 k) y).coeff 0 = 0 := by
+  have hker (y : O₀) (hy : residue O₀ y = 0) : constantCoeff (algebraMap O₀ (𝕎 k) y) = 0 := by
     rw [residue_eq_zero_iff, hp, Ideal.mem_span_singleton] at hy
-    rw [← mem_span_p_iff_coeff_zero_eq_zero, Ideal.mem_span_singleton]
+    rw [constantCoeff_apply, ← mem_span_p_iff_coeff_zero_eq_zero, Ideal.mem_span_singleton]
     simpa using map_dvd (algebraMap O₀ (𝕎 k)) hy
   have h : ((WittVector.frobenius ^ f : 𝕎 k →+* 𝕎 k)).comp (algebraMap O₀ (𝕎 k)) =
       algebraMap O₀ (𝕎 k) := by
+    -- Both maps agree modulo `p`, since `b ^ p ^ f = b` in the residue field of `O₀`. Two ring
+    -- homomorphisms out of `O₀` which agree modulo `p` are equal, as `O₀ ⧸ p` is perfect.
     refine IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul (J := Ideal.span {(p : 𝕎 k)})
       (q := p) (ϖ := (p : O₀)) (Ideal.mem_span_singleton_self _) (fun b ↦ ?_)
       (by simp) (by simp) (RingHom.ext fun b ↦ ?_)
@@ -98,10 +100,9 @@ theorem iterate_frobenius_algebraMap (x : O₀) :
       obtain ⟨d, hd⟩ := hd
       exact ⟨c, d, by rw [← hd, add_sub_cancel]⟩
     · have hb := hker (b ^ p ^ f - b) (by rw [map_sub, map_pow, ← hf, pow_natCard, sub_self])
-      rw [map_sub, map_pow, ← constantCoeff_apply, map_sub, map_pow] at hb
-      simp only [RingHom.comp_apply]
-      rw [Ideal.Quotient.eq, mem_span_p_iff_coeff_zero_eq_zero, sub_coeff_zero, RingHom.coe_pow,
-        iterate_frobenius_coeff, ← constantCoeff_apply, hb]
+      simp only [map_sub, map_pow] at hb
+      simp only [RingHom.comp_apply, Ideal.Quotient.eq, mem_span_p_iff_coeff_zero_eq_zero]
+      simpa [sub_coeff_zero, iterate_frobenius_coeff] using hb
   simpa using RingHom.congr_fun h x
 
 variable (k) in

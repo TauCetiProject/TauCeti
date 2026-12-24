@@ -433,6 +433,7 @@ variable (p) (O : Type*) [CommRing O] [IsLocalRing O] [IsAdicComplete (maximalId
 ring `O` with perfect residue field `κ` of characteristic `p`, this is the only ring homomorphism
 `𝕎 κ →+* O` which lifts the identity of `κ` (`residue_ofResidueField`, `eq_ofResidueField`). -/
 def ofResidueField : 𝕎 (ResidueField O) →+* O :=
+  -- `ResidueField O` is by definition the quotient `O ⧸ maximalIdeal O` in which `adicLift` lifts.
   adicLift (maximalIdeal O) (RingHom.id (ResidueField O))
 
 variable {p O}
@@ -441,12 +442,12 @@ variable {p O}
 @[simp]
 theorem residue_ofResidueField (x : 𝕎 (ResidueField O)) :
     residue O (ofResidueField p O x) = x.coeff 0 :=
-  mk_adicLift (RingHom.id (ResidueField O)) x
+  (residue_def _).trans (mk_adicLift (RingHom.id (ResidueField O)) x)
 
 /-- `ofResidueField p O` is the only ring homomorphism `𝕎 κ →+* O` lifting the identity of `κ`. -/
 theorem eq_ofResidueField {f : 𝕎 (ResidueField O) →+* O}
     (hf : ∀ x, residue O (f x) = x.coeff 0) : f = ofResidueField p O :=
-  eq_adicLift (RingHom.id (ResidueField O)) (RingHom.ext hf)
+  eq_adicLift (RingHom.id (ResidueField O)) (RingHom.ext fun x ↦ (residue_def _).symm.trans (hf x))
 
 end OfResidueField
 
