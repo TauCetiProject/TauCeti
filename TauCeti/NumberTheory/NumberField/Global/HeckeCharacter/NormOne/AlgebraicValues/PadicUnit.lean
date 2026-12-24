@@ -11,13 +11,14 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 /-!
 # `p`-adic units among the values of base changes from the norm-one torus
 
-Let `E` be a CM field and `μ` a character of the norm-one ideles, trivial on the rational points,
-of weight `e`. If `y / conj y` is a unit at every prime above `p`, then the value
-`μ(y / conj y)` of the base change of `μ` at the finite idele `y` is a `p`-adic unit under every
-ring homomorphism `ι : ℂ →+* F` into a normed `ℚ_[p]`-algebra division ring. Indeed
-`y / conj y` is a unit above `p` and the base change has an algebraic infinity type, so its value
-there is a `p`-adic unit (`HeckeCharacter.norm_map_finitePart_eq_one`); since conjugation inverts
-the values of the base change, that value is the square of `μ(y / conj y)`.
+Let `E` be a CM field and `μ` a character of the norm-one ideles, trivial on the rational points, of
+weight `e`: `μ(u) = ∏_w w.embedding(u_w)^{e(w)}` when the finite part of `u` is `1`. If `y / conj y`
+is a unit at every prime above `p`, then the value `μ(y / conj y)` of the base change of `μ` at the
+finite idele `y` is a `p`-adic unit under every ring homomorphism `ι : ℂ →+* F` into a normed
+`ℚ_[p]`-algebra division ring. Indeed `y / conj y` is a unit above `p` and the base change has an
+algebraic infinity type, so its value there is a `p`-adic unit
+(`HeckeCharacter.norm_map_finitePart_eq_one`); since conjugation inverts the values of the base
+change, that value is the square of `μ(y / conj y)`.
 
 ## Main results
 
@@ -51,8 +52,10 @@ variable (he : ∀ x : normOneIdeles (maximalRealSubfield E) E,
 
 include he in
 /-- **Values of the base change at finite ideles whose quotient by the conjugate is a unit above
-`p`.** If `y / conj y` is a unit at every prime above `p`, then `‖ι (μ(y / conj y))‖ = 1` for every
-ring homomorphism `ι : ℂ →+* F` into a normed `ℚ_[p]`-algebra division ring. -/
+`p`.** Let `μ` be a character of the norm-one ideles, trivial on the rational points, with
+`μ(u) = ∏_w w.embedding(u_w)^{e(w)}` when the finite part of `u` is `1`. If `y / conj y` is a unit
+at every prime above `p`, then `‖ι (μ(y / conj y))‖ = 1` for every ring homomorphism
+`ι : ℂ →+* F` into a normed `ℚ_[p]`-algebra division ring. -/
 theorem norm_map_finitePart_ofNormOne_eq_one_of_div_star {F : Type*} [NormedDivisionRing F]
     (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F) (y : (FiniteAdeleRing (𝓞 E) E)ˣ)
     (hy : ∀ v : HeightOneSpectrum (𝓞 E), (p : 𝓞 E) ∈ v.asIdeal →

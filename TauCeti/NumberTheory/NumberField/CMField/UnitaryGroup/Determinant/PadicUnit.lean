@@ -14,10 +14,14 @@ import TauCeti.Topology.Algebra.Star.Unitary
 /-!
 # Characters of weight `e` at determinants of points integral above `p`
 
-Let `E` be a CM field and `a` an automorphic character of `U(1)` of the form
-`u ↦ ∏_w Φ_w(u_w)^{e(w)}` at norm-one ideles with trivial finite part. At a finite point `k` of a
-unitary group that is integral at the places above `p`, the value `a(det (1, k))` is a `p`-adic
-unit: `det k` is a unit above `p`, and by Hilbert 90 for finite ideles it is `y / conj y`.
+Let `E` be a CM field and `a` an automorphic character of `U(1)` of the form `u ↦ ∏_w
+w.embedding(u_w)^{e(w)}` at norm-one ideles with trivial finite part, the coordinates read through
+the default embeddings `w.embedding` of the infinite places. For a character of weight `e` relative
+to a CM type `Φ`, the exponents are `Φ.weightToDefault e`
+(`TauCeti.CMType.coe_circleNormOneAutomorphicCharacter_apply_of_toFiniteIdele_eq_one`). At a finite
+point `k` of a unitary group that is integral at the places above `p`, the value `a(det (1, k))` is
+a `p`-adic unit: `det k` is a unit above `p`, and by Hilbert 90 for finite ideles it is `y / conj
+y`.
 
 ## Main results
 
@@ -46,8 +50,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype
   [DecidableEq n]
 
 /-- **Values of characters of weight `e` at determinants of points integral above `p`.** Let the
-automorphic character `a` of `U(1)` be `u ↦ ∏_w Φ_w(u_w)^{e(w)}` at norm-one ideles with trivial
-finite part. If the finite point `k` is integral at the places above `p`, then
+automorphic character `a` of `U(1)` be `u ↦ ∏_w w.embedding(u_w)^{e(w)}` at norm-one ideles with
+trivial finite part. If the finite point `k` is integral at the places above `p`, then
 `‖ι (a(det (1, k)))‖ = 1` for every ring homomorphism `ι : ℂ →+* F` into a normed
 `ℚ_[p]`-algebra division ring. -/
 theorem norm_map_val_det_ofFinite_eq_one (s : n → ℤˣ) (a : normOneAutomorphicCharacters E)

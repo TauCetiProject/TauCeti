@@ -143,12 +143,7 @@ theorem valued_det_eq_one_of_mem_integralOn {A : Set (HeightOneSpectrum (𝓞 E)
     Valued.v (((GeneralLinearGroup.det (g : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
       IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) w) = 1 := by
   obtain ⟨y, hy⟩ := mem_integralOn_iff.1 hg w hw
-  have h1 : ((GeneralLinearGroup.det (g : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
-      IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) w =
-      (GeneralLinearGroup.det (proj E ι w g) : w.adicCompletion E) := by
-    rw [proj_eq_map, GeneralLinearGroup.val_det_map, RingHom.coe_coe,
-      IsDedekindDomain.FiniteAdeleRing.proj_apply]
-  rw [h1, ← hy, GeneralLinearGroup.val_det_map]
+  rw [← val_det_proj, ← hy, GeneralLinearGroup.val_det_map]
   exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1 y.det.isUnit
 
 /-- The level at a larger set of places is smaller. -/

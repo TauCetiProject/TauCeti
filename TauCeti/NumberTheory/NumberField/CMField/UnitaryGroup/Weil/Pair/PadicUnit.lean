@@ -11,8 +11,11 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Ba
 /-!
 # Characters of a pair at finite points integral above `p`
 
-Let `E` be a CM field and `a`, `b` automorphic characters of `U(1)` of the form
-`u ↦ ∏_w Φ_w(u_w)^{e(w)}` at norm-one ideles with trivial finite part. At finite points integral
+Let `E` be a CM field and `a`, `b` automorphic characters of `U(1)` of the forms
+`u ↦ ∏_w w.embedding(u_w)^{ea(w)}` and `u ↦ ∏_w w.embedding(u_w)^{eb(w)}` at norm-one ideles with
+trivial finite part, the coordinates read through the default embeddings `w.embedding` of the
+infinite places (for weights relative to a CM type `Φ` the exponents are given by
+`Φ.weightToDefault`). At finite points integral
 at the places above `p`, the character of the pair `(g, h) ↦ a(det h) b(det g)⁻¹` is a `p`-adic
 unit, because each of its two factors is
 (`TauCeti.adelicUnitaryGroup.norm_map_val_det_ofFinite_eq_one`). This is the integrality of the
@@ -45,7 +48,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' : Type*} [Fint
   [DecidableEq n] [Fintype n'] [DecidableEq n']
 
 /-- **The character of the pair at finite points integral above `p`.** If `a`, `b` are of the
-form `u ↦ ∏_w Φ_w(u_w)^{e(w)}` at norm-one ideles with trivial finite part, and the finite points
+forms `u ↦ ∏_w w.embedding(u_w)^{ea(w)}` and `u ↦ ∏_w w.embedding(u_w)^{eb(w)}` at norm-one ideles
+with trivial finite part, and the finite points
 `k`, `k′` are integral at the places above `p`, then the character of the pair at
 `((1, k), (1, k′))` has norm `1` under every ring homomorphism `ι : ℂ →+* F` into a normed
 `ℚ_[p]`-algebra division ring. -/
