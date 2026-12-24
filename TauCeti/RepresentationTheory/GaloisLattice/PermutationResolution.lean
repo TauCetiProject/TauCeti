@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
 public import TauCeti.RepresentationTheory.IsPermutation
+import Mathlib.GroupTheory.GroupAction.SubMulAction
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.RepresentationTheory.Rep.OfMulAction
 
@@ -66,23 +67,25 @@ theorem exists_isPermutation_exact (M : GaloisLatticeCat k) :
     ∃ (P N : GaloisLatticeCat k) (j : N ⟶ P) (f : P ⟶ M),
       P.obj.ρ.IsPermutation ∧ M.obj.ρ.ker ≤ P.obj.ρ.ker ∧ Function.Injective j.hom.hom ∧
         Function.Exact j.hom.hom f.hom.hom ∧ Function.Surjective f.hom.hom := by
-  obtain ⟨S, hS, hspan, hstable⟩ := exists_finite_span_eq_top M
-  have := hS.to_subtype
-  let _ : MulAction (Field.absoluteGaloisGroup k) S :=
-    { smul σ v := ⟨M.obj.ρ σ v, hstable σ v v.property⟩
-      one_smul v := Subtype.ext (by exact LinearMap.congr_fun (map_one M.obj.ρ) v)
-      mul_smul σ τ v := Subtype.ext (by exact LinearMap.congr_fun (map_mul M.obj.ρ σ τ) v) }
+  obtain ⟨T, hT, hspan, hstable⟩ := exists_finite_span_eq_top M
+  let _ : MulAction (Field.absoluteGaloisGroup k) M.obj := .compHom M.obj M.obj.ρ
+  have hsmul (σ : Field.absoluteGaloisGroup k) (v : M.obj) : σ • v = M.obj.ρ σ v := by
+    rw [MulAction.compHom_smul_def, Module.End.smul_def]
+  let S : SubMulAction (Field.absoluteGaloisGroup k) M.obj :=
+    { carrier := T
+      smul_mem' := fun σ v hv ↦ hsmul σ v ▸ hstable σ v hv }
+  have : Finite S := hT.to_subtype
   let P := Rep.ofMulAction ℤ (Field.absoluteGaloisGroup k) S
-  let f : P ⟶ M.obj := Rep.ofMulActionLift M.obj (fun v ↦ v) fun _ _ ↦ rfl
+  let f : P ⟶ M.obj := Rep.ofMulActionLift M.obj (fun v ↦ v) fun σ v ↦ by
+    rw [SubMulAction.val_smul, hsmul]
   have hker : M.obj.ρ.ker ≤ P.ρ.ker := fun σ hσ ↦
     (MonoidAlgebra.basis S ℤ).ext fun v ↦ by
-      have hv : σ • v = v := Subtype.ext (LinearMap.congr_fun (MonoidHom.mem_ker.1 hσ) v.val)
+      have hv : σ • v = v := Subtype.ext <| by
+        rw [SubMulAction.val_smul, hsmul, MonoidHom.mem_ker.1 hσ, one_apply_eq_self]
       simp [P, hv]
   have hf (σ : Field.absoluteGaloisGroup k) :
       LinearMap.ker f.hom.toLinearMap ≤ (LinearMap.ker f.hom.toLinearMap).comap (P.ρ σ) :=
-    fun x hx ↦ by
-      have := Rep.hom_comm_apply f σ x
-      simp_all
+    fun _ hx ↦ f.hom.ker.apply_mem_toSubmodule σ hx
   have hsurj : Function.Surjective f.hom := by
     rw [← Representation.IntertwiningMap.coe_toLinearMap, ← LinearMap.range_eq_top]
     refine top_unique (hspan.ge.trans (Submodule.span_le.2 fun v hv ↦ ?_))

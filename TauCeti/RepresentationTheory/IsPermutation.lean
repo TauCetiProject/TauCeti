@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RepresentationTheory.Intertwining
+import Mathlib.GroupTheory.GroupAction.SubMulAction
 import TauCeti.RepresentationTheory.Intertwining
 
 /-!
@@ -63,6 +64,11 @@ are permuted by the action. The index type of the basis is taken in the universe
 which loses nothing (`Representation.IsPermutation.of_basis`). -/
 def IsPermutation (ρ : Representation R G V) : Prop :=
   ∃ (ι : Type w) (b : Basis ι R V), ∀ g i, ρ g (b i) ∈ Set.range b
+
+/-- Unfolding lemma for `Representation.IsPermutation`. -/
+theorem isPermutation_iff :
+    ρ.IsPermutation ↔ ∃ (ι : Type w) (b : Basis ι R V), ∀ g i, ρ g (b i) ∈ Set.range b :=
+  .rfl
 
 /-- A representation that permutes a basis, indexed by a type in any universe, is a permutation
 representation. -/
@@ -134,22 +140,22 @@ theorem isPermutation_iff_exists_equiv_ofMulAction [Semiring R] [AddCommMonoid V
       ∃ (X : Type w) (_ : MulAction G X), Nonempty ((ofMulAction R G X).Equiv ρ) := by
   refine ⟨fun ⟨ι, b, hb⟩ ↦ ?_, fun ⟨X, _, ⟨e⟩⟩ ↦ (isPermutation_ofMulAction X).of_equiv e⟩
   -- Acting on the basis vectors rather than on `ι` avoids assuming that `b` is injective.
-  let _ : MulAction G (Set.range b) :=
-    { smul g v := ⟨ρ g v, by obtain ⟨_, i, rfl⟩ := v; exact hb g i⟩
-      one_smul v := Subtype.ext (by exact LinearMap.congr_fun (map_one ρ) v)
-      mul_smul g h v := Subtype.ext (by exact LinearMap.congr_fun (map_mul ρ g h) v) }
-  have hb' (v : Set.range b) : b.reindexRange v = v := by
+  let _ : MulAction G V := .compHom V ρ
+  have hsmul (g : G) (v : V) : g • v = ρ g v := by
+    rw [MulAction.compHom_smul_def, Module.End.smul_def]
+  let X : SubMulAction G V :=
+    { carrier := Set.range b
+      smul_mem' := fun g _ ⟨i, hi⟩ ↦ hi ▸ hsmul g (b i) ▸ hb g i }
+  let c : Basis X R V := b.reindexRange
+  have hc (v : X) : c v = v := by
     obtain ⟨_, i, rfl⟩ := v
     exact b.reindexRange_self i
-  refine ⟨Set.range b, inferInstance,
-    ⟨.mk ((MonoidAlgebra.basis (Set.range b) R).equiv b.reindexRange (.refl _)) fun g ↦ ?_⟩⟩
-  refine (MonoidAlgebra.basis (Set.range b) R).ext fun v ↦ ?_
-  have hv := (MonoidAlgebra.basis (Set.range b) R).equiv_apply v b.reindexRange (.refl _)
-  have hgv := (MonoidAlgebra.basis (Set.range b) R).equiv_apply (g • v) b.reindexRange (.refl _)
-  simp only [MonoidAlgebra.basis_apply, hb'] at hv hgv
+  refine ⟨X, inferInstance, ⟨.mk ((MonoidAlgebra.basis X R).equiv c (.refl _)) fun g ↦ ?_⟩⟩
+  refine (MonoidAlgebra.basis X R).ext fun v ↦ ?_
+  have hv (v : X) := (MonoidAlgebra.basis X R).equiv_apply v c (.refl _)
+  simp only [MonoidAlgebra.basis_apply, _root_.Equiv.refl_apply, hc] at hv
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidAlgebra.basis_apply,
-    ofMulAction_single, hv, hgv]
-  rfl
+    ofMulAction_single, hv, SubMulAction.val_smul, hsmul]
 
 /-- The contragredient of the representation `R[X]` attached to a finite `G`-set `X` permutes the
 coordinate functions: `g` sends the coordinate at `x` to the coordinate at `g • x`. -/

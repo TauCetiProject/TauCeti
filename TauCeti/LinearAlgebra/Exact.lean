@@ -756,13 +756,18 @@ theorem shortExact_dualMap_iff [IsReflexive R M] [IsReflexive R N] [Module.Proje
   have hN := bijective_dual_eval R N
   have hP := eval_apply_injective R (V := P)
   have h' : Function.Exact f.dualMap.dualMap g.dualMap.dualMap := h.lcomp_of_surjective R hf
+  have hfM : f.dualMap.dualMap ∘ Dual.eval R M = Dual.eval R N ∘ f :=
+    congrArg DFunLike.coe (Dual.eval_naturality f)
+  have hgN : g.dualMap.dualMap ∘ Dual.eval R N = Dual.eval R P ∘ g :=
+    congrArg DFunLike.coe (Dual.eval_naturality g)
   refine ⟨?_, fun x ↦ ?_, ?_⟩
   · refine .of_comp (f := Dual.eval R N) ?_
-    exact (dualMap_injective_of_surjective hf).comp hM.injective
-  · exact (hP.eq_iff' (map_zero _)).symm.trans <| (h' (Dual.eval R N x)).trans <|
-      hM.surjective.exists.trans <| exists_congr fun m ↦ hN.injective.eq_iff
+    exact hfM ▸ (dualMap_injective_of_surjective hf).comp hM.injective
+  · rw [← hP.eq_iff' (map_zero _), ← Function.comp_apply (f := Dual.eval R P), ← hgN,
+      Function.comp_apply, h', ← hM.surjective.range_comp, hfM, Set.range_comp,
+      hN.injective.mem_set_image]
   · refine .of_comp_left (f := Dual.eval R P) ?_ hP
-    exact (dualMap_surjective_of_exact_of_projective hg h hf).comp hN.surjective
+    exact hgN ▸ (dualMap_surjective_of_exact_of_projective hg h hf).comp hN.surjective
 
 end Dual
 

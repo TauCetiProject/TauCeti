@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 
 /-!
 # Cocharacter lattices of tori
@@ -24,8 +23,6 @@ freeness, and rank equality for their cocharacter lattices.
 
 * `TauCeti.TorusCommHopfAlgCat.toMultiplicativeTypeCommHopfAlgCat`: a torus regarded as a group of
   multiplicative type.
-* `TauCeti.TorusCommHopfAlgCat.additiveCharacterGroup_module_free`: the character lattice is free
-  over `ℤ`.
 * `TauCeti.TorusCommHopfAlgCat.instCharacterCocharacterPairingIsPerfPair`: the character--
   cocharacter pairing of a torus is perfect.
 * `TauCeti.TorusCommHopfAlgCat.cocharacterLattice_module_free` and
@@ -51,12 +48,6 @@ variable {k : Type u} [Field k]
 noncomputable abbrev toMultiplicativeTypeCommHopfAlgCat (T : TorusCommHopfAlgCat k) :
     MultiplicativeTypeCommHopfAlgCat k :=
   ⟨T.obj, torusCommHopfAlgProperty.multiplicativeType k T.obj T.property⟩
-
-/-- The geometric character lattice of a torus is a free `ℤ`-module. -/
-theorem additiveCharacterGroup_module_free (T : TorusCommHopfAlgCat k) :
-    Module.Free ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
-  CommHopfAlgCat.free_additiveCharacterGroup T.obj.obj
-    (T.property.geometricallyReduced k T.obj) (T.property.geometricallyConnected k T.obj)
 
 /-- The character--cocharacter pairing of a torus is perfect. -/
 noncomputable instance instCharacterCocharacterPairingIsPerfPair (T : TorusCommHopfAlgCat k) :

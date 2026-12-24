@@ -52,13 +52,9 @@ theorem isShortExact_iff_additiveCharacterMap
         Function.Exact (CommHopfAlgCat.additiveCharacterMap p)
           (CommHopfAlgCat.additiveCharacterMap i) ∧
         Function.Surjective (CommHopfAlgCat.additiveCharacterMap i) := by
-  have hspan {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-      (h : multiplicativeTypeCommHopfAlgProperty k H) :=
-    Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-        ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp h))
   rw [← CommHopfAlgCat.isShortExact_baseChangeMap_iff (S := AlgebraicClosure k),
-    DiagonalizableGroup.isShortExact_iff_mapGroupLike (hspan hQ) (hspan hG) (hspan hN),
+    DiagonalizableGroup.isShortExact_iff_mapGroupLike hQ.span_groupLike_algebraicClosure_eq_top
+      hG.span_groupLike_algebraicClosure_eq_top hN.span_groupLike_algebraicClosure_eq_top,
     ← CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike,
     ← CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike]
   -- The maps on the two sides differ only by passing from multiplicative to additive notation.
@@ -71,7 +67,10 @@ theorem isShortExact_iff_additiveCharacterMap
         Function.Exact (CommHopfAlgCat.additiveCharacterMap p)
           (CommHopfAlgCat.additiveCharacterMap i) := by
     rw [eq_comm, SetLike.ext_iff, hcoe, hcoe]
-    exact Additive.ofMul.forall_congr fun x ↦ .rfl
+    refine Additive.ofMul.forall_congr fun x ↦ ?_
+    simp only [MonoidHom.mem_ker, MonoidHom.mem_range, Function.comp_apply, toMul_ofMul,
+      ofMul_eq_zero, Set.mem_range, Additive.ofMul.injective.eq_iff, Additive.toMul.exists_congr_left,
+      Equiv.apply_symm_apply]
   rw [hexact, and_comm (a := Function.Surjective _), hcoe, hcoe, Equiv.comp_injective,
     Equiv.injective_comp, Equiv.comp_surjective, Equiv.surjective_comp]
 

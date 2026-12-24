@@ -200,6 +200,7 @@ theorem galoisLatticeProperty_iff_isOpen_ker (k : Type u) [Field k]
       fun hM x ↦ ?_⟩
   let _ : MulAction (Field.absoluteGaloisGroup k) M := .compHom M M.ρ
   exact Subgroup.isOpen_mono (H₂ := MulAction.stabilizer (Field.absoluteGaloisGroup k) x)
-    (fun σ hσ ↦ LinearMap.congr_fun (MonoidHom.mem_ker.1 hσ) x) hM
+    (fun σ hσ ↦ by rw [MulAction.mem_stabilizer_iff, MulAction.compHom_smul_def,
+      MonoidHom.mem_ker.1 hσ, one_smul]) hM
 
 end TauCeti

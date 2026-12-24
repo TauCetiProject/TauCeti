@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RepresentationTheory.IsPermutation
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation.Basic
 
 /-!
@@ -47,17 +48,12 @@ in a discrete module takes finitely many values. -/
 theorem finite_range_of_mem_Z1 (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → U.FiniteIndex)
     {f : G → M} (hf : f ∈ Z1 G M) : (Set.range f).Finite := by
   obtain ⟨hcont, hf⟩ := mem_Z1_iff.1 hf
-  let U : Subgroup G :=
-    { carrier := f ⁻¹' {0}
-      one_mem' := groupCohomology.map_one_of_isCocycle₁ hf
-      mul_mem' := fun {g h} hg hh ↦ by simp_all [hf g h]
-      inv_mem' := fun {g} (hg : f g = 0) ↦ (smul_eq_zero_iff_eq g).1 <| by
-        rw [groupCohomology.map_inv_of_isCocycle₁ hf, hg, neg_zero] }
-  have := hG U ((isOpen_discrete {0}).preimage hcont)
+  let U := groupCohomology.zeroLocus hf
+  have := hG U (groupCohomology.coe_zeroLocus hf ▸ (isOpen_discrete {0}).preimage hcont)
   refine (Set.finite_range fun q : G ⧸ U ↦ f q.out).subset ?_
   rintro _ ⟨g, rfl⟩
   obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul U g
-  have h₀ : f h = 0 := h.property
+  have h₀ : f h = 0 := (groupCohomology.mem_zeroLocus hf).1 h.property
   exact ⟨g, by simp [hh, hf g h, h₀]⟩
 
 /-- If every open subgroup of `G` has finite index, then the first continuous cohomology of `G`
