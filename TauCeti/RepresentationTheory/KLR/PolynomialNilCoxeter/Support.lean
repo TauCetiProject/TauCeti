@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.NilCoxeter.ChangeCoefficients
 public import TauCeti.RepresentationTheory.KLR.PolynomialNilCoxeter.Content
 
 /-!
@@ -36,17 +35,18 @@ private def relabelPolynomialNilCoxeter {X Y : Type*} {m m' : ℕ}
   subst m'
   let F := AlgEquiv.piCongrLeft' k (fun _ : X => MvPolynomial (Fin m) k) f
   refine (permCoxeterSystem m).skewNilCoxeterCoefficientEquiv F fun w a => ?_
-  have hF (b : X → MvPolynomial (Fin m) k) (j : Y) : F b j = b (f.symm j) := rfl
+  have hF (b : X → MvPolynomial (Fin m) k) (j : Y) : F b j = b (f.symm j) := by
+    simp only [F, AlgEquiv.piCongrLeft'_apply, Equiv.piCongrLeft'_apply]
   ext1 j
   rw [hF, labelPolynomialAction_apply, labelPolynomialAction_apply, hF]
   congr 2
   have hj := hf w ((ρ w).symm (f.symm j))
-  have hw : (finCongr (rfl : m = m)).permCongr w = w := by ext i; rfl
-  rw [hw, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at hj
+  simp only [finCongr_refl, Equiv.permCongr_def, Equiv.refl_symm,
+    Equiv.refl_trans, Equiv.trans_refl, Equiv.apply_symm_apply] at hj
   simpa only [Equiv.symm_apply_apply] using
     (congrArg f.symm ((ρ' w).symm_apply_eq.mpr hj)).symm
 
-private theorem relabelPolynomialNilCoxeter_T {X Y : Type*} {m m' : ℕ}
+private theorem relabelPolynomialNilCoxeter_skewNilCoxeterT {X Y : Type*} {m m' : ℕ}
     (h : m = m') {ρ : Equiv.Perm (Fin m) →* Equiv.Perm X}
     {ρ' : Equiv.Perm (Fin m') →* Equiv.Perm Y} (f : X ≃ Y)
     (hf : ∀ w i, f (ρ w i) = ρ' ((finCongr h).permCongr w) (f i))
@@ -56,11 +56,11 @@ private theorem relabelPolynomialNilCoxeter_T {X Y : Type*} {m m' : ℕ}
       (permCoxeterSystem m').skewNilCoxeterT (labelPolynomialAction k Y m' ρ')
         ((finCongr h).permCongr w) := by
   subst m'
-  have hw : (finCongr (rfl : m = m)).permCongr w = w := by ext i; rfl
-  rw [hw]
+  rw [finCongr_refl, Equiv.permCongr_def, Equiv.refl_symm,
+    Equiv.refl_trans, Equiv.trans_refl]
   simp [relabelPolynomialNilCoxeter]
 
-private theorem relabelPolynomialNilCoxeter_coeff {X Y : Type*} {m m' : ℕ}
+private theorem relabelPolynomialNilCoxeter_skewNilCoxeterCoeff {X Y : Type*} {m m' : ℕ}
     (h : m = m') {ρ : Equiv.Perm (Fin m) →* Equiv.Perm X}
     {ρ' : Equiv.Perm (Fin m') →* Equiv.Perm Y} (f : X ≃ Y)
     (hf : ∀ w i, f (ρ w i) = ρ' ((finCongr h).permCongr w) (f i))
@@ -70,8 +70,31 @@ private theorem relabelPolynomialNilCoxeter_coeff {X Y : Type*} {m m' : ℕ}
       (permCoxeterSystem m').skewNilCoxeterCoeff (labelPolynomialAction k Y m' ρ')
         (fun j => rename (finCongr h) (a (f.symm j))) := by
   subst m'
-  simp [relabelPolynomialNilCoxeter]
-  rfl
+  rw [relabelPolynomialNilCoxeter,
+    CoxeterSystem.skewNilCoxeterCoefficientEquiv_skewNilCoxeterCoeff]
+  congr 1
+  ext1 j
+  simp only [AlgEquiv.piCongrLeft'_apply, Equiv.piCongrLeft'_apply,
+    finCongr_refl, Equiv.coe_refl, rename_id, AlgHom.id_apply]
+
+private theorem relabelPolynomialNilCoxeter_polynomialNilCoxeterTerm
+    {X Y : Type*} {m m' : ℕ} (h : m = m')
+    {ρ : Equiv.Perm (Fin m) →* Equiv.Perm X}
+    {ρ' : Equiv.Perm (Fin m') →* Equiv.Perm Y} (f : X ≃ Y)
+    (hf : ∀ w i, f (ρ w i) = ρ' ((finCongr h).permCongr w) (f i))
+    (i : X) (w : Equiv.Perm (Fin m)) (q : MvPolynomial (Fin m) k) :
+    relabelPolynomialNilCoxeter h f hf (polynomialNilCoxeterTerm k X m ρ i w q) =
+      polynomialNilCoxeterTerm k Y m' ρ' (f i) ((finCongr h).permCongr w)
+        (rename (finCongr h) q) := by
+  classical
+  rw [polynomialNilCoxeterTerm_apply, polynomialNilCoxeterTerm_apply,
+    ← CoxeterSystem.skewNilCoxeterCoeff_mul, map_mul,
+    relabelPolynomialNilCoxeter_skewNilCoxeterCoeff,
+    relabelPolynomialNilCoxeter_skewNilCoxeterT, CoxeterSystem.skewNilCoxeterCoeff_mul]
+  congr 1
+  ext j
+  simp only [Pi.single_apply, Equiv.symm_apply_eq]
+  split_ifs <;> simp_all
 
 variable {I : Type*} (ν : I →₀ ℕ) (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
 
@@ -86,18 +109,18 @@ def contentPolynomialNilCoxeterRestrictEquiv :
 /-- The restriction equivalence takes the standard generator of a permutation to the
 standard generator of that permutation on the identified strand set. -/
 @[simp]
-theorem contentPolynomialNilCoxeterRestrictEquiv_T (w : Equiv.Perm (Fin ν.degree)) :
+theorem contentPolynomialNilCoxeterRestrictEquiv_skewNilCoxeterT (w : Equiv.Perm (Fin ν.degree)) :
     contentPolynomialNilCoxeterRestrictEquiv (k := k) ν p hp
         ((permCoxeterSystem ν.degree).skewNilCoxeterT (contentSequencePolynomialAction ν k) w) =
       (permCoxeterSystem (ν.subtypeDomain p).degree).skewNilCoxeterT
         (contentSequencePolynomialAction (ν.subtypeDomain p) k)
         ((finCongr (ν.degree_subtypeDomain_of_support_subset p hp).symm).permCongr w) :=
-  relabelPolynomialNilCoxeter_T _ _ _ w
+  relabelPolynomialNilCoxeter_skewNilCoxeterT _ _ _ w
 
 /-- The restriction equivalence reindexes coefficient families by restricting their sequence
 labels and renames the variables along the equality of strand counts. -/
 @[simp]
-theorem contentPolynomialNilCoxeterRestrictEquiv_coeff
+theorem contentPolynomialNilCoxeterRestrictEquiv_skewNilCoxeterCoeff
     (a : Seq ν → MvPolynomial (Fin ν.degree) k) :
     contentPolynomialNilCoxeterRestrictEquiv ν p hp
         ((permCoxeterSystem ν.degree).skewNilCoxeterCoeff
@@ -106,6 +129,19 @@ theorem contentPolynomialNilCoxeterRestrictEquiv_coeff
         (contentSequencePolynomialAction (ν.subtypeDomain p) k)
         (fun j => rename (finCongr (ν.degree_subtypeDomain_of_support_subset p hp).symm)
           (a ((Seq.restrictEquiv p hp).symm j))) :=
-  relabelPolynomialNilCoxeter_coeff _ _ _ a
+  relabelPolynomialNilCoxeter_skewNilCoxeterCoeff _ _ _ a
+
+/-- Restriction carries a polynomial term to the term on the restricted sequence,
+with permutation and variables transported along the strand-count equality. -/
+@[simp]
+theorem contentPolynomialNilCoxeterRestrictEquiv_polynomialNilCoxeterTerm
+    (i : Seq ν) (w : Equiv.Perm (Fin ν.degree)) (q : MvPolynomial (Fin ν.degree) k) :
+    contentPolynomialNilCoxeterRestrictEquiv ν p hp
+        (polynomialNilCoxeterTerm k (Seq ν) ν.degree (MulAction.toPermHom _ _) i w q) =
+      polynomialNilCoxeterTerm k (Seq (ν.subtypeDomain p)) (ν.subtypeDomain p).degree
+        (MulAction.toPermHom _ _) (Seq.restrictEquiv p hp i)
+        ((finCongr (ν.degree_subtypeDomain_of_support_subset p hp).symm).permCongr w)
+        (rename (finCongr (ν.degree_subtypeDomain_of_support_subset p hp).symm) q) :=
+  relabelPolynomialNilCoxeter_polynomialNilCoxeterTerm _ _ _ i w q
 
 end TauCeti.KLR

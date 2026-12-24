@@ -10,8 +10,9 @@ public import TauCeti.GroupTheory.Coxeter.NilCoxeter.Skew
 /-!
 # Equivariant changes of coefficients in skew nilCoxeter algebras
 
-An equivariant algebra equivalence on coefficient rings induces an equivalence of
+An equivariant algebra homomorphism on coefficient rings induces a homomorphism of
 skew nilCoxeter algebras by applying it to each coefficient in the standard expansion.
+An equivariant coefficient equivalence induces an algebra equivalence.
 -/
 
 public section
@@ -23,31 +24,46 @@ namespace CoxeterSystem
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
   {R A A' : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring A']
   [Algebra R A] [Algebra R A'] {ρ : W →* (A ≃ₐ[R] A)} {ρ' : W →* (A' ≃ₐ[R] A')}
-  (f : A ≃ₐ[R] A') (hf : ∀ w a, f (ρ w a) = ρ' w (f a))
+  (f : A →ₐ[R] A') (hf : ∀ w a, f (ρ w a) = ρ' w (f a))
 
-private def skewCoefficientHom :
+/-- An equivariant coefficient homomorphism induces a map of skew nilCoxeter algebras. -/
+def skewNilCoxeterMap :
     cs.skewNilCoxeterAlgebra ρ →ₐ[R] cs.skewNilCoxeterAlgebra ρ' :=
-  cs.skewNilCoxeterLift ρ ((cs.skewNilCoxeterCoeff ρ').comp f.toAlgHom)
+  cs.skewNilCoxeterLift ρ ((cs.skewNilCoxeterCoeff ρ').comp f)
     (cs.skewNilCoxeterT ρ') (cs.skewNilCoxeterT_one ρ') (cs.skewNilCoxeterT_mul ρ')
     (fun w a => by
-      simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, hf]
+      simp only [AlgHom.comp_apply, hf]
       exact cs.skewNilCoxeterT_mul_skewNilCoxeterCoeff ρ' w (f a))
 
-@[simp] private theorem skewCoefficientHom_coeff (a : A) :
-    cs.skewCoefficientHom f hf (cs.skewNilCoxeterCoeff ρ a) =
+/-- The induced map applies the coefficient homomorphism to embedded coefficients. -/
+@[simp] theorem skewNilCoxeterMap_skewNilCoxeterCoeff (a : A) :
+    cs.skewNilCoxeterMap f hf (cs.skewNilCoxeterCoeff ρ a) =
       cs.skewNilCoxeterCoeff ρ' (f a) :=
   cs.skewNilCoxeterLift_skewNilCoxeterCoeff ..
 
-@[simp] private theorem skewCoefficientHom_T (w : W) :
-    cs.skewCoefficientHom f hf (cs.skewNilCoxeterT ρ w) = cs.skewNilCoxeterT ρ' w :=
+/-- The induced map fixes standard nilCoxeter elements. -/
+@[simp] theorem skewNilCoxeterMap_skewNilCoxeterT (w : W) :
+    cs.skewNilCoxeterMap f hf (cs.skewNilCoxeterT ρ w) = cs.skewNilCoxeterT ρ' w :=
   cs.skewNilCoxeterLift_skewNilCoxeterT ..
 
-private theorem skewCoefficientHom_comp_symm :
-    (cs.skewCoefficientHom f.symm (fun w a => by
+variable (f : A ≃ₐ[R] A') (hf : ∀ w a, f (ρ w a) = ρ' w (f a))
+
+private theorem skewNilCoxeterMap_comp_symm :
+    (cs.skewNilCoxeterMap f.symm.toAlgHom (fun w a => by
+      simp only [AlgEquiv.toAlgHom_apply]
       apply f.injective
-      rw [f.apply_symm_apply, hf, f.apply_symm_apply])).comp (cs.skewCoefficientHom f hf) =
+      rw [f.apply_symm_apply, hf, f.apply_symm_apply])).comp (cs.skewNilCoxeterMap f.toAlgHom hf) =
       AlgHom.id R _ := by
-  apply cs.skewNilCoxeterAlgebra_hom_ext <;> intros <;> simp
+  apply cs.skewNilCoxeterAlgebra_hom_ext
+  · intro a
+    simp only [AlgHom.comp_apply, AlgHom.id_apply]
+    rw [cs.skewNilCoxeterMap_skewNilCoxeterCoeff f.toAlgHom hf]
+    rw [skewNilCoxeterMap_skewNilCoxeterCoeff]
+    simp
+  · intro w
+    simp only [AlgHom.comp_apply, AlgHom.id_apply]
+    rw [cs.skewNilCoxeterMap_skewNilCoxeterT f.toAlgHom hf]
+    rw [skewNilCoxeterMap_skewNilCoxeterT]
 
 /-- An equivariant coefficient equivalence induces an algebra equivalence fixing the standard
 nilCoxeter elements. -/
@@ -56,20 +72,21 @@ def skewNilCoxeterCoefficientEquiv :
   let hsymm : ∀ w a, f.symm (ρ' w a) = ρ w (f.symm a) := fun w a => by
     apply f.injective
     rw [f.apply_symm_apply, hf, f.apply_symm_apply]
-  AlgEquiv.ofAlgHom (cs.skewCoefficientHom f hf) (cs.skewCoefficientHom f.symm hsymm)
-    (cs.skewCoefficientHom_comp_symm f.symm hsymm) (cs.skewCoefficientHom_comp_symm f hf)
+  AlgEquiv.ofAlgHom (cs.skewNilCoxeterMap f.toAlgHom hf)
+    (cs.skewNilCoxeterMap f.symm.toAlgHom hsymm)
+    (cs.skewNilCoxeterMap_comp_symm f.symm hsymm) (cs.skewNilCoxeterMap_comp_symm f hf)
 
 /-- The induced equivalence applies the coefficient equivalence to embedded coefficients. -/
 @[simp]
-theorem skewNilCoxeterCoefficientEquiv_coeff (a : A) :
+theorem skewNilCoxeterCoefficientEquiv_skewNilCoxeterCoeff (a : A) :
     cs.skewNilCoxeterCoefficientEquiv f hf (cs.skewNilCoxeterCoeff ρ a) =
       cs.skewNilCoxeterCoeff ρ' (f a) :=
-  cs.skewCoefficientHom_coeff f hf a
+  cs.skewNilCoxeterMap_skewNilCoxeterCoeff f.toAlgHom hf a
 
 /-- The induced equivalence fixes each standard nilCoxeter element. -/
 @[simp]
-theorem skewNilCoxeterCoefficientEquiv_T (w : W) :
+theorem skewNilCoxeterCoefficientEquiv_skewNilCoxeterT (w : W) :
     cs.skewNilCoxeterCoefficientEquiv f hf (cs.skewNilCoxeterT ρ w) = cs.skewNilCoxeterT ρ' w :=
-  cs.skewCoefficientHom_T f hf w
+  cs.skewNilCoxeterMap_skewNilCoxeterT f.toAlgHom hf w
 
 end CoxeterSystem
