@@ -7,10 +7,10 @@ module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Localization.Away.Basic
 
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
-import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
@@ -118,6 +118,27 @@ theorem _root_.Localization.isScalarTower_awayPadicAlgebra :
     letI := Localization.awayPadicAlgebra p X
     IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : X)) :=
   isScalarTower_localizationAlgebra (Submonoid.powers (p : ℤ_[p])) X
+
+/-- Localizing a map that preserves integral p-adic scalars preserves rational scalars. -/
+theorem _root_.Localization.awayNatCastMap_algebraMap_padic
+    {X Y : Type*} [CommSemiring X] [CommSemiring Y] [Algebra ℤ_[p] X] [Algebra ℤ_[p] Y]
+    (f : X →+* Y) (hf : ∀ z, f (algebraMap ℤ_[p] X z) = algebraMap ℤ_[p] Y z) (q : ℚ_[p]) :
+    letI := Localization.awayPadicAlgebra p X
+    letI := Localization.awayPadicAlgebra p Y
+    Localization.awayNatCastMap p f (algebraMap ℚ_[p] (Localization.Away (p : X)) q) =
+      algebraMap ℚ_[p] (Localization.Away (p : Y)) q := by
+  let := Localization.awayPadicAlgebra p X
+  let := Localization.awayPadicAlgebra p Y
+  let := Localization.isScalarTower_awayPadicAlgebra p X
+  let := Localization.isScalarTower_awayPadicAlgebra p Y
+  let g : Localization.Away (p : X) →ₐ[ℤ_[p]] Localization.Away (p : Y) :=
+    { Localization.awayNatCastMap p f with
+      commutes' := by
+        intro z
+        change Localization.awayNatCastMap p f (algebraMap ℤ_[p] _ z) = _
+        rw [IsScalarTower.algebraMap_apply ℤ_[p] X, Localization.awayNatCastMap_algebraMap,
+          hf, ← IsScalarTower.algebraMap_apply] }
+  exact (g.extendScalarsOfIsLocalization ℚ_[p] (Submonoid.powers (p : ℤ_[p]))).commutes q
 
 end PadicScalars
 

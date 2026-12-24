@@ -84,13 +84,6 @@ instance : Algebra ℚ_[p] (Localization.Away (p : D)) :=
 instance : IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : D)) :=
   Localization.isScalarTower_awayPadicAlgebra p D
 
-/-- Rational scalars on the principal localization for the comparison over ℚ_[p]. -/
-local instance : Algebra ℚ_[p] (Localization.Away (p : P)) :=
-  Localization.awayPadicAlgebra p P
-
-local instance : IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : P)) :=
-  Localization.isScalarTower_awayPadicAlgebra p P
-
 /-- The principal comparison as an equivalence over the rational p-adic scalars. -/
 def rationalPresentationPadic (hξ : I = Ideal.span {ξ}) :
     Localization.Away (p : D) ≃ₐ[ℚ_[p]] Localization.Away (p : P) :=
@@ -154,12 +147,12 @@ theorem rationalFrobenius_algebraMap_wittVector (w : _root_.WittVector p T) :
 @[simp]
 theorem rationalFrobenius_algebraMap_padic (q : ℚ_[p]) :
     rationalFrobenius p I (algebraMap ℚ_[p] B q) = algebraMap ℚ_[p] B q := by
-  have h (z : ℤ_[p]) : rationalFrobenius p I (algebraMap ℤ_[p] B z) = algebraMap ℤ_[p] B z := by
-    rw [IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p T) B,
-      rationalFrobenius_algebraMap_wittVector, TauCeti.WittVector.algebraMap_eq_padicConstants,
-      TauCeti.WittVector.frobenius_padicConstants]
-  let g : B →ₐ[ℤ_[p]] B := { rationalFrobenius p I with commutes' := h }
-  exact (g.extendScalarsOfIsLocalization ℚ_[p] (Submonoid.powers (p : ℤ_[p]))).commutes q
+  unfold rationalFrobenius
+  refine Localization.awayNatCastMap_algebraMap_padic p _ ?_ q
+  intro z
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p T) D,
+    frobeniusLift_algebraMap, TauCeti.WittVector.algebraMap_eq_padicConstants,
+    TauCeti.WittVector.frobenius_padicConstants]
 
 /-- The principal presentation intertwines the two rational Frobenius maps. -/
 theorem rationalPresentation_wittFrobenius {I : Ideal (_root_.WittVector p T)}
@@ -236,12 +229,12 @@ theorem rationalMap_algebraMap (f : R →+* S) (w : W) :
 @[simp]
 theorem rationalMap_algebraMap_padic (f : R →+* S) (q : ℚ_[p]) :
     rationalMap p f (algebraMap ℚ_[p] B q) = algebraMap ℚ_[p] B' q := by
-  have h (z : ℤ_[p]) : rationalMap p f (algebraMap ℤ_[p] B z) = algebraMap ℤ_[p] B' z := by
-    rw [IsScalarTower.algebraMap_apply ℤ_[p] W B, rationalMap_algebraMap,
-      IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt S p)) B']
-    exact congrArg _ (TauCeti.WittVector.map_padicIntHom p (PreTilt.map p f) z)
-  let g : B →ₐ[ℤ_[p]] B' := { rationalMap p f with commutes' := h }
-  exact (g.extendScalarsOfIsLocalization ℚ_[p] (Submonoid.powers (p : ℤ_[p]))).commutes q
+  unfold rationalMap
+  refine Localization.awayNatCastMap_algebraMap_padic p _ ?_ q
+  intro z
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] W D, map_algebraMap,
+    IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt S p)) D']
+  exact congrArg _ (TauCeti.WittVector.map_padicIntHom p (PreTilt.map p f) z)
 
 /-- Maps of untilts intertwine rational Frobenius without choosing kernel generators. -/
 theorem rationalMap_rationalFrobenius (f : R →+* S) (x : B) :

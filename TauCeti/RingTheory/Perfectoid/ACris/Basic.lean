@@ -219,13 +219,6 @@ end ACris
 
 namespace BCrisPlus
 
-/-- The canonical rational scalar structure comes from localizing the p-adic integer scalars. -/
-instance : Algebra ℚ_[p] (BCrisPlus p ξ) :=
-  Localization.awayPadicAlgebra p (ACris p ξ)
-
-instance : IsScalarTower ℤ_[p] ℚ_[p] (BCrisPlus p ξ) :=
-  Localization.isScalarTower_awayPadicAlgebra p (ACris p ξ)
-
 /-- The crystalline plus map obtained by localizing the integral map at p. -/
 def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
     (f : R →+* S) : BCrisPlus p ξ →+* BCrisPlus p η :=
@@ -274,17 +267,9 @@ theorem map_wittFrobenius (hξ : RingHom.ker (θ R) = span {ξ})
 theorem map_algebraMap_padic (hξ : RingHom.ker (θ R) = span {ξ})
     (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) (a : ℚ_[p]) :
     map p hξ hη f (algebraMap ℚ_[p] (BCrisPlus p ξ) a) =
-      algebraMap ℚ_[p] (BCrisPlus p η) a := by
-  have h : (map p hξ hη f).comp (algebraMap ℚ_[p] (BCrisPlus p ξ)) =
-      algebraMap ℚ_[p] (BCrisPlus p η) := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
-    ext z
-    simpa only [RingHom.comp_apply, ACris.map_algebraMap_padicInt,
-      ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p],
-      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris p ξ) (A := BCrisPlus p ξ),
-      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris p η) (A := BCrisPlus p η)] using
-      map_algebraMap p hξ hη f (algebraMap ℤ_[p] (ACris p ξ) z)
-  exact DFunLike.congr_fun h a
+      algebraMap ℚ_[p] (BCrisPlus p η) a :=
+  Localization.awayNatCastMap_algebraMap_padic p (ACris.map p hξ hη f)
+    (ACris.map_algebraMap_padicInt p hξ hη f) a
 
 end BCrisPlus
 

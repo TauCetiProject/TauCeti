@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.FractionField
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import TauCeti.RingTheory.AdicCompletion.Algebra
@@ -56,6 +57,13 @@ instance t2Space : T2Space (periodPDEnvelopeCompletion p A ξ) :=
 theorem isSMulRegular_natCast :
     IsSMulRegular (periodPDEnvelopeCompletion p A ξ) (p : periodPDEnvelopeCompletion p A ξ) :=
   Subalgebra.isSMulRegular_natCast_adicCompletion_localizationAway p (periodPDEnvelope p A ξ)
+
+/-- Rational p-adic scalars on the principal completion after inverting p. -/
+noncomputable instance : Algebra ℚ_[p] (Localization.Away (p : periodPDEnvelopeCompletion p A ξ)) :=
+  Localization.awayPadicAlgebra p (periodPDEnvelopeCompletion p A ξ)
+
+instance : IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : periodPDEnvelopeCompletion p A ξ)) :=
+  Localization.isScalarTower_awayPadicAlgebra p (periodPDEnvelopeCompletion p A ξ)
 
 end periodPDEnvelopeCompletion
 
