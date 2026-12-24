@@ -48,6 +48,8 @@ plays the arm `(ω t).1` and receives the reward `(ω t).2`.
   `0` exactly when almost surely every round `t < n` plays an arm of gap `0`.
 * `TauCeti.Bandit.gap_eq_zero_of_subsingleton`, `TauCeti.Bandit.regret_eq_zero_of_subsingleton`:
   with a single arm, its gap is `0` and, if its mean is finite, every policy has regret `0`.
+* `TauCeti.Bandit.regret_const`: under the same hypothesis, the constant policy at `a` has regret
+  `n * gap ν a`.
 
 The conditional law of the reward of a round given the earlier rounds and its arm is
 `TauCeti.Bandit.condDistrib_reward_zero` for round `0` and `TauCeti.Bandit.condDistrib_reward_succ`
@@ -403,6 +405,15 @@ theorem regret_eq_zero_iff (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measur
 theorem regret_eq_zero_of_subsingleton [Subsingleton ι]
     (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (n : ℕ) : regret ν π n = 0 :=
   (regret_eq_zero_iff π hν n).2 fun _ _ ↦ ae_of_all _ fun _ ↦ gap_eq_zero_of_subsingleton ν _
+
+/-- If every arm has a finite mean, the regret of the constant policy at `a` after `n` rounds is
+`n` times the gap of `a`. -/
+theorem regret_const (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (a : ι) (n : ℕ) :
+    regret ν (Policy.const a) n = n * gap ν a := by
+  have h (t : ℕ) : ∫ ω, gap ν (ω t).1 ∂banditLaw ν (Policy.const a) = gap ν a := by
+    rw [banditLaw_def]
+    exact integral_eq_const ((ae_forall_arm_eq_const _ a).mono fun ω hω ↦ by simp only [hω t])
+  simp [regret_eq_sum_integral_gap _ hν, h]
 
 end Regret
 
