@@ -39,17 +39,27 @@ scalar-extended parameters, even for an infinite colour type. -/
 def baseChangeAlgEquiv :
     k' ⊗[k] ContentQuiverHeckeAlgebra P ν ≃ₐ[k'] ContentQuiverHeckeAlgebra P' ν :=
   QuiverHeckeAlgebra.contentBaseChangeAlgEquiv
-    ((P.restrict_map _ _).symm.trans
-      (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP))
+    (P.restrict_map_of_map_eq (algebraMap k k') hP _)
     (ν.subtypeDomain (· ∈ ν.support))
 
-/-- On pure tensors the comparison applies coefficient change on the support of the content. -/
+/-- In the ambient support algebra, the comparison tensors the corner inclusion
+and then applies scalar extension. -/
 @[simp]
+theorem val_baseChangeAlgEquiv_apply (x : k' ⊗[k] ContentQuiverHeckeAlgebra P ν) :
+    (baseChangeAlgEquiv hP ν x).val =
+      QuiverHeckeAlgebra.baseChangeAlgEquiv
+        (P.restrict_map_of_map_eq (algebraMap k k') hP _)
+        ((IsIdempotentElem.cornerValLinearMap (R := k)
+          (isIdempotentElem_contentIdempotent
+            (ν.subtypeDomain (· ∈ ν.support)))).baseChange k' x) :=
+  QuiverHeckeAlgebra.val_contentBaseChangeAlgEquiv_apply _ _ _
+
+/-- On pure tensors the comparison applies coefficient change on the support of the content. -/
+@[simp 1100]
 theorem val_baseChangeAlgEquiv_tmul (a : k') (x : ContentQuiverHeckeAlgebra P ν) :
     (baseChangeAlgEquiv hP ν (a ⊗ₜ[k] x)).val =
       a • QuiverHeckeAlgebra.map (algebraMap k k')
-        ((P.restrict_map _ _).symm.trans
-          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP))
+        (P.restrict_map_of_map_eq (algebraMap k k') hP _)
         x.val :=
   QuiverHeckeAlgebra.val_contentBaseChangeAlgEquiv_tmul _ _ _ _
 
@@ -63,8 +73,7 @@ theorem baseChangeAlgEquiv_tmul_compress (a : k')
           (ν.subtypeDomain (· ∈ ν.support))).compress z) =
       a • (isIdempotentElem_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
         (QuiverHeckeAlgebra.map (algebraMap k k')
-          ((P.restrict_map _ _).symm.trans
-          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP)) z) :=
+          (P.restrict_map_of_map_eq (algebraMap k k') hP _) z) :=
   QuiverHeckeAlgebra.contentBaseChangeAlgEquiv_tmul_compress _ _ _ _
 
 /-- The inverse comparison sends a compressed coefficient image to its original pure tensor. -/
@@ -75,8 +84,7 @@ theorem baseChangeAlgEquiv_symm_compress_map
     (baseChangeAlgEquiv hP ν).symm
         ((isIdempotentElem_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
           (QuiverHeckeAlgebra.map (algebraMap k k')
-            ((P.restrict_map _ _).symm.trans
-          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP)) z)) =
+            (P.restrict_map_of_map_eq (algebraMap k k') hP _) z)) =
       1 ⊗ₜ[k] (isIdempotentElem_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress z :=
   QuiverHeckeAlgebra.contentBaseChangeAlgEquiv_symm_compress_map _ _ _
 
@@ -87,8 +95,7 @@ theorem baseChangeAlgEquiv_symm_apply (x : ContentQuiverHeckeAlgebra P' ν) :
       (isIdempotentElem_contentIdempotent
         (ν.subtypeDomain (· ∈ ν.support))).compressLinearMap (R := k).baseChange k'
         ((QuiverHeckeAlgebra.baseChangeAlgEquiv
-          ((P.restrict_map _ _).symm.trans
-          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP))).symm
+          (P.restrict_map_of_map_eq (algebraMap k k') hP _)).symm
           x.val) :=
   QuiverHeckeAlgebra.contentBaseChangeAlgEquiv_symm_apply _ _ _
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.BaseChange
 public import TauCeti.RepresentationTheory.KLR.Restrict.Basic
+public import TauCeti.RepresentationTheory.KLR.Parameters.Restrict
 
 /-!
 # Colour restriction and change of coefficients for quiver Hecke algebras
@@ -16,20 +17,6 @@ restriction sends a sequence idempotent either to its relabelled idempotent or t
 -/
 
 public section
-
-namespace TauCeti.KLR.Parameters
-
-variable {I J k k' : Type*} [CommRing k] [CommRing k']
-  {A : SymmetrizableDatum I} {B : SymmetrizableDatum J}
-  {P : Parameters A k} {P' : Parameters A k'} {Q : Parameters B k} {Q' : Parameters B k'}
-
-/-- Equality of parameter polynomials along a colour map persists under coefficient change. -/
-theorem map_Q_comp_eq (g : k →+* k') (hP : P.map g = P') (hQ : Q.map g = Q')
-    (f : J → I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j) (i j : J) :
-    P'.Q (f i) (f j) = Q'.Q i j := by
-  rw [← hP, ← hQ, Q_map, Q_map, h]
-
-end TauCeti.KLR.Parameters
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
