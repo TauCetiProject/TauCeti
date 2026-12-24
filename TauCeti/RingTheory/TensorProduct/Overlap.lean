@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Epi
+import TauCeti.Algebra.Algebra.Bilinear
 
 /-!
 # Tensor overlaps and coactions
@@ -283,7 +284,7 @@ theorem transitionInv_tmul_smul (s c : S) (m : M) :
       (LinearMap.mulLeft R c).lTensor M (transitionInv d (s ⊗ₜ m)) := by
   rw [transitionInv_tmul, transitionInv_tmul, map_smul, ← LinearMap.smul_lTensor,
     LinearMap.lTensor_comm, AlgebraTensorModule.smul_eq_lsmul_rTensor c,
-    show Algebra.lsmul R R S c = LinearMap.mulLeft R c by ext; simp]
+    TauCeti.Algebra.lsmul_eq_mulLeft c]
 
 /-- The map `a ⊗ t ⊗ v ↦ a ⊗ b t ⊗ c v`, used for the cocycle condition of `θ_d`. -/
 private def scaleTail (b c : S) : S ⊗[R] (S ⊗[R] M) →ₗ[R] S ⊗[R] (S ⊗[R] M) :=
@@ -502,13 +503,9 @@ the identity of `M` under `M ⊗_R S ≅ M ≅ S ⊗_R M`. Compatibility with th
 automatic here, so it is not assumed. -/
 theorem apply_eq_comm_of_isEpi [Algebra.IsEpi R S] (x : M ⊗[R] S) :
     θ x = TensorProduct.comm R M S x := by
-  -- The multiplication `S ⊗_R M → M` is bijective, so `a ⊗ n = 1 ⊗ a n` and `n ⊗ a = a n ⊗ 1`.
-  have hS (a : S) (n : M) : a ⊗ₜ[R] n = 1 ⊗ₜ (a • n) :=
-    (TensorProduct.lid' R S M).injective (by simp)
-  have hM (n : M) (a : S) : n ⊗ₜ[R] a = (a • n) ⊗ₜ 1 :=
-    (TensorProduct.comm R M S).injective (by simpa using hS a n)
-  -- So `θ (n ⊗ 1) = 1 ⊗ k` for some `k`. The cocycle condition at `n ⊗ 1 ⊗ 1` then says
-  -- `θ (k ⊗ 1) = 1 ⊗ k`, and `k = n` because `θ` is injective.
+  -- The multiplication `S ⊗_R M → M` is bijective, so `θ (n ⊗ 1) = 1 ⊗ k` for some `k`. The
+  -- cocycle condition at `n ⊗ 1 ⊗ 1` then says `θ (k ⊗ 1) = 1 ⊗ k`, and `k = n` because `θ` is
+  -- injective.
   have h (n : M) : θ (n ⊗ₜ 1) = 1 ⊗ₜ n := by
     obtain ⟨k, hk⟩ := (TensorProduct.lid' R S M).symm.surjective (θ (n ⊗ₜ 1))
     rw [TensorProduct.lid'_symm_apply] at hk
@@ -517,9 +514,10 @@ theorem apply_eq_comm_of_isEpi [Algebra.IsEpi R S] (x : M ⊗[R] S) :
     have hkn := congr(TensorProduct.lid' R S M (TensorProduct.comm R M S
       $(θ.injective (hk'.trans hk))))
     rw [← hk, show k = n by simpa using hkn]
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | tmul n b => rw [hM, h, TensorProduct.comm_tmul]
+  -- For the same reason, every element of `M ⊗_R S` is `n ⊗ 1` for some `n`.
+  obtain ⟨y, rfl⟩ := (TensorProduct.comm R S M).surjective x
+  obtain ⟨n, rfl⟩ := (TensorProduct.lid' R S M).symm.surjective y
+  simp [h]
 
 end Diagonal
 

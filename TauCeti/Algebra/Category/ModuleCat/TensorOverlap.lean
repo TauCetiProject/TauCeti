@@ -458,6 +458,9 @@ theorem canonical_map_hom {M M' : ModuleCat.{u} R} (h : M ⟶ M') :
     ((canonical R S).map h).hom = (ModuleCat.extendScalars (algebraMap R S)).map h :=
   rfl
 
+instance : (canonical R S).PreservesZeroMorphisms where
+  map_zero _ _ := hom_ext ((ModuleCat.extendScalars (algebraMap R S)).map_zero _ _)
+
 variable (R S) in
 /-- Forgetting the overlap isomorphism of the canonical datum gives extension of scalars. -/
 theorem canonical_comp_forget :

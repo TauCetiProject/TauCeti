@@ -166,9 +166,11 @@ map. -/
 theorem canonical_int_zmod_two_map_two_smul_id :
     (canonical ℤ (ZMod 2)).map ((2 : ℤ) • 𝟙 (ModuleCat.of ℤ ℤ)) =
       (canonical ℤ (ZMod 2)).map 0 := by
+  rw [Functor.map_zero]
   ext1
-  rw [canonical_map_hom, canonical_map_hom, ModuleCat.extendScalars_map_smul, Functor.map_zero,
-    show algebraMap ℤ (ZMod 2) 2 = 0 by decide, zero_smul]
+  rw [canonical_map_hom, ModuleCat.extendScalars_map_smul,
+    show algebraMap ℤ (ZMod 2) 2 = 0 by decide]
+  exact zero_smul _ _
 
 /-- Along `ℤ → ℤ/2ℤ`, the canonical functor from `ℤ`-modules to overlap data is not faithful. -/
 theorem not_faithful_canonical_int_zmod_two : ¬ (canonical ℤ (ZMod 2)).Faithful := fun _ ↦ by
