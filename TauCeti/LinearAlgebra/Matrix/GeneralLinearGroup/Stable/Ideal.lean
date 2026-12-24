@@ -379,12 +379,11 @@ private theorem ofEquiv_transvectionUnit_mem_relativeElementarySubgroup {m : Typ
 theorem _root_.Equiv.ofEquiv_mem_relativeElementarySubgroup {ι : Type*} [Fintype ι]
     [DecidableEq ι] {n : ℕ} (e : ι ≃ Fin n) {u : GL ι R}
     (hu : u ∈ relativeElementarySubgroupGL ι I) :
-    ofEquiv R e u ∈ relativeElementarySubgroup I := by
-  refine relativeElementarySubgroupGL_le_iff
-    (H := (relativeElementarySubgroup I).comap (ofEquiv R e)) |>.2 (fun f _ i j hij x hx ↦ ?_) hu
-  rw [Subgroup.mem_comap, map_mul, map_mul, map_inv]
-  exact (inferInstance : (relativeElementarySubgroup I).Normal).conj_mem _
-    (ofEquiv_transvectionUnit_mem_relativeElementarySubgroup e hij hx) _
+    ofEquiv R e u ∈ relativeElementarySubgroup I :=
+  map_relativeElementarySubgroupGL_le_of_map_elementarySubgroup_le_normalizer
+    (le_top.trans (relativeElementarySubgroup I).normalizer_eq_top.ge)
+    (fun _ _ hij _ hx ↦ ofEquiv_transvectionUnit_mem_relativeElementarySubgroup e hij hx)
+    ⟨u, hu, rfl⟩
 
 /-- A finite relative elementary matrix lies in `E_∞(R, I)`. -/
 theorem of_mem_relativeElementarySubgroup {n : ℕ} {u : GL (Fin n) R}
