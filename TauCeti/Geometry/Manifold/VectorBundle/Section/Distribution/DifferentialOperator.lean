@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Density.Basic
+public import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+
+/-!
+# Differential operators on distributional sections
+
+Let `M` be a manifold without boundary, modelled on a finite-dimensional real inner product space,
+and `V`, `W` smooth real vector bundles of finite rank over `M`. A differential operator
+`D : Γ(V) → Γ(W)` of order at most `m`, in Grothendieck's sense, acts on distributional sections:
+a distributional section of `V` is a functional `T` on the compactly supported sections of the
+dual-density bundle `Hom(V, |Λ|)`, and `D T` is the functional `φ ↦ T (Dᵗ φ)`, for the density
+transpose `Dᵗ` of `D` (`LinearMap.densityTranspose`). This file defines this action
+(`TauCeti.BundleDistribution.differentialOperatorCLM`), evaluates it
+(`TauCeti.BundleDistribution.differentialOperatorCLM_apply`), shows that it extends the action on
+smooth sections (`TauCeti.BundleDistribution.differentialOperatorCLM_ofSection`), and that it is
+compatible with composition and identities
+(`TauCeti.BundleDistribution.differentialOperatorCLM_comp`,
+`TauCeti.BundleDistribution.differentialOperatorCLM_id`).
+
+## Main definitions
+
+* `TauCeti.BundleDistribution.differentialOperatorCLM`: the action of a differential operator on
+  distributional sections.
+
+## Main results
+
+* `TauCeti.BundleDistribution.differentialOperatorCLM_ofSection`: the action extends that on smooth
+  sections.
+* `TauCeti.BundleDistribution.differentialOperatorCLM_comp`: the action of a composite is the
+  composite of the actions.
+
+## References
+
+* H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
+  Chapter III, §2 (the action of differential operators on distributional sections).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Set
+open scoped Manifold ContDiff CompactConvergenceCLM
+
+namespace TauCeti
+
+variable {E M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  [SigmaCompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)]
+  {L : Type*} [NormedAddCommGroup L] [NormedSpace ℝ L] [FiniteDimensional ℝ L]
+  {U : M → Type*} [TopologicalSpace (TotalSpace L U)]
+  [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
+  [FiberBundle L U] [VectorBundle ℝ L U] [ContMDiffVectorBundle ∞ L U 𝓘(ℝ, E)]
+  {D : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {m k : ℕ}
+
+namespace BundleDistribution
+
+/-- **The action of a differential operator on distributional sections.** A differential operator
+`D : Γ(V) → Γ(W)` sends a distributional section `T` of `V` to the distributional section
+`φ ↦ T (Dᵗ φ)` of `W`, where `Dᵗ` is the density transpose of `D`
+(`LinearMap.densityTranspose`). -/
+def differentialOperatorCLM
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) :
+    BundleDistribution 𝓘(ℝ, E) M F V →L[ℝ] BundleDistribution 𝓘(ℝ, E) M G W :=
+  BundleTest.localOperatorDualCLM D.densityTranspose fun _ _ ↦
+    differentialOperators_section_apply_eq_zero_of_eventuallyEq
+      (LinearMap.densityTranspose_mem_differentialOperators hD)
+
+/-- Unfolding `TauCeti.BundleDistribution.differentialOperatorCLM`: the action of `D` on
+distributional sections is the transpose of the action of `Dᵗ` on tests. -/
+theorem differentialOperatorCLM_def
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) :
+    differentialOperatorCLM hD = BundleTest.localOperatorDualCLM D.densityTranspose fun _ _ ↦
+      differentialOperators_section_apply_eq_zero_of_eventuallyEq
+        (LinearMap.densityTranspose_mem_differentialOperators hD) :=
+  (rfl)
+
+/-- The value of `D T` at a dual-density test `φ` is the value of `T` at `Dᵗ φ`. -/
+@[simp]
+theorem differentialOperatorCLM_apply
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (T : BundleDistribution 𝓘(ℝ, E) M F V)
+    (φ : BundleTest 𝓘(ℝ, E) (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)) :
+    differentialOperatorCLM hD T φ = T (BundleTest.localOperatorCLM D.densityTranspose
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq
+        (LinearMap.densityTranspose_mem_differentialOperators hD)) φ) :=
+  BundleTest.localOperatorDualCLM_apply _ T φ
+
+/-- **Composition.** On distributional sections, the composite of the actions of `R` and `D` is the
+action of `R ∘ D`. The order bound `n` of the composite is a separate parameter. -/
+theorem differentialOperatorCLM_comp
+    {R : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); L, U⟯}
+    (hR : R ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); G, W⟯
+      Cₛ^∞⟮𝓘(ℝ, E); L, U⟯ k)
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) {n : ℕ}
+    (hRD : R ∘ₗ D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); L, U⟯ n) :
+    (differentialOperatorCLM hR).comp (differentialOperatorCLM hD) = differentialOperatorCLM hRD :=
+  (BundleTest.localOperatorDualCLM_comp _ _).symm.trans <| by
+    congr 1
+    exact (LinearMap.densityTranspose_comp hR hD).symm
+
+/-- The identity acts on distributional sections as the identity. -/
+@[simp]
+theorem differentialOperatorCLM_id
+    (h : LinearMap.id ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ m) :
+    differentialOperatorCLM h = ContinuousLinearMap.id ℝ (BundleDistribution 𝓘(ℝ, E) M F V) := by
+  have hid : (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] _).densityTranspose = LinearMap.id :=
+    (LinearMap.isDensityTranspose_iff.2 fun _ _ _ ↦ rfl).densityTranspose_eq
+  ext T φ
+  simp [hid]
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- On the distributional section of a smooth section, a differential operator acts by
+differentiating the section. -/
+@[simp]
+theorem differentialOperatorCLM_ofSection
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
+    differentialOperatorCLM hD (ofSection 𝓘(ℝ, E) F u) = ofSection 𝓘(ℝ, E) G (D u) := by
+  ext φ
+  rw [differentialOperatorCLM_apply,
+    ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E)),
+    ofSection_apply ((D u).contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))]
+  simp only [BundleTest.localOperatorCLM_apply]
+  exact ((LinearMap.isDensityTranspose_densityTranspose_of_mem_differentialOperators
+    hD).integralDensity_eq u _ (.inr (ContMDiffSection.mem_compactlySupported.1
+      ((BundleTest.ofCompactlySupported _ _ _).symm φ).property))).symm
+
+end BundleDistribution
+
+end TauCeti

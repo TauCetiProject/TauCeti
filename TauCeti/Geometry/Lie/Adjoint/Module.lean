@@ -69,8 +69,9 @@ instance instNormedAddCommGroup : NormedAddCommGroup (AdjointModule I G) :=
 instance instNormedSpace : NormedSpace ℝ (AdjointModule I G) :=
   inferInstanceAs (NormedSpace ℝ E)
 
-/-- The inner product of the adjoint module is that of the model space of `G`. It is `Ad`-invariant
-exactly when `G` acts on the adjoint module by isometries. -/
+/-- The inner product of the adjoint module is that of the model space of `G`
+(`TauCeti.Lie.AdjointModule.inner_of`). It is `Ad`-invariant exactly when `G` acts on the adjoint
+module by isometries (`TauCeti.isIsometricSMul_iff_inner_smul_smul`). -/
 instance instInnerProductSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {I : ModelWithCorners ℝ E H} : InnerProductSpace ℝ (AdjointModule I G) :=
   inferInstanceAs (InnerProductSpace ℝ E)
@@ -82,6 +83,15 @@ instance instFiniteDimensional [FiniteDimensional ℝ E] : FiniteDimensional ℝ
 def of : GroupLieAlgebra I G ≃L[ℝ] AdjointModule I G :=
   -- The adjoint module is a type synonym of the Lie algebra, with the same linear structure.
   ContinuousLinearEquiv.refl ℝ E
+
+/-- The inner product of the adjoint module, read through `TauCeti.Lie.AdjointModule.of`, is the
+inner product of the model space of `G`. -/
+@[simp]
+theorem inner_of {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {I : ModelWithCorners ℝ E H} (X Y : E) :
+    inner ℝ (of (I := I) (G := G) X) (of Y) = inner ℝ X Y :=
+  -- Both inner products are that of `E`, read through the type synonym.
+  (rfl)
 
 variable [LieGroup I ∞ G]
 

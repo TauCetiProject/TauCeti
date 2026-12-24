@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
@@ -35,22 +32,14 @@ as a topological direct sum
 (`CovariantDerivative.IsMetricCompatible.isTopCompl_range_ker_sobolevCovariantDerivativeCLM`), and
 that the same splitting holds on smooth one-forms. The connection is not elliptic when `n ≥ 2`, but
 the connection Laplacian `∇*∇` is, so this is an instance of the splitting for operators `D` with
-`D' ∘ D` elliptic (`TauCeti.IsSectionElliptic.isTopCompl_range_ker_of_disjoint`). In addition
-`∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm of index zero, and the solutions of `∇ u = 0` in any
-Sobolev space are the smooth parallel sections.
+`D' ∘ D` elliptic
+(`TauCeti.IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint`). In
+addition `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm of index zero, and the solutions of
+`∇ u = 0` in any Sobolev space are the smooth parallel sections.
 
-**Principal connections.** Let `P → M` be a principal `G`-bundle with connection form `Θ`, and `F` a
-representation of `G` by linear isometries of an inner product space. The induced connection `d_Θ`
-on `P ×_G F` is a metric connection, so the splitting applies to it
-(`TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCovariantDerivativeCLM`). For the adjoint
-representation, on the Lie algebra of `G` with an `Ad`-invariant inner product, this is the
-decomposition
-
-`H^s(T*M ⊗ ad P) = d_Θ H^(s + 1)(ad P) ⊕ ker d_Θ*`
-
-of the tangent space at `Θ` to the space of `H^s` connections. The range of `d_Θ` is the space of
-infinitesimal gauge transformations of `Θ`, its kernel on `H^(s + 1)(ad P)` the space of
-infinitesimal gauge transformations fixing `Θ`, and `Θ + ker d_Θ*` is the affine Coulomb slice.
+The splitting for the connection induced by a principal connection on an associated bundle, the
+linear Coulomb slice, is in
+`TauCeti/Geometry/Manifold/VectorBundle/Associated/CovariantDerivative/Sobolev.lean`.
 
 ## Main definitions
 
@@ -68,13 +57,11 @@ infinitesimal gauge transformations fixing `Θ`, and `Θ + ker d_Θ*` is the aff
   `CovariantDerivative.IsMetricCompatible.index_sobolevFormalAdjointCLM_comp`:
   `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm of index zero.
 * `CovariantDerivative.ker_sobolevCovariantDerivativeCLM`: parallel Sobolev sections are smooth.
-* `TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCovariantDerivativeCLM`: the splitting for
-  the connection induced by a principal connection on an associated bundle.
 
 ## References
 
 * J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
-  local model*, Math. Z. 220 (1995), 595–609, §2 (the slice `A + ker d_A*` and the splitting
+  local model*, Math. Z. 220 (1995), 595–609, §2 (the splitting
   `Ω¹(Σ, ad P) = im d_A ⊕ ker d_A*`).
 * S. K. Donaldson and P. B. Kronheimer, *The Geometry of Four-Manifolds*, Oxford University Press,
   1990, §4.2 (Coulomb slices for the action of the gauge group on Sobolev spaces of connections).
@@ -107,7 +94,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
     (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
   (B : SquareChartPartition κ 𝓘(ℝ, E) ((E →L[ℝ] F) →L[ℝ] ℝ)
     (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
-  {s t : ℝ}
+  {r s t : ℝ}
 
 /-- **A connection on Sobolev spaces.** A smooth connection `∇` on `V` as a bounded operator
 `H^s(V) → H^t(T*M ⊗ V)`, for real orders with `t + 1 ≤ s`. It agrees with `∇` on smooth sections
@@ -130,6 +117,30 @@ theorem sobolevCovariantDerivativeCLM_ofContMDiffSection (h : t + 1 ≤ s)
     cov.sobolevCovariantDerivativeCLM A B h (A.ofContMDiffSection s σ) =
       B.ofContMDiffSection t (cov.smoothCovariantDerivative σ) :=
   A.sobolevDifferentialOperatorCLM_ofContMDiffSection B _ _ σ
+
+/-- The connection on Sobolev spaces is the restriction of its action on distributional sections. -/
+@[simp]
+theorem toDistribution_sobolevCovariantDerivativeCLM (h : t + 1 ≤ s) (u : A.sobolevSpace s) :
+    B.toDistribution t (cov.sobolevCovariantDerivativeCLM A B h u) =
+      BundleDistribution.differentialOperatorCLM
+        cov.smoothCovariantDerivative_mem_differentialOperators_one (A.toDistribution s u) :=
+  A.toDistribution_sobolevDifferentialOperatorCLM B _ _ u
+
+/-- Applying the connection after lowering the order of the source. -/
+@[simp]
+theorem sobolevCovariantDerivativeCLM_inclusion (h : t + 1 ≤ r) (hrs : r ≤ s)
+    (u : A.sobolevSpace s) :
+    cov.sobolevCovariantDerivativeCLM A B h (A.inclusion hrs u) =
+      cov.sobolevCovariantDerivativeCLM A B (h.trans hrs) u :=
+  A.sobolevDifferentialOperatorCLM_inclusion B _ _ hrs u
+
+/-- Lowering the order of the target after applying the connection. -/
+@[simp]
+theorem inclusion_sobolevCovariantDerivativeCLM (h : t + 1 ≤ s) (hrt : r ≤ t)
+    (u : A.sobolevSpace s) :
+    B.inclusion hrt (cov.sobolevCovariantDerivativeCLM A B h u) =
+      cov.sobolevCovariantDerivativeCLM A B ((add_le_add_left hrt 1).trans h) u :=
+  A.inclusion_sobolevDifferentialOperatorCLM B _ _ hrt u
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
@@ -159,6 +170,29 @@ theorem sobolevFormalAdjointCLM_ofContMDiffSection (h : t + 1 ≤ s)
     cov.sobolevFormalAdjointCLM A B covT h (B.ofContMDiffSection s α) =
       A.ofContMDiffSection t (cov.smoothFormalAdjoint covT α) :=
   B.sobolevDifferentialOperatorCLM_ofContMDiffSection A _ _ α
+
+/-- The formal adjoint on Sobolev spaces is the restriction of its action on distributional
+sections. -/
+@[simp]
+theorem toDistribution_sobolevFormalAdjointCLM (h : t + 1 ≤ s) (α : B.sobolevSpace s) :
+    A.toDistribution t (cov.sobolevFormalAdjointCLM A B covT h α) =
+      BundleDistribution.differentialOperatorCLM
+        (cov.smoothFormalAdjoint_mem_differentialOperators_one covT) (B.toDistribution s α) :=
+  B.toDistribution_sobolevDifferentialOperatorCLM A _ _ α
+
+/-- Applying the formal adjoint after lowering the order of the source. -/
+@[simp]
+theorem sobolevFormalAdjointCLM_inclusion (h : t + 1 ≤ r) (hrs : r ≤ s) (α : B.sobolevSpace s) :
+    cov.sobolevFormalAdjointCLM A B covT h (B.inclusion hrs α) =
+      cov.sobolevFormalAdjointCLM A B covT (h.trans hrs) α :=
+  B.sobolevDifferentialOperatorCLM_inclusion A _ _ hrs α
+
+/-- Lowering the order of the target after applying the formal adjoint. -/
+@[simp]
+theorem inclusion_sobolevFormalAdjointCLM (h : t + 1 ≤ s) (hrt : r ≤ t) (α : B.sobolevSpace s) :
+    A.inclusion hrt (cov.sobolevFormalAdjointCLM A B covT h α) =
+      cov.sobolevFormalAdjointCLM A B covT ((add_le_add_left hrt 1).trans h) α :=
+  B.inclusion_sobolevDifferentialOperatorCLM A _ _ hrt α
 
 end Operators
 
@@ -265,8 +299,22 @@ theorem isTopCompl_range_ker_sobolevCovariantDerivativeCLM (hcov : cov.IsMetricC
   let : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨hL, hLe, hLL⟩ := hcov.isSectionElliptic_and_isFormalAdjoint_comp
-  exact hLe.isTopCompl_range_ker_of_disjoint A B _ _ hasSmoothPositiveDensity_riemannianVolume hLL
-    hcov.disjoint_range_ker.1 hcov.disjoint_range_ker.2 _ _ (by push_cast; ring)
+  exact hLe.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint A B _ _
+    hasSmoothPositiveDensity_riemannianVolume hLL hcov.disjoint_range_ker.1
+    hcov.disjoint_range_ker.2 _ _ (by push_cast; ring)
+
+omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] in
+/-- The composite `∇* ∘ ∇ : H^(s + 1)(V) → H^(s - 1)(V)` is the operator on Sobolev spaces of the
+differential operator `∇* ∘ ∇` of order at most two. -/
+private theorem sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM
+    (hL : cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) ∘ₗ cov.smoothCovariantDerivative ∈
+      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ 2)
+    (h : s - 1 + (2 : ℕ) = s + 1) :
+    (cov.sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le).comp
+      (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1))) =
+      A.sobolevDifferentialOperatorCLM A hL h.le := by
+  rw [sobolevFormalAdjointCLM_def, sobolevCovariantDerivativeCLM_def,
+    A.sobolevDifferentialOperatorCLM_comp B A _ _ hL _ _ h.le]
 
 /-- **The connection Laplacian is Fredholm on Sobolev spaces.** For a metric connection `∇` over a
 compact Riemannian manifold, `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm for every real `s`. -/
@@ -277,8 +325,7 @@ theorem isFredholm_sobolevFormalAdjointCLM_comp (hcov : cov.IsMetricCompatible) 
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨hL, hLe, hLL⟩ := hcov.isSectionElliptic_and_isFormalAdjoint_comp
   have h : s - 1 + (2 : ℕ) = s + 1 := by push_cast; ring
-  rw [sobolevFormalAdjointCLM_def, sobolevCovariantDerivativeCLM_def,
-    A.sobolevDifferentialOperatorCLM_comp B A _ _ hL _ _ h.le]
+  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM A B s hL h]
   exact hLe.isFredholm_sobolevDifferentialOperatorCLM A A
     hasSmoothPositiveDensity_riemannianVolume hLL h
 
@@ -290,8 +337,7 @@ theorem index_sobolevFormalAdjointCLM_comp (hcov : cov.IsMetricCompatible) :
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨hL, hLe, hLL⟩ := hcov.isSectionElliptic_and_isFormalAdjoint_comp
   have h : s - 1 + (2 : ℕ) = s + 1 := by push_cast; ring
-  rw [sobolevFormalAdjointCLM_def, sobolevCovariantDerivativeCLM_def,
-    A.sobolevDifferentialOperatorCLM_comp B A _ _ hL _ _ h.le,
+  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM A B s hL h,
     hLe.index_sobolevDifferentialOperatorCLM A A hasSmoothPositiveDensity_riemannianVolume hLL h,
     sub_self]
 
@@ -341,58 +387,3 @@ theorem ker_sobolevCovariantDerivativeCLM (h : t + 1 ≤ s) :
 end Kernel
 
 end CovariantDerivative
-
-/-! ### Connections induced by principal connections -/
-
-namespace TauCeti.AssociatedBundle
-
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-  {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
-  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
-  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
-  [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
-  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F] [IsIsometricSMul G F]
-  [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
-  [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) 𝓘(ℝ, CoordinateSpace n)]
-  {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
-
-local instance instIsContMDiffRiemannianBundleOneTangentSpaceSobolevAssociated :
-    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
-
-/-- **The linear Coulomb slice at a smooth principal connection.** Let `Θ` be a connection form on a
-principal `G`-bundle `P` over a compact Riemannian manifold `M`, and `F` a representation of `G` by
-isometries. For the covariant derivative `d_Θ` induced on `P ×_G F` and every real order `s`,
-`H^s(T*M ⊗ P ×_G F) = d_Θ H^(s + 1)(P ×_G F) ⊕ ker d_Θ*` as a topological direct sum. For the
-adjoint representation, `TauCeti.Lie.AdjointModule`, with an `Ad`-invariant inner product, this
-splits the `ad P`-valued one-forms of class `H^s` into the infinitesimal gauge transformations of
-`Θ` and the direction `ker d_Θ*` of the Coulomb slice `Θ + ker d_Θ*`. The smooth vector bundle
-structure is supplied by `TauCeti.AssociatedBundle.contMDiffVectorBundle`. -/
-theorem isTopCompl_range_ker_sobolevCovariantDerivativeCLM
-    (hΘ : PrincipalBundle.IsConnectionForm Θ)
-    (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
-      (fun x ↦ AssociatedBundle G P F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) ((CoordinateSpace n →L[ℝ] F) →L[ℝ] ℝ)
-      (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AssociatedBundle G P F x) →L[ℝ]
-        DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) (s : ℝ) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
-    ((covariantDerivative (F := F) Θ).sobolevCovariantDerivativeCLM A B
-        (le_refl (s + 1))).range.IsTopCompl
-      ((covariantDerivative (F := F) Θ).sobolevFormalAdjointCLM A B
-        (CovariantDerivative.leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M)
-        (sub_add_cancel s 1).le).ker := by
-  have : ContMDiffSMul IG 𝓘(ℝ, F) 1 G F := ContMDiffSMul.of_le (M := F) (m := ∞) (by simp)
-  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
-  exact (isMetricCompatible_covariantDerivative
-    hΘ).isTopCompl_range_ker_sobolevCovariantDerivativeCLM A B s
-
-end TauCeti.AssociatedBundle

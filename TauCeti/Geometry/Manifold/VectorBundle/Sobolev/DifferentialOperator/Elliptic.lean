@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Density.Elliptic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
+import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
 
 /-!
 # Elliptic differential operators on the Sobolev spaces of distributional sections
@@ -52,13 +53,15 @@ and its formal adjoint `∇*`. Then `H^s(W)` is the topological direct sum
 `H^s(W) = D H^r(V) ⊕ ker (D' : H^s(W) → H^t(V))`,
 
 where `r = t + k` for the order `k` of `D' ∘ D`
-(`TauCeti.IsSectionElliptic.isTopCompl_range_ker_of_isFormalAdjoint`), and the same holds on smooth
-sections. Both summands are infinite-dimensional in general. The point is that `D' w` lies in the
+(`IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_isFormalAdjoint`), and
+the same holds on smooth sections (`TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`). Both
+summands are infinite-dimensional in general. The point is that `D' w` lies in the
 closed range of `D' ∘ D` for every `w`: this holds for smooth `w` by the Fredholm alternative for
-`D' ∘ D`, and extends by density. The metric on `W` only enters through the disjointness of the
+`D' ∘ D` and linear algebra (`LinearMap.range_le_range_comp_of_codisjoint`), and extends by
+density. The metric on `W` only enters through the disjointness of the
 range of `D` from the kernel of `D'` and of the range of `D'` from the kernel of `D`, so the
 splitting is stated first under these hypotheses
-(`TauCeti.IsSectionElliptic.isTopCompl_range_ker_of_disjoint`).
+(`TauCeti.IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint`).
 
 The realizations of a real elliptic operator on another scale of real Sobolev spaces, the fixed
 points of conjugation in complex ones, are studied in
@@ -68,15 +71,16 @@ points of conjugation in complex ones, are studied in
 
 * `TauCeti.IsSectionElliptic.memSobolev_of_differentialOperatorCLM`,
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
-* `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_add_norm`: the elliptic estimate.
+* `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
+  elliptic estimate.
 * `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM`: the Fredholm alternative
   on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM`,
   `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM`: elliptic operators are Fredholm
   on Sobolev spaces, with index `dim ker D - dim ker D'`.
-* `TauCeti.IsSectionElliptic.isTopCompl_range_ker_of_disjoint`,
-  `TauCeti.IsSectionElliptic.isTopCompl_range_ker_of_isFormalAdjoint`: the splitting
-  `H^s(W) = D H^r(V) ⊕ ker D'` when `D' ∘ D` is elliptic.
+* `TauCeti.IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint`,
+  `IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_isFormalAdjoint`: the
+  splitting `H^s(W) = D H^r(V) ⊕ ker D'` when `D' ∘ D` is elliptic.
 
 ## References
 
@@ -92,14 +96,6 @@ open Bundle MeasureTheory Set
 open scoped Manifold ContDiff CompactConvergenceCLM
 
 namespace TauCeti
-
-/-- If the range of `f` meets the kernel of `g` trivially, then `g ∘ f` has the kernel of `f`. -/
-private theorem ker_comp_eq_ker_of_disjoint {X Y Z : Type*} [AddCommGroup X] [Module ℝ X]
-    [AddCommGroup Y] [Module ℝ Y] [AddCommGroup Z] [Module ℝ Z] {f : X →ₗ[ℝ] Y} {g : Y →ₗ[ℝ] Z}
-    (h : Disjoint (LinearMap.range f) (LinearMap.ker g)) :
-    LinearMap.ker (g ∘ₗ f) = LinearMap.ker f :=
-  le_antisymm (fun v hv ↦ Submodule.disjoint_def.1 h (f v) ⟨v, rfl⟩ hv)
-    (LinearMap.ker_le_ker_comp f g)
 
 namespace IsSectionElliptic
 
@@ -201,8 +197,8 @@ theorem ker_sobolevDifferentialOperatorCLM_of_comp
 
 /-- **The elliptic estimate.** For an elliptic operator `D` of order at most `m` and
 `r ≤ s = t + m`, `‖u‖_{H^s} ≤ C (‖D u‖_{H^t} + ‖u‖_{H^r})`. -/
-theorem exists_norm_le_mul_norm_add_norm (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s)
-    (hrs : r ≤ s) :
+theorem exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) (hrs : r ≤ s) :
     ∃ C : ℝ, ∀ u : A.sobolevSpace s,
       ‖u‖ ≤ C * (‖A.sobolevDifferentialOperatorCLM B hD h.le u‖ + ‖A.inclusion hrs u‖) := by
   set L := A.sobolevDifferentialOperatorCLM B hD h.le
@@ -240,7 +236,8 @@ theorem exists_norm_le_mul_norm_add_norm (hDe : IsSectionElliptic ⟨D, hD⟩) (
 theorem isClosed_range_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic ⟨D, hD⟩)
     (h : t + m = s) :
     IsClosed ((A.sobolevDifferentialOperatorCLM B hD h.le).range : Set (B.sobolevSpace t)) := by
-  obtain ⟨C, hC⟩ := hDe.exists_norm_le_mul_norm_add_norm A B h (sub_one_lt s).le
+  obtain ⟨C, hC⟩ :=
+    hDe.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add A B h (sub_one_lt s).le
   obtain ⟨C', K, hK, hbound⟩ := ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
     (A.isCompactOperator_inclusion (sub_one_lt s)) hC
   exact ContinuousLinearMap.isClosed_range_of_compact_estimate _ hK hbound
@@ -302,9 +299,8 @@ theorem isCompl_range_sobolevDifferentialOperatorCLM
     have := finiteDimensional_ker_of_isFormalAdjoint hμ hD hDe hDD'
     have hR : IsClosed (R : Set (B.sobolevSpace t)) :=
       hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h
-    have hclosed : IsClosed (↑(R ⊔ K) : Set (B.sobolevSpace t)) := by
-      rw [← Submodule.comap_map_mkQ]
-      exact (Submodule.isClosed_of_finiteDimensional (K.map R.mkQ)).preimage R.mkQL.continuous
+    have hclosed : IsClosed (↑(R ⊔ K) : Set (B.sobolevSpace t)) :=
+      R.isClosed_sup_finiteDimensional K hR
     rw [codisjoint_iff, ← hclosed.submodule_topologicalClosure_eq,
       ← Submodule.dense_iff_topologicalClosure_eq_top]
     refine (B.denseRange_ofContMDiffSection t).mono ?_
@@ -363,25 +359,6 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-omit [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)] in
-/-- The range of `D'` on smooth sections is contained in that of `D' ∘ D`. -/
-private theorem range_le_range_comp
-    {hL : D' ∘ₗ D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k}
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hLe : IsSectionElliptic ⟨D' ∘ₗ D, hL⟩)
-    (hLL : (D' ∘ₗ D).IsFormalAdjoint (D' ∘ₗ D) μ)
-    (hDk : Disjoint (LinearMap.range D) (LinearMap.ker D'))
-    (hD'k : Disjoint (LinearMap.range D') (LinearMap.ker D)) :
-    LinearMap.range D' ≤ LinearMap.range (D' ∘ₗ D) := by
-  rintro _ ⟨w, rfl⟩
-  -- `D' w = D' D v + z` with `D z = 0`, and `z = D' (w - D v)` lies in the range of `D'`.
-  obtain ⟨_, ⟨v, rfl⟩, z, hz, hvz⟩ := Submodule.mem_sup.1
-    ((isCompl_range_ker_of_isFormalAdjoint hμ hL hLe hLL).sup_eq_top ▸
-      Submodule.mem_top (x := D' w))
-  have hz0 : z = 0 := Submodule.disjoint_def.1 hD'k z
-    ⟨w - D v, by rw [map_sub, ← hvz, LinearMap.comp_apply, add_sub_cancel_left]⟩
-    (ker_comp_eq_ker_of_disjoint hDk ▸ hz)
-  exact ⟨v, by rw [← hvz, hz0, add_zero]⟩
-
 variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
     (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
   (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (G →L[ℝ] ℝ)
@@ -394,8 +371,8 @@ self-adjoint. If the range of `D` meets the kernel of `D'` trivially and the ran
 kernel of `D` trivially, on smooth sections, then `H^s(W)` is the topological direct sum of the
 range of `D` on `H^r(V)` and the kernel of `D' : H^s(W) → H^t(V)`, for `r = t + k`. The disjointness
 hypotheses hold when `D'` is a formal adjoint of `D`
-(`TauCeti.IsSectionElliptic.isTopCompl_range_ker_of_isFormalAdjoint`). -/
-theorem isTopCompl_range_ker_of_disjoint
+(`IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_isFormalAdjoint`). -/
+theorem isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint
     (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m)
     (hD' : D' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ m')
     {hL : D' ∘ₗ D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k}
@@ -418,7 +395,8 @@ theorem isTopCompl_range_ker_of_disjoint
     rintro _ ⟨u, rfl⟩ hu
     have hu' : u ∈ (A.sobolevDifferentialOperatorCLM A hL h.le).ker :=
       (hcomp_apply u).symm.trans hu
-    rw [hLe.ker_sobolevDifferentialOperatorCLM A A h.le, ker_comp_eq_ker_of_disjoint hDk] at hu'
+    rw [hLe.ker_sobolevDifferentialOperatorCLM A A h.le, LinearMap.ker_comp_eq_ker_of_disjoint hDk]
+      at hu'
     obtain ⟨v, hv, rfl⟩ := hu'
     simp [S, LinearMap.mem_ker.1 hv]
   · -- The closed condition `D' w ∈ D' D H^r` holds for smooth `w`, hence for all `w`.
@@ -428,15 +406,16 @@ theorem isTopCompl_range_ker_of_disjoint
         (p := fun w ↦ S' w ∈ (A.sobolevDifferentialOperatorCLM A hL h.le).range) w
         ((hLe.isClosed_range_sobolevDifferentialOperatorCLM A A h).preimage S'.continuous)
         fun f ↦ ?_
-      obtain ⟨v, hv⟩ := range_le_range_comp hμ hLe hLL hDk hD'k ⟨f, rfl⟩
+      obtain ⟨v, hv⟩ := LinearMap.range_le_range_comp_of_codisjoint
+        (isCompl_range_ker_of_isFormalAdjoint hμ hL hLe hLL).codisjoint hDk hD'k ⟨f, rfl⟩
       exact ⟨A.ofContMDiffSection r v, by simp [S', ← hv]⟩
-    refine codisjoint_iff.2 (eq_top_iff.2 fun w _ ↦ ?_)
+    refine LinearMap.codisjoint_range_ker_of_range_le_range_comp ?_
+    rintro _ ⟨w, rfl⟩
     obtain ⟨u, hu⟩ := hrange w
-    refine Submodule.mem_sup.2 ⟨S u, ⟨u, rfl⟩, w - S u, ?_, add_sub_cancel _ _⟩
-    rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
-    exact hu.symm.trans (hcomp_apply u).symm
+    exact ⟨u, (hcomp_apply u).trans hu⟩
   · -- The elliptic estimate for `D' D` gives one for `D`.
-    obtain ⟨C, hC⟩ := hLe.exists_norm_le_mul_norm_add_norm A A h (sub_one_lt r).le
+    obtain ⟨C, hC⟩ :=
+      hLe.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add A A h (sub_one_lt r).le
     obtain ⟨C', K, hK, hbound⟩ :=
       ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
         (A.isCompactOperator_inclusion (sub_one_lt r)) hC
@@ -444,22 +423,6 @@ theorem isTopCompl_range_ker_of_disjoint
       (hbound u).trans (add_le_add_left ?_ _)
     rw [← hcomp_apply, mul_assoc]
     exact mul_le_mul (le_abs_self C') (S'.le_opNorm _) (norm_nonneg _) (abs_nonneg C')
-
-omit [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)] in
-/-- **The splitting `Γ(W) = D Γ(V) ⊕ ker D'` on smooth sections**, under the hypotheses of
-`TauCeti.IsSectionElliptic.isTopCompl_range_ker_of_disjoint` on `D` and `D'`. -/
-theorem isCompl_range_ker_of_disjoint
-    {hL : D' ∘ₗ D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k}
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hLe : IsSectionElliptic ⟨D' ∘ₗ D, hL⟩)
-    (hLL : (D' ∘ₗ D).IsFormalAdjoint (D' ∘ₗ D) μ)
-    (hDk : Disjoint (LinearMap.range D) (LinearMap.ker D'))
-    (hD'k : Disjoint (LinearMap.range D') (LinearMap.ker D)) :
-    IsCompl (LinearMap.range D) (LinearMap.ker D') := by
-  refine ⟨hDk, codisjoint_iff.2 (eq_top_iff.2 fun w _ ↦ ?_)⟩
-  obtain ⟨v, hv⟩ := range_le_range_comp hμ hLe hLL hDk hD'k ⟨w, rfl⟩
-  exact Submodule.mem_sup.2 ⟨D v, ⟨v, rfl⟩, w - D v,
-    by rw [LinearMap.mem_ker, map_sub, ← hv, LinearMap.comp_apply, sub_self],
-    add_sub_cancel _ _⟩
 
 end Splitting
 
@@ -495,7 +458,7 @@ differential operator between bundles with Riemannian metrics over a compact man
 formal adjoint of `D`, such that `D' ∘ D` is elliptic of order at most `k`. Then `H^s(W)` is the
 topological direct sum of the range of `D` on `H^r(V)` and the kernel of `D' : H^s(W) → H^t(V)`, for
 `r = t + k`. The operator `D` itself need not be elliptic. -/
-theorem isTopCompl_range_ker_of_isFormalAdjoint
+theorem isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_isFormalAdjoint
     (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m)
     (hD' : D' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ m')
     {hL : D' ∘ₗ D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k}
@@ -507,8 +470,8 @@ theorem isTopCompl_range_ker_of_isFormalAdjoint
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := F)
     (V := V)
   have hDs := tsupport_differentialOperators_section_apply_subset hD
-  exact hLe.isTopCompl_range_ker_of_disjoint A B hD hD' hμ (hDD'.symm.comp hDD' hDs hDs)
-    hDD'.disjoint_range_ker hDD'.symm.disjoint_range_ker hr ht h
+  exact hLe.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint A B hD hD' hμ
+    (hDD'.symm.comp hDD' hDs hDs) hDD'.disjoint_range_ker hDD'.symm.disjoint_range_ker hr ht h
 
 end FormalAdjoint
 

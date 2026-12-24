@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Density.Basic
-public import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 import TauCeti.Analysis.Normed.Operator.Banach
 
@@ -15,12 +14,9 @@ import TauCeti.Analysis.Normed.Operator.Banach
 
 Let `M` be a compact manifold without boundary, modelled on a finite-dimensional real inner product
 space, and `V`, `W` smooth real vector bundles of finite rank over `M`. A differential operator
-`D : Γ(V) → Γ(W)` of order at most `m`, in Grothendieck's sense, acts on distributional sections:
-a distributional section of `V` is a functional `T` on the compactly supported sections of the
-dual-density bundle `Hom(V, |Λ|)`, and `D T` is the functional `φ ↦ T (Dᵗ φ)`, for the density
-transpose `Dᵗ` of `D` (`LinearMap.densityTranspose`). This file defines this action
-(`TauCeti.BundleDistribution.differentialOperatorCLM`) and shows that it extends the action on
-smooth sections (`TauCeti.BundleDistribution.differentialOperatorCLM_ofSection`).
+`D : Γ(V) → Γ(W)` of order at most `m`, in Grothendieck's sense, acts on distributional sections
+by `φ ↦ T (Dᵗ φ)`, for the density transpose `Dᵗ` of `D`
+(`TauCeti.BundleDistribution.differentialOperatorCLM`).
 
 The Sobolev space `H^s(V)` of a square chart partition consists of the distributional sections whose
 localizations in charts are `H^s` (`TauCeti.SquareChartPartition.sobolevSpace`), for every real
@@ -38,16 +34,13 @@ propositionally equal orders.
 
 ## Main definitions
 
-* `TauCeti.BundleDistribution.differentialOperatorCLM`: the action of a differential operator on
-  distributional sections.
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM`: the bounded operator
   `H^s(V) → H^t(W)`, for `t + m ≤ s`.
 
 ## Main results
 
-* `TauCeti.BundleDistribution.differentialOperatorCLM_ofSection`,
-  `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection`: both actions
-  extend that on smooth sections.
+* `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection`: the operator
+  extends the action on smooth sections.
 * `TauCeti.SquareChartPartition.MemSobolev.differentialOperatorCLM`: `D` maps `H^s` to `H^t` for
   `t + m ≤ s`.
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_comp`: the operator of a composite is
@@ -86,51 +79,6 @@ variable {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
   [FiberBundle L U] [VectorBundle ℝ L U] [ContMDiffVectorBundle ∞ L U 𝓘(ℝ, E)]
   {D : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {m k : ℕ}
 
-/-! ### The action on distributional sections -/
-
-namespace BundleDistribution
-
-/-- **The action of a differential operator on distributional sections.** A differential operator
-`D : Γ(V) → Γ(W)` sends a distributional section `T` of `V` to the distributional section
-`φ ↦ T (Dᵗ φ)` of `W`, where `Dᵗ` is the density transpose of `D`
-(`LinearMap.densityTranspose`). -/
-def differentialOperatorCLM
-    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) :
-    BundleDistribution 𝓘(ℝ, E) M F V →L[ℝ] BundleDistribution 𝓘(ℝ, E) M G W :=
-  BundleTest.localOperatorDualCLM D.densityTranspose fun _ _ ↦
-    differentialOperators_section_apply_eq_zero_of_eventuallyEq
-      (LinearMap.densityTranspose_mem_differentialOperators hD)
-
-/-- Unfolding `TauCeti.BundleDistribution.differentialOperatorCLM`: the action of `D` on
-distributional sections is the transpose of the action of `Dᵗ` on tests. -/
-theorem differentialOperatorCLM_def
-    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) :
-    differentialOperatorCLM hD = BundleTest.localOperatorDualCLM D.densityTranspose fun _ _ ↦
-      differentialOperators_section_apply_eq_zero_of_eventuallyEq
-        (LinearMap.densityTranspose_mem_differentialOperators hD) :=
-  (rfl)
-
-variable [MeasurableSpace E] [BorelSpace E]
-
-/-- On the distributional section of a smooth section, a differential operator acts by
-differentiating the section. -/
-theorem differentialOperatorCLM_ofSection
-    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
-    differentialOperatorCLM hD (ofSection 𝓘(ℝ, E) F u) = ofSection 𝓘(ℝ, E) G (D u) := by
-  ext φ
-  rw [differentialOperatorCLM, BundleTest.localOperatorDualCLM_apply,
-    ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E)),
-    ofSection_apply ((D u).contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))]
-  simp only [BundleTest.localOperatorCLM_apply]
-  exact ((LinearMap.isDensityTranspose_densityTranspose_of_mem_differentialOperators
-    hD).integralDensity_eq u _ (.inr (ContMDiffSection.mem_compactlySupported.1
-      ((BundleTest.ofCompactlySupported _ _ _).symm φ).property))).symm
-
-end BundleDistribution
-
 /-! ### The action on the Sobolev spaces -/
 
 namespace SquareChartPartition
@@ -150,6 +98,7 @@ theorem MemSobolev.differentialOperatorCLM
     B.MemSobolev t (BundleDistribution.differentialOperatorCLM hD T) := by
   refine MemSobolev.mono (le_sub_iff_add_le.2 h) ?_
   rw [memSobolev_iff_forall_isLocallySobolevAt] at hT ⊢
+  rw [BundleDistribution.differentialOperatorCLM_def]
   exact fun x ↦ (hT x).localOperatorDualCLM
     (LinearMap.densityTranspose_mem_differentialOperators hD)
 
@@ -186,8 +135,7 @@ def sobolevDifferentialOperatorCLM
     (f := fun u ↦ ⇑(BundleDistribution.differentialOperatorCLM hD (A.toDistribution s u)))
     (g := fun v ↦ ⇑(B.toDistribution t v))
     (continuous_pi fun φ ↦ by
-      simp only [BundleDistribution.differentialOperatorCLM,
-        BundleTest.localOperatorDualCLM_apply]
+      simp only [BundleDistribution.differentialOperatorCLM_apply]
       exact A.continuous_toDistribution_apply s _)
     (continuous_pi (B.continuous_toDistribution_apply t))
     (DFunLike.coe_injective.comp (B.toDistribution_injective t))
@@ -209,8 +157,7 @@ theorem sobolevDifferentialOperatorCLM_ofContMDiffSection
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) (u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
     A.sobolevDifferentialOperatorCLM B hD h (A.ofContMDiffSection s u) =
       B.ofContMDiffSection t (D u) :=
-  B.toDistribution_injective t <| by
-    simp [BundleDistribution.differentialOperatorCLM_ofSection]
+  B.toDistribution_injective t (by simp)
 
 /-- Applying a differential operator after lowering the order of the source. -/
 @[simp]
