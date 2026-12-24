@@ -32,6 +32,8 @@ maxima as an upper bound for this rank.
 
 ## Main results
 
+* `LE.le.covBy_iff_grade_eq_add_one`: for `a ≤ b`, `b` covers `a` exactly when its grade is one
+  more.
 * `TauCeti.grade_eq_add_of_forall_covBy` gives the grade after a sequence of covers by adding
   its length to the initial grade.
 * `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
@@ -55,6 +57,14 @@ public section
 theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
     {a b : α} (h : a ⋖ b) : grade ℕ b = grade ℕ a + 1 :=
   (Nat.covBy_iff_add_one_eq.mp (h.grade ℕ)).symm
+
+/-- In an `ℕ`-graded partial order, `b` covers `a ≤ b` exactly when its grade is one more. -/
+theorem LE.le.covBy_iff_grade_eq_add_one {α : Type*} [PartialOrder α] [GradeOrder ℕ α]
+    {a b : α} (h : a ≤ b) : a ⋖ b ↔ grade ℕ b = grade ℕ a + 1 := by
+  refine ⟨CovBy.grade_eq_add_one, fun hab ↦ covBy_iff_lt_covBy_grade.2
+    ⟨h.lt_of_ne ?_, Nat.covBy_iff_add_one_eq.2 hab.symm⟩⟩
+  rintro rfl
+  omega
 
 /-- The grade at the end of a saturated chain is the initial grade plus its length. -/
 theorem TauCeti.grade_eq_add_of_forall_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
