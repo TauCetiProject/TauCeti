@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Liouville.Collar.Step
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import TauCeti.Analysis.Complex.HorizontalStrip
-import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
 
 /-!
@@ -106,7 +106,12 @@ private theorem exists_contMDiff_eventuallyEq_of_mem_Ioo {n : ℕ∞} {a b d : �
     ∃ r : M → ℝ, ContMDiff I 𝓘(ℝ) n r ∧ (∀ x ∈ V, r x = 1) ∧
       (∀ x, a < r x → r x < b → x ∈ U ∧ a < ρ x ∧ ρ x < b ∧ r =ᶠ[𝓝 x] ρ) ∧
       ∀ x ∉ V, (x ∈ U → a < ρ x) → a < r x := by
-  obtain ⟨χ, hχ, hχ1, hχd, hχid, hχa, hχb⟩ := exists_contDiff_eq_self_of_mem_Icc ha hab.le hbd
+  obtain ⟨χ, hχ, hχmono, hχ1, hχd, hχid⟩ :=
+    exists_contDiff_monotone_eq_self_of_mem_Icc ha hab.le hbd
+  have hχa (s : ℝ) (hs : s ≤ a) : χ s ≤ a :=
+    (hχmono hs).trans_eq (hχid a (left_mem_Icc.2 hab.le))
+  have hχb (s : ℝ) (hs : b ≤ s) : b ≤ χ s :=
+    (hχid b (right_mem_Icc.2 hab.le)).ge.trans (hχmono hs)
   have hd : 1 < d := ha.trans (hab.trans hbd)
   refine ⟨stepHamiltonian χ 1 d V U ρ, contMDiff_stepHamiltonian hU hρ (hχ.of_le (mod_cast le_top))
     (fun r hr ↦ by rw [hχ1 r hr, hχ1 1 le_rfl]) (fun r hr ↦ by rw [hχd r hr, hχd d le_rfl]) le_rfl
@@ -260,9 +265,10 @@ theorem mem_of_tendsto_cylinder_ends (h : IsLiouvilleDomain ω α V)
   -- `F_t` does not depend on `s`.
   have hFw : ContDiff ℝ 1 fun t ↦ F t (u w) :=
     contMDiff_iff_contDiff.1 (hF.comp (contMDiff_id.prodMk contMDiff_const))
-  have := (hFw.differentiable one_ne_zero w.im).hasFDerivAt.comp w Complex.imCLM.hasFDerivAt
+  have him' : HasFDerivAt Complex.im Complex.imCLM w := Complex.imCLM.hasFDerivAt
   have h0 : fderiv ℝ (fun w' : ℂ ↦ F w'.im (u w)) w 1 = 0 := by
-    rw [show (fun w' : ℂ ↦ F w'.im (u w)) = (fun t ↦ F t (u w)) ∘ Complex.im from rfl, this.fderiv]
+    rw [fderiv_fun_comp (g := fun t ↦ F t (u w)) w (hFw.differentiable one_ne_zero w.im)
+      him'.differentiableAt, him'.fderiv]
     simp
   exact h0.ge
 
