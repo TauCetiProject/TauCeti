@@ -354,6 +354,17 @@ the native endomorphism-ring map. -/
     simp
   | add f g hf hg => simp [hf, hg]
 
+/-- **Extension of the ground field is injective on coefficient homomorphisms** when the
+coefficient ring is flat over `ℤ`: it is the scalar extension of the injective map
+`AbelianVariety.Hom.baseChange_injective`. -/
+theorem baseChange_injective [Module.Flat ℤ R] :
+    Function.Injective (baseChange (R := R) (A := A) (B := B) L) := by
+  rw [baseChange, LinearMap.baseChange_eq_lTensor]
+  refine Module.Flat.lTensor_preserves_injective_linearMap _ fun x y h ↦ ?_
+  simp only [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Function.comp_apply,
+    EmbeddingLike.apply_eq_iff_eq, Hom.baseChangeMonoidHom_apply] at h
+  exact Additive.toMul.injective (Hom.baseChange_injective A B L h)
+
 end FieldBaseChange
 
 /-- Coefficient homomorphisms for a rational algebra are obtained equally by extending the
@@ -426,13 +437,17 @@ lemma baseChange_tmul (q : ℚ) (x : End A) :
     baseChange A L (q ⊗ₜ[ℤ] x) = q ⊗ₜ[ℤ] End.baseChange A L x :=
   (rfl)
 
-/-- **Extension of the ground field is injective on rational endomorphism algebras**: it is the
-scalar extension to `ℚ` of the injective map `AbelianVariety.End.baseChange`, and `ℚ` is flat
-over `ℤ`. -/
+/-- **Extension of the ground field is injective on rational endomorphism algebras**: it is
+`AbelianVariety.CoefficientHom.baseChange` for rational coefficients, which is injective since
+`ℚ` is flat over `ℤ` (`AbelianVariety.CoefficientHom.baseChange_injective`). -/
 theorem baseChange_injective : Function.Injective (baseChange A L) := by
   have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ ℤ⁰
-  exact Module.Flat.lTensor_preserves_injective_linearMap
-    (End.baseChange A L).toIntAlgHom.toLinearMap End.baseChange_injective
+  intro x y h
+  obtain ⟨x, rfl⟩ := (CoefficientHom.endEquiv ℚ A).surjective x
+  obtain ⟨y, rfl⟩ := (CoefficientHom.endEquiv ℚ A).surjective y
+  rw [baseChange, ← CoefficientHom.endEquiv_baseChange, ← CoefficientHom.endEquiv_baseChange,
+    (CoefficientHom.endEquiv ℚ _).injective.eq_iff] at h
+  rw [CoefficientHom.baseChange_injective L h]
 
 /-- Extension of the ground field cancels from an equation in the rational endomorphism
 algebra. -/

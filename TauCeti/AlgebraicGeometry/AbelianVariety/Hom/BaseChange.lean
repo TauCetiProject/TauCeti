@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -154,19 +155,16 @@ lemma isPullback_toSchemeHom_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
   · simp only [baseChangeπ, eqToIso.hom, Iso.refl_hom, Category.comp_id]
   · simp only [baseChangeπ, eqToIso.hom, Iso.refl_hom, Category.comp_id]
 
-/-- **Extension of the ground field is injective on homomorphisms.** The projection
-`A_L → A` is a base change of the flat surjective morphism `Spec L → Spec K`, hence an
-epimorphism of schemes, and it intertwines a homomorphism with its base change. -/
+/-- **Extension of the ground field is injective on homomorphisms.** Base change is pullback
+along the flat, surjective and quasi-compact morphism `Spec L → Spec K`, which is faithful
+(fpqc descent). -/
 theorem Hom.baseChange_injective (A B : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
     Function.Injective fun f : A ⟶ B ↦ Hom.baseChange f L := by
   intro f g h
-  have hπ := (A.isPullback_baseChangeπ L).flip
-  have : Flat (A.baseChangeπ L) := MorphismProperty.of_isPullback hπ inferInstance
-  have : Surjective (A.baseChangeπ L) := MorphismProperty.of_isPullback hπ inferInstance
-  have := Flat.epi_of_flat_of_surjective (A.baseChangeπ L)
-  refine Hom.ext ((cancel_epi (A.baseChangeπ L)).1 ?_)
-  rw [← (isPullback_toSchemeHom_baseChange f L).w, ← (isPullback_toSchemeHom_baseChange g L).w]
-  exact congrArg (fun k : A.baseChange L ⟶ B.baseChange L ↦ Hom.toSchemeHom k ≫ B.baseChangeπ L) h
+  have h' := congrArg Hom.toOverHom h
+  simp only [Hom.toOverHom_baseChange, cancel_epi, cancel_mono] at h'
+  exact Hom.toOverHom_injective
+    ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map_injective h')
 
 /-- Extension of the ground field cancels from an equation of homomorphisms
 (`AbelianVariety.Hom.baseChange_injective`). -/

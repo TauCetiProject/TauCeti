@@ -89,12 +89,18 @@ theorem hasCM_iff {A : AbelianVariety K} :
   Iff.rfl
 
 /-- A unital embedding of a commutative semisimple `ℚ`-algebra of dimension `2 * dim A` in
-`End⁰(A)` shows that `A` has complex multiplication. -/
-theorem HasCM.intro {A : AbelianVariety K} {E : Type} [CommRing E] [Algebra ℚ E]
+`End⁰(A)` shows that `A` has complex multiplication. The algebra may live in any universe, for
+instance a subalgebra of `End⁰(A)` itself. -/
+theorem HasCM.intro {A : AbelianVariety K} {E : Type*} [CommRing E] [Algebra ℚ E]
     [IsSemisimpleRing E] [FiniteDimensional ℚ E] (φ : E →ₐ[ℚ] End0 A)
     (hφ : Function.Injective φ) (hrank : (Module.finrank ℚ E : WithBot ℕ∞) = 2 * A.dim) :
-    HasCM A :=
-  ⟨E, _, _, φ, hφ, inferInstance, inferInstance, hrank⟩
+    HasCM A := by
+  -- `E` embeds in `Fin n → ℚ` by a basis, so it is equivalent to an algebra in `Type`.
+  have : Small.{0} E := small_of_injective (Module.finBasis ℚ E).equivFun.injective
+  let e := Shrink.algEquiv.{0} ℚ E
+  exact ⟨Shrink.{0} E, _, _, φ.comp e.toAlgHom, hφ.comp e.injective,
+    e.toRingEquiv.symm.isSemisimpleRing, e.toLinearEquiv.symm.finiteDimensional,
+    e.toLinearEquiv.finrank_eq ▸ hrank⟩
 
 /-- `A` has geometric complex multiplication exactly when its base change to `AlgebraicClosure K`
 has complex multiplication. -/
@@ -106,7 +112,7 @@ theorem hasGeometricCM_iff {A : AbelianVariety K} :
 injectively into `End⁰(B)` by a `ℚ`-algebra map and `A` and `B` have the same dimension, then
 `B` has complex multiplication when `A` does. The abelian varieties may live over different
 fields. -/
-theorem HasCM.of_injective {K' : Type u} [Field K'] {A : AbelianVariety K}
+theorem HasCM.of_injective {K' : Type*} [Field K'] {A : AbelianVariety K}
     {B : AbelianVariety K'} (hA : HasCM A) (ψ : End0 A →ₐ[ℚ] End0 B)
     (hψ : Function.Injective ψ) (hdim : A.dim = B.dim) : HasCM B := by
   obtain ⟨E, _, _, φ, hφ, hss, hfin, hrank⟩ := hA
@@ -114,7 +120,7 @@ theorem HasCM.of_injective {K' : Type u} [Field K'] {A : AbelianVariety K}
 
 /-- Abelian varieties of the same dimension with isomorphic rational endomorphism algebras
 either both have complex multiplication or neither does. -/
-theorem hasCM_iff_of_algEquiv {K' : Type u} [Field K'] {A : AbelianVariety K}
+theorem hasCM_iff_of_algEquiv {K' : Type*} [Field K'] {A : AbelianVariety K}
     {B : AbelianVariety K'} (e : End0 A ≃ₐ[ℚ] End0 B) (hdim : A.dim = B.dim) :
     HasCM A ↔ HasCM B :=
   ⟨fun h ↦ h.of_injective e.toAlgHom (by exact e.injective) hdim,
@@ -159,16 +165,11 @@ theorem HasCM.piObj {J : Type v} [Finite J] {f : J → AbelianVariety K} (h : �
   classical
   let := Fintype.ofFinite J
   choose E _ _ φ hφ _ _ hrank using h
-  -- `HasCM` asks for a witness algebra in `Type`, while `J : Type v`, so the product of the
-  -- witnesses is reindexed along `Fin (Fintype.card J)`.
-  let e : Fin (Fintype.card J) ≃ J := (Fintype.equivFin J).symm
   let φJ : (∀ j, E j) →ₐ[ℚ] ∀ j, End0 (f j) := AlgHom.pi fun j ↦ (φ j).comp (Pi.evalAlgHom ℚ E j)
   have hφJ : Function.Injective φJ := fun x y hxy ↦ funext fun j ↦ hφ j (congr_fun hxy j)
-  refine HasCM.intro ((end0PiMap f).comp (φJ.comp (AlgEquiv.piCongrLeft ℚ E e).toAlgHom))
-    ((end0PiMap_injective f).comp (hφJ.comp (AlgEquiv.piCongrLeft ℚ E e).injective)) ?_
-  rw [Module.finrank_pi_fintype, dim_piObj, Finset.mul_sum,
-    ← e.sum_comp fun j ↦ 2 * (f j).dim, Nat.cast_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ hrank (e i)
+  refine HasCM.intro ((end0PiMap f).comp φJ) ((end0PiMap_injective f).comp hφJ) ?_
+  rw [Module.finrank_pi_fintype, dim_piObj, Finset.mul_sum, Nat.cast_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ hrank j
 
 /-- **The zero-dimensional abelian variety has complex multiplication**: its rational
 endomorphism algebra is the zero ring, which is a commutative semisimple `ℚ`-algebra of
@@ -177,14 +178,7 @@ theorem hasCM_of_dim_eq_zero {A : AbelianVariety K} (hA : A.dim = 0) : HasCM A :
   have hz := (isZero_iff_dim_eq_zero (A := A)).mpr hA
   have : Subsingleton (End A) := ⟨fun x y ↦ End.toHom_injective (hz.eq_of_src _ _)⟩
   have : Subsingleton (End0 A) := inferInstance
-  let φ : PUnit →ₐ[ℚ] End0 A :=
-    { toFun := 0
-      map_one' := Subsingleton.elim _ _
-      map_mul' := fun _ _ ↦ Subsingleton.elim _ _
-      map_zero' := rfl
-      map_add' := fun _ _ ↦ Subsingleton.elim _ _
-      commutes' := fun _ ↦ Subsingleton.elim _ _ }
-  refine ⟨PUnit, _, _, φ, fun _ _ _ ↦ Subsingleton.elim _ _, inferInstance, inferInstance, ?_⟩
+  refine HasCM.intro (default : PUnit.{1} →ₐ[ℚ] End0 A) (fun _ _ _ ↦ Subsingleton.elim _ _) ?_
   rw [Module.finrank_zero_of_subsingleton, hA]
   simp
 
