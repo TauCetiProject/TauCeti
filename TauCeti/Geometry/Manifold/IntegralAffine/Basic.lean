@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SMulGroupoid
+public import TauCeti.Geometry.Manifold.SMulGroupoid.Basic
 public import TauCeti.Geometry.Toric.Algebraic.IntegralAffine
 
 /-!
