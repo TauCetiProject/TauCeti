@@ -206,7 +206,6 @@ theorem IsSemisimplePoint.isSemisimple_endOfPoint_of_finite
     Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) := by
   -- A finitely generated module has a copy in the universe of the base.
   have : Small.{u} M := Module.Finite.small k M
-  have : Module.Finite k (Shrink.{u} M) := .equiv (Shrink.linearEquiv k M).symm
   have he := Comodule.baseChange_comp_endOfPoint (Comodule.toShrink k H M) g.ofConv
   rw [Comodule.toShrink_toLinearMap] at he
   exact (LinearEquiv.isSemisimple_iff _ (Comodule.endOfPoint (Shrink.{u} M) g.ofConv)

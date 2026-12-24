@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 public import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
-import TauCeti.Algebra.Coalgebra.Comodule.Character
 import TauCeti.Algebra.Coalgebra.Comodule.Eigenvalue
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
@@ -156,12 +155,11 @@ theorem forall_hasEigenvalue_mapDomain_iff_of_isIntegral
     -- the subcomodule `N` has a copy in the universe of the base field
     have : Module.Finite k N := hN
     have : Small.{u} N := Module.Finite.small k N
-    have : Module.Finite k (Shrink.{u} N) := .equiv (Shrink.linearEquiv k N).symm
-    have he := Comodule.bijective_toShrink k H₁ N
-    refine hP c n hn (h (Shrink.{u} N) _ ((hasEigenvalue_iff_of_intertwine
-      (e := (LinearEquiv.ofBijective _ he).baseChange k K _ _) (fun x ↦ ?_) _).1 hNc))
-    rw [Comodule.endOfPoint_eq_conj_of_bijective _ he, LinearEquiv.conj_apply_apply,
-      LinearEquiv.symm_apply_apply]
+    have he := Comodule.baseChange_comp_endOfPoint (Comodule.toShrink k H₁ N)
+      (BialgHom.mapDomain φ g).ofConv
+    rw [Comodule.toShrink_toLinearMap] at he
+    exact hP c n hn (h (Shrink.{u} N) _ ((hasEigenvalue_iff_of_intertwine
+      (e := (Shrink.linearEquiv k N).symm.baseChange k K _ _) (LinearMap.congr_fun he) _).1 hNc))
   · let : Comodule k H₂ M := Comodule.Corestrict φ.toCoalgHom
     refine h M c ?_
     rwa [Comodule.endOfPoint_corestrict, ← ofConv_toConv (g.ofConv.comp _),

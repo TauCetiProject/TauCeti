@@ -287,7 +287,6 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
     IsMixed q (Comodule.endOfPoint M g.ofConv) := by
   -- A finite-dimensional space has a copy in the universe of the base field.
   have : Small.{u} M := Module.Finite.small k M
-  have : Module.Finite k (Shrink.{u} M) := .equiv (Shrink.linearEquiv k M).symm
   exact (Comodule.isMixed_endOfPoint_iff_of_bijective (Comodule.toShrink k H M)
     (Comodule.bijective_toShrink k H M) g.ofConv).mp (hg _)
 

@@ -26,6 +26,8 @@ equivalences to move coactions between their underlying modules.
   comodule `M` in a smaller universe.
 * `TauCeti.Comodule.toShrink`: the canonical morphism from `M` to `Shrink M`, which is bijective
   (`TauCeti.Comodule.bijective_toShrink`).
+* `TauCeti.Comodule.ofShrink`: the canonical morphism from `Shrink M` to `M`, inverse to
+  `TauCeti.Comodule.toShrink`.
 * `TauCeti.ComoduleCat.transport`: the bundled comodule obtained by transport.
 * `TauCeti.ComoduleCat.transportIso`: the bundled isomorphism from the original comodule to
   its transport.
@@ -299,6 +301,43 @@ theorem toShrink_apply (m : M) : toShrink R C M m = (Shrink.linearEquiv.{y} R M)
 theorem bijective_toShrink : Function.Bijective (toShrink.{u, v, w, y} R C M) := by
   rw [funext (toShrink_apply R C M)]
   exact (Shrink.linearEquiv R M).symm.bijective
+
+/-- The canonical morphism to a comodule from its copy in a smaller universe. It is inverse to
+`TauCeti.Comodule.toShrink`. -/
+noncomputable def ofShrink : Hom R C (Shrink.{y} M) M :=
+  transportInvHom (R := R) (C := C) (Shrink.linearEquiv R M).symm
+
+/-- The canonical morphism from `Shrink M` has the canonical linear equivalence underneath. -/
+@[simp]
+theorem ofShrink_toLinearMap :
+    (ofShrink R C M).toLinearMap = (Shrink.linearEquiv.{y} R M).toLinearMap :=
+  transportInvHom_toLinearMap _
+
+/-- Pointwise form of `ofShrink_toLinearMap`. -/
+@[simp]
+theorem ofShrink_apply (x : Shrink.{y} M) : ofShrink R C M x = Shrink.linearEquiv.{y} R M x :=
+  transportInvHom_apply _ x
+
+/-- The canonical morphism from `Shrink M` to `M` is bijective. -/
+theorem bijective_ofShrink : Function.Bijective (ofShrink.{u, v, w, y} R C M) := by
+  rw [funext (ofShrink_apply R C M)]
+  exact (Shrink.linearEquiv R M).bijective
+
+/-- Going to `Shrink M` and back is the identity. -/
+@[simp]
+theorem ofShrink_comp_toShrink :
+    (ofShrink.{u, v, w, y} R C M).comp (toShrink R C M) = Hom.id R C M := by
+  ext m
+  simp only [Hom.comp_apply, toShrink_apply, ofShrink_apply, LinearEquiv.apply_symm_apply,
+    Hom.id_apply]
+
+/-- Going from `Shrink M` to `M` and back is the identity. -/
+@[simp]
+theorem toShrink_comp_ofShrink :
+    (toShrink R C M).comp (ofShrink R C M) = Hom.id R C (Shrink.{y} M) := by
+  ext x
+  simp only [Hom.comp_apply, toShrink_apply, ofShrink_apply, LinearEquiv.symm_apply_apply,
+    Hom.id_apply]
 
 end Shrink
 
