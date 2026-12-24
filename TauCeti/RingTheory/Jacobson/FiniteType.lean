@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.Jacobson.Artinian
+import TauCeti.RingTheory.Ideal.Quotient.AlgHom
 import TauCeti.RingTheory.Jacobson.Ring
 
 /-!
@@ -99,9 +100,7 @@ theorem moduleFinite_iff_finite_algHom (k A K : Type*) [Field k] [CommRing A] [A
   have key (𝔪 : MaximalSpectrum A) : ∃ φ : A →ₐ[k] K, RingHom.ker (φ : A →+* K) = 𝔪.asIdeal := by
     let := Ideal.Quotient.field 𝔪.asIdeal
     have : Module.Finite k (A ⧸ 𝔪.asIdeal) := finite_of_finite_type_of_isJacobsonRing k _
-    refine ⟨(IsAlgClosed.lift : A ⧸ 𝔪.asIdeal →ₐ[k] K).comp (Ideal.Quotient.mkₐ k _), ?_⟩
-    rw [AlgHom.comp_toRingHom, RingHom.ker_comp_of_injective _ (RingHom.injective _)]
-    exact Ideal.mk_ker
+    exact 𝔪.isMaximal.exists_algHom_ker_eq k K
   choose φ hφ using key
   have : Finite (MaximalSpectrum A) :=
     .of_injective φ fun x y h ↦ MaximalSpectrum.ext ((hφ x).symm.trans (h ▸ hφ y))

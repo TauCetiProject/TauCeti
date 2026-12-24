@@ -69,8 +69,7 @@ theorem krullDimLE_zero_of_finite_maximalSpectrum (R : Type*) [CommRing R] [IsJa
     [Finite (MaximalSpectrum R)] : Ring.KrullDimLE 0 R := by
   refine (PrimeSpectrum.discreteTopology_iff_finite_and_krullDimLE_zero.mp
     (PrimeSpectrum.discreteTopology_iff_finite_isMaximal_and_sInf_le_nilradical.mpr
-      ⟨.of_surjective (fun x : MaximalSpectrum R ↦ ⟨x.asIdeal, x.isMaximal⟩)
-        fun ⟨I, hI⟩ ↦ ⟨⟨I, hI⟩, rfl⟩, ?_⟩)).2
+      ⟨.of_equiv _ (MaximalSpectrum.equivSubtype R), ?_⟩)).2
   -- The nilradical is radical, hence equal to its Jacobson radical, an intersection of maximal
   -- ideals.
   rw [nilradical, ← IsJacobsonRing.out ‹_› (radical_isRadical _), jacobson]

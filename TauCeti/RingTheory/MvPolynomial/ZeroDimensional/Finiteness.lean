@@ -36,10 +36,10 @@ containing `k`:
 Each hypothesis is needed. For `σ = ℕ`, the squares of the variables generate an ideal satisfying
 3 (`MonomialOrder.exists_degree_eq_single_span_range_X_sq`) and 4, whose only point is the origin,
 with an infinite-dimensional quotient (`TauCeti.not_moduleFinite_quotient_span_range_X_sq`). Over a
-field that is not
-algebraically closed, some ideal of `K[X₀, X₁]` has the origin as its only point in `K²` and an
-infinite-dimensional quotient (`TauCeti.exists_zeroLocus_eq_singleton_zero_and_not_moduleFinite`);
-over `ℝ` the ideal `(x ^ 2 + y ^ 2)` is an example.
+field `F` that is not algebraically closed, some ideal of `F[X₀, X₁]` has the origin as its only
+point in `F²` and an infinite-dimensional quotient
+(`TauCeti.exists_zeroLocus_eq_singleton_zero_and_not_moduleFinite`); over `ℝ` the ideal
+`(x ^ 2 + y ^ 2)` is an example.
 
 ## Main results
 
