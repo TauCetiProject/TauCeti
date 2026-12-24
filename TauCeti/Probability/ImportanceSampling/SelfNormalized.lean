@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Combination
+public import TauCeti.Probability.CentralLimitTheorem.Ratio
+public import TauCeti.Probability.ImportanceSampling.AsymptoticVariance
 public import TauCeti.Probability.ImportanceSampling.Basic
 import TauCeti.Probability.HasLaw
 
 /-!
-# Self-normalized importance sampling: the estimate and its consistency
+# Self-normalized importance sampling: consistency and the central limit theorem
 
 The importance sampling estimate `TauCeti.isEstimator` needs the importance weight `w = dp/dq`
 itself, so the target `p` must be known exactly. Self-normalized importance sampling divides the
@@ -34,10 +36,20 @@ surely to `p(α)⁻¹ ∫ f dp`, the mean of `f` under `p` normalized. By the st
 `∫ f dp` and `p(α)`. Absolute continuity `p ≪ q` is needed, not only the support condition of
 plain importance sampling, because the denominator estimates the total mass of `p`.
 
+For a probability target `p ≪ q`, the fluctuations of the estimate are governed by the asymptotic
+variance `∫ (dp/dq)² (f - ∫ f dp)² dq` (`TauCeti.snisAsymptoticVariance`), the variance under
+`q` of the weighted centred integrand `(f - ∫ f dp) w`
+(`TauCeti.snisAsymptoticVariance_eq_evariance`). The central limit theorem
+`TauCeti.tendstoInDistribution_snisEstimator` says that, for independent samples of law `q` and
+`(f - ∫ f dp) w ∈ L²(q)`, the error `√n (μₙ - ∫ f dp)` of the estimate `μₙ` from `n` samples
+converges in law to the centred Gaussian with that variance. It is the ratio central limit theorem
+`TauCeti.tendstoInDistribution_sqrt_mul_sum_div_sum_sub` for the numerator `f w` and the
+denominator `w`, whose mean under `q` is `p(α) = 1`.
+
 ## References
 
 * Art B. Owen, *Monte Carlo theory, methods and examples*, chapter 9 (Importance sampling),
-  Theorem 9.2.
+  Theorem 9.2 and equation (9.8).
 -/
 
 public section
@@ -146,5 +158,77 @@ theorem ae_tendsto_snisEstimator [IsFiniteMeasure p] [p.HaveLebesgueDecompositio
     rw [inv_mul_eq_div]
     exact (hnum.div hden measureReal_univ_ne_zero).congr fun n ↦
       (snisEstimator_eq_div p q f X n ω).symm
+
+/-! ### The central limit theorem -/
+
+/-- For a probability target `p ≪ q`, the weighted centred integrand `(f - ∫ f dp) w` has mean `0`
+under the proposal `q`. No integrability of `f` is needed: when `f` is not integrable for `p`,
+both integrals take the value `0`. The zero target is allowed too. -/
+theorem integral_sub_integral_mul_isWeight [IsZeroOrProbabilityMeasure p] (hpq : p ≪ q)
+    (f : α → ℝ) : ∫ x, (f x - ∫ y, f y ∂p) * isWeight p q x ∂q = 0 := by
+  by_cases hd : p.HaveLebesgueDecomposition q
+  swap
+  · simp [isWeight_def, Measure.rnDeriv_of_not_haveLebesgueDecomposition hd]
+  rw [← integral_withDensity_rnDeriv_eq_integral_mul_isWeight (f := fun x ↦ f x - ∫ y, f y ∂p),
+    Measure.withDensity_rnDeriv_eq p q hpq]
+  by_cases hf : Integrable f p
+  · rcases eq_zero_or_isProbabilityMeasure p with rfl | _ <;>
+      simp [integral_sub hf (integrable_const _)]
+  · refine integral_undef fun h ↦ hf ?_
+    simpa [sub_eq_add_neg] using h
+
+/-- For a probability target `p ≪ q`, the asymptotic variance is the variance, in `ℝ≥0∞`, of the
+weighted centred integrand `(f - ∫ f dp) w` under the proposal `q`. The zero target is allowed
+too. -/
+theorem snisAsymptoticVariance_eq_evariance [IsZeroOrProbabilityMeasure p] (hpq : p ≪ q)
+    (f : α → ℝ) :
+    snisAsymptoticVariance p q f =
+      evariance (fun x ↦ (f x - ∫ y, f y ∂p) * isWeight p q x) q := by
+  rw [snisAsymptoticVariance_eq_lintegral_mul_isWeight_sq, evariance,
+    integral_sub_integral_mul_isWeight hpq]
+  simp only [sub_zero]
+
+/-- The asymptotic variance of a constant integrand is `0`: its self-normalized estimate is exact
+as soon as one weight is positive (`TauCeti.snisEstimator_const`). -/
+@[simp]
+theorem snisAsymptoticVariance_const [IsZeroOrProbabilityMeasure p] (q : Measure α) (c : ℝ) :
+    snisAsymptoticVariance p q (fun _ ↦ c) = 0 := by
+  rcases eq_zero_or_isProbabilityMeasure p with rfl | _
+  · rw [snisAsymptoticVariance_def, ← lintegral_zero]
+    refine lintegral_congr_ae ?_
+    filter_upwards [Measure.rnDeriv_zero q] with x hx
+    simp [hx]
+  · simp [snisAsymptoticVariance_def]
+
+/-- **Central limit theorem for self-normalized importance sampling.** For a probability target
+`p ≪ q`, independent samples of law `q` and `(f - ∫ f dp) w ∈ L²(q)`, the normalized error
+`√n (μₙ - ∫ f dp)` of the self-normalized estimate `μₙ` from `n` samples converges in law to the
+centred Gaussian with variance `TauCeti.snisAsymptoticVariance p q f` (Owen, (9.8)). The square
+integrability holds in particular when `w` and `f w` are in `L²(q)`.
+
+This is the special case of the ratio central limit theorem
+`TauCeti.tendstoInDistribution_sqrt_mul_sum_div_sum_sub` with numerator `f w` and denominator
+`w`. -/
+theorem tendstoInDistribution_snisEstimator {Ω' : Type*} {mΩ' : MeasurableSpace Ω'}
+    [IsProbabilityMeasure p] (hpq : p ≪ q)
+    (hf : MemLp (fun x ↦ (f x - ∫ y, f y ∂p) * isWeight p q x) 2 q) {P : Measure Ω}
+    [IsProbabilityMeasure P] {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P)
+    (hindep : iIndepFun X P) {P' : Measure Ω'} [IsProbabilityMeasure P'] {Y : Ω' → ℝ}
+    (hY : HasLaw Y (gaussianReal 0 (snisAsymptoticVariance p q f).toNNReal) P') :
+    TendstoInDistribution (fun (n : ℕ) ω ↦ √n * (snisEstimator p q f X n ω - ∫ x, f x ∂p))
+      atTop Y (fun _ ↦ P) P' := by
+  have : IsProbabilityMeasure q := (hX 0).isProbabilityMeasure_iff.1 inferInstance
+  have hw : ∫ x, isWeight p q x ∂q = 1 := by
+    simpa [isWeight_def] using Measure.integral_toReal_rnDeriv hpq
+  have hg : (fun x ↦ f x * isWeight p q x - (∫ y, f y ∂p) * isWeight p q x) =
+      fun x ↦ (f x - ∫ y, f y ∂p) * isWeight p q x :=
+    funext fun x ↦ (sub_mul _ _ _).symm
+  have h := tendstoInDistribution_sqrt_mul_sum_div_sum_sub (a := fun x ↦ f x * isWeight p q x)
+    (integrable_isWeight p q) (by rw [hw]; exact one_ne_zero) (hg ▸ hf)
+    (hg ▸ integral_sub_integral_mul_isWeight hpq f) hX hindep (Y := Y)
+    (by
+      rw [hg, variance, ← snisAsymptoticVariance_eq_evariance hpq, ENNReal.toNNReal_toReal_eq]
+      exact hY)
+  simpa only [hw, div_one, snisEstimator_eq_sum_div_sum] using h
 
 end TauCeti

@@ -23,9 +23,12 @@ over both signs gives `∑_{|k| > N} |k| ^ (-p) ≤ 2 N ^ (1 - p) / (p - 1)` ove
 * `TauCeti.tsum_compl_Icc_abs_int_rpow_neg_le`: the sum of `|k| ^ (-p)` over the integers
   `k` outside
   `[-N, N]` is at most `2 * N ^ (1 - p) / (p - 1)`.
+* `TauCeti.sum_range_natCast_add_one_rpow_neg_le`: for `p > 1`, every partial sum of the
+  `p`-series is at most `p / (p - 1)`, the first term plus the bound on the tail beyond it.
 
-Both are stated for `1 ≤ p`; at `p = 1` the series diverges and both sides are `0`, by the
-conventions for a sum that does not converge and for division by `0`.
+The two infinite-tail bounds are stated for `1 ≤ p`; at `p = 1` the series diverges and both
+sides are `0`, by the conventions for a sum that does not converge and for division by `0`. The
+finite partial-sum bound is not covered by this endpoint convention: it requires `1 < p`.
 -/
 
 public section
@@ -105,5 +108,23 @@ theorem tsum_compl_Icc_abs_int_rpow_neg_le {p : ℝ} (hp : 1 ≤ p) {N : ℕ} (h
     two_nsmul, ← two_mul]
   simpa only [mul_div_assoc] using
     mul_le_mul_of_nonneg_left (tsum_natCast_add_rpow_neg_le hp.le hN) (by norm_num : (0 : ℝ) ≤ 2)
+
+/-- **Partial sums of a `p`-series.** For `1 < p`, every partial sum
+`∑_{k=1}^n k ^ (-p)` is at most `p / (p - 1) = 1 + 1 / (p - 1)`: the first term is one and the
+rest is bounded by the integral of `x ^ (-p)` over `(1, ∞)`. -/
+theorem sum_range_natCast_add_one_rpow_neg_le {p : ℝ} (hp : 1 < p) (n : ℕ) :
+    ∑ k ∈ Finset.range n, ((k + 1 : ℕ) : ℝ) ^ (-p) ≤ p / (p - 1) := by
+  have hsum : Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) ^ (-p) :=
+    (summable_nat_add_iff 1).2 (Real.summable_nat_rpow.2 (by linarith))
+  have htail := tsum_natCast_add_rpow_neg_le hp.le one_pos
+  rw [Nat.cast_one, Real.one_rpow] at htail
+  calc
+    _ ≤ ∑' k : ℕ, ((k + 1 : ℕ) : ℝ) ^ (-p) :=
+      hsum.sum_le_tsum _ fun k _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _
+    _ = 1 + ∑' k : ℕ, ((k + 1 + 1 : ℕ) : ℝ) ^ (-p) := by
+      rw [hsum.tsum_eq_zero_add]
+      simp
+    _ ≤ 1 + 1 / (p - 1) := by gcongr
+    _ = p / (p - 1) := by field_simp [(sub_pos.2 hp).ne']; ring
 
 end TauCeti

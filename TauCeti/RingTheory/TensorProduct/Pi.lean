@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.IsTensorProduct
 
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.TensorPi
 
 /-!
 # Tensor products of algebras and products
@@ -39,6 +40,8 @@ both legs, is computed in `A j ⊗[R] A j`.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
 * `Algebra.TensorProduct.piLeft`: `(∀ i, A i) ⊗[R] B ≃ₐ[R] ∀ i, A i ⊗[R] B` for finite `ι`.
+* `Algebra.TensorProduct.bijective_pi_map_evalAlgHom`: for finite `ι` and `κ`, the coordinate
+  projections identify `(∀ i, A i) ⊗[R] (∀ j, B j)` with the product of the `A i ⊗[R] B j`.
 * `Algebra.TensorProduct.mul_map_single_single`, `Algebra.TensorProduct.map_single_single_mul`:
   in `(∀ i, A i) ⊗[R] (∀ i, A i)`, a product with an element of `A j ⊗[R] A j` placed in the
   `j`-th components only sees the `j`-th components of the other factor.
@@ -110,6 +113,16 @@ theorem prodLeft_apply_snd (z : (A₁ × A₂) ⊗[R] B) :
   induction z using _root_.TensorProduct.inductionOn with
   | tmul a b => simp
   | add x y hx hy => simp [hx, hy]
+
+/-- Splitting a binary product in the first tensor factor commutes with maps in
+the second factor. -/
+theorem prodLeft_map {C : Type*} [Semiring C] [Algebra R C]
+    (g : B →ₐ[R] C) (x : (A₁ × A₂) ⊗[R] B) :
+    prodLeft R S A₁ A₂ C (map (AlgHom.id S (A₁ × A₂)) g x) =
+      Prod.map (map (AlgHom.id S A₁) g) (map (AlgHom.id S A₂) g) (prodLeft R S A₁ A₂ B x) := by
+  apply Prod.ext <;>
+    simp only [Prod.map_fst, Prod.map_snd, prodLeft_apply_fst, prodLeft_apply_snd,
+      ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
 
 /-- The inverse of `prodLeft` sends `(a₁ ⊗ₜ b, a₂ ⊗ₜ b)` to `(a₁, a₂) ⊗ₜ b`. -/
 @[simp]
@@ -183,7 +196,31 @@ theorem piLeft_symm_single_eq_map (i : ι) (x : A i ⊗[R] B) :
   | tmul a b => simp
   | add x y hx hy => simp [Pi.single_add, hx, hy]
 
+/-- Splitting a finite product in the first tensor factor commutes with maps in
+the second factor. -/
+theorem piLeft_map {C : Type*} [Semiring C] [Algebra R C]
+    (g : B →ₐ[R] C) (x : (∀ i, A i) ⊗[R] B) (i : ι) :
+    piLeft R A C (map (AlgHom.id R (∀ i, A i)) g x) i =
+      map (AlgHom.id R (A i)) g (piLeft R A B x i) := by
+  simp only [piLeft_apply, ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
+
 end piLeft
+
+/-- The tensor product of two finite products of algebras is the product of the tensor products of
+the factors, by the tensor products of the coordinate projections. -/
+theorem bijective_pi_map_evalAlgHom (R : Type*) [CommSemiring R] {ι κ : Type*} [Finite ι]
+    [Finite κ] (A : ι → Type*) (B : κ → Type*) [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)]
+    [∀ j, Semiring (B j)] [∀ j, Algebra R (B j)] :
+    Function.Bijective (RingHom.pi fun ij : ι × κ ↦
+      (map (Pi.evalAlgHom R A ij.1) (Pi.evalAlgHom R B ij.2)).toRingHom) := by
+  classical
+  -- As a linear map, this is `TauCeti.piTensorPi` for the identity indexing of the pairs.
+  convert (TauCeti.piTensorPi R A B (l := Prod.fst) (r := Prod.snd) Function.bijective_id).bijective
+    using 1
+  funext x
+  induction x with
+  | tmul a b => funext ij; simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 section single
 

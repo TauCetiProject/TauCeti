@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
+import TauCeti.Geometry.Manifold.Boundary.Collar.Uniqueness
+import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
+
+/-!
+# Gluing along the boundary does not depend on the collars
+
+Let `M` and `N` be smooth Hausdorff manifolds with boundary, and let `e : ∂M ≃ ∂N` be a `C^k`
+diffeomorphism of compact boundaries, `k ≤ ∞`. The glued space `M ∪_e N` is a pushout and
+involves no collars, but its atlas `TauCeti.BoundaryPushout.chartedSpace c d e` does. This file
+shows that another choice of collars gives a diffeomorphic manifold, by a diffeomorphism which
+fixes the seam pointwise and every point outside a prescribed neighbourhood of the seam.
+
+The atlases themselves differ in general, so the identity of `M ∪_e N` need not be such a
+diffeomorphism. By the uniqueness of collars there are diffeomorphisms of `M` and of `N`, equal to
+the identity on the boundary and away from it, which carry the given collars to the other ones near
+the boundary. They glue to a homeomorphism of `M ∪_e N`, and it is smooth because smoothness across
+the seam only depends on the germs of the collars (`TauCeti.BoundaryPushout.congrDiffeomorph`).
+This argument needs `1 ≤ k`; for `k = 0` the identity of `M ∪_e N` is already a diffeomorphism.
+
+For the double of `M` the same diffeomorphism can be used on both copies, so the comparison of the
+two smooth structures commutes with the exchange of the copies.
+
+## Main results
+
+* `TauCeti.BoundaryPushout.exists_diffeomorph_of_intertwine`: diffeomorphisms of the pieces which
+  intertwine the boundary identifications give a diffeomorphism of the glued manifolds, for any
+  collars, after they are corrected by diffeomorphisms which fix the boundaries and every point
+  outside prescribed neighbourhoods of them.
+* `TauCeti.BoundaryPushout.exists_diffeomorph_chartedSpace`: two choices of collars give
+  diffeomorphic glued manifolds, by a diffeomorphism induced by diffeomorphisms of the pieces which
+  fix the boundaries, and which fixes every point outside a prescribed neighbourhood of the seam.
+* `TauCeti.BoundaryPushout.exists_diffeomorph_chartedSpace_eventually_eq`: the diffeomorphism can be
+  taken to be the identity on the seam and near the complement of the seam collar.
+* `TauCeti.SmoothCollar.exists_diffeomorph_doubleChartedSpace`: the smooth structures on the double
+  given by two collars are diffeomorphic, by a diffeomorphism which acts in the same way on both
+  copies.
+
+## References
+
+* M. Hirsch, *Differential Topology*, Springer GTM 33 (1976), Chapter 8, Section 2.
+-/
+
+public section
+
+open CategoryTheory Filter Limits Set Topology
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+open _root_.TauCeti.EuclideanHalfSpace
+
+universe u
+
+variable {n : ℕ} {k : ℕ∞} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
+
+namespace BoundaryPushout
+
+section Induced
+
+variable [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k N]
+  {c c' : SmoothCollar n k M} {d d' : SmoothCollar n k N}
+  (e : ↥((𝓡∂ (n + 1)).boundary M) ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ ↥((𝓡∂ (n + 1)).boundary N))
+  {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M} {ψ : N ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N}
+
+/-- Diffeomorphisms of the pieces which fix the boundaries and carry the collars to each other near
+the boundaries induce a diffeomorphism between the two smooth structures on `M ∪_e N`. -/
+private theorem exists_diffeomorph_of_fixes_boundary
+    (hφ : ∀ x ∈ (𝓡∂ (n + 1)).boundary M, φ x = x) (hψ : ∀ y ∈ (𝓡∂ (n + 1)).boundary N, ψ y = y)
+    (hc : ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos), φ (c p) = c' p)
+    (hd : ∀ y, ∀ᶠ p in 𝓝 (y, normalIioOpensZero one_pos), ψ (d p) = d' p) :
+    ∃ F : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) (𝓡 (n + 1))
+        (BoundaryPushout e.toHomeomorph) _ (chartedSpace c d e)
+        (BoundaryPushout e.toHomeomorph) _ (chartedSpace c' d' e) k,
+      (∀ x, F (pushout.inl (seamInl M) (seamInr e.toHomeomorph) x) =
+        pushout.inl (seamInl M) (seamInr e.toHomeomorph) (φ x)) ∧
+      ∀ y, F (pushout.inr (seamInl M) (seamInr e.toHomeomorph) y) =
+        pushout.inr (seamInl M) (seamInr e.toHomeomorph) (ψ y) := by
+  have hφ' := Diffeomorph.restrictBoundary_apply_eq_self hφ
+  have hψ' := Diffeomorph.restrictBoundary_apply_eq_self hψ
+  have hc' (x) : ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+      φ (c p) = c' (φ.restrictBoundary p.1, p.2) := by simpa only [hφ'] using hc x
+  have hd' (y) : ∀ᶠ p in 𝓝 (y, normalIioOpensZero one_pos),
+      ψ (d p) = d' (ψ.restrictBoundary p.1, p.2) := by simpa only [hψ'] using hd y
+  have he (x) : ψ.restrictBoundary (e x) = e (φ.restrictBoundary x) := by rw [hφ', hψ']
+  exact ⟨congrDiffeomorph φ ψ hc' hd' he, congrDiffeomorph_inl φ ψ hc' hd' he,
+    congrDiffeomorph_inr φ ψ hc' hd' he⟩
+
+end Induced
+
+section Independence
+
+variable [T2Space M] [T2Space N] [IsManifold (𝓡∂ (n + 1)) ∞ M] [IsManifold (𝓡∂ (n + 1)) ∞ N]
+  [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
+  (c c' : SmoothCollar n k M) (d d' : SmoothCollar n k N)
+  (e : ↥((𝓡∂ (n + 1)).boundary M) ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ ↥((𝓡∂ (n + 1)).boundary N))
+
+/-- **Naturality of gluing along the boundary, for any collars.** Diffeomorphisms `φ : M ≃ M'` and
+`ψ : N ≃ N'` which intertwine the diffeomorphisms `e` and `e'` of compact boundaries give a
+diffeomorphism `M ∪_e N ≃ M' ∪_{e'} N'`, whichever collars are used to glue. It is `φ ∘ α` on `M`
+and `ψ ∘ β` on `N`, where the diffeomorphisms `α` of `M` and `β` of `N` fix the boundaries pointwise
+and are the identity outside prescribed neighbourhoods `U` and `V` of them. In particular it agrees
+with `φ` and `ψ` on the boundaries and outside `U` and `V`. -/
+theorem exists_diffeomorph_of_intertwine {M' N' : Type u} [TopologicalSpace M']
+    [TopologicalSpace N'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M']
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) N'] [IsManifold (𝓡∂ (n + 1)) k M']
+    [IsManifold (𝓡∂ (n + 1)) k N'] (c' : SmoothCollar n k M') (d' : SmoothCollar n k N')
+    {e' : ↥((𝓡∂ (n + 1)).boundary M') ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ ↥((𝓡∂ (n + 1)).boundary N')}
+    (φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M') (ψ : N ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N')
+    (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x))
+    {U : Set M} (hU : U ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M))
+    {V : Set N} (hV : V ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary N)) :
+    letI := chartedSpace c d e
+    letI := chartedSpace c' d' e'
+    ∃ (α : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M) (β : N ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N)
+      (F : BoundaryPushout e.toHomeomorph ≃ₘ^k⟮𝓡 (n + 1), 𝓡 (n + 1)⟯
+        BoundaryPushout e'.toHomeomorph),
+      (∀ x ∈ (𝓡∂ (n + 1)).boundary M, α x = x) ∧ (∀ x ∉ U, α x = x) ∧
+      (∀ y ∈ (𝓡∂ (n + 1)).boundary N, β y = y) ∧ (∀ y ∉ V, β y = y) ∧
+      (∀ x, F (pushout.inl (seamInl M) (seamInr e.toHomeomorph) x) =
+        pushout.inl (seamInl M') (seamInr e'.toHomeomorph) (φ (α x))) ∧
+      ∀ y, F (pushout.inr (seamInl M) (seamInr e.toHomeomorph) y) =
+        pushout.inr (seamInl M') (seamInr e'.toHomeomorph) (ψ (β y)) := by
+  obtain rfl | hk := eq_zero_or_pos k
+  · let := chartedSpace c d e
+    let := chartedSpace c' d' e'
+    let h := congr (e' := e'.toHomeomorph) e.toHomeomorph φ.toHomeomorph ψ.toHomeomorph
+      φ.restrictBoundary.toHomeomorph φ.coe_restrictBoundary_apply fun x ↦ by
+        simp only [Diffeomorph.coe_toHomeomorph, ← he, Diffeomorph.coe_restrictBoundary_apply]
+    have hF := congrFun (h.coe_toDiffeomorphZero (I := 𝓡 (n + 1)) (J := 𝓡 (n + 1)))
+    exact ⟨.refl _ _ _, .refl _ _ _, h.toDiffeomorphZero _ _,
+      fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl,
+      fun x ↦ (hF _).trans (congr_inl _ _ _ _ _ _ x),
+      fun y ↦ (hF _).trans (congr_inr _ _ _ _ _ _ y)⟩
+  replace hk : 1 ≤ k := Order.one_le_iff_pos.2 hk
+  have hk' : (k : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
+  have : IsManifold (𝓡∂ (n + 1)) k M := .of_le hk'
+  have : IsManifold (𝓡∂ (n + 1)) k N := .of_le hk'
+  have : CompactSpace ↥((𝓡∂ (n + 1)).boundary N) := e.toHomeomorph.compactSpace
+  -- Correct `φ` and `ψ` near the boundaries, so that they carry `c` and `d` to `c'` and `d'` there.
+  obtain ⟨α, hα, hαU, hc⟩ := c.exists_diffeomorph_trans_eventually_eq c' φ hk hU
+  obtain ⟨β, hβ, hβV, hd⟩ := d.exists_diffeomorph_trans_eventually_eq d' ψ hk hV
+  have he' (x) : (β.trans ψ).restrictBoundary (e x) = e' ((α.trans φ).restrictBoundary x) := by
+    simp only [Diffeomorph.restrictBoundary_trans, Diffeomorph.coe_trans, Function.comp_apply,
+      Diffeomorph.restrictBoundary_apply_eq_self hα, Diffeomorph.restrictBoundary_apply_eq_self hβ,
+      he]
+  exact ⟨α, β, congrDiffeomorph (α.trans φ) (β.trans ψ) hc hd he', hα, hαU, hβ, hβV,
+    congrDiffeomorph_inl _ _ hc hd he', congrDiffeomorph_inr _ _ hc hd he'⟩
+
+/-- **Gluing along the boundary does not depend on the collars.** Let `M` and `N` be Hausdorff
+smooth manifolds glued along a `C^k` diffeomorphism `e` of their compact boundaries, `k ≤ ∞`,
+and let `U` be a neighbourhood of the seam in `M ∪_e N`. The smooth structures on `M ∪_e N` given by
+the collars `c`, `d` and by the collars `c'`, `d'` are diffeomorphic, by a diffeomorphism which
+is the identity outside `U` and is induced by diffeomorphisms `φ` of `M` and `ψ` of `N` fixing the
+boundaries pointwise. In particular it fixes the seam pointwise and preserves both pieces. -/
+theorem exists_diffeomorph_chartedSpace {U : Set (BoundaryPushout e.toHomeomorph)}
+    (hU : U ∈ 𝓝ˢ (range fun x : (𝓡∂ (n + 1)).boundary M ↦
+      pushout.inl (seamInl M) (seamInr e.toHomeomorph) (x : M))) :
+    ∃ (φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M) (ψ : N ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N)
+      (F : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) (𝓡 (n + 1))
+        (BoundaryPushout e.toHomeomorph) _ (chartedSpace c d e)
+        (BoundaryPushout e.toHomeomorph) _ (chartedSpace c' d' e) k),
+      (∀ x ∈ (𝓡∂ (n + 1)).boundary M, φ x = x) ∧ (∀ y ∈ (𝓡∂ (n + 1)).boundary N, ψ y = y) ∧
+      (∀ x, F (pushout.inl (seamInl M) (seamInr e.toHomeomorph) x) =
+        pushout.inl (seamInl M) (seamInr e.toHomeomorph) (φ x)) ∧
+      (∀ y, F (pushout.inr (seamInl M) (seamInr e.toHomeomorph) y) =
+        pushout.inr (seamInl M) (seamInr e.toHomeomorph) (ψ y)) ∧
+      ∀ z ∉ U, F z = z := by
+  have hk : (k : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
+  have : IsManifold (𝓡∂ (n + 1)) k M := .of_le hk
+  have : IsManifold (𝓡∂ (n + 1)) k N := .of_le hk
+  have hUM : pushout.inl (seamInl M) (seamInr e.toHomeomorph) ⁻¹' U ∈
+      𝓝ˢ ((𝓡∂ (n + 1)).boundary M) := by
+    refine (isClosedEmbedding_inl e.toHomeomorph).continuous.tendsto_nhdsSet ?_ hU
+    exact fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
+  have hUN : pushout.inr (seamInl M) (seamInr e.toHomeomorph) ⁻¹' U ∈
+      𝓝ˢ ((𝓡∂ (n + 1)).boundary N) := by
+    refine (isClosedEmbedding_inr e.toHomeomorph).continuous.tendsto_nhdsSet
+      (fun y hy ↦ ?_) hU
+    have h := inl_boundary_eq_inr e.toHomeomorph (e.symm ⟨y, hy⟩)
+    rw [Diffeomorph.coe_toHomeomorph, Diffeomorph.apply_symm_apply] at h
+    exact ⟨e.symm ⟨y, hy⟩, h⟩
+  obtain ⟨φ, ψ, F, hφ, hφU, hψ, hψU, hFl, hFr⟩ := exists_diffeomorph_of_intertwine c d e c' d'
+    (e' := e) (.refl _ _ _) (.refl _ _ _) (by simp) hUM hUN
+  refine ⟨φ, ψ, F, hφ, hψ, hFl, hFr, fun z hz ↦ ?_⟩
+  obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := (range_inl_union_range_inr e.toHomeomorph).symm ▸ mem_univ z
+  · rw [hFl, hφU x hz, Diffeomorph.coe_refl, id]
+  · rw [hFr, hψU y hz, Diffeomorph.coe_refl, id]
+
+/-- **Gluing along the boundary does not depend on the collars**, with the comparison supported
+inside the seam collar: the diffeomorphism between the smooth structures on `M ∪_e N` given by two
+choices of collars can be taken to be the identity on the seam and near every point outside the
+image of the seam collar of `c` and `d`. -/
+theorem exists_diffeomorph_chartedSpace_eventually_eq :
+    ∃ F : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) (𝓡 (n + 1))
+        (BoundaryPushout e.toHomeomorph) _ (chartedSpace c d e)
+        (BoundaryPushout e.toHomeomorph) _ (chartedSpace c' d' e) k,
+      (∀ x : (𝓡∂ (n + 1)).boundary M,
+        F (pushout.inl (seamInl M) (seamInr e.toHomeomorph) (x : M)) =
+          pushout.inl (seamInl M) (seamInr e.toHomeomorph) (x : M)) ∧
+      ∀ᶠ z in 𝓝ˢ (range (seamCollar c d e))ᶜ, F z = z := by
+  let := chartedSpace c d e
+  have : LocallyCompactSpace (BoundaryPushout e.toHomeomorph) :=
+    ChartedSpace.locallyCompactSpace (EuclideanSpace ℝ (Fin (n + 1))) _
+  -- Choose a compact neighbourhood of the seam inside the image of the seam collar.
+  obtain ⟨K, hK, hsK, hKs⟩ := exists_compact_between
+    (isCompact_range ((isClosedEmbedding_inl e.toHomeomorph).continuous.comp
+      (continuous_subtypeVal (p := (· ∈ (𝓡∂ (n + 1)).boundary M)))))
+    (isOpenEmbedding_seamCollar c d e).isOpen_range (by
+      rintro _ ⟨x, rfl⟩
+      exact ⟨_, seamCollar_depthOfNormal_zero c d e x⟩)
+  obtain ⟨φ, -, F, hφ, -, hFl, -, hF⟩ := exists_diffeomorph_chartedSpace c c' d d' e
+    (subset_interior_iff_mem_nhdsSet.1 hsK)
+  exact ⟨F, fun x ↦ by rw [hFl, hφ x x.property],
+    mem_of_superset (hK.isClosed.isOpen_compl.mem_nhdsSet.2 (compl_subset_compl.2 hKs)) hF⟩
+
+end Independence
+
+end BoundaryPushout
+
+namespace SmoothCollar
+
+variable [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)] [IsManifold (𝓡∂ (n + 1)) ∞ M]
+
+/-- **The double does not depend on the collar.** Let `M` be a Hausdorff smooth manifold with
+compact boundary and `U` a neighbourhood of the seam in its double `D(M)`. The smooth structures on
+`D(M)` given by two `C^k` collars of `M`, `k ≤ ∞`, are diffeomorphic, by a diffeomorphism which
+is the identity outside `U` and acts on both copies of `M` by the same diffeomorphism `φ` of `M`
+fixing `∂M` pointwise. In particular it fixes the seam pointwise and commutes with the exchange of
+the two copies. -/
+theorem exists_diffeomorph_doubleChartedSpace (c c' : SmoothCollar n k M)
+    {U : Set (BoundaryDouble n M)}
+    (hU : U ∈ 𝓝ˢ (BoundaryDouble.inl '' (𝓡∂ (n + 1)).boundary M)) :
+    ∃ (φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M)
+      (F : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) (𝓡 (n + 1))
+        (BoundaryDouble n M) _ c.doubleChartedSpace (BoundaryDouble n M) _ c'.doubleChartedSpace k),
+      (∀ x ∈ (𝓡∂ (n + 1)).boundary M, φ x = x) ∧
+      (∀ x, F (BoundaryDouble.inl x) = BoundaryDouble.inl (φ x)) ∧
+      (∀ x, F (BoundaryDouble.inr x) = BoundaryDouble.inr (φ x)) ∧
+      ∀ z ∉ U, F z = z := by
+  obtain rfl | hk := eq_zero_or_pos k
+  · let F := @Homeomorph.toDiffeomorphZero _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) _ _ (𝓡 (n + 1))
+      _ _ c.doubleChartedSpace _ _ c'.doubleChartedSpace (.refl (BoundaryDouble n M))
+    have hF (z) : F z = z := by simp [F]
+    refine ⟨.refl _ _ _, F, ?_, ?_, ?_, fun z _ ↦ hF z⟩ <;>
+      simp only [hF, Diffeomorph.coe_refl, id, implies_true]
+  replace hk : 1 ≤ k := Order.one_le_iff_pos.2 hk
+  have : IsManifold (𝓡∂ (n + 1)) k M := .of_le (n := ∞) (by exact_mod_cast le_top)
+  obtain ⟨φ, hφ, hφU, hφc⟩ := c.exists_diffeomorph_eventually_eq c' hk <| inter_mem
+    (BoundaryDouble.isClosedEmbedding_inl.continuous.tendsto_nhdsSet (mapsTo_image _ _) hU)
+    (BoundaryDouble.isClosedEmbedding_inr.continuous.tendsto_nhdsSet
+      (fun _ hx ↦ BoundaryDouble.inl_eq_inr_of_mem_boundary hx ▸ mem_image_of_mem _ hx) hU)
+  obtain ⟨F, hFl, hFr⟩ : ∃ F : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _ (𝓡 (n + 1)) (𝓡 (n + 1))
+      (BoundaryDouble n M) _ c.doubleChartedSpace (BoundaryDouble n M) _ c'.doubleChartedSpace k,
+      (∀ x, F (BoundaryDouble.inl x) = BoundaryDouble.inl (φ x)) ∧
+        ∀ x, F (BoundaryDouble.inr x) = BoundaryDouble.inr (φ x) := by
+    rw [BoundaryDouble.inl_eq_pushout_inl, BoundaryDouble.inr_eq_pushout_inr]
+    exact BoundaryPushout.exists_diffeomorph_of_fixes_boundary
+      (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k) hφ hφ hφc hφc
+  refine ⟨φ, F, hφ, hFl, hFr, fun z hz ↦ ?_⟩
+  obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ :=
+    (BoundaryDouble.range_inl_union_range_inr (n := n) (M := M)).symm ▸ mem_univ z
+  · rw [hFl, hφU x fun h ↦ hz h.1]
+  · rw [hFr, hφU x fun h ↦ hz h.2]
+
+end SmoothCollar
+
+end TauCeti

@@ -60,7 +60,9 @@ theorem exists_finrank_sup_adjoin_add_inv_two_pow_eq (M : IntermediateField ℚ 
       Nat.totient_prime_pow_succ Nat.prime_two]
     simp [pow_succ]
   obtain ⟨c, hc, hc', n₀, h⟩ :=
-    exists_finrank_sup_eq_mul_finrank M E (T.monotone_adjoin_add_inv_two_pow ℚ)
+    exists_finrank_sup_eq_mul_finrank M E <| monotone_nat_of_le_succ fun n ↦ by
+      simpa only [realField_def] using
+        T.realField_le ℚ (pow_dvd_pow 2 (by omega : n + 2 ≤ n + 1 + 2))
   exact ⟨c, hc, hc', n₀, fun n hn ↦ by rw [h n hn, hdeg]⟩
 
 /-- The compositum degree can be placed within a factor of two of any sufficiently large real

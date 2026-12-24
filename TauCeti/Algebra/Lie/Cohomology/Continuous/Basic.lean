@@ -161,7 +161,7 @@ theorem mem_continuousTwoCochain_iff_continuous {c : twoCochain R L M} :
       exact hc.2
     · rw [ContinuousAt, map_zero, nhds_discrete M, tendsto_pure]
       exact hc.1 x
-    · rw [ContinuousAt, map_zero, AddMonoidHom.zero_apply, nhds_discrete M, tendsto_pure]
+    · rw [ContinuousAt, map_zero, zero_apply, nhds_discrete M, tendsto_pure]
       exact (hc.1 y).mono fun x hx ↦ by simp [B, ← twoCochain_skew c y x, hx]
   · simpa [nhds_discrete M, Function.comp_def] using (hc.comp (Continuous.prodMk_right x)).tendsto 0
   · simpa [nhds_discrete M] using hc.tendsto 0

@@ -20,6 +20,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
+import TauCeti.RingTheory.Ideal.PrimeAvoidance
 
 /-!
 # Elements of `𝔪 \ 𝔪²` in a local ring
@@ -136,20 +137,9 @@ theorem exists_mem_maximalIdeal_notMem_sq_forall_notMem {S : Set (Ideal R)} (hS 
     (hprime : ∀ p ∈ S, p.IsPrime) (hsq : ¬maximalIdeal R ≤ maximalIdeal R ^ 2)
     (hm : maximalIdeal R ∉ S) :
     ∃ x ∈ maximalIdeal R, x ∉ maximalIdeal R ^ 2 ∧ ∀ p ∈ S, x ∉ p := by
-  by_contra! H
-  have hsub : (maximalIdeal R : Set R) ⊆ ⋃ i ∈ insert (maximalIdeal R ^ 2) S, (i : Set R) := by
-    intro x hx
-    by_cases hx2 : x ∈ maximalIdeal R ^ 2
-    · exact Set.mem_biUnion (Set.mem_insert _ _) hx2
-    · obtain ⟨p, hp, hxp⟩ := H x hx hx2
-      exact Set.mem_biUnion (Set.mem_insert_of_mem _ hp) hxp
-  obtain ⟨i, hi, hmi⟩ := (subset_union_prime_finite (hS.insert _) (f := id)
-    (maximalIdeal R ^ 2) (maximalIdeal R ^ 2)
-    fun (i : Ideal R) hi hi₁ _ ↦ hprime i ((Set.mem_insert_iff.mp hi).resolve_left hi₁)).mp hsub
-  rcases Set.mem_insert_iff.mp hi with rfl | hi
-  · exact hsq hmi
-  · -- a prime containing `𝔪` is `𝔪`
-    exact hm (le_antisymm (le_maximalIdeal (hprime i hi).ne_top) hmi ▸ hi)
+  -- a prime containing `𝔪` is `𝔪`
+  exact Ideal.exists_mem_notMem_of_finite (f := id) hS hprime hsq fun p hp hle ↦
+    hm (le_antisymm (le_maximalIdeal (hprime p hp).ne_top) hle ▸ hp)
 
 /-- In a Noetherian local ring of positive dimension there is an element of the maximal ideal
 which lies neither in its square nor in any minimal prime. -/
@@ -285,5 +275,16 @@ theorem notMem_sq_of_mem_of_span_eq_maximalIdeal {s : Finset R}
   rw [heq, Set.ncard_coe_finset, Finset.card_erase_of_mem hx] at hrank
   have := Finset.card_pos.mpr ⟨x, hx⟩
   omega
+
+/-- A local homomorphism sends an element of the square of the maximal ideal to a multiple
+of the square of a generator of the target maximal ideal. -/
+lemma _root_.RingHom.exists_eq_sq_mul_of_mem_maximalIdeal_sq
+    {B V : Type*} [CommSemiring B] [CommSemiring V] [IsLocalRing B] [IsLocalRing V]
+    (ψ : B →+* V) [IsLocalHom ψ] {π : V} (hspan : Ideal.span {π} = maximalIdeal V)
+    {x : B} (hx : x ∈ maximalIdeal B ^ 2) : ∃ r, ψ x = π ^ 2 * r := by
+  have hV2 : ψ x ∈ maximalIdeal V ^ 2 :=
+    ((Ideal.map_pow ψ (maximalIdeal B) 2).symm ▸
+      Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le ψ) 2) (Ideal.mem_map_of_mem ψ hx)
+  exact Ideal.mem_span_singleton.mp (by rwa [← hspan, Ideal.span_singleton_pow] at hV2)
 
 end TauCeti.IsLocalRing

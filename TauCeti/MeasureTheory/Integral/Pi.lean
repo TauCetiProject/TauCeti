@@ -47,6 +47,10 @@ summing these bounds controls the difference of the product integrals.
 * `TauCeti.lintegral_fintype_prod_eq_prod`: the product formula, for measurable factors.
 * `TauCeti.lintegral_fintype_prod_eq_prod₀`: the same for almost everywhere measurable factors.
 * `TauCeti.lintegral_pi_update`: refreshing a coordinate preserves lower integrals.
+* `TauCeti.lintegral_lintegral_update_eval_swap`: exchanging a coordinate with an independent
+  copy preserves lower integrals of functions of the pair.
+* `TauCeti.lintegral_lintegral_update_eq_of_add_eq`: two functions of the pair whose
+  symmetrizations under the exchange agree have the same lower integral.
 * `TauCeti.ae_memLp_pi_update`: almost every refreshed coordinate slice is in `Lᵖ`.
 * `TauCeti.integral_pi_eq_integral_integral_update`: the two-coordinate Fubini
   identity.
@@ -115,6 +119,53 @@ theorem lintegral_pi_update (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMe
   funext x
   simp only [Function.update_idem]
   simp
+
+/-- **Exchanging a coordinate with an independent copy.** Over a finite product of σ-finite
+measures, the pair `(update x i z, x i)` with `x ∼ Measure.pi μ` and `z ∼ μ i` independent has the
+same law as `(x, z)`, so it gives the same lower integrals. -/
+theorem lintegral_lintegral_update_eval_swap (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (i : ι) {K : (∀ j, α j) → α i → ℝ≥0∞}
+    (hK : Measurable (Function.uncurry K)) :
+    ∫⁻ x, ∫⁻ z, K (Function.update x i z) (x i) ∂μ i ∂Measure.pi μ =
+      ∫⁻ x, ∫⁻ z, K x z ∂μ i ∂Measure.pi μ := by
+  -- Split off the `i`-th coordinate: `x = (a, r)`, and exchange `a` with `z`.
+  let e := MeasurableEquiv.piSplitAt i α
+  have he := (measurePreserving_piSplitAt μ i).symm e
+  have h₁ : Measurable fun x ↦ ∫⁻ z, K (Function.update x i z) (x i) ∂μ i :=
+    Measurable.lintegral_prod_right (hK.comp (measurable_update'.prodMk
+      ((measurable_pi_apply i).comp measurable_fst)))
+  rw [← he.lintegral_comp h₁, ← he.lintegral_comp hK.lintegral_prod_right]
+  simp only [e, MeasurableEquiv.update_piSplitAt_symm, MeasurableEquiv.piSplitAt_symm_apply_self]
+  rw [lintegral_prod _ (by fun_prop), lintegral_prod _ (by fun_prop)]
+  calc ∫⁻ a, ∫⁻ r, ∫⁻ z, K (e.symm (z, r)) a ∂μ i ∂Measure.pi (fun j : {j // j ≠ i} ↦ μ j) ∂μ i
+      = ∫⁻ a, ∫⁻ z, ∫⁻ r, K (e.symm (z, r)) a ∂Measure.pi (fun j : {j // j ≠ i} ↦ μ j) ∂μ i
+          ∂μ i := lintegral_congr fun a ↦ lintegral_lintegral_swap (by fun_prop)
+    _ = ∫⁻ z, ∫⁻ a, ∫⁻ r, K (e.symm (z, r)) a ∂Measure.pi (fun j : {j // j ≠ i} ↦ μ j) ∂μ i
+          ∂μ i := lintegral_lintegral_swap (by fun_prop)
+    _ = _ := lintegral_congr fun z ↦ lintegral_lintegral_swap (by fun_prop)
+
+/-- **Symmetrization under the exchange of a coordinate.** If two functions `K` and `L` of the pair
+`(x, z)` have the same sum with their composition with the exchange
+`(x, z) ↦ (update x i z, x i)`, then they have the same lower integral over
+`Measure.pi μ ⊗ μ i`. -/
+theorem lintegral_lintegral_update_eq_of_add_eq (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (i : ι) {K L : (∀ j, α j) → α i → ℝ≥0∞}
+    (hK : Measurable (Function.uncurry K)) (hL : Measurable (Function.uncurry L))
+    (h : ∀ x z, K x z + K (Function.update x i z) (x i) =
+      L x z + L (Function.update x i z) (x i)) :
+    ∫⁻ x, ∫⁻ z, K x z ∂μ i ∂Measure.pi μ = ∫⁻ x, ∫⁻ z, L x z ∂μ i ∂Measure.pi μ := by
+  -- Each side is half the integral of its symmetrization.
+  have hsym (M : (∀ j, α j) → α i → ℝ≥0∞) (hM : Measurable (Function.uncurry M)) :
+      ∫⁻ x, ∫⁻ z, (M x z + M (Function.update x i z) (x i)) ∂μ i ∂Measure.pi μ =
+        2 * ∫⁻ x, ∫⁻ z, M x z ∂μ i ∂Measure.pi μ := by
+    have hM' : ∀ x, Measurable (M x) := fun x ↦ hM.comp measurable_prodMk_left
+    rw [two_mul]
+    nth_rw 2 [← lintegral_lintegral_update_eval_swap μ i hM]
+    rw [← lintegral_add_left hM.lintegral_prod_right]
+    exact lintegral_congr fun x ↦ lintegral_add_left (hM' x) _
+  refine (ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 ?_
+  rw [← hsym K hK, ← hsym L hL]
+  simp_rw [h]
 
 /-- For an `Lᵖ` function on a finite product of σ-finite measures, almost every section along a
 finite factor is again in `Lᵖ` under that factor. -/

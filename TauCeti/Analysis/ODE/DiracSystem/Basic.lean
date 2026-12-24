@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.DiracCoefficient
 public import TauCeti.Analysis.ODE.Propagator.Holomorphic.Basic
 public import TauCeti.Analysis.ODE.Propagator.Liouville
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.ODE.Propagator.Parameter
 import TauCeti.Analysis.ODE.Propagator.ParameterContinuity
@@ -47,14 +48,19 @@ initial value `(1, 0)`, and its second column `(B, D)` the Dirichlet solution, w
   in `t` on closed intervals containing `0` on which `q` is integrable. They are also jointly
   continuous in `(t, z)` on `[0, T] × ℂ` when `q` is integrable on `[0, T]`
   (`TauCeti.continuousOn_diracFundamentalMatrix_apply_prod`);
-* `TauCeti.isDiracSolution_diracFundamentalMatrix_mulVec`: for every initial value `v`,
-  `t ↦ M_q(t, z) v` solves the Dirac system;
+* `TauCeti.isDiracSolution_diracFundamentalMatrix_mulVec` gives a solution
+  `t ↦ M_q(t, z) v` for every initial value `v` when `q` is locally integrable on `[0, ∞)`.
+  In particular, each column solves the system
+  (`MeasureTheory.LocallyIntegrableOn.isDiracSolution_diracFundamentalMatrix_col`).
 * `TauCeti.IsDiracSolution.eq_diracFundamentalMatrix_mulVec`: every solution is of this form, so
   two solutions with the same initial value agree on `[0, ∞)` (`TauCeti.IsDiracSolution.eqOn`);
   the same holds between `0` and any `t`, of either sign
   (`TauCeti.eq_diracFundamentalMatrix_mulVec_of_eq_add_integral`);
 * `TauCeti.differentiable_diracFundamentalMatrix_apply`: the entries `A, B, C, D` of `M_q(t, ·)`
-  are entire functions of the spectral parameter;
+  are entire functions of the spectral parameter. For `t ≥ 0` and `q` integrable on `[0, t]`,
+  the same holds for any solution family whose initial data are entire in the spectral parameter
+  (`TauCeti.differentiable_of_isDiracSolution`), and likewise for differentiability on a set
+  of spectral parameters (`TauCeti.differentiableOn_of_isDiracSolution`).
 * `TauCeti.det_diracFundamentalMatrix`: `det M_q(t, z) = 1`, by Liouville's formula, since the
   coefficient is trace-free (`TauCeti.trace_diracCoeff`), so a column of `M_q(t, z)` never
   vanishes (`TauCeti.norm_sq_add_norm_sq_diracFundamentalMatrix_pos`) and, for `t > 0`, its
@@ -307,6 +313,14 @@ theorem isDiracSolution_diracFundamentalMatrix_mulVec (hq : LocallyIntegrableOn 
   · simpa using diracFundamentalMatrix_mulVec_eq_add_integral (hqT t) (left_mem_Icc.2 ht)
       (right_mem_Icc.2 ht) z v
 
+/-- For a locally integrable potential on `[0, ∞)`, each column of the fundamental matrix
+solves the Dirac system on that half-line. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.isDiracSolution_diracFundamentalMatrix_col
+    (hq : LocallyIntegrableOn q (Ici 0)) (z : ℂ) (j : Fin 2) :
+    IsDiracSolution q z fun t ↦ (diracFundamentalMatrix q t z).col j := by
+  simpa only [mulVec_single_one] using
+    isDiracSolution_diracFundamentalMatrix_mulVec hq z (Pi.single j 1)
+
 /-- **Uniqueness of solutions between `0` and `t`.** If `q` is integrable between `0` and `t`
 (in either order) and `X` is continuous there and satisfies
 `X r = X 0 + ∫₀ʳ -Ω (z - Q_q(s)) X s ds` for every `r` between `0` and `t`, then
@@ -356,6 +370,26 @@ theorem differentiable_diracFundamentalMatrix_apply (hq : IntegrableOn q (uIcc 0
   exact (EuclideanSpace.proj (𝕜 := ℂ) i).differentiable.comp
     (hd.clm_apply (differentiable_const _))
 
+/-- If the initial data of a family of Dirac solutions indexed by `z ∈ U` are differentiable in `z`
+on `U`, so is the solution at each `t ≥ 0` for which the potential is integrable on `[0, t]`. -/
+theorem differentiableOn_of_isDiracSolution {X : ℝ → ℂ → Fin 2 → ℂ} {U : Set ℂ}
+    (hX : ∀ z ∈ U, IsDiracSolution q z fun r ↦ X r z) (h₀ : DifferentiableOn ℂ (X 0) U)
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) : DifferentiableOn ℂ (X t) U := by
+  refine DifferentiableOn.congr (fun z hz ↦ ?_) fun z hz ↦
+    (hX z hz).eq_diracFundamentalMatrix_mulVec hq ht
+  rw [← uIcc_of_le ht] at hq
+  exact differentiableWithinAt_mulVec
+    (fun i j ↦ (differentiable_diracFundamentalMatrix_apply hq i j z).differentiableWithinAt)
+    (h₀ z hz)
+
+/-- If the initial data of a family of Dirac solutions are entire in `z`, so is the solution
+at each `t ≥ 0` for which the potential is integrable on `[0, t]`. -/
+theorem differentiable_of_isDiracSolution {X : ℝ → ℂ → Fin 2 → ℂ}
+    (hX : ∀ z, IsDiracSolution q z fun r ↦ X r z) (h₀ : Differentiable ℂ (X 0))
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) : Differentiable ℂ (X t) :=
+  differentiableOn_univ.1
+    (differentiableOn_of_isDiracSolution (fun z _ ↦ hX z) h₀.differentiableOn hq ht)
+
 /-- **Liouville's formula for the Dirac system.** The coefficient is trace-free, so
 `det M_q(t, z) = 1` whenever `q` is integrable between `0` and `t`. -/
 @[simp]
@@ -374,7 +408,7 @@ theorem norm_sq_add_norm_sq_diracFundamentalMatrix_mulVec_pos (hq : IntegrableOn
       ‖(diracFundamentalMatrix q t z *ᵥ y) 1‖ ^ 2 := by
   refine (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne fun h ↦ hy ?_
   -- A vanishing sum of squares forces `M y = 0`, hence `y = 0` since `det M = 1`.
-  obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h.symm
+  obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 h.symm
   rw [sq_eq_zero_iff, norm_eq_zero] at h0 h1
   refine eq_zero_of_mulVec_eq_zero (M := diracFundamentalMatrix q t z)
     (by simp [det_diracFundamentalMatrix hq z]) ?_

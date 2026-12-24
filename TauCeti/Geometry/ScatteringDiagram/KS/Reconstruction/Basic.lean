@@ -136,6 +136,10 @@ theorem signFactor_of_forall_sign_eq (g : G) {x : V} {t : SignType}
     (fun n hn => hx n (d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ hn))]
   exact LieSubalgebra.mem_top _
 
+/-- At the origin the middle sign factor is the entire element. -/
+@[simp] theorem signFactor_zero_zero (a : G) : s.signFactor d ℒ a 0 0 = a := by
+  simpa using s.signFactor_of_forall_sign_eq d ℒ a (t := 0) (fun _ _ => by simp) 0
+
 end KSSpace
 
 namespace PositiveDegrees
@@ -154,12 +158,11 @@ private theorem arrangementWall_subset_ker (P : (d.arrangementComplex h k).walls
   exact (d.exists_subset_ker_of_mem_arrangementComplex_walls h P.property).choose_spec.2
 
 omit [DecidableEq N] in
-private theorem arrangementWall_intrinsicInterior_nonempty
-    (P : (d.arrangementComplex h k).walls) : (intrinsicInterior ℝ (P : Set V)).Nonempty := by
-  let := h.finiteDimensional
-  have hP := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
-  exact (intrinsicInterior_nonempty ((d.arrangementComplex h k).isConvexPolyhedron hP).convex).mpr
-    ((d.arrangementComplex h k).nonempty P hP)
+/-- Each wall of the finite arrangement has nonempty intrinsic interior. -/
+theorem arrangementWall_intrinsicInterior_nonempty
+    (P : (d.arrangementComplex h k).walls) : (intrinsicInterior ℝ (P : Set V)).Nonempty :=
+  (d.arrangementComplex h k).intrinsicInterior_nonempty
+    (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
 
 /-- The finite KS complex with the middle sign factor as the label of each arrangement wall. -/
 def reconstructFinite (g : G) : KSComplex s d ℒ (d.arrangementComplex h k) k where
@@ -178,9 +181,13 @@ theorem reconstructFinite_degree_mem_cutoff (g : G) (P : (d.arrangementComplex h
     ((d.reconstructFinite s ℒ g).degree P : N) ∈ d.cutoff k \ {0} :=
   (d.arrangementWallDegree h P).property
 
-/-- Reconstruction uses the same coorienting degrees for every group element. -/
-theorem reconstructFinite_degree_eq (g g' : G) :
-    (d.reconstructFinite s ℒ g).degree = (d.reconstructFinite s ℒ g').degree :=
+/-- Reconstruction uses the same coorienting degrees for every graded Lie algebra and group
+element. -/
+theorem reconstructFinite_degree_eq {R' L' : Type*} [CommRing R'] [SMul ℚ R']
+    [LieRing L'] [LieAlgebra R' L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R' L']
+    (ℳ : N → Submodule R' L') [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+    (g : G) (g' : BCHGroup (d.truncatedLie ℳ k)) :
+    (d.reconstructFinite s ℒ g).degree = (d.reconstructFinite s ℳ g').degree :=
   (rfl)
 
 /-- Any relative interior point of a reconstructed wall computes its label. -/

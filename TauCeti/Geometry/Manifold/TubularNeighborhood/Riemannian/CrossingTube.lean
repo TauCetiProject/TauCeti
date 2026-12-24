@@ -123,7 +123,7 @@ theorem exists_crossingTube
   let := f.isContMDiffRiemannianBundle_normalRiemannianMetric (m := ∞) hn (by simp) hline
   let : IsContinuousRiemannianBundle ℝ ν :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  obtain ⟨U, hU, Φ, hΦ⟩ := f.exists_diffeomorph_normalBundle_riemannian_subset hline hO hfO
+  obtain ⟨U, hU, Φ, hΦ, -⟩ := f.exists_diffeomorph_normalBundle_riemannian_subset hline hO hfO
   have hImage (x : M) : f x ∈ (U : Set N) := by
     rw [← hΦ x]
     exact (Φ (zeroSection ℝ ν x)).property

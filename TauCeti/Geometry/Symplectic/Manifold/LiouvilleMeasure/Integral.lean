@@ -27,7 +27,11 @@ manifold the symplectic volume `∫_M σⁿ / n!` is the total Liouville mass
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm`), while `∫_M σⁿ` is `n!` times
 it (`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_wedgePow`). On a nonempty compact
 manifold the symplectic volume is positive
-(`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_pos`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_pos`). Against an arbitrary
+orientation of a compact connected manifold, which is the symplectic orientation or its opposite,
+`∫_M σⁿ / n!` is the total Liouville mass up to sign
+(`TauCeti.SmoothTwoForm.IsNondegenerate.abs_integralTopForm_volumeForm`), also when read through a
+diffeomorphism (`TauCeti.SmoothTwoForm.IsNondegenerate.abs_integralTopForm_mpullback_volumeForm`).
 
 Integrals of forms are governed by de Rham theory: on a closed manifold, `∫_M σⁿ` depends only on
 the class of `σ`, and its variation is computed by expanding powers of cohomology classes. Through
@@ -51,6 +55,10 @@ orientation is the orientation determined by the volume form.
   `∫_M σⁿ` is `n!` times the total Liouville mass.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_pos`: on a nonempty compact
   manifold of positive dimension the symplectic volume `∫_M σⁿ / n!` is positive.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.abs_integralTopForm_volumeForm`: on a compact connected
+  manifold, `|∫_M σⁿ / n!|` is the total Liouville mass for every orientation.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.abs_integralTopForm_mpullback_volumeForm`: the same for the
+  pullback of `τⁿ / n!` along a diffeomorphism `Θ : M ≃ N`, with the total Liouville mass of `τ`.
 
 ## References
 
@@ -119,6 +127,40 @@ theorem IsNondegenerate.integralTopForm_wedgePow [CompactSpace M] (h : σ.IsNond
       n.factorial * (σ.liouvilleMeasure n).real univ := by
   rw [wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul, integralTopForm_smul,
     h.integralTopForm_volumeForm]
+
+/-- **The symplectic volume against an arbitrary orientation.** On a compact preconnected manifold
+with a nondegenerate two-form `σ`, the integral of `σⁿ / n!` against any orientation is, up to
+sign, the total mass of the Liouville measure: the orientation is the symplectic orientation or
+its opposite. -/
+theorem IsNondegenerate.abs_integralTopForm_volumeForm [CompactSpace M] [PreconnectedSpace M]
+    (h : σ.IsNondegenerate) (o : Manifold.Orientation I M (Fin (2 * n))) :
+    |integralTopForm o (σ.volumeForm n).val| = (σ.liouvilleMeasure n).real univ := by
+  rcases o.eq_or_eq_neg (h.volumeOrientation hn.out) with rfl | rfl
+  · rw [h.integralTopForm_volumeForm, abs_of_nonneg measureReal_nonneg]
+  · rw [integralTopForm_neg, abs_neg, h.integralTopForm_volumeForm,
+      abs_of_nonneg measureReal_nonneg]
+
+omit [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
+/-- **The symplectic volume read through a diffeomorphism.** Let `Θ : M ≃ N` be a diffeomorphism
+from a compact preconnected manifold and `τ` a nondegenerate two-form on `N`. Then the integral of
+`Θ^* (τⁿ / n!)` against any orientation of `M` is, up to sign, the total Liouville mass of `τ`. -/
+theorem IsNondegenerate.abs_integralTopForm_mpullback_volumeForm {H' N : Type*}
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [IsManifold J ∞ N] [MeasurableSpace N] [BorelSpace N] [LindelofSpace N] [CompactSpace M]
+    [PreconnectedSpace M] {τ : SmoothTwoForm J N} (hτ : τ.IsNondegenerate) (Θ : M ≃ₘ⟮I, J⟯ N)
+    (o : Manifold.Orientation I M (Fin (2 * n))) :
+    |integralTopForm o (SmoothForm.mpullback Θ Θ.contMDiff (τ.volumeForm n)).val| =
+      (τ.liouvilleMeasure n).real univ := by
+  let _ : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  have hpull : mpullback I J Θ τ.val = (SmoothForm.mpullback Θ Θ.contMDiff τ).val :=
+    (SmoothForm.coe_mpullback Θ Θ.contMDiff τ).symm
+  have hnd := hτ.isNondegenerate_mpullback_of_isLocalDiffeomorph Θ.isLocalDiffeomorph
+  rw [SmoothForm.coe_mpullback, mpullback_volumeForm hpull, hnd.abs_integralTopForm_volumeForm o]
+  -- The diffeomorphism carries the Liouville measure of `Θ^* τ` to that of `τ`.
+  have hmp := Θ.toHomeomorph.measurePreserving_liouvilleMeasure (n := n)
+    (Θ.contMDiff.mdifferentiable (by simp)) hpull
+  simp only [measureReal_def, ← hmp.measure_preimage nullMeasurableSet_univ, preimage_univ]
 
 end SmoothTwoForm
 

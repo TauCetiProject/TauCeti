@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.PDE.GreenFunction.Disk
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
@@ -34,6 +35,11 @@ the closed disc,
 
 `v(a) = h(a) - ∫_D G(w, a) Δv(w) dw`
 (`TauCeti.eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`).
+As `h` is the Poisson integral of its values on the circle, which are those of `v`, at every `a`
+in the open disc
+
+`v(a) = P_{c,ρ}[v](a) - ∫_D G(w, a) Δv(w) dw`
+(`TauCeti.eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`).
 
 At the centre the kernel is `G(w, c) = (2π)⁻¹ log (ρ / ‖w - c‖)` and `h(c)` is the circle average
 of `v` by the mean-value property, which gives **Jensen's formula** for `C²` functions,
@@ -43,18 +49,19 @@ of `v` by the mean-value property, which gives **Jensen's formula** for `C²` fu
 
 These are the representation formulas behind the exponential integrability of subharmonic
 functions of one complex variable: the Laplacian of a subharmonic `v` is a nonnegative density,
-Jensen's formula bounds its mass by `circleAverage v c ρ - v(c)`, and the representation writes
+Jensen's formula bounds its mass on a smaller disc `ball c R'` by
+`log (ρ / R') ∫_{ball c R'} Δv ≤ 2π (circleAverage v c ρ - v(c))`
+(`TauCeti.log_div_mul_setIntegral_laplacian_le`), and the representation writes
 `v` as a harmonic function minus the Green potential of this density.
 
 ## The argument
 
 For a bounded measurable `g` on `D`, the Green potential `q(a) = ∫_D G(w, a) g(w) dw`
 
-* is continuous on the closed disc (`TauCeti.continuousOn_setIntegral_planarGreenKernelDisk_mul`):
-  the truncations `min (G(w, a)) n` give potentials continuous in `a` by dominated convergence, and
-  they converge to `q` uniformly on the closed disc, since
-  `0 ≤ G(w, a) ≤ |Φ(a - w)| + C` (`TauCeti.abs_planarGreenKernelDisk_le`) and the tails of the
-  locally integrable Newtonian kernel `Φ = TauCeti.planarNewtonianKernel` are uniformly small;
+* is continuous on the closed disc (`TauCeti.continuousOn_setIntegral_planarGreenKernelDisk_mul`),
+  since `0 ≤ G(w, a) ≤ |Φ(a - w)| + C` (`TauCeti.abs_planarGreenKernelDisk_le`) with the locally
+  integrable Newtonian kernel `Φ = TauCeti.planarNewtonianKernel`, and `G(w, ·)` is continuous off
+  its pole (`MeasureTheory.LocallyIntegrable.continuousOn_setIntegral_mul_of_abs_le`);
 * vanishes on the circle, where the kernel vanishes
   (`TauCeti.setIntegral_planarGreenKernelDisk_mul_eq_zero`);
 * has distributional Laplacian `-g` in `D`
@@ -129,6 +136,14 @@ theorem integrableOn_planarGreenKernelDisk_mul
     (mem_closedBall_iff_norm.1 ha) fun h ↦ hwa h.symm) (hgB w hw) (norm_nonneg _)
     (add_nonneg (abs_nonneg _) (abs_nonneg _))
 
+/-- **The disk kernel is integrable in its second argument.** For a pole `y` in the closed disc,
+`G(y, ·)` is integrable on the disc. -/
+theorem integrableOn_planarGreenKernelDisk {y : ℂ} (hy : y ∈ closedBall c ρ) :
+    IntegrableOn (planarGreenKernelDisk c ρ y) (ball c ρ) := by
+  have h := integrableOn_planarGreenKernelDisk_mul (g := fun _ ↦ (1 : ℝ)) (B := 1)
+    aestronglyMeasurable_const (fun _ _ ↦ by simp) hy
+  simpa only [mul_one, planarGreenKernelDisk_comm c ρ _ y] using h
+
 /-- **The Green potential vanishes on the circle.** For `a` on the boundary circle,
 `∫_D G(w, a) g(w) dw = 0`, since the kernel vanishes there. -/
 theorem setIntegral_planarGreenKernelDisk_mul_eq_zero (g : ℂ → ℝ) {a : ℂ}
@@ -138,158 +153,23 @@ theorem setIntegral_planarGreenKernelDisk_mul_eq_zero (g : ℂ → ℝ) {a : ℂ
   · rw [ball_eq_empty.2 hρ, Measure.restrict_empty, integral_zero_measure]
   · simp [planarGreenKernelDisk_eq_zero_of_norm_sub_eq hρ (mem_sphere_iff_norm.1 ha)]
 
-/-- The truncated kernel `min (G(w, a)) n` against `g` is strongly measurable in `w`. -/
-private theorem aestronglyMeasurable_min_planarGreenKernelDisk_mul
-    (hgm : AEStronglyMeasurable g (volume.restrict (ball c ρ))) (a : ℂ) (n : ℕ) :
-    AEStronglyMeasurable (fun w ↦ min (planarGreenKernelDisk c ρ w a) n * g w)
-      (volume.restrict (ball c ρ)) :=
-  ((((measurable_planarGreenKernelDisk c ρ).comp (measurable_id.prodMk measurable_const)).min
-    measurable_const).aestronglyMeasurable).mul hgm
-
-/-- Away from its pole the truncated kernel `min (G(w, a)) n` lies in `[0, n]`, so its product
-with `g` is bounded by `n B` almost everywhere on the disc. -/
-private theorem ae_norm_min_planarGreenKernelDisk_mul_le
-    (hgB : ∀ w ∈ ball c ρ, ‖g w‖ ≤ B) (n : ℕ) {a : ℂ} (ha : a ∈ closedBall c ρ) :
-    ∀ᵐ w ∂volume.restrict (ball c ρ), ‖min (planarGreenKernelDisk c ρ w a) n * g w‖ ≤ n * B := by
-  filter_upwards [ae_mem_ball_and_ne a] with w ⟨hw, hwa⟩
-  have h0 := planarGreenKernelDisk_nonneg (mem_ball_iff_norm.1 hw).le
-    (mem_closedBall_iff_norm.1 ha) (Ne.symm hwa)
-  rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg (le_min h0 (Nat.cast_nonneg n))]
-  exact mul_le_mul (min_le_right _ _) (hgB w hw) (norm_nonneg _) (Nat.cast_nonneg n)
-
-/-- The potentials of the truncated kernels `min (G(w, a)) n` are continuous on the closed disc:
-the truncated kernel is bounded, and continuous in `a` away from the pole. -/
-private theorem continuousOn_setIntegral_min_planarGreenKernelDisk_mul
-    (hgm : AEStronglyMeasurable g (volume.restrict (ball c ρ)))
-    (hgB : ∀ w ∈ ball c ρ, ‖g w‖ ≤ B) (n : ℕ) :
-    ContinuousOn (fun a ↦ ∫ w in ball c ρ, min (planarGreenKernelDisk c ρ w a) n * g w)
-      (closedBall c ρ) := by
-  intro a ha
-  refine continuousWithinAt_of_dominated (bound := fun _ ↦ n * B)
-    (Eventually.of_forall fun x ↦ aestronglyMeasurable_min_planarGreenKernelDisk_mul hgm x n)
-    ?_ (integrableOn_const measure_ball_lt_top.ne) ?_
-  · filter_upwards [self_mem_nhdsWithin] with x hx
-    exact ae_norm_min_planarGreenKernelDisk_mul_le hgB n hx
-  · filter_upwards [ae_mem_ball_and_ne a] with w ⟨hw, hwa⟩
-    refine ContinuousAt.continuousWithinAt (ContinuousAt.mul ?_ continuousAt_const)
-    exact (differentiableAt_planarGreenKernelDisk (mem_ball_iff_norm.1 hw).le
-      (mem_closedBall_iff_norm.1 ha) (Ne.symm hwa)).continuousAt.min continuousAt_const
-
-/-- The tail `max (|Φ| + C - n) 0` of the Newtonian majorant, cut off to the disc `ball 0 r`, is
-integrable. -/
-private theorem integrable_indicator_max_abs_planarNewtonianKernel (r C : ℝ) (n : ℕ) :
-    Integrable ((ball (0 : ℂ) r).indicator
-      fun z ↦ max (|planarNewtonianKernel z| + C - n) 0) := by
-  refine IntegrableOn.integrable_indicator ?_ measurableSet_ball
-  refine (integrableOn_abs_planarNewtonianKernel_sub_add (c := 0) (ρ := r) 0 (|C| + n)).mono'
-    (Measurable.aestronglyMeasurable (by fun_prop)) (Eventually.of_forall fun z ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _), zero_sub, planarNewtonianKernel_neg]
-  exact max_le (by linarith [le_abs_self C, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]) (by positivity)
-
-/-- The tails `max (|Φ| + C - n) 0` of the Newtonian majorant, cut off to the disc `ball 0 r`,
-have integrals tending to zero. -/
-private theorem tendsto_integral_indicator_max_abs_planarNewtonianKernel (r C : ℝ) :
-    Tendsto (fun n : ℕ ↦ ∫ z, (ball (0 : ℂ) r).indicator
-      (fun z ↦ max (|planarNewtonianKernel z| + C - n) 0) z) atTop (𝓝 0) := by
-  have hint : IntegrableOn (fun z ↦ |planarNewtonianKernel z| + |C|) (ball (0 : ℂ) r) := by
-    simpa only [zero_sub, planarNewtonianKernel_neg] using
-      integrableOn_abs_planarNewtonianKernel_sub_add (c := 0) (ρ := r) 0 |C|
-  have h := tendsto_integral_of_dominated_convergence
-    (F := fun n : ℕ ↦ (ball (0 : ℂ) r).indicator
-      (fun z ↦ max (|planarNewtonianKernel z| + C - n) 0))
-    (f := fun _ ↦ 0) _
-    (fun n ↦ (integrable_indicator_max_abs_planarNewtonianKernel r C n).aestronglyMeasurable)
-    (hint.integrable_indicator measurableSet_ball) (fun n ↦ ?_) ?_
-  · simpa only [integral_zero] using h
-  · refine Eventually.of_forall fun z ↦ ?_
-    by_cases hz : z ∈ ball (0 : ℂ) r
-    · rw [indicator_of_mem hz, indicator_of_mem hz, Real.norm_eq_abs,
-        abs_of_nonneg (le_max_right _ _)]
-      exact max_le (by linarith [le_abs_self C, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
-        (add_nonneg (abs_nonneg _) (abs_nonneg _))
-    · simp [indicator_of_notMem hz]
-  · refine Eventually.of_forall fun z ↦ tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈|planarNewtonianKernel z| + C⌉₊] with n hn
-    have hle : |planarNewtonianKernel z| + C ≤ n := (Nat.le_ceil _).trans (Nat.cast_le.2 hn)
-    by_cases hz : z ∈ ball (0 : ℂ) r
-    · rw [indicator_of_mem hz, max_eq_right (by linarith)]
-    · rw [indicator_of_notMem hz]
-
-/-- The pointwise truncation error of the disk kernel is bounded by a tail of the Newtonian
-majorant: for `a` in the closed disc and `w ≠ a` in the disc,
-`G(w, a) - min (G(w, a)) n ≤ ψₙ(a - w)`, with `ψₙ = max (|Φ| + C - n) 0` on `ball 0 (2ρ)`. -/
-private theorem sub_min_planarGreenKernelDisk_le {a w : ℂ}
-    (ha : a ∈ closedBall c ρ) (hw : w ∈ ball c ρ) (hwa : w ≠ a) (n : ℕ) :
-    planarGreenKernelDisk c ρ w a - min (planarGreenKernelDisk c ρ w a) n ≤
-      (ball (0 : ℂ) (2 * ρ)).indicator (fun z ↦ max (|planarNewtonianKernel z| +
-        |(2 * Real.pi)⁻¹ * Real.log (2 * ρ)| - n) 0) (a - w) := by
-  have hw' := mem_ball_iff_norm.1 hw
-  have ha' := mem_closedBall_iff_norm.1 ha
-  have hmem : a - w ∈ ball (0 : ℂ) (2 * ρ) := by
-    rw [mem_ball_zero_iff]
-    calc ‖a - w‖ = ‖(a - c) - (w - c)‖ := by rw [sub_sub_sub_cancel_right]
-      _ ≤ ‖a - c‖ + ‖w - c‖ := norm_sub_le _ _
-      _ < 2 * ρ := by linarith
-  have hGle := (le_abs_self _).trans (abs_planarGreenKernelDisk_le hw'.le ha' (Ne.symm hwa))
-  rw [indicator_of_mem hmem]
-  rcases le_total (planarGreenKernelDisk c ρ w a) n with h | h
-  · rw [min_eq_left h, sub_self]
-    exact le_max_right _ _
-  · rw [min_eq_right h]
-    exact le_max_of_le_left (by linarith)
-
-/-- The truncation error of the Green potential: at every point of the closed disc,
-`|q(a) - qₙ(a)| ≤ B ∫ ψₙ`, where `qₙ` is the potential of the truncated kernel
-`min (G(w, a)) n` and `ψₙ` the tail of the Newtonian majorant. -/
-private theorem norm_setIntegral_sub_setIntegral_min_le (hρ : 0 < ρ)
-    (hgm : AEStronglyMeasurable g (volume.restrict (ball c ρ)))
-    (hgB : ∀ w ∈ ball c ρ, ‖g w‖ ≤ B) (n : ℕ) {a : ℂ} (ha : a ∈ closedBall c ρ) :
-    ‖(∫ w in ball c ρ, planarGreenKernelDisk c ρ w a * g w) -
-        ∫ w in ball c ρ, min (planarGreenKernelDisk c ρ w a) n * g w‖ ≤
-      B * ∫ z, (ball (0 : ℂ) (2 * ρ)).indicator (fun z ↦ max (|planarNewtonianKernel z| +
-        |(2 * Real.pi)⁻¹ * Real.log (2 * ρ)| - n) 0) z := by
-  set ψ : ℂ → ℝ := (ball (0 : ℂ) (2 * ρ)).indicator fun z ↦
-    max (|planarNewtonianKernel z| + |(2 * Real.pi)⁻¹ * Real.log (2 * ρ)| - n) 0
-  have hψa : Integrable fun w ↦ B * ψ (a - w) :=
-    ((integrable_indicator_max_abs_planarNewtonianKernel _ _ n).comp_sub_left a).const_mul B
-  have hGn : IntegrableOn (fun w ↦ min (planarGreenKernelDisk c ρ w a) n * g w) (ball c ρ) :=
-    (integrableOn_const measure_ball_lt_top.ne (C := (n : ℝ) * B)).mono'
-      (aestronglyMeasurable_min_planarGreenKernelDisk_mul hgm a n)
-      (ae_norm_min_planarGreenKernelDisk_mul_le hgB n ha)
-  rw [← integral_sub (integrableOn_planarGreenKernelDisk_mul hgm hgB ha) hGn]
-  calc _ ≤ ∫ w in ball c ρ, B * ψ (a - w) := by
-        refine norm_integral_le_of_norm_le hψa.integrableOn ?_
-        filter_upwards [ae_mem_ball_and_ne a] with w ⟨hw, hwa⟩
-        rw [← sub_mul, norm_mul, Real.norm_eq_abs,
-          abs_of_nonneg (sub_nonneg.2 (min_le_left _ _)), mul_comm]
-        exact mul_le_mul (hgB w hw) (sub_min_planarGreenKernelDisk_le ha hw hwa n)
-          (sub_nonneg.2 (min_le_left _ _)) ((norm_nonneg _).trans (hgB w hw))
-    _ ≤ ∫ w, B * ψ (a - w) := by
-        refine setIntegral_le_integral hψa (Eventually.of_forall fun w ↦ ?_)
-        have hB : 0 ≤ B := (norm_nonneg _).trans (hgB c (mem_ball_self hρ))
-        exact mul_nonneg hB (indicator_nonneg (fun _ _ ↦ le_max_right _ _) _)
-    _ = B * ∫ z, ψ z := by rw [integral_const_mul, integral_sub_left_eq_self]
-
 /-- **Continuity of the Green potential.** For `g` bounded and measurable on the disc, the Green
 potential `a ↦ ∫_D G(w, a) g(w) dw` is continuous on the closed disc. -/
 theorem continuousOn_setIntegral_planarGreenKernelDisk_mul
     (hgm : AEStronglyMeasurable g (volume.restrict (ball c ρ)))
     (hgB : ∀ w ∈ ball c ρ, ‖g w‖ ≤ B) :
     ContinuousOn (fun a ↦ ∫ w in ball c ρ, planarGreenKernelDisk c ρ w a * g w)
-      (closedBall c ρ) := by
-  rcases le_or_gt ρ 0 with hρ | hρ
-  · exact Set.Subsingleton.continuousOn (subsingleton_closedBall c hρ) _
-  refine TendstoUniformlyOn.continuousOn (p := atTop) (F := fun (n : ℕ) a ↦
-      ∫ w in ball c ρ, min (planarGreenKernelDisk c ρ w a) n * g w) ?_
-    (Frequently.of_forall (continuousOn_setIntegral_min_planarGreenKernelDisk_mul hgm hgB))
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  have hlim := (tendsto_integral_indicator_max_abs_planarNewtonianKernel (2 * ρ)
-    |(2 * Real.pi)⁻¹ * Real.log (2 * ρ)|).const_mul B
-  rw [mul_zero] at hlim
-  filter_upwards [(tendsto_order.1 hlim).2 ε hε] with n hn a ha
-  rw [dist_eq_norm]
-  exact (norm_setIntegral_sub_setIntegral_min_le hρ hgm hgB n ha).trans_lt hn
+      (closedBall c ρ) :=
+  locallyIntegrable_planarNewtonianKernel.continuousOn_setIntegral_mul_of_abs_le
+    measurableSet_ball isBounded_ball isBounded_closedBall
+    (fun a _ ↦ aestronglyMeasurable_planarGreenKernelDisk_left a)
+    (fun w hw a ha hwa ↦ by
+      rw [← planarNewtonianKernel_neg, neg_sub]
+      exact abs_planarGreenKernelDisk_le (mem_ball_iff_norm.1 hw).le
+        (mem_closedBall_iff_norm.1 ha) (Ne.symm hwa))
+    (fun w hw a ha hwa ↦ (differentiableAt_planarGreenKernelDisk (mem_ball_iff_norm.1 hw).le
+      (mem_closedBall_iff_norm.1 ha) (Ne.symm hwa)).continuousAt.continuousWithinAt)
+    hgm hgB
 
 end Potential
 
@@ -409,6 +289,29 @@ theorem eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian
   simp only [u, Pi.neg_apply] at h₁ h₂
   linarith
 
+/-- **Green's representation formula on a disc through the Poisson integral.** Let `v` be `C²` on
+a neighbourhood of the closed disc `closedBall c ρ`. Then at every point `a` of the open disc
+
+`v(a) = P_{c,ρ}[v](a) - ∫_D G(w, a) Δv(w) dw`,
+
+where `P_{c,ρ}[v] = TauCeti.planarPoissonIntegral v c ρ` is the Poisson integral of the values of
+`v` on the circle and `G = TauCeti.planarGreenKernelDisk c ρ` the Green kernel of the disc, with
+pole `w`: `v` is the harmonic extension of its boundary values minus the Green potential of its
+Laplacian. -/
+theorem eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk_mul_laplacian
+    (hv : ∀ x ∈ closedBall c ρ, ContDiffAt ℝ 2 v x) {a : ℂ} (ha : a ∈ ball c ρ) :
+    v a = planarPoissonIntegral v c ρ a -
+      ∫ w in ball c ρ, planarGreenKernelDisk c ρ w a * Δ v w := by
+  have hρ : 0 < ρ := pos_of_mem_ball ha
+  obtain ⟨h, hh, hhc, hhv⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
+    (c := c) (r := ρ) (g := v) fun y hy ↦
+      (hv y (sphere_subset_closedBall hy)).continuousAt.continuousWithinAt
+  -- `h` is the Poisson integral of its values on the circle, which are those of `v`.
+  have hcl : HarmonicContOnCl h (ball c ρ) := ⟨hh, by rwa [closure_ball c hρ.ne']⟩
+  rw [eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian hv hh hhc hhv
+    (ball_subset_closedBall ha), ← hcl.circleAverage_poissonKernel_smul ha,
+    ← planarPoissonIntegral_def, planarPoissonIntegral_congr_sphere (by rwa [abs_of_pos hρ])]
+
 /-- **Jensen's formula for `C²` functions.** If `v` is `C²` on a neighbourhood of the closed disc
 `closedBall c ρ`, then its value at the centre is its circle average minus the logarithmic
 potential of its Laplacian:
@@ -432,6 +335,52 @@ theorem eq_circleAverage_sub_setIntegral_log_mul_laplacian (hρ : 0 ≤ ρ)
   rw [eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian hv hh hhc hhv
     (mem_closedBall_self hρ.le), hmean, ← integral_const_mul]
   simp only [planarGreenKernelDisk_center_right, mul_assoc]
+
+/-- **The Riesz mass bound from Jensen's formula.** If `v` is `C²` on a neighbourhood of the closed
+disc `closedBall c R` and `Δv ≥ 0` on the open disc, then for `0 ≤ R' ≤ R` the mass of `Δv` on the
+smaller disc `ball c R'` is controlled by the gap between the circle average of `v` and its value
+at the centre:
+
+`log (R / R') ∫_{ball c R'} Δv ≤ 2π (circleAverage v c R - v(c))`. -/
+theorem log_div_mul_setIntegral_laplacian_le {R' R : ℝ} (hR' : 0 ≤ R') (hR'R : R' ≤ R)
+    (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x) (hΔ : ∀ x ∈ ball c R, 0 ≤ Δ v x) :
+    Real.log (R / R') * ∫ w in ball c R', Δ v w ≤ 2 * Real.pi * (circleAverage v c R - v c) := by
+  have hR : 0 ≤ R := hR'.trans hR'R
+  have hΔc : ContinuousOn (Δ v) (closedBall c R) := fun x hx ↦
+    (hv x hx).continuousAt_laplacian.continuousWithinAt
+  -- The logarithmic weight is `2π` times the Green kernel with pole at the centre.
+  have hint : IntegrableOn (fun w ↦ Real.log (R / ‖w - c‖) * Δ v w) (ball c R) := by
+    have h := IntegrableOn.mul_continuousOn_of_subset
+      ((integrableOn_planarGreenKernelDisk (c := c) (mem_closedBall_self hR)).const_mul
+        (2 * Real.pi)) hΔc measurableSet_ball (isCompact_closedBall c R) ball_subset_closedBall
+    refine IntegrableOn.congr_fun h (fun w _ ↦ ?_) measurableSet_ball
+    simp only [planarGreenKernelDisk_center_left]
+    field_simp
+  have hΔint : IntegrableOn (Δ v) (ball c R') :=
+    (hΔc.integrableOn_compact (isCompact_closedBall c R)).mono_set
+      (ball_subset_closedBall.trans (closedBall_subset_closedBall hR'R))
+  have hJ := eq_circleAverage_sub_setIntegral_log_mul_laplacian hR hv
+  calc Real.log (R / R') * ∫ w in ball c R', Δ v w
+      = ∫ w in ball c R', Real.log (R / R') * Δ v w := (integral_const_mul _ _).symm
+    _ ≤ ∫ w in ball c R', Real.log (R / ‖w - c‖) * Δ v w := by
+        refine integral_mono_ae (hΔint.const_mul _) (hint.mono_set (ball_subset_ball hR'R)) ?_
+        filter_upwards [ae_restrict_mem measurableSet_ball,
+          ae_restrict_of_ae (volume.ae_ne c)] with w hw hwc
+        have hd : 0 < ‖w - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hwc)
+        have hwR' : ‖w - c‖ < R' := mem_ball_iff_norm.1 hw
+        refine mul_le_mul_of_nonneg_right (Real.log_le_log (div_pos (by linarith) (by linarith))
+          (div_le_div_of_nonneg_left hR hd hwR'.le)) (hΔ w (ball_subset_ball hR'R hw))
+    _ ≤ ∫ w in ball c R, Real.log (R / ‖w - c‖) * Δ v w := by
+        refine setIntegral_mono_set hint ?_ (Eventually.of_forall (ball_subset_ball hR'R))
+        filter_upwards [ae_restrict_mem measurableSet_ball,
+          ae_restrict_of_ae (volume.ae_ne c)] with w hw hwc
+        have hd : 0 < ‖w - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hwc)
+        exact mul_nonneg (Real.log_nonneg ((one_le_div hd).2 (mem_ball_iff_norm.1 hw).le))
+          (hΔ w hw)
+    _ = 2 * Real.pi * (circleAverage v c R - v c) := by
+        rw [hJ]
+        field_simp
+        ring
 
 end Representation
 

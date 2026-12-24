@@ -60,6 +60,8 @@ away from a finite set of primes.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.Modulus.spanNat_pow_finitePart` identifies the finite part of
+  `(pⁿ)` with `(p)ⁿ` for nonzero `p`.
 * `TauCeti.GlobalNumberFields.Modulus.wellFounded_dvd_and_ne`: strict divisibility of moduli is
   well founded.
 * `TauCeti.GlobalNumberFields.Modulus.mem_support_iff`: membership in the support is divisibility
@@ -233,6 +235,11 @@ theorem exponent_pos_of_mem_support {𝔪 : Modulus K} {v : HeightOneSpectrum (�
     (hv : v ∈ 𝔪.support) : 0 < 𝔪.exponent v :=
   Nat.pos_of_ne_zero ((mem_support_iff_exponent_ne_zero 𝔪 v).mp hv)
 
+/-- A prime outside the support of a modulus has exponent `0`. -/
+theorem exponent_eq_zero_of_notMem_support {𝔪 : Modulus K} {v : HeightOneSpectrum (𝓞 K)}
+    (hv : v ∉ 𝔪.support) : 𝔪.exponent v = 0 :=
+  not_ne_iff.mp fun h ↦ hv ((mem_support_iff_exponent_ne_zero 𝔪 v).mpr h)
+
 /-- **The exponent is the exact multiplicity of the prime in the finite part**: `v ^ n` divides the
 finite part exactly when `n` is at most the exponent of `v`. -/
 theorem pow_dvd_finitePart_iff_le_exponent (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K))
@@ -405,6 +412,11 @@ theorem spanNat_def (n : ℕ) [NeZero n] :
 @[simp]
 theorem spanNat_finitePart (n : ℕ) [NeZero n] :
     (spanNat K n).finitePart = Ideal.span {(n : 𝓞 K)} := (rfl)
+
+/-- For nonzero `p`, the finite part of the modulus `(pⁿ)` is the ideal power `(p)ⁿ`. -/
+theorem spanNat_pow_finitePart (p : ℕ) [NeZero p] (n : ℕ) :
+    (spanNat K (p ^ n)).finitePart = Ideal.span {(p : 𝓞 K)} ^ n := by
+  rw [spanNat_finitePart, Nat.cast_pow, Ideal.span_singleton_pow]
 
 /-- The infinite part of `spanNat K n` is empty. -/
 @[simp]

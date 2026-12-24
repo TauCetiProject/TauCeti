@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
@@ -73,8 +74,7 @@ extends from `S` and `x` to `S ⊔ (R ∙ x)`
 orthogonality (`Matrix.comp_dotProduct_mulVec_eq_zero_comm`,
 `Matrix.comp_dotProduct_mulVec_ne_zero_comm`) and transposed conjugate rank-one update
 `σ(x (σ(y)ᵀ Q))ᵀ = ε (Q y) σ(x)ᵀ` (`Matrix.transpose_map_vecMulVec_vecMul`). With `ε * ε = 1`,
-this gives `σ(ε) = ε` when `Q ≠ 0` over a domain (`Matrix.map_eq_self_of_mul_self_eq_one`,
-`Matrix.map_eq_self_of_mul_self_eq_one_of_det_ne_zero`), `B(y, x) = ε σ(B(x, y))`
+this gives `B(y, x) = ε σ(B(x, y))`
 (`Matrix.comp_dotProduct_mulVec_swap`, `Matrix.comp_dotProduct_mulVec_eq_of_eq_one`), and a formula
 for `B(u + c x, u + c x)` when `x` is isotropic (`Matrix.comp_add_smul_dotProduct_mulVec_add_smul`).
 
@@ -349,18 +349,6 @@ theorem forall_mem_sup_span_singleton_comp_dotProduct_mulVec_eq_zero
 
 end GramMatrix
 
-/-- For an involutive `σ` and a nonzero `ε`-Hermitian matrix `Q` over a commutative ring without
-zero divisors, `ε * ε = 1` implies `σ ε = ε`. -/
-theorem map_eq_self_of_mul_self_eq_one {R n : Type*} [CommRing R] [NoZeroDivisors R]
-    {Q : Matrix n n R} {σ : R →+* R} {ε : R} (hσ : Function.Involutive σ)
-    (hQ : (Q.map σ)ᵀ = ε • Q) (hε : ε * ε = 1) (hQ0 : Q ≠ 0) : σ ε = ε := by
-  obtain ⟨i, j, hij⟩ : ∃ i j, Q i j ≠ 0 := by
-    by_contra! h
-    exact hQ0 (Matrix.ext h)
-  have h1 : (σ ε * ε - 1) * Q i j = 0 := by
-    simpa [sub_mul] using sub_eq_zero.mpr (Matrix.ext_iff.mpr (map_mul_self_smul_eq_self hσ hQ) i j)
-  linear_combination ((mul_eq_zero.mp h1).resolve_right hij) * ε - σ ε * hε
-
 section CommRing
 
 variable {R n : Type*} [CommRing R] [Fintype n] {Q : Matrix n n R} {σ : R →+* R} {ε : R}
@@ -598,12 +586,6 @@ theorem mul_self_eq_one_of_trace_of_det_ne_zero [Nonempty n] (hσ : Function.Inv
   rintro rfl
   exact hdet det_zero
 
-/-- Over a nonempty index type, an invertible `ε`-Hermitian matrix with `ε * ε = 1` satisfies
-`σ ε = ε`. -/
-theorem map_eq_self_of_mul_self_eq_one_of_det_ne_zero [Nonempty n] (hσ : Function.Involutive σ)
-    (hQ : (Q.map σ)ᵀ = ε • Q) (hdet : Q.det ≠ 0) (hε : ε * ε = 1) : σ ε = ε :=
-  map_eq_self_of_mul_self_eq_one hσ hQ hε fun h0 ↦ hdet (h0 ▸ det_zero)
-
 omit [DecidableEq n] in
 /-- **Correcting a vector to an isotropic one.** If the trace `t ↦ t + ε σ(t)` is onto the
 elements `s` with `σ(s) = ε s`, then for isotropic `x` and `B(u, x) ≠ 0` some `u + c • x` is
@@ -837,7 +819,7 @@ theorem exists_comp_dotProduct_mulVec_eq_zero_and_eq_one_of_notMem_span
       (σ ∘ u₀) ⬝ᵥ (Q *ᵥ y₀) = 1 ∧ (σ ∘ y₀) ⬝ᵥ (Q *ᵥ u₀) = ε := by
   have := Function.nonempty_of_ne hu₀
   have hε := mul_self_eq_one_of_trace_of_det_ne_zero hσ hQ hdet htr
-  have hσε := map_eq_self_of_mul_self_eq_one_of_det_ne_zero hσ hQ hdet hε
+  have hσε := TauCeti.map_eq_self_of_mul_self_eq_one σ hε
   have hfe := comp_dotProduct_mulVec_eq_of_eq_one hσ hQ hε hef
   obtain ⟨u₀, hu₀_ne, heu₀, hfu₀, hu₀_iso⟩ :=
     exists_isotropic_ne_zero_in_ortho hσ hQ hε he hfe hu₀ hw_span hu hw huw
@@ -924,6 +906,16 @@ theorem toLinearMapₛₗ₂'_apply' (σ : R →+* R) (Q : Matrix n n R) (x y : 
   simp only [toLinearMapₛₗ₂'_apply, dotProduct, mulVec, Finset.mul_sum, RingHom.id_apply,
     smul_eq_mul, Function.comp_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **The hermitian form of a matrix in coordinates**: the sesquilinear form of `A` for the star
+involution is `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. It is stated for `toLinearMap₂'Aux`, which is
+`toLinearMapₛₗ₂'` without the `DecidableEq` assumption. -/
+@[simp]
+theorem toLinearMap₂'Aux_star_apply {S m : Type*} [CommSemiring S] [StarRing S] [Fintype m]
+    (A : Matrix m m S) (x y : m → S) :
+    toLinearMap₂'Aux (S₁ := S) (starRingEnd S) (RingHom.id S) A x y = star x ⬝ᵥ A *ᵥ y := by
+  classical
+  rw [toLinearMapₛₗ₂'_aux_eq (R := S), toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
 
 /-- **The bilinear form of a `2 × 2` matrix in coordinates**:
 `toLinearMap₂' R !![a, b; c, d] x y = x₀ (a y₀ + b y₁) + x₁ (c y₀ + d y₁)`. -/

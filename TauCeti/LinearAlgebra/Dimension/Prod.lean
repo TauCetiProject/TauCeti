@@ -32,8 +32,9 @@ model of the one-jet space of `V`, has dimension `2 * finrank K V + 1`
 
 Without freeness, rank is still additive on products over any ring with the rank-nullity
 property, for instance any domain: the first projection `M × N → M` is onto with kernel `N`
-(`Module.rank_prod_of_hasRankNullity`). For modules of finite rank this gives the same formula
-for `finrank` (`Module.finrank_prod_of_hasRankNullity`).
+(`Module.rank_prod_of_hasRankNullity`). In particular, adjoining a scalar coordinate raises the
+rank by one (`Module.rank_prod_ring_of_hasRankNullity`). For modules of finite rank this gives the
+same formula for `finrank` (`Module.finrank_prod_of_hasRankNullity`).
 
 The same formula holds for the product `p.prod q` of finite free submodules
 (`Submodule.finrank_prod`).
@@ -96,7 +97,7 @@ theorem finrank_prod_dual_prod_self (K V : Type*) [Field K] [AddCommGroup V] [Mo
 
 section RankNullity
 
-universe u
+universe u v
 
 variable {R : Type*} [Ring R] (M N : Type u) [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] [HasRankNullity.{u} R]
@@ -106,7 +107,8 @@ projection `M × N → M` is onto with kernel `N`. No freeness or finiteness is 
 theorem rank_prod_of_hasRankNullity :
     Module.rank R (M × N) = Module.rank R M + Module.rank R N := by
   rw [← (LinearMap.fst R M N).rank_range_add_rank_ker, LinearMap.range_eq_top.2 Prod.fst_surjective,
-    rank_top, LinearMap.ker_fst, rank_range_of_injective _ LinearMap.inr_injective]
+    rank_top, LinearMap.ker_fst, ← LinearMap.range_inr,
+    rank_range_of_injective _ LinearMap.inr_injective]
 
 variable {M N} in
 /-- Over a ring with the rank-nullity property, `finrank` is additive on products of modules of
@@ -115,6 +117,17 @@ theorem finrank_prod_of_hasRankNullity (hM : Module.rank R M < Cardinal.aleph0)
     (hN : Module.rank R N < Cardinal.aleph0) :
     finrank R (M × N) = finrank R M + finrank R N := by
   simp only [finrank, rank_prod_of_hasRankNullity, Cardinal.toNat_add hM hN]
+
+/-- Over a ring with the rank-nullity property, adjoining a scalar coordinate to a module raises
+its rank by one. The module need not be free or finite, and it may live in a different universe
+from the ring. -/
+theorem rank_prod_ring_of_hasRankNullity {R : Type v} {M : Type u} [Ring R]
+    [StrongRankCondition R] [HasRankNullity.{max u v} R] [AddCommGroup M] [Module R M] :
+    Module.rank R (M × R) = Cardinal.lift.{v} (Module.rank R M) + 1 := by
+  have e : (ULift.{v} M × ULift.{u} R) ≃ₗ[R] M × R :=
+    ULift.moduleEquiv.prodCongr ULift.moduleEquiv
+  rw [← e.rank_eq,
+    rank_prod_of_hasRankNullity, rank_ulift, rank_ulift, rank_self, Cardinal.lift_one]
 
 end RankNullity
 

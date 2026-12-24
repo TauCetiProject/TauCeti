@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 public import TauCeti.AlgebraicGeometry.Sites.Big.Kummer
 public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
@@ -19,7 +20,7 @@ sheafification is not available, since the plus construction takes colimits over
 which are only `(u + 1)`-small; so abelian sheaves in `AddCommGrpCat.{u}` on it are not known to
 form an abelian category. With values in `AddCommGrpCat.{u + 1}` sheafification exists, and these
 sheaves form a Grothendieck abelian category
-(`AlgebraicGeometry.Scheme.isGrothendieckAbelian_sheaf_over`), which has injective resolutions and
+(`CategoryTheory.Sheaf.instIsGrothendieckAbelianAddCommGrpCat`), which has injective resolutions and
 `Ext` groups. They are the coefficients of fppf cohomology.
 
 The sheaves of the big site in `TauCeti/AlgebraicGeometry/Sites/Big/StructureSheaf.lean`, such as
@@ -55,7 +56,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace AlgebraicGeometry.Scheme
 
@@ -71,6 +72,57 @@ noncomputable abbrev fppfSheafLift :
   (𝟭 (Over S)).sheafPushforwardContinuous AddCommGrpCat.{u} (fppfTopology.over S)
       (fpqcTopology.over S) ⋙
     sheafCompose (fppfTopology.over S) AddCommGrpCat.uliftFunctor.{u + 1}
+
+/-- The sections of the fppf lift of the multiplicative group are the lifted units. -/
+noncomputable def fppfSheafLiftGmObjEquiv (T : Over S) :
+    ULift.{u + 1} (Additive Γ(T.left, ⊤)ˣ) ≃+
+      ((fppfSheafLift S).obj (Gm S)).obj.obj (op T) :=
+  AddEquiv.refl _
+
+/-- Restriction of an arbitrary section is computed by passing to its lifted unit. -/
+@[simp↓]
+lemma fppfSheafLift_Gm_map_apply {T T' : Over S} (f : T ⟶ T')
+    (a : ((fppfSheafLift S).obj (Gm S)).obj.obj (op T')) :
+    ((fppfSheafLift S).obj (Gm S)).obj.map f.op a =
+      fppfSheafLiftGmObjEquiv S T
+        (ULift.up (Additive.ofMul (Units.map f.left.appTop.hom
+          ((fppfSheafLiftGmObjEquiv S T').symm a).down.toMul))) := by
+  -- The section equivalences are definitionally the identity on lifted units.
+  rfl
+
+/-- The generic lifted multiplicative group on the fppf site agrees with the fppf lift
+of the multiplicative group used in the lifted Kummer sequence. -/
+noncomputable def GmULiftFppfIso :
+    GmULift S fppfTopology fppfTopology_le_fpqcTopology ≅ (fppfSheafLift S).obj (Gm S) :=
+  ((fullyFaithfulSheafToPresheaf (fppfTopology.over S) AddCommGrpCat).preimageIso
+    (NatIso.ofComponents (fun U ↦
+      (GmULiftObjEquiv (hJ := fppfTopology_le_fpqcTopology) U.unop).toAddCommGrpIso)
+      (fun f ↦ by
+        ext a
+        -- Restriction along the identity preserves the original map of units before lifting.
+        exact (GmULift_map_GmULiftObjEquiv
+          (hJ := fppfTopology_le_fpqcTopology) f.unop a).symm))).symm
+
+/-- The comparison computes by identifying a section with its lifted unit. -/
+@[simp↓]
+lemma GmULiftFppfIso_hom_app (T : Over S)
+    (a : (GmULift S fppfTopology fppfTopology_le_fpqcTopology).obj.obj (op T)) :
+    (GmULiftFppfIso S).hom.hom.app (op T) a =
+      fppfSheafLiftGmObjEquiv S T ((GmULiftObjEquiv
+        (hJ := fppfTopology_le_fpqcTopology) T).symm a) := by
+  -- The additive section equivalence for the fppf lift is definitionally the identity.
+  rfl
+
+/-- The inverse comparison identifies a lifted unit with its generic section. -/
+@[simp↓]
+lemma GmULiftFppfIso_inv_app (T : Over S)
+    (a : ((fppfSheafLift S).obj (Gm S)).obj.obj (op T)) :
+    (GmULiftFppfIso S).inv.hom.app (op T) a =
+      GmULiftObjEquiv (hJ := fppfTopology_le_fpqcTopology) T
+        ((fppfSheafLiftGmObjEquiv S T).symm a) := by
+  -- The preimage isomorphism acts on sections by the generic coefficient equivalence,
+  -- since the fppf section equivalence is definitionally the identity.
+  rfl
 
 /-- The lift of abelian fpqc sheaves to fppf coefficients is fully faithful: regarding an fpqc
 sheaf as an fppf sheaf is fully faithful, and so is lifting the universe of abelian groups. -/

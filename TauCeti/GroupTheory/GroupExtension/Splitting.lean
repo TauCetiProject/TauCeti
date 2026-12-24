@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Basic
+public import Mathlib.GroupTheory.Subgroup.Centralizer
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Splittings, their ranges, and semidirect-product decompositions
@@ -24,6 +26,7 @@ the evaluation and inverse formulas for Mathlib's
 `GroupExtension.Splitting.semidirectProductMulEquiv`,
 expressing the semidirect-product components of an extension element `e` in terms of
 `S.rightHom e` and `e * (s (S.rightHom e))⁻¹`.
+`GroupExtension.Splitting.center_inf_range_inl` describes the part of the centre in the kernel.
 -/
 
 public section
@@ -279,5 +282,31 @@ theorem splittingEquivOfMulEquiv_symm_apply {N' E' G' : Type*} [Group N'] [Group
   (rfl)
 
 end MulEquiv
+
+/-- The central elements in the kernel of a split extension are the central elements of the
+kernel group that commute with the chosen splitting. -/
+theorem Splitting.center_inf_range_inl (s : S.Splitting) :
+    Subgroup.center E ⊓ S.inl.range =
+      (Subgroup.center N).map S.inl ⊓ Subgroup.centralizer (Set.range s) := by
+  ext z
+  constructor
+  · rintro ⟨hz, c, rfl⟩
+    refine ⟨⟨c, Subgroup.mem_center_iff.mpr fun d ↦ S.inl_injective ?_, rfl⟩,
+      Subgroup.mem_centralizer_iff.mpr fun w _ ↦ Subgroup.mem_center_iff.mp hz w⟩
+    rw [map_mul, map_mul, Subgroup.mem_center_iff.mp hz (S.inl d)]
+  · rintro ⟨⟨c, hc, rfl⟩, hs⟩
+    refine ⟨Subgroup.mem_center_iff.mpr fun x ↦ ?_, c, rfl⟩
+    obtain ⟨y, rfl⟩ := s.semidirectProductMulEquiv.surjective x
+    have hd := congrArg S.inl (Subgroup.mem_center_iff.mp hc y.left)
+    rw [map_mul, map_mul] at hd
+    have hw := Subgroup.mem_centralizer_iff.mp hs _ ⟨y.right, rfl⟩
+    rw [s.semidirectProductMulEquiv_apply, mul_assoc, hw, ← mul_assoc, hd, mul_assoc]
+
+/-- If the quotient of a split extension has trivial centre, the centre of the middle group
+is the image of the centre of the kernel fixed by conjugation by the splitting. -/
+theorem Splitting.center_eq (s : S.Splitting) (hG : Subgroup.center G = ⊥) :
+    Subgroup.center E = (Subgroup.center N).map S.inl ⊓ Subgroup.centralizer (Set.range s) := by
+  rw [← s.center_inf_range_inl, S.range_inl_eq_ker_rightHom,
+    inf_eq_left.mpr (S.rightHom.center_le_ker S.rightHom_surjective hG)]
 
 end GroupExtension

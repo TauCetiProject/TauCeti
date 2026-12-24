@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
+public import TauCeti.Analysis.Convex.MonotoneSet
 public import Mathlib.Analysis.Asymptotics.Defs
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # The subdifferential and conjugate-subgradient reciprocity
@@ -18,8 +20,8 @@ set of subgradients is the *subdifferential* `∂f(x)`. It is empty wherever `f`
 
 The subdifferential is characterised by equality in the Fenchel–Young inequality: `y ∈ ∂f(x)`
 exactly when `f x + f⋆ y = ⟪x, y⟫`, where `f⋆` is the Legendre–Fenchel conjugate of
-`TauCeti.Analysis.Convex.Conjugate`. Equivalently, `x` maximises `x' ↦ ⟪x', y⟫ - f x'`. Since the
-equality is symmetric in `(f, x)` and `(f⋆, y)` up to the biconjugate, it gives the
+`TauCeti.Analysis.Convex.Conjugate.Basic`. Equivalently, `x` maximises `x' ↦ ⟪x', y⟫ - f x'`.
+Since the equality is symmetric in `(f, x)` and `(f⋆, y)` up to the biconjugate, it gives the
 *conjugate-subgradient reciprocity*: `y ∈ ∂f(x)` implies `x ∈ ∂f⋆(y)` (for the transposed
 pairing), and the converse holds at every point where `f⋆⋆ x = f x`, which is in particular the
 case whenever `∂f(x)` is nonempty. Almost nothing here needs `f` convex: the subdifferential of
@@ -48,13 +50,16 @@ convex.
   `TauCeti.mem_subdifferential_iff_forall_toReal_add_le` is the same statement between real
   representatives for an `f` that is never `⊥`, whose forward direction is
   `TauCeti.toReal_add_le_toReal_of_mem_subdifferential`;
+* `TauCeti.subdifferential_coe_const_mul` — `∂(c * g)(x) = c • ∂g(x)` for `c > 0` and a real
+  function `g`, for every pairing;
 * `TauCeti.mem_subdifferential_ite_iff` — for a real function extended by `⊤` off `Ω`, a
   subgradient at a point of `Ω` is a `y` satisfying the subgradient inequality on `Ω`;
 * `TauCeti.mem_subdifferential_add_affine_iff` and `TauCeti.subgradientImage_add_affine` —
   adding the affine function `z ↦ B z q + c` translates subdifferentials and subgradient images
   by `q`, and `TauCeti.convex_epigraph_add_affine_iff` — it preserves convexity of the real
   epigraph;
-* `TauCeti.apply_le_apply_of_mem_subdifferential` — the subdifferential is monotone;
+* `TauCeti.apply_le_apply_of_mem_subdifferential` — the subdifferential is monotone, and
+  `TauCeti.isMonotoneSet_subdifferential` — its graph is a monotone set;
 * `StrictConvexOn.eq_of_mem_subdifferential` — a strictly convex function has disjoint
   subdifferentials at distinct points;
 * `TauCeti.convex_subdifferential` and `TauCeti.isClosed_subdifferential` — the subdifferential
@@ -150,6 +155,20 @@ theorem mem_subdifferential_coe_iff_isMinOn_sub (f : E → ℝ) :
   simp only [map_sub, LinearMap.sub_apply, Set.mem_univ, forall_const]
   constructor <;> intro h z <;> have := h z <;> linarith
 
+open scoped Pointwise in
+/-- For `c > 0` the subgradients of `c * g` at `x`, for any pairing, are the `c`-multiples of the
+subgradients of `g` at `x`. -/
+theorem subdifferential_coe_const_mul {c : ℝ} (hc : 0 < c) (g : E → ℝ) (x : E) :
+    subdifferential B (fun z => ((c * g z : ℝ) : EReal)) x =
+      c • subdifferential B (fun z => (g z : EReal)) x := by
+  ext y
+  rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_subdifferential_coe_iff,
+    mem_subdifferential_coe_iff]
+  refine forall_congr' fun z => ?_
+  have h : c * (g x + B (z - x) (c⁻¹ • y)) = c * g x + B (z - x) y := by
+    rw [map_smul, smul_eq_mul, mul_add, mul_inv_cancel_left₀ hc.ne']
+  rw [← h, mul_le_mul_iff_right₀ hc]
+
 /-- For a real function `u` extended by `⊤` off `Ω`, a subgradient at a point `x ∈ Ω` is a `y`
 satisfying the subgradient inequality `u x + B (x' - x) y ≤ u x'` at every `x' ∈ Ω`. -/
 -- Not `@[simp]`: `mem_subdifferential_iff` already rewrites the left-hand side.
@@ -204,6 +223,15 @@ theorem apply_le_apply_of_mem_subdifferential {x₁ x₂ : E} {y₁ y₂ : F}
   rw [← neg_sub x₂ x₁, map_neg, LinearMap.neg_apply] at e₂
   linarith
 
+/-- The graph `{(x, y) | y ∈ ∂f(x)}` of the subdifferential of any extended-real function is a
+monotone set for the pairing `B`. -/
+theorem isMonotoneSet_subdifferential {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) :
+    IsMonotoneSet B {p : E × F | p.2 ∈ subdifferential B f p.1} :=
+  isMonotoneSet_iff.2 fun p hp q hq ↦ by
+    rw [map_sub (B (p.1 - q.1)), sub_nonneg]
+    exact apply_le_apply_of_mem_subdifferential B hq hp
+
 /-- **Strict convexity separates subdifferentials.** If `f` is strictly convex on `s`, two points
 of `s` at which `f` has a common subgradient coincide: the subdifferentials of `f` at distinct
 points of `s` are disjoint. -/
@@ -211,14 +239,12 @@ theorem _root_.StrictConvexOn.eq_of_mem_subdifferential {s : Set E} {f : E → �
     (hf : StrictConvexOn ℝ s f) {x₁ x₂ : E} (hx₁ : x₁ ∈ s) (hx₂ : x₂ ∈ s)
     (h₁ : y ∈ subdifferential B (fun x => (f x : EReal)) x₁)
     (h₂ : y ∈ subdifferential B (fun x => (f x : EReal)) x₂) : x₁ = x₂ := by
-  -- A common subgradient `y` makes `x₁` and `x₂` minimisers of the strictly convex `f - B · y`.
-  have hmin {x₀ : E} (h : y ∈ subdifferential B (fun x => (f x : EReal)) x₀) :
-      IsMinOn (f - ⇑(B.flip y)) s x₀ := fun x _ => by
-    have := (mem_subdifferential_coe_iff B f).1 h x
-    simp only [map_sub, LinearMap.sub_apply] at this
-    simp only [Set.mem_ofPred_eq, Pi.sub_apply, LinearMap.flip_apply]
-    linarith
-  exact (hf.sub_concaveOn ((B.flip y).concaveOn hf.1)).eq_of_isMinOn (hmin h₁) (hmin h₂) hx₁ hx₂
+  by_contra hne
+  have h₁₂ := hf.add_lt_of_forall_add_le (ℓ := B.flip y) hx₁
+    (fun z _ => (mem_subdifferential_coe_iff B f).1 h₁ z) hx₂ (Ne.symm hne)
+  have h₂₁ := (mem_subdifferential_coe_iff B f).1 h₂ x₁
+  simp only [map_sub, LinearMap.flip_apply, LinearMap.sub_apply] at h₁₂ h₂₁
+  linarith
 
 /-! ### Subgradient images -/
 

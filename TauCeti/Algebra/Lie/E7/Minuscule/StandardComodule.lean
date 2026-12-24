@@ -45,7 +45,7 @@ simple-root elements then move a coordinate vector across the connected minuscul
 
 The corestriction and point-action interface follows
 `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule` and is adapted from
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`; the specialized point
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`; the specialized point
 identification uses `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.BaseChange`.
 -/
 
@@ -172,12 +172,6 @@ section Simple
 
 variable (k : Type u) [Field k]
 
-private theorem rootSubgroupPoints_mulVec_mem
-    (N : Subcomodule k (coordinateHopfAlgebra k) (Fin 56 → k))
-    (i : Fin 7 ⊕ Fin 7) {w : Fin 56 → k} (hw : w ∈ N) :
-    ((rootSubgroupPoints i k (Multiplicative.ofAdd 1) :
-        Matrix.GeneralLinearGroup (Fin 56) k) : Matrix (Fin 56) (Fin 56) k) *ᵥ w ∈ N := by
-  exact points_mulVec_mem k N (rootSubgroupPoints i k (Multiplicative.ofAdd 1)) hw
 
 private theorem torusCorestrict_eq_ofWeights :
     let _ := standardComodule k
@@ -250,7 +244,7 @@ instance instIsSimpleOrderSubcomodule :
     IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k) (Fin 56 → k)) :=
   isSimpleOrder_of_minusculeWeights_of_rootSubgroupPoints k
     (weightTorusToBaseChangeCoordinateMap k).hom.toCoalgHom (torusCorestrict_eq_ofWeights k)
-    (fun N i _ hw ↦ rootSubgroupPoints_mulVec_mem k N i hw)
+    (fun N i _ hw ↦ points_mulVec_mem k N (rootSubgroupPoints i k (Multiplicative.ofAdd 1)) hw)
 
 end Simple
 

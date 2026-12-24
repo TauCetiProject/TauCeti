@@ -13,9 +13,11 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
 import Mathlib.Order.Filter.AtTopBot.Interval
+import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Order.Filter.AtTopBot.Parity
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
@@ -76,6 +78,9 @@ or sums over `ℕ` to ordinary ones.
   `Finset.range N` tend to `a`. It is adapted from `tendsto_of_tendsto_even_odd` in
   `DLMF/Gamma/RationalSeries.lean` of B. Braams, `lean-DLMF`,
   <https://github.com/bjbraams/lean-DLMF>.
+* `HasSum.odd_of_neg_one_pow_sub_one_smul`: if `∑ₘ ((-1)ᵐ - 1) • aₘ = L`, then
+  `∑ₖ a_{2k+1} = -⅟2 • L`, since the factor kills the even terms and multiplies the odd ones
+  by `-2`.
 * `Summable.hasSum_int_sub_sub_one`: a summable family of differences `g j - g (j - 1)` over `ℤ`
   telescopes to the difference of the limits of `g` at `+∞` and `-∞`;
   `Summable.hasSum_int_add_one_sub` is the same for the forward differences `g (j + 1) - g j`.
@@ -358,16 +363,29 @@ theorem Filter.Tendsto.prod_range_of_even_mul_odd {M : Type*} [CommMonoid M] [To
     simpa only [Finset.prod_range_two_mul, Finset.prod_mul_distrib] using h
   have h1 : Tendsto (fun n ↦ ∏ k ∈ Finset.range (2 * n + 1), f k) atTop (𝓝 a) := by
     simpa only [Finset.prod_range_succ, mul_one] using h0.mul hf
-  rw [tendsto_atTop'] at h0 h1 ⊢
-  intro s hs
-  obtain ⟨N₀, hN₀⟩ := h0 s hs
-  obtain ⟨N₁, hN₁⟩ := h1 s hs
-  refine ⟨2 * (N₀ + N₁), fun n hn ↦ ?_⟩
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · exact hN₀ k (by omega)
-  · exact hN₁ k (by omega)
+  exact TauCeti.tendsto_of_tendsto_two_mul_of_tendsto_two_mul_add_one h0 h1
 
 end PairedPartialSums
+
+section OddTerms
+
+/-- **The odd terms of a series with the factor `(-1)ᵐ - 1`.** The factor vanishes at even `m`
+and equals `-2` at odd `m`, so if `∑ₘ ((-1)ᵐ - 1) • aₘ = L`, then `∑ₖ a_{2k+1} = -⅟2 • L`. -/
+theorem HasSum.odd_of_neg_one_pow_sub_one_smul {R E : Type*} [Ring R]
+    [Invertible (2 : R)] [AddCommGroup E] [Module R E] [TopologicalSpace E]
+    [ContinuousConstSMul R E] {a : ℕ → E} {L : E}
+    (h : HasSum (fun m ↦ ((-1 : R) ^ m - 1) • a m) L) :
+    HasSum (fun k : ℕ ↦ a (2 * k + 1)) (-(⅟2 : R) • L) := by
+  have hinj : Function.Injective fun k : ℕ ↦ 2 * k + 1 := fun i j hij ↦ by simpa using hij
+  have h' := (hinj.hasSum_iff (f := fun m ↦ ((-1 : R) ^ m - 1) • a m) fun m hm ↦ ?_).2 h
+  · refine (h'.const_smul (-(⅟2 : R))).congr_fun fun k ↦ ?_
+    rw [Function.comp_apply, smul_smul, (odd_two_mul_add_one k).neg_one_pow,
+      show (-1 : R) - 1 = -2 by norm_num, neg_mul_neg, invOf_mul_self, one_smul]
+  · obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' m
+    · simp [pow_mul]
+    · exact absurd ⟨k, rfl⟩ hm
+
+end OddTerms
 
 section Telescoping
 

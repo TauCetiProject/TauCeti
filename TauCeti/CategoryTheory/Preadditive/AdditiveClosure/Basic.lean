@@ -101,6 +101,11 @@ theorem _root_.CategoryTheory.Retract.additiveClosure_le {N : C} (h : Retract M 
     additiveClosure M ≤ additiveClosure N :=
   additiveClosure_le_iff.2 ((additiveClosure N).prop_of_retract h (additiveClosure_self N))
 
+/-- Isomorphic objects generate the same additive closure. -/
+theorem _root_.CategoryTheory.Iso.additiveClosure_eq {X Y : C} (e : X ≅ Y) :
+    additiveClosure X = additiveClosure Y :=
+  le_antisymm e.retract.additiveClosure_le e.symm.retract.additiveClosure_le
+
 attribute [local instance] hasBinaryBiproducts_of_finite_biproducts in
 /-- If `P` is closed under binary products, the additive closures of its objects form a
 directed family. A common upper bound is the additive closure of their biproduct. -/

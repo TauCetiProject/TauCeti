@@ -45,6 +45,8 @@ order bound `K` is unrestricted.
   to elements congruent modulo `I ^ n • M`.
 * `Derivation.apply_mem_smul_top_of_mem_sq`: a derivation maps `I ^ 2` into `I • M`.
 * `Derivation.apply_mem_of_mem_sq`: a derivation of `A` into itself maps `I ^ 2` into `I`.
+* `Derivation.list_prod_apply_mem_pow`: a product of `s` derivations of `A` into itself maps
+  `I ^ (n + s)` into `I ^ n`.
 * `Derivation.apply_eq_zero_of_mem_span`: vanishing on generators that annihilate the target
   extends to their ideal span.
 * `Derivation.iterate_mul_mem_ideal_mul`, `Derivation.iterate_mul_prod_mem_ideal_pow`: iterates
@@ -71,6 +73,19 @@ theorem apply_eq_zero_of_mem_span (D : Derivation R A M) {S : Set A}
   | add a b _ _ ha hb => simp [map_add, add_smul, ha, hb]
   | smul a b _ hb => simp [smul_eq_mul, D.leibniz, mul_smul, hb]
 
+/-- If an ideal contains a set of generators and their derivatives, it contains the
+derivative of every element of the ideal they generate. -/
+theorem apply_mem_of_mem_span (D : Derivation R A A) {s : Set A} {J : Ideal A}
+    (hsJ : Ideal.span s ≤ J) (hD : ∀ y ∈ s, D y ∈ J) {x : A}
+    (hx : x ∈ Ideal.span s) : D x ∈ J := by
+  induction hx using Submodule.span_induction with
+  | mem y hy => exact hD y hy
+  | zero => simp
+  | add x y _ _ hx hy => simpa only [map_add] using Ideal.add_mem _ hx hy
+  | smul a x hx ih =>
+    rw [smul_eq_mul, D.leibniz]
+    exact Ideal.add_mem _ (Ideal.mul_mem_left _ a ih) (Ideal.mul_mem_right _ _ (hsJ hx))
+
 /-- A derivation maps the power `I ^ (n + 1)` of an ideal `I` into `I ^ n • M`. -/
 theorem apply_mem_pow_smul_top_of_mem_pow_succ (D : Derivation R A M) {I : Ideal A} {n : ℕ}
     {x : A} (hx : x ∈ I ^ (n + 1)) : D x ∈ I ^ n • (⊤ : Submodule A M) := by
@@ -96,6 +111,41 @@ theorem apply_mem_smul_top_of_mem_sq (D : Derivation R A M) {I : Ideal A} {x : A
 theorem apply_mem_of_mem_sq (D : Derivation R A A) {I : Ideal A} {x : A} (hx : x ∈ I ^ 2) :
     D x ∈ I := by
   simpa [smul_eq_mul] using D.apply_mem_smul_top_of_mem_sq hx
+
+/-- A product of `s` derivations of `A` into itself maps the power `J ^ (n + s)` of an ideal into
+`J ^ n`. -/
+theorem list_prod_apply_mem_pow {ι : Type*} (D : ι → Derivation R A A) {J : Ideal A}
+    (l : List ι) {n : ℕ} {x : A} (hx : x ∈ J ^ (n + l.length)) :
+    (l.map fun i ↦ (D i : Module.End R A)).prod x ∈ J ^ n := by
+  induction l generalizing n with
+  | nil => simpa using hx
+  | cons i l ih =>
+    rw [List.length_cons, ← add_assoc, add_right_comm] at hx
+    simpa [smul_eq_mul, Ideal.mul_top] using
+      (D i).apply_mem_pow_smul_top_of_mem_pow_succ (ih hx)
+
+/-- The derivative of a product with a cofactor belongs to the target submodule generated
+by all products omitting one factor. -/
+theorem apply_mul_prod_mem_span_smul_top {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (δ : Derivation R A M) (u : A) (x : ι → A) :
+    δ (u * ∏ j, x j) ∈ Ideal.span (Set.range fun i ↦ ∏ j ∈ Finset.univ.erase i, x j) •
+      (⊤ : Submodule A M) := by
+  rw [leibniz, leibniz_prod]
+  apply add_mem
+  · apply Submodule.smul_mem
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    exact Submodule.smul_mem_smul (Ideal.subset_span (Set.mem_range_self i)) Submodule.mem_top
+  · obtain ⟨i⟩ := ‹Nonempty ι›
+    apply Submodule.smul_mem_smul _ Submodule.mem_top
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+    exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_range_self i))
+
+/-- Every derivation of the product lies in the same ideal, including derivations
+in directions transverse to the chosen coordinates. -/
+theorem apply_mul_prod_mem_span {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (δ : Derivation R A A) (u : A) (x : ι → A) :
+    δ (u * ∏ j, x j) ∈ Ideal.span (Set.range fun i ↦ ∏ j ∈ Finset.univ.erase i, x j) := by
+  simpa only [smul_eq_mul, Ideal.mul_top] using δ.apply_mul_prod_mem_span_smul_top u x
 
 section Ring
 

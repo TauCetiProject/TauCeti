@@ -41,10 +41,23 @@ interchange of `b p i` past `v` contributes `(-1)^(p r)`. When `r` is even, as f
 line, the coefficient of `s_k ⊗ u_k` is `(-1)^k`
 (`TauCeti.linearHomComplexStableSplitting_f_apply_of_even`).
 
+**The split coevaluation.** Applied to the coevaluation `R[0] ⟶ V ⊗ V∨` of `V`, the splitting gives
+`TauCeti.linearHomComplexSplitCoevaluation U V : R[0] ⟶ ((U∨ ⊗ V) ⊗ V∨) ⊗ U`, the factor `U`
+interchanged past `V∨` to the end. It pairs the stable complex with its constraint `V∨` against
+`U`. When the right evaluation of `V` is a left inverse of its coevaluation, as for a line of even
+degree, contracting `V ⊗ V∨` by the right evaluation recovers the coevaluation of the braided
+pairing `(U∨, U)` (`TauCeti.linearHomComplexSplitCoevaluation_comp_whiskerRight`): the line `V`
+inserted and split is invisible after the contraction. In Floer theory `V` is the orientation line
+of a negative-gradient graph, oriented by its first projection, and the split coevaluation glues a
+positive plane, whose kernel carries `U∨ ⊗ V` and a constraint `V∨`, to a negative plane carrying
+`U` through a broken gradient line.
+
 ## Main definitions
 
 * `TauCeti.linearHomComplexStableSplitting`: the stable/unstable splitting
   `V ⟶ (U∨ ⊗ V) ⊗ U`.
+* `TauCeti.linearHomComplexSplitCoevaluation`: the split coevaluation
+  `R[0] ⟶ ((U∨ ⊗ V) ⊗ V∨) ⊗ U`.
 
 ## Main results
 
@@ -52,6 +65,8 @@ line, the coefficient of `s_k ⊗ u_k` is `(-1)^k`
 * `TauCeti.linearHomComplexStableSplitting_f_apply`: the stable/unstable splitting on bases.
 * `TauCeti.linearHomComplexStableSplitting_f_apply_of_even`: its coefficient `(-1)^k` on a line of
   even degree.
+* `TauCeti.linearHomComplexSplitCoevaluation_comp_whiskerRight`: contracting `V ⊗ V∨` in the split
+  coevaluation gives the coevaluation of the braided pairing `(U∨, U)`.
 
 ## References
 
@@ -166,5 +181,61 @@ theorem linearHomComplexStableSplitting_f_apply_of_even (b : ∀ p, Module.Basis
   rw [Int.negOnePow_add, Int.negOnePow_even _ (hr.mul_left p), mul_one]
 
 end Stable
+
+
+section SplitCoevaluation
+
+variable (U V : CochainComplex (ModuleCat.{v} R) ℤ) [IsIso (linearHomComplexDualTensor R U U)]
+  [IsIso (linearHomComplexDualTensor R V V)]
+
+/-- The **split coevaluation** `R[0] ⟶ ((U∨ ⊗ V) ⊗ V∨) ⊗ U`: the coevaluation `R[0] ⟶ V ⊗ V∨` of
+`V`, followed by the stable/unstable splitting of `V` and the Koszul interchange of `U` past
+`V∨`. -/
+noncomputable def linearHomComplexSplitCoevaluation :
+    𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ) ⟶ ((linearDual R U ⊗ V) ⊗ linearDual R V) ⊗ U :=
+  linearHomComplexCoevaluation R V ≫ linearHomComplexStableSplitting U V ▷ linearDual R V ≫
+    (α_ _ U _).hom ≫ _ ◁ (β_ U (linearDual R V)).hom ≫ (α_ _ _ U).inv
+
+/-- The split coevaluation is the coevaluation of `V`, split, with `U` interchanged past `V∨`. -/
+lemma linearHomComplexSplitCoevaluation_def :
+    linearHomComplexSplitCoevaluation U V =
+      linearHomComplexCoevaluation R V ≫ linearHomComplexStableSplitting U V ▷ linearDual R V ≫
+        (α_ _ U _).hom ≫ _ ◁ (β_ U (linearDual R V)).hom ≫ (α_ _ _ U).inv :=
+  (rfl)
+
+/-- **Contracting the split coevaluation.** If the right evaluation of `V` is a left inverse of its
+coevaluation, as for a line of even degree, then contracting `V ⊗ V∨` in the split coevaluation by
+the right evaluation gives the coevaluation `R[0] ⟶ U∨ ⊗ U` of the braided pairing `(U∨, U)`. -/
+@[reassoc]
+theorem linearHomComplexSplitCoevaluation_comp_whiskerRight
+    (hV : linearHomComplexCoevaluation R V ≫ linearHomComplexRightEvaluation R V = 𝟙 _) :
+    linearHomComplexSplitCoevaluation U V ≫ ((α_ _ V _).hom ≫
+        linearDual R U ◁ linearHomComplexRightEvaluation R V ≫ (ρ_ _).hom) ▷ U =
+      linearHomComplexCoevaluation R U ≫ (β_ (linearDual R U) U).inv := by
+  set cU := linearHomComplexCoevaluation R U ≫ (β_ (linearDual R U) U).inv
+  set cV := linearHomComplexCoevaluation R V with hcV
+  -- Insert the coevaluation of `(U∨, U)` before that of `V`; `U` then crosses `V ⊗ V∨`, which the
+  -- right evaluation contracts to the tensor unit.
+  calc
+    _ = 𝟙 _ ⊗≫ (𝟙_ _ ◁ cV ≫ cU ▷ _) ⊗≫
+          linearDual R U ◁ (β_ U V).hom ▷ linearDual R V ⊗≫
+            linearDual R U ◁ V ◁ (β_ U (linearDual R V)).hom ⊗≫
+              linearDual R U ◁ linearHomComplexRightEvaluation R V ▷ U ⊗≫ 𝟙 _ := by
+      rw [linearHomComplexSplitCoevaluation_def, linearHomComplexStableSplitting_def]
+      monoidal
+    _ = 𝟙 _ ⊗≫ cU ⊗≫ linearDual R U ◁ ((U ◁ cV ≫
+          (β_ U (V ⊗ linearHomComplex R V (𝟙_ _))).hom) ⊗≫
+            linearHomComplexRightEvaluation R V ▷ U) ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange, braiding_tensor_right_hom]
+      monoidal
+    _ = 𝟙 _ ⊗≫ cU ⊗≫ linearDual R U ◁ ((β_ U (𝟙_ _)).hom ⊗≫
+          (cV ≫ linearHomComplexRightEvaluation R V) ▷ U) ⊗≫ 𝟙 _ := by
+      rw [braiding_naturality_right]
+      monoidal
+    _ = cU := by
+      rw [hcV, hV, braiding_tensorUnit_right]
+      monoidal
+
+end SplitCoevaluation
 
 end TauCeti

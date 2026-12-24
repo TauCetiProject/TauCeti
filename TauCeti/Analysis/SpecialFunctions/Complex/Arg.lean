@@ -18,6 +18,8 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Basic.Complex.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -55,7 +57,18 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
+* `Complex.exists_arg_div_pi_eq_ratCast_iff`: `arg z / π` is rational exactly when a positive even
+  power of `z` is a nonnegative real number.
+* `Complex.exists_arg_pow_div_pi_eq`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even integer.
+* `Complex.arg_pow_div_pi_eq_toIocMod`: `arg (z ^ n) / π` is the representative of
+  `n * (arg z / π)` modulo `2` in `(-1, 1]`.
+* `Complex.exists_arg_div_pi_eq_intCast_iff`: `arg z / π` is an integer exactly when `z` is real.
+* `Complex.fract_mul_arg_div_pi_eq_zero_iff`: `n * (arg z / π)` has fractional part zero exactly
+  when `z ^ n` is real.
 * `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
+* `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
+  upper half-plane or on the negative real axis.
+* `Complex.arg_add_pos`: the sum of two complex numbers of positive argument has positive argument.
 * `Complex.ne_zero_of_im_pos`: a point of the open upper half-plane is nonzero.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
 * `Complex.im_div_sub_ofReal_neg`: if `0 < z.im` and `0 < r`, then `z / (z - r)` has
@@ -72,6 +85,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
 * `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
+* `Complex.arg_one_add_I`: `arg (1 + i) = π / 4`.
 * `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
 * `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
@@ -97,6 +111,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_exp_of_div_pi_ne`: if `φ / π` is not an integer, then
   `arg (-e^{2iφ}) = 2φ - π - 2π⌊φ / π⌋`.
 * `Complex.arg_one_sub_exp_mul_I`: `arg (1 - exp (θ i)) = (θ - π) / 2` for `0 < θ < 2π`.
+* `Complex.toIcoMod_arg_exp_mul_I`: `arg (exp (θ i))` and `θ` have the same representative modulo
+  `2π` in `[a, a + 2π)`.
 * `Complex.inv_exp_arg_mul_le_exp_abs_arg_mul_abs`,
   `Complex.inv_exp_arg_mul_le_exp_pi_mul_abs`:
   `(exp (arg u * r))⁻¹ ≤ exp (|arg u| * |r|) ≤ exp (π * |r|)`.
@@ -109,6 +125,10 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `{w : ℂ | w ∈ slitPlane ∧ |arg w| < α}` in the slit plane is open.
 * `Complex.exists_mem_nhds_slitPlane_norm_and_arg_lt`: a point `w₀ ∈ slitPlane` with `|arg w₀| < α`
   has a neighborhood in `slitPlane` with norm bounded away from `0` and `∞` and `|arg w| ≤ α' < α`.
+* `Complex.norm_ofReal_mul_exp_mul_I`, `Complex.arg_ofReal_mul_exp_mul_I`: the point `r e^{iθ}`
+  has norm `r` for `r ≥ 0`, and argument `θ` for `r > 0` and `-π < θ ≤ π`.
+* `Complex.abs_arg_ofReal_mul_exp_mul_I`: `|arg (r e^{iθ})| = |θ|` for `r > 0` and `|θ| ≤ π`,
+  including the endpoint `θ = -π`.
 * `Complex.one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I`,
   `Complex.norm_one_add_ofReal_mul_exp_mul_I_le`,
   `Complex.one_add_ofReal_mul_exp_mul_I_mem_slitPlane`: along polar rays `1 + r e^{iθ}`,
@@ -200,9 +220,88 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
   obtain ⟨m, hm⟩ := h
   exact ⟨m, by linarith⟩
 
+/-- `arg z / π` is rational exactly when some positive even power `z ^ (2 * m)` equals
+`‖z‖ ^ (2 * m)`, that is, is a nonnegative real number. -/
+theorem exists_arg_div_pi_eq_ratCast_iff (z : ℂ) :
+    (∃ r : ℚ, arg z / Real.pi = r) ↔
+      ∃ m : ℕ, 0 < m ∧ z ^ (2 * m) = (‖z‖ : ℂ) ^ (2 * m) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · exact iff_of_true ⟨0, by simp⟩ ⟨1, one_pos, by simp⟩
+  have key (m : ℕ) : z ^ (2 * m) = (‖z‖ : ℂ) ^ (2 * m) ↔
+      Circle.exp (2 * Real.pi * (arg z / Real.pi)) ^ m = 1 := by
+    have hn : (‖z‖ : ℂ) ^ (2 * m) ≠ 0 := pow_ne_zero _ (by simpa using hz)
+    have h2 : 2 * Real.pi * (arg z / Real.pi) = 2 * arg z := by field_simp
+    conv_lhs => lhs; rw [← norm_mul_exp_arg_mul_I z]
+    rw [mul_pow, mul_eq_left₀ hn, h2, pow_mul, ← exp_natCast_mul 2, ← Circle.coe_inj,
+      Circle.coe_pow, Circle.coe_exp]
+    simp [mul_assoc]
+  simp only [key]
+  rw [← isOfFinOrder_iff_pow_eq_one, Circle.isOfFinOrder_exp_two_pi_mul_iff, Irrational, not_not,
+    Set.mem_range]
+  exact exists_congr fun r => eq_comm
+
+/-- The argument of a power, in units of `π`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even
+integer. -/
+theorem exists_arg_pow_div_pi_eq (z : ℂ) (n : ℕ) :
+    ∃ k : ℤ, arg (z ^ n) / π = n * (arg z / π) + 2 * k := by
+  have h : (arg (z ^ n) : Real.Angle) = ((n * arg z : ℝ) : Real.Angle) := by
+    rw [arg_pow_coe_angle, ← nsmul_eq_mul, Real.Angle.coe_nsmul]
+  obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.mp h
+  exact ⟨k, by field_simp; linarith⟩
+
+/-- The argument of a power, in units of `π`: `arg (z ^ n) / π` is the representative of
+`n * (arg z / π)` modulo `2` in `(-1, 1]`. -/
+theorem arg_pow_div_pi_eq_toIocMod (z : ℂ) (n : ℕ) :
+    arg (z ^ n) / π = toIocMod two_pos (-1) (n * (arg z / π)) := by
+  obtain ⟨k, hk⟩ := exists_arg_pow_div_pi_eq z n
+  refine ((toIocMod_eq_iff _).mpr ⟨⟨?_, ?_⟩, -k, ?_⟩).symm
+  · rw [lt_div_iff₀ pi_pos, neg_one_mul]
+    exact neg_pi_lt_arg _
+  · norm_num [div_le_one pi_pos, arg_le_pi]
+  · rw [hk, neg_smul, zsmul_eq_mul]
+    ring
+
+/-- The argument of `z`, in units of `π`, is an integer exactly when `z` is real. -/
+theorem exists_arg_div_pi_eq_intCast_iff (z : ℂ) : (∃ n : ℤ, arg z / π = n) ↔ z.im = 0 := by
+  have h : z.im = 0 ↔ Real.sin (arg z) = 0 := by
+    rcases eq_or_ne z 0 with rfl | hz
+    · simp
+    · rw [← norm_mul_sin_arg z, mul_eq_zero, or_iff_right (norm_ne_zero_iff.mpr hz)]
+  rw [h, Real.sin_eq_zero_iff]
+  exact exists_congr fun n => by rw [div_eq_iff pi_ne_zero, eq_comm]
+
+/-- The multiple `n * (arg z / π)` of the argument of `z`, in units of `π`, has fractional part
+zero exactly when `z ^ n` is real. -/
+theorem fract_mul_arg_div_pi_eq_zero_iff (z : ℂ) (n : ℕ) :
+    Int.fract (n * (arg z / π)) = 0 ↔ (z ^ n).im = 0 := by
+  obtain ⟨k, hk⟩ := exists_arg_pow_div_pi_eq z n
+  rw [Int.fract_eq_zero_iff, ← exists_arg_div_pi_eq_intCast_iff, hk]
+  simp only [Set.mem_range, eq_comm (b := (n : ℝ) * (arg z / π))]
+  exact ⟨fun ⟨m, hm⟩ => ⟨m + 2 * k, by simp [hm]⟩,
+    fun ⟨m, hm⟩ => ⟨m - 2 * k, by push_cast; linarith⟩⟩
+
 /-- A point of the open upper half-plane has positive argument. -/
 theorem arg_pos_of_im_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg z :=
   (arg_nonneg_iff.2 hz.le).lt_of_ne' fun h ↦ hz.ne' (arg_eq_zero_iff.1 h).2
+
+/-- A complex number has positive argument exactly when it lies in the open upper half-plane or on
+the negative real axis. -/
+theorem arg_pos_iff {z : ℂ} : 0 < arg z ↔ 0 < z.im ∨ z.im = 0 ∧ z.re < 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases (arg_nonneg_iff.1 h.le).lt_or_eq with him | him
+    · exact .inl him
+    · exact .inr ⟨him.symm, not_le.1 fun hre ↦ h.ne' (arg_eq_zero_iff.2 ⟨hre, him.symm⟩)⟩
+  · rintro (h | ⟨him, hre⟩)
+    · exact arg_pos_of_im_pos h
+    · rw [arg_eq_pi_iff.2 ⟨hre, him⟩]
+      exact Real.pi_pos
+
+/-- The sum of two complex numbers of positive argument has positive argument: the semi-closed
+upper half-plane is closed under addition. -/
+theorem arg_add_pos {z w : ℂ} (hz : 0 < arg z) (hw : 0 < arg w) : 0 < arg (z + w) := by
+  rw [arg_pos_iff] at hz hw ⊢
+  rw [add_im, add_re]
+  grind
 
 /-- Every point in the open upper half-plane is nonzero. -/
 theorem ne_zero_of_im_pos {z : ℂ} (hz : 0 < z.im) : z ≠ 0 := by
@@ -312,6 +411,11 @@ theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan 
   have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
   rw [← tan_arg, Real.arctan_tan h.1 h.2]
 
+/-- The argument of `1 + i` is `π / 4`. -/
+theorem arg_one_add_I : arg (1 + I) = π / 4 := by
+  rw [arg_eq_arctan_of_re_pos (by simp)]
+  simp
+
 /-- The polar form on the right half-plane: `w = |w| e^{i arctan(im w / re w)}` for
 `re w > 0`. -/
 theorem norm_mul_exp_arctan_mul_I {w : ℂ} (hw : 0 < w.re) :
@@ -369,6 +473,15 @@ theorem arg_neg_exp_of_div_pi_ne {φ : ℝ} (hφ : ∀ k : ℤ, φ / π ≠ k) :
   have hfr : 0 < Int.fract (φ / π) := Int.fract_pos.2 fun h ↦ hφ _ h
   rw [hψ]
   constructor <;> nlinarith [pi_pos, Int.fract_lt_one (φ / π)]
+
+/-- **The argument inverts `θ ↦ exp (θ i)` modulo `2π`**: `arg (exp (θ i))` and `θ` have the same
+representative modulo `2π` in every half-open period `[a, a + 2π)`. For `θ` in this period the
+representative is `θ` itself (`toIcoMod_eq_self`), so at `a = 0` this recovers an angle
+`θ ∈ [0, 2π)` from the point `exp (θ i)` of the unit circle. -/
+@[simp]
+theorem toIcoMod_arg_exp_mul_I (a θ : ℝ) :
+    toIcoMod Real.two_pi_pos a (arg (exp (θ * I))) = toIcoMod Real.two_pi_pos a θ := by
+  rw [arg_exp_mul_I, toIcoMod_toIocMod]
 
 /-- The argument of `1 - exp (θ i)` for `0 < θ < 2π`: since
 `1 - exp (θ i) = 2 sin (θ / 2) exp ((θ - π) i / 2)` with `sin (θ / 2) > 0`, it is `(θ - π) / 2`. -/
@@ -636,6 +749,27 @@ theorem arg_one_sub_ofReal_mul_ne_pi (z : ℂ) (hz : z.im ≠ 0 ∨ z.re ≤ 1) 
     exact Real.pi_ne_zero.symm
   · exact slitPlane_arg_ne_pi
       (one_sub_ofReal_mul_mem_slitPlane ((one_sub_mem_slitPlane_iff z).mpr ⟨hz, hz1⟩) ht)
+
+/-- The point `r e^{iθ}` with `r ≥ 0` has norm `r`. -/
+theorem norm_ofReal_mul_exp_mul_I {r : ℝ} (hr : 0 ≤ r) (θ : ℝ) :
+    ‖(r : ℂ) * exp (θ * I)‖ = r := by
+  rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr]
+
+/-- The point `r e^{iθ}` with `r > 0` and `-π < θ ≤ π` has argument `θ`. -/
+theorem arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Set.Ioc (-π) π) :
+    arg (r * exp (θ * I)) = θ := by
+  rw [exp_mul_I]
+  exact arg_mul_cos_add_sin_mul_I hr hθ
+
+/-- The point `r e^{iθ}` with `r > 0` and `|θ| ≤ π` has `|arg (r e^{iθ})| = |θ|`. At `θ = -π`
+the argument is `π`, not `θ`, but the absolute values agree. -/
+theorem abs_arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : |θ| ≤ π) :
+    |arg (r * exp (θ * I))| = |θ| := by
+  rw [abs_le] at hθ
+  rcases hθ.1.eq_or_lt with h | h
+  · rw [← h, ofReal_neg, neg_mul, exp_neg_pi_mul_I, mul_neg_one, ← ofReal_neg,
+      arg_ofReal_of_neg (neg_lt_zero.2 hr), abs_neg, abs_of_pos pi_pos]
+  · rw [arg_ofReal_mul_exp_mul_I hr ⟨h, hθ.2⟩]
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/
@@ -1054,10 +1188,7 @@ open Complex Metric Set
 /-- The absolute value of the argument, the unoriented angle with `1`, is continuous away from
 `0`, across the negative real axis too, where the argument itself jumps. -/
 theorem continuousAt_abs_arg {w : ℂ} (hw : w ≠ 0) : ContinuousAt (fun z : ℂ => |z.arg|) w := by
-  have hangle : ContinuousAt (fun z : ℂ => InnerProductGeometry.angle z 1) w :=
-    (InnerProductGeometry.continuousAt_angle (x := (w, (1 : ℂ))) hw one_ne_zero).comp
-      (f := fun z : ℂ => (z, (1 : ℂ))) (by fun_prop)
-  refine hangle.congr ?_
+  refine (InnerProductGeometry.continuousAt_angle_left 1 hw).congr ?_
   filter_upwards [isOpen_ne.mem_nhds hw] with z hz
   exact angle_one_right hz
 

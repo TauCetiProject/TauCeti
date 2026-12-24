@@ -72,6 +72,15 @@ lemma restrict_smul (Q : Torsor G) {U : Cᵒᵖ}
     g • p = (show G.obj.obj (u.op.obj U) from g) • (show Q.sheaf.obj.obj (u.op.obj U) from p) :=
   (rfl)
 
+/-- The ratio of restricted sections is their ratio over the image object. -/
+@[simp]
+lemma restrict_sdiv (Q : Torsor G) {U : Cᵒᵖ} (p q : (Q.restrict J u).sheaf.obj.obj U) :
+    (Q.restrict J u).sdiv p q = Q.sdiv (U := u.op.obj U) p q := by
+  symm
+  apply (Q.restrict J u).eq_sdiv_of_smul_eq
+  exact (Q.restrict_smul J u (Q.sdiv (U := u.op.obj U) p q) q).trans
+    (Q.sdiv_smul p q)
+
 /-- The restriction of a morphism of `G`-torsors. -/
 def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
   hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom

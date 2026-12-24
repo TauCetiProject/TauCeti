@@ -41,6 +41,8 @@ the Mayer–Vietoris sequence of cohomology with compact supports.
   carrying `X ∖ S` and `X ∖ T` into `Y ∖ S'` and `Y ∖ T'`, with the case of the identity of `X`
   and closed sets `S ⊆ S'`, `T ⊆ T'` in
   `TopCat.singularCohomologyComplMayerVietorisδ_naturality_of_subset`.
+* `TopCat.singularCohomologyComplMayerVietorisδ_coefficient_naturality`: naturality in the values
+  `g : M ⟶ M'`.
 * `TopCat.exists_singularCohomologyComplMayerVietorisδ_representatives`: exact original-pair
   cochains lifting a chosen cocycle for the connecting class.
 
@@ -497,6 +499,27 @@ lemma singularCohomologyComplMayerVietorisδ_naturality_of_subset {S' T' : Set X
         singularCohomologyComplMayerVietorisδ R k M hS' hT' n m h :=
   singularCohomologyComplMayerVietorisδ_naturality R k M hS' hT' hS hT (𝟙 X)
     (mapsTo_id_compl hSS') (mapsTo_id_compl hTT') n m h
+
+variable (R k) in
+/-- **Naturality of the connecting morphism for complements of closed sets in the values.** A
+morphism `g : M ⟶ M'`, acting on cochains by postcomposition, commutes with the connecting
+morphisms `Hⁿ(X, X ∖ (S ∪ T)) ⟶ Hᵐ(X, X ∖ (S ∩ T))` with values in `M` and in `M'`. -/
+@[reassoc]
+lemma singularCohomologyComplMayerVietorisδ_coefficient_naturality {M' : C} (g : M ⟶ M')
+    (hS : IsClosed S) (hT : IsClosed T) (n m : ℕ) (h : n + 1 = m := by lia) :
+    singularCohomologyComplMayerVietorisδ R k M hS hT n m h ≫
+        HomologicalComplex.homologyMap
+          (((TopPair.ofSubset (S ∩ T)ᶜ).singularChainComplex R).linearYonedaObjMap k g) m =
+      HomologicalComplex.homologyMap
+          (((TopPair.ofSubset (S ∪ T)ᶜ).singularChainComplex R).linearYonedaObjMap k g) n ≫
+        singularCohomologyComplMayerVietorisδ R k M' hS hT n m h := by
+  rw [singularCohomologyComplMayerVietorisδ_def R k M hS hT n m h,
+    singularCohomologyComplMayerVietorisδ_def R k M' hS hT n m h, Category.assoc, Category.assoc,
+    TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap,
+    singularCohomologyPairMayerVietorisδ_coefficient_naturality_assoc R k M (Set.subset_univ Sᶜ)
+      (Set.subset_univ Tᶜ) isOpen_univ isOpen_univ (hS.isOpen_compl.preimage continuous_subtypeVal)
+      (hT.isOpen_compl.preimage continuous_subtypeVal) g n m h,
+    TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap_assoc]
 
 open HomologicalComplex Topology
 

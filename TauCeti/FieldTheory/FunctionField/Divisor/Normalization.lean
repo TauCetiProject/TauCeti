@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
+public import TauCeti.FieldTheory.FunctionField.Place.Residue
+import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -14,7 +16,9 @@ import TauCeti.RingTheory.Valuation.Basic
 At a place outside the support of a principal divisor, any function for the divisor is a local
 unit. If the place is rational, dividing by the residue gives a function with value one there.
 The normalized function is unique because the ratio of two functions with the same divisor is
-algebraic over the constant field.
+algebraic over the constant field. More generally, at such a rational place one can prescribe
+any nonzero value of `normResidueOrOne`. This determines the function with the given
+principal divisor uniquely.
 -/
 
 public section
@@ -64,5 +68,36 @@ theorem existsUnique_principal_eq_and_valuation_sub_one_lt (hF : IsFunctionField
     exact hc
   exact ⟨f / cF, ⟨hdiv, hone⟩, fun g hg ↦
     eq_of_principal_eq_of_valuation_sub_one_lt hF P (hg.1.trans hdiv.symm) hg.2 hone⟩
+
+/-- At a rational place away from the support one may prescribe any nonzero value
+to remove the constant ambiguity of a function with a given divisor. -/
+theorem existsUnique_principal_eq_and_normResidueOrOne_eq
+    (hF : IsFunctionField k F) {D : Divisor k F} {Q : Place k F}
+    (hQ : Q.degree = 1) (hD : D.coeff Q = 0) (hp : ∃ f, principal hF f = D) (b : kˣ) :
+    ∃! f, principal hF f = D ∧ Q.normResidueOrOne f = b := by
+  obtain ⟨z, ⟨hz, hz1⟩, -⟩ :=
+    existsUnique_principal_eq_and_valuation_sub_one_lt hF Q hQ hD hp
+  have ho : Q.ord z = 0 := by rw [← coeff_principal hF, hz, hD]
+  have hr : Q.residueUnit z ho = 1 := by
+    apply Units.ext
+    rw [Place.coe_residueUnit, Units.val_one, ← sub_eq_zero, ← map_one (IsLocalRing.residue _),
+      ← map_sub, Place.residue_eq_zero_iff_valuation_lt_one]
+    exact hz1
+  have hex := Q.isIntegrallyClosedIn_of_degree_eq_one hQ
+  let y := Units.map (algebraMap k F : k →* F) b * z
+  have hy : principal hF y = D := by
+    unfold y
+    rw [principal_mul, (principal_eq_zero_iff hF hex _).mpr ⟨b, rfl⟩, zero_add, hz]
+  have hb : Q.normResidueOrOne y = b := by
+    unfold y
+    rw [Place.normResidueOrOne_map_algebraMap_mul ho, hQ, pow_one,
+      ← Place.normUnits_residueUnit_eq_normResidueOrOne ho, hr, map_one, mul_one]
+  refine ⟨y, ⟨hy, hb⟩, ?_⟩
+  rintro f ⟨hf, hfb⟩
+  obtain ⟨u, hu⟩ := exists_units_algebraMap_mul_of_principal_eq hF hex (hf.trans hy.symm)
+  have he : f = Units.map (algebraMap k F : k →* F) u * y := Units.ext hu
+  have ho : Q.ord y = 0 := by rw [← coeff_principal hF, hy, hD]
+  rw [he, Place.normResidueOrOne_map_algebraMap_mul ho, hQ, pow_one, hb] at hfb
+  rw [he, mul_right_cancel (hfb.trans (one_mul b).symm), map_one, one_mul]
 
 end TauCeti.Divisor

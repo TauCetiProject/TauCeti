@@ -22,6 +22,9 @@ with prescribed source (compare Kerodon Example 4.4.1.11).
 * `SSet.Edge.exists_compStruct_of_hasLiftingProperty_horn₂₂`,
   `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₁₁`: lifting against `Λ[2, 2] ⟶ Δ[2]` and
   `Λ[1, 1] ⟶ Δ[1]`, in terms of edges and `2`-simplices.
+* `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₂₂`: for a map lifting `Λ[2, 2]`, two lifts of
+  an edge whose final endpoints are joined by an edge over a degenerate edge have initial endpoints
+  joined by an edge over a degenerate edge.
 * `SSet.Edge.isEquivalence_map_iff_of_rightFibration` and
   `SSet.Edge.isEquivalence_map_iff_of_leftFibration`: both right and left fibrations from
   quasicategories reflect equivalences.
@@ -81,6 +84,26 @@ lemma exists_compStruct_of_hasLiftingProperty_horn₂₂ (q : X ⟶ Y)
     exact δ_comp_δ_apply (i := 0) (j := 1) (by decide) σ
   exact ⟨Edge.mk (X.δ 2 σ) hsrc htgt, ⟨CompStruct.mk σ rfl hσ₀ hσ₁⟩,
     (δ_naturality_apply q 2 σ).trans (by rw [hqσ])⟩
+
+/-- If `q : X ⟶ Y` lifts `Λ[2, 2] ⟶ Δ[2]`, two edges `f : a ⟶ A` and `g : b ⟶ A'` with the same
+image, whose final endpoints are joined by an edge `h : A ⟶ A'` lying over a degenerate edge, have
+initial endpoints joined by an edge lying over a degenerate edge. -/
+lemma exists_edge_of_hasLiftingProperty_horn₂₂ (q : X ⟶ Y)
+    [HasLiftingProperty Λ[2, 2].ι q] {a A b A' : X _⦋0⦌} (f : Edge a A) (g : Edge b A')
+    (h : Edge A A') (hfg : q.app _ f.edge = q.app _ g.edge)
+    (hh : q.app _ h.edge = Y.σ 0 (q.app _ A)) :
+    ∃ e : Edge a b, q.app _ e.edge = Y.σ 0 (q.app _ a) := by
+  let e := f.map q
+  -- Lift the triangle `e ≫ 𝟙 = e` with the faces `h` and `g` to an edge `b ⟶ A` over `e`.
+  obtain ⟨g', -, hg'⟩ := exists_compStruct_of_hasLiftingProperty_horn₂₂ q h g
+    (CompStruct.compId e).simplex ((CompStruct.compId e).d₀.trans hh.symm)
+    ((CompStruct.compId e).d₁.trans hfg)
+  rw [(CompStruct.compId e).d₂] at hg'
+  -- Lift the triangle `𝟙 ≫ e = e` with the faces `g'` and `f` to an edge `a ⟶ b` over `𝟙`.
+  obtain ⟨e', -, he'⟩ := exists_compStruct_of_hasLiftingProperty_horn₂₂ q g' f
+    (CompStruct.idComp e).simplex ((CompStruct.idComp e).d₀.trans hg'.symm)
+    (CompStruct.idComp e).d₁
+  exact ⟨e', he'.trans (CompStruct.idComp e).d₂⟩
 
 /-- Lifting edges with prescribed target suffices to lift against `Λ[1, 1] ⟶ Δ[1]`. -/
 lemma hasLiftingProperty_horn₁₁_of_exists_edge (q : X ⟶ Y)

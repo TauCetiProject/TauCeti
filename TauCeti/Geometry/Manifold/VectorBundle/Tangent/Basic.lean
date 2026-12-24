@@ -36,8 +36,8 @@ On a boundaryless manifold the change of charts of `TM` itself is `(q, u) ↦ (�
 the change of base charts `φ`.
 
 It then identifies the tangent spaces of an open submanifold with those of its ambient manifold
-and shows that, near each point, the inverse tangent-bundle trivializations agree under that
-identification.
+and shows that, at every point of the open submanifold, the tangent-bundle trivializations and
+their inverses agree under that identification.
 
 It then identifies the tangent space of a product manifold with the product of the tangent
 spaces of the factors and shows that differentials of product maps act componentwise.
@@ -54,10 +54,14 @@ changes and trivializations. For disjoint unions see
 * `TangentBundle.chartFrame`: the canonical tangent trivialization of the intrinsic chart source
   at its centre, which covers the whole source
   (`TangentBundle.trivializationAt_chartSource_baseSet`).
+* `TangentBundle.extChartAt_symm_eq_tangentMap`: at interior coordinates the inverse
+  tangent chart is the tangent map of the inverse base chart.
 * `TangentBundle.trivializationAt_snd_eq_tangentCoordChange`: the fibre coordinate at `x` of a
   vector at `y` is the tangent coordinate change from the chart at `y` to the chart at `x`, applied
   to that vector, and `TangentBundle.coe_chartAt_snd` is the same statement for the chart of the
   tangent bundle at a vector.
+* `TangentBundle.continuousOn_mk_singleton_prod_univ`: over a single point `x`, the
+  identification `T_xM = E` is continuous.
 * `TangentBundle.mdifferentiableAt_trivializationAt_symm_apply` and
   `TangentBundle.trivializationAt_symm_apply_self`: a vector field with constant coordinates in
   the canonical trivialization at `x` is differentiable at `x` and takes the value `u` there.
@@ -78,6 +82,8 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq`: a field of linear maps read in the tangent
   coordinates of a point with the same base points is unchanged, and
   `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map;
+  consequently a family of endomorphisms `L u q` continuous in tangent coordinates is continuous
+  in `u` for each fixed `q` (`TauCeti.Manifold.continuous_of_continuousAt_inTangentCoordinates`);
   `TauCeti.Manifold.inCoordinates_tangentSpace_congr` replaces the target base points by equal
   points.
 * `TauCeti.Manifold.localFrame_trivializationAt_self`: consequently its local frame at `x` is the
@@ -109,9 +115,11 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.tangentSpaceOpenEquiv`: the canonical continuous linear equivalence between
   the tangent space of an open submanifold and the ambient tangent space.
 * `TauCeti.Manifold.mfderiv_subtype_val`: the differential of the inclusion is the canonical
-  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`)
-  and invertible (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of
-  nested open submanifolds has the identity of the model space as its differential
+  tangent-space equivalence, so the inclusion has the identity of the model space as derivative
+  (`TauCeti.Manifold.hasMFDerivAt_subtype_val`); it is injective
+  (`TauCeti.Manifold.mfderiv_subtype_val_injective`) and invertible
+  (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of nested open
+  submanifolds has the identity of the model space as its differential
   (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
   `TauCeti.Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply` under `tangentSpaceOpenEquiv`).
 * `TauCeti.Manifold.tangentMap_subtype_val`: the tangent map of the inclusion under this
@@ -126,8 +134,12 @@ changes and trivializations. For disjoint unions see
   bundle. It is an instance in the `TauCeti` scope, for model spaces `H` whose Hausdorffness is
   not already an instance; over a Hausdorff manifold the tangent bundle is Hausdorff by the general
   instance `TauCeti.FiberBundle.t2Space_totalSpace`.
-* `TauCeti.Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq`: near a point, the
-  inverse tangent-bundle trivializations agree through this equivalence.
+* `TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt`: the inverse tangent-bundle
+  trivializations of the open submanifold and of the ambient manifold agree through this
+  equivalence.
+* `TauCeti.Manifold.trivializationAt_tangentSpace_opens_eq` and
+  `TauCeti.Manifold.continuousLinearMapAt_trivializationAt_tangentSpaceOpenEquiv_symm`: the
+  forward trivializations of the open submanifold and of the ambient manifold agree at every point.
 * `TauCeti.Manifold.restrictOpenTangentSpaceBilinear`: restriction of a field of bilinear maps on
   the tangent spaces to an open submanifold, and
   `TauCeti.Manifold.contMDiffAt_restrictOpenTangentSpaceBilinear`: restriction preserves `C^n`
@@ -147,6 +159,8 @@ changes and trivializations. For disjoint unions see
   `TauCeti.Manifold.hasMFDerivAt_prod_right_comm` and
   `TauCeti.Manifold.mfderiv_prod_right_comm_apply` compute that differential as the same exchange
   of the components of a tangent vector.
+* `TauCeti.Manifold.hasMFDerivAt_prodAssoc`, `TauCeti.Manifold.mfderiv_prodAssoc`: the differential
+  of `Equiv.prodAssoc` is the reassociation of the model space.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_id` and
   `TauCeti.Manifold.isInvertible_mfderiv_prodMap_id_left`: the differential of `(x, t) ↦ (x, φ t)`
   on `M × 𝕜` multiplies the `𝕜`-component by `φ' t`, so it is invertible where `φ' t ≠ 0`.
@@ -193,6 +207,21 @@ theorem extChartAt_symm_mem_trivializationAt_baseSet [IsManifold I 1 M] {x : M} 
     (extChartAt I x).symm z ∈ (trivializationAt E (TangentSpace I) x).baseSet :=
   mem_trivializationAt_baseSet_of_mem_extChartAt_source ((extChartAt I x).map_target hz)
 
+/-- At a point of the chart target interior to the model range, the inverse tangent
+chart acts by the tangent map of the inverse base chart. -/
+theorem extChartAt_symm_eq_tangentMap [IsManifold I 1 M] (p : TangentBundle I M)
+    {y : E} (hy : y ∈ (extChartAt I p.proj).target) (hI : range I ∈ 𝓝 y) (u : E) :
+    (extChartAt I.tangent p).symm (y, u) =
+      tangentMap 𝓘(𝕜, E) I (extChartAt I p.proj).symm ⟨y, u⟩ := by
+  have hb := extChartAt_symm_mem_trivializationAt_baseSet (I := I) (x := p.proj) hy
+  rw [Bundle.extChartAt_symm_apply_of_mem_baseSet p (IB := I) hb u,
+    ← Bundle.Trivialization.symmL_apply _ (R := 𝕜) hb,
+    symmL_trivializationAt (I := I) (x₀ := p.proj) (x := (extChartAt I p.proj).symm y) hb,
+    (extChartAt I p.proj).right_inv hy, mfderivWithin_of_mem_nhds hI]
+  -- Over the model space the tangent vector based at `y` has fibre coordinate `u : E`.
+  rw [tangentMap]
+  rfl
+
 /-- The canonical tangent trivialization of an intrinsic chart source covers that whole source. -/
 theorem trivializationAt_chartSource_baseSet [IsManifold I 1 M] (x : M) :
     (trivializationAt E (TangentSpace I :
@@ -228,6 +257,13 @@ theorem coe_chartAt_snd [IsManifold I 1 M] {p q : TangentBundle I M} :
   -- definitionally the tangent coordinate change; no separate conversion lemma is needed.
   rw [TangentBundle.chartAt]
   rfl
+
+/-- Over a single point `x`, the identification `T_xM = E` is continuous: `(y, v) ↦ v ∈ T_yM` is
+continuous on `{x} × E`. -/
+theorem continuousOn_mk_singleton_prod_univ [IsManifold I 1 M] (x : M) :
+    ContinuousOn (fun q : M × E ↦ (⟨q.1, q.2⟩ : TangentBundle I M)) ({x} ×ˢ univ) :=
+  ((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) x).comp
+    continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl
 
 end TangentBundle
 
@@ -392,6 +428,21 @@ theorem inTangentCoordinates_eq_self_of_eq {E' H' M' N : Type*} [NormedAddCommGr
     (hf : f x = f x₀) (hg : g x = g x₀) :
     inTangentCoordinates I I' f g ϕ x₀ x = ϕ x := by
   rw [inTangentCoordinates, ← hf, ← hg, inCoordinates_tangentSpace_self]
+
+/-- **A family of endomorphisms continuous in tangent coordinates is continuous in time.** If the
+endomorphisms `L u q` of `T_{i q} M` are jointly continuous in `(u, q)` in tangent coordinates,
+then `u ↦ L u q` is continuous for each `q`: at points with the same `q`, reading in the tangent
+coordinates of `(u₀, q)` changes nothing. -/
+theorem continuous_of_continuousAt_inTangentCoordinates {T Q : Type*} [TopologicalSpace T]
+    [TopologicalSpace Q] {i : Q → M}
+    {L : T → (q : Q) → TangentSpace I (i q) →L[𝕜] TangentSpace I (i q)}
+    (hL : ∀ p₀ : T × Q, ContinuousAt
+      (inTangentCoordinates I I (fun p : T × Q ↦ i p.2) (fun p ↦ i p.2)
+        (fun p ↦ L p.1 p.2) p₀) p₀) (q : Q) :
+    Continuous fun u ↦ (L u q : E →L[𝕜] E) := continuous_iff_continuousAt.2 fun u₀ ↦
+  ((hL (u₀, q)).comp (f := fun u : T ↦ (u, q))
+    (continuous_id.prodMk continuous_const).continuousAt).congr
+    (Eventually.of_forall fun _ ↦ inTangentCoordinates_eq_self_of_eq _ _ _ rfl rfl)
 
 /-- The differential of the extended chart at `x₀`, at a point `x` of its source, is inverted by
 the inverse of the canonical tangent-bundle trivialization at `x₀`.  This is the inverse form of
@@ -866,41 +917,30 @@ theorem comp_tangentSpaceOpenEquiv_symm_comp {U : Opens M} (x : U) {G : Type*} [
     ContinuousLinearMap.comp_id]
 
 /-- In inherited charts, the tangent-bundle coordinate changes of an open submanifold and its
-ambient manifold agree locally. -/
-private theorem eventually_tangentBundleCore_coordChange_open_eq
-    [IsManifold I 1 M] {U : Opens M} (x : U) :
-    ∀ᶠ y in nhds x,
-      (tangentBundleCore I U).coordChange (achart H x) (achart H y) y =
-        (tangentBundleCore I M).coordChange
-          (achart H (x : M)) (achart H (y : M)) (y : M) := by
-  rcases mem_nhds_iff.mp
-      (Opens.chartAt_subtypeVal_symm_eventuallyEq (H := H) U (x := x)) with
-    ⟨V, hV, hVopen, hxV⟩
-  have hxV' : chartAt H x x ∈ V := by
-    simpa [Opens.chartAt_eq] using hxV
-  have hVevent : ∀ᶠ y in nhds x, chartAt H x y ∈ V :=
-    ((chartAt H x).continuousAt (by simp)).eventually (hVopen.mem_nhds hxV')
-  filter_upwards [hVevent] with y hyV
-  have hinv : (chartAt H (x : M)).symm =ᶠ[nhds (chartAt H (x : M) (y : M))]
+ambient manifold agree at every point of the source of the first chart. -/
+private theorem tangentBundleCore_coordChange_open_eq
+    [IsManifold I 1 M] {U : Opens M} {x x' y : U} (hy : (y : M) ∈ (chartAt H (x : M)).source) :
+    (tangentBundleCore I U).coordChange (achart H x) (achart H x') y =
+      (tangentBundleCore I M).coordChange
+        (achart H (x : M)) (achart H (x' : M)) (y : M) := by
+  -- The restricted chart has open target, on which its inverse is the ambient inverse chart.
+  have hinv : (chartAt H (x : M)).symm =ᶠ[𝓝 (chartAt H (x : M) (y : M))]
       Subtype.val ∘ (chartAt H x).symm :=
-    Filter.eventuallyEq_of_mem (hVopen.mem_nhds hyV) hV
-  have hIsymm : Tendsto I.symm
-      (nhds (I (chartAt H (x : M) (y : M))))
-      (nhds (chartAt H (x : M) (y : M))) := by
-    have hc : Tendsto I.symm
-        (nhds (I (chartAt H (x : M) (y : M))))
-        (nhds (I.symm (I (chartAt H (x : M) (y : M))))) :=
-      I.continuous_symm.continuousAt
-    simpa only [I.left_inv] using hc
-  have htrans := Filter.EventuallyEq.comp_tendsto
-    (hinv.fun_comp (↑I ∘ chartAt H (y : M))) hIsymm
+    Filter.eventuallyEq_of_mem
+      (((chartAt H (x : M)).subtypeRestr ⟨x⟩).open_target.mem_nhds
+        ((chartAt H (x : M)).map_subtype_source ⟨x⟩ hy))
+      ((chartAt H (x : M)).subtypeRestr_symm_eqOn ⟨x⟩)
+  have hIsymm : Tendsto I.symm (𝓝 (I (chartAt H (x : M) (y : M))))
+      (𝓝 (chartAt H (x : M) (y : M))) := by
+    simpa only [I.left_inv] using
+      (I.continuous_symm.continuousAt (x := I (chartAt H (x : M) (y : M)))).tendsto
   have hd : fderivWithin 𝕜
-      (((↑I ∘ chartAt H (y : M)) ∘ (chartAt H (x : M)).symm) ∘ I.symm)
+      (((↑I ∘ chartAt H (x' : M)) ∘ (chartAt H (x : M)).symm) ∘ I.symm)
         (Set.range I) (I (chartAt H (x : M) (y : M))) =
       fderivWithin 𝕜
-        (((↑I ∘ chartAt H (y : M)) ∘ Subtype.val ∘ (chartAt H x).symm) ∘ I.symm)
+        (((↑I ∘ chartAt H (x' : M)) ∘ Subtype.val ∘ (chartAt H x).symm) ∘ I.symm)
           (Set.range I) (I (chartAt H (x : M) (y : M))) :=
-    htrans.fderivWithin_eq_of_nhds
+    ((hinv.fun_comp (↑I ∘ chartAt H (x' : M))).comp_tendsto hIsymm).fderivWithin_eq_of_nhds
   ext z
   simpa [tangentBundleCore_coordChange_achart, Function.comp_def, Opens.chartAt_eq,
     tangentSpaceOpenEquiv_apply] using DFunLike.congr_fun hd.symm z
@@ -947,6 +987,13 @@ theorem mfderiv_subtype_val_apply {U : Opens M} (x : U) (v : TangentSpace I x) :
     mfderiv I I (Subtype.val : U → M) x v = v := by
   rw [mfderiv_subtype_val]
   exact tangentSpaceOpenEquiv_apply x v
+
+/-- The inclusion of an open submanifold has the identity of the model space as its derivative,
+the tangent spaces of the open submanifold and of the ambient manifold being the same. -/
+theorem hasMFDerivAt_subtype_val {U : Opens M} (x : U) :
+    HasMFDerivAt I I (Subtype.val : U → M) x (ContinuousLinearMap.id 𝕜 E) :=
+  (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt.congr_mfderiv
+    (ContinuousLinearMap.ext fun v ↦ mfderiv_subtype_val_apply x v)
 
 /-- The differential of an open-submanifold inclusion is injective. -/
 theorem mfderiv_subtype_val_injective {U : Opens M} (x : U) :
@@ -1080,35 +1127,61 @@ theorem instT2SpaceTangentBundleModelSpace :
 
 scoped[TauCeti] attribute [instance] Manifold.instT2SpaceTangentBundleModelSpace
 
-/-- Near a point of an open submanifold, its inverse tangent-bundle trivialization agrees with the
-ambient inverse trivialization under the canonical tangent-space identification. -/
-theorem eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    [IsManifold I 1 M] {U : Opens M} (x : U) :
-    ∀ᶠ y in nhds x, ∀ z : E,
-      tangentSpaceOpenEquiv (I := I) y
-          ((trivializationAt E (TangentSpace I : U → Type _) x).symmL 𝕜 y z) =
-        (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symmL 𝕜 (y : M) z := by
-  filter_upwards [
-    (trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
-    continuousAt_subtypeVal.eventually
-      ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M))),
-    eventually_tangentBundleCore_coordChange_open_eq (I := I) x] with y hyU hyM hcoord
-  intro z
-  have hyU' : y ∈ (chartAt H x).source := by
-    simpa using hyU
-  have hyM' : (y : M) ∈ (chartAt H (x : M)).source := by
-    exact hyM
-  rw [TangentBundle.symmL_trivializationAt_eq_core hyU',
-    TangentBundle.symmL_trivializationAt_eq_core hyM']
-  -- The preceding rewrites identify the two `symmL` maps with core coordinate changes, but their
-  -- applications still use the definitional identification `TangentSpace I b = E`. The following
-  -- `change` intentionally unfolds those map coercions and the local `tangentSpaceOpenEquiv`; no
-  -- application-level rewrite lemma exposes this conversion.
-  change (tangentBundleCore I U).coordChange (achart H x) (achart H y) y z =
-    (tangentBundleCore I M).coordChange (achart H (x : M)) (achart H (y : M)) (y : M) z
-  exact DFunLike.congr_fun hcoord z
+/-- The inverse tangent-bundle trivialization of an open submanifold at `x` agrees, at every point,
+with the ambient inverse trivialization under the canonical tangent-space identification. Off the
+base set both are `0`. -/
+theorem tangentSpaceOpenEquiv_symmL_trivializationAt
+    [IsManifold I 1 M] {U : Opens M} (x y : U) (z : E) :
+    tangentSpaceOpenEquiv (I := I) y
+        ((trivializationAt E (TangentSpace I : U → Type _) x).symmL 𝕜 y z) =
+      (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symmL 𝕜 (y : M) z := by
+  by_cases hyM : (y : M) ∈ (chartAt H (x : M)).source
+  · have hyU : y ∈ (chartAt H x).source := by simpa [Opens.chartAt_eq] using hyM
+    rw [TangentBundle.symmL_trivializationAt_eq_core hyU,
+      TangentBundle.symmL_trivializationAt_eq_core hyM, tangentSpaceOpenEquiv_apply]
+    -- Both sides are now core coordinate changes, applied to `z` through the definitional
+    -- identification of each tangent space `TangentSpace I b` with the model space `E`.
+    exact DFunLike.congr_fun (tangentBundleCore_coordChange_open_eq hyM) z
+  · have hyM' : (y : M) ∉ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).baseSet := by
+      simpa using hyM
+    have hyU' : y ∉ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet := by
+      simpa [Opens.chartAt_eq] using hyM
+    rw [Trivialization.symmL_apply_of_notMem _ hyU', Trivialization.symmL_apply_of_notMem _ hyM',
+      map_zero]
+
+/-- The tangent-bundle trivialization of an open submanifold at `x` reads every tangent vector, at
+every point, as the ambient trivialization at `x` does. -/
+theorem trivializationAt_tangentSpace_opens_eq
+    [IsManifold I 1 M] {U : Opens M} (x y : U) (v : E) :
+    (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2 =
+      (trivializationAt E (TangentSpace I : M → Type _) (x : M) ⟨(y : M), v⟩).2 :=
+  -- By definition of the two trivializations, the second components are the core coordinate
+  -- changes from the chart at `y` to the chart at `x`, applied to `v`.
+  DFunLike.congr_fun (tangentBundleCore_coordChange_open_eq (x := y) (x' := x)
+    (mem_chart_source H (y : M))) v
+
+/-- The tangent-bundle trivialization of an open submanifold at `x` reads, at every point, a
+tangent vector identified from the ambient manifold as the ambient trivialization does. Off the
+base sets both coordinate maps are `0`. -/
+theorem continuousLinearMapAt_trivializationAt_tangentSpaceOpenEquiv_symm
+    [IsManifold I 1 M] {U : Opens M} (x y : U) (w : TangentSpace I (y : M)) :
+    (trivializationAt E (TangentSpace I : U → Type _) x).continuousLinearMapAt 𝕜 y
+      ((tangentSpaceOpenEquiv (I := I) y).symm w) =
+    (trivializationAt E (TangentSpace I : M → Type _) (x : M)).continuousLinearMapAt 𝕜
+      (y : M) w := by
+  have hmem : y ∈ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet ↔
+      (y : M) ∈ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).baseSet := by
+    simp [Opens.chartAt_eq]
+  by_cases hyU : y ∈ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet
+  · rw [Trivialization.continuousLinearMapAt_apply_of_mem _ _ hyU,
+      Trivialization.continuousLinearMapAt_apply_of_mem _ _ (hmem.mp hyU),
+      tangentSpaceOpenEquiv_symm_apply]
+    -- `w` is read in the model space `E`, which each tangent space is by definition.
+    exact trivializationAt_tangentSpace_opens_eq (E := E) x y w
+  · rw [Trivialization.continuousLinearMapAt_apply, Trivialization.continuousLinearMapAt_apply,
+      Trivialization.linearMapAt_def_of_notMem _ hyU,
+      Trivialization.linearMapAt_def_of_notMem _ (mt hmem.mpr hyU), LinearMap.zero_apply,
+      LinearMap.zero_apply]
 
 section RestrictOpenBilin
 
@@ -1152,8 +1225,7 @@ theorem contMDiffAt_restrictOpenTangentSpaceBilinear [IsManifold I 1 M] {n : ℕ
       (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
     continuousAt_subtypeVal.eventually
       ((trivializationAt E (TangentSpace I : M → Type _) x.val).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) x.val)),
-    eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x] with y hyU hyM hsymm
+        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) x.val))] with y hyU hyM
   have hyU' : y ∈ (chartAt H x).source := by simpa using hyU
   have hyM' : (y : M) ∈ (chartAt H (x : M)).source := hyM
   have hyUhom : y ∈ (trivializationAt (E →L[𝕜] F)
@@ -1175,7 +1247,8 @@ theorem contMDiffAt_restrictOpenTangentSpaceBilinear [IsManifold I 1 M] {n : ℕ
       tangentSpaceOpenEquiv (I := I) y
           ((trivializationAt E (TangentSpace I : U → Type _) x).symm y z) =
         (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symmL 𝕜 (y : M) z := by
-    simpa only [Trivialization.symmL_apply _ hyU] using hsymm z
+    simpa only [Trivialization.symmL_apply _ hyU] using
+      tangentSpaceOpenEquiv_symmL_trivializationAt (I := I) x y z
   rw [hsymm' v, hsymm' w, Trivialization.symmL_apply _ hyM, Trivialization.symmL_apply _ hyM]
 
 end RestrictOpenBilin
@@ -1319,6 +1392,20 @@ theorem mfderiv_prod_right_comm_apply (q : (M × N) × M')
   -- Both sides live in the model space `(E × E') × F`, where the product equivalences of
   -- `hasMFDerivAt_prod_right_comm` act by definition as `((a, b), c) ↦ ((a, c), b)`.
   rfl
+
+/-- The differential of the reassociation `Equiv.prodAssoc : (M × N) × M' → M × (N × M')` is the
+reassociation `ContinuousLinearEquiv.prodAssoc` of the model space. -/
+theorem hasMFDerivAt_prodAssoc (q : (M × N) × M') :
+    HasMFDerivAt ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
+  ((hasMFDerivAt_fst q.1).comp q (hasMFDerivAt_fst q)).prodMk
+    (((hasMFDerivAt_snd q.1).comp q (hasMFDerivAt_fst q)).prodMk (hasMFDerivAt_snd q))
+
+/-- The differential of `Equiv.prodAssoc` is `ContinuousLinearEquiv.prodAssoc`. -/
+theorem mfderiv_prodAssoc (q : (M × N) × M') :
+    mfderiv ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q =
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
+  (hasMFDerivAt_prodAssoc q).mfderiv
 
 end RightComm
 

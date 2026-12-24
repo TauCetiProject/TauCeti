@@ -21,6 +21,14 @@ Plancherel applies to the windowed product for almost every position. Integratin
 positions gives Moyal's identity, with conjugate-linearity in the window. The resulting
 bounded analysis map has a Hilbert adjoint implementing weak synthesis.
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Theorem 3.2.1.
+
+Combined with the pointwise bound `|V_g f| ≤ ‖g‖₂ ‖f‖₂`, the energy form of Moyal's identity
+gives `‖g‖₂ ‖f‖₂ ≤ ‖V_g f‖₁` whenever the coefficient is integrable
+(`TauCeti.TimeFrequencyAnalysis.norm_mul_norm_le_integral_norm_stft`).
+
+Reconstruction also shows that the shifts act irreducibly: a bounded operator commuting with
+every shift is the scalar `⟪g, T g⟫` for any unit window `g`
+(`TauCeti.TimeFrequencyAnalysis.eq_smul_one_of_commute_shift`).
 -/
 
 public section
@@ -92,6 +100,32 @@ theorem integral_inner_stft (h k g f : H) :
       rw [← integral_neg_eq_self (fun t ↦ ⟪g t, h t⟫_ℂ) volume]
       exact integral_prod_mul (μ := volume) (ν := volume) (fun t ↦ ⟪k t, f t⟫_ℂ)
         (fun t ↦ ⟪g (-t), h (-t)⟫_ℂ)
+
+/-- The energy form of Moyal's identity: the squared modulus of the coefficient integrates to
+`(‖g‖ ‖f‖)²`. -/
+theorem integral_norm_stft_sq (g f : H) : ∫ z, ‖stft g f z‖ ^ 2 = (‖g‖ * ‖f‖) ^ 2 := by
+  have h := integral_inner_stft g f g f
+  simp only [inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow,
+    integral_complex_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at h
+  rw [h]
+  ring
+
+/-- If the coefficient `V_g f` is integrable, its `L¹` norm dominates `‖g‖₂ ‖f‖₂`. This combines
+Moyal's identity `‖V_g f‖₂ = ‖g‖₂ ‖f‖₂` with the pointwise bound `|V_g f| ≤ ‖g‖₂ ‖f‖₂`. -/
+theorem norm_mul_norm_le_integral_norm_stft {g f : H} (hgf : Integrable (stft g f)) :
+    ‖g‖ * ‖f‖ ≤ ∫ z, ‖stft g f z‖ := by
+  have hN : 0 ≤ ‖g‖ * ‖f‖ := by positivity
+  have hsq : (‖g‖ * ‖f‖) ^ 2 ≤ (‖g‖ * ‖f‖) * ∫ z, ‖stft g f z‖ := by
+    rw [← integral_norm_stft_sq, ← integral_const_mul]
+    refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity) (hgf.norm.const_mul _)
+      (.of_forall fun z ↦ ?_)
+    dsimp only
+    rw [sq]
+    exact mul_le_mul_of_nonneg_right (norm_stft_le g f z) (norm_nonneg _)
+  rcases hN.eq_or_lt with h0 | hpos
+  · rw [← h0]
+    exact integral_nonneg fun _ ↦ norm_nonneg _
+  · exact le_of_mul_le_mul_left (by rwa [sq] at hsq) hpos
 
 private theorem inner_toLp_stft (h k g f : H) :
     ⟪(memLp_stft h k).toLp _, (memLp_stft g f).toLp _⟫_ℂ = ⟪k, f⟫_ℂ * ⟪g, h⟫_ℂ :=
@@ -172,6 +206,31 @@ theorem adjoint_analysis_analysis (g h f : H) :
   apply ext_inner_left ℂ
   intro k
   rw [ContinuousLinearMap.adjoint_inner_right, inner_analysis, inner_smul_right, mul_comm]
+
+/-- **The commutant of the shifts consists of scalars.** A bounded operator `T` on `L²(E)` with
+`T (shift z f) = shift z (T f)` for every `z` and `f` is the scalar `⟪g, T g⟫` for every unit
+vector `g`. -/
+theorem eq_smul_one_of_commute_shift (T : H →L[ℂ] H)
+    (hT : ∀ z f, T (shift z f) = shift z (T f)) {g : H} (hg : ‖g‖ = 1) :
+    T = ⟪g, T g⟫_ℂ • 1 := by
+  -- `T` carries synthesis with the window `g` to synthesis with the window `T g`, as
+  -- `stft g (T* k) = stft (T g) k`.
+  have hsyn (F : K) : T ((analysis g).adjoint F) = (analysis (T g)).adjoint F := by
+    refine ext_inner_left ℂ fun k ↦ ?_
+    rw [← ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right,
+      ContinuousLinearMap.adjoint_inner_right]
+    congr 1
+    refine Lp.ext ?_
+    filter_upwards [coeFn_analysis g (T.adjoint k), coeFn_analysis (T g) k] with z h1 h2
+    rw [h1, h2, stft_apply, stft_apply, ContinuousLinearMap.adjoint_inner_right, hT]
+  -- Reconstruction `f = (analysis g)* (analysis g f)` for the unit window `g`.
+  have hrec (f : H) : (analysis g).adjoint (analysis g f) = f := by
+    rw [adjoint_analysis_analysis, inner_self_eq_norm_sq_to_K, hg]
+    simp
+  ext1 f
+  calc T f = T ((analysis g).adjoint (analysis g f)) := by rw [hrec]
+    _ = ⟪g, T g⟫_ℂ • f := by rw [hsyn, adjoint_analysis_analysis]
+    _ = (⟪g, T g⟫_ℂ • (1 : H →L[ℂ] H)) f := by simp
 
 /-- A nonzero window pairing yields a left inverse for analysis after rescaling synthesis. -/
 theorem inv_inner_smul_adjoint_analysis_analysis (g h f : H) (hgh : ⟪g, h⟫_ℂ ≠ 0) :

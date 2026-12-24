@@ -24,6 +24,9 @@ this file composes them into the equivalence with the category
 
 `TauCeti.AffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso` identifies an affine group
 scheme with the Hopf spectrum of its coordinate algebra, using the counit of this equivalence.
+`CommHopfAlgCat.Hom.commHopfAlgCatOpEquivAffineGroupSchemeCat_functor_map_hom_hom_hom_left`
+computes the underlying scheme map. `functorCompιIso_hom_app` and `functorCompιIso_inv_app` compute
+both directions of the comparison with the Hopf spectrum.
 -/
 
 public section
@@ -91,6 +94,53 @@ theorem commHopfAlgCatOpEquivAffineGroupSchemeCat.functor_obj
   -- forward functor acts on objects as `toEssImage` followed by the inclusion of the full
   -- subcategory; neither step changes the underlying scheme.
   rfl
+
+/-- The affine anti-equivalence sends a Hopf algebra morphism to the spectrum map
+of its underlying ring homomorphism. -/
+theorem
+    _root_.CommHopfAlgCat.Hom.commHopfAlgCatOpEquivAffineGroupSchemeCat_functor_map_hom_hom_hom_left
+    {R : Type u} [CommRing R] {A B : CommHopfAlgCat.{u} R} (f : A ⟶ B) :
+    ((commHopfAlgCatOpEquivAffineGroupSchemeCat
+      (CommRingCat.of R)).functor.map f.op).hom.hom.hom.left =
+      eqToHom (congrArg (fun G ↦ G.obj.X.left)
+        (commHopfAlgCatOpEquivAffineGroupSchemeCat.functor_obj R (op B))) ≫
+      Spec.map (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) ≫
+      eqToHom (congrArg (fun G ↦ G.obj.X.left)
+        (commHopfAlgCatOpEquivAffineGroupSchemeCat.functor_obj R (op A)).symm) := by
+  -- The essential image retains the spectrum map and both object transports are reflexive.
+  refine (hopfSpec_map_hom_hom_left (S := CommRingCat.of R) f).trans ?_
+  exact eq_conj_eqToHom _
+
+/-- The comparison with the Hopf spectrum acts by the canonical identification of
+the underlying group objects. -/
+@[simp]
+theorem commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso_hom_app
+    (R : Type u) [CommRing R] (H : (CommHopfAlgCat.{u} R)ᵒᵖ) :
+    (commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso (CommRingCat.of R)).hom.app H =
+      eqToHom (congrArg (fun G ↦ G.obj)
+        (commHopfAlgCatOpEquivAffineGroupSchemeCat.functor_obj R H)) := by
+  rw [commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso]
+  dsimp only [id]
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.associator_hom_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, ObjectProperty.ιOfLECompιIso,
+    Iso.refl_hom, NatTrans.id_app, Functor.toEssImageCompι_hom_app, Category.id_comp]
+  -- The equivalence preserves the underlying group object definitionally.
+  exact (eqToHom_refl _ (congrArg (fun G ↦ G.obj)
+    (commHopfAlgCatOpEquivAffineGroupSchemeCat.functor_obj R H))).symm
+
+/-- The inverse comparison transports the Hopf spectrum back to the underlying group
+object of the affine scheme. -/
+@[simp]
+theorem commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso_inv_app
+    (R : Type u) [CommRing R] (H : (CommHopfAlgCat.{u} R)ᵒᵖ) :
+    (commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso (CommRingCat.of R)).inv.app H =
+      eqToHom (congrArg (fun G ↦ G.obj)
+        (commHopfAlgCatOpEquivAffineGroupSchemeCat.functor_obj R H)).symm :=
+  (Iso.inv_eq_inv
+    ((commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso (CommRingCat.of R)).app H)
+    (eqToIso (congrArg (fun G ↦ G.obj)
+      (commHopfAlgCatOpEquivAffineGroupSchemeCat.functor_obj R H)))).mpr
+    (commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso_hom_app R H)
 
 /-- An affine group scheme is the Hopf spectrum of its coordinate Hopf algebra. -/
 noncomputable def AffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso

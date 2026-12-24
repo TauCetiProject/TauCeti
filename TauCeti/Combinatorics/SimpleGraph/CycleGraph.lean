@@ -11,10 +11,11 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Combinatorics.SimpleGraph.Trails
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 
 /-!
 # Neighbours, automorphisms and distances in a cycle graph
@@ -238,23 +239,8 @@ private theorem min_natDist_le_length {u v : Fin n} (p : (cycleGraph n).Walk u v
 /-- In `C_n`, the distance from `a` to `b ≥ a` is at most `b - a`. -/
 private theorem cycleGraph_dist_le_sub {a b : Fin n} (h : a ≤ b) :
     (cycleGraph n).dist a b ≤ b - a := by
-  have : NeZero n := NeZero.of_pos a.pos
-  induction hk : (b : ℕ) - a generalizing b with
-  | zero =>
-    obtain rfl : a = b := Fin.ext (by rw [Fin.le_def] at h; omega)
-    rw [dist_self]
-  | succ k ih =>
-    have hb := b.isLt
-    rw [Fin.le_def] at h
-    let b' : Fin n := ⟨b - 1, by omega⟩
-    have hadj : (cycleGraph n).Adj b' b := by
-      rw [TauCeti.cycleGraph_adj_iff_val (by omega)]
-      simp only [b']
-      omega
-    have := ih (b := b') (by rw [Fin.le_def]; simp only [b']; omega) (by simp only [b']; omega)
-    calc (cycleGraph n).dist a b ≤ (cycleGraph n).dist a b' + (cycleGraph n).dist b' b :=
-          connected_cycleGraph.dist_triangle
-      _ ≤ k + 1 := by rw [dist_eq_one_iff_adj.2 hadj]; omega
+  simpa only [dist_pathGraph, Nat.dist_eq_sub_of_le h] using
+    (preconnected_pathGraph n a b).dist_anti pathGraph_le_cycleGraph
 
 /-- In `C_n`, the distance from `u` to `v` is at most `min (|u - v|) (n - |u - v|)`. -/
 private theorem cycleGraph_dist_le_min (u v : Fin n) :

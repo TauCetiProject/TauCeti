@@ -37,7 +37,10 @@ quotient `p(n) / q(n)` of polynomials in `n` alone.
 * `TauCeti.RatFunc₂.polyShift_eq_taylor`: the shift of polynomials by `(s, t)` is the Taylor shift
   `MvPolynomial.taylor` at the point `(s, t)`.
 * `TauCeti.RatFunc₂.polyShift_polyShift`, `TauCeti.RatFunc₂.eval_polyShift`: shifts of
-  polynomials compose additively, and `P(n + s, k + t)` takes the value `P(x₀ + s, x₁ + t)` at `x`.
+  polynomials compose additively, and `P(n + s, k + t)` takes the value `P(x₀ + s, x₁ + t)` at `x`;
+  at a point of `ℕ × ℤ` and for `s ∈ ℕ` this is `TauCeti.RatFunc₂.evalNK_polyShift`.
+* `TauCeti.RatFunc₂.polyShift_eq_zero_iff`: a shift of a polynomial vanishes only if the
+  polynomial does.
 * `TauCeti.RatFunc₂.polyShift_injective`: the shift of polynomials, followed by the embedding
   into rational functions, is injective.
 * `TauCeti.RatFunc₂.shift_shift`, `TauCeti.RatFunc₂.shift_zero_zero`,
@@ -181,6 +184,19 @@ theorem polyN_injective : Function.Injective (polyN (K := K)) := by
   rw [polyN_def, AlgHom.coe_comp]
   exact (IsFractionRing.injective (MvPolynomial (Fin 2) K) (RatFunc₂ K)).comp
     (Polynomial.toMvPolynomial_injective 0)
+
+/-- A shift of a polynomial vanishes only if the polynomial does. -/
+@[simp]
+theorem polyShift_eq_zero_iff {s t : ℤ} {P : MvPolynomial (Fin 2) K} :
+    polyShift s t P = 0 ↔ P = 0 :=
+  map_eq_zero_iff _ (Function.LeftInverse.injective (polyShift_neg_polyShift s t))
+
+/-- The value of a shifted polynomial at a point of `ℕ × ℤ`: `P(n + s, k + t)` at `(n, k)` is
+`P` at `(n + s, k + t)`, for `s : ℕ` and `t : ℤ`. -/
+theorem evalNK_polyShift (n : ℕ) (k : ℤ) (s : ℕ) (t : ℤ) (P : MvPolynomial (Fin 2) K) :
+    evalNK n k (polyShift s t P) = evalNK (n + s) (k + t) P := by
+  simp only [evalNK, eval_polyShift, Nat.cast_add, Int.cast_add, Int.cast_natCast,
+    Matrix.cons_val_zero, Matrix.cons_val_one]
 
 end CommRing
 

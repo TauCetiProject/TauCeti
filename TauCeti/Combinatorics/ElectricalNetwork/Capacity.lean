@@ -56,13 +56,16 @@ capacity.
   monotonicity law.
 * `TauCeti.ElectricalNetwork.capacity_singleton`: the capacity between two vertices is the
   effective conductance.
+* `TauCeti.ElectricalNetwork.dirichletGreen_apply`: **the Green function through capacities**,
+  `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)` for the Green function
+  `g_B = TauCeti.ElectricalNetwork.dirichletGreen B` of the Dirichlet problem outside `B`.
 
 ## References
 
 * C. Landim, *Metastable Markov chains*, Probab. Surveys 16 (2019), 143–227, §14, (14.1), (14.2),
   (14.6), (14.7), (14.11) and Theorem 14.2.
 * A. Bovier, M. Eckhoff, V. Gayrard and M. Klein, *Metastability and low lying spectra in
-  reversible Markov chains*, Comm. Math. Phys. 228 (2002), 219–255, §2.
+  reversible Markov chains*, Comm. Math. Phys. 228 (2002), 219–255, §2 and Theorem 3.1.
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
   §2.2 and §2.4.
 -/
@@ -102,6 +105,53 @@ theorem capacity_nonneg (A B : Finset V) : 0 ≤ N.capacity A B :=
 theorem capacity_singleton_left (x : V) (B : Finset V) :
     N.capacity {x} B = N.weight x * N.escapeProb {x} B x := by
   simp [capacity_def]
+
+open Matrix in
+/-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
+`x` and `0` elsewhere: the potential is harmonic outside `B ∪ {x}` and sends the current
+`cap({x}, B)` out of `x`. No connectivity is assumed. -/
+theorem laplacian_mulVec_hitBefore_singleton_comp_val [DecidableEq V] (x : {x // x ∉ B}) :
+    (N.laplacian *ᵥ N.hitBefore {(x : V)} B) ∘ Subtype.val =
+      N.capacity {(x : V)} B • Pi.single x 1 := by
+  funext w
+  rw [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hw : w = x
+  · subst hw
+    rw [laplacian_mulVec_apply, Pi.single_eq_same, mul_one, capacity_singleton_left,
+      ← sum_cond_mul_sub_hitBefore (Set.disjoint_singleton_left.2 w.property)
+        (Set.mem_singleton _)]
+  · rw [Pi.single_eq_of_ne hw, mul_zero,
+      ← harmonicAt_iff_laplacian_mulVec_apply_eq_zero]
+    exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 (Subtype.coe_ne_coe.2 hw)) w.property
+
+open Matrix in
+/-- **The Green function through capacities.** If every vertex can reach `B`, as on a preconnected
+network with `B` nonempty, then for vertices `x` and `y` outside `B`,
+`g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`. -/
+theorem dirichletGreen_apply [DecidableEq V] (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
+    (x y : {x // x ∉ B}) :
+    N.dirichletGreen B x y = N.hitBefore {(x : V)} B y / N.capacity {(x : V)} B := by
+  -- The column of `x` of `g_B`, scaled by `cap({x}, B)`, is the equilibrium potential.
+  have hcol := dirichletGreen_mulVec_laplacian_mulVec hB (f := N.hitBefore {(x : V)} B)
+    fun b hb => hitBefore_eq_zero_of_mem (Finset.mem_coe.2 hb)
+  rw [laplacian_mulVec_hitBefore_singleton_comp_val, mulVec_smul, mulVec_single_one] at hcol
+  have happ (w : {x // x ∉ B}) :
+      N.capacity {(x : V)} B * N.dirichletGreen B w x = N.hitBefore {(x : V)} B w :=
+    congrFun hcol w
+  -- At `x` the potential is `1`, so the capacity does not vanish.
+  have hcap : N.capacity {(x : V)} B ≠ 0 := by
+    intro h
+    have := happ x
+    rw [h, zero_mul, hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton _) x.property] at this
+    exact zero_ne_one this
+  rw [dirichletGreen_apply_comm, eq_div_iff hcap, mul_comm, happ]
+
+/-- The diagonal entries of the Green function are the inverse capacities:
+`g_B x x = 1 / cap({x}, B)` when every vertex can reach `B`. -/
+theorem dirichletGreen_apply_self [DecidableEq V] (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
+    (x : {x // x ∉ B}) : N.dirichletGreen B x x = (N.capacity {(x : V)} B)⁻¹ := by
+  rw [dirichletGreen_apply hB, hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton _) x.property,
+    one_div]
 
 /-- The capacity from the empty set vanishes. -/
 @[simp]

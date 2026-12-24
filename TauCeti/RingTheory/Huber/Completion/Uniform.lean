@@ -51,7 +51,7 @@ theorem isUniform_completion_iff : IsUniform (Completion A) ↔ IsUniform A := b
     rw [← topologicalClosure_map_coeRingHom_powerBoundedSubring, ← hQ]
     refine SetLike.coe_injective ?_
     rw [Q.completion_ringOfDefinition, Q.coe_completionRingOfDefinition,
-      Subring.topologicalClosure_coe, Subring.coe_map]
+      Subring.coe_topologicalClosure, Subring.coe_map]
     -- `Completion.coeRingHom` is the bundled coercion `A → Â`
     rfl
 

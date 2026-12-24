@@ -50,9 +50,13 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   quotient action of `G ⧸ H` exactly when it is fixed by `G`.
 * `TauCeti.mem_fixedPoints_iff_of_coe_eq_image`: for a subgroup `K` given as an image `f '' S`,
   fixed points only need to be tested against the elements `f a` with `a ∈ S`.
-* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
-  points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
-  componentwise action on a product are the pairs of fixed points.
+* `TauCeti.smul_mem_fixedPoints_map_conj_iff`: `a • x` is fixed by the conjugate subgroup
+  `a K a⁻¹` exactly when `x` is fixed by `K`.
+* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq`,
+  `TauCeti.fixedPoints_eq_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`: points
+  fixed by a monoid are fixed by any monoid acting through it, with equality when it acts through
+  a surjection, and the fixed points of a componentwise action on a product are the pairs of fixed
+  points.
 * `TauCeti.distribMulActionFixedPointsAddSubmonoid`: the distributive `G`-action on the fixed
   points of a normal `H`, with its `AddSubgroup` form; the coercion lemmas
   `TauCeti.coe_smul_fixedPoints_addSubgroup` and `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`
@@ -87,12 +91,23 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   quotient fixed points on the normal subgroup's fixed subgroup are the points fixed by the
   original group, elementwise and as the original fixed subgroup inside the group acted on.
 * `FixedPoints.subgroupQuotientEquiv`: the same identification as an isomorphism of groups.
+* `FixedPoints.subgroupRes`: the inclusion of the points fixed by `G` into the points fixed by a
+  subgroup `S` under the restricted action.
 * `FixedPoints.subgroup_bot` and `FixedPoints.subgroup_top`: the fixed subgroups of `⊥` and `⊤`.
 * `FixedPoints.subgroup_subgroupOf`: for `U ≤ T`, the fixed subgroup of `U` viewed as a subgroup
   of `T` is the fixed subgroup of `U`.
+* `FixedPoints.subgroup_map_subtype`: for a subgroup `U` of a subgroup `M` of `G`, the fixed
+  subgroup of the image of `U` in `G` is the fixed subgroup of `U`.
+* `FixedPoints.mem_subgroup_quotient_iff_comap_mk'` and
+  `FixedPoints.subgroup_quotient_map_subtype_eq_comap_mk'`: for a normal subgroup `H` and a
+  subgroup `V` of `G ⧸ H`, the points of the fixed subgroup of `H` fixed by `V` are the points
+  fixed by the preimage of `V` in `G`.
 * `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
   quotient `G ⧸ H` have coprime `Nat.card` when `α` and `G` do; when `H` is normal, these are
   the group acted on and the acting group of the induced quotient action.
+* `FixedPoints.apply_mem_subgroup_iff` and `FixedPoints.map_subgroup`: an isomorphism of groups
+  intertwining two actions along a surjection of the acting monoids identifies their fixed
+  subgroups.
 * `MonoidHom.map_fixedPointsSubgroup_of_commute`: an automorphism commuting with an action
   `ρ : E →* MulAut Γ` maps its fixed subgroup onto itself.
 * `MonoidHom.fixedSecondSubgroup`, `MonoidHom.firstFactorActionOnFixed`, and
@@ -150,6 +165,14 @@ theorem mem_fixedPoints_quotient_iff {y : fixedPoints H α} :
     exact Subtype.ext <| by
       simpa only [coe_quotient_smul_fixedPoints, coe_smul_fixedPoints_of_normal] using hy g
 
+variable {G α} {H : Subgroup G} [H.Normal] in
+/-- Translation by an ambient group element preserves membership in the fixed points of a
+normal subgroup. -/
+@[simp high]
+theorem smul_mem_fixedPoints_iff_of_normal (g : G) (x : α) :
+    g • x ∈ fixedPoints H α ↔ x ∈ fixedPoints H α :=
+  (fixedPointsSubMulOfNormal (H := H) (α := α)).smul_mem_iff' g
+
 variable {G α} {K : Subgroup G} {ι : Type*} {f : ι → G} {S : Set ι} in
 /-- A point is fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
 exponentials of the elements of a subspace of a Lie algebra, exactly when it is fixed by `f a` for
@@ -166,16 +189,23 @@ theorem mem_fixedPoints_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : α}
     exact hy a ha
 
 variable {G α} {K : Subgroup G} in
-/-- An element normalizing the subgroup `K` carries the fixed set `α^K` into itself: `k • a • x`
-is `a • (a⁻¹ k a) • x`, and `a⁻¹ k a ∈ K` fixes `x`. This generalizes
+/-- **Fixed points of a conjugate subgroup.** The point `a • x` is fixed by the conjugate subgroup
+`a K a⁻¹` exactly when `x` is fixed by `K`, since the stabilizer of `a • x` is the conjugate of that
+of `x`. -/
+theorem smul_mem_fixedPoints_map_conj_iff (a : G) {x : α} :
+    a • x ∈ fixedPoints (K.map (MulAut.conj a).toMonoidHom) α ↔ x ∈ fixedPoints K α := by
+  rw [mem_fixedPoints_iff_le_stabilizer, mem_fixedPoints_iff_le_stabilizer,
+    stabilizer_smul_eq_stabilizer_map_conj,
+    Subgroup.map_le_map_iff_of_injective (MulAut.conj a).injective]
+
+variable {G α} {K : Subgroup G} in
+/-- An element normalizing the subgroup `K` carries the fixed set `α^K` into itself. This is
+`TauCeti.smul_mem_fixedPoints_map_conj_iff` for `a K a⁻¹ = K`, and generalizes
 `smul_mem_fixedPoints_of_normal` from normal subgroups to the normalizer of any subgroup. -/
 theorem smul_mem_fixedPoints_of_mem_normalizer {a : G} (ha : a ∈ Subgroup.normalizer (K : Set G))
-    {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := fun k ↦ by
-  have hk : a⁻¹ * k * a ∈ K := (Subgroup.mem_normalizer_iff''.1 ha k).1 k.property
-  -- `K` acts on `α` through the action of `G`.
-  have hfix : (a⁻¹ * k * a) • x = x := by simpa only [Subgroup.smul_def] using hx ⟨_, hk⟩
-  rw [Subgroup.smul_def, smul_smul, show (k : G) * a = a * (a⁻¹ * k * a) by
-    rw [mul_assoc, mul_inv_cancel_left], mul_smul, hfix]
+    {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := by
+  have h := (smul_mem_fixedPoints_map_conj_iff (K := K) a).2 hx
+  rwa [MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_normalizer_iff_map_conj_eq.1 ha] at h
 
 end FixedPoints
 
@@ -188,6 +218,15 @@ by `G` is fixed by `K`. This applies to a subgroup, or a group acting through a 
 theorem fixedPoints_subset_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] (f : K → G)
     (h : ∀ (k : K) (a : α), k • a = f k • a) : fixedPoints G α ⊆ fixedPoints K α :=
   fun a ha k ↦ (h k a).trans (ha (f k))
+
+/-- If `K` acts on `α` through a surjective map `f : K → G`, that is `k • a = f k • a`, then `G`
+and `K` have the same fixed points. -/
+theorem fixedPoints_eq_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] {f : K → G}
+    (hf : Function.Surjective f) (h : ∀ (k : K) (a : α), k • a = f k • a) :
+    fixedPoints G α = fixedPoints K α := by
+  refine (fixedPoints_subset_fixedPoints_of_smul_eq f h).antisymm fun a ha g ↦ ?_
+  obtain ⟨k, rfl⟩ := hf g
+  exact (h k a).symm.trans (ha k)
 
 /-- **Fixed points of a product action.** If `G × K` acts on `α × β` componentwise,
 `(g, k) • (a, b) = (g • a, k • b)`, then its fixed points are the pairs of fixed points. -/
@@ -394,6 +433,12 @@ section Group
 variable {G : Type*} [Group G] {α : Type*} [Group α] [MulDistribMulAction G α]
 variable {H : Subgroup G} [H.Normal]
 
+/-- Translation by an ambient group element preserves membership in the fixed subgroup of a
+normal subgroup. The high priority precedes unfolding with `FixedPoints.mem_subgroup`. -/
+@[simp high] theorem _root_.FixedPoints.smul_mem_subgroup_iff_of_normal (g : G) (a : α) :
+    g • a ∈ FixedPoints.subgroup H α ↔ a ∈ FixedPoints.subgroup H α :=
+  smul_mem_fixedPoints_iff_of_normal g a
+
 /-- The ambient group acts by automorphisms on the fixed subgroup of a normal subgroup. -/
 instance mulDistribMulActionFixedPointsSubgroup :
     MulDistribMulAction G (FixedPoints.subgroup H α) where
@@ -458,6 +503,26 @@ theorem _root_.FixedPoints.coe_subgroupQuotientEquiv
     (FixedPoints.subgroupQuotientEquiv t : α) = ((t : FixedPoints.subgroup H α) : α) :=
   (rfl)
 
+/-- The inverse identification of quotient fixed points leaves the underlying element unchanged. -/
+@[simp]
+theorem _root_.FixedPoints.coe_coe_subgroupQuotientEquiv_symm
+    (x : FixedPoints.subgroup G α) :
+    (((FixedPoints.subgroupQuotientEquiv (H := H)).symm x : FixedPoints.subgroup H α) : α) = x := by
+  rw [← FixedPoints.coe_subgroupQuotientEquiv, MulEquiv.apply_symm_apply]
+
+/-- **Restriction of fixed points** to a subgroup `S` of `G`: the inclusion `α ^ G ≤ α ^ S` of the
+points fixed by `G` into the points fixed by `S` under the restricted action, as a homomorphism of
+groups. It does not move the underlying points of `α` (`FixedPoints.coe_subgroupRes_apply`). -/
+def _root_.FixedPoints.subgroupRes (S : Subgroup G) :
+    FixedPoints.subgroup G α →* FixedPoints.subgroup S α :=
+  Subgroup.inclusion fun a ha ↦ (FixedPoints.mem_subgroup S α a).2 fun s ↦
+    (FixedPoints.mem_subgroup G α a).1 ha s
+
+@[simp]
+theorem _root_.FixedPoints.coe_subgroupRes_apply (S : Subgroup G) (a : FixedPoints.subgroup G α) :
+    (FixedPoints.subgroupRes S a : α) = a :=
+  (rfl)
+
 omit [H.Normal] in
 /-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`
 of the fixed subgroup of `H` and of the quotient `G ⧸ H`. No finiteness assumption is needed
@@ -513,7 +578,63 @@ theorem _root_.FixedPoints.subgroup_subgroupOf {U T : Subgroup G} (h : U ≤ T) 
   simp only [FixedPoints.mem_subgroup, Subtype.forall, Subgroup.mk_smul, Subgroup.mem_subgroupOf]
   exact ⟨fun ha u hu ↦ ha u (h hu) hu, fun ha u _ hu ↦ ha u hu⟩
 
+/-- For a subgroup `U` of a subgroup `M` of `G`, the fixed subgroup of the image of `U` in `G` is
+the fixed subgroup of `U`, acting through `M`. -/
+@[simp]
+theorem _root_.FixedPoints.subgroup_map_subtype {M : Subgroup G} (U : Subgroup M) :
+    FixedPoints.subgroup (U.map M.subtype) α = FixedPoints.subgroup U α := by
+  ext a
+  simp [FixedPoints.mem_subgroup, Subgroup.smul_def]
+
+/-- A point of the fixed subgroup of a normal subgroup `H` is fixed by a subgroup `V` of `G ⧸ H`
+exactly when it is fixed by the preimage of `V` in `G`. For `V = ⊤` this is
+`FixedPoints.mem_subgroup_quotient_iff`, and it has high priority for the same reason. -/
+@[simp high] theorem _root_.FixedPoints.mem_subgroup_quotient_iff_comap_mk' {V : Subgroup (G ⧸ H)}
+    {y : FixedPoints.subgroup H α} :
+    y ∈ FixedPoints.subgroup V (FixedPoints.subgroup H α) ↔
+      (y : α) ∈ FixedPoints.subgroup (V.comap (QuotientGroup.mk' H)) α := by
+  simp only [FixedPoints.mem_subgroup, Subtype.forall, Subgroup.mk_smul, Subgroup.mem_comap]
+  rw [(QuotientGroup.mk'_surjective H).forall]
+  exact forall₂_congr fun g _ ↦ by
+    rw [Subtype.ext_iff, QuotientGroup.mk'_apply, coe_quotient_smul_fixedPoints_subgroup]
+
+/-- The points of the fixed subgroup of a normal subgroup `H` fixed by a subgroup `V` of `G ⧸ H`,
+as a subgroup of the group acted on, are the points fixed by the preimage of `V` in `G`. For `V = ⊤`
+this is `FixedPoints.subgroup_quotient_map_subtype`. -/
+@[simp] theorem _root_.FixedPoints.subgroup_quotient_map_subtype_eq_comap_mk'
+    (V : Subgroup (G ⧸ H)) :
+    (FixedPoints.subgroup V (FixedPoints.subgroup H α)).map (FixedPoints.subgroup H α).subtype =
+      FixedPoints.subgroup (V.comap (QuotientGroup.mk' H)) α := by
+  ext x
+  refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ FixedPoints.mem_subgroup_quotient_iff_comap_mk'.1 hy,
+    fun hx ↦ ?_⟩
+  have hxH := fixedPoints_subgroup_antitone G α (QuotientGroup.le_comap_mk' H V) hx
+  exact ⟨⟨x, hxH⟩, FixedPoints.mem_subgroup_quotient_iff_comap_mk'.2 hx, rfl⟩
+
 end Group
+
+section MulEquiv
+
+variable {S S' Γ Γ' : Type*} [Monoid S] [Monoid S'] [Group Γ] [Group Γ']
+  [MulDistribMulAction S Γ] [MulDistribMulAction S' Γ'] {f : Γ ≃* Γ'} {φ : S →* S'}
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = φ s • f g` for a surjection `φ : S →* S'`, then `f g`
+is fixed by `S'` exactly when `g` is fixed by `S`. -/
+theorem _root_.FixedPoints.apply_mem_subgroup_iff (hφ : Function.Surjective φ)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = φ s • f g) (g : Γ) :
+    f g ∈ FixedPoints.subgroup S' Γ' ↔ g ∈ FixedPoints.subgroup S Γ := by
+  simp only [FixedPoints.mem_subgroup, hφ.forall, ← hf, f.injective.eq_iff]
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = φ s • f g` for a surjection `φ : S →* S'`, then `f` maps
+the fixed subgroup of `S` onto the fixed subgroup of `S'`. -/
+theorem _root_.FixedPoints.map_subgroup (hφ : Function.Surjective φ)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = φ s • f g) :
+    (FixedPoints.subgroup S Γ).map (f : Γ →* Γ') = FixedPoints.subgroup S' Γ' := by
+  ext g'
+  obtain ⟨g, rfl⟩ := f.surjective g'
+  simpa using (FixedPoints.apply_mem_subgroup_iff hφ hf g).symm
+
+end MulEquiv
 
 section Functoriality
 

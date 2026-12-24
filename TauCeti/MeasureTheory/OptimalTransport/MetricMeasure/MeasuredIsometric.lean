@@ -20,7 +20,9 @@ compact metric measure spaces*, 2013, Definition 2.2 in arXiv:1202.5464v1). Poin
 the support of the measure count: this is neither `TauCeti.MeasurePreservingIsometry`, which need
 not be onto, nor an isometry of the supports as in the Gromov–Prokhorov theory.
 
-`TauCeti.areMeasuredIsometric_iff` builds and takes apart the relation. On Borel spaces it is an
+`TauCeti.areMeasuredIsometric_iff` builds and takes apart the relation, and
+`IsometryEquiv.areMeasuredIsometric_map` identifies a measure with its image under an isometric
+bijection. On Borel spaces it is an
 equivalence relation and carries supports (open sets of the source need only be measurable); it
 always carries probability measures and diameters; and for nonempty compact spaces it implies
 equality of Gromov–Hausdorff classes.
@@ -56,6 +58,13 @@ theorem areMeasuredIsometric_iff [MetricSpace X] [MeasurableSpace X] [MetricSpac
 theorem AreMeasuredIsometric.refl [MetricSpace X] [MeasurableSpace X] (μ : Measure X) :
     AreMeasuredIsometric μ μ :=
   ⟨IsometryEquiv.refl X, MeasurePreserving.id μ⟩
+
+/-- An isometric bijection onto a Borel space identifies a measure with its image, when the open
+sets of the source are measurable. -/
+theorem _root_.IsometryEquiv.areMeasuredIsometric_map [MetricSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] (e : X ≃ᵢ Y)
+    (μ : Measure X) : AreMeasuredIsometric μ (μ.map e) :=
+  ⟨e, e.continuous.measurable.measurePreserving μ⟩
 
 /-- For Borel spaces the relation is symmetric: the inverse isometry pushes `ν` back to `μ`. -/
 theorem AreMeasuredIsometric.symm [MetricSpace X] [MeasurableSpace X] [BorelSpace X]

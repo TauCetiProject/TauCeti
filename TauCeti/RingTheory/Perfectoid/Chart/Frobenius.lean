@@ -11,9 +11,10 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Ring
 
 import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
-import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.RingTheory.PowerSeries.Adic.Hom
+import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.ResidueField
 
 /-!
 # Frobenius and Weierstrass division on the ring of a chart
@@ -255,16 +256,13 @@ theorem existsUnique_frobE_dvd_sub (hpA : (p : A) ≠ 0) (n : ℕ) (s : c.S) :
     have hG_eq : G = X ^ (p ^ n * c.e) * U + (p : Λ⟦X⟧) := by
       simp only [G, U, c.frobE_eq n, map_add, map_mul, map_pow, map_natCast, c.seriesEquiv_symm_z]
     have hp_res : (p : (IsLocalRing.ResidueField Λ)⟦X⟧) = 0 := by
-      simpa [map_natCast] using congrArg C
-        ((IsLocalRing.residue_eq_zero_iff (p : Λ)).mpr (WittVector.irreducible p).not_isUnit)
+      rw [← map_natCast C, CharP.cast_eq_zero, map_zero]
     simp [hG_eq, hp_res]
   have hG_ne : G.map (IsLocalRing.residue Λ) ≠ 0 :=
     hG_map ▸ mul_ne_zero (pow_ne_zero _ X_ne_zero) hU_map.ne_zero
   have hG_ord : (G.map (IsLocalRing.residue Λ)).order.toNat = p ^ n * c.e := by
     rw [hG_map, PowerSeries.order_mul, PowerSeries.order_X_pow,
       PowerSeries.order_zero_of_isUnit hU_map, add_zero, ENat.toNat_natCast]
-  have : IsAdicComplete (IsLocalRing.maximalIdeal Λ) Λ := by
-    rw [(WittVector.irreducible p).maximalIdeal_eq]; infer_instance
   have h_iff (r : Polynomial Λ) : c.frobE n ∣ s - c.seriesEquiv hpA (r : Λ⟦X⟧) ↔
       ∃ q : Λ⟦X⟧, (c.seriesEquiv hpA).symm s = G * q + r := by
     rw [← map_dvd_iff (c.seriesEquiv hpA).symm, map_sub, RingEquiv.symm_apply_apply, ← hG_def,

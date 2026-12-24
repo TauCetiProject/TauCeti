@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.Height.House
 public import TauCeti.RingTheory.Algebraic.Denominator
 public import TauCeti.Analysis.Polynomial.CoeffBound
 
+import TauCeti.FieldTheory.Minpoly
+
 /-!
 # Denominators and the size of an algebraic number
 
@@ -21,19 +23,20 @@ primitive minimal polynomial of `x`
 (`TauCeti.natDenominator_dvd_leadingCoeff_primitiveMinpoly`), which is at most its `d`-th power
 (`TauCeti.leadingCoeff_primitiveMinpoly_le_natDenominator_pow`).
 
-The main result is Evertse's lower bound for the conjugates of a nonzero algebraic number: for an
-algebraic `z` of degree `d` over `ℚ` in a field of characteristic zero and every complex conjugate
-`w` of `z`,
+Evertse's lower bound for the conjugates of a nonzero algebraic number `z` of degree `d` over `ℚ`
+in a field of characteristic zero states that every complex conjugate `w` of `z` satisfies
 
-  `den(z) ^ d * house(z) ^ (d - 1) * ‖w‖ ≥ 1`,
+  `‖w‖⁻¹ ≤ den(z) ^ d * house(z) ^ (d - 1)`,
 
-that is, `‖w‖ ≥ den(z) ^ (-d) * house(z) ^ (1 - d)`
-(`TauCeti.one_le_natDenominator_pow_mul_house_pow_mul_norm_of_mem_rootSet`); the form with integer
-powers is stated at `w = z` (`TauCeti.zpow_natDenominator_mul_zpow_house_le_norm`). The leading
-coefficient of the primitive minimal polynomial satisfies the sharper bound
-`TauCeti.one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm`. For an algebraic integer
-the denominator is `1`, so the bound reads `house(z) ^ (d - 1) * ‖w‖ ≥ 1` for every conjugate `w`
-(`TauCeti.one_le_house_pow_mul_norm_of_mem_rootSet`).
+equivalently `‖w‖ ≥ den(z) ^ (-d) * house(z) ^ (1 - d)`
+(`TauCeti.inv_norm_le_natDenominator_pow_mul_house_pow_of_mem_rootSet` and
+`TauCeti.inv_norm_le_natDenominator_pow_mul_house_pow` in `TauCeti.NumberTheory.Height.House`).
+This file records the sharper bound in terms of the leading coefficient of the primitive minimal
+polynomial (`TauCeti.one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm`), the form with
+integer powers (`TauCeti.zpow_natDenominator_mul_zpow_house_le_norm`), and the
+algebraic-integer specialization `house(z) ^ (d - 1) * ‖w‖ ≥ 1`
+(`TauCeti.one_le_house_pow_mul_norm_of_mem_rootSet`, `TauCeti.one_le_house_pow_mul_norm`), where
+the denominator is `1`.
 
 ## References
 
@@ -105,58 +108,24 @@ theorem one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm {z : K} {w :
     _ = ((primitiveMinpoly z).leadingCoeff : ℝ) * house z ^ ((minpoly ℚ z).natDegree - 1) *
           ‖w‖ := by ring
 
-/-- **Evertse's lower bound for the conjugates of an algebraic number.** Let `z` be a nonzero
-algebraic number of degree `d` in a field of characteristic zero and `w` a complex conjugate of
-`z`. Then `den(z) ^ d * house(z) ^ (d - 1) * ‖w‖ ≥ 1`. -/
-theorem one_le_natDenominator_pow_mul_house_pow_mul_norm_of_mem_rootSet {z : K} {w : ℂ}
-    (hz : IsAlgebraic ℚ z) (hz0 : z ≠ 0) (hw : w ∈ (minpoly ℚ z).rootSet ℂ) :
-    1 ≤ (Algebra.natDenominator z : ℝ) ^ (minpoly ℚ z).natDegree *
-      house z ^ ((minpoly ℚ z).natDegree - 1) * ‖w‖ := by
-  have h := one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm hz hz0 hw
-  have hD : ((primitiveMinpoly z).leadingCoeff : ℝ) ≤
-      (Algebra.natDenominator z : ℝ) ^ (minpoly ℚ z).natDegree := by
-    have hZ := leadingCoeff_primitiveMinpoly_le_natDenominator_pow z
-    have hcast : ((primitiveMinpoly z).leadingCoeff : ℝ) ≤
-        ((Algebra.natDenominator z : ℤ) : ℝ) ^ (minpoly ℚ z).natDegree := by
-      exact_mod_cast hZ
-    simpa using hcast
-  calc (1 : ℝ) ≤ ((primitiveMinpoly z).leadingCoeff : ℝ) *
-        house z ^ ((minpoly ℚ z).natDegree - 1) * ‖w‖ := h
-    _ ≤ (Algebra.natDenominator z : ℝ) ^ (minpoly ℚ z).natDegree *
-          house z ^ ((minpoly ℚ z).natDegree - 1) * ‖w‖ := by
-        have hH : (0 : ℝ) ≤ house z ^ ((minpoly ℚ z).natDegree - 1) :=
-          pow_nonneg (house_nonneg z) _
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hD hH) (norm_nonneg w)
-
-/-- **Evertse's lower bound.** A nonzero algebraic number `z ∈ ℂ` of degree `d` satisfies
-`den(z) ^ d * house(z) ^ (d - 1) * ‖z‖ ≥ 1`. -/
-theorem one_le_natDenominator_pow_mul_house_pow_mul_norm {z : ℂ} (hz : IsAlgebraic ℚ z)
-    (hz0 : z ≠ 0) :
-    1 ≤ (Algebra.natDenominator z : ℝ) ^ (minpoly ℚ z).natDegree *
-      house z ^ ((minpoly ℚ z).natDegree - 1) * ‖z‖ :=
-  one_le_natDenominator_pow_mul_house_pow_mul_norm_of_mem_rootSet hz hz0
-    ((mem_rootSet_of_ne (minpoly.ne_zero hz.isIntegral)).mpr (minpoly.aeval ℚ z))
-
-/-- The lower bound for a nonzero algebraic number of degree `d` as an inequality between
-negative and positive integer powers: `den(z) ^ (-d) * house(z) ^ (1 - d) ≤ ‖z‖`. -/
-theorem zpow_natDenominator_mul_zpow_house_le_norm {z : ℂ} (hz : IsAlgebraic ℚ z) (hz0 : z ≠ 0) :
+/-- The lower bound for the conjugates of a nonzero algebraic number of degree `d` as an
+inequality with integer powers: every complex conjugate `w` of `z` satisfies
+`den(z) ^ (-d) * house(z) ^ (1 - d) ≤ ‖w‖`. -/
+theorem zpow_natDenominator_mul_zpow_house_le_norm {z : K} {w : ℂ} (hz0 : z ≠ 0)
+    (hw : w ∈ (minpoly ℚ z).rootSet ℂ) :
     (Algebra.natDenominator z : ℝ) ^ (-((minpoly ℚ z).natDegree : ℤ)) *
-      house z ^ (1 - ((minpoly ℚ z).natDegree : ℤ)) ≤ ‖z‖ := by
+      house z ^ (1 - ((minpoly ℚ z).natDegree : ℤ)) ≤ ‖w‖ := by
+  have hw0 := minpoly.ne_zero_of_mem_rootSet (mem_nonZeroDivisors_of_ne_zero hz0) hw
+  have hint : IsIntegral ℚ z := minpoly.ne_zero_iff.1 (ne_zero_of_mem_rootSet hw)
+  have h := inv_norm_le_natDenominator_pow_mul_house_pow_of_mem_rootSet hz0 hw
   set d := (minpoly ℚ z).natDegree
-  have hd1 : 1 ≤ d := minpoly.natDegree_pos hz.isIntegral
-  have hDne : Algebra.natDenominator z ≠ 0 := Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hz
-  have hh : (0 : ℝ) < house z :=
-    lt_of_lt_of_le (norm_pos_iff.mpr hz0) (norm_le_house hz)
-  have hpow : (0 : ℝ) < (Algebra.natDenominator z : ℝ) ^ d * house z ^ (d - 1) := by
-    positivity
+  have hd1 : 1 ≤ d := minpoly.natDegree_pos hint
   have hzpow : (Algebra.natDenominator z : ℝ) ^ (-(d : ℤ)) * house z ^ (1 - (d : ℤ)) =
       ((Algebra.natDenominator z : ℝ) ^ d * house z ^ (d - 1))⁻¹ := by
     have h2 : (1 : ℤ) - (d : ℤ) = -(((d - 1 : ℕ)) : ℤ) := by omega
     rw [h2, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, mul_inv]
-  rw [hzpow, inv_le_iff_one_le_mul₀ hpow]
-  calc (1 : ℝ) ≤ (Algebra.natDenominator z : ℝ) ^ d * house z ^ (d - 1) * ‖z‖ :=
-        one_le_natDenominator_pow_mul_house_pow_mul_norm hz hz0
-    _ = ‖z‖ * ((Algebra.natDenominator z : ℝ) ^ d * house z ^ (d - 1)) := by ring
+  rw [hzpow]
+  exact inv_le_of_inv_le₀ (norm_pos_iff.2 hw0) h
 
 /-- **The bound for algebraic integers.** A nonzero algebraic integer `z` of degree `d` in a field
 of characteristic zero satisfies `house(z) ^ (d - 1) * ‖w‖ ≥ 1` for every complex conjugate `w`
@@ -164,8 +133,9 @@ of `z`: its denominator is `1`. -/
 theorem one_le_house_pow_mul_norm_of_mem_rootSet {z : K} {w : ℂ} (hz : IsIntegral ℤ z)
     (hz0 : z ≠ 0) (hw : w ∈ (minpoly ℚ z).rootSet ℂ) :
     1 ≤ house z ^ ((minpoly ℚ z).natDegree - 1) * ‖w‖ := by
-  have hzQ : IsAlgebraic ℚ z := (hz.tower_top (A := ℚ)).isAlgebraic
-  have h := one_le_natDenominator_pow_mul_house_pow_mul_norm_of_mem_rootSet hzQ hz0 hw
+  have hw0 := minpoly.ne_zero_of_mem_rootSet (mem_nonZeroDivisors_of_ne_zero hz0) hw
+  have h := (inv_le_iff_one_le_mul₀ (norm_pos_iff.2 hw0)).1
+    (inv_norm_le_natDenominator_pow_mul_house_pow_of_mem_rootSet hz0 hw)
   have hD : Algebra.natDenominator z = 1 := Algebra.natDenominator_eq_one_iff.mpr hz
   simpa [hD] using h
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.SpecialOrthogonal
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Action
 
 /-!

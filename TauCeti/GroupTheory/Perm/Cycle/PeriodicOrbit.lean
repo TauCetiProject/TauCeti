@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.GroupTheory.GroupAction.Period
 
 /-!
 # The periodic orbit of a point under a permutation of a finite type
@@ -22,9 +23,6 @@ by the iterates of `a` below its minimal period.
 
 * `Equiv.Perm.mem_periodicOrbit_iff_sameCycle`: the periodic orbit of `a` under a permutation of
   a finite type consists of the points on the cycle of `a`.
-* `Function.nodup_map_iterate_range_minimalPeriod`: for any self-map, the list
-  `[a, f a, …, f^(k - 1) a]` has no repetitions. This is `Function.nodup_periodicOrbit` for the
-  list underlying the periodic orbit.
 * `Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff`: for a permutation `σ` of a finite type,
   the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
 * `Equiv.Perm.exists_nodup_flatten_forall_mem_iff_sameCycle`: a set mapped into itself by a
@@ -35,24 +33,12 @@ by the iterates of `a` below its minimal period.
 * `Equiv.Perm.exists_minimalPeriod_eq_succ`,
   `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
   type every point has positive minimal period, and does not return to itself before it.
+* `Equiv.Perm.minimalPeriod_symm`: a permutation and its inverse have the same minimal periods.
 -/
 
 public section
 
 open Function
-
-namespace Function
-
-variable {α : Type*}
-
-/-- The iterates of a point `a` under a self-map `f` below the minimal period of `a` are pairwise
-distinct: the list `[a, f a, …, f^(k - 1) a]` underlying the periodic orbit of `a` has no
-repetitions. -/
-theorem nodup_map_iterate_range_minimalPeriod (f : α → α) (a : α) :
-    ((List.range (minimalPeriod f a)).map fun i => f^[i] a).Nodup := by
-  simpa only [periodicOrbit_def, Cycle.nodup_coe_iff] using nodup_periodicOrbit (f := f) (x := a)
-
-end Function
 
 namespace Equiv.Perm
 
@@ -61,6 +47,13 @@ theorem exists_minimalPeriod_eq_succ {α : Type*} [Finite α] (σ : Perm α) (i 
     ∃ p, minimalPeriod σ i = p + 1 :=
   Nat.exists_eq_add_one_of_ne_zero
     (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts i)).ne'
+
+/-- A point has the same minimal period under a permutation and under its inverse. -/
+@[simp]
+theorem minimalPeriod_symm {α : Type*} (σ : Perm α) (i : α) :
+    minimalPeriod σ.symm i = minimalPeriod σ i := by
+  simpa only [← coe_inv, MulAction.period_eq_minimalPeriod, Perm.smul_def]
+    using MulAction.period_inv σ i
 
 /-- Under a permutation, a point does not return to itself before its minimal period. -/
 theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {α : Type*} {σ : Perm α} {i : α}

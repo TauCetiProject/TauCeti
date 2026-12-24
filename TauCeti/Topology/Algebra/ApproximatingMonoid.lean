@@ -56,6 +56,8 @@ approximating `f` is controlled, for instance to pass trace identities to a limi
 * `TauCeti.exists_isApproximating_of_mem_closure_span`: every nonzero uniform limit of linear
   combinations of functions in `S` has an approximating monoid containing the pairs of
   eigenvalues of the operators that do not increase the sup norm.
+* `TauCeti.smul_pair_mem_of_norm_le_one`: a set containing the pairs of eigenvalues of all such
+  operators also contains the multiples of these pairs by scalars of norm at most `1`.
 
 ## References
 
@@ -332,5 +334,24 @@ theorem exists_isApproximating_of_mem_closure_span {S : Set (X → K)} {f : X �
     _ = 1 / (n + 1) := by rw [div_div_cancel_left₀ hfx₀.ne', one_div]
     _ ≤ 1 / (n₀ + 1) := by gcongr
     _ < ε := hn₀
+
+/-- Let `N` contain the pairs of eigenvalues on `f` and on the `y i` of every `K`-linear operator on
+functions `X → K` that does not increase the sup norm and has them as eigenvectors, as the monoid
+of `exists_isApproximating_of_mem_closure_span` does. If `(t, φ)` is the pair of eigenvalues of one
+such operator `T`, then `N` contains `c • (t, φ)` for every scalar `c` of norm at most `1`: this is
+the pair of eigenvalues of `c • T`. -/
+theorem smul_pair_mem_of_norm_le_one {f : X → K} {y : I → X → K} {N : Set (K × (I → K))}
+    (hN : ∀ (T : (X → K) →ₗ[K] X → K) (t : K) (φ : I → K),
+      (∀ (h : X → K) (C : ℝ), (∀ x, ‖h x‖ ≤ C) → ∀ x, ‖T h x‖ ≤ C) →
+      T f = t • f → (∀ i, T (y i) = φ i • y i) → (t, φ) ∈ N)
+    {T : (X → K) →ₗ[K] X → K}
+    (hT : ∀ (h : X → K) (C : ℝ), (∀ x, ‖h x‖ ≤ C) → ∀ x, ‖T h x‖ ≤ C) {t : K} {φ : I → K}
+    (hf : T f = t • f) (hy : ∀ i, T (y i) = φ i • y i) {c : K} (hc : ‖c‖ ≤ 1) :
+    c • (t, φ) ∈ N := by
+  refine hN (c • T) _ _ (fun h C hC x ↦ ?_) ?_ fun i ↦ ?_
+  · rw [LinearMap.smul_apply, Pi.smul_apply, norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) hc).trans (hT h C hC x)
+  · rw [LinearMap.smul_apply, hf, smul_assoc]
+  · rw [LinearMap.smul_apply, hy i, Pi.smul_apply, smul_assoc]
 
 end TauCeti

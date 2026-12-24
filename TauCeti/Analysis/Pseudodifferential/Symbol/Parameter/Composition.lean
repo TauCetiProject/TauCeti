@@ -85,7 +85,7 @@ symbol `∑_{k < N} sharpTerm b a k` of order `m' + m`, with no support conditio
 theorem properSharp_toSymbol_eq_toSymbol_sum_sharpTerm [CompleteSpace V] {ε : ℝ}
     (hb : ∀ β : List (Fin n), β.length = N → ∀ x ξ,
       mixedDeriv [] β (b.toSymbol z).coefficient x ξ = 0)
-    (hprop : (b.toSymbol z).HasPropagationLE ε) :
+    (hprop : (b.toSymbol z).HasNearDiagonalKernel ε) :
     (b.toSymbol z).properSharp hprop (a.toSymbol z) =
       (∑ k ∈ range N, inclusion (sub_le_self _ (Nat.cast_nonneg k)) (b.sharpTerm a k)).toSymbol
         z := by
@@ -145,7 +145,7 @@ theorem IsElliptic.exists_properSharp_rightParametrix_eq_id_add
     (ha : a.IsElliptic) (hpoly : ∀ z ∈ Λ, ∀ β : List (Fin n), β.length = N → ∀ x ξ,
       mixedDeriv [] β (a.toSymbol z).coefficient x ξ = 0) (J : ℕ) :
     ∃ R : ParameterSymbol n Λ W W (-(J + 1 : ℕ)), ∀ z ∈ Λ, ∀ {ε : ℝ}
-      (hprop : (a.toSymbol z).HasPropagationLE ε) (x ξ : CoordinateSpace n),
+      (hprop : (a.toSymbol z).HasNearDiagonalKernel ε) (x ξ : CoordinateSpace n),
       ((a.toSymbol z).properSharp hprop ((a.rightParametrix ha (J + 1)).toSymbol z)).coefficient
           (x, ξ) =
         ContinuousLinearMap.id ℂ W + R.coefficient ((x, ξ), z) := by

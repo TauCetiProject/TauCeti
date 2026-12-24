@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Tuples in a submodule up to tuples constant on blocks
@@ -49,9 +51,15 @@ block (`κ = Unit`) these are the characters smooth up to a twist `ψ₀ ∘ det
 * `Submodule.pi_sup_range_funLeft_comp_le`: coarsening the blocks along `g : κ → κ'` shrinks the
   submodule (equivalently, refining the blocks enlarges it); for instance the characters smooth up
   to a twist by `ψ₀ ∘ det` are among those smooth up to twists by the block determinants.
-* `Submodule.finrank_pi_sup_range_funLeft`: for finite `ι`, `κ`, finite-dimensional `M` over a
-  division ring and surjective `b`, the dimension of the submodule is
-  `card ι * finrank R S + card κ * (finrank R M - finrank R S)`.
+* `Submodule.pi_sup_range_funLeft_inf_pi`: for `S ≤ S'`, the members of the submodule with values
+  in `S'` are the tuples in `S` up to tuples `u ∘ b` with `u` taking values in `S'`; for instance
+  the characters smooth up to twists by the block determinants that are moreover locally
+  `σ`-analytic are those smooth up to twists by locally `σ`-analytic block characters.
+* `Submodule.finrank_pi_sup_map_funLeft`, `Submodule.finrank_pi_sup_range_funLeft`: for finite
+  `ι`, `κ`, finite-dimensional `S'` over a division ring, surjective `b` and `S ≤ S'`, the dimension
+  of the submodule of tuples in `S` up to tuples `u ∘ b` with `u` taking values in `S'` is
+  `card ι * finrank R S + card κ * (finrank R S' - finrank R S)`; for `S' = ⊤` this is the
+  dimension of the submodule above.
 
 ## References
 
@@ -73,6 +81,17 @@ theorem mem_range_funLeft_iff (b : ι → κ) {v : ι → M} :
     v ∈ range (funLeft R M b) ↔ v.FactorsThrough b := by
   rw [factorsThrough_iff, mem_range]
   exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, hu.symm⟩, fun ⟨u, hu⟩ ↦ ⟨u, hu.symm⟩⟩
+
+/-- A tuple factors through `b` exactly when every permutation preserving each fibre of `b`
+fixes the tuple. -/
+theorem mem_range_funLeft_iff_forall_perm (b : ι → κ) {v : ι → M} :
+    v ∈ range (funLeft R M b) ↔ ∀ σ ∈ TauCeti.fiberSubgroup b, v ∘ σ = v := by
+  classical
+  rw [mem_range_funLeft_iff]
+  constructor
+  · exact fun hv _ hσ ↦ funext fun i ↦ hv (TauCeti.mem_fiberSubgroup.mp hσ i)
+  · intro hv i k hik
+    exact TauCeti.comp_swap_eq_self_iff.mp (hv _ (TauCeti.swap_mem_fiberSubgroup hik))
 
 end LinearMap
 
@@ -155,11 +174,46 @@ theorem mem_pi_sup_range_funLeft_iff (S : Submodule R M) (b : ι → κ) {v : ι
     rw [Pi.sub_apply, LinearMap.funLeft_apply, hvj]
     exact hv i j hj.symm
 
+/-- For `S ≤ S'`, the tuples with values in `S'` that lie in `S` up to tuples constant on the
+fibres of `b` are those that lie in `S` up to tuples `u ∘ b` with `u` taking values in `S'`. -/
+theorem pi_sup_range_funLeft_inf_pi {S S' : Submodule R M} (h : S ≤ S') (b : ι → κ) :
+    (pi univ (fun _ ↦ S) ⊔ LinearMap.range (LinearMap.funLeft R M b)) ⊓ pi univ (fun _ ↦ S') =
+      pi univ (fun _ ↦ S) ⊔ (pi univ fun _ ↦ S').map (LinearMap.funLeft R M b) := by
+  rw [sup_inf_assoc_of_le _ (pi_mono fun _ _ ↦ h), inf_comm, pi_univ_inf_range_funLeft]
+
 end Ring
 
 section DivisionRing
 
 variable [DivisionRing R] [AddCommGroup M] [Module R M]
+
+/-- For finite `ι` and `κ`, surjective `b` and `S ≤ S'` with `S'` finite-dimensional, the tuples
+in `ι → M` that lie in `S` up to tuples `u ∘ b` with `u` taking values in `S'` form a submodule of
+dimension `card ι * finrank R S + card κ * (finrank R S' - finrank R S)`. -/
+theorem finrank_pi_sup_map_funLeft [Fintype ι] [Fintype κ] {S S' : Submodule R M}
+    [FiniteDimensional R S'] (h : S ≤ S') {b : ι → κ} (hb : Surjective b) :
+    finrank R ↥(pi univ (fun _ ↦ S) ⊔ (pi univ fun _ ↦ S').map (LinearMap.funLeft R M b)) =
+      Fintype.card ι * finrank R S + Fintype.card κ * (finrank R S' - finrank R S) := by
+  have := finiteDimensional_of_le h
+  have : FiniteDimensional R (pi univ fun _ : ι ↦ S) := .equiv (piEquiv _).symm
+  have : FiniteDimensional R (pi univ fun _ : κ ↦ S') := .equiv (piEquiv _).symm
+  have hinj := LinearMap.funLeft_injective_of_surjective R M b hb
+  -- The two summands meet in the tuples `u ∘ b` with `u` taking values in `S`.
+  have hinf : pi univ (fun _ ↦ S) ⊓ (pi univ fun _ ↦ S').map (LinearMap.funLeft R M b) =
+      (pi univ fun _ ↦ S).map (LinearMap.funLeft R M b) := by
+    refine le_antisymm ((inf_le_inf_left _ LinearMap.map_le_range).trans
+      (pi_univ_inf_range_funLeft S b).le) (le_inf
+        ((pi_univ_inf_range_funLeft S b).ge.trans inf_le_left) (map_mono (pi_mono fun _ _ ↦ h)))
+  have h' := finrank_sup_add_finrank_inf_eq (pi univ fun _ ↦ S)
+    ((pi univ fun _ ↦ S').map (LinearMap.funLeft R M b))
+  rw [hinf, ← (equivMapOfInjective _ hinj _).finrank_eq,
+    ← (equivMapOfInjective _ hinj _).finrank_eq, finrank_pi_univ, finrank_pi_univ,
+    finrank_pi_univ] at h'
+  simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul] at h'
+  have hS : Fintype.card κ * finrank R S ≤ Fintype.card κ * finrank R S' :=
+    Nat.mul_le_mul_left _ (finrank_mono h)
+  rw [Nat.mul_sub]
+  omega
 
 /-- For finite `ι` and `κ`, finite-dimensional `M` and surjective `b`, the tuples in `ι → M` that
 lie in `S` up to tuples constant on the fibres of `b` form a submodule of dimension
@@ -168,16 +222,7 @@ theorem finrank_pi_sup_range_funLeft [Fintype ι] [Fintype κ] [FiniteDimensiona
     (S : Submodule R M) {b : ι → κ} (hb : Surjective b) :
     finrank R ↥(pi univ (fun _ ↦ S) ⊔ LinearMap.range (LinearMap.funLeft R M b)) =
       Fintype.card ι * finrank R S + Fintype.card κ * (finrank R M - finrank R S) := by
-  have hinj := LinearMap.funLeft_injective_of_surjective R M b hb
-  have h := finrank_sup_add_finrank_inf_eq (pi univ fun _ ↦ S)
-    (LinearMap.range (LinearMap.funLeft R M b))
-  rw [pi_univ_inf_range_funLeft, ← (equivMapOfInjective _ hinj _).finrank_eq, finrank_pi_univ,
-    finrank_pi_univ, LinearMap.finrank_range_of_inj hinj, finrank_pi_fintype] at h
-  simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul] at h
-  have hS : Fintype.card κ * finrank R S ≤ Fintype.card κ * finrank R M :=
-    Nat.mul_le_mul_left _ S.finrank_le
-  rw [Nat.mul_sub]
-  omega
+  rw [LinearMap.range_eq_map, ← pi_top univ, finrank_pi_sup_map_funLeft le_top hb, finrank_top]
 
 end DivisionRing
 

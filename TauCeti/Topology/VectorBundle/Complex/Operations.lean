@@ -249,7 +249,7 @@ theorem clutchingNumberHom_prod :
   refine AddMonoidHom.ext fun a ↦ ?_
   obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
   rw [← ofMul_toMul a, ← hp]
-  rw [AddMonoidHom.add_apply, clutchingNumberHom_apply_mk, clutchingNumberHom_apply_mk,
+  rw [add_apply, clutchingNumberHom_apply_mk, clutchingNumberHom_apply_mk,
     clutchingNumberHom_apply_mk, clutchingNumber_prod]
 
 section TensorProduct
@@ -301,7 +301,7 @@ theorem clutchingNumberHom_tensorProduct :
   refine AddMonoidHom.ext fun a ↦ ?_
   obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
   rw [← ofMul_toMul a, ← hp]
-  rw [AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, AddMonoidHom.nsmul_apply,
+  rw [add_apply, smul_apply, smul_apply,
     clutchingNumberHom_apply_mk, clutchingNumberHom_apply_mk, clutchingNumberHom_apply_mk,
     clutchingNumber_tensorProduct, nsmul_eq_mul, nsmul_eq_mul]
 

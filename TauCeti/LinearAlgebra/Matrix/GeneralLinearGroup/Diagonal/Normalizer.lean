@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
@@ -38,8 +39,12 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   squares to `1`, and equals `1` when both indices coincide.
 * `TauCeti.map_permutationGL`: a ring homomorphism maps permutation matrices to permutation
   matrices.
+* `TauCeti.doubleCoset_diagGL_comp_perm`: permuting the diagonal entries of a diagonal matrix
+  preserves its double coset for the image of `GL ι R → GL ι S`.
 * `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
   permutation.
+* `TauCeti.vecMul_permutationGL_mul_diagGL`: the row action of a permutation matrix times a
+  diagonal matrix permutes and rescales the coordinates.
 * `TauCeti.diagGL_mul_permutationGL`, `TauCeti.permutationGL_mul_diagGL`,
   `TauCeti.permutationGL_mul_diagGL_mulSingle`, and
   `TauCeti.permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL`:
@@ -188,6 +193,17 @@ theorem permutationGL_mul_diagGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ 
         GeneralLinearGroup.diagonal (fun i ↦ d (σ⁻¹ i)) * permutationGL (k := k) σ :=
   mul_diagGL_of_coe_eq_permMatrix _ σ⁻¹ (permutationGL_coe σ) d
 
+/-- The row action of a permutation matrix times a diagonal matrix: the coordinates of `v` are
+permuted and multiplied by the diagonal entries. -/
+theorem vecMul_permutationGL_mul_diagGL {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (σ : Equiv.Perm ι) (d : ι → Rˣ) (v : ι → R) :
+    v ᵥ* ((permutationGL (k := R) σ * GeneralLinearGroup.diagonal d : GL ι R) : Matrix ι ι R) =
+      fun i ↦ v (σ i) * (d i : R) := by
+  rw [Units.val_mul, permutationGL_coe, GeneralLinearGroup.coe_diagonal_apply,
+    ← Matrix.vecMul_vecMul, Matrix.vecMul_permMatrix]
+  funext i
+  rw [Matrix.vecMul_diagonal, Function.comp_apply, Equiv.Perm.inv_symm]
+
 /-- Moving a single-coordinate diagonal matrix past a permutation matrix shifts its active index
 from `i` to `σ i`. -/
 theorem permutationGL_mul_diagGL_mulSingle {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -286,6 +302,20 @@ theorem map_permutationGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S
     Matrix.GeneralLinearGroup.map f (permutationGL (k := R) σ) = permutationGL (k := S) σ := by
   ext i j
   simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, apply_ite f]
+
+/-- **Permuting the diagonal entries does not change the double coset of a diagonal matrix** for
+the image of `GL ι R → GL ι S`. -/
+theorem doubleCoset_diagGL_comp_perm {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (t : ι → Sˣ) (σ : Equiv.Perm ι) :
+    DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal fun i ↦ t (σ i))
+        (GeneralLinearGroup.map (n := ι) f).range (GeneralLinearGroup.map (n := ι) f).range =
+      DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal t)
+        (GeneralLinearGroup.map (n := ι) f).range (GeneralLinearGroup.map (n := ι) f).range := by
+  have hmem (τ : Equiv.Perm ι) : permutationGL (k := S) τ ∈
+      (GeneralLinearGroup.map (n := ι) f).range := ⟨permutationGL τ, map_permutationGL f τ⟩
+  refine DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.mpr
+    ⟨(permutationGL σ)⁻¹, inv_mem (hmem σ), permutationGL σ, hmem σ, ?_⟩)
+  rw [mul_assoc, diagGL_mul_permutationGL, inv_mul_cancel_left]
 
 /-- The determinant of the permutation matrix of `σ` is the sign of `σ`. -/
 @[simp]

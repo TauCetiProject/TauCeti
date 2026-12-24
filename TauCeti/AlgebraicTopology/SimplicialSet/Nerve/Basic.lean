@@ -67,6 +67,8 @@ with a constant simplicial set.
   faces of an outer `3`-horn.
 * `CategoryTheory.nerve.objEquiv`, `CategoryTheory.nerve.isDiscreteIso`: simplex equivalence for
   `nerve C` and nerve of a discrete category.
+* `CategoryTheory.Functor.mono_nerveMap`: the nerve of a faithful functor that is injective on
+  objects is a monomorphism.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
   `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
   functors.
@@ -361,6 +363,11 @@ theorem objEquiv_symm_eq {n : ℕ} (s : ComposableArrows C n) :
     (s : (nerve C) _⦋n⦌) :
     objEquiv ((nerveMap F).app (op ⦋n⦌) s) = (F.mapComposableArrows n).obj (objEquiv s) := (rfl)
 
+/-- The nerve of a functor `F` applies `F` to each object of a chain. -/
+@[simp] theorem nerveMap_app_obj {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : SimplexCategoryᵒᵖ}
+    (s : (nerve C).obj n) (i : Fin (n.unop.len + 1)) :
+    ((nerveMap F).app n s).obj i = F.obj (s.obj i) := (rfl)
+
 @[simp] theorem nerveMap_app_objEquiv_symm {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
     (s : ComposableArrows C n) :
     (nerveMap F).app (op ⦋n⦌) (objEquiv.symm s) = objEquiv.symm ((F.mapComposableArrows n).obj s) :=
@@ -473,6 +480,17 @@ namespace CategoryTheory.Functor
     [Category.{v} E] (F : C ⥤ D) (G : D ⥤ E) : nerveMap (F ⋙ G) = nerveMap F ≫ nerveMap G :=
   rfl
 
+/-- The nerve of a faithful functor that is injective on objects is a monomorphism. -/
+theorem mono_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D) [F.Faithful]
+    (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
+  refine (NatTrans.mono_iff_mono_app _).2 fun ⟨⟨n⟩⟩ ↦ (mono_iff_injective _).2 fun s t h ↦ ?_
+  replace h := congrArg nerve.objEquiv h
+  rw [nerve.objEquiv_nerveMap_app, nerve.objEquiv_nerveMap_app] at h
+  refine nerve.objEquiv.injective (CategoryTheory.Functor.ext
+    (fun i ↦ hF (by simpa using CategoryTheory.Functor.congr_obj h i))
+    fun i j f ↦ F.map_injective ?_)
+  simpa [eqToHom_map] using CategoryTheory.Functor.congr_hom h f
+
 end CategoryTheory.Functor
 
 namespace CategoryTheory
@@ -532,5 +550,38 @@ lemma nerve.edgeMk_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D]
     (congrArg ((nerveMap F).app _) (nerve.edgeMk_edge f)).trans <|
       (nerveMap_app_mk₁ F f).trans <|
         (nerve.edgeMk_edge (F.map f)).symm.trans (SSet.Edge.ofEq_edge _ _ _).symm
+
+/-- An edge of the nerve of a category between the vertices of `a` and `b` is the edge of a
+morphism `a ⟶ b`. -/
+lemma nerve.exists_edge_eq_edgeMk {C : Type u} [Category.{v} C] {x y : (nerve C) _⦋0⦌}
+    (e : SSet.Edge x y) {a b : C} (hx : x = nerveEquiv.symm a) (hy : y = nerveEquiv.symm b) :
+    ∃ f : a ⟶ b, e.edge = (edgeMk f).edge := by
+  subst hx hy
+  obtain ⟨f, rfl⟩ := edgeMk_surjective e
+  exact ⟨f, rfl⟩
+
+/-- A property of morphisms holds for the morphism of an edge of the nerve which is the edge of
+`f` exactly when it holds for `f`. -/
+lemma nerve.morphismProperty_edge_hom_iff {C : Type u} [Category.{v} C] (W : MorphismProperty C)
+    {x y : (nerve C) _⦋0⦌} {e : SSet.Edge x y} {a b : C} {f : a ⟶ b}
+    (h : e.edge = (edgeMk f).edge) : W e.edge.hom ↔ W f := by
+  -- `(edgeMk f).edge` is `ComposableArrows.mk₁ f` by `edgeMk_edge`, whose arrow is `f`.
+  rw [h]
+  exact Iff.rfl
+
+/-- In the nerve of a category, the long edge of a composition triangle whose short edges are the
+edges of `f` and `g` is the edge of `f ≫ g`. -/
+lemma nerve.edge_eq_edgeMk_comp_of_compStruct {C : Type u} [Category.{v} C] {a b c : C}
+    {f : a ⟶ b} {g : b ⟶ c} {x₀ x₁ x₂ : (nerve C) _⦋0⦌} {e₀₁ : SSet.Edge x₀ x₁}
+    {e₁₂ : SSet.Edge x₁ x₂} {e₀₂ : SSet.Edge x₀ x₂} (h : SSet.Edge.CompStruct e₀₁ e₁₂ e₀₂)
+    (h₀₁ : e₀₁.edge = (edgeMk f).edge) (h₁₂ : e₁₂.edge = (edgeMk g).edge) :
+    e₀₂.edge = (edgeMk (f ≫ g)).edge := by
+  obtain rfl : x₀ = nerveEquiv.symm a := by rw [← e₀₁.src_eq, h₀₁, (edgeMk f).src_eq]
+  obtain rfl : x₁ = nerveEquiv.symm b := by rw [← e₀₁.tgt_eq, h₀₁, (edgeMk f).tgt_eq]
+  obtain rfl : x₂ = nerveEquiv.symm c := by rw [← e₁₂.tgt_eq, h₁₂, (edgeMk g).tgt_eq]
+  obtain rfl : e₀₁ = edgeMk f := SSet.Edge.ext h₀₁
+  obtain rfl : e₁₂ = edgeMk g := SSet.Edge.ext h₁₂
+  obtain ⟨k, rfl⟩ := edgeMk_surjective e₀₂
+  rw [(nonempty_compStruct_iff f g k).1 ⟨h⟩]
 
 end CategoryTheory

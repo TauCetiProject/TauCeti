@@ -517,7 +517,7 @@ lemma wangSub_comp_indProj (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
           rw [indProj_app_single]
           simp only [Functor.comp_obj, Prod.fst_obj, Prod.sectL_obj, Functor.whiskerLeft_app,
             NatTrans.app_sub, actionOne_app, NatTrans.id_app, AddCommGrpCat.hom_sub,
-            AddCommGrpCat.hom_id, AddMonoidHom.sub_apply, AddMonoidHom.id_apply]
+            AddCommGrpCat.hom_id, sub_apply, AddMonoidHom.id_apply]
 
 /-- A map `φ : M ⟶ proj C ⋙ N` into a functor on which `ℕ` acts trivially factors the second map
 of the Wang sequence through the projection `indProj`: both sides send `single k x` to `φ x`. -/

@@ -498,7 +498,7 @@ private theorem mollifier_apply [MeasurableSpace D] [BorelSpace D] {δ : ℝ} (h
     mollifier hδ n y = (ContDiffBump.shrinking (c := (0 : D)) (half_pos hδ) n).normed volume y := by
   -- `mollifier` is built with the instance `borel D`. Once the ambient instance is replaced by
   -- `borel D`, both sides use the same `volume`, as the `BorelSpace` proofs are propositions.
-  obtain rfl := BorelSpace.measurable_eq (α := D)
+  obtain rfl := BorelSpace.measurable_eq (X := D)
   rfl
 
 /-- The mollified tensor products `φ ↦ ((x, y) ↦ φ x ρ_n y)` of the test functions supported in a

@@ -54,6 +54,8 @@ with the same total is majorized by every vector.
 * `TauCeti.WeaklyMajorizes.mono_left`, `TauCeti.WeaklyMajorizes.mono_right`,
   `TauCeti.WeaklyMajorizes.of_le`: in an ordered additive monoid, weak majorization is antitone
   in the smaller and monotone in the larger vector, and coordinatewise order implies it.
+* `TauCeti.WeaklyMajorizes.add`, `TauCeti.Majorizes.add`: in an ordered additive monoid, weak
+  majorizations and majorizations by antitone tuples on `Fin n` add.
 * `TauCeti.majorizes_iff_prefixSum`, `TauCeti.weaklyMajorizes_iff_prefixSum`,
   `TauCeti.majorizes_iff_dominates`: in an ordered additive monoid, the sorted forms of
   majorization and weak majorization on `Fin n`;
@@ -260,6 +262,26 @@ theorem majorizes_iff_prefixSum_of_antitone {x y : Fin n → M} (hx : Antitone x
     (hy : Antitone y) :
     Majorizes x y ↔ (∀ k, prefixSum k x ≤ prefixSum k y) ∧ ∑ i, x i = ∑ i, y i := by
   rw [majorizes_iff_weaklyMajorizes, weaklyMajorizes_iff_prefixSum_of_antitone hx hy]
+
+/-- **Weak majorizations by antitone tuples add.** If `x ≺_w z` and `y ≺_w w` with `z` and `w`
+antitone, then `x + y ≺_w z + w`. -/
+theorem WeaklyMajorizes.add {x y z w : Fin n → M} (hxz : WeaklyMajorizes x z)
+    (hyw : WeaklyMajorizes y w) (hz : Antitone z) (hw : Antitone w) :
+    WeaklyMajorizes (x + y) (z + w) := by
+  refine ⟨by simpa only [Pi.add_apply, sum_add_distrib] using add_le_add hxz.sum_le hyw.sum_le,
+    fun i ↦ ?_⟩
+  calc maxSubsetSum i (x + y) ≤ maxSubsetSum i x + maxSubsetSum i y := maxSubsetSum_add_le i x y
+    _ ≤ maxSubsetSum i z + maxSubsetSum i w := add_le_add (hxz.sums i) (hyw.sums i)
+    _ = prefixSum i (z + w) := by
+      rw [hz.maxSubsetSum_eq_prefixSum, hw.maxSubsetSum_eq_prefixSum, prefixSum_add]
+    _ = maxSubsetSum i (z + w) := ((hz.add hw).maxSubsetSum_eq_prefixSum i).symm
+
+/-- **Majorizations by antitone tuples add.** If `x ≺ z` and `y ≺ w` with `z` and `w` antitone, then
+`x + y ≺ z + w`. -/
+theorem Majorizes.add {x y z w : Fin n → M} (hxz : Majorizes x z) (hyw : Majorizes y w)
+    (hz : Antitone z) (hw : Antitone w) : Majorizes (x + y) (z + w) :=
+  (hxz.weaklyMajorizes.add hyw.weaklyMajorizes hz hw).majorizes <| by
+    simp only [Pi.add_apply, sum_add_distrib, hxz.sum, hyw.sum]
 
 /-- **Sorted form of weak majorization.** On `Fin n`, `x ≺_w y` exactly when every prefix sum
 of the decreasing rearrangement of `x` is at most that of `y`. -/

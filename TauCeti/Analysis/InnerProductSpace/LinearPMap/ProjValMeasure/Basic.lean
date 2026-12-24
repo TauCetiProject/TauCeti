@@ -75,6 +75,7 @@ conversely the resolvent set is open, and `P_A` vanishes on resolvent points. So
 
 * `LinearPMap.spectralPVM A hA`: the spectral measure of a self-adjoint partial linear map, a
   projection-valued measure on `ℝ`.
+* `LinearPMap.spectralPVM_congr`: equal operators have equal spectral measures.
 * `LinearPMap.cayley_spectralPVM_proj_singleton_one`,
   `LinearPMap.cayley_diagMeasure_singleton_one`: the spectral measure of the Cayley transform
   does not charge the point `1`.
@@ -166,6 +167,13 @@ mass of `U` (`LinearPMap.cayley_spectralPVM_proj_singleton_one`). -/
 def spectralPVM (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) : TauCeti.ProjValMeasure ℝ H :=
   haveI := hA.isStarNormal_cayley
   A.cayley.spectralPVM.map (fun w => inverseCayleyCoord w) (by fun_prop)
+
+/-- Equal self-adjoint partial linear maps have equal spectral measures. Use this to replace an
+operator by an equal one, since the proof of self-adjointness depends on the operator. -/
+theorem spectralPVM_congr {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
+    (h : A = B) : A.spectralPVM hA = B.spectralPVM hB := by
+  subst h
+  rfl
 
 /-- The spectral measure of `A` is the pushforward of the spectral measure of its Cayley transform
 along the real inverse Cayley coordinate. -/
@@ -366,6 +374,18 @@ theorem _root_.IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj
   · rw [intertwines_self_iff_commute_resolvent hI,
       ← hA.integral_spectralPVM_resolventSymbol (by simp : I.im ≠ 0)]
     exact ((A.spectralPVM hA).forall_commute_integral_iff X).2 (fun B hB ↦ (h B hB).symm) _
+
+/-- If the spectral PVM of `B` is the pushforward of that of `A` along a measurable map, then
+every bounded operator intertwining `A` also intertwines `B`. -/
+theorem _root_.IsSelfAdjoint.intertwines_of_spectralPVM_eq_map {A B : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) {f : ℝ → ℝ} (hf : Measurable f)
+    (hmap : B.spectralPVM hB = (A.spectralPVM hA).map f hf) (X : H →L[ℂ] H)
+    (h : A.Intertwines A X) : B.Intertwines B X := by
+  have hc := (hA.intertwines_iff_forall_commute_spectralPVM_proj X).mp h
+  apply (hB.intertwines_iff_forall_commute_spectralPVM_proj X).mpr
+  intro C hC
+  rw [hmap, ProjValMeasure.map_proj]
+  exact hc _ _
 
 /-- **The spectral measure lives on the spectrum.** The spectral projection of a Borel set of real
 resolvent points of a self-adjoint partial linear map vanishes. -/
