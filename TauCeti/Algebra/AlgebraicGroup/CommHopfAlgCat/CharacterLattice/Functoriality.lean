@@ -199,20 +199,14 @@ noncomputable abbrev geometricCharacterRepresentation (H : _root_.CommHopfAlgCat
     Rep.{u} ℤ (Field.absoluteGaloisGroup k) :=
   Rep.ofMulDistribMulAction (Field.absoluteGaloisGroup k) (geometricCharacterGroup H)
 
-/-- The integral representation attached to the Galois action on geometric characters is the scalar
-action on additive characters. -/
+/-- The integral representation attached to the Galois action on geometric characters, which is the
+action map of `TauCeti.CommHopfAlgCat.geometricCharacterRepresentation`, is the scalar action on
+additive characters. -/
 theorem ofMulDistribMulAction_geometricCharacterGroup_apply_apply (H : _root_.CommHopfAlgCat.{u} k)
     (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
     Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
       (geometricCharacterGroup H) sigma x = sigma • x := by
   rw [Representation.ofMulDistribMulAction_apply_apply, ← toMul_smul, ofMul_toMul]
-
-/-- The action map of the geometric-character representation is the scalar action on additive
-characters. -/
-theorem geometricCharacterRepresentation_ρ_apply (H : _root_.CommHopfAlgCat.{u} k)
-    (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
-    (geometricCharacterRepresentation H).ρ sigma x = sigma • x := by
-  exact ofMulDistribMulAction_geometricCharacterGroup_apply_apply H sigma x
 
 /-- The additive character map bundled as an intertwining map between the geometric-character
 representations. -/
