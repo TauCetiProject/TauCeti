@@ -278,12 +278,13 @@ theorem card_filter_hammersley_eq {s : ℕ} {x : Fin (s + 1) → ℝ}
         div_le_iff₀ hn]
     simp only [Set.mem_Icc, h0, h0', true_and, hfirst]
     simp [Pi.le_def, Fin.forall_fin_succ]
-  refine card_bij (fun i _ ↦ i.val) ?_ (fun _ _ _ _ h ↦ Fin.ext h) ?_
-  · simpa only [mem_filter, Finset.mem_univ, true_and] using fun i ↦ (hiff i).mp
+  rw [← card_attachFin (n := n) _ ?_]
+  · congr 1
+    ext i
+    rw [mem_attachFin]
+    simp only [mem_filter, Finset.mem_univ, true_and, hiff]
   · intro i hi
-    have hi' := mem_filter.mp hi
-    have hin := (lt_min_iff.mp (Finset.mem_range.mp hi'.1)).1
-    exact ⟨⟨i, hin⟩, mem_filter.mpr ⟨Finset.mem_univ _, (hiff _).mpr hi'⟩, rfl⟩
+    exact (lt_min_iff.mp (Finset.mem_range.mp (mem_filter.mp hi).1)).1
 
 /-- The elementary box `∏ⱼ [aⱼ b^{-dⱼ}, (aⱼ + 1) b^{-dⱼ})` in base `b` with depths `d` and
 indices `a`. -/

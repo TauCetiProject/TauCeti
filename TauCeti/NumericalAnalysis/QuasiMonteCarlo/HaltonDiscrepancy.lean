@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.Discrepancy
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.Nets
-import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Algebra.Order.Floor.Digits
 import TauCeti.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Data.Int.Progression
 
 /-!
 # Star discrepancy of Halton and Hammersley points
@@ -160,12 +160,10 @@ private theorem abs_card_filter_halton_modEq_le (hn : n ≤ 2 ^ m)
   induction J using Finset.induction_on generalizing q r with
   | empty =>
     simp only [notMem_empty, IsEmpty.forall_iff, implies_true, and_true, prod_empty, mul_one]
-    rw [← Nat.count_eq_card_filter_range, Nat.count_modEq_card (hr := hq)]
-    have hlt : (n : ℝ) / q < ((n / q : ℕ) : ℝ) + 1 := by
-      rw [div_lt_iff₀ (by positivity : (0 : ℝ) < q), add_mul, one_mul]
-      exact_mod_cast Nat.lt_div_mul_add hq
-    have hle : ((n / q : ℕ) : ℝ) ≤ n / (q : ℝ) := Nat.cast_div_le
-    split <;> push_cast <;> rw [abs_le] <;> constructor <;> linarith
+    simpa [Int.progressionDvdIndices_def, Int.progressionTerm_def, Nat.modEq_iff_dvd,
+      sub_eq_add_neg] using
+      (Int.abs_card_progressionDvdIndices_sub_div_lt (K := ℝ) (n := r) (d := -1)
+        (k := n) hq (by simp)).le
   | @insert j J hj ih =>
     let b := Nat.nth Nat.Prime j
     have hb : 2 ≤ b := (Nat.prime_nth_prime _).two_le
