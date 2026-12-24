@@ -76,7 +76,7 @@ theorem voltage_unitPath : unitPath.voltage 0 2 = ![2, 1, 0] := by
 theorem meanHittingTime_unitPath :
     unitPath.walk.meanHittingTime (Measure.dirac 0) {2} = 4 := by
   rw [unitPath.meanHittingTime_walk_eq_sum unitPath_preconnected, voltage_unitPath]
-  simp [Fin.sum_univ_three, weight_def, unitPath_cond]
+  simp [Fin.sum_univ_three, weight_eq_sum, unitPath_cond]
   norm_num
 
 /-- The mean time from `2` to `0` on the two-edge unit path is four steps. -/
@@ -94,7 +94,7 @@ theorem meanHittingTime_unitPath_one_two :
     Fin.sum_univ_three, unitPath.effResistance_comm 2 0, unitPath.effResistance_comm 2 1,
     effResistance_unitPath, effResistance_unitPath_zero_one,
     effResistance_unitPath_one_two]
-  simp [weight_def, Fin.sum_univ_three, unitPath_cond]
+  simp [weight_eq_sum, Fin.sum_univ_three, unitPath_cond]
   norm_num
 
 /-- The voltage of the unit current from `0` to `1` across the unit edge with a loop is `(1, 0)`:
@@ -110,7 +110,7 @@ theorem voltage_loopEdge : loopEdge.voltage 0 1 = ![1, 0] := by
 theorem meanHittingTime_loopEdge :
     loopEdge.walk.meanHittingTime (Measure.dirac 0) {1} = 2 := by
   rw [loopEdge.meanHittingTime_walk_eq_sum preconnected_loopEdge, voltage_loopEdge]
-  simp [weight_def, loopEdge_cond]
+  simp [weight_eq_sum, loopEdge_cond]
   norm_num
 
 /-- Two vertices with no edge. -/
@@ -129,7 +129,7 @@ theorem noEdge_cond (i j : Fin 2) : noEdge.cond i j = 0 :=
 theorem meanHittingTime_noEdge :
     noEdge.walk.meanHittingTime (Measure.dirac 0) {1} = ⊤ ∧
       ∑ x, noEdge.weight x * noEdge.voltage 0 1 x = 0 := by
-  have hw (x : Fin 2) : noEdge.weight x = 0 := by simp [weight_def, noEdge]
+  have hw (x : Fin 2) : noEdge.weight x = 0 := by simp [weight_eq_sum, noEdge]
   refine ⟨Kernel.meanHittingTime_dirac_eq_top_of_apply_eq_dirac (measurableSet_singleton 1)
     (by simp) (noEdge.walk_apply_of_weight_eq_zero (hw 0)), by simp [hw]⟩
 
@@ -137,6 +137,6 @@ theorem meanHittingTime_noEdge :
 theorem meanHittingTime_noEdge_one_zero :
     noEdge.walk.meanHittingTime (Measure.dirac 1) {0} = ⊤ :=
   Kernel.meanHittingTime_dirac_eq_top_of_apply_eq_dirac (measurableSet_singleton 0)
-    (by simp) (noEdge.walk_apply_of_weight_eq_zero (by simp [weight_def]))
+    (by simp) (noEdge.walk_apply_of_weight_eq_zero (by simp [weight_eq_sum]))
 
 end TauCeti.Examples.ElectricalNetworkHittingTime

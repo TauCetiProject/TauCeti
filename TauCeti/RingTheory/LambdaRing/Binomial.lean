@@ -44,6 +44,8 @@ is therefore a morphism from the binomial structure, so `λⁿ m = (m choose n)`
   `TauCeti.PreLambdaStructure.lambda_natCast_of_isLine_one` and
   `TauCeti.PreLambdaStructure.lambda_neg_natCast_sub_one_of_isLine_one`: the operations on
   integers when `1` is a line element.
+* `TauCeti.PreLambdaStructure.lambda_add_natCast_of_isLine_one`: the operations on `x + n` for a
+  natural number `n`, when `1` is a line element.
 * `TauCeti.PreLambdaStructure.algebraMap_binomial_int_lambda`: if `1` is a line element, the
   structure map of every `ℤ`-algebra structure commutes with the λ-operations.
 
@@ -145,6 +147,15 @@ theorem lambda_intCast_of_isLine_one (h : Λ.IsLine 1) (n : ℕ) (m : ℤ) :
 theorem lambda_natCast_of_isLine_one (h : Λ.IsLine 1) (n k : ℕ) :
     Λ.lambda n (k : A) = (k.choose n : A) := by
   simpa [Ring.choose_natCast] using lambda_intCast_of_isLine_one h n k
+
+/-- If `1` is a line element, `λᵏ (x + n)` for a natural number `n` is
+`(n choose k) + ∑ i < k, λⁱ⁺¹ x (n choose k - i - 1)`. -/
+theorem lambda_add_natCast_of_isLine_one (h : Λ.IsLine 1) (k n : ℕ) (x : A) :
+    Λ.lambda k (x + n) =
+      n.choose k + ∑ i ∈ Finset.range k, Λ.lambda (i + 1) x * n.choose (k - (i + 1)) := by
+  rw [lambda_add, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j ↦ Λ.lambda i x * Λ.lambda j n), Finset.sum_range_succ']
+  simp [lambda_natCast_of_isLine_one h, add_comm]
 
 /-- If `1` is a line element, the operations on a negative integer `-m`, `m = k + 1 ≥ 1`, are
 `λⁿ (-m) = (-1)ⁿ (m + n - 1 choose n)`. -/

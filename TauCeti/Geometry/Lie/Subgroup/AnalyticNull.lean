@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
-public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
+public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Analytic.ZeroSet.Lines
 import Mathlib.Analysis.Analytic.Polynomial
@@ -19,6 +19,13 @@ For `g` outside an algebraic set `S`, almost every exponential translation
 `linearExp ρ (B u) * g` stays outside `S`. The image of `B` must lie in the
 tangent space of a subgroup. This allows a transverse return
 argument to choose a small correction outside the exceptional set.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10, pp. 386–387.
+  This section gives the transverse return argument. The nullity proof here uses analytic
+  functions on lines.
 -/
 
 public section

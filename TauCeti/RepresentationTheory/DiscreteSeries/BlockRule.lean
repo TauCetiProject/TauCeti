@@ -44,6 +44,8 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_floor`, and
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_ceil`: symmetries, monotonicity in the gap,
   nonvanishing, and recentered and floor/ceiling characterizations.
+* `TauCeti.DiscreteSeries.hasGap_comp_equiv_iff`: `HasGap` is invariant under a renumbering of the
+  indices.
 * `TauCeti.DiscreteSeries.IsMatchedPair`: the pairs of entries that a signed matching matches;
   `.symm`, `.abs_lt`, `.mul_eq_iff_pos`, and `.left_eq_of_isMatchedPair`,
   `.right_eq_of_isMatchedPair`: matched partners are unique.
@@ -290,6 +292,18 @@ theorem HasGap.shift {ι : Type*} [Fintype ι] {gap : ℕ} {s : ι → ℤˣ} {l
 theorem HasGap.mono {ι : Type*} [Fintype ι] {gap gap' : ℕ} {s : ι → ℤˣ} {l : ι → ℤ}
     (h : HasGap gap s l) (hle : gap' ≤ gap) : HasGap gap' s l :=
   ⟨h.injective, h.parity, fun i j hne ↦ le_trans (by omega) (h.gap_le i j hne)⟩
+
+/-- `HasGap` does not depend on the numbering of the entries: a parameter has gap `gap` if and only
+if the parameter renumbered along an equivalence has gap `gap`. -/
+@[simp]
+theorem hasGap_comp_equiv_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {gap : ℕ} {s : ι → ℤˣ} {l : ι → ℤ} (e : κ ≃ ι) :
+    HasGap gap (s ∘ e) (l ∘ e) ↔ HasGap gap s l := by
+  refine ⟨fun h ↦ ⟨(e.injective_comp l).1 h.injective, fun i ↦ ?_, fun i j hij ↦ ?_⟩,
+    fun h ↦ ⟨h.injective.comp e.injective, fun i ↦ ?_, fun i j hij ↦ h.gap_le _ _ hij⟩⟩
+  · simpa [card_congr e] using h.parity (e.symm i)
+  · simpa using h.gap_le (e.symm i) (e.symm j) (by simpa using hij)
+  · simpa [card_congr e] using h.parity (e i)
 
 /-- Two-sided parameter validity with separation `gap` between entries carrying different signs
 `s`/`t`: both `(s, l)` and `(t, l')` satisfy `HasGap`. -/
