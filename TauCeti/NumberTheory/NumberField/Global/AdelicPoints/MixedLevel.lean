@@ -56,21 +56,21 @@ end TauCeti.IntegralModel.SIntegerModel
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
-variable (S₀ S₁ : Finset (HeightOneSpectrum R)) (n : HeightOneSpectrum R → ℕ)
+variable (n : HeightOneSpectrum R →₀ ℕ) (T : Set (HeightOneSpectrum R))
 
 /-- Under the identification of GL₂-points with matrices, the mixed level pulls back to
 the product of the prescribed local subgroups. This is the product level identified with
 the subgroup of the restricted product by
 `TauCeti.IntegralModel.SIntegerModel.comap_integralSubgroupOf_level`. -/
 theorem comap_mixedLevel_pointsMulEquiv :
-    (mixedLevel K S₀ S₁ n).comap (pointsMulEquiv (R := K) 2).toMonoidHom =
+    (mixedLevel K n T).comap (pointsMulEquiv (R := K) 2).toMonoidHom =
       productLevel (R := R) (K := K) (H := coordinateHopfAlgebra K 2) fun v ↦
-        ((mixedLevelFactor K S₀ S₁ n v).map
+        ((mixedLevelFactor K n T v).map
           (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
             (pointsMulEquiv (R := K) 2).toMonoidHom := by
   ext x
   simp only [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
-    mem_mixedLevel_iff, mem_productLevel, finiteLocalProjection_def, pointsMulEquiv_mapValue,
-    ContinuousAlgHom.toAlgHom_toRingHom]
+    mem_mixedLevel_iff_forall_map, mem_productLevel, finiteLocalProjection_def,
+    pointsMulEquiv_mapValue, ContinuousAlgHom.toAlgHom_toRingHom]
 
 end IsDedekindDomain.FiniteAdeleRing

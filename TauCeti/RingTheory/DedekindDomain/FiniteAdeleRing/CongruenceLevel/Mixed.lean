@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Product
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
-# Mixed K₀ and K₁ levels of GL₂ over the finite adeles
+# Integral factors of mixed GL₂ levels
 
-Choose finite sets of places `S₀`, `S₁` and depths `n v`. The intersection `mixedLevel` of
-two global congruence levels has local factor `mixedLevelFactor` at each place. This is
-K₁ on `S₁`, K₀ on the rest of `S₀`, and the full integral group elsewhere. Allowing overlap
-lets us strengthen a K₀ condition to K₁ by adding a place to `S₁`.
+For the finitely supported depths `n` and set of K₁ places `T` of `mixedLevel`,
+`mixedLevelFactor` is the prescribed subgroup of GL₂ over the local integers.
+Its image in GL₂ over the completion is the corresponding local level.
+Outside the support of `n` the integral factor is the whole integral group.
 
-* `mem_mixedLevel_iff` describes the subgroup in terms of its local factors.
 * `map_proj_mixedLevel` identifies the entire image at each place, using extension by identity.
 * `mixedLevel_le_iff` detects inclusion on the integral local groups.
 * `map_pi_mixedLevelFactor` realizes every allowed family of integral matrices.
@@ -36,129 +35,97 @@ namespace IsDedekindDomain.FiniteAdeleRing
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
-  (S₀ S₁ : Finset (HeightOneSpectrum R)) (n : HeightOneSpectrum R → ℕ)
-
-/-- The intersection of the global K₀ and K₁ levels with the indicated prime-power moduli. -/
-def mixedLevel : Subgroup (GL (Fin 2) 𝔸ᶠ[R, K]) :=
-  level0 K (∏ v ∈ S₀, v.asIdeal ^ n v) ⊓ level1 K (∏ v ∈ S₁, v.asIdeal ^ n v)
+  (n : HeightOneSpectrum R →₀ ℕ) (T : Set (HeightOneSpectrum R))
 
 open scoped Classical in
-/-- The integral local factor of the mixed level. K₁ implies K₀ at a common place. -/
+/-- The integral local factor of the mixed level, with K₁ at the places of `T`. -/
 def mixedLevelFactor (v : HeightOneSpectrum R) :
     Subgroup (GL (Fin 2) (v.adicCompletionIntegers K)) :=
-  if v ∈ S₁ then GL2K1 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v)
-  else if v ∈ S₀ then GL2K0 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v)
-  else ⊤
+  if v ∈ T then GL2K1 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v)
+  else GL2K0 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v)
 
-/-- The global description by two product ideals. -/
-theorem mixedLevel_def :
-    mixedLevel K S₀ S₁ n =
-      level0 K (∏ v ∈ S₀, v.asIdeal ^ n v) ⊓ level1 K (∏ v ∈ S₁, v.asIdeal ^ n v) :=
-  (rfl)
+/-- The local prescription in terms of the two integral congruence subgroups. -/
+theorem mixedLevelFactor_def [DecidablePred (· ∈ T)] (v : HeightOneSpectrum R) :
+    mixedLevelFactor K n T v =
+      if v ∈ T then GL2K1 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v)
+      else GL2K0 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
+  rw [mixedLevelFactor]
+  congr!
 
-open scoped Classical in
-/-- The three cases of the local prescription, in order of precedence. -/
-theorem mixedLevelFactor_def (v : HeightOneSpectrum R) :
-    mixedLevelFactor K S₀ S₁ n v =
-      if v ∈ S₁ then GL2K1 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v)
-      else if v ∈ S₀ then GL2K0 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v)
-      else ⊤ :=
-  (rfl)
-
-variable {S₀ S₁ n} {v : HeightOneSpectrum R}
+variable {n T} {v : HeightOneSpectrum R}
 
 /-- At a K₁ place we impose both last-row congruences. -/
 @[simp]
-theorem mixedLevelFactor_eq_GL2K1 (hv : v ∈ S₁) :
-    mixedLevelFactor K S₀ S₁ n v =
+theorem mixedLevelFactor_eq_GL2K1 (hv : v ∈ T) :
+    mixedLevelFactor K n T v =
       GL2K1 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
-  simp [mixedLevelFactor_def, hv]
+  classical
+  rw [mixedLevelFactor_def, ite_eq_left hv]
 
-/-- At a K₀ place outside the K₁ set only the lower-left congruence is imposed. -/
+/-- At a K₀ place only the lower-left congruence is imposed. -/
 @[simp]
-theorem mixedLevelFactor_eq_GL2K0 (hv : v ∈ S₀) (hv' : v ∉ S₁) :
-    mixedLevelFactor K S₀ S₁ n v =
+theorem mixedLevelFactor_eq_GL2K0 (hv : v ∉ T) :
+    mixedLevelFactor K n T v =
       GL2K0 (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
-  simp [mixedLevelFactor_def, hv, hv']
-
-/-- Outside the specified places the local factor is the whole integral group. -/
-@[simp]
-theorem mixedLevelFactor_of_notMem (h₀ : v ∉ S₀) (h₁ : v ∉ S₁) :
-    mixedLevelFactor K S₀ S₁ n v = ⊤ := by
-  simp [mixedLevelFactor_def, h₀, h₁]
+  classical
+  rw [mixedLevelFactor_def, ite_eq_right hv]
 
 /-- A depth of zero imposes no congruence, for either choice of level. -/
 @[simp]
 theorem mixedLevelFactor_of_depth_zero (hv : n v = 0) :
-    mixedLevelFactor K S₀ S₁ n v = ⊤ := by
+    mixedLevelFactor K n T v = ⊤ := by
+  classical
   simp [mixedLevelFactor_def, hv, Ideal.one_eq_top]
 
 variable {K}
 
-/-- Local membership tests the lower-left entry on both sets and the lower-right entry
-only on the K₁ set. -/
+/-- The lower-left entry satisfies the depth condition everywhere, and the lower-right
+entry is congruent to one at the K₁ places. -/
 theorem mem_mixedLevelFactor_iff {g : GL (Fin 2) (v.adicCompletionIntegers K)} :
-    g ∈ mixedLevelFactor K S₀ S₁ n v ↔
-      (v ∈ S₀ ∨ v ∈ S₁ → g 1 0 ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) ∧
-      (v ∈ S₁ → g 1 1 - 1 ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
-  by_cases h₁ : v ∈ S₁
-  · simp [h₁]
-  · by_cases h₀ : v ∈ S₀ <;> simp [h₀, h₁]
+    g ∈ mixedLevelFactor K n T v ↔
+      g 1 0 ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v ∧
+      (v ∈ T → g 1 1 - 1 ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
+  by_cases hv : v ∈ T <;> simp [hv]
 
-/-- An integral matrix satisfies the two global congruences exactly when all its integral
-projections belong to the specified local groups. -/
+/-- Membership in the adelic level is tested in the images of the integral factors. -/
+theorem mem_mixedLevel_iff_forall_map {g : GL (Fin 2) 𝔸ᶠ[R, K]} :
+    g ∈ mixedLevel K n T ↔ ∀ v : HeightOneSpectrum R,
+      GeneralLinearGroup.map (proj K v) g ∈ (mixedLevelFactor K n T v).map
+        (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
+  classical
+  simp only [mixedLevel_def, Subgroup.mem_iInf, Subgroup.mem_comap, mixedLevelFactor_def,
+    localLevel0_def, localLevel1_def]
+  exact forall_congr' fun v ↦ by split_ifs <;> rfl
+
+/-- An integral matrix lies in the mixed level exactly when its integral projections
+belong to the prescribed factors. -/
 theorem integralGL_mem_mixedLevel_iff {g : GL (Fin 2) (integralAdeles R K)} :
-    integralGL K (Fin 2) g ∈ mixedLevel K S₀ S₁ n ↔
-      ∀ v, GeneralLinearGroup.map (integralProj K v) g ∈ mixedLevelFactor K S₀ S₁ n v := by
-  simp only [mixedLevel_def, Subgroup.mem_inf, level0_def, level1_def,
-    Subgroup.mem_map_iff_mem (integralGL_injective K (Fin 2)), GL2K0.mem_iff, GL2K1.mem_iff,
-    mem_completedIdeal_prod_asIdeal_pow_iff, mem_mixedLevelFactor_iff,
-    GeneralLinearGroup.map_apply, map_sub, map_one, or_imp, forall_and, and_assoc]
+    integralGL K (Fin 2) g ∈ mixedLevel K n T ↔
+      ∀ v, GeneralLinearGroup.map (integralProj K v) g ∈ mixedLevelFactor K n T v := by
+  rw [mem_mixedLevel_iff_forall_map]
+  exact forall_congr' fun v ↦ by
+    rw [← map_subtype_map_integralProj, Subgroup.mem_map_iff_mem
+      (GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective _))]
 
-/-- The mixed level consists of integral matrices at every finite place, with the chosen
-entry conditions at the specified places. -/
-theorem mem_mixedLevel_iff {g : GL (Fin 2) 𝔸ᶠ[R, K]} :
-    g ∈ mixedLevel K S₀ S₁ n ↔ ∀ v : HeightOneSpectrum R,
-      GeneralLinearGroup.map (proj K v) g ∈ (mixedLevelFactor K S₀ S₁ n v).map
-        (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
-  by_cases hg : g ∈ (integralGL K (Fin 2)).range
-  · obtain ⟨k, rfl⟩ := hg
-    rw [integralGL_mem_mixedLevel_iff]
-    exact forall_congr' fun v ↦ by
-      rw [← map_subtype_map_integralProj, Subgroup.mem_map_iff_mem
-        (GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective _))]
-  · refine iff_of_false (fun h ↦ hg ?_) (fun h ↦ hg ?_)
-    · rw [mixedLevel_def, Subgroup.mem_inf, level0_def] at h
-      exact Subgroup.map_le_range _ _ h.1
-    · refine mem_range_integralGL_iff_forall_place.mpr fun v ↦ ?_
-      exact Subgroup.map_le_range _ _ (h v)
-
-/-- Extending a local matrix by identity tests just the factor at its own place. -/
-@[simp]
-theorem ofAdicCompletionGL_mem_mixedLevel_iff {g : GL (Fin 2) (v.adicCompletion K)} :
-    ofAdicCompletionGL K v g ∈ mixedLevel K S₀ S₁ n ↔
-      g ∈ (mixedLevelFactor K S₀ S₁ n v).map
-        (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
-  rw [mem_mixedLevel_iff, forall_map_proj_ofAdicCompletionGL_mem_iff]
-
-variable (K S₀ S₁ n)
+variable (K n T)
 
 /-- Projection of the mixed level onto a single place gives its full local factor. -/
 theorem map_proj_mixedLevel (v : HeightOneSpectrum R) :
-    (mixedLevel K S₀ S₁ n).map (GeneralLinearGroup.map (proj K v)) =
-      (mixedLevelFactor K S₀ S₁ n v).map
+    (mixedLevel K n T).map (GeneralLinearGroup.map (proj K v)) =
+      (mixedLevelFactor K n T v).map
         (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
   refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun g hg ↦
-    mem_mixedLevel_iff.mp hg v) fun g hg ↦ ?_
-  exact ⟨ofAdicCompletionGL K v g, ofAdicCompletionGL_mem_mixedLevel_iff.mpr hg,
+    mem_mixedLevel_iff_forall_map.mp hg v) fun g hg ↦ ?_
+  refine ⟨ofAdicCompletionGL K v g, mem_mixedLevel_iff_forall_map.mpr ?_,
     map_proj_ofAdicCompletionGL_self v g⟩
+  rwa [forall_map_proj_ofAdicCompletionGL_mem_iff]
 
-variable {S₀ S₁ n} {T₀ T₁ : Finset (HeightOneSpectrum R)} {m : HeightOneSpectrum R → ℕ}
+variable {n T} {m : HeightOneSpectrum R →₀ ℕ} {U : Set (HeightOneSpectrum R)}
 
 /-- Inclusion of mixed levels is equivalent to inclusion of all their integral factors. -/
 theorem mixedLevel_le_iff :
-    mixedLevel K S₀ S₁ n ≤ mixedLevel K T₀ T₁ m ↔
-      ∀ v, mixedLevelFactor K S₀ S₁ n v ≤ mixedLevelFactor K T₀ T₁ m v := by
+    mixedLevel K n T ≤ mixedLevel K m U ↔
+      ∀ v, mixedLevelFactor K n T v ≤ mixedLevelFactor K m U v := by
   constructor
   · intro h v
     have hv := Subgroup.map_mono
@@ -166,59 +133,20 @@ theorem mixedLevel_le_iff :
     rwa [map_proj_mixedLevel, map_proj_mixedLevel, Subgroup.map_le_map_iff_of_injective
       (GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective _))] at hv
   · intro h g hg
-    exact mem_mixedLevel_iff.mpr fun v ↦ Subgroup.map_mono (h v) (mem_mixedLevel_iff.mp hg v)
+    exact mem_mixedLevel_iff_forall_map.mpr fun v ↦
+      Subgroup.map_mono (h v) (mem_mixedLevel_iff_forall_map.mp hg v)
 
-/-- Increasing depths on the original support, adding places and upgrading K₀ to K₁ all
-shrink the mixed level. Depths elsewhere need not be comparable. -/
-theorem mixedLevel_le (h₀ : ∀ v ∈ S₀, v ∈ T₀ ∨ v ∈ T₁) (h₁ : S₁ ⊆ T₁)
-    (hn : ∀ v, v ∈ S₀ ∨ v ∈ S₁ → n v ≤ m v) :
-    mixedLevel K T₀ T₁ m ≤ mixedLevel K S₀ S₁ n := by
-  refine (mixedLevel_le_iff K).mpr fun v g hg ↦ ?_
-  rw [mem_mixedLevelFactor_iff] at hg ⊢
-  exact ⟨fun hv ↦ Ideal.pow_le_pow_right (hn v hv)
-    (hg.1 (hv.elim (h₀ v) fun h ↦ Or.inr (h₁ h))),
-    fun hv ↦ Ideal.pow_le_pow_right (hn v (.inr hv)) (hg.2 (h₁ hv))⟩
-
-/-- With only K₀ conditions the mixed level is the global K₀ of the product modulus. -/
-@[simp]
-theorem mixedLevel_empty_right (S₀ : Finset (HeightOneSpectrum R)) (n : HeightOneSpectrum R → ℕ) :
-    mixedLevel K S₀ ∅ n = level0 K (∏ v ∈ S₀, v.asIdeal ^ n v) := by
-  rw [mixedLevel_def, Finset.prod_empty, Ideal.one_eq_top, inf_eq_left]
-  rw [level1_top, ← level0_top]
-  exact level0_mono K le_top
-
-/-- With only K₁ conditions the mixed level is the global K₁ of the product modulus. -/
-@[simp]
-theorem mixedLevel_empty_left (S₁ : Finset (HeightOneSpectrum R)) (n : HeightOneSpectrum R → ℕ) :
-    mixedLevel K ∅ S₁ n = level1 K (∏ v ∈ S₁, v.asIdeal ^ n v) := by
-  rw [mixedLevel_def, Finset.prod_empty, Ideal.one_eq_top, inf_eq_right]
-  exact (level1_le_level0 K _).trans (level0_mono K le_top)
-
-variable (S₀ S₁ n)
-
-/-- Every mixed level is open since its two moduli are nonzero. -/
-theorem isOpen_mixedLevel : IsOpen (mixedLevel K S₀ S₁ n : Set (GL (Fin 2) 𝔸ᶠ[R, K])) := by
-  have h (S : Finset (HeightOneSpectrum R)) : (∏ v ∈ S, v.asIdeal ^ n v) ≠ ⊥ := by
-    rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
-    exact fun v _ ↦ pow_ne_zero _ (Ideal.zero_eq_bot (R := R) ▸ v.ne_bot)
-  rw [mixedLevel_def, Subgroup.coe_inf]
-  exact (isOpen_level0 K (h S₀)).inter (isOpen_level1 K (h S₁))
-
-/-- Mixed levels are compact when the residue fields are finite. -/
-theorem isCompact_mixedLevel [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] :
-    IsCompact (mixedLevel K S₀ S₁ n : Set (GL (Fin 2) 𝔸ᶠ[R, K])) := by
-  rw [mixedLevel_def, Subgroup.coe_inf]
-  exact (isCompact_level0 K _).inter (isCompact_level1 K _)
+variable (n T)
 
 /-! ### Assembly and extension by identity -/
 
 /-- The mixed level is exactly the image of the direct product of its integral factors
 under the assembly map for integral matrices. -/
 theorem map_pi_mixedLevelFactor :
-    (Subgroup.pi Set.univ (mixedLevelFactor K S₀ S₁ n)).map (ofLocalIntegralGL K (Fin 2)) =
-      mixedLevel K S₀ S₁ n := by
+    (Subgroup.pi Set.univ (mixedLevelFactor K n T)).map (ofLocalIntegralGL K (Fin 2)) =
+      mixedLevel K n T := by
   ext g
-  rw [Subgroup.mem_map, mem_mixedLevel_iff]
+  rw [Subgroup.mem_map, mem_mixedLevel_iff_forall_map]
   constructor
   · rintro ⟨k, hk, rfl⟩ v
     rw [map_proj_ofLocalIntegralGL]
@@ -230,7 +158,7 @@ theorem map_pi_mixedLevelFactor :
     rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom,
       map_proj_ofLocalIntegralGL, he v]
 
-variable {K S₀ S₁ n}
+variable {K n T}
 
 -- Match the integral embedding before simplification pushes it through a transvection.
 /-- For an integral local matrix, extension by identity preserves and reflects membership
@@ -239,46 +167,46 @@ in the corresponding factor. -/
 theorem ofAdicCompletionGL_map_mem_mixedLevel_iff
     {g : GL (Fin 2) (v.adicCompletionIntegers K)} :
     ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype g) ∈
-      mixedLevel K S₀ S₁ n ↔ g ∈ mixedLevelFactor K S₀ S₁ n v := by
-  rw [ofAdicCompletionGL_mem_mixedLevel_iff, Subgroup.mem_map_iff_mem
-    (GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective _))]
+      mixedLevel K n T ↔ g ∈ mixedLevelFactor K n T v := by
+  rw [mem_mixedLevel_iff_forall_map, forall_map_proj_ofAdicCompletionGL_mem_iff,
+    Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective Subtype.val_injective)]
 
 /-! ### Elementary matrices and scalar units -/
 
 /-- Every upper transvection is allowed, irrespective of depth and type. -/
 @[simp]
 theorem upper_transvectionUnit_mem_mixedLevelFactor (b : v.adicCompletionIntegers K) :
-    transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) b ∈ mixedLevelFactor K S₀ S₁ n v := by
+    transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) b ∈ mixedLevelFactor K n T v := by
   simp [mem_mixedLevelFactor_iff, Matrix.transvection]
 
 /-- For lower transvections one must test the parameter itself at every level place. -/
 @[simp]
 theorem lower_transvectionUnit_mem_mixedLevelFactor_iff {c : v.adicCompletionIntegers K} :
-    transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) c ∈ mixedLevelFactor K S₀ S₁ n v ↔
-      (v ∈ S₀ ∨ v ∈ S₁ → c ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
+    transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) c ∈ mixedLevelFactor K n T v ↔
+      c ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v := by
   simp [mem_mixedLevelFactor_iff, Matrix.transvection]
 
 /-- Diagonal unit changes in the first entry preserve either level. -/
 @[simp]
 theorem diagonal_mem_mixedLevelFactor (u : (v.adicCompletionIntegers K)ˣ) :
-    GeneralLinearGroup.diagonal ![u, 1] ∈ mixedLevelFactor K S₀ S₁ n v := by
+    GeneralLinearGroup.diagonal ![u, 1] ∈ mixedLevelFactor K n T v := by
   simp [mem_mixedLevelFactor_iff]
 
 /-- Scalar units are unrestricted at K₀ places but must reduce to one at K₁ places. -/
 @[simp]
 theorem scalar_mem_mixedLevelFactor_iff {u : (v.adicCompletionIntegers K)ˣ} :
-    GeneralLinearGroup.scalar (Fin 2) u ∈ mixedLevelFactor K S₀ S₁ n v ↔
-      (v ∈ S₁ → (u : v.adicCompletionIntegers K) - 1 ∈
+    GeneralLinearGroup.scalar (Fin 2) u ∈ mixedLevelFactor K n T v ↔
+      (v ∈ T → (u : v.adicCompletionIntegers K) - 1 ∈
         IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v) := by
   simp [mem_mixedLevelFactor_iff, Matrix.scalar_apply]
 
-variable (S₀ S₁ n)
+variable (n T)
 
 /-- The extended upper transvection with parameter one distinguishes every mixed level
 from a principal congruence condition at any positive depth. -/
 theorem mixedLevel_not_le_principalLevel_asIdeal_pow (v : HeightOneSpectrum R)
     {r : ℕ} (hr : 0 < r) :
-    ¬ mixedLevel K S₀ S₁ n ≤ principalLevel K (Fin 2) (v.asIdeal ^ r) := by
+    ¬ mixedLevel K n T ≤ principalLevel K (Fin 2) (v.asIdeal ^ r) := by
   intro h
   have hu := h (ofAdicCompletionGL_map_mem_mixedLevel_iff.mpr
     (upper_transvectionUnit_mem_mixedLevelFactor (v := v) (1 : v.adicCompletionIntegers K)))
@@ -286,38 +214,30 @@ theorem mixedLevel_not_le_principalLevel_asIdeal_pow (v : HeightOneSpectrum R)
     GeneralLinearGroup.mem_ker_map_quotientMk_iff] at hu
   exact hr.ne' (by simpa using hu 0 1)
 
-variable (K) {S₀ S₁ n}
+variable (K) {n T}
 
-/-- Full integral level occurs exactly at zero depth on the support. The lower
-transvection with parameter one detects any positive depth. Both empty sets give full level. -/
+/-- The lower transvection with parameter one detects every nonzero depth. -/
 theorem mixedLevel_eq_range_integralGL_iff :
-    mixedLevel K S₀ S₁ n = (integralGL K (Fin 2)).range ↔
-      ∀ v, v ∈ S₀ ∨ v ∈ S₁ → n v = 0 := by
-  constructor
-  · intro h v hv
-    have htop : mixedLevel K ∅ ∅ n ≤ mixedLevel K S₀ S₁ n := by simp [h]
-    have hloc := (mixedLevel_le_iff K).mp htop v
-    have hg : transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (1 : v.adicCompletionIntegers K) ∈
-        mixedLevelFactor K S₀ S₁ n v := hloc (by simp)
-    simpa using lower_transvectionUnit_mem_mixedLevelFactor_iff.mp hg hv
-  · intro hn
-    rw [mixedLevel_def, Finset.prod_eq_one (fun v hv ↦ by rw [hn v (.inl hv), pow_zero]),
-      Finset.prod_eq_one (fun v hv ↦ by rw [hn v (.inr hv), pow_zero]),
-      Ideal.one_eq_top, level0_top, level1_top, inf_idem]
+    mixedLevel K n T = (integralGL K (Fin 2)).range ↔ n = 0 := by
+  refine ⟨fun h ↦ ?_, fun hn ↦ hn ▸ mixedLevel_zero K T⟩
+  have htop : mixedLevel K 0 T ≤ mixedLevel K n T := by simp [h]
+  ext v
+  have hloc := (mixedLevel_le_iff K).mp htop v
+  have hg : transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (1 : v.adicCompletionIntegers K) ∈
+      mixedLevelFactor K n T v := hloc (by simp)
+  simpa using lower_transvectionUnit_mem_mixedLevelFactor_iff.mp hg
 
-variable [DecidableEq (HeightOneSpectrum R)] in
 /-- At a K₀ place of depth one, adding the K₁ condition leaves the adelic subgroup
 unchanged exactly when the residue field has order two. -/
-theorem mixedLevel_insert_eq_iff_of_depth_one (h₀ : v ∈ S₀) (h₁ : v ∉ S₁) (hn : n v = 1) :
-    mixedLevel K S₀ (insert v S₁) n = mixedLevel K S₀ S₁ n ↔
-      Ideal.absNorm v.asIdeal = 2 := by
-  have hle : mixedLevel K S₀ (insert v S₁) n ≤ mixedLevel K S₀ S₁ n :=
-    mixedLevel_le K (fun _ hw ↦ .inl hw) (Finset.subset_insert _ _) (fun _ _ ↦ le_rfl)
+theorem mixedLevel_insert_eq_iff_of_depth_one (h₁ : v ∉ T) (hn : n v = 1) :
+    mixedLevel K n (insert v T) = mixedLevel K n T ↔ Ideal.absNorm v.asIdeal = 2 := by
+  have hle : mixedLevel K n (insert v T) ≤ mixedLevel K n T :=
+    mixedLevel_le_mixedLevel le_rfl (Set.subset_insert _ _)
   rw [le_antisymm_iff, and_iff_right hle, mixedLevel_le_iff]
-  have hv : mixedLevelFactor K S₀ S₁ n v ≤ mixedLevelFactor K S₀ (insert v S₁) n v ↔
+  have hv : mixedLevelFactor K n T v ≤ mixedLevelFactor K n (insert v T) v ↔
       Ideal.absNorm v.asIdeal = 2 := by
-    rw [mixedLevelFactor_eq_GL2K0 K h₀ h₁, mixedLevelFactor_eq_GL2K1 K
-      (Finset.mem_insert_self _ _), hn, pow_one, ← Subgroup.relIndex_eq_one,
+    rw [mixedLevelFactor_eq_GL2K0 K h₁, mixedLevelFactor_eq_GL2K1 K
+      (Set.mem_insert _ _), hn, pow_one, ← Subgroup.relIndex_eq_one,
       GL2K1.relIndex_GL2K0_eq_card_units]
     -- The quotient as written has no group-with-zero instance for Nat.card_units.
     -- Present it as the residue field to use its field instance.
@@ -329,6 +249,6 @@ theorem mixedLevel_insert_eq_iff_of_depth_one (h₀ : v ∈ S₀) (h₁ : v ∉ 
   · subst w
     exact hv.mpr h
   · intro g hg
-    simpa only [mem_mixedLevelFactor_iff, Finset.mem_insert, hw, false_or] using hg
+    simpa only [mem_mixedLevelFactor_iff, Set.mem_insert_iff, hw, false_or] using hg
 
 end IsDedekindDomain.FiniteAdeleRing

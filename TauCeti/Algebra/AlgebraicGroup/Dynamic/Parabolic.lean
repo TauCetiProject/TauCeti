@@ -56,6 +56,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   `TauCeti.Cocharacter.mem_levi_iff_forall_coeff_conjugate_eq_zero`: membership as the vanishing
   of the negative, respectively the nonzero, Laurent coefficients of the conjugate.
 * `TauCeti.Cocharacter.limit`: the limit homomorphism `P(l)(A) → G(A)`.
+* `TauCeti.Cocharacter.limit_eq_one_iff_coeff_conjugate`: the limit is the identity exactly when the
+  constant coefficient of the conjugate is the counit.
 * `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
   of a point has the value `l(u) · g · l(u)⁻¹` at each unit `u`.
 * `TauCeti.Cocharacter.limit_of_mem_levi` and `TauCeti.Cocharacter.limit_mem_levi`: the limit is
@@ -221,6 +223,15 @@ theorem limit_apply_eq_coeff_conjugate (g : parabolic A l) (h : H) :
     ← Polynomial.coeff_zero_eq_eval_zero, LaurentPolynomial.coeff_toLaurent]
   exact (Finsupp.mapDomain_apply_of_injective
     (Nat.castEmbedding (R := ℤ)).injective _ 0).symm
+
+/-- The limit of a point is the identity exactly when the constant coefficient of its conjugation
+family is the counit. -/
+theorem limit_eq_one_iff_coeff_conjugate {g : parabolic A l} :
+    limit A l g = 1 ↔
+      ∀ h : H, ((conjugate A l g.val).ofConv h).coeff 0 = algebraMap R A (Coalgebra.counit h) := by
+  simp only [← limit_apply_eq_coeff_conjugate]
+  refine ⟨fun hg h ↦ ?_, fun hg ↦ WithConv.ext (AlgHom.ext fun h ↦ ?_)⟩
+  all_goals rw [hg, AlgHom.convOne_apply]
 
 /-- Evaluating the extending conjugation family at a unit `u` gives the conjugate of the original
 point by the value of the cocharacter at `u`. -/

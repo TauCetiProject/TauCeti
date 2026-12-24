@@ -169,20 +169,16 @@ termwise harmonic for the rows if no two variables of `V` lie in one column and 
 opposite signs. -/
 theorem isRowTermwiseHarmonic_of_mem_supported {ε : I → S} {V : Set (I × I')}
     (hV : ∀ a b c, (a, c) ∈ V → (b, c) ∈ V → ε a = ε b) {P : MvPolynomial (I × I') K}
-    (hP : P ∈ supported K V) : IsRowTermwiseHarmonic ε P := fun a b hab c ↦ by
-  by_cases hb : (b, c) ∈ V
-  · exact pderiv_eq_zero_of_mem_supported (pderiv_mem_supported hP _) fun ha ↦ hab (hV a b c ha hb)
-  · rw [pderiv_eq_zero_of_mem_supported hP hb, map_zero]
+    (hP : P ∈ supported K V) : IsRowTermwiseHarmonic ε P := fun a b hab c ↦
+  pderiv_pderiv_eq_zero_of_mem_supported hP fun h ↦ hab (hV a b c h.1 h.2)
 
 /-- **A criterion for termwise harmonicity for the columns.** A polynomial in the variables `V`
 is termwise harmonic for the columns if no two variables of `V` lie in one row and in columns of
 opposite signs. -/
 theorem isColTermwiseHarmonic_of_mem_supported {ε' : I' → S} {V : Set (I × I')}
     (hV : ∀ a c d, (a, c) ∈ V → (a, d) ∈ V → ε' c = ε' d) {P : MvPolynomial (I × I') K}
-    (hP : P ∈ supported K V) : IsColTermwiseHarmonic ε' P := fun c d hcd a ↦ by
-  by_cases hd : (a, d) ∈ V
-  · exact pderiv_eq_zero_of_mem_supported (pderiv_mem_supported hP _) fun hc ↦ hcd (hV a c d hc hd)
-  · rw [pderiv_eq_zero_of_mem_supported hP hd, map_zero]
+    (hP : P ∈ supported K V) : IsColTermwiseHarmonic ε' P := fun c d hcd a ↦
+  pderiv_pderiv_eq_zero_of_mem_supported hP fun h ↦ hcd (hV a c d h.1 h.2)
 
 /-- **Exchanging the two members of the pair.** Renaming `z a c` as `z c a` turns a polynomial
 termwise harmonic for the rows into one termwise harmonic for the columns, and conversely. -/
