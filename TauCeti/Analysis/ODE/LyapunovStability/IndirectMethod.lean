@@ -10,10 +10,11 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.Calculus.FDeriv.Bilinear
+import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Matrix.ContinuousBilinearForm
 import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Criteria
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
@@ -97,21 +98,15 @@ theorem isExponentiallyStable_of_re_neg {f : (n → ℝ) → n → ℝ} {x₀ : 
   set B := P.toContinuousLinearMap₂'
   have hB : ∀ u v, B u v = u ⬝ᵥ P *ᵥ v := toContinuousLinearMap₂'_apply P
   set V : (n → ℝ) → ℝ := fun x ↦ B (x - x₀) (x - x₀)
-  have hVd : ∀ x, HasFDerivAt V
-      (B.precompR (n → ℝ) (x - x₀) (ContinuousLinearMap.id ℝ (n → ℝ)) +
-        B.precompL (n → ℝ) (ContinuousLinearMap.id ℝ (n → ℝ)) (x - x₀)) x := fun x ↦
-    B.hasFDerivAt_of_bilinear ((hasFDerivAt_id x).sub_const x₀)
-      ((hasFDerivAt_id x).sub_const x₀)
+  have hVd : ∀ x, HasFDerivAt V (B.flip (x - x₀) + B (x - x₀)) x := fun x ↦
+    (hasFDerivAt_comp_sub (f := fun z ↦ B z z) x₀).2 (B.hasFDerivAt_apply_self (x - x₀))
   have hVderiv : ∀ x v, fderiv ℝ V x v = B (x - x₀) v + B v (x - x₀) := fun x v ↦ by
-    simp [(hVd x).fderiv]
+    rw [(hVd x).fderiv, add_apply, ContinuousLinearMap.flip_apply, add_comm]
   -- `V` is comparable with the squared distance to `x₀` ...
   obtain ⟨c, hc, hlow⟩ := exists_pos_mul_sum_sq_le_dotProduct_mulVec (S := P) fun x hx ↦ by
     simpa using hP.dotProduct_mulVec_pos hx
-  have hVup : ∀ x, V x ≤ ‖B‖ * dist x x₀ ^ 2 := fun x ↦ by
-    rw [dist_eq_norm]
-    calc V x ≤ ‖V x‖ := Real.le_norm_self _
-      _ ≤ ‖B‖ * ‖x - x₀‖ * ‖x - x₀‖ := B.le_opNorm₂ _ _
-      _ = ‖B‖ * ‖x - x₀‖ ^ 2 := by ring
+  have hVup : ∀ x, V x ≤ ‖B‖ * dist x x₀ ^ 2 := fun x ↦
+    (le_abs_self _).trans (by simpa [V, dist_eq_norm] using B.abs_re_apply_self_le (x - x₀))
   -- ... and the remainder `f x - A *ᵥ (x - x₀)` is small compared with `x - x₀` near `x₀`.
   obtain ⟨r, hr, hrem⟩ := Metric.eventually_nhds_iff.1
     (((hf.differentiable one_ne_zero) x₀).hasFDerivAt.isLittleO.def
