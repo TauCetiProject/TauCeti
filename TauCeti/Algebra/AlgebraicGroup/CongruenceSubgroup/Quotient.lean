@@ -359,11 +359,8 @@ theorem natCard_quotient_congruenceSubgroup_pow_succ_integer [Algebra.FormallySm
     Nat.card (congruenceSubgroup 𝒪[E] H (𝓂[E] ^ n) ⧸
         (congruenceSubgroup 𝒪[E] H (𝓂[E] ^ (n + 1))).subgroupOf
           (congruenceSubgroup 𝒪[E] H (𝓂[E] ^ n))) =
-      Nat.card 𝓀[E] ^ Module.finrank 𝒪[E] (CotangentSpace 𝒪[E] H) := by
-  -- Mathlib's completeness of `𝒪[E]` is stated for the uniformity of the additive group `E`.
-  let _ := IsTopologicalAddGroup.rightUniformSpace E
-  let _ := isUniformAddGroup_of_addCommGroup (G := E)
-  exact natCard_quotient_congruenceSubgroup_pow_succ hn
+      Nat.card 𝓀[E] ^ Module.finrank 𝒪[E] (CotangentSpace 𝒪[E] H) :=
+  natCard_quotient_congruenceSubgroup_pow_succ hn
 
 end LocalField
 
