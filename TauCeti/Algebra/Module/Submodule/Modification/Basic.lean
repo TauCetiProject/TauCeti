@@ -76,7 +76,7 @@ theorem of_smul_le {m n : ℕ} (hL : I ^ m • L ≤ M) (hM : I ^ n • M ≤ L)
     (smul_mono_left (Ideal.pow_le_pow_right (n.le_add_left m))).trans hM⟩
 
 /-- Every submodule is a modification of itself. -/
-@[refl]
+@[refl, simp]
 theorem refl (I : Ideal R) (L : Submodule R V) : IsModificationAlong I L L :=
   ⟨0, by simp, by simp⟩
 
