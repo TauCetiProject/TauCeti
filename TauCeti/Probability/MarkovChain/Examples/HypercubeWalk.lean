@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.MarkovChain.Product.Coordinate.Refresh
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 import TauCeti.Probability.BallsIntoBins.Covering
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -91,30 +92,23 @@ theorem hypercubeWalk_apply (n : ℕ) (x : Fin n → Bool) :
     Measure.map_map .of_discrete .of_discrete]
   simp only [comp_def, Equiv.sigmaEquivProd_symm_apply]
 
-private theorem sum_inv_eq_one (n : ℕ) [NeZero n] : ∑ _ : Fin n, (n : ℝ≥0)⁻¹ = 1 := by
-  simp [NeZero.ne]
-
 instance (n : ℕ) [NeZero n] : IsMarkovKernel (hypercubeWalk n) :=
-  Kernel.isMarkovKernel_coordinateKernel _ _ (sum_inv_eq_one n)
+  Kernel.isMarkovKernel_coordinateKernel _ _ (Fin.sum_inv_natCast_eq_one n)
 
 /-- For `n ≥ 1`, the uniform law on the hypercube is stationary for the walk. -/
 theorem invariant_hypercubeWalk (n : ℕ) [NeZero n] :
     (hypercubeWalk n).Invariant (uniformOn Set.univ) := by
   rw [uniformOn_univ_pi]
-  exact Kernel.invariant_coordinateKernel (fun _ ↦ Kernel.invariant_const _) (sum_inv_eq_one n)
-
-private theorem uniformOn_bool_singleton_ne_zero (b : Bool) :
-    uniformOn (Set.univ : Set Bool) {b} ≠ 0 := by
-  rw [uniformOn_univ]
-  simp
+  exact Kernel.invariant_coordinateKernel (fun _ ↦ Kernel.invariant_const _)
+    (Fin.sum_inv_natCast_eq_one n)
 
 /-- **Separation distance of the hypercube walk.** For `n ≥ 1` and every starting point, the
 separation distance to the uniform law after `t` steps is at most `n (1 - 1/n) ^ t`. -/
 theorem sepDist_hypercubeWalk_le (n : ℕ) [NeZero n] (x : Fin n → Bool) (t : ℕ) :
     (hypercubeWalk n).sepDist (uniformOn Set.univ) x t ≤ n * (1 - 1 / (n : ℝ)) ^ t := by
   rw [uniformOn_univ_pi]
-  refine (sepDist_coordinateKernel_const_le (sum_inv_eq_one n)
-    (fun _ ↦ uniformOn_bool_singleton_ne_zero) x t).trans_eq ?_
+  refine (sepDist_coordinateKernel_const_le (Fin.sum_inv_natCast_eq_one n)
+    (fun _ ↦ uniformOn_univ_singleton_ne_zero) x t).trans_eq ?_
   simp
 
 /-- For `n ≥ 1` and `t ≥ n log n + c n`, the distance to stationarity of the hypercube walk at time
@@ -139,7 +133,8 @@ private theorem map_picks_eq_uniformOn (n : ℕ) [NeZero n] (t : ℕ) :
         (fun (ω : ℕ → Σ _ : Fin n, Bool) (s : Fin t) ↦ (ω (s + 1)).1) =
       uniformOn (Set.univ : Set (Fin t → Fin n)) := by
   set ρ := refreshLaw (fun _ : Fin n ↦ (n : ℝ≥0)⁻¹) (fun _ ↦ uniformOn (Set.univ : Set Bool))
-  have : IsProbabilityMeasure ρ := isProbabilityMeasure_refreshLaw_iff.2 (sum_inv_eq_one n)
+  have : IsProbabilityMeasure ρ :=
+    isProbabilityMeasure_refreshLaw_iff.2 (Fin.sum_inv_natCast_eq_one n)
   -- One pick is uniform.
   have hfst : ρ.map Sigma.fst = uniformOn (Set.univ : Set (Fin n)) := by
     classical
@@ -162,12 +157,13 @@ theorem sepDist_hypercubeWalk_eq (n : ℕ) [NeZero n] (x : Fin n → Bool) (t : 
       1 - ∑ k ∈ Finset.range (n + 1), (-1) ^ k * n.choose k * (1 - k / n : ℝ) ^ t := by
   set ρ := refreshLaw (fun _ : Fin n ↦ (n : ℝ≥0)⁻¹) (fun _ ↦ uniformOn (Set.univ : Set Bool))
     with hρ
-  have : IsProbabilityMeasure ρ := isProbabilityMeasure_refreshLaw_iff.2 (sum_inv_eq_one n)
+  have : IsProbabilityMeasure ρ :=
+    isProbabilityMeasure_refreshLaw_iff.2 (Fin.sum_inv_natCast_eq_one n)
   have hiid := Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ρ
   -- Realize the walk on the space of sequences of independent refreshes. The vertex opposite to
   -- `x` differs from `x` in every coordinate.
   rw [uniformOn_univ_pi, hypercubeWalk_eq_coordinateKernel, sepDist_coordinateKernel_const_eq
-    (fun _ ↦ uniformOn_bool_singleton_ne_zero) hiid.measurable hiid.iIndepFun
+    (fun _ ↦ uniformOn_univ_singleton_ne_zero) hiid.measurable hiid.iIndepFun
     (fun k ↦ hiid.hasLaw (k + 1))
     (y := fun i ↦ !x i) (by simp)]
   have hset : {ω : ℕ → Σ _ : Fin n, Bool |

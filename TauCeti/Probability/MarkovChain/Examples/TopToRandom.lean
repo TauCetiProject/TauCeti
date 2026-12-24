@@ -11,6 +11,7 @@ public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.MarkovChain.StrongStationaryTime
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
@@ -321,9 +322,8 @@ private theorem deckLink_self (σ : Perm (Fin n)) : deckLink n (n, σ) = Measure
     ext g
     simp [fixBelow, Perm.ext_iff]
   have h1 : uniformOn ({1} : Set (Perm (Fin n))) = Measure.dirac 1 := by
-    classical
-    ext t ht
-    rw [uniformOn_singleton, Measure.dirac_apply' _ ht, Set.indicator_apply, Pi.one_apply]
+    rw [uniformOn, ProbabilityTheory.cond,
+      Measure.inv_smul_restrict_singleton _ (by simp) (by simp)]
   rw [deckLink_apply, h, h1, Measure.map_dirac' .of_discrete, mul_one]
 
 /-- Inserting the top card at a uniform position in `B` moves the link by the permutation `ρ` if
@@ -551,7 +551,7 @@ theorem measureReal_lt_hittingAfter_add_one_topToRandom_le (hU : ∀ t, Measurab
     exact Nat.pos_of_ne_zero (Function.notMem_of_lt_hittingAfter (Nat.zero_le t) hω)
   have hq : 1 - 1 / (n : ℝ) = (n - 1 : ℕ) / n := by
     rw [Nat.cast_pred (NeZero.pos n), sub_div, div_self hn]
-  rw [hq]
+  rw [hq, measureReal_def]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity)
     (((measure_mono hsub).trans (measure_lt_markStep_le hU hindep hlaw σ t 0)).trans_eq ?_)
   rw [Nat.sub_zero, ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_pow (by positivity),
@@ -572,7 +572,7 @@ theorem sepDist_topToRandom_le (n : ℕ) [NeZero n] [MeasurableSpace (Perm (Fin 
     measurable_const .of_discrete hU.measurable hU.iIndepFun hlaw
     fun σ ↦ (topToRandom_apply n σ).symm
   exact ((isStrongStationaryTime_topToRandom hU.measurable hU.iIndepFun hlaw σ).sepDist_le hX
-    (invariant_topToRandom n) (fun g ↦ by rw [uniformOn_univ]; simp)
+    (invariant_topToRandom n) uniformOn_univ_singleton_ne_zero
     (.of_forall fun ω ↦ by rw [randomizedChain_zero]) t).trans
     (measureReal_lt_hittingAfter_add_one_topToRandom_le hU.measurable hU.iIndepFun hlaw σ t)
 

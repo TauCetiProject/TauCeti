@@ -45,6 +45,8 @@ distance is equal to that probability.
 
 ## Main statements
 
+* `TauCeti.Probability.refreshLaw_sigmaMk_image`: the coordinate `i` is picked with a new value in
+  `s` with probability `w i * π i s`.
 * `TauCeti.Probability.isStrongStationaryTime_coordinateRefresh`: one plus the cover time of the
   coordinates by the picks is a strong stationary time.
 * `TauCeti.Probability.measureReal_lt_coverTime_add_one_coordinateRefresh_le`: the union bound for
@@ -86,19 +88,23 @@ theorem _root_.Set.refreshLaw_preimage_fst [∀ i, IsProbabilityMeasure (π i)] 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   by_cases hi : i ∈ s <;> simp [Set.preimage_preimage, hi]
 
-/-- The refresh law gives the coordinate `i` with new value `a` the mass `w i * π i {a}`. -/
+/-- The refresh law gives the event that the coordinate `i` is picked and its new value is in `s`
+the mass `w i * π i s`. The set `s` need not be measurable. -/
 @[simp]
-theorem refreshLaw_singleton [∀ i, MeasurableSingletonClass (T i)] (i : ι) (a : T i) :
-    refreshLaw w π {⟨i, a⟩} = w i * π i {a} := by
-  classical
-  rw [← Set.image_singleton]
+theorem refreshLaw_sigmaMk_image (i : ι) (s : Set (T i)) :
+    refreshLaw w π (Sigma.mk i '' s) = w i * π i s := by
   simp only [refreshLaw_def, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
-    Measure.map_apply (measurable_sigmaMk _) (measurableSet_singleton a).sigmaMk_image]
+    (measurableEmbedding_sigmaMk _).map_apply]
   rw [Finset.sum_eq_single i]
   · rw [Set.preimage_image_eq _ sigma_mk_injective]
   · intro j _ hj
     rw [Set.preimage_image_sigmaMk_of_ne hj, measure_empty, mul_zero]
   · simp
+
+/-- The refresh law gives the coordinate `i` with new value `a` the mass `w i * π i {a}`. -/
+@[simp]
+theorem refreshLaw_singleton (i : ι) (a : T i) : refreshLaw w π {⟨i, a⟩} = w i * π i {a} := by
+  rw [← refreshLaw_sigmaMk_image, Set.image_singleton]
 
 /-- The refresh law is a probability measure exactly when the weights sum to one. -/
 theorem isProbabilityMeasure_refreshLaw_iff [∀ i, IsProbabilityMeasure (π i)] :
@@ -138,7 +144,8 @@ theorem measureReal_lt_coverTime_add_one_coordinateRefresh_le [∀ i, IsProbabil
     rw [← Measure.map_apply_of_aemeasurable (hlaw n).aemeasurable measurableSet_preimage_sigmaFst,
       (hlaw n).map_eq, Set.refreshLaw_preimage_fst]
     simp
-  exact (congrArg ENNReal.toReal hpick).symm
+  simpa only [measureReal_def, ENNReal.coe_toReal, Set.preimage_preimage] using
+    (congrArg ENNReal.toReal hpick).symm
 
 variable [DecidableEq ι]
 

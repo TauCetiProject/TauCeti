@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Measurable dependent sums
@@ -13,6 +14,8 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 The σ-algebra on a dependent sum is the final σ-algebra of the summand inclusions.
 Sets and functions are measurable precisely when their restrictions to each summand are.
 These characterizations allow measurable tuples of varying lengths to be treated together.
+
+Each summand inclusion is a measurable embedding (`TauCeti.measurableEmbedding_sigmaMk`).
 
 The index of a point is a measurable function of it for every σ-algebra on the index type
 (`TauCeti.measurable_sigmaFst`). A point `⟨i, a⟩` can also be read as an instruction to overwrite
@@ -75,6 +78,13 @@ theorem _root_.MeasurableSet.sigmaMk_image [∀ i, MeasurableSpace (X i)] {i : �
   · rwa [preimage_image_eq _ sigma_mk_injective]
   · rw [preimage_image_sigmaMk_of_ne hj]
     exact .empty
+
+/-- The inclusion of a summand into a dependent sum is a measurable embedding. -/
+theorem measurableEmbedding_sigmaMk [∀ i, MeasurableSpace (X i)] (i : ι) :
+    MeasurableEmbedding (Sigma.mk i : X i → Σ i, X i) where
+  injective := sigma_mk_injective
+  measurable := measurable_sigmaMk i
+  measurableSet_image' _ hs := hs.sigmaMk_image
 
 /-- **Overwriting a coordinate named by the data.** The map that overwrites the coordinate `i` of
 a family `x` by `a` is jointly measurable in `x` and the point `⟨i, a⟩` of the dependent sum. For

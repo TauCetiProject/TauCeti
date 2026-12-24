@@ -656,32 +656,30 @@ theorem map_update_prod_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFini
     (ν : Measure (α i)) [SigmaFinite ν] :
     Measure.map (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) ((Measure.pi μ).prod ν) =
       μ i Set.univ • Measure.pi (Function.update μ i ν) := by
-  -- The replacement splits off the old coordinate, discards it and inserts the new one.
   let e := MeasurableEquiv.piSplitAt i α
-  have hsplit := measurePreserving_piSplitAt μ i
+  let rest := Measure.pi fun j : {j // j ≠ i} => μ j
   have (j : ι) : SigmaFinite (update μ i ν j) :=
     (forall_update_iff μ fun _ m ↦ SigmaFinite m).2 ⟨inferInstance, fun _ _ ↦ inferInstance⟩ j
-  have hinsert : MeasurePreserving e (Measure.pi (update μ i ν))
-      (ν.prod (Measure.pi fun j : {j // j ≠ i} => μ j)) := by
-    have hrest : (fun j : {j // j ≠ i} => update μ i ν j) = fun j : {j // j ≠ i} => μ j :=
-      funext fun j => update_of_ne j.property _ _
-    simpa only [update_self, hrest] using measurePreserving_piSplitAt (update μ i ν) i
   have hfun : (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) =
-      e.symm ∘ Prod.swap ∘ Prod.map Prod.snd id ∘ Prod.map e id := by
+      (e.symm ∘ Prod.swap) ∘ Prod.map (Prod.snd ∘ e) id := by
     ext1 ⟨x, b⟩
     conv_lhs => rw [← e.symm_apply_apply x]
     exact MeasurableEquiv.update_piSplitAt_symm i (e x) b
-  have hdrop : MeasurePreserving (Prod.snd : α i × (∀ j : {j // j ≠ i}, α j) → _)
-      ((μ i).prod (Measure.pi fun j : {j // j ≠ i} => μ j))
-      (μ i Set.univ • Measure.pi fun j : {j // j ≠ i} => μ j) :=
-    ⟨measurable_snd, Measure.map_snd_prod⟩
-  rw [hfun, ← Measure.map_map e.symm.measurable (by fun_prop),
-    ← Measure.map_map measurable_swap (by fun_prop),
-    ← Measure.map_map (measurable_snd.prodMap measurable_id) (e.measurable.prodMap measurable_id),
-    (hsplit.prod (MeasurePreserving.id ν)).map_eq,
-    (hdrop.prod (MeasurePreserving.id ν)).map_eq, Measure.prod_smul_left, Measure.map_smul,
-    Measure.prod_swap, Measure.map_smul, (MeasurePreserving.symm e hinsert).map_eq]
-  exacts [e.symm.measurable.aemeasurable, measurable_swap.aemeasurable]
+  -- First split off the old coordinate and discard it, which leaves its total mass as a factor.
+  have hdrop : MeasurePreserving (Prod.snd ∘ e) (Measure.pi μ) (μ i Set.univ • rest) :=
+    MeasurePreserving.comp ⟨measurable_snd, Measure.map_snd_prod⟩ (measurePreserving_piSplitAt μ i)
+  have hkeep : MeasurePreserving (Prod.map (Prod.snd ∘ e) id) ((Measure.pi μ).prod ν)
+      (μ i Set.univ • rest.prod ν) := by
+    simpa only [Measure.prod_smul_left] using hdrop.prod (MeasurePreserving.id ν)
+  -- Then insert the new coordinate.
+  have hsplit : MeasurePreserving e (Measure.pi (update μ i ν)) (ν.prod rest) := by
+    have hrest : (fun j : {j // j ≠ i} => update μ i ν j) = fun j : {j // j ≠ i} => μ j :=
+      funext fun j => update_of_ne j.property _ _
+    simpa only [update_self, hrest] using measurePreserving_piSplitAt (update μ i ν) i
+  have hinsert : MeasurePreserving (e.symm ∘ Prod.swap) (rest.prod ν) (Measure.pi (update μ i ν)) :=
+    (hsplit.symm e).comp Measure.measurePreserving_swap
+  rw [hfun]
+  exact ((hinsert.smul_measure (μ i Set.univ)).comp hkeep).map_eq
 
 /-- **Resampling one coordinate.** Overwriting the `i`-th coordinate of a product sample by an
 independent draw from `μ i` pushes `Measure.pi μ ⊗ μ i` forward to `μ i univ • Measure.pi μ`: the

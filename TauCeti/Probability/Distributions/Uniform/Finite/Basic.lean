@@ -29,6 +29,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.support_uniformOn_coe_finset`: in a T₁ space, the topological support of a finite
   uniform law is its finite set.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
+* `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
+  every point.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
 * `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
@@ -152,6 +154,15 @@ theorem aemeasurable_uniformOn [MeasurableSpace β] (s : Set α) (f : α → β)
 end Set
 
 namespace TauCeti.Probability
+
+omit [MeasurableSingletonClass α] in
+/-- The uniform law on a finite type charges every point, for an arbitrary σ-algebra on the type. -/
+theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
+    uniformOn (Set.univ : Set α) {a} ≠ 0 := by
+  let _ : Fintype α := Fintype.ofFinite α
+  rw [uniformOn_univ]
+  exact ENNReal.div_ne_zero.2
+    ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
 
 /-- Integration against the uniform law on a finite type is the average over the type. -/
 theorem integral_uniformOn_univ [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
