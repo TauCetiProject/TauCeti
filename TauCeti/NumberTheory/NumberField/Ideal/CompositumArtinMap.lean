@@ -60,9 +60,9 @@ power, live in `TauCeti.NumberTheory.NumberField.Frobenius.Restriction`.
   of `L / K` restricts to the Artin map of `H / F` composed with the relative norm;
   `TauCeti.NumberFieldArithmetic.restrictRestrictAlgEquivMapHom_artinHomAway` is its pointwise
   form.
-* `IntermediateField.artinHomAway_sup` gives the restriction formula for `H ⊔ K` over `K`
-  together with abelianity, injectivity of restriction and unramifiedness outside the primes
-  over `S`.
+* `IntermediateField.restrictRestrictAlgEquivMapHom_comp_artinHomAway_sup` gives the restriction
+  formula for `H ⊔ K` over `K` together with abelianity, injectivity of restriction and
+  unramifiedness outside the primes over `S`.
 
 ## References
 
@@ -156,7 +156,8 @@ extension of number fields unramified outside a finite set `S` and `K / F` any f
 Then `H ⊔ K` is abelian over `K`, restriction to `H` is injective, and every prime of `K` outside
 the primes above `S` is unramified in `H ⊔ K`. On fractional ideals away from those primes,
 restriction of the Artin map agrees with the Artin map of `H / F` after the relative norm. -/
-theorem artinHomAway_sup {F Ω : Type*} [Field F] [NumberField F] [Field Ω] [Algebra F Ω]
+theorem restrictRestrictAlgEquivMapHom_comp_artinHomAway_sup
+    {F Ω : Type*} [Field F] [NumberField F] [Field Ω] [Algebra F Ω]
     (H K : IntermediateField F Ω) [FiniteDimensional F H] [FiniteDimensional F K]
     [IsAbelianGalois F H] (S : Finset (HeightOneSpectrum (𝓞 F)))
     (hur : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S →
@@ -182,9 +183,9 @@ theorem artinHomAway_sup {F Ω : Type*} [Field F] [NumberField F] [Field Ω] [Al
   have := NumberField.of_module_finite F H
   have := NumberField.of_module_finite F K
   have := NumberField.of_module_finite F L
-  have := isGalois_sup_of_isGalois_left H K
+  have := isGalois_sup_right H K
   have hinj := restrictRestrictAlgEquivMapHom_sup_injective H K
-  refine ⟨isAbelianGalois_sup_of_isAbelianGalois_left H K, hinj,
+  refine ⟨isAbelianGalois_sup_right H K, hinj,
     isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom hinj hur ?_,
     restrictRestrictAlgEquivMapHom_comp_artinHomAway hinj
       algEquiv_commute_of_isAbelianGalois hur ?_⟩ <;> simp

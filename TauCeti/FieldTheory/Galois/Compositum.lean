@@ -27,9 +27,9 @@ Galois extension is Galois over the other field. If `H / F` is abelian and `L / 
 For intermediate fields `H` and `K` of any extension of `F`, the compositum `H ⊔ K` with the two
 inclusions meets the generation hypothesis
 (`fieldRange_toAlgHom_sup_fieldRange_toAlgHom_eq_top`). So `H ⊔ K` is Galois over `K` when `H / F`
-is Galois (`isGalois_sup_of_isGalois_left`) and abelian when `H / F` is abelian
-(`isAbelianGalois_sup_of_isAbelianGalois_left`), and restriction to `H` is injective when `H / F`
-is normal (`restrictRestrictAlgEquivMapHom_sup_injective`). Nothing is assumed about `K / F`.
+is Galois (`isGalois_sup_right`) and abelian when `H / F` is abelian
+(`isAbelianGalois_sup_right`), and restriction to `H` is injective when `H / F` is normal
+(`restrictRestrictAlgEquivMapHom_sup_injective`). Nothing is assumed about `K / F`.
 -/
 
 public section
@@ -115,7 +115,7 @@ theorem fieldRange_toAlgHom_sup_fieldRange_toAlgHom_eq_top :
   (sup_comm _ _).trans (restrict_sup_restrict_eq_top H K)
 
 /-- If `H / F` is Galois, then `H ⊔ K` is Galois over `K`. -/
-theorem isGalois_sup_of_isGalois_left [IsGalois F H] :
+theorem isGalois_sup_right [IsGalois F H] :
     letI := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
     IsGalois K ↥(H ⊔ K) :=
   letI := (inclusion (le_sup_left : H ≤ H ⊔ K)).toAlgebra
@@ -135,12 +135,12 @@ theorem restrictRestrictAlgEquivMapHom_sup_injective [Normal F H] :
     (fieldRange_toAlgHom_sup_fieldRange_toAlgHom_eq_top H K)
 
 /-- If `H / F` is abelian, then `H ⊔ K` is abelian over `K`. -/
-theorem isAbelianGalois_sup_of_isAbelianGalois_left [IsAbelianGalois F H] :
+theorem isAbelianGalois_sup_right [IsAbelianGalois F H] :
     letI := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
     IsAbelianGalois K ↥(H ⊔ K) :=
   letI := (inclusion (le_sup_left : H ≤ H ⊔ K)).toAlgebra
   letI := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
-  have := isGalois_sup_of_isGalois_left H K
+  have := isGalois_sup_right H K
   have hinj := restrictRestrictAlgEquivMapHom_sup_injective H K
   hinj.isAbelianGalois_of_restrictRestrictAlgEquivMapHom
 
