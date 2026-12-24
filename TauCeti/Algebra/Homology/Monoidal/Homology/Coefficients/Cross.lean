@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.SingleHomology
-public import TauCeti.Algebra.Homology.Monoidal.Homology.Coefficients
+public import TauCeti.Algebra.Homology.Monoidal.Homology.Coefficients.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Cross
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 

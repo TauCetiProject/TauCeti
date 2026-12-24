@@ -26,8 +26,8 @@ splitting depends on choices.
 
 The first map `HomologicalComplex.homologyTensorToHomology` sends the class of a cycle `z`, tensored
 with `m`, to the class of `z ⊗ m`. The file
-`TauCeti.Algebra.Homology.Monoidal.Homology.Coefficients` defines it for complexes of every shape
-and gives the cases in which it is an isomorphism over every commutative ring.
+`TauCeti.Algebra.Homology.Monoidal.Homology.Coefficients.Basic` defines it for complexes of every
+shape and gives the cases in which it is an isomorphism over every commutative ring.
 
 The sequence is the Künneth sequence of `K` and `M[0]`
 (`HomologicalComplex.homologyKunnethShortComplexLeft`), because `K ⊗ M[0]` is `K ⊗ M`

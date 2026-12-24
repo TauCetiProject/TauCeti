@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
-public import Mathlib.Algebra.Homology.Additive
-public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.RepresentationTheory.Rep.Trivial
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
 
 /-!
 # The modules of inhomogeneous chains
