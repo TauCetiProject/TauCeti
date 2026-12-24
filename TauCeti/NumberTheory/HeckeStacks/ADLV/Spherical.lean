@@ -22,11 +22,11 @@ diagonal torus. For a perfect `k`-algebra `S` of characteristic `p` and a `W(S)`
 lattice obtained by base changing `Λ` along `σ` and then translating by the image of `b`.
 
 The bounded spherical locus `X_{≤μ}(b)` consists of the `Λ` such that the relative position
-`Inv(Λ, bσ(Λ))` at every geometric point of `S` is dominated by `μ` (in the majorization order,
-which for dominant cocharacters is the Bruhat order on `GL_n`); the exact spherical locus `X_μ(b)`
-consists of those `Λ` for which this relative position is exactly `μ` up to reordering of the
-entries. Both are subfunctors of the Witt vector affine Grassmannian, restricted to the category of
-perfect `k`-algebras of characteristic `p`.
+`Inv(Λ, bσ(Λ))` at every perfect field point of `S` is majorized by `μ` (for dominant cocharacters
+this is the dominance order, which is the closure order on spherical Schubert cells); the exact
+spherical locus `X_μ(b)` consists of those `Λ` for which this relative position is exactly `μ` up to
+reordering of the entries. Both are subfunctors of the Witt vector affine Grassmannian, restricted
+to the category of perfect `k`-algebras of characteristic `p`.
 
 ## Main definitions
 
@@ -48,7 +48,7 @@ perfect `k`-algebras of characteristic `p`.
 * `TauCeti.ADLV.exists_ideal_map_mem_wittSphericalLocus_iff`: `X_μ(b)` is open in `X_{≤μ}(b)`:
   inside the bounded locus it is cut out by the non-vanishing of an ideal of `S`; together with
   the previous result this makes `X_μ(b)` locally closed.
-* `TauCeti.ADLV.wittBoundedSphericalLocus_obj_field_eq_iUnion`: on perfect field points,
+* `TauCeti.ADLV.wittBoundedSphericalLocus_obj_field_eq_biUnion`: on perfect field points,
   `X_{≤μ}(b) = ⋃_{ν ≤ μ} X_ν(b)`.
 * `TauCeti.ADLV.smul_standard_mem_wittSphericalLocus_iff`: on perfect field points, the lattice
   `g Λ₀` lies in `X_μ(b)` if and only if the coset of `g` is an affine Deligne–Lusztig point
@@ -114,6 +114,14 @@ theorem wittFrobeniusGL_apply (r : ℕ) (g : GL (Fin n) (Localization.Away (p : 
     (i j : Fin n) : wittFrobeniusGL p n r A g i j =
       Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r) (g i j) :=
   GeneralLinearGroup.map_apply _ _ _ _
+
+omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
+/-- The Frobenius `σ` commutes with the determinant. -/
+theorem det_wittFrobeniusGL (r : ℕ) (g : GL (Fin n) (Localization.Away (p : 𝕎 A))) :
+    GeneralLinearGroup.det (wittFrobeniusGL p n r A g) =
+      Units.map (Localization.awayNatCastMap p
+        ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r) : _ →* _) (GeneralLinearGroup.det g) :=
+  GeneralLinearGroup.map_det _ _
 
 /-- The lattice `bσ(Λ)`: the base change of `Λ` along `σ = φ ^ r`, translated by `b`. -/
 noncomputable def wittFrobeniusTwist (r : ℕ) (b : GL (Fin n) (Localization.Away (p : 𝕎 A)))
@@ -451,7 +459,7 @@ theorem mem_wittSphericalLocus_field_iff
 
 /-- On a perfect field point, `X_{≤μ}(b)` is the union of the exact loci `X_ν(b)` over the `ν`
 majorized by `μ`. -/
-theorem wittBoundedSphericalLocus_obj_field_eq_iUnion :
+theorem wittBoundedSphericalLocus_obj_field_eq_biUnion :
     (wittBoundedSphericalLocus r b μ).obj ⟨CommAlgCat.of k K, hK⟩ =
       ⋃ (ν : Fin n → ℤ) (_ : Majorizes ν μ),
         (wittSphericalLocus r b ν).obj ⟨CommAlgCat.of k K, hK⟩ := by
@@ -507,32 +515,14 @@ theorem exists_det_wittMapGL_eq_of_mem_wittBoundedSphericalLocus
   rw [wittFrobeniusTwist_smul_standard] at ha
   obtain ⟨u, hu⟩ := ha.exists_det_eq
   rw [map_one, mul_one] at hv
-  have hσ : GeneralLinearGroup.det (wittFrobeniusGL p n r K g) =
-      Units.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))
-        (Units.map (((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r : 𝕎 K →+* 𝕎 K) : 𝕎 K →* 𝕎 K) v) *
-        (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K))
-          (p : 𝕎 K)).unit ^ ∑ i, c i := by
-    rw [wittFrobeniusGL, GeneralLinearGroup.map_det, hv, map_mul, map_zpow]
-    congr 1
-    · ext
-      simp
-    · congr 1
-      ext
-      simp
-  refine ⟨u * v * (Units.map
-    (((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r : 𝕎 K →+* 𝕎 K) : 𝕎 K →* 𝕎 K) v)⁻¹, ?_⟩
-  rw [map_mul, hσ, hv] at hu
-  rw [← haμ.sum, map_mul, map_mul, map_inv]
-  refine mul_right_cancel (b := Units.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))
-    (Units.map (((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r : 𝕎 K →+* 𝕎 K) : 𝕎 K →* 𝕎 K) v) *
-      (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K))
-        (p : 𝕎 K)).unit ^ ∑ i, c i) ?_
-  rw [hu]
-  have key (u v x a c : (Localization.Away (p : 𝕎 K))ˣ) :
-      u * a * (v * c) = u * v * x⁻¹ * a * (x * c) := by
-    rw [show u * v * x⁻¹ * a * (x * c) = u * a * (v * c) * (x⁻¹ * x) by ac_rfl, inv_mul_cancel,
-      mul_one]
-  exact key _ _ _ _ _
+  refine ⟨u * v / Units.map
+    (((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r : 𝕎 K →+* 𝕎 K) : 𝕎 K →* 𝕎 K) v, ?_⟩
+  rw [map_mul, det_wittFrobeniusGL, hv, map_mul, map_zpow,
+    Localization.unitsMap_awayNatCastMap_algebraMap,
+    Localization.unitsMap_awayNatCastMap_unit _ _ _
+      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)), ← eq_div_iff_mul_eq'] at hu
+  rw [hu, ← haμ.sum, map_div, map_mul, ← mul_assoc, mul_div_mul_right_eq_div,
+    mul_right_comm, mul_div_right_comm]
 
 end Field
 

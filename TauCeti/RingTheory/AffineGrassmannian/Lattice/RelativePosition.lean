@@ -375,8 +375,8 @@ theorem HasRelativePosition.exists_perm (ha : HasRelativePosition hξ a Λ Λ')
 
 /-- Over a discrete valuation ring, the relative positions of `Λ` and `Λ'` are the permutations of
 any one of them. -/
-theorem HasRelativePosition.iff_exists_perm (ha : HasRelativePosition hξ a Λ Λ')
-    (hϖ : Irreducible ϖ) :
+theorem HasRelativePosition.hasRelativePosition_iff_exists_perm
+    (ha : HasRelativePosition hξ a Λ Λ') (hϖ : Irreducible ϖ) :
     HasRelativePosition hξ b Λ Λ' ↔ ∃ σ : Equiv.Perm ι, a = b ∘ σ := by
   refine ⟨fun hb ↦ ha.exists_perm hb hϖ, ?_⟩
   rintro ⟨σ, rfl⟩
@@ -404,7 +404,8 @@ theorem hasRelativePosition_iff_forall_not_hasRelativePositionLE (hϖ : Irreduci
   have hμa : Majorizes μ a := by
     by_contra hμa
     exact h a haμ hμa ha.hasRelativePositionLE
-  exact (ha.iff_exists_perm hϖ).mpr (majorizes_both_iff_exists_perm.mp ⟨haμ, hμa⟩)
+  exact (ha.hasRelativePosition_iff_exists_perm hϖ).mpr
+    (majorizes_both_iff_exists_perm.mp ⟨haμ, hμa⟩)
 
 end Fintype
 

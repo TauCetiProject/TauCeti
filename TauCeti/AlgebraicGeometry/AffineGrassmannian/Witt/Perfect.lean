@@ -75,11 +75,6 @@ theorem perfectWittLatticeFunctor_map_apply {n : ℕ}
       Λ.awayNatCastBaseChange (WittVector.map f.hom.hom) :=
   (rfl)
 
-/-- Perfect `k`-algebras in which `p = 0` are reduced. -/
-instance {k : Type v} [CommRing k]
-    (S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory) : IsReduced S.obj :=
-  S.property.isReduced
-
 variable (p) (n : ℕ) (k : Type v) [CommRing k]
 
 /-- The Witt vector lattice functor of `GL_n` on perfect `k`-algebras: a perfect `k`-algebra `S` in

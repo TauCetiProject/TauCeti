@@ -183,9 +183,8 @@ theorem scalar_smul_le_iff (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
     GeneralLinearGroup.scalar n (hξ.unit ^ (m : ℤ)) • Λ ≤ Λ' ↔ ∀ v ∈ Λ, ξ ^ m • v ∈ Λ' := by
   have hsmul (v : n → K) :
       (GeneralLinearGroup.scalar n (hξ.unit ^ (m : ℤ))).val *ᵥ v = ξ ^ m • v := by
-    rw [GeneralLinearGroup.coe_scalar, scalar_apply, ← smul_one_eq_diagonal, smul_mulVec,
-      one_mulVec, ← algebraMap_smul K (ξ ^ m), zpow_natCast, Units.val_pow_eq_pow_val, hξ.unit_spec,
-      map_pow]
+    ext i
+    simp [Algebra.smul_def, diagonal_pow, mulVec_diagonal]
   rw [← toSubmodule_le_toSubmodule, toSubmodule_GL_smul, Submodule.map_le_iff_le_comap]
   exact forall₂_congr fun v _ ↦ by
     rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, mulVecLin_apply, hsmul,
@@ -248,10 +247,7 @@ theorem map_awayNatCastMap_diagGL {B B' : Type*} [CommRing B] [CommRing B'] {m :
     GeneralLinearGroup.map (Localization.awayNatCastMap m f)
       (GeneralLinearGroup.diagonal fun i ↦ hB.unit ^ k i) =
         GeneralLinearGroup.diagonal fun i ↦ hB'.unit ^ k i := by
-  have hu : Units.map (Localization.awayNatCastMap m f : _ →* _) hB.unit = hB'.unit := by
-    ext
-    simp
-  simp only [map_diagGL, map_zpow, hu]
+  simp only [map_diagGL, map_zpow, Localization.unitsMap_awayNatCastMap_unit m f hB hB']
 
 /-- Base change along a ring map `f : B →+* B'` carries the lattice `diag(m^k) Bⁿ` of a natural
 number `m` to the corresponding lattice over `B'`. -/

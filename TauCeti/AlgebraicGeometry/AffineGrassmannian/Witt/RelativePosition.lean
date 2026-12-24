@@ -136,12 +136,15 @@ theorem wittTypeLeIdeal_relQuotient_sup_le_ker_iff {μ : ι → ℕ} {m : ℕ} (
     rw [← Nat.cast_add, Nat.cast_inj] at h
     simpa using h
   rw [sup_le_iff, wittTypeLeIdeal_le_ker_iff ψ rfl (e₁.trans f),
-    wittTypeLeIdeal_le_ker_iff ψ rfl (e₂.trans f'), and_comm, and_comm (a := _ = _)]
+    wittTypeLeIdeal_le_ker_iff ψ rfl (e₂.trans f')]
   simp only [Finset.univ_unique, Finset.sum_singleton, Finset.forall_min_le_sum_min_iff]
-  rw [and_comm]
-  refine and_congr_right fun h ↦ ?_
-  have := Finset.sum_le_sum_of_forall_sum_min_le h
-  omega
+  -- The inequalities for `μ` and `ν` give `∑ᵢ μᵢ ≤ ∑ₗ νₗ`; the second ideal is the reverse bound.
+  constructor
+  · rintro ⟨hle, hlen⟩
+    have := Finset.sum_le_sum_of_forall_sum_min_le hle
+    exact ⟨by omega, hle⟩
+  · rintro ⟨hsum_eq, hle⟩
+    exact ⟨hle, by omega⟩
 
 end Ideal
 
