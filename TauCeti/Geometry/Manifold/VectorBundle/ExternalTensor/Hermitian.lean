@@ -71,6 +71,11 @@ variable {𝕜 : Type*} [RCLike 𝕜] {M N : Type*} [TopologicalSpace M] [Topolo
 
 section Fibre
 
+/-- The fibre of `V ⊠ W` over `(x, y)` is finite-dimensional when `V x` and `W y` are. -/
+instance (p : M × N) [FiniteDimensional 𝕜 (V p.1)] [FiniteDimensional 𝕜 (W p.2)] :
+    FiniteDimensional 𝕜 (ExternalTensor 𝕜 V W p) :=
+  inferInstanceAs (FiniteDimensional 𝕜 (V p.1 ⊗[𝕜] W p.2))
+
 variable [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)]
 
 /-- The fibres of `V ⊠ W` carry the tensor product norm, with the module topology of the fibres
