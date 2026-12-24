@@ -69,7 +69,8 @@ the quotient of a section by `s i`, times `v i`.
   with values in a local ring.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_normalized_of_field`: for sections
   without common zero, a point with values in a field has coordinates that are each zero or a unit,
-  one of them `1`.
+  one of them `1`, using `AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit` (every global function
+  on the spectrum of a field is zero or a unit).
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.isSectionLift_eval`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_section`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_mul_apply`: the evaluation is a lift
@@ -364,9 +365,10 @@ theorem exists_isUnit_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRing R]
     .of_surjective' _ (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm.surjective
   h.exists_isUnit hs
 
-/-- Every global function on the spectrum of a field is zero or a unit. -/
-private theorem eq_zero_or_isUnit_of_field {K : Type u} [Field K] (a : Γ(Spec (.of K), ⊤)) :
-    a = 0 ∨ IsUnit a := by
+/-- Every global function on the spectrum of a field is zero or a unit: `Γ(Spec K, ⊤)` is
+isomorphic to `K` by `Scheme.ΓSpecIso`. -/
+theorem _root_.AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit {K : Type u} [Field K]
+    (a : Γ(Spec (.of K), ⊤)) : a = 0 ∨ IsUnit a := by
   let e := (Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv
   by_cases ha : e a = 0
   · exact Or.inl (e.injective (ha.trans (map_zero e).symm))
@@ -381,7 +383,7 @@ theorem exists_normalized_of_field {K : Type u} [Field K] {x : Spec (.of K) ⟶ 
     ∃ (w : ι → Γ(Spec (.of K), ⊤)) (i : ι), x.IsHomogeneousCoordinates M s w ∧ w i = 1 ∧
       ∀ j, w j = 0 ∨ IsUnit (w j) := by
   obtain ⟨i, hi⟩ := h.exists_isUnit_of_isLocalRing hs
-  exact ⟨_, i, h.units_mul hi.unit⁻¹, hi.val_inv_mul, fun _ ↦ eq_zero_or_isUnit_of_field _⟩
+  exact ⟨_, i, h.units_mul hi.unit⁻¹, hi.val_inv_mul, fun _ ↦ Scheme.ΓSpec_eq_zero_or_isUnit _⟩
 
 end Invertible
 

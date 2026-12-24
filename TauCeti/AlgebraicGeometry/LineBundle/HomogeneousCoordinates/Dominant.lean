@@ -9,19 +9,22 @@ public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import Mathlib.AlgebraicGeometry.Noetherian
 
 /-!
 # A dominant morphism from the generic fibre of a flat base change of an integral scheme
 
 Let `A` be an integral scheme, `s` sections of a line bundle `L` on `A` without common zero, and
 `p : A' ⟶ A` a flat morphism with a lift `Φ` of sections from `L` to a sheaf of modules `M'` on
-`A'`. The base change `ξ : T ⟶ A'` of `Spec κ(η) ⟶ A`, `η` the generic point, along `p` is a
-quasi-compact scheme-theoretically dominant morphism from the generic fibre `T` of `p` (Mathlib's
-`IsSchemeTheoreticallyDominant.pullbackSnd`: base change of a scheme-theoretically dominant
-morphism along a flat one). The homogeneous coordinates of `ξ` for the sections `Φ (s j)` come
-from the field `κ(η)`, so they can be chosen each zero or a unit, with one of them equal to `1`
-(`AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_normalized_of_field`).
+`A'`. There is a quasi-compact scheme-theoretically dominant morphism `ξ : T ⟶ A'` at which the
+sections `Φ (s j)` have homogeneous coordinates that are each zero or a unit, with one of them
+equal to `1`. The proof takes for `ξ` the base change of `Spec κ(η) ⟶ A`, `η` the generic point,
+along `p`, from the generic fibre `T` of `p` (Mathlib's `IsSchemeTheoreticallyDominant.pullbackSnd`:
+base change of a scheme-theoretically dominant morphism along a flat one; quasi-compactness from
+Mathlib's `quasiCompact_of_noetherianSpace_source`). The coordinates of `Spec κ(η) ⟶ A` come from
+the field `κ(η)`, so they can be normalized
+(`AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_normalized_of_field`) and pulled
+back.
 
 Such a morphism, with such coordinates, is meant as the input of a later result: that sections of
 high tensor powers are spanned by the monomials in the coordinate sections (one half of Serre's
@@ -54,9 +57,9 @@ variable {A A' : Scheme.{u}} {ι : Type*}
 /-- **A dominant morphism from the generic fibre of a flat base change.** Let `A` be an integral
 scheme, `s` sections of a line bundle `L` on `A` without common zero, and `p : A' ⟶ A` a flat
 morphism with a lift `Φ` of sections from `L` to a sheaf `M'` on `A'`. Then there is a
-quasi-compact scheme-theoretically dominant morphism `ξ : T ⟶ A'` (the base change of
-`Spec κ(η) ⟶ A` along `p`, from the generic fibre) at which the sections `Φ (s j)` have
-homogeneous coordinates `v j` that are each zero or a unit, with `v i = 1` for some `i`. -/
+quasi-compact scheme-theoretically dominant morphism `ξ : T ⟶ A'` at which the sections `Φ (s j)`
+have homogeneous coordinates `v j` that are each zero or a unit, with `v i = 1` for some `i`. The
+proof takes the base change of `Spec κ(η) ⟶ A` along `p`, from the generic fibre. -/
 theorem exists_isSchemeTheoreticallyDominant_isHomogeneousCoordinates [IsIntegral A]
     (p : A' ⟶ A) [Flat p] (L : InvertibleSheaf A) {M' : A'.Modules} {Φ : Γ(L.obj, ⊤) → Γ(M', ⊤)}
     (hΦ : p.IsSectionLift L.obj M' Φ) (s : ι → Γ(L.obj, ⊤))
