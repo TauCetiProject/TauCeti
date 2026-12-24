@@ -187,7 +187,7 @@ theorem IsEven.vectorsOfNorm_eq_empty_of_not_exists_two_mul (L : IntegralLattice
   exact hn (hL.exists_eq_two_mul_of_mem_vectorsOfNorm (mem_vectorsOfNorm.mpr hx))
 
 /-- A vector with norm twice a squarefree integer in an even lattice is primitive. -/
-theorem IsEven.isPrimitive_of_integralNorm_eq_two_mul {L : IntegralLattice V}
+theorem IsEven.isPrimitive_of_squarefree_of_integralNorm_eq_two_mul {L : IntegralLattice V}
     (hL : L.IsEven) {x : L} {m : ℤ}
     (hm : Squarefree m) (hx : L.integralNorm x = 2 * m) : IsPrimitive x := by
   have hx0 : x ≠ 0 := by

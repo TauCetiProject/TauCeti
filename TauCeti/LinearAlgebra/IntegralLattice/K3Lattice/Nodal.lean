@@ -52,7 +52,7 @@ private theorem isPrimitive_sub_carrierEquiv {c : k3Lattice}
     (hc : k3Lattice.norm c = -2)
     (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0) :
     IsPrimitive (c - k3EnriquesInvolution.carrierEquiv c) :=
-  isEven_k3Lattice.isPrimitive_of_integralNorm_eq_two_mul
+  isEven_k3Lattice.isPrimitive_of_squarefree_of_integralNorm_eq_two_mul
     (m := -2) ((Int.squarefree_natAbs (n := (-2 : ℤ))).mp (by
       simpa using Nat.prime_two.squarefree))
     (by simpa using integralNorm_sub_carrierEquiv hc horth)
