@@ -166,8 +166,9 @@ theorem mem_offDiagonalSubfunctor_iff_eq_top {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ
   · by_contra hne
     obtain ⟨m, hm, hJm⟩ := Ideal.exists_le_maximal J hne
     let q : PrimeSpectrum A := ⟨m, hm.isPrime⟩
-    have hker : J ≤ RingHom.ker ((toPrimeResidueField q).hom : A →+* q.asIdeal.ResidueField) :=
-      hJm.trans (Ideal.ker_algebraMap_residueField m).ge
+    have hker : J ≤ RingHom.ker ((toPrimeResidueField q).hom : A →+* q.asIdeal.ResidueField) := by
+      rw [CommAlgCat.hom_ofHom, IsScalarTower.coe_toAlgHom, Ideal.ker_algebraMap_residueField]
+      exact hJm
     exact hmem (primeResidueField q) (Field.toIsField _) (toPrimeResidueField q)
       ((hJ (toPrimeResidueField q)).2 hker)
   · let : Field L := hL.toField
@@ -225,8 +226,9 @@ theorem mem_offDiagonalSubfunctor_iff_forall_map_toPrimeResidueField_ne
       ∀ q : PrimeSpectrum A,
         F.map (toPrimeResidueField q).op.op p.1 ≠ F.map (toPrimeResidueField q).op.op p.2 := by
   rw [mem_iff_forall_map_toPrimeResidueField_mem (isOpenSubfunctor_offDiagonalSubfunctor hF)]
-  exact forall_congr' fun q ↦
-    mem_offDiagonalSubfunctor_iff_ne_of_isField hF (Field.toIsField q.asIdeal.ResidueField)
+  refine forall_congr' fun q ↦ ?_
+  rw [mem_offDiagonalSubfunctor_iff_ne_of_isField hF (Field.toIsField q.asIdeal.ResidueField),
+    Monoidal.tensorObj_map, tensor_apply]
 
 /-- On a representable functor `h_S`, a pair of maps `(f, g) : S ⟶ A` lies in
 `offDiagonalSubfunctor` iff the differences `f(s) - g(s)` generate the unit ideal of `A`. -/
