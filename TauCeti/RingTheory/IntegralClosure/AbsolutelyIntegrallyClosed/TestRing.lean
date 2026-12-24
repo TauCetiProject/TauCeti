@@ -63,3 +63,4 @@ abbrev quotientTestRing {D : Type u} [CommRing D] [IsAbsolutelyIntegrallyClosed 
     (CommRingCat.isTestRing_iff _).mpr (isTestRing_quotient_extendedIdeal hJ B hB)⟩
 
 end TauCeti.absolutelyIntegrallyClosedSubrings
+

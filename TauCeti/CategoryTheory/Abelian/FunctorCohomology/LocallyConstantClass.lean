@@ -72,6 +72,16 @@ def locallyConstantFreeHom (R : CommRingCat.{u}) :
     rw [map_add]
     rfl
 
+/-- The map of `g` is the whiskering by the inclusion of test rings of the map that the
+corepresentation of `Hom(R, -)` by `R` attaches to `g`. -/
+theorem locallyConstantFreeHom_apply (R : CommRingCat.{u})
+    (g : LocallyConstant (PrimeSpectrum R) Λ) :
+    locallyConstantFreeHom Λ R g = Functor.whiskerLeft CommRingCat.isTestRing.ι
+      (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+        (Functor.CorepresentableBy.coyoneda (op R))).freeHomAddEquiv
+          (CommRingCat.locallyConstantSpec Λ)).symm g) :=
+  (rfl)
+
 /-- The map of a locally constant function `g` on `Spec R` sends the generator of `φ : R ⟶ A` to
 the pull-back of `g` along `Spec A → Spec R`. -/
 theorem locallyConstantFreeHom_app_freeMk (R : CommRingCat.{u})
@@ -122,18 +132,14 @@ theorem cohomologyMap_locallyConstantClass {Y Y' : CommRingCat.{u} ⥤ Type (max
   congr 1
   rw [cohomologyMap_apply, Ext.mk₀_comp_mk₀]
   congr 1
-  -- unfold `locallyConstantFreeHom` on both sides, and merge the whiskering by `ι` of `F` with the
-  -- composite `whiskerLeft ι (whiskerRight _ free) ≫ whiskerLeft ι _`; both hold by definition, and
-  -- no rewrite lemma for the non-exposed `locallyConstantFreeHom` reaches inside the whiskering
-  change Functor.whiskerLeft CommRingCat.isTestRing.ι
-      (Functor.whiskerRight (uliftCoyoneda.{w}.map φ.op) AddCommGrpCat.free ≫
-        ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-          (Functor.CorepresentableBy.coyoneda (op R))).freeHomAddEquiv
-            (CommRingCat.locallyConstantSpec Λ)).symm g) =
-    Functor.whiskerLeft CommRingCat.isTestRing.ι
-      (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-        (Functor.CorepresentableBy.coyoneda (op R'))).freeHomAddEquiv
-          (CommRingCat.locallyConstantSpec Λ)).symm ((CommRingCat.locallyConstantSpec Λ).map φ g))
+  -- whiskering by `ι` commutes with whiskering by `free` up to the associator, which is the
+  -- identity by definition
+  have hw : Functor.whiskerRight (Functor.whiskerLeft CommRingCat.isTestRing.ι
+      (uliftCoyoneda.{w}.map φ.op)) AddCommGrpCat.free = Functor.whiskerLeft
+        CommRingCat.isTestRing.ι (Functor.whiskerRight (uliftCoyoneda.{w}.map φ.op)
+          AddCommGrpCat.free) := rfl
+  rw [locallyConstantFreeHom_apply, locallyConstantFreeHom_apply, hw,
+    ← Functor.whiskerLeft_comp]
   congr 1
   apply ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
     (Functor.CorepresentableBy.coyoneda (op R'))).freeHomAddEquiv _).injective
@@ -173,4 +179,5 @@ theorem isAcyclicOver_of_bijective {Y : CommRingCat.{u} ⥤ Type (max w u)} (B :
   rw [locallyConstantClass_apply, locallyConstantFreeHom_eq]
 
 end TauCeti.TestRingCat
+
 
