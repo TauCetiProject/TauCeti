@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma.Basic
 public import Mathlib.Analysis.Meromorphic.Divisor
 import Mathlib.Analysis.Meromorphic.RCLike
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Abel
@@ -23,11 +23,12 @@ cardinality, consider the quotient
 By the quasi-periodicity `σ(z + l) = ± exp(η(l) (z + l / 2)) σ(z)` of `σ`, translating `z` by
 `l ∈ Λ` multiplies the numerator and the denominator by factors which differ by
 `exp(η(l) (∑ bᵢ - ∑ aᵢ))`. So `Q` is elliptic as soon as `∑ aᵢ = ∑ bᵢ`
-(`PeriodPair.isEllipticFunction_prod_div_prod`), at every point, its junk values at the zeros of
-the denominator included.
+(`PeriodPair.isEllipticFunction_prod_weierstrassSigma_sub_div_prod`), at every point, its junk
+values at the zeros of the denominator included.
 
 Conversely, **every elliptic function not vanishing off a discrete set is a nonzero constant times
-such a quotient** (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_const_mul_prod_div_prod`),
+such a quotient**
+(`PeriodPair.IsEllipticFunction.exists_eventuallyEq_const_mul_prod_weierstrassSigma_sub_div_prod`),
 off a discrete set: take for `A` the zeros and for `B` the poles of `f` in a period parallelogram,
 counted with multiplicity. They are equally many by Liouville's third theorem, and by Abel's
 condition `∑ aᵢ - ∑ bᵢ` is a lattice vector `s`, so replacing one zero `a` by its translate `a - s`
@@ -43,11 +44,11 @@ modulo `Λ`.
 
 ## Main results
 
-* `PeriodPair.isEllipticFunction_prod_div_prod`: for multisets `A`, `B` of the same cardinality
-  and the same sum, `z ↦ ∏_{a ∈ A} σ(z - a) / ∏_{b ∈ B} σ(z - b)` is elliptic.
-* `PeriodPair.IsEllipticFunction.exists_eventuallyEq_const_mul_prod_div_prod`: an elliptic
-  function not vanishing off a discrete set is, off a discrete set, a nonzero constant times such
-  a quotient, over representatives of its zeros and of its poles.
+* `PeriodPair.isEllipticFunction_prod_weierstrassSigma_sub_div_prod`: for multisets `A`, `B` of
+  the same cardinality and the same sum, `z ↦ ∏_{a ∈ A} σ(z - a) / ∏_{b ∈ B} σ(z - b)` is elliptic.
+* `PeriodPair.IsEllipticFunction.exists_eventuallyEq_const_mul_prod_weierstrassSigma_sub_div_prod`:
+  an elliptic function not vanishing off a discrete set is, off a discrete set, a nonzero constant
+  times such a quotient, over representatives of its zeros and of its poles.
 
 ## References
 
@@ -123,7 +124,7 @@ private theorem prod_map_weierstrassSigma_sub_add {l ε η : ℂ}
 /-- **Products of `σ` with balanced zeros and poles are elliptic.** If the multisets `A` and `B`
 have the same cardinality and the same sum, then `z ↦ ∏_{a ∈ A} σ(z - a) / ∏_{b ∈ B} σ(z - b)` is
 an elliptic function. -/
-theorem isEllipticFunction_prod_div_prod {A B : Multiset ℂ}
+theorem isEllipticFunction_prod_weierstrassSigma_sub_div_prod {A B : Multiset ℂ}
     (hcard : Multiset.card A = Multiset.card B) (hsum : A.sum = B.sum) :
     L.IsEllipticFunction fun z ↦ (A.map fun a ↦ L.weierstrassSigma (z - a)).prod /
       (B.map fun b ↦ L.weierstrassSigma (z - b)).prod := by
@@ -145,7 +146,8 @@ open scoped Classical in
 quotient of `σ`-products over multisets `A`, `B` of equal cardinalities and sums, as soon as the
 quotient has its divisor: the number of elements of `A` congruent to `z` modulo `Λ`, minus that of
 `B`, is the order of `f` at `z`. -/
-private theorem IsEllipticFunction.exists_eventuallyEq_const_mul_prod_div_prod_of_divisor
+private theorem
+    IsEllipticFunction.exists_eventuallyEq_const_mul_prod_weierstrassSigma_sub_div_prod_of_divisor
     {f : ℂ → ℂ} (hf : L.IsEllipticFunction f) (hf0 : ¬ f =ᶠ[codiscrete ℂ] 0) {A B : Multiset ℂ}
     (hcard : Multiset.card A = Multiset.card B) (hsum : A.sum = B.sum)
     (hD : ∀ z, divisor f univ z = (Multiset.card (A.filter fun u ↦ z - u ∈ L.lattice) : ℤ) -
@@ -153,7 +155,7 @@ private theorem IsEllipticFunction.exists_eventuallyEq_const_mul_prod_div_prod_o
     ∃ c : ℂ, c ≠ 0 ∧ f =ᶠ[codiscrete ℂ] fun z ↦ c *
       ((A.map fun a ↦ L.weierstrassSigma (z - a)).prod /
         (B.map fun b ↦ L.weierstrassSigma (z - b)).prod) := by
-  have hQ := L.isEllipticFunction_prod_div_prod hcard hsum
+  have hQ := L.isEllipticFunction_prod_weierstrassSigma_sub_div_prod hcard hsum
   have hord (z : ℂ) : meromorphicOrderAt (fun z ↦ (A.map fun a ↦ L.weierstrassSigma (z - a)).prod /
       (B.map fun b ↦ L.weierstrassSigma (z - b)).prod) z =
       (((Multiset.card (A.filter fun u ↦ z - u ∈ L.lattice) : ℤ) -
@@ -244,8 +246,8 @@ private theorem IsEllipticFunction.exists_multiset_divisor_eq {f : ℂ → ℂ}
 function `f` not vanishing off a discrete set is, off a discrete set, a nonzero constant times
 `∏_{a ∈ A} σ(z - a) / ∏_{b ∈ B} σ(z - b)` for multisets `A` and `B` with the same cardinality and
 the same sum, where every element of `A` is a zero of `f` and every element of `B` is a pole. -/
-theorem IsEllipticFunction.exists_eventuallyEq_const_mul_prod_div_prod {f : ℂ → ℂ}
-    (hf : L.IsEllipticFunction f) (hf0 : ¬ f =ᶠ[codiscrete ℂ] 0) :
+theorem IsEllipticFunction.exists_eventuallyEq_const_mul_prod_weierstrassSigma_sub_div_prod
+    {f : ℂ → ℂ} (hf : L.IsEllipticFunction f) (hf0 : ¬ f =ᶠ[codiscrete ℂ] 0) :
     ∃ A B : Multiset ℂ, Multiset.card A = Multiset.card B ∧ A.sum = B.sum ∧
       (∀ a ∈ A, 0 < divisor f univ a) ∧ (∀ b ∈ B, divisor f univ b < 0) ∧
       ∃ c : ℂ, c ≠ 0 ∧ f =ᶠ[codiscrete ℂ] fun z ↦ c *
@@ -259,8 +261,8 @@ theorem IsEllipticFunction.exists_eventuallyEq_const_mul_prod_div_prod {f : ℂ 
         Multiset.card (A₀.filter fun u ↦ z - u ∈ L.lattice) by
     obtain ⟨A, hcardA, hsumA, hzeroA, hfilterA⟩ := this
     exact ⟨A, B, hcardA.trans hcard, hsumA, hzeroA, hpole,
-      hf.exists_eventuallyEq_const_mul_prod_div_prod_of_divisor hf0 (hcardA.trans hcard) hsumA
-        fun z ↦ by rw [hD z, hfilterA]⟩
+      hf.exists_eventuallyEq_const_mul_prod_weierstrassSigma_sub_div_prod_of_divisor hf0
+        (hcardA.trans hcard) hsumA fun z ↦ by rw [hD z, hfilterA]⟩
   rcases Multiset.empty_or_exists_mem A₀ with hA₀ | ⟨u₀, hu₀⟩
   · have hB : B = 0 := Multiset.card_eq_zero.1 (hcard ▸ hA₀ ▸ Multiset.card_zero)
     exact ⟨A₀, rfl, by rw [hA₀, hB], hzero, fun _ ↦ rfl⟩
