@@ -49,9 +49,11 @@ When `v` is not a root of unity:
   words, as the simple roots are linearly independent, so `V_A(λ)_μ` is finitely generated
   (`fg_weylLatticeWeight`), and `V_A(λ)_λ = A v_λ` (`weylLatticeWeight_self`).
 
-The words in the divided powers of Kashiwara's generators `fᵢ = Fᵢ Kᵢ` on `v_λ` span `V_A(λ)` over
-`A` for every `v` (`restrictScalars_weylLattice_eq_span_normalizedF`), and those of weight `λ - μ`
-span `V_A(λ)_μ` when `v` is not a root of unity (`weylLatticeWeight_eq_span_normalizedF`).
+The words `f_(i₁)^(n₁) ⋯ f_(iₖ)^(nₖ)` in the divided powers of Kashiwara's generators `fᵢ = Fᵢ Kᵢ`,
+applied to `v_λ`, span `V_A(λ)` over `A` for every `v`
+(`restrictScalars_weylLattice_eq_span_normalizedF`). When `v` is not a root of unity, those with
+every `nⱼ > 0` which lower weights by `λ - μ` span `V_A(λ)_μ`
+(`weylLatticeWeight_eq_span_normalizedF`).
 
 When `A → K` is injective, `V(λ)` and so each `V_A(λ)_μ` is torsion-free over `A`. When `K` is the
 field of fractions of `A`, `K ⊗_A V_A(λ) ≅ V(λ)` (`weylLatticeBaseChangeEquiv`). For every
@@ -392,8 +394,9 @@ private theorem span_image_normalizedF_word (s : Set (List (ι × ℕ))) :
   rw [hN, ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul, Units.smul_def,
     IsUnit.unit_spec]
 
-/-- **`V_A(λ)_μ` is spanned by the words of weight `λ - μ` in the `fᵢ^(n)` on `v_λ`**, when `v` is
-not a root of unity. -/
+/-- **`V_A(λ)_μ` is spanned by the vectors `f_(i₁)^(n₁) ⋯ f_(iₖ)^(nₖ) v_λ`** with `nⱼ > 0` and
+`n₁ α_(i₁) + ⋯ + nₖ α_(iₖ) = λ - μ`, when `v` is not a root of unity. The words
+`f_(i₁)^(n₁) ⋯ f_(iₖ)^(nₖ)` are those which lower weights by `λ - μ`. -/
 theorem weylLatticeWeight_eq_span_normalizedF (hv : IsGenericQuantumParameter v) (mu : X) :
     weylLatticeWeight D K lam mu = Submodule.span ℤ[T;T⁻¹]
       ((fun l : List (ι × ℕ) => (l.map fun p =>
