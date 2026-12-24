@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Amenable
 import TauCeti.Analysis.Normed.Lp.L2Norm
-import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.GroupTheory.GroupAction.Orbit.HasSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.HilbertBasis
@@ -37,14 +36,14 @@ public section
 open MeasureTheory MeasureTheory.Measure MulAction
 open scoped InnerProductSpace
 
-variable {G X E : Type*} [Group G] [MulAction G X] [NormedAddCommGroup E]
+variable {G X : Type*} [Group G] [MulAction G X]
 
 namespace TauCeti
 
 /-- The gap estimate on one orbit, expressed as nonnegativity of the sum of the pointwise
 energy minus the prescribed lower bound. -/
-private theorem orbit_energy_nonneg [MeasurableSpace G] [MeasurableSingletonClass G]
-    [MeasurableMul G] {F : Finset G} {c : ℝ}
+private theorem orbit_energy_nonneg {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace G]
+    [MeasurableSingletonClass G] [MeasurableMul G] {F : Finset G} {c : ℝ}
     (hgap : ∀ v : Lp ℝ 2 (Measure.count : Measure G),
       c * ‖v‖ ^ 2 ≤ ∑ g ∈ F, ‖Measure.count.leftRegular ℝ ℝ 2 g v - v‖ ^ 2)
     {f : X → E} (hf : Summable fun y ↦ ‖f y‖ ^ 2) (x : X) [Finite (stabilizer G x)]
@@ -74,10 +73,10 @@ private theorem orbit_energy_nonneg [MeasurableSpace G] [MeasurableSingletonClas
 
 /-- **Uniform gap on permutation actions.** For a group without Følner sets, one finite set and
 one positive constant work on every `G`-set for square-summable functions vanishing at all points
-with infinite stabilizer. The values can lie in any normed additive commutative group. -/
+with infinite stabilizer. The values can lie in any seminormed additive commutative group. -/
 theorem exists_mul_tsum_norm_sq_le_sum_of_not_hasFoelnerSets (hG : ¬HasFoelnerSets G) :
     ∃ (F : Finset G) (c : ℝ), 0 < c ∧ ∀ {X : Type*} [MulAction G X] {E : Type*}
-      [NormedAddCommGroup E] (f : X → E), Summable (fun x ↦ ‖f x‖ ^ 2) →
+      [SeminormedAddCommGroup E] (f : X → E), Summable (fun x ↦ ‖f x‖ ^ 2) →
       (∀ x, f x ≠ 0 → Finite (stabilizer G x)) →
       c * ∑' x, ‖f x‖ ^ 2 ≤ ∑ g ∈ F, ∑' x, ‖f (g⁻¹ • x) - f x‖ ^ 2 := by
   let : MeasurableSpace G := ⊤
@@ -87,8 +86,11 @@ theorem exists_mul_tsum_norm_sq_le_sum_of_not_hasFoelnerSets (hG : ¬HasFoelnerS
   refine ⟨F, c, hc, ?_⟩
   intro X _ E _ f hf hstab
   have hmove (g : G) : Summable fun x ↦ ‖f (g⁻¹ • x) - f x‖ ^ 2 := by
-    have hlp : Memℓp f 2 := memℓp_gen (by simpa using hf)
-    simpa using (((hlp.comp_equiv (toPerm g⁻¹)).sub hlp).summable (by simp))
+    refine .of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun x ↦ ?_)
+      (((hf.comp_injective (toPerm g⁻¹).injective).add hf).mul_left 2)
+    have h := norm_sub_le (f (g⁻¹ • x)) (f x)
+    simp only [Function.comp_apply, toPerm_apply]
+    nlinarith [sq_nonneg (‖f (g⁻¹ • x)‖ - ‖f x‖), norm_nonneg (f (g⁻¹ • x) - f x)]
   -- Regroup the difference of the two sides. In each nonzero orbit we may choose
   -- the representative in the support, where we know the stabilizer is finite.
   have hd := (hasSum_sum (s := F) fun g _ ↦ (hmove g).hasSum).sub (hf.hasSum.mul_left c)
@@ -111,8 +113,8 @@ theorem exists_mul_tsum_norm_sq_le_sum_of_not_hasFoelnerSets (hG : ¬HasFoelnerS
 
 /-- An action with finite point stabilizers of a group without Følner sets has no almost
 invariant unit vectors on counting-measure `L²`, including with vector-valued coefficients. -/
-theorem not_hasAlmostInvariantVectors_lpKoopman_count {𝕜 : Type*} [NormedRing 𝕜]
-    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace X] {hμ : ∀ g : G,
+theorem not_hasAlmostInvariantVectors_lpKoopman_count {𝕜 E : Type*} [NormedRing 𝕜]
+    [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace X] {hμ : ∀ g : G,
       MeasurePreserving (g • ·) (Measure.count : Measure X) Measure.count}
     (hG : ¬HasFoelnerSets G) (hstab : ∀ x : X, Finite (stabilizer G x)) :
     ¬(lpKoopman 𝕜 E 2 Measure.count hμ).HasAlmostInvariantVectors := by

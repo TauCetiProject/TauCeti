@@ -27,8 +27,8 @@ times the sum over the orbit. -/
   the orbit map is the stabilizer order times the sum over the orbit. -/]
 theorem HasSum.comp_smul_of_finite_stabilizer {G X A : Type*} [Group G] [MulAction G X]
     [AddCommMonoid A] [TopologicalSpace A] [ContinuousAdd A] {x : X} [Finite (stabilizer G x)]
-    {f : X → A} {a : A} (hf : HasSum (f ∘ (Subtype.val : orbit G x → X)) a) :
-    HasSum (fun g : G ↦ f (g • x)) (Nat.card (stabilizer G x) • a) := by
+    {f : orbit G x → A} {a : A} (hf : HasSum f a) :
+    HasSum (fun g : G ↦ f ⟨g • x, mem_orbit x g⟩) (Nat.card (stabilizer G x) • a) := by
   classical
   let := Fintype.ofFinite (stabilizer G x)
   -- In orbit-stabilizer coordinates each slice with fixed second coordinate is one copy.
@@ -41,4 +41,5 @@ theorem HasSum.comp_smul_of_finite_stabilizer {G X A : Type*} [Group G] [MulActi
   have h := hasSum_sum (s := Finset.univ) fun k _ ↦ hF k
   rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card] at h
   refine ((orbitProdStabilizerEquivGroup G x).symm.hasSum_iff.mpr h).congr_fun fun g ↦ ?_
-  simp [F]
+  simp only [Function.comp_def, F, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+  exact congrArg f (Subtype.ext (orbitProdStabilizerEquivGroup_symm_apply_fst x g))
