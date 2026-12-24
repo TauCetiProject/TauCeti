@@ -133,8 +133,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   `|G| ^ m` times the sum of `f` over the group.
 * `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
   positions in a list, and its invariance under permutations when `c` is symmetric.
-* `map_list_pairProd`: a monoid homomorphism maps `List.pairProd c` to the pair product of the
-  images.
+* `TauCeti.map_list_pairProd`: a monoid homomorphism maps `List.pairProd c` to the pair product of
+  the images.
 * `Units.val_list_prod_map`: the value of a product of units along a list is the product of their
   values.
 -/
@@ -624,7 +624,7 @@ def pairProd (c : α → α → M) : List α → M
 
 /-- A monoid homomorphism maps the product of `c x y` over the ordered pairs of positions of a list
 to the product of the images. -/
-theorem _root_.map_list_pairProd {M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+theorem _root_.TauCeti.map_list_pairProd {M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N]
     [MonoidHomClass F M N] (f : F) (c : α → α → M) (w : List α) :
     f (w.pairProd c) = w.pairProd fun x y => f (c x y) := by
   induction w with
