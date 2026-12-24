@@ -182,17 +182,13 @@ theorem hasQuotientTypeLE_single_iff [DecidableEq ι] {ϖ : R} (hϖ : Irreducibl
   by_cases hΛ : Λ ≤ standard R K ι
   swap
   · exact iff_of_false (fun h ↦ hΛ h.le_standard) (fun h ↦ hΛ h.le_standard)
-  let e : ((ι → R) ⧸ Λ.integral) ≃ₗ[R] RelQuotient (standard R K ι) Λ :=
-    Submodule.Quotient.equiv _ _ (standardEquiv R K ι) <| by
-      ext x
-      obtain ⟨v, rfl⟩ := (standardEquiv R K ι).surjective x
-      simp [Submodule.mem_map_equiv, mem_integral, Function.comp_def]
   -- If the quotient has finite length, both sides say that its length is `N`.
   have key (h : IsFiniteLength R (RelQuotient (standard R K ι) Λ)) :
       Λ.HasQuotientTypeLE (Pi.single i N) ↔ Λ.HasDeterminant (ϖ ^ N) := by
     obtain ⟨ν, ⟨f⟩⟩ := exists_linearEquiv_of_isFiniteLength Λ h
     have hlen : Module.length R ((ι → R) ⧸ Λ.integral) = (∑ j, ν j : ℕ) :=
-      e.length_eq.trans (HasQuotientTypeLE.length_relQuotient ⟨hΛ, ν, ⟨f⟩, rfl, fun _ ↦ le_rfl⟩)
+      Λ.quotientIntegralEquiv.length_eq.trans
+        (HasQuotientTypeLE.length_relQuotient ⟨hΛ, ν, ⟨f⟩, rfl, fun _ ↦ le_rfl⟩)
     have hmin (k : ℕ) : ∑ j, min k ((Pi.single i N : ι → ℕ) j) = min k N := by
       rw [Finset.sum_eq_single i] <;> simp +contextual
     rw [hasDeterminant_iff_fittingIdeal, and_iff_right hΛ, ← Ideal.span_singleton_pow,
@@ -203,7 +199,7 @@ theorem hasQuotientTypeLE_single_iff [DecidableEq ι] {ϖ : R} (hϖ : Irreducibl
     exact ⟨fun h ↦ h.1.symm, fun h ↦ ⟨h.symm, h.ge⟩⟩
   refine ⟨fun h ↦ (key ?_).mp h, fun h ↦ (key ?_).mpr h⟩
   · exact length_ne_top_iff.mp (h.length_relQuotient.trans_ne (ENat.natCast_ne_top _))
-  · refine length_ne_top_iff.mp (e.length_eq ▸ length_ne_top_iff.mpr ?_)
+  · refine length_ne_top_iff.mp (Λ.quotientIntegralEquiv.length_eq ▸ length_ne_top_iff.mpr ?_)
     refine isFiniteLength_of_nonZeroDivisor_mem_annihilator
       (Module.mem_annihilator.mpr fun x ↦ ?_)
       (pow_mem (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero) N)

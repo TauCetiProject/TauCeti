@@ -50,8 +50,8 @@ vanish, so the truncation cannot see the leading unit of the determinant.
 * `Matrix.mem_detLocus_iff`: `A ∈ detLocus n π N` exactly when `A.det = u * π ^ N` for a unit `u`.
 * `Matrix.mul_mem_detLocus`, `Matrix.mul_mem_detLocus_iff_of_isUnit_det`: the locus is
   multiplicative in `N`, and stable under multiplication by invertible matrices on either side.
-* `Matrix.isUnit_det_of_mul_mem_detLocus`: if `A` and `A * G` lie in the locus for the same `N`,
-  then `G` has invertible determinant.
+* `Matrix.isUnit_det_of_mul_mem_detLocus`: if `π` is a nonzerodivisor and `A` and `A * G` lie in
+  the locus for the same `N`, then `G` has invertible determinant.
 * `Matrix.isUnit_map_of_mem_detLocus`: a matrix in the locus becomes invertible where `π` does.
 * `Matrix.map_mem_detLocus`: a ring homomorphism maps the locus for `π` into the locus for its
   image.

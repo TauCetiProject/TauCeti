@@ -38,7 +38,7 @@ valuations on `A_inf = W(𝒪_F)`.
   Teichmüller sum `∑_{j ∈ s} [aⱼ] pʲ` are the `aᵢ` for `i ∈ s`, and vanish off `s`.
 * `WittVector.pow_dvd_sub_iff_forall_teichmullerCoeff_eq` : two Witt vectors are congruent
   modulo `p ^ (n + 1)` exactly when their first `n + 1` Teichmüller coordinates agree.
-* `WittVector.teichmullerCoeff_map` : Teichmüller coordinates are natural in the ring.
+* `WittVector.map_teichmullerCoeff` : Teichmüller coordinates are natural in the ring.
 * `WittVector.p_pow_two_dvd_teichmuller_sub_teichmuller_add_iff`,
   `WittVector.p_pow_two_dvd_teichmuller_mul_sub_teichmuller_mul_add_iff` : divisibility by `p ^ 2`
   of `[a] - [b] + p x` and of `[a] x - [b] y + p z`, in Teichmüller coordinates.
@@ -112,7 +112,7 @@ theorem zero_teichmullerCoeff (n : ℕ) : (0 : 𝕎 R).teichmullerCoeff n = 0 :=
 
 /-- Teichmüller coordinates are natural in the perfect ring. -/
 @[simp]
-theorem teichmullerCoeff_map {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] (f : R →+* S)
+theorem map_teichmullerCoeff {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] (f : R →+* S)
     (x : 𝕎 R) (n : ℕ) : (map f x).teichmullerCoeff n = f (x.teichmullerCoeff n) := by
   rw [teichmullerCoeff_eq_iff, map_coeff, ← map_pow, teichmullerCoeff_pow]
 

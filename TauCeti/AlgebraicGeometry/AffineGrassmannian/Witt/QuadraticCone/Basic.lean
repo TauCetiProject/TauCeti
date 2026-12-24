@@ -310,7 +310,23 @@ theorem teichmullerMinorsIdeal_map (f : R →+* S) (X : Matrix (Fin 2) (Fin 2) (
     teichmullerMinorsIdeal (X.map (WittVector.map f)) = (teichmullerMinorsIdeal X).map f := by
   rw [teichmullerMinorsIdeal_def, teichmullerMinorsIdeal_def, ← minorsIdeal_range_map_mulVecLin,
     fromCols_map]
-  simp only [map_map, Function.comp_def, teichmullerCoeff_map]
+  simp only [map_map, Function.comp_def, map_teichmullerCoeff]
+
+/-- The ideal `teichmullerMinorsIdeal X` depends only on the image of `X` over the truncated Witt
+vectors of some length `n ≥ 2`. -/
+theorem teichmullerMinorsIdeal_eq_of_map_truncate_eq {n : ℕ} (hn : 2 ≤ n)
+    {X Y : Matrix (Fin 2) (Fin 2) (𝕎 R)} (h : X.map (truncate n) = Y.map (truncate n)) :
+    teichmullerMinorsIdeal X = teichmullerMinorsIdeal Y := by
+  have key (i j : Fin 2) (m : ℕ) (hm : m ≤ 1) :
+      (X i j).teichmullerCoeff m = (Y i j).teichmullerCoeff m := by
+    refine pow_dvd_sub_iff_forall_teichmullerCoeff_eq.mp ((pow_dvd_pow _ hn).trans ?_) m hm
+    rw [← Ideal.mem_span_singleton, ← ker_truncate, RingHom.sub_mem_ker_iff]
+    exact congr_fun₂ h i j
+  have h₀ : X.map (teichmullerCoeff · 0) = Y.map (teichmullerCoeff · 0) :=
+    Matrix.ext fun i j ↦ key i j 0 zero_le_one
+  have h₁ : X.map (teichmullerCoeff · 1) = Y.map (teichmullerCoeff · 1) :=
+    Matrix.ext fun i j ↦ key i j 1 le_rfl
+  rw [teichmullerMinorsIdeal_def, teichmullerMinorsIdeal_def, h₀, h₁]
 
 /-- Over a perfect field, if `teichmullerMinorsIdeal X` vanishes, then some nonzero row vector kills
 both `X₀` and `X₁`, where `X ≡ [X₀] + p [X₁]`. -/

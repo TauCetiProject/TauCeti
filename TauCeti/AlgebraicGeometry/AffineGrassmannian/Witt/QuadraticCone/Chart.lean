@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.QuadraticCone.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.RingTheory.WittVector.Defs
 
 /-!
 # The quadratic cone chart of the Witt vector affine Grassmannian of `GL₂`
@@ -37,6 +36,8 @@ projective are not treated here.
 * `TauCeti.AffineGrassmannian.quadraticConeFunctor p`: the points of the quadratic cone over perfect
   rings in which `p = 0`.
 * `TauCeti.AffineGrassmannian.quadraticConeLattice p v`: the lattice attached to a cone point.
+* `TauCeti.AffineGrassmannian.mem_quadraticConeLattice`: this lattice is spanned by the columns of
+  the matrix attached to the point.
 * `TauCeti.AffineGrassmannian.mem_quadraticConeLattice_zero`: the lattice of the vertex is
   `p W(R)²`.
 * `TauCeti.AffineGrassmannian.exists_quadraticConeLattice_eq_iff`: the lattice spanned by the
@@ -106,18 +107,26 @@ theorem exists_quadraticConeLattice_eq_smul (v : quadraticCone R) :
     (quadraticConeMatrix_mem_detLocus v.property)).unit_spec.symm
   ⟨_, h, quadraticConeLattice_eq_smul v h⟩
 
+/-- The lattice attached to a cone point consists of the products of the matrix attached to the point
+with the vectors of the standard lattice. -/
+theorem mem_quadraticConeLattice {v : quadraticCone R} {x : Fin 2 → Localization.Away (p : 𝕎 R)} :
+    x ∈ quadraticConeLattice p v ↔ ∃ y ∈ standard (𝕎 R) (Localization.Away (p : 𝕎 R)) (Fin 2),
+      (quadraticConeMatrix p (v : Fin 3 → R)).map
+        (algebraMap (𝕎 R) (Localization.Away (p : 𝕎 R))) *ᵥ y = x := by
+  obtain ⟨g, hg, h⟩ := exists_quadraticConeLattice_eq_smul (p := p) v
+  rw [h, hg, ← mem_toSubmodule, toSubmodule_GL_smul]
+  simp [Submodule.mem_map]
+
 /-- The vertex of the cone goes to the lattice `p W(R)²`. -/
 theorem mem_quadraticConeLattice_zero {x : Fin 2 → Localization.Away (p : 𝕎 R)} :
     x ∈ quadraticConeLattice p (⟨0, zero_mem_quadraticCone⟩ : quadraticCone R) ↔
       ∃ y ∈ standard (𝕎 R) (Localization.Away (p : 𝕎 R)) (Fin 2), (p : 𝕎 R) • y = x := by
-  obtain ⟨g, hg, h⟩ := exists_quadraticConeLattice_eq_smul (p := p)
-    (⟨0, zero_mem_quadraticCone⟩ : quadraticCone R)
-  have hg' (y : Fin 2 → Localization.Away (p : 𝕎 R)) : g.val *ᵥ y = (p : 𝕎 R) • y := by
-    rw [← hg, quadraticConeMatrix_zero, Matrix.map_natCast (map_zero _), map_natCast]
+  have h (y : Fin 2 → Localization.Away (p : 𝕎 R)) : (p : Matrix (Fin 2) (Fin 2) (𝕎 R)).map
+      (algebraMap (𝕎 R) (Localization.Away (p : 𝕎 R))) *ᵥ y = (p : 𝕎 R) • y := by
+    rw [Matrix.map_natCast (map_zero _), map_natCast]
     ext i
     simp [mulVec_diagonal, Algebra.smul_def]
-  rw [h, ← mem_toSubmodule, toSubmodule_GL_smul]
-  simp [Submodule.mem_map, hg']
+  simp only [mem_quadraticConeLattice, quadraticConeMatrix_zero, h]
 
 /-- The lattice attached to a cone point has determinant `p ^ 2`. -/
 theorem hasDeterminant_quadraticConeLattice (v : quadraticCone R) :
@@ -185,17 +194,9 @@ theorem eq_quadraticConeLattice_zero_or_nonempty_linearEquiv
   refine (hΛ.isBoundedBy_or_nonempty_linearEquiv (WittVector.irreducible p)).imp_left fun hb ↦ ?_
   rw [pow_one] at hb
   -- The vertex lattice `p W(k)²` is contained in `Λ` and has the same determinant.
-  obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 k)) Λ
-  have h₀ := hasDeterminant_quadraticConeLattice (p := p)
-    (⟨0, zero_mem_quadraticCone⟩ : quadraticCone k)
-  have hle : quadraticConeLattice p (⟨0, zero_mem_quadraticCone⟩ : quadraticCone k) ≤
-      g • standard (𝕎 k) (Localization.Away (p : 𝕎 k)) (Fin 2) := fun x hx ↦ by
-    obtain ⟨y, hy, rfl⟩ := mem_quadraticConeLattice_zero.mp hx
-    exact (isBoundedBy_iff.mp hb).1 y hy
-  obtain ⟨g₀, -, hg₀⟩ := exists_quadraticConeLattice_eq_smul (p := p)
-    (⟨0, zero_mem_quadraticCone⟩ : quadraticCone k)
-  rw [hg₀] at h₀ hle ⊢
-  exact (h₀.smul_standard_eq_of_le hΛ hle).symm
+  refine ((hasDeterminant_quadraticConeLattice _).eq_of_le hΛ fun x hx ↦ ?_).symm
+  obtain ⟨y, hy, rfl⟩ := mem_quadraticConeLattice_zero.mp hx
+  exact (isBoundedBy_iff.mp hb).1 y hy
 
 end Field
 
@@ -261,12 +262,8 @@ theorem exists_ideal_map_mem_range_quadraticConeChart_iff
   -- Over the zero ring there is one lattice, and it is in the image.
   have h₀ {B : (isPerfectFpAlgebra.{u} p).FullSubcategory} [Subsingleton B.obj] (f : A ⟶ B)
       (I : Ideal A.obj) : (perfectWittLatticeFunctor p 2).map f Λ ∈
-        Set.range ((quadraticConeChart p).app B) ↔ I.map f.hom.hom = ⊤ := by
-    have : Subsingleton (Localization.Away (p : 𝕎 B.obj)) :=
-      Module.subsingleton (𝕎 B.obj) _
-    have : Subsingleton (ProjectiveLattice (𝕎 B.obj) (Localization.Away (p : 𝕎 B.obj))
-      (Fin 2 → Localization.Away (p : 𝕎 B.obj))) := inferInstance
-    exact iff_of_true ⟨(⟨0, zero_mem_quadraticCone⟩ : quadraticCone B.obj), this.elim _ _⟩
+        Set.range ((quadraticConeChart p).app B) ↔ I.map f.hom.hom = ⊤ :=
+    iff_of_true ⟨(⟨0, zero_mem_quadraticCone⟩ : quadraticCone B.obj), Subsingleton.elim _ _⟩
       (Subsingleton.elim _ _)
   obtain ⟨_, hA⟩ := isPerfectFpAlgebra_iff.mp A.property
   rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out hA with _ | _
