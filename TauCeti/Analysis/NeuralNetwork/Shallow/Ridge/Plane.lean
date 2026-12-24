@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Algebra.MvPolynomial.Fin.Two
+import TauCeti.Algebra.Polynomial.Eval.Pi
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.MvPolynomial.InnerProductSpace
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
@@ -29,7 +30,8 @@ infinitely many lines. Each direction is proved in greater generality:
 
 ## Main results
 
-* `OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero`: the criterion for density.
+* `OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero_imp_eq_zero`:
+  the criterion for density.
 * `TauCeti.not_denseOnCompacts_ridgeSpan_of_subset_iUnion`: the obstruction to density.
 * `TauCeti.not_denseOnCompacts_ridgeSpan_of_finite_lines`: finitely many lines do not suffice in
   dimension at least two.
@@ -54,8 +56,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 only polynomial in the coordinates `⟪u i, x⟫` that vanishes at every real multiple `t • a` of every
 `a ∈ Ω`, then the ridge functions with directions in `Ω` span a subspace that is dense on compact
 sets. -/
-theorem _root_.OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero {ι : Type*}
-    [Fintype ι]
+theorem _root_.OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero_imp_eq_zero
+    {ι : Type*} [Fintype ι]
     (u : OrthonormalBasis ι ℝ E) {Ω : Set E}
     (hΩ : ∀ q : MvPolynomial ι ℝ,
       (∀ a ∈ Ω, ∀ t : ℝ, MvPolynomial.eval (fun i => ⟪u i, t • a⟫) q = 0) → q = 0) :
@@ -75,13 +77,7 @@ theorem _root_.OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero
       comp_mem_closureOnCompacts (e := fun x : E => ⟪c, x⟫) (by fun_prop) ?_
         (denseOnCompacts_polynomial_eval.mem_closureOnCompacts hh)
     rintro _ ⟨p, rfl⟩
-    have hp : (fun t => p.eval t) ∘ (fun x => ⟪c, x⟫) = p.aeval fun x => ⟪c, x⟫ := by
-      rw [Polynomial.aeval_pi_apply]
-      ext x
-      simp
-    beta_reduce
-    rw [SetLike.mem_coe, hp, Polynomial.aeval_eq_sum_range]
-    exact Submodule.sum_smul_mem _ _ fun n _ => hpow c n
+    exact (ridgeSpan Ω).eval_comp_mem_of_pow_mem (f := fun x => ⟪c, x⟫) (hpow c) p
   exact denseOnCompacts_span_ridge.of_approx <| by
     simpa only [Submodule.coe_closureOnCompacts] using SetLike.coe_subset_coe.mpr hle
 
@@ -98,8 +94,11 @@ theorem not_denseOnCompacts_ridgeSpan_of_subset_iUnion {ι : Type*} [Finite ι]
   obtain ⟨w, hw⟩ := SeparatingDual.exists_forall_apply_ne_zero (𝕜 := ℝ) v hv0
   -- The alternating sum of the values at the vertices of the parallelepiped spanned by `v`.
   let L : (E → ℝ) →ₗ[ℝ] ℝ :=
-    ∑ s : Finset ι, (-1 : ℝ) ^ s.card • LinearMap.proj (∑ i ∈ s, v i)
-  have hL (g : E → ℝ) : L g = ∑ s : Finset ι, (-1) ^ s.card * g (∑ i ∈ s, v i) := by simp [L]
+    ∑ s : Finset ι, (-1 : ℝ) ^ ((Finset.univ : Finset ι).card - s.card) •
+      LinearMap.proj (∑ i ∈ s, v i)
+  have hL (g : E → ℝ) :
+      L g = ∑ s : Finset ι, (-1) ^ ((Finset.univ : Finset ι).card - s.card) * g (∑ i ∈ s, v i) := by
+    simp [L]
   have hLcont : Continuous L := by
     simp only [funext hL]
     fun_prop
@@ -109,15 +108,15 @@ theorem not_denseOnCompacts_ridgeSpan_of_subset_iUnion {ι : Type*} [Finite ι]
     obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (hΩ ha)
     have haj : ⟪a, v j⟫ = 0 := Submodule.inner_right_of_mem_orthogonal hj (hv j)
     rw [LinearMap.mem_ker, hL, ← Finset.powerset_univ, ← Finset.insert_erase (Finset.mem_univ j),
-      Finset.sum_powerset_insert (Finset.notMem_erase j _), ← Finset.sum_add_distrib]
+      Finset.sum_powerset_insert_neg_one_pow_mul (Finset.notMem_erase j _)
+        (fun s => h ⟪a, ∑ i ∈ s, v i⟫)]
     refine Finset.sum_eq_zero fun s hs => ?_
     have hjs : j ∉ s := fun hjs => Finset.notMem_erase j _ (Finset.mem_powerset.mp hs hjs)
-    rw [Finset.card_insert_of_notMem hjs, Finset.sum_insert hjs, inner_add_right, haj, zero_add]
-    ring
+    rw [Finset.sum_insert hjs, inner_add_right, haj, zero_add, sub_self, mul_zero]
   -- On the exponential of a linear form it factors as a product.
-  have hexp : L (fun x => Real.exp (w x)) = ∏ i, (1 - Real.exp (w (v i))) := by
-    simp only [sub_eq_add_neg, Finset.prod_one_add, Finset.powerset_univ, hL, map_sum,
-      Real.exp_sum, Finset.prod_neg]
+  have hexp : L (fun x => Real.exp (w x)) = ∏ i, (Real.exp (w (v i)) - 1) := by
+    simp only [sub_eq_add_neg, Fintype.prod_add, Finset.prod_const, Finset.card_compl,
+      Finset.card_univ, hL, map_sum, Real.exp_sum, mul_comm]
   have hEq : Set.EqOn L (fun _ => 0) (ridgeSpan Ω : Set (E → ℝ)) := fun g hg =>
     LinearMap.mem_ker.mp (hker hg)
   have hzero : L (fun x => Real.exp (w x)) = 0 :=
@@ -125,7 +124,7 @@ theorem not_denseOnCompacts_ridgeSpan_of_subset_iUnion {ι : Type*} [Finite ι]
       (Set.closureOnCompacts_subset_closure _ (hdense.mem_closureOnCompacts (by fun_prop)))
   rw [hexp, Finset.prod_eq_zero_iff] at hzero
   obtain ⟨i, -, hi⟩ := hzero
-  exact hw i (Real.exp_eq_one_iff _ |>.mp (sub_eq_zero.mp hi).symm)
+  exact hw i (Real.exp_eq_one_iff _ |>.mp (sub_eq_zero.mp hi))
 
 /-- In dimension at least two, possibly infinite, the ridge functions whose directions lie on
 finitely many lines through the origin do not span a subspace that is dense on compact sets. -/
@@ -159,7 +158,7 @@ theorem denseOnCompacts_ridgeSpan_iff_infinite_lines (hE : Module.finrank ℝ E 
   have hu (x : E) : u.toBasis.equivFun x = fun i => ⟪u i, x⟫ := by
     ext i
     simp [u.repr_apply_apply]
-  refine u.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero fun q hq =>
+  refine u.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero_imp_eq_zero fun q hq =>
     MvPolynomial.eq_zero_of_infinite_lines (S := u.toBasis.equivFun '' (Ω \ {0})) ?_ ?_
   · convert h.image (Submodule.map_injective_of_injective u.toBasis.equivFun.injective).injOn
       using 1

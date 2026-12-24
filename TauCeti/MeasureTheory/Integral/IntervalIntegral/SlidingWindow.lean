@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Measure.Prod
 
@@ -27,6 +28,8 @@ length `h > 0` by `h⁻¹ * ∫⁻ r in Ioc t (t + h), f r` into a bound of its 
   `∫⁻ t, ∫⁻ r in Ioc t (t + h), f r = ENNReal.ofReal h * ∫⁻ r, f r`.
 * `TauCeti.setLIntegral_setLIntegral_Ioc_add_le`: the windows starting in `Ioc a (b - h)` give at
   most `ENNReal.ofReal h * ∫⁻ r in Ioc a b, f r`.
+* `TauCeti.intervalIntegral_add_right_le_of_forall_le`: moving the window `[a, b]` to the right does
+  not increase the integral of a real function that does not increase over the length of the window.
 -/
 
 public section
@@ -74,5 +77,32 @@ theorem setLIntegral_setLIntegral_Ioc_add_le {f : ℝ → ℝ≥0∞} {a b : ℝ
     _ = ENNReal.ofReal h * ∫⁻ r in Ioc a b, f r := by
       rw [lintegral_setLIntegral_Ioc_add ((aemeasurable_indicator_iff measurableSet_Ioc).2 hf),
         lintegral_indicator measurableSet_Ioc]
+
+/-- If `f (s + (b - a)) ≤ f s` for every `s ∈ [a, a + t]`, that is, if `f` does not increase over
+the length of the window `[a, b]`, then moving the window to the right by `t ≥ 0` does not increase
+the integral of `f` over it. -/
+theorem intervalIntegral_add_right_le_of_forall_le {f : ℝ → ℝ} {a b t : ℝ} (hab : a ≤ b)
+    (ht : 0 ≤ t) (hf : IntervalIntegrable f volume a (b + t))
+    (h : ∀ s ∈ Icc a (a + t), f (s + (b - a)) ≤ f s) :
+    ∫ s in (a + t)..(b + t), f s ≤ ∫ s in a..b, f s := by
+  have hsub {c d : ℝ} (hc : c ∈ Icc a (b + t)) (hd : d ∈ Icc a (b + t)) :
+      IntervalIntegrable f volume c d :=
+    hf.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hc) (Icc_subset_uIcc hd))
+  have ha : a ∈ Icc a (b + t) := by constructor <;> linarith
+  have hb : b ∈ Icc a (b + t) := by constructor <;> linarith
+  have hat : a + t ∈ Icc a (b + t) := by constructor <;> linarith
+  have hbt : b + t ∈ Icc a (b + t) := by constructor <;> linarith
+  -- The part `[b, b + t]` that enters is the translate by `b - a` of the part `[a, a + t]` that
+  -- leaves.
+  have hle : ∫ s in b..(b + t), f s ≤ ∫ s in a..(a + t), f s := by
+    have hshift := intervalIntegral.integral_comp_add_right (a := a) (b := a + t) f (b - a)
+    have hi := (hsub hb hbt).comp_add_right (b - a)
+    rw [show a + (b - a) = b by ring, show a + t + (b - a) = b + t by ring] at hshift
+    rw [sub_sub_cancel, show b + t - (b - a) = a + t by ring] at hi
+    rw [← hshift]
+    exact intervalIntegral.integral_mono_on (by linarith) hi (hsub ha hat) h
+  have h₁ := intervalIntegral.integral_add_adjacent_intervals (hsub ha hat) (hsub hat hbt)
+  have h₂ := intervalIntegral.integral_add_adjacent_intervals (hsub ha hb) (hsub hb hbt)
+  linarith
 
 end TauCeti

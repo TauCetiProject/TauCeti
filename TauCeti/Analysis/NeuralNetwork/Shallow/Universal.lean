@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.NeuralNetwork.Shallow.Basic
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 import Mathlib.Topology.Algebra.Order.Polynomial
+import TauCeti.Algebra.Polynomial.Eval.Pi
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.IteratedDeriv.CompactConvergence
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
@@ -116,14 +117,8 @@ theorem denseOnCompacts_shallowNetFunctions_real {σ : ℝ → ℝ} (hσ : Conti
   · refine denseOnCompacts_polynomial_eval.of_approx ?_
     rintro _ ⟨p, rfl⟩
     rw [← coe_shallowNetSubmodule, ← (shallowNetSubmodule σ ℝ).coe_closureOnCompacts]
-    have hp : (fun t : ℝ => p.eval t) = p.aeval fun t : ℝ => t := by
-      rw [Polynomial.aeval_pi_apply]
-      ext t
-      simp
-    dsimp only
-    rw [hp, Polynomial.aeval_eq_sum_range]
-    exact (shallowNetSubmodule σ ℝ).closureOnCompacts.sum_mem fun k _ =>
-      (shallowNetSubmodule σ ℝ).closureOnCompacts.smul_mem _ (hmon k)
+    exact (shallowNetSubmodule σ ℝ).closureOnCompacts.eval_comp_mem_of_pow_mem
+      (f := fun t => t) hmon p
   · exfalso
     push Not at hmon
     obtain ⟨k, hk⟩ := hmon

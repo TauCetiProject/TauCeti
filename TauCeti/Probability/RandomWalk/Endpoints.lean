@@ -5,6 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
@@ -21,6 +22,8 @@ In particular, the endpoint `n - 2 * k` has probability `n.choose k / 2 ^ n`, an
 probability at time `2 * n` is `n.centralBinom / 4 ^ n`.
 Almost surely the position at time `n` is `n - 2 * j` for some `j ≤ n`. A path event determined
 by finitely many steps has the same probability for every simple random walk.
+The position at time `m` is `2 * k - m` with the probability that a binomial variable of parameters
+`m` and `1 / 2` is `k` (`IsSimpleRandomWalk.measureReal_partialSum_eq_binomial`).
 
 The counting input is `TauCeti.card_filter_sum_units_eq_card_sub_two_mul_eq_choose`.
 The probabilistic formulas are those of R. Durrett, *Probability: Theory and Examples*,
@@ -141,6 +144,24 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq
         simpa using Finset.card_filter_le (Finset.univ : Finset (Fin n)) (fun i ↦ ε i = -1)
       exact ⟨abs_le.mpr (by constructor <;> omega), Int.even_iff.mpr (by omega)⟩
     simp only [hempty, Finset.card_empty, Nat.cast_zero, ENNReal.zero_div]
+
+/-- The endpoint of a simple random walk has a symmetric law. -/
+theorem IsSimpleRandomWalk.measure_partialSum_eq_neg (h : IsSimpleRandomWalk P ξ) (n : ℕ)
+    (x : ℤ) : P {ω | partialSum ξ n ω = -x} = P {ω | partialSum ξ n ω = x} := by
+  rw [h.measure_partialSum_eq n x, ← h.neg.measure_partialSum_eq]
+  simp only [partialSum_neg, Pi.neg_apply, neg_eq_iff_eq_neg]
+
+/-- The walk is at `2 * k - m` at time `m` when it has made `k` up-steps, and the number of up-steps
+is binomial of parameters `m` and `1 / 2`. For `k > m` both sides are `0`. -/
+theorem IsSimpleRandomWalk.measureReal_partialSum_eq_binomial (h : IsSimpleRandomWalk P ξ)
+    (m k : ℕ) :
+    P.real {ω | partialSum ξ m ω = 2 * (k : ℤ) - m} = Bin(m, unitInterval.half).real {k} := by
+  rw [show 2 * (k : ℤ) - m = -(m - 2 * k) by ring, measureReal_def, h.measure_partialSum_eq_neg,
+    h.measure_partialSum_eq_sub_two_mul, binomial_real_singleton, unitInterval.coe_half]
+  rcases le_or_gt k m with hk | hk
+  · rw [show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num, mul_assoc, ← pow_add, Nat.add_sub_cancel' hk]
+    simp [div_eq_mul_inv]
+  · simp [Nat.choose_eq_zero_of_lt hk]
 
 /-- At even times, the return probability is the central binomial coefficient divided by `4^n`. -/
 theorem IsSimpleRandomWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div
