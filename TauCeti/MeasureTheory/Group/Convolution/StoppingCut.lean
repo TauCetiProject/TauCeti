@@ -75,9 +75,11 @@ theorem le_sum_lintegral_descConv_indicator {n : ℕ} (hμ_sf : ∀ j < n, SFini
   | succ i ih =>
     let l' : Fin n := ⟨l, by omega⟩
     have := hμ_sf l (by omega)
-    rw [Finset.sum_congr rfl fun a _ ↦
-          lintegral_descConv_succ_mul ((hF_meas a).indicator (hS_meas a)) l (a.val - l) g,
-      ← lintegral_finsetSum _ (f := fun a x ↦
+    rw [Finset.sum_congr rfl fun a _ ↦ lintegral_descConv_succ l (a.val - l)
+      (f := fun x ↦ (S a).indicator (F a) (x * g))
+      (((hF_meas a).indicator (hS_meas a)).comp (measurable_mul_const g)).aemeasurable]
+    simp only [mul_assoc]
+    rw [← lintegral_finsetSum _ (f := fun a x ↦
         ∫⁻ τ : G, (S a).indicator (F a) (τ * (x * g)) ∂descConv μ (l + 1) (a.val - l))
         fun a _ ↦ (((hF_meas a).indicator (hS_meas a)).comp
           measurable_mul).lintegral_prod_left'.comp (measurable_mul_const g)]
