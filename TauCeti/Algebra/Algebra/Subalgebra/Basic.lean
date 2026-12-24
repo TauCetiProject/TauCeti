@@ -141,6 +141,12 @@ theorem _root_.AlgHom.subalgebraComap_coe_apply (f : A →ₐ[R] B) (S : Subalge
     (x : S.comap f) : (f.subalgebraComap S x : B) = f x :=
   (rfl)
 
+/-- The underlying function of the restriction to a preimage is `Set.restrictPreimage`. This gives
+access to the topological properties of restrictions to preimages. -/
+theorem _root_.AlgHom.coe_subalgebraComap (f : A →ₐ[R] B) (S : Subalgebra R B) :
+    ⇑(f.subalgebraComap S) = (S : Set B).restrictPreimage f :=
+  (rfl)
+
 /-- The restriction of a surjective homomorphism to the preimage of a subalgebra is surjective. -/
 theorem _root_.AlgHom.subalgebraComap_surjective {f : A →ₐ[R] B} (hf : Function.Surjective f)
     (S : Subalgebra R B) : Function.Surjective (f.subalgebraComap S) :=

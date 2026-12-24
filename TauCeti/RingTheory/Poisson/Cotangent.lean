@@ -419,12 +419,13 @@ end Cotangent
 
 namespace Cotangent
 
-variable {π : PoissonBracket R A} {L : Type*} [LieRing L] [LieAlgebra R L] [Module A L]
-  [LieRingModule L A]
+variable {π : PoissonBracket R A} {L : Type*} [LieRing L] [LieAlgebra R L]
 
-/-- Two morphisms from the cotangent Lie–Rinehart algebra over the identity agree when they agree on
-exact differentials. -/
-theorem hom_ext {f g : LieRinehartAlgebra.Hom (.id R A) π.Cotangent L}
+/-- Two morphisms from the cotangent Lie–Rinehart algebra over the same homomorphism of algebras
+agree when they agree on exact differentials. -/
+@[ext high]
+theorem hom_ext {σ : A →ₐ[R] B} [Module B L] [LieRingModule L B]
+    {f g : LieRinehartAlgebra.Hom σ π.Cotangent L}
     (h : ∀ a, f (π.d a) = g (π.d a)) : f = g :=
   LieRinehartAlgebra.Hom.ext fun x ↦ by
     induction x using Cotangent.inductionOn with
@@ -432,7 +433,7 @@ theorem hom_ext {f g : LieRinehartAlgebra.Hom (.id R A) π.Cotangent L}
     | smul a x ih => rw [f.map_smul_apply, g.map_smul_apply, ih]
     | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
 
-variable [LieRinehartRing A L] [LieRinehartAlgebra R A L]
+variable [Module A L] [LieRingModule L A] [LieRinehartRing A L] [LieRinehartAlgebra R A L]
 
 /-- **The universal property of the cotangent Lie–Rinehart algebra.** Let `L` be a Lie–Rinehart
 algebra over `A` and let `D : A → L` be a derivation such that `D a` acts on `A` as the Hamiltonian

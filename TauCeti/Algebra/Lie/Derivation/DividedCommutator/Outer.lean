@@ -127,8 +127,9 @@ theorem coe_centerContinuousDividedDerivation (x : (Subalgebra.center R B).comap
       derivationLieAlgebra R B) = centerDividedDerivation π h hπ hcentral hregular hkernel x :=
   (rfl)
 
-/-- The continuous derivation given by divided commutators with `x` depends continuously on `x`, for
-the topology of pointwise convergence. -/
+/-- If the topology of `A` is induced by multiplication by `h` and `π` is continuous, then the
+continuous derivation given by divided commutators with `x` depends continuously on `x`, for the
+topology of pointwise convergence. -/
 theorem continuous_centerContinuousDividedDerivation [TopologicalSpace A] [ContinuousSub A]
     [SeparatelyContinuousMul A] (hπc : Continuous π) (hind : IsInducing (h * ·)) :
     Continuous (centerContinuousDividedDerivation π h hπ hcentral hregular hkernel hcont) :=
@@ -182,7 +183,9 @@ noncomputable def centerToOuterDerivation :
       ← ContinuousOuterDerivation.mkQ_center_smul, ← map_add]
     congr 1
     apply Subtype.ext
-    exact centerDividedDerivation_mul π h hπ hcentral hregular hkernel x y
+    simpa only [AddMemClass.coe_add, continuousDerivationLieAlgebra.coe_center_smul,
+      coe_centerContinuousDividedDerivation] using
+        centerDividedDerivation_mul π h hπ hcentral hregular hkernel x y
 
 /-- The outer derivation attached to a central element is the class of the derivation given by
 divided commutators with any lift. -/
@@ -228,7 +231,8 @@ theorem lie_centerToOuterDerivation (z w : Subalgebra.center R B) :
     centerToOuterDerivation_subalgebraComap, ← LieHom.map_lie]
   congr 1
   apply Subtype.ext
-  exact lie_centerDividedDerivation π h hπ hcentral hregular hkernel hq
+  simpa only [LieSubalgebra.coe_bracket, coe_centerContinuousDividedDerivation] using
+    lie_centerDividedDerivation π h hπ hcentral hregular hkernel hq
 
 /-- **The morphism `θ` from differentials of the center to outer derivations.** It sends `dz` to the
 class of the derivation given by divided commutators with any lift of `z`, and it is a morphism of
@@ -302,11 +306,9 @@ theorem continuous_cotangentToOuterDerivation_d [TopologicalSpace A] [Continuous
     [SeparatelyContinuousMul A] (hopen : IsOpenQuotientMap π) (hind : IsInducing (h * ·)) :
     Continuous fun z ↦ cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont
       ((centerPoissonBracket π h hπ hcentral hregular hkernel).d z) := by
-  have heq : (Subalgebra.center R B : Set B).restrictPreimage π =
-      π.subalgebraComap (Subalgebra.center R B) :=
-    funext fun x ↦ Subtype.ext (subalgebraComap_coe_apply π _ x).symm
-  have hq : IsQuotientMap (π.subalgebraComap (Subalgebra.center R B)) :=
-    heq ▸ (hopen.restrictPreimage _).isQuotientMap
+  have hq : IsQuotientMap (π.subalgebraComap (Subalgebra.center R B)) := by
+    rw [coe_subalgebraComap]
+    exact (hopen.restrictPreimage _).isQuotientMap
   simp only [cotangentToOuterDerivation_d]
   refine hq.continuous_iff.mpr (((LieIdeal.isOpenQuotientMap_mkQ _).continuous.comp
     (continuous_centerContinuousDividedDerivation π h hπ hcentral hregular hkernel hcont

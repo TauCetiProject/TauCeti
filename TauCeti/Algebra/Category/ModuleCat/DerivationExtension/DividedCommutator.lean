@@ -67,11 +67,10 @@ center sending `α` to the class in `Ext¹(M, M)` of the outer derivation
 `AlgHom.cotangentToOuterDerivation` of `α`. -/
 noncomputable def cotangentExtClass (M : (discreteModules.{max u w} B).FullSubcategory) :
     (centerPoissonBracket π h hπ hcentral hregular hkernel).Cotangent →ₗ[Subalgebra.center R B]
-      Ext.{max u w} M M 1 where
-  toFun α := outerExtClass R M (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont α)
-  map_add' α β := by rw [map_add, map_add]
-  map_smul' z α := by
-    rw [LieRinehartAlgebra.Hom.map_smul_apply, map_smul, RingHom.id_apply, AlgHom.id_apply]
+      Ext.{max u w} M M 1 :=
+  -- `toLinearMap'` is semilinear over `(AlgHom.id R _).toRingHom`, which is `RingHom.id _`.
+  LinearMap.comp (σ₁₂ := RingHom.id _) (outerExtClass R M)
+    (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont).toLinearMap'
 
 /-- The class attached to `α` is the extension class of the outer derivation attached to `α`. -/
 theorem cotangentExtClass_apply (M : (discreteModules.{max u w} B).FullSubcategory)

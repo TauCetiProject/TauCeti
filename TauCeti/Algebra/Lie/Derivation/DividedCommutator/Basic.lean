@@ -43,8 +43,8 @@ The derivation depends on the lift: replacing `x` by `x + h * b` adds the inner 
 * `AlgHom.lie_centerDividedDerivation`: `⁅δ_x, δ_y⁆ = δ_q` whenever `h * q = x * y - y * x`.
 * `AlgHom.restrictCenter_centerDividedDerivation`: `δ_x` restricts to the bracket with `π x` on the
   center.
-* `AlgHom.derivationLieAlgebraCongr_centerDividedDerivation`: compatibility with isomorphisms of
-  deformations.
+* `AlgHom.map_centerDividedDerivation_apply`: compatibility with homomorphisms of deformations, and
+  `AlgHom.derivationLieAlgebraCongr_centerDividedDerivation`: its form for isomorphisms.
 
 ## References
 
@@ -63,6 +63,10 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {R A B : Type*} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]
   (π : A →ₐ[R] B) (h : A) (hπ : Function.Surjective π) (hcentral : h ∈ Subalgebra.center R A)
   (hregular : IsLeftRegular h) (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
+
+private theorem mul_left_comm_of_mem_center {h : A} (hcentral : h ∈ Subalgebra.center R A)
+    (a b : A) : a * (h * b) = h * (a * b) :=
+  Commute.left_comm (Subalgebra.mem_center_iff.mp hcentral a) b
 
 /-- The commutators with the lifts of central elements, divided by the parameter in `A`. -/
 private noncomputable def liftedDividedCommutator :
@@ -86,15 +90,12 @@ private theorem ker_le_ker_comp_liftedDividedCommutator (hcentral : h ∈ Subalg
     LinearMap.ker π.toLinearMap ≤
       LinearMap.ker (π.toLinearMap ∘ₗ liftedDividedCommutator π h hregular hkernel x) := by
   intro a ha
-  obtain ⟨b, rfl⟩ := hkernel a ha
-  have hq : liftedDividedCommutator π h hregular hkernel x (h * b) = x * b - b * x := by
-    apply hregular
-    dsimp only
-    rw [mul_liftedDividedCommutator, mul_sub, ← mul_assoc, ← mul_assoc, ← mul_assoc,
-      Subalgebra.mem_center_iff.mp hcentral (x : A)]
-  rw [LinearMap.mem_ker, LinearMap.comp_apply, hq, toLinearMap_apply, map_sub, map_mul, map_mul,
-    ← subalgebraComap_coe_apply π _ x, Subalgebra.mem_center_iff.mp (Subtype.property _) (π b),
-    sub_self]
+  have h0 := map_eq_map_of_mul_eq_commutator_of_map_eq π h hregular hkernel a 0 x
+    (-liftedDividedCommutator π h hregular hkernel x a) 0
+    (Subalgebra.mem_center_iff.mp hcentral (x : A)).symm (by simpa using ha)
+    ((Subalgebra.mem_comap _ _ _).mp x.property)
+    (by rw [mul_neg, mul_liftedDividedCommutator, neg_sub]) (by simp)
+  simpa using h0
 
 /-- The endomorphism `π a ↦ π ((x * a - a * x) / h)` of `B`. -/
 private noncomputable def dividedCommutatorEnd (x : (Subalgebra.center R B).comap π) :
@@ -122,8 +123,7 @@ private theorem dividedCommutatorEnd_mem (x : (Subalgebra.center R B).comap π) 
     dividedCommutatorEnd_map π h hπ hcentral hregular hkernel x hb, ← map_mul, ← map_mul,
     ← map_add]
   apply dividedCommutatorEnd_map
-  rw [mul_add, ← mul_assoc, ha, ← mul_assoc, ← Subalgebra.mem_center_iff.mp hcentral a,
-    mul_assoc a h, hb]
+  rw [mul_add, ← mul_assoc, ha, ← mul_left_comm_of_mem_center hcentral a, hb]
   noncomm_ring
 
 /-- **The derivation given by divided commutators.** Let `π : A → B` be a surjective homomorphism
@@ -181,8 +181,7 @@ theorem centerDividedDerivation_eq_innerDerivation {x : (Subalgebra.center R B).
   have hq' : q = b * a - a * b := by
     apply hregular
     dsimp only
-    rw [hq, hx, mul_sub, ← mul_assoc, ← mul_assoc, ← mul_assoc,
-      Subalgebra.mem_center_iff.mp hcentral a]
+    rw [hq, hx, mul_sub, mul_assoc, mul_left_comm_of_mem_center hcentral]
   rw [hq', coe_innerDerivation, LieAlgebra.ad_apply, Ring.lie_def, map_sub, map_mul, map_mul]
 
 /-- **Change of lift**: replacing the lift `x` by `y = x + h * b` adds the inner derivation
@@ -233,8 +232,8 @@ theorem centerDividedDerivation_eq_zero_iff (hzero : π h = 0)
       rw [hq, ← hr, pow_two, mul_assoc])
     rw [hq', map_mul, hzero, zero_mul, ZeroMemClass.coe_zero, LinearMap.zero_apply]
 
-/-- **The Leibniz rule in the lift**: `δ_(x * y) = π x • δ_y + π y • δ_x`. No inner correction
-occurs, since the product of two lifts is a lift of the product. -/
+/-- **The Leibniz rule in the lift**: `δ_(x * y) = π x • δ_y + π y • δ_x`. The identity is exact for
+the lift `x * y` of `π x * π y`; another lift changes the left side by an inner derivation. -/
 theorem centerDividedDerivation_mul (x y : (Subalgebra.center R B).comap π) :
     centerDividedDerivation π h hπ hcentral hregular hkernel (x * y) =
       π.subalgebraComap (Subalgebra.center R B) x •
@@ -254,8 +253,8 @@ theorem centerDividedDerivation_mul (x y : (Subalgebra.center R B).comap π) :
     centerDividedDerivation_apply_of_commutator_eq π h hπ hcentral hregular hkernel y hy,
     ← hc, ← map_mul, ← map_mul, ← map_add]
   apply centerDividedDerivation_apply_of_commutator_eq
-  rw [mul_add, ← mul_assoc, ← mul_assoc, ← Subalgebra.mem_center_iff.mp hcentral (x : A),
-    mul_assoc _ h, hy, hx, Subalgebra.coe_mul]
+  rw [mul_add, ← mul_left_comm_of_mem_center hcentral (x : A), hy, ← mul_assoc, hx,
+    Subalgebra.coe_mul]
   noncomm_ring
 
 /-- **The commutator of two derivations given by divided commutators** is the one given by the
@@ -275,8 +274,7 @@ theorem lie_centerDividedDerivation {x y q : (Subalgebra.center R B).comap π}
       (centerDividedDerivation π h hπ hcentral hregular hkernel x : Module.End R B) (π a) =
         π (c x a) :=
     centerDividedDerivation_apply_of_commutator_eq π h hπ hcentral hregular hkernel x (hc x a)
-  have hh (a b : A) : a * (h * b) = h * (a * b) := by
-    rw [← mul_assoc, Subalgebra.mem_center_iff.mp hcentral a, mul_assoc]
+  have hh := mul_left_comm_of_mem_center hcentral
   have hcomm : c x (c y a) - c y (c x a) = r := by
     apply hregular
     apply hregular
@@ -309,27 +307,46 @@ theorem restrictCenter_centerDividedDerivation (x : (Subalgebra.center R B).coma
     centerDividedDerivation_apply_of_commutator_eq π h hπ hcentral hregular hkernel x hy,
     centerDividedCommutator_apply_of_commutator_eq π h hπ hcentral hregular hkernel x y _ _ hz hy]
 
+section Functoriality
+
+variable {A' B' : Type*} [Ring A'] [Ring B'] [Algebra R A'] [Algebra R B'] (π' : A' →ₐ[R] B')
+  (h' : A') (hπ' : Function.Surjective π') (hcentral' : h' ∈ Subalgebra.center R A')
+  (hregular' : IsLeftRegular h') (hkernel' : ∀ z : A', π' z = 0 → ∃ a : A', h' * a = z)
+
+/-- **Compatibility with homomorphisms of deformations.** Let `E : A → A'` and `e : B → B'` be
+homomorphisms compatible with the specializations and the parameters. If `E x` lifts a central
+element of `B'`, then `e` intertwines the derivations given by the lifts `x` and `E x`. -/
+theorem map_centerDividedDerivation_apply (E : A →ₐ[R] A') (e : B →ₐ[R] B')
+    (hE : ∀ a, π' (E a) = e (π a)) (hh : E h = h')
+    (x : (Subalgebra.center R B).comap π) (x' : (Subalgebra.center R B').comap π')
+    (hx : (x' : A') = E x) (b : B) :
+    e ((centerDividedDerivation π h hπ hcentral hregular hkernel x : Module.End R B) b) =
+      (centerDividedDerivation π' h' hπ' hcentral' hregular' hkernel' x' : Module.End R B')
+        (e b) := by
+  obtain ⟨a, rfl⟩ := hπ b
+  have ha := mul_liftedDividedCommutator π h hregular hkernel x a
+  rw [centerDividedDerivation_apply_of_commutator_eq π h hπ hcentral hregular hkernel x ha, ← hE,
+    ← hE]
+  refine (centerDividedDerivation_apply_of_commutator_eq π' h' hπ' hcentral' hregular' hkernel' x'
+    ?_).symm
+  rw [← hh, hx, ← map_mul, ha, map_sub, map_mul, map_mul]
+
 /-- **Compatibility with isomorphisms of deformations.** Let `E : A ≃ A'` and `e : B ≃ B'` be
 isomorphisms compatible with the specializations and the parameters. Conjugation by `e` carries the
 derivation given by the lift `x` to the one given by the lift `E x`. -/
-theorem derivationLieAlgebraCongr_centerDividedDerivation {A' B' : Type*} [Ring A'] [Ring B']
-    [Algebra R A'] [Algebra R B'] (π' : A' →ₐ[R] B') (h' : A') (hπ' : Function.Surjective π')
-    (hcentral' : h' ∈ Subalgebra.center R A') (hregular' : IsLeftRegular h')
-    (hkernel' : ∀ z : A', π' z = 0 → ∃ a : A', h' * a = z) (E : A ≃ₐ[R] A') (e : B ≃ₐ[R] B')
+theorem derivationLieAlgebraCongr_centerDividedDerivation (E : A ≃ₐ[R] A') (e : B ≃ₐ[R] B')
     (hE : ∀ a, π' (E a) = e (π a)) (hh : E h = h')
     (x : (Subalgebra.center R B).comap π) (x' : (Subalgebra.center R B').comap π')
     (hx : (x' : A') = E x) :
     derivationLieAlgebraCongr e.toLinearEquiv (map_mul e)
         (centerDividedDerivation π h hπ hcentral hregular hkernel x) =
       centerDividedDerivation π' h' hπ' hcentral' hregular' hkernel' x' := by
-  refine eq_centerDividedDerivation_of_commutator_eq π' h' hπ' hcentral' hregular' hkernel' x'
-    fun a q hq ↦ ?_
-  obtain ⟨a, rfl⟩ := E.surjective a
-  obtain ⟨q, rfl⟩ := E.surjective q
-  have hq' : h * q = x * a - a * x := E.injective (by simpa [hh, hx] using hq)
+  ext b
+  obtain ⟨b, rfl⟩ := e.surjective b
   refine (derivationLieAlgebraCongr_apply _ _ _ _).trans ?_
-  rw [hE, hE]
-  simpa using congrArg e
-    (centerDividedDerivation_apply_of_commutator_eq π h hπ hcentral hregular hkernel x hq')
+  simpa using map_centerDividedDerivation_apply π h hπ hcentral hregular hkernel π' h' hπ'
+    hcentral' hregular' hkernel' (E : A →ₐ[R] A') (e : B →ₐ[R] B') hE hh x x' hx b
+
+end Functoriality
 
 end AlgHom
