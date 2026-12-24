@@ -59,6 +59,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 ## Main results
 
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
+* `IsSl2Triple.isNilpotent_ad_of_mem_baseChange_layer_two`: the elements of weight at least `2` of
+  `B ⊗ 𝔤` are `ad`-nilpotent, so their exponential gauge transformations are defined.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
 * `IsSl2Triple.eq_normalFormGauge`: the characterization of the gauge element.
@@ -111,6 +113,22 @@ theorem f_mem_ofEigenspaceAd_layer_neg_two (t : IsSl2Triple h e f) :
     f ∈ (LieFiltration.ofEigenspaceAd K h).layer (-2) := by
   refine LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl ?_
   simp [t.lie_lie_smul_f K]
+
+omit [CharZero K] [FiniteDimensional K 𝔤] in
+/-- The nilpositive element has weight at least `2`. -/
+theorem e_mem_ofEigenspaceAd_layer_two (t : IsSl2Triple h e f) :
+    e ∈ (LieFiltration.ofEigenspaceAd K h).layer 2 :=
+  LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp [t.lie_h_e_smul K])
+
+/-- The elements of weight at least `2` of `B ⊗ 𝔤` are `ad`-nilpotent. -/
+theorem isNilpotent_ad_of_mem_baseChange_layer_two (t : IsSl2Triple h e f) {B : Type*}
+    [CommRing B] [Algebra K B] {x : B ⊗[K] 𝔤}
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B) :
+    IsNilpotent (ad K (B ⊗[K] 𝔤) x) := by
+  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  let F := LieFiltration.ofEigenspaceAd K h
+  exact (F.baseChange B).isNilpotent_ad_of_mem_layer K zero_lt_two (by simpa [F] using hx)
+    (F.baseChange_layer_eq_top B hM) (F.baseChange_layer_eq_bot B hN)
 
 /-- **Transversality of the slice, existence.** An element `b` of weight at least `i` becomes an
 element of the centralizer of `e` after adding `⁅y, f⁆` for some `y` of weight at least `i + 2`. -/

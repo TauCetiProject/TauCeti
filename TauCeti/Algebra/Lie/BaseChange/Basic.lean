@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
+public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Lie.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Basic identities for Lie algebra base change and scalar restriction
@@ -19,8 +22,12 @@ submodules that need not be Lie submodules also pass to the base change.
 
 * `RestrictScalars.addEquiv_lie`: the additive identification for scalar restriction preserves the
   Lie bracket.
+* `LieAlgebra.ExtendScalars.map_smulₛₗ`: the extension of a Lie homomorphism along a homomorphism of
+  coefficient algebras is semilinear.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
+* `LieAlgebra.ExtendScalars.mem_baseChange_ker_ad_iff`: over a flat extension of scalars the
+  centralizer of `1 ⊗ₜ x` is the extension of the kernel of `ad x`.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
 
@@ -49,6 +56,16 @@ theorem map_apply {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
     (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (z : A ⊗[R] L) :
     map f g z = TensorProduct.map f.toLinearMap g.toLinearMap z := rfl
 
+/-- The extension `f ⊗ g` of a Lie homomorphism `g` along a homomorphism `f : A → B` of coefficient
+algebras is semilinear over `f`. -/
+theorem map_smulₛₗ {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+    (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (a : A) (z : A ⊗[R] L) :
+    map f g (a • z) = f a • map f g z := by
+  induction z with
+  | add y z hy hz => simp only [smul_add, map_add, hy, hz]
+  | tmul b x => simp [TensorProduct.smul_tmul']
+
 /-- Iterating the `S`-linear action of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v` in the extended
 Lie module `A ⊗[R] M` raises `a` to the `m`-th power and iterates the action of `u` on `v`.
 
@@ -74,6 +91,14 @@ theorem ad_pow_tmul {S R A L : Type*} [CommRing S] [CommRing R] [CommRing A] [Al
     (LieAlgebra.ad S (A ⊗[R] L) (a ⊗ₜ[R] u) ^ m) (b ⊗ₜ[R] v) =
       (a ^ m * b) ⊗ₜ[R] ((LieAlgebra.ad R L u ^ m) v) :=
   toEnd_pow_tmul a b u v m
+
+/-- **Centralizers of `1 ⊗ x` after a flat extension of scalars.** The elements of `A ⊗ L` that
+commute with `1 ⊗ x` are those of the extension of the kernel of `ad x`. -/
+theorem mem_baseChange_ker_ad_iff {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Module.Flat R A] [LieRing L] [LieAlgebra R L] {x : L} {z : A ⊗[R] L} :
+    z ∈ (LieAlgebra.ad R L x).ker.baseChange A ↔ ⁅(1 : A) ⊗ₜ[R] x, z⁆ = 0 := by
+  rw [← LinearMap.ker_baseChange_of_flat, LieAlgebra.ad_eq_toEnd, ← LieModule.toEnd_baseChange,
+    LinearMap.mem_ker, LieModule.toEnd_apply_apply]
 
 end LieAlgebra.ExtendScalars
 

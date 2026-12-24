@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Algebra.Lie.Sl2.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Separation
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 
 /-!
 # The spectrum of the Cartan element of an `sl₂` triple
@@ -70,6 +71,8 @@ itself need not generate the ambient `L`.
 * `TauCeti.iSup_eigenspace_toEnd_intCast_eq_top` and
   `TauCeti.isInternal_eigenspace_toEnd_intCast`: the two halves combined — such a module is the
   internal direct sum of the eigenspaces at the *integers*.
+* `TauCeti.isInternal_eigenspace_toEnd_inv_two_smul`: if `h` has no odd eigenvalues, the module is
+  also the internal direct sum of the eigenspaces of `h / 2` at the integers.
 * `IsSl2Triple.exists_pos_weight_of_span_eq_top`: if a module over a characteristic-zero domain is
   spanned by `h`-eigenvectors whose nonzero vectors have integral weights bounded below and `h`
   acts nontrivially, then some nonzero generator has strictly positive weight.
@@ -317,6 +320,27 @@ theorem isInternal_eigenspace_toEnd_intCast (t : IsSl2Triple h e f) :
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
     ((toEnd K L M h).eigenspaces_iSupIndep.comp (f := fun z : ℤ ↦ (z : K)) Int.cast_injective)
     (iSup_eigenspace_toEnd_intCast_eq_top t)
+
+omit [IsAlgClosed K] in
+/-- **The half grading of an even module.** If the Cartan element `h` has no odd eigenvalues on a
+finite-dimensional module, then the module is the internal direct sum of the eigenspaces of `h / 2`
+at the integers. -/
+theorem isInternal_eigenspace_toEnd_inv_two_smul (t : IsSl2Triple h e f)
+    (heven : ∀ n : ℤ, Odd n → (toEnd K L M h).eigenspace (n : K) = ⊥) :
+    DirectSum.IsInternal fun j : ℤ ↦ (toEnd K L M ((2 : K)⁻¹ • h)).eigenspace (j : K) := by
+  have heq (j : ℤ) : (toEnd K L M ((2 : K)⁻¹ • h)).eigenspace (j : K) =
+      (toEnd K L M h).eigenspace ((2 * j : ℤ) : K) := by
+    rw [map_smul, Module.End.eigenspace_smul_eq_div _ (inv_ne_zero two_ne_zero), div_inv_eq_mul,
+      mul_comm, Int.cast_mul, Int.cast_ofNat]
+  have hint := isInternal_eigenspace_toEnd_intCast (K := K) (M := M) t
+  simp only [heq]
+  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    (hint.submodule_iSupIndep.comp (mul_right_injective₀ two_ne_zero)) ?_
+  refine top_unique (hint.submodule_iSup_eq_top.ge.trans (iSup_le fun n ↦ ?_))
+  obtain ⟨j, rfl⟩ | hn := n.even_or_odd
+  · rw [← two_mul]
+    exact le_iSup (fun j : ℤ ↦ (toEnd K L M h).eigenspace ((2 * j : ℤ) : K)) j
+  · exact (heven n hn).le.trans bot_le
 
 end Diagonalizable
 
