@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Coprime.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.FpqcDescent
-public import TauCeti.AlgebraicGeometry.LineBundle.PairingKernel
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Torsion
 
