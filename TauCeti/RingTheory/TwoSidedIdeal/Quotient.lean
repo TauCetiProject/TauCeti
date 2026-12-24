@@ -420,7 +420,7 @@ noncomputable def congr (e : A ≃+* B) (I : TwoSidedIdeal A) :
   let f := (mk (I.map e)).comp e.toNonUnitalRingHom
   have hf : ∀ a, f a = 0 ↔ a ∈ I := by
     intro a
-    change mk (I.map e) (e a) = 0 ↔ a ∈ I
+    simp only [f, NonUnitalRingHom.comp_apply, RingEquiv.coe_toNonUnitalRingHom']
     rw [eq_zero_iff_mem, map_equiv_eq_mapTwoSidedIdeal, RingEquiv.mapTwoSidedIdeal_apply,
       mem_comap, e.symm_apply_apply]
   have hz : ∀ a ∈ I, f a = 0 := fun a ↦ (hf a).mpr

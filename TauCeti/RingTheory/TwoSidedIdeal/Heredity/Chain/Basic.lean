@@ -104,7 +104,7 @@ theorem isHeredityChain_map_iff {B : Type*} [Ring B] (f : TwoSidedIdeal A → Tw
     (h : ∀ U V, I ≤ U → (IsHeredityStep (f U) (f V) ↔ IsHeredityStep U V)) :
     IsHeredityChain (f I) (f J) (l.map f) ↔ IsHeredityChain I J l := by
   rw [isHeredityChain_iff, List.isChain_cons_map, ← List.map_cons, List.getLast?_map,
-    (Option.map_injective hf).eq_iff' (show (some J).map f = some (f J) from rfl)]
+    (Option.map_injective hf).eq_iff' (Option.map_some ..)]
   exact (isHeredityChain_iff_isChain_of_step_iff fun U V hu ↦ (h U V hu).symm).symm
 
 /-- The empty chain joins precisely equal endpoints. -/
