@@ -23,8 +23,7 @@ total order at most `k` are unique almost everywhere; entries of higher order ar
 Such families are compatible with lowering the order, sums, multiplication by a constant,
 translation, changes on null sets, passing to the family of a first derivative, and limits in `L¹`
 on compact sets. Conversely, families of the first weak partial derivatives of a function assemble
-into a family of the function, of one order more (`TauCeti.IsWeakDerivFamily.exists_succ`): a family
-of order `k` exists exactly when every iterated weak partial derivative of order at most `k` does.
+into a family of the function, of one order more (`TauCeti.IsWeakDerivFamily.exists_succ`).
 -/
 
 public section
@@ -283,8 +282,7 @@ theorem IsWeakDerivFamily.exists_succ {d : Fin n → EuclideanSpace ℝ (Fin n) 
 
 /-- **Weak derivative families, one derivative at a time.** A function has a weak derivative family
 of order `k + 1` exactly when it has a weak partial derivative in each coordinate direction and each
-of these has a weak derivative family of order `k`. By induction, a family of order `k` exists
-exactly when every iterated weak partial derivative of order at most `k` exists. -/
+of these has a weak derivative family of order `k`. -/
 theorem exists_isWeakDerivFamily_succ_iff :
     (∃ g, IsWeakDerivFamily (k + 1) u g) ↔ ∀ i : Fin n, ∃ d : EuclideanSpace ℝ (Fin n) → ℝ,
       HasWeakLineDerivOn volume ⊤ u d (EuclideanSpace.single i 1) ∧

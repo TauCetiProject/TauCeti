@@ -89,10 +89,8 @@ theorem toLpRestrict_injective (hF : IsAddFundamentalDomain Λ F volume) :
 @[simp]
 theorem norm_toLpRestrict_zero (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ 0) :
     ‖toLpRestrict hF x‖ = ‖x‖ := by
-  rw [← toReal_eNorm, ← toReal_eNorm]
-  refine congrArg _ ((ENNReal.pow_right_strictMono two_ne_zero).injective ?_)
-  change ‖toLpRestrict hF x‖ₑ ^ 2 = ‖x‖ₑ ^ 2
-  rw [eNorm_sq_eq_sobolevNormSq hF, sobolevNormSq_zero, Lp.eNorm_def,
+  rw [← eNorm_eq_iff_norm_eq, ← (ENNReal.pow_right_strictMono two_ne_zero).injective.eq_iff,
+    eNorm_sq_eq_sobolevNormSq hF, sobolevNormSq_zero, Lp.eNorm_def,
     eLpNorm_congr_ae (toLpRestrict_ae_eq hF x),
     eLpNorm_two_sq_eq_lintegral (memLp_two_restrict hF x).aestronglyMeasurable]
 

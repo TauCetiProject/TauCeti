@@ -8,10 +8,9 @@ module
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.WholeSpace
 public import TauCeti.Analysis.Calculus.BumpFunction.DiscreteSubgroupPartition
 import TauCeti.Algebra.BigOperators.MultiIndexChoose
-import TauCeti.Analysis.Normed.Group.HasSumSq
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Sobolev.Leibniz
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
@@ -22,9 +21,9 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 Let `Λ` be a discrete group of periods of `E = EuclideanSpace ℝ (Fin n)`, with real span `V`, and
 let `π : E → V` be the orthogonal projection. Multiplication by `χ ∘ π`, for `χ` smooth with compact
 support on `V`, maps the mixed Sobolev space `Hᵏ_Λ` boundedly to the Sobolev space `Hᵏ(E)`, which is
-`Hᵏ_Λ` for `Λ = 0`. If the translates of `χ` by `Λ` sum to `1`, then a function `u` in `Hᵏ_Λ` is the
-locally finite sum of the translates of `(χ ∘ π) u`, and the norm of `(χ ∘ π) u` in `Hᵏ(E)` is
-equivalent to the norm of `u` in `Hᵏ_Λ`. In this way estimates on the whole space transfer to
+`Hᵏ_Λ` for `Λ = 0`. If the translates of `χ` by `Λ` sum to `1`, then a function `u` in `Hᵏ_Λ` is
+almost everywhere the sum of the translates of `(χ ∘ π) u`, and the norm of `(χ ∘ π) u` in `Hᵏ(E)`
+is equivalent to the norm of `u` in `Hᵏ_Λ`. In this way estimates on the whole space transfer to
 partially periodic functions.
 
 ## Main definitions
@@ -391,8 +390,8 @@ theorem localize_ae_eq (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
   (exists_localize k hχ hχc).choose_spec x
 
 /-- **Reconstruction**: if the translates of `χ` by the periods sum to `1`, then almost everywhere a
-function in `Hᵏ_Λ` is the sum of the translates of its localisation. The sum is locally finite by
-`AddSubgroup.locallyFinite_support_translate`. -/
+function in `Hᵏ_Λ` is the sum of the translates of its localisation. The translates of `χ ∘ π` have
+locally finite supports (`AddSubgroup.locallyFinite_support_translate`). -/
 theorem hasSum_localize_sub (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     (hsum : ∀ v, HasSum (fun a : Λ ↦ χ (v - periodInSpan a)) 1) (x : sobolevSpace Λ k) :
     ∀ᵐ z, HasSum

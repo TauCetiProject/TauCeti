@@ -23,8 +23,8 @@ namespace MeasureTheory
 /-- The whole space is a fundamental domain of the action of a trivial group. -/
 @[to_additive /-- The whole space is a fundamental domain of the additive action of a trivial
 group. -/]
-theorem IsFundamentalDomain.univ_of_subsingleton {G α : Type*} [Group G] [Subsingleton G]
-    [MulAction G α] [MeasurableSpace α] (μ : Measure α) : IsFundamentalDomain G univ μ where
+theorem IsFundamentalDomain.univ_of_subsingleton {G α : Type*} [One G] [Subsingleton G]
+    [SMul G α] [MeasurableSpace α] (μ : Measure α) : IsFundamentalDomain G univ μ where
   nullMeasurableSet := .univ
   ae_covers := .of_forall fun _ ↦ ⟨1, mem_univ _⟩
   aedisjoint := Subsingleton.pairwise

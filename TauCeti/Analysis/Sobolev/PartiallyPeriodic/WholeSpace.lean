@@ -13,7 +13,6 @@ import TauCeti.Algebra.BigOperators.MultiIndexChoose
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
-import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -223,13 +222,14 @@ theorem coe_wkpEquiv_symm_ae_eq (w : Wkp (volume : Measure (EuclideanSpace ℝ (
   simpa only [ContinuousLinearEquiv.apply_symm_apply] using
     (value_wkpEquiv_ae_eq ((wkpEquiv n k).symm w)).symm
 
-/-- **At order `0` the two norms agree.** (Not `@[simp]`: the type `Wkp … 0` reduces through the
-recursion on the order, and the `simpNF` linter finds that the left-hand side does not simplify with
-the lemma. The same holds for `norm_wkpEquiv_one`.) -/
+-- Not `@[simp]`: the type `Wkp … 0` reduces through the recursion on the order, so `simp` cannot
+-- use the lemma, and the `simpNF` linter rejects the tag.
+/-- **At order `0` the two norms agree.** -/
 theorem norm_wkpEquiv_zero (x : sobolevSpace (⊥ : AddSubgroup (EuclideanSpace ℝ (Fin n))) 0) :
     ‖wkpEquiv n 0 x‖ = ‖x‖ := by
   rw [← norm_toLpRestrict_zero isAddFundamentalDomain_bot_top x, ← value_wkpEquiv, Wkp.value_zero]
 
+-- Not `@[simp]`, for the same reason as `norm_wkpEquiv_zero`.
 /-- **At order `1` the two norms agree**: the squared norm of the gradient is the sum of the squared
 norms of the partial derivatives. -/
 theorem norm_wkpEquiv_one (x : sobolevSpace (⊥ : AddSubgroup (EuclideanSpace ℝ (Fin n))) 1) :
@@ -271,9 +271,7 @@ theorem norm_wkpEquiv_one (x : sobolevSpace (⊥ : AddSubgroup (EuclideanSpace �
     rw [Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq, Wkp.value_succ,
       Wkp.value_zero]
   have hx' : ‖x‖ ^ 2 = ‖Wkp.value 1 w‖ ^ 2 + ‖Wkp.iteratedGradient 0 w‖ ^ 2 := by
-    have := congrArg ENNReal.toReal hx
-    rwa [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_pow,
-      ENNReal.toReal_pow, ENNReal.toReal_pow, toReal_eNorm, toReal_eNorm, toReal_eNorm] at this
+    simpa [ENNReal.toReal_add] using congrArg ENNReal.toReal hx
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hw.trans hx'.symm)
 
 /-- **The norm of `Hᵏ_Λ` for `Λ = 0` is equivalent to the Bessel-potential norm** of the
