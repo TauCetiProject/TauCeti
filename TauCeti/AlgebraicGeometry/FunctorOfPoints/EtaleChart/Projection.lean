@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.NoetherNormalization.Cone.Projection
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.RingTheory.RingHom.Etale
 
 /-!
 # An étale projection of a generic chart
@@ -233,7 +234,8 @@ theorem exists_etale_projection [CharZero k] [Fintype ι]
     exact RingHom.etale_algebraMap.2 hét
   have : IsDomain (Localization.Away δ) :=
     IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors hδ)
-  obtain rfl : n = d := eq_of_etale_aeval hz (c.etale_aeval_away δ)
+  obtain rfl : n = d :=
+    eq_of_formallyEtale_aeval hz.formallyEtale (c.etale_aeval_away δ).formallyEtale
   let U := c.away δ z hz
   -- The point of `c` over `K` lies in `U`, as `κ δ ≠ 0`.
   let κ' : c.R ⟶ _root_.CommAlgCat.of k K := _root_.CommAlgCat.ofHom κ
@@ -244,8 +246,7 @@ theorem exists_etale_projection [CharZero k] [Fintype ι]
     hy halg hκ hg (projSpace.app_map_eq_mk i κ' hw hpt hg)
     U.isOpenSubfunctor_locus hηU
   have hw' : Ideal.span (Set.range w') = ⊤ := Ideal.span_range_comp_eq_top ι₀.hom hw
-  refine ⟨rfl, U, w', hw', q,
-    projSpace.app_map_eq_mk i ι₀ hw hpt hw', ?_, ?_, fun _ ↦ rfl, hq⟩
+  refine ⟨rfl, U, w', hw', q, projSpace.app_map_eq_mk i ι₀ hw hpt hw', ?_, ?_, fun _ ↦ rfl, hq⟩
   · exact (liesOnCone_refl (k := k) (κ ∘ w)).of_ker (φ := κ) ι₀.hom fun r hr ↦ by
       rw [(map_eq_zero_iff κ hκ).1 hr, map_zero]
   · have h := congrArg ι₀.hom hΛ₀
