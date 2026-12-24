@@ -179,21 +179,14 @@ theorem coprimeResidueRayClass_apply (hc : IsCoprime 𝔮.finitePart 𝔪.finite
     coprimeResidueRayClass hc u = residueRayClass (𝔮 * 𝔪) (hc.extendResidueUnit u) :=
   (rfl)
 
-/-- If every real place of `𝔮` is a real place of `𝔪`, then so is every real place of `𝔮 * 𝔪`. -/
-private theorem mul_infinitePart_subset (hinf : 𝔮.infinitePart ⊆ 𝔪.infinitePart) :
-    (𝔮 * 𝔪).infinitePart ⊆ 𝔪.infinitePart := by
-  rw [Modulus.mul_infinitePart]
-  -- `convert` identifies the decidability instance of this union with the classical one.
-  classical
-  convert Finset.union_subset hinf (Finset.Subset.refl 𝔪.infinitePart)
-
 /-- **Exactness at the ray class group of the product.** When `𝔮` and `𝔪` have coprime finite parts
 and every real place of `𝔮` is a real place of `𝔪`, the image of `coprimeResidueRayClass` is the
 kernel of `classMap : Cl_{𝔮𝔪} → Cl_𝔪`. -/
 theorem range_coprimeResidueRayClass (hc : IsCoprime 𝔮.finitePart 𝔪.finitePart)
     (hinf : 𝔮.infinitePart ⊆ 𝔪.infinitePart) :
     (coprimeResidueRayClass hc).range = (classMap (𝔪.dvd_mul_left 𝔮)).ker := by
-  rw [ker_classMap_eq_map_residueRayClass _ (mul_infinitePart_subset hinf),
+  rw [ker_classMap_eq_map_residueRayClass _
+      (Modulus.mul_infinitePart_subset_iff.mpr ⟨hinf, Finset.Subset.refl _⟩),
     ← hc.range_extendResidueUnit, MonoidHom.map_range, coprimeResidueRayClass]
 
 /-- **Exactness at the residue units of the coprime factor.** When `𝔮` and `𝔪` have coprime finite
@@ -204,7 +197,7 @@ theorem ker_coprimeResidueRayClass (hc : IsCoprime 𝔮.finitePart 𝔪.finitePa
     (coprimeResidueRayClass hc).ker = (unitsCongruenceSubgroup 𝔪).map
       (Units.map (Ideal.Quotient.mk 𝔮.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔮.finitePart)) := by
   have key := ker_residueRayClass_inf_ker_finiteUnitsMap (𝔪.dvd_mul_left 𝔮)
-    (mul_infinitePart_subset hinf)
+    (Modulus.mul_infinitePart_subset_iff.mpr ⟨hinf, Finset.Subset.refl _⟩)
   ext u
   rw [MonoidHom.mem_ker, coprimeResidueRayClass_apply, Subgroup.mem_map]
   constructor
