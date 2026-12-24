@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.BCHGroup.Abelianization
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
+import TauCeti.Algebra.Lie.InnerAutomorphism
 
 /-!
 # A slice theorem for the exponential gauge action
@@ -151,18 +152,15 @@ private theorem apply_mem_of_mem_pow_gaugeRepresentation {M : ℤ} (hM : F.layer
 /-- **Gauge transformations by a layer of positive index compose.** Let `F` have a full and a
 vanishing layer, and let `d > 0`. The composite of the gauge transformations by `exp x` and `exp y`,
 with `x` and `y` in layer `d`, is the gauge transformation by `exp z` for some `z` in layer `d` that
-agrees with `x + y` modulo layer `d + d`, their Baker–Campbell–Hausdorff product. -/
+agrees with `x + y` modulo layer `d + d`. -/
 theorem exists_mem_layer_expGauge_eq_expGauge_expGauge {M N : ℤ} (hM : F.layer M = ⊤)
     (hN : F.layer N = ⊥) (hd : 0 < d) {x y : L} (hx : x ∈ F.layer d) (hy : y ∈ F.layer d) :
     ∃ z ∈ F.layer d, z - (x + y) ∈ F.layer (d + d) ∧
       ∀ a, D.expGauge z a = D.expGauge x (D.expGauge y a) := by
-  let : Module ℚ L := Module.compHom L (algebraMap ℚ K)
-  have : IsScalarTower ℚ K L := .of_algebraMap_smul fun _ _ ↦ rfl
-  let : LieAlgebra ℚ L := { lie_smul := fun q x y ↦ lie_rat_smul q x y }
+  let := ratLieAlgebra K L
   -- Layer `d` is a nilpotent Lie algebra over `ℚ`, so its elements have a product.
   let S : LieSubalgebra ℚ L :=
-    { (F.layer d).toAddSubgroup with
-      smul_mem' := fun q _ hz ↦ (F.layer d).smul_of_tower_mem (algebraMap ℚ K q) hz
+    { ((F.layer d).restrictScalars K).restrictScalars ℚ with
       lie_mem' := fun hx hy ↦ F.antitone (by omega) (F.lie_mem hx hy) }
   have : LieRing.IsNilpotent S := F.isNilpotent_of_forall_mem_layer hd (fun _ hz ↦ hz) hN
   let ρ : S →ₗ⁅ℚ⁆ Module.End K (L × K) := D.gaugeRepresentation.toRatLieHom.comp S.incl
@@ -184,8 +182,7 @@ theorem exists_mem_layer_expGauge_eq_expGauge_expGauge {M N : ℤ} (hM : F.layer
   let z : S := bch ⟨x, hx⟩ ⟨y, hy⟩
   -- The elements of `S` in layer `d + d` include all brackets of `S`.
   let J : Submodule ℚ S :=
-    { ((F.layer (d + d)).toAddSubgroup.comap S.toSubmodule.toAddSubgroup.subtype) with
-      smul_mem' := fun q _ hz ↦ (F.layer (d + d)).smul_of_tower_mem (algebraMap ℚ K q) hz }
+    (((F.layer (d + d)).restrictScalars K).restrictScalars ℚ).comap S.incl.toLinearMap
   have hJ : z - (⟨x, hx⟩ + ⟨y, hy⟩) ∈ J :=
     LieSubalgebra.bch_sub_add_mem ⊤ J (fun u _ v _ ↦ F.lie_mem u.property v.property)
       (LieSubalgebra.mem_top _) (LieSubalgebra.mem_top _)

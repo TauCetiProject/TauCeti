@@ -226,18 +226,11 @@ theorem eq_of_pointGauge_sub_pointGauge_mem_ker_ad_e (t : IsSl2Triple h e f)
   let : Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal)) :=
     ((algebraMap k (B ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
   -- Write `m = exp x` and `n = exp y` with `x` and `y` of weight at least `2`.
-  obtain ⟨⟨x, hx⟩, hxm⟩ := (hJ.expLieSubalgebraEquiv B).surjective ⟨m, hm⟩
-  obtain ⟨⟨y, hy⟩, hyn⟩ := (hJ.expLieSubalgebraEquiv B).surjective ⟨n, hn⟩
-  obtain rfl := congrArg Subtype.val hxm
-  obtain rfl := congrArg Subtype.val hyn
-  obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective x
-  obtain ⟨y, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
+  obtain ⟨x, hx, hxJ, rfl⟩ := hJ.exists_mem_baseChange_coe_expLieSubalgebraEquiv_eq hLie hm
+  obtain ⟨y, hy, hyJ, rfl⟩ := hJ.exists_mem_baseChange_coe_expLieSubalgebraEquiv_eq hLie hn
   rw [hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv,
     hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv] at hmn
-  have hx' := (J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff x).1 hx
-  have hy' := (J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff y).1 hy
-  obtain rfl := t.eq_of_expGauge_sub_expGauge_mem_ker_ad_e δ hA
-    (Submodule.baseChange_mono B hLie hx') (Submodule.baseChange_mono B hLie hy') hmn
+  obtain rfl := t.eq_of_expGauge_sub_expGauge_mem_ker_ad_e δ hA hx hy hmn
   rfl
 
 /-- **Characterization of the normalizing point.** Let the Lie algebra of `N` be the part of weight
@@ -339,12 +332,9 @@ theorem normalForm_tangentScalarExtensionEquiv_symm_pointGauge (t : IsSl2Triple 
   let : Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal)) :=
     ((algebraMap k (B ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
   -- Write `n = exp x` with `x` of weight at least `2`.
-  obtain ⟨⟨x, hx⟩, hxn⟩ := (hJ.expLieSubalgebraEquiv B).surjective ⟨n, hnJ⟩
-  obtain rfl := congrArg Subtype.val hxn
-  obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective x
+  obtain ⟨x, hx, hxJ, rfl⟩ := hJ.exists_mem_baseChange_coe_expLieSubalgebraEquiv_eq hLie hnJ
   rw [hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv]
-  exact t.normalForm_expGauge δ hA (Submodule.baseChange_mono B hLie
-    ((J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff x).1 hx))
+  exact t.normalForm_expGauge δ hA hx
 
 /-- **The normal form classifies connections up to `N(B)`.** Let the Lie algebra of `N` be the part
 of weight at least `2`, and let `δ + A` be a connection with `A - f` of nonnegative weight. A

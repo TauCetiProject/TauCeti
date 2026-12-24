@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.DualNumber.Map
@@ -80,6 +81,8 @@ action of the loop group on the affine Kac–Moody algebra.
 * `Derivation.toConv_algEquivSelf_comp_tangentDeriv` and
   `Derivation.toConv_algEquivSelf_comp_adConnection`: the derivative of tangent vectors and the
   adjoint connection, read in the convolution algebra of maps `H → B`.
+* `Derivation.leftInvariantDerivation_rTensor`: the commutator of `D ⊗ 1` and an invariant vector
+  field.
 * `Derivation.tangentScalarExtensionEquiv_ofDerivation`: on `B ⊗ 𝔤` the derivative of tangent
   vectors is `D ⊗ 1`.
 * `Derivation.pointGauge_dualNumberPoint`: the infinitesimal gauge action is `-∇_ad`.
@@ -165,6 +168,38 @@ theorem toConv_algEquivSelf_comp_tangentDeriv
           (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) :=
   congrArg toConv (LinearMap.ext (D.algEquivSelf_tangentDeriv_apply x))
 
+/-- **Differentiating coefficients and invariant vector fields.** The commutator of the invariant
+vector field `X_d` of a tangent vector `d` in `Lie(G)(B)` with the derivation `D ⊗ 1` of `B ⊗ H` is
+`-X_(d′)`, where `d′` is the derivative of `d` along `D`. -/
+theorem leftInvariantDerivation_rTensor (d : Derivation R H (Bialgebra.CounitAlgebra R H B))
+    (x : B ⊗[R] H) :
+    Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d)
+        (D.toLinearMap.rTensor H x) =
+      D.toLinearMap.rTensor H (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) x) -
+        Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv (D.tangentDeriv d)) x := by
+  -- `D ⊗ 1` satisfies the Leibniz rule for scalars in `B`. Mathlib states it for a Lie algebra, and
+  -- `H` is one for the commutator bracket.
+  let := LieRing.ofAssociativeRing (A := H)
+  let := LieAlgebra.ofAssociativeAlgebra (R := R) (A := H)
+  have hsmul (b : B) (y : B ⊗[R] H) :
+      D.toLinearMap.rTensor H (b • y) = b • D.toLinearMap.rTensor H y + D b • y := by
+    simpa only [Lie.Derivation.ofDerivation_apply] using Lie.Derivation.ofDerivation_leibniz D b y
+  -- Differentiating the coefficients of `∑ d(h₍₂₎) ⊗ h₍₁₎` differentiates `d`.
+  have hone (h : H) : D.toLinearMap.rTensor H
+      (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) (1 ⊗ₜ[R] h)) =
+        Bialgebra.leftInvariantDerivation
+          (tangentBaseChangeLieEquiv (D.tangentDeriv d)) (1 ⊗ₜ[R] h) := by
+    rw [Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
+      Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul, one_smul, one_smul,
+      LinearMap.rTensor_comm, ← LinearMap.lTensor_comp_apply,
+      toConv_injective (D.toConv_algEquivSelf_comp_tangentDeriv d)]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]; abel
+  | tmul b h =>
+    have hb : b ⊗ₜ[R] h = b • (1 : B) ⊗ₜ[R] h := by simp [TensorProduct.smul_tmul']
+    rw [hb, hsmul, LinearMap.rTensor_tmul, coeFn_coe, D.map_one_eq_zero, TensorProduct.zero_tmul,
+      smul_zero, zero_add, map_smul, map_smul, map_smul, hsmul, hone, add_sub_cancel_left]
+
 /-- **The Leibniz rule for the bracket**: the derivative of tangent vectors along `D` satisfies
 `⁅x, y⁆′ = ⁅x, y′⁆ - ⁅y, x′⁆`. -/
 theorem tangentDeriv_lie (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
@@ -173,14 +208,12 @@ theorem tangentDeriv_lie (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) 
         (D.tangentDeriv ⁅x, y⁆).toLinearMap) =
       toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
         (⁅x, D.tangentDeriv y⁆ - ⁅y, D.tangentDeriv x⁆).toLinearMap) := by
-    rw [toConv_algEquivSelf_comp_tangentDeriv, Derivation.coe_sub_linearMap, LinearMap.comp_sub,
-      toConv_sub, toConv_algEquivSelf_comp_lie, toConv_algEquivSelf_comp_lie,
-      toConv_algEquivSelf_comp_tangentDeriv, toConv_algEquivSelf_comp_tangentDeriv,
-      ← ofConv_toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-        (⁅x, y⁆ : Derivation R H (Bialgebra.CounitAlgebra R H B)).toLinearMap),
-      toConv_algEquivSelf_comp_lie, ofConv_sub, LinearMap.comp_sub, toConv_sub,
-      Derivation.toConv_comp_convMul, Derivation.toConv_comp_convMul]
-    simp only
+    -- Both sides are sums of convolution products of `x`, `y` and their derivatives.
+    have hlie := congrArg ofConv (toConv_algEquivSelf_comp_lie x y)
+    rw [ofConv_toConv] at hlie
+    simp only [toConv_algEquivSelf_comp_tangentDeriv, toConv_algEquivSelf_comp_lie, hlie,
+      Derivation.coe_sub_linearMap, LinearMap.comp_sub, toConv_sub, ofConv_sub,
+      Derivation.toConv_comp_convMul]
     abel
   exact toConv_algEquivSelf_comp_injective key
 

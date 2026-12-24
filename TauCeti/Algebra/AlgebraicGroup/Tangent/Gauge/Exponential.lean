@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Logarithm
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
 
 /-!
@@ -53,8 +52,6 @@ identity it is the differential equation `D ∘ g = g ⋆ A - A' ⋆ g` for `g =
 
 ## Main results
 
-* `Derivation.leftInvariantDerivation_rTensor`: the commutator of `D ⊗ 1` and an invariant vector
-  field.
 * `Derivation.pointGauge_expPoint`: the gauge action of an exponential point is
   `LieDerivation.expGauge`.
 * `Derivation.pointRightLogDeriv_expPoint`: the logarithmic derivative of an exponential point.
@@ -82,45 +79,6 @@ public section
 open TensorProduct WithConv TauCeti
 
 namespace Derivation
-
-section Commutator
-
-variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing B] [Algebra R B]
-  (D : Derivation R B B)
-
-/-- **Differentiating coefficients and invariant vector fields.** The commutator of the invariant
-vector field `X_d` of a tangent vector `d` in `Lie(G)(B)` with the derivation `D ⊗ 1` of `B ⊗ H` is
-`-X_(d′)`, where `d′` is the derivative of `d` along `D`. -/
-theorem leftInvariantDerivation_rTensor (d : Derivation R H (Bialgebra.CounitAlgebra R H B))
-    (x : B ⊗[R] H) :
-    Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d)
-        (D.toLinearMap.rTensor H x) =
-      D.toLinearMap.rTensor H (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) x) -
-        Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv (D.tangentDeriv d)) x := by
-  -- `D ⊗ 1` satisfies the Leibniz rule for scalars in `B`. Mathlib states it for a Lie algebra, and
-  -- `H` is one for the commutator bracket.
-  let := LieRing.ofAssociativeRing (A := H)
-  let := LieAlgebra.ofAssociativeAlgebra (R := R) (A := H)
-  have hsmul (b : B) (y : B ⊗[R] H) :
-      D.toLinearMap.rTensor H (b • y) = b • D.toLinearMap.rTensor H y + D b • y := by
-    simpa only [Lie.Derivation.ofDerivation_apply] using Lie.Derivation.ofDerivation_leibniz D b y
-  -- Differentiating the coefficients of `∑ d(h₍₂₎) ⊗ h₍₁₎` differentiates `d`.
-  have hone (h : H) : D.toLinearMap.rTensor H
-      (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) (1 ⊗ₜ[R] h)) =
-        Bialgebra.leftInvariantDerivation
-          (tangentBaseChangeLieEquiv (D.tangentDeriv d)) (1 ⊗ₜ[R] h) := by
-    rw [Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
-      Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul, one_smul, one_smul,
-      LinearMap.rTensor_comm, ← LinearMap.lTensor_comp_apply,
-      toConv_injective (D.toConv_algEquivSelf_comp_tangentDeriv d)]
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]; abel
-  | tmul b h =>
-    have hb : b ⊗ₜ[R] h = b • (1 : B) ⊗ₜ[R] h := by simp [TensorProduct.smul_tmul']
-    rw [hb, hsmul, LinearMap.rTensor_tmul, coeFn_coe, D.map_one_eq_zero, zero_tmul, smul_zero,
-      zero_add, map_smul, map_smul, map_smul, hsmul, hone, add_sub_cancel_left]
-
-end Commutator
 
 section Intertwining
 
@@ -367,12 +325,8 @@ theorem tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_baseChange_layer_zer
   let : Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal)) :=
     ((algebraMap k (B ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
   -- Write `n = exp x` with `x` in the extension of layer `d`.
-  obtain ⟨⟨y, hy⟩, hyn⟩ := (expLieSubalgebraEquiv hJ B).surjective ⟨n, hn⟩
-  obtain rfl := congrArg Subtype.val hyn
-  obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
+  obtain ⟨x, hx, hxJ, rfl⟩ := hJ.exists_mem_baseChange_coe_expLieSubalgebraEquiv_eq hLie hn
   rw [hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv]
-  exact expGauge_sub_mem_baseChange_layer_zero_iff hd hf D
-    (Submodule.baseChange_mono B hLie
-      ((J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff x).1 hy))
+  exact expGauge_sub_mem_baseChange_layer_zero_iff hd hf D hx
 
 end TauCeti.unipotentCommHopfAlgProperty
