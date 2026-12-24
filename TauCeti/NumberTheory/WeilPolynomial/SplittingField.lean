@@ -23,11 +23,10 @@ to `q / r`. This is the input for the study of the Galois group of `P`.
 
 ## Main results
 
-* `TauCeti.IsWeilPolynomial.isIntegral_of_adjoin_rootSet_eq_top`: `L` is integral over `ℚ`.
 * `TauCeti.IsWeilPolynomial.isTotallyReal_or_isCMField`: `L` is totally real or CM.
 * `TauCeti.IsWeilPolynomial.complexConj_apply_of_mem_rootSet`: if `L` is CM, its complex
   conjugation sends a root `r` to `q / r`.
-* `TauCeti.IsWeilPolynomial.exists_mem_center`: complex conjugation is central in `Gal(L/ℚ)`.
+* `TauCeti.IsWeilPolynomial.exists_mem_center_isConj`: complex conjugation is central in `Gal(L/ℚ)`.
 * `TauCeti.IsWeilPolynomial.isCMField_iff_exists_mem_aroots_im_ne_zero`: a splitting field of
   `P` is CM if and only if `P` has a complex root that is not real.
 
@@ -59,19 +58,11 @@ theorem apply_natCast_div_of_mem_rootSet (hP : IsWeilPolynomial q P) {r : L}
     exact_mod_cast Real.sq_sqrt q.cast_nonneg
   rw [map_div₀, map_natCast, starRingEnd_apply, TauCeti.star_eq_div_of_star_mul_self_eq hmul]
 
-/-- A field of characteristic zero generated over `ℚ` by roots of a Weil polynomial is integral
-over `ℚ`. -/
-theorem isIntegral_of_adjoin_rootSet_eq_top (hP : IsWeilPolynomial q P)
-    (hL : IntermediateField.adjoin ℚ (P.rootSet L) = ⊤) : Algebra.IsIntegral ℚ L := by
-  have := TauCeti.IntermediateField.isAlgebraic_of_adjoin_eq_top hL fun r hr ↦
-    IsIntegral.tower_top ⟨P, hP.monic, (mem_rootSet.mp hr).2⟩
-  infer_instance
-
 /-- A field of characteristic zero generated over `ℚ` by roots of a Weil polynomial is totally
 real or CM. -/
 theorem isTotallyReal_or_isCMField (hP : IsWeilPolynomial q P)
     (hL : IntermediateField.adjoin ℚ (P.rootSet L) = ⊤) : IsTotallyReal L ∨ IsCMField L := by
-  have := hP.isIntegral_of_adjoin_rootSet_eq_top hL
+  have := TauCeti.IntermediateField.isAlgebraic_of_adjoin_rootSet_eq_top hL
   exact NumberField.isTotallyReal_or_isCMField_of_adjoin_eq_top hL fun r hr ↦
     ⟨q / r, hP.apply_natCast_div_of_mem_rootSet hr⟩
 
@@ -86,11 +77,11 @@ theorem complexConj_apply_of_mem_rootSet [Algebra.IsIntegral ℚ L] [IsCMField L
 /-- Let `L` be generated over `ℚ` by roots of a Weil `q`-polynomial `P`. Some automorphism in the
 center of `Gal(L/ℚ)` is complex conjugation under every complex embedding of `L`, and sends each
 root `r` of `P` in `L` to `q / r`. -/
-theorem exists_mem_center (hP : IsWeilPolynomial q P)
+theorem exists_mem_center_isConj (hP : IsWeilPolynomial q P)
     (hL : IntermediateField.adjoin ℚ (P.rootSet L) = ⊤) :
     ∃ c ∈ Subgroup.center Gal(L/ℚ),
       (∀ φ : L →+* ℂ, IsConj φ c) ∧ ∀ r ∈ P.rootSet L, c r = q / r := by
-  have := hP.isIntegral_of_adjoin_rootSet_eq_top hL
+  have := TauCeti.IntermediateField.isAlgebraic_of_adjoin_rootSet_eq_top hL
   obtain ⟨c, hc, hconj⟩ := NumberField.exists_mem_center_isConj (hP.isTotallyReal_or_isCMField hL)
   refine ⟨c, hc, hconj, fun r hr ↦ ?_⟩
   obtain ⟨φ⟩ : Nonempty (L →+* ℂ) := inferInstance

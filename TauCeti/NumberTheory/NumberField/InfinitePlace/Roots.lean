@@ -70,7 +70,8 @@ theorem isTotallyReal_iff_forall_mem_rootSet_im_eq_zero (p : ℚ[X]) [p.IsSplitt
     have hφ := IsTotallyReal.complexEmbedding_isReal φ
     apply Complex.conj_eq_iff_im.mp
     simpa [conjugate_coe_eq] using RingHom.congr_fun (isReal_iff.mp hφ) x
-  · exact fun h ↦ isTotallyReal_of_adjoin_eq_top (IsSplittingField.adjoin_rootSet L p)
+  · exact fun h ↦ isTotallyReal_of_adjoin_eq_top
+      (IntermediateField.adjoin_eq_top_of_algebra (hS := IsSplittingField.adjoin_rootSet L p))
       fun x hx φ ↦ h _ (himage φ ▸ Set.mem_image_of_mem φ hx)
 
 end NumberField
