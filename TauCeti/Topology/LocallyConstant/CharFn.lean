@@ -144,4 +144,12 @@ theorem charFn_eq_one_iff [Nontrivial R] {U : CompactOpens X} :
     U.charFn R = 1 ↔ (U : Set X) = Set.univ :=
   LocallyConstant.charFn_eq_one_iff R U.toClopens.isClopen
 
+/-- Inclusion–exclusion for characteristic functions: `1_(U ∪ V) = 1_U + 1_V - 1_U * 1_V`. -/
+theorem charFn_sup {R : Type*} [Ring R] (U V : CompactOpens X) :
+    (U ⊔ V).charFn R = U.charFn R + V.charFn R - U.charFn R * V.charFn R := by
+  ext x
+  have hsup : x ∈ U ⊔ V ↔ x ∈ U ∨ x ∈ V := Iff.rfl
+  by_cases hU : x ∈ U <;> by_cases hV : x ∈ V <;>
+    simp [hU, hV, hsup, charFn_apply_of_mem, charFn_apply_of_notMem]
+
 end TopologicalSpace.CompactOpens
