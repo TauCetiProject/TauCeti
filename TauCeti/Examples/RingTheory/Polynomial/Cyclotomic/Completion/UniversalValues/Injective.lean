@@ -103,7 +103,8 @@ example : Function.Injective (universalValues ℤ[X] (S := {n | 0 < n}) subset_r
 at all positive orders determine the elements of `(ZMod 2)[q]^{n > 0}`. -/
 example : ¬IsCycloAdjConnected (ZMod 2) {n | 0 < n} ∧
     Function.Injective (universalValues (ZMod 2) (S := {n | 0 < n}) subset_rfl) :=
-  ⟨fun h ↦ (isCycloAdjConnected_pos_iff.1 h 3 Nat.prime_three).not_isUnit_of_span_singleton
+  ⟨fun h ↦ (isCycloAdjConnected_pos_iff (R := ZMod 2).1 h 3
+    Nat.prime_three).not_isUnit_of_span_singleton
     (isUnit_iff_ne_zero.2 (by decide)), universalValues_pos_injective Nat.prime_two
       (isHausdorff_span_singleton_iff_not_isUnit.2 (by rw [isUnit_iff_ne_zero]; decide))⟩
 
@@ -113,8 +114,9 @@ example : ¬IsCycloAdjConnected (Localization.Away (2 : ℤ)) {n | 0 < n} ∧
     Function.Injective
       (universalValues (Localization.Away (2 : ℤ)) (S := {n | 0 < n}) subset_rfl) := by
   have : IsDomain (Localization.Away (2 : ℤ)) := Localization.Away.isDomain (by norm_num)
-  refine ⟨fun h ↦ (isCycloAdjConnected_pos_iff.1 h 2 Nat.prime_two).not_isUnit_of_span_singleton
-    ?_, by exact_mod_cast universalValues_pos_injective_of_isLocalizationAway 2⟩
+  refine ⟨fun h ↦ (isCycloAdjConnected_pos_iff (R := Localization.Away (2 : ℤ)).1 h 2
+    Nat.prime_two).not_isUnit_of_span_singleton ?_, by
+      exact_mod_cast universalValues_pos_injective_of_isLocalizationAway 2⟩
   simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (2 : ℤ)) (2 : ℤ)
 
 /-- Over `ℤ[1/Δ]`, an element of `ℤ[1/Δ][q]^{n > 0}` is determined by its universal values at all
