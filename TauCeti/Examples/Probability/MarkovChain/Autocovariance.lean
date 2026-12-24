@@ -5,19 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.MarkovChain.Autocovariance
-public import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
+public import TauCeti.Probability.MarkovChain.AsymptoticVariance
+public import TauCeti.Probability.MarkovChain.Examples.TwoState
+public import TauCeti.Probability.Process.MarkovChain
 import Mathlib.Tactic.NormNum
+import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
+import TauCeti.Probability.MarkovChain.Examples.TwoState.Autocovariance
 import TauCeti.Probability.Moments.Variance
 
 /-!
-# Examples: autocovariances of the two-state chain
+# Examples: a divergent series of autocovariances
 
-For the stationary two-state chain with switching probabilities `a` and `b`, the covariance of
-`f (X 0)` and `f (X k)` is `(1 - a - b) ^ k Var_π f`.
-
-For the switching chain `a = b = 1` and `f = (1, -1)` the covariances are `1, -1, 1, -1, …`. Their
-series diverges, although the asymptotic variance is defined and equal to `0`: the aperiodicity in
+For the two-state chain that switches at every step and `f = (1, -1)` the covariances are
+`1, -1, 1, -1, …`. Their series diverges, although the asymptotic variance is defined and equal to
+`0`: the aperiodicity in
 `ProbabilityTheory.Kernel.Invariant.hasSum_covariance` cannot be dropped.
 -/
 
@@ -27,32 +28,6 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability unitInterval
 open scoped Matrix
 
 namespace TauCeti.Examples.Autocovariance
-
-/-- The autocovariances of the stationary two-state chain decay geometrically at the rate
-`1 - a - b`. -/
-theorem covariance_twoStateChain (a b : I) (hab : (a : ℝ) + b ≠ 0) (f : Bool → ℝ) (k : ℕ) :
-    cov[fun ω : ℕ → Bool ↦ f (ω 0), fun ω ↦ f (ω k);
-        markovChainLaw (twoStateEquilibrium a b) (twoStateChain a b)] =
-      (1 - a - b) ^ k * Var[f; twoStateEquilibrium a b] := by
-  set f₀ : Bool → ℝ := fun x ↦ f x - ∫ y, f y ∂twoStateEquilibrium a b with hf₀
-  -- The centred observable is an eigenvector of the transition matrix.
-  have hP : (twoStateChain a b).transitionMatrix *ᵥ f₀ = (1 - a - b : ℝ) • f₀ := by
-    ext x
-    rw [hf₀, integral_fintype .of_finite]
-    cases x <;>
-      simp [Matrix.mulVec, dotProduct, twoStateEquilibrium_real_false_of_add_ne_zero a b hab] <;>
-      field_simp <;> ring
-  have hpow : (twoStateChain a b).transitionMatrix ^ k *ᵥ f₀ = ((1 - a - b : ℝ) ^ k) • f₀ := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, ← Matrix.mulVec_mulVec, hP, Matrix.mulVec_smul, ih, smul_smul,
-        pow_succ, mul_comm]
-  have h := (twoStateChain_invariant_twoStateEquilibrium a b).covariance_markovChainLaw f f 0 k
-  rw [zero_add] at h
-  rw [h, hpow, variance_fintype, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [Pi.smul_apply, smul_eq_mul]
-  ring
 
 /-- For the switching chain the series of autocovariances of `f = (1, -1)` diverges, while the
 asymptotic variance is `0`. -/

@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Module
+public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.LinearMap.Defs
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Tactic.Module
 
 /-!
 # Sums in modules: summation by parts and centring at a weighted mean
@@ -28,6 +31,7 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `Finset.sum_Icc_add_two_by_parts'_sub` and `Finset.sum_Icc_add_two_by_parts'`: second-order
   summation by parts on `Icc 1 (m + 2)` with and without a constant shift `μ` subtracted from the
   first partial sums.
+* `Finset.sum_range_one_sub_div_smul_sub`: summation by parts with the Cesàro weights `1 - t / n`.
 * `TauCeti.sum_smul_sub_sum_smul`: weights summing to one centre points at their weighted mean,
   `∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`.
 * `TauCeti.sum_mul_map_sub_smul_sub_sum_smul`: in the sum
@@ -87,6 +91,22 @@ theorem sum_Icc_add_two_by_parts' {R M : Type*} [Ring R] [AddCommGroup M] [Modul
           (∑ j ∈ Icc 1 i, ∑ k ∈ Icc 1 j, f k) •
             ((g (i + 2) - g (i + 1)) - (g (i + 1) - g i)) := by
   simpa using sum_Icc_add_two_by_parts'_sub f g 0 m
+
+/-- **Summation by parts for a Cesàro mean.** For `n ≠ 0`,
+`∑_{t < n} (1 - t / n) • (Q t - Q (t + 1)) = Q 0 - n⁻¹ • ∑_{t < n} Q (t + 1)`. -/
+theorem sum_range_one_sub_div_smul_sub {K M : Type*} [Field K] [CharZero K] [AddCommGroup M]
+    [Module K M] (Q : ℕ → M) {n : ℕ} (hn : n ≠ 0) :
+    ∑ t ∈ range n, (1 - (t : K) / n) • (Q t - Q (t + 1)) =
+      Q 0 - (n : K)⁻¹ • ∑ t ∈ range n, Q (t + 1) := by
+  have h (m : ℕ) : ∑ t ∈ range m, (1 - (t : K) / n) • (Q t - Q (t + 1)) =
+      Q 0 - (1 - (m : K) / n) • Q m - (n : K)⁻¹ • ∑ t ∈ range m, Q (t + 1) := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [sum_range_succ, ih, sum_range_succ]
+      push_cast
+      module
+  rw [h n, div_self (Nat.cast_ne_zero.2 hn), sub_self, zero_smul, sub_zero]
 
 end Finset
 

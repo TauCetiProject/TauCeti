@@ -6,32 +6,38 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
+public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Period
 public import TauCeti.Probability.Process.MarkovChain
 public import Mathlib.Probability.Moments.Covariance
-import TauCeti.Probability.MarkovChain.PoissonEquation.Series
+import TauCeti.Probability.MarkovChain.Equilibrium
+import TauCeti.Probability.MarkovChain.PoissonEquation.Mixing
 import TauCeti.Probability.MarkovChain.Stationary
 import TauCeti.Probability.MarkovChain.TimeAverage
 import TauCeti.Probability.Moments.Variance
+import TauCeti.Topology.Instances.Matrix.MulVec
 
 /-!
 # The asymptotic variance as a sum of autocovariances
 
-Let `κ` be an irreducible aperiodic Markov kernel on a finite state space with stationary
-probability `π`, and let `f` be a real function of the state. Under the law of the stationary chain
+Let `κ` be a Markov kernel on a finite state space with stationary probability `π` and finite
+mixing time, and let `f` be a real function of the state. Under the law of the stationary chain
 `X 0, X 1, …`, the autocovariances of `f` are summable and the asymptotic variance is
 `σ²(f) = Var_π f + 2 Σ_{k ≥ 1} Cov(f (X 0), f (X k))`.
 
 The covariance at lag `k` is `⟨f₀, P ^ k f₀⟩_π` with `f₀ = f - E_π f`, and `P ^ k f₀` is
-`(P ^ k - Π) f₀`, so the series is the one that sums to the fundamental matrix. Aperiodicity is
-needed: for the chain that exchanges two states the covariances alternate in sign without tending
-to `0`.
+`(P ^ k - Π) f₀`, so the series is the one that sums to the fundamental matrix. The mixing
+time is finite for every irreducible aperiodic chain. Aperiodicity cannot be dropped: for the chain
+that exchanges two states the covariances alternate in sign without tending to `0`.
 
 ## Main results
 
 * `ProbabilityTheory.Kernel.Invariant.covariance_markovChainLaw`: the covariance of `f (X n)` and
   `g (X (n + k))` for the stationary chain is `⟨f₀, P ^ k g₀⟩_π`.
-* `ProbabilityTheory.Kernel.Invariant.hasSum_covariance`: the series of the autocovariances.
+* `ProbabilityTheory.Kernel.Invariant.hasSum_covariance_of_mixingTime_le`: the series of the
+  autocovariances, under a bound on the mixing time.
+* `ProbabilityTheory.Kernel.Invariant.hasSum_covariance`: the same for an irreducible aperiodic
+  chain.
 
 ## References
 
@@ -65,11 +71,12 @@ theorem Invariant.covariance_markovChainLaw (hπ : κ.Invariant π) (f g : S →
   exact hπ.integral_mul_markovChainLaw_add (fun x ↦ f x - ∫ y, f y ∂π)
     (fun x ↦ g x - ∫ y, g y ∂π) n k
 
-/-- **The asymptotic variance as a sum of autocovariances.** For an irreducible aperiodic chain
-with stationary probability `π`, `σ²(f) = Var_π f + 2 Σ_{k ≥ 1} Cov(f (X 0), f (X k))`, where the
-covariances are those of the chain started from `π` and the series converges. -/
-theorem Invariant.hasSum_covariance [IsIrreducible Measure.count κ] (hπ : κ.Invariant π)
-    (hκ : κ.IsAperiodic) (f : S → ℝ) :
+/-- **The asymptotic variance as a sum of autocovariances.** For a chain with stationary probability
+`π` and `t_mix(1/4) ≤ T`, `σ²(f) = Var_π f + 2 Σ_{k ≥ 1} Cov(f (X 0), f (X k))`, where the
+covariances are those of the chain started from `π` and the series converges. Neither irreducibility
+nor aperiodicity is assumed. -/
+theorem Invariant.hasSum_covariance_of_mixingTime_le (hπ : κ.Invariant π) {T : ℕ}
+    (hT : κ.mixingTime π (1 / 4) ≤ T) (f : S → ℝ) :
     HasSum (fun k : ℕ ↦ 2 * cov[fun ω : ℕ → S ↦ f (ω 0), fun ω ↦ f (ω (k + 1)); markovChainLaw π κ])
       (κ.asymptoticVariance π f - Var[f; π]) := by
   set f₀ : S → ℝ := fun x ↦ f x - ∫ y, f y ∂π with hf₀
@@ -81,10 +88,8 @@ theorem Invariant.hasSum_covariance [IsIrreducible Measure.count κ] (hπ : κ.I
   have hsum : HasSum (fun k : ℕ ↦ ∑ x, π.real {x} * f₀ x * ((κ.transitionMatrix ^ k) *ᵥ f₀) x)
       (∑ x, π.real {x} * f₀ x * (κ.fundamentalMatrix π *ᵥ f₀) x) := by
     refine hasSum_sum fun x _ ↦ HasSum.mul_left _ ?_
-    have h : HasSum (fun k : ℕ ↦ ((κ.transitionMatrix ^ k - π.stationaryMatrix) *ᵥ f₀) x)
-        ((κ.fundamentalMatrix π *ᵥ f₀) x) := by
-      simpa only [Matrix.mulVec, dotProduct] using hasSum_sum fun y _ ↦
-        (Matrix.hasSum_iff.1 (hπ.hasSum_fundamentalMatrix hκ) x y).mul_right (f₀ y)
+    have h := Pi.hasSum.1
+      ((hasSum_transitionMatrix_pow_sub_stationaryMatrix hπ hT).2.matrix_mulVec f₀) x
     simpa only [Matrix.sub_mulVec, hPi, sub_zero] using h
   have hvar : Var[f; π] = ∑ x, π.real {x} * f₀ x * ((κ.transitionMatrix ^ 0) *ᵥ f₀) x := by
     rw [TauCeti.variance_fintype]
@@ -100,5 +105,16 @@ theorem Invariant.hasSum_covariance [IsIrreducible Measure.count κ] (hπ : κ.I
     rw [h2]
   · rw [asymptoticVariance_def]
     ring
+
+/-- **The asymptotic variance of an irreducible aperiodic chain as a sum of autocovariances.** For
+the stationary probability `π`, `σ²(f) = Var_π f + 2 Σ_{k ≥ 1} Cov(f (X 0), f (X k))`, where the
+covariances are those of the chain started from `π` and the series converges. -/
+theorem Invariant.hasSum_covariance [IsIrreducible Measure.count κ] (hπ : κ.Invariant π)
+    (hκ : κ.IsAperiodic) (f : S → ℝ) :
+    HasSum (fun k : ℕ ↦ 2 * cov[fun ω : ℕ → S ↦ f (ω 0), fun ω ↦ f (ω (k + 1)); markovChainLaw π κ])
+      (κ.asymptoticVariance π f - Var[f; π]) := by
+  obtain ⟨T, hT⟩ := ENat.ne_top_iff_exists.1
+    (hπ.mixingTime_ne_top hκ (one_div_pos.2 (zero_lt_four' ℝ)))
+  exact hπ.hasSum_covariance_of_mixingTime_le hT.ge f
 
 end ProbabilityTheory.Kernel

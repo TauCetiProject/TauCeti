@@ -213,19 +213,13 @@ theorem Invariant.stationaryMatrix_mul_inv
 
 variable {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π]
 
-/-- `(1 - P + Π) Π = Π` for a Markov kernel and a probability measure. -/
-private theorem one_sub_add_mul_stationaryMatrix [IsMarkovKernel κ] :
-    (1 - κ.transitionMatrix + π.stationaryMatrix) * π.stationaryMatrix = π.stationaryMatrix := by
-  rw [add_mul, sub_mul, one_mul, transitionMatrix_mul_stationaryMatrix,
-    Measure.stationaryMatrix_mul_self, sub_self, zero_add]
-
 /-- The fundamental matrix annihilates the stationary matrix from the right: `Z Π = 0`. -/
 theorem fundamentalMatrix_mul_stationaryMatrix [IsMarkovKernel κ]
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     κ.fundamentalMatrix π * π.stationaryMatrix = 0 := by
   have h := Matrix.nonsing_inv_mul_cancel_left _ π.stationaryMatrix
     ((Matrix.isUnit_iff_isUnit_det _).mp hA)
-  rw [one_sub_add_mul_stationaryMatrix] at h
+  rw [one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix] at h
   rw [fundamentalMatrix_def, sub_mul, h, Measure.stationaryMatrix_mul_self, sub_self]
 
 /-- For an invariant probability measure, the fundamental matrix annihilates the stationary
@@ -264,8 +258,8 @@ theorem one_sub_transitionMatrix_mul_fundamentalMatrix [IsMarkovKernel κ] (hπ 
   have hP : 1 - κ.transitionMatrix =
       (1 - κ.transitionMatrix + π.stationaryMatrix) - π.stationaryMatrix := by abel
   rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.mul_nonsing_inv _ hdet,
-    one_sub_add_mul_stationaryMatrix, hπ.stationaryMatrix_mul_inv hA,
-    Measure.stationaryMatrix_mul_self]
+    one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix,
+    hπ.stationaryMatrix_mul_inv hA, Measure.stationaryMatrix_mul_self]
   abel
 
 /-- For a Markov kernel with a stationary probability `π` such that `1 - P + Π` is invertible,
@@ -275,7 +269,7 @@ theorem fundamentalMatrix_mul_one_sub_transitionMatrix [IsMarkovKernel κ] (hπ 
     κ.fundamentalMatrix π * (1 - κ.transitionMatrix) = 1 - π.stationaryMatrix := by
   have hdet := (Matrix.isUnit_iff_isUnit_det _).mp hA
   have hAstat := Matrix.nonsing_inv_mul_cancel_left _ π.stationaryMatrix hdet
-  rw [one_sub_add_mul_stationaryMatrix] at hAstat
+  rw [one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix] at hAstat
   have hP : 1 - κ.transitionMatrix =
       (1 - κ.transitionMatrix + π.stationaryMatrix) - π.stationaryMatrix := by abel
   rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.nonsing_inv_mul _ hdet, hAstat,
