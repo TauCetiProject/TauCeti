@@ -134,10 +134,10 @@ theorem mem_coinvariants_iff_lift_flip_baseChange_endOfPoint
   refine ⟨fun hp A _ _ g z ↦ lift_flip_baseChange_endOfPoint_of_mem_coinvariants g z hp,
     fun h ↦ ComoduleAlgebra.mem_coinvariants_symmetricAlgebra_iff_lift_liftBaseChange_endOfPoint.mpr
       fun A _ _ g ψ ↦ ?_⟩
-  obtain ⟨z, rfl⟩ := Module.Dual.baseChangeCoordinatesEquiv.surjective ψ
+  obtain ⟨z, rfl⟩ := LinearMap.tensorComponentEquiv.surjective ψ
   have hz := h A (toConv g)⁻¹ z
   rwa [flip_baseChange_endOfPoint, inv_inv, ofConv_toConv,
-    ← Module.Dual.baseChangeCoordinatesEquiv_apply] at hz
+    ← LinearMap.tensorComponentEquiv_eq_flip_baseChange] at hz
 
 /-- **Coinvariant polynomials are invariant under rational group points.** -/
 theorem lift_eval_basePointsRepresentation_of_mem_coinvariants (m : M)

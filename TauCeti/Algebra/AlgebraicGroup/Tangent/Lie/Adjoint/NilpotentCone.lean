@@ -106,6 +106,9 @@ matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
 * `TauCeti.mem_adjointInvariantPolynomials_iff_mem_coinvariants` and
   `TauCeti.nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal`: the invariants and the ideal of
   the cone, in terms of the coinvariants of the symmetric algebra of the comodule `𝔤*`.
+* `TauCeti.mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint`: the invariant
+  polynomials are the functions that are invariant under the points of the group with values in all
+  commutative algebras.
 * `TauCeti.nilpotentConeIdeal_isHomogeneous` and `TauCeti.nilpotentConeSubcomodule`: the ideal
   is stable under scaling and under the adjoint action.
 * `TauCeti.nilpotentConeComoduleAlgebra`: the descended coaction on the full quotient ring
@@ -504,6 +507,39 @@ theorem nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal :
       (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mp hp) hp₀
   · exact mem_nilpotentConeIdeal_of_mem_adjointInvariantPolynomials
       (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mpr hp) hp₀
+
+section Points
+
+attribute [local instance] Derivation.adjointComodule
+
+/-- **Invariant polynomials are invariant under all points of the group.** -/
+theorem _root_.AlgHom.lift_flip_baseChange_endOfPoint_of_mem_adjointInvariantPolynomials {A : Type*}
+    [CommRing A] [Algebra k A] (g : H →ₐ[k] A) (z : A ⊗[k] 𝔤)
+    {p : SymmetricAlgebra k (Module.Dual k 𝔤)} (hp : p ∈ adjointInvariantPolynomials k H) :
+    SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip (Comodule.endOfPoint 𝔤 g z)) p =
+      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) p := by
+  let _ := Comodule.dual k H 𝔤
+  exact Comodule.lift_flip_baseChange_endOfPoint_of_mem_coinvariants (WithConv.toConv g) z
+    (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mp hp)
+
+/-- **The invariant polynomials are the functions on `𝔤` which are invariant under all points of the
+group.** -/
+theorem mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint
+    {p : SymmetricAlgebra k (Module.Dual k 𝔤)} :
+    p ∈ adjointInvariantPolynomials k H ↔
+      ∀ (A : Type u) [CommRing A] [Algebra k A] (g : H →ₐ[k] A) (z : A ⊗[k] 𝔤),
+        SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip (Comodule.endOfPoint 𝔤 g z)) p =
+          SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) p := by
+  let _ := Comodule.dual k H 𝔤
+  refine ⟨fun hp A _ _ g z ↦
+    g.lift_flip_baseChange_endOfPoint_of_mem_adjointInvariantPolynomials z hp, fun h ↦ ?_⟩
+  refine mem_adjointInvariantPolynomials_iff_mem_coinvariants.mpr <|
+    Comodule.mem_coinvariants_iff_lift_flip_baseChange_endOfPoint.mpr fun A _ _ g z ↦ ?_
+  -- A commutative semiring that is an algebra over the field `k` is a ring.
+  let : CommRing A := { Algebra.semiringToRing k with mul_comm := mul_comm }
+  exact h A g.ofConv z
+
+end Points
 
 end Coinvariants
 

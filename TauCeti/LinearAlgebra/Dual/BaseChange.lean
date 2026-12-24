@@ -34,6 +34,10 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   the base change of `φ`.
 * `Module.Dual.liftBaseChange_flip_baseChange`: the coordinates of a scalar-extended vector,
   extended linearly, are the pairing with this vector.
+* `LinearMap.tensorComponent_eq_restrictScalars_baseChange` and
+  `LinearMap.tensorComponentEquiv_eq_flip_baseChange`: contraction of a scalar-extended vector
+  against `φ` is the base change of `φ`, so `LinearMap.tensorComponentEquiv` sends the vector to its
+  coordinates.
 * `TauCeti.Module.Dual.baseChangeEvaluation_one_tmul`: evaluation at a scalar-extended
   functional with coefficient one is its base change.
 * `TauCeti.Module.Dual.baseChangeEvaluation_tmul`: its value on two pure tensors.
@@ -58,8 +62,6 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   finite projective module.
 * `TauCeti.Module.Dual.baseChangeLinearMapEquiv`: the scalar extension to `A` of the dual of a
   finite projective module `M` is the module of linear maps `M →ₗ[R] A`.
-* `TauCeti.Module.Dual.baseChangeCoordinatesEquiv`: the scalar extension to `A` of a finite
-  projective module `M` is the module of linear maps `Module.Dual R M →ₗ[R] A`.
 * `TauCeti.tangentCharactersEquiv`: flat scalar extension of the integral annihilator of a
   vector gives the additive characters that vanish on it.
 * `TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap`: the underlying linear map of
@@ -121,6 +123,22 @@ theorem _root_.Module.Dual.baseChangeEvaluation_tmul_eq_smul (a : A) (φ : Modul
     baseChangeEvaluation (R := R) (M := M) (A := A) (a ⊗ₜ[R] φ) =
       a • Module.Dual.baseChange A φ := by
   simp only [baseChangeEvaluation, LinearMap.liftBaseChange_tmul]
+
+/-- Contracting a scalar-extended vector against `φ` is the base change of `φ`. -/
+theorem _root_.LinearMap.tensorComponent_eq_restrictScalars_baseChange (φ : Module.Dual R M) :
+    LinearMap.tensorComponent (M := A) φ = (Module.Dual.baseChange A φ).restrictScalars R :=
+  TensorProduct.ext' fun a m ↦ by
+    rw [LinearMap.tensorComponent_tmul, LinearMap.restrictScalars_apply,
+      Module.Dual.baseChange_apply_tmul]
+
+/-- For a finite projective module `M`, the equivalence of `A ⊗[R] M` with the linear maps
+`Module.Dual R M →ₗ[R] A` sends a vector `z` to its coordinates `φ ↦ φ(z)`. -/
+theorem _root_.LinearMap.tensorComponentEquiv_eq_flip_baseChange [Module.Finite R M]
+    [Module.Projective R M] (z : A ⊗[R] M) :
+    LinearMap.tensorComponentEquiv z = (Module.Dual.baseChange A).flip z := by
+  ext φ
+  rw [LinearMap.tensorComponentEquiv_apply, LinearMap.tensorComponent_eq_restrictScalars_baseChange,
+    LinearMap.restrictScalars_apply, LinearMap.flip_apply]
 
 /-- The coordinates `φ ↦ φ(z)` of a scalar-extended vector `z`, extended linearly to
 `A ⊗[R] Module.Dual R M`, are the canonical pairing with `z`. -/
@@ -314,22 +332,6 @@ theorem _root_.AlgHom.baseChangeLinearMapEquiv_rTensor {B : Type*} [CommSemiring
     simp
   | add ξ ξ' hξ hξ' => rw [map_add, map_add, hξ, hξ', map_add, LinearMap.comp_add]
 
-/-- A vector of the scalar extension `A ⊗[R] M` of a finite projective module is the same as its
-coordinates: the linear map `φ ↦ φ(z)` from the dual of `M` to `A`. -/
-noncomputable def baseChangeCoordinatesEquiv :
-    A ⊗[R] M ≃ₗ[A] (Module.Dual R M →ₗ[R] A) :=
-  ((Module.evalEquiv R M).baseChange R A _ _).trans baseChangeLinearMapEquiv
-
-/-- The coordinates of `z` are the values at `z` of the scalar-extended functionals. -/
-@[simp]
-theorem baseChangeCoordinatesEquiv_apply (z : A ⊗[R] M) :
-    baseChangeCoordinatesEquiv z = (Module.Dual.baseChange A).flip z := by
-  induction z using TensorProduct.inductionOn with
-  | add z z' hz hz' => rw [map_add, map_add, hz, hz']
-  | tmul a m =>
-    ext φ
-    simp [baseChangeCoordinatesEquiv, Algebra.smul_def, mul_comm]
-
 /-- The underlying linear map of `baseChangeEvaluationEquiv` is `baseChangeEvaluation`. -/
 @[simp]
 theorem baseChangeEvaluationEquiv_toLinearMap :
@@ -447,14 +449,9 @@ Since contracting against `φ` is the base change of `φ`, this is the case of
 theorem eq_of_baseChange_eq [Module.Projective R M] {x y : A ⊗[R] M}
     (h : ∀ φ : Module.Dual R M,
       Module.Dual.baseChange A φ x = Module.Dual.baseChange A φ y) : x = y := by
-  -- Contracting against `φ` is the base change of `φ`, viewed as an `R`-linear map.
-  have hcomponent (φ : Module.Dual R M) :
-      LinearMap.tensorComponent (M := A) φ = (Module.Dual.baseChange A φ).restrictScalars R :=
-    TensorProduct.ext' fun a m ↦ by
-      rw [LinearMap.tensorComponent_tmul, LinearMap.restrictScalars_apply,
-        Module.Dual.baseChange_apply_tmul]
   refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
-  rw [hcomponent, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply]
+  rw [LinearMap.tensorComponent_eq_restrictScalars_baseChange, LinearMap.restrictScalars_apply,
+    LinearMap.restrictScalars_apply]
   exact h φ
 
 /-- If `M` is projective and `I` is an ideal of `A`, the elements of `I • (A ⊗[R] M)` are those at

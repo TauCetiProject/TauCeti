@@ -35,7 +35,7 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
 
 * `TauCeti.CommHopfAlgCat.baseChange_tangentAction_endOfPoint`: compatibility of the action of `Θ`
   with the adjoint action.
-* `TauCeti.CommHopfAlgCat.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
+* `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_mem_nilpotentConePoints_iff`: the nilpotent cone is
   stable under `G(A) ⋊ Θ`.
 
@@ -72,11 +72,11 @@ coordinates this automorphism is the composition with the inverse of `ρ θ`. -/
 noncomputable def tangentAction (ρ : Θ →* Aut H) : Representation R Θ 𝔤 where
   toFun θ := dualCotangentMap ((ρ θ)⁻¹).asIso.hom.hom
   map_one' := by
-    rw [map_one, inv_one]
-    exact dualCotangentMap_id
+    rw [map_one, inv_one, Aut.one_asIso, Iso.refl_hom, hom_id_eq_bialgHom_id,
+      dualCotangentMap_id, Module.End.one_eq_id]
   map_mul' θ θ' := by
-    rw [map_mul, mul_inv_rev]
-    exact dualCotangentMap_comp _ _
+    rw [map_mul, mul_inv_rev, Aut.mul_asIso, Iso.trans_hom, CommHopfAlgCat.hom_comp,
+      dualCotangentMap_comp, Module.End.mul_eq_comp]
 
 /-- An element of `Θ` acts on the Lie algebra as a differential. -/
 theorem tangentAction_apply (ρ : Θ →* Aut H) (θ : Θ) :
@@ -145,17 +145,15 @@ theorem semidirectAdjoint_inr (ρ : Θ →* Aut H) (θ : Θ) :
   simp [semidirectAdjoint_apply]
 
 /-- The adjoint representation of the semidirect product is natural in the coefficient algebra. -/
-theorem rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
-    (ρ : Θ →* Aut H) (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ) (z : A ⊗[R] 𝔤) :
+theorem _root_.AlgHom.rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebra R B]
+    (f : A →ₐ[R] B) (ρ : Θ →* Aut H) (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ) (z : A ⊗[R] 𝔤) :
     f.toLinearMap.rTensor 𝔤 (semidirectAdjoint ρ A x z) =
       semidirectAdjoint ρ B ⟨AlgHom.mapValue f x.left, x.right⟩ (f.toLinearMap.rTensor 𝔤 z) := by
   simp only [semidirectAdjoint_apply, LinearMap.baseChange_eq_lTensor]
   have h := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint 𝔤 f x.left.ofConv)
     ((tangentAction ρ x.right).lTensor A z)
-  rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
-  rw [h, LinearMap.comp_apply, LinearMap.restrictScalars_apply, ← LinearMap.comp_apply (g := _),
-    LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
-    AlgHom.mapValue_apply, WithConv.ofConv_toConv]
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
+  rw [h, ← LinearMap.lTensor_rTensor_comm, AlgHom.mapValue_apply, WithConv.ofConv_toConv]
 
 end SemidirectAdjoint
 
@@ -175,7 +173,7 @@ theorem semidirectAdjoint_mem_nilpotentConePoints_iff (ρ : Θ →* Aut H)
   have h (y : WithConv (H →ₐ[k] A) ⋊[pointsAction ρ A] Θ) {w : A ⊗[k] 𝔤}
       (hw : w ∈ nilpotentConePoints k H A) :
       semidirectAdjoint ρ A y w ∈ nilpotentConePoints k H A := by
-    rw [semidirectAdjoint_apply, endOfPoint_mem_nilpotentConePoints_iff, tangentAction_apply]
+    rw [semidirectAdjoint_apply, AlgHom.endOfPoint_mem_nilpotentConePoints_iff, tangentAction_apply]
     exact BialgHom.baseChange_dualCotangentMap_mem_nilpotentConePoints _ hw
   refine ⟨fun hz ↦ ?_, h x⟩
   simpa using h x⁻¹ hz

@@ -5,15 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Basic.ENNReal.Inv
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
-# Extended-nonnegative residue-field cardinality factors
+# Residue-field cardinality factors
 
 Basic nonzero and finiteness lemmas in `ℝ≥0∞` for the residue-field scaling factors `1 - q⁻¹` and
 `q ^ (-n) · (1 - q⁻¹)`, where `q = Nat.card 𝓀[K]` is the cardinality of a finite residue field.
+The file also defines `q` as a unit of an algebra over a field of characteristic zero.
+
+## Main definitions
+
+* `TauCeti.residueCardUnit`: the cardinality `q` as a unit of an algebra over a field of
+  characteristic zero.
 
 ## Main results
 
@@ -24,6 +31,8 @@ Basic nonzero and finiteness lemmas in `ℝ≥0∞` for the residue-field scalin
 * `TauCeti.natCard_residueField_pow_mul_one_div_eq_one`: `q ^ k * (1 / q ^ k) = 1` in `ℝ≥0∞`.
 * `TauCeti.one_div_natCard_residueField_pow_mul_one_sub_ne_zero`: `q ^ (-n) · (1 - q⁻¹) ≠ 0`.
 * `TauCeti.one_div_natCard_residueField_pow_mul_one_sub_ne_top`: `q ^ (-n) · (1 - q⁻¹) ≠ ∞`.
+* `TauCeti.isUnit_residueCardUnit_pow_sub_one`: `q ^ m - 1` is a unit for `m > 0`, in an algebra
+  over a field of characteristic zero.
 -/
 
 public section
@@ -75,5 +84,38 @@ theorem one_div_natCard_residueField_pow_mul_one_sub_ne_top {n : ℕ} :
     (ENNReal.sub_ne_top ENNReal.one_ne_top)
   rw [one_div]
   exact ENNReal.inv_le_one.2 (one_le_pow₀ hq)
+
+section ResidueCardUnit
+
+variable (K) (k : Type*) [Field k] [CharZero k] (Λ : Type*) [CommRing Λ] [Algebra k Λ]
+
+/-- The order of the residue field of `K`, as a unit of an algebra `Λ` over a field `k` of
+characteristic zero. -/
+noncomputable def residueCardUnit : Λˣ :=
+  Units.map (algebraMap k Λ) (Units.mk0 (Nat.card 𝓀[K] : k) (natCard_residueField_ne_zero K))
+
+@[simp]
+theorem coe_residueCardUnit : (residueCardUnit K k Λ : Λ) = Nat.card 𝓀[K] := by
+  simp [residueCardUnit]
+
+variable {Λ} in
+/-- The unit given by the order of the residue field is compatible with algebra homomorphisms. -/
+@[simp]
+theorem map_residueCardUnit {Λ' : Type*} [CommRing Λ'] [Algebra k Λ'] (f : Λ →ₐ[k] Λ') :
+    Units.map (f : Λ →* Λ') (residueCardUnit K k Λ) = residueCardUnit K k Λ' := by
+  ext
+  simp
+
+/-- If `m > 0` and `q` is the order of the residue field, then `q ^ m - 1` is a unit in every
+algebra over a field of characteristic zero. -/
+theorem isUnit_residueCardUnit_pow_sub_one {m : ℕ} (hm : 0 < m) :
+    IsUnit ((residueCardUnit K k Λ : Λ) ^ m - 1) := by
+  have h : (Nat.card 𝓀[K] : k) ^ m - 1 ≠ 0 := by
+    rw [sub_ne_zero, ← Nat.cast_pow, Nat.cast_ne_one]
+    exact (Nat.one_lt_pow hm.ne' Finite.one_lt_card).ne'
+  have hu := (IsUnit.mk0 _ h).map (algebraMap k Λ)
+  rwa [map_sub, map_pow, map_natCast, map_one, ← coe_residueCardUnit K k Λ] at hu
+
+end ResidueCardUnit
 
 end TauCeti

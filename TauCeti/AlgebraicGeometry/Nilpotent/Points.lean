@@ -103,9 +103,9 @@ noncomputable def nilpotentConePointVectorEquiv :
     {f : Spec (.of A) ⟶ nilpotentCone k H // f.IsOver (Spec (.of k))} ≃
       nilpotentConePoints k H A :=
   (nilpotentConePointEquiv k H).trans <|
-    ((Module.Dual.baseChangeCoordinatesEquiv (A := A) (M := 𝔤)).toEquiv.subtypeEquiv fun z ↦ by
+    ((LinearMap.tensorComponentEquiv (R := k) (M := A) (N := 𝔤)).toEquiv.subtypeEquiv fun z ↦ by
       rw [mem_nilpotentConePoints_iff_le_ker, LinearEquiv.coe_toEquiv,
-        Module.Dual.baseChangeCoordinatesEquiv_apply]).symm
+        LinearMap.tensorComponentEquiv_eq_flip_baseChange]).symm
 
 /-- The coordinates of the vector of a cone point are the linear coordinates of the point. -/
 @[simp]
@@ -113,8 +113,16 @@ theorem flip_baseChange_nilpotentConePointVectorEquiv
     (f : {f : Spec (.of A) ⟶ nilpotentCone k H // f.IsOver (Spec (.of k))}) :
     (Module.Dual.baseChange A).flip (nilpotentConePointVectorEquiv k H f : A ⊗[k] 𝔤) =
       (nilpotentConePointEquiv k H f).val := by
-  rw [← Module.Dual.baseChangeCoordinatesEquiv_apply]
+  rw [← LinearMap.tensorComponentEquiv_eq_flip_baseChange]
   exact LinearEquiv.apply_symm_apply _ _
+
+/-- The cone point of a vector `z` has the coordinates of `z` as its linear coordinates. -/
+@[simp]
+theorem nilpotentConePointEquiv_nilpotentConePointVectorEquiv_symm
+    (z : nilpotentConePoints k H A) :
+    (nilpotentConePointEquiv k H ((nilpotentConePointVectorEquiv k H).symm z)).val =
+      (Module.Dual.baseChange A).flip (z : A ⊗[k] 𝔤) := by
+  rw [← flip_baseChange_nilpotentConePointVectorEquiv, Equiv.apply_symm_apply]
 
 section Rational
 

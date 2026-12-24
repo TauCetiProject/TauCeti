@@ -39,12 +39,14 @@ In the docstrings below, `λ(α)` is shorthand for `weilUnramifiedCharacter K α
   lift.
 * `TauCeti.GaloisRep.exists_eq_weilUnramifiedCharacter_iff`: a continuous character of `W_K` is
   unramified exactly when it is trivial on inertia.
-* `TauCeti.GaloisRep.weilUnramifiedCharacter_injective`: `α ↦ λ(α)` is injective.
+* `TauCeti.GaloisRep.weilUnramifiedHom_injective`,
+  `TauCeti.GaloisRep.weilUnramifiedCharacter_injective`: `α ↦ λ(α)` is injective.
 * `TauCeti.GaloisRep.weilUnramifiedCharacter_one`, `TauCeti.GaloisRep.weilUnramifiedCharacter_mul`,
   `TauCeti.GaloisRep.weilUnramifiedCharacter_inv`, `TauCeti.GaloisRep.weilUnramifiedCharacter_div`,
   `TauCeti.GaloisRep.comp_weilUnramifiedCharacter`,
   `TauCeti.GaloisRep.comp_weilUnramifiedHom`: `λ(1) = 1`, `λ(αβ) = λ(α) λ(β)`,
-  `λ(α⁻¹) = λ(α)⁻¹`, `λ(α / β) = λ(α) / λ(β)` and coefficient change.
+  `λ(α⁻¹) = λ(α)⁻¹`, `λ(α / β) = λ(α) / λ(β)` and coefficient change. The first four also hold for
+  `weilUnramifiedHom`.
 -/
 
 public section
@@ -110,6 +112,44 @@ theorem comp_weilUnramifiedHom {H : Type*} [Group H] (f : G →* H) (α : G) :
   ext w
   simp
 
+variable (K) in
+/-- The homomorphism `w ↦ α ^ deg w` determines `α`, which is its value at a Frobenius lift. -/
+theorem weilUnramifiedHom_injective :
+    Function.Injective (weilUnramifiedHom K : G → WeilGroup K →* G) := by
+  intro α β h
+  obtain ⟨w₀, hw₀⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
+  rw [← weilUnramifiedHom_apply_of_isArithFrobeniusLift α hw₀,
+    ← weilUnramifiedHom_apply_of_isArithFrobeniusLift β hw₀, h]
+
+variable (K) in
+/-- The homomorphism attached to `1` is trivial. -/
+@[simp]
+theorem weilUnramifiedHom_one : weilUnramifiedHom K (1 : G) = 1 := by
+  ext w
+  simp
+
+/-- In a commutative group, `w ↦ α ^ deg w` is multiplicative in `α`. -/
+@[simp]
+theorem weilUnramifiedHom_mul {A : Type*} [CommGroup A] (α β : A) :
+    weilUnramifiedHom K (α * β) = weilUnramifiedHom K α * weilUnramifiedHom K β := by
+  ext w
+  simp [mul_zpow]
+
+/-- In a commutative group, the homomorphism attached to `α⁻¹` is the inverse of the one attached to
+`α`. -/
+@[simp]
+theorem weilUnramifiedHom_inv {A : Type*} [CommGroup A] (α : A) :
+    weilUnramifiedHom K α⁻¹ = (weilUnramifiedHom K α)⁻¹ := by
+  ext w
+  simp
+
+/-- In a commutative group, the homomorphism attached to `α / β` is the quotient of the ones
+attached to `α` and `β`. -/
+@[simp]
+theorem weilUnramifiedHom_div {A : Type*} [CommGroup A] (α β : A) :
+    weilUnramifiedHom K (α / β) = weilUnramifiedHom K α / weilUnramifiedHom K β := by
+  simp [div_eq_mul_inv]
+
 /-! ### The continuous character -/
 
 variable [TopologicalSpace G]
@@ -162,9 +202,8 @@ injective. -/
 theorem weilUnramifiedCharacter_injective :
     Function.Injective (weilUnramifiedCharacter K : G → WeilGroup K →ₜ* G) := by
   intro α β h
-  obtain ⟨w₀, hw₀⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
-  rw [← weilUnramifiedCharacter_apply_of_isArithFrobeniusLift α hw₀,
-    ← weilUnramifiedCharacter_apply_of_isArithFrobeniusLift β hw₀, h]
+  refine weilUnramifiedHom_injective K ?_
+  rw [← coe_weilUnramifiedCharacter, h, coe_weilUnramifiedCharacter]
 
 variable (K) in
 /-- `λ(1) = 1`: the unramified Weil character of `1` is trivial. -/

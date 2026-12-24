@@ -8,16 +8,18 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.RepresentationTheory.WeilDeligne.Crossed
+public import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
 /-!
 # Weil–Deligne parameters of a local field with values in a dual group
 
 Let `K` be a nonarchimedean local field with residue field of order `q`. Let `G = Spec H` be an
 affine group over a field `k` of characteristic zero, for example the dual group of a reductive
-group over `K`, and let the Weil group `W_K` act on `G` through a finite quotient `Q`. For a
-`k`-algebra `Λ`, a **Weil–Deligne parameter** is a pair `(c, N)` of a crossed cocycle
-`c : W_K → G(Λ)`, which is trivial on an open subgroup of inertia, and a `Λ`-point `N` of the
-nilpotent cone of the Lie algebra `𝔤` of `G`, such that
+group over `K`. Let `W_K` act on `G` through a continuous homomorphism `η : W_K → Q` to a group `Q`
+with a topology; for a dual group, `Q` is a finite Galois group. For a `k`-algebra `Λ`, a
+**Weil–Deligne parameter** is a pair `(c, N)` of a crossed cocycle `c : W_K → G(Λ)`, which is
+trivial on an open subgroup of inertia, and a `Λ`-point `N` of the nilpotent cone of the Lie algebra
+`𝔤` of `G`, such that
 
   `Ad (c w) (w • N) = q ^ (-deg w) • N`
 
@@ -26,12 +28,12 @@ for the geometric degree `deg`, which is the negative of the arithmetic degree
 such pairs for an arbitrary representation, cone and character. Here these data are the actual ones:
 the adjoint representation of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic nilpotent
 cone and the Tate character `w ↦ q ^ (-deg w)` of `W_K`, which is
-`TauCeti.GaloisRep.weilUnramifiedHom K q`. So the hypotheses of the general constructions hold, and
-`G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
+`TauCeti.GaloisRep.weilUnramifiedHom K q`. So the hypotheses of the general constructions hold. If
+`Q` is discrete, then `G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
 
 ## The cone condition is automatic
 
-A pair that satisfies the eigenvalue equation has `N` in the nilpotent cone
+If `Q` is finite, a pair that satisfies the eigenvalue equation has `N` in the nilpotent cone
 (`TauCeti.LocalCrossedWeilDeligneParameter.mem_nilpotentConePoints_of_forall_apply_eq_smul`).
 A power `Frob ^ m` of an arithmetic Frobenius element acts trivially on `G`, because `Q` is finite.
 So the point `c (Frob ^ m)` of `G` scales `N` by `q ^ m`. An invariant polynomial `f`, homogeneous
@@ -85,41 +87,14 @@ universe u
 section ResidueCard
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] (k : Type*) [Field k] [CharZero k] (Λ : Type*) [CommRing Λ]
-  [Algebra k Λ]
+  [IsNonarchimedeanLocalField K] (k : Type*) [Field k] [CharZero k]
 
-/-- The order of the residue field of `K`, as a unit of an algebra `Λ` over a field `k` of
-characteristic zero. -/
-def residueCardUnit : Λˣ :=
-  Units.map (algebraMap k Λ) (Units.mk0 (Nat.card 𝓀[K] : k) (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
-
-@[simp]
-theorem coe_residueCardUnit : (residueCardUnit K k Λ : Λ) = Nat.card 𝓀[K] := by
-  simp [residueCardUnit]
-
-variable {Λ} in
-/-- The unit given by the order of the residue field is compatible with algebra homomorphisms. -/
-@[simp]
-theorem map_residueCardUnit {Λ' : Type*} [CommRing Λ'] [Algebra k Λ'] (f : Λ →ₐ[k] Λ') :
-    Units.map (f : Λ →* Λ') (residueCardUnit K k Λ) = residueCardUnit K k Λ' := by
-  ext
-  simp
-
-/-- If `m > 0` and `q` is the order of the residue field, then `q ^ m - 1` is regular in every
-algebra over a field of characteristic zero. -/
-theorem isLeftRegular_residueCardUnit_pow_sub_one {m : ℕ} (hm : 0 < m) :
-    IsLeftRegular ((residueCardUnit K k Λ : Λ) ^ m - 1) := by
-  have h : (Nat.card 𝓀[K] : k) ^ m - 1 ≠ 0 := by
-    rw [sub_ne_zero, ← Nat.cast_pow, Nat.cast_ne_one]
-    exact (Nat.one_lt_pow hm.ne' Finite.one_lt_card).ne'
-  have hu := (IsUnit.mk0 _ h).map (algebraMap k Λ)
-  rw [map_sub, map_pow, map_natCast, map_one, ← coe_residueCardUnit K k Λ] at hu
-  exact hu.isRegular.left
-
-/-- For the field `k` itself, the Tate character is the character `w ↦ q ^ deg w` that occurs in the definition of the special representations. -/
-theorem weilUnramifiedHom_residueCardUnit_self (hq : (Nat.card 𝓀[K] : k) ≠ 0) :
+/-- For the field `k` itself, the Tate character is `TauCeti.WeilDeligneParameter.omega`, the
+character `w ↦ q ^ weilDegree K w` for the arithmetic degree, which occurs in the definition of the
+special representations. -/
+theorem weilUnramifiedHom_residueCardUnit_eq_omega :
     weilUnramifiedHom K (residueCardUnit K k k) =
-      WeilDeligneParameter.omega (weilDegree K) hq := by
+      WeilDeligneParameter.omega (weilDegree K) (natCard_residueField_ne_zero K) := by
   ext w
   simp [Units.val_zpow_eq_zpow_val]
 
@@ -186,7 +161,7 @@ theorem mem_nilpotentConePoints_of_forall_apply_eq_smul [Finite Q]
     weilUnramifiedHom_apply_of_isArithFrobeniusLift _ hw, Units.val_pow_eq_pow_val] at h
   refine mem_nilpotentConePoints_of_endOfPoint_eq_smul h fun n hn ↦ ?_
   rw [← pow_mul]
-  exact isLeftRegular_residueCardUnit_pow_sub_one K k Λ (Nat.mul_pos hm hn)
+  exact (isUnit_residueCardUnit_pow_sub_one K k Λ (Nat.mul_pos hm hn)).isRegular.left
 
 variable (ρ η Λ) in
 /-- **Parameters as solutions of the eigenvalue equation.** If `Q` is finite, a Weil–Deligne
@@ -194,7 +169,7 @@ parameter is the same as a crossed cocycle `c`, trivial on an open subgroup of i
 `N` of `Λ ⊗ 𝔤` such that `Ad (c w) (w • N) = q ^ (-deg w) • N` for all `w`. In particular the
 cocycle and the monodromy determine the parameter. -/
 def equivScaled [Finite Q] : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
-    {p : CrossedCocycle ((pointsAction ρ Λ).comp (η : WeilGroup K →* Q)) × (Λ ⊗[k] 𝔤) //
+    {p : CrossedCocycle ((pointsAction ρ Λ).comp η.toMonoidHom) × (Λ ⊗[k] 𝔤) //
       (∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p.1 (inertiaToWeil K σ) = 1) ∧
         ∀ w, semidirectAdjoint ρ Λ (p.1.toSemidirectHom w) p.2 =
           (weilUnramifiedHom K (residueCardUnit K k Λ) w : Λ) • p.2} where
@@ -318,9 +293,9 @@ def mapAlgHom (f : Λ →ₐ[k] Λ') (D : LocalCrossedWeilDeligneParameter K ρ 
   D.map (AlgHom.mapValue f) (fun q x ↦ mapValue_pointsAction ρ f q x)
     ((LinearMap.id : 𝔤 →ₗ[k] 𝔤).baseChangeₛₗ (τ := f.toRingHom) f.commutes)
     (fun x N ↦ by
-      simpa only [LinearMap.coe_baseChangeₛₗ_id] using rTensor_semidirectAdjoint f ρ x N)
+      simpa only [LinearMap.coe_baseChangeₛₗ_id] using f.rTensor_semidirectAdjoint ρ x N)
     (fun N hN ↦ by
-      simpa only [LinearMap.coe_baseChangeₛₗ_id] using rTensor_mem_nilpotentConePoints f hN)
+      simpa only [LinearMap.coe_baseChangeₛₗ_id] using f.rTensor_mem_nilpotentConePoints hN)
     (fun w ↦ by
       rw [← map_residueCardUnit K k f, ← comp_weilUnramifiedHom,
         MonoidHom.comp_apply, Units.coe_map]
