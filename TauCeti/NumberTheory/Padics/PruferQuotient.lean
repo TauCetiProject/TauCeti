@@ -232,22 +232,4 @@ theorem padicQuotientLevelEquiv_apply_coe (n : ℕ) (a : ZMod (p ^ n)) :
       padicQuotientLevelMap p n a := by
   rfl
 
-/-- The p-power torsion subgroups of the p-adic quotient form an increasing family. -/
-theorem monotone_padicQuotient_torsionBy :
-    Monotone (fun n : ℕ ↦ AddSubgroup.torsionBy
-      (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ((p : ℤ) ^ n)) := by
-  intro m n h
-  exact Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow (p : ℤ) h)
-
-/-- The p-power torsion subgroups exhaust the p-adic quotient. -/
-theorem iSup_padicQuotient_torsionBy :
-    ⨆ n : ℕ, AddSubgroup.torsionBy (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]))
-      ((p : ℤ) ^ n) = ⊤ := by
-  apply top_unique
-  intro x _
-  obtain ⟨n, hn⟩ := isAddPGroup_padicQuotient p x
-  exact le_iSup (fun n : ℕ ↦ AddSubgroup.torsionBy
-    (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ((p : ℤ) ^ n)) n
-    (by rw [← Int.natCast_pow, AddSubgroup.torsionBy.nsmul_iff]; exact hn)
-
 end TauCeti

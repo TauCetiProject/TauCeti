@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.IntegerQuotient
 public import TauCeti.NumberTheory.Padics.PruferQuotient
 public import TauCeti.Topology.Algebra.PontryaginDual.ZMod
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.NumberTheory.Padics.InverseLimit
 import TauCeti.Topology.Algebra.PontryaginDual.Limits
 import TauCeti.Topology.Algebra.PontryaginDual.Profinite
@@ -50,10 +51,11 @@ private theorem levelEquiv_coe (n : ℕ) (a : Multiplicative (ZMod (p ^ n))) :
   exact congrArg ofAdd (padicQuotientLevelEquiv_apply_coe p n a.toAdd)
 
 private theorem monotone_level : Monotone (level p) := by
-  exact AddSubgroup.toSubgroup.monotone.comp (monotone_padicQuotient_torsionBy p)
+  exact AddSubgroup.toSubgroup.monotone.comp (AddSubgroup.monotone_torsionBy_pow (p : ℤ))
 
 private theorem iSup_level : ⨆ n, level p n = ⊤ := by
-  simp only [level, ← map_iSup, iSup_padicQuotient_torsionBy, OrderIso.map_top]
+  simp only [level, ← map_iSup,
+    (isAddPGroup_padicQuotient p).iSup_torsionBy_pow_eq_top, OrderIso.map_top]
 
 private noncomputable def levelDual (n : ℕ) :
     Multiplicative (ZMod (p ^ n)) ≃ₜ* PontryaginDual (level p n) :=

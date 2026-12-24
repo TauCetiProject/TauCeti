@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.Algebra.GroupWithZero.Basic
@@ -179,6 +180,12 @@ theorem torsionBy_zero (A : Type*) [AddCommGroup A] :
     _root_.AddSubgroup.torsionBy A (0 : ℤ) = ⊤ :=
   _root_.Submodule.toAddSubgroup_eq_top.mpr (Submodule.torsionBy_zero ℤ A)
 
+/-- The subgroups killed by successive powers of an integer form an increasing family. -/
+theorem monotone_torsionBy_pow {A : Type*} [AddCommGroup A] (p : ℤ) :
+    Monotone (fun n : ℕ ↦ _root_.AddSubgroup.torsionBy A (p ^ n)) := by
+  intro m n h
+  exact Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow p h)
+
 end AddSubgroup
 
 end TauCeti
@@ -226,6 +233,15 @@ theorem torsionBy_pow_succ_le_zmultiples {A : Type*} [AddCommGroup A] {n : ℤ} 
     exact add_mem (zsmul_mem (zsmul_mem_zmultiples y _) m') (zsmul_mem_zmultiples y m)
 
 end AddSubgroup
+
+/-- The subgroups killed by powers of `p` exhaust an abelian `p`-group. -/
+theorem IsAddPGroup.iSup_torsionBy_pow_eq_top {p : ℕ} {A : Type*} [AddCommGroup A]
+    (hA : IsAddPGroup p A) : ⨆ n : ℕ, AddSubgroup.torsionBy A ((p : ℤ) ^ n) = ⊤ := by
+  apply top_unique
+  intro x _
+  obtain ⟨n, hn⟩ := hA x
+  apply AddSubgroup.mem_iSup_of_mem n
+  rwa [← Int.natCast_pow, AddSubgroup.torsionBy.nsmul_iff]
 
 namespace TauCeti
 

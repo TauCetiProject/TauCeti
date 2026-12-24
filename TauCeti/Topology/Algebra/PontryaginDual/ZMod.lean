@@ -23,12 +23,6 @@ open Function Multiplicative
 
 namespace TauCeti
 
-/-- The standard `Circle`-valued additive character of `ZMod n` is primitive. -/
-theorem _root_.ZMod.isPrimitive_toCircle (n : ℕ) [NeZero n] :
-    (ZMod.toCircle (N := n)).IsPrimitive := by
-  apply AddChar.IsPrimitive.of_compMulHom (f := Circle.coeHom)
-  simpa only [ZMod.stdAddChar] using ZMod.isPrimitive_stdAddChar n
-
 /-- The standard cyclic pairing realizes the Pontryagin self-duality of the additive group
 of residues modulo a nonzero natural number. -/
 noncomputable def _root_.ZMod.pontryaginDualEquiv (n : ℕ) [NeZero n] :
