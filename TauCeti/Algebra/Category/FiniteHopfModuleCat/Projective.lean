@@ -50,7 +50,8 @@ theorem projective_ofShrink_of_projective (V : Type w) [AddCommGroup V] [Module 
       (ModuleCat.ofHom (h ∘ₗ (ofShrinkEquiv k H V).toLinearMap)), ?_⟩
     ext x
     have := congrArg (fun φ : V →ₗ[H] B ↦ φ (ofShrinkEquiv k H V x)) hh
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at this
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply] at this
     exact this
 
 variable (k H) [Module.Finite k H]
