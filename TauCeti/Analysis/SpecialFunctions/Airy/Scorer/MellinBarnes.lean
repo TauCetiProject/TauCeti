@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.MellinTransform
 public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
 
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform
@@ -266,9 +267,8 @@ theorem scorerHi_mellin_barnes {z : ℂ} (hz0 : z ≠ 0) (hz : |arg (-z)| < 2 * 
       (fun w ↦ 2 * π ^ 2 * (3 : ℂ) ^ (2 / 3 : ℂ) * scorerHi (-w)) U := fun w _ ↦
     (by fun_prop : Differentiable ℂ
       fun w ↦ 2 * π ^ 2 * (3 : ℂ) ^ (2 / 3 : ℂ) * scorerHi (-w)).analyticAt w
-  have hreal : Tendsto ((↑) : ℝ → ℂ) (𝓝[≠] 1) (𝓝[≠] 1) := by
-    simpa using Complex.continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin (x := 1)
-      fun _ _ ↦ by simp_all
+  have hreal : Tendsto ((↑) : ℝ → ℂ) (𝓝[>] 1) (𝓝[≠] 1) := by
+    simpa using Complex.tendsto_ofReal_nhdsGT_nhdsNE 1
   have h := hL.eqOn_of_preconnected_of_frequently_eq hR
     isPreconnected_setOf_abs_arg_lt_and_lt_norm (z₀ := 1) ⟨by simp [Real.pi_pos], by simp⟩
     (hreal.frequently (eventually_nhdsWithin_of_eventually_nhds
