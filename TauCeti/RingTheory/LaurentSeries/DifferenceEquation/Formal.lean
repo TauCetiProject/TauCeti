@@ -42,7 +42,7 @@ private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι �
       ∀ i, T x i ∈ lattice S V (a + 1)) :
     Function.Bijective ⇑(T - 1) := by
   have hs (a : ℤ) (x : ι → HahnSeries ℤ V) :
-      x ∈ weightedLattice ℤ (fun _ ↦ (0 : ℤ)) a ↔ ∀ i, x i ∈ lattice S V a := by
+      x ∈ weightedLattice ℤ V (fun _ ↦ (0 : ℤ)) a ↔ ∀ i, x i ∈ lattice S V a := by
     simp [mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff]
   have h := T.toAddMonoidHom.bijOn_one_sub_weightedLattice_of_pos (S := ℤ) (w := fun _ ↦ (0 : ℤ))
     (fun a x hx ↦ (hs _ _).mpr (hT a x ((hs a x).mp hx))) (show (0 : ℤ) < 1 by decide)

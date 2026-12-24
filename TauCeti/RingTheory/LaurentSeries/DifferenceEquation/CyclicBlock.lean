@@ -102,8 +102,8 @@ theorem cyclicBlockShift_apply (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ)
 
 /-- The cyclic block shift changes the weight cutoff by the difference of the two slopes. -/
 theorem bijOn_cyclicBlockShift (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ) (c : ℚ) :
-    Set.BijOn (cyclicBlockShift a b u q) (weightedLattice R (V := R) (cyclicWeight m n) c)
-      (weightedLattice R (V := R) (cyclicWeight m n) (c + ((a : ℚ) / m - (b : ℚ) / n))) := by
+    Set.BijOn (cyclicBlockShift a b u q) (weightedLattice R R (cyclicWeight m n) c)
+      (weightedLattice R R (cyclicWeight m n) (c + ((a : ℚ) / m - (b : ℚ) / n))) := by
   apply bijOn_monomialRescaleEquiv
   intro i
   simp only [Int.cast_sub, cyclicWeight, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
@@ -116,8 +116,8 @@ theorem bijOn_one_sub_cyclicBlockShift {R : Type*} [CommRing R]
     (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ)
     (hne : (a : ℚ) / m ≠ (b : ℚ) / n) (c : ℚ) :
     Set.BijOn (fun x ↦ x - cyclicBlockShift a b u q x)
-      (weightedLattice R (V := R) (cyclicWeight m n) c)
-      (weightedLattice R (V := R) (cyclicWeight m n)
+      (weightedLattice R R (cyclicWeight m n) c)
+      (weightedLattice R R (cyclicWeight m n)
         (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) :=
   AddEquiv.bijOn_one_sub_weightedLattice_of_ne_zero (cyclicBlockShift a b u q).toAddEquiv
     (sub_ne_zero.mpr hne)
@@ -204,24 +204,25 @@ section Lattice
 
 variable (S : Type*) [Semiring S] {V : Type*} [AddCommMonoid V] [Module S V]
 
+variable (V) in
 /-- Matrices supported on terms of weight at least `c`. -/
 def cyclicMatrixLattice (m n : ℕ) (c : ℚ) :
     Submodule S (Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :=
-  (weightedLattice S (V := V) (cyclicWeight m n) c).comap
+  (weightedLattice S V (cyclicWeight m n) c).comap
     (curryMatrixLinearEquiv S (ZMod m) (ZMod n)).symm.toLinearMap
 
 omit [NeZero m] [NeZero n] in
 /-- Uncurrying identifies the matrix filtration with the weighted array filtration. -/
 theorem mem_cyclicMatrixLattice_iff_uncurry (c : ℚ)
     (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
-    X ∈ cyclicMatrixLattice S m n c ↔
-      Function.uncurry X ∈ weightedLattice S (cyclicWeight m n) c := by
+    X ∈ cyclicMatrixLattice S V m n c ↔
+      Function.uncurry X ∈ weightedLattice S V (cyclicWeight m n) c := by
   rw [cyclicMatrixLattice, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     curryMatrixLinearEquiv_symm_apply]
 
 omit [NeZero m] [NeZero n] in
 /-- Raising the weight threshold shrinks the matrix lattice. -/
-theorem cyclicMatrixLattice_antitone : Antitone (cyclicMatrixLattice S (V := V) m n) := by
+theorem cyclicMatrixLattice_antitone : Antitone (cyclicMatrixLattice S V m n) := by
   intro c d h X hX
   rw [mem_cyclicMatrixLattice_iff_uncurry] at hX ⊢
   exact weightedLattice_antitone h hX
@@ -229,9 +230,9 @@ theorem cyclicMatrixLattice_antitone : Antitone (cyclicMatrixLattice S (V := V) 
 omit [NeZero m] [NeZero n] in
 /-- The matrix lattice as a set is independent of the scalar ring. -/
 theorem coe_cyclicMatrixLattice_eq (c : ℚ) (A : Type*) [Semiring A] [Module A V] :
-    (cyclicMatrixLattice S (V := V) m n c :
+    (cyclicMatrixLattice S V m n c :
         Set (Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V))) =
-      (cyclicMatrixLattice A (V := V) m n c :
+      (cyclicMatrixLattice A V m n c :
         Set (Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V))) := by
   ext
   simp only [SetLike.mem_coe, mem_cyclicMatrixLattice_iff_uncurry, mem_weightedLattice_iff]
@@ -239,7 +240,7 @@ theorem coe_cyclicMatrixLattice_eq (c : ℚ) (A : Type*) [Semiring A] [Module A 
 omit [NeZero m] [NeZero n] in
 /-- Entrywise support criterion for the cyclic matrix lattice. -/
 theorem mem_cyclicMatrixLattice_iff (c : ℚ) (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
-    X ∈ cyclicMatrixLattice S m n c ↔
+    X ∈ cyclicMatrixLattice S V m n c ↔
       ∀ i j (k : ℤ), (k : ℚ) + ((i.val : ℚ) / m - (j.val : ℚ) / n) < c →
         (X i j).coeff k = 0 := by
   simp only [mem_cyclicMatrixLattice_iff_uncurry, mem_weightedLattice_iff, Prod.forall,
@@ -269,11 +270,11 @@ theorem bijOn_sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv (a b : ℤ)
     (q : Rˣ) (hne : (a : ℚ) / m ≠ (b : ℚ) / n) (c : ℚ) :
     Set.BijOn (fun X : Matrix (ZMod m) (ZMod n) R⸨X⸩ ↦ X - cyclicMonomialMatrix a u *
         X.map (rescale q) *
-      (cyclicMonomialMatrix b v)⁻¹) (cyclicMatrixLattice R (V := R) m n c)
-        (cyclicMatrixLattice R (V := R) m n (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) := by
+      (cyclicMonomialMatrix b v)⁻¹) (cyclicMatrixLattice R R m n c)
+        (cyclicMatrixLattice R R m n (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) := by
   let e := curryMatrixLinearEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
-  have he (z : ℚ) : Set.BijOn e.symm.toEquiv (cyclicMatrixLattice R (V := R) m n z)
-      (weightedLattice R (V := R) (cyclicWeight m n) z) := by
+  have he (z : ℚ) : Set.BijOn e.symm.toEquiv (cyclicMatrixLattice R R m n z)
+      (weightedLattice R R (cyclicWeight m n) z) := by
     rw [cyclicMatrixLattice, Submodule.comap_coe, LinearEquiv.coe_toLinearMap,
       LinearEquiv.coe_toEquiv]
     exact e.symm.bijective.bijOn_preimage
