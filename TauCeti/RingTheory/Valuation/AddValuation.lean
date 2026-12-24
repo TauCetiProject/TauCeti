@@ -349,8 +349,12 @@ elements of valuation `0`. -/
 theorem isUnit_integer_toValuation_iff {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ]
     {v : AddValuation K Γ} {x : (toValuation v).integer} : IsUnit x ↔ v (x : K) = 0 := by
   constructor
-  · exact map_eq_zero_of_isUnit (v := v.comap (toValuation v).integer.subtype)
-      fun y => (mem_integer_toValuation_iff v).mp y.property
+  · intro hx
+    obtain ⟨y, hxy, -⟩ := isUnit_iff_exists.mp hx
+    have h : v (x : K) + v (y : K) = 0 := by
+      rw [← v.map_mul, ← Subring.coe_mul, hxy, Subring.coe_one, v.map_one]
+    exact ((add_eq_zero_iff_of_nonneg_left ((mem_integer_toValuation_iff v).mp x.property)
+      ((mem_integer_toValuation_iff v).mp y.property)).mp h).1
   · intro hx
     have hx0 : (x : K) ≠ 0 :=
       v.ne_top_iff.mp (hx.trans_ne LinearOrderedAddCommGroupWithTop.top_ne_zero.symm)

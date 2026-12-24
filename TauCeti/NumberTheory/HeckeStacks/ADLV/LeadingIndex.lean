@@ -1073,7 +1073,7 @@ theorem exists_forall_le_leadingIndex_mem_span {ι : Type*}
   -- The coordinate functions of `e` are continuous for the leading index.
   obtain ⟨N, hN⟩ := (Filter.eventually_all.mpr fun i =>
     eventually_forall_le_valuation_apply (v := v) (e.coord i) 0).exists
-  exact ⟨N, fun y hy => e.mem_span_integer_iff.mpr fun i => hN i y hy⟩
+  exact ⟨N, fun y hy => e.mem_span_integer_iff.mpr fun i => by simpa using hN i y hy⟩
 
 end
 
@@ -1110,7 +1110,7 @@ theorem mem_of_forall_exists_le_leadingIndex_sub
     (hwV.symm ▸ V.sub_mem hxV (Submodule.subset_span hy) : x - y ∈ Submodule.span K (Set.range w))
   have hga : g (x - y) = a := by
     rw [← ha, ← Fintype.linearCombination_apply]
-    exact LinearMap.congr_fun hg a
+    simpa only [LinearMap.comp_apply, LinearMap.id_apply] using LinearMap.congr_fun hg a
   rw [← sub_add_cancel x y, ← ha]
   refine M.add_mem (M.sum_mem fun i _ => AddValuation.smul_mem_of_nonneg ?_ (hwM i)) hy
   simpa [hga] using hc i _ hcy

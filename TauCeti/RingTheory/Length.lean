@@ -566,7 +566,9 @@ theorem length_quotient_span_pow_eq {x : A} (hx : x ∈ nonZeroDivisorsRight A) 
   | succ n ih =>
     -- Right multiplication by `x ^ n` identifies `A ⧸ (x)` with `(x ^ n) ⧸ (x ^ (n + 1))`.
     let f := LinearMap.toSpanSingleton A A (x ^ n)
-    have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr (pow_mem hx n)
+    have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun a ha =>
+      (mem_nonZeroDivisorsRight_iff A).mp (pow_mem hx n) a
+        (by simpa only [f, LinearMap.toSpanSingleton_apply, smul_eq_mul] using ha)
     have hrange : LinearMap.range f = Ideal.span {x ^ n} := LinearMap.range_toSpanSingleton _
     have hmap : Submodule.map f (Ideal.span {x}) = Ideal.span {x ^ (n + 1)} := by
       rw [← Ideal.submodule_span_eq, Submodule.map_span, Set.image_singleton,
