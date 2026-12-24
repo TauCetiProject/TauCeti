@@ -14,6 +14,7 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.VectorMeasure.Integral
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.FineGrid
 
@@ -97,9 +98,7 @@ one. -/
 private theorem exists_leftStepSum_eq [AddCommMonoid E] (f : X → E) (hτ : Monotone τ)
     (hs : s ∈ Ioc (τ 0) (τ n)) :
     ∃ i < n, τ i < s ∧ (∀ j, τ j < s → τ j ≤ τ i) ∧ leftStepSum f τ n s = f (τ i) := by
-  rw [← hτ.biUnion_Ico_Ioc_map_succ 0 n] at hs
-  simp only [mem_iUnion, mem_Ico, zero_le, true_and, Nat.succ_eq_succ, Nat.succ_eq_add_one] at hs
-  obtain ⟨i, hi, hsi⟩ := hs
+  obtain ⟨i, hi, hsi⟩ := TauCeti.exists_lt_mem_Ioc_of_mem_Ioc hs
   refine ⟨i, hi, hsi.1, fun j hj ↦ hτ (not_lt.1 fun h ↦ (hsi.2.trans (hτ h)).not_gt hj), ?_⟩
   exact Finset.sum_indicator_apply_of_mem (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _)
     (Finset.mem_range.2 hi) hsi fun j _ ↦ f (τ j)
