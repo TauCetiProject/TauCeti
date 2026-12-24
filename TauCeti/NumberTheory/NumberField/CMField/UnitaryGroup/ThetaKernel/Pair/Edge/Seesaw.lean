@@ -72,9 +72,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infini
   [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E t')]
 
 /-- **The seesaw of periods.** Let `h` be an edge family from `S` to `T` with polynomial `P` and
-`h'` one from `T'` to `S'` with polynomial `P'`, both for the families `j ↦ a j, b j` and
-`j ↦ a' j, b' j`. Let `y j i` be forms of type `k d` on `S`, `f j i` forms of type `k' (!d')` on
-`S'`, and let `N j i`, `n j i` satisfy the hypotheses of
+`h'` one from `T'` to `S'` with polynomial `P'`, where `h` is for the characters `a j`, `b j` and
+`h'` for the characters `a' j`, `b' j`. Let `y j i` be forms of type `k d` on `S`, `f j i` forms
+of type `k' (!d')` on `S'`, and let `N j i`, `n j i` satisfy the hypotheses of
 `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_integral_mul_lift_comp`.
 Suppose the matched polynomials `p` span all polynomials: those for which there are `Q`, residue
 functions `Ψ j i` modulo `𝔪 j`, moderate weights `M j i` and measurable maps `m j i` such that the
@@ -157,9 +157,9 @@ theorem IsEdgeFamily.exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq
   -- Forms of type `k d` on `S` and of type `k' (!d')` on `S'` decay rapidly (they are sources of
   -- arrows).
   have hy (j : J) (i : I j) : S.HasRapidDecay (y j i).val :=
-    (ThetaKernel.isArrow_iff.1 (h.isPairEdge.isArrow j (h𝔪 j) 0) (y j i)).1
+    (h.isPairEdge.isArrow j (h𝔪 j) 0).hasRapidDecay (y j i)
   have hf (j : J) (i : I j) : S'.HasRapidDecay (f j i).val :=
-    (ThetaKernel.isArrow_iff.1 (h'.isPairEdge_star.isArrow_swap j (h𝔪 j) 0) (f j i)).1
+    (h'.isPairEdge_star.isArrow_swap j (h𝔪 j) 0).hasRapidDecay (f j i)
   refine _root_.TauCeti.WeilData.exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq W h₄ h₇
     (e := γ) (e' := γ')
     (fun j x hx ↦ by
@@ -173,8 +173,7 @@ theorem IsEdgeFamily.exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq
   rintro p ⟨Q, Ψ, M, m, hM, hMm, hm, hper, hker⟩
   -- The lift by `Q` is the convolution of the lift by `P`, which is a bounded form.
   obtain ⟨α, hα, hconv⟩ := h.isPairEdge.exists_lift_eq_infiniteConv Q
-  choose z hz using fun j i ↦
-    (ThetaKernel.isArrow_iff.1 (h.isPairEdge.isArrow j (h𝔪 j) (Ψ j i)) (y j i)).2
+  have hA (j : J) (i : I j) := h.isPairEdge.isArrow j (h𝔪 j) (Ψ j i)
   refine ThetaKernel.exists_forall_sum_integral_mul_lift_comp_eq
     (fun j ↦ W.pairThetaKernel (circleNormOneAutomorphicCharacter (a j) (ha j))
       (circleNormOneAutomorphicCharacter (b j) (hb j)) h₄ h₇ hθ)
@@ -182,9 +181,11 @@ theorem IsEdgeFamily.exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq
       (circleNormOneAutomorphicCharacter (b' j) (hb' j)) h₄ h₇ hθ').swap)
     hN hNm hn hnB hy (fun j i ↦ (y j i).val.val.continuous.aestronglyMeasurable) hf
     (fun j i ↦ (f j i).val.val.continuous.aestronglyMeasurable) hM hMm hm hker hα
-    (fun j i ↦ hz j i ▸ (z j i).val.val.continuous.measurable)
-    (C := fun j i ↦ ‖(z j i).val.val‖)
-    (fun j i g ↦ hz j i ▸ (z j i).val.val.norm_coe_le_norm g)
+    (fun j i ↦ (hA j i).coe_formLift (y j i) ▸
+      ((hA j i).formLift (y j i)).val.val.continuous.measurable)
+    (C := fun j i ↦ ‖((hA j i).formLift (y j i)).val.val‖)
+    (fun j i g ↦ (hA j i).coe_formLift (y j i) ▸
+      ((hA j i).formLift (y j i)).val.val.norm_coe_le_norm g)
     (fun j i ↦ hconv j (h𝔪 j) (Ψ j i) (y j i)) hper
 
 end TauCeti.WeilData
