@@ -37,8 +37,9 @@ namespace Geometry.SimplicialComplex
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
   {K : SimplicialComplex ℝ E} {L : SimplicialComplex ℝ F} {f : E → F}
 
-/-- An injective simplexwise affine map between the spaces of two finite geometric complexes
-admits compatible finite subdivisions, even when the target triangulation is prescribed. -/
+/-- If `K` and `L` are finite, `f` is injective on `K.space` and affine on every simplex of `K`,
+and `f '' K.space = L.space`, then `K` has a finite subdivision `K'` whose image under `f` is a
+subdivision of `L`. -/
 theorem exists_finite_isSubdivision_map_isSubdivision (hK : K.faces.Finite)
     (hL : L.faces.Finite) (hf : InjOn f K.space)
     (haff : ∀ s ∈ K.faces, ∃ a : E →ᵃ[ℝ] F, EqOn f a (convexHull ℝ (s : Set E)))
