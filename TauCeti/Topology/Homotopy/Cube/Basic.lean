@@ -52,6 +52,8 @@ at `0` while releasing the first.
   the cube is contractible.
 * `TauCeti.cubeLeftHalf`, `TauCeti.cubeRightHalf`: the affine maps of the cube onto its halves
   `tᵢ ≤ 1/2` and `tᵢ ≥ 1/2`, along which `GenLoop.transAt i` concatenates.
+* `TauCeti.mapsTo_cubeLeftHalf`, `TauCeti.mapsTo_cubeRightHalf`: these maps send the boundary of
+  the cube into the boundary and the wall `tᵢ = 1/2`.
 * `TauCeti.isPathConnected_cube`: `I^N` is path connected.
 * `TauCeti.zero_mem_cubeBoundary`: the corner `0` lies on the boundary.
 * `TauCeti.cubeBoundarySetoid`: the equivalence relation identifying all boundary points, whose
@@ -446,6 +448,66 @@ theorem update_cubeRightHalf_self (i : N) (y : I^N) :
   rcases eq_or_ne j i with rfl | h
   · simp
   · simp [h]
+
+/-- `cubeLeftHalf i` halves the `i`-th coordinate and keeps the others. -/
+theorem cubeLeftHalf_update {i : N} {u v : I} (h : (u : ℝ) / 2 = v) (y : I^N) :
+    cubeLeftHalf i (Function.update y i u) = Function.update y i v := by
+  ext j
+  rcases eq_or_ne j i with rfl | hj
+  · simp [h]
+  · simp [hj]
+
+/-- `cubeRightHalf i` sends the `i`-th coordinate `u` to `(u + 1) / 2` and keeps the others. -/
+theorem cubeRightHalf_update {i : N} {u v : I} (h : ((u : ℝ) + 1) / 2 = v) (y : I^N) :
+    cubeRightHalf i (Function.update y i u) = Function.update y i v := by
+  ext j
+  rcases eq_or_ne j i with rfl | hj
+  · simp [h]
+  · simp [hj]
+
+/-- Reindexing the coordinates along an injective map `f` intertwines `cubeLeftHalf (f k)` with
+`cubeLeftHalf k`. -/
+theorem cubeLeftHalf_comp_of_injective {M : Type*} [DecidableEq M] {f : M → N}
+    (hf : Function.Injective f) (k : M) (y : I^N) :
+    cubeLeftHalf (f k) y ∘ f = cubeLeftHalf k (y ∘ f) := by
+  ext l
+  rcases eq_or_ne l k with rfl | hl
+  · simp
+  · simp [hl, hf.ne hl]
+
+/-- Reindexing the coordinates along an injective map `f` intertwines `cubeRightHalf (f k)` with
+`cubeRightHalf k`. -/
+theorem cubeRightHalf_comp_of_injective {M : Type*} [DecidableEq M] {f : M → N}
+    (hf : Function.Injective f) (k : M) (y : I^N) :
+    cubeRightHalf (f k) y ∘ f = cubeRightHalf k (y ∘ f) := by
+  ext l
+  rcases eq_or_ne l k with rfl | hl
+  · simp
+  · simp [hl, hf.ne hl]
+
+/-- `cubeLeftHalf i` maps the boundary of the cube into the boundary together with the wall
+`tᵢ = 1/2`. -/
+theorem mapsTo_cubeLeftHalf (i : N) :
+    Set.MapsTo (cubeLeftHalf i) (Cube.boundary N)
+      (Cube.boundary N ∪ {y | (y i : ℝ) = 1 / 2}) := by
+  rintro y ⟨j, hj⟩
+  rcases eq_or_ne j i with rfl | hji
+  · rcases hj with hj | hj
+    · exact .inl ⟨j, .inl (Subtype.ext (by simp [hj]))⟩
+    · exact .inr (by simp [hj])
+  · exact .inl ⟨j, by rwa [cubeLeftHalf_apply_of_ne hji]⟩
+
+/-- `cubeRightHalf i` maps the boundary of the cube into the boundary together with the wall
+`tᵢ = 1/2`. -/
+theorem mapsTo_cubeRightHalf (i : N) :
+    Set.MapsTo (cubeRightHalf i) (Cube.boundary N)
+      (Cube.boundary N ∪ {y | (y i : ℝ) = 1 / 2}) := by
+  rintro y ⟨j, hj⟩
+  rcases eq_or_ne j i with rfl | hji
+  · rcases hj with hj | hj
+    · exact .inr (by simp [hj])
+    · exact .inl ⟨j, .inr (Subtype.ext (by norm_num [hj]))⟩
+  · exact .inl ⟨j, by rwa [cubeRightHalf_apply_of_ne hji]⟩
 
 end Halves
 

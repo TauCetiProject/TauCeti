@@ -186,11 +186,9 @@ theorem besselFrameDiscriminant_eq_zero_iff_not_disjoint [IsDomain K] (hN : star
         (t := 0) (by rw [← h]; ring)).1 i⟩
       simpa [h0] using (congr_fun hc (Fin.last ϱ)).symm
   set y := γ *ᵥ (besselFrameMatrix *ᵥ c)
-  have hy : y ≠ 0 := fun h0 ↦ hc0 <| funext fun b ↦ by
-    have h := congr_fun (mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq
-      (isLeftRegular_of_anisotropic_middleGram_neg hpos) hγ (h0.trans (mulVec_zero γ).symm))
-      (besselFrame b)
-    rwa [besselFrameMatrix_mulVec_apply_besselFrame] at h
+  have hy : y ≠ 0 := fun h0 ↦ hc0 <| mulVec_besselFrameMatrix_mulVec_injective
+    (mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq
+      (isLeftRegular_of_anisotropic_middleGram_neg hpos) hγ) (h0.trans (by simp only [mulVec_zero]))
   refine hy (Submodule.disjoint_def.1 hdisj y ⟨y ∘ besselFrame,
     besselFrameMatrix_mulVec_comp_besselFrame
       (apply_eStar_eq_zero_of_frameGram_mulVec_eq_single (middleGram N) hc) hy₀⟩ ⟨c, ?_⟩)

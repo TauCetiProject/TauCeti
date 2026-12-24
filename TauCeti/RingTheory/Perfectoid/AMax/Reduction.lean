@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 
 /-!
 # `A_max` modulo `p`, and regularity of `ξ` in `A_max` and `B⁺_max`
@@ -22,6 +23,8 @@ the reduction of `P`, is surjective and has kernel `p A_max`, so it induces a ri
 polynomial ring, `p ^ m ∣ F(ξ / p) y` implies `p ^ m ∣ y` for monic `F`, and `F(ξ / p)` is a
 nonzerodivisor of the `p`-torsion-free, `p`-adically separated ring `A_max`. In particular `ξ / p`
 and `ξ` are nonzerodivisors of `A_max`, and `ξ` is a nonzerodivisor of `B⁺_max = A_max[1/p]`.
+So are `τ = φ⁻¹(μ)` and `μ = ξ τ`, where `μ = [ε] - 1`: `τ` divides `ξ - p = p (ξ / p - 1)`,
+whose image in `A_max` is a nonzerodivisor since `ξ / p - 1` is a monic polynomial in `ξ / p`.
 
 Comparing root multiplicities in the polynomial ring `(W(S) ⧸ (p, ξ))[X]` then shows that `B⁺_max`
 is `(ξ - p a)`-adically separated for every `a ∈ W(S)`.
@@ -47,6 +50,9 @@ These results feed the proof that the cyclotomic period `t` is nonzero in `A_max
   `TauCeti.Perfectoid.AMax.algebraMap_xi_mem_nonZeroDivisors`,
   `TauCeti.Perfectoid.BMaxPlus.algebraMap_xi_mem_nonZeroDivisors`: regularity of `F(ξ / p)` for
   monic `F`, of `ξ / p` and of `ξ`.
+* `TauCeti.Perfectoid.BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors`,
+  `TauCeti.Perfectoid.BMaxPlus.algebraMap_mu_mem_nonZeroDivisors`: `τ = φ⁻¹(μ)` and `μ` are
+  nonzerodivisors of `B⁺_max`.
 * `TauCeti.Perfectoid.BMaxPlus.eq_zero_of_forall_pow_dvd`: an element of `B⁺_max` divisible by
   every power of `ξ - p a` is zero.
 
@@ -60,7 +66,9 @@ descending from `grh-lean`, https://github.com/lsernau/grh-lean),
 `New.Period.BPlus.eq_zero_of_forall_pow_dvd`), rewritten for Tau Ceti's `AMax p ε` (the
 `p`-adic completion of `W(S)[ξ/p] ⊆ W(S)[1/p]`) over an arbitrary perfect ring `S`. The reduction
 map is `AMax.lift` into the polynomial ring, and the separatedness argument is the abstract
-`RingHom.eq_zero_of_forall_pow_dvd_of_isHausdorff`.
+`RingHom.eq_zero_of_forall_pow_dvd_of_isHausdorff`. The regularity of `τ` and `μ` replaces the
+domain argument `τ ≠ 0` of `src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` (there `S` is the
+tilt of `𝒪_{ℂ_p}`), deriving it from that of `ξ` for any perfect ring `S`.
 -/
 
 public section
@@ -244,6 +252,34 @@ theorem algebraMap_xi_mem_nonZeroDivisors :
   rw [IsScalarTower.algebraMap_apply W (AMax p ε) (BMaxPlus p ε)]
   exact IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : AMax p ε)) _
     (AMax.algebraMap_xi_mem_nonZeroDivisors p ε hξ)
+
+include hξ in
+/-- If `ξ = xi p ε` is regular modulo `p`, then `τ = φ⁻¹(μ)` is a nonzerodivisor of `B⁺_max`. -/
+theorem algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors :
+    algebraMap W (BMaxPlus p ε)
+      ((frobeniusEquiv p S).symm (mu p ε)) ∈ nonZeroDivisors (BMaxPlus p ε) := by
+  obtain ⟨r, hr⟩ := frobeniusEquiv_symm_mu_dvd_xi_sub_natCast p ε
+  -- in `A_max`, `ξ - p = p (ξ / p - 1)` is a nonzerodivisor
+  have hA : algebraMap W (AMax p ε) (xi p ε - p) ∈ nonZeroDivisors (AMax p ε) := by
+    have h : algebraMap W (AMax p ε) (xi p ε - p) =
+        p * aeval (AMax.xiDivP p ε) (X - C 1 : W[X]) := by
+      rw [map_sub, map_natCast, ← AMax.natCast_mul_xiDivP]
+      simp [mul_sub]
+    rw [h]
+    exact mul_mem (AMax.natCast_mem_nonZeroDivisors p ε)
+      (AMax.aeval_xiDivP_mem_nonZeroDivisors p ε hξ (monic_X_sub_C 1))
+  have hB := IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : AMax p ε))
+    (BMaxPlus p ε) hA
+  rw [Submonoid.mem_comap, ← IsScalarTower.algebraMap_apply, hr, map_mul] at hB
+  exact (mul_mem_nonZeroDivisors.mp hB).1
+
+include hξ in
+/-- If `ξ = xi p ε` is regular modulo `p`, then `μ` is a nonzerodivisor of `B⁺_max`. -/
+theorem algebraMap_mu_mem_nonZeroDivisors :
+    algebraMap W (BMaxPlus p ε) (mu p ε) ∈ nonZeroDivisors (BMaxPlus p ε) := by
+  rw [mu_eq_xi_mul_frobeniusEquiv_symm p ε, map_mul]
+  exact mul_mem (algebraMap_xi_mem_nonZeroDivisors p ε hξ)
+    (algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors p ε hξ)
 
 include hξ in
 /-- If `ξ` is regular modulo `p` in `W(S)`, then `B⁺_max` is `(ξ - p a)`-adically separated: an
