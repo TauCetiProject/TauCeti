@@ -118,11 +118,7 @@ theorem IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq
       rw [hsum _ (by omega), Nat.sub_sub_self hjn, hn] at this
       omega
   rw [hE, hZ]
-  exact natCast_mul_measure_firstHit_eq hY.indep
-    (fun i ↦ (hY.hasLaw i).identDistrib (hY.hasLaw 0))
-    (fun i ↦ (h.hasLaw (f i)).ae_eq_one_or_eq_neg_one_of_signLaw.mono fun ω hω ↦ by
-      simp only [Pi.neg_apply]
-      omega) k n
+  exact natCast_mul_measure_firstHit_eq hY.indep (hY.identDistrib · 0) (hY.ae_neg_one_le 0) k n
 
 /-- **The ballot theorem for walks that stay nonnegative.** For natural numbers `n` and `k`,
 `n + 1` times the probability that the walk is nonnegative up to time `n` and ends at `k` is
