@@ -46,8 +46,23 @@ theorem link_bowTie_zero : link bowTie {0} = twoEdges := by
   simpa only [mem_link, mem_ofGenerators, Set.mem_insert_iff, Set.mem_singleton_iff,
     exists_eq_or_imp, exists_eq_left] using key ρ
 
-/-- The partner of each vertex of the two disjoint edges. -/
+/-- The partner of each vertex of the two disjoint edges; the unused label `0` is fixed. -/
 def partner : Fin 5 → Fin 5 := ![0, 2, 1, 4, 3]
+
+/-- The unused label is fixed by the partner lookup. -/
+@[simp] theorem partner_zero : partner 0 = 0 := by decide
+
+/-- The partner of vertex `1` is vertex `2`. -/
+@[simp] theorem partner_one : partner 1 = 2 := by decide
+
+/-- The partner of vertex `2` is vertex `1`. -/
+@[simp] theorem partner_two : partner 2 = 1 := by decide
+
+/-- The partner of vertex `3` is vertex `4`. -/
+@[simp] theorem partner_three : partner 3 = 4 := by decide
+
+/-- The partner of vertex `4` is vertex `3`. -/
+@[simp] theorem partner_four : partner 4 = 3 := by decide
 
 /-- In the two disjoint edges, the link of each vertex is the other endpoint of its edge. -/
 theorem link_twoEdges {i : Fin 5} (hi : i ≠ 0) : link twoEdges {i} = simplex {partner i} := by
@@ -63,13 +78,9 @@ theorem link_twoEdges {i : Fin 5} (hi : i ≠ 0) : link twoEdges {i} = simplex {
 /-- Every vertex of the two disjoint edges lies on their boundary. -/
 theorem singleton_mem_manifoldBoundary_twoEdges {i : Fin 5} (hi : i ≠ 0) :
     ({i} : Finset (Fin 5)) ∈ manifoldBoundary twoEdges := by
-  have hiK : ({i} : Finset (Fin 5)) ∈ twoEdges := by
-    simp only [mem_ofGenerators, Set.mem_insert_iff, Set.mem_singleton_iff, exists_eq_or_imp,
-      exists_eq_left]
-    revert i
-    decide
-  refine mem_manifoldBoundary_iff.mpr ⟨hiK, fun τ hτ hτi => ⟨0, ?_⟩⟩
-  rw [hτ.subset_singleton_iff.mp hτi, link_twoEdges hi]
+  apply singleton_mem_manifoldBoundary_iff.mpr
+  refine ⟨0, ?_⟩
+  rw [link_twoEdges hi]
   exact isCombinatorialBall_simplex (by simp)
 
 /-- The two disjoint edges are not a combinatorial `1`-sphere: their boundary is not void. -/
