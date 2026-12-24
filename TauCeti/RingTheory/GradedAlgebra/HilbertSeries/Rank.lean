@@ -202,9 +202,8 @@ theorem card_eq_and_finrank_mul_prod_eq_prod_of_mk_finrank [IsDomain B]
   -- Some homogeneous component of the multiplier `a` is nonzero.
   obtain ⟨c, hc⟩ : ∃ c, (decompose ℬ (a : B) c : B) ≠ 0 := by
     classical
-    by_contra! h
-    exact ha (Subtype.ext
-      ((sum_support_decompose ℬ (a : B)).symm.trans (sum_eq_zero fun i _ ↦ h i)))
+    obtain ⟨c, hc⟩ := (support_decompose_nonempty_iff ℬ).2 (ZeroMemClass.coe_eq_zero.not.2 ha)
+    exact ⟨c, (mem_support_decompose_iff ℬ).1 hc⟩
   simpa only [Fintype.card_fin] using
     PowerSeries.card_eq_and_card_mul_prod_eq_prod_of_mk_mul_prod_eq_one hAd hBe
       (sum_finrank_grading_le_finrank ℬ hη hli)
