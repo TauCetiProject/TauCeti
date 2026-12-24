@@ -20,8 +20,8 @@ nonzero conductances. Until it leaves `S`, the walk of `N` moves like that of th
 
 * `wired_walk_some_some` and `wired_walk_some_none`: from `x ∈ S`, the wired walk steps to `y ∈ S`
   and to `none` with the probabilities that the walk of `N` steps to `y` and out of `S`.
-* `wired_hitBefore_some`: from `x ∈ S`, the walk leaves `S` before it enters `A ⊆ S` with the hitting
-  probability of the wired walk.
+* `wired_hitBefore_some`: from `x ∈ S`, the walk leaves `S` before it enters `A ⊆ S` with the
+  hitting probability of the wired walk.
 * `markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance`
   is the probability `1 / (c a * R)`, for `N.wired S` preconnected, of leaving `S` before returning
   to `a ∈ S`, with `c a` the weight and `R` the wired resistance of `a`.
