@@ -19,7 +19,8 @@ import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.LocalRing
-import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.AdicCompletion.Sup
+import TauCeti.RingTheory.Finiteness.Basic
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Finite
 import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
@@ -46,9 +47,9 @@ and `H`-invariant intermediate ring `B` with `𝔪` lying over `𝔮` in `B`,
 local regularity transfers between any localizations `Aₚ` at `𝔭` and `B_𝔮` at `𝔮`.
 
 If `S` itself is complete along a finitely generated ideal of its ring of invariants, then so is the
-ring of invariants. A Noetherian ring complete along a stable ideal `J` is finite over its invariants
-as soon as its quotient by `J` is; this applies to a complete Noetherian local ring and its residue
-field. Here neither finiteness of `S` nor Noetherianity of the invariants is assumed.
+ring of invariants. A Noetherian ring complete along a stable ideal `J` is finite over its
+invariants as soon as its quotient by `J` is; this applies to a complete Noetherian local ring and
+its residue field. Here neither finiteness of `S` nor Noetherianity of the invariants is assumed.
 
 ## Main definitions and results
 
@@ -67,8 +68,8 @@ field. Here neither finiteness of `S` nor Noetherianity of the invariants is ass
   isomorphism and local regularity comparison between localizations `Aₚ` and `B_𝔮`.
 * `TauCeti.Algebra.IsInvariant.isAdicComplete` and
   `TauCeti.Algebra.IsInvariant.isAdicComplete_maximalIdeal`: the invariants of a ring complete along
-  a finitely generated ideal of the invariants are complete along it, and the invariants of a complete
-  Noetherian local ring are complete at their maximal ideal if that ideal is finitely generated.
+  a finitely generated ideal of the invariants are complete along it, and the invariants of a
+  complete local ring are complete at their maximal ideal if that ideal is finitely generated.
 * `TauCeti.Algebra.IsInvariant.moduleFinite_of_isAdicComplete`,
   `TauCeti.Algebra.IsInvariant.moduleFinite_of_finite_residueField` and
   `TauCeti.Algebra.IsInvariant.moduleFinite_of_perfectField`: a Noetherian ring complete along a
@@ -314,14 +315,6 @@ private theorem orbitPiMapₐ_eq_mapₐ [𝔪.LiesOver 𝔭]
 variable [Finite G] [FaithfulSMul A S] [IsNoetherianRing A] [Module.Finite A S]
   [𝔪.IsMaximal] [𝔪.LiesOver 𝔭]
 
-omit [FaithfulSMul A S] [𝔪.IsMaximal] in
-private theorem exists_orbitInf_pow_le_map [Algebra.IsInvariant A S G] :
-    ∃ k : ℕ, orbitInf G 𝔪 ^ k ≤ 𝔭.map (algebraMap A S) :=
-  Ideal.exists_pow_le_of_le_radical_of_fg
-    (fun _ hb ↦ ⟨Nat.card G, under_orbitInf G 𝔭 𝔪 ▸
-      Ideal.pow_card_mem_map_under A G (orbitInf_stable G 𝔪) hb⟩)
-    ((IsNoetherianRing.of_finite A S).noetherian (orbitInf G 𝔪))
-
 omit [FaithfulSMul A S] in
 private theorem orbitPiMapₐ_bijective [Algebra.IsInvariant A S G] :
     Function.Bijective (orbitPiMapₐ G 𝔭 𝔪) := by
@@ -330,7 +323,8 @@ private theorem orbitPiMapₐ_bijective [Algebra.IsInvariant A S G] :
     (fun Q : MulAction.orbit G 𝔪 ↦ Q.val) (𝔪.pairwise_isCoprime_orbit_of_isMaximal G).subtype).comp
     (AdicCompletion.mapₐ_id_bijective_of_pow_le
       (fun _ hx ↦ Ideal.mem_comap.mpr (map_le_orbitInf G 𝔭 𝔪 hx))
-      (exists_orbitInf_pow_le_map G 𝔭 𝔪))
+      (under_orbitInf G 𝔭 𝔪 ▸ Ideal.exists_pow_le_map_under A G (orbitInf_stable G 𝔪)
+        ((IsNoetherianRing.of_finite A S).noetherian _)))
 
 /-- **Completed invariant ring injects into completion at a maximal ideal.** For a finite group `G`
 acting on `S` with Noetherian faithful invariant base ring `A` and `S` module-finite over `A`, if
@@ -598,8 +592,8 @@ theorem isAdicComplete {R A : Type*} (G : Type*) [CommRing R] [CommRing A] [Alge
       .of_injective I (Algebra.linearMap R A) (FaithfulSMul.algebraMap_injective R A)⟩
 
 /-- **Finiteness over the invariants of a complete ring.** Let `R` be the ring of invariants of a
-finite group acting on a Noetherian ring `A`, complete along a stable ideal `J`. If `A ⧸ J` is finite
-over `R`, then so is `A`. Unlike in `TauCeti.Algebra.IsInvariant.moduleFinite`, no Noetherian
+finite group acting on a Noetherian ring `A`, complete along a stable ideal `J`. If `A ⧸ J` is
+finite over `R`, then so is `A`. Unlike in `TauCeti.Algebra.IsInvariant.moduleFinite`, no Noetherian
 hypothesis is made on `R`, and `A` need not be a domain. -/
 theorem moduleFinite_of_isAdicComplete (R G : Type*) {A : Type*} [CommRing R] [CommRing A]
     [IsNoetherianRing A] [Algebra R A] [FaithfulSMul R A] [Group G] [Finite G]
@@ -608,15 +602,10 @@ theorem moduleFinite_of_isAdicComplete (R G : Type*) {A : Type*} [CommRing R] [C
     Module.Finite R A := by
   obtain ⟨n, hn⟩ := Ideal.exists_pow_le_map_under R G hJ (IsNoetherian.noetherian J)
   -- Finitely many invariants in `J` generate an ideal of definition of `A`.
-  obtain ⟨T, hT, hTmap⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1
+  obtain ⟨I, hIJ, hI, hImap⟩ := Ideal.exists_fg_map_eq_of_fg_map
     (IsNoetherian.noetherian ((J.under R).map (algebraMap R A)))
-  obtain ⟨I, hI, hImap⟩ : ∃ I : Ideal R, I.FG ∧
-      I.map (algebraMap R A) = (J.under R).map (algebraMap R A) := by
-    classical
-    obtain ⟨T', -, rfl⟩ := Finset.subset_set_image_iff.1 hT
-    exact ⟨Ideal.span T', ⟨T', rfl⟩, by rw [Ideal.map_span, ← Finset.coe_image]; exact hTmap.symm⟩
-  have : IsAdicComplete I A :=
-    .of_map_le_of_pow_le (hImap.trans_le Ideal.map_comap_le) (hn.trans_eq hImap.symm)
+  have : IsAdicComplete I A := (IsAdicComplete.map_algebraMap_iff I A).1 <|
+    .of_fg_le (I := J) (hI.map _) (Ideal.map_le_iff_le_comap.2 hIJ)
   have : IsAdicComplete I R := isAdicComplete (A := A) G hI
   have := Ideal.moduleFinite_quotient_pow (A := R) J n
   have : Module.Finite R (A ⧸ (J ^ n).restrictScalars R) :=
@@ -651,22 +640,18 @@ theorem moduleFinite_of_perfectField {R A G : Type*} [CommRing R] [CommRing A]
     (algebraMap_residueField_surjective_of_perfectField R A G hG)
   moduleFinite_of_finite_residueField R A G
 
-/-- The ring of invariants of a finite group acting on a complete Noetherian local ring is complete
-at its maximal ideal, if that ideal is finitely generated. -/
+/-- The ring of invariants of a finite group acting on a complete local ring is complete at its
+maximal ideal, if that ideal is finitely generated. -/
 theorem isAdicComplete_maximalIdeal (R A G : Type*) [CommRing R] [IsLocalRing R] [CommRing A]
-    [IsLocalRing A] [IsNoetherianRing A] [IsAdicComplete (maximalIdeal A) A] [Algebra R A]
+    [IsLocalRing A] [IsAdicComplete (maximalIdeal A) A] [Algebra R A]
     [FaithfulSMul R A] [Group G] [Finite G] [MulSemiringAction G A] [SMulCommClass G R A]
     [Algebra.IsInvariant R A G] (hR : (maximalIdeal R).FG) :
     IsAdicComplete (maximalIdeal R) R := by
   have := Algebra.IsInvariant.isIntegral R A G
-  obtain ⟨n, hn⟩ := Ideal.exists_pow_le_map_under R G (J := maximalIdeal A)
-    (fun g a ↦ by simpa only [pow_one] using
-      (TauCeti.IsLocalRing.smul_mem_maximalIdeal_pow_iff g (n := 1) (x := a)).2)
-    (IsNoetherian.noetherian _)
   have hle := Ideal.map_comap_le (f := algebraMap R A) (K := maximalIdeal A)
   rw [Ideal.comap_eq_maximalIdeal_of_isIntegral] at hle
-  rw [Ideal.under_def, Ideal.comap_eq_maximalIdeal_of_isIntegral] at hn
-  have : IsAdicComplete (maximalIdeal R) A := .of_map_le_of_pow_le hle hn
+  have : IsAdicComplete (maximalIdeal R) A := (IsAdicComplete.map_algebraMap_iff _ A).1 <|
+    .of_fg_le (I := maximalIdeal A) (hR.map _) hle
   exact isAdicComplete (A := A) G hR
 
 end Complete

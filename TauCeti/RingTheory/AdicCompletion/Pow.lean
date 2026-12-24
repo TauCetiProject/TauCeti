@@ -28,8 +28,6 @@ to a root congruent to it modulo `I ^ n`, and not merely modulo `I`.
   every `J` with `J ^ k ≤ I`, in particular for every `J ≤ I`.
 * `IsPrecomplete.of_pow_le_of_pow_le`, `IsAdicComplete.of_pow_le_of_pow_le`: adic precompleteness
   and completeness for `I` imply the same for every `J` with `J ^ k ≤ I` and `I ^ l ≤ J`.
-* `IsAdicComplete.of_map_le_of_pow_le`: completeness along an ideal `J` of an `R`-algebra implies
-  completeness along every ideal of `R` whose extension lies between `J` and a power of `J`.
 * `IsAdicComplete.sup_of_pow_le`, `IsAdicComplete.sup_span_singleton_of_pow_mem`: adic
   completeness for `I` implies the same for `I ⊔ J` whenever `J ^ k ≤ I`, and for `I ⊔ (x)` whenever
   `x ^ k ∈ I`.
@@ -80,15 +78,6 @@ theorem IsAdicComplete.of_pow_le_of_pow_le [IsAdicComplete I M] {k l : ℕ} (hJI
     (hIJ : I ^ l ≤ J) : IsAdicComplete J M where
   toIsHausdorff := .of_pow_le hJI
   toIsPrecomplete := .of_pow_le_of_pow_le hJI hIJ
-
-/-- Let `M` be a module over an `R`-algebra `S`, complete along an ideal `J` of `S`. Then `M` is
-complete along every ideal `I` of `R` whose extension to `S` lies between `J` and a power of `J`. -/
-theorem IsAdicComplete.of_map_le_of_pow_le {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M] {I : Ideal R} {J : Ideal S}
-    [IsAdicComplete J M] {n : ℕ} (hIJ : I.map (algebraMap R S) ≤ J)
-    (hJI : J ^ n ≤ I.map (algebraMap R S)) : IsAdicComplete I M :=
-  (IsAdicComplete.map_algebraMap_iff I M).1 <|
-    .of_pow_le_of_pow_le (I := J) (k := 1) ((pow_one _).trans_le hIJ) hJI
 
 /-- An `I`-adically complete module is `I ⊔ J`-adically complete for every `J` with `J ^ k ≤ I` for
 some `k`, since `(I ⊔ J) ^ (1 + k) ≤ I ⊔ J ^ k ≤ I`. -/

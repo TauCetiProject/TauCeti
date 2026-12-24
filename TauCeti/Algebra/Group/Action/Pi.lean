@@ -19,8 +19,8 @@ first, so that for instance the torus `ι → Circle` and the complex scalars co
 It also adds the pointwise instance of `SMulDistribClass`, so that a monoid acting on a ring `A`
 by ring endomorphisms acts semilinearly, coordinate by coordinate, on the free module `ι → A`.
 
-For a finite product acting on a type, an element acts on a point fixed by all factors but one through
-its component in that factor.
+For a finite product acting on a type, an element acts on a point fixed by all factors but one
+through its component in that factor.
 
 ## Main results
 
@@ -28,8 +28,8 @@ its component in that factor.
   commute on each factor.
 * `Pi.smulDistribClass`: a pointwise action of `M` on `∀ i, β i` distributes over a pointwise
   action of `R` when it does on each factor.
-* `Pi.smul_eq_mulSingle_smul`: if the factors `α i` with `i ≠ j` fix `x`, then `g : ∀ i, α i` acts on
-  `x` as `Pi.mulSingle j (g j)`.
+* `Pi.smul_eq_mulSingle_smul`: if the factors `α i` with `i ≠ j` fix `x`, then `g : ∀ i, α i` acts
+  on `x` as `Pi.mulSingle j (g j)`.
 -/
 
 public section
@@ -53,8 +53,8 @@ instance smulDistribClass {R : Type*} [SMul M R] [∀ i, SMul M (β i)] [∀ i, 
     [∀ i, SMulDistribClass M R (β i)] : SMulDistribClass M R (∀ i, β i) where
   smul_distrib_smul g r x := funext fun i ↦ smul_distrib_smul g r (x i)
 
-/-- If all factors of a finite product of monoids but the one at `j` fix a point `x`, then an element
-of the product acts on `x` through its component at `j`. -/
+/-- If all factors of a finite product of monoids but the one at `j` fix a point `x`, then an
+element of the product acts on `x` through its component at `j`. -/
 @[to_additive /-- If all factors of a finite product of additive monoids but the one at `j` fix a
 point `x`, then an element of the product acts on `x` through its component at `j`. -/]
 theorem smul_eq_mulSingle_smul [Finite ι] [DecidableEq ι] [∀ i, Monoid (α i)] {X : Type*}
